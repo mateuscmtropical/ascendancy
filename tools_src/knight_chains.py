@@ -7,7 +7,11 @@ tests/unit/test_boss_knight.gd holds them together.
 """
 
 import sword_rig
-from sword_rig import DIRECTION_CHANNELS, over_the_front
+from sword_rig import DIRECTION_CHANNELS, P, over_the_front
+
+# a foot that goes further than this between two blows (m) steps, this high
+STEPS_FROM = 0.2
+STEP_LIFT = P(0.0, 0.0, 0.07)
 
 # clip: (frame of its wound-up pose, where the clip before runs into it; frame it stops at to run into the next)
 FRAMES = {
@@ -63,8 +67,12 @@ def pose_at(clip: str, keys: list, frame: float, cut: bool) -> dict:
 
 
 def link_keys(start: dict, end: dict, last: float) -> list:
-    """From one pose to the other, the blades going round the front where they have half a turn to make."""
+    """From one pose to the other, the blades going round the front where they have half a turn to make and the feet
+    that change place lifted on the way, not dragged."""
     ways = {channel: over_the_front([(0, start[channel]), (last, end[channel])]) for channel in DIRECTION_CHANNELS}
     halfway = {channel: way[1][1] for channel, way in ways.items() if len(way) == 3}
+    halfway |= {
+        foot: (start[foot] + end[foot]) / 2.0 + STEP_LIFT for foot in ("foot_l", "foot_r") if (end[foot] - start[foot]).length > STEPS_FROM
+    }
 
     return [(0, start), *([(last / 2.0, halfway)] if halfway else []), (last, end)]

@@ -132,7 +132,7 @@ func test_every_item_on_sale_is_in_the_catalog() -> void:
 
 
 func _is_catalog_item(item: StringName) -> bool:
-	return ItemCatalog.ITEMS.has(item)
+	return not ItemCatalog.info(item).is_empty()
 
 
 func _assert_all_lines(shop: ShopCatalog.Shop) -> void:

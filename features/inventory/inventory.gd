@@ -1,8 +1,8 @@
 class_name Inventory
 extends Node
 ## O que o jogador carrega: quantos de cada item (ItemCatalog), o que está equipado em cada lugar
-## do corpo (as duas mãos, cabeça, corpo, capa, mãos e pernas) e as moedas. Os bichos mortos pelo
-## jogador chamam pick_up_loot pelo grupo, como o XP (o aviso de coleta ouve item_picked_up).
+## do corpo (as duas mãos, cabeça, corpo, mãos, pernas, colar e anel) e as moedas. Os bichos mortos
+## pelo jogador chamam pick_up_loot pelo grupo, como o XP (o aviso de coleta ouve item_picked_up).
 ## WeaponHands e PlayerOutfit só mostram no corpo o que está equipado aqui; o jogador começa com
 ## a espada e o broquel equipados e sem roupa por cima (o dano de antes). Comprar e vender só
 ## mexem aqui (ShopScreen pede); usar um consumível devolve as barras pelo Vitals.
@@ -263,13 +263,12 @@ func items_in(tab: ItemCatalog.Tab, order: Order = Order.RAREST_FIRST) -> Array[
 	var items: Array[StringName] = []
 	var catalog_order: Dictionary[StringName, int] = {}
 
-	for item in ItemCatalog.ITEMS:
-		catalog_order[item] = catalog_order.size()
-
-	for item in GatheredItems.ITEMS:
-		catalog_order[item] = catalog_order.size()
-
-	for item in BossPrizes.ITEMS:
+	for item: StringName in (
+		ItemCatalog.ITEMS.keys()
+		+ GatheredItems.ITEMS.keys()
+		+ BossPrizes.ITEMS.keys()
+		+ Jewels.ITEMS.keys()
+	):
 		catalog_order[item] = catalog_order.size()
 
 	for item in _counts:

@@ -32,6 +32,8 @@ enum Setting {
 	MUSIC_VOLUME,
 }
 
+## Por caminho: na primeira importação a classe nova ainda não está no cache de class_name.
+const MOTION_BLUR_EFFECT: GDScript = preload("res://features/sky/motion_blur.gd")
 const SETTINGS_PATH: String = "user://settings.cfg"
 const SETTINGS_SECTION: String = "settings"
 ## Sobe quando o padrão dos gráficos muda; gráficos salvos com versão menor são descartados.
@@ -198,7 +200,7 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.AMBIENT_OCCLUSION: _apply_ambient_occlusion,
 	Setting.INDIRECT_LIGHT: _apply_indirect_light,
 	Setting.GLOW: _apply_glow,
-	Setting.MOTION_BLUR: _keep_choice,
+	Setting.MOTION_BLUR: _apply_motion_blur,
 	Setting.MASTER_VOLUME: _apply_volume.bind(&"Master"),
 	Setting.AMBIENT_VOLUME: _apply_volume.bind(&"Ambient"),
 	Setting.EFFECTS_VOLUME: _apply_volume.bind(&"Effects"),
@@ -217,6 +219,7 @@ func _ready() -> void:
 	_use_saved_settings_in_main_scene.call_deferred()
 
 
+## What the menu shows of a section.
 func settings_in(section: Section) -> Array[Setting]:
 	var settings: Array[Setting] = []
 
@@ -394,7 +397,6 @@ func _apply_render_scale(option: int) -> void:
 
 
 ## Escolha que o motor não aplica: quem usa lê na hora (ImpactFrame lê o reduzir clarões).
-## Motion blur: o Godot não tem; o CompositorEffect do P63, ainda por fazer, vai ler daqui.
 func _keep_choice(_option: int) -> void:
 	pass
 
@@ -409,6 +411,10 @@ func _apply_screen_space_aa(option: int) -> void:
 
 func _apply_taa(option: int) -> void:
 	get_viewport().use_taa = option == 1
+
+
+func _apply_motion_blur(option: int) -> void:
+	MOTION_BLUR_EFFECT.set_on(option == 1)
 
 
 func _apply_shadows(option: int) -> void:

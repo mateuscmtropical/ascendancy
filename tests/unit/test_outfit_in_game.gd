@@ -99,7 +99,7 @@ func test_the_knight_set_shows_on_the_body() -> void:
 	for piece in BossPrizes.KNIGHT_SET:
 		_put_on(piece)
 
-	assert_eq(_outfit.worn_meshes().size(), PlayerOutfit.APPAREL_SLOTS.size(), "um por lugar")
+	assert_eq(_outfit.worn_meshes().size(), BossPrizes.KNIGHT_SET.size() + 1, "and the cape")
 	assert_eq(_vitals.defense, 91.0)
 	assert_false(hair.is_empty())
 	assert_false(hair.any(func(strand: Node3D) -> bool: return strand.visible), "o elmo cobre")
@@ -201,7 +201,7 @@ func test_the_knights_cape_stays_above_the_ground_in_a_roll() -> void:
 	var lowest: Array[float] = [INF]
 
 	_player.set_physics_process(false)
-	_put_on(&"capa_cavaleiro")
+	_put_on(&"peitoral_cavaleiro")
 
 	var hems: Array = ApparelSway.sway_bones(skeleton).filter(
 		func(bone: String) -> bool: return bone.ends_with("_4")
@@ -229,7 +229,7 @@ func test_the_cloak_trails_behind_the_moving_hero_and_its_sway_leaves_with_it() 
 	var hem_at_rest: Vector3
 
 	_player.set_physics_process(false)
-	_put_on(&"capa_viagem")
+	_put_on(&"gibao")
 	# O balanço só existe no quadro: depois de desenhar, o esqueleto volta à pose da animação.
 	skeleton.skeleton_updated.connect(
 		func() -> void: hem[0] = _hem_from_hero(skeleton, skeleton.find_bone("sway_1_3"))
@@ -250,14 +250,25 @@ func test_the_cloak_trails_behind_the_moving_hero_and_its_sway_leaves_with_it() 
 
 	assert_gt(hem_at_rest.z - hem[0].z, 0.15, "the hem stays behind")
 
-	_inventory.unequip(&"capa_viagem")
+	_inventory.unequip(&"gibao")
 	await wait_frames(2)
 
 	assert_eq(_sways(skeleton).size(), 0, "the sway goes with the cloak")
 
-	_put_on(&"capa_viagem")
+	_put_on(&"gibao")
 
 	assert_eq(ApparelSway.sway_bones(skeleton).size(), 12, "the bones are not added twice")
+
+
+## Two capes share the names of their bones but hang from different ones of the spine: the second
+## one was laid out from the parent of the first and stood 24 cm off the back (review of 22/12).
+func test_one_cape_after_the_other_hangs_where_its_piece_says() -> void:
+	for piece: StringName in [&"gibao", &"peitoral_cavaleiro", &"gibao"]:
+		_put_on(piece)
+
+		assert_lt(_farthest_from_its_piece(ItemCatalog.info(piece)["cape"]), 0.001, piece)
+
+		await wait_frames(2)
 
 
 func test_the_longsword_reaches_further_in_the_hand() -> void:
@@ -285,7 +296,7 @@ func test_the_apparel_tab_lists_clothes_with_their_stats() -> void:
 	_screen.show_tab(ItemCatalog.Tab.APPAREL)
 
 	assert_eq(_screen.shown_items(), [&"gibao"])
-	assert_eq(_screen.stats_text(), "Defense  +6\nMax Health  +10\nWeight  4")
+	assert_eq(_screen.stats_text(), "Defense  +6\nMax Health  +20\nWeight  6")
 
 
 func test_the_totals_under_the_figure_sum_what_is_worn() -> void:
@@ -295,6 +306,23 @@ func test_the_totals_under_the_figure_sum_what_is_worn() -> void:
 	assert_string_contains(_screen.totals_text(), "Defense  20")
 	assert_string_contains(_screen.totals_text(), "Damage taken  83%")
 	assert_string_contains(_screen.totals_text(), "Load  15 / 30  Light")
+
+
+## How far (m) the loose bones on the hero rest from where the model of the cape has them.
+func _farthest_from_its_piece(cape: StringName) -> float:
+	var skeleton: Skeleton3D = (_player.get_node("CharacterModel") as CharacterModel).skeleton()
+	var model: Node = (load(PlayerOutfit.WORN_PATH % [cape, "male"]) as PackedScene).instantiate()
+	var loose: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	var gaps: Array = ApparelSway.sway_bones(loose).map(
+		func(bone: String) -> float:
+			var rest: Vector3 = loose.get_bone_global_rest(loose.find_bone(bone)).origin
+
+			return rest.distance_to(skeleton.get_bone_global_rest(skeleton.find_bone(bone)).origin)
+	)
+
+	model.free()
+
+	return gaps.max()
 
 
 func _sways(skeleton: Skeleton3D) -> Array[Node]:
