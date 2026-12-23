@@ -12,6 +12,9 @@ const DAY: float = 0.2
 var _acts: Dictionary[String, Callable] = {
 	"climb": _climb, "night": _night, "mites": _mites, "talk": _talk
 }
+## De que lado do ferro caído o herói espera o Linkmite, e a que passo (m/s) ele sai da frente.
+const MITE_WAIT: Vector2 = Vector2(-12.0, 9.0)
+const SIDESTEP: float = 7.0
 
 
 func _run_route() -> void:
@@ -103,15 +106,17 @@ func _flat_gap(basket: AnimatableBody3D) -> float:
 ## De costas eles vêm; de frente param; perto, atacam. Diz a distância de cada um.
 func _night() -> void:
 	var post: Vector2 = ThresherField.posts()[0]
-	var here: Vector2 = post + (WestfoldSite.HALT - post).normalized() * 24.0
+	var here: Vector2 = post + (WestfoldSite.HALT - post).normalized() * 34.0
 	var at: Vector3 = Vector3(here.x, _height(here), here.y)
 
-	_hub.set_time_of_day(NIGHT)
+	# Só anoitece com o herói já olhando: enquanto o mundo carregava, eles chegavam.
+	_hub.set_time_of_day(DAY)
 	_player.global_position = at + Vector3.UP * 2.0
 	await _wait_until_settled()
 	await _stand_at(at)
 	_player.set_physics_process(true)
 	_look_at_post(post, 1.0)
+	_hub.set_time_of_day(NIGHT)
 	await _pause(2.0)
 	_tell_threshers("de frente")
 
@@ -146,38 +151,50 @@ func _tell_threshers(when: String) -> void:
 	print("WALK espantalhos %s: %s" % [when, ", ".join(away)])
 
 
-## O herói fica entre um deles e o ferro, e sai da frente quando ele se fecha.
+## O herói fica entre um deles e o ferro, e sai de lado quando ele rola.
 func _mites() -> void:
-	var at: Vector3
 	var foe: Creature
+	var out: Vector3
 	var started: float
 
 	_hub.set_time_of_day(DAY)
-	at = _on_ground(WestfoldSite.SHARD + Vector2(-12.0, 9.0))
-	_player.global_position = at + Vector3.UP * 2.0
+	_player.global_position = _on_ground(WestfoldSite.SHARD + MITE_WAIT) + Vector3.UP * 2.0
 	await _wait_until_settled()
-	await _stand_at(at)
+	foe = _beasts(Creature.Species.LINKMITE)[0]
+	out = _iron_facing(MITE_WAIT)
+	await _stand_at(_on_ground(Vector2(out.x, out.z) + MITE_WAIT.normalized() * 1.5))
 	_player.set_physics_process(true)
+	foe.global_position = _on_ground(Vector2(out.x, out.z) + MITE_WAIT.normalized() * 8.0)
 	started = _seconds()
 
 	while _seconds() - started < 45.0:
-		for beast in _beasts(Creature.Species.LINKMITE):
-			if foe == null and (beast.tactics as LinkmiteTactics).is_balled():
-				foe = beast
-				print("WALK linkmite fechou a %.1f m" % _gap_to(beast))
+		var tactics: LinkmiteTactics = foe.tactics as LinkmiteTactics
 
-		if foe != null:
-			_camera().look_toward(foe.global_position + Vector3.UP * 0.4)
+		_camera().look_toward(foe.global_position + Vector3.UP * 0.4)
 
-			if (foe.tactics as LinkmiteTactics).is_flipped(foe):
-				print("WALK linkmite virou de costas em %s" % foe.global_position.snappedf(0.1))
-				await _pause(3.0)
+		if tactics.is_flipped(foe):
+			print("WALK linkmite virou de costas em %.1f s" % (_seconds() - started))
+			await _pause(3.0)
 
-				return
+			return
+
+		if tactics._step == LinkmiteTactics.Step.ROLL:
+			_player.global_position += tactics._way.cross(Vector3.UP) * SIDESTEP / 60.0
 
 		await get_tree().physics_frame
 
 	print("WALK nenhum linkmite virou")
+
+
+## Onde o ferro caído começa, vindo de fora por `side`.
+func _iron_facing(side: Vector2) -> Vector3:
+	var middle: Vector3 = _on_ground(WestfoldSite.SHARD) + Vector3.UP
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		middle + Vector3(side.x, 0.0, side.y), middle, 1
+	)
+	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(ray)
+
+	return hit.get("position", middle)
 
 
 ## Quem está no terreiro de dia, e o moleiro.
