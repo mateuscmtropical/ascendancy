@@ -60,8 +60,7 @@ const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {
 }
 
 
-## A arma na mão (pela pegada) ou guardada por `stow`, presa ao osso que é o pai dela; nula se não há
-## arma.
+## A arma na mão (pela pegada) ou guardada por `stow`; o pai dela é o osso. Nula se não há arma.
 static func mount(
 	model: CharacterModel,
 	weapon_name: String,
