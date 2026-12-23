@@ -23,10 +23,12 @@ const GATE_FENCE: float = 9.0
 const ROCK_JOIN: float = 1.0
 const MIN_ROCKS: float = 9.0
 ## O pé do morro atrás dos paredões: a altura dele, a que distância da roda começa e acaba de
-## subir, a partir de que parte do anel de mistura ele se desfaz na encosta natural, em quantos
-## radianos ele some para os lados e entre quantos metros do eixo do portal ele cede à estrada.
-const BANK_HEIGHT: float = 6.0
-const BANK_RISE: Vector2 = Vector2(2.0, 12.0)
+## subir (encostado na pedra, que esconde a parte íngreme, e já ao lado dela), a partir de que
+## parte do anel de mistura ele se desfaz na encosta natural, em quantos radianos ele some para os
+## lados e entre quantos metros do eixo do portal ele cede à estrada.
+const BANK_HEIGHT: float = 7.0
+const BANK_RISE: Vector2 = Vector2(1.5, 7.0)
+const BANK_RISE_ASIDE: Vector2 = Vector2(2.0, 13.0)
 const BANK_END: float = 0.35
 const BANK_SIDES: float = 0.4
 const BANK_ROAD: Vector2 = Vector2(9.0, 22.0)
@@ -58,6 +60,11 @@ const ROAD_REACH: float = 58.0
 const GROVES: int = 18
 const GROVE_SHARE: Vector2 = Vector2(1.5, 2.9)
 const BUSHES: int = 30
+## No alto do pé do morro, rente às costas da pedra: quantos metros de roda por planta, a que
+## distância da roda, e de quantas em quantas plantas uma é árvore.
+const CREST_STEP: float = 3.5
+const CREST_OUT: Vector2 = Vector2(7.0, 12.0)
+const CREST_TREE: int = 3
 ## O que sobra do morro na encosta, atrás dos paredões.
 const OUTCROPS: Array[int] = [
 	WildsOutlawParts.Part.ROCK_SLAB,
@@ -89,6 +96,7 @@ func relief(spot: Vector2) -> float:
 	var angle: float
 	var out: float
 	var nearest: float = INF
+	var rise: Vector2
 
 	if _rocky.is_empty() or place.distance_to_core(spot.x, spot.y) >= place.ring:
 		return 0.0
@@ -96,15 +104,14 @@ func relief(spot: Vector2) -> float:
 	angle = _angle_of(spot)
 	out = away.length() - _ring_at(angle)
 
-	if out <= BANK_RISE.x:
-		return 0.0
-
 	for span in _rocky:
 		nearest = minf(nearest, maxf(maxf(span.x - angle, angle - span.y), 0.0))
 
+	rise = BANK_RISE.lerp(BANK_RISE_ASIDE, smoothstep(0.0, BANK_SIDES * 0.5, nearest))
+
 	return (
 		BANK_HEIGHT
-		* smoothstep(BANK_RISE.x, BANK_RISE.y, out)
+		* smoothstep(rise.x, rise.y, out)
 		* (1.0 - smoothstep(0.0, BANK_SIDES, nearest))
 		* (
 			1.0
@@ -144,6 +151,7 @@ func _draw() -> void:
 	_fill_yard()
 	_scatter_outside()
 	_scatter_clutter(LOOSE_CLUTTER, _loose_spot)
+	_rocky.map(_plant_crest)
 
 
 ## Ponto a `angle` radianos do portal e `share` do raio da roda naquele ângulo.
@@ -390,6 +398,24 @@ func _scatter_outside() -> void:
 			_polar(random.randf_range(0.4, TAU - 0.4), random.randf_range(1.08, 1.4)),
 			random.randf_range(0.8, 1.5),
 			0.9
+		)
+
+
+## Moitas e árvores do mundo no alto do pé do morro, atrás dos paredões de `span`.
+func _plant_crest(span: Vector2) -> void:
+	var count: int = ceili((span.y - span.x) * _ring / CREST_STEP)
+
+	for index in count:
+		var angle: float = lerpf(span.x, span.y, (index + random.randf()) / count)
+		var out: float = random.randf_range(CREST_OUT.x, CREST_OUT.y)
+		var is_tree: bool = index % CREST_TREE == 1
+		var spot: Vector2 = _polar(angle, 1.0 + out / _ring_at(angle))
+
+		plant_free(
+			WildsVillageDressing.kind_at(spot, GROVE) if is_tree else WildsFlora.Kind.BUSH,
+			spot,
+			random.randf_range(0.8, 1.15) if is_tree else random.randf_range(0.9, 1.6),
+			1.6 if is_tree else 0.9
 		)
 
 

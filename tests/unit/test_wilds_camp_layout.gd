@@ -10,8 +10,9 @@ const BODY: float = 0.5
 const STEP: float = 1.0
 ## Chão que sobe menos do que isto (m) atrás de uma pedra é planície.
 const HILL_RISE: float = 8.0
-## Quantos metros atrás do meio de um paredão se mede o pé do morro, e o mínimo que ele sobe ali.
-const BEHIND: float = 9.0
+## Quantos metros atrás do meio de um paredão se mede o pé do morro (rente às costas dele), e o
+## mínimo que ele sobe ali.
+const BEHIND: float = 5.0
 const BANK: float = 4.0
 ## Até onde os bandos do acampamento nascem (CreatureWildSites: 60% do raio de 110 m).
 const BAND_REACH: float = 66.0
