@@ -101,6 +101,54 @@ func test_chained_blow_waits_for_the_strike_of_the_current_one() -> void:
 	assert_eq(_started_moves.back(), UnarmedFighter.Move.ROUNDHOUSE_KICK)
 
 
+func test_three_quick_taps_are_the_three_cuts_of_the_combo() -> void:
+	for tap in 3:
+		_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+		_advance(0.25)
+
+	_advance(3.0)
+
+	assert_eq(
+		_started_moves,
+		[
+			UnarmedFighter.Move.SLASH_DIAGONAL,
+			UnarmedFighter.Move.SLASH_HORIZONTAL,
+			UnarmedFighter.Move.SLASH_CHOP,
+		]
+	)
+	assert_eq(_struck_moves, _started_moves, "each one landed before the next")
+
+
+func test_mashing_never_queues_more_than_two_and_the_last_press_wins() -> void:
+	_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
+
+	for press in 5:
+		_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
+
+	_fighter.request_attack(UnarmedFighter.Attack.KICK)
+	_advance(4.0)
+
+	assert_eq(
+		_started_moves,
+		[
+			UnarmedFighter.Move.JAB,
+			UnarmedFighter.Move.CROSS,
+			UnarmedFighter.Move.SIDE_KICK,
+		]
+	)
+	assert_false(_fighter.is_attacking())
+
+
+func test_a_cut_short_blow_drops_the_attacks_that_waited() -> void:
+	for tap in 3:
+		_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
+
+	_fighter.cancel()
+	_advance(2.0)
+
+	assert_eq(_started_moves, [UnarmedFighter.Move.JAB])
+
+
 func test_combo_restarts_after_a_pause() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
 	_advance(0.1)
@@ -169,7 +217,7 @@ func test_standing_punch_plays_the_jab_on_the_whole_body() -> void:
 	_press(&"attack_punch")
 	await wait_physics_frames(12)
 
-	assert_eq(String(animation_player.current_animation), "ual1/Punch_Jab")
+	assert_eq(String(animation_player.current_animation), "combat/Punch_Jab")
 
 	await wait_physics_frames(60)
 
@@ -207,7 +255,7 @@ func test_punch_on_the_move_keeps_the_step_and_throws_with_the_trunk() -> void:
 
 	assert_eq(
 		String(animation_player.current_animation),
-		"ual1/Punch_Jab",
+		"combat/Punch_Jab",
 		"stopping mid-blow hands the whole body to the clip"
 	)
 	assert_gt(animation_player.current_animation_position, 0.2, "from where the blow already is")

@@ -106,12 +106,14 @@ def run(time: float) -> dict:
 
 
 def attack(time: float) -> dict:
-    """Hop and body slam: squashes down (0-0.45 s), springs up and forward, slams flat at 0.62 s, wobbles out."""
+    """Hop and body slam: squashes down with one fist cocked over the head (0-0.45 s), springs up and forward, slams
+    flat with the fist at 0.62 s, wobbles out."""
     coil = ramp(time, 0.0, 0.32) * (1.0 - ramp(time, 0.43, 0.5))
     rise = pulse(time, 0.43, 0.53, 0.62)
     slam = ramp(time, 0.58, 0.63) * (1.0 - ramp(time, 0.75, 1.1))
     ring = wobble(time, 0.63, 0.22, 0.5)
     reach = ramp(time, 0.43, 0.6) * (1.0 - ramp(time, 0.8, 1.2))
+    cock = ramp(time, 0.05, 0.36) * (1.0 - ramp(time, 0.55, 0.63))
     height = 1.0 - 0.32 * coil + 0.3 * rise - 0.4 * slam + 0.1 * ring
     feet = {"loc": (0.0, -0.16 * reach, 0.16 * rise), "rot": (-20.0 * rise, 0.0, 0.0)}
 
@@ -122,8 +124,13 @@ def attack(time: float) -> dict:
         "spine": {"scale": jelly(height), "rot": (8.0 * coil - 10.0 * slam, 0.0, 0.0)},
         "chest": {"rot": (6.0 * coil - 12.0 * slam + 6.0 * ring, 0.0, 0.0)},
         "head": {"rot": (-10.0 * coil + 14.0 * rise - 8.0 * slam - 10.0 * ring, 0.0, 0.0), "scale": jelly(1.0 - 0.12 * slam + 0.08 * ring)},
-        **arms(18.0 * coil - 120.0 * rise - 60.0 * slam + 14.0 * ring, 18.0 * coil - 120.0 * rise - 60.0 * slam + 14.0 * ring,
-               25.0 * coil + 70.0 * slam, 30.0 * coil, 30.0 * coil),
+        # the right fist swings up through the front, is cocked over the head through the warning and comes down
+        # in front with the slam; the left arm guards across the chest. Nothing opens to the side: an arm raised
+        # or lowered through the side passes the T of the rest pose on its way.
+        "arm.L": {"rot": (0.0, -35.0 * coil - 60.0 * slam, ARMS_DOWN + 18.0 * coil - 20.0 * rise - 30.0 * slam + 14.0 * ring)},
+        "forearm.L": {"rot": (0.0, 0.0, 12.0 + 50.0 * coil + 30.0 * slam)},
+        "arm.R": {"rot": (190.0 * cock + 55.0 * slam, 0.0, -ARMS_DOWN - 18.0 * cock - 14.0 * ring)},
+        "forearm.R": {"rot": (70.0 * cock + 15.0 * slam, 0.0, -12.0)},
     }
 
 

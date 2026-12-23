@@ -1,0 +1,114 @@
+class_name WeaponMounts
+extends RefCounted
+## Onde a arma fica no corpo: na mão, presa ao osso pelo marcador de pegada do glb, ou guardada à
+## vista (a espada pende na cintura, do lado esquerdo, de onde a mão direita saca; o broquel vai
+## nas costas). WeaponHands decide o que vai aonde; aqui só se prende.
+## No quadro do corpo (+X a esquerda, +Y para cima, +Z a frente): onde fica a pegada a partir do
+## osso, para onde apontam a lâmina e o chato dela e para onde o broquel olha. A espada pende para
+## trás e para fora, como a do Elden Ring: reta para baixo, a coxa do passo a atravessava.
+
+const SHEATH_BONE: StringName = &"pelvis"
+const SHEATH_GRIP_OFFSET: Vector3 = Vector3(0.2, 0.02, 0.04)
+const SHEATH_BLADE_DIRECTION: Vector3 = Vector3(0.3, -0.55, -0.78)
+const SHEATH_FLAT_DIRECTION: Vector3 = Vector3(1.0, 0.0, 0.0)
+const BACK_BONE: StringName = &"spine_03"
+const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.17)
+const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
+
+const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {
+	WeaponHands.MAIN_BONE: WeaponHands.MAIN_GRIP_OFFSET,
+	WeaponHands.OFF_BONE: WeaponHands.OFF_GRIP_OFFSET,
+}
+
+
+## A arma na mão (pela pegada) ou guardada por `stow`, anotada em `held`; nula se não há arma.
+static func mount(
+	model: CharacterModel,
+	held: Array[Node3D],
+	weapon_name: String,
+	is_in_hand: bool,
+	stow: Callable,
+	bone: StringName,
+	grip_basis: Basis
+) -> Node3D:
+	var attachment: BoneAttachment3D
+
+	if weapon_name == "":
+		return null
+
+	attachment = (
+		hold(model, weapon_name, bone, grip_basis, OFFSET_BY_BONE[bone])
+		if is_in_hand
+		else stow.call(model, weapon_name)
+	)
+	held.append(attachment)
+
+	return weapon_of(attachment)
+
+
+## Prende a arma no osso pela pegada: o marcador de pegada cai no ponto da mão.
+static func hold(
+	model: CharacterModel, weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vector3
+) -> BoneAttachment3D:
+	var attachment: BoneAttachment3D = BoneAttachment3D.new()
+	var weapon: Node3D = (load(WeaponHands.WEAPON_PATH % weapon_name) as PackedScene).instantiate()
+	var grip: Node3D = weapon.find_child(WeaponHands.GRIP_MARKER, true, false)
+
+	attachment.bone_name = bone
+	model.skeleton().add_child(attachment)
+	weapon.basis = grip_basis
+	weapon.position = offset - weapon.basis * grip.position
+	attachment.add_child(weapon)
+
+	return attachment
+
+
+## A espada na bainha, na cintura.
+static func sheathe(model: CharacterModel, weapon_name: String) -> BoneAttachment3D:
+	return _stow(
+		model,
+		weapon_name,
+		SHEATH_BONE,
+		_facing(SHEATH_BLADE_DIRECTION, SHEATH_FLAT_DIRECTION),
+		SHEATH_GRIP_OFFSET
+	)
+
+
+## O escudo nas costas.
+static func sling(model: CharacterModel, weapon_name: String) -> BoneAttachment3D:
+	return _stow(
+		model, weapon_name, BACK_BONE, _facing(Vector3.UP, BACK_FACE_DIRECTION), BACK_GRIP_OFFSET
+	)
+
+
+## A arma presa no anexo.
+static func weapon_of(attachment: BoneAttachment3D) -> Node3D:
+	return attachment.get_child(0) as Node3D
+
+
+## Guarda a arma no osso: a pegada a `offset` do osso e os eixos `basis`, ambos no quadro do corpo
+## parado (o osso de descanso leva ao quadro dele; daí a arma segue o osso que a animação mexe).
+static func _stow(
+	model: CharacterModel, weapon_name: String, bone: StringName, basis: Basis, offset: Vector3
+) -> BoneAttachment3D:
+	var skeleton: Skeleton3D = model.skeleton()
+	var rest: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(bone))
+	var to_body: Transform3D = model.global_transform.affine_inverse() * skeleton.global_transform
+	var attachment: BoneAttachment3D = hold(model, weapon_name, bone, Basis.IDENTITY, Vector3.ZERO)
+	var weapon: Node3D = weapon_of(attachment)
+	var grip: Vector3 = weapon.find_child(WeaponHands.GRIP_MARKER, true, false).position
+	var at: Vector3 = to_body * rest.origin + offset
+
+	weapon.transform = (
+		rest.affine_inverse() * to_body.affine_inverse() * Transform3D(basis, at - basis * grip)
+	)
+
+	return attachment
+
+
+## Eixos da arma no quadro do corpo: +Y para `up` e +Z o mais perto de `face` em ângulo reto.
+static func _facing(up: Vector3, face: Vector3) -> Basis:
+	var y: Vector3 = up.normalized()
+	var z: Vector3 = (face - y * y.dot(face)).normalized()
+
+	return Basis(y.cross(z), y, z)

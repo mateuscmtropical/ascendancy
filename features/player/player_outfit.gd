@@ -6,7 +6,8 @@ extends Node
 ## UnarmedFighter, e carga acima de LOAD_LIMIT freia a volta da estamina (a carga pesada do Elden
 ## Ring). No corpo, cada peça (art/apparel/<peça>_<male|female>.glb, tools_src/build_apparel.py)
 ## entra skinada no esqueleto do personagem, como as roupas do Quaternius: uma malha a mais, de
-## material opaco simples, sem osso novo. Nada roda por quadro: tudo acontece na troca.
+## material opaco simples. Nada roda por quadro: tudo acontece na troca. Só a capa traz ossos
+## novos, os do pano solto, que balançam com o corpo enquanto ela está vestida (ApparelSway).
 ## Nasce filho do Inventory do jogador (Inventory._ready) e acha os irmãos dele no corpo.
 
 ## Peso somado acima disto é carga pesada.
@@ -106,17 +107,20 @@ func _dress() -> void:
 		strand.visible = not hides_hair
 
 
-## Põe a malha da peça no esqueleto: ela vem skinada no mesmo esqueleto de 65 ossos.
+## Põe a malha da peça no esqueleto: ela vem skinada no mesmo esqueleto de 65 ossos. Os ossos de
+## pano solto que a peça traz entram antes dela, e o balanço deles sai junto com a malha.
 func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
 	var path: String = WORN_PATH % [item, sex]
 	var scene: Node
 	var mesh: MeshInstance3D
+	var sway: ApparelSway
 
 	if not ResourceLoader.exists(path):
 		return
 
 	scene = (load(path) as PackedScene).instantiate()
 	mesh = scene.find_children("*", "MeshInstance3D", true, false)[0]
+	sway = ApparelSway.attach(mesh.get_parent() as Skeleton3D, skeleton)
 	mesh.get_parent().remove_child(mesh)
 	scene.free()
 	mesh.owner = null
@@ -124,6 +128,9 @@ func _wear(item: StringName, skeleton: Skeleton3D, sex: String) -> void:
 	mesh.skeleton = NodePath("..")
 	mesh.layers = CharacterModel.BODY_LAYER
 	_worn.append(mesh)
+
+	if sway != null:
+		mesh.tree_exited.connect(sway.queue_free)
 
 
 func _is_hair(child: Node) -> bool:

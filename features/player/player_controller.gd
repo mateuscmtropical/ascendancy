@@ -252,6 +252,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		_gait.leave_ground()
 		ground_velocity = ground_velocity.move_toward(target_velocity, AIR_ACCELERATION * delta)
 
+	ground_velocity = BlowStep.stepped(_fighter, ground_velocity, _model.global_basis.z)
 	velocity = Vector3(ground_velocity.x, velocity.y - gravity * delta, ground_velocity.z)
 
 	if stance == travel_stance:

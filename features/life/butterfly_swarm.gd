@@ -15,8 +15,9 @@ const REFRESH_SECONDS: float = 0.35
 const FLIGHT_HEIGHT: Vector2 = Vector2(0.5, 1.6)
 const RAY_HEIGHT: float = 40.0
 const RAY_DEPTH: float = 80.0
-const WING_SPAN: float = 0.2
-const WING_DEPTH: float = 0.24
+## 30% menor que antes: grande, de perto lia como papel voando (relatório de 2026-12-09, A10).
+const WING_SPAN: float = 0.14
+const WING_DEPTH: float = 0.17
 ## Folga da caixa da malha: o voo passeia uns metros em volta da casa.
 const WANDER_ROOM: float = 3.5
 ## Mais luz do sol que isto = dia, há borboletas.

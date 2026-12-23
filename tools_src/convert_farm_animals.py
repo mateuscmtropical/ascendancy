@@ -40,11 +40,12 @@ HARNESS_NAME = "horse_harness"  # variante do cavalo para a carroça
 # O "Walk" da vaca e do cavalo no pacote fica de fora: as pernas só andam na primeira metade do ciclo e congelam
 # na segunda (a cabeça e o rabo seguem), então o bicho desliza. O passo completo é o WalkSlow.
 ACTIONS = {
-    "cow": {"idle": "Idle", "walkslow": "WalkSlow"},
-    "pig": {"idle": "Idle"},
-    "horse": {"idle": "Idle", "walkslow": "WalkSlow", "run": "Run"},
-    "zebra": {"idle": "Idle", "walkslow": "WalkSlow", "run": "Run"},  # bicho solto do mundo gerado (features/wilds)
+    "cow": {"idle": "Idle", "walkslow": "WalkSlow", "death": "Death"},
+    "pig": {"idle": "Idle", "death": "Death"},  # a morte é a da vaca: fica na cena junto com o andar doado
+    "horse": {"idle": "Idle", "walkslow": "WalkSlow", "run": "Run", "death": "Death"},
+    "zebra": {"idle": "Idle", "walkslow": "WalkSlow", "run": "Run", "death": "Death"},  # bicho solto do mundo gerado (features/wilds)
 }
+ONE_SHOTS = ("Death",)  # tocam uma vez e ficam no último quadro: não são laço, guardam o quadro final
 PIG_WALK_DONOR_FOR = "pig"
 PIG_WALK_DONOR = ("cow", "walkslow")  # o porco do pacote só tem Idle: pega o andar da vaca (mesmo esqueleto)
 PIG_WALK_SECONDS = 1.2  # ciclo do andar do porco: ~0,55 m/s, perto da velocidade com que o jogo move o bicho
@@ -161,11 +162,11 @@ def action_curves(action: bpy.types.Action) -> list:
     return list(action.layers[0].strips[0].channelbags[0].fcurves)
 
 
-def graft_walk(animal: str) -> bpy.types.Action:
+def graft_walk(pack_dir: Path) -> bpy.types.Action:
     """The donor's walk as an action of this scene (same bone names drive the pig's skeleton); the donor's objects
-    are deleted again so only the action stays."""
+    are deleted again so only the actions stay."""
     donor, action_part = PIG_WALK_DONOR
-    donor_path = find_source(PACK_DIR, donor)
+    donor_path = find_source(pack_dir, donor)
     objects_before = set(bpy.data.objects)
 
     import_source(donor_path)
@@ -258,7 +259,7 @@ def finish_actions(animal: str, donated_walk: bpy.types.Action | None) -> tuple:
         kept[game_name] = action.name
         action.name = game_name
         root_travel[game_name] = flatten_root_motion(action)
-        drop_loop_duplicate(action)
+        drop_loop_duplicate(action) if game_name not in ONE_SHOTS else None
         drop_unknown_bones(action, armature)
 
     return kept, root_travel
@@ -644,7 +645,7 @@ def convert(animal: str, pack_dir: Path, harness: bool = False) -> dict:
     output_path = OUTPUT_DIR / f"{output_name}.gltf"
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    donated_walk = graft_walk(animal) if animal == PIG_WALK_DONOR_FOR else None
+    donated_walk = graft_walk(pack_dir) if animal == PIG_WALK_DONOR_FOR else None
     import_source(source)
     make_materials_opaque()
 

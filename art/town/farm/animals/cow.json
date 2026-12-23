@@ -3,10 +3,12 @@
  "height": 1.4,
  "scale": 0.27196,
  "animations": {
+  "Death": "Armature|Armature|Death",
   "Idle": "Armature|Armature|Idle",
   "WalkSlow": "Armature|Armature|WalkSlow"
  },
  "root_travel_in_pack": {
+  "Death": 0.0,
   "Idle": 0.0,
   "WalkSlow": 0.0
  }

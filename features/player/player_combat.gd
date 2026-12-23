@@ -4,6 +4,10 @@ extends Node
 ## o mesmo caminho dos golpes dele e dos bichos), segura de frente com o escudo erguido, paga a
 ## corrida em estamina e, morto, volta na praça da vila com tudo cheio. Os números de vida, mana e
 ## estamina ficam no Vitals; aqui só as regras.
+##
+## The fall, as in Elden Ring and Dark Souls 3: the body collapses in FALL_SECONDS with the camera
+## over it, the screen darkens under the words of defeat (DefeatScreen) and is black by
+## RESPAWN_SECONDS, when the body goes home; there the picture clears while the body gets up.
 
 signal hurt(damage: float, from_point: Vector3)
 signal blocked(damage: float)
@@ -28,10 +32,20 @@ const SPRINT_STAMINA_PER_SECOND: float = 12.0
 const FIGHT_HOLD_SECONDS: float = 3.0
 const SPRINT_SPEED: float = 6.0
 const RESPAWN_SECONDS: float = 3.0
-## Clipes do KayKit (melee/): o tranco do golpe segurado no escudo, só no tronco, e a queda. O
-## golpe que passa inteiro é do PlayerStagger (corpo todo, recuo e trava).
+## Clipe do KayKit (melee/): o tranco do golpe segurado no escudo, só no tronco. O golpe que passa
+## inteiro é do PlayerStagger (corpo todo, recuo e trava).
 const HIT_ANIMATION: StringName = &"melee/Hit"
-const DEATH_ANIMATION: StringName = &"melee/Death"
+## The fall: the knees give and the body drops on its back, arms down (the KayKit death jumped
+## half a meter with the arms spread). At FALL_PACE it is on the ground in FALL_SECONDS; its
+## middle then lies FALLEN_BACK behind the feet, where the camera slides to.
+const FALL_ANIMATION: StringName = &"ual1/Death01"
+const FALL_PACE: float = 1.2
+const FALL_BLEND_SECONDS: float = 0.1
+const FALL_SECONDS: float = 1.0
+const FALLEN_BACK: float = 0.6
+const CAMERA_SLIDE_SECONDS: float = 0.6
+## Getting up in town, from lying on the back to the rest pose.
+const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
 const HIT_FLINCH_DAMAGE: float = 8.0
 const HIT_BLEND_SECONDS: float = 0.06
 ## Quem ganha a XP de um bicho morto pelo jogador (Creature chama earn_xp neste grupo).
@@ -83,6 +97,7 @@ var _last_striker: Node
 ## Por identificador do nó (get_instance_id), não pelo nó: um caçador já solto da memória não
 ## serve de chave nem para ser apagado de um dicionário tipado (erro de script).
 var _hunters: Dictionary[int, float] = {}
+var _defeat: DefeatScreen = DefeatScreen.new()
 
 
 func _ready() -> void:
@@ -99,6 +114,8 @@ func _ready() -> void:
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	add_to_group(XP_GROUP)
 	leveled_up.connect(_grant_level_coins)
+	_defeat.name = &"DefeatScreen"
+	add_child(_defeat)
 
 
 func _physics_process(delta: float) -> void:
@@ -225,12 +242,13 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
-	if damage < HIT_FLINCH_DAMAGE or vitals.is_dead():
+	if vitals.is_dead():
 		return
 
 	if is_held:
+		stagger.hold(impact.direction)
 		_flinch()
-	else:
+	elif damage >= HIT_FLINCH_DAMAGE:
 		stagger.start(damage, impact.direction)
 
 
@@ -268,15 +286,54 @@ func _fall() -> void:
 	KarmaCrystal.credit_kill(_last_striker)
 	_is_out = true
 	player.is_input_enabled = false
-	fighter.cancel()
-	model.play_animation(DEATH_ANIMATION)
-	await get_tree().create_timer(RESPAWN_SECONDS).timeout
+	_let_go_of_the_fight()
+	_hold_body_in(FALL_ANIMATION, FALL_PACE, FALL_BLEND_SECONDS)
+	camera.slide_pivot(-model.global_basis.z * FALLEN_BACK, CAMERA_SLIDE_SECONDS)
+	await get_tree().create_timer(FALL_SECONDS).timeout
+	_defeat.darken()
+	await get_tree().create_timer(RESPAWN_SECONDS - FALL_SECONDS).timeout
 	player.global_transform = _spawn
 	player.velocity = Vector3.ZERO
 	vitals.refill()
+	_hunters.clear()
+	camera.slide_pivot(Vector3.ZERO, 0.0)
+	_hold_body_in(RISE_ANIMATION, 1.0, 0.0)
+	_defeat.clear()
+	await get_tree().create_timer(model.animation_length(RISE_ANIMATION)).timeout
+	model.is_held = false
 	player.is_input_enabled = true
 	player.replay_stance()
 	_is_out = false
+
+
+## The dead hold nothing: the blow, the raised shield and the held cut button (their release comes
+## while the input is off and is missed; only the sheathing of a safe town lowered the shield), the
+## spell wheel and the spell being charged, the mount and the target lock (it would keep turning
+## the body and the camera to the creature) all go.
+func _let_go_of_the_fight() -> void:
+	var wheel: SpellWheel = player.get_node_or_null(^"SpellWheel") as SpellWheel
+	var lock: TargetLock = player.get_node_or_null(^"TargetLock") as TargetLock
+
+	fighter.cancel()
+	fighter.set_blocking(false)
+	fighter.is_slash_held = false
+	model.stop_upper_body()
+	player.dismount()
+
+	if wheel != null:
+		wheel.release_wheel()
+		wheel.cancel_cast()
+
+	if lock != null:
+		lock.release()
+
+
+## The whole body plays clip and no other owner takes it back (CharacterModel.is_held) until the
+## player is up again: the stance, a roll or a spell ending would stand the dead up.
+func _hold_body_in(clip: StringName, pace: float, blend_seconds: float) -> void:
+	model.is_held = false
+	model.play_animation(clip, pace, blend_seconds)
+	model.is_held = true
 
 
 ## O tronco leva o tranco e volta sozinho no fim do clipe.

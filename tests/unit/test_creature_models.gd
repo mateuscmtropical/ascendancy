@@ -65,6 +65,11 @@ const STRETCH_MOMENTS: int = 6
 ## Cantos de triângulo com aresta puxada que o pior instante do Walk pode ter (o lobo de faixa
 ## estreita tinha 114; os quatro modelos de hoje ficam entre 6 e 62).
 const MOST_STRETCHED_CORNERS: int = 80
+## O slime grande nunca abre o braço de lado no Attack além disto (a parte de lado da direção do
+## braço: 1 é a pose de descanso do esqueleto, de braços em T; pendurado ele fica em 0,62 e o
+## golpe antigo, de braços abertos, chegava a 0,97).
+const MOST_ARM_OPEN: float = 0.88
+const ARM_BONES: Array[String] = ["arm.L", "arm.R"]
 
 var _model: Node3D
 var _player: AnimationPlayer
@@ -222,6 +227,30 @@ func test_a_tail_bends_along_its_length_in_the_attack() -> void:
 			LEAST_TAIL_WHIP,
 			"%s: the end of the tail lags behind its root in the Attack" % species
 		)
+
+
+func test_the_big_slime_never_opens_its_arms_in_a_t_to_strike() -> void:
+	if not _open("slime"):
+		return
+
+	var skeleton: Skeleton3D = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+
+	for bone: String in ARM_BONES:
+		assert_true(skeleton.find_bone(bone) >= 0, "slime has the bone %s" % bone)
+		assert_lt(_most_open(skeleton, skeleton.find_bone(bone)), MOST_ARM_OPEN, "slime: %s" % bone)
+
+
+## O máximo, ao longo do Attack, da parte de lado da direção do osso (0 a 1).
+func _most_open(skeleton: Skeleton3D, bone: int) -> float:
+	var most: float = 0.0
+
+	_player.play("Attack")
+
+	for key in roundi(_player.get_animation("Attack").length / KEY_SECONDS) + 1:
+		_player.seek(key * KEY_SECONDS, true)
+		most = maxf(most, absf(skeleton.get_bone_global_pose(bone).basis.y.normalized().x))
+
+	return most
 
 
 ## Quanto varia, ao longo do Attack, o ângulo entre o primeiro e o último osso do rabo (graus).

@@ -99,8 +99,8 @@ const FLYING_BY_KICK: Dictionary[Move, Move] = {
 	Move.SIDE_KICK: Move.FLYING_SIDE_KICK,
 }
 const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
-	Move.JAB: &"ual1/Punch_Jab",
-	Move.CROSS: &"ual1/Punch_Cross",
+	Move.JAB: &"combat/Punch_Jab",
+	Move.CROSS: &"combat/Punch_Cross",
 	Move.HOOK: &"combat/Punch_Hook",
 	Move.UPPERCUT: &"combat/Punch_Uppercut",
 	Move.FRONT_KICK: &"combat/Kick_Front",

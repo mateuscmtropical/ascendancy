@@ -1,6 +1,6 @@
 extends GutTest
 ## O jogador na luta: barras do jogador, golpe que chega, escudo de frente, estamina dos golpes e
-## da corrida, mana das magias, XP e nível, morte e volta.
+## da corrida, mana das magias, XP e nível. A morte e a volta ficam em test_player_death.gd.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const HEALTH: Vitals.Pool = Vitals.Pool.HEALTH
@@ -202,9 +202,10 @@ func test_mana_leaves_on_release_and_a_cancel_costs_nothing() -> void:
 	assert_eq(_vitals.value(MANA), 100.0, "desistir não gasta")
 
 	wheel.call(&"_charge", fireball)
+	fireball.charge_seconds = FireballSpell.FULL_CHARGE_SECONDS
 	wheel.release_cast()
 
-	assert_eq(_vitals.value(MANA), 75.0, "a bola de fogo custa 25 ao sair")
+	assert_almost_eq(_vitals.value(MANA), 75.0, 0.01, "a bola de fogo cheia custa 25 ao sair")
 
 
 func test_xp_raises_the_level_and_the_bars() -> void:
@@ -213,21 +214,6 @@ func test_xp_raises_the_level_and_the_bars() -> void:
 	assert_eq(_combat.level, 2)
 	assert_almost_eq(_combat.xp, 30.0, 0.01)
 	assert_almost_eq(_vitals.maximum(HEALTH), 220.0, 0.01)
-
-
-func test_death_brings_the_player_back_home_full() -> void:
-	var home: Vector3 = _player.global_position
-
-	_player.global_position += Vector3(30.0, 0.0, 0.0)
-	_combat.take_world_impact(_blow_from_front(3000.0), Node3D.new())
-
-	assert_false(_player.is_input_enabled, "caído")
-
-	await wait_seconds(PlayerCombat.RESPAWN_SECONDS + 0.3)
-
-	assert_true(_player.is_input_enabled)
-	assert_almost_eq(_player.global_position.x, home.x, 0.5)
-	assert_eq(_vitals.value(HEALTH), _vitals.maximum(HEALTH))
 
 
 func test_the_dodge_rolls_three_meters_untouchable_at_first_and_costs_stamina() -> void:

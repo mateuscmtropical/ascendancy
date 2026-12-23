@@ -134,6 +134,10 @@ func _press(action: StringName) -> void:
 	press.pressed = true
 	Input.parse_input_event(press)
 	Input.flush_buffered_events()
+	press = press.duplicate()
+	press.pressed = false
+	Input.parse_input_event(press)
+	Input.flush_buffered_events()
 
 
 ## Bicho novo sem saque no catálogo dava erro de script ao morrer (Creature._die).

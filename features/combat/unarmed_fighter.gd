@@ -84,11 +84,17 @@ const SWING_LEAD_SECONDS: float = 0.09
 ## Holding the cut button this long turns the light cut that has not struck yet into the heavy
 ## one (FighterMoves.HEAVY_MOVES). A tap is shorter, so the light cut still starts on the press.
 const HEAVY_HOLD_SECONDS: float = 0.18
+## A blow that strikes sooner than that hold (the light shield bash, 0.16 s) turns heavy this
+## long before its strike instead: frame by frame it had always struck first, and the heavy
+## bash never started.
+const HEAVY_HOLD_MARGIN: float = 0.04
 ## From this ground speed on (between the run and the sprint of the player) the first cut is
 ## the running one.
 const RUNNING_CUT_SPEED: float = 7.0
 ## Depois do último golpe o lutador fica este tempo em guarda antes de relaxar.
 const GUARD_HOLD_SECONDS: float = 3.0
+## How many attacks pressed during a blow wait their turn (_pending_attacks).
+const PENDING_ATTACKS: int = 2
 
 ## Quem usa diz se o lutador está andando; vale para o próximo golpe que começar.
 var is_on_the_move: bool = false
@@ -129,8 +135,11 @@ var _move_seconds: float = 0.0
 var _has_struck: bool = false
 var _has_swung: bool = false
 var _chain_step: int = 0
-var _has_pending_attack: bool = false
-var _pending_attack: Attack = Attack.PUNCH
+## The attacks asked during a blow, in the order pressed (Elden Ring keeps the button pressed during
+## a blow and lets it out as soon as it can): three quick taps are the three blows of the combo.
+## Past PENDING_ATTACKS the new press takes the place of the last one waiting, so mashing never
+## commits to more than that.
+var _pending_attacks: Array[Attack] = []
 var _guard_seconds_left: float = 0.0
 var _is_blocking: bool = false
 ## O golpe atual começou parado: o corte toma o corpo todo e prende os pés. Andando, o corte vai
@@ -297,8 +306,8 @@ func request_attack(attack: Attack) -> void:
 		return
 
 	if _is_attacking:
-		_has_pending_attack = true
-		_pending_attack = attack
+		_pending_attacks.resize(mini(_pending_attacks.size(), PENDING_ATTACKS - 1))
+		_pending_attacks.append(attack)
 
 		return
 
@@ -319,14 +328,14 @@ func cancel() -> void:
 
 	_is_attacking = false
 	_is_waiting_for_ground = false
-	_has_pending_attack = false
+	_pending_attacks.clear()
 	move_finished.emit()
 
 
 func advance(delta: float) -> void:
 	_held_seconds = _held_seconds + delta if is_slash_held else 0.0
 
-	if _held_seconds >= HEAVY_HOLD_SECONDS and _is_light_cut_on_its_way():
+	if _is_light_cut_on_its_way() and _held_seconds >= _heavy_hold_seconds():
 		_start_move(_attack, _heavy_move())
 
 	if not _is_attacking:
@@ -344,11 +353,16 @@ func advance(delta: float) -> void:
 		_has_struck = true
 		strike_reached.emit(_move)
 
-	if _has_pending_attack and _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]:
-		_chain_step += 1
-		_has_pending_attack = false
+	if not _pending_attacks.is_empty() and _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]:
+		var next: Attack = _pending_attacks[0]
+		var still_waiting: Array[Attack] = _pending_attacks.slice(1)
 
-		if _start_move(_pending_attack, _next_in_chain(_pending_attack)):
+		_chain_step += 1
+		_pending_attacks.clear()
+
+		if _start_move(next, _next_in_chain(next)):
+			_pending_attacks = still_waiting
+
 			return
 
 	if _move_seconds >= LENGTH_SECONDS_BY_MOVE[_move]:
@@ -375,7 +389,7 @@ func _start_move(attack: Attack, move: Move) -> bool:
 	_move_seconds = 0.0
 	_has_struck = false
 	_has_swung = false
-	_has_pending_attack = false
+	_pending_attacks.clear()
 	_is_waiting_for_ground = false
 	_is_attacking = true
 	_guard_seconds_left = GUARD_HOLD_SECONDS
@@ -390,6 +404,12 @@ func _is_light_cut_on_its_way() -> bool:
 	var chain: Array = CHAIN_BY_ATTACK[Attack.BASH] if _attack == Attack.BASH else _slash_chain()
 
 	return _is_attacking and chain.has(_move) and not _has_struck
+
+
+func _heavy_hold_seconds() -> float:
+	var strike_seconds: float = STRIKE_SECONDS_BY_MOVE[_move] / animation_speed_of(_move)
+
+	return minf(HEAVY_HOLD_SECONDS, strike_seconds - HEAVY_HOLD_MARGIN)
 
 
 func _heavy_move() -> Move:

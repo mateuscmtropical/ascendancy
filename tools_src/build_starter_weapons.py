@@ -200,7 +200,12 @@ def wheel_frame(center: tuple, facing: str) -> Matrix:
 GRIP_HALF = 0.06
 GUARD_TOP = GRIP_HALF + 0.024
 SWORD_BLADE = 0.64
-POMMEL_Z = -GRIP_HALF - 0.03
+# A hand-and-a-half hilt: the wood runs below the sword hand far enough for the whole second hand, which the
+# two-handed clips put OFF_HAND_Z under the first (sword_rig.HILT_SPACING). With 6 cm below the hand the second
+# one closed on the pommel and hung under the sword (owner, 2026-12-12).
+OFF_HAND_Z = -0.09
+GRIP_BOTTOM = OFF_HAND_Z - 0.045
+POMMEL_Z = GRIP_BOTTOM - 0.03
 
 
 def short_sword(b: town.Builder) -> dict:
@@ -217,8 +222,8 @@ def short_sword(b: town.Builder) -> dict:
     ]
     pommel = [(0.0, -0.018), (0.012, -0.018), (0.016, -0.0135), (0.025, -0.0135), (0.034, -0.008), (0.036, 0.0), (0.034, 0.008), (0.025, 0.0135), (0.016, 0.0135), (0.012, 0.018), (0.0, 0.018)]
     collar = [(0.033 * math.cos(angle), 0.0055 * math.sin(angle)) for angle in (2.0 * math.pi * index / 10.0 for index in range(10))]  # couro na base da lâmina
-    grip = [(0.0, -GRIP_HALF), (0.0165, -GRIP_HALF)] + [
-        (radius, z) for middle in (-0.03, 0.0, 0.03) for radius, z in ((0.0165, middle - 0.004), (0.0188, middle), (0.0165, middle + 0.004))
+    grip = [(0.0, GRIP_BOTTOM), (0.0165, GRIP_BOTTOM)] + [
+        (radius, z) for middle in (-0.12, -0.09, -0.06, -0.03, 0.0, 0.03) for radius, z in ((0.0165, middle - 0.004), (0.0188, middle), (0.0165, middle + 0.004))
     ] + [(0.0165, GRIP_HALF), (0.0, GRIP_HALF)]
 
     blade(b, [(GUARD_TOP + fraction * SWORD_BLADE, *rest) for fraction, *rest in blade_stations])
@@ -228,7 +233,7 @@ def short_sword(b: town.Builder) -> dict:
     SMOOTH_PIECES.append(lathe(b, [(0.0045, POMMEL_Z - 0.044), (0.0075, POMMEL_Z - 0.04), (0.0075, POMMEL_Z - 0.034)], 8, "metal", IRON_RIVET, Matrix.Identity(4)))
     loft(b, [[(x * 1.15, y * 1.6, GUARD_TOP - 0.002) for x, y in collar] , [(x * 0.95, y * 1.25, GUARD_TOP + 0.02) for x, y in collar], [(x * 0.75, y * 1.1, GUARD_TOP + 0.03) for x, y in collar]], "madeira", NO_TINT, band_uv("couro"), smooth=True)
 
-    return {"grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, POMMEL_Z), "blade_base": (0.0, 0.0, GUARD_TOP), "blade_tip": (0.0, 0.0, GUARD_TOP + SWORD_BLADE)}
+    return {"grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, OFF_HAND_Z), "blade_base": (0.0, 0.0, GUARD_TOP), "blade_tip": (0.0, 0.0, GUARD_TOP + SWORD_BLADE)}
 
 
 # ---------- broquel de madeira ----------

@@ -237,3 +237,15 @@ func _flat_ground(top: Vector3) -> StaticBody3D:
 	body.position = top
 
 	return body
+
+
+func test_butterflies_never_cross_the_lens_and_stay_small() -> void:
+	var found: RegExMatch = (
+		RegEx
+		. create_from_string("uniform float camera_clearance = ([0-9.]+);")
+		. search(ButterflySwarm.SHADER.code)
+	)
+	var clearance: float = found.get_string(1).to_float() if found != null else 0.0
+
+	assert_gte(clearance, 3.0, "gone within 3 m of the camera")
+	assert_lte(ButterflySwarm.WING_SPAN, 0.15, "a real butterfly, not a sheet of paper")

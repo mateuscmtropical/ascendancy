@@ -20,9 +20,7 @@ func test_every_modelled_species_has_several_deaths() -> void:
 		assert_eq(_body(species).death_clips().size(), 3, "três mortes: %d" % species)
 
 	assert_eq(_body(Creature.Species.BANDIT).death_clips().size(), 2, "o bandido tem duas")
-	assert_eq(
-		_body(Creature.Species.GOBLIN_RAGGED).death_clips().size(), 0, "sem modelo, sem clipe"
-	)
+	assert_eq(_body(Creature.Species.GOBLIN_RAGGED).death_clips().size(), 3, "veste o goblin 2")
 
 
 func test_the_deaths_of_a_species_are_different_falls() -> void:
@@ -81,8 +79,14 @@ func test_a_dying_creature_falls_first_and_vanishes_after() -> void:
 	assert_eq(calls[0], 1, "avisou o fim uma vez")
 
 
+## Toda espécie tem modelo hoje: a cápsula de antes do modelo, montada à mão.
 func test_a_creature_without_a_model_vanishes_at_once() -> void:
-	var body: CreatureBody = _body(Creature.Species.GOBLIN_RAGGED)
+	var body: CreatureBody = CreatureBody.new()
+
+	body._build_capsule(Creature.Species.GOBLIN_RAGGED, false)
+	body._build_bar(1.0)
+	body.add_to_group(TargetLock.GROUP)
+	add_child_autofree(body)
 
 	body.die(0, func() -> void: pass)
 

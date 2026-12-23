@@ -166,8 +166,8 @@ func test_drawn_sword_and_buckler_sit_in_the_hands_and_sheathe_onto_the_body() -
 	)
 
 	assert_eq(bones.size(), 2, "both weapons still on the body")
-	assert_has(bones, WeaponHands.SHEATH_BONE, "the sword hangs at the waist")
-	assert_has(bones, WeaponHands.BACK_BONE, "the buckler rides on the back")
+	assert_has(bones, WeaponMounts.SHEATH_BONE, "the sword hangs at the waist")
+	assert_has(bones, WeaponMounts.BACK_BONE, "the buckler rides on the back")
 	assert_eq(hands.animation_for(&"combat/Fight_Idle"), &"combat/Fight_Idle")
 
 
@@ -181,13 +181,7 @@ func test_only_equipped_weapons_show_on_the_body_and_draw_with_the_key() -> void
 	inventory.unequip(&"espada_curta")
 	await wait_frames(1)
 
-	assert_eq(_bones_of(skeleton), [WeaponHands.BACK_BONE], "só o broquel nas costas")
-
-	hands.take_input(_press(WeaponHands.TOGGLE_ACTION), true)
-	await wait_frames(1)
-
-	assert_false(hands.is_armed(), "sem espada não saca (cortaria sem lâmina)")
-	assert_eq(_bones_of(skeleton), [WeaponHands.BACK_BONE], "o broquel fica nas costas")
+	assert_eq(_bones_of(skeleton), [WeaponMounts.BACK_BONE], "só o broquel nas costas")
 
 	inventory.unequip(&"broquel")
 	await wait_frames(1)
@@ -203,7 +197,7 @@ func test_only_equipped_weapons_show_on_the_body_and_draw_with_the_key() -> void
 	await wait_frames(1)
 
 	assert_true(hands.is_switching(), "a mão vai até o cabo na cintura")
-	assert_eq(_bones_of(skeleton), [WeaponHands.SHEATH_BONE], "a espada ainda na bainha")
+	assert_eq(_bones_of(skeleton), [WeaponMounts.SHEATH_BONE], "a espada ainda na bainha")
 
 	await wait_seconds(WeaponHands.SWITCH_SECONDS_BY_ANIMATION[WeaponHands.DRAW_ANIMATION] + 0.05)
 
@@ -211,7 +205,7 @@ func test_only_equipped_weapons_show_on_the_body_and_draw_with_the_key() -> void
 	assert_eq(_bones_of(skeleton), [WeaponHands.MAIN_BONE], "só a espada na mão")
 
 
-func test_unequipping_a_drawn_sword_sheathes_the_hand() -> void:
+func test_unequipping_a_drawn_sword_keeps_the_buckler_in_hand() -> void:
 	var player: PlayerController = _spawn_player()
 	var hands: WeaponHands = _hands_of(player)
 	var inventory: Inventory = player.get_node("Inventory") as Inventory
@@ -222,8 +216,8 @@ func test_unequipping_a_drawn_sword_sheathes_the_hand() -> void:
 	inventory.unequip(&"espada_curta")
 	await wait_frames(1)
 
-	assert_false(hands.is_armed(), "sem espada a mão guarda")
-	assert_eq(_bones_of(skeleton), [WeaponHands.BACK_BONE], "o broquel volta às costas")
+	assert_true(hands.is_armed(), "sem espada fica o broquel na mão (Elden Ring)")
+	assert_eq(_bones_of(skeleton), [WeaponHands.OFF_BONE])
 
 	inventory.equip(&"espada_curta")
 	hands.set_armed(true)

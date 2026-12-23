@@ -26,6 +26,12 @@ const MANA_BY_SPELL: Dictionary[StringName, float] = {
 	&"CleaveSpell": 35.0,
 	&"ExplosionSpell": 100.0,
 }
+## Solta sem carga, a magia custa só esta parte da mana, subindo com a carga até a mana inteira (no
+## Elden Ring e no Genshin o golpe carregado custa mais): o toque rápido da bola de fogo sai por 8.
+## A carga só começa com a mana inteira na barra, para não carregar além do que se paga.
+const QUICK_MANA_SHARE_BY_SPELL: Dictionary[StringName, float] = {
+	&"FireballSpell": 0.32,
+}
 ## Quanto o mouse anda (pixels de movimento relativo) até a direção valer: o mesmo da
 ## RadialDial, que desenha a roda.
 const AIM_REACH: float = RadialDial.AIM_REACH
@@ -227,7 +233,7 @@ func release_cast() -> void:
 	_crosshair.visible = false
 
 	if vitals != null:
-		vitals.spend(Vitals.Pool.MANA, _mana_cost(spell))
+		vitals.spend(Vitals.Pool.MANA, release_cost(spell))
 
 	spell.call(&"release")
 
@@ -321,6 +327,15 @@ func _crosshair_center() -> Vector2:
 
 func _can_afford_index(index: int) -> bool:
 	return can_afford(spells[index])
+
+
+## A mana que sai ao soltar spell com a carga que ela tem agora.
+func release_cost(spell: Node3D) -> float:
+	var spell_name: StringName = spell.get_script().get_global_name()
+	var share: float = QUICK_MANA_SHARE_BY_SPELL.get(spell_name, 1.0)
+	var charge: float = spell.call(&"charge_ratio") if spell.has_method(&"charge_ratio") else 1.0
+
+	return _mana_cost(spell) * lerpf(share, 1.0, charge)
 
 
 func _mana_cost(spell: Node3D) -> float:

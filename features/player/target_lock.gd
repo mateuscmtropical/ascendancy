@@ -21,6 +21,12 @@ const AIM_HEIGHT: float = 0.6
 ## Quanto a câmera corre atrás do alvo (por segundo) e o máximo que ela levanta o olhar.
 const TURN_RATE: float = 8.0
 const HIGHEST_PITCH: float = 0.15
+## Nem baixa o olhar além disto: com o alvo colado a câmera subia até olhar de cima.
+const LOWEST_PITCH: float = -0.35
+## Alvo a menos de NEAR_RANGE do jogador: a câmera gira atrás dele cada vez mais devagar (colado,
+## para). Sem isso, rolar por cima do bicho dava meia-volta num quadro e o bicho tapava a tela.
+const NEAR_RANGE: float = 2.5
+const YAW_PER_SECOND: float = 7.0
 ## Empurrão do mouse (pixels) que troca o alvo; o que sobra some aos poucos.
 const SWITCH_PIXELS: float = 140.0
 const PUSH_FADE_PER_SECOND: float = 3.0
@@ -58,6 +64,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var weight: float = 1.0 - exp(-TURN_RATE * delta)
+	var to_target: Vector3
 
 	_push = _push.move_toward(Vector2.ZERO, SWITCH_PIXELS * PUSH_FADE_PER_SECOND * delta)
 
@@ -67,9 +74,15 @@ func _process(delta: float) -> void:
 	if _target == null:
 		return
 
+	to_target = _flat(_target.global_position - player.global_position)
 	_look_point = _look_point.lerp(_aim_of(_target), weight)
-	camera.look_toward(_look_point, HIGHEST_PITCH)
-	player.lock_facing = _flat(_target.global_position - player.global_position)
+	camera.look_toward(
+		_look_point,
+		HIGHEST_PITCH,
+		LOWEST_PITCH,
+		YAW_PER_SECOND * delta * smoothstep(0.0, NEAR_RANGE, to_target.length())
+	)
+	player.lock_facing = to_target
 	_fighter().aim_point = _aim_of(_target)
 
 

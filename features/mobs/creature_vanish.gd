@@ -80,18 +80,34 @@ func play(
 ## minúsculo e enterrado sob host, para o renderizador compilar os shaders do material que se desfaz
 ## (transparência em pontinhos com brilho, outro para cada tipo de malha) e o das faíscas já na
 ## carga da fase. Sem isto a primeira morte do jogo engasgava (vários quadros de compilação no
-## meio do golpe que acabou de matar).
+## meio do golpe que acabou de matar). Os bichos de pasto (AnimalLife) somem igual e aquecem junto.
 static func warm(host: Node3D) -> void:
 	for species in Creature.Species.values():
 		_warm_species(species, host)
 
+	for model_path: String in AnimalLife.HEALTH_BY_MODEL:
+		_warm_animal(load(model_path), host)
+
 
 static func _warm_species(species: Creature.Species, host: Node3D) -> void:
 	var body: CreatureBody = CreatureBody.new()
-	var effect: CreatureVanish
 
 	host.add_child(body)
 	body.build(species, false)
+	_warm_body(body)
+
+
+static func _warm_animal(model: PackedScene, host: Node3D) -> void:
+	var body: CreatureBody = CreatureBody.new()
+
+	host.add_child(body)
+	body.adopt(model.instantiate(), 1.0)
+	_warm_body(body)
+
+
+static func _warm_body(body: CreatureBody) -> void:
+	var effect: CreatureVanish
+
 	body.position = Vector3.DOWN * WARM_DEPTH
 	body.scale = Vector3.ONE * WARM_SCALE
 	effect = body.vanish(body.queue_free)
@@ -168,6 +184,26 @@ func _burst_sparks(height: float) -> void:
 	add_child(sparks)
 	sparks.top_level = true
 	sparks.global_transform = Transform3D(Basis(), global_position + Vector3.UP * height * 0.5)
+	sparks.emitting = true
+
+
+## Um punhado das mesmas faíscas em point (o golpe que o escudo segurou), filhas de host: os
+## recursos são os do sumiço, já aquecidos na carga.
+static func spark_at(host: Node, point: Vector3, count: int, seconds: float) -> void:
+	var sparks: GPUParticles3D = GPUParticles3D.new()
+
+	_ensure_spark_resources()
+	sparks.amount = count
+	sparks.lifetime = seconds
+	sparks.one_shot = true
+	sparks.explosiveness = 1.0
+	sparks.process_material = _spark_process
+	sparks.draw_pass_1 = _spark_mesh
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.finished.connect(sparks.queue_free)
+	host.add_child(sparks)
+	sparks.top_level = true
+	sparks.global_transform = Transform3D(Basis().scaled(Vector3.ONE * 0.4), point)
 	sparks.emitting = true
 
 

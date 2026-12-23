@@ -56,8 +56,11 @@ const ANIMATION_CULLING_BOUNDS: AABB = AABB(Vector3(-2.5, -0.5, -2.5), Vector3(5
 ## Troncos e peças no cercado: (x, z, raio) de cada círculo que o bicho contorna.
 @export var obstacles: PackedVector3Array = PackedVector3Array()
 
-## Morto (AnimalLife): tomba e some, sem passo nem passeio.
+## Morto (fall): cai e some, sem passo nem passeio.
 var is_down: bool = false
+## O corpo dos bichos de luta em volta do modelo (CreatureBody.adopt): barra de vida, cristal, alvo
+## da trava de mira e a morte com o sumiço.
+var body: CreatureBody = CreatureBody.new()
 
 var _generator: RandomNumberGenerator = RandomNumberGenerator.new()
 var _mood: Mood = Mood.GRAZING
@@ -65,6 +68,7 @@ var _graze_left: float = 0.0
 var _target: Vector2 = Vector2.ZERO
 var _speed: float = 0.0
 var _animation_player: AnimationPlayer
+var _animation_culling: VisibleOnScreenEnabler3D
 var _walk_animation: StringName = WALK_ANIMATION
 var _can_walk: bool = true
 var _is_fleeing: bool = false
@@ -84,11 +88,12 @@ func _ready() -> void:
 	_add_body_collision()
 	life.name = "AnimalLife"
 	add_child(life)
+	add_child(body)
 
 	if model == null:
 		return
 
-	add_child(model)
+	body.adopt(model, body_size.y)
 	SingleShadow.cast_from(model)
 	_stop_animating_off_screen(model)
 	_give_voice()
@@ -258,6 +263,28 @@ func flee_from(from_point: Vector3) -> void:
 	_mood = Mood.WALKING if _can_walk else _mood
 
 
+## Sem vida (AnimalLife): larga o passeio e cai na morte do modelo dele; caído, some no efeito dos
+## bichos de luta e sai da cena (sem clipe de morte, some na hora). O clipe toca no passo normal
+## (a fuga deixa o andar acelerado) e também fora da câmera ou congelado de longe: parado ele não
+## acabava, e o corpo ficava lá para sempre.
+func fall() -> void:
+	var model: Node = _animation_culling.get_parent() if _animation_culling != null else null
+
+	is_down = true
+	set_physics_process(false)
+	collision_layer = 0
+
+	if model != null:
+		_animation_culling.free()
+		model.process_mode = Node.PROCESS_MODE_INHERIT
+
+	if _animation_player != null:
+		_animation_player.active = true
+		_animation_player.speed_scale = 1.0
+
+	body.die(0, queue_free)
+
+
 func _start_grazing() -> void:
 	_is_fleeing = false
 	_mood = Mood.GRAZING
@@ -334,7 +361,6 @@ func _play(animation_name: StringName, speed_scale: float = 1.0) -> void:
 
 
 func _stop_animating_off_screen(model: Node3D) -> void:
-	var animation_culling: VisibleOnScreenEnabler3D = VisibleOnScreenEnabler3D.new()
-
-	animation_culling.aabb = ANIMATION_CULLING_BOUNDS
-	model.add_child(animation_culling)
+	_animation_culling = VisibleOnScreenEnabler3D.new()
+	_animation_culling.aabb = ANIMATION_CULLING_BOUNDS
+	model.add_child(_animation_culling)

@@ -56,7 +56,7 @@ func test_a_close_creature_warns_and_then_strikes() -> void:
 func test_the_archer_plays_the_bowstring() -> void:
 	var archer: Creature = _spawn(Creature.Species.GOBLIN, Vector3(15.0, 0.0, 0.0), true)
 
-	_step(archer, 0.2)
+	_step(archer, Creature.NOTICE_SECONDS + 0.2)
 
 	assert_true(_heard.has(CreatureVoice.Phase.BOWSTRING))
 

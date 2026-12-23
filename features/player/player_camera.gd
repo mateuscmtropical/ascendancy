@@ -50,6 +50,7 @@ var is_fighting: bool = false
 
 var _fight: float = 0.0
 var _rise_tween: Tween
+var _slide_tween: Tween
 var _collision_mask: int
 var _shake: float = 0.0
 var _shake_seconds: float = 0.0
@@ -132,13 +133,19 @@ func rotate_by_mouse(mouse_delta: Vector2) -> void:
 	_follow_pitch()
 
 
-## Vira o olhar para point, sem levantar além de highest_pitch.
-func look_toward(point: Vector3, highest_pitch: float = PITCH_MAX) -> void:
+## Vira o olhar para point, sem levantar além de highest_pitch nem baixar além de lowest_pitch, e
+## girando no máximo yaw_step radianos nesta chamada.
+func look_toward(
+	point: Vector3,
+	highest_pitch: float = PITCH_MAX,
+	lowest_pitch: float = PITCH_MIN,
+	yaw_step: float = TAU
+) -> void:
 	var away: Vector3 = point - global_position
 	var pitch: float = atan2(away.y, Vector2(away.x, away.z).length())
 
-	global_rotation.y = atan2(-away.x, -away.z)
-	_pitch.rotation.x = clampf(pitch, PITCH_MIN, highest_pitch)
+	global_rotation.y = rotate_toward(global_rotation.y, atan2(-away.x, -away.z), yaw_step)
+	_pitch.rotation.x = clampf(pitch, lowest_pitch, highest_pitch)
 	_follow_pitch()
 
 
@@ -155,6 +162,20 @@ func rise(height: float) -> void:
 
 	_rise_tween = create_tween()
 	_rise_tween.tween_property(self, "lift", target, RISE_SECONDS)
+
+
+## Slides the pivot to offset from the body (flat, in the world) over seconds, keeping its height
+## and where it looks: a fallen body lies beside the feet, and this keeps it in the frame.
+## Vector3.ZERO brings the pivot back over the feet.
+func slide_pivot(offset: Vector3, seconds: float) -> void:
+	var local: Vector3 = get_parent_node_3d().global_basis.inverse() * offset
+
+	if _slide_tween != null:
+		_slide_tween.kill()
+
+	_slide_tween = create_tween().set_parallel()
+	_slide_tween.tween_property(self, "position:x", local.x, seconds)
+	_slide_tween.tween_property(self, "position:z", local.z, seconds)
 
 
 ## A câmera de verdade, na ponta dos braços.

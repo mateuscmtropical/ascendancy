@@ -117,16 +117,29 @@ func can_use(item: StringName) -> bool:
 
 
 ## Come ou bebe um: devolve as barras que o item enche e o gasta.
-func use_item(item: StringName) -> void:
+## seconds > 0: a barra enche aos poucos nesse tempo (o gesto de comer da roda de itens).
+func use_item(item: StringName, seconds: float = 0.0) -> void:
 	var restores: Dictionary = ItemCatalog.restores_of(item)
 
 	if not can_use(item):
 		return
 
 	for pool in restores:
-		vitals.restore(pool, restores[pool])
+		if seconds > 0.0:
+			_restore_over(pool, restores[pool], seconds)
+		else:
+			vitals.restore(pool, restores[pool])
 
 	remove_item(item, 1)
+
+
+func _restore_over(pool: Vitals.Pool, amount: float, seconds: float) -> void:
+	var given: Array[float] = [0.0]
+	var fill: Callable = func(total: float) -> void:
+		vitals.restore(pool, total - given[0])
+		given[0] = total
+
+	create_tween().tween_method(fill, 0.0, amount, seconds)
 
 
 ## Equipa o item no lugar dele, trocando o que já estava lá. Não faz nada se não se equipa ou se

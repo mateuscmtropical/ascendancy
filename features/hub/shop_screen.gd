@@ -102,7 +102,8 @@ func _input(event: InputEvent) -> void:
 	if not visible or event.is_echo():
 		return
 
-	if _is_any_pressed(event, SWALLOWED_ACTIONS):
+	# Também o soltar: o inventário abre quando o E sobe (WeaponHands.grip_combo_used).
+	if SWALLOWED_ACTIONS.any(event.is_action):
 		get_viewport().set_input_as_handled()
 
 		return

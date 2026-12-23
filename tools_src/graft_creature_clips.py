@@ -9,7 +9,9 @@ positions only of the bones that really travel (the others keep the rest of the 
     mv art/creatures/boar/boar.glb tools_src/_out/deaths/boar.glb && git checkout art/creatures/boar
     python tools_src/graft_creature_clips.py boar Death_B Death_C
 
-A clip the shipped model already has is left as it is (check the model out again to redo it).
+A clip the shipped model already has is left as it is, unless it is named after `--replace`:
+
+    python tools_src/graft_creature_clips.py slime --replace Attack
 """
 
 import json
@@ -51,11 +53,14 @@ def travels(values: list) -> bool:
     return any(max(values[axis::3]) - min(values[axis::3]) > TRAVEL for axis in range(3))
 
 
-def graft(species: str, clips: list) -> None:
+def graft(species: str, clips: list, replaced: list) -> None:
     shipped_path = ROOT / f"art/creatures/{species}/{species}.glb"
     shipped, shipped_binary = read(shipped_path)
     built, built_binary = read(BUILT / f"{species}.glb")
     node_of = {node.get("name"): index for index, node in enumerate(shipped["nodes"])}
+    # ponytail: the keys of a replaced clip stay in the buffer as dead bytes (a few KB a clip); rebuild the model
+    # on the machine that made it if that ever adds up
+    shipped["animations"] = [clip for clip in shipped["animations"] if clip["name"] not in replaced]
     has = {clip["name"] for clip in shipped["animations"]}
     copied = {}
 
@@ -99,4 +104,7 @@ def graft(species: str, clips: list) -> None:
 
 
 if __name__ == "__main__":
-    graft(sys.argv[1], sys.argv[2:])
+    names = sys.argv[2:]
+    cut = names.index("--replace") if "--replace" in names else len(names)
+
+    graft(sys.argv[1], names[:cut] + names[cut + 1:], names[cut + 1:])

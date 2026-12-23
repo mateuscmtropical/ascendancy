@@ -1,0 +1,72 @@
+class_name CreatureFlinch
+extends RefCounted
+## O tranco de corpo inteiro do bicho que apanha (relatório de 2026-12-09, A12 e A13: o goblin
+## piscava branco a cada golpe "sem mudar de pose que se veja"; o clipe Hit dobra 10° de quadril e
+## some na distância da câmera). O modelo tomba para longe do golpe em volta dos pés, amassa e
+## volta passando do ponto; a gosma treme como gelatina. Mexe só no modelo, por cima do clipe: o
+## deslize, o susto e o sumiço mexem no CreatureBody. Só desenho: atordoamento, vida e tempos do
+## golpe não mudam.
+
+## Quanto tomba (rad) e quanto amassa (parte da altura). O slime grande não é jogado: balança.
+const LEAN_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 0.22,
+	Creature.Species.SLIME: 0.2,
+	Creature.Species.SLIME_BRUTE: 0.07,
+	Creature.Species.WOLF: 0.28,
+	Creature.Species.GOBLIN_RAGGED: 0.5,
+	Creature.Species.GOBLIN: 0.42,
+	Creature.Species.BANDIT: 0.2,
+}
+const SQUASH_BY_SPECIES: Dictionary[Creature.Species, float] = {
+	Creature.Species.BOAR: 0.08,
+	Creature.Species.SLIME: 0.3,
+	Creature.Species.SLIME_BRUTE: 0.14,
+	Creature.Species.WOLF: 0.08,
+	Creature.Species.GOBLIN_RAGGED: 0.12,
+	Creature.Species.GOBLIN: 0.12,
+	Creature.Species.BANDIT: 0.04,
+}
+## A volta: uma passada do ponto, ou as várias da gelatina.
+const RETURN_BY_SPECIES: Dictionary[Creature.Species, Tween.TransitionType] = {
+	Creature.Species.SLIME: Tween.TRANS_ELASTIC,
+	Creature.Species.SLIME_BRUTE: Tween.TRANS_ELASTIC,
+}
+## O tombo chega junto com a parada do golpe (BlowFeel.HIT_STOP_DELAY_SECONDS): o quadro parado
+## mostra o bicho já torto.
+const OUT_SECONDS: float = 0.03
+const BACK_SECONDS: float = 0.4
+const JELLY_BACK_SECONDS: float = 0.8
+
+
+## Tomba model (que descansa em rest) para away, no espaço do pai dele, e devolve.
+static func play(
+	model: Node3D, rest: Transform3D, away: Vector3, species: Creature.Species
+) -> Tween:
+	var tween: Tween = model.create_tween()
+	var is_jelly: bool = RETURN_BY_SPECIES.has(species)
+	var back: Tween.TransitionType = RETURN_BY_SPECIES.get(species, Tween.TRANS_BACK)
+	var back_seconds: float = JELLY_BACK_SECONDS if is_jelly else BACK_SECONDS
+	var pose: Callable = pose_at.bind(
+		model, rest, away, LEAN_BY_SPECIES[species], SQUASH_BY_SPECIES[species]
+	)
+
+	tween.tween_method(pose, 0.0, 1.0, OUT_SECONDS)
+	tween.tween_method(pose, 1.0, 0.0, back_seconds).set_trans(back).set_ease(Tween.EASE_OUT)
+
+	return tween
+
+
+## O modelo em amount do tranco (0 = em pé, 1 = o mais torto): o topo vai para away, o corpo
+## fica mais baixo e mais largo, e os pés não saem do lugar.
+static func pose_at(
+	amount: float, model: Node3D, rest: Transform3D, away: Vector3, lean: float, squash: float
+) -> void:
+	var axis: Vector3 = Vector3.UP.cross(away)
+	var tilt: Basis = Basis.IDENTITY
+	var wide: float = 1.0 + squash * amount
+	var flat: Basis = Basis.from_scale(Vector3(wide, 1.0 - squash * amount, wide))
+
+	if not axis.is_zero_approx():
+		tilt = Basis(axis.normalized(), lean * amount)
+
+	model.transform = Transform3D(tilt * flat, Vector3.ZERO) * rest

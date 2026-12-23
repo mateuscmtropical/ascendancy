@@ -44,6 +44,15 @@ static func stop(tree: SceneTree, seconds: float, delay_seconds: float = 0.0) ->
 		release()
 
 
+## A escala do jogo fora das paradas (a roda de itens desacelera o mundo): parado agora, vale
+## quando a parada acabar.
+static func set_base_scale(value: float) -> void:
+	if is_stopped():
+		_scale_before = value
+	else:
+		Engine.time_scale = value
+
+
 ## Volta a escala de antes na hora (cena saindo, pausa).
 static func release() -> void:
 	_generation += 1

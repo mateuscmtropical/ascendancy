@@ -5,7 +5,8 @@ ossos dos heróis (art/characters/adventurer_*.gltf), para o jogo só pôr a mal
 Quase tudo nasce do próprio corpo: a casca é a malha do corpo (tronco, mangas, pernas, pés, mãos) copiada,
 cortada pela região dos ossos e empurrada para fora pela normal, e herda os pesos do corpo, então dobra
 igual a ele. O que não existe no corpo é feito aqui: a saia do sobretudo (abas que seguem as coxas, como o
-casaco do caçador do Bloodborne), a capa (folha atrás das costas, presa no peito e solta para baixo), o
+casaco do caçador do Bloodborne), a capa (mantelete nos ombros e, por cima dele, o pano das costas, que cai a
+prumo do ponto mais saliente e tem ossos soltos sway_* para o jogo balançar: a única peça com osso novo), o
 elmo de aba larga (casco de revolução preso na cabeça) e a gola. O capuz é o do pacote CC0 do Quaternius
 (Male/Female_Ranger_Head_Hood), já skinado.
 
@@ -22,6 +23,7 @@ from pathlib import Path
 import bmesh
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 CHARACTER_DIR = PROJECT_DIR / "art" / "characters"
@@ -44,6 +46,15 @@ CLOTH = {
 }
 
 HAND_GROUPS = ("hand_", "index_", "middle_", "pinky_", "ring_", "thumb_")
+
+# Capa: o pano das costas. O jogo (PlayerOutfit) balança os ossos sway_<corrente>_<elo> que vêm na peça.
+SWAY_BONE = "sway_{}_{}"
+CAPE_CHAINS = (-0.8, 0.0, 0.8)  # onde fica cada corrente na largura do pano (-1 a 1)
+CAPE_LINKS = 4  # ossos por corrente, do fim da parte presa até a barra
+CAPE_PINNED = 0.1  # metros do alto do pano presos no peito (spine_03), sem balançar
+CAPE_CLEARANCE = 0.042  # folga do pano sobre a pele: passa por cima do mantelete e do peitoral de ferro
+CAPE_MANTLE = 0.03  # folga do mantelete dos ombros
+CAPE_PROFILE_STEPS = 8  # medidas do perfil das costas entre duas linhas da malha do pano
 
 
 def material(name: str, double_sided: bool = False):
@@ -205,29 +216,123 @@ def skirt(armature, legs, name: str, cloth: str, hem_height: float, front: float
     return add_weighted_mesh(armature, name, vertices, grid_faces(rows, columns, False), weights, cloth, True)
 
 
-def cape(armature, body, name: str, cloth: str, hem_height: float, front: float):
-    """Capa: folha nas costas, dos ombros à barra, abrindo para baixo; presa no peito em cima, na pelve no
-    meio e só um pouco nas coxas embaixo."""
-    top = bone_head(armature, "neck_01").z - 0.02
-    center, half_x, half_y = body_ring([body], top - 0.12, 0.05)
-    rows, columns = 9, 9
-    vertices, weights = [], []
+def back_tree(sources: list) -> BVHTree:
+    points, faces = [], []
 
-    for row in range(rows):
-        t = row / (rows - 1)
-        height = top + (hem_height - top) * t
-        width = half_x * (1.05 + 0.55 * t)
-        back = center.y - front * (half_y + 0.05 + 0.1 * t)
+    for obj in sources:
+        first = len(points)
+        points += [obj.matrix_world @ vertex.co for vertex in obj.data.vertices]
+        faces += [tuple(first + index for index in polygon.vertices) for polygon in obj.data.polygons]
 
-        for column in range(columns):
-            u = -1.0 + 2.0 * column / (columns - 1)
-            curl = (1.0 - u * u) * 0.06
-            vertices.append((center.x + u * width, back - front * curl, height))
-            upper = max(0.0, 1.0 - t * 2.5)
-            legs = max(0.0, t - 0.6) * 0.5
-            weights.append({"spine_03": upper, "pelvis": 1.0 - upper - legs, "thigh_l": legs / 2.0, "thigh_r": legs / 2.0})
+    return BVHTree.FromPolygons(points, faces)
+
+
+def rear_at(tree: BVHTree, x: float, height: float, front: float) -> float:
+    """Quanto as costas saem para trás em (x, altura), por um raio vindo de trás; 0 onde não há corpo."""
+    hit = tree.ray_cast(Vector((x, -front, height)), Vector((0.0, front, 0.0)))[0]
+
+    return -front * hit.y if hit else 0.0
+
+
+def hanging(rears: list) -> list:
+    """O pano pendurado sobre um perfil das costas (de cima para baixo): não entra no corpo, cai a prumo abaixo
+    de cada saliência e fica esticado em linha reta entre dois pontos de apoio (dos ombros até a bolsa do cinto)."""
+    plumb = [max(rears[:row + 1]) for row in range(len(rears))]
+    last = len(plumb) - 1
+
+    return [
+        max(plumb[above] + (plumb[below] - plumb[above]) * (row - above) / max(below - above, 1) for above in range(row + 1) for below in range(row, last + 1))
+        for row in range(len(plumb))
+    ]
+
+
+def cape_weights(u: float, links: float) -> dict:
+    """Pesos de um ponto do pano: `links` elos abaixo da parte presa (até 0: preso em spine_03) e u na largura.
+    No meio de um elo o ponto é dele; na junta, metade de cada vizinho; entre duas correntes, das duas."""
+    if links <= 0.0:
+        return {"spine_03": 1.0}
+
+    link = min(int(links), CAPE_LINKS - 1)
+    share = min(links - link, 1.0)
+    neighbour = link - 1 if share < 0.5 else min(link + 1, CAPE_LINKS - 1)
+    along = [(link, 1.0 - abs(share - 0.5)), (neighbour, abs(share - 0.5))]
+    spacing = CAPE_CHAINS[1] - CAPE_CHAINS[0]
+    reach = min(max(u, CAPE_CHAINS[0]), CAPE_CHAINS[-1])
+    across = [(chain, max(0.0, 1.0 - abs(reach - spot) / spacing)) for chain, spot in enumerate(CAPE_CHAINS)]
+    weights = {}
+
+    for (bone_link, link_weight), (chain, chain_weight) in ((a, b) for a in along for b in across):
+        bone = "spine_03" if bone_link < 0 else SWAY_BONE.format(chain, bone_link)
+        weights[bone] = weights.get(bone, 0.0) + link_weight * chain_weight
+
+    return {bone: weight for bone, weight in weights.items() if weight > 0.0}
+
+
+def add_sway_bones(armature, joints: dict) -> None:
+    """Correntes de ossos soltos na armadura: joints[corrente] = pontos (mundo) de cada junta, a última só a ponta."""
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode="EDIT")
+    to_local = armature.matrix_world.inverted()
+
+    for (chain, points), link in ((item, link) for item in joints.items() for link in range(CAPE_LINKS)):
+        bone = armature.data.edit_bones.new(SWAY_BONE.format(chain, link))
+        bone.head = to_local @ points[link]
+        bone.tail = to_local @ points[link + 1]
+        bone.parent = armature.data.edit_bones[SWAY_BONE.format(chain, link - 1) if link else "spine_03"]
+
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def cape(armature, sources: list, name: str, cloth: str, hem_height: float, front: float):
+    """O pano da capa: sai do pé do pescoço por cima do mantelete, veste as costas em cima (cada coluna pendurada
+    no perfil das costas ali, hanging) e cai até a barra, abrindo para baixo. Os primeiros CAPE_PINNED metros vão
+    presos no peito; o resto segue três correntes de ossos soltos (add_sway_bones), que o jogo balança."""
+    top = bone_head(armature, "neck_01").z + 0.01
+    free = top - CAPE_PINNED
+    shoulder = abs(bone_head(armature, "upperarm_l").x)
+    tree = back_tree(sources)
+    rows, columns = 15, 9
+    fine = CAPE_PROFILE_STEPS * (rows - 1) + 1  # o perfil das costas é medido mais fino que a malha: o cinto cabe entre duas linhas
+    heights = [top + (hem_height - top) * step / (fine - 1) for step in range(fine)]
+    widths = [shoulder * (0.92 + 0.45 * step / (fine - 1)) for step in range(fine)]
+    sides = [-1.0 + 2.0 * column / (columns - 1) for column in range(columns)]
+    # depths[coluna][passo]: o pano pendurado naquela faixa das costas
+    depths = [hanging([rear_at(tree, u * widths[step], heights[step], front) + CAPE_CLEARANCE for step in range(fine)]) for u in sides]
+    link_length = (free - hem_height) / CAPE_LINKS
+
+    def point(row: int, column: int) -> Vector:
+        step = row * CAPE_PROFILE_STEPS
+
+        return Vector((sides[column] * widths[step], -front * depths[column][step], heights[step]))
+
+    def joint(spot: float, link: int) -> Vector:
+        """Ponto do pano na largura `spot` (-1 a 1), `link` elos abaixo da parte presa."""
+        column = (spot + 1.0) / 2.0 * (columns - 1)
+        row = min((top - free + link_length * link) / (top - hem_height) * (rows - 1), rows - 1.001)
+        upper = point(int(row), int(column)).lerp(point(int(row), min(int(column) + 1, columns - 1)), column - int(column))
+        lower = point(int(row) + 1, int(column)).lerp(point(int(row) + 1, min(int(column) + 1, columns - 1)), column - int(column))
+
+        return upper.lerp(lower, row - int(row))
+
+    vertices = [tuple(point(row, column)) for row in range(rows) for column in range(columns)]
+    weights = [cape_weights(sides[column], (free - point(row, column).z) / link_length) for row in range(rows) for column in range(columns)]
+    add_sway_bones(armature, {chain: [joint(spot, link) for link in range(CAPE_LINKS + 1)] for chain, spot in enumerate(CAPE_CHAINS)})
 
     return add_weighted_mesh(armature, name, vertices, grid_faces(rows, columns, False), weights, cloth, True)
+
+
+def mantle(armature, body, arms, name: str, cloth: str, front: float):
+    """Mantelete da capa: a casca dos ombros e do pé do pescoço, que é o que deixa a capa vestida no corpo. Atrás
+    desce um palmo abaixo do ombro (o pano sai dali); na frente fica na altura da clavícula, como gola."""
+    shoulder = bone_head(armature, "upperarm_l")
+    spine = bone_head(armature, "spine_03")
+    edge = lambda point: shoulder.z - 0.1 + 0.11 * min(max(front * (point.y - spine.y) / 0.08, 0.0), 1.0)
+    covered = lambda group, point, slot: point.z > edge(point) and abs(point.x) < abs(shoulder.x) + 0.06
+
+    return [
+        lambda: shell(armature, body, name, CAPE_MANTLE, covered, cloth),
+        lambda: shell(armature, arms, name + "_ombros", CAPE_MANTLE, lambda g, p, s: s == 0 and covered(g, p, s), cloth),
+    ]
 
 
 def collar(armature, body, name: str, cloth: str, front: float):
@@ -280,6 +385,7 @@ def is_hand(group: str) -> bool:
 def piece_recipes(armature, meshes: dict, sex: str) -> dict:
     """Cada peça: lista de funções que fazem as malhas (unidas no fim)."""
     body, arms, legs, feet = (part(meshes, sex, word) for word in ("Body", "Arms", "Legs", "Feet"))
+    torso = [obj for key, obj in meshes.items() if f"{sex}_Ranger_Body" in key or f"{sex}_Ranger_Legs" in key]  # com os cintos
     eyes = [meshes["Eyes"].matrix_world @ vertex.co for vertex in meshes["Eyes"].data.vertices]
     front = 1.0 if sum(point.y for point in eyes) / len(eyes) > bone_head(armature, "Head").y else -1.0
     knee = bone_head(armature, "calf_l").z
@@ -294,7 +400,7 @@ def piece_recipes(armature, meshes: dict, sex: str) -> dict:
         ],
         "sobretudo_couro": coat(armature, body, arms, legs, "brown_leather", knee, front),
         "sobretudo_preto": coat(armature, body, arms, legs, "black_leather", knee - 0.12, front),
-        "capa_viagem": [lambda: cape(armature, body, "capa", "red_wool", knee - 0.1, front)],
+        "capa_viagem": mantle(armature, body, arms, "capa_mantelete", "red_wool", front) + [lambda: cape(armature, torso + [arms], "capa", "red_wool", knee - 0.1, front)],
         "elmo_ferro": [lambda: kettle_helm(armature, meshes, "elmo")],
         "manoplas_ferro": [lambda: shell(armature, arms, "manoplas", 0.008, lambda g, p, s: is_hand(g) or g.startswith("lowerarm"), "iron")],
         "luvas_couro": [lambda: shell(armature, arms, "luvas", 0.004, lambda g, p, s: s == 1 and is_hand(g), "glove_leather")],

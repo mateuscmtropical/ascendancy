@@ -94,9 +94,10 @@ func _advance(seconds: float) -> void:
 func test_a_held_bash_turns_into_the_heavy_bash_with_the_jab_times_the_heavy_power() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.BASH)
 	_fighter.is_slash_held = true
-	_fighter.advance(UnarmedFighter.HEAVY_HOLD_SECONDS)
+	_advance(UnarmedFighter.HEAVY_HOLD_SECONDS)
 
 	assert_eq(_fighter.current_move(), Move.BASH_HEAVY)
+	assert_eq(_struck, [] as Array[UnarmedFighter.Move], "the light bash never landed first")
 	assert_true(_fighter.is_committed(), "the heavy bash owns the whole body")
 	assert_almost_eq(
 		_fighter.energy_of(Move.BASH_HEAVY),
@@ -115,3 +116,14 @@ func test_tapped_bashes_chain_two_shoves_that_land_where_a_punch_lands() -> void
 	assert_eq(_fighter.current_move(), Move.BASH_2)
 	assert_eq(bash.origin.z, -UnarmedFighter.STRIKE_REACH_BY_ATTACK[UnarmedFighter.Attack.PUNCH])
 	assert_eq(bash.energy, UnarmedFighter.ENERGY_BY_MOVE[Move.JAB])
+
+
+func test_a_tapped_bash_stays_the_light_one() -> void:
+	_fighter.request_attack(UnarmedFighter.Attack.BASH)
+	_fighter.is_slash_held = true
+	_advance(0.1)
+	_fighter.is_slash_held = false
+	_advance(0.2)
+
+	assert_eq(_started, [Move.BASH_1] as Array[UnarmedFighter.Move])
+	assert_eq(_struck, [Move.BASH_1] as Array[UnarmedFighter.Move])

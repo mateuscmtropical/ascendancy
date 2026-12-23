@@ -142,7 +142,7 @@ func test_the_grip_swaps_the_clip_of_a_move_and_nothing_else() -> void:
 
 	assert_eq(_fighter.animation_of(UnarmedFighter.Move.SLASH_CHOP), &"melee/Chop_Free")
 	assert_eq(_fighter.animation_of(UnarmedFighter.Move.SLASH_DIAGONAL), &"melee/Slash_Diagonal")
-	assert_eq(_fighter.animation_of(UnarmedFighter.Move.JAB), &"ual1/Punch_Jab")
+	assert_eq(_fighter.animation_of(UnarmedFighter.Move.JAB), &"combat/Punch_Jab")
 
 
 ## Três pedidos de corte, cada um feito durante o golpe anterior, até o combo acabar.
