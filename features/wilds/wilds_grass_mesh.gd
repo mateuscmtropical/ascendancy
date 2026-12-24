@@ -291,7 +291,9 @@ static func height_in_tile(heights: PackedFloat32Array, grid: Vector2) -> float:
 	var first: int = cell.y * WildsGrass.SAMPLES_PER_TILE + cell.x
 	var near_row: float = lerpf(heights[first], heights[first + 1], share.x)
 	var far_row: float = lerpf(
-		heights[first + WildsGrass.SAMPLES_PER_TILE], heights[first + WildsGrass.SAMPLES_PER_TILE + 1], share.x
+		heights[first + WildsGrass.SAMPLES_PER_TILE],
+		heights[first + WildsGrass.SAMPLES_PER_TILE + 1],
+		share.x
 	)
 
 	return lerpf(near_row, far_row, share.y)

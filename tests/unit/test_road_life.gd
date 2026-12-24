@@ -327,7 +327,9 @@ func test_the_grass_leaves_the_trodden_ground_bare() -> void:
 		assert_eq(WildsGrassTreads.height_at(patch, Vector2(12.0, 11.0), draw), 0.0)
 		assert_eq(WildsGrassTreads.height_at(patch, Vector2(15.0, 10.0), draw), 1.0)
 
-	assert_between(WildsGrassTreads.height_at(patch, Vector2(13.9, 10.0), 0.1), 0.1, 0.9, "na beira")
+	assert_between(
+		WildsGrassTreads.height_at(patch, Vector2(13.9, 10.0), 0.1), 0.1, 0.9, "na beira"
+	)
 
 
 func test_a_meeting_steps_away_from_a_tree() -> void:

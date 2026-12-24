@@ -113,7 +113,9 @@ func _meeting_stage(scene: String, share: float, day: float) -> Transform3D:
 	for stretch in _life.calendar.stretch_count():
 		for number in 6:
 			var clock: float = (number + share) * day
-			var shift: int = _life.calendar.shift_of(stretch, clock) - (1 if scene == "wreck" else 0)
+			var shift: int = (
+				_life.calendar.shift_of(stretch, clock) - (1 if scene == "wreck" else 0)
+			)
 			var met: RoadCalendar.Meeting = _life.calendar.meeting(stretch, shift)
 
 			if met == null or met.kind != KINDS[scene]:
