@@ -2,7 +2,7 @@ extends GutTest
 ## Pedidos do dono (07/12) na praça de verdade: a musicista do coreto tem alaúde nos braços e a
 ## música sai dela, e as primeiras missões têm quem as peça, com os javalis do fazendeiro por perto.
 
-const AWAY: Array[String] = ["aboard", "farm", "spire", "post", "well"]
+const AWAY: Array[String] = ["aboard", "farm", "spire", "post", "well", "gate"]
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
 const LONG_STEP: float = 10.0
 ## Do portão do fazendeiro até os javalis: menos de um minuto de trote.
