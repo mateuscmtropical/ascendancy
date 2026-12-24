@@ -64,7 +64,7 @@ func test_the_same_move_does_not_always_run_into_the_same_one() -> void:
 	_target.position = Vector3(0.0, 0.0, 2.5)
 	_wake()
 	_boss.phase = 2
-	_boss._end_vow()
+	BossVow.finish(_boss)
 
 	for turn in 40:
 		_boss._start_move(&"cross_cuts")
@@ -111,7 +111,7 @@ func test_each_phase_fights_with_its_own_weapon() -> void:
 	assert_eq(model.arms().in_hand, KnightArms.DAGGERS)
 	assert_true(_picks(3.2).has(&"twin_fangs"))
 	assert_false(_picks(3.2).has(&"cross_cuts"))
-	_boss._start_vow()
+	BossVow.start(_boss)
 	assert_eq(_boss.seconds_to_strike(), INF, "changing weapons he hurts nobody")
 	_step(2.3)
 	assert_eq(model.arms().in_hand, KnightArms.SWORD)

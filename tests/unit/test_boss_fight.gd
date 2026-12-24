@@ -111,7 +111,7 @@ func test_the_king_calls_his_guards_and_again_in_the_second_phase() -> void:
 	assert_eq(_fight._guards.members().size(), 1)
 	assert_true(_fight._guards.members().all(_is_goblin))
 
-	_fight.boss._start_vow()
+	BossVow.start(_fight.boss)
 	assert_eq(_fight._guards.members().size(), 3)
 
 	_beat(_fight.boss)
@@ -190,7 +190,7 @@ func test_a_blow_of_each_phase_counts_the_level_of_the_boss(
 	_player.position = Vector3(0.0, 0.0, 2.0)
 	boss.rouse()
 	boss.phase = case[0]
-	boss._end_vow()
+	BossVow.finish(boss)
 	boss._start_move(case[1])
 
 	for tick in ceili((strike.x + 0.05) * 60.0):
@@ -299,7 +299,7 @@ func _beat(boss: Boss) -> void:
 		boss.vitals.take_damage(9999.0)
 
 		if boss.state() == Boss.State.VOW:
-			boss._end_vow()
+			BossVow.finish(boss)
 
 
 func _lost() -> float:

@@ -110,8 +110,8 @@ func test_restoring_in_the_last_phase_brings_him_back_to_the_first() -> void:
 	_enter_arena()
 
 	for phase in 2:
-		_fight.boss._start_vow()
-		_fight.boss._end_vow()
+		BossVow.start(_fight.boss)
+		BossVow.finish(_fight.boss)
 
 	assert_eq(_fight.boss.phase, 3)
 	Destruction.restore_world(get_tree())
@@ -247,4 +247,4 @@ func _beat(boss: Boss) -> void:
 		boss.vitals.take_damage(9999.0)
 
 		if boss.state() == Boss.State.VOW:
-			boss._end_vow()
+			BossVow.finish(boss)
