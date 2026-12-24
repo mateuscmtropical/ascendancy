@@ -1,8 +1,8 @@
 class_name KingStates
 extends RefCounted
 ## O rei goblin fora dos golpes (PoseClips): sentado no trono, no fundo do salão, com o corpo dele a
-## seis alturas do lugar onde luta; o salto do trono para o meio; de joelhos; e a lâmina no escudo que
-## chama os guardas. Poses do Claude.
+## seis alturas do lugar onde luta; o salto do trono para o meio; de joelhos; e a lâmina no escudo
+## que chama os guardas. Poses do Claude.
 
 const READY: Dictionary = KingClips.READY
 const OVER: Vector3 = PoseClips.ACROSS

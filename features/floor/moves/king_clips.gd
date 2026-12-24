@@ -1,8 +1,8 @@
 class_name KingClips
 extends RefCounted
-## Os golpes do Grashnak, o rei goblin (floor_boss), em poses (PoseClips), com os tempos do KingMoves.
-## Pesado e vaidoso: cada golpe abre o corpo todo antes, e o que ele erra o arrasta. Tempos e poses
-## do Claude.
+## Os golpes do Grashnak, o rei goblin (floor_boss), em poses (PoseClips), com os tempos do
+## KingMoves. Pesado e vaidoso: cada golpe abre o corpo todo antes, e o que ele erra o arrasta.
+## Tempos e poses do Claude.
 
 const RIG: Dictionary = PoseClips.GOBLIN
 ## A barriga e os ombros de quem come por todos.

@@ -8,8 +8,8 @@ extends Node3D
 ## "waves", os segundos em que um baque dentro de uma poça levanta uma onda (WaveRing; em qualquer
 ## lugar com "waves_anywhere"); e "spits", o lodo cuspido (BogGlob), [segundo, quantos, segundos no
 ## ar, espera entre eles]; "hurls", a arma atirada que volta (HurledBlade), [segundo em que a solta,
-## segundos da ida, da volta, dano]; "wave_tint", a cor da onda fora da água (poeira). Filho da luta,
-## não do chefe: o que ele soltou segue mesmo se ele cair.
+## segundos da ida, da volta, dano]; "wave_tint", a cor da onda fora da água (poeira). Filho da
+## luta, não do chefe: o que ele soltou segue mesmo se ele cair.
 
 const KIT: String = "res://art/dungeons/mine_kit.glb"
 const ROCK: String = "falling_rock"

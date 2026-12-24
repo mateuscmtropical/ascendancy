@@ -2,10 +2,10 @@ class_name KingMoves
 extends RefCounted
 ## Os golpes do Grashnak, o rei goblin (BossCatalog floor_boss, os campos são os de lá; as poses em
 ## KingClips e KingFeats). É a prova final do andar, e cada golpe cobra o que um chefe de antes
-## ensinou: esperar o que finge que desce (held_chop), não ficar reto (bull_charge), rolar duas vezes
-## (cleaver_hurl vai e volta; enquanto ela voa, ele está de mão vazia), rolar para dentro da onda
-## (throne_leap). Os ídolos do salão caem em cima dele se a corrida acabar ao pé deles. Números do
-## Claude.
+## ensinou: esperar o que finge que desce (held_chop), não ficar reto (bull_charge), rolar duas
+## vezes (cleaver_hurl vai e volta; enquanto ela voa, ele está de mão vazia), rolar para dentro da
+## onda (throne_leap). Os ídolos do salão caem em cima dele se a corrida acabar ao pé deles.
+## Números do Claude.
 
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"cleaver_combo":
