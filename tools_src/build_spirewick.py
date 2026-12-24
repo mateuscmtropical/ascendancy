@@ -21,8 +21,9 @@ haven_mesh.GLOWING = (*haven_mesh.GLOWING, "spire_glass")
 import anchor_wall  # noqa: E402
 import spire_homes  # noqa: E402
 import spire_tower  # noqa: E402
+import spire_yard  # noqa: E402
 
-PIECES = {**spire_tower.PIECES, "bell": anchor_wall.bell, **spire_homes.PIECES}
+PIECES = {**spire_tower.PIECES, "bell": anchor_wall.bell, **spire_homes.PIECES, **spire_yard.PIECES}
 HUNG = ("bell",)  # no ground under them: no dirt at the foot
 
 

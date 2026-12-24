@@ -30,6 +30,13 @@ HOMES = {
     "wick_twin": {"wide": 9.4, "deep": 7.2, "stone": 3.2, "storeys": [2.7, 2.4], "cap": "twin", "pitch": 1.9, "turret": 0, "plaster": "wisteria", "shutter": "green", "door": 0.5, "low": (0.18, 0.82), "windows": ((0.2, 0.5, 0.8), (0.2, 0.5, 0.8)), "balcony": 0.5, "chimney": (0.0, 5.4, 3.6)},
     "wick_hall": {"wide": 12.6, "deep": 8.6, "stone": 3.7, "storeys": [3.2, 2.7], "cap": "long", "pitch": 1.5, "turret": -1, "plaster": "sky", "shutter": "red", "door": 0.56, "low": (0.3, 0.42, 0.72, 0.87), "windows": ((0.3, 0.44, 0.58, 0.72, 0.87), (0.3, 0.58, 0.87)), "balcony": 0.58, "dormers": (0.4, 3.6), "chimney": (4.6, 6.0, 5.8)},
 }
+# The same house in other clothes: a street of seven models should not look like one of seven houses.
+HOMES |= {
+    "wick_corner_b": {**HOMES["wick_corner"], "plaster": "wisteria", "shutter": "ochre", "turret": -1, "door": 0.7, "low": (0.38,), "chimney": (3.0, 5.6, 5.4), "vine": (0.96, "ROSES")},
+    "wick_tall_b": {**HOMES["wick_tall"], "plaster": "sky", "shutter": "plum", "door": 0.73, "low": (0.3,), "vine": (0.06, "ROSES")},
+    "wick_long_b": {**HOMES["wick_long"], "plaster": "butter", "shutter": "green", "vine": (0.03, "BLOOMS"), "dormers": (-2.0, 2.0)},
+    "wick_garden_b": {**HOMES["wick_garden"], "plaster": "shell", "shutter": "blue", "door": 0.3, "low": (0.7,), "vine": (0.94, "BLOOMS")},
+}
 EAVE = 0.55
 
 
@@ -63,19 +70,21 @@ def balcony(mesh: Mesh, wall: Wall, u: float, z: float) -> None:
 
 def tent_roof(mesh: Mesh, middle: tuple, wide: float, deep: float, eave: float, rise: float) -> None:
     """Four steep slopes to a point, flared at the foot, a gilt spike on it."""
-    center = np.array([middle[0], middle[1], eave])
+    over = 0.36
+    drop = rise * over / (min(wide, deep) * 0.5)
+    center = np.array([middle[0], middle[1], eave - drop + 0.3])
+    rise += drop
+    wide, deep = wide + over * 2, deep + over * 2
 
     for index in range(4):
         out = np.array([[0, -1, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0]][index], dtype=float)
         half, run = (wide * 0.5, deep * 0.5) if index % 2 == 0 else (deep * 0.5, wide * 0.5)
-        slope = h.Slope(center + out * run, np.cross(UP, out), -out * run + UP * rise, math.hypot(run, rise), lambda share, half=half: -half * (1.0 - share), lambda share, half=half: half * (1.0 - share), EAVE, 0.22)
+        slope = h.Slope(center + out * run, np.cross(UP, out), -out * run + UP * rise, math.hypot(run, rise), lambda share, half=half: -half * (1.0 - share), lambda share, half=half: half * (1.0 - share), 0.0, 0.0)
         slope.deck(mesh, np.mean(SLATE, axis=0) * (0.45 if mesh.detail else 0.95), h.TIMBER)
         slope.tiles(mesh, SLATE, 0.28, 0.3)
 
         if mesh.detail:
-            side = np.cross(UP, out)
-            foot = center + out * (run + EAVE * 0.55) + side * (half + EAVE * 0.55) - UP * EAVE * 0.4
-            h.ridge_tiles(mesh, foot, center + UP * (rise + 0.02), SLATE, 0.0, 0.1)
+            h.ridge_tiles(mesh, center + out * run + np.cross(UP, out) * half, center + UP * rise, SLATE, 0.0, 0.13)
 
     spike(mesh, center + UP * rise)
     mesh.solid([center + np.array([x * wide * 0.5, y * deep * 0.5, 0.0]) for x in (-1, 1) for y in (-1, 1)] + [center + UP * rise])
@@ -91,17 +100,29 @@ def turret(mesh: Mesh, x: float, y: float, foot: float, eave: float, plaster, la
     mesh.lathe("stone", (x, y, 0.0), [(0.25, foot - 1.5), (0.7, foot - 0.9), (reach + 0.1, foot - 0.1), (reach + 0.14, foot + 0.12)], 16, LILAC[0])
     chord = 2 * reach * math.tan(math.pi / sides)
 
+    middle = foot + (eave - foot) * 0.52 if eave - foot > 4.0 else eave
+
     for side in range(sides):
         degrees = 360.0 * side / sides
         out = np.array([math.cos(math.radians(degrees)), math.sin(math.radians(degrees)), 0.0])
         along = np.cross(UP, out)
-        hole = [{"at": chord * 0.5, "z": foot + 0.75, "w": 0.6, "h": 1.0, "arch": 0.3, "steps": 5, "panes": (1, 3)}] if side % 2 == 0 else []
-        face = Wall(mesh, np.array([x, y, 0.0]) + out * reach - along * chord * 0.5, along, chord, eave, hole, foot)
-        face.plane("plaster", plaster)
+        start = np.array([x, y, 0.0]) + out * reach - along * chord * 0.5
 
-        for opening in face.openings:
-            face.reveal(opening, 0.12, "stone", LIME[1], 0.04)
-            face.window(opening, 0.12, panes=(1, 3))
+        for low, high in ((foot, middle), (middle, eave)):
+            if high - low < 1.0:
+                continue
+
+            hole = [{"at": chord * 0.5, "z": low + 0.75, "w": 0.6, "h": 1.0, "arch": 0.3, "steps": 5, "panes": (1, 3)}] if side % 2 == 0 else []
+            face = Wall(mesh, start, along, chord, high, hole, low)
+            face.plane("plaster", plaster)
+
+            for opening in face.openings:
+                face.reveal(opening, 0.12, "stone", LIME[1], 0.04)
+                face.window(opening, 0.12, panes=(1, 3))
+                face.surround(opening, LILAC, 0.14, 0.05)
+
+    if middle < eave:
+        works.ring_course(mesh, x, y, reach + 0.03, middle, 0.2, 0.16, sides, LIME[2])
 
     works.ring_course(mesh, x, y, reach + 0.05, eave - 0.1, 0.24, 0.2, sides, LILAC[2])
     h.cone_roof(mesh, (x, y, eave), reach + 0.45, 4.4, SLATE, 12 if mesh.detail else 8, 0.25)
@@ -148,7 +169,7 @@ def home(mesh: Mesh, spec: dict) -> dict:
 
         for x, side_x in ((-half, 0.0), (half, 1.0)):
             for y, side_y in ((0.0, 0.0), (deep, 1.0)):
-                mesh_corner(mesh, x, y, level, level + tall, (side_x, side_y), 0.26)
+                mesh_corner(mesh, x, y, level, level + tall, (side_x, side_y), 0.26, LIME)
 
         if number == 0 and spec.get("balcony"):
             balcony(mesh, upper[0], wide * spec["balcony"], 0.28)

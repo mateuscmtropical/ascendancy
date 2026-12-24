@@ -13,10 +13,10 @@ import haven_works as works
 from haven_house import UP, Wall, srgb
 from haven_mesh import Mesh, noise, unit
 
-LIME = [srgb(tone) for tone in ("E9DFC9", "DDD1B8", "F1E8D6", "D3C6AC", "E4D3BC")]
+LIME = [srgb(tone) for tone in ("F3EBDA", "E9DFC9", "FAF3E6", "DFD3BC", "F0E2CD")]
 LILAC = [srgb(tone) for tone in ("B9AEBE", "A89DB2", "C6BBC6")]
 SLATE = [srgb(tone) for tone in ("6C6A92", "5C5D86", "7F7BA3", "746F8C", "8A86A8")]
-JOINT, WAX, GOLD = srgb("AFA28C"), srgb("F3E3C2"), srgb("C99A3F")
+JOINT, WAX, GOLD = srgb("BDB19C"), srgb("F3E3C2"), srgb("C99A3F")
 PROFILE = ((0.0, 17.6), (4.0, 15.7), (10.0, 13.7), (20.0, 11.5), (32.0, 9.7), (46.0, 8.25), (58.0, 7.3), (62.0, 7.1))
 FLOOR, EAVE, TIP = 62.0, 71.4, 90.0
 DOOR, START, TURNS = 270.0, 288.0, 4.5
@@ -55,6 +55,16 @@ def walk_at(share: float) -> tuple:
     return START + 360.0 * TURNS * share, FLOOR * share
 
 
+def ring_paving(mesh: Mesh, low: float, high: float, parts: int, z: float, colors: list, shift: float = 0.0) -> None:
+    """A ring of a round floor: wedges of stone, each colour of the list in turn, on a bed of mortar."""
+    for part in range(parts):
+        first, last = 360.0 * (part + shift) / parts, 360.0 * (part + 1 + shift) / parts
+        gap_in, gap_out = 0.7 / max(low, 0.5), 0.7 / high
+        corners = [on(low + 0.012, first + gap_in, z - 0.03), on(high - 0.012, first + gap_out, z - 0.03), on(high - 0.012, last - gap_out, z - 0.03), on(low + 0.012, last - gap_in, z - 0.03)]
+        tones = colors[part % len(colors)]
+        mesh.stud("paving", corners, UP, 0.03, 0.02, mesh.tone(mesh.random.choice(tones), 0.06))
+
+
 def is_doorway(degrees: float, z: float, grown: float = 0.0) -> bool:
     away = (degrees - DOOR + 180.0) % 360.0 - 180.0
 
@@ -81,10 +91,11 @@ def body(mesh: Mesh) -> None:
     low, course = -0.6, 0
 
     while low < FLOOR - 0.1:
-        high = min(low + COURSE * (1.0 + 0.16 * math.sin(course * 1.9)), FLOOR)
+        far_up = min(1.0, max(0.0, (low - 9.0) / 12.0))  # bigger stones where nobody stands close to them
+        high = min(low + COURSE * (1.0 + 0.5 * far_up) * (1.0 + 0.16 * math.sin(course * 1.9)), FLOOR)
         colors = LILAC if course % 11 in (8, 9) else LIME
         reach = radius((low + high) * 0.5)
-        count = max(18, round(math.tau * reach / 1.35))
+        count = max(18, round(math.tau * reach / (1.35 + 0.75 * far_up)))
         shift = (course * 0.37) % 1.0
         cuts = np.cumsum([mesh.random.uniform(0.7, 1.3) for _ in range(count)])
         cuts = np.concatenate([[0.0], cuts / cuts[-1]]) * 360.0 + shift * 360.0 / count
@@ -214,12 +225,10 @@ def belfry(mesh: Mesh) -> list:
     openings = {side: [{"at": reach * math.tan(math.pi / sides), "z": 0.0, "w": 3.3, "h": 4.4, "arch": 1.7, "steps": 8, "kind": "arch"}] for side in range(sides)}
     lamps = []
 
-    for ring, (low, high) in enumerate(((0.0, 2.6), (2.6, 4.9), (4.9, 7.3))):
-        parts = (6, 14, 22)[ring]
-
-        for part in range(parts):
-            middle = 360.0 * (part + 0.5) / parts
-            mesh.block("paving", on((low + high) * 0.5, middle, FLOOR - 0.16), (high - low - 0.03, math.radians(360.0 / parts) * high - 0.03, 0.34), mesh.tone(mesh.random.choice(LILAC if (part + ring) % 2 else LIME), 0.06), 0.04, frame(middle))
+    mesh.lathe("paving", (0, 0, FLOOR - 0.35), [(7.3, 0.0), (7.3, 0.32), (0.0, 0.32)], 32, JOINT, False)
+    ring_paving(mesh, 0.35, 2.6, 16, FLOOR, [LILAC, LIME])
+    ring_paving(mesh, 2.6, 4.9, 24, FLOOR, [LIME, LIME, LILAC], 0.5)
+    ring_paving(mesh, 4.9, 7.3, 36, FLOOR, [LIME, [srgb("D8A85A")], LIME, LILAC])
 
     for part in range(40):  # the walk outside the arches
         middle = 9.0 * (part + 0.5)
@@ -258,15 +267,18 @@ def belfry(mesh: Mesh) -> list:
     mesh.solid([on(9.0, 45.0 * side, EAVE + lift) for side in range(8) for lift in (0.0, 0.8)])
     h.cone_roof(mesh, (0.0, 0.0, EAVE), 8.9, TIP - EAVE + 2.0, SLATE, 24 if mesh.detail else 12, 0.2)
 
+    under = [on(8.7, 15.0 * side, EAVE + 0.12) for side in range(24)][::-1]
+    mesh.polygon("plaster", under, srgb("7F93C4"))  # a ceiling painted like the evening
+
     for index in range(8):  # small gables with a round window over every arch, each with its own cap
         degrees = 45.0 * index + 22.5
         out, side, _up = frame(degrees)
-        foot = on(7.7, degrees, EAVE + 0.4)
-        mesh.block("stone", foot + UP * 1.2 - out * 0.7, (2.2, 1.9, 2.4), LIME[0], 0.08, [out, side, UP])
-        window_at = foot + out * 0.44 + UP * 1.35
+        foot = on(6.3, degrees, EAVE + 2.5)
+        mesh.block("stone", foot + UP * 1.55, (2.2, 1.9, 3.1), LIME[0], 0.08, [out, side, UP])
+        window_at = foot + out * 1.13 + UP * 2.1
         disc = [window_at + side * 0.55 * math.cos(turn) + UP * 0.55 * math.sin(turn) for turn in np.linspace(0, math.tau, 13)[:-1]]
         mesh.polygon("spire_glass", disc, (0.975, index / 8.0, 0.5), [(0.5 + 0.5 * math.cos(turn), 0.5 - 0.5 * math.sin(turn)) for turn in np.linspace(0, math.tau, 13)[:-1]])
-        h.cone_roof(mesh, foot + UP * 2.35 - out * 0.4, 1.55, 3.6, SLATE, 8, 0.15)
+        h.cone_roof(mesh, foot + UP * 3.05 + out * 0.15, 1.5, 3.4, SLATE, 8, 0.15)
         lamps.append(on(5.0, degrees, FLOOR + 5.4))
 
     return lamps
@@ -308,13 +320,11 @@ def room(mesh: Mesh) -> dict:
     if not mesh.detail:
         return {}
 
-    for ring, (low, high) in enumerate(((2.4, 4.4), (4.4, 6.6), (6.6, 9.2), (9.2, INNER + 0.2))):
-        parts = (16, 24, 32, 40)[ring]
-
-        for part in range(parts):
-            middle = 360.0 * (part + 0.5 * (ring % 2)) / parts
-            tones = (LILAC, LIME, [srgb("8C6F9C"), srgb("7C628E")], LIME)[ring] if part % 2 else (LIME, [srgb("D8A85A")], LIME, LILAC)[ring]
-            mesh.block("paving", on((low + high) * 0.5, middle, 0.02), (high - low - 0.02, math.radians(360.0 / parts) * high - 0.02, 0.24), mesh.tone(mesh.random.choice(tones), 0.06), 0.02, frame(middle))
+    mesh.lathe("paving", (0, 0, -0.2), [(INNER + 0.2, 0.0), (INNER + 0.2, 0.3), (0.0, 0.3)], 40, JOINT, False)
+    ring_paving(mesh, 2.7, 4.6, 32, 0.14, [LILAC, LIME])
+    ring_paving(mesh, 4.6, 6.6, 32, 0.14, [LIME, [srgb("D8A85A")]], 0.5)
+    ring_paving(mesh, 6.6, 9.2, 48, 0.14, [[srgb("8C6F9C"), srgb("7C628E")], LIME, LIME])
+    ring_paving(mesh, 9.2, INNER + 0.15, 64, 0.14, [LIME, LILAC], 0.5)
 
     for index in range(12):
         degrees = 15.0 + 30.0 * index
