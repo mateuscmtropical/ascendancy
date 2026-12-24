@@ -20,6 +20,8 @@ const SATED_SECONDS: Vector2 = Vector2(45.0, 110.0)
 const HIDE_SHARE: float = 0.4
 ## E a presa aguenta mais que contra o herói: a briga dura o bastante para ser vista.
 const QUARRY_SHARE: float = 0.55
+## Presa que ele não alcança em tanto tempo (s), cercada ou do outro lado da água, ele larga.
+const PATIENCE: float = 60.0
 ## Parte da vida que ele recobra comendo o que caçou.
 const MEAL: float = 0.35
 
@@ -29,6 +31,7 @@ var _foe: Creature
 var _is_on: bool = false
 var _is_hunter: bool = false
 var _look_left: float = 0.0
+var _since: float = 0.0
 
 
 func _init(creature: Creature) -> void:
@@ -45,11 +48,11 @@ func foe() -> Creature:
 	return _foe if is_instance_valid(_foe) else null
 
 
-## Passeando: sente uma presa por perto e sai atrás dela, com o bando.
+## Passeando: sente uma presa por perto e sai atrás dela. Quem mora cercado (a aldeia) não caça.
 func seeks(delta: float) -> bool:
 	var quarry: Creature
 
-	if not QUARRY_BY_SPECIES.has(_creature.species) or not _creature.is_inside_tree():
+	if not QUARRY_BY_SPECIES.has(_creature.species) or _creature.pen.has_area():
 		return false
 
 	_look_left -= delta
@@ -64,20 +67,21 @@ func seeks(delta: float) -> bool:
 		return false
 
 	_is_hunter = true
-	turn_on(quarry)
+	call_pack(quarry)
 	quarry._feud.call_pack(_creature)
 
 	return true
 
 
-## O atacado e o bando dele se viram contra quem os caça.
-func call_pack(hunter: Creature) -> void:
-	turn_on(hunter)
+## Ele e quem do bando dele passeia se viram contra other: a matilha contra quem a caça, os slimes
+## pequenos atrás da presa do grande.
+func call_pack(other: Creature) -> void:
+	turn_on(other)
 
 	for member in _creature.group:
 		if member != _creature and is_instance_valid(member) and not member.vitals.is_dead():
 			if member.mood() == Creature.Mood.WANDER:
-				member._feud.turn_on(hunter)
+				member._feud.turn_on(other)
 
 
 ## A presa dele passa a ser other.
@@ -86,15 +90,18 @@ func turn_on(other: Creature) -> void:
 		_hero = _creature.prey
 
 	_is_on = true
+	_since = 0.0
 	_foe = other
 	_swap(other)
 	_creature._mood = Creature.Mood.HUNT
 
 
 ## Cada quadro, antes de tudo: a briga acaba quando o outro cai, some ou foge para longe.
-func tick() -> void:
+func tick(delta: float) -> void:
 	if not _is_on:
 		return
+
+	_since += delta
 
 	if not is_instance_valid(_foe) or not _foe.is_inside_tree():
 		_end(Creature.Mood.WANDER)
@@ -105,6 +112,8 @@ func tick() -> void:
 			)
 
 		_end(Creature.Mood.WANDER)
+	elif _since > PATIENCE:
+		_end(Creature.Mood.GO_HOME)
 	elif _creature.mood() in [Creature.Mood.GO_HOME, Creature.Mood.WANDER]:
 		_end(_creature.mood())
 

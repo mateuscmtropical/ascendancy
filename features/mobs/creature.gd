@@ -168,7 +168,7 @@ func seed_random(value: int) -> void:
 func _physics_process(delta: float) -> void:
 	var act: Callable
 
-	_feud.tick()
+	_feud.tick(delta)
 	act = _act_by_mood[_mood]
 	_seconds += delta
 	_cooldown = maxf(_cooldown - delta, 0.0)

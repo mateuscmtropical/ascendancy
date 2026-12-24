@@ -411,7 +411,7 @@ func _fall() -> void:
 	var pitch_before: float = minf(camera.pitch(), 0.0)
 	var yaw_before: float = camera.rotation.y
 
-	KarmaCrystal.credit_kill(_last_striker)
+	KarmaCrystal.credit_kill(_last_striker if is_instance_valid(_last_striker) else null)
 	_stain = CoinStain.drop_at_fall(player, _stain)
 	_is_out = true
 	player.is_input_enabled = false

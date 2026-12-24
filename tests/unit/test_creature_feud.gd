@@ -78,6 +78,27 @@ func test_a_quarry_that_is_gone_leaves_the_hunter_in_peace() -> void:
 	assert_eq(slime.mood(), Creature.Mood.WANDER)
 
 
+func test_whoever_lives_in_a_pen_does_not_hunt() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3.ZERO)
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(12.0, 0.0, 0.0))
+
+	slime.pen = Rect2(-4.0, -4.0, 8.0, 8.0)
+	_run([slime, wolf], 3.0)
+	assert_false(slime._feud.is_on())
+
+
+func test_a_hunt_that_leads_nowhere_ends() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3.ZERO)
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(12.0, 0.0, 0.0))
+
+	_run([slime, wolf], 2.0)
+	assert_true(slime._feud.is_on())
+	slime._feud._since = CreatureFeud.PATIENCE
+	slime._physics_process(STEP)
+	assert_false(slime._feud.is_on())
+	assert_eq(slime.mood(), Creature.Mood.GO_HOME)
+
+
 func _spawn(species: Creature.Species, spot: Vector3) -> Creature:
 	var creature: Creature = Creature.new()
 
