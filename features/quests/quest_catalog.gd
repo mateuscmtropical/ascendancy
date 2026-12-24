@@ -6,12 +6,12 @@ extends RefCounted
 ## `count` bichos de uma das espécies em `species`, voltar a quem pediu e receber moedas e XP.
 ## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk; com
 ## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold; com `spire`, de
-## Spirewick; com `post`, do posto do norte) ou um que o hub põe em `spot` virado para `facing`
-## graus, com o corpo `body`. As falas gravadas ficam em
+## Spirewick; com `post`, do posto do norte; com `well`, do chafariz de Eastwater) ou um que o hub
+## põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
 ## a missão fica muda e só mostra o texto.
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES }
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER }
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -213,6 +213,31 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			Line.WAITING: "I count them every night from the wall. I am still counting.",
 			Line.DONE:
 			"Three. I counted twice, to be sure. Tonight people will travel with their heads up.",
+		},
+	},
+	Quest.WATER:
+	{
+		"giver": "Odile, Keeper of the Well",
+		"voice": "wellkeeper",
+		"npc": "Wellkeeper",
+		"well": true,
+		"title": "Water for Eastwater",
+		"goal": "Open the three sluices of the Long Arches: spring, beacon, broken tower",
+		"species": [],
+		"count": 3,
+		"coins": 300,
+		"xp": 360.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"My grandmother drank from this fountain. I sweep it. The spring in the hills "
+				+ "never died, they only shut the sluices: one at the spring, one at the beacon, "
+				+ "one below the broken tower. Walk the arches and open them. Mind the gaps."
+			),
+			Line.WAITING: "I put the buckets out every morning. Call it a habit. Or call it faith.",
+			Line.DONE:
+			"Listen. No, hush, listen! That is my grandmother's fountain. Drink. You first.",
 		},
 	},
 }

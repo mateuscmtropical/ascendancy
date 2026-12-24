@@ -50,6 +50,7 @@ class Slot:
 var beacon: Node3D
 var fall: Node3D
 var finds: ArchesFinds
+var water: ArchesWater
 
 var _ground: Callable
 var _viewer: Node3D
@@ -77,6 +78,8 @@ func _init(ground: Callable, day_night: DayNightCycle, viewer: Node3D) -> void:
 	finds = ArchesFinds.new(beacon, fall)
 	add_child(finds)
 	add_child(ArchesBridge.new())
+	water = ArchesWater.new(ground, viewer)
+	add_child(water)
 
 
 func _process(delta: float) -> void:

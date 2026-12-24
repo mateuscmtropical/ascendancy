@@ -217,22 +217,27 @@ func _put_fallen(index: int) -> void:
 	for end: Transform3D in [stand(line, index), stand(line, index + 4, true)]:
 		_put_torn(end)
 
-		var lip: Vector3 = end * Vector3(TORN - 0.7, 0.04, 0.0)
-		var way: Vector3 = Vector3(end.basis.x.x, 0.0, end.basis.x.z).normalized()
-		var tilt: float = 0.0
-		var foot: Vector3 = lip + way * SLAB
-
-		while tilt < STEEPEST and foot.y > float(_ground.call(foot.x, foot.z)) - 0.15:
-			tilt += 0.01
-			foot = lip + way * SLAB * cos(tilt) + Vector3.DOWN * SLAB * sin(tilt)
-
-		var slab: Transform3D = _along(lip, foot)
+		var slab: Transform3D = slab_of(end, _ground)
 
 		_put("arches_fallen", slab)
 		_block(slab.translated_local(Vector3(SLAB * 0.5, -0.45, 0.0)), Vector3(SLAB, 0.9, 2.9))
 
 	_put("arches_heap", Transform3D(Basis(Vector3.UP, index), heap))
 	_block(Transform3D(Basis(Vector3.UP, index), heap), Vector3(7.0, 1.3, 4.0))
+
+
+## O pano caído que desce da ponta end até o chão: x por ele abaixo, SLAB metros.
+static func slab_of(end: Transform3D, ground: Callable) -> Transform3D:
+	var lip: Vector3 = end * Vector3(TORN - 0.7, 0.04, 0.0)
+	var way: Vector3 = Vector3(end.basis.x.x, 0.0, end.basis.x.z).normalized()
+	var tilt: float = 0.0
+	var foot: Vector3 = lip + way * SLAB
+
+	while tilt < STEEPEST and foot.y > float(ground.call(foot.x, foot.z)) - 0.15:
+		tilt += 0.01
+		foot = lip + way * SLAB * cos(tilt) + Vector3.DOWN * SLAB * sin(tilt)
+
+	return _along(lip, foot)
 
 
 func _put_torn(end: Transform3D) -> void:

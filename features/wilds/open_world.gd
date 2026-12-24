@@ -64,6 +64,9 @@ var north_post: WatchPost
 ## O aqueduto dela pelo campo, até a nascente na serra.
 var arches: ArchesView
 
+## O chafariz do largo da vila do leste, que a água deles enche.
+var eastwater: EastwaterWell
+
 ## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
 var dungeons: Array[Dungeon] = []
 
@@ -113,6 +116,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 		streamer.terrain.rivers, floor_index, player, scars.height_at, _caster().explosion_spell
 	)
 	_add(water, "Water")
+	_open_far_lake(streamer.terrain.great_lake)
 	_caster().dragon_spell.blasted.connect(water.shock_at)
 	storm.listen_to(_caster().explosion_spell)
 	storm.listen_to(_caster().dragon_spell)
@@ -323,6 +327,21 @@ func _open_glasshaven() -> void:
 		arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
 		add_child(arches)
 		pens.append_array(ArchesFinds.pens(arches.beacon, ground_at))
+		_open_eastwater()
+
+
+func _open_eastwater() -> void:
+	var place: WildsPlace = EastwaterWell.place_among(_ground_clearing.pads.places)
+
+	if place == null:
+		return
+
+	eastwater = EastwaterWell.new(place, streamer.terrain.height_at, day_night, player)
+	add_child(eastwater)
+	arches.water.arrived.connect(eastwater.fill)
+
+	if arches.water.has_arrived():
+		eastwater.fill(true)
 
 
 func _open_lake() -> void:
@@ -381,6 +400,16 @@ func _open_plants(world_seed: int) -> void:
 	_add(grass, "Grass")
 	_add(clutter, "NearClutter")
 	_add(far_trees, "FarTrees")
+
+
+func _open_far_lake(lake: WildsGreatLake) -> void:
+	if lake == null:
+		return
+
+	var far_lake: FarLake = FarLake.new(lake)
+
+	far_lake.horizon = horizon
+	_add(far_lake, "FarLake")
 
 
 func _add(part: Node, part_name: String) -> void:
