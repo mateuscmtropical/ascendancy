@@ -126,7 +126,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"hand.R": Vector3(-0.3, 0.4, 0.2)
 				}
 			],
-			# Incha até rasgar: dele saem três.
+			# Incha até rasgar: dele saem dois.
 			[
 				1.35,
 				"ease",

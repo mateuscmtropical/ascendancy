@@ -42,7 +42,8 @@ func check_standing() -> void:
 		for spot in pen.spots:
 			var height: float = pen.floor_at(spot.x, spot.y)
 
-			if not is_nan(_cave.cave_floor.height_at(spot.x, spot.y)):
+			# No terreiro o chão é o do mundo.
+			if spot.y * _cave.arena_center().z > 0.0 and not is_nan(ground_under(spot)):
 				assert_almost_eq(height, ground_under(spot), 0.3, str(spot))
 
 

@@ -47,25 +47,16 @@ const GROUND: Dictionary = {
 	"holes": [Rect2(-4.0, -2.0, 8.0, 8.0)],
 }
 
-const GLOW: Color = Color(1.0, 0.62, 0.26)
-const SICK: Color = Color(0.5, 0.95, 0.35)
-## A água do charco: escura, parada, quase sem brilho.
-const BOG: Dictionary = {
-	"shallow_color": Color(0.17, 0.24, 0.07),
-	"deep_color": Color(0.025, 0.05, 0.02),
-	"sky_tint": Color(0.3, 0.36, 0.16),
-	"foam_color": Color(0.45, 0.55, 0.25),
-	"surface_opacity": 0.94,
-	"depth_fade_distance": 0.2,
-	"glitter_strength": 0.25,
-	"ripple_strength": 0.25,
-}
+const GLOW: Color = Color(1.0, 0.76, 0.46)
+const SICK: Color = Color(0.55, 0.85, 0.45)
+## A água do charco: escura e parada, com ilhas de limo.
+const BOG: Dictionary = {"scum_amount": 0.5}
 const CAVE: Dictionary = {
 	"skin": "res://art/dungeons/caves/mire.glb",
 	"floor": "res://art/dungeons/caves/mire_floor.tres",
 	"look":
 	{
-		"damp": 1.0,
+		"damp": 0.75,
 		"moss_tint": Color(0.2, 0.3, 0.1),
 		"wall_tint": Color(0.6, 0.62, 0.5),
 		"floor_dark_color": Color(0.09, 0.09, 0.05),

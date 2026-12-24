@@ -4,7 +4,7 @@ extends Node3D
 ## e se espalha. Números do Claude.
 
 const RADIUS: float = 1.9
-const ENERGY: float = 36.0
+const ENERGY: float = 28.0
 const HEIGHT: float = 4.2
 const SPLASH: AudioStream = preload("res://art/audio/creatures/creature_slime_strike.tres")
 

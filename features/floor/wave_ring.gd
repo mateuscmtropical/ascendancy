@@ -12,7 +12,7 @@ const HEIGHT: float = 1.0
 ## Meia largura em que ela pega, e até que altura dos pés.
 const BITE: float = 0.55
 const CLEARED_HEIGHT: float = 0.55
-const ENERGY: float = 34.0
+const ENERGY: float = 17.0
 const SIDES: int = 72
 ## O corte da onda: [quanto do raio, altura].
 const PROFILE: Array[Vector2] = [

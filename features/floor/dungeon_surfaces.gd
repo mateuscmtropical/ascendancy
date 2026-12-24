@@ -85,7 +85,7 @@ const PLAIN: Dictionary[String, Array] = {
 	"gold": [Color(0.66, 0.47, 0.18), 0.4, 0.8],
 	"ice": [Color(0.56, 0.76, 0.88), 0.14, 0.0],
 	"frost": [Color(0.86, 0.91, 0.97), 0.9, 0.0],
-	"goo": [Color(0.3, 0.62, 0.14, 0.72), 0.06, 0.0],
+	"goo": [Color(0.17, 0.36, 0.08, 0.84), 0.16, 0.0],
 	"fungus": [Color(1.0, 0.7, 0.3), 0.7, 0.0],
 	"rust": [Color(0.3, 0.17, 0.11), 0.82, 0.45],
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
@@ -130,7 +130,7 @@ const GLOWS: Dictionary[String, Array] = {
 	"crystal": [Color(0.35, 0.62, 0.9), 0.7],
 	"sliver": [Color(0.16, 0.72, 0.95), 2.0],
 	"lamp": [Color(1.0, 0.68, 0.3), 4.5],
-	"goo": [Color(0.3, 0.75, 0.12), 0.35],
+	"goo": [Color(0.25, 0.6, 0.1), 0.1],
 	"fungus": [Color(1.0, 0.6, 0.2), 2.6],
 }
 

@@ -9,10 +9,11 @@ extends Node3D
 ##   ambiente de lá;
 ## - shafts: [alto do feixe, raio no chão, comprimento, cor, força da luz no chão];
 ## - glows: [lugar, cor, alcance, força]; pools: [meio, raio, fundura, e o
-##   que muda na água (art/shaders/water_fountain.gdshader)].
+##   que muda na água de charco (art/shaders/bog_water.gdshader); sem isto é água limpa].
 
 const ROCK: Shader = preload("res://art/shaders/cave_rock.gdshader")
 const SHAFT: Shader = preload("res://art/shaders/cave_shaft.gdshader")
+const BOG: Shader = preload("res://art/shaders/bog_water.gdshader")
 const WATER: Shader = preload("res://art/shaders/water_fountain.gdshader")
 const RIPPLE_A: Texture2D = preload("res://art/textures/water_ripple_a.tres")
 const RIPPLE_B: Texture2D = preload("res://art/textures/water_ripple_b.tres")
@@ -168,6 +169,9 @@ func _flood(pool: Array) -> void:
 	look.set_shader_parameter(&"ripple_normal_b", RIPPLE_B)
 
 	if pool.size() > 3:
+		look.shader = BOG
+		look.set_shader_parameter(&"detail_noise", NOISE)
+
 		for key: String in pool[3]:
 			look.set_shader_parameter(key, pool[3][key])
 

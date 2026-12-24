@@ -84,7 +84,7 @@ func test_his_weight_raises_a_wave_only_in_a_pool() -> void:
 
 func test_a_wave_takes_who_stands_and_spares_who_jumps() -> void:
 	var fight: BossFight = station()
-	var vitals: Vitals = PlayerCombat.of(_hero).vitals
+	var vitals: Vitals = (_hero.get_node(^"PlayerCombat") as PlayerCombat).vitals
 	var spot: Vector3
 
 	put(_to_arena(6.0))

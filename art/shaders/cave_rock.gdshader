@@ -59,5 +59,7 @@ void fragment() {
 	AO = mix(0.35, 1.0, COLOR.r) * (1.0 - 0.8 * COLOR.b * outside_dark);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(up + lean * (1.0 - floor_share)), 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.3, wet);
-	SPECULAR = mix(0.15, 0.5, wet);
+	SPECULAR = mix(0.15, 0.4, wet);
+	// Lá dentro o molhado não espelha o céu.
+	RADIANCE = vec4(mix(vec3(0.05), vec3(0.4), outside_dark), COLOR.b * (1.0 - outside_dark));
 }
