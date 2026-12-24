@@ -28,6 +28,8 @@ const KINDS: Dictionary[String, RoadCalendar.Kind] = {
 }
 const LIVE_SECONDS: float = 6.0
 const HERO_AWAY: float = 24.0
+## A carroça roubada foge de quem ela vê: nestas cenas ele fica longe e atrás.
+const UNSEEN: float = -60.0
 
 var _life: RoadLife
 var _sky: DayNightCycle
@@ -55,7 +57,9 @@ func _photograph(scene: String) -> void:
 	var stage: Transform3D = _stage_of(scene, view[0])
 
 	_sky.time_scale = 0.0
-	_player.global_position = stage * Vector3(0.0, 0.0, HERO_AWAY)
+	_player.global_position = (
+		stage * Vector3(0.0, 0.0, UNSEEN if scene in ["getaway", "broken"] else HERO_AWAY)
+	)
 	_life.barrow.settle()
 	await _wait_until_settled()
 	_sky.time_scale = 1.0
