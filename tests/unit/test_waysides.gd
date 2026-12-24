@@ -93,6 +93,38 @@ func test_every_kind_is_raised_with_its_people_words_and_chest() -> void:
 	assert_eq(done.size(), WaysideRecipes.PIECES.size(), "every kind has its place on the floor")
 
 
+## A escada de dentro da torre (tools_src/wayside_works.py, tower): degrau onde se pisa, vão para a
+## cabeça, e o soalho onde está o baú.
+func test_the_broken_tower_is_climbed_to_its_chest() -> void:
+	var tower: Node3D = BuiltPiece.raise(WaysideRecipes.OWN, "tower")
+	var space: PhysicsDirectSpaceState3D
+	var chest: Array = WaysideRecipes.CHEST_AT[&"tower"]
+	var deck: Vector3 = Vector3(chest[0] - 0.9, chest[2], chest[1] - 0.5)
+	var feet: Array[Vector3] = [Vector3(0.0, 0.0, 3.0), deck]
+
+	for step in 29:
+		var turn: float = deg_to_rad(300.0 + 328.0 * (step + 0.5) / 29.0)
+
+		feet.append(Vector3(1.95 * cos(turn), 6.3 * (step + 1) / 29.0, -1.95 * sin(turn)))
+
+	add_child_autofree(tower)
+	await wait_physics_frames(2)
+	space = tower.get_world_3d().direct_space_state
+
+	for foot in feet:
+		var down: Dictionary = space.intersect_ray(
+			PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.3, foot + Vector3.DOWN * 0.4)
+		)
+		var up: Dictionary = space.intersect_ray(
+			PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.1, foot + Vector3.UP * 1.85)
+		)
+
+		if foot.y > 0.0:
+			assert_almost_eq(down.get("position", Vector3.INF).y, foot.y, 0.12, "%s" % foot)
+
+		assert_true(up.is_empty(), "no room for the head at %s" % foot)
+
+
 func test_no_two_of_a_kind_say_the_same() -> void:
 	var counts: Dictionary[StringName, int] = {}
 
