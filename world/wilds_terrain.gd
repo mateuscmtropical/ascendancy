@@ -100,7 +100,7 @@ func height_at(x: float, z: float) -> float:
 	if dry_share < 1.0:
 		ground = _forded(point, ground)
 
-	return ArchesGround.shaped(x, z, ground) if has_arches else ground
+	return AnchorGround.shaped(x, z, ArchesGround.shaped(x, z, ground)) if has_arches else ground
 
 
 ## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
@@ -108,7 +108,7 @@ func raw_height(x: float, z: float) -> float:
 	var natural: float = _carve_lake(Vector2(x, z), _ground_without_lake(x, z))
 	var ground: float = _apply_clearing(x, z, natural)
 
-	return ArchesGround.shaped(x, z, ground) if has_arches else ground
+	return AnchorGround.shaped(x, z, ArchesGround.shaped(x, z, ground)) if has_arches else ground
 
 
 ## Relevo liso: o continente e o maciço das montanhas, sem morrinho nem crista.
@@ -225,7 +225,7 @@ func road_share_at(x: float, z: float) -> float:
 	if clearing == null or (has_arches and ArchesGround.is_in_gorge(x, z)):
 		return 0.0
 
-	return maxf(clearing.road_share(x, z), ArchesGround.path_share(x, z) if has_arches else 0.0)
+	return maxf(clearing.road_share(x, z), AnchorGround.trodden_share(x, z) if has_arches else 0.0)
 
 
 ## Verdadeiro quando o ponto cai sobre uma estrada de terra (+ folga opcional).
@@ -246,7 +246,11 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 	if not has_arches:
 		return false
 
-	return LongArches.is_under(x, z, margin) or WestfoldSite.is_kept(x, z, margin)
+	return (
+		LongArches.is_under(x, z, margin)
+		or WestfoldSite.is_kept(x, z, margin)
+		or AnchorGround.is_kept(x, z, margin)
+	)
 
 
 ## Os lugares do plano do andar (se há um) achatam o chão onde ficam. As alturas saem da semente,

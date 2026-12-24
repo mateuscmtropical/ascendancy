@@ -222,7 +222,7 @@ static func ground_color(terrain: WildsTerrain, x: float, z: float, height: floa
 	var earth: float = 0.0 if terrain.clearing == null else terrain.clearing.pads.earth_share(x, z)
 
 	if terrain.has_arches:
-		earth = maxf(earth, ArchesGround.path_share(x, z))
+		earth = maxf(earth, AnchorGround.trodden_share(x, z))
 
 	var bare: float = maxf(color.a, earth * PACKED_EARTH_ALPHA)
 

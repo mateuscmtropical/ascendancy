@@ -55,12 +55,16 @@ class Rock:
 
 func _init(ground: Callable) -> void:
 	name = "GorgeRocks"
+	stand(rocks_on(ground), self)
 
-	for rock in rocks_on(ground):
+
+## Põe estas rochas dentro de parent, com a pedra e a distância de visão delas.
+static func stand(rocks: Array[Rock], parent: Node3D) -> void:
+	for rock in rocks:
 		var piece: Node3D = (load(DIR + FILES[rock.kind]) as PackedScene).instantiate()
 
 		piece.transform = rock.where
-		add_child(piece)
+		parent.add_child(piece)
 
 		for mesh: GeometryInstance3D in piece.find_children("*", "GeometryInstance3D", true, false):
 			mesh.material_override = STONE

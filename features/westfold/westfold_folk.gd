@@ -47,6 +47,10 @@ const WALKS: Array[Array] = [
 	[Vector2(-3.0, 4.4), Vector2(-2.2, 9.0), Vector2(1.4, 16.0), Vector2(-4.0, 28.0)],
 ]
 
+## Outro povoado põe aqui os seus (AnchorFolk).
+var standing: Array[Dictionary] = STANDING
+var walks: Array[Array] = WALKS
+
 var _farm: Node3D
 var _day_night: DayNightCycle
 
@@ -83,15 +87,15 @@ func _muster(_place: WildsPlace, crew: Node3D) -> void:
 	if _away_from(_place) == INF:
 		return
 
-	for index in STANDING.size():
+	for index in standing.size():
 		_recruits.append(_stand.bind(crew, index))
 
-	for index in WALKS.size():
+	for index in walks.size():
 		_recruits.append(_walk.bind(crew, index))
 
 
 func _stand(crew: Node3D, index: int) -> void:
-	var person: Dictionary = STANDING[index]
+	var person: Dictionary = standing[index]
 	var farmer: BeatWalker = new_farmer(person["body"], index)
 	var at: Vector2 = person["at"]
 	var way: Vector2 = person["to"] - at
@@ -113,7 +117,7 @@ func _stand(crew: Node3D, index: int) -> void:
 
 func _walk(crew: Node3D, index: int) -> void:
 	var farmer: BeatWalker = new_farmer(MAN if index == 0 else WOMAN, index + 7)
-	var way: Array = WALKS[index].map(_on_map)
+	var way: Array = walks[index].map(_on_map)
 	var back: Array = way.slice(1, -1)
 
 	back.reverse()
@@ -122,7 +126,7 @@ func _walk(crew: Node3D, index: int) -> void:
 	farmer.ground = _farm.ground
 	farmer.beat = PackedVector2Array(way + back)
 	farmer.stops = [0, way.size() - 1]
-	farmer.position = _farm.spot(WALKS[index][0].x, WALKS[index][0].y)
+	farmer.position = _farm.spot(walks[index][0].x, walks[index][0].y)
 	crew.add_child(farmer)
 
 

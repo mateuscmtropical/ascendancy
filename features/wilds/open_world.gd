@@ -49,6 +49,8 @@ var glasshaven: Glasshaven
 
 ## O elo partido, o moinho e a fazenda no trigal, onde o andar tem o campo dele.
 var westfold: Westfold
+## Anchorfoot e a muralha da Corrente; também só no andar 1.
+var anchorfoot: Anchorfoot
 
 ## O aqueduto dela pelo campo, até a nascente na serra.
 var arches: ArchesView
@@ -282,6 +284,8 @@ func _open_westfold(floor_index: int) -> void:
 	westfold = Westfold.new(streamer.terrain.height_at, day_night, player)
 	add_child(westfold)
 	pens.append_array(westfold.beast_pens(ground_at))
+	anchorfoot = Anchorfoot.new(streamer.terrain.height_at, day_night, player)
+	add_child(anchorfoot)
 
 
 ## Também antes dos bichos: há bandidos e Linkmites nos Arcos Longos.
