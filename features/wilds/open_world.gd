@@ -53,6 +53,8 @@ var westfold: Westfold
 ## Anchorfoot e a muralha da Corrente; também só no andar 1.
 var anchorfoot: Anchorfoot
 var spirewick: Spirewick
+## O Grande Lago, com a barca e a ilha; também só no andar 1.
+var drowned_link: DrownedLink
 ## Os postos de vigia; o do norte é o do capitão da missão dos três fogos.
 var posts: Array[WatchPost] = []
 var north_post: WatchPost
@@ -117,6 +119,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_westfold(floor_index)
 	_open_glasshaven()
 	_open_spirewick()
+	_open_lake()
 	_open_posts()
 	_open_creatures(world_seed)
 	_open_camps()
@@ -314,6 +317,12 @@ func _open_glasshaven() -> void:
 		arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
 		add_child(arches)
 		pens.append_array(ArchesFinds.pens(arches.beacon, ground_at))
+
+
+func _open_lake() -> void:
+	if DrownedLink.is_on(streamer.terrain):
+		drowned_link = DrownedLink.new(streamer.terrain, day_night, player)
+		add_child(drowned_link)
 
 
 func _open_spirewick() -> void:
