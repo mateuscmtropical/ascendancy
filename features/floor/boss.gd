@@ -3,10 +3,9 @@ extends Creature
 ## Um chefe do andar (BossCatalog diz quem e com que números). É um Creature com outra cabeça: a
 ## mira, a música, as magias e a marca do golpe valem para ele. Espera sentado, levanta quando a
 ## luta começa (rouse), anda até o herói e escolhe um golpe pela distância, sem repetir o último.
-## Cada golpe acompanha o herói até pouco antes de sair (COMMIT_SECONDS) e aí não vira mais: é o que
-## faz a rolada para o lado funcionar. Depois vem a abertura. Apanhar muito quebra a postura; na
-## vida em que a fase troca ele jura de novo (VOW) e ganha golpes. Um golpe pode emendar noutro sem
-## abertura (then), e quem se cura é punido (punish). Porquês: docs/review/chefes_e_masmorras.md.
+## Cada golpe acompanha o herói até pouco antes de sair (COMMIT_SECONDS) e aí não vira mais: a
+## rolada para o lado funciona. Depois vem a abertura. Apanhar muito quebra a postura; na fase nova
+## ele jura de novo (VOW) e ganha golpes. Porquês: docs/review/chefes_e_masmorras.md.
 
 signal phase_changed(phase: int)
 signal move_started(move: StringName)
