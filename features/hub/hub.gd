@@ -246,6 +246,7 @@ func _open_quests() -> void:
 
 	quest_log.name = "QuestLog"
 	add_child(quest_log)
+	quest_log.watch(_player.get_node(^"Inventory") as Inventory)
 	dialog.quest_log = quest_log
 	add_child(dialog)
 	add_child(QuestTracker.new(quest_log))
