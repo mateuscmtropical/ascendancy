@@ -155,8 +155,10 @@ def save_card(color, cover, size, paths):
     total = np.asarray(Image.fromarray((filled * known).astype(np.uint8)).filter(ImageFilter.GaussianBlur(24)), np.float32)
     weight = np.asarray(cover.filter(ImageFilter.GaussianBlur(24)), np.float32)[..., None] / 255
     around = np.where(weight > 0.02, total / np.maximum(weight, 0.02), 150)
-    pixels = np.concatenate([np.where(known > 0.5, filled, around).clip(0, 255), known * 255], 2).astype(np.uint8)
-    card = Image.fromarray(pixels, "RGBA").resize((size, size), Image.LANCZOS)
+    pixels = np.where(known > 0.5, filled, around).clip(0, 255).astype(np.uint8)
+    # Apart: resizing RGBA turns the clear pixels black, and the mips speckle the far crowns with it.
+    card = Image.fromarray(pixels, "RGB").resize((size, size), Image.LANCZOS)
+    card.putalpha(cover.resize((size, size), Image.LANCZOS))
     for path in paths:
         card.save(path, optimize=True)
 
@@ -396,14 +398,24 @@ def pack(points, normals, uvs, colors, indices):
     }
 
 
-def grow_pine(color, tiers, reach, low, high, rng):
-    """Tiers of drooping branches around a dark cone, wide at the foot and pointed on top."""
+def spine_of(bark):
+    """The middle of a trunk that bends: heights, and its x and z at each of them."""
+    heights = np.arange(0.3, bark[:, 1].max(), 0.4)
+    middles = [np.median(bark[np.abs(bark[:, 1] - height) < 0.35][:, [0, 2]], axis=0) for height in heights]
+    return heights, np.array(middles)
+
+
+def grow_pine(color, tiers, reach, low, bark, rng):
+    """Tiers of drooping branches around the trunk, wide at the foot and pointed on top."""
+    heights, middles = spine_of(bark)
+    high = bark[:, 1].max() + 0.45
     base = linear(color)
     points, normals, uvs, colors, indices = [], [], [], [], []
     for tier in range(tiers):
         share = tier / (tiers - 1)
         root = low + (high - low) * (0.06 + 0.86 * share**0.92)
         length = reach * (1 - share) ** 0.85 + 0.32
+        trunk = np.array([np.interp(root, heights, middles[:, 0]), 0, np.interp(root, heights, middles[:, 1])])
         branches = max(5, round(10 - 4 * share))
         for branch in range(branches):
             turn = (branch + 0.5 * (tier % 2) + rng.normal() * 0.12) * 2 * np.pi / branches
@@ -419,7 +431,7 @@ def grow_pine(color, tiers, reach, low, high, rng):
                 for hand in (-1, 0, 1):
                     # The branch sags at its sides like a roof.
                     sag = -abs(hand) * wide * 0.5
-                    points.append(spot + side * hand * wide + np.array([0, sag, 0]))
+                    points.append(trunk + spot + side * hand * wide + np.array([0, sag, 0]))
                     normals.append(unit(out * 0.85 + np.array([0, 0.6, 0]) + side * hand * 0.5))
                     uvs.append((0.5 + hand * 0.49, 0.985 - 0.97 * along))
                     tone = 0.26 + 0.72 * along**0.9 + 0.1 * share
@@ -471,12 +483,13 @@ def main():
         model = Model(path)
         rng = np.random.default_rng(sum(path.stem.encode()))
         fresh = {}
+        bark = [model.read(p["attributes"]["POSITION"]) for _, p in model.primitives() if model.material_of(p) != PINE_MATERIAL]
         for _, primitive in model.primitives():
             if model.material_of(primitive) == PINE_MATERIAL:
-                top = model.read(primitive["attributes"]["POSITION"])[:, 1].max()
-                fresh[id(primitive)] = grow_pine(color, tiers, reach, low, top + 0.75, rng)
+                fresh[id(primitive)] = grow_pine(color, tiers, reach, low, np.concatenate(bark), rng)
                 print(path.stem, "triangles", len(fresh[id(primitive)]["indices"]) // 3)
         model.save(fresh)
 
 
-main()
+if __name__ == "__main__":
+    main()

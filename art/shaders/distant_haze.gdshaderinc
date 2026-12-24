@@ -4,11 +4,14 @@
 // da outra fica mais clara. Mais espesso nos vales; lilás na hora dourada; quase preto de noite.
 
 global uniform float night_glow;
+global uniform float storm_amount;
 global uniform vec3 sun_direction;
 uniform vec3 haze_day_color : source_color = vec3(0.63, 0.83, 0.98);
 uniform vec3 haze_deep_color : source_color = vec3(0.26, 0.5, 0.83);
-uniform vec3 haze_golden_color : source_color = vec3(0.87, 0.72, 0.82);
-uniform vec3 haze_golden_deep_color : source_color = vec3(0.47, 0.44, 0.72);
+uniform vec3 haze_golden_color : source_color = vec3(0.86, 0.68, 0.72);
+uniform vec3 haze_golden_deep_color : source_color = vec3(0.38, 0.4, 0.68);
+// No temporal a serra do fundo não pode ficar mais clara que o teto de nuvem.
+uniform vec3 haze_storm_color : source_color = vec3(0.3, 0.35, 0.43);
 uniform vec3 haze_night_color : source_color = vec3(0.03, 0.045, 0.09);
 uniform float haze_start = 160.0;
 uniform float haze_full = 2400.0;
@@ -24,9 +27,14 @@ vec4 distant_haze(vec3 point, float camera_distance) {
 	float amount = clamp(sqrt(distance_share) * mix(0.62, 1.1, valley_share) * haze_strength, 0.0, 0.8);
 	// A mesma hora dourada do céu (sky.gdshader, SkyPalette); sun_direction aponta para longe do sol.
 	float golden = smoothstep(0.44, 0.16, -sun_direction.y) * smoothstep(-0.14, 0.02, -sun_direction.y);
+	// Com o sol baixo o ar é limpo: a mata do vale guarda o verde e só a serra do fundo se perde.
+	amount *= mix(1.0, 0.7, golden);
+
 	vec3 deep = mix(haze_deep_color, haze_golden_deep_color, golden);
 	vec3 far = mix(haze_day_color, haze_golden_color, golden);
 	vec3 day = mix(deep, far, distance_share * distance_share);
+
+	day = mix(day, haze_storm_color, storm_amount * 0.85);
 
 	return vec4(mix(day, haze_night_color, night_glow), amount);
 }

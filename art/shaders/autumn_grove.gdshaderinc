@@ -1,8 +1,8 @@
 // Bosques de outono: em algumas manchas do mundo as árvores de folha larga são amarelas e laranja, cada
 // uma de um tom. A mesma conta de perto (foliage_canopy) e de longe (tree_impostor), pelo pé da árvore.
 
-const vec3 AUTUMN_GOLD = vec3(1.0, 0.66, 0.05);
-const vec3 AUTUMN_ORANGE = vec3(1.0, 0.33, 0.03);
+const vec3 AUTUMN_GOLD = vec3(1.7, 1.02, 0.07);
+const vec3 AUTUMN_ORANGE = vec3(1.9, 0.68, 0.05);
 
 
 float autumn_hash(vec2 cell) {

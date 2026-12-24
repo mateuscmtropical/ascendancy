@@ -40,5 +40,9 @@ func test_only_the_sun_sends_rays_never_the_moon() -> void:
 	assert_eq(WorldCompositor.sun_share_of(light), 0.0)
 
 
+## Como RenderSceneData.get_cam_projection a entrega: já virada para o y da tela, que desce.
 func _view() -> Projection:
-	return Projection.create_perspective(60.0, ASPECT, 0.1, 1000.0)
+	return (
+		Projection.create_depth_correction(true)
+		* Projection.create_perspective(60.0, ASPECT, 0.1, 1000.0)
+	)

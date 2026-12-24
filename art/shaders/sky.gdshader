@@ -37,9 +37,9 @@ uniform sampler2D clouds_deep : hint_default_transparent, repeat_disable, filter
 uniform vec3 zenith_day_color : source_color = vec3(0.13, 0.42, 0.86);
 uniform vec3 middle_day_color : source_color = vec3(0.32, 0.67, 0.97);
 uniform vec3 horizon_day_color : source_color = vec3(0.74, 0.93, 0.98);
-uniform vec3 zenith_golden_color : source_color = vec3(0.4, 0.42, 0.7);
-uniform vec3 middle_golden_color : source_color = vec3(0.79, 0.6, 0.74);
-uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.8, 0.63);
+uniform vec3 zenith_golden_color : source_color = vec3(0.36, 0.38, 0.64);
+uniform vec3 middle_golden_color : source_color = vec3(0.68, 0.5, 0.62);
+uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.76, 0.52);
 uniform vec3 zenith_night_color : source_color = vec3(0.004, 0.006, 0.02);
 uniform vec3 horizon_night_color : source_color = vec3(0.016, 0.024, 0.05);
 uniform vec3 sunset_color : source_color = vec3(1.0, 0.55, 0.3);
@@ -48,8 +48,8 @@ uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
 uniform vec3 cloud_lit_color : source_color = vec3(1.0, 0.985, 0.95);
 uniform vec3 cloud_shade_color : source_color = vec3(0.6, 0.73, 0.94);
-uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.83, 0.4);
-uniform vec3 cloud_golden_shade_color : source_color = vec3(0.68, 0.53, 0.7);
+uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.72, 0.2);
+uniform vec3 cloud_golden_shade_color : source_color = vec3(0.6, 0.45, 0.58);
 uniform vec3 cloud_sunset_lit_color : source_color = vec3(1.0, 0.62, 0.42);
 uniform vec3 cloud_sunset_shade_color : source_color = vec3(0.45, 0.34, 0.52);
 uniform vec3 storm_belly_color : source_color = vec3(0.035, 0.04, 0.06);
@@ -472,7 +472,7 @@ vec4 cloud_layer(vec3 direction, vec2 texel_step) {
 		}
 
 		vec4 cloud = painted_cloud(direction, place, texel_step, lit_color, shade_color);
-		float haze = air * (index < 6 ? 0.75 : 0.5);
+		float haze = air * (index < 6 ? 0.75 : 0.5) * mix(1.0, 0.5, golden);
 
 		cloud.a *= shown;
 		covering.rgb = mix(covering.rgb, mix(cloud.rgb, air_color, haze), cloud.a);

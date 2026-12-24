@@ -6,8 +6,8 @@ extends "res://features/sky/screen_effect.gd"
 ## Desligado, ou com o sol nas costas, não custa nada.
 
 ## Força a pino e na hora dourada, e a cor de cada uma.
-const NOON_STRENGTH: float = 0.1
-const GOLDEN_STRENGTH: float = 0.42
+const NOON_STRENGTH: float = 0.16
+const GOLDEN_STRENGTH: float = 0.8
 const NOON_COLOR: Color = Color(1.0, 0.95, 0.82)
 const GOLDEN_COLOR: Color = Color(1.0, 0.74, 0.46)
 ## Até onde para fora da tela o sol ainda manda raios (em alturas de tela).
