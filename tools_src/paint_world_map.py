@@ -392,6 +392,22 @@ def chain_wall(pen: Pen) -> None:
         house(pen, x, y, 7.6, (160, 88, 60))
 
 
+def held_link(pen: Pen) -> None:
+    """Holdfast: the great tree that grew through a link of the chain, with roofs among its roots."""
+    link = [(13 + 13 * math.cos(turn) - 9 * math.sin(turn), -19 - 17 * math.sin(turn) - 5 * math.cos(turn)) for turn in np.linspace(0, math.tau, 25)]
+    pen.line(link, 5.6, INK)
+    pen.line(link, 3.6, (178, 104, 66))
+
+    for x, y, reach in ((-24, -47, 13), (25, -50, 13), (-12, -61, 14), (13, -64, 15), (0, -52, 15)):
+        pen.disc(x, y, reach, (104, 164, 146), 1.1)
+        pen.disc(x - reach * 0.25, y - reach * 0.3, reach * 0.55, (140, 192, 166), 0)
+
+    pen.fill(((-14, 7), (-6, -2), (-4.5, -26), (-15, -42), (-9, -42), (0, -31), (10, -44), (16, -44), (5, -25), (6, -2), (15, 7), (4, 3), (0, 6), (-5, 3)), (138, 112, 86), 1.1)
+
+    for x, y in ((-24, 13), (-8, 17), (9, 17), (25, 12)):
+        house(pen, x, y, 8.0, (84, 140, 138))
+
+
 def cave(pen: Pen) -> None:
     pen.fill([(-15, 7), (-12, -6), (-5, -15), (4, -16), (12, -8), (16, 7)], (186, 164, 134))
     pen.fill([(-6, 7), (-6, -2), (-3, -7), (3, -7), (6, -2), (6, 7)], INK, 0)
@@ -454,6 +470,7 @@ def drawings(land: Land, root: Path) -> list:
         found.append(((place["x"], place["z"]), draw, reach))
 
     found.append(((3947.0, 4235.0), larger(1.4, chain_wall), 56))
+    found.append(((-720.0, -2262.0), larger(1.5, held_link), 60))
     found.append(((lake["x"], lake["z"]), island, 0))
     found.append(((lake["x"] - 330, lake["z"] - 420), boat, 0))
     found.extend(((stop["x"] + 40, stop["z"]), halt, 12) for stop in land.plan["halts"])

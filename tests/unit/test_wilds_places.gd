@@ -323,7 +323,7 @@ func test_rivers_only_lose_what_reached_a_place() -> void:
 
 		kept += int(was_wet and is_wet)
 		lost += int(was_wet and not is_wet)
-		grown += int(is_wet and not was_wet)
+		grown += int(is_wet and not was_wet and not HoldfastGround.is_near(point.x, point.y))
 
 		if is_wet:
 			assert_gt(pads.distance_to_clear(point.x, point.y), 0.0, "water on cleared ground")

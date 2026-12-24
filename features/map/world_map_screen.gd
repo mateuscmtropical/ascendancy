@@ -44,6 +44,7 @@ const SHOWN_NAMES: Dictionary[String, String] = {
 	"East post": "East Watch",
 }
 const ANCHOR_NAME: String = "Anchorfoot"
+const HOLDFAST_NAME: String = "Holdfast"
 ## O mapa já traz o desenho do lugar: o nome fica debaixo dele, a tantos metros do meio
 ## (tools_src/paint_world_map.py), e a tantos pontos da tela quando o desenho é pequeno.
 const NAME_DROPS: Dictionary[String, float] = {
@@ -52,6 +53,7 @@ const NAME_DROPS: Dictionary[String, float] = {
 	TOWN_NAME: 92.0,
 	LAKE_NAME: 140.0,
 	ANCHOR_NAME: 75.0,
+	HOLDFAST_NAME: 90.0,
 }
 const NAME_DROP: float = 34.0
 const NAME_GAP: float = 24.0
@@ -197,6 +199,7 @@ static func _places_of(layout: FloorLayout) -> Array[Dictionary]:
 	found.append(
 		{"name": ANCHOR_NAME, "spot": AnchorGround.GATE - AnchorGround.UPHILL * ANCHOR_FRONT}
 	)
+	found.append({"name": HOLDFAST_NAME, "spot": HoldfastGround.TREE})
 
 	if not layout.lake.is_empty():
 		found.append({"name": LAKE_NAME, "spot": FloorLayout.spot_of(layout.lake)})

@@ -148,3 +148,4 @@ func test_every_place_has_the_name_the_game_gives_it() -> void:
 		assert_has(names, WorldMapScreen.SHOWN_NAMES[draft])
 
 	assert_has(names, WorldMapScreen.ANCHOR_NAME)
+	assert_has(names, WorldMapScreen.HOLDFAST_NAME)
