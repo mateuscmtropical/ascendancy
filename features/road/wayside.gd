@@ -12,9 +12,7 @@ const LAMP_ENERGY: float = 2.2
 const LAMP_RANGE: float = 8.0
 const TREE_SCALE: float = 1.15
 const TRODDEN_SHARE: float = 0.62
-const TRODDEN: Array[StringName] = [
-	&"camp", &"charcoal", &"sawyers", &"stall", &"giant", &"link", &"hut", &"shelter", &"easel"
-]
+const UNTRODDEN: Array[StringName] = [&"orchard", &"ribs"]
 
 static var _plan: Dictionary = {}
 
@@ -55,7 +53,8 @@ func _init(
 
 	if not WaysideRecipes.PEOPLE[place.kind].is_empty() and listener != null:
 		folk = WaysideFolk.new(self, day_night, listener)
-		folk.standing.assign(WaysideRecipes.PEOPLE[place.kind])
+		# Lista nova: a que ele traz é a mesma para todos, e assign nela trocava a gente dos outros.
+		folk.standing = Array(WaysideRecipes.PEOPLE[place.kind], TYPE_DICTIONARY, &"", null)
 		folk.walks = []
 		folk.stays_at_night = place.kind in WaysideRecipes.AWAKE_AT_NIGHT
 		add_child(folk)
@@ -130,7 +129,7 @@ func _fade_far(piece: Node3D) -> void:
 
 
 func _tread() -> void:
-	if spot_plan.kind in TRODDEN:
+	if not spot_plan.kind in UNTRODDEN:
 		add_child(
 			TroddenGround.new(spot(0.0, 1.0), WaysidePlan.ROOM[spot_plan.kind] * TRODDEN_SHARE)
 		)

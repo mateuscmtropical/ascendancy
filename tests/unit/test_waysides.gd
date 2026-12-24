@@ -93,6 +93,76 @@ func test_every_kind_is_raised_with_its_people_words_and_chest() -> void:
 	assert_eq(done.size(), WaysideRecipes.PIECES.size(), "every kind has its place on the floor")
 
 
+func test_each_keeps_its_own_people_with_the_others_raised() -> void:
+	var hero: Node3D = add_child_autofree(Node3D.new())
+	var folks: Dictionary[StringName, WaysideFolk] = {}
+	var farmers: int = WestfoldFolk.STANDING.size()
+
+	for place in WaysidePlan.spots():
+		if not folks.has(place.kind):
+			var wayside: Wayside = Wayside.new(place, _terrain.height_at, null, hero)
+
+			add_child_autofree(wayside)
+			folks[place.kind] = wayside.folk
+
+	for kind: StringName in folks:
+		if folks[kind] != null:
+			assert_eq(folks[kind].standing, WaysideRecipes.PEOPLE[kind], kind)
+
+	assert_eq(WestfoldFolk.STANDING.size(), farmers, "and the farm keeps its own")
+
+
+## Um material novo no modelo sem a linha dele no .import vinha branco (o carvalho oco).
+func test_every_surface_wears_a_material_of_the_game() -> void:
+	for file in ResourceLoader.list_directory(WaysideRecipes.OWN.get_base_dir()):
+		if not file.ends_with(".gltf"):
+			continue
+
+		var piece: Node3D = (
+			(load(WaysideRecipes.OWN.get_base_dir().path_join(file)) as PackedScene).instantiate()
+		)
+
+		add_child_autofree(piece)
+
+		for mesh: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			for surface in mesh.mesh.get_surface_count():
+				var worn: Material = mesh.mesh.surface_get_material(surface)
+
+				assert_string_starts_with(worn.resource_path, "res://art/materials/", file)
+
+
+## A escada de dentro da torre (tools_src/wayside_works.py, tower): degrau onde se pisa, vão para a
+## cabeça, e o soalho onde está o baú.
+func test_the_broken_tower_is_climbed_to_its_chest() -> void:
+	var tower: Node3D = BuiltPiece.raise(WaysideRecipes.OWN, "tower")
+	var space: PhysicsDirectSpaceState3D
+	var chest: Array = WaysideRecipes.CHEST_AT[&"tower"]
+	var deck: Vector3 = Vector3(chest[0] - 0.9, chest[2], chest[1] - 0.5)
+	var feet: Array[Vector3] = [Vector3(0.0, 0.0, 3.0), deck]
+
+	for step in 29:
+		var turn: float = deg_to_rad(300.0 + 328.0 * (step + 0.5) / 29.0)
+
+		feet.append(Vector3(1.95 * cos(turn), 6.3 * (step + 1) / 29.0, -1.95 * sin(turn)))
+
+	add_child_autofree(tower)
+	await wait_physics_frames(2)
+	space = tower.get_world_3d().direct_space_state
+
+	for foot in feet:
+		var down: Dictionary = space.intersect_ray(
+			PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.3, foot + Vector3.DOWN * 0.4)
+		)
+		var up: Dictionary = space.intersect_ray(
+			PhysicsRayQueryParameters3D.create(foot + Vector3.UP * 0.1, foot + Vector3.UP * 1.85)
+		)
+
+		if foot.y > 0.0:
+			assert_almost_eq(down.get("position", Vector3.INF).y, foot.y, 0.12, "%s" % foot)
+
+		assert_true(up.is_empty(), "no room for the head at %s" % foot)
+
+
 func test_no_two_of_a_kind_say_the_same() -> void:
 	var counts: Dictionary[StringName, int] = {}
 

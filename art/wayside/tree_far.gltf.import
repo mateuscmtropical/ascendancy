@@ -41,6 +41,11 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
+"M_haven_plaster": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/haven_plaster.tres",
+"use_external/path": "res://art/materials/haven_plaster.tres"
+},
 "M_camp_wood": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_wood.tres",
