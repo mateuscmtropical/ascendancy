@@ -1,14 +1,26 @@
 class_name BogGlob
 extends Node3D
-## Uma bola de lodo que o Mire cospe: voa em arco, com o anel (WarnRing) já no chão onde vai cair,
-## e se espalha. Números do Claude.
+## Uma bola de lodo que o Mire cospe, ou o naco que o slime grande arranca da barriga e joga
+## (fling): voa em arco, com o anel (WarnRing) já no chão onde vai cair, e se espalha. Números do
+## Claude.
 
 const RADIUS: float = 1.9
 const ENERGY: float = 28.0
 const HEIGHT: float = 4.2
 const SPLASH: AudioStream = preload("res://art/audio/creatures/creature_slime_strike.tres")
 
+## O naco do slime grande: menor, mais baixo, da cor dele.
+const LUMP_RADIUS: float = 1.35
+const LUMP_HEIGHT: float = 2.2
+const LUMP_SIZE: float = 0.34
+const LUMP_COLOR: Color = Color(0.36, 0.72, 0.3)
+
+static var _lump: SphereMesh
+
 var author: Creature
+var radius: float = RADIUS
+var energy: float = ENERGY
+var height: float = HEIGHT
 
 var _glob: MeshInstance3D = MeshInstance3D.new()
 var _from: Vector3
@@ -20,18 +32,31 @@ var _clock: float = 0.0
 static func spit(
 	world: Node, mesh: Mesh, from: Vector3, to: Vector3, seconds: float, boss: Creature
 ) -> void:
+	BogGlob.new()._fly(world, mesh, from, to, seconds, boss)
+
+
+## O naco que o slime grande joga, com esta força.
+static func fling(
+	thrower: Creature, from: Vector3, to: Vector3, seconds: float, blow: float
+) -> void:
 	var glob: BogGlob = BogGlob.new()
 
-	glob.author = boss
-	glob._glob.mesh = mesh
-	glob.add_child(glob._glob)
-	glob._from = from
-	glob._to = to
-	glob._seconds = seconds
-	glob.top_level = true
-	glob.position = from
-	world.add_child(glob)
-	WarnRing.lay(world, to, RADIUS, seconds)
+	if _lump == null:
+		var slime: StandardMaterial3D = StandardMaterial3D.new()
+
+		slime.albedo_color = LUMP_COLOR
+		slime.roughness = 0.35
+		_lump = SphereMesh.new()
+		_lump.radius = LUMP_SIZE
+		_lump.height = LUMP_SIZE * 1.7
+		_lump.radial_segments = 14
+		_lump.rings = 8
+		_lump.material = slime
+
+	glob.radius = LUMP_RADIUS
+	glob.energy = blow
+	glob.height = LUMP_HEIGHT
+	glob._fly(thrower.get_parent(), _lump, from, to, seconds, thrower)
 
 
 func _physics_process(delta: float) -> void:
@@ -39,7 +64,7 @@ func _physics_process(delta: float) -> void:
 
 	_clock += delta
 	share = minf(_clock / _seconds, 1.0)
-	global_position = _from.lerp(_to, share) + Vector3.UP * sin(share * PI) * HEIGHT
+	global_position = _from.lerp(_to, share) + Vector3.UP * sin(share * PI) * height
 	_glob.scale = Vector3.ONE * (1.0 + 0.16 * sin(_clock * 19.0))
 	_glob.rotation = Vector3(_clock * 4.0, _clock * 2.0, 0.0)
 
@@ -54,7 +79,7 @@ func _burst() -> void:
 	_glob.visible = false
 	FallDust.burst(get_parent(), global_position, 1.6)
 	Destruction.strike(
-		Impact.new(global_position + Vector3.UP * 0.9, Vector3.UP, RADIUS, ENERGY),
+		Impact.new(global_position + Vector3.UP * 0.9, Vector3.UP, radius, energy),
 		author if is_instance_valid(author) else self
 	)
 	sound.stream = SPLASH
@@ -64,3 +89,18 @@ func _burst() -> void:
 	sound.finished.connect(queue_free)
 	add_child(sound)
 	sound.play()
+
+
+func _fly(
+	world: Node, mesh: Mesh, from: Vector3, to: Vector3, seconds: float, thrower: Creature
+) -> void:
+	author = thrower
+	_glob.mesh = mesh
+	add_child(_glob)
+	_from = from
+	_to = to
+	_seconds = seconds
+	top_level = true
+	position = from
+	world.add_child(self)
+	WarnRing.lay(world, to, radius, seconds)

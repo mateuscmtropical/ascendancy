@@ -242,7 +242,10 @@ static func prepare_model(
 
 
 ## Parado e passos repetem: os modelos da fazenda não trazem os clipes em laço.
-static func loop_gaits(player: AnimationPlayer) -> void:
+static func loop_gaits(player: AnimationPlayer, species: Creature.Species) -> void:
+	if species == Creature.Species.SLIME_BRUTE:
+		SlimeClips.wear(player, load(ArtBody.BAKED % "slime"))
+
 	for clip in CreatureBody.GAIT_CLIPS.filter(player.has_animation):
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 

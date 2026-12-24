@@ -5,7 +5,7 @@ extends RefCounted
 ## mais devagar ou mais depressa que ela patinava no chão (o goblin "deslizando em pé" da
 ## auditoria A11/A13, a fuga ferida a 60% da corrida). O clipe toca na razão entre a velocidade no
 ## chão e a dele, no tamanho em que o modelo foi posto.
-## Os slimes ficam de fora: o pulo da caça segue o relógio do Creature (SLIME_HOPS_PER_SECOND).
+## O slime pequeno fica de fora: o pulo da caça segue o relógio do Creature (SLIME_HOPS_PER_SECOND).
 
 ## Velocidade do pé de apoio de cada clipe no tamanho original do modelo, em m/s, pelo nome do
 ## arquivo do modelo vestido (CreatureBody.model_path_for: o goblin de tanguinha sem modelo próprio
@@ -17,6 +17,12 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"wolf": {&"Walk": 1.4, &"Run": 7.5},
 	"goblin": {&"Walk": 1.3, &"Run": 5.0},
 	"goblin_ragged": {&"Walk": 1.4, &"Run": 5.2},
+	"slime":
+	{
+		&"Walk": SlimeClips.WALK_SPEED,
+		&"Run": SlimeClips.RUN_SPEED,
+		&"Guard_Walk": SlimeClips.WALK_SPEED
+	},
 	"cow": {&"WalkSlow": 0.7},
 	"horse": {&"WalkSlow": 0.65, &"Run": 5.2},
 	"horse_harness": {&"WalkSlow": 0.65, &"Run": 5.2},
@@ -36,7 +42,7 @@ const TROT_MAX_BY_MODEL: Dictionary[String, float] = {"cow": 5.0, "pig": 5.0, "h
 
 
 ## Ritmo do clipe para o corpo a ground_speed (m/s) com o modelo model_name em model_scale do
-## tamanho original; 1 para clipe sem velocidade conhecida (Idle, slimes, cápsula).
+## tamanho original; 1 para clipe sem velocidade conhecida (Idle, slime pequeno, cápsula).
 static func playback_speed(
 	model_name: String, clip: StringName, ground_speed: float, model_scale: float
 ) -> float:
