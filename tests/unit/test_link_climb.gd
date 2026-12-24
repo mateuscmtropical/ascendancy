@@ -59,6 +59,7 @@ func test_a_body_walks_up_the_whole_stair_to_the_deck() -> void:
 		await _walk_to(way[index])
 
 		if Vector2(way[index].x - _at().x, way[index].z - _at().z).length() > 0.8:
+			fail_test("stopped at %d of %d by %s" % [index, way.size(), _what_stops()])
 			break
 
 	assert_almost_eq(_at().y, deck.y, 0.3, "stands on the deck")
@@ -155,3 +156,14 @@ func _at() -> Vector3:
 
 func _over_ground(spot: Vector3) -> float:
 	return spot.y - _terrain.height_at(spot.x, spot.z)
+
+
+func _what_stops() -> String:
+	var said: String = str(_lake.climb.to_local(_at()))
+
+	for index in mini(_body.get_slide_collision_count(), 4):
+		var hit: KinematicCollision3D = _body.get_slide_collision(index)
+
+		said += " %s %s" % [(hit.get_collider() as Node).get_path().slice(-2), hit.get_normal()]
+
+	return said

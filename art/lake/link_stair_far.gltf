@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "06fb7c288bb8207cfc32979c0393ba1a"
+   "buffer_md5": "c7db9688511daf383b9a66df9fd2f849"
   }
  },
  "scene": 0,
@@ -46,43 +46,43 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 6000,
+   "count": 7080,
    "type": "VEC3",
    "min": [
-    0.40881747007369995,
-    -15.822064399719238,
-    -6.803240776062012
+    0.4557478129863739,
+    -15.82819938659668,
+    -8.94421672821045
    ],
    "max": [
-    27.351430892944336,
-    44.89208221435547,
-    6.8023529052734375
+    27.349136352539062,
+    45.18838882446289,
+    7.615967273712158
    ]
   },
   {
    "bufferView": 1,
    "componentType": 5120,
-   "count": 6000,
+   "count": 7080,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 2,
    "componentType": 5121,
-   "count": 6000,
+   "count": 7080,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 3,
    "componentType": 5126,
-   "count": 6000,
+   "count": 7080,
    "type": "VEC2"
   },
   {
    "bufferView": 4,
    "componentType": 5123,
-   "count": 33000,
+   "count": 38940,
    "type": "SCALAR"
   }
  ],
@@ -90,39 +90,39 @@
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 72000,
+   "byteLength": 84960,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 72000,
-   "byteLength": 24000,
+   "byteOffset": 84960,
+   "byteLength": 28320,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 96000,
-   "byteLength": 24000,
+   "byteOffset": 113280,
+   "byteLength": 28320,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 120000,
-   "byteLength": 48000,
+   "byteOffset": 141600,
+   "byteLength": 56640,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 168000,
-   "byteLength": 66000,
+   "byteOffset": 198240,
+   "byteLength": 77880,
    "target": 34963
   }
  ],
  "buffers": [
   {
    "uri": "link_stair_far.bin",
-   "byteLength": 234000
+   "byteLength": 276120
   }
  ]
 }

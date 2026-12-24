@@ -2,8 +2,8 @@ class_name LinkBasket
 extends LakeFerry
 ## O cesto do cabo que desce do alto do elo caído até o trapiche da ilha, por cima das árvores. Só
 ## se chama de baixo depois de alguém ter descido nele uma vez: quem sobe pela escada ganha o
-## atalho, como nos elevadores de Dark Souls. Fica guardado no arquivo do progresso (BossLedger.path).
-## Números do Claude.
+## atalho, como nos elevadores de Dark Souls. Fica guardado no arquivo do progresso
+## (BossLedger.path). Números do Claude.
 
 const SECTION: String = "drowned_link"
 const KEY: String = "basket"

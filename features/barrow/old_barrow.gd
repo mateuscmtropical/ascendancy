@@ -240,8 +240,8 @@ func feel_blow(energy: float) -> void:
 	groan.unit_size = 30.0
 
 
-## De noite ela responde ao elo tocado no Grande Lago (LinkClimb). De tão longe não se ouviria: o som
-## sai do lado em que ela está, perto o bastante do jogador.
+## De noite ela responde ao elo tocado no Grande Lago (LinkClimb). De tão longe não se ouviria: o
+## som sai do lado em que ela está, perto o bastante do jogador.
 func answer() -> void:
 	var toward: Vector3
 	var call: AudioStreamPlayer3D

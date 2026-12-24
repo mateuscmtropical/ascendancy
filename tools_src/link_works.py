@@ -13,8 +13,9 @@ from lake_works import BOARD, ROPE, lamp_pole, planks, rails
 
 LEAN = math.radians(9.0)  # DrownedLink.LINK_LEAN
 MIDDLE, STRAIGHT = 18.5, 20.5  # anchor_wall.link
-HALF, CORNER = 4.6, 0.9  # squarer than the iron: its collision is a plain box
-PITCH, STEEP = 0.6, 0.75  # rise of the stair by metre walked
+HALF, CORNER = 4.8, 1.7  # a little off the iron: its collision is a plain box
+ROUND = 6.6
+PITCH, STEEP, EASY = 0.62, 0.7, 0.33  # rise of the stair by metre walked
 TREAD, WIDE = 0.5, 1.1  # one step along the way, half of its width
 BAY = 4  # steps between two posts
 FOOT = -15.0  # where the stair is well under the ground
@@ -39,6 +40,14 @@ def reach(turn: float) -> float:
     return inner * (c + s) + math.sqrt(max(CORNER ** 2 - inner ** 2 * (c - s) ** 2, 0.0))
 
 
+def wide_reach(along: float, turn: float) -> float:
+    """On the bend the stair keeps to a round, clear of the corners; down the straight arm it follows the square."""
+    ease = lambda share: min(max(share, 0.0), 1.0) ** 2 * (3.0 - 2.0 * min(max(share, 0.0), 1.0))  # noqa: E731
+    circle = HALF + (ROUND - HALF) * ease(turn / math.radians(50.0))
+
+    return reach(turn) + (circle - reach(turn)) * ease(1.0 + along / 9.0)
+
+
 def way(along: float, turn: float) -> np.ndarray:
     """The middle of the stair: `along` the arm (0 where the bend starts, metres), `turn` round it (0 = its back)."""
     angle = max(along, 0.0) / MIDDLE
@@ -46,8 +55,9 @@ def way(along: float, turn: float) -> np.ndarray:
     center = np.array([0.0, 0.0, STRAIGHT + min(along, 0.0)]) + out * MIDDLE
     normal = leaned(out * math.cos(turn) + np.array([0.0, 1.0, 0.0]) * math.sin(turn))
     off = 0.3 + (WIDE - 0.25) * math.sqrt(max(1.0 - normal[2] ** 2, 0.0))
+    off += 2.4 * max(-normal[2], 0.0)  # room for a head where the iron hangs over
 
-    return leaned(center) + normal * (reach(turn) + off)
+    return leaned(center) + normal * (wide_reach(along, turn) + off)
 
 
 def descend() -> np.ndarray:
@@ -58,6 +68,9 @@ def descend() -> np.ndarray:
     while path[-1][2] > FOOT:
         # Round the leaning part of the bend every way down is steep: there it may be steeper.
         most = STEEP if 25.0 < math.degrees(along / MIDDLE) < 60.0 else PITCH
+
+        if along < -5.0 and abs(math.degrees(turn) % 90.0 - 45.0) < 24.0:
+            most = EASY  # the inside of a corner climbs faster than its middle
 
         for more in np.arange(0.0, 0.2, 0.001):
             spot = way(along - 0.06, turn + more)
@@ -74,6 +87,20 @@ def descend() -> np.ndarray:
     even = np.arange(0.0, walked[-1], TREAD)
 
     path = np.array([np.interp(even, walked, path[:, axis]) for axis in range(3)]).T
+    # Evened out, so that no single step is a leap; never down into the iron of the back.
+    weights = np.exp(-0.5 * (np.arange(-9, 10) / 3.5) ** 2)
+    padded = np.pad(path[:, 2], 9, mode="reflect", reflect_type="odd")
+    smooth = np.convolve(padded, weights / weights.sum(), mode="valid")
+    path[:, 2] = np.where(even < 9.0, np.maximum(smooth, path[:, 2]), smooth)
+    # The rise is shared out by the inner edge of the steps, or the inside of a corner would be a wall.
+    sides = across(path) * WIDE * 0.65
+    edges = [np.linalg.norm(np.diff((path + sides * way_out)[:, :2], axis=0), axis=1) for way_out in (-1.0, 0.0, 1.0)]
+    inner = np.min(edges, axis=0)
+
+    for first, last in ((16, 70), (70, len(path) - 1)):
+        share = np.concatenate([[0.0], np.cumsum(inner[first:last])]) / inner[first:last].sum()
+        path[first:last + 1, 2] = path[first, 2] + (path[last, 2] - path[first, 2]) * share
+
     path[:, 2] += 0.45 * np.clip(1.0 - even / 4.0, 0.0, 1.0)  # up to the boards of the deck
 
     return path
@@ -101,11 +128,25 @@ def link_stair(mesh: Mesh) -> dict:
             wide = WIDE * 2 + mesh.random.uniform(-0.06, 0.1)
             mesh.block("wood", spot - UP * 0.05, (wide, TREAD - 0.03, 0.09), mesh.tone(mesh.random.choice(BOARD)), 0.012, (side, ahead, UP))
 
+    # The floor one walks on: a slab for each step, cut in strips where the stair turns (a twisted slab bulges).
+    first = 0
+
+    while first < len(path) - 1:
+        turned = np.linalg.norm(sides[first + 1] - sides[first])
+        last = first + 1 if turned > 0.02 else min(first + BAY, len(path) - 1)
+        strips = 4 if turned > 0.06 else 1
+
+        for strip in range(strips):
+            low, high = (WIDE * (2.0 * edge / strips - 1.0) for edge in (strip, strip + 1))
+            corners = [path[spot] + sides[spot] * edge for spot in (first, last) for edge in (low, high)]
+            mesh.solid([corner - UP * drop for corner in corners for drop in (0.0, 0.22)])
+
+        first = last
+
     for first in range(0, len(path) - BAY, BAY):
         last = first + BAY
         a, b, sa, sb = path[first], path[last], sides[first], sides[last]
         corners = [a - sa * WIDE, a + sa * WIDE, b + sb * WIDE, b - sb * WIDE]
-        mesh.solid([corner - UP * drop for corner in corners for drop in (0.0, 0.22)])
         mesh.ground("WoodFloor", corners, [(0, 1, 2), (0, 2, 3)] if np.cross(corners[1] - corners[0], corners[2] - corners[0])[2] > 0 else [(0, 2, 1), (0, 3, 2)])
 
         if not mesh.detail:
@@ -130,7 +171,7 @@ def link_stair(mesh: Mesh) -> dict:
             if mesh.detail:
                 mesh.block("iron", peg, (0.3, 0.3, 0.3), IRON, 0.03)
 
-    return {"way": list(path[::-BAY])}
+    return {"way": list(path[::-2])}
 
 
 def link_deck(mesh: Mesh) -> dict:
