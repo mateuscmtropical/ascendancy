@@ -22,6 +22,8 @@ const WAVE: StringName = &"ual2/Idle_Rail_Call"
 ## A Old Barrow a esta distância faz o grupo parar para ver.
 const MARVEL: float = 60.0
 const RIDE: StringName = &"combat/Ride_Gallop"
+## A bolsa das cartas, menor que a trouxa.
+const COURIER_BAG: float = 0.55
 ## A lanterna de quem anda de noite.
 const LAMP_AT: Vector3 = Vector3(0.0, 0.7, -0.3)
 const LAMP_REACH: float = 9.0
@@ -366,14 +368,14 @@ func _load_up() -> void:
 		RoadParty.Kind.PATROL:
 			_light(leader.carry("lantern_pole", RoadWalker.HAND_BONE, Vector3.BACK * 0.03, PI))
 		RoadParty.Kind.COURIER:
-			_put_on_back(leader, "bundle")
+			_put_on_back(leader, "bundle", COURIER_BAG)
 			_light(leader)
 
 	_show_packs(camp == null)
 
 
-func _put_on_back(person: RoadWalker, piece: String) -> void:
-	_packs.append(person.carry(piece, RoadWalker.BACK_BONE, RoadWalker.PACK_AT, PI))
+func _put_on_back(person: RoadWalker, piece: String, size: float = 1.0) -> void:
+	_packs.append(person.carry(piece, RoadWalker.BACK_BONE, RoadWalker.PACK_AT, PI, size))
 
 
 func _staff_of(person: RoadWalker) -> Node3D:

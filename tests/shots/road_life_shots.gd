@@ -98,8 +98,10 @@ func _photograph(scene: String) -> void:
 		"%s_%s.png" % [_arguments["--shot-out"].trim_suffix(".png"), scene]
 	)
 	print(
-		"SHOT %s em %s, herói em %s"
-		% [scene, stage.origin.round(), _player.global_position.round()]
+		(
+			"SHOT %s em %s, herói em %s"
+			% [scene, stage.origin.round(), _player.global_position.round()]
+		)
 	)
 
 

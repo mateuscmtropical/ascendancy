@@ -136,6 +136,18 @@ func test_the_patrol_and_the_courier_go_on_all_night_with_a_light() -> void:
 		assert_false(company._lamp.visible, "de dia apagada")
 
 
+func test_the_wagon_goes_between_the_barrow_and_the_fence() -> void:
+	var half_wagon: float = RoadWagon.BOX.x * 0.5 + 0.2
+
+	for walk in _walks:
+		var is_wide: bool = walk.line.half >= WildsTrails.BARROW_HALF
+		var lane: float = (
+			RoadCompany.BARROW_ASIDE if is_wide else walk.line.half * RoadCompany.LANE_SHARE
+		)
+
+		assert_lt(lane + half_wagon, walk.line.half + RoadsidePlan.aside_of(walk.line) - 0.3)
+
+
 func test_the_courier_rides_the_horse() -> void:
 	var company: RoadCompany = _wake(RoadParty.Kind.COURIER, NOON)
 	var away: Vector3
