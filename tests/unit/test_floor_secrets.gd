@@ -57,6 +57,11 @@ func test_once_a_week_goblins_come_to_glasshavens_gate_and_stop_at_the_stakes() 
 	for foe in siege.foes:
 		assert_gt(foe.pen.position.y, 7.9, "outside the stakes")
 
+	await wait_physics_frames(480)
+
+	for foe in siege.foes:
+		assert_lt(foe.global_position.z, HavenSiege.GATHERS_AT + 12.0, "they came to the gate")
+
 	watch_signals(siege)
 
 	for _round in 40:

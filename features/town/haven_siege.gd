@@ -274,13 +274,14 @@ func _send(species: Creature.Species, aside: float, from: float) -> void:
 	foe.group = foes
 	foe.position = _at(Vector2(aside, from))
 	foe.rotation.y = PI
-	foe.home = _at(Vector2(aside, GATHERS_AT))
-	foe.home_yaw = PI
 	foe.pen = Rect2(_origin.x - PEN_HALF, _origin.z + PEN_FROM, PEN_HALF * 2.0, PEN_TO - PEN_FROM)
 	foe.died.connect(foes.erase)
 	foes.append(foe)
 	add_child(foe)
-	# Vêm correndo da estrada, e só no portão procuram por onde entrar.
+	# Vêm correndo da estrada, e só no portão procuram por onde entrar. Depois do _ready, que faz
+	# casa de onde o bicho nasceu.
+	foe.home = _at(Vector2(aside, GATHERS_AT))
+	foe.home_yaw = PI
 	foe._mood = Creature.Mood.GO_HOME
 
 
