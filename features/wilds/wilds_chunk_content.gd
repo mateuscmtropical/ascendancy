@@ -44,7 +44,7 @@ const MODEL_BY_KIND: Dictionary[WildsFlora.Kind, String] = {
 	WildsFlora.Kind.PINE_MEDIUM: "res://art/nature/Pine_2.gltf",
 	WildsFlora.Kind.PINE_SLIM: "res://art/nature/Pine_3.gltf",
 	WildsFlora.Kind.PALM: "res://art/town/palm_9.gltf",
-	WildsFlora.Kind.ROCK: "res://art/nature/Rock_Medium_1.gltf",
+	WildsFlora.Kind.ROCK: "res://art/wilds/boulder.gltf",
 	WildsFlora.Kind.PEBBLE: "res://art/nature/Pebble_Round_1.gltf",
 	WildsFlora.Kind.SPIRE_TALL: "res://art/wilds/spire_tall.gltf",
 	WildsFlora.Kind.SPIRE_TWIN: "res://art/wilds/spire_twin.gltf",

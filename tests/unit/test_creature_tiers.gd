@@ -70,6 +70,8 @@ func test_the_slime_brute_is_tougher_hits_harder_and_does_not_hop() -> void:
 
 	slime.alert()
 	brute.alert()
+	# Sem abrir de longe (o naco jogado, a poça): aqui se mede o andar.
+	brute._artist._leap_wait = 10.0
 
 	for tick in ceili(1.5 * STEPS_PER_SECOND):
 		slime._physics_process(1.0 / STEPS_PER_SECOND)

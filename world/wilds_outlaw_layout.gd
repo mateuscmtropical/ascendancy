@@ -11,11 +11,11 @@ const HALF_BY_PART: Dictionary[int, Vector2] = {
 	WildsOutlawParts.Part.ROCK_LONG: Vector2(9.0, 3.4),
 	WildsOutlawParts.Part.ROCK_SHORT: Vector2(5.6, 3.0),
 	WildsOutlawParts.Part.ROCK_TOWER: Vector2(4.0, 3.4),
-	WildsOutlawParts.Part.ROCK_GOBLET: Vector2(4.6, 4.0),
 	WildsOutlawParts.Part.ROCK_SLAB: Vector2(4.6, 3.0),
 	WildsOutlawParts.Part.PALISADE: Vector2(2.0, 0.4),
 	WildsOutlawParts.Part.STAKES: Vector2(1.7, 1.0),
 	WildsOutlawParts.Part.RANCHO: Vector2(5.1, 3.4),
+	WildsOutlawParts.Part.LODGE: Vector2(5.1, 3.4),
 	WildsOutlawParts.Part.WATCH_TOWER: Vector2(2.0, 2.4),
 	WildsOutlawParts.Part.TENT_RIDGE: Vector2(2.7, 2.9),
 	WildsOutlawParts.Part.TENT_ROUND: Vector2(2.8, 3.0),
@@ -58,6 +58,19 @@ const LEVEL_TOLERANCE: float = 0.3
 ## Ponto livre para um bando: os primeiros SPIRAL pontos de uma espiral de passo SPIRAL_STEP.
 const SPIRAL: int = 400
 const SPIRAL_STEP: float = 1.3
+## Bosque fora do muro: as espécies de copa cheia do mundo, quantas árvores e moitas em cada um e
+## até onde elas se espalham.
+const GROVE: Array[int] = [
+	WildsFlora.Kind.BROADLEAF_ROUND,
+	WildsFlora.Kind.BROADLEAF_FULL,
+	WildsFlora.Kind.BROADLEAF_WIDE,
+]
+const GROVE_TREES: Vector2i = Vector2i(3, 5)
+const GROVE_BUSHES: int = 5
+const GROVE_REACH: float = 9.0
+## Metros que as árvores deixam livres de cada lado da estrada. A distância à estrada só é medida
+## até WildsRoadMap.REACH: um valor daí para cima não deixaria nascer árvore nenhuma.
+const GROVE_ROAD: float = 3.5
 
 var _tufts: FastNoiseLite = FastNoiseLite.new()
 ## Trilhas pisadas: de (x, y) até (z, w).
@@ -179,6 +192,49 @@ func _put_clutter(spot: Vector2) -> void:
 				put_free(entry[0], spot, random.randf() * TAU, entry[1])
 
 			return
+
+
+## Há morro do lado do ponto: só ali se põe pedra.
+func is_hillside(spot: Vector2) -> bool:
+	return place.is_hill_toward(spot - place.center)
+
+
+## Um bosque em volta de `middle`: árvores do mundo com um pinheiro alto entre elas, e moitas no pé
+## e em volta delas.
+func _plant_grove(middle: Vector2) -> void:
+	for index in random.randi_range(GROVE_TREES.x, GROVE_TREES.y):
+		var spot: Vector2 = _grove_spot(middle)
+
+		if street_distance(spot) < GROVE_ROAD:
+			continue
+
+		if index == 0:
+			put_free(
+				WildsPlaceParts.Part.UMBRELLA_PINE,
+				spot,
+				random.randf() * TAU,
+				1.6,
+				Vector3.ONE * random.randf_range(0.85, 1.2)
+			)
+		else:
+			plant_free(
+				WildsVillageDressing.kind_at(middle, GROVE),
+				spot,
+				random.randf_range(0.8, 1.15),
+				1.6
+			)
+
+	for index in GROVE_BUSHES:
+		plant_free(
+			WildsFlora.Kind.FLOWER_BUSH if index == 0 else WildsFlora.Kind.BUSH,
+			_grove_spot(middle),
+			random.randf_range(0.8, 1.5),
+			0.9
+		)
+
+
+func _grove_spot(middle: Vector2) -> Vector2:
+	return middle + Vector2.from_angle(random.randf() * TAU) * GROVE_REACH * sqrt(random.randf())
 
 
 ## Peça que ocupa chão: entra na lista dos terrenos tomados.

@@ -47,12 +47,13 @@ const STANCE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	# The two holds of the buckler without a sword have their tables in ShieldPoses.
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_STANCE_CLIPS,
 	Hold.SHIELD_TWO_HAND: ShieldPoses.TWO_HAND_STANCE_CLIPS,
-	# ponytail: every DUAL row is the buckler's clip (the left fist closed, held at the chest) until
-	# the blows of two weapons play their own clips, which start and end in melee/Dual_Idle.
+	# Standing, both weapons are out at once, in a fight or not (Elden Ring's power stance): the
+	# blows of both and of the left one start and end there. The steps, the roll and the flinch are
+	# the buckler's: the left fist closed at the chest, its blade up.
 	Hold.DUAL:
 	{
-		&"combat/Fight_Idle": &"melee/Sword_Idle",
-		&"ual1/Idle": &"melee/Idle_Armed",
+		&"combat/Fight_Idle": &"melee/Dual_Idle",
+		&"ual1/Idle": &"melee/Dual_Idle",
 		&"ual1/Walk": &"melee/Walk_Armed",
 		&"ual1/Jog_Fwd": &"melee/Run_Armed",
 		&"ual1/Sprint": &"melee/Sprint_Armed",
@@ -97,7 +98,27 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	},
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_MOVE_CLIPS,
 	Hold.SHIELD_TWO_HAND: {},
-	Hold.DUAL: {},
+	# the right hand striking alone: the left weapon waits by the ribs (tools_src/dual_moves.py)
+	Hold.DUAL:
+	{
+		FighterMoves.Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal_Dual",
+		FighterMoves.Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal_Dual",
+		FighterMoves.Move.SLASH_CHOP: &"melee/Chop_Dual",
+		FighterMoves.Move.SLASH_HEAVY: &"melee/Heavy_Slash_Dual",
+		FighterMoves.Move.SLASH_SMASH: &"melee/Smash_Dual",
+		FighterMoves.Move.THRUST: &"melee/Thrust_Dual",
+		FighterMoves.Move.THRUST_LONG: &"melee/Thrust_Long_Dual",
+		FighterMoves.Move.SLASH_RUNNING: &"melee/Run_Slash_Dual",
+		FighterMoves.Move.SLASH_RISING: &"melee/Slash_Rising_Dual",
+		FighterMoves.Move.SLASH_CHOP_HIGH: &"melee/Chop_High_Dual",
+		FighterMoves.Move.STAB_QUICK: &"melee/Stab_Quick_Dual",
+		FighterMoves.Move.SLICE: &"melee/Slice_Dual",
+		FighterMoves.Move.SMASH_SIDE: &"melee/Smash_Side_Dual",
+		FighterMoves.Move.THRUST_HEAVY: &"melee/Heavy_Thrust_Dual",
+		FighterMoves.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Dual",
+		FighterMoves.Move.SLASH_ROLL: &"melee/Roll_Slash_Dual",
+		FighterMoves.Move.THRUST_RUNNING: &"melee/Thrust_Long_Dual",
+	},
 }
 const ROLL_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Roll_Armed",
@@ -209,6 +230,8 @@ static func move_clips(
 	if hold == Hold.TWO_HAND and weapon_name != "":
 		clips.merge(WeaponStyles.move_clips(weapon_name), true)
 
+	clips.merge(BackPoses.move_clips(hold, weapon_name), true)
+
 	return clips
 
 
@@ -232,6 +255,7 @@ static func every_clip() -> Array[StringName]:
 		clips.append_array(table.values())
 
 	clips.append_array(WeaponStyles.available_clips())
+	clips.append_array(BackPoses.every_clip())
 
 	return clips
 
