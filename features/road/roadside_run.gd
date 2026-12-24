@@ -38,6 +38,7 @@ func _init(run: RoadsidePlan.Run, ground: Callable, seen: float) -> void:
 	position = _foot(run.feet[0])
 	body.collision_layer = RoadGoods.WORLD_LAYER
 	body.collision_mask = 0
+	body.add_to_group(CreatureShape.LOW_FENCE)
 
 	for index in run.feet.size() - 1:
 		var piece: String = piece_at(_kind, run.number, index, run.feet.size() - 1)

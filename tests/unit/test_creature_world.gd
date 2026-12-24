@@ -27,6 +27,32 @@ func test_a_wall_between_the_slime_and_the_player_stops_it() -> void:
 	assert_lt(slime.global_position.z, 3.0 - 0.2, "ficou do lado de cá da parede")
 
 
+## As cercas da beira da estrada: atrás delas o jogador ficava a salvo de todo bicho.
+func test_a_hunting_wolf_leaps_a_low_fence_and_a_strolling_one_goes_round_it() -> void:
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(80.0, 0.0, 0.0))
+	var highest: float = 0.0
+
+	_prey.position = Vector3(80.0, 0.0, 9.0)
+	_wall_at(Vector3(80.0, 0.55, 3.0), Vector3(12.0, 1.1, 0.2)).add_to_group(
+		CreatureShape.LOW_FENCE
+	)
+	await wait_physics_frames(2)
+
+	assert_almost_eq(
+		CreatureShape.slide_past_walls(wolf, Vector3(0.0, 0.0, 4.0)).z, 0.0, 0.001, "strolling"
+	)
+
+	wolf.alert()
+
+	for tick in STEPS_PER_SECOND * 5:
+		wolf._physics_process(1.0 / STEPS_PER_SECOND)
+		highest = maxf(highest, wolf.global_position.y)
+
+	assert_gt(wolf.global_position.z, 3.6, "on the hero's side")
+	assert_gt(highest, 1.0, "over it, not through it")
+	assert_almost_eq(wolf.global_position.y, 0.0, 0.01, "and down again")
+
+
 func test_a_creature_slides_along_a_wall_it_meets_at_an_angle() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(70.0, 0.0, 0.0))
 	var step: Vector3
@@ -76,7 +102,7 @@ func _spawn(species: Creature.Species, spot: Vector3) -> Creature:
 	return creature
 
 
-func _wall_at(spot: Vector3, size: Vector3) -> void:
+func _wall_at(spot: Vector3, size: Vector3) -> StaticBody3D:
 	var wall: StaticBody3D = StaticBody3D.new()
 	var collision: CollisionShape3D = CollisionShape3D.new()
 	var shape: BoxShape3D = BoxShape3D.new()
@@ -85,7 +111,8 @@ func _wall_at(spot: Vector3, size: Vector3) -> void:
 	collision.shape = shape
 	wall.add_child(collision)
 	wall.position = spot
-	add_child_autofree(wall)
+
+	return add_child_autofree(wall)
 
 
 func _step(creature: Creature, seconds: float) -> void:
