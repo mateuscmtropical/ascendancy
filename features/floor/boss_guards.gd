@@ -98,7 +98,7 @@ func _on_landed(strike: Vector4) -> void:
 
 
 func _knock(guard: Creature, push: Vector3) -> void:
-	var chest: Vector3 = guard.global_position + Vector3.UP * BossStrike.STRIKE_HEIGHT
+	var chest: Vector3 = guard.global_position + Vector3.UP * guard.body_size().y * 0.6
 
 	HitSparks.burst(self, chest, push, false)
 	guard.global_position += guard._body.slid(push * FRIENDLY_PUSH)

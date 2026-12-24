@@ -28,6 +28,8 @@ const GRIT_SECONDS: float = 0.45
 const LIFE_SECONDS: float = 1.0
 ## Metres over which a puff thins where it meets the ground.
 const GROUND_MELT: float = 0.45
+## The share of its colour a puff keeps with no light at all, so that a slam still shows in the dark.
+const GLIMMER: float = 0.12
 ## The puff picture: its side in pixels and how deep the noise bites into its edge.
 const CLOUD_SIDE: int = 64
 const CLOUD_BITE: float = 0.75
@@ -225,6 +227,8 @@ static func _dust_look() -> StandardMaterial3D:
 		_dust_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
 		_dust_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		_dust_material.albedo_texture = _cloud_picture()
+		_dust_material.emission_enabled = true
+		_dust_material.emission = DUST_COLOR * GLIMMER
 		_dust_material.proximity_fade_enabled = true
 		_dust_material.proximity_fade_distance = GROUND_MELT
 
