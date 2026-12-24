@@ -4,9 +4,15 @@ render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 // A água dos rios e lagos ao longe (WildsChunkView troca por ela a partir de WATER_DETAIL_DISTANCE):
 // a mesma cor em faixas, correnteza e espuma da corredeira do river_water.gdshader, mas sem ler a
 // tela nem a profundidade. Opaca: com só ela à vista, o quadro não paga a cópia da tela. A coluna de
-// água vem de far_column (de longe não se vê o fundo de perto) e o fundo, de far_floor_color.
+// água vem de far_column (de longe não se vê o fundo de perto) e o fundo, de far_floor_color. No lago
+// grande a coluna sai da distância à margem (great_lake): raso claro, espuma na beira, fundo azul.
 
 const int MAX_CRATERS = 16;
+// Praia do lago: metros de fundo por metro andado para dentro, e o fundo (WildsGreatLake).
+const float SHORE_SLOPE = 0.08;
+const float LAKE_DEPTH = 6.0;
+
+#include "res://art/shaders/water_glitter.gdshaderinc"
 
 uniform sampler2D ripple_normal_a : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D foam_noise : filter_linear_mipmap, repeat_enable;
@@ -23,6 +29,11 @@ uniform vec3 shallow_tint : source_color = vec3(0.86, 1.0, 0.94);
 uniform float far_column : hint_range(0.1, 12.0) = 1.4;
 uniform vec3 far_floor_color : source_color = vec3(0.34, 0.3, 0.22);
 
+// Lago grande: centro x e z, raio e raio da ilha (0: não há).
+uniform vec4 great_lake = vec4(0.0);
+// Furo redondo onde os pedaços carregados já desenham a água deles: centro x e z, raio (FarLake).
+instance uniform vec3 hole = vec3(0.0);
+
 group_uniforms surface;
 uniform float ripple_scale = 0.22;
 uniform float ripple_strength : hint_range(0.0, 1.0) = 0.4;
@@ -34,6 +45,7 @@ uniform float roughness_base : hint_range(0.0, 1.0) = 0.06;
 group_uniforms foam;
 uniform vec3 foam_color : source_color = vec3(0.96, 1.0, 1.0);
 uniform float foam_scale = 0.35;
+uniform float shore_foam_amount : hint_range(0.0, 1.0) = 0.85;
 uniform float rapids_start : hint_range(0.0, 1.0) = 0.42;
 uniform float rapids_amount : hint_range(0.0, 1.0) = 0.8;
 uniform float sunlight : hint_range(0.0, 1.0) = 1.0;
@@ -74,7 +86,24 @@ vec2 flowing_uv(vec2 position, float scale, vec2 velocity) {
 	return position * scale - velocity * scale * phase * flow_cycle_seconds;
 }
 
+// Metros de água debaixo do ponto.
+float column_at(vec2 point) {
+	float from_center = distance(point, great_lake.xy);
+
+	if (great_lake.z <= 0.0 || from_center > great_lake.z) {
+		return far_column;
+	}
+
+	float from_shore = min(great_lake.z - from_center, from_center - great_lake.w * 0.82);
+
+	return clamp(from_shore * SHORE_SLOPE, 0.0, LAKE_DEPTH);
+}
+
 void fragment() {
+	if (hole.z > 0.0 && distance(world_position.xz, hole.xy) < hole.z) {
+		discard;
+	}
+
 	if (flow_data.a > 0.5 && is_inside_crater(world_position.xz)) {
 		discard;
 	}
@@ -87,20 +116,37 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_normal, 0.0)).xyz);
 
 	// Mesma conta de faixas da água de perto, com a coluna fixa no lugar da lida na tela.
-	float body = 1.0 - exp(-band_density * far_column);
+	float column = column_at(world_position.xz);
+	float body = 1.0 - exp(-band_density * column);
 	float bands = max(band_count, 2.0);
 	float band_index = min(floor(body * bands), bands - 1.0);
 	float body_share = band_index / (bands - 1.0) * deep_opacity;
 	vec3 band_color = texture(band_ramp, vec2((band_index + 0.5) / bands, 0.5)).rgb;
-	vec3 seen_floor = far_floor_color * exp(-absorption * far_column) * shallow_tint * max(sunlight, 0.25);
+
+	band_color = water_mood(band_color, sunlight);
+
+	vec3 seen_floor = far_floor_color * exp(-absorption * column) * shallow_tint * max(sunlight, 0.25);
 
 	float rapids_level = smoothstep(rapids_start, 1.0, flow_data.b) * rapids_amount;
 	float foam_noise_value = texture(foam_noise, flowing_uv(world_position.xz, foam_scale, velocity)).r;
 	float foam_core = smoothstep(0.97 - rapids_level * 0.55, 1.03 - rapids_level * 0.55, foam_noise_value)
 			* step(0.001, rapids_level);
+	// A beira do lago: uma linha de espuma que vai e vem.
+	float lapping = 0.75 + 0.25 * sin(TIME * 0.9 + foam_noise_value * 6.0);
+	float shore_line = (1.0 - smoothstep(0.1, 0.5, column)) * shore_foam_amount * lapping;
+	vec3 to_eye = CAMERA_POSITION_WORLD - world_position;
+	float distance_to_eye = length(to_eye);
+
+	foam_core = max(foam_core, smoothstep(0.97 - shore_line, 1.03 - shore_line, foam_noise_value + 0.25));
+
+	float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
+			1.0 - smoothstep(0.4, 2.2, column));
+
+	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests);
 
 	EMISSION = mix(seen_floor, vec3(0.0), body_share) * (1.0 - foam_core);
+	EMISSION += sun_glitter(ripple_normal_a, world_position, to_eye / distance_to_eye, distance_to_eye, sunlight);
 	ALBEDO = mix(band_color * band_brightness * body_share, foam_color, foam_core);
 	ROUGHNESS = roughness_base + foam_core * 0.8;
-	SPECULAR = 0.6 * (1.0 - foam_core);
+	SPECULAR = 0.6 * (1.0 - 0.75 * storm_amount) * (1.0 - foam_core);
 }

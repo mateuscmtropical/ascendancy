@@ -176,6 +176,7 @@ MAX_OFF_GAP = 0.02
 # The blade above the floor (above_floor): a rig given `floor_keys` tips the blade up until its point, `blade_length`
 # from the grip, is no lower than they say. Off by default: the clips of the short swords are as they were.
 FLOOR_ROUNDS = 6
+GRIP_ROUNDS = 5
 FLOOR_SLACK = 0.002
 STEEPEST_LIFT = 0.95
 # How a clip holds the weapons: sword and buckler; sword alone, the left arm free; both hands on the hilt.
@@ -518,12 +519,12 @@ class SwordRig(Rig):
 
     def above_floor(self, pose: dict, core: dict | None, swinging: tuple) -> dict:
         """The pose with the blade tipped up about the grip just as far as keeps its point off the floor: a sweep that
-        would go under it slides along it."""
+        would go under it slides along it. Where the wrist is at its limit and tips no further, the grip rises."""
         limit = floor_at(self.floor_keys, self.sample / SUBSTEPS)
         kept = dict(self.swing), dict(self.last_aim), {side: len(log) for side, log in self.wrist_log.items()}, self.off_gap
         world = self.solve_once(pose, core, swinging)
 
-        for _ in range(FLOOR_ROUNDS):
+        for tries in range(FLOOR_ROUNDS + GRIP_ROUNDS):
             hand = world["hand_r"]
             under = limit - (hand @ MAIN_GRIP + hand.to_3x3().col[2].normalized() * self.blade_length).z
 
@@ -531,7 +532,12 @@ class SwordRig(Rig):
                 break
 
             chest_turn = world["spine_03"].to_3x3().normalized() @ self.guard_turn["spine_03"].transposed()
-            pose = {**pose, "blade": chest_turn.transposed() @ lifted(chest_turn @ pose["blade"], under / self.blade_length)}
+
+            if tries < FLOOR_ROUNDS:
+                pose = {**pose, "blade": chest_turn.transposed() @ lifted(chest_turn @ pose["blade"], under / self.blade_length)}
+            else:
+                pose = {**pose, "sword": pose["sword"] + chest_turn.transposed() @ (UP * under)}
+
             self.swing, self.last_aim, self.off_gap = dict(kept[0]), dict(kept[1]), kept[3]
 
             for side, length in kept[2].items():

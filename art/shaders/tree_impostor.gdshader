@@ -10,9 +10,11 @@ render_mode cull_disabled;
 // horizonte. Entra e sai em dither Bayer 4x4 e recebe luz do sol e nevoa atmosferica da cena.
 
 #include "res://art/shaders/dither.gdshaderinc"
+#include "res://art/shaders/gloom.gdshaderinc"
+#include "res://art/shaders/distant_haze.gdshaderinc"
+#include "res://art/shaders/autumn_grove.gdshaderinc"
 
 uniform sampler2D albedo_atlas : source_color, repeat_disable, filter_linear_mipmap;
-global uniform float night_glow;
 uniform float atlas_columns = 4.0;
 uniform float atlas_rows = 4.0;
 uniform float fade_in_start = 265.0;
@@ -26,20 +28,11 @@ uniform float alpha_cut = 0.48;
 uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
 uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.72;
-// Névoa azul-lilás de altitude casada com wilds_ground_color.gdshaderinc.
-uniform vec3 haze_day_color : source_color = vec3(0.58, 0.67, 0.88);
-uniform vec3 haze_deep_color : source_color = vec3(0.34, 0.45, 0.72);
-uniform vec3 haze_night_color : source_color = vec3(0.03, 0.045, 0.09);
-uniform float haze_start = 180.0;
-uniform float haze_full = 2200.0;
-uniform float haze_valley_height = 18.0;
-uniform float haze_peak_height = 140.0;
-uniform float haze_strength : hint_range(0.0, 1.0) = 0.5;
-
 varying vec2 atlas_uv;
 varying float distance_fade;
 varying float mip_alpha_boost;
 varying vec3 shade_tint;
+varying flat vec4 autumn;
 varying vec3 haze_color;
 varying float haze_amount;
 
@@ -72,17 +65,19 @@ void vertex() {
 	vec2 cell_uv = clamp(vec2(u_local, UV.y), vec2(0.002), vec2(0.998));
 	float fade_in = smoothstep(fade_in_start, fade_in_end, camera_distance);
 	float fade_out = 1.0 - smoothstep(fade_out_start, fade_out_end, camera_distance);
-	float dist_haze = smoothstep(haze_start, haze_full, camera_distance);
-	float valley_share = 1.0 - smoothstep(haze_valley_height, haze_peak_height, seated_foot.y);
 
 	atlas_uv = (vec2(column, row) + cell_uv) / vec2(atlas_columns, atlas_rows);
 	distance_fade = fade_in * fade_out;
 	mip_alpha_boost = mix(1.0, 1.38, smoothstep(600.0, 2200.0, camera_distance));
+	// As vagas do atlas das árvores de folha larga (WildsImpostors.SLOT_BY_KIND, BROADLEAF_*).
+	bool is_broadleaf = slot < 2.5 || abs(slot - 11.5) < 0.6;
+
+	autumn = is_broadleaf ? autumn_of(foot_world.xz) : vec4(0.0);
 	shade_tint = mix(vec3(0.91, 0.94, 0.88), vec3(1.08, 1.05, 0.96), INSTANCE_CUSTOM.y);
-	// A mesma perspectiva aérea do chão (apply_distant_haze em wilds_ground_color.gdshaderinc).
-	haze_color = mix(haze_deep_color, haze_day_color, dist_haze * dist_haze);
-	haze_color = mix(haze_color, haze_night_color, night_glow);
-	haze_amount = clamp(dist_haze * mix(0.55, 1.15, valley_share) * haze_strength, 0.0, 0.76);
+	vec4 haze = distant_haze(seated_foot, camera_distance);
+
+	haze_color = haze.rgb;
+	haze_amount = haze.a;
 	MODELVIEW_MATRIX = VIEW_MATRIX * billboard_world;
 	MODELVIEW_NORMAL_MATRIX = mat3(VIEW_MATRIX) * billboard_rotation;
 	// Normal em domo para a copa receber luz direcional do sol e luz ambiente do ceu.
@@ -98,7 +93,11 @@ void fragment() {
 	vec4 sample_color = texture(albedo_atlas, atlas_uv);
 	float alpha = sample_color.a * mip_alpha_boost;
 
-	ALBEDO = mix(sample_color.rgb * shade_tint, haze_color, haze_amount);
+	// Só a folha muda: o tronco é mais vermelho que verde.
+	float leaf = smoothstep(0.0, 0.03, sample_color.g - sample_color.r);
+	vec3 crown = mix(sample_color.rgb, autumn_leaves(sample_color.rgb, autumn), leaf) * shade_tint;
+
+	ALBEDO = in_gloom(mix(crown, haze_color, haze_amount));
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 0.88;
@@ -107,16 +106,17 @@ void fragment() {
 
 
 void light() {
+	// Luz macia que dá a volta na massa de folhas, e o sol que atravessa a copa contra a luz: o lado de
+	// lá acende em verde-amarelo em vez de cair no escuro.
 	float ndotl = dot(NORMAL, LIGHT);
-	float wrap = clamp((ndotl + 0.48) / 1.48, 0.0, 1.0);
-	float lit = wrap * mix(0.34, 1.0, ATTENUATION);
-	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.4);
+	float wrap = clamp((ndotl + 0.36) / 1.36, 0.0, 1.0);
+	float lit = wrap * wrap * (3.0 - 2.0 * wrap) * mix(0.22, 1.0, ATTENUATION);
+	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.0);
 	float edge_rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 1.7);
-	float sun_side = clamp(ndotl * 0.5 + 0.5, 0.0, 1.0);
-	float edge_glow = (back_sun * 0.65 + edge_rim * sun_side * 0.48) * ATTENUATION;
-	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, wrap * wrap * 0.48);
-	vec3 direct = ALBEDO * sun_warmth * lit;
-	vec3 translucent = ALBEDO * backlight_tint * edge_glow * translucency_strength;
+	float through = back_sun * (0.35 + 0.65 * edge_rim) + edge_rim * clamp(ndotl * 0.5 + 0.5, 0.0, 1.0) * 0.4;
+	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, lit);
+	vec3 direct = ALBEDO * sun_warmth * lit * 1.12;
+	vec3 translucent = ALBEDO * backlight_tint * through * mix(0.35, 1.0, ATTENUATION) * translucency_strength;
 
 	DIFFUSE_LIGHT += (direct + translucent) * LIGHT_COLOR / PI;
 }
