@@ -29,7 +29,7 @@ extends RefCounted
 ## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
 ## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
 ## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; news,
-## o que a tela diz depois; fora do
+## o que a tela diz depois; sheen, a luz da borda do corpo (BossSheen); fora do
 ## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase
 ## -> golpes numa corrente) e phase_shares (a vida em que começa cada fase depois da primeira):
 ## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
@@ -52,6 +52,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"xp": 2400.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_goblin_king.glb",
+		"sheen": {"rim": Color(1.0, 0.72, 0.42), "strength": 0.9},
 		"size": 2.1,
 		"speed": Vector2(1.6, 4.6),
 		"magic_share": 0.7,
@@ -126,6 +127,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"poses": "res://features/floor/moves/mire_clips.gd",
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": MireMoves.SOUNDS,
+		"sheen": {"rim": Color(0.62, 1.0, 0.5), "strength": 0.6, "is_gel": true},
 		"size": 1.4,
 		"speed": Vector2(1.4, 4.2),
 		"magic_share": 1.0,
@@ -194,6 +196,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"poses": "res://features/floor/moves/frostmane_clips.gd",
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": FrostmaneMoves.SOUNDS,
+		"sheen": {"rim": Color(0.62, 0.82, 1.0), "strength": 0.6},
 		"size": 2.6,
 		"speed": Vector2(1.9, 7.0),
 		"magic_share": 1.0,
@@ -213,6 +216,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"xp": 480.0,
 		"species": Creature.Species.BOAR,
 		"trappings": "res://art/bosses/trappings_elder_boar.glb",
+		"sheen": {"rim": Color(0.9, 0.95, 1.0), "strength": 0.5},
 		"size": 1.9,
 		"speed": Vector2(1.6, 6.5),
 		"magic_share": 1.0,
@@ -238,6 +242,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": ForemanMoves.SOUNDS,
 		"sheds_shield": true,
+		"sheen": {"rim": Color(1.0, 0.76, 0.48), "strength": 0.6},
 		"size": 1.5,
 		"speed": Vector2(1.3, 4.4),
 		"magic_share": 1.0,

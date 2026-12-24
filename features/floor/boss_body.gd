@@ -33,6 +33,8 @@ var outfit: Dictionary = {}
 ## A vida em que começa cada fase depois da primeira; com ela, a barra de três linhas e o nome.
 var phase_shares: Array = []
 var shown_name: String = ""
+## A luz no corpo dele (BossSheen).
+var sheen: Dictionary = {}
 
 var _trappings: Array[MeshInstance3D] = []
 ## Lutando, a barra de três linhas não some, a não ser com uma parede entre ela e a câmera.
@@ -52,6 +54,7 @@ func wear(info: Dictionary) -> void:
 	poses = info.get("poses", "")
 	phase_shares = info.get("phase_shares", [])
 	shown_name = info["name"]
+	sheen = info.get("sheen", {})
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -63,6 +66,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		super(species, is_archer)
 		_put_on_trappings()
 		_learn_moves()
+		BossSheen.light(_meshes, sheen)
 
 		return
 
