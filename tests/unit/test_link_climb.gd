@@ -124,6 +124,19 @@ func test_the_cable_passes_clear_of_the_iron_and_of_the_shore() -> void:
 		assert_gt(_over_ground(spot), 1.0, "share %.2f" % (step / 20.0))
 
 
+func test_nothing_grows_in_the_way_of_the_low_basket_nor_at_the_stair() -> void:
+	var basket: LinkBasket = _lake.climb.basket
+
+	for step in range(10, 21):
+		var spot: Vector3 = basket.spot_at(step / 20.0)
+
+		assert_true(WildsGreatLake.is_kept(spot.x, spot.z, 0.0), "share %.2f" % (step / 20.0))
+
+	for spot: Vector3 in _way():
+		if absf(_over_ground(spot)) < 6.0:
+			assert_true(WildsGreatLake.is_kept(spot.x, spot.z, 0.0))
+
+
 ## A escada de baixo para cima, no mundo.
 func _way() -> Array:
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LinkClimb.PLAN_PATH))

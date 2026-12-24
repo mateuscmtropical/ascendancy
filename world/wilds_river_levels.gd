@@ -64,7 +64,7 @@ static func until_lake(river: PackedVector3Array, great_lake: WildsGreatLake) ->
 	for step in river.size():
 		var out: float = Vector2(river[step].x, river[step].z).distance_to(WildsGreatLake.CENTER)
 
-		if out < WildsGreatLake.RADIUS - MOUTH_IN:
+		if out < WildsGreatLake.RADIUS - (0.0 if step == 0 else MOUTH_IN):
 			return river.slice(0, step + 1)
 
 	return river
