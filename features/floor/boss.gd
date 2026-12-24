@@ -127,6 +127,11 @@ func _ready() -> void:
 	_boss_body().rest(WAITING_CLIP)
 
 
+## Os golpes dele são os do BossCatalog.
+func _arts() -> Dictionary:
+	return {}
+
+
 func _physics_process(delta: float) -> void:
 	var act: Callable = _act_by_state[_state]
 

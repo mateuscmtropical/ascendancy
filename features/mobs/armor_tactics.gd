@@ -1,8 +1,9 @@
 class_name ArmorTactics
 extends RefCounted
-## O jeito de lutar de cada classe de armadura viva (pedido do dono, 21/12). Vida, dano, aviso e
-## intervalo são os da espécie em todas; o que muda é a arma, a distância e o que ela procura:
-## - guerreiro: espada e broquel, vai para o combate com o bando (Creature._hunt_in_pack), como os
+## O jeito de lutar de cada classe de armadura viva (pedido do dono, 21/12). Vida, força e
+## intervalo são os da espécie; o que muda é a arma, os golpes (ArmorArts), a distância e o que ela
+## procura:
+## - guerreiro: espada e broquel, vai para o combate com o bando (PackHunt), como os
 ##   cavaleiros de Lothric;
 ## - assassino: adaga, sem escudo; anda agachado em volta do herói até as costas dele e só então
 ##   corre e golpeia, e depois recua (os ladrões de Dark Souls, a Lâmina Negra de Elden Ring);
@@ -230,6 +231,9 @@ func _cast(delta: float, creature: Creature) -> void:
 
 		return
 
+	if creature._cooldown <= 0.0 and creature._artist.opens(delta):
+		return
+
 	if to_prey.length() < CreatureArcher.ARCHER_CORNERED:
 		creature._hunt_close(delta)
 	elif to_prey.length() < MAGE_KEEP:
@@ -241,12 +245,6 @@ func _cast(delta: float, creature: Creature) -> void:
 		creature._move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[creature.species].y, delta)
 	else:
 		creature._face(to_prey, delta)
-
-	if creature._cooldown <= 0.0 and to_prey.length() <= MAGE_RANGE and sees(creature):
-		creature._cooldown = CreatureArcher.ARROW_COOLDOWN
-		creature._body.shoot()
-		creature._voice.sound(CreatureVoice.Phase.STRIKE)
-		ArmorSpells.loose(creature, CreatureArcher.ARROW_ENERGY)
 
 
 func _go_on_mending(delta: float, creature: Creature) -> void:

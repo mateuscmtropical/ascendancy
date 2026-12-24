@@ -1,0 +1,67 @@
+class_name ArtBook
+extends RefCounted
+## O repertório de cada bicho comum que luta (CreatureArtist): os golpes, quantos ele liga numa
+## cadeia e a chance de seguir. As tabelas ficam por família: BeastArts (lobo e javali),
+## GoblinArts, SlimeArts, BladeArts (quem tem o corpo do herói), ArmorArts (a armadura viva por
+## classe) e ShellArts (Linkmite, Shelltick).
+## Números do Claude; a dificuldade do conjunto é medida em test_creature_balance.
+##
+## Do livro: chain, quantos golpes ele liga; go_on, a chance de seguir; rest, a espera até a próxima
+## cadeia (senão, CreatureStats.COOLDOWN_BY_SPECIES); baked, a biblioteca de poses; power, a parte
+## da energia da espécie que vale 1 nos acertos: quem bate mais vezes bate mais leve.
+##
+## Um golpe:
+## - strikes: um Vector4 por acerto: segundo, parte da energia da espécie (CreatureStats), alcance
+##   em metros no tamanho 1 e arco em graus; vazio, é só passo (recuo, ameaça);
+## - recover: do último acerto até ele voltar à guarda; range: de que distância sai;
+## - pace: quantas vezes mais rápido ele corre que os tempos escritos (os das poses do chefe);
+## - from, link: em que segundo começa quando abre, e quando sai ligado de outro golpe;
+## - steps, stop, hop: avanços, a quanto do herói param e o salto, como no BossCatalog;
+## - then: os golpes que saem dele; carry: do último acerto até o ligado;
+## - clip, clips, heavy: como se mostra (ArtBody); squash, spin, rear: o corpo que amassa, o que
+##   gira e o que empina;
+## - rounds, breaks, chases: responde a quem está nas costas, de escudo erguido ou rolando;
+## - holds: às vezes a arma espera no alto; slams: poeira onde bate; shoots: quantos tiros.
+
+## Golpe que sai de mais longe que isto fecha distância (CreatureArtist.LEAP_PATIENCE).
+const FAR: float = 2.8
+const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
+	&"ual1": preload("res://art/animations/ual1.glb"),
+	&"ual2": preload("res://art/animations/ual2.glb"),
+	&"melee": preload("res://art/animations/melee.glb"),
+	&"combat": preload("res://art/animations/combat.glb"),
+}
+const BOOK_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
+	Creature.Species.WOLF: BeastArts.WOLF,
+	Creature.Species.BOAR: BeastArts.BOAR,
+	Creature.Species.GOBLIN: GoblinArts.GOBLIN,
+	Creature.Species.GOBLIN_RAGGED: GoblinArts.RAGGED,
+	Creature.Species.SLIME: SlimeArts.BLOB,
+	Creature.Species.SLIME_BRUTE: SlimeArts.BRUTE,
+	Creature.Species.BANDIT: BladeArts.BANDIT,
+	Creature.Species.BANDIT_CHIEF: BladeArts.CHIEF,
+	Creature.Species.LIVING_ARMOR: ArmorArts.WARRIOR,
+	Creature.Species.THRESHER: BladeArts.THRESHER,
+	Creature.Species.LINKMITE: ShellArts.LINKMITE,
+	Creature.Species.SHELLTICK: ShellArts.SHELLTICK,
+}
+const BOOK_BY_ROLE: Dictionary[String, Dictionary] = {
+	ArmorTactics.ASSASSIN: ArmorArts.ASSASSIN,
+	ArmorTactics.ARCHER: ArmorArts.CROSSBOW,
+	ArmorTactics.MAGE: ArmorArts.MAGE,
+}
+
+
+static func of(creature: Creature) -> Dictionary:
+	if creature.species == Creature.Species.LIVING_ARMOR and creature.tactics != null:
+		return BOOK_BY_ROLE.get(creature.tactics.role, ArmorArts.WARRIOR)
+
+	if creature.is_archer:
+		return GoblinArts.ARCHER
+
+	return BOOK_BY_SPECIES.get(creature.species, {})
+
+
+## Todos os repertórios (testes e o assador de clipes).
+static func all() -> Array:
+	return BOOK_BY_SPECIES.values() + BOOK_BY_ROLE.values() + [GoblinArts.ARCHER]

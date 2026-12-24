@@ -1,0 +1,305 @@
+class_name CreatureArtist
+extends RefCounted
+## Quem luta pelo bicho comum (Creature): escolhe um golpe do repertório da espécie (ArtBook) pela
+## distância, pelo que o herói está fazendo e pelo peso, nunca o mesmo duas vezes seguidas, e liga
+## o próximo direto do acerto, sem voltar à guarda. O ritmo varia de golpe para golpe e às vezes a
+## arma fica um instante a mais no alto. Referências, para o ritmo: os lobos e soldados de Elden
+## Ring, as cadeias de Devil May Cry, os hilichurls de Genshin Impact. Números do Claude.
+##
+## Enquanto age, escreve os relógios que o resto do jogo lê no bicho: _windup (quanto falta para o
+## acerto) e _recover (a abertura no fim da cadeia).
+
+## Daqui (segundos de verdade) para o acerto ele não vira mais: sair de lado funciona.
+const COMMIT_SECONDS: float = 0.16
+## Chance de ligar outro golpe quando algum alcança.
+const GO_ON: float = 0.75
+const PACE_SPREAD: float = 0.1
+## A arma presa no alto antes do acerto: a chance, e quanto dura.
+const HOLD_CHANCE: float = 0.18
+const HOLD_SECONDS: Vector2 = Vector2(0.14, 0.3)
+const HOLD_AHEAD: float = 0.2
+## Do último acerto até o golpe ligado, no tempo do golpe (carry troca).
+const CARRY: float = 0.14
+## Quanto o golpe que responde ao herói pesa a mais na escolha.
+const ANSWER: float = 3.0
+## O herói mais longe que isto (graus) da frente dele está nas costas.
+const BEHIND: float = 100.0
+## Quem acabou uma cadeia espera até isto para voltar a fechar distância de longe com um golpe.
+const LEAP_PATIENCE: float = 1.8
+
+var _creature: Creature
+var _book: Dictionary
+var _moves: Dictionary
+var _move: Dictionary = {}
+var _name: StringName = &""
+var _clock: float = 0.0
+var _pace: float = 1.0
+var _done: int = 0
+var _chain: int = 0
+var _has_linked: bool = false
+var _hold_left: float = 0.0
+var _hold_at: float = INF
+var _leap_wait: float = 0.0
+var _steps: BossSteps = BossSteps.new()
+var _combat: PlayerCombat
+
+
+func _init(creature: Creature, book: Dictionary) -> void:
+	_creature = creature
+	_book = book
+	_moves = _book.get("moves", {})
+
+	if not _moves.is_empty():
+		_leap_wait = creature._random.randf() * LEAP_PATIENCE
+		ArtBody.learn(creature._body, _book)
+
+
+func is_busy() -> bool:
+	return not _move.is_empty()
+
+
+## O golpe de agora (vazio fora de um).
+func current() -> StringName:
+	return _name if is_busy() else &""
+
+
+## Golpes ligados na cadeia de agora, contando este.
+func chain() -> int:
+	return _chain
+
+
+## A cadeia ainda não acabou: a vez do bando é dele.
+func holds_turn() -> bool:
+	return is_busy() and not _has_linked
+
+
+## Falta acerto no golpe de agora.
+func is_striking() -> bool:
+	return is_busy() and _done < _strikes().size()
+
+
+## Abre com um golpe que alcança o herói a esta distância; falso, nenhum alcança.
+func opens(delta: float) -> bool:
+	var move: StringName
+
+	_leap_wait -= delta
+	move = _pick(_moves.keys(), _leap_wait <= 0.0)
+
+	if move == &"":
+		return false
+
+	_chain = 0
+	_begin(move)
+
+	return true
+
+
+## Larga o golpe no meio (atordoado, morto, caça perdida).
+func drop() -> void:
+	if not is_busy():
+		return
+
+	_move = {}
+	_creature._windup = 0.0
+	ArtBody.settle(_creature._body)
+
+
+func act(delta: float) -> void:
+	var step: float = delta * _pace
+
+	if _clock >= _hold_at and _hold_left > 0.0:
+		_hold_left -= delta
+		step = 0.0
+		ArtBody.hold(_creature._body, _hold_left > 0.0)
+
+	_clock += step
+	_track(delta)
+	_walk(step)
+	ArtBody.shape(_creature._body, _move, _clock)
+
+	while _done < _strikes().size() and _clock >= _strikes()[_done].x:
+		_land(_strikes()[_done])
+
+		# O herói segurou na hora e ele cambaleou: o golpe foi largado no meio.
+		if not is_busy():
+			return
+
+	if _done >= _strikes().size() and _clock >= _last_second() + _move.get("carry", CARRY):
+		if _links():
+			return
+
+	_show_times()
+
+	if _clock >= _end():
+		_finish()
+
+
+## Quanto falta para o próximo acerto, em segundos de verdade; INF sem nenhum a caminho.
+func seconds_to_strike() -> float:
+	return (_strikes()[_done].x - _clock) / _pace if is_striking() else INF
+
+
+func _begin(move: StringName) -> void:
+	var is_linked: bool = _chain > 0
+	var strikes: Array
+
+	_move = _moves[move]
+	_name = move
+	_chain += 1
+	_clock = _move.get("link" if is_linked else "from", _move.get("from", 0.0))
+	_pace = (
+		_move.get("pace", 1.0) * _creature._random.randf_range(1.0 - PACE_SPREAD, 1.0 + PACE_SPREAD)
+	)
+	_done = 0
+	_has_linked = false
+	_steps.restart()
+	strikes = _strikes()
+	_hold_left = 0.0
+	_hold_at = INF
+
+	if _move.get("holds", false) and _creature._random.randf() < HOLD_CHANCE:
+		_hold_left = _creature._random.randf_range(HOLD_SECONDS.x, HOLD_SECONDS.y)
+		_hold_at = strikes[0].x - HOLD_AHEAD * _pace
+
+	ArtBody.begin(_creature._body, _move, _clock, _pace, is_linked)
+	_show_times()
+
+	if not strikes.is_empty():
+		_creature._voice.sound(CreatureVoice.Phase.WINDUP)
+
+
+func _land(strike: Vector4) -> void:
+	_done += 1
+	ArtStrike.land(_creature, _move, strike, _done, _book.get("power", 1.0))
+
+	if not is_busy():
+		return
+
+	ArtBody.struck(_creature._body, _move, _done, _clock, _pace)
+
+
+## O golpe ligado sai na hora, se a cadeia segue e algum alcança.
+func _links() -> bool:
+	var next: StringName = &""
+
+	if _has_linked:
+		return false
+
+	_has_linked = true
+
+	if _chain < _book.get("chain", 1) and _creature._random.randf() < _book.get("go_on", GO_ON):
+		next = _pick(_move.get("then", []), true)
+
+	if next == &"":
+		_creature._is_closing = false
+
+		return false
+
+	_begin(next)
+
+	return true
+
+
+func _finish() -> void:
+	var base: float = _book.get("rest", CreatureStats.COOLDOWN_BY_SPECIES[_creature.species])
+	var spread: float = Creature.COOLDOWN_SPREAD
+
+	_move = {}
+	_creature._windup = 0.0
+	_creature._recover = 0.0
+	_creature._is_closing = false
+	_creature._cooldown = base * _creature._random.randf_range(1.0 - spread, 1.0 + spread)
+	_creature._strafe_side = -1.0 if _creature._random.randf() < 0.5 else 1.0
+	_leap_wait = _creature._random.randf() * LEAP_PATIENCE
+	ArtBody.settle(_creature._body)
+
+
+func _strikes() -> Array:
+	return _move.get("strikes", [])
+
+
+func _last_second() -> float:
+	return _strikes()[-1].x if not _strikes().is_empty() else _move["recover"]
+
+
+func _end() -> float:
+	return (_strikes()[-1].x if not _strikes().is_empty() else 0.0) + _move["recover"]
+
+
+func _show_times() -> void:
+	var left: float = seconds_to_strike()
+
+	_creature._windup = maxf(left, 0.001) if left < INF else 0.0
+	_creature._recover = maxf(_end() - _clock, 0.0) / _pace if left == INF else 0.0
+
+
+## Vira com o herói até pouco antes do acerto; o golpe em volta inteira não precisa.
+func _track(delta: float) -> void:
+	if is_striking() and seconds_to_strike() > _move.get("commit", COMMIT_SECONDS):
+		_creature._face(
+			_creature._flat(_creature.prey.global_position - _creature.global_position), delta
+		)
+
+
+## Os avanços e recuos do golpe; água e cerca seguram o bicho como no passo.
+func _walk(step: float) -> void:
+	var before: Vector3 = _creature.global_position
+	var after: Vector3
+
+	_steps.advance(_creature, null, _move, _clock, step, _creature._distance_to_prey())
+	after = _creature.global_position
+
+	if after == before:
+		return
+
+	if _creature.is_water.is_valid() and _creature.is_water.call(after.x, after.z):
+		_creature.global_position = before
+
+
+## O próximo golpe entre names, pelo peso e pelo que o herói faz; is_leaping deixa os que fecham
+## distância de longe entrarem.
+func _pick(names: Array, is_leaping: bool) -> StringName:
+	var weights: PackedFloat32Array = PackedFloat32Array()
+	var choices: Array = []
+	var distance: float = _creature._distance_to_prey() / _creature.size
+
+	for move: StringName in names:
+		var reach: Vector2 = _moves[move]["range"]
+		var is_far: bool = reach.x >= ArtBook.FAR and not is_leaping
+
+		if distance < reach.x or distance > reach.y or is_far or not _can(_moves[move]):
+			continue
+
+		choices.append(move)
+		weights.append(_weight_of(move))
+
+	if choices.size() > 1 and choices.has(_name):
+		weights[choices.find(_name)] = 0.0
+
+	return choices[_creature._random.rand_weighted(weights)] if not choices.is_empty() else &""
+
+
+## Quem atira precisa ver.
+func _can(move: Dictionary) -> bool:
+	return not move.has("shoots") or _creature.tactics == null or ArmorTactics.sees(_creature)
+
+
+func _weight_of(move: StringName) -> float:
+	var info: Dictionary = _moves[move]
+	var weight: float = info.get("weight", 1.0)
+	var way: Vector3 = _creature._flat(_creature.prey.global_position - _creature.global_position)
+	var is_behind: bool = _creature.global_basis.z.angle_to(way) > deg_to_rad(BEHIND)
+
+	if _combat == null:
+		_combat = _creature.prey.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	if is_behind and info.get("rounds", false):
+		weight *= ANSWER
+
+	if _combat != null and _combat.fighter.is_blocking() and info.get("breaks", false):
+		weight *= ANSWER
+
+	if _combat != null and _combat.dodge.is_rolling() and info.get("chases", false):
+		weight *= ANSWER
+
+	return weight
