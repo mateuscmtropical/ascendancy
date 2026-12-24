@@ -4,7 +4,8 @@ extends RefCounted
 ## morros e as valas
 ## em volta e a boca da caverna, aberta no terreno. Cada planta (DungeonCatalog) que
 ## traz a constante
-## GROUND entra aqui; tudo nela está nos eixos da planta (x leste, z sul), alturas a partir do zero
+## GROUND entra aqui, e as elo-torres (LinkTowers) também;
+## tudo nela está nos eixos da planta (x leste, z sul), alturas a partir do zero
 ## dela:
 ## - origin, level: o zero da planta no mundo (x, z) e a altura dele;
 ## - reach: até onde o lugar mexe no chão (quadrado em volta do zero);
@@ -125,6 +126,9 @@ static func _read() -> Array[Site]:
 
 		if constants.has("GROUND"):
 			found.append(Site.new(constants["GROUND"]))
+
+	for ground in LinkTowers.grounds():
+		found.append(Site.new(ground))
 
 	return found
 

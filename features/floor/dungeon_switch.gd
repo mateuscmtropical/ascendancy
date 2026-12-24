@@ -60,6 +60,12 @@ func say(what: String) -> void:
 	_prompt.text = what
 
 
+## Cala por enquanto, sem ter sido usado (reset volta a oferecer).
+func hush() -> void:
+	is_used = true
+	_prompt.visible = false
+
+
 func reset() -> void:
 	is_used = false
 	_prompt.visible = is_in_reach()
