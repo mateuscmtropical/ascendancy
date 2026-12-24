@@ -282,6 +282,16 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"model": "res://art/items/goblin_charm.glb",
 		"text": "A fang and a green stone on a cord. Goblins wear it to war, far from the village.",
 	},
+	&"chain_iron":
+	{
+		"name": "Chain Iron",
+		"type": "Material",
+		"tab": Tab.MATERIALS,
+		"rarity": 4,
+		"value": 70,
+		"model": "res://art/road/splinter.gltf",
+		"text": "A splinter of the great chain, still warm. Linkmites love it.",
+	},
 	&"bread":
 	{
 		"name": "Country Bread",
