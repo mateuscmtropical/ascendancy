@@ -295,6 +295,7 @@ func _open_barrow() -> void:
 
 	if drowned_link != null:
 		drowned_link.answer = barrow.answer
+		drowned_link.sleeper.mate = func() -> Vector3: return barrow.body.head().global_position
 
 	road_life = RoadLife.new(trails, _ground_clearing.pads.places, barrow)
 	road_life.day_seconds = day_night.cycle_seconds()

@@ -37,6 +37,81 @@ func _rhyme() -> BarrowRhyme:
 	return rhyme
 
 
+func test_the_goblin_spared_on_three_nights_works_for_the_peddler() -> void:
+	var goblin: BarrowStowaway = add_child_autofree(BarrowStowaway.new())
+
+	goblin.follow(false, 0)
+	assert_false(goblin.is_here, "by day there is nobody behind the barrel")
+
+	for night in BarrowStowaway.SPARES:
+		goblin.follow(true, night)
+		assert_true(goblin.is_here, "night %d" % night)
+		goblin.spare()
+		goblin.spare()
+		assert_eq(goblin.times, night + 1, "once a night")
+		goblin.follow(false, night + 1)
+
+	goblin.follow(false, BarrowStowaway.SPARES)
+	assert_true(goblin.is_helper)
+	assert_true(goblin.is_here, "by day too")
+	assert_almost_eq(goblin.position, BarrowStowaway.WORKS_AT, Vector3.ONE * 0.01)
+
+	var later: BarrowStowaway = add_child_autofree(BarrowStowaway.new())
+
+	assert_true(later.is_helper, "he still works there when the game opens again")
+
+
+func test_the_goblin_that_is_struck_runs_and_forgets_the_kindness() -> void:
+	var goblin: BarrowStowaway = add_child_autofree(BarrowStowaway.new())
+
+	goblin.follow(true, 0)
+	goblin.spare()
+	goblin.follow(false, 1)
+	goblin.follow(true, 1)
+	watch_signals(goblin)
+	goblin.take_world_impact(Impact.new(goblin.global_position, Vector3.FORWARD, 40.0, 2.0), goblin)
+	assert_signal_emitted(goblin, "bolted")
+	assert_eq(goblin.times, 0)
+	await wait_seconds(BarrowStowaway.FLEE_SECONDS + 0.4)
+	goblin.follow(true, 1)
+	assert_false(goblin.is_here, "not again tonight")
+	goblin.follow(true, 2)
+	assert_true(goblin.is_here, "hunger brings him back")
+
+
+func test_the_sleeper_wakes_for_good_once_the_floor_boss_falls() -> void:
+	var hero: Node3D = add_child_autofree(Node3D.new())
+	var sleeper: LakeSleeper = add_child_autofree(LakeSleeper.new(hero))
+
+	hero.position = Vector3(0.0, 0.0, 300.0)
+	sleeper._process(5.0)
+	assert_false(sleeper.is_awake, "the anchor still holds")
+	assert_almost_eq(sleeper.head.position, Vector3.ZERO, Vector3.ONE * 0.01)
+	BossLedger.record(LakeSleeper.JAILER)
+	watch_signals(sleeper)
+	sleeper._process(5.0)
+	assert_signal_emitted(sleeper, "rose")
+
+	var later: LakeSleeper = add_child_autofree(LakeSleeper.new(hero))
+
+	assert_true(later.is_awake)
+	assert_almost_eq(later.head.position.y, LakeSleeper.RISEN.y, 0.1)
+	_check_neck(later)
+	BossLedger.forget(LakeSleeper.JAILER)
+	assert_false((autofree(LakeSleeper.new(hero)) as LakeSleeper).is_awake, "the boss is back")
+
+
+## Erguida, os anéis do pescoço vão da nuca à ilha sem se soltar um do outro.
+func _check_neck(sleeper: LakeSleeper) -> void:
+	var band: MeshInstance3D = sleeper.rings[0].find_children("*", "MeshInstance3D", true, false)[0]
+	var long: float = band.get_aabb().size.z
+	var last: Vector3 = sleeper.head.position
+
+	for ring in sleeper.rings:
+		assert_lt(ring.position.distance_to(last), long, "band length %.2f" % long)
+		last = ring.position
+
+
 func test_the_rhyme_is_learnt_only_in_order() -> void:
 	var rhyme: BarrowRhyme = _rhyme()
 
