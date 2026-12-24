@@ -18,6 +18,9 @@ CREAM, WINE = srgb("E6DAC0"), srgb("84343F")
 STEEL = srgb("9A9FA3")
 
 
+BRIGHT_BONE = np.minimum(np.asarray(BONE) * 1.22, 1.0)
+
+
 def poured(mesh: Mesh, rows: list, seed: float, lobes: float = 0.05, tone=GEL) -> None:
     """A body of jelly through (z, half x, half y, squareness, shift x) rows: a wall that remembers being poured."""
     sides = 49 if mesh.detail else 21
@@ -62,18 +65,18 @@ def skeleton(mesh: Mesh, at, turn: float, is_wolf: bool, rise: float = 0.0, scal
     mesh.place(at[0], at[1], at[2], turn)
     s = scale
     spine = [((x * s, 0.0, (back + 0.1 * math.sin(x * 2.4) + rise * x) * s), 0.045 * s) for x in np.linspace(-long, long, 9 if mesh.detail else 4)]
-    limb(mesh, "plaster", spine, BONE, 7)
+    limb(mesh, "plaster", spine, BRIGHT_BONE, 7)
 
     for index in range(7 if mesh.detail else 3):
         x = -0.32 + index * (0.13 if mesh.detail else 0.3)
 
         for side in (-1.0, 1.0):
             hoop = [((x * s, side * s * 0.24 * math.sin(share * 2.6), (back - 0.02 - 0.36 * (1.0 - math.cos(share * 2.6)) * 0.5 + rise * x) * s), 0.02 * s) for share in np.linspace(0.0, 1.0, 6 if mesh.detail else 4)]
-            limb(mesh, "plaster", hoop, BONE, 5)
+            limb(mesh, "plaster", hoop, BRIGHT_BONE, 5)
 
     head = np.array([(long + 0.22), 0.0, back + 0.02 + rise * long]) * s
     snout = 0.34 if is_wolf else 0.42
-    limb(mesh, "plaster", [(head - (0.12 * s, 0, -0.04 * s), 0.1 * s), (head, 0.14 * s), (head + np.array([snout * 0.5, 0, -0.08]) * s, 0.09 * s), (head + np.array([snout, 0, -0.13]) * s, 0.055 * s)], BONE * 1.05, 10)
+    limb(mesh, "plaster", [(head - (0.12 * s, 0, -0.04 * s), 0.1 * s), (head, 0.14 * s), (head + np.array([snout * 0.5, 0, -0.08]) * s, 0.09 * s), (head + np.array([snout, 0, -0.13]) * s, 0.055 * s)], BRIGHT_BONE, 10)
 
     for side in (-1.0, 1.0):
         limb(mesh, "plaster", [(head + np.array([0.06, side * 0.08, 0.03]) * s, 0.045 * s), (head + np.array([0.08, side * 0.125, 0.03]) * s, 0.04 * s)], CHAR, 6)
@@ -149,14 +152,14 @@ def house_gable(mesh: Mesh) -> dict:
     mesh.place(0.0, 0.0, 0.0)
     door(mesh, (-0.55, -1.94, 0.02), 0.07, PAINT)
     window(mesh, 1.15, -1.9, 1.4, 0.13)
-    skeleton(mesh, (0.75, 0.15, 0.62), 160.0, False, 0.18, 1.15)
-    boots(mesh, -1.2, 0.5, 0.9)
-    bucket(mesh, 0.2, 0.9, 1.9)
-    lost_lantern(mesh, -0.5, 0.1, 1.55)
+    skeleton(mesh, (-0.1, 0.0, 2.05), 12.0, False, 0.16, 1.35)
+    boots(mesh, 0.45, -0.6, 0.55)
+    bucket(mesh, 0.5, 0.3, 1.45)
+    lost_lantern(mesh, -1.55, -0.4, 1.35)
     mesh.solid_box((-2.2, -1.95, 0.0), (2.25, 1.85, 2.5))
     mesh.solid_box((-1.8, -0.7, 2.5), (1.95, 0.7, 3.8))
 
-    return {"glows": [(-0.5, 0.0, 1.7)]}
+    return {"glows": [(-1.55, -0.4, 1.5)]}
 
 
 def house_tall(mesh: Mesh) -> dict:
@@ -174,7 +177,7 @@ def house_tall(mesh: Mesh) -> dict:
         mesh.beam(middle, middle + (0.6 * math.cos(turn), 0, 0.6 * math.sin(turn)), 0.05, 0.05, mesh.tone(OLD_WOOD), (0, 1, 0), bevel=0.01)
 
     window(mesh, 0.95, -1.5, 1.35, -0.16)
-    skeleton(mesh, (0.25, 0.1, 2.75), 25.0, True, -0.12, 1.1)
+    skeleton(mesh, (0.2, 0.0, 3.62), 8.0, True, -0.1, 1.1)
     lost_lantern(mesh, 0.5, -0.2, 1.1)
     bucket(mesh, -0.6, 0.4, 0.5, TIMBER)
     mesh.solid_box((-1.6, -1.65, 0.0), (1.7, 1.6, 4.4))
@@ -196,7 +199,7 @@ def house_low(mesh: Mesh) -> dict:
     limb(mesh, "iron", [((-1.0, 0.0, 0.85), 0.2), ((-1.0, 0.0, 1.0), 0.2), ((-1.0, 0.0, 1.14), 0.12)], STEEL, 12)
     mesh.block("iron", (0.1, 0.05, 1.25), (1.0, 0.075, 0.02), STEEL, 0.006, [(0.92, 0.1, 0.38), (-0.1, 0.99, 0.0), (-0.38, 0.0, 0.92)])
     mesh.block("iron", (-0.4, 0.0, 1.05), (0.05, 0.3, 0.05), RUST, 0.01)
-    skeleton(mesh, (1.35, 0.2, 0.35), 200.0, False, 0.0, 0.8)
+    skeleton(mesh, (0.2, 0.0, 1.3), 10.0, False, 0.05, 1.05)
     mesh.solid_box((-2.55, -1.6, 0.0), (2.55, 1.5, 2.0))
 
     return {"glows": [(-0.4, 0.0, 1.2)]}
