@@ -55,6 +55,8 @@ var _eye: Camera3D = Camera3D.new()
 func _run_route() -> void:
 	_life = (_hub.get_node("OpenWorld") as OpenWorld).road_life
 	_sky = _hub.get_node("DayNight")
+	# O jogo põe o herói na praça depois de começar: só então ele fica onde a cena o põe.
+	await _wait_until_settled()
 	add_child(_eye)
 	_eye.fov = 62.0
 	_eye.far = OpenWorld.CAMERA_FAR
@@ -73,11 +75,10 @@ func _photograph(scene: String) -> void:
 	var stage: Transform3D = _stage_of(scene, view[0])
 
 	_sky.time_scale = 0.0
-	_player.global_position = (
-		stage * Vector3(0.0, 0.0, UNSEEN if scene in ["getaway", "broken"] else HERO_AWAY)
-	)
+	_put_hero(scene, stage)
 	_life.barrow.settle()
 	await _wait_until_settled()
+	_put_hero(scene, stage)
 	_sky.time_scale = 1.0
 	await get_tree().create_timer(LIVE_SECONDS).timeout
 
@@ -96,7 +97,16 @@ func _photograph(scene: String) -> void:
 	get_viewport().get_texture().get_image().save_png(
 		"%s_%s.png" % [_arguments["--shot-out"].trim_suffix(".png"), scene]
 	)
-	print("SHOT %s em %s" % [scene, stage.origin.round()])
+	print(
+		"SHOT %s em %s, herói em %s"
+		% [scene, stage.origin.round(), _player.global_position.round()]
+	)
+
+
+func _put_hero(scene: String, stage: Transform3D) -> void:
+	_player.global_position = (
+		stage * Vector3(0.0, 0.0, UNSEEN if scene in ["getaway", "broken"] else HERO_AWAY)
+	)
 
 
 ## Acerta o relógio e diz onde a cena é e para onde fica a frente dela.
