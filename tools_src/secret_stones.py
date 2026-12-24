@@ -10,11 +10,12 @@ import haven_works as works
 from haven_house import UP, srgb
 from haven_mesh import Mesh
 
-STONE = [srgb(tone) for tone in ("8E8F86", "7E8079", "9A9A8F", "737670")]
+STONE = [srgb(tone) for tone in ("A3A498", "94968C", "AEAEA0", "868980")]
 MOSS = srgb("5E7040")
 LEAVES = [srgb("5F7A3A"), srgb("7C9148"), srgb("48622F")]
-PLINTH = 1.05
-SIZE = 1.95  # a knight of twice a man's height
+GROWN = 1.28
+PLINTH = 1.05 * GROWN
+SIZE = 1.95 * GROWN  # a knight of two and a half men's height
 
 
 class Figure:
@@ -56,10 +57,13 @@ class Figure:
         self.mesh.block("stone", self.at(center), np.asarray(size) * self.size, tone, bevel * self.size, turn)
 
 
-def legs(figure: Figure, tone) -> None:
+def legs(figure: Figure, tone, shod: bool = True) -> None:
     for side in (-1.0, 1.0):
         x = side * 0.17
-        figure.block((x, -0.07, 0.04), (0.15, 0.34, 0.09), tone, 0.03)
+
+        if shod:
+            figure.block((x, -0.07, 0.04), (0.15, 0.34, 0.09), tone, 0.03)
+
         figure.limb([((x, 0.0, 0.05), 0.075, 0.09), ((x, 0.01, 0.25), 0.09, 0.105), ((x, 0.0, 0.44), 0.075, 0.09), ((x, -0.03, 0.5), 0.095, 0.115), ((x, 0.0, 0.56), 0.085, 0.1), ((x * 0.85, 0.0, 0.85), 0.115, 0.13)], tone)
 
     # The skirt of the surcoat, open over the knees.
@@ -120,28 +124,31 @@ def sword(figure: Figure, tone, broken: bool = False) -> None:
 
 
 def plinth(mesh: Mesh, broken: bool = False) -> None:
-    for step, (wide, tall, z) in enumerate(((2.3, 0.42, -0.12), (1.9, 0.5, 0.3), (1.62, 0.25, 0.8))):
+    g = GROWN
+
+    for step, (wide, tall, z) in enumerate(((2.3 * g, 0.42 * g, -0.12), (1.9 * g, 0.5 * g, 0.42 * g - 0.12), (1.62 * g, 0.25 * g, PLINTH - 0.25 * g))):
         parts = 3 if step < 2 else 2
 
         for column in range(parts):
             for row in range(parts):
                 size = wide / parts
                 lift = mesh.random.uniform(-0.02, 0.015) if not broken else mesh.random.uniform(-0.07, 0.03)
-                mesh.block("stone", ((column + 0.5) * size - wide * 0.5, (row + 0.5) * size - wide * 0.5, z + tall * 0.5 + lift), (size - 0.02, size - 0.02, tall), mesh.tone(mesh.random.choice(works.OLD), 0.1), 0.045)
+                mesh.block("stone", ((column + 0.5) * size - wide * 0.5, (row + 0.5) * size - wide * 0.5, z + tall * 0.5 + lift), (size - 0.02, size - 0.02, tall), mesh.tone(mesh.random.choice(works.OLD), 0.1), 0.05)
 
-    mesh.block("stone", (0.0, -0.97, 0.56), (0.95, 0.08, 0.3), np.asarray(STONE[3]) * 0.8, 0.02)
+    front = -0.97 * g
+    mesh.block("stone", (0.0, front, 0.56 * g), (0.95 * g, 0.08, 0.3 * g), np.asarray(STONE[3]) * 0.8, 0.02)
 
     if mesh.detail:  # a name was cut here, and somebody took a chisel to it
         for row in range(2):
             for number in range(7):
-                mesh.block("stone", ((number - 3) * 0.115, -1.012, 0.62 - row * 0.12), (0.075, 0.014, mesh.random.uniform(0.02, 0.06)), np.asarray(STONE[3]) * 0.45, 0.003)
+                mesh.block("stone", ((number - 3) * 0.115 * g, front - 0.042, (0.62 - row * 0.12) * g), (0.075 * g, 0.014, mesh.random.uniform(0.02, 0.06) * g), np.asarray(STONE[3]) * 0.45, 0.003)
 
         for _ in range(3):
             x = mesh.random.uniform(-0.35, 0.35)
-            mesh.beam((x - 0.14, -1.02, 0.46), (x + 0.12, -1.02, 0.68), 0.016, 0.012, STONE[2] * 1.1, (0, -1, 0), "stone", 0.002)
+            mesh.beam((x - 0.14, front - 0.05, 0.46 * g), (x + 0.12, front - 0.05, 0.68 * g), 0.016, 0.012, STONE[2] * 1.1, (0, -1, 0), "stone", 0.002)
 
-    mesh.solid_box((-0.98, -1.0, -0.3), (0.98, 1.0, 1.0))
-    weeds(mesh, 1.25, 12)
+    mesh.solid_box((-0.98 * g, -1.0 * g, -0.3), (0.98 * g, 1.0 * g, PLINTH - 0.05))
+    weeds(mesh, 1.25 * g, 12)
 
 
 def weeds(mesh: Mesh, away: float, count: int) -> None:
@@ -157,7 +164,7 @@ def whole(mesh: Mesh) -> None:
     trunk(figure, STONE[0])
     helm(figure, (0.0, 0.0, 1.53), STONE[2])
     sword(figure, STONE[1])
-    mesh.solid_box((-0.6, -0.65, 1.0), (0.6, 0.6, 4.6))
+    mesh.solid_box((-0.78, -0.85, PLINTH - 0.1), (0.78, 0.78, 5.9))
 
 
 def headless(mesh: Mesh) -> None:
@@ -166,29 +173,30 @@ def headless(mesh: Mesh) -> None:
     legs(figure, STONE[1])
     trunk(figure, STONE[1])
     sword(figure, STONE[3], True)
-    mesh.solid_box((-0.6, -0.65, 1.0), (0.6, 0.6, 4.0))
+    mesh.solid_box((-0.78, -0.85, PLINTH - 0.1), (0.78, 0.78, 5.1))
     # The head by the plinth's foot, on its cheek, looking at who passes.
     turned = np.array([[0.25, 0.35, 0.9], [0.8, -0.6, 0.0], [0.54, 0.72, -0.43]])
     axes = np.linalg.qr(turned.T)[0].T
     axes[2] *= np.sign(np.linalg.det(axes))
-    helm(Figure(mesh, (1.55, -0.95, 0.24), axes), (0.0, 0.0, -0.16), STONE[2])
+    helm(Figure(mesh, (1.95, -1.2, 0.3), axes), (0.0, 0.0, -0.16), STONE[2])
 
 
 def fallen(mesh: Mesh) -> None:
     plinth(mesh, True)
 
     for side in (-1.0, 1.0):  # only the feet stayed
-        mesh.block("stone", (side * 0.33, -0.1, PLINTH + 0.12), (0.3, 0.62, 0.3), mesh.tone(STONE[0]), 0.06)
+        mesh.block("stone", (side * 0.42, -0.1, PLINTH + 0.15), (0.38, 0.8, 0.4), mesh.tone(STONE[0]), 0.06)
 
     # He lies along the ditch, face down, half in the earth.
-    lying = np.array([[0.96, 0.0, 0.28], [0.27, 0.22, -0.94], [-0.06, 0.975, 0.21]])
-    lying = np.array([[0.0, -0.98, 0.2], [0.18, 0.2, 0.96], [-0.98, 0.0, 0.18]])
-    figure = Figure(mesh, (-1.45, -0.35, 0.36), np.linalg.qr(lying.T)[0].T * np.array([[-1.0], [-1.0], [-1.0]]))
-    legs(figure, STONE[1])
+    along = np.array([-0.992, -0.06, 0.03]) / np.linalg.norm((-0.992, -0.06, 0.03))
+    aside = np.cross((0.0, 0.24, 0.97), along)
+    aside /= np.linalg.norm(aside)
+    figure = Figure(mesh, (-1.85, -0.35, 0.4), np.array([aside, np.cross(along, aside), along]))
+    legs(figure, STONE[1], False)
     trunk(figure, STONE[1])
     helm(figure, (0.0, 0.0, 1.53), STONE[2])
-    mesh.solid_box((-4.6, -0.95, -0.2), (-1.4, 0.35, 0.85))
-    weeds(mesh, 2.2, 14)
+    mesh.solid_box((-5.9, -1.2, -0.2), (-1.8, 0.45, 1.05))
+    weeds(mesh, 2.8, 14)
 
 
 def door(mesh: Mesh) -> None:
