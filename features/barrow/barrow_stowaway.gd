@@ -244,7 +244,7 @@ func _goblin() -> Node3D:
 	meshes.assign(model.find_children("*", "GeometryInstance3D", true, false))
 	CreatureBodyTables.prepare_model(model, meshes, SKIN_KIN)
 	_clips = model.find_children("*", "AnimationPlayer", true, false)[0]
-	CreatureBodyTables.loop_gaits(_clips)
+	CreatureBodyTables.loop_gaits(_clips, SKIN_KIN)
 
 	return holder
 

@@ -111,6 +111,8 @@ var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
 var _body: CreatureBody = CreatureBody.new()
 var _voice: CreatureVoice = CreatureVoice.new()
+## A briga dele com outro bicho.
+var _feud: CreatureFeud = CreatureFeud.new(self)
 ## Quem escolhe e liga os golpes dele.
 var _artist: CreatureArtist
 ## Como ele caça: direto (_hunt_close), em bando (PackHunt) ou do jeito da tática.
@@ -164,8 +166,10 @@ func seed_random(value: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var act: Callable = _act_by_mood[_mood]
+	var act: Callable
 
+	_feud.tick(delta)
+	act = _act_by_mood[_mood]
 	_seconds += delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_stun = maxf(_stun - delta, 0.0)
@@ -288,6 +292,8 @@ func alert() -> void:
 		_flee_seconds = FLEE_SECONDS
 
 		return
+
+	_feud.drop()
 
 	if _mood in [Mood.WANDER, Mood.NOTICE, Mood.GO_HOME]:
 		_mood = Mood.HUNT

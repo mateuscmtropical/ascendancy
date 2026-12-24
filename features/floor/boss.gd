@@ -67,6 +67,7 @@ var _open_seconds: float = 0.0
 var _pause: float = 0.0
 var _steps: BossSteps = BossSteps.new()
 var _tempo: BossTempo = BossTempo.new()
+var _footing: BossFooting = BossFooting.new()
 ## Acertos deste golpe cuja lâmina já soou.
 var _cuts_heard: int = 0
 ## A arma nas mãos (arms no BossCatalog, draws no golpe); vazia em quem só tem uma.
@@ -87,7 +88,7 @@ var _glints_shown: int = 0
 ## Enquanto um golpe chega: chefe não tem broquel (CreatureBlows só o dá a quem não está ocupado).
 var _is_taking_blow: bool = false
 var _act_by_state: Dictionary[State, Callable] = {
-	State.WAITING: _wait,
+	State.WAITING: func(_delta: float) -> void: pass,
 	State.RISING: _rise,
 	State.CHASE: _chase,
 	State.MOVE: _perform,
@@ -135,6 +136,7 @@ func _arts() -> Dictionary:
 
 func _physics_process(delta: float) -> void:
 	var act: Callable = _act_by_state[_state]
+	var walk: float = _info["speed"].x
 
 	_seconds += delta
 	_clock += _beat(delta) if _state == State.MOVE else delta
@@ -144,7 +146,7 @@ func _physics_process(delta: float) -> void:
 		PlayerCombat.feel_hunted(prey, self)
 
 	act.call(delta)
-	_body.follow(delta, vitals.share(Vitals.Pool.HEALTH), _ground_speed, _info["speed"].x)
+	_body.follow(delta, vitals.share(Vitals.Pool.HEALTH), _ground_speed, walk, _footing.steps())
 	_ground_speed = 0.0
 
 	if not is_sunk:
@@ -261,6 +263,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 ## O golpe tira da postura o que tirou da vida; quebrada, ele fica aberto.
 func _stagger(_is_blocked: bool, _forced: float = 0.0) -> void:
 	_drain_poise(_health_before - vitals.value(Vitals.Pool.HEALTH))
+	_footing.take_blow(self)
 
 
 ## O herói se defendeu na hora: parte da postura cheia vai embora.
@@ -290,10 +293,6 @@ func break_posture() -> void:
 	_boss_body().perform(BROKEN_CLIP, BROKEN_SECONDS)
 
 
-func _wait(_delta: float) -> void:
-	pass
-
-
 func _rise(delta: float) -> void:
 	_track(delta if _clock >= _info.get("rise_turns", 0.0) else 0.0)
 
@@ -315,8 +314,8 @@ func _chase(delta: float) -> void:
 
 		return
 
-	if distance <= STAND_WITHIN:
-		_track(delta)
+	if distance < (WALK_WITHIN if _pause > 0.0 else STAND_WITHIN):
+		_footing.shift(self, delta)
 
 		return
 
@@ -436,9 +435,12 @@ func _land(strike: Vector4, is_slam: bool) -> void:
 		_voice.cue(&"slam")
 
 
-func _stay_open(_delta: float) -> void:
+func _stay_open(delta: float) -> void:
 	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
 	var pause: Vector2 = rage.get("pause", _info.get("pause", PAUSE_SECONDS))
+
+	if _state == State.OPEN and rage.is_empty() and _footing.leaves(self, delta):
+		return
 
 	if _clock < _open_seconds:
 		return
@@ -455,6 +457,7 @@ func _recover_share() -> float:
 func _open_for(open_state: State, seconds: float) -> void:
 	_boss_body().cut(false)
 	_open_seconds = seconds
+	_footing.begin(_random)
 	_enter(open_state)
 
 

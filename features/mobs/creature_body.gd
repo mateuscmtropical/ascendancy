@@ -437,7 +437,7 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 
 	if _animation_player != null:
 		_animation_player.animation_finished.connect(_on_clip_finished)
-		CreatureBodyTables.loop_gaits(_animation_player)
+		CreatureBodyTables.loop_gaits(_animation_player, species)
 
 	prepared = CreatureBodyTables.prepare_model(_model, _meshes, species)
 	_model_scale = prepared["scale"]

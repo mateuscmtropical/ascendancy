@@ -57,6 +57,8 @@ const SHIELD_ACTION: StringName = &"attack_kick"
 const HELD_ACTIONS: Array[StringName] = [
 	&"move_forward", &"move_right", &"sprint", SHIELD_ACTION, SLASH_ACTION
 ]
+## Mais devagar que isto (m/s), parado.
+const STILL_SPEED: float = 0.4
 const FACING_COSINE: float = 0.9
 const AIM_HEIGHT: float = 1.1
 
@@ -75,6 +77,7 @@ var _charge_seconds: float = -1.0
 var _reaction: float = 0.2
 var _parry_reaction: float = 0.15
 var _was_broken: bool = false
+var _boss_was: Vector3
 var _has_answered: bool = false
 var _roll_side: float = 1.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -114,6 +117,7 @@ func _ready() -> void:
 		"broken": 0,
 		"moves": {},
 		"from": {},
+		"rhythm": {},
 	}
 	_combat.hurt.connect(_on_hurt)
 	_combat.timely.deflected.connect(_count.bind("deflects").unbind(1))
@@ -124,6 +128,7 @@ func _ready() -> void:
 	_fight.boss.seed_random(fight_seed)
 	_fight.boss.phase_changed.connect(_on_phase_changed)
 	_fight.boss.move_started.connect(_on_move_started)
+	_fight.boss.landed.connect(_beat.bind(&"strikes", 1.0).unbind(1))
 	_press(&"toggle_weapon", true)
 	_press(&"toggle_weapon", false)
 
@@ -142,12 +147,32 @@ func _physics_process(delta: float) -> void:
 
 	if _fight.is_fighting():
 		_fight_seconds += delta
+		_watch(_fight.boss, delta)
 
 	if _fight.boss.state() == Boss.State.BROKEN and not _was_broken:
 		_report["broken"] += 1
 
 	_was_broken = _fight.boss.state() == Boss.State.BROKEN
 	_play(_fight.boss, delta)
+
+
+## O ritmo de cada fase, em segundos: no golpe, aberto, quebrado, e quanto disso ele passa parado
+## sem golpe nenhum a caminho (still), que é o que faz uma luta parecer morta.
+func _watch(boss: Boss, delta: float) -> void:
+	var step: Vector3 = (boss.global_position - _boss_was) * Vector3(1.0, 0.0, 1.0)
+
+	_boss_was = boss.global_position
+	_beat(&"seconds", delta)
+	_beat(StringName(String(Boss.State.find_key(boss.state())).to_lower()), delta)
+
+	if boss.state() != Boss.State.MOVE and step.length() < STILL_SPEED * delta:
+		_beat(&"still", delta)
+
+
+func _beat(what: StringName, amount: float) -> void:
+	var rhythm: Dictionary = _report["rhythm"].get_or_add("phase_%d" % _fight.boss.phase, {})
+
+	rhythm[what] = snappedf(rhythm.get(what, 0.0) + amount, 0.001)
 
 
 ## O placar até aqui (o mesmo de finished no fim).
