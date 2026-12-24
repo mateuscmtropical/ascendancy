@@ -24,7 +24,8 @@ extends RefCounted
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
-## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
+## guard_species, e clumsy, se o golpe dele pega neles também; outfit, a roupa e os clipes de quem
+## tem corpo de bandido (BossOutfit);
 ## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
 ## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
 ## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; fora do
@@ -56,6 +57,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"phases": 2,
 		# Como o Illfang, com guardas: um no começo, dois quando ele bate no escudo (fase 2).
 		"guards": {1: 1, 2: 2},
+		"clumsy": true,
 		"prize": &"crownsplitter",
 		"jewel": &"anel_rei",
 		"gives_key": true,
@@ -132,6 +134,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Na fase 2 ele se divide: os pedaços são slimes comuns do andar.
 		"guards": {2: 2},
 		"guard_species": Creature.Species.SLIME,
+		"clumsy": true,
 		"prize": &"mireglass",
 		# Cresceu no poço onde o ferro da Corrente enferruja (andar1_completo.md, §8).
 		"spoils": {&"chain_iron": 8},
@@ -141,7 +144,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "The Sunken Guardian",
 		"level": 7,
-		"health": 1480.0,
+		"health": 2150.0,
 		"xp": 900.0,
 		"species": Creature.Species.BANDIT,
 		"size": 1.4,
@@ -159,7 +162,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Varric, the Bandit Captain",
 		"level": 6,
-		"health": 1400.0,
+		"health": 1900.0,
 		"xp": 750.0,
 		"species": Creature.Species.BANDIT,
 		"size": 1.12,
@@ -183,7 +186,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Frostmane, Alpha of the Pack",
 		"level": 5,
-		"health": 1450.0,
+		"health": 1700.0,
 		"xp": 600.0,
 		"species": Creature.Species.WOLF,
 		"trappings": "res://art/bosses/trappings_alpha_wolf.glb",
@@ -205,7 +208,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Ironhide, the Elder Boar",
 		"level": 4,
-		"health": 1240.0,
+		"health": 1650.0,
 		"xp": 480.0,
 		"species": Creature.Species.BOAR,
 		"trappings": "res://art/bosses/trappings_elder_boar.glb",
@@ -226,7 +229,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Grubnik, the Mine Foreman",
 		"level": 3,
-		"health": 1200.0,
+		"health": 1500.0,
 		"xp": 350.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_mine_foreman.glb",

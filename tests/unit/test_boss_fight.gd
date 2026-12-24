@@ -119,6 +119,21 @@ func test_the_king_calls_his_guards_and_again_in_the_second_phase() -> void:
 	assert_eq(_fight._guards.members().size(), 0, "they go with the fight")
 
 
+func test_the_king_hits_his_own_guard_who_stands_in_the_way() -> void:
+	var guard: Creature
+
+	_fight = _new_fight(&"floor_boss")
+	_enter_arena()
+	guard = _fight._guards.members()[0]
+	guard.global_position = _fight.boss.global_position - _fight.boss.global_basis.z * 2.0
+	_fight.boss.landed.emit(Vector4(0.5, 30.0, 4.0, 120.0))
+	assert_eq(guard.vitals.share(Vitals.Pool.HEALTH), 1.0, "behind him it is safe")
+	guard.global_position = _fight.boss.global_position + _fight.boss.global_basis.z * 2.0
+	_fight.boss.landed.emit(Vector4(0.5, 30.0, 4.0, 120.0))
+	assert_almost_eq(guard.vitals.share(Vitals.Pool.HEALTH), 1.0 - BossGuards.FRIENDLY_SHARE, 0.01)
+	assert_true(guard.is_stunned(), "and his blow is lost")
+
+
 func test_a_blow_does_not_reach_the_hero_high_above() -> void:
 	_player.position = Vector3(0.0, 6.0, 2.0)
 	_fight.boss._land(Vector4(0.0, 60.0, 3.5, 360.0), false)

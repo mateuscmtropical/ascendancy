@@ -10,6 +10,8 @@ extends Creature
 @warning_ignore("unused_signal")
 signal phase_changed(phase: int)
 signal move_started(move: StringName)
+## Um acerto dele chegou, pegue alguém ou não (BossCatalog: segundo, força, alcance, arco).
+signal landed(strike: Vector4)
 
 enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW }
 
@@ -428,6 +430,7 @@ func _land(strike: Vector4, is_slam: bool) -> void:
 	is_deflectable = strike.w < 360.0
 	BossStrike.land(self, prey, strike, is_slam)
 	is_deflectable = false
+	landed.emit(strike)
 
 	if is_slam:
 		_voice.cue(&"slam")

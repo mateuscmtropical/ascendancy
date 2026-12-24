@@ -5,14 +5,26 @@ extends Node3D
 ## do Illfang (SAO, andar 1); o slime grande se parte em slimes comuns. Somem quando a luta acaba.
 ## Um golpe de cada vez: com o do chefe a caminho, ou o de outro guarda, eles esperam. Quem apanha
 ## de dois lados ao mesmo tempo não tem o que ler (a regra dos grupos de Ghost of Tsushima e DMC).
+## O chefe desastrado (clumsy no BossCatalog) acerta os próprios guardas: trazê-los para a frente do
+## golpe dele é o jeito esperto de se livrar deles.
 
 ## Onde nascem, em parte do raio da arena, espalhados em volta do chefe.
 const RING_SHARE: float = 0.55
 ## Com o acerto do chefe a menos disto, guarda não começa golpe. Número do Claude.
 const BOSS_FIRST_SECONDS: float = 1.3
 const WAIT_SECONDS: float = 0.3
+## O golpe do chefe no próprio guarda: a parte da vida cheia, o tempo tonto e o empurrão (m).
+## Números do Claude.
+const FRIENDLY_SHARE: float = 0.4
+const FRIENDLY_DAZE: float = 1.2
+const FRIENDLY_PUSH: float = 1.6
 
-var boss: Boss
+var boss: Boss:
+	set(value):
+		boss = value
+
+		if boss != null and BossCatalog.of(boss.boss_id).get("clumsy", false):
+			boss.landed.connect(_on_landed)
 
 var _members: Array[Creature] = []
 
@@ -57,6 +69,29 @@ func dismiss() -> void:
 
 func members() -> Array[Creature]:
 	return _members.filter(is_instance_valid)
+
+
+func _on_landed(strike: Vector4) -> void:
+	for guard in members():
+		var offset: Vector3 = guard.global_position - boss.global_position
+		var push: Vector3 = Vector3(offset.x, 0.0, offset.z)
+		var is_in_arc: bool = (
+			strike.w >= 360.0 or boss.global_basis.z.angle_to(push) <= deg_to_rad(strike.w * 0.5)
+		)
+
+		if push.length() > strike.z or not is_in_arc or guard.vitals.is_dead():
+			continue
+
+		_knock(guard, push.normalized())
+
+
+func _knock(guard: Creature, push: Vector3) -> void:
+	var chest: Vector3 = guard.global_position + Vector3.UP * BossStrike.STRIKE_HEIGHT
+
+	HitSparks.burst(self, chest, push, false)
+	guard.global_position += guard._body.slid(push * FRIENDLY_PUSH)
+	guard._stagger(false, FRIENDLY_DAZE)
+	guard.vitals.take_damage(guard.vitals.maximum(Vitals.Pool.HEALTH) * FRIENDLY_SHARE)
 
 
 func _add(species: Creature.Species, angle: float, radius: float) -> void:
