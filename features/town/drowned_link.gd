@@ -40,8 +40,12 @@ const HERONS: Array[Vector3] = [
 	Vector3(24.0, -126.5, 20.0),
 	Vector3(58.0, -113.0, -30.0),
 ]
-const LAMPS_FROM: Vector2 = Vector2(8.0, -880.0)
+const LAMPS_FROM: Vector2 = Vector2(8.0, -882.0)
 const LAMP_STEPS: int = 6
+## A pinguela do caminho sobre o riacho que desce para o lago, de margem a margem.
+const BRIDGE_FROM: Vector2 = Vector2(7.0, -878.0)
+const BRIDGE_TO: Vector2 = Vector2(7.0, -858.0)
+const BRIDGE_RUNS: int = 3
 const LAMP_COLOR: Color = Color(1.0, 0.74, 0.42)
 const LAMP_ENERGY: float = 2.2
 const LAMP_RANGE: float = 9.0
@@ -85,6 +89,7 @@ func _init(terrain: WildsTerrain, day_night: DayNightCycle, listener: Node3D) ->
 	_lay_sleeper()
 	_build_jetty(NORTH)
 	_build_jetty(SOUTH)
+	_build_footbridge()
 	_launch_ferry()
 	_leave_things()
 	_light_the_way()
@@ -149,6 +154,18 @@ func _build_jetty(jetty: Vector4) -> void:
 		_raise("jetty", Vector3(jetty.x, DECK, jetty.y + jetty.w * RUN * (index + 0.5)), turn)
 
 	_raise("jetty_head", head_of(jetty), turn)
+
+
+func _build_footbridge() -> void:
+	var from: Vector3 = Vector3(BRIDGE_FROM.x, _ground(BRIDGE_FROM.x, BRIDGE_FROM.y), BRIDGE_FROM.y)
+	var to: Vector3 = Vector3(BRIDGE_TO.x, _ground(BRIDGE_TO.x, BRIDGE_TO.y), BRIDGE_TO.y)
+	var along: Basis = Basis.looking_at(from - to)
+	var stretch: float = from.distance_to(to) / BRIDGE_RUNS / RUN
+
+	for index in BRIDGE_RUNS:
+		var run: Node3D = _raise("jetty", from.lerp(to, (index + 0.5) / BRIDGE_RUNS), 0.0)
+
+		run.basis = along * Basis.from_scale(Vector3(1.0, 1.0, stretch))
 
 
 func _launch_ferry() -> void:

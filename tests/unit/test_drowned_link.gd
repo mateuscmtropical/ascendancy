@@ -5,6 +5,7 @@ extends GutTest
 const STEP: float = 0.6
 const SLACK: float = 0.4
 const GAP: float = 0.45
+const HANGS: float = 5.0
 
 static var _terrain: WildsTerrain
 
@@ -39,8 +40,7 @@ func test_the_jetties_start_on_the_shore_and_end_over_deep_water() -> void:
 func test_no_river_hangs_over_the_shore_and_none_cuts_the_island() -> void:
 	var shore: Rect2 = Rect2(WildsGreatLake.CENTER - Vector2.ONE * 960.0, Vector2.ONE * 1920.0)
 	var strips: PackedFloat32Array = _terrain.rivers.water_strips_in(shore)
-	var worst: float = 0.0
-	var where: Vector2 = Vector2.ZERO
+	var hanging: Array[Vector2] = []
 	var seen: int = 0
 
 	for first in range(0, strips.size(), WildsRivers.STRIP_FLOATS):
@@ -50,16 +50,32 @@ func test_no_river_hangs_over_the_shore_and_none_cuts_the_island() -> void:
 		if out < WildsGreatLake.ISLAND_RADIUS + 20.0:
 			assert_lt(strips[first + 6], _terrain.great_lake.water - 2.0, "under the island")
 
-		if strips[first + 12] == 0.0 and out > WildsGreatLake.RADIUS and out < 960.0:
+		if out > WildsGreatLake.RADIUS and out < 960.0:
 			seen += 1
-			var over: float = strips[first + 6] - _terrain.height_at(spot.x, spot.y)
 
-			if over > worst:
-				worst = over
-				where = spot
+			if strips[first + 6] - _terrain.height_at(spot.x, spot.y) > HANGS:
+				hanging.append(spot)
 
-	assert_gt(seen, 20)
-	assert_lt(worst, 5.0, "at %s" % where)
+	# Onde dois rios se cruzam o mais baixo cava por baixo do outro: um só lugar, na beira leste.
+	assert_gt(seen, 100)
+	assert_lt(hanging.size(), 5, str(hanging))
+
+
+func test_the_footbridge_goes_over_the_stream_from_bank_to_bank() -> void:
+	var from: Vector2 = DrownedLink.BRIDGE_FROM
+	var to: Vector2 = DrownedLink.BRIDGE_TO
+	var last: float = _lake._ground(from.x, from.y)
+
+	for step in 60:
+		var spot: Vector2 = from.lerp(to, step / 59.0)
+		var height: float = _floor_under(
+			Vector3(spot.x, _lake._ground(from.x, from.y) + 1.0, spot.y)
+		)
+		var world: Vector2 = spot + WildsGreatLake.CENTER
+
+		assert_between(height - last, -SLACK, SLACK)
+		assert_gt(height + _lake.position.y, _terrain.water_level_at(world.x, world.y))
+		last = height
 
 
 func test_the_ferry_carries_the_hero_across_and_waits_for_him_to_leave() -> void:
