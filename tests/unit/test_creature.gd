@@ -78,7 +78,8 @@ func test_only_one_wolf_of_the_pack_lunges_at_a_time() -> void:
 
 	_share_group(pack)
 
-	for frame in 20:
+	# Um segundo e meio: o respiro do bando (PackHunt.BREATH) e a abertura do primeiro golpe.
+	for frame in 90:
 		await wait_physics_frames(1)
 		winding = maxi(winding, pack.filter(_is_winding_up).size())
 

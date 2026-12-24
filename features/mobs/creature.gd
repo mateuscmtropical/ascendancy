@@ -140,6 +140,10 @@ func _ready() -> void:
 	vitals.died.connect(_die)
 	add_child(vitals)
 	_body.build(species, is_archer)
+
+	if is_archer and species == Species.GOBLIN:
+		GoblinBow.give(self)
+
 	_body.scale = Vector3.ONE * size
 	add_child(_body)
 	_artist = CreatureArtist.new(self, _arts())

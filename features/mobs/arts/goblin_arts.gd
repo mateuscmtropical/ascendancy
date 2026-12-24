@@ -1,8 +1,8 @@
 class_name GoblinArts
 extends RefCounted
 ## O repertório dos goblins (ArtBook diz o formato). O goblin 2 luta como o rei em miniatura, de
-## cimitarra e escudo; o de tanguinha bate depressa e foge aos pulos; o arqueiro varia o tiro e se
-## defende a pontapé.
+## cimitarra e escudo; o de tanguinha bate depressa e foge aos pulos; o arqueiro varia o tiro e,
+## acuado, crava a flecha e bate com o arco.
 
 const GOBLIN: Dictionary = {
 	"name": "goblin",
@@ -225,8 +225,8 @@ const ARCHER: Dictionary = {
 	{
 		&"shot":
 		{
-			"clip": &"Shoot",
-			"strikes": [Vector4(0.45, 1.0, 0.0, 0.0)],
+			"clip": &"bow_shot",
+			"strikes": [Vector4(0.5, 1.0, 0.0, 0.0)],
 			"recover": 0.5,
 			"range": Vector2(6.0, 25.0),
 			"weight": 1.2,
@@ -236,9 +236,10 @@ const ARCHER: Dictionary = {
 		# Outra em seguida, antes do que se espera.
 		&"snap_shot":
 		{
-			"clip": &"Shoot",
-			"pace": 1.5,
-			"strikes": [Vector4(0.45, 0.7, 0.0, 0.0)],
+			"clip": &"bow_shot",
+			"pace": 1.4,
+			"link": 0.1,
+			"strikes": [Vector4(0.5, 0.7, 0.0, 0.0)],
 			"recover": 0.5,
 			"range": Vector2(4.0, 25.0),
 			"weight": 0.5,
@@ -247,9 +248,8 @@ const ARCHER: Dictionary = {
 		},
 		&"fan":
 		{
-			"clip": &"Shoot",
-			"pace": 0.8,
-			"strikes": [Vector4(0.45, 0.6, 0.0, 0.0)],
+			"clip": &"bow_fan",
+			"strikes": [Vector4(0.72, 0.6, 0.0, 0.0)],
 			"recover": 0.8,
 			"range": Vector2(4.0, 16.0),
 			"weight": 0.7,
@@ -258,7 +258,7 @@ const ARCHER: Dictionary = {
 		# Pula para trás e solta no pouso.
 		&"hop_shot":
 		{
-			"clip": &"back_hop",
+			"clip": &"hop_shot",
 			"strikes": [Vector4(0.6, 0.8, 0.0, 0.0)],
 			"steps": [Vector3(0.14, 0.44, -4.0)],
 			"recover": 0.5,
@@ -267,18 +267,29 @@ const ARCHER: Dictionary = {
 			"shoots": 1,
 			"then": [&"snap_shot", &"hop_shot"],
 		},
-		&"bow_whack":
+		# Acuado: a flecha vira faca, e o arco, porrete.
+		&"arrow_stab":
 		{
-			"clip": &"cleaver_combo",
-			"pace": 1.7,
-			"from": 0.3,
-			"strikes": [Vector4(0.8, 0.5, 2.1, 130.0), Vector4(1.5, 0.5, 2.1, 130.0)],
-			"steps": [Vector3(0.66, 0.8, 0.6)],
+			"clip": &"arrow_stab",
+			"strikes": [Vector4(0.38, 0.55, 2.1, 70.0)],
+			"steps": [Vector3(0.26, 0.38, 0.9)],
 			"stop": 1.1,
-			"recover": 0.8,
+			"recover": 0.6,
 			"range": Vector2(0.0, 2.4),
 			"weight": 1.6,
-			"then": [&"hop_shot"],
+			"chases": true,
+			"then": [&"bow_whack", &"hop_shot"],
+		},
+		&"bow_whack":
+		{
+			"clip": &"bow_whack",
+			"strikes": [Vector4(0.44, 0.5, 2.1, 140.0)],
+			"steps": [Vector3(0.3, 0.44, 0.5)],
+			"stop": 1.1,
+			"recover": 0.7,
+			"range": Vector2(0.0, 2.3),
+			"rounds": true,
+			"then": [&"arrow_stab", &"hop_shot"],
 		},
 	},
 }
