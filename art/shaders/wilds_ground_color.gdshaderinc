@@ -481,6 +481,21 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 }
 
 
+// Normal do chão com a parede em planos: na rocha, a face de verdade de cada triângulo, sem a luz
+// arredondada de vértice a vértice; na relva e bem longe, a normal lisa.
+vec3 chiselled_normal(vec3 point, vec3 smooth_up, float camera_distance) {
+	vec3 face = normalize(cross(dFdy(point), dFdx(point)));
+
+	face *= sign(dot(face, smooth_up));
+
+	float share = 1.0 - smoothstep(0.68, 0.84, min(smooth_up.y, face.y));
+
+	share *= 0.75 * (1.0 - smoothstep(260.0, 520.0, camera_distance));
+
+	return normalize(mix(smooth_up, face, share));
+}
+
+
 // ground_color: a cor do vértice do pedaço (relva do bioma; alfa = quanto é areia de margem).
 // camera_distance: metros até a câmera. lean: o que o relevo pintado da rocha soma à normal.
 vec3 wilds_ground_albedo(

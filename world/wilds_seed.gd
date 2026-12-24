@@ -22,6 +22,7 @@ enum Layer {
 	CLUTTER,
 	LAIR,
 	PLACE,
+	CRAGS,
 }
 
 ## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).
@@ -30,7 +31,8 @@ enum Layer {
 ## 12: estradas, Glasshaven, arcos longos e Old Barrow (22/12).
 ## 13: Westfold e os rios que chegam ao lago sem degrau (23/12).
 ## 14: os Arcos Longos até Eastwater, a garganta e o corte na serra (24/12).
-const GENERATOR_VERSION: int = 16
+## 17: falésias em degraus nas montanhas (24/12).
+const GENERATOR_VERSION: int = 17
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF
