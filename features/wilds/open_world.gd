@@ -51,6 +51,7 @@ var siege: HavenSiege
 
 ## O elo partido, o moinho e a fazenda no trigal, onde o andar tem o campo dele.
 var westfold: Westfold
+var waysides: Waysides
 ## Anchorfoot e a muralha da Corrente; também só no andar 1.
 var anchorfoot: Anchorfoot
 var spirewick: Spirewick
@@ -321,6 +322,9 @@ func _open_westfold(floor_index: int) -> void:
 	anchorfoot = Anchorfoot.new(streamer.terrain.height_at, day_night, player)
 	add_child(anchorfoot)
 	add_child(OathRow.new(streamer.terrain.height_at, day_night, player))
+	waysides = Waysides.new(streamer.terrain.height_at, day_night, player)
+	add_child(waysides)
+	pens.append_array(waysides.beast_pens(ground_at))
 
 
 ## Também antes dos bichos: há bandidos e Linkmites nos Arcos Longos.

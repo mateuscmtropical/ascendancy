@@ -269,8 +269,8 @@ func _open_quests() -> void:
 ## Quem está no campo role de data: um morador da vila ou, com "aboard", alguém da feira da Old
 ## Barrow, com "farm", da fazenda de Westfold (nulo no mundo que não tem a estrada dela) e, com
 ## "spire", de Spirewick; com "post", o capitão do posto do norte; com "well", a zeladora do
-## chafariz de Eastwater, com "gate", o carreteiro parado na porta dela, e com "kite", a menina da
-## pipa de Glasshaven.
+## chafariz de Eastwater, com "gate", o carreteiro parado na porta dela, com "kite", a menina da
+## pipa de Glasshaven, e com "wall", quem manda em Anchorfoot.
 func _someone(data: Dictionary, role: String) -> Node3D:
 	var crowd: Node3D = _townsfolk
 
@@ -288,6 +288,8 @@ func _someone(data: Dictionary, role: String) -> Node3D:
 		crowd = _world.carter
 	elif data.has("kite"):
 		crowd = null if _world.glasshaven == null else _world.glasshaven.kite
+	elif data.has("wall"):
+		crowd = _world.anchorfoot
 
 	return null if crowd == null else crowd.get_node_or_null(String(data[role]))
 

@@ -220,7 +220,7 @@ func area_to_open(center: Vector3, fireball: float) -> Rect2:
 	if _is_fixed_ground_at(center):
 		return Rect2()
 
-	return WildsScarArea.to_open(_scars, center, fireball)
+	return WildsScarArea.to_open(_scars, center, fireball, town())
 
 
 ## Um chão de cratera em area, ainda fora da cena; null sem pedaço embaixo dele todo.

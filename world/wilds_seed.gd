@@ -31,8 +31,9 @@ enum Layer {
 ## 12: estradas, Glasshaven, arcos longos e Old Barrow (22/12).
 ## 13: Westfold e os rios que chegam ao lago sem degrau (23/12).
 ## 14: os Arcos Longos até Eastwater, a garganta e o corte na serra (24/12).
-## 17: falésias em degraus nas montanhas (24/12).
-const GENERATOR_VERSION: int = 17
+## 17: a beira das estradas, limpa onde há um lugar (24/12).
+## 18: falésias em degraus nas montanhas (24/12).
+const GENERATOR_VERSION: int = 18
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

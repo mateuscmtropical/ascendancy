@@ -322,6 +322,7 @@ func inherit_flora(old: WildsScar) -> void:
 func add_fire(grid: FireGrid) -> void:
 	grid.ground = ground
 	grid.has_fuel_at = _is_dry_at
+	grid.tinder_at = WheatFire.straw_at.bind(rect, town)
 	add_child(grid)
 	grid.cells_ignited.connect(_burn_flora)
 
@@ -375,6 +376,7 @@ func _ground_shown() -> WildsForeseenGround:
 ## antes, estas células vão na próxima.
 func _burn_flora(world_points: PackedVector3Array) -> void:
 	_is_shown_burnt = true
+	get_tree().call_group(WheatFire.GROUP, &"run_through", world_points)
 	_lit_points.append_array(world_points)
 	set_process(true)
 

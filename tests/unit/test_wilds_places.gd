@@ -45,8 +45,9 @@ const OLD_HEIGHTS: Dictionary[Vector2, float] = {
 }
 ## Plantas por pedaço antes dos lugares (sem vila).
 const OLD_FLORA: Dictionary[Vector2i, int] = {
-	# Eram 2436 antes de a estrada da Old Barrow passar por aqui (GENERATOR_VERSION 12).
-	Vector2i(4, 3): 1723,
+	# Eram 2436 antes de a estrada da Old Barrow passar por aqui (GENERATOR_VERSION 12), e 1723 antes
+	# do lugar da beira dela (WaysidePlan).
+	Vector2i(4, 3): 1718,
 	Vector2i(-14, 11): 1121,
 	Vector2i(19, -41): 789,
 	Vector2i(-3, 5): 546,

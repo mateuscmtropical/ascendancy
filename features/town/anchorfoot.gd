@@ -76,6 +76,8 @@ const YARD_POSTS: Array[Vector3] = [
 	Vector3(33.0, 12.0, 90.0),
 ]
 const GATE_LINK: float = 153.0
+const REEVE_AT: Vector2 = Vector2(4.6, 15.5)
+const REEVE_TURN: float = -0.45
 
 ## A Corrente: onde a argola prende, para onde puxa, o primeiro elo e a distância entre eles.
 const STAPLE: Vector3 = Vector3(0.0, 40.0, 3.0)
@@ -131,6 +133,7 @@ func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -
 	add_child(LampRow.new(_lamps, day_night))
 	folk = AnchorFolk.new(self, day_night, listener)
 	add_child(folk)
+	_post_reeve()
 
 	if listener != null:
 		guard = AnchorGuard.new(self, listener)
@@ -153,6 +156,17 @@ func spot(right: float, front: float) -> Vector3:
 	var flat: Vector3 = transform * Vector3(right, 0.0, front)
 
 	return Vector3(right, float(ground.call(flat.x, flat.z)) - position.y, front)
+
+
+## Na praça ao pé da muralha, dia e noite: é ela quem pede a chave do andar (QuestCatalog).
+func _post_reeve() -> void:
+	var reeve: BeatWalker = WestfoldFolk.new_farmer(WestfoldFolk.WOMAN, 5)
+
+	reeve.name = "Reeve"
+	reeve.idle_animation = &"ual2/Idle_FoldArms"
+	reeve.position = spot(REEVE_AT.x, REEVE_AT.y)
+	reeve.rotation.y = REEVE_TURN
+	add_child(reeve)
 
 
 ## Os elos, do primeiro ao que some no céu: a ponta de um passa por dentro do outro.
