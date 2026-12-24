@@ -100,7 +100,7 @@ func height_at(x: float, z: float) -> float:
 	if dry_share < 1.0:
 		ground = _forded(point, ground)
 
-	return AnchorGround.shaped(x, z, ArchesGround.shaped(x, z, ground)) if has_arches else ground
+	return _with_places(x, z, ground) if has_arches else ground
 
 
 ## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
@@ -108,7 +108,12 @@ func raw_height(x: float, z: float) -> float:
 	var natural: float = _carve_lake(Vector2(x, z), _ground_without_lake(x, z))
 	var ground: float = _apply_clearing(x, z, natural)
 
-	return AnchorGround.shaped(x, z, ArchesGround.shaped(x, z, ground)) if has_arches else ground
+	return _with_places(x, z, ground) if has_arches else ground
+
+
+## O chão mudado pelos lugares do andar 1: os Arcos Longos, a Âncora e os lugares de chefe.
+static func _with_places(x: float, z: float, ground: float) -> float:
+	return BossGround.shaped(x, z, AnchorGround.shaped(x, z, ArchesGround.shaped(x, z, ground)))
 
 
 ## Relevo liso: o continente e o maciço das montanhas, sem morrinho nem crista.
@@ -250,6 +255,7 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 		LongArches.is_under(x, z, margin)
 		or WestfoldSite.is_kept(x, z, margin)
 		or AnchorGround.is_kept(x, z, margin)
+		or BossGround.is_kept(x, z, margin)
 	)
 
 

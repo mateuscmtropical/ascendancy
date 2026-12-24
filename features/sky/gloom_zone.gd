@@ -25,6 +25,15 @@ var box: AABB = AABB()
 var day_night: DayNightCycle
 ## 0 lá fora, 1 com a penumbra inteira.
 var amount: float = 0.0
+## A força da penumbra; uma caverna troca estas pelas dela (DungeonCave).
+var fade_seconds: float = FADE_SECONDS
+var clouds: float = CLOUDS
+var light_energy: float = LIGHT_ENERGY
+var ambient_color: Color = AMBIENT_COLOR
+var ambient_energy: float = AMBIENT_ENERGY
+var ambient_from_sky: float = AMBIENT_FROM_SKY
+var fog_color: Color = FOG_COLOR
+var fog_density: float = FOG_DENSITY
 
 
 func _ready() -> void:
@@ -38,7 +47,7 @@ func _process(delta: float) -> void:
 	if day_night == null:
 		return
 
-	amount = move_toward(amount, 1.0 if is_inside else 0.0, delta / FADE_SECONDS)
+	amount = move_toward(amount, 1.0 if is_inside else 0.0, delta / fade_seconds)
 
 	if amount > 0.0 or was_dark:
 		_darken()
@@ -56,23 +65,23 @@ func _darken() -> void:
 	)
 
 	RenderingServer.global_shader_parameter_set(
-		COVER_GLOBAL, maxf(day_night.storm_amount, CLOUDS * amount)
+		COVER_GLOBAL, maxf(day_night.storm_amount, clouds * amount)
 	)
 
 	if day_night.sun != null:
 		day_night.sun.light_color = day_night.sun.light_color.lerp(LIGHT_COLOR, amount)
-		day_night.sun.light_energy = lerpf(day_night.sun.light_energy, LIGHT_ENERGY, amount)
+		day_night.sun.light_energy = lerpf(day_night.sun.light_energy, light_energy, amount)
 
 	if environment == null:
 		return
 
-	environment.ambient_light_color = environment.ambient_light_color.lerp(AMBIENT_COLOR, amount)
+	environment.ambient_light_color = environment.ambient_light_color.lerp(ambient_color, amount)
 	environment.ambient_light_energy = lerpf(
-		environment.ambient_light_energy, AMBIENT_ENERGY, amount
+		environment.ambient_light_energy, ambient_energy, amount
 	)
 	environment.ambient_light_sky_contribution = lerpf(
-		environment.ambient_light_sky_contribution, AMBIENT_FROM_SKY, amount
+		environment.ambient_light_sky_contribution, ambient_from_sky, amount
 	)
-	environment.fog_light_color = environment.fog_light_color.lerp(FOG_COLOR, amount)
-	environment.fog_density = lerpf(environment.fog_density, FOG_DENSITY, amount)
+	environment.fog_light_color = environment.fog_light_color.lerp(fog_color, amount)
+	environment.fog_density = lerpf(environment.fog_density, fog_density, amount)
 	environment.tonemap_exposure = lerpf(environment.tonemap_exposure, EXPOSURE, amount)

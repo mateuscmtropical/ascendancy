@@ -1,0 +1,178 @@
+class_name DungeonCave
+extends Node3D
+## Uma caverna de chefe: a pele de rocha (tools_src/build_boss_caves.py), o ar escuro
+## lá de dentro, os feixes de luz das fendas, os brilhos e as poças. A planta descreve
+## tudo na constante CAVE:
+## - skin: o .glb da pele, com a colisão; look: o que muda no material
+##   (art/shaders/cave_rock.gdshader);
+## - air: as caixas em que a câmera está lá dentro; dark: a cor e a força da luz
+##   ambiente de lá;
+## - shafts: [alto do feixe, raio no chão, comprimento, cor, força da luz no chão];
+## - glows: [lugar, cor, alcance, força]; pools: [meio, raio, fundura].
+
+const ROCK: Shader = preload("res://art/shaders/cave_rock.gdshader")
+const SHAFT: Shader = preload("res://art/shaders/cave_shaft.gdshader")
+const WATER: Shader = preload("res://art/shaders/water_fountain.gdshader")
+const NOISE: Texture2D = preload("res://art/materials/cave_noise.tres")
+const SEEN: float = 240.0
+const SHAFT_SEEN: float = 90.0
+const FADE_SECONDS: float = 1.2
+## O feixe é mais estreito em cima.
+const SHAFT_NARROW: float = 0.55
+const SHAFT_SIDES: int = 24
+const POOL_SIDES: int = 48
+const GLOW_FADE: Vector2 = Vector2(45.0, 15.0)
+const FOG_COLOR: Color = Color(0.05, 0.055, 0.07)
+const FOG_DENSITY: float = 0.012
+
+
+## O escuro lá de dentro: várias caixas, e a rocha vista de fora clareia quando a câmera entra.
+class Air:
+	extends GloomZone
+
+	var boxes: Array = []
+	var rock: ShaderMaterial
+
+	func _process(delta: float) -> void:
+		super(delta)
+		rock.set_shader_parameter(&"outside_dark", 1.0 - amount)
+
+	func _is_camera_inside() -> bool:
+		var camera: Camera3D = get_viewport().get_camera_3d()
+
+		if camera == null:
+			return false
+
+		var spot: Vector3 = to_local(camera.global_position)
+
+		return boxes.any(func(room: AABB) -> bool: return room.has_point(spot))
+
+
+var air: Air = Air.new()
+var rock: ShaderMaterial = ShaderMaterial.new()
+
+
+func _init(cave: Dictionary) -> void:
+	name = "Cave"
+	_carve(cave)
+	_shade(cave)
+
+	for shaft: Array in cave.get("shafts", []):
+		_let_light_in(shaft)
+
+	for glow: Array in cave.get("glows", []):
+		add_child(_lamp(glow[0], glow[1], glow[2], glow[3]))
+
+	for pool: Array in cave.get("pools", []):
+		_flood(pool)
+
+
+func _carve(cave: Dictionary) -> void:
+	var skin: Node3D = (load(cave["skin"]) as PackedScene).instantiate()
+	var look: Dictionary = cave.get("look", {})
+
+	rock.shader = ROCK
+	rock.set_shader_parameter(&"detail_noise", NOISE)
+
+	for key: String in look:
+		rock.set_shader_parameter(key, look[key])
+
+	skin.name = "Skin"
+	add_child(skin)
+
+	for mesh: MeshInstance3D in skin.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_override = rock
+		# A pele é vista por dentro: sem os dois lados o sol atravessaria o teto.
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		mesh.visibility_range_end = SEEN
+
+
+func _shade(cave: Dictionary) -> void:
+	var dark: Array = cave["dark"]
+
+	air.boxes = cave["air"]
+	air.rock = rock
+	air.fade_seconds = FADE_SECONDS
+	air.clouds = 0.0
+	air.light_energy = 0.0
+	air.ambient_color = dark[0]
+	air.ambient_energy = dark[1]
+	air.ambient_from_sky = 0.0
+	air.fog_color = FOG_COLOR
+	air.fog_density = FOG_DENSITY
+	add_child(air)
+
+
+func _let_light_in(shaft: Array) -> void:
+	var beam: MeshInstance3D = MeshInstance3D.new()
+	var cone: CylinderMesh = CylinderMesh.new()
+	var look: ShaderMaterial = ShaderMaterial.new()
+	var pool: SpotLight3D = SpotLight3D.new()
+	var radius: float = shaft[1]
+	var long: float = shaft[2]
+
+	look.shader = SHAFT
+	look.set_shader_parameter(&"dust_noise", NOISE)
+	look.set_shader_parameter(&"shaft_color", shaft[3])
+	look.set_shader_parameter(&"height", long)
+	cone.top_radius = radius * SHAFT_NARROW
+	cone.bottom_radius = radius
+	cone.height = long
+	cone.radial_segments = SHAFT_SIDES
+	cone.cap_top = false
+	cone.cap_bottom = false
+	cone.material = look
+	beam.mesh = cone
+	beam.position = shaft[0] + Vector3.DOWN * long * 0.5
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.visibility_range_end = SHAFT_SEEN
+	add_child(beam)
+	pool.position = shaft[0]
+	pool.rotation.x = -PI * 0.5
+	pool.light_color = shaft[3]
+	pool.light_energy = shaft[4]
+	pool.spot_range = long * 1.5
+	pool.spot_angle = rad_to_deg(atan2(radius * 1.25, long))
+	pool.spot_attenuation = 0.4
+	pool.distance_fade_enabled = true
+	pool.distance_fade_begin = SHAFT_SEEN - 20.0
+	pool.distance_fade_length = 20.0
+	add_child(pool)
+
+
+func _lamp(at: Vector3, color: Color, reach: float, energy: float) -> OmniLight3D:
+	var lamp: OmniLight3D = OmniLight3D.new()
+
+	lamp.position = at
+	lamp.light_color = color
+	lamp.omni_range = reach
+	lamp.light_energy = energy
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = GLOW_FADE.x
+	lamp.distance_fade_length = GLOW_FADE.y
+
+	return lamp
+
+
+func _flood(pool: Array) -> void:
+	var water: WaterPool = WaterPool.new()
+	var surface: MeshInstance3D = MeshInstance3D.new()
+	var disc: CylinderMesh = CylinderMesh.new()
+	var look: ShaderMaterial = ShaderMaterial.new()
+
+	look.shader = WATER
+	disc.top_radius = pool[1]
+	disc.bottom_radius = pool[1]
+	disc.height = 0.01
+	disc.radial_segments = POOL_SIDES
+	disc.cap_bottom = false
+	disc.material = look
+	surface.mesh = disc
+	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	surface.visibility_range_end = SHAFT_SEEN
+	water.radius = pool[1]
+	water.depth = pool[2]
+	water.surface_material = look
+	water.position = pool[0]
+	water.add_child(surface)
+	add_child(water)
