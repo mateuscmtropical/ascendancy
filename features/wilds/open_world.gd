@@ -43,9 +43,13 @@ var villagers: VillageFolk = VillageFolk.new()
 
 ## A colina que anda pelo laço do sul, onde o andar tem a estrada dela.
 var barrow: OldBarrow
+var road_life: RoadLife
 
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
 var glasshaven: Glasshaven
+
+## O elo partido, o moinho e a fazenda no trigal, onde o andar tem o campo dele.
+var westfold: Westfold
 
 ## O aqueduto dela pelo campo, até a nascente na serra.
 var arches: ArchesView
@@ -104,6 +108,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	storm.listen_to(_caster().dragon_spell)
 	storm.warm_under(player)
 	_open_dungeons()
+	_open_westfold(floor_index)
 	_open_creatures(world_seed)
 	_open_crew(garrison, WildsPlace.Kind.POST)
 	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
@@ -254,6 +259,23 @@ func _open_barrow() -> void:
 	barrow.ground = streamer.terrain.height_at
 	barrow.listener = player
 	add_child(barrow)
+	road_life = RoadLife.new(trails, _ground_clearing.pads.places, barrow)
+	road_life.day_seconds = day_night.cycle_seconds()
+	road_life.listener = player
+	road_life.ground.height = streamer.terrain.height_at
+	road_life.ground.obstacles = streamer.obstacles_near
+	road_life.ground.is_water = streamer.terrain.is_water_at
+	add_child(road_life)
+
+
+## Antes dos bichos: os espantalhos e os Linkmites são cercados dele.
+func _open_westfold(floor_index: int) -> void:
+	if not WestfoldSite.is_on(floor_index, _ground_clearing):
+		return
+
+	westfold = Westfold.new(streamer.terrain.height_at, day_night, player)
+	add_child(westfold)
+	pens.append_array(westfold.beast_pens(ground_at))
 
 
 func _open_glasshaven() -> void:

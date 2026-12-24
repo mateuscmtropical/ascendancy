@@ -18,7 +18,7 @@ const POINTS: Array[Vector2] = [
 	Vector2(3853.0, -2900.0),
 	Vector2(3893.0, -2700.0),
 	Vector2(3900.0, -2500.0),
-	Vector2(3902.0, -2300.0),
+	Vector2(3901.4, -2362.0),
 ]
 ## Quanto de cada lado da curva a direção do ponto manda (parte do trecho).
 const BEND: float = 0.33
@@ -27,24 +27,13 @@ const HALF_WIDTH: float = 2.0
 ## Na nascente o chão chega a esta altura abaixo do canal: ali a linha acaba.
 const MOUTH_DROP: float = 0.9
 
-static var _piers: PackedVector2Array = PackedVector2Array()
-static var _bounds: Rect2
-static var _lock: Mutex = Mutex.new()
+## Prontos quando a classe carrega: as threads do mundo só leem, sem trava.
+static var _piers: PackedVector2Array = _trace()
+static var _bounds: Rect2 = _bounds_of(_piers)
 
 
 ## O meio de cada pilar da linha inteira, na ordem, de BAY em BAY.
 static func piers() -> PackedVector2Array:
-	_lock.lock()
-
-	if _piers.is_empty():
-		_piers = _trace()
-		_bounds = Rect2(_piers[0], Vector2.ZERO)
-
-		for pier in _piers:
-			_bounds = _bounds.expand(pier)
-
-	_lock.unlock()
-
 	return _piers
 
 
@@ -65,22 +54,30 @@ static func standing(ground_at: Callable, channel: float) -> PackedVector2Array:
 ## O ponto está debaixo dos arcos, ou a menos de margin metros da beira deles: ali não nasce planta
 ## alta.
 static func is_under(x: float, z: float, margin: float = 0.0) -> bool:
-	var line: PackedVector2Array = piers()
 	var reach: float = HALF_WIDTH + margin
 	var point: Vector2 = Vector2(x, z)
 
 	if not _bounds.grow(reach).has_point(point):
 		return false
 
-	for index in line.size() - 1:
+	for index in _piers.size() - 1:
 		var near: Vector2 = Geometry2D.get_closest_point_to_segment(
-			point, line[index], line[index + 1]
+			point, _piers[index], _piers[index + 1]
 		)
 
 		if near.distance_to(point) < reach:
 			return true
 
 	return false
+
+
+static func _bounds_of(line: PackedVector2Array) -> Rect2:
+	var bounds: Rect2 = Rect2(line[0], Vector2.ZERO)
+
+	for pier in line:
+		bounds = bounds.expand(pier)
+
+	return bounds
 
 
 static func _trace() -> PackedVector2Array:

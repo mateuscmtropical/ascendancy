@@ -221,8 +221,10 @@ static func ground_color(terrain: WildsTerrain, x: float, z: float, height: floa
 	var color: Color = grass_color(terrain, x, z).lerp(SHORE_SAND, shore)
 	var earth: float = 0.0 if terrain.clearing == null else terrain.clearing.pads.earth_share(x, z)
 
+	var bare: float = maxf(color.a, earth * PACKED_EARTH_ALPHA)
+
 	color = color.lerp(PACKED_EARTH, earth)
-	color.a = maxf(shore, earth * PACKED_EARTH_ALPHA)
+	color.a = bare
 
 	return color
 
@@ -238,6 +240,9 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 	var color: Color = TOWN_LAWN_GRASS.lerp(natural, share)
 
 	color.a = 0.0
+
+	if WestfoldSite.is_near(x, z) and WestfoldSite.is_on(terrain.floor_index, terrain.clearing):
+		return WestfoldSite.painted(x, z, color)
 
 	return color
 

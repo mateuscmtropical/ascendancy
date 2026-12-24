@@ -5,6 +5,8 @@ extends Node3D
 
 const SMALL_RANGE: float = 85.0
 const SMALL_MARGIN: float = 8.0
+const TREE_RANGE: float = 650.0
+const TREE_MARGIN: float = 40.0
 const TRUNK: Vector3 = Vector3(0.7, 4.0, 0.7)
 ## Cena, leste, norte, altura, giro em graus, tamanho.
 const TREES: Array[Array] = [
@@ -104,6 +106,7 @@ func _plant(tree: Array) -> void:
 	var box: BoxShape3D = BoxShape3D.new()
 
 	_stand(shown, tree)
+	_hide_beyond(shown, TREE_RANGE, TREE_MARGIN)
 	box.size = TRUNK
 	shape.shape = box
 	body.position = shown.position + Vector3.UP * TRUNK.y * 0.5
@@ -115,11 +118,20 @@ func _put(item: Array) -> void:
 	var shown: Node3D = _model_of(item[0])
 
 	_stand(shown, item)
+	_hide_beyond(shown, SMALL_RANGE, SMALL_MARGIN)
 
+	if BuiltPiece.is_solid(item[0]):
+		var body: StaticBody3D = StaticBody3D.new()
+
+		body.add_child(BuiltPiece.solid_box(shown))
+		add_child(body)
+
+
+func _hide_beyond(shown: Node3D, end: float, margin: float) -> void:
 	for mesh: Node in [shown] + shown.find_children("*", "MeshInstance3D", true, false):
 		if mesh is MeshInstance3D:
-			(mesh as MeshInstance3D).visibility_range_end = SMALL_RANGE
-			(mesh as MeshInstance3D).visibility_range_end_margin = SMALL_MARGIN
+			(mesh as MeshInstance3D).visibility_range_end = end
+			(mesh as MeshInstance3D).visibility_range_end_margin = margin
 
 
 ## Uma cena do disco ou, com nome (StringName), a peça pintada das vilas.

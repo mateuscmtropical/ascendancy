@@ -29,6 +29,16 @@ static var _wall_probe: PhysicsRayQueryParameters3D
 static var _point_toward_calls: int = 0
 
 
+## O bicho que veste este corpo (Creature > CreatureBody > elevação > modelo), se houver.
+static func creature_above(part: Node) -> Creature:
+	var above: Node = part.get_parent()
+
+	while above != null and not above is Creature:
+		above = above.get_parent()
+
+	return above as Creature
+
+
 ## Uma esfera de raio radius varrida de from a to encosta na cápsula do bicho? {position (na pele
 ## dele), normal, collider} ou vazio (FireballPath: o bicho não tem corpo de física).
 static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: float) -> Dictionary:
