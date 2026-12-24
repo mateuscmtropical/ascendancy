@@ -36,7 +36,7 @@ func before_each() -> void:
 	_boss.rouse()
 	_step(Boss.RISE_SECONDS + 0.05)
 	_boss.phase = 3
-	_boss._end_vow()
+	BossVow.finish(_boss)
 
 
 func test_his_blows_hit_harder_and_none_kills_from_full_health() -> void:

@@ -13,7 +13,10 @@ const HIP: Vector2 = Vector2(0.27, 0.3)
 const SPREAD: Array[float] = [-52.0, -18.0, 16.0, 50.0]
 const KNEE: Vector3 = Vector3(0.3, 0.1, 0.0)
 const STRIDE: float = 9.0
-const SWELLS: float = 1.35
+const SWELLS: float = 1.1
+## Cheio, o saco sobe por cima da casca e para trás, em vez de atravessar o chão.
+const SAC_LIFT: float = 0.24
+const SAC_BACK: float = 0.2
 const GLOW: Color = Color(1.0, 0.16, 0.08)
 const ON_BACK: Vector3 = Vector3(0.0, 1.12, 0.02)
 
@@ -86,9 +89,9 @@ func _pose(delta: float) -> void:
 
 	_place(step, is_loose)
 	_sac.scale = Vector3(1.0 + _swell * 0.5, 1.0 + _swell * SWELLS, 1.0 + _swell * 0.6)
-	_sac.position.y = -0.02 + _swell * 0.12
+	_sac.position = Vector3(0.0, -0.02 + _swell * SAC_LIFT, -0.08 - _swell * SAC_BACK)
 	_skin.emission_enabled = _swell > 0.05
-	_skin.emission_energy_multiplier = _swell * (0.7 + 0.3 * sin(_seconds * 7.0))
+	_skin.emission_energy_multiplier = _swell * (0.3 + 0.18 * sin(_seconds * 7.0))
 	_head.rotation.x = (
 		0.12 * sin(_seconds * 5.0) + (0.5 if step == ShelltickTactics.Step.LATCH else 0.0)
 	)

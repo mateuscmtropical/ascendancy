@@ -179,7 +179,7 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var buffers: RenderSceneBuffersRD = data.get_render_scene_buffers() as RenderSceneBuffersRD
 	var scene: RenderSceneData = data.get_render_scene_data()
 
-	if light_share <= 0.0 or buffers == null or not _is_built(SHADER):
+	if buffers == null or not _is_built(SHADER) or light_share <= 0.0:
 		return
 
 	var size: Vector2i = buffers.get_internal_size()

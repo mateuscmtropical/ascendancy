@@ -16,6 +16,10 @@ const NAME_ABOVE_STACK: float = 0.24
 ## A mão livre de quem tem o corpo do herói.
 const MAN_HAND: String = "hand_l"
 
+## As peças que são arma, onde o brilho do golpe aparece; sem nenhuma, a esta parte da altura.
+const WEAPONS: Array[String] = ["cleaver", "pickaxe", "trident"]
+const CROWN_SHARE: float = 0.8
+
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
 ## O que veste por cima do corpo da espécie (BossTrappings); vazia, nada.
@@ -29,6 +33,8 @@ var outfit: Dictionary = {}
 ## A vida em que começa cada fase depois da primeira; com ela, a barra de três linhas e o nome.
 var phase_shares: Array = []
 var shown_name: String = ""
+## A luz no corpo dele (BossSheen).
+var sheen: Dictionary = {}
 
 var _trappings: Array[MeshInstance3D] = []
 ## Lutando, a barra de três linhas não some, a não ser com uma parede entre ela e a câmera.
@@ -48,6 +54,7 @@ func wear(info: Dictionary) -> void:
 	poses = info.get("poses", "")
 	phase_shares = info.get("phase_shares", [])
 	shown_name = info["name"]
+	sheen = info.get("sheen", {})
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -59,6 +66,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		super(species, is_archer)
 		_put_on_trappings()
 		_learn_moves()
+		BossSheen.light(_meshes, sheen)
 
 		return
 
@@ -208,6 +216,25 @@ func hand_spot() -> Vector3:
 		* skeleton.get_bone_global_rest(bone).affine_inverse()
 		* (rig["left"][2] as Vector3)
 	)
+
+
+## O brilho antes do acerto strike (StrikeGlint), na arma dele ou, sem arma, no alto do corpo; o que
+## não fere não brilha.
+func glint(strike: Vector4) -> void:
+	var kind: StrikeGlint.Kind = (
+		StrikeGlint.Kind.FIERCE if strike.w >= 360.0 else StrikeGlint.Kind.GUARDABLE
+	)
+
+	if strike.y > 0.0:
+		StrikeGlint.flash(get_parent().get_parent(), _weapon_spot(), kind)
+
+
+func _weapon_spot() -> Vector3:
+	for piece in _trappings:
+		if piece.name.get_slice("__", 1) in WEAPONS and piece.is_visible_in_tree():
+			return piece.global_transform * piece.get_aabb().get_center()
+
+	return to_global(Vector3(0.0, height() * CROWN_SHARE, 0.3))
 
 
 ## Larga o clipe de uma vez que estiver tocando: volta ao passo.

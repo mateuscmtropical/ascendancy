@@ -24,18 +24,21 @@ extends RefCounted
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
-## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
+## guard_species, e clumsy, se o golpe dele pega neles também; outfit, a roupa e os clipes de quem
+## tem corpo de bandido (BossOutfit);
 ## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
 ## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
-## deixa além da arma; jewel, o colar ou anel (Jewels); fora do comum de Boss, poise_share
-## (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa corrente) e
-## phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a vida em
-## cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a arma de
-## cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
-## berserk (dano vezes damage até most, chance de seguir, espera, e a abertura sem fôlego no fim
-## dela, com o clipe de cada arma); turn e commit, quanto ele vira por segundo e quanto antes do
-## acerto para de virar (Boss); voice, os sons próprios. No golpe, with é a arma que ele pede e
-## draws a que fica nas mãos. level é o menor nível em que ele luta (HeroLevel.met_by).
+## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; news,
+## o que a tela diz depois; sheen, a luz da borda do corpo (BossSheen); fora do
+## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase
+## -> golpes numa corrente) e phase_shares (a vida em que começa cada fase depois da primeira):
+## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
+## enquanto troca; arms, a arma de cada fase, e vows, como ele entra na fase (clip, seconds,
+## is_quiet: sem estouro); rage, o berserk (dano vezes damage até most, chance de seguir, espera, e
+## a abertura sem fôlego no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por
+## segundo e quanto antes do acerto para de virar (Boss); voice, os sons próprios. No golpe, with é
+## a arma que ele pede e draws a que fica nas mãos. level é o menor nível em que ele luta
+## (HeroLevel.met_by).
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -49,12 +52,14 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"xp": 2400.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_goblin_king.glb",
+		"sheen": {"rim": Color(1.0, 0.72, 0.42), "strength": 0.55},
 		"size": 2.1,
 		"speed": Vector2(1.6, 4.6),
 		"magic_share": 0.7,
 		"phases": 2,
 		# Como o Illfang, com guardas: um no começo, dois quando ele bate no escudo (fase 2).
 		"guards": {1: 1, 2: 2},
+		"clumsy": true,
 		"prize": &"crownsplitter",
 		"jewel": &"anel_rei",
 		"gives_key": true,
@@ -62,6 +67,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": KingMoves.SOUNDS,
 		"pause": Vector2(0.6, 1.2),
+		"chain": {1: 2, 2: 3},
 		"faces": PI,
 		"rise_turns": 1.3,
 		"moves": KingMoves.MOVES,
@@ -114,13 +120,14 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Mire, the Devouring Slime",
 		"level": 8,
-		"health": 1600.0,
+		"health": 2700.0,
 		"xp": 1300.0,
 		"species": Creature.Species.SLIME_BRUTE,
 		"trappings": "res://art/bosses/trappings_mire_slime.glb",
 		"poses": "res://features/floor/moves/mire_clips.gd",
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": MireMoves.SOUNDS,
+		"sheen": {"rim": Color(0.62, 1.0, 0.5), "strength": 0.32, "is_gel": true},
 		"size": 1.4,
 		"speed": Vector2(1.4, 4.2),
 		"magic_share": 1.0,
@@ -130,14 +137,17 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Na fase 2 ele se divide: os pedaços são slimes comuns do andar.
 		"guards": {2: 2},
 		"guard_species": Creature.Species.SLIME,
+		"clumsy": true,
 		"prize": &"mireglass",
+		# Cresceu no poço onde o ferro da Corrente enferruja (andar1_completo.md, §8).
+		"spoils": {&"chain_iron": 8},
 		"moves": MireMoves.MOVES,
 	},
 	&"mini_island":
 	{
 		"name": "The Sunken Guardian",
 		"level": 7,
-		"health": 1480.0,
+		"health": 2150.0,
 		"xp": 900.0,
 		"species": Creature.Species.BANDIT,
 		"size": 1.4,
@@ -155,7 +165,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Varric, the Bandit Captain",
 		"level": 6,
-		"health": 1400.0,
+		"health": 1900.0,
 		"xp": 750.0,
 		"species": Creature.Species.BANDIT,
 		"size": 1.12,
@@ -164,6 +174,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"phases": 2,
 		"pause": Vector2(0.35, 0.8),
 		"prize": &"captains_warrant",
+		# O ferro que ele vendia ao rei.
+		"spoils": {&"chain_iron": 4},
 		"trappings": "res://art/bosses/trappings_bandit_captain.glb",
 		"outfit":
 		{
@@ -177,13 +189,14 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Frostmane, Alpha of the Pack",
 		"level": 5,
-		"health": 1450.0,
+		"health": 1700.0,
 		"xp": 600.0,
 		"species": Creature.Species.WOLF,
 		"trappings": "res://art/bosses/trappings_alpha_wolf.glb",
 		"poses": "res://features/floor/moves/frostmane_clips.gd",
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": FrostmaneMoves.SOUNDS,
+		"sheen": {"rim": Color(0.62, 0.82, 1.0), "strength": 0.32},
 		"size": 2.6,
 		"speed": Vector2(1.9, 7.0),
 		"magic_share": 1.0,
@@ -199,10 +212,11 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Ironhide, the Elder Boar",
 		"level": 4,
-		"health": 1240.0,
+		"health": 1650.0,
 		"xp": 480.0,
 		"species": Creature.Species.BOAR,
 		"trappings": "res://art/bosses/trappings_elder_boar.glb",
+		"sheen": {"rim": Color(0.9, 0.95, 1.0), "strength": 0.25},
 		"size": 1.9,
 		"speed": Vector2(1.6, 6.5),
 		"magic_share": 1.0,
@@ -212,13 +226,15 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"sounds": IronhideMoves.SOUNDS,
 		"pause": Vector2(0.4, 0.9),
 		"prize": &"tuskbreaker",
+		# O elo pequeno preso na presa.
+		"spoils": {&"chain_iron": 3},
 		"moves": IronhideMoves.MOVES,
 	},
 	&"mini_south":
 	{
 		"name": "Grubnik, the Mine Foreman",
 		"level": 3,
-		"health": 1200.0,
+		"health": 1500.0,
 		"xp": 350.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_mine_foreman.glb",
@@ -226,12 +242,14 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": ForemanMoves.SOUNDS,
 		"sheds_shield": true,
+		"sheen": {"rim": Color(1.0, 0.76, 0.48), "strength": 0.32},
 		"size": 1.5,
 		"speed": Vector2(1.3, 4.4),
 		"magic_share": 1.0,
 		"phases": 2,
 		"pause": Vector2(0.35, 0.8),
 		"prize": &"foremans_maul",
+		"news": "On him, a map of the hill. East of it, an X",
 		"moves": ForemanMoves.MOVES,
 	},
 }

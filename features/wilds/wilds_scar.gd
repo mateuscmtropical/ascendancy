@@ -152,7 +152,7 @@ static func prewarm_under(focus: Node3D, parent: Node) -> void:
 
 	parent.add_child(warm)
 	warm.global_position = focus.global_position + Vector3.DOWN * EffectPrewarm.DEPTH
-	warm.get_tree().create_timer(EffectPrewarm.SECONDS).timeout.connect(warm.queue_free)
+	EffectPrewarm.pass_by(warm)
 
 
 ## O chão quieto há mais tempo entre scars, tirando opened.

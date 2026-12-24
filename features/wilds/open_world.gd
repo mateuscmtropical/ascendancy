@@ -380,6 +380,7 @@ func _open_link_towers() -> void:
 	if DrownedLink.is_on(streamer.terrain):
 		roc_country = RocCountry.new(day_night, player)
 		add_child(roc_country)
+		add_child(ForemanDig.new())
 
 
 func _open_spirewick() -> void:
