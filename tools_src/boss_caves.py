@@ -1,0 +1,43 @@
+"""The caves of the boss places of floor 1 (cave_mesh.py says what each entry is). The plans in world/dungeons place the
+pieces, the light and the creatures inside them, on the same axes."""
+
+CAVES = {
+    # The goblins' mine (mini_south): the weigh hall, a pit with a ramp round its east wall, a side dig, the way back up
+    # and the hall of the sliver, 14 m below the mouth.
+    "mine": {
+        "seed": 7,
+        "mouths": [(0, 0, 1, 3.0, 4.6)],
+        "tunnels": [
+            (2.9, 4.4, [(0, -2, 0), (0, 10, 0), (-2, 20, -0.6), (-3, 28, -1)]),
+            (2.4, 3.9, [(3, 37, -1), (13, 42, -1.4), (17, 50, -2), (16, 58, -2.2)]),
+            (2.5, 4.0, [(-7, 42, -1), (-9, 51, -1.1), (-9, 59, -1.2)]),
+            (2.3, 3.6, [(-19, 80, -13), (-29, 74, -11.6), (-34, 62, -8.6), (-32, 49, -5), (-24, 40, -2), (-13, 36, -1)]),
+            (2.2, 3.4, [(20, 76, -7), (29, 80, -7.8), (35, 82, -8)]),
+            (3.6, 6.4, [(0, 90, -13), (0, 100, -13.6), (0, 109, -14)]),
+        ],
+        "rooms": [
+            (-4, 36, -1, 11, 9, 7.5),
+            (0, 74, -13, 24, 21, 24),
+            (38, 83, -8, 7, 6.5, 5.5),
+            (0, 124, -14, 19, 18.5, 15),
+        ],
+        "ledges": [
+            (3.0, [(16, 55, -2.2), (20.5, 67, -4.6), (21.5, 77, -7.4), (17, 87, -10.6), (8, 92, -13.2)]),
+            (3.4, [(-9, 52, -1.2), (-9, 59.5, -1.2)]),
+            (1.9, [(12.8, 69.5, -6.0)]),
+            (1.8, [(6.6, 72.5, -7.0)]),
+        ],
+        "mounts": [
+            ("lantern_hook", 0, 2.6, 7, 90), ("lantern_hook", -1, 2.6, 17, -90), ("lantern_hook", -4, 3.0, 36, 0),
+            ("lantern_hook", 0, 3.0, 33, 90), ("lantern_hook", -9, 3.0, 33, -90), ("lantern_hook", 15, 2.5, 47, -90),
+            ("lantern_hook", -8.5, 2.5, 49, 90), ("lantern_hook", 19, 2.8, 66, 90), ("lantern_hook", 20, 2.8, 79, 90),
+            ("lantern_hook", 13, 2.8, 89, 40), ("lantern_hook", -27, 2.4, 75, 180), ("lantern_hook", -33, 2.4, 57, 90),
+            ("lantern_hook", -22, 2.4, 39, 180), ("lantern_hook", 0, 3.4, 99, 90), ("lantern_hook", 0, 3.4, 104, -90),
+            ("lantern_hook", 38, 2.8, 83, 60), ("lantern_hook", 0, 3.2, 124, -90), ("lantern_hook", 0, 3.2, 124, 90),
+            ("lantern_hook", 0, 3.2, 124, 140), ("lantern_hook", 0, 3.2, 124, -140),
+            ("ore_vein", -10, 0, 78, -110), ("ore_vein", -8, 0, 84, -40), ("ore_vein", -10, 0, 66, -70),
+            ("ore_vein", 38, 0, 83, 100), ("ore_vein", 38, 0, 84, 10), ("ore_vein", 0, 0, 124, -65),
+            ("ore_vein", 0, 0, 124, 65), ("ore_vein", 0, 0, 124, 100),
+        ],
+    },
+}

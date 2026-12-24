@@ -72,6 +72,7 @@ const PLAIN: Dictionary[String, Array] = {
 	"canvas": [Color(0.62, 0.53, 0.39), 0.95, 0.0],
 	"bone": [Color(0.8, 0.75, 0.62), 0.8, 0.0],
 	"gold": [Color(0.66, 0.47, 0.18), 0.4, 0.8],
+	"rust": [Color(0.3, 0.17, 0.11), 0.82, 0.45],
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
 	"grass": [Color(0.4, 0.56, 0.16), 0.95, 0.0],
 	"sewage": [Color(0.07, 0.16, 0.05, 0.84), 0.12, 0.0],
@@ -112,6 +113,8 @@ const TWO_SIDED: Array[String] = ["cloth", "canvas", "grass"]
 const GLOWS: Dictionary[String, Array] = {
 	"ember": [Color(1.0, 0.42, 0.1), 2.4],
 	"crystal": [Color(0.35, 0.62, 0.9), 0.7],
+	"sliver": [Color(0.16, 0.72, 0.95), 2.0],
+	"lamp": [Color(1.0, 0.68, 0.3), 4.5],
 }
 
 static var _by_slot: Dictionary[String, Material] = {}

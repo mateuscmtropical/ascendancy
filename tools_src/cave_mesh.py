@@ -5,6 +5,9 @@ A cave is a dict:
 - rooms: (x, z, floor, half x, half z, height) domes over a flat floor;
 - tunnels: (half width, height, [(x, z, floor), ...]) between them;
 - columns: (x, z, radius) of rock left standing from floor to roof;
+- ledges: (half width, [(x, z, top), ...]) of rock put back inside a room: a ramp along the wall, a balcony or, with
+  one point only, a stump;
+- mounts: pieces hung on its walls (see mounts below);
 - mouths: (x, z, way, half width, height) where the hill opens; way is +1 when one walks in toward +z, -1 toward -z.
   A bluff of rock stands around it, to cover the hole in the hill.
 
@@ -78,11 +81,12 @@ class Cave:
 
         return np.maximum(self.rough(shell, floor), floor + 0.07 * self.broad - self.y)
 
-    def tunnel(self, half, tall, line, is_rough=True):
+    def along(self, line):
+        """(metres to the line seen from above, its height at the nearest point)."""
         nearest = np.full(self.shape, 1e9, np.float32)
         floor = np.zeros(self.shape, np.float32)
 
-        for first, second in zip(line, line[1:]):
+        for first, second in zip(line, line[1:] or line):
             along = np.array([second[0] - first[0], second[1] - first[1]])
             share = np.clip(((self.x - first[0]) * along[0] + (self.z - first[1]) * along[1]) / max((along**2).sum(), 1e-6), 0, 1)
             away = np.hypot(self.x - first[0] - share * along[0], self.z - first[1] - share * along[1])
@@ -90,6 +94,10 @@ class Cave:
             nearest = np.where(is_nearer, away, nearest)
             floor = np.where(is_nearer, first[2] + share * (second[2] - first[2]), floor)
 
+        return nearest, floor
+
+    def tunnel(self, half, tall, line, is_rough=True):
+        nearest, floor = self.along(line)
         up = np.maximum(self.y - floor, 0.0) / tall
         shell = (((nearest / half) ** 2.8 + up**2.4) ** (1 / 2.6) - 1.0) * min(half, tall)
 
@@ -108,6 +116,11 @@ class Cave:
         for x, z, radius in self.spec.get("columns", []):
             waist = radius * (1.0 + 0.09 * (np.abs(self.y - self.spec.get("waist", 3.0))) ** 1.25)
             void = np.maximum(void, waist + 0.5 * self.broad + 0.25 * self.fine - np.hypot(self.x - x, self.z - z))
+
+        for half, line in self.spec.get("ledges", []):
+            nearest, top = self.along(line)
+            side = nearest - half + 0.4 * self.broad + 0.2 * self.fine - 0.05 * np.maximum(top - self.y, 0.0)
+            void = np.maximum(void, -np.maximum(side, self.y - top - 0.05 * self.broad))
 
         rock = void - SHELL
         opening = void
@@ -162,6 +175,59 @@ class Cave:
         color = np.stack([np.clip(open_air * 1.15, 0, 1), smooth_step(0.6, 0.85, normals[:, 1]), inside, np.ones(len(points))], axis=-1)
 
         return points, normals, color, faces
+
+
+def floor_map(cave: Cave, step: float = 1.0) -> dict:
+    """The height one walks on, for the creatures: a grid over the cave, NaN where there is no way through."""
+    opening = cave.opening
+    is_open = opening < -0.35
+    counts = np.array([int((cave.shape[axis] - 1) * STEP / step) + 1 for axis in (0, 2)])
+    heights = np.full((counts[1], counts[0]), np.nan, np.float32)
+
+    for row in range(counts[1]):
+        for column in range(counts[0]):
+            i, k = int(round(column * step / STEP)), int(round(row * step / STEP))
+            found = np.flatnonzero(is_open[i, :, k])
+
+            if len(found) and found[0] > 0:
+                low = found[0]
+                below = next((j for j in range(low, 0, -1) if opening[i, j - 1, k] > 0), 0)
+
+                if below:
+                    under, over = opening[i, below - 1, k], opening[i, below, k]
+                    heights[row, column] = cave.low[1] + STEP * (below - 1 + under / (under - over))
+
+    return {"corner": (float(cave.low[0]), float(cave.low[2])), "step": step, "columns": int(counts[0]), "heights": heights}
+
+
+def mounts(cave: Cave) -> list:
+    """Pieces hung on the rock: (piece, x, height over the floor, z, way in degrees from +z to +x) is walked from there
+    until it meets the wall; the piece then looks back into the room."""
+    found = []
+
+    for piece, x, up, z, way in cave.spec.get("mounts", []):
+        column = cave.at(cave.opening, np.array([[x, height, z] for height in np.arange(cave.low[1], cave.low[1] + (cave.shape[1] - 1) * STEP, 0.25)]))
+        floor = cave.low[1] + 0.25 * float(np.flatnonzero(column < -0.35)[0]) - 0.4  # the ground lies that much under the open air
+        ahead = np.array([np.sin(np.radians(way)), 0.0, np.cos(np.radians(way))])
+        steps = np.arange(0.0, 40.0, 0.1)[:, None]
+        met = np.flatnonzero(cave.at(cave.opening, np.array([x, floor + up, z]) + steps * ahead) > -0.05)
+        spot = np.array([x, floor + up, z]) + (float(met[0]) * 0.1 if len(met) else 0.0) * ahead
+        found.append((piece, spot, (way + 180.0) % 360.0))
+
+    return found
+
+
+def write_floor(path: str, found: dict, hung: list) -> None:
+    """A CaveFloor resource (features/floor/cave_floor.gd). -1000 stands for no floor."""
+    heights = np.nan_to_num(found["heights"], nan=-1000.0).reshape(-1)
+
+    with open(path, "w", encoding="utf-8") as out:
+        out.write('[gd_resource type="Resource" script_class="CaveFloor" load_steps=2 format=3]\n\n')
+        out.write('[ext_resource type="Script" path="res://features/floor/cave_floor.gd" id="1"]\n\n[resource]\nscript = ExtResource("1")\n')
+        out.write(f"corner = Vector2({found['corner'][0]:g}, {found['corner'][1]:g})\nstep = {found['step']:g}\ncolumns = {found['columns']}\n")
+        out.write("heights = PackedFloat32Array(" + ", ".join(f"{height:.2f}".rstrip("0").rstrip(".") for height in heights) + ")\n")
+        spots = ", ".join(f'["{piece}", Vector3({spot[0]:.2f}, {spot[1]:.2f}, {spot[2]:.2f}), {turn:g}]' for piece, spot, turn in hung)
+        out.write(f"mounts = [{spots}]\n")
 
 
 def write_glb(path: str, meshes: dict) -> None:

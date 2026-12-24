@@ -98,6 +98,11 @@ func core() -> Rect2:
 	return Rect2(center - Vector2.ONE * core_half, Vector2.ONE * core_half * 2.0)
 
 
+## Lugar de chefe que molda o relevo em volta em vez de o achatar (BossGround).
+func shapes_own_ground() -> bool:
+	return kind == Kind.DUNGEON and core_half == 0.0
+
+
 ## O chão limpo: o `size` do plano, sempre pelo menos até o fim do anel de mistura.
 func clear() -> Rect2:
 	return Rect2(center - Vector2.ONE * clear_half, Vector2.ONE * clear_half * 2.0)
@@ -188,6 +193,11 @@ static func _make_dungeon(index: int, boss: StringName, spot: Vector2) -> WildsP
 
 	place.floors.assign(plan.PAVED.map(_moved.bind(DungeonCatalog.origin_of(boss, spot))))
 	place.trodden.assign(plan.TRODDEN.map(_moved.bind(DungeonCatalog.origin_of(boss, spot))))
+
+	if place.shapes_own_ground():
+		place.levels = [plan.GROUND["level"]]
+		place.ring = 0.0
+		place.clear_half = 0.0
 
 	return place
 
