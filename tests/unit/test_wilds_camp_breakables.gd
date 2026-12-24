@@ -4,7 +4,6 @@ extends GutTest
 
 const TENT: int = WildsOutlawParts.Part.TENT_RIDGE
 const PALISADE: int = WildsOutlawParts.Part.PALISADE
-const ROCK: int = WildsOutlawParts.Part.ROCK_LONG
 const VIEW_RADIUS: int = 2
 const SETTLE_SECONDS: float = 40.0
 

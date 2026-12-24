@@ -7,7 +7,7 @@ extends Node3D
 ## (tools_src/boss_knight_moves.py); guarda, passo e corrida mudam com a arma: os das adagas são
 ## dele e os da espada, os da arma pesada do herói, no mesmo esqueleto. Os olhos brilham azul e o
 ## poder que corre nas fendas das placas e na lâmina vem nos .glb (PowerWisps); na última fase
-## (kindle) tudo acende na força da fúria e a lâmina solta faíscas.
+## (kindle) tudo acende na força da fúria, o azul vira roxo e o corpo solta fogo (KnightRage).
 
 ## Uma arma chegou às mãos no meio de um golpe ou da troca de fase.
 signal drew(weapon: StringName)
@@ -57,6 +57,8 @@ const SWAP_SECONDS: Dictionary[StringName, Vector2] = {
 }
 const EYES_MATERIAL: String = "M_KnightEyes"
 const GLOW_COLOR: Color = Color(0.3, 0.65, 1.0)
+## Os olhos, as faíscas e a luz da lâmina na fúria.
+const FURY_COLOR: Color = Color(0.68, 0.26, 1.0)
 const CALM_GLOW: float = 2.0
 const KINDLED_GLOW: float = 7.0
 const KINDLE_SECONDS: float = 0.6
@@ -85,7 +87,7 @@ func _ready() -> void:
 	ApparelSway.attach(skeleton, skeleton, ApparelSway.KNIGHT_PADDING)
 	ApparelSway.attach(skeleton, skeleton, 0.0, ApparelSway.PLUME_PREFIX)
 	_eyes = _own_material(_body, EYES_MATERIAL)
-	_glow(_eyes, CALM_GLOW)
+	_glow(_eyes, GLOW_COLOR, CALM_GLOW)
 	_add_sparks(sword)
 	add_child(_rage)
 	_animation_player.play(&"Idle")
@@ -139,9 +141,14 @@ func kindle() -> void:
 
 	_sparks.emitting = true
 	_rage.flare()
+	_rage.clothe(_body.find_children("*", "PowerWisps", true, false)[0].get_parent())
 	tween.tween_property(_light, "light_energy", LIGHT_ENERGY, KINDLE_SECONDS)
-	_glow(_eyes, KINDLED_GLOW)
+	_glow(_eyes, FURY_COLOR, KINDLED_GLOW)
+	PowerWisps.enrage(self)
 	PowerWisps.ignite(self, PowerWisps.FURY)
+
+	for energy: BladeEnergy in find_children("*", "BladeEnergy", true, false):
+		energy.enrage()
 
 
 func is_kindled() -> bool:
@@ -198,13 +205,13 @@ func _surface_of(mesh: MeshInstance3D, material_name: String) -> int:
 	return -1
 
 
-func _glow(material: StandardMaterial3D, energy: float) -> void:
+func _glow(material: StandardMaterial3D, color: Color, energy: float) -> void:
 	material.emission_enabled = true
-	material.emission = GLOW_COLOR
+	material.emission = color
 	material.emission_energy_multiplier = energy
 
 
-## Faíscas azuis que sobem da lâmina acesa e a luz dela no corpo e no chão.
+## Faíscas roxas que sobem da lâmina acesa e a luz dela no corpo e no chão.
 func _add_sparks(sword: Node3D) -> void:
 	var spark: QuadMesh = QuadMesh.new()
 	var material: StandardMaterial3D = StandardMaterial3D.new()
@@ -212,9 +219,9 @@ func _add_sparks(sword: Node3D) -> void:
 
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	material.albedo_color = GLOW_COLOR
+	material.albedo_color = FURY_COLOR
 	material.emission_enabled = true
-	material.emission = GLOW_COLOR
+	material.emission = FURY_COLOR
 	material.emission_energy_multiplier = 3.0
 	spark.size = Vector2(0.022, 0.022)
 	spark.material = material
@@ -234,7 +241,7 @@ func _add_sparks(sword: Node3D) -> void:
 	_sparks.scale_amount_min = 0.4
 	sword.add_child(_sparks)
 	_light.position.y = tip.position.y * 0.6
-	_light.light_color = GLOW_COLOR
+	_light.light_color = FURY_COLOR
 	_light.light_energy = 0.0
 	_light.omni_range = 4.0
 	_light.shadow_enabled = false

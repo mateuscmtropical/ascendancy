@@ -219,6 +219,11 @@ HELD_CUT_HOLD_END = {
     **rising(HELD_CUT_HOLD), "shield": P(-0.42, 0.14, -0.16), "face": P(-0.15, 0.76, 0.63), "sword": P(0.08, 0.38, -0.08),
     "blade": P(-0.80, 0.52, 0.25),
 }
+# out of a run the camera is right behind: with the blades straight ahead the back hid both at the hit, so they open there
+RUN_CUT_HIT = pose(
+    HELD_CUT_HIT, sword=P(0.40, 0.44, 0.10), blade=P(0.45, 0.55, 0.70), shield=P(-0.42, 0.40, 0.04), face=P(-0.18, 0.80, 0.57),
+)
+RUN_CUT_THROUGH = pose(HELD_CUT_THROUGH, sword=P(0.10, 0.44, -0.08), blade=P(-0.80, 0.30, 0.05))
 HELD_THRUST_DEEP = pose(
     SPEAR_COCK, pelvis=P(0.02, -0.16, -0.32), hips=T(-18, 10), chest=T(-8, 24), head=T(0, -8),
     **both_arms(P(0.39, -0.12, -0.16), P(0.0, 0.96, 0.28), P(0.8, -1.0, 0.3)), foot_l=P(-0.11, 0.36, 0.0),
@@ -296,7 +301,7 @@ CLIPS = {
     ],
     "Twin_Run_Cut": [
         (0, RUN_CUT_COCK), (8, pose(RUN_CUT_COCK, pelvis=P(0.02, 0.06, -0.20))), (10.5, {**HEAVY_LEAD, **SWEEP_ARMS_LEAD}),
-        (12, HELD_CUT_HIT), (15, HELD_CUT_THROUGH), (19, HELD_CUT_HOLD), (27, HELD_CUT_HOLD_END), (32, STEP_BACK), (38, GUARD_DUAL),
+        (12, RUN_CUT_HIT), (15, RUN_CUT_THROUGH), (19, HELD_CUT_HOLD), (27, HELD_CUT_HOLD_END), (32, STEP_BACK), (38, GUARD_DUAL),
     ],
     # out of a run and out of a roll
     "Twin_Run_Thrust": [
@@ -341,6 +346,24 @@ OFF_BLOWS = (
     "Slash_Diagonal", "Slash_Horizontal", "Slash_Rising", "Chop", "Chop_High", "Smash", "Smash_Side", "Thrust", "Stab_Quick",
     "Thrust_Long", "Slice", "Heavy_Slash", "Heavy_Thrust", "Heavy_Smash", "Run_Slash", "Roll_Slash",
 )
+# What those blows get wrong and their buckler clips keep, by frame, for the right arm: the long lunges leave the front
+# thigh level and the blade 4 cm into it, the rising cut started with the hand turned 64 degrees off the fist and the
+# slice 39 (the limit is 30).
+ABOVE_THE_THIGH = (
+    {"sword": P(0.10, 0.44, -0.08), "blade": P(-0.80, 0.30, 0.05)}, {"sword": P(0.06, 0.42, -0.12), "blade": P(-0.88, 0.40, 0.05)},
+    {"sword": P(0.08, 0.38, -0.08), "blade": P(-0.80, 0.52, 0.25)},
+)
+BETTER_ARM = {
+    "Heavy_Slash": dict(zip((33, 37, 46), ABOVE_THE_THIGH)), "Run_Slash": dict(zip((15, 19, 27), ABOVE_THE_THIGH)),
+    "Slash_Rising": {7: {"blade": P(0.70, 0.60, -0.30)}, 10: {"blade": P(0.55, 0.80, 0.10)}}, "Slice": {4: {"blade": P(0.30, 0.60, 0.70)}},
+}
+
+
+def keys_of(clip: str) -> list:
+    """The keys of a one-handed blow for a clip with a weapon in each hand."""
+    better = BETTER_ARM.get(clip, {})
+
+    return [(frame, {**key, **better[frame]} if frame in better else key) for frame, key in ONE_HANDED[clip]]
 
 
 def off_key(key: dict) -> dict:
@@ -356,8 +379,7 @@ def off_key(key: dict) -> dict:
     return {**legs, **trunk, **hips, **pelvis, **other_arm(key), **(RIGHT_WAITS if "sword" in key else {})}
 
 
-OFF_CLIPS = {f"{clip}_Off": [(frame, off_key(key)) for frame, key in ONE_HANDED[clip]] for clip in OFF_BLOWS}
-
+OFF_CLIPS = {f"{clip}_Off": [(frame, off_key(key)) for frame, key in keys_of(clip)] for clip in OFF_BLOWS}
 # The left dagger has poses of its own, in the frames of the right one: so short a blade, mirrored, never left the
 # hero's back. The elbow opens, the stab goes in outside the shoulder and the slice ends out to the left (the left half
 # of the paired blows).
@@ -367,8 +389,9 @@ OFF_STAB_COCK = pose(
 OFF_STAB_HIT = pose(
     STAB_HIT, **RIGHT_WAITS, hips=T(-4, 12), chest=T(-12, 14), shield=P(-0.42, 0.38, 0.14), face=P(-0.22, 0.75, 0.62),
 )
-OFF_STAB_HOLD = pose(OFF_STAB_HIT, pelvis=STAB_HOLD["pelvis"], chest=T(-12, 17))
-OFF_STAB_HOLD_END = {**rising(OFF_STAB_HOLD, 0.6), "shield": P(-0.43, 0.31, 0.06), "face": P(-0.24, 0.70, 0.67), "foot_l": P(-0.10, 0.60, 0.0)}
+# the point rises as the hand comes back: level with the forearm, the forearm turned 80 degrees within half a frame
+OFF_STAB_HOLD = pose(OFF_STAB_HIT, pelvis=STAB_HOLD["pelvis"], chest=T(-12, 17), face=P(-0.24, 0.62, 0.75))
+OFF_STAB_HOLD_END = {**rising(OFF_STAB_HOLD, 0.6), "shield": P(-0.43, 0.31, 0.06), "face": P(-0.30, 0.40, 0.86), "foot_l": P(-0.10, 0.60, 0.0)}
 # over its own shoulder, the point up: from across the chest the back hid the blade until the cut landed
 OFF_SLICE_COCK = pose(
     OPEN_COCK, **RIGHT_WAITS, chest=T(-4, 12), shield=P(-0.36, 0.24, 0.30), face=P(0.30, 0.05, 0.95), elbow_l=P(-1.0, -0.2, 0.2),
@@ -384,15 +407,36 @@ OFF_CLIPS["Slice_Off"] = [
     (0, OFF_STAB_HOLD_END), (4, OFF_SLICE_COCK), (7, OFF_SLICE_HIT), (9, OFF_SLICE_THROUGH), (15, OFF_SLICE_HOLD_END), (18, FEET_BACK),
     (20, FRONT_FOOT_HOME), (22, FEET_HOME), (24, GUARD_DUAL),
 ]
-CLIPS.update(OFF_CLIPS)
-CHAIN_FRAMES.update({f"{clip}_Off": ONE_HANDED_CHAIN[clip] for clip in OFF_BLOWS})
-CUTS.update(f"{clip}_Off" for clip in OFF_BLOWS if clip in ONE_HANDED_CUTS)
+
+# ---------------------------------------------------------------------------------------------------------------
+# The right weapon alone with the left one drawn: the one-handed blow as it is, the left blade waiting by the ribs
+# ---------------------------------------------------------------------------------------------------------------
+# behind the buckler's clips the left fist crossed 31 cm to the chest and back, its blade up before the face
+LEFT_ARM = ("shield", "face", "elbow_l")
+LEFT_WAITS = other_arm(RIGHT_WAITS)
+
+
+def with_left_waiting(key: dict) -> dict:
+    """One key of a one-handed blow with the left weapon out of its way."""
+    if key is GUARD:
+        return GUARD_DUAL
+
+    return {**{channel: value for channel, value in key.items() if channel not in LEFT_ARM}, **(LEFT_WAITS if "sword" in key else {})}
+
+
+DUAL_CLIPS = {f"{clip}_Dual": [(frame, with_left_waiting(key)) for frame, key in keys_of(clip)] for clip in OFF_BLOWS}
+
+for ending, clips in {"_Off": OFF_CLIPS, "_Dual": DUAL_CLIPS}.items():
+    CLIPS.update(clips)
+    CHAIN_FRAMES.update({clip + ending: ONE_HANDED_CHAIN[clip] for clip in OFF_BLOWS})
+    CUTS.update(clip + ending for clip in OFF_BLOWS if clip in ONE_HANDED_CUTS)
+
 HOLDS = {name: DUAL for name in CLIPS}
 # the pair a review sheet draws; the clips not here have two short swords
 REVIEW_WEAPONS = {
-    **dict.fromkeys(("Twin_Scissor", "Twin_Open", "Twin_Stab", "Slice_Off", "Stab_Quick_Off"), "adaga"),
+    **dict.fromkeys(("Twin_Scissor", "Twin_Open", "Twin_Stab", "Slice_Off", "Stab_Quick_Off", "Slice_Dual", "Stab_Quick_Dual"), "adaga"),
     **dict.fromkeys(("Twin_Thrust", "Twin_Jab", "Twin_Lunge", "Twin_Heavy_Thrust", "Twin_Run_Thrust"), "lanca"),
-    **dict.fromkeys(("Thrust_Off", "Thrust_Long_Off", "Heavy_Thrust_Off"), "lanca"),
+    **dict.fromkeys(("Thrust_Off", "Thrust_Long_Off", "Heavy_Thrust_Off", "Thrust_Long_Dual", "Heavy_Thrust_Dual"), "lanca"),
     **dict.fromkeys(("Twin_Smash", "Twin_Smash_Sweep", "Twin_Smash_Return", "Twin_Heavy_Smash"), "machado"),
-    **dict.fromkeys(("Smash_Off", "Smash_Side_Off", "Heavy_Smash_Off"), "machado"),
+    **dict.fromkeys(("Smash_Off", "Smash_Side_Off", "Heavy_Smash_Off", "Smash_Dual", "Smash_Side_Dual", "Heavy_Smash_Dual"), "machado"),
 }
