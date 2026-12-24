@@ -266,7 +266,7 @@ ataca: se poupado três vezes, vira ajudante do mascate da Old Barrow. *(Overlor
 | The Toll | carroceiro salvo | ponte livre | P |
 | Nest Egg | menina da pipa em Glasshaven | a Roc aceita o jogador | P |
 | Iron from the Sky | ferreiro da vila inicial | reforço de arma com chain-iron | P |
-| The Key | Anchorfoot | sobe para o andar 2 | F |
+| The Key | Isaura, que manda em Anchorfoot | a chave do andar é mostrada e fica com o jogador; o andar 2 ainda não existe | P |
 
 | Parte | Tempo (número do Claude) | O que acontece |
 |---|---|---|

@@ -10,10 +10,25 @@ extends RefCounted
 ## `gate`, da porta de Eastwater; com `kite`, da ponta do aqueduto de Glasshaven) ou um que o hub
 ## põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
-## a missão fica muda e só mostra o texto. Com `item`, conta o que há na bolsa e a entrega leva; com
-## `craft`, a entrega ensina o ferreiro a reforçar arma (Temper).
+## a missão fica muda e só mostra o texto. Com `wall`, quem pede é de Anchorfoot. Com `item`,
+## conta o que há na bolsa e a entrega leva (com `keep`, só mostra); com `craft`, a entrega ensina
+## o ferreiro a reforçar arma (Temper).
 
-enum Quest {BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER, TOLL, IRON, EGG}
+enum Quest {
+	BOARS,
+	SLIMES,
+	WOLVES,
+	BANDITS,
+	STOWAWAYS,
+	HARVEST,
+	WICK,
+	FIRES,
+	WATER,
+	TOLL,
+	IRON,
+	EGG,
+	KEY,
+}
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -323,6 +338,36 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			(
 				"She let you hold on? You flew? I am going to sew all night. Come back and look up. "
 				+ "You will know which one is mine."
+			),
+		},
+	},
+	Quest.KEY:
+	{
+		"giver": "Isaura, Reeve of Anchorfoot",
+		"voice": "reeve",
+		"npc": "Reeve",
+		"wall": true,
+		"title": "The Key",
+		"goal": "Take the floor key from the Goblin King, who sits on the anchor behind the wall",
+		"species": [],
+		"item": &"floor_key_1",
+		"keep": true,
+		"count": 1,
+		"coins": 500,
+		"xp": 600.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"You came all the way up. Good. Look behind me: that is the end of the chain, and "
+				+ "there is a goblin sitting on it with a crown and our key. When he laughs, my "
+				+ "cups move on the shelf. Bring me the key. No, show it to me. You keep it."
+			),
+			Line.WAITING: "He is still laughing. I have moved the cups to the floor.",
+			Line.DONE:
+			(
+				"So it is real. My mother drew it for me once, with too many teeth. Put it away "
+				+ "before somebody asks to hold it. Listen. The cups are quiet."
 			),
 		},
 	},

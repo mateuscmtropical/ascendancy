@@ -230,3 +230,25 @@ func test_the_iron_quest_counts_the_bag_takes_the_iron_and_teaches_the_smith() -
 	assert_true(Temper.is_known())
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
 	BossLedger.path = kept_path
+
+
+func test_the_floor_key_is_shown_and_stays_with_the_hero() -> void:
+	var key: QuestCatalog.Quest = QuestCatalog.Quest.KEY
+	var bag: Inventory = add_child_autofree(Inventory.new())
+
+	assert_eq(QuestCatalog.QUESTS[key]["item"], BossCatalog.FLOOR_KEY)
+	_log.watch(bag)
+	_log.accept(key)
+	assert_eq(_log.state_of(key), QuestLog.State.ACTIVE)
+	bag.add_item(BossCatalog.FLOOR_KEY, 1)
+	assert_eq(_log.state_of(key), QuestLog.State.READY)
+	_log.turn_in(key)
+	assert_eq(_log.state_of(key), QuestLog.State.DONE)
+	assert_eq(bag.count_of(BossCatalog.FLOOR_KEY), 1)
+
+
+func test_the_reeve_of_anchorfoot_stands_in_her_square() -> void:
+	var ground: Callable = func(_x: float, _z: float) -> float: return 90.0
+	var town: Anchorfoot = add_child_autofree(Anchorfoot.new(ground, null, null))
+
+	assert_not_null(town.get_node_or_null(QuestCatalog.QUESTS[QuestCatalog.Quest.KEY]["npc"]))
