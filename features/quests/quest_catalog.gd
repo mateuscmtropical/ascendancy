@@ -5,8 +5,9 @@ extends RefCounted
 ## primeiras de Skyrim, Witcher 3 e Monster Hunter (docs/review/missoes_referencias.md): derrubar
 ## `count` bichos de uma das espécies em `species`, voltar a quem pediu e receber moedas e XP.
 ## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk; com
-## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold; com `spire`, de Spirewick)
-## ou um que o hub põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
+## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold; com `spire`, de
+## Spirewick) ou um que o hub põe em `spot` virado para `facing` graus, com o corpo `body`. As falas
+## gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
 ## a missão fica muda e só mostra o texto.
 
