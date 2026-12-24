@@ -1,6 +1,6 @@
 extends GutTest
-## O lado de fora do muro da vila inicial (TownOutskirts): tudo o que foi desenhado cabe, fica seco e
-## em chão plano, fora da vila, das estradas e do que já existe em volta.
+## O lado de fora do muro da vila inicial (TownOutskirts): tudo o que foi desenhado cabe, fica
+## seco e em chão plano, fora da vila, das estradas e do que já existe em volta.
 
 const MOST_UNEVEN: float = 0.35
 

@@ -22,6 +22,9 @@ const HUB_BLEND_WIDTH: float = 60.0
 ## vêm por WANDER metros: com a distância pura a vila ganhava uma moldura quadrada.
 const LAWN: Vector2 = Vector2(4.0, 30.0)
 const WANDER: float = 9.0
+## O relevo volta ao natural em blend_width vezes isto: a encosta ao sul caía em cima das casas de
+## fora do muro.
+const GROUND_RING: float = 1.9
 ## Distâncias fora da pegada a partir das quais nascem arbustos/flores e árvores no anel.
 const FLORA_BUSH_START: float = 15.0
 const FLORA_TREE_START: float = 30.0
@@ -121,7 +124,7 @@ func share_beyond_town(x: float, z: float) -> float:
 ## Mistura a altura natural com `ground_height` conforme a distância até a pegada. trail_share: quanto
 ## a estrada do andar aplaina o chão ali (0 na margem de um rio, que ela não pode rebaixar).
 func blend_height(x: float, z: float, natural_height: float, trail_share: float = 1.0) -> float:
-	var share: float = wilds_share(x, z)
+	var share: float = smoothstep(0.0, blend_width * GROUND_RING, distance_to_footprint(x, z))
 	var trodden: float = natural_height
 
 	if trails != null and trail_share > 0.0:

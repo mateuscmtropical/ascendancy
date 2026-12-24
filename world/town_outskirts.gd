@@ -103,6 +103,9 @@ const TREES: Array[Vector3] = [
 	Vector3(-60.0, -142.0, 1.3),
 	Vector3(48.0, -146.0, 1.2),
 ]
+## Mais árvores ao acaso, em tufos, nesta faixa de metros fora da vila.
+const COPSE_TRIES: int = 260
+const COPSE_BAND: Vector2 = Vector2(9.0, 58.0)
 const TREE_KINDS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.BROADLEAF_ROUND,
 	WildsFlora.Kind.OLD_TREE_WIDE,
@@ -130,10 +133,18 @@ const LEVEL: Vector2 = Vector2(0.8, 10.0)
 const REACH: float = 220.0
 ## Além da plantação, da casa e do quintal, nada nasce até estes metros.
 const FIELD_MARGIN: float = 0.6
+## A cor da lavoura some na relva em FIELD_EDGE metros. Alfa: quanto a relva de verdade some ali.
+const FIELD_EDGE: float = 2.4
+const FIELD_COLORS: Dictionary[int, Color] = {
+	WildsPlaceParts.Part.WHEAT: Color(0.86, 0.68, 0.26, 0.35),
+	WildsPlaceParts.Part.CROP_ROW: Color(0.47, 0.47, 0.22, 0.6),
+}
 
 var layout: WildsPlaceLayout
 var fields: Array[WildsPlaceLot] = []
 
+## O que cada lavoura planta, na ordem de `fields`.
+var _planted: Array[int] = []
 ## Casas, quintais e lavouras, para ninguém nascer em cima.
 var _kept: Array[WildsPlaceLot] = []
 
@@ -160,12 +171,13 @@ func _init(road_map: WildsRoadMap) -> void:
 
 	_plant_trees()
 	_kept.assign(layout.houses + layout.yards)
+	_plant_copses()
 
 
 ## Os caminhos em volta da vila: abrem como terra batida, sem as lajes da boca das avenidas.
 static func add_paths(roads: WildsRoads) -> void:
-	roads.add_path(SOUTH_PATH, PATH_HALF)
-	roads.add_path(NORTH_PATH, PATH_HALF)
+	roads.add_footpath(SOUTH_PATH, PATH_HALF)
+	roads.add_footpath(NORTH_PATH, PATH_HALF)
 
 
 ## Põe no pedaço o que cai nele.
@@ -196,20 +208,29 @@ func is_kept(x: float, z: float, margin: float) -> bool:
 	)
 
 
-## Quanto o chão é terra batida: o pé das casas e as lavouras.
+## Quanto o chão é terra batida: o pé das casas.
 func earth_share(x: float, z: float) -> float:
 	var spot: Vector2 = Vector2(x, z)
-	var share: float = 0.0
+
+	return layout.earth_share(spot) if layout.place.core().has_point(spot) else 0.0
+
+
+## A cor do chão com as lavouras: de longe, sem as plantas, é ela que se vê.
+func painted(x: float, z: float, color: Color) -> Color:
+	var spot: Vector2 = Vector2(x, z)
 
 	if not layout.place.core().has_point(spot):
-		return 0.0
+		return color
 
-	share = layout.earth_share(spot)
+	for index in fields.size():
+		var away: float = fields[index].distance_to(spot)
 
-	for field in fields:
-		share = maxf(share, 0.7 * (1.0 - smoothstep(0.0, 1.6, field.distance_to(spot))))
+		if away < FIELD_EDGE:
+			var share: float = 1.0 - smoothstep(0.0, FIELD_EDGE, away)
 
-	return share
+			return color.lerp(FIELD_COLORS[_planted[index]], share)
+
+	return color
 
 
 func is_house_ground(x: float, z: float) -> bool:
@@ -252,6 +273,7 @@ func _sow_fields() -> void:
 			continue
 
 		fields.append(field)
+		_planted.append(entry[0])
 		layout.yards.append(field)
 		WildsVillageYards.plough(layout, field, entry[0])
 		layout.put_free(WildsPlaceParts.Part.SCARECROW, field.at(0.0, field.half.y), 0.0, 0.1)
@@ -275,3 +297,23 @@ func _plant_trees() -> void:
 				var spot: Vector2 = orchard[0] + (away + Vector2.ONE * 0.5) * ORCHARD_STEP
 
 				layout.plant_free(FRUIT[down % 2], spot, 1.0, 1.4)
+
+
+## Tufos de árvores em volta de tudo: onde a onda larga é alta nasce muita, nas outras partes nada.
+func _plant_copses() -> void:
+	var walls: Rect2 = WildsClearing.HUB_CITY_FOOTPRINT.merge(WildsClearing.HUB_FARM_FOOTPRINT)
+	var band: Rect2 = walls.grow(COPSE_BAND.y)
+
+	for _try in COPSE_TRIES:
+		var spot: Vector2 = Vector2(
+			layout.random.randf_range(band.position.x, band.end.x),
+			layout.random.randf_range(band.position.y, band.end.y)
+		)
+		var size: float = layout.random.randf_range(0.85, 1.4)
+		var kind: int = layout.random.randi() % TREE_KINDS.size()
+
+		if walls.grow(COPSE_BAND.x).has_point(spot) or is_kept(spot.x, spot.y, 1.5):
+			continue
+
+		if sin(spot.x * 0.061 + 1.0) + cos(spot.y * 0.057 + spot.x * 0.02) > 0.35:
+			layout.plant_free(TREE_KINDS[kind], spot, size, 2.6)

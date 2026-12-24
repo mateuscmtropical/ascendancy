@@ -13,7 +13,7 @@ const GATE_TAPER_LENGTH: float = 24.0
 const END_FADE_LENGTH: float = 20.0
 const EDGE_BLEND_WIDTH: float = 2.0
 ## O caminho começa a contar daqui: passa das lajes da boca (paving_until no shader do chão).
-const PATH_ALONG: float = 40.0
+const FOOTPATH_ALONG: float = 40.0
 ## Participação mínima de estrada no vértice para o WildsGrass não plantar grama ali.
 const GRASS_THRESHOLD: float = 0.25
 const SMOOTH_PASSES: int = 2
@@ -112,7 +112,7 @@ func add_road(
 
 
 ## Caminho a pé: a mesma largura do começo ao fim, de terra desde o primeiro passo.
-func add_path(control_points: PackedVector2Array, half_width: float) -> void:
+func add_footpath(control_points: PackedVector2Array, half_width: float) -> void:
 	var first: int = _from.size()
 
 	add_road(control_points, half_width)
@@ -122,7 +122,7 @@ func add_path(control_points: PackedVector2Array, half_width: float) -> void:
 		_half_to[segment] = half_width
 		_fade_to[segment] = 1.0
 		_fade_from[segment] = 1.0
-		_along_from[segment] += PATH_ALONG
+		_along_from[segment] += FOOTPATH_ALONG
 
 
 ## 0 fora da estrada, 1 no miolo da pista, transição suave nas bordas e na ponta final.

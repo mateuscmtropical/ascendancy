@@ -250,6 +250,9 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 
 	color.a = 0.0
 
+	if terrain.clearing != null and terrain.clearing.outskirts != null:
+		color = terrain.clearing.outskirts.painted(x, z, color)
+
 	if WestfoldSite.is_near(x, z) and WestfoldSite.is_on(terrain.floor_index, terrain.clearing):
 		return WestfoldSite.painted(x, z, color)
 
