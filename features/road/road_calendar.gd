@@ -5,7 +5,7 @@ extends RefCounted
 ## longe de casa. É só conta, igual para todo jogador. O que o jogador decidiu fica guardado por
 ## encontro (outcomes) e vai para o disco (RoadLedger). Números do Claude, dono não escolheu.
 
-enum Kind { AMBUSH, TOLL, SPLINTER }
+enum Kind { AMBUSH, TOLL, SPLINTER, GETAWAY }
 
 const STRETCH: float = 1300.0
 const LEAST_ROAD: float = 700.0
@@ -16,11 +16,19 @@ const SHIFTS_KEPT: int = 3
 ## O encontro fica nesta parte do meio do trecho.
 const INNER: Vector2 = Vector2(0.18, 0.82)
 const TRIES: int = 6
-const NEEDED: Dictionary[Kind, float] = {Kind.AMBUSH: 4.5, Kind.TOLL: 4.0, Kind.SPLINTER: 3.0}
+const NEEDED: Dictionary[Kind, float] = {
+	Kind.AMBUSH: 4.5, Kind.TOLL: 4.0, Kind.SPLINTER: 3.0, Kind.GETAWAY: 3.0
+}
+## Os três primeiros se revezam em toda parte; no leste, uma emboscada em cada duas vira a carroça
+## roubada (RoadGetaway).
+const TURNS: int = 3
 const SAVED: StringName = &"saved"
 const PAID: StringName = &"paid"
 const BEATEN: StringName = &"beaten"
 const TAKEN: StringName = &"taken"
+const LOST: StringName = &"lost"
+## Vencidos tantos pedágios, ninguém mais cobra nas estradas do andar (missão The Toll).
+const TOLLS_TO_BREAK: int = 2
 
 
 ## Um encontro marcado.
@@ -30,7 +38,7 @@ class Meeting:
 	var kind: Kind
 	var line: RoadLine
 	var travelled: float
-	## No meio da pista (pedágio) ou ao lado dela (os outros).
+	## No meio da pista (pedágio e carroça roubada) ou ao lado dela (os outros).
 	var spot: Vector2
 
 	func id() -> String:
@@ -40,6 +48,8 @@ class Meeting:
 var ground: RoadGround
 ## Encontro -> o que o jogador fez dele.
 var outcomes: Dictionary[String, StringName] = {}
+## Pedágios vencidos na luta, em todas as sessões.
+var tolls_beaten: int = 0
 ## Segundos de estrada vividos antes desta sessão, em dias inteiros (RoadLedger).
 var days_before: float = 0.0
 
@@ -68,7 +78,7 @@ func shift_of(stretch: int, clock: float) -> int:
 
 
 static func kind_of(stretch: int, shift: int) -> Kind:
-	return posmod(stretch + shift, Kind.size()) as Kind
+	return posmod(stretch + shift, TURNS) as Kind
 
 
 ## Os trechos que passam a menos de `reach` de spot.
@@ -95,6 +105,10 @@ func meeting(stretch: int, shift: int) -> Meeting:
 		_meetings[id] = _place(stretch, shift)
 
 	return _meetings[id]
+
+
+func are_tolls_broken() -> bool:
+	return tolls_beaten >= TOLLS_TO_BREAK
 
 
 func outcome_of(met: Meeting) -> StringName:
@@ -132,11 +146,14 @@ func _place(stretch: int, shift: int) -> Meeting:
 	if met.kind == Kind.TOLL and line.half >= WildsTrails.BARROW_HALF:
 		met.kind = Kind.AMBUSH
 
+	if met.kind == Kind.AMBUSH and _is_getaway(stretch, shift):
+		met.kind = Kind.GETAWAY
+
 	for _try in TRIES:
 		var share: float = dice.randf_range(INNER.x, INNER.y)
 		var travelled: float = _stretches[stretch][1] + _stretches[stretch][2] * share
 
-		if met.kind == Kind.TOLL:
+		if met.kind in [Kind.TOLL, Kind.GETAWAY]:
 			met.travelled = travelled
 			met.spot = line.point_at(travelled)
 
@@ -152,3 +169,15 @@ func _place(stretch: int, shift: int) -> Meeting:
 				return met
 
 	return null
+
+
+## Estrada do leste, longe do caminho da Old Barrow, numa volta sim e outra não.
+func _is_getaway(stretch: int, shift: int) -> bool:
+	var line: RoadLine = _stretches[stretch][0]
+	var middle: float = _stretches[stretch][1] + _stretches[stretch][2] * 0.5
+
+	return (
+		line.half < WildsTrails.BARROW_HALF
+		and line.point_at(middle).x > 0.0
+		and posmod(floori(float(stretch + shift) / TURNS), 2) == 1
+	)

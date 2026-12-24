@@ -55,6 +55,7 @@ var anchorfoot: Anchorfoot
 var spirewick: Spirewick
 ## O Grande Lago, com a barca e a ilha; também só no andar 1.
 var drowned_link: DrownedLink
+var roc_country: RocCountry
 ## As garças que levam a um segredo, de noite.
 var heron_trails: HeronTrails
 ## Os postos de vigia; o do norte é o do capitão da missão dos três fogos.
@@ -63,6 +64,12 @@ var north_post: WatchPost
 
 ## O aqueduto dela pelo campo, até a nascente na serra.
 var arches: ArchesView
+
+## O chafariz do largo da vila do leste, que a água deles enche.
+var eastwater: EastwaterWell
+
+## O carreteiro que os pedágios pararam, fora da porta de Eastwater.
+var carter: StuckCarter
 
 ## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
 var dungeons: Array[Dungeon] = []
@@ -123,6 +130,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_glasshaven()
 	_open_spirewick()
 	_open_lake()
+	_open_link_towers()
 	_open_posts()
 	_open_creatures(world_seed)
 	_open_camps()
@@ -310,6 +318,7 @@ func _open_westfold(floor_index: int) -> void:
 	pens.append_array(westfold.beast_pens(ground_at))
 	anchorfoot = Anchorfoot.new(streamer.terrain.height_at, day_night, player)
 	add_child(anchorfoot)
+	add_child(OathRow.new(streamer.terrain.height_at, day_night, player))
 
 
 ## Também antes dos bichos: há bandidos e Linkmites nos Arcos Longos.
@@ -318,12 +327,30 @@ func _open_glasshaven() -> void:
 
 	if place != null:
 		glasshaven = Glasshaven.new(place, day_night, player)
+		glasshaven.gutters.storm = storm
 		add_child(glasshaven)
 
 	if place != null and _ground_clearing.trails != null:
 		arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
 		add_child(arches)
 		pens.append_array(ArchesFinds.pens(arches.beacon, ground_at))
+		_open_eastwater()
+
+
+func _open_eastwater() -> void:
+	var place: WildsPlace = EastwaterWell.place_among(_ground_clearing.pads.places)
+
+	if place == null:
+		return
+
+	eastwater = EastwaterWell.new(place, streamer.terrain.height_at, day_night, player)
+	add_child(eastwater)
+	carter = StuckCarter.new(place, streamer.terrain.height_at, player)
+	add_child(carter)
+	arches.water.arrived.connect(eastwater.fill)
+
+	if arches.water.has_arrived():
+		eastwater.fill(true)
 
 
 func _open_lake() -> void:
@@ -332,6 +359,13 @@ func _open_lake() -> void:
 		add_child(drowned_link)
 		heron_trails = HeronTrails.new(streamer.terrain.height_at, day_night, player)
 		add_child(heron_trails)
+
+
+## As elo-torres e a Tower Roc, só no andar do Grande Lago.
+func _open_link_towers() -> void:
+	if DrownedLink.is_on(streamer.terrain):
+		roc_country = RocCountry.new(day_night, player)
+		add_child(roc_country)
 
 
 func _open_spirewick() -> void:

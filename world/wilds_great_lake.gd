@@ -96,6 +96,26 @@ static func is_kept(x: float, z: float, margin: float) -> bool:
 
 ## Triângulos (pontos de três em três, no mundo) da superfície que caem dentro de area.
 func surface_in(area: Rect2) -> PackedVector2Array:
+	var dry: Rect2 = BossGround.dry_in(area)
+	var triangles: PackedVector2Array = PackedVector2Array()
+
+	if not dry.has_area():
+		return _surface_of(area)
+
+	# Em volta do buraco: a faixa do norte, a do sul e as duas dos lados.
+	for part: Rect2 in [
+		Rect2(area.position, Vector2(area.size.x, dry.position.y - area.position.y)),
+		Rect2(area.position.x, dry.end.y, area.size.x, area.end.y - dry.end.y),
+		Rect2(area.position.x, dry.position.y, dry.position.x - area.position.x, dry.size.y),
+		Rect2(dry.end.x, dry.position.y, area.end.x - dry.end.x, dry.size.y),
+	]:
+		if part.has_area():
+			triangles.append_array(_surface_of(part))
+
+	return triangles
+
+
+func _surface_of(area: Rect2) -> PackedVector2Array:
 	var nearest: Vector2 = CENTER.clamp(area.position, area.end)
 	var circle: PackedVector2Array = PackedVector2Array()
 	var square: PackedVector2Array = PackedVector2Array(

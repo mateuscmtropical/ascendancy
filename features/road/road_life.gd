@@ -46,6 +46,10 @@ func _ready() -> void:
 	add_child(BarrowWelcome.new(barrow, ground, listener))
 	add_child(_stands)
 
+	for beaten in calendar.tolls_beaten:
+		# O caderno das missões entra na cena depois das estradas.
+		_tell_the_quest.call_deferred()
+
 
 ## O jogo fechou: guarda a hora das estradas de quem já decidiu algo nelas.
 func _exit_tree() -> void:
@@ -101,6 +105,7 @@ func look_around(clock: float) -> void:
 ## "Restaurar mundo": as estradas esquecem o que o jogador fez, e os encontros recomeçam.
 func restore() -> void:
 	calendar.outcomes.clear()
+	calendar.tolls_beaten = 0
 	RoadLedger.save(calendar, barrow.clock.call())
 	_stands.close_all()
 
@@ -149,8 +154,18 @@ func _wake_of(met: RoadCalendar.Meeting) -> float:
 	return SPLINTER_WAKE if met.kind == RoadCalendar.Kind.SPLINTER else MEETING_WAKE
 
 
-func _keep(_outcome: StringName) -> void:
+## Pedágio vencido conta para a missão do carreteiro (QuestCatalog.Quest.TOLL), pedida ou não.
+func _keep(outcome: StringName) -> void:
+	if outcome == RoadCalendar.BEATEN:
+		calendar.tolls_beaten += 1
+		_tell_the_quest()
+
 	RoadLedger.save(calendar, barrow.clock.call())
+
+
+func _tell_the_quest() -> void:
+	if is_inside_tree():
+		get_tree().call_group(QuestLog.GROUP, &"achieve", QuestCatalog.Quest.TOLL)
 
 
 func _look_at_meeting(met: RoadCalendar.Meeting, here: Vector2) -> void:
@@ -161,12 +176,17 @@ func _look_at_meeting(met: RoadCalendar.Meeting, here: Vector2) -> void:
 	if met.kind == RoadCalendar.Kind.AMBUSH and calendar.outcome_of(met) == RoadCalendar.SAVED:
 		return
 
+	if met.kind == RoadCalendar.Kind.TOLL and calendar.are_tolls_broken():
+		_leave_posts(met)
+
+		return
+
 	if barrow.whereabouts().distance_to(met.spot) < BARROW_ROOM:
 		return
 
 	var meeting: RoadMeeting = RoadMeeting.of(met)
 
-	if met.kind != RoadCalendar.Kind.TOLL:
+	if met.kind in [RoadCalendar.Kind.AMBUSH, RoadCalendar.Kind.SPLINTER]:
 		met.spot = ground.clear_spot(met.spot, RoadCalendar.NEEDED[met.kind])
 
 	meeting.met = met
@@ -176,6 +196,20 @@ func _look_at_meeting(met: RoadCalendar.Meeting, here: Vector2) -> void:
 	meeting.decided.connect(_keep)
 	_meetings[met.id()] = meeting
 	add_child(meeting)
+
+
+## Os pedágios acabaram: dos que haveria sobram os dois mourões, sem a vara.
+func _leave_posts(met: RoadCalendar.Meeting) -> void:
+	if _wrecks.has(met.id()):
+		return
+
+	var way: Vector2 = met.line.heading_at(met.travelled)
+	var posts: Node3D = RoadGoods.piece(
+		"toll_posts", Transform3D(Basis(Vector3.UP, atan2(way.x, way.y)), ground.at(met.spot))
+	)
+
+	add_child(posts)
+	_wrecks[met.id()] = posts
 
 
 ## Ninguém ajudou o carroceiro do turno que passou: sobrou a carroça queimada.

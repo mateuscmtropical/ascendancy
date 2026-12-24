@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import numpy as np  # noqa: E402
 
+import arches_sluice as sluice  # noqa: E402
 import haven_alleys as alleys  # noqa: E402
 import haven_arches as arches  # noqa: E402
 import haven_buildings as houses  # noqa: E402
@@ -36,7 +37,7 @@ from haven_mesh import OUTPUT_DIR, Mesh  # noqa: E402
 SMALL = {**alleys.WALL_PIECES, **crafts.CRAFT_PIECES, **yards.HOME_PIECES, **trees.TREES}
 REPEATED = {**arches.PIECES, **ruins.PIECES, **towers.PIECES, **towers.FAR_SHAPES, **shops.PIECES, **SMALL}
 # Drawn once too, but with a collision of their own; the game knows where they stand and where their fires burn.
-TOWERS = towers.TOWERS
+TOWERS = {**towers.TOWERS, **sluice.PIECES}
 TOWER_AT = (16.6, 35.4, 5.0)
 ARCH_AT = plan.mark(7.4, 61.4)
 

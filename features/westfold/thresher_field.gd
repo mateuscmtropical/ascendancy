@@ -42,9 +42,16 @@ static func posts() -> Array[Vector2]:
 	if _posts.is_empty():
 		_posts = WestfoldSite.plot_centers(WestfoldSite.Crop.WHEAT, ROOM)
 		_posts.append_array(WestfoldSite.plot_centers(WestfoldSite.Crop.PALE, ROOM))
-		_posts = _posts.slice(0, COUNT)
+		_posts = _posts.slice(0, COUNT + 1)
 
-	return _posts
+	return _posts.slice(0, COUNT)
+
+
+## A cruz seguinte à do último: a do espantalho que não é bicho (StrayScarecrow).
+static func spare_post() -> Vector2:
+	posts()
+
+	return _posts[COUNT]
 
 
 ## Todos olham para a estrada: é de lá que vêm os corvos, dizem na vila.

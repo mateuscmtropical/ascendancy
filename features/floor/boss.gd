@@ -261,7 +261,7 @@ func _wait(_delta: float) -> void:
 
 
 func _rise(delta: float) -> void:
-	_track(delta)
+	_track(delta if _clock >= _info.get("rise_turns", 0.0) else 0.0)
 
 	if _clock >= RISE_SECONDS:
 		_enter(State.CHASE)
