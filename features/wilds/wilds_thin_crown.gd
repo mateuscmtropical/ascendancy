@@ -159,7 +159,7 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 		if use == Use.SHADOW and keep_one_in > 1 and _outlines_of(material).size() > 0:
 			lods = _cut_leaves(arrays, _outlines_of(material))
 			material = _solid(material)
-		elif keep_one_in > 1 and WildsLeafOutlines.CARD_BY_TEXTURE.has(_texture_of(material)):
+		elif keep_one_in > 1:
 			_square_cards(arrays, WildsLeafOutlines.CARD_BY_TEXTURE[_texture_of(material)])
 
 		thin.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
@@ -170,7 +170,11 @@ static func _thinned(mesh: Mesh, use: Use) -> Mesh:
 
 ## De quantos em quantos cartões a superfície fica com um (1 = não é copa de cartões ou já é rala).
 static func _keep_one_in(material: Material, arrays: Array, layers: float) -> int:
-	if not _is_cut_by_alpha(material):
+	# O pinheiro é de ramos, não de cartões soltos: raleado, cada ramo perderia a ponta.
+	if (
+		not _is_cut_by_alpha(material)
+		or not WildsLeafOutlines.CARD_BY_TEXTURE.has(_texture_of(material))
+	):
 		return 1
 
 	return maxi(floori(_layers_of(arrays) / layers), 1)

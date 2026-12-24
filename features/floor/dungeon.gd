@@ -60,7 +60,7 @@ var _body: StaticBody3D = StaticBody3D.new()
 ## plan: outra planta no lugar da do catálogo (testes de planta nova).
 static func make(place: WildsPlace, plan: GDScript = null) -> Dungeon:
 	var layout: GDScript = plan if plan != null else DungeonCatalog.BY_BOSS[place.boss_id]["plan"]
-	var dungeon: Dungeon = KeepDungeon.new() if layout == ArmorKeepPlan else Dungeon.new()
+	var dungeon: Dungeon = _kind_of(layout)
 	var origin: Vector2 = DungeonCatalog.origin_of(place.boss_id, place.center)
 
 	dungeon.boss_id = place.boss_id
@@ -71,6 +71,13 @@ static func make(place: WildsPlace, plan: GDScript = null) -> Dungeon:
 	dungeon._build()
 
 	return dungeon
+
+
+static func _kind_of(layout: GDScript) -> Dungeon:
+	if layout == ArmorKeepPlan:
+		return KeepDungeon.new()
+
+	return CaveDungeon.new() if layout.get_script_constant_map().has("CAVE") else Dungeon.new()
 
 
 ## O meio da arena no mundo (chame com o lugar já na cena).
@@ -121,6 +128,7 @@ func _build() -> void:
 	_mark("ArenaCenter", _plan.ARENA_CENTER)
 	_mark("ArenaFogDoor", _plan.FOG_DOOR_SPOT)
 	gate = DungeonGate.make(_kit, _plan.GATE_SPOT, _plan.LEVER_SPOT, _plan.GATE_RISE)
+	gate.turn_bars(constants.get("GATE_TURN", 0.0))
 	add_child(gate)
 	chest = DungeonChest.make(_kit)
 	chest.position = _plan.CHEST_SPOT

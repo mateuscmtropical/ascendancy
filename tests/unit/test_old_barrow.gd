@@ -62,6 +62,7 @@ func test_a_planted_foot_never_slides() -> void:
 
 	for _tick in 600:
 		_clock += TICK
+		_come_near()
 		_barrow._physics_process(TICK)
 
 		for leg: BarrowGait.Leg in BarrowGait.HIPS:
@@ -132,13 +133,55 @@ func test_whoever_stands_on_her_back_is_carried() -> void:
 	assert_true(_barrow.is_aboard(_rider.global_position))
 
 
+## Quem espera no meio da pista não fica preso: ela o empurra para o lado enquanto deita.
+func test_whoever_waits_under_her_is_pushed_out_as_she_lies_down() -> void:
+	var on_her: Vector3
+
+	add_child_autofree(_floor())
+	_clock = BarrowTimetable.HOME_TIME * DAY_SECONDS + 0.1
+	_barrow.settle()
+	_rider.global_position = _barrow.body.hull.global_transform * Vector3(0.6, 0.0, 1.0)
+	_rider.global_position.y = 0.05
+	await wait_physics_frames(2)
+	await _ride(int(BarrowTimetable.SIT_SECONDS * 60.0) + 30)
+	on_her = _on_her(_rider.global_position)
+
+	assert_almost_eq(_barrow.moment.sit, 1.0, 0.01, "deitada")
+	assert_gt(absf(on_her.x), BarrowRoom.UNDER.x - 0.6, "saiu de baixo")
+	assert_almost_eq(_rider.global_position.y, 0.0, 0.1, "em pé no chão")
+	assert_false(_rider.test_move(_rider.global_transform, Vector3.UP * 0.5), "com espaço")
+
+
+func test_a_landing_foot_shoves_whoever_is_in_its_way() -> void:
+	var worst: float = INF
+
+	add_child_autofree(_floor())
+	_clock = START + 260.0
+	_barrow.settle()
+	_rider.global_position = _foot_ahead(BarrowGait.Leg.LEFT_FRONT)
+	await wait_physics_frames(2)
+
+	for _tick in 240:
+		await _ride(1)
+
+		for leg: BarrowGait.Leg in BarrowGait.HIPS:
+			var away: Vector3 = _rider.global_position - _barrow.body.soles[leg]
+
+			worst = minf(worst, Vector2(away.x, away.z).length())
+
+	assert_gt(worst, 1.7, "nunca dentro de uma pata")
+	assert_almost_eq(_rider.global_position.y, 0.0, 0.1, "em pé no chão")
+
+
 func test_the_tail_is_a_ramp_only_while_she_lies_down() -> void:
 	var ramp: CollisionShape3D = _barrow.body._ramp
 
 	_clock = START + 60.0
+	_come_near()
 	_barrow._physics_process(TICK)
 	assert_false(ramp.disabled)
 	_clock = START + 400.0
+	_come_near()
 	_barrow._physics_process(TICK)
 	assert_true(ramp.disabled)
 
@@ -197,6 +240,31 @@ func test_the_halt_signs_stay_when_she_is_too_far_to_see() -> void:
 	assert_true(halts.is_visible_in_tree())
 
 
+func test_out_of_sight_she_leaves_no_solid_body_on_the_road() -> void:
+	var hull: BarrowHide = _barrow.body.hull
+	var at: Vector3 = hull.global_transform * Vector3(0.0, 30.0, 0.0)
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		at, at + Vector3.DOWN * 60.0
+	)
+
+	await wait_physics_frames(3)
+	assert_false(_barrow.get_world_3d().direct_space_state.intersect_ray(ray).is_empty())
+	_rider.global_position = hull.global_position + Vector3(9000.0, 0.0, 0.0)
+	await wait_physics_frames(3)
+	assert_true(_barrow.get_world_3d().direct_space_state.intersect_ray(ray).is_empty())
+
+
+func test_the_stalls_of_her_fair_stop_the_hero() -> void:
+	var stall: Vector3 = _barrow.fair.to_global(Vector3(3.7, 18.0, -1.6))
+	var query: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+
+	query.position = stall
+	query.collision_mask = _rider.collision_mask
+	await wait_physics_frames(2)
+	query.position = _barrow.fair.to_global(Vector3(3.7, 18.0, -1.6))
+	assert_false(_barrow.get_world_3d().direct_space_state.intersect_point(query).is_empty())
+
+
 func test_the_peddler_and_the_keeper_ride_with_her() -> void:
 	var keeper: String = QuestCatalog.QUESTS[QuestCatalog.Quest.STOWAWAYS]["npc"]
 	var peddler: String = ShopCatalog.SHOPS[ShopCatalog.Shop.PEDDLER]["keeper"]
@@ -215,11 +283,35 @@ func test_a_blow_on_her_side_makes_her_groan_once() -> void:
 	assert_gt(_barrow._groan_wait, 0.0)
 
 
+## O herói vai junto, de longe do casco: ela só muda de pose a cada quadro com ele perto.
+func _come_near() -> void:
+	var here: Vector2 = _barrow.whereabouts()
+
+	_rider.global_position = Vector3(here.x + 60.0, 0.0, here.y)
+
+
 func _foot_spot(leg: BarrowGait.Leg, travelled: float, stride: float) -> Vector2:
 	var step: Vector2 = BarrowGait.step_at(leg, travelled, stride)
 	var here: Vector2 = _barrow.road.point_at(BarrowGait.plant_at(leg, step.x, stride))
 
 	return here.lerp(_barrow.road.point_at(BarrowGait.plant_at(leg, step.x + 1.0, stride)), step.y)
+
+
+## Onde a pata vai pousar a seguir.
+func _foot_ahead(leg: BarrowGait.Leg) -> Vector3:
+	var step: float = BarrowGait.step_at(leg, _barrow.moment.travelled, _barrow.body.stride).x
+
+	return (_barrow._sole_at(leg, step + 1.0) as Transform3D).origin + Vector3.UP * 0.05
+
+
+static func _floor() -> StaticBody3D:
+	var ground: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+
+	return ground
 
 
 func _run_raid(seconds: float, is_aboard: bool) -> void:
@@ -249,3 +341,25 @@ static func _capsule() -> CollisionShape3D:
 	shape.position = Vector3.UP * 0.85
 
 	return shape
+
+
+func test_ticks_hang_from_her_belly_while_she_walks_and_drop_on_who_goes_under() -> void:
+	var tick: Creature
+	var mind: ShelltickTactics
+	var hull: Transform3D
+
+	_clock = START + 260.0
+	_come_near()
+	_barrow._physics_process(TICK)
+	assert_not_null(_barrow.ticks.riders, "ela pegou os do trecho")
+	tick = _barrow.ticks.riders.ticks()[0]
+	mind = tick.tactics as ShelltickTactics
+	_barrow.ticks.riders._physics_process(TICK)
+	hull = _barrow.body.hull.global_transform
+	assert_almost_eq(
+		tick.global_position.distance_to(hull * BarrowTicks.SEATS[0] * Vector3(1, 0, 1)), 0.0, 0.3
+	)
+	assert_gt(mind.perch, ShelltickTactics.CEILING.x, "alto o bastante para se passar embaixo")
+	_rider.global_position = tick.global_position + Vector3(0.8, 0.0, 0.0)
+	await wait_seconds(0.3)
+	assert_eq(mind.step, ShelltickTactics.Step.DROP)

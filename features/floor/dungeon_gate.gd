@@ -35,6 +35,11 @@ static func make(
 	return gate
 
 
+## Vira as barras para um corredor que não corre ao longo de z (graus).
+func turn_bars(turn: float) -> void:
+	_bars.rotation_degrees.y = turn
+
+
 func is_open() -> bool:
 	return lever.is_used
 

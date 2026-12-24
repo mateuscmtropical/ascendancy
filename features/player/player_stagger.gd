@@ -61,14 +61,14 @@ func is_staggered() -> bool:
 
 ## The raised shield held a blow that travels along blow_direction.
 func hold(blow_direction: Vector3) -> void:
+	var spot: Vector3 = model.global_transform * GUARD_SPARK_SPOT
 	var flat: Vector3 = Vector3(blow_direction.x, 0.0, blow_direction.z).normalized()
 	var has_other_owner: bool = dodge.is_rolling() or player.is_riding() or player.is_flying
 
 	HitStop.stop(get_tree(), GUARD_HIT_STOP_SECONDS)
 	camera.shake(GUARD_SHAKE)
-	HitSparks.burst(
-		player.get_parent(), model.global_transform * GUARD_SPARK_SPOT, blow_direction, true
-	)
+	HitSparks.burst(player.get_parent(), spot, blow_direction, true)
+	BlowSounds.play(player.get_parent(), BlowSounds.GUARD, spot, BlowSounds.GUARD_VOLUME_DB)
 
 	if has_other_owner or _seconds_left > 0.0 or flat.is_zero_approx():
 		return
@@ -96,6 +96,12 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	HitStop.stop(get_tree(), HIT_STOP_SECONDS)
 	camera.shake(HEAVY_SHAKE if is_heavy else LIGHT_SHAKE)
 	flash.flash(is_heavy)
+	BlowSounds.play(
+		player.get_parent(),
+		BlowSounds.CUT_HEAVY if is_heavy else BlowSounds.BLUNT_FLESH,
+		player.global_position + Vector3.UP,
+		BlowSounds.HERO_HURT_VOLUME_DB
+	)
 	staggered.emit(is_heavy)
 
 	if has_other_owner:

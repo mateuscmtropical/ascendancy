@@ -20,6 +20,9 @@ extends Node3D
 ## mortos também, sem esperar RESPAWN_SECONDS (dono, 21/12: tudo no mundo volta, para testar de
 ## novo), mas nada nasce nem some à vista: só a RESPAWN_MIN_DISTANCE ou mais do jogador.
 
+## The leader of a bandit camp (CampBands) fell, at the site he keeps.
+signal chief_fell(site: Site)
+
 
 ## Um lugar de bando: espécie, centro, se leva líder forte, quem está vivo e quando pode voltar.
 class Site:
@@ -28,6 +31,9 @@ class Site:
 	var has_leader: bool = false
 	## Lugar extra que só acorda de noite.
 	var is_night_only: bool = false
+	## Quantos são, de dia e de noite (0, sorteado), e até onde do meio cada um nasce.
+	var headcount: int = 0
+	var spread: float = GROUP_SPREAD
 	var members: Array[Creature] = []
 	## Quantos do bando ainda vão nascer (um por quadro) e em que altura de chão.
 	var unborn: int = 0
@@ -82,10 +88,15 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.PIG: Vector2i(2, 4),
 	Creature.Species.ZEBRA: Vector2i(3, 5),
 	Creature.Species.LIVING_ARMOR: Vector2i(2, 3),
+	Creature.Species.THRESHER: Vector2i(1, 1),
+	Creature.Species.LINKMITE: Vector2i(3, 4),
+	Creature.Species.SHELLTICK: Vector2i(2, 3),
+	Creature.Species.BANDIT_CHIEF: Vector2i(1, 1),
 }
-## Líder mais forte que acompanha os bandos da espécie, menos no local mais perto da vila.
+## Líder mais forte que acompanha o bando de um lugar com has_leader.
 const LEADER_BY_SPECIES: Dictionary[Creature.Species, Creature.Species] = {
 	Creature.Species.SLIME: Creature.Species.SLIME_BRUTE,
+	Creature.Species.BANDIT: Creature.Species.BANDIT_CHIEF,
 }
 ## Os lugares extras só acordam com a noite pelo menos assim fechada (0 dia, 1 noite).
 const NIGHT_SITE_THRESHOLD: float = 0.5
@@ -124,6 +135,8 @@ var day_night: DayNightCycle
 
 var _sites: Array[Site] = []
 var _sites_by_cell: Dictionary[Vector2i, Array] = {}
+## CreaturePen.band -> os vivos dele, de todos os cercados com esse nome.
+var _bands: Dictionary[String, Array] = {}
 ## Os lugares com bando vivo.
 var _awake: Array[Site] = []
 ## Quantos de _sites, do começo, são dos anéis da vila (o resto é do andar inteiro).
@@ -166,10 +179,25 @@ func place_sites(world_seed: int) -> void:
 
 	random.seed = world_seed
 	_sites = CreatureRingSites.new(random, clearing, is_water).place(day_night != null)
+	_sites = _sites.filter(_is_free)
 	_ring_site_count = _sites.size()
-	_sites.append_array(CreatureWildSites.place(FloorLayout.of_floor(1), random, _sites))
+	_sites.append_array(
+		CreatureWildSites.place(FloorLayout.of_floor(1), random, _sites).filter(_is_free)
+	)
 	_sites.append_array(pens.map(_site_of_pen))
 	use_sites(_sites)
+
+
+## Fora de Anchorfoot e dos lugares da beira da estrada, que só existem no
+## andar das estradas.
+func _is_free(site: Site) -> bool:
+	if clearing == null or clearing.trails == null:
+		return true
+
+	return not (
+		AnchorGround.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
+		or WaysidePlan.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
+	)
 
 
 ## Troca os lugares dos bandos por estes (os testes põem um só).
@@ -357,6 +385,8 @@ func _spawn_group(site: Site, distance: float) -> void:
 	var floor_of: Callable = ground if site.pen == null else site.pen.floor_at
 	var height: float = floor_of.call(site.spot.x, site.spot.z) if floor_of.is_valid() else 0.0
 
+	size = site.headcount if site.headcount > 0 else size
+
 	if is_nan(height):
 		return
 
@@ -389,7 +419,22 @@ func _hatch_one(site: Site) -> void:
 	site.unborn -= 1
 	creature = _spawn_one(site, site.unborn)
 	site.members.append(creature)
-	creature.group = site.members
+	creature.group = _band_with(creature, site)
+	TickRiders.infest(creature)
+
+
+## O bando em que creature entra: o do lugar dela ou o da sala, de vários cercados.
+func _band_with(creature: Creature, site: Site) -> Array[Creature]:
+	var band: Array[Creature] = []
+
+	if site.pen == null or site.pen.band.is_empty():
+		return site.members
+
+	band = _bands.get_or_add(site.pen.band, band)
+	band.assign(band.filter(is_instance_valid))
+	band.append(creature)
+
+	return band
 
 
 func _spawn_one(site: Site, index: int) -> Creature:
@@ -398,14 +443,12 @@ func _spawn_one(site: Site, index: int) -> Creature:
 	var member_species: Creature.Species = (
 		LEADER_BY_SPECIES[site.species] if is_leader else site.species
 	)
-	var offset: Vector3 = (
-		Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * GROUP_SPREAD
-	)
+	var offset: Vector3 = Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)) * site.spread
 
 	creature.species = member_species
 	creature.size = (
 		1.0
-		if member_species in CreatureStats.STATUES
+		if member_species in CreatureStats.ONE_SIZE
 		else randf_range(1.0 - SIZE_SPREAD, 1.0 + SIZE_SPREAD)
 	)
 	creature.is_archer = member_species == Creature.Species.GOBLIN and index < ARCHERS_PER_CAMP
@@ -462,6 +505,9 @@ func _send_away(site: Site) -> void:
 func _on_died(creature: Creature, site: Site) -> void:
 	_alive -= 1
 	site.members.erase(creature)
+
+	if creature.species == Creature.Species.BANDIT_CHIEF:
+		chief_fell.emit(site)
 
 	if site.members.is_empty() and site.unborn == 0:
 		site.back_at_seconds = _seconds + RESPAWN_SECONDS

@@ -1,0 +1,47 @@
+extends GutTest
+## As cavernas dos chefes ficam debaixo da terra: o chão do mundo passa por cima do teto delas em
+## toda parte, menos na boca. Onde ele desce, a encosta atravessa a sala por dentro.
+
+## Da boca para dentro até aqui (m) a rocha da boca fica de fora mesmo.
+const MOUTH: float = 9.0
+## Terra que tem de sobrar em cima do teto.
+const COVER: float = 0.3
+const CELL: float = 6.0
+
+
+func test_the_ground_never_cuts_through_a_cave() -> void:
+	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, null)
+
+	for boss: StringName in DungeonCatalog.BY_BOSS:
+		var plan: Dictionary = DungeonCatalog.BY_BOSS[boss]["plan"].get_script_constant_map()
+
+		if plan.has("CAVE") and plan.has("GROUND"):
+			assert_eq(_bare_spots(terrain, plan), {}, "%s: [x, z] and how far it sticks out" % boss)
+
+
+## Pedaço de 6 m (na planta) -> quanto a rocha passa do chão do mundo ali.
+func _bare_spots(terrain: WildsTerrain, plan: Dictionary) -> Dictionary:
+	var ground: Dictionary = plan["GROUND"]
+	var inward: float = signf(plan["ARENA_CENTER"].z)
+	var skin: Node = load(plan["CAVE"]["skin"]).instantiate()
+	var found: Dictionary = {}
+
+	for piece: MeshInstance3D in skin.find_children("*", "MeshInstance3D", true, false):
+		for spot in piece.mesh.get_faces():
+			if spot.z * inward < MOUTH:
+				continue
+
+			var over: float = (
+				spot.y
+				+ COVER
+				+ ground["level"]
+				- terrain.height_at(ground["origin"].x + spot.x, ground["origin"].y + spot.z)
+			)
+			var cell: Vector2 = (Vector2(spot.x, spot.z) / CELL).round() * CELL
+
+			if over > found.get(cell, 0.0):
+				found[cell] = snappedf(over, 0.1)
+
+	skin.free()
+
+	return found

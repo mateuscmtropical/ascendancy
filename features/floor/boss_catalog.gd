@@ -19,20 +19,30 @@ extends RefCounted
 ##   segundos do último acerto até a emenda; link: quanto do começo o golpe pula quando é emendado
 ##   (o aviso dele nunca fica abaixo de meio segundo);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
+## clip: o clipe do golpe, se não tem o nome dele; breaks e chases: responde ao escudo erguido e a
+## quem rola (BossChain).
+## poses, os golpes em poses do corpo de bicho (PoseClips); throws e falls, no golpe, o que ele
+## solta no lugar (BossHazards);
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
-## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
-## magic_share, quanto da magia passa; set, a roupa que deixa além da arma;
-## jewel, o colar ou anel (Jewels); fora do comum de Boss,
-## poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa
-## corrente) e phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a
-## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
-## arma de cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
-## berserk (dano vezes damage até most, chance de seguir, espera, e a abertura sem fôlego
-## no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por segundo e quanto antes
-## do acerto para de virar (Boss); voice, os sons próprios. No golpe, with é a arma que ele pede e
-## draws a que fica nas mãos. level é o menor nível em que ele luta (HeroLevel.met_by).
+## guard_species, e clumsy, se o golpe dele pega neles também; outfit, a roupa e os clipes de quem
+## tem corpo de bandido (BossOutfit);
+## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
+## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
+## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; news,
+## o que a tela diz depois; sheen, a luz da borda do corpo (BossSheen); fora do
+## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase
+## -> golpes numa corrente), pace (fase -> ritmo dos golpes, BossTempo; no golpe, parte dele, e
+## steady para quem corre sempre no tempo escrito) e phase_shares (a vida em que começa cada fase
+## depois da primeira):
+## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
+## enquanto troca; arms, a arma de cada fase, e vows, como ele entra na fase (clip, seconds,
+## is_quiet: sem estouro); rage, o berserk (dano vezes damage até most, chance de seguir, espera, e
+## a abertura sem fôlego no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por
+## segundo e quanto antes do acerto para de virar (Boss); voice, os sons próprios. No golpe, with é
+## a arma que ele pede e draws a que fica nas mãos. level é o menor nível em que ele luta
+## (HeroLevel.met_by).
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
@@ -42,60 +52,30 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Grashnak, the Goblin King",
 		"level": 12,
-		"health": 3900.0,
+		"health": 3750.0,
 		"xp": 2400.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_goblin_king.glb",
+		"sheen": {"rim": Color(1.0, 0.72, 0.42), "strength": 0.55},
 		"size": 2.1,
 		"speed": Vector2(1.6, 4.6),
 		"magic_share": 0.7,
 		"phases": 2,
-		# Como o Illfang: dois guardas, que voltam uma vez na fase 2.
-		"guards": {1: 2, 2: 2},
+		# Como o Illfang, com guardas: um no começo, dois quando ele bate no escudo (fase 2).
+		"guards": {1: 1, 2: 2},
+		"clumsy": true,
 		"prize": &"crownsplitter",
 		"jewel": &"anel_rei",
 		"gives_key": true,
-		"moves":
-		{
-			&"cleaver_combo":
-			{
-				"strikes": [Vector4(0.7, 55.0, 3.2, 140.0), Vector4(1.3, 65.0, 3.2, 140.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 3.6),
-			},
-			&"held_chop":
-			{
-				"strikes": [Vector4(1.3, 98.0, 3.4, 60.0)],
-				"recover": 1.6,
-				"range": Vector2(0.0, 4.0),
-				"slams": true,
-			},
-			&"charge":
-			{
-				"strikes": [Vector4(1.0, 75.0, 2.4, 90.0)],
-				"steps": [Vector3(0.6, 1.0, 6.0)],
-				"recover": 1.2,
-				"range": Vector2(4.0, 8.0),
-			},
-			&"king_roar":
-			{
-				"strikes": [Vector4(1.1, 60.0, 4.5, 360.0)],
-				"recover": 1.3,
-				"range": Vector2(0.0, 4.0),
-				"phase": 2,
-				"slams": true,
-			},
-			&"throne_leap":
-			{
-				"strikes": [Vector4(1.2, 100.0, 3.8, 360.0)],
-				"steps": [Vector3(0.7, 1.2, 9.0)],
-				"hop": 3.0,
-				"recover": 1.5,
-				"range": Vector2(4.0, 10.0),
-				"phase": 2,
-				"slams": true,
-			},
-		},
+		"poses": "res://features/floor/moves/king_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": KingMoves.SOUNDS,
+		"pause": Vector2(0.4, 0.9),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.08, 2: 1.2},
+		"faces": PI,
+		"rise_turns": 1.3,
+		"moves": KingMoves.MOVES,
 	},
 	# Mais difícil (dono, 21/12); números do Claude a partir do Cavaleiro do Crisol, da Margit e do
 	# Artorias (docs/review/chefes_e_masmorras.md). Abaixo do Rei Goblin (ordem do dono): o ritmo,
@@ -121,7 +101,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"commit": 0.18,
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
-		"chain": {1: 2, 2: 3, 3: 5},
+		"chain": {1: 3, 2: 4, 3: 5},
 		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
 		"vows": {2: {"clip": &"Draw_Sword", "seconds": 2.2, "is_quiet": true}},
 		# Berserk (dono, 21/12: "ataca bastante e dá bastante dano"): cada corrente vai até o fim e
@@ -145,254 +125,147 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Mire, the Devouring Slime",
 		"level": 8,
-		"health": 1700.0,
+		"health": 2700.0,
 		"xp": 1300.0,
 		"species": Creature.Species.SLIME_BRUTE,
 		"trappings": "res://art/bosses/trappings_mire_slime.glb",
-		"size": 2.0,
-		"speed": Vector2(1.2, 3.4),
+		"poses": "res://features/floor/moves/mire_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": MireMoves.SOUNDS,
+		"sheen": {"rim": Color(0.62, 1.0, 0.5), "strength": 0.32, "is_gel": true},
+		"size": 1.4,
+		"speed": Vector2(1.4, 4.2),
 		"magic_share": 1.0,
 		"phases": 2,
+		"pause": Vector2(0.35, 0.8),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.08, 2: 1.2},
 		# Na fase 2 ele se divide: os pedaços são slimes comuns do andar.
-		"guards": {2: 3},
+		"guards": {2: 2},
 		"guard_species": Creature.Species.SLIME,
+		"clumsy": true,
 		"prize": &"mireglass",
-		"moves":
-		{
-			&"body_slam":
-			{
-				"strikes": [Vector4(1.1, 80.0, 3.4, 360.0)],
-				"steps": [Vector3(0.6, 1.1, 5.0)],
-				"hop": 2.0,
-				"recover": 1.5,
-				"range": Vector2(0.0, 6.0),
-				"slams": true,
-			},
-			&"tendril_lash":
-			{
-				"strikes": [Vector4(0.8, 50.0, 4.2, 120.0), Vector4(1.5, 50.0, 4.2, 120.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 4.4),
-			},
-			&"flood_wave":
-			{
-				"strikes": [Vector4(1.3, 70.0, 6.0, 360.0)],
-				"recover": 1.6,
-				"range": Vector2(0.0, 6.0),
-				"phase": 2,
-				"slams": true,
-			},
-		},
+		# Cresceu no poço onde o ferro da Corrente enferruja (andar1_completo.md, §8).
+		"spoils": {&"chain_iron": 8},
+		"moves": MireMoves.MOVES,
 	},
 	&"mini_island":
 	{
 		"name": "The Sunken Guardian",
 		"level": 7,
-		"health": 1250.0,
+		"health": 2150.0,
 		"xp": 900.0,
 		"species": Creature.Species.BANDIT,
 		"size": 1.4,
 		"speed": Vector2(1.2, 3.4),
 		"magic_share": 0.8,
-		"phases": 1,
+		"phases": 2,
+		"pause": Vector2(0.45, 1.0),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"prize": &"tidewarden",
 		"jewel": &"colar_lago",
 		"trappings": "res://art/bosses/trappings_sunken_guard.glb",
-		"outfit":
-		{
-			"weapon": "lanca",
-			"stone": true,
-			"clips":
-			{
-				&"stone_sweep": [["melee/Great_Horizontal", 10.0 / 30.0]],
-				&"spear_rush": [["melee/Great_Thrust_Long", 12.0 / 30.0]],
-				&"tide_stomp": [["melee/Great_Smash", 17.0 / 30.0]],
-			},
-		},
-		"moves":
-		{
-			&"stone_sweep":
-			{
-				"strikes": [Vector4(0.9, 55.0, 3.6, 180.0)],
-				"recover": 1.2,
-				"range": Vector2(0.0, 3.8),
-			},
-			&"spear_rush":
-			{
-				"strikes": [Vector4(0.95, 60.0, 3.0, 40.0)],
-				"steps": [Vector3(0.7, 0.95, 5.0)],
-				"recover": 1.2,
-				"range": Vector2(3.5, 7.5),
-			},
-			&"tide_stomp":
-			{
-				"strikes": [Vector4(1.2, 70.0, 4.0, 360.0)],
-				"recover": 1.6,
-				"range": Vector2(0.0, 3.6),
-				"slams": true,
-			},
-		},
+		"outfit": {"weapon": "lanca", "stone": true, "clips": GuardianMoves.CLIPS},
+		"moves": GuardianMoves.MOVES,
 	},
 	&"mini_east":
 	{
 		"name": "Varric, the Bandit Captain",
 		"level": 6,
-		"health": 1120.0,
+		"health": 1900.0,
 		"xp": 750.0,
 		"species": Creature.Species.BANDIT,
 		"size": 1.12,
 		"speed": Vector2(1.5, 5.0),
 		"magic_share": 1.0,
-		"phases": 1,
+		"phases": 2,
+		"pause": Vector2(0.35, 0.8),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"prize": &"captains_warrant",
+		# O ferro que ele vendia ao rei.
+		"spoils": {&"chain_iron": 4},
 		"trappings": "res://art/bosses/trappings_bandit_captain.glb",
 		"outfit":
 		{
 			"weapon": "espada_longa",
 			"wears": [&"sobretudo_couro", &"botas_couro", &"luvas_couro"],
-			"clips":
-			{
-				&"quick_cuts": [["melee/Slash_Diagonal", 0.27], ["melee/Slash_Horizontal", 0.23]],
-				&"dust_kick": [["combat/Kick_Front", 0.36]],
-				&"running_cut": [["melee/Run_Slash", 12.0 / 30.0]],
-			},
+			"clips": VarricMoves.CLIPS,
 		},
-		"moves":
-		{
-			&"quick_cuts":
-			{
-				"strikes": [Vector4(0.7, 35.0, 2.6, 130.0), Vector4(1.15, 40.0, 2.6, 130.0)],
-				"recover": 1.0,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"dust_kick":
-			{
-				"strikes": [Vector4(0.7, 25.0, 2.2, 70.0)],
-				"recover": 0.9,
-				"range": Vector2(0.0, 2.4),
-			},
-			&"running_cut":
-			{
-				"strikes": [Vector4(0.9, 60.0, 2.8, 90.0)],
-				"steps": [Vector3(0.6, 0.9, 5.0)],
-				"recover": 1.3,
-				"range": Vector2(3.0, 7.0),
-			},
-		},
+		"moves": VarricMoves.MOVES,
 	},
 	&"mini_north":
 	{
 		"name": "Frostmane, Alpha of the Pack",
 		"level": 5,
-		"health": 1000.0,
+		"health": 1700.0,
 		"xp": 600.0,
 		"species": Creature.Species.WOLF,
 		"trappings": "res://art/bosses/trappings_alpha_wolf.glb",
-		"size": 1.9,
-		"speed": Vector2(2.0, 7.0),
+		"poses": "res://features/floor/moves/frostmane_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": FrostmaneMoves.SOUNDS,
+		"sheen": {"rim": Color(0.62, 0.82, 1.0), "strength": 0.32},
+		"size": 2.6,
+		"speed": Vector2(1.9, 7.0),
 		"magic_share": 1.0,
-		"phases": 1,
-		"guards": {1: 2},
+		"phases": 2,
+		"pause": Vector2(0.3, 0.8),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
+		"guards": {2: 2},
 		"prize": &"alphas_fang",
 		"outfit": {"coat": [Color(1.0, 1.04, 1.12), Color(0.82, 0.86, 0.94)]},
-		"moves":
-		{
-			&"double_bite":
-			{
-				"strikes": [Vector4(0.7, 35.0, 2.6, 90.0), Vector4(1.2, 35.0, 2.6, 90.0)],
-				"recover": 1.0,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"pounce":
-			{
-				"strikes": [Vector4(0.9, 55.0, 2.4, 120.0)],
-				"steps": [Vector3(0.6, 0.9, 7.0)],
-				"hop": 1.4,
-				"recover": 1.3,
-				"range": Vector2(3.0, 9.0),
-			},
-			&"tail_whirl":
-			{
-				"strikes": [Vector4(0.8, 40.0, 2.8, 360.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 2.6),
-			},
-		},
+		"moves": FrostmaneMoves.MOVES,
 	},
 	&"mini_southwest":
 	{
 		"name": "Ironhide, the Elder Boar",
 		"level": 4,
-		"health": 920.0,
+		"health": 1650.0,
 		"xp": 480.0,
 		"species": Creature.Species.BOAR,
 		"trappings": "res://art/bosses/trappings_elder_boar.glb",
+		"sheen": {"rim": Color(0.9, 0.95, 1.0), "strength": 0.25},
 		"size": 1.9,
 		"speed": Vector2(1.6, 6.5),
 		"magic_share": 1.0,
-		"phases": 1,
+		"phases": 2,
+		"poses": "res://features/floor/moves/ironhide_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": IronhideMoves.SOUNDS,
+		"pause": Vector2(0.4, 0.9),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"prize": &"tuskbreaker",
-		"moves":
-		{
-			&"tusk_toss":
-			{
-				"strikes": [Vector4(0.75, 45.0, 2.8, 100.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"long_charge":
-			{
-				"strikes": [Vector4(1.3, 60.0, 2.6, 70.0)],
-				"steps": [Vector3(0.8, 1.3, 11.0)],
-				"recover": 1.8,
-				"range": Vector2(4.0, 12.0),
-			},
-			&"trample":
-			{
-				"strikes": [Vector4(1.1, 50.0, 3.2, 360.0)],
-				"recover": 1.3,
-				"range": Vector2(0.0, 3.0),
-				"slams": true,
-			},
-		},
+		# O elo pequeno preso na presa.
+		"spoils": {&"chain_iron": 3},
+		"moves": IronhideMoves.MOVES,
 	},
 	&"mini_south":
 	{
 		"name": "Grubnik, the Mine Foreman",
 		"level": 3,
-		"health": 820.0,
+		"health": 1500.0,
 		"xp": 350.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_mine_foreman.glb",
+		"poses": "res://features/floor/moves/foreman_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": ForemanMoves.SOUNDS,
 		"sheds_shield": true,
-		"size": 1.45,
-		"speed": Vector2(1.3, 4.2),
+		"sheen": {"rim": Color(1.0, 0.76, 0.48), "strength": 0.32},
+		"size": 1.5,
+		"speed": Vector2(1.3, 4.4),
 		"magic_share": 1.0,
-		"phases": 1,
+		"phases": 2,
+		"pause": Vector2(0.35, 0.8),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"prize": &"foremans_maul",
-		"moves":
-		{
-			&"pick_swing":
-			{
-				"strikes": [Vector4(0.8, 35.0, 2.6, 120.0)],
-				"recover": 1.2,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"pick_chop":
-			{
-				"strikes": [Vector4(1.2, 55.0, 2.8, 50.0)],
-				"recover": 1.7,
-				"range": Vector2(0.0, 3.2),
-				"slams": true,
-			},
-			&"rock_shove":
-			{
-				"strikes": [Vector4(1.0, 35.0, 2.4, 70.0)],
-				"steps": [Vector3(0.7, 1.0, 4.0)],
-				"recover": 1.3,
-				"range": Vector2(3.0, 6.0),
-			},
-		},
+		"news": "On him, a map of the hill. East of it, an X",
+		"moves": ForemanMoves.MOVES,
 	},
 }
 

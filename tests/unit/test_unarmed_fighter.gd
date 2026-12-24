@@ -65,7 +65,7 @@ func test_player_swing_is_heard_when_punching() -> void:
 	_press(&"attack_punch")
 	await wait_physics_frames(10)
 
-	assert_eq(swings.stream, PlayerController.SWING_SOUND_BY_ATTACK[UnarmedFighter.Attack.PUNCH])
+	assert_eq(swings.stream, BlowSounds.SWING_PUNCH)
 	assert_true(swings.playing, "the punch cuts the air")
 
 

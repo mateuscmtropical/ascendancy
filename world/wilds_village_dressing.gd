@@ -85,7 +85,9 @@ static func _fill_square(layout: WildsPlaceLayout) -> void:
 	var tree: Vector2 = layout.at(-6.5, -7.5)
 	var theme: Dictionary = WildsVillageTheme.of(layout.place)
 
-	layout.put(theme[&"monument"], monument, 0.0)
+	if theme.has(&"monument"):
+		layout.put(theme[&"monument"], monument, 0.0)
+
 	layout.put(WildsPlaceParts.Part.COLLIDER, monument, 0.0, Vector3(3.8, 1.0, 3.8))
 
 	if theme[&"has_beds"]:

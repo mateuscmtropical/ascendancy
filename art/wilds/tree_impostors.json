@@ -1,53 +1,53 @@
 {
 	"APPLE_TREE": {
-		"base_offset": -0.224,
+		"base_offset": -0.238,
 		"slot": 3,
-		"span": 6.866
+		"span": 7.329
 	},
 	"BLOOM_TREE": {
-		"base_offset": -0.317,
+		"base_offset": -0.311,
 		"slot": 7,
-		"span": 9.841
+		"span": 9.638
 	},
 	"BROADLEAF_FULL": {
-		"base_offset": -0.543,
+		"base_offset": -0.539,
 		"slot": 11,
-		"span": 10.005
+		"span": 9.887
 	},
 	"BROADLEAF_ROUND": {
-		"base_offset": -0.474,
+		"base_offset": -0.488,
 		"slot": 0,
-		"span": 7.701
+		"span": 8.187
 	},
 	"BROADLEAF_SLIM": {
-		"base_offset": -0.542,
+		"base_offset": -0.546,
 		"slot": 2,
-		"span": 9.991
+		"span": 10.118
 	},
 	"BROADLEAF_TALL": {
-		"base_offset": -0.486,
+		"base_offset": -0.519,
 		"slot": 1,
-		"span": 8.102
+		"span": 9.214
 	},
 	"BROADLEAF_WIDE": {
-		"base_offset": -0.466,
+		"base_offset": -0.469,
 		"slot": 12,
-		"span": 7.427
+		"span": 7.556
 	},
 	"OLD_TREE_TALL": {
-		"base_offset": -0.626,
+		"base_offset": -0.648,
 		"slot": 6,
-		"span": 16.872
+		"span": 17.592
 	},
 	"OLD_TREE_WIDE": {
-		"base_offset": -0.713,
+		"base_offset": -0.778,
 		"slot": 5,
-		"span": 19.774
+		"span": 21.937
 	},
 	"ORANGE_TREE": {
-		"base_offset": -0.204,
+		"base_offset": -0.234,
 		"slot": 4,
-		"span": 6.34
+		"span": 7.323
 	},
 	"PALM": {
 		"base_offset": -0.298,
@@ -55,18 +55,18 @@
 		"span": 9.526
 	},
 	"PINE_FULL": {
-		"base_offset": -0.468,
+		"base_offset": -1.097,
 		"slot": 8,
-		"span": 7.756
+		"span": 8.136
 	},
 	"PINE_MEDIUM": {
-		"base_offset": -0.47,
+		"base_offset": -1.8,
 		"slot": 13,
-		"span": 7.819
+		"span": 8.899
 	},
 	"PINE_SLIM": {
-		"base_offset": -0.47,
+		"base_offset": -0.465,
 		"slot": 9,
-		"span": 7.836
+		"span": 7.667
 	}
 }
