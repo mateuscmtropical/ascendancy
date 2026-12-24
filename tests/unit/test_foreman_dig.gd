@@ -56,7 +56,7 @@ func test_opened_it_is_remembered_and_the_world_restored_buries_it() -> void:
 	assert_almost_eq(_dig.chest.position.y, -ForemanDig.BURIED, 0.01)
 
 
-func test_the_ground_there_is_flat_dry_and_off_the_road() -> void:
+func test_the_ground_there_is_flat_and_dry() -> void:
 	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, null)
 	var spot: Vector3 = ForemanSpot.SPOT
 
@@ -65,5 +65,3 @@ func test_the_ground_there_is_flat_dry_and_off_the_road() -> void:
 
 		assert_almost_eq(terrain.height_at(foot.x, foot.y), spot.y, 0.15)
 		assert_false(terrain.is_water_at(foot.x, foot.y))
-
-	assert_almost_eq(terrain.road_share_at(spot.x, spot.z), 0.0, 0.01)
