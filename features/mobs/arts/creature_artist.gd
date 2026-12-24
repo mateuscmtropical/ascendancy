@@ -47,10 +47,12 @@ var _hold_at: float = INF
 var _leap_wait: float = 0.0
 var _steps: BossSteps = BossSteps.new()
 var _combat: PlayerCombat
+var _ribbons: BlowRibbons
 
 
 func _init(creature: Creature, book: Dictionary) -> void:
 	_creature = creature
+	_ribbons = BlowRibbons.new(creature._body)
 	_book = book
 	_moves = _book.get("moves", {})
 
@@ -106,6 +108,7 @@ func drop() -> void:
 
 	_move = {}
 	_creature._windup = 0.0
+	_ribbons.cut(false, _name)
 	ArtBody.settle(_creature._body)
 
 
@@ -121,6 +124,10 @@ func act(delta: float) -> void:
 	_track(delta)
 	_walk(step)
 	ArtBody.shape(_creature._body, _move, _clock)
+	_ribbons.cut(
+		not _move.has("shoots") and BossStrike.is_cutting(_strikes(), _clock, BlowRibbons.SPAN),
+		_name
+	)
 
 	while _done < _strikes().size() and _clock >= _strikes()[_done].x:
 		_land(_strikes()[_done])
@@ -217,6 +224,7 @@ func _finish() -> void:
 	_creature._recover = 0.0
 	_creature._is_closing = false
 	_creature._cooldown = base * _creature._random.randf_range(1.0 - spread, 1.0 + spread)
+	_ribbons.cut(false, _name)
 	_creature._strafe_side = -1.0 if _creature._random.randf() < 0.5 else 1.0
 	_leap_wait = _creature._random.randf() * LEAP_PATIENCE
 	ArtBody.settle(_creature._body)

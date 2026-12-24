@@ -18,6 +18,8 @@ const MAN_HAND: String = "hand_l"
 
 ## As peças que são arma, onde o brilho do golpe aparece; sem nenhuma, a esta parte da altura.
 const WEAPONS: Array[String] = ["cleaver", "pickaxe", "trident"]
+## A ponta fica aquém do canto da caixa da arma.
+const TIP_SHARE: float = 0.88
 const CROWN_SHARE: float = 0.8
 
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
@@ -35,6 +37,8 @@ var phase_shares: Array = []
 var shown_name: String = ""
 ## A luz no corpo dele (BossSheen).
 var sheen: Dictionary = {}
+## A cor do risco dos golpes dele (BlowRibbons).
+var ribbon: Color = Color.TRANSPARENT
 
 var _trappings: Array[MeshInstance3D] = []
 ## Lutando, a barra de três linhas não some, a não ser com uma parede entre ela e a câmera.
@@ -43,6 +47,8 @@ var _hidden_seconds: float = 0.0
 ## O golpe que segue quando o clipe de ligação acaba, e em que segundo dele.
 var _next_clip: StringName = &""
 var _next_seconds: float = 0.0
+var _performed: StringName = &""
+var _ribbons: BlowRibbons
 
 
 ## O que o BossCatalog diz do corpo dele; antes de build.
@@ -55,6 +61,7 @@ func wear(info: Dictionary) -> void:
 	phase_shares = info.get("phase_shares", [])
 	shown_name = info["name"]
 	sheen = info.get("sheen", {})
+	ribbon = info.get("ribbon", Color.TRANSPARENT)
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
@@ -143,6 +150,7 @@ func perform(clip: StringName, windup: float, from: float = 0.0, before: StringN
 	var link: StringName = StringName("%s_from_%s" % [clip, before])
 
 	_next_clip = &""
+	_performed = clip
 
 	if BossOutfit.strike(self, _animation_player, clip, 0, windup):
 		return
@@ -260,10 +268,39 @@ func hop(height: float) -> void:
 		_crystal.position.y += risen
 
 
-## A lâmina risca o ar (só o modelo que sabe).
+## O golpe risca o ar: com as armas do modelo que sabe, ou com o que o golpe usa (BlowRibbons).
 func cut(is_cutting: bool) -> void:
 	if _model != null and _model.has_method(&"cut"):
 		_model.call(&"cut", is_cutting)
+
+		return
+
+	if _ribbons == null:
+		_ribbons = BlowRibbons.new(self, ribbon)
+
+	_ribbons.cut(is_cutting, _performed)
+
+
+## A ponta da arma que ele leva no lugar da cimitarra do goblin, com o corpo em repouso; sem
+## outra, usual.
+func weapon_tip(usual: Vector3) -> Vector3:
+	var grip: Vector3 = PoseClips.GOBLIN["grip"]
+	var way: Vector3 = (PoseClips.GOBLIN["blade"] as Vector3).normalized()
+
+	for piece in _trappings:
+		if piece.name.get_slice("__", 1) in WEAPONS:
+			var skeleton: Skeleton3D = piece.get_parent().get_parent() as Skeleton3D
+			var bone: int = skeleton.find_bone(BossTrappings.bone_of(piece))
+			var place: Transform3D = skeleton.get_bone_global_rest(bone) * piece.transform
+			var box: AABB = place * piece.get_aabb()
+			var far: float = 0.0
+
+			for corner in 8:
+				far = maxf(far, (box.get_endpoint(corner) - grip).dot(way))
+
+			return grip + way * far * TIP_SHARE
+
+	return usual
 
 
 ## A arma da fase nas mãos (só o modelo que troca de arma).

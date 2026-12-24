@@ -4,7 +4,7 @@ extends RefCounted
 ## the right hand's, the left hand's, or both striking together.
 
 ## Weapons without an edge: they thud where a blade cuts (BlowSounds).
-const BLUNT_ITEMS: Array[StringName] = [&"clava", &"maca"]
+const BLUNT_ITEMS: Array[StringName] = [&"clava", &"maca", &"tuskbreaker", &"foremans_maul"]
 
 ## Multiplies the energy of the cut.
 var power: float = 1.0
