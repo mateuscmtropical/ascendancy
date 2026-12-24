@@ -122,7 +122,7 @@ static func shaped(x: float, z: float, ground: float) -> float:
 	var spot: Vector2 = to_local(x, z)
 	var height: float = maxf(ground, _shoulder(spot, _rugged.get_noise_2d(x, z)))
 
-	height = lerpf(height, _in_lifts(height, x, z), _ledge_share(spot))
+	height = lerpf(height, in_lifts(height, x, z), _ledge_share(spot))
 
 	for pad in PADS:
 		var away: float = WildsPlace.distance_to_rect(pad[0], spot.x, spot.y)
@@ -147,9 +147,10 @@ static func road_at(z: float) -> Vector2:
 	return Vector2.ZERO
 
 
-## Terra batida fora das estradas: o fundo do corte dos Arcos Longos e as ruas daqui.
+## Terra batida fora das estradas: o fundo do corte dos Arcos Longos, as ruas daqui e os terreiros
+## dos chefes.
 static func trodden_share(x: float, z: float) -> float:
-	return maxf(ArchesGround.path_share(x, z), path_share(x, z))
+	return maxf(ArchesGround.path_share(x, z), maxf(path_share(x, z), BossGround.path_share(x, z)))
 
 
 ## Parte de terra batida: a praça, a beira da estrada e o que sobe para os patamares.
@@ -200,7 +201,7 @@ static func _shoulder(spot: Vector2, noise: float) -> float:
 
 
 ## A mesma altura em degraus: patamares quase planos separados por paredes.
-static func _in_lifts(height: float, x: float, z: float) -> float:
+static func in_lifts(height: float, x: float, z: float) -> float:
 	var wander: float = _rugged.get_noise_2d(x * 0.6 + 700.0, z * 0.6) * LIFT_WANDER
 	var lifts: float = height / LIFT + wander
 	var whole: float = floorf(lifts)
