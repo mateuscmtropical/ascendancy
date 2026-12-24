@@ -36,6 +36,32 @@ func test_the_jetties_start_on_the_shore_and_end_over_deep_water() -> void:
 		assert_lt(_lake._ground(berth.x, berth.z), -0.9, "the ferry floats")
 
 
+func test_no_river_hangs_over_the_shore_and_none_cuts_the_island() -> void:
+	var shore: Rect2 = Rect2(WildsGreatLake.CENTER - Vector2.ONE * 960.0, Vector2.ONE * 1920.0)
+	var strips: PackedFloat32Array = _terrain.rivers.water_strips_in(shore)
+	var worst: float = 0.0
+	var where: Vector2 = Vector2.ZERO
+	var seen: int = 0
+
+	for first in range(0, strips.size(), WildsRivers.STRIP_FLOATS):
+		var spot: Vector2 = Vector2(strips[first], strips[first + 1])
+		var out: float = spot.distance_to(WildsGreatLake.CENTER)
+
+		if out < WildsGreatLake.ISLAND_RADIUS + 20.0:
+			assert_lt(strips[first + 6], _terrain.great_lake.water - 2.0, "under the island")
+
+		if strips[first + 12] == 0.0 and out > WildsGreatLake.RADIUS and out < 960.0:
+			seen += 1
+			var over: float = strips[first + 6] - _terrain.height_at(spot.x, spot.y)
+
+			if over > worst:
+				worst = over
+				where = spot
+
+	assert_gt(seen, 20)
+	assert_lt(worst, 5.0, "at %s" % where)
+
+
 func test_the_ferry_carries_the_hero_across_and_waits_for_him_to_leave() -> void:
 	var ferry: LakeFerry = _lake.ferry
 	var start: Vector3 = ferry.global_position

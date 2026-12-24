@@ -10,6 +10,7 @@ const MOUTH_DEPTH: float = 2.4
 const WATER_FILL: float = 0.6
 ## O rio começa a descer para o nível do lago a este múltiplo do alcance da bacia.
 const LAKE_APPROACH: float = 1.8
+const LAKE_WATER_BELOW_GROUND: float = 1.2
 
 
 static func depth_at(step: int) -> float:
@@ -48,3 +49,42 @@ static func into_lake(
 		levels.append(Vector2(water, bed))
 
 	return levels
+
+
+## O rio com o leito descido do tanto que o lago grande corta o chão em cada nó. Sem isto a praia
+## do lago baixava e a fita do rio ficava no ar, até 5 m acima dela.
+static func cut(
+	river: PackedVector3Array, smooth_height: Callable, great_lake: WildsGreatLake
+) -> PackedVector3Array:
+	var lowered: PackedVector3Array = river.duplicate()
+
+	for step in river.size():
+		var spot: Vector2 = Vector2(river[step].x, river[step].z)
+
+		lowered[step].y -= _dug(spot, smooth_height, great_lake)
+
+	return lowered
+
+
+## Nível da água do laguinho em que o rio acaba, no meio center.
+static func lake_level(
+	river: PackedVector3Array, center: Vector2, smooth_height: Callable, great_lake: WildsGreatLake
+) -> float:
+	var ground: float = smooth_height.call(center.x, center.y)
+
+	ground -= _dug(center, smooth_height, great_lake)
+
+	return minf(water_at(river, river.size() - 1), ground - LAKE_WATER_BELOW_GROUND)
+
+
+static func _dug(spot: Vector2, smooth_height: Callable, great_lake: WildsGreatLake) -> float:
+	var ground: float = 0.0 if great_lake == null else smooth_height.call(spot.x, spot.y)
+
+	if great_lake == null:
+		return 0.0
+
+	# Por baixo da ilha não corre rio: ali ele vai pelo fundo do lago, fora da vista.
+	if great_lake.is_by_the_island(spot):
+		return maxf(ground - great_lake.water + WildsGreatLake.DEPTH, 0.0)
+
+	return maxf(ground - great_lake.carve(spot, ground), 0.0)
