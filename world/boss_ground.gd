@@ -14,6 +14,7 @@ extends RefCounted
 ## - ledges: retângulo em que as encostas sobem em degraus de rocha;
 ## - pads: [retângulo, altura, quanto ele se mistura em volta] e, na rampa, a altura do lado sul;
 ## - road: [x, z, altura] da ponta da estrada do andar até o lugar;
+## - dry: retângulos em que não há superfície de lago;
 ## - yards: terra batida; holes: retângulos sem chão (a boca), em múltiplos de 2 m do mundo.
 
 
@@ -116,6 +117,19 @@ static func is_open(x: float, z: float) -> bool:
 			)
 
 	return false
+
+
+## Onde a superfície do lago não passa (dry): o corredor do templo desce por dentro da ilha, abaixo
+## do nível da água. Um retângulo do mundo que toca area, ou vazio.
+static func dry_in(area: Rect2) -> Rect2:
+	for site in _sites:
+		for dry: Rect2 in site.list("dry"):
+			var there: Rect2 = Rect2(dry.position + site.origin, dry.size)
+
+			if there.intersects(area):
+				return there.intersection(area)
+
+	return Rect2()
 
 
 static func _read() -> Array[Site]:

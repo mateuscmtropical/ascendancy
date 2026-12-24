@@ -147,6 +147,22 @@ const GUARDS: Array = [
 		"spots": [Vector2(-6.0, -81.0), Vector2(-1.4, -78.0), Vector2(4.6, -78.4)],
 		"facings": [40.0, 0.0, -40.0],
 	},
+	{
+		"species": Creature.Species.SHELLTICK,
+		"area": Rect2(-15.0, -76.0, 12.0, 26.0),
+		"floor": -5.0,
+		"spots": [Vector2(-10.6, -59.6)],
+		"facings": [0.0],
+		"roles": [ShelltickTactics.ROLE],
+	},
+	{
+		"species": Creature.Species.SHELLTICK,
+		"area": Rect2(-31.0, -80.0, 12.0, 58.0),
+		"floor": -4.0,
+		"spots": [Vector2(-27.6, -60.0), Vector2(-26.4, -44.0)],
+		"facings": [0.0, 0.0],
+		"roles": [ShelltickTactics.ROLE, ShelltickTactics.ROLE],
+	},
 ]
 
 

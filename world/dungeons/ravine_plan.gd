@@ -56,6 +56,7 @@ const GREEN: Color = Color(0.72, 0.9, 0.52)
 const LAMP: Color = Color(1.0, 0.74, 0.42)
 ## A lama do tanque: a água parada é barro.
 const MUD: Dictionary = {"scum_amount": 0.25}
+const SPRING: Dictionary = {"scum_amount": 0.08, "deep_color": Color(0.03, 0.1, 0.09)}
 const CAVE: Dictionary = {
 	"skin": "res://art/dungeons/caves/ravine.glb",
 	"floor": "res://art/dungeons/caves/ravine_floor.tres",
@@ -86,7 +87,7 @@ const CAVE: Dictionary = {
 	"pools":
 	[
 		[Vector3(12.4, -4.86, 70.0), 4.2, 0.3, MUD],
-		[Vector3(-8.6, -1.5, 25.0), 2.4, 0.3],
+		[Vector3(-8.6, -1.5, 25.0), 2.4, 0.3, SPRING],
 	],
 }
 
@@ -171,6 +172,14 @@ const GUARDS: Array = [
 		"floor": -2.6,
 		"spots": [Vector2(31.6, 32.6)],
 		"facings": [270.0],
+	},
+	{
+		"species": Creature.Species.SHELLTICK,
+		"area": Rect2(-26.0, 28.0, 17.0, 16.0),
+		"floor": -1.8,
+		"spots": [Vector2(-13.6, 31.4), Vector2(-17.4, 34.6)],
+		"facings": [0.0, 0.0],
+		"roles": [ShelltickTactics.ROLE, ShelltickTactics.ROLE],
 	},
 ]
 

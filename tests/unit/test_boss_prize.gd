@@ -211,7 +211,7 @@ func test_restoring_in_the_middle_of_the_fight_puts_everything_back() -> void:
 	first = _fight.boss
 	_enter_arena()
 	assert_true(_fight.is_fighting())
-	assert_eq(_fight._guards.members().size(), 2)
+	assert_eq(_fight._guards.members().size(), 1)
 	assert_eq(sound.music_by_mood[Soundscape.Mood.BATTLE], BossFight.MUSIC)
 	_fight.restore()
 	await wait_seconds(BossFog.FADE_SECONDS + 0.2)

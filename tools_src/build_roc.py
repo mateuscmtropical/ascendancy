@@ -427,4 +427,5 @@ def main():
     print(f"BUILT roc {triangles} triangles, {len(rig.bones())} bones, {OUTPUT.stat().st_size // 1024} KB")
 
 
-main()
+if __name__ == "__main__":
+    main()
