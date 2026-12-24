@@ -48,6 +48,11 @@ static func fill_city(sink: WildsPlaceSink) -> void:
 	var side: int = blocks_per_side(place)
 	var reach: Rect2 = sink.area.grow(WildsPlacePlan.REACH)
 
+	if place.layout is WildsSpireLayout:
+		(place.layout as WildsSpireLayout).fill(sink)
+
+		return
+
 	WildsPlaceWall.fill(sink, wall_of(place))
 	_fill_square(sink)
 

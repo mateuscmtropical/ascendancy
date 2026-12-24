@@ -5,12 +5,12 @@ extends RefCounted
 ## primeiras de Skyrim, Witcher 3 e Monster Hunter (docs/review/missoes_referencias.md): derrubar
 ## `count` bichos de uma das espécies em `species`, voltar a quem pediu e receber moedas e XP.
 ## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk; com
-## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold) ou um que o
-## hub põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
+## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold; com `spire`, de Spirewick)
+## ou um que o hub põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
 ## a missão fica muda e só mostra o texto.
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST }
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK }
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -162,6 +162,31 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			Line.WAITING:
 			"Keep your eyes on them. And if it goes badly, they burn. So does my wheat.",
 			Line.DONE: "Four crosses standing empty. I will sleep tonight. Take this.",
+		},
+	},
+	Quest.WICK:
+	{
+		"giver": "Ysolde, Keeper of the Candle",
+		"voice": "keeper",
+		"npc": "Keeper",
+		"spire": true,
+		"title": "The Last Window",
+		"goal": "Carry a flame from the First Candle up to the Wick",
+		"species": [],
+		"count": 1,
+		"coins": 140,
+		"xp": 200.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"Every dusk our windows wake, one by one, all the way up. All but the last. My knees "
+				+ "gave out years ago. Take a flame from the First Candle and walk it to the top. "
+				+ "Stay on the stair, or the wind will have it."
+			),
+			Line.WAITING: "Walk, do not leap. A candle likes a patient hand.",
+			Line.DONE:
+			"They saw it in Glasshaven, I am sure of it. The Wick burns again. Bless you.",
 		},
 	},
 }

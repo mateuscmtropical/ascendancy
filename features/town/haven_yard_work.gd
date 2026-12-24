@@ -71,12 +71,12 @@ static func stations_of(yard: WildsHavenYards.Yard) -> Array[Station]:
 
 		for place: Array in STATIONS[piece[0]]:
 			if found.size() < MOST_WORKERS:
-				found.append(_station(piece, place))
+				found.append(station_at(piece, place))
 
 	return found
 
 
-static func _station(piece: Array, place: Array) -> Station:
+static func station_at(piece: Array, place: Array) -> Station:
 	var station: Station = Station.new()
 	var ahead: Vector2 = WildsPlaceSink.facing(piece[2])
 	var turned: Vector3 = Basis(Vector3.UP, piece[2]) * Vector3(place[0], 0.0, place[1])

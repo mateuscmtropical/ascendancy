@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 
+import anchor_wall
 import haven_house as h
 import haven_works as works
 from haven_house import GREENS, TIMBER, UP, Wall, srgb
@@ -83,7 +84,7 @@ def wall_tower(mesh: Mesh) -> dict:
 
 def wall_gate(mesh: Mesh) -> dict:
     """Two towers and a steep roof over one wide arch; a round window of coloured glass looks down the road."""
-    deep, eave, half = 4.2, 10.2, GATE_AT
+    deep, eave, half = 4.2, 11.6, GATE_AT
     arch = {"at": half, "z": 0.0, "w": GATE_WIDE, "h": 3.4, "arch": 3.7, "steps": 18, "kind": "arch"}
     rose = {"at": half, "z": 8.35, "w": 1.5, "h": 0.75, "arch": 0.75, "steps": 10, "kind": "rose"}
     lamps = []
@@ -108,7 +109,7 @@ def wall_gate(mesh: Mesh) -> dict:
     h.gable_roof(mesh, (0, 0), (1, 0), half * 2 - 1.0, deep, eave, 5.0, SLATE, 0.55, 0.1, 0.0)
 
     for side in (-1, 1):
-        x, tall = side * half, 12.6
+        x, tall = side * half, 13.8
         slit = {"at": GATE_TOWER * math.tan(math.pi / 12), "z": 8.0, "w": 0.7, "h": 1.1, "arch": 0.35, "steps": 5}
         low = {**slit, "z": 3.4}
         faces = works.drum(mesh, x, 0, GATE_TOWER, -1.0, tall, 12, LIME, 0.54, {spot: [slit if spot % 2 else low] for spot in (1, 3, 5, 7, 9, 11, 2, 10)})
@@ -147,12 +148,12 @@ def pergola(mesh: Mesh) -> dict:
         y = -1.8 + step * 0.6
         mesh.beam((-2.5, y, 3.05), (2.5, y, 3.05), 0.1, 0.16, mesh.tone(h.PALE_TIMBER * 0.8))
 
-    for _ in range(5):
-        spot = (mesh.random.uniform(-1.9, 1.9), mesh.random.uniform(-1.7, 1.7), 3.24)
+    for _ in range(9):
+        spot = (mesh.random.uniform(-2.0, 2.0), mesh.random.uniform(-1.7, 1.7), 3.24)
         mesh.leaves(spot, (1.0, 0.9, 0.2), 130, GREENS, 0.17, 0.2)
 
-    for _ in range(34 if mesh.detail else 12):  # the hanging clusters, pale at the top
-        x, y, long = mesh.random.uniform(-2.2, 2.2), mesh.random.uniform(-2.0, 2.0), mesh.random.uniform(0.4, 0.95)
+    for _ in range(64 if mesh.detail else 16):  # the hanging clusters, pale at the top
+        x, y, long = mesh.random.uniform(-2.2, 2.2), mesh.random.uniform(-2.0, 2.0), mesh.random.uniform(0.45, 1.05)
         long *= 0.55 if abs(x) < 1.1 else 1.0
 
         for part in range(4 if mesh.detail else 1):
@@ -191,7 +192,7 @@ def stall(mesh: Mesh, kind: str) -> dict:
         tone = CANVAS[stripe % 2]
         mesh.sheet("cloth", slope[:, stripe:stripe + 2], tone, both=True)
         edge = slope[-1, stripe:stripe + 2]
-        drop = np.array([edge, edge - UP * 0.26, [edge.mean(axis=0) - UP * 0.36] * 2])
+        drop = np.array([edge, edge - UP * 0.15, edge - UP * 0.3])
         mesh.sheet("cloth", drop, tone, both=True)
 
     for level, y, z in ((0, -0.35, 0.82), (1, 0.12, 1.02)):
@@ -275,4 +276,27 @@ def basin(mesh: Mesh) -> dict:
     return {}
 
 
-PIECES = {"wall_run": wall_run, "wall_tower": wall_tower, "wall_gate": wall_gate, "pergola": pergola, "lavender": lavender, "stall_candle": lambda mesh: stall(mesh, "candle"), "stall_flower": lambda mesh: stall(mesh, "flower"), "basin": basin}
+def bell_frame(mesh: Mesh) -> dict:
+    """The new bell of the foundry in its yoke of oak, still rough from the mould."""
+    for x in (-2.0, 2.0):
+        for y in (-1.5, 1.5):
+            mesh.beam((x, y, -0.2), (x, 0.0, 3.9), 0.28, 0.28, mesh.tone(TIMBER))
+
+        mesh.beam((x, -1.0, 1.2), (x, 1.0, 1.2), 0.18, 0.18, mesh.tone(TIMBER))
+        mesh.solid([(x + across, y, z) for across in (-0.2, 0.2) for y, z in ((-1.6, 0.0), (1.6, 0.0), (0.0, 3.9))])
+
+    mesh.beam((-2.5, 0.0, 3.8), (2.5, 0.0, 3.8), 0.34, 0.34, TIMBER)
+    mesh.place(0.0, 0.0, 3.55)
+    anchor_wall.bell(mesh)
+    mesh.place(0.0, 0.0, 0.0)
+    mesh.solid_box((-1.1, -1.1, 0.9), (1.1, 1.1, 3.4))
+    mesh.lathe("paving", (0, 0, 0), [(2.9, -0.1), (2.9, 0.12), (0.0, 0.13)], 20, LILAC[1], False)
+
+    for index in range(7):
+        spot = on(mesh.random.uniform(1.9, 2.6), index * 51.0, 0.13)
+        mesh.block("stone", spot + UP * 0.08, (0.4, 0.3, 0.2), mesh.tone(srgb("8C6B4A"), 0.1), 0.05, frame(index * 37.0))
+
+    return {}
+
+
+PIECES = {"bell_frame": bell_frame, "wall_run": wall_run, "wall_tower": wall_tower, "wall_gate": wall_gate, "pergola": pergola, "lavender": lavender, "stall_candle": lambda mesh: stall(mesh, "candle"), "stall_flower": lambda mesh: stall(mesh, "flower"), "basin": basin}
