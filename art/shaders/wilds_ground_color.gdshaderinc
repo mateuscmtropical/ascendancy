@@ -45,7 +45,11 @@ const float ROAD_REACH = 3.0;
 // Meia distância entre os sulcos das rodas e onde começa o fio de capim entre eles (m).
 uniform float rut_offset = 0.85;
 uniform float strip_from = 40.0;
-uniform vec3 rock_color : source_color = vec3(0.66, 0.59, 0.46);
+// Paredão de perto: tom das lascas (fundo e claro), das rachas entre elas, e quanto elas entortam a luz.
+uniform vec3 cliff_dark_color : source_color = vec3(0.47, 0.42, 0.37);
+uniform vec3 cliff_light_color : source_color = vec3(0.77, 0.69, 0.56);
+uniform vec3 cliff_crack_color : source_color = vec3(0.24, 0.21, 0.2);
+uniform float cliff_relief = 0.55;
 uniform vec3 bare_soil_color : source_color = vec3(0.44, 0.37, 0.24);
 // Paleta da grama (igual a art/shaders/grass_blades.gdshader) para a emenda além de 50 m.
 uniform vec3 grass_root_color : source_color = vec3(0.09, 0.3, 0.07);
@@ -428,9 +432,79 @@ vec3 wilds_meadow_color(vec2 world_xz, vec3 biome_color, float camera_distance) 
 }
 
 
+vec3 cliff_dice(vec2 cell) {
+	vec3 mixed = fract(cell.xyx * vec3(0.1031, 0.103, 0.0973));
+
+	mixed += dot(mixed, mixed.yxz + 33.33);
+
+	return fract((mixed.xxy + mixed.yzz) * mixed.zyx);
+}
+
+
+// A lasca de rocha daquele ponto: xy = para onde ela pende (-1 a 1), z = tom, w = folga até a racha.
+vec4 cliff_plate(vec2 at) {
+	vec2 cell = floor(at);
+	vec3 found = vec3(0.5);
+	float nearest = 8.0;
+	float second = 8.0;
+
+	for (int row = -1; row <= 1; row++) {
+		for (int column = -1; column <= 1; column++) {
+			vec2 there = cell + vec2(float(column), float(row));
+			vec3 dice = cliff_dice(there);
+			float away = distance(at, there + 0.12 + 0.76 * dice.xy);
+
+			if (away < nearest) {
+				second = nearest;
+				nearest = away;
+				found = dice;
+			} else if (away < second) {
+				second = away;
+			}
+		}
+	}
+
+	return vec4(fract(found.zx * 7.3) * 2.0 - 1.0, found.y, second - nearest);
+}
+
+
+// Rocha íngreme de perto: lascas em pé, quebradas em outras menores, cada uma com o seu tom e a sua
+// inclinação, em camadas largas mais quentes e mais frias, com musgo no que pende para cima. A conta
+// é feita no plano em pé (z-y ou x-y) mais de frente para a ladeira; a troca de plano cai numa racha.
+// lean: quanto somar à normal do chão.
+vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out vec3 lean) {
+	bool is_facing_x = abs(up.x) > abs(up.z);
+	vec2 at = is_facing_x ? point.zy + vec2(37.0, 0.0) : point.xy;
+	float warp = texture(detail_noise, at * vec2(0.031, 0.022)).r - 0.5;
+	float layer = texture(detail_noise, vec2(at.x * 0.0035, at.y * 0.03 + warp * 0.12)).r;
+	float moss_noise = texture(detail_noise, at * 0.045 + vec2(0.71, 0.33)).r;
+	vec2 bent = at + vec2(warp * 2.4, warp * 1.5);
+	float grain = texture(detail_noise, at * vec2(0.37, 0.26)).r;
+	vec4 slab = cliff_plate(bent * vec2(0.27, 0.15));
+	vec4 chip = cliff_plate(bent * vec2(0.83, 0.52) + 11.0);
+	float chip_share = 1.0 - smoothstep(30.0, 85.0, camera_distance);
+	float slab_share = 1.0 - smoothstep(130.0, 260.0, camera_distance);
+	float tone = mix(slab.z, chip.z, 0.42 * chip_share);
+	float crack = (1.0 - smoothstep(0.015, 0.09, slab.w)) * slab_share;
+	float hairline = (1.0 - smoothstep(0.01, 0.07, chip.w)) * chip_share;
+	vec2 tilt = slab.xy * slab_share + chip.xy * 0.5 * chip_share;
+	float moss = smoothstep(0.52, 0.66, moss_noise + tilt.y * 0.12) * smoothstep(0.35, 0.7, up.y + 0.25 * tilt.y);
+	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.05, 0.95, tone));
+
+	color *= mix(vec3(1.06, 1.0, 0.9), vec3(0.86, 0.92, 1.0), smoothstep(0.35, 0.65, layer));
+	color *= (1.0 + 0.13 * tilt.y) * mix(1.0, 0.84 + 0.32 * grain, chip_share);
+	color = mix(color, meadow * 0.85, moss * 0.75);
+	color = mix(color, cliff_crack_color, max(crack * 0.62, hairline * 0.36));
+	lean = (is_facing_x ? vec3(0.0, tilt.y * 0.8, tilt.x) : vec3(tilt.x, tilt.y * 0.8, 0.0)) * cliff_relief;
+
+	return color;
+}
+
+
 // ground_color: a cor do vértice do pedaço (relva do bioma; alfa = quanto é areia de margem).
-// camera_distance: metros até a câmera.
-vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_distance) {
+// camera_distance: metros até a câmera. lean: o que o relevo pintado da rocha soma à normal.
+vec3 wilds_ground_albedo(
+		vec3 point, vec3 up, vec4 ground_color, float camera_distance, out vec3 lean) {
 	vec2 world_xz = point.xz;
 	float macro_primary = texture(detail_noise, world_xz * 0.0045 + vec2(0.13, 0.29)).r;
 	float macro_secondary = texture(detail_noise, rotate_plane(world_xz, 0.65) * 0.0075 + vec2(0.57, 0.19)).r;
@@ -483,7 +557,15 @@ vec3 wilds_ground_albedo(vec3 point, vec3 up, vec4 ground_color, float camera_di
 	}
 
 	ground = mix(ground, biome_color * (0.9 + 0.2 * fine), ground_color.a);
-	ground = mix(ground, rock_color * (0.72 + 0.5 * macro_secondary * fine + 0.2 * fine), steepness);
+	lean = vec3(0.0);
+
+	if (steepness > 0.0) {
+		vec3 cliff = cliff_color(point, up, meadow, camera_distance, lean);
+
+		ground = mix(ground, cliff * (0.88 + 0.24 * fine), steepness);
+		lean *= steepness * (1.0 - mountain_detail_share(camera_distance));
+	}
+
 	ground = apply_near_detail(ground, world_xz, camera_distance, grass_mask);
 
 	float mountain_share = mountain_detail_share(camera_distance);
