@@ -28,14 +28,15 @@ extends RefCounted
 ## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
 ## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
 ## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; fora do
-## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa corrente) e
-## phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a vida em
-## cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a arma de
-## cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
-## berserk (dano vezes damage até most, chance de seguir, espera, e a abertura sem fôlego no fim
-## dela, com o clipe de cada arma); turn e commit, quanto ele vira por segundo e quanto antes do
-## acerto para de virar (Boss); voice, os sons próprios. No golpe, with é a arma que ele pede e
-## draws a que fica nas mãos. level é o menor nível em que ele luta (HeroLevel.met_by).
+## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase
+## -> golpes numa corrente) e phase_shares (a vida em que começa cada fase depois da primeira):
+## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
+## enquanto troca; arms, a arma de cada fase, e vows, como ele entra na fase (clip, seconds,
+## is_quiet: sem estouro); rage, o berserk (dano vezes damage até most, chance de seguir, espera, e
+## a abertura sem fôlego no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por
+## segundo e quanto antes do acerto para de virar (Boss); voice, os sons próprios. No golpe, with é
+## a arma que ele pede e draws a que fica nas mãos. level é o menor nível em que ele luta
+## (HeroLevel.met_by).
 
 ## Vida em que começa a fase 2 dos três grandes.
 const SECOND_PHASE_SHARE: float = 0.5
