@@ -193,7 +193,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"trappings": "res://art/bosses/trappings_bandit_captain.glb",
 		"outfit":
 		{
-			"weapon": "espada_longa",
+			"weapon": "espada_do_capitao",
 			"wears": [&"sobretudo_couro", &"botas_couro", &"luvas_couro"],
 			"clips": VarricMoves.CLIPS,
 		},
