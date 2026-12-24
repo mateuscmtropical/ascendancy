@@ -95,28 +95,26 @@ func _place_site(species: Creature.Species, base_angle: float) -> void:
 			return
 
 
-## Todo lugar de espécie com líder leva um forte, exceto o mais perto da vila (primeiro contato).
+## Todo bando de slime leva um forte, menos o mais perto da vila (primeiro contato). O líder dos
+## bandidos só existe nos acampamentos (CampBands).
 func _assign_leaders() -> void:
-	var nearest_by_species: Dictionary[Creature.Species, CreatureRings.Site] = {}
-	var nearest_distance: Dictionary[Creature.Species, float] = {}
+	var nearest: CreatureRings.Site
+	var nearest_distance: float = INF
 
 	for site in _sites:
 		var distance: float
 
-		if not CreatureRings.LEADER_BY_SPECIES.has(site.species):
+		if site.species != Creature.Species.SLIME:
 			continue
 
 		distance = _distance_to_village(site.spot)
 
-		if distance < nearest_distance.get(site.species, INF):
-			nearest_distance[site.species] = distance
-			nearest_by_species[site.species] = site
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = site
 
 	for site in _sites:
-		if (
-			CreatureRings.LEADER_BY_SPECIES.has(site.species)
-			and site != nearest_by_species.get(site.species)
-		):
+		if site.species == Creature.Species.SLIME and site != nearest:
 			site.has_leader = true
 
 

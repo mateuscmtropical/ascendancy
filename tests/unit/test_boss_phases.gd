@@ -64,7 +64,7 @@ func test_the_same_move_does_not_always_run_into_the_same_one() -> void:
 	_target.position = Vector3(0.0, 0.0, 2.5)
 	_wake()
 	_boss.phase = 2
-	_boss._end_vow()
+	BossVow.finish(_boss)
 
 	for turn in 40:
 		_boss._start_move(&"cross_cuts")
@@ -111,7 +111,7 @@ func test_each_phase_fights_with_its_own_weapon() -> void:
 	assert_eq(model.arms().in_hand, KnightArms.DAGGERS)
 	assert_true(_picks(3.2).has(&"twin_fangs"))
 	assert_false(_picks(3.2).has(&"cross_cuts"))
-	_boss._start_vow()
+	BossVow.start(_boss)
 	assert_eq(_boss.seconds_to_strike(), INF, "changing weapons he hurts nobody")
 	_step(2.3)
 	assert_eq(model.arms().in_hand, KnightArms.SWORD)
@@ -158,6 +158,33 @@ func test_his_health_stays_over_his_head_for_the_whole_fight() -> void:
 	assert_true(body._name_tag.visible, "losing the lock keeps the name")
 	_boss.stand_down()
 	assert_false(body._name_tag.visible)
+
+
+## The bar is drawn over everything: from the long road one read his name through the walls.
+func test_a_wall_between_him_and_the_camera_hides_his_name() -> void:
+	var body: BossBody = _boss._boss_body()
+	var camera: Camera3D = Camera3D.new()
+	var wall: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	box.size = Vector3(20.0, 20.0, 0.5)
+	shape.shape = box
+	wall.add_child(shape)
+	add_child_autofree(wall)
+	add_child_autofree(camera)
+	camera.current = true
+	_wake()
+	camera.global_position = _boss.global_position + Vector3(0.0, 2.0, 12.0)
+	wall.global_position = _boss.global_position + Vector3(0.0, 0.0, -30.0)
+	await wait_physics_frames(3)
+	_step(BossBody.WALL_SECONDS + 0.2)
+	assert_true(body.is_bar_shown(), "nothing in the way")
+
+	wall.global_position = _boss.global_position + Vector3(0.0, 0.0, 8.0)
+	await wait_physics_frames(3)
+	_step(BossBody.WALL_SECONDS + 0.2)
+	assert_false(body.is_bar_shown(), "behind the wall")
 
 
 func test_the_other_bosses_keep_the_bar_at_the_bottom() -> void:

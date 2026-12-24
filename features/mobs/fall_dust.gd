@@ -6,6 +6,8 @@ extends Node3D
 ## up. The moment of the hit is read from the death clip itself (thud_seconds): the instant the
 ## part of the body that moves most reaches where it ends up. Drawing only: the fall, the corpse
 ## time and the vanish do not change. All numbers here are Claude's, the owner chose none.
+## The puffs take the light of the place and melt into the ground: unlit round spots glowed beige in
+## the dark halls of the bosses and ended in a straight line on the floor (seen in photos, 24/12).
 
 ## Share of the clip used when no track moves enough to tell the hit (a clip of rotations only
 ## too small to read, or no clip at all).
@@ -17,18 +19,26 @@ const LEAST_TRAVEL: float = 0.02
 ## Ring and puffs sized by the body's height (m): a pig throws less dust than a cow. The ring is as
 ## wide as the body lying down is long (one and a half times its height), or the body hides it.
 const RING_SHARE: float = 1.5
-const PUFF_SHARE: float = 0.55
-const PUFFS: int = 26
+const PUFF_SHARE: float = 0.5
+const PUFFS: int = 34
 const GRIT: int = 18
 const PUFF_SECONDS: float = 0.9
 const GRIT_SECONDS: float = 0.45
 ## The node leaves the tree once both bursts are over.
 const LIFE_SECONDS: float = 1.0
-const DUST_COLOR: Color = Color(0.62, 0.56, 0.46, 0.75)
+## Metres over which a puff thins where it meets the ground.
+const GROUND_MELT: float = 0.45
+## The share of its colour a puff keeps with no light at all: a slam still shows in the dark.
+const GLIMMER: float = 0.12
+## The puff picture: its side in pixels and how deep the noise bites into its edge.
+const CLOUD_SIDE: int = 64
+const CLOUD_BITE: float = 0.75
+const DUST_COLOR: Color = Color(0.62, 0.56, 0.46, 0.6)
 const GRIT_COLOR: Color = Color(0.42, 0.36, 0.28, 0.9)
 
 static var _dust_material: StandardMaterial3D
 static var _grit_material: StandardMaterial3D
+static var _cloud: ImageTexture
 
 
 ## Bursts on the ground at point in world, for a body of this height (m).
@@ -149,6 +159,10 @@ static func _ring(size: float) -> CPUParticles3D:
 	emitter.gravity = Vector3.UP * 0.2
 	emitter.damping_min = size * 2.0
 	emitter.damping_max = size * 3.0
+	emitter.angle_min = -180.0
+	emitter.angle_max = 180.0
+	emitter.scale_amount_min = 0.55
+	emitter.scale_amount_max = 1.15
 	emitter.scale_amount_curve = _fading(0.5, 1.5)
 	emitter.color_ramp = _thinning()
 
@@ -210,8 +224,42 @@ static func _thinning() -> Gradient:
 static func _dust_look() -> StandardMaterial3D:
 	if _dust_material == null:
 		_dust_material = _particle_material(DUST_COLOR)
+		_dust_material.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		_dust_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		_dust_material.albedo_texture = _cloud_picture()
+		_dust_material.emission_enabled = true
+		_dust_material.emission = DUST_COLOR * GLIMMER
+		_dust_material.proximity_fade_enabled = true
+		_dust_material.proximity_fade_distance = GROUND_MELT
 
 	return _dust_material
+
+
+## A torn little cloud: a round spot with its edge eaten by noise.
+static func _cloud_picture() -> ImageTexture:
+	if _cloud != null:
+		return _cloud
+
+	var picture: Image = Image.create_empty(CLOUD_SIDE, CLOUD_SIDE, false, Image.FORMAT_RGBA8)
+	var noise: FastNoiseLite = FastNoiseLite.new()
+
+	noise.seed = 7
+	noise.frequency = 3.2 / CLOUD_SIDE
+	noise.fractal_octaves = 3
+
+	for y in CLOUD_SIDE:
+		for x in CLOUD_SIDE:
+			var spot: Vector2 = (Vector2(x, y) + Vector2.ONE * 0.5) / CLOUD_SIDE * 2.0 - Vector2.ONE
+			var bite: float = (noise.get_noise_2d(x, y) * 0.5 + 0.5) * CLOUD_BITE
+			var body: float = 1.0 - smoothstep(0.15, 0.95, spot.length() + bite - CLOUD_BITE * 0.35)
+			var light: float = 0.82 + 0.18 * (noise.get_noise_2d(x, y + 6.0) * 0.5 + 0.5) * 2.0
+
+			picture.set_pixel(x, y, Color(light, light, light, body).clamp())
+
+	picture.generate_mipmaps()
+	_cloud = ImageTexture.create_from_image(picture)
+
+	return _cloud
 
 
 static func _grit_look() -> StandardMaterial3D:

@@ -12,10 +12,10 @@ const GATE: Vector2 = Vector2(3650.0, -3304.0)
 ## O trecho feito à mão, com o morro em volta (local: x e z). Aqui o gerador de quarteirão não põe
 ## nada e o chão é relva, não terra batida.
 const REGION: Rect2 = Rect2(-52.0, -132.0, 124.0, 130.0)
+const PAVED: Rect2 = Rect2(-54.0, -100.0, 106.0, 106.0)
 ## Metade do muro novo; o antigo continua daí para fora.
 const WALL_HALF: float = 50.0
 ## A borda do morro volta à terra batida da cidade em tantos metros.
-const GRASS_FADE: float = 6.0
 
 static var _document: Dictionary = {}
 static var _lock: Mutex = Mutex.new()
@@ -62,6 +62,11 @@ static func place_among(places: Array[WildsPlace]) -> WildsPlace:
 
 static func region() -> Rect2:
 	return Rect2(REGION.position + GATE, REGION.size)
+
+
+## A rua, os muros e o pé deles por fora: aqui a cratera não abre.
+static func paved() -> Rect2:
+	return Rect2(GATE + PAVED.position, PAVED.size)
 
 
 static func to_local(spot: Vector2) -> Vector2:

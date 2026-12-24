@@ -1,0 +1,347 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "82420480d69fd3e4e6c1bcc6abe4781c"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "arches_planks",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "arches_planks",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10
+     },
+     "indices": 11,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 12,
+      "NORMAL": 13,
+      "COLOR_0": 14,
+      "TEXCOORD_0": 15
+     },
+     "indices": 16,
+     "material": 3
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_haven_paving"
+  },
+  {
+   "name": "M_haven_leaf"
+  },
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 4696,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    -3.9000000953674316,
+    -1.6399999856948853
+   ],
+   "max": [
+    22.0,
+    1.0750000476837158,
+    1.6399999856948853
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 4696,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 4696,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 21342,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 254,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    0.0,
+    -1.149999976158142
+   ],
+   "max": [
+    22.0,
+    0.0493990033864975,
+    1.149999976158142
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 254,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 254,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 936,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 7420,
+   "type": "VEC3",
+   "min": [
+    0.40943199396133423,
+    -4.489856243133545,
+    -1.812682867050171
+   ],
+   "max": [
+    21.416929244995117,
+    1.2878503799438477,
+    1.808777928352356
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 7420,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 7420,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 11130,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 2538,
+   "type": "VEC3",
+   "min": [
+    1.9061046838760376,
+    -4.393782138824463,
+    -1.6799999475479126
+   ],
+   "max": [
+    19.850444793701172,
+    1.5886733531951904,
+    1.6799999475479126
+   ]
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5120,
+   "count": 2538,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5121,
+   "count": 2538,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "count": 2538,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5123,
+   "count": 11424,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 56352,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 56352,
+   "byteLength": 18784,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 75136,
+   "byteLength": 18784,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 93920,
+   "byteLength": 42684,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 136604,
+   "byteLength": 3048,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 139652,
+   "byteLength": 1016,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 140668,
+   "byteLength": 1016,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 141684,
+   "byteLength": 1872,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 143556,
+   "byteLength": 89040,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 232596,
+   "byteLength": 29680,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 262276,
+   "byteLength": 29680,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 291956,
+   "byteLength": 22260,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 314216,
+   "byteLength": 30456,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 344672,
+   "byteLength": 10152,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 354824,
+   "byteLength": 10152,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 364976,
+   "byteLength": 20304,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 385280,
+   "byteLength": 22848,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "arches_planks.bin",
+   "byteLength": 408128
+  }
+ ]
+}

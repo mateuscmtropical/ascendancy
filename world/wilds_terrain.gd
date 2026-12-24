@@ -41,6 +41,9 @@ const WORLD_HALF_SIZE: float = 5000.0
 const EDGE_BAND: Vector2 = Vector2(450.0, 120.0)
 const EDGE_LIFT: float = 160.0
 const EDGE_KEEP_OUT: float = 250.0
+## A água por cima da estrada onde ela cruza o rio, e metros da borda em que o vau acaba.
+const FORD_DEPTH: float = 0.3
+const FORD_SHOULDER: Vector2 = Vector2(0.5, 6.0)
 
 var world_seed: int
 var floor_index: int
@@ -48,6 +51,8 @@ var clearing: WildsClearing
 var rivers: WildsRivers
 ## O lago grande desenhado pelo dono, só no andar 1 (floor_index 0); nulo nos outros.
 var great_lake: WildsGreatLake
+## Os Arcos Longos, com a garganta e o corte na serra: só no mundo das estradas do andar 1.
+var has_arches: bool = false
 
 var _continent: FastNoiseLite
 var _hills: FastNoiseLite
@@ -56,6 +61,7 @@ var _mountain_mask: FastNoiseLite
 var _mountain_ridges: FastNoiseLite
 var _temperature: FastNoiseLite
 var _humidity: FastNoiseLite
+var _crags: WildsCrags
 
 
 func _init(
@@ -71,11 +77,19 @@ func _init(
 	_mountain_ridges = _noise(WildsSeed.Layer.MOUNTAIN_RIDGES, MOUNTAIN_RIDGE_FREQUENCY, 4)
 	_temperature = _noise(WildsSeed.Layer.TEMPERATURE, CLIMATE_FREQUENCY, 2)
 	_humidity = _noise(WildsSeed.Layer.HUMIDITY, CLIMATE_FREQUENCY, 2)
+	_crags = WildsCrags.new(
+		WildsSeed.sub_seed(world_seed, floor_index, 0, 0, WildsSeed.Layer.CRAGS)
+	)
 	_settle_places()
 	rivers = WildsRivers.new(world_seed, floor_index, _raw_smooth_height, clearing)
+	has_arches = floor_index == 0 and clearing != null and clearing.trails != null
+
+	if has_arches:
+		ArchesGround.pour(rivers)
 
 	if floor_index == 0:
 		great_lake = WildsGreatLake.new(_ground_without_lake)
+		rivers.great_lake = great_lake
 
 
 ## Altura final do chão (com rio, lago e clareira aplicados), em metros.
@@ -83,17 +97,38 @@ func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var dry_share: float = rivers.detail_share(point)
 	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
-	var natural: float = _carve_lake(point, rivers.carve(point, base))
+	var cliffs: float = _crags.shaped(x, z, base, mountain_share(x, z) * dry_share, _trails())
+	var natural: float = _carve_lake(point, cliffs)
 
-	# A estrada passa o rio a vau: aplainada até a beira, ela punha a margem abaixo da água.
-	return _apply_clearing(x, z, natural, dry_share)
+	# O rio cava o que o lago deixou; na ilha não corre nenhum.
+	if great_lake == null or not great_lake.is_by_the_island(point):
+		natural = rivers.carve(point, natural)
+
+	# Aplainada até a beira, a estrada punha a margem abaixo da água: no vale do rio ela passa a vau.
+	var ground: float = _apply_clearing(x, z, natural, dry_share)
+
+	if dry_share < 1.0:
+		ground = _forded(point, ground)
+
+	return _with_places(x, z, ground) if has_arches else ground
 
 
-## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
+func _trails() -> WildsTrails:
+	return null if clearing == null else clearing.trails
+
+
+## Altura sem rios nem degraus de falésia: barata, para o relevo distante do horizonte (respeita
+## a clareira). As células dele têm 32 m: ali os degraus viravam altos e baixos ao acaso.
 func raw_height(x: float, z: float) -> float:
 	var natural: float = _carve_lake(Vector2(x, z), _ground_without_lake(x, z))
+	var ground: float = _apply_clearing(x, z, natural)
 
-	return _apply_clearing(x, z, natural)
+	return _with_places(x, z, ground) if has_arches else ground
+
+
+## O chão mudado pelos lugares do andar 1: os Arcos Longos, a Âncora e os lugares de chefe.
+static func _with_places(x: float, z: float, ground: float) -> float:
+	return BossGround.shaped(x, z, AnchorGround.shaped(x, z, ArchesGround.shaped(x, z, ground)))
 
 
 ## Relevo liso: o continente e o maciço das montanhas, sem morrinho nem crista.
@@ -207,7 +242,10 @@ func flora_share(x: float, z: float, start_distance: float) -> float:
 
 ## Participação de estrada de terra no ponto (0 fora, 1 no miolo da pista).
 func road_share_at(x: float, z: float) -> float:
-	return 0.0 if clearing == null else clearing.road_share(x, z)
+	if clearing == null or (has_arches and ArchesGround.is_in_gorge(x, z)):
+		return 0.0
+
+	return maxf(clearing.road_share(x, z), AnchorGround.trodden_share(x, z) if has_arches else 0.0)
 
 
 ## Verdadeiro quando o ponto cai sobre uma estrada de terra (+ folga opcional).
@@ -215,13 +253,31 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	if clearing == null:
 		return false
 
-	return clearing.is_road(x, z, extra_margin) or _is_under_arches(x, z, extra_margin)
+	# Na garganta a estrada vai na ponte, bem por cima.
+	if has_arches and ArchesGround.is_in_gorge(x, z):
+		return LongArches.is_under(x, z, extra_margin)
+
+	return (
+		clearing.is_road(x, z, extra_margin)
+		or _is_kept(x, z, extra_margin)
+		or (has_arches and WaysidePlan.is_kept(x, z, extra_margin))
+	)
 
 
-## Os Arcos Longos do andar 1 atravessam o campo: debaixo deles não nasce árvore. Existem só no
-## mundo das estradas do andar (a semente delas).
-func _is_under_arches(x: float, z: float, margin: float) -> bool:
-	return floor_index == 0 and clearing.trails != null and LongArches.is_under(x, z, margin)
+## Os Arcos Longos e o trigo de Westfold, no andar 1: ali não nasce árvore. Existem só no mundo das
+## estradas do andar (a semente delas).
+func _is_kept(x: float, z: float, margin: float) -> bool:
+	if not has_arches:
+		return false
+
+	return (
+		LongArches.is_under(x, z, margin)
+		or WestfoldSite.is_kept(x, z, margin)
+		or AnchorGround.is_kept(x, z, margin)
+		or (great_lake != null and WildsGreatLake.is_kept(x, z, margin))
+		or BossGround.is_kept(x, z, margin)
+		or OathRow.is_kept(x, z, margin)
+	)
 
 
 ## Os lugares do plano do andar (se há um) achatam o chão onde ficam. As alturas saem da semente,
@@ -236,6 +292,10 @@ func _settle_places() -> void:
 	clearing = _own_clearing(clearing)
 	clearing.trails = WildsTrails.of_floor(floor_index + 1, world_seed)
 	clearing.pads.settle(places, _ground_without_lake)
+	_crags.spare(places)
+
+	if floor_index == 0:
+		_crags.spare_waysides()
 
 
 ## Cópia da clareira do andar (vazia, se não há vila) com os mesmos retângulos e estradas.
@@ -278,6 +338,22 @@ func _carve_lake(point: Vector2, ground: float) -> float:
 
 func _wilds_share(x: float, z: float) -> float:
 	return 1.0 if clearing == null else clearing.wilds_share(x, z)
+
+
+## O leito debaixo da estrada, erguido até sobrar FORD_DEPTH de água.
+func _forded(point: Vector2, ground: float) -> float:
+	var bed: float = rivers.water_level(point) - FORD_DEPTH
+
+	if bed <= ground or clearing == null or clearing.trails == null:
+		return ground
+
+	# Por cima da garganta a estrada vai na ponte: o rio dela corre livre.
+	if has_arches and ArchesGround.is_in_gorge(point.x, point.y):
+		return ground
+
+	var edge: float = clearing.trails.edge_at(point.x, point.y)
+
+	return lerpf(bed, ground, smoothstep(FORD_SHOULDER.x, FORD_SHOULDER.y, edge))
 
 
 func _apply_clearing(x: float, z: float, natural_height: float, trail_share: float = 1.0) -> float:
