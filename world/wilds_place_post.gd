@@ -1,91 +1,73 @@
 class_name WildsPlacePost
 extends RefCounted
-## Posto militar: muro de pedra com torre em cada canto e portão, torre de menagem no meio,
-## alojamentos e pátio. O posto tomado pelos bandidos é o mesmo com trechos do muro caídos, sem
-## portão, e no pátio tendas, fogueiras e as bandeiras deles (os bandos são do CreatureWildSites).
+## O que um posto de vigia põe nos pedaços do mundo: a planta (WildsPostLayout) e, no que os
+## bandidos tomaram, as tendas, as fogueiras e as bandeiras deles no pátio. Muros, torres e casas
+## são da cena (WatchPost); os bandos são do CreatureWildSites.
 
-const WALL_INSET: float = 3.0
-const WALL_HEIGHT: float = 6.5
-const GATE_GAP: float = 22.4
-const TAKEN_DECAY: float = 0.45
-const BARRACKS: Array[int] = [
-	WildsPlaceParts.Part.HOUSE_PEDRA,
-	WildsPlaceParts.Part.HOUSE_PEDRA_B,
-	WildsPlaceParts.Part.HOUSE_PEDRA
+## As fogueiras dos bandidos (x, z nos eixos do posto) e o que fica em volta de cada uma: peça, para
+## que lado (graus a partir do meio do posto) e a quantos metros. Tudo olha para o fogo.
+const FIRES: Array[Vector2] = [Vector2(16.0, 23.0), Vector2(-23.0, 24.0), Vector2(20.0, -24.0)]
+const ROUND_FIRE: Array[Array] = [
+	[
+		[WildsOutlawParts.Part.TENT_ROUND, -55.0, 8.0],
+		[WildsOutlawParts.Part.TENT_RIDGE, 10.0, 7.4],
+		[WildsOutlawParts.Part.TENT_RIDGE, 68.0, 7.8],
+		[WildsOutlawParts.Part.STOOLS, 170.0, 2.6],
+		[WildsOutlawParts.Part.MEAT_RACK, 120.0, 5.0],
+		[WildsOutlawParts.Part.WEAPON_RACK, -110.0, 6.0],
+	],
+	[
+		[WildsOutlawParts.Part.TENT_RIDGE, -50.0, 7.6],
+		[WildsOutlawParts.Part.TENT_ROUND, 20.0, 8.0],
+		[WildsOutlawParts.Part.STOOLS, 150.0, 2.6],
+		[WildsOutlawParts.Part.LOOT_PILE, 80.0, 6.4],
+		[WildsOutlawParts.Part.BONES, -120.0, 5.0],
+	],
+	[
+		[WildsOutlawParts.Part.TENT_RIDGE, -20.0, 7.0],
+		[WildsOutlawParts.Part.CAGE, 60.0, 5.6],
+		[WildsOutlawParts.Part.STOOLS, 200.0, 2.6],
+	],
 ]
-const BARRACK_PITCH: float = 12.0
-const BARRACK_BACK_SHARE: float = 0.55
-const YARD_SHARE: float = 0.5
-const TAKEN_TENTS: int = 6
+## As bandeiras deles: dentro, à boca do portão e no meio da rua.
+const FLAGS: Array[Vector2] = [
+	Vector2(8.6, 59.2), Vector2(-8.6, 59.2), Vector2(6.0, 8.0), Vector2(-6.0, 8.0)
+]
+const LOOT: Array[Vector2] = [Vector2(-14.0, 14.0), Vector2(24.0, 12.0), Vector2(-20.0, -28.0)]
+const LOOT_COUNT: int = 6
 
 
 static func fill(sink: WildsPlaceSink) -> void:
-	var place: WildsPlace = sink.place
-	var gate: Vector2 = WildsPlacePlan.side_toward(place, Vector2.ZERO)
-	var spec: WildsPlaceWall.Spec = wall_of(place, gate, 0.0)
-
-	spec.gate_part = WildsPlaceParts.Part.GATE
-	WildsPlaceWall.fill(sink, spec)
-	_keep_and_barracks(sink, gate)
-	WildsPlaceKit.banner(sink, place.center + gate * 12.0, 0.0, WildsPlaceParts.Part.BANNER_RED)
-	WildsPlaceKit.supplies(sink, place.center + gate.orthogonal() * place.core_half * YARD_SHARE, 6)
-	sink.put(
-		WildsPlaceParts.Part.LAMP_POST, place.center + gate * 8.0 + gate.orthogonal() * 5.0, 0.0
-	)
-	sink.put(
-		WildsPlaceParts.Part.LAMP_POST, place.center + gate * 8.0 - gate.orthogonal() * 5.0, 0.0
-	)
+	(sink.place.layout as WildsPostLayout).fill(sink)
 
 
 static func fill_taken(sink: WildsPlaceSink) -> void:
-	var place: WildsPlace = sink.place
-	var gate: Vector2 = WildsPlacePlan.side_toward(place, Vector2.ZERO)
-	var ring: float = place.core_half * YARD_SHARE
+	var layout: WildsPostLayout = sink.place.layout as WildsPostLayout
 
-	WildsPlaceWall.fill(sink, wall_of(place, gate, TAKEN_DECAY))
-	_keep_and_barracks(sink, gate)
-	WildsPlaceKit.campfire(sink, place.center + gate * 14.0)
-	WildsPlaceKit.campfire(sink, place.center + gate.orthogonal() * ring)
-	WildsPlaceKit.banner(sink, place.center + gate * 9.0, 0.0, WildsPlaceParts.Part.BANNER_BANDIT)
-	WildsPlaceKit.banner(
-		sink, place.center + gate * (place.core_half + 2.0), 0.0, WildsPlaceParts.Part.BANNER_BANDIT
-	)
-	WildsPlaceKit.supplies(sink, place.center - gate.orthogonal() * ring, 7)
+	layout.fill(sink)
 
-	for index in TAKEN_TENTS:
-		var angle: float = gate.angle() + PI * (index + 0.5) / TAKEN_TENTS - PI * 0.5
-		var spot: Vector2 = place.center + gate * 14.0 + Vector2.from_angle(angle) * ring * 0.8
+	for index in FIRES.size():
+		_camp(sink, layout.spot(FIRES[index].x, FIRES[index].y), ROUND_FIRE[index])
 
-		WildsPlaceKit.tent(sink, spot, place.center + gate * 14.0)
+	for flag in FLAGS:
+		WildsPlaceKit.banner(
+			sink,
+			layout.spot(flag.x, flag.y),
+			layout.turned(0.0),
+			WildsPlaceParts.Part.BANNER_BANDIT
+		)
+
+	for heap in LOOT:
+		WildsPlaceKit.supplies(sink, layout.spot(heap.x, heap.y), LOOT_COUNT)
 
 
-## O muro do posto; `decay` > 0 derruba trechos e torres (posto tomado).
-static func wall_of(place: WildsPlace, gate: Vector2, decay: float) -> WildsPlaceWall.Spec:
-	var spec: WildsPlaceWall.Spec = WildsPlaceWall.Spec.new()
+## Uma fogueira e o que os bandidos puseram em volta.
+static func _camp(sink: WildsPlaceSink, fire: Vector2, things: Array) -> void:
+	var out: float = (fire - sink.place.center).angle()
 
-	spec.rect = place.core().grow(-WALL_INSET)
-	spec.style = WildsPlaceWall.Style.STONE
-	spec.thickness = 1.6
-	spec.height = WALL_HEIGHT
-	spec.piece_length = 8.0
-	spec.gates = [gate]
-	spec.gate_gap = GATE_GAP
-	spec.tower_part = WildsPlaceParts.Part.TOWER_STONE
-	spec.decay = decay
+	sink.put(WildsOutlawParts.Part.FIRE, fire, 0.0)
 
-	return spec
+	for thing: Array in things:
+		var way: Vector2 = Vector2.from_angle(out + deg_to_rad(thing[1]))
 
-
-## Torre de menagem no meio e os alojamentos em fila no fundo, de frente para o portão.
-static func _keep_and_barracks(sink: WildsPlaceSink, gate: Vector2) -> void:
-	var place: WildsPlace = sink.place
-	var yaw: float = WildsPlaceSink.yaw_toward(gate)
-	var back: Vector2 = place.center - gate * place.core_half * BARRACK_BACK_SHARE
-	var keep_depth: float = WildsPlaceParts.size_of(WildsPlaceParts.Part.TOWER_STONE).z
-
-	sink.put_landmark(WildsPlaceParts.Part.TOWER_STONE, place.center + gate * keep_depth * 0.5, yaw)
-
-	for index in BARRACKS.size():
-		var aside: float = (index - (BARRACKS.size() - 1) * 0.5) * BARRACK_PITCH
-
-		sink.put_landmark(BARRACKS[index], back + gate.orthogonal() * aside, yaw)
+		sink.put(thing[0], fire + way * thing[2], WildsPlaceSink.yaw_toward(-way))

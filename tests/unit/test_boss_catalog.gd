@@ -38,15 +38,18 @@ func test_the_strength_follows_the_owner_order() -> void:
 			assert_lt(_hardest_blow(BossCatalog.of(id)), _hardest_blow(weakest_great), id)
 
 
-func test_only_the_great_ones_have_a_second_phase_and_it_brings_new_moves() -> void:
+## The small bosses get their second wind one place at a time, as each place is built.
+func test_the_second_phase_brings_new_moves() -> void:
 	for id: StringName in BossCatalog.BOSSES:
 		var first: Dictionary = BossCatalog.moves_in_phase(id, 1)
 		var new_moves: Array = BossCatalog.moves_in_phase(id, 2).keys().filter(
 			func(move: StringName) -> bool: return not first.has(move)
 		)
 
-		assert_eq(BossCatalog.of(id)["phases"] > 1, GREAT_BOSSES.has(id), id)
-		assert_eq(not new_moves.is_empty(), GREAT_BOSSES.has(id), id)
+		assert_eq(not new_moves.is_empty(), BossCatalog.of(id)["phases"] > 1, id)
+
+	for id in GREAT_BOSSES:
+		assert_gt(BossCatalog.of(id)["phases"], 1, id)
 
 
 func test_every_blow_warns_and_leaves_an_opening() -> void:

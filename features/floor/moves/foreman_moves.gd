@@ -1,0 +1,59 @@
+class_name ForemanMoves
+extends RefCounted
+## Os golpes do Grubnik, o capataz da mina (BossCatalog mini_south, os campos são os de lá; as poses
+## em ForemanClips). É o primeiro chefe: cada golpe ensina uma coisa. O giro duplo, esperar o
+## segundo; o de cima, sair de lado e bater enquanto ele solta a picareta; a corrida, não ficar
+## reto; o barril, devolver com um golpe; e o teto que cai (fase 2), olhar o chão. As pilhas de
+## pedra do salão caem em cima dele se o golpe no chão sair ao pé delas. Números do Claude.
+
+const MOVES: Dictionary[StringName, Dictionary] = {
+	&"pick_swing":
+	{
+		"strikes": [Vector4(0.85, 30.0, 3.1, 150.0), Vector4(1.5, 36.0, 3.1, 150.0)],
+		"recover": 1.3,
+		"range": Vector2(0.0, 3.4),
+		"weight": 1.2,
+	},
+	&"pick_chop":
+	{
+		"strikes": [Vector4(1.2, 55.0, 3.2, 50.0)],
+		"steps": [Vector3(1.0, 1.2, 1.6)],
+		"recover": 2.0,
+		"range": Vector2(0.0, 4.2),
+		"slams": true,
+	},
+	&"mine_rush":
+	{
+		"strikes": [Vector4(1.1, 45.0, 2.8, 90.0)],
+		"steps": [Vector3(0.75, 1.1, 9.0)],
+		"recover": 1.6,
+		"range": Vector2(4.0, 10.0),
+		"slams": true,
+	},
+	# O barril fere pelo estouro (BossHazards); o acerto do gesto não tira nada.
+	&"keg_toss":
+	{
+		"strikes": [Vector4(1.05, 0.0, 0.0, 0.0)],
+		"recover": 1.1,
+		"range": Vector2(5.0, 18.0),
+		"throws": Vector2(0.35, 1.05),
+		"weight": 1.3,
+	},
+	&"cave_in":
+	{
+		"strikes": [Vector4(1.2, 40.0, 3.4, 360.0)],
+		"recover": 1.9,
+		"range": Vector2(0.0, 14.0),
+		"phase": 2,
+		"slams": true,
+		"falls": Vector4(1.2, 6.0, 0.95, 0.22),
+	},
+}
+const _CREATURES: String = "res://art/audio/creatures/"
+## BeastVoice: som -> [arquivo, volume, tom].
+const SOUNDS: Dictionary[StringName, Array] = {
+	&"cut": ["res://art/audio/swing_kick.tres", 3.0, 0.62],
+	&"slam": ["res://art/audio/knight/knight_slam.tres", 3.0, 0.9],
+	&"roar": [_CREATURES + "creature_goblin_windup.tres", 7.0, 0.5],
+	&"fall": [_CREATURES + "creature_goblin_strike.tres", 6.0, 0.45],
+}
