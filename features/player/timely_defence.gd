@@ -29,9 +29,7 @@ const GUARD_STOP: float = 0.12
 ## Segundos e escala do mundo freado na esquiva.
 const SLIP_SLOW: Vector2 = Vector2(0.2, 0.3)
 const SPARK_AT: Vector3 = Vector3(0.0, 1.2, 0.55)
-const CLANG: AudioStream = preload("res://art/audio/knight/knight_ward.tres")
-const SLIP_SOUND: AudioStream = preload("res://art/audio/knight/knight_draw_daggers.tres")
-const LOUD: float = 60.0
+const LOUD_DB: float = 3.0
 
 var combat: PlayerCombat
 
@@ -108,7 +106,12 @@ func deflects(striker: Node, impact: Impact) -> bool:
 	HitSparks.burst(
 		combat.player.get_parent(), combat.model.to_global(SPARK_AT), impact.direction, true
 	)
-	Destruction.play_sound_at(CLANG, combat.model.to_global(SPARK_AT), LOUD, combat.player)
+	BlowSounds.play(
+		combat.player.get_parent(),
+		BlowSounds.PERFECT_GUARD,
+		combat.model.to_global(SPARK_AT),
+		LOUD_DB
+	)
 	_unbalance(striker, POISE_BY_GUARD)
 	deflected.emit(striker)
 
@@ -124,7 +127,11 @@ func slip(striker: Node) -> void:
 	_counter = COUNTER_SECONDS
 	combat.vitals.restore(Vitals.Pool.STAMINA, STAMINA_BACK)
 	HitStop.stop(get_tree(), SLIP_SLOW.x, 0.0, SLIP_SLOW.y)
-	Destruction.play_sound_at(SLIP_SOUND, combat.player.global_position, LOUD * 0.3, combat.player)
+	BlowSounds.play(
+		combat.player.get_parent(),
+		BlowSounds.PERFECT_DODGE,
+		combat.player.global_position + Vector3.UP
+	)
 
 	if striker is Boss:
 		(striker as Boss).lose_poise(POISE_BY_SLIP)
