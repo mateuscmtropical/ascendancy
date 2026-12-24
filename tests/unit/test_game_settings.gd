@@ -30,6 +30,23 @@ func test_volumes_are_sliders_from_zero_to_one_hundred() -> void:
 		assert_eq(GameSettings.option_range(setting), Vector2i(0, 100))
 
 
+## Com o MSAA só na janela, o motor preparava as pipelines para outro e tudo compilava no primeiro
+## desenho: quadros soltos de 0,7 a 1,8 s em cada lugar novo.
+func test_the_engine_prepares_shaders_for_the_msaa_the_window_uses() -> void:
+	for option in GameSettings.MSAA_MODES.size():
+		GameSettings.choose(GameSettings.Setting.MSAA, option)
+
+		assert_eq(
+			int(ProjectSettings.get_setting(GameSettings.PROJECT_MSAA)),
+			int(get_viewport().msaa_3d),
+			GameSettings.MSAA_LABELS[option]
+		)
+
+	GameSettings.choose(
+		GameSettings.Setting.MSAA, GameSettings.DEFAULT_OPTION[GameSettings.Setting.MSAA]
+	)
+
+
 func test_graphics_saved_with_old_defaults_fall_back_to_the_new_ones() -> void:
 	var config: ConfigFile = ConfigFile.new()
 	var kept: Array[GameSettings.Setting]

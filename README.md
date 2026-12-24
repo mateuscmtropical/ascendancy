@@ -77,7 +77,7 @@ Runs on Windows, macOS and Linux. You need a graphics card with Vulkan support (
 godot --path . --import                          # first time only
 godot --path .                                   # town and world
 godot --path . -- --character=female             # with options, after --
-godot --path . res://features/wilds/wilds.tscn   # only the generated world
+godot --path . -- --wilds                        # only the generated world
 ```
 
 Replace `godot` with your Godot executable: `Godot_v4.7.2-stable_win64.exe` on Windows, `/Applications/Godot.app/Contents/MacOS/Godot` on macOS, `Godot_v4.7.2-stable_linux.x86_64` on Linux.
@@ -91,7 +91,7 @@ Options:
 | `--character=male` or `--character=female` | skips the character choice |
 | `--cinematic` | camera tour of the town |
 | `--ruins` | starts at the ruins field |
-| `--wilds` | only the generated world, no town (`jogar.bat`; elsewhere, open `res://features/wilds/wilds.tscn`) |
+| `--wilds` | only the generated world, no town |
 | `--seed=N` | picks the world seed |
 
 ### Controls

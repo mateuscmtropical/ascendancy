@@ -161,6 +161,8 @@ const MSAA_MODES: Array[Viewport.MSAA] = [
 	Viewport.MSAA_4X,
 	Viewport.MSAA_8X,
 ]
+## O MSAA com que o motor prepara as pipelines antes de desenhar (_apply_msaa).
+const PROJECT_MSAA: String = "rendering/anti_aliasing/quality/msaa_3d"
 const SHADOW_ATLAS_SIZES: Array[int] = [2048, 4096, 4096, 8192]
 const SHADOW_FILTERS: Array[RenderingServer.ShadowQuality] = [
 	RenderingServer.SHADOW_QUALITY_SOFT_LOW,
@@ -269,6 +271,13 @@ func use_saved() -> void:
 	_is_saving_enabled = true
 	_load()
 	_apply_all()
+
+
+## De novo os gráficos, sem reler o arquivo nem mexer na janela: SSAO, luz indireta e brilho
+## moram no ambiente do mundo, que só existe depois que ele entra na cena (Boot).
+func apply_graphics() -> void:
+	for setting in settings_in(Section.GRAPHICS):
+		_appliers[setting].call(_chosen_options[setting])
 
 
 func _load() -> void:
@@ -385,7 +394,11 @@ func _keep_choice(_option: int) -> void:
 	pass
 
 
+## O motor prepara as pipelines de cada malha com o MSAA do projeto, não com o da janela: com os
+## dois diferentes nada do que ele preparou serve, e cada coisa vista pela primeira vez trava o
+## quadro compilando (Godot 4.7.2, a exigência global de MSAA do forward+).
 func _apply_msaa(option: int) -> void:
+	ProjectSettings.set_setting(PROJECT_MSAA, MSAA_MODES[option])
 	get_viewport().msaa_3d = MSAA_MODES[option]
 
 
