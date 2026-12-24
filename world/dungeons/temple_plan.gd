@@ -44,7 +44,7 @@ const GROUND: Dictionary = {
 const TIDE: Color = Color(0.3, 0.82, 0.95)
 const PALE: Color = Color(0.7, 0.9, 0.95)
 ## A água das poças: funda e limpa, sem lodo.
-const CLEAR: Dictionary = {"scum_amount": 0.0, "deep_color": Color(0.012, 0.11, 0.13)}
+const CLEAR: Dictionary = {"scum_amount": 0.0, "deep_color": Color(0.03, 0.27, 0.31)}
 const CAVE: Dictionary = {
 	"skin": "res://art/dungeons/caves/temple.glb",
 	"floor": "res://art/dungeons/caves/temple_floor.tres",
@@ -66,14 +66,14 @@ const CAVE: Dictionary = {
 	"glows":
 	[
 		[Vector3(0.0, -3.2, 15.0), TIDE, 10.0, 1.4],
-		[Vector3(0.0, -6.0, 41.0), TIDE, 16.0, 2.2],
+		[Vector3(0.0, -6.0, 41.0), TIDE, 16.0, 3.0],
 		[Vector3(23.4, -11.6, 56.0), TIDE, 12.0, 1.8],
 		[Vector3(-21.4, -12.2, 65.0), TIDE, 12.0, 1.8],
 		[Vector3(-11.0, -16.4, 82.0), TIDE, 11.0, 1.8],
-		[Vector3(17.0, -13.4, 74.0), TIDE, 13.0, 2.2],
+		[Vector3(17.0, -13.4, 74.0), TIDE, 13.0, 2.9],
 		[Vector3(-27.0, -7.0, 45.0), TIDE, 10.0, 1.8],
-		[Vector3(0.0, -17.0, 105.0), TIDE, 18.0, 2.4],
-		[Vector3(0.0, -16.6, 121.0), TIDE, 18.0, 2.6],
+		[Vector3(0.0, -17.0, 105.0), TIDE, 18.0, 3.4],
+		[Vector3(0.0, -16.6, 121.0), TIDE, 18.0, 3.4],
 	],
 	"pools":
 	[

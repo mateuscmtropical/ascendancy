@@ -30,6 +30,10 @@ const PATROL: Vector2 = Vector2(150.0, 34.0)
 const HANGS: float = 2.0
 const CLAW: Vector3 = Vector3(0.86, 0.0, 0.1)
 const TURN: float = 1.8
+## A caça que ela traz de uma volta em cada duas, a que parte da volta ela a pega, e onde a larga.
+const PREY: PackedScene = preload("res://art/town/farm/animals/pig.gltf")
+const CATCHES_AT: float = 0.55
+const LEFT_AT: Vector3 = Vector3(0.3, 0.35, 2.5)
 const EAT_SECONDS: float = 3.0
 const SOUNDS: Dictionary[StringName, Array] = {
 	&"cry": ["res://art/audio/creatures/boitata_roar.tres", 8.0, 1.75],
@@ -50,6 +54,8 @@ var _is_night: Callable
 var _clock: float = 0.0
 var _stays: float = 20.0
 var _route: RocRoute
+var _prey: Node3D
+var _hunts: bool = true
 var _goal: int = 1
 var _next: State = State.ROOST
 var _warned: float = -INF
@@ -148,6 +154,10 @@ func enter(next: State) -> void:
 
 	match next:
 		State.ROOST:
+			if _prey != null:
+				_prey.queue_free()
+				_prey = null
+
 			_stays = randf_range(ROOST_SECONDS.x, ROOST_SECONDS.y)
 			play(&"Sleep" if _is_night.call() else &"Perch", 0.6)
 		State.LEAVE:
@@ -203,6 +213,7 @@ func fly_to(goal: int) -> void:
 	_goal = goal
 
 	if goal == home:
+		_hunts = not _hunts
 		_route = RocRoute.new(RocRoute.round_trip(from, PATROL.x, PATROL.y, randi()))
 	else:
 		_route = RocRoute.new(RocRoute.across(from, towers[goal].nest(), PATROL.y))
@@ -308,6 +319,10 @@ func _fly(delta: float) -> void:
 
 	advance_route(delta)
 
+	if _goal == home and _hunts and _prey == null and rider == null:
+		if _route.travelled > _route.length() * CATCHES_AT:
+			_catch()
+
 	if rider != null and _route.left() < 30.0:
 		_set_down(delta)
 
@@ -328,7 +343,7 @@ func advance_route(delta: float, pace: float = PACE) -> void:
 
 	_route.travelled = minf(_route.travelled + speed * delta, _route.length())
 
-	if rider != null:
+	if rider != null or _prey != null:
 		play(&"Carry", 0.5)
 	else:
 		play(&"Fly" if is_working or fmod(_clock, 9.0) < 3.0 else &"Glide", 0.6)
@@ -338,6 +353,12 @@ func advance_route(delta: float, pace: float = PACE) -> void:
 	if _player.current_animation != &"Glide" and _beat > _player.current_animation_length:
 		_beat = 0.0
 		_wing(false)
+
+
+func _catch() -> void:
+	_prey = PREY.instantiate()
+	_prey.transform = Transform3D(Basis(Vector3.BACK, PI * 0.5), CLAW + Vector3.DOWN * 0.7)
+	add_child(_prey)
 
 
 ## Antes do ninho ela passa rente ao passeio e solta quem trouxe em pé nele.
@@ -379,9 +400,12 @@ func _land(delta: float) -> void:
 		FallDust.burst(get_parent(), nest, 3.0)
 		sound(&"thud")
 
+		if _prey != null:
+			_prey.position = LEFT_AT
+
 	if _clock > LANDING:
 		home = _goal
-		enter(State.ROOST)
+		enter(State.ROOST if _prey == null else State.EAT)
 		landed.emit(home)
 
 

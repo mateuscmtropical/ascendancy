@@ -96,6 +96,19 @@ func test_she_comes_for_a_friend_on_another_tower() -> void:
 	assert_eq(_country.roc.home, 0)
 
 
+func test_every_other_round_she_brings_prey_home_and_eats_it() -> void:
+	_hero.global_position = _country.towers[2].global_position + Vector3(30.0, 0.0, 0.0)
+	_country.roc.fly_to(1)
+	await wait_for_signal(_country.roc.landed, 120.0)
+	assert_eq(_country.roc.state, TowerRoc.State.ROOST)
+	_country.roc.fly_to(1)
+	await wait_for_signal(_country.roc.landed, 120.0)
+	assert_eq(_country.roc.state, TowerRoc.State.EAT)
+	assert_not_null(_country.roc._prey)
+	await wait_seconds(TowerRoc.EAT_SECONDS + 0.5)
+	assert_null(_country.roc._prey)
+
+
 func test_the_egg_starts_a_quarrel_and_her_blows_can_be_seen_coming() -> void:
 	var before: float = _health()
 

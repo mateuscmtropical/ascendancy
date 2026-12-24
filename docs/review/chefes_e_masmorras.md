@@ -183,7 +183,7 @@ buraco (`dry` na planta do templo) onde o corredor desce por dentro da ilha.
 | Chefe | Resultado |
 |---|---|
 | Grashnak | rolar venceu 2 de 3; aparar perdeu com 23 e 30% da vida dele sobrando; só espada perdeu as duas |
-| Mire | rolar, aparar e magia venceram 3 de 4, perdendo de 47 a 100% da vida |
+| Mire | venceu 3 de 6 (uma rolando, uma aparando, uma com magia); nas outras sobraram de 9 a 29% da vida dele |
 | Ironhide | venceu as 6, rolando sem perder nada |
 | Varric e o guardião | venceram as 14, perdendo de 11 a 95% da vida |
 
@@ -194,7 +194,8 @@ ninho no alto. A ave (`features/roc/`) dorme de noite, dá voltas de dia e avisa
 Só briga com quem bate nela ou mexe debaixo do ovo: bicada, dois golpes de vento e mergulho com o anel
 no chão; com 30% da vida desiste e voa para a outra torre. Três carnes cruas e ela deixa o herói se
 segurar na pata e o leva à torre seguinte; depois disso vem buscá-lo em qualquer uma das três. Usa só a
-tecla de interagir. Falta: a ovelha que ela leva para o ninho e a missão da pipa.
+tecla de interagir. De duas em duas voltas traz um porco nas garras e come no ninho (não há ovelha no
+jogo). Falta: a missão da pipa.
 
 ### Shelltick
 
