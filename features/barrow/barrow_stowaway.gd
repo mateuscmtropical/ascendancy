@@ -22,7 +22,7 @@ const RUN: StringName = &"Run"
 ## No tronco dela: atrás do barril, e o caixote ao lado da banca.
 const HIDES_AT: Vector3 = Vector3(-4.75, 17.0, 1.75)
 const HIDES_FACING: float = 180.0
-const WORKS_AT: Vector3 = Vector3(-4.75, 17.0, -1.75)
+const WORKS_AT: Vector3 = Vector3(-2.75, 17.0, -1.7)
 const WORKS_FACING: float = 90.0
 const CRATE: PackedScene = preload("res://art/props/Crate_Wooden.gltf")
 const CRATE_SIZE: float = 0.62
