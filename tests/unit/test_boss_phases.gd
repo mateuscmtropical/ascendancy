@@ -91,7 +91,12 @@ func test_a_chained_blow_skips_its_start_and_still_warns() -> void:
 	_boss._start_move(&"twin_fangs")
 	_boss._start_move(&"low_rake", true)
 
-	assert_almost_eq(_boss.seconds_to_strike(), rake["strikes"][0].x - rake["link"], 0.001)
+	assert_almost_eq(
+		_boss.seconds_to_strike(),
+		rake["strikes"][0].x - rake["link"],
+		0.06,
+		"the pace of a blow changes a little each time (BossTempo)"
+	)
 
 
 func test_the_parting_cut_takes_him_away_from_the_hero() -> void:
@@ -99,6 +104,7 @@ func test_the_parting_cut_takes_him_away_from_the_hero() -> void:
 	_wake()
 	_boss.phase = 2
 	_boss._start_move(&"parting_cut")
+	_boss._tempo.rest()
 	_step(1.15)
 
 	assert_lt(_boss.position.z, -2.0)

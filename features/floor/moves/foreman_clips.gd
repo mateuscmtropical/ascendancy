@@ -394,4 +394,4 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 
 
 static func clips() -> Dictionary:
-	return STRIKES.merged(ForemanStates.CLIPS)
+	return STRIKES.merged(ForemanStates.CLIPS).merged(SmallClips.FOREMAN)

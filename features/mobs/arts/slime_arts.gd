@@ -25,6 +25,7 @@ const BLOB: Dictionary = {
 		# Dois pulinhos seguidos, um de cada lado do compasso.
 		&"twin_hop":
 		{
+			"still": true,
 			"strikes": [Vector4(0.42, 0.4, 1.6, 120.0), Vector4(0.84, 0.5, 1.6, 120.0)],
 			"steps": [Vector3(0.22, 0.42, 0.9), Vector3(0.64, 0.84, 0.9)],
 			"stop": 0.8,
@@ -37,6 +38,7 @@ const BLOB: Dictionary = {
 		# Rasteiro: escorrega como sabão na direção dele.
 		&"skid":
 		{
+			"still": true,
 			"strikes": [Vector4(0.6, 0.7, 1.5, 90.0)],
 			"steps": [Vector3(0.34, 0.6, 3.6)],
 			"stop": 0.8,
@@ -49,6 +51,7 @@ const BLOB: Dictionary = {
 		# Bem alto, e cai espalhando.
 		&"high_drop":
 		{
+			"still": true,
 			"strikes": [Vector4(1.0, 0.85, 1.6, 360.0)],
 			"steps": [Vector3(0.45, 1.0, 3.6)],
 			"stop": 0.6,
@@ -62,6 +65,7 @@ const BLOB: Dictionary = {
 		},
 		&"spin_splat":
 		{
+			"still": true,
 			"strikes": [Vector4(0.6, 0.55, 1.6, 360.0)],
 			"spin": Vector3(0.3, 0.75, 360.0),
 			"squash": [Vector2(0.58, 0.6)],

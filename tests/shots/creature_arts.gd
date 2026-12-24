@@ -57,7 +57,7 @@ func _lay_row(move: StringName, info: Dictionary, row: int, cell: Vector2) -> vo
 
 	label.text = move
 	label.pixel_size = 0.008
-	label.position = Vector3(-cell.x * 0.5, -row * cell.y - 0.35, 1.0)
+	label.position = Vector3(-cell.x * 0.1, -row * cell.y - 0.3, 1.0)
 	label.modulate = Color.BLACK
 	label.outline_size = 0
 	add_child(label)
@@ -153,8 +153,7 @@ func _look_at_all(size: Vector2, tall: float) -> void:
 	var air: WorldEnvironment = WorldEnvironment.new()
 
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.keep_aspect = Camera3D.KEEP_WIDTH
-	camera.size = size.x
+	camera.size = maxf(size.y, size.x / get_viewport().get_visible_rect().size.aspect())
 	camera.position = Vector3(
 		size.x * 0.5 - size.x / COLUMNS * 0.5, tall - size.y * 0.5 - 0.5, 30.0
 	)

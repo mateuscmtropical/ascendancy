@@ -13,6 +13,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 1.3,
 		"range": Vector2(0.0, 3.4),
 		"weight": 1.2,
+		"then":
+		{1: [&"haft_jab", &"pick_chop", &"pick_rip"], 2: [&"haft_jab", &"pick_chop", &"cave_in"]},
+		"link": 0.25,
 	},
 	&"pick_chop":
 	{
@@ -21,6 +24,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 2.0,
 		"range": Vector2(0.0, 4.2),
 		"slams": true,
+		"then": {2: [&"haft_jab"]},
+		"link": 0.4,
+		"breaks": true,
 	},
 	&"mine_rush":
 	{
@@ -29,6 +35,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 1.6,
 		"range": Vector2(4.0, 10.0),
 		"slams": true,
+		"then": {1: [&"pick_swing", &"haft_jab"], 2: [&"pick_swing", &"pick_rip", &"haft_jab"]},
+		"link": 0.2,
+		"chases": true,
 	},
 	# O barril fere pelo estouro (BossHazards); o acerto do gesto não tira nada.
 	&"keg_toss":
@@ -38,15 +47,39 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"range": Vector2(5.0, 18.0),
 		"throws": Vector2(0.35, 1.05),
 		"weight": 1.3,
+		"then": {1: [&"mine_rush"], 2: [&"mine_rush", &"pick_rip"]},
 	},
 	&"cave_in":
 	{
-		"strikes": [Vector4(1.2, 40.0, 3.4, 360.0)],
+		"strikes": [Vector4(1.2, 34.0, 3.4, 360.0)],
 		"recover": 1.9,
 		"range": Vector2(0.0, 14.0),
 		"phase": 2,
 		"slams": true,
 		"falls": Vector4(1.2, 6.0, 0.95, 0.22),
+		"then": {2: [&"pick_swing", &"mine_rush"]},
+	},
+	# O cabo no estômago, sem tomar balanço.
+	&"haft_jab":
+	{
+		"strikes": [Vector4(0.5, 24.0, 2.8, 80.0)],
+		"pace": 0.85,
+		"steps": [Vector3(0.36, 0.5, 1.2)],
+		"recover": 1.0,
+		"range": Vector2(0.0, 3.2),
+		"breaks": true,
+		"then": {1: [&"pick_swing", &"pick_rip"], 2: [&"pick_rip", &"pick_swing", &"pick_chop"]},
+	},
+	# Arranca a picareta do chão para cima.
+	&"pick_rip":
+	{
+		"strikes": [Vector4(0.62, 38.0, 3.1, 90.0)],
+		"steps": [Vector3(0.44, 0.62, 2.4)],
+		"recover": 1.3,
+		"range": Vector2(0.0, 4.6),
+		"weight": 0.9,
+		"chases": true,
+		"then": {1: [&"haft_jab", &"pick_swing"], 2: [&"pick_chop", &"pick_swing", &"haft_jab"]},
 	},
 }
 const _CREATURES: String = "res://art/audio/creatures/"

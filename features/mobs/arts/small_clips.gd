@@ -1,7 +1,7 @@
 class_name SmallClips
 extends RefCounted
-## Golpes curtos dos bichos comuns em poses (PoseClips), os que os chefes da mesma família não têm:
-## botes de um acerto, recuos aos pulos e estocadas. Os outros golpes deles vêm das poses do chefe
+## Golpes curtos em poses (PoseClips), dos bichos comuns e dos chefes da mesma família: botes de um
+## acerto, recuos aos pulos e estocadas. Os outros golpes dos bichos vêm das poses do chefe
 ## (ArtBook). Tempos e poses do Claude.
 
 const WOLF: Dictionary = {
@@ -338,6 +338,87 @@ const GOBLIN: Dictionary = {
 				}
 			],
 			[0.8, "ease", KingClips.READY],
+		],
+	},
+}
+## O Capataz segura o cabo com as duas mãos.
+const FOREMAN: Dictionary = {
+	# O cabo no estômago: recolhe a picareta e empurra a ponta de baixo.
+	&"haft_jab":
+	{
+		"seconds": 1.7,
+		"keys":
+		[
+			[0.0, "ease", ForemanClips.READY],
+			[
+				0.34,
+				"out",
+				{
+					"hips": Vector3(6, 14, 0),
+					"chest": Vector3(2, 26, 0),
+					"hips_at": Vector3(0.02, -0.08, -0.1),
+					"hand": Vector3(-0.3, 0.74, 0.06),
+					"blade": Vector3(-0.3, 0.86, -0.4),
+				}
+			],
+			[
+				0.5,
+				"in",
+				{
+					"hips": Vector3(12, -8, 0),
+					"chest": Vector3(14, -18, 0),
+					"hips_at": Vector3(0, -0.09, 0.18),
+					"hand": Vector3(-0.12, 0.74, 0.52),
+					"blade": Vector3(-0.1, 0.72, -0.68),
+					"foot.L": Vector3(0.03, 0, 0.26),
+				}
+			],
+			[0.68, "out", {"chest": Vector3(18, -22, 0)}],
+			[1.7, "ease", ForemanClips.READY],
+		],
+	},
+	# A ponta sobe do chão, com o corpo todo atrás dela.
+	&"pick_rip":
+	{
+		"seconds": 2.1,
+		"keys":
+		[
+			[0.0, "ease", ForemanClips.READY],
+			[
+				0.42,
+				"out",
+				{
+					"hips": Vector3(14, -26, 0),
+					"chest": Vector3(26, -36, -4),
+					"hips_at": Vector3(-0.04, -0.17, -0.06),
+					"hand": Vector3(-0.42, 0.44, 0.04),
+					"blade": Vector3(-0.35, -0.55, -0.75),
+				}
+			],
+			[
+				0.62,
+				"in",
+				{
+					"hips": Vector3(-4, 14, 0),
+					"chest": Vector3(-14, 24, 4),
+					"@head": Vector3(-8, 0, 0),
+					"hips_at": Vector3(0.02, 0.0, 0.16),
+					"hand": Vector3(-0.08, 0.88, 0.46),
+					"blade": Vector3(0.1, 0.5, 0.86),
+					"foot.R": Vector3(-0.02, 0, 0.2),
+				}
+			],
+			[
+				0.82,
+				"out",
+				{
+					"chest": Vector3(-24, 30, 4),
+					"hand": Vector3(0.0, 1.12, 0.16),
+					"blade": Vector3(0.25, 0.85, -0.45),
+				}
+			],
+			[1.3, "ease", {"hips": Vector3(8, 0, 0), "chest": Vector3(12, 0, 0)}],
+			[2.1, "ease", ForemanClips.READY],
 		],
 	},
 }

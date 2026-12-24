@@ -27,6 +27,11 @@ const BEHIND: float = 100.0
 ## Quem acabou uma cadeia espera até isto para voltar a fechar distância de longe com um golpe.
 const LEAP_PATIENCE: float = 1.8
 
+## Quantos golpes ele liga no máximo, seja qual for o livro (o guarda de um chefe liga menos).
+var longest: int = 99
+## A parte da força do livro que vale para ele (o guarda de um chefe bate mais leve).
+var share: float = 1.0
+
 var _creature: Creature
 var _book: Dictionary
 var _moves: Dictionary
@@ -170,7 +175,7 @@ func _begin(move: StringName) -> void:
 
 func _land(strike: Vector4) -> void:
 	_done += 1
-	ArtStrike.land(_creature, _move, strike, _done, _book.get("power", 1.0))
+	ArtStrike.land(_creature, _move, strike, _done, _book.get("power", 1.0) * share)
 
 	if not is_busy():
 		return
@@ -187,7 +192,10 @@ func _links() -> bool:
 
 	_has_linked = true
 
-	if _chain < _book.get("chain", 1) and _creature._random.randf() < _book.get("go_on", GO_ON):
+	if (
+		_chain < mini(_book.get("chain", 1), longest)
+		and _creature._random.randf() < _book.get("go_on", GO_ON)
+	):
 		next = _pick(_move.get("then", []), true)
 
 	if next == &"":

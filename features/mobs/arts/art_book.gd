@@ -19,7 +19,7 @@ extends RefCounted
 ## - steps, stop, hop: avanços, a quanto do herói param e o salto, como no BossCatalog;
 ## - then: os golpes que saem dele; carry: do último acerto até o ligado;
 ## - clip, clips, heavy: como se mostra (ArtBody); squash, spin, rear: o corpo que amassa, o que
-##   gira e o que empina;
+##   gira e o que empina; still, sem clipe nenhum;
 ## - rounds, breaks, chases: responde a quem está nas costas, de escudo erguido ou rolando;
 ## - holds: às vezes a arma espera no alto; slams: poeira onde bate; shoots: quantos tiros.
 

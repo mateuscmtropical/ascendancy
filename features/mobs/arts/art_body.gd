@@ -5,7 +5,8 @@ extends RefCounted
 ##   (tools_src/bake_creature_arts.gd), com todos os acertos dentro;
 ## - clips: um clipe do herói por acerto, [nome, segundo em que acerta], para quem tem o esqueleto
 ##   dele; cada um corre no ritmo que o faz acertar na hora;
-## - nada: o Attack da espécie (CreatureBody.wind_up), com heavy o Attack_Heavy.
+## - nada: o Attack da espécie (CreatureBody.wind_up), com heavy o Attack_Heavy; com still, nem
+##   ele, só o que vem por cima.
 ## Por cima, o salto (hop), o giro (spin), o achatar de quem é mole (squash) e o empinar de quem não
 ## tem clipe nenhum (rear).
 
@@ -75,7 +76,7 @@ static func begin(
 		_play(body, move["clip"], blend, pace, clock)
 	elif move.has("clips"):
 		_play_strike(body, move, 0, clock, pace, blend)
-	elif not strikes.is_empty():
+	elif not strikes.is_empty() and not move.get("still", false):
 		_play_own(body, move, (strikes[0].x - clock) / pace)
 
 	# O tranco de um golpe leve não corta o clipe.
@@ -88,7 +89,7 @@ static func struck(
 ) -> void:
 	var strikes: Array = move["strikes"]
 
-	if count >= strikes.size() or move.has("clip"):
+	if count >= strikes.size() or move.has("clip") or move.get("still", false):
 		return
 
 	if move.has("clips"):
@@ -107,7 +108,7 @@ static func hold(body: CreatureBody, is_held: bool) -> void:
 static func shape(body: CreatureBody, move: Dictionary, clock: float) -> void:
 	var lift: Node3D = body._lift
 
-	if move.has("hop"):
+	if move.has("hop") or move.has("rear"):
 		lift.position.y = _hop_height(move, clock) / body.scale.y
 
 	if move.has("spin"):
@@ -117,6 +118,10 @@ static func shape(body: CreatureBody, move: Dictionary, clock: float) -> void:
 
 	if move.has("rear"):
 		lift.rotation.x = -move["rear"] * _reared(move["strikes"], clock)
+		# Gira na ponta do corpo, não no meio: a outra ponta não entra no chão.
+		lift.position.y += (
+			absf(sin(lift.rotation.x)) * CreatureStats.BODY_BY_SPECIES[body._species].y * 0.4
+		)
 
 	if move.has("squash"):
 		lift.scale = _squash(move["squash"], clock)
@@ -156,7 +161,7 @@ static func _level(body: CreatureBody) -> void:
 static func _hop_height(move: Dictionary, clock: float) -> float:
 	for step: Vector3 in move.get("steps", []):
 		if clock >= step.x and clock < step.y:
-			return sin(inverse_lerp(step.x, step.y, clock) * PI) * move["hop"]
+			return sin(inverse_lerp(step.x, step.y, clock) * PI) * move.get("hop", 0.0)
 
 	return 0.0
 

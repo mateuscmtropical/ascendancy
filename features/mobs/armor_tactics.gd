@@ -73,6 +73,8 @@ var _retreat: float = 0.0
 var _is_dashing: bool = false
 var _channel: float = 0.0
 var _mend_wait: float = 0.0
+## O relógio dela da última vez que pensou: no meio de um golpe (CreatureArtist) ela não pensa.
+var _thought_at: float = 0.0
 var _patient: Creature
 ## A vida da maga ao começar a cura: caiu, foi golpeada, e a cura se perde.
 var _health: float = 0.0
@@ -216,7 +218,8 @@ static func _angle_to_back(creature: Creature) -> float:
 func _cast(delta: float, creature: Creature) -> void:
 	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
 
-	_mend_wait = maxf(_mend_wait - delta, 0.0)
+	_mend_wait = maxf(_mend_wait - (creature._seconds - _thought_at), 0.0)
+	_thought_at = creature._seconds
 
 	if _channel > 0.0:
 		_go_on_mending(delta, creature)
