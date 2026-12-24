@@ -19,15 +19,15 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"shield_bash":
 	{
-		"strikes": [Vector4(0.6, 30.0, 2.9, 80.0)],
-		"steps": [Vector3(0.48, 0.6, 1.4)],
+		"strikes": [Vector4(0.75, 30.0, 2.9, 80.0)],
+		"steps": [Vector3(0.62, 0.75, 1.4)],
 		"recover": 1.2,
 		"range": Vector2(0.0, 3.0),
 		"then": {1: [&"cleaver_combo"], 2: [&"cleaver_combo"]},
 	},
 	&"held_chop":
 	{
-		"strikes": [Vector4(1.6, 80.0, 3.6, 50.0)],
+		"strikes": [Vector4(1.6, 104.0, 3.6, 50.0)],
 		"steps": [Vector3(1.42, 1.6, 1.8)],
 		"recover": 2.3,
 		"range": Vector2(0.0, 4.6),

@@ -21,9 +21,9 @@ const UP_TO_THE_HALL: Array[Vector2] = [
 	Vector2(6, 52),
 	Vector2(12.6, 46.6),
 	Vector2(13.4, 41.6),
-	Vector2(21.4, 41),
-	Vector2(23.6, 36.6),
-	Vector2(26.6, 45),
+	Vector2(19, 37.4),
+	Vector2(25, 40.4),
+	Vector2(27, 47),
 	Vector2(24.8, 54.6),
 	Vector2(18, 61.4),
 	Vector2(11, 65),
@@ -35,7 +35,12 @@ const TO_THE_LARDER: Array[Vector2] = [
 	Vector2(-5, 63), Vector2(-10, 74), Vector2(-18, 81), Vector2(-24, 85.4)
 ]
 const BACK_UP: Array[Vector2] = [
-	Vector2(35, 52), Vector2(38, 38), Vector2(32, 23), Vector2(19, 14.4), Vector2(14.6, 13.6)
+	Vector2(30, 55.2),
+	Vector2(35, 52),
+	Vector2(38, 38),
+	Vector2(32, 23),
+	Vector2(19, 14.4),
+	Vector2(14.6, 13.6)
 ]
 const THRONE: Vector3 = Vector3(18.0, 0.0, 110.0)
 
@@ -88,7 +93,7 @@ func test_the_idols_of_himself_break_him() -> void:
 func test_he_leaps_from_the_throne_to_the_middle() -> void:
 	var fight: BossFight = station()
 
-	await wait_physics_frames(4)
+	await wait_seconds(0.6)
 	assert_lt(_flat_away(_hips_of(fight.boss), THRONE), 1.6, "on his throne")
 	put(_to_arena(12.0))
 	await wait_seconds(Boss.RISE_SECONDS + 0.1)

@@ -1,8 +1,8 @@
 class_name KingClips
 extends RefCounted
-## Os golpes do Grashnak, o rei goblin (floor_boss), em poses (PoseClips), com os tempos do
-## KingMoves. Pesado e vaidoso: cada golpe abre o corpo todo antes, e o que ele erra o arrasta.
-## Tempos e poses do Claude.
+## Os golpes do Grashnak, o rei goblin (floor_boss), em poses (PoseClips), nos tempos do KingMoves.
+## Pesado e vaidoso: cada golpe abre o corpo todo antes, e o que ele erra o arrasta. Tempos e poses
+## do Claude.
 
 const RIG: Dictionary = PoseClips.GOBLIN
 ## A barriga e os ombros de quem come por todos.
@@ -127,7 +127,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 	},
 	&"shield_bash":
 	{
-		"seconds": 1.8,
+		"seconds": 1.95,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -144,9 +144,9 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"foot.L": Vector3(0.05, 0, -0.08)
 				}
 			],
-			[0.48, "ease", {"hips_at": Vector3(0.02, -0.12, -0.13), "chest": Vector3(8, 40, 0)}],
+			[0.6, "ease", {"hips_at": Vector3(0.02, -0.12, -0.13), "chest": Vector3(8, 40, 0)}],
 			[
-				0.6,
+				0.75,
 				"in",
 				{
 					"hips": Vector3(12, -16, 0),
@@ -157,9 +157,9 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"foot.L": Vector3(0.04, 0, 0.3)
 				}
 			],
-			[0.8, "out", {"chest": Vector3(16, -42, 0), "left": Vector3(0.06, 0.72, 0.54)}],
+			[0.95, "out", {"chest": Vector3(16, -42, 0), "left": Vector3(0.06, 0.72, 0.54)}],
 			[
-				1.25,
+				1.4,
 				"ease",
 				{
 					"hips": Vector3(6, -10, 0),
@@ -168,7 +168,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"left": Vector3(0.3, 0.56, 0.34)
 				}
 			],
-			[1.8, "ease", READY],
+			[1.95, "ease", READY],
 		],
 	},
 	&"held_chop":
@@ -223,8 +223,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"chest": Vector3(36, 0, 0),
 					"@head": Vector3(24, 0, 0),
 					"hips_at": Vector3(0, -0.17, 0.18),
-					"hand": Vector3(-0.14, 0.74, 0.34),
-					"blade": Vector3(0.04, 0.1, 0.99),
+					"hand": Vector3(-0.14, 0.8, 0.32),
+					"blade": Vector3(0.04, 0.8, 0.6),
 					"left": Vector3(0.44, 0.6, -0.06),
 					"foot.L": Vector3(0.05, 0, 0.28)
 				}

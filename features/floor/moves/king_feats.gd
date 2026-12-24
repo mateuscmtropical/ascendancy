@@ -369,8 +369,8 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"chest": Vector3(38, 0, 0),
 					"@head": Vector3(14, 0, 0),
 					"hips_at": Vector3(0, -0.22, 0.12),
-					"hand": Vector3(-0.12, 0.7, 0.36),
-					"blade": Vector3(0.03, 0.08, 0.99),
+					"hand": Vector3(-0.12, 0.78, 0.34),
+					"blade": Vector3(0.03, 0.82, 0.57),
 					"left": Vector3(0.46, 0.62, -0.04),
 					"foot.L": Vector3(0.08, 0, 0.26),
 					"foot.R": Vector3(-0.08, 0, -0.14)
