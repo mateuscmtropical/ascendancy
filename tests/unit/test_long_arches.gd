@@ -336,3 +336,28 @@ func test_travellers_cross_the_gorge_on_the_deck() -> void:
 
 	assert_gt(on_deck, 40)
 	assert_eq(ArchesGround.footing(0.0, 0.0, ground), -50.0, "elsewhere, the ground")
+
+
+func test_the_dry_branch_leads_over_the_bandits_wall() -> void:
+	var fort: LongArches.Line = LongArches.line_of("fort")
+	var walk: Array[Vector3] = _channel_from(fort, 0, fort.bays.length() - 1)
+	var stronghold: WildsPlace
+	var tip: Vector2 = _flat(fort.piers[-2]) + Vector2.UP * (ArchesSection.TORN + 1.6)
+
+	for place in _terrain.clearing.pads.places:
+		if place.layout is WildsFortLayout:
+			stronghold = place
+
+	assert_almost_eq(
+		fort.piers[0].y, _terrain.height_at(fort.piers[0].x, fort.piers[0].z), 0.5, "from the slope"
+	)
+	await _open_along(walk)
+	assert_eq(str(walk.filter(_has_no_floor)), "[]")
+	assert_eq(str(walk.filter(_is_blocked)), "[]")
+	assert_almost_eq(
+		(stronghold.layout as WildsFortLayout).wall_distance(tip),
+		0.0,
+		1.5,
+		"torn off over the wall"
+	)
+	assert_gt(fort.piers[-2].y, stronghold.floor_at(tip.x, tip.y) + 6.0, "above the palisade")

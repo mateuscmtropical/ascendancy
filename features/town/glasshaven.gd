@@ -43,6 +43,7 @@ var crowd: HavenCrowd
 var back_folk: HavenBackFolk
 var hens: HavenHens
 var gutters: RainGutters = RainGutters.new()
+var kite: GlasshavenKite = GlasshavenKite.new()
 var doves: SquareDoves = SquareDoves.new()
 
 var _day_night: DayNightCycle
@@ -94,7 +95,7 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 	doves.listener = listener
 	doves.day_night = day_night
 	add_child(doves)
-	add_child(GlasshavenKite.new())
+	add_child(kite)
 
 
 ## Um ponto da planta (leste, norte, altura) neste nó.

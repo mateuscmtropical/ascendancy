@@ -1,9 +1,10 @@
 class_name LongArches
 extends RefCounted
-## As três linhas dos Arcos Longos, o aqueduto seco do andar 1: a alta, de Glasshaven pela garganta
-## e pelo corte da serra até a torre da queda; a baixa, dali até Eastwater; e o ramo, do farol até o
-## posto do meio. Só o traçado (world/floors/floor1_arches.json, escrito por
-## tools_src/plan_arches.py, que explica a letra de cada vão); as peças são de
+## As linhas dos Arcos Longos, o aqueduto seco do andar 1: a alta, de Glasshaven pela garganta e
+## pelo corte da serra até a torre da queda; a baixa, dali até Eastwater; o ramo, do farol até o
+## posto do meio; e, solto, o pedaço que passa por cima do muro do forte dos bandidos. Só o traçado
+## (world/floors/floor1_arches.json, escrito por tools_src/plan_arches.py, que explica a letra de
+## cada vão); as peças são de
 ## tools_src/haven_arches.py, haven_ruins.py e haven_towers.py e quem as põe na cena é o ArchesView.
 ## O traçado é do Claude (docs/review/andar1_completo.md, §6.7); o dono não escolheu os números.
 
