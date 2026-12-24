@@ -72,6 +72,8 @@ const CAVE: Dictionary = {
 		[Vector3(17.0, 1.0, 53.0), FIRE, 20.0, 3.0],
 		[Vector3(18.0, 5.0, 99.0), FIRE, 21.0, 2.2],
 		[Vector3(18.0, -0.6, 107.0), COALS, 14.0, 2.4],
+		# A âncora atrás do trono, para a silhueta dela sair do escuro.
+		[Vector3(18.0, 3.4, 108.0), FIRE, 13.0, 2.4],
 		[Vector3(-24.0, -6.0, 84.0), FIRE, 11.0, 1.6],
 	],
 }
@@ -166,6 +168,8 @@ const INSIDE: Array = [
 const LOADS: Array = [
 	[10.2, 92.0, 150.0], [25.8, 92.0, 210.0], [9.4, 102.6, 100.0], [26.6, 102.6, 260.0]
 ]
+## A ponta da Corrente (KingAnchor), com o trono entre as unhas dela: [x, z, giro].
+const ANCHOR: Array = [[18.0, 112.2, 180.0]]
 
 const GUARDS: Array = [
 	{

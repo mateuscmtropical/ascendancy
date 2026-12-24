@@ -9,8 +9,11 @@ extends Node3D
 ## "waves_anywhere"); e "spits", o lodo cuspido (BogGlob), [segundo, quantos, segundos no ar,
 ## espera entre eles]; "hurls", a arma atirada que volta (HurledBlade), [segundo em que a solta,
 ## segundos da ida, da volta, dano]; "pulls", a água que puxa o herói para ele, [do segundo, ao
-## segundo, metros por segundo]; "wave_tint", a cor da onda fora da água (poeira). Filho da luta,
-## não do chefe: o que ele soltou segue mesmo se ele cair.
+## segundo, metros por segundo]; "lashes", os puxões da corrente (ChainLash), [segundo do primeiro
+## aviso, quantos, espera entre eles, segundos de cada aviso]; "dives", o chefe de lodo que corre
+## por baixo do herói (BogDive), [do segundo, ao segundo, metros por segundo]; "wave_tint", a
+## cor da onda fora da água (poeira). Filho da luta, não do chefe: o que ele soltou segue mesmo se
+## ele cair.
 
 const KIT: String = "res://art/dungeons/mine_kit.glb"
 const ROCK: String = "falling_rock"
@@ -19,7 +22,16 @@ const SPIKE: String = "ice_spike"
 const MIRE_KIT: String = "res://art/dungeons/mire_kit.glb"
 const GLOB: String = "bog_glob"
 const KINDS: Array[String] = [
-	"throws", "falls", "spikes", "stalks", "waves", "spits", "hurls", "pulls"
+	"throws",
+	"falls",
+	"spikes",
+	"stalks",
+	"waves",
+	"spits",
+	"hurls",
+	"pulls",
+	"lashes",
+	"dives",
 ]
 ## De que altura do corpo o lodo sai, em parte dela, e o quanto os outros abrem em volta do herói.
 const MOUTH_SHARE: float = 0.75
@@ -39,6 +51,7 @@ var _move: StringName = &""
 var _info: Dictionary = {}
 var _keg: PowderKeg
 var _veil: BossVeil
+var _dive: BogDive
 var _has_thrown: bool = false
 var _has_dropped: bool = false
 var _waves_done: int = 0
@@ -87,6 +100,12 @@ func _physics_process(_delta: float) -> void:
 	if _info.has("pulls"):
 		_pull(_info["pulls"])
 
+	if _info.has("lashes"):
+		_haul(_info["lashes"])
+
+	if _dive != null:
+		_dive.advance(_boss.move_seconds(), get_physics_process_delta_time())
+
 	if _veil != null:
 		_veil.advance(_boss.move_seconds())
 
@@ -103,6 +122,9 @@ func _on_move_started(move: StringName) -> void:
 
 	if _info.has("stalks"):
 		_veil = BossVeil.new(_boss, _info["stalks"], _info.get("is_smoke", false))
+
+	if _info.has("dives"):
+		_dive = BogDive.new(_boss, _info)
 
 
 func _throw(when: Vector2) -> void:
@@ -220,11 +242,27 @@ func _spit(spits: Vector4) -> void:
 		BogGlob.spit(self, DungeonKit.of(MIRE_KIT).mesh_of(GLOB), from, target, spits.z, _boss)
 
 
+## A corrente sai da âncora do lugar; sem ela (a arena de teste), da beira da arena atrás dele.
+func _haul(lashes: Vector4) -> void:
+	if _spat >= int(lashes.y) or _boss.move_seconds() < lashes.x + lashes.z * _spat:
+		return
+
+	var anchor: Node3D = get_tree().get_first_node_in_group(KingAnchor.GROUP) as Node3D
+	var from: Vector3 = _boss.arena_center + Vector3.BACK * _boss.arena_radius
+
+	_spat += 1
+	ChainLash.draw(self, anchor.global_position if anchor != null else from, lashes.w, _boss)
+
+
 func _lift_veil() -> void:
 	if _veil != null and is_instance_valid(_boss):
 		_veil.lift()
 
+	if _dive != null and is_instance_valid(_boss):
+		_dive.surface()
+
 	_veil = null
+	_dive = null
 
 
 ## O golpe foi cortado com o barril na mão: ele cai ali, aceso.

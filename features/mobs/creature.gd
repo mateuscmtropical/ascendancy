@@ -241,14 +241,13 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	push = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 	_last_striker = author
-	BlowFeel.landed(context)
 	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
-	HitSparks.burst(get_parent(), hit_point, push, is_blocked)
 	if not is_blocked:
 		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
 
 	vitals.take_damage(damage)
+	BlowContact.met(self, impact, context, hit_point, is_blocked)
 	_alert_group()
 
 	var is_breaking: bool = CreatureBlows.is_breaking_boar(self)

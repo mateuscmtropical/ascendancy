@@ -456,4 +456,4 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 
 
 static func clips() -> Dictionary:
-	return STRIKES.merged(MireStates.CLIPS)
+	return STRIKES.merged(MireFeats.CLIPS).merged(MireStates.CLIPS)

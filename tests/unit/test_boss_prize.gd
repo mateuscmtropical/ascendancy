@@ -110,8 +110,8 @@ func test_restoring_in_the_last_phase_brings_him_back_to_the_first() -> void:
 	_enter_arena()
 
 	for phase in 2:
-		_fight.boss._start_vow()
-		_fight.boss._end_vow()
+		BossVow.start(_fight.boss)
+		BossVow.finish(_fight.boss)
 
 	assert_eq(_fight.boss.phase, 3)
 	Destruction.restore_world(get_tree())
@@ -247,4 +247,17 @@ func _beat(boss: Boss) -> void:
 		boss.vitals.take_damage(9999.0)
 
 		if boss.state() == Boss.State.VOW:
-			boss._end_vow()
+			BossVow.finish(boss)
+
+
+func test_the_mire_leaves_the_iron_that_rusted_in_him() -> void:
+	var fight: BossFight = BossFight.new()
+
+	add_child_autofree(fight)
+	fight.set_physics_process(false)
+	fight.setup(&"boss_3", Vector3.ZERO, RADIUS, _player)
+	fight.boss.set_physics_process(false)
+	_beat(fight.boss)
+	assert_eq(_inventory.count_of(&"mireglass"), 1)
+	assert_eq(_inventory.count_of(&"chain_iron"), 8)
+	assert_string_contains(fight._bar.prize_text, ItemCatalog.info(&"chain_iron")["name"])

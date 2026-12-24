@@ -7,8 +7,11 @@ extends Creature
 ## rolada para o lado funciona. Depois vem a abertura. Apanhar muito quebra a postura; na fase nova
 ## ele jura de novo (VOW) e ganha golpes. Porquês: docs/review/chefes_e_masmorras.md.
 
+@warning_ignore("unused_signal")
 signal phase_changed(phase: int)
 signal move_started(move: StringName)
+## Um acerto dele chegou, pegue alguém ou não (BossCatalog: segundo, força, alcance, arco).
+signal landed(strike: Vector4)
 
 enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW }
 
@@ -35,6 +38,8 @@ const VOW_SECONDS: float = 2.6
 const VOW_BLAST: Vector4 = Vector4(1.5, 40.0, 4.5, 360.0)
 ## Na última fase a abertura encurta para isto; os avisos ficam iguais.
 const LAST_PHASE_RECOVER: float = 0.85
+## Com a postura quebrada, o golpe do herói dói isto a mais.
+const BROKEN_SCALE: float = 1.4
 ## A lâmina risca o ar deste tempo antes do acerto até este depois.
 const CUT_SPAN: Vector2 = Vector2(0.18, 0.12)
 
@@ -45,6 +50,11 @@ var level: int = 1
 ## A arena: ele não sai deste círculo (raio 0, sem limite).
 var arena_center: Vector3
 var arena_radius: float = 0.0
+## O acerto de agora sai da mão dele e se apara com o escudo na hora (TimelyDefence); o que pega em
+## volta inteira, não.
+var is_deflectable: bool = false
+## Correndo por baixo do herói (BogDive): os corpos não se empurram.
+var is_sunk: bool = false
 
 var _info: Dictionary = {}
 var _state: State = State.WAITING
@@ -71,6 +81,8 @@ var _chain: int = 0
 var _links: Dictionary[StringName, StringName] = {}
 ## O herói se curou: o próximo golpe sai sem espera e, se algum alcança, é um que fecha distância.
 var _wants_punish: bool = false
+## Acertos deste golpe já avisados com o brilho (StrikeGlint).
+var _glints_shown: int = 0
 ## Enquanto um golpe chega: chefe não tem broquel (CreatureBlows só o dá a quem não está ocupado).
 var _is_taking_blow: bool = false
 var _act_by_state: Dictionary[State, Callable] = {
@@ -80,7 +92,7 @@ var _act_by_state: Dictionary[State, Callable] = {
 	State.MOVE: _perform,
 	State.OPEN: _stay_open,
 	State.BROKEN: _stay_open,
-	State.VOW: _swear,
+	State.VOW: BossVow.swear.bind(self),
 }
 
 
@@ -109,7 +121,7 @@ func _ready() -> void:
 	super()
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: _info["health"]}
 	vitals.refill()
-	vitals.changed.connect(_watch_health)
+	vitals.changed.connect(BossVow.watch_health.bind(self))
 	(vitals as BossVitals).hold(boss_id, phase)
 	_poise = _full_poise()
 	_boss_body().rest(WAITING_CLIP)
@@ -128,7 +140,10 @@ func _physics_process(delta: float) -> void:
 	act.call(delta)
 	_body.follow(delta, vitals.share(Vitals.Pool.HEALTH), _ground_speed, _info["speed"].x)
 	_ground_speed = 0.0
-	_keep_apart()
+
+	if not is_sunk:
+		_keep_apart()
+
 	BossSteps.hold_in(self, arena_center, arena_radius)
 	_stick_to_ground()
 
@@ -202,6 +217,11 @@ func strike_reach() -> float:
 	return BossStrike.reach_of(_next_strike(), _move, _clock)
 
 
+## O próximo acerto se apara com o escudo na hora (TimelyDefence).
+func is_next_deflectable() -> bool:
+	return _state == State.MOVE and seconds_to_strike() < INF and _next_strike().w < 360.0
+
+
 func is_winding_up() -> bool:
 	return _is_taking_blow or seconds_to_strike() < INF
 
@@ -225,6 +245,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	boss_vitals.passing = 1.0 if context is PlayerController else _info["magic_share"]
 	boss_vitals.passing *= HeroLevel.boss_share(level)
+	boss_vitals.passing *= BROKEN_SCALE if _state == State.BROKEN else 1.0
 	_health_before = vitals.value(Vitals.Pool.HEALTH)
 	_is_taking_blow = true
 	super(impact, context)
@@ -233,12 +254,19 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 ## O golpe tira da postura o que tirou da vida; quebrada, ele fica aberto.
 func _stagger(_is_blocked: bool, _forced: float = 0.0) -> void:
-	var damage: float = _health_before - vitals.value(Vitals.Pool.HEALTH)
+	_drain_poise(_health_before - vitals.value(Vitals.Pool.HEALTH))
 
+
+## O herói se defendeu na hora: parte da postura cheia vai embora.
+func lose_poise(share: float) -> void:
+	_drain_poise(_full_poise() * share)
+
+
+func _drain_poise(amount: float) -> void:
 	if vitals.is_dead() or _state in [State.BROKEN, State.VOW, State.RISING]:
 		return
 
-	_poise -= damage
+	_poise -= amount
 
 	if _poise <= 0.0:
 		break_posture()
@@ -310,6 +338,7 @@ func _start_move(move: StringName, is_chained: bool = false) -> void:
 	_wants_punish = false
 	_strikes_done = 0
 	_cuts_heard = 0
+	_glints_shown = 0
 	_steps.restart()
 	_enter(State.MOVE)
 	_clock = _move.get("link", 0.0) if is_chained else 0.0
@@ -330,6 +359,10 @@ func _perform(delta: float) -> void:
 		_track(delta)
 
 	_boss_body().cut(BossStrike.is_cutting(strikes, _clock, CUT_SPAN))
+
+	if until_strike <= StrikeGlint.AHEAD and _glints_shown == _strikes_done:
+		_glints_shown += 1
+		_boss_body().glint(_next_strike())
 
 	if until_strike <= CUT_SPAN.x and _cuts_heard == _strikes_done:
 		_cuts_heard += 1
@@ -394,7 +427,10 @@ func _warn_again(strikes: Array) -> void:
 
 func _land(strike: Vector4, is_slam: bool) -> void:
 	_voice.sound(CreatureVoice.Phase.STRIKE)
+	is_deflectable = strike.w < 360.0
 	BossStrike.land(self, prey, strike, is_slam)
+	is_deflectable = false
+	landed.emit(strike)
 
 	if is_slam:
 		_voice.cue(&"slam")
@@ -408,47 +444,6 @@ func _stay_open(_delta: float) -> void:
 		return
 
 	_pause = 0.0 if _wants_punish else _random.randf_range(pause.x, pause.y)
-	_boss_body().settle()
-	_enter(State.CHASE)
-
-
-## A vida mudou: na parte que o catálogo marca, a fase troca, seja qual for o golpe que a tirou.
-func _watch_health() -> void:
-	if is_fighting() and (vitals as BossVitals).is_phase_over(boss_id, phase):
-		_start_vow()
-
-
-## A fase nova: ele jura de novo, o chão estoura em volta e a arma acende.
-func _start_vow() -> void:
-	phase += 1
-	(vitals as BossVitals).is_warded = BossCatalog.has_stacked_bar(boss_id)
-	_vow = _info.get("vows", {}).get(phase, {})
-	_has_blasted = _vow.get("is_quiet", false)
-	_poise = _full_poise()
-	_boss_body().cut(false)
-	_boss_body().hop(0.0)
-	_enter(State.VOW)
-	_boss_body().perform(_vow.get("clip", VOW_CLIP), VOW_BLAST.x)
-	_voice.sound(CreatureVoice.Phase.WINDUP)
-	phase_changed.emit(phase)
-
-
-func _swear(_delta: float) -> void:
-	if not _has_blasted and _clock >= VOW_BLAST.x:
-		_has_blasted = true
-		_boss_body().kindle()
-		_voice.cue(&"roar")
-		_land(VOW_BLAST, true)
-
-	if _clock >= _vow.get("seconds", VOW_SECONDS):
-		_end_vow()
-
-
-func _end_vow() -> void:
-	(vitals as BossVitals).is_warded = false
-	(vitals as BossVitals).hold(boss_id, phase)
-	_weapon = _info.get("arms", {}).get(phase, &"")
-	_boss_body().arm(_weapon)
 	_boss_body().settle()
 	_enter(State.CHASE)
 
