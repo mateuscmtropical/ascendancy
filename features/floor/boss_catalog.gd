@@ -286,40 +286,23 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Frostmane, Alpha of the Pack",
 		"level": 5,
-		"health": 1000.0,
+		"health": 1450.0,
 		"xp": 600.0,
 		"species": Creature.Species.WOLF,
 		"trappings": "res://art/bosses/trappings_alpha_wolf.glb",
-		"size": 1.9,
-		"speed": Vector2(2.0, 7.0),
+		"poses": "res://features/floor/moves/frostmane_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": FrostmaneMoves.SOUNDS,
+		"size": 2.6,
+		"speed": Vector2(1.9, 7.0),
 		"magic_share": 1.0,
-		"phases": 1,
-		"guards": {1: 2},
+		"phases": 2,
+		"pause": Vector2(0.3, 0.8),
+		"chain": {2: 2},
+		"guards": {2: 2},
 		"prize": &"alphas_fang",
 		"outfit": {"coat": [Color(1.0, 1.04, 1.12), Color(0.82, 0.86, 0.94)]},
-		"moves":
-		{
-			&"double_bite":
-			{
-				"strikes": [Vector4(0.7, 35.0, 2.6, 90.0), Vector4(1.2, 35.0, 2.6, 90.0)],
-				"recover": 1.0,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"pounce":
-			{
-				"strikes": [Vector4(0.9, 55.0, 2.4, 120.0)],
-				"steps": [Vector3(0.6, 0.9, 7.0)],
-				"hop": 1.4,
-				"recover": 1.3,
-				"range": Vector2(3.0, 9.0),
-			},
-			&"tail_whirl":
-			{
-				"strikes": [Vector4(0.8, 40.0, 2.8, 360.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 2.6),
-			},
-		},
+		"moves": FrostmaneMoves.MOVES,
 	},
 	&"mini_southwest":
 	{

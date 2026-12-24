@@ -11,6 +11,8 @@ uniform vec3 moss_tint : source_color = vec3(0.24, 0.34, 0.16);
 uniform vec3 floor_dark_color : source_color = vec3(0.2, 0.16, 0.12);
 uniform vec3 floor_light_color : source_color = vec3(0.46, 0.38, 0.28);
 uniform float damp : hint_range(0.0, 1.0) = 0.4;
+// Geada: branca no chão, no alto das saliências e nas frestas.
+uniform float frost : hint_range(0.0, 1.0) = 0.0;
 // Visto de fora, o fundo da caverna é escuro (a câmera lá dentro põe 0).
 uniform float outside_dark : hint_range(0.0, 1.0) = 1.0;
 
@@ -48,6 +50,9 @@ void fragment() {
 
 	vec3 color = mix(wall * wall_tint, dirt, floor_share);
 
+	float rime = smoothstep(0.35, 0.8, patches * 0.6 + detail.g * 0.5 + max(up.y, 0.0) * 0.25 - 0.35 * stone) * frost;
+
+	color = mix(color, vec3(0.74, 0.82, 0.92) * (0.75 + 0.35 * detail.b), rime * mix(0.45, 0.8, floor_share));
 	color *= mix(0.3, 1.0, COLOR.r) * mix(1.0, 0.62, wet);
 	color *= 1.0 - 0.9 * COLOR.b * outside_dark;
 	ALBEDO = color;

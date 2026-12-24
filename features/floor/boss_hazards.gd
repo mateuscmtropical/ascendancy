@@ -3,10 +3,15 @@ extends Node3D
 ## O que alguns golpes de chefe soltam no lugar além do acerto (BossCatalog, no golpe): "throws", o
 ## barril de pólvora que ele joga (PowderKeg), [segundo em que o pega, segundo em que o solta]; e
 ## "falls", as pedras do teto (RockFall), [segundo, quantas, segundos até a primeira, espera entre
-## elas]. Filho da luta, não do chefe: o que ele soltou segue mesmo se ele cair.
+## elas]; "spikes", a fila de gelo que sobe do chão até o herói (IceSpike), [segundo, quantos,
+## segundos até o primeiro, espera entre eles]; e "stalks", a volta na névoa (BossVeil). Filho da
+## luta, não do chefe: o que ele soltou segue mesmo se ele cair.
 
 const KIT: String = "res://art/dungeons/mine_kit.glb"
 const ROCK: String = "falling_rock"
+const COLD_KIT: String = "res://art/dungeons/burrow_kit.glb"
+const SPIKE: String = "ice_spike"
+const KINDS: Array[String] = ["throws", "falls", "spikes", "stalks"]
 ## Joga onde o herói vai estar, por esta parte do passo dele.
 const LEAD_SHARE: float = 0.5
 const LEAD_MOST: float = 2.5
@@ -19,6 +24,7 @@ var _boss: Boss
 var _move: StringName = &""
 var _info: Dictionary = {}
 var _keg: PowderKeg
+var _veil: BossVeil
 var _has_thrown: bool = false
 var _has_dropped: bool = false
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -27,6 +33,7 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 func watch(boss: Boss) -> void:
 	_boss = boss
 	_drop_keg()
+	_lift_veil()
 	boss.move_started.connect(_on_move_started)
 
 
@@ -36,6 +43,7 @@ func _physics_process(_delta: float) -> void:
 
 	if _boss.current_move() != _move:
 		_drop_keg()
+		_lift_veil()
 		_move = &""
 
 		return
@@ -47,13 +55,24 @@ func _physics_process(_delta: float) -> void:
 		_has_dropped = true
 		_bring_down(_info["falls"])
 
+	if _info.has("spikes") and not _has_dropped and _boss.move_seconds() >= _info["spikes"].x:
+		_has_dropped = true
+		_freeze_ground(_info["spikes"])
+
+	if _veil != null:
+		_veil.advance(_boss.move_seconds())
+
 
 func _on_move_started(move: StringName) -> void:
 	_drop_keg()
+	_lift_veil()
 	_info = BossCatalog.of(_boss.boss_id)["moves"][move]
-	_move = move if _info.has("throws") or _info.has("falls") else &""
+	_move = move if KINDS.any(func(kind: String) -> bool: return _info.has(kind)) else &""
 	_has_thrown = false
 	_has_dropped = false
+
+	if _info.has("stalks"):
+		_veil = BossVeil.new(_boss, _info["stalks"])
 
 
 func _throw(when: Vector2) -> void:
@@ -104,6 +123,17 @@ func _bring_down(falls: Vector4) -> void:
 			RockFall.drop(
 				self, mesh, Vector3(spot.x, height, spot.z), falls.z + falls.w * index, _boss
 			)
+
+
+func _freeze_ground(spikes: Vector4) -> void:
+	IceSpike.line(self, DungeonKit.of(COLD_KIT).mesh_of(SPIKE), spikes, _boss)
+
+
+func _lift_veil() -> void:
+	if _veil != null and is_instance_valid(_boss):
+		_veil.lift()
+
+	_veil = null
 
 
 ## O golpe foi cortado com o barril na mão: ele cai ali, aceso.

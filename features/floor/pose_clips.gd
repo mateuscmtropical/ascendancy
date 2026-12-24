@@ -16,7 +16,8 @@ extends RefCounted
 ##   qual ela é brandida (de cima para baixo ACROSS, de lado UPRIGHT), que vira o gume; os três
 ##   seguem o peito; "on_shaft": a quantos metros da mão da arma a outra segura o cabo; "free": 1 se
 ##   a outra mão larga o cabo e vai para "left";
-## - "foot.L", "forefoot.R"...: quanto o pé sai do lugar.
+## - "foot.L", "forefoot.R"...: quanto o pé sai do lugar;
+## - "spin": graus que o corpo inteiro já rodou (o giro da cauda).
 
 const FRAMES_PER_SECOND: float = 30.0
 const GROUND: String = "@"
@@ -155,7 +156,7 @@ func _at_rest(part: String) -> Variant:
 			return _rig["blade"]
 		"plane":
 			return ACROSS
-		"on_shaft", "free":
+		"on_shaft", "free", "spin":
 			return 0.0
 		"left":
 			return _rig["left"][2]
@@ -220,6 +221,12 @@ func _strike_pose(pose: Dictionary) -> void:
 
 	if _rig.has("weapon") and pose.has("hand"):
 		_wield(pose)
+
+	if pose.has("spin"):
+		var turned: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(pose["spin"])))
+
+		for bone in _posed.size():
+			_posed[bone] = turned * _posed[bone]
 
 
 func _pose_bone(bone: int, pose: Dictionary) -> void:

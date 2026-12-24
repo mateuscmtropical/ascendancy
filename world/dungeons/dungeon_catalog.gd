@@ -34,6 +34,12 @@ const BY_BOSS: Dictionary[StringName, Dictionary] = {
 		"shift": Vector2(0.0, -38.0),
 		"core_half": 0.0,
 	},
+	&"mini_north":
+	{
+		"plan": preload("res://world/dungeons/burrow_plan.gd"),
+		"shift": Vector2(0.0, 58.0),
+		"core_half": 0.0,
+	},
 }
 ## Bicho solto não mora a menos disto (lado a lado) do ponto de um chefe com lugar montado.
 const KEEP_OUT: float = 90.0

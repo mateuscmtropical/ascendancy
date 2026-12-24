@@ -172,6 +172,7 @@ class Cave:
         for x, z, way, half, tall in self.spec["mouths"]:
             inside = np.minimum(inside, smooth_step(0.5, 13.0, np.where((points[:, 2] - z) * way < 0, 0, np.hypot(points[:, 0] - x, points[:, 2] - z))))
 
+        inside = np.where(self.at(self.opening, points) > 1.2, 0.0, inside)  # the outside of the bluff keeps its daylight
         color = np.stack([np.clip(open_air * 1.15, 0, 1), smooth_step(0.6, 0.85, normals[:, 1]), inside, np.ones(len(points))], axis=-1)
 
         return points, normals, color, faces
@@ -210,7 +211,7 @@ def mounts(cave: Cave) -> list:
         floor = cave.low[1] + 0.25 * float(np.flatnonzero(column < -0.35)[0]) - 0.4  # the ground lies that much under the open air
         ahead = np.array([np.sin(np.radians(way)), 0.0, np.cos(np.radians(way))])
         steps = np.arange(0.0, 40.0, 0.1)[:, None]
-        met = np.flatnonzero(cave.at(cave.opening, np.array([x, floor + up, z]) + steps * ahead) > -0.05)
+        met = np.flatnonzero(cave.at(cave.opening, np.array([x, floor + max(up, 1.0), z]) + steps * ahead) > -0.05)
         spot = np.array([x, floor + up, z]) + (float(met[0]) * 0.1 if len(met) else 0.0) * ahead
         found.append((piece, spot, (way + 180.0) % 360.0))
 
