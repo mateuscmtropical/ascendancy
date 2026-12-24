@@ -148,7 +148,7 @@ Antes, cada bicho tinha um golpe só (e uma versão lenta dele). Agora cada esp�
 |---|---|---|
 | Lobo, javali | 7 | 3 |
 | Goblin / esfarrapado / arqueiro | 9 / 6 / 6 | 3 / 4 / 3 |
-| Slime / slime grande | 5 / 8 | 3 |
+| Slime / slime grande | 5 / 11 | 3 / 4 |
 | Bandido / chefe do bando | 10 / 8 | 3 / 4 |
 | Armadura viva / assassina / besta / maga | 7 / 6 / 5 / 5 | 3 / 4 / 3 / 3 |
 | Debulhador | 7 | 4 |
@@ -159,6 +159,18 @@ as lutas voltarem às metas de `test_creature_balance`. As poses de lobo, javali
 `tools_src/bake_creature_arts.gd` em `art/creatures/arts/`: mexeu em `SmallClips` ou nas poses dos chefes de
 mesmo esqueleto, asse de novo (`test_creature_arts` acusa). Prancha de todos os golpes de um bicho:
 `tests/shots/creature_arts.tscn -- --species=wolf --out=x.png`.
+
+**O slime grande não é um slime que cresceu** (24/12, pedido do dono: "ele fica só pulando indo pra frente, igual
+um slime normal"). Era verdade: a corrida que veio no modelo é um pulo de pés juntos. Agora o corpo é dele
+(`SlimeClips`): anda pesado, com o peso caindo num pé de cada vez; com pressa, finca os braços de lodo no chão à
+frente e se puxa por eles; rodeando, vai de braços abertos. E cinco golpes são só dele: a varrida de braço
+esticado, os dois punhos, o moinho de quatro batidas, a poça (derrete, escorrega até 8 m e sobe com os dois
+braços) e o naco da barriga que ele joga, com o anel no chão. O Mire, da mesma família, anda igual.
+
+**Bicho caça bicho** (`CreatureFeud`, pedido do dono): o slime grande que passeia sente um lobo ou um javali a até
+26 m e vai atrás; a presa e o bando dela brigam de volta. Vencida, ele recobra 35% da vida e fica farto por 45 a
+110 s. Quem apanha do herói larga a briga e se vira para ele. O que um bicho mata não dá experiência nem saque.
+Quem caça quem está em `QUARRY_BY_SPECIES`.
 
 **O arqueiro goblin** tem arco, aljava e flecha de verdade (`GoblinBow`, `ArcheryKit`; antes segurava a cimitarra e
 o escudo) e atira de quatro jeitos: o tiro mirado, o rápido, o leque de três e o tiro no salto para trás; encurralado,

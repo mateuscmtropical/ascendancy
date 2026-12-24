@@ -38,6 +38,7 @@ static func land(
 		)
 
 	BossStrike.land(creature, creature.prey, Vector4(strike.x, energy, reach, strike.w), false)
+	creature._feud.bite(Vector4(strike.x, energy, reach, strike.w))
 
 
 ## O naco de lodo: cai onde o herói está agora, com o anel já no chão.

@@ -82,6 +82,10 @@ func _burst() -> void:
 		Impact.new(global_position + Vector3.UP * 0.9, Vector3.UP, radius, energy),
 		author if is_instance_valid(author) else self
 	)
+
+	if is_instance_valid(author):
+		author._feud.burst(global_position, radius, energy)
+
 	sound.stream = SPLASH
 	sound.bus = Destruction.SOUND_BUS
 	sound.volume_db = 2.0
