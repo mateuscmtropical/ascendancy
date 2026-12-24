@@ -17,14 +17,16 @@ const DECK: float = 0.95
 const RUN: float = 6.0
 ## Os trapiches: x, z de onde começa na margem, lanços e para onde vai (1 = sul, -1 = norte).
 const NORTH: Vector4 = Vector4(6.0, -770.0, 6.0, 1.0)
-const SOUTH: Vector4 = Vector4(6.0, -118.0, 4.0, -1.0)
+const SOUTH: Vector4 = Vector4(6.0, -104.5, 5.0, -1.0)
 ## Meia barca mais a folga até a ponta do trapiche.
 const BERTH: float = 5.75
 const LINK_AT: Vector3 = Vector3(58.0, 15.5, 30.0)
 const LINK_LEAN: float = 9.0
 const LINK_TURN: float = 24.0
-## A cabeça: ângulo no mapa (0 = leste, -90 = norte), distância do meio e altura sobre a água.
-const FACE: Vector3 = Vector3(-132.0, 134.0, 2.6)
+## A cabeça: ângulo no mapa (0 = leste, -90 = norte), distância do meio e altura sobre a água; e
+## quanto ela se vira para o lado por onde a barca chega.
+const FACE: Vector3 = Vector3(-105.0, 134.0, 2.6)
+const FACE_TURN: float = 25.0
 const CHEST_AT: Vector2 = Vector2(57.0, 33.0)
 const CHEST_LOOT: Dictionary[StringName, int] = {&"mana_crystal": 3, &"health_potion": 2}
 const CHEST_COINS: int = 240
@@ -37,7 +39,7 @@ const HERONS: Array[Vector3] = [
 	Vector3(62.0, -751.0, 230.0),
 	Vector3(-58.0, -752.0, 180.0),
 	Vector3(24.0, -126.5, 20.0),
-	Vector3(-28.0, -126.0, -30.0),
+	Vector3(58.0, -113.0, -30.0),
 ]
 const LAMPS_FROM: Vector2 = Vector2(8.0, -880.0)
 const LAMP_STEPS: int = 6
@@ -137,7 +139,7 @@ func _lay_sleeper() -> void:
 
 	sleeper = LakeSleeper.new(_listener)
 	sleeper.position = Vector3(way.x * FACE.y, FACE.z, way.y * FACE.y)
-	sleeper.rotation.y = atan2(way.x, way.y)
+	sleeper.rotation.y = atan2(way.x, way.y) - deg_to_rad(FACE_TURN)
 	add_child(sleeper)
 
 

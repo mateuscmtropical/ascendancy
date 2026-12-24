@@ -1,7 +1,7 @@
 class_name LakeSleeper
 extends Node3D
 ## A companheira da Old Barrow. A ilha do Grande Lago é o casco dela: dorme há séculos debaixo do
-## elo caído, com a cabeça para fora da água na ponta noroeste, onde de longe parece uma rocha.
+## elo caído, com a cabeça para fora da água na ponta norte, onde de longe parece uma rocha.
 ## Quem passa perto da cara dela vê um olho abrir, olhar e fechar. É a cabeça da Old Barrow
 ## (tools_src/build_old_barrow.py) no tamanho da ilha. Referência: a tartaruga que era uma ilha, em
 ## Zelda Majora's Mask. Números do Claude.
