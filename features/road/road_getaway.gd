@@ -29,6 +29,11 @@ const DROP: float = 0.14
 const LOST_AFTER: float = 150.0
 const LOST_AWAY: float = 55.0
 const LOOK_AHEAD: float = 9.0
+## A bandeira do Rei Goblin em cima da carroça: de longe se vê que não é de gente.
+const BANNER_KIT: String = "res://art/dungeons/citadel_kit.glb"
+const BANNER_AT: Vector3 = Vector3(-0.78, 0.9, 2.55)
+const BANNER_SIZE: float = 0.5
+const BUNDLES: Array[Vector3] = [Vector3(0.42, 1.3, 2.3), Vector3(-0.2, 1.3, 2.35)]
 const LOAD_COINS: int = 70
 const LOAD_ITEM: StringName = &"health_potion"
 const LOAD_COUNT: int = 2
@@ -117,6 +122,7 @@ func _build_cart() -> void:
 	cart = RoadGoods.piece("wagon")
 	cart.add_child(RoadGoods.solid(RoadAmbush.BOX, Vector3(0.0, 1.1, 0.95)))
 	add_child(cart)
+	_load_cart()
 
 	for at in RoadAmbush.WHEELS:
 		var wheel: WagonWheel = WagonWheel.new()
@@ -126,6 +132,19 @@ func _build_cart() -> void:
 		wheel.broke.connect(_on_wheel_broke)
 		wheels.append(wheel)
 		cart.add_child(wheel)
+
+
+func _load_cart() -> void:
+	var banner: MeshInstance3D = MeshInstance3D.new()
+
+	banner.mesh = DungeonKit.of(BANNER_KIT).mesh_of("war_banner")
+	banner.position = BANNER_AT
+	banner.rotation.y = PI * 0.5
+	banner.scale = Vector3.ONE * BANNER_SIZE
+	cart.add_child(banner)
+
+	for at in BUNDLES:
+		cart.add_child(RoadGoods.piece("bundle", Transform3D(Basis(Vector3.UP, at.x * 4.0), at)))
 
 
 ## A pressa: devagar até ver o herói, depois conforme o bando aguenta.
