@@ -1,8 +1,9 @@
 class_name ArmorTactics
 extends RefCounted
-## O jeito de lutar de cada classe de armadura viva (pedido do dono, 21/12). Vida, dano, aviso e
-## intervalo são os da espécie em todas; o que muda é a arma, a distância e o que ela procura:
-## - guerreiro: espada e broquel, vai para o combate com o bando (Creature._hunt_in_pack), como os
+## O jeito de lutar de cada classe de armadura viva (pedido do dono, 21/12). Vida, força e
+## intervalo são os da espécie; o que muda é a arma, os golpes (ArmorArts), a distância e o que ela
+## procura:
+## - guerreiro: espada e broquel, vai para o combate com o bando (PackHunt), como os
 ##   cavaleiros de Lothric;
 ## - assassino: adaga, sem escudo; anda agachado em volta do herói até as costas dele e só então
 ##   corre e golpeia, e depois recua (os ladrões de Dark Souls, a Lâmina Negra de Elden Ring);
@@ -19,11 +20,24 @@ const MAGE: String = "mage"
 ## De quão longe a classe percebe o herói, quando não é a distância da espécie: os de longe veem
 ## como o goblin arqueiro. Número do Claude, o dono não escolheu.
 const SIGHT_BY_ROLE: Dictionary[String, float] = {ARCHER: 18.0, MAGE: 18.0}
+## Os bichos de Westfold e o Shelltick têm a tática num arquivo próprio.
+const OWN_BY_ROLE: Dictionary[String, String] = {
+	"thresher": "res://features/westfold/thresher_tactics.gd",
+	"linkmite": "res://features/westfold/linkmite_tactics.gd",
+	"shelltick": "res://features/mobs/shelltick_tactics.gd",
+}
 const SHIELDED: Array[String] = ["", WARRIOR]
 ## Outro andar: mais que isto de diferença de altura não se vê nem se persegue.
 const STOREY: float = 2.4
 const EYE_HEIGHT: float = 1.6
 const CHEST_HEIGHT: float = 1.1
+
+## Sem ver o herói por LOSE_SECONDS (STOREY_SECONDS se ele mudou de andar), larga a caça e volta ao
+## posto, como em Dark Souls 3. Um golpe acorda quem do bando estiver a ALARM_RANGE. Números do
+## Claude, o dono não escolheu.
+const LOSE_SECONDS: float = 5.0
+const STOREY_SECONDS: float = 1.0
+const ALARM_RANGE: float = 14.0
 
 ## O assassino: raio e velocidade da volta agachada; o quanto as costas do herói contam como costas
 ## (cosseno); o máximo que espera por elas; e o recuo depois do golpe. Números do Claude.
@@ -45,14 +59,22 @@ const MEND_SECONDS: float = 1.6
 const MEND_EVERY: float = 9.0
 
 var role: String = WARRIOR
+## Quanto de desnível ela ainda vê e persegue.
+var storey: float = STOREY
+## Vem sem o "!" de quem viu o herói.
+var is_silent: bool = false
 ## Em que pose ela espera (LivingArmorModel.REST_CLIPS).
 var rest_pose: String = ""
 
+## Quanto da espera por quem ela não vê já correu (0 a 1).
+var _lost_share: float = 0.0
 var _patience: float = PATIENCE_SECONDS
 var _retreat: float = 0.0
 var _is_dashing: bool = false
 var _channel: float = 0.0
 var _mend_wait: float = 0.0
+## O relógio dela da última vez que pensou: no meio de um golpe (CreatureArtist) ela não pensa.
+var _thought_at: float = 0.0
 var _patient: Creature
 ## A vida da maga ao começar a cura: caiu, foi golpeada, e a cura se perde.
 var _health: float = 0.0
@@ -63,7 +85,8 @@ var _hunts: Dictionary[String, Callable] = {
 
 
 static func of_role(asked: String, pose: String = "") -> ArmorTactics:
-	var tactics: ArmorTactics = ArmorTactics.new()
+	var script: GDScript = load(OWN_BY_ROLE[asked]) if OWN_BY_ROLE.has(asked) else ArmorTactics
+	var tactics: ArmorTactics = script.new()
 
 	tactics.role = asked
 	tactics.rest_pose = pose
@@ -74,6 +97,11 @@ static func of_role(asked: String, pose: String = "") -> ArmorTactics:
 ## A caça da classe, ou a da espécie quando ela não tem uma própria.
 func hunt_of(creature: Creature, usual: Callable) -> Callable:
 	return _hunts[role].bind(creature) if _hunts.has(role) else usual
+
+
+## Quanto o golpe que entra dói mais agora.
+func wound_scale() -> float:
+	return 1.0
 
 
 func sight(species: Creature.Species) -> float:
@@ -95,7 +123,9 @@ static func sees(creature: Creature) -> bool:
 	if creature.prey == null or not creature.is_inside_tree():
 		return false
 
-	if absf(creature.prey.global_position.y - creature.global_position.y) > STOREY:
+	var limit: float = STOREY if creature.tactics == null else creature.tactics.storey
+
+	if absf(creature.prey.global_position.y - creature.global_position.y) > limit:
 		return false
 
 	ray = PhysicsRayQueryParameters3D.create(
@@ -105,6 +135,26 @@ static func sees(creature: Creature) -> bool:
 	)
 
 	return creature.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Correu o tempo sem ver a presa: a caça acaba, e a cura dela também.
+func has_lost(delta: float, creature: Creature) -> bool:
+	var rise: float = absf(creature.prey.global_position.y - creature.global_position.y)
+
+	if sees(creature):
+		_lost_share = 0.0
+
+		return false
+
+	_lost_share += delta / (STOREY_SECONDS if rise > STOREY else LOSE_SECONDS)
+
+	if _lost_share < 1.0:
+		return false
+
+	_lost_share = 0.0
+	stop_mending()
+
+	return true
 
 
 ## A frente do corpo do herói: a do modelo, que vira com o passo e a mira.
@@ -168,7 +218,8 @@ static func _angle_to_back(creature: Creature) -> float:
 func _cast(delta: float, creature: Creature) -> void:
 	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
 
-	_mend_wait = maxf(_mend_wait - delta, 0.0)
+	_mend_wait = maxf(_mend_wait - (creature._seconds - _thought_at), 0.0)
+	_thought_at = creature._seconds
 
 	if _channel > 0.0:
 		_go_on_mending(delta, creature)
@@ -183,6 +234,9 @@ func _cast(delta: float, creature: Creature) -> void:
 
 		return
 
+	if creature._cooldown <= 0.0 and creature._artist.opens(delta):
+		return
+
 	if to_prey.length() < CreatureArcher.ARCHER_CORNERED:
 		creature._hunt_close(delta)
 	elif to_prey.length() < MAGE_KEEP:
@@ -194,12 +248,6 @@ func _cast(delta: float, creature: Creature) -> void:
 		creature._move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[creature.species].y, delta)
 	else:
 		creature._face(to_prey, delta)
-
-	if creature._cooldown <= 0.0 and to_prey.length() <= MAGE_RANGE and sees(creature):
-		creature._cooldown = CreatureArcher.ARROW_COOLDOWN
-		creature._body.shoot()
-		creature._voice.sound(CreatureVoice.Phase.STRIKE)
-		ArmorSpells.loose(creature, CreatureArcher.ARROW_ENERGY)
 
 
 func _go_on_mending(delta: float, creature: Creature) -> void:
@@ -234,18 +282,17 @@ func stop_mending() -> void:
 
 ## A companheira viva mais ferida do bando, ao alcance.
 func _find_patient(creature: Creature) -> bool:
-	var hurt: Array = creature.group.filter(_is_in_need.bind(creature))
+	var least: float = 1.0
 
-	if hurt.is_empty():
-		return false
+	_patient = null
 
-	hurt.sort_custom(
-		func(one: Creature, other: Creature) -> bool:
-			return one.vitals.share(Vitals.Pool.HEALTH) < other.vitals.share(Vitals.Pool.HEALTH)
-	)
-	_patient = hurt[0]
+	# Roda a cada quadro: sem lista nova.
+	for member in creature.group:
+		if _is_in_need(member, creature) and member.vitals.share(Vitals.Pool.HEALTH) < least:
+			least = member.vitals.share(Vitals.Pool.HEALTH)
+			_patient = member
 
-	return true
+	return _patient != null
 
 
 static func _is_in_need(member: Variant, mage: Creature) -> bool:

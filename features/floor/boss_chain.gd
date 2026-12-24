@@ -8,6 +8,9 @@ extends RefCounted
 const GO_ON: float = 0.8
 ## Com o herói mais longe que isto da frente dele (graus), ele está nas costas. Número do Claude.
 const BEHIND: float = 100.0
+## Quanto pesa a mais o golpe que responde ao herói: breaks contra o escudo erguido, chases contra
+## quem rola. Número do Claude.
+const ANSWER: float = 2.5
 
 
 ## Com o herói (prey) nas costas do chefe, só os golpes de names que pegam em volta, se
@@ -24,7 +27,11 @@ static func against(names: Array, moves: Dictionary, boss: Node3D, prey: Node3D)
 
 ## Um golpe de names (nomes em moves), sorteado pelo peso; last só se for o único.
 static func pick(
-	names: Array, moves: Dictionary, last: StringName, random: RandomNumberGenerator
+	names: Array,
+	moves: Dictionary,
+	last: StringName,
+	random: RandomNumberGenerator,
+	prey: Node3D = null
 ) -> StringName:
 	var fresh: Array = names.filter(func(move: StringName) -> bool: return move != last)
 	var choices: Array = fresh if not fresh.is_empty() else names
@@ -34,22 +41,44 @@ static func pick(
 		return &""
 
 	for move: StringName in choices:
-		weights.append(moves[move].get("weight", 1.0))
+		weights.append(moves[move].get("weight", 1.0) * answer(moves[move], prey))
 
 	return choices[random.rand_weighted(weights)]
 
 
-## O golpe que emenda, entre options, com names os que alcançam o herói agora; vazio, a corrente
-## acaba. last é o que emendou aqui da última vez; go_on, a chance de seguir.
-static func follow(
-	options: Array,
-	names: Array,
-	moves: Dictionary,
-	last: StringName,
-	random: RandomNumberGenerator,
-	go_on: float = GO_ON
-) -> StringName:
-	if options.is_empty() or random.randf() > go_on:
+## O golpe que emenda no de agora (then, no BossCatalog), entre os que alcançam o herói; vazio, a
+## corrente acaba. O que emendou aqui da última vez só sai de novo se for o único.
+static func next(boss: Boss) -> StringName:
+	var options: Array = boss._move.get("then", {}).get(boss.phase, [])
+	var rage: Dictionary = BossCatalog.rage_of(boss.boss_id, boss.phase)
+	var longest: int = boss._info.get("chain", {}).get(boss.phase, 1)
+	var last: StringName = boss._links.get(boss._last_move, &"")
+
+	if options.is_empty() or boss._chain >= longest:
 		return &""
 
-	return pick(options.filter(names.has), moves, last, random)
+	if boss._random.randf() > rage.get("go_on", boss._info.get("go_on", GO_ON)):
+		return &""
+
+	return pick(
+		options.filter(boss._in_reach(boss._distance_to_prey()).has),
+		boss._info["moves"],
+		last,
+		boss._random,
+		boss.prey
+	)
+
+
+## Quanto o golpe move responde ao que o herói está fazendo agora (1, nada).
+static func answer(move: Dictionary, prey: Node3D) -> float:
+	var combat: PlayerCombat = (
+		prey.get_node_or_null(^"PlayerCombat") as PlayerCombat if prey != null else null
+	)
+
+	if combat == null:
+		return 1.0
+
+	if combat.fighter.is_blocking() and move.get("breaks", false):
+		return ANSWER
+
+	return ANSWER if combat.dodge.is_rolling() and move.get("chases", false) else 1.0

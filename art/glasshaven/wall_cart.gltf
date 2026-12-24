@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "cad7f9deaf283376e4e211b76e348d54"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "wall_cart",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "wall_cart",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3672,
+   "type": "VEC3",
+   "min": [
+    -0.9599999785423279,
+    -0.7402020692825317,
+    0.061965346336364746
+   ],
+   "max": [
+    1.4739999771118164,
+    1.1936970949172974,
+    1.469907522201538
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 3672,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 3672,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 3672,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 15648,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 44064,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 44064,
+   "byteLength": 14688,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 58752,
+   "byteLength": 14688,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 73440,
+   "byteLength": 29376,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 102816,
+   "byteLength": 31296,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "wall_cart.bin",
+   "byteLength": 134112
+  }
+ ]
+}

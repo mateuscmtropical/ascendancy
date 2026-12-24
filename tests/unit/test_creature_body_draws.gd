@@ -12,7 +12,7 @@ func test_a_quiet_creature_body_sends_nothing_to_the_renderer_each_frame() -> vo
 
 	_follow(body, 10.0, 1.0)
 
-	assert_eq(body.draw_requests(), 0)
+	assert_eq(body._draw_requests, 0)
 
 
 func test_a_struck_creature_body_flashes_and_fills_its_bar_once() -> void:
@@ -21,7 +21,7 @@ func test_a_struck_creature_body_flashes_and_fills_its_bar_once() -> void:
 	body.show_hit()
 	_follow(body, 3.0, 0.5)
 
-	assert_eq(body.draw_requests(), 3, "branco liga, barra enche, branco desliga")
+	assert_eq(body._draw_requests, 3, "branco liga, barra enche, branco desliga")
 
 
 func test_the_bar_goes_from_green_to_yellow_to_red_at_a_fifth() -> void:
