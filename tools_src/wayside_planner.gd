@@ -5,8 +5,8 @@ extends RefCounted
 ## combina: o carvoeiro na mata, a torre e o marco no pé da serra, a colmeia e o pasto no aberto.
 ## Quem o chama é tools_src/plan_waysides.gd.
 
-const EVERY: Dictionary[String, float] = {"barrow": 400.0, "road": 430.0, "path": 380.0}
-const FIRST: float = 210.0
+const EVERY: Dictionary[String, float] = {"barrow": 310.0, "road": 320.0, "path": 300.0}
+const FIRST: float = 170.0
 const SHIFTS: Array[float] = [0.0, 30.0, -30.0, 60.0, -60.0, 95.0, -95.0, 130.0, -130.0]
 ## Metros da beira da pista à beira do chão do lugar.
 const OUTS: Array[float] = [1.5, 5.0, 9.0, 14.0]
@@ -14,32 +14,40 @@ const CLEAR_OF_PLACES: float = 95.0
 const CLEAR_OF_HOME: float = 360.0
 const CLEAR_OF_KEPT: float = 34.0
 const CLEAR_OF_HALTS: float = 120.0
-const APART: float = 230.0
+const APART: float = 200.0
 const FAR: float = 3400.0
 const RING: int = 10
+## Quem vem pela estrada vê o lugar à frente? Medido destas distâncias, nos dois sentidos.
+const VIEWED_FROM: Array[float] = [70.0, 110.0, 160.0, 220.0, 290.0]
+const VIEW_COS: float = 0.9
+const EYE: float = 1.7
+const AIM_WORTH: float = 0.9
 ## Quantos de cada um no andar, os raros primeiro, e o terreno que pede: mata, serra, aberto (peso).
 const QUOTAS: Array[Array] = [
 	[&"giant", 2, Vector3(0.0, 1.0, 0.3)],
-	[&"ribs", 3, Vector3(-0.6, 0.0, 1.0)],
-	[&"tree", 3, Vector3(1.0, 0.0, 0.0)],
-	[&"ring", 4, Vector3(0.0, 0.3, 0.8)],
-	[&"stall", 4, Vector3(0.0, 0.0, 0.4)],
-	[&"easel", 5, Vector3(-0.4, 0.8, 0.5)],
-	[&"tower", 6, Vector3(0.0, 1.0, 0.0)],
-	[&"link", 6, Vector3(-0.3, 0.0, 0.6)],
-	[&"graves", 6, Vector3(0.2, 0.0, 0.3)],
-	[&"charcoal", 6, Vector3(1.2, 0.0, 0.0)],
-	[&"sawyers", 9, Vector3(1.0, 0.0, 0.0)],
-	[&"hives", 9, Vector3(-0.4, 0.0, 0.8)],
-	[&"orchard", 10, Vector3(-0.4, 0.0, 0.6)],
-	[&"hut", 10, Vector3(-0.8, 0.0, 0.9)],
-	[&"cairn", 9, Vector3(-0.2, 0.9, 0.0)],
-	[&"camp", 12, Vector3(0.4, 0.0, 0.0)],
+	[&"ribs", 4, Vector3(-0.6, 0.0, 1.0)],
+	[&"tree", 4, Vector3(1.0, 0.0, 0.0)],
+	[&"ring", 6, Vector3(0.0, 0.3, 0.8)],
+	[&"stall", 5, Vector3(0.0, 0.0, 0.4)],
+	[&"easel", 6, Vector3(-0.4, 0.8, 0.5)],
+	[&"tower", 9, Vector3(0.0, 1.0, 0.0)],
+	[&"link", 8, Vector3(-0.3, 0.0, 0.6)],
+	[&"graves", 8, Vector3(0.2, 0.0, 0.3)],
+	[&"charcoal", 8, Vector3(1.2, 0.0, 0.0)],
+	[&"sawyers", 11, Vector3(1.0, 0.0, 0.0)],
+	[&"hives", 12, Vector3(-0.4, 0.0, 0.8)],
+	[&"orchard", 13, Vector3(-0.4, 0.0, 0.6)],
+	[&"hut", 14, Vector3(-0.8, 0.0, 0.9)],
+	[&"cairn", 13, Vector3(-0.2, 0.9, 0.0)],
+	[&"camp", 14, Vector3(0.4, 0.0, 0.0)],
 	[&"shelter", 99, Vector3.ZERO],
 ]
 
 var _terrain: WildsTerrain
 var _trails: WildsTrails
+## O já medido: os mesmos pontos voltam a cada tipo de lugar.
+var _aims: Dictionary[Vector2, float] = {}
+var _falls: Dictionary[Vector3, float] = {}
 
 
 class Stretch:
@@ -159,7 +167,7 @@ func _site_for(all: Array[Stretch], stretch: Stretch, kind: StringName) -> Vecto
 	var room: float = WaysidePlan.ROOM[kind]
 	var half: float = stretch.road["half"]
 	var best: Vector3 = Vector3.INF
-	var least: float = 0.35 + room * 0.085
+	var least: float = INF
 
 	for shift in SHIFTS:
 		var way: Array[Vector2] = _along(stretch.road, stretch.travelled + shift)
@@ -167,15 +175,59 @@ func _site_for(all: Array[Stretch], stretch: Stretch, kind: StringName) -> Vecto
 		for out in OUTS:
 			for side: float in [1.0, -1.0]:
 				var spot: Vector2 = way[0] + way[1].orthogonal() * side * (half + out + room)
-				var fall: float = _fall(spot, room) + out * 0.012 + absf(shift) * 0.001
+				var fall: float = _fall(spot, room)
+				var cost: float = fall + out * 0.012 + absf(shift) * 0.001
 
-				if fall < least and _is_free(all, spot, room):
+				if fall > 0.35 + room * 0.085 or cost - AIM_WORTH > least:
+					continue
+
+				if not _is_free(all, spot, room):
+					continue
+
+				cost -= AIM_WORTH * _aim(stretch.road, stretch.travelled + shift, spot)
+
+				if cost < least:
 					var front: Vector2 = -way[1].orthogonal() * side
 
-					least = fall
+					least = cost
 					best = Vector3(spot.x, spot.y, atan2(front.x, front.y))
 
 	return best
+
+
+## De quantos pontos da estrada, indo e vindo, o lugar aparece à frente e sem morro no meio (0 a 1).
+func _aim(road: Dictionary, travelled: float, spot: Vector2) -> float:
+	var seen: int = 0
+
+	if _aims.has(spot):
+		return _aims[spot]
+
+	for back in VIEWED_FROM:
+		for toward: float in [1.0, -1.0]:
+			var here: Array[Vector2] = _along(road, travelled - back * toward)
+
+			if (
+				here[0].direction_to(spot).dot(here[1] * toward) > VIEW_COS
+				and _is_in_sight(here[0], spot)
+			):
+				seen += 1
+
+	_aims[spot] = float(seen) / (VIEWED_FROM.size() * 2)
+
+	return _aims[spot]
+
+
+func _is_in_sight(from: Vector2, spot: Vector2) -> bool:
+	var eye: float = _terrain.height_at(from.x, from.y) + EYE
+	var top: float = _terrain.height_at(spot.x, spot.y) + EYE
+
+	for step in range(1, 9):
+		var there: Vector2 = from.lerp(spot, step / 9.0)
+
+		if _terrain.height_at(there.x, there.y) > lerpf(eye, top, step / 9.0):
+			return false
+
+	return true
 
 
 func _is_free(all: Array[Stretch], spot: Vector2, room: float) -> bool:
@@ -200,22 +252,32 @@ func _is_free(all: Array[Stretch], spot: Vector2, room: float) -> bool:
 		):
 			return false
 
-	return (
-		_terrain.clearing.pads.places.all(
-			func(place: WildsPlace) -> bool:
-				return place.distance_to_core(spot.x, spot.y) > CLEAR_OF_PLACES
-		)
-		and LinkTowers.SPOTS.all(
-			func(tower: Vector3) -> bool:
-				return spot.distance_to(Vector2(tower.x, tower.z)) > CLEAR_OF_PLACES
-		)
-	)
+	return _is_clear_of_places(spot)
+
+
+func _is_clear_of_places(spot: Vector2) -> bool:
+	for place in _terrain.clearing.pads.places:
+		if place.distance_to_core(spot.x, spot.y) < CLEAR_OF_PLACES:
+			return false
+
+	for tower in LinkTowers.SPOTS:
+		if spot.distance_to(Vector2(tower.x, tower.z)) < CLEAR_OF_PLACES:
+			return false
+
+	return true
 
 
 ## O maior desnível do chão dali, ou INF com água.
 func _fall(spot: Vector2, room: float) -> float:
-	var middle: float = _terrain.height_at(spot.x, spot.y)
+	var middle: float
 	var most: float = 0.0
+	var key: Vector3 = Vector3(spot.x, spot.y, room)
+
+	if _falls.has(key):
+		return _falls[key]
+
+	middle = _terrain.height_at(spot.x, spot.y)
+	_falls[key] = INF
 
 	for step in RING:
 		var edge: Vector2 = spot + Vector2.from_angle(TAU * step / RING) * room
@@ -225,6 +287,8 @@ func _fall(spot: Vector2, room: float) -> float:
 			return INF
 
 		most = maxf(most, absf(_terrain.height_at(edge.x, edge.y) - middle))
+
+	_falls[key] = most
 
 	return most
 

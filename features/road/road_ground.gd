@@ -63,7 +63,7 @@ func is_wooded(spot: Vector2, radius: float) -> bool:
 func _is_off_road(spot: Vector2, radius: float) -> bool:
 	var is_clear: bool = trails == null or trails.edge_at(spot.x, spot.y) > radius
 
-	return is_clear and is_good(spot, radius)
+	return is_clear and not RoadsidePlan.is_near(spot, radius) and is_good(spot, radius)
 
 
 func is_near_place(spot: Vector2) -> bool:
