@@ -324,6 +324,7 @@ func _open_westfold(floor_index: int) -> void:
 	add_child(OathRow.new(streamer.terrain.height_at, day_night, player))
 	waysides = Waysides.new(streamer.terrain.height_at, day_night, player)
 	add_child(waysides)
+	add_child(Roadsides.new(streamer.terrain.height_at, day_night, player))
 	pens.append_array(waysides.beast_pens(ground_at))
 
 
