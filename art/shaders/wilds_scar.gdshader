@@ -47,8 +47,9 @@ void fragment() {
 	// No paredão que a explosão abre numa montanha aparece a rocha viva, não terra queimada.
 	mask.r *= smoothstep(0.45, 0.75, world_normal.y);
 	vec4 ground_color = texture(base_color_texture, base_uv);
+	vec3 lean;
 	vec3 grass = wilds_ground_albedo(
-		world_position, world_normal, ground_color, length(world_position - CAMERA_POSITION_WORLD)
+		world_position, world_normal, ground_color, length(world_position - CAMERA_POSITION_WORLD), lean
 	);
 	vec3 emission;
 
