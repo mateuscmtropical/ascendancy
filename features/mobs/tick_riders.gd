@@ -12,7 +12,7 @@ const HERD: Array[Creature.Species] = [Creature.Species.COW, Creature.Species.PI
 const ONE_IN: int = 5
 ## Onde ele fica no lombo (altura, para trás), em partes do comprimento do corpo (body_size), que
 ## num bicho de quatro patas está deitado: o lombo fica a pouco mais da metade dele.
-const ON_THE_BACK: Vector2 = Vector2(0.585, 0.12)
+const ON_THE_BACK: Vector2 = Vector2(0.545, 0.12)
 ## Para onde a pele do hospedeiro está virada, no tick: a barriga para baixo, o lombo para cima (um
 ## fio torto, que o giro de meia volta exata não tem eixo).
 const UNDERSIDE: Vector3 = Vector3.DOWN

@@ -21,16 +21,16 @@ const CHEST_KIT: String = "res://art/dungeons/castle_kit.glb"
 const DIG_SOUND: AudioStream = preload("res://art/audio/knight/knight_slam.tres")
 ## [peça do kit da mina, lugar, giro em y e inclinação em z (graus)]
 const PIECES: Array[Array] = [
-	["chain_sliver", Vector3(-1.9, -0.35, -1.7), 35.0, 14.0],
+	["chain_sliver", Vector3(-1.9, -0.12, -1.9), 35.0, 0.0],
 	["lantern_pole", Vector3(1.9, 0.0, -1.5), 200.0, 5.0],
 	["picks", Vector3(-1.7, 0.0, 1.5), 120.0, 0.0],
 	["cradle_wreck", Vector3(3.4, 0.0, 1.9), 65.0, 0.0],
 ]
 const LAMP: Vector3 = Vector3(1.9, 2.0, -0.95)
 const LAMP_COLOR: Color = Color(1.0, 0.66, 0.3)
-## As duas tábuas do X, em cima da terra mexida.
+## As duas tábuas do X, pintadas de vermelho, em cima da terra mexida.
 const BOARD: Vector3 = Vector3(1.7, 0.06, 0.2)
-const WOOD: Color = Color(0.34, 0.24, 0.15)
+const PAINT: Color = Color(0.58, 0.15, 0.09)
 const EARTH: Color = Color(0.2, 0.14, 0.09)
 
 var chest: DungeonChest
@@ -197,7 +197,7 @@ func _lay_cross() -> void:
 		var plank: BoxMesh = BoxMesh.new()
 
 		plank.size = BOARD
-		plank.material = _matte(WOOD)
+		plank.material = _matte(PAINT)
 		board.mesh = plank
 		board.position.y = 0.2 + (0.05 if turn > 0.0 else 0.0)
 		board.rotation_degrees.y = turn
