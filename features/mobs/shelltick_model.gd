@@ -106,18 +106,18 @@ func _place(step: ShelltickTactics.Step, is_loose: bool) -> void:
 
 	match step:
 		ShelltickTactics.Step.HANG:
-			var sway: float = sin(_seconds * 1.3) * 0.05
+			var sway: Basis = Basis(Vector3.BACK, sin(_seconds * 1.3) * 0.05)
 
-			_body.transform = Transform3D(
-				Basis(Vector3.BACK, PI + sway), Vector3.UP * (high - TALL * 0.7)
-			)
+			_body.transform = Transform3D(_hanging() * sway, _hung_at(high))
 		ShelltickTactics.Step.DROP:
 			# Solta-se devagar (o estalo) e cai de uma vez.
 			var fallen: float = pow(clampf((share - 0.25) / 0.75, 0.0, 1.0), 2.0)
 
 			_body.transform = Transform3D(
-				Basis(Vector3.BACK, PI * (1.0 - fallen)),
-				Vector3.UP * lerpf(high - TALL * 0.7 - minf(share, 0.25) * 0.8, TALL, fallen)
+				Basis(_hanging().get_rotation_quaternion().slerp(Quaternion.IDENTITY, fallen)),
+				(_hung_at(high) + Vector3.DOWN * minf(share, 0.25) * 0.8).lerp(
+					Vector3.UP * TALL, fallen
+				)
 			)
 		ShelltickTactics.Step.CROUCH:
 			_body.position.y = TALL * 0.6
@@ -134,6 +134,20 @@ func _place(step: ShelltickTactics.Step, is_loose: bool) -> void:
 			Basis(Vector3.BACK, PI + sin(_seconds * 8.0) * 0.12 * (1.0 - _dead)),
 			Vector3.UP * TALL * 0.8
 		)
+
+
+## De cabeça para baixo, colado na pedra como ela estiver virada.
+func _hanging() -> Basis:
+	var upside_down: Basis = Basis(Vector3.BACK, PI)
+
+	if _tactics == null:
+		return upside_down
+
+	return Basis(Quaternion(Vector3.DOWN, _tactics.hold.normalized())) * upside_down
+
+
+func _hung_at(high: float) -> Vector3:
+	return Vector3.UP * high + (_tactics.hold if _tactics != null else Vector3.DOWN) * TALL * 0.7
 
 
 ## Duas fileiras que andam em contratempo; agarrado ou no teto, fecham como garras.
