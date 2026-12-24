@@ -11,6 +11,12 @@ const FRESH_SCORCH: float = 0.3
 ## O que a célula deixa ao apagar: carvão, com folga para o ruído do shader roer a borda.
 const CHARRED_BURN: float = 0.9
 const DEAD_VIGOR: float = 0.15
+## Na palha seca (o trigo maduro) o fogo não cansa: a célula pega com vigor cheio e passa logo à
+## vizinha. Para a grama em volta passa fraco, e a passagem entre dois talhões quase sempre o
+## segura. Números do Claude.
+const TINDER: float = 0.5
+const TINDER_SECONDS: float = 0.55
+const TINDER_LEAVES: float = 0.2
 ## Raio da brasa e do queimado de quem pega, e do carvão de quem apaga, em células.
 const KINDLE_REACH: float = 0.9
 const CHARRED_REACH: float = 1.2
@@ -32,6 +38,8 @@ var spread_seconds: float
 var spread_fade: float
 ## Diz se o ponto do mundo tem o que queimar; chamada da thread.
 var has_fuel_at: Callable
+## Quanto do que está no ponto é palha seca (0 a 1); chamada da thread. Sem ela, tudo é grama.
+var tinder_at: Callable
 var random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 var columns: int
@@ -60,6 +68,7 @@ var _samples_per_meter: float
 var _samples_per_side: int
 var _half: float
 var _vigor: PackedFloat32Array
+var _is_tinder: PackedByteArray
 ## Centro de cada célula que já pegou fogo: milhares queimam ao mesmo tempo, a conta é uma vez só.
 var _centers: PackedVector3Array
 var _heights: PackedFloat32Array
@@ -86,6 +95,7 @@ func _init(side: float, cell_size: float, samples_per_meter: float) -> void:
 	states.resize(columns * columns)
 	seconds_left.resize(columns * columns)
 	_vigor.resize(columns * columns)
+	_is_tinder.resize(columns * columns)
 	_centers.resize(columns * columns)
 
 
@@ -229,13 +239,16 @@ func _end_tick() -> void:
 ## Um passo de uma célula acesa; devolve o centro dela (para a luz ficar no meio do fogo).
 func _burn_cell(cell_index: int) -> Vector3:
 	var cell: Vector2i = _cell_from_index(cell_index)
-	var spread_chance: float = FireGrid.TICK_SECONDS / spread_seconds * _vigor[cell_index]
+	var is_tinder: bool = _is_tinder[cell_index] == 1
+	var pace: float = minf(TINDER_SECONDS, spread_seconds) if is_tinder else spread_seconds
+	var spread_chance: float = FireGrid.TICK_SECONDS / pace * _vigor[cell_index]
+	var passed: float = TINDER_LEAVES if is_tinder else _vigor[cell_index] * spread_fade
 	var neighbor: Vector2i = cell + NEIGHBOR_OFFSETS[random.randi() % NEIGHBOR_OFFSETS.size()]
 
 	seconds_left[cell_index] -= FireGrid.TICK_SECONDS
 
 	if random.randf() < spread_chance:
-		light_cell(neighbor, _vigor[cell_index] * spread_fade)
+		light_cell(neighbor, passed)
 
 	if seconds_left[cell_index] <= 0.0:
 		_burn_out(cell_index)
@@ -323,7 +336,8 @@ func light_cell(cell: Vector2i, vigor: float) -> bool:
 	center.y = _to_world.origin.y + _height_at(sample)
 	states[cell_index] = CellState.BURNING
 	seconds_left[cell_index] = burn_seconds * random.randf_range(0.7, 1.3)
-	_vigor[cell_index] = vigor
+	_is_tinder[cell_index] = int(tinder_at.is_valid() and tinder_at.call(center) > TINDER)
+	_vigor[cell_index] = 1.0 if _is_tinder[cell_index] == 1 else vigor
 	_centers[cell_index] = center
 	burning[cell_index] = true
 	lit_centers.append(center)

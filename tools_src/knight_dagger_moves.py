@@ -76,6 +76,9 @@ CUT_THROUGH = pose(
     sword=P(-0.02, 0.44, -0.20), blade=P(-0.88, 0.40, -0.25), elbow_r=P(0.8, 0.0, -0.6),
     shield=P(-0.46, -0.04, 0.24), face=P(-0.45, -0.50, 0.74), elbow_l=P(-1.0, -0.4, 0.1),
 )
+# with the next cut 4 frames away the left point stays out to the side: from behind the shoulder it had half a turn to
+# make, and the solver made it in two samples (164 degrees; now 37 in the worst one)
+CUT_THROUGH_QUICK = pose(CUT_THROUGH, face=P(-0.80, 0.10, 0.60))
 CUT_REST = pose(CUT_THROUGH, chest=T(48, 36, 6), shield=P(-0.34, 0.14, -0.14), face=P(0.10, 0.70, 0.70))
 # the same cut of the left hand, the right foot coming through under it
 BACK_DRIVE = {**other_side(pose(CUT_DRIVE, pelvis=P(0.0, 0.20, -0.34), chest=T(-50, 24, -4))), **LUNGE_R}
@@ -221,7 +224,7 @@ CLIPS = {
     ],
     # 0.8, 1.0, 1.2 and, held back, 1.6 s
     "fang_flurry": [
-        (0, GUARD_D), (11, CUT_COCK), (19, CUT_COCK_DEEP), (21.5, CUT_DRIVE), (24, CUT_HIT), (26, CUT_THROUGH), (27, PASS_R),
+        (0, GUARD_D), (11, CUT_COCK), (19, CUT_COCK_DEEP), (21.5, CUT_DRIVE), (24, CUT_HIT), (26, CUT_THROUGH_QUICK), (27, PASS_R),
         (30, BACK_HIT), (32, BACK_THROUGH), (33, PASS_L), (36, CUT_HIT), (38, CUT_THROUGH), (42.5, CROSS_COCK), (45.5, CROSS_COCK),
         (48, CROSS_HIT), (51, CROSS_THROUGH), (64, CROSS_THROUGH), (74, FEET_BACK), (77, FEET_HOME), (84, GUARD_D),
     ],

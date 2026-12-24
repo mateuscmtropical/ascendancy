@@ -110,7 +110,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		_capsule.visible = false
 		add_child(_capsule)
 
-	_top_off(top, BANDIT_KILLS if species == Creature.Species.BANDIT else 0)
+	_top_off(top, BANDIT_KILLS if _model_name.begins_with("bandit") else 0)
 	_name_tag.text = CreatureBodyTables.SHOWN_NAME_BY_SPECIES[species]
 
 
@@ -188,12 +188,12 @@ func stagger() -> void:
 
 
 ## Aviso do golpe por seconds: o clipe Attack (a antecipação dele é o aviso) ou a cápsula tremendo.
-## speed < 1 é o golpe pesado: o clipe dele ou, sem um, o Attack esticado para o aviso longo.
-func wind_up(seconds: float, speed: float = 1.0) -> void:
+## speed estica ou encurta o Attack; is_heavy, o golpe pesado: o clipe dele, para quem tem um.
+func wind_up(seconds: float, speed: float = 1.0, is_heavy: bool = speed < 1.0) -> void:
 	_windup_seconds = seconds
 	_leap_tween = CreatureLeap.play(_lift, _leap_tween, seconds, _species)
 
-	if speed < 1.0 and _animation_player != null and _animation_player.has_animation(HEAVY_CLIP):
+	if is_heavy and _animation_player != null and _animation_player.has_animation(HEAVY_CLIP):
 		_play_once(HEAVY_CLIP, HEAVY_CLIP_HIT_SECONDS / seconds)
 
 		return

@@ -3,6 +3,8 @@ extends GutTest
 ## armadura e com as rotinas (sentinela, treino, ronda).
 
 const FLOOR_HEIGHT: float = 12.0
+## Duas no portão, três no alto, dois no treino, o oficial, três nos afazeres e dois de ronda.
+const STRENGTH: int = 13
 
 var _garrison: PostGarrison
 var _listener: Node3D
@@ -33,10 +35,10 @@ func test_the_garrison_wakes_near_the_player_and_goes_when_he_leaves() -> void:
 	assert_eq(_garrison.members().size(), 0, "longe não há ninguém")
 
 	await _stand_in_post()
-	assert_eq(_garrison.members().size(), 7)
+	assert_eq(_garrison.members().size(), STRENGTH)
 
 	_garrison.look_around()
-	assert_eq(_garrison.members().size(), 7, "não dobra")
+	assert_eq(_garrison.members().size(), STRENGTH, "não dobra")
 
 	_listener.global_position = Vector3.ZERO
 	_garrison.look_around()
@@ -49,9 +51,9 @@ func test_jumping_from_post_to_post_finds_the_other_garrison_whole() -> void:
 	for post: WildsPlace in [_garrison.places[1], _garrison.places[0], _garrison.places[1]]:
 		_listener.global_position = Vector3(post.center.x, 0.0, post.center.y)
 		_garrison.look_around()
-		await wait_process_frames(12)
+		await wait_process_frames(STRENGTH + 5)
 
-		assert_eq(_garrison.members().size(), 7, post.name)
+		assert_eq(_garrison.members().size(), STRENGTH, post.name)
 
 
 func test_soldiers_wear_iron_and_only_the_officer_shows_his_hair() -> void:
@@ -94,6 +96,23 @@ func test_the_rounds_walk_inside_the_wall_on_the_ground() -> void:
 		assert_true(_garrison.places[0].core().grow(-8.0).has_point(Vector2(here.x, here.z)))
 
 
+func test_three_lookouts_stand_up_on_the_wall_and_the_tower() -> void:
+	var heights: Array
+
+	await _stand_in_post()
+	heights = (
+		_garrison
+		. members()
+		. map(func(one: PostSoldier) -> float: return one.global_position.y - FLOOR_HEIGHT)
+		. filter(func(height: float) -> bool: return height > 1.0)
+	)
+	heights.sort()
+
+	assert_eq(heights.size(), 3)
+	assert_almost_eq(heights[0], WatchPost.WALK, 0.05)
+	assert_almost_eq(heights[2], WatchPost.TOP, 0.05)
+
+
 func test_the_drill_swaps_roles_after_three_blows() -> void:
 	assert_eq(range(7).map(SoldierDrill.striker_of), [0, 0, 0, 1, 1, 1, 0])
 
@@ -131,7 +150,7 @@ func test_far_capes_hang_still() -> void:
 	_garrison.look_around()
 	sways = _garrison.find_children("*", "ApparelSway", true, false)
 
-	assert_eq(sways.size(), 7)
+	assert_eq(sways.size(), STRENGTH)
 	assert_true(sways.all(func(sway: ApparelSway) -> bool: return sway.active))
 
 	_listener.global_position.x += PostGarrison.SEEN_DISTANCE + 65.0
@@ -145,8 +164,8 @@ func _stand_in_post() -> void:
 
 	_listener.global_position = Vector3(post.center.x, 0.0, post.center.y)
 	_garrison.look_around()
-	# One recruit a frame: seven soldiers and the drill between the two fencers.
-	await wait_process_frames(10)
+	# One recruit a frame: the soldiers and the drill between the two fencers.
+	await wait_process_frames(STRENGTH + 5)
 
 
 func _has_spear(soldier: PostSoldier) -> bool:
