@@ -215,4 +215,4 @@ sobra metade do bando, a 5,9, mais que a corrida e menos que o disparo do herói
   carroceiro tonto por 1,6 s, mas com o bando inteiro de pé. Cuidar do bando primeiro é correr atrás.
 - **Perder:** depois de 150 m de fuga, com o herói a mais de 55 m, ela some e a carga vai junto.
 - **Ganhar:** vencidos todos, a carga dá 70 moedas e duas poções. Fica guardado como o pedágio.
-- Na frente dela o carroceiro atropela; o golpe passa pelo escudo e pela rolada como qualquer outro.
+- Na frente dela o carroceiro atropela; o escudo segura e a rolada escapa.
