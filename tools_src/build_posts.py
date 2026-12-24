@@ -25,7 +25,7 @@ def build(name: str) -> tuple:
 
     for detail in (True, False):
         mesh = haven_mesh.Mesh(name if detail else f"{name}_far", detail)
-        found = PIECES[name](mesh) or found
+        found |= {kind: spots for kind, spots in PIECES[name](mesh).items() if spots}
 
         if not detail:
             mesh.solids, mesh.grounds = [], []

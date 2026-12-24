@@ -404,7 +404,7 @@ def barracks(mesh: Mesh) -> dict:
         base = Wall(mesh, (x, 0.0 if way > 0 else deep, 0.0), (0, way, 0), deep, stone, [], -0.6)
         base.stones(ROCKY, 0.36, (0.45, 0.9), 0.05)
 
-    h.gable_roof(mesh, (0.0, deep * 0.5), (1, 0), wide, deep, tall, 3.3, SHINGLE, 0.6, 0.5, 0.12, 0.35)
+    h.gable_roof(mesh, (0.0, deep * 0.5), (1, 0), wide, deep, tall, 3.3, SHINGLE, 0.6, 0.5, 0.12, 1.0)
     porch = h.Slope((0.0, -2.35, tall - 0.75), (1, 0, 0), (0.0, 2.4, 0.95), 2.58, lambda share: -5.2, lambda share: 5.2)
     porch.deck(mesh, np.mean(SHINGLE, axis=0) * (0.45 if mesh.detail else 0.95), TIMBER)
     porch.tiles(mesh, SHINGLE, 0.3, 0.32)

@@ -5,12 +5,13 @@ extends RefCounted
 ## primeiras de Skyrim, Witcher 3 e Monster Hunter (docs/review/missoes_referencias.md): derrubar
 ## `count` bichos de uma das espécies em `species`, voltar a quem pediu e receber moedas e XP.
 ## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk; com
-## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold; com `spire`, de Spirewick)
-## ou um que o hub põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
+## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold; com `spire`, de
+## Spirewick; com `post`, do posto do norte) ou um que o hub põe em `spot` virado para `facing`
+## graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
 ## a missão fica muda e só mostra o texto.
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK }
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES }
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -187,6 +188,31 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			Line.WAITING: "Walk, do not leap. A candle likes a patient hand.",
 			Line.DONE:
 			"They saw it in Glasshaven, I am sure of it. The Wick burns again. Bless you.",
+		},
+	},
+	Quest.FIRES:
+	{
+		"giver": "Captain Aldous Fenn",
+		"voice": "captain",
+		"npc": "Captain",
+		"post": true,
+		"title": "Three Fires",
+		"goal": "Light the beacons of the three watch posts",
+		"species": [],
+		"count": 3,
+		"coins": 260,
+		"xp": 320.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"Three towers, three fires. When all of them burn, the whole floor knows the road "
+				+ "is held. Ours is laid and dry. So is the east one. The middle post fell to the "
+				+ "bandits. Climb all three, and put a torch to them."
+			),
+			Line.WAITING: "I count them every night from the wall. I am still counting.",
+			Line.DONE:
+			"Three. I counted twice, to be sure. Tonight people will travel with their heads up.",
 		},
 	},
 }

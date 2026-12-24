@@ -48,6 +48,8 @@ func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 			place.layout = WildsVillagePlan.of(place)
 		elif place.name == WildsSpirePlan.TOWN:
 			place.layout = WildsSpirePlan.of(place)
+		elif place.kind in [WildsPlace.Kind.POST, WildsPlace.Kind.POST_TAKEN]:
+			place.layout = WildsPostLayout.of(place)
 
 		_measure(place, ground_at)
 
