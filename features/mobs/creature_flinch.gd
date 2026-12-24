@@ -21,6 +21,10 @@ const LEAN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.PIG: 0.22,
 	Creature.Species.ZEBRA: 0.14,
 	Creature.Species.LIVING_ARMOR: 0.1,
+	Creature.Species.THRESHER: 0.3,
+	Creature.Species.LINKMITE: 0.2,
+	Creature.Species.SHELLTICK: 0.2,
+	Creature.Species.BANDIT_CHIEF: 0.1,
 }
 const SQUASH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 0.08,
@@ -35,13 +39,17 @@ const SQUASH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.PIG: 0.08,
 	Creature.Species.ZEBRA: 0.05,
 	Creature.Species.LIVING_ARMOR: 0.03,
+	Creature.Species.THRESHER: 0.06,
+	Creature.Species.LINKMITE: 0.06,
+	Creature.Species.SHELLTICK: 0.05,
+	Creature.Species.BANDIT_CHIEF: 0.03,
 }
 ## A volta: uma passada do ponto, ou as várias da gelatina.
 const RETURN_BY_SPECIES: Dictionary[Creature.Species, Tween.TransitionType] = {
 	Creature.Species.SLIME: Tween.TRANS_ELASTIC,
 	Creature.Species.SLIME_BRUTE: Tween.TRANS_ELASTIC,
 }
-## O tombo chega junto com a parada do golpe (BlowFeel.HIT_STOP_DELAY_SECONDS): o quadro parado
+## O tombo chega junto com a parada do golpe (CombatFeel.STOP_DELAY_SECONDS): o quadro parado
 ## mostra o bicho já torto.
 const OUT_SECONDS: float = 0.03
 const BACK_SECONDS: float = 0.4

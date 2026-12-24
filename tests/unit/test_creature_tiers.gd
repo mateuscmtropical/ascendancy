@@ -122,32 +122,18 @@ func test_the_ragged_goblin_is_weaker_than_goblin_two_and_uses_a_lighter_capsule
 		assert_true(ragged_body.has_model(), "sem glb próprio, veste o do goblin 2")
 
 
-func test_slime_groups_spawn_with_one_brute_leader_except_the_nearest_site() -> void:
+## Pedido do dono (24/12): o slime grande "nem deveria ter tão perto das cidades".
+func test_no_slime_group_round_the_village_brings_a_great_slime() -> void:
 	var rings: CreatureRings = _make_rings()
 	var slime_sites: Array[CreatureRings.Site] = []
-	var nearest: CreatureRings.Site
 
 	slime_sites.assign(rings.ring_sites().filter(_is_slime_site))
-	nearest = _nearest_site(slime_sites, rings.clearing)
-
 	assert_eq(slime_sites.size(), CreatureRings.SITES_BY_SPECIES[Creature.Species.SLIME])
-	assert_not_null(nearest)
 
 	for site in slime_sites:
-		var brutes: int
-		var slimes: int
-
 		_wake_site(rings, site)
-		brutes = _count_species(site.members, Creature.Species.SLIME_BRUTE)
-		slimes = _count_species(site.members, Creature.Species.SLIME)
 		assert_false(site.members.is_empty(), "o bando de slimes nasceu")
-
-		if site == nearest:
-			assert_eq(brutes, 0, "o local mais perto da vila nasce sem slime forte")
-			assert_eq(slimes, site.members.size())
-		else:
-			assert_eq(brutes, 1, "grupo de slimes nasce com um forte de líder")
-			assert_gt(slimes, 0, "o líder vem acompanhado de slimes")
+		assert_eq(_count_species(site.members, Creature.Species.SLIME), site.members.size())
 
 
 func test_ragged_goblin_groups_spawn_between_wolves_and_goblin_two_without_archers() -> void:
@@ -247,20 +233,6 @@ func _wake_site(rings: CreatureRings, site: CreatureRings.Site) -> void:
 
 func _loaded_scene_path(body: CreatureBody) -> String:
 	return body._model.scene_file_path if body.has_model() else ""
-
-
-func _nearest_site(sites: Array[CreatureRings.Site], clearing: WildsClearing) -> CreatureRings.Site:
-	var nearest: CreatureRings.Site
-	var best_distance: float = INF
-
-	for site in sites:
-		var distance: float = clearing.distance_to_footprint(site.spot.x, site.spot.z)
-
-		if distance < best_distance:
-			best_distance = distance
-			nearest = site
-
-	return nearest
 
 
 func _count_species(members: Array[Creature], target: Creature.Species) -> int:

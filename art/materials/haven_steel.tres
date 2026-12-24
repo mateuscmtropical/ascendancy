@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Texture2D" path="res://art/materials/wares/T_Skin_Normal.png" id="0"]
+[ext_resource type="Texture2D" path="res://art/materials/wares/T_Skin_Roughness.png" id="1"]
+
+[resource]
+resource_name = "M_haven_steel"
+vertex_color_use_as_albedo = true
+roughness_texture = ExtResource("1")
+metallic = 0.95
+roughness = 0.62
+normal_enabled = true
+normal_scale = 0.25
+normal_texture = ExtResource("0")
+uv1_scale = Vector3(2.0, 2.0, 2.0)
+uv1_triplanar = true

@@ -26,8 +26,9 @@ const TREES_WITH_LIGHT_LEVEL: Array[WildsFlora.Kind] = [
 ]
 ## Até estes metros da câmera a copa tem todos os cartões.
 const WHOLE_CROWN_REACH: float = 28.0
-## Parte da textura que o maior cartão aparado cobre.
-const LARGEST_CARD: float = 0.65
+## Parte da textura que o maior cartão aparado cobre: o tufo é redondo, e quatro cantos em volta
+## dele já levam mais de 0,8.
+const LARGEST_CARD: float = 0.86
 ## Corte de alfa de cada textura de cartão (WildsFoliage.STYLE_CONFIG); dela o teste olha um ponto a
 ## cada TEXEL_STEP.
 const CUT_BY_TEXTURE: Dictionary[String, float] = {

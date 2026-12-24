@@ -13,6 +13,9 @@ const STYLE_BY_WEAPON: Dictionary[String, Style] = {
 	"clava": Style.HEAVY,
 	"machado": Style.HEAVY,
 	"maca": Style.HEAVY,
+	"machado_do_rei": Style.HEAVY,
+	"clava_da_presa": Style.HEAVY,
+	"marreta_do_capataz": Style.HEAVY,
 }
 const HEAVY_STANCE_CLIPS: Dictionary[StringName, StringName] = {
 	&"combat/Fight_Idle": &"melee/Guard_Heavy_2H",

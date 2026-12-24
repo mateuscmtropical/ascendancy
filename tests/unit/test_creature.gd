@@ -78,7 +78,8 @@ func test_only_one_wolf_of_the_pack_lunges_at_a_time() -> void:
 
 	_share_group(pack)
 
-	for frame in 20:
+	# Um segundo e meio: o respiro do bando (PackHunt.BREATH) e a abertura do primeiro golpe.
+	for frame in 90:
 		await wait_physics_frames(1)
 		winding = maxi(winding, pack.filter(_is_winding_up).size())
 
@@ -89,10 +90,14 @@ func test_the_archer_shoots_from_afar() -> void:
 	var archer: Creature = _spawn(Creature.Species.GOBLIN, Vector3(15.0, 0.0, 0.0), true)
 
 	await wait_physics_frames(1)
-	_step(archer, Creature.NOTICE_SECONDS + 0.05)
-	await wait_physics_frames(2)
 
-	assert_eq(get_children().filter(_is_arrow).size(), 1)
+	for tick in STEPS_PER_SECOND * 5:
+		if get_children().any(_is_arrow):
+			break
+
+		archer._physics_process(1.0 / STEPS_PER_SECOND)
+
+	assert_gte(get_children().filter(_is_arrow).size(), 1)
 	assert_gt(archer.global_position.distance_to(_prey.global_position), CreatureArcher.ARCHER_KEEP)
 
 
@@ -211,17 +216,18 @@ func test_a_fleeing_boar_limps_slower_than_a_trot_and_comes_back_still_hurt() ->
 	assert_eq(boar.vitals.value(Vitals.Pool.HEALTH), health, "sem ter sarado")
 
 
-func test_after_a_bite_the_wolf_stays_put_for_a_moment() -> void:
+func test_after_its_string_the_wolf_stays_put_for_a_moment() -> void:
 	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(1.5, 0.0, 0.0))
 	var spot: Vector3
 
 	wolf.alert()
 	_step_until_recovering(wolf)
 	spot = wolf.global_position
-	_step(wolf, CreatureStats.RECOVER_BY_SPECIES[Creature.Species.WOLF] * 0.8)
+	_step(wolf, wolf._recover * 0.6)
 
+	# O corpo ainda se assenta um passo depois do último golpe; ele não sai atrás do jogador.
 	assert_true(wolf.is_recovering(), "a abertura para revidar")
-	assert_almost_eq(wolf.global_position.distance_to(spot), 0.0, 0.01)
+	assert_lt(wolf.global_position.distance_to(spot), 0.4)
 
 
 func test_a_struck_wolf_loses_its_bite_and_stands_stunned_but_the_brute_does_not() -> void:
@@ -245,7 +251,7 @@ func test_a_struck_wolf_loses_its_bite_and_stands_stunned_but_the_brute_does_not
 	assert_true(wolf.is_stunned(), "ainda se recuperando do golpe")
 	assert_false(wolf.is_winding_up(), "a mordida foi perdida")
 	assert_false(wolf.is_recovering(), "não mordeu")
-	assert_almost_eq(wolf.global_position.distance_to(spot), 0.0, 0.01, "parado")
+	assert_lt(wolf.global_position.distance_to(spot), 0.3, "parado: só o empurrão do golpe")
 
 	brute.take_world_impact(_blow_at(brute, 20.0), _prey)
 	assert_false(brute.is_stunned(), "o slime forte aguenta firme")
@@ -259,7 +265,7 @@ func test_a_cornered_archer_fights_back_up_close() -> void:
 	_step(archer, 0.2)
 
 	assert_true(archer.is_winding_up(), "briga em vez de recuar para sempre")
-	assert_lt(archer.global_position.distance_to(start), 0.5)
+	assert_lt(archer.global_position.distance_to(start), 1.5, "no máximo um pulo, já atirando")
 
 
 func test_sites_sit_in_their_rings_and_a_dead_group_comes_back_later() -> void:
@@ -373,8 +379,10 @@ func _flat_distance(from: Vector3, to: Vector3) -> float:
 
 
 func _step_until_recovering(creature: Creature) -> void:
-	for tick in STEPS_PER_SECOND * 5:
-		if creature.is_recovering():
+	for tick in STEPS_PER_SECOND * 40:
+		# No fim da cadeia, já sem golpe ligado a caminho; um passo para trás no fim dela só
+		# deixa um resto de abertura.
+		if creature._recover > 0.2 and not creature.has_lunge_turn():
 			return
 
 		creature._physics_process(1.0 / STEPS_PER_SECOND)

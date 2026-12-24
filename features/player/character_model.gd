@@ -9,6 +9,8 @@ signal posed
 ## O corpo (esqueleto e malhas) acabou de ser montado, no começo ou na troca de personagem: quem
 ## prende coisas no esqueleto (PlayerOutfit) prende de novo.
 signal body_built
+## O clipe tocado até o fim (ou até to_seconds) e que não é ciclo.
+signal clip_ended(clip: StringName)
 
 ## Camada de desenho do corpo: fora da 1, que os decalques do chão (queimado, cratera) pintam.
 const BODY_LAYER: int = 2
@@ -84,6 +86,7 @@ var _hand_anchors: Dictionary[StringName, BoneAttachment3D] = {}
 
 func _ready() -> void:
 	_current_animation = start_animation
+	_animation_player.animation_finished.connect(clip_ended.emit)
 	set_process(uses_distance_detail)
 
 	if uses_distance_detail:
@@ -141,12 +144,14 @@ func set_body(new_body_scene: PackedScene, new_hair_color: Color) -> void:
 
 
 ## blend_seconds menor que o padrão serve para golpes, que não podem amolecer na entrada.
-## from_seconds entra no meio do clipe (golpe que já vinha tocando só no tronco).
+## from_seconds entra no meio do clipe (golpe que já vinha tocando só no tronco); to_seconds acaba antes
+## do fim dele (o ajoelhado que não se levanta).
 func play_animation(
 	animation_name: StringName,
 	speed: float = 1.0,
 	blend_seconds: float = ANIMATION_BLEND_SECONDS,
-	from_seconds: float = 0.0
+	from_seconds: float = 0.0,
+	to_seconds: float = 0.0
 ) -> void:
 	if is_held:
 		return
@@ -154,6 +159,14 @@ func play_animation(
 	_current_animation = animation_name
 	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
+
+	if to_seconds > 0.0:
+		_animation_player.play_section(
+			animation_name, from_seconds, to_seconds, blend_seconds, speed
+		)
+
+		return
+
 	_animation_player.play(animation_name, blend_seconds, speed)
 
 	if from_seconds > 0.0:
