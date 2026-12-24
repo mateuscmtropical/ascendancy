@@ -122,6 +122,9 @@ void fragment() {
 	float band_index = min(floor(body * bands), bands - 1.0);
 	float body_share = band_index / (bands - 1.0) * deep_opacity;
 	vec3 band_color = texture(band_ramp, vec2((band_index + 0.5) / bands, 0.5)).rgb;
+
+	band_color = evening_water(band_color, sunlight);
+
 	vec3 seen_floor = far_floor_color * exp(-absorption * column) * shallow_tint * max(sunlight, 0.25);
 
 	float rapids_level = smoothstep(rapids_start, 1.0, flow_data.b) * rapids_amount;
@@ -135,6 +138,9 @@ void fragment() {
 	float distance_to_eye = length(to_eye);
 
 	foam_core = max(foam_core, smoothstep(0.97 - shore_line, 1.03 - shore_line, foam_noise_value + 0.25));
+
+	foam_core = max(foam_core, 0.85 * wave_crests(ripple_normal_a, world_position, distance_to_eye,
+			1.0 - smoothstep(0.4, 2.2, column)));
 
 	EMISSION = mix(seen_floor, vec3(0.0), body_share) * (1.0 - foam_core);
 	EMISSION += sun_glitter(ripple_normal_a, world_position, to_eye / distance_to_eye, distance_to_eye, sunlight);
