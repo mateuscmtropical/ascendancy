@@ -229,6 +229,11 @@ void fragment() {
 	float body_share = band_index / (bands - 1.0) * deep_opacity;
 	vec3 band_color = texture(band_ramp, vec2((band_index + 0.5) / bands, 0.5)).rgb;
 
+	// Rio e lagoa: cor corrida, sem degrau, e o fundo à vista.
+	float sheltered = sheltered_share(flow_data.a);
+
+	band_color = mix(band_color, sheltered_color(foam_noise, world_position.xz, body), sheltered);
+	body_share = mix(body_share, body * 0.8, sheltered);
 	band_color = water_mood(band_color, sunlight);
 
 	vec3 seen_floor = floor_color * transmittance * shallow_tint;
@@ -237,7 +242,8 @@ void fragment() {
 	vec2 foam_position = world_position.xz;
 	vec4 foam_sample = flow_sample(foam_noise, foam_position, foam_scale, velocity);
 	float lapping = 0.8 + 0.2 * sin(TIME * 1.4 + foam_sample.g * 6.0);
-	float shore_level = (1.0 - smoothstep(shore_foam_width * 0.15, shore_foam_width, column_here)) * shore_foam_amount * lapping;
+	float shore_level = (1.0 - smoothstep(shore_foam_width * 0.15, shore_foam_width, column_here)) * shore_foam_amount * lapping
+			* mix(1.0, 0.7, sheltered);
 	float rapids_level = smoothstep(rapids_start, 1.0, speed_share) * rapids_amount;
 	// Corredeira: espuma em fios compridos correndo rio abaixo, não manchas redondas.
 	float rapids_streaks = rapids_level > 0.01 ? streak_foam(world_position.xz, velocity) : 0.0;
@@ -249,7 +255,7 @@ void fragment() {
 	float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
 			1.0 - smoothstep(0.4, 2.2, column_here));
 
-	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests);
+	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests * (1.0 - sheltered));
 
 	float foam_halo = foam_cut(foam_sample.r, foam_level + foam_outline) * (1.0 - foam_core);
 

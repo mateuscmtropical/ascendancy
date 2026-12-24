@@ -35,6 +35,23 @@ vec3 water_mood(vec3 color, float sun_share) {
 }
 
 
+// 1 na água de rio e lagoa (WildsRiverFlow.SHELTERED no alfa do vértice), 0 no lago grande e nas
+// crateras: abrigada do vento, não tem crista branca e é clara, cor de turquesa.
+float sheltered_share(float vertex_alpha) {
+	return step(0.6, vertex_alpha) * step(vertex_alpha, 0.9);
+}
+
+
+// A cor dela: turquesa que escurece com o fundo (body, 0 a 1), com manchas claras largas.
+vec3 sheltered_color(sampler2D noise, vec2 at, float body) {
+	float patches = texture(noise, at * 0.021 + TIME * vec2(0.003, 0.002)).r;
+	float ripples = texture(noise, at * vec2(0.09, 0.16) - TIME * vec2(0.006, 0.01)).r;
+	vec3 color = mix(vec3(0.17, 0.56, 0.44), vec3(0.04, 0.31, 0.31), smoothstep(0.35, 1.0, body));
+
+	return mix(color, vec3(0.27, 0.62, 0.52), 0.5 * smoothstep(0.4, 0.75, patches * 0.6 + ripples * 0.4));
+}
+
+
 vec2 glitter_slope(sampler2D ripples, vec2 at, float scale) {
 	vec2 first = texture(ripples, at * scale + TIME * vec2(0.021, 0.013)).xy;
 	vec2 second = texture(ripples, at * scale * 1.63 - TIME * vec2(0.017, 0.024) + 0.37).xy;

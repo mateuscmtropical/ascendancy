@@ -10,7 +10,7 @@ const HIGHLAND_GRASS: Color = Color(0.5, 0.57, 0.34)
 ## Cor média do gramado da vila (T_Lawn_BaseColor.png): emenda sem costura com fazenda e ruínas.
 const TOWN_LAWN_GRASS: Color = Color(0.46, 0.63, 0.39)
 ## A relva fica mais amarelada no calor e mais azulada no frio.
-const WARM_TINT: Color = Color(1.1, 1.04, 0.78)
+const WARM_TINT: Color = Color(1.07, 1.03, 0.9)
 const COLD_TINT: Color = Color(0.86, 1.0, 1.06)
 const SHORE_SAND: Color = Color(0.72, 0.64, 0.46)
 ## Terra batida do miolo dos lugares do plano (cidades, postos, acampamentos): sem calçamento por
@@ -20,7 +20,7 @@ const PACKED_EARTH: Color = Color(0.52, 0.42, 0.29)
 const PACKED_EARTH_ALPHA: float = 0.9
 ## A margem vira areia até esta altura acima da água.
 const SHORE_HEIGHT: float = 0.7
-const LAKE_SIDES: int = 20
+const LAKE_SIDES: int = 40
 ## Lados da meia-lua de água na nascente.
 const SOURCE_CAP_STEPS: int = 8
 const PADDED_SAMPLES: int = WildsChunk.SAMPLES_PER_SIDE + 2
@@ -244,11 +244,14 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 	var grass: Color = lowland.lerp(HIGHLAND_GRASS, terrain.highland_share(x, z))
 	var temperature: float = terrain.temperature_at(x, z)
 	var tint: Color = WARM_TINT if temperature > 0.0 else COLD_TINT
-	var natural: Color = grass * Color.WHITE.lerp(tint, absf(temperature))
+	var worn: float = WornGround.share(x, z) * (1.0 - terrain.forest_share(x, z))
+	var natural: Color = (grass * Color.WHITE.lerp(tint, absf(temperature))).lerp(
+		WornGround.EARTH, worn
+	)
 	var share: float = 1.0 if terrain.clearing == null else terrain.clearing.share_beyond_town(x, z)
 	var color: Color = TOWN_LAWN_GRASS.lerp(natural, share)
 
-	color.a = 0.0
+	color.a = worn * share * PACKED_EARTH_ALPHA
 
 	if terrain.clearing != null and terrain.clearing.outskirts != null:
 		color = terrain.clearing.outskirts.painted(x, z, color)
@@ -421,17 +424,21 @@ static func _fill_great_lake(chunk: WildsChunk, lake: WildsGreatLake) -> void:
 	for point in triangles:
 		chunk.water_indices.append(chunk.water_vertices.size())
 		chunk.water_vertices.append(Vector3(point.x - corner.x, lake.water, point.y - corner.y))
-		chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
+		chunk.water_colors.append(
+			WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0, WildsRiverFlow.OPEN_WATER)
+		)
 
 
 static func _add_lake(chunk: WildsChunk, center: Vector2, radius: float, water: float) -> void:
 	var first: int = chunk.water_vertices.size()
+	var in_world: Vector2 = center + Vector2(chunk.coords) * WildsChunk.SIZE
 
 	chunk.water_vertices.append(Vector3(center.x, water, center.y))
 	chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
 
 	for side in LAKE_SIDES:
-		var rim: Vector2 = center + Vector2.from_angle(TAU * side / LAKE_SIDES) * radius
+		var toward: Vector2 = Vector2.from_angle(TAU * side / LAKE_SIDES)
+		var rim: Vector2 = center + toward * radius * WildsRiverFlow.pond_reach(toward, in_world)
 
 		chunk.water_vertices.append(Vector3(rim.x, water, rim.y))
 		chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))

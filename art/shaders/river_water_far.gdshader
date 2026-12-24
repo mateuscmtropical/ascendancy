@@ -123,6 +123,10 @@ void fragment() {
 	float body_share = band_index / (bands - 1.0) * deep_opacity;
 	vec3 band_color = texture(band_ramp, vec2((band_index + 0.5) / bands, 0.5)).rgb;
 
+	float sheltered = sheltered_share(flow_data.a);
+
+	band_color = mix(band_color, sheltered_color(foam_noise, world_position.xz, body), sheltered);
+	body_share = mix(body_share, body * 0.8, sheltered);
 	band_color = water_mood(band_color, sunlight);
 
 	vec3 seen_floor = far_floor_color * exp(-absorption * column) * shallow_tint * max(sunlight, 0.25);
@@ -142,7 +146,7 @@ void fragment() {
 	float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
 			1.0 - smoothstep(0.4, 2.2, column));
 
-	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests);
+	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests * (1.0 - sheltered));
 
 	EMISSION = mix(seen_floor, vec3(0.0), body_share) * (1.0 - foam_core);
 	EMISSION += sun_glitter(ripple_normal_a, world_position, to_eye / distance_to_eye, distance_to_eye, sunlight);

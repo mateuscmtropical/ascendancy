@@ -118,10 +118,9 @@ func detail_share(point: Vector2) -> float:
 	var share: float = 1.0
 
 	for segment in _lock_segments_near(point):
-		var spot: Vector2 = _spot_on_segment(point, segment)
-		var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
+		var spot: Vector3 = _spot_on_segment(point, segment)
 
-		share = minf(share, smoothstep(half_width, half_width + VALLEY_REACH, spot.x))
+		share = minf(share, smoothstep(spot.z, spot.z + VALLEY_REACH, spot.x))
 
 	_lock.unlock()
 
@@ -153,10 +152,9 @@ func water_level(point: Vector2) -> float:
 	var level: float = NO_WATER
 
 	for segment in _lock_segments_near(point):
-		var spot: Vector2 = _spot_on_segment(point, segment)
-		var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
+		var spot: Vector3 = _spot_on_segment(point, segment)
 
-		if spot.x < half_width * BANK_REACH:
+		if spot.x < spot.z * BANK_REACH:
 			level = maxf(level, lerpf(_water_from[segment], _water_to[segment], spot.y))
 
 	_lock.unlock()
@@ -171,13 +169,12 @@ func flow_at(point: Vector2) -> Vector2:
 	var nearest: float = INF
 
 	for segment in _lock_segments_near(point):
-		var spot: Vector2 = _spot_on_segment(point, segment)
-		var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
-		var closeness: float = spot.x / maxf(half_width, 0.01)
+		var spot: Vector3 = _spot_on_segment(point, segment)
+		var closeness: float = spot.x / maxf(spot.z, 0.01)
 
-		if spot.x < half_width * BANK_REACH and closeness <= nearest:
+		if spot.x < spot.z * BANK_REACH and closeness <= nearest:
 			nearest = closeness
-			flow = _flow_of(segment, half_width)
+			flow = _flow_of(segment, spot.z)
 
 	_lock.unlock()
 
@@ -196,7 +193,6 @@ func water_strips_in(area: Rect2) -> PackedFloat32Array:
 
 	_ensure_rivers_around(region_of(area.get_center()))
 	_lock.lock()
-
 	for offset in span.x * span.y:
 		@warning_ignore("integer_division")
 		var bucket: Vector2i = first + Vector2i(offset % span.x, offset / span.x)
@@ -235,8 +231,19 @@ func _flow_of(segment: int, half_width: float) -> Vector2:
 	return along.normalized() * WildsRiverFlow.speed_of(drop, along.length(), half_width)
 
 
-## x = distância do ponto ao trecho, y = onde ao longo dele (0 a 1) fica o ponto mais perto.
-func _spot_on_segment(point: Vector2, segment: int) -> Vector2:
+## Meia largura do trecho ali; a do lago (um trecho sem comprimento) muda com o rumo.
+func _half_width(segment: int, point: Vector2, share: float) -> float:
+	var start: Vector2 = _from[segment]
+
+	if start == _to[segment]:
+		return _half_from[segment] * WildsRiverFlow.pond_reach(point - start, start)
+
+	return lerpf(_half_from[segment], _half_to[segment], share)
+
+
+## x = distância do ponto ao trecho, y = onde ao longo dele (0 a 1) fica o ponto mais perto, z = a
+## meia largura do trecho ali.
+func _spot_on_segment(point: Vector2, segment: int) -> Vector3:
 	var start: Vector2 = _from[segment]
 	var along: Vector2 = _to[segment] - start
 	var length_squared: float = along.length_squared()
@@ -245,7 +252,9 @@ func _spot_on_segment(point: Vector2, segment: int) -> Vector2:
 	if length_squared > 0.0:
 		share = clampf((point - start).dot(along) / length_squared, 0.0, 1.0)
 
-	return Vector2(point.distance_to(start + along * share), share)
+	return Vector3(
+		point.distance_to(start + along * share), share, _half_width(segment, point, share)
+	)
 
 
 ## Altura mínima da margem deste trecho no ponto: um pouco acima da água junto ao canal, caindo
@@ -253,20 +262,18 @@ func _spot_on_segment(point: Vector2, segment: int) -> Vector2:
 ## mais baixo que o rio a margem seguia como represa e acabava num paredão reto de até 20 m, no fim
 ## do balde do trecho.
 func _levee_of(segment: int, point: Vector2, ground: float) -> float:
-	var spot: Vector2 = _spot_on_segment(point, segment)
-	var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
+	var spot: Vector3 = _spot_on_segment(point, segment)
 	var water: float = lerpf(_water_from[segment], _water_to[segment], spot.y)
-	var beyond_bank: float = maxf(spot.x - half_width * BANK_REACH, 0.0)
+	var beyond_bank: float = maxf(spot.x - spot.z * BANK_REACH, 0.0)
 	var levee: float = water + LEVEE_HEIGHT - beyond_bank * LEVEE_SLOPE
 
 	return lerpf(levee, ground, smoothstep(0.0, VALLEY_REACH, beyond_bank))
 
 
 func _carved_by(segment: int, point: Vector2, bank: float) -> float:
-	var spot: Vector2 = _spot_on_segment(point, segment)
-	var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
+	var spot: Vector3 = _spot_on_segment(point, segment)
 	var bed: float = lerpf(_bed_from[segment], _bed_to[segment], spot.y)
-	var rise: float = smoothstep(half_width * BED_REACH, half_width * BANK_REACH, spot.x)
+	var rise: float = smoothstep(spot.z * BED_REACH, spot.z * BANK_REACH, spot.x)
 
 	return lerpf(bed, bank, rise)
 
@@ -291,10 +298,8 @@ func _ensure_rivers_around(region: Vector2i) -> void:
 
 
 func _is_known(regions: Dictionary[Vector2i, bool], region: Vector2i) -> bool:
-	var known: bool
-
 	_lock.lock()
-	known = regions.has(region)
+	var known: bool = regions.has(region)
 	_lock.unlock()
 
 	return known
@@ -343,19 +348,13 @@ func _publish(region: Vector2i, rivers: Array, lake_shares: PackedFloat32Array) 
 
 ## Verdadeiro se algum trecho ou o lago do rio alcança a zona excluída da clareira (+ margem).
 func _touches_clearing(river: PackedVector3Array, lake_share: float) -> bool:
-	var last: int = river.size() - 1
-	var mouth: Vector2
-	var lake_center: Vector2
-	var lake_radius: float
-	var lake_clearance: float
-
 	if _clearing == null:
 		return false
 
-	mouth = Vector2(river[last].x, river[last].z)
-	lake_center = (mouth / LAKE_GRID).round() * LAKE_GRID
-	lake_radius = lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share)
-	lake_clearance = lake_radius * BANK_REACH + CLEARING_BANK_MARGIN
+	var mouth: Vector2 = Vector2(river[-1].x, river[-1].z)
+	var lake_center: Vector2 = (mouth / LAKE_GRID).round() * LAKE_GRID
+	var lake_radius: float = lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share)
+	var lake_clearance: float = lake_radius * BANK_REACH + CLEARING_BANK_MARGIN
 
 	if _clearing.is_excluded(lake_center.x, lake_center.y, lake_clearance):
 		return true

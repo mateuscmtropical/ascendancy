@@ -21,9 +21,9 @@ render_mode cull_disabled, specular_disabled;
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
-uniform vec3 root_color : source_color = vec3(0.24, 0.44, 0.09);
-uniform vec3 tip_color : source_color = vec3(0.5, 0.76, 0.17);
-uniform vec3 sun_tip_color : source_color = vec3(0.82, 0.92, 0.28);
+uniform vec3 root_color : source_color = vec3(0.22, 0.42, 0.12);
+uniform vec3 tip_color : source_color = vec3(0.45, 0.72, 0.23);
+uniform vec3 sun_tip_color : source_color = vec3(0.74, 0.88, 0.34);
 uniform vec3 dry_color : source_color = vec3(0.72, 0.6, 0.26);
 // Trigo (WheatTufts, INSTANCE_CUSTOM.w = -1 e y = quanto amadureceu): pé, talo e espiga maduros, a
 // espiga pálida e o verde da cevada.
