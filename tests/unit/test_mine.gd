@@ -104,7 +104,7 @@ func test_a_keg_struck_back_bursts_on_the_foreman() -> void:
 	assert_eq(keg.state, PowderKeg.State.FLYING)
 	await wait_seconds(PowderKeg.RETURN_SECONDS + 0.3)
 	assert_lt(fight.boss.vitals.value(Vitals.Pool.HEALTH), before)
-	leave(fight)
+	await leave(fight)
 
 
 func test_every_piece_of_the_mine_has_a_game_material() -> void:

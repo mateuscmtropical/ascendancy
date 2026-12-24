@@ -69,7 +69,7 @@ func check_falling_load() -> void:
 	assert_lt(fight.boss.vitals.value(Vitals.Pool.HEALTH), before)
 	fight.restore()
 	assert_true(pile.is_standing(), "a new fight finds it standing again")
-	leave(fight)
+	await leave(fight)
 
 
 ## O chefe espera quieto no meio da arena e acorda com o herói dentro dela.
@@ -83,7 +83,7 @@ func check_waking() -> void:
 	put(_to_arena(10.0))
 	await wait_physics_frames(3)
 	assert_true(fight.is_fighting())
-	leave(fight)
+	await leave(fight)
 
 
 ## A alavanca é do lado de dentro; puxada, o caminho curto abre. from: onde fica o herói lá dentro.
@@ -113,7 +113,10 @@ func station() -> BossFight:
 	return _cave.station_boss(_hero)
 
 
+## O branco do golpe apaga antes: solta no mesmo quadro em que o chefe renasce, a luta deixava um
+## material já solto no renderizador sem tela.
 func leave(fight: BossFight) -> void:
+	await wait_seconds(0.3)
 	fight.free()
 	DirAccess.remove_absolute(LEDGER)
 	BossLedger.path = "user://progress.cfg"

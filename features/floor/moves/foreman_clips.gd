@@ -155,8 +155,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"chest": Vector3(34, 0, 0),
 					"@head": Vector3(26, 0, 0),
 					"hips_at": Vector3(0, -0.17, 0.14),
-					"hand": Vector3(-0.1, 0.62, 0.48),
-					"blade": Vector3(0.05, -0.42, 0.9),
+					"hand": Vector3(-0.1, 0.8, 0.3),
+					"blade": Vector3(0.05, 0.42, 0.9),
 					"foot.L": Vector3(0.04, 0, 0.22),
 				}
 			],
@@ -168,8 +168,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				{
 					"chest": Vector3(22, 6, 0),
 					"hips_at": Vector3(0.02, -0.16, 0.02),
-					"hand": Vector3(-0.1, 0.66, 0.5),
-					"blade": Vector3(0.05, -0.5, 0.86),
+					"hand": Vector3(-0.1, 0.78, 0.32),
+					"blade": Vector3(0.05, 0.26, 0.96),
 				}
 			],
 			[1.95, "in", {"chest": Vector3(33, -4, 0), "hips_at": Vector3(-0.02, -0.15, 0.1)}],
