@@ -172,3 +172,14 @@ func test_only_goblins_who_climbed_the_barrow_count_as_stowaways() -> void:
 	raider.add_to_group(BarrowRaid.BAND)
 	_log.count_kill(Creature.Species.GOBLIN_RAGGED, raider)
 	assert_eq(_log.progress_of(QuestCatalog.Quest.STOWAWAYS), 1)
+
+
+## Dois faróis acesos antes de o capitão pedir contam; o terceiro fecha a missão.
+func test_the_three_fires_count_one_by_one() -> void:
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	_log.accept(QuestCatalog.Quest.FIRES)
+	assert_eq(_log.progress_of(QuestCatalog.Quest.FIRES), 2)
+	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.ACTIVE)
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.READY)

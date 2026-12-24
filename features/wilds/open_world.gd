@@ -53,6 +53,9 @@ var westfold: Westfold
 ## Anchorfoot e a muralha da Corrente; também só no andar 1.
 var anchorfoot: Anchorfoot
 var spirewick: Spirewick
+## Os postos de vigia; o do norte é o do capitão da missão dos três fogos.
+var posts: Array[WatchPost] = []
+var north_post: WatchPost
 
 ## O aqueduto dela pelo campo, até a nascente na serra.
 var arches: ArchesView
@@ -114,6 +117,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_westfold(floor_index)
 	_open_glasshaven()
 	_open_spirewick()
+	_open_posts()
 	_open_creatures(world_seed)
 	_open_camps()
 	_open_crew(garrison, WildsPlace.Kind.POST)
@@ -318,6 +322,18 @@ func _open_spirewick() -> void:
 	if place != null:
 		spirewick = Spirewick.new(place, day_night, player)
 		add_child(spirewick)
+
+
+func _open_posts() -> void:
+	for place in WatchPost.posts_among(_ground_clearing.pads.places):
+		var post: WatchPost = WatchPost.new(place, day_night)
+
+		posts.append(post)
+		add_child(post)
+
+		if north_post == null and not post.is_taken():
+			north_post = post
+			post.post_captain(player)
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre
