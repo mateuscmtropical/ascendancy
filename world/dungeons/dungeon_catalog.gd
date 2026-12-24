@@ -20,6 +20,12 @@ const BOSS_IDS: Array[StringName] = [
 ## BossGround); step: quanto a metade sul dele fica acima da norte (a masmorra em dois patamares);
 ## keep_out: até onde não mora bicho solto, quando não é KEEP_OUT.
 const BY_BOSS: Dictionary[StringName, Dictionary] = {
+	&"floor_boss":
+	{
+		"plan": preload("res://world/dungeons/citadel_plan.gd"),
+		"shift": Vector2(-8.0, 28.0),
+		"core_half": 0.0,
+	},
 	&"boss_2":
 	{
 		"plan": preload("res://world/dungeons/armor_keep_plan.gd"),

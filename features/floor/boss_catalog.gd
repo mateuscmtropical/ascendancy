@@ -25,11 +25,11 @@ extends RefCounted
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
 ## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
-## magic_share, quanto da magia passa; set, a roupa que deixa além da arma;
-## jewel, o colar ou anel (Jewels); fora do comum de Boss,
-## poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa
-## corrente) e phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a
-## vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
+## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
+## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
+## deixa além da arma; jewel, o colar ou anel (Jewels); fora do comum de Boss, poise_share
+## (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa corrente) e
+## phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a
 ## arma de cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
 ## berserk (dano vezes damage até most, chance de seguir, espera, e a abertura sem fôlego
 ## no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por segundo e quanto antes
@@ -57,47 +57,13 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"prize": &"crownsplitter",
 		"jewel": &"anel_rei",
 		"gives_key": true,
-		"moves":
-		{
-			&"cleaver_combo":
-			{
-				"strikes": [Vector4(0.7, 55.0, 3.2, 140.0), Vector4(1.3, 65.0, 3.2, 140.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 3.6),
-			},
-			&"held_chop":
-			{
-				"strikes": [Vector4(1.3, 98.0, 3.4, 60.0)],
-				"recover": 1.6,
-				"range": Vector2(0.0, 4.0),
-				"slams": true,
-			},
-			&"charge":
-			{
-				"strikes": [Vector4(1.0, 75.0, 2.4, 90.0)],
-				"steps": [Vector3(0.6, 1.0, 6.0)],
-				"recover": 1.2,
-				"range": Vector2(4.0, 8.0),
-			},
-			&"king_roar":
-			{
-				"strikes": [Vector4(1.1, 60.0, 4.5, 360.0)],
-				"recover": 1.3,
-				"range": Vector2(0.0, 4.0),
-				"phase": 2,
-				"slams": true,
-			},
-			&"throne_leap":
-			{
-				"strikes": [Vector4(1.2, 100.0, 3.8, 360.0)],
-				"steps": [Vector3(0.7, 1.2, 9.0)],
-				"hop": 3.0,
-				"recover": 1.5,
-				"range": Vector2(4.0, 10.0),
-				"phase": 2,
-				"slams": true,
-			},
-		},
+		"poses": "res://features/floor/moves/king_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": KingMoves.SOUNDS,
+		"pause": Vector2(0.4, 0.9),
+		"faces": PI,
+		"rise_turns": 1.3,
+		"moves": KingMoves.MOVES,
 	},
 	# Mais difícil (dono, 21/12); números do Claude a partir do Cavaleiro do Crisol, da Margit e do
 	# Artorias (docs/review/chefes_e_masmorras.md). Abaixo do Rei Goblin (ordem do dono): o ritmo,

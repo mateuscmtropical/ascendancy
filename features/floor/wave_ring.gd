@@ -50,6 +50,11 @@ static func spread(world: Node, spot: Vector3, boss: Creature, hero: Node3D) -> 
 	return wave
 
 
+## A cor dela fora da água: a poeira que um baque levanta. Preto, a da água.
+func tint(color: Color) -> void:
+	set_instance_shader_parameter(&"dust", color)
+
+
 func _physics_process(delta: float) -> void:
 	_grow(delta)
 

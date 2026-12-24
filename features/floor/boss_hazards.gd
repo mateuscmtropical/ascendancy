@@ -7,8 +7,9 @@ extends Node3D
 ## segundos até o primeiro, espera entre eles]; "stalks", a volta na névoa (BossVeil);
 ## "waves", os segundos em que um baque dentro de uma poça levanta uma onda (WaveRing; em qualquer
 ## lugar com "waves_anywhere"); e "spits", o lodo cuspido (BogGlob), [segundo, quantos, segundos no
-## ar, espera entre eles]. Filho da
-## luta, não do chefe: o que ele soltou segue mesmo se ele cair.
+## ar, espera entre eles]; "hurls", a arma atirada que volta (HurledBlade), [segundo em que a solta,
+## segundos da ida, da volta, dano]; "wave_tint", a cor da onda fora da água (poeira). Filho da luta,
+## não do chefe: o que ele soltou segue mesmo se ele cair.
 
 const KIT: String = "res://art/dungeons/mine_kit.glb"
 const ROCK: String = "falling_rock"
@@ -16,7 +17,7 @@ const COLD_KIT: String = "res://art/dungeons/burrow_kit.glb"
 const SPIKE: String = "ice_spike"
 const MIRE_KIT: String = "res://art/dungeons/mire_kit.glb"
 const GLOB: String = "bog_glob"
-const KINDS: Array[String] = ["throws", "falls", "spikes", "stalks", "waves", "spits"]
+const KINDS: Array[String] = ["throws", "falls", "spikes", "stalks", "waves", "spits", "hurls"]
 ## De que altura do corpo o lodo sai, em parte dela, e o quanto os outros abrem em volta do herói.
 const MOUTH_SHARE: float = 0.75
 const SPIT_SPREAD: float = 3.4
@@ -73,6 +74,10 @@ func _physics_process(_delta: float) -> void:
 
 	if _info.has("spits"):
 		_spit(_info["spits"])
+
+	if _info.has("hurls") and not _has_thrown and _boss.move_seconds() >= _info["hurls"].x:
+		_has_thrown = true
+		HurledBlade.hurl(self, _boss, _spot_ahead(), _info["hurls"])
 
 	if _veil != null:
 		_veil.advance(_boss.move_seconds())
@@ -155,7 +160,7 @@ func _raise_waves(beats: Array) -> void:
 	_waves_done += 1
 
 	if _info.get("waves_anywhere", false) or is_in_pool(spot):
-		WaveRing.spread(self, spot, _boss, _boss.prey)
+		WaveRing.spread(self, spot, _boss, _boss.prey).tint(_info.get("wave_tint", Color.BLACK))
 
 
 ## Dentro de uma poça do lugar (WaterPool).

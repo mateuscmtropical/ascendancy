@@ -110,4 +110,37 @@ CAVES = {
             ("goo_curtain", -29, None, 58, 90), ("well_chain", 4, None, 80, 0),
         ],
     },
+    # The goblin king's town (floor_boss): the guard tunnel, a balcony over the one great room where they all live, the
+    # walk down its west wall, the ramp up the east one, the king's hall behind it, and the larder where the loot is. The
+    # gallery on the east comes back to the way in.
+    "citadel": {
+        "seed": 59,
+        "mouths": [(0, 0, 1, 3.6, 5.2)],
+        "tunnels": [
+            (3.1, 4.9, [(0, -2, 0), (0, 10, 0), (2, 19, -0.4)]),
+            (2.4, 3.7, [(-4, 64, -10), (-10, 74, -9.7), (-18, 81, -9.4)]),
+            (2.3, 3.5, [(27, 56, -5.8), (35, 52, -5), (38, 38, -3.4), (32, 23, -1.7), (19, 14.4, -0.7), (3, 12, -0.2)]),
+            (3.7, 6.6, [(11, 68, -3), (14, 74, -3.4), (17, 81, -4)]),
+        ],
+        "rooms": [
+            (6, 45, -10, 25, 22, 24),
+            (-25, 85, -9.4, 7.5, 7, 6),
+            (18, 99, -4, 19, 18.5, 15),
+        ],
+        "ledges": [
+            (3.4, [(2, 20, -0.5), (3, 25, -0.7)]),
+            (2.9, [(3, 25.4, -0.7), (-6, 28.4, -1.8), (-13.4, 35.6, -4.4), (-15.6, 45, -7.2), (-12.4, 53.6, -9.7)]),
+            (2.9, [(23.6, 36, -10), (27, 45, -8), (25, 55, -5.8), (18, 62, -4), (10, 64.6, -3)]),
+        ],
+        "mounts": [
+            ("lantern_hook", 0, 2.8, 7, 90), ("lantern_hook", 1, 2.8, 15, -90), ("lantern_hook", 36, 2.4, 46, 90),
+            ("lantern_hook", 36, 2.4, 30, 90), ("lantern_hook", 25, 2.4, 18, 0), ("lantern_hook", -9, 2.4, 72, 90),
+            ("lantern_hook", 13, 3.4, 72, 90), ("lantern_hook", 15.4, 3.4, 77, -90),
+            ("trophy_wall", 6, 3.4, 45, -150), ("trophy_wall", 6, 9.6, 45, 172), ("trophy_wall", 6, 4.4, 45, 100),
+            ("trophy_wall", 18, 4.4, 99, 90), ("trophy_wall", 18, 4.4, 99, -90), ("trophy_wall", 18, 4.4, 99, 130),
+            ("trophy_wall", 18, 4.4, 99, -130), ("trophy_wall", -25, 2.6, 85, 60),
+            ("bone_lamp", 6, None, 45, 0), ("bone_lamp", -5, None, 41, 40), ("bone_lamp", 15, None, 52, 80),
+            ("bone_lamp", 18, None, 99, 0), ("bone_lamp", -24, None, 84, 0),
+        ],
+    },
 }
