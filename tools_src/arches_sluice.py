@@ -97,7 +97,7 @@ def tank(mesh: Mesh) -> None:
 
             z += tall
 
-        mesh.block("paving", out * (inner + thick * 0.5) + UP * (rim - 0.02), (thick + 0.2, wide + 0.04, 0.2), mesh.tone(works.OLD[2], 0.06), 0.05, (out, along, UP))
+        mesh.block("paving", out * (inner + thick * 0.5) + UP * (rim - 0.02 - 0.018 * (side % 2)), (thick + 0.2, wide + 0.12, 0.2), mesh.tone(works.OLD[2], 0.06), 0.05, (out, along, UP))
         corners = [out * reach + along * half + UP * height for reach in (inner, inner + thick + 0.08) for half in (-wide * 0.5, wide * 0.5) for height in (low, rim + 0.08)]
         mesh.solid(corners)
 
