@@ -5,7 +5,7 @@ extends RefCounted
 
 const WOLF: Dictionary = {
 	"name": "wolf",
-	"power": 0.4,
+	"power": 0.36,
 	"baked": "wolf",
 	"chain": 3,
 	"moves":
