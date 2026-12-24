@@ -20,7 +20,10 @@ void fragment() {
 
 	float mountain_share = mountain_detail_share(camera_distance);
 
-	vec3 up = chiselled_normal(world_position, world_normal, camera_distance);
+	float grazed;
+	vec3 up = chiselled_normal(
+		world_position, world_normal, CAMERA_POSITION_WORLD - world_position, grazed
+	);
 	vec3 lean;
 
 	ALBEDO = wilds_ground_albedo(world_position, up, COLOR, camera_distance, lean);
@@ -29,7 +32,7 @@ void fragment() {
 	if (mountain_share > 0.0 || dot(lean, lean) > 0.0 || dot(up, world_normal) < 0.9999) {
 		vec3 relief = mountain_relief_normal(world_position, up, mountain_share) + lean;
 
-		NORMAL = normalize((VIEW_MATRIX * vec4(relief, 0.0)).xyz);
+		NORMAL = (VIEW_MATRIX * vec4(turned_from_sun(normalize(relief), grazed), 0.0)).xyz;
 	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.08;

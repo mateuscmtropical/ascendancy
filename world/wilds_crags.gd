@@ -5,22 +5,29 @@ extends RefCounted
 ## é quase plana o mesmo degrau sai suave, então não aparece muro no meio do campo. É altura de
 ## verdade: colisão, plantas, lugares e relevo distante leem todos a mesma conta (WildsTerrain).
 
-const STEP: float = 13.0
-## Parte de cada degrau que é patamar; no resto a ladeira sobe tudo o que falta.
-const LEDGE: float = 0.68
+const STEP: float = 16.0
+## Parte de cada degrau que é patamar (no resto a ladeira sobe tudo o que falta): da mais estreita
+## à mais larga. Muda de degrau para degrau e de um trecho da serra para outro; onde ela some,
+## duas paredes viram uma só, alta. Com a mesma em todo lado a serra parecia arrozal.
+const LEDGES: Vector2 = Vector2(0.04, 0.8)
 ## Quanto do degrau entra: o resto é a ladeira de antes, e o patamar ainda pende um pouco.
-const STRENGTH: float = 0.86
+const STRENGTH: float = 0.88
+## Devolve em média o que o patamar tira, para a serra não baixar.
+const MEAN_LIFT: float = 0.22
 ## Parte de montanha (WildsTerrain.mountain_share) em que os degraus começam e em que são inteiros.
 const MOUNTAIN_RANGE: Vector2 = Vector2(0.06, 0.4)
 ## As quinas da parede: tamanho das lascas em metros e quanto elas sobem e descem a linha dela.
-const CHIP_FREQUENCY: float = 1.0 / 24.0
-const CHIP_HEIGHT: float = 4.5
+const CHIP_FREQUENCY: float = 1.0 / 26.0
+const CHIP_HEIGHT: float = 6.0
 ## Curva larga da linha: os degraus não seguem curva de nível.
-const BEND_FREQUENCY: float = 1.0 / 130.0
-const BEND_HEIGHT: float = 9.0
+const BEND_FREQUENCY: float = 1.0 / 150.0
+const BEND_HEIGHT: float = 13.0
+## Trechos de patamar largo e de parede inteira.
+const REGION_FREQUENCY: float = 1.0 / 95.0
 
 var _chips: FastNoiseLite = FastNoiseLite.new()
-var _bends: FastNoiseLite = FastNoiseLite.new()
+var _bends: FastNoiseLite = _smooth_noise(BEND_FREQUENCY)
+var _regions: FastNoiseLite = _smooth_noise(REGION_FREQUENCY)
 
 
 func _init(noise_seed: int) -> void:
@@ -30,9 +37,7 @@ func _init(noise_seed: int) -> void:
 	_chips.fractal_type = FastNoiseLite.FRACTAL_NONE
 	_chips.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
 	_bends.seed = noise_seed + 1
-	_bends.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	_bends.frequency = BEND_FREQUENCY
-	_bends.fractal_type = FastNoiseLite.FRACTAL_NONE
+	_regions.seed = noise_seed + 2
 
 
 ## ground com os degraus. mountain: parte de montanha no ponto.
@@ -45,14 +50,30 @@ func shaped(x: float, z: float, ground: float, mountain: float) -> float:
 	var shift: float = (
 		_chips.get_noise_2d(x, z) * CHIP_HEIGHT + _bends.get_noise_2d(x, z) * BEND_HEIGHT
 	)
+	var wideness: float = _regions.get_noise_2d(x, z)
 
-	return ground + (stepped(ground + shift) - ground - shift) * share
+	return ground + (stepped(ground + shift, wideness) - ground - shift) * share
 
 
-## Altura com os degraus, na média igual à de antes: nunca longe dela mais que meio patamar.
-static func stepped(height: float) -> float:
+## Altura com os degraus, em média perto da de antes: nunca longe dela mais que meio degrau.
+## wideness: de -1 (parede inteira) a 1 (patamar largo).
+static func stepped(height: float, wideness: float) -> float:
 	var level: float = height / STEP
-	var climbed: float = level - floorf(level)
-	var wall: float = maxf(climbed - LEDGE, 0.0) / (1.0 - LEDGE)
+	var number: float = floorf(level)
+	var climbed: float = level - number
+	# Cada degrau sorteia o dele, sempre o mesmo em volta da serra.
+	var draw: float = fposmod(sin(number * 12.9898) * 43758.5453, 1.0)
+	var ledge: float = clampf(lerpf(0.15, 0.75, draw) + wideness * 0.6, LEDGES.x, LEDGES.y)
+	var wall: float = maxf(climbed - ledge, 0.0) / (1.0 - ledge)
 
-	return (floorf(level) + wall + LEDGE * 0.5) * STEP
+	return (number + wall + MEAN_LIFT) * STEP
+
+
+static func _smooth_noise(frequency: float) -> FastNoiseLite:
+	var noise: FastNoiseLite = FastNoiseLite.new()
+
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = frequency
+	noise.fractal_type = FastNoiseLite.FRACTAL_NONE
+
+	return noise

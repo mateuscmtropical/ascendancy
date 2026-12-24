@@ -48,10 +48,10 @@ uniform float rut_offset = 0.85;
 uniform float strip_from = 40.0;
 // Paredão talhado: rocha na sombra (fria) e no sol (quente), o topo claro, e quanto as faces entortam
 // a luz.
-uniform vec3 cliff_dark_color : source_color = vec3(0.4, 0.38, 0.48);
+uniform vec3 cliff_dark_color : source_color = vec3(0.47, 0.44, 0.49);
 uniform vec3 cliff_light_color : source_color = vec3(0.77, 0.71, 0.64);
 uniform vec3 cliff_top_color : source_color = vec3(0.9, 0.85, 0.75);
-uniform float cliff_relief = 1.75;
+uniform float cliff_relief = 1.0;
 uniform vec3 bare_soil_color : source_color = vec3(0.44, 0.37, 0.24);
 // Paleta da grama (igual a art/shaders/grass_blades.gdshader) para a emenda além de 50 m.
 uniform vec3 grass_root_color : source_color = vec3(0.24, 0.44, 0.09);
@@ -452,7 +452,7 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 	float warp = texture(detail_noise, at * vec2(0.013, 0.008)).r - 0.5;
 	float layer = texture(detail_noise, vec2(at.x * 0.0035, at.y * 0.03 + warp * 0.12)).r;
 	float moss_noise = texture(detail_noise, at * 0.02 + vec2(0.71, 0.33)).r;
-	vec2 bent = at + vec2(warp * 7.0, warp * 4.0);
+	vec2 bent = at + vec2(warp * 3.0, warp * 2.0);
 	float grain = texture(detail_noise, at * vec2(0.37, 0.11)).r;
 	float small_share = 1.0 - smoothstep(45.0, 130.0, camera_distance);
 	float middle_share = 1.0 - smoothstep(220.0, 700.0, camera_distance);
@@ -465,7 +465,7 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 			+ (large.z - 0.5) * 0.45 * large_share + tilt.y * 0.24;
 	// A quina gasta pega luz: fina de perto, some antes de virar chuvisco.
 	float worn = (1.0 - smoothstep(0.0, 0.035, middle.w)) * (1.0 - smoothstep(60.0, 160.0, camera_distance))
-			+ (1.0 - smoothstep(0.0, 0.03, small.w)) * 0.45 * (1.0 - smoothstep(20.0, 50.0, camera_distance));
+			+ (1.0 - smoothstep(0.0, 0.03, small.w)) * 0.25 * (1.0 - smoothstep(20.0, 50.0, camera_distance));
 	float moss = smoothstep(0.55, 0.63, moss_noise + (grain - 0.5) * 0.16 * small_share) * smoothstep(0.52, 0.68, up.y + 0.2 * tilt.y);
 	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.08, 0.92, tone));
 
@@ -483,16 +483,26 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 
 // Normal do chão com a parede em planos: na rocha, a face de verdade de cada triângulo, sem a luz
 // arredondada de vértice a vértice; na relva e bem longe, a normal lisa.
-vec3 chiselled_normal(vec3 point, vec3 smooth_up, float camera_distance) {
+vec3 chiselled_normal(vec3 point, vec3 smooth_up, vec3 to_camera, out float grazed) {
 	vec3 face = normalize(cross(dFdy(point), dFdx(point)));
 
-	face *= sign(dot(face, smooth_up));
+	// Só se vê o lado de fora: a face olha para a câmera.
+	face *= dot(face, to_camera) < 0.0 ? -1.0 : 1.0;
 
 	float share = 1.0 - smoothstep(0.68, 0.84, min(smooth_up.y, face.y));
 
-	share *= 0.75 * (1.0 - smoothstep(260.0, 520.0, camera_distance));
+	share *= 0.75 * (1.0 - smoothstep(260.0, 520.0, length(to_camera)));
+
+	// Parede que o sol só raspa: o mapa de sombra dela é um chuvisco. Fica na sombra, sem sol.
+	grazed = share * (1.0 - smoothstep(0.04, 0.2, dot(face, -sun_direction)));
 
 	return normalize(mix(smooth_up, face, share));
+}
+
+
+// normal sem a parte que olha para o sol, na medida de grazed.
+vec3 turned_from_sun(vec3 normal, float grazed) {
+	return normalize(normal + sun_direction * max(dot(normal, -sun_direction), 0.0) * grazed);
 }
 
 

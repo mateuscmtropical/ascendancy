@@ -113,11 +113,10 @@ func height_at(x: float, z: float) -> float:
 	return _with_places(x, z, ground) if has_arches else ground
 
 
-## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
+## Altura sem rios nem degraus de falésia: barata, para o relevo distante do horizonte (respeita
+## a clareira). As células dele têm 32 m: ali os degraus viravam altos e baixos ao acaso.
 func raw_height(x: float, z: float) -> float:
-	var slope: float = _ground_without_lake(x, z)
-	var cliffs: float = _crags.shaped(x, z, slope, mountain_share(x, z))
-	var natural: float = _carve_lake(Vector2(x, z), cliffs)
+	var natural: float = _carve_lake(Vector2(x, z), _ground_without_lake(x, z))
 	var ground: float = _apply_clearing(x, z, natural)
 
 	return _with_places(x, z, ground) if has_arches else ground
