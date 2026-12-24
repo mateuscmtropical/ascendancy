@@ -218,6 +218,27 @@ bastante variação de ataque e um ligando no outro." Desenho do Claude; a tabel
 - Os guardas ligam no máximo dois golpes e batem com 40% da força: quem decide a luta é o chefe.
 - O jogador de mentira que só segura o escudo já não derruba o Grashnak: contra ele é preciso rolar ou aparar.
 
+### Os pés entre os golpes (24/12)
+
+`BossFooting`: entre um golpe e outro o chefe rodeia, recua ou avança devagar, sempre de frente para o herói, em
+vez de esperar parado. No último terço da abertura ele já se reposiciona. E quem se empolga leva troco: depois de
+dois golpes na mesma abertura, cada um a mais tem 45% de chance de tirá-lo dela com um golpe que alcança, com o
+aviso inteiro. Não vale com a postura quebrada nem na fúria do Aldric.
+
+| Tempo parado, sem golpe a caminho (fase 1 / 2 / 3) | Antes | Agora |
+|---|---|---|
+| Grashnak | 47% / 41% | 39% / 38% |
+| Aldric | 41% / 29% / 28% | 37% / 22% / 29% |
+| Mire | 45% / 40% | 40% / 34% |
+| O guardião | 50% / 45% | 43% / 37% |
+| Varric | 49% / 42% | 39% / 39% |
+| Frostmane | 34% / 36% | 27% / 31% |
+| Ironhide | 42% / 38% | 38% / 31% |
+| Grubnik | 60% / 48% | 53% / 49% |
+
+O que sobra é quase todo de postura quebrada, levantar e o começo das aberturas, que são a hora do herói. Medido
+com `tests/shots/boss_arena.tscn` (`rhythm` no relatório), 6 lutas por chefe.
+
 ### O Rei Goblin e a âncora (24/12)
 
 O trono fica entre as unhas de uma âncora de 10 m, a ponta da Corrente (`features/floor/king_anchor.gd`),

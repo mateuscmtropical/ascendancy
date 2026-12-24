@@ -21,10 +21,10 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes": [Vector4(1.2, 55.0, 3.2, 50.0)],
 		"steps": [Vector3(1.0, 1.2, 1.6)],
-		"recover": 2.0,
+		"recover": 1.7,
 		"range": Vector2(0.0, 4.2),
 		"slams": true,
-		"then": {2: [&"haft_jab"]},
+		"then": {1: [&"haft_jab"], 2: [&"haft_jab", &"pick_rip"]},
 		"link": 0.4,
 		"breaks": true,
 	},
@@ -32,7 +32,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes": [Vector4(1.1, 45.0, 2.8, 90.0)],
 		"steps": [Vector3(0.75, 1.1, 9.0)],
-		"recover": 1.6,
+		"recover": 1.4,
 		"range": Vector2(4.0, 10.0),
 		"slams": true,
 		"then": {1: [&"pick_swing", &"haft_jab"], 2: [&"pick_swing", &"pick_rip", &"haft_jab"]},
