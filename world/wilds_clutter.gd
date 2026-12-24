@@ -302,6 +302,10 @@ static func _is_excluded_by_clearing(world: Vector2, clearing: WildsClearing) ->
 	if clearing.is_built(world.x, world.y):
 		return true
 
+	# Nas hortas e lavouras de fora do muro também não: a terra é capinada.
+	if clearing.outskirts != null and clearing.outskirts.is_kept(world.x, world.y, 0.0):
+		return true
+
 	return clearing.is_road(world.x, world.y, ROAD_MARGIN)
 
 
