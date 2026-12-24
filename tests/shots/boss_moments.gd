@@ -12,6 +12,8 @@ func _run() -> void:
 	var views: PackedStringArray = _arguments["--views"].split(";", false)
 	var moments: PackedStringArray = _arguments["--moments"].split(";", false)
 
+	# Bicho entre o herói e a câmera DELE fica transparente; a câmera da foto é outra.
+	(hero.find_children("*", "SightClearer", true, false)[0] as SightClearer)._left = INF
 	# Um golpe perdido no print não pode matar o herói no meio dele.
 	hero.get_node(^"PlayerCombat").vitals.max_by_pool[Vitals.Pool.HEALTH] = 9999.0
 	hero.get_node(^"PlayerCombat").vitals.refill()
@@ -24,6 +26,7 @@ func _run() -> void:
 	for moment in moments:
 		hero.global_position = _dungeon().to_global(Vector3(spot[0], spot[1], spot[2]))
 		fight.boss.global_position = fight.boss.arena_center
+		hero._turn_model_toward(fight.boss.global_position - hero.global_position, 1.0, 1.0)
 		await _play_out(moment, fight.boss, views[0].get_slice(":", 0))
 
 	get_tree().quit()
@@ -56,7 +59,9 @@ func _play_out(moment: String, boss: Boss, view: String) -> void:
 
 ## Tira o que resta da fase de agora: na primeira ele jura, na última ele cai.
 func _hurt_to_the_end(boss: Boss) -> void:
-	boss.vitals.take_damage(boss.vitals.maximum(Vitals.Pool.HEALTH) * 2.0)
+	# Um golpe só não tira tudo (BossVitals.BLOW_CAP).
+	while boss.state() != Boss.State.VOW and not boss.vitals.is_dead():
+		boss.vitals.take_damage(boss.vitals.maximum(Vitals.Pool.HEALTH))
 
 
 func _until(is_time: Callable) -> void:
