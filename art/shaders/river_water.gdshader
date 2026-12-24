@@ -13,6 +13,7 @@ const float MAX_RAY_LENGTH = 60.0;
 const float MIN_MIRROR_WEIGHT = 0.01;
 
 #include "res://art/shaders/water_hit_rings.gdshaderinc"
+#include "res://art/shaders/water_glitter.gdshaderinc"
 
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
@@ -264,9 +265,13 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, foam_edge_color, foam_halo * 0.7);
 	ALBEDO = mix(ALBEDO, foam_color, foam_core);
 
+	vec3 to_eye = CAMERA_POSITION_WORLD - world_position;
+	float distance_to_eye = length(to_eye);
 	float shore_fade = smoothstep(0.0, 0.18, column_here);
 	float foam_matte = 1.0 - foam_core;
 
+	EMISSION += sun_glitter(ripple_normal_a, world_position, to_eye / distance_to_eye, distance_to_eye, sunlight)
+			* foam_matte * shore_fade;
 	ALPHA = 1.0;
 	ROUGHNESS = roughness_base + foam_core * 0.8;
 	SPECULAR = 0.6 * (1.0 - mirror_share) * shore_fade * foam_matte;

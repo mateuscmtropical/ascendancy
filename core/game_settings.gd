@@ -23,6 +23,7 @@ enum Setting {
 	TAA,
 	SHADOWS,
 	CONTACT_SHADOWS,
+	SUN_SHAFTS,
 	AMBIENT_OCCLUSION,
 	INDIRECT_LIGHT,
 	REFLECTIONS,
@@ -36,6 +37,7 @@ enum Setting {
 
 ## Por caminho: na primeira importação a classe nova ainda não está no cache de class_name.
 const CONTACT_SHADOW_EFFECT: GDScript = preload("res://features/sky/contact_shadow.gd")
+const SUN_SHAFTS_EFFECT: GDScript = preload("res://features/sky/sun_shafts.gd")
 const MOTION_BLUR_EFFECT: GDScript = preload("res://features/sky/motion_blur.gd")
 const SETTINGS_PATH: String = "user://settings.cfg"
 const SETTINGS_SECTION: String = "settings"
@@ -55,6 +57,7 @@ const SECTION_BY_SETTING: Dictionary[Setting, Section] = {
 	Setting.TAA: Section.GRAPHICS,
 	Setting.SHADOWS: Section.GRAPHICS,
 	Setting.CONTACT_SHADOWS: Section.GRAPHICS,
+	Setting.SUN_SHAFTS: Section.GRAPHICS,
 	Setting.AMBIENT_OCCLUSION: Section.GRAPHICS,
 	Setting.INDIRECT_LIGHT: Section.GRAPHICS,
 	Setting.REFLECTIONS: Section.GRAPHICS,
@@ -78,6 +81,7 @@ const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.TAA: "Temporal anti-aliasing (TAA)",
 	Setting.SHADOWS: "Shadow quality",
 	Setting.CONTACT_SHADOWS: "Contact shadows",
+	Setting.SUN_SHAFTS: "Sun rays",
 	Setting.AMBIENT_OCCLUSION: "Ambient occlusion",
 	Setting.INDIRECT_LIGHT: "Indirect light",
 	Setting.REFLECTIONS: "Reflections",
@@ -122,6 +126,7 @@ const FIXED_OPTION_LABELS: Dictionary[Setting, PackedStringArray] = {
 	Setting.TAA: OFF_ON,
 	Setting.SHADOWS: SHADOW_LABELS,
 	Setting.CONTACT_SHADOWS: OFF_ON,
+	Setting.SUN_SHAFTS: OFF_ON,
 	Setting.AMBIENT_OCCLUSION: OFF_ON,
 	Setting.INDIRECT_LIGHT: OFF_ON,
 	Setting.REFLECTIONS: OFF_ON,
@@ -144,6 +149,7 @@ const DEFAULT_OPTION: Dictionary[Setting, int] = {
 	Setting.TAA: 0,
 	Setting.SHADOWS: 2,
 	Setting.CONTACT_SHADOWS: 1,
+	Setting.SUN_SHAFTS: 1,
 	Setting.AMBIENT_OCCLUSION: 1,
 	Setting.INDIRECT_LIGHT: 0,
 	Setting.REFLECTIONS: 0,
@@ -209,6 +215,7 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.TAA: _apply_taa,
 	Setting.SHADOWS: _apply_shadows,
 	Setting.CONTACT_SHADOWS: _apply_contact_shadows,
+	Setting.SUN_SHAFTS: SUN_SHAFTS_EFFECT.set_switch,
 	Setting.AMBIENT_OCCLUSION: _apply_ambient_occlusion,
 	Setting.INDIRECT_LIGHT: _apply_indirect_light,
 	Setting.REFLECTIONS: _apply_reflections,

@@ -135,6 +135,7 @@ func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -
 	if listener != null:
 		guard = AnchorGuard.new(self, listener)
 		add_child(guard)
+		add_child(ChainGroan.new(STAPLE, listener, [folk, guard]))
 
 	GorgeRocks.stand(AnchorRocks.rocks_on(ground), self)
 	add_child(AnchorDressing.new(self))
@@ -180,6 +181,10 @@ func _raise_wall() -> void:
 	bells = AnchorBells.new(MODELS)
 	bells.solved.connect(_open_room)
 	add_child(bells)
+
+	if AnchorBells.was_solved():
+		bells.is_solved = true
+		_open_room()
 
 	var room: Array = _plan["wall"]["room"][0]
 

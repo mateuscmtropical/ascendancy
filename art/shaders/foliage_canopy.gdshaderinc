@@ -13,6 +13,7 @@
 #include "res://art/shaders/tree_fall.gdshaderinc"
 #include "res://art/shaders/distance_fade.gdshaderinc"
 #include "res://art/shaders/gloom.gdshaderinc"
+#include "res://art/shaders/autumn_grove.gdshaderinc"
 #ifdef SOOTY
 #include "res://art/shaders/soot.gdshaderinc"
 
@@ -41,6 +42,8 @@ uniform float dome_normal_share : hint_range(0.0, 1.0) = 0.72;
 // Iluminação wrap e translucidez nas bordas contra o sol.
 uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
 uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
+// 1 nas espécies que ficam amarelas nos bosques de outono.
+uniform float autumn_share : hint_range(0.0, 1.0) = 0.0;
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.75;
 // Vento (mesma direção de art/shaders/grass_blades.gdshader).
 uniform vec2 wind_direction = vec2(0.8, 0.6);
@@ -53,6 +56,7 @@ const float BLAST_BEND_MOST = 3.0;
 varying float canopy_height_share;
 varying float crown_edge_share;
 varying flat float tree_variation;
+varying flat vec4 autumn;
 
 
 float hash_2d(vec2 point) {
@@ -105,6 +109,7 @@ void vertex() {
 	canopy_height_share = height_share;
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
 	tree_variation = tree_hash;
+	autumn = autumn_share > 0.0 ? autumn_of(root_world.xz) : vec4(0.0);
 
 #ifdef DISTANCE_FADE
 	distance_fade = fade_left(CAMERA_POSITION_WORLD, root_world);
@@ -136,9 +141,12 @@ void fragment() {
 	vec3 tree_shift = mix(vec3(0.93, 1.01, 0.96), vec3(1.1, 1.04, 0.86), tree_variation * greenness);
 	float outer_lift = mix(0.92, 1.08, crown_edge_share);
 
-	ALBEDO = in_gloom(working_albedo * gradient * tree_shift * outer_lift);
+	ALBEDO = in_gloom(autumn_leaves(working_albedo * gradient * tree_shift * outer_lift, autumn));
 #ifndef SOLID_LEAVES
-	ALPHA = use_alpha_scissor ? tex.a : 1.0;
+	// De longe a média do mip afina as folhas: o alfa sobe com o nível e a copa segue fechada.
+	float coverage = 1.0 + max(textureQueryLod(albedo_texture, UV).x, 0.0) * 0.3;
+
+	ALPHA = use_alpha_scissor ? tex.a * coverage : 1.0;
 	ALPHA_SCISSOR_THRESHOLD = use_alpha_scissor ? alpha_cut : 0.0;
 #endif
 	ROUGHNESS = 0.88;
@@ -157,17 +165,17 @@ void fragment() {
 
 
 void light() {
-	// Iluminação wrap suave + translucidez luminosa nas bordas da copa voltadas ou contra o sol.
+	// Luz macia que dá a volta na massa de folhas, e o sol que atravessa a copa contra a luz: o lado de
+	// lá acende em verde-amarelo em vez de cair no escuro.
 	float ndotl = dot(NORMAL, LIGHT);
-	float wrap = clamp((ndotl + 0.48) / 1.48, 0.0, 1.0);
-	float lit = wrap * mix(0.34, 1.0, ATTENUATION);
-	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.4);
+	float wrap = clamp((ndotl + 0.36) / 1.36, 0.0, 1.0);
+	float lit = wrap * wrap * (3.0 - 2.0 * wrap) * mix(0.22, 1.0, ATTENUATION);
+	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.0);
 	float edge_rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 1.7);
-	float sun_side = clamp(ndotl * 0.5 + 0.5, 0.0, 1.0);
-	float edge_glow = (back_sun * 0.65 + edge_rim * sun_side * 0.48) * ATTENUATION;
-	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, wrap * wrap * 0.48);
-	vec3 direct = ALBEDO * sun_warmth * lit;
-	vec3 translucent = ALBEDO * backlight_tint * edge_glow * translucency_strength;
+	float through = back_sun * (0.35 + 0.65 * edge_rim) + edge_rim * clamp(ndotl * 0.5 + 0.5, 0.0, 1.0) * 0.4;
+	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, lit);
+	vec3 direct = ALBEDO * sun_warmth * lit * 1.12;
+	vec3 translucent = ALBEDO * backlight_tint * through * mix(0.35, 1.0, ATTENUATION) * translucency_strength;
 
 	DIFFUSE_LIGHT += (direct + translucent) * LIGHT_COLOR / PI;
 }
