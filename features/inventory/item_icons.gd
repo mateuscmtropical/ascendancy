@@ -27,6 +27,14 @@ const TILT_BY_SLOT: Dictionary[ItemCatalog.Slot, Vector3] = {
 	ItemCatalog.Slot.RING: Vector3(0.6, 0.45, 0.0),
 }
 
+## What glass, metal and glaze mirror: a pale window above, a warm horizon, a dark table below.
+const MIRROR_TOP: Color = Color(0.72, 0.84, 1.0)
+const MIRROR_HORIZON: Color = Color(1.0, 0.95, 0.86)
+const MIRROR_TABLE: Color = Color(0.2, 0.17, 0.2)
+
+## One for every icon: the mirror is drawn once, not once per item.
+static var _mirror: Sky
+
 var _textures: Dictionary[StringName, AtlasTexture] = {}
 ## Ícones à espera do modelo, o mais antigo na frente, e o que a thread está lendo (0: nenhum).
 var _waiting: Array[StringName] = []
@@ -127,7 +135,6 @@ func _bounds_of(model: Node3D) -> AABB:
 
 func _light_and_frame(viewport: SubViewport, bounds: AABB) -> void:
 	var camera: Camera3D = Camera3D.new()
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	var world: WorldEnvironment = WorldEnvironment.new()
 	var environment: Environment = Environment.new()
 	var center: Vector3 = bounds.get_center()
@@ -136,12 +143,44 @@ func _light_and_frame(viewport: SubViewport, bounds: AABB) -> void:
 	camera.size = maxf(bounds.size.x, bounds.size.y) * FRAME_MARGIN
 	camera.position = center + Vector3(0.0, 0.0, bounds.size.z + 2.0)
 	viewport.add_child(camera)
-	sun.rotation = Vector3(-0.8, 0.5, 0.0)
-	sun.light_color = Color(1.0, 0.95, 0.85)
-	viewport.add_child(sun)
+	viewport.add_child(_lamp(Vector3(-0.8, -0.65, 0.0), Color(1.0, 0.95, 0.85), 1.05))
+	# From behind, so the outline stands out from the card.
+	viewport.add_child(_lamp(Vector3(-0.35, 2.5, 0.0), Color(0.8, 0.9, 1.0), 0.8))
 	environment.background_mode = Environment.BG_CLEAR_COLOR
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.75, 0.8, 0.95)
-	environment.ambient_light_energy = 0.9
+	environment.ambient_light_energy = 0.75
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	environment.sky = _mirror_sky()
 	world.environment = environment
 	viewport.add_child(world)
+
+
+func _lamp(turned: Vector3, color: Color, energy: float) -> DirectionalLight3D:
+	var lamp: DirectionalLight3D = DirectionalLight3D.new()
+
+	lamp.rotation = turned
+	lamp.light_color = color
+	lamp.light_energy = energy
+
+	return lamp
+
+
+static func _mirror_sky() -> Sky:
+	var look: ProceduralSkyMaterial
+
+	if _mirror:
+		return _mirror
+
+	look = ProceduralSkyMaterial.new()
+	look.sky_top_color = MIRROR_TOP
+	look.sky_horizon_color = MIRROR_HORIZON
+	look.ground_horizon_color = MIRROR_HORIZON.darkened(0.3)
+	look.ground_bottom_color = MIRROR_TABLE
+	look.ground_curve = 0.06
+	look.sun_angle_max = 0.0
+	_mirror = Sky.new()
+	_mirror.sky_material = look
+	_mirror.radiance_size = Sky.RADIANCE_SIZE_128
+
+	return _mirror
