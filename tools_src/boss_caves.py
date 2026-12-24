@@ -140,7 +140,7 @@ CAVES = {
             ("trophy_wall", 18, 4.4, 99, 90), ("trophy_wall", 18, 4.4, 99, -90), ("trophy_wall", 18, 4.4, 99, 130),
             ("trophy_wall", 18, 4.4, 99, -130), ("trophy_wall", -25, 2.6, 85, 60),
             ("bone_lamp", 6, None, 45, 0), ("bone_lamp", -5, None, 41, 40), ("bone_lamp", 15, None, 52, 80),
-            ("bone_lamp", 18, None, 99, 0), ("bone_lamp", -24, None, 84, 0),
+            ("bone_lamp", 18, None, 99, 0),
         ],
     },
     # The broken aqueduct (mini_southwest): the last arch leads under the hill to an orchard where the roof fell in, the

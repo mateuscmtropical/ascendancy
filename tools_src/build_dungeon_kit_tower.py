@@ -3,7 +3,7 @@ build_dungeon_kit.py: one node per piece, surfaces by name (DungeonSurfaces), -Y
 
   tower_stump    what the landslide left outside of the old watchtower, 15 m, the captain's flag on it
   tower_door     its foot, the way in
-  crate_stack, barrel_row, sacks, tent, map_table, bunk, loot_shelf   the band's goods and home
+  crate_stack, barrel_row, sacks, patched_tent, map_table, bunk, loot_shelf   the band's goods and home
   great_lift     the rope, the counterweight and the cage down the middle of the shaft, 24 m; hangs from the roof
   scaffold       a landing of planks with a crane arm; string_lights: lanterns on a rope, hangs from the roof
   captains_desk, ship_flag, gallows_cage   the hall at the top
@@ -78,7 +78,7 @@ def sacks(piece: Piece) -> None:
     piece.solid((-0.95, -0.95, 0.0), (1.0, 0.5, 0.75))
 
 
-def tent(piece: Piece) -> None:
+def patched_tent(piece: Piece) -> None:
     """4 m, open to -Y, patched sailcloth on a ridge pole."""
     for y in (-1.9, 1.9):
         for side in (-1, 1):
@@ -373,7 +373,7 @@ def cradle_wreck(piece: Piece) -> None:
     piece.ring_solid(1.0, -0.2, 0.55, 8)
 
 
-BUILDS = (tower_stump, tower_door, crate_stack, barrel_row, sacks, tent, map_table, bunk, loot_shelf, scaffold, great_lift, string_lights, captains_desk, ship_flag, gallows_cage, cradle, cradle_load, cradle_wreck)
+BUILDS = (tower_stump, tower_door, crate_stack, barrel_row, sacks, patched_tent, map_table, bunk, loot_shelf, scaffold, great_lift, string_lights, captains_desk, ship_flag, gallows_cage, cradle, cradle_load, cradle_wreck)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -3,10 +3,10 @@ extends RefCounted
 ## A torre dos contrabandistas (mini_east, o capitão Varric), nos eixos da planta: x leste, z sul,
 ## zero no chão da porta, que olha para o norte. Uma torre de vigia que um desmoronamento engoliu:
 ## de fora, só um toco com a bandeira dele; por dentro sobe-se o fosso inteiro, em volta do elevador
-## de carga, até o salão 16 m acima da porta. É o único lugar de chefe que sobe. O cofre fica no meio
-## da subida; a galeria do oeste desce de volta ao depósito e só abre por cima. As cargas suspensas
-## do salão (FallingLoad) caem em quem estiver embaixo. A rocha é de tools_src/boss_caves.py
-## ("tower"). Números do Claude.
+## de carga, até o salão 16 m acima da porta. É o único lugar de chefe que sobe. O cofre fica no
+## meio da subida; a galeria do oeste desce de volta ao depósito e só abre por cima. As cargas
+## suspensas do salão (FallingLoad) caem em quem estiver embaixo. A rocha é de
+## tools_src/boss_caves.py ("tower"). Números do Claude.
 const KIT: String = "res://art/dungeons/castle_kit.glb"
 const MORE_KITS: Array[String] = [
 	"res://art/dungeons/tower_kit.glb",
@@ -73,7 +73,7 @@ const CAVE: Dictionary = {
 const FLAME_BY_PIECE: Dictionary[String, Array] = {
 	"brazier": [Vector3(0.0, 1.08, 0.0), 0.8, 13.0],
 	"campfire": [Vector3(0.0, 0.12, 0.0), 0.9, 11.0],
-	"tent": [Vector3(0.0, 2.0, 1.7), 0.0, 6.0],
+	"patched_tent": [Vector3(0.0, 2.0, 1.7), 0.0, 6.0],
 	"tower_door": [Vector3(2.4, 4.0, 1.5), 0.0, 10.0],
 	"lantern_pole": [Vector3(0.05, 2.0, 0.55), 0.0, 9.0],
 	"lantern_hook": [Vector3(0.0, -0.4, 0.5), 0.0, 9.5],
@@ -81,11 +81,11 @@ const FLAME_BY_PIECE: Dictionary[String, Array] = {
 
 ## Peças no terreiro: [peça, onde, giro].
 const YARD: Array = [
-	["tower_door", Vector3(0.0, 0.0, 0.3), 180.0],
+	["tower_door", Vector3(0.0, 0.0, -3.4), 180.0],
 	["tower_stump", Vector3(12.0, 0.0, -9.0), 200.0],
-	["tent", Vector3(-12.6, 0.0, -9.0), 60.0],
-	["tent", Vector3(-14.0, 0.0, -19.0), 110.0],
-	["tent", Vector3(8.6, 0.0, -25.0), 250.0],
+	["patched_tent", Vector3(-12.6, 0.0, -9.0), 60.0],
+	["patched_tent", Vector3(-14.0, 0.0, -19.0), 110.0],
+	["patched_tent", Vector3(8.6, 0.0, -25.0), 250.0],
 	["campfire", Vector3(-6.6, 0.0, -14.6), 0.0],
 	["crate_stack", Vector3(-6.0, 0.0, -3.6), 170.0],
 	["crate_stack", Vector3(5.6, 0.0, -18.0), 40.0],

@@ -88,7 +88,7 @@ const FLAME_BY_PIECE: Dictionary[String, Array] = {
 
 ## Peças no terreiro: [peça, onde, giro].
 const YARD: Array = [
-	["water_gate", Vector3(0.0, 0.0, 0.4), 180.0],
+	["water_gate", Vector3(0.0, 0.0, -3.6), 180.0],
 	["aqueduct", Vector3(-3.0, 0.0, -13.0), 104.0],
 	["aqueduct_end", Vector3(-1.0, 0.0, -23.4), 100.0],
 	["apple_tree", Vector3(9.4, 0.0, -7.0), 30.0],

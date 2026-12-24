@@ -3,8 +3,8 @@ build_dungeon_kit.py: one node per piece, surfaces by name (DungeonSurfaces), -Y
 
   skull_gate     the mouth: the skull of something very large, wedged over the gate, tusks down both sides
   palisade, watchtower, war_banner, spikes   the wall of the yard
-  hut, hut_stilts, cauldron, forge, war_drum, bone_lamp, meat_rack   the town
-  throne, loot_pile, brazier_iron, trophy_wall   the king's hall
+  hut, hut_stilts, trophy_pole, cauldron, forge, war_drum, bone_lamp, meat_rack   the town
+  kings_seat, loot_pile, brazier_iron, trophy_wall   the king's hall
   cradle, cradle_load, cradle_wreck   the idols of himself he had carved: a stone head on a stake tower (FallingLoad)
 
 Usage:
@@ -377,7 +377,27 @@ def meat_rack(piece: Piece) -> None:
     piece.solid((-1.5, -0.35, 0.0), (1.5, 0.35, 2.2))
 
 
-def throne(piece: Piece) -> None:
+def trophy_pole(piece: Piece) -> None:
+    """A trunk of 5 m hung with skulls and shields, a fire basket on top."""
+    log(piece, (0, 0, -0.6), (0.1, 0, 4.6), 0.16)
+
+    for index in range(5):
+        turn = index * 137
+        z = 1.5 + index * 0.62
+        way = Vector((math.sin(math.radians(turn)), -math.cos(math.radians(turn)), 0))
+
+        if index % 2:
+            piece.lathe("iron", [(0.0, 0.12), (0.34, 0.03), (0.4, -0.04)], 12, shade=0.8, frame=Matrix.Translation(way * 0.24 + Vector((0.05, 0, z))) @ way.to_track_quat("Z", "X").to_matrix().to_4x4())
+        else:
+            skull(piece, tuple(way * 0.32 + Vector((0.05, 0, z))), 0.8, turn, 6, index == 2)
+
+    piece.lathe("iron", [(0.14, 4.4), (0.42, 4.75), (0.46, 4.85)], 9, (0.1, 0, 0), 0.7)
+    piece.scatter("ember", 9, (0.25, 0.25), (0.12, 0.22), 0.14, (0.1, 0, 4.72))
+    piece.scatter("rock", 7, (0.5, 0.5), (0.25, 0.4), 0.05)
+    piece.ring_solid(0.2, -0.4, 4.4, 6)
+
+
+def kings_seat(piece: Piece) -> None:
     """Built of what was taken: shields, doors, anvils and blades on a heap of rock. The seat is 1.55 m up."""
     for row, (wide, deep, low, high) in enumerate(((5.6, 4.6, -0.5, 0.5), (4.2, 3.5, 0.45, 1.0))):
         piece.block("rock", (0, 0.5 + row * 0.35, (low + high) / 2), (wide, deep, high - low), (0, 0, 2 - row * 4), 0.2, 0.1, 0.75)
@@ -412,8 +432,13 @@ def throne(piece: Piece) -> None:
 
 
 def loot_pile(piece: Piece) -> None:
-    piece.lathe("gold", [(1.7, -0.1), (1.35, 0.22), (0.7, 0.62), (0.0, 0.8)], 13, shade=0.8, ragged=0.16)
-    piece.scatter("gold", 60, (1.6, 1.6), (0.07, 0.17), 0.35, (0, 0, 0.1))
+    piece.lathe("gold", [(1.75, -0.1), (1.45, 0.12), (1.0, 0.36), (0.5, 0.6), (0.0, 0.7)], 22, shade=0.6, smooth=True)
+
+    for _ in range(170):  # coins lying on the slope
+        turn, away = piece.random.uniform(0, math.tau), math.sqrt(piece.random.random()) * 1.75
+        spot = (math.cos(turn) * away, math.sin(turn) * away, max(0.02, 0.72 - 0.42 * away))
+        frame = Matrix.Translation(spot) @ Matrix.Rotation(piece.random.uniform(-0.7, 0.7), 4, "X") @ Matrix.Rotation(piece.random.uniform(-0.7, 0.7), 4, "Y")
+        piece.lathe("gold", [(0.0, 0.0), (0.085, 0.0), (0.085, 0.025), (0.0, 0.025)], 7, shade=piece.random.uniform(0.8, 1.2), frame=frame)
 
     for index in range(4):
         turn = index * 1.7 + 0.4
@@ -501,7 +526,7 @@ def cradle_wreck(piece: Piece) -> None:
     piece.ring_solid(1.1, -0.2, 0.6, 8)
 
 
-BUILDS = (skull_gate, palisade, watchtower, war_banner, spikes, hut, hut_stilts, cauldron, forge, war_drum, bone_lamp, meat_rack, throne, loot_pile, brazier_iron, trophy_wall, cradle, cradle_load, cradle_wreck)
+BUILDS = (trophy_pole, skull_gate, palisade, watchtower, war_banner, spikes, hut, hut_stilts, cauldron, forge, war_drum, bone_lamp, meat_rack, kings_seat, loot_pile, brazier_iron, trophy_wall, cradle, cradle_load, cradle_wreck)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
