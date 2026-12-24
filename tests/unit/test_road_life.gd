@@ -131,7 +131,7 @@ func test_every_spot_is_dry_flat_and_off_the_way_of_the_barrow() -> void:
 
 
 func test_travellers_walk_without_sliding_and_keep_to_the_side() -> void:
-	var company: RoadCompany = _wake_company(RoadCompany.Kind.PEDDLERS)
+	var company: RoadCompany = _wake_company(RoadParty.Kind.PEDDLERS)
 	var fastest: float = 0.0
 	var before: Vector3
 	var person: RoadWalker = company.people()[0]
@@ -149,13 +149,13 @@ func test_travellers_walk_without_sliding_and_keep_to_the_side() -> void:
 	assert_true(person.is_moving)
 	assert_between(fastest, company.walk.speed * 0.8, company.walk.speed * RoadWalker.HURRY + 0.05)
 	assert_almost_eq(person.walk_speed, fastest, 0.15, "o passo é o da animação")
-	assert_not_null(company._mule)
+	assert_eq(company.beasts().size(), 1, "a mula vai junto")
 
 
 func test_they_camp_round_a_fire_at_night_and_leave_at_sunrise() -> void:
 	_clock = NIGHT
 
-	var company: RoadCompany = _wake_company(RoadCompany.Kind.PILGRIMS)
+	var company: RoadCompany = _wake_company(RoadParty.Kind.PILGRIMS)
 
 	await wait_physics_frames(2)
 	assert_not_null(company.camp)
@@ -397,7 +397,7 @@ func _put_hero(spot: Vector2) -> void:
 	_hero.global_position = Vector3(spot.x, 0.0, spot.y)
 
 
-func _wake_company(kind: RoadCompany.Kind) -> RoadCompany:
+func _wake_company(kind: RoadParty.Kind) -> RoadCompany:
 	for walk in _life.walks:
 		var company: RoadCompany = RoadCompany.new(walk)
 
