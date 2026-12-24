@@ -10,8 +10,9 @@ signal cleared
 const HERD: Array[Creature.Species] = [Creature.Species.COW, Creature.Species.PIG]
 ## Uma em cada tantas cabeças de gado solto tem um.
 const ONE_IN: int = 5
-## Onde ele fica no lombo, em partes do tamanho do bicho (altura, para trás).
-const ON_THE_BACK: Vector2 = Vector2(0.92, 0.12)
+## Onde ele fica no lombo (altura, para trás), em partes do comprimento do corpo (body_size), que
+## num bicho de quatro patas está deitado: o lombo fica a pouco mais da metade dele.
+const ON_THE_BACK: Vector2 = Vector2(0.585, 0.12)
 ## Para onde a pele do hospedeiro está virada, no tick: a barriga para baixo, o lombo para cima (um
 ## fio torto, que o giro de meia volta exata não tem eixo).
 const UNDERSIDE: Vector3 = Vector3.DOWN
