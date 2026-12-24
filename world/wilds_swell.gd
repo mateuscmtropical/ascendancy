@@ -1,7 +1,8 @@
 class_name WildsSwell
 extends RefCounted
 ## Quanto os morros do campo crescem em cada ponto: cheios no campo aberto e no tamanho antigo em
-## volta dos lugares do plano, dos chefes e dos Arcos Longos, cujas alturas foram medidas naquele chão.
+## volta dos lugares do plano, das paradas da estrada, dos chefes e dos Arcos Longos: as alturas deles
+## são as desse chão.
 ## A conta fica numa grade de CELL metros, feita uma vez ao nascer o relevo: a altura do chão é
 ## perguntada milhões de vezes.
 
@@ -31,6 +32,9 @@ func _init(places: Array[WildsPlace], floor_index: int) -> void:
 
 	for site in BossGround.sites():
 		_keep(site.origin, site.reach + KEPT)
+
+	for spot in WaysidePlan.spots():
+		_keep(spot.at, WaysidePlan.ROOM[spot.kind])
 
 	for line in LongArches.lines:
 		for index in range(0, line.piers.size(), PIER_STEP):
