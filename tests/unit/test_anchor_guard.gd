@@ -30,6 +30,33 @@ func test_the_guard_wakes_near_the_player_and_goes_when_he_leaves() -> void:
 	assert_eq(_place.guard.members().size(), 0)
 
 
+func test_the_chain_groans_and_everyone_stops_to_look_and_goes_on() -> void:
+	await _come_near()
+
+	var groan: ChainGroan = _place.get_node("ChainGroan")
+	var walkers: Array[BeatWalker] = groan.folk().filter(
+		func(one: BeatWalker) -> bool: return not one.beat.is_empty()
+	)
+
+	assert_gt(groan.folk().size(), 4)
+	assert_gt(walkers.size(), 0)
+	groan.groan()
+	await wait_seconds(ChainGroan.LATE + 1.6)
+
+	for walker in walkers:
+		var here: Vector3 = walker.global_position
+		var toward: Vector3 = (groan.global_position - here) * Vector3(1.0, 0.0, 1.0)
+
+		assert_true(walker.is_staring())
+		assert_gt(walker.global_basis.z.dot(toward.normalized()), 0.8, "looks at the chain")
+
+	await wait_seconds(ChainGroan.HUSH_SECONDS)
+
+	for walker in walkers:
+		assert_false(walker.is_staring())
+		assert_true(walker.is_physics_processing(), "goes on with the beat")
+
+
 func test_everyone_stands_on_the_ground_and_clear_of_walls() -> void:
 	await _come_near()
 

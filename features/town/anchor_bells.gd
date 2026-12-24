@@ -2,11 +2,14 @@ class_name AnchorBells
 extends Node3D
 ## Os três sinos no alto da Anchor Wall. Tocados na ordem dos elos dos estandartes (um, dois, três)
 ## a laje atrás da argola desce e abre a sala dos amarradores; fora da ordem, calam e recomeçam.
+## Uma vez resolvido, fica no arquivo do progresso (BossLedger.path) e a sala continua aberta.
 ## Referência: os santuários de Zelda Breath of the Wild, abertos por uma pista do próprio lugar.
 ## Números do Claude.
 
 signal solved
 
+const SECTION: String = "anchor"
+const KEY: String = "room"
 const VOICE: AudioStream = preload("res://art/audio/church_bell.wav")
 const PROMPT: String = "Ring the bell"
 const REACH: float = 2.6
@@ -67,14 +70,33 @@ func ring(index: int) -> void:
 
 	if _rung == ORDER.size():
 		is_solved = true
+		_keep()
 		solved.emit()
 
 	_ready_again(index)
 
 
+## Já resolvido noutra sessão?
+static func was_solved() -> bool:
+	var file: ConfigFile = ConfigFile.new()
+
+	return file.load(BossLedger.path) == OK and file.get_value(SECTION, KEY, false)
+
+
 ## Quantos já foram tocados na ordem certa.
 func rung() -> int:
 	return _rung
+
+
+func _keep() -> void:
+	var file: ConfigFile = ConfigFile.new()
+
+	file.load(BossLedger.path)
+	file.set_value(SECTION, KEY, true)
+
+	# Sem disco o jogo segue igual; só a lembrança se perde.
+	if file.save(BossLedger.path) != OK:
+		push_error("Could not save the bells to %s" % BossLedger.path)
 
 
 func _ready_again(index: int) -> void:
