@@ -47,6 +47,12 @@ const WORN: Array[Vector3] = [
 	Vector3(0.0, 55.0, 5.0),
 ]
 const WORN_EDGE: float = 2.6
+## O pátio é terra de tanta bota: quanta no meio, quanto cai até o muro, quanto a mancha varia e o
+## tamanho dela. No posto tomado o mato já voltou.
+const YARD: Vector3 = Vector3(0.6, 0.72, 0.42)
+const YARD_PATCH: float = 1.0 / 21.0
+const YARD_EDGE: float = 0.3
+const OVERGROWN: float = 0.34
 ## O que se larga em volta: peça, x, z, giro.
 const PROPS: Array[Array] = [
 	[WildsAlleyParts.Part.WALL_LOGS, -12.6, -44.7, 180.0],
@@ -87,6 +93,8 @@ const TREES: Array[Array] = [
 	[WildsAlleyParts.Part.YARD_APPLE, -12.0, 38.0],
 ]
 
+var _patches: FastNoiseLite = FastNoiseLite.new()
+
 
 static func of(place: WildsPlace) -> WildsPostLayout:
 	var layout: WildsPostLayout = WildsPostLayout.new(
@@ -118,7 +126,13 @@ func lawn() -> Rect2:
 
 
 func earth_share(point: Vector2) -> float:
-	var share: float = super(point)
+	var trodden: float = (
+		YARD.x
+		- YARD.y * _from_middle(point) / WALL
+		+ YARD.z * _patches.get_noise_2d(point.x, point.y)
+		- (OVERGROWN if is_taken() else 0.0)
+	)
+	var share: float = maxf(super(point), smoothstep(0.0, YARD_EDGE, trodden))
 
 	for patch in WORN:
 		var away: float = point.distance_to(spot(patch.x, patch.y)) - patch.z
@@ -155,6 +169,8 @@ func _from_middle(point: Vector2) -> float:
 
 
 func _draw() -> void:
+	_patches.frequency = YARD_PATCH
+	_patches.seed = place.id
 	streets.add_street(
 		PackedVector2Array([spot(0.0, ROAD_END), spot(0.0, KEEP.y)]), ROAD_HALF, true
 	)

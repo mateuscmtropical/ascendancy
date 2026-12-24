@@ -12,8 +12,10 @@ const SECTION: String = "beacons"
 const LIGHT_IT: String = "Light the beacon"
 const REACH: float = 2.9
 const PROMPT: float = 1.6
-const COLOR: Color = Color(1.0, 0.56, 0.22)
-const ENERGY: float = 8.0
+const COLOR: Color = Color(1.0, 0.68, 0.36)
+const ENERGY: float = 3.6
+## A labareda passa a ameia e se vê do pé da torre.
+const BLAZE: float = 2.1
 const RANGE: float = 38.0
 const FADE: Vector2 = Vector2(260.0, 60.0)
 ## O fogo pega devagar.
@@ -75,7 +77,7 @@ func light() -> void:
 	if is_inside_tree():
 		_glow.scale = Vector3.ONE * 0.1
 		_lamp.light_energy = 0.0
-		create_tween().tween_property(_glow, "scale", Vector3.ONE, CATCH_SECONDS)
+		create_tween().tween_property(_glow, "scale", Vector3.ONE * BLAZE, CATCH_SECONDS)
 		create_tween().tween_property(_lamp, "light_energy", ENERGY, CATCH_SECONDS)
 
 
@@ -83,6 +85,7 @@ func _burn() -> void:
 	give.is_used = true
 	_lamp.visible = true
 	_glow = BeaconGlow.new(_lamp)
+	_glow.scale = Vector3.ONE * BLAZE
 	add_child(_glow)
 
 
