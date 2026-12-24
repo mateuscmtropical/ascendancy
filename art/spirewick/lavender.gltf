@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "5b0e4fa76e098662e8ccba03d55135d6"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "lavender",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "lavender",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_leaf"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2376,
+   "type": "VEC3",
+   "min": [
+    -2.650341749191284,
+    -0.12063943594694138,
+    -0.3891339600086212
+   ],
+   "max": [
+    2.63342547416687,
+    0.765825092792511,
+    0.38879597187042236
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 2376,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 2376,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 3564,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 28512,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28512,
+   "byteLength": 9504,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 38016,
+   "byteLength": 9504,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 47520,
+   "byteLength": 7128,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "lavender.bin",
+   "byteLength": 54648
+  }
+ ]
+}

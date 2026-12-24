@@ -10,6 +10,7 @@ render_mode cull_disabled;
 // horizonte. Entra e sai em dither Bayer 4x4 e recebe luz do sol e nevoa atmosferica da cena.
 
 #include "res://art/shaders/dither.gdshaderinc"
+#include "res://art/shaders/gloom.gdshaderinc"
 
 uniform sampler2D albedo_atlas : source_color, repeat_disable, filter_linear_mipmap;
 global uniform float night_glow;
@@ -98,7 +99,7 @@ void fragment() {
 	vec4 sample_color = texture(albedo_atlas, atlas_uv);
 	float alpha = sample_color.a * mip_alpha_boost;
 
-	ALBEDO = mix(sample_color.rgb * shade_tint, haze_color, haze_amount);
+	ALBEDO = in_gloom(mix(sample_color.rgb * shade_tint, haze_color, haze_amount));
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 0.88;

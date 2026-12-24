@@ -141,7 +141,8 @@ func _start_switch(clip: StringName, should_arm: bool, grab_seconds: float) -> v
 	_fighter.set_blocking(false)
 	_attack_after_draw = &""
 	_switching_to_armed = should_arm
-	_switch.start(_model, clip, grab_seconds)
+	grab_seconds = BackPoses.grab_seconds(clip, _gear, grab_seconds)
+	_switch.start(_model, BackPoses.gesture(clip, _gear, _model.skeleton()), grab_seconds)
 
 
 ## No meio de sacar ou guardar: golpe e escudo esperam.
