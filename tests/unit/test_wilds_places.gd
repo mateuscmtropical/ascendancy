@@ -36,7 +36,7 @@ const SLOPE_LINES: int = 7
 ## desceu de 57 m quando a margem do rio deixou de acabar em paredão (GENERATOR_VERSION 7).
 const OLD_HEIGHTS: Dictionary[Vector2, float] = {
 	Vector2(300.0, 250.0): 23.341825,
-	Vector2(-900.0, 700.0): 36.931778,
+	Vector2(-900.0, 700.0): 36.474341,
 	Vector2(1200.0, -2600.0): 29.156736,
 	Vector2(-2000.0, -1500.0): 18.032610,
 	Vector2(2600.0, 3300.0): 2.291695,
@@ -50,7 +50,7 @@ const OLD_FLORA: Dictionary[Vector2i, int] = {
 	Vector2i(4, 3): 1718,
 	Vector2i(-14, 11): 1121,
 	Vector2i(19, -41): 789,
-	Vector2i(-3, 5): 580,
+	Vector2i(-3, 5): 546,
 	Vector2i(2, -1): 2267,
 	Vector2i(40, 50): 2006,
 }

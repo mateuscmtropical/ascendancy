@@ -10,12 +10,12 @@ enum Kind { AMBUSH, TOLL, SPLINTER, GETAWAY }
 const STRETCH: float = 1300.0
 const LEAST_ROAD: float = 700.0
 const SHIFT_SECONDS: float = 720.0
-const SALT: int = 4021
+const SALT: int = 4022
 ## Turnos em que uma decisão ainda conta: a banca do carroceiro salvo (RoadStand) fica três.
 const SHIFTS_KEPT: int = 3
 ## O encontro fica nesta parte do meio do trecho.
 const INNER: Vector2 = Vector2(0.18, 0.82)
-const TRIES: int = 6
+const TRIES: int = 8
 const NEEDED: Dictionary[Kind, float] = {
 	Kind.AMBUSH: 4.5, Kind.TOLL: 4.0, Kind.SPLINTER: 3.0, Kind.GETAWAY: 3.0
 }

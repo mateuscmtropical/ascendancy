@@ -108,9 +108,8 @@ static func shared() -> SunShafts:
 	return _shared
 
 
-## option do menu: 0 desligado, 1 ligado.
-static func set_switch(option: int) -> void:
-	shared().enabled = option == 1
+static func set_on(is_on: bool) -> void:
+	shared().enabled = is_on
 
 
 static func is_on() -> bool:
@@ -146,7 +145,8 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var buffers: RenderSceneBuffersRD = data.get_render_scene_buffers() as RenderSceneBuffersRD
 	var scene: RenderSceneData = data.get_render_scene_data()
 
-	if sun_share <= 0.0 or buffers == null or not _is_built(SHADER):
+	# O shader fica pronto mesmo sem sol (RenderPrimer): senão compilava com quem joga já andando.
+	if buffers == null or not _is_built(SHADER) or sun_share <= 0.0:
 		return
 
 	var size: Vector2i = buffers.get_internal_size()

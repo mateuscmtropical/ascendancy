@@ -191,6 +191,8 @@ const MSAA_MODES: Array[Viewport.MSAA] = [
 	Viewport.MSAA_4X,
 	Viewport.MSAA_8X,
 ]
+## O MSAA com que o motor prepara as pipelines antes de desenhar (_apply_msaa).
+const PROJECT_MSAA: String = "rendering/anti_aliasing/quality/msaa_3d"
 const SHADOW_ATLAS_SIZES: Array[int] = [2048, 4096, 4096, 8192]
 const SHADOW_FILTERS: Array[RenderingServer.ShadowQuality] = [
 	RenderingServer.SHADOW_QUALITY_SOFT_LOW,
@@ -214,13 +216,13 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.SCREEN_SPACE_AA: _apply_screen_space_aa,
 	Setting.TAA: _apply_taa,
 	Setting.SHADOWS: _apply_shadows,
-	Setting.CONTACT_SHADOWS: _apply_contact_shadows,
-	Setting.SUN_SHAFTS: SUN_SHAFTS_EFFECT.set_switch,
+	Setting.CONTACT_SHADOWS: CONTACT_SHADOW_EFFECT.set_on,
+	Setting.SUN_SHAFTS: SUN_SHAFTS_EFFECT.set_on,
 	Setting.AMBIENT_OCCLUSION: _apply_ambient_occlusion,
 	Setting.INDIRECT_LIGHT: _apply_indirect_light,
 	Setting.REFLECTIONS: _apply_reflections,
 	Setting.GLOW: _apply_glow,
-	Setting.MOTION_BLUR: _apply_motion_blur,
+	Setting.MOTION_BLUR: MOTION_BLUR_EFFECT.set_on,
 	Setting.MASTER_VOLUME: _apply_volume.bind(&"Master"),
 	Setting.AMBIENT_VOLUME: _apply_volume.bind(&"Ambient"),
 	Setting.EFFECTS_VOLUME: _apply_volume.bind(&"Effects"),
@@ -305,6 +307,13 @@ func use_saved() -> void:
 	_is_saving_enabled = true
 	_load()
 	_apply_all()
+
+
+## De novo os gráficos, sem reler o arquivo nem mexer na janela: SSAO, luz indireta e brilho
+## moram no ambiente do mundo, que só existe depois que ele entra na cena (Boot).
+func apply_graphics() -> void:
+	for setting in settings_in(Section.GRAPHICS):
+		_appliers[setting].call(_chosen_options[setting])
 
 
 func _load() -> void:
@@ -421,7 +430,11 @@ func _keep_choice(_option: int) -> void:
 	pass
 
 
+## O motor prepara as pipelines de cada malha com o MSAA do projeto, não com o da janela: com os
+## dois diferentes nada do que ele preparou serve, e cada coisa vista pela primeira vez trava o
+## quadro compilando (Godot 4.7.2, a exigência global de MSAA do forward+).
 func _apply_msaa(option: int) -> void:
+	ProjectSettings.set_setting(PROJECT_MSAA, MSAA_MODES[option])
 	get_viewport().msaa_3d = MSAA_MODES[option]
 	CONTACT_SHADOW_EFFECT.shared().follow_msaa(option > 0)
 
@@ -432,14 +445,6 @@ func _apply_screen_space_aa(option: int) -> void:
 
 func _apply_taa(option: int) -> void:
 	get_viewport().use_taa = option == 1
-
-
-func _apply_motion_blur(option: int) -> void:
-	MOTION_BLUR_EFFECT.set_on(option == 1)
-
-
-func _apply_contact_shadows(option: int) -> void:
-	CONTACT_SHADOW_EFFECT.set_on(option == 1)
 
 
 func _apply_shadows(option: int) -> void:
