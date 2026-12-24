@@ -1,0 +1,261 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "a756e2cd0fb6c09978e326fc6589be27"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "kill_boar_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "kill_boar_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10
+     },
+     "indices": 11,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_almostead_gel"
+  },
+  {
+   "name": "M_haven_plaster"
+  },
+  {
+   "name": "M_westfold_sack"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 609,
+   "type": "VEC3",
+   "min": [
+    -1.986968994140625,
+    0.0,
+    -1.2838082313537598
+   ],
+   "max": [
+    2.288957118988037,
+    1.0498234033584595,
+    1.3075038194656372
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 609,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 609,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 3120,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 516,
+   "type": "VEC3",
+   "min": [
+    -0.7096070051193237,
+    0.013517546467483044,
+    -0.4656836688518524
+   ],
+   "max": [
+    1.4342708587646484,
+    0.8480985760688782,
+    0.3623468279838562
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 516,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 516,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 2100,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 42,
+   "type": "VEC3",
+   "min": [
+    -0.7688021659851074,
+    0.10009239614009857,
+    -0.27445003390312195
+   ],
+   "max": [
+    0.26617780327796936,
+    0.6199076175689697,
+    0.17445002496242523
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 42,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 42,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 180,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 7308,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7308,
+   "byteLength": 2436,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9744,
+   "byteLength": 2436,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12180,
+   "byteLength": 6240,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 18420,
+   "byteLength": 6192,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 24612,
+   "byteLength": 2064,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26676,
+   "byteLength": 2064,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28740,
+   "byteLength": 4200,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 32940,
+   "byteLength": 504,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33444,
+   "byteLength": 168,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33612,
+   "byteLength": 168,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33780,
+   "byteLength": 360,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "kill_boar_far.bin",
+   "byteLength": 34140
+  }
+ ]
+}
