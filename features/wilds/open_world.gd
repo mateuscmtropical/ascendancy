@@ -312,6 +312,7 @@ func _open_westfold(floor_index: int) -> void:
 	pens.append_array(westfold.beast_pens(ground_at))
 	anchorfoot = Anchorfoot.new(streamer.terrain.height_at, day_night, player)
 	add_child(anchorfoot)
+	add_child(OathRow.new(streamer.terrain.height_at, day_night, player))
 
 
 ## Também antes dos bichos: há bandidos e Linkmites nos Arcos Longos.

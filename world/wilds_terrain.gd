@@ -262,6 +262,7 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 		or AnchorGround.is_kept(x, z, margin)
 		or (great_lake != null and WildsGreatLake.is_kept(x, z, margin))
 		or BossGround.is_kept(x, z, margin)
+		or OathRow.is_kept(x, z, margin)
 	)
 
 

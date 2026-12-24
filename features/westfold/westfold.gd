@@ -55,6 +55,7 @@ const CHEST_COINS: int = 120
 var chest: DungeonChest
 var sails: MillSails
 var folk: WestfoldFolk
+var stray: StrayScarecrow
 var miller: BeatWalker
 ## (x, z) -> chão do mundo.
 var ground: Callable
@@ -87,6 +88,9 @@ func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -
 	add_child(LampRow.new(lamps, day_night))
 	_hide_chest()
 	_stand_crow_posts()
+	stray = StrayScarecrow.new(ground, day_night, listener)
+	stray.transform = transform.affine_inverse() * stray.transform
+	add_child(stray)
 	folk = WestfoldFolk.new(self, day_night, listener)
 	add_child(folk)
 	_post_miller()
