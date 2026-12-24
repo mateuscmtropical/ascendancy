@@ -180,8 +180,8 @@ static func slide_past_walls(creature: Creature, step: Vector3) -> Vector3:
 	return along
 
 
-## Salta what? Só cerca baixa, e só na caça, na fuga ou a caminho de casa: passeando, ele a contorna.
-## O salto dura o que ele leva para passar o corpo por cima, na velocidade dele.
+## Se ele salta `what`: só cerca baixa, e só na caça, na fuga ou a caminho de casa. Passeando, ele a
+## contorna. O salto dura o que ele leva para passar o corpo por cima, na velocidade dele.
 static func _vaults(creature: Creature, what: Node) -> bool:
 	var speed: float = CreatureStats.SPEED_BY_SPECIES[creature.species].y
 	var is_rushing: bool = not creature.mood() in [Creature.Mood.WANDER, Creature.Mood.NOTICE]
