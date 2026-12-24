@@ -30,6 +30,7 @@ var prey: Node3D
 
 var _radius: float = START_RADIUS
 var _has_hit: bool = false
+var _pace: float = SPEED
 
 
 static func spread(world: Node, spot: Vector3, boss: Creature, hero: Node3D) -> WaveRing:
@@ -50,10 +51,24 @@ static func spread(world: Node, spot: Vector3, boss: Creature, hero: Node3D) -> 
 	return wave
 
 
+## Só a vista: a água que corre para o meio, de fora para dentro, sem ferir (o puxão do guardião).
+static func draw_in(world: Node, spot: Vector3) -> void:
+	var wave: WaveRing = spread(world, spot, null, null)
+
+	wave._pace = -SPEED
+	wave._radius = REACH
+	wave._grow(0.0)
+
+
+## A cor dela fora da água: a poeira que um baque levanta. Preto, a da água.
+func tint(color: Color) -> void:
+	set_instance_shader_parameter(&"dust", color)
+
+
 func _physics_process(delta: float) -> void:
 	_grow(delta)
 
-	if _radius >= REACH:
+	if _radius >= REACH or _radius < START_RADIUS:
 		queue_free()
 	elif not _has_hit and is_instance_valid(prey):
 		_try_hit()
@@ -62,8 +77,12 @@ func _physics_process(delta: float) -> void:
 func _grow(delta: float) -> void:
 	var left: float
 
-	_radius += SPEED * delta
+	_radius += _pace * delta
 	left = 1.0 - inverse_lerp(START_RADIUS, REACH, _radius)
+
+	if _pace < 0.0:
+		left = 0.45 * sin(PI * left)
+
 	scale = Vector3(_radius, HEIGHT * (0.35 + 0.65 * left), _radius)
 	set_instance_shader_parameter(&"fade", smoothstep(0.0, 0.25, left))
 

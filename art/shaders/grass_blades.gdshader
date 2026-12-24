@@ -21,8 +21,8 @@ render_mode cull_disabled, specular_disabled;
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
-uniform vec3 root_color : source_color = vec3(0.09, 0.3, 0.07);
-uniform vec3 tip_color : source_color = vec3(0.42, 0.78, 0.16);
+uniform vec3 root_color : source_color = vec3(0.24, 0.44, 0.09);
+uniform vec3 tip_color : source_color = vec3(0.5, 0.76, 0.17);
 uniform vec3 sun_tip_color : source_color = vec3(0.82, 0.92, 0.28);
 uniform vec3 dry_color : source_color = vec3(0.72, 0.6, 0.26);
 // Trigo (WheatTufts, INSTANCE_CUSTOM.w = -1 e y = quanto amadureceu): pé, talo e espiga maduros, a
@@ -306,7 +306,11 @@ void vertex() {
 			bend *= WHEAT_BEND;
 			VERTEX *= shown * (0.9 + draw * 0.2);
 		} else {
-			VERTEX *= shown * (0.65 + draw * 0.6);
+			// Tapete baixo e denso, com um tufo alto aqui e ali.
+			float tall = smoothstep(0.9, 1.0, draw) * (detailed_flowers ? 1.0 : 0.0);
+
+			VERTEX *= shown * (0.65 + draw * 0.45);
+			VERTEX.y *= is_flower_part || !detailed_flowers ? 1.0 : mix(0.72, 1.45, tall);
 		}
 
 		VERTEX.xz += bend * tip * tip * shown;
@@ -410,6 +414,6 @@ void fragment() {
 	ALBEDO = in_gloom(mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share)));
 	BACKLIGHT *= (1.0 - burn_share) * (1.0 - gloom_amount);
 	ROUGHNESS = 0.85;
-	AO = mix(0.55, 1.0, tip);
+	AO = mix(0.72, 1.0, tip);
 	AO_LIGHT_AFFECT = 0.6;
 }

@@ -186,7 +186,7 @@ func _look_at_meeting(met: RoadCalendar.Meeting, here: Vector2) -> void:
 
 	var meeting: RoadMeeting = RoadMeeting.of(met)
 
-	if met.kind != RoadCalendar.Kind.TOLL:
+	if met.kind in [RoadCalendar.Kind.AMBUSH, RoadCalendar.Kind.SPLINTER]:
 		met.spot = ground.clear_spot(met.spot, RoadCalendar.NEEDED[met.kind])
 
 	meeting.met = met

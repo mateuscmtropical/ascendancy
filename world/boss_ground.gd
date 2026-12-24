@@ -4,7 +4,8 @@ extends RefCounted
 ## morros e as valas
 ## em volta e a boca da caverna, aberta no terreno. Cada planta (DungeonCatalog) que
 ## traz a constante
-## GROUND entra aqui; tudo nela está nos eixos da planta (x leste, z sul), alturas a partir do zero
+## GROUND entra aqui, e as elo-torres (LinkTowers) também;
+## tudo nela está nos eixos da planta (x leste, z sul), alturas a partir do zero
 ## dela:
 ## - origin, level: o zero da planta no mundo (x, z) e a altura dele;
 ## - reach: até onde o lugar mexe no chão (quadrado em volta do zero);
@@ -13,6 +14,7 @@ extends RefCounted
 ## - ledges: retângulo em que as encostas sobem em degraus de rocha;
 ## - pads: [retângulo, altura, quanto ele se mistura em volta] e, na rampa, a altura do lado sul;
 ## - road: [x, z, altura] da ponta da estrada do andar até o lugar;
+## - dry: retângulos em que não há superfície de lago;
 ## - yards: terra batida; holes: retângulos sem chão (a boca), em múltiplos de 2 m do mundo.
 
 
@@ -117,6 +119,19 @@ static func is_open(x: float, z: float) -> bool:
 	return false
 
 
+## Onde a superfície do lago não passa (dry): o corredor do templo desce por dentro da ilha, abaixo
+## do nível da água. Um retângulo do mundo que toca area, ou vazio.
+static func dry_in(area: Rect2) -> Rect2:
+	for site in _sites:
+		for dry: Rect2 in site.list("dry"):
+			var there: Rect2 = Rect2(dry.position + site.origin, dry.size)
+
+			if there.intersects(area):
+				return there.intersection(area)
+
+	return Rect2()
+
+
 static func _read() -> Array[Site]:
 	var found: Array[Site] = []
 
@@ -125,6 +140,9 @@ static func _read() -> Array[Site]:
 
 		if constants.has("GROUND"):
 			found.append(Site.new(constants["GROUND"]))
+
+	for ground in LinkTowers.grounds():
+		found.append(Site.new(ground))
 
 	return found
 

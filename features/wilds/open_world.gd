@@ -56,6 +56,7 @@ var anchorfoot: Anchorfoot
 var spirewick: Spirewick
 ## O Grande Lago, com a barca e a ilha; também só no andar 1.
 var drowned_link: DrownedLink
+var roc_country: RocCountry
 ## As garças que levam a um segredo, de noite.
 var heron_trails: HeronTrails
 ## Os postos de vigia; o do norte é o do capitão da missão dos três fogos.
@@ -120,6 +121,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 		streamer.terrain.rivers, floor_index, player, scars.height_at, _caster().explosion_spell
 	)
 	_add(water, "Water")
+	_open_far_lake(streamer.terrain.great_lake)
 	_caster().dragon_spell.blasted.connect(water.shock_at)
 	storm.listen_to(_caster().explosion_spell)
 	storm.listen_to(_caster().dragon_spell)
@@ -129,6 +131,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_glasshaven()
 	_open_spirewick()
 	_open_lake()
+	_open_link_towers()
 	_open_posts()
 	_open_creatures(world_seed)
 	_open_camps()
@@ -368,6 +371,13 @@ func _open_lake() -> void:
 		add_child(heron_trails)
 
 
+## As elo-torres e a Tower Roc, só no andar do Grande Lago.
+func _open_link_towers() -> void:
+	if DrownedLink.is_on(streamer.terrain):
+		roc_country = RocCountry.new(day_night, player)
+		add_child(roc_country)
+
+
 func _open_spirewick() -> void:
 	var place: WildsPlace = WildsSpirePlan.place_among(_ground_clearing.pads.places)
 
@@ -416,6 +426,16 @@ func _open_plants(world_seed: int) -> void:
 	_add(grass, "Grass")
 	_add(clutter, "NearClutter")
 	_add(far_trees, "FarTrees")
+
+
+func _open_far_lake(lake: WildsGreatLake) -> void:
+	if lake == null:
+		return
+
+	var far_lake: FarLake = FarLake.new(lake)
+
+	far_lake.horizon = horizon
+	_add(far_lake, "FarLake")
 
 
 func _add(part: Node, part_name: String) -> void:

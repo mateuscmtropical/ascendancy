@@ -25,6 +25,7 @@ enum Species {
 	THRESHER,
 	LINKMITE,
 	BANDIT_CHIEF,
+	SHELLTICK,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
 
@@ -233,6 +234,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	is_blocked = CreatureBlows.is_guarded(self, impact, damage)
 	damage = _blows.damage_through(self, impact, damage, is_blocked)
+	damage *= tactics.wound_scale() if tactics != null else 1.0
 
 	if damage <= 0.0:
 		return

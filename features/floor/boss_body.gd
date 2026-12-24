@@ -13,6 +13,9 @@ const STACK_SHADER: Shader = preload("res://features/floor/boss_stack_bar.gdshad
 const STACK_SIZE: Vector2 = Vector2(1.7, 0.36)
 const NAME_ABOVE_STACK: float = 0.24
 
+## A mão livre de quem tem o corpo do herói.
+const MAN_HAND: String = "hand_l"
+
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
 ## O que veste por cima do corpo da espécie (BossTrappings); vazia, nada.
@@ -183,14 +186,19 @@ func rest(clip: StringName) -> void:
 	_play_once(clip)
 
 
-## Onde fica a mão livre, no mundo (o meio do peito em quem não tem uma no PoseClips).
+## Onde fica a mão livre, no mundo (a esquerda de quem tem corpo de gente).
 func hand_spot() -> Vector3:
 	var skeleton: Skeleton3D = _model.find_children("*", "Skeleton3D", true, false)[0]
 	var rig: Dictionary = {} if poses.is_empty() else load(poses).RIG
 	var bone: int
 
 	if not rig.has("left"):
-		return global_position + Vector3.UP
+		bone = skeleton.find_bone(MAN_HAND)
+
+		if bone < 0:
+			return global_position + Vector3.UP
+
+		return skeleton.to_global(skeleton.get_bone_global_pose(bone).origin)
 
 	bone = skeleton.find_bone(rig["left"][1])
 

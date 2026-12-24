@@ -155,3 +155,64 @@ Souls 3 (três fases por faixa de vida); chefes de Kingdom Hearts (vida em camad
   sem fôlego;
 - sons próprios em `art/audio/knight` (`KnightVoice`), compostos por `tools_src/compose_knight_sounds.py`;
 - postura 35% → 25% da vida: com fases de 30% ela nunca quebraria antes da troca.
+
+## Os lugares em caverna (24/12)
+
+Sete pontos ganharam lugar próprio, cavado na rocha do mundo, sem tela de carga. A rocha é gerada por
+`tools_src/boss_caves.py`; as peças de cada um por `tools_src/build_dungeon_kit_*.py`; a planta está em
+`world/dungeons/*_plan.gd` e os golpes em `features/floor/moves/`. Em todos: terreiro que se vê de
+longe, dois caminhos, baú fora da rota, grade que só abre por dentro, porta de névoa, carga suspensa
+que quebra a postura do chefe se cair nele, e segunda fase com golpes novos. Números do Claude.
+
+| id | Lugar | O que ele tem de só dele | Chefe | O que a luta ensina |
+|---|---|---|---|---|
+| mini_south | Mina abandonada | barris de pólvora que voltam no chefe | Grubnik | devolver o que ele joga |
+| mini_north | Toca gelada | névoa, gelo que sobe do chão | Frostmane | ouvir de onde ele vem |
+| boss_3 | Cisterna funda | poço de 25 m, três poças | Mire | sair da água: a onda só anda nela |
+| floor_boss | Cidadela goblin | portão de caveira, vila dentro do morro, trono | Grashnak | tudo: espera, corrida, cutelo que vai e volta, onda |
+| mini_southwest | Aqueduto quebrado | pomar bravo sob o teto furado; chega-se por um corte no morro | Ironhide | fazê-lo correr contra um pilar |
+| mini_east | Torre dos contrabandistas | subida de 16 m em volta do elevador | Varric | some na fumaça e reaparece antes do golpe |
+| mini_island | Templo afundado | desce por baixo do lago | o guardião | distância da lança e das ondas |
+
+O chão do mundo tem de cobrir as cavernas inteiras (`tests/unit/test_buried_caves.gd`): o aqueduto
+estava em cima da garganta, e a encosta aparecia dentro das salas. A superfície do Grande Lago tem um
+buraco (`dry` na planta do templo) onde o corredor desce por dentro da ilha.
+
+**Simulador** (um jogador de mentira, no nível do chefe; não diz se a luta é gostosa):
+
+| Chefe | Resultado |
+|---|---|
+| Grashnak | rolar venceu 2 de 3; aparar perdeu com 23 e 30% da vida dele sobrando; só espada perdeu as duas |
+| Mire | venceu 3 de 6 (uma rolando, uma aparando, uma com magia); nas outras sobraram de 9 a 29% da vida dele |
+| Ironhide | venceu as 6, rolando sem perder nada |
+| Varric e o guardião | venceram as 14, perdendo de 11 a 95% da vida |
+
+### Tower Roc e as elo-torres
+
+Três torres de vigia da corrente nos morros do leste (`world/link_towers.gd`), com escada por fora e um
+ninho no alto. A ave (`features/roc/`) dorme de noite, dá voltas de dia e avisa com um grito quem sobe.
+Só briga com quem bate nela ou mexe debaixo do ovo: bicada, dois golpes de vento e mergulho com o anel
+no chão; com 30% da vida desiste e voa para a outra torre. Três carnes cruas e ela deixa o herói se
+segurar na pata e o leva à torre seguinte; depois disso vem buscá-lo em qualquer uma das três. Usa só a
+tecla de interagir. De duas em duas voltas traz um porco nas garras e come no ninho (não há ovelha no
+jogo). Falta: a missão da pipa.
+
+### Shelltick
+
+O carrapato de casco (`features/mobs/shelltick_tactics.gd`) espera no teto do aqueduto, da toca e do
+templo. Estala, mostra o anel e cai 0,6 s depois. Nas costas do herói bebe 1,8% da vida por gole, nunca
+mata, e a rolada o arranca e o deixa tonto. Cheio, fica lento e o golpe dói três vezes mais. Falta:
+debaixo da Old Barrow, no gado, e o lobo que o sangue atrai.
+
+### Goblin Carter
+
+A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do
+caminho da Old Barrow, uma emboscada em cada duas vira ela. O carroceiro puxa pelo varal a 1,2 m/s,
+com três goblins em volta. Visto o herói (22 m), o bando vem e a carroça dispara a 3,6 m/s; quando só
+sobra metade do bando, a 5,9, mais que a corrida e menos que o disparo do herói.
+
+- **A escolha:** quebrar uma roda (60 de vida, bambeia mais a cada golpe) para a carroça e deixa o
+  carroceiro tonto por 1,6 s, mas com o bando inteiro de pé. Cuidar do bando primeiro é correr atrás.
+- **Perder:** depois de 150 m de fuga, com o herói a mais de 55 m, ela some e a carga vai junto.
+- **Ganhar:** vencidos todos, a carga dá 70 moedas e duas poções. Fica guardado como o pedágio.
+- Na frente dela o carroceiro atropela; o escudo segura e a rolada escapa.

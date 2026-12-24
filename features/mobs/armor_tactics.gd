@@ -19,10 +19,11 @@ const MAGE: String = "mage"
 ## De quão longe a classe percebe o herói, quando não é a distância da espécie: os de longe veem
 ## como o goblin arqueiro. Número do Claude, o dono não escolheu.
 const SIGHT_BY_ROLE: Dictionary[String, float] = {ARCHER: 18.0, MAGE: 18.0}
-## Os bichos de Westfold têm a tática num arquivo próprio.
+## Os bichos de Westfold e o Shelltick têm a tática num arquivo próprio.
 const OWN_BY_ROLE: Dictionary[String, String] = {
 	"thresher": "res://features/westfold/thresher_tactics.gd",
 	"linkmite": "res://features/westfold/linkmite_tactics.gd",
+	"shelltick": "res://features/mobs/shelltick_tactics.gd",
 }
 const SHIELDED: Array[String] = ["", WARRIOR]
 ## Outro andar: mais que isto de diferença de altura não se vê nem se persegue.
@@ -93,6 +94,11 @@ static func of_role(asked: String, pose: String = "") -> ArmorTactics:
 ## A caça da classe, ou a da espécie quando ela não tem uma própria.
 func hunt_of(creature: Creature, usual: Callable) -> Callable:
 	return _hunts[role].bind(creature) if _hunts.has(role) else usual
+
+
+## Quanto o golpe que entra dói mais agora.
+func wound_scale() -> float:
+	return 1.0
 
 
 func sight(species: Creature.Species) -> float:
