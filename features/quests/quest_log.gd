@@ -12,6 +12,8 @@ const GROUP: StringName = &"quest_log"
 
 var _state: Dictionary[QuestCatalog.Quest, State] = {}
 var _progress: Dictionary[QuestCatalog.Quest, int] = {}
+## As missões de fazer, já feitas (achieve).
+var _deeds: Dictionary[QuestCatalog.Quest, bool] = {}
 
 
 func _ready() -> void:
@@ -42,6 +44,18 @@ func accept(quest: QuestCatalog.Quest) -> void:
 	_state[quest] = State.ACTIVE
 	_progress[quest] = 0
 	changed.emit(quest)
+
+	if _deeds.has(quest):
+		_advance(quest)
+
+
+## O que a missão pede foi feito no mundo (acender o Pavio), aceita ou não: quem fez antes de
+## pedirem volta com ela pronta.
+func achieve(quest: QuestCatalog.Quest) -> void:
+	if state_of(quest) == State.ACTIVE:
+		_advance(quest)
+
+	_deeds[quest] = true
 
 
 ## Um bicho da espécie caiu pelas mãos do jogador: conta para toda missão aceita que o pede. fallen

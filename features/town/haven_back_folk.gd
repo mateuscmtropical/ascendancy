@@ -30,7 +30,10 @@ const CUT_THROUGH_SPEED: float = 1.1
 func _init(place: WildsPlace, who_looks: Node3D) -> void:
 	super(place, who_looks)
 	name = "BackFolk"
-	stretches = cut(_plan.back_streets)
+
+	if _plan != null:
+		stretches = cut(_plan.back_streets)
+
 	lanes = STROLL_LANES
 	gather_distance = SEEN_FROM
 	part_distance = LOST_FROM

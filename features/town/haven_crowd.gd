@@ -36,8 +36,11 @@ func _init(place: WildsPlace, who_looks: Node3D) -> void:
 	listener = who_looks
 	ground = _floor_under
 	_place = place
-	_plan = WildsHavenPlan.of(place)
-	stretches = cut(_plan.avenues)
+
+	# Spirewick tem a gente dela (SpireFolk), com outra planta.
+	if not place.layout is WildsSpireLayout:
+		_plan = WildsHavenPlan.of(place)
+		stretches = cut(_plan.avenues)
 
 
 func _ready() -> void:

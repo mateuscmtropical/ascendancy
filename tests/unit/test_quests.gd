@@ -138,7 +138,19 @@ func test_every_quest_has_its_giver_title_and_lines() -> void:
 		assert_eq((data["lines"] as Dictionary).size(), QuestCatalog.Line.size())
 
 
+func test_a_deed_done_before_anyone_asks_counts_when_they_do() -> void:
+	_log.achieve(QuestCatalog.Quest.WICK)
+	assert_eq(_log.state_of(QuestCatalog.Quest.WICK), QuestLog.State.OPEN)
+	_log.accept(QuestCatalog.Quest.WICK)
+	assert_eq(_log.state_of(QuestCatalog.Quest.WICK), QuestLog.State.READY)
+
+
 func _finish(quest: QuestCatalog.Quest) -> void:
+	if (QuestCatalog.QUESTS[quest]["species"] as Array).is_empty():
+		_log.achieve(quest)
+
+		return
+
 	var species: Creature.Species = QuestCatalog.QUESTS[quest]["species"][0]
 
 	while _log.state_of(quest) == QuestLog.State.ACTIVE:

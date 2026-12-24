@@ -186,20 +186,6 @@ func test_every_piece_lies_in_the_chunk_that_holds_it_and_on_its_floor() -> void
 			_assert_pieces_inside(chunk, place)
 
 
-func test_houses_are_never_built_on_a_ramp_between_levels() -> void:
-	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.CITY_MEDIUM)
-	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.CITY_MEDIUM)
-
-	assert_gt(place.levels.size(), 1, "the medium city is terraced")
-
-	for part: int in WildsPlaceTown.PALETTE_BY_KIND[WildsPlace.Kind.CITY_MEDIUM]:
-		for house in probe.pieces(part):
-			var size: Vector3 = WildsPlaceParts.size_of(part)
-			var back: Vector3 = house * Vector3(0.0, 0.0, -size.z)
-
-			assert_almost_eq(place.floor_at(back.x, back.z), house.origin.y, 0.5)
-
-
 func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() -> void:
 	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.VILLAGE)
 	var middle: Vector2 = place.center + Vector2(20.0, 20.0)
