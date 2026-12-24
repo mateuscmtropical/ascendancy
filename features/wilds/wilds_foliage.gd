@@ -44,21 +44,21 @@ const LEAF_PARAMETERS: Array[StringName] = [
 const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	Style.BROADLEAF:
 	{
-		"bottom_tint": Vector3(0.56, 0.72, 0.78),
-		"top_tint": Vector3(1.42, 1.38, 0.62),
-		"green_lift": 0.25,
-		"dome_normal_share": 0.72,
+		"bottom_tint": Vector3(0.74, 0.88, 0.98),
+		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"green_lift": 0.0,
+		"dome_normal_share": 0.12,
 		"wind_strength": 0.12,
-		"translucency": 0.78,
+		"translucency": 0.8,
 		"use_alpha_scissor": true,
 		"alpha_cut": 0.2,
 	},
 	Style.BUSH_GREEN:
 	{
-		"bottom_tint": Vector3(0.58, 0.72, 0.76),
-		"top_tint": Vector3(1.36, 1.34, 0.64),
-		"green_lift": 0.25,
-		"dome_normal_share": 0.68,
+		"bottom_tint": Vector3(0.76, 0.9, 0.96),
+		"top_tint": Vector3(1.14, 1.08, 0.82),
+		"green_lift": 0.0,
+		"dome_normal_share": 0.12,
 		"wind_strength": 0.06,
 		"translucency": 0.65,
 		"use_alpha_scissor": true,
@@ -67,21 +67,21 @@ const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	},
 	Style.PINE:
 	{
-		"bottom_tint": Vector3(0.52, 0.68, 0.8),
-		"top_tint": Vector3(1.22, 1.28, 0.76),
-		"green_lift": 0.28,
-		"dome_normal_share": 0.58,
+		"bottom_tint": Vector3(0.72, 0.86, 1.0),
+		"top_tint": Vector3(1.14, 1.1, 0.86),
+		"green_lift": 0.0,
+		"dome_normal_share": 0.1,
 		"wind_strength": 0.09,
-		"translucency": 0.55,
+		"translucency": 0.45,
 		"use_alpha_scissor": true,
 		"alpha_cut": 0.2,
 	},
 	Style.OLD_LEAF_CARD:
 	{
-		"bottom_tint": Vector3(0.56, 0.72, 0.78),
-		"top_tint": Vector3(1.48, 1.42, 0.6),
-		"green_lift": 0.65,
-		"dome_normal_share": 0.74,
+		"bottom_tint": Vector3(0.74, 0.88, 0.98),
+		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"green_lift": 0.0,
+		"dome_normal_share": 0.12,
 		"wind_strength": 0.12,
 		"translucency": 0.8,
 		"use_alpha_scissor": true,
@@ -89,12 +89,12 @@ const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	},
 	Style.OLD_LEAF_MASS:
 	{
-		"bottom_tint": Vector3(0.56, 0.72, 0.78),
-		"top_tint": Vector3(1.48, 1.42, 0.6),
-		"green_lift": 0.65,
-		"dome_normal_share": 0.82,
+		"bottom_tint": Vector3(0.74, 0.88, 0.98),
+		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"green_lift": 0.0,
+		"dome_normal_share": 0.12,
 		"wind_strength": 0.12,
-		"translucency": 0.45,
+		"translucency": 0.2,
 		"use_alpha_scissor": false,
 		"alpha_cut": 0.0,
 	},
@@ -213,7 +213,6 @@ static func build_leaf_material(
 		if use_alpha and base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 			alpha_cut = base.alpha_scissor_threshold
 
-		use_vertex_color = base.vertex_color_use_as_albedo or texture == null
 		albedo_color = base.albedo_color
 
 	material.resource_name = source.resource_name + "_Painterly"
