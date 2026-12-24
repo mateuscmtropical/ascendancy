@@ -474,9 +474,10 @@ func _next_strike() -> Vector4:
 ## Vira para o herói, devagar o bastante para ele sair da linha.
 func _track(delta: float) -> void:
 	var to_prey: Vector3 = prey.global_position - global_position
-	var turn: float = _info.get("turn", TRACK_TURN)
+	var turn: float = _info.get("turn", TRACK_TURN) * delta
 
-	rotation.y = rotate_toward(rotation.y, atan2(to_prey.x, to_prey.z), turn * delta)
+	# No mundo, não no pai: a masmorra é montada girada meia volta, e ele batia de costas.
+	global_rotation.y = rotate_toward(global_rotation.y, atan2(to_prey.x, to_prey.z), turn)
 
 
 func _full_poise() -> float:
