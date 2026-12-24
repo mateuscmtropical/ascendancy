@@ -27,6 +27,9 @@ const PADDED_SAMPLES: int = WildsChunk.SAMPLES_PER_SIDE + 2
 ## Quanto a colisão do pedaço afunda num recorte (abaixo de qualquer cratera do BlastGround).
 const CUTOUT_COLLISION_DROP: float = 12.0
 ## Sombra de contato sob copas e moitas: escurece e puxa levemente para húmus sem virar estrada.
+## Em chão manso a diagonal da célula é sempre a mesma: só muda com esta folga (m).
+const SAME_HEIGHT: float = 0.3
+
 const CANOPY_SHADE_COLOR: Color = Color(0.14, 0.23, 0.1)
 const CANOPY_MAX_SHADE: float = 0.48
 const CANOPY_SHORE_LIMIT: float = 0.3
@@ -303,35 +306,29 @@ static func _fill_triangles(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		if has_mouths and BossGround.is_open(cell_center.x, cell_center.y):
 			continue
 
-		(
-			chunk
-			. indices
-			. append_array(
-				[
-					vertex_corner,
-					vertex_corner + 1,
-					vertex_corner + samples,
-					vertex_corner + 1,
-					vertex_corner + samples + 1,
-					vertex_corner + samples,
-				]
-			)
-		)
+		chunk.indices.append_array(_cell_corners(chunk.heights, vertex_corner))
 
 
 static func _fill_full_triangles(chunk: WildsChunk, cells: int, samples: int) -> void:
-	chunk.indices.resize(cells * cells * 6)
-
 	for cell in cells * cells:
 		@warning_ignore("integer_division")
 		var corner: int = (cell / cells) * samples + cell % cells
 
-		chunk.indices[cell * 6] = corner
-		chunk.indices[cell * 6 + 1] = corner + 1
-		chunk.indices[cell * 6 + 2] = corner + samples
-		chunk.indices[cell * 6 + 3] = corner + 1
-		chunk.indices[cell * 6 + 4] = corner + samples + 1
-		chunk.indices[cell * 6 + 5] = corner + samples
+		chunk.indices.append_array(_cell_corners(chunk.heights, corner))
+
+
+## Os dois triângulos de uma célula. A diagonal liga os cantos de altura mais parecida: numa beira
+## de falésia que corta a grade de viés, a outra fazia uma fileira de dentes de serra.
+static func _cell_corners(heights: PackedFloat32Array, corner: int) -> PackedInt32Array:
+	var right: int = corner + 1
+	var below: int = corner + WildsChunk.SAMPLES_PER_SIDE
+	var far: int = below + 1
+	var usual: float = absf(heights[right] - heights[below])
+
+	if absf(heights[corner] - heights[far]) + SAME_HEIGHT < usual:
+		return [corner, right, far, corner, far, below]
+
+	return [corner, right, below, right, far, below]
 
 
 ## Fita de água de cada trecho de rio e disco de cada lago, mais largos que o espelho d'água: o
