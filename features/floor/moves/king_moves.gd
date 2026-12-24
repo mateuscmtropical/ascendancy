@@ -10,16 +10,16 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"cleaver_combo":
 	{
-		"strikes": [Vector4(0.8, 44.0, 3.4, 150.0), Vector4(1.5, 52.0, 3.4, 150.0)],
+		"strikes": [Vector4(0.8, 36.0, 3.4, 150.0), Vector4(1.5, 42.0, 3.4, 150.0)],
 		"steps": [Vector3(0.66, 0.8, 1.2), Vector3(1.34, 1.5, 1.6)],
-		"recover": 1.4,
+		"recover": 1.7,
 		"range": Vector2(0.0, 4.0),
 		"weight": 1.3,
 		"then": {2: [&"held_chop"]},
 	},
 	&"shield_bash":
 	{
-		"strikes": [Vector4(0.75, 30.0, 2.9, 80.0)],
+		"strikes": [Vector4(0.75, 22.0, 2.9, 80.0)],
 		"steps": [Vector3(0.62, 0.75, 1.4)],
 		"recover": 1.2,
 		"range": Vector2(0.0, 3.0),
@@ -27,15 +27,15 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"held_chop":
 	{
-		"strikes": [Vector4(1.6, 104.0, 3.6, 50.0)],
+		"strikes": [Vector4(1.6, 100.0, 3.6, 50.0)],
 		"steps": [Vector3(1.42, 1.6, 1.8)],
-		"recover": 2.3,
+		"recover": 2.5,
 		"range": Vector2(0.0, 4.6),
 		"slams": true,
 	},
 	&"bull_charge":
 	{
-		"strikes": [Vector4(1.7, 62.0, 3.0, 100.0)],
+		"strikes": [Vector4(1.7, 52.0, 3.0, 100.0)],
 		"steps": [Vector3(0.84, 1.7, 13.0)],
 		"recover": 1.9,
 		"range": Vector2(5.0, 15.0),
@@ -48,11 +48,11 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"strikes": [Vector4(1.05, 0.0, 0.0, 0.0)],
 		"recover": 2.9,
 		"range": Vector2(5.0, 14.0),
-		"hurls": Vector4(1.05, 0.75, 0.75, 44.0),
+		"hurls": Vector4(1.05, 0.75, 0.75, 34.0),
 	},
 	&"king_roar":
 	{
-		"strikes": [Vector4(1.2, 36.0, 4.6, 360.0)],
+		"strikes": [Vector4(1.2, 30.0, 4.6, 360.0)],
 		"recover": 1.9,
 		"range": Vector2(0.0, 4.2),
 		"phase": 2,
@@ -60,7 +60,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"throne_leap":
 	{
-		"strikes": [Vector4(1.3, 74.0, 3.6, 360.0)],
+		"strikes": [Vector4(1.3, 62.0, 3.6, 360.0)],
 		"steps": [Vector3(0.72, 1.3, 11.0)],
 		"hop": 3.2,
 		"recover": 2.2,

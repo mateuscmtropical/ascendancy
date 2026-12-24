@@ -18,7 +18,7 @@ const SEATED: Dictionary = {
 	"left": Vector3(0.34, 0.72, 0.24),
 	"foot.L": Vector3(0.09, -0.06, 0.24),
 	"foot.R": Vector3(-0.09, -0.06, 0.24),
-	"root_at": Vector3(0, 0.72, -5.62)
+	"root_at": Vector3(0, 0.56, -4.26)
 }
 
 const CLIPS: Dictionary[StringName, Dictionary] = {
@@ -78,7 +78,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"left": Vector3(0.36, 1, 0.2),
 					"foot.L": Vector3(0.05, 0.1, -0.1),
 					"foot.R": Vector3(-0.05, 0.02, -0.2),
-					"root_at": Vector3(0, 2.3, -2.9)
+					"root_at": Vector3(0, 1.7, -2.2)
 				}
 			],
 			[

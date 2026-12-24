@@ -1,12 +1,12 @@
 class_name RavinePlan
 extends RefCounted
-## O aqueduto quebrado (mini_southwest, o javali velho), nos eixos da planta: x leste, z sul, zero no
-## chão da boca, que olha para o norte. É o lugar claro entre os dos chefes: a água da cidade antiga
-## passava por dentro do morro, o teto cedeu, e um pomar ficou bravo lá dentro. Do terreiro com o que
-## resta dos arcos entra-se no pomar; a leste, a sala das comportas; ao sul, o tanque grande, seco,
-## onde ele dorme na lama. Os pilares do tanque (FallingLoad) caem com a corrida dele. O ladrão do
-## oeste volta ao pomar, e a despensa do último guarda das águas tem o baú. A rocha é de
-## tools_src/boss_caves.py ("ravine"). Números do Claude.
+## O aqueduto quebrado (mini_southwest, o javali velho), nos eixos da planta: x leste, z sul, zero
+## no chão da boca, que olha para o norte. É o lugar claro entre os dos chefes: a água da cidade
+## antiga passava por dentro do morro, o teto cedeu, e um pomar ficou bravo lá dentro. Do terreiro
+## com o que resta dos arcos entra-se no pomar; a leste, a sala das comportas; ao sul, o tanque
+## grande, seco, onde ele dorme na lama. Os pilares do tanque (FallingLoad) caem com a corrida
+## dele. O ladrão do oeste volta ao pomar, e a despensa do último guarda das águas tem o baú. A
+## rocha é de tools_src/boss_caves.py ("ravine"). Números do Claude.
 const KIT: String = "res://art/dungeons/castle_kit.glb"
 const MORE_KITS: Array[String] = [
 	"res://art/dungeons/ravine_kit.glb",
@@ -119,9 +119,8 @@ const INSIDE: Array = [
 	["ferns", 8.0, 31.0, 300.0, 0.0],
 	["sluice", 35.0, 27.6, -50.0, 0.0],
 	["sluice", 36.6, 33.2, -100.0, 0.0],
-	["hunters_end", 30.0, 28.6, 200.0, 0.0],
+	["hunters_end", 28.4, 33.6, 200.0, 0.0],
 	["ferns", 33.0, 35.4, 0.0, 0.0],
-	["ferns", 28.4, 34.0, 70.0, 0.0],
 	["nest", 13.0, 77.0, 0.0, 0.0],
 	["bones", 7.0, 77.4, 30.0, 0.0],
 	["hunters_end", -2.4, 74.0, 130.0, 0.0],
@@ -137,7 +136,9 @@ const INSIDE: Array = [
 	["picks", -24.4, 37.0, 80.0, 0.0],
 ]
 ## Os pilares do tanque (FallingLoad): [x, z, giro].
-const LOADS: Array = [[2.6, 59.6, 20.0], [18.4, 60.6, -30.0], [1.6, 71.4, 80.0], [20.0, 69.0, 130.0]]
+const LOADS: Array = [
+	[2.6, 59.6, 20.0], [18.4, 60.6, -30.0], [1.6, 71.4, 80.0], [20.0, 69.0, 130.0]
+]
 
 const GUARDS: Array = [
 	{

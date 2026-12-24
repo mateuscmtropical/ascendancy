@@ -45,7 +45,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Grashnak, the Goblin King",
 		"level": 12,
-		"health": 3900.0,
+		"health": 3750.0,
 		"xp": 2400.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_goblin_king.glb",
@@ -61,7 +61,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"poses": "res://features/floor/moves/king_clips.gd",
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": KingMoves.SOUNDS,
-		"pause": Vector2(0.4, 0.9),
+		"pause": Vector2(0.6, 1.2),
 		"faces": PI,
 		"rise_turns": 1.3,
 		"moves": KingMoves.MOVES,
@@ -114,7 +114,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Mire, the Devouring Slime",
 		"level": 8,
-		"health": 1700.0,
+		"health": 1600.0,
 		"xp": 1300.0,
 		"species": Creature.Species.SLIME_BRUTE,
 		"trappings": "res://art/bosses/trappings_mire_slime.glb",
@@ -175,7 +175,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 			},
 			&"tide_stomp":
 			{
-				"strikes": [Vector4(1.2, 70.0, 4.0, 360.0)],
+				"strikes": [Vector4(1.2, 60.0, 4.0, 360.0)],
 				"recover": 1.6,
 				"range": Vector2(0.0, 3.6),
 				"slams": true,
@@ -255,7 +255,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Ironhide, the Elder Boar",
 		"level": 4,
-		"health": 920.0,
+		"health": 1240.0,
 		"xp": 480.0,
 		"species": Creature.Species.BOAR,
 		"trappings": "res://art/bosses/trappings_elder_boar.glb",

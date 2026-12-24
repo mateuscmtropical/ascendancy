@@ -8,21 +8,21 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"tusk_toss":
 	{
-		"strikes": [Vector4(0.82, 40.0, 3.2, 90.0)],
+		"strikes": [Vector4(0.82, 46.0, 3.2, 90.0)],
 		"steps": [Vector3(0.7, 0.82, 1.2)],
 		"recover": 1.45,
 		"range": Vector2(0.0, 3.6),
 	},
 	&"side_swipe":
 	{
-		"strikes": [Vector4(0.8, 28.0, 3.2, 150.0), Vector4(1.55, 32.0, 3.2, 150.0)],
+		"strikes": [Vector4(0.8, 34.0, 3.2, 150.0), Vector4(1.55, 38.0, 3.2, 150.0)],
 		"steps": [Vector3(0.68, 0.8, 1.0), Vector3(1.42, 1.55, 1.2)],
 		"recover": 1.05,
 		"range": Vector2(0.0, 3.6),
 	},
 	&"long_charge":
 	{
-		"strikes": [Vector4(1.6, 50.0, 3.0, 80.0)],
+		"strikes": [Vector4(1.6, 58.0, 3.0, 80.0)],
 		"steps": [Vector3(1.0, 1.6, 16.0)],
 		"recover": 2.1,
 		"range": Vector2(4.0, 18.0),
@@ -31,7 +31,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"trample":
 	{
-		"strikes": [Vector4(1.2, 44.0, 3.6, 360.0)],
+		"strikes": [Vector4(1.2, 50.0, 3.6, 360.0)],
 		"recover": 1.8,
 		"range": Vector2(0.0, 3.4),
 		"slams": true,
@@ -40,9 +40,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes":
 		[
-			Vector4(1.9, 40.0, 3.0, 80.0),
-			Vector4(3.2, 40.0, 3.0, 80.0),
-			Vector4(4.5, 46.0, 3.0, 80.0)
+			Vector4(1.9, 44.0, 3.0, 80.0),
+			Vector4(3.2, 44.0, 3.0, 80.0),
+			Vector4(4.5, 52.0, 3.0, 80.0)
 		],
 		"steps": [Vector3(1.35, 1.9, 15.0), Vector3(2.65, 3.2, 15.0), Vector3(3.95, 4.5, 15.0)],
 		"recover": 1.7,
