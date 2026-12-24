@@ -21,6 +21,8 @@ static func of(meeting: RoadCalendar.Meeting) -> RoadMeeting:
 			return RoadAmbush.new()
 		RoadCalendar.Kind.TOLL:
 			return RoadToll.new()
+		RoadCalendar.Kind.GETAWAY:
+			return RoadGetaway.new()
 
 	return RoadSplinter.new()
 
@@ -69,6 +71,12 @@ func _add_foe(species: Creature.Species, spot: Vector2, toward: Vector2) -> Crea
 	var foe: Creature = Creature.new()
 
 	foe.species = species
+
+	return _enlist(foe, spot, toward)
+
+
+## Põe `foe` no mundo e no bando.
+func _enlist(foe: Creature, spot: Vector2, toward: Vector2) -> Creature:
 	foe.ground = ground.height
 	foe.is_water = ground.is_water
 	foe.group = _foes
