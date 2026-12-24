@@ -1,8 +1,8 @@
 class_name WildsSwell
 extends RefCounted
 ## Quanto os morros do campo crescem em cada ponto: cheios no campo aberto e no tamanho antigo em
-## volta dos lugares do plano, das paradas da estrada, dos chefes e dos Arcos Longos: as alturas deles
-## são as desse chão.
+## volta dos lugares do plano, das paradas da estrada, dos chefes e dos Arcos Longos (as alturas de
+## todos foram tiradas desse chão).
 ## A conta fica numa grade de CELL metros, feita uma vez ao nascer o relevo: a altura do chão é
 ## perguntada milhões de vezes.
 
@@ -29,6 +29,9 @@ func _init(places: Array[WildsPlace], floor_index: int) -> void:
 
 	if floor_index != 0:
 		return
+
+	# O nível do lago grande sai da beira dele, e a ilha do templo, desse nível.
+	_keep(WildsGreatLake.CENTER, WildsGreatLake.RADIUS)
 
 	for site in BossGround.sites():
 		_keep(site.origin, site.reach + KEPT)
