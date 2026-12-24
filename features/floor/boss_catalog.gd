@@ -19,6 +19,8 @@ extends RefCounted
 ##   segundos do último acerto até a emenda; link: quanto do começo o golpe pula quando é emendado
 ##   (o aviso dele nunca fica abaixo de meio segundo);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
+## poses, os golpes em poses do corpo de bicho (PoseClips); throws e falls, no golpe, o que ele
+## solta no lugar (BossHazards);
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
@@ -149,40 +151,20 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"xp": 1300.0,
 		"species": Creature.Species.SLIME_BRUTE,
 		"trappings": "res://art/bosses/trappings_mire_slime.glb",
-		"size": 2.0,
-		"speed": Vector2(1.2, 3.4),
+		"poses": "res://features/floor/moves/mire_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": MireMoves.SOUNDS,
+		"size": 1.4,
+		"speed": Vector2(1.4, 4.2),
 		"magic_share": 1.0,
 		"phases": 2,
+		"pause": Vector2(0.5, 1.1),
+		"chain": {2: 2},
 		# Na fase 2 ele se divide: os pedaços são slimes comuns do andar.
-		"guards": {2: 3},
+		"guards": {2: 2},
 		"guard_species": Creature.Species.SLIME,
 		"prize": &"mireglass",
-		"moves":
-		{
-			&"body_slam":
-			{
-				"strikes": [Vector4(1.1, 80.0, 3.4, 360.0)],
-				"steps": [Vector3(0.6, 1.1, 5.0)],
-				"hop": 2.0,
-				"recover": 1.5,
-				"range": Vector2(0.0, 6.0),
-				"slams": true,
-			},
-			&"tendril_lash":
-			{
-				"strikes": [Vector4(0.8, 50.0, 4.2, 120.0), Vector4(1.5, 50.0, 4.2, 120.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 4.4),
-			},
-			&"flood_wave":
-			{
-				"strikes": [Vector4(1.3, 70.0, 6.0, 360.0)],
-				"recover": 1.6,
-				"range": Vector2(0.0, 6.0),
-				"phase": 2,
-				"slams": true,
-			},
-		},
+		"moves": MireMoves.MOVES,
 	},
 	&"mini_island":
 	{
@@ -284,40 +266,23 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Frostmane, Alpha of the Pack",
 		"level": 5,
-		"health": 1000.0,
+		"health": 1450.0,
 		"xp": 600.0,
 		"species": Creature.Species.WOLF,
 		"trappings": "res://art/bosses/trappings_alpha_wolf.glb",
-		"size": 1.9,
-		"speed": Vector2(2.0, 7.0),
+		"poses": "res://features/floor/moves/frostmane_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": FrostmaneMoves.SOUNDS,
+		"size": 2.6,
+		"speed": Vector2(1.9, 7.0),
 		"magic_share": 1.0,
-		"phases": 1,
-		"guards": {1: 2},
+		"phases": 2,
+		"pause": Vector2(0.3, 0.8),
+		"chain": {2: 2},
+		"guards": {2: 2},
 		"prize": &"alphas_fang",
 		"outfit": {"coat": [Color(1.0, 1.04, 1.12), Color(0.82, 0.86, 0.94)]},
-		"moves":
-		{
-			&"double_bite":
-			{
-				"strikes": [Vector4(0.7, 35.0, 2.6, 90.0), Vector4(1.2, 35.0, 2.6, 90.0)],
-				"recover": 1.0,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"pounce":
-			{
-				"strikes": [Vector4(0.9, 55.0, 2.4, 120.0)],
-				"steps": [Vector3(0.6, 0.9, 7.0)],
-				"hop": 1.4,
-				"recover": 1.3,
-				"range": Vector2(3.0, 9.0),
-			},
-			&"tail_whirl":
-			{
-				"strikes": [Vector4(0.8, 40.0, 2.8, 360.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 2.6),
-			},
-		},
+		"moves": FrostmaneMoves.MOVES,
 	},
 	&"mini_southwest":
 	{
@@ -360,39 +325,21 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Grubnik, the Mine Foreman",
 		"level": 3,
-		"health": 820.0,
+		"health": 1200.0,
 		"xp": 350.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_mine_foreman.glb",
+		"poses": "res://features/floor/moves/foreman_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": ForemanMoves.SOUNDS,
 		"sheds_shield": true,
-		"size": 1.45,
-		"speed": Vector2(1.3, 4.2),
+		"size": 1.5,
+		"speed": Vector2(1.3, 4.4),
 		"magic_share": 1.0,
-		"phases": 1,
+		"phases": 2,
+		"pause": Vector2(0.35, 0.8),
 		"prize": &"foremans_maul",
-		"moves":
-		{
-			&"pick_swing":
-			{
-				"strikes": [Vector4(0.8, 35.0, 2.6, 120.0)],
-				"recover": 1.2,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"pick_chop":
-			{
-				"strikes": [Vector4(1.2, 55.0, 2.8, 50.0)],
-				"recover": 1.7,
-				"range": Vector2(0.0, 3.2),
-				"slams": true,
-			},
-			&"rock_shove":
-			{
-				"strikes": [Vector4(1.0, 35.0, 2.4, 70.0)],
-				"steps": [Vector3(0.7, 1.0, 4.0)],
-				"recover": 1.3,
-				"range": Vector2(3.0, 6.0),
-			},
-		},
+		"moves": ForemanMoves.MOVES,
 	},
 }
 

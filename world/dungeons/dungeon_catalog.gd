@@ -16,16 +16,37 @@ const BOSS_IDS: Array[StringName] = [
 	&"mini_island",
 ]
 ## plan: a planta; shift: do ponto do dono ao zero da planta (o meio do lugar cai no ponto dele);
-## core_half: metade do lado do chão achatado; step: quanto a metade sul dele fica acima da norte (a
-## masmorra em dois patamares); keep_out: até onde não mora bicho solto, quando não é KEEP_OUT.
+## core_half: metade do lado do chão achatado (0 em quem molda o próprio chão, GROUND na planta,
+## BossGround); step: quanto a metade sul dele fica acima da norte (a masmorra em dois patamares);
+## keep_out: até onde não mora bicho solto, quando não é KEEP_OUT.
 const BY_BOSS: Dictionary[StringName, Dictionary] = {
 	&"boss_2":
 	{
 		"plan": preload("res://world/dungeons/armor_keep_plan.gd"),
-		"shift": Vector2(102.0, 132.0),
+		# 131,5: a rampa entre os patamares começa meio metro antes da escada da casa do pedágio.
+		# Em 132 o chão do mundo passava até 20 cm acima dos primeiros degraus.
+		"shift": Vector2(102.0, 131.5),
 		"core_half": 212.0,
 		"step": 12.8,
 		"keep_out": 290.0,
+	},
+	&"boss_3":
+	{
+		"plan": preload("res://world/dungeons/mire_plan.gd"),
+		"shift": Vector2(16.0, 18.0),
+		"core_half": 0.0,
+	},
+	&"mini_south":
+	{
+		"plan": preload("res://world/dungeons/mine_plan.gd"),
+		"shift": Vector2(0.0, -38.0),
+		"core_half": 0.0,
+	},
+	&"mini_north":
+	{
+		"plan": preload("res://world/dungeons/burrow_plan.gd"),
+		"shift": Vector2(0.0, 58.0),
+		"core_half": 0.0,
 	},
 }
 ## Bicho solto não mora a menos disto (lado a lado) do ponto de um chefe com lugar montado.
