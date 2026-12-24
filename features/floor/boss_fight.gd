@@ -225,6 +225,11 @@ func _on_boss_died(_boss: Creature) -> void:
 	won.emit()
 
 
+## Uma notícia no lugar do nome dele (a âncora que se soltou).
+func tell(news: String) -> void:
+	_bar.tell(news)
+
+
 ## O aviso de coleta na tela, um por prêmio que entrou de fato.
 func _show_rewards(inventory: Inventory, given: Array[StringName]) -> void:
 	for item in given:

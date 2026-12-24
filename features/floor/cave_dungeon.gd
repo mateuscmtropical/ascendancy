@@ -23,6 +23,7 @@ func station_boss(hero: Node3D) -> BossFight:
 	if anchor != null:
 		fight.placed.connect(_tie_anchor)
 		fight.won.connect(anchor.release)
+		anchor.released.connect(fight.tell.bind(KingAnchor.NEWS))
 
 	fight.setup(boss_id, arena_center(), arena_radius, hero)
 

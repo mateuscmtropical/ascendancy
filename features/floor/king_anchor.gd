@@ -10,6 +10,8 @@ extends Node3D
 signal released
 
 const GROUP: StringName = &"king_anchor"
+## O que aparece na tela quando ela para: a pista para voltar ao Grande Lago.
+const NEWS: String = "The anchor is loose. Far away, the lake stirs"
 const LINK_STEP: float = 1.02
 ## Elos dela até dentro do teto.
 const LINKS_UP: int = 14
