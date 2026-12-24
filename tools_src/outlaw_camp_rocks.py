@@ -1,4 +1,5 @@
-"""Wind-carved sandstone of the outlaw camps: layered pillars that stand shoulder to shoulder, a goblet, a domed slab.
+"""Weathered hill stone of the outlaw camps, grey with moss like the mountains of the floor: layered pillars that stand
+shoulder to shoulder, a domed slab.
 
 A rock is one or more columns: rings of vertices whose radius follows a profile, pushed in and out by layers of stone
 (each with a groove at its bed), by vertical flutes that deepen toward the crown and by noise."""
@@ -10,12 +11,11 @@ from mathutils import Vector, noise
 from build_town_houses import srgb
 from outlaw_camp_kit import Model, hex_mix
 
-RED, RUST, SAND, LICHEN, SOOT = (srgb(value) for value in ("CB7038", "94502A", "E0AC78", "9C9886", "4F4640"))
+STONE, DAMP, PALE, LICHEN, MOSS = (srgb(value) for value in ("938E85", "5F5D59", "BDB7AA", "A9A78F", "66753A"))
 
 PILLAR = ((0.0, 1.32), (0.05, 1.18), (0.16, 1.03), (0.45, 0.95), (0.7, 0.98), (0.88, 1.0), (0.97, 0.86), (1.0, 0.62))
 BLUFF = ((0.0, 1.45), (0.06, 1.25), (0.2, 1.0), (0.4, 0.84), (0.6, 0.86), (0.78, 1.0), (0.9, 1.06), (0.97, 0.94), (1.0, 0.7))
 BOOT = ((0.0, 2.1), (0.06, 1.85), (0.2, 1.3), (0.42, 0.86), (0.62, 0.72), (0.82, 0.76), (0.95, 0.7), (1.0, 0.46))
-GOBLET = ((0.0, 1.5), (0.05, 1.28), (0.14, 0.78), (0.25, 0.5), (0.34, 0.47), (0.5, 0.68), (0.68, 0.9), (0.84, 1.0), (0.97, 1.04), (1.0, 0.9))
 DOME = ((0.0, 1.06), (0.2, 1.05), (0.45, 0.98), (0.68, 0.84), (0.86, 0.58), (1.0, 0.24))
 
 
@@ -30,17 +30,18 @@ def profile_at(profile: tuple, share: float) -> float:
 
 
 def stone_tint(height: float):
-    """Red below, streaks of sand and rust down the face, grey lichen on the crown and on every ledge."""
+    """Grey stone with pale and damp streaks down the face, lichen on the crown, moss on every ledge and at the foot."""
     def tint(point: Vector, normal: Vector) -> tuple:
         streak = noise.noise(Vector((point.x * 0.9, point.y * 0.9, point.z * 0.12)))
         patch = noise.noise(point * 0.45 + Vector((7.0, 0.0, 3.0)))
-        color = hex_mix(RED, SAND, 0.18 + streak * 0.75)
-        color = hex_mix(color, RUST, 0.25 - streak * 0.7 + patch * 0.3)
-        crown = (point.z / height - 0.74) * 2.2 + patch * 0.7
-        ledge = (normal.z - 0.45) * 1.3 + patch * 0.5
-        color = hex_mix(color, LICHEN, min(0.78, max(crown, ledge)))
+        fine = noise.noise(point * 1.7 + Vector((0.0, 11.0, 5.0)))
+        color = hex_mix(STONE, PALE, 0.16 + streak * 0.7)
+        color = hex_mix(color, DAMP, 0.24 - streak * 0.7 + patch * 0.4)
+        color = hex_mix(color, LICHEN, min(0.5, (point.z / height - 0.7) * 1.4 + fine * 0.5))
+        ledge = (normal.z - 0.38) * 1.5 + patch * 0.6 + fine * 0.3
+        foot = 0.42 - point.z * 0.3 + patch * 0.9 + fine * 0.3
 
-        return hex_mix(color, SOOT, 0.3 * max(0.0, patch - 0.2))
+        return hex_mix(color, MOSS, min(0.82, max(ledge, min(foot, 0.55))))
 
     return tint
 
@@ -119,12 +120,6 @@ def wall_short(m: Model) -> None:
     rubble(m, ((-1.2, -3.1, 0.6), (2.3, -3.0, 0.8), (-5.6, -1.2, 0.5)))
 
 
-def goblet(m: Model) -> None:
-    """The stone cup: flared foot, thin neck, wide fluted head, 12.5 m."""
-    column(m, (0.0, 0.0, -0.3), (3.0, 2.5, 12.8), GOBLET, 0.2, 17, 34, 0.09, (0.5, 0.0))
-    rubble(m, ((-4.6, -1.4, 0.6), (4.4, 1.0, 0.75), (3.6, -2.9, 0.4)))
-
-
 def tower(m: Model) -> None:
     """Lone pillar on a wide skirt with a smaller one at its back, 9 m."""
     column(m, (0.0, 0.0, -0.4), (2.0, 1.8, 9.4), BOOT, 0.3, 12, 28, 0.06, (0.4, 0.2))
@@ -139,4 +134,4 @@ def slab(m: Model) -> None:
     rubble(m, ((-3.6, -1.6, 0.55), (-2.8, -2.5, 0.35)))
 
 
-MODELS = {"rock_wall_long": wall_long, "rock_wall_short": wall_short, "rock_goblet": goblet, "rock_tower": tower, "rock_slab": slab}
+MODELS = {"rock_wall_long": wall_long, "rock_wall_short": wall_short, "rock_tower": tower, "rock_slab": slab}
