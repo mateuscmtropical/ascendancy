@@ -1,8 +1,7 @@
 """Bakes the skin of the cliffs seen from a few steps away (art/wilds/T_CliffSkin.png).
 
-A tile of rock 8 m wide is carved as a height field: beds of stone cut by joints into blocks, each
-block with its own lean, smaller breaks inside, edges chipped by angular flakes, some joints open
-into cracks and others closed. What the light needs is read from that relief.
+A tile of rock 8 m wide is carved as a height field: broken faces in three sizes, beds where the wall
+steps back, fissures that run down and die out. What the light needs is read from that relief.
 r = tone (0.5 is the colour of the cliff), g = where moss holds, b and a = lean of the surface
 (right, up; 0.5 is flat). The cliff shader (art/shaders/wilds_ground_color.gdshaderinc) reads it.
 Run: python tools_src/bake_cliff_skin.py <output file> [--preview] (numpy and Pillow only).
@@ -13,7 +12,7 @@ import sys
 import numpy as np
 from PIL import Image
 
-SIZE = 2048
+SIZE = 1024 if "--small" in sys.argv else 2048
 METRES = 8.0
 RNG = np.random.default_rng(29)
 AXIS = (np.arange(SIZE) + 0.5) / SIZE * METRES
@@ -38,54 +37,48 @@ def noise(sigma_x, sigma_y):
     return np.clip(0.5 + field * 0.2, 0.0, 1.0)
 
 
-def blocks(columns, rows, jitter_x, jitter_y, flatness, shift_x=0.0, shift_y=0.0):
-    """Wrapping cells: number of the cell, metres to its nearest joint, the neighbour across it and
-    the way from the middle of the cell. flatness > 1 makes lying cells."""
+def near_cells(columns, rows, jitter):
+    """For each pixel, the 25 closest cells of a wrapping grid with a shift per row: number of the
+    cell and metres from its dot."""
     width, height = METRES / columns, METRES / rows
     row_shift = RNG.random(rows) * width
     dots_x = (np.arange(columns)[None, :] + 0.5) * width + row_shift[:, None]
-    dots_x = dots_x + (RNG.random((rows, columns)) - 0.5) * width * jitter_x
-    dots_y = (np.arange(rows)[:, None] + 0.5) * height + (RNG.random((rows, columns)) - 0.5) * height * jitter_y
-    at_x, at_y = X + shift_x, Y + shift_y
-    row = np.floor(at_y / height).astype(int)
-    near = []
+    dots_x = dots_x + (RNG.random((rows, columns)) - 0.5) * width * jitter
+    dots_y = (np.arange(rows)[:, None] + 0.5) * height + (RNG.random((rows, columns)) - 0.5) * height * jitter
+    row = np.floor(Y / height).astype(int)
     for step_y in range(-2, 3):
-        there_row = row + step_y
-        r = there_row % rows
-        column = np.floor((at_x - row_shift[r]) / width).astype(int)
+        r = (row + step_y) % rows
+        column = np.floor((X - row_shift[r]) / width).astype(int)
         for step_x in range(-2, 3):
             c = (column + step_x) % columns
-            away_x = dots_x[r, c] - at_x
-            away_x = away_x - METRES * np.round(away_x / METRES)
-            away_y = (dots_y[r, c] - at_y)
-            away_y = (away_y - METRES * np.round(away_y / METRES)) * flatness
-            near.append((r * columns + c, away_x, away_y))
-    number = np.stack([n[0] for n in near])
-    away_x = np.stack([n[1] for n in near])
-    away_y = np.stack([n[2] for n in near])
-    span = away_x**2 + away_y**2
-    first = span.argmin(0)[None]
-    mine = np.take_along_axis(number, first, 0)[0]
-    mine_x = np.take_along_axis(away_x, first, 0)[0]
-    mine_y = np.take_along_axis(away_y, first, 0)[0]
-    joint_x, joint_y = away_x - mine_x, away_y - mine_y
-    length = np.sqrt(joint_x**2 + joint_y**2)
-    to_joint = ((away_x + mine_x) * 0.5 * joint_x + (away_y + mine_y) * 0.5 * joint_y) / np.maximum(length, 1e-6)
-    to_joint = np.where(number == mine, 99.0, to_joint)
-    closest = to_joint.argmin(0)[None]
-    other = np.take_along_axis(number, closest, 0)[0]
-    return mine, np.take_along_axis(to_joint, closest, 0)[0], other, -mine_x, -mine_y / flatness
+            away_x = X - dots_x[r, c]
+            away_y = Y - dots_y[r, c]
+            away_x -= METRES * np.round(away_x / METRES)
+            away_y -= METRES * np.round(away_y / METRES)
+            yield r * columns + c, away_x, away_y
+
+
+def broken_faces(columns, rows, lean, fall, bulge, are_scars):
+    """Broken stone: every cell is a leaning plane, a little curved, and the highest one shows, so
+    chunks meet in valleys and no face has an outline. are_scars: the lowest one shows instead, a
+    hollow with ridges around it, as where a flake came off. Gives the relief and the face."""
+    count = columns * rows
+    lean_x, lean_y = RNG.uniform(-lean, lean, count), RNG.uniform(-lean, lean * 0.5, count)
+    base = RNG.uniform(0.0, bulge, count)
+    highest = np.full((SIZE, SIZE), -99.0)
+    face = np.zeros((SIZE, SIZE), int)
+    for number, away_x, away_y in near_cells(columns, rows, 0.95):
+        plane = base[number] + lean_x[number] * away_x + lean_y[number] * away_y
+        plane -= fall * (away_x**2 * (columns / METRES) ** 2 + away_y**2 * (rows / METRES) ** 2)
+        above = plane > highest
+        highest = np.where(above, plane, highest)
+        face = np.where(above, number, face)
+    return (-highest if are_scars else highest), face
 
 
 def draw(number, low=0.0, high=1.0):
     """One number per cell, the same all over it."""
     return RNG.uniform(low, high, number.max() + 1)[number]
-
-
-def pair(mine, other, salt):
-    """One number per joint, the same on both sides of it."""
-    low, high = np.minimum(mine, other), np.maximum(mine, other)
-    return np.modf(np.abs(np.sin(low * 12.9898 + high * 78.233 + salt)) * 43758.5453)[0]
 
 
 def ramp(low, high, value):
@@ -94,42 +87,39 @@ def ramp(low, high, value):
 
 
 def carve():
-    flake, flake_edge, _, flake_x, flake_y = blocks(38, 46, 0.9, 0.9, 1.1)
-    crumb = blocks(110, 130, 0.9, 0.9, 1.0)[0]
-    bite = draw(flake) * 0.72 + draw(crumb) * 0.28
+    chips, chip = broken_faces(30, 22, 0.3, 0.075, 0.03, True)
+    medium, piece = broken_faces(12, 8, 0.3, 0.2, 0.12, True)
+    large, face = broken_faces(5, 3, 0.3, 0.5, 0.45, False)
+    bite = draw(chip)
+    # Some faces are clean, others broken small.
+    rough = ramp(0.35, 0.65, draw(face) * 0.6 + noise(150.0, 150.0) * 0.4)
+    height = large + medium * (0.45 + 0.55 * rough) + chips * (0.12 + 0.5 * rough)
 
-    big, big_edge, big_other, big_x, big_y = blocks(5, 7, 0.95, 0.7, 1.35)
-    big_edge = big_edge + (bite - 0.5) * 0.12
-    height = draw(big, 0.0, 0.3) + draw(big, -0.24, 0.24) * big_x + draw(big, -0.32, 0.1) * big_y
-    open_joint = pair(big, big_other, 3.0)
-    height -= 0.12 * (1.0 - np.clip(big_edge / 0.13, 0.0, 1.0))
-    height -= 0.22 * (1.0 - ramp(0.0, 0.03, big_edge - 0.03 * open_joint)) * (open_joint > 0.42)
+    # Beds: the wall steps back at a few heights, along a broken line, in stretches.
+    levels = (np.arange(6) + RNG.uniform(0.15, 0.85, 6)) / 6.0 * METRES
+    wander = (draw(face) - 0.5) * 0.7 + (draw(piece) - 0.5) * 0.24 + (bite - 0.5) * 0.09
+    for level in levels:
+        above = Y + wander - level
+        above -= METRES * np.round(above / METRES)
+        shown = ramp(0.42, 0.56, noise(170.0, 60.0))
+        height -= shown * 0.16 * ramp(-0.05, 0.02, above) * (1.0 - np.clip(above / 0.9, 0.0, 1.0))
+        height -= shown * 0.09 * np.exp(-((above - 0.02) / 0.025) ** 2)
 
-    small, small_edge, small_other, small_x, small_y = blocks(13, 15, 0.95, 0.8, 1.2)
-    small_edge = small_edge + (bite - 0.5) * 0.07
-    in_pieces = draw(big) > 0.3
-    height += in_pieces * (
-        draw(small, 0.0, 0.09) + draw(small, -0.2, 0.2) * small_x + draw(small, -0.24, 0.12) * small_y
-    )
-    joint = pair(small, small_other, 9.0)
-    height -= in_pieces * (joint > 0.35) * 0.035 * (1.0 - np.clip(small_edge / 0.05, 0.0, 1.0))
-    height -= in_pieces * (joint > 0.72) * 0.07 * (1.0 - ramp(0.0, 0.014, small_edge))
+    # Fissures: they run down the wall in short straight bits, open and close, and die out.
+    for start in (np.arange(4) + RNG.uniform(0.1, 0.9, 4)) / 4.0 * METRES:
+        path = start + (draw(face) - 0.5) * 0.9 + (draw(piece) - 0.5) * 0.3 + (bite - 0.5) * 0.09
+        away = X - path
+        away -= METRES * np.round(away / METRES)
+        length = ramp(0.5, 0.6, noise(200.0, 190.0))
+        height -= length * 0.2 * np.exp(-((away / (0.012 + 0.03 * length)) ** 2))
+        height -= length * 0.05 * np.where(away > 0.0, np.exp(-away / 0.35), 0.0)
 
-    # Beds: thin steps that cross a block and stop at its joint.
-    thick = draw(big, 0.2, 0.46)
-    bed = (Y % METRES + big_x * draw(big, -0.16, 0.16) + (bite - 0.5) * 0.035) / thick + draw(big, 0.0, 9.0)
-    climb = np.modf(bed)[0]
-    has_beds = draw(big) > 0.38
-    bed_out = np.modf(np.abs(np.sin(np.floor(bed) * 3.7 + big * 5.1)) * 991.7)[0]
-    height += has_beds * (0.035 * bed_out + 0.03 * climb - 0.05 * (1.0 - ramp(0.0, 0.1, climb)))
-
-    height += draw(flake, -0.1, 0.1) * flake_x + draw(flake, -0.12, 0.08) * flake_y
-    height += (noise(5.0, 7.0) - 0.5) * 0.012 + (noise(1.6, 2.2) - 0.5) * 0.004
-    return height, big, small, flake, bite
+    height += (noise(6.0, 9.0) - 0.5) * 0.014 + (noise(1.8, 2.4) - 0.5) * 0.004
+    return height, face, piece, chip
 
 
 def main():
-    height, big, small, flake, bite = carve()
+    height, face, piece, chip = carve()
     pixel = METRES / SIZE
     # A little rounding: broken stone, not cut metal.
     height = blur(height, 1.1)
@@ -140,7 +130,7 @@ def main():
 
     hollow = sum(np.clip((blur(height, s) - height) / d, 0.0, 1.0) for s, d in ((4, 0.03), (14, 0.08), (44, 0.2))) / 3.0
     edge = np.clip((height - blur(height, 5)) / 0.016, 0.0, 1.0) * ramp(0.42, 0.62, noise(26.0, 20.0))
-    tone = 0.5 + (draw(big) - 0.5) * 0.2 + (draw(small) - 0.5) * 0.13 + (draw(flake) - 0.5) * 0.07
+    tone = 0.5 + (draw(face) - 0.5) * 0.16 + (draw(piece) - 0.5) * 0.12 + (draw(chip) - 0.5) * 0.06
     tone += lean_y * 0.17 + (noise(5.0, 46.0) - 0.5) * 0.16 + (noise(3.0, 3.0) - 0.5) * 0.08
     tone += edge * 0.17 - hollow * 0.62
     moss = np.clip(blur(np.clip(lean_y, 0.0, 1.0), 3) * 1.5 + hollow * 0.8, 0.0, 1.0)

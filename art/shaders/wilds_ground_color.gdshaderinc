@@ -11,6 +11,8 @@
 #include "res://art/shaders/distant_haze.gdshaderinc"
 
 uniform sampler2D detail_noise : repeat_enable, filter_linear_mipmap;
+// A pele das falésias de perto (tools_src/bake_cliff_skin.py): r tom, g musgo, ba para onde a pedra pende.
+global uniform sampler2D cliff_detail : repeat_enable, filter_linear_mipmap_anisotropic;
 global uniform sampler2D ground_detail : repeat_enable, filter_linear_mipmap_anisotropic;
 // r = metros até a borda da pista (negativo dentro), g = metros do meio para o lado, b = metros desde
 // a boca da estrada; um texel por metro a partir do canto road_rect.xy, road_rect.zw texels.
@@ -442,30 +444,6 @@ vec4 cliff_facet(vec2 at) {
 }
 
 
-// A pele da rocha a poucos passos: camadas deitadas de grossura desigual, com a borda de cima gasta e a
-// reentrância embaixo, e fendas que descem e somem. x = claro e escuro, y = quanto a pedra pende para
-// cima ali, z = fundo de fenda, w = o que sobra do contorno das faces (quebrado, nunca um fio inteiro).
-vec4 cliff_skin(vec2 at) {
-	float broad = texture(detail_noise, at * vec2(0.043, 0.058) + vec2(0.2, 0.9)).r;
-	float ragged = texture(detail_noise, at * vec2(0.33, 0.21) + vec2(0.5, 0.1)).r;
-	float crumbs = texture(detail_noise, at * vec2(1.3, 0.9) + vec2(0.8, 0.3)).r;
-	float bed = at.y * 0.55 + at.x * 0.07 + (broad - 0.5) * 2.2 + (ragged - 0.5) * 0.5 + (crumbs - 0.5) * 0.1;
-	float dice = fract(sin(floor(bed) * 78.233) * 43758.5453);
-	float climb = fract(bed);
-	// Cada camada aparece só em trechos da parede.
-	float shown = smoothstep(0.34, 0.46, texture(detail_noise, vec2(at.x * 0.045 + dice * 7.0, dice * 3.0)).r);
-	float recess = (1.0 - smoothstep(0.03, 0.06 + 0.16 * dice, climb)) * shown;
-	float lip = smoothstep(0.66, 0.95, climb) * shown;
-	float split = texture(detail_noise, at * vec2(0.15, 0.03) + (ragged - 0.5) * 0.07 + vec2(0.37, 0.6)).r - 0.5;
-	float is_split = smoothstep(0.46, 0.62, texture(detail_noise, at * 0.027 + vec2(0.15, 0.55)).r);
-	float gap = (1.0 - smoothstep(0.003, 0.016, abs(split))) * is_split;
-	float hollow = max(recess * 0.75, gap);
-	float light = mix(0.88, 1.12, dice) * mix(0.86, 1.14, crumbs) * (1.0 + 0.24 * lip);
-
-	return vec4(light * (1.0 - 0.62 * hollow), lip * 0.7 - recess * 0.8, hollow, smoothstep(0.5, 0.66, ragged));
-}
-
-
 // Rocha íngreme: grandes faces talhadas de alto a baixo, quebradas em menores de perto e juntas em
 // maiores ao longe (nunca fica lisa nem vira ruído), sol nas que pendem para cima, sombra fria nas
 // outras, quina gasta clara e o alto do paredão mais claro. A conta é feita no plano em pé (z-y ou
@@ -479,34 +457,28 @@ vec3 cliff_color(
 	float layer = texture(detail_noise, vec2(at.x * 0.0035, at.y * 0.03 + warp * 0.12)).r;
 	float moss_noise = texture(detail_noise, at * 0.02 + vec2(0.71, 0.33)).r;
 	float grain = texture(detail_noise, at * vec2(0.37, 0.11)).r;
-	// A quina quebra em trechos curtos, sem régua e sem escorrer.
-	vec2 jag = vec2(texture(detail_noise, at * 0.13 + 0.4).r, texture(detail_noise, at * 0.13 + vec2(0.9, 0.2)).r) - 0.5;
-	vec2 bent = at + vec2(warp * 3.0, warp * 2.0) + jag * 1.6;
-	float small_share = 1.0 - smoothstep(45.0, 130.0, camera_distance);
+	vec2 bent = at + vec2(warp * 3.0, warp * 2.0);
+	// A poucos passos quem desenha a pedra é a textura esculpida: as faces de conta, com quina de régua,
+	// dão lugar a ela e ficam só como tom. A mesma, três vezes maior, quebra a repetição e vale mais longe.
+	float skin_share = 1.0 - smoothstep(30.0, 110.0, camera_distance);
+	vec4 skin = texture(cliff_detail, vec2(at.x, -at.y) / 8.0);
+	vec4 bulk = texture(cliff_detail, vec2(-at.x, -at.y) / 27.0 + vec2(0.37, 0.61));
+	vec2 carved = (skin.ba - 0.5) * 1.7 + (bulk.ba - 0.5) * vec2(-1.0, 1.0);
+	float small_share = (1.0 - smoothstep(45.0, 130.0, camera_distance)) * (1.0 - 0.85 * skin_share);
 	float middle_share = 1.0 - smoothstep(220.0, 700.0, camera_distance);
 	float large_share = smoothstep(60.0, 260.0, camera_distance);
 	vec4 middle = middle_share > 0.0 ? cliff_facet(bent * vec2(0.125, 0.058)) : vec4(0.0, 0.0, 0.5, 1.0);
 	vec4 small = small_share > 0.0 ? cliff_facet(bent * vec2(0.4, 0.21) + 11.0) : vec4(0.0, 0.0, 0.5, 1.0);
 	vec4 large = large_share > 0.0 ? cliff_facet(bent * vec2(0.034, 0.017) + 5.0) : vec4(0.0, 0.0, 0.5, 1.0);
-	// A poucos passos a face de 3 m ficava lisa e mole: lascas de um palmo e veios que descem por ela.
-	float chip_share = 1.0 - smoothstep(9.0, 30.0, camera_distance);
-	vec4 chip = chip_share > 0.0 ? cliff_facet(bent * vec2(1.15, 0.52) + 23.0) : vec4(0.0, 0.0, 0.5, 1.0);
-	float vein = chip_share > 0.0 ? texture(detail_noise, at * vec2(1.7, 0.21) + warp).r : 0.5;
-	vec2 tilt = middle.xy * middle_share + small.xy * 0.8 * small_share + large.xy * 0.75 * large_share
-			+ chip.xy * 0.45 * chip_share;
-	float tone = 0.5 + (middle.z - 0.5) * 0.5 * middle_share + (small.z - 0.5) * 0.42 * small_share
-			+ (large.z - 0.5) * 0.45 * large_share + (chip.z - 0.5) * 0.24 * chip_share + tilt.y * 0.24;
-	float skin_share = 1.0 - smoothstep(22.0, 75.0, camera_distance);
-	vec4 skin = skin_share > 0.0 ? cliff_skin(at) : vec4(1.0, 0.0, 0.0, 1.0);
-
-	tilt.y += skin.y * skin_share;
-
-	// Largura da quina e da fresta: de perto, a de um risco de pincel.
-	float line = mix(0.3, 1.0, smoothstep(4.0, 45.0, camera_distance));
+	vec2 tilt = middle.xy * middle_share * (1.0 - 0.75 * skin_share) + small.xy * 0.8 * small_share
+			+ large.xy * 0.75 * large_share + carved * skin_share;
+	float tone = 0.5 + (middle.z - 0.5) * 0.5 * middle_share * (1.0 - 0.6 * skin_share) + (small.z - 0.5) * 0.42 * small_share
+			+ (large.z - 0.5) * 0.45 * large_share + tilt.y * mix(0.24, 0.12, skin_share);
 	// A quina gasta pega luz: fina de perto, some antes de virar chuvisco.
-	float worn = (1.0 - smoothstep(0.0, 0.035 * line, middle.w)) * (1.0 - smoothstep(60.0, 160.0, camera_distance))
-			+ (1.0 - smoothstep(0.0, 0.03 * line, small.w)) * 0.25 * (1.0 - smoothstep(20.0, 50.0, camera_distance));
-	worn *= mix(1.0, skin.w * 0.8, skin_share);
+	float worn = (1.0 - smoothstep(0.0, 0.035, middle.w)) * (1.0 - smoothstep(60.0, 160.0, camera_distance))
+			+ (1.0 - smoothstep(0.0, 0.03, small.w)) * 0.25 * (1.0 - smoothstep(20.0, 50.0, camera_distance));
+
+	worn *= 1.0 - skin_share;
 
 	float moss = smoothstep(0.55, 0.63, moss_noise + (grain - 0.5) * 0.16 * small_share) * smoothstep(0.52, 0.68, up.y + 0.2 * tilt.y);
 	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.08, 0.92, tone));
@@ -514,18 +486,15 @@ vec3 cliff_color(
 	color *= mix(vec3(1.07, 1.0, 0.92), vec3(0.86, 0.93, 1.05), smoothstep(0.35, 0.65, layer));
 	color *= mix(1.0, 0.86 + 0.28 * grain, small_share);
 	// A fresta entre duas faces fica na sombra; a quina gasta, logo ao lado, pega a luz.
-	color *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.09 * line, small.w)) * small_share;
-	color *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.05, chip.w)) * chip_share;
-	color *= mix(1.0, mix(0.91, 1.07, smoothstep(0.3, 0.7, vein)), chip_share);
-	color *= mix(1.0, skin.x, skin_share);
+	color *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.09, small.w)) * small_share;
+	color *= mix(1.0, (0.08 + 1.84 * skin.r) * (0.55 + 0.9 * bulk.r), skin_share);
 	color = mix(color, cliff_top_color, clamp(worn * 0.38 + smoothstep(0.3, 0.75, up.y) * 0.3, 0.0, 0.6));
 	color = mix(color, meadow * 0.85, moss * 0.6 * middle_share);
 
-	// Musgo de parede: pega na borda das camadas e nas fendas, em manchas, e escorre um pouco.
-	float damp = smoothstep(0.5, 0.64, moss_noise * 0.7 + grain * 0.3);
-	float hold = clamp(max(skin.y * 1.6, skin.z * 0.7) + smoothstep(0.1, 0.7, tilt.y) * 0.5, 0.0, 1.0);
+	// Musgo de parede: o que a pedra segura (textura), em manchas largas.
+	float damp = smoothstep(0.42, 0.62, moss_noise);
 
-	color = mix(color, meadow * vec3(0.62, 0.6, 0.5), damp * hold * 0.75 * skin_share);
+	color = mix(color, meadow * vec3(0.62, 0.62, 0.5), clamp(skin.g + bulk.g * 0.6, 0.0, 1.0) * damp * 0.85 * skin_share);
 	lean = (is_facing_x ? vec3(0.0, tilt.y * 0.8, tilt.x) : vec3(tilt.x, tilt.y * 0.8, 0.0)) * cliff_relief;
 
 	return color;
