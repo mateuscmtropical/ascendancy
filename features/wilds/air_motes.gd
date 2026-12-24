@@ -25,6 +25,8 @@ const FIREFLY_GLOW: float = 8.0
 const FIREFLY_LIFT: float = 1.2
 ## Tempo fechado a partir do qual nada boia no ar.
 const STORM_LIMIT: float = 0.3
+## Menos que isto é nenhum: o emissor some, com o que ainda estava no ar.
+const NONE: float = 0.01
 
 @export var day_night: DayNightCycle
 
@@ -42,6 +44,9 @@ func _ready() -> void:
 		FIREFLY_SECONDS
 	)
 	_fireflies.position.y = FIREFLY_LIFT
+	# Já com a hora certa: os vaga-lumes nasciam todos no começo e, de dia, ficavam 7 s como clarões
+	# brancos no ar.
+	_process(0.0)
 
 
 func _process(_delta: float) -> void:
@@ -57,6 +62,8 @@ func _process(_delta: float) -> void:
 
 	_pollen.amount_ratio = day_amount
 	_fireflies.amount_ratio = 1.0 - day_amount
+	_pollen.visible = day_amount > NONE
+	_fireflies.visible = 1.0 - day_amount > NONE
 
 
 func _setup(
