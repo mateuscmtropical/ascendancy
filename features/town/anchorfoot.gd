@@ -105,6 +105,7 @@ var ground: Callable
 var bells: AnchorBells
 var door: Node3D
 var folk: AnchorFolk
+var guard: AnchorGuard
 var chests: Array[DungeonChest] = []
 var houses: Array[Node3D] = []
 
@@ -130,6 +131,11 @@ func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -
 	add_child(LampRow.new(_lamps, day_night))
 	folk = AnchorFolk.new(self, day_night, listener)
 	add_child(folk)
+
+	if listener != null:
+		guard = AnchorGuard.new(self, listener)
+		add_child(guard)
+
 	GorgeRocks.stand(AnchorRocks.rocks_on(ground), self)
 	add_child(AnchorDressing.new(self))
 
