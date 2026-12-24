@@ -54,7 +54,7 @@ const ROADSIDE_FROM: float = 38.0
 const ROADSIDE_TO: float = 138.0
 const DROP: float = 1.1
 const HOLD_AT: float = 6.3
-const LEAN_AT: float = 9.0
+const LEAN_AT: float = 7.4
 ## Postes de luz: z e lado da estrada.
 const POSTS: Array[Vector2] = [
 	Vector2(24.0, -1.0),
@@ -224,11 +224,18 @@ func _hold_roadside(side: float, z: float) -> void:
 	if is_nan(level) or absf(level - road.y) < DROP:
 		return
 
-	var is_above: bool = level > road.y
-	var away: float = HOLD_AT if is_above else LEAN_AT
-	var place: Vector3 = Vector3(road.x + side * away, maxf(level, road.y) - AnchorGround.LEVEL, z)
+	if level > road.y:
+		_raise(
+			"terrace", Vector3(road.x + side * HOLD_AT, level - AnchorGround.LEVEL, z), -90.0 * side
+		)
 
-	_raise("terrace" if is_above else "verge", place, -90.0 * side if is_above else 90.0 * side)
+		return
+
+	# O muro da beira desce com a estrada.
+	var edge: Vector3 = Vector3(road.x + side * LEAN_AT, road.y - AnchorGround.LEVEL, z)
+	var climb: float = AnchorGround.road_at(z + 1.0).y - AnchorGround.road_at(z - 1.0).y
+
+	_raise("verge", edge, 90.0 * side).rotate_object_local(Vector3.BACK, -side * atan2(climb, 2.0))
 
 
 ## A altura do patamar naquele ponto; NAN fora deles.

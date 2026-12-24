@@ -94,10 +94,10 @@ def smithy(mesh: Mesh) -> dict:
 
 def verge(mesh: Mesh) -> dict:
     """The same wall under the edge of the road: its walk is short, not to stand on the road."""
-    return terrace(mesh, (1.9,))
+    return terrace(mesh, ((1.25, 0.96),))
 
 
-def terrace(mesh: Mesh, slabs: tuple = (1.9, 4.2)) -> dict:
+def terrace(mesh: Mesh, slabs: tuple = ((1.9, 2.27), (4.2, 2.27))) -> dict:
     """What holds a terrace: 8 m of rough stone, its walk at the origin and the drop toward -y, with a low parapet."""
     half = TERRACE * 0.5
     face = Wall(mesh, (-half, 0.0, 0.0), (1, 0, 0), TERRACE, 0.1, bottom=-DEEP)
@@ -113,10 +113,10 @@ def terrace(mesh: Mesh, slabs: tuple = (1.9, 4.2)) -> dict:
     for number in range(4):
         x = -half + TERRACE * (number + 0.5) / 4
 
-        for y in slabs:
-            mesh.block("paving", (x, y, -0.2), (TERRACE / 4 - 0.03, 2.27, 0.44), mesh.tone(mesh.random.choice(ROCKY), 0.1), 0.04)
+        for y, deep in slabs:
+            mesh.block("paving", (x, y, -0.2), (TERRACE / 4 - 0.03, deep, 0.44), mesh.tone(mesh.random.choice(ROCKY), 0.1), 0.04)
 
-    back = slabs[-1] + 1.1
+    back = slabs[-1][0] + slabs[-1][1] * 0.5
     mesh.ground("Stone", [(-half, 0.6, 0.02), (half, 0.6, 0.02), (half, back, 0.02), (-half, back, 0.02)], [(0, 1, 2), (0, 2, 3)])
     mesh.solid_box((-half, 0.0, -DEEP), (half, 0.7, 0.9))
     h.vine(mesh, face, TERRACE * 0.7, -6.0, -0.2, 1.6, 160)

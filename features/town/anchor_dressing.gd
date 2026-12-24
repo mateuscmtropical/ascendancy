@@ -20,7 +20,7 @@ const TREES: Array[Array] = [
 	[&"umbrella_pine", -39.5, 77.0, 0.0, 0.9],
 	[&"umbrella_pine", 38.5, 80.0, 40.0, 0.95],
 	[&"umbrella_pine", -43.0, 96.0, 80.0, 1.0],
-	["res://art/town/trees/tree_bloom_2.gltf", 23.5, 41.0, 0.0, 0.55],
+	[&"fruit_tree", 23.5, 41.0, 0.0, 1.1],
 	[&"fruit_tree", -42.0, 114.0, 10.0, 1.1],
 	[&"fruit_tree", -41.0, 122.0, 130.0, 1.0],
 	[&"fruit_tree", -24.0, 92.0, 50.0, 1.05],

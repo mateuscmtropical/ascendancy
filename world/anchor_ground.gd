@@ -31,8 +31,8 @@ const ROAD: Array[Vector3] = [
 	Vector3(158.0, -10.0, 81.0),
 	Vector3(175.0, -15.0, 84.0),
 ]
-const ROAD_HALF: float = 5.6
-const ROAD_EDGE: float = 2.0
+const ROAD_HALF: float = 6.0
+const ROAD_EDGE: float = 1.6
 ## Onde o terreno do lado é mais alto, o barranco só começa atrás do muro que o segura.
 const ROAD_HELD: Vector2 = Vector2(7.6, 2.6)
 ## Nas pontas a estrada volta ao nível natural nestes metros.
