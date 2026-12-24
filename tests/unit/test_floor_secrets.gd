@@ -55,7 +55,7 @@ func test_once_a_week_goblins_come_to_glasshavens_gate_and_stop_at_the_stakes() 
 	assert_eq(siege.foes.size(), HavenSiege.WAVES[0].size())
 
 	for foe in siege.foes:
-		assert_gt(foe.pen.position.y, 3.9, "outside the stakes")
+		assert_gt(foe.pen.position.y, 7.9, "outside the stakes")
 
 	watch_signals(siege)
 
