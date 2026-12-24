@@ -3,7 +3,7 @@ extends Node3D
 ## para em cada ponto pedido, espera o mundo carregar e grava um print. Argumentos (depois de --):
 ## --shot-out=<png> --stops=<nome:x,z,altura,alvo x,alvo z,altura do alvo;...> (metros do mundo,
 ## alturas acima do chão; com --heights=world, do mundo) [--time=<0 a 1>]
-## [--wait=<segundos em cada parada>]. O herói fica escondido
+## [--wait=<segundos em cada parada>] [--rain=<0 a 1>]. O herói fica escondido
 ## embaixo da câmera: é por ele que bicho e gente acordam. Sai <png>_<nome>.png de cada uma.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -33,6 +33,11 @@ func _ready() -> void:
 
 func _run() -> void:
 	var output: String = _argument("--shot-out=", "user://tour.png").trim_suffix(".png")
+
+	var rain: float = float(_argument("--rain=", "0"))
+
+	if rain > 0.0:
+		_hub._world.storm.gather(rain)
 
 	for stop in _argument("--stops=", "").split(";", false):
 		var parts: PackedStringArray = stop.split(":")
