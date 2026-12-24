@@ -173,6 +173,8 @@ func _add(piece: StringName, parent: Node3D, spot: Vector3) -> MeshInstance3D:
 	if _meshes.is_empty():
 		var scene: Node = MODEL.instantiate()
 
+		TowerRoc.paint(scene)
+
 		for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			_meshes[StringName(part.name)] = part.mesh
 

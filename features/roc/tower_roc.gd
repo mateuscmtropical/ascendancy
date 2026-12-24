@@ -77,6 +77,8 @@ func _ready() -> void:
 	add_child(body)
 	_player = body.find_children("*", "AnimationPlayer", true, false)[0]
 
+	paint(body)
+
 	for clip in LOOPS:
 		_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 
@@ -103,6 +105,15 @@ func _ready() -> void:
 
 	global_position = towers[home].nest()
 	play(&"Perch")
+
+
+## A cor do corpo está nos vértices, e o importador não liga isso na primeira superfície.
+static func paint(body: Node) -> void:
+	for piece: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		for surface in piece.mesh.get_surface_count():
+			var look: BaseMaterial3D = piece.mesh.surface_get_material(surface)
+
+			look.vertex_color_use_as_albedo = true
 
 
 func _physics_process(delta: float) -> void:
