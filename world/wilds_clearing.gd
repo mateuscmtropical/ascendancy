@@ -121,8 +121,8 @@ func share_beyond_town(x: float, z: float) -> float:
 	return smoothstep(LAWN.x, LAWN.y, distance_to_town(x, z) + _wander(x, z))
 
 
-## Mistura a altura natural com `ground_height` conforme a distância até a pegada. trail_share: quanto
-## a estrada do andar aplaina o chão ali (0 na margem de um rio, que ela não pode rebaixar).
+## Mistura a altura natural com `ground_height` conforme a distância até a pegada. trail_share:
+## quanto a estrada do andar aplaina o chão ali (0 na margem de um rio, que ela não pode rebaixar).
 func blend_height(x: float, z: float, natural_height: float, trail_share: float = 1.0) -> float:
 	var share: float = smoothstep(0.0, blend_width * GROUND_RING, distance_to_footprint(x, z))
 	var trodden: float = natural_height
@@ -279,7 +279,12 @@ func _flora_distance(x: float, z: float) -> float:
 	if to_open <= 0.0:
 		return 0.0
 
-	return minf(distance_to_town(x, z) + _wander(x, z), to_open + OPEN_FLORA_ADVANCE)
+	var to_town: float = distance_to_town(x, z)
+
+	# Encostada na vila a conta é a de sempre: nada nasce antes da hora.
+	to_town += _wander(x, z) * smoothstep(FLORA_BUSH_START, FLORA_TREE_START, to_town)
+
+	return minf(to_town, to_open + OPEN_FLORA_ADVANCE)
 
 
 ## De -WANDER a WANDER, em curvas largas.

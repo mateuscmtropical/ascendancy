@@ -33,7 +33,8 @@ enum Layer {
 ## 14: os Arcos Longos até Eastwater, a garganta e o corte na serra (24/12).
 ## 17: a beira das estradas, limpa onde há um lugar (24/12).
 ## 18: falésias em degraus nas montanhas (24/12).
-const GENERATOR_VERSION: int = 18
+## 19: casas, lavouras e caminhos em volta da vila inicial, com o chão mais manso (24/12).
+const GENERATOR_VERSION: int = 19
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

@@ -104,7 +104,7 @@ const TREES: Array[Vector3] = [
 	Vector3(48.0, -146.0, 1.2),
 ]
 ## Mais árvores ao acaso, em tufos, nesta faixa de metros fora da vila.
-const COPSE_TRIES: int = 260
+const COPSE_TRIES: int = 420
 const COPSE_BAND: Vector2 = Vector2(9.0, 58.0)
 const TREE_KINDS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.BROADLEAF_ROUND,
@@ -315,5 +315,5 @@ func _plant_copses() -> void:
 		if walls.grow(COPSE_BAND.x).has_point(spot) or is_kept(spot.x, spot.y, 1.5):
 			continue
 
-		if sin(spot.x * 0.061 + 1.0) + cos(spot.y * 0.057 + spot.x * 0.02) > 0.35:
+		if sin(spot.x * 0.061 + 1.0) + cos(spot.y * 0.057 + spot.x * 0.02) > 0.1:
 			layout.plant_free(TREE_KINDS[kind], spot, size, 2.6)

@@ -173,7 +173,7 @@ func _count_transforms_on_road(chunk: WildsChunk, transforms: PackedFloat32Array
 		var world_x: float = corner.x + transforms[base + WildsFlora.ORIGIN_X]
 		var world_z: float = corner.z + transforms[base + WildsFlora.ORIGIN_Z]
 
-		hits += int(_terrain.is_road_at(world_x, world_z))
+		hits += int(_terrain.clearing.is_road(world_x, world_z))
 
 	return hits
 
@@ -186,7 +186,7 @@ func _count_obstacles_on_road(chunk: WildsChunk) -> int:
 		var world_x: float = corner.x + obstacle.x
 		var world_z: float = corner.z + obstacle.z
 
-		hits += int(_terrain.is_road_at(world_x, world_z))
+		hits += int(_terrain.clearing.is_road(world_x, world_z))
 
 	return hits
 
