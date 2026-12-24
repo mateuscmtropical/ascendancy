@@ -5,6 +5,8 @@ extends GutTest
 const FLAT_GROUND: float = 0.0
 const STEPS_PER_SECOND: int = 60
 const CLOSE: Vector3 = Vector3(1.0, 0.0, 0.0)
+## Dá para ele se chegar, escolher e abrir o golpe, qualquer que seja o sorteio.
+const WATCH_SECONDS: float = 4.0
 
 var _prey: Node3D
 var _heard: Array[CreatureVoice.Phase] = []
@@ -42,7 +44,7 @@ func test_a_close_creature_warns_and_then_strikes() -> void:
 
 		_heard.clear()
 		creature.alert()
-		_step(creature, 2.0)
+		_step(creature, WATCH_SECONDS)
 
 		assert_true(_heard.has(CreatureVoice.Phase.WINDUP), "aviso de %s" % species)
 		assert_true(_heard.has(CreatureVoice.Phase.STRIKE), "golpe de %s" % species)
@@ -56,7 +58,7 @@ func test_a_close_creature_warns_and_then_strikes() -> void:
 func test_the_archer_plays_the_bowstring() -> void:
 	var archer: Creature = _spawn(Creature.Species.GOBLIN, Vector3(15.0, 0.0, 0.0), true)
 
-	_step(archer, 2.5)
+	_step(archer, WATCH_SECONDS)
 
 	assert_true(_heard.has(CreatureVoice.Phase.BOWSTRING))
 

@@ -124,6 +124,12 @@ func _freeze_at(creature: Creature, move: StringName, second: float) -> void:
 		player.active = true
 
 	creature._mood = Creature.Mood.HUNT
+
+	# O espantalho larga o disfarce sozinho quando o quadro roda, e cortaria o golpe.
+	if creature._body._model is ThresherModel:
+		(creature._body._model as ThresherModel)._wake()
+		creature._body._model.set_process(false)
+
 	artist._begin(move)
 	artist._pace = artist._moves[move].get("pace", 1.0)
 	artist._hold_at = INF
