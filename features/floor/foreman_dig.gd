@@ -21,7 +21,7 @@ const CHEST_KIT: String = "res://art/dungeons/castle_kit.glb"
 const DIG_SOUND: AudioStream = preload("res://art/audio/knight/knight_slam.tres")
 ## [peça do kit da mina, lugar, giro em y e inclinação em z (graus)]
 const PIECES: Array[Array] = [
-	["chain_sliver", Vector3(-1.9, -0.12, -1.9), 35.0, 0.0],
+	["chain_sliver", Vector3(-1.9, -1.45, -1.9), 35.0, 0.0],
 	["lantern_pole", Vector3(1.9, 0.0, -1.5), 200.0, 5.0],
 	["picks", Vector3(-1.7, 0.0, 1.5), 120.0, 0.0],
 	["cradle_wreck", Vector3(3.4, 0.0, 1.9), 65.0, 0.0],
