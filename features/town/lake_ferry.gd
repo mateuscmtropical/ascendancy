@@ -7,6 +7,7 @@ extends AnimatableBody3D
 
 signal arrived(side: int)
 
+## Velocidade no meio da água.
 const SPEED: float = 6.5
 ## Metros em que ela ganha e perde velocidade, e a menor que tem encostando.
 const EASE: float = 22.0
@@ -22,6 +23,12 @@ const LEAN: float = 0.012
 var stops: Array[Vector3] = []
 var side: int = 0
 var is_moving: bool = false
+var speed: float = SPEED
+var deck: Vector3 = ABOARD
+## Quanto o caminho cai no meio, como um cabo com peso (na água, nada).
+var sag: float = 0.0
+## Giro da peça em volta do rumo.
+var facing: float = 0.0
 
 var _listener: Node3D
 var _travelled: float = 0.0
@@ -47,12 +54,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		_wait(delta)
 
-	var spot: Vector3 = stops[0].move_toward(stops[1], _travelled)
+	var spot: Vector3 = spot_at(_travelled / length())
 	var swing: float = sin(_clock * BOB.y)
 	var way: Vector3 = stops[1] - stops[0]
 
 	global_transform = Transform3D(
-		Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.BACK, LEAN * swing),
+		Basis(Vector3.UP, atan2(way.x, way.z) + facing) * Basis(Vector3.BACK, LEAN * swing),
 		spot + Vector3.UP * BOB.x * sin(_clock * BOB.y * 1.7)
 	)
 
@@ -66,13 +73,16 @@ func call_to(from: int) -> void:
 func is_aboard(who: Node3D) -> bool:
 	var here: Vector3 = to_local(who.global_position)
 
-	return (
-		absf(here.x) < ABOARD.x and absf(here.z) < ABOARD.z and here.y > 0.0 and here.y < ABOARD.y
-	)
+	return absf(here.x) < deck.x and absf(here.z) < deck.z and here.y > -0.1 and here.y < deck.y
 
 
 func length() -> float:
 	return stops[0].distance_to(stops[1])
+
+
+## Onde ela está a essa parte do caminho.
+func spot_at(share: float) -> Vector3:
+	return stops[0].lerp(stops[1], share) + Vector3.DOWN * sag * 4.0 * share * (1.0 - share)
 
 
 func _wait(delta: float) -> void:
@@ -95,7 +105,7 @@ func _cast_off() -> void:
 func _sail(delta: float) -> void:
 	var goal: float = length() * side
 	var to_end: float = minf(_travelled, length() - _travelled)
-	var pace: float = lerpf(SLOWEST, SPEED, sqrt(clampf(to_end / EASE, 0.0, 1.0)))
+	var pace: float = lerpf(SLOWEST, speed, sqrt(clampf(to_end / EASE, 0.0, 1.0)))
 
 	_travelled = move_toward(_travelled, goal, pace * delta)
 
