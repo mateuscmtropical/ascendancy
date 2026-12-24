@@ -49,6 +49,7 @@ var body: BarrowBody = BarrowBody.new()
 var basket: BarrowBasket = BarrowBasket.new()
 var fair: BarrowFair = BarrowFair.new()
 var raid: BarrowRaid = BarrowRaid.new()
+var stowaway: BarrowStowaway = BarrowStowaway.new()
 var rhyme: BarrowRhyme = BarrowRhyme.new()
 var door: BarrowDoor = BarrowDoor.new(rhyme)
 
@@ -72,6 +73,7 @@ func _init(trails: WildsTrails, day_seconds: float) -> void:
 	body.hull.add_child(BarrowGreens.new())
 	body.hull.add_child(fair)
 	body.hull.add_child(door)
+	body.hull.add_child(stowaway)
 	fair.harden(body.hull)
 	body.hull.struck.connect(feel_blow)
 	raid.hull = body.hull
@@ -149,6 +151,8 @@ func _move(delta: float) -> void:
 		_make_room(delta)
 		_feel_steps(pace)
 		fair.follow(delta, _away(), moment)
+		stowaway.follow(_is_night(), int(clock.call() / timetable.day_seconds))
+		stowaway.visible = fair.visible
 		raid.follow(delta, moment, pace, _is_night(), listener != null and is_aboard(here))
 
 
@@ -245,13 +249,14 @@ func feel_blow(energy: float) -> void:
 	groan.unit_size = 30.0
 
 
-## De noite ela responde ao elo tocado no Grande Lago (LinkClimb). De tão longe não se ouviria: o
+## De noite ela responde ao elo tocado no Grande Lago (LinkClimb); ao chamado da companheira
+## (LakeSleeper, is_kin), a qualquer hora. De tão longe não se ouviria: o
 ## som sai do lado em que ela está, perto o bastante do jogador.
-func answer() -> void:
+func answer(is_kin: bool = false) -> void:
 	var toward: Vector3
 	var call: AudioStreamPlayer3D
 
-	if listener == null or not _is_night():
+	if listener == null or not (is_kin or _is_night()):
 		return
 
 	toward = body.head().global_position - listener.global_position

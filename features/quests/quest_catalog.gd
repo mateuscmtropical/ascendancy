@@ -10,9 +10,10 @@ extends RefCounted
 ## `gate`, da porta de Eastwater) ou um que o hub
 ## põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
-## a missão fica muda e só mostra o texto.
+## a missão fica muda e só mostra o texto. Com `item`, conta o que há na bolsa e a entrega leva; com
+## `craft`, a entrega ensina o ferreiro a reforçar arma (Temper).
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER, TOLL }
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER, TOLL, IRON }
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -264,6 +265,37 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			Line.WAITING: "Still barred? Then the turnips and I will sit here and age together.",
 			Line.DONE:
 			"No bar, no bandits, only road! Here. That is a year of tolls I will not be paying.",
+		},
+	},
+	Quest.IRON:
+	{
+		"giver": "Hild the Striker",
+		"voice": "striker",
+		"body": "adventurer_female",
+		"spot": Vector3(-88.0, 0.0, -73.5),
+		"facing": 20.0,
+		"title": "Iron from the Sky",
+		"goal": "Bring three splinters of chain iron: they fall from the great chain",
+		"species": [],
+		"item": &"chain_iron",
+		"count": 3,
+		"coins": 120,
+		"xp": 220.0,
+		"craft": true,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"Hear it groan at night? When the great chain groans, it sheds. A light comes down "
+				+ "by the road, and there is iron under it no fire of ours ever made. Bring me "
+				+ "three splinters. Be quick, the linkmites eat it. I want to try something."
+			),
+			Line.WAITING: "Follow the falling light. Or crack open whatever got there first.",
+			Line.DONE:
+			(
+				"Look at it drink the heat! It folds into plain steel like butter. Bring your "
+				+ "blade and more of this to the counter: we temper weapons now."
+			),
 		},
 	},
 }

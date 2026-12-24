@@ -2,7 +2,7 @@ extends Node3D
 ## Voo de conferência do andar inteiro dentro do jogo de verdade (vila, relevo, bichos e gente):
 ## para em cada ponto pedido, espera o mundo carregar e grava um print. Argumentos (depois de --):
 ## --shot-out=<png> --stops=<nome:x,z,altura,alvo x,alvo z,altura do alvo;...> (metros do mundo,
-## alturas acima do chão; com --heights=world, do mundo) [--time=<0 a 1>]
+## alturas acima do chão; com --heights=world, do mundo) [--time=<0 a 1>] [--day=<dia do jogo>]
 ## [--wait=<segundos em cada parada>] [--rain=<0 a 1>]. O herói fica escondido
 ## embaixo da câmera: é por ele que bicho e gente acordam. Sai <png>_<nome>.png de cada uma.
 
@@ -14,6 +14,7 @@ const DEFAULT_TIME: float = 0.2
 
 @onready var _hub: Hub = $Hub
 @onready var _camera: Camera3D = $Camera
+@onready var _day_night: DayNightCycle = $Hub/DayNight
 
 
 func _ready() -> void:
@@ -21,7 +22,8 @@ func _ready() -> void:
 	_hub.show_scenery()
 	_hub.set_time_of_day(float(_argument("--time=", str(DEFAULT_TIME))))
 	# O relógio parado: o voo inteiro sai na mesma luz.
-	(_hub.get_node("DayNight") as DayNightCycle).time_scale = 0.0
+	_day_night.time_scale = 0.0
+	_day_night.game_seconds += float(_argument("--day=", "0")) * _day_night.cycle_seconds()
 
 	for layer in _hub.get_node("Player").find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).hide()

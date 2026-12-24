@@ -183,3 +183,27 @@ func test_the_three_fires_count_one_by_one() -> void:
 	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.ACTIVE)
 	_log.achieve(QuestCatalog.Quest.FIRES)
 	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.READY)
+
+
+func test_the_iron_quest_counts_the_bag_takes_the_iron_and_teaches_the_smith() -> void:
+	var iron: QuestCatalog.Quest = QuestCatalog.Quest.IRON
+	var bag: Inventory = _player.get_node(^"Inventory")
+	var kept_path: String = BossLedger.path
+
+	BossLedger.path = "user://test_iron_quest.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+	_log.watch(bag)
+	bag.add_item(Temper.IRON, 1)
+	_log.accept(iron)
+	assert_eq(_log.progress_of(iron), 1, "what is already in the bag counts")
+	bag.add_item(Temper.IRON, 3)
+	assert_eq(_log.state_of(iron), QuestLog.State.READY)
+	bag.remove_item(Temper.IRON, 2)
+	assert_eq(_log.state_of(iron), QuestLog.State.ACTIVE, "sold in the meantime")
+	bag.add_item(Temper.IRON, 2)
+	assert_false(Temper.is_known())
+	_log.turn_in(iron)
+	assert_eq(bag.count_of(Temper.IRON), 1, "three stay with the smith")
+	assert_true(Temper.is_known())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+	BossLedger.path = kept_path

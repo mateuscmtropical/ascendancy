@@ -104,7 +104,7 @@ func test_the_basket_goes_down_and_can_then_be_called_from_below() -> void:
 func test_the_struck_link_wakes_the_lake_and_the_barrow_is_asked_to_answer() -> void:
 	var asked: Array[bool] = []
 
-	_lake.answer = func() -> void: asked.append(true)
+	_lake.answer = func(_is_kin: bool) -> void: asked.append(true)
 	_body.global_position = _lake.sleeper.to_global(Vector3(0.0, 40.0, -20.0))
 	_lake.climb.strike()
 	assert_true(_lake.climb.hammer.is_used)
