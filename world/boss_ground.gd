@@ -144,6 +144,8 @@ static func _read() -> Array[Site]:
 	for ground in LinkTowers.grounds():
 		found.append(Site.new(ground))
 
+	found.append(Site.new(ForemanSpot.ground()))
+
 	return found
 
 

@@ -29,6 +29,8 @@ const CEILING: float = 9.0
 ## Segundos mínimos entre duas punições de cura (dois goles seguidos não são duas punições).
 ## Número do Claude.
 const PUNISH_GAP: float = 4.0
+## A notícia do catálogo (news) depois do prêmio na tela.
+const NEWS_AFTER: float = 4.5
 const MUSIC: AudioStream = preload("res://art/audio/music/temas/sword_of_the_sky_empire.ogg")
 
 var boss_id: StringName
@@ -223,6 +225,12 @@ func _on_boss_died(_boss: Creature) -> void:
 		given.append_array(_leave_spoils(inventory))
 
 	_bar.announce_defeat(given)
+
+	if BossCatalog.of(boss_id).has("news"):
+		get_tree().create_timer(NEWS_AFTER).timeout.connect(
+			tell.bind(BossCatalog.of(boss_id)["news"])
+		)
+
 	won.emit()
 
 

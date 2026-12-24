@@ -28,7 +28,8 @@ extends RefCounted
 ## tem corpo de bandido (BossOutfit);
 ## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
 ## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
-## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; fora do
+## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; news,
+## o que a tela diz depois; fora do
 ## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase
 ## -> golpes numa corrente) e phase_shares (a vida em que começa cada fase depois da primeira):
 ## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
@@ -243,6 +244,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"phases": 2,
 		"pause": Vector2(0.35, 0.8),
 		"prize": &"foremans_maul",
+		"news": "On him, a map of the hill. East of it, an X",
 		"moves": ForemanMoves.MOVES,
 	},
 }
