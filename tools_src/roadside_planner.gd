@@ -26,6 +26,7 @@ const TOWNS: Array[WildsPlace.Kind] = [
 ]
 const MILE: float = 500.0
 const BANNER_EVERY: float = 260.0
+const FLAGS: Array[StringName] = [&"road_banner", &"barrow_pole"]
 const POLE_EVERY: float = 88.0
 const RICK_EVERY: float = 210.0
 ## Estrada e quantos arcos.
@@ -212,7 +213,10 @@ func _put_beside(line: RoadLine, travelled: float, kind: StringName, side: float
 				< MOST_OFF_LEVEL
 			)
 		):
-			_put(kind, spot, spot.direction_to(line.point_at(travelled)))
+			var to_road: Vector2 = spot.direction_to(line.point_at(travelled))
+
+			# O pano abre por cima da beira, de cara para quem vem pela estrada.
+			_put(kind, spot, Vector2(-to_road.y, to_road.x) if kind in FLAGS else to_road)
 
 			return true
 
