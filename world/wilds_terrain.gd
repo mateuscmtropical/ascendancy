@@ -99,6 +99,9 @@ func _init(
 	if clearing != null and clearing.outskirts != null:
 		_house_levels = clearing.outskirts.measure_levels(height_at)
 
+	if has_arches:
+		AlmosteadGround.settle(height_at)
+
 
 ## Altura final do chão (com rio, lago e clareira aplicados), em metros.
 func height_at(x: float, z: float) -> float:
@@ -137,9 +140,12 @@ func raw_height(x: float, z: float) -> float:
 	return _with_places(x, z, ground) if has_arches else ground
 
 
-## O chão mudado pelos lugares do andar 1: os Arcos Longos, a Âncora e os lugares de chefe.
+## O chão mudado pelos lugares do andar 1: os Arcos Longos, a Âncora, as aldeias dos slimes e os
+## lugares de chefe.
 static func _with_places(x: float, z: float, ground: float) -> float:
-	return BossGround.shaped(x, z, AnchorGround.shaped(x, z, ArchesGround.shaped(x, z, ground)))
+	var walked: float = AlmosteadGround.shaped(x, z, ArchesGround.shaped(x, z, ground))
+
+	return BossGround.shaped(x, z, AnchorGround.shaped(x, z, walked))
 
 
 ## Relevo liso: o continente e o maciço das montanhas, sem morrinho nem crista.
@@ -293,6 +299,7 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 		or (great_lake != null and WildsGreatLake.is_kept(x, z, margin))
 		or BossGround.is_kept(x, z, margin)
 		or OathRow.is_kept(x, z, margin)
+		or AlmosteadGround.is_kept(x, z, margin)
 	)
 
 

@@ -35,8 +35,9 @@ enum Layer {
 ## 18: falésias em degraus nas montanhas (24/12).
 ## 19: casas, lavouras e caminhos em volta da vila inicial, com o chão mais manso (24/12).
 ## 20: lagoas com enseadas e clareiras de terra na relva (24/12).
-## 21: pedras soltas em grupos, árvores de copa em camadas e morros mais altos no campo (24/12).
-const GENERATOR_VERSION: int = 21
+## 22: as aldeias dos slimes grandes, com a clareira e a trilha de cada uma (24/12).
+## 23: pedras soltas em grupos, árvores de copa em camadas e morros mais altos no campo (24/12).
+const GENERATOR_VERSION: int = 23
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

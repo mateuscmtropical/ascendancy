@@ -35,7 +35,7 @@ const SLOPE_LINES: int = 7
 ## Alturas do mundo antes dos lugares, em pontos longe deles (sem vila): não podem mudar. O segundo
 ## desceu de 57 m quando a margem do rio deixou de acabar em paredão (GENERATOR_VERSION 7),
 ## e fica na beira de uma lagoa que ganhou enseadas (GENERATOR_VERSION 20). Os morros do campo
-## cresceram na 21 (WildsSwell).
+## cresceram na 23 (WildsSwell).
 const OLD_HEIGHTS: Dictionary[Vector2, float] = {
 	Vector2(300.0, 250.0): 23.295615,
 	Vector2(-900.0, 700.0): 38.863255,

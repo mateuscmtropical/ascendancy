@@ -3,7 +3,7 @@ extends Node3D
 ## Onde moram os bichos de luta do primeiro andar (o resto do mapa, CreatureWildSites): anéis em
 ## volta da vila, medidos da borda dela
 ## (WildsClearing.distance_to_footprint), do javali perto das lavouras ao goblin 2 no fim (bandos
-## de slime além do mais perto levam um slime forte de líder; goblins comuns e bandidos ficam entre
+## de slime sem o slime grande, que mora longe das cidades; goblins comuns e bandidos ficam entre
 ## os lobos e os acampamentos de goblin 2). Cada lugar guarda um bando: nasce quando o jogador
 ## chega a WAKE_DISTANCE, some quando passa de SLEEP_DISTANCE e, morto inteiro, só volta
 ## RESPAWN_SECONDS depois, com o jogador a RESPAWN_MIN_DISTANCE ou mais. Nunca mais que MAX_ALIVE

@@ -190,6 +190,29 @@ Lista completa na §9.1.
 ### 6.9 The Anchor (sudeste): a chave
 Anchorfoot e a Anchor Wall: lista completa na §9.2. Atrás dela, a cidadela do Rei Goblin.
 
+### 6.10 Almostead: as aldeias dos slimes grandes (mata, longe de tudo) — montadas em 24/12
+
+Pedido do dono: o slime grande não mora perto das cidades, tem comunidades, e slime caça lobo e
+javali. São cinco (`world/almostead_ground.gd`), todas a mais de 1,4 km de qualquer cidade ou vila:
+
+| Onde | Perto de |
+|---|---|
+| (-3390, -1050) | o poço de Mire, na serra oeste |
+| (-150, 2910) | a margem norte do Grande Lago |
+| (3930, 150) | entre o East Post e o forte |
+| (990, -2850) | a mata ao norte do Middle Post |
+| (1290, 1650) | a sudeste da vila inicial, a mais perto dela (2 km) |
+
+- **A ideia:** engoliram gente um dia e guardaram a forma. Fazem o que viram pela janela: casas que
+  são só a cara de uma casa, com porta de verdade colada na frente; mesa posta com pedra no prato;
+  varal de couro de lobo e javali; placa com quase letras. No meio, a manilha da Corrente que
+  enferruja na água: é dali que slime nasce, e é ferro que eles procuram no sangue da caça.
+- **Como se acha:** uma trilha sai da estrada, com um aviso de gente na entrada. Na beira da mata há
+  o esconderijo de quem vigia, com um caderno; cada um conta um pedaço.
+- **Quem mora:** quatro grandes e cinco pequenos, que não saem da clareira. Num raio de 420 m há lobo,
+  javali e bando de slime com um grande à frente. À volta da vila inicial nenhum bando leva o grande.
+- **O achado:** o baú de quem não voltou, atrás da casa alta.
+
 ## 7. Bichos novos
 
 Cada um com ficha completa: onde, como se lê, o que faz, como se vence, o que deixa. Andar 1: poucos golpes, avisados.
