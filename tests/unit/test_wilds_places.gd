@@ -266,7 +266,16 @@ func test_places_stand_off_the_border_the_lake_the_village_and_each_other() -> v
 		assert_eq(WildsTerrain.edge_share(corner.x, corner.y), 0.0, "%s off the range" % place.name)
 		assert_false(clear.grow(WildsClearing.HUB_BLEND_WIDTH).intersects(village), place.name)
 		assert_eq(others.size(), 0, "%s overlaps another place" % place.name)
-		assert_eq(lake.water_level(place.center), WildsRivers.NO_WATER, place.name)
+
+		# O templo fica na ilha do lago: o que vale ali é o chão estar acima da água.
+		if place.boss_id == &"mini_island":
+			assert_gt(
+				_terrain.height_at(place.center.x, place.center.y),
+				lake.water_level(place.center) + 1.0,
+				place.name
+			)
+		else:
+			assert_eq(lake.water_level(place.center), WildsRivers.NO_WATER, place.name)
 
 
 func test_a_chunk_away_from_every_core_builds_no_piece() -> void:

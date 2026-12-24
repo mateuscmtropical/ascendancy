@@ -17,8 +17,8 @@ const UP_THE_SHAFT: Array[Vector2] = [
 	Vector2(22.4, 61.8),
 	Vector2(14, 65),
 	Vector2(6.2, 62),
-	Vector2(3.4, 54.6),
-	Vector2(-4, 56.6),
+	Vector2(2.8, 54.0),
+	Vector2(-4, 56.5),
 	Vector2(-10.6, 61.6),
 	Vector2(-13.8, 68),
 	Vector2(-14, 80)

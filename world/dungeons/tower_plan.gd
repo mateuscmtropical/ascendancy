@@ -49,8 +49,8 @@ const CAVE: Dictionary = {
 	{
 		"damp": 0.15,
 		"wall_tint": Color(0.78, 0.74, 0.7),
-		"floor_dark_color": Color(0.11, 0.09, 0.07),
-		"floor_light_color": Color(0.31, 0.26, 0.2),
+		"floor_dark_color": Color(0.15, 0.125, 0.1),
+		"floor_light_color": Color(0.4, 0.34, 0.27),
 	},
 	"air": [AABB(Vector3(-36.0, -4.0, 4.0), Vector3(74.0, 44.0, 108.0))],
 	"dark": [Color(0.46, 0.44, 0.48), 0.58],
