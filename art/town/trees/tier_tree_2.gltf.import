@@ -3,10 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
+uid="uid://bhjafcfxricb2"
+path="res://.godot/imported/tier_tree_2.gltf-d48849f6dba15e4550d8d62b8afd16d2.scn"
 
 [deps]
 
 source_file="res://art/town/trees/tier_tree_2.gltf"
+dest_files=["res://.godot/imported/tier_tree_2.gltf-d48849f6dba15e4550d8d62b8afd16d2.scn"]
 
 [params]
 
