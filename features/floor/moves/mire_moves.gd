@@ -29,7 +29,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"bog_hammer":
 	{
-		"strikes": [Vector4(1.3, 42.0, 4.6, 46.0)],
+		"strikes": [Vector4(1.3, 60.0, 4.6, 46.0)],
 		"steps": [Vector3(1.08, 1.3, 1.6)],
 		"recover": 2.4,
 		"range": Vector2(0.0, 4.8),

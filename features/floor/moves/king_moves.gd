@@ -35,9 +35,10 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"weight": 0.35,
 		"then": {2: [&"held_chop"]},
 	},
+	# O mais forte dos golpes do andar (a ordem de força é do dono), e o que mais avisa.
 	&"held_chop":
 	{
-		"strikes": [Vector4(1.6, 64.0, 3.6, 50.0)],
+		"strikes": [Vector4(1.6, 100.0, 3.6, 50.0)],
 		"steps": [Vector3(1.42, 1.6, 1.8)],
 		"recover": 2.5,
 		"range": Vector2(0.0, 4.6),

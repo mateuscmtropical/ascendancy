@@ -200,11 +200,12 @@ encontra solta, e "Restaurar mundo" a finca. O que acorda a ilha do Grande Lago 
 - **Volta inteira**: responde a quem roda para as costas dele. Vermelha: só se rola.
 - **Correntes de golpes**: dois na primeira fase, até três na segunda, sorteadas; antes elas estavam escritas
   e nunca saíam (faltava `chain`).
-- O golpe segurado tirava 100; agora 64. O salto, 54 → 42. A dificuldade vem de ler, não de um erro só.
+- O golpe segurado continua o mais forte do andar (100, ordem de força do dono) e é o que mais avisa. Os
+  outros caíram: combo 28/34 → 24/30, salto 54 → 42, corrida 46 → 40, rugido 26 → 22.
 
 ### O Mire que muda de forma (24/12)
 
-Vida 1600 → 2700 e cada golpe mais fraco (martelo 64 → 42): a luta era curta e cada erro custava demais.
+Vida 1600 → 2700 e quase todo golpe mais fraco (chicote 18/20 → 15/17, baque 34 → 28): a luta era curta e cada erro custava demais.
 
 - **Mergulho** (`features/floor/bog_dive.gd`): vira poça, corre para baixo do herói com as espadas de fora,
   para, e o anel mostra onde vai dar o bote, 0,8 s depois. Fica esparramado 2,5 s.
