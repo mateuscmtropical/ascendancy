@@ -106,6 +106,29 @@ func test_the_ferry_carries_the_hero_across_and_waits_for_him_to_leave() -> void
 	assert_eq(ferry.side, 0)
 
 
+func test_a_body_standing_on_the_deck_is_carried_by_the_physics() -> void:
+	var ferry: LakeFerry = _lake.ferry
+	var body: CharacterBody3D = CharacterBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+
+	shape.shape = CapsuleShape3D.new()
+	shape.position.y = 1.0
+	body.add_child(shape)
+	add_child_autofree(body)
+	body.global_position = ferry.to_global(Vector3(0.6, 0.8, 0.5))
+	_lake.bells[1].used.emit()
+	assert_true(ferry.is_moving)
+
+	for frame in 480:
+		await get_tree().physics_frame
+		body.velocity = Vector3(0.0, body.velocity.y - 9.8 / 60.0, 0.0)
+		body.move_and_slide()
+
+	assert_gt(ferry.global_position.distance_to(ferry.stops[0]), 3.0, "well on its way")
+	assert_true(ferry.is_aboard(body), "%s" % ferry.to_local(body.global_position))
+	assert_almost_eq(ferry.to_local(body.global_position).z, 0.5, 0.8)
+
+
 func test_one_walks_from_the_shore_to_the_deck_of_the_ferry() -> void:
 	var jetty: Vector4 = DrownedLink.NORTH
 	var berth: Vector3 = DrownedLink.berth_of(jetty)
