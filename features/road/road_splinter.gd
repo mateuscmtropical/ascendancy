@@ -113,8 +113,12 @@ func _take() -> void:
 	bag.pick_up(ITEM, COUNT)
 	_splinter.queue_free()
 	create_tween().tween_property(_lamp, "light_energy", 0.0, 1.2)
-	create_tween().tween_property(_beam.material_override, "shader_parameter/strength", 0.0, 1.2)
+	create_tween().tween_method(_set_beam, 1.0, 0.0, 1.2)
 	_decide(RoadCalendar.TAKEN)
+
+
+func _set_beam(strength: float) -> void:
+	(_beam.material_override as ShaderMaterial).set_shader_parameter("strength", strength)
 
 
 func _make_beam() -> void:
