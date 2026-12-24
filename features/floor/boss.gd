@@ -66,6 +66,7 @@ var _strikes_done: int = 0
 var _open_seconds: float = 0.0
 var _pause: float = 0.0
 var _steps: BossSteps = BossSteps.new()
+var _tempo: BossTempo = BossTempo.new()
 ## Acertos deste golpe cuja lâmina já soou.
 var _cuts_heard: int = 0
 ## A arma nas mãos (arms no BossCatalog, draws no golpe); vazia em quem só tem uma.
@@ -127,11 +128,16 @@ func _ready() -> void:
 	_boss_body().rest(WAITING_CLIP)
 
 
+## Os golpes dele são os do BossCatalog.
+func _arts() -> Dictionary:
+	return {}
+
+
 func _physics_process(delta: float) -> void:
 	var act: Callable = _act_by_state[_state]
 
 	_seconds += delta
-	_clock += delta
+	_clock += _beat(delta) if _state == State.MOVE else delta
 	_pause = maxf(_pause - delta, 0.0)
 
 	if is_fighting() and prey != null:
@@ -206,7 +212,7 @@ func seconds_to_strike() -> float:
 	if _state != State.MOVE or _strikes_done >= _move["strikes"].size():
 		return INF
 
-	return _next_strike().x - _clock
+	return (_next_strike().x - _clock) / _tempo.pace
 
 
 ## Até onde chega o próximo acerto, contando o que ele ainda vai avançar até lá.
@@ -319,7 +325,7 @@ func _chase(delta: float) -> void:
 
 ## Um golpe da fase que alcança a esta distância, sorteado pelo peso; o último só se for o único.
 func pick_move(distance: float) -> StringName:
-	return BossChain.pick(_in_reach(distance), _info["moves"], _last_move, _random)
+	return BossChain.pick(_in_reach(distance), _info["moves"], _last_move, _random, prey)
 
 
 func _in_reach(distance: float) -> Array:
@@ -342,7 +348,8 @@ func _start_move(move: StringName, is_chained: bool = false) -> void:
 	_steps.restart()
 	_enter(State.MOVE)
 	_clock = _move.get("link", 0.0) if is_chained else 0.0
-	_boss_body().perform(move, _next_strike().x - _clock, _clock, before)
+	_tempo.start(_info, phase, _move, _random)
+	_boss_body().perform(_move.get("clip", move), _next_strike().x - _clock, _clock, before)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 	move_started.emit(move)
 
@@ -353,7 +360,7 @@ func _perform(delta: float) -> void:
 	var carry: float = _move.get("carry", CUT_SPAN.y)
 	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
 
-	_steps.advance(self, _boss_body(), _move, _clock, delta, _distance_to_prey())
+	_steps.advance(self, _boss_body(), _move, _clock, _tempo.step, _distance_to_prey())
 
 	if until_strike > _info.get("commit", COMMIT_SECONDS) and until_strike < INF:
 		_track(delta)
@@ -381,25 +388,18 @@ func _perform(delta: float) -> void:
 		_follow_up()
 
 
+## Quanto o relógio do golpe anda em delta.
+func _beat(delta: float) -> float:
+	return _tempo.advance(delta, seconds_to_strike() if _strikes_done == 0 else INF, _boss_body())
+
+
 ## Depois do último acerto: o golpe emendado (then) sai na hora; sem ele, a abertura.
 func _follow_up() -> void:
-	var options: Array = _move.get("then", {}).get(phase, [])
-	var move: StringName = _last_move
-	var next: StringName = &""
+	var next: StringName = BossChain.next(self)
 	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
 
-	if _chain < _info.get("chain", {}).get(phase, 1):
-		next = BossChain.follow(
-			options,
-			_in_reach(_distance_to_prey()),
-			_info["moves"],
-			_links.get(move, &""),
-			_random,
-			rage.get("go_on", BossChain.GO_ON)
-		)
-
 	if next != &"":
-		_links[move] = next
+		_links[_last_move] = next
 		_start_move(next, true)
 
 		return

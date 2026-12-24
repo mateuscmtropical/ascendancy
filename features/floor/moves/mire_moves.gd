@@ -18,14 +18,18 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"range": Vector2(1.5, 10.0),
 		"slams": true,
 		"waves": [1.25],
+		"then": {1: [&"arm_jab", &"tendril_lash"], 2: [&"arm_jab", &"clap", &"tendril_lash"]},
+		"link": 0.25,
+		"chases": true,
 	},
 	&"tendril_lash":
 	{
-		"strikes": [Vector4(0.9, 15.0, 5.0, 120.0), Vector4(1.78, 17.0, 5.0, 110.0)],
+		"strikes": [Vector4(0.9, 13.0, 5.0, 120.0), Vector4(1.78, 15.0, 5.0, 110.0)],
 		"steps": [Vector3(0.76, 0.9, 0.8), Vector3(1.62, 1.78, 1.2)],
 		"recover": 1.7,
 		"range": Vector2(0.0, 5.4),
-		"then": {2: [&"bog_hammer", &"deep_gulp"]},
+		"then": {1: [&"clap", &"arm_jab"], 2: [&"bog_hammer", &"clap", &"deep_gulp"]},
+		"link": 0.25,
 	},
 	&"bog_hammer":
 	{
@@ -35,6 +39,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"range": Vector2(0.0, 4.8),
 		"slams": true,
 		"waves": [1.3],
+		"then": {2: [&"arm_jab", &"sink"]},
+		"link": 0.35,
+		"breaks": true,
 	},
 	# O lodo fere onde cai (BogGlob).
 	&"bog_spit":
@@ -44,6 +51,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"range": Vector2(6.0, 20.0),
 		"spits": Vector4(1.05, 3.0, 1.0, 0.16),
 		"weight": 1.2,
+		"then": {1: [&"body_flop"], 2: [&"body_flop", &"sink"]},
 	},
 	# Vira poça, corre por baixo do herói e dá o bote (BogDive).
 	&"sink":
@@ -54,7 +62,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"range": Vector2(0.0, 14.0),
 		"slams": true,
 		"punishes": true,
-		"then": {2: [&"tendril_lash"]},
+		"then": {1: [&"clap"], 2: [&"tendril_lash", &"clap"]},
 	},
 	# Suga tudo para a boca e morde na frente; engasgado, fica com o miolo à mostra.
 	&"deep_gulp":
@@ -70,9 +78,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes":
 		[
-			Vector4(1.4, 17.0, 3.4, 360.0),
-			Vector4(2.1, 17.0, 3.4, 360.0),
-			Vector4(2.8, 17.0, 3.4, 360.0)
+			Vector4(1.4, 15.0, 3.4, 360.0),
+			Vector4(2.1, 15.0, 3.4, 360.0),
+			Vector4(2.8, 15.0, 3.4, 360.0)
 		],
 		"recover": 2.8,
 		"range": Vector2(0.0, 12.0),
@@ -80,6 +88,26 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"slams": true,
 		"waves": [1.4, 2.1, 2.8],
 		"waves_anywhere": true,
+	},
+	# Um braço só, de repente, até onde os dois não vão.
+	&"arm_jab":
+	{
+		"strikes": [Vector4(0.44, 20.0, 5.6, 40.0)],
+		"pace": 0.7,
+		"recover": 1.4,
+		"range": Vector2(1.5, 5.8),
+		"then": {1: [&"tendril_lash", &"clap"], 2: [&"tendril_lash", &"bog_hammer", &"clap"]},
+	},
+	# Fecha as duas mãos em quem está no meio.
+	&"clap":
+	{
+		"strikes": [Vector4(0.58, 32.0, 4.4, 120.0)],
+		"pace": 0.8,
+		"recover": 1.7,
+		"range": Vector2(0.0, 4.4),
+		"weight": 0.8,
+		"breaks": true,
+		"then": {1: [&"arm_jab"], 2: [&"bog_hammer", &"undertow", &"arm_jab"]},
 	},
 }
 const _CREATURES: String = "res://art/audio/creatures/"

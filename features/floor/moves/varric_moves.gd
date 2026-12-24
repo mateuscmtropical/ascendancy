@@ -17,13 +17,22 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"steps": [Vector3(0.55, 0.7, 0.9), Vector3(1.0, 1.15, 0.9), Vector3(1.9, 2.1, 1.4)],
 		"recover": 1.4,
 		"range": Vector2(0.0, 3.2),
+		"then":
+		{
+			1: [&"dust_kick", &"side_step", &"heel_spin"],
+			2: [&"dust_kick", &"side_step", &"heel_spin", &"roll_cut"]
+		},
+		"link": 0.15,
 	},
 	&"dust_kick":
 	{
 		"strikes": [Vector4(0.7, 20.0, 2.3, 70.0)],
 		"recover": 1.0,
 		"range": Vector2(0.0, 2.6),
-		"then": {1: [&"long_lunge"], 2: [&"long_lunge"]},
+		"then":
+		{1: [&"long_lunge", &"stab_flurry"], 2: [&"long_lunge", &"stab_flurry", &"roll_cut"]},
+		"link": 0.15,
+		"breaks": true,
 	},
 	&"long_lunge":
 	{
@@ -32,6 +41,10 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 1.6,
 		"range": Vector2(3.0, 8.5),
 		"punishes": true,
+		"then":
+		{1: [&"quick_cuts", &"heel_spin"], 2: [&"quick_cuts", &"heel_spin", &"stab_flurry"]},
+		"link": 0.25,
+		"chases": true,
 	},
 	&"running_cut":
 	{
@@ -39,6 +52,10 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"steps": [Vector3(0.6, 0.9, 5.0)],
 		"recover": 1.4,
 		"range": Vector2(3.0, 7.0),
+		"then":
+		{1: [&"stab_flurry", &"dust_kick"], 2: [&"stab_flurry", &"heel_spin", &"dust_kick"]},
+		"link": 0.2,
+		"chases": true,
 	},
 	# O barril fere pelo estouro (PowderKeg) e volta com um golpe.
 	&"powder_throw":
@@ -48,6 +65,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"range": Vector2(5.5, 16.0),
 		"throws": Vector2(0.3, 1.0),
 		"weight": 1.2,
+		"then": {1: [&"running_cut", &"long_lunge"], 2: [&"running_cut", &"smoke_step"]},
 	},
 	&"smoke_step":
 	{
@@ -59,6 +77,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"stalks": Vector4(0.35, 1.3, 3.6, 165.0),
 		"is_smoke": true,
 		"weight": 1.4,
+		"then": {2: [&"stab_flurry", &"side_step"]},
 	},
 	&"roll_cut":
 	{
@@ -67,6 +86,44 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 1.4,
 		"range": Vector2(2.0, 6.5),
 		"phase": 2,
+		"then": {2: [&"dust_kick", &"heel_spin", &"side_step"]},
+		"link": 0.2,
+	},
+	# Três estocadas de punho, a última mais funda.
+	&"stab_flurry":
+	{
+		"strikes":
+		[
+			Vector4(0.6, 22.0, 2.7, 60.0),
+			Vector4(0.88, 22.0, 2.7, 60.0),
+			Vector4(1.3, 36.0, 3.0, 50.0)
+		],
+		"steps": [Vector3(0.46, 0.6, 0.9), Vector3(1.12, 1.3, 1.6)],
+		"recover": 1.3,
+		"range": Vector2(0.0, 3.2),
+		"then": {1: [&"side_step", &"heel_spin"], 2: [&"side_step", &"heel_spin", &"dust_kick"]},
+	},
+	# O calcanhar em volta: a resposta a quem fica nas costas.
+	&"heel_spin":
+	{
+		"strikes": [Vector4(0.65, 30.0, 2.6, 360.0)],
+		"recover": 1.1,
+		"range": Vector2(0.0, 2.5),
+		"weight": 0.5,
+		"then":
+		{1: [&"quick_cuts", &"long_lunge"], 2: [&"quick_cuts", &"long_lunge", &"running_cut"]},
+	},
+	# Sai de perto e volta de outro jeito (o acerto não fere).
+	&"side_step":
+	{
+		"strikes": [Vector4(0.25, 0.0, 0.0, 0.0)],
+		"steps": [Vector3(0.05, 0.36, -3.6)],
+		"carry": 0.16,
+		"recover": 0.7,
+		"range": Vector2(0.0, 3.2),
+		"weight": 0.4,
+		"then":
+		{1: [&"long_lunge", &"running_cut"], 2: [&"long_lunge", &"running_cut", &"powder_throw"]},
 	},
 }
 ## BossOutfit: golpe -> [clipe, segundo do acerto] por acerto.
@@ -79,6 +136,10 @@ const CLIPS: Dictionary[StringName, Array] = {
 	&"powder_throw": [["combat/Punch_Cross", 0.29]],
 	&"smoke_step": [["melee/Heavy_Thrust", 1.0]],
 	&"roll_cut": [["melee/Roll_Slash", 8.0 / 30.0], ["melee/Slash_Rising", 12.0 / 30.0]],
+	&"stab_flurry":
+	[["melee/Stab_Quick", 0.2], ["melee/Stab_Quick", 0.2], ["melee/Thrust", 8.0 / 30.0]],
+	&"heel_spin": [["combat/Kick_Roundhouse", 0.35]],
+	&"side_step": [["melee/Dodge_Backward", 0.2]],
 	&"Rise": [["melee/Draw", 1.0]],
 	&"Vow": [["melee/Slash_Windup", 1.0]],
 	&"Broken": [["melee/Hit", 0.4]],

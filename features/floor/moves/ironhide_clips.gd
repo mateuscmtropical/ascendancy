@@ -387,4 +387,4 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 
 
 static func clips() -> Dictionary:
-	return STRIKES.merged(IronhideStates.CLIPS)
+	return STRIKES.merged(IronhideStates.CLIPS).merged(SmallClips.BOAR)

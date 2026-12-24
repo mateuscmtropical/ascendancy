@@ -52,6 +52,7 @@ func test_every_move_warns_for_its_time_before_it_lands() -> void:
 		_target.position = Vector3(0.0, 0.0, clampf(2.5, info["range"].x, info["range"].y))
 		_target.blows.clear()
 		_boss._start_move(move)
+		_boss._tempo.rest()
 		_step(first.x - 0.05)
 		assert_eq(_target.blows.size(), 0, "%s gives its warning" % move)
 		_step(info["strikes"][-1].x - first.x + 0.1)
@@ -62,6 +63,7 @@ func test_who_leaves_the_line_after_he_commits_is_not_hit() -> void:
 	var strike: Vector4 = BossCatalog.of(&"boss_2")["moves"][&"held_overhead"]["strikes"][0]
 
 	_boss._start_move(&"held_overhead")
+	_boss._tempo.rest()
 	_step(strike.x - Boss.COMMIT_SECONDS + 0.05)
 	_target.position += Vector3(2.5, 0.0, 0.0)
 	_step(0.5)
@@ -73,6 +75,7 @@ func test_the_opening_comes_after_the_blow_and_lasts() -> void:
 	var move: Dictionary = BossCatalog.of(&"boss_2")["moves"][&"held_overhead"]
 
 	_boss._start_move(&"held_overhead")
+	_boss._tempo.rest()
 	assert_true(_boss.is_winding_up())
 	_step(move["strikes"][0].x + 0.3)
 	assert_true(_boss.is_recovering())

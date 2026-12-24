@@ -52,13 +52,9 @@ func test_his_heavy_blow_has_its_own_pose_and_lands_when_the_warning_ends() -> v
 	bandit._body.wind_up(light)
 	assert_eq(player.current_animation, String(CreatureBody.ATTACK_CLIP))
 
-	bandit._body.wind_up(Creature.HEAVY_WINDUP, light / Creature.HEAVY_WINDUP)
+	bandit._body.wind_up(0.8, light / 0.8, true)
 	assert_eq(player.current_animation, String(CreatureBody.HEAVY_CLIP))
-	assert_almost_eq(
-		player.get_playing_speed() * Creature.HEAVY_WINDUP,
-		CreatureBody.HEAVY_CLIP_HIT_SECONDS,
-		0.001
-	)
+	assert_almost_eq(player.get_playing_speed() * 0.8, CreatureBody.HEAVY_CLIP_HIT_SECONDS, 0.001)
 
 
 func test_after_his_cut_the_bandit_is_open_from_the_front() -> void:
@@ -110,12 +106,14 @@ func test_the_bandit_runs_in_to_cut_and_backs_off_with_his_buckler_up() -> void:
 		if clips.is_empty() or clips[-1] != player.current_animation:
 			clips.append(player.current_animation)
 
-		if "Attack" in clips and clips.rfind("Guard_Run") > clips.find("Attack"):
+		if clips.any(_is_blow) and clips.rfind("Guard_Run") > clips.find_custom(_is_blow):
 			break
 
 	assert_has(clips, "Run", "fecha no jogador correndo, de espada na mão")
-	assert_has(clips, "Attack")
-	assert_gt(clips.rfind("Guard_Run"), clips.find("Attack"), "depois do corte, recua em guarda")
+	assert_true(clips.any(_is_blow), "golpeia: %s" % [clips])
+	assert_gt(
+		clips.rfind("Guard_Run"), clips.find_custom(_is_blow), "depois dos cortes, recua em guarda"
+	)
 
 
 func test_bandit_camps_wake_with_three_bandits_each() -> void:
@@ -167,3 +165,8 @@ func _blow_toward(creature: Creature, direction: Vector3) -> Impact:
 	var center: Vector3 = creature.global_position + Vector3.UP * height * 0.5
 
 	return Impact.new(center, direction, 1.0, ENERGY)
+
+
+## Um clipe de golpe: o da espécie ou um do repertório (ArtBody).
+func _is_blow(clip: String) -> bool:
+	return clip.begins_with("Attack") or clip.begins_with("arts/")

@@ -44,6 +44,7 @@ func test_only_the_warrior_stops_a_blow() -> void:
 func test_the_assassin_walks_round_to_the_back_before_it_strikes() -> void:
 	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.5, 0.0, 6.0))
 	var steps: int = 0
+	var farthest: float = 0.0
 
 	await wait_physics_frames(2)
 	assassin.alert()
@@ -55,10 +56,12 @@ func test_the_assassin_walks_round_to_the_back_before_it_strikes() -> void:
 	assert_lt(steps, 600, "it does strike")
 	assert_lt(assassin.global_position.z, 0.0, "from behind")
 
-	for step in 180:
+	# A cadeia inteira, e depois ela some de volta para longe.
+	for step in 480:
 		assassin._physics_process(STEP)
+		farthest = maxf(farthest, assassin.global_position.length())
 
-	assert_gt(assassin.global_position.length(), 3.0, "and slips away again")
+	assert_gt(farthest, 3.0, "and slips away again")
 
 
 func test_the_assassin_tires_of_waiting_for_a_back_it_never_sees() -> void:

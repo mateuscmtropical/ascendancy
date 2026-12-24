@@ -324,7 +324,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 
 
 static func clips() -> Dictionary:
-	return STRIKES.merged(FrostmaneStates.CLIPS).merged(
+	return STRIKES.merged(FrostmaneStates.CLIPS).merged(SmallClips.WOLF).merged(
 		{&"pounce": _leap([], 0.0, 0.85, 1.15), &"mist_hunt": _mist_hunt()}
 	)
 
