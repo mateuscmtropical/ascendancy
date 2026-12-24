@@ -24,6 +24,17 @@ const WATER_BELOW_RIM: float = 0.6
 ## Lados do círculo da superfície.
 const SURFACE_SIDES: int = 96
 
+## Sem árvore nem pedra: do ponto x, y ao z, w, a tantos metros. O caminho da parada ao trapiche, o
+## pé dos trapiches, o vão em que o cesto do elo passa baixo e o pé da escada dele (DrownedLink).
+const KEPT: Array[Vector4] = [
+	Vector4(176.0, 3206.0, 176.0, 3322.0),
+	Vector4(176.0, 3978.0, 176.0, 3992.0),
+	Vector4(208.0, 4060.0, 186.0, 3981.0),
+	Vector4(246.0, 4112.0, 246.0, 4112.5),
+	Vector4(215.0, 4125.0, 212.0, 4127.0),
+]
+const KEPT_REACH: Array[float] = [2.6, 5.0, 4.0, 10.5, 6.5]
+
 var water: float = 0.0
 
 
@@ -66,6 +77,21 @@ func is_by_the_island(point: Vector2) -> bool:
 ## Nível da água no ponto, ou WildsRivers.NO_WATER fora do círculo.
 func water_level(point: Vector2) -> float:
 	return water if point.distance_to(CENTER) < RADIUS else WildsRivers.NO_WATER
+
+
+static func is_kept(x: float, z: float, margin: float) -> bool:
+	var spot: Vector2 = Vector2(x, z)
+
+	for index in KEPT.size():
+		var line: Vector4 = KEPT[index]
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(
+			spot, Vector2(line.x, line.y), Vector2(line.z, line.w)
+		)
+
+		if near.distance_to(spot) < KEPT_REACH[index] + margin:
+			return true
+
+	return false
 
 
 ## Triângulos (pontos de três em três, no mundo) da superfície que caem dentro de area.

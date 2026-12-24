@@ -8,6 +8,8 @@ extends Node3D
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const DEFAULT_WAIT: float = 3.0
+## Milissegundos: a cena nunca espera para sempre por um pedaço que não chega.
+const SETTLE_LIMIT: int = 120000
 const DEFAULT_TIME: float = 0.2
 
 @onready var _hub: Hub = $Hub
@@ -52,8 +54,13 @@ func _visit(numbers: PackedFloat64Array, path: String) -> void:
 
 	await get_tree().process_frame
 
-	while not _hub.is_settled():
+	var deadline: int = Time.get_ticks_msec() + SETTLE_LIMIT
+
+	while not _hub.is_settled() and Time.get_ticks_msec() < deadline:
 		await get_tree().process_frame
+
+	if not _hub.is_settled():
+		print("NOT SETTLED %s %s" % [path.get_file(), _who_is_late()])
 
 	await get_tree().create_timer(wait).timeout
 
@@ -92,3 +99,9 @@ func _argument(prefix: String, fallback: String) -> String:
 			return argument.trim_prefix(prefix)
 
 	return fallback
+
+
+func _who_is_late() -> Array[bool]:
+	var world: OpenWorld = _hub._world
+
+	return [world.streamer.is_settled(), world.horizon.is_settled(), world.far_trees.is_settled()]
