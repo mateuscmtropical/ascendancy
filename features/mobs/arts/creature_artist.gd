@@ -112,6 +112,11 @@ func drop() -> void:
 	ArtBody.settle(_creature._body)
 
 
+## Trocou de presa: o que sabia do herói não vale para ela.
+func forget_prey() -> void:
+	_combat = null
+
+
 func act(delta: float) -> void:
 	var step: float = delta * _pace
 

@@ -236,13 +236,20 @@ static func prepare_model(
 		top = CreatureStats.HEIGHT_BY_SPECIES[species]
 
 	CreatureCoat.dye(meshes, species)
+
+	if species == Creature.Species.SLIME_BRUTE:
+		BossSheen.wet(meshes)
+
 	SingleShadow.cast_from(model)
 
 	return {"top": top, "scale": model_scale}
 
 
 ## Parado e passos repetem: os modelos da fazenda não trazem os clipes em laço.
-static func loop_gaits(player: AnimationPlayer) -> void:
+static func loop_gaits(player: AnimationPlayer, species: Creature.Species) -> void:
+	if species == Creature.Species.SLIME_BRUTE:
+		SlimeClips.wear(player, load(ArtBody.BAKED % "slime"))
+
 	for clip in CreatureBody.GAIT_CLIPS.filter(player.has_animation):
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 
