@@ -15,10 +15,7 @@ var _sun: DirectionalLight3D
 func _init(world: WorldEnvironment, sun: DirectionalLight3D) -> void:
 	name = "WorldCompositor"
 	_sun = sun
-	world.compositor = Compositor.new()
-	world.compositor.compositor_effects = [
-		ContactShadow.shared(), SunShafts.shared(), MotionBlur.shared()
-	]
+	world.compositor = with_effects()
 
 
 func _process(_delta: float) -> void:
@@ -33,6 +30,16 @@ func _process(_delta: float) -> void:
 func _exit_tree() -> void:
 	ContactShadow.shared().light_share = 0.0
 	SunShafts.shared().sun_share = 0.0
+
+
+static func with_effects() -> Compositor:
+	var compositor: Compositor = Compositor.new()
+
+	compositor.compositor_effects = [
+		ContactShadow.shared(), SunShafts.shared(), MotionBlur.shared()
+	]
+
+	return compositor
 
 
 static func share_of(sun: DirectionalLight3D) -> float:

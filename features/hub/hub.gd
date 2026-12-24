@@ -85,6 +85,8 @@ func _ready() -> void:
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
 	_collect_cathedral_glass()
+	# Atrás da tela de carregamento (Boot): cada ícone compila shader na primeira imagem.
+	_loot_toast.prepare_icons()
 
 	if CINEMATIC_ARGUMENT in arguments:
 		show_scenery()
@@ -141,7 +143,6 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	_player.make_camera_current()
 	_streamer.focus = _player
 	BossLedger.give_back(_player.get_node(^"Inventory") as Inventory)
-	_loot_toast.prepare_icons()
 	_is_playing = true
 
 	if RUINS_ARGUMENT in OS.get_cmdline_user_args():

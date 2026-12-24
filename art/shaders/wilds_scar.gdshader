@@ -49,7 +49,8 @@ void fragment() {
 	vec4 ground_color = texture(base_color_texture, base_uv);
 	vec3 lean;
 	vec3 grass = wilds_ground_albedo(
-		world_position, world_normal, ground_color, length(world_position - CAMERA_POSITION_WORLD), lean
+		world_position, world_normal, world_normal, ground_color,
+		length(world_position - CAMERA_POSITION_WORLD), lean
 	);
 	vec3 emission;
 

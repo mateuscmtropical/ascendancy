@@ -48,10 +48,10 @@ uniform float rut_offset = 0.85;
 uniform float strip_from = 40.0;
 // Paredão talhado: rocha na sombra (fria) e no sol (quente), o topo claro, e quanto as faces entortam
 // a luz.
-uniform vec3 cliff_dark_color : source_color = vec3(0.44, 0.42, 0.47);
-uniform vec3 cliff_light_color : source_color = vec3(0.77, 0.71, 0.64);
+uniform vec3 cliff_dark_color : source_color = vec3(0.4, 0.38, 0.44);
+uniform vec3 cliff_light_color : source_color = vec3(0.71, 0.65, 0.58);
 uniform vec3 cliff_top_color : source_color = vec3(0.9, 0.85, 0.75);
-uniform float cliff_relief = 1.35;
+uniform float cliff_relief = 1.0;
 uniform vec3 bare_soil_color : source_color = vec3(0.44, 0.37, 0.24);
 // Paleta da grama (igual a art/shaders/grass_blades.gdshader) para a emenda além de 50 m.
 uniform vec3 grass_root_color : source_color = vec3(0.24, 0.44, 0.09);
@@ -76,8 +76,8 @@ uniform float near_detail_from = 10.0;
 uniform float near_detail_to = 18.0;
 uniform float near_detail_strength : hint_range(0.0, 1.0) = 0.85;
 // y da normal: acima de rock_slope_start é relva, abaixo de rock_slope_full é rocha.
-uniform float rock_slope_start = 0.8;
-uniform float rock_slope_full = 0.62;
+uniform float rock_slope_start = 0.76;
+uniform float rock_slope_full = 0.67;
 uniform float bare_patch_share : hint_range(0.0, 1.0) = 0.55;
 // Serras vistas de longe (a partir de mountain_detail_from m, cheio em mountain_detail_to):
 // paredões de rocha riscados por ravinas que descem a encosta (projeção nos dois planos em pé,
@@ -446,31 +446,44 @@ vec4 cliff_facet(vec2 at) {
 // maiores ao longe (nunca fica lisa nem vira ruído), sol nas que pendem para cima, sombra fria nas
 // outras, quina gasta clara e o alto do paredão mais claro. A conta é feita no plano em pé (z-y ou
 // x-y) mais de frente para a ladeira. lean: quanto somar à normal do chão.
-vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out vec3 lean) {
-	bool is_facing_x = abs(up.x) > abs(up.z);
+vec3 cliff_color(
+		vec3 point, vec3 up, vec3 smooth_up, vec3 meadow, float camera_distance, out vec3 lean) {
+	// Pela normal lisa: na de cada face, a 45 graus, a escolha pulava de ponto em ponto (chuvisco).
+	bool is_facing_x = abs(smooth_up.x) > abs(smooth_up.z);
 	vec2 at = is_facing_x ? point.zy + vec2(37.0, 0.0) : point.xy;
 	float warp = texture(detail_noise, at * vec2(0.013, 0.008)).r - 0.5;
 	float layer = texture(detail_noise, vec2(at.x * 0.0035, at.y * 0.03 + warp * 0.12)).r;
-	float moss_noise = texture(detail_noise, at * 0.045 + vec2(0.71, 0.33)).r;
-	vec2 bent = at + vec2(warp * 7.0, warp * 4.0);
+	float moss_noise = texture(detail_noise, at * 0.02 + vec2(0.71, 0.33)).r;
+	vec2 bent = at + vec2(warp * 3.0, warp * 2.0);
 	float grain = texture(detail_noise, at * vec2(0.37, 0.11)).r;
-	float small_share = 1.0 - smoothstep(35.0, 110.0, camera_distance);
+	float small_share = 1.0 - smoothstep(45.0, 130.0, camera_distance);
 	float middle_share = 1.0 - smoothstep(220.0, 700.0, camera_distance);
 	float large_share = smoothstep(60.0, 260.0, camera_distance);
 	vec4 middle = middle_share > 0.0 ? cliff_facet(bent * vec2(0.125, 0.058)) : vec4(0.0, 0.0, 0.5, 1.0);
 	vec4 small = small_share > 0.0 ? cliff_facet(bent * vec2(0.4, 0.21) + 11.0) : vec4(0.0, 0.0, 0.5, 1.0);
 	vec4 large = large_share > 0.0 ? cliff_facet(bent * vec2(0.034, 0.017) + 5.0) : vec4(0.0, 0.0, 0.5, 1.0);
-	vec2 tilt = middle.xy * middle_share + small.xy * 0.42 * small_share + large.xy * 0.75 * large_share;
-	float tone = 0.5 + (middle.z - 0.5) * 0.5 * middle_share + (small.z - 0.5) * 0.3 * small_share
-			+ (large.z - 0.5) * 0.45 * large_share + tilt.y * 0.24;
+	// A poucos passos a face de 3 m ficava lisa e mole: lascas de um palmo e veios que descem por ela.
+	float chip_share = 1.0 - smoothstep(9.0, 30.0, camera_distance);
+	vec4 chip = chip_share > 0.0 ? cliff_facet(bent * vec2(1.15, 0.52) + 23.0) : vec4(0.0, 0.0, 0.5, 1.0);
+	float vein = chip_share > 0.0 ? texture(detail_noise, at * vec2(1.7, 0.21) + warp).r : 0.5;
+	vec2 tilt = middle.xy * middle_share + small.xy * 0.8 * small_share + large.xy * 0.75 * large_share
+			+ chip.xy * 0.45 * chip_share;
+	float tone = 0.5 + (middle.z - 0.5) * 0.5 * middle_share + (small.z - 0.5) * 0.42 * small_share
+			+ (large.z - 0.5) * 0.45 * large_share + (chip.z - 0.5) * 0.24 * chip_share + tilt.y * 0.24;
+	// Largura da quina e da fresta: de perto, a de um risco de pincel.
+	float line = mix(0.3, 1.0, smoothstep(4.0, 45.0, camera_distance));
 	// A quina gasta pega luz: fina de perto, some antes de virar chuvisco.
-	float worn = (1.0 - smoothstep(0.0, 0.035, middle.w)) * (1.0 - smoothstep(60.0, 160.0, camera_distance))
-			+ (1.0 - smoothstep(0.0, 0.03, small.w)) * 0.45 * (1.0 - smoothstep(20.0, 50.0, camera_distance));
-	float moss = smoothstep(0.5, 0.66, moss_noise + tilt.y * 0.12) * smoothstep(0.35, 0.7, up.y + 0.25 * tilt.y);
+	float worn = (1.0 - smoothstep(0.0, 0.035 * line, middle.w)) * (1.0 - smoothstep(60.0, 160.0, camera_distance))
+			+ (1.0 - smoothstep(0.0, 0.03 * line, small.w)) * 0.25 * (1.0 - smoothstep(20.0, 50.0, camera_distance));
+	float moss = smoothstep(0.55, 0.63, moss_noise + (grain - 0.5) * 0.16 * small_share) * smoothstep(0.52, 0.68, up.y + 0.2 * tilt.y);
 	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.08, 0.92, tone));
 
 	color *= mix(vec3(1.07, 1.0, 0.92), vec3(0.86, 0.93, 1.05), smoothstep(0.35, 0.65, layer));
 	color *= mix(1.0, 0.86 + 0.28 * grain, small_share);
+	// A fresta entre duas faces fica na sombra; a quina gasta, logo ao lado, pega a luz.
+	color *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.09 * line, small.w)) * small_share;
+	color *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.05, chip.w)) * chip_share;
+	color *= mix(1.0, mix(0.8, 1.16, smoothstep(0.3, 0.7, vein)), chip_share);
 	color = mix(color, cliff_top_color, clamp(worn * 0.38 + smoothstep(0.3, 0.75, up.y) * 0.3, 0.0, 0.6));
 	color = mix(color, meadow * 0.85, moss * 0.6 * middle_share);
 	lean = (is_facing_x ? vec3(0.0, tilt.y * 0.8, tilt.x) : vec3(tilt.x, tilt.y * 0.8, 0.0)) * cliff_relief;
@@ -479,10 +492,32 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 }
 
 
+// Normal do chão com a parede em planos: na rocha, a face de verdade de cada triângulo, sem a luz
+// arredondada de vértice a vértice; na relva e bem longe, a normal lisa.
+vec3 chiselled_normal(vec3 point, vec3 smooth_up, vec3 to_camera) {
+	vec3 face = normalize(cross(dFdy(point), dFdx(point)));
+
+	// Só se vê o lado de fora: a face olha para a câmera.
+	face *= dot(face, to_camera) < 0.0 ? -1.0 : 1.0;
+
+	float share = 1.0 - smoothstep(0.68, 0.84, min(smooth_up.y, face.y));
+
+	share *= 0.75 * (1.0 - smoothstep(260.0, 520.0, length(to_camera)));
+
+	return normalize(mix(smooth_up, face, share));
+}
+
+
 // ground_color: a cor do vértice do pedaço (relva do bioma; alfa = quanto é areia de margem).
+// up: a normal da luz (chiselled_normal); smooth_up: a lisa, dos vértices.
 // camera_distance: metros até a câmera. lean: o que o relevo pintado da rocha soma à normal.
 vec3 wilds_ground_albedo(
-		vec3 point, vec3 up, vec4 ground_color, float camera_distance, out vec3 lean) {
+		vec3 point,
+		vec3 up,
+		vec3 smooth_up,
+		vec4 ground_color,
+		float camera_distance,
+		out vec3 lean) {
 	vec2 world_xz = point.xz;
 	float macro_primary = texture(detail_noise, world_xz * 0.0045 + vec2(0.13, 0.29)).r;
 	float macro_secondary = texture(detail_noise, rotate_plane(world_xz, 0.65) * 0.0075 + vec2(0.57, 0.19)).r;
@@ -490,7 +525,9 @@ vec3 wilds_ground_albedo(
 	float fine = texture(detail_noise, world_xz * 0.17).r;
 	float far_grass_fade = smoothstep(far_grass_from, far_grass_to, camera_distance);
 	float bare_patch = smoothstep(0.68, 0.8, mid_mottle * (0.8 + 0.4 * fine)) * bare_patch_share;
-	float steepness = 1.0 - smoothstep(rock_slope_full, rock_slope_start, up.y + (fine - 0.5) * 0.1);
+	float steepness = 1.0 - smoothstep(
+		rock_slope_full, rock_slope_start, up.y + (mid_mottle - 0.5) * 0.12 + (fine - 0.5) * 0.03
+	);
 	float turf_fade = 1.0 - smoothstep(30.0, 70.0, camera_distance);
 	vec4 road = road_at(world_xz);
 	vec4 detail = vec4(turf_mean);
@@ -541,7 +578,7 @@ vec3 wilds_ground_albedo(
 	vec3 cliff = ground;
 
 	if (steepness > 0.0 || (mountain_share > 0.0 && up.y < 0.88)) {
-		cliff = cliff_color(point, up, meadow, camera_distance, lean);
+		cliff = cliff_color(point, up, smooth_up, meadow, camera_distance, lean);
 		ground = mix(ground, cliff, steepness);
 		lean *= max(steepness, mountain_share);
 	}

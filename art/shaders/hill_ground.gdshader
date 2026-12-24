@@ -22,7 +22,13 @@ void fragment() {
 	vec3 lean;
 
 	ALBEDO = wilds_ground_albedo(
-			world_position, vec3(0.0, 1.0, 0.0), biome_color_code, camera_distance, lean);
+			world_position,
+			vec3(0.0, 1.0, 0.0),
+			vec3(0.0, 1.0, 0.0),
+			biome_color_code,
+			camera_distance,
+			lean
+	);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.08;
 }

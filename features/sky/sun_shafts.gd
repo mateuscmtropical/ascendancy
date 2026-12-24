@@ -7,7 +7,7 @@ extends "res://features/sky/screen_effect.gd"
 
 ## Força a pino e na hora dourada, e a cor de cada uma.
 const NOON_STRENGTH: float = 0.16
-const GOLDEN_STRENGTH: float = 1.0
+const GOLDEN_STRENGTH: float = 0.68
 const NOON_COLOR: Color = Color(1.0, 0.95, 0.82)
 const GOLDEN_COLOR: Color = Color(1.0, 0.74, 0.46)
 ## Até onde para fora da tela o sol ainda manda raios (em alturas de tela).
@@ -64,11 +64,11 @@ void main() {
 
 	open /= total;
 
-	// Os feixes: faixas largas e finas em volta do sol, presas ao rumo e não ao tempo.
+	// Os feixes: faixas largas em volta do sol, presas ao rumo e não ao tempo.
 	float turn = atan(toward.y, toward.x * params.sun.w);
-	float beams = sin(turn * 17.0 + 0.6) * sin(turn * 31.0 + 2.1) + 0.5 * sin(turn * 53.0);
+	float beams = sin(turn * 7.0 + 0.6) * sin(turn * 16.0 + 2.1) + 0.3 * sin(turn * 27.0);
 
-	open = open * open * pow(falloff, 1.4) * mix(0.35, 1.5, smoothstep(-0.8, 0.9, beams));
+	open = open * open * pow(falloff, 1.4) * mix(0.6, 1.2, smoothstep(-0.9, 0.9, beams));
 
 	for (int index = 0; index < 4; index++) {
 		ivec2 pixel = corner + ivec2(index & 1, index >> 1);
@@ -108,9 +108,8 @@ static func shared() -> SunShafts:
 	return _shared
 
 
-## option do menu: 0 desligado, 1 ligado.
-static func set_switch(option: int) -> void:
-	shared().enabled = option == 1
+static func set_on(is_on: bool) -> void:
+	shared().enabled = is_on
 
 
 static func is_on() -> bool:
@@ -146,7 +145,8 @@ func _render_callback(_type: int, data: RenderData) -> void:
 	var buffers: RenderSceneBuffersRD = data.get_render_scene_buffers() as RenderSceneBuffersRD
 	var scene: RenderSceneData = data.get_render_scene_data()
 
-	if sun_share <= 0.0 or buffers == null or not _is_built(SHADER):
+	# O shader fica pronto mesmo sem sol (RenderPrimer): senão compilava com quem joga já andando.
+	if buffers == null or not _is_built(SHADER) or sun_share <= 0.0:
 		return
 
 	var size: Vector2i = buffers.get_internal_size()

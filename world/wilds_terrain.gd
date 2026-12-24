@@ -61,6 +61,7 @@ var _mountain_mask: FastNoiseLite
 var _mountain_ridges: FastNoiseLite
 var _temperature: FastNoiseLite
 var _humidity: FastNoiseLite
+var _crags: WildsCrags
 
 
 func _init(
@@ -76,6 +77,9 @@ func _init(
 	_mountain_ridges = _noise(WildsSeed.Layer.MOUNTAIN_RIDGES, MOUNTAIN_RIDGE_FREQUENCY, 4)
 	_temperature = _noise(WildsSeed.Layer.TEMPERATURE, CLIMATE_FREQUENCY, 2)
 	_humidity = _noise(WildsSeed.Layer.HUMIDITY, CLIMATE_FREQUENCY, 2)
+	_crags = WildsCrags.new(
+		WildsSeed.sub_seed(world_seed, floor_index, 0, 0, WildsSeed.Layer.CRAGS)
+	)
 	_settle_places()
 	rivers = WildsRivers.new(world_seed, floor_index, _raw_smooth_height, clearing)
 	has_arches = floor_index == 0 and clearing != null and clearing.trails != null
@@ -93,7 +97,8 @@ func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var dry_share: float = rivers.detail_share(point)
 	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
-	var natural: float = _carve_lake(point, base)
+	var cliffs: float = _crags.shaped(x, z, base, mountain_share(x, z) * dry_share, _trails())
+	var natural: float = _carve_lake(point, cliffs)
 
 	# O rio cava o que o lago deixou; na ilha não corre nenhum.
 	if great_lake == null or not great_lake.is_by_the_island(point):
@@ -108,7 +113,12 @@ func height_at(x: float, z: float) -> float:
 	return _with_places(x, z, ground) if has_arches else ground
 
 
-## Altura sem rios: barata, para o relevo distante do horizonte (respeita a clareira).
+func _trails() -> WildsTrails:
+	return null if clearing == null else clearing.trails
+
+
+## Altura sem rios nem degraus de falésia: barata, para o relevo distante do horizonte (respeita
+## a clareira). As células dele têm 32 m: ali os degraus viravam altos e baixos ao acaso.
 func raw_height(x: float, z: float) -> float:
 	var natural: float = _carve_lake(Vector2(x, z), _ground_without_lake(x, z))
 	var ground: float = _apply_clearing(x, z, natural)
@@ -282,6 +292,10 @@ func _settle_places() -> void:
 	clearing = _own_clearing(clearing)
 	clearing.trails = WildsTrails.of_floor(floor_index + 1, world_seed)
 	clearing.pads.settle(places, _ground_without_lake)
+	_crags.spare(places)
+
+	if floor_index == 0:
+		_crags.spare_waysides()
 
 
 ## Cópia da clareira do andar (vazia, se não há vila) com os mesmos retângulos e estradas.
