@@ -46,9 +46,9 @@ float sheltered_share(float vertex_alpha) {
 vec3 sheltered_color(sampler2D noise, vec2 at, float body) {
 	float patches = texture(noise, at * 0.021 + TIME * vec2(0.003, 0.002)).r;
 	float ripples = texture(noise, at * vec2(0.09, 0.16) - TIME * vec2(0.006, 0.01)).r;
-	vec3 color = mix(vec3(0.17, 0.56, 0.44), vec3(0.04, 0.31, 0.31), smoothstep(0.35, 1.0, body));
+	vec3 color = mix(vec3(0.17, 0.58, 0.45), vec3(0.02, 0.24, 0.3), smoothstep(0.3, 1.0, body));
 
-	return mix(color, vec3(0.27, 0.62, 0.52), 0.5 * smoothstep(0.4, 0.75, patches * 0.6 + ripples * 0.4));
+	return mix(color, vec3(0.27, 0.62, 0.52), 0.2 * smoothstep(0.3, 0.85, patches * 0.6 + ripples * 0.4));
 }
 
 
