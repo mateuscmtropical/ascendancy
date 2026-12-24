@@ -31,7 +31,7 @@ const ROUND_FIRE: Array[Array] = [
 ]
 ## As bandeiras deles: dentro, à boca do portão e no meio da rua.
 const FLAGS: Array[Vector2] = [
-	Vector2(8.6, 62.0), Vector2(-8.6, 62.0), Vector2(6.0, 8.0), Vector2(-6.0, 8.0)
+	Vector2(8.6, 59.2), Vector2(-8.6, 59.2), Vector2(6.0, 8.0), Vector2(-6.0, 8.0)
 ]
 const LOOT: Array[Vector2] = [Vector2(-14.0, 14.0), Vector2(24.0, 12.0), Vector2(-20.0, -28.0)]
 const LOOT_COUNT: int = 6
