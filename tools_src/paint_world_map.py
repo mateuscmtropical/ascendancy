@@ -70,7 +70,7 @@ class Land:
         self.forest = shares[..., 0]
         self.mountain = np.clip(shares[..., 1] * 1.6, 0.0, 1.0)
         water = np.fromfile(folder / "water.u8", np.uint8).reshape(wet, wet).astype(np.float32) / 255.0
-        self.water = stretched(ndimage.gaussian_filter(water, 0.7)) > 0.42
+        self.water = stretched(ndimage.gaussian_filter(water, 0.9)) > 0.2
         self.from_water = ndimage.distance_transform_edt(~self.water)
         self.in_water = ndimage.distance_transform_edt(self.water)
         self.kept = np.zeros((SIZE, SIZE), bool)  # roads and places: nothing grows on them
@@ -117,8 +117,11 @@ def wash(land: Land) -> np.ndarray:
         line = np.exp(-(((away - ring + (blot - 0.5) * 5.0) / 1.1) ** 2)) * (0.55 - number * 0.08)
         sea = mix(sea, np.array([226, 226, 204], np.float32), line)
 
+    # A stream is too thin for an ink line on both banks: it gets a darker blue instead.
+    broad = np.clip(ndimage.maximum_filter(away, 9) / 5.0, 0.0, 1.0) ** 2
     edge = np.exp(-((away - 1.0) ** 2) / 3.0) * land.water
-    sea = mix(sea, np.array(INK, np.float32), edge * 0.62)
+    sea = mix(sea, np.array([70, 116, 134], np.float32), (1.0 - broad) * 0.8)
+    sea = mix(sea, np.array(INK, np.float32), edge * 0.62 * broad)
     shore = smooth(16.0, 0.0, land.from_water)
     ground = mix(ground, np.array([222, 200, 146], np.float32), shore * 0.55)
     painted = np.where(land.water[..., None], sea, ground)
@@ -137,9 +140,10 @@ class Pen:
         self.image = Image.new("RGBA", (SIZE * FINE, SIZE * FINE), (*INK, 0))
         self.draw = ImageDraw.Draw(self.image)
         self.at = (0.0, 0.0)
+        self.scale = 1.0
 
     def points(self, shape) -> list:
-        return [(self.at[0] + x * FINE, self.at[1] + y * FINE) for x, y in shape]
+        return [(self.at[0] + x * self.scale * FINE, self.at[1] + y * self.scale * FINE) for x, y in shape]
 
     def fill(self, shape, color, edge: float = 1.1) -> None:
         points = self.points(shape)
@@ -314,7 +318,7 @@ def village(pen: Pen, mark) -> None:
 
 
 def windmill(pen: Pen) -> None:
-    pen.at = (pen.at[0] + 34 * FINE, pen.at[1] - 12 * FINE)
+    pen.at = (pen.at[0] + 34 * FINE * pen.scale, pen.at[1] - 12 * FINE * pen.scale)
     pen.fill(((-5, 6), (-3.4, -13), (3.4, -13), (5, 6)), WALLS)
     pen.fill(((-4.4, -13), (0, -19), (4.4, -13)), (160, 66, 58))
 
@@ -362,7 +366,7 @@ def stronghold(pen: Pen) -> None:
         tower(pen, x, 10, 8, 22, (120, 78, 54), (160, 122, 84), 1.0)
 
     pen.fill(((-5, 9), (-5, 0), (0, -4), (5, 0), (5, 9)), INK, 0)
-    pen.at = (pen.at[0], pen.at[1] - 13 * FINE)
+    pen.at = (pen.at[0], pen.at[1] - 13 * FINE * pen.scale)
     tents(pen)
 
 
@@ -414,33 +418,42 @@ def halt(pen: Pen) -> None:
     pen.fill(((-1, -13), (8, -13), (11, -10.5), (8, -8), (-1, -8)), (206, 160, 100), 0.9)
 
 
+def larger(scale: float, draw):
+    def drawn(pen: Pen) -> None:
+        pen.scale = scale
+        draw(pen)
+        pen.scale = 1.0
+
+    return drawn
+
+
 GLASS_ROOFS = ((92, 126, 150), (184, 82, 56), (201, 122, 62), (110, 150, 156))
 SPIRE_ROOFS = ((176, 86, 60), (190, 104, 68), (160, 74, 56), (140, 120, 150))
 PLACES = {
-    "Big city": (lambda pen: city(pen, 62, 40, 46, glass_dome, 24, GLASS_ROOFS), 74),
-    "Medium city": (lambda pen: city(pen, 44, 29, 28, candle, 14, SPIRE_ROOFS), 54),
-    "West village": (lambda pen: village(pen, windmill), 40),
-    "East village": (lambda pen: village(pen, fountain), 34),
+    "Big city": (larger(2.0, lambda pen: city(pen, 66, 43, 58, glass_dome, 24, GLASS_ROOFS)), 146),
+    "Medium city": (larger(1.8, lambda pen: city(pen, 46, 31, 32, candle, 14, SPIRE_ROOFS)), 96),
+    "West village": (larger(1.4, lambda pen: village(pen, windmill)), 52),
+    "East village": (larger(1.4, lambda pen: village(pen, fountain)), 44),
 }
 KINDS = {
-    "POST": (lambda pen: post(pen, (62, 88, 134), False), 28),
-    "POST_TAKEN": (lambda pen: post(pen, (166, 44, 36), True), 28),
+    "POST": (larger(1.35, lambda pen: post(pen, (62, 88, 134), False)), 34),
+    "POST_TAKEN": (larger(1.35, lambda pen: post(pen, (166, 44, 36), True)), 34),
     "CAMP": (tents, 28),
-    "STRONGHOLD": (stronghold, 42),
+    "STRONGHOLD": (larger(1.3, stronghold), 54),
     "DUNGEON": (cave, 26),
 }
 
 
 def drawings(land: Land, root: Path) -> list:
     """Every place as (y, x, how it is drawn), and the ground each one keeps clear."""
-    found = [((0.0, 0.0), lambda pen: city(pen, 34, 22, 15, cathedral, 16), 44)]
+    found = [((0.0, 0.0), larger(1.5, lambda pen: city(pen, 36, 24, 18, cathedral, 16)), 64)]
     lake = json.loads((root / "world/floors/floor1_layout.json").read_text(encoding="utf-8"))["lake"]
 
     for place in land.plan["places"]:
         draw, reach = PLACES.get(place["name"]) or KINDS[place["kind"]]
         found.append(((place["x"], place["z"]), draw, reach))
 
-    found.append(((3947.0, 4235.0), chain_wall, 40))
+    found.append(((3947.0, 4235.0), larger(1.4, chain_wall), 56))
     found.append(((lake["x"], lake["z"]), island, 0))
     found.append(((lake["x"] - 330, lake["z"] - 420), boat, 0))
     found.extend(((stop["x"] + 40, stop["z"]), halt, 12) for stop in land.plan["halts"])
