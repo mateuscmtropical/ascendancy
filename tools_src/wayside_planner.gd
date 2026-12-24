@@ -45,6 +45,9 @@ const QUOTAS: Array[Array] = [
 
 var _terrain: WildsTerrain
 var _trails: WildsTrails
+## O já medido: os mesmos pontos voltam a cada tipo de lugar.
+var _aims: Dictionary[Vector2, float] = {}
+var _falls: Dictionary[Vector3, float] = {}
 
 
 class Stretch:
@@ -178,9 +181,12 @@ func _site_for(all: Array[Stretch], stretch: Stretch, kind: StringName) -> Vecto
 				if fall > 0.35 + room * 0.085 or cost - AIM_WORTH > least:
 					continue
 
+				if not _is_free(all, spot, room):
+					continue
+
 				cost -= AIM_WORTH * _aim(stretch.road, stretch.travelled + shift, spot)
 
-				if cost < least and _is_free(all, spot, room):
+				if cost < least:
 					var front: Vector2 = -way[1].orthogonal() * side
 
 					least = cost
@@ -193,6 +199,9 @@ func _site_for(all: Array[Stretch], stretch: Stretch, kind: StringName) -> Vecto
 func _aim(road: Dictionary, travelled: float, spot: Vector2) -> float:
 	var seen: int = 0
 
+	if _aims.has(spot):
+		return _aims[spot]
+
 	for back in VIEWED_FROM:
 		for toward: float in [1.0, -1.0]:
 			var here: Array[Vector2] = _along(road, travelled - back * toward)
@@ -203,7 +212,9 @@ func _aim(road: Dictionary, travelled: float, spot: Vector2) -> float:
 			):
 				seen += 1
 
-	return float(seen) / (VIEWED_FROM.size() * 2)
+	_aims[spot] = float(seen) / (VIEWED_FROM.size() * 2)
+
+	return _aims[spot]
 
 
 func _is_in_sight(from: Vector2, spot: Vector2) -> bool:
@@ -255,8 +266,15 @@ func _is_free(all: Array[Stretch], spot: Vector2, room: float) -> bool:
 
 ## O maior desnível do chão dali, ou INF com água.
 func _fall(spot: Vector2, room: float) -> float:
-	var middle: float = _terrain.height_at(spot.x, spot.y)
+	var middle: float
 	var most: float = 0.0
+	var key: Vector3 = Vector3(spot.x, spot.y, room)
+
+	if _falls.has(key):
+		return _falls[key]
+
+	middle = _terrain.height_at(spot.x, spot.y)
+	_falls[key] = INF
 
 	for step in RING:
 		var edge: Vector2 = spot + Vector2.from_angle(TAU * step / RING) * room
@@ -266,6 +284,8 @@ func _fall(spot: Vector2, room: float) -> float:
 			return INF
 
 		most = maxf(most, absf(_terrain.height_at(edge.x, edge.y) - middle))
+
+	_falls[key] = most
 
 	return most
 
