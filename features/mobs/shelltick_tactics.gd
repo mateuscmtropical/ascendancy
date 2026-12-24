@@ -14,6 +14,8 @@ const SIGHT: float = 12.0
 const HILL: float = 5.0
 ## Até onde há teto para se grudar, e o mais baixo em que ele ainda espera.
 const CEILING: Vector2 = Vector2(2.4, 16.0)
+## Meia largura do casco com as pernas.
+const GRIP: float = 0.45
 const DROP_SECONDS: float = 0.6
 const LANDS_ON: float = 1.0
 const LEAP_FROM: Vector2 = Vector2(1.4, 4.2)
@@ -88,19 +90,31 @@ func wound_scale() -> float:
 	return 3.0 if step == Step.FULL else 1.0
 
 
-## Mede o teto uma vez, do chão dele para cima.
+## Mede o teto uma vez, do chão dele para cima e em volta: no teto torto vale o ponto mais baixo,
+## senão metade do casco entra na pedra.
 func find_perch(creature: Creature) -> void:
-	var foot: Vector3 = creature.global_position + Vector3.UP * 0.5
+	var lowest: float = INF
+
+	for around: Vector3 in [
+		Vector3.ZERO, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK
+	]:
+		lowest = minf(lowest, _ceiling_over(creature, around * GRIP))
+
+	perch = lowest if lowest != INF else 0.0
+
+	if perch < CEILING.x:
+		perch = 0.0
+		step = Step.WALK
+
+
+func _ceiling_over(creature: Creature, aside: Vector3) -> float:
+	var foot: Vector3 = creature.global_position + aside + Vector3.UP * 0.5
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		foot, foot + Vector3.UP * CEILING.y, Destruction.WORLD_LAYER
 	)
 	var hit: Dictionary = creature.get_world_3d().direct_space_state.intersect_ray(ray)
 
-	perch = hit["position"].y - creature.global_position.y if not hit.is_empty() else 0.0
-
-	if perch < CEILING.x:
-		perch = 0.0
-		step = Step.WALK
+	return hit["position"].y - creature.global_position.y if not hit.is_empty() else INF
 
 
 func _go(delta: float, creature: Creature) -> void:
