@@ -37,6 +37,20 @@ func test_no_blow_goes_away_from_a_hero_who_circles_him(
 		assert_lt(worst, 90.0)
 
 
+## A masmorra dele fica girada meia volta no mundo: ele ia até o herói e batia de costas.
+func test_he_faces_the_hero_inside_a_dungeon_that_was_turned() -> void:
+	var dungeon: Node3D = add_child_autofree(Node3D.new())
+
+	dungeon.rotation.y = PI
+	_boss.reparent(dungeon, false)
+	_boss.rouse()
+
+	for off in _circle(1, PACES[0]):
+		assert_lt(off, 90.0)
+
+	_boss.reparent(self, false)
+
+
 func test_a_hero_behind_him_gets_a_turning_blow() -> void:
 	_boss.rouse()
 	_target.position = Vector3(0.0, 0.0, -AROUND)
@@ -78,7 +92,9 @@ func _circle(phase: int, pace: float) -> Array:
 
 	for frame in roundi(FIGHT_SECONDS / STEP):
 		angle += deg_to_rad(pace) * STEP
-		_target.position = _boss.position + Vector3(sin(angle), 0.0, cos(angle)) * AROUND
+		_target.global_position = (
+			_boss.global_position + Vector3(sin(angle), 0.0, cos(angle)) * AROUND
+		)
 		off.append_array(_off_if_landing())
 		_boss._physics_process(STEP)
 
@@ -94,6 +110,6 @@ func _off_if_landing() -> Array:
 	if _boss._next_strike().w >= 360.0:
 		return []
 
-	var to_target: Vector3 = _target.position - _boss.position
+	var to_target: Vector3 = _target.global_position - _boss.global_position
 
 	return [rad_to_deg(_boss.global_basis.z.angle_to(to_target))]

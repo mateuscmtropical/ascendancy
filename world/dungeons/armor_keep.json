@@ -201,7 +201,6 @@
 "lift": {"square": [19, 50], "stops": ["Lift foot", "Lift hall", "Lift ledge", "Lift ring", "Tower top"]},
 "posts": [
   {"room": "Long yard", "elite": false, "who": [[[3, 9], "warrior", [-1, 0], "slump"]]},
-  {"room": "Long yard", "elite": false, "who": [[[3, 15], "warrior", [0, -1], "attention"]]},
   {"room": "Long yard", "elite": false, "who": [[[4, 20], "warrior", [0, -1], "attention"]]},
   {"room": "Bent ramp", "elite": false, "who": [[[3, 22], "warrior", [0, -1], "attention"]]},
   {"room": "Bent ramp", "elite": false, "who": [[[8, 25], "warrior", [-1, 0], "attention"]]},
@@ -242,7 +241,7 @@
   {"room": "Wall walk", "elite": false, "who": [[[32, 73], "warrior", [0, 1], "attention"]]},
   {"room": "Long cabin", "elite": false, "who": [[[11, 64], "warrior", [-1, 0], "slump"]]},
   {"room": "Feast hall", "elite": false, "who": [[[14, 67], "warrior", [-1, 0], "slump"]]},
-  {"room": "Feast loft", "elite": false, "who": [[[15, 65], "mage", [-1, 0]]]}
+  {"room": "Feast loft", "elite": false, "who": [[[15, 65], "mage", [-1, 0]], [[14, 66], "warrior", [0, 1]]]}
 ],
 "chests": [
   ["Gate wall", [7, 5]],
@@ -896,5 +895,6 @@
   ["G", "fallen", [82.0, 6.4, 317.1], 90.0, 1.0],
   ["H", "kneel", [158.9, 0.0, 278.0], 270.0, 1.0],
   ["H", "kneel", [142.0, 3.2, 262.9], 180.0, 1.0]
-]
+],
+"loot": {"Gate wall": {"health_potion": 1, "bread": 2}, "Long yard": {"stamina_potion": 1, "bandage": 2}, "Lower house": {"stew": 1, "coins": 30}, "Upper house": {"health_potion": 2, "coins": 40}, "Barrack": {"grevas_ferro~2~50": 1, "stamina_potion": 1}, "Muster square": {"health_potion": 2, "stamina_potion": 2}, "Store shed": {"roast_meat": 3, "bandage": 3}, "Armourer house": {"manoplas_ferro~3~40": 1, "coins": 60}, "West dead end": {"mana_crystal": 2, "coins": 50}, "Fletcher hut": {"stamina_potion": 3, "coins": 60}, "Stair foot": {"health_potion": 2, "mana_potion": 1}, "Cistern": {"mana_potion": 3}, "Guard hut": {"elmo_ferro~3~60": 1}, "Drain cells": {"health_potion": 3, "mana_crystal": 2}, "Ore vault": {"coins": 250, "mana_crystal": 2}, "Champion hall": {"peitoral_ferro~4~60": 1, "coins": 150}, "Quiet cell": {"mana_crystal": 4, "health_potion": 2}, "Hollow yard": {"machado": 1, "health_potion": 3}, "Side balcony": {"grevas_ferro~4~70": 1, "mana_potion": 2}, "Hidden tower": {"elmo_ferro~5~50": 1, "coins": 300, "health_potion": 3}}
 }

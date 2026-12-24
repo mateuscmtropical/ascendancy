@@ -4,10 +4,12 @@ extends EditorScenePostImport
 ## gerador do Blender deu ao colisor (Bed3-colonly vira o corpo Bed3, piso de grama), põe os
 ## colisores CameraStop* (beirais, toldos, coreto, escada da torre) na camada que só o braço da
 ## câmera enxerga e troca o vidro das janelas pelo que acende à noite (WindowGlass); texturas
-## com mipmap filtram anisotrópico (AnisotropicTextures).
+## com mipmap filtram anisotrópico (AnisotropicTextures) e material de cor pura ganha
+## relevo e brilho (FlatFinish).
 
 ## Por caminho: no --import headless a classe nova ainda não está no cache de class_name.
 const ANISOTROPIC_TEXTURES: GDScript = preload("res://features/hub/anisotropic_textures.gd")
+const FLAT_FINISH: GDScript = preload("res://features/hub/flat_finish.gd")
 const CAMERA_STOP_PREFIX: String = "CameraStop"
 ## Camada 4 ("camera"): o SpringArm do jogador colide com ela; jogador, NPC e navmesh não.
 const CAMERA_LAYER: int = 1 << 3
@@ -37,6 +39,7 @@ func _post_import(scene: Node) -> Object:
 		body.set_meta(GroundSurface.META_NAME, SURFACE_BY_COLLIDER_NAME[collider_name])
 
 	WindowGlass.light_up_windows(scene)
+	FLAT_FINISH.apply_to(scene)
 	ANISOTROPIC_TEXTURES.apply_to(scene)
 
 	return scene

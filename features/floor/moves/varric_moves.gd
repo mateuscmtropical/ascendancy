@@ -1,0 +1,85 @@
+class_name VarricMoves
+extends RefCounted
+## Os golpes do Varric, o capitão dos bandidos (BossCatalog mini_east, os campos são os de lá), nos
+## clipes de espada do herói. É o chefe que luta como gente e trapaceia: o terceiro corte chega
+## tarde de propósito, o chute emenda na estocada, os barris vêm do depósito dele, e na segunda fase
+## ele some na fumaça e reaparece pelas costas (BossVeil). Números do Claude.
+
+const MOVES: Dictionary[StringName, Dictionary] = {
+	&"quick_cuts":
+	{
+		"strikes":
+		[
+			Vector4(0.7, 28.0, 2.7, 130.0),
+			Vector4(1.15, 30.0, 2.7, 130.0),
+			Vector4(2.1, 44.0, 2.9, 120.0)
+		],
+		"steps": [Vector3(0.55, 0.7, 0.9), Vector3(1.0, 1.15, 0.9), Vector3(1.9, 2.1, 1.4)],
+		"recover": 1.4,
+		"range": Vector2(0.0, 3.2),
+	},
+	&"dust_kick":
+	{
+		"strikes": [Vector4(0.7, 20.0, 2.3, 70.0)],
+		"recover": 1.0,
+		"range": Vector2(0.0, 2.6),
+		"then": {1: [&"long_lunge"], 2: [&"long_lunge"]},
+	},
+	&"long_lunge":
+	{
+		"strikes": [Vector4(1.0, 44.0, 3.0, 36.0)],
+		"steps": [Vector3(0.78, 1.0, 6.5)],
+		"recover": 1.6,
+		"range": Vector2(3.0, 8.5),
+		"punishes": true,
+	},
+	&"running_cut":
+	{
+		"strikes": [Vector4(0.9, 42.0, 2.8, 90.0)],
+		"steps": [Vector3(0.6, 0.9, 5.0)],
+		"recover": 1.4,
+		"range": Vector2(3.0, 7.0),
+	},
+	# O barril fere pelo estouro (PowderKeg) e volta com um golpe.
+	&"powder_throw":
+	{
+		"strikes": [Vector4(1.0, 0.0, 0.0, 0.0)],
+		"recover": 1.2,
+		"range": Vector2(5.5, 16.0),
+		"throws": Vector2(0.3, 1.0),
+		"weight": 1.2,
+	},
+	&"smoke_step":
+	{
+		"strikes": [Vector4(2.05, 46.0, 3.0, 60.0)],
+		"steps": [Vector3(1.85, 2.05, 2.4)],
+		"recover": 1.8,
+		"range": Vector2(2.0, 14.0),
+		"phase": 2,
+		"stalks": Vector4(0.35, 1.3, 3.6, 165.0),
+		"is_smoke": true,
+		"weight": 1.4,
+	},
+	&"roll_cut":
+	{
+		"strikes": [Vector4(0.95, 34.0, 2.8, 120.0), Vector4(1.7, 38.0, 2.8, 120.0)],
+		"steps": [Vector3(0.5, 0.95, 4.5), Vector3(1.45, 1.7, 2.0)],
+		"recover": 1.4,
+		"range": Vector2(2.0, 6.5),
+		"phase": 2,
+	},
+}
+## BossOutfit: golpe -> [clipe, segundo do acerto] por acerto.
+const CLIPS: Dictionary[StringName, Array] = {
+	&"quick_cuts":
+	[["melee/Slash_Diagonal", 0.27], ["melee/Slash_Horizontal", 0.23], ["melee/Heavy_Slash", 1.0]],
+	&"dust_kick": [["combat/Kick_Front", 0.36]],
+	&"long_lunge": [["melee/Thrust_Long", 10.0 / 30.0]],
+	&"running_cut": [["melee/Run_Slash", 12.0 / 30.0]],
+	&"powder_throw": [["combat/Punch_Cross", 0.29]],
+	&"smoke_step": [["melee/Heavy_Thrust", 1.0]],
+	&"roll_cut": [["melee/Roll_Slash", 8.0 / 30.0], ["melee/Slash_Rising", 12.0 / 30.0]],
+	&"Rise": [["melee/Draw", 1.0]],
+	&"Vow": [["melee/Slash_Windup", 1.0]],
+	&"Broken": [["melee/Hit", 0.4]],
+}
