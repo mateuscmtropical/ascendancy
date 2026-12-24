@@ -1,12 +1,18 @@
 extends "res://tests/shots/action_bench.gd"
 ## A vida das estradas no jogo de verdade. Argumentos (depois de --): --shot-out=<png> e
-## --scenes=<peddlers,pilgrims,camp,ambush,wreck,toll,splinter,welcome,stand>: acha a hora e o
-## lugar de cada cena pela conta do relógio, espera a gente andar um pouco e tira a foto.
+## --scenes=<peddlers,pilgrims,camp,wagon,drovers,patrol,courier,talk,ambush,wreck,toll,
+## splinter,welcome,stand>: acha a hora e o lugar de cada cena
+## pela conta do relógio, espera a gente andar um pouco e tira a foto.
 
 ## Parte do dia, olho e alvo de cada cena (direita, altura, frente; metros a partir do meio dela).
 const VIEWS: Dictionary[String, Array] = {
 	"peddlers": [0.2, Vector3(-3.4, 1.7, 5.2), Vector3(0.0, 1.0, -0.6)],
 	"pilgrims": [0.44, Vector3(-3.0, 1.6, 4.6), Vector3(0.0, 1.1, -0.4)],
+	"wagon": [0.2, Vector3(-4.6, 1.8, 5.6), Vector3(0.0, 0.9, 1.4)],
+	"drovers": [0.42, Vector3(-3.6, 1.7, 4.4), Vector3(0.2, 0.9, -3.0)],
+	"patrol": [0.75, Vector3(-2.8, 1.6, 4.4), Vector3(0.0, 1.1, -0.8)],
+	"courier": [0.3, Vector3(-3.2, 1.5, 5.4), Vector3(0.0, 1.3, 0.0)],
+	"talk": [0.4, Vector3(-2.6, 1.7, 5.4), Vector3(0.0, 1.6, 0.0)],
 	"camp": [0.75, Vector3(-3.6, 1.9, 5.0), Vector3(0.0, 0.7, -0.8)],
 	"ambush": [0.3, Vector3(-6.4, 2.4, 6.2), Vector3(0.0, 0.8, 0.0)],
 	"wreck": [0.4, Vector3(-4.6, 2.1, 4.6), Vector3(0.0, 0.6, 0.0)],
@@ -25,6 +31,16 @@ const KINDS: Dictionary[String, RoadCalendar.Kind] = {
 	"splinter": RoadCalendar.Kind.SPLINTER,
 	"getaway": RoadCalendar.Kind.GETAWAY,
 	"broken": RoadCalendar.Kind.GETAWAY,
+}
+const TRAVELLERS: Dictionary[String, RoadParty.Kind] = {
+	"peddlers": RoadParty.Kind.PEDDLERS,
+	"pilgrims": RoadParty.Kind.PILGRIMS,
+	"wagon": RoadParty.Kind.CARTERS,
+	"drovers": RoadParty.Kind.DROVERS,
+	"patrol": RoadParty.Kind.PATROL,
+	"courier": RoadParty.Kind.COURIER,
+	"talk": RoadParty.Kind.PILGRIMS,
+	"camp": RoadParty.Kind.PEDDLERS,
 }
 const LIVE_SECONDS: float = 6.0
 const HERO_AWAY: float = 24.0
@@ -65,8 +81,8 @@ func _photograph(scene: String) -> void:
 	_sky.time_scale = 1.0
 	await get_tree().create_timer(LIVE_SECONDS).timeout
 
-	if scene in ["peddlers", "pilgrims"]:
-		stage.origin = _nearest_company(stage.origin).people()[0].global_position
+	if TRAVELLERS.has(scene) and scene != "camp":
+		stage = await _company_stage(scene, stage.origin)
 
 	if scene in ["getaway", "broken"]:
 		stage = await _getaway_stage(scene == "broken")
@@ -93,14 +109,12 @@ func _stage_of(scene: String, share: float) -> Transform3D:
 	if KINDS.has(scene):
 		return _meeting_stage(scene, share, day)
 
-	var kinds: Dictionary[String, int] = {"peddlers": 0, "pilgrims": 1, "camp": 0}
-
 	for walk in _life.walks:
 		var clock: float = share * day
 		var travelled: float = walk.travelled_at(clock, day)
 		var camp: Vector3 = _life.ground.beside_road(walk.line, travelled, RoadCompany.CAMP_RADIUS)
 
-		if walk.number % RoadCompany.Kind.size() != kinds[scene]:
+		if walk.kind != TRAVELLERS[scene]:
 			continue
 
 		if scene == "camp" and camp == Vector3.INF:
@@ -191,16 +205,36 @@ func _welcome_stage(day: float) -> Transform3D:
 	return Transform3D.IDENTITY
 
 
-func _nearest_company(spot: Vector3) -> RoadCompany:
-	var nearest: RoadCompany = _life.companies()[0]
+## O grupo onde ele já vai; em "talk", parado e contando o que sabe.
+func _company_stage(scene: String, spot: Vector3) -> Transform3D:
+	var company: RoadCompany = _nearest_company(spot, TRAVELLERS[scene])
+	var leader: RoadWalker = company.people()[0]
+	var front: Vector3 = leader.global_basis.z
 
-	for company in _life.companies():
-		var away: float = company.people()[0].global_position.distance_to(spot)
+	if scene == "talk":
+		_player.global_position = leader.global_position + front * 3.0
+		company.talk.tell()
+		await get_tree().create_timer(2.0).timeout
 
-		if away < nearest.people()[0].global_position.distance_to(spot):
-			nearest = company
+	return _facing(
+		Vector2(leader.global_position.x, leader.global_position.z), Vector2(front.x, front.z)
+	)
 
-	return nearest
+
+func _nearest_company(spot: Vector3, kind: RoadParty.Kind) -> RoadCompany:
+	var near: Array[RoadCompany] = _life.companies().filter(
+		func(company: RoadCompany) -> bool: return company.kind() == kind
+	)
+
+	near.sort_custom(
+		func(one: RoadCompany, other: RoadCompany) -> bool:
+			return (
+				one.people()[0].global_position.distance_to(spot)
+				< other.people()[0].global_position.distance_to(spot)
+			)
+	)
+
+	return near[0]
 
 
 func _facing(spot: Vector2, front: Vector2) -> Transform3D:
