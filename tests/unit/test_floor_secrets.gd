@@ -37,6 +37,41 @@ func _rhyme() -> BarrowRhyme:
 	return rhyme
 
 
+func test_once_a_week_goblins_come_to_glasshavens_gate_and_stop_at_the_stakes() -> void:
+	var hero: Node3D = add_child_autofree(Node3D.new())
+	var dry: Callable = func(_x: float, _z: float) -> bool: return false
+	var flat: Callable = func(_x: float, _z: float) -> float: return 0.0
+	var siege: HavenSiege = add_child_autofree(HavenSiege.new(Vector3.ZERO, flat, dry, null, hero))
+	var night: int = HavenSiege.WEEK + HavenSiege.DAY_OF_WEEK
+
+	siege.follow(night + 1, 0.6)
+	assert_false(siege.is_barred, "any other night the gate is open")
+	siege.follow(night, 0.3)
+	assert_false(siege.is_barred, "not by day")
+	siege.follow(night, 0.5)
+	assert_true(siege.is_barred, "at dusk they bar it")
+	assert_false(siege.is_fighting)
+	siege.follow(night, 0.6)
+	assert_eq(siege.foes.size(), HavenSiege.WAVES[0].size())
+
+	for foe in siege.foes:
+		assert_gt(foe.pen.position.y, 3.9, "outside the stakes")
+
+	watch_signals(siege)
+
+	for _round in 40:
+		for foe: Creature in siege.foes.duplicate():
+			siege.foes.erase(foe)
+			foe.queue_free()
+
+		siege.follow(night, 0.6)
+
+	assert_signal_emit_count(siege, "won", 1)
+	assert_true(siege.is_barred, "the stakes stay till morning")
+	siege.follow(night + 1, 0.05)
+	assert_false(siege.is_barred)
+
+
 func test_the_goblin_spared_on_three_nights_works_for_the_peddler() -> void:
 	var goblin: BarrowStowaway = add_child_autofree(BarrowStowaway.new())
 

@@ -47,6 +47,7 @@ var road_life: RoadLife
 
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
 var glasshaven: Glasshaven
+var siege: HavenSiege
 
 ## O elo partido, o moinho e a fazenda no trigal, onde o andar tem o campo dele.
 var westfold: Westfold
@@ -327,6 +328,14 @@ func _open_glasshaven() -> void:
 		glasshaven = Glasshaven.new(place, day_night, player)
 		glasshaven.gutters.storm = storm
 		add_child(glasshaven)
+		siege = HavenSiege.new(
+			glasshaven.position,
+			streamer.terrain.height_at,
+			streamer.terrain.is_water_at,
+			day_night,
+			player
+		)
+		add_child(siege)
 
 	if place != null and _ground_clearing.trails != null:
 		arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
