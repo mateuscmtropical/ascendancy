@@ -171,41 +171,41 @@
   {
    "bufferView": 5,
    "componentType": 5123,
-   "count": 7188,
+   "count": 8880,
    "type": "SCALAR"
   },
   {
    "bufferView": 6,
    "componentType": 5126,
-   "count": 3594,
+   "count": 4440,
    "type": "VEC3",
    "min": [
-    -2.071467161178589,
-    3.1484930515289307,
-    -1.9525730609893799
+    -2.383770704269409,
+    2.7137110233306885,
+    -2.329813003540039
    ],
    "max": [
-    1.885381817817688,
-    8.923639297485352,
-    2.5132436752319336
+    2.2715470790863037,
+    9.302053451538086,
+    2.9532196521759033
    ]
   },
   {
    "bufferView": 7,
    "componentType": 5126,
-   "count": 3594,
+   "count": 4440,
    "type": "VEC3"
   },
   {
    "bufferView": 8,
    "componentType": 5126,
-   "count": 3594,
+   "count": 4440,
    "type": "VEC2"
   },
   {
    "bufferView": 9,
    "componentType": 5123,
-   "count": 3594,
+   "count": 4440,
    "type": "VEC4",
    "normalized": true
   },
@@ -221,14 +221,14 @@
    "count": 420,
    "type": "VEC3",
    "min": [
-    -1.4602198600769043,
-    3.47281551361084,
-    -1.3037408590316772
+    -1.6066712141036987,
+    3.370147228240967,
+    -1.3858728408813477
    ],
    "max": [
-    1.3991007804870605,
-    8.235228538513184,
-    1.706626534461975
+    1.5137224197387695,
+    8.366754531860352,
+    1.8208298683166504
    ]
   },
   {
@@ -285,60 +285,60 @@
   {
    "buffer": 0,
    "byteOffset": 96192,
-   "byteLength": 14376,
+   "byteLength": 17760,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 110568,
-   "byteLength": 43128,
+   "byteOffset": 113952,
+   "byteLength": 53280,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 153696,
-   "byteLength": 43128,
+   "byteOffset": 167232,
+   "byteLength": 53280,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 196824,
-   "byteLength": 28752,
+   "byteOffset": 220512,
+   "byteLength": 35520,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 225576,
-   "byteLength": 28752,
+   "byteOffset": 256032,
+   "byteLength": 35520,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 254328,
+   "byteOffset": 291552,
    "byteLength": 4800,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 259128,
+   "byteOffset": 296352,
    "byteLength": 5040,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 264168,
+   "byteOffset": 301392,
    "byteLength": 5040,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 269208,
+   "byteOffset": 306432,
    "byteLength": 3360,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 272568,
+   "byteOffset": 309792,
    "byteLength": 3360,
    "target": 34962
   }
@@ -351,7 +351,7 @@
  ],
  "buffers": [
   {
-   "byteLength": 275928,
+   "byteLength": 313152,
    "uri": "CommonTree_3.bin"
   }
  ]

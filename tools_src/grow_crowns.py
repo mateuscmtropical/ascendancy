@@ -30,11 +30,11 @@ PINE_MATERIAL = "Leaves_Pine"
 # Leaf color (sRGB), how many cards, clumps to look for when the model has no cores, card size.
 GREEN, OLIVE, EMERALD = (0.58, 0.76, 0.25), (0.7, 0.78, 0.24), (0.43, 0.72, 0.32)
 MODELS = {
-    NATURE / "CommonTree_1.gltf": (GREEN, 620, 9, 0.62),
-    NATURE / "CommonTree_2.gltf": (OLIVE, 560, 8, 0.62),
-    NATURE / "CommonTree_3.gltf": (EMERALD, 600, 10, 0.64),
-    NATURE / "CommonTree_4.gltf": (GREEN, 420, 6, 0.64),
-    NATURE / "CommonTree_5.gltf": (OLIVE, 520, 8, 0.62),
+    NATURE / "CommonTree_1.gltf": (GREEN, 760, 9, 0.62),
+    NATURE / "CommonTree_2.gltf": (OLIVE, 700, 8, 0.62),
+    NATURE / "CommonTree_3.gltf": (EMERALD, 740, 10, 0.64),
+    NATURE / "CommonTree_4.gltf": (GREEN, 640, 6, 0.64),
+    NATURE / "CommonTree_5.gltf": (OLIVE, 680, 8, 0.62),
     NATURE / "Bush_Common.gltf": (EMERALD, 230, 5, 0.66),
     NATURE / "Bush_Common_Flowers.gltf": (GREEN, 230, 5, 0.66),
     WILDS / "berry_bush.gltf": (EMERALD, 260, 0, 0.62),
@@ -266,7 +266,7 @@ def clumps_from_cards(centers, count, rng):
     for k in range(count):
         mine = centers[nearest == k]
         if len(mine) > 3:
-            clumps.append((mine.mean(0), np.full(3, np.percentile(np.linalg.norm(mine - mine.mean(0), axis=1), 80) * 1.18)))
+            clumps.append((mine.mean(0), np.full(3, np.percentile(np.linalg.norm(mine - mine.mean(0), axis=1), 80) * 1.55)))
     return clumps
 
 
