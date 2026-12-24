@@ -8,9 +8,10 @@ extends RefCounted
 ## derruba. A galeria do oeste volta do fosso à boca: as barras são dos caçadores e só abrem por
 ## dentro. A rocha é de tools_src/boss_caves.py ("burrow"). Números do Claude.
 const KIT: String = "res://art/dungeons/castle_kit.glb"
+## A primeira caixa que tem a peça ganha: os pilares de gelo têm o nome das pilhas da mina.
 const MORE_KITS: Array[String] = [
-	"res://art/dungeons/mine_kit.glb",
 	"res://art/dungeons/burrow_kit.glb",
+	"res://art/dungeons/mine_kit.glb",
 ]
 const FLOOR: CaveFloor = preload("res://art/dungeons/caves/burrow_floor.tres")
 
@@ -47,7 +48,7 @@ const CAVE: Dictionary = {
 	"floor": "res://art/dungeons/caves/burrow_floor.tres",
 	"look":
 	{
-		"frost": 0.8,
+		"frost": 0.55,
 		"damp": 0.55,
 		"moss_tint": Color(0.3, 0.34, 0.34),
 		"wall_tint": Color(0.68, 0.72, 0.8),
@@ -68,7 +69,6 @@ const CAVE: Dictionary = {
 		[Vector3(0.0, -4.0, -134.0), ICE, 16.0, 2.0],
 		[Vector3(-26.0, -2.0, -58.0), ICE, 9.0, 1.0],
 	],
-	"pools": [[Vector3(31.0, -0.45, -57.0), 3.4, 0.2]],
 }
 
 const FLAME_BY_PIECE: Dictionary[String, Array] = {
@@ -95,43 +95,23 @@ const INSIDE: Array = [
 	["lantern_pole", 2.0, -12.0, -80.0, 0.0],
 	["bones", -1.4, -7.0, 40.0, 0.0],
 	["bone_heap", 4.4, -22.0, 60.0, -0.1],
-	["root_hang", 0.4, -10.0, 0.0, 4.0],
-	["root_hang", 2.4, -26.0, 90.0, 3.8],
 	["root_column", -6.0, -38.0, 0.0, 0.0],
 	["root_column", 4.6, -47.6, 130.0, 0.0],
 	["root_column", -7.0, -47.0, 220.0, 0.0],
-	["root_hang", 3.0, -36.0, 0.0, 9.0],
-	["root_hang", -3.4, -44.0, 60.0, 10.0],
-	["root_hang", -1.0, -39.0, 200.0, 10.4],
 	["snow_bank", -1.0, -42.0, 0.0, -0.1],
 	["bones", 6.4, -39.0, 120.0, 0.0],
 	["ice_fall", 33.4, -56.0, -90.0, 0.0],
-	["icicles", 27.6, -52.0, 30.0, 6.4],
-	["icicles", 31.0, -60.4, 100.0, 6.0],
-	["icicles", 22.0, -46.0, 0.0, 3.6],
-	["icicles", -10.4, -60.0, 50.0, 3.7],
+	["lantern_pole", -9.4, -78.6, 120.0, 0.0],
 	["ribs", 1.4, -83.0, 62.0, 0.0],
 	["beast_skull", 7.4, -86.0, 40.0, 0.0],
 	["bone_heap", -7.6, -86.6, 0.0, 0.0],
 	["bone_heap", -5.8, -76.4, 100.0, 0.0],
 	["bone_heap", 6.0, -74.6, 200.0, 0.0],
-	["icicles", -3.0, -80.0, 0.0, 9.0],
-	["icicles", 5.0, -84.0, 70.0, 8.6],
-	["icicles", -2.0, -92.0, 0.0, 6.0],
-	["icicles", 1.6, -99.0, 90.0, 6.1],
-	["root_hang", -26.4, -50.0, 0.0, 3.6],
 	["bones", -27.6, -56.0, 0.0, 0.0],
 	["nest", 0.0, -130.6, 0.0, 0.0],
 	["bone_heap", -5.4, -134.6, 40.0, 0.0],
 	["beast_skull", 5.6, -134.2, -30.0, 0.0],
 	["snow_bank", 1.0, -121.0, 60.0, -0.25],
-	["icicles", -9.0, -122.0, 0.0, 12.0],
-	["icicles", 8.0, -126.0, 60.0, 12.0],
-	["icicles", 6.0, -113.0, 20.0, 12.2],
-	["icicles", -5.0, -132.0, 120.0, 11.6],
-	["root_hang", -11.0, -114.0, 0.0, 11.0],
-	["root_hang", 10.6, -131.0, 120.0, 11.0],
-	["root_hang", -2.0, -109.4, 60.0, 10.6],
 ]
 ## Os pilares de gelo do covil (FallingLoad): [x, z, giro].
 const LOADS: Array = [

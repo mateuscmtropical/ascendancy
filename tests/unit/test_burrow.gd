@@ -85,6 +85,10 @@ func test_she_sleeps_and_wakes_to_the_hero() -> void:
 
 
 func test_a_pillar_of_ice_breaks_her() -> void:
+	var pillar: FallingLoad = _cave.find_children("*", "FallingLoad", true, false)[0]
+	var ice: Mesh = DungeonKit.of(BossHazards.COLD_KIT).mesh_of("cradle")
+
+	assert_eq(pillar._tower.mesh, ice, "of ice, not the timber of the mine")
 	await check_falling_load()
 
 

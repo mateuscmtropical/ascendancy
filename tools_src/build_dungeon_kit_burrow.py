@@ -119,7 +119,7 @@ def ice_fall(piece: Piece) -> None:
         out = -0.35 * math.cos((x / 3.4) * 1.3) + piece.random.uniform(-0.12, 0.12)
         low = 0.0 if index % 5 else piece.random.uniform(0.6, 2.4)
         wide = piece.random.uniform(0.26, 0.46)
-        tube(piece, "ice", [(x, 0.5, 8.4, wide * 1.2), (x, out * 0.4, 7.2, wide * 1.1), (x + 0.05, out, 5.0, wide), (x - 0.05, out * 1.2, 2.6, wide * 0.9), (x, out * 1.4, low, wide * (1.5 if low == 0.0 else 0.05))], 8, 3, 0.22, None, 0.2)
+        tube(piece, "ice", [(x, 3.4, 10.4, wide * 1.5), (x, 1.5, 9.2, wide * 1.4), (x, out * 0.4 + 0.1, 7.6, wide * 1.15), (x + 0.05, out, 5.0, wide), (x - 0.05, out * 1.2, 2.6, wide * 0.9), (x, out * 1.4, low, wide * (1.5 if low == 0.0 else 0.05))], 8, 3, 0.22, None, 0.2)
 
     for index in range(12):
         x = piece.random.uniform(-3.7, 3.7)

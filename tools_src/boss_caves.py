@@ -65,6 +65,13 @@ CAVES = {
             ("root_snake", -1, 0, -42, -120), ("root_snake", -1, 0, -42, 60), ("root_snake", -1, 0, -42, 160),
             ("root_snake", -1, 0, -81, -60), ("root_snake", 0, 0, -122, 45), ("root_snake", 0, 0, -122, -40),
             ("root_snake", 0, 0, -122, 170), ("root_snake", 0, 0, -122, 110),
+            ("root_hang", 0.4, None, -10, 0), ("root_hang", 2.4, None, -26, 90), ("root_hang", 3, None, -36, 0),
+            ("root_hang", -3.4, None, -44, 60), ("root_hang", -1, None, -39, 200), ("icicles", 27.6, None, -52, 30),
+            ("icicles", 31, None, -60.4, 100), ("icicles", 22, None, -46, 0), ("icicles", -10.4, None, -60, 50),
+            ("icicles", -3, None, -80, 0), ("icicles", 5, None, -84, 70), ("icicles", -2, None, -92, 0),
+            ("icicles", 1.6, None, -99, 90), ("root_hang", -26.4, None, -50, 0), ("icicles", -9, None, -122, 0),
+            ("icicles", 8, None, -126, 60), ("icicles", 6, None, -113, 20), ("icicles", -5, None, -132, 120),
+            ("root_hang", -11, None, -114, 0), ("root_hang", 10.6, None, -131, 120), ("root_hang", -2, None, -109.4, 60),
         ],
     },
 }

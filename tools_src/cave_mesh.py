@@ -203,12 +203,19 @@ def floor_map(cave: Cave, step: float = 1.0) -> dict:
 
 def mounts(cave: Cave) -> list:
     """Pieces hung on the rock: (piece, x, height over the floor, z, way in degrees from +z to +x) is walked from there
-    until it meets the wall; the piece then looks back into the room."""
+    until it meets the wall; the piece then looks back into the room. With no height it hangs from the roof over (x, z), turned by
+    way."""
     found = []
 
     for piece, x, up, z, way in cave.spec.get("mounts", []):
         column = cave.at(cave.opening, np.array([[x, height, z] for height in np.arange(cave.low[1], cave.low[1] + (cave.shape[1] - 1) * STEP, 0.25)]))
         floor = cave.low[1] + 0.25 * float(np.flatnonzero(column < -0.35)[0]) - 0.4  # the ground lies that much under the open air
+
+        if up is None:
+            above = np.flatnonzero(column[int((floor - cave.low[1]) / 0.25) + 6 :] > -0.05)
+            found.append((piece, np.array([x, floor + 1.5 + 0.25 * float(above[0]), z]), way % 360.0))
+            continue
+
         ahead = np.array([np.sin(np.radians(way)), 0.0, np.cos(np.radians(way))])
         steps = np.arange(0.0, 40.0, 0.1)[:, None]
         met = np.flatnonzero(cave.at(cave.opening, np.array([x, floor + max(up, 1.0), z]) + steps * ahead) > -0.05)
