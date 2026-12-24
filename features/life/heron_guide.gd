@@ -17,7 +17,10 @@ const MODELS: String = "res://art/lake/%s.gltf"
 const CHEST_KIT: String = "res://art/dungeons/castle_kit.glb"
 const GLOW_AT: Vector3 = Vector3(0.0, 0.95, 0.42)
 const GLOW_COLOR: Color = Color(1.0, 0.82, 0.5)
-const GLOW: Vector2 = Vector2(2.4, 9.0)
+const GLOW: Vector2 = Vector2(3.4, 13.0)
+## O halo da bolsa, que a distingue de longe das garças comuns e dos vaga-lumes: tamanho e tinta.
+const HALO: float = 1.7
+const HALO_COLOR: Color = Color(1.0, 0.78, 0.42, 0.85)
 const LEGS: float = 0.38
 const DARK_ENOUGH: float = 0.5
 ## Só pensa com o herói a menos disto.
@@ -82,8 +85,41 @@ func _init(
 	_bird.add_child(_standing)
 	_bird.add_child(_flying)
 	_bird.add_child(_light)
+	_bird.add_child(_halo())
 	_bird.visible = false
 	add_child(_bird)
+
+
+static func _halo() -> MeshInstance3D:
+	var halo: MeshInstance3D = MeshInstance3D.new()
+	var quad: QuadMesh = QuadMesh.new()
+	var paint: StandardMaterial3D = StandardMaterial3D.new()
+	var dot: GradientTexture2D = GradientTexture2D.new()
+	var shades: Gradient = Gradient.new()
+
+	shades.offsets = PackedFloat32Array([0.0, 0.12, 0.4, 1.0])
+	shades.colors = PackedColorArray(
+		[Color.WHITE, Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0)]
+	)
+	dot.gradient = shades
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	paint.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	paint.albedo_texture = dot
+	paint.albedo_color = HALO_COLOR
+	quad.size = Vector2.ONE * HALO
+	quad.material = paint
+	halo.name = "Halo"
+	halo.mesh = quad
+	halo.position = GLOW_AT
+	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	halo.visibility_range_end = SEEN
+
+	return halo
 
 
 static func was_found(key: String) -> bool:
