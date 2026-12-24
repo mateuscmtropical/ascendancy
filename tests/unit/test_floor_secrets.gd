@@ -210,6 +210,11 @@ func test_the_stray_wakes_at_night_and_camps_there_afterwards() -> void:
 	assert_true(stray.is_free)
 	assert_not_null(stray.traveller)
 
+	for spot: Vector2 in [StrayScarecrow.FIRE_AT, StrayScarecrow.LOG_AT, StrayScarecrow.BED_AT]:
+		var there: Vector3 = stray.to_global(Vector3(spot.x, 0.0, spot.y))
+
+		assert_eq(WestfoldSite.wheat_share(there.x, there.z), 0.0, "o fogo não fica no trigo")
+
 	var again: StrayScarecrow = StrayScarecrow.new(_terrain.height_at, null, null)
 
 	add_child_autofree(again)

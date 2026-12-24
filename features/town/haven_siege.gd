@@ -2,8 +2,8 @@ class_name HavenSiege
 extends Node3D
 ## A noite dos goblins em Glasshaven (docs/review/andar1_completo.md, §9.1, Defesa): uma vez por
 ## semana do jogo, ao escurecer, o sino toca, o povo arrasta estacas e carros para o portão do sul e
-## acende os cestos de fogo, e quatro da guarda ficam atrás. Mais tarde o bando chega pela estrada, em
-## levas, e não passa das estacas; quem o vence é pago pelo capitão. De manhã a rua abre de novo. Só
+## acende os cestos de fogo, e quatro da guarda ficam atrás. Mais tarde o bando chega pela estrada,
+## em levas, e não passa das estacas; quem o vence é pago pelo capitão. De manhã a rua abre de novo. Só
 ## existe com o jogador perto. Lugares em metros do meio do portão (leste, para fora). Números do
 ## Claude, dono não escolheu.
 

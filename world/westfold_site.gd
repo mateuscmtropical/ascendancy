@@ -56,6 +56,9 @@ const OUTLINE: Array[Vector2] = [
 const HALT: Vector2 = Vector2(-2285.0, 1647.0)
 const HALT_ROOM: float = 27.0
 ## Os talhões: giro da grade, tamanho de um e meia largura da passagem entre eles.
+## A clareira do espantalho a mais (StrayScarecrow), pisada no meio do trigo: meio e raio.
+const STRAY: Vector2 = Vector2(-2368.4, 1640.4)
+const STRAY_ROOM: float = 5.6
 const PLOT_TURN: float = -0.33
 const PLOT: Vector2 = Vector2(78.0, 54.0)
 const PATH_HALF: float = 1.5
@@ -85,6 +88,13 @@ static func is_near(x: float, z: float) -> bool:
 ## Metros para dentro do talhão em que o ponto está (negativo: passagem ou fora do campo) e que
 ## cultura ele tem (Crop).
 static func plot_at(x: float, z: float) -> Vector2:
+	var plot: Vector2 = _sown_at(x, z)
+
+	return Vector2(minf(plot.x, Vector2(x, z).distance_to(STRAY) - STRAY_ROOM), plot.y)
+
+
+## O talhão como foi semeado, antes de alguém pisar a clareira.
+static func _sown_at(x: float, z: float) -> Vector2:
 	var spot: Vector2 = Vector2(x, z)
 	var inside: float
 	var grid: Vector2
@@ -108,25 +118,31 @@ static func plot_at(x: float, z: float) -> Vector2:
 static func wheat_share(x: float, z: float) -> float:
 	var plot: Vector2 = plot_at(x, z)
 
-	return 0.0 if int(plot.y) == Crop.STUBBLE else smoothstep(0.0, 0.8, plot.x)
+	if int(plot.y) == Crop.STUBBLE:
+		return 0.0
+
+	return smoothstep(0.0, 0.8, plot.x)
 
 
 ## O chão pisado do terreiro e da subida.
 static func earth_share(x: float, z: float) -> float:
 	var spot: Vector2 = Vector2(x, z)
 	var from_mill: float
+	var worn: float
 
 	if not BOUNDS.has_point(spot):
 		return 0.0
 
 	from_mill = spot.distance_to(MILL) + 3.0 * sin(spot.angle_to_point(MILL) * 5.0)
 
+	worn = 1.0 - smoothstep(STRAY_ROOM - 2.6, STRAY_ROOM - 0.4, spot.distance_to(STRAY))
+
 	return maxf(
 		maxf(
 			1.0 - smoothstep(YARD - 9.0, YARD - 9.0 + YARD_FADE, from_mill),
 			1.0 - smoothstep(SHARD_ROOM - 5.0, SHARD_ROOM, spot.distance_to(SHARD))
 		),
-		1.0 - smoothstep(LANE_HALF - 0.6, LANE_HALF + 0.8, _from_lane(spot))
+		maxf(worn, 1.0 - smoothstep(LANE_HALF - 0.6, LANE_HALF + 0.8, _from_lane(spot)))
 	)
 
 
@@ -161,7 +177,7 @@ static func plot_centers(crop: Crop, room: float) -> Array[Vector2]:
 		@warning_ignore("integer_division")
 		var cell: Vector2 = Vector2(index % 13 - 6, index / 13 - 6)
 		var spot: Vector2 = _from_grid((cell + Vector2(0.5, 0.5)) * PLOT)
-		var plot: Vector2 = plot_at(spot.x, spot.y)
+		var plot: Vector2 = _sown_at(spot.x, spot.y)
 
 		if int(plot.y) == crop and plot.x >= room:
 			found.append(spot)
