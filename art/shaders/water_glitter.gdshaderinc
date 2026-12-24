@@ -7,7 +7,7 @@ uniform float glitter_strength : hint_range(0.0, 6.0) = 2.6;
 // Inclinação das ondinhas: maior, o caminho do sol fica mais largo.
 uniform float glitter_spread : hint_range(0.02, 0.6) = 0.2;
 // Quanto a ondinha precisa ser alta para a crista branquear: no meio da água e rente à margem.
-uniform vec2 crest_need = vec2(0.105, 0.03);
+uniform vec2 crest_need = vec2(0.12, 0.045);
 
 
 // 1 com o sol rente ao horizonte, 0 com ele alto.
@@ -66,8 +66,8 @@ vec3 sun_glitter(sampler2D ripples, vec3 point, vec3 toward_eye, float distance_
 // Cristas brancas pintadas: riscos curtos espalhados pela água, juntos em bandos e mais cerrados
 // rente à margem (near_shore 1). Devolve quanto do ponto é espuma.
 float wave_crests(sampler2D ripples, vec3 point, float distance_to_eye, float near_shore) {
-	float level = max(log2(distance_to_eye / 14.0) * 0.72, 0.0);
-	float scale = 0.1 * exp2(-floor(level));
+	float level = max(log2(distance_to_eye / 9.0) * 0.72, 0.0);
+	float scale = 0.14 * exp2(-floor(level));
 	vec2 near_slope = glitter_slope(ripples, point.xz, scale);
 	vec2 far_slope = glitter_slope(ripples, point.xz, scale * 0.5);
 	float height = dot(mix(near_slope, far_slope, smoothstep(0.3, 0.7, fract(level))), vec2(0.8, 0.6));

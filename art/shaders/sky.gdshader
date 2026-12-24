@@ -48,7 +48,7 @@ uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
 uniform vec3 cloud_lit_color : source_color = vec3(1.0, 0.985, 0.95);
 uniform vec3 cloud_shade_color : source_color = vec3(0.6, 0.73, 0.94);
-uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.72, 0.2);
+uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.75, 0.29);
 uniform vec3 cloud_golden_shade_color : source_color = vec3(0.6, 0.45, 0.58);
 // De quanta luz vinda de cima começa e termina a passagem do lilás ao amarelo.
 uniform vec2 golden_crest = vec2(0.2, 0.75);

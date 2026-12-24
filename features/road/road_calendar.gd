@@ -15,7 +15,7 @@ const SALT: int = 4021
 const SHIFTS_KEPT: int = 3
 ## O encontro fica nesta parte do meio do trecho.
 const INNER: Vector2 = Vector2(0.18, 0.82)
-const TRIES: int = 6
+const TRIES: int = 12
 const NEEDED: Dictionary[Kind, float] = {
 	Kind.AMBUSH: 4.5, Kind.TOLL: 4.0, Kind.SPLINTER: 3.0, Kind.GETAWAY: 3.0
 }
