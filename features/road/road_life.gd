@@ -42,6 +42,7 @@ func _init(trails: WildsTrails, places: Array[WildsPlace], old_barrow: OldBarrow
 
 func _ready() -> void:
 	add_to_group(Destruction.RESTORABLE_GROUP)
+	RoadParty.get_ready()
 	RoadLedger.load_into(calendar, barrow.clock.call(), day_seconds)
 	add_child(BarrowWelcome.new(barrow, ground, listener))
 	add_child(_stands)

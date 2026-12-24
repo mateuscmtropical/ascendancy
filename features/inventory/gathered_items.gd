@@ -29,7 +29,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": ItemCatalog.Tab.MATERIALS,
 		"rarity": 1,
 		"value": 4,
-		"model": "res://art/nature/Rock_Medium_1.gltf",
+		"model": "res://art/wilds/boulder.gltf",
 		"text": "A rough chunk of rock left behind when a boulder breaks.",
 	},
 	&"meadow_flower":

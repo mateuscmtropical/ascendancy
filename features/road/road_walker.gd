@@ -52,6 +52,16 @@ func go(target: Vector2, face: Vector2, pose: StringName, pace: float, delta: fl
 	return false
 
 
+## Vai sentado em alguma coisa que anda (a carroça, o cavalo): at é onde ficam os pés dele.
+func ride(at: Transform3D, pose: StringName) -> void:
+	is_moving = false
+	global_transform = at
+
+	if _pose != pose:
+		_pose = pose
+		_model.play_animation(pose)
+
+
 ## Põe uma peça de art/road no corpo, no lugar de quem está de pé olhando para +z.
 func carry(piece: String, bone: StringName, at: Vector3, turn: float, size: float = 1.0) -> Node3D:
 	var holder: BoneAttachment3D = BoneAttachment3D.new()

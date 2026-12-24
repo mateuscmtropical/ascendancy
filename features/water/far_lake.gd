@@ -55,7 +55,7 @@ static func _disc() -> ArrayMesh:
 	normals.resize(vertices.size())
 	normals.fill(Vector3.UP)
 	colors.resize(vertices.size())
-	colors.fill(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
+	colors.fill(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0, WildsRiverFlow.OPEN_WATER))
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
