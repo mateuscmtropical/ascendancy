@@ -4,7 +4,8 @@ extends SubViewport
 ## SSAO e luz indireta (normal e rugosidade), sonda de reflexo, luz com sombra em cubo e a de foco.
 ## Ele só prepara as pipelines do que já viu: sem isto as malhas carregadas antes do primeiro quadro
 ## ficavam sem metade delas, e tudo compilava de novo já com o jogo na tela (doc do Godot, "Reducing
-## stutter from shader compilations", Pipeline precompilation features).
+## stutter from shader compilations", Pipeline precompilation features). Os efeitos de imagem do
+## jogo (WorldCompositor) são shaders de cálculo: ficam prontos aqui também.
 
 const SIDE: int = 64
 ## O que ele viu num quadro vale a partir do seguinte.
@@ -19,6 +20,7 @@ func _init() -> void:
 	own_world_3d = true
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	here.environment = _environment()
+	here.compositor = WorldCompositor.with_effects()
 	add_child(here)
 	add_child(eye)
 	eye.position.z = 3.0

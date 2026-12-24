@@ -78,4 +78,5 @@ func test_the_primer_shows_the_engine_every_feature_the_game_turns_on() -> void:
 	assert_true(place.environment.ssil_enabled)
 	assert_true(omni.shadow_enabled)
 	assert_eq(primer.find_children("*", "ReflectionProbe", true, false).size(), 1)
+	assert_eq(place.compositor.compositor_effects.size(), 3, "sombra de contato, raios e rastro")
 	assert_eq(primer.msaa_3d, get_viewport().msaa_3d)

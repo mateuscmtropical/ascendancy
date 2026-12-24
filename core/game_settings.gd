@@ -216,13 +216,13 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.SCREEN_SPACE_AA: _apply_screen_space_aa,
 	Setting.TAA: _apply_taa,
 	Setting.SHADOWS: _apply_shadows,
-	Setting.CONTACT_SHADOWS: _apply_contact_shadows,
-	Setting.SUN_SHAFTS: SUN_SHAFTS_EFFECT.set_switch,
+	Setting.CONTACT_SHADOWS: CONTACT_SHADOW_EFFECT.set_on,
+	Setting.SUN_SHAFTS: SUN_SHAFTS_EFFECT.set_on,
 	Setting.AMBIENT_OCCLUSION: _apply_ambient_occlusion,
 	Setting.INDIRECT_LIGHT: _apply_indirect_light,
 	Setting.REFLECTIONS: _apply_reflections,
 	Setting.GLOW: _apply_glow,
-	Setting.MOTION_BLUR: _apply_motion_blur,
+	Setting.MOTION_BLUR: MOTION_BLUR_EFFECT.set_on,
 	Setting.MASTER_VOLUME: _apply_volume.bind(&"Master"),
 	Setting.AMBIENT_VOLUME: _apply_volume.bind(&"Ambient"),
 	Setting.EFFECTS_VOLUME: _apply_volume.bind(&"Effects"),
@@ -445,14 +445,6 @@ func _apply_screen_space_aa(option: int) -> void:
 
 func _apply_taa(option: int) -> void:
 	get_viewport().use_taa = option == 1
-
-
-func _apply_motion_blur(option: int) -> void:
-	MOTION_BLUR_EFFECT.set_on(option == 1)
-
-
-func _apply_contact_shadows(option: int) -> void:
-	CONTACT_SHADOW_EFFECT.set_on(option == 1)
 
 
 func _apply_shadows(option: int) -> void:
