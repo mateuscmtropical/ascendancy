@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Cratera menor que isto (encolhida pela pegada de uma cena fixa) nem é cavada.
 const MIN_CRATER_RADIUS: float = 0.5
+## Mais alto que o raio e isto do chão, o estouro não chega nele.
+const AIR_ROOM: float = 2.0
 ## Tamanho do vetor town_rects nos shaders do chão (wilds_ground e wilds_scar).
 const SHADER_RECTS: int = 4
 ## Quanto o chão de cratera fica abaixo da cidade onde nenhum pedaço é carregado: ele é sólido, e
@@ -33,12 +35,30 @@ static func touches(town: WildsClearing, area: Rect2) -> bool:
 
 
 ## Raio de cratera em center encolhido para a borda levantada não entrar na pegada; 0 se sobra
-## pequena demais para cavar.
-static func fit_crater(town: WildsClearing, center: Vector3, radius: float) -> float:
-	var room: float = town.distance_to_kept(center.x, center.z) if town != null else INF
+## pequena demais para cavar. Estouro num telhado, numa ponte ou no convés da Old Barrow não cava o
+## chão que está lá embaixo.
+static func fit_crater(scars: WildsScars, center: Vector3, radius: float) -> float:
+	var town: WildsClearing = scars.town()
+
+	if center.y - scars.height_at(center) > radius + AIR_ROOM:
+		return 0.0
+
+	var room: float = _room_at(town, center.x, center.z) if town != null else INF
 	var fitted: float = minf(radius, room / BlastGround.RIM_REACH)
 
 	return fitted if fitted >= MIN_CRATER_RADIUS else 0.0
+
+
+## Metros até a cena fixa mais perto, contando as peças feitas à mão fora da vila: uma cratera
+## debaixo do calçamento de Glasshaven ou do elo de Westfold deixava tudo no ar.
+static func _room_at(town: WildsClearing, x: float, z: float) -> float:
+	var room: float = town.distance_to_kept(x, z)
+
+	if town.trails != null:
+		room = minf(room, WildsPlace.distance_to_rect(GlasshavenSite.paved(), x, z))
+		room = minf(room, WildsPlace.distance_to_rect(WestfoldSite.FOOT, x, z))
+
+	return room
 
 
 ## A pegada no formato dos shaders (x mínimo, z mínimo, x máximo, z máximo), SHADER_RECTS
