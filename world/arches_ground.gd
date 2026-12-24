@@ -67,6 +67,10 @@ const SHOULDER: Vector2 = Vector2(4.6, 11.0)
 ## Da cabeceira para dentro o chão fica por baixo do tabuleiro.
 const ABUTMENT: float = 1.5
 const UNDER_DECK: float = 1.1
+## A estrada do plano faz a curva a até 6 m do meio da ponte: quem viaja (WildsTrails) é puxado
+## para o meio dela, todo em cima do tabuleiro e aos poucos nestes metros antes e depois.
+const STRAIGHTEN: float = 24.0
+const STRAY: float = 9.0
 
 static var _wobble: FastNoiseLite = _make_wobble()
 ## De STEP em STEP metros: (z do meio, água, meia largura) do rio por x e (x, meia largura) do corte
@@ -148,13 +152,52 @@ static func pour(rivers: WildsRivers) -> void:
 		)
 
 
-## As cabeceiras da ponte encostam na pista: aterro que sobe até ela, e nada do chão por cima dela.
-static func _by_bridge(point: Vector2, ground: float) -> float:
+## A altura do tabuleiro da ponte em (x, z); NAN fora dele. O chão ali é o fundo da garganta.
+static func deck_at(x: float, z: float) -> float:
+	var spot: Vector3 = _along_bridge(Vector2(x, z))
+
+	if spot.y > BRIDGE_HALF or spot.x < 0.0 or spot.x > spot.z:
+		return NAN
+
+	return lerpf(BRIDGE[0].y, BRIDGE[1].y, spot.x / spot.z)
+
+
+## Onde pisa quem passa em (x, z): o tabuleiro ou, fora dele, `ground`.
+static func footing(x: float, z: float, ground: Callable) -> float:
+	var deck: float = deck_at(x, z)
+
+	return float(ground.call(x, z)) if is_nan(deck) else deck
+
+
+## O ponto da estrada puxado para o meio da ponte, se é dela.
+static func straightened(point: Vector2) -> Vector2:
+	var spot: Vector3 = _along_bridge(point)
+	var out: float = maxf(-spot.x, spot.x - spot.z)
+
+	if spot.y > STRAY or out > STRAIGHTEN:
+		return point
+
+	var start: Vector2 = Vector2(BRIDGE[0].x, BRIDGE[0].z)
+	var way: Vector2 = (Vector2(BRIDGE[1].x, BRIDGE[1].z) - start) / spot.z
+
+	return point.lerp(start + way * spot.x, 1.0 - smoothstep(0.0, STRAIGHTEN, out))
+
+
+## Do ponto: metros ao longo da ponte, metros para o lado do meio dela, e o comprimento dela.
+static func _along_bridge(point: Vector2) -> Vector3:
 	var start: Vector2 = Vector2(BRIDGE[0].x, BRIDGE[0].z)
 	var way: Vector2 = Vector2(BRIDGE[1].x, BRIDGE[1].z) - start
 	var long: float = way.length()
-	var along: float = (point - start).dot(way) / long
-	var across: float = absf((point - start).cross(way)) / long
+
+	return Vector3((point - start).dot(way) / long, absf((point - start).cross(way)) / long, long)
+
+
+## As cabeceiras da ponte encostam na pista: aterro que sobe até ela, e nada do chão por cima dela.
+static func _by_bridge(point: Vector2, ground: float) -> float:
+	var spot: Vector3 = _along_bridge(point)
+	var along: float = spot.x
+	var across: float = spot.y
+	var long: float = spot.z
 
 	if across > SHOULDER.y or along < -APPROACH or along > long + APPROACH:
 		return ground
