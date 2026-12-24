@@ -593,7 +593,7 @@ PIECES = {
     "keep": keep,
     "barracks": barracks,
     "stable": stable,
-    "forge": smithy,
+    "forge": lambda mesh: smithy(mesh, SHINGLE),
     "mess": mess,
     "butts": butts,
 }

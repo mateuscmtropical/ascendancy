@@ -48,8 +48,8 @@ func test_only_the_taken_post_has_tents_fires_and_bandit_banners() -> void:
 
 	for part: int in [
 		WildsPlaceParts.Part.BANNER_BANDIT,
-		WildsPlaceParts.Part.TENT_A,
-		WildsPlaceParts.Part.FLAME,
+		WildsOutlawParts.Part.TENT_RIDGE,
+		WildsOutlawParts.Part.FIRE,
 	]:
 		assert_eq(held.count(part), 0)
 		assert_gt(taken.count(part), 1)

@@ -4,12 +4,31 @@ extends RefCounted
 ## bandidos tomaram, as tendas, as fogueiras e as bandeiras deles no pátio. Muros, torres e casas
 ## são da cena (WatchPost); os bandos são do CreatureWildSites.
 
-## Fogueiras dos bandidos: x, z nos eixos do posto e quantas tendas em volta.
-const FIRES: Array[Vector3] = [
-	Vector3(15.0, 23.0, 3.0), Vector3(-24.0, 25.0, 3.0), Vector3(22.0, -24.0, 1.0)
+## As fogueiras dos bandidos (x, z nos eixos do posto) e o que fica em volta de cada uma: peça, para
+## que lado (graus a partir do meio do posto) e a quantos metros. Tudo olha para o fogo.
+const FIRES: Array[Vector2] = [Vector2(16.0, 23.0), Vector2(-23.0, 24.0), Vector2(20.0, -24.0)]
+const ROUND_FIRE: Array[Array] = [
+	[
+		[WildsOutlawParts.Part.TENT_ROUND, -55.0, 8.0],
+		[WildsOutlawParts.Part.TENT_RIDGE, 10.0, 7.4],
+		[WildsOutlawParts.Part.TENT_RIDGE, 68.0, 7.8],
+		[WildsOutlawParts.Part.STOOLS, 170.0, 2.6],
+		[WildsOutlawParts.Part.MEAT_RACK, 120.0, 5.0],
+		[WildsOutlawParts.Part.WEAPON_RACK, -110.0, 6.0],
+	],
+	[
+		[WildsOutlawParts.Part.TENT_RIDGE, -50.0, 7.6],
+		[WildsOutlawParts.Part.TENT_ROUND, 20.0, 8.0],
+		[WildsOutlawParts.Part.STOOLS, 150.0, 2.6],
+		[WildsOutlawParts.Part.LOOT_PILE, 80.0, 6.4],
+		[WildsOutlawParts.Part.BONES, -120.0, 5.0],
+	],
+	[
+		[WildsOutlawParts.Part.TENT_RIDGE, -20.0, 7.0],
+		[WildsOutlawParts.Part.CAGE, 60.0, 5.6],
+		[WildsOutlawParts.Part.STOOLS, 200.0, 2.6],
+	],
 ]
-const TENT_AWAY: float = 6.4
-const TENT_SPREAD: float = 1.25
 ## As bandeiras deles: dentro, à boca do portão e no meio da rua.
 const FLAGS: Array[Vector2] = [
 	Vector2(8.6, 62.0), Vector2(-8.6, 62.0), Vector2(6.0, 8.0), Vector2(-6.0, 8.0)
@@ -27,16 +46,8 @@ static func fill_taken(sink: WildsPlaceSink) -> void:
 
 	layout.fill(sink)
 
-	for fire in FIRES:
-		var middle: Vector2 = layout.spot(fire.x, fire.y)
-		var out: float = (middle - sink.place.center).angle()
-
-		WildsPlaceKit.campfire(sink, middle)
-
-		for index in int(fire.z):
-			var angle: float = out + (index - (fire.z - 1.0) * 0.5) * TENT_SPREAD
-
-			WildsPlaceKit.tent(sink, middle + Vector2.from_angle(angle) * TENT_AWAY, middle)
+	for index in FIRES.size():
+		_camp(sink, layout.spot(FIRES[index].x, FIRES[index].y), ROUND_FIRE[index])
 
 	for flag in FLAGS:
 		WildsPlaceKit.banner(
@@ -48,3 +59,15 @@ static func fill_taken(sink: WildsPlaceSink) -> void:
 
 	for heap in LOOT:
 		WildsPlaceKit.supplies(sink, layout.spot(heap.x, heap.y), LOOT_COUNT)
+
+
+## Uma fogueira e o que os bandidos puseram em volta.
+static func _camp(sink: WildsPlaceSink, fire: Vector2, things: Array) -> void:
+	var out: float = (fire - sink.place.center).angle()
+
+	sink.put(WildsOutlawParts.Part.FIRE, fire, 0.0)
+
+	for thing: Array in things:
+		var way: Vector2 = Vector2.from_angle(out + deg_to_rad(thing[1]))
+
+		sink.put(thing[0], fire + way * thing[2], WildsPlaceSink.yaw_toward(-way))

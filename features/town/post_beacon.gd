@@ -15,7 +15,7 @@ const PROMPT: float = 1.6
 const COLOR: Color = Color(1.0, 0.68, 0.36)
 const ENERGY: float = 3.6
 ## A labareda passa a ameia e se vê do pé da torre.
-const BLAZE: float = 2.1
+const BLAZE: float = 1.6
 const RANGE: float = 38.0
 const FADE: Vector2 = Vector2(260.0, 60.0)
 ## O fogo pega devagar.
