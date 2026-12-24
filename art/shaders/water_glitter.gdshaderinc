@@ -3,6 +3,8 @@
 // numa escala que dobra com a distância, então o brilho não vira ruído nem some lá no fundo.
 
 global uniform vec3 sun_direction;
+// Tempestade (Storm): 0 céu aberto, 1 nuvem preta fechada.
+global uniform float storm_amount;
 uniform float glitter_strength : hint_range(0.0, 6.0) = 2.6;
 // Inclinação das ondinhas: maior, o caminho do sol fica mais largo.
 uniform float glitter_spread : hint_range(0.02, 0.6) = 0.2;
@@ -16,11 +18,20 @@ float low_sun_share() {
 }
 
 
-// Na hora dourada a água larga o azul vivo do meio-dia e fica ardósia, meio lilás.
-vec3 evening_water(vec3 color, float sun_share) {
-	float light = dot(color, vec3(0.25, 0.6, 0.15));
+// Quanto de luz do céu chega à água: pouca de noite e debaixo do temporal.
+float water_light(float sun_share) {
+	return mix(0.3, 1.0, sun_share) * (1.0 - 0.62 * storm_amount);
+}
 
-	return mix(color, light * vec3(0.95, 1.0, 1.7) + vec3(0.03, 0.03, 0.05), 0.7 * low_sun_share() * sun_share);
+
+// Na hora dourada a água larga o azul vivo do meio-dia e fica ardósia, meio lilás; de noite e no
+// temporal escurece com o céu.
+vec3 water_mood(vec3 color, float sun_share) {
+	float light = dot(color, vec3(0.25, 0.6, 0.15));
+	vec3 slate = light * vec3(0.95, 1.0, 1.7) + vec3(0.03, 0.03, 0.05);
+	float greyness = max(0.7 * low_sun_share() * sun_share, max(0.6 * storm_amount, 0.5 * (1.0 - sun_share)));
+
+	return mix(color, slate, greyness) * water_light(sun_share);
 }
 
 
@@ -74,5 +85,5 @@ float wave_crests(sampler2D ripples, vec3 point, float distance_to_eye, float ne
 	float flock = texture(ripples, point.xz * 0.0035 + TIME * 0.0008).x - 0.5;
 	float need = mix(crest_need.x, crest_need.y, near_shore) - flock * 0.25;
 
-	return smoothstep(need, need + 0.03, height);
+	return smoothstep(need, need + 0.03, height) * mix(1.0, 0.45, smoothstep(150.0, 800.0, distance_to_eye));
 }

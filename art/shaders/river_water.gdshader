@@ -229,7 +229,7 @@ void fragment() {
 	float body_share = band_index / (bands - 1.0) * deep_opacity;
 	vec3 band_color = texture(band_ramp, vec2((band_index + 0.5) / bands, 0.5)).rgb;
 
-	band_color = evening_water(band_color, sunlight);
+	band_color = water_mood(band_color, sunlight);
 
 	vec3 seen_floor = floor_color * transmittance * shallow_tint;
 
@@ -246,8 +246,10 @@ void fragment() {
 	float foam_core = max(foam_cut(foam_sample.r, foam_level), foam_cut(rapids_streaks, rapids_level * 0.55));
 	float distance_to_eye = distance(CAMERA_POSITION_WORLD, world_position);
 
-	foam_core = max(foam_core, 0.85 * wave_crests(ripple_normal_a, world_position, distance_to_eye,
-			1.0 - smoothstep(0.4, 2.2, column_here)));
+	float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
+			1.0 - smoothstep(0.4, 2.2, column_here));
+
+	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests);
 
 	float foam_halo = foam_cut(foam_sample.r, foam_level + foam_outline) * (1.0 - foam_core);
 
@@ -283,5 +285,5 @@ void fragment() {
 			* foam_matte * shore_fade;
 	ALPHA = 1.0;
 	ROUGHNESS = roughness_base + foam_core * 0.8;
-	SPECULAR = 0.6 * (1.0 - mirror_share) * shore_fade * foam_matte;
+	SPECULAR = 0.6 * (1.0 - 0.75 * storm_amount) * (1.0 - mirror_share) * shore_fade * foam_matte;
 }
