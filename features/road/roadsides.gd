@@ -12,6 +12,7 @@ const SEEN: Dictionary[StringName, float] = {
 	&"road_lamp": 250.0,
 	&"milestone": 130.0,
 	&"road_banner": 460.0,
+	&"barrow_pole": 380.0,
 	&"rick": 360.0,
 	&"road_arch": 800.0,
 }

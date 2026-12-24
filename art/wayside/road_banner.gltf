@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "67c98494a106ca46695047a176542d44"
+   "buffer_md5": "500d6494fd8c246a72cbb404bf8aab59"
   }
  },
  "scene": 0,
@@ -188,37 +188,37 @@
   {
    "bufferView": 9,
    "componentType": 5126,
-   "count": 450,
+   "count": 850,
    "type": "VEC3",
    "min": [
     0.09459184855222702,
     2.799999952316284,
-    -0.11807020753622055
+    -0.11677911877632141
    ],
    "max": [
     1.1872788667678833,
     6.900000095367432,
-    0.1882655769586563
+    0.18701955676078796
    ]
   },
   {
    "bufferView": 10,
    "componentType": 5120,
-   "count": 450,
+   "count": 850,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 11,
    "componentType": 5121,
-   "count": 450,
+   "count": 850,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 12,
    "componentType": 5123,
-   "count": 2304,
+   "count": 3456,
    "type": "SCALAR"
   },
   {
@@ -376,87 +376,87 @@
   {
    "buffer": 0,
    "byteOffset": 4052,
-   "byteLength": 5400,
+   "byteLength": 10200,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 9452,
-   "byteLength": 1800,
+   "byteOffset": 14252,
+   "byteLength": 3400,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 11252,
-   "byteLength": 1800,
+   "byteOffset": 17652,
+   "byteLength": 3400,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 13052,
-   "byteLength": 4608,
+   "byteOffset": 21052,
+   "byteLength": 6912,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 17660,
+   "byteOffset": 27964,
    "byteLength": 6480,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 24140,
+   "byteOffset": 34444,
    "byteLength": 2160,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 26300,
+   "byteOffset": 36604,
    "byteLength": 2160,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 28460,
+   "byteOffset": 38764,
    "byteLength": 5376,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 33836,
+   "byteOffset": 44140,
    "byteLength": 1152,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 34988,
+   "byteOffset": 45292,
    "byteLength": 384,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 35372,
+   "byteOffset": 45676,
    "byteLength": 384,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 35756,
+   "byteOffset": 46060,
    "byteLength": 288,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 36044,
+   "byteOffset": 46348,
    "byteLength": 96,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 36140,
+   "byteOffset": 46444,
    "byteLength": 36,
    "target": 34963
   }
@@ -464,7 +464,7 @@
  "buffers": [
   {
    "uri": "road_banner.bin",
-   "byteLength": 36176
+   "byteLength": 46480
   }
  ]
 }

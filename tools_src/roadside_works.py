@@ -11,7 +11,7 @@ from haven_mesh import Mesh, unit
 from wayside_works import BARK, CREAM, IRON, LEAVES, MOSS, OCHRE, OLD_THATCH, PALE, ROCK, RUST, THATCH, TIMBER, UP, WALL, WINE, boulder, circle, lantern, limb, weeds
 
 SPAN = 3.0
-GREY = TIMBER * 0.55 + np.array([0.2, 0.19, 0.17])  # wood left out in the rain
+GREY = np.clip(TIMBER * 0.7 + np.array([0.5, 0.49, 0.46]), 0.0, 1.0)  # wood left out in the rain
 
 
 def post(mesh: Mesh, x: float = 0.0, tall: float = 1.22, lean: float = 0.0) -> None:
@@ -71,7 +71,7 @@ def stones(mesh: Mesh, start: float, end: float, heights, moss: float = 0.18) ->
 
             deep = 0.52 - 0.13 * course / courses
             tilt = mesh.random.uniform(-0.05, 0.05)
-            tone = mesh.tone(ROCK[mesh.random.randrange(4)] if mesh.random.random() < 0.6 else WALL[mesh.random.randrange(4)], 0.13)
+            tone = mesh.tone(ROCK[mesh.random.randrange(4)] if mesh.random.random() < 0.6 else WALL[mesh.random.randrange(4)], 0.13) * 1.22
             green = moss * (1.4 if course == courses - 1 else 0.6) * mesh.random.random()
             center = (middle, mesh.random.uniform(-0.03, 0.03), tall * (course + 0.5) - 0.02)
             mesh.block("stone", center, (long * 0.98, deep, tall * 1.03), tone * (1.0 - green) + MOSS * green, 0.045, [(math.cos(tilt), 0, math.sin(tilt)), (0, 1, 0), (-math.sin(tilt), 0, math.cos(tilt))])
@@ -89,7 +89,7 @@ def cope(mesh: Mesh, start: float, end: float, heights) -> None:
 
         lean = 0.22 + mesh.random.uniform(-0.1, 0.1)
         size = (0.13 if mesh.detail else 0.6, mesh.random.uniform(0.34, 0.44), mesh.random.uniform(0.2, 0.32))
-        mesh.block("stone", (x, 0.0, 1.0 + size[2] * 0.42), size, mesh.tone(ROCK[index % 4], 0.13), 0.04, [(math.cos(lean), 0, math.sin(lean)), (0, 1, 0), (-math.sin(lean), 0, math.cos(lean))])
+        mesh.block("stone", (x, 0.0, 1.0 + size[2] * 0.42), size, mesh.tone(ROCK[index % 4], 0.13) * 1.25, 0.04, [(math.cos(lean), 0, math.sin(lean)), (0, 1, 0), (-math.sin(lean), 0, math.cos(lean))])
 
 
 def drystone(mesh: Mesh) -> dict:
@@ -216,27 +216,58 @@ def milestone(mesh: Mesh) -> dict:
     return {}
 
 
+def streamer(mesh: Mesh, left: float, wide: float, top: float, long: float, has_link: bool) -> None:
+    """A cloth that ends in two tongues, wine with an ochre hem; on the long ones two links of the Chain, sewn on both
+    faces."""
+
+    def spot(across: float, down: float, off: float = 0.0) -> np.ndarray:
+        fork = 0.5 * (1.0 - abs(2.0 * across - 1.0)) * max(0.0, down * 8.0 - 7.0)
+        swing = 0.13 * math.sin(down * 6.0 + across * 2.0) * down + 0.05 * math.sin(across * 7.0 + down * 3.0)
+
+        return np.array([left + wide * across + 0.06 * down * math.sin(down * 4.0), -0.05 + swing + off, top - long * down + fork])
+
+    downs, acrosses = np.linspace(0.0, 1.0, 25 if mesh.detail else 9), (0.0, 0.1, 0.11, 0.3, 0.5, 0.7, 0.89, 0.9, 1.0) if mesh.detail else (0.0, 0.5, 1.0)
+    grid = np.array([[spot(across, down) for across in acrosses] for down in downs])
+    tones = np.array([[OCHRE if mesh.detail and abs(across - 0.5) > 0.395 else WINE * (1.15 - 0.3 * down) for across in acrosses] for down in downs])
+    mesh.sheet("cloth", grid, tones.reshape(-1, 3), both=True, flip=True)
+
+    for middle in (0.3, 0.42) if has_link and mesh.detail else ():
+        for face in (-0.012, 0.012):
+            ring = [[spot(0.5 + reach * math.cos(turn), middle + reach * 1.5 * wide / long * math.sin(turn), face) for turn in circle(25)] for reach in (0.13, 0.21)]
+            mesh.sheet("cloth", np.array(ring), OCHRE, both=True, flip=True)
+
+
+def barrow_pole(mesh: Mesh) -> dict:
+    """The road of the Old Barrow is told by its poles: a bent trunk with her hump carved on top, a bell and a streamer,
+    so that whoever waits hears which way the wind brings her."""
+    trunk = [((0.0, 0.0, -0.4), 0.13), ((0.05, 0.0, 1.6), 0.115), ((-0.04, -0.03, 3.4), 0.1), ((0.0, 0.0, 5.0), 0.085)]
+    limb(mesh, "wood", trunk, mesh.tone(GREY * 0.85), 9)
+    limb(mesh, "wood", [((-0.42, 0.0, 5.0), 0.07), ((-0.22, 0.0, 5.16), 0.15), ((0.06, 0.0, 5.26), 0.2), ((0.34, 0.0, 5.12), 0.13), ((0.56, 0.0, 4.98), 0.06)], mesh.tone(TIMBER * 1.3), 10, 0.7)
+    mesh.beam((0.0, -0.02, 4.55), (0.0, -0.75, 4.7), 0.07, 0.08, TIMBER, (1, 0, 0))
+    mesh.lathe("iron", (0.0, -0.66, 4.27), [(0.13, 0.0), (0.115, 0.05), (0.08, 0.16), (0.07, 0.22), (0.0, 0.27)], 10, OCHRE * 0.75)
+    mesh.tube("iron", [(0.0, -0.66, 4.5), (0.0, -0.66, 4.68)], 0.012, IRON, 5)
+    mesh.beam((-0.08, 0.05, 4.4), (0.62, 0.05, 4.4), 0.05, 0.05, TIMBER)
+    streamer(mesh, 0.12, 0.44, 4.38, 1.9, False)
+
+    for z, tone in ((1.2, WINE), (1.45, CREAM)):
+        mesh.lathe("cloth", (0.045, 0.0, z), [(0.13, 0.0), (0.135, 0.1), (0.128, 0.2)], 10, tone)
+
+    for index in range(5):
+        turn = math.tau * index / 5.0
+        boulder(mesh, (0.27 * math.cos(turn), 0.27 * math.sin(turn), 0.03), (0.34, 0.3, 0.32), mesh.tone(ROCK[index % 4]), 0.4, index)
+
+    mesh.solid_box((-0.13, -0.13, 0.0), (0.13, 0.13, 4.5))
+    weeds(mesh, [(0.3, -0.3), (-0.3, 0.2)], 12, 0.36)
+
+    return {}
+
+
 def road_banner(mesh: Mesh) -> dict:
     """A long wine cloth with a link on it, on a pole as tall as a house: one is seen from the next."""
     limb(mesh, "wood", [((0.0, 0.0, -0.4), 0.1), ((0.02, 0.0, 3.0), 0.09), ((0.0, 0.0, 7.3), 0.06)], mesh.tone(GREY * 0.9), 9)
     mesh.lathe("iron", (0.0, 0.0, 7.25), [(0.07, 0.0), (0.09, 0.05), (0.04, 0.12), (0.06, 0.2), (0.0, 0.5)], 8, IRON)
     mesh.beam((-0.12, -0.05, 6.95), (1.25, -0.05, 6.95), 0.06, 0.07, TIMBER)
-    rows, columns = (25, 9) if mesh.detail else (7, 3)
-    grid = np.zeros((rows, columns, 3))
-    tones = np.zeros((rows, columns, 3))
-
-    for row in range(rows):
-        for column in range(columns):
-            down, across = row / (rows - 1), column / (columns - 1)
-            fork = 0.5 * (1.0 - abs(2.0 * across - 1.0)) if down > 0.99 else 0.0
-            swing = 0.13 * math.sin(down * 6.0 + across * 2.0) * down + 0.05 * math.sin(across * 7.0 + down * 3.0)
-            grid[row, column] = (0.14 + 1.02 * across + 0.06 * down * math.sin(down * 4.0), -0.05 + swing, 6.9 - 4.1 * down + fork)
-            edge = across < 0.13 or across > 0.87
-            spot = np.array([(across - 0.5) * 1.02, (down - 0.42) * 4.1])
-            links = [abs(math.hypot(spot[0] / 0.24, (spot[1] - shift) / 0.36) - 1.0) for shift in (-0.27, 0.27)]
-            tones[row, column] = OCHRE if edge or min(links) < 0.3 else WINE * (1.12 - 0.3 * down)
-
-    mesh.sheet("cloth", grid, tones.reshape(-1, 3), both=True, flip=True)
+    streamer(mesh, 0.14, 1.02, 6.9, 4.1, True)
 
     for index in range(4):
         turn = math.tau * index / 4.0 + 0.4
@@ -364,5 +395,5 @@ PIECES = {
     "rail": rail, "rail_worn": rail_worn, "rail_end": rail_end, "field_gate": field_gate,
     "drystone": drystone, "drystone_worn": drystone_worn, "drystone_end": drystone_end,
     "chain": chain, "chain_end": chain_end,
-    "road_lamp": road_lamp, "milestone": milestone, "road_banner": road_banner, "rick": rick, "road_arch": road_arch,
+    "road_lamp": road_lamp, "milestone": milestone, "road_banner": road_banner, "barrow_pole": barrow_pole, "rick": rick, "road_arch": road_arch,
 }

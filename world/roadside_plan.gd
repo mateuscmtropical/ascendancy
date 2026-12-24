@@ -14,6 +14,7 @@ const ROOM: Dictionary[StringName, float] = {
 	&"road_lamp": 0.5,
 	&"milestone": 0.6,
 	&"road_banner": 0.8,
+	&"barrow_pole": 0.7,
 	&"rick": 2.2,
 	&"road_arch": 8.0,
 }

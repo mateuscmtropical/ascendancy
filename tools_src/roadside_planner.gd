@@ -26,6 +26,7 @@ const TOWNS: Array[WildsPlace.Kind] = [
 ]
 const MILE: float = 500.0
 const BANNER_EVERY: float = 260.0
+const POLE_EVERY: float = 88.0
 const RICK_EVERY: float = 210.0
 ## Estrada e quantos arcos.
 const ARCHES: Dictionary[String, int] = {
@@ -230,6 +231,12 @@ func _mark(line: RoadLine) -> void:
 		for end: float in [34.0, line.length - 34.0]:
 			for side: float in [1.0, -1.0]:
 				_put_beside(line, end, &"road_banner", side)
+
+	travelled = POLE_EVERY
+
+	while line.kind == "barrow" and travelled < line.length - 40.0:
+		_put_beside(line, travelled, &"barrow_pole", 1.0 if _singles.size() % 2 == 0 else -1.0)
+		travelled += POLE_EVERY
 
 	travelled = BANNER_EVERY
 
