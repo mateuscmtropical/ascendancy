@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "4f542a0201477360a7b80ed57437c6cc"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "back_door",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "back_door",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 3438,
+   "type": "VEC3",
+   "min": [
+    -1.024372935295105,
+    -0.03999999910593033,
+    -0.03999999910593033
+   ],
+   "max": [
+    1.083300232887268,
+    2.760585308074951,
+    1.0784647464752197
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 3438,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 3438,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 3438,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 16848,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 41256,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 41256,
+   "byteLength": 13752,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 55008,
+   "byteLength": 13752,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 68760,
+   "byteLength": 27504,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 96264,
+   "byteLength": 33696,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "back_door.bin",
+   "byteLength": 129960
+  }
+ ]
+}
