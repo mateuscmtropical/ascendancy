@@ -53,8 +53,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"speed": Vector2(1.6, 4.6),
 		"magic_share": 0.7,
 		"phases": 2,
-		# Como o Illfang: dois guardas, que voltam uma vez na fase 2.
-		"guards": {1: 2, 2: 2},
+		# Como o Illfang, com guardas: um no começo, dois quando ele bate no escudo (fase 2).
+		"guards": {1: 1, 2: 2},
 		"prize": &"crownsplitter",
 		"jewel": &"anel_rei",
 		"gives_key": true,

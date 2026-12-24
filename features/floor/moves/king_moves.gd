@@ -10,7 +10,7 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"cleaver_combo":
 	{
-		"strikes": [Vector4(0.8, 36.0, 3.4, 150.0), Vector4(1.5, 42.0, 3.4, 150.0)],
+		"strikes": [Vector4(0.8, 32.0, 3.4, 150.0), Vector4(1.5, 38.0, 3.4, 150.0)],
 		"steps": [Vector3(0.66, 0.8, 1.2), Vector3(1.34, 1.5, 1.6)],
 		"recover": 1.7,
 		"range": Vector2(0.0, 4.0),

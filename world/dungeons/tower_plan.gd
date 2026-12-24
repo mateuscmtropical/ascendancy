@@ -19,7 +19,7 @@ const ARENA_RADIUS: float = 15.4
 const FOG_DOOR_SPOT: Vector3 = Vector3(-14.0, 16.1, 75.4)
 const FOG_DOOR_SIZE: Vector2 = Vector2(7.4, 6.4)
 const GATE_SPOT: Vector3 = Vector3(-12.6, 0.9, 27.8)
-const GATE_TURN: float = 95.0
+const GATE_TURN: float = 110.0
 const GATE_RISE: float = 3.3
 const LEVER_SPOT: Vector3 = Vector3(-17.2, 2.2, 30.4)
 const CHEST_SPOT: Vector3 = Vector3(26.6, 9.2, 84.0)
@@ -102,7 +102,7 @@ const INSIDE: Array = [
 	["barrel_row", 0.6, 34.2, 0.0, 0.0],
 	["barrel_row", -6.0, 31.6, 50.0, 0.0],
 	["sacks", 5.8, 33.0, 0.0, 0.0],
-	["map_table", 4.6, 26.4, 20.0, 0.0],
+	["map_table", -2.4, 27.6, 80.0, 0.0],
 	["bunk", 12.8, 28.0, 90.0, 0.0],
 	["bunk", 8.0, 20.6, 0.0, 0.0],
 	["loot_shelf", -1.6, 19.6, 180.0, 0.0],

@@ -48,6 +48,12 @@ const BY_BOSS: Dictionary[StringName, Dictionary] = {
 		"shift": Vector2(-26.0, 28.0),
 		"core_half": 0.0,
 	},
+	&"mini_island":
+	{
+		"plan": preload("res://world/dungeons/temple_plan.gd"),
+		"shift": Vector2(0.0, -16.0),
+		"core_half": 0.0,
+	},
 	&"mini_southwest":
 	{
 		"plan": preload("res://world/dungeons/ravine_plan.gd"),
