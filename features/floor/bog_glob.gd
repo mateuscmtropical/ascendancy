@@ -13,7 +13,7 @@ const SPLASH: AudioStream = preload("res://art/audio/creatures/creature_slime_st
 const LUMP_RADIUS: float = 1.35
 const LUMP_HEIGHT: float = 2.2
 const LUMP_SIZE: float = 0.34
-const LUMP_COLOR: Color = Color(0.36, 0.72, 0.3)
+const LUMP_COLOR: Color = Color(0.16, 0.6, 0.14, 0.92)
 
 static var _lump: SphereMesh
 
@@ -45,7 +45,10 @@ static func fling(
 		var slime: StandardMaterial3D = StandardMaterial3D.new()
 
 		slime.albedo_color = LUMP_COLOR
-		slime.roughness = 0.35
+		slime.roughness = 0.1
+		slime.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		slime.rim_enabled = true
+		slime.rim_tint = 0.6
 		_lump = SphereMesh.new()
 		_lump.radius = LUMP_SIZE
 		_lump.height = LUMP_SIZE * 1.7

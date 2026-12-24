@@ -236,6 +236,10 @@ static func prepare_model(
 		top = CreatureStats.HEIGHT_BY_SPECIES[species]
 
 	CreatureCoat.dye(meshes, species)
+
+	if species == Creature.Species.SLIME_BRUTE:
+		BossSheen.wet(meshes)
+
 	SingleShadow.cast_from(model)
 
 	return {"top": top, "scale": model_scale}
