@@ -147,7 +147,7 @@ Antes, cada bicho tinha um golpe só (e uma versão lenta dele). Agora cada esp�
 | Bicho | Golpes | Cadeia mais longa |
 |---|---|---|
 | Lobo, javali | 7 | 3 |
-| Goblin / esfarrapado / arqueiro | 9 / 6 / 5 | 3 / 4 / 3 |
+| Goblin / esfarrapado / arqueiro | 9 / 6 / 6 | 3 / 4 / 3 |
 | Slime / slime grande | 5 / 8 | 3 |
 | Bandido / chefe do bando | 10 / 8 | 3 / 4 |
 | Armadura viva / assassina / besta / maga | 7 / 6 / 5 / 5 | 3 / 4 / 3 / 3 |
@@ -159,6 +159,16 @@ as lutas voltarem às metas de `test_creature_balance`. As poses de lobo, javali
 `tools_src/bake_creature_arts.gd` em `art/creatures/arts/`: mexeu em `SmallClips` ou nas poses dos chefes de
 mesmo esqueleto, asse de novo (`test_creature_arts` acusa). Prancha de todos os golpes de um bicho:
 `tests/shots/creature_arts.tscn -- --species=wolf --out=x.png`.
+
+**O arqueiro goblin** tem arco, aljava e flecha de verdade (`GoblinBow`, `ArcheryKit`; antes segurava a cimitarra e
+o escudo) e atira de quatro jeitos: o tiro mirado, o rápido, o leque de três e o tiro no salto para trás; encurralado,
+fura com a flecha na mão ou bate com o arco.
+
+**Riscos no ar** (`BlowRibbons`): a arma, as garras, a cauda, as presas, o pé ou o braço de lodo deixam um risco
+claro de 0,14 s antes do acerto a 0,1 s depois, na cor de cada chefe, para o olho achar de onde o golpe veio.
+
+**Armas de prêmio**: cada chefe deixa uma arma com modelo próprio, com a cara de quem a usava
+(`tools_src/build_prize_weapons.py`); as pegadas e a ponta são as da arma da loja do mesmo tipo.
 
 ## Atordoamento (2026-12-07, pedido do dono)
 Bicho pequeno e fraco que apanha (golpe que não foi segurado no escudo) perde o ataque que armava e fica parado

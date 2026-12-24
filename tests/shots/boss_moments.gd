@@ -47,6 +47,8 @@ func _run() -> void:
 		hero._turn_model_toward(fight.boss.global_position - hero.global_position, 1.0, 1.0)
 		await _play_out(moment, fight.boss, views[0].get_slice(":", 0))
 
+	# Sair de dentro do aviso do quadro desenhado trava a thread de desenho.
+	await get_tree().process_frame
 	get_tree().quit()
 
 

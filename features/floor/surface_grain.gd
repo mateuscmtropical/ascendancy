@@ -15,6 +15,11 @@ const LOOKS: Dictionary[String, Array] = {
 	"grass": [FastNoiseLite.TYPE_SIMPLEX, 0.09, 2.5, 0.4, 0.65, 0.85],
 	"dark": [FastNoiseLite.TYPE_SIMPLEX, 0.03, 2.0, 1.0, 0.6, 0.9],
 	"sewage": [FastNoiseLite.TYPE_SIMPLEX_SMOOTH, 0.02, 1.2, 2.4, 0.7, 0.5],
+	# Neve socada pelo vento: ondas largas e grão miúdo por cima.
+	"frost": [FastNoiseLite.TYPE_SIMPLEX, 0.035, 5.0, 1.3, 0.62, 0.85],
+	# Gelo de queda: placas e veios.
+	"ice": [FastNoiseLite.TYPE_CELLULAR, 0.022, 2.6, 1.5, 0.6, 0.35],
+	"rust": [FastNoiseLite.TYPE_SIMPLEX, 0.09, 4.0, 0.5, 0.55, 0.8],
 	"ember": [FastNoiseLite.TYPE_CELLULAR, 0.06, 5.0, 0.4, 0.5, 0.8],
 	"crystal": [FastNoiseLite.TYPE_CELLULAR, 0.02, 3.0, 0.5, 0.8, 0.4],
 	# Só a aspereza: a madeira já tem cor e relevo.

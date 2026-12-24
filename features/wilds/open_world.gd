@@ -52,6 +52,8 @@ var siege: HavenSiege
 ## O elo partido, o moinho e a fazenda no trigal, onde o andar tem o campo dele.
 var westfold: Westfold
 var waysides: Waysides
+## As aldeias dos slimes grandes, na mata longe das cidades.
+var almosteads: Almosteads
 ## Anchorfoot e a muralha da Corrente; também só no andar 1.
 var anchorfoot: Anchorfoot
 ## A vila nas raízes da árvore que segura um elo, ao sul da estrada do norte.
@@ -332,6 +334,9 @@ func _open_westfold(floor_index: int) -> void:
 	add_child(waysides)
 	add_child(Roadsides.new(streamer.terrain.height_at, day_night, player))
 	pens.append_array(waysides.beast_pens(ground_at))
+	almosteads = Almosteads.new(streamer.terrain.height_at, day_night, player)
+	add_child(almosteads)
+	pens.append_array(almosteads.beast_pens(ground_at))
 
 
 ## Também antes dos bichos: há bandidos e Linkmites nos Arcos Longos.

@@ -147,13 +147,15 @@ static func road_at(z: float) -> Vector2:
 	return Vector2.ZERO
 
 
-## Terra batida fora das estradas: o fundo do corte dos Arcos Longos, as ruas daqui e os terreiros
-## dos chefes.
+## Terra batida fora das estradas: o fundo do corte dos Arcos Longos, as ruas daqui, as trilhas das
+## aldeias dos slimes e os terreiros dos chefes.
 static func trodden_share(x: float, z: float) -> float:
 	if HoldfastGround.is_near(x, z):
 		return HoldfastGround.path_share(x, z)
 
-	return maxf(ArchesGround.path_share(x, z), maxf(path_share(x, z), BossGround.path_share(x, z)))
+	var walked: float = maxf(ArchesGround.path_share(x, z), AlmosteadGround.path_share(x, z))
+
+	return maxf(walked, maxf(path_share(x, z), BossGround.path_share(x, z)))
 
 
 ## Parte de terra batida: a praça, a beira da estrada e o que sobe para os patamares.
