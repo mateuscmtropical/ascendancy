@@ -48,7 +48,7 @@ uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
 uniform vec3 cloud_lit_color : source_color = vec3(1.0, 0.985, 0.95);
 uniform vec3 cloud_shade_color : source_color = vec3(0.6, 0.73, 0.94);
-uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.86, 0.5);
+uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.83, 0.4);
 uniform vec3 cloud_golden_shade_color : source_color = vec3(0.68, 0.53, 0.7);
 uniform vec3 cloud_sunset_lit_color : source_color = vec3(1.0, 0.62, 0.42);
 uniform vec3 cloud_sunset_shade_color : source_color = vec3(0.45, 0.34, 0.52);
@@ -408,6 +408,9 @@ vec4 painted_cloud(vec3 direction, vec4 place, vec2 texel_step, vec3 lit_color, 
 	float light = (sun.x > 0.0 ? side.r : side.g) * share.x
 		+ (sun.y > 0.0 ? side.b : side.a) * share.y
 		+ (sun.z > 0.0 ? deep.g : deep.r) * share.z;
+	// Na hora dourada a luz rasteira se espalha pelo alto da nuvem: a crista amarela, a barriga lilás.
+	light = mix(light, max(light, side.b * 0.9), golden_share() * 0.75);
+
 	float toward_sun = max(dot(direction, sun_direction), 0.0);
 	// Contra o sol a borda fina acende.
 	float rim = (1.0 - deep.a * deep.a) * 0.6 + deep.g * 0.7;

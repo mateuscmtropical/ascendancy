@@ -46,8 +46,8 @@ MODELS = {
     TOWN / "old_tree_4.gltf": (GREEN, 1250, 0, 0.5),
     TOWN / "old_tree_5.gltf": (EMERALD, 1250, 0, 0.5),
     TOWN / "old_tree_6.gltf": (GREEN, 950, 0, 0.5),
-    TOWN / "tree_bloom_1.gltf": ((0.95, 0.62, 0.72), 860, 0, 0.54),
-    TOWN / "tree_bloom_2.gltf": ((0.93, 0.68, 0.8), 760, 0, 0.54),
+    TOWN / "tree_bloom_1.gltf": ((1.0, 0.72, 0.8), 860, 0, 0.54),
+    TOWN / "tree_bloom_2.gltf": ((1.0, 0.78, 0.86), 760, 0, 0.54),
 }
 PINES = {
     NATURE / "Pine_1.gltf": ((0.34, 0.6, 0.3), 15, 2.2, 1.2),
@@ -298,7 +298,7 @@ def shade_at(points, clump, crown_low, crown_high, crown_middle, crown_reach):
     return (0.16 + 0.84 * lift**1.5) * (0.5 + 0.5 * out**1.5) * (0.62 + 0.38 * height)
 
 
-def grow(model, color, cards, count, card_share, rng):
+def grow(model, color, cards, count, card_share, rng, is_bloom=False):
     clumps = clumps_of(model, count, rng)
     low = min((c - r)[1] for c, r in clumps)
     high = max((c + r)[1] for c, r in clumps)
@@ -338,13 +338,16 @@ def grow(model, color, cards, count, card_share, rng):
             uvs.append(0.5 + ring * 0.5 * 0.985)
             tone = shade_at(card, (center, radii), low, high, middle, reach) * rng.uniform(0.88, 1.12)
             cool = np.clip(1 - tone, 0, 1)[:, None] * np.array([-0.35, -0.05, 0.35]) + 1
-            colors.append(base * (0.36 + 1.3 * tone[:, None]) * cool)
+            # Blossom is thin and lit through: its shade stays pink, never wine red.
+            low_light, gain = (0.72, 0.62) if is_bloom else (0.36, 1.3)
+            cool = cool * 0.4 + 0.6 if is_bloom else cool
+            colors.append(base * (low_light + gain * tone[:, None]) * cool)
 
     amount = len(points)
     fan = np.array([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5])
     leaves = pack(np.concatenate(points), np.concatenate(normals), np.concatenate(uvs), np.concatenate(colors),
                   (np.arange(amount)[:, None] * 6 + fan).reshape(-1))
-    return leaves, grow_cores(clumps, base, (low, high, middle, reach), rng)
+    return leaves, grow_cores(clumps, base * (2.0 if is_bloom else 1.0), (low, high, middle, reach), rng)
 
 
 def grow_cores(clumps, base, crown, rng):
@@ -449,7 +452,7 @@ def main():
             continue
         model, fresh = Model(path), {}
         rng = np.random.default_rng(sum(path.stem.encode()))
-        leaves, cores = grow(model, color, cards, count, size, rng)
+        leaves, cores = grow(model, color, cards, count, size, rng, "bloom" in path.stem)
         parts = list(model.primitives())
         for _, primitive in parts:
             if model.material_of(primitive) in CARD_MATERIALS:
