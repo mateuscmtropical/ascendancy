@@ -98,10 +98,12 @@ func test_grass_and_clutter_stay_out_of_the_cores_only() -> void:
 	var clearing: WildsClearing = _terrain.clearing
 	var post: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.POST)
 	var inside: Vector2 = post.center - Vector2.ONE * WildsGrass.TILE_SIZE * 0.5
+	var wall_foot: Vector2 = (post.layout as WildsPostLayout).spot(20.0, WildsPostLayout.WALL)
 	var outside: Vector2 = _camp.center + Vector2(_camp.core_half + 20.0, 0.0)
 
 	grass.clearing = clearing
-	assert_true(grass._is_town_tile(inside), "no grass tile inside the post's wall")
+	assert_true(grass._is_town_ground(wall_foot), "no grass through the wall of a post")
+	assert_false(grass._is_town_tile(inside), "but its yard is green")
 	assert_true(grass._is_town_ground(_camp.center), "nor on the worn ground by the fire")
 	assert_false(grass._is_town_tile(outside), "grass on the cleared ground around")
 	assert_false(grass._is_town_ground(outside))
