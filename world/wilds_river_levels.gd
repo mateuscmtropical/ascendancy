@@ -11,6 +11,8 @@ const WATER_FILL: float = 0.6
 ## O rio começa a descer para o nível do lago a este múltiplo do alcance da bacia.
 const LAKE_APPROACH: float = 1.8
 const LAKE_WATER_BELOW_GROUND: float = 1.2
+## O chão do rio debaixo do lago grande, a tanto do espelho: a água dele fica escondida.
+const BELOW_THE_LAKE: float = 0.4
 
 
 static func depth_at(step: int) -> float:
@@ -83,8 +85,11 @@ static func _dug(spot: Vector2, smooth_height: Callable, great_lake: WildsGreatL
 	if great_lake == null:
 		return 0.0
 
-	# Por baixo da ilha não corre rio: ali ele vai pelo fundo do lago, fora da vista.
-	if great_lake.is_by_the_island(spot):
-		return maxf(ground - great_lake.water + WildsGreatLake.DEPTH, 0.0)
+	# Dentro do lago ele vai logo abaixo do espelho (a ilha também o esconde) e, se sai do outro
+	# lado, sai ao nível do lago, não ao do fundo.
+	var under: float = great_lake.water - BELOW_THE_LAKE
 
-	return maxf(ground - great_lake.carve(spot, ground), 0.0)
+	if spot.distance_to(WildsGreatLake.CENTER) < WildsGreatLake.RADIUS:
+		return maxf(ground - under, 0.0)
+
+	return maxf(ground - maxf(great_lake.carve(spot, ground), under), 0.0)

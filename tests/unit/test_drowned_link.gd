@@ -5,7 +5,7 @@ extends GutTest
 const STEP: float = 0.6
 const SLACK: float = 0.4
 const GAP: float = 0.45
-const HANGS: float = 5.0
+const HANGS: float = 0.6
 
 static var _terrain: WildsTerrain
 
@@ -42,23 +42,28 @@ func test_no_river_hangs_over_the_shore_and_none_cuts_the_island() -> void:
 	var strips: PackedFloat32Array = _terrain.rivers.water_strips_in(shore)
 	var hanging: Array[Vector2] = []
 	var seen: int = 0
+	var ponds: Array[Vector3] = _ponds_among(strips)
 
 	for first in range(0, strips.size(), WildsRivers.STRIP_FLOATS):
 		var spot: Vector2 = Vector2(strips[first], strips[first + 1])
 		var out: float = spot.distance_to(WildsGreatLake.CENTER)
 
-		if out < WildsGreatLake.ISLAND_RADIUS + 20.0:
-			assert_lt(strips[first + 6], _terrain.great_lake.water - 2.0, "under the island")
+		if out < WildsGreatLake.RADIUS:
+			assert_lt(strips[first + 6], _terrain.great_lake.water, "hidden under the lake")
+		elif out < 960.0 and not ponds.any(_holds.bind(spot)):
+			var aside: Vector2 = Vector2(strips[first + 8], strips[first + 9])
+			var reach: float = strips[first + 4] * WildsRivers.BANK_REACH + 1.5
+			var bank: float = maxf(
+				_height_at(spot + aside * reach), _height_at(spot - aside * reach)
+			)
 
-		if out > WildsGreatLake.RADIUS and out < 960.0:
 			seen += 1
 
-			if strips[first + 6] - _terrain.height_at(spot.x, spot.y) > HANGS:
+			if strips[first + 6] > bank + HANGS:
 				hanging.append(spot)
 
-	# Onde dois rios se cruzam o mais baixo cava por baixo do outro: um só lugar, na beira leste.
 	assert_gt(seen, 100)
-	assert_lt(hanging.size(), 5, str(hanging))
+	assert_eq(hanging.size(), 0, str(hanging))
 
 
 func test_the_footbridge_goes_over_the_stream_from_bank_to_bank() -> void:
@@ -171,3 +176,24 @@ func _floor_under(at: Vector3) -> float:
 	var hit: Dictionary = _lake.get_world_3d().direct_space_state.intersect_ray(query)
 
 	return -INF if hit.is_empty() else _lake.to_local(hit["position"]).y
+
+
+static func _height_at(spot: Vector2) -> float:
+	return _terrain.height_at(spot.x, spot.y)
+
+
+## Os laguinhos em que os rios acabam (meio e alcance): neles o chão dos lados também é fundo.
+static func _ponds_among(strips: PackedFloat32Array) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+
+	for first in range(0, strips.size(), WildsRivers.STRIP_FLOATS):
+		if strips[first] == strips[first + 2] and strips[first + 1] == strips[first + 3]:
+			var reach: float = strips[first + 4] * WildsRivers.BANK_REACH
+
+			found.append(Vector3(strips[first], strips[first + 1], reach))
+
+	return found
+
+
+static func _holds(pond: Vector3, spot: Vector2) -> bool:
+	return Vector2(pond.x, pond.y).distance_to(spot) < pond.z + 4.0
