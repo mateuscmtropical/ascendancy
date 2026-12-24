@@ -13,7 +13,9 @@ const STONE: String = "res://art/secrets/%s.gltf"
 const SEEN_TO: float = 140.0
 ## Do poste da parada: ao lado dele, do lado da estrada.
 const BESIDE: Vector3 = Vector3(-1.7, 0.0, 0.5)
-const HEIGHT: float = 1.75
+## Mais alta que o capim em volta.
+const SIZE: float = 1.35
+const HEIGHT: float = 2.1
 const LINES: Array[String] = [
 	"Round she goes and never tires,\nor so the halt-men say.",
 	"She naps at noon, she naps at dusk,\nand that is only play.",
@@ -35,10 +37,12 @@ func _init() -> void:
 ## Põe a pedra da parada halt ao lado do poste dela.
 func add_to(stop: Node3D, halt: int) -> void:
 	var stone: CarvedStone = CarvedStone.new(LINES[halt], HEIGHT)
+	var slab: Node3D = BuiltPiece.raise(STONE, "rhyme_stone", false, SEEN_TO)
 
 	stone.name = "Rhyme"
 	stone.position = BESIDE
-	stone.add_child(BuiltPiece.raise(STONE, "rhyme_stone", false, SEEN_TO))
+	slab.scale = Vector3.ONE * SIZE
+	stone.add_child(slab)
 	stone.read.connect(_on_read.bind(halt))
 	stop.add_child(stone)
 	stones.append(stone)
