@@ -9,6 +9,9 @@ texture come from): the grip at the origin, the length along +Z, the edge to +X,
 markers grip_main, grip_off, blade_base and blade_tip where the shop's weapon of that kind has them, so
 every clip and the reach stay right.
 
+Every weapon needs one material that is never tinted (glow()): the join leads with it, because Godot's
+import drops the vertex colours of the first surface (build_town_houses.untinted_first).
+
 Usage:
   blender -b --factory-startup -P tools_src/build_prize_weapons.py [-- name...]
 """
@@ -33,10 +36,11 @@ FLAT = Matrix.Identity(4)
 GOLD, BRASS, SILVER = "D9A93F", "B08A46", "C9CEDA"
 IVORY, IVORY_OLD = "E9DEC3", "B79E74"
 BLACK_IRON, BLACK_EDGE = "4B4A57", "AEB4C2"
-GLOW = "prize_glow"  # one lit material a weapon at most, with its own colour
+GLOW = "prize_glow"  # one own material a weapon, with its colour
 
 
 def glow(b: town.Builder, name: str, colour: str, strength: float, roughness: float = 0.25) -> None:
+    """The weapon's own plain material, lit when strength is above zero."""
     b.materials[GLOW] = town.plain_material(name, town.srgb(colour), roughness, 0.0, strength)
 
 
@@ -64,8 +68,8 @@ def spike(b: town.Builder, root: tuple, tip: tuple, wide: float, tint: str, mate
     smooth(lathe(b, [(wide, 0.0), (wide * 0.62, way.length * 0.5), (0.0004, way.length)], sides, material, tint, frame))
 
 
-def horn(b: town.Builder, spots: list, tint_root: str, tint_tip: str, sides: int = 8) -> None:
-    """A curved horn or tusk through the spots (point, radius); the last third in the lighter colour."""
+def horn(b: town.Builder, spots: list, tint_root: str, sides: int = 8) -> None:
+    """A curved horn or tusk through the spots (point, radius); the last third in the weapon's own material."""
     rings = []
 
     for index, (spot, radius) in enumerate(spots):
@@ -79,7 +83,7 @@ def horn(b: town.Builder, spots: list, tint_root: str, tint_tip: str, sides: int
 
     split = len(rings) * 2 // 3
     base.loft(b, rings[:split + 1], "paint", tint_root, smooth=True)
-    base.loft(b, rings[split:], "paint", tint_tip, smooth=True)
+    base.loft(b, rings[split:], GLOW, base.NO_TINT, smooth=True)
 
 
 def drop(b: town.Builder, centre: tuple, radius: float, stretch: float, material: str, tint: str) -> None:
@@ -115,13 +119,14 @@ def cloth(b: town.Builder, spots: list, wide: float, tint: str, side: float) -> 
 
 def king_cleaver(b: town.Builder) -> dict:
     dice = random.Random(5)
+    glow(b, "M_PrizeRuby", "C0242C", 0.35, 0.1)
     low, neck = -shop.AXE_MAIN, 0.225
     haft = [(low, 0.018, 0.0, 0.0), (low + 0.02, 0.021, 0.0, 0.0)] + [
         (z, 0.018, dice.uniform(-0.001, 0.001), dice.uniform(-0.001, 0.001)) for z in (-0.05, 0.05, 0.13)
     ] + [(neck, 0.022, 0.0, 0.0), (neck + 0.07, 0.024, 0.0, 0.0)]
 
-    base.loft(b, base.round_rings(haft, 12), "madeira", "8A7468", base.band_uv("carvalho"), smooth=True)
-    leather(b, low + 0.03, 0.09, 0.0205, 7, "A08078")
+    base.loft(b, base.round_rings(haft, 12), "madeira", "B79A88", base.band_uv("carvalho"), smooth=True)
+    leather(b, low + 0.03, 0.09, 0.0205, 7, "D0B0A4")
     drop(b, (0.0, 0.0, low - 0.012), 0.027, 1.0, "metal", BRASS)
     # a butcher's blade grown to an axe: thick back with a bite out of it, the belly heavy to the tip
     plate(b, [(-0.036, 0.215), (-0.040, 0.40), (-0.012, 0.425), (-0.034, 0.452), (-0.046, 0.555), (0.020, 0.578), (0.118, 0.560), (0.130, 0.48), (0.108, 0.36), (0.066, 0.262), (0.030, 0.215)],
@@ -147,7 +152,7 @@ def king_cleaver(b: town.Builder) -> dict:
         spike(b, tuple(root), tuple(tip), 0.0085, GOLD, sides=5)
 
         if index % 2 == 0:
-            gem(b, crown, (0.0335 * math.cos(around), 0.0335 * math.sin(around), 0.0), 0.0062, "metal", "B3262B")
+            gem(b, crown, (0.0335 * math.cos(around), 0.0335 * math.sin(around), 0.0), 0.0066, GLOW, base.NO_TINT)
 
     return {"grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, shop.AXE_OFF - shop.AXE_MAIN), "blade_base": (0.0, 0.0, 0.46 - 0.12), "blade_tip": (0.0, 0.0, 0.67 - 0.12)}
 
@@ -292,6 +297,7 @@ def tide_spear(b: town.Builder) -> dict:
 def captain_sword(b: town.Builder) -> dict:
     half = 0.085
     low, length = half + 0.026, 0.86
+    glow(b, "M_PrizeSeal", "9E1F27", 0.0, 0.35)
     stations = [(0.0, 0.028, 0.028, 0.0058, 1.0), (0.10, 0.027, 0.027, 0.0056, 1.0), (0.104, 0.036, 0.036, 0.0055, 0.45), (0.3, 0.034, 0.034, 0.0053, 0.45), (0.6, 0.030, 0.030, 0.005, 0.5), (0.80, 0.0255, 0.0255, 0.0046, 0.7), (0.92, 0.015, 0.015, 0.004, 0.95), (1.0, 0.0, 0.0, 0.0, 1.0)]
     # an S: one arm of the guard goes up to catch, the other down over the knuckles
     guard = [(-0.142, half - 0.030, 0.013, 0.010), (-0.128, half - 0.016, 0.011, 0.009), (-0.095, half + 0.004, 0.0095, 0.009), (-0.04, half + 0.012, 0.0105, 0.012), (0.0, half + 0.013, 0.014, 0.0155),
@@ -317,7 +323,7 @@ def captain_sword(b: town.Builder) -> dict:
             reach = 0.019 if index % 2 == 0 else 0.008
             star.append((reach * math.sin(math.tau * index / 10), -half - 0.036 + reach * math.cos(math.tau * index / 10)))
 
-        base.loft(b, [[(x, side * 0.0065, z) for x, z in star], [(x * 0.5, side * 0.0105, z * 0.5 + (-half - 0.036) * 0.5) for x, z in star]], "metal", "8E2B2B")
+        base.loft(b, [[(x, side * 0.0065, z) for x, z in star], [(x * 0.5, side * 0.0105, z * 0.5 + (-half - 0.036) * 0.5) for x, z in star]], GLOW, base.NO_TINT)
 
     # the warrant: a folded paper bound to the base of the blade by a red ribbon and its wax
     for side in (-1.0, 1.0):
@@ -328,7 +334,7 @@ def captain_sword(b: town.Builder) -> dict:
             cloth(b, [(0.0, 0.0, line), (0.0, 0.0, line + 0.003)], 0.014, "6A5642", side * 0.0104)
 
         wax = Matrix.Translation((0.006, side * 0.0095, low + 0.018)) @ Matrix.Rotation(-side * math.pi / 2.0, 4, "X")
-        smooth(lathe(b, [(0.0135, 0.0), (0.0145, 0.003), (0.012, 0.0055), (0.009, 0.004), (0.0, 0.004)], 11, "paint", "A81F26", wax))
+        smooth(lathe(b, [(0.0135, 0.0), (0.0145, 0.003), (0.012, 0.0055), (0.009, 0.004), (0.0, 0.004)], 11, GLOW, base.NO_TINT, wax))
 
     base.loft(b, [[(x * 1.18, y, z) for x, y in ((0.024, -0.0112), (-0.024, -0.0112), (-0.027, 0.0), (-0.024, 0.0112), (0.024, 0.0112), (0.027, 0.0))] for z in (low + 0.055, low + 0.064)], "paint", "A81F26")
     cloth(b, [(0.026, 0.0, low + 0.060), (0.036, 0.004, low + 0.03), (0.031, 0.009, low - 0.015), (0.040, 0.006, low - 0.055)], 0.0062, "A81F26", 0.012)
@@ -389,6 +395,7 @@ def wolf_fang(b: town.Builder) -> dict:
 
 def tusk_club(b: town.Builder) -> dict:
     dice = random.Random(41)
+    glow(b, "M_PrizeIvory", IVORY, 0.0, 0.3)
     shift = -base.CLUB_MAIN
     marks = (0.0, 0.012, 0.03, 0.05) + tuple(s + base.CLUB_HANDLE_EXTRA for s in (0.24, 0.30, 0.36, 0.42, 0.47, 0.52, 0.56, 0.6, 0.64, 0.68, 0.705, 0.725))
     body = [(s + shift, base.club_radius(s) * (1.0 if s < 0.3 else 1.14), 0.0, 0.0) for s in marks]
@@ -410,7 +417,7 @@ def tusk_club(b: town.Builder) -> dict:
     # half of the tusk that lost, driven right through the head
     z = 0.545 + base.CLUB_HANDLE_EXTRA + shift
     horn(b, [((-0.090, 0.004, z - 0.040), 0.0195), ((-0.084, 0.004, z - 0.036), 0.0225), ((-0.045, 0.002, z - 0.024), 0.0225), ((0.0, 0.0, z - 0.010), 0.0225), ((0.045, 0.0, z + 0.006), 0.0215), ((0.075, 0.0, z + 0.022), 0.0190), ((0.100, 0.0, z + 0.044), 0.0155), ((0.118, 0.0, z + 0.070), 0.0112), ((0.129, 0.0, z + 0.098), 0.0060), ((0.133, 0.0, z + 0.122), 0.0006)],
-         IVORY_OLD, IVORY)
+         IVORY_OLD)
 
     for index in range(5):  # the broken end
         around = math.tau * index / 5
