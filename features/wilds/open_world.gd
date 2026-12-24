@@ -43,6 +43,7 @@ var villagers: VillageFolk = VillageFolk.new()
 
 ## A colina que anda pelo laço do sul, onde o andar tem a estrada dela.
 var barrow: OldBarrow
+var road_life: RoadLife
 
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
 var glasshaven: Glasshaven
@@ -276,6 +277,13 @@ func _open_barrow() -> void:
 	barrow.ground = streamer.terrain.height_at
 	barrow.listener = player
 	add_child(barrow)
+	road_life = RoadLife.new(trails, _ground_clearing.pads.places, barrow)
+	road_life.day_seconds = day_night.cycle_seconds()
+	road_life.listener = player
+	road_life.ground.height = streamer.terrain.height_at
+	road_life.ground.obstacles = streamer.obstacles_near
+	road_life.ground.is_water = streamer.terrain.is_water_at
+	add_child(road_life)
 
 
 ## Antes dos bichos: os espantalhos e os Linkmites são cercados dele.

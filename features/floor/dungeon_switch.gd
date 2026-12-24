@@ -56,6 +56,10 @@ func use() -> void:
 
 
 ## Pronto para usar de novo (o "Restore world" do painel admin).
+func say(what: String) -> void:
+	_prompt.text = what
+
+
 func reset() -> void:
 	is_used = false
 	_prompt.visible = is_in_reach()
