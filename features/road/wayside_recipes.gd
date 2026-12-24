@@ -7,6 +7,7 @@ extends RefCounted
 ## nomes do Claude.
 
 const OWN: String = "res://art/wayside/%s.gltf"
+const WESTFOLD: String = "res://art/westfold/%s.gltf"
 const HAVEN: String = "res://art/glasshaven/%s.gltf"
 const ROAD: String = "res://art/road/%s.gltf"
 const WILDS: String = "res://art/wilds/%s.gltf"
@@ -93,6 +94,49 @@ const PIECES: Dictionary[StringName, Array] = {
 		[HAVEN, "wall_herbs", 3.6, 1.6, 200.0],
 	],
 	&"stall": [[ROAD, "wagon", 0.0, -1.6, 90.0], [ROAD, "wagon_shop", 0.0, 1.5, 0.0]],
+	&"farm":
+	[
+		[WESTFOLD, "cottage", -8.0, 0.0, 9.0],
+		[WESTFOLD, "barn", 9.0, 1.0, -13.0],
+		[WESTFOLD, "granary", -2.4, -11.4, 0.0],
+		[WESTFOLD, "rick", -11.0, -12.0, 30.0],
+		[WESTFOLD, "cart", 1.4, 4.4, 28.0],
+		[WESTFOLD, "basket", -4.2, 3.2, 0.0],
+		[WESTFOLD, "basket", -3.4, 3.7, 70.0],
+		[WESTFOLD, "lamp", -1.6, 7.6, 0.0],
+		[WILDS, "apple_tree", -14.6, 4.6, 40.0],
+		[HAVEN, "wall_logs", 4.6, -13.4, 0.0],
+	],
+	&"grange":
+	[
+		[WESTFOLD, "barn", -10.0, 0.0, 12.0],
+		[WESTFOLD, "cottage", 8.6, -1.0, -10.0],
+		[WESTFOLD, "granary", 1.0, -9.0, 0.0],
+		[WESTFOLD, "granary", 7.6, -13.2, 90.0],
+		[WESTFOLD, "rick", -1.6, -14.6, 10.0],
+		[WESTFOLD, "threshing_floor", 0.4, 5.6, 0.0],
+		[WESTFOLD, "cart", -7.4, 6.4, 160.0],
+		[WESTFOLD, "basket", 3.8, 3.2, 20.0],
+		[WESTFOLD, "lamp", 6.2, 8.2, 0.0],
+		[WILDS, "apple_tree", 15.2, 4.4, 130.0],
+		[WILDS, "apple_tree", 14.6, -9.6, 220.0],
+	],
+	&"farm_left":
+	[
+		[WESTFOLD, "cottage", -4.0, 0.0, -7.0],
+		[WESTFOLD, "rick", 7.4, -6.4, 0.0],
+		[WESTFOLD, "cart", 5.0, 3.4, 105.0],
+		[WESTFOLD, "basket", 2.4, 3.0, 50.0],
+		[OWN, "hurdle", -9.4, 5.4, 20.0],
+		[OWN, "hurdle", 0.6, 7.6, -8.0],
+		[WILDS, "apple_tree", 9.0, 6.4, 40.0],
+	],
+	&"reapers":
+	[
+		[WESTFOLD, "rick", -2.6, -2.4, 0.0],
+		[WESTFOLD, "cart", 2.2, -0.6, 15.0],
+		[WESTFOLD, "basket", 0.2, 2.2, 0.0],
+	],
 }
 ## Caixa dos objetos que não trazem a sua: tamanho.
 const SOLIDS: Dictionary[String, Vector3] = {
@@ -152,6 +196,26 @@ const PEOPLE: Dictionary[StringName, Array] = {
 	&"ring": [],
 	&"tower": [],
 	&"stall": [],
+	&"farm":
+	[
+		{"body": WOMAN, "at": Vector2(-3.8, 4.4), "to": Vector2(-3.8, 3.2), "idle": REAP},
+		{"body": MAN, "at": Vector2(4.8, 6.2), "to": Vector2(2.4, 4.6), "idle": ARMS},
+		{"body": MAN, "at": Vector2(-7.6, 7.4), "to": Vector2(-9.0, 9.0), "idle": PLANT},
+	],
+	&"grange":
+	[
+		{"body": MAN, "at": Vector2(0.4, 3.4), "to": Vector2(0.4, 5.6), "idle": CHOP},
+		{"body": WOMAN, "at": Vector2(2.6, 6.0), "to": Vector2(0.4, 5.6), "idle": REAP},
+		{"body": WOMAN, "at": Vector2(9.8, 3.2), "to": Vector2(6.0, 9.0), "idle": ARMS},
+		{"body": MAN, "at": Vector2(-3.6, 7.4), "to": Vector2(-6.4, 6.6), "turn": 0},
+	],
+	&"farm_left": [],
+	&"reapers":
+	[
+		{"body": MAN, "at": Vector2(-1.4, 4.2), "to": Vector2(-3.4, 6.4), "idle": REAP},
+		{"body": WOMAN, "at": Vector2(1.6, 4.8), "to": Vector2(0.6, 7.4), "idle": REAP},
+		{"body": MAN, "at": Vector2(4.4, 3.2), "to": Vector2(6.6, 5.0), "idle": REAP},
+	],
 }
 ## [o que se lê ali, à direita, à frente, altura das palavras, alcance]
 const READ_AT: Dictionary[StringName, Array] = {
@@ -164,6 +228,7 @@ const READ_AT: Dictionary[StringName, Array] = {
 	&"graves": ["Read the stone", 1.6, 0.6, 1.8, 2.0],
 	&"giant": ["Read the chalk", 1.0, 1.9, 2.6, 2.4],
 	&"tree": ["Knock", 0.0, 2.1, 2.7, 2.0],
+	&"farm_left": ["Read the door", -3.8, 1.2, 2.5, 2.2],
 }
 ## Cada lugar do mesmo tipo com as suas palavras.
 const WORDS: Dictionary[StringName, Array] = {
@@ -254,12 +319,19 @@ const WORDS: Dictionary[StringName, Array] = {
 		'"I moved out of town for the quiet.\nThat is four of you today."',
 		'"Knock twice for no.\nKnock once for no."',
 	],
+	&"farm_left":
+	[
+		"Gone to my sister in Eastwater. Took the hens.\nThe wheat can look after itself.",
+		"To the gentlemen from the post:\nthere is nothing left to tax. We checked too.",
+		"Back by harvest.\n(Four marks are scratched under it, one for each.)",
+	],
 }
 ## O baú de alguns: à direita, à frente, altura (acima do chão do meio), giro.
 const CHEST_AT: Dictionary[StringName, Array] = {
 	&"tower": [1.55, -0.6, 6.32, 250.0],
 	&"ribs": [9.4, -0.3, 0.0, -90.0],
 	&"tree": [-3.0, -2.6, 0.0, 215.0],
+	&"farm_left": [-11.4, -4.6, 0.0, 250.0],
 }
 const LOOT: Array[Dictionary] = [
 	{&"health_potion": 1, &"chain_iron": 1},

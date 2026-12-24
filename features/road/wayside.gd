@@ -3,7 +3,7 @@ extends Node3D
 ## Um lugar da beira da estrada montado (WaysideRecipes diz do que é feito): peças com a colisão
 ## delas, o chão pisado, as luzes que a noite acende, as palavras, o baú e a gente.
 
-const PLAN_PATH: String = "res://art/wayside/plan.json"
+const PLAN_FILE: String = "plan.json"
 const LANDMARK_SEEN: float = 760.0
 const SEEN: float = 400.0
 const LAMP_COLOR: Color = Color(1.0, 0.72, 0.4)
@@ -12,9 +12,12 @@ const LAMP_ENERGY: float = 2.2
 const LAMP_RANGE: float = 8.0
 const TREE_SCALE: float = 1.15
 const TRODDEN_SHARE: float = 0.62
-const UNTRODDEN: Array[StringName] = [&"orchard", &"ribs"]
+const UNTRODDEN: Array[StringName] = [&"orchard", &"ribs", &"farm_left"]
+## As pastas que dizem onde a peça tem lampião e chaminé; na casa vazia ninguém os acende.
+const PLANNED: Array[String] = [WaysideRecipes.OWN, WaysideRecipes.WESTFOLD]
+const UNLIT: Array[StringName] = [&"farm_left"]
 
-static var _plan: Dictionary = {}
+static var _plans: Dictionary[String, Dictionary] = {}
 
 var spot_plan: WaysidePlan.Spot
 var ground: Callable
@@ -72,11 +75,18 @@ static func reach_of(kind: StringName) -> float:
 
 
 ## Lampiões ou chaminés da peça, nos eixos dela.
-static func marks_of(piece: String, what: String) -> Array:
-	if _plan.is_empty():
-		_plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN_PATH))
+static func marks_of(
+	piece: String, what: String, folder: String = WaysideRecipes.OWN
+) -> Array:
+	if not folder in PLANNED:
+		return []
 
-	return (_plan.get(piece, {}) as Dictionary).get(what, [])
+	if not _plans.has(folder):
+		_plans[folder] = JSON.parse_string(
+			FileAccess.get_file_as_string(folder.get_base_dir().path_join(PLAN_FILE))
+		)
+
+	return (_plans[folder].get(piece, {}) as Dictionary).get(what, [])
 
 
 ## Um ponto (à direita, à frente) neste nó, no chão do mundo.
@@ -89,7 +99,7 @@ func spot(right: float, front: float) -> Vector3:
 func _raise(entry: Array) -> Array[OmniLight3D]:
 	var folder: String = entry[0]
 	var goods: String = entry[1]
-	var is_own: bool = folder == WaysideRecipes.OWN
+	var is_dark: bool = spot_plan.kind in UNLIT
 	var found: Array[OmniLight3D] = []
 	var piece: Node3D
 
@@ -112,7 +122,7 @@ func _raise(entry: Array) -> Array[OmniLight3D]:
 
 	add_child(piece)
 
-	for at: Array in marks_of(goods, "lamps") if is_own else []:
+	for at: Array in [] if is_dark else marks_of(goods, "lamps", folder):
 		var color: Color = RUNE_COLOR if spot_plan.kind == &"ring" else LAMP_COLOR
 		var here: Vector3 = piece.transform * Vector3(at[0], at[1], at[2])
 

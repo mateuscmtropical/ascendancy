@@ -7,6 +7,8 @@ const LOOK_SECONDS: float = 0.12
 const WAKE_ROOM: float = 30.0
 const SLEEP_ROOM: float = 90.0
 const RUN_SEEN: float = 250.0
+## Meio lado do chão em que as vacas de um pasto andam.
+const GRAZED: float = 15.0
 ## Até onde se vê cada peça.
 const SEEN: Dictionary[StringName, float] = {
 	&"road_lamp": 250.0,
@@ -21,6 +23,8 @@ const LAMP_ENERGY: float = 2.6
 const LAMP_RANGE: float = 10.0
 
 var ground: Callable
+## Os trechos da estrada e as cercas dos pastos (FarmBelts).
+var runs: Array[RoadsidePlan.Run] = []
 
 var _day_night: DayNightCycle
 var _listener: Node3D
@@ -34,6 +38,27 @@ func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -
 	ground = world_ground
 	_day_night = day_night
 	_listener = listener
+	runs.append_array(RoadsidePlan.runs())
+	runs.append_array(FarmBelts.fences(runs.size()))
+
+
+## As vacas dos pastos, para CreatureRings. walked: o chão com as crateras.
+func beast_pens(walked: Callable) -> Array[CreaturePen]:
+	var found: Array[CreaturePen] = []
+
+	for pasture in FarmBelts.pastures():
+		var pen: Waysides.FieldPen = Waysides.FieldPen.new()
+		var middle: Vector2 = pasture[1]
+
+		pen.name = "Pasture%d" % found.size()
+		pen.ground = walked
+		pen.species = Creature.Species.COW
+		pen.area = Rect2(middle - Vector2.ONE * GRAZED, Vector2.ONE * GRAZED * 2.0)
+		pen.spots.append_array(pasture[2])
+		add_child(pen)
+		found.append(pen)
+
+	return found
 
 
 func _process(delta: float) -> void:
@@ -50,7 +75,7 @@ func look_around(here: Vector2) -> void:
 	var next_single: RoadsidePlan.Single = null
 	var least: float = INF
 
-	for run in RoadsidePlan.runs():
+	for run in runs:
 		var away: float = run.middle.distance_to(here) - run.reach - RUN_SEEN
 
 		if _runs.has(run.number):

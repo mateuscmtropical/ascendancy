@@ -25,6 +25,9 @@ static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	if terrain.clearing.outskirts != null:
 		terrain.clearing.outskirts.fill(chunk, terrain)
 
+	if terrain.has_arches:
+		FarmBelts.fill(chunk, terrain)
+
 	if chunk.places.is_empty():
 		return
 
