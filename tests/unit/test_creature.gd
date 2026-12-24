@@ -379,9 +379,10 @@ func _flat_distance(from: Vector3, to: Vector3) -> float:
 
 
 func _step_until_recovering(creature: Creature) -> void:
-	for tick in STEPS_PER_SECOND * 10:
-		# No fim da cadeia, já sem golpe ligado a caminho nem passo para trás.
-		if creature.is_recovering() and not creature.has_lunge_turn():
+	for tick in STEPS_PER_SECOND * 40:
+		# No fim da cadeia, já sem golpe ligado a caminho; um passo para trás no fim dela só
+		# deixa um resto de abertura.
+		if creature._recover > 0.2 and not creature.has_lunge_turn():
 			return
 
 		creature._physics_process(1.0 / STEPS_PER_SECOND)
