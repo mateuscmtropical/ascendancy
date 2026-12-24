@@ -14,8 +14,8 @@ const SIGHT: float = 12.0
 const HILL: float = 5.0
 ## Até onde há teto para se grudar, e o mais baixo em que ele ainda espera.
 const CEILING: Vector2 = Vector2(2.4, 16.0)
-## Meia largura do casco com as pernas.
-const GRIP: float = 0.45
+## Teto mais em pé que isto (normal.y) não o entorta: ele fica pendurado reto.
+const STEEPEST: float = -0.45
 const DROP_SECONDS: float = 0.6
 const LANDS_ON: float = 1.0
 const LEAP_FROM: Vector2 = Vector2(1.4, 4.2)
@@ -36,6 +36,8 @@ const FULL_PACE: float = 0.35
 var step: Step = Step.HANG
 ## A altura do teto acima do chão dele; 0: não há teto, já está no chão.
 var perch: float = -1.0
+## Para onde a pedra do teto está virada, no corpo dele: as costas ficam coladas nela.
+var hold: Vector3 = Vector3.DOWN
 ## Quanto de sangue ele tem (0 a 1).
 var blood: float = 0.0
 
@@ -90,31 +92,21 @@ func wound_scale() -> float:
 	return 3.0 if step == Step.FULL else 1.0
 
 
-## Mede o teto uma vez, do chão dele para cima e em volta: no teto torto vale o ponto mais baixo,
-## senão metade do casco entra na pedra.
+## Mede o teto uma vez, do chão dele para cima, e para onde a pedra está virada ali.
 func find_perch(creature: Creature) -> void:
-	var lowest: float = INF
-
-	for around: Vector3 in [
-		Vector3.ZERO, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK
-	]:
-		lowest = minf(lowest, _ceiling_over(creature, around * GRIP))
-
-	perch = lowest if lowest != INF else 0.0
-
-	if perch < CEILING.x:
-		perch = 0.0
-		step = Step.WALK
-
-
-func _ceiling_over(creature: Creature, aside: Vector3) -> float:
-	var foot: Vector3 = creature.global_position + aside + Vector3.UP * 0.5
+	var foot: Vector3 = creature.global_position + Vector3.UP * 0.5
 	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		foot, foot + Vector3.UP * CEILING.y, Destruction.WORLD_LAYER
 	)
 	var hit: Dictionary = creature.get_world_3d().direct_space_state.intersect_ray(ray)
 
-	return hit["position"].y - creature.global_position.y if not hit.is_empty() else INF
+	perch = hit["position"].y - creature.global_position.y if not hit.is_empty() else 0.0
+
+	if perch < CEILING.x:
+		perch = 0.0
+		step = Step.WALK
+	elif hit["normal"].y < STEEPEST:
+		hold = creature.global_basis.inverse() * hit["normal"]
 
 
 func _go(delta: float, creature: Creature) -> void:
