@@ -46,7 +46,7 @@ func hunt_of(creature: Creature, usual: Callable) -> Callable:
 
 
 func sight(_species: Creature.Species) -> float:
-	return SIGHT if is_night() else 0.0
+	return SIGHT if is_night() or is_fighting() else 0.0
 
 
 func has_shield() -> bool:

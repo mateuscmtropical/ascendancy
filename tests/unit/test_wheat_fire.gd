@@ -78,11 +78,22 @@ func test_a_scarecrow_in_the_flames_runs_and_falls() -> void:
 	assert_eq(miller.get_child_count(), 1, "he shouts once")
 	assert_true((beast.tactics as ThresherTactics).is_fighting(), "it runs even by day")
 	assert_eq(beast.mood(), Creature.Mood.HUNT)
+	beast.home = beast.global_position
+	beast.prey = miller
+	miller.global_position = beast.global_position + Vector3(0.0, 0.0, 12.0)
+
+	for _step in 60:
+		beast._physics_process(1.0 / 60.0)
+
+	assert_lt(beast.global_position.distance_to(miller.global_position), 10.0, "after who lit it")
 
 	for _step in 14:
 		fire._process(WheatFire.TICK)
 
-	assert_true(beast.vitals.is_dead(), "straw does not last")
+		if not beast.vitals.is_dead():
+			beast.vitals.refill()
+
+	assert_true(beast.vitals.is_dead(), "straw does not last, not even back home")
 
 
 func _ground() -> BlastGround:

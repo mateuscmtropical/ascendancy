@@ -27,6 +27,8 @@ const QUIET_SECONDS: float = 20.0
 var burning: Array[Creature] = []
 var cry: Label3D
 
+## Quanto de cada um o fogo já comeu (0 a 1).
+var _ashes: Dictionary[Creature, float] = {}
 var _miller: Node3D
 var _hero: Node3D
 var _seconds: float = 0.0
@@ -119,7 +121,14 @@ func _burn(beast: Creature) -> void:
 	beast.alert()
 	beast._last_striker = _hero
 	beast._was_burned = true
-	beast.vitals.take_damage(beast.vitals.maximum(Vitals.Pool.HEALTH) * BURNS_AWAY * TICK)
+	_ashes[beast] = _ashes.get(beast, 0.0) + BURNS_AWAY * TICK
+	# Longe do herói o bicho volta para casa e se cura: o que o fogo já comeu não volta.
+	beast.vitals.take_damage(
+		(
+			(beast.vitals.share(Vitals.Pool.HEALTH) - 1.0 + _ashes[beast])
+			* beast.vitals.maximum(Vitals.Pool.HEALTH)
+		)
+	)
 
 
 func _cry_out() -> void:
