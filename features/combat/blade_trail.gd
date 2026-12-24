@@ -91,6 +91,7 @@ func shine(glow: float) -> void:
 
 func start_cut() -> void:
 	_is_cutting = true
+	set_process(true)
 
 
 func stop_cut() -> void:
@@ -127,6 +128,10 @@ func _process(delta: float) -> void:
 
 	_drop_old_samples()
 	_draw_strip()
+
+	# Parada e já apagada: não gasta nada até o próximo corte.
+	if not _is_cutting and _ages.is_empty():
+		set_process(false)
 
 
 func _age_samples(delta: float) -> void:
