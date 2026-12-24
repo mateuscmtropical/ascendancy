@@ -94,9 +94,7 @@ func _raise(single: RoadsidePlan.Single) -> Node3D:
 
 	for at: Array in Wayside.marks_of(goods, "lamps"):
 		lamps.append(
-			BuiltPiece.lamp(
-				Vector3(at[0], at[1], at[2]), LAMP_COLOR, LAMP_ENERGY, LAMP_RANGE
-			)
+			BuiltPiece.lamp(Vector3(at[0], at[1], at[2]), LAMP_COLOR, LAMP_ENERGY, LAMP_RANGE)
 		)
 
 	if not lamps.is_empty():

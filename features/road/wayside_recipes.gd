@@ -175,12 +175,15 @@ const WORDS: Dictionary[StringName, Array] = {
 		"Do not strike it after dark.\nShe answers.",
 		"I tied this for luck and found a coin.\nI tied the coin too.",
 		"One less link. Still holding.",
+		"My father heard it land from nine miles off.\nHe thought it was his name.",
+		"Put your ear to it.\nNo, the other side.",
 	],
 	&"ribs":
 	[
 		"Eight ribs to a side. The Old Barrow has eight.\nI have not told the people who ride her.",
 		"Not a dragon. It ate grass.\nSo did the last three, and nobody believed me.",
 		"It lay down facing the lake.\nThey all lie down facing the lake.",
+		"There is moss on the inside of the ribs.\nThings lived in her while she walked.",
 	],
 	&"ring":
 	[
@@ -188,6 +191,8 @@ const WORDS: Dictionary[StringName, Array] = {
 		"Stand here on a clear night.\nNow you are the eighth stone.",
 		"The lintel is newer. Someone wanted a door.\nA door to what?",
 		"The sign that glows least was cut last.\nHe was in a hurry.",
+		"Leave no bread here. It is gone by morning,\nand there are no birds.",
+		"Two of them lean toward each other.\nWe let them.",
 	],
 	&"cairn":
 	[
@@ -200,6 +205,10 @@ const WORDS: Dictionary[StringName, Array] = {
 		"Left at the two pines. There is one pine now.",
 		"We were eleven. This is the eleventh stone.",
 		"Good boots, bad knees, fine view.",
+		"Put here by a man with no sense of direction.\nIt has helped many.",
+		"Blue is for the ones we are still waiting for.",
+		"Say the name of somebody at home. Then walk.",
+		"No wolves this side of the stones.\nThe wolves cannot read.",
 	],
 	&"tower":
 	[
@@ -209,6 +218,9 @@ const WORDS: Dictionary[StringName, Array] = {
 		"Count the steps in the dark.\nThere are twenty-nine. There were thirty.",
 		"Relief comes on the ninth.\nWhich month, Harl? WHICH MONTH?",
 		"Left something upstairs for whoever holds it next.",
+		"The door faces the wrong way.\nWe all said so. The mason did not hear it twice.",
+		"Forty nights and not one goblin.\nThen the forty-first.",
+		"If you can read this you are standing in the soup.",
 	],
 	&"easel":
 	[
@@ -217,6 +229,7 @@ const WORDS: Dictionary[StringName, Array] = {
 		"Seven skies scraped off, one on top of the other.",
 		'In the corner, small: "Not for sale. Ask twice."',
 		"She has painted the hills an hour later than they are.",
+		'She has left a white gap where the wall should be.\n"It would not hold still," she says.',
 	],
 	&"graves":
 	[
@@ -226,6 +239,8 @@ const WORDS: Dictionary[StringName, Array] = {
 		"PELL, DROVER\nThe cows came home without him.",
 		"MIRREN\nNot lost. We know exactly where she is.",
 		"HERE LIES NOBODY YET\nPaid for in advance.",
+		"JORY, WHO WAS RIGHT\nabout the mushrooms being the other kind.",
+		"TWO BROTHERS\nThe wall between them is their own request.",
 	],
 	&"giant":
 	[
@@ -237,6 +252,7 @@ const WORDS: Dictionary[StringName, Array] = {
 		'"Nobody lives here. It is a tree."',
 		'"If you are the rain, come in.\nIf you are not, wipe your feet."',
 		'"I moved out of town for the quiet.\nThat is four of you today."',
+		'"Knock twice for no.\nKnock once for no."',
 	],
 }
 ## O baú de alguns: à direita, à frente, altura (acima do chão do meio), giro.

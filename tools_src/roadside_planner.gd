@@ -14,12 +14,16 @@ const MOST_OFF_LEVEL: float = 1.5
 const CLEAR_OF_HALTS: float = 46.0
 const CLEAR_OF_KEPT: float = 3.0
 const CLEAR_OF_PLACES: float = 12.0
+const CLEAR_OF_TOWERS: float = 40.0
 const HOME: float = 335.0
 const CHAINED: Array[String] = ["Key Road", "Watch Road", "Crown Road", "Oathbreaker's Road"]
 const LIT: Array[String] = ["Key Road", "Crown Road"]
 const LAMP_EVERY: float = 34.0
 const LAMP_EVERY_FAR: float = 78.0
 const LAMPS_FROM_TOWN: float = 270.0
+const TOWNS: Array[WildsPlace.Kind] = [
+	WildsPlace.Kind.CITY_BIG, WildsPlace.Kind.CITY_MEDIUM, WildsPlace.Kind.VILLAGE
+]
 const MILE: float = 500.0
 const BANNER_EVERY: float = 260.0
 const RICK_EVERY: float = 210.0
@@ -166,24 +170,24 @@ func _is_free(spot: Vector2, room: float) -> bool:
 		if Vector2(taken.x, taken.y).distance_to(spot) < taken.z + room:
 			return false
 
-	return (
-		_terrain.clearing.pads.places.all(
-			func(place: WildsPlace) -> bool:
-				return place.distance_to_core(spot.x, spot.y) > CLEAR_OF_PLACES
-		)
-		and LinkTowers.SPOTS.all(
-			func(tower: Vector3) -> bool:
-				return spot.distance_to(Vector2(tower.x, tower.z)) > 40.0
-		)
-	)
+	return _is_clear_of_places(spot)
+
+
+func _is_clear_of_places(spot: Vector2) -> bool:
+	for place in _terrain.clearing.pads.places:
+		if place.distance_to_core(spot.x, spot.y) < CLEAR_OF_PLACES:
+			return false
+
+	for tower in LinkTowers.SPOTS:
+		if spot.distance_to(Vector2(tower.x, tower.z)) < CLEAR_OF_TOWERS:
+			return false
+
+	return true
 
 
 func _put(kind: StringName, spot: Vector2, front: Vector2) -> void:
 	_singles.append(
-		(
-			'["%s",%.1f,%.1f,%.1f]'
-			% [kind, spot.x, spot.y, rad_to_deg(atan2(front.x, front.y))]
-		)
+		'["%s",%.1f,%.1f,%.1f]' % [kind, spot.x, spot.y, rad_to_deg(atan2(front.x, front.y))]
 	)
 	_taken.append(Vector3(spot.x, spot.y, RoadsidePlan.ROOM[kind]))
 
@@ -201,9 +205,7 @@ func _put_beside(line: RoadLine, travelled: float, kind: StringName, side: float
 				absf(
 					(
 						_terrain.height_at(spot.x, spot.y)
-						- _terrain.height_at(
-							line.point_at(travelled).x, line.point_at(travelled).y
-						)
+						- _terrain.height_at(line.point_at(travelled).x, line.point_at(travelled).y)
 					)
 				)
 				< MOST_OFF_LEVEL
@@ -254,16 +256,11 @@ func _is_near_town(here: Vector2) -> bool:
 	if here.length() < HOME + LAMPS_FROM_TOWN:
 		return true
 
-	return _terrain.clearing.pads.places.any(
-		func(place: WildsPlace) -> bool:
-			return (
-				(
-					place.kind
-					in [WildsPlace.Kind.CITY_BIG, WildsPlace.Kind.CITY_MEDIUM, WildsPlace.Kind.VILLAGE]
-				)
-				and place.distance_to_core(here.x, here.y) < LAMPS_FROM_TOWN
-			)
-	)
+	for place in _terrain.clearing.pads.places:
+		if place.kind in TOWNS and place.distance_to_core(here.x, here.y) < LAMPS_FROM_TOWN:
+			return true
+
+	return false
 
 
 ## Medas no pasto atrás das cercas.

@@ -252,16 +252,19 @@ func _is_free(all: Array[Stretch], spot: Vector2, room: float) -> bool:
 		):
 			return false
 
-	return (
-		_terrain.clearing.pads.places.all(
-			func(place: WildsPlace) -> bool:
-				return place.distance_to_core(spot.x, spot.y) > CLEAR_OF_PLACES
-		)
-		and LinkTowers.SPOTS.all(
-			func(tower: Vector3) -> bool:
-				return spot.distance_to(Vector2(tower.x, tower.z)) > CLEAR_OF_PLACES
-		)
-	)
+	return _is_clear_of_places(spot)
+
+
+func _is_clear_of_places(spot: Vector2) -> bool:
+	for place in _terrain.clearing.pads.places:
+		if place.distance_to_core(spot.x, spot.y) < CLEAR_OF_PLACES:
+			return false
+
+	for tower in LinkTowers.SPOTS:
+		if spot.distance_to(Vector2(tower.x, tower.z)) < CLEAR_OF_PLACES:
+			return false
+
+	return true
 
 
 ## O maior desnível do chão dali, ou INF com água.

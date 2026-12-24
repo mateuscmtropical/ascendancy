@@ -83,7 +83,7 @@ static func feet_of(line: RoadLine, side: float, from: float, count: int) -> Pac
 	for index in count + 1:
 		feet.append(line.beside(from + index * SPAN, side * (line.half + ASIDE)))
 
-	if side < 0.0:
+	if side > 0.0:
 		feet.reverse()
 
 	return feet
