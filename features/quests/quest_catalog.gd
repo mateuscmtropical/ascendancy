@@ -13,7 +13,7 @@ extends RefCounted
 ## a missão fica muda e só mostra o texto. Com `item`, conta o que há na bolsa e a entrega leva; com
 ## `craft`, a entrega ensina o ferreiro a reforçar arma (Temper).
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER, TOLL, IRON, EGG }
+enum Quest {BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER, TOLL, IRON, EGG}
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
