@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "01c4edef06e75260f91c590504f3e607"
+   "buffer_md5": "bdd0bd6cb2fea60f52a75c228b08ce81"
   }
  },
  "scene": 0,
@@ -46,7 +46,7 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 814,
+   "count": 1254,
    "type": "VEC3",
    "min": [
     -0.8500000238418579,
@@ -62,27 +62,27 @@
   {
    "bufferView": 1,
    "componentType": 5120,
-   "count": 814,
+   "count": 1254,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 2,
    "componentType": 5121,
-   "count": 814,
+   "count": 1254,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 3,
    "componentType": 5126,
-   "count": 814,
+   "count": 1254,
    "type": "VEC2"
   },
   {
    "bufferView": 4,
    "componentType": 5123,
-   "count": 2904,
+   "count": 4104,
    "type": "SCALAR"
   }
  ],
@@ -90,39 +90,39 @@
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 9768,
+   "byteLength": 15048,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 9768,
-   "byteLength": 3256,
+   "byteOffset": 15048,
+   "byteLength": 5016,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 13024,
-   "byteLength": 3256,
+   "byteOffset": 20064,
+   "byteLength": 5016,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 16280,
-   "byteLength": 6512,
+   "byteOffset": 25080,
+   "byteLength": 10032,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 22792,
-   "byteLength": 5808,
+   "byteOffset": 35112,
+   "byteLength": 8208,
    "target": 34963
   }
  ],
  "buffers": [
   {
    "uri": "rowboat_far.bin",
-   "byteLength": 28600
+   "byteLength": 43320
   }
  ]
 }

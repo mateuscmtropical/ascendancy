@@ -1,0 +1,131 @@
+extends GutTest
+## O Grande Lago: os trapiches saem da margem e chegam à água funda, a barca leva o herói de um ao
+## outro e volta quando o sino chama, a que dorme abre o olho para quem passa, e a garça foge.
+
+const STEP: float = 0.6
+const SLACK: float = 0.4
+const GAP: float = 0.45
+
+static var _terrain: WildsTerrain
+
+var _hero: Node3D
+var _lake: DrownedLink
+
+
+func before_all() -> void:
+	_terrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, WildsClearing.hub_default())
+
+
+func after_all() -> void:
+	_terrain = null
+
+
+func before_each() -> void:
+	_hero = add_child_autofree(Node3D.new())
+	_hero.global_position = Vector3(0.0, 0.0, 3000.0)
+	_lake = add_child_autofree(DrownedLink.new(_terrain, null, _hero))
+	await wait_physics_frames(3)
+
+
+func test_the_jetties_start_on_the_shore_and_end_over_deep_water() -> void:
+	for jetty: Vector4 in [DrownedLink.NORTH, DrownedLink.SOUTH]:
+		var foot: float = _lake._ground(jetty.x, jetty.y)
+		var berth: Vector3 = DrownedLink.berth_of(jetty)
+
+		assert_almost_eq(foot, DrownedLink.DECK, STEP, "one steps from the shore onto the planks")
+		assert_lt(_lake._ground(berth.x, berth.z), -0.9, "the ferry floats")
+
+
+func test_the_ferry_carries_the_hero_across_and_waits_for_him_to_leave() -> void:
+	var ferry: LakeFerry = _lake.ferry
+	var start: Vector3 = ferry.global_position
+
+	_hero.global_position = ferry.to_global(Vector3(0.0, 0.7, 0.0))
+	assert_true(ferry.is_aboard(_hero))
+	_run(ferry, LakeFerry.BOARDING_SECONDS + 1.0)
+	assert_true(ferry.is_moving)
+	_run(ferry, 200.0)
+	assert_false(ferry.is_moving)
+	assert_eq(ferry.side, 1)
+	assert_gt(ferry.global_position.distance_to(start), 400.0)
+	_hero.global_position = ferry.to_global(Vector3(0.0, 0.7, 0.0))
+	_run(ferry, 10.0)
+	assert_false(ferry.is_moving, "he was not taken back")
+	_hero.global_position = start + Vector3.UP * 5.0
+	_run(ferry, 1.0)
+	_lake.bells[0].used.emit()
+	assert_true(ferry.is_moving, "the bell calls it back")
+	_run(ferry, 200.0)
+	assert_eq(ferry.side, 0)
+
+
+func test_one_walks_from_the_shore_to_the_deck_of_the_ferry() -> void:
+	var jetty: Vector4 = DrownedLink.NORTH
+	var berth: Vector3 = DrownedLink.berth_of(jetty)
+	var last: float = _lake._ground(jetty.x, jetty.y)
+	var z: float = jetty.y + 0.2
+
+	while z < berth.z:
+		var height: float = _floor_under(Vector3(jetty.x, 2.6, z))
+
+		# A fresta entre o trapiche e a barca é menor que um passo.
+		if height == -INF:
+			height = _floor_under(Vector3(jetty.x, 2.6, z + GAP))
+
+		assert_between(height - last, -SLACK, STEP, "z %.1f" % z)
+		last = height
+		z += 0.25
+
+
+func test_the_sleeper_opens_an_eye_only_for_who_stands_before_her() -> void:
+	var sleeper: LakeSleeper = _lake.sleeper
+
+	_hero.global_position = sleeper.to_global(Vector3(0.0, 0.0, -9.0))
+	sleeper._process(0.1)
+	assert_false(sleeper.is_stirring, "not from behind")
+	_hero.global_position = sleeper.to_global(Vector3(1.0, 0.0, 9.0))
+	sleeper._process(0.1)
+	assert_true(sleeper.is_stirring)
+
+
+func test_the_heron_flies_off_when_the_hero_comes_near() -> void:
+	var heron: LanternHeron = _lake.herons[0]
+
+	assert_false(heron.is_away)
+	_hero.global_position = heron.global_position + Vector3.RIGHT * 4.0
+	await wait_process_frames(2)
+	assert_true(heron.is_away)
+
+
+func test_the_link_stands_sixty_meters_over_the_water_and_leaves_the_middle_free() -> void:
+	var box: AABB = AABB(_lake.link.position, Vector3.ZERO)
+
+	for mesh: MeshInstance3D in _lake.link.find_children("Far", "MeshInstance3D", true, false):
+		box = _lake.link.transform * mesh.get_aabb()
+
+	assert_between(box.end.y, 55.0, 66.0)
+	assert_lt(box.position.y, -10.0, "its foot is deep in the island")
+	assert_gt(DrownedLink.CHEST_AT.length(), 35.0, "the boss has the middle of the island")
+
+
+static func _run(ferry: LakeFerry, seconds: float) -> void:
+	for step in int(seconds * 10.0):
+		var before: Transform3D = ferry.global_transform
+		var is_carried: bool = ferry.is_aboard(ferry._listener)
+
+		ferry._physics_process(0.1)
+
+		if is_carried:
+			ferry._listener.global_position = (
+				ferry.global_transform * (before.affine_inverse() * ferry._listener.global_position)
+			)
+
+
+func _floor_under(at: Vector3) -> float:
+	var top: Vector3 = _lake.to_global(at)
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		top, top + Vector3.DOWN * 9.0
+	)
+	var hit: Dictionary = _lake.get_world_3d().direct_space_state.intersect_ray(query)
+
+	return -INF if hit.is_empty() else _lake.to_local(hit["position"]).y

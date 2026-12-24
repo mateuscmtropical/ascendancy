@@ -165,6 +165,7 @@ def hull(mesh: Mesh, long: float, wide: float, high: float, deep: float, rake: f
 
         for row in range(strakes):
             grid = np.array([rows[row], rows[row + 1]])
+            mesh.sheet("wood", grid.copy(), mesh.tone(colors[row % len(colors)], 0.1) * 0.8, flip=side < 0, both=True)
             grid[0, :, 0] += side * 0.025
             mesh.sheet("wood", grid, mesh.tone(colors[row % len(colors)], 0.1), flip=side < 0, both=True)
 
