@@ -133,9 +133,9 @@ func _kind_at(line: RoadLine, here: Vector2) -> String:
 
 
 func _fits(line: RoadLine, travelled: float, side: float) -> bool:
-	var foot: Vector2 = line.beside(travelled, side * (line.half + RoadsidePlan.ASIDE))
+	var foot: Vector2 = line.beside(travelled, side * (line.half + RoadsidePlan.aside_of(line)))
 	var next: Vector2 = line.beside(
-		travelled + RoadsidePlan.SPAN, side * (line.half + RoadsidePlan.ASIDE)
+		travelled + RoadsidePlan.SPAN, side * (line.half + RoadsidePlan.aside_of(line))
 	)
 	var middle: Vector2 = line.point_at(travelled)
 	var high: float = _terrain.height_at(foot.x, foot.y)
@@ -145,7 +145,7 @@ func _fits(line: RoadLine, travelled: float, side: float) -> bool:
 		and foot.distance_to(next) > RoadsidePlan.SPAN * 0.7
 		and foot.distance_to(next) < RoadsidePlan.SPAN * 1.35
 		and _is_free(foot, 0.3)
-		and _trails.edge_at(foot.x, foot.y) > RoadsidePlan.ASIDE - 0.7
+		and _trails.edge_at(foot.x, foot.y) > RoadsidePlan.aside_of(line) - 0.7
 		and absf(_terrain.height_at(next.x, next.y) - high) < MOST_STEP
 		and absf(_terrain.height_at(middle.x, middle.y) - high) < MOST_OFF_LEVEL
 	)
@@ -197,12 +197,12 @@ func _put(kind: StringName, spot: Vector2, front: Vector2) -> void:
 ## Põe a peça ao lado da pista, se couber de um dos lados: o pedido primeiro.
 func _put_beside(line: RoadLine, travelled: float, kind: StringName, side: float) -> bool:
 	for tried: float in [side, -side]:
-		var aside: float = tried * (line.half + RoadsidePlan.ASIDE)
+		var aside: float = tried * (line.half + RoadsidePlan.aside_of(line))
 		var spot: Vector2 = line.beside(travelled, aside)
 
 		if (
 			_is_free(spot, RoadsidePlan.ROOM[kind])
-			and _trails.edge_at(spot.x, spot.y) > RoadsidePlan.ASIDE - 0.7
+			and _trails.edge_at(spot.x, spot.y) > RoadsidePlan.aside_of(line) - 0.7
 			and (
 				absf(
 					(

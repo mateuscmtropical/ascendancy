@@ -8,6 +8,8 @@ const PATH: String = "res://world/floors/floor1_roadside.json"
 const SPAN: float = 3.0
 ## Da beira da pista ao pé da cerca.
 const ASIDE: float = 1.9
+## Na pista larga os viajantes e as carroças vão por fora das patas da Old Barrow: mais folga.
+const WIDE_ASIDE: float = 3.6
 const CELL: float = 48.0
 ## Raio do chão de cada peça que fica sozinha.
 const ROOM: Dictionary[StringName, float] = {
@@ -47,6 +49,10 @@ static var _by_cell: Dictionary[Vector2i, PackedVector3Array] = {}
 static var _is_read: bool = false
 
 
+static func aside_of(line: RoadLine) -> float:
+	return WIDE_ASIDE if line.half >= WildsTrails.BARROW_HALF else ASIDE
+
+
 static func runs() -> Array[Run]:
 	_read()
 
@@ -82,7 +88,7 @@ static func feet_of(line: RoadLine, side: float, from: float, count: int) -> Pac
 	var feet: PackedVector2Array = PackedVector2Array()
 
 	for index in count + 1:
-		feet.append(line.beside(from + index * SPAN, side * (line.half + ASIDE)))
+		feet.append(line.beside(from + index * SPAN, side * (line.half + aside_of(line))))
 
 	if side > 0.0:
 		feet.reverse()
