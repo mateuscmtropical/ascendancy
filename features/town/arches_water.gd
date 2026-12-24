@@ -2,8 +2,8 @@ class_name ArchesWater
 extends Node3D
 ## A água volta aos Arcos Longos: três comportas (a da nascente, a do farol e a da torre da queda)
 ## e os três trechos que elas soltam, até o tanque no fim da linha, em Eastwater. Abertas em
-## qualquer ordem, a água só passa pela de baixo quando a de cima já correu. Ela anda pelo canal, cai em
-## cortina onde ele quebrou e segue do outro lado: o cano de chumbo debaixo do canal, que os
+## qualquer ordem, a água só passa pela de baixo quando a de cima já correu. Ela anda pelo canal,
+## cai em cortina onde ele quebrou e segue do outro lado: o cano de chumbo debaixo do canal, que os
 ## Linkmites roem, ainda leva uma parte. Referência: a água de Zelda Breath of the Wild, que muda o
 ## lugar (docs/review/andar1_completo.md, §6.7). Números do Claude.
 
