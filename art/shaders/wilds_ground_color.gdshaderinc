@@ -9,6 +9,7 @@
 // (wilds_scar.gdshader), para os dois casarem na emenda.
 
 #include "res://art/shaders/distant_haze.gdshaderinc"
+#include "res://art/shaders/cloud_shadow.gdshaderinc"
 
 uniform sampler2D detail_noise : repeat_enable, filter_linear_mipmap;
 // A pele das falésias de perto (tools_src/bake_cliff_skin.py): r tom, g musgo, ba para onde a pedra pende.
@@ -561,5 +562,5 @@ vec3 wilds_ground_albedo(
 		ground = apply_mountain_detail(ground, cliff, point, up, camera_distance, lean);
 	}
 
-	return apply_distant_haze(ground, point, camera_distance);
+	return apply_distant_haze(ground * cloud_shade(world_xz), point, camera_distance);
 }

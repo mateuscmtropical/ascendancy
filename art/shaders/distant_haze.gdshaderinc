@@ -3,9 +3,8 @@
 // distância para um azul fundo e só bem longe clareia até a cor do horizonte, então cada serra atrás
 // da outra fica mais clara. Mais espesso nos vales; lilás na hora dourada; quase preto de noite.
 
-global uniform float night_glow;
-global uniform float storm_amount;
-global uniform vec3 sun_direction;
+#include "res://art/shaders/sky_state.gdshaderinc"
+
 uniform vec3 haze_day_color : source_color = vec3(0.63, 0.83, 0.98);
 uniform vec3 haze_deep_color : source_color = vec3(0.26, 0.5, 0.83);
 uniform vec3 haze_golden_color : source_color = vec3(0.86, 0.68, 0.72);
