@@ -37,6 +37,121 @@ func _rhyme() -> BarrowRhyme:
 	return rhyme
 
 
+func test_once_a_week_goblins_come_to_glasshavens_gate_and_stop_at_the_stakes() -> void:
+	var hero: Node3D = add_child_autofree(Node3D.new())
+	var dry: Callable = func(_x: float, _z: float) -> bool: return false
+	var flat: Callable = func(_x: float, _z: float) -> float: return 0.0
+	var siege: HavenSiege = add_child_autofree(HavenSiege.new(Vector3.ZERO, flat, dry, null, hero))
+	var night: int = HavenSiege.WEEK + HavenSiege.DAY_OF_WEEK
+
+	siege.follow(night + 1, 0.6)
+	assert_false(siege.is_barred, "any other night the gate is open")
+	siege.follow(night, 0.3)
+	assert_false(siege.is_barred, "not by day")
+	siege.follow(night, 0.5)
+	assert_true(siege.is_barred, "at dusk they bar it")
+	assert_false(siege.is_fighting)
+	siege.follow(night, 0.6)
+	assert_eq(siege.foes.size(), HavenSiege.WAVES[0].size())
+
+	for foe in siege.foes:
+		assert_gt(foe.pen.position.y, 7.9, "outside the stakes")
+
+	await wait_physics_frames(480)
+
+	for foe in siege.foes:
+		assert_lt(foe.global_position.z, HavenSiege.GATHERS_AT + 12.0, "they came to the gate")
+
+	watch_signals(siege)
+
+	for _round in 40:
+		for foe: Creature in siege.foes.duplicate():
+			siege.foes.erase(foe)
+			foe.queue_free()
+
+		siege.follow(night, 0.6)
+
+	assert_signal_emit_count(siege, "won", 1)
+	assert_true(siege.is_barred, "the stakes stay till morning")
+	siege.follow(night + 1, 0.05)
+	assert_false(siege.is_barred)
+
+
+func test_the_goblin_spared_on_three_nights_works_for_the_peddler() -> void:
+	var goblin: BarrowStowaway = add_child_autofree(BarrowStowaway.new())
+
+	goblin.follow(false, 0)
+	assert_false(goblin.is_here, "by day there is nobody behind the barrel")
+
+	for night in BarrowStowaway.SPARES:
+		goblin.follow(true, night)
+		assert_true(goblin.is_here, "night %d" % night)
+		goblin.spare()
+		goblin.spare()
+		assert_eq(goblin.times, night + 1, "once a night")
+		goblin.follow(false, night + 1)
+
+	goblin.follow(false, BarrowStowaway.SPARES)
+	assert_true(goblin.is_helper)
+	assert_true(goblin.is_here, "by day too")
+	assert_almost_eq(goblin.position, BarrowStowaway.WORKS_AT, Vector3.ONE * 0.01)
+
+	var later: BarrowStowaway = add_child_autofree(BarrowStowaway.new())
+
+	assert_true(later.is_helper, "he still works there when the game opens again")
+
+
+func test_the_goblin_that_is_struck_runs_and_forgets_the_kindness() -> void:
+	var goblin: BarrowStowaway = add_child_autofree(BarrowStowaway.new())
+
+	goblin.follow(true, 0)
+	goblin.spare()
+	goblin.follow(false, 1)
+	goblin.follow(true, 1)
+	watch_signals(goblin)
+	goblin.take_world_impact(Impact.new(goblin.global_position, Vector3.FORWARD, 40.0, 2.0), goblin)
+	assert_signal_emitted(goblin, "bolted")
+	assert_eq(goblin.times, 0)
+	await wait_seconds(BarrowStowaway.FLEE_SECONDS + 0.4)
+	goblin.follow(true, 1)
+	assert_false(goblin.is_here, "not again tonight")
+	goblin.follow(true, 2)
+	assert_true(goblin.is_here, "hunger brings him back")
+
+
+func test_the_sleeper_wakes_for_good_once_the_floor_boss_falls() -> void:
+	var hero: Node3D = add_child_autofree(Node3D.new())
+	var sleeper: LakeSleeper = add_child_autofree(LakeSleeper.new(hero))
+
+	hero.position = Vector3(0.0, 0.0, 300.0)
+	sleeper._process(5.0)
+	assert_false(sleeper.is_awake, "the anchor still holds")
+	assert_almost_eq(sleeper.head.position, Vector3.ZERO, Vector3.ONE * 0.01)
+	BossLedger.record(LakeSleeper.JAILER)
+	watch_signals(sleeper)
+	sleeper._process(5.0)
+	assert_signal_emitted(sleeper, "rose")
+
+	var later: LakeSleeper = add_child_autofree(LakeSleeper.new(hero))
+
+	assert_true(later.is_awake)
+	assert_almost_eq(later.head.position.y, LakeSleeper.RISEN.y, 0.1)
+	_check_neck(later)
+	BossLedger.forget(LakeSleeper.JAILER)
+	assert_false((autofree(LakeSleeper.new(hero)) as LakeSleeper).is_awake, "the boss is back")
+
+
+## Erguida, os anéis do pescoço vão da nuca à ilha sem se soltar um do outro.
+func _check_neck(sleeper: LakeSleeper) -> void:
+	var band: MeshInstance3D = sleeper.rings[0].find_children("*", "MeshInstance3D", true, false)[0]
+	var long: float = band.get_aabb().size.z
+	var last: Vector3 = sleeper.head.position
+
+	for ring in sleeper.rings:
+		assert_lt(ring.position.distance_to(last), long, "band length %.2f" % long)
+		last = ring.position
+
+
 func test_the_rhyme_is_learnt_only_in_order() -> void:
 	var rhyme: BarrowRhyme = _rhyme()
 
@@ -99,6 +214,11 @@ func test_the_stray_wakes_at_night_and_camps_there_afterwards() -> void:
 	stray.listen()
 	assert_true(stray.is_free)
 	assert_not_null(stray.traveller)
+
+	for spot: Vector2 in [StrayScarecrow.FIRE_AT, StrayScarecrow.LOG_AT, StrayScarecrow.BED_AT]:
+		var there: Vector3 = stray.to_global(Vector3(spot.x, 0.0, spot.y))
+
+		assert_eq(WestfoldSite.wheat_share(there.x, there.z), 0.0, "o fogo não fica no trigo")
 
 	var again: StrayScarecrow = StrayScarecrow.new(_terrain.height_at, null, null)
 

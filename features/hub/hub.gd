@@ -246,9 +246,17 @@ func _open_quests() -> void:
 
 	quest_log.name = "QuestLog"
 	add_child(quest_log)
+	quest_log.watch(_player.get_node(^"Inventory") as Inventory)
 	dialog.quest_log = quest_log
 	add_child(dialog)
 	add_child(QuestTracker.new(quest_log))
+
+	# O que a Tower Roc já comeu em outro dia conta para a menina da pipa.
+	for _meal in RocTrust.meals():
+		quest_log.achieve(QuestCatalog.Quest.EGG)
+
+	if _world.glasshaven != null:
+		_world.glasshaven.kite.follow(quest_log)
 
 	for quest in QuestCatalog.QUESTS:
 		var giver: Node3D = _quest_giver_of(quest)
@@ -260,7 +268,8 @@ func _open_quests() -> void:
 ## Quem está no campo role de data: um morador da vila ou, com "aboard", alguém da feira da Old
 ## Barrow, com "farm", da fazenda de Westfold (nulo no mundo que não tem a estrada dela) e, com
 ## "spire", de Spirewick; com "post", o capitão do posto do norte; com "well", a zeladora do
-## chafariz de Eastwater, e com "gate", o carreteiro parado na porta dela.
+## chafariz de Eastwater, com "gate", o carreteiro parado na porta dela, e com "kite", a menina da
+## pipa de Glasshaven.
 func _someone(data: Dictionary, role: String) -> Node3D:
 	var crowd: Node3D = _townsfolk
 
@@ -276,6 +285,8 @@ func _someone(data: Dictionary, role: String) -> Node3D:
 		crowd = _world.eastwater
 	elif data.has("gate"):
 		crowd = _world.carter
+	elif data.has("kite"):
+		crowd = null if _world.glasshaven == null else _world.glasshaven.kite
 
 	return null if crowd == null else crowd.get_node_or_null(String(data[role]))
 

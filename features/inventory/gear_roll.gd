@@ -89,9 +89,9 @@ static func wearable_kinds() -> Array[StringName]:
 	)
 
 
-## O tipo da peça (o próprio id, se não foi sorteada).
+## O tipo da peça (o próprio id, se não foi sorteada nem reforçada).
 static func kind_of(item: StringName) -> StringName:
-	return StringName(String(item).get_slice(SEPARATOR, 0))
+	return StringName(String(Temper.plain(item)).get_slice(SEPARATOR, 0))
 
 
 ## O cartão do item: o do catálogo, ou o da peça sorteada montado sobre o do tipo (vazio se não
@@ -110,7 +110,9 @@ static func info_of(item: StringName) -> Dictionary:
 		return BossPrizes.ITEMS[item]
 
 	if not _info_by_item.has(item):
-		_info_by_item[item] = _rolled_info(item)
+		_info_by_item[item] = (
+			Temper.info_of(item) if Temper.level_of(item) > 0 else _rolled_info(item)
+		)
 
 	return _info_by_item[item]
 

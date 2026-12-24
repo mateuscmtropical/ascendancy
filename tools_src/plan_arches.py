@@ -22,6 +22,8 @@ CUT = [(3899, -2320), (3890, -2250), (3885, -2205), (3884, -2160), (3886, -2130)
 JUNCTION, DROP_TOWER = (3490, -1120), (2700, 1500)
 TANK, MIDDLE_POST = (3112, 2290), (1985, -1772)
 TOP_END, LOW_START, LOW_END, BRANCH = 31.0, 13.0, 5.5, 32.0
+# The dry branch behind the bandits' fort: from the slope at (x, z) north over the ditch, torn off above the palisade.
+FORT, FORT_LEVEL, FORT_BAYS = (4252.5, 880.5), 5.9, "wwwgaP-gax"
 STEPS = [(row, column) for row in range(-3, 4) for column in range(-3, 4) if math.gcd(row, column) == 1]
 MOST_TURN = 4.5  # degrees from one bay to the next: more shows a wedge in the parapet
 
@@ -232,6 +234,13 @@ def stairs_of(bays: str, under: np.ndarray, towers: list) -> list:
     return found
 
 
+def fort_line() -> dict:
+    """Straight and level, so that it needs no survey."""
+    piers = [[FORT[0], round(FORT[1] - BAY * index, 2), FORT_LEVEL] for index in range(len(FORT_BAYS) + 1)]
+
+    return {"name": "fort", "piers": piers, "bays": FORT_BAYS, "stairs": []}
+
+
 def main() -> None:
     ground = Ground(sys.argv[1])
     lines = lines_over(ground)
@@ -254,6 +263,7 @@ def main() -> None:
         print(f"{name}: {len(piers)} piers, under {under.min():.1f}..{under.max():.1f}, turn {turns(piers).max():.1f}, stairs {stairs}")
         print("  ", bays)
 
+    written.append(fort_line())
     note = "The Long Arches, traced by tools_src/plan_arches.py over tools_src/survey_arches.gd. piers: x, z, floor of the channel. bays: one letter each, explained in the planner."
     SHAPE.write_text(json.dumps({"note": note, "beacon": joint, "lines": written}, separators=(",", ":")).replace('{"name"', '\n{"name"') + "\n", encoding="utf-8", newline="\n")
 

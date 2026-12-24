@@ -80,6 +80,7 @@ func _init(ground: Callable, day_night: DayNightCycle, viewer: Node3D) -> void:
 	add_child(ArchesBridge.new())
 	water = ArchesWater.new(ground, viewer)
 	add_child(water)
+	add_child(FortPostern.new(ground, day_night))
 
 
 func _process(delta: float) -> void:
@@ -132,6 +133,10 @@ func _close(slot: Slot) -> void:
 
 
 static func _towers_on(line: LongArches.Line) -> Array[int]:
+	# O ramo do forte sai do chão da encosta: não tem torre.
+	if line.name == "fort":
+		return []
+
 	if line.name != "upper":
 		return [0]
 

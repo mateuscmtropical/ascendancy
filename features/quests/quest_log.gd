@@ -14,6 +14,7 @@ var _state: Dictionary[QuestCatalog.Quest, State] = {}
 var _progress: Dictionary[QuestCatalog.Quest, int] = {}
 ## As missões de fazer: quantas vezes já se fez o que cada uma pede (achieve).
 var _deeds: Dictionary[QuestCatalog.Quest, int] = {}
+var _bag: Inventory
 
 
 func _ready() -> void:
@@ -45,6 +46,8 @@ func accept(quest: QuestCatalog.Quest) -> void:
 	_progress[quest] = 0
 	changed.emit(quest)
 
+	_count_gathered(quest)
+
 	for deed: int in _deeds.get(quest, 0):
 		if state_of(quest) == State.ACTIVE:
 			_advance(quest)
@@ -67,6 +70,35 @@ func count_kill(species: Creature.Species, fallen: Node = null) -> void:
 			_advance(quest)
 
 
+## A bolsa que as missões de juntar olham.
+func watch(bag: Inventory) -> void:
+	_bag = bag
+	bag.changed.connect(_on_bag_changed)
+
+
+func _on_bag_changed() -> void:
+	for quest in running():
+		_count_gathered(quest)
+
+
+## O que se junta pode também se gastar: a missão pronta volta a aberta se o item saiu da bolsa.
+func _count_gathered(quest: QuestCatalog.Quest) -> void:
+	var data: Dictionary = QuestCatalog.QUESTS[quest]
+	var held: int
+
+	if _bag == null or not data.has("item"):
+		return
+
+	held = mini(_bag.count_of(data["item"]), int(data["count"]))
+
+	if held == progress_of(quest):
+		return
+
+	_progress[quest] = held
+	_state[quest] = State.READY if held >= int(data["count"]) else State.ACTIVE
+	changed.emit(quest)
+
+
 ## Entrega a missão pronta: moedas no bolso (Inventory) e XP (PlayerCombat).
 func turn_in(quest: QuestCatalog.Quest) -> void:
 	var data: Dictionary = QuestCatalog.QUESTS[quest]
@@ -75,6 +107,13 @@ func turn_in(quest: QuestCatalog.Quest) -> void:
 		return
 
 	_state[quest] = State.DONE
+
+	if data.has("item") and _bag != null:
+		_bag.remove_item(data["item"], int(data["count"]))
+
+	if data.has("craft"):
+		Temper.learn()
+
 	get_tree().call_group(Inventory.GROUP, &"add_coins", int(data["coins"]))
 	get_tree().call_group(PlayerCombat.XP_GROUP, &"earn_xp", float(data["xp"]))
 	changed.emit(quest)

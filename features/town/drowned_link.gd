@@ -151,6 +151,8 @@ func _lay_sleeper() -> void:
 	sleeper = LakeSleeper.new(_listener)
 	sleeper.position = Vector3(way.x * FACE.y, FACE.z, way.y * FACE.y)
 	sleeper.rotation.y = atan2(way.x, way.y) - deg_to_rad(FACE_TURN)
+	sleeper.rose.connect(_startle_herons)
+	sleeper.called.connect(_wait_for_answer.bind(true))
 	add_child(sleeper)
 
 
@@ -166,15 +168,24 @@ func _open_climb() -> void:
 
 ## O elo tocou: as garças levantam e a que dorme abre os olhos.
 func _on_struck() -> void:
+	_startle_herons()
+
+	if not sleeper.is_awake and not sleeper.is_stirring:
+		sleeper.stir()
+
+	_wait_for_answer(false)
+
+
+func _startle_herons() -> void:
 	for heron in herons:
 		if not heron.is_away:
 			heron.take_off()
 
-	if not sleeper.is_stirring:
-		sleeper.stir()
 
+## A Old Barrow responde daqui a pouco: ao elo só de noite, à companheira a qualquer hora.
+func _wait_for_answer(is_kin: bool) -> void:
 	if answer.is_valid():
-		get_tree().create_timer(ANSWER_SECONDS).timeout.connect(answer)
+		get_tree().create_timer(ANSWER_SECONDS).timeout.connect(answer.bind(is_kin))
 
 
 func _build_jetty(jetty: Vector4) -> void:
