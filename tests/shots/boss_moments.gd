@@ -4,6 +4,14 @@ extends "res://tests/shots/dungeon_shots.gd"
 ## --hero=x,y,z (onde o herói fica, na planta), --moments=golpe@1.5,1.9;slay@1.0,6.0 (os segundos
 ## contam do começo do golpe, ou da morte). As vistas de --views valem para cada instante.
 
+## O progresso destes prints é só deles: o chefe morto num não pode faltar no seguinte.
+const PROGRESS: String = "user://boss_moments.cfg"
+
+
+func _init() -> void:
+	BossLedger.path = PROGRESS
+	DirAccess.remove_absolute(PROGRESS)
+
 
 func _run() -> void:
 	var fight: BossFight = _dungeon().get_node(^"BossFight")
