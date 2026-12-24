@@ -284,6 +284,7 @@ func _settle_places() -> void:
 	clearing = _own_clearing(clearing)
 	clearing.trails = WildsTrails.of_floor(floor_index + 1, world_seed)
 	clearing.pads.settle(places, _ground_without_lake)
+	_crags.spare(places)
 
 
 ## Cópia da clareira do andar (vazia, se não há vila) com os mesmos retângulos e estradas.
