@@ -34,6 +34,8 @@ const PASS_WIDTH: Vector2 = Vector2(0.09, 0.24)
 const PLACE_MARGIN: Vector2 = Vector2(90.0, 190.0)
 ## O mesmo na beira das estradas, que cruzam a serra com lugar para um encontro de cada lado.
 const ROAD_MARGIN: Vector2 = Vector2(6.0, 18.0)
+## E em volta do que há na beira delas (WaysidePlan), além do raio de cada um.
+const WAYSIDE_MARGIN: Vector2 = Vector2(3.0, 20.0)
 
 var _chips: FastNoiseLite = FastNoiseLite.new()
 var _bends: FastNoiseLite = _smooth_noise(BEND_FREQUENCY)
@@ -41,6 +43,9 @@ var _regions: FastNoiseLite = _smooth_noise(REGION_FREQUENCY)
 var _passes: FastNoiseLite = _smooth_noise(PASS_FREQUENCY)
 ## Centro (x, z) e meio lado de cada lugar.
 var _places: PackedVector3Array = PackedVector3Array()
+
+## Centro (x, z) e raio do que há na beira das estradas, pela casa de 64 m do WaysidePlan.
+var _waysides: Dictionary[Vector2i, Array] = {}
 
 
 func _init(noise_seed: int) -> void:
@@ -60,6 +65,18 @@ func spare(places: Array[WildsPlace]) -> void:
 		_places.append(Vector3(place.center.x, place.center.y, place.clear_half))
 
 
+## O mesmo em volta dos lugares da beira das estradas do andar 1.
+func spare_waysides() -> void:
+	for spot in WaysidePlan.spots():
+		var middle: Vector2i = Vector2i((spot.at / WaysidePlan.CELL).floor())
+
+		for across in range(-1, 2):
+			for down in range(-1, 2):
+				_waysides.get_or_add(middle + Vector2i(across, down), []).append(
+					Vector3(spot.at.x, spot.at.y, WaysidePlan.ROOM[spot.kind])
+				)
+
+
 ## ground com os degraus. mountain: parte de montanha no ponto.
 func shaped(
 	x: float, z: float, ground: float, mountain: float, trails: WildsTrails = null
@@ -70,7 +87,7 @@ func shaped(
 		return ground
 
 	share *= smoothstep(PASS_WIDTH.x, PASS_WIDTH.y, absf(_passes.get_noise_2d(x, z)))
-	share *= _away_from_places(x, z)
+	share *= _away_from_places(x, z) * _away_from_waysides(x, z)
 
 	if share > 0.0 and trails != null:
 		share *= smoothstep(ROAD_MARGIN.x, ROAD_MARGIN.y, trails.edge_at(x, z))
@@ -95,6 +112,16 @@ func _away_from_places(x: float, z: float) -> float:
 		nearest = minf(nearest, maxf(away.x, away.y) - place.z)
 
 	return smoothstep(PLACE_MARGIN.x, PLACE_MARGIN.y, nearest)
+
+
+func _away_from_waysides(x: float, z: float) -> float:
+	var here: Vector2 = Vector2(x, z)
+	var nearest: float = WAYSIDE_MARGIN.y
+
+	for spot: Vector3 in _waysides.get(Vector2i((here / WaysidePlan.CELL).floor()), []):
+		nearest = minf(nearest, here.distance_to(Vector2(spot.x, spot.y)) - spot.z)
+
+	return smoothstep(WAYSIDE_MARGIN.x, WAYSIDE_MARGIN.y, nearest)
 
 
 ## Altura com os degraus, em média perto da de antes: nunca longe dela mais que meio degrau.
