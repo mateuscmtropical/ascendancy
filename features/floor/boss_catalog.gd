@@ -158,7 +158,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"speed": Vector2(1.4, 4.2),
 		"magic_share": 1.0,
 		"phases": 2,
-		"pause": Vector2(0.35, 0.9),
+		"pause": Vector2(0.5, 1.1),
 		"chain": {2: 2},
 		# Na fase 2 ele se divide: os pedaços são slimes comuns do andar.
 		"guards": {2: 2},
