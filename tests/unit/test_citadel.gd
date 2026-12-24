@@ -132,6 +132,8 @@ func test_his_fall_looses_the_anchor_and_the_floor_knows_it() -> void:
 	put(_to_arena(8.0))
 	await wait_seconds(Boss.RISE_SECONDS + 0.1)
 	fight.boss.vitals.take_damage(99999.0)
+	BossVow.finish(fight.boss)
+	fight.boss.vitals.take_damage(99999.0)
 	await wait_physics_frames(2)
 	assert_true(anchor.is_loose, "a corrente a arranca")
 	assert_true(BossLedger.is_defeated(LakeSleeper.JAILER), "a ilha escuta isto")

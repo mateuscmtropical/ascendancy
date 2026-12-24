@@ -248,3 +248,16 @@ func _beat(boss: Boss) -> void:
 
 		if boss.state() == Boss.State.VOW:
 			BossVow.finish(boss)
+
+
+func test_the_mire_leaves_the_iron_that_rusted_in_him() -> void:
+	var fight: BossFight = BossFight.new()
+
+	add_child_autofree(fight)
+	fight.set_physics_process(false)
+	fight.setup(&"boss_3", Vector3.ZERO, RADIUS, _player)
+	fight.boss.set_physics_process(false)
+	_beat(fight.boss)
+	assert_eq(_inventory.count_of(&"mireglass"), 1)
+	assert_eq(_inventory.count_of(&"chain_iron"), 8)
+	assert_string_contains(fight._bar.prize_text, ItemCatalog.info(&"chain_iron")["name"])

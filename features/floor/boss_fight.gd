@@ -220,6 +220,7 @@ func _on_boss_died(_boss: Creature) -> void:
 	if is_first_time:
 		given = BossLedger.pay(boss_id, inventory)
 		_show_rewards(inventory, given)
+		given.append_array(_leave_spoils(inventory))
 
 	_bar.announce_defeat(given)
 	won.emit()
@@ -228,6 +229,17 @@ func _on_boss_died(_boss: Creature) -> void:
 ## Uma notícia no lugar do nome dele (a âncora que se soltou).
 func tell(news: String) -> void:
 	_bar.tell(news)
+
+
+## O material que ele deixa (spoils): soma ao da bolsa, e não volta como a arma volta.
+func _leave_spoils(inventory: Inventory) -> Array:
+	var spoils: Dictionary = BossCatalog.of(boss_id).get("spoils", {})
+
+	for item: StringName in spoils:
+		inventory.add_item(item, spoils[item])
+		inventory.item_picked_up.emit(item, spoils[item])
+
+	return spoils.keys()
 
 
 ## O aviso de coleta na tela, um por prêmio que entrou de fato.

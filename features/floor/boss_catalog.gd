@@ -27,8 +27,8 @@ extends RefCounted
 ## guard_species; outfit, a roupa e os clipes de quem tem corpo de bandido (BossOutfit);
 ## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
 ## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
-## deixa além da arma; jewel, o colar ou anel (Jewels); fora do comum de Boss, poise_share
-## (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa corrente) e
+## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; fora do
+## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase -> golpes numa corrente) e
 ## phase_shares (a vida em que começa cada fase depois da primeira): quem a tem mostra a vida em
 ## cima da cabeça, uma linha por fase, não pula fase e não apanha enquanto troca; arms, a arma de
 ## cada fase, e vows, como ele entra na fase (clip, seconds, is_quiet: sem estouro); rage, o
@@ -132,6 +132,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"guards": {2: 2},
 		"guard_species": Creature.Species.SLIME,
 		"prize": &"mireglass",
+		# Cresceu no poço onde o ferro da Corrente enferruja (andar1_completo.md, §8).
+		"spoils": {&"chain_iron": 8},
 		"moves": MireMoves.MOVES,
 	},
 	&"mini_island":
@@ -165,6 +167,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"phases": 2,
 		"pause": Vector2(0.35, 0.8),
 		"prize": &"captains_warrant",
+		# O ferro que ele vendia ao rei.
+		"spoils": {&"chain_iron": 4},
 		"trappings": "res://art/bosses/trappings_bandit_captain.glb",
 		"outfit":
 		{
@@ -213,6 +217,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"sounds": IronhideMoves.SOUNDS,
 		"pause": Vector2(0.4, 0.9),
 		"prize": &"tuskbreaker",
+		# O elo pequeno preso na presa.
+		"spoils": {&"chain_iron": 3},
 		"moves": IronhideMoves.MOVES,
 	},
 	&"mini_south":

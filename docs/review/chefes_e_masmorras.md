@@ -213,6 +213,10 @@ Vida 1600 → 2700 e quase todo golpe mais fraco (chicote 18/20 → 15/17, baque
 
 Nas duas lutas os guardas esperam: não começam golpe com o do chefe a caminho, nem dois ao mesmo tempo.
 
+**Ferro da Corrente** (§8 do plano do andar): o Mire deixa 8, Varric 4 e Ironhide 3, além da arma de cada um.
+Falta do mesmo quadro: o mapa da mina com um X (Capataz), o uivo que chama montaria (Lobo Alfa) e a comporta do
+forte (Varric).
+
 ### Tower Roc e as elo-torres
 
 Três torres de vigia da corrente nos morros do leste (`world/link_towers.gd`), com escada por fora e um
