@@ -40,8 +40,8 @@ uniform vec3 horizon_day_color : source_color = vec3(0.62, 0.85, 0.97);
 uniform vec3 zenith_golden_color : source_color = vec3(0.36, 0.38, 0.64);
 uniform vec3 middle_golden_color : source_color = vec3(0.68, 0.5, 0.62);
 uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.76, 0.52);
-uniform vec3 zenith_night_color : source_color = vec3(0.004, 0.006, 0.02);
-uniform vec3 horizon_night_color : source_color = vec3(0.016, 0.024, 0.05);
+uniform vec3 zenith_night_color : source_color = vec3(0.035, 0.06, 0.17);
+uniform vec3 horizon_night_color : source_color = vec3(0.09, 0.16, 0.32);
 uniform vec3 sunset_color : source_color = vec3(1.0, 0.55, 0.3);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.91, 0.75);
 uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
@@ -491,7 +491,7 @@ vec4 cloud_layer(vec3 direction, vec2 texel_step) {
 	lit_color = mix(lit_color, cloud_sunset_lit_color, low_sun);
 	shade_color = mix(shade_color, cloud_sunset_shade_color, low_sun);
 
-	vec3 night_cloud = vec3(0.045, 0.055, 0.095) + moon_color * 0.035;
+	vec3 night_cloud = vec3(0.03, 0.055, 0.12) + moon_color * 0.03;
 
 	lit_color = mix(night_cloud * 1.3, lit_color, day_amount) * (1.0 - 0.75 * solar_eclipse);
 	shade_color = mix(night_cloud * 0.7, shade_color, day_amount) * (1.0 - 0.75 * solar_eclipse);

@@ -23,7 +23,7 @@ const TWILIGHT_FOG: Color = Color(0.93, 0.68, 0.52)
 const NIGHT_FOG: Color = Color(0.05, 0.07, 0.12)
 ## Contraste e cor da imagem: de dia, cheios; de noite o olho vê pouca cor, e o preto não esmaga.
 const DAY_GRADE: Vector2 = Vector2(1.12, 1.15)
-const NIGHT_GRADE: Vector2 = Vector2(1.03, 0.95)
+const NIGHT_GRADE: Vector2 = Vector2(1.03, 0.84)
 
 
 ## 1 com o sol baixo e inteiro no céu; 0 com ele alto ou já posto.
