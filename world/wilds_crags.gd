@@ -32,6 +32,8 @@ const PASS_WIDTH: Vector2 = Vector2(0.09, 0.24)
 ## Em volta dos lugares do andar a serra fica como era: aqui, os metros além da beira do lugar em
 ## que não há degrau nenhum e em que eles voltam inteiros. O caminho até a porta não pode sumir.
 const PLACE_MARGIN: Vector2 = Vector2(90.0, 190.0)
+## O mesmo na beira das estradas, que cruzam a serra com lugar para um encontro de cada lado.
+const ROAD_MARGIN: Vector2 = Vector2(6.0, 18.0)
 
 var _chips: FastNoiseLite = FastNoiseLite.new()
 var _bends: FastNoiseLite = _smooth_noise(BEND_FREQUENCY)
@@ -59,7 +61,9 @@ func spare(places: Array[WildsPlace]) -> void:
 
 
 ## ground com os degraus. mountain: parte de montanha no ponto.
-func shaped(x: float, z: float, ground: float, mountain: float) -> float:
+func shaped(
+	x: float, z: float, ground: float, mountain: float, trails: WildsTrails = null
+) -> float:
 	var share: float = smoothstep(MOUNTAIN_RANGE.x, MOUNTAIN_RANGE.y, mountain) * STRENGTH
 
 	if share <= 0.0:
@@ -67,6 +71,9 @@ func shaped(x: float, z: float, ground: float, mountain: float) -> float:
 
 	share *= smoothstep(PASS_WIDTH.x, PASS_WIDTH.y, absf(_passes.get_noise_2d(x, z)))
 	share *= _away_from_places(x, z)
+
+	if share > 0.0 and trails != null:
+		share *= smoothstep(ROAD_MARGIN.x, ROAD_MARGIN.y, trails.edge_at(x, z))
 
 	if share <= 0.0:
 		return ground

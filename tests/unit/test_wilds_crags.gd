@@ -60,6 +60,14 @@ func test_there_are_no_cliffs_around_a_place() -> void:
 		assert_eq(spared.shaped(x, 0.0, x * SLOPE, MOUNTAIN), x * SLOPE)
 
 
+func test_the_edge_of_a_road_keeps_the_slope_it_had() -> void:
+	var trails: WildsTrails = WildsTrails.of_floor(1, Wilds.DEFAULT_SEED)
+	var way: PackedVector2Array = trails.roads[0]["points"]
+
+	for spot in way:
+		assert_eq(_crags.shaped(spot.x, spot.y, spot.x * SLOPE, MOUNTAIN, trails), spot.x * SLOPE)
+
+
 func test_the_same_seed_makes_the_same_cliffs() -> void:
 	assert_eq(_rises_along(WildsCrags.new(SEED)), _rises_along(_crags))
 

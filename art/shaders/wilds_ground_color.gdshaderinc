@@ -48,8 +48,8 @@ uniform float rut_offset = 0.85;
 uniform float strip_from = 40.0;
 // Paredão talhado: rocha na sombra (fria) e no sol (quente), o topo claro, e quanto as faces entortam
 // a luz.
-uniform vec3 cliff_dark_color : source_color = vec3(0.47, 0.44, 0.49);
-uniform vec3 cliff_light_color : source_color = vec3(0.77, 0.71, 0.64);
+uniform vec3 cliff_dark_color : source_color = vec3(0.4, 0.38, 0.44);
+uniform vec3 cliff_light_color : source_color = vec3(0.71, 0.65, 0.58);
 uniform vec3 cliff_top_color : source_color = vec3(0.9, 0.85, 0.75);
 uniform float cliff_relief = 1.0;
 uniform vec3 bare_soil_color : source_color = vec3(0.44, 0.37, 0.24);
@@ -462,19 +462,28 @@ vec3 cliff_color(
 	vec4 middle = middle_share > 0.0 ? cliff_facet(bent * vec2(0.125, 0.058)) : vec4(0.0, 0.0, 0.5, 1.0);
 	vec4 small = small_share > 0.0 ? cliff_facet(bent * vec2(0.4, 0.21) + 11.0) : vec4(0.0, 0.0, 0.5, 1.0);
 	vec4 large = large_share > 0.0 ? cliff_facet(bent * vec2(0.034, 0.017) + 5.0) : vec4(0.0, 0.0, 0.5, 1.0);
-	vec2 tilt = middle.xy * middle_share + small.xy * 0.8 * small_share + large.xy * 0.75 * large_share;
+	// A poucos passos a face de 3 m ficava lisa e mole: lascas de um palmo e veios que descem por ela.
+	float chip_share = 1.0 - smoothstep(9.0, 30.0, camera_distance);
+	vec4 chip = chip_share > 0.0 ? cliff_facet(bent * vec2(1.15, 0.52) + 23.0) : vec4(0.0, 0.0, 0.5, 1.0);
+	float vein = chip_share > 0.0 ? texture(detail_noise, at * vec2(1.7, 0.21) + warp).r : 0.5;
+	vec2 tilt = middle.xy * middle_share + small.xy * 0.8 * small_share + large.xy * 0.75 * large_share
+			+ chip.xy * 0.45 * chip_share;
 	float tone = 0.5 + (middle.z - 0.5) * 0.5 * middle_share + (small.z - 0.5) * 0.42 * small_share
-			+ (large.z - 0.5) * 0.45 * large_share + tilt.y * 0.24;
+			+ (large.z - 0.5) * 0.45 * large_share + (chip.z - 0.5) * 0.24 * chip_share + tilt.y * 0.24;
+	// Largura da quina e da fresta: de perto, a de um risco de pincel.
+	float line = mix(0.3, 1.0, smoothstep(4.0, 45.0, camera_distance));
 	// A quina gasta pega luz: fina de perto, some antes de virar chuvisco.
-	float worn = (1.0 - smoothstep(0.0, 0.035, middle.w)) * (1.0 - smoothstep(60.0, 160.0, camera_distance))
-			+ (1.0 - smoothstep(0.0, 0.03, small.w)) * 0.25 * (1.0 - smoothstep(20.0, 50.0, camera_distance));
+	float worn = (1.0 - smoothstep(0.0, 0.035 * line, middle.w)) * (1.0 - smoothstep(60.0, 160.0, camera_distance))
+			+ (1.0 - smoothstep(0.0, 0.03 * line, small.w)) * 0.25 * (1.0 - smoothstep(20.0, 50.0, camera_distance));
 	float moss = smoothstep(0.55, 0.63, moss_noise + (grain - 0.5) * 0.16 * small_share) * smoothstep(0.52, 0.68, up.y + 0.2 * tilt.y);
 	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.08, 0.92, tone));
 
 	color *= mix(vec3(1.07, 1.0, 0.92), vec3(0.86, 0.93, 1.05), smoothstep(0.35, 0.65, layer));
 	color *= mix(1.0, 0.86 + 0.28 * grain, small_share);
 	// A fresta entre duas faces fica na sombra; a quina gasta, logo ao lado, pega a luz.
-	color *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.09, small.w)) * small_share;
+	color *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.09 * line, small.w)) * small_share;
+	color *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.05, chip.w)) * chip_share;
+	color *= mix(1.0, mix(0.8, 1.16, smoothstep(0.3, 0.7, vein)), chip_share);
 	color = mix(color, cliff_top_color, clamp(worn * 0.38 + smoothstep(0.3, 0.75, up.y) * 0.3, 0.0, 0.6));
 	color = mix(color, meadow * 0.85, moss * 0.6 * middle_share);
 	lean = (is_facing_x ? vec3(0.0, tilt.y * 0.8, tilt.x) : vec3(tilt.x, tilt.y * 0.8, 0.0)) * cliff_relief;

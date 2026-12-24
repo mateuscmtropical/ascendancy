@@ -97,7 +97,7 @@ func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var dry_share: float = rivers.detail_share(point)
 	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
-	var cliffs: float = _crags.shaped(x, z, base, mountain_share(x, z) * dry_share)
+	var cliffs: float = _crags.shaped(x, z, base, mountain_share(x, z) * dry_share, _trails())
 	var natural: float = _carve_lake(point, cliffs)
 
 	# O rio cava o que o lago deixou; na ilha não corre nenhum.
@@ -111,6 +111,10 @@ func height_at(x: float, z: float) -> float:
 		ground = _forded(point, ground)
 
 	return _with_places(x, z, ground) if has_arches else ground
+
+
+func _trails() -> WildsTrails:
+	return null if clearing == null else clearing.trails
 
 
 ## Altura sem rios nem degraus de falésia: barata, para o relevo distante do horizonte (respeita
