@@ -7,6 +7,8 @@ const STRIKE_HEIGHT: float = 1.0
 ## Com folga, para a energia chegar inteira ao peito do herói.
 const HIT_RADIUS: float = 0.6
 const SLAM_DUST_HEIGHT: float = 2.2
+## Até onde o baque da arma no chão sacode o que está em volta (FallingLoad).
+const SLAM_REACH: float = 2.4
 
 
 ## Pega o herói se ele está no alcance e dentro do arco de strike (BossCatalog); is_slam levanta
@@ -23,6 +25,9 @@ static func land(boss: Node3D, prey: Node3D, strike: Vector4, is_slam: bool) -> 
 
 	if is_slam:
 		FallDust.burst(boss.get_parent(), boss.global_position + ahead, SLAM_DUST_HEIGHT)
+		boss.get_tree().call_group(
+			FallingLoad.GROUP, &"feel_slam", boss.global_position + ahead, SLAM_REACH
+		)
 
 	if to_prey.length() > strike.z or not is_in_arc or PlayerCombat.is_fallen(prey):
 		return
@@ -32,6 +37,17 @@ static func land(boss: Node3D, prey: Node3D, strike: Vector4, is_slam: bool) -> 
 		return
 
 	Destruction.strike(Impact.new(chest, direction, HIT_RADIUS, strike.y), boss)
+
+
+## Até onde chega o acerto strike do golpe move, contando o que o chefe ainda vai avançar até ele.
+static func reach_of(strike: Vector4, move: Dictionary, clock: float) -> float:
+	var reach: float = strike.z
+
+	for step: Vector3 in move.get("steps", []):
+		if step.y > clock and step.y <= strike.x:
+			reach += step.z
+
+	return reach
 
 
 ## A lâmina corta perto de cada acerto: de span.x segundos antes até span.y depois.

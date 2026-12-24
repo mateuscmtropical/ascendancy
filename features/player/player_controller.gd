@@ -41,12 +41,6 @@ const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 ## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
 const JUMP_BLEND_SECONDS: float = 0.12
 const JUMP_LAND_ANIMATION: StringName = &"ual1/Jump_Land"
-const SWING_KICK_SOUND: AudioStream = preload("res://art/audio/swing_kick.tres")
-const SWING_SOUND_BY_ATTACK: Dictionary[UnarmedFighter.Attack, AudioStream] = {
-	UnarmedFighter.Attack.PUNCH: preload("res://art/audio/swing_punch.tres"),
-	UnarmedFighter.Attack.KICK: SWING_KICK_SOUND,
-	# ponytail: corte e escudo usam o assobio do chute (o .get) até ganharem som próprio.
-}
 const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.GUARD: FaceAnimator.Mood.FOCUSED,
 	Stance.ATTACK: FaceAnimator.Mood.FOCUSED,
@@ -389,8 +383,8 @@ func _on_move_started(move: UnarmedFighter.Move) -> void:
 	_model.play_upper_body(animation, animation_speed, ATTACK_BLEND_SECONDS)
 
 
-func _on_swing_started(attack: UnarmedFighter.Attack) -> void:
-	var sound: AudioStream = SWING_SOUND_BY_ATTACK.get(attack, SWING_KICK_SOUND)
+func _on_swing_started(_attack: UnarmedFighter.Attack) -> void:
+	var sound: AudioStream = BlowSounds.swing_of(_fighter)
 
 	# Trocar o stream corta o som que está tocando: só troca quando muda.
 	if _swings.stream != sound:

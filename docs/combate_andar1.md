@@ -36,6 +36,14 @@ escudo erguido 0, mas segurar um golpe custa metade do dano que o escudo segurou
 Escudo: só de frente (cone de 120°), corta 80% do dano; o resto passa. Sem estamina para pagar, o
 escudo cede e o golpe passa inteiro.
 
+Defesa na hora (`features/player/timely_defence.gd`, 24/12, sem botão novo; números do Claude): o escudo
+erguido até 0,2 s antes do golpe segura tudo, devolve 20 de estamina e desequilibra quem bateu (o chefe
+perde 30% da postura, o bicho cambaleia); erguido de novo em menos de 0,7 s, a janela cai para 0,08 s. A
+rolada começada até 0,24 s antes devolve 20 de estamina e freia o mundo por um piscar. Depois de qualquer
+uma, o golpe do herói dói 35% mais por 1,8 s. Antes de cada golpe de chefe a arma brilha (0,42 s):
+**dourado** se apara, **vermelho** pega em volta inteira e só se rola. Chefe de postura quebrada apanha 40%
+a mais. Referências: aparar e contragolpe de Elden Ring, defletir de Sekiro, a esquiva de Bayonetta.
+
 Custos de mana (pagos ao abrir a carga): bola de fogo 25; corte 35; explosão 100 (precisa da barra
 cheia: é o golpe final).
 
@@ -118,6 +126,49 @@ mordida do lobo 24 → 46 (dois lobos contra a espada sem escudo tinham de custa
 (era 170) e porrete 36 (era 30), e flecha 15 → 20 (o acampamento duplo vencia na magia graças à regeneração).
 O corte do bandido subiu de 26 para 34: três bandidos contra escudo custavam 31%, raspando no mínimo da faixa
 (30–80%); com 34 custam 40%.
+
+## Golpes que variam e se ligam (2026-12-24, ordem do dono)
+
+"Ataques de mobs e chefes dinâmicos e rápidos, no estilo de Genshin Impact, Devil May Cry e Elden Ring, com
+bastante variação de ataque e um ligando no outro." O desenho abaixo é do Claude.
+
+Antes, cada bicho tinha um golpe só (e uma versão lenta dele). Agora cada espécie tem um livro de golpes em
+`features/mobs/arts/` (o formato está em `art_book.gd`), e quem luta por ela é o `CreatureArtist`:
+
+- **escolhe** pela distância, pelo peso e pelo que o herói faz; nunca o mesmo golpe duas vezes seguidas. Quem
+  está nas costas atrai o giro, quem segura o escudo atrai o golpe que quebra a guarda, quem foge ou cura atrai
+  o que persegue;
+- **liga** o golpe seguinte direto do acerto, sem voltar à guarda;
+- **varia o ritmo** (±10%, e às vezes a arma fica um instante presa no alto), para não se decorar o tempo;
+- para de virar 0,16 s antes do acerto: sair de lado na hora certa sempre funciona;
+- **em bando**, um por vez (`PackHunt`): os outros rodeiam, ameaçam e entram 0,25 a 0,8 s depois do fim da
+  cadeia do primeiro.
+
+| Bicho | Golpes | Cadeia mais longa |
+|---|---|---|
+| Lobo, javali | 7 | 3 |
+| Goblin / esfarrapado / arqueiro | 9 / 6 / 6 | 3 / 4 / 3 |
+| Slime / slime grande | 5 / 8 | 3 |
+| Bandido / chefe do bando | 10 / 8 | 3 / 4 |
+| Armadura viva / assassina / besta / maga | 7 / 6 / 5 / 5 | 3 / 4 / 3 / 3 |
+| Debulhador | 7 | 4 |
+| Linkmite (e a rolagem) / Shelltick (e o salto que gruda) | 5 / 5 | 3 |
+
+Como são mais golpes por minuto, cada um tira menos (`power`, a parte da força da espécie que o livro usa), até
+as lutas voltarem às metas de `test_creature_balance`. As poses de lobo, javali, goblin e slime são assadas por
+`tools_src/bake_creature_arts.gd` em `art/creatures/arts/`: mexeu em `SmallClips` ou nas poses dos chefes de
+mesmo esqueleto, asse de novo (`test_creature_arts` acusa). Prancha de todos os golpes de um bicho:
+`tests/shots/creature_arts.tscn -- --species=wolf --out=x.png`.
+
+**O arqueiro goblin** tem arco, aljava e flecha de verdade (`GoblinBow`, `ArcheryKit`; antes segurava a cimitarra e
+o escudo) e atira de quatro jeitos: o tiro mirado, o rápido, o leque de três e o tiro no salto para trás; encurralado,
+fura com a flecha na mão ou bate com o arco.
+
+**Riscos no ar** (`BlowRibbons`): a arma, as garras, a cauda, as presas, o pé ou o braço de lodo deixam um risco
+claro de 0,14 s antes do acerto a 0,1 s depois, na cor de cada chefe, para o olho achar de onde o golpe veio.
+
+**Armas de prêmio**: cada chefe deixa uma arma com modelo próprio, com a cara de quem a usava
+(`tools_src/build_prize_weapons.py`); as pegadas e a ponta são as da arma da loja do mesmo tipo.
 
 ## Atordoamento (2026-12-07, pedido do dono)
 Bicho pequeno e fraco que apanha (golpe que não foi segurado no escudo) perde o ataque que armava e fica parado

@@ -49,6 +49,18 @@ Causas: três correntes de ossos para uma capa larga (a perna passava entre elas
 - Números do Claude, dono não escolheu: quantidade e largura dos fios; `CAPE_FLARE` 2,8, `CAPE_BLOWN` 0,32 m, `CAPE_HEM` 0,17 m; freio 0,7 e peso 0,4 da capa; cores dos dois degradês (`knight_cloth.tres`, `knight_crest.tres`); força, velocidade e aperto do brilho em `blade_energy.gdshader`; tamanho dos fiapos.
 - Texto do elmo: dizia penacho azul; agora diz vermelho ("A red crest still burns above it, the one fire Aldric never let go out.").
 
+## P61, o penacho (22/12, 20:40): feito, falta testar a versão final
+
+O dono, com o set vestido: "o cabelo também é poder saindo em formato desse cabelo, não é fixo", e sobre a segunda mecha: "o da nuca remova". **Isto vale por cima do que este arquivo diz do penacho e da segunda mecha.**
+
+- A mecha da nuca saiu do chefe e do elmo (homem e mulher), com a corrente de ossos dela (`plume_3_*`).
+- O penacho são 72 fitas presas aos ossos da crina, com o shader `art/shaders/crest_flame.gdshader`: umas fazem o corpo, outras descolam do arco em labareda, outras são clarões que percorrem a curva e somem. O arrasto do movimento e o sumiço na morte vêm de `PowerWisps` (`drift`, `gone`), pelos fiapos do osso `Head`.
+- Sem luz nova, sem sombra da crina. Chefe de 60.358 para 50.678 triângulos. A fita é transparente (antes a crina era opaca): fps **não medido**.
+- Fotos da versão final em `revisao/cavaleiro/2026-12-22_penacho_*.jpg` (estúdio, render por software): `tests/shots/knight_crest_shots.tscn`, rodar com `--fixed-fps 30`.
+- Testes na versão anterior do shader, antes de juntar a base nova: knight_set 9/9, boss_knight 14/14, outfit_in_game 13/13, boss_prize 11/11, mula_sem_cabeca 14/14. Falharam 1 em blade_energy e 3 casos em knight_set_clearance, por erro dos próprios testes, que a base `conserta/junta-22` corrigiu. **Depois de juntar a base nada foi rodado.**
+
+Falta: (1) rodar esses 7 testes e o test_boss_facing; (2) ver no mundo do jogo, de noite, no ângulo do dono; (3) medir fps com a placa de vídeo; (4) ver a morte do chefe: a crina tem de sumir com ele.
+
 ## O que falta, em ordem
 
 1. No PC, `tests/shots/blade_energy_reel.tscn` a 60 quadros por segundo. A 12 quadros, na nuvem, o pano da capa amassa em blocos ao parar e nos golpes; as molas dependem do tamanho do quadro, então só a 60 dá para saber se isso existe no jogo. Se existir, o suspeito é o peso baixo (`KNIGHT_GRAVITY` 0,4).
