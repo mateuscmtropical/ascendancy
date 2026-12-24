@@ -30,6 +30,9 @@ static func wander(delta: float, creature: Creature) -> void:
 
 		return
 
+	if creature._feud.seeks(delta):
+		return
+
 	# A estátua (a armadura viva) nem anda nem se vira até ver alguém.
 	if creature.species in CreatureStats.STATUES:
 		return
