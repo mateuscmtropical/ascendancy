@@ -280,7 +280,7 @@ func _open_barrow() -> void:
 	road_life = RoadLife.new(trails, _ground_clearing.pads.places, barrow)
 	road_life.day_seconds = day_night.cycle_seconds()
 	road_life.listener = player
-	road_life.ground.height = streamer.terrain.height_at
+	road_life.ground.height = ArchesGround.footing.bind(streamer.terrain.height_at)
 	road_life.ground.obstacles = streamer.obstacles_near
 	road_life.ground.is_water = streamer.terrain.is_water_at
 	add_child(road_life)
