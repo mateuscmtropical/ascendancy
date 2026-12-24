@@ -137,97 +137,41 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "The Sunken Guardian",
 		"level": 7,
-		"health": 1250.0,
+		"health": 1480.0,
 		"xp": 900.0,
 		"species": Creature.Species.BANDIT,
 		"size": 1.4,
 		"speed": Vector2(1.2, 3.4),
 		"magic_share": 0.8,
-		"phases": 1,
+		"phases": 2,
+		"pause": Vector2(0.45, 1.0),
 		"prize": &"tidewarden",
 		"jewel": &"colar_lago",
 		"trappings": "res://art/bosses/trappings_sunken_guard.glb",
-		"outfit":
-		{
-			"weapon": "lanca",
-			"stone": true,
-			"clips":
-			{
-				&"stone_sweep": [["melee/Great_Horizontal", 10.0 / 30.0]],
-				&"spear_rush": [["melee/Great_Thrust_Long", 12.0 / 30.0]],
-				&"tide_stomp": [["melee/Great_Smash", 17.0 / 30.0]],
-			},
-		},
-		"moves":
-		{
-			&"stone_sweep":
-			{
-				"strikes": [Vector4(0.9, 55.0, 3.6, 180.0)],
-				"recover": 1.2,
-				"range": Vector2(0.0, 3.8),
-			},
-			&"spear_rush":
-			{
-				"strikes": [Vector4(0.95, 60.0, 3.0, 40.0)],
-				"steps": [Vector3(0.7, 0.95, 5.0)],
-				"recover": 1.2,
-				"range": Vector2(3.5, 7.5),
-			},
-			&"tide_stomp":
-			{
-				"strikes": [Vector4(1.2, 60.0, 4.0, 360.0)],
-				"recover": 1.6,
-				"range": Vector2(0.0, 3.6),
-				"slams": true,
-			},
-		},
+		"outfit": {"weapon": "lanca", "stone": true, "clips": GuardianMoves.CLIPS},
+		"moves": GuardianMoves.MOVES,
 	},
 	&"mini_east":
 	{
 		"name": "Varric, the Bandit Captain",
 		"level": 6,
-		"health": 1120.0,
+		"health": 1400.0,
 		"xp": 750.0,
 		"species": Creature.Species.BANDIT,
 		"size": 1.12,
 		"speed": Vector2(1.5, 5.0),
 		"magic_share": 1.0,
-		"phases": 1,
+		"phases": 2,
+		"pause": Vector2(0.35, 0.8),
 		"prize": &"captains_warrant",
 		"trappings": "res://art/bosses/trappings_bandit_captain.glb",
 		"outfit":
 		{
 			"weapon": "espada_longa",
 			"wears": [&"sobretudo_couro", &"botas_couro", &"luvas_couro"],
-			"clips":
-			{
-				&"quick_cuts": [["melee/Slash_Diagonal", 0.27], ["melee/Slash_Horizontal", 0.23]],
-				&"dust_kick": [["combat/Kick_Front", 0.36]],
-				&"running_cut": [["melee/Run_Slash", 12.0 / 30.0]],
-			},
+			"clips": VarricMoves.CLIPS,
 		},
-		"moves":
-		{
-			&"quick_cuts":
-			{
-				"strikes": [Vector4(0.7, 35.0, 2.6, 130.0), Vector4(1.15, 40.0, 2.6, 130.0)],
-				"recover": 1.0,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"dust_kick":
-			{
-				"strikes": [Vector4(0.7, 25.0, 2.2, 70.0)],
-				"recover": 0.9,
-				"range": Vector2(0.0, 2.4),
-			},
-			&"running_cut":
-			{
-				"strikes": [Vector4(0.9, 60.0, 2.8, 90.0)],
-				"steps": [Vector3(0.6, 0.9, 5.0)],
-				"recover": 1.3,
-				"range": Vector2(3.0, 7.0),
-			},
-		},
+		"moves": VarricMoves.MOVES,
 	},
 	&"mini_north":
 	{

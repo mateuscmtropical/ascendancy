@@ -3,7 +3,8 @@ extends RefCounted
 ## O chefe some na névoa e dá a volta no herói antes de saltar (BossCatalog, no golpe: "stalks", de
 ## que segundo a que segundo, a que distância do herói e quantos graus em volta dele). O corpo fica
 ## quase transparente, com os olhos acesos; ao parar, aparece e rosna: é o aviso do salto. Numa
-## caverna o ar inteiro fecha junto. Números do Claude.
+## caverna o ar inteiro fecha junto. Com is_smoke é a fumaça de um homem: sem olhos acesos.
+## Números do Claude.
 
 const FADE_SECONDS: float = 0.3
 const THIN: float = 0.9
@@ -26,11 +27,13 @@ var _has_started: bool = false
 var _has_ended: bool = false
 var _parts: Array[GeometryInstance3D] = []
 var _eyes: BoneAttachment3D
+var _is_smoke: bool = false
 
 
-func _init(boss: Boss, span: Vector4) -> void:
+func _init(boss: Boss, span: Vector4, is_smoke: bool = false) -> void:
 	_boss = boss
 	_span = span
+	_is_smoke = is_smoke
 
 
 ## Um passo da volta, com clock segundos do golpe.
@@ -71,7 +74,10 @@ func _start() -> void:
 	_from_angle = atan2(offset.x, offset.z)
 	_from_reach = offset.length()
 	_parts.assign(_boss._body.find_children("*", "MeshInstance3D", true, false))
-	_light_eyes()
+
+	if not _is_smoke:
+		_light_eyes()
+
 	FallDust.burst(_boss.get_parent(), _boss.global_position, MIST_HEIGHT)
 
 
