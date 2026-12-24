@@ -470,9 +470,7 @@ func _tuft_buffer(
 
 			height *= WildsRoadside.tuft_height(road_spot, draw)
 
-		if lawn.has_point(corner + spot):
-			height *= WildsRoadside.LAWN_HEIGHT
-
+		height *= WildsRoadside.LAWN_HEIGHT if lawn.has_point(corner + spot) else 1.0
 		height *= WildsGrassTreads.height_at(trodden, corner + spot, draw)
 
 		var wheat: Vector2 = WheatTufts.at(samples["wheat"], grid, height / tuft_scale)
