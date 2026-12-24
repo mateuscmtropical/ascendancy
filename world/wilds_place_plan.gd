@@ -56,6 +56,9 @@ static func _load_part(spec: Dictionary) -> void:
 	if spec.has("model"):
 		_load_once(spec["model"])
 
+	if spec.has("close"):
+		_load_once(spec["close"])
+
 	if spec.has("painted") and WildsPlaceShapes.is_sculpted(spec["painted"]):
 		_load_once(WildsPlaceShapes.sculpted_path(spec["painted"]))
 

@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "6dfff2d29cd69db096bbb056ccaa2141"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "alley_arch",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "alley_arch",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2667,
+   "type": "VEC3",
+   "min": [
+    -1.969961166381836,
+    2.5999999046325684,
+    -0.48321929574012756
+   ],
+   "max": [
+    1.969961166381836,
+    4.182916164398193,
+    0.4851452708244324
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 2667,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 2667,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 2667,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 5670,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 32004,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 32004,
+   "byteLength": 10668,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 42672,
+   "byteLength": 10668,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53340,
+   "byteLength": 21336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 74676,
+   "byteLength": 11340,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "alley_arch.bin",
+   "byteLength": 86016
+  }
+ ]
+}

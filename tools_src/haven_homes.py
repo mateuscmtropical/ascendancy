@@ -423,7 +423,10 @@ def _flight(mesh: Mesh, start, end, way, out, wide: float) -> None:
     count = 18
     rise, run = (end[2] - start[2]) / count, np.linalg.norm((end - start)[:2]) / count
 
-    for step in range(count):
+    if not mesh.detail:
+        mesh.beam(start, end, wide, 0.1, PALE_TIMBER)
+
+    for step in range(count if mesh.detail else 0):
         middle = start + way * run * (step + 0.5) + UP * rise * (step + 1)
         mesh.block("wood", middle - UP * 0.03, (wide, run + 0.05, 0.07), mesh.tone(PALE_TIMBER, 0.12), 0.012, [out, way, np.cross(out, way)])
 
@@ -597,8 +600,8 @@ def hay_cart(mesh: Mesh) -> None:
             mesh.beam(middle, middle + np.array([0.58 * math.cos(angle), 0, 0.58 * math.sin(angle)]), 0.05, 0.05, mesh.tone(PALE_TIMBER), (0, 1, 0), bevel=0.01)
 
     grid = np.array([[(1.55 * (u * 2 - 1), 0.95 * (v * 2 - 1), 1.05 + 0.95 * (math.sin(math.pi * u) * math.sin(math.pi * v)) ** 0.55 + mesh.random.uniform(-0.05, 0.05)) for u in np.linspace(0, 1, 11)] for v in np.linspace(0, 1, 8)])
-    mesh.sheet("cloth", grid, straw[1])
-    mesh.leaves((0, 0, 1.25), (1.6, 1.0, 0.85), 900, straw, 0.3, 0.0)
+    mesh.sheet("straw", grid, straw[1])
+    mesh.leaves((0, 0, 1.25), (1.6, 1.0, 0.85), 900, straw, 0.3, 0.0, "straw")
     mesh.solid_box((-1.5, -0.9, 0.0), (1.5, 0.9, 1.6))
 
 

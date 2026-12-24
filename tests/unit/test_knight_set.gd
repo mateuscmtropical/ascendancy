@@ -100,3 +100,26 @@ func test_the_wisps_follow_the_bone_of_whoever_wears_the_helm() -> void:
 	await wait_process_frames(2)
 
 	assert_false(wisps.global_transform.is_equal_approx(before))
+
+
+func test_the_crest_is_power_and_only_grows_from_the_head() -> void:
+	var helm: MeshInstance3D = PlayerOutfit.put_on(&"elmo_cavaleiro", _skeleton, "male")
+	var wisps: PowerWisps = helm.find_children("*", "PowerWisps", false, false)[0]
+	var crest: Array = range(helm.mesh.get_surface_count()).map(helm.get_active_material).filter(
+		func(material: Material) -> bool: return material.resource_name == "M_KnightCrest"
+	)
+
+	assert_eq(crest.size(), 1)
+	assert_true(crest[0] is ShaderMaterial, "it runs, it is not hair")
+	assert_eq(_skeleton.find_bone("plume_3_0"), -1, "no second lock from the nape")
+
+	await wait_process_frames(2)
+
+	for frame in 12:
+		_skeleton.position.x += 0.1
+		await wait_process_frames(1)
+
+	assert_lt(helm.get_instance_shader_parameter(PowerWisps.DRIFT_PARAMETER).x, -0.05, "it trails")
+	wisps.gone = 1.0
+	await wait_process_frames(2)
+	assert_eq(helm.get_instance_shader_parameter(PowerWisps.GONE_PARAMETER), 1.0)

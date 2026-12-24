@@ -71,8 +71,7 @@ const STRIKE_RADIUS_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.OFF_SLASH: 0.85,
 	Attack.TWIN: 0.85,
 }
-## Até onde o centro do golpe vai à frente: sempre mais que o raio, para nada atrás do corpo
-## (nem do lado das costas) ser atingido.
+## Até onde o centro do golpe vai: mais que o raio, para nada às costas do corpo ser atingido.
 const STRIKE_REACH_BY_ATTACK: Dictionary[Attack, float] = {
 	Attack.PUNCH: 0.75,
 	Attack.KICK: 0.75,
@@ -132,8 +131,7 @@ var is_staggered: bool = false
 ## cut played standing while the body still slid along the roll.
 var is_rolling: bool = false:
 	set = _set_rolling
-## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD): sem escudo os mesmos
-## golpes tocam o clipe de mão esquerda livre, ou o de duas mãos.
+## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD); a esquerda tem os dela.
 var clip_by_move: Dictionary[Move, StringName] = {}
 
 var _is_attacking: bool = false
@@ -202,7 +200,6 @@ func holds_feet() -> bool:
 	var is_grounded_slash: bool = (
 		BLADES_BY_ATTACK.has(_attack) and not _is_waiting_for_ground and wields_heavy_weapon()
 	)
-
 	var is_rooted: bool = (
 		FighterMoves.HEAVY_MOVES.has(_move)
 		or FighterMoves.ROLL_MOVES.has(_move)
@@ -304,7 +301,10 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 
 
 func animation_of(move: Move) -> StringName:
-	return clip_by_move.get(move, ANIMATION_BY_MOVE[move])
+	var is_left: bool = _attack == Attack.OFF_SLASH
+	var clips: Dictionary = FighterMoves.OFF_ANIMATION_BY_MOVE if is_left else clip_by_move
+
+	return clips.get(move, ANIMATION_BY_MOVE[move])
 
 
 func animation_speed_of(move: Move) -> float:
