@@ -52,7 +52,9 @@ func _shoot(view: String, eye: PackedFloat64Array) -> void:
 	var feet: Vector3 = _dungeon().to_global(Vector3(eye[0], eye[1], eye[2]))
 
 	# Fora do castelo o chão é o do mundo: o olho nunca fica enterrado num morro (na caverna, sim).
-	if not (_dungeon() is CaveDungeon) or eye[2] < 0.0:
+	var cave: CaveDungeon = _dungeon() as CaveDungeon
+
+	if cave == null or is_nan(cave.cave_floor.height_at(eye[0], eye[2])):
 		feet.y = maxf(feet.y, _wilds.streamer.terrain.height_at(feet.x, feet.z))
 	_camera.global_position = feet + Vector3.UP * EYE_HEIGHT
 	_camera.rotation_degrees = Vector3(eye[4], eye[3], 0.0)
