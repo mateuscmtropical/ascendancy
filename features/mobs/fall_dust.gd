@@ -28,7 +28,7 @@ const GRIT_SECONDS: float = 0.45
 const LIFE_SECONDS: float = 1.0
 ## Metres over which a puff thins where it meets the ground.
 const GROUND_MELT: float = 0.45
-## The share of its colour a puff keeps with no light at all, so that a slam still shows in the dark.
+## The share of its colour a puff keeps with no light at all: a slam still shows in the dark.
 const GLIMMER: float = 0.12
 ## The puff picture: its side in pixels and how deep the noise bites into its edge.
 const CLOUD_SIDE: int = 64
