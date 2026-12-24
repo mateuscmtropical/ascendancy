@@ -71,6 +71,8 @@ func _ready() -> void:
 	var character_name: String = _read_argument(arguments, CHARACTER_ARGUMENT)
 	var seed_text: String = _read_argument(arguments, SEED_ARGUMENT)
 
+	add_child(WorldCompositor.new($WorldEnvironment, _day_night.sun))
+
 	if not seed_text.is_empty():
 		world_seed = seed_text.to_int()
 		_day_night.world_seed = world_seed
@@ -244,6 +246,7 @@ func _open_quests() -> void:
 
 	quest_log.name = "QuestLog"
 	add_child(quest_log)
+	quest_log.watch(_player.get_node(^"Inventory") as Inventory)
 	dialog.quest_log = quest_log
 	add_child(dialog)
 	add_child(QuestTracker.new(quest_log))
@@ -256,12 +259,24 @@ func _open_quests() -> void:
 
 
 ## Quem está no campo role de data: um morador da vila ou, com "aboard", alguém da feira da Old
-## Barrow (nulo no mundo que não tem a estrada dela).
+## Barrow, com "farm", da fazenda de Westfold (nulo no mundo que não tem a estrada dela) e, com
+## "spire", de Spirewick; com "post", o capitão do posto do norte; com "well", a zeladora do
+## chafariz de Eastwater, e com "gate", o carreteiro parado na porta dela.
 func _someone(data: Dictionary, role: String) -> Node3D:
 	var crowd: Node3D = _townsfolk
 
 	if data.has("aboard"):
 		crowd = null if _world.barrow == null else _world.barrow.fair
+	elif data.has("farm"):
+		crowd = _world.westfold
+	elif data.has("spire"):
+		crowd = _world.spirewick
+	elif data.has("post"):
+		crowd = _world.north_post
+	elif data.has("well"):
+		crowd = _world.eastwater
+	elif data.has("gate"):
+		crowd = _world.carter
 
 	return null if crowd == null else crowd.get_node_or_null(String(data[role]))
 

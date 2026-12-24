@@ -42,6 +42,7 @@ const REACTION: Vector2 = Vector2(0.06, 0.46)
 const FREE_SECONDS: float = 0.95
 const STRIKE_MARGIN: float = 0.5
 const CUT_REACH: float = 2.3
+const WIDE_BODY: float = 0.7
 const ROLL_STAMINA: float = 20.0
 const BLOCK_STAMINA: float = 46.0
 const FIREBALL_FROM: float = 5.0
@@ -142,7 +143,10 @@ func report() -> Dictionary:
 
 func _play(boss: Boss, delta: float) -> void:
 	var to_boss: Vector3 = boss.global_position - _player.global_position
-	var distance: float = Vector2(to_boss.x, to_boss.z).length()
+	# Bicho largo segura o herói mais longe do meio dele.
+	var distance: float = (
+		Vector2(to_boss.x, to_boss.z).length() - maxf(boss.body_size().x - WIDE_BODY, 0.0)
+	)
 
 	_look_at(boss.global_position)
 
