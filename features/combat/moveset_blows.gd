@@ -53,21 +53,42 @@ const GREAT_RUNNING: Dictionary[Moveset, Move] = {
 	Moveset.STAB: Move.GREAT_THRUST_RUNNING,
 	Moveset.CLUB: Move.GREAT_RUNNING,
 }
-## ponytail: two weapons together play the blows of one. Their own clips are in melee.glb (Twin_*,
-## and *_Off for the left hand alone) and wait for their Moves (P50, docs/nuvem/duas_armas.md).
+const TWIN_HEAVY: Dictionary[Moveset, Move] = {
+	Moveset.CUT: Move.TWIN_HEAVY_CUT,
+	Moveset.THRUST: Move.TWIN_HEAVY_THRUST,
+	Moveset.SMASH: Move.TWIN_HEAVY_SMASH,
+	Moveset.STAB: Move.TWIN_HEAVY_THRUST,
+	Moveset.CLUB: Move.TWIN_HEAVY_SMASH,
+}
+const TWIN_ROLL: Dictionary[Moveset, Move] = {
+	Moveset.CUT: Move.TWIN_ROLL_CUT,
+	Moveset.THRUST: Move.TWIN_ROLL_THRUST,
+	Moveset.SMASH: Move.TWIN_ROLL_CUT,
+	Moveset.STAB: Move.TWIN_ROLL_THRUST,
+	Moveset.CLUB: Move.TWIN_ROLL_CUT,
+}
+const TWIN_RUNNING: Dictionary[Moveset, Move] = {
+	Moveset.CUT: Move.TWIN_RUNNING_CUT,
+	Moveset.THRUST: Move.TWIN_RUNNING_THRUST,
+	Moveset.SMASH: Move.TWIN_RUNNING_CUT,
+	Moveset.STAB: Move.TWIN_RUNNING_THRUST,
+	Moveset.CLUB: Move.TWIN_RUNNING_CUT,
+}
+## The left hand's weapon alone strikes with ONE_HAND, on its own side
+## (FighterMoves.OFF_ANIMATION_BY_MOVE).
 const CHAIN_BY_GRIP: Dictionary[Grip, Dictionary] = {
 	Grip.ONE_HAND: FighterMoves.CHAIN_BY_MOVESET,
 	Grip.TWO_HANDS: FighterMoves.GREAT_CHAIN_BY_MOVESET,
-	Grip.TWIN: FighterMoves.CHAIN_BY_MOVESET,
+	Grip.TWIN: FighterMoves.TWIN_CHAIN_BY_MOVESET,
 }
 const HEAVY_BY_GRIP: Dictionary[Grip, Dictionary] = {
-	Grip.ONE_HAND: HEAVY, Grip.TWO_HANDS: GREAT_HEAVY, Grip.TWIN: HEAVY
+	Grip.ONE_HAND: HEAVY, Grip.TWO_HANDS: GREAT_HEAVY, Grip.TWIN: TWIN_HEAVY
 }
 const ROLL_BY_GRIP: Dictionary[Grip, Dictionary] = {
-	Grip.ONE_HAND: ROLL, Grip.TWO_HANDS: GREAT_ROLL, Grip.TWIN: ROLL
+	Grip.ONE_HAND: ROLL, Grip.TWO_HANDS: GREAT_ROLL, Grip.TWIN: TWIN_ROLL
 }
 const RUNNING_BY_GRIP: Dictionary[Grip, Dictionary] = {
-	Grip.ONE_HAND: RUNNING, Grip.TWO_HANDS: GREAT_RUNNING, Grip.TWIN: RUNNING
+	Grip.ONE_HAND: RUNNING, Grip.TWO_HANDS: GREAT_RUNNING, Grip.TWIN: TWIN_RUNNING
 }
 
 

@@ -7,6 +7,10 @@ extends RefCounted
 ##
 ## O rio é uma fila de trechos (de, até, leito, meia largura, nível da água); o lago é um trecho
 ## de comprimento zero com meia largura igual ao raio. `carve` escava o terreno em volta deles.
+##
+## O jogo e a thread que monta pedaços perguntam ao mesmo tempo, e quem pergunta primeiro traça a
+## região: toda leitura e escrita dos trechos passa por `_lock`. O traçado (até 80 ms) fica fora
+## dele, para um lado nunca esperar o outro traçar.
 
 const REGION_SIZE: float = 512.0
 const SOURCES_PER_REGION: int = 2
@@ -20,20 +24,13 @@ const SOURCE_MIN_HEIGHT: float = 14.0
 const SLOPE_PROBE: float = 4.0
 ## Descida mínima por passo; menos que isso o rio chegou à bacia.
 const MIN_DROP: float = 0.01
-const SOURCE_DEPTH: float = 0.9
-const MOUTH_DEPTH: float = 2.4
 const SOURCE_HALF_WIDTH: float = 1.2
 const MOUTH_HALF_WIDTH: float = 4.5
-## Parte da profundidade do canal que a água ocupa.
-const WATER_FILL: float = 0.6
 const MEANDER_REACH: float = 7.0
 const MEANDER_FREQUENCY: float = 0.012
 const LAKE_RADIUS: Vector2 = Vector2(16.0, 30.0)
 const LAKE_GRID: float = 16.0
 const LAKE_DEPTH: float = 2.6
-const LAKE_WATER_BELOW_GROUND: float = 1.2
-## O rio começa a descer para o nível do lago a este múltiplo do alcance da bacia.
-const LAKE_APPROACH: float = 1.8
 ## Até onde o rio tira os morrinhos do terreno em volta (vale), em metros do eixo.
 const VALLEY_REACH: float = 42.0
 ## Margem: o terreno volta ao normal a este múltiplo da meia largura.
@@ -48,6 +45,9 @@ const STRIP_FLOATS: int = 13
 ## Folga além da margem do rio ou lago para que a clareira não rebaixe o barranco abaixo da água.
 const CLEARING_BANK_MARGIN: float = 16.0
 
+## O lago grande do andar, que corta o chão em que o rio corre; posto antes de o primeiro nascer.
+var great_lake: WildsGreatLake
+var _lock: Mutex = Mutex.new()
 var _smooth_height: Callable
 var _world_seed: int
 var _floor_index: int
@@ -90,9 +90,14 @@ func _init(
 
 ## Rios que nascem numa região: um PackedVector3Array por rio (x, leito, z), da nascente ao lago.
 func rivers_of_region(region: Vector2i) -> Array:
-	_trace_region(region)
+	var rivers: Array
 
-	return _rivers_by_region[region]
+	_trace_region(region)
+	_lock.lock()
+	rivers = _rivers_by_region[region]
+	_lock.unlock()
+
+	return rivers
 
 
 func region_of(point: Vector2) -> Vector2i:
@@ -100,8 +105,10 @@ func region_of(point: Vector2) -> Vector2i:
 
 
 ## Índices dos trechos que podem alcançar o ponto (rios de todas as regiões em volta já traçados).
-func segments_near(point: Vector2) -> PackedInt32Array:
+## Volta com `_lock` preso: quem chama lê os trechos e solta.
+func _lock_segments_near(point: Vector2) -> PackedInt32Array:
 	_ensure_rivers_around(region_of(point))
+	_lock.lock()
 
 	return _buckets.get(Vector2i((point / BUCKET_SIZE).floor()), _no_segments)
 
@@ -110,11 +117,13 @@ func segments_near(point: Vector2) -> PackedInt32Array:
 func detail_share(point: Vector2) -> float:
 	var share: float = 1.0
 
-	for segment in segments_near(point):
+	for segment in _lock_segments_near(point):
 		var spot: Vector2 = _spot_on_segment(point, segment)
 		var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
 
 		share = minf(share, smoothstep(half_width, half_width + VALLEY_REACH, spot.x))
+
+	_lock.unlock()
 
 	return share
 
@@ -122,7 +131,7 @@ func detail_share(point: Vector2) -> float:
 ## Altura do terreno escavado: ground é a altura sem rio (já com detail_share aplicado). A margem
 ## sobe até ficar acima da água; depois cada canal desce dali até o leito.
 func carve(point: Vector2, ground: float) -> float:
-	var segments: PackedInt32Array = segments_near(point)
+	var segments: PackedInt32Array = _lock_segments_near(point)
 	var bank: float = ground
 	var height: float
 
@@ -134,6 +143,8 @@ func carve(point: Vector2, ground: float) -> float:
 	for segment in segments:
 		height = minf(height, _carved_by(segment, point, bank))
 
+	_lock.unlock()
+
 	return height
 
 
@@ -141,12 +152,14 @@ func carve(point: Vector2, ground: float) -> float:
 func water_level(point: Vector2) -> float:
 	var level: float = NO_WATER
 
-	for segment in segments_near(point):
+	for segment in _lock_segments_near(point):
 		var spot: Vector2 = _spot_on_segment(point, segment)
 		var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
 
 		if spot.x < half_width * BANK_REACH:
 			level = maxf(level, lerpf(_water_from[segment], _water_to[segment], spot.y))
+
+	_lock.unlock()
 
 	return level
 
@@ -157,7 +170,7 @@ func flow_at(point: Vector2) -> Vector2:
 	var flow: Vector2 = Vector2.ZERO
 	var nearest: float = INF
 
-	for segment in segments_near(point):
+	for segment in _lock_segments_near(point):
 		var spot: Vector2 = _spot_on_segment(point, segment)
 		var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
 		var closeness: float = spot.x / maxf(half_width, 0.01)
@@ -165,6 +178,8 @@ func flow_at(point: Vector2) -> Vector2:
 		if spot.x < half_width * BANK_REACH and closeness <= nearest:
 			nearest = closeness
 			flow = _flow_of(segment, half_width)
+
+	_lock.unlock()
 
 	return flow
 
@@ -180,12 +195,15 @@ func water_strips_in(area: Rect2) -> PackedFloat32Array:
 	var span: Vector2i = last - first + Vector2i.ONE
 
 	_ensure_rivers_around(region_of(area.get_center()))
+	_lock.lock()
 
 	for offset in span.x * span.y:
 		@warning_ignore("integer_division")
 		var bucket: Vector2i = first + Vector2i(offset % span.x, offset / span.x)
 
 		_collect_strips(_buckets.get(bucket, _no_segments), area, seen, strips)
+
+	_lock.unlock()
 
 	return strips
 
@@ -239,7 +257,6 @@ func _levee_of(segment: int, point: Vector2, ground: float) -> float:
 	var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
 	var water: float = lerpf(_water_from[segment], _water_to[segment], spot.y)
 	var beyond_bank: float = maxf(spot.x - half_width * BANK_REACH, 0.0)
-
 	var levee: float = water + LEVEE_HEIGHT - beyond_bank * LEVEE_SLOPE
 
 	return lerpf(levee, ground, smoothstep(0.0, VALLEY_REACH, beyond_bank))
@@ -257,7 +274,7 @@ func _carved_by(segment: int, point: Vector2, bank: float) -> float:
 func _ensure_rivers_around(region: Vector2i) -> void:
 	var side: int = REACH_IN_REGIONS * 2 + 1
 
-	if _ready_regions.has(region):
+	if _is_known(_ready_regions, region):
 		return
 
 	for offset in side * side:
@@ -268,18 +285,29 @@ func _ensure_rivers_around(region: Vector2i) -> void:
 
 		_trace_region(region + step)
 
+	_lock.lock()
 	_ready_regions[region] = true
+	_lock.unlock()
+
+
+func _is_known(regions: Dictionary[Vector2i, bool], region: Vector2i) -> bool:
+	var known: bool
+
+	_lock.lock()
+	known = regions.has(region)
+	_lock.unlock()
+
+	return known
 
 
 func _trace_region(region: Vector2i) -> void:
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	var rivers: Array = []
+	var lake_shares: PackedFloat32Array = PackedFloat32Array()
 
-	if _traced_regions.has(region):
+	if _is_known(_traced_regions, region):
 		return
 
-	_traced_regions[region] = true
-	_rivers_by_region[region] = rivers
 	generator.seed = WildsSeed.sub_seed(
 		_world_seed, _floor_index, region.x, region.y, WildsSeed.Layer.RIVERS
 	)
@@ -294,7 +322,23 @@ func _trace_region(region: Vector2i) -> void:
 			continue
 
 		rivers.append(river)
-		_add_river_segments(river, lake_share)
+		lake_shares.append(lake_share)
+
+	_publish(region, rivers, lake_shares)
+
+
+## Entrega os rios traçados. Se a outra thread traçou a mesma região antes, vale a dela (é igual).
+func _publish(region: Vector2i, rivers: Array, lake_shares: PackedFloat32Array) -> void:
+	_lock.lock()
+
+	if not _traced_regions.has(region):
+		_traced_regions[region] = true
+		_rivers_by_region[region] = rivers
+
+		for index in rivers.size():
+			_add_river_segments(rivers[index], lake_shares[index])
+
+	_lock.unlock()
 
 
 ## Verdadeiro se algum trecho ou o lago do rio alcança a zona excluída da clareira (+ margem).
@@ -331,7 +375,7 @@ func _trace_river(source: Vector2) -> PackedVector3Array:
 	var river: PackedVector3Array = PackedVector3Array()
 	var point: Vector2 = source
 	var ground: float = _smooth_height.call(point.x, point.y)
-	var bed: float = ground - SOURCE_DEPTH
+	var bed: float = ground - WildsRiverLevels.SOURCE_DEPTH
 
 	if ground < SOURCE_MIN_HEIGHT:
 		return river
@@ -341,7 +385,7 @@ func _trace_river(source: Vector2) -> PackedVector3Array:
 		var next_ground: float = _smooth_height.call(next.x, next.y)
 		var bent: Vector2 = _meandered(point, next, step)
 
-		bed = minf(bed, _smooth_height.call(bent.x, bent.y) - _depth_at(step))
+		bed = minf(bed, _smooth_height.call(bent.x, bent.y) - WildsRiverLevels.depth_at(step))
 		river.append(Vector3(bent.x, bed, bent.y))
 
 		if next_ground > ground - MIN_DROP:
@@ -372,57 +416,43 @@ func _meandered(point: Vector2, next: Vector2, step: int) -> Vector2:
 	return point + sideways * _meander.get_noise_2d(point.x, point.y) * reach
 
 
-func _depth_at(step: int) -> float:
-	return lerpf(SOURCE_DEPTH, MOUTH_DEPTH, float(step) / MAX_STEPS)
-
-
 ## Meia largura do canal no nó de número step de um rio (a contar da nascente).
 func half_width_at(step: int) -> float:
 	return lerpf(SOURCE_HALF_WIDTH, MOUTH_HALF_WIDTH, float(step) / MAX_STEPS)
 
 
-func _water_at(river: PackedVector3Array, step: int) -> float:
-	return river[step].y + _depth_at(step) * WATER_FILL
-
-
-## Para que lado fica a margem no nó: perpendicular ao rumo entre o nó anterior e o seguinte.
-func _side_at(river: PackedVector3Array, step: int) -> Vector2:
-	var before: Vector3 = river[maxi(step - 1, 0)]
-	var after: Vector3 = river[mini(step + 1, river.size() - 1)]
-
-	return Vector2(after.x - before.x, after.z - before.z).orthogonal().normalized()
-
-
-func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
+func _add_river_segments(traced: PackedVector3Array, lake_share: float) -> void:
+	var river: PackedVector3Array = WildsRiverLevels.cut(traced, _smooth_height, great_lake)
 	var last: int = river.size() - 1
 	var mouth: Vector2 = Vector2(river[last].x, river[last].z)
 	var source_segment: int = _from.size()
 	var lake_center: Vector2 = (mouth / LAKE_GRID).round() * LAKE_GRID
 	var lake_radius: float = lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share)
-	var lake_ground: float = _smooth_height.call(lake_center.x, lake_center.y)
-	var lake_water: float = minf(_water_at(river, last), lake_ground - LAKE_WATER_BELOW_GROUND)
+	var lake_water: float = WildsRiverLevels.lake_level(
+		river, lake_center, _smooth_height, great_lake
+	)
 	var lake_bed: Vector3 = Vector3(lake_center.x, lake_water - LAKE_DEPTH, lake_center.y)
-	var mouth_side: Vector2 = _side_at(river, last)
-	var levels: PackedVector2Array = _levels_into_lake(
+	var mouth_side: Vector2 = WildsRiverLevels.side_at(river, last)
+	var levels: PackedVector2Array = WildsRiverLevels.into_lake(
 		river, Vector3(lake_center.x, lake_water, lake_center.y), lake_radius
 	)
 
 	for step in last:
-		_add_segment(
+		add_segment(
 			[_node_at(river, levels, step), _node_at(river, levels, step + 1)],
 			Vector2(half_width_at(step), half_width_at(step + 1)),
 			Vector2(levels[step].x, levels[step + 1].x),
-			[_side_at(river, step), _side_at(river, step + 1)]
+			[WildsRiverLevels.side_at(river, step), WildsRiverLevels.side_at(river, step + 1)]
 		)
 
-	_add_segment(
+	add_segment(
 		[_node_at(river, levels, last), lake_bed],
 		Vector2.ONE * half_width_at(last),
 		Vector2(levels[last].x, lake_water),
 		[mouth_side, mouth_side]
 	)
 	_is_source[source_segment] = 1
-	_add_segment(
+	add_segment(
 		[lake_bed, lake_bed],
 		Vector2.ONE * lake_radius,
 		Vector2(lake_water, lake_water),
@@ -434,30 +464,9 @@ func _node_at(river: PackedVector3Array, levels: PackedVector2Array, step: int) 
 	return Vector3(river[step].x, levels[step].y, river[step].z)
 
 
-## Água (x) e leito (y) de cada nó. A água nunca sobe rio abaixo e, ao chegar perto do lago
-## (lake: centro em x e z, nível da água em y), desce até o nível dele antes de entrar no espelho,
-## levando o leito junto: a fita do rio não fica pendurada acima da margem do lago.
-func _levels_into_lake(
-	river: PackedVector3Array, lake: Vector3, lake_radius: float
-) -> PackedVector2Array:
-	var levels: PackedVector2Array = PackedVector2Array()
-	var water: float = _water_at(river, 0)
-	var bed: float = river[0].y
-	var lake_reach: float = lake_radius * BANK_REACH
-
-	for step in river.size():
-		var distance: float = Vector2(river[step].x - lake.x, river[step].z - lake.z).length()
-		var arrival: float = 1.0 - smoothstep(lake_reach, lake_reach * LAKE_APPROACH, distance)
-
-		water = minf(water, lerpf(_water_at(river, step), lake.y, arrival))
-		bed = minf(minf(bed, river[step].y), water - _depth_at(step) * WATER_FILL)
-		levels.append(Vector2(water, bed))
-
-	return levels
-
-
-## ends: os dois nós (x, leito, z); sides: o lado da margem em cada um.
-func _add_segment(
+## ends: os dois nós (x, leito, z); sides: o lado da margem em cada um. De fora (o rio da garganta,
+## ArchesGround.pour) só antes de o mundo abrir, sem outra thread.
+func add_segment(
 	ends: Array[Vector3], half_widths: Vector2, waters: Vector2, sides: Array[Vector2]
 ) -> void:
 	var segment: int = _from.size()

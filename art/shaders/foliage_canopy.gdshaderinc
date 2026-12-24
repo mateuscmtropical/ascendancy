@@ -12,6 +12,7 @@
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/tree_fall.gdshaderinc"
 #include "res://art/shaders/distance_fade.gdshaderinc"
+#include "res://art/shaders/gloom.gdshaderinc"
 #ifdef SOOTY
 #include "res://art/shaders/soot.gdshaderinc"
 
@@ -135,7 +136,7 @@ void fragment() {
 	vec3 tree_shift = mix(vec3(0.93, 1.01, 0.96), vec3(1.1, 1.04, 0.86), tree_variation * greenness);
 	float outer_lift = mix(0.92, 1.08, crown_edge_share);
 
-	ALBEDO = working_albedo * gradient * tree_shift * outer_lift;
+	ALBEDO = in_gloom(working_albedo * gradient * tree_shift * outer_lift);
 #ifndef SOLID_LEAVES
 	ALPHA = use_alpha_scissor ? tex.a : 1.0;
 	ALPHA_SCISSOR_THRESHOLD = use_alpha_scissor ? alpha_cut : 0.0;

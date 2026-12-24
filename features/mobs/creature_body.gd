@@ -110,7 +110,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		_capsule.visible = false
 		add_child(_capsule)
 
-	_top_off(top, BANDIT_KILLS if species == Creature.Species.BANDIT else 0)
+	_top_off(top, BANDIT_KILLS if _model_name.begins_with("bandit") else 0)
 	_name_tag.text = CreatureBodyTables.SHOWN_NAME_BY_SPECIES[species]
 
 

@@ -172,6 +172,29 @@ func test_the_last_phase_lights_him_up() -> void:
 	assert_true(_wisps().all(is_furious), "the plates and the blade burn with him")
 
 
+# Dono, 23/12: "berserk deixe os efeitos azuis da armadura roxos. Com poder tipo fogo saindo dele".
+func test_in_the_berserk_the_blue_turns_purple_and_fire_leaves_his_whole_body() -> void:
+	var is_purple: Callable = func(wisps: PowerWisps) -> bool:
+		return wisps.material_override == PowerWisps.FURY_MATERIAL
+	var calm: int = _wisps().size()
+	var other: KnightModel = MODEL.instantiate()
+
+	add_child_autofree(other)
+	_model.kindle()
+
+	var body: MeshInstance3D = _model._body.find_child("Fire_spine_03", true, false).get_parent()
+	var surface: int = PowerWisps.surface_of(body.mesh)
+
+	assert_true(_wisps().all(is_purple))
+	assert_eq(body.get_active_material(surface), PowerWisps.FURY_POWER)
+	assert_gt(_model._eyes.emission.r, _model._eyes.emission.g, "purple")
+	assert_gt(_model._eyes.emission.b, _model._eyes.emission.r, "purple")
+	assert_eq(_wisps().size(), calm + 10, "chest, waist, arms and legs")
+	assert_false(
+		other.find_children("*", "PowerWisps", true, false).any(is_purple), "only he turns"
+	)
+
+
 func test_he_glows_blue_from_the_start() -> void:
 	var eyes: StandardMaterial3D = _model._eyes
 

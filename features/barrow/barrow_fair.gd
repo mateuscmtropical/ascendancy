@@ -273,6 +273,13 @@ func _person(person: Dictionary) -> WalkingNpc:
 	return npc
 
 
+## As bancas, os barris e os bancos barram o herói: caixas do próprio casco, que anda com eles.
+func harden(hull: AnimatableBody3D) -> void:
+	for index in GOODS.size():
+		if BuiltPiece.is_solid(GOODS[index][0]):
+			hull.add_child(BuiltPiece.solid_box(get_child(index) as Node3D))
+
+
 func _put(what: Variant, at: Vector3, turn: float, size: float) -> void:
 	var item: Node3D = (
 		_painted(what) if what is StringName else (load(what) as PackedScene).instantiate()

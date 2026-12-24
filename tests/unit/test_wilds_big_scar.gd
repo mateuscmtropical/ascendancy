@@ -7,6 +7,9 @@ const EDGE_TOLERANCE: float = 0.01
 const EDGE_SPOTS: int = 12
 ## Folga para máquina lenta: de verdade são uns 3 ms para abrir e 10 ms para pôr na cena.
 const SLOWEST_USEC: int = 25000
+## O mesmo com `--render-thread safe`: a thread principal também faz o serviço da placa, que no jogo
+## é da thread de desenho. São uns 24 ms contra 10, com a mesma folga.
+const SLOWEST_WITH_DRAWING_USEC: int = 60000
 
 var _streamer: WildsStreamer
 var _scars: WildsScars
@@ -42,7 +45,7 @@ func test_a_full_charge_opens_a_huge_crater_on_the_wide_grid() -> void:
 
 	assert_not_null(scar)
 	assert_eq(scar.ground.vertices_per_meter, WildsScar.WIDE_VERTICES_PER_METER)
-	assert_lt(_flush_slowest_usec(), SLOWEST_USEC, "nem tarefa nenhuma da fila")
+	assert_lt(_flush_slowest_usec(), _slowest_allowed_usec(), "nem tarefa nenhuma da fila")
 	assert_lt(scar.ground.height_at(_spawn), before - depth * 0.9, "cavou inteira")
 	assert_lt(depth, WildsScarCollision.COLLISION_DROP, "a colisão antiga fica abaixo do fundo")
 
@@ -95,6 +98,10 @@ func test_at_the_blast_every_chunk_has_its_plants_counted_for_it() -> void:
 
 
 ## Faz a fila inteira, uma tarefa por vez, com o relevo já feito na thread; devolve a mais demorada.
+func _slowest_allowed_usec() -> int:
+	return SLOWEST_WITH_DRAWING_USEC if RenderingServer.is_on_render_thread() else SLOWEST_USEC
+
+
 func _flush_slowest_usec() -> int:
 	var slowest: int = 0
 

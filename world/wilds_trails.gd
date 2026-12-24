@@ -213,7 +213,7 @@ func read_plan(plan: Dictionary) -> void:
 		var points: PackedVector2Array = PackedVector2Array()
 
 		for point: Array in entry["points"]:
-			points.append(Vector2(point[0], point[1]))
+			points.append(ArchesGround.straightened(Vector2(point[0], point[1])))
 
 		roads.append(
 			{

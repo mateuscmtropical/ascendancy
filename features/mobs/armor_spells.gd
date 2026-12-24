@@ -14,7 +14,14 @@ const MEND_COLOR: Color = Color(0.4, 1.0, 0.7)
 const GLOW: float = 4.0
 const MEND_LIGHT: float = 2.5
 const MEND_REACH: float = 4.0
+## The motes that rise round whoever is mended: the light alone did not show in a lit hall.
+const MOTES: int = 36
+const MOTE_SIZE: float = 0.07
+const MOTE_SECONDS: float = 0.9
+const MOTE_RING: float = 0.65
+const MOTE_RISE: Vector2 = Vector2(1.4, 2.4)
 
+static var _mote: SphereMesh
 static var _orb: SphereMesh
 
 var caster: Node3D
@@ -50,6 +57,50 @@ static func glow_on(creature: Creature, seconds: float) -> void:
 	fade.tween_property(light, "light_energy", MEND_LIGHT, seconds * 0.7)
 	fade.tween_property(light, "light_energy", 0.0, seconds * 0.3)
 	fade.tween_callback(light.queue_free)
+	_raise_motes(creature, seconds)
+
+
+static func _raise_motes(creature: Creature, seconds: float) -> void:
+	var motes: CPUParticles3D = CPUParticles3D.new()
+	var shrink: Curve = Curve.new()
+
+	if _mote == null:
+		var look: StandardMaterial3D = StandardMaterial3D.new()
+
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.albedo_color = MEND_COLOR * GLOW
+		_mote = SphereMesh.new()
+		_mote.radius = MOTE_SIZE * 0.5
+		_mote.height = MOTE_SIZE
+		_mote.radial_segments = 6
+		_mote.rings = 3
+		_mote.material = look
+
+	shrink.add_point(Vector2(0.0, 1.0))
+	shrink.add_point(Vector2(1.0, 0.0))
+	motes.mesh = _mote
+	motes.amount = MOTES
+	motes.lifetime = MOTE_SECONDS
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	motes.emission_ring_axis = Vector3.UP
+	motes.emission_ring_radius = MOTE_RING
+	motes.emission_ring_inner_radius = MOTE_RING * 0.7
+	motes.emission_ring_height = 0.2
+	motes.direction = Vector3.UP
+	motes.spread = 6.0
+	motes.gravity = Vector3.ZERO
+	motes.initial_velocity_min = MOTE_RISE.x
+	motes.initial_velocity_max = MOTE_RISE.y
+	motes.scale_amount_curve = shrink
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	creature.add_child(motes)
+
+	var end: Tween = motes.create_tween()
+
+	end.tween_interval(seconds)
+	end.tween_callback(motes.set_emitting.bind(false))
+	end.tween_interval(MOTE_SECONDS)
+	end.tween_callback(motes.queue_free)
 
 
 func _ready() -> void:
