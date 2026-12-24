@@ -31,6 +31,10 @@ func test_every_place_of_the_plan_is_reached_by_a_road() -> void:
 	for place: WildsPlace in _terrain.clearing.pads.places:
 		var nearest: float = _nearest_road_to(place)
 
+		# O templo fica na ilha: quem leva lá é o elo afundado do Grande Lago.
+		if place.boss_id == &"mini_island":
+			continue
+
 		assert_lt(nearest, DOOR_REACH, "%s a %d m da estrada" % [place.kind, nearest])
 
 

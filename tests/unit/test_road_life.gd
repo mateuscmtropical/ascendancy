@@ -121,8 +121,8 @@ func test_every_spot_is_dry_flat_and_off_the_way_of_the_barrow() -> void:
 			placed += 1
 			assert_false(terrain.is_water_at(met.spot.x, met.spot.y), met.id())
 
-			if met.kind == RoadCalendar.Kind.TOLL:
-				assert_lt(met.line.half, WildsTrails.BARROW_HALF, "sem cancela na pista dela")
+			if met.kind in [RoadCalendar.Kind.TOLL, RoadCalendar.Kind.GETAWAY]:
+				assert_lt(met.line.half, WildsTrails.BARROW_HALF, "nada no meio da pista dela")
 			else:
 				assert_gt(_trails.edge_at(met.spot.x, met.spot.y), 2.0, "fora da pista")
 

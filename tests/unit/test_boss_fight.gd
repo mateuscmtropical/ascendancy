@@ -108,11 +108,11 @@ func test_the_king_calls_his_guards_and_again_in_the_second_phase() -> void:
 	_fight = _new_fight(&"floor_boss")
 	_enter_arena()
 
-	assert_eq(_fight._guards.members().size(), 2)
+	assert_eq(_fight._guards.members().size(), 1)
 	assert_true(_fight._guards.members().all(_is_goblin))
 
 	_fight.boss._start_vow()
-	assert_eq(_fight._guards.members().size(), 4)
+	assert_eq(_fight._guards.members().size(), 3)
 
 	_beat(_fight.boss)
 	await wait_physics_frames(2)

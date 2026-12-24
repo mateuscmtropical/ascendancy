@@ -9,7 +9,7 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"body_flop":
 	{
-		"strikes": [Vector4(1.25, 40.0, 4.0, 360.0)],
+		"strikes": [Vector4(1.25, 34.0, 4.0, 360.0)],
 		"steps": [Vector3(0.82, 1.25, 7.5)],
 		"stop": 1.2,
 		"hop": 2.6,
@@ -20,7 +20,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"tendril_lash":
 	{
-		"strikes": [Vector4(0.9, 21.0, 5.0, 120.0), Vector4(1.78, 24.0, 5.0, 110.0)],
+		"strikes": [Vector4(0.9, 18.0, 5.0, 120.0), Vector4(1.78, 20.0, 5.0, 110.0)],
 		"steps": [Vector3(0.76, 0.9, 0.8), Vector3(1.62, 1.78, 1.2)],
 		"recover": 1.7,
 		"range": Vector2(0.0, 5.4),
@@ -28,7 +28,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"bog_hammer":
 	{
-		"strikes": [Vector4(1.3, 72.0, 4.6, 46.0)],
+		"strikes": [Vector4(1.3, 64.0, 4.6, 46.0)],
 		"steps": [Vector3(1.08, 1.3, 1.6)],
 		"recover": 2.4,
 		"range": Vector2(0.0, 4.8),
@@ -48,9 +48,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes":
 		[
-			Vector4(1.4, 25.0, 3.4, 360.0),
-			Vector4(2.1, 25.0, 3.4, 360.0),
-			Vector4(2.8, 25.0, 3.4, 360.0)
+			Vector4(1.4, 20.0, 3.4, 360.0),
+			Vector4(2.1, 20.0, 3.4, 360.0),
+			Vector4(2.8, 20.0, 3.4, 360.0)
 		],
 		"recover": 2.8,
 		"range": Vector2(0.0, 12.0),

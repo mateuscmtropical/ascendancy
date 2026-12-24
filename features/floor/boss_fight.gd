@@ -162,6 +162,7 @@ func _place_boss() -> void:
 
 	boss = Boss.new(boss_id)
 	boss.prey = prey
+	boss.rotation.y = BossCatalog.of(boss_id).get("faces", 0.0)
 	boss.arena_center = global_position
 	boss.arena_radius = arena_radius
 	boss.ground = ground if ground.is_valid() else _flat_ground

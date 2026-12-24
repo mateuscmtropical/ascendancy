@@ -11,6 +11,8 @@ const VIEWS: Dictionary[String, Array] = {
 	"ambush": [0.3, Vector3(-6.4, 2.4, 6.2), Vector3(0.0, 0.8, 0.0)],
 	"wreck": [0.4, Vector3(-4.6, 2.1, 4.6), Vector3(0.0, 0.6, 0.0)],
 	"toll": [0.35, Vector3(3.2, 2.0, -9.5), Vector3(-0.4, 1.2, 0.0)],
+	"getaway": [0.35, Vector3(-6.2, 2.2, 8.4), Vector3(0.0, 1.0, 1.8)],
+	"broken": [0.35, Vector3(-6.2, 2.2, 7.0), Vector3(0.0, 0.8, 1.2)],
 	"splinter": [0.53, Vector3(-6.0, 2.0, 9.0), Vector3(0.0, 2.2, 0.0)],
 	"welcome": [0.6, Vector3(-19.0, 2.2, 13.0), Vector3(-12.5, 1.7, 0.0)],
 	"stand": [0.4, Vector3(-3.4, 2.1, 8.6), Vector3(0.0, 1.1, 1.0)],
@@ -21,9 +23,13 @@ const KINDS: Dictionary[String, RoadCalendar.Kind] = {
 	"stand": RoadCalendar.Kind.AMBUSH,
 	"toll": RoadCalendar.Kind.TOLL,
 	"splinter": RoadCalendar.Kind.SPLINTER,
+	"getaway": RoadCalendar.Kind.GETAWAY,
+	"broken": RoadCalendar.Kind.GETAWAY,
 }
 const LIVE_SECONDS: float = 6.0
 const HERO_AWAY: float = 24.0
+## A carroça roubada foge de quem ela vê: nestas cenas ele fica longe e atrás.
+const UNSEEN: float = -60.0
 
 var _life: RoadLife
 var _sky: DayNightCycle
@@ -51,7 +57,9 @@ func _photograph(scene: String) -> void:
 	var stage: Transform3D = _stage_of(scene, view[0])
 
 	_sky.time_scale = 0.0
-	_player.global_position = stage * Vector3(0.0, 0.0, HERO_AWAY)
+	_player.global_position = (
+		stage * Vector3(0.0, 0.0, UNSEEN if scene in ["getaway", "broken"] else HERO_AWAY)
+	)
 	_life.barrow.settle()
 	await _wait_until_settled()
 	_sky.time_scale = 1.0
@@ -59,6 +67,9 @@ func _photograph(scene: String) -> void:
 
 	if scene in ["peddlers", "pilgrims"]:
 		stage.origin = _nearest_company(stage.origin).people()[0].global_position
+
+	if scene in ["getaway", "broken"]:
+		stage = await _getaway_stage(scene == "broken")
 
 	_eye.look_at_from_position(_over(stage, view[1]), _over(stage, view[2]))
 	_eye.make_current()
@@ -134,6 +145,21 @@ func _meeting_stage(scene: String, share: float, day: float) -> Transform3D:
 			return _facing(met.spot, met.line.heading_at(met.travelled))
 
 	return Transform3D.IDENTITY
+
+
+## A carroça roubada onde ela já vai; com is_broken, um instante depois de perder a roda.
+func _getaway_stage(is_broken: bool) -> Transform3D:
+	var getaway: RoadGetaway
+
+	for meeting in _life.meetings():
+		getaway = meeting as RoadGetaway if meeting is RoadGetaway else getaway
+
+	if is_broken:
+		getaway.wheels[1].health = 0.0
+		getaway.wheels[1].broke.emit(getaway.wheels[1])
+		await get_tree().create_timer(0.9).timeout
+
+	return _facing(getaway.met.spot, getaway._forward())
 
 
 func _stand_stage(clock: float) -> Transform3D:

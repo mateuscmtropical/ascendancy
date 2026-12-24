@@ -55,6 +55,7 @@ var anchorfoot: Anchorfoot
 var spirewick: Spirewick
 ## O Grande Lago, com a barca e a ilha; também só no andar 1.
 var drowned_link: DrownedLink
+var roc_country: RocCountry
 ## As garças que levam a um segredo, de noite.
 var heron_trails: HeronTrails
 ## Os postos de vigia; o do norte é o do capitão da missão dos três fogos.
@@ -123,6 +124,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_glasshaven()
 	_open_spirewick()
 	_open_lake()
+	_open_link_towers()
 	_open_posts()
 	_open_creatures(world_seed)
 	_open_camps()
@@ -332,6 +334,13 @@ func _open_lake() -> void:
 		add_child(drowned_link)
 		heron_trails = HeronTrails.new(streamer.terrain.height_at, day_night, player)
 		add_child(heron_trails)
+
+
+## As elo-torres e a Tower Roc, só no andar do Grande Lago.
+func _open_link_towers() -> void:
+	if DrownedLink.is_on(streamer.terrain):
+		roc_country = RocCountry.new(day_night, player)
+		add_child(roc_country)
 
 
 func _open_spirewick() -> void:
