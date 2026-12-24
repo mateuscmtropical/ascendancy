@@ -98,6 +98,16 @@ func test_contact_shadows_start_on_and_turn_off_in_the_menu() -> void:
 	assert_true(ContactShadow.is_on())
 
 
+func test_sun_rays_start_on_and_turn_off_in_the_menu() -> void:
+	assert_eq(GameSettings.DEFAULT_OPTION[GameSettings.Setting.SUN_SHAFTS], 1)
+
+	GameSettings.choose(GameSettings.Setting.SUN_SHAFTS, 0)
+	assert_false(SunShafts.is_on())
+
+	GameSettings.choose(GameSettings.Setting.SUN_SHAFTS, 1)
+	assert_true(SunShafts.is_on())
+
+
 func test_motion_effects_start_off_and_keep_the_choice() -> void:
 	for setting in MOTION_EFFECTS:
 		assert_has(GameSettings.settings_in(GameSettings.Section.GRAPHICS), setting)
