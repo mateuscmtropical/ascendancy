@@ -62,7 +62,7 @@ python tools_src/build_hub_scene.py
 $G --headless --audio-driver Dummy --path . --import
 $G --headless --audio-driver Dummy --path . -s tools_src/bake_hub_navmesh.gd
 # testes
-timeout 300 $G --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+timeout 300 $G --headless --render-thread safe --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
 # print: câmeras <Tipo><Vista>, Tipo = Smith Armor Magic Tailor Tavern Alchemy General Guild Library School Seminary,
 # Vista = Front Door Inside Left Right Back Out
 bash tools_src/shot.sh res://tests/shots/shop_shots.tscn <saida.png> GuildInside --character=male --hide-ui
