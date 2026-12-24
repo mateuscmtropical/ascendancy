@@ -71,6 +71,8 @@ const SPRING: float = 7.5
 const BACK: Vector4 = Vector4(48.0, 88.0, 34.0, 40.0)
 const BACK_TOP: float = 36.0
 const RUGGED: float = 1.7
+## Metros sem bando além do pé do monte e da beira da lagoa.
+const QUIET: float = 25.0
 const RUGGED_FREQUENCY: float = 1.0 / 46.0
 ## Os caminhos de terra: da estrada à praça, a volta da vila, a descida ao píer e o outro lado.
 const PATHS: Array[Array] = [
@@ -232,6 +234,20 @@ static func is_kept(x: float, z: float, margin: float) -> bool:
 		or _along(spot, BROOK).x < 8.0 + margin
 		or _to_shore(spot, 0.0) < 4.0 + margin
 		or path_share(x, z) > 0.0
+	)
+
+
+## A vila, o monte inteiro, a praia e o outro lado da ponte: nenhum bando mora ali.
+static func is_lived_in(x: float, z: float) -> bool:
+	var spot: Vector2 = to_local(x, z)
+
+	return (
+		is_near(x, z)
+		and (
+			spot.length() < FOOT + QUIET
+			or spot.distance_to(BLUFF) < BLUFF_RADIUS.y
+			or _to_shore(spot, 0.0) < QUIET
+		)
 	)
 
 

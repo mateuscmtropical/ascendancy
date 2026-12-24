@@ -165,6 +165,12 @@ func test_no_band_and_no_tree_in_the_village() -> void:
 
 		assert_true(HoldfastGround.is_kept(there.x, there.y, 0.0), str(spot))
 
+	# Da ponte e do píer ninguém acorda bicho (a foto de 24/12 tinha dois).
+	for spot: Vector2 in [Vector2(96.0, 17.0), Vector2(150.0, 40.0), Vector2(118.0, -118.0)]:
+		var there: Vector2 = HoldfastGround.TREE + spot
+
+		assert_true(HoldfastGround.is_lived_in(there.x, there.y), str(spot))
+
 	assert_false(HoldfastGround.is_kept(HoldfastGround.TREE.x - 200.0, HoldfastGround.TREE.y, 0.0))
 
 

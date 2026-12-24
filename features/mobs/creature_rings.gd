@@ -196,7 +196,7 @@ func _is_free(site: Site) -> bool:
 
 	return not (
 		AnchorGround.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
-		or HoldfastGround.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
+		or HoldfastGround.is_lived_in(site.spot.x, site.spot.z)
 		or WaysidePlan.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
 	)
 
