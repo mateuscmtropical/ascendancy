@@ -245,6 +245,23 @@ func test_whoever_crosses_without_paying_fights_and_wins_the_strongbox() -> void
 	assert_eq(_bag.coins, RoadToll.STRONGBOX_COINS)
 
 
+## A missão The Toll: vencidos dois, ninguém mais cobra; sobram os mourões, também noutra sessão.
+func test_two_beaten_tolls_free_the_roads() -> void:
+	var met: RoadCalendar.Meeting = _find(RoadCalendar.Kind.TOLL)
+	var again: RoadCalendar
+
+	_life.calendar.tolls_beaten = RoadCalendar.TOLLS_TO_BREAK - 1
+	_life._keep(RoadCalendar.PAID)
+	assert_false(_life.calendar.are_tolls_broken(), "pagar não conta")
+	_life._keep(RoadCalendar.BEATEN)
+	assert_true(_life.calendar.are_tolls_broken())
+	assert_null(_wake(met), "sem bandidos nem vara")
+	assert_eq(_life.wrecks().size(), 1, "só os mourões")
+	again = RoadCalendar.new(RoadLine.all_of(_trails), _life.ground)
+	RoadLedger.load_into(again, _clock, DAY_SECONDS)
+	assert_true(again.are_tolls_broken())
+
+
 func test_the_splinter_falls_calls_linkmites_and_gives_its_iron() -> void:
 	var splinter: RoadSplinter = _wake(_find(RoadCalendar.Kind.SPLINTER)) as RoadSplinter
 

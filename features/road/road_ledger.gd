@@ -8,6 +8,7 @@ extends RefCounted
 const SECTION: String = "roads"
 const OUTCOMES: String = "outcomes"
 const CLOCK: String = "clock"
+const TOLLS: String = "tolls"
 
 
 ## clock: a hora do mundo agora.
@@ -17,6 +18,7 @@ static func save(calendar: RoadCalendar, clock: float) -> void:
 	file.load(BossLedger.path)
 	file.set_value(SECTION, OUTCOMES, calendar.fresh_outcomes(clock))
 	file.set_value(SECTION, CLOCK, calendar.clock_of(clock))
+	file.set_value(SECTION, TOLLS, calendar.tolls_beaten)
 
 	# Sem disco o jogo segue igual; só a lembrança se perde.
 	if file.save(BossLedger.path) != OK:
@@ -32,5 +34,6 @@ static func load_into(calendar: RoadCalendar, clock: float, day_seconds: float) 
 		return
 
 	last = file.get_value(SECTION, CLOCK)
+	calendar.tolls_beaten = file.get_value(SECTION, TOLLS, 0)
 	calendar.outcomes.assign(file.get_value(SECTION, OUTCOMES, {}))
 	calendar.days_before = maxf(ceilf((last - clock) / day_seconds), 0.0) * day_seconds

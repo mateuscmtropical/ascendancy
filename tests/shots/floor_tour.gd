@@ -2,9 +2,9 @@ extends Node3D
 ## Voo de conferência do andar inteiro dentro do jogo de verdade (vila, relevo, bichos e gente):
 ## para em cada ponto pedido, espera o mundo carregar e grava um print. Argumentos (depois de --):
 ## --shot-out=<png> --stops=<nome:x,z,altura,alvo x,alvo z,altura do alvo;...> (metros do mundo,
-## alturas acima do chão) [--time=<0 a 1>] [--wait=<segundos em cada parada>]. O herói fica
-## escondido embaixo da câmera: é por ele que bicho e gente acordam. Sai <png>_<nome>.png de cada
-## uma.
+## alturas acima do chão; com --heights=world, do mundo) [--time=<0 a 1>]
+## [--wait=<segundos em cada parada>] [--rain=<0 a 1>]. O herói fica escondido
+## embaixo da câmera: é por ele que bicho e gente acordam. Sai <png>_<nome>.png de cada uma.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const DEFAULT_WAIT: float = 3.0
@@ -34,6 +34,11 @@ func _ready() -> void:
 func _run() -> void:
 	var output: String = _argument("--shot-out=", "user://tour.png").trim_suffix(".png")
 
+	var rain: float = float(_argument("--rain=", "0"))
+
+	if rain > 0.0:
+		_hub._world.storm.gather(rain)
+
 	for stop in _argument("--stops=", "").split(";", false):
 		var parts: PackedStringArray = stop.split(":")
 
@@ -51,6 +56,9 @@ func _visit(numbers: PackedFloat64Array, path: String) -> void:
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	player.hide()
 	player.global_position = _above_ground(numbers[0], numbers[1], 0.2)
+
+	if _argument("--heights=", "ground") == "world":
+		player.global_position = eye + Vector3.DOWN * 1.8
 
 	await get_tree().process_frame
 
@@ -89,6 +97,9 @@ func _visit(numbers: PackedFloat64Array, path: String) -> void:
 
 func _above_ground(x: float, z: float, height: float) -> Vector3:
 	var terrain: WildsTerrain = (_hub.get_node("WildsStreamer") as WildsStreamer).terrain
+
+	if _argument("--heights=", "ground") == "world":
+		return Vector3(x, height, z)
 
 	return Vector3(x, terrain.height_at(x, z) + height, z)
 

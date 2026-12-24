@@ -49,6 +49,8 @@ var body: BarrowBody = BarrowBody.new()
 var basket: BarrowBasket = BarrowBasket.new()
 var fair: BarrowFair = BarrowFair.new()
 var raid: BarrowRaid = BarrowRaid.new()
+var rhyme: BarrowRhyme = BarrowRhyme.new()
+var door: BarrowDoor = BarrowDoor.new(rhyme)
 
 ## Pata e passo -> a sola plantada, dos passos em curso.
 var _planted: Dictionary[Vector2i, Transform3D] = {}
@@ -69,6 +71,7 @@ func _init(trails: WildsTrails, day_seconds: float) -> void:
 	body.hull.add_child(BarrowFair.tree())
 	body.hull.add_child(BarrowGreens.new())
 	body.hull.add_child(fair)
+	body.hull.add_child(door)
 	fair.harden(body.hull)
 	body.hull.struck.connect(feel_blow)
 	raid.hull = body.hull
@@ -78,6 +81,7 @@ func _init(trails: WildsTrails, day_seconds: float) -> void:
 func _ready() -> void:
 	raid.prey = listener
 	add_child(BarrowHalts.new(self))
+	add_child(rhyme)
 	settle()
 
 
@@ -131,6 +135,7 @@ func _move(delta: float) -> void:
 
 	body.pose(_stand_at(moment.travelled), moment, pace, _sole_at)
 	body.live(delta, moment, here, _is_night())
+	door.is_asleep = moment.halt >= 0 and moment.sit >= 1.0 and _is_night()
 	foot = body.hull.global_transform * BarrowBasket.TOP
 	basket.follow(
 		delta,
