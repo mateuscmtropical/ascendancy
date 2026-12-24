@@ -3,11 +3,11 @@ extends RefCounted
 ## toca no ArtBook, que puxa o jogo inteiro: num script solto os autoloads não existem.
 
 const SKIN: String = "res://art/creatures/%s/%s.glb"
-## Poses de cada esqueleto: o do chefe e as curtas.
+## Poses de cada esqueleto: as do chefe, as curtas e as do arqueiro.
 const SOURCES: Dictionary[String, Array] = {
 	"wolf": ["res://features/floor/moves/frostmane_clips.gd", SmallClips.WOLF],
 	"boar": ["res://features/floor/moves/ironhide_clips.gd", SmallClips.BOAR],
-	"goblin": ["res://features/floor/moves/king_clips.gd", SmallClips.GOBLIN],
+	"goblin": ["res://features/floor/moves/king_clips.gd", SmallClips.GOBLIN, ArcherClips.GOBLIN],
 	"slime": ["res://features/floor/moves/mire_clips.gd", SmallClips.SLIME],
 }
 
@@ -25,12 +25,15 @@ const BOOKS: Array[Dictionary] = [
 ## Os clipes usados do esqueleto kind.
 static func bake(kind: String) -> AnimationLibrary:
 	var moves: GDScript = load(SOURCES[kind][0])
-	var poses: Dictionary = moves.clips().merged(SOURCES[kind][1])
+	var poses: Dictionary = moves.clips()
 	var used: Dictionary = {}
 	var model: Node = (load(SKIN % [kind, kind]) as PackedScene).instantiate()
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	var library: AnimationLibrary = AnimationLibrary.new()
+
+	for more: Dictionary in SOURCES[kind].slice(1):
+		poses = poses.merged(more)
 
 	for clip: StringName in clips_used(kind):
 		if poses.has(clip):
