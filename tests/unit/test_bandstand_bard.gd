@@ -2,6 +2,7 @@ extends GutTest
 ## Pedidos do dono (07/12) na praça de verdade: a musicista do coreto tem alaúde nos braços e a
 ## música sai dela, e as primeiras missões têm quem as peça, com os javalis do fazendeiro por perto.
 
+const AWAY: Array[String] = ["aboard", "farm", "spire", "post", "well", "gate", "kite"]
 const HUB_SCENE: PackedScene = preload("res://features/hub/hub.tscn")
 const LONG_STEP: float = 10.0
 ## Do portão do fazendeiro até os javalis: menos de um minuto de trote.
@@ -104,8 +105,10 @@ func test_every_first_quest_has_its_giver_standing_in_town() -> void:
 	assert_eq(asked, QuestCatalog.QUESTS.keys())
 
 	for giver: QuestGiver in givers:
-		# A guardiã da Old Barrow anda com ela.
-		if QuestCatalog.QUESTS[giver.quest].has("aboard"):
+		var quest: Dictionary = QuestCatalog.QUESTS[giver.quest]
+
+		# Estes moram longe: a bordo da Old Barrow, em Westfold, em Spirewick, no posto do norte e em Eastwater.
+		if AWAY.any(func(home: String) -> bool: return quest.has(home)):
 			continue
 
 		var spot: Vector2 = Vector2(giver.global_position.x, giver.global_position.z)

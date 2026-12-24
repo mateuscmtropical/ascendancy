@@ -1,11 +1,10 @@
 class_name ItemCatalog
-## Os itens que existem no andar 1: o nome, a aba do inventário, a raridade (1 a 5 estrelas, a cor
-## do cartão como no Genshin), o modelo que vira o ícone, o texto do painel e o valor em moedas
-## (o preço na loja; a loja paga SELL_SHARE dele na venda, como o NPC do Ragnarok). Os consumíveis
-## dizem quanto devolvem de cada barra; o que se veste ou se empunha traz os status (stats). Na
-## roupa, a defesa vem das estrelas, não do tipo da peça: a da loja é a do tipo comprado (alfaiate
-## 1 estrela, armeiro 3), e a que cai de bicho sai sorteada (GearRoll). Textos em inglês.
-## Porquês dos números em docs/review/economia_referencias.md e equipamento_referencias.md.
+## Os itens do andar 1: nome, aba, raridade (1 a 5 estrelas, a cor do cartão como no Genshin), o
+## modelo que vira o ícone, o texto (em inglês) e o preço em moedas (a loja paga SELL_SHARE dele,
+## como o NPC do Ragnarok). Os consumíveis dizem o que devolvem de cada barra; o que se veste ou
+## empunha traz os status (stats). Na roupa, a defesa vem das estrelas, não do tipo: a da loja é a
+## do tipo comprado (alfaiate 1 estrela, armeiro 3), e a que cai de bicho sai sorteada (GearRoll).
+## Porquês em docs/review/economia_referencias.md e equipamento_referencias.md.
 
 enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL }
 ## Onde o item se equipa: a espada na mão principal, o escudo na outra e uma peça de roupa em
@@ -281,6 +280,16 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 50,
 		"model": "res://art/items/goblin_charm.glb",
 		"text": "A fang and a green stone on a cord. Goblins wear it to war, far from the village.",
+	},
+	&"chain_iron":
+	{
+		"name": "Chain Iron",
+		"type": "Material",
+		"tab": Tab.MATERIALS,
+		"rarity": 4,
+		"value": 70,
+		"model": "res://art/road/splinter.gltf",
+		"text": "A splinter of the great chain, still warm. Linkmites love it.",
 	},
 	&"bread":
 	{

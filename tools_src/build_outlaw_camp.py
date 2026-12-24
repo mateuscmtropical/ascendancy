@@ -22,7 +22,7 @@ import outlaw_fort as fort  # noqa: E402
 import outlaw_camp_rocks as rocks  # noqa: E402
 from build_town_houses import srgb  # noqa: E402
 from outlaw_camp_gear import HIDES, SIDES  # noqa: E402
-from outlaw_camp_goods import BROWN_WOOD, CLOTHS, DARK_WOOD, GREY_WOOD, IRON, at, barrel, cloth_tint, crate, ragged_banner, ring, sack, skull  # noqa: E402
+from outlaw_camp_goods import BROWN_WOOD, CLOTHS, DARK_WOOD, GREY_WOOD, IRON, at, barrel, cloth_tint, crate, ragged_banner, ring, sack, skull, tilted  # noqa: E402
 from outlaw_camp_kit import OUTPUT_DIR, Model, hex_mix  # noqa: E402
 
 CLAY, PALE_CLAY, STRAW, OLD_STRAW = (srgb(value) for value in ("C98A5C", "E0B184", "E4D6DC", "A89CA0"))
@@ -70,9 +70,12 @@ def daub_wall(m: Model, start: tuple, end: tuple, height: float, bare: tuple = (
     cells = [(column, row) for row in range(rows) for column in range(columns) if is_covered(column, row)]
     faces = [[corner, corner + 1, corner + columns + 2, corner + columns + 1] for column, row in cells for corner in [row * (columns + 1) + column]]
 
-    for face in SIDES:
-        points = [spot(face, column, row) for row in range(rows + 1) for column in range(columns + 1)]
-        m.add("daub", points, faces if face < 0.0 else [quad[::-1] for quad in faces], clay, smooth=80.0)
+    # One closed slab, rim and all: as two loose sheets the normals of the inner one came out backwards and it was not drawn.
+    points = [spot(face, column, row) for face in SIDES for row in range(rows + 1) for column in range(columns + 1)]
+    back = len(points) // 2
+    edges = {(quad[index], quad[(index + 1) % 4]) for quad in faces for index in range(4)}
+    rim = [[one, other, other + back, one + back] for one, other in sorted(edges) if (other, one) not in edges]
+    m.add("daub", points, faces + [[corner + back for corner in quad[::-1]] for quad in faces] + [quad[::-1] for quad in rim], clay, smooth=80.0)
 
     for low_u, high_u, low_v, high_v in bare:
         for step in range(int((high_u - low_u) * length / 0.26) + 1):
@@ -84,7 +87,7 @@ def daub_wall(m: Model, start: tuple, end: tuple, height: float, bare: tuple = (
             m.log(first + along * length * low_u + lift, first + along * length * high_u + lift, 0.024, GREY_WOOD, 0.9, 5)
 
 
-def rancho(m: Model) -> None:
+def rancho(m: Model, has_door: bool = True) -> None:
     """Drovers' shelter of clay and straw, 9.4 x 6 m: a closed room on the left, an open shed full of loot on the right."""
     wall, eave, ridge = 2.5, 2.25, 4.5
     daub_wall(m, (-4.2, -1.1), (-2.75, -1.1), wall, ((0.1, 0.75, 0.35, 0.85),))
@@ -110,12 +113,13 @@ def rancho(m: Model) -> None:
     for side in SIDES:
         m.hull("daub", [(side * 4.2 + thick, y, z) for thick in (-0.06, 0.06) for y, z in ((-1.1, wall), (2.3, wall), (0.0, ridge - 0.25))], CLAY)
 
-    with at(m, -2.7, -1.12, 0.0, -28.0):  # porta de tábuas entreaberta
-        for step in range(5):
-            m.plank((0.11 + step * 0.21, 0.0, 0.04), (0.11 + step * 0.21, 0.0, 2.02), 0.2, 0.05, m.tone(DARK_WOOD, 0.2), (0.0, 1.0, 0.0))
+    if has_door:
+        with at(m, -2.7, -1.12, 0.0, -28.0):  # porta de tábuas entreaberta
+            for step in range(5):
+                m.plank((0.11 + step * 0.21, 0.0, 0.04), (0.11 + step * 0.21, 0.0, 2.02), 0.2, 0.05, m.tone(DARK_WOOD, 0.2), (0.0, 1.0, 0.0))
 
-        for height in (0.4, 1.6):
-            m.plank((0.02, -0.05, height), (1.05, -0.05, height), 0.12, 0.04, GREY_WOOD, (0.0, 1.0, 0.0))
+            for height in (0.4, 1.6):
+                m.plank((0.02, -0.05, height), (1.05, -0.05, height), 0.12, 0.04, GREY_WOOD, (0.0, 1.0, 0.0))
 
     skull(m, -0.7, -1.32, 2.0, 0.85)
     crate(m, 1.2, 1.5, 0.0, (0.9, 0.8, 0.75), 8.0)
@@ -136,6 +140,78 @@ def rancho(m: Model) -> None:
         m.box_collider(low, high)
 
     m.collider([(x, y, z) for x in (-4.9, 4.9) for y, z in ((-3.3, eave), (0.0, ridge + 0.2), (3.0, eave + 0.2), (-3.2, eave + 0.2))], "Roof")
+
+
+def lodge(m: Model) -> None:
+    """The rancho the leader of a camp keeps for himself: the same shelter with the doorway open for camp_door, his banner
+    and trophies outside, and a room with a bed of hides, a table and what he keeps."""
+    rancho(m, False)
+    m.log((-2.86, -1.24, 0.0), (-2.86, -1.24, 2.3), 0.09, DARK_WOOD, 0.95, 7, bend=0.004)
+    m.log((-1.54, -1.24, 0.0), (-1.54, -1.24, 2.3), 0.09, DARK_WOOD, 0.95, 7, bend=0.004)
+    m.box("wood", (-2.2, -1.12, 2.29), (1.5, 0.3, 0.34), DARK_WOOD, 0.0, 0.02)
+    skull(m, -2.2, -1.42, 2.42, 1.3)
+    ragged_banner(m, (-4.15, -1.36, 2.35), 0.95, 1.7, CLOTHS[0])
+
+    for x, height in ((-1.35, 0.9), (-1.1, 0.55)):  # escudos tomados, encostados na parede
+        with at(m, x, -1.38, height, 0.0, tilted(80.0, "X")):
+            m.lathe("wood", (0.0, 0.0, 0.0), [(0.36, 0.0), (0.38, 0.03), (0.26, 0.08), (0.1, 0.11)], 16, CLOTHS[3 if height > 0.6 else 4])
+            m.lathe("iron", (0.0, 0.0, 0.08), [(0.11, 0.0), (0.09, 0.06), (0.04, 0.09)], 10, IRON)
+
+    for step in range(11):  # o assoalho e a pele no meio dele
+        m.plank((-4.08, -0.96 + step * 0.316, 0.015), (0.08, -0.96 + step * 0.316, 0.015), 0.306, 0.07, m.tone(GREY_WOOD, 0.16))
+
+    m.sheet("hide", lambda u, v: (-2.5 + u * 1.5 + 0.12 * math.sin(v * 9.0), -0.7 + v * 1.5 + 0.1 * math.sin(u * 8.0), 0.075), 8, 8, cloth_tint(HIDES), 0.02)
+    m.box("wood", (-3.35, 1.2, 0.2), (1.2, 1.9, 0.3), BROWN_WOOD, 0.0, 0.02)  # a cama
+    m.sheet("hide", lambda u, v: (-3.98 + u * 1.28, 2.1 - v * 1.86, 0.42 + 0.05 * math.sin(u * 7.0 + v * 5.0)), 8, 10, cloth_tint(HIDES), 0.09)
+    m.blob("hide", (-3.35, 1.9, 0.53), (0.42, 0.2, 0.13), CLOTHS[0], 0.1)
+
+    for x, y in ((-0.55, -0.35), (-0.1, -0.35), (-0.55, 0.15), (-0.1, 0.15)):  # a mesa
+        m.log((x - 0.1, y, 0.0), (x - 0.1, y, 0.72), 0.05, BROWN_WOOD, 0.95, 6)
+
+    m.box("wood", (-0.42, -0.1, 0.76), (0.78, 0.8, 0.07), GREY_WOOD, 0.0, 0.015)
+    m.lathe("iron", (-0.6, 0.12, 0.8), [(0.1, 0.0), (0.1, 0.02), (0.02, 0.03), (0.02, 0.12)], 10, IRON)
+    m.lathe("ember", (-0.6, 0.12, 0.92), [(0.03, 0.0), (0.025, 0.06), (0.005, 0.12)], 7, srgb("FFC46A"))
+    m.lathe("iron", (-0.3, -0.25, 0.8), [(0.05, 0.0), (0.03, 0.05), (0.06, 0.14), (0.055, 0.14), (0.02, 0.06)], 10, srgb("D9A441"))
+    sack(m, -3.75, -0.62, 0.0, 0.3)
+
+    for low, high in (((-3.98, 0.24, 0.0), (-2.72, 2.12, 0.5)), ((-0.82, -0.5, 0.0), (0.0, 0.3, 0.8))):
+        m.box_collider(low, high)
+
+
+def camp_door(m: Model) -> None:
+    """A door leaf, 1.1 x 2.1 m, hinged on the origin and running along +X: boards, two straps, a big lock and a ring."""
+    for step in range(5):
+        m.plank((0.12 + step * 0.215, 0.0, 0.03), (0.12 + step * 0.215, 0.0, 2.1), 0.212, 0.06, m.tone(DARK_WOOD, 0.2), (0.0, 1.0, 0.0))
+
+    for height in (0.42, 1.68):
+        m.box("iron", (0.54, -0.042, height), (1.06, 0.022, 0.1), IRON)
+        m.plank((0.03, 0.05, height), (1.07, 0.05, height), 0.14, 0.05, m.tone(BROWN_WOOD, 0.1), (0.0, 1.0, 0.0))
+
+        for step in range(4):
+            m.lathe("iron", (0.14 + step * 0.27, -0.05, height), [(0.024, 0.0), (0.018, 0.014), (0.004, 0.02)], 7, IRON, tilted(90.0, "X"))
+
+    m.plank((0.08, 0.05, 0.5), (1.02, 0.05, 1.6), 0.13, 0.045, m.tone(BROWN_WOOD, 0.1), (0.0, 1.0, 0.0))
+    m.box("iron", (0.95, -0.055, 1.02), (0.17, 0.05, 0.25), IRON, 0.0, 0.012)
+    m.box("iron", (0.95, -0.084, 1.0), (0.028, 0.012, 0.07), srgb("17140F"))
+    m.tube("iron", ring((0.95, -0.1, 1.26), 0.065, 12, "Y"), [0.012] * 13, 6, IRON)
+    m.box_collider((0.0, -0.07, 0.0), (1.1, 0.07, 2.1))
+
+
+def camp_key(m: Model) -> None:
+    """The key of the leader's house, 0.24 m, lying along X: a skull-shaped bow, a collared shank and three teeth."""
+    brass = srgb("B98A3A")
+    m.tube("iron", ring((-0.075, 0.0, 0.0), 0.036, 14, "Y"), [0.0085] * 15, 8, brass)
+
+    for z in (-0.013, 0.013):
+        m.blob("iron", (-0.082, 0.0, z), (0.009, 0.006, 0.009), srgb("5A3F1C"), 0.0, 1)
+
+    m.tube("iron", [(-0.04, 0.0, 0.0), (0.12, 0.0, 0.0)], [0.0085, 0.0075], 9, brass)
+
+    for x, radius in ((-0.035, 0.015), (-0.018, 0.012), (0.105, 0.011)):
+        m.lathe("iron", (x, 0.0, 0.0), [(radius * 0.7, -0.005), (radius, 0.0), (radius * 0.7, 0.005)], 10, brass, tilted(90.0, "Y"))
+
+    for x, drop in ((0.075, 0.034), (0.09, 0.024), (0.112, 0.038)):
+        m.box("iron", (x, 0.0, -drop / 2.0 - 0.004), (0.01, 0.008, drop), brass)
 
 
 def watch_tower(m: Model) -> None:
@@ -226,7 +302,7 @@ def stakes(m: Model) -> None:
     m.collider([(x, y, z) for x in (-1.6, 1.6) for y, z in ((0.7, 0.0), (-0.2, 0.0), (-0.95, 1.4), (0.2, 0.7))])
 
 
-MODELS = {**rocks.MODELS, **gear.MODELS, **clutter.MODELS, **fort.MODELS, "rancho": rancho, "watch_tower": watch_tower, "gate": gate, "palisade": palisade, "stakes": stakes}
+MODELS = {**rocks.MODELS, **gear.MODELS, **clutter.MODELS, **fort.MODELS, "rancho": rancho, "lodge": lodge, "camp_door": camp_door, "camp_key": camp_key, "watch_tower": watch_tower, "gate": gate, "palisade": palisade, "stakes": stakes}
 
 
 def preview(path: Path, model_name: str) -> None:
