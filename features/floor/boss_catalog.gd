@@ -62,6 +62,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": KingMoves.SOUNDS,
 		"pause": Vector2(0.6, 1.2),
+		"chain": {1: 2, 2: 3},
 		"faces": PI,
 		"rise_turns": 1.3,
 		"moves": KingMoves.MOVES,
@@ -114,7 +115,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Mire, the Devouring Slime",
 		"level": 8,
-		"health": 1600.0,
+		"health": 2300.0,
 		"xp": 1300.0,
 		"species": Creature.Species.SLIME_BRUTE,
 		"trappings": "res://art/bosses/trappings_mire_slime.glb",

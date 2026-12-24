@@ -341,3 +341,25 @@ static func _capsule() -> CollisionShape3D:
 	shape.position = Vector3.UP * 0.85
 
 	return shape
+
+
+func test_ticks_hang_from_her_belly_while_she_walks_and_drop_on_who_goes_under() -> void:
+	var tick: Creature
+	var mind: ShelltickTactics
+	var hull: Transform3D
+
+	_clock = START + 260.0
+	_come_near()
+	_barrow._physics_process(TICK)
+	assert_not_null(_barrow.ticks.riders, "ela pegou os do trecho")
+	tick = _barrow.ticks.riders.ticks()[0]
+	mind = tick.tactics as ShelltickTactics
+	_barrow.ticks.riders._physics_process(TICK)
+	hull = _barrow.body.hull.global_transform
+	assert_almost_eq(
+		tick.global_position.distance_to(hull * BarrowTicks.SEATS[0] * Vector3(1, 0, 1)), 0.0, 0.3
+	)
+	assert_gt(mind.perch, ShelltickTactics.CEILING.x, "alto o bastante para se passar embaixo")
+	_rider.global_position = tick.global_position + Vector3(0.8, 0.0, 0.0)
+	await wait_seconds(0.3)
+	assert_eq(mind.step, ShelltickTactics.Step.DROP)

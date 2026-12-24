@@ -416,6 +416,7 @@ func _hatch_one(site: Site) -> void:
 	creature = _spawn_one(site, site.unborn)
 	site.members.append(creature)
 	creature.group = _band_with(creature, site)
+	TickRiders.infest(creature)
 
 
 ## O bando em que creature entra: o do lugar dela ou o da sala, de vários cercados.

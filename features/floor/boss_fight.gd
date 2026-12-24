@@ -170,6 +170,7 @@ func _place_boss() -> void:
 	boss.phase_changed.connect(_on_phase_changed)
 	add_child(boss)
 	_hazards.watch(boss)
+	_guards.boss = boss
 	get_tree().call_group(FallingLoad.GROUP, &"restore")
 	_stage = Stage.WAITING
 	placed.emit(boss)

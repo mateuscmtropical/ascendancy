@@ -51,6 +51,8 @@ var arena_radius: float = 0.0
 ## O acerto de agora sai da mão dele e se apara com o escudo na hora (TimelyDefence); o que pega em
 ## volta inteira, não.
 var is_deflectable: bool = false
+## Correndo por baixo do herói (BogDive): os corpos não se empurram.
+var is_sunk: bool = false
 
 var _info: Dictionary = {}
 var _state: State = State.WAITING
@@ -136,7 +138,10 @@ func _physics_process(delta: float) -> void:
 	act.call(delta)
 	_body.follow(delta, vitals.share(Vitals.Pool.HEALTH), _ground_speed, _info["speed"].x)
 	_ground_speed = 0.0
-	_keep_apart()
+
+	if not is_sunk:
+		_keep_apart()
+
 	BossSteps.hold_in(self, arena_center, arena_radius)
 	_stick_to_ground()
 
@@ -208,6 +213,11 @@ func strike_reach() -> float:
 		return VOW_BLAST.z
 
 	return BossStrike.reach_of(_next_strike(), _move, _clock)
+
+
+## O próximo acerto se apara com o escudo na hora (TimelyDefence).
+func is_next_deflectable() -> bool:
+	return _state == State.MOVE and seconds_to_strike() < INF and _next_strike().w < 360.0
 
 
 func is_winding_up() -> bool:

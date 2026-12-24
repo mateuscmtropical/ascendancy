@@ -3,8 +3,10 @@ extends ArmorTactics
 ## O Shelltick, o carrapato de casco: espera grudado no teto; quem passa embaixo ouve o estalo, vê o
 ## anel no chão e tem meio segundo para sair. No chão ele anda devagar e salta. Se acerta, gruda nas
 ## costas e suga: rolar solta e o deixa atordoado. Cheio, cai sozinho, lento, com o saco à mostra,
-## e o golpe dói três vezes mais. Referências: os bichos que se agarram em Dragon's Dogma 2, os
-## sanguessugas de Blighttown (Dark Souls), a emboscada do teto de Resident Evil. Números do Claude.
+## e o golpe dói três vezes mais; morto com o saco cheio, estoura, e o cheiro chama os lobos.
+## Agarrado na Old Barrow e no gado (TickRiders). Referências: os bichos que se agarram em Dragon's
+## Dogma 2, os sanguessugas de Blighttown (Dark Souls), a emboscada do teto de Resident Evil.
+## Números do Claude.
 
 enum Step { HANG, DROP, WALK, CROUCH, LEAP, LATCH, FULL }
 
@@ -32,6 +34,10 @@ const SPARES: float = 0.08
 const SHAKEN_SECONDS: float = 2.6
 const FULL_SECONDS: float = 9.0
 const FULL_PACE: float = 0.35
+## O sangue que estoura à morte, até onde o cheiro vai e quem vem por ele.
+const BURSTS_FROM: float = 0.4
+const SCENT: float = 60.0
+const SMELLS_BLOOD: Array[Creature.Species] = [Creature.Species.WOLF]
 
 var step: Step = Step.HANG
 ## A altura do teto acima do chão dele; 0: não há teto, já está no chão.
@@ -64,6 +70,9 @@ func _init() -> void:
 
 func hunt_of(creature: Creature, usual: Callable) -> Callable:
 	_usual = usual
+
+	if not creature.died.is_connected(_burst):
+		creature.died.connect(_burst)
 
 	return _go.bind(creature)
 
@@ -129,6 +138,13 @@ func _drop(_delta: float, creature: Creature) -> void:
 	FallDust.burst(creature.get_parent(), creature.global_position, 0.8)
 	step = Step.WALK
 	_wait = 1.2
+
+	# O do gado caiu cheio: não tem onde pôr mais, foge.
+	if blood >= 1.0:
+		step = Step.FULL
+		_left = FULL_SECONDS
+
+		return
 
 	if creature._distance_to_prey() < LANDS_ON:
 		_hold_on(creature)
@@ -222,6 +238,24 @@ func _full(delta: float, creature: Creature) -> void:
 
 	if _left <= 0.0:
 		step = Step.WALK
+
+
+## Morto com sangue no saco, ele estoura, e os lobos de perto vêm atrás do cheiro.
+func _burst(creature: Creature) -> void:
+	if blood < BURSTS_FROM:
+		return
+
+	FallDust.burst(creature.get_parent(), creature.global_position, 1.4)
+
+	for node in creature.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+		var wolf: Creature = node as Creature
+
+		if (
+			wolf != null
+			and wolf.species in SMELLS_BLOOD
+			and wolf.global_position.distance_to(creature.global_position) < SCENT
+		):
+			wolf.alert()
 
 
 static func _is_rolling(prey: Node3D) -> bool:

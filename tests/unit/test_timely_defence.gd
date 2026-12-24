@@ -51,7 +51,9 @@ func test_a_shield_held_from_before_works_as_ever() -> void:
 	await wait_seconds(0.6)
 	_boss._land(Vector4(0.0, 40.0, 3.5, 150.0), false)
 	assert_lt(_combat.vitals.value(Vitals.Pool.HEALTH), full)
-	assert_gt(_combat.vitals.value(Vitals.Pool.HEALTH), full - 20.0, "o escudo segurou a maior parte")
+	assert_gt(
+		_combat.vitals.value(Vitals.Pool.HEALTH), full - 20.0, "o escudo segurou a maior parte"
+	)
 	assert_eq(TimelyDefence.scale_of(_player), 1.0)
 
 

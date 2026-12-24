@@ -51,6 +51,7 @@ var fair: BarrowFair = BarrowFair.new()
 var raid: BarrowRaid = BarrowRaid.new()
 var rhyme: BarrowRhyme = BarrowRhyme.new()
 var door: BarrowDoor = BarrowDoor.new(rhyme)
+var ticks: BarrowTicks = BarrowTicks.new()
 
 ## Pata e passo -> a sola plantada, dos passos em curso.
 var _planted: Dictionary[Vector2i, Transform3D] = {}
@@ -82,6 +83,11 @@ func _ready() -> void:
 	raid.prey = listener
 	add_child(BarrowHalts.new(self))
 	add_child(rhyme)
+	ticks.hull = body.hull
+	ticks.head = body.head()
+	ticks.prey = listener
+	ticks.ground = ground
+	add_child(ticks)
 	settle()
 
 
@@ -149,6 +155,7 @@ func _move(delta: float) -> void:
 		_make_room(delta)
 		_feel_steps(pace)
 		fair.follow(delta, _away(), moment)
+		ticks.follow(moment, _away())
 		raid.follow(delta, moment, pace, _is_night(), listener != null and is_aboard(here))
 
 
