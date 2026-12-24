@@ -257,7 +257,11 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	if has_arches and ArchesGround.is_in_gorge(x, z):
 		return LongArches.is_under(x, z, extra_margin)
 
-	return clearing.is_road(x, z, extra_margin) or _is_kept(x, z, extra_margin)
+	return (
+		clearing.is_road(x, z, extra_margin)
+		or _is_kept(x, z, extra_margin)
+		or (has_arches and WaysidePlan.is_kept(x, z, extra_margin))
+	)
 
 
 ## Os Arcos Longos e o trigo de Westfold, no andar 1: ali não nasce árvore. Existem só no mundo das

@@ -46,7 +46,7 @@ func hunt_of(creature: Creature, usual: Callable) -> Callable:
 
 
 func sight(_species: Creature.Species) -> float:
-	return SIGHT if is_night() else 0.0
+	return SIGHT if is_night() or is_fighting() else 0.0
 
 
 func has_shield() -> bool:
@@ -56,6 +56,11 @@ func has_shield() -> bool:
 ## Está lutando às claras (nem parado nem escondendo o passo).
 func is_fighting() -> bool:
 	return _fight > 0.0
+
+
+## Pegou fogo: larga o disfarce, de dia ou de noite, e corre (WheatFire).
+func rage() -> void:
+	_fight = FIGHT_SECONDS
 
 
 func is_night() -> bool:
