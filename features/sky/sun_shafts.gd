@@ -7,7 +7,7 @@ extends "res://features/sky/screen_effect.gd"
 
 ## Força a pino e na hora dourada, e a cor de cada uma.
 const NOON_STRENGTH: float = 0.16
-const GOLDEN_STRENGTH: float = 0.8
+const GOLDEN_STRENGTH: float = 1.0
 const NOON_COLOR: Color = Color(1.0, 0.95, 0.82)
 const GOLDEN_COLOR: Color = Color(1.0, 0.74, 0.46)
 ## Até onde para fora da tela o sol ainda manda raios (em alturas de tela).
@@ -63,7 +63,12 @@ void main() {
 	}
 
 	open /= total;
-	open = open * open * falloff * falloff;
+
+	// Os feixes: faixas largas e finas em volta do sol, presas ao rumo e não ao tempo.
+	float turn = atan(toward.y, toward.x * params.sun.w);
+	float beams = sin(turn * 17.0 + 0.6) * sin(turn * 31.0 + 2.1) + 0.5 * sin(turn * 53.0);
+
+	open = open * open * pow(falloff, 1.4) * mix(0.35, 1.5, smoothstep(-0.8, 0.9, beams));
 
 	for (int index = 0; index < 4; index++) {
 		ivec2 pixel = corner + ivec2(index & 1, index >> 1);

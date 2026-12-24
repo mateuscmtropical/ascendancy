@@ -55,18 +55,18 @@
 		"span": 9.526
 	},
 	"PINE_FULL": {
-		"base_offset": -1.077,
+		"base_offset": -1.097,
 		"slot": 8,
-		"span": 8.608
+		"span": 8.136
 	},
 	"PINE_MEDIUM": {
-		"base_offset": -1.779,
+		"base_offset": -1.8,
 		"slot": 13,
-		"span": 9.36
+		"span": 8.899
 	},
 	"PINE_SLIM": {
-		"base_offset": -0.478,
+		"base_offset": -0.465,
 		"slot": 9,
-		"span": 8.104
+		"span": 7.667
 	}
 }
