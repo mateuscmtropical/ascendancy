@@ -1,0 +1,129 @@
+extends GutTest
+## Os segredos pequenos do andar 1: a rima das quatro paradas e a porta no casco da Old Barrow, o
+## espantalho a mais de Westfold e os cavaleiros de costas para o castelo.
+
+const LEDGER: String = "user://test_floor_secrets.cfg"
+const CASTLE: Vector2 = Vector2(-4000.0, 4200.0)
+
+static var _terrain: WildsTerrain
+
+var _kept_path: String
+
+
+func before_all() -> void:
+	_kept_path = BossLedger.path
+	BossLedger.path = LEDGER
+	_terrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, WildsClearing.hub_default())
+
+
+func after_all() -> void:
+	BossLedger.path = _kept_path
+
+
+func before_each() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(LEDGER))
+
+
+func after_each() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(LEDGER))
+
+
+func _rhyme() -> BarrowRhyme:
+	var rhyme: BarrowRhyme = autofree(BarrowRhyme.new())
+
+	for halt in BarrowRhyme.LINES.size():
+		rhyme.add_to(autofree(Node3D.new()), halt)
+
+	return rhyme
+
+
+func test_the_rhyme_is_learnt_only_in_order() -> void:
+	var rhyme: BarrowRhyme = _rhyme()
+
+	for halt: int in [0, 1, 3]:
+		rhyme.stones[halt].read.emit()
+
+	assert_eq(rhyme.read_so_far(), 0, "pulou uma: recomeça")
+	assert_false(rhyme.is_learnt)
+
+	for halt in 4:
+		rhyme.stones[halt].read.emit()
+
+	assert_true(rhyme.is_learnt)
+	assert_true(BarrowRhyme.was_learnt(), "fica no arquivo")
+
+
+func test_the_door_opens_to_who_knows_and_only_while_she_sleeps() -> void:
+	var rhyme: BarrowRhyme = _rhyme()
+	var door: BarrowDoor = BarrowDoor.new(rhyme)
+
+	add_child_autofree(door)
+	door.is_asleep = true
+	door.knock()
+	assert_false(door.is_open, "sem a rima, não")
+	rhyme.is_learnt = true
+	door.is_asleep = false
+	door.knock()
+	assert_false(door.is_open, "acordada, não")
+	door.is_asleep = true
+	door.give.used.emit()
+	assert_true(door.is_open)
+	assert_eq(door.chest.process_mode, Node.PROCESS_MODE_INHERIT)
+	door.is_asleep = false
+	assert_false(door.is_open, "ela acorda e a laje volta")
+	assert_false(door.give.is_used, "dá para bater de novo")
+
+
+## Em duas voltas ela passa pelo menos uma noite deitada em parada.
+func test_she_does_sleep_at_a_halt_at_night() -> void:
+	var trails: WildsTrails = _terrain.clearing.trails
+	var barrow: OldBarrow = autofree(OldBarrow.new(trails, 1440.0))
+	var asleep: int = 0
+
+	for second in int(barrow.timetable.lap_seconds):
+		var moment: BarrowTimetable.Moment = barrow.timetable.moment_at(second)
+		var is_night: bool = not SkyClock.is_daytime(fposmod(second / 1440.0 + 0.2, 1.0))
+
+		asleep += int(moment.halt >= 0 and moment.sit >= 1.0 and is_night)
+
+	assert_gt(asleep, 40, "segundos de porta aberta por volta")
+
+
+func test_the_stray_wakes_at_night_and_camps_there_afterwards() -> void:
+	var stray: StrayScarecrow = StrayScarecrow.new(_terrain.height_at, null, null)
+
+	add_child_autofree(stray)
+	assert_false(ThresherField.posts().has(ThresherField.spare_post()), "não é bicho")
+	assert_almost_eq(stray.position.y, _terrain.height_at(stray.position.x, stray.position.z), 0.01)
+	assert_not_null(stray.dummy)
+	stray.listen()
+	assert_true(stray.is_free)
+	assert_not_null(stray.traveller)
+
+	var again: StrayScarecrow = StrayScarecrow.new(_terrain.height_at, null, null)
+
+	add_child_autofree(again)
+	assert_true(again.is_free)
+	assert_null(again.dummy)
+	assert_not_null(again.traveller, "acampado ao lado da cruz")
+
+
+func test_the_knights_turn_their_backs_to_the_castle_but_one() -> void:
+	var trails: WildsTrails = _terrain.clearing.trails
+	var row: OathRow = OathRow.new(_terrain.height_at, null, null)
+	var backs: int = 0
+
+	add_child_autofree(row)
+	assert_eq(row.knights.size(), OathRow.KNIGHTS.size())
+
+	for knight in row.knights:
+		var here: Vector2 = Vector2(knight.global_position.x, knight.global_position.z)
+		var looks: Vector2 = Vector2(knight.global_basis.z.x, knight.global_basis.z.z)
+
+		backs += int(looks.dot(here.direction_to(CASTLE)) < 0.0)
+		assert_false(trails.is_on_trail(here.x, here.y, 1.0), "fora da pista: %s" % here)
+		assert_true(OathRow.is_kept(here.x, here.y, 0.0))
+		assert_almost_eq(knight.global_position.y, _terrain.height_at(here.x, here.y), 0.01)
+
+	assert_eq(backs, OathRow.KNIGHTS.size() - 1, "só um olha para trás")
+	assert_eq(row.stones.size(), OathRow.WORDS.size())

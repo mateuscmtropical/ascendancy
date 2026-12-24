@@ -52,6 +52,17 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"model": "res://art/nature/Flower_4_Group.gltf",
 		"text": "Long-stemmed blooms that stand above the grass. Picked by hand.",
 	},
+	# A chave da casa do líder dos bandidos (CampHouse): cai com ele e fica na fechadura.
+	&"camp_key":
+	{
+		"name": "Bandit Leader's Key",
+		"type": "Key",
+		"tab": ItemCatalog.Tab.MATERIALS,
+		"rarity": 3,
+		"value": 0,
+		"model": "res://art/outlaw_camp/camp_key.gltf",
+		"text": "Taken from the leader of a bandit camp. It opens the house he kept locked there.",
+	},
 	# Modelos provisórios: a carne e a pele do javali e do lobo, até haver próprios.
 	&"raw_beef":
 	{

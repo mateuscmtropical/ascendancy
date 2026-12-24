@@ -59,7 +59,6 @@ def bake(character, library, fingers: dict) -> knight_rig.KnightRig:
         rig.finish(name, chains.pins(name))
 
     rig.holds = ()
-    rig.floor_keys = sword.SCRAPING
 
     for name, (clip, before) in LINKED.items():
         bake_link(rig, name, clip, before)
@@ -74,6 +73,7 @@ def bake_link(rig, name: str, clip: str, before: str) -> None:
     end = chains.pose_at(clip, CLIPS[clip], join, clip in CUTS)
     start = sword.on_hilt(start) if holds_sword_after(before) and hold_of(clip) == DUAL else start
     last = join - chains.LINKS.get(clip, 0)
+    rig.floor_keys = sword.PULLED_OUT if before in sword.PLANTED_CLIPS else sword.SCRAPING
 
     sword_rig.bake(
         rig, name, chains.link_keys(start, end, last), cut=clip in CUTS, hold=hold_of(clip), pinned=(last,), leads_with_edge=False,
