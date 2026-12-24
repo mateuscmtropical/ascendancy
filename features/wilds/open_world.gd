@@ -67,6 +67,9 @@ var arches: ArchesView
 ## O chafariz do largo da vila do leste, que a água deles enche.
 var eastwater: EastwaterWell
 
+## O carreteiro que os pedágios pararam, fora da porta de Eastwater.
+var carter: StuckCarter
+
 ## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
 var dungeons: Array[Dungeon] = []
 
@@ -321,6 +324,7 @@ func _open_glasshaven() -> void:
 
 	if place != null:
 		glasshaven = Glasshaven.new(place, day_night, player)
+		glasshaven.gutters.storm = storm
 		add_child(glasshaven)
 
 	if place != null and _ground_clearing.trails != null:
@@ -338,6 +342,8 @@ func _open_eastwater() -> void:
 
 	eastwater = EastwaterWell.new(place, streamer.terrain.height_at, day_night, player)
 	add_child(eastwater)
+	carter = StuckCarter.new(place, streamer.terrain.height_at, player)
+	add_child(carter)
 	arches.water.arrived.connect(eastwater.fill)
 
 	if arches.water.has_arrived():

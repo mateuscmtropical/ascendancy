@@ -6,12 +6,13 @@ extends RefCounted
 ## `count` bichos de uma das espécies em `species`, voltar a quem pediu e receber moedas e XP.
 ## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk; com
 ## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold; com `spire`, de
-## Spirewick; com `post`, do posto do norte; com `well`, do chafariz de Eastwater) ou um que o hub
+## Spirewick; com `post`, do posto do norte; com `well`, do chafariz de Eastwater; com
+## `gate`, da porta de Eastwater) ou um que o hub
 ## põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
 ## a missão fica muda e só mostra o texto.
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER }
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER, TOLL }
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -238,6 +239,31 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			Line.WAITING: "I put the buckets out every morning. Call it a habit. Or call it faith.",
 			Line.DONE:
 			"Listen. No, hush, listen! That is my grandmother's fountain. Drink. You first.",
+		},
+	},
+	Quest.TOLL:
+	{
+		"giver": "Tobin the Carter",
+		"voice": "carter",
+		"npc": "Carter",
+		"gate": true,
+		"title": "The Toll",
+		"goal": "Beat the bandits who bar the roads, twice",
+		"species": [],
+		"count": 2,
+		"coins": 220,
+		"xp": 280.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"Fifteen coins to use a road my grandfather dug. Fifteen coming back. I carry "
+				+ "turnips, friend. Do not pay them. Break the bar, twice if you can. Bandits "
+				+ "only understand twice."
+			),
+			Line.WAITING: "Still barred? Then the turnips and I will sit here and age together.",
+			Line.DONE:
+			"No bar, no bandits, only road! Here. That is a year of tolls I will not be paying.",
 		},
 	},
 }

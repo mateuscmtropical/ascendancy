@@ -127,3 +127,36 @@ func test_the_knights_turn_their_backs_to_the_castle_but_one() -> void:
 
 	assert_eq(backs, OathRow.KNIGHTS.size() - 1, "só um olha para trás")
 	assert_eq(row.stones.size(), OathRow.WORDS.size())
+
+
+## O carreteiro que pede The Toll fica fora da porta de Eastwater, no chão e fora da pista.
+func test_the_carter_waits_outside_the_gate() -> void:
+	var place: WildsPlace = EastwaterWell.place_among(_terrain.clearing.pads.places)
+	var carter: StuckCarter = StuckCarter.new(place, _terrain.height_at, null)
+	var here: Vector3
+
+	add_child_autofree(carter)
+	here = carter.person.position
+	assert_eq(carter.person.name, &"Carter")
+	assert_almost_eq(here.y, _terrain.height_at(here.x, here.z), 0.01)
+	assert_gt(Vector2(here.x, here.z).distance_to(place.center), 60.0)
+
+
+## Chove, a sarjeta de Glasshaven enche; para, e ela seca devagar.
+func test_the_gutters_run_with_the_rain() -> void:
+	var gutters: RainGutters = RainGutters.new()
+
+	add_child_autofree(gutters)
+	gutters.set_process(false)
+	assert_false(gutters.visible)
+	gutters.run(1.0, RainGutters.FILLS)
+	assert_true(gutters.visible)
+	assert_almost_eq(gutters.fullness, 1.0, 0.001)
+	gutters.run(0.0, RainGutters.DRIES * 0.5)
+	assert_almost_eq(gutters.fullness, 0.5, 0.001)
+	gutters.run(0.0, RainGutters.DRIES)
+	assert_false(gutters.visible)
+
+	for side in RainGutters.SIDES:
+		for index in side.size() - 1:
+			assert_lte(side[index + 1].y, side[index].y + 0.05, "a água só desce")

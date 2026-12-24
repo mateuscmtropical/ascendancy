@@ -12,6 +12,8 @@ uniform vec3 shallow_color : source_color = vec3(0.34, 0.62, 0.62);
 uniform vec3 deep_color : source_color = vec3(0.07, 0.27, 0.34);
 uniform vec3 foam_color : source_color = vec3(0.93, 0.98, 1.0);
 uniform float front = 1.0e6;
+// Quanto de água há (as sarjetas, que enchem e secam com a chuva).
+uniform float amount : hint_range(0.0, 1.0) = 1.0;
 uniform float calm_speed = 1.7;
 uniform float fall_speed = 7.5;
 
@@ -41,7 +43,7 @@ void fragment() {
 	float torn = smoothstep(0.0, 0.3, lace + 0.42 - side * side * 0.55 - UV2.y * 0.3);
 
 	ALBEDO = mix(mix(deep_color, shallow_color, clamp(fresnel + ripple.x * 0.5, 0.0, 1.0)), foam_color, foam);
-	ALPHA = mix(mix(0.78, 0.95, foam), mix(0.45, 0.92, foam) * torn, steep);
+	ALPHA = mix(mix(0.78, 0.95, foam), mix(0.45, 0.92, foam) * torn, steep) * amount;
 	NORMAL_MAP = ripple;
 	NORMAL_MAP_DEPTH = mix(0.55, 0.9, steep);
 	ROUGHNESS = mix(0.07, 0.6, foam);

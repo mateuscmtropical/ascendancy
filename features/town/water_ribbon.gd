@@ -16,6 +16,9 @@ const POOL_RINGS: int = 3
 const POOL_LIFT: float = 0.07
 const WAVE: float = 0.16
 
+## Meia largura da fita.
+var half: float = HALF
+
 var _points: PackedVector3Array = PackedVector3Array()
 var _normals: PackedVector3Array = PackedVector3Array()
 var _tangents: PackedFloat32Array = PackedFloat32Array()
@@ -39,7 +42,7 @@ func is_open() -> bool:
 func lay(
 	at: Vector3, side: Vector3, way: Vector3, metres: float, slope: Vector2 = Vector2.ZERO
 ) -> void:
-	_cut_across(at, side, side.cross(way).normalized(), HALF, metres, slope)
+	_cut_across(at, side, side.cross(way).normalized(), half, metres, slope)
 
 
 ## A próxima fita começa solta desta.
@@ -69,7 +72,7 @@ func fall(lip: Vector3, way: Vector3, foot_y: float, metres: float) -> Vector3:
 				here,
 				side,
 				side.cross(along).normalized(),
-				HALF * sheet.y * (1.0 + 0.25 * share),
+				half * sheet.y * (1.0 + 0.25 * share),
 				metres + lip.y - here.y,
 				Vector2(smoothstep(0.0, 0.25, share), share)
 			)
@@ -129,12 +132,12 @@ func mesh() -> ArrayMesh:
 
 
 func _cut_across(
-	at: Vector3, side: Vector3, normal: Vector3, half: float, metres: float, slope: Vector2
+	at: Vector3, side: Vector3, normal: Vector3, reach: float, metres: float, slope: Vector2
 ) -> void:
 	var here: int = _points.size()
 
-	_push(at - side * half, normal, side, Vector2(0.0, metres), slope)
-	_push(at + side * half, normal, side, Vector2(1.0, metres), slope)
+	_push(at - side * reach, normal, side, Vector2(0.0, metres), slope)
+	_push(at + side * reach, normal, side, Vector2(1.0, metres), slope)
 
 	if _is_open:
 		_quad(here - 2, here - 1, here, here + 1)
