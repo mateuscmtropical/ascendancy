@@ -25,9 +25,15 @@ const BEND_HEIGHT: float = 13.0
 ## Trechos de patamar largo e de parede inteira.
 const REGION_FREQUENCY: float = 1.0 / 95.0
 
+## As passagens: grotas em que a ladeira de antes fica inteira, para se subir a serra a pé. Correm
+## onde este ruído cruza o zero; aqui, até onde não há degrau nenhum e onde eles voltam inteiros.
+const PASS_FREQUENCY: float = 1.0 / 260.0
+const PASS_WIDTH: Vector2 = Vector2(0.09, 0.24)
+
 var _chips: FastNoiseLite = FastNoiseLite.new()
 var _bends: FastNoiseLite = _smooth_noise(BEND_FREQUENCY)
 var _regions: FastNoiseLite = _smooth_noise(REGION_FREQUENCY)
+var _passes: FastNoiseLite = _smooth_noise(PASS_FREQUENCY)
 
 
 func _init(noise_seed: int) -> void:
@@ -38,11 +44,17 @@ func _init(noise_seed: int) -> void:
 	_chips.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
 	_bends.seed = noise_seed + 1
 	_regions.seed = noise_seed + 2
+	_passes.seed = noise_seed + 3
 
 
 ## ground com os degraus. mountain: parte de montanha no ponto.
 func shaped(x: float, z: float, ground: float, mountain: float) -> float:
 	var share: float = smoothstep(MOUNTAIN_RANGE.x, MOUNTAIN_RANGE.y, mountain) * STRENGTH
+
+	if share <= 0.0:
+		return ground
+
+	share *= smoothstep(PASS_WIDTH.x, PASS_WIDTH.y, absf(_passes.get_noise_2d(x, z)))
 
 	if share <= 0.0:
 		return ground

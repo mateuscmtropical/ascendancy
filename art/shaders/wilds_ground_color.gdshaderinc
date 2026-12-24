@@ -446,8 +446,10 @@ vec4 cliff_facet(vec2 at) {
 // maiores ao longe (nunca fica lisa nem vira ruído), sol nas que pendem para cima, sombra fria nas
 // outras, quina gasta clara e o alto do paredão mais claro. A conta é feita no plano em pé (z-y ou
 // x-y) mais de frente para a ladeira. lean: quanto somar à normal do chão.
-vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out vec3 lean) {
-	bool is_facing_x = abs(up.x) > abs(up.z);
+vec3 cliff_color(
+		vec3 point, vec3 up, vec3 smooth_up, vec3 meadow, float camera_distance, out vec3 lean) {
+	// Pela normal lisa: na de cada face, a 45 graus, a escolha pulava de ponto em ponto (chuvisco).
+	bool is_facing_x = abs(smooth_up.x) > abs(smooth_up.z);
 	vec2 at = is_facing_x ? point.zy + vec2(37.0, 0.0) : point.xy;
 	float warp = texture(detail_noise, at * vec2(0.013, 0.008)).r - 0.5;
 	float layer = texture(detail_noise, vec2(at.x * 0.0035, at.y * 0.03 + warp * 0.12)).r;
@@ -483,7 +485,7 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 
 // Normal do chão com a parede em planos: na rocha, a face de verdade de cada triângulo, sem a luz
 // arredondada de vértice a vértice; na relva e bem longe, a normal lisa.
-vec3 chiselled_normal(vec3 point, vec3 smooth_up, vec3 to_camera, out float grazed) {
+vec3 chiselled_normal(vec3 point, vec3 smooth_up, vec3 to_camera) {
 	vec3 face = normalize(cross(dFdy(point), dFdx(point)));
 
 	// Só se vê o lado de fora: a face olha para a câmera.
@@ -493,23 +495,20 @@ vec3 chiselled_normal(vec3 point, vec3 smooth_up, vec3 to_camera, out float graz
 
 	share *= 0.75 * (1.0 - smoothstep(260.0, 520.0, length(to_camera)));
 
-	// Parede que o sol só raspa: o mapa de sombra dela é um chuvisco. Fica na sombra, sem sol.
-	grazed = share * (1.0 - smoothstep(0.04, 0.2, dot(face, -sun_direction)));
-
 	return normalize(mix(smooth_up, face, share));
 }
 
 
-// normal sem a parte que olha para o sol, na medida de grazed.
-vec3 turned_from_sun(vec3 normal, float grazed) {
-	return normalize(normal + sun_direction * max(dot(normal, -sun_direction), 0.0) * grazed);
-}
-
-
 // ground_color: a cor do vértice do pedaço (relva do bioma; alfa = quanto é areia de margem).
+// up: a normal da luz (chiselled_normal); smooth_up: a lisa, dos vértices.
 // camera_distance: metros até a câmera. lean: o que o relevo pintado da rocha soma à normal.
 vec3 wilds_ground_albedo(
-		vec3 point, vec3 up, vec4 ground_color, float camera_distance, out vec3 lean) {
+		vec3 point,
+		vec3 up,
+		vec3 smooth_up,
+		vec4 ground_color,
+		float camera_distance,
+		out vec3 lean) {
 	vec2 world_xz = point.xz;
 	float macro_primary = texture(detail_noise, world_xz * 0.0045 + vec2(0.13, 0.29)).r;
 	float macro_secondary = texture(detail_noise, rotate_plane(world_xz, 0.65) * 0.0075 + vec2(0.57, 0.19)).r;
@@ -570,7 +569,7 @@ vec3 wilds_ground_albedo(
 	vec3 cliff = ground;
 
 	if (steepness > 0.0 || (mountain_share > 0.0 && up.y < 0.88)) {
-		cliff = cliff_color(point, up, meadow, camera_distance, lean);
+		cliff = cliff_color(point, up, smooth_up, meadow, camera_distance, lean);
 		ground = mix(ground, cliff, steepness);
 		lean *= max(steepness, mountain_share);
 	}

@@ -33,8 +33,8 @@ void fragment() {
 	vec3 lean;
 	// No teto e no chão as lascas são lidas de cima.
 	vec3 wall = is_roof
-			? cliff_color(vec3(world_position.x, world_position.z, 0.0), vec3(0.0, 0.2, 1.0), moss_tint, camera_distance, lean)
-			: cliff_color(world_position, up, moss_tint, camera_distance, lean);
+			? cliff_color(vec3(world_position.x, world_position.z, 0.0), vec3(0.0, 0.2, 1.0), vec3(0.0, 0.0, 1.0), moss_tint, camera_distance, lean)
+			: cliff_color(world_position, up, up, moss_tint, camera_distance, lean);
 	vec4 detail = texture(ground_detail, world_position.xz * detail_scale);
 	float patches = texture(detail_noise, world_position.xz * 0.031).r;
 	float wet = smoothstep(0.62 - 0.3 * damp, 0.8 - 0.3 * damp, texture(detail_noise, world_position.xz * 0.05 + world_position.y * 0.03).r) * damp;
