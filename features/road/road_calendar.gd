@@ -10,7 +10,7 @@ enum Kind { AMBUSH, TOLL, SPLINTER, GETAWAY }
 const STRETCH: float = 1300.0
 const LEAST_ROAD: float = 700.0
 const SHIFT_SECONDS: float = 720.0
-const SALT: int = 4021
+const SALT: int = 4022
 ## Turnos em que uma decisão ainda conta: a banca do carroceiro salvo (RoadStand) fica três.
 const SHIFTS_KEPT: int = 3
 ## O encontro fica nesta parte do meio do trecho.
