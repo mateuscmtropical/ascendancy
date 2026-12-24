@@ -112,7 +112,7 @@ void light() {
 	float wrap = clamp((ndotl + 0.36) / 1.36, 0.0, 1.0);
 	float lit = wrap * wrap * (3.0 - 2.0 * wrap) * mix(0.22, 1.0, ATTENUATION);
 	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.0);
-	float edge_rim = pow(1.0 - abs(dot(NORMAL, VIEW)), 1.7);
+	float edge_rim = pow(max(1.0 - abs(dot(NORMAL, VIEW)), 0.0), 1.7);
 	float through = back_sun * (0.35 + 0.65 * edge_rim) + edge_rim * clamp(ndotl * 0.5 + 0.5, 0.0, 1.0) * 0.4;
 	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, lit);
 	vec3 direct = ALBEDO * sun_warmth * lit * 1.12;

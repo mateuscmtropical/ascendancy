@@ -504,7 +504,16 @@ vec3 cliff_color(
 // Normal do chão com a parede em planos: na rocha, a face de verdade de cada triângulo, sem a luz
 // arredondada de vértice a vértice; na relva e bem longe, a normal lisa.
 vec3 chiselled_normal(vec3 point, vec3 smooth_up, vec3 to_camera) {
-	vec3 face = normalize(cross(dFdy(point), dFdx(point)));
+	vec3 across = cross(dFdy(point), dFdx(point));
+	float size = length(across);
+
+	// Na crista do morro, com MSAA, o ponto não muda de um pixel ao outro: a face não existe, e a
+	// normal de zero virava NaN, que o brilho espalhava numa bola branca.
+	if (!(size > 1e-9)) {
+		return smooth_up;
+	}
+
+	vec3 face = across / size;
 
 	// Só se vê o lado de fora: a face olha para a câmera.
 	face *= dot(face, to_camera) < 0.0 ? -1.0 : 1.0;
@@ -527,6 +536,10 @@ vec3 wilds_ground_albedo(
 		vec4 ground_color,
 		float camera_distance,
 		out vec3 lean) {
+	// Com MSAA, na crista do morro, a cor do vértice sai da beirada do triângulo e passa de zero para
+	// baixo: pow dela dava NaN, e o brilho espalhava o pixel numa bola branca.
+	ground_color = clamp(ground_color, vec4(0.0), vec4(1.0));
+
 	vec2 world_xz = point.xz;
 	float macro_primary = texture(detail_noise, world_xz * 0.0045 + vec2(0.13, 0.29)).r;
 	float macro_secondary = texture(detail_noise, rotate_plane(world_xz, 0.65) * 0.0075 + vec2(0.57, 0.19)).r;
