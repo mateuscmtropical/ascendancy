@@ -3,7 +3,8 @@ extends Node3D
 ## para em cada ponto pedido, espera o mundo carregar e grava um print. Argumentos (depois de --):
 ## --shot-out=<png> --stops=<nome:x,z,altura,alvo x,alvo z,altura do alvo;...> (metros do mundo,
 ## alturas acima do chão; com --heights=world, do mundo) [--time=<0 a 1>] [--day=<dia do jogo>]
-## [--wait=<segundos em cada parada>] [--rain=<0 a 1>]. O herói fica escondido
+## [--wait=<segundos em cada parada>] [--rain=<0 a 1>] [--fire=<x,z>, acende o
+## chão ali na primeira parada]. O herói fica escondido
 ## embaixo da câmera: é por ele que bicho e gente acordam. Sai <png>_<nome>.png de cada uma.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -15,6 +16,7 @@ const DEFAULT_TIME: float = 0.2
 @onready var _hub: Hub = $Hub
 @onready var _camera: Camera3D = $Camera
 @onready var _day_night: DayNightCycle = $Hub/DayNight
+@onready var _fire: String = _argument("--fire=", "")
 
 
 func _ready() -> void:
@@ -72,6 +74,10 @@ func _visit(numbers: PackedFloat64Array, path: String) -> void:
 	if not _hub.is_settled():
 		print("NOT SETTLED %s %s" % [path.get_file(), _who_is_late()])
 
+	if not _fire.is_empty():
+		_light(_fire.split_floats(","))
+		_fire = ""
+
 	await get_tree().create_timer(wait).timeout
 
 	print(
@@ -95,6 +101,16 @@ func _visit(numbers: PackedFloat64Array, path: String) -> void:
 	await RenderingServer.frame_post_draw
 
 	get_viewport().get_texture().get_image().save_png(path)
+
+
+## Como uma bola de fogo que cai ali (WildsSpellMarks).
+func _light(spot: PackedFloat64Array) -> void:
+	var scars: WildsScars = _hub.find_children("*", "WildsScars", true, false)[0]
+	var at: Vector3 = _above_ground(spot[0], spot[1], 0.0)
+
+	scars.prepare_blast(at, 1.6)
+	scars.scorch(at, 1.0, Fireball.SCORCH_AMOUNT)
+	scars.ignite(at, 1.8)
 
 
 func _above_ground(x: float, z: float, height: float) -> Vector3:

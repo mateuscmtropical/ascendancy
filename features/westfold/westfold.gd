@@ -94,6 +94,7 @@ func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -
 	folk = WestfoldFolk.new(self, day_night, listener)
 	add_child(folk)
 	_post_miller()
+	add_child(WheatFire.new(miller, listener))
 
 
 ## Os cercados dos espantalhos e dos Linkmites, para CreatureRings. walked: o chão com as crateras.

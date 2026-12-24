@@ -58,6 +58,11 @@ func is_fighting() -> bool:
 	return _fight > 0.0
 
 
+## Pegou fogo: larga o disfarce, de dia ou de noite, e corre (WheatFire).
+func rage() -> void:
+	_fight = FIGHT_SECONDS
+
+
 func is_night() -> bool:
 	return sky != null and sky.lamp_amount() > DUSK
 
