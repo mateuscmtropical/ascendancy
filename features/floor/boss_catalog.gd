@@ -262,31 +262,13 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"size": 1.9,
 		"speed": Vector2(1.6, 6.5),
 		"magic_share": 1.0,
-		"phases": 1,
+		"phases": 2,
+		"poses": "res://features/floor/moves/ironhide_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": IronhideMoves.SOUNDS,
+		"pause": Vector2(0.4, 0.9),
 		"prize": &"tuskbreaker",
-		"moves":
-		{
-			&"tusk_toss":
-			{
-				"strikes": [Vector4(0.75, 45.0, 2.8, 100.0)],
-				"recover": 1.1,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"long_charge":
-			{
-				"strikes": [Vector4(1.3, 60.0, 2.6, 70.0)],
-				"steps": [Vector3(0.8, 1.3, 11.0)],
-				"recover": 1.8,
-				"range": Vector2(4.0, 12.0),
-			},
-			&"trample":
-			{
-				"strikes": [Vector4(1.1, 50.0, 3.2, 360.0)],
-				"recover": 1.3,
-				"range": Vector2(0.0, 3.0),
-				"slams": true,
-			},
-		},
+		"moves": IronhideMoves.MOVES,
 	},
 	&"mini_south":
 	{

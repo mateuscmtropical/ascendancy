@@ -143,4 +143,36 @@ CAVES = {
             ("bone_lamp", 18, None, 99, 0), ("bone_lamp", -24, None, 84, 0),
         ],
     },
+    # The broken aqueduct (mini_southwest): the last arch leads under the hill to an orchard where the roof fell in, the
+    # old sluice room, and the great tank the boar took for himself. The overflow on the west comes back to the orchard.
+    "ravine": {
+        "seed": 73,
+        "mouths": [(0, 0, 1, 3.3, 4.8)],
+        "tunnels": [
+            (2.9, 4.5, [(0, -2, 0), (0, 9, 0), (-2, 19, -0.8)]),
+            (2.5, 4.0, [(8, 27, -1.6), (18, 24.4, -2), (28, 27, -2.4)]),
+            (2.5, 4.0, [(31, 36, -2.8), (26, 42, -3.6), (17, 43.6, -4.4)]),
+            (3.6, 6.4, [(17, 43.4, -4.4), (12, 45.6, -4.8), (10, 51, -5)]),
+            (2.2, 3.4, [(-12, 30, -1.6), (-17, 34, -1.8), (-20, 37, -2)]),
+            (2.3, 3.5, [(-4, 63, -5), (-12, 59, -4.6), (-14.4, 50, -3.4), (-9.6, 42, -2.2), (-6, 35, -1.7)]),
+        ],
+        "rooms": [
+            (-2, 27, -1.6, 13, 10.5, 13),
+            (32, 31, -2.6, 8.5, 7.5, 8),
+            (-21.6, 38.4, -2, 5.5, 5.5, 5),
+            (10, 66, -5, 19, 16.5, 14),
+        ],
+        "ledges": [],
+        "mounts": [
+            ("lantern_hook", 32, 2.6, 31, 60), ("lantern_hook", 24, 2.5, 41, -20), ("lantern_hook", 13, 2.5, 26, 0),
+            ("lantern_hook", -13, 2.4, 54, 90), ("lantern_hook", -21, 2.4, 38, -120),
+            ("water_spout", -2, 1.7, 27, 95), ("water_spout", 32, 1.7, 31, 100), ("water_spout", 10, 2.0, 66, 180),
+            ("water_spout", 10, 2.0, 66, 40),
+            ("ivy_fall", -8, None, 22, 0), ("ivy_fall", 4, None, 31, 60), ("ivy_fall", -5, None, 32, 120),
+            ("ivy_fall", 2, None, 21, 30), ("ivy_fall", 0, None, 8, 0), ("ivy_fall", 3, None, 60, 0),
+            ("ivy_fall", 17, None, 62, 70), ("ivy_fall", 14, None, 75, 140), ("ivy_fall", 4, None, 74, 20),
+            ("root_hang", 8, None, 70, 0), ("root_hang", 22, None, 68, 90), ("root_hang", -3, None, 66, 40),
+            ("root_hang", -7, None, 28, 0), ("root_snake", 10, 0, 66, 60), ("root_snake", -2, 0, 27, -130),
+        ],
+    },
 }
