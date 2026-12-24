@@ -108,7 +108,7 @@ func turn_in(quest: QuestCatalog.Quest) -> void:
 
 	_state[quest] = State.DONE
 
-	if data.has("item") and _bag != null:
+	if data.has("item") and not data.has("keep") and _bag != null:
 		_bag.remove_item(data["item"], int(data["count"]))
 
 	if data.has("craft"):

@@ -188,12 +188,16 @@ func place_sites(world_seed: int) -> void:
 	use_sites(_sites)
 
 
-## Fora de Anchorfoot, que só existe no andar das estradas.
+## Fora de Anchorfoot e dos lugares da beira da estrada, que só existem no
+## andar das estradas.
 func _is_free(site: Site) -> bool:
 	if clearing == null or clearing.trails == null:
 		return true
 
-	return not AnchorGround.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
+	return not (
+		AnchorGround.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
+		or WaysidePlan.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
+	)
 
 
 ## Troca os lugares dos bandos por estes (os testes põem um só).
