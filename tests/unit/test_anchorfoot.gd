@@ -137,7 +137,7 @@ func test_the_towers_lead_from_the_square_to_the_bells() -> void:
 	var walk: Array[Vector3] = []
 
 	for x in range(-45, 45):
-		walk.append(Vector3(x, 34.0, -2.7))
+		walk.append(Vector3(x, 34.0, -2.7 if absi(x) < 20 else -1.9))
 
 	for x in range(-46, 46):
 		walk.append(Vector3(x, 90.0, -10.6))
@@ -195,6 +195,39 @@ func test_no_tree_and_no_band_in_the_village() -> void:
 	var away: Vector2 = AnchorGround.to_world(Vector2(0.0, 260.0))
 
 	assert_false(AnchorGround.is_kept(away.x, away.y, 12.0))
+
+
+func test_the_rocks_lean_on_the_ravine_and_leave_the_village_free() -> void:
+	var rocks: Array[GorgeRocks.Rock] = AnchorRocks.rocks_on(_terrain.height_at)
+
+	assert_gt(rocks.size(), 40, "os dois lados da ravina")
+
+	for rock in rocks:
+		var at: Vector3 = rock.where.origin
+		var wide: float = GorgeRocks.WIDE[rock.kind] * rock.where.basis.get_scale().x
+
+		assert_lt(at.y, _ground(at.x, at.z), "o pé enterrado")
+		assert_gt(absf(at.x - AnchorGround.road_at(at.z).x), AnchorGround.ROAD_HALF, "estrada")
+
+		for house in _place.houses:
+			var near: float = Vector2(at.x - house.position.x, at.z - house.position.z).length()
+
+			assert_gt(near, minf(wide, 5.0), "%s em %s" % [house.name, at])
+
+
+func test_the_mist_fills_the_ravine_at_dawn_and_goes_with_the_sun() -> void:
+	var sky: DayNightCycle = DayNightCycle.new()
+	var mist: GroundMist = GroundMist.new(
+		PackedVector3Array([Vector3.ZERO]), Vector2(40.0, 12.0), 0.4, sky
+	)
+
+	assert_eq(mist.amount_at(0.98), 1.0, "antes do sol")
+	assert_eq(mist.amount_at(0.03), 1.0, "manhã")
+	assert_between(mist.amount_at(0.09), 0.1, 0.9, "sumindo")
+	assert_eq(mist.amount_at(0.2), 0.0, "dia")
+	assert_eq(mist.amount_at(0.7), 0.0, "noite")
+	mist.free()
+	sky.free()
 
 
 func _ground(right: float, front: float) -> float:

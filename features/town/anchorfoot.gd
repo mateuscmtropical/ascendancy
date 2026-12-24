@@ -64,6 +64,17 @@ const POSTS: Array[Vector2] = [
 	Vector2(144.0, 1.0),
 ]
 const POST_AT: float = 5.4
+## E os dos patamares e da praça: direita, frente e giro.
+const YARD_POSTS: Array[Vector3] = [
+	Vector3(-20.0, 101.0, 0.0),
+	Vector3(-27.0, 117.0, 90.0),
+	Vector3(22.0, 124.0, 0.0),
+	Vector3(-24.0, 55.0, 90.0),
+	Vector3(20.5, 47.0, 0.0),
+	Vector3(24.0, 79.0, 90.0),
+	Vector3(-32.0, 12.0, 0.0),
+	Vector3(33.0, 12.0, 90.0),
+]
 const GATE_LINK: float = 153.0
 
 ## A Corrente: onde a argola prende, para onde puxa, o primeiro elo e a distância entre eles.
@@ -78,6 +89,13 @@ const DOOR_AT: Vector3 = Vector3(0.0, 34.0, -4.5)
 const DOOR_SINKS: float = 4.5
 const DOOR_SECONDS: float = 5.0
 const TOP_CHEST: Vector3 = Vector3(-44.0, 90.0, -14.5)
+## A névoa da manhã, que fica no fundo da ravina até o sol passar por cima da muralha: de quanto em
+## quanto na estrada e para os lados, tamanho de um novelo e quanto ela esconde.
+const MIST_FROM: float = 6.0
+const MIST_TO: float = 214.0
+const MIST_STEP: Vector2 = Vector2(21.0, 17.0)
+const MIST_SIZE: Vector2 = Vector2(46.0, 15.0)
+const MIST_DENSITY: float = 0.42
 const LAMP_COLOR: Color = Color(1.0, 0.72, 0.4)
 const LAMP_ENERGY: float = 2.3
 const LAMP_RANGE: float = 9.0
@@ -112,6 +130,11 @@ func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -
 	add_child(LampRow.new(_lamps, day_night))
 	folk = AnchorFolk.new(self, day_night, listener)
 	add_child(folk)
+	GorgeRocks.stand(AnchorRocks.rocks_on(ground), self)
+	add_child(AnchorDressing.new(self))
+
+	if day_night != null:
+		add_child(GroundMist.new(_mist_spots(), MIST_SIZE, MIST_DENSITY, day_night))
 
 
 static func is_on(floor_index: int, clearing: WildsClearing) -> bool:
@@ -222,12 +245,18 @@ func _stand_posts() -> void:
 		JSON.parse_string(FileAccess.get_file_as_string(Westfold.PLAN_PATH)) as Dictionary
 	)["lamp"]["lamps"][0]
 
+	var places: Array[Vector3] = YARD_POSTS.duplicate()
+
 	for post in POSTS:
 		var x: float = AnchorGround.road_at(post.x).x + post.y * POST_AT
+
+		places.append(Vector3(x, post.x, 90.0 + 90.0 * post.y))
+
+	for place in places:
 		var piece: Node3D = BuiltPiece.raise(FARM_MODELS, "lamp", true, 160.0)
 
-		piece.position = spot(x, post.x)
-		piece.rotation_degrees.y = 90.0 + 90.0 * post.y
+		piece.position = spot(place.x, place.y)
+		piece.rotation_degrees.y = place.z
 		add_child(piece)
 		_light(piece.transform * Vector3(lamp[0], lamp[1], lamp[2]))
 
@@ -262,6 +291,25 @@ func _raise(piece: String, at: Vector3, turn: float) -> Node3D:
 		)
 
 	return built
+
+
+func _mist_spots() -> PackedVector3Array:
+	var spots: PackedVector3Array = PackedVector3Array()
+	var front: float = MIST_FROM
+
+	while front <= MIST_TO:
+		var shift: float = MIST_STEP.x * 0.5 * float(roundi(front / MIST_STEP.y) % 2)
+
+		for column in range(-2, 3):
+			var at: Vector3 = spot(
+				AnchorGround.road_at(front).x + column * MIST_STEP.x + shift, front
+			)
+
+			spots.append(at)
+
+		front += MIST_STEP.y
+
+	return spots
 
 
 func _light(at: Vector3) -> void:

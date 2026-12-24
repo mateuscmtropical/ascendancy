@@ -226,7 +226,7 @@ def ledges(mesh: Mesh) -> None:
     for start, end in ((-52.0, -WAY_UP - 3.6), (-WAY_UP + 3.6, -19.0), (19.0, WAY_UP - 7.4)):
         parapet(mesh, start, end, 0.35, LEDGE)
 
-    for start, end in ((-50.0, WAY_UP - 2.6), (WAY_UP + 2.6, 51.0)):
+    for start, end in ((-50.0, WAY_UP - 2.9), (WAY_UP + 0.1, 51.0)):
         parapet(mesh, start, end, 7.9, TOP)
 
     parapet(mesh, -50.0, 50.0, BACK - 0.4, TOP)
@@ -358,7 +358,7 @@ def wall(mesh: Mesh) -> dict:
     for side in (-1.0, 1.0):
         buttress(mesh, side * 12.0, 0.0, FOOT, [(14.0, 5.6), (24.0, 3.6), (30.0, 1.9)])
         buttress(mesh, side * 30.0, 0.0, FOOT, [(10.0, 5.0), (20.0, 3.2), (28.0, 1.7)])
-        buttress(mesh, side * 28.7, FACES[1][2], LEDGE, [(44.0, 1.9), (56.0, 1.1)])
+        buttress(mesh, side * 28.7, FACES[1][2], LEDGE, [(44.0, 1.3), (56.0, 0.8)])
         round_tower(mesh, side * END_TOWER[0])
 
     ledges(mesh)
@@ -418,8 +418,9 @@ def stair_high(mesh: Mesh) -> dict:
     towers.gallery(mesh, LEDGE, [(10.0, 170.0)], [])
     towers.climb(mesh, start_of(TOP - LEDGE, 90.0), LEDGE, TOP)
     h.cone_roof(mesh, (0.0, 0.0, TOP + 3.5), 5.7, 6.4, h.TILES["rust"], 16)
-    mesh.block("paving", (0.0, 7.2, TOP - 0.25), (3.4, 7.2, 0.5), works.OLD[2], 0.06)
-    mesh.ground("Stone", [(-1.7, 3.6, TOP), (1.7, 3.6, TOP), (1.7, 10.8, TOP), (-1.7, 10.8, TOP)], [(0, 1, 2), (0, 2, 3)])
+    # The stair arrives going left: the landing starts where it ends, so there is no lip to climb.
+    mesh.block("paving", (-1.4, 7.2, TOP - 0.25), (3.4, 7.2, 0.5), works.OLD[2], 0.06)
+    mesh.ground("Stone", [(-3.1, 3.6, TOP), (0.3, 3.6, TOP), (0.3, 10.8, TOP), (-3.1, 10.8, TOP)], [(0, 1, 2), (0, 2, 3)])
     mesh.place(0.0, 0.0, 0.0)
 
     return {}

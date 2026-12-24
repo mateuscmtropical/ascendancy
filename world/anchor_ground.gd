@@ -33,12 +33,14 @@ const ROAD: Array[Vector3] = [
 ]
 const ROAD_HALF: float = 5.6
 const ROAD_EDGE: float = 2.0
+## Onde o terreno do lado é mais alto, o barranco só começa atrás do muro que o segura.
+const ROAD_HELD: Vector2 = Vector2(7.6, 2.6)
 ## Nas pontas a estrada volta ao nível natural nestes metros.
 const ROAD_FADE: float = 14.0
 
 ## Os patamares e a praça: retângulo (x, z), altura e a largura da encosta em volta.
-const LOW_LEFT: Rect2 = Rect2(-46.0, 90.0, 37.0, 48.0)
-const LOW_RIGHT: Rect2 = Rect2(9.0, 94.0, 26.0, 46.0)
+const LOW_LEFT: Rect2 = Rect2(-46.0, 84.0, 37.0, 54.0)
+const LOW_RIGHT: Rect2 = Rect2(9.0, 88.0, 26.0, 52.0)
 const HIGH_LEFT: Rect2 = Rect2(-42.0, 32.0, 33.0, 48.0)
 const HIGH_RIGHT: Rect2 = Rect2(9.0, 34.0, 32.0, 50.0)
 const SQUARE: Rect2 = Rect2(-46.0, -20.0, 92.0, 48.0)
@@ -46,8 +48,8 @@ const FOOT: Rect2 = Rect2(-62.0, -19.0, 124.0, 21.0)
 const PADS: Array[Array] = [
 	[LOW_LEFT, 79.0, 7.0],
 	[LOW_RIGHT, 86.0, 7.0],
-	[HIGH_LEFT, 91.0, 5.0],
-	[HIGH_RIGHT, 97.0, 5.0],
+	[HIGH_LEFT, 91.0, 2.6],
+	[HIGH_RIGHT, 97.0, 2.6],
 	[SQUARE, LEVEL, 5.0],
 	[FOOT, LEVEL, 2.0],
 ]
@@ -61,6 +63,15 @@ const ALONG: float = 1.35
 const OUTWARD: float = 0.95
 const RUGGED: float = 11.0
 const RUGGED_FREQUENCY: float = 1.0 / 34.0
+## Os paredões da ravina sobem em degraus de rocha: altura do degrau, parte dele que é quase plana e
+## quanto a altura do degrau varia de um lugar para outro.
+const LIFT: float = 9.0
+const TREAD: float = 0.48
+const LIFT_WANDER: float = 0.9
+## Onde há degraus (meia largura, z) e em quantos metros eles entram.
+const LEDGES: Rect2 = Rect2(-112.0, 8.0, 224.0, 212.0)
+const LEDGES_FADE: float = 24.0
+const LEDGES_CLEAR: Vector2 = Vector2(2.6, 12.0)
 ## Folga em volta do povoado em que não nasce árvore, e a de bicho.
 const TREES: float = 5.0
 
@@ -98,6 +109,8 @@ static func shaped(x: float, z: float, ground: float) -> float:
 
 	var spot: Vector2 = to_local(x, z)
 	var height: float = maxf(ground, _shoulder(spot, _rugged.get_noise_2d(x, z)))
+
+	height = lerpf(height, _in_lifts(height, x, z), _ledge_share(spot))
 
 	for pad in PADS:
 		var away: float = WildsPlace.distance_to_rect(pad[0], spot.x, spot.y)
@@ -169,6 +182,27 @@ static func _shoulder(spot: Vector2, noise: float) -> float:
 	return SHOULDER - drop + noise * RUGGED
 
 
+## A mesma altura em degraus: patamares quase planos separados por paredes.
+static func _in_lifts(height: float, x: float, z: float) -> float:
+	var wander: float = _rugged.get_noise_2d(x * 0.6 + 700.0, z * 0.6) * LIFT_WANDER
+	var lifts: float = height / LIFT + wander
+	var whole: float = floorf(lifts)
+
+	return (whole + smoothstep(TREAD, 1.0, lifts - whole) - wander) * LIFT
+
+
+static func _ledge_share(spot: Vector2) -> float:
+	var clear: float = absf(spot.x - road_at(spot.y).x) - ROAD_HELD.x
+
+	for pad in PADS:
+		clear = minf(clear, WildsPlace.distance_to_rect(pad[0], spot.x, spot.y))
+
+	return (
+		smoothstep(LEDGES_CLEAR.x, LEDGES_CLEAR.y, clear)
+		* (1.0 - smoothstep(0.0, LEDGES_FADE, WildsPlace.distance_to_rect(LEDGES, spot.x, spot.y)))
+	)
+
+
 static func _road_over(spot: Vector2, ground: float) -> float:
 	var first: float = ROAD[0].x
 	var last: float = ROAD[-1].x
@@ -177,9 +211,10 @@ static func _road_over(spot: Vector2, ground: float) -> float:
 		return ground
 
 	var road: Vector2 = road_at(spot.y)
-	var away: float = absf(spot.x - road.x) - ROAD_HALF
+	var verge: Vector2 = ROAD_HELD if ground > road.y + 0.5 else Vector2(ROAD_HALF, ROAD_EDGE)
+	var away: float = absf(spot.x - road.x) - verge.x
 	var share: float = (
-		(1.0 - smoothstep(0.0, ROAD_EDGE, away))
+		(1.0 - smoothstep(0.0, verge.y, away))
 		* smoothstep(0.0, ROAD_FADE, minf(spot.y - first, last - spot.y))
 	)
 

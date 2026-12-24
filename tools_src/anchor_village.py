@@ -107,9 +107,11 @@ def terrace(mesh: Mesh) -> dict:
 
     for number in range(4):
         x = -half + TERRACE * (number + 0.5) / 4
-        mesh.block("paving", (x, 2.0, -0.2), (TERRACE / 4 - 0.03, 2.6, 0.44), mesh.tone(mesh.random.choice(ROCKY), 0.1), 0.04)
 
-    mesh.ground("Stone", [(-half, 0.6, 0.02), (half, 0.6, 0.02), (half, 3.3, 0.02), (-half, 3.3, 0.02)], [(0, 1, 2), (0, 2, 3)])
+        for y in (1.9, 4.2):
+            mesh.block("paving", (x, y, -0.2), (TERRACE / 4 - 0.03, 2.27, 0.44), mesh.tone(mesh.random.choice(ROCKY), 0.1), 0.04)
+
+    mesh.ground("Stone", [(-half, 0.6, 0.02), (half, 0.6, 0.02), (half, 5.3, 0.02), (-half, 5.3, 0.02)], [(0, 1, 2), (0, 2, 3)])
     mesh.solid_box((-half, 0.0, -DEEP), (half, 0.7, 0.9))
     h.vine(mesh, face, TERRACE * 0.7, -6.0, -0.2, 1.6, 160)
 
