@@ -68,5 +68,15 @@
 		"base_offset": -0.465,
 		"slot": 9,
 		"span": 7.667
+	},
+	"TIER_TREE_BENT": {
+		"base_offset": -0.866,
+		"slot": 15,
+		"span": 13.399
+	},
+	"TIER_TREE_WIDE": {
+		"base_offset": -0.621,
+		"slot": 14,
+		"span": 11.093
 	}
 }

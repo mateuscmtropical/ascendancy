@@ -17,6 +17,7 @@ uniform float haze_start = 160.0;
 uniform float haze_full = 2400.0;
 uniform float haze_valley_height = 18.0;
 uniform float haze_peak_height = 140.0;
+uniform float haze_mist : hint_range(0.0, 1.0) = 0.8;
 uniform float haze_strength : hint_range(0.0, 1.0) = 0.66;
 
 
@@ -30,11 +31,20 @@ vec4 distant_haze(vec3 point, float camera_distance) {
 	// Com o sol baixo o ar é limpo: a mata do vale guarda o verde e só a serra do fundo se perde.
 	amount *= mix(1.0, 0.7, golden);
 
+	// Bancos de névoa parados no fundo dos vales, em manchas largas: a serra de trás sai de dentro deles.
+	vec2 at = point.xz * 0.0021;
+	float bank = 0.5 + 0.5 * sin(at.x * 1.7 + 1.9 * sin(at.y * 1.3)) * cos(at.y * 1.9 + 1.6 * sin(at.x * 0.9));
+	float low = 1.0 - smoothstep(haze_valley_height, haze_valley_height + 45.0, point.y);
+	float mist = smoothstep(0.45, 0.95, bank) * low * smoothstep(260.0, 900.0, camera_distance) * haze_mist;
+
 	vec3 deep = mix(haze_deep_color, haze_golden_deep_color, golden);
 	vec3 far = mix(haze_day_color, haze_golden_color, golden);
 	vec3 day = mix(deep, far, distance_share * distance_share);
 
 	day = mix(day, haze_storm_color, storm_amount * 0.85);
+
+	day = mix(day, far, mist);
+	amount = min(amount + mist * 0.45 * (1.0 - amount), 0.85);
 
 	return vec4(mix(day, haze_night_color, night_glow), amount);
 }

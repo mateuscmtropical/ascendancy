@@ -45,6 +45,8 @@ const CANOPY_SHADE_BY_KIND: Dictionary[WildsFlora.Kind, Vector2] = {
 	WildsFlora.Kind.APPLE_TREE: Vector2(4.4, 0.34),
 	WildsFlora.Kind.ORANGE_TREE: Vector2(4.4, 0.34),
 	WildsFlora.Kind.BLOOM_TREE: Vector2(4.8, 0.36),
+	WildsFlora.Kind.TIER_TREE_WIDE: Vector2(5.0, 0.38),
+	WildsFlora.Kind.TIER_TREE_BENT: Vector2(4.4, 0.34),
 	WildsFlora.Kind.PINE_FULL: Vector2(4.2, 0.34),
 	WildsFlora.Kind.PINE_MEDIUM: Vector2(4.2, 0.34),
 	WildsFlora.Kind.PINE_SLIM: Vector2(3.8, 0.32),

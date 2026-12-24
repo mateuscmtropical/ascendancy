@@ -19,11 +19,11 @@ SIZE = 1024
 METRES = 4.6
 SIDES = 0.75
 # Faces that look up more than this wear the mossy stone.
-SKYWARD = 0.62
-DARK = np.array([0.36, 0.34, 0.39])
-LIGHT = np.array([0.76, 0.72, 0.66])
-WORN = np.array([0.92, 0.88, 0.8])
-MOSS = np.array([0.4, 0.5, 0.2])
+SKYWARD = 0.5
+DARK = np.array([0.33, 0.34, 0.39])
+LIGHT = np.array([0.65, 0.64, 0.61])
+WORN = np.array([0.8, 0.78, 0.72])
+MOSS = np.array([0.38, 0.51, 0.18])
 # Blocks: centre, half size, lean (degrees around x and z), turn, seed.
 BLOCKS = [
     ((-0.25, 0.62, 0.25), (1.2, 1.15, 1.0), (7.0, -11.0), 14.0, 3),
@@ -134,11 +134,11 @@ def paint(skin_path):
     stone = stone * (1.0 + light)
     sides = stone + (MOSS * (0.6 + tone * 0.6) - stone) * moss * 0.75
     rows = int(SIZE * SIDES)
-    # The top: the same stone, paler, with moss that spreads from the hollows.
+    # The top: grown over with moss, the stone only shows on its highest ridges.
     top = stone[: SIZE - rows] * 1.08
     spread = np.asarray(Image.fromarray((moss[..., 0] * 255).astype(np.uint8)).resize((64, 64), Image.BOX).resize((SIZE, SIZE), Image.BICUBIC))
-    spread = ramp(0.04, 0.26, spread[: SIZE - rows, :, None] / 255.0 + (0.5 - tone[: SIZE - rows]) * 0.5)
-    top = top + (MOSS * (0.75 + tone[: SIZE - rows] * 0.6) - top) * spread * 0.85
+    spread = ramp(-0.12, 0.12, spread[: SIZE - rows, :, None] / 255.0 + (0.5 - tone[: SIZE - rows]) * 0.5)
+    top = top + (MOSS * (0.75 + tone[: SIZE - rows] * 0.6) - top) * spread * 0.94
     sides[rows:] = top
     return Image.fromarray((np.clip(sides, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8))
 

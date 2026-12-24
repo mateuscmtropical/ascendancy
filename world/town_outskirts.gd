@@ -112,6 +112,8 @@ const TREE_KINDS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.BROADLEAF_WIDE,
 	WildsFlora.Kind.BLOOM_TREE,
 	WildsFlora.Kind.BROADLEAF_FULL,
+	WildsFlora.Kind.TIER_TREE_WIDE,
+	WildsFlora.Kind.TIER_TREE_BENT,
 ]
 ## Peças soltas: [peça, ponto, giro].
 const THINGS: Array[Array] = [

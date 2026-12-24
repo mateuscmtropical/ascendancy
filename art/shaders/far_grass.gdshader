@@ -161,18 +161,18 @@ void vertex() {
 		VERTEX.xz += aside * (UV.x - 0.5) * width;
 
 		vec3 biome_tint = clamp(biome_color / max(meadow_reference_color, vec3(0.01)), vec3(0.25), vec3(2.2));
-		vec3 tip_color = mix(grass_tip_color, grass_sun_tip_color, COLOR.g * 0.6);
+		vec3 tip_color = mix(grass_tip_color, grass_sun_tip_color, COLOR.g * 0.4);
 		vec3 near_color = mix(grass_root_color, tip_color, rise) * biome_tint;
 		vec3 ground = wilds_meadow_color(foot.xz, biome_color, camera_distance);
 		float wave = smoothstep(0.45, 0.75, gust);
 
 		near_color = mix(near_color, biome_color * (0.45 + 0.75 * rise) * (1.0 + 0.3 * wave * rise), wheat);
-		float ground_share = 0.25 + 0.75 * smoothstep(blend_to_ground.x, blend_to_ground.y, camera_distance);
+		float ground_share = 0.5 + 0.5 * smoothstep(blend_to_ground.x, blend_to_ground.y, camera_distance);
 
 		blade_color = mix(near_color, ground * mix(0.86, 1.18, rise), ground_share);
 		flower.a *= 1.0 - 0.8 * wheat;
 		blade_color = mix(blade_color, flower.rgb, flower.a * rise * (1.0 - 0.5 * ground_share));
-		shade = mix(mix(0.55, 1.0, rise), 1.0, ground_share);
+		shade = mix(mix(0.72, 1.0, rise), 1.0, ground_share);
 		blade_color = alpine_shade(blade_color, foot.y, camera_distance);
 		blade_color = apply_distant_haze(blade_color, foot, camera_distance);
 	}
