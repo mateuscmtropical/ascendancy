@@ -73,7 +73,7 @@ static func meshes_of(part: int) -> Array:
 static func far_mesh_of(part: int) -> ArrayMesh:
 	var painted: WildsPaintedMesh = WildsPaintedMesh.new()
 
-	if WildsHavenParts.HOMES.has(part) and not _far_mesh_by_part.has(part):
+	if _has_plan(part) and not _far_mesh_by_part.has(part):
 		_far_mesh_by_part[part] = WildsHavenMass.mesh_of(part)
 
 	if not _far_mesh_by_part.has(part):
@@ -83,6 +83,11 @@ static func far_mesh_of(part: int) -> ArrayMesh:
 		_far_mesh_by_part[part] = painted.commit(true)
 
 	return _far_mesh_by_part[part]
+
+
+## A massa de longe sai da planta da casa, e não do modelo.
+static func _has_plan(part: int) -> bool:
+	return WildsHavenParts.HOMES.has(part) or WildsSpireParts.HOMES.has(part)
 
 
 ## A malha de perto da casa que tem duas (WildsHavenParts), como meshes_of.

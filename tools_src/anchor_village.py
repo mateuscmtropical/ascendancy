@@ -27,7 +27,7 @@ HOUSES = {
 }  # fmt: skip
 
 
-def smithy(mesh: Mesh) -> dict:
+def smithy(mesh: Mesh, tiles: list | None = None) -> dict:
     """An open forge: a deep roof on posts, the hearth and its fat chimney, the anvil, and a piece of link on trestles."""
     wide, deep, high = 9.6, 7.0, 3.5
     back = Wall(mesh, (wide / 2, deep, 0.0), (-1, 0, 0), wide, high + 0.3, bottom=-1.0)
@@ -51,7 +51,7 @@ def smithy(mesh: Mesh) -> dict:
     for y in (0.2, 3.4):
         mesh.beam((-wide / 2 - 0.3, y, high), (wide / 2 + 0.3, y, high), 0.32, 0.32, mesh.tone(TIMBER), bevel=0.05)
 
-    h.gable_roof(mesh, (0.0, deep * 0.5, 0.0), (1.0, 0.0, 0.0), wide, deep + 0.4, high + 0.1, 3.4, TILES["clay"], over=0.7)
+    h.gable_roof(mesh, (0.0, deep * 0.5, 0.0), (1.0, 0.0, 0.0), wide, deep + 0.4, high + 0.1, 3.4, tiles or TILES["clay"], over=0.7)
     mesh.solid([(x, y, z) for x in (-wide / 2, wide / 2) for y, z in ((-0.6, high), (deep + 0.6, high), (deep * 0.5, high + 3.4))])
     hearth = np.array([-2.4, deep - 1.7, 0.0])
     mesh.block("stone", hearth + UP * 0.45, (2.6, 2.0, 0.9), mesh.tone(ROCKY[1], 0.06), 0.09)

@@ -255,6 +255,7 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 static func _fill_collision(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var corner: Vector3 = chunk.origin()
 	var clearing: WildsClearing = terrain.clearing
+	var has_mouths: bool = terrain.has_arches
 
 	chunk.collision_heights.resize(WildsChunk.COLLISION_SAMPLES * WildsChunk.COLLISION_SAMPLES)
 
@@ -269,6 +270,8 @@ static func _fill_collision(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 
 		if clearing != null and clearing.is_strictly_in_cutout(world_x, world_z):
 			height -= CUTOUT_COLLISION_DROP
+		elif has_mouths and BossGround.is_open(world_x, world_z):
+			height = NAN
 
 		chunk.collision_heights[sample] = height
 
@@ -278,6 +281,7 @@ static func _fill_triangles(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var samples: int = WildsChunk.SAMPLES_PER_SIDE
 	var clearing: WildsClearing = terrain.clearing
 	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
+	var has_mouths: bool = terrain.has_arches
 
 	if clearing == null:
 		_fill_full_triangles(chunk, cells, samples)
@@ -294,6 +298,9 @@ static func _fill_triangles(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		var vertex_corner: int = row * samples + column
 
 		if clearing.is_in_cutout(cell_center.x, cell_center.y):
+			continue
+
+		if has_mouths and BossGround.is_open(cell_center.x, cell_center.y):
 			continue
 
 		(

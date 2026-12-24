@@ -313,3 +313,26 @@ func _floor_under(spot: Vector3) -> float:
 
 func _space() -> PhysicsDirectSpaceState3D:
 	return _arches.get_world_3d().direct_space_state
+
+
+## Quem viajava pela Watch Road andava no ar ao lado da ponte e descia ao fundo da garganta.
+func test_travellers_cross_the_gorge_on_the_deck() -> void:
+	var points: PackedVector2Array = _terrain.clearing.trails.points_of("Watch Road")
+	var ground: Callable = func(_x: float, _z: float) -> float: return -50.0
+	var on_deck: int = 0
+	var length: float = ArchesGround._along_bridge(Vector2.ZERO).z
+
+	for index in points.size() - 1:
+		for share in 8:
+			var spot: Vector2 = points[index].lerp(points[index + 1], share / 8.0)
+			var along: Vector3 = ArchesGround._along_bridge(spot)
+
+			if along.x < 0.0 or along.x > length or along.y > 60.0:
+				continue
+
+			on_deck += 1
+			assert_lt(along.y, ArchesGround.BRIDGE_HALF - 1.5, "in the middle of the deck")
+			assert_between(ArchesGround.footing(spot.x, spot.y, ground), 18.0, 21.5)
+
+	assert_gt(on_deck, 40)
+	assert_eq(ArchesGround.footing(0.0, 0.0, ground), -50.0, "elsewhere, the ground")

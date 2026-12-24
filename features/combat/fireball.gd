@@ -363,6 +363,15 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 	exploded.emit(impact)
 
 
+## Só a imagem e o som do estouro, sem golpe nenhum: o barril de pólvora (PowderKeg) faz o dele.
+func show_burst(point: Vector3, radius: float) -> void:
+	_has_exploded = true
+	set_physics_process(false)
+	global_position = point
+	_play_boom(point)
+	_play_burst(radius, _ground_below(point), Vector3.UP)
+
+
 ## A hit on the world (ground, wall) opens the burst out of that surface; a creature, a breakable
 ## piece, a physics animal or the end of the range in the air is not a surface, so the burst stands
 ## up from the ground under it instead of leaning out toward the thrower (and its shock ring lies

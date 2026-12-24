@@ -67,6 +67,14 @@ const STONES: Dictionary[String, Dictionary] = {
 		"moss_amount": 0.3,
 		"damp_amount": 0.0,
 	},
+	"root":
+	{
+		"albedo": "T_FarmSoil_BaseColor.png",
+		"normal": "T_Plaster_Normal.png",
+		"tint": Color(0.5, 0.4, 0.31),
+		"moss_amount": 0.35,
+		"blotch_amount": 0.7,
+	},
 }
 ## Cor, aspereza e metal dos lisos.
 const PLAIN: Dictionary[String, Array] = {
@@ -75,6 +83,11 @@ const PLAIN: Dictionary[String, Array] = {
 	"canvas": [Color(0.62, 0.53, 0.39), 0.95, 0.0],
 	"bone": [Color(0.8, 0.75, 0.62), 0.8, 0.0],
 	"gold": [Color(0.66, 0.47, 0.18), 0.4, 0.8],
+	"ice": [Color(0.56, 0.76, 0.88), 0.14, 0.0],
+	"frost": [Color(0.86, 0.91, 0.97), 0.9, 0.0],
+	"goo": [Color(0.17, 0.36, 0.08, 0.84), 0.16, 0.0],
+	"fungus": [Color(1.0, 0.7, 0.3), 0.7, 0.0],
+	"rust": [Color(0.3, 0.17, 0.11), 0.82, 0.45],
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
 	"grass": [Color(0.4, 0.56, 0.16), 0.95, 0.0],
 	"sewage": [Color(0.07, 0.16, 0.05, 0.84), 0.12, 0.0],
@@ -115,6 +128,10 @@ const TWO_SIDED: Array[String] = ["cloth", "canvas", "grass"]
 const GLOWS: Dictionary[String, Array] = {
 	"ember": [Color(1.0, 0.42, 0.1), 2.4],
 	"crystal": [Color(0.35, 0.62, 0.9), 0.7],
+	"sliver": [Color(0.16, 0.72, 0.95), 2.0],
+	"lamp": [Color(1.0, 0.68, 0.3), 4.5],
+	"goo": [Color(0.25, 0.6, 0.1), 0.1],
+	"fungus": [Color(1.0, 0.6, 0.2), 2.6],
 }
 
 static var _by_slot: Dictionary[String, Material] = {}

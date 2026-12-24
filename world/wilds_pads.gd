@@ -46,8 +46,13 @@ func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 	for place in layout_places:
 		if place.kind == WildsPlace.Kind.VILLAGE:
 			place.layout = WildsVillagePlan.of(place)
+		elif place.name == WildsSpirePlan.TOWN:
+			place.layout = WildsSpirePlan.of(place)
+		elif place.kind in [WildsPlace.Kind.POST, WildsPlace.Kind.POST_TAKEN]:
+			place.layout = WildsPostLayout.of(place)
 
-		_measure(place, ground_at)
+		if not place.shapes_own_ground():
+			_measure(place, ground_at)
 
 		# A dos bandidos vem depois da medida: ela foge da rampa entre os patamares do miolo.
 		if place.kind == WildsPlace.Kind.CAMP:

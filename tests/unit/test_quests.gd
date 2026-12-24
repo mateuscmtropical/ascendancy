@@ -138,7 +138,19 @@ func test_every_quest_has_its_giver_title_and_lines() -> void:
 		assert_eq((data["lines"] as Dictionary).size(), QuestCatalog.Line.size())
 
 
+func test_a_deed_done_before_anyone_asks_counts_when_they_do() -> void:
+	_log.achieve(QuestCatalog.Quest.WICK)
+	assert_eq(_log.state_of(QuestCatalog.Quest.WICK), QuestLog.State.OPEN)
+	_log.accept(QuestCatalog.Quest.WICK)
+	assert_eq(_log.state_of(QuestCatalog.Quest.WICK), QuestLog.State.READY)
+
+
 func _finish(quest: QuestCatalog.Quest) -> void:
+	if (QuestCatalog.QUESTS[quest]["species"] as Array).is_empty():
+		_log.achieve(quest)
+
+		return
+
 	var species: Creature.Species = QuestCatalog.QUESTS[quest]["species"][0]
 
 	while _log.state_of(quest) == QuestLog.State.ACTIVE:
@@ -160,3 +172,14 @@ func test_only_goblins_who_climbed_the_barrow_count_as_stowaways() -> void:
 	raider.add_to_group(BarrowRaid.BAND)
 	_log.count_kill(Creature.Species.GOBLIN_RAGGED, raider)
 	assert_eq(_log.progress_of(QuestCatalog.Quest.STOWAWAYS), 1)
+
+
+## Dois faróis acesos antes de o capitão pedir contam; o terceiro fecha a missão.
+func test_the_three_fires_count_one_by_one() -> void:
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	_log.accept(QuestCatalog.Quest.FIRES)
+	assert_eq(_log.progress_of(QuestCatalog.Quest.FIRES), 2)
+	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.ACTIVE)
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.READY)

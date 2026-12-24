@@ -21,7 +21,7 @@ const COUNT_BY_KIND: Dictionary[WildsPlace.Kind, int] = {
 	WildsPlace.Kind.POST_TAKEN: 1,
 	WildsPlace.Kind.CAMP: 5,
 	WildsPlace.Kind.STRONGHOLD: 1,
-	WildsPlace.Kind.DUNGEON: 1,
+	WildsPlace.Kind.DUNGEON: 4,
 }
 const GRID: int = 13
 ## Quanto o anel pode ser mais íngreme que o relevo natural no mesmo passo (medido: 0,41).
@@ -83,8 +83,12 @@ func test_the_plan_gives_every_place_its_kind_and_size() -> void:
 		assert_lt(place.core_half, camp["radius"] * 0.6, "bandit bands also roam outside the core")
 
 
+func _flattened() -> Array[WildsPlace]:
+	return _places.filter(func(one: WildsPlace) -> bool: return not one.shapes_own_ground())
+
+
 func test_the_core_is_flat_at_the_height_of_its_level() -> void:
-	for place in _places:
+	for place in _flattened():
 		var worst: float = 0.0
 
 		for point in _grid_over(place.core()):
@@ -101,7 +105,7 @@ func test_the_core_is_flat_at_the_height_of_its_level() -> void:
 
 
 func test_only_rough_cores_are_terraced_and_ramps_stay_walkable() -> void:
-	for place in _places:
+	for place in _flattened():
 		var natural: Array = _grid_over(place.core()).map(
 			func(point: Vector2) -> float: return _terrain._ground_without_lake(point.x, point.y)
 		)
@@ -138,7 +142,7 @@ func test_the_ring_never_makes_a_cliff() -> void:
 func test_the_ground_is_natural_again_past_the_ring() -> void:
 	var pads: WildsPads = _terrain.clearing.pads
 
-	for place in _places:
+	for place in _flattened():
 		var reach: float = place.core_half + place.ring + 0.5
 		var point: Vector2 = place.center + Vector2(reach, place.core_half * 0.3)
 
@@ -202,7 +206,11 @@ func test_core_ground_is_packed_earth_where_no_grass_grows() -> void:
 		assert_gt(color.a, 0.3, "%s: above the grass and clutter limit" % place.name)
 		assert_lt(color.a, WildsChunk.WET_SHORE, "not wet ground")
 		assert_true(clearing.is_built(center.x, center.y), "near grass stays out")
-		assert_true(clearing.is_area_built(Rect2(center - Vector2.ONE * 8.0, Vector2.ONE * 16.0)))
+		if not place.shapes_own_ground():
+			var middle: Rect2 = Rect2(center - Vector2.ONE * 8.0, Vector2.ONE * 16.0)
+
+			assert_true(clearing.is_area_built(middle), "%s: whole tiles skip" % place.name)
+
 		assert_false(clearing.is_built(outside.x, outside.y), "grass grows right outside the core")
 
 
