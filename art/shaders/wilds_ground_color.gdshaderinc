@@ -506,9 +506,6 @@ vec3 wilds_ground_albedo(
 	float fine = texture(detail_noise, world_xz * 0.17).r;
 	float far_grass_fade = smoothstep(far_grass_from, far_grass_to, camera_distance);
 	float bare_patch = smoothstep(0.68, 0.8, mid_mottle * (0.8 + 0.4 * fine)) * bare_patch_share;
-	float steepness = 1.0 - smoothstep(
-		rock_slope_full, rock_slope_start, up.y + (mid_mottle - 0.5) * 0.12 + (fine - 0.5) * 0.03
-	);
 	float turf_fade = 1.0 - smoothstep(30.0, 70.0, camera_distance);
 	vec4 road = road_at(world_xz);
 	vec4 detail = vec4(turf_mean);
@@ -518,6 +515,12 @@ vec3 wilds_ground_albedo(
 		detail = texture(ground_detail, world_xz * detail_scale);
 	}
 
+	// A face talhada mansa no meio do paredão é pedra com musgo, não um triângulo de relva; de perto a
+	// borda entre as duas é roída pelo capim pintado.
+	float lie = min(up.y, smooth_up.y + 0.03) + (detail.r - turf_mean) * 0.22 * turf_fade;
+	float steepness = 1.0 - smoothstep(
+		rock_slope_full, rock_slope_start, lie + (mid_mottle - 0.5) * 0.12 + (fine - 0.5) * 0.03
+	);
 	float turf = (detail.r - turf_mean) * turf_strength * turf_fade;
 	vec3 biome_color = pow(ground_color.rgb, vec3(2.2)) * mix(SUNNY_GRASS, vec3(1.0), ground_color.a);
 	vec3 variation = painterly_variation(macro_primary, macro_secondary, mid_mottle, fine);

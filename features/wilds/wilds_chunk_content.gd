@@ -40,6 +40,8 @@ const MODEL_BY_KIND: Dictionary[WildsFlora.Kind, String] = {
 	WildsFlora.Kind.OLD_TREE_WIDE: "res://art/town/trees/old_tree_4.gltf",
 	WildsFlora.Kind.OLD_TREE_TALL: "res://art/town/trees/old_tree_2.gltf",
 	WildsFlora.Kind.BLOOM_TREE: "res://art/town/trees/tree_bloom_1.gltf",
+	WildsFlora.Kind.TIER_TREE_WIDE: "res://art/town/trees/tier_tree_1.gltf",
+	WildsFlora.Kind.TIER_TREE_BENT: "res://art/town/trees/tier_tree_2.gltf",
 	WildsFlora.Kind.PINE_FULL: "res://art/nature/Pine_1.gltf",
 	WildsFlora.Kind.PINE_MEDIUM: "res://art/nature/Pine_2.gltf",
 	WildsFlora.Kind.PINE_SLIM: "res://art/nature/Pine_3.gltf",

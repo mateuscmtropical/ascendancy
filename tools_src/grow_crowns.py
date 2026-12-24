@@ -46,6 +46,8 @@ MODELS = {
     TOWN / "old_tree_4.gltf": (GREEN, 1250, 0, 0.5),
     TOWN / "old_tree_5.gltf": (EMERALD, 1250, 0, 0.5),
     TOWN / "old_tree_6.gltf": (GREEN, 950, 0, 0.5),
+    TOWN / "tier_tree_1.gltf": (EMERALD, 1250, 0, 0.44),
+    TOWN / "tier_tree_2.gltf": (GREEN, 1100, 0, 0.44),
     TOWN / "tree_bloom_1.gltf": ((1.0, 0.72, 0.8), 860, 0, 0.54),
     TOWN / "tree_bloom_2.gltf": ((1.0, 0.78, 0.86), 760, 0, 0.54),
 }

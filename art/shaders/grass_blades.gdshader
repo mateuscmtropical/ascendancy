@@ -21,9 +21,11 @@ render_mode cull_disabled, specular_disabled;
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
-uniform vec3 root_color : source_color = vec3(0.22, 0.42, 0.12);
-uniform vec3 tip_color : source_color = vec3(0.45, 0.72, 0.23);
-uniform vec3 sun_tip_color : source_color = vec3(0.74, 0.88, 0.34);
+// 1 de noite (DayNightCycle).
+global uniform float night_glow;
+uniform vec3 root_color : source_color = vec3(0.34, 0.6, 0.2);
+uniform vec3 tip_color : source_color = vec3(0.45, 0.73, 0.24);
+uniform vec3 sun_tip_color : source_color = vec3(0.6, 0.83, 0.32);
 uniform vec3 dry_color : source_color = vec3(0.72, 0.6, 0.26);
 // Trigo (WheatTufts, INSTANCE_CUSTOM.w = -1 e y = quanto amadureceu): pé, talo e espiga maduros, a
 // espiga pálida e o verde da cevada.
@@ -34,10 +36,12 @@ uniform vec3 pale_ear_color : source_color = vec3(0.98, 0.85, 0.5);
 uniform vec3 green_crop_color : source_color = vec3(0.5, 0.62, 0.18);
 const float WHEAT_BEND = 1.7;
 // Flores 1 a 4: margarida, centáurea azul, violeta e papoula vermelha.
+// A flor branca é a grande: aberta por cima da relva, vê-se de longe.
+uniform float white_head_scale : hint_range(0.5, 3.0) = 1.7;
 uniform vec3 flower_color_a : source_color = vec3(1.0, 0.97, 0.88);
-uniform vec3 flower_color_b : source_color = vec3(0.13, 0.24, 0.9);
+uniform vec3 flower_color_b : source_color = vec3(0.3, 0.42, 0.96);
 uniform vec3 flower_color_c : source_color = vec3(0.52, 0.3, 0.9);
-uniform vec3 flower_color_d : source_color = vec3(0.96, 0.14, 0.09);
+uniform vec3 flower_color_d : source_color = vec3(0.97, 0.3, 0.2);
 uniform vec3 flower_center_color : source_color = vec3(1.0, 0.78, 0.2);
 uniform vec3 poppy_center_color : source_color = vec3(0.08, 0.04, 0.04);
 uniform float poppy_head_scale = 1.28;
@@ -278,7 +282,8 @@ void vertex() {
 			float radial_shape = detailed_flowers
 					? petal_profile(atan(disc.y, disc.x), kind, is_bud)
 					: 1.0;
-			float head_mul = head_scale * mix(1.0, poppy_head_scale, is_poppy) * variety_scale;
+			float head_mul = head_scale * mix(1.0, poppy_head_scale, is_poppy) * variety_scale
+					* (kind < 1.5 ? white_head_scale : 1.0);
 			vec3 raw_petal = VERTEX - head_center;
 			vec2 spun_petal = spin * (raw_petal.xz * radial_shape);
 			float cup_y = raw_petal.y * mix(1.0, 2.35, is_bud) * mix(0.85, 1.15, radial_shape);
@@ -369,6 +374,8 @@ void fragment() {
 
 		ALBEDO = flower;
 		BACKLIGHT = flower * 0.35;
+		// A flor branca acende um pouco: é ela que se vê primeiro no meio da relva.
+		EMISSION = kind < 1.5 ? flower * 0.16 * (1.0 - night_glow) : vec3(0.0);
 	} else if (ripeness >= 0.0) {
 		float roll = fract(tint * 7.31 + blade_id * 3.77);
 		vec3 ripe_ear = mix(ear_color, pale_ear_color, smoothstep(0.6, 1.0, ripeness + (roll - 0.5) * 0.3));
@@ -386,8 +393,8 @@ void fragment() {
 	} else {
 		float near_detail = 1.0 - smoothstep(8.0, 16.0, cam_distance);
 		float blade_roll = fract(tint * 7.31 + blade_id * 3.77);
-		float dry_blade = smoothstep(0.76, 0.94, blade_roll) * (detailed_flowers ? 0.58 : 0.0);
-		float clump_shift = mix(0.88, 1.12, fract(tint * 3.17 + blade_id * 1.9));
+		float dry_blade = smoothstep(0.76, 0.94, blade_roll) * (detailed_flowers ? 0.22 : 0.0);
+		float clump_shift = mix(0.94, 1.06, fract(tint * 3.17 + blade_id * 1.9));
 		float tip_light = smoothstep(0.66, 1.0, tip);
 		vec3 blade = mix(root_color, mix(tip_color, sun_tip_color, tint * 0.6), smoothstep(0.0, 1.0, tip));
 
@@ -400,7 +407,7 @@ void fragment() {
 			float mid_rib = (1.0 - smoothstep(0.0, 0.24, across)) * (1.0 - smoothstep(0.82, 1.0, tip));
 			float edge_groove = smoothstep(0.22, 0.48, across) * (1.0 - smoothstep(0.55, 0.95, across));
 
-			blade *= mix(1.0, 1.16, mid_rib * near_detail) * mix(1.0, 0.92, edge_groove * near_detail);
+			blade *= mix(1.0, 1.06, mid_rib * near_detail) * mix(1.0, 0.96, edge_groove * near_detail);
 		}
 
 		vec3 stem = mix(root_color * 0.92, tip_color * 0.72, tip);
@@ -414,6 +421,6 @@ void fragment() {
 	ALBEDO = in_gloom(mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share)));
 	BACKLIGHT *= (1.0 - burn_share) * (1.0 - gloom_amount);
 	ROUGHNESS = 0.85;
-	AO = mix(0.72, 1.0, tip);
+	AO = mix(0.92, 1.0, tip);
 	AO_LIGHT_AFFECT = 0.6;
 }

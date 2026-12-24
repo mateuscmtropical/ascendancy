@@ -402,7 +402,7 @@ func _pieces_inside(chunk: WildsChunk, area: Rect2) -> int:
 
 
 func _line_between(from: Vector3, to: Vector3) -> Array[Vector3]:
-	var count: int = ceili(from.distance_to(to) / STEP)
+	var count: int = maxi(1, ceili(from.distance_to(to) / STEP))
 	var line: Array[Vector3] = []
 
 	for index in count + 1:

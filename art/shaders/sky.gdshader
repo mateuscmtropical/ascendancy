@@ -34,14 +34,14 @@ const vec4 CLOUDS[CLOUD_COUNT] = {
 
 uniform sampler2D clouds_side : hint_default_transparent, repeat_disable, filter_linear_mipmap;
 uniform sampler2D clouds_deep : hint_default_transparent, repeat_disable, filter_linear_mipmap;
-uniform vec3 zenith_day_color : source_color = vec3(0.13, 0.42, 0.86);
-uniform vec3 middle_day_color : source_color = vec3(0.32, 0.67, 0.97);
-uniform vec3 horizon_day_color : source_color = vec3(0.74, 0.93, 0.98);
+uniform vec3 zenith_day_color : source_color = vec3(0.07, 0.29, 0.65);
+uniform vec3 middle_day_color : source_color = vec3(0.2, 0.49, 0.81);
+uniform vec3 horizon_day_color : source_color = vec3(0.62, 0.85, 0.97);
 uniform vec3 zenith_golden_color : source_color = vec3(0.36, 0.38, 0.64);
 uniform vec3 middle_golden_color : source_color = vec3(0.68, 0.5, 0.62);
 uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.76, 0.52);
-uniform vec3 zenith_night_color : source_color = vec3(0.004, 0.006, 0.02);
-uniform vec3 horizon_night_color : source_color = vec3(0.016, 0.024, 0.05);
+uniform vec3 zenith_night_color : source_color = vec3(0.035, 0.06, 0.17);
+uniform vec3 horizon_night_color : source_color = vec3(0.09, 0.16, 0.32);
 uniform vec3 sunset_color : source_color = vec3(1.0, 0.55, 0.3);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.91, 0.75);
 uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
@@ -87,7 +87,8 @@ uniform float moon_size : hint_range(0.0, 0.2) = 0.03;
 uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.48;
 // Quanto o céu gira as nuvens por segundo de jogo (radianos); as altas andam mais.
 uniform float cloud_drift = 0.0007;
-uniform float cirrus_amount : hint_range(0.0, 1.0) = 0.4;
+uniform float cirrus_amount : hint_range(0.0, 1.0) = 0.22;
+uniform float raft_amount : hint_range(0.0, 1.0) = 0.95;
 uniform float star_density : hint_range(0.0, 1.0) = 0.9;
 // Redemoinho de estrelas: centro (ao norte, ~54° de altura, longe do caminho da lua), quanto os
 // braços enrolam, achatamento, nitidez dos braços e até onde vão (ângulo em radianos do centro).
@@ -444,6 +445,39 @@ float cirrus(vec3 direction) {
 }
 
 
+// Bancos baixos de nuvem recortada, em fileiras esticadas pelo vento, com farrapos soltos na ponta.
+// rgb iluminado, a = quanto tapa.
+vec4 cloud_rafts(vec3 direction, vec3 lit_color, vec3 shade_color) {
+	if (raft_amount <= 0.0 || direction.y < 0.1) {
+		return vec4(0.0);
+	}
+
+	// O plano gira para as fileiras correrem na diagonal do horizonte.
+	vec2 flat_plane = direction.xz / (direction.y + 0.12);
+	vec2 plane = vec2(flat_plane.x * 0.8 + flat_plane.y * 0.6, flat_plane.y * 0.8 - flat_plane.x * 0.6);
+
+	plane.x += sky_time * 0.0016;
+
+	// Onde há banco: poucos, longe um do outro.
+	float field = value_noise_3d(vec3(plane * vec2(0.45, 0.8), 9.0));
+	float reach = smoothstep(0.54, 0.8, field) * smoothstep(0.1, 0.2, direction.y);
+
+	if (reach <= 0.0) {
+		return vec4(0.0);
+	}
+
+	vec2 rows = plane * vec2(2.2, 5.0);
+	float puffs = value_noise_3d(vec3(plane * vec2(9.0, 13.0), 5.0)) * 0.6 + value_noise_3d(vec3(plane * vec2(21.0, 27.0), 7.0)) * 0.4;
+	float body = fractal_noise(vec3(rows + (puffs - 0.5) * 0.22, 2.0), 3) + 0.06 + (puffs - 0.5) * 0.16;
+	float need = mix(0.8, 0.5, reach);
+	float cover = smoothstep(need, need + 0.03, body);
+	// Miolo branco, com a sombra azulada nas dobras e na borda mais fina.
+	float light = clamp(0.45 + (body - need) * 3.0 + (puffs - 0.5) * 0.7, 0.0, 1.0);
+
+	return vec4(mix(shade_color, lit_color, light), cover * raft_amount);
+}
+
+
 vec4 cloud_layer(vec3 direction, vec2 texel_step) {
 	if (cloud_coverage <= 0.0 || direction.y <= -0.02) {
 		return vec4(0.0);
@@ -457,13 +491,18 @@ vec4 cloud_layer(vec3 direction, vec2 texel_step) {
 	lit_color = mix(lit_color, cloud_sunset_lit_color, low_sun);
 	shade_color = mix(shade_color, cloud_sunset_shade_color, low_sun);
 
-	vec3 night_cloud = vec3(0.045, 0.055, 0.095) + moon_color * 0.035;
+	vec3 night_cloud = vec3(0.03, 0.055, 0.12) + moon_color * 0.03;
 
 	lit_color = mix(night_cloud * 1.3, lit_color, day_amount) * (1.0 - 0.75 * solar_eclipse);
 	shade_color = mix(night_cloud * 0.7, shade_color, day_amount) * (1.0 - 0.75 * solar_eclipse);
 
 	float veil = cirrus(direction);
 	vec4 covering = vec4(mix(shade_color, lit_color, 0.8) * veil, veil);
+	vec4 raft = cloud_rafts(direction, lit_color, shade_color);
+
+	covering.rgb = mix(covering.rgb, raft.rgb, raft.a);
+	covering.a = 1.0 - (1.0 - covering.a) * (1.0 - raft.a);
+
 	// O ar no caminho lava a base das nuvens do fundo na cor do horizonte.
 	float air = exp(-max(direction.y, 0.0) * 9.0);
 	vec3 air_color = sky_gradient(vec3(direction.x, 0.0, direction.z), sun_direction.y);

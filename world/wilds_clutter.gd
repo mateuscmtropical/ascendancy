@@ -41,6 +41,8 @@ const ANCHOR_TYPE_BY_KIND: Dictionary[WildsFlora.Kind, AnchorType] = {
 	WildsFlora.Kind.OLD_TREE_WIDE: AnchorType.TREE,
 	WildsFlora.Kind.OLD_TREE_TALL: AnchorType.TREE,
 	WildsFlora.Kind.BLOOM_TREE: AnchorType.TREE,
+	WildsFlora.Kind.TIER_TREE_WIDE: AnchorType.TREE,
+	WildsFlora.Kind.TIER_TREE_BENT: AnchorType.TREE,
 	WildsFlora.Kind.PINE_FULL: AnchorType.TREE,
 	WildsFlora.Kind.PINE_MEDIUM: AnchorType.TREE,
 	WildsFlora.Kind.PINE_SLIM: AnchorType.TREE,
