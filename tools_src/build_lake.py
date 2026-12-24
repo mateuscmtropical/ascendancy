@@ -15,8 +15,9 @@ import haven_mesh  # noqa: E402
 haven_mesh.OUTPUT_DIR = haven_mesh.PROJECT_DIR / "art" / "lake"
 
 import lake_works  # noqa: E402
+import link_works  # noqa: E402
 
-PIECES = lake_works.PIECES
+PIECES = lake_works.PIECES | link_works.PIECES
 
 
 def build(name: str) -> tuple:
