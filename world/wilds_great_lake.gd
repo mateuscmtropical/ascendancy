@@ -12,6 +12,8 @@ const RADIUS: float = 760.0
 const ISLAND_RADIUS: float = 130.0
 const ISLAND_HEIGHT: float = 4.0
 const DEPTH: float = 6.0
+## Rampa da ilha para dentro da água, em metros de descida por metro andado: funda logo, sem degrau.
+const ISLAND_SLOPE: float = 0.3
 ## Rampa da praia: metros de altura por metro andado para fora da água.
 const SHORE_SLOPE: float = 0.08
 ## Da margem até isto para fora o chão cortado volta aos poucos ao natural (sem degrau no fim).
@@ -50,6 +52,8 @@ func carve(point: Vector2, ground: float) -> float:
 
 	if distance < ISLAND_RADIUS:
 		return island
+
+	shore = maxf(shore, water - (distance - ISLAND_RADIUS) * ISLAND_SLOPE)
 
 	return lerpf(minf(ground, shore), ground, smoothstep(RADIUS, RADIUS + SHORE_REACH, distance))
 

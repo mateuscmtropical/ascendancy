@@ -299,7 +299,33 @@ def heron(mesh: Mesh, is_flying: bool = False) -> dict:
     return {"lamps": [tuple(glow)]}
 
 
+def lamp_post(mesh: Mesh) -> dict:
+    """One lamp by the path from the halt to the jetty, in a ring of stones."""
+    mesh.solid_box((-0.1, -0.1, -0.5), (0.1, 0.1, 2.9))
+
+    for number in range(7):
+        angle = number * math.tau / 7
+        size = 0.13 + 0.04 * math.sin(number * 2.3)
+        x, y = 0.27 * math.cos(angle), 0.27 * math.sin(angle)
+        mesh.lathe("stone", (x, y, -0.12), [(0.0, 0.0), (size, 0.02), (size * 0.95, 0.16), (size * 0.5, 0.26), (0.0, 0.28)], 7, srgb("8F8B80"))
+
+    return {"lamps": [lamp_pole(mesh, 0.0, 0.0, -0.5, 2.9, 1.0)]}
+
+
+def rod(mesh: Mesh) -> dict:
+    """A fishing rod leaning on the rail, its line in the water. The one who fishes stands at the origin, facing -y."""
+    butt, rail, tip = (0.4, -0.12, 0.02), (0.4, -0.75, 1.07), (0.4, -2.3, 2.95)
+    bent = [butt, rail, (0.4, -1.45, 2.12), (0.4, -1.95, 2.68), tip]
+    mesh.tube("wood", bent, 0.017, srgb("9A7440"), 5)
+    mesh.tube("straw", [tip, (0.4, -2.45, 1.0), (0.4, -2.75, -0.93)], 0.006, srgb("E8E2D0"), 3)
+    mesh.lathe("wood", (0.4, -2.75, -0.98), [(0.0, 0.0), (0.05, 0.05), (0.05, 0.09), (0.0, 0.14)], 8, srgb("C23B2C"))
+
+    return {}
+
+
 PIECES = {
+    "lamp_post": lamp_post,
+    "rod": rod,
     "jetty": jetty,
     "jetty_head": jetty_head,
     "ferry": ferry,

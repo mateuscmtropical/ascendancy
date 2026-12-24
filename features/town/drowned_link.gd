@@ -10,7 +10,6 @@ extends Node3D
 const MODELS: String = "res://art/lake/%s.gltf"
 const PLAN_PATH: String = "res://art/lake/plan.json"
 const CHAIN_MODELS: String = "res://art/anchorfoot/%s.gltf"
-const LAMP_PATH: String = "res://art/road/lantern_pole.gltf"
 const CHEST_KIT: String = "res://art/dungeons/castle_kit.glb"
 ## Altura do trapiche sobre a água, um lanço dele e o meio da cabeceira.
 const DECK: float = 0.95
@@ -43,7 +42,6 @@ const HERONS: Array[Vector3] = [
 ]
 const LAMPS_FROM: Vector2 = Vector2(8.0, -880.0)
 const LAMP_STEPS: int = 6
-const LAMP_GLOW: Vector3 = Vector3(0.0, 2.0, 0.0)
 const LAMP_COLOR: Color = Color(1.0, 0.74, 0.42)
 const LAMP_ENERGY: float = 2.2
 const LAMP_RANGE: float = 9.0
@@ -232,21 +230,16 @@ func _leave_things() -> void:
 		)
 
 
-## As lanternas da parada até o trapiche, uma de cada lado do caminho.
+## As lanternas da parada até o trapiche, uma de cada lado do caminho, viradas para ele.
 func _light_the_way() -> void:
 	var goal: Vector2 = Vector2(NORTH.x, NORTH.y - 6.0)
-	var pole: PackedScene = load(LAMP_PATH)
 
 	for index in LAMP_STEPS:
-		var aside: float = 2.4 if index % 2 == 0 else -2.4
+		var aside: float = 2.6 if index % 2 == 0 else -2.6
 		var spot: Vector2 = LAMPS_FROM.lerp(goal, float(index) / (LAMP_STEPS - 1))
-		var shown: Node3D = pole.instantiate()
+		var foot: Vector3 = Vector3(spot.x + aside, _ground(spot.x + aside, spot.y), spot.y)
 
-		shown.position = Vector3(spot.x + aside, _ground(spot.x + aside, spot.y), spot.y)
-		add_child(shown)
-		_lamps.append(
-			BuiltPiece.lamp(shown.position + LAMP_GLOW, LAMP_COLOR, LAMP_ENERGY, LAMP_RANGE)
-		)
+		_raise("lamp_post", foot, PI if aside > 0.0 else 0.0)
 
 
 func _stand_heron(spot: Vector3) -> void:
@@ -268,11 +261,13 @@ func _sit_fisher(entry: Array) -> void:
 	var jetty: Vector4 = entry[0]
 
 	fisher.name = "Fisher"
-	fisher.idle_animation = &"ual1/Idle"
+	fisher.idle_animation = &"ual2/Idle_FoldArms"
 	fisher.gives_way_to = _listener
 	fisher.position = head_of(jetty) + Vector3(entry[1], 0.0, entry[2])
 	fisher.rotation_degrees.y = entry[3]
 	add_child(fisher)
+	# A vara fica encostada no corrimão, com a linha na água.
+	_raise("rod", fisher.position, fisher.rotation.y)
 
 
 func _raise(piece: String, at: Vector3, turn: float) -> Node3D:
