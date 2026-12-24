@@ -242,6 +242,10 @@ place_paving={
 "type": "sampler2D",
 "value": "res://art/town/textures/T_Pavement_BaseColor.png"
 }
+cliff_detail={
+"type": "sampler2D",
+"value": "res://art/wilds/T_CliffSkin.png"
+}
 ground_detail={
 "type": "sampler2D",
 "value": "res://art/wilds/T_GroundDetail.png"

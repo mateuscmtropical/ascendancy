@@ -62,6 +62,8 @@ var _mountain_ridges: FastNoiseLite
 var _temperature: FastNoiseLite
 var _humidity: FastNoiseLite
 var _crags: WildsCrags
+## Altura do chão debaixo de cada casa de fora do muro da vila (TownOutskirts); vazia até medir.
+var _house_levels: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init(
@@ -85,11 +87,15 @@ func _init(
 	has_arches = floor_index == 0 and clearing != null and clearing.trails != null
 
 	if has_arches:
+		BossGround.settle()
 		ArchesGround.pour(rivers)
 
 	if floor_index == 0:
 		great_lake = WildsGreatLake.new(_ground_without_lake)
 		rivers.great_lake = great_lake
+
+	if clearing != null and clearing.outskirts != null:
+		_house_levels = clearing.outskirts.measure_levels(height_at)
 
 
 ## Altura final do chão (com rio, lago e clareira aplicados), em metros.
@@ -106,6 +112,9 @@ func height_at(x: float, z: float) -> float:
 
 	# Aplainada até a beira, a estrada punha a margem abaixo da água: no vale do rio ela passa a vau.
 	var ground: float = _apply_clearing(x, z, natural, dry_share)
+
+	if not _house_levels.is_empty():
+		ground = clearing.outskirts.levelled(x, z, ground, _house_levels)
 
 	if dry_share < 1.0:
 		ground = _forded(point, ground)
@@ -260,6 +269,7 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	return (
 		clearing.is_road(x, z, extra_margin)
 		or _is_kept(x, z, extra_margin)
+		or (clearing.outskirts != null and clearing.outskirts.is_kept(x, z, extra_margin))
 		or (has_arches and WaysidePlan.is_kept(x, z, extra_margin))
 	)
 
@@ -316,6 +326,7 @@ static func _own_clearing(shared: WildsClearing) -> WildsClearing:
 	own.gate_rects = shared.gate_rects
 	own.roads = shared.roads
 	own.road_map = shared.road_map
+	own.outskirts = shared.outskirts
 
 	return own
 

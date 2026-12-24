@@ -74,8 +74,9 @@ posta para chamar de longe ([Nintendo Life][botw-tri], [GMTK][botw-gmtk]). Crit�
 de estrada, e nenhuma sem marco nem coisa a ir ver.
 
 A volta de 24/12 (73 fotos, uma a cada 500 m) mostrou que quase todas falhavam: estrada, flores e serra, e nada a ir
-ver. A resposta são os **lugares da beira da estrada** (`world/wayside_plan.gd`, `features/road/waysides.gd`): 117, de
-17 tipos, um a cada 400 m mais ou menos, escolhidos sobre o relevo por `tools_src/plan_waysides.gd`.
+ver. A resposta são os **lugares da beira da estrada** (`world/wayside_plan.gd`, `features/road/waysides.gd`): 154, de
+17 tipos, um a cada 300 m mais ou menos, escolhidos sobre o relevo por `tools_src/plan_waysides.gd`, de preferência na
+curva, onde quem vem os vê bem à frente.
 
 | Lugar | O que se vê e se faz | Referência e o que pego |
 |---|---|---|
@@ -88,6 +89,19 @@ ver. A resposta são os **lugares da beira da estrada** (`world/wayside_plan.gd`
 | Carvalho oco com porta | alguém mora ali e não quer visita: bata | conto de fadas |
 | Carvoeiro, serradores, colmeias, pomar, porqueiro ou vaqueiro com o cercado | gente trabalhando | The Witcher 3: a região explicada pelo ofício |
 | Pintora, cemitério, acampamento, banca, abrigo com a placa das distâncias | parar, ler, comprar, saber para onde ir | Ghost of Tsushima: cena pequena, sem marca no mapa |
+
+A segunda volta mostrou que só isso não bastava: entre um lugar e outro a estrada continuava nua. Por isso ela agora é
+**acompanhada** (`world/roadside_plan.gd`, `features/road/roadsides.gd`, traço de `tools_src/plan_roadside.gd`), e o
+que a acompanha diz em que região se está:
+
+| Onde | O que acompanha a estrada |
+|---|---|
+| Key Road, Watch Road, Crown Road, Oathbreaker's Road (vão à Âncora ou à coroa) | postes de pedra com corrente pendurada; lampiões e estandartes na Key Road |
+| Norte e pé da serra | muro de pedra solta, com pedaços caídos |
+| Campo do centro, do sul e do oeste | cerca de varas, porteira aberta, medas de feno atrás |
+| Barrow Road | postes tortos com a corcova dela talhada, um sino e uma fita |
+| Chegada das vilas e cidades | lampiões que se acendem ao anoitecer |
+| Todas | marco a cada 500 m; 12 arcos em ruína por onde a pista passa |
 
 Falas, números e nomes: do Claude.
 

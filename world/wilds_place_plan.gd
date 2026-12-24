@@ -22,6 +22,9 @@ static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		if place.core().grow(reach_of(place)).intersects(area):
 			generators[place.kind].call(WildsPlaceSink.new(place, chunk, terrain))
 
+	if terrain.clearing.outskirts != null:
+		terrain.clearing.outskirts.fill(chunk, terrain)
+
 	if chunk.places.is_empty():
 		return
 
