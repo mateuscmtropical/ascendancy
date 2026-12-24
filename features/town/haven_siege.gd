@@ -26,13 +26,14 @@ const END_STROKES: int = 3
 const STROKE_SECONDS: float = 0.75
 ## Peça, lugar e giro em graus. Entre as estacas do leste e o muro passa uma pessoa.
 const BARRIER: Array[Array] = [
-	["siege_stakes", Vector2(-2.9, 3.4), 6.0],
-	["siege_stakes", Vector2(-0.2, 3.7), -4.0],
-	["siege_stakes", Vector2(2.4, 3.3), 9.0],
-	["yard_cart", Vector2(-1.6, 1.4), 78.0],
-	["wall_casks", Vector2(2.7, 1.5), 180.0],
-	["siege_brazier", Vector2(-4.3, 1.9), 0.0],
-	["siege_brazier", Vector2(4.4, 2.3), 0.0],
+	["siege_stakes", Vector2(-1.75, 5.3), 5.0],
+	["siege_stakes", Vector2(0.95, 5.5), -4.0],
+	["siege_stakes", Vector2(-5.0, 7.4), 24.0],
+	["siege_stakes", Vector2(5.2, 7.2), -26.0],
+	["yard_cart", Vector2(-1.4, 1.2), 78.0],
+	["wall_casks", Vector2(2.6, 1.0), 180.0],
+	["siege_brazier", Vector2(-4.6, 5.6), 0.0],
+	["siege_brazier", Vector2(4.5, 5.4), 0.0],
 ]
 const HAUL_FROM: float = 9.0
 const HAUL_SECONDS: float = 2.2
@@ -41,10 +42,10 @@ const HAUL_GAP: float = 0.55
 const FIRE_LIFT: float = 0.72
 ## Quem guarda: lugar e arma; o primeiro é o capitão.
 const GUARDS: Array[Array] = [
-	[Vector2(0.5, 0.2), PostSoldier.Arm.SHEATHED_SWORD],
-	[Vector2(-3.4, 0.5), PostSoldier.Arm.SPEAR],
-	[Vector2(3.6, 0.4), PostSoldier.Arm.SPEAR],
-	[Vector2(-1.0, -1.4), PostSoldier.Arm.SWORD_AND_SHIELD],
+	[Vector2(0.2, 2.9), PostSoldier.Arm.SHEATHED_SWORD],
+	[Vector2(-1.9, 3.6), PostSoldier.Arm.SPEAR],
+	[Vector2(1.5, 3.8), PostSoldier.Arm.SPEAR],
+	[Vector2(2.7, 3.4), PostSoldier.Arm.SWORD_AND_SHIELD],
 ]
 const WAVES: Array[Array] = [
 	[
@@ -58,10 +59,10 @@ const WAVES: Array[Array] = [
 ## De onde saem, na estrada; mais longe se o jogador está lá fora.
 const COMES_FROM: Vector2 = Vector2(44.0, 66.0)
 const HERO_OUTSIDE: float = 22.0
-const GATHERS_AT: float = 9.0
+const GATHERS_AT: float = 15.0
 const SPREAD: float = 3.1
 const PEN_HALF: float = 18.0
-const PEN_FROM: float = 5.0
+const PEN_FROM: float = 9.0
 const PEN_TO: float = 74.0
 ## A leva seguinte vem quando sobram estes; vendo o jogador perto assim, partem para cima.
 const LAST_ONES: int = 1
@@ -279,6 +280,8 @@ func _send(species: Creature.Species, aside: float, from: float) -> void:
 	foe.died.connect(foes.erase)
 	foes.append(foe)
 	add_child(foe)
+	# Vêm correndo da estrada, e só no portão procuram por onde entrar.
+	foe._mood = Creature.Mood.GO_HOME
 
 
 func _win(day: int) -> void:
