@@ -102,12 +102,16 @@ func test_the_bandit_runs_in_to_cut_and_backs_off_with_his_buckler_up() -> void:
 
 	bandit.alert()
 
-	for tick in STEPS_PER_SECOND * 8:
+	# Ele escolhe ao acaso quando corta: às vezes só no fim dos 8 s, sem tempo de recuar.
+	for tick in STEPS_PER_SECOND * 24:
 		bandit._physics_process(1.0 / STEPS_PER_SECOND)
 		player.advance(1.0 / STEPS_PER_SECOND)
 
 		if clips.is_empty() or clips[-1] != player.current_animation:
 			clips.append(player.current_animation)
+
+		if "Attack" in clips and clips.rfind("Guard_Run") > clips.find("Attack"):
+			break
 
 	assert_has(clips, "Run", "fecha no jogador correndo, de espada na mão")
 	assert_has(clips, "Attack")

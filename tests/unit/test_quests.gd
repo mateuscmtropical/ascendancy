@@ -138,7 +138,19 @@ func test_every_quest_has_its_giver_title_and_lines() -> void:
 		assert_eq((data["lines"] as Dictionary).size(), QuestCatalog.Line.size())
 
 
+func test_a_deed_done_before_anyone_asks_counts_when_they_do() -> void:
+	_log.achieve(QuestCatalog.Quest.WICK)
+	assert_eq(_log.state_of(QuestCatalog.Quest.WICK), QuestLog.State.OPEN)
+	_log.accept(QuestCatalog.Quest.WICK)
+	assert_eq(_log.state_of(QuestCatalog.Quest.WICK), QuestLog.State.READY)
+
+
 func _finish(quest: QuestCatalog.Quest) -> void:
+	if (QuestCatalog.QUESTS[quest]["species"] as Array).is_empty():
+		_log.achieve(quest)
+
+		return
+
 	var species: Creature.Species = QuestCatalog.QUESTS[quest]["species"][0]
 
 	while _log.state_of(quest) == QuestLog.State.ACTIVE:
@@ -149,3 +161,14 @@ func _blow_at(creature: Creature) -> Impact:
 	var center: Vector3 = creature.global_position + Vector3.UP * 0.5
 
 	return Impact.new(center, Vector3.FORWARD, 1.0, 100000.0)
+
+
+func test_only_goblins_who_climbed_the_barrow_count_as_stowaways() -> void:
+	var raider: Node = autofree(Node.new())
+
+	_log.accept(QuestCatalog.Quest.STOWAWAYS)
+	_log.count_kill(Creature.Species.GOBLIN_RAGGED, autofree(Node.new()))
+	assert_eq(_log.progress_of(QuestCatalog.Quest.STOWAWAYS), 0, "goblin do campo não conta")
+	raider.add_to_group(BarrowRaid.BAND)
+	_log.count_kill(Creature.Species.GOBLIN_RAGGED, raider)
+	assert_eq(_log.progress_of(QuestCatalog.Quest.STOWAWAYS), 1)

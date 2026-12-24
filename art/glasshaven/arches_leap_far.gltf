@@ -1,0 +1,261 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "c998d8d0b19420611915372df2998290"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "arches_leap_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "arches_leap_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10
+     },
+     "indices": 11,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_haven_paving"
+  },
+  {
+   "name": "M_haven_leaf"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1712,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    -3.9000000953674316,
+    -1.6399999856948853
+   ],
+   "max": [
+    11.0,
+    1.0750000476837158,
+    1.6399999856948853
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1712,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1712,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 9288,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 18,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    0.0,
+    -1.149999976158142
+   ],
+   "max": [
+    11.0,
+    0.0,
+    1.149999976158142
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 18,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 18,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 48,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 348,
+   "type": "VEC3",
+   "min": [
+    0.4800586402416229,
+    -3.9684832096099854,
+    1.581967830657959
+   ],
+   "max": [
+    11.27560043334961,
+    1.385142207145691,
+    1.8729928731918335
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 348,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 348,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 522,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 20544,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20544,
+   "byteLength": 6848,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 27392,
+   "byteLength": 6848,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 34240,
+   "byteLength": 18576,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 52816,
+   "byteLength": 216,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53032,
+   "byteLength": 72,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53104,
+   "byteLength": 72,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53176,
+   "byteLength": 96,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53272,
+   "byteLength": 4176,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 57448,
+   "byteLength": 1392,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 58840,
+   "byteLength": 1392,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 60232,
+   "byteLength": 1044,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "arches_leap_far.bin",
+   "byteLength": 61276
+  }
+ ]
+}
