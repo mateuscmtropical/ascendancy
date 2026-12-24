@@ -19,6 +19,7 @@ from spire_tower import frame, on
 BOARD = [srgb(tone) for tone in ("8A7763", "79674F", "9A8870", "6C5C4A")]
 SHINGLE = [srgb(tone) for tone in ("6F6A62", "7E766A", "5F5B56", "8A8172")]
 BLUE, GOLD = srgb("2F4E78"), srgb("C99A3F")
+CROWN, OUTLAW = (BLUE, GOLD), (srgb("26221F"), srgb("7A2A20"))  # the cloth and its hem
 CANVAS = srgb("D9CDB2")
 RUN, HIGH, THICK, WALK = 8.0, 4.9, 1.5, 1.5  # a run of wall: long, walk height, stone, timber walk behind it
 KEEP, TOP = 4.8, 17.0  # half of its side, height of the platform
@@ -170,7 +171,7 @@ def post_tower(mesh: Mesh) -> dict:
     return {"lamps": [h.lantern(mesh, (0.0, 0.0, HIGH + 2.9))]}
 
 
-def post_gate(mesh: Mesh) -> dict:
+def post_gate(mesh: Mesh, dye: tuple = CROWN) -> dict:
     wide, half, deep = 5.0, 8.0, THICK
     arch = {"at": half, "z": 0.0, "w": wide, "h": 2.7, "arch": 1.45, "steps": 12, "kind": "arch"}
     lamps = []
@@ -229,7 +230,7 @@ def post_gate(mesh: Mesh) -> dict:
         mesh.place(0, 0, 0)
         top = np.array([x, -deep * 0.5 - 2.5, 5.2])
         cloth = np.array([[top + np.array([(u - 0.5) * 1.5, -0.08 - 0.06 * math.sin(v * 6 + u * 2) * v, -3.0 * v + (0.35 if v == 1.0 and abs(u - 0.5) < 0.1 else 0.0)]) for u in np.linspace(0, 1, 5)] for v in np.linspace(0, 1, 9)])
-        mesh.sheet("cloth", cloth, np.array([GOLD if column in (0, 4) or row in (0, 8) else BLUE for row in range(9) for column in range(5)]), both=True)
+        mesh.sheet("cloth", cloth, np.array([dye[1] if column in (0, 4) or row in (0, 8) else dye[0] for row in range(9) for column in range(5)]), both=True)
 
     for bar in range(8):  # the grille, drawn up
         x = -2.2 + 4.4 * bar / 7
@@ -255,7 +256,7 @@ def roof(mesh: Mesh, wide: float, deep: float, rise: float, over: float = 0.45) 
             h.ridge_tiles(mesh, center + out * run + np.cross(UP, out) * half, center + UP * rise, SHINGLE, 0.0, 0.12)
 
 
-def keep(mesh: Mesh) -> dict:
+def keep(mesh: Mesh, dye: tuple = CROWN) -> dict:
     """The beacon tower. The stair starts at the front right corner and climbs the right, the back and the left side."""
     slits = [{"at": KEEP + shift, "z": z, "w": 0.6, "h": 1.0, "arch": 0.3, "steps": 5} for shift, z in ((-2.0, 6.0), (2.0, 6.0), (0.0, 10.6), (0.0, 14.0))]
     door = {"at": KEEP, "z": 0.0, "w": 1.7, "h": 2.1, "arch": 0.85, "kind": "door"}
@@ -371,7 +372,7 @@ def keep(mesh: Mesh) -> dict:
     mesh.beam((2.9, 2.9, TOP + 5.2), (2.9, 2.9, TOP + 9.4), 0.13, 0.13, TIMBER, (0, 1, 0))
     pole = np.array([2.9, 2.9, TOP + 9.2])
     flag = np.array([[pole + np.array([3.2 * u, 0.3 * math.sin(u * 6.0) * u, -1.7 * v - 0.12 * u]) for u in np.linspace(0, 1, 11)] for v in np.linspace(0, 1, 5)])
-    mesh.sheet("cloth", flag, np.array([GOLD if row in (0, 4) else BLUE for row in range(5) for _column in range(11)]), both=True)
+    mesh.sheet("cloth", flag, np.array([dye[1] if row in (0, 4) else dye[0] for row in range(5) for _column in range(11)]), both=True)
 
     return {"lamps": [h.bracket_lamp(mesh, walls[0], KEEP - 1.9, 3.0), h.bracket_lamp(mesh, walls[0], KEEP + 1.9, 3.0), (2.9, 2.9, TOP + 2.0)] if mesh.detail else [], "beacon": [(0.0, 0.0, TOP + 1.9)]}
 
@@ -590,7 +591,9 @@ PIECES = {
     "post_stair": post_stair,
     "post_tower": post_tower,
     "post_gate": post_gate,
+    "post_gate_taken": lambda mesh: post_gate(mesh, OUTLAW),
     "keep": keep,
+    "keep_taken": lambda mesh: keep(mesh, OUTLAW),
     "barracks": barracks,
     "stable": stable,
     "forge": lambda mesh: smithy(mesh, SHINGLE),

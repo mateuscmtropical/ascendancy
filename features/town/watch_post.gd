@@ -87,7 +87,10 @@ static func posts_among(places: Array[WildsPlace]) -> Array[WildsPlace]:
 ## posto. Rotação 0 olha para fora do lado do portão.
 static func runs(taken: bool) -> Array[Array]:
 	var found: Array[Array] = [
-		["post_gate", _standing(Vector3(0.0, 0.0, WildsPostLayout.WALL), 0.0)]
+		[
+			"post_gate_taken" if taken else "post_gate",
+			_standing(Vector3(0.0, 0.0, WildsPostLayout.WALL), 0.0)
+		]
 	]
 	var arm: float = (REACH - GATE_HALF) / ARM_RUNS
 
@@ -154,7 +157,8 @@ func _raise_keep() -> void:
 	var at: Vector3 = Vector3(WildsPostLayout.KEEP.x, 0.0, WildsPostLayout.KEEP.y)
 	var fire: Array = _plan["keep"]["beacon"][0]
 
-	_raise("keep", _standing(at, 0.0))
+	# Os bandidos tingiram de preto os panos da coroa.
+	_raise("keep_taken" if is_taken() else "keep", _standing(at, 0.0))
 	beacon = PostBeacon.new(place.name, TOP, fire[1])
 	beacon.position = at + Vector3(fire[0], fire[1], fire[2])
 	add_child(beacon)

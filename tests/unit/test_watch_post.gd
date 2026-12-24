@@ -50,7 +50,7 @@ func test_the_wall_leaves_no_gap_between_its_pieces() -> void:
 
 			if is_here and run[0] in ["post_wall", "post_wall_open"]:
 				covered += WatchPost.RUN * where.basis.x.length()
-			elif is_here and run[0] == "post_gate":
+			elif is_here and (run[0] as String).begins_with("post_gate"):
 				covered += WatchPost.GATE_HALF * 2.0
 
 		assert_almost_eq(covered, WatchPost.REACH * 2.0, 0.05, "side %d" % side)
