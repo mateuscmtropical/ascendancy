@@ -6,8 +6,9 @@ extends Node3D
 
 const BEYOND: float = 3.0
 const FARTHEST: float = 14.0
-## Quanto o caminho abre para o lado, em parte da distância.
-const BOW: float = 0.2
+## Quanto o caminho abre para o lado, em parte da distância: pouco, senão a curva passa por fora de
+## quem ficou parado onde ele mirou.
+const BOW: float = 0.1
 const TURNS_PER_SECOND: float = 3.2
 const HEIGHT: float = 1.0
 ## A que distância do meio da lâmina ela pega, e até que altura dos pés.
