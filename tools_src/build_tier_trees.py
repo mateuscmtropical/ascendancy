@@ -18,8 +18,8 @@ import numpy as np
 import grow_crowns as crowns
 
 SKELETON = crowns.TOWN / "old_tree_4.gltf"
-BARK = np.array([0.21, 0.125, 0.062])
-MOSS = np.array([0.1, 0.16, 0.045])
+BARK = np.array([0.125, 0.076, 0.038])
+MOSS = np.array([0.06, 0.1, 0.03])
 SIDES = 9
 # trunk: the points it bends through and its girth. tiers: middle of a dome (x, y, z), its reach, its height.
 TREES = {
