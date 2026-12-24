@@ -68,19 +68,6 @@ static func is_breaking_boar(creature: Creature) -> bool:
 	)
 
 
-## O golpe do bicho (esfera à frente dele) para passar a Destruction.strike.
-static func strike_impact(creature: Creature, is_heavy: bool) -> Impact:
-	var forward: Vector3 = creature.global_basis.z
-	var reach: float = CreatureStats.REACH_BY_SPECIES[creature.species] * creature.size
-	var energy: float = (
-		CreatureStats.ENERGY_BY_SPECIES[creature.species]
-		* (Creature.HEAVY_ENERGY_SHARE if is_heavy else 1.0)
-	)
-	var point: Vector3 = creature.global_position + forward * reach * 0.7 + Vector3.UP * 0.9
-
-	return Impact.new(point, forward, Creature.STRIKE_RADIUS, energy)
-
-
 ## Dano de impact com a energia energy que chegou ao corpo; context é quem bateu (o jogador, no
 ## golpe de mão; a magia, nas magias, que continuam caindo com a distância).
 ## The player's hand blows grow with strength and the spells with intelligence

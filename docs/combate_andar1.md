@@ -127,6 +127,39 @@ mordida do lobo 24 → 46 (dois lobos contra a espada sem escudo tinham de custa
 O corte do bandido subiu de 26 para 34: três bandidos contra escudo custavam 31%, raspando no mínimo da faixa
 (30–80%); com 34 custam 40%.
 
+## Golpes que variam e se ligam (2026-12-24, ordem do dono)
+
+"Ataques de mobs e chefes dinâmicos e rápidos, no estilo de Genshin Impact, Devil May Cry e Elden Ring, com
+bastante variação de ataque e um ligando no outro." O desenho abaixo é do Claude.
+
+Antes, cada bicho tinha um golpe só (e uma versão lenta dele). Agora cada espécie tem um livro de golpes em
+`features/mobs/arts/` (o formato está em `art_book.gd`), e quem luta por ela é o `CreatureArtist`:
+
+- **escolhe** pela distância, pelo peso e pelo que o herói faz; nunca o mesmo golpe duas vezes seguidas. Quem
+  está nas costas atrai o giro, quem segura o escudo atrai o golpe que quebra a guarda, quem foge ou cura atrai
+  o que persegue;
+- **liga** o golpe seguinte direto do acerto, sem voltar à guarda;
+- **varia o ritmo** (±10%, e às vezes a arma fica um instante presa no alto), para não se decorar o tempo;
+- para de virar 0,16 s antes do acerto: sair de lado na hora certa sempre funciona;
+- **em bando**, um por vez (`PackHunt`): os outros rodeiam, ameaçam e entram 0,25 a 0,8 s depois do fim da
+  cadeia do primeiro.
+
+| Bicho | Golpes | Cadeia mais longa |
+|---|---|---|
+| Lobo, javali | 7 | 3 |
+| Goblin / esfarrapado / arqueiro | 9 / 6 / 5 | 3 / 4 / 3 |
+| Slime / slime grande | 5 / 8 | 3 |
+| Bandido / chefe do bando | 10 / 8 | 3 / 4 |
+| Armadura viva / assassina / besta / maga | 7 / 6 / 5 / 5 | 3 / 4 / 3 / 3 |
+| Debulhador | 7 | 4 |
+| Linkmite (e a rolagem) / Shelltick (e o salto que gruda) | 5 / 5 | 3 |
+
+Como são mais golpes por minuto, cada um tira menos (`power`, a parte da força da espécie que o livro usa), até
+as lutas voltarem às metas de `test_creature_balance`. As poses de lobo, javali, goblin e slime são assadas por
+`tools_src/bake_creature_arts.gd` em `art/creatures/arts/`: mexeu em `SmallClips` ou nas poses dos chefes de
+mesmo esqueleto, asse de novo (`test_creature_arts` acusa). Prancha de todos os golpes de um bicho:
+`tests/shots/creature_arts.tscn -- --species=wolf --out=x.png`.
+
 ## Atordoamento (2026-12-07, pedido do dono)
 Bicho pequeno e fraco que apanha (golpe que não foi segurado no escudo) perde o ataque que armava e fica parado
 um instante se recuperando antes de voltar a atacar ou fugir (`CreatureStats.STUN_BY_SPECIES`): javali 0,55 s,

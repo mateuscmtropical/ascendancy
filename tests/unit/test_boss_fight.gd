@@ -212,6 +212,7 @@ func test_a_blow_of_each_phase_counts_the_level_of_the_boss(
 	boss.phase = case[0]
 	BossVow.finish(boss)
 	boss._start_move(case[1])
+	boss._tempo.rest()
 
 	for tick in ceili((strike.x + 0.05) * 60.0):
 		boss._physics_process(1.0 / 60.0)

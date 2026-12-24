@@ -11,12 +11,17 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"cleaver_combo":
 	{
-		"strikes": [Vector4(0.8, 24.0, 3.4, 150.0), Vector4(1.5, 30.0, 3.4, 150.0)],
+		"strikes": [Vector4(0.8, 18.0, 3.4, 150.0), Vector4(1.5, 24.0, 3.4, 150.0)],
 		"steps": [Vector3(0.66, 0.8, 1.2), Vector3(1.34, 1.5, 1.6)],
 		"recover": 1.9,
 		"range": Vector2(0.0, 4.0),
 		"weight": 1.3,
-		"then": {1: [&"shield_bash", &"held_chop"], 2: [&"held_chop", &"back_sweep", &"king_roar"]},
+		"then":
+		{
+			1: [&"shield_bash", &"rip_up", &"back_sweep"],
+			2: [&"held_chop", &"back_sweep", &"rip_up", &"king_roar"]
+		},
+		"link": 0.22,
 	},
 	&"shield_bash":
 	{
@@ -24,7 +29,13 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"steps": [Vector3(0.62, 0.75, 1.4)],
 		"recover": 1.4,
 		"range": Vector2(0.0, 3.0),
-		"then": {1: [&"cleaver_combo"], 2: [&"cleaver_combo", &"held_chop"]},
+		"then":
+		{
+			1: [&"cleaver_combo", &"rip_up", &"low_poke"],
+			2: [&"cleaver_combo", &"rip_up", &"held_chop"]
+		},
+		"link": 0.2,
+		"breaks": true,
 	},
 	# Quem roda para as costas dele leva a volta inteira: vermelho, só se rola.
 	&"back_sweep":
@@ -33,7 +44,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 1.6,
 		"range": Vector2(0.0, 3.4),
 		"weight": 0.35,
-		"then": {2: [&"held_chop"]},
+		"then":
+		{1: [&"low_poke", &"shield_bash"], 2: [&"held_chop", &"cleaver_combo", &"low_poke"]},
+		"link": 0.2,
 	},
 	# O mais forte dos golpes do andar (a ordem de força é do dono), e o que mais avisa.
 	&"held_chop":
@@ -43,6 +56,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 2.5,
 		"range": Vector2(0.0, 4.6),
 		"slams": true,
+		"then": {2: [&"back_sweep"]},
+		"link": 0.4,
+		"breaks": true,
 	},
 	&"bull_charge":
 	{
@@ -52,11 +68,14 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"range": Vector2(5.0, 15.0),
 		"slams": true,
 		"punishes": true,
-		"then": {2: [&"back_sweep"]},
+		"then":
+		{1: [&"cleaver_combo", &"back_sweep"], 2: [&"back_sweep", &"rip_up", &"cleaver_combo"]},
+		"chases": true,
 	},
 	# O cutelo fere na ida e na volta (HurledBlade); o acerto do gesto não tira nada.
 	&"cleaver_hurl":
 	{
+		"steady": true,
 		"strikes": [Vector4(1.05, 0.0, 0.0, 0.0)],
 		"recover": 2.9,
 		"range": Vector2(5.0, 14.0),
@@ -69,6 +88,8 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"range": Vector2(0.0, 4.2),
 		"phase": 2,
 		"slams": true,
+		"then": {2: [&"bull_charge", &"throne_leap", &"low_poke"]},
+		"link": 0.4,
 	},
 	&"throne_leap":
 	{
@@ -82,17 +103,43 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"waves": [1.3],
 		"waves_anywhere": true,
 		"wave_tint": Color(0.62, 0.5, 0.36),
+		"then": {2: [&"back_sweep", &"rip_up"]},
+		"chases": true,
 	},
 	# Ele puxa a corrente da âncora por baixo do chão (ChainLash): três faixas, uma de cada vez,
 	# para onde o herói está; sai-se de lado, rola-se por dentro ou pula-se.
 	&"chain_haul":
 	{
+		"steady": true,
 		"strikes": [Vector4(3.05, 0.0, 0.0, 0.0)],
 		"recover": 2.4,
 		"range": Vector2(0.0, 16.0),
 		"phase": 2,
 		"weight": 0.8,
 		"lashes": Vector4(0.9, 3.0, 0.65, 0.85),
+	},
+	# Rasga de baixo para cima, saindo do escudo ou da volta.
+	&"rip_up":
+	{
+		"strikes": [Vector4(0.4, 26.0, 3.4, 90.0)],
+		"steps": [Vector3(0.28, 0.4, 1.4)],
+		"pace": 0.65,
+		"recover": 1.6,
+		"range": Vector2(0.0, 3.8),
+		"weight": 0.8,
+		"then":
+		{1: [&"shield_bash", &"back_sweep"], 2: [&"held_chop", &"cleaver_combo", &"throne_leap"]},
+	},
+	# A estocada por baixo do escudo dele, que alcança quem recua.
+	&"low_poke":
+	{
+		"strikes": [Vector4(0.42, 26.0, 3.6, 50.0)],
+		"steps": [Vector3(0.28, 0.42, 3.4)],
+		"pace": 0.65,
+		"recover": 1.5,
+		"range": Vector2(2.0, 6.0),
+		"chases": true,
+		"then": {1: [&"rip_up", &"cleaver_combo"], 2: [&"rip_up", &"cleaver_combo", &"back_sweep"]},
 	},
 }
 const _CREATURES: String = "res://art/audio/creatures/"

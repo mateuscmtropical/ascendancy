@@ -182,18 +182,41 @@ buraco (`dry` na planta do templo) onde o corredor desce por dentro da ilha.
 
 | Chefe | rolando | com escudo | aparando na hora | só batendo | tempo |
 |---|---|---|---|---|---|
-| Grashnak | 4 de 4, perde 57 a 82% da vida | 2 de 2, perde 63 a 97% | 1 de 1, perde 30% | perde | 39 a 59 s |
-| Aldric | 0 de 3 | 0 de 1 | 1 de 1, perde 80% | perde | 45 s |
-| Mire | 4 de 4, perde 48 a 96% | 2 de 2, perde 52 a 91% | 1 de 1, perde 62% | perde | 30 a 45 s |
-| O guardião | 4 de 4, perde 17 a 47% | 2 de 2 | 1 de 1 | ganha no fio | 25 a 33 s |
-| Varric | 4 de 4, perde 11 a 72% | 2 de 2 | 1 de 1 | perde | 25 a 39 s |
-| Frostmane | 4 de 4, perde 36 a 46% | 2 de 2, perde 76 a 95% | 1 de 1 | perde | 23 a 36 s |
-| Ironhide | 4 de 4, perde 0 a 37% | 2 de 2 | 1 de 1 sem perder nada | ganha, perde 86% | 16 a 30 s |
-| Grubnik | 4 de 4, perde 0 a 35% | 2 de 2 | 1 de 1 | perde | 20 a 27 s |
+| Grashnak | 4 de 4, perde 67 a 80% da vida | 0 de 2, sobra 12 a 40% da vida dele | 1 de 1, perde 26% | perde | 46 a 65 s |
+| Aldric | 0 de 4 | 0 de 2 | 1 de 1, perde 24% | perde | 41 s |
+| Mire | 4 de 4, perde 40 a 89% | 2 de 2, perde 64 a 78% | 1 de 1, perde 45% | perde | 33 a 50 s |
+| O guardião | 3 de 4 (a outra com 1% de vida nele), perde 43 a 85% | 2 de 2, perde 83 a 92% | 1 de 1, perde 44% | perde | 34 a 43 s |
+| Varric | 4 de 4, perde 58 a 78% | 2 de 2, perde 51 a 58% | 1 de 1, perde 86% | perde | 30 a 49 s |
+| Frostmane | 4 de 4, perde 42 a 94% | 1 de 2 | 1 de 1, perde 30% | perde | 24 a 40 s |
+| Ironhide | 4 de 4, perde 27 a 82% | 2 de 2, perde 22 a 27% | 1 de 1, perde 14% | perde | 23 a 41 s |
+| Grubnik | 3 de 4, perde 42 a 66% | 2 de 2, perde 35 a 56% | 1 de 1, perde 35% | perde | 18 a 31 s |
 
 São os números de 24/12, já com a vida dos menores maior (Grubnik 1200 → 1500, Ironhide 1240 → 1650,
 Frostmane 1450 → 1700, Varric 1400 → 1900, guardião 1480 → 2150): antes a luta acabava em 15 a 20 s, com
 dois ou três golpes vistos. O jogador de mentira não erra o alvo nem descansa; uma pessoa leva mais tempo.
+
+### Golpes que se ligam (24/12, ordem do dono)
+
+"Ataques de mobs e chefes dinâmicos e rápidos, no estilo de Genshin Impact, Devil May Cry e Elden Ring, com
+bastante variação de ataque e um ligando no outro." Desenho do Claude; a tabela acima já é com ele.
+
+| Chefe | Golpes antes → agora | Os novos | Cadeia por fase antes → agora |
+|---|---|---|---|
+| Grashnak | 9 → 11 | rasga de baixo para cima; estocada por baixo do escudo | 2, 3 → 3, 4 |
+| Aldric | 16 | (já tinha dois jogos de golpes) | 2, 3, 5 → 3, 4, 5 |
+| Mire | 7 → 9 | estocada de braço; palmas | nenhuma, 2 → 3, 4 |
+| O guardião | 5 → 8 | estocada de pedra; volta com o cabo; ceifada rolando | nenhuma → 3, 4 |
+| Varric | 7 → 10 | rajada de estocadas; giro de calcanhar; passo para trás | nenhuma → 3, 4 |
+| Frostmane | 6 → 8 | mordida em salto; pulo para trás | nenhuma, 2 → 3, 4 |
+| Ironhide | 5 → 8 | gancho duplo; coice; corrida que dá a volta | nenhuma → 3, 4 |
+| Grubnik | 5 → 7 | cutucada com o cabo; rasgo da picareta | nenhuma → 3, 4 |
+
+- `BossChain` pesa as emendas pelo que o herói faz (`rounds`, `breaks`, `chases`, como nos bichos comuns).
+- `BossTempo`: cada fase tem o seu ritmo (1,08 a 1,28), cada golpe sai até 8% mais rápido ou lento, e às vezes
+  a arma fica um instante presa no alto. O que voa ou corre pela arena guarda o tempo escrito (`steady`).
+- O golpe que abre a cadeia avisa pelo menos 0,4 s de verdade; o que emenda, 0,3 s (`test_boss_catalog`).
+- Os guardas ligam no máximo dois golpes e batem com 40% da força: quem decide a luta é o chefe.
+- O jogador de mentira que só segura o escudo já não derruba o Grashnak: contra ele é preciso rolar ou aparar.
 
 ### O Rei Goblin e a âncora (24/12)
 
@@ -206,10 +229,10 @@ encontra solta, e "Restaurar mundo" a finca. O que acorda a ilha do Grande Lago 
 - **Puxão da corrente** (fase 2, de longe): três faixas acesas no chão, da âncora até além do herói; os elos
   saltam 0,85 s depois. Sai-se de lado, rola-se por dentro ou pula-se.
 - **Volta inteira**: responde a quem roda para as costas dele. Vermelha: só se rola.
-- **Correntes de golpes**: dois na primeira fase, até três na segunda, sorteadas; antes elas estavam escritas
+- **Correntes de golpes**: três na primeira fase, até quatro na segunda, sorteadas; antes elas estavam escritas
   e nunca saíam (faltava `chain`).
 - O golpe segurado continua o mais forte do andar (100, ordem de força do dono) e é o que mais avisa. Os
-  outros caíram: combo 28/34 → 24/30, salto 54 → 42, corrida 46 → 40, rugido 26 → 22.
+  outros caíram: combo 28/34 → 18/24, salto 54 → 42, corrida 46 → 40, rugido 26 → 22.
 
 ### O Mire que muda de forma (24/12)
 

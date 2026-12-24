@@ -17,6 +17,10 @@ const WAIT_SECONDS: float = 0.3
 ## O golpe do chefe no próprio guarda: a parte da vida cheia, o tempo tonto e o empurrão (m).
 ## Números do Claude.
 const FRIENDLY_SHARE: float = 0.4
+## O guarda liga no máximo dois golpes: a cadeia longa é do chefe.
+const STRING: int = 2
+## E bate com esta parte da força: quem decide a luta é o chefe.
+const POWER_SHARE: float = 0.4
 const FRIENDLY_DAZE: float = 1.2
 const FRIENDLY_PUSH: float = 1.6
 
@@ -114,3 +118,5 @@ func _add(species: Creature.Species, angle: float, radius: float) -> void:
 	guard.group = _members
 	_members.append(guard)
 	add_child(guard)
+	guard._artist.longest = STRING
+	guard._artist.share = POWER_SHARE
