@@ -6,6 +6,7 @@ shader_type spatial;
 
 uniform sampler2D albedo_texture : source_color, hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_texture : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D roughness_texture : hint_default_white, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 tint : source_color = vec3(1.0);
 // O arenito varia do avermelhado (tint) ao acinzentado do tempo.
 uniform vec3 aged_tint : source_color = vec3(1.08, 1.12, 1.04);
@@ -82,7 +83,10 @@ void fragment() {
 	stone = mix(stone, moss_color * (0.5 + luminance * 1.2) * (0.6 + fine * 0.8), moss);
 
 	ALBEDO = stone;
-	ROUGHNESS = roughness;
+	// A pedra seca é fosca; a do pé, molhada, brilha, e a gasta (mais clara) é um pouco mais lisa.
+	ROUGHNESS = roughness * mix(0.75, 1.0, texture(roughness_texture, UV).r);
+	ROUGHNESS = clamp(ROUGHNESS - damp * 0.4 - (fine - 0.5) * 0.12 + moss * 0.2, 0.2, 1.0);
+	METALLIC = 0.0;
 	SPECULAR = 0.25;
 	NORMAL_MAP = texture(normal_texture, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_strength * (1.0 - moss * 0.6);

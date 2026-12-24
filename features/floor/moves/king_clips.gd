@@ -1,0 +1,267 @@
+class_name KingClips
+extends RefCounted
+## Os golpes do Grashnak, o rei goblin (floor_boss), em poses (PoseClips), nos tempos do KingMoves.
+## Pesado e vaidoso: cada golpe abre o corpo todo antes, e o que ele erra o arrasta. Tempos e poses
+## do Claude.
+
+const RIG: Dictionary = PoseClips.GOBLIN
+## A barriga e os ombros de quem come por todos.
+const BULK: Dictionary[String, float] = {"chest": 1.2, "head": 0.86}
+const FLAT: Vector3 = PoseClips.UPRIGHT
+const OVER: Vector3 = PoseClips.ACROSS
+
+const READY: Dictionary = {
+	"hips": Vector3(4, -12, 0),
+	"chest": Vector3(-4, -6, 0),
+	"@head": Vector3(4, 0, 0),
+	"hips_at": Vector3(0, -0.03, 0),
+	"hand": Vector3(-0.36, 0.78, 0.16),
+	"blade": Vector3(-0.2, 0.92, -0.34),
+	"plane": OVER,
+	"free": 1.0,
+	"left": Vector3(0.3, 0.6, 0.3),
+	"foot.L": Vector3(0.05, 0, 0.08),
+	"foot.R": Vector3(-0.05, 0, -0.06)
+}
+
+const STRIKES: Dictionary[StringName, Dictionary] = {
+	&"cleaver_combo":
+	{
+		"seconds": 2.9,
+		"keys":
+		[
+			[0.0, "ease", READY],
+			# Abre o corpo todo antes do primeiro.
+			[
+				0.5,
+				"out",
+				{
+					"hips": Vector3(4, -36, 0),
+					"chest": Vector3(0, -48, -6),
+					"@head": Vector3(4, -6, 0),
+					"hips_at": Vector3(-0.06, -0.05, -0.08),
+					"hand": Vector3(-0.52, 0.86, -0.02),
+					"blade": Vector3(-0.72, 0.4, -0.56),
+					"plane": FLAT,
+					"left": Vector3(0.24, 0.7, 0.36),
+					"foot.R": Vector3(-0.06, 0, -0.14)
+				}
+			],
+			[0.66, "ease", {"chest": Vector3(0, -60, -8), "hips_at": Vector3(-0.08, -0.07, -0.1)}],
+			[
+				0.8,
+				"in",
+				{
+					"hips": Vector3(10, 16, 0),
+					"chest": Vector3(12, 28, 6),
+					"@head": Vector3(8, 0, 0),
+					"hips_at": Vector3(0.03, -0.09, 0.14),
+					"hand": Vector3(-0.14, 0.64, 0.46),
+					"blade": Vector3(0.1, -0.12, 0.98),
+					"left": Vector3(0.42, 0.56, 0.06),
+					"foot.R": Vector3(-0.03, 0, 0.16)
+				}
+			],
+			[
+				0.98,
+				"out",
+				{
+					"hips": Vector3(8, 36, 0),
+					"chest": Vector3(8, 60, 8),
+					"@head": Vector3(4, 14, 0),
+					"hand": Vector3(0.14, 0.66, 0.32),
+					"blade": Vector3(0.95, 0.1, 0.05)
+				}
+			],
+			[
+				1.3,
+				"ease",
+				{
+					"chest": Vector3(0, 74, 6),
+					"hips_at": Vector3(0.06, -0.05, -0.03),
+					"hand": Vector3(0.2, 0.84, 0.2),
+					"blade": Vector3(0.8, 0.5, -0.3)
+				}
+			],
+			[
+				1.5,
+				"in",
+				{
+					"hips": Vector3(10, -10, 0),
+					"chest": Vector3(14, -20, -6),
+					"@head": Vector3(8, 0, 0),
+					"hips_at": Vector3(-0.03, -0.11, 0.16),
+					"hand": Vector3(-0.26, 0.62, 0.44),
+					"blade": Vector3(-0.16, -0.14, 0.97),
+					"left": Vector3(0.34, 0.5, 0.2),
+					"foot.L": Vector3(0.04, 0, 0.24)
+				}
+			],
+			[
+				1.72,
+				"out",
+				{
+					"hips": Vector3(12, -32, 0),
+					"chest": Vector3(16, -52, -8),
+					"@head": Vector3(10, -20, 0),
+					"hand": Vector3(-0.46, 0.58, 0.16),
+					"blade": Vector3(-0.95, -0.16, 0.1)
+				}
+			],
+			# Pesou: a lâmina arrasta no chão.
+			[
+				2.2,
+				"ease",
+				{
+					"hips": Vector3(12, -14, 0),
+					"chest": Vector3(22, -10, 0),
+					"@head": Vector3(20, 0, 4),
+					"hips_at": Vector3(0, -0.1, 0),
+					"hand": Vector3(-0.36, 0.5, 0.3),
+					"blade": Vector3(-0.3, -0.75, 0.55),
+					"plane": OVER
+				}
+			],
+			[2.9, "ease", READY],
+		],
+	},
+	&"shield_bash":
+	{
+		"seconds": 1.95,
+		"keys":
+		[
+			[0.0, "ease", READY],
+			# Encolhe atrás do escudo.
+			[
+				0.38,
+				"out",
+				{
+					"hips": Vector3(6, 24, 0),
+					"chest": Vector3(6, 34, 0),
+					"@head": Vector3(6, 0, 0),
+					"hips_at": Vector3(0.02, -0.1, -0.1),
+					"left": Vector3(0.34, 0.68, -0.02),
+					"foot.L": Vector3(0.05, 0, -0.08)
+				}
+			],
+			[0.6, "ease", {"hips_at": Vector3(0.02, -0.12, -0.13), "chest": Vector3(8, 40, 0)}],
+			[
+				0.75,
+				"in",
+				{
+					"hips": Vector3(12, -16, 0),
+					"chest": Vector3(12, -34, 0),
+					"@head": Vector3(0, 0, 0),
+					"hips_at": Vector3(0, -0.07, 0.18),
+					"left": Vector3(0.12, 0.78, 0.56),
+					"foot.L": Vector3(0.04, 0, 0.3)
+				}
+			],
+			[0.95, "out", {"chest": Vector3(16, -42, 0), "left": Vector3(0.06, 0.72, 0.54)}],
+			[
+				1.4,
+				"ease",
+				{
+					"hips": Vector3(6, -10, 0),
+					"chest": Vector3(10, -10, 0),
+					"hips_at": Vector3(0, -0.07, 0.04),
+					"left": Vector3(0.3, 0.56, 0.34)
+				}
+			],
+			[1.95, "ease", READY],
+		],
+	},
+	&"held_chop":
+	{
+		"seconds": 3.9,
+		"keys":
+		[
+			[0.0, "ease", READY],
+			# Lá no alto, à espera de quem rola cedo.
+			[
+				0.55,
+				"out",
+				{
+					"hips": Vector3(-10, 0, 0),
+					"chest": Vector3(-24, -8, 0),
+					"@head": Vector3(-8, 0, 0),
+					"hips_at": Vector3(0, 0.01, -0.1),
+					"hand": Vector3(-0.3, 1.16, -0.02),
+					"blade": Vector3(0, 0.75, -0.66),
+					"left": Vector3(0.36, 0.86, 0.34),
+					"foot.R": Vector3(-0.05, 0, -0.18)
+				}
+			],
+			[0.95, "ease", {"chest": Vector3(-27, -8, 0), "hand": Vector3(-0.3, 1.18, -0.05)}],
+			# Finge que desce.
+			[
+				1.05,
+				"out",
+				{
+					"chest": Vector3(-14, -6, 0),
+					"hand": Vector3(-0.3, 1.14, 0.06),
+					"blade": Vector3(0, 0.9, -0.4)
+				}
+			],
+			[
+				1.38,
+				"ease",
+				{
+					"hips": Vector3(-14, 0, 0),
+					"chest": Vector3(-34, -8, 0),
+					"hand": Vector3(-0.28, 1.18, -0.1),
+					"blade": Vector3(0, 0.4, -0.92),
+					"hips_at": Vector3(0, 0.03, -0.13)
+				}
+			],
+			[
+				1.6,
+				"in",
+				{
+					"hips": Vector3(18, 0, 0),
+					"spine": Vector3(14, 0, 0),
+					"chest": Vector3(36, 0, 0),
+					"@head": Vector3(24, 0, 0),
+					"hips_at": Vector3(0, -0.17, 0.18),
+					"hand": Vector3(-0.14, 0.8, 0.32),
+					"blade": Vector3(0.04, 0.8, 0.6),
+					"left": Vector3(0.44, 0.6, -0.06),
+					"foot.L": Vector3(0.05, 0, 0.28)
+				}
+			],
+			# A lâmina fica no chão: a abertura.
+			[1.75, "out", {"chest": Vector3(32, 0, 0), "hips_at": Vector3(0, -0.16, 0.15)}],
+			[
+				2.2,
+				"ease",
+				{
+					"chest": Vector3(24, 8, 0),
+					"hips_at": Vector3(0.03, -0.16, 0.03),
+					"left": Vector3(-0.04, 0.76, 0.42)
+				}
+			],
+			[2.45, "in", {"chest": Vector3(34, -4, 0), "hips_at": Vector3(-0.02, -0.15, 0.12)}],
+			[2.85, "ease", {"chest": Vector3(20, -6, 0), "hips_at": Vector3(-0.02, -0.19, -0.03)}],
+			[
+				3.1,
+				"in",
+				{
+					"hips": Vector3(-6, 0, 0),
+					"spine": Vector3(0, 0, 0),
+					"chest": Vector3(-20, 0, 0),
+					"@head": Vector3(-10, 0, 0),
+					"hips_at": Vector3(0, -0.02, -0.14),
+					"hand": Vector3(-0.36, 0.92, 0.2),
+					"blade": Vector3(0, 0.9, 0.3),
+					"left": Vector3(0.36, 0.66, 0.24),
+					"foot.L": Vector3(0.05, 0, 0.08)
+				}
+			],
+			[3.9, "ease", READY],
+		],
+	},
+}
+
+
+static func clips() -> Dictionary:
+	return STRIKES.merged(KingFeats.CLIPS).merged(KingStates.CLIPS).merged(KingChain.CLIPS)

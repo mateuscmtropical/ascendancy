@@ -155,3 +155,115 @@ Souls 3 (três fases por faixa de vida); chefes de Kingdom Hearts (vida em camad
   sem fôlego;
 - sons próprios em `art/audio/knight` (`KnightVoice`), compostos por `tools_src/compose_knight_sounds.py`;
 - postura 35% → 25% da vida: com fases de 30% ela nunca quebraria antes da troca.
+
+## Os lugares em caverna (24/12)
+
+Sete pontos ganharam lugar próprio, cavado na rocha do mundo, sem tela de carga. A rocha é gerada por
+`tools_src/boss_caves.py`; as peças de cada um por `tools_src/build_dungeon_kit_*.py`; a planta está em
+`world/dungeons/*_plan.gd` e os golpes em `features/floor/moves/`. Em todos: terreiro que se vê de
+longe, dois caminhos, baú fora da rota, grade que só abre por dentro, porta de névoa, carga suspensa
+que quebra a postura do chefe se cair nele, e segunda fase com golpes novos. Números do Claude.
+
+| id | Lugar | O que ele tem de só dele | Chefe | O que a luta ensina |
+|---|---|---|---|---|
+| mini_south | Mina abandonada | barris de pólvora que voltam no chefe | Grubnik | devolver o que ele joga |
+| mini_north | Toca gelada | névoa, gelo que sobe do chão | Frostmane | ouvir de onde ele vem |
+| boss_3 | Cisterna funda | poço de 25 m, três poças | Mire | sair da água: a onda só anda nela |
+| floor_boss | Cidadela goblin | portão de caveira, vila dentro do morro, trono | Grashnak | tudo: espera, corrida, cutelo que vai e volta, onda |
+| mini_southwest | Aqueduto quebrado | pomar bravo sob o teto furado; chega-se por um corte no morro | Ironhide | fazê-lo correr contra um pilar |
+| mini_east | Torre dos contrabandistas | subida de 16 m em volta do elevador | Varric | some na fumaça e reaparece antes do golpe |
+| mini_island | Templo afundado | desce por baixo do lago | o guardião | distância da lança e das ondas |
+
+O chão do mundo tem de cobrir as cavernas inteiras (`tests/unit/test_buried_caves.gd`): o aqueduto
+estava em cima da garganta, e a encosta aparecia dentro das salas. A superfície do Grande Lago tem um
+buraco (`dry` na planta do templo) onde o corredor desce por dentro da ilha.
+
+**Simulador** (um jogador de mentira, no nível do chefe; não diz se a luta é gostosa):
+
+| Chefe | rolando | com escudo | aparando na hora | só batendo | tempo |
+|---|---|---|---|---|---|
+| Grashnak | 4 de 4, perde 57 a 82% da vida | 2 de 2, perde 63 a 97% | 1 de 1, perde 30% | perde | 39 a 59 s |
+| Aldric | 0 de 3 | 0 de 1 | 1 de 1, perde 80% | perde | 45 s |
+| Mire | 4 de 4, perde 48 a 96% | 2 de 2, perde 52 a 91% | 1 de 1, perde 62% | perde | 30 a 45 s |
+| O guardião | 4 de 4, perde 17 a 47% | 2 de 2 | 1 de 1 | ganha no fio | 25 a 33 s |
+| Varric | 4 de 4, perde 11 a 72% | 2 de 2 | 1 de 1 | perde | 25 a 39 s |
+| Frostmane | 4 de 4, perde 36 a 46% | 2 de 2, perde 76 a 95% | 1 de 1 | perde | 23 a 36 s |
+| Ironhide | 4 de 4, perde 0 a 37% | 2 de 2 | 1 de 1 sem perder nada | ganha, perde 86% | 16 a 30 s |
+| Grubnik | 4 de 4, perde 0 a 35% | 2 de 2 | 1 de 1 | perde | 20 a 27 s |
+
+São os números de 24/12, já com a vida dos menores maior (Grubnik 1200 → 1500, Ironhide 1240 → 1650,
+Frostmane 1450 → 1700, Varric 1400 → 1900, guardião 1480 → 2150): antes a luta acabava em 15 a 20 s, com
+dois ou três golpes vistos. O jogador de mentira não erra o alvo nem descansa; uma pessoa leva mais tempo.
+
+### O Rei Goblin e a âncora (24/12)
+
+O trono fica entre as unhas de uma âncora de 10 m, a ponta da Corrente (`features/floor/king_anchor.gd`),
+como pede `andar1_completo.md` §8. Na segunda fase ele a puxa e ela range. Quando ele cai, 2,6 s depois, ela
+se solta em três trancos, com poeira, tremor e um dobre fundo, e fica pendurada; quem volta depois a
+encontra solta, e "Restaurar mundo" a finca. O que acorda a ilha do Grande Lago é o registro da vitória
+(`BossLedger`, `floor_boss`), não a cena.
+
+- **Puxão da corrente** (fase 2, de longe): três faixas acesas no chão, da âncora até além do herói; os elos
+  saltam 0,85 s depois. Sai-se de lado, rola-se por dentro ou pula-se.
+- **Volta inteira**: responde a quem roda para as costas dele. Vermelha: só se rola.
+- **Correntes de golpes**: dois na primeira fase, até três na segunda, sorteadas; antes elas estavam escritas
+  e nunca saíam (faltava `chain`).
+- O golpe segurado continua o mais forte do andar (100, ordem de força do dono) e é o que mais avisa. Os
+  outros caíram: combo 28/34 → 24/30, salto 54 → 42, corrida 46 → 40, rugido 26 → 22.
+
+### O Mire que muda de forma (24/12)
+
+Vida 1600 → 2700 e quase todo golpe mais fraco (chicote 18/20 → 15/17, baque 34 → 28): a luta era curta e cada erro custava demais.
+
+- **Mergulho** (`features/floor/bog_dive.gd`): vira poça, corre para baixo do herói com as espadas de fora,
+  para, e o anel mostra onde vai dar o bote, 0,8 s depois. Fica esparramado 2,5 s.
+- **Bocada** (fase 2): suga e morde na frente. Dourada, se apara; engasgado, 3 s de abertura.
+
+Nas duas lutas os guardas esperam: não começam golpe com o do chefe a caminho, nem dois ao mesmo tempo.
+E o golpe do chefe pega neles também (`clumsy` no `BossCatalog`): 40% da vida, tontos por 1,2 s e o golpe
+deles perdido. Trazer o guarda para a frente do cutelo é o jeito esperto de se livrar dele.
+
+**Ferro da Corrente** (§8 do plano do andar): o Mire deixa 8, Varric 4 e Ironhide 3, além da arma de cada um.
+
+**O mapa do Capataz** (`features/floor/foreman_dig.gd`): vencido, a tela conta do mapa e um X vermelho aparece no
+mapa do mundo, no pé da serra da mina, a leste. Lá, uma lasca da Corrente de pé, um carrinho quebrado, um lampião e
+duas tábuas cruzadas na terra mexida. Três enxadadas na tecla de interagir trazem o baú: 4 de Ferro da Corrente,
+2 poções, 160 moedas. Dá para achar e cavar sem o mapa.
+
+Falta do mesmo quadro: o uivo que chama montaria (Lobo Alfa: o jogo ainda não tem montaria comum) e a comporta do
+forte (Varric: as três comportas são da missão de Eastwater).
+
+### Tower Roc e as elo-torres
+
+Três torres de vigia da corrente nos morros do leste (`world/link_towers.gd`), com escada por fora e um
+ninho no alto. A ave (`features/roc/`) dorme de noite, dá voltas de dia e avisa com um grito quem sobe.
+Só briga com quem bate nela ou mexe debaixo do ovo: bicada, dois golpes de vento e mergulho com o anel
+no chão; com 30% da vida desiste e voa para a outra torre. Três carnes cruas e ela deixa o herói se
+segurar na pata e o leva à torre seguinte; depois disso vem buscá-lo em qualquer uma das três. Usa só a
+tecla de interagir. De duas em duas voltas traz um porco nas garras e come no ninho (não há ovelha no
+jogo). A missão da menina da pipa (Nest Egg) é do [MUNDO] e
+conta cada carne dada.
+
+### Shelltick
+
+O carrapato de casco (`features/mobs/shelltick_tactics.gd`) espera no teto do aqueduto, da toca e do
+templo. Estala, mostra o anel e cai 0,6 s depois. Nas costas do herói bebe 1,8% da vida por gole, nunca
+mata, e a rolada o arranca e o deixa tonto. Cheio, fica lento e o golpe dói três vezes mais; morto
+assim, estoura, e o cheiro chama os lobos a até 60 m.
+
+Também se agarra a quem anda (`features/mobs/tick_riders.gd`): três na barriga da Old Barrow a cada trecho
+entre paradas (`features/barrow/barrow_ticks.gd`), que caem em quem corta caminho por baixo dela, e ela
+agradece com um gemido a quem limpa os três; e um em cada cinco bois e porcos soltos no mato, já cheio.
+
+### Goblin Carter
+
+A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do
+caminho da Old Barrow, uma emboscada em cada duas vira ela. O carroceiro puxa pelo varal a 1,2 m/s,
+com três goblins em volta. Visto o herói (22 m), o bando vem e a carroça dispara a 3,6 m/s; quando só
+sobra metade do bando, a 5,9, mais que a corrida e menos que o disparo do herói.
+
+- **A escolha:** quebrar uma roda (60 de vida, bambeia mais a cada golpe) para a carroça e deixa o
+  carroceiro tonto por 1,6 s, mas com o bando inteiro de pé. Cuidar do bando primeiro é correr atrás.
+- **Perder:** depois de 150 m de fuga, com o herói a mais de 55 m, ela some e a carga vai junto.
+- **Ganhar:** vencidos todos, a carga dá 70 moedas e duas poções. Fica guardado como o pedágio.
+- Na frente dela o carroceiro atropela; o escudo segura e a rolada escapa.

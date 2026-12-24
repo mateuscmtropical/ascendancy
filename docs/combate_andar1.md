@@ -36,6 +36,14 @@ escudo erguido 0, mas segurar um golpe custa metade do dano que o escudo segurou
 Escudo: só de frente (cone de 120°), corta 80% do dano; o resto passa. Sem estamina para pagar, o
 escudo cede e o golpe passa inteiro.
 
+Defesa na hora (`features/player/timely_defence.gd`, 24/12, sem botão novo; números do Claude): o escudo
+erguido até 0,2 s antes do golpe segura tudo, devolve 20 de estamina e desequilibra quem bateu (o chefe
+perde 30% da postura, o bicho cambaleia); erguido de novo em menos de 0,7 s, a janela cai para 0,08 s. A
+rolada começada até 0,24 s antes devolve 20 de estamina e freia o mundo por um piscar. Depois de qualquer
+uma, o golpe do herói dói 35% mais por 1,8 s. Antes de cada golpe de chefe a arma brilha (0,42 s):
+**dourado** se apara, **vermelho** pega em volta inteira e só se rola. Chefe de postura quebrada apanha 40%
+a mais. Referências: aparar e contragolpe de Elden Ring, defletir de Sekiro, a esquiva de Bayonetta.
+
 Custos de mana (pagos ao abrir a carga): bola de fogo 25; corte 35; explosão 100 (precisa da barra
 cheia: é o golpe final).
 

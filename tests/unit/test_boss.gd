@@ -150,7 +150,7 @@ func test_he_dies_once_and_says_so() -> void:
 
 	for phase in 3:
 		_lose_down_to(0.0)
-		_boss._end_vow()
+		BossVow.finish(_boss)
 
 	assert_signal_emit_count(_boss, "died", 1)
 	assert_false(_boss.is_fighting())

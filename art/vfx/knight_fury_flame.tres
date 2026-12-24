@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/flame.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/vfx/knight_power_noise.tres" id="2_noise"]
+[ext_resource type="Texture2D" path="res://art/vfx/knight_fury_ramp.tres" id="3_ramp"]
+
+[resource]
+resource_name = "M_KnightFuryFlame"
+render_priority = 1
+shader = ExtResource("1_shader")
+shader_parameter/noise_texture = ExtResource("2_noise")
+shader_parameter/heat_ramp = ExtResource("3_ramp")
+shader_parameter/energy = 1.15
+shader_parameter/scroll_speed = 1.5
+shader_parameter/variety = 1.0
+shader_parameter/near_fade_from = 0.4
+shader_parameter/near_fade_to = 1.4
