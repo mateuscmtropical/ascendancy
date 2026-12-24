@@ -8,11 +8,11 @@ extends Node3D
 ## Caixa em volta da câmera onde nascem, em metros (meia largura, meia altura, meia largura).
 const POLLEN_BOX: Vector3 = Vector3(22.0, 6.0, 22.0)
 const FIREFLY_BOX: Vector3 = Vector3(18.0, 1.4, 18.0)
-const POLLEN_COUNT: int = 200
+const POLLEN_COUNT: int = 260
 const FIREFLY_COUNT: int = 160
 const POLLEN_SECONDS: float = 12.0
 const FIREFLY_SECONDS: float = 7.0
-const POLLEN_SIDE: Vector2 = Vector2(0.025, 0.055)
+const POLLEN_SIDE: Vector2 = Vector2(0.07, 0.13)
 const FIREFLY_SIDE: Vector2 = Vector2(0.12, 0.2)
 ## Ponto que passa rente à lente some antes de virar um borrão (metros da câmera).
 const NEAR_FADE: Vector2 = Vector2(2.5, 7.0)
