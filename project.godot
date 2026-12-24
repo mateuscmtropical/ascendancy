@@ -132,6 +132,7 @@ toggle_weapon={
 
 [physics]
 
+jolt_physics_3d/limits/max_bodies=65536
 3d/physics_engine="Jolt Physics"
 
 [rendering]
