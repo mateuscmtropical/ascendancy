@@ -17,6 +17,9 @@ extends RefCounted
 ##   seguem o peito; "on_shaft": a quantos metros da mão da arma a outra segura o cabo; "free": 1 se
 ##   a outra mão larga o cabo e vai para "left";
 ## - "foot.L", "forefoot.R"...: quanto o pé sai do lugar;
+## - "hand.L", "hand.R": onde fica cada mão de quem não segura arma (seguem o peito); o braço de
+##   lodo estica até lá;
+## - "swell": quanto o corpo inteiro engorda, cresce e avança (1, 1, 1 em repouso);
 ## - "spin": graus que o corpo inteiro já rodou (o giro da cauda).
 
 const FRAMES_PER_SECOND: float = 30.0
@@ -49,6 +52,21 @@ const WOLF: Dictionary = {
 		["thigh.L", "shin.L", "hindfoot.L", Vector3(0, 0, 1)],
 		["thigh.R", "shin.R", "hindfoot.R", Vector3(0, 0, 1)],
 	],
+}
+## hands, de quem luta de mãos livres: [braço, antebraço, ponta da mão em repouso, cotovelo, nome na
+## pose]; stretches, os ossos que saem do lugar quando o braço estica.
+const SLIME: Dictionary = {
+	"legs":
+	[
+		["thigh.L", "shin.L", "foot.L", Vector3(0.3, 0, 1)],
+		["thigh.R", "shin.R", "foot.R", Vector3(-0.3, 0, 1)]
+	],
+	"hands":
+	[
+		["arm.L", "forearm.L", Vector3(0.47, 0.66, 0), Vector3(0.6, -0.5, -0.6), "hand.L"],
+		["arm.R", "forearm.R", Vector3(-0.47, 0.66, 0), Vector3(-0.6, -0.5, -0.6), "hand.R"]
+	],
+	"stretches": ["forearm.L", "forearm.R"],
 }
 
 var _skeleton: Skeleton3D
@@ -83,7 +101,17 @@ func make(clip: Dictionary) -> Animation:
 	var tracks: Array = range(_skeleton.get_bone_count()).map(
 		func(bone: int) -> int: return _track(made, Animation.TYPE_ROTATION_3D, bone)
 	)
-	var hips_track: int = _track(made, Animation.TYPE_POSITION_3D, hips)
+	var moved: Dictionary[int, int] = {hips: _track(made, Animation.TYPE_POSITION_3D, hips)}
+	var root: int = _skeleton.find_bone("root")
+	var swell_track: int = -1
+
+	for bone: String in _rig.get("stretches", []):
+		var arm: int = _skeleton.find_bone(bone)
+
+		moved[arm] = _track(made, Animation.TYPE_POSITION_3D, arm)
+
+	if keys[0][2].has("swell"):
+		swell_track = _track(made, Animation.TYPE_SCALE_3D, root)
 
 	made.length = clip["seconds"]
 	made.loop_mode = Animation.LOOP_LINEAR if clip.get("loop", false) else Animation.LOOP_NONE
@@ -91,7 +119,14 @@ func make(clip: Dictionary) -> Animation:
 	for frame in frames + 1:
 		var second: float = minf(frame / FRAMES_PER_SECOND, made.length)
 
-		_strike_pose(_pose_at(keys, second))
+		var pose: Dictionary = _pose_at(keys, second)
+
+		_strike_pose(pose)
+
+		if swell_track >= 0:
+			var grown: Vector3 = _rest[root].basis.inverse() * (pose["swell"] as Vector3)
+
+			made.scale_track_insert_key(swell_track, second, grown.abs())
 
 		for bone in _posed.size():
 			var local: Transform3D = _above(bone).affine_inverse() * _posed[bone]
@@ -100,8 +135,8 @@ func make(clip: Dictionary) -> Animation:
 				tracks[bone], second, local.basis.get_rotation_quaternion()
 			)
 
-			if bone == hips:
-				made.position_track_insert_key(hips_track, second, local.origin)
+			if moved.has(bone):
+				made.position_track_insert_key(moved[bone], second, local.origin)
 
 	return made
 
@@ -149,19 +184,22 @@ func _full_keys(keys: Array) -> Array:
 
 
 func _at_rest(part: String) -> Variant:
-	match part:
-		"hand":
-			return _rig["grip"]
-		"blade":
-			return _rig["blade"]
-		"plane":
-			return ACROSS
-		"on_shaft", "free", "spin":
-			return 0.0
-		"left":
-			return _rig["left"][2]
+	var hands: Array = _rig.get("hands", [])
+	var rest: Dictionary[String, Variant] = {
+		"hand": _rig.get("grip"),
+		"blade": _rig.get("blade"),
+		"plane": ACROSS,
+		"on_shaft": 0.0,
+		"free": 0.0,
+		"spin": 0.0,
+		"swell": Vector3.ONE,
+		"left": _rig.get("left", [0, 0, Vector3.ZERO])[2],
+	}
 
-	return Vector3.ZERO
+	for arm: Array in hands:
+		rest[arm[4]] = arm[2]
+
+	return rest.get(part, Vector3.ZERO)
 
 
 func _pose_at(keys: Array, second: float) -> Dictionary:
@@ -222,11 +260,29 @@ func _strike_pose(pose: Dictionary) -> void:
 	if _rig.has("weapon") and pose.has("hand"):
 		_wield(pose)
 
+	for arm: Array in _rig.get("hands", []):
+		if pose.has(arm[4]):
+			_hold_out(arm, pose[arm[4]])
+
 	if pose.has("spin"):
 		var turned: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(pose["spin"])))
 
 		for bone in _posed.size():
 			_posed[bone] = turned * _posed[bone]
+
+
+func _hold_out(arm: Array, goal: Vector3) -> void:
+	var chest: int = _skeleton.get_bone_parent(_skeleton.find_bone(arm[0]))
+	var follow: Transform3D = _posed[chest] * _rest[chest].affine_inverse()
+
+	_reach(
+		_skeleton.find_bone(arm[0]),
+		_skeleton.find_bone(arm[1]),
+		-1,
+		arm[2],
+		follow * goal,
+		follow.basis * (arm[3] as Vector3)
+	)
 
 
 func _pose_bone(bone: int, pose: Dictionary) -> void:
@@ -323,6 +379,11 @@ func _reach(upper: int, lower: int, end: int, tip: Vector3, goal: Vector3, bend:
 	var first: float = _rest[upper].origin.distance_to(_rest[lower].origin)
 	var second: float = _rest[lower].origin.distance_to(tip)
 	var offset: Vector3 = goal - start
+
+	# Braço de lodo não acaba: o osso de cima estica o que faltar.
+	if _skeleton.get_bone_name(lower) in _rig.get("stretches", []):
+		first = maxf(first, offset.length() / FULL_REACH - second)
+
 	var long: float = clampf(
 		offset.length(), absf(first - second) + 0.01, (first + second) * FULL_REACH
 	)

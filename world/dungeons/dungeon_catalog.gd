@@ -30,6 +30,12 @@ const BY_BOSS: Dictionary[StringName, Dictionary] = {
 		"step": 12.8,
 		"keep_out": 290.0,
 	},
+	&"boss_3":
+	{
+		"plan": preload("res://world/dungeons/mire_plan.gd"),
+		"shift": Vector2(16.0, 18.0),
+		"core_half": 0.0,
+	},
 	&"mini_south":
 	{
 		"plan": preload("res://world/dungeons/mine_plan.gd"),

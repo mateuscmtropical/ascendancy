@@ -259,8 +259,12 @@ def nest(piece: Piece) -> None:
 
 
 def snow_bank(piece: Piece) -> None:
-    piece.lathe("frost", [(2.4, -0.4), (2.1, 0.0), (1.4, 0.3), (0.7, 0.47), (0.1, 0.52)], 16, (0, 0, 0), 1.0, True, ragged=0.0)
-    piece.lathe("frost", [(1.6, -0.4), (1.35, 0.0), (0.8, 0.22), (0.1, 0.33)], 14, (1.7, 0.5, 0), 0.97, True)
+    """A drift, steep on one side, with lumps along its back."""
+    for index in range(9):
+        x = -2.3 + index * 0.55 + piece.random.uniform(-0.1, 0.1)
+        wide = 1.5 * math.sin(math.pi * (index + 0.8) / 9.6) + 0.25
+        y, tall = 0.35 * math.sin(index * 0.9), 0.62 * wide + piece.random.uniform(-0.06, 0.1)
+        piece.lathe("frost", [(wide * 1.12, -0.35), (wide, 0.0), (wide * 0.86, tall * 0.42), (wide * 0.58, tall * 0.78), (wide * 0.26, tall * 0.96), (0.02, tall)], 16, (x, y, 0.0), piece.random.uniform(0.94, 1.0), True, turn=index * 0.4)
 
 
 def hunter_sled(piece: Piece) -> None:

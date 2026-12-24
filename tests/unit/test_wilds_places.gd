@@ -21,7 +21,7 @@ const COUNT_BY_KIND: Dictionary[WildsPlace.Kind, int] = {
 	WildsPlace.Kind.POST_TAKEN: 1,
 	WildsPlace.Kind.CAMP: 5,
 	WildsPlace.Kind.STRONGHOLD: 1,
-	WildsPlace.Kind.DUNGEON: 3,
+	WildsPlace.Kind.DUNGEON: 4,
 }
 const GRID: int = 13
 ## Quanto o anel pode ser mais íngreme que o relevo natural no mesmo passo (medido: 0,41).

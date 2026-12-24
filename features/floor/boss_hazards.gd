@@ -4,14 +4,22 @@ extends Node3D
 ## barril de pólvora que ele joga (PowderKeg), [segundo em que o pega, segundo em que o solta]; e
 ## "falls", as pedras do teto (RockFall), [segundo, quantas, segundos até a primeira, espera entre
 ## elas]; "spikes", a fila de gelo que sobe do chão até o herói (IceSpike), [segundo, quantos,
-## segundos até o primeiro, espera entre eles]; e "stalks", a volta na névoa (BossVeil). Filho da
+## segundos até o primeiro, espera entre eles]; "stalks", a volta na névoa (BossVeil);
+## "waves", os segundos em que um baque dentro de uma poça levanta uma onda (WaveRing; em qualquer
+## lugar com "waves_anywhere"); e "spits", o lodo cuspido (BogGlob), [segundo, quantos, segundos no
+## ar, espera entre eles]. Filho da
 ## luta, não do chefe: o que ele soltou segue mesmo se ele cair.
 
 const KIT: String = "res://art/dungeons/mine_kit.glb"
 const ROCK: String = "falling_rock"
 const COLD_KIT: String = "res://art/dungeons/burrow_kit.glb"
 const SPIKE: String = "ice_spike"
-const KINDS: Array[String] = ["throws", "falls", "spikes", "stalks"]
+const MIRE_KIT: String = "res://art/dungeons/mire_kit.glb"
+const GLOB: String = "bog_glob"
+const KINDS: Array[String] = ["throws", "falls", "spikes", "stalks", "waves", "spits"]
+## De que altura do corpo o lodo sai, em parte dela, e o quanto os outros abrem em volta do herói.
+const MOUTH_SHARE: float = 0.75
+const SPIT_SPREAD: float = 3.4
 ## Joga onde o herói vai estar, por esta parte do passo dele.
 const LEAD_SHARE: float = 0.5
 const LEAD_MOST: float = 2.5
@@ -27,6 +35,8 @@ var _keg: PowderKeg
 var _veil: BossVeil
 var _has_thrown: bool = false
 var _has_dropped: bool = false
+var _waves_done: int = 0
+var _spat: int = 0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -59,6 +69,11 @@ func _physics_process(_delta: float) -> void:
 		_has_dropped = true
 		_freeze_ground(_info["spikes"])
 
+	_raise_waves(_info.get("waves", []))
+
+	if _info.has("spits"):
+		_spit(_info["spits"])
+
 	if _veil != null:
 		_veil.advance(_boss.move_seconds())
 
@@ -70,6 +85,8 @@ func _on_move_started(move: StringName) -> void:
 	_move = move if KINDS.any(func(kind: String) -> bool: return _info.has(kind)) else &""
 	_has_thrown = false
 	_has_dropped = false
+	_waves_done = 0
+	_spat = 0
 
 	if _info.has("stalks"):
 		_veil = BossVeil.new(_boss, _info["stalks"])
@@ -127,6 +144,48 @@ func _bring_down(falls: Vector4) -> void:
 
 func _freeze_ground(spikes: Vector4) -> void:
 	IceSpike.line(self, DungeonKit.of(COLD_KIT).mesh_of(SPIKE), spikes, _boss)
+
+
+func _raise_waves(beats: Array) -> void:
+	var spot: Vector3 = _boss.global_position
+
+	if _waves_done >= beats.size() or _boss.move_seconds() < beats[_waves_done]:
+		return
+
+	_waves_done += 1
+
+	if _info.get("waves_anywhere", false) or is_in_pool(spot):
+		WaveRing.spread(self, spot, _boss, _boss.prey)
+
+
+## Dentro de uma poça do lugar (WaterPool).
+static func is_in_pool(spot: Vector3) -> bool:
+	return WaterPool.placed.any(
+		func(pool: WaterPool) -> bool:
+			var away: Vector3 = spot - pool.global_position
+
+			return Vector2(away.x, away.z).length() <= pool.radius and absf(away.y) < 1.5
+	)
+
+
+## O primeiro onde o herói vai estar, os outros em volta.
+func _spit(spits: Vector4) -> void:
+	if _spat >= int(spits.y) or _boss.move_seconds() < spits.x + spits.w * _spat:
+		return
+
+	var target: Vector3 = _spot_ahead()
+	var from: Vector3 = _boss.global_position + Vector3.UP * _boss.body_size().y * MOUTH_SHARE
+
+	if _spat > 0:
+		var way: float = _random.randf() * TAU
+
+		target += Vector3(sin(way), 0.0, cos(way)) * SPIT_SPREAD
+
+	_spat += 1
+	target.y = _boss.ground.call(target.x, target.z)
+
+	if not is_nan(target.y):
+		BogGlob.spit(self, DungeonKit.of(MIRE_KIT).mesh_of(GLOB), from, target, spits.z, _boss)
 
 
 func _lift_veil() -> void:

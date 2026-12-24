@@ -67,6 +67,8 @@ func check_falling_load() -> void:
 
 	assert_eq(fight.boss.state(), Boss.State.BROKEN)
 	assert_lt(fight.boss.vitals.value(Vitals.Pool.HEALTH), before)
+	# O branco do golpe apaga antes de o corpo ser trocado (o renderizador sem tela reclama).
+	await wait_seconds(BlowMark.SECONDS + 0.2)
 	fight.restore()
 	assert_true(pile.is_standing(), "a new fight finds it standing again")
 	await leave(fight)
@@ -113,8 +115,6 @@ func station() -> BossFight:
 	return _cave.station_boss(_hero)
 
 
-## O branco do golpe apaga antes: solta no mesmo quadro em que o chefe renasce, a luta deixava um
-## material já solto no renderizador sem tela.
 func leave(fight: BossFight) -> void:
 	await wait_seconds(0.3)
 	fight.free()

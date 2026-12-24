@@ -8,11 +8,14 @@ extends Node3D
 ## - air: as caixas em que a câmera está lá dentro; dark: a cor e a força da luz
 ##   ambiente de lá;
 ## - shafts: [alto do feixe, raio no chão, comprimento, cor, força da luz no chão];
-## - glows: [lugar, cor, alcance, força]; pools: [meio, raio, fundura].
+## - glows: [lugar, cor, alcance, força]; pools: [meio, raio, fundura, e o
+##   que muda na água (art/shaders/water_fountain.gdshader)].
 
 const ROCK: Shader = preload("res://art/shaders/cave_rock.gdshader")
 const SHAFT: Shader = preload("res://art/shaders/cave_shaft.gdshader")
 const WATER: Shader = preload("res://art/shaders/water_fountain.gdshader")
+const RIPPLE_A: Texture2D = preload("res://art/textures/water_ripple_a.tres")
+const RIPPLE_B: Texture2D = preload("res://art/textures/water_ripple_b.tres")
 const NOISE: Texture2D = preload("res://art/materials/cave_noise.tres")
 const SEEN: float = 240.0
 const SHAFT_SEEN: float = 90.0
@@ -161,6 +164,13 @@ func _flood(pool: Array) -> void:
 	var look: ShaderMaterial = ShaderMaterial.new()
 
 	look.shader = WATER
+	look.set_shader_parameter(&"ripple_normal_a", RIPPLE_A)
+	look.set_shader_parameter(&"ripple_normal_b", RIPPLE_B)
+
+	if pool.size() > 3:
+		for key: String in pool[3]:
+			look.set_shader_parameter(key, pool[3][key])
+
 	disc.top_radius = pool[1]
 	disc.bottom_radius = pool[1]
 	disc.height = 0.01

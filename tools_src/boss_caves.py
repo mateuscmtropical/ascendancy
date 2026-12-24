@@ -74,4 +74,40 @@ CAVES = {
             ("root_hang", -11, None, -114, 0), ("root_hang", 10.6, None, -131, 120), ("root_hang", -2, None, -109.4, 60),
         ],
     },
+    # The drowned cistern (boss_3): the drain, the cells, the well with its walk down the wall and the chain in the middle,
+    # and the cistern's hall under standing water. The gallery on the west comes back to the cells.
+    "mire": {
+        "seed": 41,
+        "mouths": [(0, 0, 1, 3.4, 4.8)],
+        "tunnels": [
+            (2.8, 4.3, [(0, -2, 0), (0, 10, -0.3), (3, 20, -1.6), (3, 30, -3.4)]),
+            (2.6, 4.0, [(9, 49, -4.2), (13, 58, -5.4), (9, 68, -6)]),
+            (2.3, 3.5, [(-7, 83, -18), (-22, 80, -16.4), (-31, 67, -12.6), (-29, 53, -8), (-20, 44.6, -4.8), (-9, 44, -4.2)]),
+            (2.3, 3.5, [(19, 83, -11.3), (29, 87, -11.6), (37, 90, -11.8)]),
+            (3.7, 6.6, [(2, 93, -18), (0, 104, -18.4), (0, 114, -19)]),
+        ],
+        "rooms": [
+            (2, 40, -4, 14, 11, 8),
+            (6, 80, -18, 15.5, 15, 25),
+            (43, 92, -11.8, 7.5, 7, 6.5),
+            (0, 130, -19, 20, 19, 15),
+        ],
+        "ledges": [
+            (2.8, [(9, 66, -6), (14, 70, -7), (18.4, 77, -9.4), (18.6, 84, -11.6), (14.5, 90.6, -14), (7.5, 92.6, -16.2), (1, 91, -17.9)]),
+        ],
+        "mounts": [
+            ("fungus_shelf", 0, 1.6, 9, 90), ("fungus_shelf", 3, 1.8, 22, -90), ("fungus_shelf", 2, 1.8, 40, 60),
+            ("fungus_shelf", 2, 1.6, 40, -50), ("fungus_shelf", 2, 2.2, 40, 150), ("fungus_shelf", 12, 1.8, 57, 90),
+            ("fungus_shelf", 19, 1.8, 78, 80), ("fungus_shelf", 14, 1.8, 90, 40), ("fungus_shelf", 6, 2.0, 80, -80),
+            ("fungus_shelf", 6, 5.0, 80, -20), ("fungus_shelf", 43, 1.6, 92, 60), ("fungus_shelf", 43, 1.6, 92, 170),
+            ("fungus_shelf", -30, 1.6, 62, 90), ("fungus_shelf", 1, 2.2, 103, 90), ("fungus_shelf", 0, 2.4, 130, 90),
+            ("fungus_shelf", 0, 2.4, 130, -90), ("fungus_shelf", 0, 2.0, 130, 35), ("fungus_shelf", 0, 2.6, 130, -30),
+            ("fungus_shelf", 0, 2.4, 130, 140), ("fungus_shelf", 0, 2.2, 130, -135),
+            ("goo_curtain", 0, None, 5, 0), ("goo_curtain", 3, None, 25, 40), ("goo_curtain", -4, None, 36, 90),
+            ("goo_curtain", 7, None, 42, 20), ("goo_curtain", 1, None, 46, 130), ("goo_curtain", 11, None, 60, 0),
+            ("goo_curtain", 1, None, 98, 0), ("goo_curtain", -9, None, 122, 60), ("goo_curtain", 10, None, 126, 110),
+            ("goo_curtain", -5, None, 140, 10), ("goo_curtain", 7, None, 139, 70), ("goo_curtain", 40, None, 89, 30),
+            ("goo_curtain", -29, None, 58, 90), ("well_chain", 4, None, 80, 0),
+        ],
+    },
 }
