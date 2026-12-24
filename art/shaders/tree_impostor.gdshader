@@ -12,6 +12,7 @@ render_mode cull_disabled;
 #include "res://art/shaders/dither.gdshaderinc"
 #include "res://art/shaders/gloom.gdshaderinc"
 #include "res://art/shaders/distant_haze.gdshaderinc"
+#include "res://art/shaders/autumn_grove.gdshaderinc"
 
 uniform sampler2D albedo_atlas : source_color, repeat_disable, filter_linear_mipmap;
 uniform float atlas_columns = 4.0;
@@ -31,6 +32,7 @@ varying vec2 atlas_uv;
 varying float distance_fade;
 varying float mip_alpha_boost;
 varying vec3 shade_tint;
+varying flat vec4 autumn;
 varying vec3 haze_color;
 varying float haze_amount;
 
@@ -67,6 +69,10 @@ void vertex() {
 	atlas_uv = (vec2(column, row) + cell_uv) / vec2(atlas_columns, atlas_rows);
 	distance_fade = fade_in * fade_out;
 	mip_alpha_boost = mix(1.0, 1.38, smoothstep(600.0, 2200.0, camera_distance));
+	// As vagas do atlas das árvores de folha larga (WildsImpostors.SLOT_BY_KIND, BROADLEAF_*).
+	bool is_broadleaf = slot < 2.5 || abs(slot - 11.5) < 0.6;
+
+	autumn = is_broadleaf ? autumn_of(foot_world.xz) : vec4(0.0);
 	shade_tint = mix(vec3(0.91, 0.94, 0.88), vec3(1.08, 1.05, 0.96), INSTANCE_CUSTOM.y);
 	vec4 haze = distant_haze(seated_foot, camera_distance);
 
@@ -87,7 +93,11 @@ void fragment() {
 	vec4 sample_color = texture(albedo_atlas, atlas_uv);
 	float alpha = sample_color.a * mip_alpha_boost;
 
-	ALBEDO = in_gloom(mix(sample_color.rgb * shade_tint, haze_color, haze_amount));
+	// Só a folha muda: o tronco é mais vermelho que verde.
+	float leaf = smoothstep(0.0, 0.03, sample_color.g - sample_color.r);
+	vec3 crown = mix(sample_color.rgb, autumn_leaves(sample_color.rgb, autumn), leaf) * shade_tint;
+
+	ALBEDO = in_gloom(mix(crown, haze_color, haze_amount));
 	ALPHA = alpha;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = 0.88;

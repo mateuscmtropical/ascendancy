@@ -28,7 +28,7 @@ CARD_MATERIALS = ("Leaves_NormalTree", "Leaves_TwistedTree", "M_OldLeafCard")
 CORE_MATERIAL = "M_OldLeaf"
 PINE_MATERIAL = "Leaves_Pine"
 # Leaf color (sRGB), how many cards, clumps to look for when the model has no cores, card size.
-GREEN, OLIVE, EMERALD = (0.5, 0.74, 0.24), (0.62, 0.76, 0.22), (0.36, 0.7, 0.3)
+GREEN, OLIVE, EMERALD = (0.58, 0.76, 0.25), (0.7, 0.78, 0.24), (0.43, 0.72, 0.32)
 MODELS = {
     NATURE / "CommonTree_1.gltf": (GREEN, 620, 9, 0.62),
     NATURE / "CommonTree_2.gltf": (OLIVE, 560, 8, 0.62),
@@ -50,11 +50,13 @@ MODELS = {
     TOWN / "tree_bloom_2.gltf": ((0.93, 0.68, 0.8), 760, 0, 0.54),
 }
 PINES = {
-    NATURE / "Pine_1.gltf": ((0.3, 0.6, 0.27), 15, 2.2, 1.2),
-    NATURE / "Pine_2.gltf": ((0.26, 0.56, 0.3), 16, 2.45, 0.9),
-    NATURE / "Pine_3.gltf": ((0.34, 0.62, 0.26), 14, 1.75, 1.7),
+    NATURE / "Pine_1.gltf": ((0.34, 0.6, 0.3), 15, 2.2, 1.2),
+    NATURE / "Pine_2.gltf": ((0.3, 0.57, 0.33), 16, 2.45, 0.9),
+    NATURE / "Pine_3.gltf": ((0.4, 0.62, 0.3), 14, 1.75, 1.7),
 }
 CORE_SHARE = 0.4
+# How much of its clump a core fills; written in the file, so a grown model can be grown again.
+CORE_SIZE = 0.62
 FORMATS = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
@@ -271,13 +273,14 @@ def clumps_from_cards(centers, count, rng):
 def clumps_of(model, count, rng):
     clumps = []
     centers = []
+    grown = model.data["asset"].get("extras", {}).get("core_size")
     for _, primitive in model.primitives():
         points = model.read(primitive["attributes"]["POSITION"])
         faces = model.read(primitive["indices"]).reshape(-1)
         if model.material_of(primitive) == CORE_MATERIAL:
             for part in pieces_of(points, faces):
                 low, high = part.min(0), part.max(0)
-                clumps.append(((low + high) / 2, (high - low) / 2 * 1.06))
+                clumps.append(((low + high) / 2, (high - low) / 2 * (1 / grown if grown else 1.06)))
         elif model.material_of(primitive) in CARD_MATERIALS:
             centers += [part.mean(0) for part in pieces_of(points, faces)]
     if clumps:
@@ -349,8 +352,8 @@ def grow_cores(clumps, base, crown, rng):
     points, normals, colors, indices = [], [], [], []
     for number, clump in enumerate(clumps):
         center, radii = clump
-        wobble = 1 + 0.09 * np.sin(ball @ rng.normal(size=3) * 3.1 + rng.uniform(0, 6))[:, None]
-        rows = center + ball * radii * 0.62 * wobble
+        wobble = 1 + 0.05 * np.sin(ball @ rng.normal(size=3) * 3.1 + rng.uniform(0, 6))[:, None]
+        rows = center + ball * radii * CORE_SIZE * wobble
         tone = shade_at(rows, clump, *crown)[:, None]
         points.append(rows)
         normals.append(ball)
@@ -456,6 +459,7 @@ def main():
                 fresh[id(primitive)] = cores
         if not any(model.material_of(p) == CORE_MATERIAL for _, p in parts):
             fresh[id(core_primitive(model, owner))] = cores
+        model.data["asset"]["extras"] = {"core_size": CORE_SIZE}
         model.save(fresh)
         print(path.stem, "cards", len(leaves["POSITION"]) // 6, "cores", len(cores["POSITION"]) // 42)
     for path, (color, tiers, reach, low) in PINES.items():

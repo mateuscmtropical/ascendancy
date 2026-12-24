@@ -148,7 +148,7 @@ void vertex() {
 		vec2 to_camera = CAMERA_POSITION_WORLD.xz - foot.xz;
 		vec2 aside = normalize(vec2(to_camera.y, -to_camera.x) + vec2(0.001));
 		float width = max(LEAST_WIDTH, camera_distance * WIDTH_PER_METER) * shown;
-		vec3 biome_color = pow(ground_color, vec3(2.2));
+		vec3 biome_color = pow(ground_color, vec3(2.2)) * SUNNY_GRASS;
 		float wheat = crop_share(biome_color);
 		float height = blade_height * mix(0.65 + COLOR.r * 0.6, WHEAT_HEIGHT, wheat) * shown;
 		float gust = textureLod(detail_noise, foot.xz * 0.004 - wind * TIME * 0.006, 0.0).r;

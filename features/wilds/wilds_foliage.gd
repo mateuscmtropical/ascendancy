@@ -38,6 +38,7 @@ const LEAF_PARAMETERS: Array[StringName] = [
 	&"dome_normal_share",
 	&"translucency_strength",
 	&"wind_strength",
+	&"autumn_share",
 	&"fade_start",
 	&"fade_end",
 ]
@@ -230,6 +231,7 @@ static func build_leaf_material(
 	material.set_shader_parameter(&"dome_normal_share", config["dome_normal_share"])
 	material.set_shader_parameter(&"translucency_strength", config["translucency"])
 	material.set_shader_parameter(&"wind_strength", wind_strength)
+	material.set_shader_parameter(&"autumn_share", 1.0 if style == Style.BROADLEAF else 0.0)
 
 	if texture != null:
 		material.set_shader_parameter(&"albedo_texture", texture)

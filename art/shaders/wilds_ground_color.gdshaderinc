@@ -51,14 +51,16 @@ uniform float strip_from = 40.0;
 uniform vec3 cliff_dark_color : source_color = vec3(0.44, 0.42, 0.47);
 uniform vec3 cliff_light_color : source_color = vec3(0.77, 0.71, 0.64);
 uniform vec3 cliff_top_color : source_color = vec3(0.9, 0.85, 0.75);
-uniform float cliff_relief = 0.9;
+uniform float cliff_relief = 1.35;
 uniform vec3 bare_soil_color : source_color = vec3(0.44, 0.37, 0.24);
 // Paleta da grama (igual a art/shaders/grass_blades.gdshader) para a emenda além de 50 m.
-uniform vec3 grass_root_color : source_color = vec3(0.09, 0.3, 0.07);
-uniform vec3 grass_tip_color : source_color = vec3(0.42, 0.78, 0.16);
+uniform vec3 grass_root_color : source_color = vec3(0.24, 0.44, 0.09);
+uniform vec3 grass_tip_color : source_color = vec3(0.5, 0.76, 0.17);
 uniform vec3 grass_sun_tip_color : source_color = vec3(0.82, 0.92, 0.28);
 // Relva de referência do campo (WildsChunkBuilder.MEADOW_GRASS), para escalar a paleta por bioma.
 uniform vec3 meadow_reference_color : source_color = vec3(0.36, 0.66, 0.2);
+// Puxa a relva do bioma do verde-esmeralda para o verde de sol; a mesma em grass_blades.gdshader.
+const vec3 SUNNY_GRASS = vec3(1.28, 1.0, 0.72);
 // Manchas largas de cor sobre a relva: verde-amarelado, verde fundo e capim quente de sol.
 uniform vec3 patch_yellow_green_tint = vec3(1.26, 1.16, 0.64);
 uniform vec3 patch_deep_green_tint = vec3(0.66, 0.82, 0.68);
@@ -467,7 +469,7 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 	float moss = smoothstep(0.5, 0.66, moss_noise + tilt.y * 0.12) * smoothstep(0.35, 0.7, up.y + 0.25 * tilt.y);
 	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.08, 0.92, tone));
 
-	color *= mix(vec3(1.05, 1.0, 0.93), vec3(0.9, 0.95, 1.04), smoothstep(0.35, 0.65, layer));
+	color *= mix(vec3(1.07, 1.0, 0.92), vec3(0.86, 0.93, 1.05), smoothstep(0.35, 0.65, layer));
 	color *= mix(1.0, 0.86 + 0.28 * grain, small_share);
 	color = mix(color, cliff_top_color, clamp(worn * 0.38 + smoothstep(0.3, 0.75, up.y) * 0.3, 0.0, 0.6));
 	color = mix(color, meadow * 0.85, moss * 0.6 * middle_share);
@@ -499,7 +501,7 @@ vec3 wilds_ground_albedo(
 	}
 
 	float turf = (detail.r - turf_mean) * turf_strength * turf_fade;
-	vec3 biome_color = pow(ground_color.rgb, vec3(2.2));
+	vec3 biome_color = pow(ground_color.rgb, vec3(2.2)) * mix(SUNNY_GRASS, vec3(1.0), ground_color.a);
 	vec3 variation = painterly_variation(macro_primary, macro_secondary, mid_mottle, fine);
 	vec3 meadow = biome_color * variation;
 
@@ -544,7 +546,7 @@ vec3 wilds_ground_albedo(
 		lean *= max(steepness, mountain_share);
 	}
 
-	ground = apply_near_detail(ground, world_xz, camera_distance, grass_mask);
+	ground = mix(apply_near_detail(ground, world_xz, camera_distance, grass_mask), ground, steepness);
 
 	// De perto as serras valem zero: sem as quatro leituras delas.
 	if (mountain_share > 0.0) {
