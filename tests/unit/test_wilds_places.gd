@@ -376,12 +376,19 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 		)
 		var slope: float = absf(_rise(_flat_height if in_core else _terrain.height_at, from, to))
 
-		if is_core == in_core:
+		if is_core == in_core and not (_is_carved(from) or _is_carved(to)):
 			var natural: float = 0.0 if in_core else absf(_rise(_natural_height, from, to))
 
 			steepest = maxf(steepest, slope - natural)
 
 	return steepest
+
+
+## A garganta dos Arcos Longos entra no anel da cidade grande: é paredão de propósito.
+func _is_carved(point: Vector2) -> bool:
+	var is_beside: bool = point.x > ArchesGround.RIVER[0].x
+
+	return is_beside and ArchesGround.river_at(point.x, point.y).x < ArchesGround.RIM_REACH.y
 
 
 ## O chão sem os lugares: a conta de WildsTerrain.height_at antes de a clareira entrar.

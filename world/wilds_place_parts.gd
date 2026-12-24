@@ -401,13 +401,20 @@ const HOUSES: Array[Part] = [
 ]
 
 
-## Os dados da peça: daqui ou, as dos bandidos, de WildsOutlawParts.
+## Os dados da peça: daqui ou, as dos bandidos e as casas de Glasshaven, de WildsOutlawParts e
+## WildsHavenParts.
 static func spec_of(part: int) -> Dictionary:
+	if WildsHavenParts.has(part):
+		return WildsHavenParts.spec_of(part)
+
 	return SPECS[part] if SPECS.has(part) else WildsOutlawParts.SPECS[part]
 
 
 ## Nome da peça no enum dela (para o nome do nó).
 static func name_of(part: int) -> String:
+	if WildsHavenParts.has(part):
+		return str(WildsHavenParts.Part.find_key(part))
+
 	return str(Part.find_key(part) if SPECS.has(part) else WildsOutlawParts.Part.find_key(part))
 
 
@@ -417,7 +424,7 @@ static func is_scene(part: int) -> bool:
 
 
 static func is_house(part: int) -> bool:
-	return HOUSES.has(part)
+	return HOUSES.has(part) or WildsHavenParts.HOMES.has(part)
 
 
 ## Largura, altura e fundo da casa; ZERO para o que não é casa.

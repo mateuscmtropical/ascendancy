@@ -1,65 +1,103 @@
 extends Node3D
-## Palco leve da rua de Glasshaven, com a luz do jogo e sem o mundo em volta: serve para ver uma
-## peça sozinha ou a rua inteira pelo Vulkan por software. Argumentos (depois de --):
+## Palco leve da rua de Glasshaven e da fazenda de Westfold (--place=westfold), com a luz do jogo e
+## só o chão do mundo em volta: serve para ver uma peça sozinha ou o lugar inteiro pelo Vulkan por
+## software. Argumentos (depois de --):
 ## --shot-out=<png> --eyes=<nome:x,norte,altura,alvo x,alvo norte,alvo altura;...> nos eixos da
-## planta (metros a partir do portão) [--models=<peça,peça>] [--time-of-day=<0 a 1>]. Sem --models
-## monta a rua (Glasshaven) e os arcos, com o chão em volta de --around=<leste,norte>.
+## planta (metros a partir do portão; em Westfold, do meio do elo, de frente para ele)
+## [--models=<peça,peça> [--art=<pasta de art/>]] [--time-of-day=<0 a 1>]. Sem --models monta o
+## lugar com o chão, a gente e as luzes, e --around=<x,norte> escolhe o meio do chão mostrado.
 ## Imprime desenhos e triângulos de cada vista.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
-const MODEL_PATH: String = "res://art/glasshaven/%s.gltf"
+const MODEL_PATH: String = "res://art/%s/%s.gltf"
 const SETTLE_FRAMES: int = 30
 
-## O zero da planta no mundo (sem a rua montada, a origem).
-var _origin: Vector3 = Vector3.ZERO
+## Os eixos da planta no mundo (sem o lugar montado, a origem).
+var _frame: Transform3D = Transform3D.IDENTITY
+## Guardado aqui: o lugar só tem o Callable da altura, e ele não segura o terreno vivo.
+var _terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, WildsClearing.hub_default())
 
 @onready var _camera: Camera3D = $Camera
 
 
 func _ready() -> void:
 	var models: PackedStringArray = _argument("--models=", "").split(",", false)
+	var folder: String = _argument("--art=", "glasshaven")
 
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
 
 	for model in models:
-		add_child((load(MODEL_PATH % model) as PackedScene).instantiate())
+		add_child((load(MODEL_PATH % [folder, model]) as PackedScene).instantiate())
 
 	if models.is_empty():
-		_build_street()
+		_build_place()
 	else:
 		add_child(_field())
 
 	_run.call_deferred()
 
 
-## A rua inteira, com gente, luzes e o chão do mundo em volta dela.
-func _build_street() -> void:
-	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, null)
-	var place: WildsPlace = GlasshavenSite.place_among(terrain.clearing.pads.places)
+## O lugar inteiro, com gente, luzes e o chão do mundo em volta dele.
+func _build_place() -> void:
 	var around: PackedFloat64Array = _argument("--around=", "0,60").split_floats(",")
-	var street: Glasshaven = Glasshaven.new(place, $DayNight, _camera)
+	var is_farm: bool = _argument("--place=", "") == "westfold"
+	var smoke: ChimneySmoke = ChimneySmoke.new()
 
-	_origin = street.position
-	_camera.position = _origin
-	WildsFarGrass.open_world(Wilds.DEFAULT_SEED, terrain.clearing)
-	add_child(street)
-	add_child(ArchesView.new(terrain.height_at, _origin.y))
+	WildsFarGrass.open_world(Wilds.DEFAULT_SEED, _terrain.clearing)
+
+	if is_farm:
+		_raise_farm()
+	else:
+		_raise_street()
+
+	_camera.position = _frame.origin
 
 	for index in 36:
 		@warning_ignore("integer_division")
 		var chunk: Vector2i = (
-			WildsChunk.coords_of(_origin.x + around[0], _origin.z - around[1])
+			WildsChunk.coords_of(_frame.origin.x + around[0], _frame.origin.z - around[1])
 			+ Vector2i(index % 6 - 3, index / 6 - 3)
 		)
-		var view: WildsChunkView = WildsChunkView.build(WildsChunkBuilder.build(terrain, chunk))
+		var view: WildsChunkView = WildsChunkView.build(WildsChunkBuilder.build(_terrain, chunk))
 
 		add_child(view)
 		view.set_shadowed(true)
 
-	var smoke: ChimneySmoke = ChimneySmoke.new()
-
 	smoke.day_night = $DayNight
 	add_child(smoke)
+
+
+func _raise_street() -> void:
+	var place: WildsPlace = GlasshavenSite.place_among(_terrain.clearing.pads.places)
+	var street: Glasshaven = Glasshaven.new(place, $DayNight, _camera)
+
+	_frame.origin = street.position
+	add_child(street)
+	add_child(ArchesView.new(_terrain.height_at, $DayNight, _camera))
+
+
+## A fazenda com os bichos dela parados onde nascem (sem herói, ninguém acorda).
+func _raise_farm() -> void:
+	var farm: Westfold = Westfold.new(_terrain.height_at, $DayNight, _camera)
+
+	_frame = farm.transform
+	add_child(farm)
+
+	for pen in farm.beast_pens(_terrain.height_at):
+		for index in pen.spots.size():
+			_stand_beast(pen, index)
+
+
+func _stand_beast(pen: CreaturePen, index: int) -> void:
+	var beast: Creature = Creature.new()
+	var at: Vector2 = pen.spots[index]
+
+	beast.species = pen.species
+	beast.ground = pen.floor_at
+	beast.tactics = ArmorTactics.of_role(pen.roles[index])
+	beast.position = Vector3(at.x, pen.floor_at(at.x, at.y), at.y)
+	beast.rotation_degrees.y = pen.facings[index] if not pen.facings.is_empty() else index * 80.0
+	add_child(beast)
 
 
 func _run() -> void:
@@ -75,8 +113,8 @@ func _run() -> void:
 
 func _shoot(numbers: PackedFloat64Array, path: String) -> void:
 	_camera.look_at_from_position(
-		_origin + Vector3(numbers[0], numbers[2], -numbers[1]),
-		_origin + Vector3(numbers[3], numbers[5], -numbers[4])
+		_frame * Vector3(numbers[0], numbers[2], -numbers[1]),
+		_frame * Vector3(numbers[3], numbers[5], -numbers[4])
 	)
 
 	for _frame in SETTLE_FRAMES:

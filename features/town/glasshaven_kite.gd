@@ -10,6 +10,18 @@ const SKY: Vector3 = Vector3(56.0, 33.0, 22.0)
 const SWAY: Vector3 = Vector3(3.2, 2.0, 1.6)
 const RATE: Vector3 = Vector3(0.41, 0.67, 0.29)
 const SIZE: Vector2 = Vector2(1.5, 2.1)
+## A menina some a 130 m (PlaceCrew.NEAR): o fio some antes dela; a pipa fica, chamando o olho.
+const LINE_SEEN: float = 120.0
+## Daqui para longe o balanço dela não se vê, e ela para.
+const SEEN_FROM: float = 420.0
+const BOW: Array[Vector3] = [
+	Vector3.ZERO,
+	Vector3(-0.2, 0.09, 0.0),
+	Vector3(-0.2, -0.09, 0.0),
+	Vector3.ZERO,
+	Vector3(0.2, 0.09, 0.0),
+	Vector3(0.2, -0.09, 0.0),
+]
 const TAIL_KNOTS: int = 7
 const LINE_STEPS: int = 14
 const WINE: Color = Color("a23b4c")
@@ -32,6 +44,7 @@ func _init() -> void:
 	_sail.mesh = _sail_mesh()
 	_line.mesh = _drawn
 	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_line.visibility_range_end = LINE_SEEN
 	_line.custom_aabb = AABB(HAND - Vector3.ONE * 6.0, SKY - HAND + Vector3.ONE * 12.0)
 	add_child(_sail)
 	add_child(_line)
@@ -39,8 +52,12 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+
 	_clock += delta
-	fly(_clock)
+
+	if camera != null and camera.global_position.distance_to(to_global(SKY)) < SEEN_FROM:
+		fly(_clock)
 
 
 func fly(clock: float) -> void:
@@ -84,10 +101,7 @@ func _draw_bow(foot: Vector3, knot: int, clock: float) -> void:
 
 	_drawn.surface_set_color(OCHRE if knot % 2 == 0 else WINE)
 
-	for corner: Vector3 in [Vector3.ZERO, Vector3(-0.2, 0.09, 0.0), Vector3(-0.2, -0.09, 0.0)]:
-		_drawn.surface_add_vertex(at + corner)
-
-	for corner: Vector3 in [Vector3.ZERO, Vector3(0.2, 0.09, 0.0), Vector3(0.2, -0.09, 0.0)]:
+	for corner in BOW:
 		_drawn.surface_add_vertex(at + corner)
 
 

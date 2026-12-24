@@ -34,11 +34,16 @@ MATERIALS = {
     "wood": ("M_camp_wood", "camp_wood", True, False, True),
     "iron": ("M_camp_iron", "camp_iron", False, False, True),
     "cloth": ("M_barrow_cloth", "barrow_cloth", False, False, True),
+    "straw": ("M_westfold_straw", "westfold_straw", False, False, True),
+    "fabric": ("M_haven_fabric", "haven_fabric", False, False, True),
+    "ware": ("M_haven_ware", "haven_ware", False, False, True),
+    "steel": ("M_haven_steel", "haven_steel", False, False, True),
     "leaf": ("M_haven_leaf", "haven_leaf", False, False, False),
     "lawn": ("M_haven_lawn", "haven_lawn", False, False, True),
     "glass": ("M_TownGlass", "window_glass", False, False, True),
     "color_glass": ("M_haven_glass", "haven_glass", False, False, False),
     "lantern": ("M_FarmLantern", "lantern_glass", False, False, False),
+    "link": ("M_westfold_iron", "westfold_iron", False, False, True),
     "ember": ("M_camp_ember", "camp_ember", False, False, False),
 }
 GLOWING = ("color_glass", "lantern", "ember", "glass")
@@ -180,8 +185,9 @@ class Mesh:
         normal = unit(sum(np.cross(points[step] - points[0], points[step + 1] - points[0]) for step in range(1, len(points) - 1)))
         self.add(key, points, np.tile(normal, (len(points), 1)), [[0, step, step + 1] for step in range(1, len(points) - 1)], color, uv)
 
-    def block(self, key: str, center, size, color, bevel: float = 0.03, axes=None, dark: bool = False) -> None:
-        """Box with cut edges. axes: its x, y and z directions as rows; wood grain runs along x."""
+    def block(self, key: str, center, size, color, bevel: float = 0.03, axes=None, dark: bool = False, band: tuple | None = None) -> None:
+        """Box with cut edges. axes: its x, y and z directions as rows; wood grain runs along x. band: part of the wood
+        sheet to use, from low to high."""
         half = np.asarray(size, dtype=float) * 0.5
         bevel = min(bevel, half.min() * 0.6)
         local = BLOCK_SIGNS * (half - np.where(np.eye(3)[BLOCK_AXES] == 1, 0.0, bevel))
@@ -189,7 +195,7 @@ class Mesh:
         uv = None
 
         if MATERIALS[key][2]:
-            low, high = DARK_BAND if dark else WOOD_BAND
+            low, high = band or (DARK_BAND if dark else WOOD_BAND)
             start = self.random.random()
             across = np.where(BLOCK_AXES == 1, local[:, 2] / max(half[2], 1e-6), local[:, 1] / max(half[1], 1e-6))
             uv = np.stack([start + local[:, 0] / WOOD_REPEAT, low + (across * 0.5 + 0.5) * (high - low)], axis=1)
@@ -288,7 +294,7 @@ class Mesh:
         uv = np.stack([np.repeat(np.arange(len(path)), sides + 1) * 0.3, WOOD_BAND[0] + np.tile(np.arange(sides + 1) / sides, len(path)) * 0.2], 1)
         self.add(key, points, normals, triangles, color, uv)
 
-    def leaves(self, center, size, count: int, colors: list, leaf: float = 0.16, upright: float = 0.3) -> None:
+    def leaves(self, center, size, count: int, colors: list, leaf: float = 0.16, upright: float = 0.3, key: str = "leaf") -> None:
         """A bush or a clump: folded leaves scattered over a lumpy ball, lit as the ball is."""
         center, size = np.asarray(center, dtype=float), np.asarray(size, dtype=float)
 
@@ -300,7 +306,7 @@ class Mesh:
             length = leaf * self.random.uniform(0.75, 1.3) * (1.0 if self.detail else 2.2)
             points = [spot - along * length * 0.5, spot + across * length * 0.32 + way * length * 0.1, spot + along * length * 0.6, spot - across * length * 0.32 + way * length * 0.1]
             shade = 0.62 + 0.38 * smooth_step(-0.6, 0.9, way[2])
-            self.add("leaf", points, np.tile(way, (4, 1)), [[0, 1, 2], [0, 2, 3]], self.tone(self.random.choice(colors), 0.14) * shade)
+            self.add(key, points, np.tile(way, (4, 1)), [[0, 1, 2], [0, 2, 3]], self.tone(self.random.choice(colors), 0.14) * shade)
 
     # ---------- collision ----------
 

@@ -26,6 +26,7 @@ const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 }
 const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 	&"ual1": preload("res://art/animations/ual1.glb"),
+	&"ual2": preload("res://art/animations/ual2.glb"),
 	&"melee": preload("res://art/animations/melee.glb"),
 }
 ## A roupa de camponês escurecida para vermelho-terra: de longe o bando não se confunde com os
@@ -49,12 +50,14 @@ var clip_sources: Dictionary[StringName, StringName] = CLIP_SOURCES.duplicate()
 func _ready() -> void:
 	_add_clips()
 	_dye_cloth()
-	_hold(
-		main_weapon,
-		WeaponHands.MAIN_BONE,
-		WeaponHands.MAIN_GRIP_BASIS,
-		WeaponHands.MAIN_GRIP_OFFSET
-	)
+
+	if not main_weapon.is_empty():
+		_hold(
+			main_weapon,
+			WeaponHands.MAIN_BONE,
+			WeaponHands.MAIN_GRIP_BASIS,
+			WeaponHands.MAIN_GRIP_OFFSET
+		)
 
 	if not off_weapon.is_empty():
 		_hold(

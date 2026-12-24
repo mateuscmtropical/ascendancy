@@ -20,6 +20,8 @@ const PREY_RADIUS: float = 0.4
 ## boneco e não se vê o golpe de nenhum dos dois.
 const MIN_PREY_GAP: float = 0.8
 ## O que barra o passo: o mundo (paredes, cercas, pedras) e as peças quebráveis ainda presas.
+## Desnível a partir do qual o jogador está noutro andar, se ele também for maior que a distância.
+const OUT_OF_REACH: float = 8.0
 const WALL_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Superfície mais deitada que isto (normal.y acima) é chão de subir, não parede: a altura do bicho
 ## segue o chão por Creature.ground.
@@ -27,6 +29,16 @@ const WALKABLE_NORMAL_Y: float = 0.6
 
 static var _wall_probe: PhysicsRayQueryParameters3D
 static var _point_toward_calls: int = 0
+
+
+## O bicho que veste este corpo (Creature > CreatureBody > elevação > modelo), se houver.
+static func creature_above(part: Node) -> Creature:
+	var above: Node = part.get_parent()
+
+	while above != null and not above is Creature:
+		above = above.get_parent()
+
+	return above as Creature
 
 
 ## Uma esfera de raio radius varrida de from a to encosta na cápsula do bicho? {position (na pele
@@ -119,6 +131,15 @@ static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D)
 		push += _out_of(creature, prey.global_position, prey_gap(creature))
 
 	return push
+
+
+## Metros até o jogador, no plano. Bem acima ou abaixo (no alto de um arco, no pé de uma torre) ele
+## não conta: o bicho o caçava andando em círculos por baixo.
+static func distance_to_prey(creature: Creature) -> float:
+	var way: Vector3 = creature.prey.global_position - creature.global_position
+	var distance: float = Vector2(way.x, way.z).length()
+
+	return INF if absf(way.y) > maxf(OUT_OF_REACH, distance) else distance
 
 
 ## A menor distância do centro do bicho ao do jogador: o corpo dele (ao comprido nos de quatro

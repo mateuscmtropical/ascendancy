@@ -47,6 +47,11 @@ var barrow: OldBarrow
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
 var glasshaven: Glasshaven
 
+## O elo partido, o moinho e a fazenda no trigal, onde o andar tem o campo dele.
+var westfold: Westfold
+## Anchorfoot e a muralha da Corrente; também só no andar 1.
+var anchorfoot: Anchorfoot
+
 ## O aqueduto dela pelo campo, até a nascente na serra.
 var arches: ArchesView
 
@@ -104,11 +109,12 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	storm.listen_to(_caster().dragon_spell)
 	storm.warm_under(player)
 	_open_dungeons()
+	_open_westfold(floor_index)
+	_open_glasshaven()
 	_open_creatures(world_seed)
 	_open_crew(garrison, WildsPlace.Kind.POST)
 	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
 	_open_barrow()
-	_open_glasshaven()
 	see_far(player)
 	_listen_to_map()
 
@@ -256,6 +262,19 @@ func _open_barrow() -> void:
 	add_child(barrow)
 
 
+## Antes dos bichos: os espantalhos e os Linkmites são cercados dele.
+func _open_westfold(floor_index: int) -> void:
+	if not WestfoldSite.is_on(floor_index, _ground_clearing):
+		return
+
+	westfold = Westfold.new(streamer.terrain.height_at, day_night, player)
+	add_child(westfold)
+	pens.append_array(westfold.beast_pens(ground_at))
+	anchorfoot = Anchorfoot.new(streamer.terrain.height_at, day_night, player)
+	add_child(anchorfoot)
+
+
+## Também antes dos bichos: há bandidos e Linkmites nos Arcos Longos.
 func _open_glasshaven() -> void:
 	var place: WildsPlace = GlasshavenSite.place_among(_ground_clearing.pads.places)
 
@@ -264,8 +283,9 @@ func _open_glasshaven() -> void:
 		add_child(glasshaven)
 
 	if place != null and _ground_clearing.trails != null:
-		arches = ArchesView.new(streamer.terrain.height_at, glasshaven.position.y)
+		arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
 		add_child(arches)
+		pens.append_array(ArchesFinds.pens(arches.beacon, ground_at))
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre
