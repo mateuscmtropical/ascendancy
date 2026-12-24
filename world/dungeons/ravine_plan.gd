@@ -31,12 +31,22 @@ const PAVED: Array[Rect2] = []
 const TRODDEN: Array[Rect2] = []
 const TREES: Array = []
 
+## O morro do lado da garganta: a caverna fica toda a leste dela, e a trilha vem do vale do oeste por
+## um corte no espigão e passa por cima da cabeceira da garganta.
 const GROUND: Dictionary = {
-	"origin": Vector2(-1086.0, 2754.0),
+	"origin": Vector2(-1060.0, 2754.0),
 	"level": 103.0,
-	"reach": 60.0,
-	"pits": [[Rect2(-17.0, -27.0, 36.0, 27.0), 0.0, 1.35]],
+	"reach": 92.0,
+	"pits": [[Rect2(-17.0, -27.0, 36.0, 27.0), 0.0, 1.9]],
 	"pads": [[Rect2(-15.0, -24.0, 32.0, 24.0), 0.0, 8.0]],
+	"road":
+	[
+		Vector3(-88.0, -14.0, -9.0),
+		Vector3(-58.0, -7.0, -4.0),
+		Vector3(-40.0, -5.0, 1.6),
+		Vector3(-24.0, -9.0, 1.0),
+		Vector3(-13.0, -10.0, 0.0),
+	],
 	"yards": [Rect2(-6.0, -23.0, 13.0, 24.0)],
 	"holes": [Rect2(-4.0, -2.0, 8.0, 8.0)],
 }

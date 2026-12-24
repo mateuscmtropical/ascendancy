@@ -57,7 +57,7 @@ const BY_BOSS: Dictionary[StringName, Dictionary] = {
 	&"mini_southwest":
 	{
 		"plan": preload("res://world/dungeons/ravine_plan.gd"),
-		"shift": Vector2(44.0, 24.0),
+		"shift": Vector2(70.0, 24.0),
 		"core_half": 0.0,
 	},
 	&"mini_south":
