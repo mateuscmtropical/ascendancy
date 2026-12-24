@@ -1,0 +1,274 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "730c41fa7b2639813b5855e7ad2bce9e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "lean_to",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "lean_to",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "COLOR_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 9,
+      "NORMAL": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  },
+  {
+   "name": "M_westfold_sack"
+  },
+  {
+   "name": "M_westfold_forged"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 128,
+   "type": "VEC3",
+   "min": [
+    -1.819103717803955,
+    -0.05435923486948013,
+    -0.5600000023841858
+   ],
+   "max": [
+    1.819103717803955,
+    1.871248483657837,
+    1.3380110263824463
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 128,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 128,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 128,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 564,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 1186,
+   "type": "VEC3",
+   "min": [
+    -1.7603217363357544,
+    2.9380348109953047e-07,
+    -1.7000000476837158
+   ],
+   "max": [
+    1.7603217363357544,
+    1.7799999713897705,
+    1.2588682174682617
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5120,
+   "count": 1186,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5121,
+   "count": 1186,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 5244,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3",
+   "min": [
+    0.9100000262260437,
+    0.1899999976158142,
+    -0.14499999582767487
+   ],
+   "max": [
+    0.9900000095367432,
+    0.28999999165534973,
+    -0.125
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5120,
+   "count": 24,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5121,
+   "count": 24,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 132,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 1536,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1536,
+   "byteLength": 512,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2048,
+   "byteLength": 512,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2560,
+   "byteLength": 1024,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3584,
+   "byteLength": 1128,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4712,
+   "byteLength": 14232,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 18944,
+   "byteLength": 4744,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 23688,
+   "byteLength": 4744,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28432,
+   "byteLength": 10488,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 38920,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 39208,
+   "byteLength": 96,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 39304,
+   "byteLength": 96,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 39400,
+   "byteLength": 264,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "lean_to.bin",
+   "byteLength": 39664
+  }
+ ]
+}

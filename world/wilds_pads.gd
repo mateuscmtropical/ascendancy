@@ -46,13 +46,20 @@ func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 	for place in layout_places:
 		if place.kind == WildsPlace.Kind.VILLAGE:
 			place.layout = WildsVillagePlan.of(place)
+		elif place.name == WildsSpirePlan.TOWN:
+			place.layout = WildsSpirePlan.of(place)
+		elif place.kind in [WildsPlace.Kind.POST, WildsPlace.Kind.POST_TAKEN]:
+			place.layout = WildsPostLayout.of(place)
 
-		_measure(place, ground_at)
+		if not place.shapes_own_ground():
+			_measure(place, ground_at)
 
 		# A dos bandidos vem depois da medida: ela foge da rampa entre os patamares do miolo.
 		if place.kind == WildsPlace.Kind.CAMP:
+			_look_for_hills(place, ground_at)
 			place.layout = WildsCampLayout.of(place)
 		elif place.kind == WildsPlace.Kind.STRONGHOLD:
+			_look_for_hills(place, ground_at)
 			place.layout = WildsFortLayout.of(place)
 		elif place.name == GlasshavenSite.TOWN:
 			place.layout = WildsHavenLayout.new(place)
@@ -278,6 +285,17 @@ static func _measure(place: WildsPlace, ground_at: Callable) -> void:
 		maxf(MAX_RING, place.clear_half - place.core_half)
 	)
 	place.clear_half = maxf(place.clear_half, place.core_half + place.ring)
+
+
+## Quanto o relevo natural sobe em volta do lugar, contado do chão da beira daquele lado.
+static func _look_for_hills(place: WildsPlace, ground_at: Callable) -> void:
+	place.hills.resize(WildsPlace.HILL_WAYS)
+
+	for index in WildsPlace.HILL_WAYS:
+		var way: Vector2 = Vector2.from_angle(TAU * index / WildsPlace.HILL_WAYS)
+		var spot: Vector2 = place.center + way * (place.core_half + WildsPlace.HILL_REACH)
+
+		place.hills[index] = ground_at.call(spot.x, spot.y) - place.floor_at(spot.x, spot.y)
 
 
 ## Parte o miolo em `count` faixas ao longo do eixo em que o relevo mais sobe, cada uma na mediana
