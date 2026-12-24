@@ -35,7 +35,8 @@ enum Layer {
 ## 18: falésias em degraus nas montanhas (24/12).
 ## 19: casas, lavouras e caminhos em volta da vila inicial, com o chão mais manso (24/12).
 ## 20: lagoas com enseadas e clareiras de terra na relva (24/12).
-const GENERATOR_VERSION: int = 20
+## 21: pedras soltas em grupos (24/12).
+const GENERATOR_VERSION: int = 21
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

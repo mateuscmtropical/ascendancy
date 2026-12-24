@@ -254,7 +254,7 @@ static func _build_rules() -> Dictionary[Kind, WildsFloraRule]:
 	rules_by_kind[Kind.PINE_SLIM].in_cells(FOREST_CELLS)
 	rules_by_kind[Kind.PINE_MEDIUM].in_climate(-1.0, 0.05).with_trunk(0.3)
 	rules_by_kind[Kind.PALM].in_climate(0.3, 1.0).with_trunk(0.3)
-	rules_by_kind[Kind.ROCK].on_slopes(0.6, 0.25).with_trunk(1.2)
+	rules_by_kind[Kind.ROCK].on_slopes(0.6, 0.25).with_trunk(1.2).in_clusters(3, 4.5)
 	rules_by_kind[Kind.PEBBLE].on_slopes(0.6, 0.02).in_cells(GROUND_CELLS)
 	rules_by_kind[Kind.SPIRE_TALL].on_slopes(0.7, 0.2).with_trunk(0.55).in_clusters(3, 3.5)
 	rules_by_kind[Kind.SPIRE_TWIN].on_slopes(0.7, 0.2).with_trunk(0.7).in_clusters(2, 3.0)

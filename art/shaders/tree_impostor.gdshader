@@ -28,6 +28,8 @@ uniform float alpha_cut = 0.48;
 uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
 uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.72;
+uniform vec3 crown_low_tint = vec3(1.15, 1.35, 1.2);
+uniform vec3 crown_high_tint = vec3(2.3, 2.1, 1.3);
 varying vec2 atlas_uv;
 varying float distance_fade;
 varying float mip_alpha_boost;
@@ -95,7 +97,11 @@ void fragment() {
 
 	// Só a folha muda: o tronco é mais vermelho que verde.
 	float leaf = smoothstep(0.0, 0.03, sample_color.g - sample_color.r);
-	vec3 crown = mix(sample_color.rgb, autumn_leaves(sample_color.rgb, autumn), leaf) * shade_tint;
+	// A copa clareada como a de perto (foliage_canopy): sem isto a árvore escurecia ao virar placa e, com o
+	// azul do ar por cima, a encosta enchia de árvores azul-marinho.
+	float up = 1.0 - fract(atlas_uv.y * atlas_rows);
+	vec3 leaves = sample_color.rgb * mix(crown_low_tint, crown_high_tint, smoothstep(0.3, 0.95, up));
+	vec3 crown = mix(sample_color.rgb, autumn_leaves(leaves, autumn), leaf) * shade_tint;
 
 	ALBEDO = in_gloom(mix(crown, haze_color, haze_amount));
 	ALPHA = alpha;
