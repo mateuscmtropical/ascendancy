@@ -144,7 +144,7 @@ def link(mesh: Mesh) -> dict:
 def ribs(mesh: Mesh) -> dict:
     """The ribs and the skull of a great walking beast, sunk to the belly. One can walk through under the spine."""
     ridge = lambda x: 4.7 - 0.052 * x * x  # noqa: E731
-    spine = [((x, 0.25 * math.sin(x * 0.4), ridge(x)), 0.34) for x in np.linspace(-8.4, 8.6, 27 if mesh.detail else 9)]
+    spine = [((x, 0.25 * math.sin(x * 0.4), ridge(x)), 0.36 * min(1.0, 0.25 + (8.9 - abs(x)) * 0.35)) for x in np.linspace(-8.6, 8.8, 27 if mesh.detail else 9)]
     limb(mesh, "plaster", spine, BONE, 9, 0.5)
 
     for index in range(15 if mesh.detail else 0):
@@ -404,7 +404,7 @@ def charcoal(mesh: Mesh) -> dict:
     grid = np.array(rows)
     turf = np.clip(noise(grid.reshape(-1, 3), 0.7, 3) * 1.3 - 0.25, 0.0, 1.0).reshape(-1, 1)
     burnt = np.clip((grid.reshape(-1, 3)[:, 2:3] - 1.5) * 1.1, 0.0, 0.8)
-    color = SOIL * (1.0 - turf) + TURF * 0.8 * turf
+    color = SOIL * (1.0 - turf * 0.75) + TURF * 0.7 * turf * 0.75
     mesh.sheet("plaster", grid, color * (1.0 - burnt) + CHAR * burnt)
     smoke = [(0.0, 0.0, 2.25), (1.5, -0.7, 1.35), (-1.3, 1.0, 1.4)]
 
@@ -416,7 +416,7 @@ def charcoal(mesh: Mesh) -> dict:
         after = turn + math.tau / 16.0
         mesh.tube("wood", [(2.8 * math.cos(turn), 2.8 * math.sin(turn), 0.14), (2.8 * math.cos(after), 2.8 * math.sin(after), 0.14)], 0.11, mesh.tone(BARK, 0.15), 7)
 
-    for stack, (x, y, turn) in enumerate(((4.7, -0.6, 82.0), (4.4, 2.4, 100.0))):
+    for stack, (x, y, turn) in enumerate(((5.0, -0.5, 5.0), (4.8, 1.3, -7.0))):
         mesh.place(x, y, 0.0, turn)
 
         for layer in range(4 if mesh.detail else 1):
@@ -732,58 +732,54 @@ def graves(mesh: Mesh) -> dict:
 
 
 def giant(mesh: Mesh) -> dict:
-    """A stone knight eleven metres long, still lying in the rock he was cut from, his face done and his legs not."""
-    size = 5.4
-    along = unit(np.array([-1.0, 0.0, 0.05]))
-    figure = stones.Figure(mesh, (4.6, 0.0, 1.15), np.array([[0.0, 1.0, 0.0], unit(np.cross(along, (0.0, 1.0, 0.0))), along]), size)
-    axes = figure.axes
-
-    if np.linalg.det(axes) < 0:
-        axes[0] *= -1.0
-
-    # His breast looks at the sky: the front of a Figure is its -y.
-    if axes[1][2] > 0:
-        axes[1] *= -1.0
-        axes[0] *= -1.0
-
+    """A stone knight six men high that nobody finished: helm, shoulders and hands are out, the rest is still the rock."""
+    size = 5.6
+    figure = stones.Figure(mesh, (0.0, 0.2, -4.75), np.eye(3), size)
     stones.trunk(figure, stones.STONE[2])
     stones.helm(figure, (0.0, 0.0, 1.53), stones.STONE[0])
+    stones.sword(figure, stones.STONE[1], True)
 
-    # The rock that still holds him: broken shelves up to his waist, the legs only drawn on it.
-    for index in range(15):
-        x = 6.4 - index * 0.83
-        deep = 3.5 - 0.35 * abs(math.sin(index * 1.7))
-        tall = (1.75 if index < 7 else 0.95) + 0.2 * math.sin(index * 2.9)
-        mesh.block("stone", (x, 0.15 * math.sin(index * 1.3), tall * 0.5 - 0.25), (0.95, deep, tall + 0.5), mesh.tone(ROCK[index % 4], 0.06), 0.1, [(1.0, 0.02 * math.sin(index), 0.0), (-0.02 * math.sin(index), 1.0, 0.0), (0.0, 0.0, 1.0)])
+    # The rock he was cut from: behind him to the ears, and his whole left side, in the masons' steps.
+    shelf = lambda x, y, wide, deep, tall, tone: mesh.block("stone", (x, y, tall * 0.5 - 0.3), (wide, deep, tall + 0.6), mesh.tone(tone, 0.06), 0.16, [(1.0, 0.03 * math.sin(x * 3.0), 0.0), (-0.03 * math.sin(x * 3.0), 1.0, 0.0), (0.0, 0.0, 1.0)])  # noqa: E731
 
-    for side in (-1.0, 1.0):
-        limb(mesh, "stone", [((0.4, side * 0.85, 1.7), 0.5), ((2.0, side * 0.8, 1.72), 0.48), ((3.6, side * 0.72, 1.66), 0.38), ((4.9, side * 0.7, 1.6), 0.25)], stones.STONE[2], 12)
+    for index, (x, y, wide, deep, tall) in enumerate(((-1.7, 2.1, 1.8, 1.9, 4.4), (0.0, 2.2, 1.7, 2.0, 5.3), (1.7, 2.1, 1.8, 2.0, 4.9), (2.7, 0.6, 1.5, 2.0, 4.0), (3.4, 1.9, 1.5, 2.2, 3.1), (2.9, -0.9, 1.3, 1.3, 2.3), (-3.1, 2.0, 1.2, 1.7, 2.6), (4.6, 1.1, 1.2, 2.1, 1.6), (-4.1, 1.7, 1.1, 1.5, 1.2), (3.9, -0.7, 1.0, 1.4, 1.1))):
+        shelf(x, y, wide, deep, tall, ROCK[index % 4])
+        mesh.solid_box((x - wide * 0.5, y - deep * 0.5, -0.3), (x + wide * 0.5, y + deep * 0.5, tall))
 
-    # The scaffold at his shoulder, wedges, a mallet, chips everywhere.
-    for x in (-2.2, -0.4):
-        for y in (-2.3, -3.2):
-            mesh.tube("wood", [(x, y, -0.2), (x, y, 2.9)], 0.055, mesh.tone(BARK), 7)
+    for x in np.linspace(-1.6, 2.2, 5):  # the ground course, only squared
+        shelf(x, -0.95 + 0.1 * math.sin(x * 4.0), 0.92, 0.9, 0.75 + 0.12 * math.sin(x * 5.0), ROCK[1])
 
-    for z in (1.35, 2.6):
-        for y in (-2.3, -3.2):
-            mesh.tube("wood", [(-2.5, y, z), (-0.1, y, z)], 0.045, mesh.tone(BARK), 6)
+    # The scaffold at his right, two floors of it, with a ladder.
+    for x in (-3.5, -1.75):
+        for y in (-1.95, -0.85):
+            mesh.tube("wood", [(x, y, -0.2), (x, y, 4.5)], 0.06, mesh.tone(PALE * 0.8), 7)
 
-    for board in range(4):
-        mesh.block("wood", (-1.3, -2.42 - 0.22 * board, 1.42), (2.5, 0.2, 0.05), mesh.tone(PALE), 0.01)
+    for z in (1.75, 3.35):
+        for y in (-1.95, -0.85):
+            mesh.tube("wood", [(-3.8, y, z), (-1.45, y, z)], 0.05, mesh.tone(PALE * 0.8), 6)
 
-    mesh.solid_box((-2.5, -3.25, 1.3), (-0.1, -2.25, 1.45))
-    mesh.beam((0.35, -2.9, 0.0), (-0.25, -2.75, 1.5), 0.07, 0.07, PALE)
-    mesh.beam((0.35, -2.5, 0.0), (-0.25, -2.35, 1.5), 0.07, 0.07, PALE)
+        for board in range(5):
+            mesh.block("wood", (-2.6, -1.86 + 0.23 * board, z + 0.07), (2.3, 0.21, 0.05), mesh.tone(PALE), 0.01)
 
-    for index in range(26 if mesh.detail else 0):
-        x, y = -5.0 + 11.0 * (index * 0.618 % 1.0), -2.1 - 1.6 * (index * 0.377 % 1.0)
-        mesh.block("stone", (x, y, 0.04), (0.2, 0.15, 0.12), mesh.tone(ROCK[2] * 1.1, 0.1), 0.03)
+        mesh.solid_box((-3.75, -2.0, z - 0.03), (-1.45, -0.8, z + 0.1))
 
-    mesh.solid_box((-0.4, -1.75, -0.3), (6.9, 1.75, 1.35))
-    mesh.solid_box((-5.9, -1.75, -0.3), (-0.4, 1.75, 0.8))
-    mesh.solid_box((-3.9, -1.35, 0.6), (-0.4, 1.35, 1.9))
-    mesh.solid_box((-5.6, -0.75, 0.5), (-3.9, 0.75, 1.85))
-    weeds(mesh, [(-5.8, 1.9), (6.9, 1.2), (6.6, -1.9), (2.0, 2.1), (-2.0, 2.0)], 18, 0.4)
+    mesh.beam((-3.5, -1.95, 0.1), (-1.75, -1.95, 1.7), 0.06, 0.05, PALE * 0.8)
+
+    for side in (-0.2, 0.2):
+        mesh.tube("wood", [(-3.0 + side, -2.95, 0.0), (-3.0 + side, -2.05, 2.5)], 0.035, PALE, 6)
+
+    for rung in range(8):
+        share = (rung + 0.6) / 8.6
+        mesh.tube("wood", [(-3.2, -2.95 + 0.9 * share, 2.5 * share), (-2.8, -2.95 + 0.9 * share, 2.5 * share)], 0.024, PALE, 5)
+
+    for index in range(34 if mesh.detail else 0):
+        x, y = -4.0 + 8.0 * (index * 0.618 % 1.0), -1.7 - 2.0 * (index * 0.377 % 1.0)
+        turn = index * 1.9
+        mesh.block("stone", (x, y, 0.05), (0.26, 0.17, 0.14), mesh.tone(ROCK[2] * 1.1, 0.1), 0.04, [(math.cos(turn), math.sin(turn), 0.0), (-math.sin(turn), math.cos(turn), 0.0), (0.0, 0.0, 1.0)])
+
+    boulder(mesh, (4.6, -1.9, 0.35), (1.5, 1.1, 1.0), ROCK[2], 0.2, 3)
+    mesh.solid_box((-1.7, -1.5, -0.3), (1.9, 1.3, 4.6))
+    weeds(mesh, [(-4.6, 1.2), (5.0, 0.6), (4.4, 2.2), (-2.4, 2.9), (1.0, 3.3)], 18, 0.4)
 
     return {}
 
@@ -809,22 +805,22 @@ def tree(mesh: Mesh) -> dict:
 
         rows.append(row)
 
-    mesh.sheet("wood", np.array(rows), np.array(tones), uv_scale=3.0)
+    mesh.sheet("plaster", np.array(rows), np.array(tones) * 1.15)
     inside = np.array([[(x * share + 0.5 * (1.0 - share), y * share, z - drop) for x, y, z in rows[-1]] for share, drop in ((1.0, 0.0), (0.72, 0.15), (0.55, 1.6), (0.01, 1.7))])
-    mesh.sheet("wood", inside, CHAR, both=True)
+    mesh.sheet("plaster", inside, CHAR, both=True)
     crown = [((1.3, 0.6, 6.6), (3.6, 1.6, 9.0), (5.0, 1.8, 10.6), 0.5), ((-0.9, 0.5, 6.2), (-3.2, 1.4, 7.6), (-4.6, 1.2, 9.3), 0.42), ((0.6, -1.0, 7.0), (0.9, -2.6, 8.9), (1.8, -3.6, 9.8), 0.34), ((0.2, 1.1, 7.2), (-0.6, 2.4, 9.6), (-0.3, 2.8, 11.2), 0.36)]
 
     for start, middle, end, radius in crown:
-        limb(mesh, "wood", [(start, radius * 1.15), (tuple((np.array(start) + middle) * 0.5 + (0, 0, 0.2)), radius), (middle, radius * 0.72), (end, radius * 0.2)], BARK, 10, 0.25)
+        limb(mesh, "plaster", [(start, radius * 1.15), (tuple((np.array(start) + middle) * 0.5 + (0, 0, 0.2)), radius), (middle, radius * 0.72), (end, radius * 0.2)], BARK, 10, 0.25)
         twig = np.array(middle)
 
         for number in range(3):
             aside = np.array([math.cos(number * 2.2 + radius * 9.0), math.sin(number * 2.2 + radius * 9.0), 0.75])
-            limb(mesh, "wood", [(tuple(twig), radius * 0.4), (tuple(twig + aside * 0.9), radius * 0.24), (tuple(twig + aside * 1.7 + (0.2, 0, 0.2)), radius * 0.07)], BARK * 0.95, 7)
+            limb(mesh, "plaster", [(tuple(twig), radius * 0.4), (tuple(twig + aside * 0.9), radius * 0.24), (tuple(twig + aside * 1.7 + (0.2, 0, 0.2)), radius * 0.07)], BARK * 0.95, 7)
 
     for index in range(12 if mesh.detail else 8):  # the branch that lives
         spot = np.array([3.4, 1.6, 9.2]) + (1.5 * math.sin(index * 2.4), 1.3 * math.cos(index * 1.9), 0.3 + 0.12 * index)
-        mesh.leaves(tuple(spot), (1.7, 1.7, 1.2), 80 if mesh.detail else 26, LEAVES, 0.24 if mesh.detail else 0.42, 0.2)
+        mesh.leaves(tuple(spot), (1.9, 1.9, 1.3), 190 if mesh.detail else 60, LEAVES, 0.36 if mesh.detail else 0.6, 0.2)
 
     # The door in an arch of planks, with a stone step; it is shut.
     front = -2.42
@@ -839,7 +835,7 @@ def tree(mesh: Mesh) -> dict:
     mesh.block("wood", (0.0, front + 0.45, 1.15), (1.15, 0.9, 2.3), BARK * 0.7, 0.05)
     mesh.tube("iron", [(0.24, front - 0.06, 1.05), (0.24, front - 0.12, 1.0), (0.24, front - 0.06, 0.94)], 0.014, IRON, 5)
     boulder(mesh, (0.0, front - 0.5, 0.02), (1.3, 0.8, 0.26), ROCK[2], 0.2, 7)
-    window = np.array([-1.25, -1.72, 2.75])
+    window = np.array([-1.0, -1.42, 2.75])
     look = unit(np.array([-0.58, -0.82, 0.0]))
     aside = np.array([-look[1], look[0], 0.0])
     mesh.polygon("lantern", [window + look * 0.1 + aside * 0.26 * math.cos(a) + UP * 0.26 * math.sin(a) for a in circle(13)[:-1]], FLAME)

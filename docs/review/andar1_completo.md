@@ -73,6 +73,24 @@ Referência: a "regra dos triângulos" de Breath of the Wild, em que o relevo ta
 posta para chamar de longe ([Nintendo Life][botw-tri], [GMTK][botw-gmtk]). Critério de pronto: foto a cada 500 m
 de estrada, e nenhuma sem marco nem coisa a ir ver.
 
+A volta de 24/12 (73 fotos, uma a cada 500 m) mostrou que quase todas falhavam: estrada, flores e serra, e nada a ir
+ver. A resposta são os **lugares da beira da estrada** (`world/wayside_plan.gd`, `features/road/waysides.gd`): 117, de
+17 tipos, um a cada 400 m mais ou menos, escolhidos sobre o relevo por `tools_src/plan_waysides.gd`.
+
+| Lugar | O que se vê e se faz | Referência e o que pego |
+|---|---|---|
+| Elo caído, com velas e fitas | alguém reza; as fitas se leem | santuário de beira de estrada: a corrente é a religião daqui |
+| Costelas de um bicho que andava | passa-se por baixo; um estudioso conta as costelas; baú atrás | a colina que anda já teve irmãs (§6.4) |
+| Torre de vigia partida | a escada de dentro sobe até o soalho, com baú e vista | Elden Ring e Zelda Breath of the Wild: subir paga |
+| Pedras em pé | os sinais acendem de noite; uma laje para ler | menires de Zelda Breath of the Wild |
+| Marco de pedras com bandeirolas | fica no pé da serra e se vê de longe | cada um que passou deixou uma |
+| Gigante inacabado | canteiros trabalhando, quem paga sumiu | o colosso inacabado de Naxos |
+| Carvalho oco com porta | alguém mora ali e não quer visita: bata | conto de fadas |
+| Carvoeiro, serradores, colmeias, pomar, porqueiro ou vaqueiro com o cercado | gente trabalhando | The Witcher 3: a região explicada pelo ofício |
+| Pintora, cemitério, acampamento, banca, abrigo com a placa das distâncias | parar, ler, comprar, saber para onde ir | Ghost of Tsushima: cena pequena, sem marca no mapa |
+
+Falas, números e nomes: do Claude.
+
 ## 5. Estradas (feitas neste ramo)
 
 25 estradas, 55,6 km, traçadas sobre o relevo: ligam todos os lugares do dono, com aterro e corte no terreno,
@@ -85,11 +103,11 @@ O que acontece na estrada (P = pronto, F = fila da §12):
 |---|---|---|---|
 | **Old Barrow, a colina que anda** | bicho do tamanho de um morro com uma feira nas costas dá a volta em dois dias do jogo. Deita na parada, a cauda vira rampa; quem perdeu corre e pula no cesto | Elden Ring, mausoléu andante: construção que anda, sino que se ouve antes de ver ([Dual Shockers][er-maus]). Dragon's Dogma 2, carro de boi: viagem lenta com perigo ([PC Gamer][dd2-travel]). Riders of Icarus: a montaria é o lugar | P |
 | **Ataque noturno a bordo** | de noite, em movimento, três goblins sobem pela cauda; a guardiã toca o sino depressa | Dragon's Dogma 2: goblins atacam o carro de boi à noite ([Destructoid][dd2-cart]) | P |
-| **Carroça emboscada** | goblins em volta de uma carroça virada. Salvou: o carroceiro abre loja na próxima parada. Ignorou: a carroça fica queimada ali | Dragon's Dogma 2: comportamento e probabilidade em vez de cena roteirizada ([Kotaku][dd2-kotaku]) | F |
-| **Pedágio** | bandidos cobram na ponte sob os arcos partidos. Pagar, lutar ou passar por cima, pelo aqueduto | Skyrim, torres de Valtheim: a bandida cobra passagem | F |
-| **Lasca da corrente** | a corrente range, uma lasca cai com rastro de luz. Quem chega primeiro leva chain-iron; os linkmites também vêm | Breath of the Wild, fragmento de estrela: luz ao longe, prazo curto | F |
-| **Chegada na parada** | quando ela chega a uma vila, o povo vai à parada e acende lanternas | Zelda Majora's Mask: gente com hora; The Witcher 3: pontos de interesse em vez de rota fixa ([Kotaku][w3-day]) | F |
-| **Viajantes** | gente a pé e mula de carga entre vilas, param à noite em volta do fogo | The Witcher 3; Dragon's Dogma 2, acampamento | F |
+| **Carroça emboscada** | goblins em volta de uma carroça virada. Salvou: o carroceiro abre loja na próxima parada. Ignorou: a carroça fica queimada ali | Dragon's Dogma 2: comportamento e probabilidade em vez de cena roteirizada ([Kotaku][dd2-kotaku]) | P |
+| **Pedágio** | bandidos cobram na ponte sob os arcos partidos. Pagar, lutar ou passar por cima, pelo aqueduto | Skyrim, torres de Valtheim: a bandida cobra passagem | P |
+| **Lasca da corrente** | a corrente range, uma lasca cai com rastro de luz. Quem chega primeiro leva chain-iron; os linkmites também vêm | Breath of the Wild, fragmento de estrela: luz ao longe, prazo curto | P |
+| **Chegada na parada** | quando ela chega a uma vila, o povo vai à parada e acende lanternas | Zelda Majora's Mask: gente com hora; The Witcher 3: pontos de interesse em vez de rota fixa ([Kotaku][w3-day]) | P |
+| **Viajantes** | gente a pé e mula de carga entre vilas, param à noite em volta do fogo | The Witcher 3; Dragon's Dogma 2, acampamento | P |
 
 ## 6. Região por região
 
@@ -117,7 +135,8 @@ O que acontece na estrada (P = pronto, F = fila da §12):
   o moinho que vira caminho em Zelda: Ocarina of Time; o elevador que se pega andando em Dark Souls; a lavoura que
   explica a vila em The Witcher 3, White Orchard ([wccftech][w3-level]). Distâncias, alturas e tempos: números do
   Claude.
-- **Fica para depois:** a fileira com um espantalho a mais (um viajante enfeitiçado); o trigo que pega fogo.
+- **O trigo pega fogo** (24/12): uma bola de fogo queima o talhão inteiro e as passagens de terra o seguram; o
+  espantalho apanhado corre em chamas. A fileira com um espantalho a mais (um viajante enfeitiçado) está montada.
 
 ### 6.3 Oathbreaker's March (sudoeste)
 - Castelo do Cavaleiro Renegado (outra frente faz a masmorra). O caminho até lá tem estátuas de cavaleiros
@@ -170,8 +189,8 @@ Cada um com ficha completa: onde, como se lê, o que faz, como se vence, o que d
 | **Goblin Carter** (goblin carroceiro), montado em 24/12 | estradas do leste | puxa carroça roubada; foge com ela se perder | parar a roda antes do bando | Dragon's Dogma 2, goblins na estrada; Overlord: goblins com tarefa e chefe, não só monstro ([ANN][ov-carne]) |
 | **Tower Roc** (ave gigante), montada em 24/12 | três elo-torres | leva ovelha para o ninho; não ataca quem não mexe no ovo | não é para matar: carne crua três vezes e ela deixa segurar na pata | Dragon's Dogma 2, grifo: segurar e voar junto; Riders of Icarus: aproximar e domar, voar é o prêmio ([wiki][roi-fly]) |
 
-Vida, dano, distâncias e tempos dos dois montados são números do Claude. O fogo que queima o espantalho e se espalha
-no trigo ficou para depois.
+Vida, dano, distâncias e tempos dos montados são números do Claude. O fogo queima o espantalho e se espalha no trigo
+(`features/westfold/wheat_fire.gd`).
 
 **Tower Roc é a surpresa grande depois da Old Barrow:** a primeira vez que o jogador voa, sem ter montaria,
 de torre em torre ao longo dos arcos. É a imagem 1 do dono virando jogo.
@@ -243,10 +262,10 @@ ataca: se poupado três vezes, vira ajudante do mascate da Old Barrow. *(Overlor
 |---|---|---|---|
 | Stowaways | Maren, guardiã do sino da Old Barrow | três goblins derrubados a bordo, de noite | P |
 | The Late Harvest | Odo, o moleiro de Westfold | quatro Threshers derrubados de noite; as cruzes ficam vazias | P |
-| Water for Eastwater | fonte seca da vila leste | água nos arcos e na fonte | F |
-| The Toll | carroceiro salvo | ponte livre | F |
-| Nest Egg | menina da pipa em Glasshaven | a Roc aceita o jogador | F |
-| Iron from the Sky | ferreiro da vila inicial | reforço de arma com chain-iron | F |
+| Water for Eastwater | fonte seca da vila leste | água nos arcos e na fonte | P |
+| The Toll | carroceiro salvo | ponte livre | P |
+| Nest Egg | menina da pipa em Glasshaven | a Roc aceita o jogador | P |
+| Iron from the Sky | ferreiro da vila inicial | reforço de arma com chain-iron | P |
 | The Key | Anchorfoot | sobe para o andar 2 | F |
 
 | Parte | Tempo (número do Claude) | O que acontece |

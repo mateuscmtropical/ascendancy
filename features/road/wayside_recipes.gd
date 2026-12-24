@@ -115,7 +115,7 @@ const PEOPLE: Dictionary[StringName, Array] = {
 	&"cairn": [{"body": MAN, "at": Vector2(1.7, 1.5), "to": Vector2(0.0, 0.0), "idle": ARMS}],
 	&"charcoal":
 	[
-		{"body": MAN, "at": Vector2(3.5, 1.3), "to": Vector2(4.6, 0.7), "idle": CHOP},
+		{"body": MAN, "at": Vector2(4.7, 1.9), "to": Vector2(5.0, 0.6), "idle": CHOP},
 		{"body": WOMAN, "at": Vector2(-2.4, 2.5), "to": Vector2(0.0, 0.4), "idle": ARMS},
 	],
 	&"hut":
@@ -128,8 +128,8 @@ const PEOPLE: Dictionary[StringName, Array] = {
 	&"graves": [{"body": WOMAN, "at": Vector2(0.6, 1.35), "to": Vector2(1.6, 1.3), "idle": KNEEL}],
 	&"giant":
 	[
-		{"body": MAN, "at": Vector2(1.6, 2.5), "to": Vector2(1.6, 0.0), "idle": CHOP},
-		{"body": MAN, "at": Vector2(4.2, 3.2), "to": Vector2(1.0, 0.0), "idle": ARMS},
+		{"body": MAN, "at": Vector2(2.6, 2.1), "to": Vector2(2.8, 0.0), "idle": CHOP},
+		{"body": MAN, "at": Vector2(-0.4, 4.4), "to": Vector2(0.0, 0.0), "idle": ARMS},
 	],
 	&"orchard":
 	[
@@ -162,7 +162,7 @@ const READ_AT: Dictionary[StringName, Array] = {
 	&"tower": ["Read the wall", 0.7, 3.4, 2.4, 1.8],
 	&"easel": ["Look at the canvas", 0.0, 0.2, 2.5, 2.2],
 	&"graves": ["Read the stone", 1.6, 0.6, 1.8, 2.0],
-	&"giant": ["Read the chalk", 4.4, 1.9, 2.6, 2.4],
+	&"giant": ["Read the chalk", 1.0, 1.9, 2.6, 2.4],
 	&"tree": ["Knock", 0.0, 2.1, 2.7, 2.0],
 }
 ## Cada lugar do mesmo tipo com as suas palavras.
@@ -229,7 +229,7 @@ const WORDS: Dictionary[StringName, Array] = {
 	],
 	&"giant":
 	[
-		"PAID to the shoulders. Owed from there down.",
+		"PAID to the belt. Owed from there down.",
 		"The king wants him standing by harvest.\nWhich king? They have stopped writing.",
 	],
 	&"tree":
