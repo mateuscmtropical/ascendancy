@@ -13,10 +13,10 @@ const CONTINENT_FREQUENCY: float = 1.0 / 1400.0
 const CONTINENT_HEIGHT: float = 34.0
 const CONTINENT_LIFT: float = 16.0
 const HILL_FREQUENCY: float = 1.0 / 190.0
-const HILL_HEIGHT: float = 8.0
+const HILL_HEIGHT: float = 15.0
 const HILLINESS_FREQUENCY: float = 1.0 / 700.0
 ## Parte dos morrinhos que sobra onde o terreno é mais plano.
-const FLAT_HILL_SHARE: float = 0.25
+const FLAT_HILL_SHARE: float = 0.45
 const MOUNTAIN_MASK_FREQUENCY: float = 1.0 / 1900.0
 ## Faixa do ruído da máscara em que a planície vira montanha.
 const MOUNTAIN_MASK_RANGE: Vector2 = Vector2(0.12, 0.5)
