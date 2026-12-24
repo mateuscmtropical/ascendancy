@@ -77,12 +77,16 @@ func test_a_camp_is_drawn_with_its_own_models() -> void:
 	]
 
 	assert_eq(probe.count(WildsOutlawParts.Part.FIRE), 1)
-	assert_gt(probe.count(WildsOutlawParts.Part.ROCK_LONG), 2, "sandstone at its back")
 
 	for part in simple:
 		assert_eq(probe.count(part), 0, "no plain shapes left")
 
-	for part: int in [WildsOutlawParts.Part.PALISADE, WildsOutlawParts.Part.STAKES]:
+	for part: int in [
+		WildsOutlawParts.Part.PALISADE,
+		WildsOutlawParts.Part.STAKES,
+		WildsOutlawParts.Part.ROCK_LONG,
+		WildsOutlawParts.Part.ROCK_SHORT,
+	]:
 		var planned: Array = place.layout.pieces.filter(
 			func(piece: Array) -> bool: return piece[0] == part
 		)
@@ -142,7 +146,7 @@ func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> v
 	var spots: Dictionary[Vector3i, bool] = {}
 	var shops: int = 0
 
-	for part: int in WildsPlaceTown.PALETTE_BY_KIND[WildsPlace.Kind.CITY_BIG]:
+	for part: int in WildsHavenParts.HOMES:
 		houses.append_array(probe.pieces(part))
 
 	for part: int in WildsPlaceTown.SHOPS:
@@ -169,7 +173,6 @@ func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> v
 	assert_gt(shops, 3, "shops face the square")
 	assert_gt(houses.size(), 400)
 	assert_eq(spots.size(), houses.size(), "no block is generated twice by neighbor chunks")
-	assert_lte(WildsPlaceTown.PALETTE_BY_KIND[WildsPlace.Kind.CITY_BIG].size(), 5)
 	assert_gt(probe.count(WildsPlaceParts.Part.TOWER_STONE), 12)
 
 
@@ -260,6 +263,20 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 	assert_false(_shadow_masses_in(view).any(func(mass: Node3D) -> bool: return mass.visible))
 
 
+func test_the_far_tree_stands_before_the_near_one_starts_to_fade() -> void:
+	var near: MeshInstance3D = autofree(MeshInstance3D.new())
+	var far: MeshInstance3D = autofree(MeshInstance3D.new())
+
+	WildsPlaceView._fade(near, WildsPlaceParts.Part.UMBRELLA_PINE)
+	WildsPlaceView._fade(far, WildsPlaceParts.Part.UMBRELLA_PINE_FAR)
+
+	assert_lte(
+		far.visibility_range_begin + far.visibility_range_begin_margin,
+		near.visibility_range_end - near.visibility_range_end_margin,
+		"no ghost of a tree in between"
+	)
+
+
 func test_boxes_collide_only_while_the_chunk_is_solid() -> void:
 	var chunk: WildsChunk = _corner_chunk(WildsPlace.Kind.POST)
 	var view: WildsChunkView = WildsChunkView.build(chunk)
@@ -332,7 +349,11 @@ func _assert_pieces_inside(chunk: WildsChunk, place: WildsPlace) -> void:
 		for index in chunk.places[part].size() / WildsChunk.TRANSFORM_FLOATS:
 			var at: Vector3 = WildsPlaceView._transform_at(chunk.places[part], index).origin
 			var out: float = maxf(maxf(-at.x, -at.z), maxf(at.x, at.z) - WildsChunk.SIZE)
-			var floor_here: float = place.floor_at(origin.x + at.x, origin.z + at.z)
+			# Fora do miolo a peça assenta no chão desenhado, que sobe com o morro.
+			var spot: Vector2 = Vector2(origin.x + at.x, origin.z + at.z)
+			var floor_here: float = maxf(
+				place.floor_at(spot.x, spot.y), _terrain.height_at(spot.x, spot.y)
+			)
 
 			worst_out = maxf(worst_out, out)
 			worst_lift = maxf(worst_lift, at.y - floor_here)

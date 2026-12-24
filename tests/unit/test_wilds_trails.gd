@@ -6,6 +6,11 @@ const SAMPLE_EVERY: float = 40.0
 ## A estrada chega até a porta dos lugares: daqui para dentro é a rua deles.
 const DOOR_REACH: float = 90.0
 const STEEPEST: float = 0.24
+## Entre dois passos de STRIDE metros na pista, o chão não salta mais que isto (era 3,5 m onde a
+## estrada de Westfold chega à parada).
+const STRIDE: float = 4.0
+const TALLEST_STEP: float = 1.1
+const DEEPEST_FORD: float = 0.5
 
 var _terrain: WildsTerrain
 var _trails: WildsTrails
@@ -68,6 +73,72 @@ func test_no_tree_grows_where_old_barrow_passes() -> void:
 			),
 			"folga do casco em %s" % spot
 		)
+
+
+func test_no_road_has_a_step_where_it_meets_another() -> void:
+	var worst: float = 0.0
+	var where: Vector2 = Vector2.ZERO
+
+	for road in _trails.roads:
+		for spot in _strides(road["points"]):
+			var step: float = _tallest_step_round(spot)
+
+			if step > worst:
+				worst = step
+				where = spot
+
+	assert_lt(worst, TALLEST_STEP, "degrau em %s" % where)
+
+
+func test_every_ford_is_shallow_enough_to_walk() -> void:
+	var deepest: float = 0.0
+	var where: Vector2 = Vector2.ZERO
+	var fords: int = 0
+
+	for road in _trails.roads:
+		for spot in _strides(road["points"]):
+			# Na garganta a estrada passa na ponte, por cima do rio.
+			if ArchesGround.is_in_gorge(spot.x, spot.y):
+				continue
+
+			var depth: float = (
+				_terrain.rivers.water_level(spot) - _terrain.height_at(spot.x, spot.y)
+			)
+
+			fords += int(depth > 0.0)
+
+			if depth > deepest:
+				deepest = depth
+				where = spot
+
+	assert_gt(fords, 0, "o andar tem travessia a vau")
+	assert_lt(deepest, DEEPEST_FORD, "água em %s" % where)
+
+
+func _strides(points: PackedVector2Array) -> PackedVector2Array:
+	var curve: Curve2D = Curve2D.new()
+	var found: PackedVector2Array = PackedVector2Array()
+
+	for point in points:
+		curve.add_point(point)
+
+	for index in int(curve.get_baked_length() / STRIDE):
+		found.append(curve.sample_baked(index * STRIDE))
+
+	return found
+
+
+func _tallest_step_round(spot: Vector2) -> float:
+	var here: float = _trails.level_at(spot.x, spot.y)
+	var worst: float = 0.0
+
+	for heading: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		var ahead: Vector2 = spot + heading * STRIDE
+
+		if _trails.edge_at(ahead.x, ahead.y) < 1.0:
+			worst = maxf(worst, absf(_trails.level_at(ahead.x, ahead.y) - here))
+
+	return worst
 
 
 func _nearest_road_to(place: WildsPlace) -> float:

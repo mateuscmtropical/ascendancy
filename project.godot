@@ -11,6 +11,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 [autoload]
 
 GameSettings="*res://core/game_settings.gd"
+GameExit="*res://core/game_exit.gd"
 
 [debug]
 
@@ -201,6 +202,10 @@ tree_fall_clock={
 "value": 0.0
 }
 storm_amount={
+"type": "float",
+"value": 0.0
+}
+gloom_amount={
 "type": "float",
 "value": 0.0
 }
