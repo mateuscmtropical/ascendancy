@@ -6,8 +6,10 @@ extends GutTest
 const GREAT_BOSSES: Array[StringName] = [&"floor_boss", &"boss_2", &"boss_3"]
 const RARE: int = 3
 const EPIC: int = 4
-## 0.699: o Vector2 guarda 0.7 em 32 bits (0.69999999).
-const LEAST_WARNING: float = 0.699
+## O menor aviso (segundos de verdade, no ritmo mais rápido da última fase) do golpe que abre a
+## corrente e do que emenda.
+const LEAST_WARNING: float = 0.4
+const LEAST_LINKED_WARNING: float = 0.3
 const LEAST_OPENING: float = 0.9
 
 
@@ -57,8 +59,41 @@ func test_every_blow_warns_and_leaves_an_opening() -> void:
 		var moves: Dictionary = BossCatalog.of(id)["moves"]
 
 		for move: StringName in moves:
-			assert_gte(moves[move]["strikes"][0].x, LEAST_WARNING, "%s %s" % [id, move])
-			assert_gte(moves[move]["recover"], LEAST_OPENING, "%s %s" % [id, move])
+			var info: Dictionary = moves[move]
+			var what: String = "%s %s" % [id, move]
+			var pace: float = _fastest(BossCatalog.of(id), info)
+
+			# O recuo não fere: não precisa avisar nem abrir a guarda.
+			if info["strikes"][0].y <= 0.0:
+				continue
+
+			assert_gte(info["recover"], LEAST_OPENING, what)
+
+			assert_gte(info["strikes"][0].x / pace, LEAST_WARNING, what)
+			assert_gte(
+				(info["strikes"][0].x - info.get("link", 0.0)) / pace, LEAST_LINKED_WARNING, what
+			)
+
+
+## Todo chefe liga golpes em toda fase, e todo golpe que emenda existe e sai naquela fase.
+func test_every_boss_links_its_blows_in_every_phase() -> void:
+	for id: StringName in BossCatalog.BOSSES:
+		var info: Dictionary = BossCatalog.of(id)
+
+		for phase in range(1, info["phases"] + 1):
+			var moves: Dictionary = BossCatalog.moves_in_phase(id, phase)
+			var linking: Array = moves.values().filter(
+				func(move: Dictionary) -> bool:
+					return not move.get("then", {}).get(phase, []).is_empty()
+			)
+
+			assert_gte(moves.size(), 6, "%s, phase %d" % [id, phase])
+			assert_gte(info["chain"][phase], 3, "%s, phase %d" % [id, phase])
+			assert_gte(linking.size() * 3, moves.size() * 2, "%s, phase %d" % [id, phase])
+
+			for move: Dictionary in linking:
+				for next: StringName in move["then"][phase]:
+					assert_has(moves, next, "%s, phase %d" % [id, phase])
 
 
 func test_every_boss_gives_its_own_named_weapon_rare_and_epic_on_the_island() -> void:
@@ -122,6 +157,16 @@ func test_a_chained_blow_never_warns_for_less_than_half_a_second() -> void:
 func test_the_knight_has_six_blows_or_more_with_each_weapon() -> void:
 	assert_gte(BossCatalog.moves_in_phase(&"boss_2", 1).size(), 6)
 	assert_gte(BossCatalog.moves_in_phase(&"boss_2", 2).size(), 6)
+
+
+func _fastest(boss: Dictionary, move: Dictionary) -> float:
+	var usual: float = boss.get("pace", {}).get(boss["phases"], 1.0)
+
+	return (
+		1.0
+		if move.get("steady", false)
+		else (usual * move.get("pace", 1.0) * (1.0 + BossTempo.SPREAD))
+	)
 
 
 func _hardest_blow(boss: Dictionary) -> float:

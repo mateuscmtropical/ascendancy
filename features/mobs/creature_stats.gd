@@ -134,21 +134,22 @@ const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SHELLTICK: 16.0,
 	Creature.Species.BANDIT_CHIEF: 120.0,
 }
+## Do fim de uma cadeia de golpes (CreatureArtist) até a próxima.
 const COOLDOWN_BY_SPECIES: Dictionary[Creature.Species, float] = {
-	Creature.Species.BOAR: 2.2,
-	Creature.Species.SLIME: 1.6,
-	Creature.Species.SLIME_BRUTE: 2.0,
-	Creature.Species.WOLF: 2.4,
-	Creature.Species.GOBLIN_RAGGED: 1.6,
-	Creature.Species.GOBLIN: 1.8,
-	Creature.Species.BANDIT: 2.0,
-	Creature.Species.LIVING_ARMOR: 2.2,
-	Creature.Species.THRESHER: 1.9,
-	Creature.Species.LINKMITE: 1.8,
-	Creature.Species.SHELLTICK: 1.8,
-	Creature.Species.BANDIT_CHIEF: 1.7,
+	Creature.Species.BOAR: 1.1,
+	Creature.Species.SLIME: 1.4,
+	Creature.Species.SLIME_BRUTE: 1.1,
+	Creature.Species.WOLF: 0.9,
+	Creature.Species.GOBLIN_RAGGED: 0.9,
+	Creature.Species.GOBLIN: 1.0,
+	Creature.Species.BANDIT: 1.0,
+	Creature.Species.LIVING_ARMOR: 1.2,
+	Creature.Species.THRESHER: 0.9,
+	Creature.Species.LINKMITE: 1.1,
+	Creature.Species.SHELLTICK: 1.1,
+	Creature.Species.BANDIT_CHIEF: 0.8,
 }
-## O aviso: o bicho recua e treme este tempo antes do golpe sair.
+## Quando o clipe Attack da espécie acerta.
 const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BOAR: 0.5,
 	Creature.Species.SLIME: 0.45,
@@ -162,22 +163,6 @@ const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LINKMITE: 0.5,
 	Creature.Species.SHELLTICK: 0.5,
 	Creature.Species.BANDIT_CHIEF: 0.55,
-}
-## Depois do golpe fica parado este tempo (o javali freia mal, o lobo assenta da mordida): a
-## abertura para revidar de quem segurou no escudo ou saiu rolando.
-const RECOVER_BY_SPECIES: Dictionary[Creature.Species, float] = {
-	Creature.Species.BOAR: 0.9,
-	Creature.Species.SLIME: 0.5,
-	Creature.Species.SLIME_BRUTE: 0.6,
-	Creature.Species.WOLF: 0.8,
-	Creature.Species.GOBLIN_RAGGED: 0.7,
-	Creature.Species.GOBLIN: 0.6,
-	Creature.Species.BANDIT: 0.8,
-	Creature.Species.LIVING_ARMOR: 1.0,
-	Creature.Species.THRESHER: 0.8,
-	Creature.Species.LINKMITE: 0.8,
-	Creature.Species.SHELLTICK: 0.8,
-	Creature.Species.BANDIT_CHIEF: 0.7,
 }
 ## Atordoamento ao apanhar (segundos): o bicho pequeno e fraco leva o golpe, perde o ataque que
 ## armava e fica um instante se recuperando (pedido do dono); o grande (slime forte) aguenta firme.

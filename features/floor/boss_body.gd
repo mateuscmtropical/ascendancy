@@ -237,6 +237,12 @@ func _weapon_spot() -> Vector3:
 	return to_global(Vector3(0.0, height() * CROWN_SHARE, 0.3))
 
 
+## O clipe corre nesta parte do ritmo escrito (BossTempo).
+func keep_pace(pace: float) -> void:
+	if _animation_player != null:
+		_animation_player.speed_scale = pace
+
+
 ## Larga o clipe de uma vez que estiver tocando: volta ao passo.
 func settle() -> void:
 	_next_clip = &""

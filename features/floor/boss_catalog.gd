@@ -19,6 +19,8 @@ extends RefCounted
 ##   segundos do último acerto até a emenda; link: quanto do começo o golpe pula quando é emendado
 ##   (o aviso dele nunca fica abaixo de meio segundo);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
+## clip: o clipe do golpe, se não tem o nome dele; breaks e chases: responde ao escudo erguido e a
+## quem rola (BossChain).
 ## poses, os golpes em poses do corpo de bicho (PoseClips); throws e falls, no golpe, o que ele
 ## solta no lugar (BossHazards);
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
@@ -31,7 +33,9 @@ extends RefCounted
 ## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; news,
 ## o que a tela diz depois; sheen, a luz da borda do corpo (BossSheen); fora do
 ## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase
-## -> golpes numa corrente) e phase_shares (a vida em que começa cada fase depois da primeira):
+## -> golpes numa corrente), pace (fase -> ritmo dos golpes, BossTempo; no golpe, parte dele, e
+## steady para quem corre sempre no tempo escrito) e phase_shares (a vida em que começa cada fase
+## depois da primeira):
 ## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
 ## enquanto troca; arms, a arma de cada fase, e vows, como ele entra na fase (clip, seconds,
 ## is_quiet: sem estouro); rage, o berserk (dano vezes damage até most, chance de seguir, espera, e
@@ -66,8 +70,9 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"poses": "res://features/floor/moves/king_clips.gd",
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": KingMoves.SOUNDS,
-		"pause": Vector2(0.6, 1.2),
-		"chain": {1: 2, 2: 3},
+		"pause": Vector2(0.4, 0.9),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.08, 2: 1.2},
 		"faces": PI,
 		"rise_turns": 1.3,
 		"moves": KingMoves.MOVES,
@@ -96,7 +101,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"commit": 0.18,
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
-		"chain": {1: 2, 2: 3, 3: 5},
+		"chain": {1: 3, 2: 4, 3: 5},
 		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
 		"vows": {2: {"clip": &"Draw_Sword", "seconds": 2.2, "is_quiet": true}},
 		# Berserk (dono, 21/12: "ataca bastante e dá bastante dano"): cada corrente vai até o fim e
@@ -132,8 +137,9 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"speed": Vector2(1.4, 4.2),
 		"magic_share": 1.0,
 		"phases": 2,
-		"pause": Vector2(0.5, 1.1),
-		"chain": {2: 2},
+		"pause": Vector2(0.35, 0.8),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.08, 2: 1.2},
 		# Na fase 2 ele se divide: os pedaços são slimes comuns do andar.
 		"guards": {2: 2},
 		"guard_species": Creature.Species.SLIME,
@@ -155,6 +161,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 0.8,
 		"phases": 2,
 		"pause": Vector2(0.45, 1.0),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"prize": &"tidewarden",
 		"jewel": &"colar_lago",
 		"trappings": "res://art/bosses/trappings_sunken_guard.glb",
@@ -173,6 +181,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 1.0,
 		"phases": 2,
 		"pause": Vector2(0.35, 0.8),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"prize": &"captains_warrant",
 		# O ferro que ele vendia ao rei.
 		"spoils": {&"chain_iron": 4},
@@ -202,7 +212,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 1.0,
 		"phases": 2,
 		"pause": Vector2(0.3, 0.8),
-		"chain": {2: 2},
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"guards": {2: 2},
 		"prize": &"alphas_fang",
 		"outfit": {"coat": [Color(1.0, 1.04, 1.12), Color(0.82, 0.86, 0.94)]},
@@ -225,6 +236,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"voice": "res://features/floor/beast_voice.gd",
 		"sounds": IronhideMoves.SOUNDS,
 		"pause": Vector2(0.4, 0.9),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"prize": &"tuskbreaker",
 		# O elo pequeno preso na presa.
 		"spoils": {&"chain_iron": 3},
@@ -248,6 +261,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"magic_share": 1.0,
 		"phases": 2,
 		"pause": Vector2(0.35, 0.8),
+		"chain": {1: 3, 2: 4},
+		"pace": {1: 1.12, 2: 1.28},
 		"prize": &"foremans_maul",
 		"news": "On him, a map of the hill. East of it, an X",
 		"moves": ForemanMoves.MOVES,

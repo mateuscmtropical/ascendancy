@@ -17,6 +17,9 @@ const ROLL_SECONDS: float = 1.7
 const ROLL_SPEED: float = 10.5
 const ROLL_EVERY: float = 5.0
 const HIT_REACH: float = 1.35
+## O acerto da roda (segundo, parte da energia, alcance, arco) e a espera depois dele.
+const ROLL_STRIKE: Vector4 = Vector4(0.0, 1.0, 1.8, 360.0)
+const AFTER_ROLL: float = 0.6
 const FLIP_SECONDS: float = 4.0
 ## Avançou no rumo dele menos que esta parte do passo: bateu em alguma coisa, até 45 graus de lado.
 const BLOCKED_SHARE: float = 0.5
@@ -100,7 +103,8 @@ func _roll(delta: float, creature: Creature) -> void:
 	creature._move_along(_way, ROLL_SPEED, delta)
 
 	if creature._distance_to_prey() < HIT_REACH * creature.size:
-		creature._strike()
+		ArtStrike.land(creature, {}, ROLL_STRIKE, 1)
+		creature._cooldown = AFTER_ROLL
 		_uncurl()
 	elif (creature.global_position - before).dot(_way) < ROLL_SPEED * delta * BLOCKED_SHARE:
 		_uncurl()

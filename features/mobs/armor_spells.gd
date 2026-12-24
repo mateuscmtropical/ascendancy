@@ -29,12 +29,17 @@ var energy: float = 0.0
 var target: Vector3
 
 
-static func loose(from_caster: Creature, blow_energy: float) -> ArmorSpells:
+## at: para onde; vazio, o peito do herói.
+static func loose(
+	from_caster: Creature, blow_energy: float, at: Vector3 = Vector3.INF
+) -> ArmorSpells:
 	var orb: ArmorSpells = ArmorSpells.new()
 
 	orb.caster = from_caster
 	orb.energy = blow_energy
-	orb.target = from_caster.prey.global_position + Vector3.UP * CHEST_HEIGHT
+	orb.target = (
+		at if at.is_finite() else from_caster.prey.global_position + Vector3.UP * CHEST_HEIGHT
+	)
 	orb.position = (
 		from_caster.global_position + Vector3.UP * HAND_HEIGHT + from_caster.global_basis.z * 0.7
 	)
