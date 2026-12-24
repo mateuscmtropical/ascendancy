@@ -1,0 +1,334 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "b68a28da093d85ac6346e82fde29227b"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "arches_wide_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "arches_wide_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10
+     },
+     "indices": 11,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 12,
+      "NORMAL": 13,
+      "COLOR_0": 14
+     },
+     "indices": 15,
+     "material": 3
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_haven_paving"
+  },
+  {
+   "name": "M_haven_leaf"
+  },
+  {
+   "name": "M_camp_iron"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 568,
+   "type": "VEC3",
+   "min": [
+    -0.12399999797344208,
+    -5.760000228881836,
+    -1.75
+   ],
+   "max": [
+    22.124000549316406,
+    1.0750000476837158,
+    1.75
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 568,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 568,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 1860,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC3",
+   "min": [
+    0.0,
+    0.0,
+    -1.149999976158142
+   ],
+   "max": [
+    22.0,
+    0.0,
+    1.149999976158142
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 48,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 48,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 180,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 420,
+   "type": "VEC3",
+   "min": [
+    6.750792503356934,
+    -4.523348331451416,
+    -1.8682656288146973
+   ],
+   "max": [
+    21.312114715576172,
+    1.3738569021224976,
+    1.8608884811401367
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 420,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 420,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 630,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5126,
+   "count": 238,
+   "type": "VEC3",
+   "min": [
+    10.293397903442383,
+    -1.0666025876998901,
+    -1.7899999618530273
+   ],
+   "max": [
+    11.70192813873291,
+    -0.1733974665403366,
+    1.7899999618530273
+   ]
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5120,
+   "count": 238,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5121,
+   "count": 238,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5123,
+   "count": 1152,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 6816,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6816,
+   "byteLength": 2272,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9088,
+   "byteLength": 2272,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11360,
+   "byteLength": 3720,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15080,
+   "byteLength": 576,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15656,
+   "byteLength": 192,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15848,
+   "byteLength": 192,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 16040,
+   "byteLength": 360,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 16400,
+   "byteLength": 5040,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 21440,
+   "byteLength": 1680,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 23120,
+   "byteLength": 1680,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 24800,
+   "byteLength": 1260,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26060,
+   "byteLength": 2856,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28916,
+   "byteLength": 952,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 29868,
+   "byteLength": 952,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 30820,
+   "byteLength": 2304,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "arches_wide_far.bin",
+   "byteLength": 33124
+  }
+ ]
+}
