@@ -33,10 +33,11 @@ const RAMP_SLOPE: float = 0.6
 const SLOPE_STEP: float = 2.0
 const SLOPE_LINES: int = 7
 ## Alturas do mundo antes dos lugares, em pontos longe deles (sem vila): não podem mudar. O segundo
-## desceu de 57 m quando a margem do rio deixou de acabar em paredão (GENERATOR_VERSION 7).
+## desceu de 57 m quando a margem do rio deixou de acabar em paredão (GENERATOR_VERSION 7),
+## e fica na beira de uma lagoa que ganhou enseadas (GENERATOR_VERSION 20).
 const OLD_HEIGHTS: Dictionary[Vector2, float] = {
 	Vector2(300.0, 250.0): 23.341825,
-	Vector2(-900.0, 700.0): 36.474341,
+	Vector2(-900.0, 700.0): 37.635202,
 	Vector2(1200.0, -2600.0): 29.156736,
 	Vector2(-2000.0, -1500.0): 18.032610,
 	Vector2(2600.0, 3300.0): 2.291695,
@@ -48,7 +49,7 @@ const OLD_FLORA: Dictionary[Vector2i, int] = {
 	# Eram 2436 antes de a estrada da Old Barrow passar por aqui (GENERATOR_VERSION 12). Um lugar da
 	# beira da estrada (WaysidePlan) neste pedaço tira algumas.
 	Vector2i(4, 3): 1723,
-	Vector2i(-14, 11): 1121,
+	Vector2i(-14, 11): 1346,
 	Vector2i(19, -41): 789,
 	Vector2i(-3, 5): 546,
 	Vector2i(2, -1): 2267,

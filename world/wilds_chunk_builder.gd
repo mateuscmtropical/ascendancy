@@ -4,7 +4,7 @@ extends RefCounted
 ## cores que casam com os vizinhos na emenda), fita de água dos rios e lagos, plantas e bichos.
 ## Puro: só lê o WildsTerrain e devolve um WildsChunk; pode rodar fora da thread principal.
 
-const MEADOW_GRASS: Color = Color(0.36, 0.66, 0.2)
+const MEADOW_GRASS: Color = Color(0.37, 0.6, 0.25)
 const FOREST_GRASS: Color = Color(0.17, 0.42, 0.17)
 const HIGHLAND_GRASS: Color = Color(0.5, 0.57, 0.34)
 ## Cor média do gramado da vila (T_Lawn_BaseColor.png): emenda sem costura com fazenda e ruínas.
