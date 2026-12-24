@@ -97,6 +97,10 @@ func meetings() -> Array[RoadMeeting]:
 	return _meetings.values()
 
 
+func is_awake(id: String) -> bool:
+	return _meetings.has(id)
+
+
 func wrecks() -> Array[Node3D]:
 	return _wrecks.values()
 
@@ -126,6 +130,10 @@ func _wake_of(met: RoadCalendar.Meeting) -> float:
 
 func _look_at_meeting(met: RoadCalendar.Meeting, here: Vector2) -> void:
 	if met == null or _meetings.has(met.id()) or met.spot.distance_to(here) > _wake_of(met):
+		return
+
+	# O carroceiro salvo já foi para a parada (RoadStand).
+	if met.kind == RoadCalendar.Kind.AMBUSH and calendar.outcome_of(met) == RoadCalendar.SAVED:
 		return
 
 	if barrow.whereabouts().distance_to(met.spot) < BARROW_ROOM:

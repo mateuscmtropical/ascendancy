@@ -7,6 +7,7 @@ extends RoadMeeting
 const PRICE: int = 15
 const STRONGBOX_COINS: int = 60
 const PROMPT: String = "Pay %d coins"
+const POOR: String = "You need %d coins"
 const REACH: float = 2.6
 const BANDITS: Array[Vector2] = [Vector2(5.2, 1.0), Vector2(-4.9, 0.6), Vector2(5.6, -2.4)]
 const DESK_AT: Vector2 = Vector2(4.9, 2.6)
@@ -44,7 +45,7 @@ func _build(outcome: StringName) -> void:
 	for side: float in [-1.0, 1.0]:
 		gate.add_child(RoadGoods.solid(POST_BOX, Vector3(PIVOT.x * side, 1.0, 0.0)))
 
-	table = _set_down("toll_desk", _around(DESK_AT), -_heading().orthogonal() * -1.0)
+	table = _set_down("toll_desk", _around(DESK_AT), _heading().orthogonal())
 	table.add_child(RoadGoods.solid(DESK_BOX, Vector3(0.0, 0.5, 0.0)))
 	is_open = outcome != &""
 
@@ -98,6 +99,7 @@ func _pay() -> void:
 
 	if bag == null or bag.coins < PRICE:
 		desk.reset()
+		desk.say(POOR % PRICE)
 
 		return
 

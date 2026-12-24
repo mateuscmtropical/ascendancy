@@ -56,7 +56,12 @@ func halts_open(clock: float) -> Dictionary[int, int]:
 		var shift: int = int(id.get_slice(":", 1))
 		var since: int = RoadCalendar.shift_of(stretch, clock) - shift
 
-		if life.calendar.outcomes[id] == RoadCalendar.SAVED and since >= 0 and since <= SHIFTS_OPEN:
+		if (
+			life.calendar.outcomes[id] == RoadCalendar.SAVED
+			and not life.is_awake(id)
+			and since >= 0
+			and since <= SHIFTS_OPEN
+		):
 			open[_nearest_halt(life.calendar.meeting(stretch, shift).spot)] = stretch
 
 	return open

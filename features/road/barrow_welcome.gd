@@ -90,6 +90,11 @@ func _hero_away(index: int) -> float:
 
 
 func _gather(index: int) -> void:
+	var is_late: bool = (
+		barrow.timetable.seconds_until(index, barrow.clock.call()) < FROM / PACE
+		or barrow.timetable.moment_at(barrow.clock.call()).halt == index
+	)
+
 	halt = index
 	_going = 0.0
 
@@ -102,7 +107,8 @@ func _gather(index: int) -> void:
 		person.hair_color = PlaceCrew.HAIR_COLORS[number % PlaceCrew.HAIR_COLORS.size()]
 		person.ground = ground.height
 		person.gives_way_to = listener
-		person.position = ground.at(_home_of(place, number))
+		# Quem chega em cima da hora já encontra as filas formadas.
+		person.position = ground.at(place[0] if is_late else _home_of(place, number))
 		person.ready.connect(VillageFolk._dress.bind(person, dyes[(number + 3) % dyes.size()]))
 		add_child(person)
 		_people.append(person)

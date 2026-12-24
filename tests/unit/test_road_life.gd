@@ -1,0 +1,373 @@
+extends GutTest
+## A vida das estradas do andar 1: vinte minutos de caminhada mostram cada coisa pelo menos uma vez,
+## os viajantes andam sem escorregar e acampam de noite, o carroceiro salvo abre a loja na parada e
+## o ignorado deixa a carroça queimada, o pedágio se paga ou se briga, a lasca da corrente se leva,
+## e o povo espera a Old Barrow com lanternas.
+
+const DAY_SECONDS: float = 1440.0
+const TICK: float = 1.0 / 60.0
+const WALK_SECONDS: float = 1200.0
+const HERO_RUN: float = 5.0
+const SEEN_AT: float = 60.0
+const NOON: float = 0.25 * DAY_SECONDS
+const NIGHT: float = 0.75 * DAY_SECONDS
+
+var _clock: float = NOON
+var _hero: CharacterBody3D
+var _bag: Inventory
+var _trails: WildsTrails
+var _barrow: OldBarrow
+var _life: RoadLife
+
+
+func before_each() -> void:
+	_clock = NOON
+	_trails = WildsTrails.of_floor(1, Wilds.DEFAULT_SEED)
+	_hero = add_child_autofree(CharacterBody3D.new())
+	_bag = Inventory.new()
+	_bag.name = "Inventory"
+	_hero.add_child(_bag)
+	_bag.coins = 0
+	_hero.position = Vector3(0.0, 0.0, 90000.0)
+	_barrow = OldBarrow.new(_trails, DAY_SECONDS)
+	_barrow.clock = func() -> float: return _clock
+	_barrow.ground = func(_x: float, _z: float) -> float: return 0.0
+	_barrow.listener = _hero
+	add_child_autofree(_barrow)
+	_barrow.set_physics_process(false)
+	_life = RoadLife.new(_trails, [], _barrow)
+	_life.day_seconds = DAY_SECONDS
+	_life.listener = _hero
+	_life.ground.height = func(_x: float, _z: float) -> float: return 0.0
+	_life.ground.is_water = func(_x: float, _z: float) -> bool: return false
+	add_child_autofree(_life)
+	_life.set_process(false)
+
+
+func test_twenty_minutes_on_the_roads_show_every_kind_of_life() -> void:
+	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 1)
+	var met: Dictionary[String, int] = {}
+	var seen: Dictionary[String, bool] = {}
+	var way: Array = _roads_in_a_row()
+	var travelled: float = 0.0
+
+	_life.ground.height = terrain.height_at
+	_life.ground.is_water = terrain.is_water_at
+
+	for second in range(0, int(WALK_SECONDS), 2):
+		var clock: float = 0.1 * DAY_SECONDS + second
+		var here: Vector2 = _along(way, travelled)
+
+		travelled += HERO_RUN * 2.0
+
+		for walk in _life.walks:
+			var spot: Vector2 = walk.line.point_at(walk.travelled_at(clock, DAY_SECONDS))
+
+			if spot.distance_to(here) < SEEN_AT:
+				seen["walk %d" % walk.number] = true
+				met["travellers"] = met.get("travellers", 0) + 1
+
+		for stretch in _life.calendar.stretches_near(here, SEEN_AT):
+			var shift: int = RoadCalendar.shift_of(stretch, clock)
+			var found: RoadCalendar.Meeting = _life.calendar.meeting(stretch, shift)
+
+			if found != null and found.spot.distance_to(here) < SEEN_AT:
+				var kind: String = RoadCalendar.Kind.find_key(found.kind)
+
+				if not seen.has(found.id()):
+					met[kind] = met.get(kind, 0) + 1
+
+				seen[found.id()] = true
+
+	gut.p("na caminhada: %s, %d coisas" % [met, seen.size()])
+
+	for kind: String in ["travellers", "AMBUSH", "TOLL", "SPLINTER"]:
+		assert_gt(met.get(kind, 0), 0, kind)
+
+	assert_gt(seen.size(), 9, "uma novidade a cada dois minutos")
+
+
+func test_every_spot_is_dry_flat_and_off_the_way_of_the_barrow() -> void:
+	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 1)
+	var placed: int = 0
+	var asked: int = 0
+
+	_life.ground.height = terrain.height_at
+	_life.ground.is_water = terrain.is_water_at
+
+	for stretch in _life.calendar.stretch_count():
+		for shift in 3:
+			var met: RoadCalendar.Meeting = _life.calendar.meeting(stretch, shift)
+
+			asked += 1
+
+			if met == null:
+				continue
+
+			placed += 1
+			assert_false(terrain.is_water_at(met.spot.x, met.spot.y), met.id())
+
+			if met.kind == RoadCalendar.Kind.TOLL:
+				assert_lt(met.line.half, WildsTrails.BARROW_HALF, "sem cancela na pista dela")
+			else:
+				assert_gt(_trails.edge_at(met.spot.x, met.spot.y), 2.0, "fora da pista")
+
+	gut.p("encontros com lugar: %d de %d" % [placed, asked])
+	assert_gt(float(placed) / asked, 0.7)
+
+
+func test_travellers_walk_without_sliding_and_keep_to_the_side() -> void:
+	var company: RoadCompany = _wake_company(RoadCompany.Kind.PEDDLERS)
+	var fastest: float = 0.0
+	var before: Vector3
+	var person: RoadWalker = company.people()[0]
+
+	await wait_physics_frames(2)
+
+	for tick in 240:
+		before = person.position
+		_clock += TICK
+		company.follow(_clock, TICK)
+
+		if tick > 30:
+			fastest = maxf(fastest, before.distance_to(person.position) / TICK)
+
+	assert_true(person.is_moving)
+	assert_between(fastest, company.walk.speed * 0.8, company.walk.speed * RoadWalker.HURRY + 0.05)
+	assert_almost_eq(person.walk_speed, fastest, 0.15, "o passo é o da animação")
+	assert_not_null(company._mule)
+
+
+func test_they_camp_round_a_fire_at_night_and_leave_at_sunrise() -> void:
+	_clock = NIGHT
+
+	var company: RoadCompany = _wake_company(RoadCompany.Kind.PILGRIMS)
+
+	await wait_physics_frames(2)
+	assert_not_null(company.camp)
+
+	for person in company.people():
+		var away: float = person.position.distance_to(_life.ground.at(company._from_camp(0, 0)))
+
+		assert_between(away, 1.0, 1.9, "sentados à volta do fogo")
+
+	assert_false(company._packs[0].visible, "a carga saiu das costas")
+	_clock = NIGHT + DAY_SECONDS * 0.4
+	company.follow(_clock, TICK)
+	assert_null(company.camp)
+	assert_true(company._packs[0].visible)
+
+
+func test_the_saved_carter_pays_and_opens_shop_at_the_halt() -> void:
+	var met: RoadCalendar.Meeting = _find(RoadCalendar.Kind.AMBUSH)
+	var ambush: RoadAmbush = _wake(met) as RoadAmbush
+	var stand: RoadStand = _life.get_node("Stands")
+
+	assert_eq(ambush.foes().size(), RoadAmbush.RAIDERS.size())
+	assert_null(ambush.foes()[0].prey, "ainda não viram ninguém")
+	_put_hero(met.spot + Vector2(6.0, 0.0))
+	ambush._physics_process(TICK)
+	assert_eq(ambush.foes()[0].prey, _hero)
+	assert_true(ambush.is_busy())
+	_beat(ambush)
+	assert_eq(_life.calendar.outcome_of(met), RoadCalendar.SAVED)
+	assert_eq(_bag.coins, RoadAmbush.THANKS_COINS)
+	assert_true(stand.halts_open(_clock).is_empty(), "ele ainda está na estrada")
+	_put_hero(Vector2(0.0, 90000.0))
+	_life.look_around(_clock)
+	assert_eq(_life.meetings().size(), 0)
+	assert_eq(stand.halts_open(_clock).size(), 1)
+
+	var halt: int = stand.halts_open(_clock).keys()[0]
+
+	_put_hero(stand.spot_of(halt) + Vector2(20.0, 0.0))
+	stand.look_around(_clock)
+	assert_eq(stand.stands().size(), 1)
+	assert_gt(_trails.edge_at(stand.spot_of(halt).x, stand.spot_of(halt).y), 2.0, "fora da pista")
+	assert_true(
+		stand.halts_open(_clock + RoadCalendar.SHIFT_SECONDS * 5.0).is_empty(),
+		"depois segue viagem"
+	)
+
+
+func test_the_ignored_carter_leaves_a_burnt_wagon() -> void:
+	var met: RoadCalendar.Meeting = _find(RoadCalendar.Kind.AMBUSH)
+
+	_put_hero(met.spot + Vector2(80.0, 0.0))
+	_clock += RoadCalendar.SHIFT_SECONDS
+	_life.look_around(_clock)
+	var left: Array[Node3D] = _life.wrecks().filter(
+		func(wreck: Node3D) -> bool:
+			return Vector2(wreck.position.x, wreck.position.z).distance_to(met.spot) < 0.1
+	)
+
+	assert_eq(left.size(), 1)
+
+
+func test_the_toll_opens_for_coins_and_stays_shut_without_them() -> void:
+	var toll: RoadToll = _wake(_find(RoadCalendar.Kind.TOLL)) as RoadToll
+
+	toll.desk.use()
+	assert_false(toll.is_open, "sem moeda não abre")
+	assert_eq(toll.desk._prompt.text, RoadToll.POOR % RoadToll.PRICE)
+	_bag.add_coins(100)
+	toll.desk.use()
+	assert_true(toll.is_open)
+	assert_eq(_bag.coins, 100 - RoadToll.PRICE)
+	assert_eq(_life.calendar.outcome_of(toll.met), RoadCalendar.PAID)
+	_cross(toll)
+	assert_null(toll.foes()[0].prey, "quem pagou passa")
+
+
+func test_whoever_crosses_without_paying_fights_and_wins_the_strongbox() -> void:
+	var toll: RoadToll = _wake(_find(RoadCalendar.Kind.TOLL)) as RoadToll
+
+	_cross(toll)
+	assert_eq(toll.foes()[0].prey, _hero)
+	_beat(toll)
+	assert_true(toll.is_open)
+	assert_eq(_life.calendar.outcome_of(toll.met), RoadCalendar.BEATEN)
+	toll._strongbox.use()
+	assert_eq(_bag.coins, RoadToll.STRONGBOX_COINS)
+
+
+func test_the_splinter_falls_calls_linkmites_and_gives_its_iron() -> void:
+	var splinter: RoadSplinter = _wake(_find(RoadCalendar.Kind.SPLINTER)) as RoadSplinter
+
+	assert_false(splinter.has_landed)
+	await wait_until(func() -> bool: return splinter.has_landed, 6.0)
+	assert_true(splinter.has_landed)
+	splinter._physics_process(RoadSplinter.MITES_AFTER + 1.0)
+	assert_eq(splinter.foes().size(), RoadSplinter.MITES)
+	splinter.pull.use()
+	assert_eq(_bag.count_of(RoadSplinter.ITEM), RoadSplinter.COUNT)
+	assert_eq(_life.calendar.outcome_of(splinter.met), RoadCalendar.TAKEN)
+
+
+func test_the_crowd_waits_for_the_barrow_and_goes_home() -> void:
+	var welcome: BarrowWelcome = _life.get_node("Welcome")
+	var halt_at: Vector2 = _barrow.road.point_at(_barrow.road.halts[0]["travelled"])
+
+	_put_hero(halt_at + Vector2(30.0, 0.0))
+	_clock += _barrow.timetable.seconds_until(0, _clock) - BarrowWelcome.COMES_BEFORE + 1.0
+	welcome.look_around(_clock)
+	assert_eq(welcome.people().size(), BarrowWelcome.COUNT)
+	await wait_physics_frames(2)
+
+	for _tick in 45 * 20:
+		_clock += 0.05
+		welcome._live(_clock, 0.05)
+
+	for number in BarrowWelcome.COUNT:
+		var person: RoadWalker = welcome.people()[number]
+		var here: Vector2 = Vector2(person.position.x, person.position.z)
+
+		assert_lt(here.distance_to(welcome.place_of(0, number)[0]), 1.0, "na fila %d" % number)
+		assert_gt(here.distance_to(halt_at), WildsTrails.BARROW_HALF * 2.0, "fora das patas dela")
+
+	_clock += 400.0
+	welcome._live(_clock, BarrowWelcome.GOING_SECONDS + 1.0)
+	welcome.look_around(_clock)
+	assert_eq(welcome.people().size(), 0)
+
+
+func test_what_the_hero_did_is_kept() -> void:
+	var met: RoadCalendar.Meeting = _find(RoadCalendar.Kind.SPLINTER)
+	var saved: Dictionary
+
+	_life.calendar.outcomes[met.id()] = RoadCalendar.TAKEN
+	saved = _life.calendar.state()
+	_life.calendar.outcomes.clear()
+	_life.calendar.restore(saved)
+	assert_eq(_life.calendar.outcome_of(met), RoadCalendar.TAKEN)
+
+
+## Metade da caminhada na estrada da Old Barrow, metade nas outras, da mais longa para a mais curta.
+func _roads_in_a_row() -> Array:
+	var lines: Dictionary[RoadLine, bool] = {}
+	var roads: Array
+
+	for walk in _life.walks:
+		lines[walk.line] = true
+
+	roads = lines.keys()
+	roads.sort_custom(
+		func(one: RoadLine, other: RoadLine) -> bool:
+			return one.half * 9999.0 + one.length > other.half * 9999.0 + other.length
+	)
+
+	for road: RoadLine in roads:
+		gut.p("estrada de %d m, meia pista %.1f" % [road.length, road.half])
+
+	return roads
+
+
+func _along(lines: Array, travelled: float) -> Vector2:
+	for line: RoadLine in lines:
+		var share: float = minf(line.length, WALK_SECONDS * HERO_RUN * 0.5)
+
+		if travelled < share:
+			return line.point_at(travelled)
+
+		travelled -= share
+
+	return lines[-1].point_at(lines[-1].length)
+
+
+func _put_hero(spot: Vector2) -> void:
+	_hero.global_position = Vector3(spot.x, 0.0, spot.y)
+
+
+func _wake_company(kind: RoadCompany.Kind) -> RoadCompany:
+	for walk in _life.walks:
+		var company: RoadCompany = RoadCompany.new(walk)
+
+		if company.kind() != kind:
+			company.free()
+
+			continue
+
+		company.ground = _life.ground
+		company.day_seconds = DAY_SECONDS
+		company.listener = _hero
+		add_child_autofree(company)
+		company.settle(_clock)
+
+		return company
+
+	return null
+
+
+## O primeiro encontro desse tipo no turno de agora, com lugar.
+func _find(kind: RoadCalendar.Kind) -> RoadCalendar.Meeting:
+	for stretch in _life.calendar.stretch_count():
+		var shift: int = RoadCalendar.shift_of(stretch, _clock)
+		var met: RoadCalendar.Meeting = _life.calendar.meeting(stretch, shift)
+		var is_free: bool = met != null and _barrow.whereabouts().distance_to(met.spot) > 200.0
+
+		if is_free and met.kind == kind:
+			return met
+
+	return null
+
+
+func _wake(met: RoadCalendar.Meeting) -> RoadMeeting:
+	_put_hero(met.spot + Vector2(60.0, 0.0))
+	_life.look_around(_clock)
+
+	for meeting in _life.meetings():
+		if meeting.met.id() == met.id():
+			return meeting
+
+	return null
+
+
+func _beat(meeting: RoadMeeting) -> void:
+	for foe: Creature in meeting.foes().duplicate():
+		foe.died.emit(foe)
+
+
+func _cross(toll: RoadToll) -> void:
+	for step: float in [-3.0, 3.0]:
+		_put_hero(toll.met.spot + toll._heading() * step)
+		toll._physics_process(TICK)

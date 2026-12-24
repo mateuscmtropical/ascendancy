@@ -113,6 +113,10 @@ def lantern(mesh: Mesh, top) -> None:
         mesh.tube("iron", [top + out - UP * 0.37, top + out * 1.05 - UP * 0.26, top + out - UP * 0.17], 0.006, IRON, 4)
 
 
+# the rope that hugs the load of the mule, seen from behind
+LASHING = [(0.36, 0.72), (0.74, 0.84), (0.77, 1.1), (0.66, 1.36), (0.38, 1.54), (0.0, 1.7), (-0.36, 1.57), (-0.66, 1.47), (-0.76, 1.05), (-0.755, 0.62), (-0.4, 0.58)]
+
+
 def saddle(mesh: Mesh) -> None:
     """The load of a pack mule, in the space of the horse model: blanket, wooden forks, a crate and sacks a side, a roll on
     top and the cooking pot that swings behind."""
@@ -137,7 +141,7 @@ def saddle(mesh: Mesh) -> None:
     roll(mesh, (-0.24, -0.02, 1.45), (0.0, 0.84, 0.0), 0.1, CANVAS)
 
     for y in (-0.3, 0.05, 0.32):
-        mesh.tube("cloth", [(side * math.sin(turn) * 0.8, y + 0.04 * math.sin(turn * 3), 1.06 + 0.66 * math.cos(turn)) for side, turn in [(1, step) for step in np.linspace(-1.75, 1.75, 17)]], 0.013, ROPE, 5)
+        mesh.tube("cloth", [(x, y + 0.03 * math.sin(3 * x), z) for x, z in LASHING], 0.013, ROPE, 5)
 
     mesh.tube("cloth", [(0.36, 0.0, 0.95), (0.27, 0.0, 0.7), (0.0, 0.0, 0.6), (-0.27, 0.0, 0.7), (-0.36, 0.0, 0.95)], 0.022, LEATHER, 5)
     mesh.lathe("iron", (0.3, 0.52, 0.94), [(0.001, 0.0), (0.09, 0.01), (0.13, 0.08), (0.125, 0.17), (0.135, 0.18)], 12, CHAR)
@@ -228,15 +232,28 @@ def paper_lantern(mesh: Mesh) -> None:
 
 def log_seat(mesh: Mesh) -> None:
     """Half a trunk to sit on, top at 0.44 m, along x."""
-    rows = [[(x, 0.21 * math.cos(turn) * (1 + 0.05 * math.sin(turn * 5)), 0.24 + 0.215 * math.sin(turn) * (1 + 0.04 * math.sin(turn * 7 + x * 3))) for turn in np.linspace(0, math.tau, 15)] for x in np.linspace(-0.85, 0.85, 7)]
-    grid = np.array(rows)
+    turns, along = np.linspace(0, math.tau, 41), np.linspace(-0.85, 0.85, 15)
+    furrow = np.array([[abs(math.sin(turn * 10 + 0.9 * math.sin(x * 4 + turn))) for turn in turns] for x in along])
+    wide = 1 + 0.05 * np.sin(turns * 3 + 1)[None, :] + 0.05 * np.sin(along * 3)[:, None] + 0.12 * (furrow - 0.6)
+    grid = np.stack([np.repeat(along[:, None], 41, 1), 0.21 * np.cos(turns) * wide, 0.23 + 0.225 * np.sin(turns) * wide], axis=2)
+    worn = smooth_step(0.405, 0.43, grid[:, :, 2].reshape(-1))[:, None]
     grid[:, :, 2] = np.minimum(grid[:, :, 2], 0.44)
-    bark = OLD + (srgb("6B7F45") - OLD) * (smooth_step(0.5, 0.75, noise(grid.reshape(-1, 3), 3.0, 4)) * 0.7)[:, None]
-    mesh.sheet("wood", grid, bark, both=True)
+    bark = OLD * (0.45 + 0.75 * furrow.reshape(-1))[:, None]
+    bark = bark + (MOSS - bark) * (smooth_step(0.5, 0.72, noise(grid.reshape(-1, 3), 3.0, 4)) * 0.75)[:, None]
+    mesh.sheet("wood", grid, bark + (PALE * 0.85 - bark) * worn, both=True)
 
-    for x in (-0.85, 0.85):
-        ring = grid[0 if x < 0 else -1][:-1]
-        mesh.polygon("wood", ring[::-1] if x > 0 else ring, PALE)
+    for end, x in ((0, -0.85), (-1, 0.85)):
+        middle = np.array([x + 0.012 * math.copysign(1, x), 0.0, 0.225])
+        shares = (0.02, 0.18, 0.22, 0.42, 0.46, 0.66, 0.7, 0.88, 0.92, 1.0)
+        rings = np.array([middle + (grid[end] - middle) * share for share in shares])
+        tones = np.repeat(np.array([PALE * (0.62 if index % 2 else 1.0) for index in range(9)] + [OLD * 0.6]), 41, axis=0)
+        mesh.sheet("wood", rings, tones, both=True)
+
+    for x, lean, long in ((-0.42, 0.5, 0.17), (0.33, 2.5, 0.13), (0.58, 0.15, 0.1)):
+        out = np.array([0.25, math.cos(lean), math.sin(lean)])
+        root = np.array([x, 0.0, 0.23]) + out * 0.17
+        mesh.tube("wood", [root, root + out * (long * 0.6), root + out * long], 0.036, OLD * 0.8, 7)
+        mesh.tube("wood", [root + out * (long - 0.01), root + out * long, root + out * (long + 0.006)], 0.031, PALE, 7)
 
 
 def bedroll(mesh: Mesh) -> None:
@@ -326,7 +343,8 @@ def wheel(mesh: Mesh, burnt: bool = False) -> None:
 
 def _wagon_bed(mesh: Mesh, burnt: bool) -> None:
     """The box of the wagon: floor, sides of boards between posts, seat and shafts. Axles at y 0 (rear) and -1.9."""
-    tone = (lambda color: mesh.tone(CHAR * mesh.random.uniform(1.0, 2.4), 0.3)) if burnt else (lambda color: mesh.tone(color, 0.16))
+    scorched = (CHAR * 1.7, srgb("3B2A20"), srgb("5B4331"), ASH * 0.62, CHAR * 2.6)
+    tone = (lambda color: mesh.tone(mesh.random.choice(scorched), 0.25)) if burnt else (lambda color: mesh.tone(color, 0.16))
 
     for index in range(6):
         if not (burnt and index in (2, 4)):
@@ -454,7 +472,11 @@ def wagon_wreck(mesh: Mesh) -> None:
     for _ in range(16):
         spot = np.array([mesh.random.gauss(0, 1.0), mesh.random.gauss(0, 1.3), 0.05])
         way = unit([mesh.random.gauss(0, 1), mesh.random.gauss(0, 1), 0.12]) * mesh.random.uniform(0.25, 0.8)
-        mesh.beam(spot, spot + way, 0.07, 0.04, mesh.tone(CHAR * 1.6, 0.4), bevel=0.008)
+        mesh.beam(spot, spot + way, 0.07, 0.04, mesh.tone(mesh.random.choice((CHAR * 1.8, srgb("4A3527"), ASH * 0.8)), 0.3), bevel=0.008)
+
+    for _ in range(9):
+        spot = (mesh.random.gauss(0, 0.6), mesh.random.gauss(-0.4, 0.9), 0.06)
+        mesh.block("lantern", spot, (0.12, 0.07, 0.05), srgb("FF7A2E"), 0.012)
 
     mesh.solid_box((-1.0, -1.9, 0.0), (1.0, 1.6, 1.3))
 

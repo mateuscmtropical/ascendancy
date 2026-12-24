@@ -18,6 +18,8 @@ const LANE_SHARE: float = 0.45
 const CAMP_RADIUS: float = 3.4
 const FIRE_OUT: float = 1.75
 const LOG_COUNT: int = 3
+## Do chão à altura dos ombros de quem usa a mochila (a origem da peça).
+const PACK_HIGH: float = 0.62
 const SEAT: StringName = &"ual1/Sitting_Idle"
 const SEAT_AND_TALK: StringName = &"ual1/Sitting_Talking"
 const WAVE: StringName = &"ual2/Idle_Rail_Call"
@@ -39,6 +41,7 @@ var barrow_at: Callable = Callable()
 var camp: Node3D
 
 var _people: Array[RoadWalker] = []
+var _packs: Array[Node3D] = []
 var _mule: RoadMule
 ## O meio do acampamento (leste, sul, metros da estrada); INF antes de escolher.
 var _camp_at: Vector3 = Vector3.INF
@@ -55,7 +58,7 @@ func kind() -> Kind:
 
 func settle(clock: float) -> void:
 	for index in PEOPLE[kind()]:
-		_people.append(_new_person(index))
+		_people.append(_new_person(index, clock))
 
 	if kind() == Kind.PEDDLERS:
 		_mule = RoadMule.new()
@@ -64,6 +67,14 @@ func settle(clock: float) -> void:
 		add_child(_mule)
 
 	_load_up.call_deferred()
+
+	# Quem é encontrado de noite já está sentado.
+	if not RoadWalk.is_walking(clock, day_seconds):
+		_pitch_camp(clock)
+
+		for index in _people.size():
+			_people[index].position = ground.at(seat_of(index)[0])
+
 	follow(clock, 0.0)
 
 
@@ -176,6 +187,9 @@ func _pitch_camp(clock: float) -> void:
 		_set_down("log_seat", _from_camp(0.0, 0.0) + out * FIRE_OUT, atan2(-out.x, -out.y))
 
 	_set_down("lean_to", _from_camp(0.0, 3.3), _facing(_from_camp(0.0, 3.3)))
+	_set_down("backpack" if kind() == Kind.PEDDLERS else "bundle", _from_camp(1.75, 2.5), PI)
+	camp.get_child(-1).position.y += PACK_HIGH
+	_show_packs(false)
 	_set_down("bedroll", _from_camp(-2.3, 2.2), _facing(_from_camp(-2.3, 2.2)) + 0.5)
 
 	var fire: WildsCampFire = WildsCampFire.new()
@@ -204,13 +218,20 @@ func _strike_camp() -> void:
 		camp.queue_free()
 		camp = null
 		_camp_at = Vector3.INF
+		_show_packs(true)
 
 
-func _new_person(index: int) -> RoadWalker:
+## De noite a carga sai das costas e fica no chão, ao lado do abrigo.
+func _show_packs(are_on: bool) -> void:
+	for pack in _packs:
+		pack.visible = are_on
+
+
+func _new_person(index: int, clock: float) -> RoadWalker:
 	var person: RoadWalker = BeatWalker.new_walker(RoadWalker) as RoadWalker
 	var number: int = walk.number * 2 + index
 	var bodies: Array[PackedScene] = VillageFolk.BODIES
-	var spot: Vector2 = where(0.0)
+	var spot: Vector2 = _rank_spot(_rank_of(index), clock)
 
 	person.name = "Traveller%d" % index
 	person.body_scene = bodies[number % bodies.size()]
@@ -234,9 +255,15 @@ func _load_up() -> void:
 
 		if kind() == Kind.PEDDLERS:
 			if index == 0:
-				person.carry("backpack", RoadWalker.BACK_BONE, RoadWalker.PACK_AT, PI)
+				_packs.append(
+					person.carry("backpack", RoadWalker.BACK_BONE, RoadWalker.PACK_AT, PI)
+				)
 		else:
-			person.carry("bundle", RoadWalker.BACK_BONE, RoadWalker.PACK_AT, PI)
+			_packs.append(person.carry("bundle", RoadWalker.BACK_BONE, RoadWalker.PACK_AT, PI))
 
 		if kind() == Kind.PILGRIMS:
-			person.carry("staff", RoadWalker.HAND_BONE, Vector3(0.0, -0.06, 0.03), 0.0)
+			_packs.append(
+				person.carry("staff", RoadWalker.HAND_BONE, Vector3(0.0, -0.06, 0.03), 0.0)
+			)
+
+	_show_packs(camp == null)

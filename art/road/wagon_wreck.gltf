@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "1c71e44c2aa584ffa372c4aae5bad64b"
+   "buffer_md5": "f042993bc51d400eda72c18c0012804d"
   }
  },
  "scene": 0,
@@ -56,6 +56,15 @@
      },
      "indices": 12,
      "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 13,
+      "NORMAL": 14,
+      "COLOR_0": 15
+     },
+     "indices": 16,
+     "material": 3
     }
    ]
   },
@@ -64,9 +73,9 @@
    "primitives": [
     {
      "attributes": {
-      "POSITION": 13
+      "POSITION": 17
      },
-     "indices": 14
+     "indices": 18
     }
    ]
   }
@@ -80,6 +89,9 @@
   },
   {
    "name": "M_westfold_straw"
+  },
+  {
+   "name": "M_FarmLantern"
   }
  ],
  "accessors": [
@@ -89,14 +101,14 @@
    "count": 1218,
    "type": "VEC3",
    "min": [
-    -2.997277021408081,
-    0.030386894941329956,
-    -2.834977149963379
+    -2.286292791366577,
+    0.030444318428635597,
+    -3.4091618061065674
    ],
    "max": [
-    1.4165652990341187,
+    2.0414674282073975,
     2.2591707706451416,
-    1.8546767234802246
+    1.715000033378601
    ]
   },
   {
@@ -200,6 +212,42 @@
   {
    "bufferView": 13,
    "componentType": 5126,
+   "count": 216,
+   "type": "VEC3",
+   "min": [
+    -0.8687567114830017,
+    0.03500000014901161,
+    -0.4876864552497864
+   ],
+   "max": [
+    1.159739375114441,
+    0.08500000089406967,
+    1.4927586317062378
+   ]
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5120,
+   "count": 216,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5121,
+   "count": 216,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5123,
+   "count": 1188,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
    "count": 8,
    "type": "VEC3",
    "min": [
@@ -214,7 +262,7 @@
    ]
   },
   {
-   "bufferView": 14,
+   "bufferView": 18,
    "componentType": 5123,
    "count": 18,
    "type": "SCALAR"
@@ -305,12 +353,37 @@
   {
    "buffer": 0,
    "byteOffset": 60112,
+   "byteLength": 2592,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 62704,
+   "byteLength": 864,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 63568,
+   "byteLength": 864,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 64432,
+   "byteLength": 2376,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 66808,
    "byteLength": 96,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 60208,
+   "byteOffset": 66904,
    "byteLength": 36,
    "target": 34963
   }
@@ -318,7 +391,7 @@
  "buffers": [
   {
    "uri": "wagon_wreck.bin",
-   "byteLength": 60244
+   "byteLength": 66940
   }
  ]
 }
