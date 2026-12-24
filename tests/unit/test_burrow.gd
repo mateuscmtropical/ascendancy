@@ -104,4 +104,6 @@ func test_the_mist_hunt_goes_round_him_and_shows_again() -> void:
 	assert_gt(boss.global_position.distance_to(start), 3.0, "she moves while she is gone")
 	await wait_seconds(1.5)
 	assert_almost_eq(part.transparency, 0.0, 0.01, "in sight before she leaps")
+	# A poeira do salto some antes de a luta ser solta.
+	await wait_seconds(FallDust.LIFE_SECONDS + 1.0)
 	leave(fight)

@@ -10,7 +10,7 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"twin_bite":
 	{
-		"strikes": [Vector4(0.75, 34.0, 3.5, 80.0), Vector4(1.35, 36.0, 3.6, 80.0)],
+		"strikes": [Vector4(0.75, 30.0, 3.5, 80.0), Vector4(1.35, 34.0, 3.6, 80.0)],
 		"steps": [Vector3(0.6, 0.75, 1.0), Vector3(1.15, 1.35, 1.6)],
 		"stop": 2.1,
 		"recover": 1.1,
@@ -20,7 +20,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"rake":
 	{
-		"strikes": [Vector4(0.8, 36.0, 3.4, 130.0), Vector4(1.65, 44.0, 3.5, 130.0)],
+		"strikes": [Vector4(0.8, 32.0, 3.4, 130.0), Vector4(1.65, 40.0, 3.5, 130.0)],
 		"steps": [Vector3(0.66, 0.8, 0.8), Vector3(1.45, 1.65, 1.2)],
 		"stop": 2.1,
 		"recover": 1.25,
@@ -40,9 +40,10 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"tail_whirl":
 	{
-		"strikes": [Vector4(0.85, 38.0, 3.7, 360.0)],
-		"recover": 1.2,
-		"range": Vector2(0.0, 2.9),
+		"strikes": [Vector4(0.85, 32.0, 3.5, 360.0)],
+		"recover": 1.3,
+		"range": Vector2(0.0, 2.7),
+		"weight": 0.6,
 	},
 	# O sopro não fere: fere o gelo que ele puxa do chão (BossHazards "spikes").
 	&"rime_breath":
@@ -56,7 +57,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"mist_hunt":
 	{
-		"strikes": [Vector4(3.25, 54.0, 3.0, 130.0)],
+		"strikes": [Vector4(3.25, 48.0, 2.8, 130.0)],
 		"steps": [Vector3(2.97, 3.25, 8.0)],
 		"stop": 1.4,
 		"hop": 1.5,

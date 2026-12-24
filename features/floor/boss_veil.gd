@@ -15,6 +15,8 @@ const EYE_SIZE: float = 0.017
 ## Dos olhos, no espaço do modelo em repouso.
 const EYES: Array[Vector3] = [Vector3(0.052, 0.565, 0.385), Vector3(-0.052, 0.565, 0.385)]
 
+static var _eye_mesh: SphereMesh
+
 var _boss: Boss
 var _span: Vector4
 var _way: float = 1.0
@@ -23,7 +25,7 @@ var _from_reach: float = 0.0
 var _has_started: bool = false
 var _has_ended: bool = false
 var _parts: Array[GeometryInstance3D] = []
-var _eyes: Array[MeshInstance3D] = []
+var _eyes: BoneAttachment3D
 
 
 func _init(boss: Boss, span: Vector4) -> void:
@@ -54,8 +56,8 @@ func lift() -> void:
 	for part in _parts.filter(is_instance_valid):
 		part.transparency = 0.0
 
-	for eye in _eyes.filter(is_instance_valid):
-		eye.queue_free()
+	if is_instance_valid(_eyes):
+		_eyes.queue_free()
 
 	_thicken(0.0)
 
@@ -118,8 +120,24 @@ func _show(clock: float) -> void:
 
 func _light_eyes() -> void:
 	var skeleton: Skeleton3D = _boss._body.find_children("*", "Skeleton3D", true, false)[0]
-	var head: int = skeleton.find_bone("head")
-	var holder: BoneAttachment3D = BoneAttachment3D.new()
+	var head: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone("head"))
+
+	if _eye_mesh == null:
+		_eye_mesh = _make_eye()
+
+	_eyes = BoneAttachment3D.new()
+	_eyes.bone_name = "head"
+	skeleton.add_child(_eyes)
+
+	for spot in EYES:
+		var eye: MeshInstance3D = MeshInstance3D.new()
+
+		eye.mesh = _eye_mesh
+		eye.position = head.affine_inverse() * spot
+		_eyes.add_child(eye)
+
+
+static func _make_eye() -> SphereMesh:
 	var ball: SphereMesh = SphereMesh.new()
 	var look: StandardMaterial3D = StandardMaterial3D.new()
 
@@ -132,16 +150,8 @@ func _light_eyes() -> void:
 	ball.radius = EYE_SIZE
 	ball.height = EYE_SIZE * 2.0
 	ball.material = look
-	holder.bone_name = "head"
-	skeleton.add_child(holder)
 
-	for spot in EYES:
-		var eye: MeshInstance3D = MeshInstance3D.new()
-
-		eye.mesh = ball
-		eye.position = skeleton.get_bone_global_rest(head).affine_inverse() * spot
-		holder.add_child(eye)
-		_eyes.append(eye)
+	return ball
 
 
 func _thicken(share: float) -> void:
