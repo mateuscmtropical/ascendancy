@@ -28,6 +28,7 @@ var _breath: float = 0.0
 func _init(creature: Creature) -> void:
 	_creature = creature
 	_angle = creature._random.randf() * TAU
+	_breath = creature._random.randf_range(BREATH.x, BREATH.y)
 	_dance_left = creature._random.randf_range(DANCE_SECONDS.x, DANCE_SECONDS.y)
 
 

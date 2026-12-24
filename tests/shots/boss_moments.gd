@@ -1,11 +1,15 @@
 extends "res://tests/shots/dungeon_shots.gd"
 ## Prints de instantes de uma luta de chefe no lugar dele, no mundo de verdade: o golpe pedido, nos
 ## segundos pedidos, e o que acontece depois da queda. Os argumentos de dungeon_shots.gd, mais:
-## --hero=x,y,z (onde o herói fica, na planta), --moments=golpe@1.5,1.9;slay@1.0,6.0 (os segundos
-## contam do começo do golpe, ou da morte). As vistas de --views valem para cada instante.
+## [--hero=x,y,z] (onde o herói fica, na planta; sem ele e sem --views, a câmera fica de lado),
+## --moments=golpe@1.5,1.9;slay@1.0,6.0 (os segundos contam do começo do golpe, ou da morte). As
+## vistas de --views valem para cada instante.
 
 ## O progresso destes prints é só deles: o chefe morto num não pode faltar no seguinte.
 const PROGRESS: String = "user://boss_moments.cfg"
+## Sem --hero e --views: o herói a tantos metros do meio da arena, e a câmera de lado, a tantos.
+const HERO_AWAY: float = 4.0
+const EYE_ASIDE: float = 7.5
 
 
 func _init() -> void:
@@ -16,9 +20,15 @@ func _init() -> void:
 func _run() -> void:
 	var fight: BossFight = _dungeon().get_node(^"BossFight")
 	var hero: PlayerController = _wilds.open_world().player
-	var spot: PackedFloat64Array = _arguments["--hero"].split_floats(",")
-	var views: PackedStringArray = _arguments["--views"].split(";", false)
+	var spot: PackedFloat64Array = _arguments.get("--hero", "").split_floats(",", false)
+	var views: PackedStringArray = _arguments.get("--views", "").split(";", false)
 	var moments: PackedStringArray = _arguments["--moments"].split(";", false)
+
+	if spot.is_empty():
+		spot = _beside(fight, HERO_AWAY, 0.0)
+
+	if views.is_empty():
+		views = _side_view(fight)
 
 	# Bicho entre o herói e a câmera DELE fica transparente; a câmera da foto é outra.
 	(hero.find_children("*", "SightClearer", true, false)[0] as SightClearer)._left = INF
@@ -38,6 +48,21 @@ func _run() -> void:
 		await _play_out(moment, fight.boss, views[0].get_slice(":", 0))
 
 	get_tree().quit()
+
+
+## O ponto da arena a ahead metros do meio (na planta, para o sul) e aside para o lado.
+func _beside(fight: BossFight, ahead: float, aside: float) -> PackedFloat64Array:
+	var middle: Vector3 = _dungeon().to_local(fight.boss.arena_center)
+
+	return [middle.x + aside, middle.y, middle.z + ahead]
+
+
+func _side_view(fight: BossFight) -> PackedStringArray:
+	var eye: PackedFloat64Array = _beside(fight, HERO_AWAY * 0.5, EYE_ASIDE)
+	# A foto vira com o lugar: o rumo da câmera é o da planta.
+	var turn: float = 90.0 + rad_to_deg(_dungeon().global_rotation.y)
+
+	return ["v:%f,%f,%f,%f,-6" % [eye[0], eye[1], eye[2], turn]]
 
 
 ## Os segundos são os da física: com a placa cheia, o quadro demora e o relógio da parede mente.
