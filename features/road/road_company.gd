@@ -16,6 +16,7 @@ const MULE_PEDDLER_RANK: Vector2 = Vector2(-0.8, 1.6)
 const BARROW_ASIDE: float = 8.4
 const LANE_SHARE: float = 0.45
 const CAMP_RADIUS: float = 3.4
+const TRODDEN: float = 4.4
 const FIRE_OUT: float = 1.75
 const LOG_COUNT: int = 3
 ## Do chão à altura dos ombros de quem usa a mochila (a origem da peça).
@@ -176,9 +177,11 @@ func _pitch_camp(clock: float) -> void:
 
 		_camp_at = Vector3(edge.x, edge.y, travelled)
 
+	_camp_at = _off_the_trees(_camp_at)
 	camp = Node3D.new()
 	camp.name = "Camp"
 	add_child(camp)
+	camp.add_child(TroddenGround.new(ground.at(_from_camp(0.0, 0.7)), TRODDEN))
 	_set_down("cook_fire", _from_camp(0.0, 0.0), 0.0)
 
 	for index in LOG_COUNT:
@@ -196,6 +199,12 @@ func _pitch_camp(clock: float) -> void:
 
 	fire.position = ground.at(_from_camp(0.0, 0.0))
 	camp.add_child(fire)
+
+
+func _off_the_trees(at: Vector3) -> Vector3:
+	var spot: Vector2 = ground.clear_spot(Vector2(at.x, at.y), CAMP_RADIUS)
+
+	return Vector3(spot.x, spot.y, at.z)
 
 
 func _facing(spot: Vector2) -> float:

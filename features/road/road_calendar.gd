@@ -3,7 +3,7 @@ extends RefCounted
 ## O que acontece nas estradas e quando: cada trecho de estrada tem, em cada turno do relógio do
 ## mundo, um encontro (emboscada, pedágio ou lasca da corrente) num ponto sorteado, plano, seco e
 ## longe de casa. É só conta, igual para todo jogador. O que o jogador decidiu fica guardado por
-## encontro (outcomes), com state() e restore(). Números do Claude, dono não escolheu.
+## encontro (outcomes) e vai para o disco (RoadLedger). Números do Claude, dono não escolheu.
 
 enum Kind { AMBUSH, TOLL, SPLINTER }
 
@@ -11,6 +11,8 @@ const STRETCH: float = 1300.0
 const LEAST_ROAD: float = 700.0
 const SHIFT_SECONDS: float = 720.0
 const SALT: int = 4021
+## Turnos em que uma decisão ainda conta: a banca do carroceiro salvo (RoadStand) fica três.
+const SHIFTS_KEPT: int = 3
 ## O encontro fica nesta parte do meio do trecho.
 const INNER: Vector2 = Vector2(0.18, 0.82)
 const TRIES: int = 6
@@ -38,6 +40,8 @@ class Meeting:
 var ground: RoadGround
 ## Encontro -> o que o jogador fez dele.
 var outcomes: Dictionary[String, StringName] = {}
+## Segundos de estrada vividos antes desta sessão, em dias inteiros (RoadLedger).
+var days_before: float = 0.0
 
 ## Os trechos: [linha, começo, comprimento].
 var _stretches: Array[Array] = []
@@ -59,8 +63,8 @@ func stretch_count() -> int:
 
 
 ## O turno em que o trecho está: cada um vira na sua hora.
-static func shift_of(stretch: int, clock: float) -> int:
-	return floori(clock / SHIFT_SECONDS + fposmod(stretch * 0.381, 1.0))
+func shift_of(stretch: int, clock: float) -> int:
+	return floori(clock_of(clock) / SHIFT_SECONDS + fposmod(stretch * 0.381, 1.0))
 
 
 static func kind_of(stretch: int, shift: int) -> Kind:
@@ -97,12 +101,20 @@ func outcome_of(met: Meeting) -> StringName:
 	return outcomes.get(met.id(), &"")
 
 
-func state() -> Dictionary:
-	return {"outcomes": outcomes.duplicate()}
+## A hora das estradas na hora do mundo.
+func clock_of(clock: float) -> float:
+	return clock + days_before
 
 
-func restore(saved: Dictionary) -> void:
-	outcomes.assign(saved.get("outcomes", {}))
+## Os decididos que ainda mudam alguma coisa: o resto já virou de turno faz tempo.
+func fresh_outcomes(clock: float) -> Dictionary:
+	var fresh: Dictionary = {}
+
+	for id in outcomes:
+		if shift_of(int(id.get_slice(":", 0)), clock) - int(id.get_slice(":", 1)) <= SHIFTS_KEPT:
+			fresh[id] = outcomes[id]
+
+	return fresh
 
 
 func _place(stretch: int, shift: int) -> Meeting:

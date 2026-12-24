@@ -12,7 +12,7 @@ const VIEWS: Dictionary[String, Array] = {
 	"wreck": [0.4, Vector3(-4.6, 2.1, 4.6), Vector3(0.0, 0.6, 0.0)],
 	"toll": [0.35, Vector3(3.2, 2.0, -9.5), Vector3(-0.4, 1.2, 0.0)],
 	"splinter": [0.53, Vector3(-6.0, 2.0, 9.0), Vector3(0.0, 2.2, 0.0)],
-	"welcome": [0.6, Vector3(-19.5, 3.4, 14.0), Vector3(-10.0, 1.8, 0.0)],
+	"welcome": [0.6, Vector3(-19.0, 2.2, 13.0), Vector3(-12.5, 1.7, 0.0)],
 	"stand": [0.4, Vector3(-3.4, 2.1, 8.6), Vector3(0.0, 1.1, 1.0)],
 }
 const KINDS: Dictionary[String, RoadCalendar.Kind] = {
@@ -89,7 +89,10 @@ func _stage_of(scene: String, share: float) -> Transform3D:
 		var travelled: float = walk.travelled_at(clock, day)
 		var camp: Vector3 = _life.ground.beside_road(walk.line, travelled, RoadCompany.CAMP_RADIUS)
 
-		if walk.number % RoadCompany.Kind.size() != kinds[scene] or camp == Vector3.INF:
+		if walk.number % RoadCompany.Kind.size() != kinds[scene]:
+			continue
+
+		if scene == "camp" and camp == Vector3.INF:
 			continue
 
 		_set_clock(clock)
@@ -110,7 +113,7 @@ func _meeting_stage(scene: String, share: float, day: float) -> Transform3D:
 	for stretch in _life.calendar.stretch_count():
 		for number in 6:
 			var clock: float = (number + share) * day
-			var shift: int = RoadCalendar.shift_of(stretch, clock) - (1 if scene == "wreck" else 0)
+			var shift: int = _life.calendar.shift_of(stretch, clock) - (1 if scene == "wreck" else 0)
 			var met: RoadCalendar.Meeting = _life.calendar.meeting(stretch, shift)
 
 			if met == null or met.kind != KINDS[scene]:

@@ -11,6 +11,7 @@ const HERO_RUN: float = 5.0
 const SEEN_AT: float = 60.0
 const NOON: float = 0.25 * DAY_SECONDS
 const NIGHT: float = 0.75 * DAY_SECONDS
+const LEDGER: String = "user://test_road_life_progress.cfg"
 
 var _clock: float = NOON
 var _hero: CharacterBody3D
@@ -18,9 +19,11 @@ var _bag: Inventory
 var _trails: WildsTrails
 var _barrow: OldBarrow
 var _life: RoadLife
+var _usual_ledger: String
 
 
 func before_each() -> void:
+	DirAccess.remove_absolute(LEDGER)
 	_clock = NOON
 	_trails = WildsTrails.of_floor(1, Wilds.DEFAULT_SEED)
 	_hero = add_child_autofree(CharacterBody3D.new())
@@ -42,6 +45,17 @@ func before_each() -> void:
 	_life.ground.is_water = func(_x: float, _z: float) -> bool: return false
 	add_child_autofree(_life)
 	_life.set_process(false)
+
+
+func before_all() -> void:
+	_usual_ledger = BossLedger.path
+	BossLedger.path = LEDGER
+
+
+## Depois de a última RoadLife sair da cena: ela guarda as estradas ao sair.
+func after_all() -> void:
+	DirAccess.remove_absolute(LEDGER)
+	BossLedger.path = _usual_ledger
 
 
 func test_twenty_minutes_on_the_roads_show_every_kind_of_life() -> void:
@@ -68,7 +82,7 @@ func test_twenty_minutes_on_the_roads_show_every_kind_of_life() -> void:
 				met["travellers"] = met.get("travellers", 0) + 1
 
 		for stretch in _life.calendar.stretches_near(here, SEEN_AT):
-			var shift: int = RoadCalendar.shift_of(stretch, clock)
+			var shift: int = _life.calendar.shift_of(stretch, clock)
 			var found: RoadCalendar.Meeting = _life.calendar.meeting(stretch, shift)
 
 			if found != null and found.spot.distance_to(here) < SEEN_AT:
@@ -271,15 +285,61 @@ func test_the_crowd_waits_for_the_barrow_and_goes_home() -> void:
 	assert_eq(welcome.people().size(), 0)
 
 
-func test_what_the_hero_did_is_kept() -> void:
-	var met: RoadCalendar.Meeting = _find(RoadCalendar.Kind.SPLINTER)
-	var saved: Dictionary
+func test_what_the_hero_did_is_kept_from_one_session_to_the_next() -> void:
+	var met: RoadCalendar.Meeting = _find(RoadCalendar.Kind.AMBUSH)
+	var next: RoadCalendar
+	var clock_before: float
 
-	_life.calendar.outcomes[met.id()] = RoadCalendar.TAKEN
-	saved = _life.calendar.state()
-	_life.calendar.outcomes.clear()
-	_life.calendar.restore(saved)
-	assert_eq(_life.calendar.outcome_of(met), RoadCalendar.TAKEN)
+	_life.calendar.outcomes[met.id()] = RoadCalendar.SAVED
+	_life.calendar.outcomes["0:-40"] = RoadCalendar.TAKEN
+	_life._keep(RoadCalendar.SAVED)
+	clock_before = _life.calendar.clock_of(_clock)
+
+	# O jogo abre de novo, e o relógio do mundo recomeça da manhã.
+	next = RoadCalendar.new(RoadLine.all_of(_trails), _life.ground)
+	RoadLedger.load_into(next, 0.18 * DAY_SECONDS, DAY_SECONDS)
+	assert_eq(next.outcome_of(met), RoadCalendar.SAVED)
+	assert_false(next.outcomes.has("0:-40"), "decisão de semanas atrás não fica no disco")
+	assert_gte(next.clock_of(0.18 * DAY_SECONDS), clock_before, "a estrada não volta no tempo")
+	assert_almost_eq(fposmod(next.days_before, DAY_SECONDS), 0.0, 0.01, "dias inteiros")
+	assert_lte(
+		next.shift_of(met.stretch, 0.18 * DAY_SECONDS) - met.shift,
+		RoadCalendar.SHIFTS_KEPT,
+		"a loja do carroceiro salvo ainda está aberta"
+	)
+
+
+func test_restoring_the_world_forgets_the_roads() -> void:
+	var toll: RoadToll = _wake(_find(RoadCalendar.Kind.TOLL)) as RoadToll
+
+	_bag.coins = RoadToll.PRICE
+	toll._pay()
+	assert_eq(_life.calendar.outcome_of(toll.met), RoadCalendar.PAID)
+	_life.restore()
+	assert_true(_life.calendar.outcomes.is_empty())
+	assert_eq(_life.meetings().size(), 0)
+
+
+func test_the_grass_leaves_the_trodden_ground_bare() -> void:
+	var patch: PackedVector3Array = PackedVector3Array([Vector3(10.0, 10.0, 4.0)])
+
+	for draw: float in [0.0, 0.5, 1.0]:
+		assert_eq(WildsGrassTreads.height_at(patch, Vector2(12.0, 11.0), draw), 0.0)
+		assert_eq(WildsGrassTreads.height_at(patch, Vector2(15.0, 10.0), draw), 1.0)
+
+	assert_between(WildsGrassTreads.height_at(patch, Vector2(13.9, 10.0), 0.1), 0.1, 0.9, "na beira")
+
+
+func test_a_meeting_steps_away_from_a_tree() -> void:
+	var tree: Vector2 = Vector2(500.0, 500.0)
+
+	_life.ground.trails = null
+	_life.ground.obstacles = func(x: float, z: float, radius: float) -> PackedVector3Array:
+		var is_near: bool = tree.distance_to(Vector2(x, z)) < radius
+		return PackedVector3Array([Vector3(tree.x, tree.y, 0.4)] if is_near else [])
+
+	assert_gte(_life.ground.clear_spot(tree, 4.0).distance_to(tree), 4.0)
+	assert_eq(_life.ground.clear_spot(tree + Vector2(9.0, 0.0), 4.0), tree + Vector2(9.0, 0.0))
 
 
 ## Metade da caminhada na estrada da Old Barrow, metade nas outras, da mais longa para a mais curta.
@@ -341,7 +401,7 @@ func _wake_company(kind: RoadCompany.Kind) -> RoadCompany:
 ## O primeiro encontro desse tipo no turno de agora, com lugar.
 func _find(kind: RoadCalendar.Kind) -> RoadCalendar.Meeting:
 	for stretch in _life.calendar.stretch_count():
-		var shift: int = RoadCalendar.shift_of(stretch, _clock)
+		var shift: int = _life.calendar.shift_of(stretch, _clock)
 		var met: RoadCalendar.Meeting = _life.calendar.meeting(stretch, shift)
 		var is_free: bool = met != null and _barrow.whereabouts().distance_to(met.spot) > 200.0
 

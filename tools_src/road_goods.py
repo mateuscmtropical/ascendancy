@@ -100,17 +100,18 @@ def barrel(mesh: Mesh, center, radius: float, high: float, color=TIMBER) -> None
         mesh.lathe("iron", center + UP * high * z, [(wide, -0.022), (wide + 0.006, 0.0), (wide, 0.022)], 16, IRON)
 
 
-def lantern(mesh: Mesh, top) -> None:
+def lantern(mesh: Mesh, top, big: float = 1.0) -> None:
     """A tin lantern hanging from `top`: glass that the night lights, a hat with a ring."""
     top = np.asarray(top, dtype=float)
-    mesh.tube("iron", [top, top - UP * 0.07], 0.008, IRON, 4)
-    mesh.lathe("iron", top - UP * 0.17, [(0.095, 0.0), (0.05, 0.055), (0.03, 0.09), (0.012, 0.1)], 8, IRON, smooth=False)
-    mesh.lathe("lantern", top - UP * 0.36, [(0.05, 0.0), (0.066, 0.05), (0.066, 0.14), (0.052, 0.19)], 8, FLAME)
-    mesh.lathe("iron", top - UP * 0.4, [(0.001, 0.0), (0.075, 0.0), (0.075, 0.03), (0.05, 0.045)], 8, IRON, smooth=False)
+    grown = lambda profile: [(wide * big, high * big) for wide, high in profile]  # noqa: E731
+    mesh.tube("iron", [top, top - UP * 0.07 * big], 0.008, IRON, 4)
+    mesh.lathe("iron", top - UP * 0.17 * big, grown([(0.095, 0.0), (0.05, 0.055), (0.03, 0.09), (0.012, 0.1)]), 8, IRON, smooth=False)
+    mesh.lathe("lantern", top - UP * 0.36 * big, grown([(0.05, 0.0), (0.066, 0.05), (0.066, 0.14), (0.052, 0.19)]), 8, FLAME)
+    mesh.lathe("iron", top - UP * 0.4 * big, grown([(0.001, 0.0), (0.075, 0.0), (0.075, 0.03), (0.05, 0.045)]), 8, IRON, smooth=False)
 
     for turn in np.linspace(0, math.tau, 4, endpoint=False):
-        out = np.array([math.cos(turn), math.sin(turn), 0.0]) * 0.074
-        mesh.tube("iron", [top + out - UP * 0.37, top + out * 1.05 - UP * 0.26, top + out - UP * 0.17], 0.006, IRON, 4)
+        out = np.array([math.cos(turn), math.sin(turn), 0.0]) * 0.074 * big
+        mesh.tube("iron", [top + out - UP * 0.37 * big, top + out * 1.05 - UP * 0.26 * big, top + out - UP * 0.17 * big], 0.006 * big, IRON, 4)
 
 
 # the rope that hugs the load of the mule, seen from behind
@@ -213,7 +214,7 @@ def lantern_pole(mesh: Mesh) -> None:
     """The crowd's: a light pole with a crook, a tin lantern and two ribbons. Origin at the hand, held upright."""
     path = [(0, 0, -0.75), (0, 0, 0.75), (0, -0.04, 0.95), (0, -0.16, 1.06), (0, -0.3, 1.03)]
     mesh.tube("wood", path, 0.016, PALE, 6)
-    lantern(mesh, (0, -0.3, 1.02))
+    lantern(mesh, (0, -0.3, 1.02), 1.8)
 
     for color, out in ((WINE, 0.03), (OCHRE, -0.03)):
         mesh.sheet("cloth", np.array([[(out + 0.025 * u, 0.02 + 0.05 * math.sin(v * 6 + out * 40), 0.88 - 0.42 * v) for u in (0.0, 1.0)] for v in np.linspace(0, 1, 7)]), color, both=True)
@@ -425,7 +426,7 @@ def wagon_shop(mesh: Mesh) -> None:
 
     roll(mesh, (0.62, 0.12, 1.02), (0.55, 0.05, 0), 0.09, BLUE)
     roll(mesh, (0.62, -0.1, 1.0), (0.5, -0.03, 0), 0.075, WINE)
-    lantern(mesh, (-1.22, -0.55, 2.12))
+    lantern(mesh, (-1.22, -0.55, 2.12), 1.3)
     sack(mesh, (1.5, 0.3, 0.33), (0.55, 0.5, 0.62), srgb("CDB78A"))
     barrel(mesh, (-1.62, 0.25, 0.0), 0.28, 0.75)
     mesh.solid_box((-1.2, -0.4, 0.0), (1.2, 0.4, 1.0))

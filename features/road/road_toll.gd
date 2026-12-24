@@ -15,6 +15,7 @@ const PIVOT: Vector3 = Vector3(-3.6, 1.02, 0.0)
 const ARM_LENGTH: float = 7.2
 const POST_BOX: Vector3 = Vector3(0.5, 2.0, 0.5)
 const DESK_BOX: Vector3 = Vector3(1.8, 1.0, 0.9)
+const TRODDEN: float = 4.6
 const RISE_ANGLE: float = 1.25
 const RISE_SECONDS: float = 1.8
 ## Quem passa a linha a menos disto do meio da pista sem pagar arruma briga.
@@ -47,6 +48,7 @@ func _build(outcome: StringName) -> void:
 
 	table = _set_down("toll_desk", _around(DESK_AT), _heading().orthogonal())
 	table.add_child(RoadGoods.solid(DESK_BOX, Vector3(0.0, 0.5, 0.0)))
+	add_child(TroddenGround.new(ground.at(_around(DESK_AT + Vector2(0.8, -1.6))), TRODDEN))
 	is_open = outcome != &""
 
 	if is_open:

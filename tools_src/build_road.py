@@ -14,6 +14,8 @@ haven_mesh.OUTPUT_DIR = haven_mesh.PROJECT_DIR / "art" / "road"
 # sackcloth and small ironwork with their own weave and rust (bake_westfold_looks.py)
 haven_mesh.MATERIALS["cloth"] = ("M_westfold_sack", "westfold_sack", False, False, True)
 haven_mesh.MATERIALS["iron"] = ("M_westfold_forged", "westfold_forged", False, False, True)
+# deep amber: the village lantern_glass burns white this close to the eye
+haven_mesh.MATERIALS["lantern"] = ("M_road_lantern", "road_lantern", False, False, False)
 
 import road_goods  # noqa: E402
 

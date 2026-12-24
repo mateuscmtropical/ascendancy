@@ -26,6 +26,7 @@ const WHEELS: Array[Vector3] = [
 	Vector3(-0.95, 0.62, 1.9)
 ]
 const FALLEN_WHEEL: Vector2 = Vector2(2.3, 0.3)
+const TRODDEN: float = 5.4
 const BOX: Vector3 = Vector3(1.8, 2.2, 3.6)
 
 var carter: RoadWalker
@@ -54,6 +55,7 @@ func _build(outcome: StringName) -> void:
 	cart.position = ground.at(met.spot) - Vector3.UP * 0.12
 	cart.rotation = Vector3(0.0, atan2(toward.x, toward.y), -TILT)
 	add_child(cart)
+	add_child(TroddenGround.new(ground.at(met.spot), TRODDEN))
 	fallen.position = ground.at(_around(FALLEN_WHEEL)) + Vector3.UP * 0.09
 	fallen.rotation = Vector3(0.0, 0.7, PI * 0.5 - 0.08)
 	add_child(fallen)

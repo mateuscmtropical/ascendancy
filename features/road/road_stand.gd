@@ -4,7 +4,6 @@ extends Node3D
 ## parada da Old Barrow mais perto de onde foi atacado, e vende como o mascate (ShopCounter).
 ## Números do Claude, dono não escolheu.
 
-const SHIFTS_OPEN: int = 3
 const WAKE: float = 150.0
 const SLEEP: float = 185.0
 const LOOK_SECONDS: float = 0.7
@@ -13,6 +12,7 @@ const ALONG: float = 34.0
 const ROOM: float = 4.5
 const COUNTER_AHEAD: float = 3.1
 const KEEPER_BACK: float = 0.95
+const TRODDEN: float = 5.2
 
 var life: RoadLife
 
@@ -54,13 +54,13 @@ func halts_open(clock: float) -> Dictionary[int, int]:
 	for id: String in life.calendar.outcomes:
 		var stretch: int = int(id.get_slice(":", 0))
 		var shift: int = int(id.get_slice(":", 1))
-		var since: int = RoadCalendar.shift_of(stretch, clock) - shift
+		var since: int = life.calendar.shift_of(stretch, clock) - shift
 
 		if (
 			life.calendar.outcomes[id] == RoadCalendar.SAVED
 			and not life.is_awake(id)
 			and since >= 0
-			and since <= SHIFTS_OPEN
+			and since <= RoadCalendar.SHIFTS_KEPT
 		):
 			open[_nearest_halt(life.calendar.meeting(stretch, shift).spot)] = stretch
 
@@ -82,6 +82,14 @@ func spot_of(halt: int) -> Vector2:
 				return spot
 
 	return best
+
+
+## Fecha todas (o mundo restaurado esquece quem foi salvo).
+func close_all() -> void:
+	for halt: int in _stands:
+		_stands[halt].queue_free()
+
+	_stands.clear()
 
 
 func stands() -> Array[Node3D]:
@@ -118,6 +126,7 @@ func _set_up(halt: int, body: int) -> void:
 
 	stand.name = "Stand%d" % halt
 	add_child(stand)
+	stand.add_child(TroddenGround.new(life.ground.at(spot + front * 1.8), TRODDEN))
 	# A carroça de lado para a pista, a banca na frente dela.
 	cart.transform = Transform3D(turn * Basis(Vector3.UP, PI * 0.5), life.ground.at(spot))
 	stand.add_child(cart)

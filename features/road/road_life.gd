@@ -26,6 +26,7 @@ var _companies: Dictionary[int, RoadCompany] = {}
 var _meetings: Dictionary[String, RoadMeeting] = {}
 var _wrecks: Dictionary[String, Node3D] = {}
 var _look_left: float = 0.0
+var _stands: RoadStand = RoadStand.new(self)
 
 
 func _init(trails: WildsTrails, places: Array[WildsPlace], old_barrow: OldBarrow) -> void:
@@ -40,8 +41,16 @@ func _init(trails: WildsTrails, places: Array[WildsPlace], old_barrow: OldBarrow
 
 
 func _ready() -> void:
+	add_to_group(Destruction.RESTORABLE_GROUP)
+	RoadLedger.load_into(calendar, barrow.clock.call(), day_seconds)
 	add_child(BarrowWelcome.new(barrow, ground, listener))
-	add_child(RoadStand.new(self))
+	add_child(_stands)
+
+
+## O jogo fechou: guarda a hora das estradas de quem já decidiu algo nelas.
+func _exit_tree() -> void:
+	if not calendar.outcomes.is_empty():
+		RoadLedger.save(calendar, barrow.clock.call())
 
 
 func _process(delta: float) -> void:
@@ -65,14 +74,14 @@ func look_around(clock: float) -> void:
 		_look_at_company(index, here, clock)
 
 	for stretch in calendar.stretches_near(here, SPLINTER_WAKE):
-		var shift: int = RoadCalendar.shift_of(stretch, clock)
+		var shift: int = calendar.shift_of(stretch, clock)
 
 		_look_at_meeting(calendar.meeting(stretch, shift), here)
 		_look_at_wreck(calendar.meeting(stretch, shift - 1), here)
 
 	for id: String in _meetings.keys():
 		var meeting: RoadMeeting = _meetings[id]
-		var is_over: bool = RoadCalendar.shift_of(meeting.met.stretch, clock) != meeting.met.shift
+		var is_over: bool = calendar.shift_of(meeting.met.stretch, clock) != meeting.met.shift
 		var away: float = meeting.met.spot.distance_to(here)
 		var reach: float = _wake_of(meeting.met) + MEETING_SLACK
 
@@ -87,6 +96,18 @@ func look_around(clock: float) -> void:
 		if Vector2(spot.x, spot.z).distance_to(here) > MEETING_WAKE + MEETING_SLACK:
 			_wrecks[id].queue_free()
 			_wrecks.erase(id)
+
+
+## "Restaurar mundo": as estradas esquecem o que o jogador fez, e os encontros recomeçam.
+func restore() -> void:
+	calendar.outcomes.clear()
+	RoadLedger.save(calendar, barrow.clock.call())
+	_stands.close_all()
+
+	for id: String in _meetings:
+		_meetings[id].queue_free()
+
+	_meetings.clear()
 
 
 func companies() -> Array[RoadCompany]:
@@ -128,6 +149,10 @@ func _wake_of(met: RoadCalendar.Meeting) -> float:
 	return SPLINTER_WAKE if met.kind == RoadCalendar.Kind.SPLINTER else MEETING_WAKE
 
 
+func _keep(_outcome: StringName) -> void:
+	RoadLedger.save(calendar, barrow.clock.call())
+
+
 func _look_at_meeting(met: RoadCalendar.Meeting, here: Vector2) -> void:
 	if met == null or _meetings.has(met.id()) or met.spot.distance_to(here) > _wake_of(met):
 		return
@@ -141,10 +166,14 @@ func _look_at_meeting(met: RoadCalendar.Meeting, here: Vector2) -> void:
 
 	var meeting: RoadMeeting = RoadMeeting.of(met)
 
+	if met.kind != RoadCalendar.Kind.TOLL:
+		met.spot = ground.clear_spot(met.spot, RoadCalendar.NEEDED[met.kind])
+
 	meeting.met = met
 	meeting.calendar = calendar
 	meeting.ground = ground
 	meeting.listener = listener
+	meeting.decided.connect(_keep)
 	_meetings[met.id()] = meeting
 	add_child(meeting)
 
@@ -166,6 +195,7 @@ func _look_at_wreck(met: RoadCalendar.Meeting, here: Vector2) -> void:
 		"wagon_wreck", Transform3D(Basis(Vector3.UP, atan2(way.x, way.y)), ground.at(met.spot))
 	)
 
+	add_child(wreck)
 	wreck.add_child(RoadGoods.solid(Vector3(2.0, 1.3, 3.5), Vector3(0.0, 0.65, 0.15)))
 	_wrecks[met.id()] = wreck
-	add_child(wreck)
+	wreck.add_child(TroddenGround.new(Vector3.ZERO, RoadAmbush.TRODDEN))

@@ -4,7 +4,7 @@ extends Node3D
 ## com lanternas de vara e de papel, forma duas filas na beira da pista, acena quando ela chega e
 ## volta para casa quando ela parte. Números do Claude, dono não escolheu nenhum.
 
-const COUNT: int = 12
+const COUNT: int = 16
 const COMES_BEFORE: float = 65.0
 ## Só existe com o jogador a esta distância da parada.
 const WAKE: float = 170.0
@@ -17,9 +17,9 @@ const PACE: float = 1.3
 const GOING_SECONDS: float = 45.0
 const PAPER_SIZE: float = 1.7
 const LIGHT: Color = Color(1.0, 0.68, 0.34)
-const LIGHT_ENERGY: float = 1.6
-const LIGHT_REACH: float = 7.0
-const LIGHT_STEP: int = 4
+const LIGHT_ENERGY: float = 2.2
+const LIGHT_REACH: float = 9.0
+const LIGHT_STEP: int = 2
 const WAVE: StringName = &"ual2/Idle_Rail_Call"
 
 var barrow: OldBarrow

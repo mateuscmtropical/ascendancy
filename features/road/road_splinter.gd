@@ -10,8 +10,10 @@ const PROMPT: String = "Pull out the splinter"
 const REACH: float = 2.2
 const FALL_SECONDS: float = 2.4
 const FALL_FROM: Vector3 = Vector3(-90.0, 260.0, 60.0)
-const BEAM_HEIGHT: float = 160.0
-const BEAM_WIDTH: float = 1.1
+const BEAM_HEIGHT: float = 190.0
+## Largura do clarão inteiro; o fio aceso no meio é um décimo dela (road_beam.gdshader).
+const BEAM_WIDTH: float = 3.4
+const TRODDEN: float = 3.6
 const LIGHT: Color = Color(1.0, 0.72, 0.38)
 const LIGHT_ENERGY: float = 4.0
 const LIGHT_REACH: float = 14.0
@@ -35,6 +37,7 @@ var _have_mites_come: bool = false
 
 func _build(outcome: StringName) -> void:
 	_set_down("splinter_pit", met.spot, _heading())
+	add_child(TroddenGround.new(ground.at(met.spot), TRODDEN))
 
 	if outcome == RoadCalendar.TAKEN:
 		return
@@ -115,19 +118,19 @@ func _take() -> void:
 
 
 func _make_beam() -> void:
-	var column: CylinderMesh = CylinderMesh.new()
+	var column: QuadMesh = QuadMesh.new()
 	var light: ShaderMaterial = ShaderMaterial.new()
 
-	column.top_radius = BEAM_WIDTH * 0.35
-	column.bottom_radius = BEAM_WIDTH
-	column.height = BEAM_HEIGHT
-	column.cap_top = false
-	column.cap_bottom = false
-	column.radial_segments = 16
+	column.size = Vector2(BEAM_WIDTH, BEAM_HEIGHT)
 	light.shader = BEAM_SHADER
 	light.set_shader_parameter("tint", LIGHT)
 	_beam.mesh = column
 	_beam.material_override = light
 	_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# O shader gira a folha para a câmera: a caixa tem de caber em qualquer rumo.
+	_beam.custom_aabb = AABB(
+		Vector3(-BEAM_WIDTH, -BEAM_HEIGHT * 0.5, -BEAM_WIDTH),
+		Vector3(BEAM_WIDTH * 2.0, BEAM_HEIGHT, BEAM_WIDTH * 2.0)
+	)
 	_beam.position = ground.at(met.spot) + Vector3.UP * BEAM_HEIGHT * 0.5
 	add_child(_beam)

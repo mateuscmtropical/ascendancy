@@ -8,10 +8,14 @@ const RING_STEPS: int = 8
 const MOST_SLOPE: float = 0.22
 const CLEAR_OF_PLACES: float = 40.0
 const OUTS: Array[float] = [7.0, 10.0, 13.0, 17.0]
+## Metros que um encontro se afasta de uma árvore que nasceu no lugar dele.
+const NUDGES: Array[float] = [0.0, 2.5, 5.0, 8.0]
 const SHIFTS: Array[float] = [0.0, 14.0, -14.0, 28.0, -28.0]
 
 var height: Callable
 var is_water: Callable
+## (leste, sul, raio) -> troncos e pedras de pé por ali, nos pedaços já carregados.
+var obstacles: Callable = Callable()
 var trails: WildsTrails
 var places: Array[WildsPlace] = []
 
@@ -39,6 +43,29 @@ func is_good(spot: Vector2, radius: float) -> bool:
 	return true
 
 
+## O ponto mais perto de `spot` sem tronco nem pedra no raio. As plantas saem da semente: dá o
+## mesmo para todo jogador, e onde o chão ainda não carregou fica o próprio ponto.
+func clear_spot(spot: Vector2, radius: float) -> Vector2:
+	for away in NUDGES:
+		for step in RING_STEPS if away > 0.0 else 1:
+			var tried: Vector2 = spot + Vector2.from_angle(TAU * step / RING_STEPS) * away
+
+			if not is_wooded(tried, radius) and (away == 0.0 or _is_off_road(tried, radius)):
+				return tried
+
+	return spot
+
+
+func is_wooded(spot: Vector2, radius: float) -> bool:
+	return obstacles.is_valid() and not obstacles.call(spot.x, spot.y, radius).is_empty()
+
+
+func _is_off_road(spot: Vector2, radius: float) -> bool:
+	var is_clear: bool = trails == null or trails.edge_at(spot.x, spot.y) > radius
+
+	return is_clear and is_good(spot, radius)
+
+
 func is_near_place(spot: Vector2) -> bool:
 	return places.any(
 		func(place: WildsPlace) -> bool:
@@ -54,9 +81,8 @@ func beside_road(line: RoadLine, travelled: float, radius: float) -> Vector3:
 			for side: float in [1.0, -1.0]:
 				var along: float = clampf(travelled + shift, 0.0, line.length)
 				var spot: Vector2 = line.beside(along, (line.half + out) * side)
-				var is_clear: bool = trails == null or trails.edge_at(spot.x, spot.y) > radius
 
-				if is_clear and is_good(spot, radius):
+				if _is_off_road(spot, radius):
 					return Vector3(spot.x, spot.y, along)
 
 	return Vector3.INF
