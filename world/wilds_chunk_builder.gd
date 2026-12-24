@@ -6,7 +6,7 @@ extends RefCounted
 
 const MEADOW_GRASS: Color = Color(0.37, 0.6, 0.25)
 const FOREST_GRASS: Color = Color(0.17, 0.42, 0.17)
-const HIGHLAND_GRASS: Color = Color(0.5, 0.57, 0.34)
+const HIGHLAND_GRASS: Color = Color(0.42, 0.58, 0.3)
 ## Cor média do gramado da vila (T_Lawn_BaseColor.png): emenda sem costura com fazenda e ruínas.
 const TOWN_LAWN_GRASS: Color = Color(0.46, 0.63, 0.39)
 ## A relva fica mais amarelada no calor e mais azulada no frio.
