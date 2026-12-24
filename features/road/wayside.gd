@@ -5,7 +5,7 @@ extends Node3D
 
 const PLAN_PATH: String = "res://art/wayside/plan.json"
 const LANDMARK_SEEN: float = 760.0
-const SEEN: float = 330.0
+const SEEN: float = 400.0
 const LAMP_COLOR: Color = Color(1.0, 0.72, 0.4)
 const RUNE_COLOR: Color = Color(0.45, 0.95, 0.88)
 const LAMP_ENERGY: float = 2.2
