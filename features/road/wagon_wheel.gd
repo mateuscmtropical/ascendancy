@@ -48,8 +48,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	health -= CreatureBlows.damage_of(impact, energy, context)
-	BlowFeel.landed(context)
-	HitSparks.burst(get_parent(), point, impact.direction, true)
+	BlowContact.touch(get_parent(), impact, context, point, BlowSounds.Matter.STEEL, is_broken())
 	Destruction.play_sound_at(
 		Destruction.BREAK_WOOD if is_broken() else Destruction.HIT_WOOD, point, impact.energy, self
 	)

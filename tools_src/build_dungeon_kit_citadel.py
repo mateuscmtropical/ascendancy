@@ -5,6 +5,7 @@ build_dungeon_kit.py: one node per piece, surfaces by name (DungeonSurfaces), -Y
   palisade, watchtower, war_banner, spikes   the wall of the yard
   hut, hut_stilts, trophy_pole, cauldron, forge, war_drum, bone_lamp, meat_rack   the town
   kings_seat, loot_pile, brazier_iron, trophy_wall   the king's hall
+  king_anchor, anchor_pit, chain_link   the end of the Chain he sits on (KingAnchor, ChainLash)
   cradle, cradle_load, cradle_wreck   the idols of himself he had carved: a stone head on a stake tower (FallingLoad)
 
 Usage:
@@ -22,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_dungeon_kit_mine import DARK_WOOD, WOOD, band, binding, lantern, log, rope  # noqa: E402
 from dungeon_masonry import Piece, export_kit  # noqa: E402
+from dungeon_organic import tube  # noqa: E402
 
 
 def stake(piece: Piece, x: float, y: float, tall: float, thick: float, lean: tuple = (0.0, 0.0), low: float = -0.8) -> None:
@@ -431,6 +433,70 @@ def kings_seat(piece: Piece) -> None:
     piece.scatter("bone", 12, (2.6, 0.6), (0.12, 0.3), 0.05, (0, -2.0, 0.0))
 
 
+def king_anchor(piece: Piece) -> None:
+    """The end of the Chain: an anchor 10 m tall, driven into the floor behind the seat, its two arms coming up on both
+    sides of it. The middle of the shank is on the origin; the arms reach to X +-5, a little toward -Y."""
+    piece.lathe("iron", [(0.6, -0.6), (0.56, 1.0), (0.46, 5.0), (0.4, 8.6), (0.46, 9.1), (0.0, 9.2)], 8, shade=0.95)
+
+    for height in (0.9, 3.6, 6.9):
+        piece.lathe("rust", [(0.5, -0.16), (0.7, -0.14), (0.7, 0.14), (0.5, 0.16)], 8, (0, 0, height), 1.25)
+
+    ring = [(0.0, 0.66 * math.cos(math.tau * step / 14), 9.5 + 0.66 * math.sin(math.tau * step / 14), 0.17) for step in range(15)]
+    tube(piece, "rust", ring, 8, 1, 0.03, 1.2)
+    # the stock, across the top: a baulk of oak bound with iron
+    lying = Matrix.Translation((0, 0, 7.9)) @ Matrix.Rotation(math.radians(90), 4, "Y")
+    piece.lathe("wood", [(0.24, -4.1), (0.4, -2.2), (0.52, 0.0), (0.4, 2.2), (0.24, 4.1)], 8, shade=0.95, smooth=True, frame=lying)
+
+    for x in (-3.5, -1.7, 1.7, 3.5):
+        piece.lathe("rust", [(0.34, -0.15), (0.5, -0.13), (0.5, 0.13), (0.34, 0.15)], 10, shade=1.2, frame=Matrix.Translation((x, 0, 7.9)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+
+    piece.block("iron", (0, 0, 0.15), (1.9, 1.25, 1.4), (0, 45, 0), 0.2, 0.03, 0.8)  # the crown
+
+    for side in (-1, 1):
+        arm = [(0.0, 0.0, 0.0, 0.58), (side * 1.9, -0.1, 0.15, 0.56), (side * 3.5, -0.3, 1.1, 0.5), (side * 4.5, -0.5, 2.7, 0.42), (side * 4.9, -0.65, 4.4, 0.3)]
+        tube(piece, "iron", arm, 8, 3, 0.05, 0.95)
+        # the fluke: a barbed head that ends the arm, broad side to who comes in
+        frame = Matrix.Translation((side * 4.85, -0.66, 4.3)) @ Matrix.Rotation(side * math.radians(12), 4, "Y")
+        barbs = [(0.0, 2.1), (0.95, 0.1), (1.35, -1.15), (0.5, -0.55), (0.3, -0.9), (-0.3, -0.9), (-0.5, -0.55), (-1.35, -1.15), (-0.95, 0.1)]
+        piece.prism("iron", barbs, -0.16, 0.16, shade=1.15, frame=frame)
+        piece.prism("rust", [(0.0, 1.55), (0.42, 0.1), (0.0, -0.75), (-0.42, 0.1)], -0.24, 0.24, shade=1.25, frame=frame)
+
+    for index in range(12):  # what it was sworn with: rags and skulls nailed on the shank
+        turn, height = piece.random.uniform(-2.6, -0.5), 3.0 + index * 0.45
+        spot = Vector((math.cos(turn) * 0.52, math.sin(turn) * 0.52, height))
+
+        if index % 3 == 0:
+            skull(piece, tuple(spot), 0.7, math.degrees(turn) + 90, 6, index % 2 == 0)
+        else:
+            long = piece.random.uniform(0.7, 1.3)
+            piece.prism("cloth", [(-0.18, 0.0), (0.18, 0.0), (0.12, -long), (0.0, -long * 0.8), (-0.14, -long * 0.95)], -0.02, 0.02, shade=0.9, frame=Matrix.Translation(spot) @ Matrix.Rotation(turn + math.pi / 2, 4, "Z"))
+
+    piece.solid((-0.65, -0.65, -0.6), (0.65, 0.65, 9.0))
+
+    for side in (-1, 1):
+        piece.solid((side * 4.4 - 0.75, -1.2, -0.4), (side * 4.4 + 0.75, 0.2, 5.4))
+
+
+def anchor_pit(piece: Piece) -> None:
+    """What stays: the floor it had been driven through, slabs heaved up around the two holes and the trench."""
+    piece.block("dark", (0, -0.1, 0.03), (7.6, 1.0, 0.04), chamfer=0.02, shade=1.0)
+
+    for index in range(26):
+        turn = math.tau * index / 26 + piece.random.uniform(-0.1, 0.1)
+        spot = Vector((math.cos(turn) * piece.random.uniform(4.2, 5.2), math.sin(turn) * piece.random.uniform(0.75, 1.3) - 0.1, 0.05))
+        size = (piece.random.uniform(0.6, 1.3), piece.random.uniform(0.4, 0.8), piece.random.uniform(0.25, 0.5))
+        piece.block("rock", tuple(spot), size, (math.degrees(math.sin(turn)) * 0.45, -math.degrees(math.cos(turn)) * 0.4, math.degrees(turn)), 0.08, 0.08, piece.random.uniform(0.6, 0.85))
+
+    piece.scatter("rock", 26, (5.2, 1.6), (0.15, 0.45), 0.05)
+
+
+def chain_link(piece: Piece) -> None:
+    """One link of the Chain, 1.3 m long, lying along Y with its wide side level."""
+    loop = [(0.34 * math.cos(math.tau * step / 16), 0.0 + 0.3 * math.sin(math.tau * step / 16) + (0.24 if math.sin(math.tau * step / 16) > 0.01 else -0.24 if math.sin(math.tau * step / 16) < -0.01 else 0.0), 0.0, 0.115) for step in range(17)]
+    tube(piece, "rust", loop, 7, 1, 0.04, 0.8)
+    piece.beam("rust", (-0.34, 0.0, 0.0), (0.34, 0.0, 0.0), 0.12, shade=0.65)
+
+
 def loot_pile(piece: Piece) -> None:
     piece.lathe("gold", [(1.75, -0.1), (1.45, 0.12), (1.0, 0.36), (0.5, 0.6), (0.0, 0.7)], 22, shade=0.6, smooth=True)
 
@@ -526,7 +592,7 @@ def cradle_wreck(piece: Piece) -> None:
     piece.ring_solid(1.1, -0.2, 0.6, 8)
 
 
-BUILDS = (trophy_pole, skull_gate, palisade, watchtower, war_banner, spikes, hut, hut_stilts, cauldron, forge, war_drum, bone_lamp, meat_rack, kings_seat, loot_pile, brazier_iron, trophy_wall, cradle, cradle_load, cradle_wreck)
+BUILDS = (trophy_pole, skull_gate, palisade, watchtower, war_banner, spikes, hut, hut_stilts, cauldron, forge, war_drum, bone_lamp, meat_rack, kings_seat, king_anchor, anchor_pit, chain_link, loot_pile, brazier_iron, trophy_wall, cradle, cradle_load, cradle_wreck)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

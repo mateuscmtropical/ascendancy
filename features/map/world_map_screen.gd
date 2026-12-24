@@ -60,6 +60,7 @@ const ANCHOR_FRONT: float = 60.0
 const LAKE_NAME: String = "Great Lake"
 const BARROW_NAME: String = "Old Barrow"
 const BARROW_COLOR: Color = Color("e0902c")
+const CROSS_COLOR: Color = Color("c8321f")
 ## Um lugar conta como descoberto quando o meio dele já clareou mais que isto.
 const FOUND_SHARE: float = 0.5
 ## A ponta de flecha do herói, virada para cima (norte).
@@ -257,6 +258,9 @@ func _draw_marks() -> void:
 	if barrow_spot.is_valid():
 		_draw_barrow(scale)
 
+	if ForemanDig.is_marked():
+		_draw_cross(ForemanSpot.SPOT, scale)
+
 	_draw_hero(scale)
 	_draw_keys(scale)
 
@@ -274,6 +278,27 @@ func _draw_barrow(scale: float) -> void:
 	_marks.draw_circle(spot, 12.0 * scale, HALO, true, -1.0, true)
 	_marks.draw_circle(spot, 9.0 * scale, BARROW_COLOR, true, -1.0, true)
 	_write(BARROW_NAME, spot + Vector2(0.0, -20.0 * scale), scale)
+
+
+## O X do mapa do Capataz (ForemanDig), riscado à mão: aparece mesmo onde o herói não esteve.
+func _draw_cross(place: Vector3, scale: float) -> void:
+	var spot: Vector2 = screen_at(_flat(place))
+
+	for look: Array in [[HALO, 8.0], [CROSS_COLOR, 4.5]]:
+		_marks.draw_line(
+			spot + Vector2(-11.0, -10.0) * scale,
+			spot + Vector2(10.0, 11.0) * scale,
+			look[0],
+			look[1] * scale,
+			true
+		)
+		_marks.draw_line(
+			spot + Vector2(10.0, -12.0) * scale,
+			spot + Vector2(-10.0, 10.0) * scale,
+			look[0],
+			look[1] * scale,
+			true
+		)
 
 
 func _draw_hero(scale: float) -> void:

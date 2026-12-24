@@ -5,6 +5,8 @@ extends Dungeon
 
 var cave: DungeonCave
 var cave_floor: CaveFloor
+## A do salão do rei goblin; nos outros lugares, nenhuma.
+var anchor: KingAnchor
 
 
 func follow_sky(day_night: DayNightCycle) -> void:
@@ -17,7 +19,16 @@ func station_boss(hero: Node3D) -> BossFight:
 	fight.name = "BossFight"
 	fight.ground = _ground_at
 	add_child(fight)
+
+	if anchor != null:
+		fight.placed.connect(_tie_anchor)
+		fight.won.connect(anchor.release)
+		anchor.released.connect(fight.tell.bind(KingAnchor.NEWS))
+
 	fight.setup(boss_id, arena_center(), arena_radius, hero)
+
+	if anchor != null and BossLedger.is_defeated(boss_id):
+		anchor.show_loose()
 
 	return fight
 
@@ -33,6 +44,16 @@ func _build() -> void:
 
 	for spot: Array in constants().get("LOADS", []):
 		_stand(FallingLoad.make(_kit), spot)
+
+	for spot: Array in constants().get("ANCHOR", []):
+		anchor = KingAnchor.make(_kit)
+		_stand(anchor, spot)
+
+
+## O chefe espera (de novo) no trono, e a segunda fase dele puxa a corrente.
+func _tie_anchor(boss: Boss) -> void:
+	anchor.hold()
+	boss.phase_changed.connect(anchor.groan.unbind(1))
 
 
 func constants() -> Dictionary:

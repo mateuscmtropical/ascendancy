@@ -264,4 +264,4 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 
 
 static func clips() -> Dictionary:
-	return STRIKES.merged(KingFeats.CLIPS).merged(KingStates.CLIPS)
+	return STRIKES.merged(KingFeats.CLIPS).merged(KingStates.CLIPS).merged(KingChain.CLIPS)

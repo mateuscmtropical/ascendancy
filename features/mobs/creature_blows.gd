@@ -94,6 +94,7 @@ static func damage_of(impact: Impact, energy: float, context: Node) -> float:
 
 	return (
 		damage
+		* (TimelyDefence.scale_of(context) if is_hand_blow else 1.0)
 		* hero_scale(
 			BlowAuthor.of(context),
 			HeroAttributes.Stat.STRENGTH if is_hand_blow else HeroAttributes.Stat.INTELLIGENCE

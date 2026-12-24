@@ -29,6 +29,8 @@ const CEILING: float = 9.0
 ## Segundos mínimos entre duas punições de cura (dois goles seguidos não são duas punições).
 ## Número do Claude.
 const PUNISH_GAP: float = 4.0
+## A notícia do catálogo (news) depois do prêmio na tela.
+const NEWS_AFTER: float = 4.5
 const MUSIC: AudioStream = preload("res://art/audio/music/temas/sword_of_the_sky_empire.ogg")
 
 var boss_id: StringName
@@ -170,6 +172,7 @@ func _place_boss() -> void:
 	boss.phase_changed.connect(_on_phase_changed)
 	add_child(boss)
 	_hazards.watch(boss)
+	_guards.boss = boss
 	get_tree().call_group(FallingLoad.GROUP, &"restore")
 	_stage = Stage.WAITING
 	placed.emit(boss)
@@ -219,9 +222,32 @@ func _on_boss_died(_boss: Creature) -> void:
 	if is_first_time:
 		given = BossLedger.pay(boss_id, inventory)
 		_show_rewards(inventory, given)
+		given.append_array(_leave_spoils(inventory))
 
 	_bar.announce_defeat(given)
+
+	if BossCatalog.of(boss_id).has("news"):
+		get_tree().create_timer(NEWS_AFTER).timeout.connect(
+			tell.bind(BossCatalog.of(boss_id)["news"])
+		)
+
 	won.emit()
+
+
+## Uma notícia no lugar do nome dele (a âncora que se soltou).
+func tell(news: String) -> void:
+	_bar.tell(news)
+
+
+## O material que ele deixa (spoils): soma ao da bolsa, e não volta como a arma volta.
+func _leave_spoils(inventory: Inventory) -> Array:
+	var spoils: Dictionary = BossCatalog.of(boss_id).get("spoils", {})
+
+	for item: StringName in spoils:
+		inventory.add_item(item, spoils[item])
+		inventory.item_picked_up.emit(item, spoils[item])
+
+	return spoils.keys()
 
 
 ## O aviso de coleta na tela, um por prêmio que entrou de fato.
