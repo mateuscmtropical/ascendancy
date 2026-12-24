@@ -22,7 +22,7 @@ const GATE_SPOT: Vector3 = Vector3(-16.0, -1.2, 37.0)
 const GATE_TURN: float = 90.0
 const GATE_RISE: float = 3.4
 const LEVER_SPOT: Vector3 = Vector3(-19.6, -1.6, 39.2)
-const CHEST_SPOT: Vector3 = Vector3(6.6, -7.0, 72.9)
+const CHEST_SPOT: Vector3 = Vector3(4.4, -7.4, 73.2)
 const CHEST_TURN: float = 200.0
 const EXTRA_CHESTS: Array = [[Vector3(41.0, -8.0, 86.2), 215.0]]
 
@@ -117,7 +117,7 @@ const INSIDE: Array = [
 	["lantern_pole", 4.4, 86.6, 200.0, 0.0],
 	["stalagmites_a", 9.0, 64.0, 20.0, 0.0],
 	["crystals_a", -17.0, 67.0, 70.0, 0.0],
-	["gallery_frame", -23.0, 77.0, 62.0, 0.0],
+	["gallery_frame", -26.8, 75.4, 55.0, 0.0],
 	["gallery_frame", -32.6, 66.0, 25.0, 0.0],
 	["gallery_frame", -29.0, 45.4, -40.0, 0.0],
 	["gallery_frame", 30.2, 80.2, 72.0, -0.3],

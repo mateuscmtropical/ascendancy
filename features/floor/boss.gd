@@ -1,12 +1,12 @@
 class_name Boss
 extends Creature
 ## Um chefe do andar (BossCatalog diz quem e com que números). É um Creature com outra cabeça: a
-## mira, a música, as magias e a marca do golpe valem para ele. Espera sentado, levanta quando a luta começa (rouse), anda até o herói e escolhe um golpe
-## pela distância, sem repetir o último. Cada golpe acompanha o herói até pouco antes de sair
-## (COMMIT_SECONDS) e aí não vira mais: é o que faz a rolada para o lado funcionar. Depois vem a
-## abertura. Apanhar muito quebra a postura; na vida em que a fase troca os grandes juram de novo
-## (VOW) e ganham golpes. Um golpe pode emendar noutro sem abertura (then), e quem se cura no meio
-## da luta é punido (punish). Porquês em docs/review/chefes_e_masmorras.md.
+## mira, a música, as magias e a marca do golpe valem para ele. Espera sentado, levanta quando a
+## luta começa (rouse), anda até o herói e escolhe um golpe pela distância, sem repetir o último.
+## Cada golpe acompanha o herói até pouco antes de sair (COMMIT_SECONDS) e aí não vira mais: é o que
+## faz a rolada para o lado funcionar. Depois vem a abertura. Apanhar muito quebra a postura; na
+## vida em que a fase troca ele jura de novo (VOW) e ganha golpes. Um golpe pode emendar noutro sem
+## abertura (then), e quem se cura é punido (punish). Porquês: docs/review/chefes_e_masmorras.md.
 
 signal phase_changed(phase: int)
 signal move_started(move: StringName)
@@ -476,9 +476,10 @@ func _next_strike() -> Vector4:
 ## Vira para o herói, devagar o bastante para ele sair da linha.
 func _track(delta: float) -> void:
 	var to_prey: Vector3 = prey.global_position - global_position
-	var turn: float = _info.get("turn", TRACK_TURN)
+	var turn: float = _info.get("turn", TRACK_TURN) * delta
 
-	rotation.y = rotate_toward(rotation.y, atan2(to_prey.x, to_prey.z), turn * delta)
+	# No mundo, não no pai: a masmorra é montada girada meia volta, e ele batia de costas.
+	global_rotation.y = rotate_toward(global_rotation.y, atan2(to_prey.x, to_prey.z), turn)
 
 
 func _full_poise() -> float:
