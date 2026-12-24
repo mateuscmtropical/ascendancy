@@ -20,28 +20,28 @@ const KNIGHTS: Array[Vector4] = [
 	Vector4(-3926.4, 3765.8, 137.8, 0),
 	Vector4(-3915.4, 3775.7, 137.8, 1),
 	Vector4(-3853.3, 3695.9, 148.2, 0),
-	Vector4(-3830.7, 3586.7, 165.6, 2),
-	Vector4(-3816.3, 3590.4, 165.6, 0),
+	Vector4(-3830.7, 3586.7, 165.6, 0),
+	Vector4(-3816.3, 3590.4, 165.6, 2),
 	Vector4(-3790.2, 3472.4, 172.2, 0),
 	Vector4(-3804.9, 3470.4, 172.2, 1),
 	Vector4(-3758.5, 3318.3, -22.3, 0),
 ]
-## O chão limpo em volta de cada um; o caído ocupa mais.
-const ROOM: Array[float] = [2.2, 2.4, 5.2]
+## O chão limpo em volta de cada um; o caído (sempre para longe da pista) ocupa mais.
+const ROOM: Array[float] = [2.6, 2.9, 6.4]
 ## O que se lê na peanha, por cavaleiro.
 const WORDS: Dictionary[int, String] = {
 	0: "Fourteen swore. One shut the gate.",
 	9: "A name was here.\nSomeone took great care to remove it.",
 	14: "He alone looks back.\nHe alone did not swear.",
 }
-const WORDS_HEIGHT: float = 2.3
+const WORDS_HEIGHT: float = 2.5
 const PLINTH_REACH: float = 3.0
 ## De quem a velha cuida, e onde ela fica (à direita e à frente dele).
 const TENDED: int = 9
 const MOURNER: Array[Dictionary] = [
 	{
 		"body": WestfoldFolk.WOMAN,
-		"at": Vector2(0.5, 1.75),
+		"at": Vector2(0.5, 2.05),
 		"to": Vector2(0.0, 0.0),
 		"idle": &"ual1/Fixing_Kneeling",
 	},
@@ -106,6 +106,6 @@ func _stand(index: int) -> void:
 			WORDS[index], WORDS_HEIGHT, "Read the plinth", PLINTH_REACH
 		)
 
-		stone.position = Vector3(0.0, 0.0, 1.3)
+		stone.position = Vector3(0.0, 0.0, 1.7)
 		knight.add_child(stone)
 		stones[index] = stone
