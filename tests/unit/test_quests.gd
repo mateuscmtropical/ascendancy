@@ -185,6 +185,29 @@ func test_the_three_fires_count_one_by_one() -> void:
 	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.READY)
 
 
+func test_the_kite_girl_sews_a_bird_once_her_quest_is_handed_in() -> void:
+	var egg: QuestCatalog.Quest = QuestCatalog.Quest.EGG
+	var kept_path: String = BossLedger.path
+
+	BossLedger.path = "user://test_kite.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+
+	var kite: GlasshavenKite = add_child_autofree(GlasshavenKite.new())
+
+	kite.follow(_log)
+	_log.achieve(egg)
+	_log.accept(egg)
+	assert_eq(_log.progress_of(egg), 1, "fed before being asked")
+	_log.achieve(egg)
+	_log.achieve(egg)
+	assert_false(kite.is_bird)
+	_log.turn_in(egg)
+	assert_true(kite.is_bird)
+	assert_true((autofree(GlasshavenKite.new()) as GlasshavenKite).is_bird, "still flying later")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+	BossLedger.path = kept_path
+
+
 func test_the_iron_quest_counts_the_bag_takes_the_iron_and_teaches_the_smith() -> void:
 	var iron: QuestCatalog.Quest = QuestCatalog.Quest.IRON
 	var bag: Inventory = _player.get_node(^"Inventory")

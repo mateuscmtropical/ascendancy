@@ -7,13 +7,13 @@ extends RefCounted
 ## Cada missão tem quem pede: um morador que já existe na vila (`npc`, nó de Townsfolk; com
 ## `aboard`, da feira da Old Barrow; com `farm`, da fazenda de Westfold; com `spire`, de
 ## Spirewick; com `post`, do posto do norte; com `well`, do chafariz de Eastwater; com
-## `gate`, da porta de Eastwater) ou um que o hub
+## `gate`, da porta de Eastwater; com `kite`, da ponta do aqueduto de Glasshaven) ou um que o hub
 ## põe em `spot` virado para `facing` graus, com o corpo `body`. As falas gravadas ficam em
 ## art/audio/voices/quest_<voice>_<fala>.ogg (tools_src/generate_quest_voices.py); sem arquivo,
 ## a missão fica muda e só mostra o texto. Com `item`, conta o que há na bolsa e a entrega leva; com
 ## `craft`, a entrega ensina o ferreiro a reforçar arma (Temper).
 
-enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER, TOLL, IRON }
+enum Quest { BOARS, SLIMES, WOLVES, BANDITS, STOWAWAYS, HARVEST, WICK, FIRES, WATER, TOLL, IRON, EGG }
 enum Line { OFFER, WAITING, DONE }
 
 const VOICE_PATH: String = "res://art/audio/voices/quest_%s_%s.ogg"
@@ -295,6 +295,34 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 			(
 				"Look at it drink the heat! It folds into plain steel like butter. Bring your "
 				+ "blade and more of this to the counter: we temper weapons now."
+			),
+		},
+	},
+	Quest.EGG:
+	{
+		"giver": "Nell with the Kite",
+		"voice": "kite",
+		"npc": "Nell",
+		"kite": true,
+		"title": "Nest Egg",
+		"goal": "Win the great bird of the link towers: raw meat, three times",
+		"species": [],
+		"count": 3,
+		"coins": 90,
+		"xp": 260.0,
+		"lines":
+		{
+			Line.OFFER:
+			(
+				"See my kite? She came to look at it. The big one! She has an egg up on the towers, "
+				+ "so she is cross with everybody. I would be too. Bring her raw meat, three times, "
+				+ "and do not touch the egg. Then tell me what her claws are like."
+			),
+			Line.WAITING: "Raw! Not cooked. She is a bird, not a guest.",
+			Line.DONE:
+			(
+				"She let you hold on? You flew? I am going to sew all night. Come back and look up. "
+				+ "You will know which one is mine."
 			),
 		},
 	},

@@ -26,9 +26,9 @@ const SAVED: StringName = &"saved"
 const PAID: StringName = &"paid"
 const BEATEN: StringName = &"beaten"
 const TAKEN: StringName = &"taken"
+const LOST: StringName = &"lost"
 ## Vencidos tantos pedágios, ninguém mais cobra nas estradas do andar (missão The Toll).
 const TOLLS_TO_BREAK: int = 2
-const LOST: StringName = &"lost"
 
 
 ## Um encontro marcado.

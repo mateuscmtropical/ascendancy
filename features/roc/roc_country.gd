@@ -88,6 +88,7 @@ func _on_meal_used() -> void:
 	elif not meat.is_empty():
 		_bag().remove_item(meat, 1)
 		roc.eat()
+		get_tree().call_group(QuestLog.GROUP, &"achieve", QuestCatalog.Quest.EGG)
 
 		if RocTrust.is_friend():
 			await get_tree().create_timer(TowerRoc.EAT_SECONDS, false, true).timeout
