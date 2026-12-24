@@ -37,7 +37,13 @@ func test_every_place_of_the_plan_is_reached_by_a_road() -> void:
 func test_the_middle_of_each_road_is_road_and_the_field_is_not() -> void:
 	for road in _trails.roads:
 		for spot in _along(road["points"]):
-			assert_true(_trails.is_on_trail(spot.x, spot.y, 0.5), "%s em %s" % [road["name"], spot])
+			# Na ponte o piso é o tabuleiro: a pintura do chão fica no fundo da garganta.
+			var is_road: bool = (
+				_trails.is_on_trail(spot.x, spot.y, 0.5)
+				or not is_nan(ArchesGround.deck_at(spot.x, spot.y))
+			)
+
+			assert_true(is_road, "%s em %s" % [road["name"], spot])
 
 	assert_false(_trails.is_on_trail(1000.0, 3900.0, 8.0), "campo sem estrada")
 

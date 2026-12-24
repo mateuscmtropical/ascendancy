@@ -14,6 +14,8 @@ class Street:
 	var to: Vector2
 	var half: float
 	var is_paved: bool
+	## Trilha de gente a pé: terra sem sulco de roda.
+	var is_path: bool = false
 
 	func _init(of_from: Vector2, of_to: Vector2, of_half: float, paved_over: bool) -> void:
 		from = of_from
@@ -34,6 +36,7 @@ var _place: WildsPlace
 var _streets: WildsPlaceStreets
 var _plain: Array[Street] = []
 var _squares: PackedVector3Array = PackedVector3Array()
+var _treads: PackedVector3Array = PackedVector3Array()
 
 
 func _init(place: WildsPlace, streets: WildsPlaceStreets) -> void:
@@ -98,6 +101,50 @@ func add_square(center: Vector2, radius: float) -> void:
 	_squares.append(Vector3(center.x, center.y, radius))
 
 
+## Trilha de terra entre dois pontos, no rumo de um dos eixos (beco e quintal).
+func add_path(from: Vector2, to: Vector2, half: float) -> void:
+	var path: Street = Street.new(from, to, half, false)
+
+	if from.distance_to(to) < half:
+		return
+
+	path.is_path = true
+	_plain.append(path)
+	_streets.add_path(from, to, half)
+
+
+## A beira pisada da rua de trás, entre o calçamento e as casas. Só na grade: são centenas, e quem
+## pergunta se um ponto é de rua já tem a rua ao lado.
+func add_verge(from: Vector2, to: Vector2, half: float) -> void:
+	var verge: Street = Street.new(from, to, half, false)
+
+	verge.is_path = true
+	_plain.append(verge)
+
+
+## Chão pisado em roda, sem relva (o meio do quintal, a frente da oficina).
+func add_tread(center: Vector2, radius: float) -> void:
+	_streets.add_path(center, center, radius)
+	_treads.append(Vector3(center.x, center.y, radius))
+
+
+## O ponto está também noutra rua calçada que não `own`.
+func is_crossing(own: Street, spot: Vector2) -> bool:
+	return paved.any(
+		func(street: Street) -> bool:
+			return street != own and street.rect().grow(1.0).has_point(spot)
+	)
+
+
+## Quantas ruas calçadas passam no ponto.
+func crossings_at(spot: Vector2) -> int:
+	return paved.reduce(
+		func(count: int, street: Street) -> int:
+			return count + int(street.rect().grow(1.0).has_point(spot)),
+		0
+	)
+
+
 ## A grade de todas as ruas postas.
 func measure() -> WildsRoadMap:
 	var map: WildsRoadMap = WildsRoadMap.new()
@@ -124,7 +171,10 @@ func measure() -> WildsRoadMap:
 		)
 
 	for square in _squares:
-		_stamp_square(map, square)
+		_stamp_circle(map, square, 0.0, WildsPlaceStreets.PAVED_ALONG)
+
+	for tread in _treads:
+		_stamp_circle(map, tread, WildsPlaceStreets.PATH_ASIDE, WildsPlaceStreets.PATH_ALONG)
 
 	return map
 
@@ -169,22 +219,35 @@ func _cut_in_bands(street: Street, bands: Array[Array]) -> void:
 	var start: Vector2 = street.from.min(street.to)
 	var length: Vector2 = way * (street.from.distance_to(street.to) + 1.0)
 
-	for offset in range(-reach, reach + 1):
-		var away: float = minf(absf(offset) - street.half, WildsRoadMap.REACH)
+	along = WildsPlaceStreets.PATH_ALONG if street.is_path else along
 
+	for offset in range(-reach, reach + 1):
+		# A trilha não cai num metro inteiro: mede-se da linha dela ao ponto da grade.
+		var aside: float = offset - fposmod(start.dot(side), 1.0)
+		var away: float = minf(absf(aside) - street.half, WildsRoadMap.REACH)
+
+		aside = WildsPlaceStreets.PATH_ASIDE if street.is_path else aside
 		bands.append(
-			[away, Rect2(start + side * offset, length + side), Color(away, offset, along, 0.0)]
+			[
+				away,
+				Rect2((start + side * offset).floor(), length + side),
+				Color(away, aside, along, 0.0)
+			]
 		)
 
 
-func _stamp_square(map: WildsRoadMap, square: Vector3) -> void:
-	var reach: int = ceili(square.z + WildsRoadMap.REACH)
-	var middle: Vector2i = Vector2i(Vector2(square.x, square.y) - map.area.position)
+## aside e along: o que a grade guarda além dos metros à beira (WildsRoadMap).
+func _stamp_circle(map: WildsRoadMap, circle: Vector3, aside: float, along: float) -> void:
+	var reach: int = ceili(circle.z + WildsRoadMap.REACH)
+	var middle: Vector2i = Vector2i(Vector2(circle.x, circle.y) - map.area.position)
 
 	for x in range(-reach, reach + 1):
 		for y in range(-reach, reach + 1):
-			var away: float = Vector2(x, y).length() - square.z
 			var cell: Vector2i = middle + Vector2i(x, y)
+			var away: float = (
+				(map.area.position + Vector2(cell)).distance_to(Vector2(circle.x, circle.y))
+				- circle.z
+			)
 
 			if away < map.image.get_pixelv(cell).r:
-				map.image.set_pixelv(cell, Color(away, 0.0, WildsPlaceStreets.PAVED_ALONG, 0.0))
+				map.image.set_pixelv(cell, Color(away, aside, along, 0.0))

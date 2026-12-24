@@ -31,7 +31,6 @@ const MEANDER_FREQUENCY: float = 0.012
 const LAKE_RADIUS: Vector2 = Vector2(16.0, 30.0)
 const LAKE_GRID: float = 16.0
 const LAKE_DEPTH: float = 2.6
-const LAKE_WATER_BELOW_GROUND: float = 1.2
 ## Até onde o rio tira os morrinhos do terreno em volta (vale), em metros do eixo.
 const VALLEY_REACH: float = 42.0
 ## Margem: o terreno volta ao normal a este múltiplo da meia largura.
@@ -46,6 +45,8 @@ const STRIP_FLOATS: int = 13
 ## Folga além da margem do rio ou lago para que a clareira não rebaixe o barranco abaixo da água.
 const CLEARING_BANK_MARGIN: float = 16.0
 
+## O lago grande do andar, que corta o chão em que o rio corre; posto antes de o primeiro nascer.
+var great_lake: WildsGreatLake
 var _lock: Mutex = Mutex.new()
 var _smooth_height: Callable
 var _world_seed: int
@@ -256,7 +257,6 @@ func _levee_of(segment: int, point: Vector2, ground: float) -> float:
 	var half_width: float = lerpf(_half_from[segment], _half_to[segment], spot.y)
 	var water: float = lerpf(_water_from[segment], _water_to[segment], spot.y)
 	var beyond_bank: float = maxf(spot.x - half_width * BANK_REACH, 0.0)
-
 	var levee: float = water + LEVEE_HEIGHT - beyond_bank * LEVEE_SLOPE
 
 	return lerpf(levee, ground, smoothstep(0.0, VALLEY_REACH, beyond_bank))
@@ -421,15 +421,15 @@ func half_width_at(step: int) -> float:
 	return lerpf(SOURCE_HALF_WIDTH, MOUTH_HALF_WIDTH, float(step) / MAX_STEPS)
 
 
-func _add_river_segments(river: PackedVector3Array, lake_share: float) -> void:
+func _add_river_segments(traced: PackedVector3Array, lake_share: float) -> void:
+	var river: PackedVector3Array = WildsRiverLevels.cut(traced, _smooth_height, great_lake)
 	var last: int = river.size() - 1
 	var mouth: Vector2 = Vector2(river[last].x, river[last].z)
 	var source_segment: int = _from.size()
 	var lake_center: Vector2 = (mouth / LAKE_GRID).round() * LAKE_GRID
 	var lake_radius: float = lerpf(LAKE_RADIUS.x, LAKE_RADIUS.y, lake_share)
-	var lake_ground: float = _smooth_height.call(lake_center.x, lake_center.y)
-	var lake_water: float = minf(
-		WildsRiverLevels.water_at(river, last), lake_ground - LAKE_WATER_BELOW_GROUND
+	var lake_water: float = WildsRiverLevels.lake_level(
+		river, lake_center, _smooth_height, great_lake
 	)
 	var lake_bed: Vector3 = Vector3(lake_center.x, lake_water - LAKE_DEPTH, lake_center.y)
 	var mouth_side: Vector2 = WildsRiverLevels.side_at(river, last)

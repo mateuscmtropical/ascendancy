@@ -6,6 +6,8 @@ extends CreatureBody
 ## (phase_shares), que a tem em cima da cabeça, uma linha por fase (dono, 21/12). O golpe que ele
 ## leva não corta o golpe dele.
 
+## Um pilar que passa na frente não pisca a barra.
+const WALL_SECONDS: float = 0.4
 const STACK_SHADER: Shader = preload("res://features/floor/boss_stack_bar.gdshader")
 ## Largura e altura das três linhas juntas (m) e quanto o nome fica acima delas. Números do Claude.
 const STACK_SIZE: Vector2 = Vector2(1.7, 0.36)
@@ -26,8 +28,9 @@ var phase_shares: Array = []
 var shown_name: String = ""
 
 var _trappings: Array[MeshInstance3D] = []
-## Lutando, a barra de três linhas não some.
+## Lutando, a barra de três linhas não some, a não ser com uma parede entre ela e a câmera.
 var _keeps_bar: bool = false
+var _hidden_seconds: float = 0.0
 ## O golpe que segue quando o clipe de ligação acaba, e em que segundo dele.
 var _next_clip: StringName = &""
 var _next_seconds: float = 0.0
@@ -79,6 +82,27 @@ func follow(
 		_bar_seconds = BAR_SECONDS
 
 	super(delta, health_share, ground_speed, walk_speed, is_wary)
+	_hidden_seconds = _hidden_seconds + delta if _is_behind_a_wall() else 0.0
+	_bar.visible = _bar.visible and _hidden_seconds < WALL_SECONDS
+
+
+## Barra e nome são desenhados por cima de tudo: de outro salão, liam-se através da pedra.
+func _is_behind_a_wall() -> bool:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+
+	if camera == null or not _bar.visible:
+		return false
+
+	return not (
+		get_world_3d()
+		. direct_space_state
+		. intersect_ray(
+			PhysicsRayQueryParameters3D.create(
+				camera.global_position, _bar.global_position, Destruction.WORLD_LAYER
+			)
+		)
+		. is_empty()
+	)
 
 
 ## O alvo solto no meio da luta não apaga o nome.

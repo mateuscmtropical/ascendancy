@@ -21,6 +21,9 @@ const CHAT_HALF: float = 0.6
 const LOOKING: Array[StringName] = [&"ual2/Idle_FoldArms", &"ual1/Idle"]
 
 var stretches: Array[WildsHavenStreets.Street] = []
+var lanes: Array[float] = LANES
+var gather_distance: float = GATHER_DISTANCE
+var part_distance: float = PART_DISTANCE
 
 var _place: WildsPlace
 var _plan: WildsHavenPlan
@@ -33,21 +36,11 @@ func _init(place: WildsPlace, who_looks: Node3D) -> void:
 	listener = who_looks
 	ground = _floor_under
 	_place = place
-	_plan = WildsHavenPlan.of(place)
 
-	for avenue in _plan.avenues:
-		var length: float = avenue.from.distance_to(avenue.to)
-		var count: int = ceili(length / STRETCH) if length > LEAST_STRETCH else 0
-
-		for index in count:
-			stretches.append(
-				WildsHavenStreets.Street.new(
-					avenue.from.lerp(avenue.to, float(index) / count),
-					avenue.from.lerp(avenue.to, (index + 1.0) / count),
-					avenue.half,
-					true
-				)
-			)
+	# Spirewick tem a gente dela (SpireFolk), com outra planta.
+	if not place.layout is WildsSpireLayout:
+		_plan = WildsHavenPlan.of(place)
+		stretches = cut(_plan.avenues)
 
 
 func _ready() -> void:
@@ -55,20 +48,51 @@ func _ready() -> void:
 	look_around()
 
 
+## As ruas em trechos de uns STRETCH metros.
+static func cut(streets: Array[WildsHavenStreets.Street]) -> Array[WildsHavenStreets.Street]:
+	var pieces: Array[WildsHavenStreets.Street] = []
+
+	for street in streets:
+		var length: float = street.from.distance_to(street.to)
+		var count: int = ceili(length / STRETCH) if length > LEAST_STRETCH else 0
+
+		for index in count:
+			pieces.append(
+				WildsHavenStreets.Street.new(
+					street.from.lerp(street.to, float(index) / count),
+					street.from.lerp(street.to, (index + 1.0) / count),
+					street.half,
+					true
+				)
+			)
+
+	return pieces
+
+
+## Quantos grupos há: um por trecho.
+func group_count() -> int:
+	return stretches.size()
+
+
+## Metros de quem olha ao grupo.
+func away_from(index: int, here: Vector3) -> float:
+	return WildsPlace.distance_to_rect(stretches[index].rect(), here.x, here.z)
+
+
 ## Vários trechos ficam acordados juntos: quem ainda não entrou só sai da fila com o trecho dele.
 func look_around() -> void:
 	var here: Vector3 = listener.global_position
 
-	for index in stretches.size():
-		var away: float = WildsPlace.distance_to_rect(stretches[index].rect(), here.x, here.z)
+	for index in group_count():
+		var away: float = away_from(index, here)
 
-		if _crews.has(index) and away > PART_DISTANCE:
+		if _crews.has(index) and away > part_distance:
 			_crews[index].queue_free()
 			_crews.erase(index)
 			_recruits = _recruits.filter(
 				func(recruit: Callable) -> bool: return recruit.get_bound_arguments()[0] != index
 			)
-		elif not _crews.has(index) and away < GATHER_DISTANCE:
+		elif not _crews.has(index) and away < gather_distance:
 			_gather(index)
 
 	set_process(not _recruits.is_empty())
@@ -100,14 +124,11 @@ func _length_of(index: int) -> float:
 
 
 func _gather(index: int) -> void:
-	var crew: Node3D = Node3D.new()
 	var counters: Array[Vector3] = counters_of(index)
 
-	crew.name = "Stretch%d" % index
-	add_child(crew)
-	_crews[index] = crew
+	_open_crew(index)
 
-	for lane in LANES.size():
+	for lane in lanes.size():
 		_recruits.append(_stroll.bind(index, lane))
 
 	for shop in range(0, counters.size(), SHOPPER_STEP):
@@ -118,10 +139,18 @@ func _gather(index: int) -> void:
 			_recruits.append(_browse.bind(index, counters[shop]))
 
 
+func _open_crew(index: int) -> void:
+	var crew: Node3D = Node3D.new()
+
+	crew.name = "Stretch%d" % index
+	add_child(crew)
+	_crews[index] = crew
+
+
 ## Vai e volta pela faixa dele, saindo de um ponto diferente em cada trecho.
 func _stroll(index: int, lane: int) -> void:
 	var way: Vector2 = stretches[index].from.direction_to(stretches[index].to)
-	var side: Vector2 = way.orthogonal() * LANES[lane]
+	var side: Vector2 = way.orthogonal() * lanes[lane]
 	var ends: Array[Vector2] = [
 		stretches[index].from + way + side, stretches[index].to - way + side
 	]
@@ -133,7 +162,13 @@ func _stroll(index: int, lane: int) -> void:
 
 	walker.beat = PackedVector2Array([ends[1], ends[0]])
 	walker.walk_speed = PACES[(lane + index) % PACES.size()]
+	_equip(walker, index, lane)
 	_enlist(_crews[index], walker, _place, start, ends[1])
+
+
+## O que quem anda leva; na avenida, nada.
+func _equip(_walker: BeatWalker, _index: int, _lane: int) -> void:
+	pass
 
 
 func _browse(index: int, counter: Vector3) -> void:
@@ -165,8 +200,8 @@ static func before(counter: Vector3, across: float) -> Vector2:
 	return Vector2(counter.x, counter.y) + out * SHOPPER_AHEAD + out.orthogonal() * across
 
 
-func _new_walker(index: int) -> BeatWalker:
-	var walker: BeatWalker = BeatWalker.new_walker(BeatWalker)
+func _new_walker(index: int, script: GDScript = BeatWalker) -> BeatWalker:
+	var walker: BeatWalker = BeatWalker.new_walker(script)
 	var number: int = index * 3 + _crews[index].get_child_count()
 	var dyes: Array[Color] = VillageFolk.DYES
 

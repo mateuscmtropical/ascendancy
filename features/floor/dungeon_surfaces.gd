@@ -2,7 +2,8 @@ class_name DungeonSurfaces
 extends RefCounted
 ## Os materiais das masmorras, um por nome de superfície das peças (tools_src/dungeon_masonry.py):
 ## a peça só traz o nome, e todas as masmorras dividem estes. Pedra usa o ruin_stone (manchas,
-## escorrido, musgo e umidade pela posição no mundo); o resto é material comum com a cor do vértice.
+## escorrido, musgo e umidade pela posição no mundo); o resto é material comum com a cor do vértice
+## e o grão do SurfaceGrain.
 
 const STONE_SHADER: Shader = preload("res://art/shaders/ruin_stone.gdshader")
 const TEXTURES: String = "res://art/town/textures/"
@@ -16,12 +17,14 @@ const STONES: Dictionary[String, Dictionary] = {
 	{
 		"albedo": "T_TownStone_BaseColor.png",
 		"normal": "T_UnevenBrick_Normal.png",
+		"rough": "T_UnevenBrick_Roughness.png",
 		"tint": Color(0.85, 0.59, 0.43),
 	},
 	"ashlar":
 	{
 		"albedo": "T_TownBrick_BaseColor.png",
 		"normal": "T_Brick_Normal.png",
+		"rough": "T_Brick_Roughness.png",
 		"tint": Color(0.85, 0.56, 0.4),
 		"moss_amount": 0.5,
 	},
@@ -188,8 +191,11 @@ static func _stone(look: Dictionary) -> ShaderMaterial:
 	material.set_shader_parameter(&"albedo_texture", load(TEXTURES + look["albedo"]))
 	material.set_shader_parameter(&"normal_texture", load(TEXTURES + look["normal"]))
 
+	if look.has("rough"):
+		material.set_shader_parameter(&"roughness_texture", load(TEXTURES + look["rough"]))
+
 	for parameter: String in look:
-		if parameter not in ["albedo", "normal"]:
+		if parameter not in ["albedo", "normal", "rough"]:
 			material.set_shader_parameter(parameter, look[parameter])
 
 	return material
@@ -209,6 +215,7 @@ static func _wood(tint: Color) -> StandardMaterial3D:
 	material.albedo_texture = load(TEXTURES + "T_WoodTrim_BaseColor.png")
 	material.normal_enabled = true
 	material.normal_texture = load(TEXTURES + "T_WoodTrim_Normal.png")
+	SurfaceGrain.put_roughness_on(material, "wood")
 
 	return material
 
@@ -218,6 +225,9 @@ static func _plain(slot: String) -> StandardMaterial3D:
 	var material: StandardMaterial3D = _tinted(look[0], look[1])
 
 	material.metallic = look[2]
+
+	if SurfaceGrain.LOOKS.has(slot):
+		SurfaceGrain.put_on(material, slot)
 
 	if slot in TWO_SIDED:
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED

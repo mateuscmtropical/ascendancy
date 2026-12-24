@@ -191,7 +191,7 @@ def jettied(mesh: Mesh) -> dict:
     return {"lamps": lamps, "smoke": [smoke]}
 
 
-def mesh_corner(mesh: Mesh, x: float, y: float, low: float, high: float, side: tuple, size: float = 0.3) -> None:
+def mesh_corner(mesh: Mesh, x: float, y: float, low: float, high: float, side: tuple, size: float = 0.3, colors=STONE) -> None:
     """Quoins at a corner; side: 0 or 1 for each axis, 0 where the wall lies toward larger values."""
     if not mesh.detail:
         return
@@ -202,6 +202,6 @@ def mesh_corner(mesh: Mesh, x: float, y: float, low: float, high: float, side: t
         tall = min(0.36, high - z)
         long = (size * 1.75, size) if turn % 2 else (size, size * 1.75)
         middle = [spot + (long[axis] * 0.5 - 0.075) * (1.0 if side[axis] == 0.0 else -1.0) for axis, spot in enumerate((x, y))]
-        mesh.block("stone", (*middle, z + tall * 0.5), (long[0], long[1], tall - 0.02), mesh.tone(STONE[(turn * 2) % 5] * 1.04, 0.06), 0.03)
+        mesh.block("stone", (*middle, z + tall * 0.5), (long[0], long[1], tall - 0.02), mesh.tone(colors[(turn * 2) % len(colors)] * 1.04, 0.06), 0.03)
         z += tall
         turn += 1

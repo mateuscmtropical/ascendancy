@@ -85,6 +85,7 @@ func _init(
 
 	if floor_index == 0:
 		great_lake = WildsGreatLake.new(_ground_without_lake)
+		rivers.great_lake = great_lake
 
 
 ## Altura final do chão (com rio, lago e clareira aplicados), em metros.
@@ -92,7 +93,11 @@ func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var dry_share: float = rivers.detail_share(point)
 	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
-	var natural: float = _carve_lake(point, rivers.carve(point, base))
+	var natural: float = _carve_lake(point, base)
+
+	# O rio cava o que o lago deixou; na ilha não corre nenhum.
+	if great_lake == null or not great_lake.is_by_the_island(point):
+		natural = rivers.carve(point, natural)
 
 	# Aplainada até a beira, a estrada punha a margem abaixo da água: no vale do rio ela passa a vau.
 	var ground: float = _apply_clearing(x, z, natural, dry_share)

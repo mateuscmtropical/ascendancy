@@ -39,6 +39,13 @@ const DUNGEON_EARTH_FADE: float = 2.0
 const BARE_FOOT: float = 3.0
 ## Foco de bandidos com raio daqui para cima é o forte.
 const STRONGHOLD_RADIUS: float = 200.0
+## Acampamento e forte: em quantas direções se mede o morro em volta (a partir de +X, para +Z), a
+## quantos metros do miolo, e quanto o relevo natural precisa subir ali para haver pedra daquele
+## lado. Decisão do dono (23/12): pedra depende do terreno, planície não tem paredão. Os números
+## são do Claude.
+const HILL_WAYS: int = 24
+const HILL_REACH: float = 72.0
+const HILL_RISE: float = 10.0
 
 var id: int = 0
 var kind: Kind = Kind.CAMP
@@ -55,6 +62,9 @@ var terrace_axis: Vector2 = Vector2.RIGHT
 var ramp: float = 0.0
 ## Metros que a rampa se afasta do meio do lugar, para um patamar do meio maior.
 var ramp_shift: float = 0.0
+## Só acampamento e forte: quanto o relevo natural sobe acima do chão em cada uma das HILL_WAYS
+## direções (WildsPads.settle).
+var hills: PackedFloat32Array = PackedFloat32Array()
 ## A planta com ruas, casas e quintais (WildsVillagePlan); null onde o gerador ainda não tem uma.
 ## Com planta o miolo é um patamar só, e o chão entre as casas é gramado em vez de terra batida.
 var layout: WildsPlaceLayout
@@ -172,6 +182,16 @@ func floor_at(x: float, z: float) -> float:
 		return levels[0]
 
 	return lerpf(levels[edge - 1], levels[edge], smoothstep(-ramp * 0.5, ramp * 0.5, past))
+
+
+## Há um morro naquela direção. Uma direção sozinha não conta: é um calombo, não um morro.
+func is_hill_toward(way: Vector2) -> bool:
+	var index: int = posmod(roundi(way.angle() / TAU * HILL_WAYS), HILL_WAYS)
+
+	if hills.is_empty() or hills[index] < HILL_RISE:
+		return false
+
+	return maxf(hills[index - 1], hills[(index + 1) % HILL_WAYS]) >= HILL_RISE
 
 
 static func _make_dungeon(index: int, boss: StringName, spot: Vector2) -> WildsPlace:

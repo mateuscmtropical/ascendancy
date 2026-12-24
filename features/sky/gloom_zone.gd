@@ -9,6 +9,8 @@ const FADE_SECONDS: float = 3.0
 ## Depois do DayNightCycle e da tempestade no mesmo quadro.
 const PRIORITY: int = 50
 const COVER_GLOBAL: StringName = &"storm_amount"
+## As plantas escurecem junto: a mata clara aparecia pelas janelas (gloom.gdshaderinc).
+const PLANTS_GLOBAL: StringName = &"gloom_amount"
 const CLOUDS: float = 1.0
 const LIGHT_COLOR: Color = Color(0.78, 0.82, 0.92)
 const LIGHT_ENERGY: float = 0.4
@@ -67,6 +69,8 @@ func _darken() -> void:
 	RenderingServer.global_shader_parameter_set(
 		COVER_GLOBAL, maxf(day_night.storm_amount, clouds * amount)
 	)
+
+	RenderingServer.global_shader_parameter_set(PLANTS_GLOBAL, amount)
 
 	if day_night.sun != null:
 		day_night.sun.light_color = day_night.sun.light_color.lerp(LIGHT_COLOR, amount)

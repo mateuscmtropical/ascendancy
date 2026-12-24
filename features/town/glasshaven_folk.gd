@@ -1,8 +1,8 @@
 class_name GlasshavenFolk
 extends PlaceCrew
 ## A gente da primeira rua de Glasshaven, cada um fazendo uma coisa: a padeira no balcão, o vidreiro
-## no forno, as sentinelas do portão, quem conversa no largo, quem sobe e desce a rua e a menina da
-## pipa na ponta quebrada do aqueduto. Quantos e onde: números do Claude.
+## no forno, as sentinelas do portão, a feira e as conversas do largo, quem sobe e desce a rua e a
+## menina da pipa na ponta quebrada do aqueduto. Quantos e onde: números do Claude.
 
 const TALK_TURN_SECONDS: float = 4.0
 const STEP_LOOK: Vector2 = Vector2(1.6, 3.0)
@@ -11,6 +11,7 @@ const MAN: PackedScene = preload("res://art/characters/villager_male.gltf")
 const WOMAN: PackedScene = preload("res://art/characters/villager_female.gltf")
 const GUARD: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const TRAVELLER: PackedScene = preload("res://art/characters/adventurer_female.gltf")
+const BARREL: PackedScene = preload("res://art/props/Barrel.gltf")
 ## body, lugar (leste, norte, altura), para onde olha (leste, norte), o que faz; opcionais: loja,
 ## fala (0 começa, 1 escuta), tamanho.
 const STANDING: Array[Dictionary] = [
@@ -70,13 +71,68 @@ const STANDING: Array[Dictionary] = [
 		"to": Vector2(11.2, 44.0),
 		"idle": &"ual1/Crouch_Idle",
 	},
+	# A feira do largo: quem vende atrás da banca, quem compra na frente.
+	{"body": WOMAN, "at": Vector3(-5.6, 87.0, 14.0), "to": Vector2(-5.4, 84.7), "turn": 0},
+	{"body": MAN, "at": Vector3(-5.4, 84.7, 14.0), "to": Vector2(-5.6, 87.0), "turn": 1},
+	{
+		"body": MAN,
+		"at": Vector3(2.46, 86.77, 14.0),
+		"to": Vector2(1.5, 83.0),
+		"idle": &"ual2/Idle_FoldArms",
+	},
+	{"body": WOMAN, "at": Vector3(-15.6, 79.4, 14.0), "to": Vector2(-13.1, 78.6), "turn": 0},
+	{"body": TRAVELLER, "at": Vector3(-13.1, 78.6, 14.0), "to": Vector2(-15.6, 79.4), "turn": 1},
+	{
+		"body": MAN,
+		"at": Vector3(-15.57, 72.41, 14.0),
+		"to": Vector2(-10.0, 71.4),
+		"idle": &"ual1/Sitting_Idle",
+	},
+	{"body": MAN, "at": Vector3(-5.2, 64.8, 14.0), "to": Vector2(-5.7, 67.2), "turn": 0},
+	{"body": WOMAN, "at": Vector3(-5.7, 67.2, 14.0), "to": Vector2(-5.2, 64.8), "turn": 1},
+	{
+		"body": WOMAN,
+		"at": Vector3(6.35, 70.85, 14.0),
+		"to": Vector2(0.0, 68.0),
+		"idle": &"ual2/Idle_FoldArms",
+	},
+	# A lavadeira no varal, o velho no banco do poço, quem descansa no largo e quem olha o vale.
+	{
+		"body": WOMAN,
+		"at": Vector3(-16.0, 30.3, 1.7),
+		"to": Vector2(-16.0, 34.0),
+		"idle": &"ual1/Crouch_Idle",
+	},
+	{
+		"body": MAN,
+		"at": Vector3(-13.56, 22.3, 1.7),
+		"to": Vector2(-5.0, 22.3),
+		"idle": &"ual1/Sitting_Idle",
+	},
+	{
+		"body": WOMAN,
+		"at": Vector3(-0.76, 79.76, 14.0),
+		"to": Vector2(2.0, 77.0),
+		"idle": &"ual1/Sitting_Talking",
+	},
+	{
+		"body": TRAVELLER,
+		"at": Vector3(40.6, 45.6, 8.0),
+		"to": Vector2(46.0, 51.0),
+		"idle": &"ual2/Idle_Rail",
+	},
 ]
-## Quem anda pela rua: de que ponto a que ponto dela (0 a 1), metros para a esquerda, passo.
+## Quem anda pela rua: de que ponto a que ponto dela (0 a 1), metros para a esquerda, passo;
+## opcional: a carga nas costas.
 const WALKERS: Array[Dictionary] = [
 	{"body": MAN, "from": 0.1, "to": 0.93, "side": 1.5, "speed": 1.2},
 	{"body": WOMAN, "from": 0.95, "to": 0.2, "side": 1.3, "speed": 1.05},
 	{"body": TRAVELLER, "from": 0.45, "to": 0.98, "side": -1.4, "speed": 1.35},
+	{"body": MAN, "from": 0.42, "to": 0.08, "side": -1.7, "speed": 1.0, "load": BARREL},
 ]
+## A pipa do aguadeiro: onde vai presa (o peito é para +Z) e o tamanho.
+const LOAD_AT: Vector3 = Vector3(0.0, 0.98, -0.32)
+const LOAD_SCALE: float = 0.55
 const DOUBLE_BACK: int = 2
 
 var street: Node3D
@@ -139,6 +195,18 @@ func _walk(crew: Node3D, walk: Dictionary) -> void:
 	villager.position = start
 	villager.ground = _ground_under.bind(villager)
 	crew.add_child(villager)
+
+	if walk.has("load"):
+		_load_up(villager, walk["load"])
+
+
+func _load_up(villager: Node3D, what: PackedScene) -> void:
+	var load_carried: Node3D = what.instantiate()
+
+	load_carried.name = "Load"
+	load_carried.position = LOAD_AT
+	load_carried.scale *= LOAD_SCALE
+	villager.add_child(load_carried)
 
 
 ## Ida pelo lado dele da rua e volta pelo mesmo caminho, no mundo.

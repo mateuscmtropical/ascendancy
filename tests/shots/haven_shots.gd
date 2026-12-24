@@ -6,11 +6,18 @@ extends Node3D
 ## planta (metros a partir do portão; em Westfold, do meio do elo, de frente para ele)
 ## [--models=<peça,peça> [--art=<pasta de art/>]] [--time-of-day=<0 a 1>]. Sem --models monta o
 ## lugar com o chão, a gente e as luzes, e --around=<x,norte> escolhe o meio do chão mostrado.
+## --place=camp ou fort mostra o acampamento ou o forte dos bandidos, com os bandos nas barracas e a
+## casa do líder, nos eixos dela (norte = para dentro); --open a deixa aberta e --camp=<0 a 4>
+## escolhe qual dos acampamentos. --span=<pedaços> é o lado do chão mostrado.
+## --contact liga a sombra de contato e --ssr o reflexo de tela.
 ## Imprime desenhos e triângulos de cada vista.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 const MODEL_PATH: String = "res://art/%s/%s.gltf"
 const SETTLE_FRAMES: int = 30
+const CAMP_BY_NAME: Dictionary[String, WildsPlace.Kind] = {
+	"camp": WildsPlace.Kind.CAMP, "fort": WildsPlace.Kind.STRONGHOLD
+}
 
 ## Os eixos da planta no mundo (sem o lugar montado, a origem).
 var _frame: Transform3D = Transform3D.IDENTITY
@@ -25,6 +32,9 @@ func _ready() -> void:
 	var folder: String = _argument("--art=", "glasshaven")
 
 	DisplayServer.window_set_position(OFFSCREEN_POSITION)
+	add_child(WorldCompositor.new($WorldEnvironment, $DayNight.sun))
+	ContactShadow.set_on("--contact" in OS.get_cmdline_user_args())
+	$WorldEnvironment.environment.ssr_enabled = "--ssr" in OS.get_cmdline_user_args()
 
 	for model in models:
 		add_child((load(MODEL_PATH % [folder, model]) as PackedScene).instantiate())
@@ -40,23 +50,27 @@ func _ready() -> void:
 ## O lugar inteiro, com gente, luzes e o chão do mundo em volta dele.
 func _build_place() -> void:
 	var around: PackedFloat64Array = _argument("--around=", "0,60").split_floats(",")
-	var is_farm: bool = _argument("--place=", "") == "westfold"
+	var wanted: String = _argument("--place=", "")
 	var smoke: ChimneySmoke = ChimneySmoke.new()
+	var span: int = int(_argument("--span=", "6"))
 
 	WildsFarGrass.open_world(Wilds.DEFAULT_SEED, _terrain.clearing)
 
-	if is_farm:
+	if wanted == "westfold":
 		_raise_farm()
+	elif wanted in CAMP_BY_NAME:
+		_raise_camp(CAMP_BY_NAME[wanted])
 	else:
 		_raise_street()
 
 	_camera.position = _frame.origin
 
-	for index in 36:
+	for index in span * span:
 		@warning_ignore("integer_division")
 		var chunk: Vector2i = (
 			WildsChunk.coords_of(_frame.origin.x + around[0], _frame.origin.z - around[1])
-			+ Vector2i(index % 6 - 3, index / 6 - 3)
+			+ Vector2i(index % span, index / span)
+			- Vector2i.ONE * (span / 2)
 		)
 		var view: WildsChunkView = WildsChunkView.build(WildsChunkBuilder.build(_terrain, chunk))
 
@@ -86,6 +100,37 @@ func _raise_farm() -> void:
 	for pen in farm.beast_pens(_terrain.height_at):
 		for index in pen.spots.size():
 			_stand_beast(pen, index)
+
+
+## Os bandos parados onde nascem, cada um virado para a fogueira.
+func _raise_camp(kind: WildsPlace.Kind) -> void:
+	var camps: Array[WildsPlace] = CampBands.camps_among(_terrain.clearing.pads.places).filter(
+		func(place: WildsPlace) -> bool: return place.kind == kind
+	)
+	var camp: WildsPlace = camps[int(_argument("--camp=", "0"))]
+	var house: CampHouse = CampHouse.make(camp, _terrain.height_at)
+
+	_frame = house.transform
+	add_child(house)
+
+	if "--open" in OS.get_cmdline_user_args():
+		for leaf in house._leaves:
+			leaf.rotation_degrees.y = CampHouse.OPEN_DEGREES * leaf.get_meta(&"side")
+
+	for band in CampBands.bands_of(camp):
+		for index in band.headcount:
+			var man: Creature = Creature.new()
+			var is_chief: bool = band.has_leader and index == 0
+			var at: Vector2 = (
+				Vector2(band.spot.x, band.spot.z)
+				+ Vector2.from_angle(TAU * index / band.headcount) * band.spread
+			)
+
+			man.species = Creature.Species.BANDIT_CHIEF if is_chief else band.species
+			man.ground = _terrain.height_at
+			man.position = Vector3(at.x, _terrain.height_at(at.x, at.y), at.y)
+			man.rotation.y = WildsPlaceSink.yaw_toward(camp.center - at) + PI
+			add_child(man)
 
 
 func _stand_beast(pen: CreaturePen, index: int) -> void:

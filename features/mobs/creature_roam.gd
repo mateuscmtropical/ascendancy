@@ -85,6 +85,32 @@ static func notice(creature: Creature) -> void:
 	creature._body.notice(Creature.NOTICE_SECONDS)
 
 
+## Hora de largar a caça: sem presa, longe demais de casa, a presa dentro dos muros da vila ou
+## caída; e a armadura da masmorra, quando perde o herói de vista.
+static func gives_up(delta: float, creature: Creature) -> bool:
+	var prey: Node3D = creature.prey
+
+	if prey == null or PlayerCombat.is_at_peace(prey) or PlayerCombat.is_fallen(prey):
+		return true
+
+	if creature._flat(creature.global_position - creature.home).length() > Creature.LEASH_DISTANCE:
+		return true
+
+	return creature.tactics != null and creature.tactics.has_lost(delta, creature)
+
+
+## Quem do bando acorda com o golpe em struck: todos; na masmorra o bando é da sala inteira, e só
+## os de perto (ArmorTactics.ALARM_RANGE). member pode já ter saído do jogo.
+static func hears(member: Variant, struck: Creature) -> bool:
+	if not is_instance_valid(member) or member.vitals.is_dead():
+		return false
+
+	return (
+		struck.tactics == null
+		or (member.global_position.distance_to(struck.global_position) <= ArmorTactics.ALARM_RANGE)
+	)
+
+
 static func flee(delta: float, creature: Creature) -> void:
 	var away: Vector3 = (
 		creature._flat(creature.global_position - creature.prey.global_position)

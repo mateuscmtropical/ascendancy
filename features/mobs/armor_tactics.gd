@@ -30,6 +30,13 @@ const STOREY: float = 2.4
 const EYE_HEIGHT: float = 1.6
 const CHEST_HEIGHT: float = 1.1
 
+## Sem ver o herói por LOSE_SECONDS (STOREY_SECONDS se ele mudou de andar), larga a caça e volta ao
+## posto, como em Dark Souls 3. Um golpe acorda quem do bando estiver a ALARM_RANGE. Números do
+## Claude, o dono não escolheu.
+const LOSE_SECONDS: float = 5.0
+const STOREY_SECONDS: float = 1.0
+const ALARM_RANGE: float = 14.0
+
 ## O assassino: raio e velocidade da volta agachada; o quanto as costas do herói contam como costas
 ## (cosseno); o máximo que espera por elas; e o recuo depois do golpe. Números do Claude.
 const STALK_RADIUS: float = 4.5
@@ -57,6 +64,8 @@ var is_silent: bool = false
 ## Em que pose ela espera (LivingArmorModel.REST_CLIPS).
 var rest_pose: String = ""
 
+## Quanto da espera por quem ela não vê já correu (0 a 1).
+var _lost_share: float = 0.0
 var _patience: float = PATIENCE_SECONDS
 var _retreat: float = 0.0
 var _is_dashing: bool = false
@@ -117,6 +126,26 @@ static func sees(creature: Creature) -> bool:
 	)
 
 	return creature.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+## Correu o tempo sem ver a presa: a caça acaba, e a cura dela também.
+func has_lost(delta: float, creature: Creature) -> bool:
+	var rise: float = absf(creature.prey.global_position.y - creature.global_position.y)
+
+	if sees(creature):
+		_lost_share = 0.0
+
+		return false
+
+	_lost_share += delta / (STOREY_SECONDS if rise > STOREY else LOSE_SECONDS)
+
+	if _lost_share < 1.0:
+		return false
+
+	_lost_share = 0.0
+	stop_mending()
+
+	return true
 
 
 ## A frente do corpo do herói: a do modelo, que vira com o passo e a mira.
@@ -246,18 +275,17 @@ func stop_mending() -> void:
 
 ## A companheira viva mais ferida do bando, ao alcance.
 func _find_patient(creature: Creature) -> bool:
-	var hurt: Array = creature.group.filter(_is_in_need.bind(creature))
+	var least: float = 1.0
 
-	if hurt.is_empty():
-		return false
+	_patient = null
 
-	hurt.sort_custom(
-		func(one: Creature, other: Creature) -> bool:
-			return one.vitals.share(Vitals.Pool.HEALTH) < other.vitals.share(Vitals.Pool.HEALTH)
-	)
-	_patient = hurt[0]
+	# Roda a cada quadro: sem lista nova.
+	for member in creature.group:
+		if _is_in_need(member, creature) and member.vitals.share(Vitals.Pool.HEALTH) < least:
+			least = member.vitals.share(Vitals.Pool.HEALTH)
+			_patient = member
 
-	return true
+	return _patient != null
 
 
 static func _is_in_need(member: Variant, mage: Creature) -> bool:

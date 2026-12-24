@@ -43,6 +43,7 @@ var streamer: WildsStreamer
 ## muros); null no modo só mundo gerado.
 var clearing: WildsClearing
 var world_seed: int = 0
+var treads: WildsGrassTreads = WildsGrassTreads.new()
 ## Onde cada flor nasce (feito no _ready com a semente).
 var fields: WildsFlowerFields
 
@@ -70,6 +71,7 @@ func _ready() -> void:
 	_blades = WildsGrassMesh.blades_mesh()
 	_wheat = WheatTufts.mesh()
 	fields = WildsFlowerFields.new(world_seed)
+	treads.changed.connect(_grow_again)
 
 
 func _process(_delta: float) -> void:
@@ -224,6 +226,16 @@ func _refresh_materials() -> void:
 			part.material_override = material
 
 
+## Os ladrilhos que o chão pisado toca são refeitos (o velho fica até o novo entrar).
+func _grow_again(patch: Vector3) -> void:
+	_plant_grown_tile()
+	_has_pending = true
+
+	for coords: Vector2i in _tile_is_near.keys():
+		if WildsGrassTreads.touches(patch, coords):
+			_tile_is_near.erase(coords)
+
+
 ## O material do primeiro chão de cratera que toca o ladrilho, ou o comum.
 # ponytail: um ladrilho entre dois chões de cratera (raro: eles se juntam quando se encostam) só lê
 # o primeiro; resolver passando dois retângulos ao shader se aparecer.
@@ -374,6 +386,7 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 		"heights": heights,
 		"accepts": accepts,
 		"colors": colors,
+		"trodden": treads.on_tile(tile_of(corner.x, corner.y)),
 		"wheat": WheatTufts.samples_in(corner, clearing, floor_index),
 	}
 
@@ -427,6 +440,7 @@ func _tuft_buffer(
 	var accepts: PackedByteArray = samples["accepts"]
 	var road_map: WildsRoadMap = WildsRoadside.map_near(clearing, corner)
 	var lawn: Rect2 = WildsRoadside.lawn_near(clearing, corner)
+	var trodden: PackedVector3Array = samples["trodden"]
 	var written: int = 0
 
 	buffer.resize(per_side * per_side * stride)
@@ -456,8 +470,8 @@ func _tuft_buffer(
 
 			height *= WildsRoadside.tuft_height(road_spot, draw)
 
-		if lawn.has_point(corner + spot):
-			height *= WildsRoadside.LAWN_HEIGHT
+		height *= WildsRoadside.LAWN_HEIGHT if lawn.has_point(corner + spot) else 1.0
+		height *= WildsGrassTreads.height_at(trodden, corner + spot, draw)
 
 		var wheat: Vector2 = WheatTufts.at(samples["wheat"], grid, height / tuft_scale)
 
@@ -472,7 +486,7 @@ func _tuft_buffer(
 		buffer[offset + 0] = tuft_scale
 		buffer[offset + 3] = spot.x
 		buffer[offset + 5] = height
-		buffer[offset + 7] = _height_in_tile(heights, grid)
+		buffer[offset + 7] = WildsGrassMesh.height_in_tile(heights, grid)
 		buffer[offset + 10] = tuft_scale
 		buffer[offset + 11] = spot.y
 		buffer[offset + 12] = variety.x
@@ -484,15 +498,3 @@ func _tuft_buffer(
 	buffer.resize(written * stride)
 
 	return buffer
-
-
-func _height_in_tile(heights: PackedFloat32Array, grid: Vector2) -> float:
-	var cell: Vector2i = Vector2i(grid.floor()).clampi(0, CELLS_PER_TILE - 1)
-	var share: Vector2 = (grid - Vector2(cell)).clampf(0.0, 1.0)
-	var first: int = cell.y * SAMPLES_PER_TILE + cell.x
-	var near_row: float = lerpf(heights[first], heights[first + 1], share.x)
-	var far_row: float = lerpf(
-		heights[first + SAMPLES_PER_TILE], heights[first + SAMPLES_PER_TILE + 1], share.x
-	)
-
-	return lerpf(near_row, far_row, share.y)
