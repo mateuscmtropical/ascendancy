@@ -137,7 +137,7 @@ func test_the_towers_lead_from_the_square_to_the_bells() -> void:
 	var walk: Array[Vector3] = []
 
 	for x in range(-45, 45):
-		walk.append(Vector3(x, 34.0, -2.7 if absi(x) < 20 else -1.9))
+		walk.append(Vector3(x, 34.0, -1.9 if absi(x) in range(20, 36) else -2.7))
 
 	for x in range(-46, 46):
 		walk.append(Vector3(x, 90.0, -10.6))

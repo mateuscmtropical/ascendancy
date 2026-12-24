@@ -228,7 +228,7 @@ func _hold_roadside(side: float, z: float) -> void:
 	var away: float = HOLD_AT if is_above else LEAN_AT
 	var place: Vector3 = Vector3(road.x + side * away, maxf(level, road.y) - AnchorGround.LEVEL, z)
 
-	_raise("terrace", place, -90.0 * side if is_above else 90.0 * side)
+	_raise("terrace" if is_above else "verge", place, -90.0 * side if is_above else 90.0 * side)
 
 
 ## A altura do patamar naquele ponto; NAN fora deles.

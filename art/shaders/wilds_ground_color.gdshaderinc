@@ -478,7 +478,8 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 	float warp = texture(detail_noise, at * vec2(0.031, 0.022)).r - 0.5;
 	float layer = texture(detail_noise, vec2(at.x * 0.0035, at.y * 0.03 + warp * 0.12)).r;
 	float moss_noise = texture(detail_noise, at * 0.045 + vec2(0.71, 0.33)).r;
-	vec2 bent = at + vec2(warp * 5.0, warp * 3.0);
+	vec2 bent = at + vec2(warp * 2.4, warp * 1.5);
+	float grain = texture(detail_noise, at * vec2(0.37, 0.26)).r;
 	vec4 slab = cliff_plate(bent * vec2(0.27, 0.15));
 	vec4 chip = cliff_plate(bent * vec2(0.83, 0.52) + 11.0);
 	float chip_share = 1.0 - smoothstep(30.0, 85.0, camera_distance);
@@ -491,7 +492,7 @@ vec3 cliff_color(vec3 point, vec3 up, vec3 meadow, float camera_distance, out ve
 	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.05, 0.95, tone));
 
 	color *= mix(vec3(1.06, 1.0, 0.9), vec3(0.86, 0.92, 1.0), smoothstep(0.35, 0.65, layer));
-	color *= 1.0 + 0.13 * tilt.y;
+	color *= (1.0 + 0.13 * tilt.y) * mix(1.0, 0.84 + 0.32 * grain, chip_share);
 	color = mix(color, meadow * 0.85, moss * 0.75);
 	color = mix(color, cliff_crack_color, max(crack * 0.62, hairline * 0.36));
 	lean = (is_facing_x ? vec3(0.0, tilt.y * 0.8, tilt.x) : vec3(tilt.x, tilt.y * 0.8, 0.0)) * cliff_relief;

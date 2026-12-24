@@ -39,11 +39,11 @@ const ROAD_HELD: Vector2 = Vector2(7.6, 2.6)
 const ROAD_FADE: float = 14.0
 
 ## Os patamares e a praça: retângulo (x, z), altura e a largura da encosta em volta.
-const LOW_LEFT: Rect2 = Rect2(-46.0, 84.0, 37.0, 54.0)
-const LOW_RIGHT: Rect2 = Rect2(9.0, 88.0, 26.0, 52.0)
-const HIGH_LEFT: Rect2 = Rect2(-42.0, 32.0, 33.0, 48.0)
-const HIGH_RIGHT: Rect2 = Rect2(9.0, 34.0, 32.0, 50.0)
-const SQUARE: Rect2 = Rect2(-46.0, -20.0, 92.0, 48.0)
+const LOW_LEFT: Rect2 = Rect2(-46.0, 78.0, 37.0, 60.0)
+const LOW_RIGHT: Rect2 = Rect2(9.0, 82.0, 26.0, 58.0)
+const HIGH_LEFT: Rect2 = Rect2(-42.0, 28.0, 33.0, 52.0)
+const HIGH_RIGHT: Rect2 = Rect2(9.0, 28.0, 32.0, 56.0)
+const SQUARE: Rect2 = Rect2(-46.0, -20.0, 92.0, 50.0)
 const FOOT: Rect2 = Rect2(-62.0, -19.0, 124.0, 21.0)
 const PADS: Array[Array] = [
 	[LOW_LEFT, 79.0, 7.0],
@@ -68,6 +68,18 @@ const RUGGED_FREQUENCY: float = 1.0 / 34.0
 const LIFT: float = 9.0
 const TREAD: float = 0.48
 const LIFT_WANDER: float = 0.9
+## Os terreiros de terra batida dos patamares: a feira, a ferraria e as varandas da direita.
+const YARDS: Array[Rect2] = [
+	Rect2(-26.0, 101.0, 18.0, 15.0),
+	Rect2(-14.0, 116.0, 6.0, 20.0),
+	Rect2(-26.0, 32.0, 17.0, 19.0),
+	Rect2(-13.0, 51.0, 5.0, 26.0),
+	Rect2(8.0, 92.0, 18.0, 11.0),
+	Rect2(8.0, 103.0, 6.0, 34.0),
+	Rect2(8.0, 34.0, 18.0, 14.0),
+	Rect2(8.0, 48.0, 6.0, 33.0),
+]
+const YARD_EDGE: float = 2.6
 ## Onde há degraus (meia largura, z) e em quantos metros eles entram.
 const LEDGES: Rect2 = Rect2(-112.0, 8.0, 224.0, 212.0)
 const LEDGES_FADE: float = 24.0
@@ -153,6 +165,11 @@ static func path_share(x: float, z: float) -> float:
 		var beside: float = absf(spot.x - road_at(spot.y).x)
 
 		share = maxf(share, 1.0 - smoothstep(9.2, 11.5, beside))
+
+	for yard in YARDS:
+		var away: float = WildsPlace.distance_to_rect(yard, spot.x, spot.y)
+
+		share = maxf(share, 1.0 - smoothstep(0.0, YARD_EDGE, away))
 
 	return share
 
