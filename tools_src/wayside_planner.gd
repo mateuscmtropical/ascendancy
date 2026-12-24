@@ -200,12 +200,15 @@ func _is_free(all: Array[Stretch], spot: Vector2, room: float) -> bool:
 		):
 			return false
 
-	return _terrain.clearing.pads.places.all(
-		func(place: WildsPlace) -> bool:
-			return place.distance_to_core(spot.x, spot.y) > CLEAR_OF_PLACES
-	) and LinkTowers.SPOTS.all(
-		func(tower: Vector3) -> bool:
-			return spot.distance_to(Vector2(tower.x, tower.z)) > CLEAR_OF_PLACES
+	return (
+		_terrain.clearing.pads.places.all(
+			func(place: WildsPlace) -> bool:
+				return place.distance_to_core(spot.x, spot.y) > CLEAR_OF_PLACES
+		)
+		and LinkTowers.SPOTS.all(
+			func(tower: Vector3) -> bool:
+				return spot.distance_to(Vector2(tower.x, tower.z)) > CLEAR_OF_PLACES
+		)
 	)
 
 
