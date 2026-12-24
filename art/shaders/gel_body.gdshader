@@ -6,9 +6,9 @@ shader_type spatial;
 render_mode blend_mix, depth_prepass_alpha, cull_back, diffuse_burley, specular_schlick_ggx;
 
 uniform sampler2D skin : source_color, filter_linear_mipmap, repeat_enable;
-uniform sampler2D noise : hint_default_gray, filter_linear_mipmap, repeat_enable;
-uniform vec3 deep : source_color = vec3(0.02, 0.16, 0.06);
-uniform vec3 thin : source_color = vec3(0.5, 1.0, 0.32);
+uniform sampler2D noise : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec3 deep : source_color = vec3(0.015, 0.2, 0.05);
+uniform vec3 thin : source_color = vec3(0.34, 0.95, 0.24);
 uniform float body_height = 2.0;
 
 varying vec3 spot;
@@ -28,7 +28,7 @@ float cloud(vec3 at, vec3 way) {
 }
 
 float shine(vec3 mirrored, vec3 lamp, float width) {
-	return smoothstep(1.0 - width, 1.0 - width * 0.35, dot(mirrored, normalize(lamp)));
+	return smoothstep(1.0 - width, 1.0 - width * 0.1, dot(mirrored, normalize(lamp)));
 }
 
 void fragment() {
@@ -40,8 +40,8 @@ void fragment() {
 	float facing = clamp(dot(normalize(NORMAL + (run - 0.5) * 0.35), VIEW), 0.0, 1.0);
 	float edge = pow(1.0 - facing, 1.7);
 	float bubble = smoothstep(0.66, 0.74, froth) * facing;
-	vec3 mirrored = reflect(-VIEW, normalize(NORMAL + vec3(run - 0.5, froth - 0.5, 0.0) * 0.22));
-	float wet = shine(mirrored, vec3(-0.45, 0.75, 0.5), 0.16) * 0.75
+	vec3 mirrored = reflect(-VIEW, normalize(NORMAL + vec3(run - 0.5, froth - 0.5, 0.0) * 0.12));
+	float wet = shine(mirrored, vec3(-0.45, 0.75, 0.5), 0.13) * 0.8
 		+ shine(mirrored, vec3(0.6, 0.55, 0.45), 0.07) * 0.5;
 	vec3 flesh = texture(skin, UV).rgb;
 
@@ -49,6 +49,6 @@ void fragment() {
 	ROUGHNESS = 0.08 + 0.18 * froth;
 	SPECULAR = 0.8;
 	// Light that went in and comes out at the thin parts.
-	EMISSION = thin * (edge * 0.28 + bubble * 0.1) + flesh * 0.05 + vec3(0.9, 1.0, 0.85) * wet * 0.55;
-	ALPHA = clamp(mix(0.95, 0.62, edge) + wet * 0.3, 0.0, 1.0);
+	EMISSION = thin * (edge * 0.28 + bubble * 0.1) + flesh * 0.1 + vec3(0.9, 1.0, 0.85) * wet * 0.4;
+	ALPHA = clamp(mix(0.97, 0.76, edge) + wet * 0.2, 0.0, 1.0);
 }

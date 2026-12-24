@@ -6,10 +6,10 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
 
 uniform vec3 color : source_color = vec3(1.0, 0.72, 0.42);
-uniform float strength = 0.9;
-uniform float sharpness = 2.6;
+uniform float strength = 0.4;
+uniform float sharpness = 3.6;
 // The even part, so that the front of the body also comes off the wall a little.
-uniform float fill = 0.05;
+uniform float fill = 0.006;
 
 void fragment() {
 	vec3 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
