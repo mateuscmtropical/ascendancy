@@ -31,10 +31,10 @@ PINE_MATERIAL = "Leaves_Pine"
 GREEN, OLIVE, EMERALD = (0.58, 0.76, 0.25), (0.7, 0.78, 0.24), (0.43, 0.72, 0.32)
 MODELS = {
     NATURE / "CommonTree_1.gltf": (GREEN, 760, 9, 0.62),
-    NATURE / "CommonTree_2.gltf": (OLIVE, 700, 8, 0.62),
-    NATURE / "CommonTree_3.gltf": (EMERALD, 740, 10, 0.64),
-    NATURE / "CommonTree_4.gltf": (GREEN, 640, 6, 0.64),
-    NATURE / "CommonTree_5.gltf": (OLIVE, 680, 8, 0.62),
+    NATURE / "CommonTree_2.gltf": (OLIVE, 760, 8, 0.62),
+    NATURE / "CommonTree_3.gltf": (EMERALD, 860, 10, 0.64),
+    NATURE / "CommonTree_4.gltf": (GREEN, 980, 6, 0.64),
+    NATURE / "CommonTree_5.gltf": (OLIVE, 820, 8, 0.62),
     NATURE / "Bush_Common.gltf": (EMERALD, 230, 5, 0.66),
     NATURE / "Bush_Common_Flowers.gltf": (GREEN, 230, 5, 0.66),
     WILDS / "berry_bush.gltf": (EMERALD, 260, 0, 0.62),
@@ -50,6 +50,13 @@ MODELS = {
     TOWN / "tier_tree_2.gltf": (GREEN, 1100, 0, 0.44),
     TOWN / "tree_bloom_1.gltf": ((1.0, 0.72, 0.8), 860, 0, 0.54),
     TOWN / "tree_bloom_2.gltf": ((1.0, 0.78, 0.86), 760, 0, 0.54),
+}
+# Clumps that the first drawing of a tree did not have: bare branches and thin waists. (x, y, z), reach.
+ADDED_CLUMPS = {
+    "CommonTree_2": [((1.5, 4.0, -0.3), 0.85)],
+    "CommonTree_3": [((0.3, 6.1, 0.5), 1.0), ((0.2, 5.3, -0.9), 0.95)],
+    "CommonTree_4": [((1.0, 5.6, 0.6), 1.1), ((-1.35, 6.0, -0.5), 1.05), ((-0.6, 5.3, 1.05), 0.9), ((0.9, 6.5, -0.8), 1.0), ((-0.1, 6.7, 1.0), 1.0)],
+    "CommonTree_5": [((0.95, 3.9, -0.6), 0.8), ((0.9, 3.4, 0.7), 0.75)],
 }
 PINES = {
     NATURE / "Pine_1.gltf": ((0.34, 0.6, 0.3), 15, 2.2, 1.2),
@@ -288,6 +295,10 @@ def clumps_of(model, count, rng):
         elif model.material_of(primitive) in CARD_MATERIALS:
             centers += [part.mean(0) for part in pieces_of(points, faces)]
     if clumps:
+        for spot, reach in ADDED_CLUMPS.get(model.path.stem, []):
+            # A grown model already has them.
+            if all(np.linalg.norm(center - spot) > 0.35 for center, _ in clumps):
+                clumps.append((np.array(spot), np.full(3, reach)))
         return clumps
     return clumps_from_cards(np.array(centers), count, rng)
 
