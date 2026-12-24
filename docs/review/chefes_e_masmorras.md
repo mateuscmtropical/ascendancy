@@ -203,3 +203,16 @@ O carrapato de casco (`features/mobs/shelltick_tactics.gd`) espera no teto do aq
 templo. Estala, mostra o anel e cai 0,6 s depois. Nas costas do herói bebe 1,8% da vida por gole, nunca
 mata, e a rolada o arranca e o deixa tonto. Cheio, fica lento e o golpe dói três vezes mais. Falta:
 debaixo da Old Barrow, no gado, e o lobo que o sangue atrai.
+
+### Goblin Carter
+
+A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do
+caminho da Old Barrow, uma emboscada em cada duas vira ela. O carroceiro puxa pelo varal a 1,2 m/s,
+com três goblins em volta. Visto o herói (22 m), o bando vem e a carroça dispara a 3,6 m/s; quando só
+sobra metade do bando, a 5,9, mais que a corrida e menos que o disparo do herói.
+
+- **A escolha:** quebrar uma roda (60 de vida, bambeia mais a cada golpe) para a carroça e deixa o
+  carroceiro tonto por 1,6 s, mas com o bando inteiro de pé. Cuidar do bando primeiro é correr atrás.
+- **Perder:** depois de 150 m de fuga, com o herói a mais de 55 m, ela some e a carga vai junto.
+- **Ganhar:** vencidos todos, a carga dá 70 moedas e duas poções. Fica guardado como o pedágio.
+- Na frente dela o carroceiro atropela; o golpe passa pelo escudo e pela rolada como qualquer outro.
