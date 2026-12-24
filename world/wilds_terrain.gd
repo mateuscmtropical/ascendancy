@@ -294,6 +294,9 @@ func _settle_places() -> void:
 	clearing.pads.settle(places, _ground_without_lake)
 	_crags.spare(places)
 
+	if floor_index == 0:
+		_crags.spare_waysides()
+
 
 ## Cópia da clareira do andar (vazia, se não há vila) com os mesmos retângulos e estradas.
 static func _own_clearing(shared: WildsClearing) -> WildsClearing:
