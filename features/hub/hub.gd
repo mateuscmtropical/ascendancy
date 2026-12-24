@@ -259,7 +259,8 @@ func _open_quests() -> void:
 
 ## Quem está no campo role de data: um morador da vila ou, com "aboard", alguém da feira da Old
 ## Barrow, com "farm", da fazenda de Westfold (nulo no mundo que não tem a estrada dela) e, com
-## "spire", de Spirewick; com "post", o capitão do posto do norte.
+## "spire", de Spirewick; com "post", o capitão do posto do norte; com "well", a zeladora do
+## chafariz de Eastwater, e com "gate", o carreteiro parado na porta dela.
 func _someone(data: Dictionary, role: String) -> Node3D:
 	var crowd: Node3D = _townsfolk
 
@@ -271,6 +272,10 @@ func _someone(data: Dictionary, role: String) -> Node3D:
 		crowd = _world.spirewick
 	elif data.has("post"):
 		crowd = _world.north_post
+	elif data.has("well"):
+		crowd = _world.eastwater
+	elif data.has("gate"):
+		crowd = _world.carter
 
 	return null if crowd == null else crowd.get_node_or_null(String(data[role]))
 

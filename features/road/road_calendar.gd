@@ -27,6 +27,8 @@ const PAID: StringName = &"paid"
 const BEATEN: StringName = &"beaten"
 const TAKEN: StringName = &"taken"
 const LOST: StringName = &"lost"
+## Vencidos tantos pedágios, ninguém mais cobra nas estradas do andar (missão The Toll).
+const TOLLS_TO_BREAK: int = 2
 
 
 ## Um encontro marcado.
@@ -46,6 +48,8 @@ class Meeting:
 var ground: RoadGround
 ## Encontro -> o que o jogador fez dele.
 var outcomes: Dictionary[String, StringName] = {}
+## Pedágios vencidos na luta, em todas as sessões.
+var tolls_beaten: int = 0
 ## Segundos de estrada vividos antes desta sessão, em dias inteiros (RoadLedger).
 var days_before: float = 0.0
 
@@ -101,6 +105,10 @@ func meeting(stretch: int, shift: int) -> Meeting:
 		_meetings[id] = _place(stretch, shift)
 
 	return _meetings[id]
+
+
+func are_tolls_broken() -> bool:
+	return tolls_beaten >= TOLLS_TO_BREAK
 
 
 func outcome_of(met: Meeting) -> StringName:
