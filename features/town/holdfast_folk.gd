@@ -72,7 +72,7 @@ const ROUNDS: Array[Array] = [
 	],
 	[
 		Vector2(-4.0, -55.0),
-		Vector2(-34.0, -46.0),
+		Vector2(-36.0, -50.0),
 		Vector2(-54.0, -20.0),
 		Vector2(-57.0, 12.0),
 		Vector2(-44.0, 40.0),

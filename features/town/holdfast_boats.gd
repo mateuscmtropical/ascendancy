@@ -1,7 +1,7 @@
 class_name HoldfastBoats
 extends Node3D
-## Os barcos a vela da lagoa de Holdfast: dois dão voltas entre as ilhotas, devagar, com quem governa
-## sentado à popa, e um espera no píer. A origem é o pé da árvore. Números do Claude.
+## Os barcos a vela da lagoa de Holdfast: dois dão voltas entre as ilhotas, devagar, com quem
+## governa sentado à popa, e um espera no píer. A origem é o pé da árvore. Números do Claude.
 
 ## A volta, em x e z a partir da árvore; os barcos andam nela sempre no mesmo sentido.
 const ROUND: Array[Vector2] = [

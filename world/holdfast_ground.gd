@@ -73,7 +73,7 @@ const BACK_TOP: float = 36.0
 const RUGGED: float = 1.7
 const RUGGED_FREQUENCY: float = 1.0 / 46.0
 ## Os caminhos de terra: da estrada à praça, a volta da vila, a descida ao píer e o outro lado.
-const PATHS: Array[PackedVector2Array] = [
+const PATHS: Array[Array] = [
 	[
 		Vector2(-34.0, -158.0),
 		Vector2(-46.0, -132.0),
@@ -88,7 +88,7 @@ const PATHS: Array[PackedVector2Array] = [
 		Vector2(54.0, -22.0),
 		Vector2(34.0, -46.0),
 		Vector2(0.0, -57.0),
-		Vector2(-34.0, -46.0),
+		Vector2(-36.0, -50.0),
 		Vector2(-54.0, -20.0),
 		Vector2(-57.0, 12.0),
 		Vector2(-44.0, 40.0),
@@ -117,6 +117,8 @@ const PATH_EDGE: float = 1.5
 const SQUARE: Vector2 = Vector2(0.0, -53.0)
 const SQUARE_RADIUS: float = 11.0
 
+## PATHS pronto para as contas: numa constante, uma lista empacotada saía com lixo dentro.
+static var paths: Array[PackedVector2Array] = _packed()
 static var _rugged: FastNoiseLite = _make_rugged()
 
 
@@ -202,7 +204,7 @@ static func path_share(x: float, z: float) -> float:
 		1.0 - smoothstep(SQUARE_RADIUS - 2.0, SQUARE_RADIUS + 1.5, spot.distance_to(SQUARE))
 	)
 
-	for path in PATHS:
+	for path in paths:
 		var away: float = INF
 
 		for step in path.size() - 1:
@@ -339,3 +341,12 @@ static func _make_rugged() -> FastNoiseLite:
 	noise.fractal_octaves = 2
 
 	return noise
+
+
+static func _packed() -> Array[PackedVector2Array]:
+	var found: Array[PackedVector2Array] = []
+
+	for path in PATHS:
+		found.append(PackedVector2Array(path))
+
+	return found

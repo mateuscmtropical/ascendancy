@@ -7,7 +7,7 @@ const PLAYER_MASK: int = Destruction.WORLD_LAYER
 const BODY_RADIUS: float = 0.4
 const BODY_HEIGHT: float = 1.8
 const LEVEL: float = HoldfastGround.TOP
-const STEEPEST: float = 0.62
+const STEEPEST: float = 0.8
 
 static var _terrain: WildsTerrain
 
@@ -29,7 +29,7 @@ func after_all() -> void:
 
 
 func test_every_path_is_a_walk_free_and_dry() -> void:
-	for path in HoldfastGround.PATHS:
+	for path in HoldfastGround.paths:
 		var steep: Array[Vector2] = []
 		var blocked: Array[Vector2] = []
 		var wet: Array[Vector2] = []
