@@ -2177,15 +2177,12 @@ WORLD_SEED = 1  # semente do mundo da cidade inicial (eventos do céu); o servid
 
 
 def add_environment(scene: SceneWriter) -> None:
-    sky_shader = scene.external_id("Shader", "res://art/shaders/sky.gdshader")
+    sky_material = scene.external_id("Material", "res://art/materials/sky.tres")
     day_night_script = scene.external_id("Script", "res://features/sky/day_night_cycle.gd")
 
     scene.add_sub_resource(f'''
-[sub_resource type="ShaderMaterial" id="sky_material"]
-shader = ExtResource("{sky_shader}")''')
-    scene.add_sub_resource('''
 [sub_resource type="Sky" id="sky"]
-sky_material = SubResource("sky_material")
+sky_material = ExtResource("{sky_material}")
 process_mode = 2
 radiance_size = 2''')
     scene.add_sub_resource('''

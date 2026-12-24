@@ -104,6 +104,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 		streamer.terrain.rivers, floor_index, player, scars.height_at, _caster().explosion_spell
 	)
 	_add(water, "Water")
+	_open_far_lake(streamer.terrain.great_lake)
 	_caster().dragon_spell.blasted.connect(water.shock_at)
 	storm.listen_to(_caster().explosion_spell)
 	storm.listen_to(_caster().dragon_spell)
@@ -330,6 +331,16 @@ func _open_plants(world_seed: int) -> void:
 	_add(grass, "Grass")
 	_add(clutter, "NearClutter")
 	_add(far_trees, "FarTrees")
+
+
+func _open_far_lake(lake: WildsGreatLake) -> void:
+	if lake == null:
+		return
+
+	var far_lake: FarLake = FarLake.new(lake)
+
+	far_lake.horizon = horizon
+	_add(far_lake, "FarLake")
 
 
 func _add(part: Node, part_name: String) -> void:

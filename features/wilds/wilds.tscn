@@ -1,7 +1,7 @@
 [gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://features/wilds/wilds.gd" id="1_wilds"]
-[ext_resource type="Shader" path="res://art/shaders/sky.gdshader" id="2_sky"]
+[ext_resource type="Material" path="res://art/materials/sky.tres" id="2_sky"]
 [ext_resource type="Script" path="res://features/sky/day_night_cycle.gd" id="3_day"]
 [ext_resource type="Script" path="res://features/wilds/wilds_streamer.gd" id="4_streamer"]
 [ext_resource type="Script" path="res://features/wilds/wilds_horizon.gd" id="5_horizon"]
@@ -9,11 +9,8 @@
 [ext_resource type="PackedScene" path="res://features/hub/fps_counter.tscn" id="7_fps"]
 [ext_resource type="PackedScene" path="res://features/ui/settings_menu.tscn" id="8_settings"]
 
-[sub_resource type="ShaderMaterial" id="sky_material"]
-shader = ExtResource("2_sky")
-
 [sub_resource type="Sky" id="sky"]
-sky_material = SubResource("sky_material")
+sky_material = ExtResource("2_sky")
 process_mode = 2
 radiance_size = 2
 
