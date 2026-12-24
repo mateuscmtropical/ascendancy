@@ -9,6 +9,7 @@ extends Node3D
 ## embaixo (bicho, cerca, herói); pancada nela não tira pedaço, mas ela arregala o olho e geme.
 
 ## Uma pata pousou aqui.
+signal answered
 signal stepped(sole: Vector3)
 
 const ROAD_NAME: String = "Barrow Road"
@@ -32,6 +33,7 @@ const GROAN: AudioStream = preload("res://art/audio/creatures/cow_moo.tres")
 const GROAN_PITCH: float = 0.3
 const GROAN_GAP_SECONDS: float = 6.0
 const GROAN_MIN_ENERGY: float = 15.0
+const ANSWER_FROM: float = 90.0
 ## A caixa em cima do casco que conta como "a bordo", no tronco.
 const ABOARD: AABB = AABB(Vector3(-7.0, 8.6, -20.0), Vector3(14.0, 16.0, 32.0))
 
@@ -236,6 +238,24 @@ func feel_blow(energy: float) -> void:
 	groan = Destruction.play_sound_at(GROAN, body.head().global_position, STEP_ENERGY * 2.0, self)
 	groan.pitch_scale = GROAN_PITCH
 	groan.unit_size = 30.0
+
+
+## De noite ela responde ao elo tocado no Grande Lago (LinkClimb). De tão longe não se ouviria: o som
+## sai do lado em que ela está, perto o bastante do jogador.
+func answer() -> void:
+	var toward: Vector3
+	var call: AudioStreamPlayer3D
+
+	if listener == null or not _is_night():
+		return
+
+	toward = body.head().global_position - listener.global_position
+	call = Destruction.play_sound_at(
+		GROAN, listener.global_position + toward.limit_length(ANSWER_FROM), STEP_ENERGY * 2.0, self
+	)
+	call.pitch_scale = GROAN_PITCH
+	call.unit_size = 45.0
+	answered.emit()
 
 
 func _away() -> float:

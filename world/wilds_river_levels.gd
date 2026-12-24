@@ -10,6 +10,8 @@ const MOUTH_DEPTH: float = 2.4
 const WATER_FILL: float = 0.6
 ## O rio começa a descer para o nível do lago a este múltiplo do alcance da bacia.
 const LAKE_APPROACH: float = 1.8
+## A foz fica a tantos metros da margem, dentro do lago grande.
+const MOUTH_IN: float = 90.0
 const LAKE_WATER_BELOW_GROUND: float = 1.2
 ## O chão do rio debaixo do lago grande, a tanto do espelho: a água dele fica escondida.
 const BELOW_THE_LAKE: float = 0.4
@@ -51,6 +53,21 @@ static func into_lake(
 		levels.append(Vector2(water, bed))
 
 	return levels
+
+
+## O rio acaba no lago grande: um pouco lá dentro, para a bacia da foz não cavar a praia. Nascido no
+## lago, não existe (dois saíam dele para leste, um por cima do outro, num rasgo de 10 m).
+static func until_lake(river: PackedVector3Array, great_lake: WildsGreatLake) -> PackedVector3Array:
+	if great_lake == null:
+		return river
+
+	for step in river.size():
+		var out: float = Vector2(river[step].x, river[step].z).distance_to(WildsGreatLake.CENTER)
+
+		if out < WildsGreatLake.RADIUS - MOUTH_IN:
+			return river.slice(0, step + 1)
+
+	return river
 
 
 ## O rio com o leito descido do tanto que o lago grande corta o chão em cada nó. Sem isto a praia

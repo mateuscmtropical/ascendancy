@@ -394,7 +394,7 @@ func _trace_river(source: Vector2) -> PackedVector3Array:
 		point = next
 		ground = next_ground
 
-	return river
+	return WildsRiverLevels.until_lake(river, great_lake)
 
 
 ## Direção (comprimento 1) em que o relevo liso mais sobe.

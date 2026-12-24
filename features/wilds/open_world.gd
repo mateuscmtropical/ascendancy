@@ -284,6 +284,10 @@ func _open_barrow() -> void:
 	barrow.ground = streamer.terrain.height_at
 	barrow.listener = player
 	add_child(barrow)
+
+	if drowned_link != null:
+		drowned_link.answer = barrow.answer
+
 	road_life = RoadLife.new(trails, _ground_clearing.pads.places, barrow)
 	road_life.day_seconds = day_night.cycle_seconds()
 	road_life.listener = player

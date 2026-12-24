@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "06fb7c288bb8207cfc32979c0393ba1a"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "link_stair_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "link_stair_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 6000,
+   "type": "VEC3",
+   "min": [
+    0.40881747007369995,
+    -15.822064399719238,
+    -6.803240776062012
+   ],
+   "max": [
+    27.351430892944336,
+    44.89208221435547,
+    6.8023529052734375
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 6000,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 6000,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 6000,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 33000,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 72000,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 72000,
+   "byteLength": 24000,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 96000,
+   "byteLength": 24000,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 120000,
+   "byteLength": 48000,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 168000,
+   "byteLength": 66000,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "link_stair_far.bin",
+   "byteLength": 234000
+  }
+ ]
+}

@@ -29,6 +29,10 @@ const FACE_TURN: float = 25.0
 const CHEST_AT: Vector2 = Vector2(57.0, 33.0)
 const CHEST_LOOT: Dictionary[StringName, int] = {&"mana_crystal": 3, &"health_potion": 2}
 const CHEST_COINS: int = 240
+## O pé do cabo que desce do alto do elo, na areia ao lado do trapiche.
+const CABLE_FOOT: Vector2 = Vector2(17.0, -106.0)
+## A Old Barrow responde ao elo depois disto.
+const ANSWER_SECONDS: float = 5.0
 const BOATS: Array[Vector3] = [Vector3(19.0, -757.5, 70.0), Vector3(-13.0, -752.0, -15.0)]
 ## Garças: x, z e giro. O chão ali fica pouco abaixo da água.
 const HERONS: Array[Vector3] = [
@@ -67,8 +71,11 @@ var ferry: LakeFerry
 var sleeper: LakeSleeper
 var link: Node3D
 var chest: DungeonChest
+var climb: LinkClimb
 var bells: Array[DungeonSwitch] = []
 var herons: Array[LanternHeron] = []
+## Quem responde ao elo, de longe (a Old Barrow); sem ninguém, silêncio.
+var answer: Callable
 
 var _terrain: WildsTerrain
 var _day_night: DayNightCycle
@@ -87,6 +94,7 @@ func _init(terrain: WildsTerrain, day_night: DayNightCycle, listener: Node3D) ->
 	position = Vector3(WildsGreatLake.CENTER.x, terrain.great_lake.water, WildsGreatLake.CENTER.y)
 	_stand_link()
 	_lay_sleeper()
+	_open_climb()
 	_build_jetty(NORTH)
 	_build_jetty(SOUTH)
 	_build_footbridge()
@@ -144,6 +152,29 @@ func _lay_sleeper() -> void:
 	sleeper.position = Vector3(way.x * FACE.y, FACE.z, way.y * FACE.y)
 	sleeper.rotation.y = atan2(way.x, way.y) - deg_to_rad(FACE_TURN)
 	add_child(sleeper)
+
+
+func _open_climb() -> void:
+	var where: Transform3D = Transform3D(Basis(Vector3.UP, deg_to_rad(LINK_TURN)), LINK_AT)
+	var foot: Vector3 = Vector3(CABLE_FOOT.x, _ground(CABLE_FOOT.x, CABLE_FOOT.y), CABLE_FOOT.y)
+
+	climb = LinkClimb.new(where, foot, _day_night)
+	climb.hang_basket(Transform3D(Basis.IDENTITY, position) * where, position + foot, _listener)
+	climb.struck.connect(_on_struck)
+	add_child(climb)
+
+
+## O elo tocou: as garças levantam e a que dorme abre os olhos.
+func _on_struck() -> void:
+	for heron in herons:
+		if not heron.is_away:
+			heron.take_off()
+
+	if not sleeper.is_stirring:
+		sleeper.stir()
+
+	if answer.is_valid():
+		get_tree().create_timer(ANSWER_SECONDS).timeout.connect(answer)
 
 
 func _build_jetty(jetty: Vector4) -> void:
