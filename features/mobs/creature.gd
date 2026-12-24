@@ -22,6 +22,10 @@ enum Species {
 	PIG,
 	ZEBRA,
 	LIVING_ARMOR,
+	THRESHER,
+	LINKMITE,
+	BANDIT_CHIEF,
+	SHELLTICK,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
 
@@ -115,13 +119,9 @@ var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
 var _body: CreatureBody = CreatureBody.new()
 var _voice: CreatureVoice = CreatureVoice.new()
+## Quem rodeia em bando; os outros vão direto (_hunt_close).
 var _hunt_by_species: Dictionary[Species, Callable] = {
-	Species.BOAR: _hunt_close,
-	Species.SLIME: _hunt_close,
-	Species.SLIME_BRUTE: _hunt_close,
 	Species.WOLF: _hunt_in_pack,
-	Species.GOBLIN_RAGGED: _hunt_close,
-	Species.GOBLIN: _hunt_close,
 	Species.BANDIT: _hunt_in_pack,
 	Species.LIVING_ARMOR: _hunt_in_pack,
 }
@@ -140,7 +140,9 @@ func _ready() -> void:
 	is_varied = is_varied and species != Species.SLIME
 	_wander_target = home
 	if tactics != null:
-		_hunt_by_species[species] = tactics.hunt_of(self, _hunt_by_species[species])
+		_hunt_by_species[species] = tactics.hunt_of(
+			self, _hunt_by_species.get(species, _hunt_close)
+		)
 	_circle_angle = _random.randf() * TAU
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
@@ -232,6 +234,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	is_blocked = CreatureBlows.is_guarded(self, impact, damage)
 	damage = _blows.damage_through(self, impact, damage, is_blocked)
+	damage *= tactics.wound_scale() if tactics != null else 1.0
 
 	if damage <= 0.0:
 		return
@@ -295,17 +298,14 @@ func _alert_group() -> void:
 	alert()
 
 	for member in group:
-		if is_instance_valid(member) and not member.vitals.is_dead():
+		if CreatureRoam.hears(member, self):
 			member.alert()
 
 
 func _hunt(delta: float) -> void:
-	var hunt: Callable = _hunt_by_species[species]
+	var hunt: Callable = _hunt_by_species.get(species, _hunt_close)
 
-	var is_too_far: bool = _flat(global_position - home).length() > LEASH_DISTANCE
-
-	# Dentro dos muros da vila não se luta, nem com o herói caído: o bicho desiste e volta.
-	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey) or PlayerCombat.is_fallen(prey):
+	if CreatureRoam.gives_up(delta, self):
 		_mood = Mood.GO_HOME
 		_windup = 0.0
 
@@ -457,7 +457,7 @@ func _face(direction: Vector3, delta: float) -> void:
 	if direction.length_squared() < 0.0001:
 		return
 
-	rotation.y = lerp_angle(rotation.y, yaw, minf(TURN_RATE * delta, 1.0))
+	global_rotation.y = lerp_angle(global_rotation.y, yaw, minf(TURN_RATE * delta, 1.0))
 
 
 func _keep_apart() -> void:
@@ -493,7 +493,7 @@ func _die() -> void:
 
 
 func _distance_to_prey() -> float:
-	return _flat(prey.global_position - global_position).length() if prey != null else INF
+	return CreatureShape.distance_to_prey(self) if prey != null else INF
 
 
 func _flat(vector: Vector3) -> Vector3:
