@@ -351,7 +351,7 @@ func _tint_environment(
 	environment.fog_light_color = (fog * darkening).lerp(STORM_FOG * storm_light, storm_amount)
 	environment.fog_density = (
 		_clear_fog_density
-		* lerpf(SkyPalette.air_share(sun_height), STORM_FOG_DENSITY, storm_amount)
+		* lerpf(SkyPalette.air_share(sun_height, day_amount), STORM_FOG_DENSITY, storm_amount)
 	)
 	SkyPalette.grade(environment, day_amount)
 	environment.tonemap_exposure = lerpf(NIGHT_EXPOSURE, DAY_EXPOSURE, day_amount)

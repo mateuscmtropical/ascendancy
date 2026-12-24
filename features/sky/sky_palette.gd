@@ -13,6 +13,8 @@ const GOLDEN_AMBIENT: Color = Color(0.58, 0.53, 0.92)
 const GOLDEN_FOG: Color = Color(0.62, 0.5, 0.64)
 ## Na hora dourada o ar é mais limpo: as serras viram silhueta em vez de sumirem no véu.
 const GOLDEN_AIR: float = 0.5
+## De dia também um pouco: o vale lê inteiro e só a serra do fundo azula.
+const DAY_AIR: float = 0.78
 const DAY_AMBIENT: Color = Color(0.6, 0.76, 0.98)
 const TWILIGHT_AMBIENT: Color = Color(0.85, 0.62, 0.55)
 const NIGHT_AMBIENT: Color = Color(0.22, 0.28, 0.46)
@@ -46,8 +48,8 @@ static func ambient_tint(sun_height: float, day_amount: float, twilight_amount: 
 	)
 
 
-static func air_share(sun_height: float) -> float:
-	return lerpf(1.0, GOLDEN_AIR, golden_amount_for(sun_height))
+static func air_share(sun_height: float, day_amount: float) -> float:
+	return lerpf(lerpf(1.0, DAY_AIR, day_amount), GOLDEN_AIR, golden_amount_for(sun_height))
 
 
 static func fog_tint(sun_height: float, day_amount: float, twilight_amount: float) -> Color:
