@@ -187,6 +187,31 @@ buraco (`dry` na planta do templo) onde o corredor desce por dentro da ilha.
 | Ironhide | venceu as 6, rolando sem perder nada |
 | Varric e o guardião | venceram as 14, perdendo de 11 a 95% da vida |
 
+### O Rei Goblin e a âncora (24/12)
+
+O trono fica entre as unhas de uma âncora de 10 m, a ponta da Corrente (`features/floor/king_anchor.gd`),
+como pede `andar1_completo.md` §8. Na segunda fase ele a puxa e ela range. Quando ele cai, 2,6 s depois, ela
+se solta em três trancos, com poeira, tremor e um dobre fundo, e fica pendurada; quem volta depois a
+encontra solta, e "Restaurar mundo" a finca. O que acorda a ilha do Grande Lago é o registro da vitória
+(`BossLedger`, `floor_boss`), não a cena.
+
+- **Puxão da corrente** (fase 2, de longe): três faixas acesas no chão, da âncora até além do herói; os elos
+  saltam 0,85 s depois. Sai-se de lado, rola-se por dentro ou pula-se.
+- **Volta inteira**: responde a quem roda para as costas dele. Vermelha: só se rola.
+- **Correntes de golpes**: dois na primeira fase, até três na segunda, sorteadas; antes elas estavam escritas
+  e nunca saíam (faltava `chain`).
+- O golpe segurado tirava 100; agora 64. O salto, 54 → 42. A dificuldade vem de ler, não de um erro só.
+
+### O Mire que muda de forma (24/12)
+
+Vida 1600 → 2700 e cada golpe mais fraco (martelo 64 → 42): a luta era curta e cada erro custava demais.
+
+- **Mergulho** (`features/floor/bog_dive.gd`): vira poça, corre para baixo do herói com as espadas de fora,
+  para, e o anel mostra onde vai dar o bote, 0,8 s depois. Fica esparramado 2,5 s.
+- **Bocada** (fase 2): suga e morde na frente. Dourada, se apara; engasgado, 3 s de abertura.
+
+Nas duas lutas os guardas esperam: não começam golpe com o do chefe a caminho, nem dois ao mesmo tempo.
+
 ### Tower Roc e as elo-torres
 
 Três torres de vigia da corrente nos morros do leste (`world/link_towers.gd`), com escada por fora e um
@@ -195,14 +220,19 @@ Só briga com quem bate nela ou mexe debaixo do ovo: bicada, dois golpes de vent
 no chão; com 30% da vida desiste e voa para a outra torre. Três carnes cruas e ela deixa o herói se
 segurar na pata e o leva à torre seguinte; depois disso vem buscá-lo em qualquer uma das três. Usa só a
 tecla de interagir. De duas em duas voltas traz um porco nas garras e come no ninho (não há ovelha no
-jogo). Falta: a missão da pipa.
+jogo). A missão da menina da pipa (Nest Egg) é do [MUNDO] e
+conta cada carne dada.
 
 ### Shelltick
 
 O carrapato de casco (`features/mobs/shelltick_tactics.gd`) espera no teto do aqueduto, da toca e do
 templo. Estala, mostra o anel e cai 0,6 s depois. Nas costas do herói bebe 1,8% da vida por gole, nunca
-mata, e a rolada o arranca e o deixa tonto. Cheio, fica lento e o golpe dói três vezes mais. Falta:
-debaixo da Old Barrow, no gado, e o lobo que o sangue atrai.
+mata, e a rolada o arranca e o deixa tonto. Cheio, fica lento e o golpe dói três vezes mais; morto
+assim, estoura, e o cheiro chama os lobos a até 60 m.
+
+Também se agarra a quem anda (`features/mobs/tick_riders.gd`): três na barriga da Old Barrow a cada trecho
+entre paradas (`features/barrow/barrow_ticks.gd`), que caem em quem corta caminho por baixo dela, e ela
+agradece com um gemido a quem limpa os três; e um em cada cinco bois e porcos soltos no mato, já cheio.
 
 ### Goblin Carter
 

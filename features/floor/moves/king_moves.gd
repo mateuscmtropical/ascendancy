@@ -75,7 +75,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"steps": [Vector3(0.72, 1.3, 11.0)],
 		"hop": 3.2,
 		"recover": 2.5,
-		"range": Vector2(4.0, 13.0),
+		"range": Vector2(2.2, 13.0),
 		"phase": 2,
 		"slams": true,
 		"waves": [1.3],
@@ -88,9 +88,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes": [Vector4(3.05, 0.0, 0.0, 0.0)],
 		"recover": 2.4,
-		"range": Vector2(4.5, 16.0),
+		"range": Vector2(0.0, 16.0),
 		"phase": 2,
-		"weight": 1.2,
+		"weight": 0.8,
 		"lashes": Vector4(0.9, 3.0, 0.65, 0.85),
 	},
 }

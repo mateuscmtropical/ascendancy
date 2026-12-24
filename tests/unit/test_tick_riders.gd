@@ -49,7 +49,6 @@ func test_the_blood_calls_the_wolf() -> void:
 	await wait_seconds(1.0)
 	assert_ne(wolf.mood(), Creature.Mood.HUNT, "de tão longe ele não o viu")
 	tick.vitals.take_damage(500.0)
-	tick._die()
 	await wait_physics_frames(2)
 	assert_eq(wolf.mood(), Creature.Mood.HUNT, "o cheiro o trouxe")
 	assert_eq(_cleared, 1)

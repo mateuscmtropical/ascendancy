@@ -115,7 +115,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Mire, the Devouring Slime",
 		"level": 8,
-		"health": 2300.0,
+		"health": 2700.0,
 		"xp": 1300.0,
 		"species": Creature.Species.SLIME_BRUTE,
 		"trappings": "res://art/bosses/trappings_mire_slime.glb",

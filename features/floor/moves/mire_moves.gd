@@ -51,7 +51,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"strikes": [Vector4(2.45, 32.0, 2.7, 360.0)],
 		"dives": Vector3(0.6, 1.65, 8.5),
 		"recover": 2.5,
-		"range": Vector2(3.0, 14.0),
+		"range": Vector2(0.0, 14.0),
 		"slams": true,
 		"punishes": true,
 		"then": {2: [&"tendril_lash"]},
