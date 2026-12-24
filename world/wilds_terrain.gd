@@ -87,6 +87,7 @@ func _init(
 	has_arches = floor_index == 0 and clearing != null and clearing.trails != null
 
 	if has_arches:
+		BossGround.settle()
 		ArchesGround.pour(rivers)
 
 	if floor_index == 0:

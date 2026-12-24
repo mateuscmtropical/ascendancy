@@ -46,11 +46,11 @@ const LEDGES_CLEAR: Vector2 = Vector2(2.0, 9.0)
 ## Folga em volta do terreiro em que não nasce árvore.
 const TREES: float = 3.0
 
-static var _sites: Array[Site] = _read()
+static var _sites: Array[Site] = []
 
 
 static func shaped(x: float, z: float, ground: float) -> float:
-	for site in _sites:
+	for site in _all():
 		var spot: Vector2 = Vector2(x, z) - site.origin
 
 		if site.has(spot):
@@ -61,7 +61,7 @@ static func shaped(x: float, z: float, ground: float) -> float:
 
 ## Terra batida: a estrada que chega e os terreiros.
 static func path_share(x: float, z: float) -> float:
-	for site in _sites:
+	for site in _all():
 		var spot: Vector2 = Vector2(x, z) - site.origin
 
 		if not site.has(spot):
@@ -84,7 +84,7 @@ static func path_share(x: float, z: float) -> float:
 
 ## No terreiro, na estrada ou na boca (+ folga): ali não nasce árvore.
 static func is_kept(x: float, z: float, margin: float) -> bool:
-	for site in _sites:
+	for site in _all():
 		var spot: Vector2 = Vector2(x, z) - site.origin
 
 		if not site.has(spot):
@@ -102,7 +102,7 @@ static func is_kept(x: float, z: float, margin: float) -> bool:
 
 ## Onde o terreno não tem chão: a boca de uma caverna.
 static func is_open(x: float, z: float) -> bool:
-	for site in _sites:
+	for site in _all():
 		var spot: Vector2 = Vector2(x, z) - site.origin
 
 		if site.has(spot):
@@ -122,7 +122,7 @@ static func is_open(x: float, z: float) -> bool:
 ## Onde a superfície do lago não passa (dry): o corredor do templo desce por dentro da ilha, abaixo
 ## do nível da água. Um retângulo do mundo que toca area, ou vazio.
 static func dry_in(area: Rect2) -> Rect2:
-	for site in _sites:
+	for site in _all():
 		for dry: Rect2 in site.list("dry"):
 			var there: Rect2 = Rect2(dry.position + site.origin, dry.size)
 
@@ -130,6 +130,21 @@ static func dry_in(area: Rect2) -> Rect2:
 				return there.intersection(area)
 
 	return Rect2()
+
+
+## Lê as plantas. O relevo chama ao nascer, antes de as threads dos pedaços do mundo perguntarem.
+static func settle() -> void:
+	if _sites.is_empty():
+		_sites = _read()
+
+
+## Lidas na primeira pergunta, não ao carregar o script: conforme quem carregava primeiro, as
+## plantas ainda estavam pela metade (os scripts se referem em círculo) e o mundo perdia o chão dos
+## chefes.
+static func _all() -> Array[Site]:
+	settle()
+
+	return _sites
 
 
 static func _read() -> Array[Site]:
