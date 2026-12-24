@@ -20,6 +20,17 @@ def post(mesh: Mesh, x: float = 0.0, tall: float = 1.22, lean: float = 0.0) -> N
     mesh.lathe("wood", (x + lean, 0.0, tall - 0.01), [(0.088, 0.0), (0.0, 0.1)], 4, GREY * 0.9, smooth=False)
 
 
+def pole(mesh: Mesh, spots: list, radius: float, tone, sides: int = 8) -> None:
+    """A round stick through the spots, all of it cut from the same board of the wood sheet, and its two ends."""
+    mesh.tube("wood", spots, radius, tone, sides if mesh.detail else 5)
+
+    for end, before in ((spots[0], spots[1]), (spots[-1], spots[-2])):
+        out = unit(np.asarray(end, dtype=float) - np.asarray(before, dtype=float))
+        side = unit(np.cross(out, (0.0, 1.0, 0.0) if abs(out[1]) < 0.8 else (1.0, 0.0, 0.0)))
+        other = np.cross(out, side)
+        mesh.polygon("wood", [np.asarray(end) + (side * math.cos(turn) + other * math.sin(turn)) * radius for turn in circle(7)[:-1]], np.asarray(tone) * 1.15, [(0.5 + 0.02 * math.cos(turn), 0.6 + 0.02 * math.sin(turn)) for turn in circle(7)[:-1]])
+
+
 def rail_end(mesh: Mesh) -> dict:
     post(mesh, 0.0, 1.22, -0.03)
     weeds(mesh, [(0.05, -0.12)], 9, 0.3)
@@ -33,8 +44,8 @@ def rail(mesh: Mesh) -> dict:
 
     for index, (left, right) in enumerate(((0.36, 0.42), (0.7, 0.66), (1.05, 1.07))):
         sag = -0.035 - 0.015 * index
-        spots = [((-0.12, 0.03 - 0.03 * index, left), 0.05), ((0.9, 0.05 * math.sin(index * 2.0), (left * 2 + right) / 3 + sag), 0.062), ((2.1, 0.04 * math.cos(index * 3.0), (left + right * 2) / 3 + sag), 0.058), ((3.12, 0.03 - 0.03 * index, right), 0.046)]
-        limb(mesh, "wood", spots, mesh.tone(GREY, 0.12), 7, 0.0)
+        spots = [(-0.12, 0.03 - 0.03 * index, left), (0.9, 0.05 * math.sin(index * 2.0), (left * 2 + right) / 3 + sag), (2.1, 0.04 * math.cos(index * 3.0), (left + right * 2) / 3 + sag), (3.12, 0.03 - 0.03 * index, right)]
+        pole(mesh, spots, 0.055, mesh.tone(GREY, 0.12))
 
     weeds(mesh, [(0.05, -0.1), (1.7, 0.05)], 10, 0.3)
 
@@ -44,9 +55,9 @@ def rail(mesh: Mesh) -> dict:
 def rail_worn(mesh: Mesh) -> dict:
     """The top rail is gone, one hangs by an end, the post leans."""
     post(mesh, 0.0, 1.08, 0.16)
-    limb(mesh, "wood", [((-0.1, 0.0, 0.4), 0.05), ((1.4, 0.05, 0.33), 0.06), ((3.1, 0.0, 0.41), 0.046)], mesh.tone(GREY, 0.12), 7)
-    limb(mesh, "wood", [((0.05, -0.05, 0.78), 0.05), ((1.0, -0.12, 0.42), 0.058), ((2.0, -0.25, 0.06), 0.05)], mesh.tone(GREY, 0.14), 7)
-    limb(mesh, "wood", [((1.0, -0.55, 0.04), 0.05), ((2.4, -0.42, 0.05), 0.056), ((2.9, -0.5, 0.04), 0.04)], mesh.tone(GREY * 0.85, 0.1), 7, 0.5)
+    pole(mesh, [(-0.1, 0.0, 0.4), (1.4, 0.05, 0.33), (3.1, 0.0, 0.41)], 0.06, mesh.tone(GREY, 0.12))
+    pole(mesh, [(0.05, -0.05, 0.78), (1.0, -0.12, 0.42), (2.0, -0.25, 0.06)], 0.058, mesh.tone(GREY, 0.14))
+    pole(mesh, [(1.0, -0.55, 0.04), (2.4, -0.42, 0.05), (2.9, -0.5, 0.04)], 0.056, mesh.tone(GREY * 0.85, 0.1))
     weeds(mesh, [(0.05, -0.1), (1.4, -0.3), (2.3, 0.1)], 13, 0.36)
 
     return {}
@@ -240,23 +251,23 @@ def streamer(mesh: Mesh, left: float, wide: float, top: float, long: float, has_
 def barrow_pole(mesh: Mesh) -> dict:
     """The road of the Old Barrow is told by its poles: a bent trunk with her hump carved on top, a bell and a streamer,
     so that whoever waits hears which way the wind brings her."""
-    trunk = [((0.0, 0.0, -0.4), 0.13), ((0.05, 0.0, 1.6), 0.115), ((-0.04, -0.03, 3.4), 0.1), ((0.0, 0.0, 5.0), 0.085)]
-    limb(mesh, "wood", trunk, mesh.tone(GREY * 0.85), 9)
-    limb(mesh, "wood", [((-0.42, 0.0, 5.0), 0.07), ((-0.22, 0.0, 5.16), 0.15), ((0.06, 0.0, 5.26), 0.2), ((0.34, 0.0, 5.12), 0.13), ((0.56, 0.0, 4.98), 0.06)], mesh.tone(TIMBER * 1.3), 10, 0.7)
-    mesh.beam((0.0, -0.02, 4.55), (0.0, -0.75, 4.7), 0.07, 0.08, TIMBER, (1, 0, 0))
-    mesh.lathe("iron", (0.0, -0.66, 4.27), [(0.13, 0.0), (0.115, 0.05), (0.08, 0.16), (0.07, 0.22), (0.0, 0.27)], 10, OCHRE * 0.75)
-    mesh.tube("iron", [(0.0, -0.66, 4.5), (0.0, -0.66, 4.68)], 0.012, IRON, 5)
-    mesh.beam((-0.08, 0.05, 4.4), (0.62, 0.05, 4.4), 0.05, 0.05, TIMBER)
-    streamer(mesh, 0.12, 0.44, 4.38, 1.9, False)
+    pole(mesh, [(0.0, 0.0, -0.4), (0.06, 0.0, 1.8), (-0.05, -0.03, 4.0), (0.0, 0.0, 6.4)], 0.15, mesh.tone(GREY), 10)
+    hump = [((-0.62, 0.0, 6.35), 0.09), ((-0.32, 0.0, 6.58), 0.21), ((0.08, 0.0, 6.72), 0.29), ((0.48, 0.0, 6.52), 0.18), ((0.8, 0.0, 6.3), 0.08)]
+    limb(mesh, "plaster", hump, PALE * 0.95, 11, 0.9)
+    mesh.beam((0.0, -0.02, 5.8), (0.0, -0.95, 6.0), 0.09, 0.1, TIMBER, (1, 0, 0))
+    mesh.lathe("iron", (0.0, -0.84, 5.4), [(0.19, 0.0), (0.165, 0.07), (0.115, 0.22), (0.1, 0.31), (0.0, 0.38)], 10, OCHRE * 0.8)
+    mesh.tube("iron", [(0.0, -0.84, 5.74), (0.0, -0.84, 5.96)], 0.016, IRON, 5)
+    mesh.beam((-0.12, 0.05, 5.72), (1.12, 0.05, 5.72), 0.07, 0.07, TIMBER)
+    streamer(mesh, 0.18, 0.86, 5.7, 3.1, False)
 
-    for z, tone in ((1.2, WINE), (1.45, CREAM)):
-        mesh.lathe("cloth", (0.045, 0.0, z), [(0.13, 0.0), (0.135, 0.1), (0.128, 0.2)], 10, tone)
+    for z, tone in ((1.1, WINE), (1.5, CREAM), (1.9, WINE)):
+        mesh.lathe("cloth", (0.05, 0.0, z), [(0.158, 0.0), (0.165, 0.2), (0.158, 0.4)], 10, tone)
 
     for index in range(5):
         turn = math.tau * index / 5.0
         boulder(mesh, (0.27 * math.cos(turn), 0.27 * math.sin(turn), 0.03), (0.34, 0.3, 0.32), mesh.tone(ROCK[index % 4]), 0.4, index)
 
-    mesh.solid_box((-0.13, -0.13, 0.0), (0.13, 0.13, 4.5))
+    mesh.solid_box((-0.15, -0.15, 0.0), (0.15, 0.15, 5.0))
     weeds(mesh, [(0.3, -0.3), (-0.3, 0.2)], 12, 0.36)
 
     return {}
@@ -264,7 +275,7 @@ def barrow_pole(mesh: Mesh) -> dict:
 
 def road_banner(mesh: Mesh) -> dict:
     """A long wine cloth with a link on it, on a pole as tall as a house: one is seen from the next."""
-    limb(mesh, "wood", [((0.0, 0.0, -0.4), 0.1), ((0.02, 0.0, 3.0), 0.09), ((0.0, 0.0, 7.3), 0.06)], mesh.tone(GREY * 0.9), 9)
+    pole(mesh, [(0.0, 0.0, -0.4), (0.02, 0.0, 3.0), (0.0, 0.0, 7.3)], 0.1, mesh.tone(GREY * 0.9))
     mesh.lathe("iron", (0.0, 0.0, 7.25), [(0.07, 0.0), (0.09, 0.05), (0.04, 0.12), (0.06, 0.2), (0.0, 0.5)], 8, IRON)
     mesh.beam((-0.12, -0.05, 6.95), (1.25, -0.05, 6.95), 0.06, 0.07, TIMBER)
     streamer(mesh, 0.14, 1.02, 6.9, 4.1, True)
@@ -290,7 +301,7 @@ def rick(mesh: Mesh) -> dict:
     grid = np.array(rows)
     wave = 0.5 + 0.5 * np.sin(np.arange(grid.shape[1]) * 2.9)[None, :, None] * np.cos(np.arange(grid.shape[0]) * 2.0)[:, None, None]
     mesh.sheet("straw", grid, ((THATCH * 1.08) * (0.84 + 0.2 * wave)).reshape(-1, 3), uv_scale=3.0)
-    limb(mesh, "wood", [((0.0, 0.0, 2.6), 0.05), ((0.05, 0.0, 3.5), 0.035)], TIMBER, 6)
+    pole(mesh, [(0.0, 0.0, 2.6), (0.05, 0.0, 3.5)], 0.05, TIMBER)
 
     for index in range(4 if mesh.detail else 0):
         turn = math.tau * index / 4.0 + 0.3
@@ -304,7 +315,7 @@ def rick(mesh: Mesh) -> dict:
             foot = np.array([away * math.cos(turn), away * math.sin(turn), 0.04])
             mesh.beam(foot, foot + (0.3 * math.cos(turn + 1.0), 0.3 * math.sin(turn + 1.0), 0.05), 0.02, 0.012, THATCH, key="wood", bevel=0.002)
 
-        limb(mesh, "wood", [((0.9, -1.9, 0.9), 0.02), ((0.75, -1.1, 1.35), 0.022)], PALE, 6)
+        pole(mesh, [(0.9, -1.9, 0.9), (0.75, -1.1, 1.35)], 0.022, PALE)
 
     mesh.solid([(radius * math.cos(turn), radius * math.sin(turn), z) for radius, z in ((1.3, 0.0), (1.4, 0.9), (0.9, 2.2)) for turn in circle(9)[:-1]])
 

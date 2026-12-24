@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "867035f7ad2eaa2bb660abdf4f410372"
+   "buffer_md5": "cf7902d257249aedf3b9088b9027b590"
   }
  },
  "scene": 0,
@@ -98,13 +98,13 @@
    "type": "VEC3",
    "min": [
     -0.049923017621040344,
-    2.5977561473846436,
-    -0.04755282402038574
+    2.59722638130188,
+    -0.05000000074505806
    ],
    "max": [
-    0.07827199995517731,
-    3.501941442489624,
-    0.04755282402038574
+    0.0999230146408081,
+    3.5027735233306885,
+    0.04330126941204071
    ]
   },
   {
@@ -130,7 +130,7 @@
   {
    "bufferView": 8,
    "componentType": 5123,
-   "count": 90,
+   "count": 54,
    "type": "SCALAR"
   }
  ],
@@ -188,14 +188,14 @@
   {
    "buffer": 0,
    "byteOffset": 1912,
-   "byteLength": 180,
+   "byteLength": 108,
    "target": 34963
   }
  ],
  "buffers": [
   {
    "uri": "rick_far.bin",
-   "byteLength": 2092
+   "byteLength": 2020
   }
  ]
 }

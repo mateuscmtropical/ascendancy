@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "7a9a3b1430f5adc0a20541f2e609c6c6"
+   "buffer_md5": "b17fd045d5f1762abf461345ac22db15"
   }
  },
  "scene": 0,
@@ -58,43 +58,43 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 156,
+   "count": 153,
    "type": "VEC3",
    "min": [
-    -0.10282114148139954,
+    -0.10338898003101349,
     -0.45364028215408325,
-    -0.10849567502737045
+    -0.10999999940395355
    ],
    "max": [
-    3.1025335788726807,
+    3.1032400131225586,
     1.1699999570846558,
-    0.5985376238822937
+    0.6057600975036621
    ]
   },
   {
    "bufferView": 1,
    "componentType": 5120,
-   "count": 156,
+   "count": 153,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 2,
    "componentType": 5121,
-   "count": 156,
+   "count": 153,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 3,
    "componentType": 5126,
-   "count": 156,
+   "count": 153,
    "type": "VEC2"
   },
   {
    "bufferView": 4,
    "componentType": 5123,
-   "count": 648,
+   "count": 504,
    "type": "SCALAR"
   },
   {
@@ -138,56 +138,56 @@
   {
    "buffer": 0,
    "byteOffset": 0,
-   "byteLength": 1872,
+   "byteLength": 1836,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 1872,
-   "byteLength": 624,
+   "byteOffset": 1836,
+   "byteLength": 612,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 2496,
-   "byteLength": 624,
+   "byteOffset": 2448,
+   "byteLength": 612,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 3120,
-   "byteLength": 1248,
+   "byteOffset": 3060,
+   "byteLength": 1224,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 4368,
-   "byteLength": 1296,
+   "byteOffset": 4284,
+   "byteLength": 1008,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 5664,
+   "byteOffset": 5292,
    "byteLength": 1872,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 7536,
+   "byteOffset": 7164,
    "byteLength": 624,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 8160,
+   "byteOffset": 7788,
    "byteLength": 624,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 8784,
+   "byteOffset": 8412,
    "byteLength": 468,
    "target": 34963
   }
@@ -195,7 +195,7 @@
  "buffers": [
   {
    "uri": "rail_worn.bin",
-   "byteLength": 9252
+   "byteLength": 8880
   }
  ]
 }

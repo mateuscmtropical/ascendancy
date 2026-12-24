@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "f73c1c566432a0cf4056d2ad3984e18f"
+   "buffer_md5": "454e8318a8d4a93a647f77e276821206"
   }
  },
  "scene": 0,
@@ -122,7 +122,7 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 800,
+   "count": 804,
    "type": "VEC3",
    "min": [
     -1.8228085041046143,
@@ -131,34 +131,34 @@
    ],
    "max": [
     1.7813886404037476,
-    3.501941442489624,
-    1.909805178642273
+    3.5027735233306885,
+    1.9107857942581177
    ]
   },
   {
    "bufferView": 5,
    "componentType": 5120,
-   "count": 800,
+   "count": 804,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 6,
    "componentType": 5121,
-   "count": 800,
+   "count": 804,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 7,
    "componentType": 5126,
-   "count": 800,
+   "count": 804,
    "type": "VEC2"
   },
   {
    "bufferView": 8,
    "componentType": 5123,
-   "count": 4128,
+   "count": 4056,
    "type": "SCALAR"
   },
   {
@@ -249,68 +249,68 @@
   {
    "buffer": 0,
    "byteOffset": 6924,
-   "byteLength": 9600,
+   "byteLength": 9648,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 16524,
-   "byteLength": 3200,
+   "byteOffset": 16572,
+   "byteLength": 3216,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 19724,
-   "byteLength": 3200,
+   "byteOffset": 19788,
+   "byteLength": 3216,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 22924,
-   "byteLength": 6400,
+   "byteOffset": 23004,
+   "byteLength": 6432,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 29324,
-   "byteLength": 8256,
+   "byteOffset": 29436,
+   "byteLength": 8112,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 37580,
+   "byteOffset": 37548,
    "byteLength": 6480,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 44060,
+   "byteOffset": 44028,
    "byteLength": 2160,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 46220,
+   "byteOffset": 46188,
    "byteLength": 2160,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 48380,
+   "byteOffset": 48348,
    "byteLength": 5376,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 53756,
+   "byteOffset": 53724,
    "byteLength": 288,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 54044,
+   "byteOffset": 54012,
    "byteLength": 132,
    "target": 34963
   }
@@ -318,7 +318,7 @@
  "buffers": [
   {
    "uri": "rick.bin",
-   "byteLength": 54176
+   "byteLength": 54144
   }
  ]
 }

@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "f8130e0ddce27ba5f3e0bcd02aff72d0"
+   "buffer_md5": "333f1a3f02f42ba1cbd76ee9fdcbf9e4"
   }
  },
  "scene": 0,
@@ -49,14 +49,14 @@
    "count": 144,
    "type": "VEC3",
    "min": [
-    -0.12381048500537872,
+    -0.12398084998130798,
     -0.4504191279411316,
-    -0.10442100465297699
+    -0.08997362852096558
    ],
    "max": [
-    3.124408721923828,
+    3.1252331733703613,
     1.309999942779541,
-    0.09677767008543015
+    0.09458816796541214
    ]
   },
   {
@@ -82,7 +82,7 @@
   {
    "bufferView": 4,
    "componentType": 5123,
-   "count": 594,
+   "count": 486,
    "type": "SCALAR"
   }
  ],
@@ -115,14 +115,14 @@
   {
    "buffer": 0,
    "byteOffset": 4032,
-   "byteLength": 1188,
+   "byteLength": 972,
    "target": 34963
   }
  ],
  "buffers": [
   {
    "uri": "rail_far.bin",
-   "byteLength": 5220
+   "byteLength": 5004
   }
  ]
 }
