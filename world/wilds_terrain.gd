@@ -13,10 +13,11 @@ const CONTINENT_FREQUENCY: float = 1.0 / 1400.0
 const CONTINENT_HEIGHT: float = 34.0
 const CONTINENT_LIFT: float = 16.0
 const HILL_FREQUENCY: float = 1.0 / 190.0
-const HILL_HEIGHT: float = 15.0
+## Altura dos morrinhos em volta dos lugares (x) e no campo aberto (y): WildsSwell.
+const HILL_HEIGHT: Vector2 = Vector2(8.0, 16.0)
 const HILLINESS_FREQUENCY: float = 1.0 / 700.0
-## Parte dos morrinhos que sobra onde o terreno é mais plano.
-const FLAT_HILL_SHARE: float = 0.45
+## Parte dos morrinhos que sobra onde o terreno é mais plano, nos mesmos dois casos.
+const FLAT_HILL_SHARE: Vector2 = Vector2(0.25, 0.45)
 const MOUNTAIN_MASK_FREQUENCY: float = 1.0 / 1900.0
 ## Faixa do ruído da máscara em que a planície vira montanha.
 const MOUNTAIN_MASK_RANGE: Vector2 = Vector2(0.12, 0.5)
@@ -62,6 +63,7 @@ var _mountain_ridges: FastNoiseLite
 var _temperature: FastNoiseLite
 var _humidity: FastNoiseLite
 var _crags: WildsCrags
+var _swell: WildsSwell
 ## Altura do chão debaixo de cada casa de fora do muro da vila (TownOutskirts); vazia até medir.
 var _house_levels: PackedFloat32Array = PackedFloat32Array()
 
@@ -149,12 +151,16 @@ func smooth_height(x: float, z: float) -> float:
 
 func detail_height(x: float, z: float) -> float:
 	var hilliness: float = _hilliness.get_noise_2d(x, z) * 0.5 + 0.5
-	var hill_share: float = lerpf(FLAT_HILL_SHARE, 1.0, hilliness)
+	var open_share: float = _swell.share_at(x, z)
+	var flat_share: float = lerpf(FLAT_HILL_SHARE.x, FLAT_HILL_SHARE.y, open_share)
+	var hills: float = (
+		lerpf(HILL_HEIGHT.x, HILL_HEIGHT.y, open_share) * lerpf(flat_share, 1.0, hilliness)
+	)
 	var fold: float = _mountain_ridges.get_noise_2d(x, z)
 	var ridge: float = 1.0 - sqrt(fold * fold + RIDGE_ROUNDING)
 	var peaks: float = (ridge * ridge - RIDGE_VALLEY_SHARE) * MOUNTAIN_RIDGE_HEIGHT
 
-	return _hills.get_noise_2d(x, z) * HILL_HEIGHT * hill_share + peaks * mountain_share(x, z)
+	return _hills.get_noise_2d(x, z) * hills + peaks * mountain_share(x, z)
 
 
 ## 0 na planície, 1 no meio das montanhas (e na cordilheira da borda do mundo).
@@ -295,6 +301,8 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 ## talvez noutra thread, e fica como veio); os rios já traçam fora do chão limpo dos lugares.
 func _settle_places() -> void:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(floor_index + 1))
+
+	_swell = WildsSwell.new(places, floor_index)
 
 	if places.is_empty():
 		return
