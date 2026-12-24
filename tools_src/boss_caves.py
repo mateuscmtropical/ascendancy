@@ -175,4 +175,39 @@ CAVES = {
             ("root_hang", -7, None, 28, 0), ("root_snake", 10, 0, 66, 60),
         ],
     },
+    # The smugglers' tower (mini_east), swallowed by a landslide: the stash behind its door, the shaft with the walk that
+    # winds up its wall round the lift, a strongroom off the walk, and the captain's hall 16 m above the door. The
+    # gallery on the west comes back down to the stash.
+    "tower": {
+        "seed": 97,
+        "mouths": [(0, 0, 1, 3.2, 4.8)],
+        "tunnels": [
+            (2.9, 4.5, [(0, -2, 0), (0, 10, 0), (2, 20, 0)]),
+            (2.7, 4.2, [(9, 32, 0), (12, 38, 0), (13, 44, 0)]),
+            (2.4, 3.8, [(3.4, 53, 14.2), (-5, 57, 14.8), (-11, 62, 15.4)]),
+            (3.5, 6.2, [(-11, 62, 15.4), (-14, 68, 15.8), (-14, 76, 16)]),
+            (2.2, 3.4, [(14, 65, 8.6), (16, 71, 9), (21, 77, 9.2)]),
+            (2.3, 3.5, [(-11, 62, 15.4), (-19, 60, 13.4), (-25, 51, 10), (-25, 40, 6.4), (-20, 31, 3), (-12, 27.6, 0.6), (-5, 27, 0)]),
+        ],
+        "rooms": [
+            (3, 27, 0, 12, 9, 8.5),
+            (14, 54, 0, 15, 14.5, 34),
+            (24, 82, 9.2, 6.5, 6, 5.5),
+            (-14, 92, 16, 18.5, 17.5, 14),
+        ],
+        "ledges": [
+            (2.9, [(20, 44, 0), (24, 49, 1.8), (25.6, 55, 3.9), (22.4, 62, 6.4), (14, 65.4, 8.8), (6, 62.4, 11.4), (2.8, 54, 14)]),
+        ],
+        "mounts": [
+            ("lantern_hook", 0, 2.7, 7, 90), ("lantern_hook", 1, 2.7, 16, -90), ("lantern_hook", 11, 2.6, 36, 90),
+            ("lantern_hook", 14, 2.8, 54, 0), ("lantern_hook", 14, 5.4, 54, 70), ("lantern_hook", 14, 8.6, 54, 120),
+            ("lantern_hook", 14, 11.6, 54, 180), ("lantern_hook", 14, 14.6, 54, -120), ("lantern_hook", 18, 2.4, 74, 90),
+            ("lantern_hook", 24, 2.6, 82, 90), ("lantern_hook", -24, 2.4, 45, 90), ("lantern_hook", -17, 2.4, 29, 180),
+            ("lantern_hook", -14, 3.2, 70, 90), ("lantern_hook", -14, 3.4, 92, 90), ("lantern_hook", -14, 3.4, 92, -90),
+            ("ship_flag", -14, 6.4, 92, 0), ("ship_flag", -14, 5.6, 92, 60), ("ship_flag", -14, 5.6, 92, -60),
+            ("ship_flag", 14, 21, 54, -150), ("great_lift", 14, None, 54, 20),
+            ("string_lights", 3, None, 27, 20), ("string_lights", -14, None, 88, 70), ("string_lights", -14, None, 97, 110),
+            ("gallows_cage", -22, None, 94, 0), ("gallows_cage", -6, None, 98, 40), ("gallows_cage", 7, None, 24, 0),
+        ],
+    },
 }
