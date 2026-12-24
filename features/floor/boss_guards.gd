@@ -8,6 +8,7 @@ extends Node3D
 ## O chefe desastrado (clumsy no BossCatalog) acerta os próprios guardas: trazê-los para a frente do
 ## golpe dele é o jeito esperto de se livrar deles.
 
+const GROUP: StringName = &"boss_guards"
 ## Onde nascem, em parte do raio da arena, espalhados em volta do chefe.
 const RING_SHARE: float = 0.55
 ## Com o acerto do chefe a menos disto, guarda não começa golpe. Número do Claude.
@@ -27,6 +28,10 @@ var boss: Boss:
 			boss.landed.connect(_on_landed)
 
 var _members: Array[Creature] = []
+
+
+func _ready() -> void:
+	add_to_group(GROUP)
 
 
 func _physics_process(_delta: float) -> void:
@@ -69,6 +74,13 @@ func dismiss() -> void:
 
 func members() -> Array[Creature]:
 	return _members.filter(is_instance_valid)
+
+
+## A corrente que o rei puxa salta por baixo deles também.
+func feel_line(lash: ChainLash) -> void:
+	for guard in members():
+		if lash.is_on_line(guard.global_position) and not guard.vitals.is_dead():
+			_knock(guard, lash.global_basis.x)
 
 
 func _on_landed(strike: Vector4) -> void:

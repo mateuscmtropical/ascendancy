@@ -82,10 +82,11 @@ func _physics_process(delta: float) -> void:
 
 ## Quanto falta para pegar quem está em spot; INF fora da faixa ou depois dela.
 func seconds_to_hit(spot: Vector3) -> float:
-	return _wait - _clock if not _has_snapped and _is_on_line(spot) else INF
+	return _wait - _clock if not _has_snapped and is_on_line(spot) else INF
 
 
-func _is_on_line(spot: Vector3) -> bool:
+## A faixa passa por cima deste ponto.
+func is_on_line(spot: Vector3) -> bool:
 	var local: Vector3 = to_local(spot)
 
 	return absf(local.x) <= HALF_WIDTH and local.z >= 0.0 and local.z <= _length
@@ -103,8 +104,10 @@ func _snap() -> void:
 	for step in int(_length / DUST_EVERY):
 		FallDust.burst(get_parent(), to_global(Vector3(0, 0, (step + 0.5) * DUST_EVERY)), 1.3)
 
+	get_tree().call_group(BossGuards.GROUP, &"feel_line", self)
+
 	if (
-		not _is_on_line(spot)
+		not is_on_line(spot)
 		or spot.y - global_position.y > CLEARED_HEIGHT
 		or PlayerCombat.is_fallen(prey)
 	):

@@ -132,6 +132,11 @@ func test_the_king_hits_his_own_guard_who_stands_in_the_way() -> void:
 	_fight.boss.landed.emit(Vector4(0.5, 30.0, 4.0, 120.0))
 	assert_almost_eq(guard.vitals.share(Vitals.Pool.HEALTH), 1.0 - BossGuards.FRIENDLY_SHARE, 0.01)
 	assert_true(guard.is_stunned(), "and his blow is lost")
+	_player.position = Vector3(0.0, 0.0, 8.0)
+	guard.vitals.refill()
+	guard.global_position = _fight.boss.global_position + Vector3(0.0, 0.0, 4.0)
+	autofree(ChainLash.draw(self, _fight.boss.global_position, 0.1, _fight.boss))._snap()
+	assert_lt(guard.vitals.share(Vitals.Pool.HEALTH), 1.0, "the chain catches him too")
 
 
 func test_a_blow_does_not_reach_the_hero_high_above() -> void:
