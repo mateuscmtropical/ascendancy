@@ -45,7 +45,8 @@ const DOMES: Dictionary[StringName, Variant] = {
 	&"fruit_tree": WildsPlaceParts.Part.FRUIT_TREE,
 	&"grove": [],
 }
-## Vila ainda com as casas da vila inicial (leste), até ganhar as dela.
+## Vila ainda com as casas da vila inicial (leste), até ganhar as dela. Sem marco pintado no chão: o
+## chafariz dela seca e enche (EastwaterWell).
 const PLAIN: Dictionary[StringName, Variant] = {
 	&"main":
 	[
@@ -72,7 +73,6 @@ const PLAIN: Dictionary[StringName, Variant] = {
 		-120.0: WildsPlaceParts.Part.HOUSE_CHALE,
 		-154.0: WildsPlaceParts.Part.HOUSE_TERREA_B,
 	},
-	&"monument": WildsPlaceParts.Part.FOUNTAIN_SMALL,
 	&"gate": WildsPlaceParts.Part.VILLAGE_GATE,
 	&"gate_side": 4.5,
 	&"field": WildsPlaceParts.Part.CROP_ROW,

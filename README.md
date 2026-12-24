@@ -129,7 +129,7 @@ Options:
 Run the tests without opening a window:
 
 ```
-godot --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+godot --headless --render-thread safe --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
 ```
 
 The code is typed GDScript, passes `gdformat` and `gdlint` with no warnings, and every fixed regression gets a test. The full project rules, the order for rebuilding the art in Blender and the details of each system are in [CLAUDE.md](CLAUDE.md).

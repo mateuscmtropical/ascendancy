@@ -20,11 +20,13 @@ void fragment() {
 
 	float mountain_share = mountain_detail_share(camera_distance);
 
-	ALBEDO = wilds_ground_albedo(world_position, world_normal, COLOR, camera_distance);
+	vec3 lean;
+
+	ALBEDO = wilds_ground_albedo(world_position, world_normal, COLOR, camera_distance, lean);
 
 	// As ravinas das serras entortam a luz aqui também: sem emenda de luz na borda do horizonte.
-	if (mountain_share > 0.0) {
-		vec3 relief = mountain_relief_normal(world_position, world_normal, mountain_share);
+	if (mountain_share > 0.0 || dot(lean, lean) > 0.0) {
+		vec3 relief = mountain_relief_normal(world_position, world_normal, mountain_share) + lean;
 
 		NORMAL = normalize((VIEW_MATRIX * vec4(relief, 0.0)).xyz);
 	}
