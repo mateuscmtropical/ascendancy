@@ -10,10 +10,27 @@ extends RefCounted
 static func met(
 	creature: Creature, impact: Impact, context: Node3D, point: Vector3, is_blocked: bool
 ) -> void:
+	touch(
+		creature.get_parent(),
+		impact,
+		context,
+		point,
+		BlowSounds.matter_of(creature, is_blocked),
+		creature.vitals.is_dead()
+	)
+
+
+## The same for what is no Creature (the wheel of a cart, the Tower Roc).
+static func touch(
+	world: Node,
+	impact: Impact,
+	context: Node3D,
+	point: Vector3,
+	matter: BlowSounds.Matter,
+	is_kill: bool
+) -> void:
 	var feel: BlowFeel = BlowFeel.of(context)
-	var world: Node = creature.get_parent()
-	var is_kill: bool = creature.vitals.is_dead()
-	var matter: BlowSounds.Matter = BlowSounds.matter_of(creature, is_blocked)
+	var is_steel: bool = matter == BlowSounds.Matter.STEEL
 	var weight: CombatFeel.Weight = CombatFeel.Weight.LIGHT
 	var sound: AudioStream
 
@@ -27,4 +44,4 @@ static func met(
 	if feel != null and is_kill:
 		BlowSounds.play(world, BlowSounds.KILL, point, BlowSounds.KILL_VOLUME_DB)
 
-	HitSparks.burst(world, point, impact.direction, is_blocked, CombatFeel.BURST_BY_WEIGHT[weight])
+	HitSparks.burst(world, point, impact.direction, is_steel, CombatFeel.BURST_BY_WEIGHT[weight])

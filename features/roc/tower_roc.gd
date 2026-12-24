@@ -267,8 +267,14 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if damage <= 0.0:
 		return
 
-	BlowFeel.landed(context)
-	HitSparks.burst(get_parent(), chest.lerp(impact.origin, 0.4), impact.direction, false)
+	BlowContact.touch(
+		get_parent(),
+		impact,
+		context,
+		chest.lerp(impact.origin, 0.4),
+		BlowSounds.Matter.FLESH,
+		false
+	)
 	quarrel.hurt(damage)
 
 
