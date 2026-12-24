@@ -49,7 +49,7 @@ func _ready() -> void:
 
 ## O jogo fechou: guarda a hora das estradas de quem já decidiu algo nelas.
 func _exit_tree() -> void:
-	if not calendar.outcomes.is_empty():
+	if not calendar.outcomes.is_empty() and is_instance_valid(barrow):
 		RoadLedger.save(calendar, barrow.clock.call())
 
 

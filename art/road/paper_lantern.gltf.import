@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b2inl3sk7w6uy"
+uid="uid://b1ie35urqolwq"
 path="res://.godot/imported/paper_lantern.gltf-d9aaa0fbaedc4b8b49d535e1e4af3c72.scn"
 
 [deps]
@@ -41,15 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_FarmLantern": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/lantern_glass.tres",
-"use_external/path": "res://art/materials/lantern_glass.tres"
-},
 "M_camp_wood": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_wood.tres",
 "use_external/path": "res://art/materials/camp_wood.tres"
+},
+"M_road_lantern": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/road_lantern.tres",
+"use_external/path": "res://art/materials/road_lantern.tres"
 },
 "M_westfold_sack": {
 "use_external/enabled": true,

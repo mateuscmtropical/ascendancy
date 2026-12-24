@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c3kj3siuysreq"
+uid="uid://bkgyds8bq0v04"
 path="res://.godot/imported/wagon_shop.gltf-cadc4c5494335125bf7422b84838b278.scn"
 
 [deps]
@@ -41,15 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"M_FarmLantern": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/lantern_glass.tres",
-"use_external/path": "res://art/materials/lantern_glass.tres"
-},
 "M_camp_wood": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_wood.tres",
 "use_external/path": "res://art/materials/camp_wood.tres"
+},
+"M_road_lantern": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/road_lantern.tres",
+"use_external/path": "res://art/materials/road_lantern.tres"
 },
 "M_westfold_forged": {
 "use_external/enabled": true,
