@@ -234,3 +234,7 @@ func _put_crate_ahead() -> void:
 	crate.position = _ahead(0.85) + Vector3.UP * 0.6
 	add_child_autofree(crate)
 	await wait_physics_frames(2)
+
+
+func _feel_of(weight: CombatFeel.Weight) -> Array[float]:
+	return [CombatFeel.STOP_BY_WEIGHT[weight], CombatFeel.SHAKE_BY_WEIGHT[weight]]
