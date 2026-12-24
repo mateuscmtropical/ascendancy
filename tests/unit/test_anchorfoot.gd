@@ -7,13 +7,18 @@ const BODY_RADIUS: float = 0.4
 const BODY_HEIGHT: float = 1.8
 const TALLEST_STEP: float = 0.6
 const LEVEL: float = AnchorGround.LEVEL
+const SAVE: String = "user://test_anchorfoot.cfg"
 
 static var _terrain: WildsTerrain
 
 var _place: Anchorfoot
+var _path: String
 
 
 func before_all() -> void:
+	_path = BossLedger.path
+	BossLedger.path = SAVE
+	DirAccess.remove_absolute(SAVE)
 	_terrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, WildsClearing.hub_default())
 	_place = Anchorfoot.new(_terrain.height_at, null, null)
 	_place.folk.process_mode = Node.PROCESS_MODE_DISABLED
@@ -22,6 +27,8 @@ func before_all() -> void:
 
 
 func after_all() -> void:
+	DirAccess.remove_absolute(SAVE)
+	BossLedger.path = _path
 	_place.free()
 	_terrain = null
 
@@ -163,6 +170,14 @@ func test_the_bells_open_the_room_only_in_order() -> void:
 	bells.ring(2)
 	assert_signal_emitted(bells, "solved")
 	bells.free()
+
+	# Noutra sessão a sala já está aberta.
+	var later: Anchorfoot = Anchorfoot.new(_terrain.height_at, null, null)
+
+	assert_true(later.bells.is_solved)
+	assert_almost_eq(later.door.position.y, Anchorfoot.DOOR_AT.y - Anchorfoot.DOOR_SINKS, 0.01)
+	later.free()
+	DirAccess.remove_absolute(SAVE)
 
 
 func test_the_banners_tell_the_order_of_the_bells() -> void:
