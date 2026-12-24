@@ -270,6 +270,11 @@ def cradle_wreck(piece: Piece) -> None:
     piece.ring_solid(1.1, -0.2, 0.5, 8)
 
 
+def falling_rock(piece: Piece) -> None:
+    piece.block("rock", (0, 0, 0.45), (1.15, 1.0, 0.9), (12, -9, 20), 0.18, 0.12)
+    piece.block("rock", (0.35, 0.25, 0.25), (0.7, 0.6, 0.55), (-20, 14, 60), 0.12, 0.1)
+
+
 def crane(piece: Piece) -> None:
     """A post at the edge of a drop; the arm reaches 3.6 m toward -Y with a basket of ore on its rope."""
     log(piece, (0, 0, -0.5), (0, 0, 4.2), 0.24)
@@ -442,7 +447,7 @@ def sorting_table(piece: Piece) -> None:
     piece.solid((-1.1, -0.5, 0.0), (1.1, 0.5, 0.95))
 
 
-PIECES = {build.__name__: build for build in (headframe, portal, chain_sliver, cradle, cradle_load, cradle_wreck, crane, walkway, shack, lantern_pole, lantern_hook, gallery_frame, keg, picks, ore_vein, sorting_table)}
+PIECES = {build.__name__: build for build in (headframe, portal, chain_sliver, cradle, cradle_load, cradle_wreck, falling_rock, crane, walkway, shack, lantern_pole, lantern_hook, gallery_frame, keg, picks, ore_vein, sorting_table)}
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

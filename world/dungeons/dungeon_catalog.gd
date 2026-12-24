@@ -16,9 +16,9 @@ const BOSS_IDS: Array[StringName] = [
 	&"mini_island",
 ]
 ## plan: a planta; shift: do ponto do dono ao zero da planta (o meio do lugar cai no ponto dele);
-## core_half: metade do lado do chão achatado; step: quanto a metade sul dele fica acima da norte (a
-## masmorra em dois patamares); lugar que molda o próprio chão (GROUND na
-## planta, BossGround) não achata nada, core_half 0; keep_out: até onde não mora bicho solto, quando não é KEEP_OUT.
+## core_half: metade do lado do chão achatado (0 em quem molda o próprio chão, GROUND na planta,
+## BossGround); step: quanto a metade sul dele fica acima da norte (a masmorra em dois patamares);
+## keep_out: até onde não mora bicho solto, quando não é KEEP_OUT.
 const BY_BOSS: Dictionary[StringName, Dictionary] = {
 	&"boss_2":
 	{

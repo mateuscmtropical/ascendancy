@@ -12,14 +12,17 @@ extends RefCounted
 ## - osso: Vector3 de graus (x inclina para a frente, y vira para a esquerda, z tomba para a
 ##   direita), somados aos do osso de cima; "@osso", os mesmos graus contados do chão;
 ## - "hips_at": quanto o quadril sai do lugar; "root_at": o corpo inteiro;
-## - "hand": onde fica a mão da arma, "blade": para onde ela aponta, "edge": para onde olha a cabeça
-##   dela, os três seguindo o peito; "left": onde fica a outra mão, ou "on_shaft": a quantos metros
-##   da mão da arma ela segura o cabo;
+## - "hand": onde fica a mão da arma, "blade": para onde ela aponta, "plane": o eixo em volta do
+##   qual ela é brandida (de cima para baixo ACROSS, de lado UPRIGHT), que vira o gume; os três
+##   seguem o peito; "on_shaft": a quantos metros da mão da arma a outra segura o cabo; "free": 1 se
+##   a outra mão larga o cabo e vai para "left";
 ## - "foot.L", "forefoot.R"...: quanto o pé sai do lugar.
 
 const FRAMES_PER_SECOND: float = 30.0
 const GROUND: String = "@"
 const FULL_REACH: float = 0.995
+const ACROSS: Vector3 = Vector3(-1.0, 0.0, 0.0)
+const UPRIGHT: Vector3 = Vector3(0.0, 1.0, 0.0)
 
 ## Um esqueleto de bicho: legs, [coxa, canela, pé, para onde o joelho dobra]; e, de quem segura
 ## arma, weapon: [braço, antebraço, mão, para onde o cotovelo dobra], grip e blade (onde ela é
@@ -150,8 +153,10 @@ func _at_rest(part: String) -> Variant:
 			return _rig["grip"]
 		"blade":
 			return _rig["blade"]
-		"edge":
-			return _rig["edge"]
+		"plane":
+			return ACROSS
+		"on_shaft", "free":
+			return 0.0
 		"left":
 			return _rig["left"][2]
 
@@ -172,7 +177,7 @@ func _pose_at(keys: Array, second: float) -> Dictionary:
 		var from: Variant = keys[after - 1][2][part]
 		var to: Variant = keys[after][2][part]
 
-		if part in ["blade", "edge"]:
+		if part in ["blade", "plane"]:
 			pose[part] = (from as Vector3).normalized().slerp((to as Vector3).normalized(), share)
 		else:
 			pose[part] = lerp(from, to, share)
@@ -259,7 +264,8 @@ func _wield(pose: Dictionary) -> void:
 	var follow: Transform3D = _posed[chest] * _rest[chest].affine_inverse()
 	var grip: Vector3 = follow * (pose["hand"] as Vector3)
 	var way: Vector3 = follow.basis * (pose.get("blade", _rig["blade"]) as Vector3).normalized()
-	var edge: Vector3 = follow.basis * (pose.get("edge", _rig["edge"]) as Vector3)
+	var plane: Vector3 = follow.basis * (pose.get("plane", ACROSS) as Vector3)
+	var edge: Vector3 = plane.cross(way)
 	var held: Basis = _frame(way, edge) * _frame(_rig["blade"], _rig["edge"]).inverse()
 	var wrist: Vector3 = grip - held * ((_rig["grip"] as Vector3) - _rest[hand].origin)
 
@@ -275,10 +281,13 @@ func _wield(pose: Dictionary) -> void:
 	grip = _posed[hand].origin + held * ((_rig["grip"] as Vector3) - _rest[hand].origin)
 	_carry(hand)
 
-	if pose.has("on_shaft"):
-		_reach_left(grip + way * (pose["on_shaft"] as float), follow.basis)
-	elif pose.has("left"):
-		_reach_left(follow * (pose["left"] as Vector3), follow.basis)
+	if pose.has("on_shaft") or pose.has("left"):
+		var free: Vector3 = follow * (pose.get("left", _rig["left"][2]) as Vector3)
+
+		_reach_left(
+			(grip + way * (pose.get("on_shaft", 0.0) as float)).lerp(free, pose.get("free", 0.0)),
+			follow.basis
+		)
 
 
 func _reach_left(goal: Vector3, follow: Basis) -> void:

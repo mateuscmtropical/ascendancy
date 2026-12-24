@@ -43,6 +43,7 @@ var _bar: BossBar = BossBar.new()
 var _fog: BossFog
 var _usual_music: AudioStream
 var _guards: BossGuards = BossGuards.new()
+var _hazards: BossHazards = BossHazards.new()
 ## Segundos desde a última punição de cura.
 var _since_punish: float = INF
 var _act_by_stage: Dictionary[Stage, Callable] = {
@@ -55,6 +56,7 @@ var _act_by_stage: Dictionary[Stage, Callable] = {
 func _ready() -> void:
 	add_child(_bar)
 	add_child(_guards)
+	add_child(_hazards)
 	add_to_group(Destruction.RESTORABLE_GROUP)
 
 
@@ -166,6 +168,8 @@ func _place_boss() -> void:
 	boss.died.connect(_on_boss_died)
 	boss.phase_changed.connect(_on_phase_changed)
 	add_child(boss)
+	_hazards.watch(boss)
+	get_tree().call_group(FallingLoad.GROUP, &"restore")
 	_stage = Stage.WAITING
 	placed.emit(boss)
 

@@ -1,12 +1,11 @@
 class_name MinePlan
 extends RefCounted
-## A mina dos goblins (mini_south, a primeira e mais fácil), nos eixos da planta: x leste, z sul, zero
-## no chão da boca. Um caminho só para baixo, com vista e atalho: o terreiro com a torre do guincho;
-## a sala da balança, de onde uma sacada mostra a cava inteira; a rampa em volta da cava (com um
-## salto por dois tocos de rocha até um baú); a escavação lateral; o salão da lasca, 14 m abaixo da
-## boca, onde o capataz cava o elo. A galeria do oeste volta da cava à sala da balança: a grade só
-## abre por dentro. A rocha é de tools_src/boss_caves.py ("mine"). Medidas e quantidades do Claude.
-
+## A mina dos goblins (mini_south, a primeira e mais fácil), nos eixos da planta: x leste, z sul,
+## zero no chão da boca. Um caminho só para baixo, com vista e atalho: o terreiro com a torre do
+## guincho; a sala da balança, de onde uma sacada mostra a cava inteira; a rampa em volta da cava
+## (com um salto por dois tocos de rocha até um baú); a escavação lateral; o salão da lasca, 14 m
+## abaixo da boca, onde o capataz cava o elo. A galeria do oeste volta da cava à sala da balança: a
+## grade só abre por dentro. A rocha é de tools_src/boss_caves.py ("mine"). Números do Claude.
 const KIT: String = "res://art/dungeons/castle_kit.glb"
 const MORE_KITS: Array[String] = [
 	"res://art/dungeons/cave_kit.glb",
@@ -84,8 +83,6 @@ const YARD: Array = [
 	["rubble_m", Vector3(-6.0, 0.0, -2.4), 0.0],
 	["rubble_l", Vector3(9.6, -0.3, -1.4), 60.0],
 	["picks", Vector3(3.6, 0.0, -4.4), -60.0],
-	["keg", Vector3(5.8, 0.0, -4.0), 10.0],
-	["keg", Vector3(6.5, 0.0, -4.4), 80.0],
 	["stakes", Vector3(-5.4, 0.0, -20.0), 170.0],
 	["stakes", Vector3(5.4, 0.0, -20.2), 190.0],
 	["lantern_pole", Vector3(-3.4, 0.0, -19.4), 150.0],
@@ -103,8 +100,6 @@ const INSIDE: Array = [
 	["cart", -0.8, 39.4, 60.0, 0.0],
 	["ore_pile", -11.0, 40.6, 100.0, 0.0],
 	["picks", 3.6, 32.6, -50.0, 0.0],
-	["keg", 4.4, 35.2, 0.0, 0.0],
-	["keg", 4.9, 34.5, 50.0, 0.0],
 	["lantern_pole", -5.6, 40.4, 20.0, 0.0],
 	["crane", -9.0, 61.2, 0.0, 0.0],
 	["gallery_frame", -8.9, 52.5, 0.0, 0.0],
@@ -118,9 +113,6 @@ const INSIDE: Array = [
 	["ore_pile", -15.0, 83.0, 60.0, 0.0],
 	["picks", 2.6, 81.0, 140.0, 0.0],
 	["beams", 8.0, 82.6, 30.0, 0.0],
-	["keg", -3.6, 71.0, 0.0, 0.0],
-	["keg", -4.4, 71.6, 40.0, 0.0],
-	["keg", -3.7, 72.0, 90.0, 0.0],
 	["lantern_pole", -14.0, 79.6, -40.0, 0.0],
 	["lantern_pole", 4.4, 86.6, 200.0, 0.0],
 	["stalagmites_a", 9.0, 64.0, 20.0, 0.0],
@@ -133,10 +125,24 @@ const INSIDE: Array = [
 	["crystals_b", 42.4, 80.4, -60.0, 0.0],
 	["chain_sliver", 0.0, 138.6, 180.0, -0.4],
 	["cart", -12.6, 113.6, 50.0, 0.0],
-	["keg", 12.6, 113.4, 0.0, 0.0],
-	["keg", 13.3, 114.0, 30.0, 0.0],
 	["rubble_m", 13.6, 134.4, 0.0, -0.1],
 	["picks", -13.0, 134.6, 120.0, 0.0],
+]
+## Barris de pólvora (PowderKeg): [x, z, giro].
+const KEGS: Array = [
+	[5.8, -4.0, 10.0],
+	[6.5, -4.4, 80.0],
+	[4.4, 35.2, 0.0],
+	[4.9, 34.5, 50.0],
+	[-3.6, 71.0, 0.0],
+	[-4.4, 71.6, 40.0],
+	[-3.7, 72.0, 90.0],
+	[4.0, 85.0, 20.0],
+	[36.4, 80.0, 0.0],
+]
+## As pilhas de pedra escoradas do salão da lasca (FallingLoad): [x, z, giro].
+const LOADS: Array = [
+	[-8.6, 117.0, 20.0], [8.8, 118.4, -30.0], [-7.4, 131.4, 70.0], [8.0, 130.6, 110.0]
 ]
 ## A viga da entrada do salão da lasca.
 const THRESHOLD: Array = [["gallery_frame", Vector3(0.0, -13.9, 107.0), 0.0]]

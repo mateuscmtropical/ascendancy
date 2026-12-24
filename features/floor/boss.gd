@@ -1,8 +1,7 @@
 class_name Boss
 extends Creature
-## Um chefe do andar (BossCatalog diz quem e com que números). É um Creature: a mira, a música, a
-## câmera, as magias e a marca do golpe valem para ele como para qualquer bicho; o que muda é a
-## cabeça. Espera sentado, levanta quando a luta começa (rouse), anda até o herói e escolhe um golpe
+## Um chefe do andar (BossCatalog diz quem e com que números). É um Creature com outra cabeça: a
+## mira, a música, as magias e a marca do golpe valem para ele. Espera sentado, levanta quando a luta começa (rouse), anda até o herói e escolhe um golpe
 ## pela distância, sem repetir o último. Cada golpe acompanha o herói até pouco antes de sair
 ## (COMMIT_SECONDS) e aí não vira mais: é o que faz a rolada para o lado funcionar. Depois vem a
 ## abertura. Apanhar muito quebra a postura; na vida em que a fase troca os grandes juram de novo
@@ -94,12 +93,7 @@ func _init(id: StringName = &"boss_2") -> void:
 	level = _info["level"]
 	species = _info["species"]
 	size = _info["size"]
-	boss_body.scene_path = _info.get("scene", "")
-	boss_body.trappings_path = _info.get("trappings", "")
-	boss_body.sheds_shield = _info.get("sheds_shield", false)
-	boss_body.outfit = _info.get("outfit", {})
-	boss_body.phase_shares = _info.get("phase_shares", [])
-	boss_body.shown_name = _info["name"]
+	boss_body.wear(_info)
 	_body.free()
 	_body = boss_body
 	vitals.free()
@@ -109,6 +103,7 @@ func _init(id: StringName = &"boss_2") -> void:
 	if _info.has("voice"):
 		_voice.free()
 		_voice = (load(_info["voice"]) as GDScript).new()
+		_voice.set(&"sounds", _info.get("sounds", {}))
 
 
 func _ready() -> void:
@@ -180,6 +175,15 @@ func current_move() -> StringName:
 	return _last_move if _state == State.MOVE else &""
 
 
+func move_seconds() -> float:
+	return _clock
+
+
+## Onde fica a mão que não segura a arma.
+func free_hand() -> Vector3:
+	return _boss_body().hand_spot()
+
+
 ## Quanto falta para o próximo acerto do golpe de agora; INF sem nenhum a caminho.
 func seconds_to_strike() -> float:
 	if _state == State.VOW and not _has_blasted:
@@ -193,18 +197,10 @@ func seconds_to_strike() -> float:
 
 ## Até onde chega o próximo acerto, contando o que ele ainda vai avançar até lá.
 func strike_reach() -> float:
-	var reach: float = VOW_BLAST.z
-
 	if _state == State.VOW or seconds_to_strike() == INF:
-		return reach
+		return VOW_BLAST.z
 
-	reach = _next_strike().z
-
-	for step: Vector3 in _move.get("steps", []):
-		if step.y > _clock and step.y <= _next_strike().x:
-			reach += step.z
-
-	return reach
+	return BossStrike.reach_of(_next_strike(), _move, _clock)
 
 
 func is_winding_up() -> bool:
@@ -245,7 +241,13 @@ func _stagger(_is_blocked: bool, _forced: float = 0.0) -> void:
 
 	_poise -= damage
 
-	if _poise > 0.0:
+	if _poise <= 0.0:
+		break_posture()
+
+
+## Fica aberto agora, seja qual for a postura (a pilha de pedras que caiu nele, FallingLoad).
+func break_posture() -> void:
+	if not is_fighting() or _state in [State.BROKEN, State.VOW, State.RISING]:
 		return
 
 	_poise = _full_poise()

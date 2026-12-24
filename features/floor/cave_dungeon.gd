@@ -28,6 +28,25 @@ func _build() -> void:
 	add_child(cave)
 	super()
 
+	for spot: Array in constants().get("KEGS", []):
+		_stand(PowderKeg.make(_kit), spot)
+
+	for spot: Array in constants().get("LOADS", []):
+		_stand(FallingLoad.make(_kit), spot)
+
+
+func constants() -> Dictionary:
+	return _plan.get_script_constant_map()
+
+
+## No chão da caverna, ou do terreiro fora dela: [x, z, giro].
+func _stand(piece: Node3D, spot: Array) -> void:
+	var height: float = cave_floor.height_at(spot[0], spot[1])
+
+	piece.position = Vector3(spot[0], 0.0 if is_nan(height) else height, spot[1])
+	piece.rotation_degrees.y = spot[2]
+	add_child(piece, true)
+
 
 func _pen_of(post: Dictionary) -> CreaturePen:
 	var flat: CreaturePen = super(post)

@@ -19,6 +19,8 @@ extends RefCounted
 ##   segundos do último acerto até a emenda; link: quanto do começo o golpe pula quando é emendado
 ##   (o aviso dele nunca fica abaixo de meio segundo);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
+## poses, os golpes em poses do corpo de bicho (PoseClips); throws e falls, no golpe, o que ele
+## solta no lugar (BossHazards);
 ## size é o tamanho sobre o bicho da espécie; scene, o corpo próprio (só quem já o tem; os outros
 ## vestem o da espécie); trappings, o que ele usa por cima (BossTrappings); sheds_shield, larga o
 ## escudo do goblin; guards, quantos guardas chegam em cada fase (BossGuards), da espécie dele ou de
@@ -360,39 +362,21 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	{
 		"name": "Grubnik, the Mine Foreman",
 		"level": 3,
-		"health": 820.0,
+		"health": 1200.0,
 		"xp": 350.0,
 		"species": Creature.Species.GOBLIN,
 		"trappings": "res://art/bosses/trappings_mine_foreman.glb",
+		"poses": "res://features/floor/moves/foreman_clips.gd",
+		"voice": "res://features/floor/beast_voice.gd",
+		"sounds": ForemanMoves.SOUNDS,
 		"sheds_shield": true,
-		"size": 1.45,
-		"speed": Vector2(1.3, 4.2),
+		"size": 1.5,
+		"speed": Vector2(1.3, 4.4),
 		"magic_share": 1.0,
-		"phases": 1,
+		"phases": 2,
+		"pause": Vector2(0.35, 0.8),
 		"prize": &"foremans_maul",
-		"moves":
-		{
-			&"pick_swing":
-			{
-				"strikes": [Vector4(0.8, 35.0, 2.6, 120.0)],
-				"recover": 1.2,
-				"range": Vector2(0.0, 3.0),
-			},
-			&"pick_chop":
-			{
-				"strikes": [Vector4(1.2, 55.0, 2.8, 50.0)],
-				"recover": 1.7,
-				"range": Vector2(0.0, 3.2),
-				"slams": true,
-			},
-			&"rock_shove":
-			{
-				"strikes": [Vector4(1.0, 35.0, 2.4, 70.0)],
-				"steps": [Vector3(0.7, 1.0, 4.0)],
-				"recover": 1.3,
-				"range": Vector2(3.0, 6.0),
-			},
-		},
+		"moves": ForemanMoves.MOVES,
 	},
 }
 

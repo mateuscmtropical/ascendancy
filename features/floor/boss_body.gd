@@ -17,6 +17,8 @@ var scene_path: String = ""
 var trappings_path: String = ""
 ## O goblin larga o escudo com a cimitarra.
 var sheds_shield: bool = false
+## O script dos golpes em poses (PoseClips): RIG, CLIPS e BULK, o tamanho de alguns ossos.
+var poses: String = ""
 ## Gente de corpo de bandido (BossOutfit): arma, pele, roupa e os clipes do herói por golpe.
 var outfit: Dictionary = {}
 ## A vida em que começa cada fase depois da primeira; com ela, a barra de três linhas e o nome.
@@ -31,6 +33,17 @@ var _next_clip: StringName = &""
 var _next_seconds: float = 0.0
 
 
+## O que o BossCatalog diz do corpo dele; antes de build.
+func wear(info: Dictionary) -> void:
+	scene_path = info.get("scene", "")
+	trappings_path = info.get("trappings", "")
+	sheds_shield = info.get("sheds_shield", false)
+	outfit = info.get("outfit", {})
+	poses = info.get("poses", "")
+	phase_shares = info.get("phase_shares", [])
+	shown_name = info["name"]
+
+
 func build(species: Creature.Species, is_archer: bool) -> void:
 	if phase_shares.is_empty():
 		_bar.layers = 0
@@ -39,6 +52,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	if scene_path.is_empty():
 		super(species, is_archer)
 		_put_on_trappings()
+		_learn_moves()
 
 		return
 
@@ -145,6 +159,25 @@ func rest(clip: StringName) -> void:
 	_play_once(clip)
 
 
+## Onde fica a mão livre, no mundo (o meio do peito em quem não tem uma no PoseClips).
+func hand_spot() -> Vector3:
+	var skeleton: Skeleton3D = _model.find_children("*", "Skeleton3D", true, false)[0]
+	var rig: Dictionary = {} if poses.is_empty() else load(poses).RIG
+	var bone: int
+
+	if not rig.has("left"):
+		return global_position + Vector3.UP
+
+	bone = skeleton.find_bone(rig["left"][1])
+
+	return (
+		skeleton.global_transform
+		* skeleton.get_bone_global_pose(bone)
+		* skeleton.get_bone_global_rest(bone).affine_inverse()
+		* (rig["left"][2] as Vector3)
+	)
+
+
 ## Larga o clipe de uma vez que estiver tocando: volta ao passo.
 func settle() -> void:
 	_next_clip = &""
@@ -195,6 +228,22 @@ func _put_on_trappings() -> void:
 
 	if not outfit.is_empty():
 		_meshes.append_array(BossOutfit.fit(_model, outfit, _trappings))
+
+
+## Os golpes em poses entram no player do modelo, no lugar do ataque esticado da espécie.
+func _learn_moves() -> void:
+	var skeleton: Skeleton3D
+	var moves: GDScript
+
+	if poses.is_empty() or _animation_player == null:
+		return
+
+	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
+	moves = load(poses)
+	PoseClips.add_to(_animation_player, skeleton, moves.RIG, moves.clips())
+
+	for bone: String in moves.BULK:
+		skeleton.set_bone_pose_scale(skeleton.find_bone(bone), Vector3.ONE * moves.BULK[bone])
 
 
 ## A barra dos bichos vira a de três linhas, com o nome dele em cima.
