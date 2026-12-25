@@ -26,12 +26,16 @@ float grove_noise(vec2 root, float size) {
 }
 
 
-// rgb = a cor da árvore, a = quanto dela entra (0: o verde da folha).
-vec4 autumn_of(vec2 root) {
+// Árvore mais esticada que isto é de beira de lagoa (WildsPondTrees), sempre de outono.
+const float POND_TREE_STRETCH = 1.22;
+
+
+// rgb = a cor da árvore, a = quanto dela entra (0: o verde da folha). stretch: altura sobre largura.
+vec4 autumn_of(vec2 root, float stretch) {
 	float draw = autumn_hash(floor(root * 3.0) + 0.5);
 	vec3 color = mix(AUTUMN_GOLD, AUTUMN_ORANGE, smoothstep(0.45, 0.75, draw));
 
-	if (grove_noise(root, 170.0) > 0.74 && draw > 0.12) {
+	if (stretch > POND_TREE_STRETCH || (grove_noise(root, 170.0) > 0.74 && draw > 0.12)) {
 		return vec4(color, 1.0);
 	}
 
