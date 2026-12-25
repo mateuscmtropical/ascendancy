@@ -43,12 +43,15 @@ func test_each_stands_in_the_crop_of_its_story_with_the_ground_open_round_it() -
 
 func test_a_find_does_not_move_the_words_of_the_places_before_it() -> void:
 	var is_past_the_rest: bool = false
+	var is_past_the_finds: bool = false
 
 	for place in WaysidePlan.spots():
 		if place.kind in WaysidePlan.FINDS:
 			is_past_the_rest = true
-		elif not RoadBridges.has(place.kind):
-			assert_false(is_past_the_rest, "%s %d" % [place.kind, place.number])
+			assert_false(is_past_the_finds, "%s %d" % [place.kind, place.number])
+		elif is_past_the_rest:
+			is_past_the_finds = true
+			assert_true(WaysidePlan.is_single(place.kind), "%s %d" % [place.kind, place.number])
 
 
 func test_what_is_hidden_comes_out_once_and_is_remembered() -> void:

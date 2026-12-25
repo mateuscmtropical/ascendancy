@@ -50,6 +50,15 @@ const EDGE_KEEP_OUT: float = 250.0
 ## A água por cima da estrada onde ela cruza o rio, e metros da borda em que o vau acaba.
 const FORD_DEPTH: float = 0.3
 const FORD_SHOULDER: Vector2 = Vector2(0.5, 6.0)
+## Onde a estrada corre na encosta de um rio, bem acima dele: x, z e raio em metros.
+const BANKED: Array[Vector3] = [
+	Vector3(3640.0, 4084.0, 84.0),
+	Vector3(3745.0, 4106.0, 60.0),
+	Vector3(-1224.0, 2852.0, 26.0),
+	Vector3(-1204.0, 2952.0, 42.0),
+	Vector3(-1180.0, 3032.0, 70.0),
+]
+const BANKED_FADE: float = 30.0
 
 var world_seed: int
 var floor_index: int
@@ -140,7 +149,7 @@ func height_at(x: float, z: float) -> float:
 		natural = rivers.carve(point, natural)
 
 	# Aplainada até a beira, a estrada punha a margem abaixo da água: no vale do rio ela passa a vau.
-	var ground: float = _apply_clearing(x, z, natural, dry_share)
+	var ground: float = _apply_clearing(x, z, natural, maxf(dry_share, _banked_share(point)))
 
 	if not _house_levels.is_empty():
 		ground = clearing.outskirts.levelled(x, z, ground, _house_levels)
@@ -149,6 +158,22 @@ func height_at(x: float, z: float) -> float:
 		ground = _forded(point, ground)
 
 	return _with_places(x, z, ground) if has_arches else ground
+
+
+## Nessas encostas a estrada é aplainada como longe da água: pela ravina de Anchorfoot a Key Road
+## subia dezesseis metros em quarenta, e a trilha do morro andava de lado numa ladeira de 45 graus.
+func _banked_share(point: Vector2) -> float:
+	if not has_arches:
+		return 0.0
+
+	var share: float = 0.0
+
+	for bank in BANKED:
+		var away: float = point.distance_to(Vector2(bank.x, bank.y)) - bank.z
+
+		share = maxf(share, 1.0 - smoothstep(0.0, BANKED_FADE, away))
+
+	return share
 
 
 func _trails() -> WildsTrails:

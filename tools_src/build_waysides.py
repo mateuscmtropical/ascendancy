@@ -22,9 +22,10 @@ haven_mesh.MATERIALS["lantern"] = ("M_road_lantern", "road_lantern", False, Fals
 import bridge_works  # noqa: E402
 import field_works  # noqa: E402
 import roadside_works  # noqa: E402
+import stretch_works  # noqa: E402
 import wayside_works  # noqa: E402
 
-PIECES = {**wayside_works.PIECES, **roadside_works.PIECES, **field_works.PIECES, **bridge_works.PIECES}
+PIECES = {**wayside_works.PIECES, **roadside_works.PIECES, **field_works.PIECES, **bridge_works.PIECES, **stretch_works.PIECES}
 
 
 def build(name: str) -> tuple:

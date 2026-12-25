@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bcs0juvy7cp1e"
+uid="uid://b6f6f2dwuicj5"
 path="res://.godot/imported/bridge_log.gltf-f5e10f162b7e0b7a3796e73eff3a6c4a.scn"
 
 [deps]
@@ -46,15 +46,15 @@ _subresources={
 "use_external/fallback_path": "res://art/materials/camp_wood.tres",
 "use_external/path": "res://art/materials/camp_wood.tres"
 },
+"M_haven_lawn": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/haven_lawn.tres",
+"use_external/path": "res://art/materials/haven_lawn.tres"
+},
 "M_haven_leaf": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/haven_leaf.tres",
 "use_external/path": "res://art/materials/haven_leaf.tres"
-},
-"M_haven_stone": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/haven_stone.tres",
-"use_external/path": "res://art/materials/haven_stone.tres"
 },
 "M_road_lantern": {
 "use_external/enabled": true,

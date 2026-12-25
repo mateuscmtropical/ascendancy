@@ -10,9 +10,12 @@ const STEP: float = 5.0
 const REACH: float = 24.0
 const SMOOTH_REACH: int = 6
 const SMOOTH_PASSES: int = 3
-## Ladeira maior (m por metro) das estradas e a das trilhas, que não levam carro.
+## Ladeira maior (m por metro) das estradas; as trilhas de serra acompanham o morro, alisadas em
+## poucos metros, senão a rampa vira trincheira.
 const MAX_SLOPE: float = 0.16
-const PATH_SLOPE: float = 0.3
+const HILL_TRACKS: Array[String] = ["Woods Track"]
+const HILL_SLOPE: float = 0.5
+const HILL_REACH: int = 2
 ## Daqui para dentro da borda da outra estrada, o nível é o dela; a diferença some nesta ladeira.
 const MEET_ROOM: float = 8.0
 const MEET_SLOPE: float = 0.05
@@ -82,7 +85,8 @@ static func resampled(points: PackedVector2Array) -> PackedVector2Array:
 func _profile(
 	points: PackedVector2Array, terrain: WildsTerrain, road: Dictionary
 ) -> PackedFloat32Array:
-	var slope: float = PATH_SLOPE if road["kind"] == "path" else MAX_SLOPE
+	var slope: float = MAX_SLOPE
+	var reach: int = SMOOTH_REACH
 	var levels: PackedFloat32Array = PackedFloat32Array()
 	var fords: PackedFloat32Array = PackedFloat32Array()
 
@@ -93,8 +97,12 @@ func _profile(
 		levels.append(ground)
 		fords.append(water - WildsTerrain.FORD_DEPTH if water > ground else INF)
 
+	if road["name"] in HILL_TRACKS:
+		slope = HILL_SLOPE
+		reach = HILL_REACH
+
 	for _pass in SMOOTH_PASSES:
-		levels = _smoothed(levels)
+		levels = _smoothed(levels, reach)
 		_hold_fords(levels, fords)
 
 	_ease_slopes(levels, 1, slope)
@@ -147,7 +155,7 @@ static func _faded(shifts: PackedFloat32Array) -> PackedFloat32Array:
 	return faded
 
 
-static func _smoothed(levels: PackedFloat32Array) -> PackedFloat32Array:
+static func _smoothed(levels: PackedFloat32Array, most: int) -> PackedFloat32Array:
 	var smooth: PackedFloat32Array = levels.duplicate()
 	var total: float = 0.0
 	var sums: PackedFloat32Array = PackedFloat32Array([0.0])
@@ -157,7 +165,7 @@ static func _smoothed(levels: PackedFloat32Array) -> PackedFloat32Array:
 		sums.append(total)
 
 	for index in levels.size():
-		var reach: int = mini(SMOOTH_REACH, mini(index, levels.size() - 1 - index))
+		var reach: int = mini(most, mini(index, levels.size() - 1 - index))
 
 		smooth[index] = (sums[index + reach + 1] - sums[index - reach]) / (reach * 2 + 1)
 

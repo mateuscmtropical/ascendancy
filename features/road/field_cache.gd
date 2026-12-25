@@ -145,6 +145,37 @@ const FOUND: Dictionary[StringName, Dictionary] = {
 		"coins": [72],
 		"words": ["Somebody would not pay, and jumped.\nHis bundle could not swim either."],
 	},
+	&"sword_row":
+	{
+		"prompt": "Look behind the stone",
+		"at": Vector2(0.0, -1.4),
+		"reach": 1.8,
+		"high": 1.3,
+		"loot": [{&"chain_iron": 2}],
+		"coins": [64],
+		"words":
+		["A box of oaths, all signed, all folded once.\nThe coins are what was left of their pay."],
+	},
+	&"boot_fence":
+	{
+		"prompt": "Shake the last boot",
+		"at": Vector2(3.6, 0.7),
+		"reach": 1.8,
+		"high": 1.7,
+		"loot": [{&"stamina_potion": 1}],
+		"coins": [27],
+		"words": ["A key, a frog and a little money.\nThe frog would like the boot back."],
+	},
+	&"old_ram":
+	{
+		"prompt": "Look in the nest",
+		"at": Vector2(-0.6, 2.0),
+		"reach": 1.8,
+		"high": 2.3,
+		"loot": [{&"health_potion": 1}],
+		"coins": [38],
+		"words": ["Two eggs, a brass button and a coin from each\nof the men who used to push."],
+	},
 }
 
 var words: Label3D = Label3D.new()
