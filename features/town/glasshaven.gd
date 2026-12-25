@@ -91,6 +91,7 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 	hens = HavenHens.new(place, listener, day_night)
 	add_child(hens)
 	add_child(gutters)
+	add_child(GutterCats.new(gutters, listener))
 	add_child(HavenAlleyLights.lanterns(place, listener, day_night))
 	add_child(HavenAlleyLights.hearths(place, listener))
 	doves.listener = listener

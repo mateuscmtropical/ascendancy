@@ -31,10 +31,33 @@ const ROOM: Dictionary[StringName, float] = {
 	&"grange": 18.0,
 	&"farm_left": 13.0,
 	&"reapers": 6.5,
+	&"bees": 8.0,
+	&"plough_left": 5.0,
+	&"rick_den": 4.6,
+	&"rain_stone": 4.0,
+	&"kite_crow": 3.6,
+	&"coat_crow": 3.6,
+	&"cow_stone": 4.2,
+	&"helm_post": 4.0,
+	&"last_tree": 5.4,
 }
 const CELL: float = 64.0
 ## Os terreiros e os ceifeiros das roças (FarmBelts).
 const STEADS: Array[StringName] = [&"farm", &"grange", &"farm_left", &"reapers"]
+## O que se acha no meio da lavoura (tools_src/plan_farm_finds.gd). A cultura abre em volta deles
+## até esta parte do raio.
+const FINDS: Array[StringName] = [
+	&"bees",
+	&"plough_left",
+	&"rick_den",
+	&"rain_stone",
+	&"kite_crow",
+	&"coat_crow",
+	&"cow_stone",
+	&"helm_post",
+	&"last_tree",
+]
+const FIND_CLEARING: float = 0.62
 
 
 class Spot:
@@ -74,17 +97,31 @@ static func is_kept(x: float, z: float, margin: float) -> bool:
 	return false
 
 
+## Metros para fora da clareira do achado mais perto; INF longe de todos.
+static func find_gap(x: float, z: float) -> float:
+	var here: Vector2 = Vector2(x, z)
+	var least: float = INF
+
+	for spot: Spot in _by_cell.get(Vector2i((here / CELL).floor()), []):
+		if spot.kind in FINDS:
+			least = minf(least, spot.at.distance_to(here) - ROOM[spot.kind] * FIND_CLEARING)
+
+	return least
+
+
 static func _listed(path: String, key: String) -> Array:
 	if not FileAccess.file_exists(path):
 		return []
 
-	return JSON.parse_string(FileAccess.get_file_as_string(path))[key]
+	return (JSON.parse_string(FileAccess.get_file_as_string(path)) as Dictionary).get(key, [])
 
 
 static func _read() -> Array[Spot]:
 	var found: Array[Spot] = []
+	var entries: Array = _listed(PATH, "waysides") + _listed(FARMS_PATH, "steads")
 
-	for entry: Array in _listed(PATH, "waysides") + _listed(FARMS_PATH, "steads"):
+	# Por último: o número dos outros, de que saem as palavras e o baú, não muda.
+	for entry: Array in entries + _listed(FARMS_PATH, "finds"):
 		var spot: Spot = Spot.new()
 
 		spot.kind = StringName(entry[0] as String)

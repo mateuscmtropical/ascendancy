@@ -139,6 +139,7 @@ static func plot_at(x: float, z: float) -> Vector2:
 	var grid: Vector2
 	var cell: Vector2i
 	var within: Vector2
+	var inside: float
 
 	if belt == null:
 		return Vector2(-1.0, Crop.YARD)
@@ -151,13 +152,9 @@ static func plot_at(x: float, z: float) -> Vector2:
 
 	within = grid - Vector2(cell) * belt.plot
 
-	return Vector2(
-		(
-			minf(minf(within.x, belt.plot.x - within.x), minf(within.y, belt.plot.y - within.y))
-			- PATH_HALF
-		),
-		belt.cells[cell]
-	)
+	inside = minf(minf(within.x, belt.plot.x - within.x), minf(within.y, belt.plot.y - within.y))
+
+	return Vector2(minf(inside - PATH_HALF, WaysidePlan.find_gap(x, z)), belt.cells[cell])
 
 
 ## Ali não nasce árvore, moita nem pedra do mundo: em talhão nenhum nem na passagem entre eles.

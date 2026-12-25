@@ -24,6 +24,7 @@ var ground: Callable
 var folk: WaysideFolk
 var stone: CarvedStone
 var chest: DungeonChest
+var bees: FarmBees
 
 
 func _init(
@@ -51,6 +52,10 @@ func _init(
 
 		add_child(fire)
 
+	if place.kind == &"bees":
+		bees = FarmBees.new(listener, day_night)
+		add_child(bees)
+
 	if place.kind == &"stall":
 		_open_stall.call_deferred()
 
@@ -59,7 +64,7 @@ func _init(
 		# Lista nova: a que ele traz é a mesma para todos, e assign nela trocava a gente dos outros.
 		folk.standing = Array(WaysideRecipes.PEOPLE[place.kind], TYPE_DICTIONARY, &"", null)
 		folk.walks = []
-		folk.says = FarmWords.of(place)
+		folk.says = FarmBees.said(_turn_of()) if bees != null else FarmWords.of(place)
 		folk.stays_at_night = place.kind in WaysideRecipes.AWAKE_AT_NIGHT
 		add_child(folk)
 
@@ -172,6 +177,11 @@ func _turn_of() -> int:
 func _hide_chest() -> void:
 	var where: Array = WaysideRecipes.CHEST_AT.get(spot_plan.kind, [])
 	var luck: int = spot_plan.number % WaysideRecipes.LOOT.size()
+
+	if FieldCache.FOUND.has(spot_plan.kind):
+		chest = FieldCache.new(spot_plan.kind, _turn_of())
+		chest.position = spot(chest.position.x, chest.position.z)
+		add_child(chest)
 
 	if where.is_empty():
 		return

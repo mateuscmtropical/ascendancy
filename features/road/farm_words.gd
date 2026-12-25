@@ -19,6 +19,7 @@ const SAID: Dictionary[String, Array] = {
 		],
 		[
 			"Four sacks of ten go to the mill.\nThe miller says three. The miller cannot count.",
+			"My brother's plough stopped dead halfway down a row.\nHe has not gone back to ask why.",
 			"The hill that walks stops below the village.\nWe set the clock by it. It is never late.",
 		],
 		[
@@ -84,6 +85,7 @@ const SAID: Dictionary[String, Array] = {
 		[
 			"The soldiers eat, so we plant. We plant, so they stay.\nNobody has written it down.",
 			"South-west, by the road, a tree grew through the iron.\nIt is worth the boots.",
+			"Our scarecrow outranks the sergeant.\nIt is his own coat. He lost it at dice.",
 		],
 		["Short summer. You blink and it is stubble."],
 	],

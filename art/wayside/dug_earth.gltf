@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "aa607ff29896235b27168e84fbf6f701"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "dug_earth",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "dug_earth",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2025,
+   "type": "VEC3",
+   "min": [
+    -0.8302494287490845,
+    -0.1286107748746872,
+    -0.8534496426582336
+   ],
+   "max": [
+    0.9623565077781677,
+    0.17492739856243134,
+    0.8220904469490051
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 2025,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 2025,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 10080,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 24300,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 24300,
+   "byteLength": 8100,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 32400,
+   "byteLength": 8100,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 40500,
+   "byteLength": 20160,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "dug_earth.bin",
+   "byteLength": 60660
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 class_name GatheredItems
 ## O que o jogador junta do mundo gerado: madeira e pedra que sobram das árvores e pedras que ele
 ## destrói (WildsHarvest), as flores que ele colhe a pé (WildsFlowerPicker) e a carne e o couro dos
-## bichos de rebanho (CreatureHerd). Cartões no mesmo
+## bichos de rebanho (CreatureHerd), e o mel das roças. Cartões no mesmo
 ## formato do ItemCatalog, que não comporta mais linhas; ItemCatalog.info e GearRoll.info_of olham
 ## aqui também. Textos em inglês.
 
@@ -85,6 +85,18 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"restores": {Vitals.Pool.HEALTH: 15.0},
 		"model": "res://art/items/boar_meat.glb",
 		"text": "Fatty and pink. Better roasted. Restores 15 health, more at higher levels.",
+	},
+	# Dos cortiços e da casa das abelhas na lavanda (FarmBees, FieldCache).
+	&"honey":
+	{
+		"name": "Lavender Honey",
+		"type": "Food",
+		"tab": ItemCatalog.Tab.CONSUMABLES,
+		"rarity": 2,
+		"value": 14,
+		"restores": {Vitals.Pool.HEALTH: 60.0},
+		"model": "res://art/items/honey.glb",
+		"text": "Still warm from the hive. Restores 60 health, more at higher levels.",
 	},
 	&"hide":
 	{

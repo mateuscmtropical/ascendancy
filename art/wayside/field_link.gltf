@@ -1,0 +1,238 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "28e9ad329c4b2d5cc6f718e7ac353e04"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "field_link",
+   "mesh": 0
+  },
+  {
+   "name": "Body0-convcolonly",
+   "mesh": 1
+  }
+ ],
+ "meshes": [
+  {
+   "name": "field_link",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "Body0-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 8
+     },
+     "indices": 9
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_westfold_iron"
+  },
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 325,
+   "type": "VEC3",
+   "min": [
+    -0.75,
+    -0.6899999976158142,
+    -0.25
+   ],
+   "max": [
+    0.7494575381278992,
+    1.2899999618530273,
+    0.25
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 325,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 325,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 1728,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 2565,
+   "type": "VEC3",
+   "min": [
+    -1.1237354278564453,
+    -0.1780512034893036,
+    -4.584571361541748
+   ],
+   "max": [
+    1.125,
+    0.2717321217060089,
+    0.7870266437530518
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 2565,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 2565,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 12768,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 8,
+   "type": "VEC3",
+   "min": [
+    -0.75,
+    0.0,
+    -0.30000001192092896
+   ],
+   "max": [
+    0.75,
+    1.2000000476837158,
+    0.30000001192092896
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 18,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 3900,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3900,
+   "byteLength": 1300,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5200,
+   "byteLength": 1300,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6500,
+   "byteLength": 3456,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9956,
+   "byteLength": 30780,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 40736,
+   "byteLength": 10260,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 50996,
+   "byteLength": 10260,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 61256,
+   "byteLength": 25536,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 86792,
+   "byteLength": 96,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 86888,
+   "byteLength": 36,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "field_link.bin",
+   "byteLength": 86924
+  }
+ ]
+}

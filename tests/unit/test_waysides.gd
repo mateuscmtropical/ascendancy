@@ -78,7 +78,11 @@ func test_every_kind_is_raised_with_its_people_words_and_chest() -> void:
 		add_child_autofree(wayside)
 		hero.global_position = wayside.global_position
 		assert_gt(wayside.find_children("*", "MeshInstance3D", true, false).size(), 0)
-		assert_eq(wayside.chest != null, WaysideRecipes.CHEST_AT.has(place.kind), place.kind)
+		assert_eq(
+			wayside.chest != null,
+			WaysideRecipes.CHEST_AT.has(place.kind) or FieldCache.FOUND.has(place.kind),
+			place.kind
+		)
 		assert_eq(
 			wayside.stone != null,
 			WaysideRecipes.READ_AT.has(place.kind) or place.kind == &"shelter",
