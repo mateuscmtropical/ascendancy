@@ -111,15 +111,18 @@ func _read(part: int) -> void:
 				mesh.surface_get_arrays(surface),
 				entry[1],
 				_color_of(
-					mesh.surface_get_material(surface) as BaseMaterial3D,
-					WildsPlaceModels.COLOR_BY_MATERIAL[plain]
+					mesh.surface_get_material(surface), WildsPlaceModels.COLOR_BY_MATERIAL[plain]
 				)
 			)
 
 
 ## Average colour of a material: the table of the far houses, or its own texture and tint.
-static func _color_of(material: BaseMaterial3D, plain: Color) -> Color:
+static func _color_of(source: Material, plain: Color) -> Color:
+	var material: BaseMaterial3D = source as BaseMaterial3D
 	var image: Image
+
+	if source == WildsPaintedMesh.material():
+		return Color.WHITE
 
 	if material == null or material.vertex_color_use_as_albedo:
 		return plain if material == null else Color.WHITE

@@ -12,8 +12,9 @@ uniform vec2 window_pitch = vec2(2.6, 2.9);
 uniform vec2 window_share = vec2(0.36, 0.42);
 uniform vec3 pane_color : source_color = vec3(0.2, 0.27, 0.36);
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.66, 0.3);
-uniform float lamp_energy = 5.0;
-uniform float lit_share = 0.5;
+uniform float lamp_energy = 1.4;
+uniform float far_energy = 2.0;
+uniform float lit_share = 0.55;
 
 float hash(vec2 cell) {
 	vec3 mixed = fract(vec3(cell.xyx) * 0.1031);
@@ -35,5 +36,5 @@ void fragment() {
 
 	ALBEDO = mix(COLOR.rgb, pane_color, shown);
 	ROUGHNESS = 0.95;
-	EMISSION = lamp_color * lamp_energy * night_glow * shown * mix(lit_share, lit, whole);
+	EMISSION = lamp_color * mix(far_energy, lamp_energy, whole) * night_glow * shown * mix(lit_share, lit, whole);
 }

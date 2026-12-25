@@ -256,6 +256,22 @@ func test_the_far_mass_is_the_house_in_one_cheap_mesh() -> void:
 		assert_eq(mass.surface_get_material(0), WildsPaintedMesh.material(), "shared material")
 
 
+func test_the_far_mass_keeps_windows_to_light_at_night() -> void:
+	for part: int in WildsVillageTheme.PLAIN[&"main"] + WildsHavenParts.HOMES.keys():
+		var arrays: Array = WildsPlaceModels.far_mesh_of(part).surface_get_arrays(0)
+		var draws: Dictionary[float, bool] = {}
+		var walls: int = 0
+
+		for color: Color in arrays[Mesh.ARRAY_COLOR]:
+			if color.a < 0.97:
+				draws[color.a] = true
+			else:
+				walls += 1
+
+		assert_gt(draws.size(), 1, "panes of their own: %s" % WildsPlaceParts.Part.find_key(part))
+		assert_gt(walls, 0, "walls never glow")
+
+
 func test_every_painted_piece_has_a_mesh() -> void:
 	for part: int in WildsPlaceParts.SPECS:
 		if WildsPlaceParts.SPECS[part].has("painted"):

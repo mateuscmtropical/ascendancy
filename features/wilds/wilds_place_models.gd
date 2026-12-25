@@ -51,6 +51,7 @@ const FAR_COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"M_TownShopfront": Color(0.35, 0.42, 0.5),
 	&"M_BoardWall": Color(0.8, 0.8, 0.8),
 }
+const PANE_MATERIALS: Array[StringName] = [&"M_TownGlass", &"M_TownShopfront"]
 const FAR_WOOD_TRIANGLES: int = 700
 
 static var _far_mesh_by_part: Dictionary[int, ArrayMesh] = {}
@@ -109,11 +110,13 @@ static func _add_far_surfaces(painted: WildsPaintedMesh, mesh: Mesh, placed: Tra
 		var is_small_wood: bool = material_name == &"M_TownWood" and triangles > FAR_WOOD_TRIANGLES
 
 		if FAR_COLOR_BY_MATERIAL.has(material_name) and not is_small_wood:
-			painted.add_surface(
-				mesh.surface_get_arrays(surface),
-				placed,
-				WildsPaintedMesh.tint_of(FAR_COLOR_BY_MATERIAL[material_name])
-			)
+			var arrays: Array = mesh.surface_get_arrays(surface)
+			var tint: Color = WildsPaintedMesh.tint_of(FAR_COLOR_BY_MATERIAL[material_name])
+
+			if material_name in PANE_MATERIALS:
+				painted.add_panes(arrays, placed, tint)
+			else:
+				painted.add_surface(arrays, placed, tint)
 
 
 ## O modelo inteiro de um prédio único (WildsPlaceParts.is_scene).
