@@ -345,6 +345,63 @@ escuro da galeria funda da mina, longe dos goblins.
 - Seis golpes, até quatro ligados: mergulho de longe, três arranhões, bater de asas, giro, subida e
   queda (abre escudo) e o recuo voando. Em bando, uma de cada vez (`PackHunt`).
 
+### Brinebell, a medusa do templo (25/12)
+
+O templo afundado só tinha slimes, uma armadura e carrapatos. Agora duas medusas boiam nele: uma entre
+as poças do salão, outra sozinha no fim da descida de trás (`brinebell_model.gd`, `arts/bell_arts.gd`,
+corpo de `tools_src/build_brinebell.py`, voz sintetizada em `tools_src/compose_jelly_voices.py`).
+
+- Sem animação gravada: os oito tentáculos e os quatro braços são correntes de ossos que perseguem uma
+  direção e atrasam mais quanto mais longe do sino; o golpe só diz para onde elas querem ir.
+- **A lanterna de dentro acende** antes de cada acerto.
+- Sete golpes, até quatro ligados: três bolhas de salmoura com o anel onde caem, jato de cabeça, duas
+  chicotadas, giro de tentáculos abertos, subida e queda, recuo num jato, e o **choque**: encolhe por
+  um segundo com o anel de 3,1 m no chão e solta raios em volta. Sai-se do anel ou bate-se antes: um
+  golpe a atordoa por 0,25 s e desfaz o choque.
+- Medido com o piloto (6 lutas de cada): uma sozinha custa de 0 a 77% da vida só com a espada e de 11 a
+  43% com escudo; duas juntas, só com a espada, de 36 a 95%.
+
+### Delvemaw, o verme do pomar (25/12)
+
+A ravina só tinha javalis e carrapatos. Agora um verme cava entre as macieiras e outro na sala do lado
+(`delvemaw_model.gd`, `arts/worm_arts.gd`, `delve_tactics.gd`, corpo de `tools_src/build_delvemaw.py`,
+voz sintetizada em `tools_src/compose_worm_voices.py`).
+
+- Espera e anda **debaixo da terra**: só se vê o monte. Bater no monte dói 0,3 do normal, mas a
+  desenterra.
+- Sete golpes, até quatro ligados: corre por baixo e estoura no anel onde o herói estava, três mordidas,
+  varrida rente ao chão, giro de broca, três torrões cuspidos, sumir e sair longe, e o corpo inteiro que
+  **despenca em linha**: alcança 3,6 m, e depois a cabeça fica presa por um segundo e o golpe dói 1,6.
+- Medido com o piloto (6 lutas de cada, sem o pedaço da terra): de 15 a 90% da vida só com a espada, de 8
+  a 43% com escudo.
+
+### Hoarskull, o frio que veste uma caveira (25/12)
+
+A toca da Frostmane só tinha lobos e carrapatos. Agora a caveira de um lobo, carregada por vinte e dois
+cacos de gelo, guarda o baú da sala do lado e outra o poço de luar do salão (`hoarskull_model.gd`,
+`arts/hoar_arts.gd`, `hoar_tactics.gd`, peças de `tools_src/build_hoarskull.py`, voz sintetizada em
+`tools_src/compose_rime_voices.py`).
+
+- Não tem osso nem animação: cada caco tem um lugar em cada formação e voa até ele. Os mesmos cacos são
+  coroa e braços em guarda, e no golpe viram **espada** (três cortes), **anel** que gira, **lança** na
+  investida, **leque** que atira três e somem um a um, e a fila de **espinhos** que sai do chão.
+- O estilhaço avisa com o anel de 2,8 m e espalha tudo: por um segundo ela fica nua e o golpe dói 1,8.
+- Olhos e gelo acendem antes de cada acerto. Sete golpes, até quatro ligados.
+- Medido com o piloto (6 lutas de cada): de 0 a 72% da vida só com a espada, de 5 a 61% com escudo.
+
+### Murkcap, o cogumelo que anda (25/12)
+
+O Lodaçal só tinha slimes. Agora um cogumelo entre os das celas arrancou as próprias raízes, e outro mora
+no fundo do poço (`murkcap_model.gd`, `arts/cap_arts.gd`, `cap_tactics.gd`, `spore_cloud.gd`, corpo de
+`tools_src/build_murkcap.py`, voz sintetizada em `tools_src/compose_cap_voices.py`).
+
+- Anda nas seis raízes, três de cada vez; duas viram braços na chicotada.
+- Sete golpes, até quatro ligados: duas cabeçadas de chapéu, chicote de raiz, pião que persegue, pulo que
+  esmaga, três bolas de esporo, pulo para trás, e a **nuvem**: fecha o chapéu até o chão (a espada vale um
+  quarto) e solta esporos que ficam 4 s no lugar e tiram 2,2% da vida a cada meio segundo. Nunca matam.
+- **Fogo estoura a nuvem**, e ela fere quem estiver em volta, a dona também.
+- Medido com o piloto (6 lutas de cada): de 0 a 77% da vida só com a espada, de 8 a 61% com escudo.
+
 ### Goblin Carter
 
 A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do

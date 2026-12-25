@@ -22,6 +22,10 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.SHELLTICK: "shelltick",
 	Creature.Species.LOCKJAW: "lockjaw",
 	Creature.Species.GLOAMWING: "gloamwing",
+	Creature.Species.BRINEBELL: "brinebell",
+	Creature.Species.DELVEMAW: "delvemaw",
+	Creature.Species.HOARSKULL: "hoarskull",
+	Creature.Species.MURKCAP: "murkcap",
 	Creature.Species.BANDIT_CHIEF: "bandit_chief",
 }
 ## Corpo montado em cena própria em vez do glb da espécie.
@@ -37,6 +41,10 @@ const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.SHELLTICK: "res://features/mobs/shelltick_model.tscn",
 	Creature.Species.LOCKJAW: "res://features/mobs/lockjaw_model.tscn",
 	Creature.Species.GLOAMWING: "res://features/mobs/gloamwing_model.tscn",
+	Creature.Species.BRINEBELL: "res://features/mobs/brinebell_model.tscn",
+	Creature.Species.DELVEMAW: "res://features/mobs/delvemaw_model.tscn",
+	Creature.Species.HOARSKULL: "res://features/mobs/hoarskull_model.tscn",
+	Creature.Species.MURKCAP: "res://features/mobs/murkcap_model.tscn",
 	Creature.Species.BANDIT_CHIEF: "res://features/mobs/bandit_chief_model.tscn",
 }
 ## Espécie sem modelo próprio ainda usa o desta outra (em vez da cápsula), na altura dela em
@@ -62,6 +70,10 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.SHELLTICK: Color(0.62, 0.2, 0.16),
 	Creature.Species.LOCKJAW: Color(0.5, 0.3, 0.16),
 	Creature.Species.GLOAMWING: Color(0.35, 0.95, 0.85),
+	Creature.Species.BRINEBELL: Color(0.25, 0.8, 0.85),
+	Creature.Species.DELVEMAW: Color(0.7, 0.42, 0.25),
+	Creature.Species.HOARSKULL: Color(0.55, 0.8, 1.0),
+	Creature.Species.MURKCAP: Color(0.95, 0.5, 0.2),
 	Creature.Species.BANDIT_CHIEF: Color(0.32, 0.12, 0.12),
 }
 ## Quanto da cor da espécie acende no fim de quem é pintado por vértice (CreatureVanish).
@@ -85,6 +97,10 @@ const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.SHELLTICK: "Shelltick",
 	Creature.Species.LOCKJAW: "Lockjaw",
 	Creature.Species.GLOAMWING: "Gloamwing",
+	Creature.Species.BRINEBELL: "Brinebell",
+	Creature.Species.DELVEMAW: "Delvemaw",
+	Creature.Species.HOARSKULL: "Hoarskull",
+	Creature.Species.MURKCAP: "Murkcap",
 	Creature.Species.BANDIT_CHIEF: "Bandit Leader",
 }
 const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
@@ -241,8 +257,8 @@ static func prepare_model(
 		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
 
 	# Quem paira diz até onde vai: as peças dele nascem em volta do meio do corpo.
-	if model is GloamwingModel:
-		top = GloamwingModel.TOP
+	if model is ArtModel:
+		top = (model as ArtModel).top()
 
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
 		model_scale = CreatureStats.HEIGHT_BY_SPECIES[species] / top

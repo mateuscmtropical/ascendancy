@@ -123,6 +123,11 @@ static func belts() -> Array[Belt]:
 	return _belts
 
 
+## A roça que alcança o ponto; null fora de todas.
+static func belt_at(x: float, z: float) -> Belt:
+	return _by_square.get(Vector2i(floori(x / SQUARE), floori(z / SQUARE)))
+
+
 static func is_near(area: Rect2) -> bool:
 	return _belts.any(func(belt: Belt) -> bool: return belt.bounds.intersects(area))
 
@@ -130,7 +135,7 @@ static func is_near(area: Rect2) -> bool:
 ## Metros para dentro do talhão em que o ponto está (negativo: passagem ou fora da lavoura) e a
 ## cultura dele (Crop).
 static func plot_at(x: float, z: float) -> Vector2:
-	var belt: Belt = _by_square.get(Vector2i(floori(x / SQUARE), floori(z / SQUARE)))
+	var belt: Belt = belt_at(x, z)
 	var grid: Vector2
 	var cell: Vector2i
 	var within: Vector2
@@ -157,7 +162,7 @@ static func plot_at(x: float, z: float) -> Vector2:
 
 ## Ali não nasce árvore, moita nem pedra do mundo: em talhão nenhum nem na passagem entre eles.
 static func is_kept(x: float, z: float, margin: float) -> bool:
-	var belt: Belt = _by_square.get(Vector2i(floori(x / SQUARE), floori(z / SQUARE)))
+	var belt: Belt = belt_at(x, z)
 	var grid: Vector2
 
 	if belt == null:

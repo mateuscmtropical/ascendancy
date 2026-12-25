@@ -25,10 +25,24 @@ static func land(
 
 	creature._voice.sound(CreatureVoice.Phase.STRIKE)
 
-	if move.has("spits"):
-		_spit(creature, energy, move["spits"])
+	if move.has("spikes"):
+		IceSpike.line(
+			creature.get_parent(),
+			DungeonKit.of(BossHazards.COLD_KIT).mesh_of(BossHazards.SPIKE),
+			move["spikes"],
+			creature,
+			energy
+		)
 
 		return
+
+	if move.has("spits"):
+		_spit(creature, energy, move)
+
+		return
+
+	if move.has("clouds"):
+		SporeCloud.lay(creature, creature.global_position)
 
 	if move.get("slams", false) and count == (move["strikes"] as Array).size():
 		FallDust.burst(
@@ -42,7 +56,7 @@ static func land(
 
 
 ## O naco de lodo: cai onde o herói está agora, com o anel já no chão.
-static func _spit(creature: Creature, energy: float, seconds: float) -> void:
+static func _spit(creature: Creature, energy: float, move: Dictionary) -> void:
 	var target: Vector3 = creature.prey.global_position
 	var from: Vector3 = (
 		creature.global_position
@@ -54,7 +68,20 @@ static func _spit(creature: Creature, energy: float, seconds: float) -> void:
 		target.y = creature.ground.call(target.x, target.z)
 
 	if not is_nan(target.y):
-		BogGlob.fling(creature, from, target, seconds, energy)
+		BogGlob.fling(
+			creature,
+			from,
+			target,
+			Vector2(move["spits"], energy),
+			move.get("tint", BogGlob.LUMP_COLOR)
+		)
+
+
+## O que ela atira no lugar da flecha, se tem (HoarskullModel).
+static func _missile_of(creature: Creature) -> Mesh:
+	var model: Node = creature._body._model
+
+	return model.call(&"missile") if model != null and model.has_method(&"missile") else null
 
 
 ## Uma flecha, um leque delas ou o orbe da maga; share é a parte da força do tiro da espécie.
@@ -74,7 +101,7 @@ static func _shoot(creature: Creature, count: int, share: float) -> void:
 		if creature.tactics != null and creature.tactics.role == ArmorTactics.MAGE:
 			ArmorSpells.loose(creature, energy, target)
 		else:
-			CreatureArrow.loose(creature, from, target, energy)
+			CreatureArrow.loose(creature, from, target, energy, _missile_of(creature))
 
 	creature._voice.sound(
 		(

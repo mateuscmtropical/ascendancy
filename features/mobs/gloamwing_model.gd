@@ -1,5 +1,5 @@
 class_name GloamwingModel
-extends Node3D
+extends ArtModel
 ## O corpo da Gloamwing, a mariposa de caverna (tools_src/build_gloamwing.py): quatro asas que
 ## batem, o peito com a cabeça, a barriga com a lanterna e seis pernas de gancho. Sem
 ## AnimationPlayer: o voo, o mergulho e o arranhão são conta em cima do relógio do golpe
@@ -27,7 +27,6 @@ const SHINE: Vector2 = Vector2(1.1, 5.5)
 const SHINES_BEFORE: float = 0.42
 const LIGHT_COLOR: Color = Color(0.35, 0.95, 0.85)
 const LIGHT_RANGE: float = 4.5
-const LIGHT_SEEN: float = 32.0
 ## Inclinada para a frente (rad): em voo, no mergulho, e para trás antes dele.
 const LEAN: float = 0.22
 const DIVE: float = 0.7
@@ -35,13 +34,10 @@ const COCK: float = -0.45
 
 static var _meshes: Dictionary[StringName, Mesh] = {}
 
-var _creature: Creature
 var _body: Node3D = Node3D.new()
 var _wings: Array[Node3D] = []
 var _legs: Array[Node3D] = []
 var _belly: MeshInstance3D
-var _light: OmniLight3D = OmniLight3D.new()
-var _shine: StandardMaterial3D
 var _phase: float = 0.0
 var _seconds: float = 0.0
 var _high: float = HOVER
@@ -75,14 +71,8 @@ func _init() -> void:
 		_put(&"leg", joint, Vector3.ZERO).scale = Vector3(side, 1.0, 1.0)
 		_legs.append(joint)
 
-	_light.light_color = LIGHT_COLOR
-	_light.omni_range = LIGHT_RANGE
-	_light.shadow_enabled = false
-	_light.distance_fade_enabled = true
-	_light.distance_fade_begin = LIGHT_SEEN
-	_light.position = Vector3(0.0, 0.2, 0.3)
-	_body.add_child(_light)
-	_wear_shine()
+	_carry_light(_body, Vector3(0.0, 0.2, 0.3), LIGHT_COLOR, LIGHT_RANGE)
+	_shine = _own_look(GLOW)
 
 
 func _ready() -> void:
@@ -93,14 +83,14 @@ func _ready() -> void:
 	pose(0.0)
 
 
-func _process(delta: float) -> void:
-	pose(delta)
+func top() -> float:
+	return TOP
 
 
 ## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
 	var speed: float = global_position.distance_to(_last_spot) / maxf(delta, 0.001)
-	var alarm: float = _alarm()
+	var alarm: float = _alarm(SHINES_BEFORE)
 	var beats: float = lerpf(BEATS.x, BEATS.y, clampf(speed / 4.0, 0.0, 1.0))
 	var is_loose: bool = _creature != null and _creature._stun > 0.0
 
@@ -116,16 +106,6 @@ func pose(delta: float) -> void:
 	_grab()
 	_shine.emission_energy_multiplier = lerpf(SHINE.x, SHINE.y, alarm) * (1.0 - 0.8 * _dead)
 	_light.light_energy = lerpf(0.7, 2.6, alarm) * (1.0 - _dead)
-
-
-## Quanto do aviso já acendeu (0 a 1): sobe até o acerto e apaga nele.
-func _alarm() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_striking():
-		return 0.0
-
-	return clampf(1.0 - artist.seconds_to_strike() / SHINES_BEFORE, 0.0, 1.0)
 
 
 ## A altura e a inclinação: paira, mergulha no acerto do bote, encolhe quando apanha, cai morta.
@@ -205,29 +185,6 @@ func _grab() -> void:
 			reach = -1.0 + 0.7 * sin(_artist()._clock * TAU / 0.22 + index * PI)
 
 		_legs[index].rotation = Vector3(reach, 0.0, side * 0.5 * _dead)
-
-
-func _artist() -> CreatureArtist:
-	return _creature._artist if _creature != null else null
-
-
-func _move_name() -> StringName:
-	return _artist().current() if _artist() != null else &""
-
-
-## Cada uma acende por si: o brilho dela é só dela.
-func _wear_shine() -> void:
-	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		for surface in mesh.mesh.get_surface_count():
-			var look: StandardMaterial3D = mesh.mesh.surface_get_material(surface)
-
-			if look.resource_name != GLOW:
-				continue
-
-			if _shine == null:
-				_shine = look.duplicate()
-
-			mesh.set_surface_override_material(surface, _shine)
 
 
 static func _put(piece: StringName, parent: Node3D, spot: Vector3) -> MeshInstance3D:
