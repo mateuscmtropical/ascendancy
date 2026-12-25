@@ -169,13 +169,15 @@ func test_crowns_follow_the_focus_a_few_chunks_per_frame() -> void:
 
 ## O motor conferia a cada quadro milhares de grupos de relva e flor longe demais para aparecer.
 func test_ground_plants_are_in_the_scene_only_around_the_camera() -> void:
-	var camera: Camera3D = add_child_autoqfree(Camera3D.new())
+	var camera: Camera3D
 	var aside: Vector3 = Vector3.RIGHT * WildsChunk.SIZE * VIEW_RADIUS
 	var hidden_count: int = 0
 
 	await wait_until(_streamer.is_settled, SETTLE_SECONDS)
 	assert_eq(_hidden_ground_views().size(), 0, "sem câmera, vale o foco")
 
+	# Só agora: a primeira câmera que entra na cena já vira a da vez, lá na origem.
+	camera = add_child_autoqfree(Camera3D.new())
 	camera.global_position = _spawn + aside
 	camera.make_current()
 	await wait_process_frames(2)

@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "a2e91dee9d148046c908e2ee64f70787"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "link_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "link_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_westfold_iron"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 481,
+   "type": "VEC3",
+   "min": [
+    -23.104358673095703,
+    -43.29491424560547,
+    -4.685401916503906
+   ],
+   "max": [
+    23.037139892578125,
+    43.34562301635742,
+    4.607470989227295
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 481,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 481,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 2592,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 5772,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5772,
+   "byteLength": 1924,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7696,
+   "byteLength": 1924,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9620,
+   "byteLength": 5184,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "link_far.bin",
+   "byteLength": 14804
+  }
+ ]
+}
