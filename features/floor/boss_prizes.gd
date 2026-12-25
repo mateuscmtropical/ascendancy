@@ -4,11 +4,12 @@ extends RefCounted
 ## um, rara (azul) em sete e épica (roxa) no da ilha, e a chave do andar. Mesmo formato do
 ## ItemCatalog, que não comporta mais linhas; GearRoll.info_of olha aqui também. Cada arma é de um
 ## tipo do catálogo, melhor que a da loja: 15 a 25% mais força pelo mesmo peso. Números do Claude,
-## o dono não escolheu. Sete ainda usam o modelo da arma comum do tipo; a do cavaleiro tem modelo
-## próprio. O cavaleiro deixa também o set dele (KNIGHT_SET): rara (azul) como a espada, 20% mais
-## defesa que a peça de ferro da loja pelo mesmo peso. A capa dele é parte do peitoral ("cape", a
-## malha a mais que PlayerOutfit veste com a peça), com a defesa, a vida e o peso dela somados, como
-## nas armaduras com capa do Elden Ring.
+## o dono não escolheu. Cada uma tem modelo próprio, com a cara de quem a usava
+## (tools_src/build_prize_weapons.py; a do cavaleiro, build_boss_knight.py). O cavaleiro deixa
+## também o set dele (KNIGHT_SET): rara (azul) como a espada, 20% mais defesa que a peça de ferro da
+## loja pelo mesmo peso. A capa dele é parte do peitoral ("cape", a malha a mais que PlayerOutfit
+## veste com a peça), com a defesa, a vida e o peso dela somados, como nas armaduras com capa do
+## Elden Ring.
 
 ## As peças do set do cavaleiro (BossCatalog "set"); o id é o nome do modelo vestido,
 ## art/apparel/<id>_<male|female>.glb, como o elmo_ferro.
@@ -28,7 +29,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 420,
-		"model": "res://art/weapons/machado.glb",
+		"model": "res://art/weapons/machado_do_rei.glb",
 		"moveset": FighterMoves.Moveset.SMASH,
 		"stats":
 		{
@@ -65,7 +66,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 360,
-		"model": "res://art/weapons/espada_curta.glb",
+		"model": "res://art/weapons/espada_do_brejo.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.POWER: 1.25,
@@ -83,7 +84,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 4,
 		"value": 620,
-		"model": "res://art/weapons/lanca.glb",
+		"model": "res://art/weapons/lanca_do_guardiao.glb",
 		"moveset": FighterMoves.Moveset.THRUST,
 		"stats":
 		{
@@ -102,7 +103,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 320,
-		"model": "res://art/weapons/espada_longa.glb",
+		"model": "res://art/weapons/espada_do_capitao.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.POWER: 1.4,
@@ -120,7 +121,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 300,
-		"model": "res://art/weapons/adaga.glb",
+		"model": "res://art/weapons/adaga_do_alfa.glb",
 		"moveset": FighterMoves.Moveset.STAB,
 		"one_hand_only": true,
 		"stats":
@@ -140,7 +141,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 280,
-		"model": "res://art/weapons/clava.glb",
+		"model": "res://art/weapons/clava_da_presa.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.POWER: 1.35,
@@ -158,7 +159,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 260,
-		"model": "res://art/weapons/maca.glb",
+		"model": "res://art/weapons/marreta_do_capataz.glb",
 		"moveset": FighterMoves.Moveset.SMASH,
 		"stats":
 		{

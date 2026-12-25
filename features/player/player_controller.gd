@@ -41,12 +41,6 @@ const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 ## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
 const JUMP_BLEND_SECONDS: float = 0.12
 const JUMP_LAND_ANIMATION: StringName = &"ual1/Jump_Land"
-const SWING_KICK_SOUND: AudioStream = preload("res://art/audio/swing_kick.tres")
-const SWING_SOUND_BY_ATTACK: Dictionary[UnarmedFighter.Attack, AudioStream] = {
-	UnarmedFighter.Attack.PUNCH: preload("res://art/audio/swing_punch.tres"),
-	UnarmedFighter.Attack.KICK: SWING_KICK_SOUND,
-	# ponytail: corte e escudo usam o assobio do chute (o .get) até ganharem som próprio.
-}
 const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.GUARD: FaceAnimator.Mood.FOCUSED,
 	Stance.ATTACK: FaceAnimator.Mood.FOCUSED,
@@ -98,6 +92,8 @@ var _last_jump_press_seconds: float = -1.0
 var _ground_collision_mask: int
 var _rider: MountRider
 var _hands: WeaponHands = WeaponHands.new()
+var _travel: BlowTravel = BlowTravel.new()
+var _feet: HeroFeet = HeroFeet.new()
 ## Rumo do escudo erguido parado (_guard_facing); zero andando ou sem escudo.
 var _guard_turn: Vector3 = Vector3.ZERO
 
@@ -123,6 +119,7 @@ func _ready() -> void:
 	_fighter.swing_started.connect(_on_swing_started)
 	_fighter.move_finished.connect(_model.stop_upper_body)
 	_footsteps.follows_stride = true
+	add_child(StepDust.new())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -161,6 +158,7 @@ func _physics_process(delta: float) -> void:
 	var input_vector: Vector2 = _read_move_input()
 
 	_fighter.is_on_the_move = not input_vector.is_zero_approx()
+	_fighter.asked_flourish = BlowTravel.kind_toward(_asked_velocity(input_vector), lock_facing)
 	_fighter.advance(delta)
 
 	if is_riding():
@@ -238,6 +236,10 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	# Golpeando ou de escudo erguido com a mira travada, o corpo fica de frente para o alvo.
 	if (_fighter.is_attacking() or _fighter.is_blocking()) and not lock_facing.is_zero_approx():
 		facing = lock_facing
+	# Travado, o corpo rodeia o alvo de frente para ele (as pernas vão no rumo do passo); na
+	# disparada ele corre de frente para onde vai.
+	elif _circles_target(input_vector):
+		facing = StrideTurn.facing(lock_facing, move_direction)
 	# Escudo erguido sem trava e parado: vira para onde a câmera olha se isso sai do arco do escudo
 	# (o lobo que rodeava mordia por fora: 9 mordidas e 0 defesas, 13/12). Andando, vira para o passo.
 	elif _fighter.is_blocking() and input_vector.is_zero_approx():
@@ -260,11 +262,21 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		_gait.leave_ground()
 		ground_velocity = ground_velocity.move_toward(target_velocity, AIR_ACCELERATION * delta)
 
-	ground_velocity = BlowStep.stepped(_fighter, ground_velocity, _model.global_basis.z, delta)
+	if _travel.is_carrying(_fighter):
+		_gait.leave_ground()
+		ground_velocity = _travel.steer(_fighter, Vector3(velocity.x, 0.0, velocity.z), self, delta)
+	else:
+		ground_velocity = BlowStep.stepped(_fighter, ground_velocity, _model.global_basis.z, delta)
+
 	velocity = Vector3(ground_velocity.x, velocity.y - gravity * delta, ground_velocity.z)
 
 	if stance == travel_stance:
 		stance = _gait.choose(travel_stance, ground_velocity.length())
+
+	if stance == travel_stance and lock_facing.is_zero_approx() and not _fighter.is_blocking():
+		if HeroFeet.brakes_to_turn(ground_velocity, move_direction):
+			stance = Stance.IDLE
+			facing = Vector3.ZERO
 
 	if is_grounded:
 		_takeoff_speed = maxf(SPEED_BY_STANCE[travel_stance], SPEED_BY_STANCE[Stance.RUN])
@@ -293,7 +305,9 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_apply_stance(stance)
 	if _fighter.is_plunging():
 		PlungeLegs.hold(self, _model, _fighter)
-	_pace_stride(stance)
+	_feet.follow(stance, _fighter, _model, _sway, velocity)
+	_feet.turn_stride(stance, _model, velocity, not lock_facing.is_zero_approx())
+	_feet.pace_stride(stance, _model, velocity, _footsteps)
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
 	)
@@ -370,27 +384,32 @@ func _detect_double_jump_tap() -> void:
 	set_flying(not is_flying)
 
 
-## O corpo entra no clipe do golpe em _apply_stance; o soco já arma o tronco aqui, por cima do
-## que as pernas estiverem fazendo.
-func _on_move_started(move: UnarmedFighter.Move) -> void:
-	var animation: StringName = _fighter.animation_of(move)
-	var animation_speed: float = _fighter.animation_speed_of(move)
+func _circles_target(input_vector: Vector2) -> bool:
+	var asked: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 
+	return not lock_facing.is_zero_approx() and asked in [Stance.WALK, Stance.RUN]
+
+
+## A velocidade no chão que as teclas pedem agora.
+func _asked_velocity(input_vector: Vector2) -> Vector3:
+	var stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
+	var direction: Vector3 = _camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
+
+	return direction.normalized() * SPEED_BY_STANCE[stance] * move_speed_scale
+
+
+## O corpo entra no clipe do golpe em _apply_stance.
+func _on_move_started(_move: UnarmedFighter.Move) -> void:
 	_is_blow_fresh = true
+	_travel.begin(_fighter, _asked_velocity(_read_move_input()), self)
+	_model.stop_upper_body()
 
 	if _fighter.is_plunging():
 		velocity.y = minf(velocity.y, -PLUNGE_FALL_SPEED)
 
-	if _fighter.is_committed():
-		_model.stop_upper_body()
 
-		return
-
-	_model.play_upper_body(animation, animation_speed, ATTACK_BLEND_SECONDS)
-
-
-func _on_swing_started(attack: UnarmedFighter.Attack) -> void:
-	var sound: AudioStream = SWING_SOUND_BY_ATTACK.get(attack, SWING_KICK_SOUND)
+func _on_swing_started(_attack: UnarmedFighter.Attack) -> void:
+	var sound: AudioStream = BlowSounds.swing_of(_fighter)
 
 	# Trocar o stream corta o som que está tocando: só troca quando muda.
 	if _swings.stream != sound:
@@ -489,20 +508,6 @@ func _play_blow_on_body(was_guard_up: bool) -> void:
 	var blend_seconds: float = ATTACK_BLEND_SECONDS if was_guard_up else FIRST_ATTACK_BLEND_SECONDS
 
 	_model.play_animation(animation, animation_speed, blend_seconds, _fighter.move_seconds())
-
-
-## A passada do ciclo de andar segue a velocidade do corpo (sem pé patinando na arrancada) e
-## avisa o som dos passos de onde o ciclo está, para o passo soar quando o pé pisa.
-func _pace_stride(stance: Stance) -> void:
-	var pace: float = GroundGait.stride_pace(stance, Vector2(velocity.x, velocity.z).length())
-
-	if pace == 0.0:
-		_footsteps.stride_phase = FootstepPlayer.NO_STRIDE
-
-		return
-
-	_model.pace_animation(pace)
-	_footsteps.stride_phase = _model.animation_phase()
 
 
 ## Voando ou montado o corpo não leva a inclinação do passo.

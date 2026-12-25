@@ -16,6 +16,8 @@ const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 const SHADOW_FIT: Vector3 = Vector3(0.86, 0.9, 0.86)
 const WORLD_LAYER: int = 1
 const MASS_NAME: String = "FarMass"
+## Metros da parede em que a casa de duas malhas troca para a de perto.
+const CLOSE_RANGE: float = 24.0
 const NOWHERE: Transform3D = Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 var chunk: WildsChunk
@@ -194,6 +196,11 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 
 		return
 
+	if WildsPlaceParts.spec_of(part).has("close"):
+		_add_two_level_houses(part, transforms)
+
+		return
+
 	for entry: Array in WildsPlaceModels.meshes_of(part):
 		_add_multimesh(part, entry[0], _placed(transforms, entry[1]))
 
@@ -288,6 +295,37 @@ func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> Mu
 	return instance
 
 
+## Casa com duas malhas além da massa de longe: cada uma troca pela sua distância, não pela do
+## pedaço, porque a de perto (dezenas de milhares de triângulos) só paga ao lado do jogador.
+func _add_two_level_houses(part: int, transforms: PackedFloat32Array) -> void:
+	var size: Vector3 = WildsPlaceParts.size_of(part)
+	var reach: float = CLOSE_RANGE + Vector2(size.x, size.z).length() * 0.5
+
+	@warning_ignore("integer_division")
+	for index in transforms.size() / FLOATS:
+		var placed: Transform3D = _transform_at(transforms, index)
+
+		for entry: Array in WildsPlaceModels.close_meshes_of(part):
+			_add_house(part, entry, placed).visibility_range_end = reach
+
+		for entry: Array in WildsPlaceModels.meshes_of(part):
+			_add_house(part, entry, placed).visibility_range_begin = reach
+
+
+func _add_house(part: int, entry: Array, placed: Transform3D) -> MeshInstance3D:
+	var shown: MeshInstance3D = MeshInstance3D.new()
+
+	shown.mesh = entry[0]
+	shown.transform = placed * entry[1]
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shown.name = "%s_%d" % [WildsPlaceParts.name_of(part), get_child_count()]
+	shown.visibility_parent = NodePath("../" + MASS_NAME)
+	shown.set_meta(&"part", part)
+	add_child(shown)
+
+	return shown
+
+
 func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
 	@warning_ignore("integer_division")
 	for index in transforms.size() / FLOATS:
@@ -309,7 +347,8 @@ func _add_scenes(part: int, transforms: PackedFloat32Array) -> void:
 
 
 ## Alcance da peça (do meio do pedaço) com sumiço aos poucos. A massa de longe entra de uma vez, e a
-## casa só aparece quando ela sai (visibility_parent): trocar aos poucos deixava a casa de vidro.
+## casa só aparece quando ela sai (visibility_parent): trocar aos poucos deixava a casa de vidro. A
+## árvore de longe já está lá quando a de perto começa a sumir: senão ficava só o fantasma dela.
 static func _fade(shown: GeometryInstance3D, part: int) -> void:
 	var near: float = WildsPlaceParts.near_of(part)
 	var margin: float = WildsPlaceParts.fade_of(part)
@@ -322,6 +361,10 @@ static func _fade(shown: GeometryInstance3D, part: int) -> void:
 		shown.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		shown.visibility_range_begin = near + WildsChunk.SIZE * 0.5
 		shown.visibility_range_begin_margin = margin
+
+		if part != WildsPlaceParts.Part.PROXY:
+			shown.visibility_range_begin -= margin
+			shown.visibility_range_begin_margin = 0.0
 
 
 ## As transformações com a malha no lugar dela dentro do modelo (a maioria já está na origem).
