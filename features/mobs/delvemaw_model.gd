@@ -1,5 +1,5 @@
 class_name DelvemawModel
-extends Node3D
+extends ArtModel
 ## O corpo da Delvemaw, o verme do pomar (tools_src/build_delvemaw.py): uma corrente de dez ossos
 ## em pé num buraco, com a boca de quatro pétalas. Andando, ela está debaixo da terra e só se vê o
 ## monte; parada ou no golpe, sai. Cada golpe é uma curva do corpo (a inclinação de cada elo, de
@@ -47,20 +47,16 @@ const SHINE: Vector2 = Vector2(1.2, 6.5)
 const SHINES_BEFORE: float = 0.45
 const LIGHT_COLOR: Color = Color(1.0, 0.55, 0.2)
 const LIGHT_RANGE: float = 4.0
-const LIGHT_SEEN: float = 32.0
 const ERUPT_RADIUS: float = 1.75
 ## Quanto antes do estouro o anel aparece: ela já parou de correr.
 const WARNS_BEFORE: float = 0.48
 const MOVES_FROM: float = 0.5
 
-var _creature: Creature
 var _body: Node3D = Node3D.new()
 var _bones: Skeleton3D
 var _chain: BoneChain
 var _mound: MeshInstance3D
 var _rim: MeshInstance3D
-var _light: OmniLight3D = OmniLight3D.new()
-var _shine: StandardMaterial3D
 var _hinges: PackedVector3Array = []
 var _seconds: float = 0.0
 var _root: float = BURIED
@@ -92,14 +88,8 @@ func _init() -> void:
 		piece.owner = null
 		piece.reparent(self, false)
 
-	_light.light_color = LIGHT_COLOR
-	_light.omni_range = LIGHT_RANGE
-	_light.shadow_enabled = false
-	_light.distance_fade_enabled = true
-	_light.distance_fade_begin = LIGHT_SEEN
-	_light.position = Vector3(0.0, 1.6, 0.8)
-	add_child(_light)
-	_wear_shine()
+	_carry_light(self, Vector3(0.0, 1.6, 0.8), LIGHT_COLOR, LIGHT_RANGE)
+	_shine = _own_look(GLOW)
 
 
 func _ready() -> void:
@@ -107,10 +97,6 @@ func _ready() -> void:
 	_seconds = randf() * 10.0
 	_last_spot = global_position
 	pose(0.0)
-
-
-func _process(delta: float) -> void:
-	pose(delta)
 
 
 ## Debaixo da terra, só com o monte de fora.
@@ -123,9 +109,13 @@ func is_stuck() -> bool:
 	return _move_name() == &"flail" and _since() < STUCK_SECONDS
 
 
+func top() -> float:
+	return TOP
+
+
 ## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
-	var alarm: float = _alarm()
+	var alarm: float = _alarm(SHINES_BEFORE)
 	var goal: float = _wanted_root()
 	var was_buried: bool = is_buried()
 
@@ -152,26 +142,6 @@ func pose(delta: float) -> void:
 	_gape(delta, alarm)
 	_shine.emission_energy_multiplier = lerpf(SHINE.x, SHINE.y, alarm) * (1.0 - 0.85 * _dead)
 	_light.light_energy = 0.0 if is_buried() else lerpf(0.4, 2.4, alarm) * (1.0 - _dead)
-
-
-## Quanto do aviso já acendeu (0 a 1): sobe até o acerto e apaga nele.
-func _alarm() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_striking():
-		return 0.0
-
-	return clampf(1.0 - artist.seconds_to_strike() / SHINES_BEFORE, 0.0, 1.0)
-
-
-## Há quanto tempo o último acerto do golpe de agora caiu; INF antes do primeiro.
-func _since() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_busy() or artist._done == 0:
-		return INF
-
-	return artist._clock - artist._strikes()[artist._done - 1].x
 
 
 ## Onde o rabo quer estar: embaixo quando anda, foge ou espera; fora, no golpe e em guarda.
@@ -349,22 +319,3 @@ func _hinge(index: int) -> Vector3:
 
 func _world() -> Node:
 	return _creature.get_parent() if _creature != null else get_parent()
-
-
-func _artist() -> CreatureArtist:
-	return _creature._artist if _creature != null else null
-
-
-func _move_name() -> StringName:
-	return _artist().current() if _artist() != null else &""
-
-
-## Cada uma acende por si: o brilho dela é só dela.
-func _wear_shine() -> void:
-	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		for surface in mesh.mesh.get_surface_count():
-			var look: StandardMaterial3D = mesh.mesh.surface_get_material(surface)
-
-			if look.resource_name == GLOW:
-				_shine = look.duplicate()
-				mesh.set_surface_override_material(surface, _shine)

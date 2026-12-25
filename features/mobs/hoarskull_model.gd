@@ -1,5 +1,5 @@
 class_name HoarskullModel
-extends Node3D
+extends ArtModel
 ## O corpo da Hoarskull (tools_src/build_hoarskull.py): a caveira de um lobo e vinte e dois cacos de
 ## gelo soltos no ar. Sem osso nem animação: cada caco tem um lugar em cada formação (coroa e
 ## braços em guarda; espada, anel, lança, leque, estilhaço no golpe) e voa até ele. Os olhos e o
@@ -26,7 +26,6 @@ const ICE_SHINE: Vector2 = Vector2(0.35, 1.7)
 const SHINES_BEFORE: float = 0.5
 const LIGHT_COLOR: Color = Color(0.45, 0.8, 1.0)
 const LIGHT_RANGE: float = 5.0
-const LIGHT_SEEN: float = 32.0
 ## Quanto tempo o corte leva, em volta do acerto, e quanto ela fica nua depois do estilhaço.
 const CUT_SECONDS: float = 0.17
 const BARE_SECONDS: float = 1.0
@@ -34,17 +33,13 @@ const SHATTER_REACH: float = 2.8
 ## De que lado a espada vem em cada um dos três cortes, e a mão dela.
 const CUT_FROM: Array[Vector3] = [Vector3(1.0, 0.35, -0.5), Vector3(-1.0, 0.2, -0.5)]
 const HAND: Vector3 = Vector3(0.25, -0.12, 0.3)
-const DETAIL: float = 45.0
 
 static var _meshes: Dictionary[StringName, Mesh] = {}
 
-var _creature: Creature
 var _body: Node3D = Node3D.new()
 var _skull: MeshInstance3D
 var _jaw: MeshInstance3D
 var _shards: Array[MeshInstance3D] = []
-var _light: OmniLight3D = OmniLight3D.new()
-var _shine: StandardMaterial3D
 var _cold: StandardMaterial3D
 var _seconds: float = 0.0
 var _high: float = HOVER
@@ -70,14 +65,9 @@ func _init() -> void:
 
 		_shards.append(_put(kind, _body, Vector3.ZERO))
 
-	_light.light_color = LIGHT_COLOR
-	_light.omni_range = LIGHT_RANGE
-	_light.shadow_enabled = false
-	_light.distance_fade_enabled = true
-	_light.distance_fade_begin = LIGHT_SEEN
-	_light.position = Vector3(0.0, 0.2, 0.6)
-	_body.add_child(_light)
-	_wear_shine()
+	_carry_light(_body, Vector3(0.0, 0.2, 0.6), LIGHT_COLOR, LIGHT_RANGE)
+	_shine = _own_look(GLOW)
+	_cold = _own_look(ICE)
 
 
 func _ready() -> void:
@@ -87,10 +77,6 @@ func _ready() -> void:
 
 	for index in _shards.size():
 		_shards[index].transform = _place(index)
-
-
-func _process(delta: float) -> void:
-	pose(delta)
 
 
 ## O que ela atira (ArtStrike).
@@ -103,10 +89,14 @@ func is_bare() -> bool:
 	return _move_name() == &"shatter" and _since() < BARE_SECONDS
 
 
+func top() -> float:
+	return TOP
+
+
 ## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
 	var speed: float = global_position.distance_to(_last_spot) / maxf(delta, 0.001)
-	var alarm: float = _alarm()
+	var alarm: float = _alarm(SHINES_BEFORE)
 
 	_last_spot = global_position
 	_seconds += delta
@@ -123,26 +113,6 @@ func pose(delta: float) -> void:
 
 	if _is_near():
 		_fly(delta)
-
-
-## Quanto do aviso já acendeu (0 a 1): sobe até o acerto e apaga nele.
-func _alarm() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_striking():
-		return 0.0
-
-	return clampf(1.0 - artist.seconds_to_strike() / SHINES_BEFORE, 0.0, 1.0)
-
-
-## Há quanto tempo o último acerto do golpe de agora caiu; INF antes do primeiro.
-func _since() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_busy() or artist._done == 0:
-		return INF
-
-	return artist._clock - artist._strikes()[artist._done - 1].x
 
 
 func _left() -> float:
@@ -374,9 +344,9 @@ func _clenched(index: int) -> Transform3D:
 	var way: Vector3 = Vector3(
 		sin(angle) * sqrt(1.0 - up * up), up, cos(angle) * sqrt(1.0 - up * up)
 	)
-	var tremble: float = 1.0 + 0.12 * sin(_seconds * 60.0 + index) * _alarm()
+	var tremble: float = 1.0 + 0.12 * sin(_seconds * 60.0 + index) * _alarm(SHINES_BEFORE)
 
-	return _at(way * lerpf(0.55, 0.4, _alarm()) * tremble, way)
+	return _at(way * lerpf(0.55, 0.4, _alarm(SHINES_BEFORE)) * tremble, way)
 
 
 ## Espalhados em volta, a esta distância e altura.
@@ -393,34 +363,6 @@ static func _at(spot: Vector3, way: Vector3) -> Transform3D:
 	return Transform3D(
 		Basis(Quaternion(Vector3.UP, up) if up.y > -0.999 else Quaternion(Vector3.RIGHT, PI)), spot
 	)
-
-
-func _is_near() -> bool:
-	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-
-	return camera == null or camera.global_position.distance_to(global_position) < DETAIL
-
-
-func _artist() -> CreatureArtist:
-	return _creature._artist if _creature != null else null
-
-
-func _move_name() -> StringName:
-	return _artist().current() if _artist() != null else &""
-
-
-## Cada uma acende por si: o brilho dela é só dela.
-func _wear_shine() -> void:
-	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		for surface in mesh.mesh.get_surface_count():
-			var look: StandardMaterial3D = mesh.mesh.surface_get_material(surface)
-
-			if look.resource_name == GLOW:
-				_shine = look.duplicate() if _shine == null else _shine
-				mesh.set_surface_override_material(surface, _shine)
-			elif look.resource_name == ICE:
-				_cold = look.duplicate() if _cold == null else _cold
-				mesh.set_surface_override_material(surface, _cold)
 
 
 static func _put(piece: StringName, parent: Node3D, spot: Vector3) -> MeshInstance3D:

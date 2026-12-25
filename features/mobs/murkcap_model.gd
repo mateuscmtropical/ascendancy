@@ -1,5 +1,5 @@
 class_name MurkcapModel
-extends Node3D
+extends ArtModel
 ## O corpo da Murkcap (tools_src/build_murkcap.py): um talo de três elos com a cara, o chapéu de
 ## lâminas acesas e seis raízes que andam. Uma pele só com ossos, sem AnimationPlayer: talo e
 ## raízes são BoneChain, e o golpe diz para onde cada uma quer apontar. A luz das lâminas sobe no
@@ -27,17 +27,12 @@ const SHINE: Vector2 = Vector2(0.9, 6.0)
 const SHINES_BEFORE: float = 0.5
 const LIGHT_COLOR: Color = Color(1.0, 0.62, 0.22)
 const LIGHT_RANGE: float = 4.5
-const LIGHT_SEEN: float = 32.0
 const STRUCK_SECONDS: float = 0.18
-const DETAIL: float = 38.0
 
-var _creature: Creature
 var _body: Node3D = Node3D.new()
 var _bones: Skeleton3D
 var _stalk: BoneChain
 var _roots: Array[BoneChain] = []
-var _light: OmniLight3D = OmniLight3D.new()
-var _shine: StandardMaterial3D
 var _seconds: float = 0.0
 var _phase: float = 0.0
 var _speed: float = 0.0
@@ -61,14 +56,8 @@ func _init() -> void:
 	for index in ROOTS:
 		_roots.append(BoneChain.new(_bones, "root%d_" % index, ROOT_LINKS, "core", Vector3.DOWN))
 
-	_light.light_color = LIGHT_COLOR
-	_light.omni_range = LIGHT_RANGE
-	_light.shadow_enabled = false
-	_light.distance_fade_enabled = true
-	_light.distance_fade_begin = LIGHT_SEEN
-	_light.position = Vector3(0.0, 0.4, 0.5)
-	_body.add_child(_light)
-	_wear_shine()
+	_carry_light(_body, Vector3(0.0, 0.4, 0.5), LIGHT_COLOR, LIGHT_RANGE)
+	_shine = _own_look(GLOW)
 
 
 func _ready() -> void:
@@ -78,14 +67,14 @@ func _ready() -> void:
 	pose(0.0)
 
 
-func _process(delta: float) -> void:
-	pose(delta)
+func top() -> float:
+	return TOP
 
 
 ## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
 	var gone: float = global_position.distance_to(_last_spot)
-	var alarm: float = _alarm()
+	var alarm: float = _alarm(SHINES_BEFORE)
 
 	_last_spot = global_position
 	_seconds += delta
@@ -103,26 +92,6 @@ func pose(delta: float) -> void:
 
 	if _is_near():
 		_bend(delta, alarm)
-
-
-## Quanto do aviso já acendeu (0 a 1): sobe até o acerto e apaga nele.
-func _alarm() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_striking():
-		return 0.0
-
-	return clampf(1.0 - artist.seconds_to_strike() / SHINES_BEFORE, 0.0, 1.0)
-
-
-## Há quanto tempo o último acerto do golpe de agora caiu; INF antes do primeiro.
-func _since() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_busy() or artist._done == 0:
-		return INF
-
-	return artist._clock - artist._strikes()[artist._done - 1].x
 
 
 func _wanted_height() -> float:
@@ -252,28 +221,3 @@ func _root_wish(index: int, link: int, out: Vector3, alarm: float) -> Vector3:
 			wish += out * 0.25 * alarm
 
 	return wish
-
-
-func _is_near() -> bool:
-	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-
-	return camera == null or camera.global_position.distance_to(global_position) < DETAIL
-
-
-func _artist() -> CreatureArtist:
-	return _creature._artist if _creature != null else null
-
-
-func _move_name() -> StringName:
-	return _artist().current() if _artist() != null else &""
-
-
-## Cada uma acende por si: o brilho dela é só dela.
-func _wear_shine() -> void:
-	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		for surface in mesh.mesh.get_surface_count():
-			var look: StandardMaterial3D = mesh.mesh.surface_get_material(surface)
-
-			if look.resource_name == GLOW:
-				_shine = look.duplicate()
-				mesh.set_surface_override_material(surface, _shine)

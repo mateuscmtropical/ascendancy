@@ -257,16 +257,8 @@ static func prepare_model(
 		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
 
 	# Quem paira diz até onde vai: as peças dele nascem em volta do meio do corpo.
-	if model is GloamwingModel:
-		top = GloamwingModel.TOP
-	elif model is BrinebellModel:
-		top = BrinebellModel.TOP
-	elif model is DelvemawModel:
-		top = DelvemawModel.TOP
-	elif model is HoarskullModel:
-		top = HoarskullModel.TOP
-	elif model is MurkcapModel:
-		top = MurkcapModel.TOP
+	if model is ArtModel:
+		top = (model as ArtModel).top()
 
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
 		model_scale = CreatureStats.HEIGHT_BY_SPECIES[species] / top
