@@ -7,6 +7,8 @@ var cave: DungeonCave
 var cave_floor: CaveFloor
 ## A do salão do rei goblin; nos outros lugares, nenhuma.
 var anchor: KingAnchor
+## Os tambores de guerra (a constante DRUMS da planta).
+var drums: Array[WarDrum] = []
 
 
 func follow_sky(day_night: DayNightCycle) -> void:
@@ -27,6 +29,9 @@ func station_boss(hero: Node3D) -> BossFight:
 
 	fight.setup(boss_id, arena_center(), arena_radius, hero)
 
+	for drum in drums:
+		drum.prey = hero
+
 	if anchor != null and BossLedger.is_defeated(boss_id):
 		anchor.show_loose()
 
@@ -44,6 +49,10 @@ func _build() -> void:
 
 	for spot: Array in constants().get("LOADS", []):
 		_stand(FallingLoad.make(_kit), spot)
+
+	for row: Dictionary in constants().get("DRUMS", []):
+		drums.append(WarDrum.make(row, _ground_at))
+		add_child(drums.back(), true)
 
 	for spot: Array in constants().get("ANCHOR", []):
 		anchor = KingAnchor.make(_kit)

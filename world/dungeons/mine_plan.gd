@@ -175,6 +175,7 @@ const GUARDS: Array = [
 		"floor": -13.0,
 		"spots": [Vector2(1.0, 88.6)],
 		"facings": [180.0],
+		"roles": ["blade"],
 	},
 	{
 		"species": Creature.Species.GOBLIN_RAGGED,
