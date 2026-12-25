@@ -45,7 +45,9 @@ func test_each_stands_dry_and_flat_off_the_road_and_clear_of_the_plan() -> void:
 		var what: String = "%s %d %s" % [place.kind, place.number, place.at]
 
 		assert_gt(_terrain.clearing.trails.edge_at(place.at.x, place.at.y), room - 0.5, what)
-		assert_false(_terrain._is_kept(place.at.x, place.at.y, room), what)
+		# O terreiro é da roça em que está (test_farm_belts.gd).
+		if not FarmBelts.is_kept(place.at.x, place.at.y, 0.0):
+			assert_false(_terrain._is_kept(place.at.x, place.at.y, room), what)
 
 		for step in 8:
 			var edge: Vector2 = place.at + Vector2.from_angle(TAU * step / 8.0) * room

@@ -99,7 +99,7 @@ const PIECES: Dictionary[StringName, Array] = {
 		[WESTFOLD, "cottage", -8.0, 0.0, 9.0],
 		[WESTFOLD, "barn", 9.0, 1.0, -13.0],
 		[WESTFOLD, "granary", -2.4, -11.4, 0.0],
-		[WESTFOLD, "rick", -11.0, -12.0, 30.0],
+		[OWN, "rick", -11.0, -12.0, 30.0],
 		[WESTFOLD, "cart", 1.4, 4.4, 28.0],
 		[WESTFOLD, "basket", -4.2, 3.2, 0.0],
 		[WESTFOLD, "basket", -3.4, 3.7, 70.0],
@@ -113,7 +113,7 @@ const PIECES: Dictionary[StringName, Array] = {
 		[WESTFOLD, "cottage", 8.6, -1.0, -10.0],
 		[WESTFOLD, "granary", 1.0, -9.0, 0.0],
 		[WESTFOLD, "granary", 7.6, -13.2, 90.0],
-		[WESTFOLD, "rick", -1.6, -14.6, 10.0],
+		[OWN, "rick", -1.6, -14.6, 10.0],
 		[WESTFOLD, "threshing_floor", 0.4, 5.6, 0.0],
 		[WESTFOLD, "cart", -7.4, 6.4, 160.0],
 		[WESTFOLD, "basket", 3.8, 3.2, 20.0],
@@ -124,7 +124,7 @@ const PIECES: Dictionary[StringName, Array] = {
 	&"farm_left":
 	[
 		[WESTFOLD, "cottage", -4.0, 0.0, -7.0],
-		[WESTFOLD, "rick", 7.4, -6.4, 0.0],
+		[OWN, "rick", 7.4, -6.4, 0.0],
 		[WESTFOLD, "cart", 5.0, 3.4, 105.0],
 		[WESTFOLD, "basket", 2.4, 3.0, 50.0],
 		[OWN, "hurdle", -9.4, 5.4, 20.0],
@@ -133,7 +133,7 @@ const PIECES: Dictionary[StringName, Array] = {
 	],
 	&"reapers":
 	[
-		[WESTFOLD, "rick", -2.6, -2.4, 0.0],
+		[OWN, "rick", -2.6, -2.4, 0.0],
 		[WESTFOLD, "cart", 2.2, -0.6, 15.0],
 		[WESTFOLD, "basket", 0.2, 2.2, 0.0],
 	],

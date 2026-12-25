@@ -21,9 +21,9 @@ const COLORS: Dictionary[Crop, Color] = {
 	Crop.PALE: Color(0.93, 0.78, 0.42),
 	Crop.BARLEY: Color(0.68, 0.7, 0.27),
 	Crop.STUBBLE: Color(0.8, 0.66, 0.38),
-	Crop.FLAX: Color(0.42, 0.52, 0.72),
+	Crop.FLAX: Color(0.35, 0.48, 0.85),
 	Crop.LAVENDER: Color(0.54, 0.43, 0.72),
-	Crop.POPPY: Color(0.68, 0.42, 0.2),
+	Crop.POPPY: Color(0.78, 0.34, 0.2),
 	Crop.GREENS: Color(0.45, 0.43, 0.22),
 }
 ## O código de flor da relva (WildsFlowerFields) de cada campo florido.
@@ -171,6 +171,13 @@ static func painted(x: float, z: float, natural: Color) -> Color:
 	color.a = maxf(natural.a, share * GREENS_BARE) if crop == Crop.GREENS else natural.a
 
 	return color
+
+
+## A cor do chão ali é a da flor ou a da horta, não a da relva que nasce nela (WildsRoadside).
+static func is_dyed(x: float, z: float) -> bool:
+	var plot: Vector2 = plot_at(x, z)
+
+	return plot.x > -1.0 and COLORS.has(int(plot.y)) and int(plot.y) != Crop.STUBBLE
 
 
 ## O código da flor do tufo no talhão florido, para o sorteio dele; 0 sem flor.

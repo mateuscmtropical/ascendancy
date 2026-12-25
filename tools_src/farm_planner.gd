@@ -106,13 +106,16 @@ const BELTS: Array[Dictionary] = [
 ]
 const REACH: int = 12
 const GRID: int = 5
+const SIDES: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 ## Queda de ponta a ponta do talhão, e quanto dele pode ser estrada.
-const MOST_FALL: float = 9.0
-const PASTURE_FALL: float = 7.0
+const MOST_FALL: float = 13.0
+const PASTURE_FALL: float = 9.0
 const STEAD_FALL: float = 0.13
 const MOST_ROAD: float = 0.24
 const DRY: float = 0.5
-const WOODS: float = 0.72
+## Na mata fechada não se lavra, a não ser até estes metros do chão que o lugar já limpou.
+const WOODS: float = 0.86
+const CLEARED: float = 70.0
 const TOWARD_ROAD: float = 95.0
 
 var _terrain: WildsTerrain
@@ -205,6 +208,11 @@ func _belt_of(entry: Dictionary, index: int) -> FarmBelts.Belt:
 			if fall < MOST_FALL:
 				belt.cells[cell] = _crop_for(belt, cell, entry["mix"], fall)
 
+	# Talhão sozinho no meio do mato parece engano.
+	for cell: Vector2i in belt.cells.keys():
+		if SIDES.all(func(side: Vector2i) -> bool: return not belt.cells.has(cell + side)):
+			belt.cells.erase(cell)
+
 	return belt
 
 
@@ -232,7 +240,7 @@ func _fit(belt: FarmBelts.Belt, cell: Vector2i, place: WildsPlace, entry: Dictio
 		if away < entry["from"] or away > entry["to"] * wave:
 			return INF
 
-		if not _is_free(spot):
+		if not _is_free(spot, place):
 			return _refuse(_owner_of(spot))
 
 		var height: float = _terrain.height_at(spot.x, spot.y)
@@ -266,8 +274,13 @@ func _owner_of(spot: Vector2) -> String:
 	return "woods" if _terrain.forest_share(spot.x, spot.y) > WOODS else "kept"
 
 
-func _is_free(spot: Vector2) -> bool:
-	if spot.length() < 420.0 or _terrain.forest_share(spot.x, spot.y) > WOODS:
+func _is_free(spot: Vector2, place: WildsPlace) -> bool:
+	var is_wood: bool = (
+		_terrain.forest_share(spot.x, spot.y) > WOODS
+		and place.distance_to_clear(spot.x, spot.y) > CLEARED
+	)
+
+	if is_wood or spot.length() < 420.0:
 		return false
 
 	return not (
