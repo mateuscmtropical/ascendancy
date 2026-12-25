@@ -29,47 +29,6 @@ const LAMP: Color = Color(1.0, 0.82, 0.45)
 ## Cada forma: [Form, tamanho, meio, cor, giro em graus (opcional)]. Fileira de horta tem
 ## comprimento 1 em X e a escala da peça a estica.
 const FORMS: Dictionary[StringName, Array] = {
-	&"village_gate":
-	[
-		[Form.BOX, Vector3(1.5, 0.5, 1.5), Vector3(-4.5, 0.2, 0.0), DARK_STONE],
-		[Form.BOX, Vector3(1.5, 0.5, 1.5), Vector3(4.5, 0.2, 0.0), DARK_STONE],
-		[Form.BOX, Vector3(1.15, 2.9, 1.15), Vector3(-4.5, 1.6, 0.0), STONE],
-		[Form.BOX, Vector3(1.15, 2.9, 1.15), Vector3(4.5, 1.6, 0.0), STONE],
-		[Form.BOX, Vector3(1.45, 0.25, 1.45), Vector3(-4.5, 3.1, 0.0), DARK_STONE],
-		[Form.BOX, Vector3(1.45, 0.25, 1.45), Vector3(4.5, 3.1, 0.0), DARK_STONE],
-		[Form.BOX, Vector3(0.45, 2.0, 0.45), Vector3(-4.5, 4.1, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(0.45, 2.0, 0.45), Vector3(4.5, 4.1, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(10.6, 0.42, 0.42), Vector3(0.0, 4.5, 0.0), WOOD],
-		[Form.BOX, Vector3(10.0, 0.28, 0.32), Vector3(0.0, 5.15, 0.0), WOOD],
-		[
-			Form.BOX,
-			Vector3(0.22, 1.6, 0.22),
-			Vector3(-3.6, 3.95, 0.0),
-			WOOD,
-			Vector3(0.0, 0.0, -45.0)
-		],
-		[
-			Form.BOX,
-			Vector3(0.22, 1.6, 0.22),
-			Vector3(3.6, 3.95, 0.0),
-			WOOD,
-			Vector3(0.0, 0.0, 45.0)
-		],
-		[
-			Form.PRISM,
-			Vector3(2.7, 1.25, 11.6),
-			Vector3(0.0, 5.95, 0.0),
-			ROOF,
-			Vector3(0.0, 90.0, 0.0)
-		],
-		[Form.BOX, Vector3(3.4, 0.95, 0.14), Vector3(0.0, 3.62, 0.0), PALE_WOOD],
-		[Form.BOX, Vector3(3.6, 0.12, 0.2), Vector3(0.0, 4.12, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(3.6, 0.12, 0.2), Vector3(0.0, 3.12, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(0.34, 0.5, 0.34), Vector3(-2.75, 3.85, 0.0), LAMP],
-		[Form.BOX, Vector3(0.34, 0.5, 0.34), Vector3(2.75, 3.85, 0.0), LAMP],
-		[Form.BOX, Vector3(0.46, 0.1, 0.46), Vector3(-2.75, 4.15, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(0.46, 0.1, 0.46), Vector3(2.75, 4.15, 0.0), DARK_WOOD],
-	],
 	&"crop_row":
 	[
 		[

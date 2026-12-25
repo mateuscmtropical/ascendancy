@@ -14,6 +14,8 @@ enum Part {
 	TRULLO_TALL,
 	WATER_HOUSE,
 	WATER_HOUSE_FAR,
+	RAIN_GATE,
+	RAIN_GATE_FAR,
 }
 
 const MODEL_PATH: String = "res://art/eastwater/%s.gltf"
@@ -26,8 +28,13 @@ const HOMES: Dictionary[Part, Vector3] = {
 	Part.TRULLO_LONG: Vector3(10.8, 3.4, 7.0),
 	Part.TRULLO_TALL: Vector3(8.0, 5.5, 9.0),
 }
-const WATER_HOUSE_SIZE: Vector3 = Vector3(16.6, 21.0, 17.2)
-const WATER_HOUSE_NEAR: float = 75.0
+const WATER_HOUSE_SIZE: Vector3 = Vector3(16.6, 26.0, 17.2)
+## A peça de perto e a de longe, que entra a NEAR metros.
+const FAR_OF: Dictionary[Part, Part] = {
+	Part.WATER_HOUSE: Part.WATER_HOUSE_FAR,
+	Part.RAIN_GATE: Part.RAIN_GATE_FAR,
+}
+const NEAR: float = 75.0
 ## Colisão: [meio (de lado, para o fundo da fachada), tamanho] de cada corpo da peça. A caixa do
 ## lote inteiro fecharia o alpendre e poria parede no ar atrás dos cones.
 const BLOCKS: Dictionary[Part, Array] = {
@@ -83,23 +90,19 @@ static func has(part: int) -> bool:
 static func spec_of(part: int) -> Dictionary:
 	var file: String = MODEL_PATH % (Part.find_key(part) as String).to_lower()
 
-	match part:
-		Part.WATER_HOUSE:
-			return {
-				"model": file,
-				"size": WATER_HOUSE_SIZE,
-				"range": WATER_HOUSE_NEAR,
-				"shadow": true,
-				"blocks": BLOCKS[part],
-				"distant": Part.WATER_HOUSE_FAR,
-			}
-		Part.WATER_HOUSE_FAR:
-			return {
-				"model": file,
-				"range": WildsPlaceParts.FAR_RANGE,
-				"near": WATER_HOUSE_NEAR,
-				"shadow": true,
-			}
+	if FAR_OF.find_key(part) != null:
+		return {"model": file, "range": WildsPlaceParts.FAR_RANGE, "near": NEAR, "shadow": true}
+
+	if FAR_OF.has(part):
+		var spec: Dictionary = {
+			"model": file, "range": NEAR, "shadow": true, "distant": FAR_OF[part]
+		}
+
+		if BLOCKS.has(part):
+			spec["blocks"] = BLOCKS[part]
+			spec["size"] = WATER_HOUSE_SIZE
+
+		return spec
 
 	return {
 		"model": file.replace(".gltf", FAR_SUFFIX + ".gltf"),

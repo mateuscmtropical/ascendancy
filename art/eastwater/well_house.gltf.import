@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://goell40ce6rb"
+uid="uid://c612tamwxlx2l"
 path="res://.godot/imported/well_house.gltf-5ae86000636f7986d48a669e0d6fd708.scn"
 
 [deps]
@@ -41,6 +41,11 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
+"M_FarmLantern": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/lantern_glass.tres",
+"use_external/path": "res://art/materials/lantern_glass.tres"
+},
 "M_camp_iron": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/camp_iron.tres",

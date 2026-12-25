@@ -72,7 +72,7 @@ const CONES: Dictionary[StringName, Variant] = {
 		-115.0: WildsWaterParts.Part.TRULLO_TALL,
 		-153.0: WildsWaterParts.Part.TRULLO_PORCH,
 	},
-	&"gate": WildsPlaceParts.Part.VILLAGE_GATE,
+	&"gate": WildsWaterParts.Part.RAIN_GATE,
 	&"gate_side": 4.5,
 	&"field": WildsPlaceParts.Part.CROP_ROW,
 	&"has_beds": false,

@@ -8,17 +8,17 @@ import math
 import numpy as np
 
 import haven_house as h
-from eastwater_homes import CHALK, CREAM, GREY, LIME, ROCK, cap, jar, pots, way
+from eastwater_homes import CHALK, CREAM, GREY, LIME, ROCK, cap, jar, pots, room, way
 from haven_house import IRON, TIMBER, UP, srgb
 from haven_mesh import Mesh, unit
 
 HEART = np.array([0.0, 9.6, 0.0])
-DRUM, SHOULDER, DOME = 6.2, 6.6, 6.4  # radius of the hall, where the dome starts and how high it is
+DRUM, SHOULDER, DOME = 6.2, 6.8, 7.6  # radius of the hall, where the dome starts and how high it is
 GLAZE = [srgb(tone) for tone in ("2E86A8", "57B0C4", "F2E6C4", "1F6A8E")]
 
 
 def water_house(mesh: Mesh) -> dict:
-    """16 x 18, 21 high."""
+    """16 x 18, 26 high."""
     sides = 16
 
     for number in range(sides):
@@ -50,7 +50,7 @@ def water_house(mesh: Mesh) -> dict:
 
     for x in (-1.0, 1.0):
         for y in (-1.0, 1.0):
-            wind_tower(mesh, HEART + np.array([x * 6.0, y * 6.0, 0.0]), 17.5 if y > 0 else 15.0)
+            wind_tower(mesh, HEART + np.array([x * 6.0, y * 6.0, 0.0]), 23.5 if y > 0 else 18.5)
 
     porch(mesh)
     jar(mesh, 4.9, 0.6, 1.3)
@@ -118,7 +118,7 @@ def wind_tower(mesh: Mesh, foot, tall: float) -> None:
 
 def porch(mesh: Mesh) -> None:
     """The tall arch over the stair that goes down to the water."""
-    wide, tall, deep = 6.4, 8.6, 3.6
+    wide, tall, deep = 6.4, 8.6, 3.0
     hole = {"at": wide * 0.5, "z": 0.0, "w": 3.6, "h": 4.3, "arch": 2.3, "steps": 14}
     face = h.Wall(mesh, (-wide * 0.5, 0.0, 0.0), (1, 0, 0), wide, tall, [hole], -0.6)
     face.plane("plaster", LIME, 0.0, 1.2)
@@ -132,16 +132,38 @@ def porch(mesh: Mesh) -> None:
     mesh.polygon("stone", [(-wide * 0.5, 0.0, tall), (wide * 0.5, 0.0, tall), (wide * 0.5, 4.2, tall), (-wide * 0.5, 4.2, tall)], GREY[0])
     mesh.block("stone", (0.0, 1.9, tall + 0.05), (wide + 0.4, 4.9, 0.3), ROCK[2], 0.07)
 
-    # the stair goes down into the dark, and there is water at the foot of it
-    back = [face.at(u, z, -deep) for u, z in face.outline(face.openings[0])]
-    mesh.polygon("plaster", back[::-1], srgb("26343C"))
-    mesh.polygon("ware", [(-1.75, deep - 0.05, 0.1), (1.75, deep - 0.05, 0.1), (1.75, deep - 0.05, 1.1), (-1.75, deep - 0.05, 1.1)], GLAZE[0])
+    # at the back of the arch, a wall of tiles and the barred door of the cistern: the dark, and water under it
+    door = {"at": 1.8, "z": 0.45, "w": 2.0, "h": 1.9, "arch": 1.0, "kind": "open", "steps": 10}
+    end = h.Wall(mesh, (-1.8, deep, 0.0), (1, 0, 0), 3.6, 6.8, [door], -0.6)
+    end.plane("ware", GLAZE[3], 0.0, 1.0)
+    hollow = [end.at(u, z, -0.02) for u, z in end.outline(end.openings[0])]
+    mesh.polygon("plaster", hollow, srgb("0E1A20"))
+    mesh.polygon("ware", [end.at(0.85, 0.46, 0.0), end.at(2.75, 0.46, 0.0), end.at(2.75, 0.95, 0.0), end.at(0.85, 0.95, 0.0)], GLAZE[1])
+    end.surround(end.openings[0], ROCK, 0.26, 0.1)
 
     if not mesh.detail:
         return
 
-    for step in range(5):
-        mesh.block("stone", (0.0, 0.25 + step * 0.6, 0.2 - step * 0.02), (3.5, 0.58, 0.5 - step * 0.06), mesh.tone(ROCK[step % 4], 0.05), 0.04)
+    for u in np.linspace(0.95, 2.65, 7):  # the bars
+        mesh.tube("iron", [end.at(u, 0.5, 0.07), end.at(u, 2.35 + math.sqrt(max(0.0, 1.0 - (u - 1.8) ** 2)), 0.07)], 0.028, IRON, 6)
+
+    for z in (1.2, 2.3):
+        mesh.beam(end.at(0.8, z, 0.09), end.at(2.8, z, 0.09), 0.06, 0.03, IRON, key="iron", bevel=0.01)
+
+    for row in range(12):  # tiles in waves, lighter as they climb
+        for column in range(10):
+            spot = (0.18 + column * 0.36, 0.3 + row * 0.42)
+
+            if abs(spot[0] - 1.8) > 1.5 or spot[1] > 3.8:
+                tone = GLAZE[(row + int(1.5 + 1.5 * math.sin(column * 1.1))) % 4]
+                mesh.block("ware", end.at(spot[0], spot[1], 0.03), (0.32, 0.05, 0.38), tone, 0.015, [end.along, -end.out, UP])
+
+    for step, (reach, tall) in enumerate(((1.5, 0.2), (0.9, 0.42))):
+        mesh.block("stone", (0.0, deep - reach * 0.5, tall * 0.5), (3.5, reach, tall), mesh.tone(ROCK[step], 0.05), 0.04)
+
+    for x in (-1.15, 1.15):  # two lamps hang in the arch
+        mesh.tube("iron", [(x, 1.4, 6.1), (x, 1.4, 4.7)], 0.02, IRON, 5)
+        h.lantern(mesh, (x, 1.4, 4.7))
 
     for row in range(9):  # a frame of tiles, and a band of waves over the arch
         for side in (-1.0, 1.0):
@@ -208,9 +230,51 @@ def well_house(mesh: Mesh) -> dict:
             for y in (-1.72, 1.72):
                 mesh.solid_box((x - 0.26, y - 0.26, 0.0), (x + 0.26, y + 0.26, 3.2))
 
-        mesh.tube("iron", [(0.0, 0.0, 3.9), (0.0, 0.0, 3.4)], 0.02, IRON, 5)
+        for x in (-1.0, 1.0):  # a lamp in each arch that faces the street
+            mesh.tube("iron", [(x, 0.0, 3.92), (x, 0.0, 3.62)], 0.02, IRON, 5)
+            h.lantern(mesh, (x, 0.0, 3.62))
 
     return {}
 
 
-PIECES = {"water_house": water_house, "well_house": well_house}
+def rain_gate(mesh: Mesh) -> dict:
+    """The way in through the village wall: two square piers under cones, and between them an arch that carries the rain
+    of one to the other. The road goes along y, 7 m wide; the outside is -y."""
+    for side in (-1.0, 1.0):
+        x = side * 4.5
+        room(mesh, (x - 0.9, -0.9), (x + 0.9, 0.9), 4.7, ([], [], [], []), LIME)
+        cap(mesh, x, 0.0, 4.75, 1.02, 2.7)
+
+    hole = {"at": 3.6, "z": 0.0, "w": 7.2, "h": 3.3, "arch": 1.5, "steps": 16}
+    fronts = []
+
+    for turned in (False, True):
+        start, along = ((3.6, 0.4, 0.0), (-1, 0, 0)) if turned else ((-3.6, -0.4, 0.0), (1, 0, 0))
+        face = h.Wall(mesh, start, along, 7.2, [(0.0, 5.0), (3.6, 6.0), (7.2, 5.0)], [hole], 3.2)
+        face.plane("plaster", LIME, 0.0, 1.0)
+        face.head(face.openings[0], ROCK, 0.3, 0.07)
+        fronts.append(face)
+
+        if mesh.detail:
+            for step in range(17):  # the rain, in tiles
+                u = 0.42 + step * 0.3975
+                z = 5.0 - abs(u - 3.6) * 0.12 + 0.12 * math.sin(step * 1.2)
+                mesh.block("ware", face.at(u, z, 0.03), (0.34, 0.06, 0.34), GLAZE[step % 4], 0.015, [face.along, -face.out, UP])
+
+    fronts[0].reveal(fronts[0].openings[0], 0.8, "plaster", LIME * 0.93, 0.0)
+
+    for side in (-1.0, 1.0):  # the coping, and the gutter in it
+        first, second = np.array([side * 3.6, 0.0, 5.06]), np.array([0.0, 0.0, 6.06])
+        along = unit(second - first) * -side
+        mesh.block("stone", (first + second) * 0.5, (3.8, 1.05, 0.2), ROCK[2], 0.05, [along, np.array([0.0, 1.0, 0.0]), np.cross(along, (0.0, 1.0, 0.0))])
+        jar(mesh, side * 6.0, -0.7, 1.1, 1)
+
+    if mesh.detail:
+        for x in (-1.6, 1.6):
+            mesh.tube("iron", [(x, 0.0, 4.75), (x, 0.0, 4.2)], 0.02, IRON, 5)
+            h.lantern(mesh, (x, 0.0, 4.2))
+
+    return {}
+
+
+PIECES = {"rain_gate": rain_gate, "water_house": water_house, "well_house": well_house}

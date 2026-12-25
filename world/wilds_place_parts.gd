@@ -60,7 +60,6 @@ enum Part {
 	UMBRELLA_PINE,
 	WHEAT,
 	FLOWER_BED,
-	VILLAGE_GATE,
 	FENCE,
 	CLOTHESLINE,
 	CROP_ROW,
@@ -227,7 +226,6 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.TENT_A: {"shape": &"tent", "material": &"cloth_ochre", "range": 300.0, "shadow": true},
 	Part.TENT_B: {"shape": &"tent", "material": &"cloth_red", "range": 300.0, "shadow": true},
 	Part.FLAME: {"shape": &"flame", "material": &"flame", "range": 140.0},
-	Part.VILLAGE_GATE: {"painted": &"village_gate", "range": 380.0, "shadow": true},
 	Part.DOME_PORCH_A:
 	{"model": "res://art/town/dome_village/dome_porch_a.gltf", "size": Vector3(9.0, 8.2, 10.8)},
 	Part.DOME_PORCH_B:
