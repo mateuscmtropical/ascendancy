@@ -1,12 +1,14 @@
 extends "res://tests/shots/haven_walk.gd"
 ## O herói de verdade a pé por todas as estradas e trilhas do andar 1, sem tela: onde ele prende e
 ## onde não há o que ver. Argumentos (depois de --): [--roads=<nome,nome>] (sem ele, todas)
-## [--from=<metros>] [--until=<metros>] [--back] (de trás para a frente) [--time=<0 a 1>]. Rodar com
-## --headless --fixed-fps 60. Imprime uma linha por acontecimento:
+## [--from=<metros>] [--until=<metros>] [--back] (de trás para a frente) [--rain=<0 a 1>]
+## [--time=<0 a 1>] (a hora fica parada). Rodar com --headless --fixed-fps 60. Imprime uma linha por
+## acontecimento:
 ##   ROAD <nome> <metros> <segundos do jogo>: a estrada acabou;
 ##   STUCK <nome> <metros> <lugar> <em quê> <como saiu>;
 ##   HUNTED <nome> <metros> <lugar> <bicho>: um bicho saiu atrás dele;
-##   LIFE <nome> <metros> <lugar> <gente> <bichos> <metros até o lugar mais perto>: cada SAMPLE m.
+##   LIFE <nome> <metros> <lugar> <gente> <bichos> <metros até o lugar mais perto> <metros até a luz
+##   acesa mais perto>: cada SAMPLE m.
 
 const AHEAD: float = 7.0
 const SAMPLE: float = 40.0
@@ -26,6 +28,7 @@ func _run_route() -> void:
 	_trails = _hub._streamer.terrain.clearing.trails
 	(_player.get_node(^"PlayerCombat") as PlayerCombat).vitals.god_mode = true
 	_hub.set_time_of_day(float(_arguments.get("--time", "0.3")))
+	_hub._world.storm.gather(float(_arguments.get("--rain", "0")))
 
 	for line in RoadLine.all_of(_trails):
 		if line.kind != "barrow" and (names.is_empty() or line.name in names):
@@ -172,6 +175,14 @@ func _look_for_life(here: float) -> void:
 	var beasts: int = 0
 	var nearest: float = INF
 	var kind: String = ""
+	var lamp: float = INF
+
+	if _arguments.has("--time"):
+		_hub.set_time_of_day(float(_arguments["--time"]))
+
+	for light: OmniLight3D in _hub.find_children("*", "OmniLight3D", true, false):
+		if light.is_visible_in_tree() and light.light_energy > 0.05:
+			lamp = minf(lamp, light.global_position.distance_to(stood))
 
 	for node in _hub.find_children("*", "Node3D", true, false):
 		if node is WalkingNpc and node.is_visible_in_tree():
@@ -195,8 +206,8 @@ func _look_for_life(here: float) -> void:
 
 	print(
 		(
-			"LIFE %s %.0f %.0f,%.0f folk=%d beasts=%d near=%.0f %s"
-			% [_name, here, flat.x, flat.y, folk, beasts, nearest, kind]
+			"LIFE %s %.0f %.0f,%.0f folk=%d beasts=%d near=%.0f %s lamp=%.0f"
+			% [_name, here, flat.x, flat.y, folk, beasts, nearest, kind, lamp]
 		)
 	)
 
