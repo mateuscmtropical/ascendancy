@@ -2177,15 +2177,12 @@ WORLD_SEED = 1  # semente do mundo da cidade inicial (eventos do céu); o servid
 
 
 def add_environment(scene: SceneWriter) -> None:
-    sky_shader = scene.external_id("Shader", "res://art/shaders/sky.gdshader")
+    sky_material = scene.external_id("Material", "res://art/materials/sky.tres")
     day_night_script = scene.external_id("Script", "res://features/sky/day_night_cycle.gd")
 
     scene.add_sub_resource(f'''
-[sub_resource type="ShaderMaterial" id="sky_material"]
-shader = ExtResource("{sky_shader}")''')
-    scene.add_sub_resource('''
 [sub_resource type="Sky" id="sky"]
-sky_material = SubResource("sky_material")
+sky_material = ExtResource("{sky_material}")
 process_mode = 2
 radiance_size = 2''')
     scene.add_sub_resource('''
@@ -2197,7 +2194,7 @@ ambient_light_color = Color(0.663, 0.784, 0.941, 1)
 ambient_light_sky_contribution = 0.75
 tonemap_mode = 2
 tonemap_exposure = 0.95
-tonemap_white = 1.4
+tonemap_white = 1.8
 ssao_enabled = true
 ssao_radius = 1.4
 ssao_intensity = 1.6
@@ -2209,12 +2206,13 @@ glow_blend_mode = 1
 glow_hdr_threshold = 1.0
 fog_enabled = true
 fog_light_color = Color(0.48, 0.64, 0.86, 1)
-fog_density = 0.0009
+fog_density = 0.0004
 fog_sun_scatter = 0.25
-fog_aerial_perspective = 0.4
+fog_aerial_perspective = 0.3
 fog_sky_affect = 0.25
 adjustment_enabled = true
-adjustment_saturation = 1.08''')
+adjustment_contrast = 1.12
+adjustment_saturation = 1.15''')
     scene.add_node("WorldEnvironment", ".", "WorldEnvironment", properties={"environment": 'SubResource("environment")'})
     scene.add_node("Sun", ".", "DirectionalLight3D", properties={
         "rotation": vector(-0.78, 0.55 + math.radians(40.0), 0.0),

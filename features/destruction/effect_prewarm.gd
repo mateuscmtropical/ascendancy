@@ -13,6 +13,9 @@ extends RefCounted
 const DEPTH: float = 6.0
 const SCALE: float = 0.002
 const SECONDS: float = 0.5
+## Quadros antes de o tempo contar: o primeiro depois de carregar traz os segundos da carga inteira,
+## e o efeito se apagava antes de ser desenhado uma única vez.
+const FRAMES: int = 3
 
 
 ## Instancia scene como filha de host, enterrada sob ele, e a esconde logo depois. Devolve
@@ -33,8 +36,6 @@ static func keep(effect: Node3D, host: Node3D) -> Node3D:
 
 
 static func _light_up(effect: Node3D) -> void:
-	var warmed: SceneTreeTimer = effect.get_tree().create_timer(SECONDS)
-
 	effect.process_mode = Node.PROCESS_MODE_INHERIT
 	effect.visible = true
 
@@ -45,8 +46,27 @@ static func _light_up(effect: Node3D) -> void:
 	for particles in effect.find_children("*", "GPUParticles3D", true, false):
 		(particles as GPUParticles3D).emitting = true
 
-	warmed.timeout.connect(effect.hide)
-	warmed.timeout.connect(effect.set_process_mode.bind(Node.PROCESS_MODE_DISABLED))
+	await after_drawing(effect.get_tree())
+
+	if is_instance_valid(effect):
+		effect.hide()
+		effect.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+## Para o que aquece com um material que já vive em outro lugar: desenhado uma vez, sai da cena.
+static func pass_by(sample: Node) -> void:
+	await after_drawing(sample.get_tree())
+
+	if is_instance_valid(sample):
+		sample.queue_free()
+
+
+## Espera o que acabou de entrar na cena ser desenhado e compilar.
+static func after_drawing(tree: SceneTree) -> void:
+	for frame in FRAMES:
+		await tree.process_frame
+
+	await tree.create_timer(SECONDS).timeout
 
 
 ## Filho do efeito guardado: sai junto com ele, e a ligação com as opções também.

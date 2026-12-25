@@ -37,7 +37,7 @@ func _ready() -> void:
 	_restore_world_button.pressed.connect(_on_restore_world_pressed)
 	_admin_button.pressed.connect(_on_admin_pressed)
 	_admin_button.visible = OS.is_debug_build()
-	_quit_button.pressed.connect(get_tree().quit)
+	_quit_button.pressed.connect(GameExit.quit)
 
 	for section in rows_by_section:
 		_add_rows(rows_by_section[section], GameSettings.settings_in(section))

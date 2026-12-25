@@ -1,0 +1,201 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "54748182a461845ed9c93bb4452963e7"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "wheel",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "wheel",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "COLOR_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  },
+  {
+   "name": "M_westfold_forged"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 622,
+   "type": "VEC3",
+   "min": [
+    -0.17000000178813934,
+    -0.6000000238418579,
+    -0.6000000238418579
+   ],
+   "max": [
+    0.17000000178813934,
+    0.6000000238418579,
+    0.6000000238418579
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 622,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 622,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 622,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 2832,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 220,
+   "type": "VEC3",
+   "min": [
+    -0.17000000178813934,
+    -0.6200000047683716,
+    -0.6200000047683716
+   ],
+   "max": [
+    0.17000000178813934,
+    0.6200000047683716,
+    0.6200000047683716
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5120,
+   "count": 220,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5121,
+   "count": 220,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 912,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 7464,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7464,
+   "byteLength": 2488,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9952,
+   "byteLength": 2488,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12440,
+   "byteLength": 4976,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 17416,
+   "byteLength": 5664,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 23080,
+   "byteLength": 2640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 25720,
+   "byteLength": 880,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26600,
+   "byteLength": 880,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 27480,
+   "byteLength": 1824,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "wheel.bin",
+   "byteLength": 29304
+  }
+ ]
+}

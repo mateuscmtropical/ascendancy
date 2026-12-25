@@ -21,6 +21,8 @@ const CROWN_BY_KIND: Dictionary[WildsFlora.Kind, Vector3] = {
 	WildsFlora.Kind.OLD_TREE_WIDE: Vector3(6.0, 8.0, Leaf.OLD),
 	WildsFlora.Kind.OLD_TREE_TALL: Vector3(6.5, 6.5, Leaf.OLD),
 	WildsFlora.Kind.BLOOM_TREE: Vector3(4.0, 4.0, Leaf.PETAL_PINK),
+	WildsFlora.Kind.TIER_TREE_WIDE: Vector3(4.6, 4.2, Leaf.GREEN),
+	WildsFlora.Kind.TIER_TREE_BENT: Vector3(4.2, 3.6, Leaf.GREEN),
 }
 const CROWN_BY_TOWN_MODEL: Dictionary[String, Vector3] = {
 	"old_tree_1": Vector3(6.0, 8.0, Leaf.OLD),
