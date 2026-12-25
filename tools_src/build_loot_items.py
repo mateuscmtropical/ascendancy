@@ -275,6 +275,24 @@ def potion(liquid_color: tuple, glow: float) -> None:
     finish(sphere("shine", 0.02, (-0.05, -0.08, 0.03), (1.0, 0.5, 1.4)), shine)
 
 
+def honey() -> None:
+    """Pote baixo de barro claro com mel até a boca, pano amarrado na tampa e um favo encostado."""
+    clay = material("clay", (0.78, 0.62, 0.42), roughness=0.7)
+    gold = material("gold", (1.0, 0.62, 0.08), roughness=0.12, emission=0.25)
+    cloth = material("cloth", (0.93, 0.88, 0.76), roughness=0.95)
+    cord = material("cord", (0.55, 0.16, 0.18), roughness=0.9)
+
+    finish(sphere("pot", 0.11, (0.0, 0.0, 0.0), (1.0, 1.0, 0.82)), clay)
+    finish(cylinder("band", 0.108, 0.05, (0.0, 0.0, 0.012)), gold)
+    finish(cylinder("lid", 0.082, 0.05, (0.0, 0.0, 0.1)), cloth)
+    finish(sphere("tuft", 0.075, (0.0, 0.0, 0.125), (1.0, 1.0, 0.35)), cloth)
+    finish(torus("cord", 0.084, 0.009, (0.0, 0.0, 0.088)), cord)
+
+    for index, (x, z) in enumerate(((0.12, -0.05), (0.16, 0.0), (0.12, 0.05), (0.2, -0.05), (0.2, 0.05), (0.08, 0.0))):
+        cell = cylinder(f"cell_{index}", 0.03, 0.035, (x - 0.02, -0.09, z - 0.03), (math.radians(90.0), 0.0, 0.0))
+        finish(cell, gold)
+
+
 def health_potion() -> None:
     potion((0.85, 0.08, 0.1), 0.35)
 
@@ -342,6 +360,7 @@ BUILDERS = {
     "goblin_charm": goblin_charm,
     "bread": bread,
     "roast_meat": roast_meat,
+    "honey": honey,
     "health_potion": health_potion,
     "mana_potion": mana_potion,
     "mana_crystal": mana_crystal,

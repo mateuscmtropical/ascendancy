@@ -5,6 +5,7 @@ import math
 from mathutils import Matrix, Vector
 
 from dungeon_masonry import Piece, shield
+from dungeon_organic import tube
 
 
 def rubble(piece: Piece, reach: float, heap: float, count: int, size: tuple) -> None:
@@ -250,13 +251,75 @@ def campfire(piece: Piece) -> None:
         piece.beam("wood", (x - 0.75 * math.cos(math.radians(turn)), y - 0.75 * math.sin(math.radians(turn)), 0.2), (x + 0.75 * math.cos(math.radians(turn)), y + 0.75 * math.sin(math.radians(turn)), 0.2), 0.36, shade=0.7, chamfer=0.1)
 
 
+def long_bone(piece: Piece, start: tuple, end: tuple, thick: float) -> None:
+    """A limb bone: a waisted shaft between two pairs of knuckles."""
+    first, last = Vector(start), Vector(end)
+    way = (last - first).normalized()
+    side = way.cross(Vector((0, 0, 1))).normalized() * thick * 0.55
+    shades = piece.random.uniform(0.82, 1.0)
+    tube(piece, "bone", [(*first, thick), (*first.lerp(last, 0.2), thick * 0.62), (*first.lerp(last, 0.5), thick * 0.5), (*first.lerp(last, 0.8), thick * 0.6), (*last, thick)], 6, 1, 0.08, shades)
+
+    for end_at in (first, last):
+        for knuckle in (-1, 1):
+            ball = Matrix.Translation(end_at + side * knuckle)
+            piece.lathe("bone", [(thick * 0.45, -thick * 0.85), (thick * 1.05, 0.0), (thick * 0.45, thick * 0.9)], 6, shade=shades, smooth=True, frame=ball)
+
+
+def old_skull(piece: Piece, spot: tuple, turn: float, tilt: float) -> None:
+    """A man's skull, 0.19 m wide, looking to -Y before it is turned and tipped."""
+    frame = Matrix.Translation(spot) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Rotation(math.radians(tilt), 4, "X")
+    dome = frame @ Matrix.Diagonal((0.82, 1.08, 0.95, 1.0))
+    piece.lathe("bone", [(0.0, -0.075), (0.07, -0.06), (0.108, 0.0), (0.104, 0.055), (0.066, 0.1), (0.0, 0.115)], 10, shade=1.0, smooth=True, frame=dome)
+    piece.block("bone", (0, -0.085, -0.062), (0.1, 0.07, 0.07), (8, 0, 0), 0.02, shade=0.95, frame=frame)
+    piece.block("bone", (0, -0.104, 0.028), (0.15, 0.03, 0.026), (0, 0, 0), 0.01, shade=1.0, frame=frame)
+    piece.block("dark", (0, -0.122, -0.036), (0.026, 0.012, 0.034), (0, 0, 0), 0.005, shade=1.0, frame=frame)
+
+    for side in (-1, 1):
+        piece.block("dark", (side * 0.04, -0.107, -0.002), (0.046, 0.03, 0.042), (0, side * 10, 0), 0.012, shade=1.0, frame=frame)
+        piece.block("bone", (side * 0.072, -0.07, -0.032), (0.026, 0.08, 0.024), (0, 0, side * 14), 0.008, shade=0.92, frame=frame)
+
+    for tooth in range(6):
+        piece.block("bone", (-0.035 + tooth * 0.014, -0.117, -0.1), (0.011, 0.012, 0.022), chamfer=0.003, shade=1.05, frame=frame)
+
+
 def bones(piece: Piece) -> None:
-    for _ in range(9):
-        x, y, turn = piece.random.uniform(-0.6, 0.6), piece.random.uniform(-0.5, 0.5), piece.random.uniform(0, math.pi)
-        reach = piece.random.uniform(0.12, 0.26)
-        piece.beam("bone", (x - reach * math.cos(turn), y - reach * math.sin(turn), 0.05), (x + reach * math.cos(turn), y + reach * math.sin(turn), 0.08), 0.045)
-    for x, y in ((0.15, 0.1), (-0.4, 0.25)):
-        piece.lathe("bone", [(0.07, 0.0), (0.11, 0.06), (0.12, 0.14), (0.08, 0.22), (0.02, 0.25)], 8, (x, y, 0.02), smooth=True)
+    """Somebody who came before: the ribs still stand out of the ground, the rest lies where it fell."""
+    for index in range(13):  # the spine, bone by bone: it sags where it leaves the ribs
+        along = index / 12
+        spot = (-0.44 + 0.86 * along, 0.09 * along * along - 0.03 * math.sin(math.pi * along), 0.075 + 0.03 * math.sin(math.pi * min(along * 1.4, 1.0)) - 0.05 * along * along)
+        wide = 0.05 + 0.02 * along
+        turn = piece.random.uniform(-9, 9)
+        piece.block("bone", spot, (0.052, wide, wide * 0.85), (0, 0, turn), 0.012, shade=piece.random.uniform(0.82, 0.95))
+        piece.block("bone", (spot[0] + 0.012, spot[1], spot[2] + wide * 0.62), (0.022, 0.016, 0.045), (0, 24, turn), 0.005, shade=0.95)
+
+    for index in range(6):
+        along = -0.33 + index * 0.095
+        wide = 0.15 + 0.045 * math.sin(math.pi * (index + 0.7) / 6.5)
+
+        for side in (-1, 1):
+            if (index, side) in ((1, 1), (5, -1)):
+                continue
+
+            lean = piece.random.uniform(-0.03, 0.03)
+            rib = [(along, 0.0, 0.09, 0.017), (along + 0.02 + lean, side * wide * 0.75, 0.2, 0.015), (along + 0.05 + lean, side * wide * 1.15, 0.13, 0.013), (along + 0.07 + lean, side * wide * 1.05, -0.03, 0.01)]
+            tube(piece, "bone", rib, 5, 3, 0.06, piece.random.uniform(0.86, 1.0))
+
+
+    for side in (-1, 1):  # the pelvis: a wing each side that closes low in front
+        wing = [(0.42, 0.1, 0.07, 0.03), (0.4, 0.1 + side * 0.1, 0.13, 0.034), (0.47, 0.1 + side * 0.15, 0.1, 0.03), (0.55, 0.1 + side * 0.1, 0.03, 0.022), (0.57, 0.1 + side * 0.02, 0.03, 0.016)]
+        tube(piece, "bone", wing, 6, 3, 0.1, 0.92)
+
+    old_skull(piece, (-0.66, 0.2, 0.08), -62.0, -24.0)
+    long_bone(piece, (0.5, -0.06, 0.035), (0.86, -0.28, 0.03), 0.03)
+    long_bone(piece, (0.88, -0.24, 0.03), (0.74, 0.12, 0.03), 0.026)
+    long_bone(piece, (0.55, 0.26, 0.035), (0.95, 0.34, 0.03), 0.03)
+    long_bone(piece, (-0.28, -0.3, 0.03), (-0.02, -0.46, 0.03), 0.024)
+    long_bone(piece, (-0.36, 0.36, 0.03), (-0.6, 0.52, 0.025), 0.022)
+
+    for _ in range(7):  # the small ones of hands and feet
+        x, y, turn = piece.random.uniform(-0.8, 1.0), piece.random.uniform(-0.55, 0.55), piece.random.uniform(0, math.pi)
+        reach = (0.05 * math.cos(turn), 0.05 * math.sin(turn))
+        piece.beam("bone", (x - reach[0], y - reach[1], 0.012), (x + reach[0], y + reach[1], 0.016), 0.02, chamfer=0.006)
 
 
 def candles(piece: Piece) -> None:

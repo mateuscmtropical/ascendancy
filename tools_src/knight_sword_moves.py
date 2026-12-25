@@ -279,6 +279,8 @@ SWAP_CLIPS = {
 BLADE_LENGTH = 1.415
 SCRAPING = ((0, -0.01),)
 PLANTED = ((0, -0.06),)
+# a link out of a blow that ends with the point in the ground pulls it out at once
+PULLED_OUT = ((0, -0.01), (1, 0.08), (4, 0.05), (7, -0.01))
 PLANTED_CLIPS = {"Waiting_Loop", "Rise", "Vow", "Winded", "Broken", "Death", "held_overhead", "falling_judgement", "drawn_judgement"}
 # its first two cuts sweep, the last one is driven into the ground
 FLOOR_KEYS = {"broken_vow": ((74, -0.01), (79, -0.06))}

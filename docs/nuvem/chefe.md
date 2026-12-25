@@ -79,6 +79,7 @@ Testes do chefe: `tests/unit/test_boss.gd`, `tests/unit/test_boss_catalog.gd`, `
 - Na nuvem o blender.org é bloqueado. O `bpy==5.2.0` do pip refaz os clipes com o mesmo relatório da versão antiga; o clipe de hoje saiu dele.
 - No relatório do Blender sobram 76 linhas `ARMS ... FAILED` (as de "O que está feio" mais o punho parado no limite de 80°) e 3 `GRIP ... FAILED` (`rising_cleave` 2,5 cm, `low_reap_from_lunging_thrust` 2,4 e `falling_judgement_from_lunging_thrust` 3,0). As 3 já existiam; eram 4.
 - Não desfaça o `.import` de um modelo com `git checkout` antes de testar: sem o caminho do cache o arquivo não carrega e os testes caem. Rode `--import` de novo.
+- A lâmina dele tem 1,415 m (`knight_sword_moves.BLADE_LENGTH`). Mudou o tamanho da espada, mude ali e em `greatsword_moves.py` e reasse os dois; `test_blade_floor.gd` mede com a arma de verdade.
 - `boss.gd` está com 497 linhas (teto 500) e no máximo 20 métodos públicos por arquivo.
 - Testes com dano fixo usam `HeroLevel.blow_scale`.
 - A postura de 25% e os números do berserk são do Claude, não do dono.

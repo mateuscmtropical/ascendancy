@@ -38,6 +38,11 @@ const MAX_STEP_SECONDS: float = 1.0 / 30.0
 ## Aceleração que deita o corpo na inclinação cheia (MAX_LEAN).
 const FULL_LEAN_ACCELERATION: float = 22.0
 
+## O corpo vai para a frente num golpe em movimento a esta parte da corrida: o tronco deita para
+## onde vai e o quadril não fica atrás dos pés (os clipes dos golpes são de quem está parado).
+const DRIVE_LEAN: float = 0.2
+
+var drive: float = 0.0
 ## x = para a frente, y = para a esquerda do corpo, em rad.
 var lean: Vector2 = Vector2.ZERO
 ## Quanto a altura do corpo passa de 1 (negativo = amassado).
@@ -69,6 +74,9 @@ func advance(local_acceleration: Vector2, delta: float, yaw: float = 0.0) -> voi
 
 	if lean_target.x < 0.0:
 		lean_target.x *= BRAKE_LEAN_SHARE
+
+	lean_target.x = maxf(lean_target.x, 0.0 if drive > 0.0 else -INF) + drive * DRIVE_LEAN
+
 	var lean_pull: Vector2 = (lean_target - lean) * LEAN_STIFFNESS - _lean_velocity * LEAN_DAMPING
 	var stretch_pull: float = -stretch * STRETCH_STIFFNESS - _stretch_velocity * STRETCH_DAMPING
 
@@ -119,6 +127,11 @@ func land(fall_speed: float) -> void:
 	_dip_velocity += LAND_DIP_KICK * clampf(impact, 0.0, 1.0)
 
 
+## Os joelhos seguram a parada de uma corrida: afundam share de um pouso cheio.
+func brake(share: float) -> void:
+	_dip_velocity += LAND_DIP_KICK * share
+
+
 func reset() -> void:
 	lean = Vector2.ZERO
 	stretch = 0.0
@@ -126,6 +139,7 @@ func reset() -> void:
 	_stretch_velocity = 0.0
 	dip = 0.0
 	head_turn = 0.0
+	drive = 0.0
 	_dip_velocity = 0.0
 	_acceleration_share = 0.0
 	_last_yaw = NAN

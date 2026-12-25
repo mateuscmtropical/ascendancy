@@ -23,6 +23,35 @@ const FOLLOWED_BONES: Array[StringName] = [
 ## which hand the weapon on an attachment is for: the same sword can be in both
 const HAND_META: StringName = &"hand"
 
+## The arc the hero's blade leaves: wide, bright at the point and still there while the pose of the
+## strike holds, so the way of a fast cut can be read (Genshin Impact, looked at frame by frame:
+## the arc outlives the cut by 0.2 to 0.3 s). See-through toward the guard, or it is a white plate
+## on the body. Numbers of Claude.
+const TRAIL_COLOR: Color = Color(0.86, 0.93, 1.0, 0.62)
+const TRAIL_INNER_SHARE: float = 0.4
+const TRAIL_SECONDS: float = 0.22
+const TRAIL_GLOW: float = 1.35
+## The ribbon says which cut it was: (inner share, seconds, glow) of the last cut of a combo, of
+## a quick one before it and of a thrust. The last one is brighter and wider but no longer: running,
+## the hero went through it and it whitened his face.
+const TRAIL_LAST: Vector3 = Vector3(0.3, 0.2, 1.7)
+const TRAIL_QUICK: Vector3 = Vector3(TRAIL_INNER_SHARE, TRAIL_SECONDS, TRAIL_GLOW)
+const TRAIL_THIN: Vector3 = Vector3(0.7, 0.16, 1.5)
+const THRUSTS: Array[FighterMoves.Move] = [
+	FighterMoves.Move.THRUST,
+	FighterMoves.Move.THRUST_LONG,
+	FighterMoves.Move.STAB_QUICK,
+	FighterMoves.Move.THRUST_RUNNING,
+	FighterMoves.Move.GREAT_THRUST,
+	FighterMoves.Move.GREAT_THRUST_LONG,
+	FighterMoves.Move.GREAT_STAB,
+	FighterMoves.Move.GREAT_THRUST_RUNNING,
+	FighterMoves.Move.TWIN_THRUST,
+	FighterMoves.Move.TWIN_JAB,
+	FighterMoves.Move.TWIN_LUNGE,
+	FighterMoves.Move.TWIN_STAB,
+]
+
 var main_trail: BladeTrail = BladeTrail.new()
 var off_trail: BladeTrail = BladeTrail.new()
 
@@ -43,6 +72,14 @@ var _anchors: Dictionary[StringName, BoneAttachment3D] = {}
 
 func setup(model: CharacterModel) -> void:
 	_model = model
+
+	for trail: BladeTrail in [main_trail, off_trail]:
+		trail.color = TRAIL_COLOR
+		trail.inner_share = TRAIL_INNER_SHARE
+		trail.life_seconds = TRAIL_SECONDS
+		trail.is_soft_inside = true
+		trail.shine(TRAIL_GLOW)
+
 	add_child(main_trail)
 	add_child(off_trail)
 
@@ -109,7 +146,9 @@ func hand_over(place_again: Callable) -> void:
 	var before: Dictionary[String, Transform3D] = {}
 
 	for attachment in _held.filter(_is_weapon):
-		before[_name_of(attachment)] = WeaponMounts.weapon_of(attachment).global_transform
+		# Trocado o corpo neste quadro, as armas do antigo já não estão em lugar nenhum.
+		if attachment.is_inside_tree():
+			before[_name_of(attachment)] = WeaponMounts.weapon_of(attachment).global_transform
 
 	place_again.call()
 	_settling.clear()
@@ -132,13 +171,33 @@ func advance(delta: float, is_switching: bool) -> void:
 
 
 ## The ribbons run while the blow cuts, each on the blade that strikes in it, and its power flares.
-func cut(is_main_cutting: bool, is_off_cutting: bool) -> void:
-	_run_ribbon(main_trail, is_main_cutting)
-	_run_ribbon(off_trail, is_off_cutting)
+func cut(fighter: UnarmedFighter, is_cutting: bool) -> void:
+	var blades: Array = UnarmedFighter.BLADES_BY_ATTACK.get(fighter.current_attack(), [])
+
+	if is_cutting and not (main_trail.is_cutting_now() or off_trail.is_cutting_now()):
+		_shape_ribbons(ribbon_of(fighter))
+
+	_run_ribbon(main_trail, is_cutting and blades.has(ItemCatalog.Slot.MAIN_HAND))
+	_run_ribbon(off_trail, is_cutting and blades.has(ItemCatalog.Slot.OFF_HAND))
 
 	for entry in _energies:
 		if is_instance_valid(entry[0]):
 			entry[0].power = BladeEnergy.power_of(entry[2], entry[1].is_cutting_now())
+
+
+## How the ribbon of the blow of now looks.
+static func ribbon_of(fighter: UnarmedFighter) -> Vector3:
+	if FighterMoves.HEAVY_MOVES.has(fighter.current_move()) or fighter.is_combo_end:
+		return TRAIL_LAST
+
+	return TRAIL_THIN if THRUSTS.has(fighter.current_move()) else TRAIL_QUICK
+
+
+func _shape_ribbons(look: Vector3) -> void:
+	for trail: BladeTrail in [main_trail, off_trail]:
+		trail.inner_share = look.x
+		trail.life_seconds = look.y
+		trail.shine(look.z)
 
 
 ## The power of the right hand's blade, null if it has none.
@@ -156,9 +215,10 @@ func blade_sweep() -> PackedVector3Array:
 func _mount(
 	weapon: String, is_in_hand: bool, stow: Callable, bone: StringName, grip: Basis
 ) -> Node3D:
-	var mounted: Node3D = WeaponMounts.mount(_model, _held, weapon, is_in_hand, stow, bone, grip)
+	var mounted: Node3D = WeaponMounts.mount(_model, weapon, is_in_hand, stow, bone, grip)
 
 	if mounted != null:
+		_held.append(mounted.get_parent())
 		mounted.get_parent().set_meta(HAND_META, bone)
 
 	return mounted
@@ -252,7 +312,11 @@ func _nearest_look(weapon: Node3D, start: Transform3D) -> Transform3D:
 
 
 func _anchor(bone: StringName) -> BoneAttachment3D:
-	if not is_instance_valid(_anchors.get(bone)):
+	# Trocado o corpo, as âncoras do esqueleto antigo ainda valem até o fim do quadro.
+	if (
+		not is_instance_valid(_anchors.get(bone))
+		or _anchors[bone].get_parent() != _model.skeleton()
+	):
 		_anchors[bone] = BoneAttachment3D.new()
 		_anchors[bone].bone_name = bone
 		_model.skeleton().add_child(_anchors[bone])

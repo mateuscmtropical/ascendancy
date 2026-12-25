@@ -1,8 +1,9 @@
 class_name KarmaCrystal
 extends MeshInstance3D
 ## O cristal em cima da cabeça de todo mundo (jogador, moradores, bichos e bandidos): diz se é de
-## paz ou matador. Verde sem mortes; cada jogador ou morador que matou puxa a cor para o vermelho
-## (inteiro em RED_KILLS) e, matando muitos, para o preto (BLACK_KILLS). Travar no bicho não muda
+## paz ou matador. Bicho hostil e chefe: sempre vermelho (dono, 24/12). Os outros: verde sem
+## mortes; cada jogador ou morador que matou puxa a cor para o vermelho (inteiro em RED_KILLS) e,
+## matando muitos, para o preto (BLACK_KILLS). Travar no bicho não muda
 ## o cristal: quem diz qual está travado é só o ponto branco do TargetLock (LockDot, 13/12).
 ## Gira e flutua no shader (karma_crystal.gdshader): nada por quadro aqui.
 
@@ -27,6 +28,11 @@ static var _mesh: ArrayMesh
 static var _material: ShaderMaterial
 
 var kills: int = 0
+## Ataca quem vê: vermelho, tenha matado ou não.
+var is_hostile: bool = false:
+	set(value):
+		is_hostile = value
+		_paint()
 
 
 ## Põe o cristal em `owner`, `height` metros acima da origem dele, já com `starting_kills`.
@@ -74,13 +80,17 @@ func _ready() -> void:
 	_paint()
 
 
+func color() -> Color:
+	return KILLER_COLOR if is_hostile else color_for(kills)
+
+
 func add_kill() -> void:
 	kills += 1
 	_paint()
 
 
 func _paint() -> void:
-	set_instance_shader_parameter(&"crystal_color", color_for(kills))
+	set_instance_shader_parameter(&"crystal_color", color())
 
 
 ## Um cristal só para todos: duas pirâmides de SIDES faces, a de baixo mais comprida, faces chatas.

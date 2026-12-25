@@ -83,5 +83,15 @@ func test_the_town_remembers_the_landing_and_not_the_sky() -> void:
 	await wait_physics_frames(FALL_FRAMES)
 
 	assert_true(combat.is_in_town)
-	assert_almost_eq(combat._spawn.origin.y, _player.global_position.y, 1.5)
-	assert_lt(Vector2(combat._spawn.origin.x, combat._spawn.origin.z).length(), NEAR)
+	assert_almost_eq(combat.home.origin.y, _player.global_position.y, 1.5)
+	assert_lt(Vector2(combat.home.origin.x, combat.home.origin.z).length(), NEAR)
+
+
+## Um bando de slimes morava na praça de Holdfast: o jogo dava ao sorteio a clareira sem estradas.
+func test_no_band_lives_in_a_village_of_the_road() -> void:
+	var creatures: CreatureRings = _world.creatures
+
+	assert_not_null(creatures.clearing.trails)
+
+	for site in creatures._sites:
+		assert_false(HoldfastGround.is_lived_in(site.spot.x, site.spot.z), "%s" % site.spot)
