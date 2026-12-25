@@ -14,6 +14,9 @@ const STEP: float = 1.8
 
 var rarity: int = 1:
 	set(value):
+		if rarity == value and not _word.text.is_empty():
+			return
+
 		rarity = value
 		_word.text = ItemCatalog.RARITY_NAMES[value]
 		_place_word()
@@ -39,6 +42,9 @@ func word() -> String:
 
 
 func _place_word() -> void:
+	if size.x <= 0.0 or size.y <= 0.0:
+		return
+
 	var stars: float = size.y * 0.5 * STEP * rarity
 	var wanted: Vector2 = _word.get_combined_minimum_size()
 	var gap: float = size.y * WORD_GAP

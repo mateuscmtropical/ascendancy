@@ -210,15 +210,15 @@ func show_place(asked: ItemCatalog.Slot) -> void:
 
 
 func _refresh() -> void:
-	var items: Array[StringName] = inventory.items_in(tab, order)
+	var all_items: Array[StringName] = inventory.items_in(tab, order)
 	var has_place: bool = place != ItemCatalog.Slot.NONE
+	var items: Array[StringName] = (
+		all_items.filter(WornGear.fits.bind(place)) if has_place else all_items
+	)
 	var room: float = PLACE_TAG_ROOM if has_place else 0.0
 
-	if has_place:
-		items = items.filter(WornGear.fits.bind(place))
-
 	_title.text = "Inventory / %s" % ItemCatalog.TAB_NAMES[tab]
-	_count.text = count_text(tab, inventory.items_in(tab).size())
+	_count.text = count_text(tab, all_items.size())
 	_empty.text = EMPTY_PLACE_TEXT if has_place else EMPTY_TEXT_BY_TAB[tab]
 	_empty.visible = items.is_empty()
 	_sort.visible = not items.is_empty()

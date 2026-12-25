@@ -42,6 +42,11 @@ static var _star_material: StandardMaterial3D
 static var _dust_material: StandardMaterial3D
 static var _star_mesh: ArrayMesh
 static var _streak_mesh: ArrayMesh
+static var _dust_mesh: QuadMesh
+static var _thinning_gradient: Gradient
+static var _cooling_gradient: Gradient
+static var _fading_curves: Dictionary[Vector2, Curve] = {}
+static var _round_spot_texture: GradientTexture2D
 
 
 ## Bursts at point in world, for a blow travelling along direction; caught on a shield if blocked.
@@ -101,10 +106,12 @@ static func _sparks(back: Vector3, amount: int, size: float) -> CPUParticles3D:
 
 static func _dust() -> CPUParticles3D:
 	var emitter: CPUParticles3D = _emitter(DUST_PUFFS, DUST_SECONDS, _dust_look())
-	var mesh: QuadMesh = QuadMesh.new()
 
-	mesh.size = Vector2(0.38, 0.38)
-	emitter.mesh = mesh
+	if _dust_mesh == null:
+		_dust_mesh = QuadMesh.new()
+		_dust_mesh.size = Vector2(0.38, 0.38)
+
+	emitter.mesh = _dust_mesh
 	emitter.direction = Vector3.UP
 	emitter.spread = 80.0
 	emitter.initial_velocity_min = DUST_SPEED.x
@@ -151,32 +158,41 @@ static func _emitter(amount: int, seconds: float, look: Material) -> CPUParticle
 
 
 static func _fading(start: float, end: float) -> Curve:
+	var key: Vector2 = Vector2(start, end)
+	var cached: Curve = _fading_curves.get(key)
+
+	if cached != null:
+		return cached
+
 	var curve: Curve = Curve.new()
 
 	curve.max_value = maxf(start, end)
 	curve.add_point(Vector2(0.0, start))
 	curve.add_point(Vector2(1.0, end))
+	_fading_curves[key] = curve
 
 	return curve
 
 
 static func _thinning() -> Gradient:
-	var gradient: Gradient = Gradient.new()
+	if _thinning_gradient == null:
+		_thinning_gradient = Gradient.new()
+		_thinning_gradient.set_color(0, Color.WHITE)
+		_thinning_gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
 
-	gradient.set_color(0, Color.WHITE)
-	gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-
-	return gradient
+	return _thinning_gradient
 
 
 ## White hot, then the ember, then gone.
 static func _cooling() -> Gradient:
-	var gradient: Gradient = Gradient.new()
+	if _cooling_gradient == null:
+		_cooling_gradient = Gradient.new()
+		_cooling_gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		_cooling_gradient.colors = PackedColorArray(
+			[Color.WHITE, EMBER_COLOR, Color(EMBER_COLOR, 0.0)]
+		)
 
-	gradient.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
-	gradient.colors = PackedColorArray([Color.WHITE, EMBER_COLOR, Color(EMBER_COLOR, 0.0)])
-
-	return gradient
+	return _cooling_gradient
 
 
 ## A thin spindle along Y, clear at the tail: two crossed blades, seen from any side.
@@ -298,6 +314,9 @@ static func _particle_material(color: Color) -> StandardMaterial3D:
 
 ## A soft round spot, white in the middle and clear at the rim, so sparks and puffs are not squares.
 static func round_spot() -> GradientTexture2D:
+	if _round_spot_texture != null:
+		return _round_spot_texture
+
 	var spot: GradientTexture2D = GradientTexture2D.new()
 
 	spot.gradient = _thinning()
@@ -306,5 +325,6 @@ static func round_spot() -> GradientTexture2D:
 	spot.fill_to = Vector2(1.0, 0.5)
 	spot.width = 32
 	spot.height = 32
+	_round_spot_texture = spot
 
 	return spot

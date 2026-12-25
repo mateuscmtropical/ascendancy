@@ -6,6 +6,7 @@ extends WalkingNpc
 
 const ARRIVED: float = 0.3
 const WALKER_SCENE: String = "res://features/hub/walking_npc.tscn"
+const WALKER_PACKED: PackedScene = preload(WALKER_SCENE)
 ## Alguém a até tantos metros na frente: para e espera um pouco. Números do Claude.
 const GIVE_WAY_DISTANCE: float = 1.3
 const GIVE_WAY_SECONDS: float = 1.0
@@ -32,7 +33,7 @@ var _own_turn: float = 0.0
 
 ## Um corpo da cena do morador com este roteiro (BeatWalker ou um filho dele).
 static func new_walker(script: GDScript) -> BeatWalker:
-	var walker: Node = load(WALKER_SCENE).instantiate()
+	var walker: Node = WALKER_PACKED.instantiate()
 
 	walker.set_script(script)
 

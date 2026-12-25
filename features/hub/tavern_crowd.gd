@@ -66,6 +66,8 @@ const BUSY_RETRY_SECONDS: Vector2 = Vector2(0.5, 2.0)
 ## As falas passam pelo reverb da taverna se o projeto tiver esse barramento, senão pelo de efeitos.
 const REVERB_BUS: StringName = &"TavernReverb"
 const EFFECTS_BUS: StringName = &"Effects"
+## No jogo, um corpo de freguês por quadro ao chegar perto: todos de uma vez travavam a entrada.
+const SPAWNS_PER_FRAME: int = 1
 
 @export var day_night: DayNightCycle
 ## Quem ouve e quem os fregueses precisam ver chegando (o jogador).
@@ -114,17 +116,23 @@ func _process(delta: float) -> void:
 	night_index = TavernSchedule.night_index(
 		day_night.game_seconds, day_night.cycle_seconds(), day_night.start_time_of_day
 	)
-	advance(delta)
+	step_frame(delta)
+
+
+## Um quadro do jogo: limita a criação de corpos novos a SPAWNS_PER_FRAME por quadro.
+func step_frame(delta: float) -> void:
+	advance(delta, SPAWNS_PER_FRAME)
 
 
 ## Um passo: fregueses, música, burburinho e falas, para a hora e o jogador de agora.
-func advance(delta: float) -> void:
+## spawn_budget < 0 monta todos os fregueses devidos de uma vez (testes).
+func advance(delta: float, spawn_budget: int = -1) -> void:
 	var listener_position: Vector3 = _listener_position()
 	var is_open: bool = TavernSchedule.is_open(time_of_day)
 	var is_inside: bool = HALL_BOUNDS.has_point(listener_position)
 	var distance: float = listener_position.distance_to(HALL_CENTER)
 
-	_update_guests(distance)
+	_update_guests(distance, spawn_budget)
 	_advance_music(delta, is_open and is_inside and _bard_is_settled())
 	_advance_murmur(delta, is_open, is_inside, distance)
 	_advance_voices(delta, is_open, distance)
@@ -189,18 +197,27 @@ func _is_settled(guest: TavernGuest) -> bool:
 	)
 
 
-func _update_guests(distance: float) -> void:
+func _update_guests(distance: float, spawn_budget: int = -1) -> void:
 	if distance > TavernGuest.WALKING_SHOWN_DISTANCE and not _has_shown_guests:
 		return
 
 	var count: int = guest_count_tonight()
 	var any_shown: bool = false
+	var spawned: int = 0
 
 	for guest in _guests:
+		var had_model: bool = guest.has_model()
+
+		if not had_model and spawn_budget >= 0 and spawned >= spawn_budget:
+			continue
+
 		guest.update(time_of_day, real_seconds_per_day, guest.slot < count, distance)
 
 		if guest.has_model():
 			any_shown = true
+
+			if not had_model:
+				spawned += 1
 
 	_has_shown_guests = any_shown
 

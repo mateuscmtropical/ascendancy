@@ -86,9 +86,11 @@ var _paper: ColorRect = ColorRect.new()
 var _marks: Control = Control.new()
 var _material: ShaderMaterial = ShaderMaterial.new()
 var _places: Array[Dictionary] = []
-var _seconds_to_check: float = 0.0
+var _seconds_to_check: float = 0.23
 var _seconds_to_keep: float = KEEP_SECONDS
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
+var _is_foreman_marked: bool = false
+var _has_foreman_mark: bool = false
 
 
 func _ready() -> void:
@@ -167,6 +169,8 @@ func set_open(should_open: bool) -> void:
 
 	_mouse_mode_before = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_is_foreman_marked = ForemanDig.is_marked()
+	_has_foreman_mark = true
 	explored.reveal_around(_flat(player.global_position))
 	center = _flat(player.global_position)
 	_show_view()
@@ -279,7 +283,11 @@ func _draw_marks() -> void:
 	if barrow_spot.is_valid():
 		_draw_barrow(scale)
 
-	if ForemanDig.is_marked():
+	if not _has_foreman_mark:
+		_is_foreman_marked = ForemanDig.is_marked()
+		_has_foreman_mark = true
+
+	if _is_foreman_marked:
 		_draw_cross(ForemanSpot.SPOT, scale)
 
 	_draw_hero(scale)

@@ -17,6 +17,7 @@ const WIDTH: float = COLUMNS * ItemCard.CARD_SIZE.x + (COLUMNS - 1) * GAP
 var _icons: ItemIcons
 var _grid: GridContainer = GridContainer.new()
 var _cards: Dictionary[StringName, ItemCard] = {}
+var _spare: Control = Control.new()
 
 
 func _init(icons: ItemIcons) -> void:
@@ -37,31 +38,66 @@ func _ready() -> void:
 	_grid.add_theme_constant_override(&"h_separation", int(GAP))
 	_grid.add_theme_constant_override(&"v_separation", int(GAP))
 	margin.add_child(_grid)
+	_spare.visible = false
+	add_child(_spare)
 
 
 ## Changes the cards for those of shown, in that order, with the marks inventory gives each.
 func fill(shown: Array[StringName], inventory: Inventory) -> void:
-	for card in _grid.get_children():
-		_grid.remove_child(card)
-		card.queue_free()
+	var active: Array[Node] = _grid.get_children()
 
 	_cards.clear()
 
-	for item in shown:
-		var card: ItemCard = ItemCard.new(
-			item, inventory.count_of(item), _icons.icon_for(item), inventory.is_equipped(item)
-		)
+	for index in shown.size():
+		var item: StringName = shown[index]
+		var card: ItemCard = _acquire_card(index, active, item, inventory)
 
 		if inventory.marks.is_new(item):
 			card.mark_new()
 
 		card.set_locked(inventory.marks.is_locked(item))
-		card.pressed.connect(item_chosen.emit.bind(item))
-		card.equip_requested.connect(equip_requested.emit)
-		card.focus_entered.connect(item_chosen.emit.bind(item))
-		card.hovered.connect(card_hovered.emit)
-		_grid.add_child(card)
 		_cards[item] = card
+
+	for extra in range(active.size() - 1, shown.size() - 1, -1):
+		var card: ItemCard = active[extra] as ItemCard
+
+		card.item = &""
+		_grid.remove_child(card)
+		_spare.add_child(card)
+
+
+func _acquire_card(
+	index: int, active: Array[Node], item: StringName, inventory: Inventory
+) -> ItemCard:
+	var count: int = inventory.count_of(item)
+	var icon: Texture2D = _icons.icon_for(item)
+	var is_worn: bool = inventory.is_equipped(item)
+
+	if index < active.size():
+		var reused: ItemCard = active[index] as ItemCard
+
+		reused.configure(item, count, icon, is_worn)
+
+		return reused
+
+	if _spare.get_child_count() > 0:
+		var pooled: ItemCard = _spare.get_child(_spare.get_child_count() - 1) as ItemCard
+
+		_spare.remove_child(pooled)
+		pooled.configure(item, count, icon, is_worn)
+		_grid.add_child(pooled)
+
+		return pooled
+
+	var card: ItemCard = ItemCard.new(item, count, icon, is_worn)
+
+	card.pressed.connect(func() -> void: item_chosen.emit(card.item))
+	card.equip_requested.connect(equip_requested.emit)
+	card.focus_entered.connect(func() -> void: item_chosen.emit(card.item))
+	card.hovered.connect(card_hovered.emit)
+	_grid.add_child(card)
+
+	return card
 
 
 ## Lights the item's card, which is no longer new, and puts out the others.

@@ -25,7 +25,7 @@ var barrow: OldBarrow
 var _companies: Dictionary[int, RoadCompany] = {}
 var _meetings: Dictionary[String, RoadMeeting] = {}
 var _wrecks: Dictionary[String, Node3D] = {}
-var _look_left: float = 0.0
+var _look_left: float = 0.31
 var _stands: RoadStand = RoadStand.new(self)
 
 

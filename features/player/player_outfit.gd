@@ -52,6 +52,8 @@ const COVERED_BY: Dictionary[String, Array] = {
 	"_Ranger_Legs": [&"grevas_cavaleiro"],
 }
 
+static var _worn_scenes: Dictionary[String, PackedScene] = {}
+
 var inventory: Inventory
 var vitals: Vitals
 var fighter: UnarmedFighter
@@ -135,7 +137,7 @@ static func dress(
 		_take_off(piece, worn, skeleton, pieces.has(piece))
 
 	for piece: StringName in pieces:
-		if not worn.has(piece) and ResourceLoader.exists(WORN_PATH % [piece, sex]):
+		if not worn.has(piece) and _worn_scene(piece, sex) != null:
 			worn[piece] = put_on(piece, skeleton, sex)
 
 	for strand: Node3D in hair:
@@ -179,7 +181,7 @@ static func _take_off(
 ## Põe a malha da peça no esqueleto: ela vem skinada no mesmo esqueleto de 65 ossos. Os ossos de
 ## pano solto que a peça traz entram antes dela, e o balanço deles sai junto com a malha.
 static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshInstance3D:
-	var scene: Node = (load(WORN_PATH % [item, sex]) as PackedScene).instantiate()
+	var scene: Node = _worn_scene(item, sex).instantiate()
 	var mesh: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
 	var loose: Skeleton3D = mesh.get_parent()
 	var padding: float = CLOTH_PADDING.get(item, 0.0)
@@ -219,6 +221,19 @@ static func _is_hero_cloth(child: Node) -> bool:
 
 static func is_hair(child: Node) -> bool:
 	return child is MeshInstance3D and child.name.begins_with(HAIR_PREFIX)
+
+
+static func _worn_scene(item: StringName, sex: String) -> PackedScene:
+	var path: String = WORN_PATH % [item, sex]
+
+	if _worn_scenes.has(path):
+		return _worn_scenes[path]
+
+	var loaded: PackedScene = load(path) as PackedScene if ResourceLoader.exists(path) else null
+
+	_worn_scenes[path] = loaded
+
+	return loaded
 
 
 static func _is_female_part(child: Node) -> bool:

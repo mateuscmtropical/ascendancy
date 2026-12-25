@@ -40,10 +40,16 @@ const LIT: Color = InventoryStyle.COIN_GOLD
 const FRAME_REACH: float = 4.0
 const POINTED_ALPHA: float = 0.45
 
+static var _focus_style: StyleBoxEmpty
+static var _empty_style: StyleBoxFlat
+static var _worn_style: StyleBoxFlat
+static var _frame_style: StyleBoxFlat
+
 var _icons: ItemIcons
 var _tiles: Control = Control.new()
 var _stage: HeroStage = HeroStage.new()
 var _totals: HeroTotals = HeroTotals.new()
+var _slot_cells: Dictionary[ItemCatalog.Slot, Control] = {}
 
 
 func _init(icons: ItemIcons) -> void:
@@ -69,6 +75,7 @@ func _ready() -> void:
 	_stage.size = FIGURE_RECT.size
 	add_child(_stage)
 	add_child(_tiles)
+	_build_tiles()
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.position = Vector2(0.0, HINT_TOP)
 	hint.size = Vector2(DOLL_RECT.size.x, 28.0)
@@ -80,17 +87,8 @@ func _ready() -> void:
 ## Fills the places with what inventory wears, lights lit_place (NONE for no place) and dresses the
 ## figure as the body that carries it.
 func show_inventory(inventory: Inventory, lit_place: ItemCatalog.Slot) -> void:
-	for tile in _tiles.get_children():
-		_tiles.remove_child(tile)
-		tile.queue_free()
-
-	for index in LEFT_SLOTS.size():
-		_add_tile(LEFT_SLOTS[index], inventory, Vector2(TILE_MARGIN, TILE_TOP + SLOT_STEP * index))
-
-	for index in RIGHT_SLOTS.size():
-		var left: float = DOLL_RECT.size.x - TILE_SIZE - TILE_MARGIN
-
-		_add_tile(RIGHT_SLOTS[index], inventory, Vector2(left, TILE_TOP + SLOT_STEP * index))
+	for slot in _slot_cells:
+		_update_tile(_slot_cells[slot], inventory.equipped_in(slot))
 
 	_light(lit_place)
 	_totals.show_inventory(inventory)
@@ -146,17 +144,29 @@ func _glow() -> TextureRect:
 	return glow
 
 
-func _add_tile(slot: ItemCatalog.Slot, inventory: Inventory, at: Vector2) -> void:
-	var item: StringName = inventory.equipped_in(slot)
+func _build_tiles() -> void:
+	_ensure_tile_styles()
+
+	for index in LEFT_SLOTS.size():
+		_add_tile(LEFT_SLOTS[index], Vector2(TILE_MARGIN, TILE_TOP + SLOT_STEP * index))
+
+	for index in RIGHT_SLOTS.size():
+		var left: float = DOLL_RECT.size.x - TILE_SIZE - TILE_MARGIN
+
+		_add_tile(RIGHT_SLOTS[index], Vector2(left, TILE_TOP + SLOT_STEP * index))
+
+
+func _add_tile(slot: ItemCatalog.Slot, at: Vector2) -> void:
 	var cell: Control = Control.new()
 	var tile: Button = Button.new()
+	var shade: TextureRect = TextureRect.new()
+	var picture: TextureRect = TextureRect.new()
 	var name_label: Label = InventoryStyle.label(
 		ItemCatalog.SLOT_NAMES[slot], 18, InventoryStyle.BEIGE, 800
 	)
-	var empty_style: StyleBoxFlat = InventoryStyle.box(EMPTY_PLACE, 12)
 
 	cell.name = str(slot)
-	cell.set_meta(&"item", item)
+	cell.set_meta(&"item", &"")
 	cell.position = at
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -165,59 +175,64 @@ func _add_tile(slot: ItemCatalog.Slot, inventory: Inventory, at: Vector2) -> voi
 	cell.add_child(name_label)
 	tile.position = Vector2(0.0, TILE_LABEL_HEIGHT)
 	tile.size = Vector2.ONE * TILE_SIZE
-	tile.add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
-	empty_style.border_color = Color(InventoryStyle.BEIGE, 0.4)
-	empty_style.set_border_width_all(2)
+	tile.add_theme_stylebox_override(&"focus", _focus_style)
 
 	for state: StringName in [&"normal", &"hover", &"pressed"]:
-		tile.add_theme_stylebox_override(state, empty_style)
+		tile.add_theme_stylebox_override(state, _empty_style)
 
-	if not item.is_empty():
-		_dress_tile(tile, item)
-
-	tile.pressed.connect(place_chosen.emit.bind(slot))
-	cell.add_child(tile)
-	cell.add_child(_frame_of(tile))
-	_tiles.add_child(cell)
-
-
-## A worn piece: its rarity colour behind its icon.
-func _dress_tile(tile: Button, item: StringName) -> void:
-	var shade: TextureRect = TextureRect.new()
-	var picture: TextureRect = TextureRect.new()
-	var worn_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 12)
-
-	worn_style.border_color = Color(1.0, 1.0, 1.0, 0.85)
-	worn_style.set_border_width_all(2)
-	for state: StringName in [&"normal", &"hover", &"pressed"]:
-		tile.add_theme_stylebox_override(state, worn_style)
-
-	tile.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
-	shade.texture = InventoryStyle.gradient(ItemCatalog.info(item)["rarity"])
+	shade.name = &"Shade"
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.visible = false
 	tile.add_child(shade)
-	picture.texture = _icons.icon_for(item)
+	picture.name = &"Picture"
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.visible = false
 	tile.add_child(picture)
+	tile.pressed.connect(place_chosen.emit.bind(slot))
+	cell.add_child(tile)
+	cell.add_child(_frame_of(tile))
+	_tiles.add_child(cell)
+	_slot_cells[slot] = cell
+
+
+## Updates a slot tile only when its equipped item changed.
+func _update_tile(cell: Control, item: StringName) -> void:
+	if cell.get_meta(&"item", &"") == item:
+		return
+
+	var tile: Button = cell.get_child(1) as Button
+	var shade: TextureRect = tile.get_node(^"Shade") as TextureRect
+	var picture: TextureRect = tile.get_node(^"Picture") as TextureRect
+	var has_item: bool = not item.is_empty()
+	var style: StyleBoxFlat = _worn_style if has_item else _empty_style
+
+	cell.set_meta(&"item", item)
+	tile.clip_children = (
+		CanvasItem.CLIP_CHILDREN_AND_DRAW if has_item else CanvasItem.CLIP_CHILDREN_DISABLED
+	)
+
+	for state: StringName in [&"normal", &"hover", &"pressed"]:
+		tile.add_theme_stylebox_override(state, style)
+
+	shade.visible = has_item
+	picture.visible = has_item
+
+	if has_item:
+		shade.texture = InventoryStyle.gradient(ItemCatalog.info(item)["rarity"])
+		picture.texture = _icons.icon_for(item)
 
 
 ## The gold frame round a place: whole when lit, faint under the mouse or with the keyboard on it.
 func _frame_of(tile: Button) -> Panel:
 	var frame: Panel = Panel.new()
-	var gold: StyleBoxFlat = InventoryStyle.box(LIT, 15)
 
-	gold.draw_center = false
-	gold.border_color = LIT
-	gold.set_border_width_all(int(FRAME_REACH))
-	gold.shadow_color = Color(LIT, 0.4)
-	gold.shadow_size = 12
 	frame.name = &"Frame"
-	frame.add_theme_stylebox_override(&"panel", gold)
+	frame.add_theme_stylebox_override(&"panel", _frame_style)
 	frame.position = tile.position - Vector2.ONE * FRAME_REACH
 	frame.size = tile.size + Vector2.ONE * FRAME_REACH * 2.0
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -227,6 +242,25 @@ func _frame_of(tile: Button) -> Panel:
 	tile.focus_exited.connect(_point_at.bind(frame, false))
 
 	return frame
+
+
+static func _ensure_tile_styles() -> void:
+	if _focus_style != null:
+		return
+
+	_focus_style = StyleBoxEmpty.new()
+	_empty_style = InventoryStyle.box(EMPTY_PLACE, 12)
+	_empty_style.border_color = Color(InventoryStyle.BEIGE, 0.4)
+	_empty_style.set_border_width_all(2)
+	_worn_style = InventoryStyle.box(Color.WHITE, 12)
+	_worn_style.border_color = Color(1.0, 1.0, 1.0, 0.85)
+	_worn_style.set_border_width_all(2)
+	_frame_style = InventoryStyle.box(LIT, 15)
+	_frame_style.draw_center = false
+	_frame_style.border_color = LIT
+	_frame_style.set_border_width_all(int(FRAME_REACH))
+	_frame_style.shadow_color = Color(LIT, 0.4)
+	_frame_style.shadow_size = 12
 
 
 func _light(place: ItemCatalog.Slot) -> void:

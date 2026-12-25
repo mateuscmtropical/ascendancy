@@ -24,7 +24,7 @@ var rivers: WildsRivers
 
 var _voices: Array[AudioStreamPlayer3D] = []
 var _voice_targets_db: PackedFloat32Array = PackedFloat32Array()
-var _refresh_left: float = 0.0
+var _refresh_left: float = 0.08
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 

@@ -37,19 +37,35 @@ const HEADER_BY_RARITY: Dictionary[int, Color] = {
 }
 const FONT: FontFile = preload("res://art/fonts/Nunito.ttf")
 
+static var _weight_tag: int = -1
+static var _fonts: Dictionary[int, FontVariation] = {}
+static var _gradients: Dictionary[int, GradientTexture2D] = {}
+
 
 static func font(weight: int) -> FontVariation:
+	var cached: FontVariation = _fonts.get(weight)
+
+	if cached != null:
+		return cached
+
+	if _weight_tag == -1:
+		_weight_tag = TextServerManager.get_primary_interface().name_to_tag("wght")
+
 	var variation: FontVariation = FontVariation.new()
 
 	variation.base_font = FONT
-	variation.variation_opentype = {
-		TextServerManager.get_primary_interface().name_to_tag("wght"): weight
-	}
+	variation.variation_opentype = {_weight_tag: weight}
+	_fonts[weight] = variation
 
 	return variation
 
 
 static func gradient(rarity: int) -> GradientTexture2D:
+	var cached: GradientTexture2D = _gradients.get(rarity)
+
+	if cached != null:
+		return cached
+
 	var ramp: Gradient = Gradient.new()
 	var texture: GradientTexture2D = GradientTexture2D.new()
 
@@ -58,6 +74,7 @@ static func gradient(rarity: int) -> GradientTexture2D:
 	texture.gradient = ramp
 	texture.fill_from = Vector2(0.0, 0.0)
 	texture.fill_to = Vector2(1.0, 1.0)
+	_gradients[rarity] = texture
 
 	return texture
 

@@ -59,6 +59,8 @@ const OFFSET_BY_BONE: Dictionary[StringName, Vector3] = {
 	WeaponHands.OFF_BONE: WeaponHands.OFF_GRIP_OFFSET,
 }
 
+static var _weapon_scenes: Dictionary[String, PackedScene] = {}
+
 
 ## A arma na mão (pela pegada) ou guardada por `stow`; o pai dela é o osso. Nula se não há arma.
 static func mount(
@@ -88,7 +90,7 @@ static func hold(
 	model: CharacterModel, weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vector3
 ) -> BoneAttachment3D:
 	var attachment: BoneAttachment3D = BoneAttachment3D.new()
-	var weapon: Node3D = (load(WeaponHands.WEAPON_PATH % weapon_name) as PackedScene).instantiate()
+	var weapon: Node3D = _weapon_scene(weapon_name).instantiate()
 	var grip: Node3D = weapon.find_child(WeaponHands.GRIP_MARKER, true, false)
 
 	attachment.bone_name = bone
@@ -98,6 +100,19 @@ static func hold(
 	attachment.add_child(weapon)
 
 	return attachment
+
+
+static func _weapon_scene(weapon_name: String) -> PackedScene:
+	var cached: PackedScene = _weapon_scenes.get(weapon_name)
+
+	if cached != null:
+		return cached
+
+	var loaded: PackedScene = load(WeaponHands.WEAPON_PATH % weapon_name) as PackedScene
+
+	_weapon_scenes[weapon_name] = loaded
+
+	return loaded
 
 
 ## A espada na bainha, na cintura; a grande, nas costas.

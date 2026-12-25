@@ -38,14 +38,34 @@ const LOCKED_INK: Color = Color("2f3644")
 const TAG_CHAR_WIDTH: float = 11.0
 const EQUIP_ACTION: StringName = &"ui_accept"
 
+static var _focus_style: StyleBoxEmpty
+static var _normal_style: StyleBoxFlat
+static var _hover_style: StyleBoxFlat
+static var _art_style: StyleBoxFlat
+static var _outline_style: StyleBoxFlat
+static var _hover_outline_style: StyleBoxFlat
+static var _equipped_tag_style: StyleBoxFlat
+static var _owned_tag_style: StyleBoxFlat
+static var _locked_tag_style: StyleBoxFlat
+static var _new_tag_style: StyleBoxFlat
+
 var item: StringName
 var equipped: bool = false
 ## O texto da faixa do canto ("Equipped", "Owned x2"); vazio, sem faixa.
 var tag_text: String = ""
 
+var _art: Panel = Panel.new()
+var _picture: TextureRect = TextureRect.new()
+var _shade: TextureRect = TextureRect.new()
+var _stars: StarRow = StarRow.new(RARITY_FONT_SIZE, true)
 var _footer: Label
+var _is_price_footer: bool = false
 var _outline: Panel = Panel.new()
 var _hover_outline: Panel = Panel.new()
+var _corner_panel: Panel
+var _corner_label: Label
+var _locked_tag: Label
+var _new_tag_panel: Panel
 
 
 func _init(
@@ -56,63 +76,37 @@ func _init(
 	footer_text: String = "",
 	owned_count: int = 0,
 ) -> void:
-	var info: Dictionary = ItemCatalog.info(card_item)
-	var art: Panel = Panel.new()
-	var picture: TextureRect = TextureRect.new()
-	var shade: TextureRect = TextureRect.new()
-	var stars: StarRow = StarRow.new(RARITY_FONT_SIZE, true)
-	var art_style: StyleBoxFlat = InventoryStyle.box(Color.WHITE, 8)
-	var outline_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
-	var hover_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
-
-	item = card_item
-	equipped = is_equipped
-	tag_text = _tag_for(is_equipped, owned_count)
+	_ensure_styles()
 	custom_minimum_size = CARD_SIZE
 	focus_mode = Control.FOCUS_ALL
-	add_theme_stylebox_override(&"focus", StyleBoxEmpty.new())
-	add_theme_stylebox_override(&"normal", InventoryStyle.box(InventoryStyle.CREAM, 8))
-	add_theme_stylebox_override(
-		&"hover", InventoryStyle.box(InventoryStyle.CREAM.lightened(0.3), 8)
-	)
-	add_theme_stylebox_override(&"pressed", InventoryStyle.box(InventoryStyle.CREAM, 8))
+	add_theme_stylebox_override(&"focus", _focus_style)
+	add_theme_stylebox_override(&"normal", _normal_style)
+	add_theme_stylebox_override(&"hover", _hover_style)
+	add_theme_stylebox_override(&"pressed", _normal_style)
 
-	art_style.corner_radius_bottom_right = ART_CORNER
-	art_style.corner_radius_bottom_left = 0
-	art.add_theme_stylebox_override(&"panel", art_style)
-	art.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
-	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.position = Vector2.ZERO
-	art.size = Vector2(CARD_SIZE.x, CARD_SIZE.y - FOOTER_HEIGHT)
-	add_child(art)
+	_art.add_theme_stylebox_override(&"panel", _art_style)
+	_art.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.position = Vector2.ZERO
+	_art.size = Vector2(CARD_SIZE.x, CARD_SIZE.y - FOOTER_HEIGHT)
+	add_child(_art)
 
-	shade.texture = InventoryStyle.gradient(info["rarity"])
-	shade.stretch_mode = TextureRect.STRETCH_SCALE
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	art.add_child(shade)
+	_shade.stretch_mode = TextureRect.STRETCH_SCALE
+	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_art.add_child(_shade)
 
-	picture.texture = icon_texture
-	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.position = Vector2(8.0, 4.0)
-	picture.size = Vector2(CARD_SIZE.x - 16.0, CARD_SIZE.y - FOOTER_HEIGHT - 32.0)
-	art.add_child(picture)
+	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_picture.position = Vector2(8.0, 4.0)
+	_picture.size = Vector2(CARD_SIZE.x - 16.0, CARD_SIZE.y - FOOTER_HEIGHT - 32.0)
+	_art.add_child(_picture)
 
-	stars.rarity = info["rarity"]
-	stars.position = Vector2(0.0, CARD_SIZE.y - FOOTER_HEIGHT - 26.0)
-	stars.size = Vector2(CARD_SIZE.x, STAR_HEIGHT)
-	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.add_child(stars)
+	_stars.position = Vector2(0.0, CARD_SIZE.y - FOOTER_HEIGHT - 26.0)
+	_stars.size = Vector2(CARD_SIZE.x, STAR_HEIGHT)
+	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.add_child(_stars)
 
-	if not tag_text.is_empty():
-		art.add_child(_corner_tag())
-
-	_footer = InventoryStyle.label(
-		footer_text if footer_text else name_text(card_item, count),
-		PRICE_FONT_SIZE if footer_text else NAME_FONT_SIZE,
-		InventoryStyle.CREAM_TEXT,
-		800
-	)
+	_footer = InventoryStyle.label("", NAME_FONT_SIZE, InventoryStyle.CREAM_TEXT, 800)
 	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_footer.add_theme_constant_override(&"line_spacing", -2)
 	_footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -121,29 +115,54 @@ func _init(
 	_footer.size = Vector2(CARD_SIZE.x - FOOTER_MARGIN * 2.0, FOOTER_HEIGHT)
 	add_child(_footer)
 
-	outline_style.draw_center = false
-	outline_style.set_border_width_all(3)
-	outline_style.border_color = Color.WHITE
-	outline_style.shadow_color = Color(1.0, 1.0, 1.0, 0.45)
-	outline_style.shadow_size = 8
-	outline_style.set_expand_margin_all(3.0)
-	_outline.add_theme_stylebox_override(&"panel", outline_style)
+	_outline.add_theme_stylebox_override(&"panel", _outline_style)
 	_outline.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_outline.visible = false
 	add_child(_outline)
 
-	hover_style.draw_center = false
-	hover_style.set_border_width_all(2)
-	hover_style.border_color = Color(1.0, 1.0, 1.0, 0.7)
-	hover_style.set_expand_margin_all(2.0)
-	_hover_outline.add_theme_stylebox_override(&"panel", hover_style)
+	_hover_outline.add_theme_stylebox_override(&"panel", _hover_outline_style)
 	_hover_outline.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_hover_outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hover_outline.visible = false
 	add_child(_hover_outline)
 	mouse_entered.connect(_set_hovered.bind(true))
 	mouse_exited.connect(_set_hovered.bind(false))
+	configure(card_item, count, icon_texture, is_equipped, footer_text, owned_count)
+
+
+## Updates an existing card in place so tab refreshes and shop updates reuse nodes.
+func configure(
+	card_item: StringName,
+	count: int,
+	icon_texture: Texture2D,
+	is_equipped: bool = false,
+	footer_text: String = "",
+	owned_count: int = 0,
+) -> void:
+	var info: Dictionary = ItemCatalog.info(card_item)
+	var rarity: int = info["rarity"]
+	var is_price: bool = not footer_text.is_empty()
+
+	item = card_item
+	equipped = is_equipped
+	tag_text = _tag_for(is_equipped, owned_count)
+	_shade.texture = InventoryStyle.gradient(rarity)
+	_picture.texture = icon_texture
+	_stars.rarity = rarity
+	_update_corner_tag()
+
+	if is_price != _is_price_footer:
+		_is_price_footer = is_price
+		_footer.add_theme_font_size_override(
+			&"font_size", PRICE_FONT_SIZE if is_price else NAME_FONT_SIZE
+		)
+
+	_footer.text = footer_text if is_price else name_text(card_item, count)
+	_outline.visible = false
+	_hover_outline.visible = false
+	clear_new()
+	set_locked(false)
 
 
 ## Enter/A equipam ou desequipam o cartão escolhido; o duplo clique do mouse faz o mesmo.
@@ -196,80 +215,82 @@ static func _tag_for(is_equipped: bool, owned_count: int) -> String:
 
 
 ## A faixa no canto de cima à esquerda do cartão, verde se equipado e azul se só tem.
-func _corner_tag() -> Panel:
-	var tag: Panel = Panel.new()
-	var color: Color = EQUIPPED_GREEN if equipped else OWNED_BLUE
-	var tag_style: StyleBoxFlat = InventoryStyle.box(color, 8)
-	var label: Label = InventoryStyle.label(tag_text, 18, Color.WHITE, 800)
+func _update_corner_tag() -> void:
+	if tag_text.is_empty():
+		if _corner_panel != null:
+			_corner_panel.visible = false
+
+		return
+
+	if _corner_panel == null:
+		_corner_panel = Panel.new()
+		_corner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_corner_label = InventoryStyle.label("", 18, Color.WHITE, 800)
+		_corner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_corner_panel.add_child(_corner_label)
+		_art.add_child(_corner_panel)
+
 	var width: float = maxf(98.0, TAG_CHAR_WIDTH * tag_text.length() + 20.0)
 
-	tag_style.corner_radius_top_left = 0
-	tag_style.corner_radius_bottom_right = 12
-	tag.add_theme_stylebox_override(&"panel", tag_style)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.size = Vector2(width, TAG_HEIGHT)
-	label.position = Vector2(10.0, 0.0)
-	label.size = Vector2(width - 20.0, TAG_HEIGHT)
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	tag.add_child(label)
-
-	return tag
+	_corner_panel.add_theme_stylebox_override(
+		&"panel", _equipped_tag_style if equipped else _owned_tag_style
+	)
+	_corner_panel.size = Vector2(width, TAG_HEIGHT)
+	_corner_label.text = tag_text
+	_corner_label.position = Vector2(10.0, 0.0)
+	_corner_label.size = Vector2(width - 20.0, TAG_HEIGHT)
+	_corner_panel.visible = true
 
 
 ## A locked piece (ItemMarks.toggle_lock) shows a dark "Locked" tag over its stars.
 func set_locked(is_locked: bool) -> void:
-	var old: Node = get_node_or_null(^"LockedTag")
-
-	if old != null:
-		old.queue_free()
-
 	if not is_locked:
+		if _locked_tag != null:
+			_locked_tag.visible = false
+
 		return
 
-	var tag: Label = InventoryStyle.label(LOCKED_TEXT, 16, InventoryStyle.CREAM, 900)
-	var tag_style: StyleBoxFlat = InventoryStyle.box(LOCKED_INK, 8)
+	if _locked_tag == null:
+		_locked_tag = InventoryStyle.label(LOCKED_TEXT, 16, InventoryStyle.CREAM, 900)
+		_locked_tag.name = &"LockedTag"
+		_locked_tag.add_theme_stylebox_override(&"normal", _locked_tag_style)
+		_locked_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_locked_tag.position = Vector2(6.0, CARD_SIZE.y - FOOTER_HEIGHT - 58.0)
+		add_child(_locked_tag)
 
-	tag_style.content_margin_left = 8.0
-	tag_style.content_margin_right = 8.0
-	tag.name = &"LockedTag"
-	tag.add_theme_stylebox_override(&"normal", tag_style)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.position = Vector2(6.0, CARD_SIZE.y - FOOTER_HEIGHT - 58.0)
-	add_child(tag)
+	_locked_tag.visible = true
 
 
 func is_locked_shown() -> bool:
-	return has_node(^"LockedTag") and not get_node(^"LockedTag").is_queued_for_deletion()
+	return _locked_tag != null and _locked_tag.visible
 
 
 ## Puts the gold "New" tag in the top right corner (a piece not looked at yet).
 func mark_new() -> void:
-	add_child(_new_tag())
+	if _new_tag_panel == null:
+		_new_tag_panel = _new_tag()
+		add_child(_new_tag_panel)
+
+	_new_tag_panel.visible = true
 
 
 ## The player looked at the piece: the "New" tag goes.
 func clear_new() -> void:
-	var tag: Node = get_node_or_null(^"NewTag")
-
-	if tag != null:
-		remove_child(tag)
-		tag.queue_free()
+	if _new_tag_panel != null:
+		_new_tag_panel.visible = false
 
 
 func is_new_shown() -> bool:
-	return has_node(^"NewTag")
+	return _new_tag_panel != null and _new_tag_panel.visible
 
 
 func _new_tag() -> Panel:
 	var tag: Panel = Panel.new()
-	var tag_style: StyleBoxFlat = InventoryStyle.box(NEW_GOLD, 8)
 	var label: Label = InventoryStyle.label(NEW_TEXT, 18, NEW_INK, 900)
 	var width: float = 56.0
 
-	tag_style.corner_radius_top_right = 0
-	tag_style.corner_radius_bottom_left = 12
 	tag.name = &"NewTag"
-	tag.add_theme_stylebox_override(&"panel", tag_style)
+	tag.add_theme_stylebox_override(&"panel", _new_tag_style)
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tag.position = Vector2(CARD_SIZE.x - width, 0.0)
 	tag.size = Vector2(width, TAG_HEIGHT)
@@ -279,3 +300,39 @@ func _new_tag() -> Panel:
 	tag.add_child(label)
 
 	return tag
+
+
+static func _ensure_styles() -> void:
+	if _focus_style != null:
+		return
+
+	_focus_style = StyleBoxEmpty.new()
+	_normal_style = InventoryStyle.box(InventoryStyle.CREAM, 8)
+	_hover_style = InventoryStyle.box(InventoryStyle.CREAM.lightened(0.3), 8)
+	_art_style = InventoryStyle.box(Color.WHITE, 8)
+	_art_style.corner_radius_bottom_right = ART_CORNER
+	_art_style.corner_radius_bottom_left = 0
+	_outline_style = InventoryStyle.box(Color.TRANSPARENT, 10)
+	_outline_style.draw_center = false
+	_outline_style.set_border_width_all(3)
+	_outline_style.border_color = Color.WHITE
+	_outline_style.shadow_color = Color(1.0, 1.0, 1.0, 0.45)
+	_outline_style.shadow_size = 8
+	_outline_style.set_expand_margin_all(3.0)
+	_hover_outline_style = InventoryStyle.box(Color.TRANSPARENT, 10)
+	_hover_outline_style.draw_center = false
+	_hover_outline_style.set_border_width_all(2)
+	_hover_outline_style.border_color = Color(1.0, 1.0, 1.0, 0.7)
+	_hover_outline_style.set_expand_margin_all(2.0)
+	_equipped_tag_style = InventoryStyle.box(EQUIPPED_GREEN, 8)
+	_equipped_tag_style.corner_radius_top_left = 0
+	_equipped_tag_style.corner_radius_bottom_right = 12
+	_owned_tag_style = InventoryStyle.box(OWNED_BLUE, 8)
+	_owned_tag_style.corner_radius_top_left = 0
+	_owned_tag_style.corner_radius_bottom_right = 12
+	_locked_tag_style = InventoryStyle.box(LOCKED_INK, 8)
+	_locked_tag_style.content_margin_left = 8.0
+	_locked_tag_style.content_margin_right = 8.0
+	_new_tag_style = InventoryStyle.box(NEW_GOLD, 8)
+	_new_tag_style.corner_radius_top_right = 0
+	_new_tag_style.corner_radius_bottom_left = 12

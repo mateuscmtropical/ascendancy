@@ -31,7 +31,7 @@ var _emitters: Array[GPUParticles3D] = []
 ## Copa em que cada emissor está pendurado (INF = nenhuma).
 var _hung_crowns: PackedVector4Array = PackedVector4Array()
 var _materials_by_leaf: Dictionary[TreeCrowns.Leaf, ShaderMaterial] = {}
-var _refresh_left: float = 0.0
+var _refresh_left: float = 0.17
 
 
 func _ready() -> void:

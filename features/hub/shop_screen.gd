@@ -62,6 +62,7 @@ var _coins: Label
 var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8))
 var _tab_buttons: Dictionary[Mode, Button] = {}
 var _cards: Dictionary[StringName, ItemCard] = {}
+var _spare: Control = Control.new()
 var _icons: ItemIcons = ItemIcons.new()
 var _detail: InventoryDetail = InventoryDetail.new()
 var _quantity: QuantityPicker = QuantityPicker.new()
@@ -93,6 +94,8 @@ func _ready() -> void:
 	_grid.add_theme_constant_override(&"h_separation", int(GRID_GAP))
 	_grid.add_theme_constant_override(&"v_separation", int(GRID_GAP))
 	_root.add_child(_grid)
+	_spare.visible = false
+	_root.add_child(_spare)
 	_build_empty_text()
 	_root.add_child(_detail)
 	_detail.action_requested.connect(act_on)
@@ -367,36 +370,44 @@ func _play(sound: AudioStream) -> void:
 
 
 func _fill_grid(items: Array[StringName]) -> void:
-	for card in _grid.get_children():
-		_grid.remove_child(card)
-		card.queue_free()
+	var active: Array[Node] = _grid.get_children()
 
 	_cards.clear()
-
-	for item in items:
-		_add_card(item)
-
-
-func _add_card(item: StringName) -> void:
-	var footer: String = (
-		"%d iron" % Temper.cost_of(item).x if mode == Mode.TEMPER else "%d coins" % _price_of(item)
-	)
-	var card: ItemCard = (
-		ItemCard
-		. new(
-			item,
-			_inventory.count_of(item),
-			_icons.icon_for(item),
-			_inventory.is_equipped(item) and mode != Mode.BUY,
-			footer,
-			_inventory.count_of(item) if mode == Mode.BUY else 0,
+	for index in items.size():
+		var item: StringName = items[index]
+		var footer: String = (
+			"%d iron" % Temper.cost_of(item).x
+			if mode == Mode.TEMPER
+			else "%d coins" % _price_of(item)
 		)
-	)
+		var count: int = _inventory.count_of(item)
+		var is_worn: bool = _inventory.is_equipped(item) and mode != Mode.BUY
+		var owned: int = count if mode == Mode.BUY else 0
+		var card: ItemCard = null
 
-	card.pressed.connect(choose.bind(item))
-	card.focus_entered.connect(choose.bind(item))
-	_grid.add_child(card)
-	_cards[item] = card
+		if index < active.size():
+			card = active[index] as ItemCard
+		elif _spare.get_child_count() > 0:
+			card = _spare.get_child(_spare.get_child_count() - 1) as ItemCard
+			_spare.remove_child(card)
+
+		if card != null:
+			card.configure(item, count, _icons.icon_for(item), is_worn, footer, owned)
+			if card.get_parent() == null:
+				_grid.add_child(card)
+		else:
+			card = ItemCard.new(item, count, _icons.icon_for(item), is_worn, footer, owned)
+			card.pressed.connect(func() -> void: choose(card.item))
+			card.focus_entered.connect(func() -> void: choose(card.item))
+			_grid.add_child(card)
+		_cards[item] = card
+
+	for extra in range(active.size() - 1, items.size() - 1, -1):
+		var spare: ItemCard = active[extra] as ItemCard
+
+		spare.item = &""
+		_grid.remove_child(spare)
+		_spare.add_child(spare)
 
 
 func _build_backdrop() -> void:
@@ -464,27 +475,10 @@ func _build_empty_text() -> void:
 
 
 func _build_top() -> void:
-	var close_button: Button = Button.new()
-	var ring: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, 34)
-
-	ring.border_color = Color(InventoryStyle.CREAM_TEXT, 0.6)
-	ring.set_border_width_all(4)
 	_title.position = Vector2(186.0, 40.0)
 	_root.add_child(_title)
 	_coins = InventoryStyle.add_coin_badge(_root, Vector2(1500.0, 46.0))
-	close_button.text = "X"
-	close_button.focus_mode = Control.FOCUS_NONE
-	close_button.add_theme_font_override(&"font", InventoryStyle.font(900))
-	close_button.add_theme_font_size_override(&"font_size", 30)
-	close_button.add_theme_color_override(&"font_color", InventoryStyle.CREAM_TEXT)
-	close_button.add_theme_color_override(&"font_hover_color", InventoryStyle.CREAM_TEXT)
-	close_button.add_theme_stylebox_override(&"normal", ring)
-	close_button.add_theme_stylebox_override(&"hover", ring)
-	close_button.add_theme_stylebox_override(&"pressed", ring)
-	close_button.position = Vector2(1800.0, 30.0)
-	close_button.size = Vector2(64.0, 64.0)
-	close_button.pressed.connect(close)
-	_root.add_child(close_button)
+	_root.add_child(InventoryStyle.close_button(close))
 
 
 func _fit() -> void:

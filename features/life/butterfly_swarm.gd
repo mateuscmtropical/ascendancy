@@ -40,7 +40,7 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _homes: PackedVector3Array = PackedVector3Array()
 var _has_home: PackedByteArray = PackedByteArray()
 var _ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
-var _refresh_left: float = 0.0
+var _refresh_left: float = 0.11
 
 
 func _ready() -> void:
