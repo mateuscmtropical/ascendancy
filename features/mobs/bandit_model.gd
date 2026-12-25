@@ -36,6 +36,9 @@ const CLOTH_TINT: Color = Color(0.5, 0.24, 0.2)
 
 ## A biblioteca de clipes de cada lista de clip_sources, montada uma vez para todos os iguais.
 static var _library_by_sources: Dictionary[int, AnimationLibrary] = {}
+## As cenas do que eles vestem e seguram. Sem ninguém com elas na mão, cada bandido que nascia lia
+## os arquivos do disco de novo.
+static var _scene_by_path: Dictionary[String, PackedScene] = {}
 static var _cloth_by_tint: Dictionary[Color, StandardMaterial3D] = {}
 
 ## A arma da direita (art/weapons/<nome>.glb); dada antes de entrar na árvore.
@@ -74,6 +77,14 @@ func _ready() -> void:
 		)
 
 	_animation_player.play(&"Idle")
+
+
+## Lê a cena uma vez e a guarda para os próximos.
+static func keep_scene(path: String) -> PackedScene:
+	if not _scene_by_path.has(path):
+		_scene_by_path[path] = load(path)
+
+	return _scene_by_path[path]
 
 
 func _add_clips() -> void:
@@ -126,8 +137,7 @@ func _dye_surfaces(mesh: MeshInstance3D) -> void:
 func _hold(weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vector3) -> void:
 	var skeleton: Skeleton3D = _body.get_node(CharacterModel.SKELETON_PATH)
 	var attachment: BoneAttachment3D = BoneAttachment3D.new()
-	var weapon_scene: PackedScene = load(WeaponHands.WEAPON_PATH % weapon_name)
-	var weapon: Node3D = weapon_scene.instantiate()
+	var weapon: Node3D = keep_scene(WeaponHands.WEAPON_PATH % weapon_name).instantiate()
 	var grip: Node3D = weapon.find_child(WeaponHands.GRIP_MARKER, true, false)
 
 	attachment.bone_name = bone
