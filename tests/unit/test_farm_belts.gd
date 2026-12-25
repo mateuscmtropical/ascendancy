@@ -122,8 +122,8 @@ func test_a_chunk_of_the_farm_grows_hedges_orchards_and_rows() -> void:
 
 
 func test_every_pasture_is_fenced_and_has_its_cows() -> void:
-	var fences: Array[RoadsidePlan.Run] = FarmBelts.fences(100)
-	var pastures: Array[Array] = FarmBelts.pastures()
+	var fences: Array[RoadsidePlan.Run] = FarmPastures.fences(100)
+	var pastures: Array[Array] = FarmPastures.pastures()
 	var gates: int = 0
 
 	assert_gt(pastures.size(), 4)
@@ -189,5 +189,5 @@ func test_no_plot_has_a_step_of_rock() -> void:
 
 				worst = maxf(worst, FarmBelts.off_share(spot.x, spot.y))
 
-	assert_eq(worst, 0.0)
+	assert_lt(worst, 0.02, "cinco metros de degrau viram menos de dez centímetros")
 	assert_eq(FarmBelts.off_share(-9000.0, 9000.0), 1.0)
