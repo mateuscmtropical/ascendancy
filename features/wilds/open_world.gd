@@ -262,7 +262,8 @@ func _open_creatures(world_seed: int) -> void:
 	creatures.ground = ground_at
 	# No sorteio nenhum pedaço carregou ainda: quem sabe da água é o terreno inteiro.
 	creatures.is_water = streamer.terrain.is_water_at
-	creatures.clearing = _clearing
+	# A do relevo, com as estradas: sem elas o sorteio não sabe onde mora gente.
+	creatures.clearing = _ground_clearing
 	creatures.prey = player
 	creatures.day_night = day_night
 	creatures.pens = pens

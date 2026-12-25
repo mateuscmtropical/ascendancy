@@ -45,6 +45,11 @@ func _open(path: String) -> void:
 	add_child(primer)
 	await _frames(RenderPrimer.FRAMES)
 	world = (await _load_world(path)).instantiate()
+
+	# Sem citar Hub aqui: a classe traria a vila inteira antes da tela de carregamento.
+	if &"keeps_progress" in world:
+		world.set(&"keeps_progress", true)
+
 	primer.queue_free()
 	await _enter(world)
 	await _warm_up()
