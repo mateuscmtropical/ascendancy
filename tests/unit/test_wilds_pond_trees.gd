@@ -2,8 +2,6 @@ extends GutTest
 ## As árvores de outono em volta das lagoas (world/wilds_pond_trees.gd).
 
 const SEED: int = 20261128
-## Abaixo disto árvore de folha larga não nasce (WildsFlora).
-const COLDEST: float = -0.2
 const SEARCH: Rect2 = Rect2(-2500.0, -2500.0, 5000.0, 5000.0)
 
 var _terrain: WildsTerrain
@@ -36,7 +34,7 @@ func test_ponds_in_the_open_get_dry_trees_on_the_shore() -> void:
 			var water: float = _terrain.water_level_at(world.x, world.y)
 
 			astray += int(water != WildsRivers.NO_WATER and tree["ground_y"] < water)
-			astray += int(_terrain.temperature_at(world.x, world.y) < COLDEST)
+			astray += int(_terrain.temperature_at(world.x, world.y) < WildsPondTrees.COLDEST)
 
 	gut.p("lagoas %d, com bosquete %d" % [_ponds.size(), with_trees])
 	assert_gt(_ponds.size(), 3)

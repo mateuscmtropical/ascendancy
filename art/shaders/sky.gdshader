@@ -37,7 +37,7 @@ uniform sampler2D clouds_deep : hint_default_transparent, repeat_disable, filter
 uniform vec3 zenith_day_color : source_color = vec3(0.07, 0.29, 0.65);
 uniform vec3 middle_day_color : source_color = vec3(0.2, 0.49, 0.81);
 uniform vec3 horizon_day_color : source_color = vec3(0.62, 0.85, 0.97);
-uniform vec3 zenith_golden_color : source_color = vec3(0.42, 0.28, 0.42);
+uniform vec3 zenith_golden_color : source_color = vec3(0.45, 0.33, 0.39);
 uniform vec3 middle_golden_color : source_color = vec3(0.67, 0.42, 0.48);
 uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.76, 0.52);
 uniform vec3 zenith_night_color : source_color = vec3(0.035, 0.06, 0.17);
@@ -191,8 +191,8 @@ vec3 sky_gradient(vec3 direction, float sun_height) {
 	float sun_horizon = pow(1.0 - height, 4.5) * pow(toward_sun, 3.0) * day_amount * (1.0 - solar_eclipse);
 	float sunset_band = pow(1.0 - height, 6.5);
 	float sunset_glow = twilight_amount * sunset_band * (0.25 + 0.75 * toward_sun * toward_sun);
-	// Do lado do sol o dourado sobe mais; do lado oposto fica o azul com um véu rosa.
-	vec3 color = mix(night, mix(day, gold, golden * mix(0.8, 1.0, toward_sun)), day_amount);
+	// Do lado do sol o dourado sobe mais; do lado oposto resta um fio de azul no rosa.
+	vec3 color = mix(night, mix(day, gold, golden * mix(0.93, 1.0, toward_sun)), day_amount);
 
 	color = mix(color, sun_horizon_glow_color, clamp(sun_horizon * mix(0.3, 0.6, golden), 0.0, 0.6));
 	color = mix(color, sunset_color * mix(0.45, 1.0, day_amount), clamp(sunset_glow, 0.0, 1.0));

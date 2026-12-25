@@ -21,6 +21,8 @@ const SIZE: Vector2 = Vector2(0.5, 0.85)
 const STRETCH: Vector2 = Vector2(1.3, 1.45)
 ## Numa mata fechada o grupo não se veria: só entra onde a mata é menos que isto.
 const MOST_FOREST: float = 0.55
+## Aguentam mais frio que as árvores de folha larga da mata, como a bétula: tanto quanto a macieira.
+const COLDEST: float = -0.6
 ## A maior distância do centro de uma lagoa a uma árvore dela.
 const REACH: float = WildsRivers.LAKE_RADIUS.y * WildsRivers.BANK_REACH * 1.12 + GROUP_REACH
 
@@ -92,7 +94,7 @@ static func _holds(terrain: WildsTerrain, tree: Dictionary) -> bool:
 	if forest_share > MOST_FOREST or rule.density_at(forest_share, highland_share) <= 0.0:
 		return false
 
-	if temperature < rule.temperature.x or temperature > rule.temperature.y:
+	if temperature < COLDEST or temperature > rule.temperature.y:
 		return false
 
 	tree["ground_y"] = WildsImpostors.ground_height_if_valid(terrain, world, kind)
