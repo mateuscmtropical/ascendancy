@@ -27,10 +27,14 @@ static func spread(world: Node, spot: Vector3, from: float, reach: float) -> Tol
 	run.tween_property(ring, "scale", Vector3(reach, HEIGHT, reach), SECONDS).set_trans(
 		Tween.TRANS_SINE
 	)
-	run.tween_property(ring, "instance_shader_parameters/fade", 0.0, SECONDS).from(1.0)
+	run.tween_method(ring._fade, 1.0, 0.0, SECONDS)
 	run.chain().tween_callback(ring.queue_free)
 
 	return ring
+
+
+func _fade(left: float) -> void:
+	set_instance_shader_parameter(&"fade", left)
 
 
 static func _make_veil() -> CylinderMesh:
