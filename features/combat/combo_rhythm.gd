@@ -75,4 +75,7 @@ static func flourish_of(
 	if is_answer:
 		return BlowFlourish.Kind.SPIN
 
+	if asked == BlowFlourish.Kind.PLAIN and BlowFlourish.TURNING.has(move):
+		return BlowFlourish.Kind.SPIN
+
 	return asked

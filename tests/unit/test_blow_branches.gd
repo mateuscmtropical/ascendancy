@@ -43,7 +43,7 @@ func test_the_combo_waits_a_little_after_a_blow_and_then_starts_over() -> void:
 	_fighter.request_attack(SLASH)
 
 	assert_eq(
-		_started, [Move.SLASH_DIAGONAL, Move.SLASH_CHOP_HIGH, Move.SLASH_DIAGONAL] as Array[Move]
+		_started, [Move.SLASH_DIAGONAL, Move.SLASH_CHOP_HIGH, Move.BACKHAND_FALL] as Array[Move]
 	)
 
 

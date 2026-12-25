@@ -27,8 +27,11 @@ const BRAKE_SPEED: float = 1.4
 const BRAKE_COSINE: float = -0.6
 ## Slower than this (m/s) the way of the travel says nothing.
 const MIN_SPEED: float = 0.4
-## Travelling in a blow, both feet leave for the stance of the strike this long (s) before it.
+## In a blow, a foot leaves for the stance of the strike this long (s) before it, standing too: the
+## weight comes down with the blade.
 const ARRIVAL_SECONDS: float = 0.12
+## Once they left for the strike, no other step starts until this long (s) after it.
+const STRIKING_SECONDS: float = 0.1
 ## The body leans into a blow in full at this speed (m/s).
 const DRIVE_SPEED: float = 5.0
 ## Coming back from a blow that nothing follows, this long (s) after its strike, the steps are
@@ -50,6 +53,7 @@ static func of(model: CharacterModel) -> Footwork:
 	if feet == null:
 		feet = Footwork.new()
 		feet.name = String(NODE)
+		feet.strides = true
 		feet.stride = StrideTurn.new()
 		feet.breath = BattleBreath.new()
 		feet.strike = StrikeShape.new()
@@ -102,7 +106,7 @@ func follow(
 	feet.breath.is_resting = stance in RESTING and not fighter.is_attacking()
 	feet.strike.follow(fighter)
 	sway.drive = _drive(fighter, model, velocity)
-	_arrive(fighter, feet, velocity)
+	_arrive(fighter, feet)
 
 	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
 		feet.hold()
@@ -151,21 +155,31 @@ func _drive(fighter: UnarmedFighter, model: CharacterModel, velocity: Vector3) -
 	return clampf(velocity.dot(model.global_basis.z.normalized()) / DRIVE_SPEED, 0.0, 1.0)
 
 
-func _arrive(fighter: UnarmedFighter, feet: Footwork, velocity: Vector3) -> void:
+func _arrive(fighter: UnarmedFighter, feet: Footwork) -> void:
 	var move: UnarmedFighter.Move = fighter.current_move()
 	var pace: float = fighter.animation_speed_of(move)
 	var left: float = INF
 	var is_recovering: bool
 
-	if fighter.is_attacking() and pace > 0.0 and velocity.length() > MIN_SPEED:
+	if fighter.is_attacking() and pace > 0.0:
 		left = (UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] - fighter.move_seconds()) / pace
 
 	is_recovering = fighter.is_attacking() and _is_past_strike(fighter, move, pace)
 	feet.haste = RECOVERY_HASTE if is_recovering else 1.0
 	feet.lift = RECOVERY_LIFT if is_recovering else 1.0
+	feet.rooted.is_on = (
+		fighter.is_attacking()
+		and not is_recovering
+		and feet.velocity.length() < MIN_SPEED
+		and not feet.is_spinning
+	)
+
+	feet.rooted.is_striking = (
+		feet.rooted.is_on and left < ARRIVAL_SECONDS and left > -STRIKING_SECONDS
+	)
 
 	if left > 0.0 and left < ARRIVAL_SECONDS and not _is_arriving:
-		feet.arrive(left)
+		feet.arrive(left, feet.velocity.length() > MIN_SPEED)
 
 	_is_arriving = left > 0.0 and left < ARRIVAL_SECONDS
 
