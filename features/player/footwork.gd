@@ -144,10 +144,9 @@ func hold() -> void:
 	active = true
 
 
-## Both feet go to the clip's stance now and land together in seconds: a lunge strikes with the
-## weight on the front foot, not halfway through a step. With is_on_one_foot only the one further
-## from it goes and the other holds the ground: on the run, both at each cut left the body floating
-## for half of the combo.
+## Both feet go to the clip's stance now and land together in seconds: the lunge strikes with the
+## weight on the front foot. With is_on_one_foot only the one further from it goes and the other
+## holds the ground: on the run, both at each cut left the body floating for half of the combo.
 func arrive(seconds: float, is_on_one_foot: bool = false) -> void:
 	_arrival = maxf(seconds, MIN_ARRIVAL)
 	_arrives_on_one_foot = is_on_one_foot
@@ -357,11 +356,12 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 		_arrival = 0.0
 
 	for side: int in [first, 1 - first]:
-		var is_out: bool = left_behind[side] and errors[side] > NEAR_ERROR * _size
+		var may_leave: bool = left_behind[side] and not rooted.is_striking
+		var is_out: bool = may_leave and errors[side] > NEAR_ERROR * _size
 		var is_due: bool = (
 			errors[side] > rooted.patience(_planted, wanted[side], side, _ahead()) * _size
 			or is_out
-			or _is_turned(side, wanted[side])
+			or (not rooted.is_striking and _is_turned(side, wanted[side]))
 		)
 		var is_other_away: bool = strides and _step[1 - side] < OVERLAP_SHARE
 		var is_forced: bool = is_out and not is_other_away or errors[side] > FAR_ERROR * _size

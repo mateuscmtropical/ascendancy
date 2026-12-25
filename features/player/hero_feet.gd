@@ -174,7 +174,9 @@ func _arrive(fighter: UnarmedFighter, feet: Footwork) -> void:
 		and not feet.is_spinning
 	)
 
-	feet.rooted.is_striking = left < ARRIVAL_SECONDS and left > -STRIKING_SECONDS
+	feet.rooted.is_striking = (
+		feet.rooted.is_on and left < ARRIVAL_SECONDS and left > -STRIKING_SECONDS
+	)
 
 	if left > 0.0 and left < ARRIVAL_SECONDS and not _is_arriving:
 		feet.arrive(left, feet.velocity.length() > MIN_SPEED)

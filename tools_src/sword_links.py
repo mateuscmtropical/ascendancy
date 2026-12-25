@@ -103,6 +103,8 @@ TURN_HOLD = pose(TURN_THROUGH, pelvis=P(-0.05, 0.46, -0.32), sword=P(0.01, 0.38,
 TURN_HOLD_END = rising(TURN_HOLD, GUARD, RISE_SHARE)
 
 # The thrust that ends it: the arm folds back past the ribs while the hips sink on the back leg, then all of it goes.
+# (the foot of the last lunge stays: the thrust's own first key takes it home, and chained he kicked the air)
+DRIVE_DRAW = pose(THRUST_COCK, pelvis=P(0.02, 0.16, -0.22), foot_l=P(-0.11, 0.74, 0.0), foot_r=P(0.18, -0.14, 0.0))
 DRIVE_COCK = pose(THRUST_LONG_COCK, pelvis=P(0.04, 0.10, -0.28), foot_l=P(-0.11, 0.62, 0.05), foot_r=P(0.18, -0.18, 0.0))
 DRIVE_HIT = pose(THRUST_LONG_HIT, pelvis=THRUST_LONG_HIT["pelvis"] + P(0.0, 0.06, -0.04), foot_l=THRUST_LONG_HIT["foot_l"] + P(0.0, 0.04, 0.0))
 DRIVE_HOLD = pose(THRUST_LONG_HOLD, pelvis=THRUST_LONG_HOLD["pelvis"] + P(0.0, 0.06, -0.04), foot_l=THRUST_LONG_HOLD["foot_l"] + P(0.0, 0.04, 0.0))
@@ -189,7 +191,7 @@ SHIELD_CLIPS = {
         (24, TURN_HOLD_END), (28, {**FEET_BACK, **BLADE_OVER_KNEE}), (30, FRONT_FOOT_HOME), (32, FEET_HOME), (34, GUARD),
     ],
     "Driving_Thrust": [
-        (0, TURN_HOLD_END), (4.5, THRUST_COCK), (8, DRIVE_COCK), (11, DRIVE_HIT), (14, DRIVE_HOLD), *stepping_in(14, 25, DRIVE_HOLD_END),
+        (0, TURN_HOLD_END), (4.5, DRIVE_DRAW), (8, DRIVE_COCK), (11, DRIVE_HIT), (14, DRIVE_HOLD), *stepping_in(14, 25, DRIVE_HOLD_END),
         (30, FEET_BACK), (33, FEET_HOME), (36, GUARD),
     ],
     "Snap_Down": [(0, GUARD), (4, SNAP_COCK), (5, SNAP_LEAD), (6.5, SNAP_HIT), (8.5, SNAP_THROUGH), (12, SNAP_END), (17, STEP_BACK), (22, GUARD)],
