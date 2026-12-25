@@ -131,6 +131,7 @@ const INSIDE: Array = [
 	["cauldron", 6.0, 45.0, 0.0, 0.0],
 	["forge", 3.6, 60.4, 180.0, 0.0],
 	["war_drum", 11.4, 31.0, 0.0, 0.0],
+	["brazier_iron", 8.3, 30.9, 20.0, 0.0],
 	["hut_stilts", 0.4, 33.4, 20.0, 0.0],
 	["hut_stilts", -6.6, 46.4, 90.0, 0.0],
 	["hut", -5.0, 38.6, 60.0, 0.0],
@@ -176,13 +177,13 @@ const ANCHOR: Array = [[18.0, 112.2, 180.0]]
 const DRUMS: Array = [
 	{
 		"drum": Vector2(-12.6, -7.0),
-		"stand": Vector2(-11.3, -8.1),
+		"stand": Vector2(-11.6, -7.85),
 		"area": Rect2(-12.0, -12.6, 24.0, 11.0),
 		"doors": [Vector2(11.8, -9.7), Vector2(11.0, -10.6)],
 	},
 	{
 		"drum": Vector2(11.4, 31.0),
-		"stand": Vector2(11.4, 32.8),
+		"stand": Vector2(11.4, 32.3),
 		"area": Rect2(-10.0, 32.0, 32.0, 26.0),
 		"doors": [Vector2(15.1, 33.3), Vector2(-2.4, 40.1), Vector2(12.5, 51.3)],
 	},

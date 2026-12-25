@@ -33,6 +33,7 @@ func test_three_beats_empty_the_huts() -> void:
 	var runner: Creature = _goblin(Vector2(9.0, 38.0))
 	var beats: Array[int] = []
 
+	assert_true(runner._body._animation_player.has_animation(WarDrum.GESTURE))
 	_drum.beaten.connect(func(count: int) -> void: beats.append(count))
 	await wait_for_signal(_drum.called, 14.0)
 

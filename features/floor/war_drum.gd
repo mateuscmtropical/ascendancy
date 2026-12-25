@@ -16,10 +16,9 @@ const CALLED: Creature.Species = Creature.Species.GOBLIN_RAGGED
 const BEATS: int = 3
 ## Entre uma batida e a outra, e quando, no gesto, a mão chega ao couro.
 const BEAT_SECONDS: float = 0.85
-const HIT_SECONDS: float = 0.42
-const REACH: float = 0.9
-const GESTURE: StringName = &"low_poke"
-const GESTURE_SPEED: float = 0.9
+const HIT_SECONDS: float = 0.4
+const REACH: float = 0.3
+const GESTURE: StringName = &"arts/rip_up"
 ## Quem está mais perto do herói que isto fica e luta.
 const FREE_DISTANCE: float = 3.5
 ## O herói tem de estar a esta distância do tambor para alguém pensar nele.
@@ -31,6 +30,15 @@ const DOOR_SECONDS: float = 0.5
 const FORGET: float = 150.0
 const LOOK_SECONDS: float = 0.25
 const DUST_HEIGHT: float = 1.3
+## O couro do lado de quem bate, na peça war_drum: o meio dele, a inclinação, o raio, e o quanto e
+## por quanto tempo treme com a batida.
+const SKIN_HEIGHT: float = 1.75
+const SKIN_REACH: float = 0.62
+const SKIN_TILT: float = 78.0
+const SKIN_RADIUS: float = 1.04
+const SHIVER: float = 0.11
+const SHIVER_SECONDS: float = 0.5
+const SHIVER_RATE: float = 58.0
 const BOOM: AudioStream = preload("res://art/audio/war_drum.wav")
 ## A última batida é mais funda: é a que chama.
 const PITCHES: Array[float] = [1.0, 1.06, 0.86]
@@ -53,6 +61,8 @@ var _look: float = 0.0
 var _health: float = 0.0
 var _is_spent: bool = false
 var _called: Array[Creature] = []
+var _shiver: float = 0.0
+var _skin: MeshInstance3D = MeshInstance3D.new()
 var _voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 
@@ -82,11 +92,13 @@ func _ready() -> void:
 	_voice.position.y = 1.7
 	_voice.bus = &"Effects" if AudioServer.get_bus_index(&"Effects") >= 0 else &"Master"
 	add_child(_voice)
+	_stretch_skin()
 	add_to_group(Destruction.RESTORABLE_GROUP)
 
 
 func _physics_process(delta: float) -> void:
 	_hush = maxf(_hush - delta, 0.0)
+	_shiver_skin(delta)
 
 	if drummer != null:
 		_watch_drummer()
@@ -200,7 +212,7 @@ func _run_to_drum(delta: float) -> void:
 	drummer._face(drummer._flat(global_position - drummer.global_position), delta)
 
 	if _clock <= 0.0:
-		drummer._body._play_once(GESTURE, GESTURE_SPEED)
+		drummer._body._play_once(GESTURE)
 
 	var is_hitting: bool = _clock < HIT_SECONDS and _clock + delta >= HIT_SECONDS
 
@@ -216,6 +228,7 @@ func _run_to_drum(delta: float) -> void:
 func _beat() -> void:
 	_voice.pitch_scale = PITCHES[_beats]
 	_voice.play()
+	_shiver = SHIVER_SECONDS
 	FallDust.burst(get_parent(), global_position, DUST_HEIGHT)
 	_beats += 1
 	beaten.emit(_beats)
@@ -226,6 +239,32 @@ func _beat() -> void:
 	_is_spent = true
 	_let_go()
 	_empty_the_huts()
+
+
+## Um couro por cima do da peça, só para se ver a batida.
+func _stretch_skin() -> void:
+	var disc: CylinderMesh = CylinderMesh.new()
+	var way: Vector3 = stand - global_position
+
+	disc.top_radius = SKIN_RADIUS
+	disc.bottom_radius = SKIN_RADIUS
+	disc.height = 0.02
+	disc.radial_segments = 20
+	disc.material = DungeonSurfaces.of("canvas")
+	_skin.mesh = disc
+	_skin.rotation = Vector3(deg_to_rad(SKIN_TILT), atan2(way.x, way.z), 0.0)
+	add_child(_skin)
+	_shiver_skin(0.0)
+
+
+func _shiver_skin(delta: float) -> void:
+	var left: float = _shiver / SHIVER_SECONDS
+
+	_shiver = maxf(_shiver - delta, 0.0)
+	_skin.position = (
+		Vector3.UP * SKIN_HEIGHT
+		+ _skin.basis.y * (SKIN_REACH + SHIVER * left * left * cos(_shiver * SHIVER_RATE))
+	)
 
 
 func _empty_the_huts() -> void:
