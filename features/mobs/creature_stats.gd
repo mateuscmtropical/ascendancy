@@ -29,7 +29,7 @@ const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SHELLTICK: 80.0,
 	Creature.Species.LOCKJAW: 230.0,
 	Creature.Species.GLOAMWING: 95.0,
-	Creature.Species.BRINEBELL: 140.0,
+	Creature.Species.BRINEBELL: 260.0,
 	Creature.Species.BANDIT_CHIEF: 420.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -46,7 +46,7 @@ const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SHELLTICK: 12.0,
 	Creature.Species.LOCKJAW: 44.0,
 	Creature.Species.GLOAMWING: 36.0,
-	Creature.Species.BRINEBELL: 40.0,
+	Creature.Species.BRINEBELL: 50.0,
 	Creature.Species.BANDIT_CHIEF: 48.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
@@ -64,7 +64,7 @@ const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SHELLTICK: 1.1,
 	Creature.Species.LOCKJAW: 2.0,
 	Creature.Species.GLOAMWING: 1.7,
-	Creature.Species.BRINEBELL: 1.8,
+	Creature.Species.BRINEBELL: 1.4,
 	Creature.Species.BANDIT_CHIEF: 2.2,
 }
 ## Passeio e caça, em m/s.
@@ -215,7 +215,7 @@ const STUN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SHELLTICK: 0.35,
 	Creature.Species.LOCKJAW: 0.25,
 	Creature.Species.GLOAMWING: 0.45,
-	Creature.Species.BRINEBELL: 0.4,
+	Creature.Species.BRINEBELL: 0.25,
 	Creature.Species.BANDIT_CHIEF: 0.0,
 }
 ## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.

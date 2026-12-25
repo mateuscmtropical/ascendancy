@@ -345,6 +345,22 @@ escuro da galeria funda da mina, longe dos goblins.
 - Seis golpes, até quatro ligados: mergulho de longe, três arranhões, bater de asas, giro, subida e
   queda (abre escudo) e o recuo voando. Em bando, uma de cada vez (`PackHunt`).
 
+### Brinebell, a medusa do templo (25/12)
+
+O templo afundado só tinha slimes, uma armadura e carrapatos. Agora duas medusas boiam nele: uma entre
+as poças do salão, outra sozinha no fim da descida de trás (`brinebell_model.gd`, `arts/bell_arts.gd`,
+corpo de `tools_src/build_brinebell.py`, voz sintetizada em `tools_src/compose_jelly_voices.py`).
+
+- Sem animação gravada: os oito tentáculos e os quatro braços são correntes de ossos que perseguem uma
+  direção e atrasam mais quanto mais longe do sino; o golpe só diz para onde elas querem ir.
+- **A lanterna de dentro acende** antes de cada acerto.
+- Sete golpes, até quatro ligados: três bolhas de salmoura com o anel onde caem, jato de cabeça, duas
+  chicotadas, giro de tentáculos abertos, subida e queda, recuo num jato, e o **choque**: encolhe por
+  um segundo com o anel de 3,1 m no chão e solta raios em volta. Sai-se do anel ou bate-se antes: um
+  golpe a atordoa por 0,25 s e desfaz o choque.
+- Medido com o piloto (6 lutas de cada): uma sozinha custa de 0 a 77% da vida só com a espada e de 11 a
+  43% com escudo; duas juntas, só com a espada, de 36 a 95%.
+
 ### Goblin Carter
 
 A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do
