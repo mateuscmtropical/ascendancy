@@ -28,8 +28,6 @@ enum Part {
 	SHOP_ARMOR,
 	SHOP_GUILD,
 	TOWER_STONE,
-	GATE,
-	FOUNTAIN_LARGE,
 	FOUNTAIN_SMALL,
 	LAMP_POST,
 	BENCH,
@@ -42,8 +40,6 @@ enum Part {
 	WOOD_BOX,
 	LOG,
 	TOWER_WOOD,
-	CATHEDRAL,
-	CASARAO,
 	TENT_A,
 	TENT_B,
 	FLAME,
@@ -77,7 +73,6 @@ enum Part {
 	BARREL_APPLES,
 	BUCKET,
 	SIGNPOST,
-	SIDE_WINDOW,
 	FLOWER_TUB,
 	BUNTING,
 	SIDEWALK,
@@ -89,6 +84,8 @@ enum Part {
 	GOODS_FRUIT,
 	GOODS_BREAD,
 	GOODS_CLOTH,
+	GLASS_TOWER,
+	GLASS_GATE,
 }
 
 ## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa de longe
@@ -102,18 +99,17 @@ const WALL_RANGE: float = 460.0
 const PAINTED_RANGE: float = 130.0
 ## Até onde a árvore da vila é a inteira; depois, e na sombra, vale a forma simples ("far").
 const TREE_RANGE: float = 30.0
-## Catedral e casarão: vistos inteiros de longe, sem massa simples (são um de cada).
-const LANDMARK_RANGE: float = 380.0
 ## Metros em que o sumiço de cada peça vai aos poucos.
 const FADE_MARGIN: float = 24.0
 const HOUSE_FADE: float = 8.0
 
-## `scene`: prédio único de muitas malhas (loja, catedral, casarão): entra na cena como o modelo
+## `scene`: prédio único de muitas malhas (loja): entra na cena como o modelo
 ## inteiro, com a colisão que ele já traz, em vez de um MultiMesh por malha.
 ## `model`: glTF. `shape`: forma simples (WildsPlaceModels). `painted`: formas com cor por vértice
 ## (WildsPlaceShapes). `box`: caixa de colisão do tamanho dado, com o meio da base na origem.
 ## `size`: largura, altura e fundo da casa. `range`: até onde se vê. `shadow`: faz
-## sombra nos anéis perto. `solid`: tem colisão (a caixa é o `size` da casa, ou a forma simples
+## sombra nos anéis perto. `distant`: a peça que entra onde esta sai (WildsPlaceView).
+## `solid`: tem colisão (a caixa é o `size` da casa, ou a forma simples
 ## inteira). Casa (HOUSES) ganha massa de longe.
 const SPECS: Dictionary[Part, Dictionary] = {
 	Part.HOUSE_SOBRADO_10:
@@ -177,17 +173,6 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"range": 380.0,
 		"shadow": true,
 	},
-	Part.GATE:
-	{
-		"model": "res://art/town/town_gate.gltf",
-		"range": 380.0,
-		"shadow": true,
-	},
-	Part.FOUNTAIN_LARGE:
-	{
-		"model": "res://art/town/fountain_large.gltf",
-		"range": 200.0,
-	},
 	Part.FOUNTAIN_SMALL:
 	{
 		"model": "res://art/town/fountain_small.gltf",
@@ -239,20 +224,6 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.WOOD_BOX: {"shape": &"box", "material": &"wood", "range": 260.0, "shadow": true},
 	Part.LOG: {"shape": &"log", "material": &"wood", "range": 380.0, "shadow": true},
 	Part.TOWER_WOOD: {"shape": &"watchtower", "material": &"wood", "range": 380.0, "shadow": true},
-	Part.CATHEDRAL:
-	{
-		"model": "res://art/town/cathedral.gltf",
-		"size": Vector3(26.0, 30.0, 48.0),
-		"scene": true,
-		"range": LANDMARK_RANGE,
-	},
-	Part.CASARAO:
-	{
-		"model": "res://art/town/casarao.gltf",
-		"size": Vector3(90.0, 20.0, 25.0),
-		"scene": true,
-		"range": LANDMARK_RANGE,
-	},
 	Part.TENT_A: {"shape": &"tent", "material": &"cloth_ochre", "range": 300.0, "shadow": true},
 	Part.TENT_B: {"shape": &"tent", "material": &"cloth_red", "range": 300.0, "shadow": true},
 	Part.FLAME: {"shape": &"flame", "material": &"flame", "range": 140.0},
@@ -330,7 +301,6 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"shadow": true,
 		"box": Vector3(2.2, 2.2, 0.2)
 	},
-	Part.SIDE_WINDOW: {"painted": &"side_window", "range": PAINTED_RANGE},
 	Part.FLOWER_TUB: {"painted": &"flower_tub", "range": DETAIL_RANGE},
 	Part.BUNTING: {"painted": &"bunting", "range": PAINTED_RANGE},
 	Part.SIDEWALK: {"painted": &"sidewalk", "range": PAINTED_RANGE, "box": WildsPlaceSidewalk.BOX},
@@ -367,6 +337,15 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	{
 		"solid": true,
 	},
+	Part.GLASS_TOWER:
+	{
+		"model": "res://art/glassworks/wall_tower.gltf",
+		"range": FAR_RANGE,
+		"shadow": true,
+		"box": Vector3(7.4, 13.0, 7.4),
+	},
+	Part.GLASS_GATE:
+	{"model": "res://art/glassworks/city_gate.gltf", "range": FAR_RANGE, "shadow": true},
 }
 ## Casas e lojas: ganham massa de longe, colisão do tamanho e o alcance do detalhe.
 const HOUSES: Array[Part] = [
@@ -396,13 +375,11 @@ const HOUSES: Array[Part] = [
 	Part.DOME_TALL_B,
 	Part.DOME_SMALL_A,
 	Part.DOME_SMALL_B,
-	Part.CATHEDRAL,
-	Part.CASARAO,
 ]
 
 
 ## Os dados da peça: daqui ou, as dos bandidos e as das duas cidades, de WildsOutlawParts,
-## WildsHavenParts, WildsAlleyParts e WildsSpireParts.
+## WildsHavenParts, WildsAlleyParts, WildsSpireParts e WildsWaterParts.
 static func spec_of(part: int) -> Dictionary:
 	if WildsHavenParts.has(part):
 		return WildsHavenParts.spec_of(part)
@@ -412,6 +389,9 @@ static func spec_of(part: int) -> Dictionary:
 
 	if WildsSpireParts.has(part):
 		return WildsSpireParts.spec_of(part)
+
+	if WildsWaterParts.has(part):
+		return WildsWaterParts.spec_of(part)
 
 	return SPECS[part] if SPECS.has(part) else WildsOutlawParts.SPECS[part]
 
@@ -427,6 +407,9 @@ static func name_of(part: int) -> String:
 	if WildsSpireParts.has(part):
 		return str(WildsSpireParts.Part.find_key(part))
 
+	if WildsWaterParts.has(part):
+		return str(WildsWaterParts.Part.find_key(part))
+
 	return str(Part.find_key(part) if SPECS.has(part) else WildsOutlawParts.Part.find_key(part))
 
 
@@ -436,7 +419,12 @@ static func is_scene(part: int) -> bool:
 
 
 static func is_house(part: int) -> bool:
-	return HOUSES.has(part) or WildsHavenParts.HOMES.has(part) or WildsSpireParts.HOMES.has(part)
+	return (
+		HOUSES.has(part)
+		or WildsHavenParts.HOMES.has(part)
+		or WildsSpireParts.HOMES.has(part)
+		or WildsWaterParts.HOMES.has(part)
+	)
 
 
 ## Largura, altura e fundo da casa; ZERO para o que não é casa.
@@ -458,7 +446,7 @@ static func near_of(part: int) -> float:
 	return spec_of(part).get("near", 0.0)
 
 
-## Casa ou loja trocada pela massa de longe depois de DETAIL_RANGE (torre e catedral não são).
+## Casa ou loja trocada pela massa de longe depois de DETAIL_RANGE (torre não é).
 static func has_far_mass(part: int) -> bool:
 	return is_house(part) and range_of(part) <= DETAIL_RANGE
 
@@ -468,11 +456,12 @@ static func has_shadow(part: int) -> bool:
 
 
 ## Colisão da peça: caixa (tamanho, centro no espaço da peça) ou (ZERO, ZERO) sem colisão.
-## Casa: o tamanho dela, centrado no corpo; forma simples e COLLIDER: a caixa de tamanho 1.
+## Casa: o tamanho dela, centrado no corpo; forma simples e COLLIDER: a caixa de tamanho 1. A peça
+## com "blocks" recebe as caixas dela como COLLIDER, na planta (WildsVillagePlan).
 static func collider_of(part: int) -> Array[Vector3]:
 	var size: Vector3 = size_of(part)
 
-	if is_scene(part):
+	if is_scene(part) or spec_of(part).has("blocks"):
 		return [Vector3.ZERO, Vector3.ZERO]
 
 	if is_house(part):

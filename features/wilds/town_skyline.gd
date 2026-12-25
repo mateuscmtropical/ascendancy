@@ -201,7 +201,7 @@ func _show(mass: TownMass, corner: Vector2i, kind: String) -> MeshInstance3D:
 	return shown
 
 
-## Cathedral and manor: one of each, so the real model (its own levels of detail) stands far too.
+## Buildings of many meshes: the real model (its own levels of detail) stands far too.
 func _raise_landmarks() -> void:
 	for coords in _placed:
 		for part: int in _placed[coords]:

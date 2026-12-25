@@ -40,44 +40,42 @@ const DOMES: Dictionary[StringName, Variant] = {
 	&"field": WildsPlaceParts.Part.WHEAT,
 	&"tall_tree": WildsPlaceParts.Part.UMBRELLA_PINE,
 	&"has_beds": true,
-	&"has_blank_walls": false,
 	&"shade_tree": WildsPlaceParts.Part.SHADE_TREE,
 	&"fruit_tree": WildsPlaceParts.Part.FRUIT_TREE,
 	&"grove": [],
 }
-## Vila ainda com as casas da vila inicial (leste), até ganhar as dela. Sem marco pintado no chão: o
-## chafariz dela seca e enche (EastwaterWell).
-const PLAIN: Dictionary[StringName, Variant] = {
+## Eastwater (leste), a vila que vive da chuva que guarda: casas caiadas de cone de pedra seca, a
+## Casa da Água no largo e fruteiras. Sem marco pintado no chão: o chafariz dela seca e enche
+## (EastwaterWell).
+const CONES: Dictionary[StringName, Variant] = {
 	&"main":
 	[
-		WildsPlaceParts.Part.HOUSE_PEDRA,
-		WildsPlaceParts.Part.HOUSE_CHALE,
-		WildsPlaceParts.Part.HOUSE_TERREA,
-		WildsPlaceParts.Part.HOUSE_TUDOR,
-		WildsPlaceParts.Part.HOUSE_TERREA_B,
+		WildsWaterParts.Part.TRULLO_PAIR,
+		WildsWaterParts.Part.TRULLO_LONG,
+		WildsWaterParts.Part.TRULLO_TALL,
+		WildsWaterParts.Part.TRULLO_PORCH,
+		WildsWaterParts.Part.TRULLO_THREE,
 	],
 	&"lane":
 	[
-		WildsPlaceParts.Part.HOUSE_TERREA,
-		WildsPlaceParts.Part.HOUSE_PEDRA,
-		WildsPlaceParts.Part.HOUSE_TERREA_B,
+		WildsWaterParts.Part.TRULLO_PORCH,
+		WildsWaterParts.Part.TRULLO_PAIR,
+		WildsWaterParts.Part.TRULLO_LONG,
 	],
 	&"square":
 	{
-		157.0: WildsPlaceParts.Part.TOWER_STONE,
-		20.0: WildsPlaceParts.Part.HOUSE_CHALE,
-		80.0: WildsPlaceParts.Part.HOUSE_TUDOR,
-		118.0: WildsPlaceParts.Part.HOUSE_PEDRA,
-		-31.0: WildsPlaceParts.Part.HOUSE_PEDRA,
-		-66.0: WildsPlaceParts.Part.HOUSE_TERREA,
-		-120.0: WildsPlaceParts.Part.HOUSE_CHALE,
-		-154.0: WildsPlaceParts.Part.HOUSE_TERREA_B,
+		128.0: WildsWaterParts.Part.WATER_HOUSE,
+		80.0: WildsWaterParts.Part.TRULLO_TALL,
+		20.0: WildsWaterParts.Part.TRULLO_THREE,
+		-31.0: WildsWaterParts.Part.TRULLO_LONG,
+		-74.0: WildsWaterParts.Part.TRULLO_PAIR,
+		-115.0: WildsWaterParts.Part.TRULLO_TALL,
+		-153.0: WildsWaterParts.Part.TRULLO_PORCH,
 	},
 	&"gate": WildsPlaceParts.Part.VILLAGE_GATE,
 	&"gate_side": 4.5,
 	&"field": WildsPlaceParts.Part.CROP_ROW,
 	&"has_beds": false,
-	&"has_blank_walls": true,
 	&"grove":
 	[
 		WildsFlora.Kind.BROADLEAF_ROUND,
@@ -87,8 +85,9 @@ const PLAIN: Dictionary[StringName, Variant] = {
 		WildsFlora.Kind.BLOOM_TREE,
 	],
 }
-const BY_PLACE: Dictionary[String, Dictionary] = {"West village": DOMES}
-## Colisão dos marcos que não são caixa: [ponto (de lado, para o fundo da fachada), tamanho].
+const BY_PLACE: Dictionary[String, Dictionary] = {"West village": DOMES, "East village": CONES}
+## Colisão dos marcos que não são caixa: [ponto (de lado, para o fundo da fachada), tamanho]. As
+## peças de Eastwater trazem as delas (WildsWaterParts.BLOCKS).
 const BLOCKS: Dictionary[int, Array] = {
 	WildsPlaceParts.Part.DOME_CHURCH:
 	[
@@ -101,4 +100,4 @@ const BLOCKS: Dictionary[int, Array] = {
 
 
 static func of(place: WildsPlace) -> Dictionary:
-	return BY_PLACE.get(place.name, PLAIN)
+	return BY_PLACE.get(place.name, CONES)

@@ -48,12 +48,14 @@ var road_life: RoadLife
 
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
 var glasshouse: GreatGlasshouse
+var glassworks: Glassworks
 var glasshaven: Glasshaven
 var siege: HavenSiege
 
 ## O elo partido, o moinho e a fazenda no trigal, onde o andar tem o campo dele.
 var westfold: Westfold
 var waysides: Waysides
+var roadsides: Roadsides
 ## As aldeias dos slimes grandes, na mata longe das cidades.
 var almosteads: Almosteads
 ## Anchorfoot e a muralha da Corrente; também só no andar 1.
@@ -335,8 +337,10 @@ func _open_westfold(floor_index: int) -> void:
 	add_child(OathRow.new(streamer.terrain.height_at, day_night, player))
 	waysides = Waysides.new(streamer.terrain.height_at, day_night, player)
 	add_child(waysides)
-	add_child(Roadsides.new(streamer.terrain.height_at, day_night, player))
+	roadsides = Roadsides.new(streamer.terrain.height_at, day_night, player)
+	add_child(roadsides)
 	pens.append_array(waysides.beast_pens(ground_at))
+	pens.append_array(roadsides.beast_pens(ground_at))
 	almosteads = Almosteads.new(streamer.terrain.height_at, day_night, player)
 	add_child(almosteads)
 	pens.append_array(almosteads.beast_pens(ground_at))
@@ -352,6 +356,8 @@ func _open_glasshaven() -> void:
 		add_child(glasshaven)
 		glasshouse = GreatGlasshouse.new(place, day_night, player)
 		add_child(glasshouse)
+		glassworks = Glassworks.new(place, day_night, player)
+		add_child(glassworks)
 		siege = HavenSiege.new(
 			glasshaven.position,
 			streamer.terrain.height_at,

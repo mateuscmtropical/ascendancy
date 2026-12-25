@@ -205,24 +205,6 @@ const FORMS: Dictionary[StringName, Array] = {
 			Vector3(0.0, 0.0, 2.0)
 		],
 	],
-	&"side_window":
-	[
-		[Form.BOX, Vector3(1.16, 1.36, 0.12), Vector3(0.0, 1.8, 0.0), LINEN],
-		[Form.BOX, Vector3(0.96, 1.16, 0.14), Vector3(0.0, 1.8, 0.0), GLASS],
-		[Form.BOX, Vector3(0.06, 1.16, 0.18), Vector3(0.0, 1.8, 0.0), LINEN],
-		[Form.BOX, Vector3(0.96, 0.06, 0.18), Vector3(0.0, 1.95, 0.0), LINEN],
-		[Form.BOX, Vector3(1.4, 0.12, 0.3), Vector3(0.0, 2.54, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(0.5, 1.3, 0.16), Vector3(-0.86, 1.8, 0.0), SHUTTER],
-		[Form.BOX, Vector3(0.5, 1.3, 0.16), Vector3(0.86, 1.8, 0.0), SHUTTER],
-		[Form.BOX, Vector3(1.3, 0.24, 0.34), Vector3(0.0, 1.0, 0.14), WOOD],
-		[Form.BALL, Vector3(0.74, 0.34, 0.36), Vector3(-0.3, 1.14, 0.15), DARK_LEAF],
-		[Form.BALL, Vector3(0.74, 0.3, 0.36), Vector3(0.32, 1.14, 0.16), LEAF],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.5, 1.27, 0.15), FLOWER],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.26, 1.32, 0.27), LINEN],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.02, 1.27, 0.15), PALE_FLOWER],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(0.24, 1.32, 0.27), FLOWER],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(0.48, 1.27, 0.15), LINEN],
-	],
 	&"scarecrow":
 	[
 		[Form.BOX, Vector3(0.1, 2.0, 0.1), Vector3(0.0, 1.0, 0.0), DARK_WOOD],
