@@ -7,7 +7,10 @@ extends Node3D
 ## Arguments after --: --out=<sheet.png> --keys="0.5:+move_forward 1.2:+attack_punch ..." (+ holds,
 ## - lets go, * taps) --from=<s> --until=<s> [--step=0.05] [--columns=8] [--view=side|three|back|
 ## front] [--right=<item>] [--off=<item>] [--unarmed] [--grip=2] [--foe=<m>] (a creature that only
-## stands there, that far ahead) [--lock] (on that creature).
+## stands there, that far ahead) [--lock] (on that creature)
+## [--foe-kind=<name of CreatureFight.SPECIES_BY_NAME>]
+## [--fight] [--seed=<n>] (it fights him and is the one
+## filmed).
 ## Run with --fixed-fps 60 --resolution 420x420.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -26,12 +29,15 @@ const GROUND_STRETCH: float = 8.0
 const STRIPE_COUNT: int = 160
 const STRIPE_SIZE: Vector3 = Vector3(40.0, 0.004, 0.05)
 const STRIPE_COLOR: Color = Color(0.486, 0.494, 0.596)
+const SPECIES: Dictionary = preload("res://tests/shots/creature_fight.gd").SPECIES_BY_NAME
 const FEET: Array[StringName] = [&"foot_l", &"foot_r"]
 
 var _arguments: Dictionary[String, String] = {}
 var _keys: Array[Array] = []
 var _pictures: Array[Image] = []
 var _seconds: float = -INF
+## Who the camera follows: the hero, or the foe that fights him (--fight).
+var _watched: Node3D
 var _view: Camera3D = Camera3D.new()
 var _stamp: Label = Label.new()
 
@@ -63,14 +69,15 @@ func _ready() -> void:
 		func(move: UnarmedFighter.Move) -> void: _say("blow " + UnarmedFighter.Move.keys()[move])
 	)
 	_fighter.strike_reached.connect(func(_move: int) -> void: _say("strike"))
+	_watched = _player
 	_get_ready.call_deferred()
 
 
 func _process(delta: float) -> void:
 	_view.global_position = (
-		_player.global_position + VIEW_OFFSETS[_arguments.get("--view", "side")]
+		_watched.global_position + VIEW_OFFSETS[_arguments.get("--view", "side")]
 	)
-	_view.look_at(_player.global_position + Vector3.UP * LOOK_HEIGHT)
+	_view.look_at(_watched.global_position + Vector3.UP * LOOK_HEIGHT)
 	_seconds += delta
 
 	while not _keys.is_empty() and _seconds >= _keys[0][0]:
@@ -190,12 +197,18 @@ func _paste() -> void:
 func _stand_a_foe(ahead: float) -> void:
 	var foe: Creature = Creature.new()
 
-	foe.species = Creature.Species.GOBLIN
+	foe.species = SPECIES[_arguments.get("--foe-kind", "goblin")]
+	foe.home = _player.global_position + Vector3.FORWARD * ahead
 	foe.position = _player.global_position + Vector3.FORWARD * ahead
 	foe.group = [foe]
+	foe.seed_random(_arguments.get("--seed", "1").to_int())
 	foe.ground = func(_x: float, _z: float) -> float: return 0.0
 	add_child(foe)
 	foe.look_at(_player.global_position, Vector3.UP, true)
+
+	if _arguments.has("--fight"):
+		foe.prey = _player
+		_watched = foe
 
 	if _arguments.has("--lock"):
 		_player.get_node(^"TargetLock").call(
@@ -204,6 +217,9 @@ func _stand_a_foe(ahead: float) -> void:
 
 
 func _blow_name() -> String:
+	if _watched is Creature:
+		return (_watched as Creature)._artist.current()
+
 	return UnarmedFighter.Move.keys()[_fighter.current_move()] if _fighter.is_attacking() else ""
 
 

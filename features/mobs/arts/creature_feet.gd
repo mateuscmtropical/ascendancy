@@ -1,0 +1,60 @@
+class_name CreatureFeet
+extends RefCounted
+## Os pés do bicho de duas pernas (bandido, líder, armadura viva, espantalho, goblin) presos no chão
+## enquanto ele golpeia: o avanço do golpe vira passo em vez de corpo deslizando, como no herói
+## (Footwork). Fora do golpe as pernas são do clipe de andar. No salto ou no giro do corpo inteiro
+## (ArtBody) os pés saem com ele.
+
+## O corpo inteiro acima disto (m) está no ar.
+const AIRBORNE: float = 0.04
+const VELOCITY_FOLLOW: float = 20.0
+
+var _creature: Creature
+var _feet: Footwork
+var _last_position: Vector3
+var _velocity: Vector3 = Vector3.ZERO
+
+
+func _init(creature: Creature) -> void:
+	var skeletons: Array[Node] = creature._body.find_children("*", "Skeleton3D", true, false)
+
+	_creature = creature
+
+	if skeletons.is_empty() or not Footwork.fits(skeletons[0]):
+		return
+
+	_feet = Footwork.new()
+	_feet.name = "Footwork"
+	_feet.follows_lifted = true
+	skeletons[0].add_child(_feet)
+	skeletons[0].move_child(_feet, 0)
+
+
+## O golpe começou: os pés ficam onde estão.
+func plant() -> void:
+	_last_position = _creature.global_position
+	_velocity = Vector3.ZERO
+
+
+## A cada passo do golpe, depois de o corpo andar.
+func follow(delta: float) -> void:
+	var lift: Node3D = _creature._body._lift
+	var travelled: Vector3 = _creature.global_position - _last_position
+
+	if _feet == null or delta <= 0.0:
+		return
+
+	_velocity = _velocity.lerp(travelled / delta, 1.0 - exp(-VELOCITY_FOLLOW * delta))
+	_last_position = _creature.global_position
+	_feet.velocity = Vector3(_velocity.x, 0.0, _velocity.z)
+	_feet.is_spinning = absf(lift.rotation.y) > 0.0
+
+	if lift.position.y > AIRBORNE:
+		_feet.release()
+	else:
+		_feet.hold()
+
+
+func release() -> void:
+	if _feet != null:
+		_feet.release()
