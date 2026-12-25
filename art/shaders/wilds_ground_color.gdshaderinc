@@ -531,9 +531,13 @@ vec3 wilds_ground_albedo(
 	float steepness = 1.0 - smoothstep(
 		rock_slope_full, rock_slope_start, lie + (mid_mottle - 0.5) * 0.12 + (fine - 0.5) * 0.03
 	);
-	float turf = (detail.r - turf_mean) * turf_strength * turf_fade;
+	// Onde há capim de longe de verdade (far_grass.gdshader, shown_from_to) o chão é liso como a cor que
+	// a lâmina copia dele: com o capim pintado por baixo, os vãos entre elas eram riscos escuros.
+	float under_blades = smoothstep(20.0, 40.0, camera_distance) * (1.0 - smoothstep(140.0, 190.0, camera_distance));
+	float turf = (detail.r - turf_mean) * turf_strength * turf_fade * (1.0 - under_blades);
+	float grain = mix(fine, 0.5, under_blades);
 	vec3 biome_color = mix(sunlit_biome(ground_color.rgb), pow(ground_color.rgb, vec3(2.2)), ground_color.a);
-	vec3 variation = painterly_variation(macro_primary, macro_secondary, mid_mottle, fine);
+	vec3 variation = painterly_variation(macro_primary, macro_secondary, mid_mottle, grain);
 	vec3 meadow = biome_color * variation;
 
 	meadow *= (1.0 + turf * 1.4) * mix(vec3(1.0), vec3(1.2, 1.06, 0.7), max(turf, 0.0));
@@ -543,10 +547,10 @@ vec3 wilds_ground_albedo(
 		vec2 across_axis = vec2(-wind_axis.y, wind_axis.x);
 		vec2 streak_warp = vec2(mid_mottle - 0.5, macro_secondary - 0.5) * 0.18;
 		vec2 streak_uv = vec2(dot(world_xz, wind_axis) * 0.08, dot(world_xz, across_axis) * 0.34) + streak_warp;
-		float streak = texture(detail_noise, streak_uv).r;
-		float streak_detail = 1.0 - smoothstep(180.0, 480.0, camera_distance);
+		float streak = mix(texture(detail_noise, streak_uv).r, 0.5, under_blades);
+		float streak_detail = (1.0 - smoothstep(180.0, 480.0, camera_distance)) * (1.0 - under_blades);
 		vec3 distant_grass = far_grass_color(
-			biome_color, variation, streak, fine, macro_primary, streak_detail
+			biome_color, variation, streak, grain, macro_primary, streak_detail
 		);
 
 		meadow = mix(meadow, distant_grass, far_grass_fade * far_grass_strength);
