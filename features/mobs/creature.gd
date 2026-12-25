@@ -27,11 +27,14 @@ enum Species {
 	BANDIT_CHIEF,
 	SHELLTICK,
 	LOCKJAW,
+	GLOAMWING,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME, ERRAND }
 
 ## Quem rodeia em bando; os outros vão direto.
-const PACK_HUNTERS: Array[Species] = [Species.WOLF, Species.BANDIT, Species.LIVING_ARMOR]
+const PACK_HUNTERS: Array[Species] = [
+	Species.WOLF, Species.BANDIT, Species.LIVING_ARMOR, Species.GLOAMWING
+]
 ## Viu o jogador: vira para ele e se assusta por isto antes de sair correndo (no Zelda o "!", no
 ## Elden Ring o inimigo se vira e saca): o tempo de escolher entre bater primeiro ou fugir.
 const NOTICE_SECONDS: float = 0.6

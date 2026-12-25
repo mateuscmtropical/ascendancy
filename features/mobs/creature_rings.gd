@@ -1,8 +1,7 @@
 class_name CreatureRings
 extends Node3D
 ## Onde moram os bichos de luta do primeiro andar (o resto do mapa, CreatureWildSites): anéis em
-## volta da vila, medidos da borda dela
-## (WildsClearing.distance_to_footprint), do javali perto das lavouras ao goblin 2 no fim (bandos
+## volta da vila (WildsClearing.distance_to_footprint), do javali ao goblin 2 no fim (bandos
 ## de slime sem o slime grande, que mora longe das cidades; goblins comuns e bandidos ficam entre
 ## os lobos e os acampamentos de goblin 2). Cada lugar guarda um bando: nasce quando o jogador
 ## chega a WAKE_DISTANCE, some quando passa de SLEEP_DISTANCE e, morto inteiro, só volta
@@ -92,6 +91,7 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.LINKMITE: Vector2i(3, 4),
 	Creature.Species.SHELLTICK: Vector2i(2, 3),
 	Creature.Species.LOCKJAW: Vector2i(1, 1),
+	Creature.Species.GLOAMWING: Vector2i(3, 4),
 	Creature.Species.BANDIT_CHIEF: Vector2i(1, 1),
 }
 ## Líder mais forte que acompanha o bando de um lugar com has_leader.
