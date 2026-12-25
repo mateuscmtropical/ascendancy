@@ -119,6 +119,11 @@ func land(fall_speed: float) -> void:
 	_dip_velocity += LAND_DIP_KICK * clampf(impact, 0.0, 1.0)
 
 
+## Os joelhos seguram a parada de uma corrida: afundam share de um pouso cheio.
+func brake(share: float) -> void:
+	_dip_velocity += LAND_DIP_KICK * share
+
+
 func reset() -> void:
 	lean = Vector2.ZERO
 	stretch = 0.0

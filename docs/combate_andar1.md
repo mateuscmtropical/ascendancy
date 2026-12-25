@@ -36,6 +36,14 @@ escudo erguido 0, mas segurar um golpe custa metade do dano que o escudo segurou
 Escudo: só de frente (cone de 120°), corta 80% do dano; o resto passa. Sem estamina para pagar, o
 escudo cede e o golpe passa inteiro.
 
+Defesa na hora (`features/player/timely_defence.gd`, 24/12, sem botão novo; números do Claude): o escudo
+erguido até 0,2 s antes do golpe segura tudo, devolve 20 de estamina e desequilibra quem bateu (o chefe
+perde 30% da postura, o bicho cambaleia); erguido de novo em menos de 0,7 s, a janela cai para 0,08 s. A
+rolada começada até 0,24 s antes devolve 20 de estamina e freia o mundo por um piscar. Depois de qualquer
+uma, o golpe do herói dói 35% mais por 1,8 s. Antes de cada golpe de chefe a arma brilha (0,42 s):
+**dourado** se apara, **vermelho** pega em volta inteira e só se rola. Chefe de postura quebrada apanha 40%
+a mais. Referências: aparar e contragolpe de Elden Ring, defletir de Sekiro, a esquiva de Bayonetta.
+
 Custos de mana (pagos ao abrir a carga): bola de fogo 25; corte 35; explosão 100 (precisa da barra
 cheia: é o golpe final).
 
@@ -118,6 +126,87 @@ mordida do lobo 24 → 46 (dois lobos contra a espada sem escudo tinham de custa
 (era 170) e porrete 36 (era 30), e flecha 15 → 20 (o acampamento duplo vencia na magia graças à regeneração).
 O corte do bandido subiu de 26 para 34: três bandidos contra escudo custavam 31%, raspando no mínimo da faixa
 (30–80%); com 34 custam 40%.
+
+## Golpes que variam e se ligam (2026-12-24, ordem do dono)
+
+"Ataques de mobs e chefes dinâmicos e rápidos, no estilo de Genshin Impact, Devil May Cry e Elden Ring, com
+bastante variação de ataque e um ligando no outro." O desenho abaixo é do Claude.
+
+Antes, cada bicho tinha um golpe só (e uma versão lenta dele). Agora cada espécie tem um livro de golpes em
+`features/mobs/arts/` (o formato está em `art_book.gd`), e quem luta por ela é o `CreatureArtist`:
+
+- **escolhe** pela distância, pelo peso e pelo que o herói faz; nunca o mesmo golpe duas vezes seguidas. Quem
+  está nas costas atrai o giro, quem segura o escudo atrai o golpe que quebra a guarda, quem foge ou cura atrai
+  o que persegue;
+- **liga** o golpe seguinte direto do acerto, sem voltar à guarda;
+- **varia o ritmo** (±10%, e às vezes a arma fica um instante presa no alto), para não se decorar o tempo;
+- para de virar 0,16 s antes do acerto: sair de lado na hora certa sempre funciona;
+- **em bando**, um por vez (`PackHunt`): os outros rodeiam, ameaçam e entram 0,25 a 0,8 s depois do fim da
+  cadeia do primeiro.
+
+| Bicho | Golpes | Cadeia mais longa |
+|---|---|---|
+| Lobo, javali | 7 | 3 |
+| Goblin / esfarrapado / arqueiro | 9 / 6 / 6 | 3 / 4 / 3 |
+| Slime / slime grande | 5 / 11 | 3 / 4 |
+| Bandido / chefe do bando | 10 / 8 | 3 / 4 |
+| Armadura viva / assassina / besta / maga | 7 / 6 / 5 / 5 | 3 / 4 / 3 / 3 |
+| Debulhador | 7 | 4 |
+| Linkmite (e a rolagem) / Shelltick (e o salto que gruda) | 5 / 5 | 3 |
+
+Como são mais golpes por minuto, cada um tira menos (`power`, a parte da força da espécie que o livro usa), até
+as lutas voltarem às metas de `test_creature_balance`. As poses de lobo, javali, goblin e slime são assadas por
+`tools_src/bake_creature_arts.gd` em `art/creatures/arts/`: mexeu em `SmallClips` ou nas poses dos chefes de
+mesmo esqueleto, asse de novo (`test_creature_arts` acusa). Prancha de todos os golpes de um bicho:
+`tests/shots/creature_arts.tscn -- --species=wolf --out=x.png`.
+
+**O slime grande não é um slime que cresceu** (24/12, pedido do dono: "ele fica só pulando indo pra frente, igual
+um slime normal"). Era verdade: a corrida que veio no modelo é um pulo de pés juntos. Agora o corpo é dele
+(`SlimeClips`): anda pesado, com o peso caindo num pé de cada vez; com pressa, finca os braços de lodo no chão à
+frente e se puxa por eles; rodeando, vai de braços abertos. E cinco golpes são só dele: a varrida de braço
+esticado, os dois punhos, o moinho de quatro batidas, a poça (derrete, escorrega até 8 m e sobe com os dois
+braços) e o naco da barriga que ele joga, com o anel no chão. O Mire, da mesma família, anda igual.
+
+**Bicho caça bicho** (`CreatureFeud`, pedido do dono): o slime grande que passeia sente um lobo ou um javali a até
+26 m e vai atrás; a presa e o bando dela brigam de volta. Vencida, ele recobra 35% da vida e fica farto por 45 a
+110 s. Quem apanha do herói larga a briga e se vira para ele. O que um bicho mata não dá experiência nem saque.
+Quem caça quem está em `QUARRY_BY_SPECIES`.
+
+**O arqueiro goblin** tem arco, aljava e flecha de verdade (`GoblinBow`, `ArcheryKit`; antes segurava a cimitarra e
+o escudo) e atira de quatro jeitos: o tiro mirado, o rápido, o leque de três e o tiro no salto para trás; encurralado,
+fura com a flecha na mão ou bate com o arco.
+
+**Riscos no ar** (`BlowRibbons`): a arma, as garras, a cauda, as presas, o pé ou o braço de lodo deixam um risco
+claro de 0,14 s antes do acerto a 0,1 s depois, na cor de cada chefe, para o olho achar de onde o golpe veio.
+
+**Armas de prêmio**: cada chefe deixa uma arma com modelo próprio, com a cara de quem a usava
+(`tools_src/build_prize_weapons.py`); as pegadas e a ponta são as da arma da loja do mesmo tipo.
+
+## O herói golpeia com o corpo todo (2026-12-25, ordem do dono)
+
+Exemplo do dono: combos de espada do Genshin Impact, vistos quadro a quadro, com o Genshin e o Zelda
+Breath of the Wild para a movimentação. Só o ritmo e a ideia, nada copiado.
+
+- **O golpe leva o corpo** (`BlowTravel`): com uma direção apertada o corpo segue no golpe, na
+  velocidade pedida até o acerto e perdendo-a até o seguinte poder sair; para a 1,25 m do inimigo.
+  Solto o ataque, as pernas voltam ao passo. Parado e sem trava, o golpe fica no lugar.
+- **Pés no chão** (`Footwork`): cada pé fica onde pisou no mundo e dá o próprio passo quando a pose o
+  deixa para trás; vale para toda arma e pegada, na freada e no giro parado. O quadril afunda no
+  passo comprido.
+- **Ritmo** (`ComboRhythm.LINK_SHARE`): o golpe já pedido sai na metade da pose segurada. No
+  exemplo um corte segue o outro em 0,27 a 0,4 s; o nosso levava uns 0,65 s.
+- O combo fica no chão e de frente (o dono: "não precisa pular no combo"): do exemplo vale a
+  qualidade técnica (ritmo, peso, ligação), não os movimentos.
+- **Ramos sem botão novo**: apertar depois de uma pausa (0,35 s) pula para o último golpe, girando;
+  a rolada não perde o combo; o golpe depois de uma defesa na hora sai girando; travado, direção
+  para trás golpeia e recua, para o lado corta rodeando.
+- **Travado, anda de frente para o alvo** (`StrideTurn`): o quadril vai no rumo do passo e o peito
+  fica no alvo; para trás, o passo roda ao contrário. Na disparada corre de frente para onde vai.
+- Arco da lâmina mais largo e que dura 0,22 s; poeira no passo da corrida, na terra e na grama.
+
+O alcance e o instante do acerto de cada golpe são os de antes; o golpe emendado leva 88% da força
+(`ComboRhythm.LINKED_FORCE`), para o combo mais rápido não encurtar as lutas. Números do Claude, o dono não
+os escolheu.
 
 ## Atordoamento (2026-12-07, pedido do dono)
 Bicho pequeno e fraco que apanha (golpe que não foi segurado no escudo) perde o ataque que armava e fica parado
