@@ -124,11 +124,11 @@ static func _color_of(source: Material, plain: Color) -> Color:
 	if source == WildsPaintedMesh.material():
 		return Color.WHITE
 
+	if WildsPlaceModels.FAR_COLOR_BY_MATERIAL.has(WildsPlaceModels.far_name_of(source)):
+		return WildsPlaceModels.FAR_COLOR_BY_MATERIAL[WildsPlaceModels.far_name_of(source)]
+
 	if material == null or material.vertex_color_use_as_albedo:
 		return plain if material == null else Color.WHITE
-
-	if WildsPlaceModels.FAR_COLOR_BY_MATERIAL.has(StringName(material.resource_name)):
-		return WildsPlaceModels.FAR_COLOR_BY_MATERIAL[StringName(material.resource_name)]
 
 	image = material.albedo_texture.get_image() if material.albedo_texture != null else null
 

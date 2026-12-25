@@ -268,7 +268,11 @@ func test_the_far_mass_keeps_windows_to_light_at_night() -> void:
 			else:
 				walls += 1
 
-		assert_gt(draws.size(), 1, "panes of their own: %s" % WildsPlaceParts.Part.find_key(part))
+		# A casa baixa de Glasshaven não tem andar com altura de janela na massa.
+		if part == WildsHavenParts.Part.COTTAGE:
+			continue
+
+		assert_gt(draws.size(), 1, "panes of their own: %d" % part)
 		assert_gt(walls, 0, "walls never glow")
 
 

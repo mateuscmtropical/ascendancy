@@ -104,7 +104,7 @@ static func close_meshes_of(part: int) -> Array:
 static func _add_far_surfaces(painted: WildsPaintedMesh, mesh: Mesh, placed: Transform3D) -> void:
 	for surface in mesh.get_surface_count():
 		var material: Material = mesh.surface_get_material(surface)
-		var material_name: StringName = &"" if material == null else material.resource_name
+		var material_name: StringName = far_name_of(material)
 		@warning_ignore("integer_division")
 		var triangles: int = mesh.surface_get_array_index_len(surface) / 3
 		var is_small_wood: bool = material_name == &"M_TownWood" and triangles > FAR_WOOD_TRIANGLES
@@ -117,6 +117,17 @@ static func _add_far_surfaces(painted: WildsPaintedMesh, mesh: Mesh, placed: Tra
 				painted.add_panes(arrays, placed, tint)
 			else:
 				painted.add_surface(arrays, placed, tint)
+
+
+## O nome com que o material do modelo está em FAR_COLOR_BY_MATERIAL: o vidro que a importação
+## trocou pelo que acende à noite (WindowGlass) perdeu o dele.
+static func far_name_of(material: Material) -> StringName:
+	var swapped: Variant = WindowGlass.NIGHT_MATERIAL_BY_NAME.find_key(material)
+
+	if swapped != null:
+		return StringName(swapped)
+
+	return &"" if material == null else StringName(material.resource_name)
 
 
 ## O modelo inteiro de um prédio único (WildsPlaceParts.is_scene).
