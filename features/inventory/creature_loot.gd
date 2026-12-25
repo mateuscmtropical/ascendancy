@@ -25,6 +25,7 @@ const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.SHELLTICK: &"hide",
 	Creature.Species.LOCKJAW: &"health_potion",
 	Creature.Species.GLOAMWING: &"mana_crystal",
+	Creature.Species.BRINEBELL: &"mana_crystal",
 	Creature.Species.BANDIT_CHIEF: &"machado",
 }
 ## O material que o fogo já entrega cozido.
