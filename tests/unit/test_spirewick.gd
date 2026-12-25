@@ -189,3 +189,29 @@ func test_the_people_work_inside_the_walls_and_wake_near_the_hero() -> void:
 		var away: float = Vector2(person.position.x, person.position.z).distance_to(_place.center)
 
 		assert_lt(away, 226.0)
+
+
+func test_the_wolves_answer_the_evening_bell() -> void:
+	var strokes: Array[int] = []
+	var vespers: SpireVespers = SpireVespers.new(
+		null,
+		_hero,
+		func(count: int) -> float:
+			strokes.append(count)
+			return 0.0
+	)
+
+	add_child_autofree(vespers)
+	watch_signals(vespers)
+	vespers.pass_to(0.2)
+	vespers.pass_to(0.7)
+	assert_eq(strokes.size(), 0, "a jump of the clock tolls nothing")
+	vespers.pass_to(0.749)
+	vespers.pass_to(0.751)
+	assert_eq(strokes, [SpireVespers.STROKES] as Array[int])
+	await wait_for_signal(vespers.answered, 20.0)
+	assert_signal_emitted(vespers, "answered")
+	_hero.global_position = Vector3(900.0, 0.0, 0.0)
+	vespers.pass_to(0.53)
+	vespers.pass_to(0.545)
+	assert_eq(strokes.size(), 1, "nobody near: no bell")

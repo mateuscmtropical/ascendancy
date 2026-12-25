@@ -360,6 +360,7 @@ func _perform(delta: float) -> void:
 	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
 
 	_steps.advance(self, _boss_body(), _move, _clock, _tempo.step, _distance_to_prey())
+	_boss_body().tread(delta, until_strike)
 
 	if until_strike > _info.get("commit", COMMIT_SECONDS) and until_strike < INF:
 		_track(delta)

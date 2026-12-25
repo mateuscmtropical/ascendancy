@@ -227,3 +227,7 @@ Fora de luta a corrida não gasta estamina (pedido do dono): só gasta com um bi
 golpe recebido nos últimos 5 s (`PlayerCombat.FIGHT_HOLD_SECONDS`). Dentro dos muros da vila ninguém luta: a
 espada volta à bainha, golpes e magias não saem, nenhum golpe fere e os bichos desistem (`PlayerCombat.town`).
 
+Os bichos de duas pernas (bandido, líder, armadura viva, espantalho, goblins e o slime grande) usam
+os mesmos pés do herói enquanto golpeiam (`features/mobs/arts/creature_feet.gd`): o avanço do golpe
+vira passo, e nos 0,13 s antes do acerto os dois pés vão juntos para a posição do clipe, para o golpe
+cair com o peso na perna da frente. Dano, alcance e tempo não mudaram.

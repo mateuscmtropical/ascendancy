@@ -5,6 +5,7 @@ The leaves are instances of one clump (`crown_clump`), at the spots this file wr
 The link itself is art/anchorfoot/link.gltf: features/town/holdfast_tree.gd stands it where LINK_* say."""
 
 import math
+import random
 
 import numpy as np
 
@@ -200,6 +201,26 @@ def pad(mesh: Mesh, at, size: float) -> list:
     return clumps
 
 
+def carry(mesh: Mesh, tip, size: float, number: int) -> None:
+    """What holds a pad up: boughs that fork, no two alike, and end up inside the leaves."""
+    count = 5 if mesh.detail else 3
+    chance = random.Random(number * 31 + int(size * 10))
+
+    for branch in range(count):
+        way = math.tau * branch / count + number + chance.uniform(-0.4, 0.4)
+        long = size * chance.uniform(0.5, 0.72)
+        rise = size * chance.uniform(0.26, 0.36)
+        out = np.array([math.cos(way), math.sin(way), 0.0])
+        bend = np.array([-out[1], out[0], 0.0]) * long * chance.uniform(-0.22, 0.22)
+        fork = tip + out * long * 0.55 + bend + UP * rise * 0.3
+        wood.bough(mesh, [(*(tip - UP * 0.3), 0.6), (*(tip + out * long * 0.25 + bend * 0.7), 0.46), (*fork, 0.32), (*(tip + out * long + UP * rise), 0.1)], 7, 1.3, 0.3, branch)
+
+        if mesh.detail:
+            turn = way + chance.choice([-1.0, 1.0]) * chance.uniform(0.55, 0.95)
+            side = np.array([math.cos(turn), math.sin(turn), 0.0])
+            wood.bough(mesh, [(*fork, 0.26), (*(fork + side * long * 0.28 + UP * rise * 0.3), 0.18), (*(fork + side * long * 0.55 + UP * rise * 0.8), 0.07)], 6, 1.3, 0.3, branch + 9)
+
+
 def boughs(mesh: Mesh) -> list:
     clumps = []
 
@@ -218,11 +239,7 @@ def boughs(mesh: Mesh) -> list:
                 middle = spot[:3] + aside * size * 0.6 + away * size * 0.35 + UP * size * 0.22
                 wood.bough(mesh, [(*spot[:3], spot[3] * 0.62), (*middle, spot[3] * 0.45), (*tip, spot[3] * 0.2)], 10, 1.1, 0.6, number + 5)
 
-            for twig in range(7 if mesh.detail else 4):  # what carries the rim
-                way = math.tau * twig / (7 if mesh.detail else 4) + number
-                out = np.array([math.cos(way), math.sin(way), 0.0])
-                wood.bough(mesh, [(*tip, 0.55), (*(tip + out * size * 0.45 + UP * size * 0.06), 0.36), (*(tip + out * size * 0.95 + UP * size * 0.1), 0.1)], 7, 1.3, 0.3, twig)
-
+            carry(mesh, tip, size, number)
             clumps += pad(mesh, tip, size)
 
         for _ in range(9 if mesh.detail else 3):  # roots that hang from the bough and never reached the ground
@@ -250,8 +267,8 @@ def tree(mesh: Mesh) -> dict:
 def _cards(mesh: Mesh, count: int, size: float) -> None:
     """Leaf cards round a ball of radius 1, lit as the ball is."""
     for number in range(count):
-        # Even over the ball, fewer underneath.
-        high = 1.0 - 1.72 * (number + 0.5) / count
+        # Even over the ball, the under side too: it is what who stands below sees.
+        high = 1.0 - 1.96 * (number + 0.5) / count
         way = number * 2.39996
         flat = math.sqrt(max(1.0 - high * high, 0.0))
         out = np.array([math.cos(way) * flat, math.sin(way) * flat, high])
@@ -267,9 +284,9 @@ def _cards(mesh: Mesh, count: int, size: float) -> None:
 
 
 def crown_clump(mesh: Mesh) -> dict:
-    rings = [(math.cos(tilt) * 0.62, math.sin(tilt) * 0.5) for tilt in np.linspace(-1.45, 1.5, 7 if mesh.detail else 4)]
+    rings = [(math.cos(tilt) * 0.56, math.sin(tilt) * 0.45) for tilt in np.linspace(-1.45, 1.5, 7 if mesh.detail else 4)]
     mesh.lathe("core", (0, 0, 0), [(max(radius, 0.0), z) for radius, z in rings], 11 if mesh.detail else 7, np.ones(3) * 0.42)
-    _cards(mesh, 110 if mesh.detail else 28, 0.38 if mesh.detail else 0.58)
+    _cards(mesh, 132 if mesh.detail else 32, 0.38 if mesh.detail else 0.58)
 
     return {}
 

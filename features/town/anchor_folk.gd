@@ -38,6 +38,22 @@ const AT_WORK: Array[Dictionary] = [
 		"to": Vector2(-6.0, 126.0),
 		"idle": &"ual2/Walk_Carry",
 	},
+	# Quem vende nas bancas da praça e da feira de baixo, e quem compra.
+	{
+		"body": WOMAN,
+		"at": Vector2(-11.4, 23.6),
+		"to": Vector2(-8.0, 23.6),
+		"idle": &"ual2/Idle_FoldArms"
+	},
+	{"body": MAN, "at": Vector2(12.8, 25.4), "to": Vector2(10.0, 25.4), "idle": &"ual1/Idle"},
+	{"body": MAN, "at": Vector2(-17.5, 112.5), "to": Vector2(-15.0, 112.5), "turn": 0},
+	{"body": WOMAN, "at": Vector2(-15.2, 112.4), "to": Vector2(-17.5, 112.5), "turn": 1},
+	{
+		"body": WOMAN,
+		"at": Vector2(-17.5, 107.5),
+		"to": Vector2(-15.0, 107.5),
+		"idle": &"ual2/Idle_FoldArms"
+	},
 ]
 const ROUNDS: Array[Array] = [
 	[Vector2(3.0, 24.0), Vector2(-9.0, 17.0), Vector2(-26.0, 16.0), Vector2(-34.0, 22.0)],
