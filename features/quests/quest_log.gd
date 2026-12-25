@@ -3,6 +3,8 @@ extends Node
 ## O caderno de missões do jogador: o estado de cada missão de QuestCatalog e quantos bichos já
 ## caíram. Creature._die chama count_kill (pelo grupo) quando o jogador derruba um bicho; quem pede
 ## (QuestGiver) aceita e recebe pela QuestDialog; o rastreador (QuestTracker) segue changed.
+## Aberto (open_book), ele começa de onde a última sessão parou e se guarda a cada mudança
+## (QuestLedger); sem abrir, nada vai para o disco (testes, filmes, medições).
 
 signal changed(quest: QuestCatalog.Quest)
 
@@ -15,10 +17,36 @@ var _progress: Dictionary[QuestCatalog.Quest, int] = {}
 ## As missões de fazer: quantas vezes já se fez o que cada uma pede (achieve).
 var _deeds: Dictionary[QuestCatalog.Quest, int] = {}
 var _bag: Inventory
+var _is_kept: bool = false
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
+
+
+## Põe no caderno o que ficou guardado e passa a guardar. O que se fez no mundo é contado de novo a
+## cada sessão por quem o lembra (achieve), antes ou depois disto: vale o maior dos dois, nunca a
+## soma.
+func open_book() -> void:
+	var book: Dictionary[QuestCatalog.Quest, QuestLedger.Entry] = QuestLedger.read()
+
+	if _is_kept:
+		return
+
+	for quest in book:
+		_state[quest] = book[quest].state
+		_progress[quest] = mini(book[quest].progress, int(QuestCatalog.QUESTS[quest]["count"]))
+
+	for quest in running():
+		_count_deeds(quest)
+		_count_gathered(quest)
+
+	for quest in book:
+		changed.emit(quest)
+
+	_is_kept = true
+	changed.connect(_keep.unbind(1))
+	_keep()
 
 
 func state_of(quest: QuestCatalog.Quest) -> State:
@@ -47,19 +75,16 @@ func accept(quest: QuestCatalog.Quest) -> void:
 	changed.emit(quest)
 
 	_count_gathered(quest)
-
-	for deed: int in _deeds.get(quest, 0):
-		if state_of(quest) == State.ACTIVE:
-			_advance(quest)
+	_count_deeds(quest)
 
 
 ## O que a missão pede foi feito no mundo (acender o Pavio, um farol), aceita ou não: quem fez antes
 ## de pedirem volta com ela pronta.
 func achieve(quest: QuestCatalog.Quest) -> void:
-	if state_of(quest) == State.ACTIVE:
-		_advance(quest)
-
 	_deeds[quest] = _deeds.get(quest, 0) + 1
+
+	if state_of(quest) == State.ACTIVE:
+		_count_deeds(quest)
 
 
 ## Um bicho da espécie caiu pelas mãos do jogador: conta para toda missão aceita que o pede. fallen
@@ -120,12 +145,32 @@ func turn_in(quest: QuestCatalog.Quest) -> void:
 
 
 func _advance(quest: QuestCatalog.Quest) -> void:
-	_progress[quest] = progress_of(quest) + 1
+	_reach(quest, progress_of(quest) + 1)
 
-	if progress_of(quest) >= int(QuestCatalog.QUESTS[quest]["count"]):
+
+func _count_deeds(quest: QuestCatalog.Quest) -> void:
+	if _deeds.get(quest, 0) > progress_of(quest):
+		_reach(quest, _deeds[quest])
+
+
+func _reach(quest: QuestCatalog.Quest, count: int) -> void:
+	var goal: int = int(QuestCatalog.QUESTS[quest]["count"])
+
+	_progress[quest] = mini(count, goal)
+
+	if count >= goal:
 		_state[quest] = State.READY
 
 	changed.emit(quest)
+
+
+func _keep() -> void:
+	var book: Dictionary[QuestCatalog.Quest, QuestLedger.Entry] = {}
+
+	for quest in _state:
+		book[quest] = QuestLedger.Entry.new(_state[quest], progress_of(quest))
+
+	QuestLedger.save(book)
 
 
 func _is_running(quest: QuestCatalog.Quest) -> bool:
