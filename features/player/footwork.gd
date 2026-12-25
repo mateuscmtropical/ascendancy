@@ -55,6 +55,9 @@ const MAX_SINK: float = 0.2
 const HEEL_REACH: float = 0.05
 const SINK_FOLLOW: float = 30.0
 const FADE_SECONDS: float = 0.1
+## An asked arrival takes at least this (s); a foot already this near (m) stays.
+const MIN_ARRIVAL: float = 0.05
+const NEAR_ERROR: float = 0.06
 ## With follows_lifted: a foot the clip holds this high (m) over where it rests is not standing,
 ## and goes to the clip's place this fast (per second).
 const LIFTED: float = 0.12
@@ -65,6 +68,9 @@ var is_spinning: bool = false
 ## A kick, a hop or a roll inside the clip takes its feet off the ground (the creatures' clips; the
 ## hero's say it themselves, HeroFeet).
 var follows_lifted: bool = false
+## Seconds of a step and height of its arc against the hero's.
+var haste: float = 1.0
+var lift: float = 1.0
 ## The hips that walk with these feet.
 var stride: StrideTurn
 
@@ -78,6 +84,9 @@ var _step_seconds: Array[float] = [SLOW_STEP_SECONDS, SLOW_STEP_SECONDS]
 var _legs: Array[Array] = LEGS
 var _hips: int = -1
 var _leg_length: float = 0.0
+## Seconds the feet have to reach the clip's stance (arrive); 0, nobody asked.
+var _arrival: float = 0.0
+var _is_arriving: bool = false
 ## This leg against HERO_LEG, in the world and in the skeleton's own measure.
 var _size: float = 1.0
 var _own_size: float = 1.0
@@ -120,6 +129,12 @@ func hold() -> void:
 		_take_feet()
 
 	active = true
+
+
+## Both feet go to the clip's stance now and land together in seconds: a lunge strikes with the
+## weight on the front foot, not halfway through a step.
+func arrive(seconds: float) -> void:
+	_arrival = maxf(seconds, MIN_ARRIVAL)
 
 
 ## The legs go back to the clip (it walks, runs or flies).
@@ -262,19 +277,48 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 	var errors: Array[float] = [_error(0, wanted[0]), _error(1, wanted[1])]
 	var first: int = 0 if errors[0] >= errors[1] else 1
 
+	if _arrival > 0.0:
+		for side in 2:
+			if (
+				is_stepping(side)
+				or errors[side] + velocity.length() * _arrival > NEAR_ERROR * _size
+			):
+				_lift_foot(side, _arrival)
+
+		_arrival = 0.0
+		_is_arriving = true
+
+	if _is_arriving and (is_stepping(0) or is_stepping(1)):
+		return
+
+	_is_arriving = false
+
 	for side: int in [first, 1 - first]:
+		var is_out: bool = left_behind[side] and errors[side] > NEAR_ERROR * _size
 		var is_due: bool = (
-			errors[side] > STEP_ERROR * _size or left_behind[side] or _is_turned(side, wanted[side])
+			errors[side] > STEP_ERROR * _size or is_out or _is_turned(side, wanted[side])
 		)
-		var is_forced: bool = left_behind[side] or errors[side] > FAR_ERROR * _size
+		var is_forced: bool = is_out or errors[side] > FAR_ERROR * _size
 		var is_free: bool = is_forced or not is_stepping(1 - side)
 
 		if is_due and is_free and not is_stepping(side):
-			_from[side] = _planted[side]
-			_step[side] = 0.0
-			_step_seconds[side] = lerpf(
-				SLOW_STEP_SECONDS, FAST_STEP_SECONDS, minf(velocity.length() / FAST_SPEED, 1.0)
+			_lift_foot(
+				side,
+				(
+					haste
+					* lerpf(
+						SLOW_STEP_SECONDS,
+						FAST_STEP_SECONDS,
+						minf(velocity.length() / FAST_SPEED, 1.0)
+					)
+				)
 			)
+
+
+func _lift_foot(side: int, seconds: float) -> void:
+	_from[side] = _planted[side]
+	_step[side] = 0.0
+	_step_seconds[side] = seconds
 
 
 ## The toes further from the hip than the leg is long have left the ground: that foot steps at once.
@@ -316,7 +360,11 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float) -> v
 	left = (1.0 - _step[side]) * _step_seconds[side]
 	ahead = (wanted.origin - hip).dot(lead.normalized())
 	room = clampf(HERO_LEG * _size * LANDING_SHARE - ahead, 0.0, MAX_LEAD * _size)
-	landing.origin += lead * left + (lead * LEAD_SECONDS).limit_length(room)
+	landing.origin += lead * left
+
+	if not _is_arriving:
+		landing.origin += (lead * LEAD_SECONDS).limit_length(room)
+
 	_planted[side] = _from[side].interpolate_with(landing, smoothstep(0.0, 1.0, _step[side]))
 
 	if not is_stepping(side):
@@ -329,7 +377,9 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float) -> v
 func _shown(side: int, wanted: Transform3D) -> Transform3D:
 	var shown: Transform3D = _planted[side]
 	var way: Vector3 = shown.origin - _from[side].origin
-	var arc: float = sin(PI * _step[side]) * (STEP_LIFT * _size + LIFT_PER_METRE * way.length())
+	var arc: float = (
+		sin(PI * _step[side]) * lift * (STEP_LIFT * _size + LIFT_PER_METRE * way.length())
+	)
 	var turn: float = 0.0 if is_spinning else angle_difference(_yaw(wanted), _yaw(shown))
 
 	shown.basis = Basis(Vector3.UP, turn) * wanted.basis.orthonormalized()

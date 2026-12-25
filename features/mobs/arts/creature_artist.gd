@@ -131,7 +131,7 @@ func act(delta: float) -> void:
 	_clock += step
 	_track(delta)
 	_walk(step)
-	_feet.follow(delta)
+	_feet.follow(delta, seconds_to_strike())
 	ArtBody.shape(_creature._body, _move, _clock)
 	_ribbons.cut(
 		not _move.has("shoots") and BossStrike.is_cutting(_strikes(), _clock, BlowRibbons.SPAN),

@@ -8,11 +8,17 @@ extends RefCounted
 ## O corpo inteiro acima disto (m) está no ar.
 const AIRBORNE: float = 0.04
 const VELOCITY_FOLLOW: float = 20.0
+## Os dois pés saem para a posição do acerto isto (s) antes dele, e chegam junto com ele.
+const ARRIVAL_SECONDS: float = 0.13
+## O passo do bicho no golpe, contra o do herói: mais curto e mais rente ao chão.
+const HASTE: float = 0.75
+const LIFT: float = 0.6
 
 var _creature: Creature
 var _feet: Footwork
 var _last_position: Vector3
 var _velocity: Vector3 = Vector3.ZERO
+var _is_arriving: bool = false
 
 
 func _init(creature: Creature) -> void:
@@ -26,6 +32,8 @@ func _init(creature: Creature) -> void:
 	_feet = Footwork.new()
 	_feet.name = "Footwork"
 	_feet.follows_lifted = true
+	_feet.haste = HASTE
+	_feet.lift = LIFT
 	skeletons[0].add_child(_feet)
 	skeletons[0].move_child(_feet, 0)
 
@@ -36,8 +44,8 @@ func plant() -> void:
 	_velocity = Vector3.ZERO
 
 
-## A cada passo do golpe, depois de o corpo andar.
-func follow(delta: float) -> void:
+## A cada passo do golpe, depois de o corpo andar; to_strike: segundos até o próximo acerto.
+func follow(delta: float, to_strike: float) -> void:
 	var lift: Node3D = _creature._body._lift
 	var travelled: Vector3 = _creature.global_position - _last_position
 
@@ -45,6 +53,11 @@ func follow(delta: float) -> void:
 		return
 
 	_velocity = _velocity.lerp(travelled / delta, 1.0 - exp(-VELOCITY_FOLLOW * delta))
+
+	# Parou de avançar: o próximo passo não vai adiante do corpo.
+	if travelled.is_zero_approx():
+		_velocity = Vector3.ZERO
+
 	_last_position = _creature.global_position
 	_feet.velocity = Vector3(_velocity.x, 0.0, _velocity.z)
 	_feet.is_spinning = absf(lift.rotation.y) > 0.0
@@ -53,6 +66,11 @@ func follow(delta: float) -> void:
 		_feet.release()
 	else:
 		_feet.hold()
+
+	if to_strike < ARRIVAL_SECONDS and not _is_arriving:
+		_feet.arrive(to_strike)
+
+	_is_arriving = to_strike < ARRIVAL_SECONDS
 
 
 func release() -> void:
