@@ -12,7 +12,7 @@ extends Node3D
 ## [--foe-kind=<name of Creature.Species>] [--boss=<id>] [--far=<times the view>]
 ## [--hits="1.0:0:20 ..."] (a blow taken: when, from how many degrees to his left, damage)
 ## [--fight] [--seed=<n>] (it fights him and is the one
-## filmed).
+## filmed; it never kills him) [--phase=<n>] (a boss that has already come that far).
 ## Run with --fixed-fps 60 --resolution 420x420.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -31,6 +31,7 @@ const GROUND_STRETCH: float = 8.0
 const STRIPE_COUNT: int = 160
 const STRIPE_SIZE: Vector3 = Vector3(40.0, 0.004, 0.05)
 const STRIPE_COLOR: Color = Color(0.486, 0.494, 0.596)
+const HERO_HEALTH: float = 100000.0
 const FEET: Array[StringName] = [&"foot_l", &"foot_r"]
 
 var _arguments: Dictionary[String, String] = {}
@@ -232,6 +233,13 @@ func _stand_a_foe(ahead: float) -> void:
 
 		if foe is Boss:
 			(foe as Boss).rouse()
+
+		(_player.get_node(^"PlayerCombat") as PlayerCombat).vitals.set_base_maximum(
+			Vitals.Pool.HEALTH, HERO_HEALTH
+		)
+
+		for phase in range(1, _arguments.get("--phase", "1").to_int()):
+			BossVow.start(foe)
 
 	if _arguments.has("--lock"):
 		_player.get_node(^"TargetLock").call(
