@@ -84,6 +84,7 @@ var back_streets: Array[WildsHavenStreets.Street] = []
 var corner_counters: PackedVector3Array = PackedVector3Array()
 var stalls: PackedVector3Array = PackedVector3Array()
 var yards: Array[WildsHavenYards.Yard] = []
+var square: WildsHavenSquare
 ## Lanternas e brasas dos becos e quintais: x, metros acima do chão e z (HavenAlleyLights).
 var lanterns: PackedVector3Array = PackedVector3Array()
 var hearths: PackedVector3Array = PackedVector3Array()
@@ -214,6 +215,7 @@ func _draw() -> void:
 
 	_light_streets(painter)
 	_alleys.dress_streets(painter)
+	square = WildsHavenSquare.new(self)
 
 
 func _index_house(index: int) -> void:
