@@ -77,7 +77,8 @@ static func farthest_landing(radius: float) -> float:
 func play(radius: float, pace: float) -> void:
 	var reach: float = farthest_landing(radius)
 
-	_rocks.process_material = _process_for(radius, pace)
+	_configure_process(_shader_keeper, radius, pace)
+	_rocks.process_material = _shader_keeper
 	_rocks.lifetime = FLIGHT_SECONDS * pace
 	_rocks.visibility_aabb = FlipbookPuffs.reach_box(reach, reach)
 	_trail.visibility_aabb = _rocks.visibility_aabb
@@ -93,14 +94,8 @@ func _process_for(radius: float, pace: float) -> ParticleProcessMaterial:
 	var process: ParticleProcessMaterial = ParticleProcessMaterial.new()
 
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	process.emission_sphere_radius = radius * LAUNCH_SHARE
 	process.direction = Vector3.UP
 	process.spread = SPREAD_DEGREES
-	process.initial_velocity_min = radius * LAUNCH_SPEED.x / pace
-	process.initial_velocity_max = radius * LAUNCH_SPEED.y / pace
-	process.gravity = Vector3.DOWN * radius * GRAVITY_SHARE / (pace * pace)
-	process.scale_min = radius * CHUNK_SIDE.x
-	process.scale_max = radius * CHUNK_SIDE.y
 	# Cheio a vida toda, encolhe só no fim: o pedaço some ao cair, sem atravessar o chão à vista.
 	process.scale_curve = FlipbookPuffs.ramp(1.0, 1.0)
 	process.scale_curve.curve.add_point(Vector2(0.85, 1.0))
@@ -111,9 +106,21 @@ func _process_for(radius: float, pace: float) -> ParticleProcessMaterial:
 	process.angle_min = -180.0
 	process.angle_max = 180.0
 	process.sub_emitter_mode = ParticleProcessMaterial.SUB_EMITTER_CONSTANT
-	process.sub_emitter_frequency = TRAIL_RATE / pace
+	_configure_process(process, radius, pace)
 
 	return process
+
+
+func _configure_process(
+	process: ParticleProcessMaterial, radius: float, pace: float
+) -> void:
+	process.emission_sphere_radius = radius * LAUNCH_SHARE
+	process.initial_velocity_min = radius * LAUNCH_SPEED.x / pace
+	process.initial_velocity_max = radius * LAUNCH_SPEED.y / pace
+	process.gravity = Vector3.DOWN * radius * GRAVITY_SHARE / (pace * pace)
+	process.scale_min = radius * CHUNK_SIDE.x
+	process.scale_max = radius * CHUNK_SIDE.y
+	process.sub_emitter_frequency = TRAIL_RATE / pace
 
 
 ## Quantos novelos de rastro ficam vivos ao mesmo tempo no pior caso.

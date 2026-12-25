@@ -156,6 +156,8 @@ const TRADE_BY_ITEM: Dictionary[StringName, StringName] = {
 	&"anel_rei": &"magic",
 }
 
+static var _voices: Dictionary[String, AudioStream] = {}
+
 
 static func stock_of(shop: Shop) -> Array[StringName]:
 	var stock: Array[StringName] = []
@@ -174,4 +176,11 @@ static func buys(shop: Shop, item: StringName) -> bool:
 static func voice_of(shop: Shop, line: Line) -> AudioStream:
 	var path: String = VOICE_PATH % [SHOPS[shop]["voice"], LINE_NAMES[line]]
 
-	return load(path) if ResourceLoader.exists(path) else null
+	if _voices.has(path):
+		return _voices[path]
+
+	var clip: AudioStream = load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+	_voices[path] = clip
+
+	return clip

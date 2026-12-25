@@ -373,11 +373,20 @@ const QUESTS: Dictionary[Quest, Dictionary] = {
 	},
 }
 
+static var _voices: Dictionary[String, AudioStream] = {}
+
 
 static func voice_of(quest: Quest, line: Line) -> AudioStream:
 	var path: String = VOICE_PATH % [QUESTS[quest]["voice"], LINE_NAMES[line]]
 
-	return load(path) as AudioStream if ResourceLoader.exists(path) else null
+	if _voices.has(path):
+		return _voices[path]
+
+	var clip: AudioStream = load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+	_voices[path] = clip
+
+	return clip
 
 
 static func counts(quest: Quest, species: Creature.Species, fallen: Node = null) -> bool:

@@ -330,9 +330,15 @@ func _quest_giver_of(quest: QuestCatalog.Quest) -> Node3D:
 	if data.has("npc"):
 		return _someone(data, "npc")
 
+	var body_key: StringName = StringName(data["body"])
+
 	npc = WALKING_NPC_SCENE.instantiate()
 	npc.name = String(data["voice"]).capitalize() + "Quest"
-	npc.body_scene = load(QuestCatalog.BODY_PATH % data["body"])
+	npc.body_scene = (
+		TavernCrowd.BODY_SCENES[body_key]
+		if TavernCrowd.BODY_SCENES.has(body_key)
+		else load(QuestCatalog.BODY_PATH % data["body"])
+	)
 	npc.activity = WalkingNpc.Activity.STAND
 	npc.position = data["spot"]
 	npc.rotation.y = deg_to_rad(data["facing"])

@@ -28,6 +28,8 @@ const VOICES: Dictionary[StringName, Dictionary] = {
 	},
 }
 
+static var _cached_clips: Dictionary[StringName, Array] = {}
+
 
 ## O corpo (villager_male, adventurer_female...) diz se a voz é de homem ou de mulher.
 static func gender_of(body: StringName) -> StringName:
@@ -50,10 +52,14 @@ static func number_of(path: String) -> int:
 
 ## Todos os clipes que existem, por arquétipo (os que ainda não foram gerados ficam de fora).
 static func load_clips() -> Dictionary[StringName, Array]:
+	if _cached_clips.is_empty():
+		for archetype: StringName in VOICES:
+			_cached_clips[archetype] = _existing_clips(archetype)
+
 	var clips: Dictionary[StringName, Array] = {}
 
-	for archetype: StringName in VOICES:
-		clips[archetype] = _existing_clips(archetype)
+	for archetype: StringName in _cached_clips:
+		clips[archetype] = _cached_clips[archetype].duplicate()
 
 	return clips
 
