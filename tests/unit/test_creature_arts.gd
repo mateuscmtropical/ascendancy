@@ -61,6 +61,17 @@ func test_every_book_reaches_from_touching_to_its_own_first_step() -> void:
 		)
 
 
+## Sem acerto, o ligado sai quando o golpe acaba: um passo mais longo que ele ficava no meio, e o
+## golpe de longe que vinha depois não alcançava.
+func test_a_step_without_a_blow_ends_before_the_next_move() -> void:
+	for book: Dictionary in ArtBook.all():
+		for name: StringName in book["moves"]:
+			var move: Dictionary = book["moves"][name]
+
+			if move["strikes"].is_empty() and move.has("steps"):
+				assert_gte(move["recover"], move["steps"][-1].y, "%s: %s" % [book["name"], name])
+
+
 func test_the_clips_of_every_move_are_there() -> void:
 	for species: Creature.Species in ArtBook.BOOK_BY_SPECIES:
 		_check_clips(_spawn(species, Vector3(200.0, 0.0, 0.0)))

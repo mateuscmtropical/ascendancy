@@ -185,13 +185,14 @@ const GUARDS: Array = [
 		"spots": [Vector2(36.0, 87.0), Vector2(41.0, 80.6)],
 		"facings": [0.0, 60.0],
 	},
-	# No escuro da galeria funda, longe dos goblins.
+	# No escuro da galeria funda, longe dos goblins. Duas: a mina é a primeira caverna, e com três
+	# o piloto gastava mais vida nela do que na cidadela (tests/shots/cave_run.gd).
 	{
 		"species": Creature.Species.GLOAMWING,
 		"area": Rect2(-22.0, 56.0, 45.0, 37.0),
 		"floor": -13.0,
-		"spots": [Vector2(10.0, 66.0), Vector2(13.6, 69.0), Vector2(8.6, 70.6)],
-		"facings": [200.0, 230.0, 180.0],
+		"spots": [Vector2(10.0, 66.0), Vector2(13.6, 69.0)],
+		"facings": [200.0, 230.0],
 	},
 ]
 

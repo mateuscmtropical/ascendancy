@@ -118,6 +118,7 @@ func _pen_of(post: Dictionary) -> CreaturePen:
 
 	pen.cave_floor = cave_floor
 	pen.origin = position
+	pen.inward = signf(_plan.ARENA_CENTER.z)
 	pen.name = "Guards"
 	flat.queue_free()
 	add_child(pen, true)
