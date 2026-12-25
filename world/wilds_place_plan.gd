@@ -31,11 +31,21 @@ static func fill(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	if chunk.places.is_empty():
 		return
 
-	for part: int in chunk.places:
-		_load_part(WildsPlaceParts.spec_of(part))
+	load_parts(chunk.places.keys())
 
 	for key: int in chunk.flora:
 		_load_once(WildsChunkContent.MODEL_BY_KIND[WildsFlora.kind_of(key)])
+
+
+## Só as peças do próprio lugar no pedaço, sem ler nada do disco (a silhueta de longe, TownSkyline).
+static func fill_place(place: WildsPlace, chunk: WildsChunk, terrain: WildsTerrain) -> void:
+	_generators()[place.kind].call(WildsPlaceSink.new(place, chunk, terrain))
+
+
+## Lê do disco, na thread que chama, os modelos das peças.
+static func load_parts(parts: Array) -> void:
+	for part: int in parts:
+		_load_part(WildsPlaceParts.spec_of(part))
 
 
 ## Até onde fora do miolo o gerador do lugar põe peças.

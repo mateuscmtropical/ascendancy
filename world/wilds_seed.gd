@@ -42,6 +42,7 @@ enum Layer {
 ## 24: capões de mato no campo, com menos árvores soltas entre eles, e pedras maiores (24/12).
 ## 25: Holdfast, o monte, a garganta e a lagoa da árvore que segura um elo (24/12).
 ## 26: degraus baixos de pedra no campo aberto (25/12).
+## 27: a estufa e a praça de Glasshaven, com as ruas em volta delas (25/12).
 ## 28: a roça em volta das cidades, das vilas e dos postos, com sebes e pomares (25/12).
 const GENERATOR_VERSION: int = 28
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.

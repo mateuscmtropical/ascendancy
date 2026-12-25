@@ -162,7 +162,9 @@ func _add_windows(box: Rect2, sill: float) -> void:
 			var middle: Vector2 = side[0] + along * length * (index + 1.0) / (count + 1.0) + out
 			var half: Vector2 = along * WINDOW.x * 0.5
 
-			_add_wall(middle - half, middle + half, sill, sill + WINDOW.y, GLASS)
+			var draw: float = WildsPaintedMesh.pane_draw(Vector3(middle.x, sill, middle.y))
+
+			_add_wall(middle - half, middle + half, sill, sill + WINDOW.y, Color(GLASS, draw))
 
 
 ## Duas águas com a cumeeira para a rua ou ao longo dela, cortadas nas pontas onde a casa tem

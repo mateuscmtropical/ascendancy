@@ -51,6 +51,7 @@ const FAR_COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"M_TownShopfront": Color(0.35, 0.42, 0.5),
 	&"M_BoardWall": Color(0.8, 0.8, 0.8),
 }
+const PANE_MATERIALS: Array[StringName] = [&"M_TownGlass", &"M_TownShopfront"]
 const FAR_WOOD_TRIANGLES: int = 700
 
 static var _far_mesh_by_part: Dictionary[int, ArrayMesh] = {}
@@ -103,17 +104,30 @@ static func close_meshes_of(part: int) -> Array:
 static func _add_far_surfaces(painted: WildsPaintedMesh, mesh: Mesh, placed: Transform3D) -> void:
 	for surface in mesh.get_surface_count():
 		var material: Material = mesh.surface_get_material(surface)
-		var material_name: StringName = &"" if material == null else material.resource_name
+		var material_name: StringName = far_name_of(material)
 		@warning_ignore("integer_division")
 		var triangles: int = mesh.surface_get_array_index_len(surface) / 3
 		var is_small_wood: bool = material_name == &"M_TownWood" and triangles > FAR_WOOD_TRIANGLES
 
 		if FAR_COLOR_BY_MATERIAL.has(material_name) and not is_small_wood:
-			painted.add_surface(
-				mesh.surface_get_arrays(surface),
-				placed,
-				WildsPaintedMesh.tint_of(FAR_COLOR_BY_MATERIAL[material_name])
-			)
+			var arrays: Array = mesh.surface_get_arrays(surface)
+			var tint: Color = WildsPaintedMesh.tint_of(FAR_COLOR_BY_MATERIAL[material_name])
+
+			if material_name in PANE_MATERIALS:
+				painted.add_panes(arrays, placed, tint)
+			else:
+				painted.add_surface(arrays, placed, tint)
+
+
+## O nome com que o material do modelo está em FAR_COLOR_BY_MATERIAL: o vidro que a importação
+## trocou pelo que acende à noite (WindowGlass) perdeu o dele.
+static func far_name_of(material: Material) -> StringName:
+	var swapped: Variant = WindowGlass.NIGHT_MATERIAL_BY_NAME.find_key(material)
+
+	if swapped != null:
+		return StringName(swapped)
+
+	return &"" if material == null else StringName(material.resource_name)
 
 
 ## O modelo inteiro de um prédio único (WildsPlaceParts.is_scene).
