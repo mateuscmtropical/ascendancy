@@ -2,7 +2,7 @@ class_name HeroFeet
 extends RefCounted
 ## When the hero's feet hold the ground (Footwork) and when they are the clip's: standing, on guard
 ## and in a blow they hold it, so a run that ends brakes on its feet and a turn in place is made of
-## steps; walking, running and in the air the clip has them. Also shows the turn and the leap of the
+## steps; walking, running and in the air the clip has them. Also shows the turn of the
 ## blow of now (BlowFlourish) on the body.
 
 const NODE: NodePath = ^"Footwork"
@@ -19,6 +19,9 @@ const WALKING: Array[PlayerController.Stance] = [
 const FAST: Dictionary[PlayerController.Stance, float] = {
 	PlayerController.Stance.RUN: 0.45, PlayerController.Stance.SPRINT: 0.8
 }
+## Turning back at more than this (m/s), further than this from the way he goes (cosine).
+const BRAKE_SPEED: float = 1.4
+const BRAKE_COSINE: float = -0.6
 ## Slower than this (m/s) the way of the travel says nothing.
 const MIN_SPEED: float = 0.4
 
@@ -43,6 +46,17 @@ static func of(model: CharacterModel) -> Footwork:
 	return feet
 
 
+## Asked to run back the way he came, the hero brakes on his feet before he turns.
+static func brakes_to_turn(velocity: Vector3, asked: Vector3) -> bool:
+	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+
+	return (
+		flat.length() > BRAKE_SPEED
+		and not asked.is_zero_approx()
+		and flat.normalized().dot(asked.normalized()) < BRAKE_COSINE
+	)
+
+
 func follow(
 	stance: PlayerController.Stance,
 	fighter: UnarmedFighter,
@@ -64,7 +78,6 @@ func follow(
 	_last_stance = stance
 	_show_flourish(fighter, model)
 	feet.velocity = velocity
-	feet.lift = model.flourish_lift
 	feet.is_spinning = absf(model.flourish_yaw) > 0.0
 
 	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
@@ -116,7 +129,4 @@ func _show_flourish(fighter: UnarmedFighter, model: CharacterModel) -> void:
 
 	model.flourish_yaw = (
 		BlowFlourish.yaw(fighter.flourish, seconds, strike, is_rightward) if is_shown else 0.0
-	)
-	model.flourish_lift = (
-		BlowFlourish.lift(fighter.flourish, seconds, strike) if is_shown else 0.0
 	)

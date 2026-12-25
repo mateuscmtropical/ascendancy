@@ -61,7 +61,7 @@ static func link_seconds(move: FighterMoves.Move) -> float:
 
 
 ## How `move` of that combo comes out: answering a timely defence it spins, then the direction held
-## decides (`asked`), then its place in the combo.
+## decides (`asked`).
 static func flourish_of(
 	chain: Array, move: FighterMoves.Move, asked: BlowFlourish.Kind, is_answer: bool
 ) -> BlowFlourish.Kind:
@@ -71,13 +71,4 @@ static func flourish_of(
 	if is_answer:
 		return BlowFlourish.Kind.SPIN
 
-	if asked != BlowFlourish.Kind.PLAIN:
-		return asked
-
-	if chain.size() > 2 and move == chain[-1]:
-		return BlowFlourish.Kind.LEAP
-
-	if chain.size() > 3 and move == chain[-2]:
-		return BlowFlourish.Kind.SPIN
-
-	return BlowFlourish.Kind.PLAIN
+	return asked

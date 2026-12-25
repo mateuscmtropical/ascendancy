@@ -47,10 +47,10 @@ func test_the_combo_waits_a_little_after_a_blow_and_then_starts_over() -> void:
 	)
 
 
-func test_a_long_combo_spins_into_the_third_and_leaps_on_the_last() -> void:
+func test_the_plain_combo_never_turns_nor_leaves_the_ground() -> void:
 	_tap_four()
 
-	assert_eq(_kinds, [Kind.PLAIN, Kind.PLAIN, Kind.SPIN, Kind.LEAP] as Array[Kind])
+	assert_eq(_kinds, [Kind.PLAIN, Kind.PLAIN, Kind.PLAIN, Kind.PLAIN] as Array[Kind])
 
 
 func test_a_press_soon_after_the_blow_goes_on_with_the_combo() -> void:
@@ -102,12 +102,10 @@ func test_with_a_direction_held_the_legs_are_free_when_the_next_blow_could_start
 	assert_false(_fighter.is_attacking())
 
 
-func test_the_spin_and_the_leap_end_on_the_strike() -> void:
+func test_the_spin_ends_on_the_strike() -> void:
 	assert_eq(BlowFlourish.yaw(Kind.SPIN, 0.33, 0.33, false), 0.0)
 	assert_almost_eq(absf(BlowFlourish.yaw(Kind.SPIN, 0.165, 0.33, false)), PI, 0.01)
-	assert_eq(BlowFlourish.lift(Kind.LEAP, 0.33, 0.33), 0.0)
-	assert_gt(BlowFlourish.lift(Kind.LEAP, 0.165, 0.33), 0.2)
-	assert_eq(BlowFlourish.lift(Kind.PLAIN, 0.165, 0.33), 0.0)
+	assert_eq(BlowFlourish.yaw(Kind.PLAIN, 0.165, 0.33, false), 0.0)
 
 
 func _tap_four() -> void:

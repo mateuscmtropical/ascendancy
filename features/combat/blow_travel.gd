@@ -4,7 +4,7 @@ extends RefCounted
 ## carries it: into the strike as fast as the hero was asked to go, then easing until the next blow
 ## may start, so a combo advances cut by cut and a run turns into a lunge without a stop. The feet
 ## step under it by themselves (Footwork). Near an enemy it stops at striking distance; away from
-## the locked one it strikes first and hops back. Standing, a blow keeps to its place, but for the
+## the locked one it strikes first and steps back. Standing, a blow keeps to its place, but for the
 ## short step to a locked target (BlowStep). Numbers of Claude, the owner did not choose them.
 
 # gdlint: disable=constant-name
@@ -13,8 +13,6 @@ const Kind = BlowFlourish.Kind
 ## The furthest (m) a blow carries the body into its strike, with a common weapon and a heavy one.
 const MAX_METERS: float = 1.9
 const MAX_HEAVY_METERS: float = 1.5
-## A leap covers this much more.
-const LEAP_METERS: float = 0.5
 ## The held blow gathers standing and lunges in its last seconds.
 const HEAVY_LUNGE_SECONDS: float = 0.26
 ## What is left of the speed when the next blow may start.
@@ -89,9 +87,6 @@ func speed_at(fighter: UnarmedFighter) -> float:
 
 	if seconds < strike - window:
 		return 0.0
-
-	if fighter.flourish == Kind.LEAP:
-		metres += LEAP_METERS
 
 	var cruise: float = minf(_speed, metres / maxf(window, 0.01))
 

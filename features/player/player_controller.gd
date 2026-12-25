@@ -273,6 +273,11 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if stance == travel_stance:
 		stance = _gait.choose(travel_stance, ground_velocity.length())
 
+	if stance == travel_stance and lock_facing.is_zero_approx() and not _fighter.is_blocking():
+		if HeroFeet.brakes_to_turn(ground_velocity, move_direction):
+			stance = Stance.IDLE
+			facing = Vector3.ZERO
+
 	if is_grounded:
 		_takeoff_speed = maxf(SPEED_BY_STANCE[travel_stance], SPEED_BY_STANCE[Stance.RUN])
 

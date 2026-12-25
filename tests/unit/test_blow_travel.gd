@@ -83,6 +83,13 @@ func test_the_feet_do_not_slide_under_a_combo_on_the_run() -> void:
 	assert_lt(_slips.max(), MAX_SLIP, "metres in a frame")
 
 
+func test_turning_back_he_brakes_before_he_turns() -> void:
+	assert_true(HeroFeet.brakes_to_turn(RUN, -RUN))
+	assert_false(HeroFeet.brakes_to_turn(RUN, RUN))
+	assert_false(HeroFeet.brakes_to_turn(RUN, Vector3.LEFT), "a corner is only a corner")
+	assert_false(HeroFeet.brakes_to_turn(RUN * 0.1, -RUN), "nearly still, he just turns")
+
+
 func test_the_step_runs_backward_only_away_from_the_target() -> void:
 	var stride: StrideTurn = StrideTurn.new()
 

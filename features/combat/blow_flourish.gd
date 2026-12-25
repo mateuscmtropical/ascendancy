@@ -1,27 +1,23 @@
 class_name BlowFlourish
 extends RefCounted
 ## What the whole body does around a blow, over the clip of any weapon and grip: the same cut comes
-## out spinning, leaping, stepping back from the enemy or aside round it. That is where the combos
-## branch without a new button (Devil May Cry's pause and direction inputs, Genshin Impact's
-## finishers): UnarmedFighter picks the kind, BlowTravel moves the body and the model shows the
-## turn and the leap. The damage, the times and the reach are the blow's own. Numbers of Claude,
-## the owner did not choose them.
+## out turning, stepping back from the enemy or aside round it. That is where the combos branch
+## without a new button (the pause and direction inputs of Devil May Cry): ComboRhythm picks the
+## kind, BlowTravel moves the body and the model shows the turn. The plain combo stays on the
+## ground and faces the enemy (owner: no jump in the combo, take the technique and not the moves).
+## The damage, the times and the reach are the blow's own. Numbers of Claude, the owner did not
+## choose them.
 
-## PLAIN: the clip alone. SPIN: a full turn into the strike (the third blow of a long combo, a press
-## after a pause in it, or the answer to a timely defence). LEAP: off the ground and down on the
-## strike (the last blow of a combo), so the body changes height along it as in Genshin Impact.
-## AWAY and ASIDE: strikes and hops back, or cuts while going round (a direction held away from or
-## across the locked target).
-enum Kind { PLAIN, SPIN, LEAP, AWAY, ASIDE }
+## PLAIN: the clip alone. SPIN: a full turn into the strike (a press after a pause in the combo, or
+## the answer to a timely defence). AWAY and ASIDE: strikes and hops back, or cuts while going round
+## (a direction held away from or across the locked target).
+enum Kind { PLAIN, SPIN, AWAY, ASIDE }
 
 # gdlint: disable=constant-name
 const Move = FighterMoves.Move
 # gdlint: enable=constant-name
 ## The turn takes the last of these seconds before the strike.
 const SPIN_SECONDS: float = 0.4
-## The leap leaves the ground this long before the strike, at the most, and falls this fast (m/s2).
-const LEAP_SECONDS: float = 0.42
-const LEAP_GRAVITY: float = 26.0
 ## The blows that go from the left to the right of the body: the spin follows the blade.
 const RIGHTWARD: Array[Move] = [
 	Move.SLASH_HORIZONTAL,
@@ -45,17 +41,6 @@ static func yaw(kind: Kind, seconds: float, strike: float, is_rightward: bool) -
 		return 0.0
 
 	return TAU * (smoothstep(0.0, 1.0, share) - 1.0) * (-1.0 if is_rightward else 1.0)
-
-
-## How high (m) the leap has the body at that instant.
-static func lift(kind: Kind, seconds: float, strike: float) -> float:
-	var window: float = minf(strike, LEAP_SECONDS)
-	var left: float = strike - seconds
-
-	if kind != Kind.LEAP or left <= 0.0 or left >= window:
-		return 0.0
-
-	return 0.5 * LEAP_GRAVITY * left * (window - left)
 
 
 static func is_rightward(fighter: UnarmedFighter) -> bool:

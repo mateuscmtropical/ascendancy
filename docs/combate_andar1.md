@@ -182,6 +182,31 @@ claro de 0,14 s antes do acerto a 0,1 s depois, na cor de cada chefe, para o olh
 **Armas de prêmio**: cada chefe deixa uma arma com modelo próprio, com a cara de quem a usava
 (`tools_src/build_prize_weapons.py`); as pegadas e a ponta são as da arma da loja do mesmo tipo.
 
+## O herói golpeia com o corpo todo (2026-12-25, ordem do dono)
+
+Exemplo do dono: combos de espada do Genshin Impact, vistos quadro a quadro, com o Genshin e o Zelda
+Breath of the Wild para a movimentação. Só o ritmo e a ideia, nada copiado.
+
+- **O golpe leva o corpo** (`BlowTravel`): com uma direção apertada o corpo segue no golpe, na
+  velocidade pedida até o acerto e perdendo-a até o seguinte poder sair; para a 1,25 m do inimigo.
+  Solto o ataque, as pernas voltam ao passo. Parado e sem trava, o golpe fica no lugar.
+- **Pés no chão** (`Footwork`): cada pé fica onde pisou no mundo e dá o próprio passo quando a pose o
+  deixa para trás; vale para toda arma e pegada, na freada e no giro parado. O quadril afunda no
+  passo comprido.
+- **Ritmo** (`ComboRhythm.LINK_SHARE`): o golpe já pedido sai na metade da pose segurada. No
+  exemplo um corte segue o outro em 0,27 a 0,4 s; o nosso levava uns 0,65 s.
+- O combo fica no chão e de frente (o dono: "não precisa pular no combo"): do exemplo vale a
+  qualidade técnica (ritmo, peso, ligação), não os movimentos.
+- **Ramos sem botão novo**: apertar depois de uma pausa (0,35 s) pula para o último golpe, girando;
+  a rolada não perde o combo; o golpe depois de uma defesa na hora sai girando; travado, direção
+  para trás golpeia e recua, para o lado corta rodeando.
+- **Travado, anda de frente para o alvo** (`StrideTurn`): o quadril vai no rumo do passo e o peito
+  fica no alvo; para trás, o passo roda ao contrário. Na disparada corre de frente para onde vai.
+- Arco da lâmina mais largo e que dura 0,22 s; poeira no passo da corrida, na terra e na grama.
+
+O dano, o alcance e o instante do acerto de cada golpe são os de antes. Números do Claude, o dono não
+os escolheu.
+
 ## Atordoamento (2026-12-07, pedido do dono)
 Bicho pequeno e fraco que apanha (golpe que não foi segurado no escudo) perde o ataque que armava e fica parado
 um instante se recuperando antes de voltar a atacar ou fugir (`CreatureStats.STUN_BY_SPECIES`): javali 0,55 s,

@@ -65,9 +65,8 @@ var is_held: bool = false
 ## BodyAccents.knee_dip.
 var gesture_dip: float = 0.0
 
-## Turn (rad) and height (m) of the body in a blow (BlowFlourish).
+## Turn (rad) of the body in a blow (BlowFlourish).
 var flourish_yaw: float = 0.0
-var flourish_lift: float = 0.0
 
 var _current_animation: StringName
 var _pending_animation_seconds: float = 0.0
@@ -257,7 +256,6 @@ func set_sway(sway: BodySway) -> void:
 	_body.basis = (
 		tilt * Basis(Vector3.UP, flourish_yaw) * Basis.from_scale(Vector3(width, height, width))
 	)
-	_body.position.y = SOLE_LIFT + flourish_lift
 	accents.knee_dip = sway.dip + gesture_dip
 	accents.head_lead = sway.head_turn
 	accents.is_still = _is_resting() and sway.is_settled()

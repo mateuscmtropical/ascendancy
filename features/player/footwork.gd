@@ -3,7 +3,7 @@ extends SkeletonModifier3D
 ## The hero's feet on the ground while the body travels in a blow, brakes or turns in place. The
 ## clips are authored standing, so a body that moves under them would slide its feet: here each
 ## foot stays where it stepped in the world, and steps on its own when the clip's stance has left
-## it behind, landing ahead of the body (one foot at a time, both only in a leap). Any clip, weapon
+## it behind, landing ahead of the body (one foot at a time, both only in a rush). Any clip, weapon
 ## and grip gets its steps from the same rule, whatever way the body goes. A foot the leg can no
 ## longer reach comes up on its toes. The legs are the clip's again where the clip walks (release).
 ## Numbers of Claude, the owner did not choose them.
@@ -15,10 +15,10 @@ const LEGS: Array[Array] = [
 	[&"thigh_l", &"calf_l", &"foot_l", &"ball_l"],
 	[&"thigh_r", &"calf_r", &"foot_r", &"ball_r"],
 ]
-## A foot this far (m) from the clip's stance steps to it; past LEAP_ERROR it does not wait for
+## A foot this far (m) from the clip's stance steps to it; past FAR_ERROR it does not wait for
 ## the other one to land.
 const STEP_ERROR: float = 0.17
-const LEAP_ERROR: float = 0.8
+const FAR_ERROR: float = 0.8
 ## A foot turned this far (rad) from the clip's steps too, but not while the body spins on it.
 const STEP_TURN: float = 0.7
 ## Seconds of a step, at rest and with the body at FAST_SPEED (m/s).
@@ -27,6 +27,8 @@ const FAST_STEP_SECONDS: float = 0.17
 const FAST_SPEED: float = 5.0
 ## The foot lands ahead of the stance by what the body covers in this long, no further than
 ## MAX_LEAD (m).
+## A step lands no further than this share of the leg ahead of the hip.
+const LANDING_SHARE: float = 0.76
 const LEAD_SECONDS: float = 0.09
 const MAX_LEAD: float = 0.42
 ## How high the foot goes over the ground: at least, and per metre of the step.
@@ -42,12 +44,8 @@ const MAX_SINK: float = 0.2
 const HEEL_REACH: float = 0.05
 const SINK_FOLLOW: float = 30.0
 const FADE_SECONDS: float = 0.1
-## The body this high (m) off its ground is in a leap: the feet are the clip's.
-const LEAP_HEIGHT: float = 0.06
-
-## How fast (m/s, in the world) the body goes, how high the leap has it and whether it spins.
+## How fast (m/s, in the world) the body goes and whether it spins.
 var velocity: Vector3 = Vector3.ZERO
-var lift: float = 0.0
 var is_spinning: bool = false
 ## The hips that walk with these feet.
 var stride: StrideTurn
@@ -120,7 +118,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_choose_steps(wanted, [_is_left_behind(skeleton, 0), _is_left_behind(skeleton, 1)])
 
 	for side in 2:
-		_move_foot(side, wanted[side], delta)
+		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), delta)
 
 	for side in 2:
 		wanted[side] = (
@@ -143,7 +141,7 @@ func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) ->
 	var above: Basis = skeleton.get_bone_global_pose(skeleton.get_bone_parent(pelvis)).basis
 
 	for side in 2:
-		var hip: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(LEGS[side][0])).origin
+		var hip: Vector3 = _hip(skeleton, side)
 		var ankle: Vector3 = feet[side] * -_toes(skeleton, side)
 		var away: float = Vector2(hip.x - ankle.x, hip.z - ankle.z).length()
 		var highest: float = sqrt(maxf(reach * reach - away * away, 0.0))
@@ -180,6 +178,10 @@ func _foot(skeleton: Skeleton3D, side: int) -> Transform3D:
 	return Transform3D(foot.basis, foot * _toes(skeleton, side))
 
 
+func _hip(skeleton: Skeleton3D, side: int) -> Vector3:
+	return skeleton.get_bone_global_pose(skeleton.find_bone(LEGS[side][0])).origin
+
+
 func _toes(skeleton: Skeleton3D, side: int) -> Vector3:
 	return skeleton.get_bone_pose_position(skeleton.find_bone(LEGS[side][3]))
 
@@ -193,7 +195,7 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 		var is_due: bool = (
 			errors[side] > STEP_ERROR or left_behind[side] or _is_turned(side, wanted[side])
 		)
-		var is_forced: bool = left_behind[side] or errors[side] > LEAP_ERROR
+		var is_forced: bool = left_behind[side] or errors[side] > FAR_ERROR
 		var is_free: bool = is_forced or not is_stepping(1 - side)
 
 		if is_due and is_free and not is_stepping(side):
@@ -206,10 +208,10 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 
 ## The toes further from the hip than the leg is long have left the ground: that foot steps at once.
 func _is_left_behind(skeleton: Skeleton3D, side: int) -> bool:
-	var hip: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(LEGS[side][0]))
-	var away: Vector3 = skeleton.global_transform * hip.origin - _planted[side].origin
+	var hip: Vector3 = skeleton.global_transform * _hip(skeleton, side)
+	var away: Vector3 = hip - _planted[side].origin
 
-	return away.length() > _leg_length
+	return away.length() > _leg_length and away.dot(velocity) >= 0.0
 
 
 func _error(side: int, wanted: Transform3D) -> float:
@@ -229,23 +231,21 @@ static func _yaw(foot: Transform3D) -> float:
 	return atan2(foot.basis.y.x, foot.basis.y.z)
 
 
-func _move_foot(side: int, wanted: Transform3D, delta: float) -> void:
+func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float) -> void:
 	var landing: Transform3D = wanted.orthonormalized()
 	var lead: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	var left: float
-
-	if lift > LEAP_HEIGHT:
-		_planted[side] = landing
-		_step[side] = 1.0
-
-		return
+	var ahead: float
+	var room: float
 
 	if not is_stepping(side):
 		return
 
 	_step[side] = minf(_step[side] + delta / _step_seconds[side], 1.0)
 	left = (1.0 - _step[side]) * _step_seconds[side]
-	landing.origin += lead * left + (lead * LEAD_SECONDS).limit_length(MAX_LEAD)
+	ahead = (wanted.origin - hip).dot(lead.normalized())
+	room = clampf(_leg_length * LANDING_SHARE - ahead, 0.0, MAX_LEAD)
+	landing.origin += lead * left + (lead * LEAD_SECONDS).limit_length(room)
 	_planted[side] = _from[side].interpolate_with(landing, smoothstep(0.0, 1.0, _step[side]))
 
 	if not is_stepping(side):
@@ -270,7 +270,7 @@ func _shown(side: int, wanted: Transform3D) -> Transform3D:
 ## Bends the leg so the toes stand at target (skeleton space); short of it,
 ## the heel comes up over the toes.
 func _reach(skeleton: Skeleton3D, side: int, target: Transform3D) -> void:
-	var hip: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(LEGS[side][0])).origin
+	var hip: Vector3 = _hip(skeleton, side)
 	var toes: Vector3 = target.origin
 	var ankle: Vector3 = target * -_toes(skeleton, side)
 	var axis: Vector3 = Vector3.UP.cross(Vector3(toes.x - ankle.x, 0.0, toes.z - ankle.z))
