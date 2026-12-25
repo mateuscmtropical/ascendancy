@@ -107,7 +107,8 @@ func follow(delta: float, to_strike: float) -> void:
 	)
 	_feet.rooted.is_striking = _feet.rooted.is_on and to_strike < ARRIVAL_SECONDS
 
-	if lift.position.y > AIRBORNE:
+	# Prender os pés custa mais que o resto do corpo: só de quem está à vista.
+	if lift.position.y > AIRBORNE or not _creature._ease.is_watched():
 		_feet.release()
 	else:
 		_feet.hold()

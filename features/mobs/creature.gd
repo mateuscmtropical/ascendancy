@@ -121,6 +121,8 @@ var _body: CreatureBody = CreatureBody.new()
 var _voice: CreatureVoice = CreatureVoice.new()
 ## A briga dele com outro bicho.
 var _feud: CreatureFeud = CreatureFeud.new(self)
+## Longe e calmo, pensa menos vezes.
+var _ease: CreatureEase
 ## Quem escolhe e liga os golpes dele.
 var _artist: CreatureArtist
 ## Como ele caça: direto (_hunt_close), em bando (PackHunt) ou do jeito da tática.
@@ -157,6 +159,7 @@ func _ready() -> void:
 	_body.scale = Vector3.ONE * size
 	add_child(_body)
 	_artist = CreatureArtist.new(self, _arts())
+	_ease = CreatureEase.new(self)
 	_voice.species = species
 	add_child(_voice)
 	CreatureHerd.give_voice(self)
@@ -175,7 +178,16 @@ func seed_random(value: int) -> void:
 
 func _physics_process(delta: float) -> void:
 	var act: Callable
+	var stood: Vector3
+	var yaw: float
 
+	delta = _ease.wait(delta)
+
+	if delta <= 0.0:
+		return
+
+	stood = global_position
+	yaw = global_rotation.y
 	_feud.tick(delta)
 	act = _act_by_mood[_mood]
 	_seconds += delta
@@ -197,6 +209,12 @@ func _physics_process(delta: float) -> void:
 	_is_wary = false
 	_keep_apart()
 	_stick_to_ground()
+	_ease.share_out(stood, yaw)
+
+
+## Só passeando, sem ter apanhado há pouco.
+func is_calm() -> bool:
+	return _mood == Mood.WANDER and _stun <= 0.0 and not _body.is_bar_shown()
 
 
 ## Com um acerto a caminho.
@@ -443,6 +461,7 @@ func _stick_to_ground() -> void:
 
 func _die() -> void:
 	_artist.drop()
+	_ease.wake()
 	CreatureBlows.credit_kill(self, _last_striker, _random.randi(), _was_burned)
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)
