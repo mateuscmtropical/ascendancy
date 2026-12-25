@@ -61,9 +61,13 @@ static func equip(model: CharacterModel, playing_pose: Array[Vector3] = LAP_POSE
 	return lute
 
 
+func _ready() -> void:
+	set_process(_is_playing)
+
+
 func _process(delta: float) -> void:
 	_clock += delta
-	_strum.position = strum_offset(_clock) if _is_playing else Vector3.ZERO
+	_strum.position = strum_offset(_clock)
 
 
 ## Deslocamento da mão direita sobre as cordas no instante t: batida forte e fraca, e o pulso
@@ -83,6 +87,10 @@ func set_playing(is_playing: bool) -> void:
 	_is_playing = is_playing
 	_ik.active = is_playing
 	_lute.transform = pose_transform(_playing_pose if is_playing else BACK_POSE)
+	set_process(is_playing)
+
+	if not is_playing:
+		_strum.position = Vector3.ZERO
 
 
 func is_playing() -> bool:
