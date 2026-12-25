@@ -6,7 +6,7 @@ extends Node3D
 ## (speed, stance, blow), so a jump or a sliding foot has a number.
 ## Arguments after --: --out=<sheet.png> --keys="0.5:+move_forward 1.2:+attack_punch ..." (+ holds,
 ## - lets go, * taps) --from=<s> --until=<s> [--step=0.05] [--columns=8] [--view=side|three|back|
-## front] [--right=<item>] [--off=<item>] [--unarmed] [--grip=2] [--foe=<m>] (a creature that only
+## front] [--right=<item>] [--off=<item>] [--without=<item>] [--unarmed] [--grip=2] [--foe=<m>] (a creature that only
 ## stands there, that far ahead) [--lock] (on that creature)
 ## [--foe-kind=<name of Creature.Species>] [--boss=<id>] [--far=<times the view>]
 ## [--hits="1.0:0:20 ..."] (a blow taken: when, from how many degrees to his left, damage)
@@ -117,6 +117,9 @@ func _get_ready() -> void:
 	var inventory: Inventory = _player.get_node("Inventory")
 
 	await _wait(LEAD_IN_SECONDS)
+
+	if _arguments.has("--without"):
+		inventory.unequip(StringName(_arguments["--without"]))
 
 	for hand: Array in [
 		["--right", ItemCatalog.Slot.MAIN_HAND], ["--off", ItemCatalog.Slot.OFF_HAND]

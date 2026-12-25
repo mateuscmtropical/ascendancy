@@ -27,7 +27,8 @@ const BRAKE_SPEED: float = 1.4
 const BRAKE_COSINE: float = -0.6
 ## Slower than this (m/s) the way of the travel says nothing.
 const MIN_SPEED: float = 0.4
-## Travelling in a blow, a foot leaves for the stance of the strike this long (s) before it.
+## In a blow, a foot leaves for the stance of the strike this long (s) before it, standing too: the
+## weight comes down with the blade.
 const ARRIVAL_SECONDS: float = 0.12
 ## The body leans into a blow in full at this speed (m/s).
 const DRIVE_SPEED: float = 5.0
@@ -103,7 +104,7 @@ func follow(
 	feet.breath.is_resting = stance in RESTING and not fighter.is_attacking()
 	feet.strike.follow(fighter)
 	sway.drive = _drive(fighter, model, velocity)
-	_arrive(fighter, feet, velocity)
+	_arrive(fighter, feet)
 
 	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
 		feet.hold()
@@ -152,13 +153,13 @@ func _drive(fighter: UnarmedFighter, model: CharacterModel, velocity: Vector3) -
 	return clampf(velocity.dot(model.global_basis.z.normalized()) / DRIVE_SPEED, 0.0, 1.0)
 
 
-func _arrive(fighter: UnarmedFighter, feet: Footwork, velocity: Vector3) -> void:
+func _arrive(fighter: UnarmedFighter, feet: Footwork) -> void:
 	var move: UnarmedFighter.Move = fighter.current_move()
 	var pace: float = fighter.animation_speed_of(move)
 	var left: float = INF
 	var is_recovering: bool
 
-	if fighter.is_attacking() and pace > 0.0 and velocity.length() > MIN_SPEED:
+	if fighter.is_attacking() and pace > 0.0:
 		left = (UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] - fighter.move_seconds()) / pace
 
 	is_recovering = fighter.is_attacking() and _is_past_strike(fighter, move, pace)
