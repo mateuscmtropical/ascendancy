@@ -355,8 +355,8 @@ func _tint_environment(
 	)
 	SkyPalette.grade(environment, day_amount)
 	environment.tonemap_exposure = lerpf(NIGHT_EXPOSURE, DAY_EXPOSURE, day_amount)
-	environment.ambient_light_sky_contribution = lerpf(
-		NIGHT_SKY_CONTRIBUTION, DAY_SKY_CONTRIBUTION, day_amount
+	environment.ambient_light_sky_contribution = SkyPalette.sky_share(
+		sun_height, lerpf(NIGHT_SKY_CONTRIBUTION, DAY_SKY_CONTRIBUTION, day_amount)
 	)
 
 

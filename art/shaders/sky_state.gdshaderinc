@@ -14,8 +14,8 @@ float golden_hour() {
 }
 
 
-// Por quanto multiplicar a relva na hora dourada: a luz mel puxava o verde para o oliva.
+// Por quanto multiplicar relva e copas na hora dourada: a luz mel puxava o verde para o oliva.
 vec3 golden_green() {
-	return mix(vec3(1.0), vec3(1.0, 1.24, 1.3), golden_hour());
+	return mix(vec3(1.0), vec3(1.06, 1.2, 0.96), golden_hour());
 }
 #endif

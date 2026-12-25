@@ -144,6 +144,8 @@ void fragment() {
 	vec3 tree_shift = mix(vec3(0.93, 1.01, 0.96), vec3(1.1, 1.04, 0.86), tree_variation * greenness);
 	float outer_lift = mix(0.92, 1.08, crown_edge_share);
 
+	tree_shift *= mix(vec3(1.0), golden_green(), greenness);
+
 	ALBEDO = in_gloom(autumn_leaves(working_albedo * gradient * tree_shift * outer_lift, autumn) * under_cloud);
 #ifndef SOLID_LEAVES
 	// De longe a média do mip afina as folhas: o alfa sobe com o nível e a copa segue fechada.
