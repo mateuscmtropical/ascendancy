@@ -6,7 +6,7 @@ const STEP: float = 1.0 / 60.0
 ## Quanto (m) o pé parado pode andar num quadro; o corpo anda 0,063 na estocada do bandido.
 const MAX_SLIP: float = 0.03
 ## Quanto (m) o pé pode estar longe da posição do clipe na hora do acerto.
-const MAX_STANCE_ERROR: float = 0.2
+const MAX_STANCE_ERROR: float = 0.03
 
 var _slips: Array[float] = []
 var _last_toes: Array[Vector3] = [Vector3.INF, Vector3.INF]
@@ -193,10 +193,12 @@ func _strike_on_his_feet(species: Creature.Species, move: StringName, away: floa
 		# O esqueleto só passa pelos pés no fim do quadro.
 		await get_tree().process_frame
 
-	stance_error = maxf(
-		feet._error(0, skeleton.global_transform * feet._foot(skeleton, 0)),
-		feet._error(1, skeleton.global_transform * feet._foot(skeleton, 1))
-	)
+		# No quadro do acerto; no seguinte o clipe já foi adiante e um passo novo começa.
+		if artist.is_striking():
+			stance_error = maxf(
+				feet._error(0, skeleton.global_transform * feet._foot(skeleton, 0)),
+				feet._error(1, skeleton.global_transform * feet._foot(skeleton, 1))
+			)
 
 	assert_gt(start.distance_to(foe.global_position), 0.15, "o corpo avançou")
 	assert_gt(_slips.size(), 5, "pés parados medidos")
