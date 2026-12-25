@@ -21,6 +21,9 @@ const BROKEN_SHARE: float = 0.35
 const COLLIDER_HEIGHT: float = 3.0
 ## Distância do portão aberto até a primeira torre de cada lado (torres de portão).
 const GATE_TOWER_GAP: float = 5.0
+## Do meio do portão ao meio de cada torre dele, e a caixa delas (tools_src/glassworks_square.py).
+const GATE_TOWER_AT: float = 8.3
+const GATE_TOWER_BOX: Vector3 = Vector3(7.6, 13.0, 7.4)
 
 
 ## Dados de um muro. rect é a linha do muro (o miolo menos a folga).
@@ -209,6 +212,18 @@ static func _towers(sink: WildsPlaceSink, spec: Spec, side: int, has_gate: bool)
 
 		if spec.is_free_at(gate_at):
 			sink.put(spec.gate_part, gate_at, WildsPlaceSink.yaw_toward(out))
+			_stop_at_gate_towers(sink, gate_at, SIDES[side]["along"])
+
+
+## O modelo do portão não traz colisão: uma caixa em cada torre dele, e a passagem livre no meio.
+static func _stop_at_gate_towers(sink: WildsPlaceSink, gate_at: Vector2, along: Vector2) -> void:
+	for side: float in [-1.0, 1.0]:
+		sink.put(
+			WildsPlaceParts.Part.COLLIDER,
+			gate_at + along * GATE_TOWER_AT * side,
+			_yaw_along(along),
+			GATE_TOWER_BOX
+		)
 
 
 static func _every(length: float, spacing: float, has_gate: bool, half_gap: float) -> Array[float]:

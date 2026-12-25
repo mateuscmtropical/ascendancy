@@ -1,0 +1,420 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "acb4a2e202e99ca9ae3647dd0d6b7a06"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "bridge_ropes_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "bridge_ropes_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "COLOR_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 9,
+      "NORMAL": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 13,
+      "NORMAL": 14,
+      "COLOR_0": 15
+     },
+     "indices": 16,
+     "material": 3
+    },
+    {
+     "attributes": {
+      "POSITION": 17,
+      "NORMAL": 18,
+      "COLOR_0": 19
+     },
+     "indices": 20,
+     "material": 4
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  },
+  {
+   "name": "M_westfold_sack"
+  },
+  {
+   "name": "M_haven_ware"
+  },
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_camp_ember"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 624,
+   "type": "VEC3",
+   "min": [
+    -11.298334121704102,
+    -1.4225198030471802,
+    -3.043206214904785
+   ],
+   "max": [
+    11.298334121704102,
+    3.6144180297851562,
+    3.043206214904785
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 624,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 624,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 624,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 2292,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 904,
+   "type": "VEC3",
+   "min": [
+    -11.124068260192871,
+    -0.6638717651367188,
+    -2.9700000286102295
+   ],
+   "max": [
+    11.1239652633667,
+    3.344514846801758,
+    2.9700000286102295
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5120,
+   "count": 904,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5121,
+   "count": 904,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 3984,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 327,
+   "type": "VEC3",
+   "min": [
+    -9.100000381469727,
+    0.0,
+    -2.3986144065856934
+   ],
+   "max": [
+    9.053977012634277,
+    3.3901114463806152,
+    2.3986144065856934
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5120,
+   "count": 327,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5121,
+   "count": 327,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 1356,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 162,
+   "type": "VEC3",
+   "min": [
+    -8.74370002746582,
+    -0.701457142829895,
+    -2.016951084136963
+   ],
+   "max": [
+    8.750225067138672,
+    0.01149726565927267,
+    2.3003549575805664
+   ]
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5120,
+   "count": 162,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5121,
+   "count": 162,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 16,
+   "componentType": 5123,
+   "count": 720,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 17,
+   "componentType": 5126,
+   "count": 84,
+   "type": "VEC3",
+   "min": [
+    -9.064000129699707,
+    0.13146746158599854,
+    -1.2121243476867676
+   ],
+   "max": [
+    -8.836000442504883,
+    0.254997193813324,
+    -1.0378756523132324
+   ]
+  },
+  {
+   "bufferView": 18,
+   "componentType": 5120,
+   "count": 84,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 19,
+   "componentType": 5121,
+   "count": 84,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 20,
+   "componentType": 5123,
+   "count": 324,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 7488,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7488,
+   "byteLength": 2496,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9984,
+   "byteLength": 2496,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12480,
+   "byteLength": 4992,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 17472,
+   "byteLength": 4584,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22056,
+   "byteLength": 10848,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 32904,
+   "byteLength": 3616,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 36520,
+   "byteLength": 3616,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 40136,
+   "byteLength": 7968,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 48104,
+   "byteLength": 3924,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 52028,
+   "byteLength": 1308,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53336,
+   "byteLength": 1308,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 54644,
+   "byteLength": 2712,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 57356,
+   "byteLength": 1944,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 59300,
+   "byteLength": 648,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 59948,
+   "byteLength": 648,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 60596,
+   "byteLength": 1440,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 62036,
+   "byteLength": 1008,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 63044,
+   "byteLength": 336,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 63380,
+   "byteLength": 336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 63716,
+   "byteLength": 648,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "bridge_ropes_far.bin",
+   "byteLength": 64364
+  }
+ ]
+}
