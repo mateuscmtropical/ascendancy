@@ -72,12 +72,12 @@ func test_three_slashes_asked_early_chain_diagonal_horizontal_rising() -> void:
 	assert_false(_fighter.is_attacking(), "combo over")
 
 
-func test_a_slash_on_the_run_rides_on_the_legs_and_keeps_moving() -> void:
-	# O dono: "na hora de bater ele fica estritamente parado". Andando, o corte vai no tronco.
+func test_a_slash_on_the_run_takes_the_body_along() -> void:
+	# O dono: "na hora de bater ele fica estritamente parado". Andando, o corte leva o corpo.
 	_fighter.is_on_the_move = true
 	_fighter.request_attack(SLASH)
 
-	assert_false(_fighter.is_committed(), "the legs keep their step")
+	assert_true(_fighter.is_committed(), "the whole body cuts, stepping")
 	assert_false(_fighter.holds_feet(), "the body keeps travelling")
 
 

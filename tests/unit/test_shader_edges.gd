@@ -16,3 +16,12 @@ func test_the_distance_to_a_ribbon_edge_never_goes_below_zero() -> void:
 			assert_null(loose.search(code), file)
 
 	assert_string_contains(CleaveRibbon.SHADER_CODE, "max(1.0 - across, 0.0)")
+
+
+func test_the_colour_of_a_vertex_is_held_before_it_is_raised() -> void:
+	var file: String = FileAccess.get_file_as_string(SHADERS + "/wilds_ground_color.gdshaderinc")
+	var held: int = file.find("ground_color = clamp(ground_color, vec4(0.0), vec4(1.0));")
+
+	assert_gt(held, 0, "a cor passa da beirada do triângulo e fica negativa")
+	assert_gt(file.find("pow(ground_color.rgb"), held)
+	assert_string_contains(file, "if (!(size > 1e-9))")

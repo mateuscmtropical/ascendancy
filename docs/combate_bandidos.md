@@ -44,3 +44,17 @@ Lutas roteirizadas no ramo base (cortes do KayKit), passo fixo de 60 Hz:
 Metas no `test_creature_balance.gd`, no mesmo formato dos outros bichos:
 - Quem só corta de frente perde muito para o acampamento.
 - Quem espera a abertura (tática "com cuidado") vence o acampamento.
+
+## Repertório (24/12)
+
+O bandido luta com 10 golpes e o chefe com 8, ligados em cadeias de até 3 e 4 (`features/mobs/arts/blade_arts.gd`;
+as regras de todos os bichos em `combate_andar1.md`, "Golpes que variam e se ligam").
+
+## Acampamentos e forte (23/12)
+Pedido do dono: mais bandidos conforme as barracas, saque no lugar e um líder mais forte com a chave da casa dele.
+- **Bandos** (`CampBands`): 2 por barraca, na frente dela, no lugar dos trios sorteados. Acampamento de 5 barracas: 10 mais o líder e 2 guardas.
+- **Líder** (`BANDIT_CHIEF`): 420 de vida (bandido: 150), golpe de 48 (34), aviso de 0,55 s, sem broquel; 4 golpes seguidos quebram a postura.
+- **Casa** (`CampHouse`): trancada; a chave cai com o líder daquele acampamento e só abre a casa dele. Baú com moedas, poções e uma peça de 3 estrelas (forte: 4).
+- **Saque** (`CampLoot`): cada pilha e cada carroça carregada se revista uma vez.
+
+Os números são do Claude, o dono não escolheu.

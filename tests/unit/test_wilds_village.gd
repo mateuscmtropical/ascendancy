@@ -204,9 +204,23 @@ func test_every_planned_piece_and_plant_lands_in_one_chunk() -> void:
 		planned[piece[0]] = planned.get(piece[0], 0) + 1
 
 	for part in planned:
-		assert_eq(probe.count(part), planned[part], WildsPlaceParts.Part.find_key(part))
+		var landed: Array[Transform3D] = probe.pieces(part).filter(
+			func(piece: Transform3D) -> bool:
+				return _is_off_the_farms(Vector2(piece.origin.x, piece.origin.z))
+		)
 
-	assert_eq(probe.flora_spots().filter(near.has_point).size(), _layout.plants.size())
+		assert_eq(landed.size(), planned[part], WildsPlaceParts.Part.find_key(part))
+
+	assert_eq(
+		probe.flora_spots().filter(near.has_point).filter(_is_off_the_farms).size(),
+		(
+			_layout
+			. plants
+			. map(func(plant: Array) -> Vector2: return plant[1])
+			. filter(_is_off_the_farms)
+			. size()
+		)
+	)
 
 
 func test_yards_are_lawn_and_only_the_house_foot_is_earth() -> void:
@@ -256,6 +270,26 @@ func test_the_far_mass_is_the_house_in_one_cheap_mesh() -> void:
 		assert_eq(mass.surface_get_material(0), WildsPaintedMesh.material(), "shared material")
 
 
+func test_the_far_mass_keeps_windows_to_light_at_night() -> void:
+	for part: int in WildsVillageTheme.PLAIN[&"main"] + WildsHavenParts.HOMES.keys():
+		var arrays: Array = WildsPlaceModels.far_mesh_of(part).surface_get_arrays(0)
+		var draws: Dictionary[float, bool] = {}
+		var walls: int = 0
+
+		for color: Color in arrays[Mesh.ARRAY_COLOR]:
+			if color.a < 0.97:
+				draws[color.a] = true
+			else:
+				walls += 1
+
+		# A casa baixa de Glasshaven não tem andar com altura de janela na massa.
+		if part == WildsHavenParts.Part.COTTAGE:
+			continue
+
+		assert_gt(draws.size(), 1, "panes of their own: %d" % part)
+		assert_gt(walls, 0, "walls never glow")
+
+
 func test_every_painted_piece_has_a_mesh() -> void:
 	for part: int in WildsPlaceParts.SPECS:
 		if WildsPlaceParts.SPECS[part].has("painted"):
@@ -273,3 +307,8 @@ func test_the_ground_shader_gets_the_streets_of_the_village_on_stage() -> void:
 	assert_true(ProjectSettings.has_setting("shader_globals/place_map"))
 	assert_true(ProjectSettings.has_setting("shader_globals/place_rect"))
 	assert_true(ProjectSettings.has_setting("shader_globals/place_paving"))
+
+
+## A roça em volta (FarmBelts) tem sebe, árvore e meda que não são da vila.
+func _is_off_the_farms(spot: Vector2) -> bool:
+	return not FarmBelts.is_kept(spot.x, spot.y, 2.0)
