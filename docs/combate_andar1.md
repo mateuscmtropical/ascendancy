@@ -153,6 +153,8 @@ Antes, cada bicho tinha um golpe só (e uma versão lenta dele). Agora cada esp�
 | Armadura viva / assassina / besta / maga | 7 / 6 / 5 / 5 | 3 / 4 / 3 / 3 |
 | Debulhador | 7 | 4 |
 | Linkmite (e a rolagem) / Shelltick (e o salto que gruda) | 5 / 5 | 3 |
+| Lockjaw (o baú que morde) | 9 | 4 |
+| Gloamwing (a mariposa da mina) | 6 | 4 |
 
 Como são mais golpes por minuto, cada um tira menos (`power`, a parte da força da espécie que o livro usa), até
 as lutas voltarem às metas de `test_creature_balance`. As poses de lobo, javali, goblin e slime são assadas por
@@ -225,3 +227,7 @@ Fora de luta a corrida não gasta estamina (pedido do dono): só gasta com um bi
 golpe recebido nos últimos 5 s (`PlayerCombat.FIGHT_HOLD_SECONDS`). Dentro dos muros da vila ninguém luta: a
 espada volta à bainha, golpes e magias não saem, nenhum golpe fere e os bichos desistem (`PlayerCombat.town`).
 
+Os bichos de duas pernas (bandido, líder, armadura viva, espantalho, goblins e o slime grande) usam
+os mesmos pés do herói enquanto golpeiam (`features/mobs/arts/creature_feet.gd`): o avanço do golpe
+vira passo, e nos 0,13 s antes do acerto os dois pés vão juntos para a posição do clipe, para o golpe
+cair com o peso na perna da frente. Dano, alcance e tempo não mudaram.

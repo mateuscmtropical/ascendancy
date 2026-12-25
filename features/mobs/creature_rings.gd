@@ -88,6 +88,8 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.THRESHER: Vector2i(1, 1),
 	Creature.Species.LINKMITE: Vector2i(3, 4),
 	Creature.Species.SHELLTICK: Vector2i(2, 3),
+	Creature.Species.LOCKJAW: Vector2i(1, 1),
+	Creature.Species.GLOAMWING: Vector2i(3, 4),
 	Creature.Species.BANDIT_CHIEF: Vector2i(1, 1),
 }
 ## Líder mais forte que acompanha o bando de um lugar com has_leader.
@@ -101,8 +103,7 @@ const NIGHT_SITE_THRESHOLD: float = 0.5
 ## vivos sobe até este valor.
 const NIGHT_GROUP_BONUS: float = 0.5
 const NIGHT_MAX_ALIVE: int = 60
-## Bando que acorda mais perto que isto do jogador nasce do tamanho do dia, e o extra da noite
-## só recolhe longe dele.
+## Bando que acorda mais perto que isto nasce do tamanho do dia; o extra da noite recolhe longe.
 const NIGHT_MIN_DISTANCE: float = 70.0
 const ARCHERS_PER_CAMP: int = 2
 const GROUP_SPREAD: float = 4.0
