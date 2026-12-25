@@ -214,13 +214,23 @@ def goo_sac(piece: Piece) -> None:
     piece.ring_solid(0.85, -0.2, 1.3, 8)
 
 
+SPILL = ((1.05, -0.06), (1.0, 0.004), (0.95, 0.04), (0.84, 0.066), (0.6, 0.082), (0.3, 0.09), (0.02, 0.092))  # (share of the outline, height)
+
+
 def goo_mound(piece: Piece) -> None:
-    piece.lathe("goo", [(1.9, -0.15), (1.5, 0.08), (0.9, 0.17), (0.1, 0.22)], 18, (0, 0, 0), 1.0, True)
+    """What a slime leaves where it sat: one sheet with a wandering outline, thick as a finger, that dies on the ground."""
+    sides = 40
+    waves = [(count, deep, piece.random.uniform(0, math.tau)) for count, deep in ((2, 0.16), (3, 0.15), (5, 0.1), (9, 0.035))]
+    outline = [1.55 * (1 + sum(deep * math.sin(count * math.tau * side / sides + phase) for count, deep, phase in waves)) for side in range(sides)]
+    points = [(math.cos(math.tau * side / sides) * outline[side] * share, math.sin(math.tau * side / sides) * outline[side] * share, height) for share, height in SPILL for side in range(sides)]
+    faces = [(ring * sides + side, ring * sides + (side + 1) % sides, (ring + 1) * sides + (side + 1) % sides, (ring + 1) * sides + side) for ring in range(len(SPILL) - 1) for side in range(sides)]
+    faces.append(tuple(range((len(SPILL) - 1) * sides, len(SPILL) * sides)))
+    piece.add("goo", points, faces, 1.0, None, True)
 
     for _ in range(9):
-        angle, away = piece.random.uniform(0, math.tau), piece.random.uniform(0.3, 1.7)
-        size = piece.random.uniform(0.08, 0.24)
-        piece.lathe("goo", [(size, -0.05), (size * 0.95, size * 0.4), (size * 0.5, size * 0.85), (0.01, size)], 9, (math.cos(angle) * away, math.sin(angle) * away, 0.1), 1.0, True)
+        angle, away = piece.random.uniform(0, math.tau), piece.random.uniform(0.1, 1.05)
+        size = piece.random.uniform(0.04, 0.15)
+        piece.lathe("goo", [(size * 1.25, -0.02), (size, size * 0.3), (size * 0.72, size * 0.62), (size * 0.3, size * 0.82), (0.01, size * 0.86)], 11, (math.cos(angle) * away, math.sin(angle) * away, 0.075), 1.0, True)
 
 
 def _cap(piece: Piece, x: float, y: float, z: float, wide: float) -> None:
@@ -248,7 +258,64 @@ def bog_glob(piece: Piece) -> None:
     tube(piece, "goo", [(0, 0, -0.42, 0.08), (0, 0, -0.25, 0.34), (0.02, 0, 0.0, 0.45), (0, 0, 0.26, 0.32), (0, 0, 0.44, 0.06)], 12, 2, 0.12, 1.0)
 
 
-BUILDS = (drain_portal, cistern_pillar, cistern_stump, well_chain, cell_bars, step_stone, sunk_boat, reeds, goo_curtain, goo_sac, goo_mound, fungus_tall, fungus_shelf, bog_glob)
+def goo_grate(piece: Piece) -> None:
+    """A drain in the floor, its bars pushed up from below (features/floor/goo_vent.gd)."""
+    piece.lathe("trim", [(1.02, -0.2), (1.02, 0.07), (0.96, 0.1), (0.8, 0.08), (0.78, -0.2)], 18, shade=0.75)
+    piece.lathe("dark", [(0.8, 0.02), (0.0, 0.021)], 18, shade=1.0)
+
+    for index in range(5):
+        x = -0.56 + index * 0.28
+        half = math.sqrt(0.8**2 - x**2)
+        up = 0.07 + 0.22 * (1 - abs(x) / 0.8) * piece.random.uniform(0.5, 1.0)
+        piece.beam("rust", (x, -half, 0.05), (x * 1.1, -0.08, up), 0.06)
+
+        if index % 2 == 0:
+            piece.beam("rust", (x * 1.1, 0.12, up * 1.3), (x, half, 0.05), 0.06)
+
+    for index in range(6):
+        angle = math.tau * index / 6 + piece.random.uniform(-0.3, 0.3)
+        tube(piece, "goo", [(math.cos(angle) * 0.7, math.sin(angle) * 0.7, 0.05, 0.12), (math.cos(angle) * 1.05, math.sin(angle) * 1.05, 0.08, 0.1), (math.cos(angle) * 1.4, math.sin(angle) * 1.4, -0.02, 0.03)], 7, 3, 0.1, 1.0)
+
+
+JET = ((0.0, 0.62), (0.25, 0.46), (0.7, 0.36), (1.3, 0.31), (1.9, 0.33), (2.35, 0.42), (2.65, 0.58), (2.85, 0.8))  # (height, radius)
+
+
+def goo_jet(piece: Piece) -> None:
+    """3.4 m of slime thrown up out of the grate, opening in a torn crown: the game stretches it."""
+    sides, points, faces = 42, [], []
+    tears = [(count, deep, piece.random.uniform(0, math.tau)) for count, deep in ((3, 0.22), (7, 0.3), (11, 0.12))]
+
+    for height, radius in JET:
+        crown = max(0.0, (height - 1.9) / 0.95) ** 1.6
+
+        for side in range(sides):
+            angle = math.tau * side / sides
+            tear = sum(deep * math.sin(count * angle + phase) for count, deep, phase in tears)
+            strand = 1.0 + 0.07 * math.sin(5 * angle + height * 2.4) + 0.05 * math.sin(9 * angle - height * 3.1)
+            reach = radius * strand * (1.0 + 0.28 * tear * crown)
+            points.append((math.cos(angle) * reach, math.sin(angle) * reach, height - 0.1 + 0.75 * tear * crown))
+
+    for ring in range(len(JET) - 1):
+        for side in range(sides):
+            corners = (ring * sides + side, ring * sides + (side + 1) % sides, (ring + 1) * sides + (side + 1) % sides, (ring + 1) * sides + side)
+            faces.append(corners)
+
+    piece.add("goo", points, faces, 1.0, None, True)
+    # the inside of the crown, seen from above
+    inner = [(x * 0.94, y * 0.94, z) for x, y, z in points[4 * sides:]]
+    piece.add("goo", inner, [face[::-1] for face in faces[: (len(JET) - 5) * sides]], 0.8, None, True)
+
+    for _ in range(14):
+        angle, away, up = piece.random.uniform(0, math.tau), piece.random.uniform(0.35, 1.15), piece.random.uniform(2.3, 3.5)
+        size = piece.random.uniform(0.04, 0.1)
+        piece.lathe("goo", [(0.0, -size * 1.5), (size * 0.8, -size * 0.5), (size, size * 0.3), (size * 0.5, size * 0.95), (0.0, size * 1.05)], 8, (math.cos(angle) * away, math.sin(angle) * away, up), 1.0, True)
+
+
+def goo_drop(piece: Piece) -> None:
+    tube(piece, "goo", [(-0.13, 0, 0, 0.02), (-0.05, 0, 0.01, 0.075), (0.05, 0, 0, 0.085), (0.12, 0, 0, 0.02)], 7, 2, 0.1, 1.0)
+
+
+BUILDS = (drain_portal, cistern_pillar, cistern_stump, well_chain, cell_bars, step_stone, sunk_boat, reeds, goo_curtain, goo_sac, goo_mound, fungus_tall, fungus_shelf, bog_glob, goo_grate, goo_jet, goo_drop)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

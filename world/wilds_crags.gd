@@ -87,7 +87,7 @@ func shaped(
 		return ground
 
 	share *= smoothstep(PASS_WIDTH.x, PASS_WIDTH.y, absf(_passes.get_noise_2d(x, z)))
-	share *= _away_from_places(x, z) * _away_from_waysides(x, z)
+	share *= away_from_places(x, z) * _away_from_waysides(x, z)
 
 	if share > 0.0 and trails != null:
 		share *= smoothstep(ROAD_MARGIN.x, ROAD_MARGIN.y, trails.edge_at(x, z))
@@ -103,7 +103,8 @@ func shaped(
 	return ground + (stepped(ground + shift, wideness) - ground - shift) * share
 
 
-func _away_from_places(x: float, z: float) -> float:
+## 0 junto da beira de um lugar do andar (o quadrado limpo dele), 1 longe de todos.
+func away_from_places(x: float, z: float) -> float:
 	var nearest: float = PLACE_MARGIN.y
 
 	for place in _places:

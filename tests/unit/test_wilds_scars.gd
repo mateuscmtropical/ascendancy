@@ -8,7 +8,9 @@ const WORLD_SEED: int = 4242
 const FIREBALL: float = 3.0
 ## A maior que cabe nos pedaços que load_around põe na hora, e ainda na grade fina.
 const BIG_FIREBALL: float = 34.0
-const EDGE_TOLERANCE: float = 0.001
+## A leitura para a um milésimo de amostra da beira (GroundRelief.height_over): na parede de um
+## degrau do campo (WildsLedges) isso dá uns 2 mm.
+const EDGE_TOLERANCE: float = 0.005
 const SLOT: float = 30.0
 const EDGE_SHARES: PackedFloat32Array = [0.0, 0.13, 0.5, 0.77, 1.0]
 

@@ -26,7 +26,7 @@ vec4 distant_haze(vec3 point, float camera_distance) {
 	float valley_share = 1.0 - smoothstep(haze_valley_height, haze_peak_height, point.y);
 	float amount = clamp(sqrt(distance_share) * mix(0.62, 1.1, valley_share) * haze_strength, 0.0, 0.8);
 	// A mesma hora dourada do céu (sky.gdshader, SkyPalette); sun_direction aponta para longe do sol.
-	float golden = smoothstep(0.44, 0.16, -sun_direction.y) * smoothstep(-0.14, 0.02, -sun_direction.y);
+	float golden = golden_hour();
 	// Com o sol baixo o ar é limpo: a mata do vale guarda o verde e só a serra do fundo se perde.
 	amount *= mix(1.0, 0.7, golden);
 
