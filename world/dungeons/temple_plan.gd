@@ -116,7 +116,6 @@ const INSIDE: Array = [
 	["giant_shell", -6.6, 48.0, 200.0, 0.0],
 	["urchins", 1.0, 38.0, 0.0, 0.0],
 	["urchins", 11.6, 41.6, 60.0, 0.0],
-	["great_bell", 17.4, 75.4, 20.0, 0.0],
 	["temple_stump", 11.4, 70.4, 60.0, 0.0],
 	["coral", 24.0, 76.0, 0.0, 0.0],
 	["coral", 13.6, 80.4, 100.0, 0.0],
@@ -144,6 +143,9 @@ const INSIDE: Array = [
 const LOADS: Array = [
 	[-7.6, 100.8, 180.0], [7.6, 100.8, 180.0], [-8.4, 115.0, 120.0], [8.4, 116.0, 240.0]
 ]
+
+## O sino da câmara, que um golpe toca (GreatBell): [x, z, giro].
+const BELLS: Array = [[17.4, 75.4, 20.0]]
 
 const GUARDS: Array = [
 	{

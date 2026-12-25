@@ -18,11 +18,14 @@ uniform float outside_dark : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 world_position;
 varying vec3 world_normal;
+// Quanto acima do chão da boca.
+varying float above_door;
 
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+	above_door = VERTEX.y;
 }
 
 
@@ -48,7 +51,23 @@ void fragment() {
 
 	dirt = mix(dirt, wall * (0.7 + 0.4 * detail.b), stone);
 
-	vec3 color = mix(wall * wall_tint, dirt, floor_share);
+	// De fora, a boca é do mesmo morro que a cerca: a cor e a umidade lá de dentro só entram com a fundura.
+	float is_outer = outside_dark * (1.0 - smoothstep(0.02, 0.35, COLOR.b));
+
+	wet *= 1.0 - 0.8 * is_outer;
+
+	// Em cima da boca nasce relva, como no alto dos paredões; na soleira a terra é a do caminho.
+	vec3 turf = mix(grass_root_color, meadow_reference_color, clamp(detail.g * 0.6 + patches * 0.25, 0.0, 1.0));
+
+	// Rala nas beiras, com a pedra aparecendo entre os tufos.
+	turf = mix(wall * 0.75, turf, smoothstep(0.3, 0.62, floor_share * 0.7 + detail.g * 0.45));
+
+	vec3 road = mix(road_shadow_color, road_light_color, clamp(detail.g * 0.75 + patches * 0.35 - 0.05, 0.0, 1.0));
+
+	road = mix(road, pebble_color * detail.b, smoothstep(0.56, 0.6, detail.b));
+	dirt = mix(dirt, mix(road, turf, smoothstep(1.6, 3.2, above_door)), is_outer);
+
+	vec3 color = mix(wall * mix(wall_tint, vec3(1.0), is_outer), dirt, floor_share);
 
 	float rime = smoothstep(0.35, 0.8, patches * 0.6 + detail.g * 0.5 + max(up.y, 0.0) * 0.25 - 0.35 * stone) * frost;
 

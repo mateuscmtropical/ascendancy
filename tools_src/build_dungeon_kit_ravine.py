@@ -188,6 +188,12 @@ def apple_tree(piece: Piece) -> None:
     piece.ring_solid(0.38, -0.3, 2.6, 8)
 
 
+def apple_loose(piece: Piece) -> None:
+    """One apple on the ground, big enough to see it fall (features/floor/apple_bait.gd)."""
+    piece.lathe("cloth", [(0.0, 0.0), (0.13, 0.05), (0.17, 0.14), (0.14, 0.24), (0.05, 0.27), (0.0, 0.23)], 10, shade=2.2, smooth=True)
+    piece.beam("root", (0, 0, 0.22), (0.03, 0.01, 0.34), 0.02)
+
+
 def apple_heap(piece: Piece) -> None:
     """Windfalls, some of them eaten."""
     for _ in range(26):
@@ -308,7 +314,7 @@ def cradle_wreck(piece: Piece) -> None:
     piece.ring_solid(1.0, -0.2, 0.7, 8)
 
 
-BUILDS = (water_gate, aqueduct, aqueduct_end, apple_tree, apple_heap, ferns, ivy_fall, nest, hunters_end, water_spout, sluice, cradle, cradle_load, cradle_wreck)
+BUILDS = (water_gate, aqueduct, aqueduct_end, apple_tree, apple_loose, apple_heap, ferns, ivy_fall, nest, hunters_end, water_spout, sluice, cradle, cradle_load, cradle_wreck)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
