@@ -49,6 +49,10 @@ var _next_clip: StringName = &""
 var _next_seconds: float = 0.0
 var _performed: StringName = &""
 var _ribbons: BlowRibbons
+var _feet: CreatureFeet
+## Golpeou neste quadro: os pés são dele, não do clipe.
+var _has_trodden: bool = false
+var _was_treading: bool = false
 
 
 ## O que o BossCatalog diz do corpo dele; antes de build.
@@ -100,6 +104,12 @@ func follow(
 		_bar_seconds = BAR_SECONDS
 
 	super(delta, health_share, ground_speed, walk_speed, is_wary)
+
+	if _feet != null and not _has_trodden:
+		_feet.release()
+		_was_treading = false
+
+	_has_trodden = false
 	_hidden_seconds = _hidden_seconds + delta if _is_behind_a_wall() else 0.0
 	_bar.visible = _bar.visible and _hidden_seconds < WALL_SECONDS
 
@@ -279,6 +289,19 @@ func cut(is_cutting: bool) -> void:
 		_ribbons = BlowRibbons.new(self, ribbon)
 
 	_ribbons.cut(is_cutting, _performed)
+
+
+## Um quadro do golpe, depois de ele andar: o avanço é feito de passos (CreatureFeet).
+func tread(delta: float, until_strike: float) -> void:
+	if _feet == null:
+		_feet = CreatureFeet.new(get_parent() as Creature)
+
+	if not _was_treading:
+		_feet.plant()
+
+	_feet.follow(delta, until_strike)
+	_has_trodden = true
+	_was_treading = true
 
 
 ## A ponta da arma que ele leva no lugar da cimitarra do goblin, com o corpo em repouso; sem

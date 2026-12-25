@@ -48,6 +48,28 @@ func test_four_legs_and_none_have_no_such_feet() -> void:
 		assert_null(_spawn(species, 3.0)._artist._feet._feet, str(species))
 
 
+func test_a_boss_treads_only_in_his_blow() -> void:
+	for id: StringName in [&"floor_boss", &"boss_2", &"mini_east"]:
+		var boss: Boss = Boss.new(id)
+		var prey: Node3D = Node3D.new()
+
+		add_child_autofree(prey)
+		prey.global_position = Vector3(0.0, 0.0, 4.0)
+		boss.prey = prey
+		boss.ground = func(_x: float, _z: float) -> float: return 0.0
+		add_child_autofree(boss)
+		boss.set_physics_process(false)
+		boss._start_move(boss._info["moves"].keys()[0])
+		boss._physics_process(STEP)
+
+		assert_true(boss._boss_body()._feet._feet.is_held(), String(id))
+
+		boss._open_for(Boss.State.OPEN, 1.0)
+		boss._physics_process(STEP)
+
+		assert_false(boss._boss_body()._feet._feet.is_held(), String(id))
+
+
 func _strike_on_his_feet(species: Creature.Species, move: StringName, away: float) -> void:
 	var foe: Creature = _spawn(species, away)
 	var artist: CreatureArtist = foe._artist

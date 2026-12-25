@@ -8,7 +8,7 @@ extends Node3D
 ## - lets go, * taps) --from=<s> --until=<s> [--step=0.05] [--columns=8] [--view=side|three|back|
 ## front] [--right=<item>] [--off=<item>] [--unarmed] [--grip=2] [--foe=<m>] (a creature that only
 ## stands there, that far ahead) [--lock] (on that creature)
-## [--foe-kind=<name of CreatureFight.SPECIES_BY_NAME>]
+## [--foe-kind=<name of CreatureFight.SPECIES_BY_NAME>] [--boss=<id>] [--far=<times the view>]
 ## [--fight] [--seed=<n>] (it fights him and is the one
 ## filmed).
 ## Run with --fixed-fps 60 --resolution 420x420.
@@ -75,7 +75,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_view.global_position = (
-		_watched.global_position + VIEW_OFFSETS[_arguments.get("--view", "side")]
+		_watched.global_position
+		+ VIEW_OFFSETS[_arguments.get("--view", "side")] * _arguments.get("--far", "1").to_float()
 	)
 	_view.look_at(_watched.global_position + Vector3.UP * LOOK_HEIGHT)
 	_seconds += delta
@@ -195,9 +196,12 @@ func _paste() -> void:
 
 
 func _stand_a_foe(ahead: float) -> void:
-	var foe: Creature = Creature.new()
+	var boss_id: String = _arguments.get("--boss", "")
+	var foe: Creature = Creature.new() if boss_id.is_empty() else Boss.new(StringName(boss_id))
 
-	foe.species = SPECIES[_arguments.get("--foe-kind", "goblin")]
+	if boss_id.is_empty():
+		foe.species = SPECIES[_arguments.get("--foe-kind", "goblin")]
+
 	foe.home = _player.global_position + Vector3.FORWARD * ahead
 	foe.position = _player.global_position + Vector3.FORWARD * ahead
 	foe.group = [foe]
@@ -210,6 +214,9 @@ func _stand_a_foe(ahead: float) -> void:
 		foe.prey = _player
 		_watched = foe
 
+		if foe is Boss:
+			(foe as Boss).rouse()
+
 	if _arguments.has("--lock"):
 		_player.get_node(^"TargetLock").call(
 			&"_lock_on", foe.find_children("*", "CreatureBody", true, false)[0]
@@ -217,6 +224,9 @@ func _stand_a_foe(ahead: float) -> void:
 
 
 func _blow_name() -> String:
+	if _watched is Boss:
+		return (_watched as Boss).current_move()
+
 	if _watched is Creature:
 		return (_watched as Creature)._artist.current()
 

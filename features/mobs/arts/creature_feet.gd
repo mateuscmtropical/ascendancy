@@ -1,6 +1,6 @@
 class_name CreatureFeet
 extends RefCounted
-## Os pés do bicho de duas pernas (bandido, líder, armadura viva, espantalho, goblin) presos no chão
+## Os pés de quem luta em duas pernas (bandido, armadura viva, goblin, chefes) presos no chão
 ## enquanto ele golpeia: o avanço do golpe vira passo em vez de corpo deslizando, como no herói
 ## (Footwork). Fora do golpe as pernas são do clipe de andar. No salto ou no giro do corpo inteiro
 ## (ArtBody) os pés saem com ele.
@@ -13,6 +13,8 @@ const ARRIVAL_SECONDS: float = 0.13
 ## O passo do bicho no golpe, contra o do herói: mais curto e mais rente ao chão.
 const HASTE: float = 0.75
 const LIFT: float = 0.6
+## Andou mais que isto (m) num quadro: foi posto em outro lugar, e os pés recomeçam lá.
+const MOVED_AWAY: float = 1.0
 
 var _creature: Creature
 var _feet: Footwork
@@ -32,7 +34,8 @@ func _init(creature: Creature) -> void:
 	_feet = Footwork.new()
 	_feet.name = "Footwork"
 	_feet.follows_lifted = true
-	_feet.haste = HASTE
+	# Perna comprida anda mais devagar, como um pêndulo.
+	_feet.haste = HASTE * maxf(sqrt(creature.size), 1.0)
 	_feet.lift = LIFT
 	skeletons[0].add_child(_feet)
 	skeletons[0].move_child(_feet, 0)
@@ -51,6 +54,10 @@ func follow(delta: float, to_strike: float) -> void:
 
 	if _feet == null or delta <= 0.0:
 		return
+
+	if travelled.length() > MOVED_AWAY:
+		_feet.stand_again()
+		travelled = Vector3.ZERO
 
 	_velocity = _velocity.lerp(travelled / delta, 1.0 - exp(-VELOCITY_FOLLOW * delta))
 

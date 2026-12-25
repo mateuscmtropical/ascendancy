@@ -142,6 +142,12 @@ func release() -> void:
 	_is_held = false
 
 
+## The body was put somewhere else: the feet are where the clip has them there.
+func stand_again() -> void:
+	_is_held = false
+	active = false
+
+
 func is_held() -> bool:
 	return _is_held
 
