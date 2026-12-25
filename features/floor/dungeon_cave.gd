@@ -37,8 +37,12 @@ class Air:
 	var rock: ShaderMaterial
 
 	func _process(delta: float) -> void:
+		var was: float = amount
+
 		super(delta)
-		rock.set_shader_parameter(&"outside_dark", 1.0 - amount)
+
+		if amount != was:
+			rock.set_shader_parameter(&"outside_dark", 1.0 - amount)
 
 	func _is_camera_inside() -> bool:
 		var camera: Camera3D = get_viewport().get_camera_3d()

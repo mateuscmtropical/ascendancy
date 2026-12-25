@@ -31,6 +31,9 @@ const CEILING: float = 9.0
 const PUNISH_GAP: float = 4.0
 ## A notícia do catálogo (news) depois do prêmio na tela.
 const NEWS_AFTER: float = 4.5
+## Esperando, o chefe dorme com o herói além disto (m) e acorda com ele aquém: os oito do andar, na
+## pose de espera a quilômetros dali, custavam 2 dos 10 ms de cada quadro na vila.
+const SLEEPS: Vector2 = Vector2(130.0, 120.0)
 const MUSIC: AudioStream = preload("res://art/audio/music/temas/sword_of_the_sky_empire.ogg")
 
 var boss_id: StringName
@@ -115,6 +118,8 @@ func _physics_process(delta: float) -> void:
 func _await_hero(offset: Vector3) -> void:
 	var is_inside: bool = Vector2(offset.x, offset.z).length() <= arena_radius * START_SHARE
 
+	_rest_from_afar(offset.length())
+
 	if not is_inside or absf(offset.y) > START_HEIGHT or PlayerCombat.is_fallen(prey):
 		return
 
@@ -125,6 +130,21 @@ func _await_hero(offset: Vector3) -> void:
 	boss.rouse()
 	_guards.call_in(boss_id, 1, arena_radius, prey, boss.ground)
 	started.emit()
+
+
+## Nada do chefe roda enquanto ninguém o vê: nem script, nem animação, nem os pés dele.
+func _rest_from_afar(distance: float) -> void:
+	var is_asleep: bool = boss.process_mode == PROCESS_MODE_DISABLED
+
+	if distance > SLEEPS.x and not is_asleep:
+		_let_run(PROCESS_MODE_DISABLED)
+	elif distance < SLEEPS.y and is_asleep:
+		_let_run(PROCESS_MODE_INHERIT)
+
+
+func _let_run(mode: ProcessMode) -> void:
+	for part: Node in [boss, _guards, _bar, _hazards]:
+		part.process_mode = mode
 
 
 ## Durante a luta: a barra segue a vida, o herói não passa da névoa, e a queda dele acaba a luta.
@@ -174,6 +194,7 @@ func _place_boss() -> void:
 	_hazards.watch(boss)
 	_guards.boss = boss
 	get_tree().call_group(FallingLoad.GROUP, &"restore")
+	_let_run(PROCESS_MODE_INHERIT)
 	_stage = Stage.WAITING
 	placed.emit(boss)
 

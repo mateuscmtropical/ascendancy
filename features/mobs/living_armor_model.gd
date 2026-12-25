@@ -74,6 +74,7 @@ var _glow: Tween
 
 func _init() -> void:
 	main_weapon = "espada_longa"
+	has_own_clips = true
 
 
 func _ready() -> void:
@@ -94,6 +95,7 @@ func _ready() -> void:
 	_animation_player.advance(0.0)
 	_animation_player.active = false
 	_offer_to_lock(false)
+	set_process(not is_statue)
 
 
 ## A arma, a mão esquerda e os clipes da classe.

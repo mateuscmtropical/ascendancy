@@ -16,6 +16,8 @@ const LYING_SPECIES: Array[Creature.Species] = [
 ## jogador (raio do corpo dele). Sem isso o bando todo se empilhava num ponto dentro do jogador,
 ## batia no mesmo instante e um corte só acertava todos.
 const PREY_RADIUS: float = 0.4
+## Nenhum corpo de bicho tem raio maior que este (m), no maior tamanho sorteado (testes).
+const WIDEST: float = 1.5
 ## Do centro do bicho ao do jogador nunca fica menos que isto: mais perto, o bicho some dentro do
 ## boneco e não se vê o golpe de nenhum dos dois.
 const MIN_PREY_GAP: float = 0.8
@@ -134,14 +136,20 @@ static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D) -> Vector3:
 	var size: float = creature.body_size().x
 	var push: Vector3 = Vector3.ZERO
+	var here: Vector3 = creature.global_position
 
 	for member in group:
-		var is_other: bool = member != creature and is_instance_valid(member)
+		if not is_instance_valid(member) or member == creature:
+			continue
 
-		if is_other and not member.vitals.is_dead():
-			var touching: float = size + member.body_size().x
+		var there: Vector3 = member.global_position
 
-			push += _out_of(creature, member.global_position, touching) * 0.5
+		# Longe demais para se tocarem, sem medir o corpo de cada um.
+		if absf(there.x - here.x) > size + WIDEST or absf(there.z - here.z) > size + WIDEST:
+			continue
+
+		if not member.vitals.is_dead():
+			push += _out_of(creature, there, size + member.body_size().x) * 0.5
 
 	if prey != null:
 		push += _out_of(creature, prey.global_position, prey_gap(creature))

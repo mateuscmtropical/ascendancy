@@ -70,7 +70,8 @@ func test_still_creature_skips_transform_writes_and_still_follows_crater_ground(
 	var boar: Creature = Creature.new()
 	var spy: TransformSpy = TransformSpy.new()
 
-	_prey.position = Vector3(100.0, 0.0, 0.0)
+	# Perto: de longe ele acompanha o chão aos poucos (CreatureEase).
+	_prey.position = Vector3(CreatureEase.AWAKE - 5.0, 0.0, 0.0)
 	boar.species = Creature.Species.BOAR
 	boar.prey = _prey
 	boar.ground = func(_x: float, _z: float) -> float: return floor_height[0]

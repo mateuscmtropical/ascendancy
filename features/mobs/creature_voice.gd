@@ -93,6 +93,13 @@ static func stream_for(of_species: Creature.Species, phase: Phase) -> AudioStrea
 	return _streams[path]
 
 
+## Lê já do disco as vozes da espécie: o primeiro rosnado do jogo não espera por elas.
+static func warm(of_species: Creature.Species) -> void:
+	if SETS_BY_SPECIES.has(of_species):
+		for phase: Phase in SET_NAME_BY_PHASE:
+			stream_for(of_species, phase)
+
+
 static func _path_for(of_species: Creature.Species, phase: Phase) -> String:
 	if phase == Phase.BOWSTRING:
 		return "res://art/audio/creatures/creature_bowstring.tres"
