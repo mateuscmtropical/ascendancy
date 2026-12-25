@@ -6,7 +6,7 @@ extends Node3D
 ## água, lavar e conversar em volta dele; fica assim nas próximas sessões. Lugares em metros a leste
 ## e ao sul do chafariz: números do Claude, o dono não escolheu.
 
-const FOUNTAIN: PackedScene = preload("res://features/hub/props/fountain_small.tscn")
+const FOUNTAIN: PackedScene = preload("res://features/town/eastwater_fountain.tscn")
 const VILLAGE: String = "East village"
 ## O marco do largo (WildsVillageDressing): para fora do portão, e de lado.
 const AT: Vector2 = Vector2(1.5, -1.0)

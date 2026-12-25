@@ -48,6 +48,7 @@ var road_life: RoadLife
 
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
 var glasshouse: GreatGlasshouse
+var glassworks: Glassworks
 var glasshaven: Glasshaven
 var siege: HavenSiege
 
@@ -368,6 +369,8 @@ func _open_glasshaven() -> void:
 		add_child(glasshaven)
 		glasshouse = GreatGlasshouse.new(place, day_night, player)
 		add_child(glasshouse)
+		glassworks = Glassworks.new(place, day_night, player)
+		add_child(glassworks)
 		siege = HavenSiege.new(
 			glasshaven.position,
 			streamer.terrain.height_at,

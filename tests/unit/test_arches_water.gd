@@ -115,15 +115,15 @@ func test_the_tank_stands_by_the_last_pier_out_of_the_earth() -> void:
 func test_the_fountain_of_eastwater_is_dry_until_the_water_comes() -> void:
 	var place: WildsPlace = EastwaterWell.place_among(_terrain.clearing.pads.places)
 	var well: EastwaterWell = EastwaterWell.new(place, _terrain.height_at, null, null)
-	var layout: WildsPlaceLayout = WildsVillagePlan.of(place)
 
 	add_child_autofree(well)
 	assert_false((well.fountain.get_node("BasinWater") as Node3D).visible)
 	assert_false((well.fountain.get_node("CurtainSplash") as Node3D).visible)
 	assert_not_null(well.get_node_or_null("Wellkeeper"), "quem pede a missão está lá")
 
-	for piece in layout.pieces:
-		assert_ne(piece[0], WildsPlaceParts.Part.FOUNTAIN_SMALL, "o chafariz molhado saiu do chão")
+	assert_string_contains(
+		well.fountain.get_node("Model").scene_file_path, "eastwater", "o poço é só desta vila"
+	)
 
 	well.fill(true)
 	assert_true((well.fountain.get_node("BasinWater") as Node3D).visible)

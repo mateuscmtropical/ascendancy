@@ -33,6 +33,9 @@ const FALLEN: Array[Vector2i] = [
 	Vector2i(90, 1),
 	Vector2i(90, 8),
 ]
+## A torre do farol de cada posto, que é a cara dele: a do norte tem o sino da nevasca, a do meio
+## é dos bandidos, a do leste tem a guarita e a bandeira ("keep"). A escada, o alto e o cesto são os mesmos nas três.
+const KEEPS: Dictionary[String, String] = {"North post": "keep_north", "Middle post": "keep_taken"}
 const SIDES: Array[int] = [-90, 180, 90]
 const LAMP_COLOR: Color = Color(1.0, 0.72, 0.4)
 const LAMP_ENERGY: float = 2.1
@@ -157,8 +160,7 @@ func _raise_keep() -> void:
 	var at: Vector3 = Vector3(WildsPostLayout.KEEP.x, 0.0, WildsPostLayout.KEEP.y)
 	var fire: Array = _plan["keep"]["beacon"][0]
 
-	# Os bandidos tingiram de preto os panos da coroa.
-	_raise("keep_taken" if is_taken() else "keep", _standing(at, 0.0))
+	_raise(KEEPS.get(place.name, "keep"), _standing(at, 0.0))
 	beacon = PostBeacon.new(place.name, TOP, fire[1])
 	beacon.position = at + Vector3(fire[0], fire[1], fire[2])
 	add_child(beacon)

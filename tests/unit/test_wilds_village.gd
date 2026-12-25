@@ -117,6 +117,27 @@ func test_the_domes_village_has_its_landmarks_and_only_its_own_houses() -> void:
 	assert_true(_layout.house_parts.all(own.has), "no house borrowed from another town")
 
 
+func test_eastwater_has_the_water_house_and_only_its_own_houses() -> void:
+	var own: Array = WildsWaterParts.HOMES.keys() + [WildsWaterParts.Part.WATER_HOUSE]
+
+	for place in _terrain.clearing.pads.places:
+		if place.name != EastwaterWell.VILLAGE:
+			continue
+
+		var layout: WildsPlaceLayout = place.layout
+
+		assert_eq(layout.house_parts.count(WildsWaterParts.Part.WATER_HOUSE), 1)
+		assert_true(layout.house_parts.all(own.has), "no house borrowed from another town")
+		assert_gt(layout.houses.size(), 20)
+
+		for part: int in WildsWaterParts.HOMES:
+			assert_true(layout.house_parts.has(part), WildsPlaceParts.name_of(part))
+
+		return
+
+	fail_test("no village called %s" % EastwaterWell.VILLAGE)
+
+
 func test_sidewalks_line_the_roadway_and_leave_every_mouth_open() -> void:
 	var slabs: Array = _layout.pieces.filter(
 		func(piece: Array) -> bool: return piece[0] == WildsPlaceParts.Part.SIDEWALK
@@ -255,7 +276,7 @@ func test_both_villages_have_their_own_plan_and_no_seed_changes_it() -> void:
 
 
 func test_the_far_mass_is_the_house_in_one_cheap_mesh() -> void:
-	for part: int in WildsVillageTheme.PLAIN[&"main"] + WildsVillageTheme.DOMES[&"main"]:
+	for part: int in WildsVillageTheme.CONES[&"main"] + WildsVillageTheme.DOMES[&"main"]:
 		var mass: ArrayMesh = WildsPlaceModels.far_mesh_of(part)
 		var colors: PackedColorArray = mass.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		var tones: Dictionary[Color, bool] = {}
@@ -271,7 +292,7 @@ func test_the_far_mass_is_the_house_in_one_cheap_mesh() -> void:
 
 
 func test_the_far_mass_keeps_windows_to_light_at_night() -> void:
-	for part: int in WildsVillageTheme.PLAIN[&"main"] + WildsHavenParts.HOMES.keys():
+	for part: int in WildsVillageTheme.CONES[&"main"] + WildsHavenParts.HOMES.keys():
 		var arrays: Array = WildsPlaceModels.far_mesh_of(part).surface_get_arrays(0)
 		var draws: Dictionary[float, bool] = {}
 		var walls: int = 0
