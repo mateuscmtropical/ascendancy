@@ -18,7 +18,7 @@ from heavy_holds import (
     HEAVY1_THROUGH, HEAVY2_COCK, HEAVY2_HIT, HEAVY2_HOLD, HEAVY2_HOLD_END, HEAVY2_THROUGH, HEAVY_RECOVER,
     RAISE_TO_SHOULDER,
 )
-from knight_dagger_moves import CROSS_COCK, CROSS_HIT, CROSS_THROUGH, GUARD_D, PUT_AWAY, REACH_BACK, both_arms
+from knight_dagger_moves import CROSS_COCK, CROSS_HIT, CROSS_THROUGH, FEET_BACK_D, FEET_HOME_D, GUARD_D, PUT_AWAY, REACH_BACK, both_arms
 from sword_holds import (
     ELBOWS_DOWN, FEET_BACK, FEET_HOME, GREAT3_LAG, GREAT3_RISING, GREAT3_TOP, GREAT_HEAVY_RECOVER,
     GREAT_HEAVY_TOP, GUARD_2H, PLUNGE_TUCK_2H, PLUNGE_UP_2H, THRUST_2H_LONG_COCK, THRUST_2H_LONG_HIT,
@@ -107,7 +107,7 @@ THROUGH_B = pose(HEAVY2_THROUGH, pelvis=P(0.10, 0.38, -0.38), chest=T(-62, 40, -
 SINK_B = pose(HEAVY2_HOLD, pelvis=P(0.11, 0.38, -0.44), hips=T(-42, 20), chest=T(-72, 44, -8), foot_l=P(-0.10, 0.70, 0.0), foot_r=P(0.22, 0.02, 0.0))
 # overhead: the hips fall first, the blade still hanging down his back
 DRIVE_C = pose(TOWER, pelvis=P(0.0, 0.28, -0.20), hips=T(-6, 6), chest=T(-14, -22), foot_l=P(-0.08, 0.88, 0.0), sole_l=T(4), sole_r=T(-25, 38))
-SINK_C = pose(CHARGED_HOLD, pelvis=P(0.0, 0.50, -0.53), chest=T(5, 43))
+SINK_C = pose(CHARGED_HOLD, pelvis=P(0.0, 0.50, -0.48), chest=T(5, 36))
 # the spin: wound low to the right, then the blade flung level with the arms long; the turn itself is the model's
 SPIN_COCK = pose(
     HEAVY1_COCK, pelvis=P(0.06, -0.10, -0.34), hips=T(-46, 12), chest=T(-92, 18, -4), head=T(-4, 2),
@@ -262,7 +262,7 @@ SWAP_CLIPS = {
     "drawn_fangs": [
         (0, on_hilt(GUARD_HEAVY)), (7, STOW), (9, STOW), (14, AT_HIPS), (17, AT_HIPS), (21, pose(AT_HIPS, pelvis=P(0.0, -0.10, -0.40))),
         (25.5, RIP_HIT), (28.5, RIP_OUT), (32, CROSS_COCK), (36, CROSS_HIT), (39, CROSS_THROUGH), (52, CROSS_THROUGH),
-        (60, FEET_BACK), (63, FEET_HOME), (69, GUARD_D),
+        (60, FEET_BACK_D), (63, FEET_HOME_D), (69, GUARD_D),
     ],
     # 1.2 s, in the air from 0.65 s: the daggers dropped at the hips, the sword off the back and down
     "drawn_judgement": [
