@@ -26,10 +26,10 @@ const LOOK: StringName = &"ual1/Idle"
 
 ## Vistos de longe: a silhueta que chama da estrada.
 const LANDMARKS: Array[StringName] = [
-	&"link", &"ribs", &"ring", &"cairn", &"tower", &"giant", &"tree"
+	&"link", &"ribs", &"ring", &"cairn", &"tower", &"giant", &"tree", &"sky_ladder", &"semaphore"
 ]
 ## Os que têm gente também de noite.
-const AWAKE_AT_NIGHT: Array[StringName] = [&"camp", &"shelter"]
+const AWAKE_AT_NIGHT: Array[StringName] = [&"camp", &"shelter", &"lamp_wall", &"semaphore"]
 ## Peça: [pasta, nome, direita, frente, giro em graus].
 const PIECES: Dictionary[StringName, Array] = {
 	&"link": [[OWN, "link", 0.0, 0.0, 0.0]],
@@ -152,6 +152,24 @@ const PIECES: Dictionary[StringName, Array] = {
 	&"cow_stone": [[OWN, "cow_stone", 0.0, 0.4, 0.0]],
 	&"helm_post": [[OWN, "helm_post", 0.0, 0.0, 0.0]],
 	&"last_tree": [[WILDS, "apple_tree", -0.8, -0.8, 70.0], [OWN, "dug_earth", 1.5, 1.1, 0.0]],
+	&"bridge_trestle":
+	[[OWN, "bridge_trestle", 0.0, 0.0, 0.0], [OWN, "soldier_box", -5.4, -4.5, 100.0]],
+	&"bridge_log": [[OWN, "bridge_log", 0.0, 0.0, 0.0]],
+	&"bridge_hump": [[OWN, "bridge_hump", 0.0, 0.0, 0.0], [WESTFOLD, "basket", -3.9, 4.6, 30.0]],
+	&"bridge_oath": [[OWN, "bridge_oath", 0.0, 0.0, 0.0], [OWN, "stone_head", 3.3, -5.6, 200.0]],
+	&"bridge_ropes": [[OWN, "bridge_ropes", 0.0, 0.0, 0.0], [ROAD, "bundle", 5.4, -3.9, 70.0]],
+	&"lamp_wall": [[OWN, "lamp_wall", 0.0, 0.0, 0.0]],
+	&"cart_scale": [[OWN, "cart_scale", 0.0, 0.0, 0.0]],
+	&"quintain": [[OWN, "quintain", 0.0, 0.0, 0.0]],
+	&"lost_millstone": [[OWN, "lost_millstone", 0.0, 0.0, 0.0]],
+	&"chain_harp": [[OWN, "chain_harp", 0.0, 0.0, 0.0]],
+	&"sky_ladder": [[OWN, "sky_ladder", 0.0, 0.0, 0.0]],
+	&"sword_row": [[OWN, "sword_row", 0.0, 0.0, 0.0]],
+	&"boat_house": [[OWN, "boat_house", 0.0, 0.0, 0.0]],
+	&"semaphore": [[OWN, "semaphore", 0.0, 0.0, 0.0]],
+	&"boot_fence": [[OWN, "boot_fence", 0.0, 0.0, 0.0]],
+	&"bread_oven": [[OWN, "bread_oven", 0.0, 0.0, 0.0]],
+	&"old_ram": [[OWN, "old_ram", 0.0, 0.0, 0.0]],
 }
 ## Caixa dos objetos que não trazem a sua: tamanho.
 const SOLIDS: Dictionary[String, Vector3] = {
@@ -240,6 +258,87 @@ const PEOPLE: Dictionary[StringName, Array] = {
 	&"cow_stone": [],
 	&"helm_post": [],
 	&"last_tree": [],
+	&"bridge_trestle": [],
+	&"bridge_log": [],
+	&"bridge_hump":
+	[
+		{"body": WOMAN, "at": Vector2(-0.45, 1.8), "to": Vector2(0.5, 1.8), "idle": ARMS},
+		{"body": MAN, "at": Vector2(0.65, 1.8), "to": Vector2(-0.45, 1.8)},
+	],
+	&"bridge_oath":
+	[
+		{"body": MAN, "at": Vector2(5.5, 1.2), "to": Vector2(4.4, 1.2), "idle": KNEEL},
+		{
+			"body": MAN,
+			"at": Vector2(6.9, -1.7),
+			"to": Vector2(5.4, 0.8),
+			"idle": ARMS,
+			"size": 0.85
+		},
+	],
+	&"bridge_ropes": [],
+	&"lamp_wall":
+	[
+		{"body": WOMAN, "at": Vector2(0.7, -0.4), "to": Vector2(0.8, -2.4), "idle": KNEEL},
+		{"body": MAN, "at": Vector2(-1.5, 1.3), "to": Vector2(0.0, -2.4), "idle": ARMS},
+	],
+	&"cart_scale":
+	[
+		{"body": MAN, "at": Vector2(0.0, 1.15), "to": Vector2(0.0, 4.0), "idle": ARMS},
+		{"body": MAN, "at": Vector2(1.1, 3.3), "to": Vector2(0.0, 1.6), "idle": RAISED},
+	],
+	&"quintain":
+	[
+		{"body": WOMAN, "at": Vector2(1.7, 2.2), "to": Vector2(-1.6, 0.8), "idle": ARMS},
+		{
+			"body": MAN,
+			"at": Vector2(-1.7, 1.7),
+			"to": Vector2(-1.5, 0.4),
+			"idle": CHOP,
+			"size": 0.85
+		},
+	],
+	&"lost_millstone":
+	[
+		{"body": MAN, "at": Vector2(-1.9, 2.0), "to": Vector2(0.0, 0.0), "idle": ARMS},
+		{"body": MAN, "at": Vector2(1.4, 1.9), "to": Vector2(0.4, 0.0), "idle": KNEEL},
+	],
+	&"chain_harp": [{"body": MAN, "at": Vector2(1.0, 1.95), "to": Vector2(0.0, 0.0), "idle": SIT}],
+	&"sky_ladder":
+	[
+		{"body": MAN, "at": Vector2(1.75, 1.55), "to": Vector2(1.75, 0.6), "idle": KNEEL},
+		{"body": WOMAN, "at": Vector2(-1.2, 2.6), "to": Vector2(0.0, 0.0), "idle": ARMS},
+	],
+	&"sword_row": [],
+	&"boat_house":
+	[
+		{"body": MAN, "at": Vector2(1.9, 3.6), "to": Vector2(1.5, 8.0), "idle": ARMS},
+		{"body": WOMAN, "at": Vector2(4.6, 2.0), "to": Vector2(4.6, 0.9), "idle": REAP},
+		{
+			"body": MAN,
+			"at": Vector2(-1.2, 3.4),
+			"to": Vector2(-2.2, 2.6),
+			"idle": KNEEL,
+			"size": 0.72
+		},
+	],
+	&"semaphore":
+	[{"body": MAN, "at": Vector2(-1.4, 2.7), "to": Vector2(0.0, -0.3), "idle": RAISED}],
+	&"boot_fence":
+	[{"body": WOMAN, "at": Vector2(2.2, 3.1), "to": Vector2(1.3, 1.7), "idle": ARMS}],
+	&"bread_oven":
+	[
+		{"body": WOMAN, "at": Vector2(0.0, 1.8), "to": Vector2(0.0, 0.0), "idle": RAISED},
+		{"body": WOMAN, "at": Vector2(2.7, 1.2), "to": Vector2(2.9, 0.0), "idle": ARMS},
+		{
+			"body": MAN,
+			"at": Vector2(-2.6, -1.1),
+			"to": Vector2(-2.6, 4.0),
+			"idle": SIT,
+			"size": 0.8
+		},
+	],
+	&"old_ram": [{"body": MAN, "at": Vector2(-3.6, 2.35), "to": Vector2(-2.0, 7.0), "idle": SIT}],
 }
 ## [o que se lê ali, à direita, à frente, altura das palavras, alcance]
 const READ_AT: Dictionary[StringName, Array] = {
@@ -257,119 +356,25 @@ const READ_AT: Dictionary[StringName, Array] = {
 	&"kite_crow": ["Read the kite", 0.0, 0.5, 2.9, 2.2],
 	&"cow_stone": ["Read the stone", 0.0, 0.9, 1.9, 2.2],
 	&"helm_post": ["Read the blade", 0.0, 0.7, 2.1, 2.2],
+	&"bridge_trestle": ["Read the beam", -6.8, 1.6, 2.6, 2.0],
+	&"bridge_log": ["Count the rings", -6.4, 0.0, 2.3, 2.0],
+	&"bridge_hump": ["Read the ribbons", 0.0, -1.8, 2.4, 1.9],
+	&"bridge_oath": ["Read the plinth", -7.0, 1.7, 2.3, 2.0],
+	&"bridge_ropes": ["Read the board", -7.0, 0.0, 2.3, 2.0],
+	&"lamp_wall": ["Read the names", 0.0, -1.2, 2.4, 2.4],
+	&"cart_scale": ["Read the ledger", 0.0, 2.5, 2.2, 2.0],
+	&"quintain": ["Read the arm", 0.6, 1.2, 3.1, 2.2],
+	&"lost_millstone": ["Read the chalk", 0.0, 1.3, 2.8, 2.4],
+	&"chain_harp": ["Listen", -0.6, 1.0, 2.6, 2.2],
+	&"sky_ladder": ["Read the rungs", 0.0, 0.9, 2.5, 2.2],
+	&"sword_row": ["Read the stone", 0.0, 0.2, 2.2, 2.2],
+	&"boat_house": ["Read the hull", -0.6, 2.4, 2.4, 2.0],
+	&"semaphore": ["Read the code", -0.8, 1.6, 2.6, 2.2],
+	&"boot_fence": ["Read the board", -2.8, 1.9, 2.2, 2.0],
+	&"bread_oven": ["Read the oven", 1.2, 1.6, 2.5, 1.7],
+	&"old_ram": ["Read the beam", 1.2, 2.2, 2.6, 2.2],
 }
-## Cada lugar do mesmo tipo com as suas palavras.
-const WORDS: Dictionary[StringName, Array] = {
-	&"link":
-	[
-		"For Ansa, who went up the chain to see.",
-		"It fell in my grandmother's time.\nShe said the sky was quieter after.",
-		"Forty ribbons, one for each who carried it here.\nIt had not moved. They had.",
-		"Do not strike it after dark.\nShe answers.",
-		"I tied this for luck and found a coin.\nI tied the coin too.",
-		"One less link. Still holding.",
-		"My father heard it land from nine miles off.\nHe thought it was his name.",
-		"Put your ear to it.\nNo, the other side.",
-	],
-	&"ribs":
-	[
-		"Eight ribs to a side. The Old Barrow has eight.\nI have not told the people who ride her.",
-		"Not a dragon. It ate grass.\nSo did the last three, and nobody believed me.",
-		"It lay down facing the lake.\nThey all lie down facing the lake.",
-		"There is moss on the inside of the ribs.\nThings lived in her while she walked.",
-	],
-	&"ring":
-	[
-		"Seven came to count the links.\nSix counted the same.",
-		"Stand here on a clear night.\nNow you are the eighth stone.",
-		"The lintel is newer. Someone wanted a door.\nA door to what?",
-		"The sign that glows least was cut last.\nHe was in a hurry.",
-		"Leave no bread here. It is gone by morning,\nand there are no birds.",
-		"Two of them lean toward each other.\nWe let them.",
-	],
-	&"cairn":
-	[
-		"One stone each. No more, says the rule.\nSomebody's child did not read the rule.",
-		"From here you can see the way you came.\nIt looks shorter, does it not?",
-		"Red for the ones who went.\nWhite for the ones who came back.",
-		"Wind from the wall today. Take a coat.",
-		"The top stone falls every spring.\nEvery spring somebody climbs.",
-		"If you are lost, wait. The road is not.",
-		"Left at the two pines. There is one pine now.",
-		"We were eleven. This is the eleventh stone.",
-		"Good boots, bad knees, fine view.",
-		"Put here by a man with no sense of direction.\nIt has helped many.",
-		"Blue is for the ones we are still waiting for.",
-		"Say the name of somebody at home. Then walk.",
-		"No wolves this side of the stones.\nThe wolves cannot read.",
-	],
-	&"tower":
-	[
-		"First watch: nothing.\nSecond watch: nothing.\nThird watch: they were already inside.",
-		"Tamsin was here.\nSo was the sergeant. Run.",
-		"We lit the fire. Nobody lit theirs.",
-		"Count the steps in the dark.\nThere are twenty-nine. There were thirty.",
-		"Relief comes on the ninth.\nWhich month, Harl? WHICH MONTH?",
-		"Left something upstairs for whoever holds it next.",
-		"The door faces the wrong way.\nWe all said so. The mason did not hear it twice.",
-		"Forty nights and not one goblin.\nThen the forty-first.",
-		"If you can read this you are standing in the soup.",
-	],
-	&"easel":
-	[
-		"It is the chain, but she painted a bird on it.\nThere is no bird up there. Is there?",
-		"The road in the picture has somebody on it.\nHe stands where you are standing.",
-		"Seven skies scraped off, one on top of the other.",
-		'In the corner, small: "Not for sale. Ask twice."',
-		"She has painted the hills an hour later than they are.",
-		'She has left a white gap where the wall should be.\n"It would not hold still," she says.',
-	],
-	&"graves":
-	[
-		"BRAM\nHe said the bridge would hold.",
-		"ODA AND HER GOOSE\nIn that order.",
-		"A TRAVELLER\nWe did not know your name. We know your coat.",
-		"PELL, DROVER\nThe cows came home without him.",
-		"MIRREN\nNot lost. We know exactly where she is.",
-		"HERE LIES NOBODY YET\nPaid for in advance.",
-		"JORY, WHO WAS RIGHT\nabout the mushrooms being the other kind.",
-		"TWO BROTHERS\nThe wall between them is their own request.",
-	],
-	&"giant":
-	[
-		"PAID to the belt. Owed from there down.",
-		"The king wants him standing by harvest.\nWhich king? They have stopped writing.",
-	],
-	&"tree":
-	[
-		'"Nobody lives here. It is a tree."',
-		'"If you are the rain, come in.\nIf you are not, wipe your feet."',
-		'"I moved out of town for the quiet.\nThat is four of you today."',
-		'"Knock twice for no.\nKnock once for no."',
-	],
-	&"farm_left":
-	[
-		"Gone to my sister in Eastwater. Took the hens.\nThe wheat can look after itself.",
-		"To the gentlemen from the post:\nthere is nothing left to tax. We checked too.",
-		(
-			"Back by harvest. The apple tree is minding the money.\n"
-			+ "(Four marks are scratched under it, one for each.)"
-		),
-	],
-	&"rain_stone":
-	[
-		"One line for the rain of each year.\nThe lines go down. The last one is under the trough.",
-	],
-	&"kite_crow":
-	[
-		'On the tail, in a child\'s hand:\n"IF FOUND, IT WAS GOING TO THE CHAIN."',
-	],
-	&"cow_stone": ["HERE LIES DUCHESS THE FIRST\nBest of us. She could open gates."],
-	&"helm_post":
-	[
-		"We held the gate until the bread ran out.\nThen we held it hungry.",
-	],
-}
+const WORDS: Dictionary[StringName, Array] = WaysideWords.READ
 ## O baú de alguns: à direita, à frente, altura (acima do chão do meio), giro.
 const CHEST_AT: Dictionary[StringName, Array] = {
 	&"tower": [1.55, -0.6, 6.32, 250.0],

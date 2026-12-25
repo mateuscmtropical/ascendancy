@@ -363,6 +363,7 @@ Dogma 2: a viagem lenta é onde o mundo aparece.)*
 | 4 | The Long Arches e o rio da garganta (primeiro trecho montado em 22/12: da cidade à nascente na serra, sem rio na garganta) | anda-se do portão até a primeira quebra; vista do posto do meio |
 | 5 | Anchor Wall e Anchorfoot (§9.2) | a corrente vista da vila inicial; fotos ao lado da imagem 2 |
 | 6 | Vida na estrada: carroça, pedágio, viajantes, chegada na parada, lasca | cada um acontece sozinho em 20 min de estrada, no teste sem tela |
+| 6b | **Volta a pé pelas 26 estradas** (feita em 25/12): cinco pontes onde o rio prendia o herói, doze lugares nos trechos vazios, a estrada do castelo até o portão, a trilha do morro pela serra | `tests/shots/road_walk.tscn` percorre cada estrada sem ficar preso no chão; `test_road_bridges.gd` e `test_stretches.gd` passam |
 | 7 | Bichos novos, um por vez: **Thresher e Linkmite** (montados em 22/12), Shelltick, Carter, Heron | ficha completa, vídeo da luta ao lado da referência |
 | 8 | Tower Roc e as elo-torres | voar de uma torre a outra segurando a pata |
 | 9 | Lugares de chefe que faltam: cidadela, mina, covil, ravina, torre, templo | regras de `chefes_e_masmorras.md` |

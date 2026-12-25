@@ -39,7 +39,8 @@ func _init(places: Array[WildsPlace], floor_index: int) -> void:
 	_keep(HoldfastGround.TREE, HoldfastGround.REACH + KEPT)
 
 	for spot in WaysidePlan.spots():
-		_keep(spot.at, WaysidePlan.ROOM[spot.kind])
+		if not RoadBridges.has(spot.kind):
+			_keep(spot.at, WaysidePlan.ROOM[spot.kind])
 
 	for line in LongArches.lines:
 		for index in range(0, line.piers.size(), PIER_STEP):
