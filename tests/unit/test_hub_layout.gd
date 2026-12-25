@@ -188,7 +188,7 @@ func test_the_keepers_open_their_shop_with_the_interact_key() -> void:
 
 	assert_eq(get_tree().get_nodes_in_group(&"shop_screen").size(), 1)
 	assert_eq(
-		_hub.find_children("ShopCounter", "ShopCounter", true, false).size(),
+		_hub.get_node("Townsfolk").find_children("ShopCounter", "ShopCounter", true, false).size(),
 		ShopCatalog.SHOPS.size()
 	)
 
