@@ -42,7 +42,7 @@ const OLD_HEIGHTS: Dictionary[Vector2, float] = {
 	Vector2(1200.0, -2600.0): 29.315867,
 	Vector2(-2000.0, -1500.0): 18.032610,
 	Vector2(2600.0, 3300.0): 0.212967,
-	Vector2(0.0, -400.0): -8.557729,
+	Vector2(0.0, -400.0): -6.532345,
 	Vector2(2800.0, -3650.0): 85.450515,
 }
 ## Plantas por pedaço antes dos lugares (sem vila).
