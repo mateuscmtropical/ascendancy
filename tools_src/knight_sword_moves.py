@@ -85,9 +85,9 @@ WINDED_BREATH = pose(WINDED, pelvis=P(0.0, 0.03, -0.31), chest=T(-10, 33), head=
 # ---------------------------------------------------------------------------------------------------------------
 # A: from the right shoulder down across to the left
 COCK_A = pose(
-    HEAVY1_COCK, pelvis=P(0.07, -0.20, -0.22), hips=T(-62, 2), chest=T(-108, -4, -9), head=T(-6, 4), foot_l=P(-0.11, 0.30, 0.07),
+    HEAVY1_COCK, pelvis=P(0.06, -0.15, -0.21), hips=T(-62, 2), chest=T(-108, -4, -9), head=T(-6, 4), foot_l=P(-0.12, 0.36, 0.0),
 )
-COCK_A_DEEP = pose(COCK_A, pelvis=P(0.08, -0.23, -0.25), chest=T(-115, -4, -9))
+COCK_A_DEEP = pose(COCK_A, pelvis=P(0.07, -0.18, -0.25), chest=T(-115, -4, -9))
 DRIVE_A = pose(
     COCK_A, pelvis=P(0.02, 0.18, -0.27), hips=T(-14, 14), chest=T(-88, 10, -8), head=T(0, 6), foot_l=P(-0.10, 0.70, 0.0),
     sole_l=T(6), sole_r=T(-28, 28),
@@ -136,10 +136,10 @@ REAP_HIT = pose(HIT_B, pelvis=P(0.04, 0.34, -0.50), hips=T(-4, 24), chest=T(-8, 
 REAP_SINK = pose(SINK_B, pelvis=P(0.09, 0.34, -0.52), hips=T(-40, 24), chest=T(-66, 50, -6), head=T(-18, -8))
 # dragged up from the ground on the right, the whole body standing up under it
 DRAG = pose(
-    COCK_A, pelvis=P(0.07, -0.10, -0.42), hips=T(-48, 20), chest=T(-80, 32, -4), head=T(-2, -10),
-    sword=P(0.32, 0.18, -0.26), blade=P(0.92, -0.20, -0.20), elbow_r=P(1.0, -0.4, -0.2), foot_l=P(-0.11, 0.34, 0.0),
+    COCK_A, pelvis=P(0.06, -0.08, -0.37), hips=T(-48, 20), chest=T(-80, 32, -4), head=T(-2, -10),
+    sword=P(0.32, 0.18, -0.26), blade=P(0.92, -0.20, -0.20), elbow_r=P(1.0, -0.4, -0.2), foot_l=P(-0.12, 0.42, 0.0),
 )
-DRAG_DEEP = pose(DRAG, pelvis=P(0.08, -0.13, -0.46), chest=T(-88, 34, -4))
+DRAG_DEEP = pose(DRAG, pelvis=P(0.07, -0.11, -0.41), chest=T(-88, 34, -4))
 DRAG_DRIVE = pose(DRAG, pelvis=P(0.02, 0.16, -0.38), hips=T(-10, 18), chest=T(-60, 28, -4), foot_l=P(-0.10, 0.66, 0.0), sole_r=T(-28, 25))
 UP_HIT = pose(
     HEAVY1_HIT, pelvis=P(0.0, 0.28, -0.20), hips=T(8, 4), chest=T(14, 6, -4), head=T(4, 0), sword=P(0.05, 0.46, 0.0), blade=P(0.05, 0.92, 0.38),

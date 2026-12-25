@@ -82,6 +82,7 @@ const ROUND_FOLLOW: float = 3.0
 const VIEW_ALONE: float = 28.0
 const VIEW_OF_TWO: float = 31.0
 const WIDEST_VIEW: float = 62.0
+const FAR_APART: float = 7.0
 ## Of the metres between the two, in views; the furthest (m) the camera stands.
 const FRAME_SHARE: float = 0.31
 const FURTHEST_EYE: float = 5.8
@@ -306,6 +307,8 @@ func _open_view(share: float) -> void:
 	var asked: float = 2.0 * rad_to_deg(atan(tan(deg_to_rad(VIEW_OF_TWO) * 0.5) * wide * _bigger))
 
 	_camera.fov = lerpf(_camera.fov, minf(asked, WIDEST_VIEW), share)
+	# too far apart for one picture, the one that strikes stays in it
+	_foe_share = clampf(0.6 + (apart - FAR_APART) * 0.07, 0.6, 0.95)
 
 
 func _dress(foe: Creature) -> void:
