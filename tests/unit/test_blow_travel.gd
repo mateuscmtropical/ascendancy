@@ -10,6 +10,9 @@ const RUN: Vector3 = Vector3(0.0, 0.0, 5.2)
 const MAX_SLIP: float = 0.03
 ## Share of a combo on the run with neither foot on the ground: strides, not a glide (it was half).
 const MAX_AIRBORNE: float = 0.3
+## A strike and the foot that carries it come down within this many frames; cuts of two combos.
+const LANDING_FRAMES: int = 2
+const CUTS_IN_A_ROW: int = 8
 
 var _fighter: UnarmedFighter
 var _body: Node3D
@@ -88,6 +91,26 @@ func test_the_feet_do_not_slide_under_a_combo_on_the_run() -> void:
 	assert_gt(_slips.size(), 10, "feet on the ground were measured")
 	assert_lt(_slips.max(), MAX_SLIP, "metres in a frame")
 	assert_lt(_airborne / float(_frames), MAX_AIRBORNE, "of the combo with both feet up")
+
+
+func test_standing_the_front_foot_lands_with_the_blade() -> void:
+	var player: PlayerController = _spawn_player()
+	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
+	var feet: Footwork = HeroFeet.of(player.get_node("CharacterModel"))
+
+	await wait_physics_frames(10)
+	(player.get_node("WeaponHands") as WeaponHands).set_armed(true)
+	await wait_physics_frames(30)
+
+	for blow in CUTS_IN_A_ROW:
+		fighter.request_attack(SLASH)
+		await wait_for_signal(fighter.strike_reached, 2.0)
+		await wait_physics_frames(LANDING_FRAMES)
+
+		assert_false(
+			feet.is_stepping(0),
+			"in the air at %s" % UnarmedFighter.Move.keys()[fighter.current_move()]
+		)
 
 
 func test_turning_back_he_brakes_before_he_turns() -> void:

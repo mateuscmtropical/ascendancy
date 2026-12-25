@@ -29,6 +29,13 @@ func _init() -> void:
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 
 
+## The clip out of its own library ("links/Low_Sweep"), for who reads its tracks.
+static func animation_of(clip: StringName) -> Animation:
+	var library: AnimationLibrary = LINKS_LIBRARY if clip.begins_with("links/") else MELEE_LIBRARY
+
+	return library.get_animation(clip.get_slice("/", 1))
+
+
 func has_clip(clip: StringName) -> bool:
 	return _player.has_animation(clip)
 

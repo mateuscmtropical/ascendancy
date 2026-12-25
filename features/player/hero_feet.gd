@@ -167,7 +167,7 @@ func _arrive(fighter: UnarmedFighter, feet: Footwork) -> void:
 	feet.lift = RECOVERY_LIFT if is_recovering else 1.0
 
 	if left > 0.0 and left < ARRIVAL_SECONDS and not _is_arriving:
-		feet.arrive(left, true)
+		feet.arrive(left, feet.velocity.length() > MIN_SPEED)
 
 	_is_arriving = left > 0.0 and left < ARRIVAL_SECONDS
 
