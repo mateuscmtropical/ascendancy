@@ -202,10 +202,10 @@ func test_standing_kick_holds_the_feet_until_the_leg_is_back() -> void:
 	assert_true(_fighter.is_attacking(), "still coming back to the guard")
 
 
-func test_punch_never_commits_the_legs() -> void:
+func test_punch_never_holds_the_feet() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
 
-	assert_false(_fighter.is_committed())
+	assert_true(_fighter.is_committed(), "the whole body punches")
 	assert_false(_fighter.holds_feet())
 
 
@@ -226,7 +226,7 @@ func test_standing_punch_plays_the_jab_on_the_whole_body() -> void:
 	)
 
 
-func test_punch_on_the_move_keeps_the_step_and_throws_with_the_trunk() -> void:
+func test_punch_on_the_move_takes_the_whole_body_along() -> void:
 	var player: PlayerController = _spawn_player()
 	var animation_player: AnimationPlayer = player.get_node("CharacterModel/AnimationPlayer")
 	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
@@ -246,7 +246,7 @@ func test_punch_on_the_move_keeps_the_step_and_throws_with_the_trunk() -> void:
 	punch_reach = hand.global_position.distance_to(chest.global_position)
 
 	assert_true(fighter.is_attacking())
-	assert_eq(String(animation_player.current_animation), "ual1/Jog_Fwd", "legs keep the step")
+	assert_eq(String(animation_player.current_animation), "combat/Punch_Jab")
 	assert_gt(player.global_position.distance_to(start), 0.9, "the blow does not brake the run")
 	assert_gt(punch_reach, jog_reach + 0.15, "the jab reaches out over the jog")
 
@@ -256,7 +256,7 @@ func test_punch_on_the_move_keeps_the_step_and_throws_with_the_trunk() -> void:
 	assert_eq(
 		String(animation_player.current_animation),
 		"combat/Punch_Jab",
-		"stopping mid-blow hands the whole body to the clip"
+		"stopping mid-blow does not cut the clip"
 	)
 	assert_gt(animation_player.current_animation_position, 0.2, "from where the blow already is")
 

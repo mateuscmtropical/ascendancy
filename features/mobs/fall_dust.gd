@@ -68,6 +68,11 @@ static func build(height: float) -> FallDust:
 	return dust
 
 
+## The dust of every puff that rises from the ground (StepDust takes it too).
+static func look() -> StandardMaterial3D:
+	return _dust_look()
+
+
 ## Seconds into the death clip when the body hits the ground: the position track that travels
 ## most (the hips dropping), or failing that the turn that turns most (the body tipping over), at
 ## the first key from which it stays near where it ends.

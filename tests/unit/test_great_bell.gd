@@ -66,3 +66,15 @@ func _creature(species: Creature.Species, spot: Vector2) -> Creature:
 	creature.home = creature.global_position
 
 	return creature
+
+
+func test_the_toll_runs_out_and_is_gone() -> void:
+	var world: Node3D = add_child_autofree(Node3D.new())
+	var ring: TollRing = TollRing.spread(world, Vector3.ZERO, 1.7, 15.0)
+
+	assert_almost_eq(ring.scale.x, 1.7, 0.001)
+	await wait_seconds(TollRing.SECONDS * 0.6)
+	assert_gt(ring.scale.x, 5.0)
+	assert_lt(ring.get_instance_shader_parameter(&"fade"), 0.6)
+	await wait_seconds(TollRing.SECONDS * 0.6)
+	assert_eq(world.get_child_count(), 0)

@@ -18,6 +18,8 @@ const FLOOR_NUMBER: int = 1
 const PICTURE: Texture2D = preload("res://art/map/floor1.webp")
 const SHADER: Shader = preload("res://features/map/world_map.gdshader")
 const CHECK_SECONDS: float = 0.5
+## De quanto em quanto o que se abriu vai para o disco (fechar o jogo também guarda).
+const KEEP_SECONDS: float = 10.0
 ## Metros do mundo na altura da tela: o mais perto, ao abrir e o mais longe.
 const METERS_CLOSEST: float = 500.0
 const METERS_ON_OPEN: float = 1600.0
@@ -44,6 +46,7 @@ const SHOWN_NAMES: Dictionary[String, String] = {
 	"East post": "East Watch",
 }
 const ANCHOR_NAME: String = "Anchorfoot"
+const HOLDFAST_NAME: String = "Holdfast"
 ## O mapa já traz o desenho do lugar: o nome fica debaixo dele, a tantos metros do meio
 ## (tools_src/paint_world_map.py), e a tantos pontos da tela quando o desenho é pequeno.
 const NAME_DROPS: Dictionary[String, float] = {
@@ -52,6 +55,7 @@ const NAME_DROPS: Dictionary[String, float] = {
 	TOWN_NAME: 92.0,
 	LAKE_NAME: 140.0,
 	ANCHOR_NAME: 75.0,
+	HOLDFAST_NAME: 90.0,
 }
 const NAME_DROP: float = 34.0
 const NAME_GAP: float = 24.0
@@ -83,6 +87,7 @@ var _marks: Control = Control.new()
 var _material: ShaderMaterial = ShaderMaterial.new()
 var _places: Array[Dictionary] = []
 var _seconds_to_check: float = 0.0
+var _seconds_to_keep: float = KEEP_SECONDS
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -113,6 +118,21 @@ func _process(delta: float) -> void:
 
 	_seconds_to_check = CHECK_SECONDS
 	explored.reveal_around(_flat(player.global_position))
+	_seconds_to_keep -= CHECK_SECONDS
+
+	if _seconds_to_keep <= 0.0:
+		_seconds_to_keep = KEEP_SECONDS
+		explored.keep()
+
+
+func _exit_tree() -> void:
+	explored.keep(true)
+
+
+## O mapa volta como a última sessão o deixou e passa a ser guardado.
+func open_book() -> void:
+	explored.open_book()
+	GameExit.closing.connect(explored.keep.bind(true))
 
 
 func _input(event: InputEvent) -> void:
@@ -197,6 +217,7 @@ static func _places_of(layout: FloorLayout) -> Array[Dictionary]:
 	found.append(
 		{"name": ANCHOR_NAME, "spot": AnchorGround.GATE - AnchorGround.UPHILL * ANCHOR_FRONT}
 	)
+	found.append({"name": HOLDFAST_NAME, "spot": HoldfastGround.TREE})
 
 	if not layout.lake.is_empty():
 		found.append({"name": LAKE_NAME, "spot": FloorLayout.spot_of(layout.lake)})

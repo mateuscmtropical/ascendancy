@@ -70,6 +70,7 @@ var _humidity: FastNoiseLite
 var _copses: FastNoiseLite
 var _crags: WildsCrags
 var _swell: WildsSwell
+var _ledges: WildsLedges
 ## Altura do chão debaixo de cada casa de fora do muro da vila (TownOutskirts); vazia até medir.
 var _house_levels: PackedFloat32Array = PackedFloat32Array()
 
@@ -91,6 +92,9 @@ func _init(
 	_crags = WildsCrags.new(
 		WildsSeed.sub_seed(world_seed, floor_index, 0, 0, WildsSeed.Layer.CRAGS)
 	)
+	_ledges = WildsLedges.new(
+		WildsSeed.sub_seed(world_seed, floor_index, 0, 0, WildsSeed.Layer.LEDGES)
+	)
 	_settle_places()
 	rivers = WildsRivers.new(world_seed, floor_index, _raw_smooth_height, clearing)
 	has_arches = floor_index == 0 and clearing != null and clearing.trails != null
@@ -98,6 +102,8 @@ func _init(
 	if has_arches:
 		BossGround.settle()
 		ArchesGround.pour(rivers)
+		HoldfastGround.pour(rivers)
+		rivers.kept_out = HoldfastGround.room()
 
 	if floor_index == 0:
 		great_lake = WildsGreatLake.new(_ground_without_lake)
@@ -115,7 +121,15 @@ func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var dry_share: float = rivers.detail_share(point)
 	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
-	var cliffs: float = _crags.shaped(x, z, base, mountain_share(x, z) * dry_share, _trails())
+	var mountain: float = mountain_share(x, z)
+	var cliffs: float = _crags.shaped(x, z, base, mountain * dry_share, _trails())
+	var open_share: float = _swell.share_at(x, z) * dry_share
+
+	var ledge: float = _ledges.lift(x, z, base, open_share, mountain, _trails())
+
+	if ledge > 0.0:
+		cliffs += ledge * _crags.away_from_places(x, z)
+
 	var natural: float = _carve_lake(point, cliffs)
 
 	# O rio cava o que o lago deixou; na ilha não corre nenhum.
@@ -147,9 +161,12 @@ func raw_height(x: float, z: float) -> float:
 	return _with_places(x, z, ground) if has_arches else ground
 
 
-## O chão mudado pelos lugares do andar 1: os Arcos Longos, a Âncora, as aldeias dos slimes e os
-## lugares de chefe.
+## O chão mudado pelos lugares do andar 1: os Arcos Longos, a Âncora, as aldeias dos slimes,
+## Holdfast e os lugares de chefe.
 static func _with_places(x: float, z: float, ground: float) -> float:
+	if HoldfastGround.is_near(x, z):
+		return HoldfastGround.shaped(x, z, ground)
+
 	var walked: float = AlmosteadGround.shaped(x, z, ArchesGround.shaped(x, z, ground))
 
 	return BossGround.shaped(x, z, AnchorGround.shaped(x, z, walked))
@@ -310,6 +327,7 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 		or AnchorGround.is_kept(x, z, margin)
 		or (great_lake != null and WildsGreatLake.is_kept(x, z, margin))
 		or BossGround.is_kept(x, z, margin)
+		or HoldfastGround.is_kept(x, z, margin)
 		or OathRow.is_kept(x, z, margin)
 		or AlmosteadGround.is_kept(x, z, margin)
 	)

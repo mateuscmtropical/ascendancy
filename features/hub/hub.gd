@@ -37,6 +37,9 @@ const MIN_SHAFT_SUNLIGHT: float = 0.01
 
 const WALKING_NPC_SCENE: PackedScene = preload("res://features/hub/walking_npc.tscn")
 var world_seed: int = Wilds.DEFAULT_SEED
+## Só o jogo de verdade (Boot) guarda as missões e o mapa: teste, filme e medição que abrem a vila
+## direto não mexem no progresso de quem joga nesta máquina.
+var keeps_progress: bool = false
 
 var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
@@ -145,6 +148,9 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	BossLedger.give_back(_player.get_node(^"Inventory") as Inventory)
 	_is_playing = true
 
+	if keeps_progress:
+		open_progress()
+
 	if RUINS_ARGUMENT in OS.get_cmdline_user_args():
 		_player.global_position = _ruins_field.global_position + RUINS_START_OFFSET
 
@@ -237,6 +243,12 @@ func _open_shops() -> void:
 
 	for shop in ShopCatalog.SHOPS:
 		_open_counter(shop, screen)
+
+
+## As missões e o mapa explorado continuam de onde a última sessão parou, e passam a ser guardados.
+func open_progress() -> void:
+	(get_node(^"QuestLog") as QuestLog).open_book()
+	(_player.get_node(^"WorldMapScreen") as WorldMapScreen).open_book()
 
 
 ## As missões (QuestCatalog): o caderno, a conversa, o rastreador e quem pede cada uma, um morador

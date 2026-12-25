@@ -56,6 +56,8 @@ var waysides: Waysides
 var almosteads: Almosteads
 ## Anchorfoot e a muralha da Corrente; também só no andar 1.
 var anchorfoot: Anchorfoot
+## A vila nas raízes da árvore que segura um elo, ao sul da estrada do norte.
+var holdfast: Holdfast
 var spirewick: Spirewick
 ## O Grande Lago, com a barca e a ilha; também só no andar 1.
 var drowned_link: DrownedLink
@@ -133,6 +135,7 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	_open_westfold(floor_index)
 	_open_glasshaven()
 	_open_spirewick()
+	_open_holdfast(floor_index)
 	_open_lake()
 	_open_link_towers()
 	_open_posts()
@@ -175,6 +178,9 @@ static func _safe_towns(floor_index: int, clearing: WildsClearing) -> Array[Town
 	for place in WildsPlace.all_of(FloorLayout.of_floor(floor_index + 1)):
 		if place.kind in WildsPlace.KIND_BY_TOWN.values():
 			safe.append(TownZone.new(place.core()))
+
+	if Holdfast.is_on(floor_index, clearing):
+		safe.append(TownZone.new(HoldfastGround.village()))
 
 	return safe
 
@@ -255,7 +261,8 @@ func _open_creatures(world_seed: int) -> void:
 	creatures.ground = ground_at
 	# No sorteio nenhum pedaço carregou ainda: quem sabe da água é o terreno inteiro.
 	creatures.is_water = streamer.terrain.is_water_at
-	creatures.clearing = _clearing
+	# A do relevo, com as estradas: sem elas o sorteio não sabe onde mora gente.
+	creatures.clearing = _ground_clearing
 	creatures.prey = player
 	creatures.day_night = day_night
 	creatures.pens = pens
@@ -387,6 +394,12 @@ func _open_link_towers() -> void:
 		roc_country = RocCountry.new(day_night, player)
 		add_child(roc_country)
 		add_child(ForemanDig.new())
+
+
+func _open_holdfast(floor_index: int) -> void:
+	if Holdfast.is_on(floor_index, _ground_clearing):
+		holdfast = Holdfast.new(streamer.terrain.height_at, day_night, player)
+		add_child(holdfast)
 
 
 func _open_spirewick() -> void:
