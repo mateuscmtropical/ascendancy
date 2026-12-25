@@ -277,14 +277,38 @@ def goo_grate(piece: Piece) -> None:
         tube(piece, "goo", [(math.cos(angle) * 0.7, math.sin(angle) * 0.7, 0.05, 0.12), (math.cos(angle) * 1.05, math.sin(angle) * 1.05, 0.08, 0.1), (math.cos(angle) * 1.4, math.sin(angle) * 1.4, -0.02, 0.03)], 7, 3, 0.1, 1.0)
 
 
-def goo_jet(piece: Piece) -> None:
-    """3.4 m of slime thrown up, from the ground: the game stretches it."""
-    tube(piece, "goo", [(0, 0, -0.1, 0.62), (0.03, 0, 0.5, 0.42), (-0.03, 0.03, 1.3, 0.36), (0.04, -0.02, 2.1, 0.44), (0, 0, 2.8, 0.6), (0.02, 0.02, 3.2, 0.42), (0, 0, 3.4, 0.05)], 12, 3, 0.16, 1.0)
+JET = ((0.0, 0.62), (0.25, 0.46), (0.7, 0.36), (1.3, 0.31), (1.9, 0.33), (2.35, 0.42), (2.65, 0.58), (2.85, 0.8))  # (height, radius)
 
-    for index in range(9):
-        angle, reach, top = math.tau * index / 9, piece.random.uniform(0.7, 1.15), piece.random.uniform(2.3, 3.3)
-        out = Vector((math.cos(angle), math.sin(angle), 0))
-        tube(piece, "goo", [(*(out * 0.3 + Vector((0, 0, top * 0.6))), 0.13), (*(out * reach * 0.6 + Vector((0, 0, top))), 0.11), (*(out * reach + Vector((0, 0, top * 0.8))), 0.14), (*(out * reach * 1.1 + Vector((0, 0, top * 0.62))), 0.03)], 7, 3, 0.12, 1.0)
+
+def goo_jet(piece: Piece) -> None:
+    """3.4 m of slime thrown up out of the grate, opening in a torn crown: the game stretches it."""
+    sides, points, faces = 42, [], []
+    tears = [(count, deep, piece.random.uniform(0, math.tau)) for count, deep in ((3, 0.22), (7, 0.3), (11, 0.12))]
+
+    for height, radius in JET:
+        crown = max(0.0, (height - 1.9) / 0.95) ** 1.6
+
+        for side in range(sides):
+            angle = math.tau * side / sides
+            tear = sum(deep * math.sin(count * angle + phase) for count, deep, phase in tears)
+            strand = 1.0 + 0.07 * math.sin(5 * angle + height * 2.4) + 0.05 * math.sin(9 * angle - height * 3.1)
+            reach = radius * strand * (1.0 + 0.28 * tear * crown)
+            points.append((math.cos(angle) * reach, math.sin(angle) * reach, height - 0.1 + 0.75 * tear * crown))
+
+    for ring in range(len(JET) - 1):
+        for side in range(sides):
+            corners = (ring * sides + side, ring * sides + (side + 1) % sides, (ring + 1) * sides + (side + 1) % sides, (ring + 1) * sides + side)
+            faces.append(corners)
+
+    piece.add("goo", points, faces, 1.0, None, True)
+    # the inside of the crown, seen from above
+    inner = [(x * 0.94, y * 0.94, z) for x, y, z in points[4 * sides:]]
+    piece.add("goo", inner, [face[::-1] for face in faces[: (len(JET) - 5) * sides]], 0.8, None, True)
+
+    for _ in range(14):
+        angle, away, up = piece.random.uniform(0, math.tau), piece.random.uniform(0.35, 1.15), piece.random.uniform(2.3, 3.5)
+        size = piece.random.uniform(0.04, 0.1)
+        piece.lathe("goo", [(0.0, -size * 1.5), (size * 0.8, -size * 0.5), (size, size * 0.3), (size * 0.5, size * 0.95), (0.0, size * 1.05)], 8, (math.cos(angle) * away, math.sin(angle) * away, up), 1.0, True)
 
 
 def goo_drop(piece: Piece) -> None:

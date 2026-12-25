@@ -262,7 +262,7 @@ def bell_hung(piece: Piece) -> None:
     piece.beam("iron", (0, 0, -1.0), (0.35, 0, -3.1), 0.12)
     piece.lathe("iron", [(0.0, -0.24), (0.22, -0.12), (0.24, 0.05), (0.0, 0.24)], 10, (0.38, 0, -3.25), 0.9, True)
     piece.beam("iron", (0, 0, -0.4), (0, 0, 0.12), 0.26)
-    coral_branch(piece, (1.35, -0.7, -2.7), Vector((0.8, -0.6, 0.6)), 0.4, 0.07, 2, "bone", 0.9)
+    coral_branch(piece, (1.14, -0.6, -2.72), Vector((0.8, -0.6, 0.6)), 0.4, 0.07, 2, "bone", 0.9)
     coral_branch(piece, (-1.5, 0.5, -3.0), Vector((-0.9, 0.3, 0.5)), 0.36, 0.07, 2, "cloth", 1.8)
 
 

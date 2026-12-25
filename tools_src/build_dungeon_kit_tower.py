@@ -27,6 +27,7 @@ from build_dungeon_kit_citadel import hide, skull  # noqa: E402
 from build_dungeon_kit_mine import DARK_WOOD, WOOD, band, binding, lantern, log, rope  # noqa: E402
 from build_dungeon_kit_ravine import ivy_fall  # noqa: E402
 from dungeon_masonry import SINK, Piece, arched_wall, export_kit  # noqa: E402
+from dungeon_organic import tube  # noqa: E402
 
 
 
@@ -84,12 +85,67 @@ def barrel_stave(piece: Piece) -> None:
         piece.beam("wood", (start, 0, low), (end, 0, high), 0.13, 0.035, shade=0.95, chamfer=0.006)
 
 
-def sacks(piece: Piece) -> None:
-    for x, y, z, turn in ((-0.5, 0, 0, 10), (0.45, 0.1, 0, -20), (0.0, -0.6, 0, 60), (-0.1, 0.05, 0.42, 35), (0.6, -0.6, 0, 100)):
-        frame = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Rotation(math.radians(80), 4, "X") @ Matrix.Diagonal((1.0, 0.62, 1.0, 1.0))
-        piece.lathe("canvas", [(0.0, -0.5), (0.3, -0.42), (0.38, -0.1), (0.33, 0.25), (0.12, 0.42), (0.16, 0.52), (0.0, 0.5)], 10, shade=piece.random.uniform(0.65, 1.0), smooth=True, frame=frame @ Matrix.Translation((0, 0.3, 0)))
+def sack(piece: Piece, x: float, y: float, z: float, size: float, lean: tuple = (0.0, 0.0), turn: float = 0.0) -> None:
+    """Sackcloth tied at the neck, its foot spread by what is in it; lean tips it over (degrees about X and Y)."""
+    frame = Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Rotation(math.radians(lean[0]), 4, "X") @ Matrix.Rotation(math.radians(lean[1]), 4, "Y")
+    line = [(0, 0, 0.0, 0.26), (0, 0, 0.06, 0.35), (0.01, 0.01, 0.24, 0.38), (0.0, 0.02, 0.46, 0.33), (0.02, 0.02, 0.62, 0.21), (0.03, 0.03, 0.72, 0.085), (0.04, 0.02, 0.8, 0.13), (0.05, 0.02, 0.88, 0.17), (0.05, 0.02, 0.89, 0.02)]
+    tube(piece, "canvas", [(*(frame @ (Vector(spot[:3]) * size)), spot[3] * size) for spot in line], 13, 3, 0.13, piece.random.uniform(0.75, 1.05), 0.25)
+    piece.lathe("wood", [(0.075 * size, -0.03 * size), (0.12 * size, 0.0), (0.075 * size, 0.03 * size)], 10, (0.03 * size, 0.03 * size, 0.72 * size), 1.1, True, frame=frame)
 
-    piece.solid((-0.95, -0.95, 0.0), (1.0, 0.5, 0.75))
+
+def sacks(piece: Piece) -> None:
+    sack(piece, -0.55, 0.05, 0.0, 1.05, (4, -6), 10)
+    sack(piece, 0.3, 0.2, 0.0, 1.2, (-3, 5), 80)
+    sack(piece, 0.05, -0.62, 0.0, 0.92, (10, 4), 200)
+    sack(piece, 0.72, -0.45, 0.32, 0.95, (82, 0), -35)
+    piece.scatter("bone", 26, (0.9, 0.35), (0.02, 0.05), 0.02, (0.75, -1.25, 0))
+    piece.solid((-0.95, -0.95, 0.0), (1.0, 0.6, 0.85))
+
+
+def sailcloth(piece: Piece, corners: list, sag: float, wide: int, tall: int) -> None:
+    """Old sail between four corners (low left, low right, high right, high left), hanging between its ropes: strips sewn
+    side by side, some weathered, and patches with their stitches."""
+    low_left, low_right, high_right, high_left = (Vector(corner) for corner in corners)
+    out = (low_right - low_left).cross(high_left - low_left).normalized()
+    columns, rows = wide * 3, tall * 3
+
+    def at(across: float, up: float) -> Vector:
+        spot = low_left.lerp(low_right, across).lerp(high_left.lerp(high_right, across), up)
+        dip = math.sin(math.pi * up) * (0.6 + 0.4 * math.sin(math.pi * across))
+        crease = 0.022 * math.sin(across * math.tau * wide + 2.0 * up) * (1.0 - 0.5 * up)
+        return spot - out * (sag * dip + crease)
+
+    for strip in range(wide):
+        points, faces = [], []
+
+        for side in (0.0, -0.025):
+            points += [at((strip + column / 3) / wide, row / rows) + out * side for row in range(rows + 1) for column in range(4)]
+
+        for row in range(rows):
+            for column in range(3):
+                first = row * 4 + column
+                back = first + (rows + 1) * 4
+                faces += [(first, first + 1, first + 5, first + 4), (back + 4, back + 5, back + 1, back)]
+
+        piece.add("canvas", points, faces, piece.random.uniform(0.72, 1.05), None, True)
+        # the seam over the edge of the next strip
+        seam = [at(min((strip + 1) / wide, 1.0), row / rows) + out * 0.012 for row in range(rows + 1)]
+
+        for start, end in zip(seam, seam[1:]):
+            piece.beam("canvas", start, end, 0.045, 0.02, shade=0.5, chamfer=0.004)
+
+    for _ in range(max(1, wide * tall // 4)):
+        across, up = piece.random.uniform(0.12, 0.72), piece.random.uniform(0.12, 0.66)
+        reach, rise = 0.5 / (low_right - low_left).length, 0.5 / (high_left - low_left).length
+        spots = [(across, up), (across + reach, up + 0.02), (across + reach * 0.95, up + rise), (across - 0.01, up + rise * 0.94)]
+        patch = [at(*spot) + out * 0.03 for spot in spots]
+        hide(piece, patch, piece.random.choice(("cloth", "canvas")), piece.random.uniform(0.7, 1.25))
+
+        for start, end in zip(patch, patch[1:] + patch[:1]):
+            for step in (0.15, 0.4, 0.65, 0.9):
+                spot = start.lerp(end, step)
+                inside = (sum(patch, Vector()) / 4 - spot).normalized() * 0.032
+                piece.beam("canvas", spot - inside + out * 0.01, spot + inside + out * 0.01, 0.014, shade=0.35, chamfer=0.003)
 
 
 def patched_tent(piece: Piece) -> None:
@@ -99,15 +155,15 @@ def patched_tent(piece: Piece) -> None:
             log(piece, (side * 1.75, y, -0.2), (-side * 0.14, y, 2.75), 0.06)
 
     log(piece, (0, -2.3, 2.6), (0, 2.3, 2.6), 0.07)
+    sailcloth(piece, [(-1.98, 2.0, 0.04), (-1.98, -2.0, 0.04), (0, -2.0, 2.69), (0, 2.0, 2.69)], 0.2, 4, 3)
+    sailcloth(piece, [(1.98, -2.0, 0.04), (1.98, 2.0, 0.04), (0, 2.0, 2.69), (0, -2.0, 2.69)], 0.2, 4, 3)
+    hide(piece, [(1.9, 1.98, 0.0), (-1.9, 1.98, 0.0), (-0.05, 1.98, 2.62), (0.05, 1.98, 2.62)], shade=0.6)
 
-    for side in (-1, 1):
-        for index in range(4):
-            low, high = -2.0 + index, -1.0 + index
-            sag = 0.16 if index in (1, 2) else 0.05
-            hide(piece, [(side * 1.95, low, 0.05), (side * 1.95, high, 0.05), (side * (1.0 - sag), high, 1.3 - sag * 0.4), (side * (1.0 - sag), low, 1.3 - sag * 0.4)][:: side], shade=piece.random.uniform(0.6, 1.0))
-            hide(piece, [(side * (1.0 - sag), low, 1.3 - sag * 0.4), (side * (1.0 - sag), high, 1.3 - sag * 0.4), (0, high, 2.68), (0, low, 2.68)][:: side], shade=piece.random.uniform(0.6, 1.0))
+    for side in (-1, 1):  # pegs and their ropes
+        for y in (-1.8, 0.0, 1.8):
+            rope(piece, [(side * 1.9, y, 0.12), (side * 2.35, y, 0.05)], 0.02)
+            piece.beam("wood", (side * 2.3, y, 0.22), (side * 2.42, y, -0.15), 0.06, shade=DARK_WOOD)
 
-    hide(piece, [(-1.9, 1.98, 0.0), (1.9, 1.98, 0.0), (0.05, 1.98, 2.66), (-0.05, 1.98, 2.66)], shade=0.6)
     piece.block("cloth", (0.2, 0.7, 0.14), (1.0, 2.1, 0.2), (0, 0, 5), 0.07, shade=0.8)
     lantern(piece, 0.0, -1.7, 2.5, 1.0)
     piece.hull([Vector(spot) for spot in ((-1.9, 0.0, 0), (1.9, 0.0, 0), (-1.9, 2, 0), (1.9, 2, 0), (0, 0.0, 2.6), (0, 2, 2.6))])

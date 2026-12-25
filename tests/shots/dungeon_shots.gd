@@ -8,7 +8,7 @@ extends Node3D
 const EYE_HEIGHT: float = 1.6
 const SETTLE_SECONDS: float = 1.0
 ## O mundo que não assenta neste tempo é fotografado como está: a placa é dividida com outros.
-const MOST_WAIT_SECONDS: float = 60.0
+const MOST_WAIT_SECONDS: float = 240.0
 
 var _arguments: Dictionary[String, String] = {}
 
