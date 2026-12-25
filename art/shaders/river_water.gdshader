@@ -13,6 +13,7 @@ const float MAX_RAY_LENGTH = 60.0;
 const float MIN_MIRROR_WEIGHT = 0.01;
 
 #include "res://art/shaders/water_hit_rings.gdshaderinc"
+#include "res://art/shaders/water_glitter.gdshaderinc"
 
 uniform sampler2D screen_texture : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest;
@@ -185,7 +186,9 @@ void fragment() {
 	vec2 ripple_a = flow_sample(ripple_normal_a, world_position.xz, ripple_scale, velocity).xy * 2.0 - 1.0;
 	vec2 ripple_b = texture(ripple_normal_b, world_position.xz * ripple_scale * 1.7 + TIME * vec2(-0.025, 0.035)).xy * 2.0 - 1.0;
 	vec3 rings = ring_waves(world_position.xz);
-	vec2 slope = (ripple_a + ripple_b * 0.5) * ripple_strength * 1.4 + rings.xy;
+	// Ao longe a ondinha se repetiria em escamas: a água alisa e espelha o céu.
+	float calm = 1.0 - 0.7 * smoothstep(12.0, 90.0, view_distance);
+	vec2 slope = (ripple_a + ripple_b * 0.5) * ripple_strength * 1.4 * calm + rings.xy;
 	vec3 world_normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_normal, 0.0)).xyz);
@@ -225,19 +228,35 @@ void fragment() {
 	float band_index = min(floor(body * bands), bands - 1.0);
 	float body_share = band_index / (bands - 1.0) * deep_opacity;
 	vec3 band_color = texture(band_ramp, vec2((band_index + 0.5) / bands, 0.5)).rgb;
+
+	// Rio e lagoa: cor corrida, sem degrau, e o fundo à vista.
+	float sheltered = sheltered_share(flow_data.a);
+
+	band_color = mix(band_color, sheltered_color(foam_noise, world_position.xz, body), sheltered);
+	body_share = mix(body_share, body * 0.8, sheltered);
+	band_color = water_mood(band_color, sunlight);
+
 	vec3 seen_floor = floor_color * transmittance * shallow_tint;
 
 	// Espuma: margem, o que fura a água, corredeira e anel de batida.
 	vec2 foam_position = world_position.xz;
 	vec4 foam_sample = flow_sample(foam_noise, foam_position, foam_scale, velocity);
 	float lapping = 0.8 + 0.2 * sin(TIME * 1.4 + foam_sample.g * 6.0);
-	float shore_level = (1.0 - smoothstep(shore_foam_width * 0.15, shore_foam_width, column_here)) * shore_foam_amount * lapping;
+	float shore_level = (1.0 - smoothstep(shore_foam_width * 0.15, shore_foam_width, column_here)) * shore_foam_amount * lapping
+			* mix(1.0, 0.7, sheltered);
 	float rapids_level = smoothstep(rapids_start, 1.0, speed_share) * rapids_amount;
 	// Corredeira: espuma em fios compridos correndo rio abaixo, não manchas redondas.
 	float rapids_streaks = rapids_level > 0.01 ? streak_foam(world_position.xz, velocity) : 0.0;
 	float ring_level = smoothstep(0.25, 0.9, rings.z) * 0.72;
 	float foam_level = max(shore_level, ring_level);
 	float foam_core = max(foam_cut(foam_sample.r, foam_level), foam_cut(rapids_streaks, rapids_level * 0.55));
+	float distance_to_eye = distance(CAMERA_POSITION_WORLD, world_position);
+
+	float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
+			1.0 - smoothstep(0.4, 2.2, column_here));
+
+	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests * (1.0 - sheltered));
+
 	float foam_halo = foam_cut(foam_sample.r, foam_level + foam_outline) * (1.0 - foam_core);
 
 	vec3 water_color = mix(seen_floor, vec3(0.0), body_share);
@@ -264,10 +283,13 @@ void fragment() {
 	ALBEDO = mix(ALBEDO, foam_edge_color, foam_halo * 0.7);
 	ALBEDO = mix(ALBEDO, foam_color, foam_core);
 
+	vec3 to_eye = CAMERA_POSITION_WORLD - world_position;
 	float shore_fade = smoothstep(0.0, 0.18, column_here);
 	float foam_matte = 1.0 - foam_core;
 
+	EMISSION += sun_glitter(ripple_normal_a, world_position, to_eye / distance_to_eye, distance_to_eye, sunlight)
+			* foam_matte * shore_fade;
 	ALPHA = 1.0;
 	ROUGHNESS = roughness_base + foam_core * 0.8;
-	SPECULAR = 0.6 * (1.0 - mirror_share) * shore_fade * foam_matte;
+	SPECULAR = 0.6 * dusk_mirror(sunlight) * (1.0 - 0.75 * storm_amount) * (1.0 - mirror_share) * shore_fade * foam_matte;
 }

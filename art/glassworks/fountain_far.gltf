@@ -1,0 +1,188 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "bf17f03e5d7c9895adc772f83c67cfb8"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "fountain_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "fountain_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_haven_glass"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 640,
+   "type": "VEC3",
+   "min": [
+    -5.599999904632568,
+    -0.30000001192092896,
+    -5.599999904632568
+   ],
+   "max": [
+    5.599999904632568,
+    1.5,
+    5.599999904632568
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 640,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 640,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 936,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 1203,
+   "type": "VEC3",
+   "min": [
+    -3.0874550342559814,
+    -1.9779280424118042,
+    -3.094728469848633
+   ],
+   "max": [
+    3.0874550342559814,
+    7.699999809265137,
+    3.094728469848633
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 1203,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 1203,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 4392,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 7680,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7680,
+   "byteLength": 2560,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10240,
+   "byteLength": 2560,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12800,
+   "byteLength": 1872,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14672,
+   "byteLength": 14436,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 29108,
+   "byteLength": 4812,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 33920,
+   "byteLength": 4812,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 38732,
+   "byteLength": 8784,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "fountain_far.bin",
+   "byteLength": 47516
+  }
+ ]
+}

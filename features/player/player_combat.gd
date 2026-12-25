@@ -131,11 +131,15 @@ var unspent_points: int = 0
 var attributes: HeroAttributes = HeroAttributes.new()
 var xp: float = 0.0
 
-var _spawn: Transform3D
-## Where the game began (the first town's square); _spawn moves to the last safe town walked into.
-var _start: Transform3D
+## O escudo e a rolada na hora certa.
+var timely: TimelyDefence = TimelyDefence.new()
+## Where the hero wakes after a fall: the last safe town walked into (HeroKeeper keeps it).
+var home: Transform3D
 ## The coins left where the hero last fell (Elden Ring's runes); null once taken back or lost.
-var _stain: CoinStain
+var stain: CoinStain
+
+## Where the game began (the first town's square).
+var _start: Transform3D
 var _is_out: bool = false
 ## Quem bateu por último: se derrubar, o cristal do carma dele avermelha (KarmaCrystal).
 var _last_striker: Node
@@ -147,8 +151,8 @@ var _defeat: DefeatScreen = DefeatScreen.new()
 
 
 func _ready() -> void:
-	_spawn = player.global_transform
-	_start = _spawn
+	home = player.global_transform
+	_start = home
 	vitals.max_by_pool = MAX_BY_POOL.duplicate()
 	vitals.regen_by_pool = REGEN_BY_POOL.duplicate()
 	vitals.regen_delay_by_pool = REGEN_DELAY_BY_POOL
@@ -161,6 +165,9 @@ func _ready() -> void:
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	add_to_group(XP_GROUP)
 	leveled_up.connect(_grant_level_coins)
+	timely.name = &"TimelyDefence"
+	timely.combat = self
+	add_child(timely)
 	_defeat.name = &"DefeatScreen"
 	add_child(_defeat)
 
@@ -337,10 +344,20 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var level_scale: float = HeroLevel.blow_scale(author)
 	var damage: float = Vitals.damage_from_energy(energy) * level_scale
 
-	if _is_out or author == player or damage <= 0.0 or dodge.is_invulnerable():
+	if _is_out or author == player or damage <= 0.0:
+		return
+
+	if dodge.is_invulnerable():
+		timely.slip(author)
+
 		return
 
 	if is_in_town:
+		return
+
+	if timely.faces(-impact.direction) and timely.deflects(author, impact):
+		feel_fight(author)
+
 		return
 
 	var through_shield: float = _through_shield(damage, -impact.direction, level_scale)
@@ -369,14 +386,9 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 ## e a origem cai atrás das costas. A stamina paga o golpe sem level_scale: a barra dela quase não
 ## cresce com o nível, e o chefe cansaria o escudo em dois golpes.
 func _through_shield(damage: float, toward_attacker: Vector3, level_scale: float) -> float:
-	var flat_toward: Vector3 = Vector3(toward_attacker.x, 0.0, toward_attacker.z).normalized()
-	var facing: Vector3 = model.global_basis.z
-	var is_facing: bool = (
-		flat_toward.dot(Vector3(facing.x, 0.0, facing.z).normalized()) >= SHIELD_COSINE
-	)
 	var held: float = damage * SHIELD_CUT
 
-	if not fighter.is_blocking() or not is_facing:
+	if not timely.faces(toward_attacker):
 		return damage
 
 	if not vitals.spend(Vitals.Pool.STAMINA, held / level_scale * SHIELD_STAMINA_SHARE):
@@ -400,8 +412,8 @@ func _fall() -> void:
 	var pitch_before: float = minf(camera.pitch(), 0.0)
 	var yaw_before: float = camera.rotation.y
 
-	KarmaCrystal.credit_kill(_last_striker)
-	_stain = CoinStain.drop_at_fall(player, _stain)
+	KarmaCrystal.credit_kill(_last_striker if is_instance_valid(_last_striker) else null)
+	stain = CoinStain.drop_at_fall(player, stain)
 	_is_out = true
 	player.is_input_enabled = false
 	let_go_of_the_fight()
@@ -418,8 +430,8 @@ func _fall() -> void:
 	await get_tree().create_timer(DARKEN_SECONDS, true, true).timeout
 	_defeat.darken()
 	await get_tree().create_timer(RESPAWN_SECONDS - DARKEN_SECONDS, true, true).timeout
-	waking.emit(_spawn.origin)
-	player.global_transform = _spawn
+	waking.emit(home.origin)
+	player.global_transform = home
 	player.velocity = Vector3.ZERO
 	vitals.refill()
 	_hunters.clear()
@@ -437,10 +449,10 @@ func _fall() -> void:
 
 ## Where the player wakes after a fall, in one line.
 func woke_line() -> String:
-	var home: Vector2 = Vector2(_spawn.origin.x, _spawn.origin.z)
-	var place: String = WOKE_IN_TOWN if TownZone.is_in_safe_town(towns, home) else WOKE_OUTSIDE
+	var spot: Vector2 = Vector2(home.origin.x, home.origin.z)
+	var place: String = WOKE_IN_TOWN if TownZone.is_in_safe_town(towns, spot) else WOKE_OUTSIDE
 
-	if not _spawn.origin.is_equal_approx(_start.origin):
+	if not home.origin.is_equal_approx(_start.origin):
 		place = WOKE_AT_GATE
 
 	if dropped_coins() <= 0:
@@ -451,13 +463,13 @@ func woke_line() -> String:
 
 ## The coins lying where the hero last fell (0 if none).
 func dropped_coins() -> int:
-	return _stain.coins if is_instance_valid(_stain) else 0
+	return stain.coins if is_instance_valid(stain) else 0
 
 
 ## Like a Site of Grace in Elden Ring: stepping into a safe town makes that spot the place to wake.
 func _remember_town(is_inside: bool) -> void:
 	if is_inside and not is_in_town and not _is_out:
-		_spawn = player.global_transform
+		home = player.global_transform
 
 	is_in_town = is_inside
 

@@ -64,6 +64,35 @@ func test_the_wall_is_closed_but_for_the_gate() -> void:
 	assert_lt(_layout.street_distance(_gate()), 0.0, "the road goes through the gate")
 
 
+## The fort of this floor stands on the plain; the other is the same place with a hill at its back.
+func test_the_fort_has_rock_only_where_a_hill_leans_on_it() -> void:
+	var measured: PackedFloat32Array = _fort.hills.duplicate()
+	var layout: WildsFortLayout
+
+	assert_eq(_count(WildsPlaceProbe.ROCKS), 0, "no rock on the plain")
+
+	for index in WildsPlace.HILL_WAYS:
+		var way: Vector2 = Vector2.from_angle(TAU * index / WildsPlace.HILL_WAYS)
+
+		_fort.hills[index] = 20.0 if way.dot(-_gate_way()) > 0.7 else 0.0
+
+	layout = WildsFortLayout.of(_fort)
+	_fort.hills = measured
+
+	var rocks: Array = layout.pieces.filter(
+		func(piece: Array) -> bool: return piece[0] in WildsPlaceProbe.ROCKS
+	)
+
+	assert_gt(rocks.size(), 3, "the hill shows behind the hall")
+	assert_eq(
+		rocks.filter(
+			func(piece: Array) -> bool: return (piece[1] - _fort.center).dot(-_gate_way()) < 0.0
+		),
+		[],
+		"and only on its side"
+	)
+
+
 func test_the_ditch_is_dug_and_the_hall_stands_on_its_mound() -> void:
 	var gate: Vector2 = WildsPlacePlan.side_toward(_fort, Vector2.ZERO)
 	var ditch: Vector2 = _gate() + gate * WildsFortLayout.DITCH_OUT
@@ -78,6 +107,20 @@ func test_the_ditch_is_dug_and_the_hall_stands_on_its_mound() -> void:
 	assert_almost_eq(_terrain.height_at(_fort.center.x, _fort.center.y), floor_height, 0.2)
 	assert_lt(_steepest_across(_gate() + gate * 2.0, gate, 20), 0.85, "one walks out of the ditch")
 	assert_lt(_steepest_across(mound, -gate, 30), 0.85, "and up the mound")
+
+
+func test_the_walk_up_to_the_hall_is_trodden_earth() -> void:
+	var hall: Vector2 = _spot_of(WildsOutlawParts.Part.FORT_HALL)
+	var grassy: Array[Vector2] = []
+
+	for meters in range(8, roundi(_fort.center.distance_to(hall))):
+		for aside: float in [-5.0, 0.0, 5.0]:
+			var spot: Vector2 = hall + _gate_way() * meters + _gate_way().orthogonal() * aside
+
+			if _layout.earth_share(spot) < WildsOutlawLayout.BARE_SHARE:
+				grassy.append(spot)
+
+	assert_eq(grassy, [], "no lawn cut across the slope")
 
 
 ## A maior subida, metro a metro, em `count` metros de `from` na direção `way`.

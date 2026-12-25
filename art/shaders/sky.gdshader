@@ -1,14 +1,15 @@
 shader_type sky;
 render_mode use_half_res_pass;
 
-// Céu procedural da cidade: gradiente azul saturado de dia (zênite #5C8FD1, horizonte #D7EEF5), pôr do
-// sol quente, noite azul-marinho quase preta com milhares de estrelas nítidas (quentes e frias) num
+// Céu da cidade: gradiente azul saturado de dia, hora dourada (céu malva e pêssego, nuvens amarelas de
+// barriga lilás), pôr do sol quente, noite azul-marinho quase preta com milhares de estrelas nítidas (quentes e frias) num
 // campo ralo e juntas em dois braços longos de um redemoinho, as mais fortes com halo e raios de
-// difração, um astro dourado no fim do braço quente e a lua; nuvens que andam devagar (ralas de
-// noite); estrelas cadentes e eclipses vindos de features/sky/day_night_cycle.gd. Tudo na direção
-// do olhar (EYEDIR), sem textura.
-// Nuvem e teto de temporal são macios e caros (dezenas de ruídos por pixel): saem do passe de meia
-// resolução; o resto do céu fica inteiro.
+// difração, um astro dourado no fim do braço quente e a lua; cúmulos pintados que andam devagar (só
+// vultos de noite) e fiapos altos; estrelas cadentes e eclipses vindos de features/sky/day_night_cycle.gd. Tudo na direção
+// do olhar (EYEDIR).
+// Os cúmulos vêm de um atlas (tools_src/bake_clouds.py) com a luz guardada por direção, então o
+// mesmo desenho responde ao sol de qualquer lado: umas poucas leituras por pixel. O teto de temporal
+// é macio e caro (dezenas de ruídos por pixel): sai do passe de meia resolução.
 // Desempenho: o Godot refaz a radiância (luz ambiente e reflexo vindos do céu) sempre que um uniform
 // do material muda ou o shader lê TIME. Por isso o tempo que move nuvens e estrelas é o global
 // sky_time (não suja o material) e o script só reescreve sol, lua e quantidades quando a mudança
@@ -16,19 +17,43 @@ render_mode use_half_res_pass;
 
 const int METEOR_SLOTS = 8;
 const int CLOUD_OCTAVES = 4;
+const vec2 CLOUD_ATLAS = vec2(4.0, 2.0);
+// Altura da linha da barriga no desenho do atlas (fração do quadro, de baixo para cima).
+const float CLOUD_BELLY = 0.1;
+// Cada nuvem: rumo (voltas), altura da barriga (radianos), largura (radianos) e quadro do atlas
+// (+100 = espelhada). De trás para a frente.
+const int CLOUD_COUNT = 18;
+const vec4 CLOUDS[CLOUD_COUNT] = {
+	vec4(0.03, 0.02, 0.62, 3.0), vec4(0.2, 0.015, 0.55, 104.0), vec4(0.36, 0.02, 0.6, 3.0),
+	vec4(0.52, 0.02, 0.58, 4.0), vec4(0.67, 0.015, 0.66, 103.0), vec4(0.86, 0.02, 0.6, 4.0),
+	vec4(0.115, 0.04, 0.95, 0.0), vec4(0.29, 0.05, 0.82, 5.0), vec4(0.455, 0.045, 1.0, 1.0),
+	vec4(0.6, 0.05, 0.86, 102.0), vec4(0.76, 0.045, 1.0, 100.0), vec4(0.95, 0.05, 0.92, 105.0),
+	vec4(0.17, 0.42, 0.4, 7.0), vec4(0.4, 0.5, 0.36, 6.0), vec4(0.545, 0.36, 0.44, 107.0),
+	vec4(0.7, 0.55, 0.36, 106.0), vec4(0.89, 0.44, 0.42, 7.0), vec4(0.04, 0.62, 0.34, 106.0)
+};
 
-uniform vec3 zenith_day_color : source_color = vec3(0.24, 0.46, 0.82);
-uniform vec3 horizon_day_color : source_color = vec3(0.843, 0.933, 0.961);
-uniform vec3 zenith_night_color : source_color = vec3(0.004, 0.006, 0.02);
-uniform vec3 horizon_night_color : source_color = vec3(0.016, 0.024, 0.05);
+uniform sampler2D clouds_side : hint_default_transparent, repeat_disable, filter_linear_mipmap;
+uniform sampler2D clouds_deep : hint_default_transparent, repeat_disable, filter_linear_mipmap;
+uniform vec3 zenith_day_color : source_color = vec3(0.07, 0.29, 0.65);
+uniform vec3 middle_day_color : source_color = vec3(0.2, 0.49, 0.81);
+uniform vec3 horizon_day_color : source_color = vec3(0.62, 0.85, 0.97);
+uniform vec3 zenith_golden_color : source_color = vec3(0.42, 0.28, 0.42);
+uniform vec3 middle_golden_color : source_color = vec3(0.67, 0.42, 0.48);
+uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.76, 0.52);
+uniform vec3 zenith_night_color : source_color = vec3(0.035, 0.06, 0.17);
+uniform vec3 horizon_night_color : source_color = vec3(0.09, 0.16, 0.32);
 uniform vec3 sunset_color : source_color = vec3(1.0, 0.55, 0.3);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.91, 0.75);
 uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
-uniform vec3 cloud_color : source_color = vec3(1.0, 0.985, 0.95);
-uniform vec3 cloud_underside_color : source_color = vec3(0.84, 0.71, 0.8);
-uniform vec3 cloud_twilight_top_color : source_color = vec3(1.0, 0.74, 0.56);
-uniform vec3 cloud_twilight_underside_color : source_color = vec3(0.58, 0.42, 0.58);
+uniform vec3 cloud_lit_color : source_color = vec3(1.0, 0.985, 0.95);
+uniform vec3 cloud_shade_color : source_color = vec3(0.6, 0.73, 0.94);
+uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.74, 0.16);
+uniform vec3 cloud_golden_shade_color : source_color = vec3(0.52, 0.37, 0.45);
+// De quanta luz vinda de cima começa e termina a passagem do lilás ao amarelo.
+uniform vec2 golden_crest = vec2(0.2, 0.75);
+uniform vec3 cloud_sunset_lit_color : source_color = vec3(1.0, 0.62, 0.42);
+uniform vec3 cloud_sunset_shade_color : source_color = vec3(0.45, 0.34, 0.52);
 uniform vec3 storm_belly_color : source_color = vec3(0.035, 0.04, 0.06);
 uniform vec3 storm_ridge_color : source_color = vec3(0.25, 0.27, 0.34);
 uniform vec3 storm_horizon_color : source_color = vec3(0.3, 0.33, 0.4);
@@ -60,8 +85,10 @@ uniform vec4 meteor_tails[METEOR_SLOTS];
 uniform float sun_size : hint_range(0.0, 0.2) = 0.052;
 uniform float moon_size : hint_range(0.0, 0.2) = 0.03;
 uniform float cloud_coverage : hint_range(0.0, 1.0) = 0.48;
-uniform float cloud_scale = 1.35;
-uniform vec2 cloud_wind = vec2(0.009, 0.003);
+// Quanto o céu gira as nuvens por segundo de jogo (radianos); as altas andam mais.
+uniform float cloud_drift = 0.0007;
+uniform float cirrus_amount : hint_range(0.0, 1.0) = 0.22;
+uniform float raft_amount : hint_range(0.0, 1.0) = 0.95;
 uniform float star_density : hint_range(0.0, 1.0) = 0.9;
 // Redemoinho de estrelas: centro (ao norte, ~54° de altura, longe do caminho da lua), quanto os
 // braços enrolam, achatamento, nitidez dos braços e até onde vão (ângulo em radianos do centro).
@@ -136,18 +163,36 @@ float fractal_noise(vec3 point, int octaves) {
 }
 
 
+// Hora dourada: 1 com o sol baixo, 0 com ele alto ou já posto.
+float golden_share() {
+	return smoothstep(0.44, 0.16, sun_direction.y) * smoothstep(-0.14, 0.02, sun_direction.y);
+}
+
+
+float share_toward_sun(vec3 direction) {
+	return max(dot(normalize(direction.xz + 0.0001), normalize(sun_direction.xz + 0.0001)), 0.0);
+}
+
+
+vec3 three_tones(vec3 horizon, vec3 middle, vec3 zenith, float height) {
+	return mix(mix(horizon, middle, smoothstep(0.0, 0.3, height)), zenith, smoothstep(0.12, 0.85, height));
+}
+
+
 vec3 sky_gradient(vec3 direction, float sun_height) {
 	float height = clamp(direction.y, 0.0, 1.0);
-	float horizon_blend = pow(1.0 - height, 2.8);
-	vec3 day = mix(zenith_day_color, horizon_day_color, horizon_blend);
-	vec3 night = mix(zenith_night_color, horizon_night_color, horizon_blend);
-	float toward_sun = max(dot(normalize(direction.xz + 0.0001), normalize(sun_direction.xz + 0.0001)), 0.0);
+	float golden = golden_share();
+	float toward_sun = share_toward_sun(direction);
+	vec3 day = three_tones(horizon_day_color, middle_day_color, zenith_day_color, height);
+	vec3 gold = three_tones(horizon_golden_color, middle_golden_color, zenith_golden_color, height);
+	vec3 night = mix(zenith_night_color, horizon_night_color, pow(1.0 - height, 2.8));
 	float sun_horizon = pow(1.0 - height, 4.5) * pow(toward_sun, 3.0) * day_amount * (1.0 - solar_eclipse);
 	float sunset_band = pow(1.0 - height, 6.5);
 	float sunset_glow = twilight_amount * sunset_band * (0.25 + 0.75 * toward_sun * toward_sun);
-	vec3 color = mix(night, day, day_amount);
+	// Do lado do sol o dourado sobe mais; do lado oposto fica o azul com um véu rosa.
+	vec3 color = mix(night, mix(day, gold, golden * mix(0.8, 1.0, toward_sun)), day_amount);
 
-	color = mix(color, sun_horizon_glow_color, clamp(sun_horizon * 0.42, 0.0, 0.55));
+	color = mix(color, sun_horizon_glow_color, clamp(sun_horizon * mix(0.3, 0.6, golden), 0.0, 0.6));
 	color = mix(color, sunset_color * mix(0.45, 1.0, day_amount), clamp(sunset_glow, 0.0, 1.0));
 
 	return color * (1.0 - 0.8 * solar_eclipse);
@@ -323,52 +368,164 @@ vec3 night_sky(vec3 direction, float night_amount) {
 }
 
 
-vec4 cloud_layer(vec3 direction, float sun_height) {
-	if (cloud_coverage <= 0.0 || direction.y <= 0.015) {
+// Um cúmulo do atlas visto naquela direção: rgb iluminado, a = quanto tapa.
+vec4 painted_cloud(vec3 direction, vec4 place, vec2 texel_step, vec3 lit_color, vec3 shade_color) {
+	float turn = place.x * TAU + sky_time * cloud_drift * (0.6 + 1.6 * place.y);
+	float middle = place.y + place.z * (0.25 - CLOUD_BELLY * 0.5);
+	vec3 center = vec3(cos(turn) * cos(middle), sin(middle), sin(turn) * cos(middle));
+	float ahead = dot(direction, center);
+
+	if (ahead < 0.6) {
 		return vec4(0.0);
 	}
 
-	// Domo suave para que as nuvens acompanhem o horizonte sem esticar demais.
-	vec2 plane = direction.xz / (direction.y + 0.22) * cloud_scale + cloud_wind * sky_time;
-	float drift_z = sky_time * 0.006;
-	vec2 warp = vec2(
-		value_noise_3d(vec3(plane * 0.55 + vec2(3.1, 1.7), drift_z)),
-		value_noise_3d(vec3(plane * 0.55 + vec2(8.4, 5.2), drift_z))
-	) - vec2(0.5);
-	vec2 billow_plane = plane + warp * 0.28;
-	float shape = fractal_noise(vec3(billow_plane, drift_z), CLOUD_OCTAVES);
-	float threshold = 1.0 - cloud_coverage;
-	float density = smoothstep(threshold, threshold + 0.13, shape);
+	vec3 across = vec3(-sin(turn), 0.0, cos(turn));
+	vec3 upward = cross(across, center);
+	vec2 plane = vec2(dot(direction, across), dot(direction, upward)) / ahead;
+	vec2 uv = plane / vec2(place.z, -place.z * 0.5) + 0.5;
 
-	if (density <= 0.001) {
+	if (any(lessThan(uv, vec2(0.004))) || any(greaterThan(uv, vec2(0.996)))) {
 		return vec4(0.0);
 	}
 
-	// Amostra deslocada na direção do sol para separar topos iluminados de bases rosadas/lilases.
-	vec2 sun_axis = normalize(sun_direction.xz + vec2(0.0001));
-	float sun_sample = fractal_noise(vec3(billow_plane + sun_axis * 0.16, drift_z), 2);
-	float thickness = smoothstep(threshold + 0.04, threshold + 0.34, shape);
-	float sun_facing = clamp((shape - sun_sample) * 2.8 + 0.54, 0.0, 1.0);
-	float low_belly = 1.0 - smoothstep(0.06, 0.42, direction.y);
-	float underside_weight = clamp((1.0 - sun_facing) * 0.72 + thickness * 0.38 * (0.45 + 0.55 * low_belly), 0.0, 1.0);
+	bool is_mirrored = place.w > 99.0;
+	float tile = is_mirrored ? place.w - 100.0 : place.w;
+
+	uv.x = is_mirrored ? 1.0 - uv.x : uv.x;
+
+	vec2 atlas_uv = (vec2(mod(tile, CLOUD_ATLAS.x), floor(tile / CLOUD_ATLAS.x)) + uv) / CLOUD_ATLAS;
+	float level = max(log2(texel_step.x / place.z * 1024.0), 0.0);
+	vec4 deep = textureLod(clouds_deep, atlas_uv, level);
+
+	if (deep.a <= 0.004) {
+		return vec4(0.0);
+	}
+
+	vec4 side = textureLod(clouds_side, atlas_uv, level);
+	// O sol nos eixos do desenho; os quadrados somam 1, então a luz não muda de força com o rumo.
+	vec3 sun = vec3(dot(sun_direction, across), dot(sun_direction, upward), dot(sun_direction, center));
+
+	sun.x = is_mirrored ? -sun.x : sun.x;
+
+	vec3 share = sun * sun;
+	float light = (sun.x > 0.0 ? side.r : side.g) * share.x
+		+ (sun.y > 0.0 ? side.b : side.a) * share.y
+		+ (sun.z > 0.0 ? deep.g : deep.r) * share.z;
+	// Na hora dourada o desenho manda mais que o rumo do sol: crista amarela no alto e do lado dele,
+	// dobras e barriga lilás, até na nuvem que está contra a luz.
+	float crest = side.b * 0.75 + (sun.x > 0.0 ? side.r : side.g) * 0.3 + deep.r * 0.2;
+
+	light = mix(light, smoothstep(golden_crest.x, golden_crest.y, crest), golden_share() * 0.8);
+
 	float toward_sun = max(dot(direction, sun_direction), 0.0);
-	float rim_edge = smoothstep(0.0, 0.55, density) * (1.0 - smoothstep(0.32, 0.92, thickness));
-	float back_rim = (pow(toward_sun, 5.0) * 0.45 + pow(toward_sun, 16.0) * 0.85) * (0.28 + 0.85 * rim_edge);
-	vec3 top_col = mix(cloud_color, cloud_twilight_top_color, twilight_amount * 0.82);
-	vec3 belly_col = mix(cloud_underside_color, cloud_twilight_underside_color, twilight_amount * 0.85);
-	vec3 day_cloud = mix(top_col, belly_col, underside_weight);
+	// Contra o sol a borda fina acende.
+	float rim = (1.0 - deep.a * deep.a) * 0.6 + deep.g * 0.7;
 
-	day_cloud += mix(sun_color, vec3(1.0, 0.97, 0.92), 0.45) * back_rim * (1.0 - solar_eclipse);
+	light = smoothstep(0.02, 0.86, light) + pow(toward_sun, 6.0) * rim * 0.7;
 
-	vec3 night_cloud = vec3(0.045, 0.055, 0.095) + moon_color * 0.035;
-	float horizon_fade = smoothstep(0.015, 0.14, direction.y);
-	// Mantém o disco solar e seu halo brilhando através das bordas finas das nuvens.
-	float sun_cut = 1.0 - pow(toward_sun, 24.0) * (1.0 - thickness * 0.65) * 0.55 * day_amount;
+	vec3 color = mix(shade_color * (0.72 + 0.36 * deep.b), lit_color, clamp(light, 0.0, 1.0));
 
-	return vec4(
-		mix(night_cloud, day_cloud, day_amount) * (1.0 - 0.75 * solar_eclipse),
-		density * horizon_fade * sun_cut
-	);
+	color += lit_color * max(light - 1.0, 0.0) * 0.6;
+
+	return vec4(color, deep.a);
+}
+
+
+// Fiapos altos e ralos, esticados pelo vento.
+float cirrus(vec3 direction) {
+	if (cirrus_amount <= 0.0 || direction.y < 0.12) {
+		return 0.0;
+	}
+
+	vec2 plane = direction.xz / (direction.y + 0.3) + vec2(sky_time * 0.0012, 0.0);
+	vec3 stretched = vec3(plane.x * 1.1 + plane.y * 0.5, plane.y * 4.2, 0.0);
+	float veil = fractal_noise(stretched + value_noise_3d(vec3(plane * 1.3, 4.0)) * 1.5, 3);
+
+	return smoothstep(0.42, 0.8, veil) * smoothstep(0.12, 0.45, direction.y) * cirrus_amount;
+}
+
+
+// Bancos baixos de nuvem recortada, em fileiras esticadas pelo vento, com farrapos soltos na ponta.
+// rgb iluminado, a = quanto tapa.
+vec4 cloud_rafts(vec3 direction, vec3 lit_color, vec3 shade_color) {
+	if (raft_amount <= 0.0 || direction.y < 0.1) {
+		return vec4(0.0);
+	}
+
+	// O plano gira para as fileiras correrem na diagonal do horizonte.
+	vec2 flat_plane = direction.xz / (direction.y + 0.12);
+	vec2 plane = vec2(flat_plane.x * 0.8 + flat_plane.y * 0.6, flat_plane.y * 0.8 - flat_plane.x * 0.6);
+
+	plane.x += sky_time * 0.0016;
+
+	// Onde há banco: poucos, longe um do outro.
+	float field = value_noise_3d(vec3(plane * vec2(0.45, 0.8), 9.0));
+	float reach = smoothstep(0.54, 0.8, field) * smoothstep(0.1, 0.2, direction.y);
+
+	if (reach <= 0.0) {
+		return vec4(0.0);
+	}
+
+	vec2 rows = plane * vec2(2.2, 5.0);
+	float puffs = value_noise_3d(vec3(plane * vec2(9.0, 13.0), 5.0)) * 0.6 + value_noise_3d(vec3(plane * vec2(21.0, 27.0), 7.0)) * 0.4;
+	float body = fractal_noise(vec3(rows + (puffs - 0.5) * 0.22, 2.0), 3) + 0.06 + (puffs - 0.5) * 0.16;
+	float need = mix(0.8, 0.5, reach);
+	float cover = smoothstep(need, need + 0.03, body);
+	// Miolo branco, com a sombra azulada nas dobras e na borda mais fina.
+	float light = clamp(0.45 + (body - need) * 3.0 + (puffs - 0.5) * 0.7, 0.0, 1.0);
+
+	return vec4(mix(shade_color, lit_color, light), cover * raft_amount);
+}
+
+
+vec4 cloud_layer(vec3 direction, vec2 texel_step) {
+	if (cloud_coverage <= 0.0 || direction.y <= -0.02) {
+		return vec4(0.0);
+	}
+
+	float golden = golden_share();
+	vec3 lit_color = mix(cloud_lit_color, cloud_golden_lit_color, golden);
+	vec3 shade_color = mix(cloud_shade_color, cloud_golden_shade_color, golden);
+	float low_sun = twilight_amount * smoothstep(0.12, 0.0, sun_direction.y);
+
+	lit_color = mix(lit_color, cloud_sunset_lit_color, low_sun);
+	shade_color = mix(shade_color, cloud_sunset_shade_color, low_sun);
+
+	vec3 night_cloud = vec3(0.03, 0.055, 0.12) + moon_color * 0.03;
+
+	lit_color = mix(night_cloud * 1.3, lit_color, day_amount) * (1.0 - 0.75 * solar_eclipse);
+	shade_color = mix(night_cloud * 0.7, shade_color, day_amount) * (1.0 - 0.75 * solar_eclipse);
+
+	float veil = cirrus(direction);
+	vec4 covering = vec4(mix(shade_color, lit_color, 0.8) * veil, veil);
+	vec4 raft = cloud_rafts(direction, lit_color, shade_color);
+
+	covering.rgb = mix(covering.rgb, raft.rgb, raft.a);
+	covering.a = 1.0 - (1.0 - covering.a) * (1.0 - raft.a);
+
+	// O ar no caminho lava a base das nuvens do fundo na cor do horizonte.
+	float air = exp(-max(direction.y, 0.0) * 9.0);
+	vec3 air_color = sky_gradient(vec3(direction.x, 0.0, direction.z), sun_direction.y);
+
+	for (int index = 0; index < CLOUD_COUNT; index++) {
+		float shown = clamp(cloud_coverage * 38.0 - float(index), 0.0, 1.0);
+		vec4 place = CLOUDS[index];
+
+		if (shown <= 0.0) {
+			break;
+		}
+
+		vec4 cloud = painted_cloud(direction, place, texel_step, lit_color, shade_color);
+		float haze = air * (index < 6 ? 0.75 : 0.5) * mix(1.0, 0.5, golden);
+
+		cloud.a *= shown;
+		covering.rgb = mix(covering.rgb, mix(cloud.rgb, air_color, haze), cloud.a);
+		covering.a = 1.0 - (1.0 - covering.a) * (1.0 - cloud.a);
+	}
+
+	covering *= smoothstep(-0.02, 0.03, direction.y);
+
+	return covering;
 }
 
 
@@ -413,49 +570,35 @@ float meteor_streak(vec3 direction, vec4 head, vec4 tail) {
 }
 
 
-// Nuvens e, por cima, o teto do temporal: rgb já vezes o quanto cobre e a = quanto tapa o céu.
-vec4 covering_clouds(vec3 direction, float night_amount) {
-	vec4 clouds = cloud_layer(direction, sun_direction.y);
-	vec4 storm = storm_ceiling(direction);
-	float cloud_cover = clouds.a * (1.0 - 0.9 * night_amount);
-
-	return vec4(
-		mix(clouds.rgb * cloud_cover, storm.rgb, storm.a),
-		1.0 - (1.0 - cloud_cover) * (1.0 - storm.a)
-	);
-}
-
-
 void sky() {
 	vec3 direction = normalize(EYEDIR);
 	float night_amount = clamp(1.0 - day_amount * 1.6, 0.0, 1.0);
 
 	if (AT_HALF_RES_PASS) {
-		vec4 covering = vec4(0.0);
+		vec4 storm = vec4(0.0);
 
 		// Um pouco abaixo do horizonte também: a ampliação mistura os pontos vizinhos.
 		if (!AT_CUBEMAP_PASS && direction.y > -0.05) {
-			covering = covering_clouds(direction, night_amount);
+			storm = storm_ceiling(direction);
 		}
 
-		COLOR = covering.rgb;
-		ALPHA = covering.a;
+		COLOR = storm.rgb * storm.a;
+		ALPHA = storm.a;
 	} else {
+		// Radianos por ponto da tela, para o nível de detalhe do atlas das nuvens.
+		vec2 texel_step = vec2(max(length(dFdx(direction)), length(dFdy(direction))));
 		vec3 color = sky_gradient(direction, sun_direction.y);
+		vec4 clouds = cloud_layer(direction, texel_step);
 
-		if (direction.y < 0.0) {
-			vec3 ground = mix(color, ground_color, 0.55) * mix(0.08, 1.0, day_amount);
-
-			COLOR = mix(color, ground, smoothstep(0.0, -0.35, direction.y));
-		} else if (AT_CUBEMAP_PASS) {
-			vec4 clouds = cloud_layer(direction, sun_direction.y);
-
-			COLOR = mix(color, clouds.rgb, clouds.a);
-		} else {
+		if (AT_CUBEMAP_PASS) {
+			color = color * (1.0 - clouds.a) + clouds.rgb;
+		} else if (direction.y >= -0.02) {
 			vec3 heavens = night_sky(direction, night_amount + solar_eclipse * 0.6);
-			vec4 covering = HALF_RES_COLOR;
+			vec4 storm = HALF_RES_COLOR;
 			float meteors = 0.0;
 			int active_meteors = min(meteor_count, METEOR_SLOTS);
+			// De noite a nuvem é só um vulto: deixa passar a maior parte das estrelas.
+			float cover = clouds.a * (1.0 - 0.55 * night_amount);
 
 			for (int slot = 0; slot < active_meteors; slot++) {
 				if (meteor_heads[slot].w > 0.0) {
@@ -465,7 +608,16 @@ void sky() {
 
 			color += heavens + moon_disc(direction, max(night_amount, 0.35)) + sun_disc(direction);
 			color += vec3(1.0, 0.95, 0.85) * meteors;
-			COLOR = color * (1.0 - covering.a) + covering.rgb;
+			color = color * (1.0 - cover) + clouds.rgb * (1.0 - 0.55 * night_amount);
+			color = color * (1.0 - storm.a) + storm.rgb;
 		}
+
+		if (direction.y < 0.0) {
+			vec3 ground = mix(color, ground_color, 0.55) * mix(0.08, 1.0, day_amount);
+
+			color = mix(color, ground, smoothstep(0.0, -0.35, direction.y));
+		}
+
+		COLOR = color;
 	}
 }

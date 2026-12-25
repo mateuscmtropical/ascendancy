@@ -35,7 +35,6 @@ const BLEND_SECONDS: float = 0.15
 const FLASH_SECONDS: float = 0.12
 const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshader")
 const BAR_SECONDS: float = 6.0
-const BANDIT_KILLS: int = 6
 ## Folga de 2 m além do alcance do cristal para acertar a posição antes de ele aparecer.
 const CRYSTAL_FOLLOW_DISTANCE: float = KarmaCrystal.SHOWN_UP_TO + 2.0
 const NOTICE_REAR: float = -0.3
@@ -74,7 +73,9 @@ var _is_mark_shown: bool:
 var _is_marked: bool = false
 ## A vida que a barra mostra (-1 = nenhuma ainda).
 var _shown_fill: float = -1.0
+## Quantos pedidos de cor, contorno e barra o corpo já mandou ao servidor de desenho (testes).
 var _draw_requests: int = 0
+## Quantas vezes a pose do osso da cabeça foi lida na CPU para barra e cristal (testes).
 var _head_pose_reads: int = 0
 var _top: float = 0.0
 var _notice_mark: Label3D
@@ -90,6 +91,10 @@ var _model_rest: Transform3D
 var _flinch_tween: Tween
 ## Carrega o modelo: o bote com salto (CreatureLeap) o levanta do chão.
 var _lift: Node3D = Node3D.new()
+## Os pés de quem luta em duas pernas; null, o corpo só toca os clipes.
+var _feet: CreatureFeet
+## O passo de agora corre para trás (-1) ou para a frente (1).
+var _stride_way: float = 1.0
 var _leap_tween: Tween
 
 
@@ -110,7 +115,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 		_capsule.visible = false
 		add_child(_capsule)
 
-	_top_off(top, BANDIT_KILLS if species == Creature.Species.BANDIT else 0)
+	_top_off(top, not CreatureHerd.has(species))
 	_name_tag.text = CreatureBodyTables.SHOWN_NAME_BY_SPECIES[species]
 
 
@@ -188,12 +193,12 @@ func stagger() -> void:
 
 
 ## Aviso do golpe por seconds: o clipe Attack (a antecipação dele é o aviso) ou a cápsula tremendo.
-## speed < 1 é o golpe pesado: o clipe dele ou, sem um, o Attack esticado para o aviso longo.
-func wind_up(seconds: float, speed: float = 1.0) -> void:
+## speed estica ou encurta o Attack; is_heavy, o golpe pesado: o clipe dele, para quem tem um.
+func wind_up(seconds: float, speed: float = 1.0, is_heavy: bool = speed < 1.0) -> void:
 	_windup_seconds = seconds
 	_leap_tween = CreatureLeap.play(_lift, _leap_tween, seconds, _species)
 
-	if speed < 1.0 and _animation_player != null and _animation_player.has_animation(HEAVY_CLIP):
+	if is_heavy and _animation_player != null and _animation_player.has_animation(HEAVY_CLIP):
 		_play_once(HEAVY_CLIP, HEAVY_CLIP_HIT_SECONDS / seconds)
 
 		return
@@ -245,6 +250,7 @@ func follow(
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
 	_show_flash(is_flashing)
+	_stride_way = _feet.walk(delta, ground_speed) if _feet != null else 1.0
 	_pace(ground_speed, walk_speed, is_wary)
 	_hold_over_head()
 
@@ -265,16 +271,6 @@ func _find_head() -> void:
 
 	_head_skeleton = found["skeleton"]
 	_head_bone = found["bone"]
-
-
-## Quantos pedidos de cor, contorno e barra o corpo já mandou ao servidor de desenho (testes).
-func draw_requests() -> int:
-	return _draw_requests
-
-
-## Quantas vezes a pose do osso da cabeça foi lida na CPU para barra/cristal (testes).
-func head_pose_reads() -> int:
-	return _head_pose_reads
 
 
 ## O bicho recuou push (m, no mundo): o corpo desliza até lá em PUSH_SECONDS, tombando para longe
@@ -389,8 +385,9 @@ func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 		return
 
 	clip = CreatureBodyTables.gait_clip(_animation_player, ground_speed, walk_speed, is_wary)
-	_animation_player.speed_scale = CreatureStride.playback_speed(
-		_model_name, clip, ground_speed, _model_scale * scale.x
+	_animation_player.speed_scale = (
+		_stride_way
+		* CreatureStride.playback_speed(_model_name, clip, ground_speed, _model_scale * scale.x)
 	)
 
 	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
@@ -446,7 +443,7 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 
 	if _animation_player != null:
 		_animation_player.animation_finished.connect(_on_clip_finished)
-		CreatureBodyTables.loop_gaits(_animation_player)
+		CreatureBodyTables.loop_gaits(_animation_player, species)
 
 	prepared = CreatureBodyTables.prepare_model(_model, _meshes, species)
 	_model_scale = prepared["scale"]
@@ -470,9 +467,9 @@ func _wear(model: Node3D) -> void:
 		_flash_material.shader = FLASH_SHADER
 
 
-## O que fica em cima do corpo de altura top (barra e cristal, já com kills mortes) e a entrada nos
+## O que fica em cima do corpo de altura top (barra e cristal, vermelho no hostil) e a entrada nos
 ## alvos da trava de mira.
-func _top_off(top: float, kills: int) -> void:
+func _top_off(top: float, is_hostile: bool) -> void:
 	var crystal_y: float = (
 		top
 		+ CreatureBodyTables.BAR_ABOVE
@@ -482,7 +479,8 @@ func _top_off(top: float, kills: int) -> void:
 
 	_top = top
 	_build_bar(top)
-	_crystal = KarmaCrystal.attach(self, crystal_y, kills)
+	_crystal = KarmaCrystal.attach(self, crystal_y)
+	_crystal.is_hostile = is_hostile
 	add_to_group(TargetLock.GROUP)
 
 

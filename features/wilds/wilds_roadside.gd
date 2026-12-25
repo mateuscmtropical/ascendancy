@@ -11,6 +11,8 @@ const STRIP_HALF_WIDTH: float = 0.4
 const STRIP_HEIGHT: float = 0.32
 ## Quanto da altura do campo tem a relva dentro de uma vila (número do Claude).
 const LAWN_HEIGHT: float = 0.45
+## O alfa do chão (quanto é terra) em que a cor dele deixa de valer para a relva: começo e fim.
+const BARE: Vector2 = Vector2(0.02, 0.2)
 ## Do meio do ladrilho de relva até onde a beira de uma estrada ainda o alcança.
 const TILE_REACH: float = WildsGrass.TILE_SIZE * 0.71 + VERGE_WIDTH + VERGE_RAGGEDNESS
 
@@ -54,3 +56,18 @@ static func tuft_height(road_spot: Vector3, draw: float) -> float:
 		return STRIP_HEIGHT if is_between_ruts and road_spot.x < -1.0 else 0.0
 
 	return lerpf(VERGE_HEIGHT, 1.0, smoothstep(0.0, VERGE_WIDTH, edge))
+
+
+## A cor da relva que nasce num vértice do chão: sem a da terra batida e da areia, que vai no alfa
+## dele. O ladrilho leva a cor de quatro cantos só: um canto numa trilha avermelhava 16 m de relva.
+static func tuft_tint(clearing: WildsClearing, spot: Vector2, ground: Color) -> Color:
+	var bare: float = smoothstep(BARE.x, BARE.y, ground.a)
+
+	if clearing != null and clearing.pads.earth_share(spot.x, spot.y) > 0.0:
+		return WildsChunkBuilder.MEADOW_GRASS
+
+	# A cor da flor e a da horta também não são da relva.
+	if clearing != null and clearing.trails != null and FarmBelts.is_dyed(spot.x, spot.y):
+		return WildsChunkBuilder.MEADOW_GRASS
+
+	return Color(ground.lerp(WildsChunkBuilder.MEADOW_GRASS, bare), ground.a)
