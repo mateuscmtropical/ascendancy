@@ -3,8 +3,12 @@ extends Node
 ## up to a third of the fps) Godot 4.7.2 aborts on every normal exit: the render thread owns the
 ## RenderingDevice, but the display server frees it from the main one ("finalize can only be called
 ## from the render thread"). No setting avoids it, so the system ends the process instead, and gives
-## the memory back. Nothing is lost: settings and defeated bosses are written when they change.
+## the memory back. Nothing is lost: settings, defeated bosses and quests are written when they
+## change, and what is written now and then (the explored map) listens to closing.
 ## Tools and tests that call get_tree().quit() themselves close as before, with their exit code.
+
+## The game is about to end: last chance to write.
+signal closing
 
 const THREAD_MODEL: String = "rendering/driver/threads/thread_model"
 const SEPARATE_THREAD: int = 2
@@ -20,6 +24,8 @@ func _notification(what: int) -> void:
 
 
 func quit() -> void:
+	closing.emit()
+
 	if not is_cut_short():
 		get_tree().quit()
 

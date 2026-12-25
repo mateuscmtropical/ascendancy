@@ -69,7 +69,7 @@ func _init() -> void:
 	_paint.vertex_color_is_srgb = true
 	_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_paint.roughness = 1.0
-	is_bird = _was_sewn()
+	is_bird = was_sewn()
 	_sail.mesh = _bird_mesh() if is_bird else _sail_mesh()
 	_line.mesh = _drawn
 	_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -135,7 +135,7 @@ func sew_bird() -> void:
 		push_error("Could not save the kite to %s" % BossLedger.path)
 
 
-static func _was_sewn() -> bool:
+static func was_sewn() -> bool:
 	var file: ConfigFile = ConfigFile.new()
 
 	return file.load(BossLedger.path) == OK and file.get_value(SECTION, KEY, false)
