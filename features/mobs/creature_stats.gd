@@ -27,6 +27,7 @@ const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.THRESHER: 170.0,
 	Creature.Species.LINKMITE: 90.0,
 	Creature.Species.SHELLTICK: 80.0,
+	Creature.Species.LOCKJAW: 230.0,
 	Creature.Species.BANDIT_CHIEF: 420.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -41,6 +42,7 @@ const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.THRESHER: 42.0,
 	Creature.Species.LINKMITE: 30.0,
 	Creature.Species.SHELLTICK: 12.0,
+	Creature.Species.LOCKJAW: 44.0,
 	Creature.Species.BANDIT_CHIEF: 48.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
@@ -56,6 +58,7 @@ const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.THRESHER: 2.0,
 	Creature.Species.LINKMITE: 1.5,
 	Creature.Species.SHELLTICK: 1.1,
+	Creature.Species.LOCKJAW: 2.0,
 	Creature.Species.BANDIT_CHIEF: 2.2,
 }
 ## Passeio e caça, em m/s.
@@ -75,16 +78,23 @@ const SPEED_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.THRESHER: Vector2(1.2, 4.6),
 	Creature.Species.LINKMITE: Vector2(0.9, 3.0),
 	Creature.Species.SHELLTICK: Vector2(0.0, 3.6),
+	Creature.Species.LOCKJAW: Vector2(0.0, 5.2),
 	Creature.Species.BANDIT_CHIEF: Vector2(1.2, 5.2),
 }
 ## Estátuas: não passeiam; esperam paradas no lugar e, quando desistem da caça, voltam ao ponto e ao
 ## giro exatos dele (CreatureRoam).
 const STATUES: Array[Creature.Species] = [
-	Creature.Species.LIVING_ARMOR, Creature.Species.THRESHER, Creature.Species.SHELLTICK
+	Creature.Species.LIVING_ARMOR,
+	Creature.Species.THRESHER,
+	Creature.Species.SHELLTICK,
+	Creature.Species.LOCKJAW,
 ]
 ## Quem nasce sempre do mesmo tamanho: as estátuas e o líder dos bandidos.
 const ONE_SIZE: Array[Creature.Species] = [
-	Creature.Species.LIVING_ARMOR, Creature.Species.THRESHER, Creature.Species.BANDIT_CHIEF
+	Creature.Species.LIVING_ARMOR,
+	Creature.Species.THRESHER,
+	Creature.Species.BANDIT_CHIEF,
+	Creature.Species.LOCKJAW,
 ]
 ## Quem rodeia a presa num passo próprio (m/s), e não numa parte da corrida: a armadura anda
 ## (os 2,09 m/s da conta caíam entre o passo e a corrida, e os pés patinavam). Número do Claude.
@@ -114,6 +124,7 @@ const AGGRO_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.THRESHER: 34.0,
 	Creature.Species.LINKMITE: 13.0,
 	Creature.Species.SHELLTICK: 2.6,
+	Creature.Species.LOCKJAW: 14.0,
 	Creature.Species.BANDIT_CHIEF: 20.0,
 }
 const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -132,6 +143,7 @@ const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.THRESHER: 38.0,
 	Creature.Species.LINKMITE: 24.0,
 	Creature.Species.SHELLTICK: 16.0,
+	Creature.Species.LOCKJAW: 60.0,
 	Creature.Species.BANDIT_CHIEF: 120.0,
 }
 ## Do fim de uma cadeia de golpes (CreatureArtist) até a próxima.
@@ -147,6 +159,7 @@ const COOLDOWN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.THRESHER: 0.9,
 	Creature.Species.LINKMITE: 1.1,
 	Creature.Species.SHELLTICK: 1.1,
+	Creature.Species.LOCKJAW: 0.9,
 	Creature.Species.BANDIT_CHIEF: 0.8,
 }
 ## Quando o clipe Attack da espécie acerta.
@@ -162,6 +175,7 @@ const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.THRESHER: 0.55,
 	Creature.Species.LINKMITE: 0.5,
 	Creature.Species.SHELLTICK: 0.5,
+	Creature.Species.LOCKJAW: 0.46,
 	Creature.Species.BANDIT_CHIEF: 0.55,
 }
 ## Atordoamento ao apanhar (segundos): o bicho pequeno e fraco leva o golpe, perde o ataque que
@@ -183,6 +197,7 @@ const STUN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.THRESHER: 0.3,
 	Creature.Species.LINKMITE: 0.35,
 	Creature.Species.SHELLTICK: 0.35,
+	Creature.Species.LOCKJAW: 0.25,
 	Creature.Species.BANDIT_CHIEF: 0.0,
 }
 ## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.
@@ -202,6 +217,7 @@ const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.THRESHER: Vector2(0.32, 1.9),
 	Creature.Species.LINKMITE: Vector2(0.45, 1.5),
 	Creature.Species.SHELLTICK: Vector2(0.4, 0.7),
+	Creature.Species.LOCKJAW: Vector2(0.52, 1.1),
 	Creature.Species.BANDIT_CHIEF: Vector2(0.36, 2.1),
 }
 ## Altura do meio da cápsula de acerto nos de perna comprida; nos outros ela deita no chão (o raio).

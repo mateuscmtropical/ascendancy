@@ -20,6 +20,7 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.THRESHER: "thresher",
 	Creature.Species.LINKMITE: "linkmite",
 	Creature.Species.SHELLTICK: "shelltick",
+	Creature.Species.LOCKJAW: "lockjaw",
 	Creature.Species.BANDIT_CHIEF: "bandit_chief",
 }
 ## Corpo montado em cena própria em vez do glb da espécie.
@@ -33,6 +34,7 @@ const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.THRESHER: "res://features/westfold/thresher_model.tscn",
 	Creature.Species.LINKMITE: "res://features/westfold/linkmite_model.tscn",
 	Creature.Species.SHELLTICK: "res://features/mobs/shelltick_model.tscn",
+	Creature.Species.LOCKJAW: "res://features/mobs/lockjaw_model.tscn",
 	Creature.Species.BANDIT_CHIEF: "res://features/mobs/bandit_chief_model.tscn",
 }
 ## Espécie sem modelo próprio ainda usa o desta outra (em vez da cápsula), na altura dela em
@@ -56,6 +58,7 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.THRESHER: Color(0.85, 0.7, 0.35),
 	Creature.Species.LINKMITE: Color(0.4, 0.38, 0.42),
 	Creature.Species.SHELLTICK: Color(0.62, 0.2, 0.16),
+	Creature.Species.LOCKJAW: Color(0.5, 0.3, 0.16),
 	Creature.Species.BANDIT_CHIEF: Color(0.32, 0.12, 0.12),
 }
 const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
@@ -75,6 +78,7 @@ const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.THRESHER: "Thresher",
 	Creature.Species.LINKMITE: "Linkmite",
 	Creature.Species.SHELLTICK: "Shelltick",
+	Creature.Species.LOCKJAW: "Lockjaw",
 	Creature.Species.BANDIT_CHIEF: "Bandit Leader",
 }
 const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
