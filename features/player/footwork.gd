@@ -54,6 +54,9 @@ const REACH_SHARE: float = 0.985
 const MAX_SINK: float = 0.2
 const HEEL_REACH: float = 0.05
 const SINK_FOLLOW: float = 30.0
+## A clip that stretches the body (the slime's) this much more one way than another has the feet:
+## the leg cannot be bent true in a skewed skeleton.
+const SKEW: float = 1.1
 const FADE_SECONDS: float = 0.1
 ## An asked arrival takes at least this (s); a foot already this near (m) stays.
 const MIN_ARRIVAL: float = 0.05
@@ -165,12 +168,19 @@ func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var to_world: Transform3D = skeleton.global_transform
 	var wanted: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
+	var is_skewed: bool = _is_skewed(skeleton)
 
 	_measure()
-	_weight = move_toward(_weight, 1.0 if _is_held else 0.0, delta / FADE_SECONDS)
+
+	_weight = move_toward(_weight, 1.0 if _is_held and not is_skewed else 0.0, delta / FADE_SECONDS)
 
 	if _weight <= 0.0 and not _is_held:
 		active = false
+
+		return
+
+	if _weight <= 0.0 and is_skewed:
+		_take_feet()
 
 		return
 
@@ -206,8 +216,19 @@ func _process_modification_with_delta(delta: float) -> void:
 func _measure() -> void:
 	var to_world: Basis = get_skeleton().global_basis
 
-	_size = _own_size * to_world.get_scale().y
+	_size = _own_size * to_world.get_scale().dot(Vector3.ONE) / 3.0
 	_up = (to_world.inverse() * Vector3.UP).normalized()
+
+
+func _is_skewed(skeleton: Skeleton3D) -> bool:
+	for side in 2:
+		var foot: int = skeleton.find_bone(_legs[side][2])
+		var stretch: Vector3 = skeleton.get_bone_global_pose(foot).basis.get_scale()
+
+		if stretch[stretch.max_axis_index()] > stretch[stretch.min_axis_index()] * SKEW:
+			return true
+
+	return false
 
 
 ## The clip holds that foot in the air.
@@ -222,12 +243,12 @@ func _is_lifted(skeleton: Skeleton3D, side: int) -> bool:
 ## space).
 func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) -> void:
 	var deepest: float = 0.0
-	var reach: float = _leg_length * REACH_SHARE + HEEL_REACH * _own_size
 	var parent: int = skeleton.get_bone_parent(_hips)
 	var above: Basis = skeleton.get_bone_global_pose(parent).basis if parent >= 0 else Basis()
 
 	for side in 2:
 		var leg: Vector3 = _hip(skeleton, side) - feet[side] * -_toes(skeleton, side)
+		var reach: float = _longest(skeleton, side) + HEEL_REACH * _own_size
 		var away: float = leg.slide(_up).length()
 		var highest: float = sqrt(maxf(reach * reach - away * away, 0.0))
 
@@ -262,20 +283,40 @@ func _leg(side: int) -> Array[StringName]:
 func _foot(skeleton: Skeleton3D, side: int) -> Transform3D:
 	var foot: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][2]))
 
-	return Transform3D(foot.basis, foot * _toes(skeleton, side))
+	return Transform3D(foot.basis, foot.orthonormalized() * _toes(skeleton, side))
 
 
 func _hip(skeleton: Skeleton3D, side: int) -> Vector3:
 	return skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][0])).origin
 
 
+## From the ankle, in the foot's turn; a clip may swell the bones (the slime's).
 func _toes(skeleton: Skeleton3D, side: int) -> Vector3:
+	var foot: int = skeleton.find_bone(_legs[side][2])
 	var toes: int = skeleton.find_bone(_legs[side][3])
+	var swell: float = skeleton.get_bone_global_pose(foot).basis.get_scale().y
 
 	if toes < 0:
-		return Vector3.UP * TOES_SHARE * _leg_length
+		return Vector3.UP * TOES_SHARE * _leg_length * swell
 
-	return skeleton.get_bone_pose_position(toes)
+	return skeleton.get_bone_pose_position(toes) * swell
+
+
+## How far from the hip the ankle may go: nearly the straight leg, or as far as the clip has it.
+func _longest(skeleton: Skeleton3D, side: int) -> float:
+	var ankle: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][2])).origin
+
+	return maxf(
+		_length(skeleton, side) * REACH_SHARE, _hip(skeleton, side).distance_to(ankle) + 0.001
+	)
+
+
+## The straight leg as long as the clip shows it now.
+func _length(skeleton: Skeleton3D, side: int) -> float:
+	var knee: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][1])).origin
+	var ankle: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][2])).origin
+
+	return _hip(skeleton, side).distance_to(knee) + knee.distance_to(ankle)
 
 
 ## The foot left furthest behind steps first; the other waits for it to land.
@@ -332,7 +373,7 @@ func _is_left_behind(skeleton: Skeleton3D, side: int) -> bool:
 	var hip: Vector3 = skeleton.global_transform * _hip(skeleton, side)
 	var away: Vector3 = hip - _planted[side].origin
 
-	return away.length() > HERO_LEG * _size and away.dot(velocity) >= 0.0
+	return away.length() > _length(skeleton, side) * _size / _own_size and away.dot(velocity) >= 0.0
 
 
 func _error(side: int, wanted: Transform3D) -> float:
@@ -398,6 +439,7 @@ func _shown(side: int, wanted: Transform3D) -> Transform3D:
 ## the heel comes up over the toes.
 func _reach(skeleton: Skeleton3D, side: int, target: Transform3D) -> void:
 	var hip: Vector3 = _hip(skeleton, side)
+	var longest: float = _longest(skeleton, side)
 	var toes: Vector3 = target.origin
 	var ankle: Vector3 = target * -_toes(skeleton, side)
 	var axis: Vector3 = _up.cross((toes - ankle).slide(_up))
@@ -409,7 +451,7 @@ func _reach(skeleton: Skeleton3D, side: int, target: Transform3D) -> void:
 	for attempt in HEEL_TRIES:
 		var reach: float = hip.distance_to(raised.origin)
 
-		if reach <= _leg_length * REACH_SHARE or axis.is_zero_approx():
+		if reach <= longest or axis.is_zero_approx():
 			break
 
 		angle = MAX_HEEL * (attempt + 1) / HEEL_TRIES
