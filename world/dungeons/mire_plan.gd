@@ -151,6 +151,19 @@ const INSIDE: Array = [
 	["goo_mound", 0.4, 133.4, 90.0, 0.0],
 ]
 
+## Os ralos que jorram limo (GooVent): [x, z, em que parte da roda começa]. Dois nas celas, dois no
+## fundo do poço e, no corredor do salão, quatro que se passa contando o tempo.
+const VENTS: Array = [
+	[-0.4, 42.2, 0.0],
+	[4.4, 39.6, 0.5],
+	[3.4, 85.0, 0.2],
+	[-1.4, 88.4, 0.7],
+	[1.4, 97.0, 0.0],
+	[-0.8, 100.6, 0.33],
+	[2.2, 103.0, 0.66],
+	[-0.6, 106.4, 0.0],
+]
+
 const GUARDS: Array = [
 	{
 		"species": Creature.Species.SLIME,

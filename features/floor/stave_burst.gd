@@ -1,6 +1,7 @@
 class_name StaveBurst
 extends MultiMeshInstance3D
-## As aduelas de um barril que se desfez: voam em roda, quicam uma vez, param e somem. Só a vista.
+## Os cacos do que se desfez (as aduelas de um barril, o gelo que caiu do teto): voam em roda,
+## quicam uma vez, param e somem. Só a vista.
 
 const STAVES: int = 11
 const LIFE_SECONDS: float = 2.2
@@ -21,8 +22,10 @@ var _floor: float = 0.0
 var _clock: float = 0.0
 
 
-## spot: o meio do barril, meio metro acima do chão; push: a velocidade que ele levava.
-static func fling(world: Node, stave: Mesh, spot: Vector3, push: Vector3) -> StaveBurst:
+## spot: o meio do que se desfez, height acima do chão; push: a velocidade que ele levava.
+static func fling(
+	world: Node, stave: Mesh, spot: Vector3, push: Vector3, height: float = RollingBarrel.RADIUS
+) -> StaveBurst:
 	var burst: StaveBurst = StaveBurst.new()
 
 	burst.multimesh = MultiMesh.new()
@@ -31,7 +34,7 @@ static func fling(world: Node, stave: Mesh, spot: Vector3, push: Vector3) -> Sta
 	burst.multimesh.instance_count = STAVES
 	burst.top_level = true
 	burst.position = spot
-	burst._floor = REST_HEIGHT - RollingBarrel.RADIUS
+	burst._floor = REST_HEIGHT - height
 	burst._scatter(push)
 	world.add_child(burst)
 

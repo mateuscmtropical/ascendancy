@@ -11,6 +11,10 @@ var anchor: KingAnchor
 var drums: Array[WarDrum] = []
 ## A rampa dos barris (a constante CHUTES).
 var chutes: Array[BarrelChute] = []
+## O gelo que cai do teto da toca (loose_ice da planta).
+var ice: Array[HangingIce] = []
+## O que mais do lugar espera o herói: os ralos (VENTS) e as macieiras (APPLE_TREES).
+var wares: Array[Node3D] = []
 
 
 func follow_sky(day_night: DayNightCycle) -> void:
@@ -33,6 +37,9 @@ func station_boss(hero: Node3D) -> BossFight:
 
 	for post: ErrandPost in drums + chutes:
 		post.prey = hero
+
+	for one: Node3D in ice + wares:
+		one.set(&"prey", hero)
 
 	if anchor != null and BossLedger.is_defeated(boss_id):
 		anchor.show_loose()
@@ -59,6 +66,24 @@ func _build() -> void:
 	for row: Dictionary in constants().get("CHUTES", []):
 		chutes.append(BarrelChute.make(_kit, row, _ground_at))
 		add_child(chutes.back(), true)
+
+	for spot: Array in constants().get("BELLS", []):
+		_stand(GreatBell.make(_kit), spot)
+
+	for spot: Array in constants().get("APPLE_TREES", []):
+		wares.append(AppleTree.make(_kit, _ground_at))
+		_stand(wares.back(), spot)
+
+	for spot: Array in constants().get("VENTS", []):
+		wares.append(GooVent.make(_kit, spot[2]))
+		_stand(wares.back(), [spot[0], spot[1], 0.0])
+
+	if constants().has("LEAST_DROP"):
+		for row: Array in _plan.loose_ice():
+			ice.append(HangingIce.make(_kit, _ground_at))
+			ice.back().position = row[1]
+			ice.back().rotation_degrees.y = row[2]
+			add_child(ice.back(), true)
 
 	for spot: Array in constants().get("ANCHOR", []):
 		anchor = KingAnchor.make(_kit)

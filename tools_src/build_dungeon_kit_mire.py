@@ -258,7 +258,40 @@ def bog_glob(piece: Piece) -> None:
     tube(piece, "goo", [(0, 0, -0.42, 0.08), (0, 0, -0.25, 0.34), (0.02, 0, 0.0, 0.45), (0, 0, 0.26, 0.32), (0, 0, 0.44, 0.06)], 12, 2, 0.12, 1.0)
 
 
-BUILDS = (drain_portal, cistern_pillar, cistern_stump, well_chain, cell_bars, step_stone, sunk_boat, reeds, goo_curtain, goo_sac, goo_mound, fungus_tall, fungus_shelf, bog_glob)
+def goo_grate(piece: Piece) -> None:
+    """A drain in the floor, its bars pushed up from below (features/floor/goo_vent.gd)."""
+    piece.lathe("trim", [(1.02, -0.2), (1.02, 0.07), (0.96, 0.1), (0.8, 0.08), (0.78, -0.2)], 18, shade=0.75)
+    piece.lathe("dark", [(0.8, 0.02), (0.0, 0.021)], 18, shade=1.0)
+
+    for index in range(5):
+        x = -0.56 + index * 0.28
+        half = math.sqrt(0.8**2 - x**2)
+        up = 0.07 + 0.22 * (1 - abs(x) / 0.8) * piece.random.uniform(0.5, 1.0)
+        piece.beam("rust", (x, -half, 0.05), (x * 1.1, -0.08, up), 0.06)
+
+        if index % 2 == 0:
+            piece.beam("rust", (x * 1.1, 0.12, up * 1.3), (x, half, 0.05), 0.06)
+
+    for index in range(6):
+        angle = math.tau * index / 6 + piece.random.uniform(-0.3, 0.3)
+        tube(piece, "goo", [(math.cos(angle) * 0.7, math.sin(angle) * 0.7, 0.05, 0.12), (math.cos(angle) * 1.05, math.sin(angle) * 1.05, 0.08, 0.1), (math.cos(angle) * 1.4, math.sin(angle) * 1.4, -0.02, 0.03)], 7, 3, 0.1, 1.0)
+
+
+def goo_jet(piece: Piece) -> None:
+    """3.4 m of slime thrown up, from the ground: the game stretches it."""
+    tube(piece, "goo", [(0, 0, -0.1, 0.62), (0.03, 0, 0.5, 0.42), (-0.03, 0.03, 1.3, 0.36), (0.04, -0.02, 2.1, 0.44), (0, 0, 2.8, 0.6), (0.02, 0.02, 3.2, 0.42), (0, 0, 3.4, 0.05)], 12, 3, 0.16, 1.0)
+
+    for index in range(9):
+        angle, reach, top = math.tau * index / 9, piece.random.uniform(0.7, 1.15), piece.random.uniform(2.3, 3.3)
+        out = Vector((math.cos(angle), math.sin(angle), 0))
+        tube(piece, "goo", [(*(out * 0.3 + Vector((0, 0, top * 0.6))), 0.13), (*(out * reach * 0.6 + Vector((0, 0, top))), 0.11), (*(out * reach + Vector((0, 0, top * 0.8))), 0.14), (*(out * reach * 1.1 + Vector((0, 0, top * 0.62))), 0.03)], 7, 3, 0.12, 1.0)
+
+
+def goo_drop(piece: Piece) -> None:
+    tube(piece, "goo", [(-0.13, 0, 0, 0.02), (-0.05, 0, 0.01, 0.075), (0.05, 0, 0, 0.085), (0.12, 0, 0, 0.02)], 7, 2, 0.1, 1.0)
+
+
+BUILDS = (drain_portal, cistern_pillar, cistern_stump, well_chain, cell_bars, step_stone, sunk_boat, reeds, goo_curtain, goo_sac, goo_mound, fungus_tall, fungus_shelf, bog_glob, goo_grate, goo_jet, goo_drop)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)
