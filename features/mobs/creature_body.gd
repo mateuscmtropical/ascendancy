@@ -91,6 +91,10 @@ var _model_rest: Transform3D
 var _flinch_tween: Tween
 ## Carrega o modelo: o bote com salto (CreatureLeap) o levanta do chão.
 var _lift: Node3D = Node3D.new()
+## Os pés de quem luta em duas pernas; null, o corpo só toca os clipes.
+var _feet: CreatureFeet
+## O passo de agora corre para trás (-1) ou para a frente (1).
+var _stride_way: float = 1.0
 var _leap_tween: Tween
 
 
@@ -246,6 +250,7 @@ func follow(
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
 	_show_flash(is_flashing)
+	_stride_way = _feet.walk(delta, ground_speed) if _feet != null else 1.0
 	_pace(ground_speed, walk_speed, is_wary)
 	_hold_over_head()
 
@@ -380,8 +385,9 @@ func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 		return
 
 	clip = CreatureBodyTables.gait_clip(_animation_player, ground_speed, walk_speed, is_wary)
-	_animation_player.speed_scale = CreatureStride.playback_speed(
-		_model_name, clip, ground_speed, _model_scale * scale.x
+	_animation_player.speed_scale = (
+		_stride_way
+		* CreatureStride.playback_speed(_model_name, clip, ground_speed, _model_scale * scale.x)
 	)
 
 	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):

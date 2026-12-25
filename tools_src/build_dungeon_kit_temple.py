@@ -3,7 +3,7 @@ build_dungeon_kit.py: one node per piece, surfaces by name (DungeonSurfaces), -Y
 
   temple_front   six columns and a broken pediment, 14 m wide, before the mouth
   temple_column, temple_stump, temple_statue   the halls; the statues bow to the way in
-  great_bell     3 m of bronze on its frame: the bell the lake folk rang for the drowned
+  great_bell, bell_hung   the frame, and 3 m of bronze: the bell the lake folk rang for the drowned (GreatBell)
   coral, kelp, giant_shell, urchins, tide_lamp   what grew since: the lamps are living, blue
   altar, offering_urns, mosaic
   cradle, cradle_load, cradle_wreck   the columns of the sanctum, a statue's head left on top (FallingLoad)
@@ -240,24 +240,30 @@ def temple_statue(piece: Piece) -> None:
 
 
 def great_bell(piece: Piece) -> None:
-    piece.lathe("gold", [(1.62, 1.1), (1.66, 1.2), (1.45, 1.55), (1.18, 2.2), (1.05, 3.1), (0.92, 3.7), (0.55, 4.05), (0.0, 4.15)], 26, shade=0.55, smooth=True)
-    piece.lathe("dark", [(0.0, 3.4), (0.9, 3.2), (1.05, 2.2), (1.5, 1.12)], 26, shade=1.0)
-
-    for z, reach in ((1.42, 1.56), (2.0, 1.27), (3.2, 1.05), (3.42, 1.0)):
-        piece.lathe("gold", [(reach, -0.05), (reach + 0.05, 0.0), (reach, 0.05)], 26, (0, 0, z), 0.9, True)
-
-    piece.beam("iron", (0, 0, 3.4), (0.35, 0, 1.3), 0.12)
-    piece.lathe("iron", [(0.0, -0.24), (0.22, -0.12), (0.24, 0.05), (0.0, 0.24)], 10, (0.38, 0, 1.15), 0.9, True)
-
+    """The frame alone; the bell in it is bell_hung, which the game swings (features/floor/great_bell.gd)."""
     for side in (-1, 1):
         shaft(piece, side * 2.3, 0, -0.1, 4.6, 0.36, 10)
         piece.solid((side * 2.3 - 0.4, -0.4, -0.2), (side * 2.3 + 0.4, 0.4, 5.0))
 
     piece.block("trim", (0, 0, 4.85), (5.8, 0.95, 0.55), chamfer=0.07)
-    piece.beam("iron", (0, 0, 4.0), (0, 0, 4.7), 0.3)
-    coral_branch(piece, (1.35, -0.7, 1.7), Vector((0.8, -0.6, 0.6)), 0.4, 0.07, 2, "bone", 0.9)
-    coral_branch(piece, (-1.5, 0.5, 1.4), Vector((-0.9, 0.3, 0.5)), 0.36, 0.07, 2, "cloth", 1.8)
+    piece.beam("iron", (0, 0, 4.3), (0, 0, 4.7), 0.3)
     piece.ring_solid(1.5, 1.0, 4.1, 12)
+
+
+def bell_hung(piece: Piece) -> None:
+    """Hangs from the origin, 4.4 m over the floor of its frame."""
+    hung = (0, 0, -4.4)
+    piece.lathe("gold", [(1.62, 1.1), (1.66, 1.2), (1.45, 1.55), (1.18, 2.2), (1.05, 3.1), (0.92, 3.7), (0.55, 4.05), (0.0, 4.15)], 26, hung, 0.55, True)
+    piece.lathe("dark", [(0.0, 3.4), (0.9, 3.2), (1.05, 2.2), (1.5, 1.12)], 26, hung, 1.0)
+
+    for z, reach in ((1.42, 1.56), (2.0, 1.27), (3.2, 1.05), (3.42, 1.0)):
+        piece.lathe("gold", [(reach, -0.05), (reach + 0.05, 0.0), (reach, 0.05)], 26, (0, 0, z - 4.4), 0.9, True)
+
+    piece.beam("iron", (0, 0, -1.0), (0.35, 0, -3.1), 0.12)
+    piece.lathe("iron", [(0.0, -0.24), (0.22, -0.12), (0.24, 0.05), (0.0, 0.24)], 10, (0.38, 0, -3.25), 0.9, True)
+    piece.beam("iron", (0, 0, -0.4), (0, 0, 0.12), 0.26)
+    coral_branch(piece, (1.14, -0.6, -2.72), Vector((0.8, -0.6, 0.6)), 0.4, 0.07, 2, "bone", 0.9)
+    coral_branch(piece, (-1.5, 0.5, -3.0), Vector((-0.9, 0.3, 0.5)), 0.36, 0.07, 2, "cloth", 1.8)
 
 
 def altar(piece: Piece) -> None:
@@ -334,7 +340,7 @@ def cradle_wreck(piece: Piece) -> None:
     piece.ring_solid(1.0, -0.2, 0.8, 8)
 
 
-BUILDS = (temple_front, temple_column, temple_stump, temple_statue, great_bell, coral, kelp, giant_shell, urchins, tide_lamp, altar, offering_urns, mosaic, cradle, cradle_load, cradle_wreck)
+BUILDS = (temple_front, temple_column, temple_stump, temple_statue, great_bell, bell_hung, coral, kelp, giant_shell, urchins, tide_lamp, altar, offering_urns, mosaic, cradle, cradle_load, cradle_wreck)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

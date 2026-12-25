@@ -27,7 +27,7 @@ enum Species {
 	BANDIT_CHIEF,
 	SHELLTICK,
 }
-enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
+enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME, ERRAND }
 
 ## Quem rodeia em bando; os outros vão direto.
 const PACK_HUNTERS: Array[Species] = [Species.WOLF, Species.BANDIT, Species.LIVING_ARMOR]
@@ -296,6 +296,20 @@ func alert() -> void:
 	_feud.drop()
 
 	if _mood in [Mood.WANDER, Mood.NOTICE, Mood.GO_HOME]:
+		_mood = Mood.HUNT
+
+
+## Larga o herói e faz errand(delta) a cada passo (WarDrum), até end_errand.
+func go_on_errand(errand: Callable) -> void:
+	_artist.drop()
+	_is_closing = false
+	_act_by_mood[Mood.ERRAND] = errand
+	_mood = Mood.ERRAND
+	_body.notice(NOTICE_SECONDS)
+
+
+func end_errand() -> void:
+	if _mood == Mood.ERRAND:
 		_mood = Mood.HUNT
 
 

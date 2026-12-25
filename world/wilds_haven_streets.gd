@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Do quarteirão mais de fora ao portão.
 const TO_GATE: float = 20.0
+## Toco de rua mais curto que isto, entre um dos buracos e a rua seguinte, não se calça.
+const LEAST_STREET: float = 12.0
 
 
 class Street:
@@ -32,6 +34,8 @@ class Street:
 ## As calçadas de pedra (sem o largo e sem o caminho do muro).
 var paved: Array[Street] = []
 
+## Onde nenhuma rua entra: o trecho feito à mão e a estufa grande.
+var _holes: Array[Rect2] = []
 var _place: WildsPlace
 var _streets: WildsPlaceStreets
 var _plain: Array[Street] = []
@@ -42,6 +46,7 @@ var _treads: PackedVector3Array = PackedVector3Array()
 func _init(place: WildsPlace, streets: WildsPlaceStreets) -> void:
 	_place = place
 	_streets = streets
+	_holes = [GlasshavenSite.region(), GlasshouseSite.lot(place)]
 
 
 func lay() -> void:
@@ -180,27 +185,38 @@ func measure() -> WildsRoadMap:
 
 
 func _lay_street(from: Vector2, to: Vector2, half: float, is_paved: bool) -> void:
-	var hill: Rect2 = GlasshavenSite.region()
-	var start: Vector2 = _place.center + from
-	var end: Vector2 = _place.center + to
+	_cut_street(_place.center + from, _place.center + to, half, is_paved, _holes.duplicate())
+
+
+## A rua menos o que cai no primeiro dos `holes`, e assim por diante com o que sobra.
+func _cut_street(
+	start: Vector2, end: Vector2, half: float, is_paved: bool, holes: Array[Rect2]
+) -> void:
 	var way: Vector2 = start.direction_to(end)
-	var into: Array[Street] = paved if is_paved else _plain
+	var hole: Rect2
 	var entry: float
 	var leave: float
 
-	if not Rect2(start, end - start).abs().grow(half).intersects(hill):
-		_keep(into, start, end, half, is_paved)
+	if holes.is_empty():
+		_keep(paved if is_paved else _plain, start, end, half, is_paved)
 
 		return
 
-	entry = (hill.position - start).dot(way)
-	leave = (hill.end - start).dot(way)
+	hole = holes.pop_front()
 
-	if entry > half:
-		_keep(into, start, start + way * entry, half, is_paved)
+	if not Rect2(start, end - start).abs().grow(half).intersects(hole):
+		_cut_street(start, end, half, is_paved, holes)
 
-	if leave < start.distance_to(end) - half:
-		_keep(into, start + way * leave, end, half, is_paved)
+		return
+
+	entry = (hole.position - start).dot(way)
+	leave = (hole.end - start).dot(way)
+
+	if entry > LEAST_STREET:
+		_cut_street(start, start + way * entry, half, is_paved, holes.duplicate())
+
+	if leave < start.distance_to(end) - LEAST_STREET:
+		_cut_street(start + way * leave, end, half, is_paved, holes.duplicate())
 
 
 func _keep(into: Array[Street], from: Vector2, to: Vector2, half: float, is_paved: bool) -> void:
