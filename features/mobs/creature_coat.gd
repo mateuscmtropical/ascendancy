@@ -9,6 +9,7 @@ const TINT_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 const RIM_AMOUNT: float = 0.25
 const RIM_TINT: float = 0.3
 const DYED_META: StringName = &"creature_coat"
+const TINTED_META: StringName = &"is_tinted"
 
 
 ## Tinge os meshes do modelo da espécie (nada, se ela fica na cor em que veio).
@@ -18,6 +19,11 @@ static func dye(meshes: Array[GeometryInstance3D], species: Creature.Species) ->
 
 	for mesh in meshes:
 		_dye_surfaces(mesh as MeshInstance3D, species)
+
+
+## Se a cor deste material é a tinta de um pelo (e não o branco sob uma pintura por vértice).
+static func is_dyed(material: BaseMaterial3D) -> bool:
+	return material.has_meta(TINTED_META)
 
 
 static func _dye_surfaces(mesh: MeshInstance3D, species: Creature.Species) -> void:
@@ -42,7 +48,7 @@ static func _dyed(source: BaseMaterial3D, species: Creature.Species) -> BaseMate
 	dyed.rim_enabled = true
 	dyed.rim = RIM_AMOUNT
 	dyed.rim_tint = RIM_TINT
-
+	dyed.set_meta(TINTED_META, true)
 	source.set_meta(DYED_META, dyed)
 
 	return dyed
