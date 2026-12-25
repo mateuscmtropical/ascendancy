@@ -145,3 +145,15 @@ func test_grass_reaches_the_foot_of_the_city_wall() -> void:
 
 	assert_true(clearing.is_built(wall_side - 1.0, 10.0), "o muro")
 	assert_false(clearing.is_built(wall_side - 2.0, 10.0), "logo depois dele já é campo")
+
+
+## Um canto do ladrilho numa trilha de Holdfast avermelhava 16 m de relva, num quadrado.
+func test_the_grass_beside_a_path_is_not_the_colour_of_the_earth() -> void:
+	var earth: Color = Color(WildsChunkBuilder.PACKED_EARTH, WildsChunkBuilder.PACKED_EARTH_ALPHA)
+	var forest: Color = Color(WildsChunkBuilder.FOREST_GRASS, 0.0)
+
+	assert_eq(
+		Color(WildsRoadside.tuft_tint(null, Vector2.ZERO, earth), 0.0),
+		Color(WildsChunkBuilder.MEADOW_GRASS, 0.0)
+	)
+	assert_eq(WildsRoadside.tuft_tint(null, Vector2.ZERO, forest), forest)
