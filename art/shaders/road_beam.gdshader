@@ -26,10 +26,12 @@ void vertex() {
 
 
 void fragment() {
-	float up = 1.0 - UV.y;
-	float side = abs(UV.x * 2.0 - 1.0);
+	// Com MSAA a UV passa da beirada, e negativo em pow vira NaN.
+	float up = clamp(1.0 - UV.y, 0.0, 1.0);
+	float side = min(abs(UV.x * 2.0 - 1.0), 1.0);
 	float sway = sin(up * 34.0 - TIME * 1.1) * 0.012 + sin(up * 90.0 - TIME * 2.3) * 0.006;
-	float core = exp(-pow((UV.x * 2.0 - 1.0 + sway) / 0.07, 2.0));
+	float aside = (UV.x * 2.0 - 1.0 + sway) / 0.07;
+	float core = exp(-aside * aside);
 	float halo = pow(1.0 - side, 3.0) * 0.16;
 	float motes = 0.8 + 0.2 * sin(up * 210.0 - TIME * 5.0 + side * 6.0);
 	float sky = pow(1.0 - up, 1.8) * smoothstep(0.0, 0.012, up);

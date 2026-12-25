@@ -1,13 +1,11 @@
 class_name CreatureRings
 extends Node3D
 ## Onde moram os bichos de luta do primeiro andar (o resto do mapa, CreatureWildSites): anéis em
-## volta da vila, medidos da borda dela
-## (WildsClearing.distance_to_footprint), do javali perto das lavouras ao goblin 2 no fim (bandos
-## de slime sem o slime grande, que mora longe das cidades; goblins comuns e bandidos ficam entre
-## os lobos e os acampamentos de goblin 2). Cada lugar guarda um bando: nasce quando o jogador
-## chega a WAKE_DISTANCE, some quando passa de SLEEP_DISTANCE e, morto inteiro, só volta
-## RESPAWN_SECONDS depois, com o jogador a RESPAWN_MIN_DISTANCE ou mais. Nunca mais que MAX_ALIVE
-## vivos: quem está mais perto do jogador tem a vez, e o bando mais longe dele cede o lugar.
+## volta da vila, medidos da borda dela (WildsClearing.distance_to_footprint), do javali perto das
+## lavouras ao goblin 2 no fim (o slime grande mora longe das cidades; goblins comuns e bandidos,
+## entre os lobos e os goblins 2). Cada lugar guarda um bando: nasce a WAKE_DISTANCE do jogador,
+## some a SLEEP_DISTANCE e, morto inteiro, só volta RESPAWN_SECONDS depois, com ele longe
+## (RESPAWN_MIN_DISTANCE). Nunca mais que MAX_ALIVE vivos: quem está mais perto dele tem a vez.
 ##
 ## À noite há mais bicho (como o Valheim, que também engrossa os bandos ao anoitecer, e o Minecraft
 ## e o Terraria, onde a noite eleva o teto de monstros): os bandos nascem maiores, o teto de vivos
@@ -17,8 +15,7 @@ extends Node3D
 ## e os bandos extras amanhecem recolhidos longe dele (nunca somem na frente dele).
 ##
 ## "Restaurar mundo" (Destruction.restore_world) chama restore(): os bandos voltam inteiros, os
-## mortos também, sem esperar RESPAWN_SECONDS (dono, 21/12: tudo no mundo volta, para testar de
-## novo), mas nada nasce nem some à vista: só a RESPAWN_MIN_DISTANCE ou mais do jogador.
+## mortos também, sem esperar (dono, 21/12), mas só a RESPAWN_MIN_DISTANCE ou mais do jogador.
 
 ## The leader of a bandit camp (CampBands) fell, at the site he keeps.
 signal chief_fell(site: Site)
@@ -176,28 +173,17 @@ func _check_sites() -> void:
 ## (CreatureWildSites) e os cercados.
 func place_sites(world_seed: int) -> void:
 	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	var is_free: Callable = CreatureWildSites.is_free.bind(clearing)
 
 	random.seed = world_seed
 	_sites = CreatureRingSites.new(random, clearing, is_water).place(day_night != null)
-	_sites = _sites.filter(_is_free)
+	_sites = _sites.filter(is_free)
 	_ring_site_count = _sites.size()
 	_sites.append_array(
-		CreatureWildSites.place(FloorLayout.of_floor(1), random, _sites).filter(_is_free)
+		CreatureWildSites.place(FloorLayout.of_floor(1), random, _sites).filter(is_free)
 	)
 	_sites.append_array(pens.map(_site_of_pen))
 	use_sites(_sites)
-
-
-## Fora de Anchorfoot e dos lugares da beira da estrada, que só existem no
-## andar das estradas.
-func _is_free(site: Site) -> bool:
-	if clearing == null or clearing.trails == null:
-		return true
-
-	return not (
-		AnchorGround.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
-		or WaysidePlan.is_kept(site.spot.x, site.spot.z, GROUP_SPREAD * 3.0)
-	)
 
 
 ## Troca os lugares dos bandos por estes (os testes põem um só).

@@ -110,3 +110,12 @@ static func _dug(spot: Vector2, smooth_height: Callable, great_lake: WildsGreatL
 		return maxf(ground - under, 0.0)
 
 	return maxf(ground - maxf(great_lake.carve(spot, ground), under), 0.0)
+
+
+## Se algum nó do rio cai no retângulo.
+static func enters(river: PackedVector3Array, area: Rect2) -> bool:
+	for node in river:
+		if area.has_point(Vector2(node.x, node.z)):
+			return true
+
+	return false

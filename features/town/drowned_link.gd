@@ -219,7 +219,7 @@ func _launch_ferry() -> void:
 	ferry = LakeFerry.new(ends, _listener)
 	# Em coordenadas do mundo: quem está em cima é levado pela física dela.
 	ferry.top_level = true
-	_harden(ferry, built)
+	harden(ferry, built)
 	ferry.add_child(built)
 	ferryman.name = "Ferryman"
 	ferryman.idle_animation = &"ual2/Idle_FoldArms"
@@ -268,7 +268,7 @@ func _ring(side: int) -> void:
 
 
 ## As caixas da peça passam para o corpo que anda: parado dentro de quem anda, não leva ninguém.
-static func _harden(body: AnimatableBody3D, built: Node3D) -> void:
+static func harden(body: AnimatableBody3D, built: Node3D) -> void:
 	for still: StaticBody3D in built.find_children("*", "StaticBody3D", true, false):
 		for shape: CollisionShape3D in still.find_children("*", "CollisionShape3D", true, false):
 			var moved: CollisionShape3D = CollisionShape3D.new()

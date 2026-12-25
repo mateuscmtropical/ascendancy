@@ -16,8 +16,9 @@ const POOL_RINGS: int = 3
 const POOL_LIFT: float = 0.07
 const WAVE: float = 0.16
 
-## Meia largura da fita.
+## Meia largura da fita, e com que velocidade ela sai da beira de uma queda.
 var half: float = HALF
+var leaves: float = LEAVES
 
 var _points: PackedVector3Array = PackedVector3Array()
 var _normals: PackedVector3Array = PackedVector3Array()
@@ -64,7 +65,7 @@ func fall(lip: Vector3, way: Vector3, foot_y: float, metres: float) -> Vector3:
 			var share: float = float(part) / FALL_PARTS
 			var time: float = seconds * share
 			var here: Vector3 = (
-				lip + way * LEAVES * sheet.x * time + Vector3.DOWN * GRAVITY * 0.5 * time * time
+				lip + way * leaves * sheet.x * time + Vector3.DOWN * GRAVITY * 0.5 * time * time
 			)
 			var along: Vector3 = way if part == 0 else (here - before).normalized()
 
@@ -80,7 +81,7 @@ func fall(lip: Vector3, way: Vector3, foot_y: float, metres: float) -> Vector3:
 
 	end()
 
-	return Vector3(lip.x, foot_y, lip.z) + way * LEAVES * seconds
+	return Vector3(lip.x, foot_y, lip.z) + way * leaves * seconds
 
 
 ## A água espalhada em volta de middle, deitada no chão. ground: (x, z) -> altura; wave: quanto a

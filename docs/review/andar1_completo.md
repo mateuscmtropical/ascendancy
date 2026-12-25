@@ -213,6 +213,21 @@ javali. São cinco (`world/almostead_ground.gd`), todas a mais de 1,4 km de qual
   javali e bando de slime com um grande à frente. À volta da vila inicial nenhum bando leva o grande.
 - **O achado:** o baú de quem não voltou, atrás da casa alta.
 
+### 6.11 Holdfast (norte, a sul da estrada de Spirewick) — montada em 24/12
+
+Nasceu da terceira imagem que o dono mandou (só o nível e o clima: uma árvore enorme com vida em volta). Antes havia
+ali 2 km de campo vazio entre a vila inicial e a serra.
+
+- **Tema:** uma árvore de 70 m que cresceu por dentro de um elo caído e não o larga. Ela bebe o ferro: as folhas são
+  azul-esverdeadas, como cobre velho. O povo acredita que, enquanto ela segurar o elo dela, a Corrente segura.
+- **O lugar** (`world/holdfast_ground.gd`, `features/town/holdfast.gd`): um monte com a vila em volta do pé, quinze casas
+  (cinco delas tocas debaixo das raízes), praça com banca de pano e de comida, pátio da tinta. A tinta "Holdfast blue"
+  só se faz com folha caída.
+- **O que se faz:** encostar o ouvido no ferro, no oco da árvore; subir a escada em volta do tronco até o mirante no alto
+  do elo, com baú; atravessar a garganta por uma raiz; descer ao píer da lagoa, onde andam barcos a vela.
+- **De noite:** cordões de lampião da praça ao tronco.
+- **Vista:** aparece da estrada do norte e de longe, por cima da mata.
+
 ## 7. Bichos novos
 
 Cada um com ficha completa: onde, como se lê, o que faz, como se vence, o que deixa. Andar 1: poucos golpes, avisados.

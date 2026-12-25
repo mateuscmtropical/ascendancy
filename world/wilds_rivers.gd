@@ -5,25 +5,23 @@ extends RefCounted
 ## mais baixo, até a bacia onde não há mais para onde descer: ali fica um lago. O leito nunca
 ## sobe ao longo do caminho. O traçado de uma região não depende de qual pedaço pediu primeiro.
 ##
-## O rio é uma fila de trechos (de, até, leito, meia largura, nível da água); o lago é um trecho
-## de comprimento zero com meia largura igual ao raio. `carve` escava o terreno em volta deles.
+## O rio é uma fila de trechos (de, até, leito, meia largura, nível da água); o lago é um trecho de
+## comprimento zero. `carve` escava o terreno em volta deles.
 ##
-## O jogo e a thread que monta pedaços perguntam ao mesmo tempo, e quem pergunta primeiro traça a
-## região: toda leitura e escrita dos trechos passa por `_lock`. O traçado (até 80 ms) fica fora
-## dele, para um lado nunca esperar o outro traçar.
+## O jogo e a thread que monta pedaços perguntam ao mesmo tempo: toda leitura e escrita dos trechos
+## passa por `_lock`. O traçado (até 80 ms) fica fora dele, para um lado nunca esperar o outro.
 
 const REGION_SIZE: float = 512.0
 const SOURCES_PER_REGION: int = 2
 const STEP_LENGTH: float = 8.0
 const MAX_STEPS: int = 160
-## Regiões vizinhas que podem mandar um rio até aqui (MAX_STEPS * STEP_LENGTH / REGION_SIZE).
+## Regiões vizinhas que podem mandar um rio até aqui.
 const REACH_IN_REGIONS: int = 3
 const MIN_RIVER_NODES: int = 14
 ## Nascente só em terreno acima disto (metros do relevo liso): rio nasce no alto.
 const SOURCE_MIN_HEIGHT: float = 14.0
 const SLOPE_PROBE: float = 4.0
-## Descida mínima por passo; menos que isso o rio chegou à bacia.
-const MIN_DROP: float = 0.01
+const MIN_DROP: float = 0.01  # por passo; menos que isso o rio chegou à bacia
 const SOURCE_HALF_WIDTH: float = 1.2
 const MOUTH_HALF_WIDTH: float = 4.5
 const MEANDER_REACH: float = 7.0
@@ -42,9 +40,11 @@ const LEVEE_SLOPE: float = 0.12
 const BUCKET_SIZE: float = 64.0
 const NO_WATER: float = -INF
 const STRIP_FLOATS: int = 13
-## Folga além da margem do rio ou lago para que a clareira não rebaixe o barranco abaixo da água.
+## Folga além da margem para que a clareira não rebaixe o barranco abaixo da água.
 const CLEARING_BANK_MARGIN: float = 16.0
 
+## Onde nenhum rio sorteado passa (Holdfast); posto antes de o primeiro nascer.
+var kept_out: Rect2 = Rect2()
 ## O lago grande do andar, que corta o chão em que o rio corre; posto antes de o primeiro nascer.
 var great_lake: WildsGreatLake
 var _lock: Mutex = Mutex.new()
@@ -257,10 +257,8 @@ func _spot_on_segment(point: Vector2, segment: int) -> Vector3:
 	)
 
 
-## Altura mínima da margem deste trecho no ponto: um pouco acima da água junto ao canal, caindo
-## para longe dele até encontrar o chão no fim do vale. Sem esse encontro, onde o chão ao lado é bem
-## mais baixo que o rio a margem seguia como represa e acabava num paredão reto de até 20 m, no fim
-## do balde do trecho.
+## Altura mínima da margem deste trecho no ponto: um pouco acima da água junto ao canal, caindo até
+## o chão no fim do vale (sem esse encontro a margem seguia como represa, com paredão no fim).
 func _levee_of(segment: int, point: Vector2, ground: float) -> float:
 	var spot: Vector3 = _spot_on_segment(point, segment)
 	var water: float = lerpf(_water_from[segment], _water_to[segment], spot.y)
@@ -348,6 +346,9 @@ func _publish(region: Vector2i, rivers: Array, lake_shares: PackedFloat32Array) 
 
 ## Verdadeiro se algum trecho ou o lago do rio alcança a zona excluída da clareira (+ margem).
 func _touches_clearing(river: PackedVector3Array, lake_share: float) -> bool:
+	if WildsRiverLevels.enters(river, kept_out):
+		return true
+
 	if _clearing == null:
 		return false
 

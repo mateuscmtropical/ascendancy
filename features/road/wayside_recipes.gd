@@ -276,6 +276,7 @@ const NAMED: Dictionary[String, Vector2] = {
 	"Eastwater": Vector2(3170.0, 2390.0),
 	"Anchorfoot": Vector2(3760.0, 4080.0),
 	"The Drowned Link": Vector2(170.0, 4090.0),
+	"Holdfast": Vector2(-720.0, -2262.0),
 	"North Post": Vector2(1920.0, -4130.0),
 	"Middle Post": Vector2(1860.0, -1785.0),
 	"East Post": Vector2(4280.0, -1840.0),
