@@ -19,8 +19,8 @@ const MOVED_AWAY: float = 1.0
 const MIN_SPEED: float = 0.3
 const AHEAD: float = 0.35
 ## O corpo respira parado e se junta na pose armada até isto (s) antes do acerto: o quadril já
-## voltou quando os pés saem para a posição do golpe (ARRIVAL_SECONDS). O aviso dele dura um pouco mais que
-## um passo de física, então morto ele para.
+## voltou quando os pés saem para a posição do golpe (ARRIVAL_SECONDS). O aviso dele dura pouco
+## mais que um passo de física, então morto ele para.
 const LET_GO_SECONDS: float = 0.24
 const BREATH_KEPT: float = 0.06
 const EFFORT: float = 0.55
