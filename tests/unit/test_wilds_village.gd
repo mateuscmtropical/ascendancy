@@ -117,6 +117,27 @@ func test_the_domes_village_has_its_landmarks_and_only_its_own_houses() -> void:
 	assert_true(_layout.house_parts.all(own.has), "no house borrowed from another town")
 
 
+func test_eastwater_has_the_water_house_and_only_its_own_houses() -> void:
+	var own: Array = WildsWaterParts.HOMES.keys() + [WildsWaterParts.Part.WATER_HOUSE]
+
+	for place in _terrain.clearing.pads.places:
+		if place.name != EastwaterWell.VILLAGE:
+			continue
+
+		var layout: WildsPlaceLayout = place.layout
+
+		assert_eq(layout.house_parts.count(WildsWaterParts.Part.WATER_HOUSE), 1)
+		assert_true(layout.house_parts.all(own.has), "no house borrowed from another town")
+		assert_gt(layout.houses.size(), 20)
+
+		for part: int in WildsWaterParts.HOMES:
+			assert_true(layout.house_parts.has(part), WildsPlaceParts.name_of(part))
+
+		return
+
+	fail_test("no village called %s" % EastwaterWell.VILLAGE)
+
+
 func test_sidewalks_line_the_roadway_and_leave_every_mouth_open() -> void:
 	var slabs: Array = _layout.pieces.filter(
 		func(piece: Array) -> bool: return piece[0] == WildsPlaceParts.Part.SIDEWALK
@@ -204,9 +225,23 @@ func test_every_planned_piece_and_plant_lands_in_one_chunk() -> void:
 		planned[piece[0]] = planned.get(piece[0], 0) + 1
 
 	for part in planned:
-		assert_eq(probe.count(part), planned[part], WildsPlaceParts.Part.find_key(part))
+		var landed: Array[Transform3D] = probe.pieces(part).filter(
+			func(piece: Transform3D) -> bool:
+				return _is_off_the_farms(Vector2(piece.origin.x, piece.origin.z))
+		)
 
-	assert_eq(probe.flora_spots().filter(near.has_point).size(), _layout.plants.size())
+		assert_eq(landed.size(), planned[part], WildsPlaceParts.Part.find_key(part))
+
+	assert_eq(
+		probe.flora_spots().filter(near.has_point).filter(_is_off_the_farms).size(),
+		(
+			_layout
+			. plants
+			. map(func(plant: Array) -> Vector2: return plant[1])
+			. filter(_is_off_the_farms)
+			. size()
+		)
+	)
 
 
 func test_yards_are_lawn_and_only_the_house_foot_is_earth() -> void:
@@ -241,7 +276,7 @@ func test_both_villages_have_their_own_plan_and_no_seed_changes_it() -> void:
 
 
 func test_the_far_mass_is_the_house_in_one_cheap_mesh() -> void:
-	for part: int in WildsVillageTheme.PLAIN[&"main"] + WildsVillageTheme.DOMES[&"main"]:
+	for part: int in WildsVillageTheme.CONES[&"main"] + WildsVillageTheme.DOMES[&"main"]:
 		var mass: ArrayMesh = WildsPlaceModels.far_mesh_of(part)
 		var colors: PackedColorArray = mass.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 		var tones: Dictionary[Color, bool] = {}
@@ -254,6 +289,26 @@ func test_the_far_mass_is_the_house_in_one_cheap_mesh() -> void:
 		assert_gt(mass.get_aabb().size.y, size.y * 0.75, "roof and all")
 		assert_gt(tones.size(), 2, "wall, roof and window colors")
 		assert_eq(mass.surface_get_material(0), WildsPaintedMesh.material(), "shared material")
+
+
+func test_the_far_mass_keeps_windows_to_light_at_night() -> void:
+	for part: int in WildsVillageTheme.CONES[&"main"] + WildsHavenParts.HOMES.keys():
+		var arrays: Array = WildsPlaceModels.far_mesh_of(part).surface_get_arrays(0)
+		var draws: Dictionary[float, bool] = {}
+		var walls: int = 0
+
+		for color: Color in arrays[Mesh.ARRAY_COLOR]:
+			if color.a < 0.97:
+				draws[color.a] = true
+			else:
+				walls += 1
+
+		# A casa baixa de Glasshaven não tem andar com altura de janela na massa.
+		if part == WildsHavenParts.Part.COTTAGE:
+			continue
+
+		assert_gt(draws.size(), 1, "panes of their own: %d" % part)
+		assert_gt(walls, 0, "walls never glow")
 
 
 func test_every_painted_piece_has_a_mesh() -> void:
@@ -273,3 +328,8 @@ func test_the_ground_shader_gets_the_streets_of_the_village_on_stage() -> void:
 	assert_true(ProjectSettings.has_setting("shader_globals/place_map"))
 	assert_true(ProjectSettings.has_setting("shader_globals/place_rect"))
 	assert_true(ProjectSettings.has_setting("shader_globals/place_paving"))
+
+
+## A roça em volta (FarmBelts) tem sebe, árvore e meda que não são da vila.
+func _is_off_the_farms(spot: Vector2) -> bool:
+	return not FarmBelts.is_kept(spot.x, spot.y, 2.0)

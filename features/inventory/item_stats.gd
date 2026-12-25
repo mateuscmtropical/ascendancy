@@ -68,7 +68,7 @@ static func left_hand_damage(inventory: Inventory) -> float:
 
 static func _reach_of(first: FighterMoves.Move) -> float:
 	return (
-		UnarmedFighter.STRIKE_REACH_BY_ATTACK[UnarmedFighter.Attack.SLASH]
+		BlowImpact.STRIKE_REACH_BY_ATTACK[UnarmedFighter.Attack.SLASH]
 		+ FighterMoves.EXTRA_REACH_BY_MOVE.get(first, 0.0)
 	)
 

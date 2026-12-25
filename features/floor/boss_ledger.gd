@@ -2,11 +2,10 @@ class_name BossLedger
 extends RefCounted
 ## Os chefes já vencidos, guardados em disco, em duas listas: os vencidos agora (defeated: não
 ## voltam) e os que já pagaram alguma vez (earned: o prêmio deles, com a chave do andar, volta para
-## a bolsa quando o jogo abre, give_back). O jogo ainda não salva o resto do inventário, então só o
-## que os chefes deram é garantido de uma sessão para a outra. "Restaurar mundo" tira o chefe só dos
-## vencidos (forget): ele volta e, vencido de novo, paga de novo (dono, 21/12), e o que ele já deu
-## continua voltando, mesmo fechando o jogo antes da nova vitória.
-# ponytail: arquivo próprio só dos chefes; quando houver jogo salvo de verdade, isto entra nele.
+## a bolsa quando o jogo abre, give_back). Isso só vale para o progresso de antes de a bolsa ser
+## guardada (HeroLedger): com ela no disco, só a chave do andar é garantida (give_key_back).
+## "Restaurar mundo" tira o chefe só dos vencidos (forget): ele volta e, vencido de novo, paga de
+## novo (dono, 21/12).
 
 const SECTION: String = "floor_1"
 const DEFEATED: String = "defeated"
@@ -81,6 +80,13 @@ static func pay(boss_id: StringName, inventory: Inventory) -> Array[StringName]:
 static func give_back(inventory: Inventory) -> void:
 	for boss_id in earned():
 		_give_missing(StringName(boss_id), inventory)
+
+
+## A chave do andar não se perde, mesmo com o jogo morto entre a vitória e a bolsa ir para o disco.
+static func give_key_back(inventory: Inventory) -> void:
+	for boss_id in earned():
+		if BossCatalog.FLOOR_KEY in BossCatalog.rewards_of(StringName(boss_id)):
+			_give(BossCatalog.FLOOR_KEY, inventory)
 
 
 static func _list(key: String) -> PackedStringArray:

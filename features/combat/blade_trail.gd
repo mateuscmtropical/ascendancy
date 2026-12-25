@@ -13,6 +13,9 @@ const COLOR: Color = Color(0.86, 0.92, 1.0, 0.3)
 ## diagonal e parecia uma placa branca colada no corpo.
 const INNER_SHARE: float = 0.8
 const MAX_SAMPLES: int = 24
+## Pedaços em curva entre um quadro e o outro: num golpe rápido a 30 quadros por segundo a arma anda
+## um metro de um para o outro, e a fita reta parecia uma tábua dobrada.
+const CURVE_STEPS: int = 4
 ## A fita corre deste tempo antes do acerto até este depois (tempo do clipe).
 const LEAD_SECONDS: float = 0.16
 const TAIL_SECONDS: float = 0.08
@@ -91,6 +94,7 @@ func shine(glow: float) -> void:
 
 func start_cut() -> void:
 	_is_cutting = true
+	set_process(true)
 
 
 func stop_cut() -> void:
@@ -128,6 +132,10 @@ func _process(delta: float) -> void:
 	_drop_old_samples()
 	_draw_strip()
 
+	# Parada e já apagada: não gasta nada até o próximo corte.
+	if not _is_cutting and _ages.is_empty():
+		set_process(false)
+
 
 func _age_samples(delta: float) -> void:
 	for index in _ages.size():
@@ -153,14 +161,32 @@ func _draw_strip() -> void:
 
 	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
 
-	for index in _ages.size():
-		var freshness: float = 1.0 - _ages[index] / life_seconds
-		var faded: Color = Color(color, color.a * freshness * freshness)
-		var narrowed_base: Vector3 = _tips[index].lerp(_bases[index], freshness)
+	for index in _ages.size() - 1:
+		for step in CURVE_STEPS:
+			_add_edge(index, float(step) / CURVE_STEPS)
 
-		_strip.surface_set_color(Color(faded, 0.0) if is_soft_inside else faded)
-		_strip.surface_add_vertex(narrowed_base)
-		_strip.surface_set_color(faded)
-		_strip.surface_add_vertex(_tips[index])
-
+	_add_edge(_ages.size() - 1, 0.0)
 	_strip.surface_end()
+
+
+## Um corte da fita, a share do caminho entre a amostra index e a seguinte, em curva.
+func _add_edge(index: int, share: float) -> void:
+	var next: int = mini(index + 1, _ages.size() - 1)
+	var freshness: float = 1.0 - lerpf(_ages[index], _ages[next], share) / life_seconds
+	var faded: Color = Color(color, color.a * freshness * freshness)
+	var tip: Vector3 = _on_curve(_tips, index, share)
+	var narrowed_base: Vector3 = tip.lerp(_on_curve(_bases, index, share), freshness)
+
+	_strip.surface_set_color(Color(faded, 0.0) if is_soft_inside else faded)
+	_strip.surface_add_vertex(narrowed_base)
+	_strip.surface_set_color(faded)
+	_strip.surface_add_vertex(tip)
+
+
+static func _on_curve(points: PackedVector3Array, index: int, share: float) -> Vector3:
+	var last: int = points.size() - 1
+	var next: int = mini(index + 1, last)
+
+	return points[index].cubic_interpolate(
+		points[next], points[maxi(index - 1, 0)], points[mini(index + 2, last)], share
+	)

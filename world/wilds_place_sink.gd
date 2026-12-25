@@ -110,29 +110,19 @@ func put_house(part: int, spot: Vector2, yaw: float) -> void:
 	put(part, spot, yaw)
 
 
-## Prédio que não pode faltar (torre de menagem, catedral): se `spot` cai numa rampa, vai para o
-## patamar mais perto ao longo do eixo dos patamares.
-func put_landmark(part: int, spot: Vector2, yaw: float) -> void:
-	var size: Vector3 = WildsPlaceParts.size_of(part)
-	var reach: float = maxf(size.x, size.z)
-	var shift: Vector2 = place.terrace_axis * (place.ramp * 0.5 + reach + 1.0)
-	var middle: Vector2 = spot - facing(yaw) * size.z * 0.5
-	var options: Array[Vector2] = [Vector2.ZERO, shift, -shift]
-	var level: Array[Vector2] = options.filter(
-		func(option: Vector2) -> bool: return is_level(middle + option, reach * 0.5)
-	)
-
-	if not level.is_empty():
-		put_house(part, spot + level[0], yaw)
-
-
 ## Torre do muro com o meio em `spot` e a frente para `out`: a de pedra é uma casa (origem na
-## fachada); a de madeira é forma simples (origem no meio da base).
+## fachada); a de Glasshaven, um modelo com a caixa dela; a de madeira, forma simples (origem no
+## meio da base).
 func put_tower(part: int, spot: Vector2, out: Vector2) -> void:
 	var size: Vector3 = WildsPlaceParts.size_of(part)
 
 	if WildsPlaceParts.is_house(part):
 		put_house(part, spot + out * size.z * 0.5, yaw_toward(out))
+
+		return
+
+	if WildsPlaceParts.spec_of(part).has("model"):
+		put(part, spot, yaw_toward(out))
 
 		return
 

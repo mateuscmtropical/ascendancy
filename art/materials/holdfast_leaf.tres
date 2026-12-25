@@ -1,0 +1,25 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/foliage_canopy.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/town/trees/textures/T_LeafCluster.png" id="2_leaves"]
+
+[resource]
+resource_name = "M_holdfast_leaf"
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_leaves")
+shader_parameter/use_albedo_texture = true
+shader_parameter/use_alpha_scissor = true
+shader_parameter/alpha_cut = 0.42
+shader_parameter/use_vertex_color = true
+shader_parameter/base_albedo_color = Color(1, 1, 1, 1)
+shader_parameter/canopy_min_y = -0.85
+shader_parameter/canopy_max_y = 0.85
+shader_parameter/bottom_tint = Vector3(0.62, 0.8, 1)
+shader_parameter/top_tint = Vector3(1.2, 1.12, 0.92)
+shader_parameter/green_lift = 0.0
+shader_parameter/dome_normal_share = 0.3
+shader_parameter/warm_sun_tint = Vector3(1.14, 1.12, 0.9)
+shader_parameter/backlight_tint = Vector3(1.1, 1.4, 0.9)
+shader_parameter/translucency_strength = 0.8
+shader_parameter/wind_strength = 0.03
+shader_parameter/wind_speed = 0.8
