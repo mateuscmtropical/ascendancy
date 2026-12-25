@@ -74,6 +74,7 @@ const FURTHEST: float = 6.5
 const APPROACH_SECONDS: float = 0.9
 const REST_SECONDS: float = 0.45
 const BLOW_LIMIT: float = 9.0
+const MOB_BLOW_LIMIT: float = 4.0
 const FREE_SECONDS: float = 9.0
 const HERO_HEALTH: float = 100000.0
 
@@ -207,6 +208,7 @@ func _show_blow(move: StringName, number: int) -> void:
 	var away: float = clampf(lerpf(reach.x, reach.y, REACH_SHARE) * unit, NEAREST, FURTHEST)
 	var begun: Array[float] = [INF]
 	var ended: Array[float] = [INF]
+	var limit: float = BLOW_LIMIT if _foe is Boss else MOB_BLOW_LIMIT
 
 	_set_apart(away + 0.7)
 	await _film(
@@ -221,7 +223,7 @@ func _show_blow(move: StringName, number: int) -> void:
 			elif begun[0] < INF and ended[0] == INF and not _is_giving():
 				ended[0] = _seconds
 
-			return _seconds > minf(ended[0] + REST_SECONDS, BLOW_LIMIT)
+			return _seconds > minf(ended[0] + REST_SECONDS, limit)
 	)
 
 
