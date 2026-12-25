@@ -208,8 +208,11 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 			copy.emission = BURN_GLOW_COLOR
 		else:
 			# Pintado por vértice, o branco do material não é a cor dele: acendia uma nuvem branca.
+			# O lobo também é pintado, mas o material dele traz a tinta do pelo (CreatureCoat).
 			copy.emission = (
-				painted_glow if copy.vertex_color_use_as_albedo else Color(copy.albedo_color, 1.0)
+				painted_glow
+				if copy.vertex_color_use_as_albedo and not CreatureCoat.is_dyed(source)
+				else Color(copy.albedo_color, 1.0)
 			)
 			copy.emission_texture = copy.albedo_texture
 		copy.emission_energy_multiplier = 0.0
