@@ -71,6 +71,15 @@ enum Move {
 	TWIN_RUNNING_THRUST,
 	TWIN_ROLL_CUT,
 	TWIN_ROLL_THRUST,
+	# the other two combos of the sword (tools_src/sword_links.py)
+	BACKHAND_FALL,
+	LOW_SWEEP,
+	TURNING_CUT,
+	DRIVING_THRUST,
+	SNAP_DOWN,
+	SNAP_UP,
+	ROUND_CUT,
+	FALLING_BACKHAND,
 }
 ## What the weapon does with the cut button (ItemCatalog "moveset"): a sword cuts four ways, a spear
 ## thrusts three times, a mace and an axe come down from overhead and swing back across, a dagger
@@ -132,6 +141,14 @@ const SLASH_MOVES: Dictionary[Move, bool] = {
 	Move.TWIN_RUNNING_THRUST: true,
 	Move.TWIN_ROLL_CUT: true,
 	Move.TWIN_ROLL_THRUST: true,
+	Move.BACKHAND_FALL: true,
+	Move.LOW_SWEEP: true,
+	Move.TURNING_CUT: true,
+	Move.DRIVING_THRUST: true,
+	Move.SNAP_DOWN: true,
+	Move.SNAP_UP: true,
+	Move.ROUND_CUT: true,
+	Move.FALLING_BACKHAND: true,
 }
 ## The cuts of the cut button, by moveset: with one hand and with both on the hilt. A cut starts on
 ## the pose the one before it holds (tools_src/weapon_moves.py), so the order is the clips' order.
@@ -143,6 +160,14 @@ const CHAIN_BY_MOVESET: Dictionary[Moveset, Array] = {
 	Moveset.STAB: [Move.THRUST, Move.STAB_QUICK, Move.SLICE, Move.SLASH_HORIZONTAL],
 	Moveset.CLUB: [Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL, Move.SLASH_CHOP, Move.SMASH_SIDE],
 }
+## The combos the sword of one hand goes round, one after the other: the plain one, one that turns
+## with the body and one of quick pairs. Pressing on, the end of one opens the next. Numbers and
+## order of Claude, the owner asked for variety and chose none.
+const CUT_ROUTES: Array[Array] = [
+	[Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL, Move.SLASH_RISING, Move.SLASH_CHOP_HIGH],
+	[Move.BACKHAND_FALL, Move.LOW_SWEEP, Move.TURNING_CUT, Move.DRIVING_THRUST],
+	[Move.SNAP_DOWN, Move.SNAP_UP, Move.ROUND_CUT, Move.FALLING_BACKHAND],
+]
 const GREAT_CHAIN_BY_MOVESET: Dictionary[Moveset, Array] = {
 	Moveset.CUT:
 	[Move.GREAT_DIAGONAL, Move.GREAT_HORIZONTAL, Move.GREAT_RISING, Move.GREAT_CHOP_HIGH],
@@ -191,6 +216,7 @@ const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
 	Move.TWIN_RUNNING_CUT: 0.3,
 	Move.TWIN_RUNNING_THRUST: 0.6,
 	Move.TWIN_ROLL_THRUST: 0.6,
+	Move.DRIVING_THRUST: 0.6,
 }
 ## The cut out of a roll (UnarmedFighter.ROLL_CUT_SECONDS), with one hand and with two.
 const ROLL_MOVES: Dictionary[Move, bool] = {
@@ -299,6 +325,14 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.TWIN_RUNNING_THRUST: &"melee/Twin_Run_Thrust",
 	Move.TWIN_ROLL_CUT: &"melee/Twin_Roll_Cut",
 	Move.TWIN_ROLL_THRUST: &"melee/Twin_Run_Thrust",
+	Move.BACKHAND_FALL: &"links/Backhand_Fall",
+	Move.LOW_SWEEP: &"links/Low_Sweep",
+	Move.TURNING_CUT: &"links/Turning_Cut",
+	Move.DRIVING_THRUST: &"links/Driving_Thrust",
+	Move.SNAP_DOWN: &"links/Snap_Down",
+	Move.SNAP_UP: &"links/Snap_Up",
+	Move.ROUND_CUT: &"links/Round_Cut",
+	Move.FALLING_BACKHAND: &"links/Falling_Backhand",
 }
 ## The left hand's weapon alone does the one-handed blows on its own side, in the same times
 ## (tools_src/dual_moves.py, OFF_BLOWS).
@@ -332,151 +366,6 @@ const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
 const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = MoveTimes.STRIKE_SECONDS_BY_MOVE
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = MoveTimes.CHAIN_SECONDS_BY_MOVE
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = MoveTimes.LENGTH_SECONDS_BY_MOVE
-## Energia que cada golpe leva ao cenário (Destruction): soco e chute quebram madeira, nunca pedra;
-## o chute voador leva o peso do corpo todo e arrebenta até porta de tábua grossa.
-const ENERGY_BY_MOVE: Dictionary[Move, float] = {
-	Move.JAB: 30.0,
-	Move.CROSS: 36.0,
-	Move.HOOK: 42.0,
-	Move.UPPERCUT: 44.0,
-	Move.FRONT_KICK: 55.0,
-	Move.ROUNDHOUSE_KICK: 60.0,
-	Move.SIDE_KICK: 65.0,
-	Move.FLYING_FRONT_KICK: 95.0,
-	Move.FLYING_ROUNDHOUSE_KICK: 100.0,
-	Move.FLYING_SIDE_KICK: 110.0,
-	# A espada curta de começo corta tábua; o golpe de cima, com o peso do corpo, racha mais, e o
-	# mergulho leva o corpo todo caindo.
-	Move.SLASH_DIAGONAL: 50.0,
-	Move.SLASH_HORIZONTAL: 55.0,
-	Move.SLASH_CHOP: 75.0,
-	Move.SLASH_PLUNGE: 100.0,
-	# Com as duas mãos o corpo todo entra no corte (e grip_power ainda multiplica).
-	Move.GREAT_DIAGONAL: 58.0,
-	Move.GREAT_HORIZONTAL: 64.0,
-	Move.GREAT_CHOP: 88.0,
-	# HEAVY_POWER times the mean light cut of the grip (60 with one hand, 70 with two).
-	Move.SLASH_HEAVY: 60.0 * HEAVY_POWER,
-	Move.GREAT_HEAVY: 70.0 * HEAVY_POWER,
-	Move.SLASH_SMASH: 75.0,
-	Move.GREAT_SMASH: 88.0,
-	Move.THRUST: 48.0,
-	Move.THRUST_LONG: 58.0,
-	Move.GREAT_THRUST: 56.0,
-	Move.GREAT_THRUST_LONG: 68.0,
-	Move.SLASH_RUNNING: 70.0,
-	Move.GREAT_RUNNING: 82.0,
-	Move.BASH_1: 30.0,
-	Move.BASH_2: 36.0,
-	Move.BASH_HEAVY: 30.0 * HEAVY_POWER,
-	Move.SLASH_RISING: 58.0,
-	Move.SLASH_CHOP_HIGH: 75.0,
-	Move.STAB_QUICK: 42.0,
-	Move.SLICE: 46.0,
-	Move.SMASH_SIDE: 66.0,
-	Move.THRUST_HEAVY: 50.0 * HEAVY_POWER,
-	Move.SMASH_HEAVY: 68.0 * HEAVY_POWER,
-	Move.SLASH_ROLL: 60.0,
-	Move.GREAT_RISING: 68.0,
-	Move.GREAT_CHOP_HIGH: 88.0,
-	Move.GREAT_SMASH_SIDE: 76.0,
-	Move.GREAT_STAB: 50.0,
-	Move.GREAT_THRUST_HEAVY: 60.0 * HEAVY_POWER,
-	Move.GREAT_ROLL: 70.0,
-	# Quicker than the running cut and 0.3 m longer: less in each, the same per second.
-	Move.THRUST_RUNNING: 60.0,
-	Move.GREAT_THRUST_RUNNING: 75.0,
-	# Two weapons in one blow (Elden Ring's power stance): more in each than one alone and longer to
-	# wait for the next, so a combo gives what a one-handed one gives per second. The held ones have
-	# the timing and the energy of the one-handed held ones. Claude's numbers, the owner chose none.
-	# The first two no stronger than those of one sword: at 60 and 58 they broke a boar a blow sooner
-	# (two boars, twelve fights: 5% of the health lost instead of 34%).
-	Move.TWIN_SWEEP: 52.0,
-	Move.TWIN_RETURN: 53.0,
-	Move.TWIN_CROSS: 98.0,
-	Move.TWIN_SCISSOR: 43.0,
-	Move.TWIN_OPEN: 43.0,
-	Move.TWIN_STAB: 60.0,
-	Move.TWIN_THRUST: 54.0,
-	Move.TWIN_JAB: 47.0,
-	Move.TWIN_LUNGE: 70.0,
-	Move.TWIN_SMASH: 88.0,
-	Move.TWIN_SMASH_SWEEP: 70.0,
-	Move.TWIN_SMASH_RETURN: 69.0,
-	Move.TWIN_HEAVY_CUT: 60.0 * HEAVY_POWER,
-	Move.TWIN_HEAVY_THRUST: 50.0 * HEAVY_POWER,
-	Move.TWIN_HEAVY_SMASH: 68.0 * HEAVY_POWER,
-	Move.TWIN_RUNNING_CUT: 70.0,
-	Move.TWIN_RUNNING_THRUST: 69.0,
-	Move.TWIN_ROLL_CUT: 60.0,
-	Move.TWIN_ROLL_THRUST: 69.0,
-}
-## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
-const STAMINA_BY_MOVE: Dictionary[Move, float] = {
-	Move.JAB: 6.0,
-	Move.CROSS: 6.0,
-	Move.HOOK: 7.0,
-	Move.UPPERCUT: 7.0,
-	Move.FRONT_KICK: 10.0,
-	Move.ROUNDHOUSE_KICK: 10.0,
-	Move.SIDE_KICK: 11.0,
-	Move.FLYING_FRONT_KICK: 14.0,
-	Move.FLYING_ROUNDHOUSE_KICK: 14.0,
-	Move.FLYING_SIDE_KICK: 15.0,
-	Move.SLASH_DIAGONAL: 8.0,
-	Move.SLASH_HORIZONTAL: 9.0,
-	Move.SLASH_CHOP: 12.0,
-	Move.SLASH_PLUNGE: 16.0,
-	Move.GREAT_DIAGONAL: 10.0,
-	Move.GREAT_HORIZONTAL: 11.0,
-	Move.GREAT_CHOP: 15.0,
-	Move.SLASH_HEAVY: 18.0,
-	Move.GREAT_HEAVY: 22.0,
-	Move.SLASH_SMASH: 12.0,
-	Move.GREAT_SMASH: 15.0,
-	Move.THRUST: 8.0,
-	Move.THRUST_LONG: 10.0,
-	Move.GREAT_THRUST: 10.0,
-	Move.GREAT_THRUST_LONG: 12.0,
-	Move.SLASH_RUNNING: 12.0,
-	Move.GREAT_RUNNING: 15.0,
-	Move.BASH_1: 6.0,
-	Move.BASH_2: 6.0,
-	Move.BASH_HEAVY: 18.0,
-	Move.SLASH_RISING: 9.0,
-	Move.SLASH_CHOP_HIGH: 12.0,
-	Move.STAB_QUICK: 6.0,
-	Move.SLICE: 7.0,
-	Move.SMASH_SIDE: 11.0,
-	Move.THRUST_HEAVY: 16.0,
-	Move.SMASH_HEAVY: 20.0,
-	Move.SLASH_ROLL: 10.0,
-	Move.GREAT_RISING: 11.0,
-	Move.GREAT_CHOP_HIGH: 15.0,
-	Move.GREAT_SMASH_SIDE: 13.0,
-	Move.GREAT_STAB: 8.0,
-	Move.GREAT_THRUST_HEAVY: 20.0,
-	Move.GREAT_ROLL: 13.0,
-	Move.THRUST_RUNNING: 12.0,
-	Move.GREAT_THRUST_RUNNING: 15.0,
-	# As much per second as with one weapon, so more in each blow, as in Elden Ring (Claude's).
-	Move.TWIN_SWEEP: 10.0,
-	Move.TWIN_RETURN: 9.0,
-	Move.TWIN_CROSS: 14.0,
-	Move.TWIN_SCISSOR: 7.0,
-	Move.TWIN_OPEN: 7.0,
-	Move.TWIN_STAB: 9.0,
-	Move.TWIN_THRUST: 9.0,
-	Move.TWIN_JAB: 8.0,
-	Move.TWIN_LUNGE: 11.0,
-	Move.TWIN_SMASH: 14.0,
-	Move.TWIN_SMASH_SWEEP: 11.0,
-	Move.TWIN_SMASH_RETURN: 11.0,
-	Move.TWIN_HEAVY_CUT: 18.0,
-	Move.TWIN_HEAVY_THRUST: 16.0,
-	Move.TWIN_HEAVY_SMASH: 20.0,
-	Move.TWIN_RUNNING_CUT: 12.0,
-	Move.TWIN_RUNNING_THRUST: 14.0,
-	Move.TWIN_ROLL_CUT: 10.0,
-	Move.TWIN_ROLL_THRUST: 14.0,
-}
+## What each blow gives and takes (MoveCosts).
+const ENERGY_BY_MOVE: Dictionary[Move, float] = MoveCosts.ENERGY_BY_MOVE
+const STAMINA_BY_MOVE: Dictionary[Move, float] = MoveCosts.STAMINA_BY_MOVE

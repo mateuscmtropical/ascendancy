@@ -8,15 +8,21 @@ const STEP_SECONDS: float = 1.0 / 60.0
 const RUN: Vector3 = Vector3(0.0, 0.0, 5.2)
 ## How far (m) the toes of a standing foot may move in a frame, with the body going 0.087 in it.
 const MAX_SLIP: float = 0.03
+## Share of a combo on the run with neither foot on the ground: strides, not a glide (it was half).
+const MAX_AIRBORNE: float = 0.3
 
 var _fighter: UnarmedFighter
 var _body: Node3D
 var _slips: Array[float] = []
+var _frames: int = 0
+var _airborne: int = 0
 var _last_toes: Array[Vector3] = [Vector3.INF, Vector3.INF]
 
 
 func before_each() -> void:
 	_slips.clear()
+	_frames = 0
+	_airborne = 0
 	_last_toes = [Vector3.INF, Vector3.INF]
 	_fighter = UnarmedFighter.new()
 	_fighter.is_on_the_move = true
@@ -75,12 +81,13 @@ func test_the_feet_do_not_slide_under_a_combo_on_the_run() -> void:
 	fighter.request_attack(UnarmedFighter.Attack.PUNCH)
 	await wait_physics_frames(8)
 	model.skeleton().skeleton_updated.connect(_measure_toes.bind(model))
-	await wait_physics_frames(25)
+	await wait_physics_frames(60)
 	Input.action_release(&"move_forward")
 
 	assert_gt(start.distance_to(player.global_position), 1.0, "the body went on")
 	assert_gt(_slips.size(), 10, "feet on the ground were measured")
 	assert_lt(_slips.max(), MAX_SLIP, "metres in a frame")
+	assert_lt(_airborne / float(_frames), MAX_AIRBORNE, "of the combo with both feet up")
 
 
 func test_turning_back_he_brakes_before_he_turns() -> void:
@@ -117,6 +124,10 @@ func test_round_the_target_the_body_keeps_it_in_front() -> void:
 ## Toes of the feet that neither step nor just landed, frame against frame.
 func _measure_toes(model: CharacterModel) -> void:
 	var skeleton: Skeleton3D = model.skeleton()
+	var feet: Footwork = HeroFeet.of(model)
+
+	_frames += 1
+	_airborne += int(feet.is_stepping(0) and feet.is_stepping(1))
 
 	for side in 2:
 		var bone: int = skeleton.find_bone(Footwork.LEGS[side][3])

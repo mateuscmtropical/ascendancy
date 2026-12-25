@@ -16,11 +16,12 @@ const SINK: Vector2 = Vector2(0.01, 0.036)
 ## The weight goes from foot to foot this far (m), slower than the breath.
 const ROCK: Vector2 = Vector2(0.012, 0.03)
 const ROCK_SHARE: float = 0.31
-## The two pieces of the chest and the neck, in the hero's skeleton and in the goblin's, and the
-## share of the breath of each: the head stays on the enemy.
-const TRUNK: Array[StringName] = [&"spine_02", &"spine_03", &"neck_01"]
-const SMALL_TRUNK: Array[StringName] = [&"spine", &"chest", &"neck"]
-const TRUNK_SHARES: Array[float] = [1.0, 0.6, -1.28]
+## The chest and the neck, in the hero's skeleton and in the goblin's, and the share of the breath
+## of each: the head stays on the enemy. Nothing below the chest folds: the shield slung on the
+## back hangs from spine_02, and its lower edge went into the clothes with each breath.
+const TRUNK: Array[StringName] = [&"spine_03", &"neck_01"]
+const SMALL_TRUNK: Array[StringName] = [&"chest", &"neck"]
+const TRUNK_SHARES: Array[float] = [1.4, -1.28]
 ## Holding a blow armed (keep) the body sinks (m) and folds (rad) into it, slowly, and lets go at
 ## once: a held pose that goes on closing is a threat, a still one is a statue.
 const GATHER_SINK: float = 0.07

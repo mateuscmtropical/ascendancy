@@ -27,7 +27,7 @@ const BRAKE_SPEED: float = 1.4
 const BRAKE_COSINE: float = -0.6
 ## Slower than this (m/s) the way of the travel says nothing.
 const MIN_SPEED: float = 0.4
-## Travelling in a blow, both feet leave for the stance of the strike this long (s) before it.
+## Travelling in a blow, a foot leaves for the stance of the strike this long (s) before it.
 const ARRIVAL_SECONDS: float = 0.12
 ## The body leans into a blow in full at this speed (m/s).
 const DRIVE_SPEED: float = 5.0
@@ -165,7 +165,7 @@ func _arrive(fighter: UnarmedFighter, feet: Footwork, velocity: Vector3) -> void
 	feet.lift = RECOVERY_LIFT if is_recovering else 1.0
 
 	if left > 0.0 and left < ARRIVAL_SECONDS and not _is_arriving:
-		feet.arrive(left)
+		feet.arrive(left, true)
 
 	_is_arriving = left > 0.0 and left < ARRIVAL_SECONDS
 

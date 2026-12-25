@@ -91,6 +91,14 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		FighterMoves.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Free",
 		FighterMoves.Move.SLASH_ROLL: &"melee/Roll_Slash_Free",
 		FighterMoves.Move.THRUST_RUNNING: &"melee/Thrust_Long_Free",
+		FighterMoves.Move.BACKHAND_FALL: &"links/Backhand_Fall_Free",
+		FighterMoves.Move.LOW_SWEEP: &"links/Low_Sweep_Free",
+		FighterMoves.Move.TURNING_CUT: &"links/Turning_Cut_Free",
+		FighterMoves.Move.DRIVING_THRUST: &"links/Driving_Thrust_Free",
+		FighterMoves.Move.SNAP_DOWN: &"links/Snap_Down_Free",
+		FighterMoves.Move.SNAP_UP: &"links/Snap_Up_Free",
+		FighterMoves.Move.ROUND_CUT: &"links/Round_Cut_Free",
+		FighterMoves.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Free",
 	},
 	Hold.TWO_HAND:
 	{
@@ -118,6 +126,14 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		FighterMoves.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Dual",
 		FighterMoves.Move.SLASH_ROLL: &"melee/Roll_Slash_Dual",
 		FighterMoves.Move.THRUST_RUNNING: &"melee/Thrust_Long_Dual",
+		FighterMoves.Move.BACKHAND_FALL: &"links/Backhand_Fall_Dual",
+		FighterMoves.Move.LOW_SWEEP: &"links/Low_Sweep_Dual",
+		FighterMoves.Move.TURNING_CUT: &"links/Turning_Cut_Dual",
+		FighterMoves.Move.DRIVING_THRUST: &"links/Driving_Thrust_Dual",
+		FighterMoves.Move.SNAP_DOWN: &"links/Snap_Down_Dual",
+		FighterMoves.Move.SNAP_UP: &"links/Snap_Up_Dual",
+		FighterMoves.Move.ROUND_CUT: &"links/Round_Cut_Dual",
+		FighterMoves.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Dual",
 	},
 }
 const ROLL_BY_HOLD: Dictionary[Hold, StringName] = {

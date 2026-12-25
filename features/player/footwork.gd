@@ -42,6 +42,8 @@ const FAST_SPEED: float = 5.0
 const LANDING_SHARE: float = 0.55
 const LEAD_SECONDS: float = 0.09
 const MAX_LEAD: float = 0.42
+## A foot out of reach leaves only after the other one is this far into its step.
+const OVERLAP_SHARE: float = 0.6
 ## How high the foot goes over the ground: at least, and per metre of the step.
 const STEP_LIFT: float = 0.05
 const LIFT_PER_METRE: float = 0.09
@@ -93,6 +95,7 @@ var _leg_length: float = 0.0
 ## Seconds the feet have to reach the clip's stance (arrive); 0, nobody asked.
 var _arrival: float = 0.0
 var _is_arriving: bool = false
+var _arrives_on_one_foot: bool = false
 ## This leg against HERO_LEG, in the world and in the skeleton's own measure.
 var _size: float = 1.0
 var _own_size: float = 1.0
@@ -138,9 +141,12 @@ func hold() -> void:
 
 
 ## Both feet go to the clip's stance now and land together in seconds: a lunge strikes with the
-## weight on the front foot, not halfway through a step.
-func arrive(seconds: float) -> void:
+## weight on the front foot, not halfway through a step. With is_on_one_foot only the one further
+## from it goes and the other holds the ground: on the run, both at each cut left the body floating
+## for half of the combo.
+func arrive(seconds: float, is_on_one_foot: bool = false) -> void:
 	_arrival = maxf(seconds, MIN_ARRIVAL)
+	_arrives_on_one_foot = is_on_one_foot
 
 
 ## The legs go back to the clip (it walks, runs or flies).
@@ -334,6 +340,9 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 
 	if _arrival > 0.0:
 		for side in 2:
+			if _arrives_on_one_foot and side != _goer(first) and not is_stepping(side):
+				continue
+
 			if (
 				is_stepping(side)
 				or errors[side] + velocity.length() * _arrival > NEAR_ERROR * _size
@@ -353,7 +362,9 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 		var is_due: bool = (
 			errors[side] > STEP_ERROR * _size or is_out or _is_turned(side, wanted[side])
 		)
-		var is_forced: bool = is_out or errors[side] > FAR_ERROR * _size
+		# Both out of reach in the same frame, the second one waits: a stride, not a hop.
+		var is_other_away: bool = _step[1 - side] < OVERLAP_SHARE
+		var is_forced: bool = is_out and not is_other_away or errors[side] > FAR_ERROR * _size
 		var is_free: bool = is_forced or not is_stepping(1 - side)
 
 		if is_due and is_free and not is_stepping(side):
@@ -368,6 +379,14 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 					)
 				)
 			)
+
+
+## Who goes on one foot: the one already in the air, or the one further from its place.
+func _goer(furthest: int) -> int:
+	if is_stepping(furthest) or not is_stepping(1 - furthest):
+		return furthest
+
+	return 1 - furthest
 
 
 func _lift_foot(side: int, seconds: float) -> void:

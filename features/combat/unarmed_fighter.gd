@@ -117,6 +117,8 @@ var _move_seconds: float = 0.0
 var _has_struck: bool = false
 var _has_swung: bool = false
 var _chain_step: int = 0
+## Which of its combos the one-handed sword is on (FighterMoves.CUT_ROUTES).
+var _route: int = -1
 ## The combo under way: another button or grip starts its own from the first blow.
 var _chain: Array = []
 ## The attacks asked during a blow, in the order pressed (Elden Ring keeps the button pressed during
@@ -266,6 +268,7 @@ func request_attack(attack: Attack) -> void:
 
 	if _rhythm.is_over() or _chain_of(attack) != _chain:
 		_chain_step = 0
+		_route += 1
 
 		_start_move(attack, _opening_move(attack))
 	elif _roll_cut_seconds_left > 0.0:
@@ -336,6 +339,9 @@ func _go_on(attack: Attack, is_late: bool) -> bool:
 	var chain: Array = _chain_of(attack)
 
 	_chain_step += 1
+
+	if _chain_step % chain.size() == 0:
+		_route += 1
 
 	if is_late and attack != Attack.KICK and _chain_step % chain.size() != 0:
 		_chain_step = chain.size() - 1
@@ -454,6 +460,9 @@ func _is_running() -> bool:
 
 
 func _chain_of(attack: Attack) -> Array:
+	if attack == Attack.SLASH and not is_two_handed and weapon.moveset == FighterMoves.Moveset.CUT:
+		return FighterMoves.CUT_ROUTES[maxi(_route, 0) % FighterMoves.CUT_ROUTES.size()]
+
 	if BLADES_BY_ATTACK.has(attack):
 		return _by_grip(attack, MovesetBlows.CHAIN_BY_GRIP)
 

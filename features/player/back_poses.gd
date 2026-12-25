@@ -38,6 +38,9 @@ const ONE_HAND_CLIPS: Dictionary[FighterMoves.Move, StringName] = {
 	FighterMoves.Move.SLASH_HEAVY: &"great/Heavy_Slash",
 	FighterMoves.Move.SLASH_RUNNING: &"great/Run_Slash",
 	FighterMoves.Move.SLASH_PLUNGE: &"great/Jump_Chop",
+	FighterMoves.Move.BACKHAND_FALL: &"links/Backhand_Fall_Long",
+	FighterMoves.Move.LOW_SWEEP: &"links/Low_Sweep_Long",
+	FighterMoves.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Long",
 }
 const MOVE_CLIPS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
 	WeaponPoses.Hold.SHIELD: ONE_HAND_CLIPS,
@@ -48,6 +51,9 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
 		FighterMoves.Move.SLASH_HEAVY: &"great/Heavy_Slash_Free",
 		FighterMoves.Move.SLASH_RUNNING: &"great/Run_Slash_Free",
 		FighterMoves.Move.SLASH_PLUNGE: &"great/Jump_Chop_Free",
+		FighterMoves.Move.BACKHAND_FALL: &"links/Backhand_Fall_Free_Long",
+		FighterMoves.Move.LOW_SWEEP: &"links/Low_Sweep_Free_Long",
+		FighterMoves.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Free_Long",
 	},
 	WeaponPoses.Hold.TWO_HAND:
 	{
