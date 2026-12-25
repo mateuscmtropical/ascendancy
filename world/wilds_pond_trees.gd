@@ -84,7 +84,15 @@ static func _holds(terrain: WildsTerrain, tree: Dictionary) -> bool:
 	var world: Vector2 = tree["world"]
 	var kind: WildsFlora.Kind = tree["kind"]
 
-	if terrain.forest_share(world.x, world.y) > MOST_FOREST:
+	var rule: WildsFloraRule = WildsFlora.rules()[kind]
+	var forest_share: float = terrain.forest_share(world.x, world.y)
+	var highland_share: float = terrain.highland_share(world.x, world.y)
+	var temperature: float = terrain.temperature_at(world.x, world.y)
+
+	if forest_share > MOST_FOREST or rule.density_at(forest_share, highland_share) <= 0.0:
+		return false
+
+	if temperature < rule.temperature.x or temperature > rule.temperature.y:
 		return false
 
 	tree["ground_y"] = WildsImpostors.ground_height_if_valid(terrain, world, kind)
