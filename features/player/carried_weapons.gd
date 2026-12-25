@@ -32,8 +32,9 @@ const TRAIL_INNER_SHARE: float = 0.4
 const TRAIL_SECONDS: float = 0.22
 const TRAIL_GLOW: float = 1.35
 ## The ribbon says which cut it was: (inner share, seconds, glow) of the last cut of a combo, of
-## a quick one before it and of a thrust.
-const TRAIL_LAST: Vector3 = Vector3(0.12, 0.32, 1.7)
+## a quick one before it and of a thrust. The last one is brighter and wider but no longer: running,
+## the hero went through it and it whitened his face.
+const TRAIL_LAST: Vector3 = Vector3(0.3, 0.2, 1.7)
 const TRAIL_QUICK: Vector3 = Vector3(TRAIL_INNER_SHARE, TRAIL_SECONDS, TRAIL_GLOW)
 const TRAIL_THIN: Vector3 = Vector3(0.7, 0.16, 1.5)
 const THRUSTS: Array[FighterMoves.Move] = [
