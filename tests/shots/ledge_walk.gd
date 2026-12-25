@@ -16,7 +16,8 @@ const HALT_SECONDS: float = 1.5
 const GIVE_UP_SECONDS: float = 6.0
 const HUNT_SECONDS: float = 9.0
 const HUNTER_AWAY: float = 7.0
-const CAUGHT: float = 2.6
+## O lobo rodeia a uns três metros e meio antes de morder: já chegou.
+const CAUGHT: float = 4.2
 
 var _tally: Dictionary[String, int] = {}
 

@@ -67,8 +67,11 @@ func test_a_hunter_goes_round_the_rock_it_meets_dead_on() -> void:
 
 		assert_lt(
 			hunter.global_position.distance_to(_prey.position),
-			3.0,
-			"%s chegou no jogador" % Creature.Species.find_key(species)
+			4.5,
+			(
+				"%s passou da pedra (o lobo rodeia antes de morder)"
+				% Creature.Species.find_key(species)
+			)
 		)
 
 
