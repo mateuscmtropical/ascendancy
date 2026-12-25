@@ -79,7 +79,7 @@ const DELVEMAW: Dictionary = {
 			"tint": CLOD,
 			"recover": 0.6,
 			"range": Vector2(3.6, 10.0),
-			"weight": 0.8,
+			"weight": 1.4,
 			"then": [&"erupt"],
 		},
 		# Some no buraco e sai mais longe.
@@ -87,7 +87,7 @@ const DELVEMAW: Dictionary = {
 		{
 			"strikes": [],
 			"steps": [Vector3(0.28, 0.86, -7.0)],
-			"recover": 0.3,
+			"recover": 0.94,
 			"range": Vector2(0.0, 2.4),
 			"weight": 0.4,
 			"carry": 0.0,

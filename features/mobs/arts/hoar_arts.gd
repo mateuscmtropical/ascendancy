@@ -86,7 +86,7 @@ const HOARSKULL: Dictionary = {
 		{
 			"strikes": [],
 			"steps": [Vector3(0.06, 0.5, -3.6)],
-			"recover": 0.35,
+			"recover": 0.56,
 			"range": Vector2(0.0, 2.0),
 			"weight": 0.35,
 			"carry": 0.0,

@@ -96,7 +96,7 @@ const MURKCAP: Dictionary = {
 			"strikes": [],
 			"steps": [Vector3(0.12, 0.52, -4.0)],
 			"hop": 0.8,
-			"recover": 0.35,
+			"recover": 0.58,
 			"range": Vector2(0.0, 2.0),
 			"weight": 0.35,
 			"carry": 0.0,
