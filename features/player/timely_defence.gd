@@ -44,6 +44,7 @@ var _has_slipped: bool = false
 
 func _physics_process(delta: float) -> void:
 	_counter = maxf(_counter - delta, 0.0)
+	combat.fighter.is_countering = _counter > 0.0
 	_rolled_for = _rolled_for + delta if combat.dodge.is_rolling() else INF
 
 	if combat.dodge.is_rolling() and _rolled_for == INF:

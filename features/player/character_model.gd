@@ -65,6 +65,10 @@ var is_held: bool = false
 ## BodyAccents.knee_dip.
 var gesture_dip: float = 0.0
 
+## Turn (rad) and height (m) of the body in a blow (BlowFlourish).
+var flourish_yaw: float = 0.0
+var flourish_lift: float = 0.0
+
 var _current_animation: StringName
 var _pending_animation_seconds: float = 0.0
 var _body: Node3D
@@ -144,7 +148,7 @@ func set_body(new_body_scene: PackedScene, new_hair_color: Color) -> void:
 
 
 ## blend_seconds menor que o padrão serve para golpes, que não podem amolecer na entrada.
-## from_seconds entra no meio do clipe (golpe que já vinha tocando só no tronco); to_seconds acaba antes
+## from_seconds entra no meio do clipe (golpe que já vinha tocando); to_seconds acaba antes
 ## do fim dele (o ajoelhado que não se levanta).
 func play_animation(
 	animation_name: StringName,
@@ -250,7 +254,10 @@ func set_sway(sway: BodySway) -> void:
 	var tilt: Basis = Basis.from_euler(Vector3(sway.lean.x, 0.0, -sway.lean.y))
 	var accents: BodyAccents = body_accents()
 
-	_body.basis = tilt * Basis.from_scale(Vector3(width, height, width))
+	_body.basis = (
+		tilt * Basis(Vector3.UP, flourish_yaw) * Basis.from_scale(Vector3(width, height, width))
+	)
+	_body.position.y = SOLE_LIFT + flourish_lift
 	accents.knee_dip = sway.dip + gesture_dip
 	accents.head_lead = sway.head_turn
 	accents.is_still = _is_resting() and sway.is_settled()
@@ -387,7 +394,7 @@ func _add_hand_anchor(hand_bone: StringName) -> BoneAttachment3D:
 
 
 ## Os modificadores do esqueleto rodam na ordem dos filhos: tronco em camada, trejeitos e por
-## último a força.
+## último a força; as pernas (HeroFeet) vêm antes de todos.
 func _keep_layers_in_order() -> void:
 	if _tension != null:
 		_tension.get_parent().move_child(_tension, -1)
