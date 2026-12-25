@@ -16,7 +16,14 @@ func test_every_walled_place_has_its_fields() -> void:
 	var named: Array = FarmBelts.belts().map(func(belt: FarmBelts.Belt) -> String: return belt.name)
 
 	for name: String in [
-		"Westfold", "Eastwater", "Spirewick", "Glasshaven", "North Post", "East Post", "Middle Post"
+		"Westfold",
+		"Eastwater",
+		"Spirewick",
+		"Glasshaven",
+		"North Post",
+		"East Post",
+		"Middle Post",
+		"Bandit Stronghold"
 	]:
 		assert_true(name in named, name)
 

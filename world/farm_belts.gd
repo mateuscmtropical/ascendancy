@@ -8,7 +8,21 @@ extends RefCounted
 ## colcha de talhões e sebes de The Witcher 3 (Velen, White Orchard). Traçado e números do Claude.
 
 ## Continua WestfoldSite.Crop, com que divide o trigo (WheatTufts).
-enum Crop { WHEAT, PALE, BARLEY, STUBBLE, FLAX, LAVENDER, POPPY, PASTURE, ORCHARD, GREENS, YARD }
+enum Crop {
+	WHEAT,
+	PALE,
+	BARLEY,
+	STUBBLE,
+	FLAX,
+	LAVENDER,
+	POPPY,
+	PASTURE,
+	ORCHARD,
+	GREENS,
+	YARD,
+	## Queimado: em volta do forte dos bandidos.
+	BURNT,
+}
 enum Edge { NOTHING, HEDGE, TREES }
 
 const PATH: String = "res://world/floors/floor1_farms.json"
@@ -22,18 +36,21 @@ const COLORS: Dictionary[Crop, Color] = {
 	Crop.BARLEY: Color(0.68, 0.7, 0.27),
 	Crop.STUBBLE: Color(0.8, 0.66, 0.38),
 	Crop.FLAX: Color(0.35, 0.48, 0.85),
-	Crop.LAVENDER: Color(0.54, 0.43, 0.72),
+	Crop.LAVENDER: Color(0.5, 0.44, 0.68),
 	Crop.POPPY: Color(0.62, 0.38, 0.23),
 	Crop.GREENS: Color(0.45, 0.43, 0.22),
+	Crop.BURNT: Color(0.24, 0.2, 0.17),
 }
 ## O código de flor da relva (WildsFlowerFields) de cada campo florido.
 const BLOOMS: Dictionary[Crop, float] = {Crop.FLAX: 0.5, Crop.LAVENDER: 0.75, Crop.POPPY: 1.0}
+## Aqui a relva que sobra tem a cor do chão: palha cortada, cinza.
+const STRAW: Array[Crop] = [Crop.STUBBLE, Crop.BURNT]
 ## Parte dos tufos do talhão que dá flor.
 const BLOOM_SHARE: Dictionary[Crop, float] = {
 	Crop.FLAX: 0.72, Crop.LAVENDER: 0.85, Crop.POPPY: 0.42
 }
-## Quanto a relva de verdade some na horta (o alfa do chão).
-const GREENS_BARE: float = 0.6
+## Quanto a relva de verdade some na horta e no talhão queimado (o alfa do chão).
+const BARE: Dictionary[Crop, float] = {Crop.GREENS: 0.6, Crop.BURNT: 0.28}
 ## Entre dois talhões: até este sorteio, sebe; até este, renque de árvores; o resto é passagem.
 const HEDGE_SHARE: float = 0.36
 const TREES_SHARE: float = 0.5
@@ -168,7 +185,7 @@ static func painted(x: float, z: float, natural: Color) -> Color:
 	var share: float = smoothstep(-0.6, 1.2, plot.x)
 	var color: Color = natural.lerp(COLORS[crop], share)
 
-	color.a = maxf(natural.a, share * GREENS_BARE) if crop == Crop.GREENS else natural.a
+	color.a = maxf(natural.a, share * float(BARE.get(crop, 0.0)))
 
 	return color
 
@@ -177,7 +194,7 @@ static func painted(x: float, z: float, natural: Color) -> Color:
 static func is_dyed(x: float, z: float) -> bool:
 	var plot: Vector2 = plot_at(x, z)
 
-	return plot.x > -1.0 and COLORS.has(int(plot.y)) and int(plot.y) != Crop.STUBBLE
+	return plot.x > -1.0 and COLORS.has(int(plot.y)) and not int(plot.y) in STRAW
 
 
 ## O código da flor do tufo no talhão florido, para o sorteio dele; 0 sem flor.

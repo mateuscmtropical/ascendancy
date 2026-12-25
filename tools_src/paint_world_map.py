@@ -507,8 +507,8 @@ def dashes(points: np.ndarray, on: float, off: float) -> list:
     return found
 
 
-# FarmBelts.Crop, in its order: wheat, pale, barley, stubble, flax, lavender, poppy, pasture, orchard, greens, yard
-CROPS = ((226, 184, 92), (238, 212, 140), (196, 192, 104), (216, 184, 122), (140, 162, 190), (170, 142, 190), (204, 128, 92), (178, 196, 118), (160, 184, 112), (170, 146, 98), (206, 190, 138))
+# FarmBelts.Crop, in its order: wheat, pale, barley, stubble, flax, lavender, poppy, pasture, orchard, greens, yard, burnt
+CROPS = ((226, 184, 92), (238, 212, 140), (196, 192, 104), (216, 184, 122), (140, 162, 190), (170, 142, 190), (204, 128, 92), (178, 196, 118), (160, 184, 112), (170, 146, 98), (206, 190, 138), (128, 112, 96))
 FURROWED = (0, 1, 2, 4, 5, 6, 9)
 
 

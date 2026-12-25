@@ -103,6 +103,19 @@ const BELTS: Array[Dictionary] = [
 		"mix": [0, 6, 1, 1, 0, 0, 8, 0, 1, 0],
 		"steads": ["farm_left", "farm_left"],
 	},
+	# O que o forte dos bandidos fez com a roça de quem morava ali.
+	{
+		"name": "Bandit Stronghold",
+		"at": Vector2(4250.0, 700.0),
+		"from": 30.0,
+		"to": 190.0,
+		"turn": -0.25,
+		"plot": Vector2(58.0, 44.0),
+		"fence": "rail",
+		"fruit": 0,
+		"mix": [0, 1, 0, 2, 0, 0, 2, 0, 0, 0, 0, 7],
+		"steads": ["farm_left"],
+	},
 ]
 const REACH: int = 12
 const GRID: int = 5
