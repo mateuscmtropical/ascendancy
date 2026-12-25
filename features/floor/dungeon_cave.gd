@@ -17,6 +17,8 @@ const BOG: Shader = preload("res://art/shaders/bog_water.gdshader")
 const RIPPLE_A: Texture2D = preload("res://art/textures/water_ripple_a.tres")
 const RIPPLE_B: Texture2D = preload("res://art/textures/water_ripple_b.tres")
 const NOISE: Texture2D = preload("res://art/materials/cave_noise.tres")
+## Uma casca grosseira dentro da rocha (tools_src/cave_mesh.py, occluder), ao lado da pele.
+const OCCLUDER: String = "_occluder.tres"
 const SEEN: float = 240.0
 const SHAFT_SEEN: float = 90.0
 const FADE_SECONDS: float = 1.2
@@ -35,11 +37,18 @@ class Air:
 
 	var boxes: Array = []
 	var rock: ShaderMaterial
+	## A rocha tapa o que há lá fora, só para quem está dentro: de fora, o morro é que manda.
+	var hides: OccluderInstance3D = OccluderInstance3D.new()
+
+	func _init() -> void:
+		hides.visible = false
+		add_child(hides)
 
 	func _process(delta: float) -> void:
 		var was: float = amount
 
 		super(delta)
+		hides.visible = _is_camera_inside()
 
 		if amount != was:
 			rock.set_shader_parameter(&"outside_dark", 1.0 - amount)
@@ -98,6 +107,7 @@ func _shade(cave: Dictionary) -> void:
 	var dark: Array = cave["dark"]
 
 	air.boxes = cave["air"]
+	air.hides.occluder = load((cave["skin"] as String).replace(".glb", OCCLUDER))
 	air.rock = rock
 	air.fade_seconds = FADE_SECONDS
 	air.clouds = 0.0

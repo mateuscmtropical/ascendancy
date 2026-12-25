@@ -25,6 +25,8 @@ from skimage.measure import marching_cubes
 STEP = 0.5
 SHELL = 2.4  # rock kept around the void, so that the skin closes behind the bluff
 ROUGH = 0.75
+COARSE = 3  # cells of the skin to one of the occluder
+IN_ROCK = 0.6  # how deep behind the wall the occluder runs
 PIT = 160  # cells; more than this is a place of its own, not a crack
 CLIMB = 0.9  # what a walker climbs or jumps from one spot of the floor to the next
 BLUFF = {"side": 9.0, "deep": 8.5, "out": 2.2, "tall": 5.5}  # past the opening's half width; behind; before; over it
@@ -322,6 +324,39 @@ def write_glb(path: str, meshes: dict) -> None:
         out.write(struct.pack("<III", 0x46546C67, 2, 28 + len(text) + len(blob)))
         out.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
         out.write(struct.pack("<II", len(blob), 0x004E4942) + blob)
+
+
+def occluder(cave: Cave) -> tuple:
+    """A coarse shell inside the rock, all around the void: (points, faces, share of it kept). It hides what lies behind the walls from the
+    camera and is never seen: each triangle is checked to run through solid rock."""
+    solid = np.maximum(cave.void - SHELL, -cave.opening)
+    # The widest opening of each block, so that a coarse cell never cuts a corner into the void.
+    wide = minimum_filter(cave.opening, COARSE)[::COARSE, ::COARSE, ::COARSE]
+    points, faces, _, _ = marching_cubes(wide, IN_ROCK, spacing=(STEP * COARSE,) * 3)
+    points = points + cave.low
+    corner = points[faces]
+    is_buried = np.ones(len(faces), bool)
+
+    for first, second in ((1, 0), (0, 1), (0, 0), (1 / 3, 1 / 3), (0.5, 0.5), (0.5, 0), (0, 0.5)):
+        spot = corner[:, 0] * first + corner[:, 1] * second + corner[:, 2] * (1 - first - second)
+        is_buried &= (cave.at(solid, spot) < -0.1) & (cave.at(cave.opening, spot) > 0.3)
+
+    kept = is_buried.mean()
+    # Nothing to hide under the floor.
+    middles = corner.mean(axis=1)
+    is_buried &= cave.at(cave.opening, middles + [0.0, 0.8, 0.0]) > cave.at(cave.opening, middles) - 0.5
+    used, faces = np.unique(faces[is_buried], return_inverse=True)
+
+    return points[used], faces.reshape(-1, 3), kept
+
+
+def write_occluder(path: str, points, faces) -> None:
+    spots = ", ".join(f"{value:.1f}" for value in points.reshape(-1))
+
+    with open(path, "w", encoding="utf-8") as out:
+        out.write('[gd_resource type="ArrayOccluder3D" format=3]\n\n[resource]\n')
+        out.write(f"vertices = PackedVector3Array({spots})\n")
+        out.write(f"indices = PackedInt32Array({', '.join(map(str, faces.reshape(-1)))})\n")
 
 
 def split(skin, size: float) -> dict:

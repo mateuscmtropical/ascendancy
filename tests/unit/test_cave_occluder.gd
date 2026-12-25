@@ -1,0 +1,138 @@
+extends GutTest
+## A casca dentro da rocha das cavernas (DungeonCave.OCCLUDER) poupa a placa de desenhar a mata
+## atrás das paredes. Ela não pode passar na frente de nada que o jogador vê.
+
+const EYE: float = 1.6
+## Olhos espalhados pelo chão da caverna, e pedaços da casca que cada um confere.
+const EYES: int = 60
+const LOOKS: int = 160
+const SEED: int = 25
+const ROOF: float = 60.0
+
+var _cave: DungeonCave
+
+
+func after_each() -> void:
+	if is_instance_valid(_cave):
+		_cave.free()
+
+
+func test_the_occluder_is_only_on_with_the_camera_inside() -> void:
+	var room: AABB = _caves()[0]["air"][0]
+	var camera: Camera3D = Camera3D.new()
+
+	_open(_caves()[0])
+	add_child_autofree(camera)
+	camera.make_current()
+	camera.global_position = room.get_center()
+	_cave.air._process(0.1)
+	assert_true(_cave.air.hides.visible)
+	camera.global_position = Vector3(0.0, 400.0, 0.0)
+	_cave.air._process(0.1)
+	assert_false(_cave.air.hides.visible, "from outside the hill is what counts")
+
+
+## De qualquer canto do chão, a rocha aparece antes da casca.
+func test_the_rock_always_stands_before_the_occluder() -> void:
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+
+	dice.seed = SEED
+
+	for plan in _caves():
+		_open(plan)
+		await wait_physics_frames(2)
+		assert_eq(_shown_spots(_eyes(plan, dice), dice), [], plan["skin"])
+		_cave.free()
+
+
+func _caves() -> Array[Dictionary]:
+	var found: Array[Dictionary] = []
+
+	for boss: StringName in DungeonCatalog.BY_BOSS:
+		var plan: Dictionary = DungeonCatalog.BY_BOSS[boss]["plan"].get_script_constant_map()
+
+		if plan.has("CAVE"):
+			found.append(plan["CAVE"])
+
+	return found
+
+
+func _open(plan: Dictionary) -> void:
+	_cave = DungeonCave.new(plan)
+	add_child(_cave)
+
+
+func _eyes(plan: Dictionary, dice: RandomNumberGenerator) -> Array[Vector3]:
+	var ground: CaveFloor = load(plan["floor"])
+	@warning_ignore("integer_division")
+	var rows: int = ground.heights.size() / ground.columns
+	var found: Array[Vector3] = []
+
+	while found.size() < EYES:
+		var x: float = ground.corner.x + dice.randf() * ground.columns * ground.step
+		var z: float = ground.corner.y + dice.randf() * rows * ground.step
+		var eye: Vector3 = Vector3(x, ground.height_at(x, z) + EYE, z)
+
+		if eye.is_finite() and _is_in_the_open(eye):
+			found.append(eye)
+
+	return found
+
+
+## Junto de uma parede inclinada, a altura de um olho já fica dentro da rocha, onde a câmera não
+## vai: subindo do chão até ele a rocha aparece no meio, ou dele para cima não há teto.
+func _is_in_the_open(eye: Vector3) -> bool:
+	var ground: Dictionary = _hit(eye, eye + Vector3.DOWN * EYE * 1.5)
+
+	if ground.is_empty() or _hit(eye, eye + Vector3.UP * ROOF).is_empty():
+		return false
+
+	if not _hit(ground["position"] + Vector3.UP * 0.1, eye).is_empty():
+		return false
+
+	return _cave.air.boxes.any(func(room: AABB) -> bool: return room.has_point(eye))
+
+
+## [olho, pedaço da casca] sem rocha no meio.
+func _shown_spots(eyes: Array[Vector3], dice: RandomNumberGenerator) -> Array:
+	var shell: ArrayOccluder3D = _cave.air.hides.occluder
+	var found: Array = []
+
+	for eye in eyes:
+		for look in LOOKS:
+			@warning_ignore("integer_division")
+			var first: int = dice.randi_range(0, shell.indices.size() / 3 - 1) * 3
+			var spot: Vector3 = Vector3.ZERO
+
+			for corner in 3:
+				spot += shell.vertices[shell.indices[first + corner]] / 3.0
+
+			# O raio da física às vezes passa pela emenda de duas faces: aí decide a pele desenhada.
+			if _hit(eye, spot).is_empty() and not _is_rock_drawn(eye, spot):
+				found.append([eye, spot])
+
+	return found
+
+
+func _is_rock_drawn(from: Vector3, to: Vector3) -> bool:
+	for piece: MeshInstance3D in _cave.get_node("Skin").find_children(
+		"*", "MeshInstance3D", true, false
+	):
+		var faces: PackedVector3Array = piece.mesh.get_faces()
+
+		for first in range(0, faces.size(), 3):
+			if (
+				Geometry3D.segment_intersects_triangle(
+					from, to, faces[first], faces[first + 1], faces[first + 2]
+				)
+				!= null
+			):
+				return true
+
+	return false
+
+
+func _hit(from: Vector3, to: Vector3) -> Dictionary:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to)
+
+	return _cave.get_world_3d().direct_space_state.intersect_ray(ray)
