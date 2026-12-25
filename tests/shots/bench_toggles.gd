@@ -29,6 +29,7 @@ var by_name: Dictionary[String, Callable] = {
 	"occlusion": _toggle_occlusion,
 	"smaa": _toggle_smaa,
 	"ssao": _toggle_environment.bind(&"ssao_enabled"),
+	"ssil": _toggle_environment.bind(&"ssil_enabled"),
 	"glow": _toggle_environment.bind(&"glow_enabled"),
 	"fog": _toggle_environment.bind(&"fog_enabled"),
 	"ssao_low": _toggle_ssao_low,

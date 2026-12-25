@@ -4,7 +4,10 @@ extends "res://tests/shots/action_bench.gd"
 ## corrida em linha reta, que é onde o mundo carrega. Uma linha por cena com o tempo de quadro, da
 ## placa e do processador, os desenhos, os triângulos e a memória de vídeo; [--shots=pasta] salva a
 ## foto de cada uma (a mesma câmera, para comparar antes e depois) e [--why], onde o tempo foi.
-## [--only=cidade,campo,chuva,combate,corrida] só essas. O alvo é um notebook com RTX 3060 de 6 GB.
+## [--only=cidade,campo,chuva,combate,corrida] só essas. Nas de câmera parada, depois da medida:
+## [--toggle=nome,...] cada opção de BenchToggles ligada e desligada no mesmo lugar e [--costs] cada
+## parte do mundo (BenchCosts). O tempo por passe da placa sai com --gpu-profile, do próprio motor.
+## O alvo é um notebook com RTX 3060 de 6 GB.
 
 const HOLD_SECONDS: float = 8.0
 const NIGHT: float = 0.95
@@ -52,11 +55,13 @@ func _run_route() -> void:
 func _hold_town() -> void:
 	await _arrive(TOWN, -PI / 2.0)
 	await _record("cidade", HOLD_SECONDS)
+	await _study("cidade")
 
 
 func _hold_field() -> void:
 	await _arrive(_find_field(), 0.0)
 	await _record("campo", HOLD_SECONDS)
+	await _study("campo")
 
 
 func _hold_rain() -> void:
@@ -65,8 +70,30 @@ func _hold_rain() -> void:
 	_hub._world.storm.gather(RAIN)
 	await get_tree().create_timer(RAIN_SECONDS).timeout
 	await _record("chuva", HOLD_SECONDS)
+	await _study("chuva")
 	_hub._world.storm.clear()
 	_hub._world.storm.restore()
+
+
+## Onde o tempo da cena vai, com a câmera parada (as opções de estudo do cabeçalho).
+func _study(step: String) -> void:
+	var toggles: BenchToggles
+
+	print("BENCH estudo %s" % step)
+
+	if _arguments.has("--toggle"):
+		toggles = _all_toggles()
+
+		for toggle_name in _arguments["--toggle"].split(",", false):
+			await _measure_toggle(
+				toggle_name,
+				toggles.by_name[toggle_name],
+				(_player.get_node("CameraYaw") as Node3D).global_rotation.y,
+				get_viewport().get_viewport_rid()
+			)
+
+	if _arguments.has("--costs"):
+		await BenchCosts.new(_hub).print_all()
 
 
 ## O bando todo em volta do herói, que bate de espada sem parar.
