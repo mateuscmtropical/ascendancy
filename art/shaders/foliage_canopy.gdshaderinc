@@ -112,7 +112,7 @@ void vertex() {
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
 	tree_variation = tree_hash;
 	under_cloud = cloud_shade(root_world.xz);
-	autumn = autumn_share > 0.0 ? autumn_of(root_world.xz) : vec4(0.0);
+	autumn = autumn_share > 0.0 ? autumn_of(root_world.xz, length(MODEL_MATRIX[1]) / length(MODEL_MATRIX[0])) : vec4(0.0);
 
 #ifdef DISTANCE_FADE
 	distance_fade = fade_left(CAMERA_POSITION_WORLD, root_world);

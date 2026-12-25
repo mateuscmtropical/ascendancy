@@ -25,6 +25,8 @@ enum Layer {
 	CRAGS,
 	COPSES,
 	LEDGES,
+	POND_TREES,
+	LEDGE_ROCKS,
 }
 
 ## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).
@@ -46,7 +48,8 @@ enum Layer {
 ## 28: a roça em volta das cidades, das vilas e dos postos, com sebes e pomares (25/12).
 ## 29: as casas de cone, a Casa da Água de Eastwater e a praça do cone de Glasshaven (25/12).
 ## 30: os achados no meio da lavoura, com a cultura aberta em volta deles (25/12).
-const GENERATOR_VERSION: int = 30
+## 31: árvores de outono em volta das lagoas, pedras ao pé dos degraus (25/12).
+const GENERATOR_VERSION: int = 31
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

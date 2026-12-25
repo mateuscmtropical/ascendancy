@@ -75,7 +75,7 @@ void vertex() {
 	// As vagas do atlas das árvores de folha larga (WildsImpostors.SLOT_BY_KIND, BROADLEAF_* e TIER_TREE_*).
 	bool is_broadleaf = slot < 2.5 || abs(slot - 11.5) < 0.6 || slot > 13.5;
 
-	autumn = is_broadleaf ? autumn_of(foot_world.xz) : vec4(0.0);
+	autumn = is_broadleaf ? autumn_of(foot_world.xz, height / width) : vec4(0.0);
 	shade_tint = mix(vec3(0.91, 0.94, 0.88), vec3(1.08, 1.05, 0.96), INSTANCE_CUSTOM.y);
 	shade_tint *= cloud_shade(foot_world.xz);
 	vec4 haze = distant_haze(seated_foot, camera_distance);

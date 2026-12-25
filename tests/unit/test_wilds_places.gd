@@ -50,12 +50,13 @@ const OLD_FLORA: Dictionary[Vector2i, int] = {
 	# Eram 2436 antes de a estrada da Old Barrow passar por aqui (GENERATOR_VERSION 12). Um lugar da
 	# beira da estrada (WaysidePlan) neste pedaço tira algumas. Contas refeitas na
 	# GENERATOR_VERSION 24: árvores em bosquetes, menos árvores soltas no campo.
+	# A 31 somou as pedras ao pé dos degraus e as árvores das lagoas (57, 49 e 7 a mais em três).
 	Vector2i(4, 3): 1665,
-	Vector2i(-14, 11): 1258,
+	Vector2i(-14, 11): 1315,
 	Vector2i(19, -41): 797,
 	Vector2i(-3, 5): 573,
-	Vector2i(2, -1): 2181,
-	Vector2i(40, 50): 1984,
+	Vector2i(2, -1): 2230,
+	Vector2i(40, 50): 1991,
 }
 
 var _terrain: WildsTerrain
