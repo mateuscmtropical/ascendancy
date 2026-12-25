@@ -83,8 +83,8 @@ func test_the_town_remembers_the_landing_and_not_the_sky() -> void:
 	await wait_physics_frames(FALL_FRAMES)
 
 	assert_true(combat.is_in_town)
-	assert_almost_eq(combat._spawn.origin.y, _player.global_position.y, 1.5)
-	assert_lt(Vector2(combat._spawn.origin.x, combat._spawn.origin.z).length(), NEAR)
+	assert_almost_eq(combat.home.origin.y, _player.global_position.y, 1.5)
+	assert_lt(Vector2(combat.home.origin.x, combat.home.origin.z).length(), NEAR)
 
 
 ## Um bando de slimes morava na praça de Holdfast: o jogo dava ao sorteio a clareira sem estradas.

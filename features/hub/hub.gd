@@ -37,8 +37,8 @@ const MIN_SHAFT_SUNLIGHT: float = 0.01
 
 const WALKING_NPC_SCENE: PackedScene = preload("res://features/hub/walking_npc.tscn")
 var world_seed: int = Wilds.DEFAULT_SEED
-## Só o jogo de verdade (Boot) guarda as missões e o mapa: teste, filme e medição que abrem a vila
-## direto não mexem no progresso de quem joga nesta máquina.
+## Só o jogo de verdade (Boot) guarda o herói, as missões e o mapa: teste, filme e medição que abrem
+## a vila direto não mexem no progresso de quem joga nesta máquina.
 var keeps_progress: bool = false
 
 var _shader_sun_direction: Vector3 = Vector3.ZERO
@@ -97,6 +97,11 @@ func _ready() -> void:
 
 		return
 
+	if keeps_progress and character_name.is_empty():
+		character_name = HeroLedger.pick(
+			HeroLedger.read().get(HeroLedger.HERO, {}), "body", character_name
+		)
+
 	if CHOICE_BY_NAME.has(character_name):
 		start_playing(CHOICE_BY_NAME[character_name])
 
@@ -145,11 +150,12 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	_player.is_input_enabled = true
 	_player.make_camera_current()
 	_streamer.focus = _player
-	BossLedger.give_back(_player.get_node(^"Inventory") as Inventory)
 	_is_playing = true
 
 	if keeps_progress:
-		open_progress()
+		open_progress(CHOICE_BY_NAME.find_key(choice))
+	else:
+		BossLedger.give_back(_player.get_node(^"Inventory") as Inventory)
 
 	if RUINS_ARGUMENT in OS.get_cmdline_user_args():
 		_player.global_position = _ruins_field.global_position + RUINS_START_OFFSET
@@ -245,8 +251,19 @@ func _open_shops() -> void:
 		_open_counter(shop, screen)
 
 
-## As missões e o mapa explorado continuam de onde a última sessão parou, e passam a ser guardados.
-func open_progress() -> void:
+## O herói, as missões e o mapa explorado continuam de onde a última sessão parou, e passam a ser
+## guardados. body: o corpo dele, pelo nome.
+func open_progress(body: String) -> void:
+	var keeper: HeroKeeper = HeroKeeper.new(_player, _day_night)
+	var here: Vector3
+
+	keeper.body = body
+	add_child(keeper)
+	here = keeper.open(HeroLedger.read())
+
+	if here.is_finite() and world_seed == Wilds.DEFAULT_SEED:
+		_world.return_to(here)
+
 	(get_node(^"QuestLog") as QuestLog).open_book()
 	(_player.get_node(^"WorldMapScreen") as WorldMapScreen).open_book()
 

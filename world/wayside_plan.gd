@@ -33,6 +33,8 @@ const ROOM: Dictionary[StringName, float] = {
 	&"reapers": 6.5,
 }
 const CELL: float = 64.0
+## Os terreiros e os ceifeiros das roças (FarmBelts).
+const STEADS: Array[StringName] = [&"farm", &"grange", &"farm_left", &"reapers"]
 
 
 class Spot:
@@ -55,6 +57,10 @@ static var _by_cell: Dictionary[Vector2i, Array] = _sorted(_spots)
 
 static func spots() -> Array[Spot]:
 	return _spots
+
+
+static func is_stead(kind: StringName) -> bool:
+	return kind in STEADS
 
 
 ## Ali não nasce árvore nem pedra. Lida pelas threads do mundo: as listas não mudam mais.
