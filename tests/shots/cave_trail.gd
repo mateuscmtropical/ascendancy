@@ -20,7 +20,7 @@ const CELL: float = 0.6
 const STEP: float = 0.32
 const LEAP: float = 2.0
 ## O corpo com folga, do degrau à cabeça.
-const BODY: float = 0.46
+const BODY: float = 0.4
 const TALL: float = 1.5
 const CHEST: float = 0.98
 const MOST: int = 9000

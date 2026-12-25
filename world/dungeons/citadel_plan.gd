@@ -58,8 +58,8 @@ const CAVE: Dictionary = {
 	{
 		"damp": 0.2,
 		"wall_tint": Color(0.72, 0.6, 0.5),
-		"floor_dark_color": Color(0.15, 0.1, 0.065),
-		"floor_light_color": Color(0.38, 0.28, 0.18),
+		"floor_dark_color": Color(0.27, 0.19, 0.13),
+		"floor_light_color": Color(0.54, 0.4, 0.27),
 	},
 	"air": [AABB(Vector3(-40.0, -16.0, 4.0), Vector3(86.0, 38.0, 120.0))],
 	"dark": [Color(0.46, 0.36, 0.3), 0.55],
@@ -70,7 +70,14 @@ const CAVE: Dictionary = {
 		[Vector3(3.5, -7.6, 57.4), COALS, 12.0, 2.6],
 		[Vector3(-7.0, 1.0, 40.0), FIRE, 20.0, 3.0],
 		[Vector3(17.0, 1.0, 53.0), FIRE, 20.0, 3.0],
-		[Vector3(18.0, 5.0, 99.0), FIRE, 21.0, 2.2],
+		[Vector3(18.0, 5.0, 99.0), FIRE, 24.0, 4.4],
+		# As brasas dos dois lados do círculo: o chão da luta se lê até a névoa.
+		[Vector3(6.0, 0.6, 95.0), COALS, 14.0, 2.6],
+		[Vector3(30.0, 0.6, 95.0), COALS, 14.0, 2.6],
+		# As duas rampas da cidade: a que desce a oeste e a que sobe ao trono.
+		[Vector3(-11.0, -1.0, 44.0), FIRE, 15.0, 2.6],
+		[Vector3(23.0, -1.6, 50.0), FIRE, 15.0, 2.6],
+		[Vector3(13.0, 0.4, 70.0), FIRE, 12.0, 2.0],
 		[Vector3(18.0, -0.6, 107.0), COALS, 14.0, 2.4],
 		# A âncora atrás do trono, para a silhueta dela sair do escuro.
 		[Vector3(18.0, 3.4, 108.0), FIRE, 13.0, 2.4],
