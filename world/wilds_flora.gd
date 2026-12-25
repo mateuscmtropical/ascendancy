@@ -114,6 +114,8 @@ static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 
 		stand(chunk, tree["kind"], spot, tree["size"], tree["turn"], tree["stretch"])
 
+	WildsLedgeRocks.scatter(chunk, terrain)
+
 
 ## Distância fora da pegada da vila a partir da qual a espécie pode nascer no anel de mistura.
 static func clearing_start_of(kind: Kind) -> float:
