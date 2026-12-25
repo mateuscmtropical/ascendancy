@@ -39,12 +39,45 @@ func check_standing() -> void:
 		assert_almost_eq(spot.y, _cave.cave_floor.height_at(spot.x, spot.z), 0.35, str(spot))
 
 	for pen in _cave.guard_pens():
+		var middle: Vector2 = pen.area.get_center()
+
+		assert_false(is_nan(pen.floor_at(middle.x, middle.y)), "%s: the band is born" % pen.area)
+
 		for spot in pen.spots:
 			var height: float = pen.floor_at(spot.x, spot.y)
+
+			assert_false(is_nan(height), "%s has a floor" % spot)
 
 			# No terreiro o chão é o do mundo.
 			if spot.y * _cave.arena_center().z > 0.0 and not is_nan(ground_under(spot)):
 				assert_almost_eq(height, ground_under(spot), 0.3, str(spot))
+
+
+## Todo bando do lugar nasce pelo CreatureRings do jogo, inteiro: os da porta, com o meio do posto
+## fora do chão da caverna, nunca nasciam.
+func check_bands() -> void:
+	var rings: CreatureRings = CreatureRings.new()
+	var sites: Array[CreatureRings.Site] = []
+
+	rings.ground = func(_x: float, _z: float) -> float: return 0.0
+	rings.prey = _hero
+	add_child_autofree(rings)
+	rings.set_process(false)
+
+	for pen in _cave.guard_pens():
+		sites.append(rings._site_of_pen(pen))
+
+	rings.use_sites(sites)
+	rings._check_sites()
+
+	for site in sites:
+		while site.unborn > 0:
+			rings._hatch_one(site)
+
+		assert_eq(site.members.size(), site.pen.spots.size(), "band at %s" % site.pen.area)
+
+		for member in site.members:
+			assert_true(member.position.is_finite(), "band at %s" % site.pen.area)
 
 
 ## Os pilares ou pilhas do lugar quebram a postura do chefe, e voltam na luta nova.
