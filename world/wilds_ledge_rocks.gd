@@ -14,6 +14,8 @@ const CHIP_SIZE: Vector2 = Vector2(0.2, 0.6)
 const CHIP_REACH: float = 3.4
 const BUSH_CHANCE: float = 0.3
 const BUSH_SIZE: Vector2 = Vector2(0.6, 1.0)
+## Altura em que o pé assenta, na escala 1: nas menores o herói sobe, de um passo ou de um pulo.
+const ROCK_HEIGHT: float = 1.5
 ## Mais que isto num pedaço vira entulho.
 const MOST_GROUPS: int = 14
 ## Na serra quem manda são as falésias (WildsCrags).
@@ -103,6 +105,9 @@ static func _drop(
 		return false
 
 	WildsFlora.stand(chunk, kind, spot, size, turn)
+
+	if kind == WildsFlora.Kind.ROCK:
+		chunk.low_obstacles[spot] = size * ROCK_HEIGHT
 
 	return true
 
