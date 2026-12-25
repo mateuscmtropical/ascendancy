@@ -102,6 +102,8 @@ func _init(
 	if has_arches:
 		BossGround.settle()
 		ArchesGround.pour(rivers)
+		HoldfastGround.pour(rivers)
+		rivers.kept_out = HoldfastGround.room()
 
 	if floor_index == 0:
 		great_lake = WildsGreatLake.new(_ground_without_lake)
@@ -159,9 +161,12 @@ func raw_height(x: float, z: float) -> float:
 	return _with_places(x, z, ground) if has_arches else ground
 
 
-## O chão mudado pelos lugares do andar 1: os Arcos Longos, a Âncora, as aldeias dos slimes e os
-## lugares de chefe.
+## O chão mudado pelos lugares do andar 1: os Arcos Longos, a Âncora, as aldeias dos slimes,
+## Holdfast e os lugares de chefe.
 static func _with_places(x: float, z: float, ground: float) -> float:
+	if HoldfastGround.is_near(x, z):
+		return HoldfastGround.shaped(x, z, ground)
+
 	var walked: float = AlmosteadGround.shaped(x, z, ArchesGround.shaped(x, z, ground))
 
 	return BossGround.shaped(x, z, AnchorGround.shaped(x, z, walked))
@@ -322,6 +327,7 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 		or AnchorGround.is_kept(x, z, margin)
 		or (great_lake != null and WildsGreatLake.is_kept(x, z, margin))
 		or BossGround.is_kept(x, z, margin)
+		or HoldfastGround.is_kept(x, z, margin)
 		or OathRow.is_kept(x, z, margin)
 		or AlmosteadGround.is_kept(x, z, margin)
 	)

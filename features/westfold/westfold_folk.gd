@@ -95,7 +95,10 @@ func _muster(_place: WildsPlace, crew: Node3D) -> void:
 
 
 func _stand(crew: Node3D, index: int) -> void:
-	var person: Dictionary = standing[index]
+	_stand_as(crew, index, standing[index])
+
+
+func _stand_as(crew: Node3D, index: int, person: Dictionary) -> void:
 	var farmer: BeatWalker = new_farmer(person["body"], index)
 	var at: Vector2 = person["at"]
 	var way: Vector2 = person["to"] - at

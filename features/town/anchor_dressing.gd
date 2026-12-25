@@ -82,13 +82,14 @@ const GOODS: Array[Array] = [
 ]
 
 
-func _init(place: Anchorfoot) -> void:
+## Outro povoado traz as árvores e as miudezas dele (Holdfast).
+func _init(place: Node3D, trees: Array[Array] = TREES, goods: Array[Array] = GOODS) -> void:
 	name = "Dressing"
 
-	for tree in TREES:
+	for tree in trees:
 		_plant(tree, place)
 
-	for item in GOODS:
+	for item in goods:
 		var shown: Node3D = _stand(item, place, SMALL_RANGE, SMALL_MARGIN)
 
 		if BuiltPiece.is_solid(item[0]):
@@ -98,7 +99,7 @@ func _init(place: Anchorfoot) -> void:
 			add_child(body)
 
 
-func _plant(tree: Array, place: Anchorfoot) -> void:
+func _plant(tree: Array, place: Node3D) -> void:
 	var shown: Node3D = _stand(tree, place, TREE_RANGE, TREE_MARGIN)
 	var body: StaticBody3D = StaticBody3D.new()
 	var shape: CollisionShape3D = CollisionShape3D.new()
@@ -111,7 +112,7 @@ func _plant(tree: Array, place: Anchorfoot) -> void:
 	add_child(body)
 
 
-func _stand(item: Array, place: Anchorfoot, end: float, margin: float) -> Node3D:
+func _stand(item: Array, place: Node3D, end: float, margin: float) -> Node3D:
 	var shown: Node3D = _model_of(item[0])
 
 	shown.position = place.spot(item[1], item[2])
