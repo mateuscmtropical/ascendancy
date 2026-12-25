@@ -32,6 +32,6 @@ void fragment() {
 
 	glow *= smoothstep(0.0, 1.6, gap) * smoothstep(0.6, 4.0, -VERTEX.z);
 	// De longe, lá de fora, só ele aparecia no escuro da boca, como uma laje branca.
-	glow *= smoothstep(seen_from.y, seen_from.x, length(VERTEX));
+	glow *= 1.0 - smoothstep(seen_from.x, seen_from.y, length(VERTEX));
 	ALBEDO = shaft_color * glow * dust * strength;
 }
