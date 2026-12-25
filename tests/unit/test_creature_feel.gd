@@ -1,6 +1,6 @@
 extends GutTest
 ## O jeito dos bichos de luta na hora: o susto ao ver o jogador antes de correr atrás dele, o
-## golpe pesado, o ritmo que varia, o passo de lado entre golpes e o tamanho de cada um (70% a
+## ritmo que varia, o passo de lado entre golpes e o tamanho de cada um (70% a
 ## 130% da espécie).
 
 const FLAT_GROUND: float = 0.0
@@ -110,34 +110,14 @@ func test_the_world_spawns_creatures_of_varied_size_within_thirty_percent() -> v
 	assert_gt(sizes.max() - sizes.min(), 0.2, "not all the same size")
 
 
-func test_creatures_mix_a_slow_heavy_blow_into_their_attacks() -> void:
-	var goblin: Creature = _spawn(Creature.Species.GOBLIN, Vector3(40.0, 0.0, 0.0))
-	var windups: Array[float] = []
-
-	goblin.seed_random(7)
-
-	for blow in 60:
-		goblin._wind_up_blow()
-		windups.append(goblin._windup)
-
-	var heavy: int = windups.count(Creature.HEAVY_WINDUP)
-
-	assert_between(heavy, 10, 35, "about a third heavy: %d of 60" % heavy)
-	assert_true(windups.has(CreatureStats.WINDUP_BY_SPECIES[Creature.Species.GOBLIN]))
-	assert_eq(
-		Creature.HEAVY_ENERGY_SHARE,
-		1.0,
-		"slower to read, same damage: difficulty is the owner's call"
-	)
-
-
 func test_the_rhythm_between_blows_varies_within_thirty_percent() -> void:
 	var boar: Creature = _spawn(Creature.Species.BOAR, Vector3(40.0, 0.0, 0.0))
 	var base: float = CreatureStats.COOLDOWN_BY_SPECIES[Creature.Species.BOAR]
 	var gaps: Array[float] = []
 
 	for blow in 30:
-		boar._strike()
+		boar._artist._begin(&"butt")
+		boar._artist._finish()
 		gaps.append(boar._cooldown)
 
 	assert_gte(gaps.min(), base * (1.0 - Creature.COOLDOWN_SPREAD) - 0.001)
@@ -150,49 +130,19 @@ func test_the_big_slime_has_its_own_heavy_blow() -> void:
 	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3(8.0, 0.0, 0.0))
 	var light: float = CreatureStats.WINDUP_BY_SPECIES[Creature.Species.SLIME_BRUTE]
 
-	brute._body.wind_up(Creature.HEAVY_WINDUP, light / Creature.HEAVY_WINDUP)
+	brute._body.wind_up(0.8, light / 0.8, true)
 
 	assert_eq(brute._body._animation_player.current_animation, String(CreatureBody.HEAVY_CLIP))
 
 
-func test_the_plain_slime_never_fights_varied() -> void:
+func test_the_plain_slime_does_not_startle_before_it_comes() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
-	var heavies: int = 0
 
-	assert_false(slime.is_varied, "the beginner's creature fights as it always did")
-
-	for blow in 40:
-		slime._wind_up_blow()
-		heavies += int(slime._is_heavy)
-
-	assert_eq(heavies, 0)
-
-
-func test_a_creature_that_is_not_varied_fights_as_it_always_did() -> void:
-	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(8.0, 0.0, 0.0))
-	var beats: Dictionary[Vector2, bool] = {}
-
-	slime.is_varied = false
+	assert_false(slime.is_varied, "the beginner's creature: a pause lined five up into one attack")
 	await wait_physics_frames(3)
 
 	assert_eq(slime.mood(), Creature.Mood.HUNT, "no pause between seeing and chasing")
 	assert_true(slime._body.is_notice_shown(), "the ! still shows")
-
-	for blow in 30:
-		slime._wind_up_blow()
-		slime._strike()
-		beats[Vector2(slime._windup, slime._cooldown)] = true
-
-	assert_eq(
-		beats.keys(),
-		[
-			Vector2(
-				CreatureStats.WINDUP_BY_SPECIES[Creature.Species.SLIME],
-				CreatureStats.COOLDOWN_BY_SPECIES[Creature.Species.SLIME]
-			)
-		],
-		"one blow, one beat: the fights the balance locks were set on"
-	)
 
 
 func test_between_blows_a_creature_side_steps_facing_the_player() -> void:

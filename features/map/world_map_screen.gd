@@ -4,10 +4,10 @@ extends CanvasLayer
 ## onde o jogador passa (pedido do dono, 09/12 e 19/12). Referências: Valheim (a névoa abre em
 ## círculo à volta dele e a roda do mouse aproxima) e Skyrim (o nome do lugar só aparece depois de
 ## descoberto). Pausa o jogo, como o inventário. O que se viu é do ExploredMap; o desenho
-## (art/map/floor1.webp) sai de tools_src/world_map.gd e só vale para a semente padrão. Para testar
-## (o dono, 20/12: "ficar andando tudo isso é uma merda"), o botão direito leva o herói até o ponto,
-## como o .go do GM de World of Warcraft e o marcador dos menus de teste de GTA V; como o painel de
-## admin, só existe na versão de desenvolvimento.
+## (art/map/floor1.webp) sai de tools_src/paint_world_map.py e só vale para a semente padrão.
+## Para testar (o dono, 20/12: "ficar andando tudo isso é uma merda"), o botão direito leva o
+## herói até o ponto, como o .go do GM de World of Warcraft e o marcador dos menus de teste de
+## GTA V; como o painel de admin, só existe na versão de desenvolvimento.
 
 ## O botão direito escolheu ir para spot (x e z do mundo); o mapa já fechou.
 signal travel_chosen(spot: Vector2)
@@ -33,9 +33,36 @@ const HERO_COLOR: Color = Color("c8321e")
 const KEYS_TEXT: String = "Drag: move     Wheel: zoom     N / Esc: close"
 const TRAVEL_TEXT: String = "     Right click: teleport (admin)"
 const TOWN_NAME: String = "Home Town"
+## Os lugares do plano do dono têm nome de rascunho (FloorLayout); estes são os que o jogo mostra.
+const SHOWN_NAMES: Dictionary[String, String] = {
+	"Big city": "Glasshaven",
+	"Medium city": "Spirewick",
+	"West village": "Westfold",
+	"East village": "Eastwater",
+	"North post": "North Watch",
+	"Middle post": "Middle Watch",
+	"East post": "East Watch",
+}
+const ANCHOR_NAME: String = "Anchorfoot"
+const HOLDFAST_NAME: String = "Holdfast"
+## O mapa já traz o desenho do lugar: o nome fica debaixo dele, a tantos metros do meio
+## (tools_src/paint_world_map.py), e a tantos pontos da tela quando o desenho é pequeno.
+const NAME_DROPS: Dictionary[String, float] = {
+	"Glasshaven": 215.0,
+	"Spirewick": 140.0,
+	TOWN_NAME: 92.0,
+	LAKE_NAME: 140.0,
+	ANCHOR_NAME: 75.0,
+	HOLDFAST_NAME: 90.0,
+}
+const NAME_DROP: float = 34.0
+const NAME_GAP: float = 24.0
+## A praça do povoado, à frente do portão da muralha.
+const ANCHOR_FRONT: float = 60.0
 const LAKE_NAME: String = "Great Lake"
 const BARROW_NAME: String = "Old Barrow"
 const BARROW_COLOR: Color = Color("e0902c")
+const CROSS_COLOR: Color = Color("c8321f")
 ## Um lugar conta como descoberto quando o meio dele já clareou mais que isto.
 const FOUND_SHARE: float = 0.5
 ## A ponta de flecha do herói, virada para cima (norte).
@@ -162,7 +189,17 @@ static func _places_of(layout: FloorLayout) -> Array[Dictionary]:
 	var found: Array[Dictionary] = [{"name": TOWN_NAME, "spot": Vector2.ZERO}]
 
 	for entry: Dictionary in layout.towns + layout.posts + layout.bandit_camps:
-		found.append({"name": entry["name"], "spot": FloorLayout.spot_of(entry)})
+		found.append(
+			{
+				"name": SHOWN_NAMES.get(entry["name"], entry["name"]),
+				"spot": FloorLayout.spot_of(entry)
+			}
+		)
+
+	found.append(
+		{"name": ANCHOR_NAME, "spot": AnchorGround.GATE - AnchorGround.UPHILL * ANCHOR_FRONT}
+	)
+	found.append({"name": HOLDFAST_NAME, "spot": HoldfastGround.TREE})
 
 	if not layout.lake.is_empty():
 		found.append({"name": LAKE_NAME, "spot": FloorLayout.spot_of(layout.lake)})
@@ -224,16 +261,17 @@ func _draw_marks() -> void:
 	if barrow_spot.is_valid():
 		_draw_barrow(scale)
 
+	if ForemanDig.is_marked():
+		_draw_cross(ForemanSpot.SPOT, scale)
+
 	_draw_hero(scale)
 	_draw_keys(scale)
 
 
 func _draw_place(place: Dictionary, scale: float) -> void:
-	var spot: Vector2 = screen_at(place["spot"])
+	var drop: float = NAME_DROPS.get(place["name"], NAME_DROP) / _meters_per_pixel()
 
-	_marks.draw_circle(spot, 8.0 * scale, HALO, true, -1.0, true)
-	_marks.draw_circle(spot, 5.0 * scale, INK, true, -1.0, true)
-	_write(place["name"], spot + Vector2(0.0, -16.0 * scale), scale)
+	_write(place["name"], screen_at(place["spot"]) + Vector2(0.0, drop + NAME_GAP * scale), scale)
 
 
 ## Ela muda de lugar: a marca é maior que a dos lugares e tem cor própria.
@@ -243,6 +281,27 @@ func _draw_barrow(scale: float) -> void:
 	_marks.draw_circle(spot, 12.0 * scale, HALO, true, -1.0, true)
 	_marks.draw_circle(spot, 9.0 * scale, BARROW_COLOR, true, -1.0, true)
 	_write(BARROW_NAME, spot + Vector2(0.0, -20.0 * scale), scale)
+
+
+## O X do mapa do Capataz (ForemanDig), riscado à mão: aparece mesmo onde o herói não esteve.
+func _draw_cross(place: Vector3, scale: float) -> void:
+	var spot: Vector2 = screen_at(_flat(place))
+
+	for look: Array in [[HALO, 8.0], [CROSS_COLOR, 4.5]]:
+		_marks.draw_line(
+			spot + Vector2(-11.0, -10.0) * scale,
+			spot + Vector2(10.0, 11.0) * scale,
+			look[0],
+			look[1] * scale,
+			true
+		)
+		_marks.draw_line(
+			spot + Vector2(10.0, -12.0) * scale,
+			spot + Vector2(-10.0, 10.0) * scale,
+			look[0],
+			look[1] * scale,
+			true
+		)
 
 
 func _draw_hero(scale: float) -> void:

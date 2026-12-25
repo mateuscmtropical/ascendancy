@@ -153,7 +153,14 @@ func test_giving_up_it_goes_back_to_its_very_spot_and_freezes_again() -> void:
 
 	await wait_physics_frames(2)
 	model = armor._body._model as LivingArmorModel
-	_step(armor, 1.5)
+
+	# O golpe com que ela abre é sorteado, e uns quase não andam.
+	for tick in 5:
+		_step(armor, 1.0)
+
+		if armor.global_position.distance_to(home) > 0.3:
+			break
+
 	await wait_process_frames(2)
 	assert_true(model.is_awake())
 	assert_gt(armor.global_position.distance_to(home), 0.3, "it came for the hero")
