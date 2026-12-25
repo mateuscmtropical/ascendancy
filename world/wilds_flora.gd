@@ -109,6 +109,11 @@ static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	for kind: Kind in rules():
 		planter.scatter_kind(kind)
 
+	for tree: Dictionary in WildsPondTrees.in_chunk(terrain, chunk.coords):
+		var spot: Vector2 = tree["world"] - chunk_area.position
+
+		stand(chunk, tree["kind"], spot, tree["size"], tree["turn"], tree["stretch"])
+
 
 ## Distância fora da pegada da vila a partir da qual a espécie pode nascer no anel de mistura.
 static func clearing_start_of(kind: Kind) -> float:
@@ -166,14 +171,18 @@ func scatter_kind(kind: Kind) -> void:
 
 ## Planta posta a dedo (rua, quintal, largo): mesmo modelo, tronco, fruta e detalhe por distância
 ## das sorteadas. spot: x e z no pedaço; size: a escala dela.
-static func stand(chunk: WildsChunk, kind: Kind, spot: Vector2, size: float, turn: float) -> void:
+static func stand(
+	chunk: WildsChunk, kind: Kind, spot: Vector2, size: float, turn: float, stretch: float = 1.0
+) -> void:
 	var rule: WildsFloraRule = rules()[kind]
 	var world: Vector2 = spot + chunk.area().position
 	var foot: float = chunk.height_at(world.x, world.y) - rule.sink * size
 	var buffer: PackedFloat32Array = PackedFloat32Array()
 	var planter: WildsFlora = WildsFlora.new(chunk, null)
 
-	append_transform(buffer, Vector3(spot.x, foot, spot.y), turn, Vector3.ONE * size)
+	append_transform(
+		buffer, Vector3(spot.x, foot, spot.y), turn, Vector3(size, size * stretch, size)
+	)
 	planter._store_plants(kind, buffer, rule.cells)
 
 	if rule.trunk_radius > 0.0:

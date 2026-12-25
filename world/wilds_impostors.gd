@@ -163,7 +163,7 @@ static func metrics_snapshot() -> Dictionary[WildsFlora.Kind, Vector2]:
 	return _cached_metrics.duplicate()
 
 
-## Lista estruturada das árvores impostoras num pedaço (para testes e inspeção).
+## Lista estruturada das árvores impostoras num pedaço (1 em cada stride).
 static func trees_in_chunk(
 	terrain: WildsTerrain, coords: Vector2i, stride: int = 1
 ) -> Array[Dictionary]:
@@ -182,6 +182,9 @@ static func trees_in_chunk(
 
 		_sample_kind_into_list(terrain, coords, kind, rule, stride, trees)
 
+	for tree: Dictionary in WildsPondTrees.in_chunk(terrain, coords):
+		trees.append(_seated(terrain, tree))
+
 	return trees
 
 
@@ -194,25 +197,10 @@ static func append_chunk_instances(
 	ring: int,
 	metrics: Dictionary[WildsFlora.Kind, Vector2]
 ) -> void:
-	var corner: Vector2 = Vector2(coords) * WildsChunk.SIZE
-	var chunk_area: Rect2 = Rect2(corner, Vector2.ONE * WildsChunk.SIZE)
 	var stride: int = stride_for_ring(ring)
 	var scale_boost: float = scale_boost_for_ring(ring)
-	var flora_rules: Dictionary[WildsFlora.Kind, WildsFloraRule]
-	var trees: Array[Dictionary]
 
-	if terrain.clearing != null and terrain.clearing.is_area_without_flora(chunk_area):
-		return
-
-	flora_rules = WildsFlora.rules()
-	trees = []
-
-	for kind: WildsFlora.Kind in TREE_KINDS:
-		var rule: WildsFloraRule = flora_rules[kind]
-
-		_sample_kind_into_list(terrain, coords, kind, rule, stride, trees)
-
-	for tree: Dictionary in trees:
+	for tree: Dictionary in trees_in_chunk(terrain, coords, stride):
 		_append_tree_instance(buffer, tree, tile_origin, scale_boost, metrics)
 
 
@@ -229,8 +217,6 @@ static func _sample_kind_into_list(
 	var draws: int
 	var corner: Vector2 = Vector2(coords) * WildsChunk.SIZE
 	var clearing_start: float = WildsFlora.clearing_start_of(kind)
-	var road_margin: float = WildsFlora.ROAD_MARGIN_TALL + rule.trunk_radius
-	var slot: int = SLOT_BY_KIND[kind]
 
 	generator.seed = WildsSeed.kind_seed(
 		terrain.world_seed, terrain.floor_index, coords, WildsSeed.Layer.FLORA, kind
@@ -249,21 +235,25 @@ static func _sample_kind_into_list(
 		if stride > 1 and draw % stride != 0:
 			continue
 
-		ground_y = _ground_height_if_valid(
-			terrain, candidate["world"], rule, clearing_start, road_margin
-		)
+		ground_y = ground_height_if_valid(terrain, candidate["world"], kind)
 
 		if is_nan(ground_y):
 			continue
 
 		candidate["ground_y"] = ground_y
-		candidate["horizon_y"] = horizon_surface_height(
-			terrain, candidate["world"].x, candidate["world"].y
-		)
 		candidate["kind"] = kind
-		candidate["slot"] = slot
-		candidate["sink"] = rule.sink
-		trees.append(candidate)
+		trees.append(_seated(terrain, candidate))
+
+
+## Completa a árvore com o que a placa pede: a altura do horizonte ali, a célula e o afundamento.
+static func _seated(terrain: WildsTerrain, tree: Dictionary) -> Dictionary:
+	var kind: WildsFlora.Kind = tree["kind"]
+
+	tree["horizon_y"] = horizon_surface_height(terrain, tree["world"].x, tree["world"].y)
+	tree["slot"] = SLOT_BY_KIND[kind]
+	tree["sink"] = WildsFlora.rules()[kind].sink
+
+	return tree
 
 
 ## Consome exatamente a mesma sequência de aleatórios de WildsFlora._try_plant + _plant.
@@ -305,13 +295,13 @@ static func _draw_tree_candidate(
 	}
 
 
-static func _ground_height_if_valid(
-	terrain: WildsTerrain,
-	world: Vector2,
-	rule: WildsFloraRule,
-	clearing_start: float,
-	road_margin: float
+## A altura do chão ali, ou NAN onde a espécie não se planta (clareira, estrada, água, ladeira).
+static func ground_height_if_valid(
+	terrain: WildsTerrain, world: Vector2, kind: WildsFlora.Kind
 ) -> float:
+	var rule: WildsFloraRule = WildsFlora.rules()[kind]
+	var clearing_start: float = WildsFlora.clearing_start_of(kind)
+	var road_margin: float = WildsFlora.ROAD_MARGIN_TALL + rule.trunk_radius
 	var water: float
 	var ground_height: float
 	var flatness: float
