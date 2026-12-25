@@ -37,6 +37,14 @@ const SOURCE_BY_SPECIES: Dictionary[Creature.Species, Source] = {
 	Creature.Species.PIG: Source.MOB,
 	Creature.Species.ZEBRA: Source.MOB,
 	Creature.Species.LIVING_ARMOR: Source.THIEF,
+	Creature.Species.THRESHER: Source.THIEF,
+	Creature.Species.LINKMITE: Source.MOB,
+	Creature.Species.SHELLTICK: Source.MOB,
+	Creature.Species.LOCKJAW: Source.THIEF,
+	Creature.Species.GLOAMWING: Source.MOB,
+	Creature.Species.BRINEBELL: Source.MOB,
+	Creature.Species.DELVEMAW: Source.MOB,
+	Creature.Species.BANDIT_CHIEF: Source.THIEF,
 }
 ## Chance de cair uma peça a cada morte e o peso de cada número de estrelas (1 a 5). Sem "kinds",
 ## cai qualquer roupa do catálogo; o chefe deixa a peça própria dele (ainda não há chefe no andar 1:
@@ -85,9 +93,9 @@ static func wearable_kinds() -> Array[StringName]:
 	)
 
 
-## O tipo da peça (o próprio id, se não foi sorteada).
+## O tipo da peça (o próprio id, se não foi sorteada nem reforçada).
 static func kind_of(item: StringName) -> StringName:
-	return StringName(String(item).get_slice(SEPARATOR, 0))
+	return StringName(String(Temper.plain(item)).get_slice(SEPARATOR, 0))
 
 
 ## O cartão do item: o do catálogo, ou o da peça sorteada montado sobre o do tipo (vazio se não
@@ -106,7 +114,9 @@ static func info_of(item: StringName) -> Dictionary:
 		return BossPrizes.ITEMS[item]
 
 	if not _info_by_item.has(item):
-		_info_by_item[item] = _rolled_info(item)
+		_info_by_item[item] = (
+			Temper.info_of(item) if Temper.level_of(item) > 0 else _rolled_info(item)
+		)
 
 	return _info_by_item[item]
 

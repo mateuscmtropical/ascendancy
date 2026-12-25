@@ -131,6 +131,9 @@ var unspent_points: int = 0
 var attributes: HeroAttributes = HeroAttributes.new()
 var xp: float = 0.0
 
+## O escudo e a rolada na hora certa.
+var timely: TimelyDefence = TimelyDefence.new()
+
 var _spawn: Transform3D
 ## Where the game began (the first town's square); _spawn moves to the last safe town walked into.
 var _start: Transform3D
@@ -161,6 +164,9 @@ func _ready() -> void:
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	add_to_group(XP_GROUP)
 	leveled_up.connect(_grant_level_coins)
+	timely.name = &"TimelyDefence"
+	timely.combat = self
+	add_child(timely)
 	_defeat.name = &"DefeatScreen"
 	add_child(_defeat)
 
@@ -337,10 +343,20 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var level_scale: float = HeroLevel.blow_scale(author)
 	var damage: float = Vitals.damage_from_energy(energy) * level_scale
 
-	if _is_out or author == player or damage <= 0.0 or dodge.is_invulnerable():
+	if _is_out or author == player or damage <= 0.0:
+		return
+
+	if dodge.is_invulnerable():
+		timely.slip(author)
+
 		return
 
 	if is_in_town:
+		return
+
+	if timely.faces(-impact.direction) and timely.deflects(author, impact):
+		feel_fight(author)
+
 		return
 
 	var through_shield: float = _through_shield(damage, -impact.direction, level_scale)
@@ -369,14 +385,9 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 ## e a origem cai atrás das costas. A stamina paga o golpe sem level_scale: a barra dela quase não
 ## cresce com o nível, e o chefe cansaria o escudo em dois golpes.
 func _through_shield(damage: float, toward_attacker: Vector3, level_scale: float) -> float:
-	var flat_toward: Vector3 = Vector3(toward_attacker.x, 0.0, toward_attacker.z).normalized()
-	var facing: Vector3 = model.global_basis.z
-	var is_facing: bool = (
-		flat_toward.dot(Vector3(facing.x, 0.0, facing.z).normalized()) >= SHIELD_COSINE
-	)
 	var held: float = damage * SHIELD_CUT
 
-	if not fighter.is_blocking() or not is_facing:
+	if not timely.faces(toward_attacker):
 		return damage
 
 	if not vitals.spend(Vitals.Pool.STAMINA, held / level_scale * SHIELD_STAMINA_SHARE):
@@ -400,7 +411,7 @@ func _fall() -> void:
 	var pitch_before: float = minf(camera.pitch(), 0.0)
 	var yaw_before: float = camera.rotation.y
 
-	KarmaCrystal.credit_kill(_last_striker)
+	KarmaCrystal.credit_kill(_last_striker if is_instance_valid(_last_striker) else null)
 	_stain = CoinStain.drop_at_fall(player, _stain)
 	_is_out = true
 	player.is_input_enabled = false

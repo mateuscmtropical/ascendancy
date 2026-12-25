@@ -58,7 +58,9 @@ const BLOCK_SPEED_SCALE: float = 1.0
 ## com arma comum o passo não muda.
 const SLASH_WALK_SPEED_SCALE: float = 0.55
 ## the weapons that hang in a scabbard (WeaponMounts.scabbard)
-const SCABBARD_WEAPONS: Array[String] = ["espada_curta", "espada_longa", "adaga"]
+const SCABBARD_WEAPONS: Array[String] = [
+	"espada_curta", "espada_longa", "adaga", "espada_do_brejo", "espada_do_capitao"
+]
 
 ## E + clique trocou a pegada: o E que soltar depois não abre a mochila (InventoryScreen zera).
 static var grip_combo_used: bool = false
@@ -141,7 +143,8 @@ func _start_switch(clip: StringName, should_arm: bool, grab_seconds: float) -> v
 	_fighter.set_blocking(false)
 	_attack_after_draw = &""
 	_switching_to_armed = should_arm
-	_switch.start(_model, clip, grab_seconds)
+	grab_seconds = BackPoses.grab_seconds(clip, _gear, grab_seconds)
+	_switch.start(_model, BackPoses.gesture(clip, _gear, _model.skeleton()), grab_seconds)
 
 
 ## No meio de sacar ou guardar: golpe e escudo esperam.

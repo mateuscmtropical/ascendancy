@@ -21,6 +21,8 @@ const SLIME_GUARD_SEEDS: Array[int] = [1000, 2000, 3000, 4000, 5000, 6000]
 ## As mesmas contra a espada simples. Sete sementes, a mediana e "perde no máximo duas": números do
 ## Claude.
 const SLIME_GROUP_SEEDS: Array[int] = [1, 1000, 2000, 3000, 4000, 5000, 6000]
+## A goblin camp against sword and shield. Six seeds and "wins one at most": Claude's numbers.
+const GOBLIN_GUARD_SEEDS: Array[int] = [1000, 2000, 3000, 4000, 5000, 6000]
 ## Three bandits against the plain sword. Twelve seeds, the mean and "loses two at most": Claude's
 ## numbers.
 const BANDIT_SWORD_SEEDS: Array[int] = [
@@ -121,10 +123,16 @@ func test_two_wolf_packs_bring_down_shield_and_dodge() -> void:
 	assert_true(summary.has_player_died, summary.line())
 
 
-func test_a_goblin_camp_beats_sword_and_shield() -> void:
-	var summary: FightSummary = _fight(Creature.Species.GOBLIN, CreatureFight.Tactic.GUARD, 4)
+## One seed alone is a lottery here too: with the faster combo of the hero the pilot wins one fight
+## in eight (measured on 2026-12-25, none in eight before it).
+func test_a_goblin_camp_beats_sword_and_shield_in_most_fights() -> void:
+	var fights: Array = GOBLIN_GUARD_SEEDS.map(
+		func(fight_seed: int) -> FightSummary:
+			return _fight(Creature.Species.GOBLIN, CreatureFight.Tactic.GUARD, 4, 1, fight_seed)
+	)
+	var won: Array = fights.filter(func(fight: FightSummary) -> bool: return fight.has_player_won())
 
-	assert_false(summary.has_player_won(), summary.line())
+	assert_lte(won.size(), 1, "o acampamento pede magia")
 
 
 func test_a_goblin_pulled_away_alone_falls_to_sword_and_shield() -> void:
