@@ -158,6 +158,11 @@ func is_held() -> bool:
 	return _is_held
 
 
+## This leg against the hero's, in the skeleton's own measure.
+func own_size() -> float:
+	return _own_size
+
+
 func is_stepping(side: int) -> bool:
 	return _step[side] < 1.0
 

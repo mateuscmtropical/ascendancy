@@ -56,3 +56,31 @@ func test_the_standing_body_breathes_over_planted_feet() -> void:
 	assert_true(feet.breath.is_resting)
 	assert_gt(heights.max() - heights.min(), 0.005, "the chest heaves")
 	assert_lt(stands[0].distance_to(stands[-1]), 0.02, "the foot stays")
+
+
+func test_an_armed_body_gathers_and_a_dead_one_stops() -> void:
+	var skeleton: Skeleton3D = Skeleton3D.new()
+	var breath: BattleBreath = BattleBreath.new()
+	var sunk: float
+
+	for bone: String in ["hips", "spine", "chest", "neck"]:
+		skeleton.add_bone(bone)
+		skeleton.set_bone_parent(skeleton.find_bone(bone), skeleton.get_bone_count() - 2)
+
+	add_child_autofree(skeleton)
+	skeleton.add_child(breath)
+	breath.effort = 0.0
+
+	for step in 60:
+		skeleton.reset_bone_poses()
+		breath.keep(0.06, 1.0)
+		breath._process_modification_with_delta(STEP_SECONDS)
+
+	sunk = skeleton.get_bone_pose_position(0).y
+
+	assert_lt(sunk, -BattleBreath.GATHER_SINK * 0.9)
+
+	for step in 60:
+		breath._process_modification_with_delta(STEP_SECONDS)
+
+	assert_false(breath.active, "no one told it to go on")

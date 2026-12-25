@@ -18,6 +18,12 @@ const MOVED_AWAY: float = 1.0
 ## Andando mais devagar que isto (m/s), ou a menos disto (rad) da frente dele, o quadril não vira.
 const MIN_SPEED: float = 0.3
 const AHEAD: float = 0.35
+## O corpo respira parado e se junta na pose armada até isto (s) antes do acerto: o quadril já voltou
+## quando os pés saem para a posição do golpe (ARRIVAL_SECONDS). O aviso dele dura um pouco mais que
+## um passo de física, então morto ele para.
+const LET_GO_SECONDS: float = 0.24
+const BREATH_KEPT: float = 0.06
+const EFFORT: float = 0.55
 
 var _creature: Creature
 var _feet: Footwork
@@ -25,6 +31,7 @@ var _last_position: Vector3
 var _velocity: Vector3 = Vector3.ZERO
 var _is_arriving: bool = false
 var _stride: StrideTurn = null
+var _breath: BattleBreath = null
 var _last_walked: Vector3
 var _pace: Vector3 = Vector3.ZERO
 
@@ -49,6 +56,12 @@ func _init(creature: Creature) -> void:
 	_stride.name = "StrideTurn"
 	skeletons[0].add_child(_stride)
 	skeletons[0].move_child(_stride, 0)
+	_breath = BattleBreath.new()
+	_breath.name = "BattleBreath"
+	_breath.effort = EFFORT
+	_breath.size = _feet.own_size()
+	skeletons[0].add_child(_breath)
+	skeletons[0].move_child(_breath, 0)
 	_last_walked = creature.global_position
 
 
@@ -85,6 +98,9 @@ func follow(delta: float, to_strike: float) -> void:
 	else:
 		_feet.hold()
 
+		if to_strike > LET_GO_SECONDS and is_finite(to_strike):
+			_breath.keep(BREATH_KEPT, 1.0)
+
 	if to_strike < ARRIVAL_SECONDS and not _is_arriving:
 		_feet.arrive(to_strike)
 
@@ -107,6 +123,9 @@ func walk(delta: float, ground_speed: float) -> float:
 
 	if ground_speed > MIN_SPEED and _pace.length() > MIN_SPEED and not _feet.is_held():
 		way = StrideTurn.angle_from(_creature.global_basis.z, _pace)
+
+	if ground_speed < MIN_SPEED and not _feet.is_held():
+		_breath.keep(BREATH_KEPT, 0.0)
 
 	_stride.travel(way if absf(way) > AHEAD else 0.0)
 
