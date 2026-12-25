@@ -85,6 +85,15 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.TWIN_RUNNING_THRUST: 11.0 / 30.0,
 	Move.TWIN_ROLL_CUT: 8.0 / 30.0,
 	Move.TWIN_ROLL_THRUST: 11.0 / 30.0,
+	# STRIKE_FRAMES, CHAIN_FRAMES and the clip lengths of tools_src/sword_links.py.
+	Move.BACKHAND_FALL: 8.0 / 30.0,
+	Move.LOW_SWEEP: 9.0 / 30.0,
+	Move.TURNING_CUT: 13.0 / 30.0,
+	Move.DRIVING_THRUST: 11.0 / 30.0,
+	Move.SNAP_DOWN: 6.5 / 30.0,
+	Move.SNAP_UP: 6.0 / 30.0,
+	Move.ROUND_CUT: 10.0 / 30.0,
+	Move.FALLING_BACKHAND: 11.0 / 30.0,
 }
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.36,
@@ -158,6 +167,15 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.TWIN_RUNNING_THRUST: 23.0 / 30.0,
 	Move.TWIN_ROLL_CUT: 19.0 / 30.0,
 	Move.TWIN_ROLL_THRUST: 23.0 / 30.0,
+	# STRIKE_FRAMES, CHAIN_FRAMES and the clip lengths of tools_src/sword_links.py.
+	Move.BACKHAND_FALL: 18.0 / 30.0,
+	Move.LOW_SWEEP: 20.0 / 30.0,
+	Move.TURNING_CUT: 24.0 / 30.0,
+	Move.DRIVING_THRUST: 25.0 / 30.0,
+	Move.SNAP_DOWN: 12.0 / 30.0,
+	Move.SNAP_UP: 12.0 / 30.0,
+	Move.ROUND_CUT: 21.0 / 30.0,
+	Move.FALLING_BACKHAND: 26.0 / 30.0,
 }
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.87,
@@ -227,4 +245,13 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.TWIN_RUNNING_THRUST: 36.0 / 30.0,
 	Move.TWIN_ROLL_CUT: 30.0 / 30.0,
 	Move.TWIN_ROLL_THRUST: 36.0 / 30.0,
+	# STRIKE_FRAMES, CHAIN_FRAMES and the clip lengths of tools_src/sword_links.py.
+	Move.BACKHAND_FALL: 27.0 / 30.0,
+	Move.LOW_SWEEP: 31.0 / 30.0,
+	Move.TURNING_CUT: 34.0 / 30.0,
+	Move.DRIVING_THRUST: 36.0 / 30.0,
+	Move.SNAP_DOWN: 22.0 / 30.0,
+	Move.SNAP_UP: 22.0 / 30.0,
+	Move.ROUND_CUT: 32.0 / 30.0,
+	Move.FALLING_BACKHAND: 37.0 / 30.0,
 }

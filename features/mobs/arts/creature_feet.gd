@@ -15,7 +15,8 @@ const HASTE: float = 0.75
 const LIFT: float = 0.6
 ## Andou mais que isto (m) num quadro: foi posto em outro lugar, e os pés recomeçam lá.
 const MOVED_AWAY: float = 1.0
-## Andando mais devagar que isto (m/s), ou a menos disto (rad) da frente dele, o quadril não vira.
+## Abaixo disto (m/s) o corpo está parado (RootedStance, no golpe); assim, ou a menos disto (rad)
+## da frente dele, o quadril não vira.
 const MIN_SPEED: float = 0.3
 const AHEAD: float = 0.35
 ## O corpo respira parado e se junta na pose armada até isto (s) antes do acerto: o quadril já
@@ -101,6 +102,10 @@ func follow(delta: float, to_strike: float) -> void:
 	_last_position = _creature.global_position
 	_feet.velocity = Vector3(_velocity.x, 0.0, _velocity.z)
 	_feet.is_spinning = absf(lift.rotation.y) > 0.0
+	_feet.rooted.is_on = (
+		is_finite(to_strike) and _feet.velocity.length() < MIN_SPEED and not _feet.is_spinning
+	)
+	_feet.rooted.is_striking = _feet.rooted.is_on and to_strike < ARRIVAL_SECONDS
 
 	if lift.position.y > AIRBORNE:
 		_feet.release()

@@ -25,13 +25,17 @@ extends RefCounted
 const FRAMES_PER_SECOND: float = 30.0
 const GROUND: String = "@"
 const FULL_REACH: float = 0.995
+const NECK_SHARE: float = 0.4
+const SHIELD_LIFTS: int = 6
 const ACROSS: Vector3 = Vector3(-1.0, 0.0, 0.0)
 const UPRIGHT: Vector3 = Vector3(0.0, 1.0, 0.0)
 
 ## Um esqueleto de bicho: legs, [coxa, canela, pé, para onde o joelho dobra]; e, de quem segura
 ## arma, weapon: [braço, antebraço, mão, para onde o cotovelo dobra], grip e blade (onde ela é
 ## segura e para onde aponta em repouso), edge (o eixo da cabeça dela), left: [braço, antebraço,
-## ponta da mão em repouso, cotovelo].
+## ponta da mão em repouso, cotovelo]; head_free, quantos graus a cabeça vira contra o peito, com o
+## pescoço levando parte disso (além daí a pele estica); shield, [centro, frente, raio] do escudo
+## na mão esquerda: a mão sobe o que faltar para ele não entrar no chão.
 const GOBLIN: Dictionary = {
 	"legs":
 	[
@@ -43,6 +47,8 @@ const GOBLIN: Dictionary = {
 	"blade": Vector3(0.369, 0.316, 0.874),
 	"edge": Vector3(-0.123, 0.949, -0.291),
 	"left": ["arm.L", "forearm.L", Vector3(0.185, 0.61, 0.4), Vector3(0.8, -0.6, -0.4)],
+	"head_free": 55.0,
+	"shield": [Vector3(0.2, 0.64, 0.39), Vector3(0.411, 0.0, 0.911), 0.33],
 }
 const WOLF: Dictionary = {
 	"legs":
@@ -74,16 +80,22 @@ var _rig: Dictionary
 var _rest: Array[Transform3D] = []
 var _posed: Array[Transform3D] = []
 var _track_path: String
+var _bulk: float = 1.0
 
 
-## Põe os clipes na biblioteca do player do modelo.
+## Põe os clipes na biblioteca do player do modelo; bulk, quantas vezes o peito dele é maior.
 static func add_to(
-	player: AnimationPlayer, skeleton: Skeleton3D, rig: Dictionary, clips: Dictionary
+	player: AnimationPlayer,
+	skeleton: Skeleton3D,
+	rig: Dictionary,
+	clips: Dictionary,
+	bulk: float = 1.0
 ) -> void:
 	var maker: PoseClips = PoseClips.new()
 	var library: AnimationLibrary = player.get_animation_library(&"")
 
 	maker._study(skeleton, rig)
+	maker._bulk = bulk
 	maker._track_path = String(player.get_node(player.root_node).get_path_to(skeleton))
 
 	for clip: StringName in clips:
@@ -300,12 +312,32 @@ func _pose_bone(bone: int, pose: Dictionary) -> void:
 			+ pose.get("root_at", Vector3.ZERO)
 		)
 
-	if pose.has(GROUND + called):
+	if called == "neck" and pose.has("@head") and _rig.has("head_free"):
+		carried.basis = (
+			_moved(above)
+			* Basis(Quaternion.IDENTITY.slerp(_head_turn(pose, above), NECK_SHARE))
+			* _rest[bone].basis
+		)
+	elif called == "head" and pose.has("@head") and _rig.has("head_free"):
+		var chest: int = _skeleton.get_bone_parent(above)
+
+		carried.basis = _moved(chest) * Basis(_head_turn(pose, chest)) * _rest[bone].basis
+	elif pose.has(GROUND + called):
 		carried.basis = _turn(pose, GROUND + called) * _rest[bone].basis
 	elif above >= 0:
 		carried.basis = (_moved(above) * _turn(pose, called) * _rest[bone].basis)
 
 	_posed[bone] = carried
+
+
+## O giro da cabeça contra o peito, sem passar do que o pescoço aguenta.
+func _head_turn(pose: Dictionary, chest: int) -> Quaternion:
+	var turn: Quaternion = (
+		(_moved(chest).inverse() * _turn(pose, "@head")).get_rotation_quaternion()
+	)
+	var most: float = deg_to_rad(_rig["head_free"])
+
+	return Quaternion.IDENTITY.slerp(turn, minf(most / maxf(turn.get_angle(), 0.001), 1.0))
 
 
 ## O giro do osso desde o repouso.
@@ -355,15 +387,39 @@ func _wield(pose: Dictionary) -> void:
 
 func _reach_left(goal: Vector3, follow: Basis) -> void:
 	var arm: Array = _rig["left"]
+	var upper: int = _skeleton.find_bone(arm[0])
+	var lower: int = _skeleton.find_bone(arm[1])
 
-	_reach(
-		_skeleton.find_bone(arm[0]),
-		_skeleton.find_bone(arm[1]),
-		-1,
-		arm[2],
-		goal,
-		follow * (arm[3] as Vector3)
-	)
+	for attempt in SHIELD_LIFTS:
+		var sunk: float
+
+		_reach(upper, lower, -1, arm[2], goal, follow * (arm[3] as Vector3))
+		sunk = _sunk_shield(lower)
+
+		if sunk <= 0.0:
+			break
+
+		goal.y += sunk
+
+
+## Quanto a borda de baixo do escudo passa do chão, com o braço como está.
+func _sunk_shield(forearm: int) -> float:
+	var shield: Array = _rig.get("shield", [])
+	var held: Transform3D
+	var way: Vector3
+	var chest: float
+	var lowest: float
+
+	if shield.is_empty():
+		return 0.0
+
+	held = _posed[forearm] * _rest[forearm].affine_inverse()
+	way = (held.basis * (shield[1] as Vector3)).normalized()
+
+	chest = _posed[_skeleton.find_bone("chest")].origin.y
+	lowest = (held * (shield[0] as Vector3)).y - (shield[2] as float) * sqrt(1.0 - way.y * way.y)
+
+	return -(chest + (lowest - chest) * _bulk) / _bulk
 
 
 static func _frame(way: Vector3, edge: Vector3) -> Basis:

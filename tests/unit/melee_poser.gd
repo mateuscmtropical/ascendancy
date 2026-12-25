@@ -5,6 +5,7 @@ extends Node3D
 
 const MELEE_LIBRARY: AnimationLibrary = preload("res://art/animations/melee.glb")
 const GREAT_LIBRARY: AnimationLibrary = preload("res://art/animations/greatsword.glb")
+const LINKS_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_links.glb")
 const UAL1_LIBRARY: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const SAMPLE_SECONDS: float = 1.0 / 60.0
@@ -23,8 +24,16 @@ func _init() -> void:
 	_player.root_node = NodePath("../Body")
 	_player.add_animation_library(&"melee", MELEE_LIBRARY)
 	_player.add_animation_library(&"great", GREAT_LIBRARY)
+	_player.add_animation_library(&"links", LINKS_LIBRARY)
 	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
+
+
+## The clip out of its own library ("links/Low_Sweep"), for who reads its tracks.
+static func animation_of(clip: StringName) -> Animation:
+	var library: AnimationLibrary = LINKS_LIBRARY if clip.begins_with("links/") else MELEE_LIBRARY
+
+	return library.get_animation(clip.get_slice("/", 1))
 
 
 func has_clip(clip: StringName) -> bool:
