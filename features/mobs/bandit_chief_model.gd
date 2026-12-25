@@ -28,4 +28,5 @@ func _ready() -> void:
 	super()
 
 	for piece in PIECES:
+		keep_scene(PlayerOutfit.WORN_PATH % [piece, "male"])
 		PlayerOutfit.put_on(piece, _body.get_node(CharacterModel.SKELETON_PATH), "male").layers = 1
