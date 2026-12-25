@@ -64,6 +64,8 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.GLOAMWING: Color(0.35, 0.95, 0.85),
 	Creature.Species.BANDIT_CHIEF: Color(0.32, 0.12, 0.12),
 }
+## Quanto da cor da espécie acende no fim de quem é pintado por vértice (CreatureVanish).
+const PAINTED_GLOW: float = 0.5
 const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
 const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.BOAR: "Boar",
@@ -317,6 +319,10 @@ static func start_vanish(
 	var effect: CreatureVanish = CreatureVanish.new()
 
 	effect.is_burned = burned
+
+	if body is CreatureBody:
+		effect.painted_glow = COLOR_BY_SPECIES[(body as CreatureBody)._species] * PAINTED_GLOW
+
 	body.add_child(effect)
 	effect.play(body, meshes, player, top, done)
 

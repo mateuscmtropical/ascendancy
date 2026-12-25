@@ -115,6 +115,16 @@ func test_it_falls_when_it_dies() -> void:
 	assert_lt(model._body.position.y, 0.4)
 
 
+func test_its_end_glows_in_its_own_colour_not_in_white() -> void:
+	var moth: Creature = _spawn(Vector3(0.0, 0.0, 2.0), 5)
+	var effect: CreatureVanish = moth._body.vanish(func() -> void: pass)
+
+	assert_gt(effect.materials().size(), 0)
+
+	for look in effect.materials():
+		assert_lt(look.emission.r, 0.4)
+
+
 func _spawn(spot: Vector3, seed_value: int) -> Creature:
 	var moth: Creature = Creature.new()
 
