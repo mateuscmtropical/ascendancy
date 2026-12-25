@@ -185,6 +185,32 @@ func test_up_in_the_air_he_comes_back_on_the_ground_below() -> void:
 	hub.free()
 
 
+## Debaixo da terra, e não no morro em cima da caverna.
+func test_inside_a_cave_he_comes_back_inside_it() -> void:
+	var hub: Hub = await _open_game()
+	var hero: PlayerController = hub.get_node(^"Player")
+	var chest: Node3D = hub.get_node(^"OpenWorld/Boss3/Chest")
+	var place: Vector3
+
+	hero.process_mode = Node.PROCESS_MODE_DISABLED
+	hub._world.start_at(chest.global_position)
+	await wait_physics_frames(5)
+	hero.global_position = chest.global_transform * Vector3(0.0, 0.4, 1.6)
+	hero.process_mode = Node.PROCESS_MODE_INHERIT
+	await wait_physics_frames(60)
+	place = hero.global_position
+	assert_true(hero.is_on_floor())
+	assert_lt(place.y, hub._world.streamer.terrain.height_at(place.x, place.z) - 2.0, "below")
+	hub.free()
+
+	hub = await _open_game(false)
+	hero = hub.get_node(^"Player")
+	await wait_physics_frames(20)
+	assert_lt(hero.global_position.distance_to(place), NEAR)
+	assert_true(hero.is_on_floor())
+	hub.free()
+
+
 func test_the_coins_of_a_fall_wait_for_him() -> void:
 	var hub: Hub = await _open_game()
 	var hero: PlayerController = hub.get_node(^"Player")
