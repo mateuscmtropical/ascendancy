@@ -42,6 +42,8 @@ const RECOVERY_LIFT: float = 0.6
 
 var _last_stance: PlayerController.Stance = PlayerController.Stance.IDLE
 var _is_arriving: bool = false
+var _cached_skeleton: Skeleton3D
+var _cached_feet: Footwork
 
 
 ## The feet of that body, under every other layer of its skeleton; made on the first use (a new
@@ -86,7 +88,7 @@ func follow(
 	velocity: Vector3,
 	delta: float
 ) -> void:
-	var feet: Footwork = of(model)
+	var feet: Footwork = _feet_of(model)
 	var is_flying_kick: bool = (
 		fighter.is_attacking() and fighter.current_attack() == UnarmedFighter.Attack.KICK
 	)
@@ -121,7 +123,7 @@ func turn_stride(
 	var is_circling: bool = stance in WALKING and is_locked and velocity.length() > MIN_SPEED
 	var way: float = StrideTurn.angle_from(model.global_basis.z, velocity) if is_circling else 0.0
 
-	of(model).stride.travel(way)
+	_feet_of(model).stride.travel(way)
 
 
 ## A passada do ciclo de andar segue a velocidade do corpo (sem pé patinando na arrancada) e
@@ -133,7 +135,7 @@ func pace_stride(
 	footsteps: FootstepPlayer
 ) -> void:
 	var pace: float = GroundGait.stride_pace(stance, Vector2(velocity.x, velocity.z).length())
-	var is_backward: bool = of(model).stride.is_backward
+	var is_backward: bool = _feet_of(model).stride.is_backward
 
 	if pace == 0.0:
 		footsteps.stride_phase = FootstepPlayer.NO_STRIDE
@@ -145,6 +147,18 @@ func pace_stride(
 
 	if is_backward:
 		footsteps.stride_phase = 1.0 - footsteps.stride_phase
+
+
+func _feet_of(model: CharacterModel) -> Footwork:
+	var skeleton: Skeleton3D = model.skeleton()
+
+	if skeleton == _cached_skeleton and is_instance_valid(_cached_feet):
+		return _cached_feet
+
+	_cached_skeleton = skeleton
+	_cached_feet = of(model)
+
+	return _cached_feet
 
 
 ## How much the travel of the blow of now asks the body to lean forward.

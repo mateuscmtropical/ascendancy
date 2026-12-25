@@ -33,19 +33,47 @@ static func uv_of(point: Vector2) -> Vector2:
 func reveal_around(point: Vector2, radius: float = REVEAL_RADIUS) -> bool:
 	var cell: Vector2i = Vector2i(uv_of(point) * SIDE)
 	var reach: int = ceili(radius / CELL)
-	var width: int = reach * 2 + 1
+	var min_x: int = maxi(cell.x - reach, 0)
+	var max_x: int = mini(cell.x + reach, SIDE - 1)
+	var min_y: int = maxi(cell.y - reach, 0)
+	var max_y: int = mini(cell.y + reach, SIDE - 1)
+	var radius_sq: float = radius * radius
+	var half_world: float = WildsTerrain.WORLD_HALF_SIZE
+	var edge_start: float = 1.0 - EDGE_SHARE
+	var inv_radius: float = 1.0 / radius
+	var changed: bool = false
 
 	if cell == _last_cell:
 		return false
 
 	_last_cell = cell
 
-	for index in width * width:
-		@warning_ignore("integer_division")
-		_brighten(cell + Vector2i(index % width - reach, index / width - reach), point, radius)
+	for y in range(min_y, max_y + 1):
+		var dz: float = (float(y) + 0.5) * CELL - half_world - point.y
+		var dz_sq: float = dz * dz
 
-	texture.update(image)
-	_has_news = true
+		if dz_sq >= radius_sq:
+			continue
+
+		for x in range(min_x, max_x + 1):
+			var dx: float = (float(x) + 0.5) * CELL - half_world - point.x
+			var dist_sq: float = dx * dx + dz_sq
+
+			if dist_sq >= radius_sq:
+				continue
+
+			var light: float = 1.0 - smoothstep(edge_start, 1.0, sqrt(dist_sq) * inv_radius)
+			var before: float = image.get_pixel(x, y).r
+
+			if light > before:
+				image.set_pixel(x, y, Color(light, light, light))
+
+				if image.get_pixel(x, y).r > before:
+					changed = true
+
+	if changed:
+		texture.update(image)
+		_has_news = true
 
 	return true
 
@@ -128,15 +156,5 @@ static func _write(picture: Image, path: String) -> void:
 		push_error("Could not save the explored map to %s" % path)
 
 
-func _brighten(cell: Vector2i, point: Vector2, radius: float) -> void:
-	var middle: Vector2 = (
-		(Vector2(cell) + Vector2(0.5, 0.5)) * CELL - Vector2.ONE * WildsTerrain.WORLD_HALF_SIZE
-	)
-	var light: float = 1.0 - smoothstep(1.0 - EDGE_SHARE, 1.0, middle.distance_to(point) / radius)
-
-	if _is_inside(cell) and light > image.get_pixelv(cell).r:
-		image.set_pixelv(cell, Color(light, light, light))
-
-
 static func _is_inside(cell: Vector2i) -> bool:
-	return Rect2i(0, 0, SIDE, SIDE).has_point(cell)
+	return cell.x >= 0 and cell.x < SIDE and cell.y >= 0 and cell.y < SIDE

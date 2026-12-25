@@ -52,6 +52,7 @@ var _is_guard_slide: bool = false
 
 func _ready() -> void:
 	process_physics_priority = player.process_physics_priority - 1
+	set_physics_process(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -84,6 +85,7 @@ func hold(blow_direction: Vector3) -> void:
 	_recoil = GUARD_RECOIL
 	_is_guard_slide = true
 	player.set_physics_process(false)
+	set_physics_process(true)
 
 
 ## A scratch got through: seen and felt, but the body keeps doing what it was doing.
@@ -125,6 +127,7 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	fighter.cancel()
 	fighter.is_staggered = true
 	player.set_physics_process(false)
+	set_physics_process(true)
 	model.stop_upper_body()
 	model.play_animation(_clip(), 1.0, BLEND_SECONDS)
 
@@ -159,6 +162,7 @@ func _release() -> void:
 
 	_seconds_left = 0.0
 	_is_guard_slide = false
+	set_physics_process(false)
 	fighter.is_staggered = false
 	player.velocity = Vector3(0.0, player.velocity.y, 0.0)
 	player.set_physics_process(true)
