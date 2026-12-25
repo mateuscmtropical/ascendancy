@@ -176,3 +176,17 @@ static func _wild_site(spot: Vector2, random: RandomNumberGenerator) -> Creature
 
 static func _flat(spot: Vector2) -> Vector3:
 	return Vector3(spot.x, 0.0, spot.y)
+
+
+## Fora de Anchorfoot, de Holdfast, das roças e dos lugares da beira da estrada, que só existem no
+## andar das estradas.
+static func is_free(site: CreatureRings.Site, clearing: WildsClearing) -> bool:
+	if clearing == null or clearing.trails == null:
+		return true
+
+	return not (
+		AnchorGround.is_kept(site.spot.x, site.spot.z, CreatureRings.GROUP_SPREAD * 3.0)
+		or HoldfastGround.is_lived_in(site.spot.x, site.spot.z)
+		or FarmBelts.is_kept(site.spot.x, site.spot.z, CreatureRings.GROUP_SPREAD * 4.0)
+		or WaysidePlan.is_kept(site.spot.x, site.spot.z, CreatureRings.GROUP_SPREAD * 3.0)
+	)

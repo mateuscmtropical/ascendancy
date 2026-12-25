@@ -1,8 +1,8 @@
 class_name WildsSwell
 extends RefCounted
 ## Quanto os morros do campo crescem em cada ponto: cheios no campo aberto e no tamanho antigo em
-## volta dos lugares do plano, das paradas da estrada, dos chefes, de Holdfast e dos Arcos Longos (as
-## alturas de todos foram tiradas desse chão).
+## volta dos lugares do plano, das paradas da estrada, dos chefes, de Holdfast e dos Arcos Longos
+## (as alturas de todos foram tiradas desse chão).
 ## A conta fica numa grade de CELL metros, feita uma vez ao nascer o relevo: a altura do chão é
 ## perguntada milhões de vezes.
 
