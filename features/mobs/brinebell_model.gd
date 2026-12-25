@@ -53,8 +53,7 @@ var _last_move: StringName = &""
 var _last_done: int = 0
 var _flash: float = 0.0
 var _dead: float = 0.0
-## Por corrente: os ossos, a direção do raiz para fora e para onde cada elo aponta no mundo.
-var _chains: Array[Dictionary] = []
+var _chains: Array[BoneChain] = []
 
 
 func _init() -> void:
@@ -67,10 +66,10 @@ func _init() -> void:
 	_bones = source.find_children("*", "Skeleton3D", true, false)[0]
 
 	for index in STINGS:
-		_chains.append(_chain("sting%d_" % index, STING_LINKS))
+		_chains.append(BoneChain.new(_bones, "sting%d_" % index, STING_LINKS, "core", Vector3.DOWN))
 
 	for index in ARMS:
-		_chains.append(_chain("arm%d_" % index, ARM_LINKS))
+		_chains.append(BoneChain.new(_bones, "arm%d_" % index, ARM_LINKS, "core", Vector3.DOWN))
 
 	_light.light_color = LIGHT_COLOR
 	_light.omni_range = LIGHT_RANGE
@@ -231,39 +230,24 @@ func _squeeze(alarm: float) -> void:
 	_bones.set_bone_pose_scale(_bones.find_bone("lip"), Vector3(lip, high, lip))
 
 	for index in STINGS:
-		var root: int = _chains[index]["bones"][0]
+		var root: int = _chains[index].bones[0]
 
 		_bones.set_bone_pose_position(
 			root, _bones.get_bone_rest(root).origin * Vector3(lip, 1.0, lip)
 		)
 
 
-## Leva cada elo para onde ele quer apontar, com atraso.
 func _hang(delta: float, alarm: float) -> void:
 	var facing: Basis = _body.global_basis.orthonormalized()
-	var back: Basis = facing.inverse()
 
 	for index in _chains.size():
-		var chain: Dictionary = _chains[index]
-		var bones: PackedInt32Array = chain["bones"]
-		var ways: PackedVector3Array = chain["ways"]
-		var above: Basis = chain["base"]
+		var chain: BoneChain = _chains[index]
+		var wishes: PackedVector3Array = []
 
-		for link in bones.size():
-			var wish: Vector3 = _wish(index, chain["out"], link, alarm)
-			var pull: float = 1.0 - exp(-delta * SWIFT * _haste() / (1.0 + LAG * link))
-			var way: Vector3 = ways[link].lerp(facing * wish.normalized(), pull)
-			var now: Basis
+		for link in chain.bones.size():
+			wishes.append(_wish(index, chain.out, link, alarm))
 
-			way = way.normalized() if way.length() > 0.01 else facing * Vector3.DOWN
-			ways[link] = way
-			now = Basis(_turn_from_down(back * way)) * (chain["rest"][link] as Basis)
-			_bones.set_bone_pose_rotation(
-				bones[link], (above.inverse() * now).get_rotation_quaternion()
-			)
-			above = now
-
-		chain["ways"] = ways
+		chain.follow(facing, wishes, delta, SWIFT * _haste(), LAG)
 
 
 ## Para onde este elo quer apontar, no corpo dela (+Z é a frente).
@@ -339,35 +323,6 @@ func _artist() -> CreatureArtist:
 
 func _move_name() -> StringName:
 	return _artist().current() if _artist() != null else &""
-
-
-func _chain(tag: String, links: int) -> Dictionary:
-	var bones: PackedInt32Array = []
-	var ways: PackedVector3Array = []
-	var rest: Array[Basis] = []
-	var root: Vector3
-
-	for link in links:
-		bones.append(_bones.find_bone(tag + str(link)))
-		ways.append(Vector3.DOWN)
-		rest.append(_bones.get_bone_global_rest(bones[link]).basis.orthonormalized())
-
-	root = _bones.get_bone_global_rest(bones[0]).origin
-
-	return {
-		"bones": bones,
-		"ways": ways,
-		"rest": rest,
-		"base": _bones.get_bone_global_rest(_bones.find_bone("core")).basis.orthonormalized(),
-		"out": Vector3(root.x, 0.0, root.z).normalized(),
-	}
-
-
-static func _turn_from_down(way: Vector3) -> Quaternion:
-	if way.y > 0.999:
-		return Quaternion(Vector3.RIGHT, PI)
-
-	return Quaternion(Vector3.DOWN, way)
 
 
 ## Cada uma acende por si: o brilho dela é só dela.
