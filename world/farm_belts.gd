@@ -199,7 +199,8 @@ static func painted(x: float, z: float, natural: Color) -> Color:
 	var share: float = smoothstep(-0.6, 1.2, plot.x)
 	var color: Color = natural.lerp(COLORS[crop], share)
 
-	color.a = maxf(natural.a, share * float(BARE.get(crop, 0.0)))
+	# A clareira de terra batida do campo some ali: nela a cor da flor ficava lisa, sem planta.
+	color.a = lerpf(natural.a, float(BARE.get(crop, 0.0)), share)
 
 	return color
 
