@@ -54,6 +54,8 @@ const FAR_COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"M_haven_plaster": Color.WHITE,
 	&"M_haven_stone": Color.WHITE,
 	&"M_haven_tile": Color.WHITE,
+	&"M_haven_ware": Color.WHITE,
+	&"M_haven_prop": Color.WHITE,
 	&"M_camp_wood": Color.WHITE,
 }
 const PANE_MATERIALS: Array[StringName] = [&"M_TownGlass", &"M_TownShopfront"]

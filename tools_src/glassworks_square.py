@@ -369,17 +369,17 @@ def fountain(mesh: Mesh) -> dict:
 
 def wall_tower(mesh: Mesh) -> dict:
     """The round tower of the city wall: brick, a band of glazed ones, a head on corbels, and a cap with a glass eye that
-    is lit at night. Few triangles: the wall has fifty of them."""
-    sides = 20
+    is lit at night. Few triangles: the wall has fifty of them, and all of them are seen from afar."""
+    sides = 20 if mesh.detail else 8
     body = [(4.1, -2.0), (4.05, 1.4), (3.75, 1.7), (3.6, 9.6)]
     mesh.lathe("stone", (0, 0, 0), body, sides, BRICK[0])
 
-    for z, color in ((3.6, GLAZED[0]), (4.3, GLAZED[2]), (8.3, GLAZED[0])):
+    for z, color in ((3.6, GLAZED[0]), (4.3, GLAZED[2]), (8.3, GLAZED[0])) if mesh.detail else ():
         mesh.lathe("ware", (0, 0, z), [(3.72, 0.0), (3.8, 0.12), (3.72, 0.42)], sides, color)
 
     mesh.lathe("stone", (0, 0, 0), [(3.6, 9.4), (4.35, 10.3), (4.35, 12.6), (4.6, 12.7), (4.6, 13.0), (3.9, 13.0)], sides, STONE[1])
 
-    for step in range(sides):
+    for step in range(sides if mesh.detail else 0):
         turn = math.tau * (step + 0.5) / sides
         axes = [np.cross(UP, way(turn)), -way(turn), UP]
         mesh.block("stone", way(turn) * 4.0 + UP * 9.7, (0.42, 0.8, 0.9), STONE[4], 0.07, axes)
@@ -390,7 +390,7 @@ def wall_tower(mesh: Mesh) -> dict:
 
     mesh.lathe("ware", (0, 0, 0), [(5.0, 12.75), (4.2, 13.7), (2.6, 16.2), (1.15, 18.9), (0.75, 19.6)], sides, srgb("3F8F8E"))
 
-    for z, reach in ((14.6, 3.7), (16.6, 2.42), (18.0, 1.7)):
+    for z, reach in ((14.6, 3.7), (16.6, 2.42), (18.0, 1.7)) if mesh.detail else ():
         mesh.lathe("ware", (0, 0, z), [(reach, -0.1), (reach + 0.12, 0.0), (reach - 0.08, 0.14)], sides, srgb("CE8549"))
 
     mesh.lathe("lantern", (0, 0, 19.6), [(0.7, 0.0), (0.8, 0.6), (0.6, 1.25)], 8, np.ones(3))
@@ -408,7 +408,7 @@ def city_gate(mesh: Mesh) -> dict:
 
     mesh.place(0.0, 0.0, 0.0)
     low, high, deep = 4.6, 9.4, 2.6
-    count = 16
+    count = 16 if mesh.detail else 6
     turns = [math.pi * step / count for step in range(count + 1)]
     ring = [np.array([-4.3 * math.cos(turn), 0.0, low + 3.6 * math.sin(turn)]) for turn in turns]
 
@@ -419,6 +419,10 @@ def city_gate(mesh: Mesh) -> dict:
             first, second = (ring[step], ring[step + 1]) if front < 0 else (ring[step + 1], ring[step])
             corners = [first + away, second + away, np.array([second[0], 0.0, high]) + away, np.array([first[0], 0.0, high]) + away]
             mesh.polygon("stone", corners, STONE[1])
+
+            if not mesh.detail:
+                continue
+
             turn = (turns[step] + turns[step + 1]) * 0.5
             out = np.array([-math.cos(turn), 0.0, math.sin(turn)])
             mesh.block("stone", (ring[step] + ring[step + 1]) * 0.5 + out * 0.4 + away * 1.04, (0.85, 0.5, 0.8), STONE[2] if step % 2 else STONE[3], 0.06, [np.cross((0, -1, 0), out), np.array([0.0, 1.0, 0.0]), out] if front < 0 else [np.cross((0, -1, 0), out), np.array([0.0, 1.0, 0.0]), out])
@@ -430,7 +434,7 @@ def city_gate(mesh: Mesh) -> dict:
         mesh.block("stone", (0.0, front * (deep - 0.1), high + 1.7), (9.2, 0.4, 3.2), BRICK[0], 0.05)
         mesh.block("stone", (0.0, front * (deep + 0.1), high + 3.4), (9.6, 0.8, 0.4), STONE[2], 0.08)
 
-        for step in range(7):
+        for step in range(7 if mesh.detail else 0):
             mesh.block("lantern", (-3.3 + step * 1.1, front * (deep + 0.12), high + 1.75), (0.6, 0.08, 1.5), np.ones(3), 0.02)
             mesh.block("ware", (-2.75 + step * 1.1, front * (deep + 0.14), high + 1.75), (0.3, 0.1, 2.0), GLAZED[step % 2], 0.03)
 
@@ -444,7 +448,7 @@ def city_gate(mesh: Mesh) -> dict:
 
     mesh.block("ware", (0.0, 0.0, high + 6.65), (9.7, 0.4, 0.35), srgb("CE8549"), 0.06)
 
-    for number in range(12):  # the sun of the glassblowers, on the outside
+    for number in range(12 if mesh.detail else 0):  # the sun of the glassblowers, on the outside
         turn = math.tau * number / 12
         mesh.block("ware", (1.1 * math.cos(turn), -deep - 0.5, high + 5.1 + 1.1 * math.sin(turn)), (0.8, 0.12, 0.18), GILT, 0.03, [np.array([math.cos(turn), 0.0, math.sin(turn)]), np.array([0.0, 1.0, 0.0]), np.array([-math.sin(turn), 0.0, math.cos(turn)])])
 

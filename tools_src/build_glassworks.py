@@ -24,7 +24,7 @@ JOINED = ("wall_tower", "city_gate")  # one draw for all its copies
 def build(name: str) -> tuple:
     started, reports, found = time.time(), [], {}
 
-    for detail in (True,) if name in JOINED else (True, False):
+    for detail in (True, False):
         mesh = haven_mesh.Mesh(name if detail else f"{name}_far", detail, 0.0, name in JOINED)
         found = {**(PIECES[name](mesh) or {}), **found}
 

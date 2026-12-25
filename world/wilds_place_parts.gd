@@ -28,7 +28,6 @@ enum Part {
 	SHOP_ARMOR,
 	SHOP_GUILD,
 	TOWER_STONE,
-	FOUNTAIN_SMALL,
 	LAMP_POST,
 	BENCH,
 	BANNER_RED,
@@ -85,6 +84,8 @@ enum Part {
 	GOODS_CLOTH,
 	GLASS_TOWER,
 	GLASS_GATE,
+	GLASS_TOWER_FAR,
+	GLASS_GATE_FAR,
 }
 
 ## Até esta distância (m) a casa e a loja se veem inteiras; dali até FAR_RANGE vale a massa de longe
@@ -171,11 +172,6 @@ const SPECS: Dictionary[Part, Dictionary] = {
 		"size": Vector3(8.0, 20.0, 8.0),
 		"range": 380.0,
 		"shadow": true,
-	},
-	Part.FOUNTAIN_SMALL:
-	{
-		"model": "res://art/town/fountain_small.gltf",
-		"range": SMALL_RANGE,
 	},
 	Part.LAMP_POST:
 	{
@@ -338,12 +334,32 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.GLASS_TOWER:
 	{
 		"model": "res://art/glassworks/wall_tower.gltf",
-		"range": FAR_RANGE,
+		"range": PAINTED_RANGE,
 		"shadow": true,
 		"box": Vector3(7.4, 13.0, 7.4),
+		"distant": Part.GLASS_TOWER_FAR,
 	},
 	Part.GLASS_GATE:
-	{"model": "res://art/glassworks/city_gate.gltf", "range": FAR_RANGE, "shadow": true},
+	{
+		"model": "res://art/glassworks/city_gate.gltf",
+		"range": PAINTED_RANGE,
+		"shadow": true,
+		"distant": Part.GLASS_GATE_FAR,
+	},
+	Part.GLASS_TOWER_FAR:
+	{
+		"model": "res://art/glassworks/wall_tower_far.gltf",
+		"range": FAR_RANGE,
+		"near": PAINTED_RANGE,
+		"shadow": true,
+	},
+	Part.GLASS_GATE_FAR:
+	{
+		"model": "res://art/glassworks/city_gate_far.gltf",
+		"range": FAR_RANGE,
+		"near": PAINTED_RANGE,
+		"shadow": true,
+	},
 }
 ## Casas e lojas: ganham massa de longe, colisão do tamanho e o alcance do detalhe.
 const HOUSES: Array[Part] = [
@@ -442,6 +458,11 @@ static func fade_of(part: int) -> float:
 ## A partir de que distância a peça aparece (a massa de longe das casas).
 static func near_of(part: int) -> float:
 	return spec_of(part).get("near", 0.0)
+
+
+## A peça com que esta se vê de longe: a "distant" dela, ou ela mesma.
+static func distant_of(part: int) -> int:
+	return spec_of(part).get("distant", part)
 
 
 ## Casa ou loja trocada pela massa de longe depois de DETAIL_RANGE (torre não é).
