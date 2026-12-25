@@ -40,6 +40,9 @@ class Site:
 const ROAD_HALF: float = 2.8
 const ROAD_EDGE: float = 2.4
 const YARD_EDGE: float = 2.4
+## Em volta da boca o terreno passa por dentro da parede da caverna: ali não nasce capim (ele
+## aparecia pendurado na rocha, lá dentro). Até onde nada nasce, e onde o capim volta inteiro.
+const MOUTH_BARE: Vector2 = Vector2(2.0, 3.6)
 ## Em quantos metros os degraus de rocha entram.
 const LEDGES_FADE: float = 18.0
 const LEDGES_CLEAR: Vector2 = Vector2(2.0, 9.0)
@@ -76,6 +79,11 @@ static func path_share(x: float, z: float) -> float:
 			var away: float = WildsPlace.distance_to_rect(yard, spot.x, spot.y)
 
 			share = maxf(share, 1.0 - smoothstep(0.0, YARD_EDGE, away))
+
+		for hole: Rect2 in site.list("holes"):
+			var away: float = WildsPlace.distance_to_rect(hole, spot.x, spot.y)
+
+			share = maxf(share, 1.0 - smoothstep(MOUTH_BARE.x, MOUTH_BARE.y, away))
 
 		return share
 

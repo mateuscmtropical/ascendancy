@@ -48,7 +48,12 @@ void fragment() {
 
 	dirt = mix(dirt, wall * (0.7 + 0.4 * detail.b), stone);
 
-	vec3 color = mix(wall * wall_tint, dirt, floor_share);
+	// De fora, a boca é do mesmo morro que a cerca: a cor e a umidade lá de dentro só entram com a fundura.
+	float is_outer = outside_dark * (1.0 - smoothstep(0.02, 0.35, COLOR.b));
+
+	wet *= 1.0 - 0.8 * is_outer;
+
+	vec3 color = mix(wall * mix(wall_tint, vec3(1.0), is_outer), dirt, floor_share);
 
 	float rime = smoothstep(0.35, 0.8, patches * 0.6 + detail.g * 0.5 + max(up.y, 0.0) * 0.25 - 0.35 * stone) * frost;
 

@@ -45,3 +45,12 @@ func _bare_spots(terrain: WildsTerrain, plan: Dictionary) -> Dictionary:
 	skin.free()
 
 	return found
+
+
+## O capim em volta da boca crescia por dentro da parede da caverna.
+func test_nothing_grows_around_the_mouth_of_a_cave() -> void:
+	for site in BossGround.sites():
+		for hole: Rect2 in site.list("holes"):
+			var side: Vector2 = Vector2(hole.end.x + 1.5, hole.get_center().y) + site.origin
+
+			assert_almost_eq(BossGround.path_share(side.x, side.y), 1.0, 0.01, str(site.origin))

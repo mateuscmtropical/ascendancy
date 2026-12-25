@@ -214,13 +214,23 @@ def goo_sac(piece: Piece) -> None:
     piece.ring_solid(0.85, -0.2, 1.3, 8)
 
 
+SPILL = ((1.05, -0.06), (1.0, 0.004), (0.95, 0.04), (0.84, 0.066), (0.6, 0.082), (0.3, 0.09), (0.02, 0.092))  # (share of the outline, height)
+
+
 def goo_mound(piece: Piece) -> None:
-    piece.lathe("goo", [(1.9, -0.15), (1.5, 0.08), (0.9, 0.17), (0.1, 0.22)], 18, (0, 0, 0), 1.0, True)
+    """What a slime leaves where it sat: one sheet with a wandering outline, thick as a finger, that dies on the ground."""
+    sides = 40
+    waves = [(count, deep, piece.random.uniform(0, math.tau)) for count, deep in ((2, 0.16), (3, 0.15), (5, 0.1), (9, 0.035))]
+    outline = [1.55 * (1 + sum(deep * math.sin(count * math.tau * side / sides + phase) for count, deep, phase in waves)) for side in range(sides)]
+    points = [(math.cos(math.tau * side / sides) * outline[side] * share, math.sin(math.tau * side / sides) * outline[side] * share, height) for share, height in SPILL for side in range(sides)]
+    faces = [(ring * sides + side, ring * sides + (side + 1) % sides, (ring + 1) * sides + (side + 1) % sides, (ring + 1) * sides + side) for ring in range(len(SPILL) - 1) for side in range(sides)]
+    faces.append(tuple(range((len(SPILL) - 1) * sides, len(SPILL) * sides)))
+    piece.add("goo", points, faces, 1.0, None, True)
 
     for _ in range(9):
-        angle, away = piece.random.uniform(0, math.tau), piece.random.uniform(0.3, 1.7)
-        size = piece.random.uniform(0.08, 0.24)
-        piece.lathe("goo", [(size, -0.05), (size * 0.95, size * 0.4), (size * 0.5, size * 0.85), (0.01, size)], 9, (math.cos(angle) * away, math.sin(angle) * away, 0.1), 1.0, True)
+        angle, away = piece.random.uniform(0, math.tau), piece.random.uniform(0.1, 1.05)
+        size = piece.random.uniform(0.04, 0.15)
+        piece.lathe("goo", [(size * 1.25, -0.02), (size, size * 0.3), (size * 0.72, size * 0.62), (size * 0.3, size * 0.82), (0.01, size * 0.86)], 11, (math.cos(angle) * away, math.sin(angle) * away, 0.075), 1.0, True)
 
 
 def _cap(piece: Piece, x: float, y: float, z: float, wide: float) -> None:
