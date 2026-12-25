@@ -130,6 +130,15 @@ func _freeze_at(creature: Creature, move: StringName, second: float) -> void:
 		(creature._body._model as ThresherModel)._wake()
 		creature._body._model.set_process(false)
 
+	# O baú dorme até alguém o abrir.
+	if creature.tactics is LockjawTactics:
+		(creature.tactics as LockjawTactics)._wake(creature)
+		creature.set_physics_process(false)
+
+	if creature._body._model.has_method(&"pose"):
+		creature._body._model.set_process(false)
+		creature._body._model.call(&"pose", 1.0)
+
 	artist._begin(move)
 	artist._pace = artist._moves[move].get("pace", 1.0)
 	artist._hold_at = INF
@@ -137,6 +146,9 @@ func _freeze_at(creature: Creature, move: StringName, second: float) -> void:
 	while artist.is_busy() and artist._clock < second:
 		creature._physics_process(STEP)
 		creature._recover = 0.0
+
+		if creature._body._model.has_method(&"pose"):
+			creature._body._model.call(&"pose", STEP)
 
 		if not artist.is_busy() or artist.current() != move:
 			break

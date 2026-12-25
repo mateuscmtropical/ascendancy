@@ -3,7 +3,7 @@ extends RefCounted
 ## O repertório de cada bicho comum que luta (CreatureArtist): os golpes, quantos ele liga numa
 ## cadeia e a chance de seguir. As tabelas ficam por família: BeastArts (lobo e javali),
 ## GoblinArts, SlimeArts, BladeArts (quem tem o corpo do herói), ArmorArts (a armadura viva por
-## classe) e ShellArts (Linkmite, Shelltick).
+## classe), ShellArts (Linkmite, Shelltick), JawArts (Lockjaw) e WingArts (Gloamwing).
 ## Números do Claude; a dificuldade do conjunto é medida em test_creature_balance.
 ##
 ## Do livro: chain, quantos golpes ele liga; go_on, a chance de seguir; rest, a espera até a próxima
@@ -46,6 +46,8 @@ const BOOK_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 	Creature.Species.THRESHER: BladeArts.THRESHER,
 	Creature.Species.LINKMITE: ShellArts.LINKMITE,
 	Creature.Species.SHELLTICK: ShellArts.SHELLTICK,
+	Creature.Species.LOCKJAW: JawArts.LOCKJAW,
+	Creature.Species.GLOAMWING: WingArts.GLOAMWING,
 }
 const BOOK_BY_ROLE: Dictionary[String, Dictionary] = {
 	ArmorTactics.ASSASSIN: ArmorArts.ASSASSIN,

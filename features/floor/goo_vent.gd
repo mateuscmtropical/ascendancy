@@ -18,6 +18,11 @@ const ENERGY: float = 24.0
 const RISE: float = 0.12
 const SINK: float = 0.35
 const SEEN: float = 45.0
+## O limo clareia o ralo enquanto incha e, no jato, o corredor: no escuro, é o que avisa de longe.
+const SHINE_COLOR: Color = Color(0.45, 1.0, 0.35)
+const SHINE_RANGE: float = 6.5
+const SHINE_BUBBLE: float = 0.9
+const SHINE_JET: float = 2.6
 const DROP_PUSH: Vector3 = Vector3(0.0, 4.0, 0.0)
 const GRATE: String = "goo_grate"
 const JET: String = "goo_jet"
@@ -32,6 +37,7 @@ var _has_hit: bool = false
 var _drop: Mesh
 var _jet: MeshInstance3D = MeshInstance3D.new()
 var _glob: MeshInstance3D = MeshInstance3D.new()
+var _shine: OmniLight3D = OmniLight3D.new()
 var _voice: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 
@@ -56,6 +62,11 @@ static func make(kit: DungeonKit, phase: float) -> GooVent:
 func _ready() -> void:
 	_jet.visible = false
 	_glob.visible = false
+	_shine.visible = false
+	_shine.light_color = SHINE_COLOR
+	_shine.omni_range = SHINE_RANGE
+	_shine.position.y = 1.2
+	add_child(_shine)
 	_voice.stream = GURGLE
 	_voice.bus = Destruction.SOUND_BUS
 	_voice.unit_size = 6.0
@@ -72,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(prey) or global_position.distance_to(prey.global_position) > SEEN:
 		_jet.visible = false
 		_glob.visible = false
+		_shine.visible = false
 
 		return
 
@@ -85,6 +97,7 @@ func _physics_process(delta: float) -> void:
 
 	_show_glob()
 	_show_jet()
+	_shed_light()
 
 	if is_bursting() and not _has_hit:
 		_try_hit()
@@ -111,6 +124,15 @@ func _show_jet() -> void:
 	tall = clampf(tall, 0.02, 1.0) * (1.0 + 0.05 * sin(_clock * 43.0))
 	_jet.scale = Vector3(1.0 + 0.08 * sin(_clock * 27.0), tall, 1.0 + 0.08 * cos(_clock * 33.0))
 	_jet.rotation.y = _clock * 5.0
+
+
+func _shed_light() -> void:
+	_shine.visible = _glob.visible or _jet.visible
+
+	if _glob.visible:
+		_shine.light_energy = SHINE_BUBBLE * (_clock - REST_SECONDS) / BUBBLE_SECONDS
+	else:
+		_shine.light_energy = SHINE_JET * minf(_jet.scale.y, 1.0)
 
 
 func _try_hit() -> void:

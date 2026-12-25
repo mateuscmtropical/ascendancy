@@ -236,6 +236,15 @@ const GUARDS: Array = [
 		"facings": [200.0, 200.0],
 		"roles": ["blade", "archer"],
 	},
+	# O tesouro que os dois de cima parecem guardar.
+	{
+		"species": Creature.Species.LOCKJAW,
+		"area": Rect2(11.0, 62.0, 10.0, 16.0),
+		"floor": -3.0,
+		"spots": [Vector2(17.6, 74.6)],
+		"facings": [215.0],
+		"roles": [LockjawTactics.ROLE],
+	},
 ]
 
 
