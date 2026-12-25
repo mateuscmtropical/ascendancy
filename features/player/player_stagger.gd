@@ -20,6 +20,10 @@ const HEAVY_RECOIL: float = 0.6
 const HIT_STOP_SECONDS: float = 0.08
 const LIGHT_SHAKE: float = 0.3
 const HEAVY_SHAKE: float = 0.5
+## How far the trunk goes (HitBend) for each: a light blow is 1.
+const HEAVY_BEND: float = 1.6
+const GUARD_BEND: float = 0.45
+const GRAZE_BEND: float = 0.35
 const FALL_GRAVITY: float = 20.0
 const BLEND_SECONDS: float = 0.06
 const UNARMED_CLIP: StringName = &"melee/Hit"
@@ -73,6 +77,7 @@ func hold(blow_direction: Vector3) -> void:
 	if has_other_owner or _seconds_left > 0.0 or flat.is_zero_approx():
 		return
 
+	_bend(flat, GUARD_BEND)
 	_direction = flat
 	_seconds = GUARD_SECONDS
 	_seconds_left = _seconds
@@ -82,9 +87,12 @@ func hold(blow_direction: Vector3) -> void:
 
 
 ## A scratch got through: seen and felt, but the body keeps doing what it was doing.
-func graze() -> void:
+func graze(blow_direction: Vector3) -> void:
 	camera.shake(GUARD_SHAKE)
 	flash.flash(false, HurtFlash.GRAZE_SHARE)
+
+	if not (dodge.is_rolling() or player.is_riding() or player.is_flying):
+		_bend(blow_direction, GRAZE_BEND)
 
 
 ## A blow of damage that travels along blow_direction got through.
@@ -113,11 +121,16 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	_seconds_left = _seconds
 	_recoil = HEAVY_RECOIL if is_heavy else LIGHT_RECOIL
 	_is_guard_slide = false
+	_bend(_direction, HEAVY_BEND if is_heavy else 1.0)
 	fighter.cancel()
 	fighter.is_staggered = true
 	player.set_physics_process(false)
 	model.stop_upper_body()
 	model.play_animation(_clip(), 1.0, BLEND_SECONDS)
+
+
+func _bend(way: Vector3, strength: float) -> void:
+	HeroFeet.of(model).hit.take(way, strength, model.global_basis.orthonormalized())
 
 
 ## Fast at first, braking to a stop: the share of the recoil covered at this share of the time.

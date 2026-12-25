@@ -102,7 +102,7 @@ void fragment() {
 	// A copa clareada como a de perto (foliage_canopy): sem isto a árvore escurecia ao virar placa e, com o
 	// azul do ar por cima, a encosta enchia de árvores azul-marinho.
 	float up = 1.0 - fract(atlas_uv.y * atlas_rows);
-	vec3 leaves = sample_color.rgb * mix(crown_low_tint, crown_high_tint, smoothstep(0.3, 0.95, up));
+	vec3 leaves = sample_color.rgb * mix(crown_low_tint, crown_high_tint, smoothstep(0.3, 0.95, up)) * golden_green();
 	vec3 crown = mix(sample_color.rgb, autumn_leaves(leaves, autumn), leaf) * shade_tint;
 
 	ALBEDO = in_gloom(mix(crown, haze_color, haze_amount));

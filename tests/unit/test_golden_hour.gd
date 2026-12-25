@@ -35,3 +35,12 @@ func test_the_far_lake_covers_the_whole_lake_facing_up() -> void:
 	assert_almost_eq(disc.get_aabb().size.x, WildsGreatLake.RADIUS * 2.0, 0.5)
 	assert_almost_eq(disc.get_aabb().size.z, WildsGreatLake.RADIUS * 2.0, 0.5)
 	assert_lt(first.cross(second).y, 0.0, "no Godot a frente gira no sentido do relógio")
+
+
+func test_the_pink_sky_lights_less_of_the_shade_at_golden_hour() -> void:
+	assert_eq(SkyPalette.sky_share(0.9, 0.75), 0.75, "meio-dia: como sempre")
+	assert_eq(SkyPalette.sky_share(-0.3, 0.3), 0.3, "noite: como sempre")
+	assert_almost_eq(
+		SkyPalette.sky_share(0.12, 0.75), SkyPalette.GOLDEN_SKY_CONTRIBUTION, 0.01, "hora dourada"
+	)
+	assert_gt(SkyPalette.GOLDEN_AMBIENT.g, SkyPalette.GOLDEN_AMBIENT.r, "a sombra não é marrom")

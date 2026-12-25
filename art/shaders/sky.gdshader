@@ -48,7 +48,9 @@ uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
 uniform vec3 cloud_lit_color : source_color = vec3(1.0, 0.985, 0.95);
 uniform vec3 cloud_shade_color : source_color = vec3(0.6, 0.73, 0.94);
-uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.74, 0.16);
+uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.84, 0.36);
+// Entre a crista e a barriga a nuvem passa pelo pêssego.
+uniform vec3 cloud_golden_middle_color : source_color = vec3(0.96, 0.66, 0.48);
 uniform vec3 cloud_golden_shade_color : source_color = vec3(0.52, 0.37, 0.45);
 // De quanta luz vinda de cima começa e termina a passagem do lilás ao amarelo.
 uniform vec2 golden_crest = vec2(0.2, 0.75);
@@ -425,6 +427,9 @@ vec4 painted_cloud(vec3 direction, vec4 place, vec2 texel_step, vec3 lit_color, 
 
 	vec3 color = mix(shade_color * (0.72 + 0.36 * deep.b), lit_color, clamp(light, 0.0, 1.0));
 
+	float fold = clamp(1.0 - abs(light * 2.0 - 0.9), 0.0, 1.0);
+
+	color = mix(color, cloud_golden_middle_color, fold * 0.75 * golden_share() * day_amount);
 	color += lit_color * max(light - 1.0, 0.0) * 0.6;
 
 	return vec4(color, deep.a);

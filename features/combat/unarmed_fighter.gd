@@ -99,6 +99,8 @@ var is_two_handed: bool = false
 var is_slash_held: bool = false
 ## The body whose speed turns a cut into the running cut (PlayerCombat); null: never.
 var runner: CharacterBody3D
+## The blow of now is the last one of its combo.
+var is_combo_end: bool = false
 ## Taking a blow (PlayerStagger): no strike starts until the body recovers.
 var is_staggered: bool = false
 ## Rolling (PlayerDodge): an attack asked now waits for the end of the roll. Started at once, the
@@ -384,6 +386,7 @@ func _start_move(
 	_attack = attack
 	_chain = _chain_of(attack)
 	_move = resolved_move
+	is_combo_end = _chain.size() > 1 and _chain.back() == _move
 	flourish = (
 		asked
 		if asked != BlowFlourish.Kind.PLAIN
