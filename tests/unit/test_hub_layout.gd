@@ -188,7 +188,13 @@ func test_the_keepers_open_their_shop_with_the_interact_key() -> void:
 
 	assert_eq(get_tree().get_nodes_in_group(&"shop_screen").size(), 1)
 	assert_eq(
-		_hub.get_node("Townsfolk").find_children("ShopCounter", "ShopCounter", true, false).size(),
+		(
+			_hub
+			. find_children("ShopCounter", "ShopCounter", true, false)
+			# Holdfast e as bancas da beira da estrada têm os balcões delas.
+			. filter(func(it: Node) -> bool: return not _is_out_of_town(it))
+			. size()
+		),
 		ShopCatalog.SHOPS.size()
 	)
 
@@ -486,3 +492,9 @@ func _tap(action: StringName) -> void:
 	press.pressed = false
 	Input.parse_input_event(press)
 	Input.flush_buffered_events()
+
+
+func _is_out_of_town(node: Node) -> bool:
+	var path: String = str(node.get_path())
+
+	return "/Waysides/" in path or "/Holdfast/" in path
