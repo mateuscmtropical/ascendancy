@@ -21,6 +21,7 @@ var towns: Array[TownZone] = []
 var grass: WildsGrass = WildsGrass.new()
 var clutter: WildsNearClutter = WildsNearClutter.new()
 var far_trees: WildsFarTrees = WildsFarTrees.new()
+var skyline: TownSkyline = TownSkyline.new()
 ## Todos os bichos do andar; pens são os cercados da vila, dados antes de open.
 var creatures: CreatureRings = CreatureRings.new()
 var pens: Array[CreaturePen] = []
@@ -437,6 +438,8 @@ func _open_plants(world_seed: int) -> void:
 	_add(grass, "Grass")
 	_add(clutter, "NearClutter")
 	_add(far_trees, "FarTrees")
+	skyline.streamer = streamer
+	_add(skyline, "TownSkyline")
 
 
 func _open_far_lake(lake: WildsGreatLake) -> void:
