@@ -3,7 +3,8 @@ extends RefCounted
 ## O repertório de cada bicho comum que luta (CreatureArtist): os golpes, quantos ele liga numa
 ## cadeia e a chance de seguir. As tabelas ficam por família: BeastArts (lobo e javali),
 ## GoblinArts, SlimeArts, BladeArts (quem tem o corpo do herói), ArmorArts (a armadura viva por
-## classe), ShellArts (Linkmite, Shelltick), JawArts (Lockjaw) e WingArts (Gloamwing).
+## classe), ShellArts (Linkmite, Shelltick), JawArts (Lockjaw), WingArts (Gloamwing)
+## BellArts (Brinebell) e WormArts (Delvemaw).
 ## Números do Claude; a dificuldade do conjunto é medida em test_creature_balance.
 ##
 ## Do livro: chain, quantos golpes ele liga; go_on, a chance de seguir; rest, a espera até a próxima
@@ -23,7 +24,8 @@ extends RefCounted
 ##   gira e o que empina; still, sem clipe nenhum;
 ## - rounds, breaks, chases: responde a quem está nas costas, de escudo erguido ou rolando;
 ## - holds: às vezes a arma espera no alto; slams: poeira onde bate; shoots: quantos tiros;
-## - spits: joga uma bola de lodo (BogGlob) que fica isto no ar, em segundos, com o anel no chão.
+## - spits: joga uma bola de lodo (BogGlob) que fica isto no ar, em segundos, com o anel no chão;
+##   tint, a cor dela.
 
 ## Golpe que sai de mais longe que isto fecha distância (CreatureArtist.LEAP_PATIENCE).
 const FAR: float = 2.8
@@ -48,6 +50,8 @@ const BOOK_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 	Creature.Species.SHELLTICK: ShellArts.SHELLTICK,
 	Creature.Species.LOCKJAW: JawArts.LOCKJAW,
 	Creature.Species.GLOAMWING: WingArts.GLOAMWING,
+	Creature.Species.BRINEBELL: BellArts.BRINEBELL,
+	Creature.Species.DELVEMAW: WormArts.DELVEMAW,
 }
 const BOOK_BY_ROLE: Dictionary[String, Dictionary] = {
 	ArmorTactics.ASSASSIN: ArmorArts.ASSASSIN,
