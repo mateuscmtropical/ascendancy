@@ -10,6 +10,9 @@ const DISTANCE: Vector2 = Vector2(28.0, 110.0)
 const FRONT_SPREAD: float = 0.65
 ## O raio é puxado para a árvore mais alta até esta distância (m).
 const TREE_PULL: float = 16.0
+## Metros da beira da estrada em que ele não cai: a árvore partida ficava atravessada na pista, e o
+## herói da volta a pé na chuva parava nela.
+const ROAD_ROOM: float = 10.0
 const ENERGY: float = 500.0
 ## Altura do estouro: no chão ele cava; alto (WildsSpellMarks.GROUND_REACH) só pega na árvore.
 const DIG_LIFT: float = 0.2
@@ -59,9 +62,21 @@ func aim_near(spot: Vector3, viewer: Vector3) -> Vector3:
 	if away < DISTANCE.x or not scars.covers(foot) or streamer.is_water_at(foot.x, foot.z):
 		return Vector3.INF
 
+	if _is_by_the_road(foot):
+		return Vector3.INF
+
 	foot.y = scars.height_at(foot)
 
 	return foot
+
+
+func _is_by_the_road(foot: Vector3) -> bool:
+	var clearing: WildsClearing = streamer.terrain.clearing
+
+	if clearing == null or clearing.trails == null:
+		return false
+
+	return clearing.trails.edge_at(foot.x, foot.z) < ROAD_ROOM
 
 
 ## O raio bateu em foot (dado por pick).
