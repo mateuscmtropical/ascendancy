@@ -47,6 +47,7 @@ const COLORS: Dictionary[Crop, Color] = {
 const BLOOMS: Dictionary[Crop, float] = {Crop.FLAX: 0.5, Crop.LAVENDER: 0.75, Crop.POPPY: 1.0}
 ## Aqui a relva que sobra tem a cor do chão: palha cortada, cinza.
 const STRAW: Array[Crop] = [Crop.STUBBLE, Crop.BURNT]
+const STRAW_HEIGHT: float = 0.42
 ## Parte dos tufos do talhão que dá flor.
 const BLOOM_SHARE: Dictionary[Crop, float] = {
 	Crop.FLAX: 0.72, Crop.LAVENDER: 0.85, Crop.POPPY: 0.42
@@ -139,6 +140,7 @@ static func plot_at(x: float, z: float) -> Vector2:
 	var grid: Vector2
 	var cell: Vector2i
 	var within: Vector2
+	var inside: float
 
 	if belt == null:
 		return Vector2(-1.0, Crop.YARD)
@@ -151,13 +153,9 @@ static func plot_at(x: float, z: float) -> Vector2:
 
 	within = grid - Vector2(cell) * belt.plot
 
-	return Vector2(
-		(
-			minf(minf(within.x, belt.plot.x - within.x), minf(within.y, belt.plot.y - within.y))
-			- PATH_HALF
-		),
-		belt.cells[cell]
-	)
+	inside = minf(minf(within.x, belt.plot.x - within.x), minf(within.y, belt.plot.y - within.y))
+
+	return Vector2(minf(inside - PATH_HALF, WaysidePlan.find_gap(x, z)), belt.cells[cell])
 
 
 ## Ali não nasce árvore, moita nem pedra do mundo: em talhão nenhum nem na passagem entre eles.
@@ -215,6 +213,14 @@ static func is_dyed(x: float, z: float) -> bool:
 	var plot: Vector2 = plot_at(x, z)
 
 	return plot.x > -1.0 and COLORS.has(int(plot.y)) and not int(plot.y) in STRAW
+
+
+## Ali se cortou ou queimou: a relva que resta tem a cor do chão, e não a do campo.
+static func is_straw(x: float, z: float) -> bool:
+	var plot: Vector2 = plot_at(x, z)
+
+	# A clareira de um achado também: um canto nela esverdeava 16 m de restolho.
+	return int(plot.y) in STRAW and (plot.x > 0.0 or WaysidePlan.find_gap(x, z) < 0.0)
 
 
 ## O código da flor do tufo no talhão florido, para o sorteio dele; 0 sem flor.

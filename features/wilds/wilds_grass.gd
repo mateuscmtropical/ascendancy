@@ -475,6 +475,7 @@ func _tuft_buffer(
 			height = wheat.x
 			variety.y = wheat.y
 
+		height *= WheatTufts.cut_share(wheat)
 		flower = WheatTufts.flower_of(wheat, draw, flower)
 
 		buffer[offset + 0] = tuft_scale

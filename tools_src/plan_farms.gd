@@ -1,6 +1,7 @@
 extends SceneTree
 ## Escreve world/floors/floor1_farms.json (tools_src/farm_planner.gd, que só se lê depois de os
-## autoloads existirem). Depois dele, replanejar a beira das estradas (plan_roadside.gd).
+## autoloads existirem). Depois dele, replanejar a beira das estradas (plan_roadside.gd)
+## e os achados no meio da lavoura (plan_farm_finds.gd), que este apaga.
 ##
 ## Uso: godot --headless --path . -s tools_src/plan_farms.gd
 
