@@ -28,6 +28,7 @@ const OWN_BY_ROLE: Dictionary[String, String] = {
 	"lockjaw": "res://features/mobs/lockjaw_tactics.gd",
 	"delvemaw": "res://features/mobs/delve_tactics.gd",
 	"hoarskull": "res://features/mobs/hoar_tactics.gd",
+	"murkcap": "res://features/mobs/cap_tactics.gd",
 }
 const SHIELDED: Array[String] = ["", WARRIOR]
 ## Outro andar: mais que isto de diferença de altura não se vê nem se persegue.

@@ -158,6 +158,7 @@ Antes, cada bicho tinha um golpe só (e uma versão lenta dele). Agora cada esp�
 | Brinebell (a medusa do templo) | 7 | 4 |
 | Delvemaw (o verme do pomar) | 7 | 4 |
 | Hoarskull (o frio na caveira) | 7 | 4 |
+| Murkcap (o cogumelo que anda) | 7 | 4 |
 
 Como são mais golpes por minuto, cada um tira menos (`power`, a parte da força da espécie que o livro usa), até
 as lutas voltarem às metas de `test_creature_balance`. As poses de lobo, javali, goblin e slime são assadas por

@@ -93,6 +93,7 @@ const GROUP_BY_SPECIES: Dictionary[Creature.Species, Vector2i] = {
 	Creature.Species.BRINEBELL: Vector2i(1, 2),
 	Creature.Species.DELVEMAW: Vector2i(1, 1),
 	Creature.Species.HOARSKULL: Vector2i(1, 1),
+	Creature.Species.MURKCAP: Vector2i(1, 2),
 	Creature.Species.BANDIT_CHIEF: Vector2i(1, 1),
 }
 ## Líder mais forte que acompanha o bando de um lugar com has_leader.

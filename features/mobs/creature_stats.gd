@@ -32,6 +32,7 @@ const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BRINEBELL: 260.0,
 	Creature.Species.DELVEMAW: 280.0,
 	Creature.Species.HOARSKULL: 300.0,
+	Creature.Species.MURKCAP: 290.0,
 	Creature.Species.BANDIT_CHIEF: 420.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -51,6 +52,7 @@ const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BRINEBELL: 50.0,
 	Creature.Species.DELVEMAW: 52.0,
 	Creature.Species.HOARSKULL: 56.0,
+	Creature.Species.MURKCAP: 50.0,
 	Creature.Species.BANDIT_CHIEF: 48.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
@@ -71,6 +73,7 @@ const REACH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BRINEBELL: 1.4,
 	Creature.Species.DELVEMAW: 1.3,
 	Creature.Species.HOARSKULL: 1.3,
+	Creature.Species.MURKCAP: 1.4,
 	Creature.Species.BANDIT_CHIEF: 2.2,
 }
 ## Passeio e caça, em m/s.
@@ -95,6 +98,7 @@ const SPEED_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BRINEBELL: Vector2(1.1, 4.8),
 	Creature.Species.DELVEMAW: Vector2(1.0, 5.4),
 	Creature.Species.HOARSKULL: Vector2(1.0, 4.6),
+	Creature.Species.MURKCAP: Vector2(0.9, 4.4),
 	Creature.Species.BANDIT_CHIEF: Vector2(1.2, 5.2),
 }
 ## Estátuas: não passeiam; esperam paradas no lugar e, quando desistem da caça, voltam ao ponto e ao
@@ -145,6 +149,7 @@ const AGGRO_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BRINEBELL: 15.0,
 	Creature.Species.DELVEMAW: 13.0,
 	Creature.Species.HOARSKULL: 14.0,
+	Creature.Species.MURKCAP: 13.0,
 	Creature.Species.BANDIT_CHIEF: 20.0,
 }
 const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -168,6 +173,7 @@ const XP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BRINEBELL: 26.0,
 	Creature.Species.DELVEMAW: 30.0,
 	Creature.Species.HOARSKULL: 30.0,
+	Creature.Species.MURKCAP: 28.0,
 	Creature.Species.BANDIT_CHIEF: 120.0,
 }
 ## Do fim de uma cadeia de golpes (CreatureArtist) até a próxima.
@@ -188,6 +194,7 @@ const COOLDOWN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BRINEBELL: 0.8,
 	Creature.Species.DELVEMAW: 0.8,
 	Creature.Species.HOARSKULL: 0.8,
+	Creature.Species.MURKCAP: 0.8,
 	Creature.Species.BANDIT_CHIEF: 0.8,
 }
 ## Quando o clipe Attack da espécie acerta.
@@ -208,6 +215,7 @@ const WINDUP_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BRINEBELL: 0.5,
 	Creature.Species.DELVEMAW: 0.5,
 	Creature.Species.HOARSKULL: 0.5,
+	Creature.Species.MURKCAP: 0.5,
 	Creature.Species.BANDIT_CHIEF: 0.55,
 }
 ## Atordoamento ao apanhar (segundos): o bicho pequeno e fraco leva o golpe, perde o ataque que
@@ -234,6 +242,7 @@ const STUN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BRINEBELL: 0.25,
 	Creature.Species.DELVEMAW: 0.3,
 	Creature.Species.HOARSKULL: 0.22,
+	Creature.Species.MURKCAP: 0.25,
 	Creature.Species.BANDIT_CHIEF: 0.0,
 }
 ## Raio e comprimento da cápsula; os de quatro patas deitam a cápsula.
@@ -258,6 +267,7 @@ const BODY_BY_SPECIES: Dictionary[Creature.Species, Vector2] = {
 	Creature.Species.BRINEBELL: Vector2(0.55, 2.0),
 	Creature.Species.DELVEMAW: Vector2(0.45, 2.1),
 	Creature.Species.HOARSKULL: Vector2(0.5, 2.0),
+	Creature.Species.MURKCAP: Vector2(0.55, 1.6),
 	Creature.Species.BANDIT_CHIEF: Vector2(0.36, 2.1),
 }
 ## Altura do meio da cápsula de acerto nos de perna comprida; nos outros ela deita no chão (o raio).

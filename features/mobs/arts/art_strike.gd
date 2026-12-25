@@ -41,6 +41,9 @@ static func land(
 
 		return
 
+	if move.has("clouds"):
+		SporeCloud.lay(creature, creature.global_position)
+
 	if move.get("slams", false) and count == (move["strikes"] as Array).size():
 		FallDust.burst(
 			creature.get_parent(),

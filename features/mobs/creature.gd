@@ -31,6 +31,7 @@ enum Species {
 	BRINEBELL,
 	DELVEMAW,
 	HOARSKULL,
+	MURKCAP,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME, ERRAND }
 
