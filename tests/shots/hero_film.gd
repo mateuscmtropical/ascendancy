@@ -8,7 +8,7 @@ extends Node3D
 ## - lets go, * taps) --from=<s> --until=<s> [--step=0.05] [--columns=8] [--view=side|three|back|
 ## front] [--right=<item>] [--off=<item>] [--unarmed] [--grip=2] [--foe=<m>] (a creature that only
 ## stands there, that far ahead) [--lock] (on that creature)
-## [--foe-kind=<name of CreatureFight.SPECIES_BY_NAME>] [--boss=<id>] [--far=<times the view>]
+## [--foe-kind=<name of Creature.Species>] [--boss=<id>] [--far=<times the view>]
 ## [--fight] [--seed=<n>] (it fights him and is the one
 ## filmed).
 ## Run with --fixed-fps 60 --resolution 420x420.
@@ -29,7 +29,6 @@ const GROUND_STRETCH: float = 8.0
 const STRIPE_COUNT: int = 160
 const STRIPE_SIZE: Vector3 = Vector3(40.0, 0.004, 0.05)
 const STRIPE_COLOR: Color = Color(0.486, 0.494, 0.596)
-const SPECIES: Dictionary = preload("res://tests/shots/creature_fight.gd").SPECIES_BY_NAME
 const FEET: Array[StringName] = [&"foot_l", &"foot_r"]
 
 var _arguments: Dictionary[String, String] = {}
@@ -200,7 +199,7 @@ func _stand_a_foe(ahead: float) -> void:
 	var foe: Creature = Creature.new() if boss_id.is_empty() else Boss.new(StringName(boss_id))
 
 	if boss_id.is_empty():
-		foe.species = SPECIES[_arguments.get("--foe-kind", "goblin")]
+		foe.species = Creature.Species[_arguments.get("--foe-kind", "goblin").to_upper()]
 
 	foe.home = _player.global_position + Vector3.FORWARD * ahead
 	foe.position = _player.global_position + Vector3.FORWARD * ahead
