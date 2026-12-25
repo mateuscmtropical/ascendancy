@@ -28,6 +28,10 @@ var _chests: Dictionary = {}
 ## O último lugar calmo: no meio da luta não se guarda, para não voltar em cima do bicho.
 var _place: Vector3
 var _written: Dictionary[String, Dictionary] = {}
+var _bag_snapshot: Dictionary = {}
+var _bag_dirty: bool = true
+var _chests_snapshot: Dictionary = {}
+var _chests_dirty: bool = true
 var _seconds: float = 0.0
 var _seconds_since_place: float = 0.0
 var _is_open: bool = false
@@ -48,6 +52,9 @@ func _init(player: PlayerController, day_night: DayNightCycle) -> void:
 
 func _ready() -> void:
 	GameExit.closing.connect(keep.bind(true))
+	_bag.changed.connect(_mark_bag_dirty)
+	_bag.equipment_changed.connect(_mark_bag_dirty)
+	_bag.coins_changed.connect(_mark_bag_dirty.unbind(1))
 
 
 func _exit_tree() -> void:
@@ -74,6 +81,7 @@ func open(sections: Dictionary[String, Dictionary]) -> Vector3:
 		BossLedger.give_back(_bag)
 	else:
 		_chests = sections.get(HeroLedger.CHESTS, {})
+		_chests_dirty = true
 		_restore_strength(hero)
 		KeptBag.bring_back(_bag, sections.get(HeroLedger.BAG, {}))
 		BossLedger.give_key_back(_bag)
@@ -107,7 +115,7 @@ func keep(wait: bool = false) -> void:
 
 	var now: Dictionary[String, Dictionary] = _sections()
 
-	if not (wait or _is_place_due()) and _belongings(now) == _belongings(_written):
+	if not (wait or _is_place_due()) and _same_belongings(now, _written):
 		return
 
 	if now == _written:
@@ -137,18 +145,38 @@ func note_chest(chest: DungeonChest) -> void:
 	else:
 		_chests[chest.key] = chest.taken()
 
+	_chests_dirty = true
+
 
 func _is_place_due() -> bool:
 	return _seconds_since_place >= PLACE_SECONDS
 
 
-static func _belongings(sections: Dictionary[String, Dictionary]) -> Dictionary:
-	var kept: Dictionary = sections.duplicate(true)
+func _mark_bag_dirty() -> void:
+	_bag_dirty = true
 
-	for key in PASSING:
-		(kept.get(HeroLedger.HERO, {}) as Dictionary).erase(key)
 
-	return kept
+static func _same_belongings(
+	now: Dictionary[String, Dictionary], written: Dictionary[String, Dictionary]
+) -> bool:
+	if written.is_empty():
+		return false
+
+	if (
+		now[HeroLedger.BAG] != written[HeroLedger.BAG]
+		or now[HeroLedger.STAIN] != written[HeroLedger.STAIN]
+		or now[HeroLedger.CHESTS] != written[HeroLedger.CHESTS]
+	):
+		return false
+
+	var now_hero: Dictionary = now[HeroLedger.HERO]
+	var written_hero: Dictionary = written[HeroLedger.HERO]
+
+	for key in now_hero:
+		if not PASSING.has(key) and now_hero[key] != written_hero.get(key):
+			return false
+
+	return true
 
 
 func _sections() -> Dictionary[String, Dictionary]:
@@ -175,6 +203,14 @@ func _sections() -> Dictionary[String, Dictionary]:
 		# Com a cena fechando ela já saiu da árvore: vale o lugar na cena, que está na origem.
 		stain = {"coins": _combat.dropped_coins(), "place": _combat.stain.position}
 
+	if _bag_dirty:
+		_bag_snapshot = KeptBag.of(_bag)
+		_bag_dirty = false
+
+	if _chests_dirty:
+		_chests_snapshot = _chests.duplicate(true)
+		_chests_dirty = false
+
 	return {
 		HeroLedger.HERO:
 		{
@@ -189,9 +225,9 @@ func _sections() -> Dictionary[String, Dictionary]:
 			"attributes": attributes,
 			"bars": bars,
 		},
-		HeroLedger.BAG: KeptBag.of(_bag),
+		HeroLedger.BAG: _bag_snapshot,
 		HeroLedger.STAIN: stain,
-		HeroLedger.CHESTS: _chests.duplicate(true),
+		HeroLedger.CHESTS: _chests_snapshot,
 	}
 
 

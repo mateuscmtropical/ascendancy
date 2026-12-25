@@ -68,6 +68,7 @@ var pending_levels: int = 0
 
 var _root: Control = Control.new()
 var _badge: Button = Button.new()
+var _badge_pulse: Tween
 var _panel: Panel = Panel.new()
 var _table: GridContainer = GridContainer.new()
 var _rows: LevelPointRows = LevelPointRows.new()
@@ -159,37 +160,28 @@ func _take_key(key: InputEventKey) -> void:
 func point_rows() -> LevelPointRows:
 	return _rows
 
-
 ## O retângulo do selo numa tela do tamanho dado (a escala segue a altura).
 static func badge_rect_for(screen: Vector2) -> Rect2:
 	var scale: float = screen.y / REFERENCE_SIZE.y
-
 	return Rect2(BADGE_RECT.position * scale, BADGE_RECT.size * scale)
-
 
 func is_badge_shown() -> bool:
 	return _badge.visible
 
-
 func is_open() -> bool:
 	return _panel.visible
 
-
 func is_banner_shown() -> bool:
 	return _banner.visible
-
 
 ## The panel's line with the XP still needed ("Next level  30 / 200 XP").
 func next_level_text() -> String:
 	return _next.text
 
-
 ## Under the big level line: empty for one level, "3 levels at once" for more.
 func climb_text() -> String:
 	var climbed: int = combat.level - _seen_level
-
 	return "" if climbed <= 1 else "%d levels at once" % climbed
-
 
 ## The banner's big line ("Level 2").
 func banner_text() -> String:
@@ -272,7 +264,6 @@ func _build_badge() -> void:
 		InputHints.key_of(TOGGLE_ACTION), 22, InventoryStyle.CREAM, 900
 	)
 	var key_style: StyleBoxFlat = InventoryStyle.box(BADGE_INK, 9)
-	var pulse: Tween
 
 	for box: StyleBoxFlat in [style, hover]:
 		box.border_color = Color(1.0, 0.97, 0.85)
@@ -300,9 +291,19 @@ func _build_badge() -> void:
 	key.position = BADGE_RECT.size - Vector2(24.0, 24.0)
 	_badge.add_child(key)
 	add_child(_badge)
-	pulse = _badge.create_tween().set_loops()
-	pulse.tween_property(_badge, "modulate", Color(1.25, 1.2, 0.95), BADGE_PULSE_SECONDS)
-	pulse.tween_property(_badge, "modulate", Color.WHITE, BADGE_PULSE_SECONDS)
+	_badge_pulse = _badge.create_tween().set_loops()
+	_badge_pulse.tween_property(_badge, "modulate", Color(1.25, 1.2, 0.95), BADGE_PULSE_SECONDS)
+	_badge_pulse.tween_property(_badge, "modulate", Color.WHITE, BADGE_PULSE_SECONDS)
+	_badge_pulse.pause()
+	_badge.visibility_changed.connect(_sync_badge_pulse)
+
+
+func _sync_badge_pulse() -> void:
+	if _badge.visible:
+		_badge_pulse.play()
+		return
+	_badge_pulse.pause()
+	_badge.modulate = Color.WHITE
 
 
 ## The panel in the inventory's look: name band, gradient with the new level, cream body with
@@ -448,7 +449,6 @@ func _on_points_changed() -> void:
 	if is_open():
 		_fill_table()
 
-
 func _add_row(name_text: String, change: String, gain: String, gain_color: Color) -> void:
 	var cells: Array[Label] = [
 		InventoryStyle.label(name_text, 28, InventoryStyle.CREAM_TEXT, 700),
@@ -476,7 +476,6 @@ static func _row_line() -> StyleBoxFlat:
 	line.bg_color = Color.TRANSPARENT
 	line.border_color = ROW_LINE
 	line.border_width_bottom = 2
-
 	return line
 
 

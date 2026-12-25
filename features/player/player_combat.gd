@@ -185,7 +185,7 @@ func _physics_process(delta: float) -> void:
 
 	_keep_in_world()
 	_remember_town(
-		TownZone.is_in_safe_town(towns, Vector2(player.global_position.x, player.global_position.z))
+		_is_in_safe_town(Vector2(player.global_position.x, player.global_position.z))
 	)
 
 	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
@@ -230,22 +230,35 @@ func is_fighting() -> bool:
 ## Onde está o caçador vivo mais perto (o capim se abre entre ele e a câmera);
 ## Vector3.INF sem nenhum.
 func nearest_hunter_position() -> Vector3:
-	var nearest: Vector3 = Vector3.INF
+	if _hunters.is_empty():
+		return Vector3.INF
 
-	for hunter_id: int in _hunters.keys():
+	var nearest: Vector3 = Vector3.INF
+	var nearest_dist_sq: float = INF
+	var origin: Vector3 = player.global_position
+
+	for hunter_id: int in _hunters:
 		var hunter: Node3D = instance_from_id(hunter_id) as Node3D
-		var is_nearer: bool
 
 		if hunter == null or not _is_alive(hunter):
 			continue
 
-		is_nearer = (
-			player.global_position.distance_squared_to(hunter.global_position)
-			< player.global_position.distance_squared_to(nearest)
-		)
-		nearest = hunter.global_position if is_nearer else nearest
+		var pos: Vector3 = hunter.global_position
+		var dist_sq: float = origin.distance_squared_to(pos)
+
+		if dist_sq < nearest_dist_sq:
+			nearest_dist_sq = dist_sq
+			nearest = pos
 
 	return nearest
+
+
+func _is_in_safe_town(point: Vector2) -> bool:
+	for town in towns:
+		if town.is_safe and town.area.has_point(point):
+			return true
+
+	return false
 
 
 ## O andar é limitado (WildsTerrain.WORLD_HALF_SIZE): o corpo não passa da cordilheira da borda.
@@ -259,13 +272,22 @@ func _keep_in_world() -> void:
 
 ## Some quem parou de caçar há FIGHT_HOLD_SECONDS, sumiu da cena ou morreu.
 func _count_down_hunters(delta: float) -> void:
-	for hunter_id: int in _hunters.keys():
+	if _hunters.is_empty():
+		return
+
+	var expired: PackedInt64Array = PackedInt64Array()
+
+	for hunter_id: int in _hunters:
 		var hunter: Node = instance_from_id(hunter_id) as Node
+		var left: float = _hunters[hunter_id] - delta
 
-		_hunters[hunter_id] -= delta
+		_hunters[hunter_id] = left
 
-		if _hunters[hunter_id] <= 0.0 or hunter == null or not _is_alive(hunter):
-			_hunters.erase(hunter_id)
+		if left <= 0.0 or hunter == null or not _is_alive(hunter):
+			expired.append(hunter_id)
+
+	for hunter_id in expired:
+		_hunters.erase(hunter_id)
 
 
 static func _is_alive(hunter: Node) -> bool:

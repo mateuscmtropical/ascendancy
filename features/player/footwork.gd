@@ -94,6 +94,10 @@ var _step: Array[float] = [1.0, 1.0]
 var _step_seconds: Array[float] = [SLOW_STEP_SECONDS, SLOW_STEP_SECONDS]
 var _legs: Array[Array] = LEGS
 var _hips: int = -1
+var _thigh_bones: PackedInt32Array = PackedInt32Array([-1, -1])
+var _knee_bones: PackedInt32Array = PackedInt32Array([-1, -1])
+var _foot_bones: PackedInt32Array = PackedInt32Array([-1, -1])
+var _toe_bones: PackedInt32Array = PackedInt32Array([-1, -1])
 var _leg_length: float = 0.0
 ## Seconds the feet have to reach the clip's stance (arrive); 0, nobody asked.
 var _arrival: float = 0.0
@@ -117,11 +121,20 @@ func _ready() -> void:
 		return
 
 	_legs = LEGS if skeleton.find_bone(LEGS[0][0]) >= 0 else SMALL_LEGS
+	_cache_bones(skeleton)
 	_leg_length = LegReach.length(skeleton, _leg(0))
 	_own_size = _leg_length / HERO_LEG
 
 	for bone in HIPS:
 		_hips = maxi(_hips, skeleton.find_bone(bone))
+
+
+func _cache_bones(skeleton: Skeleton3D) -> void:
+	for side in 2:
+		_thigh_bones[side] = skeleton.find_bone(_legs[side][0])
+		_knee_bones[side] = skeleton.find_bone(_legs[side][1])
+		_foot_bones[side] = skeleton.find_bone(_legs[side][2])
+		_toe_bones[side] = skeleton.find_bone(_legs[side][3])
 
 
 ## Has the two legs these steps are for.
@@ -185,7 +198,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var to_world: Transform3D = skeleton.global_transform
 	var wanted: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
-	var is_skewed: bool = LegReach.is_skewed(skeleton, [_legs[0][2], _legs[1][2]])
+	var is_skewed: bool = LegReach.is_skewed_bones(skeleton, _foot_bones)
 	var left_behind: Array[bool]
 	var away: Vector3 = Vector3.ZERO
 
@@ -247,7 +260,7 @@ func _measure() -> void:
 
 ## The clip holds that foot in the air.
 func _is_lifted(skeleton: Skeleton3D, side: int) -> bool:
-	var foot: int = skeleton.find_bone(_legs[side][2])
+	var foot: int = _foot_bones[side]
 	var rest: Vector3 = skeleton.get_bone_global_rest(foot) * _toes(skeleton, side)
 
 	return (_foot(skeleton, side).origin - rest).dot(_up) > LIFTED * _own_size
@@ -295,19 +308,19 @@ func _leg(side: int) -> Array[StringName]:
 
 ## The foot's turn at the root of its toes: the point that stands (the heel rolls over it).
 func _foot(skeleton: Skeleton3D, side: int) -> Transform3D:
-	var foot: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][2]))
+	var foot: Transform3D = skeleton.get_bone_global_pose(_foot_bones[side])
 
 	return Transform3D(foot.basis, foot.orthonormalized() * _toes(skeleton, side))
 
 
 func _hip(skeleton: Skeleton3D, side: int) -> Vector3:
-	return skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][0])).origin
+	return skeleton.get_bone_global_pose(_thigh_bones[side]).origin
 
 
 ## From the ankle, in the foot's turn; a clip may swell the bones (the slime's).
 func _toes(skeleton: Skeleton3D, side: int) -> Vector3:
-	var foot: int = skeleton.find_bone(_legs[side][2])
-	var toes: int = skeleton.find_bone(_legs[side][3])
+	var foot: int = _foot_bones[side]
+	var toes: int = _toe_bones[side]
 	var swell: float = skeleton.get_bone_global_pose(foot).basis.get_scale().y
 
 	if toes < 0:
@@ -318,7 +331,7 @@ func _toes(skeleton: Skeleton3D, side: int) -> Vector3:
 
 ## How far from the hip the ankle may go: nearly the straight leg, or as far as the clip has it.
 func _longest(skeleton: Skeleton3D, side: int) -> float:
-	var ankle: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][2])).origin
+	var ankle: Vector3 = skeleton.get_bone_global_pose(_foot_bones[side]).origin
 
 	return maxf(
 		_length(skeleton, side) * REACH_SHARE, _hip(skeleton, side).distance_to(ankle) + 0.001
@@ -327,8 +340,8 @@ func _longest(skeleton: Skeleton3D, side: int) -> float:
 
 ## The straight leg as long as the clip shows it now.
 func _length(skeleton: Skeleton3D, side: int) -> float:
-	var knee: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][1])).origin
-	var ankle: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][2])).origin
+	var knee: Vector3 = skeleton.get_bone_global_pose(_knee_bones[side]).origin
+	var ankle: Vector3 = skeleton.get_bone_global_pose(_foot_bones[side]).origin
 
 	return _hip(skeleton, side).distance_to(knee) + knee.distance_to(ankle)
 
@@ -494,7 +507,9 @@ func _reach(skeleton: Skeleton3D, side: int, target: Transform3D) -> void:
 		raised.basis = Basis(axis, angle) * target.basis
 		raised.origin = toes + Basis(axis, angle) * (ankle - toes)
 
-	LegReach.plant(skeleton, _leg(side), raised)
+	LegReach.plant_bones(
+		skeleton, _thigh_bones[side], _knee_bones[side], _foot_bones[side], raised
+	)
 
-	if angle > 0.0 and skeleton.find_bone(_legs[side][3]) >= 0:
-		CastTension.turn_in_body(skeleton, _legs[side][3], axis, -angle)
+	if angle > 0.0 and _toe_bones[side] >= 0:
+		CastTension.turn_bone_in_body(skeleton, _toe_bones[side], axis, -angle)

@@ -14,7 +14,9 @@ const DUSTY: Array[GroundSurface.Kind] = [GroundSurface.Kind.DIRT, GroundSurface
 var _bursts: Array[CPUParticles3D] = []
 var _next: int = 0
 var _hero: CharacterBody3D
+var _model: CharacterModel
 var _feet: Footwork
+var _probe: RayCast3D
 
 
 func _ready() -> void:
@@ -22,6 +24,8 @@ func _ready() -> void:
 
 	name = &"StepDust"
 	_hero = get_parent() as CharacterBody3D
+	_model = _hero.get_node_or_null(^"CharacterModel") as CharacterModel
+	_probe = _hero.get_node_or_null(^"Footsteps/GroundProbe") as RayCast3D
 
 	for index in 2:
 		_bursts.append(_burst())
@@ -30,21 +34,26 @@ func _ready() -> void:
 	if footsteps != null:
 		footsteps.stepped.connect(func() -> void: raise_at(_hero.global_position))
 
+	if _model != null:
+		_model.body_built.connect(_bind_feet)
+		_bind_feet()
 
-func _physics_process(_delta: float) -> void:
-	var model: CharacterModel = _hero.get_node_or_null(^"CharacterModel") as CharacterModel
 
-	# another body, another pair of feet
-	if model != null and not is_instance_valid(_feet):
-		_feet = HeroFeet.of(model)
+func _bind_feet() -> void:
+	if _model != null and _model._body != null and not is_instance_valid(_feet):
+		_feet = HeroFeet.of(_model)
 		_feet.landed.connect(raise_at)
 
 
 ## Dust at point (world), thrown behind the way of the run.
 func raise_at(point: Vector3) -> void:
-	var probe: RayCast3D = _hero.get_node_or_null(^"Footsteps/GroundProbe") as RayCast3D
+	var probe: RayCast3D = _probe
 	var speed: Vector3 = Vector3(_hero.velocity.x, 0.0, _hero.velocity.z)
 	var burst: CPUParticles3D = _bursts[_next]
+
+	if probe == null:
+		probe = _hero.get_node_or_null(^"Footsteps/GroundProbe") as RayCast3D
+		_probe = probe
 
 	if speed.length() < MIN_SPEED or probe == null:
 		return

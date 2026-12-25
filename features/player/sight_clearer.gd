@@ -11,6 +11,8 @@ const SEE_THROUGH: float = 0.8
 const MARGIN: float = 0.5
 ## Mais perto do peito que isto o bicho está no corpo a corpo com o jogador, não na frente da lente.
 const CHEST_ROOM: float = 0.6
+## Folga larga para descartar bichos longe da linha câmera-peito sem ler body_size nem segmentos.
+const BROADPHASE_MARGIN: float = 16.0
 
 var _left: float = 0.0
 ## Bicho -> as malhas dele, só dos que estão translúcidos.
@@ -19,6 +21,10 @@ var _faded: Dictionary[Creature, Array] = {}
 
 ## Chamado a cada quadro pela câmera: os olhos dela e o peito do jogador.
 func look(delta: float, eye: Vector3, chest: Vector3) -> void:
+	var mid: Vector3
+	var max_dist: float
+	var max_dist_sq: float
+
 	_left -= delta
 
 	if _left > 0.0:
@@ -27,11 +33,24 @@ func look(delta: float, eye: Vector3, chest: Vector3) -> void:
 	_left = LOOK_SECONDS
 
 	# O morto sai do grupo da trava: sem isto caía e sumia quase invisível.
-	for dead: Creature in _faded.keys().filter(_is_dead):
-		_clear(dead)
+	if not _faded.is_empty():
+		for dead: Creature in _faded.keys().filter(_is_dead):
+			_clear(dead)
+
+	mid = (eye + chest) * 0.5
+	max_dist = eye.distance_to(chest) * 0.5 + BROADPHASE_MARGIN
+	max_dist_sq = max_dist * max_dist
 
 	for body in get_tree().get_nodes_in_group(TargetLock.GROUP):
-		_judge(body.get_parent() as Creature, eye, chest)
+		var creature: Creature = body.get_parent() as Creature
+
+		if creature == null:
+			continue
+
+		if not _faded.has(creature) and creature.global_position.distance_squared_to(mid) > max_dist_sq:
+			continue
+
+		_judge(creature, eye, chest)
 
 
 func is_faded(creature: Creature) -> bool:
