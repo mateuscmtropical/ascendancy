@@ -45,6 +45,11 @@ func test_the_way_winds_up_the_shaft_to_the_captains_hall() -> void:
 	assert_eq(walk(UP_THE_SHAFT), "")
 
 
+func test_the_walk_leaves_no_crack_along_the_wall() -> void:
+	check_no_crack(Vector2(6.2, 62.0), Vector2(1.2, 60.0), Vector2(2.8, 54.0))
+	check_no_crack(Vector2(25.0, 57.0), Vector2(28.0, 59.0), Vector2(22.4, 61.8))
+
+
 func test_the_strongroom_opens_off_the_walk() -> void:
 	put(Vector2(14, 65))
 	assert_eq(walk(TO_THE_CHEST), "")

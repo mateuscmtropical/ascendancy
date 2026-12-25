@@ -19,6 +19,8 @@ const BOSS_SECONDS: float = 420.0
 const ARRIVES: float = 1.6
 ## Quem o caça até aqui, com o caminho livre, vale parar para lutar.
 const FIGHTS_WITHIN: float = 15.0
+## Com o chefe a menos disto ele luta mesmo com um banco ou um braseiro no meio.
+const BESIDE: float = 5.0
 ## Sem chegar mais perto por STUCK_SECONDS, dá a volta; sem tirar vida de ninguém por
 ## QUARREL_SECONDS, larga a briga por GIVES_UP_FOR.
 const STUCK_SECONDS: float = 5.0
@@ -192,7 +194,10 @@ func _face_boss(delta: float) -> void:
 
 		return
 
-	if _station.is_fighting() and _is_clear(_station.boss.global_position):
+	var foe: Vector3 = _station.boss.global_position
+	var is_near: bool = foe.distance_to(_player.global_position) < BESIDE
+
+	if _station.is_fighting() and (is_near or _is_clear(foe)):
 		_detour.clear()
 		_pilot.play(_station.boss, delta)
 
@@ -341,9 +346,10 @@ func _watch_way(target: Vector3, delta: float) -> void:
 	_go_round()
 
 
-## A volta até o próximo ponto; se dele não há caminho daqui, até um vizinho dele.
+## A volta até o próximo ponto; se não há caminho daqui, até um vizinho dele, ou de mais atrás: quem
+## cai da rampa sobe tudo de novo.
 func _go_round() -> void:
-	for shift: int in [0, 1, -1, 2, -2, -3]:
+	for shift: int in [0, 1, -1, 2, -2, -3, -4, -5, -6, -7, -8]:
 		var index: int = clampi(_next + shift, 0, _route.size() - 1)
 
 		_detour = _trail.between(_player.global_position, _route[index])

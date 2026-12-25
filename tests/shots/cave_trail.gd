@@ -18,6 +18,7 @@ const YARD: Vector3 = Vector3(80.0, 2.0, 70.0)
 const STARTS_AWAY: float = 12.0
 const CELL: float = 0.6
 const STEP: float = 0.32
+const LEAP: float = 2.0
 ## O corpo com folga, do degrau à cabeça.
 const BODY: float = 0.46
 const TALL: float = 1.5
@@ -143,8 +144,11 @@ func _nearest_open(from: Vector2) -> Vector2i:
 	return best
 
 
+## Sobe um degrau de cada vez e desce de um pulo.
 func _climbs(from: Vector2i, next: Vector2i) -> bool:
-	return absf(_height(next) - _height(from)) < STEP
+	var rise: float = _height(next) - _height(from)
+
+	return rise < STEP and rise > -LEAP
 
 
 ## NAN fora do chão: nenhum degrau serve.
