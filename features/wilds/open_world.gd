@@ -170,6 +170,19 @@ func travel_to(spot: Vector2) -> void:
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 
 
+## Devolve o jogador ao ponto exato em que estava quando o jogo fechou; se o chão de lá não existe
+## mais (em cima da Old Barrow, na barca, voando), ao lugar livre mais perto.
+func return_to(here: Vector3) -> void:
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	start_at(here)
+	_put_player(here)
+
+	if await TravelLanding.finds_floor(player.get_world_3d(), here):
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+	else:
+		await travel_to(Vector2(here.x, here.z))
+
+
 ## A vila murada da clareira e cada cidade ou vila do plano, pela área construída (WildsPlace.core).
 static func _safe_towns(floor_index: int, clearing: WildsClearing) -> Array[TownZone]:
 	var safe: Array[TownZone] = []

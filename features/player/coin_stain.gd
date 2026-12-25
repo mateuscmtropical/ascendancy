@@ -32,7 +32,6 @@ var _glow: MeshInstance3D = MeshInstance3D.new()
 static func drop_at_fall(fallen_body: Node3D, old_stain: Variant) -> CoinStain:
 	var inventory: Inventory = fallen_body.get_node_or_null(^"Inventory") as Inventory
 	var amount: int = floori(inventory.coins * DROPPED_COIN_SHARE) if inventory != null else 0
-	var stain: CoinStain
 
 	if is_instance_valid(old_stain):
 		old_stain.queue_free()
@@ -41,11 +40,18 @@ static func drop_at_fall(fallen_body: Node3D, old_stain: Variant) -> CoinStain:
 		return null
 
 	inventory.add_coins(-amount)
-	stain = CoinStain.new()
+
+	return lay(fallen_body, amount, fallen_body.global_position)
+
+
+## Leaves amount coins of hero at a spot of the world.
+static func lay(hero: Node3D, amount: int, at: Vector3) -> CoinStain:
+	var stain: CoinStain = CoinStain.new()
+
 	stain.coins = amount
-	stain.body = fallen_body
-	fallen_body.get_parent().add_child(stain)
-	stain.global_position = fallen_body.global_position
+	stain.body = hero
+	hero.get_parent().add_child(stain)
+	stain.global_position = at
 
 	return stain
 
