@@ -33,11 +33,14 @@ static func scatter(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		var away: float = generator.randf_range(FOOT_DISTANCE.x, FOOT_DISTANCE.y)
 		var downhill: Vector2 = _downhill_of_wall(chunk, spot + chunk.area().position)
 
-		if downhill == Vector2.ZERO or groups >= MOST_GROUPS:
+		if downhill == Vector2.ZERO:
 			continue
 
 		if _drop_group(chunk, terrain, spot + downhill * away, generator):
 			groups += 1
+
+		if groups >= MOST_GROUPS:
+			return
 
 
 ## Para onde a parede desce ali, ou zero onde não há parede.
@@ -96,12 +99,37 @@ static func _drop(
 	if not Rect2(Vector2.ZERO, Vector2.ONE * WildsChunk.SIZE).has_point(spot):
 		return false
 
-	if terrain.mountain_share(world.x, world.y) > MOST_MOUNTAIN:
-		return false
-
-	if is_nan(WildsImpostors.ground_height_if_valid(terrain, world, kind)):
+	if not _holds(chunk, terrain, kind, world):
 		return false
 
 	WildsFlora.stand(chunk, kind, spot, size, turn)
 
 	return true
+
+
+## As regras de WildsFlora para a espécie, lidas na malha do pedaço: a altura exata do terreno, em
+## cada pedra, custava mais que o resto da etapa.
+static func _holds(
+	chunk: WildsChunk, terrain: WildsTerrain, kind: WildsFlora.Kind, world: Vector2
+) -> bool:
+	var rule: WildsFloraRule = WildsFlora.rules()[kind]
+	var water: float
+
+	if chunk.flatness_at(world.x, world.y) < rule.min_flatness:
+		return false
+
+	if terrain.flora_share(world.x, world.y, WildsFlora.clearing_start_of(kind)) <= 0.0:
+		return false
+
+	if terrain.is_road_at(world.x, world.y, WildsFlora.ROAD_MARGIN_TALL + rule.trunk_radius):
+		return false
+
+	if terrain.mountain_share(world.x, world.y) > MOST_MOUNTAIN:
+		return false
+
+	water = terrain.water_level_at(world.x, world.y)
+
+	return (
+		water == WildsRivers.NO_WATER
+		or chunk.height_at(world.x, world.y) >= water + WildsFlora.DRY_MARGIN
+	)
