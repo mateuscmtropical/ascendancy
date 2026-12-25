@@ -24,6 +24,7 @@ enum Layer {
 	PLACE,
 	CRAGS,
 	COPSES,
+	LEDGES,
 }
 
 ## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).
@@ -39,7 +40,8 @@ enum Layer {
 ## 22: as aldeias dos slimes grandes, com a clareira e a trilha de cada uma (24/12).
 ## 23: pedras soltas em grupos, árvores de copa em camadas e morros mais altos no campo (24/12).
 ## 24: capões de mato no campo, com menos árvores soltas entre eles, e pedras maiores (24/12).
-const GENERATOR_VERSION: int = 24
+## 25: degraus baixos de pedra no campo aberto (25/12).
+const GENERATOR_VERSION: int = 25
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

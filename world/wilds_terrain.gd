@@ -70,6 +70,7 @@ var _humidity: FastNoiseLite
 var _copses: FastNoiseLite
 var _crags: WildsCrags
 var _swell: WildsSwell
+var _ledges: WildsLedges
 ## Altura do chão debaixo de cada casa de fora do muro da vila (TownOutskirts); vazia até medir.
 var _house_levels: PackedFloat32Array = PackedFloat32Array()
 
@@ -90,6 +91,9 @@ func _init(
 	_copses = _noise(WildsSeed.Layer.COPSES, COPSE_FREQUENCY, 2)
 	_crags = WildsCrags.new(
 		WildsSeed.sub_seed(world_seed, floor_index, 0, 0, WildsSeed.Layer.CRAGS)
+	)
+	_ledges = WildsLedges.new(
+		WildsSeed.sub_seed(world_seed, floor_index, 0, 0, WildsSeed.Layer.LEDGES)
 	)
 	_settle_places()
 	rivers = WildsRivers.new(world_seed, floor_index, _raw_smooth_height, clearing)
@@ -115,7 +119,12 @@ func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var dry_share: float = rivers.detail_share(point)
 	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
-	var cliffs: float = _crags.shaped(x, z, base, mountain_share(x, z) * dry_share, _trails())
+	var mountain: float = mountain_share(x, z)
+	var cliffs: float = _crags.shaped(x, z, base, mountain * dry_share, _trails())
+	var open_share: float = _swell.share_at(x, z) * dry_share
+
+	cliffs += _ledges.lift(x, z, base, open_share, mountain, _trails())
+
 	var natural: float = _carve_lake(point, cliffs)
 
 	# O rio cava o que o lago deixou; na ilha não corre nenhum.
