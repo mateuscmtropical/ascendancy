@@ -419,8 +419,7 @@ func _tile_node(grown: Dictionary) -> MultiMeshInstance3D:
 	return tile
 
 
-## Um tufo por célula da grade, puxado ao acaso dentro dela, onde o chão aceita grama. A altura sai
-## da mistura dos quatro vértices em volta (a mesma conta da malha do chão).
+## Um tufo por célula da grade, ao acaso dentro dela, onde o chão aceita grama, na altura da malha.
 func _tuft_buffer(
 	coords: Vector2i, corner: Vector2, samples: Dictionary, is_near: bool
 ) -> PackedFloat32Array:
@@ -475,7 +474,8 @@ func _tuft_buffer(
 		if wheat.x > 0.0:
 			height = wheat.x
 			variety.y = wheat.y
-			flower = WheatTufts.CODE
+
+		flower = WheatTufts.flower_of(wheat, draw, flower)
 
 		buffer[offset + 0] = tuft_scale
 		buffer[offset + 3] = spot.x

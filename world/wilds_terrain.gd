@@ -127,6 +127,9 @@ func height_at(x: float, z: float) -> float:
 
 	var ledge: float = _ledges.lift(x, z, base, open_share, mountain, _trails())
 
+	if ledge > 0.0 and has_arches:
+		ledge *= FarmBelts.off_share(x, z)
+
 	if ledge > 0.0:
 		cliffs += ledge * _crags.away_from_places(x, z)
 
@@ -324,6 +327,7 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 	return (
 		LongArches.is_under(x, z, margin)
 		or WestfoldSite.is_kept(x, z, margin)
+		or FarmBelts.is_kept(x, z, margin)
 		or AnchorGround.is_kept(x, z, margin)
 		or (great_lake != null and WildsGreatLake.is_kept(x, z, margin))
 		or BossGround.is_kept(x, z, margin)

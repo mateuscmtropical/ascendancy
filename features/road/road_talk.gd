@@ -26,6 +26,7 @@ const RUMOURS: Dictionary[StringName, String] = {
 	&"tree": "There is a hollow oak %s.\nPeople hide things in it.",
 	&"stall": "A stall sells by the road %s.\nFair prices, for the road.",
 	&"camp": "Folk camp %s.\nThey share the fire if you ask.",
+	&"farm_left": "There is a farm standing empty %s.\nThe kettle is still on its hook.",
 	&"hives": "Bees and honey %s.\nWalk slowly there.",
 }
 const WINDS: Array[String] = [
