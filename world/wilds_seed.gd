@@ -40,7 +40,8 @@ enum Layer {
 ## 23: pedras soltas em grupos, árvores de copa em camadas e morros mais altos no campo (24/12).
 ## 24: capões de mato no campo, com menos árvores soltas entre eles, e pedras maiores (24/12).
 ## 25: Holdfast, o monte, a garganta e a lagoa da árvore que segura um elo (24/12).
-const GENERATOR_VERSION: int = 25
+## 26: a roça em volta das cidades, das vilas e dos postos, com sebes e pomares (25/12).
+const GENERATOR_VERSION: int = 26
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF
