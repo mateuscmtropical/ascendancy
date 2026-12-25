@@ -23,7 +23,7 @@ const COLORS: Dictionary[Crop, Color] = {
 	Crop.STUBBLE: Color(0.8, 0.66, 0.38),
 	Crop.FLAX: Color(0.35, 0.48, 0.85),
 	Crop.LAVENDER: Color(0.54, 0.43, 0.72),
-	Crop.POPPY: Color(0.78, 0.34, 0.2),
+	Crop.POPPY: Color(0.62, 0.38, 0.23),
 	Crop.GREENS: Color(0.45, 0.43, 0.22),
 }
 ## O código de flor da relva (WildsFlowerFields) de cada campo florido.

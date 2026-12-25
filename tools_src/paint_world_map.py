@@ -507,6 +507,43 @@ def dashes(points: np.ndarray, on: float, off: float) -> list:
     return found
 
 
+# FarmBelts.Crop, in its order: wheat, pale, barley, stubble, flax, lavender, poppy, pasture, orchard, greens, yard
+CROPS = ((226, 184, 92), (238, 212, 140), (196, 192, 104), (216, 184, 122), (140, 162, 190), (170, 142, 190), (204, 128, 92), (178, 196, 118), (160, 184, 112), (170, 146, 98), (206, 190, 138))
+FURROWED = (0, 1, 2, 4, 5, 6, 9)
+
+
+def farms(land: Land, pen: Pen, root: Path) -> None:
+    """The quilt of fields round the towns and posts, with their furrows (world/farm_belts.gd)."""
+    pen.at = (0.0, 0.0)
+
+    for belt in json.loads((root / "world/floors/floor1_farms.json").read_text(encoding="utf-8"))["belts"]:
+        turn, plot = belt["turn"], np.array(belt["plot"])
+
+        def on_map(cell, share) -> tuple:
+            grid = (np.array(cell[:2]) + share) * plot
+            spot = grid
+
+            for _ in range(4):  # the wobble of FarmBelts.Belt.from_grid
+                spot = grid - np.array([math.sin(spot[1] * 0.031) * 6.0, math.sin(spot[0] * 0.027) * 4.5])
+
+            world = (spot[0] * math.cos(turn) - spot[1] * math.sin(turn), spot[0] * math.sin(turn) + spot[1] * math.cos(turn))
+
+            return tuple(spots_of(np.array(world) + belt["at"]))
+
+        for cell in belt["cells"]:
+            corners = [on_map(cell, share) for share in ((0.03, 0.04), (0.97, 0.04), (0.97, 0.96), (0.03, 0.96))]
+            pen.draw.polygon(corners, fill=(*CROPS[cell[2]], 235))
+            pen.draw.line([*corners, corners[0]], fill=(*INK, 120), width=round(0.8 * FINE), joint="curve")
+            land.keep(np.array([on_map(cell, (0.0, 0.5)), on_map(cell, (1.0, 0.5))]), 9)
+
+            for row in range(1, 5) if cell[2] in FURROWED else ():
+                pen.draw.line([on_map(cell, (0.08, row / 5)), on_map(cell, (0.92, row / 5))], fill=(*INK, 80), width=round(0.6 * FINE))
+
+            for tree_at in ((0.2, 0.35), (0.5, 0.3), (0.8, 0.35), (0.3, 0.75), (0.65, 0.75)) if cell[2] == 8 else ():
+                x, y = on_map(cell, tree_at)
+                pen.draw.ellipse((x - 2.6 * FINE, y - 2.6 * FINE, x + 2.6 * FINE, y + 2.6 * FINE), fill=(116, 148, 78, 255), outline=(*INK, 200))
+
+
 def roads(land: Land, pen: Pen) -> None:
     pen.at = (0.0, 0.0)
 
@@ -613,6 +650,7 @@ def main() -> None:
     root = Path(__file__).resolve().parent.parent
     land, pen = Land(folder), Pen()
     marks = drawings(land, root)
+    farms(land, pen, root)
     roads(land, pen)
     arches(land, pen, root)
 
