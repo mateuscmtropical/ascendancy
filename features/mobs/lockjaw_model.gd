@@ -182,10 +182,10 @@ func _stand() -> void:
 		_eyes[index].visible = peek > 0.05
 		_eyes[index].scale = Vector3.ONE * lerpf(0.55, 1.0, up)
 		_eyes[index].position = Vector3(
-			0.3 * side, STAND + lerpf(0.4, 0.5, up), lerpf(0.24, 0.2, up)
+			lerpf(0.34, 0.5, up) * side, STAND + lerpf(0.46, 0.52, up), lerpf(0.3, 0.33, up)
 		)
 		_eyes[index].rotation = Vector3(
-			0.25 * up, sin(_seconds * 1.7 + index) * 0.3, -side * 0.45 * up
+			0.1 * up, sin(_seconds * 1.7 + index) * 0.3, -side * 0.6 * up
 		)
 
 

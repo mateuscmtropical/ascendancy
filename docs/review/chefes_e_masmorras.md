@@ -319,6 +319,21 @@ Também se agarra a quem anda (`features/mobs/tick_riders.gd`): três na barriga
 entre paradas (`features/barrow/barrow_ticks.gd`), que caem em quem corta caminho por baixo dela, e ela
 agradece com um gemido a quem limpa os três; e um em cada cinco bois e porcos soltos no mato, já cheio.
 
+### Lockjaw, o baú que morde (25/12)
+
+Bicho novo (espécie própria, `lockjaw_model.gd`, `lockjaw_tactics.gd`, `arts/jaw_arts.gd`; peças de
+`tools_src/build_lockjaw.py`). A caixa é a mesma do `DungeonChest`; dentro mora um caranguejo de seis
+pernas, com dentes, língua e olhos de haste. Um na sala do tesouro da torre, em frente ao baú de
+verdade, e um no alto da rampa da cidadela, atrás dos dois goblins.
+
+- **O sinal**: a cada seis segundos e meio a tampa respira e dois olhos aparecem na fresta.
+- **Quem abre** leva o bote (0,6 s para sair de perto). **Quem bate primeiro** o pega dormindo: o
+  golpe dói 2,5 vezes mais e ele cambaleia 1,7 s.
+- **Três armas que se ligam**, até quatro golpes: a mordida (uma, ou três seguidas), a língua (reta
+  até 4,4 m, dupla, ou em volta) e a caixa, que fecha e despenca. De tampa fechada o golpe do herói
+  entra a um quarto.
+- Largado, volta ao lugar e se fecha de novo, inteiro. Morto, deixa as poções que havia no baú.
+
 ### Goblin Carter
 
 A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do
