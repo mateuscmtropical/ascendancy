@@ -156,7 +156,8 @@ func index_near(spot: Vector2) -> int:
 	return nearest
 
 
-## O chão de cada quarteirão de casas: a grade menos o largo, o casarão e o trecho feito à mão.
+## O chão de cada quarteirão de casas: a grade menos o largo, o casarão, a
+## estufa grande e o trecho feito à mão.
 func blocks() -> Dictionary[Vector2i, Rect2]:
 	var side: int = WildsPlaceTown.blocks_per_side(place)
 	var found: Dictionary[Vector2i, Rect2] = {}
@@ -165,6 +166,9 @@ func blocks() -> Dictionary[Vector2i, Rect2]:
 		@warning_ignore("integer_division")
 		var block: Vector2i = Vector2i(index % side, index / side)
 		var rect: Rect2 = _off_the_hill(WildsPlaceTown.block_rect(place, block))
+
+		if GlasshouseSite.has_block(block):
+			continue
 
 		if minf(rect.size.x, rect.size.y) >= LEAST_SIDE and WildsPlaceTown.is_common(place, block):
 			found[block] = rect

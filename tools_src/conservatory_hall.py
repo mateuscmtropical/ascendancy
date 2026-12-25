@@ -360,8 +360,10 @@ def stair(mesh: Mesh) -> None:
     turns = np.linspace(0.0, 1.0, 70)
     mesh.tube("ware", [on(STAIR_WIDE - 0.04, at(share)[0], at(share)[1] + 1.04) for share in turns], 0.045, GILT, 6)
     parts = 54
-    strip = [on(reach, at(part / parts)[0], at(part / parts)[1]) for part in range(parts + 1) for reach in (0.2, STAIR_WIDE)]
-    mesh.ground("WoodFloor", strip, [corner for part in range(parts) for corner in ((part * 2, part * 2 + 1, part * 2 + 3), (part * 2, part * 2 + 3, part * 2 + 2))])
+
+    for near, far in ((0.2, 0.8), (0.8, STAIR_WIDE)):  # in two, or the fold by the post is too steep for a foot
+        strip = [on(reach, at(part / parts)[0], at(part / parts)[1]) for part in range(parts + 1) for reach in (near, far)]
+        mesh.ground("WoodFloor", strip, [corner for part in range(parts) for corner in ((part * 2, part * 2 + 1, part * 2 + 3), (part * 2, part * 2 + 3, part * 2 + 2))])
 
     for part in range(1, parts):
         (first, low), (last, high) = at(part / parts), at((part + 1) / parts)

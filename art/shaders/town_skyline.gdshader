@@ -12,7 +12,7 @@ uniform vec2 window_pitch = vec2(2.6, 2.9);
 uniform vec2 window_share = vec2(0.36, 0.42);
 uniform vec3 pane_color : source_color = vec3(0.2, 0.27, 0.36);
 uniform vec3 lamp_color : source_color = vec3(1.0, 0.66, 0.3);
-uniform float lamp_energy = 2.6;
+uniform float lamp_energy = 5.0;
 uniform float lit_share = 0.5;
 
 float hash(vec2 cell) {
