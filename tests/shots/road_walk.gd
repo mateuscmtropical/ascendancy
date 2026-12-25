@@ -20,6 +20,8 @@ const SKIP: float = 14.0
 var _hunters: Dictionary[int, bool] = {}
 var _trails: WildsTrails
 var _name: String
+## Golpes que o herói levou desde que andou pela última vez.
+var _blows: int = 0
 
 
 func _run_route() -> void:
@@ -27,6 +29,9 @@ func _run_route() -> void:
 
 	_trails = _hub._streamer.terrain.clearing.trails
 	(_player.get_node(^"PlayerCombat") as PlayerCombat).vitals.god_mode = true
+	(_player.get_node(^"PlayerCombat") as PlayerCombat).hurt.connect(
+		func(_damage: float, _origin: Vector3) -> void: _blows += 1
+	)
 	_hub.set_time_of_day(float(_arguments.get("--time", "0.3")))
 	_hub._world.storm.gather(float(_arguments.get("--rain", "0")))
 
@@ -64,6 +69,7 @@ func _follow(line: RoadLine) -> void:
 		if (here - best) * way > LEAST_WAY:
 			best = here
 			since = _seconds()
+			_blows = 0
 		elif _seconds() - since > NO_WAY_SECONDS:
 			here = await _get_loose(line, best, way)
 			best = here
@@ -102,16 +108,14 @@ func _get_loose(line: RoadLine, here: float, way: float) -> float:
 	var held: String = ""
 	var how: String = "skipped"
 	var stood: Vector3 = _player.global_position
-	var state: String = (
-		"velocity %s, on floor %s, floor %s"
-		% [_player.velocity.snappedf(0.1), _player.is_on_floor(), _player.get_floor_normal()]
-	)
+	var state: String = _state()
 
 	for index in _player.get_slide_collision_count():
 		var body: Node = _player.get_slide_collision(index).get_collider() as Node
 
-		if body != null and absf(_player.get_slide_collision(index).get_normal().y) < 0.7:
-			held += "%s < %s; " % [_label(body), _label(body.get_parent())]
+		# O que barra pela quina de baixo tem a normal de um chão: só o chão mesmo fica de fora.
+		if absf(_player.get_slide_collision(index).get_normal().y) < 0.97:
+			held += _held_by(_player.get_slide_collision(index), body)
 
 	for tactic: Array in [
 		["jump", 0.0], ["left", 0.9], ["right", -0.9], ["far left", 1.5], ["far right", -1.5]
@@ -135,7 +139,7 @@ func _get_loose(line: RoadLine, here: float, way: float) -> float:
 			how = tactic[0]
 			break
 
-	print("STUCK %s %.0f %s [%s] %s" % [_name, here, stood.snappedf(0.1), held.left(260), how])
+	print("STUCK %s %.0f %s [%s] %s" % [_name, here, stood.snappedf(0.1), held.left(420), how])
 	print("  ", state)
 
 	if how != "skipped":
@@ -144,6 +148,66 @@ func _get_loose(line: RoadLine, here: float, way: float) -> float:
 	await _land(line.point_at(here + way * SKIP))
 
 	return clampf(here + way * SKIP, 0.0, line.length)
+
+
+## O que o segurava: quem o acertou desde que andou pela última vez, e quem manda no corpo dele.
+func _state() -> String:
+	var combat: PlayerCombat = _player.get_node(^"PlayerCombat")
+	var pressed: Vector2 = Input.get_vector(
+		&"move_left", &"move_right", &"move_forward", &"move_back"
+	)
+
+	return (
+		(
+			"velocity %s, on floor %s, blows %d, staggered %s, walks %s, asks %s, clip %s"
+			% [
+				_player.velocity.snappedf(0.1),
+				_player.is_on_floor(),
+				_blows,
+				combat.stagger.is_staggered(),
+				_player.is_physics_processing(),
+				pressed,
+				combat.model.current_animation(),
+			]
+		)
+		+ _barred()
+	)
+
+
+## O que barra um passo curto à frente, também o que a última volta da física não tocou.
+func _barred() -> String:
+	var ahead: Vector3 = -_camera().global_basis.z
+	var touch: KinematicCollision3D = KinematicCollision3D.new()
+	var step: Vector3 = Vector3(ahead.x, 0.0, ahead.z).normalized() * 0.2
+
+	if not _player.test_move(_player.global_transform, step, touch):
+		return (
+			", nothing ahead, scale %.2f, time %.2f" % [_player.move_speed_scale, Engine.time_scale]
+		)
+
+	return (
+		", ahead %s normal %s, depth %.3f"
+		% [
+			_held_by(touch, touch.get_collider() as Node),
+			touch.get_normal().snappedf(0.01),
+			touch.get_depth(),
+		]
+	)
+
+
+func _held_by(touch: KinematicCollision3D, body: Node) -> String:
+	if body == null:
+		return "no node %.2f at %s; " % [touch.get_normal().y, touch.get_position().snappedf(0.1)]
+
+	return (
+		"%s < %s < %s %.2f; "
+		% [
+			_label(body),
+			_label(body.get_parent()),
+			_label(body.get_parent().get_parent()),
+			touch.get_normal().y,
+		]
+	)
 
 
 func _land(spot: Vector2) -> void:
