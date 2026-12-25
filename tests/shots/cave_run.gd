@@ -155,7 +155,7 @@ func _physics_process(delta: float) -> void:
 		_report["places"].append(_here())
 		_vitals.refill()
 
-	if _next >= _route.size():
+	if _boss_seconds > 0.0 or _next >= _route.size():
 		_face_boss(delta)
 
 		return
@@ -192,7 +192,25 @@ func _face_boss(delta: float) -> void:
 
 		return
 
-	_pilot.play(_station.boss, delta)
+	if _station.is_fighting() and _is_clear(_station.boss.global_position):
+		_detour.clear()
+		_pilot.play(_station.boss, delta)
+
+		return
+
+	_pilot.let_go()
+	_go_to_boss(delta)
+
+
+## Com pilar ou degrau entre os dois, ou a luta por começar, vai até o chefe pelo chão.
+func _go_to_boss(delta: float) -> void:
+	_next = _route.size() - 1
+	_route[_next] = _station.boss.global_position
+
+	if _detour.is_empty():
+		_detour = _trail.between(_player.global_position, _route[_next])
+
+	_go_on(delta)
 
 
 func _on_won() -> void:
@@ -306,6 +324,9 @@ func _watch_way(target: Vector3, delta: float) -> void:
 	if fmod(_stuck, JUMPS_EVERY) > JUMPS_EVERY - delta:
 		_press(&"jump", true)
 		_press(&"jump", false)
+		# O toque duplo (voo do dono) conta em relógio de verdade; aqui um segundo do jogo passa em
+		# milésimos, e dois pulos separados virariam voo.
+		_player._last_jump_press_seconds = -1.0
 
 	if _stuck < STUCK_SECONDS:
 		return
@@ -350,7 +371,7 @@ func _against() -> String:
 
 
 func _here() -> String:
-	return "%d,%d" % [roundi(_player.global_position.x), roundi(_player.global_position.z)]
+	return str(Vector3i(_player.global_position.round()))
 
 
 func _count_in(table: String, what: String, amount: float = 1.0) -> void:
@@ -395,6 +416,11 @@ func _finish() -> void:
 	_pilot.let_go()
 	_report["cave"] = boss_id
 	_report["boss_left"] = snappedf(_station.boss.vitals.share(Vitals.Pool.HEALTH), 0.01)
+	_report["flew"] = _player.is_flying
+	_report["end"] = (
+		"%s %s"
+		% [_player.global_position.snappedf(0.1), _station.boss.global_position.snappedf(0.1)]
+	)
 	_report["boss_seconds"] = roundi(_boss_seconds)
 	_report["reached"] = "%d/%d" % [_next, _route.size()]
 	_report["seconds"] = roundi(_seconds)

@@ -241,7 +241,7 @@ func _hold(action: StringName, is_held: bool) -> void:
 	if action == SHIELD_ACTION:
 		press(action, is_held)
 	elif is_held:
-		Input.actionpress(action)
+		Input.action_press(action)
 	else:
 		Input.action_release(action)
 
