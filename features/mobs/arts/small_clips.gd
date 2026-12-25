@@ -14,7 +14,7 @@ const WOLF: Dictionary = {
 			[0.0, "ease", FrostmaneClips.READY],
 			[0.2, "out", FrostmaneClips.CROUCH],
 			# A cabeça sobe e recua antes do bote: é o aviso.
-			[0.3, "ease", {"chest": Vector3(-8, 0, 0), "neck": Vector3(-34, 0, 0)}],
+			[0.3, "ease", FrostmaneClips.FANGS],
 			[
 				0.44,
 				"in",
@@ -22,8 +22,9 @@ const WOLF: Dictionary = {
 					"hips": Vector3(4, 0, 0),
 					"chest": Vector3(8, 0, 0),
 					"neck": Vector3(2, 0, 0),
+					"jaw": Vector3.ZERO,
 					"head": Vector3(-10, 0, 22),
-					"tail": Vector3(-26, 0, 0),
+					"tail": Vector3(26, 0, 0),
 					"hips_at": Vector3(0, -0.08, 0.32),
 					"forefoot.L": Vector3(0.04, 0.02, 0.36),
 					"forefoot.R": Vector3(-0.04, 0.05, 0.3),
@@ -77,11 +78,20 @@ const WOLF: Dictionary = {
 		"keys":
 		[
 			[0.0, "ease", FrostmaneClips.READY],
-			[0.18, "out", {"neck": Vector3(-20, 14, 0), "hips_at": Vector3(0, -0.08, -0.08)}],
+			[
+				0.18,
+				"out",
+				{
+					"jaw": Vector3(27, 0, 0),
+					"neck": Vector3(-20, 14, 0),
+					"hips_at": Vector3(0, -0.08, -0.08)
+				}
+			],
 			[
 				0.3,
 				"in",
 				{
+					"jaw": Vector3.ZERO,
 					"neck": Vector3(14, -8, 0),
 					"head": Vector3(10, 0, -14),
 					"hips_at": Vector3(0, -0.05, 0.12),

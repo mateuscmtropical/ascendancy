@@ -67,14 +67,14 @@ const SPAN: Vector2 = Vector2(0.14, 0.1)
 const WOLF_EDGES: Dictionary[StringName, Array] = {
 	CLAWS:
 	[
-		["forefoot.L", Vector3(0.09, 0.05, 0.24), Vector3(0.09, 0.08, 0.25)],
-		["forefoot.L", Vector3(0.13, 0.05, 0.25), Vector3(0.13, 0.08, 0.26)],
-		["forefoot.L", Vector3(0.17, 0.05, 0.24), Vector3(0.17, 0.08, 0.25)],
-		["forefoot.R", Vector3(-0.02, 0.05, 0.34), Vector3(-0.02, 0.08, 0.35)],
-		["forefoot.R", Vector3(-0.06, 0.05, 0.35), Vector3(-0.06, 0.08, 0.36)],
-		["forefoot.R", Vector3(-0.1, 0.05, 0.34), Vector3(-0.1, 0.08, 0.35)],
+		["forefoot.L", Vector3(0.082, 0.032, 0.339), Vector3(0.082, 0.014, 0.369)],
+		["forefoot.L", Vector3(0.108, 0.032, 0.348), Vector3(0.108, 0.014, 0.378)],
+		["forefoot.L", Vector3(0.134, 0.032, 0.339), Vector3(0.134, 0.014, 0.369)],
+		["forefoot.R", Vector3(-0.082, 0.032, 0.339), Vector3(-0.082, 0.014, 0.369)],
+		["forefoot.R", Vector3(-0.108, 0.032, 0.348), Vector3(-0.108, 0.014, 0.378)],
+		["forefoot.R", Vector3(-0.134, 0.032, 0.339), Vector3(-0.134, 0.014, 0.369)],
 	],
-	TAIL: [["tail_end", Vector3(0.0, 0.42, -0.43), Vector3(0.0, 0.62, -0.42)]],
+	TAIL: [["tail_end", Vector3(0.0, 0.29, -0.59), Vector3(0.0, 0.13, -0.68)]],
 }
 const BOAR_EDGES: Dictionary[StringName, Array] = {
 	TUSKS:
