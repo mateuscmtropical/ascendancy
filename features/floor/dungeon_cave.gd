@@ -9,12 +9,11 @@ extends Node3D
 ##   ambiente de lá;
 ## - shafts: [alto do feixe, raio no chão, comprimento, cor, força da luz no chão];
 ## - glows: [lugar, cor, alcance, força]; pools: [meio, raio, fundura, e o
-##   que muda na água de charco (art/shaders/bog_water.gdshader); sem isto é água limpa].
+##   que muda na água (art/shaders/bog_water.gdshader)].
 
 const ROCK: Shader = preload("res://art/shaders/cave_rock.gdshader")
 const SHAFT: Shader = preload("res://art/shaders/cave_shaft.gdshader")
 const BOG: Shader = preload("res://art/shaders/bog_water.gdshader")
-const WATER: Shader = preload("res://art/shaders/water_fountain.gdshader")
 const RIPPLE_A: Texture2D = preload("res://art/textures/water_ripple_a.tres")
 const RIPPLE_B: Texture2D = preload("res://art/textures/water_ripple_b.tres")
 const NOISE: Texture2D = preload("res://art/materials/cave_noise.tres")
@@ -161,27 +160,17 @@ func _lamp(at: Vector3, color: Color, reach: float, energy: float) -> OmniLight3
 func _flood(pool: Array) -> void:
 	var water: WaterPool = WaterPool.new()
 	var surface: MeshInstance3D = MeshInstance3D.new()
-	var disc: CylinderMesh = CylinderMesh.new()
 	var look: ShaderMaterial = ShaderMaterial.new()
 
-	look.shader = WATER
+	look.shader = BOG
+	look.set_shader_parameter(&"detail_noise", NOISE)
 	look.set_shader_parameter(&"ripple_normal_a", RIPPLE_A)
 	look.set_shader_parameter(&"ripple_normal_b", RIPPLE_B)
 
-	if pool.size() > 3:
-		look.shader = BOG
-		look.set_shader_parameter(&"detail_noise", NOISE)
+	for key: String in pool[3]:
+		look.set_shader_parameter(key, pool[3][key])
 
-		for key: String in pool[3]:
-			look.set_shader_parameter(key, pool[3][key])
-
-	disc.top_radius = pool[1]
-	disc.bottom_radius = pool[1]
-	disc.height = 0.01
-	disc.radial_segments = POOL_SIDES
-	disc.cap_bottom = false
-	disc.material = look
-	surface.mesh = disc
+	surface.mesh = _shore(pool[1], look)
 	surface.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	surface.visibility_range_end = SHAFT_SEEN
 	water.radius = pool[1]
@@ -190,3 +179,30 @@ func _flood(pool: Array) -> void:
 	water.position = pool[0]
 	water.add_child(surface)
 	add_child(water)
+
+
+## A lâmina d'água de uma poça: redonda por alto, com enseadas; radius é o mais longe que ela vai.
+static func _shore(radius: float, look: Material) -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	tool.set_tangent(Plane(1.0, 0.0, 0.0, 1.0))
+	tool.add_vertex(Vector3.ZERO)
+
+	for side in POOL_SIDES:
+		var angle: float = TAU * side / POOL_SIDES
+		# O raio também sorteia as enseadas, sempre as mesmas.
+		var bay: float = (
+			sin(angle * 2.0 + radius * 7.0) * 0.5 + sin(angle * 3.0 + radius * 13.0) * 0.32
+		)
+		var reach: float = radius * (0.88 + 0.12 * (bay + sin(angle * 7.0 + radius) * 0.18))
+
+		tool.add_vertex(Vector3(cos(angle), 0.0, sin(angle)) * reach)
+		tool.add_index(0)
+		tool.add_index(side + 1)
+		tool.add_index((side + 1) % POOL_SIDES + 1)
+
+	tool.set_material(look)
+
+	return tool.commit()

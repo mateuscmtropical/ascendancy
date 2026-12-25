@@ -41,6 +41,7 @@ const GROUND: Dictionary = {
 	"holes": [Rect2(-4.0, -2.0, 8.0, 8.0)],
 }
 
+const SEEP: Dictionary = {"scum_amount": 0.0, "deep_color": Color(0.03, 0.06, 0.08)}
 const CAVE: Dictionary = {
 	"skin": "res://art/dungeons/caves/mine.glb",
 	"floor": "res://art/dungeons/caves/mine_floor.tres",
@@ -57,7 +58,7 @@ const CAVE: Dictionary = {
 		[Vector3(-19.0, -11.0, 74.0), Color(0.2, 0.75, 1.0), 9.0, 1.6],
 		[Vector3(42.0, -6.0, 84.0), Color(0.2, 0.75, 1.0), 8.0, 1.6],
 	],
-	"pools": [[Vector3(-9.0, -12.9, 70.0), 3.0, 0.25]],
+	"pools": [[Vector3(-9.0, -12.9, 70.0), 3.0, 0.25, SEEP]],
 }
 
 const FLAME_BY_PIECE: Dictionary[String, Array] = {
