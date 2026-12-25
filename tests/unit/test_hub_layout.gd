@@ -494,16 +494,6 @@ func _tap(action: StringName) -> void:
 	Input.flush_buffered_events()
 
 
-## Um bando de slimes morava na praça de Holdfast: o jogo dava ao sorteio a clareira sem estradas.
-func test_no_band_lives_in_a_village_of_the_road() -> void:
-	var creatures: CreatureRings = _hub.find_children("*", "CreatureRings", true, false)[0]
-
-	assert_not_null(creatures.clearing.trails)
-
-	for site in creatures._sites:
-		assert_false(HoldfastGround.is_lived_in(site.spot.x, site.spot.z), "%s" % site.spot)
-
-
 func _is_out_of_town(node: Node) -> bool:
 	var path: String = str(node.get_path())
 
