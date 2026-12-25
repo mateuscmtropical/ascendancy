@@ -60,7 +60,8 @@ func _run_route() -> void:
 	add_child(_eye)
 	_eye.fov = 62.0
 	_eye.far = OpenWorld.CAMERA_FAR
-	_player.set_physics_process(false)
+	# Parado de vez: sem isto ele caía pelo chão que ainda não carregou e voltava para a praça.
+	_player.process_mode = Node.PROCESS_MODE_DISABLED
 	_player.hide()
 
 	for layer in _hub.find_children("*", "CanvasLayer", true, false):
