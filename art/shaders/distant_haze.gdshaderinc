@@ -7,8 +7,8 @@
 
 uniform vec3 haze_day_color : source_color = vec3(0.63, 0.83, 0.98);
 uniform vec3 haze_deep_color : source_color = vec3(0.26, 0.5, 0.83);
-uniform vec3 haze_golden_color : source_color = vec3(0.86, 0.68, 0.72);
-uniform vec3 haze_golden_deep_color : source_color = vec3(0.38, 0.4, 0.68);
+uniform vec3 haze_golden_color : source_color = vec3(0.84, 0.72, 0.82);
+uniform vec3 haze_golden_deep_color : source_color = vec3(0.38, 0.47, 0.8);
 // No temporal a serra do fundo não pode ficar mais clara que o teto de nuvem.
 uniform vec3 haze_storm_color : source_color = vec3(0.3, 0.35, 0.43);
 uniform vec3 haze_night_color : source_color = vec3(0.03, 0.045, 0.09);

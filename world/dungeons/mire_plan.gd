@@ -177,8 +177,25 @@ const GUARDS: Array = [
 		"species": Creature.Species.SLIME,
 		"area": Rect2(-10.0, 32.0, 23.0, 16.0),
 		"floor": -4.0,
-		"spots": [Vector2(-6.0, 41.4), Vector2(6.0, 40.0), Vector2(1.0, 44.4)],
-		"facings": [160.0, 200.0, 180.0],
+		"spots": [Vector2(-6.0, 41.4), Vector2(1.0, 44.4)],
+		"facings": [160.0, 180.0],
+	},
+	# Entre os cogumelos das celas, um que anda; outro no fundo do poço, perto do slime grande.
+	{
+		"species": Creature.Species.MURKCAP,
+		"area": Rect2(-10.0, 32.0, 23.0, 16.0),
+		"floor": -4.0,
+		"spots": [Vector2(6.6, 38.6)],
+		"facings": [200.0],
+		"roles": [CapTactics.ROLE],
+	},
+	{
+		"species": Creature.Species.MURKCAP,
+		"area": Rect2(-6.0, 70.0, 20.0, 20.0),
+		"floor": -18.0,
+		"spots": [Vector2(8.4, 82.0)],
+		"facings": [-20.0],
+		"roles": [CapTactics.ROLE],
 	},
 	{
 		"species": Creature.Species.SLIME,

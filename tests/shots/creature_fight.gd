@@ -49,6 +49,8 @@ const SPECIES_BY_NAME: Dictionary[String, Creature.Species] = {
 	"gloamwing": Creature.Species.GLOAMWING,
 	"brinebell": Creature.Species.BRINEBELL,
 	"delvemaw": Creature.Species.DELVEMAW,
+	"hoarskull": Creature.Species.HOARSKULL,
+	"murkcap": Creature.Species.MURKCAP,
 }
 const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 	"sword": Tactic.SWORD,

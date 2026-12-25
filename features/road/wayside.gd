@@ -59,6 +59,7 @@ func _init(
 		# Lista nova: a que ele traz é a mesma para todos, e assign nela trocava a gente dos outros.
 		folk.standing = Array(WaysideRecipes.PEOPLE[place.kind], TYPE_DICTIONARY, &"", null)
 		folk.walks = []
+		folk.says = FarmWords.of(place)
 		folk.stays_at_night = place.kind in WaysideRecipes.AWAKE_AT_NIGHT
 		add_child(folk)
 

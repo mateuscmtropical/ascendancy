@@ -46,6 +46,8 @@ func _init(of_rhyme: BarrowRhyme) -> void:
 	chest = DungeonChest.make(DungeonKit.of(CHEST_KIT))
 	chest.loot = LOOT
 	chest.coins = COINS
+	# Ela anda: o lugar do baú não diz qual ele é.
+	chest.key = "old_barrow"
 	chest.position = CHEST_AT
 	chest.rotation.y = PI
 	chest.process_mode = Node.PROCESS_MODE_DISABLED
