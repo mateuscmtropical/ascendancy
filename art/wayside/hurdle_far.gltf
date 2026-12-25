@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "a501fb7459bfd088b4a8cce149b7ab4b"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "hurdle_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "hurdle_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 290,
+   "type": "VEC3",
+   "min": [
+    -1.0452593564987183,
+    -0.25045573711395264,
+    -0.14208203554153442
+   ],
+   "max": [
+    1.0452593564987183,
+    1.0804557800292969,
+    0.16500000655651093
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 290,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 290,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 290,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 1224,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 3480,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3480,
+   "byteLength": 1160,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4640,
+   "byteLength": 1160,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5800,
+   "byteLength": 2320,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8120,
+   "byteLength": 2448,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "hurdle_far.bin",
+   "byteLength": 10568
+  }
+ ]
+}

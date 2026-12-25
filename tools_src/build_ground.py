@@ -13,6 +13,8 @@ the slabs get a sloped skirt and the beds a ramped edge, so characters walk up a
 
 Usage (after build_cathedral.py, which writes the stone textures):
   blender -b --factory-startup -P tools_src/build_ground.py
+Only the flowers, without the stone textures (then replant_town_flowers.py):
+  blender -b --factory-startup -P tools_src/build_ground.py -- --flowers /tmp/flowers.gltf
 """
 
 import math
@@ -51,9 +53,11 @@ MARCO_BASE = 1.2
 MARCO_HEIGHT = 5.0
 HEDGE_GAPS = layout.hedge_gaps()
 METERS_PER_TILE = {"brick": 1.0, "stone": 1.7, "street": 1.8, "curb": 1.5, "grass": 7.0, "hedge": 1.6}
-FLOWER_LEAF_COLOR = "3F8A50"
-FLOWER_HEADS = (3, 5)  # cabeças por tufo
-FLOWER_HEAD_RADIUS = (0.045, 0.07)
+FLOWER_LEAF_COLOR = "4C9440"
+FLOWER_HEADS = (2, 4)  # cabeças por tufo
+FLOWER_HEAD_RADIUS = (0.06, 0.095)
+FLOWER_LEAVES = 7
+FLOWER_LEAF_HALF_WIDTH = 0.022
 
 
 # ---------- textures ----------
@@ -299,40 +303,57 @@ def build_topiary(materials: dict) -> None:
 
 # ---------- flowers (L.1) ----------
 
-def add_leaf_cross(leaf_bmesh, x: float, y: float, base: float, height: float, yaw: float) -> None:
-    """Two crossed upright quads of foliage (the material is double-sided)."""
-    half = 0.14
+def add_leaf_tuft(leaf_bmesh, generator, x: float, y: float, base: float, height: float) -> None:
+    """Narrow leaves that spring from one point and arch outwards."""
+    start = generator.uniform(0.0, 2.0 * math.pi)
 
-    for turn in (0.0, math.pi / 2.0):
-        dx, dy = half * math.cos(yaw + turn), half * math.sin(yaw + turn)
-        corners = [(x - dx, y - dy, base), (x + dx, y + dy, base), (x + dx * 0.6, y + dy * 0.6, base + height), (x - dx * 0.6, y - dy * 0.6, base + height)]
-        leaf_bmesh.faces.new([leaf_bmesh.verts.new(corner) for corner in corners])
+    for index in range(FLOWER_LEAVES):
+        angle = start + 2.0 * math.pi * (index + generator.uniform(-0.3, 0.3)) / FLOWER_LEAVES
+        out = (math.cos(angle), math.sin(angle))
+        side = (-out[1] * FLOWER_LEAF_HALF_WIDTH, out[0] * FLOWER_LEAF_HALF_WIDTH)
+        reach, tall = generator.uniform(0.1, 0.17), height * generator.uniform(0.75, 1.05)
+        rows = [(0.02 + reach * share**2, tall * share, width) for share, width in ((0.0, 0.7), (0.6, 1.0))]
+        low, high = ([leaf_bmesh.verts.new((x + out[0] * far + side[0] * width * hand, y + out[1] * far + side[1] * width * hand, base + rise)) for hand in (-1.0, 1.0)] for far, rise, width in rows)
+        tip = leaf_bmesh.verts.new((x + out[0] * reach * 1.25, y + out[1] * reach * 1.25, base + tall * 0.93))
+
+        leaf_bmesh.faces.new([low[0], low[1], high[1], high[0]])
+        leaf_bmesh.faces.new([high[0], high[1], tip])
 
 
-def add_flower_head(head_bmesh, center: tuple, radius: float) -> None:
-    """Flattened four-sided pyramid: a blossom seen from above and the side."""
-    apex = head_bmesh.verts.new((center[0], center[1], center[2] + radius * 0.6))
-    rim = [head_bmesh.verts.new((center[0] + radius * math.cos(side * math.pi / 2.0), center[1] + radius * math.sin(side * math.pi / 2.0), center[2])) for side in range(4)]
+def add_flower_head(head_bmesh, eye_bmesh, generator, center: tuple, radius: float) -> None:
+    """Five petals round an eye, a little cupped and tilted to one side."""
+    start = generator.uniform(0.0, 2.0 * math.pi)
+    lean, slope = generator.uniform(0.0, 2.0 * math.pi), generator.uniform(0.1, 0.5)
 
-    for side in range(4):
-        head_bmesh.faces.new([rim[side], rim[(side + 1) % 4], apex])
+    def at(angle: float, reach: float, lift: float) -> tuple:
+        dx, dy = radius * reach * math.cos(angle), radius * reach * math.sin(angle)
+
+        return (center[0] + dx, center[1] + dy, center[2] + radius * lift + (dx * math.cos(lean) + dy * math.sin(lean)) * slope)
+
+    for petal in range(5):
+        angle = start + petal * 2.0 * math.pi / 5.0
+        corners = [at(angle, 0.08, 0.0), at(angle - 0.52, 0.78, 0.24), at(angle, 1.12, 0.3), at(angle + 0.52, 0.78, 0.24)]
+        head_bmesh.faces.new([head_bmesh.verts.new(corner) for corner in corners])
+
+    eye_bmesh.faces.new([eye_bmesh.verts.new(at(start + corner * math.pi / 2.0, 0.26, 0.17)) for corner in range(4)])
 
 
 def build_flowers(materials: dict) -> None:
-    """Low flower patches inside the hedges: one mesh of leaf crosses and one of blossoms per colour (layout.flower_tufts)."""
+    """Low flower patches inside the hedges: one mesh of leaves and one of blossoms per colour (layout.flower_tufts)."""
     generator = random.Random(layout.FLOWER_SEED + 1)
     leaf_bmesh = bmesh.new()
     head_bmeshes = {name: bmesh.new() for name in layout.FLOWER_COLORS}
 
-    for x, z, color, height, yaw in layout.flower_tufts():
+    for x, z, color, height, _yaw in layout.flower_tufts():
         base = layout.ground_height((x, z))
-        add_leaf_cross(leaf_bmesh, x, -z, base, height * 0.85, yaw)
+        add_leaf_tuft(leaf_bmesh, generator, x, -z, base, height * 0.85)
 
         for _ in range(generator.randint(*FLOWER_HEADS)):
             angle = generator.uniform(0.0, 2.0 * math.pi)
-            reach = generator.uniform(0.0, 0.1)
-            head = (x + reach * math.cos(angle), -z + reach * math.sin(angle), base + height * generator.uniform(0.8, 1.0))
-            add_flower_head(head_bmeshes[color], head, generator.uniform(*FLOWER_HEAD_RADIUS))
+            reach = generator.uniform(0.02, 0.16)
+            head = (x + reach * math.cos(angle), -z + reach * math.sin(angle), base + height * generator.uniform(0.8, 1.1))
+            eye = "laranja" if color == "amarelo" else "amarelo"
+            add_flower_head(head_bmeshes[color], head_bmeshes[eye], generator, head, generator.uniform(*FLOWER_HEAD_RADIUS))
 
     object_from_bmesh("FlowerLeaves", leaf_bmesh, materials["flower_leaf"])
 
@@ -650,5 +671,21 @@ def build_ground() -> Path:
     return output_path
 
 
+def build_flowers_alone(output_path: Path) -> Path:
+    """Only the flower meshes, for replant_town_flowers.py to put in the ground that is already built."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+    materials = {"flower_leaf": make_plain_material("M_GroundFlowerLeaf", linear_color(FLOWER_LEAF_COLOR), 0.0, 0.85)}
+    materials |= {f"flower_{name}": make_plain_material(f"M_GroundFlower{name.title()}", linear_color(hex_value), 0.0, 0.7) for name, hex_value in layout.FLOWER_COLORS.items()}
+    build_flowers(materials)
+    merge_by_material(materials)
+    bpy.ops.export_scene.gltf(filepath=str(output_path), export_format="GLTF_SEPARATE", export_yup=True)
+
+    return output_path
+
+
 if __name__ == "__main__":
-    print(f"BUILT ground -> {build_ground()}")
+    if "--flowers" in sys.argv:
+        print(f"BUILT flowers -> {build_flowers_alone(Path(sys.argv[-1]))}")
+    else:
+        print(f"BUILT ground -> {build_ground()}")

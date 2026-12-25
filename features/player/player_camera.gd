@@ -24,6 +24,9 @@ const LOOK_UP_PIVOT_HEIGHT: float = 1.75
 const KICK_FOV_DEGREES: float = 9.0
 const KICK_SECONDS: float = 0.35
 const KICK_SHAKE: float = 0.35
+## A blow throws the view along it (shake): out in this share of the time, back in the rest.
+const NUDGE_SECONDS: float = 0.24
+const NUDGE_OUT_SHARE: float = 0.2
 ## Quanto a câmera leva para subir (rise) e a folga que deixa até o teto.
 const RISE_SECONDS: float = 0.5
 const HEADROOM: float = 0.4
@@ -75,6 +78,9 @@ var _slide_tween: Tween
 var _collision_mask: int
 var _shake: float = 0.0
 var _shake_seconds: float = 0.0
+## Where the blow throws the view (m, on the screen) and how much of the throw is still to run.
+var _nudge: Vector2 = Vector2.ZERO
+var _nudge_left: float = 0.0
 var _kick: float = 0.0
 var _base_fov: float
 var _clearer: SightClearer = SightClearer.new()
@@ -95,6 +101,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var strength: float
+	var real_delta: float
+	var thrown: Vector2
 	var fight: float = move_toward(_fight, float(is_fighting), delta / FIGHT_BLEND_SECONDS)
 
 	if fight != _fight:
@@ -108,21 +116,44 @@ func _process(delta: float) -> void:
 		_kick = maxf(_kick - delta / KICK_SECONDS, 0.0)
 		_camera.fov = _base_fov + KICK_FOV_DEGREES * _kick * _kick
 
-	if _shake <= 0.0:
+	if _shake <= 0.0 and _nudge_left <= 0.0:
 		return
 
-	_shake_seconds += delta
-	_shake = maxf(_shake - SHAKE_DECAY * delta, 0.0)
+	# In real time: while the world is stopped on a blow (HitStop) the view is what still moves.
+	real_delta = delta / maxf(Engine.time_scale, HitStop.STOPPED_TIME_SCALE)
+	_shake_seconds += real_delta
+	_shake = maxf(_shake - SHAKE_DECAY * real_delta, 0.0)
+	_nudge_left = maxf(_nudge_left - real_delta / NUDGE_SECONDS, 0.0)
 	strength = _shake * _shake * SHAKE_MAX_OFFSET
+	thrown = _nudge * _nudged_at(1.0 - _nudge_left)
 	_camera.h_offset = (
-		(sin(_shake_seconds * SHAKE_FREQUENCY) + sin(_shake_seconds * 37.1)) * strength
+		(sin(_shake_seconds * SHAKE_FREQUENCY) + sin(_shake_seconds * 37.1)) * strength + thrown.x
 	)
-	_camera.v_offset = (sin(_shake_seconds * 29.3) + sin(_shake_seconds * 17.7)) * strength
+	_camera.v_offset = (
+		(sin(_shake_seconds * 29.3) + sin(_shake_seconds * 17.7)) * strength + thrown.y
+	)
 
 
-## Tremor de 0 a 1 que se soma ao que já treme e vai sumindo sozinho.
-func shake(amount: float) -> void:
+## Tremor de 0 a 1 que se soma ao que já treme e vai sumindo sozinho. push (m, in the world): the
+## blow throws the view along it and it comes back; the aim does not move.
+func shake(amount: float, push: Vector3 = Vector3.ZERO) -> void:
+	var view: Basis = _camera.global_basis
+
 	_shake = minf(_shake + amount, 1.0)
+
+	if push.is_zero_approx():
+		return
+
+	_nudge = Vector2(push.dot(view.x), push.dot(view.y))
+	_nudge_left = 1.0
+
+
+## How much of the throw shows at this share (0 to 1) of it: out at once, back slowly.
+static func _nudged_at(share: float) -> float:
+	if share < NUDGE_OUT_SHARE:
+		return share / NUDGE_OUT_SHARE
+
+	return 1.0 - smoothstep(NUDGE_OUT_SHARE, 1.0, share)
 
 
 ## Coice de 0 a 1 de uma magia saindo: a visão abre de uma vez e volta, com um tremor. Coices

@@ -7,7 +7,8 @@ extends Node3D
 ## --creature=<nome de SPECIES_BY_NAME>,
 ## --tactic=sword|guard|magic, --pack=N (padrão: o bando maior da espécie),
 ## --groups=N (bandos separados, cada um vindo de um lado; padrão 1), --seed=N (outra luta com os
-## mesmos números; padrão FIGHT_SEED).
+## mesmos números; padrão FIGHT_SEED), --right=<item> e --left=<item> (o que vai em cada mão; com
+## uma arma na esquerda o piloto bate com o botão dela).
 ## Rode com --fixed-fps 60: o passo fixo, sem relógio de parede, e as sementes de FIGHT_SEED dão
 ## o mesmo placar em toda corrida. Grava com
 ## --write-movie; sem vídeo, roda headless e só imprime (tools_src/creature_balance.sh roda todas).
@@ -27,6 +28,10 @@ const TACTIC_ARGUMENT: String = "--tactic="
 const PACK_ARGUMENT: String = "--pack="
 const GROUPS_ARGUMENT: String = "--groups="
 const SEED_ARGUMENT: String = "--seed="
+const HAND_ARGUMENTS: Dictionary[String, ItemCatalog.Slot] = {
+	"--right=": ItemCatalog.Slot.MAIN_HAND,
+	"--left=": ItemCatalog.Slot.OFF_HAND,
+}
 const SPECIES_BY_NAME: Dictionary[String, Creature.Species] = {
 	"boar": Creature.Species.BOAR,
 	"slime": Creature.Species.SLIME,
@@ -40,6 +45,8 @@ const SPECIES_BY_NAME: Dictionary[String, Creature.Species] = {
 	"horse": Creature.Species.HORSE,
 	"zebra": Creature.Species.ZEBRA,
 	"living_armor": Creature.Species.LIVING_ARMOR,
+	"lockjaw": Creature.Species.LOCKJAW,
+	"gloamwing": Creature.Species.GLOAMWING,
 }
 const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 	"sword": Tactic.SWORD,
@@ -93,6 +100,8 @@ const HELD_ACTIONS: Array[StringName] = [&"move_forward", &"sprint", SHIELD_ACTI
 @export var groups: int = 1
 ## Semente dos bichos (FIGHT_SEED por padrão): outra semente é outra luta com os mesmos números.
 @export var fight_seed: int = FIGHT_SEED
+## The items put in the hands before the fight; a hand not here keeps what the hero starts with.
+@export var gear: Dictionary[ItemCatalog.Slot, StringName] = {}
 ## Linha de comando: lê os argumentos, imprime o placar e fecha o jogo no fim.
 @export var is_standalone: bool = true
 
@@ -100,6 +109,7 @@ var _creatures: Array[Creature] = []
 var _seconds: float = 0.0
 var _slash_wait: float = 0.0
 var _charge_seconds: float = -1.0
+var _strike_action: StringName = SLASH_ACTION
 var _summary: FightSummary = FightSummary.new()
 var _is_over: bool = false
 
@@ -122,6 +132,7 @@ func _ready() -> void:
 		_read_arguments()
 
 	_player.make_camera_current()
+	_take_gear()
 	_combat.hurt.connect(_on_player_hurt)
 	_vitals.died.connect(_on_player_fell)
 	_press(&"toggle_weapon", true)
@@ -193,8 +204,8 @@ func _fight(target: Creature, delta: float) -> void:
 
 	if distance <= reach and _is_facing(to_target) and _slash_wait <= 0.0:
 		_slash_wait = SLASH_EVERY_SECONDS
-		_press(SLASH_ACTION, true)
-		_press(SLASH_ACTION, false)
+		_press(_strike_action, true)
+		_press(_strike_action, false)
 
 
 ## Câmera virada para o pé do bicho: o meio da tela (a mira das magias) cai nele.
@@ -352,6 +363,22 @@ func _read_arguments() -> void:
 
 		if argument.begins_with(SEED_ARGUMENT):
 			fight_seed = int(argument.trim_prefix(SEED_ARGUMENT))
+
+		if HAND_ARGUMENTS.has(argument.get_slice("=", 0) + "="):
+			gear[HAND_ARGUMENTS[argument.get_slice("=", 0) + "="]] = argument.get_slice("=", 1)
+
+
+## With a weapon in the left hand the shield button strikes (WeaponHands).
+func _take_gear() -> void:
+	var inventory: Inventory = _player.get_node("Inventory")
+	var left: StringName = gear.get(ItemCatalog.Slot.OFF_HAND, &"")
+
+	for slot in gear:
+		inventory.add_item(gear[slot], 1)
+		inventory.equip(gear[slot], slot)
+
+	if ItemCatalog.slot_of(left) == ItemCatalog.Slot.MAIN_HAND:
+		_strike_action = SHIELD_ACTION
 
 
 func _spawn_group(group_index: int) -> void:
