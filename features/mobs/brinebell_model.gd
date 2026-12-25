@@ -1,5 +1,5 @@
 class_name BrinebellModel
-extends Node3D
+extends ArtModel
 ## O corpo da Brinebell, a medusa do templo afundado (tools_src/build_brinebell.py): o sino que
 ## pulsa, a lanterna de quatro lóbulos, quatro braços de babado e oito tentáculos de ferrão. Uma
 ## pele só com ossos, sem AnimationPlayer: cada elo das correntes persegue uma direção no mundo e
@@ -27,7 +27,6 @@ const SHINE: Vector2 = Vector2(1.0, 6.0)
 const SHINES_BEFORE: float = 0.5
 const LIGHT_COLOR: Color = Color(0.35, 0.95, 0.85)
 const LIGHT_RANGE: float = 5.0
-const LIGHT_SEEN: float = 32.0
 ## O clarão do choque e quanto ele dura.
 const FLASH: float = 9.0
 const FLASH_SECONDS: float = 0.3
@@ -35,15 +34,10 @@ const SHOCK_REACH: float = 3.1
 ## Rapidez do primeiro elo e o que cada elo seguinte perde.
 const SWIFT: float = 9.0
 const LAG: float = 0.55
-## Mais longe que isto da câmera, as correntes ficam como estão.
-const DETAIL: float = 38.0
 const LEAN: float = 0.35
 
-var _creature: Creature
 var _body: Node3D = Node3D.new()
 var _bones: Skeleton3D
-var _light: OmniLight3D = OmniLight3D.new()
-var _shine: StandardMaterial3D
 var _phase: float = 0.0
 var _seconds: float = 0.0
 var _high: float = HOVER
@@ -71,14 +65,8 @@ func _init() -> void:
 	for index in ARMS:
 		_chains.append(BoneChain.new(_bones, "arm%d_" % index, ARM_LINKS, "core", Vector3.DOWN))
 
-	_light.light_color = LIGHT_COLOR
-	_light.omni_range = LIGHT_RANGE
-	_light.shadow_enabled = false
-	_light.distance_fade_enabled = true
-	_light.distance_fade_begin = LIGHT_SEEN
-	_light.position = Vector3(0.0, 0.1, 0.5)
-	_body.add_child(_light)
-	_wear_shine()
+	_carry_light(_body, Vector3(0.0, 0.1, 0.5), LIGHT_COLOR, LIGHT_RANGE)
+	_shine = _own_look(GLOW)
 
 
 func _ready() -> void:
@@ -89,14 +77,14 @@ func _ready() -> void:
 	pose(0.0)
 
 
-func _process(delta: float) -> void:
-	pose(delta)
+func top() -> float:
+	return TOP
 
 
 ## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
 	var speed: float = global_position.distance_to(_last_spot) / maxf(delta, 0.001)
-	var alarm: float = _alarm()
+	var alarm: float = _alarm(SHINES_BEFORE)
 	var beats: float = lerpf(BEATS.x, BEATS.y, clampf(speed / 4.0, 0.0, 1.0))
 
 	_last_spot = global_position
@@ -117,26 +105,6 @@ func pose(delta: float) -> void:
 
 	if _is_near():
 		_hang(delta, alarm)
-
-
-## Quanto do aviso já acendeu (0 a 1): sobe até o acerto e apaga nele.
-func _alarm() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_striking():
-		return 0.0
-
-	return clampf(1.0 - artist.seconds_to_strike() / SHINES_BEFORE, 0.0, 1.0)
-
-
-## Há quanto tempo o último acerto do golpe de agora caiu; INF antes do primeiro.
-func _since() -> float:
-	var artist: CreatureArtist = _artist()
-
-	if artist == null or not artist.is_busy() or artist._done == 0:
-		return INF
-
-	return artist._clock - artist._strikes()[artist._done - 1].x
 
 
 ## O anel no chão quando o choque começa a juntar, e os raios quando ele sai.
@@ -180,7 +148,7 @@ func _float(delta: float, speed: float) -> void:
 			high = LOW * 0.75 if _since() < 0.5 else HOVER
 			lean = 0.0
 		&"spit":
-			lean = -0.45 * _alarm()
+			lean = -0.45 * _alarm(SHINES_BEFORE)
 		&"lash":
 			lean = 0.3 if _since() < 0.2 else -0.3
 		&"shock":
@@ -309,28 +277,3 @@ func _wish_in_blow(
 ## No golpe as correntes correm; em guarda, boiam.
 func _haste() -> float:
 	return 2.6 if _move_name() != &"" else 0.8
-
-
-func _is_near() -> bool:
-	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
-
-	return camera == null or camera.global_position.distance_to(global_position) < DETAIL
-
-
-func _artist() -> CreatureArtist:
-	return _creature._artist if _creature != null else null
-
-
-func _move_name() -> StringName:
-	return _artist().current() if _artist() != null else &""
-
-
-## Cada uma acende por si: o brilho dela é só dela.
-func _wear_shine() -> void:
-	for mesh: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		for surface in mesh.mesh.get_surface_count():
-			var look: StandardMaterial3D = mesh.mesh.surface_get_material(surface)
-
-			if look.resource_name == GLOW:
-				_shine = look.duplicate()
-				mesh.set_surface_override_material(surface, _shine)

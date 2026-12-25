@@ -12,13 +12,16 @@ const SINK_SECONDS: float = 0.8
 const CRACK: AudioStream = preload("res://art/audio/break_stone.tres")
 
 var author: Creature
+var energy: float = ENERGY
 
 var _ice: MeshInstance3D = MeshInstance3D.new()
 
 
 ## Uma fila do chefe até o herói dele, passando um pouco dele. spikes, como em BossHazards: quantos
-## em y, o primeiro em z segundos e os outros de w em w.
-static func line(world: Node, mesh: Mesh, spikes: Vector4, boss: Boss) -> void:
+## em y, o primeiro em z segundos e os outros de w em w. blow: a força de cada um.
+static func line(
+	world: Node, mesh: Mesh, spikes: Vector4, boss: Creature, blow: float = ENERGY
+) -> void:
 	var from: Vector3 = boss.global_position
 	var offset: Vector3 = (boss.prey.global_position - from) * Vector3(1, 0, 1)
 	var way: Vector3 = offset.normalized()
@@ -28,14 +31,16 @@ static func line(world: Node, mesh: Mesh, spikes: Vector4, boss: Boss) -> void:
 	for index in int(spikes.y):
 		var sway: float = 0.45 if index % 2 == 0 else -0.45
 		var spot: Vector3 = from + way * lerpf(2.6, reach, (index + 1.0) / spikes.y) + side * sway
-		var height: float = boss.ground.call(spot.x, spot.z)
+		var height: float = boss.ground.call(spot.x, spot.z) if boss.ground.is_valid() else from.y
 
 		if not is_nan(height):
 			spot.y = height
-			_rise(world, mesh, spot, spikes.z + spikes.w * index, boss)
+			_rise(world, mesh, spot, spikes.z + spikes.w * index, boss).energy = blow
 
 
-static func _rise(world: Node, mesh: Mesh, spot: Vector3, seconds: float, boss: Boss) -> void:
+static func _rise(
+	world: Node, mesh: Mesh, spot: Vector3, seconds: float, boss: Creature
+) -> IceSpike:
 	var spike: IceSpike = IceSpike.new()
 
 	spike.author = boss
@@ -48,6 +53,8 @@ static func _rise(world: Node, mesh: Mesh, spot: Vector3, seconds: float, boss: 
 	spike.position = spot
 	world.add_child(spike)
 	spike._start(seconds)
+
+	return spike
 
 
 func _start(seconds: float) -> void:
@@ -68,7 +75,7 @@ func _break_out() -> void:
 
 	FallDust.burst(get_parent(), global_position, 1.2)
 	Destruction.strike(
-		Impact.new(global_position + Vector3.UP * 0.9, Vector3.UP, RADIUS, ENERGY),
+		Impact.new(global_position + Vector3.UP * 0.9, Vector3.UP, RADIUS, energy),
 		author if is_instance_valid(author) else self
 	)
 	sound.stream = CRACK
