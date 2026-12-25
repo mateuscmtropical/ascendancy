@@ -126,13 +126,19 @@ func _measure_toes(model: CharacterModel) -> void:
 	var skeleton: Skeleton3D = model.skeleton()
 	var feet: Footwork = HeroFeet.of(model)
 
+	# Given back to the clip of the run (HeroFeet), the legs are no longer the blow's.
+	if not feet.is_held():
+		_last_toes = [Vector3.INF, Vector3.INF]
+
+		return
+
 	_frames += 1
 	_airborne += int(feet.is_stepping(0) and feet.is_stepping(1))
 
 	for side in 2:
 		var bone: int = skeleton.find_bone(Footwork.LEGS[side][3])
 		var toes: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
-		var is_standing: bool = not HeroFeet.of(model).is_stepping(side)
+		var is_standing: bool = not feet.is_stepping(side)
 
 		toes.y = 0.0
 

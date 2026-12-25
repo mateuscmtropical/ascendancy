@@ -50,6 +50,7 @@ static func of(model: CharacterModel) -> Footwork:
 	if feet == null:
 		feet = Footwork.new()
 		feet.name = String(NODE)
+		feet.strides = true
 		feet.stride = StrideTurn.new()
 		feet.breath = BattleBreath.new()
 		feet.strike = StrikeShape.new()

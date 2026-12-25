@@ -36,14 +36,15 @@ const STEP_TURN: float = 0.7
 const SLOW_STEP_SECONDS: float = 0.24
 const FAST_STEP_SECONDS: float = 0.17
 const FAST_SPEED: float = 5.0
-## The foot lands ahead of the stance by what the body covers in this long, no further than
-## MAX_LEAD (m).
-## A step lands no further than this share of the leg ahead of the hip.
+## The foot lands ahead of the stance by what the body covers in LEAD_SECONDS, no further than
+## MAX_LEAD (m), nor than this share of the leg ahead of the hip.
 const LANDING_SHARE: float = 0.55
 const LEAD_SECONDS: float = 0.09
 const MAX_LEAD: float = 0.42
-## A foot out of reach leaves only after the other one is this far into its step.
 const OVERLAP_SHARE: float = 0.6
+const HURRY: float = 2.0
+## Slower than this (m/s) no foot is behind.
+const STRIDE_SPEED: float = 2.0
 ## How high the foot goes over the ground: at least, and per metre of the step.
 const STEP_LIFT: float = 0.05
 const LIFT_PER_METRE: float = 0.09
@@ -76,6 +77,9 @@ var follows_lifted: bool = false
 ## Seconds of a step and height of its arc against the hero's.
 var haste: float = 1.0
 var lift: float = 1.0
+## Blows on the move keep the rhythm of a run (the hero's): the foot furthest behind goes first, and
+## one out of reach waits until the other is OVERLAP_SHARE into its step, HURRY times as fast.
+var strides: bool = false
 ## The hips that walk with these feet.
 var stride: StrideTurn
 var breath: BattleBreath
@@ -94,7 +98,8 @@ var _hips: int = -1
 var _leg_length: float = 0.0
 ## Seconds the feet have to reach the clip's stance (arrive); 0, nobody asked.
 var _arrival: float = 0.0
-var _is_arriving: bool = false
+## Feet on their way to an asked arrival.
+var _arriving: Array[bool] = [false, false]
 var _arrives_on_one_foot: bool = false
 ## This leg against HERO_LEG, in the world and in the skeleton's own measure.
 var _size: float = 1.0
@@ -183,6 +188,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var to_world: Transform3D = skeleton.global_transform
 	var wanted: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
 	var is_skewed: bool = _is_skewed(skeleton)
+	var left_behind: Array[bool]
 
 	_measure()
 
@@ -190,12 +196,10 @@ func _process_modification_with_delta(delta: float) -> void:
 
 	if _weight <= 0.0 and not _is_held:
 		active = false
-
 		return
 
 	if _weight <= 0.0 and is_skewed:
 		_take_feet()
-
 		return
 
 	for side in 2:
@@ -207,10 +211,14 @@ func _process_modification_with_delta(delta: float) -> void:
 			)
 			_step[side] = 1.0
 
-	_choose_steps(wanted, [_is_left_behind(skeleton, 0), _is_left_behind(skeleton, 1)])
+	left_behind = [_is_left_behind(skeleton, 0), _is_left_behind(skeleton, 1)]
+	_choose_steps(wanted, left_behind)
 
 	for side in 2:
-		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), delta)
+		var is_hurried: bool = strides and left_behind[1 - side] and not is_stepping(1 - side)
+		var seconds: float = delta * (HURRY if is_hurried else 1.0)
+
+		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), seconds)
 
 	for side in 2:
 		wanted[side] = (
@@ -338,6 +346,9 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 	var errors: Array[float] = [_error(0, wanted[0]), _error(1, wanted[1])]
 	var first: int = 0 if errors[0] >= errors[1] else 1
 
+	if strides and velocity.length() > STRIDE_SPEED:
+		first = 0 if (_planted[1].origin - _planted[0].origin).dot(velocity) >= 0.0 else 1
+
 	if _arrival > 0.0:
 		for side in 2:
 			if _arrives_on_one_foot and side != _goer(first) and not is_stepping(side):
@@ -348,24 +359,22 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 				or errors[side] + velocity.length() * _arrival > NEAR_ERROR * _size
 			):
 				_lift_foot(side, _arrival)
+				_arriving[side] = true
 
 		_arrival = 0.0
-		_is_arriving = true
-
-	if _is_arriving and (is_stepping(0) or is_stepping(1)):
-		return
-
-	_is_arriving = false
 
 	for side: int in [first, 1 - first]:
 		var is_out: bool = left_behind[side] and errors[side] > NEAR_ERROR * _size
 		var is_due: bool = (
 			errors[side] > STEP_ERROR * _size or is_out or _is_turned(side, wanted[side])
 		)
-		# Both out of reach in the same frame, the second one waits: a stride, not a hop.
-		var is_other_away: bool = _step[1 - side] < OVERLAP_SHARE
+		var is_other_away: bool = strides and _step[1 - side] < OVERLAP_SHARE
 		var is_forced: bool = is_out and not is_other_away or errors[side] > FAR_ERROR * _size
 		var is_free: bool = is_forced or not is_stepping(1 - side)
+
+		# The one that stands while the other arrives leaves only out of reach.
+		if _arriving[1 - side] and not (_arrives_on_one_foot and is_forced):
+			continue
 
 		if is_due and is_free and not is_stepping(side):
 			_lift_foot(
@@ -381,12 +390,9 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 			)
 
 
-## Who goes on one foot: the one already in the air, or the one further from its place.
-func _goer(furthest: int) -> int:
-	if is_stepping(furthest) or not is_stepping(1 - furthest):
-		return furthest
-
-	return 1 - furthest
+## Who goes on one foot: the one already in the air, or the one whose turn it is.
+func _goer(first: int) -> int:
+	return first if is_stepping(first) or not is_stepping(1 - first) else 1 - first
 
 
 func _lift_foot(side: int, seconds: float) -> void:
@@ -436,12 +442,13 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float) -> v
 	room = clampf(HERO_LEG * _size * LANDING_SHARE - ahead, 0.0, MAX_LEAD * _size)
 	landing.origin += lead * left
 
-	if not _is_arriving:
+	if not _arriving[side] or _arrives_on_one_foot:
 		landing.origin += (lead * LEAD_SECONDS).limit_length(room)
 
 	_planted[side] = _from[side].interpolate_with(landing, smoothstep(0.0, 1.0, _step[side]))
 
 	if not is_stepping(side):
+		_arriving[side] = false
 		landed.emit(_planted[side].origin)
 
 
