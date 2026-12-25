@@ -158,13 +158,15 @@ vec3 far_grass_color(
 ) {
 	vec3 biome_tint = clamp(biome_color / max(meadow_reference_color, vec3(0.01)), vec3(0.25), vec3(2.2));
 	float pattern = mix(streak, fine, 0.35);
-	float blade_height = clamp(mix(0.55, pattern, detail_share), 0.0, 1.0);
+	// Não pode chamar-se blade_height: far_grass.gdshader tem um uniform com esse nome, o Godot lia ele
+	// no lugar desta conta, e toda lâmina saía mais clara que o chão.
+	float tuft = clamp(mix(0.55, pattern, detail_share), 0.0, 1.0);
 	float sun_glint = smoothstep(0.54, 0.88, streak * 0.7 + macro_primary * 0.3);
 	vec3 tip_mix = mix(grass_tip_color, grass_sun_tip_color, sun_glint * (0.28 + 0.32 * detail_share));
-	vec3 canopy = mix(grass_root_color, tip_mix, smoothstep(0.18, 0.86, blade_height));
+	vec3 canopy = mix(grass_root_color, tip_mix, smoothstep(0.18, 0.86, tuft));
 	vec3 soft_variation = mix(vec3(1.0), variation, 0.5);
 
-	return mix(canopy * biome_tint, biome_color * (0.72 + 0.5 * blade_height), crop_share(biome_color))
+	return mix(canopy * biome_tint, biome_color * (0.72 + 0.5 * tuft), crop_share(biome_color))
 			* soft_variation;
 }
 
