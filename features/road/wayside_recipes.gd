@@ -144,7 +144,7 @@ const PIECES: Dictionary[StringName, Array] = {
 		[OWN, "skep_bench", 5.4, 0.4, -36.0],
 		[WESTFOLD, "basket", -2.6, 1.4, 25.0],
 	],
-	&"plough_left": [[OWN, "field_link", 0.0, 0.0, 0.0]],
+	&"plough_left": [[OWN, "field_link", 0.0, 0.0, 114.0]],
 	&"rick_den": [[OWN, "hollow_rick", 0.0, 0.0, 0.0]],
 	&"rain_stone": [[OWN, "rain_stone", 0.0, 0.0, 0.0]],
 	&"kite_crow": [[OWN, "kite_crow", 0.0, 0.0, 0.0]],

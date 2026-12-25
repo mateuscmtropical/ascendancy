@@ -23,7 +23,7 @@ const CATS: Array[Dictionary] = [
 	{
 		"side": 1,
 		"step": 12,
-		"turn": 40.0,
+		"turn": 150.0,
 		"pose": StreetCat.Pose.LOAF,
 		"coat": Color(0.4, 0.39, 0.38),
 		"stripe": Color(0.13, 0.13, 0.14),
@@ -36,7 +36,7 @@ const CATS: Array[Dictionary] = [
 	{
 		"side": 1,
 		"step": 41,
-		"turn": 95.0,
+		"turn": 62.0,
 		"pose": StreetCat.Pose.SIT,
 		"coat": Color(0.12, 0.11, 0.12),
 		"stripe": Color(0.05, 0.05, 0.06),

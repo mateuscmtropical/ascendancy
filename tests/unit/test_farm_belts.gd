@@ -77,11 +77,16 @@ func test_wheat_stands_flowers_bloom_and_the_ground_wears_the_crop() -> void:
 
 			if crop <= FarmBelts.Crop.BARLEY:
 				assert_gt(tuft.x, 1.0, "wheat")
-			elif crop == FarmBelts.Crop.STUBBLE:
-				assert_eq(tuft, Vector2.ZERO)
 			else:
 				assert_eq(tuft, Vector2(0.0, -crop))
 
+			# Onde se cortou ou queimou a relva é baixa, da cor do chão e sem flor do mato.
+			var is_straw: bool = crop in FarmBelts.STRAW
+			var earth: Color = Color(0.3, 0.2, 0.1, 0.28)
+
+			assert_eq(WheatTufts.flower_of(tuft, 0.9, 0.5) == 0.0, is_straw)
+			assert_eq(WheatTufts.cut_share(tuft) < 1.0, is_straw)
+			assert_eq(WildsRoadside.tuft_tint(_terrain.clearing, middle, earth) == earth, is_straw)
 			assert_eq(
 				FarmBelts.painted(middle.x, middle.y, Color.BLACK) != Color.BLACK,
 				FarmBelts.COLORS.has(crop)

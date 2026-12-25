@@ -92,7 +92,7 @@ static func samples_in(
 
 
 ## O pé de trigo no lugar do tufo: altura (0 = ali é relva ou restolho) e o quanto amadureceu; no
-## campo florido (FarmBelts), altura 0 e a cultura, negativa.
+## restolho e no campo florido (FarmBelts), altura 0 e a cultura, negativa.
 ## grid: a posição no ladrilho, em células do chão; road_share: quanto da altura a beira da estrada
 ## deixa.
 static func at(samples: PackedVector2Array, grid: Vector2, road_share: float) -> Vector2:
@@ -116,10 +116,10 @@ static func at(samples: PackedVector2Array, grid: Vector2, road_share: float) ->
 	)
 	crop = int(samples[nearest.y * side + nearest.x].y)
 
-	if inside <= 0.0 or crop == WestfoldSite.Crop.STUBBLE:
+	if inside <= 0.0:
 		return Vector2.ZERO
 
-	if crop > WestfoldSite.Crop.STUBBLE:
+	if crop >= WestfoldSite.Crop.STUBBLE:
 		return Vector2(0.0, -crop)
 
 	return Vector2(
@@ -135,7 +135,15 @@ static func flower_of(wheat: Vector2, draw: float, wild: float) -> float:
 	if wheat.y >= 0.0:
 		return wild
 
+	if int(-wheat.y) in FarmBelts.STRAW:
+		return 0.0
+
 	return maxf(wild, FarmBelts.bloom_of(int(-wheat.y) as FarmBelts.Crop, draw))
+
+
+## Quanto da altura dela a relva guarda ali: baixa onde se cortou e onde queimou.
+static func cut_share(wheat: Vector2) -> float:
+	return FarmBelts.STRAW_HEIGHT if int(-wheat.y) in FarmBelts.STRAW else 1.0
 
 
 ## STALKS pés num tufo só, com a malha de longe (um triângulo de talo e a espiga) junto.

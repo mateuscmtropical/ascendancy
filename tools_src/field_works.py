@@ -204,19 +204,47 @@ def plough(mesh: Mesh) -> dict:
     return {}
 
 
+def clod(mesh: Mesh, at, size: float, seed: int) -> None:
+    """A broken lump of ploughed earth, flat at the foot."""
+    rings, sides = (5, 8) if mesh.detail else (4, 6)
+    rows = []
+
+    for ring in range(rings):
+        step = math.pi * 0.5 * ring / (rings - 1)
+        rows.append([[math.cos(step) * math.cos(turn), math.cos(step) * math.sin(turn), math.sin(step)] for turn in circle(sides)])
+
+    ball = np.array(rows)
+    bump = 1.0 + 0.24 * np.sin(ball[..., 0] * 5.0 + seed * 1.9) * np.cos(ball[..., 1] * 4.0 - seed) + 0.12 * np.sin(ball[..., 2] * 9.0 + seed * 2.7 + ball[..., 0] * 6.0)
+    turn = seed * 1.3
+    spin = np.array([[math.cos(turn), math.sin(turn), 0.0], [-math.sin(turn), math.cos(turn), 0.0], [0.0, 0.0, 1.0]])
+    grid = np.array(at) + (ball * bump[..., None] * (size * 0.6, size * 0.42, size * 0.5)) @ spin
+    mesh.sheet("stone", grid, SOIL * (0.8 + 0.09 * (seed % 5)) * (1.0 + 0.12 * ball[..., 2:]).reshape(-1, 1))
+
+
 def field_link(mesh: Mesh) -> dict:
     """A small link of the Chain, no bigger than a cart wheel, three parts of it still in the ground, and the earth the
     plough threw up."""
-    spots = [(0.62 * math.cos(turn), 0.12 * math.sin(turn * 2.0), 0.3 + 0.86 * math.sin(turn)) for turn in circle(25 if mesh.detail else 11)]
-    mesh.tube("link", spots, 0.13, srgb("8E8A92"), 12 if mesh.detail else 6)
+    around, across = (33, 13) if mesh.detail else (13, 7)
+    rows = []
 
-    for index in range(9 if mesh.detail else 4):
+    for turn in circle(around):
+        out = np.array([math.cos(turn), 0.0, math.sin(turn)])
+        middle = np.array([0.62 * math.cos(turn), 0.12 * math.sin(turn * 2.0), 0.3 + 0.86 * math.sin(turn)])
+        wear = 0.13 + 0.008 * math.sin(turn * 7.0) + 0.006 * math.sin(turn * 13.0 + 1.0)
+        rows.append([middle + wear * (out * math.cos(side) + np.array([0.0, 1.0, 0.0]) * math.sin(side)) for side in circle(across)])
+
+    mesh.sheet("link", np.array(rows), srgb("8E8A92"), both=True)
+
+    for index in range(46 if mesh.detail else 10):  # clods, big ones by the link and crumbs further out
         turn = index * 2.4
-        boulder(mesh, (0.85 * math.cos(turn), 0.55 * math.sin(turn), 0.05), (0.55, 0.5, 0.42), SOIL * (0.9 + 0.05 * (index % 4)), 0.0, index)
+        away = 0.35 + 0.95 * math.sqrt(index / 46.0 if mesh.detail else index / 10.0)
+        size = (0.34 if index % 5 else 0.5) * (1.15 - 0.55 * away)
+        clod(mesh, (away * 1.1 * math.cos(turn), away * 0.75 * math.sin(turn), 0.01), size, index)
 
-    for y in (0.9, 1.7, 2.5, 3.3, 4.1):  # the furrow it was cutting
-        for side in (-1.0, 1.0):
-            boulder(mesh, (side * 0.32, y, 0.02), (0.34, 0.95, 0.3), SOIL * (0.95 + 0.06 * side), 0.0, int(y * 10 + side))
+    for index in range(60 if mesh.detail else 12):  # the furrow it was cutting
+        share = index / (60.0 if mesh.detail else 12.0)
+        side = 1.0 if index % 2 else -1.0
+        clod(mesh, (side * (0.27 + 0.05 * math.sin(index * 3.1)), 0.7 + 3.7 * share, 0.0), 0.3 + 0.09 * math.sin(index * 1.7), index + 50)
 
     mesh.solid([(x, y, z) for x in (-0.75, 0.75) for y in (-0.3, 0.3) for z in (0.0, 1.2)])
 
@@ -373,8 +401,24 @@ def hollow_rick(mesh: Mesh) -> dict:
                     continue
 
                 corners = [steps[row][column], steps[row][column + 1], steps[row + 1][column + 1], steps[row + 1][column]]
-                color = STRAW[(column * 3 + row) % 3] * tone * (0.92 + 0.12 * math.sin(column * 2.9 + row))
-                mesh.polygon("straw", corners if shell == 0 else corners[::-1], color)
+                shade = tone * (0.93 + 0.07 * math.sin(column * 2.9 + row * 1.3))
+                mesh.polygon("straw", corners if shell == 0 else corners[::-1], STRAW[0] * shade)
+
+    for _ in range(1500 if mesh.detail else 0):  # straw hangs loose all over it
+        row = mesh.random.uniform(0.3, len(profile) - 1.4)
+        low, turn = int(row), mesh.random.uniform(0, math.tau)
+        radius, z = (np.array(profile[low]) * (1.0 - row + low) + np.array(profile[low + 1]) * (row - low)).tolist()
+
+        if mouth(turn, z) or abs(math.sin((turn + math.pi / 2) / 2.0)) < 0.24 and z < 1.75:
+            continue
+
+        out = np.array([math.cos(turn), math.sin(turn), 0.0])
+        along = np.array([-math.sin(turn), math.cos(turn), 0.0])
+        root = out * (radius + 0.02) + UP * z
+        tip = root + out * mesh.random.uniform(0.03, 0.14) - UP * mesh.random.uniform(0.16, 0.42) + along * mesh.random.uniform(-0.12, 0.12)
+        wide = along * mesh.random.uniform(0.012, 0.028)
+        mesh.polygon("straw", [root - wide, root + wide, tip], mesh.tone(mesh.random.choice(STRAW), 0.16) * mesh.random.uniform(0.7, 1.1))
+        mesh.polygon("straw", [root + wide, root - wide, tip], mesh.tone(mesh.random.choice(STRAW), 0.16) * 0.7)
 
     if mesh.detail:  # the thick lip of the mouth
         lip = [(0.72 * math.sin(turn), -1.86 + 0.1 * abs(math.cos(turn)), 0.05 + 1.62 * math.cos(turn)) for turn in np.linspace(-1.5, 1.5, 15)]
@@ -426,9 +470,9 @@ def savings(mesh: Mesh) -> dict:
 
 def dug_earth(mesh: Mesh) -> dict:
     """Earth that was turned not long ago."""
-    for index in range(15 if mesh.detail else 6):
-        turn, away = index * 2.4, 0.16 * math.sqrt(index) * 1.25
-        boulder(mesh, (away * math.cos(turn), away * math.sin(turn), 0.02), (0.5, 0.45, 0.3 - 0.012 * index), SOIL * (0.88 + 0.05 * (index % 5)), 0.0, index)
+    for index in range(38 if mesh.detail else 9):
+        turn, away = index * 2.4, 0.8 * math.sqrt(index / (38.0 if mesh.detail else 9.0))
+        clod(mesh, (away * math.cos(turn), away * math.sin(turn), 0.12 * (1.0 - away)), 0.42 - 0.2 * away, index)
 
     return {}
 

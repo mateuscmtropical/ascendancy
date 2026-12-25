@@ -10,7 +10,7 @@ const WORDS_SECONDS: float = 8.0
 const DIG_SOUND: AudioStream = preload("res://art/audio/knight/knight_slam.tres")
 ## prompt; at: à direita e à frente; reach e high: do aviso; loot e coins: um por lugar do tipo, em
 ## roda; words: um por lugar. piece: a peça que se mexe, onde ela está (piece_at), quanto sobe
-## (lift) e quanto se inclina (tip, graus).
+## (lift), para onde aponta (turn, graus) e quanto se inclina (tip).
 const FOUND: Dictionary[StringName, Dictionary] = {
 	&"bees":
 	{
@@ -31,7 +31,7 @@ const FOUND: Dictionary[StringName, Dictionary] = {
 	&"plough_left":
 	{
 		"prompt": "Pull the share free",
-		"at": Vector2(0.75, -1.5),
+		"at": Vector2(-1.3, 0.55),
 		"reach": 1.8,
 		"high": 1.4,
 		"loot": [{&"chain_iron": 2}],
@@ -42,8 +42,9 @@ const FOUND: Dictionary[StringName, Dictionary] = {
 			"The share came up bright on one side.\nIt had been trying to cut the Chain.",
 		],
 		"piece": "plough",
-		"piece_at": Vector3(0.0, 0.0, -0.75),
-		"lift": Vector3(0.95, 0.12, -0.5),
+		"piece_at": Vector3(-0.72, 0.0, 0.32),
+		"turn": 114.0,
+		"lift": Vector3(-0.75, 0.1, 0.45),
 		"tip": -9.0,
 	},
 	&"rick_den":
@@ -189,7 +190,9 @@ func _show(share: float) -> void:
 	var lift: Vector3 = _found["lift"]
 
 	_piece.position = rest - position * Vector3(1.0, 0.0, 1.0) + lift * share
-	_piece.rotation_degrees.x = float(_found["tip"]) * share
+	_piece.rotation_degrees = Vector3(
+		float(_found["tip"]) * share, float(_found.get("turn", 0.0)), 0.0
+	)
 
 
 func _write(text: String) -> void:
