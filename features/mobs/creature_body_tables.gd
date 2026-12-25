@@ -23,6 +23,7 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.LOCKJAW: "lockjaw",
 	Creature.Species.GLOAMWING: "gloamwing",
 	Creature.Species.BRINEBELL: "brinebell",
+	Creature.Species.DELVEMAW: "delvemaw",
 	Creature.Species.BANDIT_CHIEF: "bandit_chief",
 }
 ## Corpo montado em cena própria em vez do glb da espécie.
@@ -39,6 +40,7 @@ const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.LOCKJAW: "res://features/mobs/lockjaw_model.tscn",
 	Creature.Species.GLOAMWING: "res://features/mobs/gloamwing_model.tscn",
 	Creature.Species.BRINEBELL: "res://features/mobs/brinebell_model.tscn",
+	Creature.Species.DELVEMAW: "res://features/mobs/delvemaw_model.tscn",
 	Creature.Species.BANDIT_CHIEF: "res://features/mobs/bandit_chief_model.tscn",
 }
 ## Espécie sem modelo próprio ainda usa o desta outra (em vez da cápsula), na altura dela em
@@ -65,6 +67,7 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.LOCKJAW: Color(0.5, 0.3, 0.16),
 	Creature.Species.GLOAMWING: Color(0.35, 0.95, 0.85),
 	Creature.Species.BRINEBELL: Color(0.25, 0.8, 0.85),
+	Creature.Species.DELVEMAW: Color(0.7, 0.42, 0.25),
 	Creature.Species.BANDIT_CHIEF: Color(0.32, 0.12, 0.12),
 }
 ## Quanto da cor da espécie acende no fim de quem é pintado por vértice (CreatureVanish).
@@ -89,6 +92,7 @@ const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.LOCKJAW: "Lockjaw",
 	Creature.Species.GLOAMWING: "Gloamwing",
 	Creature.Species.BRINEBELL: "Brinebell",
+	Creature.Species.DELVEMAW: "Delvemaw",
 	Creature.Species.BANDIT_CHIEF: "Bandit Leader",
 }
 const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
@@ -249,6 +253,8 @@ static func prepare_model(
 		top = GloamwingModel.TOP
 	elif model is BrinebellModel:
 		top = BrinebellModel.TOP
+	elif model is DelvemawModel:
+		top = DelvemawModel.TOP
 
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
 		model_scale = CreatureStats.HEIGHT_BY_SPECIES[species] / top

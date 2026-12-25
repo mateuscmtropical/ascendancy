@@ -43,6 +43,7 @@ const SOURCE_BY_SPECIES: Dictionary[Creature.Species, Source] = {
 	Creature.Species.LOCKJAW: Source.THIEF,
 	Creature.Species.GLOAMWING: Source.MOB,
 	Creature.Species.BRINEBELL: Source.MOB,
+	Creature.Species.DELVEMAW: Source.MOB,
 	Creature.Species.BANDIT_CHIEF: Source.THIEF,
 }
 ## Chance de cair uma peça a cada morte e o peso de cada número de estrelas (1 a 5). Sem "kinds",

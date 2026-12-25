@@ -29,6 +29,7 @@ enum Species {
 	LOCKJAW,
 	GLOAMWING,
 	BRINEBELL,
+	DELVEMAW,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME, ERRAND }
 

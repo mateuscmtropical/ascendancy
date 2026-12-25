@@ -4,7 +4,7 @@ extends RefCounted
 ## cadeia e a chance de seguir. As tabelas ficam por família: BeastArts (lobo e javali),
 ## GoblinArts, SlimeArts, BladeArts (quem tem o corpo do herói), ArmorArts (a armadura viva por
 ## classe), ShellArts (Linkmite, Shelltick), JawArts (Lockjaw), WingArts (Gloamwing)
-## e BellArts (Brinebell).
+## BellArts (Brinebell) e WormArts (Delvemaw).
 ## Números do Claude; a dificuldade do conjunto é medida em test_creature_balance.
 ##
 ## Do livro: chain, quantos golpes ele liga; go_on, a chance de seguir; rest, a espera até a próxima
@@ -51,6 +51,7 @@ const BOOK_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 	Creature.Species.LOCKJAW: JawArts.LOCKJAW,
 	Creature.Species.GLOAMWING: WingArts.GLOAMWING,
 	Creature.Species.BRINEBELL: BellArts.BRINEBELL,
+	Creature.Species.DELVEMAW: WormArts.DELVEMAW,
 }
 const BOOK_BY_ROLE: Dictionary[String, Dictionary] = {
 	ArmorTactics.ASSASSIN: ArmorArts.ASSASSIN,
