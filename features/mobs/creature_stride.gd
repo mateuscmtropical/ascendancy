@@ -14,7 +14,8 @@ extends RefCounted
 ## 1,03 e 6,20).
 const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"boar": {&"Walk": 1.0, &"Run": 6.5},
-	"wolf": {&"Walk": 1.4, &"Run": 7.5},
+	"wolf": {&"Walk": 1.4, &"Trot": 3.1, &"Run": 7.5},
+	"wolf_grey": {&"Walk": 1.4, &"Trot": 3.1, &"Run": 7.5},
 	"goblin": {&"Walk": 1.3, &"Run": 5.0},
 	"goblin_ragged": {&"Walk": 1.4, &"Run": 5.2},
 	"slime":
@@ -52,6 +53,23 @@ static func playback_speed(
 	if clip_speed <= 0.0:
 		return 1.0
 
+	if model_name == "wolf" or model_name == "wolf_grey":
+		return ground_speed / clip_speed
+
 	return clampf(
 		ground_speed / clip_speed, SCALE_RANGE.x, TROT_MAX_BY_MODEL.get(model_name, SCALE_RANGE.y)
 	)
+
+
+## A alfa é maior e percorre mais chão por passada. Escolha pelo ritmo no tamanho do modelo.
+static func wolf_gait(speed: float, size: float) -> StringName:
+	var pace: float = speed / size
+
+	if speed <= CreatureBody.STILL_SPEED:
+		return &"Idle"
+	if pace < 2.1:
+		return &"Walk"
+	if pace < 4.4:
+		return &"Trot"
+
+	return &"Run"

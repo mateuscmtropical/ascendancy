@@ -258,14 +258,17 @@ func _strike_pose(pose: Dictionary) -> void:
 			_rest[foot].origin + pose.get(leg[2], Vector3.ZERO) + pose.get("root_at", Vector3.ZERO)
 		)
 
-		_reach(
-			_skeleton.find_bone(leg[0]),
-			_skeleton.find_bone(leg[1]),
-			foot,
-			_rest[foot].origin,
-			goal,
-			leg[3]
-		)
+		if _rig.has("hocks"):
+			_wolf_leg(leg, foot, goal)
+		else:
+			_reach(
+				_skeleton.find_bone(leg[0]),
+				_skeleton.find_bone(leg[1]),
+				foot,
+				_rest[foot].origin,
+				goal,
+				leg[3]
+			)
 		_posed[foot] = Transform3D(_turn(pose, "@" + leg[2]) * _rest[foot].basis, goal)
 		_carry(foot)
 
@@ -283,6 +286,21 @@ func _strike_pose(pose: Dictionary) -> void:
 
 		for bone in _posed.size():
 			_posed[bone] = turned * _posed[bone]
+
+
+## Só o lobo tem o quarto segmento. Resolve primeiro o pulso ou jarrete, depois
+## o cotovelo ou joelho. O metatarso aponta à frente mesmo com a perna recolhida.
+func _wolf_leg(leg: Array, foot: int, goal: Vector3) -> void:
+	var upper: int = _skeleton.find_bone(leg[0])
+	var lower: int = _skeleton.find_bone(leg[1])
+	var ankle: int = _skeleton.get_bone_parent(foot)
+	var rest: Vector3 = _rest[foot].origin - _rest[ankle].origin
+	var line: Vector3 = (goal - _posed[upper].origin).normalized()
+	var tilt: float = -18.0 if leg[3].z > 0 else -4.0
+	var end: Vector3 = goal - line.rotated(Vector3.RIGHT, deg_to_rad(tilt)) * rest.length()
+
+	_reach(upper, lower, ankle, _rest[ankle].origin, end, leg[3])
+	_aim(ankle, rest, goal - _posed[ankle].origin)
 
 
 func _hold_out(arm: Array, goal: Vector3) -> void:

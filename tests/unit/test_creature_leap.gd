@@ -66,16 +66,13 @@ func test_the_wolf_fur_is_two_toned_and_every_wolf_wears_the_same_material() -> 
 	var second: MeshInstance3D = _body(Creature.Species.WOLF)._meshes[0]
 	var fur: BaseMaterial3D = first.get_active_material(0)
 	var raw: BaseMaterial3D = first.mesh.surface_get_material(0)
-	var saddle: ShaderMaterial = fur.next_pass as ShaderMaterial
-	var back: Color = fur.albedo_color * saddle.get_shader_parameter(&"saddle")
+	var colors: PackedColorArray = first.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 
+	assert_true(fur.vertex_color_use_as_albedo)
+	assert_null(fur.next_pass, "o lombo escuro não exige outro desenho do lobo")
 	assert_gt(fur.albedo_color.get_luminance(), 0.6, "light belly, legs and chest")
-	assert_lt(back.get_luminance(), 0.35, "dark back against earth and grass")
-	assert_lt(
-		saddle.get_shader_parameter(&"light_below"),
-		saddle.get_shader_parameter(&"dark_from"),
-		"the back darkens from the belly up"
-	)
+	assert_true(Array(colors).any(func(tint: Color) -> bool: return tint.get_luminance() < 0.2))
+	assert_true(Array(colors).any(func(tint: Color) -> bool: return tint.get_luminance() > 0.8))
 	assert_true(fur.rim_enabled, "a lit rim draws the outline")
 	assert_eq(fur.albedo_texture, raw.albedo_texture, "the fur texture is still the model's")
 	assert_same(fur, second.get_active_material(0), "one dyed material for the pack")

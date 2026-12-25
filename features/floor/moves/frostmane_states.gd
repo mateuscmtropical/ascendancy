@@ -87,7 +87,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 				0.6,
 				"in",
 				{
-					"hips": Vector3(26, 0, 6),
+					"hips": Vector3(18, 0, 6),
 					"chest": Vector3(10, 0, 4),
 					"neck": Vector3(14, 0, 0),
 					"head": Vector3(-18, 0, 16),
@@ -122,8 +122,33 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"hindfoot.R": Vector3(-0.04, 0, 0.1),
 				}
 			],
-			[1.4, "ease", {"neck": Vector3(-56, 0, 0), "head": Vector3(-26, 0, 0)}],
-			[2.1, "line", {"neck": Vector3(-60, 4, 0), "head": Vector3(-28, 0, 4)}],
+			[
+				0.98,
+				"ease",
+				{
+					"neck": Vector3(-24, 0, 0),
+					"head": Vector3(-13, 0, 0),
+					"hips": Vector3(-4, 0, 0),
+					"hips_at": Vector3(0, -0.045, 0),
+					"jaw": Vector3(15, 0, 0)
+				}
+			],
+			[
+				1.4,
+				"out",
+				{
+					"neck": Vector3(-33, 0, 0),
+					"head": Vector3(-23, 0, 0),
+					"jaw": Vector3(29, 0, 0),
+					"tail_tip": Vector3(10, 14, 0)
+				}
+			],
+			[1.75, "ease", {"jaw": Vector3(21, 0, 0)}],
+			[
+				2.1,
+				"line",
+				{"neck": Vector3(-31, 4, 0), "head": Vector3(-22, 0, 4), "jaw": Vector3(25, 0, 0)}
+			],
 			[2.6, "ease", READY],
 		],
 	},
