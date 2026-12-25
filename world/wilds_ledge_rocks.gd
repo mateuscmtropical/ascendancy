@@ -129,7 +129,11 @@ static func _holds(
 
 	water = terrain.water_level_at(world.x, world.y)
 
+	if water == WildsRivers.NO_WATER:
+		return true
+
+	# Na margem, que é íngreme, vale também a altura exata (como em WildsFlora).
 	return (
-		water == WildsRivers.NO_WATER
-		or chunk.height_at(world.x, world.y) >= water + WildsFlora.DRY_MARGIN
+		minf(chunk.height_at(world.x, world.y), terrain.height_at(world.x, world.y))
+		>= water + WildsFlora.DRY_MARGIN
 	)
