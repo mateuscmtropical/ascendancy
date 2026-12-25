@@ -137,11 +137,21 @@ const GUARDS: Array = [
 		"facings": [20.0, -30.0],
 	},
 	{
-		"species": Creature.Species.WOLF,
+		"species": Creature.Species.HOARSKULL,
 		"area": Rect2(24.0, -62.0, 10.0, 12.0),
 		"floor": -0.6,
-		"spots": [Vector2(28.6, -56.4)],
-		"facings": [-60.0],
+		"spots": [Vector2(29.6, -56.4)],
+		"facings": [-90.0],
+		"roles": [HoarTactics.ROLE],
+	},
+	# Outra guarda o poço de luar do salão, atrás dos lobos.
+	{
+		"species": Creature.Species.HOARSKULL,
+		"area": Rect2(-11.0, -52.0, 20.0, 20.0),
+		"floor": -3.0,
+		"spots": [Vector2(0.6, -48.4)],
+		"facings": [0.0],
+		"roles": [HoarTactics.ROLE],
 	},
 	{
 		"species": Creature.Species.WOLF,

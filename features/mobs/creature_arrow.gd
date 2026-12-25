@@ -11,14 +11,19 @@ const SIZE: float = 1.6
 var shooter: Node3D
 var energy: float = 0.0
 var target: Vector3
+## O que voa; sem nada, a flecha.
+var shape: Mesh
 
 
 ## Solta uma flecha de from até target, ao lado do arqueiro na cena.
-static func loose(from_shooter: Node3D, from: Vector3, to: Vector3, blow_energy: float) -> void:
+static func loose(
+	from_shooter: Node3D, from: Vector3, to: Vector3, blow_energy: float, mesh: Mesh = null
+) -> void:
 	var arrow: CreatureArrow = CreatureArrow.new()
 
 	arrow.shooter = from_shooter
 	arrow.energy = blow_energy
+	arrow.shape = mesh
 	arrow.target = to
 	arrow.position = from
 	from_shooter.get_parent().add_child(arrow)
@@ -27,8 +32,14 @@ static func loose(from_shooter: Node3D, from: Vector3, to: Vector3, blow_energy:
 func _ready() -> void:
 	var shaft: MeshInstance3D = MeshInstance3D.new()
 
-	shaft.mesh = ArcheryKit.arrow()
-	shaft.scale = Vector3.ONE * SIZE
+	if shape == null:
+		shaft.mesh = ArcheryKit.arrow()
+		shaft.scale = Vector3.ONE * SIZE
+	else:
+		# O caco aponta para +Y; o voo é para +Z.
+		shaft.mesh = shape
+		shaft.rotation.x = PI * 0.5
+
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shaft)
 	look_at(target, Vector3.UP, true)

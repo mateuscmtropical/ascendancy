@@ -25,6 +25,17 @@ static func land(
 
 	creature._voice.sound(CreatureVoice.Phase.STRIKE)
 
+	if move.has("spikes"):
+		IceSpike.line(
+			creature.get_parent(),
+			DungeonKit.of(BossHazards.COLD_KIT).mesh_of(BossHazards.SPIKE),
+			move["spikes"],
+			creature,
+			energy
+		)
+
+		return
+
 	if move.has("spits"):
 		_spit(creature, energy, move)
 
@@ -63,6 +74,13 @@ static func _spit(creature: Creature, energy: float, move: Dictionary) -> void:
 		)
 
 
+## O que ela atira no lugar da flecha, se tem (HoarskullModel).
+static func _missile_of(creature: Creature) -> Mesh:
+	var model: Node = creature._body._model
+
+	return model.call(&"missile") if model != null and model.has_method(&"missile") else null
+
+
 ## Uma flecha, um leque delas ou o orbe da maga; share é a parte da força do tiro da espécie.
 static func _shoot(creature: Creature, count: int, share: float) -> void:
 	var energy: float = CreatureArcher.ARROW_ENERGY * share
@@ -80,7 +98,7 @@ static func _shoot(creature: Creature, count: int, share: float) -> void:
 		if creature.tactics != null and creature.tactics.role == ArmorTactics.MAGE:
 			ArmorSpells.loose(creature, energy, target)
 		else:
-			CreatureArrow.loose(creature, from, target, energy)
+			CreatureArrow.loose(creature, from, target, energy, _missile_of(creature))
 
 	creature._voice.sound(
 		(
