@@ -30,8 +30,8 @@ void fragment() {
 
 	glass = max(glass, far_alpha * away);
 	ALBEDO = mix(COLOR.rgb * mix(0.55, 0.8, away), bar_color, bar);
-	ALPHA = mix(max(glass, night_glow * 0.34), 1.0, bar);
+	ALPHA = mix(max(glass, night_glow * mix(0.2, 0.4, away)), 1.0, bar);
 	ROUGHNESS = mix(0.06, 0.6, bar);
 	SPECULAR = 0.6;
-	EMISSION = COLOR.rgb * inner_light * night_glow * night_energy * (1.0 - bar) * mix(0.45, 1.0, away);
+	EMISSION = COLOR.rgb * inner_light * night_glow * night_energy * (1.0 - bar) * mix(0.14, 1.0, away);
 }

@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "abb326dc088a8499dbf8a1e4645aeeb4"
+   "buffer_md5": "77e6688440ca725a87ba926e0059c755"
   }
  },
  "scene": 0,
@@ -190,11 +190,11 @@
   {
    "bufferView": 8,
    "componentType": 5126,
-   "count": 10758,
+   "count": 11174,
    "type": "VEC3",
    "min": [
     -46.4516716003418,
-    -0.1773318648338318,
+    -0.23241198062896729,
     -46.44087219238281
    ],
    "max": [
@@ -206,21 +206,21 @@
   {
    "bufferView": 9,
    "componentType": 5120,
-   "count": 10758,
+   "count": 11174,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 10,
    "componentType": 5121,
-   "count": 10758,
+   "count": 11174,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 11,
    "componentType": 5123,
-   "count": 20460,
+   "count": 21084,
    "type": "SCALAR"
   },
   {
@@ -428,131 +428,131 @@
   {
    "buffer": 0,
    "byteOffset": 190320,
-   "byteLength": 129096,
+   "byteLength": 134088,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 319416,
-   "byteLength": 43032,
+   "byteOffset": 324408,
+   "byteLength": 44696,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 362448,
-   "byteLength": 43032,
+   "byteOffset": 369104,
+   "byteLength": 44696,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 405480,
-   "byteLength": 40920,
+   "byteOffset": 413800,
+   "byteLength": 42168,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 446400,
+   "byteOffset": 455968,
    "byteLength": 6624,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 453024,
+   "byteOffset": 462592,
    "byteLength": 2208,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 455232,
+   "byteOffset": 464800,
    "byteLength": 2208,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 457440,
+   "byteOffset": 467008,
    "byteLength": 4320,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 461760,
+   "byteOffset": 471328,
    "byteLength": 8400,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 470160,
+   "byteOffset": 479728,
    "byteLength": 2800,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 472960,
+   "byteOffset": 482528,
    "byteLength": 2800,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 475760,
+   "byteOffset": 485328,
    "byteLength": 5760,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 481520,
+   "byteOffset": 491088,
    "byteLength": 96,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 481616,
+   "byteOffset": 491184,
    "byteLength": 32,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 481648,
+   "byteOffset": 491216,
    "byteLength": 32,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 481680,
+   "byteOffset": 491248,
    "byteLength": 24,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 481704,
+   "byteOffset": 491272,
    "byteLength": 2880,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 484584,
+   "byteOffset": 494152,
    "byteLength": 960,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 485544,
+   "byteOffset": 495112,
    "byteLength": 960,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 486504,
+   "byteOffset": 496072,
    "byteLength": 1920,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 488424,
+   "byteOffset": 497992,
    "byteLength": 2448,
    "target": 34963
   }
@@ -560,7 +560,7 @@
  "buffers": [
   {
    "uri": "glasshouse_terrace_far.bin",
-   "byteLength": 490872
+   "byteLength": 500440
   }
  ]
 }

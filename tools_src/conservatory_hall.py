@@ -301,7 +301,12 @@ def gallery(mesh: Mesh) -> None:
         first, last = DOOR + 360.0 * part / parts, DOOR + 360.0 * (part + 1) / parts
         middle = (first + last) * 0.5
         size = (WALK_OUT - WALK_IN, math.radians(last - first) * WALK_OUT, 0.16)
-        mesh.block("wood", on((WALK_IN + WALK_OUT) * 0.5, middle, WALK - 0.09), size, mesh.tone(h.PALE_TIMBER, 0.1), 0.02, frame(middle))
+
+        for plank in range(5 if mesh.detail else 1):  # laid from the wall to the rail
+            count = 5 if mesh.detail else 1
+            turn = first + (last - first) * (plank + 0.5) / count
+            mesh.block("wood", on((WALK_IN + WALK_OUT) * 0.5, turn, WALK - 0.09 - 0.004 * (plank % 2)), (size[0], size[1] / count, size[2]), mesh.tone(h.PALE_TIMBER, 0.1), 0.015, frame(turn))
+
         mesh.ground("WoodFloor", [on(reach, degrees, WALK) for reach, degrees in ((WALK_IN, first), (WALK_OUT, first), (WALK_OUT, last), (WALK_IN, last))], [(0, 1, 2), (0, 2, 3)])
 
         if abs(apart(middle, way_up)) > 5.4:

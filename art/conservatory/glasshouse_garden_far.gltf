@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "a0a16e96a9dc4b667f5c700e75062288"
+   "buffer_md5": "4052355db2e381fe3442017047e41e75"
   }
  },
  "scene": 0,
@@ -229,14 +229,14 @@
    "count": 2298,
    "type": "VEC3",
    "min": [
-    -12.262300491333008,
+    -12.411466598510742,
     5.749876499176025,
-    -33.16999816894531
+    -33.50010681152344
    ],
    "max": [
     32.201866149902344,
     25.058937072753906,
-    6.150504112243652
+    6.541093349456787
    ]
   },
   {
@@ -268,37 +268,37 @@
   {
    "bufferView": 17,
    "componentType": 5126,
-   "count": 26386,
+   "count": 33754,
    "type": "VEC3",
    "min": [
-    -32.55803298950195,
-    5.4089508056640625,
-    -41.241058349609375
+    -32.604042053222656,
+    5.426045894622803,
+    -41.25520324707031
    ],
    "max": [
-    33.704742431640625,
-    27.502365112304688,
-    9.000604629516602
+    33.71440887451172,
+    27.426904678344727,
+    9.383010864257812
    ]
   },
   {
    "bufferView": 18,
    "componentType": 5120,
-   "count": 26386,
+   "count": 33754,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 19,
    "componentType": 5121,
-   "count": 26386,
+   "count": 33754,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 20,
    "componentType": 5123,
-   "count": 52668,
+   "count": 63720,
    "type": "SCALAR"
   },
   {
@@ -307,14 +307,14 @@
    "count": 1120,
    "type": "VEC3",
    "min": [
-    -8.976123809814453,
-    17.342288970947266,
-    -14.505249977111816
+    -8.781375885009766,
+    17.09870147705078,
+    -15.728499412536621
    ],
    "max": [
-    10.082199096679688,
-    24.049711227416992,
-    4.412440299987793
+    9.794662475585938,
+    23.86354637145996,
+    3.978576421737671
    ]
   },
   {
@@ -484,75 +484,75 @@
   {
    "buffer": 0,
    "byteOffset": 177236,
-   "byteLength": 316632,
+   "byteLength": 405048,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 493868,
-   "byteLength": 105544,
+   "byteOffset": 582284,
+   "byteLength": 135016,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 599412,
-   "byteLength": 105544,
+   "byteOffset": 717300,
+   "byteLength": 135016,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 704956,
-   "byteLength": 105336,
+   "byteOffset": 852316,
+   "byteLength": 127440,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 810292,
+   "byteOffset": 979756,
    "byteLength": 13440,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 823732,
+   "byteOffset": 993196,
    "byteLength": 4480,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 828212,
+   "byteOffset": 997676,
    "byteLength": 4480,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 832692,
+   "byteOffset": 1002156,
    "byteLength": 9408,
    "target": 34963
   },
   {
    "buffer": 0,
-   "byteOffset": 842100,
+   "byteOffset": 1011564,
    "byteLength": 3456,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 845556,
+   "byteOffset": 1015020,
    "byteLength": 1152,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 846708,
+   "byteOffset": 1016172,
    "byteLength": 1152,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 847860,
+   "byteOffset": 1017324,
    "byteLength": 3168,
    "target": 34963
   }
@@ -560,7 +560,7 @@
  "buffers": [
   {
    "uri": "glasshouse_garden_far.bin",
-   "byteLength": 851028
+   "byteLength": 1020492
   }
  ]
 }

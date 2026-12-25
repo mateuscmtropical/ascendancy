@@ -67,7 +67,7 @@ def piers(mesh: Mesh, face: h.Wall, has_stair: bool) -> None:
 
 
 def floor(mesh: Mesh) -> None:
-    mesh.polygon("paving", [(WEST, SOUTH, TOP), (EAST, SOUTH, TOP), (EAST, NORTH, TOP), (WEST, NORTH, TOP)], PAVING[1] * (0.6 if mesh.detail else 1.0))
+    mesh.polygon("paving", [(WEST, SOUTH, TOP), (EAST, SOUTH, TOP), (EAST, NORTH, TOP), (WEST, NORTH, TOP)], PAVING[1] * 0.6 if mesh.detail else PAVING[2])
     mesh.ground("Stone", [(WEST, SOUTH, TOP + 0.02), (EAST, SOUTH, TOP + 0.02), (EAST, NORTH, TOP + 0.02), (WEST, NORTH, TOP + 0.02)], [(0, 1, 2), (0, 2, 3)])
 
     if mesh.detail:
@@ -271,7 +271,7 @@ def fruit_tree(mesh: Mesh, spot, big: float, colors: list, fruit) -> None:
     spot = np.asarray(spot, dtype=float)
     mesh.tube("wood", [spot, spot + (0.08, 0.03, 0.8 * big), spot + (0.0, 0.0, 1.5 * big)], 0.1 * big, h.TIMBER, 7)
     mesh.lathe("leaf", spot + UP * 2.1 * big, [(0.0, -0.7 * big), (0.7 * big, 0.0), (0.0, 0.7 * big)], 8, colors[0] * 0.45)
-    mesh.leaves(spot + UP * 2.1 * big, (0.95 * big, 0.95 * big, 0.85 * big), 260, colors, 0.25 * big)
+    mesh.leaves(spot + UP * 2.1 * big, (0.95 * big, 0.95 * big, 0.85 * big), 520, colors, 0.16 * big)
     mesh.solid([spot + on(0.16 * big, 90.0 * side, z) for side in range(4) for z in (0.0, 1.6 * big)])
 
     if fruit is not None and mesh.detail:
@@ -359,7 +359,7 @@ def skyseed(mesh: Mesh) -> list:
 
         for share, size in ((16, 3.0), (13, 2.3)):
             crown = path[share] + UP * 0.7
-            mesh.leaves(crown, (size, size, size * 0.52), 520 if share == 16 else 300, SKY, 0.5, 0.2)
+            mesh.leaves(crown, (size, size, size * 0.52), 950 if share == 16 else 560, SKY, 0.34, 0.2)
             mesh.leaves(crown - UP * 0.2, (size * 0.6, size * 0.6, size * 0.3), 60, [SKY[2] * 0.5], 0.7)
 
             for number in range(5 if mesh.detail else 2):
@@ -370,7 +370,7 @@ def skyseed(mesh: Mesh) -> list:
         blossoms.append(mesh.world(path[16] - UP * 1.6))
 
     crown = np.array([0.0, 0.0, 19.6])
-    mesh.leaves(crown, (4.2, 4.2, 2.2), 760, SKY, 0.55, 0.2)
+    mesh.leaves(crown, (4.2, 4.2, 2.2), 1500, SKY, 0.36, 0.2)
     mesh.leaves(crown, (2.6, 2.6, 1.2), 90, [SKY[2] * 0.5], 0.8)
     mesh.solid([on(1.35, 60.0 * side, z) for side in range(6) for z in (0.5, 9.0)])
     clump(mesh, on(1.6, 100.0, 0.9), BLOOM[2], 0.8)
