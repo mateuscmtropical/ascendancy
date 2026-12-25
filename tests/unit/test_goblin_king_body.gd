@@ -7,6 +7,7 @@ const HEAD_FREE: float = 60.0
 const CHIN_HEIGHT: float = 0.8
 
 var _skeleton: Skeleton3D
+var _body: BossBody
 var _model: Node3D
 var _player: AnimationPlayer
 
@@ -18,8 +19,9 @@ func before_each() -> void:
 	add_child_autofree(boss)
 	boss.set_physics_process(false)
 	await wait_process_frames(2)
-	_model = boss._boss_body()._model
-	_player = boss._boss_body()._animation_player
+	_body = boss._boss_body()
+	_model = _body._model
+	_player = _body._animation_player
 	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 
 
@@ -95,3 +97,35 @@ func _turned(bone: String) -> Quaternion:
 	var rest: Basis = _skeleton.get_bone_global_rest(_skeleton.find_bone(bone)).basis
 
 	return (_pose(bone).basis.orthonormalized() * rest.inverse()).get_rotation_quaternion()
+
+
+func test_a_hit_keeps_the_face_rigid_and_the_shield_clear(
+	blow: Array = use_parameters(
+		[
+			[&"cleaver_combo", 1.7, Vector3.BACK],
+			[&"throne_leap", 1.3, Vector3.RIGHT],
+		]
+	)
+) -> void:
+	var shield: MeshInstance3D = (
+		_model.find_children("forearm_L__shield", "MeshInstance3D", true, false)[0]
+	)
+	var points: PackedVector3Array = shield.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var rest: Transform3D = _model.transform
+	var lowest: float = INF
+
+	_player.play(blow[0], 0.0)
+	_player.seek(blow[1], true)
+	_body.slid((_body.get_parent() as Node3D).global_basis * (blow[2] as Vector3))
+	_body._flinch_tween.pause()
+	_body._flinch_tween.custom_step(CreatureFlinch.OUT_SECONDS)
+	assert_almost_eq(_model.scale, rest.basis.get_scale(), Vector3.ONE * 0.001)
+	assert_false(_model.transform.is_equal_approx(rest))
+
+	var held: Transform3D = _skeleton.global_transform * _pose("forearm.L") * shield.transform
+	for point in points:
+		lowest = minf(lowest, (held * point).y)
+
+	assert_gt(lowest, 0.0)
+	_body._flinch_tween.custom_step(CreatureFlinch.BACK_SECONDS + 0.01)
+	assert_true(_model.transform.is_equal_approx(rest))

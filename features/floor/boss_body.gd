@@ -21,6 +21,7 @@ const WEAPONS: Array[String] = ["cleaver", "pickaxe", "trident"]
 ## A ponta fica aquém do canto da caixa da arma.
 const TIP_SHARE: float = 0.88
 const CROWN_SHARE: float = 0.8
+const KING_RECOIL: float = 0.065
 
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
@@ -150,9 +151,33 @@ func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 
 ## Chefe não é empurrado: só o corpo acusa o golpe.
 func slid(push: Vector3) -> Vector3:
-	_flinch((get_parent() as Node3D).global_basis.inverse() * push)
+	var away: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
+
+	if _species == Creature.Species.GOBLIN and not sheds_shield and _model != null:
+		_recoil_with_shield(away)
+	else:
+		_flinch(away)
 
 	return Vector3.ZERO
+
+
+## O escudo do rei já raspa no chão. Inclinar o corpo depois da solução do braço
+## enterra a borda. Recua no plano do piso, sem amassar o rosto nem interromper o golpe.
+func _recoil_with_shield(away: Vector3) -> void:
+	var rest: Vector3 = _model_rest.origin
+	var offset: Vector3 = Vector3(away.x, 0.0, away.z).normalized() * KING_RECOIL
+
+	if _flinch_tween != null:
+		_flinch_tween.kill()
+
+	_flinch_tween = _model.create_tween()
+	_flinch_tween.tween_property(_model, "position", rest + offset, CreatureFlinch.OUT_SECONDS)
+	(
+		_flinch_tween
+		. tween_property(_model, "position", rest, CreatureFlinch.BACK_SECONDS)
+		. set_trans(Tween.TRANS_BACK)
+		. set_ease(Tween.EASE_OUT)
+	)
 
 
 ## Toca o clipe do golpe, a partir de from segundos dele (o golpe emendado pula o começo); quem não
