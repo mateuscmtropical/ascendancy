@@ -23,6 +23,15 @@ const FOLLOWED_BONES: Array[StringName] = [
 ## which hand the weapon on an attachment is for: the same sword can be in both
 const HAND_META: StringName = &"hand"
 
+## The arc the hero's blade leaves: wide, bright at the point and still there while the pose of the
+## strike holds, so the way of a fast cut can be read (Genshin Impact, looked at frame by frame:
+## the arc outlives the cut by 0.2 to 0.3 s). See-through toward the guard, or it is a white plate
+## on the body. Numbers of Claude.
+const TRAIL_COLOR: Color = Color(0.86, 0.93, 1.0, 0.62)
+const TRAIL_INNER_SHARE: float = 0.4
+const TRAIL_SECONDS: float = 0.22
+const TRAIL_GLOW: float = 1.35
+
 var main_trail: BladeTrail = BladeTrail.new()
 var off_trail: BladeTrail = BladeTrail.new()
 
@@ -43,6 +52,14 @@ var _anchors: Dictionary[StringName, BoneAttachment3D] = {}
 
 func setup(model: CharacterModel) -> void:
 	_model = model
+
+	for trail: BladeTrail in [main_trail, off_trail]:
+		trail.color = TRAIL_COLOR
+		trail.inner_share = TRAIL_INNER_SHARE
+		trail.life_seconds = TRAIL_SECONDS
+		trail.is_soft_inside = true
+		trail.shine(TRAIL_GLOW)
+
 	add_child(main_trail)
 	add_child(off_trail)
 
