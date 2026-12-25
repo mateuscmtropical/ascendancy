@@ -24,6 +24,7 @@ enum Layer {
 	PLACE,
 	CRAGS,
 	COPSES,
+	LEDGES,
 }
 
 ## Sobe a cada mudança que altera o mundo gerado por uma mesma semente (o join de rede compara).
@@ -40,8 +41,9 @@ enum Layer {
 ## 23: pedras soltas em grupos, árvores de copa em camadas e morros mais altos no campo (24/12).
 ## 24: capões de mato no campo, com menos árvores soltas entre eles, e pedras maiores (24/12).
 ## 25: Holdfast, o monte, a garganta e a lagoa da árvore que segura um elo (24/12).
-## 26: a roça em volta das cidades, das vilas e dos postos, com sebes e pomares (25/12).
-const GENERATOR_VERSION: int = 26
+## 26: degraus baixos de pedra no campo aberto (25/12).
+## 28: a roça em volta das cidades, das vilas e dos postos, com sebes e pomares (25/12).
+const GENERATOR_VERSION: int = 28
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

@@ -195,6 +195,26 @@ São os números de 24/12, já com a vida dos menores maior (Grubnik 1200 → 15
 Frostmane 1450 → 1700, Varric 1400 → 1900, guardião 1480 → 2150): antes a luta acabava em 15 a 20 s, com
 dois ou três golpes vistos. O jogador de mentira não erra o alvo nem descansa; uma pessoa leva mais tempo.
 
+### O que espera o herói em cada caverna (25/12)
+
+O caminho até o chefe era só bichos parados. Agora cada lugar tem uma coisa sua, que se vê e se ouve
+antes de ferir, e quase todas servem também contra os bichos. Nenhuma tem botão ou texto: usa-se o
+golpe, o pulo e o desvio de sempre. Números do Claude, o dono não escolheu.
+
+| Lugar | O que é | Como se responde | Arquivo |
+|---|---|---|---|
+| Cidadela | Com a luta começada, um goblin corre ao tambor; três batidas e saem mais goblins das tocas | Bater nele antes da terceira | `war_drum.gd` |
+| Torre | Um bandido no alto da rampa chuta barris, cada um por uma faixa, os dois últimos quase juntos | Mudar de faixa, pular, rolar por dentro ou quebrar com um golpe; chegar nele ou acertá-lo de longe acaba | `barrel_chute.gd`, `rolling_barrel.gd` |
+| Mina | Barris de pólvora em fila | Acender de longe com os goblins perto | `powder_keg.gd` |
+| Templo | O sino da câmara atordoa por 3,4 s tudo o que o ouve de perto, até a armadura viva | Um golpe nele; toca de novo quando para de balançar | `great_bell.gd` |
+| Toca | O gelo do teto range e cai em quem passa embaixo, lobo ou herói | Sair do anel; atrair os lobos; derrubar com magia de longe | `hanging_ice.gd` |
+| Mire | Ralos que borbulham e jorram limo, cada um no seu tempo | Contar o tempo, ou passar por fora do anel | `goo_vent.gd` |
+| Aqueduto | Um golpe na macieira derruba maçãs, e os javalis vão comer de costas para o herói | Sacudir a árvore no meio da luta | `apple_tree.gd`, `apple_bait.gd` |
+
+`ErrandPost` é a base de quem tira um bicho do bando para um serviço (tambor, barris, maçã): o bicho
+sai da caça, faz o serviço e larga ao apanhar. Os postos da cidadela também misturam espada e arco:
+antes, todo goblin armado de lá era arqueiro. As referências estão no topo de cada arquivo.
+
 ### Golpes que se ligam (24/12, ordem do dono)
 
 "Ataques de mobs e chefes dinâmicos e rápidos, no estilo de Genshin Impact, Devil May Cry e Elden Ring, com

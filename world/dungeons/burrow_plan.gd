@@ -118,6 +118,9 @@ const LOADS: Array = [
 	[-9.0, -115.4, 0.0], [9.2, -116.6, 90.0], [-8.4, -129.0, 200.0], [8.8, -128.4, 300.0]
 ]
 
+## Do teto ao chão, o menor tombo que vale: mais baixo que isto, o herói bate neles de pé.
+const LEAST_DROP: float = 5.0
+
 const GUARDS: Array = [
 	{
 		"species": Creature.Species.WOLF,
@@ -168,8 +171,29 @@ const GUARDS: Array = [
 
 ## Todas as peças montadas: [nome, posição, giro].
 static func pieces() -> Array:
-	return YARD + INSIDE.map(_on_floor) + FLOOR.mounts
+	return YARD + INSIDE.map(_on_floor) + FLOOR.mounts.filter(_is_still)
 
 
 static func _on_floor(row: Array) -> Array:
 	return [row[0], Vector3(row[1], FLOOR.height_at(row[1], row[2]) + row[4], row[2]), row[3]]
+
+
+## Os cachos de gelo que caem em quem passa (HangingIce): os do caminho, com o teto alto. Os do
+## covil e os baixos ficam: a luta com a Frostmane já tem os pilares.
+static func loose_ice() -> Array:
+	return FLOOR.mounts.filter(_is_loose)
+
+
+static func _is_still(row: Array) -> bool:
+	return not _is_loose(row)
+
+
+static func _is_loose(row: Array) -> bool:
+	var spot: Vector3 = row[1]
+	var from_lair: float = Vector2(spot.x - ARENA_CENTER.x, spot.z - ARENA_CENTER.z).length()
+
+	return (
+		row[0] == HangingIce.PIECE
+		and spot.y - FLOOR.height_at(spot.x, spot.z) > LEAST_DROP
+		and from_lair > ARENA_RADIUS + 3.0
+	)

@@ -175,3 +175,19 @@ func test_the_empty_farm_is_dark() -> void:
 			assert_eq(wayside.find_children("*", "OmniLight3D", true, false).size(), 0)
 
 			return
+
+
+func test_no_plot_has_a_step_of_rock() -> void:
+	var worst: float = 0.0
+
+	for belt in FarmBelts.belts():
+		for cell in belt.cells:
+			for step in 9:
+				@warning_ignore("integer_division")
+				var share: Vector2 = Vector2(step % 3, step / 3) * 0.45 + Vector2.ONE * 0.05
+				var spot: Vector2 = belt.in_cell(cell, share)
+
+				worst = maxf(worst, FarmBelts.off_share(spot.x, spot.y))
+
+	assert_eq(worst, 0.0)
+	assert_eq(FarmBelts.off_share(-9000.0, 9000.0), 1.0)

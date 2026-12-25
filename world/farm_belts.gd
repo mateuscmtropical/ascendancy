@@ -27,6 +27,8 @@ enum Edge { NOTHING, HEDGE, TREES }
 
 const PATH: String = "res://world/floors/floor1_farms.json"
 const SQUARE: float = 128.0
+## A malha em que o chão bruto (WildsLedges) se afasta da lavoura: some nela e volta numa casa.
+const TAMED: float = 32.0
 const PATH_HALF: float = 1.5
 const WARP: Vector2 = Vector2(6.0, 4.5)
 const WAVE: Vector2 = Vector2(0.031, 0.027)
@@ -116,6 +118,7 @@ class Belt:
 
 static var _belts: Array[Belt] = _read()
 static var _by_square: Dictionary[Vector2i, Belt] = _sorted(_belts)
+static var _tamed: Dictionary[Vector2i, bool] = _find_tamed(_belts)
 
 
 static func belts() -> Array[Belt]:
@@ -172,6 +175,19 @@ static func is_kept(x: float, z: float, margin: float) -> bool:
 			return true
 
 	return false
+
+
+## 0 na lavoura e na passagem, 1 a uma casa de TAMED dali: ninguém ara em cima de um degrau.
+static func off_share(x: float, z: float) -> float:
+	var spot: Vector2 = Vector2(x, z) / TAMED
+	var node: Vector2i = Vector2i(spot.floor())
+	var along: Vector2 = spot - Vector2(node)
+
+	return lerpf(
+		lerpf(_wild(node), _wild(node + Vector2i.RIGHT), along.x),
+		lerpf(_wild(node + Vector2i.DOWN), _wild(node + Vector2i.ONE), along.x),
+		along.y
+	)
 
 
 ## A cor do chão com a lavoura: de longe, sem as plantas, é ela que se vê.
@@ -446,5 +462,26 @@ static func _sorted(all: Array[Belt]) -> Dictionary[Vector2i, Belt]:
 		for x in range(first.x, last.x + 1):
 			for z in range(first.y, last.y + 1):
 				found[Vector2i(x, z)] = belt
+
+	return found
+
+
+static func _wild(node: Vector2i) -> float:
+	return 0.0 if _tamed.has(node) else 1.0
+
+
+## Os nós da malha TAMED em volta de cada talhão.
+static func _find_tamed(all: Array[Belt]) -> Dictionary[Vector2i, bool]:
+	var found: Dictionary[Vector2i, bool] = {}
+
+	for belt in all:
+		for cell in belt.cells:
+			for step in 16:
+				@warning_ignore("integer_division")
+				var share: Vector2 = Vector2(step % 4, step / 4) / 3.0
+				var node: Vector2i = Vector2i((belt.in_cell(cell, share) / TAMED).floor())
+
+				for corner: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+					found[node + corner] = true
 
 	return found
