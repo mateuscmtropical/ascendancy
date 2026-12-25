@@ -305,7 +305,7 @@ func _open_view(share: float) -> void:
 		_foe.global_position.distance_to(_player.global_position) + _foe.body_size().x
 	)
 	var tall: float = _foe.body_size().y * HEAD_ROOM / _bigger
-	var wide: float = maxf(maxf(apart * FRAME_SHARE, tall), 1.0)
+	var wide: float = maxf(maxf(minf(apart, FAR_APART) * FRAME_SHARE, tall), 1.0)
 	var asked: float = 2.0 * rad_to_deg(atan(tan(deg_to_rad(VIEW_OF_TWO) * 0.5) * wide * _bigger))
 
 	_camera.fov = lerpf(_camera.fov, minf(asked, WIDEST_VIEW), share)
