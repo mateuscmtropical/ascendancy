@@ -228,6 +228,21 @@ ali 2 km de campo vazio entre a vila inicial e a serra.
 - **De noite:** cordões de lampião da praça ao tronco.
 - **Vista:** aparece da estrada do norte e de longe, por cima da mata.
 
+### 6.12 A roça em volta das cidades e dos postos — montada em 25/12
+
+Toda muralha dava num gramado vazio; só a vila inicial e um lado de Westfold tinham lavoura.
+
+- **O que é** (`world/farm_belts.gd`, traçado por `tools_src/plan_farms.gd` sobre o relevo): uns 600 talhões em oito
+  lugares, numa grade girada e um pouco torta, com sebe, renque de árvores ou passagem entre um e outro. *(The Witcher
+  3, Velen e White Orchard: a colcha de talhões é o que diz que ali mora gente.)*
+- **Cada lugar planta o que combina com ele:** Glasshaven e Westfold, trigo; Eastwater, cevada, pomar e horta;
+  Spirewick, a cidade da chama, lavanda para as abelhas que dão a cera; North Post, cevada e gado; East Post, gado.
+- **Dois contam o que houve:** o Middle Post, tomado, tem papoula no meio do trigo e casas vazias com um recado na
+  porta; em volta do forte dos bandidos o campo está queimado.
+- **Gente e bicho:** casas de fazenda com quem trabalha nelas, ceifeiros no restolho, vacas nos pastos cercados. Bando
+  de bicho de luta não mora na roça.
+- **No mapa do jogador** os talhões aparecem pintados.
+
 ## 7. Bichos novos
 
 Cada um com ficha completa: onde, como se lê, o que faz, como se vence, o que deixa. Andar 1: poucos golpes, avisados.

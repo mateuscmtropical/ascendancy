@@ -167,11 +167,21 @@ const GUARDS: Array = [
 		"facings": [180.0, 90.0],
 	},
 	{
-		"species": Creature.Species.BOAR,
+		"species": Creature.Species.DELVEMAW,
 		"area": Rect2(26.0, 26.0, 12.0, 10.0),
 		"floor": -2.6,
 		"spots": [Vector2(31.6, 32.6)],
 		"facings": [270.0],
+		"roles": [DelveTactics.ROLE],
+	},
+	# Outra cava entre as macieiras, com os javalis.
+	{
+		"species": Creature.Species.DELVEMAW,
+		"area": Rect2(-11.0, 19.0, 19.0, 16.0),
+		"floor": -1.6,
+		"spots": [Vector2(-5.4, 29.6)],
+		"facings": [180.0],
+		"roles": [DelveTactics.ROLE],
 	},
 	{
 		"species": Creature.Species.SHELLTICK,

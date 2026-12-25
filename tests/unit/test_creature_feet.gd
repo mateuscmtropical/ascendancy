@@ -29,6 +29,34 @@ func test_the_armor_thrusts_on_its_feet() -> void:
 	await _strike_on_his_feet(Creature.Species.LIVING_ARMOR, &"long_thrust", 3.6)
 
 
+## O clipe do slime grande estica as pernas dele: o pé não pode acabar na ponta, como de bailarina.
+func test_a_swollen_leg_keeps_its_foot_flat() -> void:
+	var foe: Creature = _spawn(Creature.Species.SLIME_BRUTE, 2.6)
+	var feet: Footwork = foe._artist._feet._feet
+	var skeleton: Skeleton3D = feet.get_skeleton()
+	var player: AnimationPlayer = foe._body._animation_player
+	var tilts: Array[float] = []
+	var shown: Array[float] = [0.0]
+
+	await wait_physics_frames(5)
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+	foe._artist._begin(&"undertow")
+	foe._artist._hold_at = INF
+	skeleton.skeleton_updated.connect(func() -> void: shown[0] = _toes_down(feet))
+
+	while foe._artist._done == 0:
+		foe._artist.act(STEP)
+		player.advance(STEP)
+		skeleton.advance(STEP)
+		await get_tree().process_frame
+		# Fora dos modificadores a pose volta a ser a do clipe.
+		tilts.append(shown[0] - _toes_down(feet))
+
+	assert_gt(tilts.size(), 10)
+	assert_lt(tilts.max(), 0.35, "rad que a ponta do pé desce além do clipe")
+
+
 func test_after_the_blow_the_legs_are_the_clips_again() -> void:
 	var foe: Creature = _spawn(Creature.Species.BANDIT, 3.0)
 	var feet: Footwork = foe._artist._feet._feet
@@ -81,6 +109,21 @@ func test_a_boss_treads_only_in_his_blow() -> void:
 		boss._physics_process(STEP)
 
 		assert_false(boss._boss_body()._feet._feet.is_held(), String(id))
+
+
+## Quanto a ponta do pé mais inclinado desce, contra o pé em repouso.
+func _toes_down(feet: Footwork) -> float:
+	var skeleton: Skeleton3D = feet.get_skeleton()
+	var most: float = 0.0
+
+	for side in 2:
+		var foot: int = skeleton.find_bone(feet._legs[side][2])
+		var now: Vector3 = skeleton.get_bone_global_pose(foot).basis.y.normalized()
+		var rest: Vector3 = skeleton.get_bone_global_rest(foot).basis.y.normalized()
+
+		most = maxf(most, asin(rest.dot(feet._up)) - asin(now.dot(feet._up)))
+
+	return most
 
 
 ## Meio segundo andando nesse rumo sem virar o corpo: o sentido do clipe.

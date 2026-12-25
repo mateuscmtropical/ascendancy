@@ -152,8 +152,23 @@ const GUARDS: Array = [
 		"species": Creature.Species.SLIME,
 		"area": Rect2(-11.0, 33.0, 22.0, 16.0),
 		"floor": -10.0,
-		"spots": [Vector2(-7.0, 40.6), Vector2(6.6, 41.0), Vector2(0.6, 43.6)],
-		"facings": [180.0, 180.0, 180.0],
+		"spots": [Vector2(-7.0, 40.6), Vector2(6.6, 41.0)],
+		"facings": [180.0, 180.0],
+	},
+	# Uma boia no meio das poças do salão; a outra espera sozinha no fim da descida de trás.
+	{
+		"species": Creature.Species.BRINEBELL,
+		"area": Rect2(-11.0, 33.0, 22.0, 16.0),
+		"floor": -10.0,
+		"spots": [Vector2(0.6, 43.6)],
+		"facings": [180.0],
+	},
+	{
+		"species": Creature.Species.BRINEBELL,
+		"area": Rect2(-17.0, 75.0, 13.0, 13.0),
+		"floor": -18.0,
+		"spots": [Vector2(-11.0, 82.0)],
+		"facings": [-60.0],
 	},
 	{
 		"species": Creature.Species.LIVING_ARMOR,

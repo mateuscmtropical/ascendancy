@@ -119,10 +119,10 @@ func _smoke(place: WaysidePlan.Spot) -> void:
 	var frame: Transform3D = Wayside.frame_of(place, ground)
 
 	for entry: Array in WaysideRecipes.PIECES[place.kind]:
-		if entry[0] != WaysideRecipes.OWN:
+		if place.kind in Wayside.UNLIT:
 			continue
 
-		for at: Array in Wayside.marks_of(entry[1], "smoke"):
+		for at: Array in Wayside.marks_of(entry[1], "smoke", entry[0]):
 			var mouth: Marker3D = Marker3D.new()
 			var turned: Vector3 = Vector3(at[0], at[1], at[2]).rotated(
 				Vector3.UP, deg_to_rad(entry[4])
