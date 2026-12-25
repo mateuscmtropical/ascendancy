@@ -103,6 +103,27 @@ func test_still_creature_skips_transform_writes_and_still_follows_crater_ground(
 	assert_eq(spy.changes, 2)
 
 
+## Sem ninguém com elas na mão, cada bandido lia do disco as armas, e o chefe as peças de ferro.
+func test_what_a_bandit_wears_and_holds_is_read_from_the_disk_only_once() -> void:
+	var worn: Array = BanditChiefModel.PIECES.map(
+		func(piece: StringName) -> String: return PlayerOutfit.WORN_PATH % [piece, "male"]
+	)
+
+	worn.append(WeaponHands.WEAPON_PATH % BanditChiefModel.AXE)
+	worn.append(WeaponHands.WEAPON_PATH % WeaponHands.MAIN_WEAPON)
+
+	for species: Creature.Species in [Creature.Species.BANDIT, Creature.Species.BANDIT_CHIEF]:
+		var body: CreatureBody = CreatureBody.new()
+
+		add_child(body)
+		body.build(species, false)
+		body.free()
+
+	assert_eq(
+		worn.filter(func(path: String) -> bool: return not ResourceLoader.has_cached(path)), []
+	)
+
+
 func _spawn(species: Creature.Species, spot: Vector3) -> Creature:
 	var creature: Creature = Creature.new()
 
