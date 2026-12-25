@@ -265,6 +265,9 @@ func _site_of_pen(pen: CreaturePen) -> Site:
 
 	site.pen = pen
 
+	if pen is CavePen:
+		(pen as CavePen).yard = ground
+
 	return site
 
 

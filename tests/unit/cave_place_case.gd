@@ -39,8 +39,14 @@ func check_standing() -> void:
 		assert_almost_eq(spot.y, _cave.cave_floor.height_at(spot.x, spot.z), 0.35, str(spot))
 
 	for pen in _cave.guard_pens():
+		var middle: Vector2 = pen.area.get_center()
+
+		assert_false(is_nan(pen.floor_at(middle.x, middle.y)), "%s: the band is born" % pen.area)
+
 		for spot in pen.spots:
 			var height: float = pen.floor_at(spot.x, spot.y)
+
+			assert_false(is_nan(height), "%s has a floor" % spot)
 
 			# No terreiro o chão é o do mundo.
 			if spot.y * _cave.arena_center().z > 0.0 and not is_nan(ground_under(spot)):
