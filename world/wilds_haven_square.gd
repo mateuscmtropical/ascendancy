@@ -1,9 +1,9 @@
 class_name WildsHavenSquare
 extends RefCounted
-## What stands on the great square of Glasshaven round the cathedral: to the west the glass fair,
+## What stands on the great square of Glasshaven round the Great Cone: to the west the glass fair,
 ## a double row of stalls and a single one with lanes between them; to the east a grove of eight
 ## trees with benches; and benches and flowers in a ring round the fountain. The two avenues and
-## the way to the cathedral's doors stay open. Drawn once by WildsHavenPlan. Numbers are Claude's.
+## the ways into the cone stay open. Drawn once by WildsHavenPlan. Numbers are Claude's.
 
 const TREE: int = WildsAlleyParts.Part.YARD_TREE
 ## Metres north and south of the middle of the square at which the stalls and the trees stand.
@@ -16,8 +16,7 @@ const STALL_BOX: Vector3 = Vector3(2.0, 1.1, 1.0)
 const TREE_ROWS: Array[float] = [15.0, 35.0]
 const TREE_COLUMNS: Array[float] = [22.0, 40.0]
 const BENCH_OUT: float = 1.9
-## Of the middle of the fountain (WildsPlaceTown), and of the ring round it.
-const FOUNTAIN: Vector2 = Vector2(0.0, 28.0)
+## The ring of benches and flowers round the fountain (GlassworksSite).
 const RING: float = 9.5
 const RING_PARTS: int = 12
 const GOODS_BESIDE: Array[int] = [
@@ -84,7 +83,7 @@ func _plant_grove(plan: WildsHavenPlan, side: float) -> void:
 func _ring_the_fountain(plan: WildsHavenPlan) -> void:
 	for part in RING_PARTS:
 		var out: Vector2 = Vector2.from_angle(TAU * (part + 0.5) / RING_PARTS)
-		var spot: Vector2 = middle + FOUNTAIN + out * RING
+		var spot: Vector2 = middle + GlassworksSite.FOUNTAIN + out * RING
 
 		if part % 2 == 0:
 			_put_bench(plan, spot, -out)

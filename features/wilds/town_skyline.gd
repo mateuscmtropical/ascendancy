@@ -73,9 +73,11 @@ static func is_seen_far(part: int) -> bool:
 	if WildsPlaceParts.near_of(part) > 0.0:
 		return false
 
+	var reach: float = WildsPlaceParts.range_of(WildsPlaceParts.distant_of(part))
+
 	return (
 		WildsPlaceParts.has_far_mass(part)
-		or (WildsPlaceParts.range_of(part) >= LEAST_RANGE and WildsPlaceParts.has_shadow(part))
+		or (reach >= LEAST_RANGE and WildsPlaceParts.has_shadow(part))
 		or WildsPlaceParts.is_scene(part)
 	)
 
@@ -128,7 +130,9 @@ func _keep_far_pieces(chunk: WildsChunk) -> void:
 func _make_next_mass() -> void:
 	for part in _count_by_part:
 		if not _mass_by_part.has(part) and not WildsPlaceParts.is_scene(part):
-			_mass_by_part[part] = TownMass.of(part, _count_by_part[part])
+			_mass_by_part[part] = TownMass.of(
+				WildsPlaceParts.distant_of(part), _count_by_part[part]
+			)
 
 			return
 
@@ -201,7 +205,7 @@ func _show(mass: TownMass, corner: Vector2i, kind: String) -> MeshInstance3D:
 	return shown
 
 
-## Cathedral and manor: one of each, so the real model (its own levels of detail) stands far too.
+## Buildings of many meshes: the real model (its own levels of detail) stands far too.
 func _raise_landmarks() -> void:
 	for coords in _placed:
 		for part: int in _placed[coords]:

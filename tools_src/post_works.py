@@ -256,8 +256,128 @@ def roof(mesh: Mesh, wide: float, deep: float, rise: float, over: float = 0.45) 
             h.ridge_tiles(mesh, center + out * run + np.cross(UP, out) * half, center + UP * rise, SHINGLE, 0.0, 0.12)
 
 
-def keep(mesh: Mesh, dye: tuple = CROWN) -> dict:
-    """The beacon tower. The stair starts at the front right corner and climbs the right, the back and the left side."""
+def lookout(mesh: Mesh, dye: tuple) -> None:
+    """East post: a roof for the lookout and the flag of the crown."""
+    for x in (1.6, 4.2):
+        for y in (1.6, 4.2):
+            mesh.beam((x, y, TOP), (x, y, TOP + 2.7), 0.2, 0.2, mesh.tone(TIMBER), (0, 1, 0))
+
+    for start, end in (((1.6, 1.6), (4.2, 1.6)), ((4.2, 1.6), (4.2, 4.2)), ((4.2, 4.2), (1.6, 4.2)), ((1.6, 4.2), (1.6, 1.6))):
+        mesh.beam((*start, TOP + 2.6), (*end, TOP + 2.6), 0.2, 0.2, mesh.tone(TIMBER))
+
+    mesh.place(2.9, 2.9, TOP + 2.7)
+    roof(mesh, 2.9, 2.9, 2.7)
+    mesh.place(0, 0, 0)
+    mesh.beam((2.9, 2.9, TOP + 5.2), (2.9, 2.9, TOP + 9.4), 0.13, 0.13, TIMBER, (0, 1, 0))
+    pole = np.array([2.9, 2.9, TOP + 9.2])
+    flag = np.array([[pole + np.array([3.2 * u, 0.3 * math.sin(u * 6.0) * u, -1.7 * v - 0.12 * u]) for u in np.linspace(0, 1, 11)] for v in np.linspace(0, 1, 5)])
+    mesh.sheet("cloth", flag, np.array([dye[1] if row in (0, 4) else dye[0] for row in range(5) for _column in range(11)]), both=True)
+
+
+def banner(mesh: Mesh, pole, wide: float, tall: float, dye: tuple, rags: float = 0.0) -> None:
+    """A cloth that hangs from `pole`, along x. rags: how far its foot is torn."""
+    pole = np.asarray(pole, dtype=float)
+    rows, columns = 9, 9
+    torn = [mesh.random.uniform(0.0, rags) for _column in range(columns)]
+    grid = np.array([[pole + np.array([(u - 0.5) * wide, -0.1 * math.sin(v * 5.0 + u * 4.0) * v, -tall * v * (1.0 - torn[column] * v)]) for column, u in enumerate(np.linspace(0, 1, columns))] for v in np.linspace(0, 1, rows)])
+    mesh.sheet("cloth", grid, np.array([dye[1] if column in (0, columns - 1) or row in (0, rows - 1) else dye[0] for row in range(rows) for column in range(columns)]), both=True)
+    mesh.beam(pole - np.array([wide * 0.55, 0, 0]), pole + np.array([wide * 0.55, 0, 0]), 0.13, 0.13, mesh.tone(TIMBER))
+
+
+def belfry(mesh: Mesh, dye: tuple) -> None:
+    """North post, that rings in fog and snow: a tall open belfry with the storm bell, and over the door a gallery of
+    planks hung out from the wall, as castles had them in time of war."""
+    low, high, tall = 1.5, 4.3, 8.2
+    middle = (low + high) * 0.5
+
+    for x in (low, high):
+        for y in (low, high):
+            lean = np.array([(middle - x) * 0.18, (middle - y) * 0.18, 0.0])
+            mesh.beam((x, y, TOP), np.array([x, y, TOP + tall]) + lean, 0.3, 0.3, mesh.tone(TIMBER), (0, 1, 0))
+
+    for lift in (2.7, 5.0, tall):
+        near, far = low + 0.25 * lift / tall, high - 0.25 * lift / tall
+
+        for start, end in (((near, near), (far, near)), ((far, near), (far, far)), ((far, far), (near, far)), ((near, far), (near, near))):
+            mesh.beam((*start, TOP + lift), (*end, TOP + lift), 0.22, 0.22, mesh.tone(TIMBER))
+
+            if lift == 5.0 and mesh.detail:  # braces under the bell room
+                mesh.beam((*start, TOP + 2.8), (*end, TOP + 5.0), 0.14, 0.14, mesh.tone(TIMBER))
+
+    mesh.beam((low, middle, TOP + 7.6), (high, middle, TOP + 7.6), 0.3, 0.34, mesh.tone(TIMBER))
+    mesh.lathe("iron", (middle, middle, TOP + 5.75), [(0.86, 0.0), (0.8, 0.12), (0.62, 0.5), (0.52, 1.0), (0.42, 1.35), (0.0, 1.5)], 16 if mesh.detail else 8, srgb("B08A4A"))
+    mesh.lathe("iron", (middle, middle, TOP + 5.75), [(0.0, 1.3), (0.4, 1.2), (0.78, 0.04)], 16 if mesh.detail else 8, srgb("4C3A22"), False)
+    mesh.lathe("iron", (middle, middle, TOP + 5.6), [(0.0, -0.05), (0.13, 0.06), (0.13, 0.2), (0.03, 0.34), (0.03, 1.2)], 8, IRON)
+    mesh.tube("fabric", [(middle, middle, TOP + 5.6), (middle + 0.1, middle - 0.1, TOP + 3.0), (middle, middle, TOP + 1.3)], 0.025, srgb("C9B78E"), 5)
+    mesh.place(middle, middle, TOP + tall)
+    roof(mesh, high - low, high - low, 4.6, 0.6)
+    mesh.place(0, 0, 0)
+    mesh.beam((middle, middle, TOP + tall + 4.4), (middle, middle, TOP + tall + 6.4), 0.09, 0.09, IRON, (0, 1, 0), "iron")
+    mesh.block("cloth", (middle + 0.75, middle, TOP + tall + 5.9), (1.4, 0.04, 0.7), dye[0], 0.01)
+    # the gallery: four beams through the wall, a box of planks with slits and its own roof
+    foot, head, out = 11.7, 15.0, -KEEP - 1.7
+
+    for x in (-3.2, -1.1, 1.1, 3.2):
+        mesh.beam((x, -KEEP + 0.2, foot - 0.12), (x, out - 0.35, foot - 0.12), 0.28, 0.28, mesh.tone(TIMBER))
+        mesh.beam((x, -KEEP + 0.05, foot - 2.0), (x, out + 0.25, foot - 0.2), 0.2, 0.2, mesh.tone(TIMBER))
+
+    for number in range(22 if mesh.detail else 1):
+        wide = 7.4 / (22 if mesh.detail else 1)
+        x = -3.7 + wide * (number + 0.5)
+        is_slit = mesh.detail and number in (3, 8, 13, 18)
+
+        for low_z, high_z in ((foot, foot + 1.35), (foot + 2.3, head)) if is_slit else ((foot, head),):
+            mesh.block("wood", (x, out, (low_z + high_z) * 0.5), (high_z - low_z, wide - 0.012, 0.09), mesh.tone(mesh.random.choice(BOARD)), 0.012, [UP, (1, 0, 0), (0, 1, 0)])
+
+    for side in (-1.0, 1.0):
+        mesh.block("wood", (side * 3.7, (out - KEEP) * 0.5, (foot + head) * 0.5), (head - foot, 1.7, 0.09), mesh.tone(BOARD[1]), 0.012, [UP, (0, 1, 0), (-1, 0, 0)])
+
+    mesh.block("wood", (0.0, (out - KEEP) * 0.5, foot), (7.5, 1.8, 0.1), mesh.tone(BOARD[3]), 0.02)
+    slope = h.Slope(np.array([0.0, out - 0.4, head - 0.15]), np.array([1.0, 0.0, 0.0]), np.array([0.0, 2.2, 1.6]), 2.72, lambda share: -4.1, lambda share: 4.1)
+    slope.deck(mesh, np.mean(SHINGLE, axis=0) * (0.45 if mesh.detail else 0.95), TIMBER)
+    slope.tiles(mesh, SHINGLE, 0.3, 0.32)
+
+    for x in (-2.15, 2.15):
+        banner(mesh, (x, out - 0.12, foot + 0.6), 1.3, 3.6, dye)
+
+
+def spoiled(mesh: Mesh, dye: tuple) -> None:
+    """Middle post, that the bandits hold: the lookout's roof burnt to its posts, a mast with a crow's nest lashed to them,
+    stakes pointing out between the merlons and rags in black down the front."""
+    for number, (x, y) in enumerate(((1.6, 1.6), (4.2, 1.6), (4.2, 4.2), (1.6, 4.2))):
+        mesh.beam((x, y, TOP), (x + 0.25 * (number - 1.5), y - 0.2, TOP + (1.2, 2.7, 1.7, 2.3)[number]), 0.2, 0.2, srgb("2E2622"), (0, 1, 0))
+
+    mesh.beam((4.1, 1.5, TOP + 2.6), (3.4, 4.1, TOP + 1.7), 0.18, 0.18, srgb("352B25"))
+    mesh.beam((1.7, 1.7, TOP + 0.4), (4.4, 3.9, TOP + 1.5), 0.18, 0.18, srgb("2E2622"))
+    foot, head = np.array([2.9, 2.9, TOP]), np.array([3.5, 2.6, TOP + 11.0])
+    mesh.beam(foot, head, 0.26, 0.26, mesh.tone(TIMBER), (0, 1, 0))
+    nest = foot + (head - foot) * 0.66
+    mesh.lathe("wood", nest, [(0.7, 0.0), (1.0, 0.1), (1.15, 1.0), (1.05, 1.0), (0.9, 0.14), (0.0, 0.12)], 12 if mesh.detail else 6, BOARD[1])
+
+    for side in range(8):  # what holds the nest, and the ropes of the mast
+        turn = math.tau * side / 8
+        mesh.beam(nest + np.array([math.cos(turn) * 0.95, math.sin(turn) * 0.95, 0.05]), nest - UP * 1.2, 0.09, 0.09, mesh.tone(TIMBER), (0, 1, 0))
+
+    for x, y in ((-4.3, 4.3), (4.4, -4.3), (4.4, 4.4)):
+        mesh.tube("straw", [nest - UP * 0.2, (nest + np.array([x, y, TOP + 0.9])) * 0.5 - UP * 0.35, (x, y, TOP + 0.9)], 0.03, srgb("A08B62"), 5)
+
+    flag = np.array([[head + np.array([3.6 * u, 0.35 * math.sin(u * 6.0) * u, -2.1 * v * (1.0 - 0.5 * u) - 0.3 * u]) for u in np.linspace(0, 1, 11)] for v in np.linspace(0, 1, 5)])
+    mesh.sheet("cloth", flag, np.array([dye[1] if row in (0, 4) else dye[0] for row in range(5) for _column in range(11)]), both=True)
+
+    for side, (x, y) in enumerate(((0.0, -1.0), (1.0, 0.0), (0.0, 1.0))):  # stakes; the stair comes in on the left
+        for number in range(7):
+            along = -3.9 + number * 1.3
+            start = np.array([x * (KEEP - 0.6) + abs(y) * along, y * (KEEP - 0.6) + abs(x) * along, TOP + 0.35])
+            tip = start + np.array([x, y, 0.0]) * mesh.random.uniform(1.7, 2.3) + UP * mesh.random.uniform(0.9, 1.5)
+            mesh.beam(start, start + (tip - start) * 0.82, 0.15, 0.15, mesh.tone(PALE_TIMBER))
+            mesh.tube("wood", [start + (tip - start) * 0.8, tip], 0.05, PALE_TIMBER, 5)
+
+    for x, tall in ((-2.6, 7.5), (0.0, 10.0), (2.6, 6.5)):
+        banner(mesh, (x, -KEEP - 0.42, TOP - 0.9), 1.5, tall, dye, 0.35)
+
+
+def keep(mesh: Mesh, dye: tuple = CROWN, crown=None) -> dict:
+    """The beacon tower. crown: what stands on it, and makes the tower of each post its own. The stair starts at the front right corner and climbs the right, the back and the left side."""
     slits = [{"at": KEEP + shift, "z": z, "w": 0.6, "h": 1.0, "arch": 0.3, "steps": 5} for shift, z in ((-2.0, 6.0), (2.0, 6.0), (0.0, 10.6), (0.0, 14.0))]
     door = {"at": KEEP, "z": 0.0, "w": 1.7, "h": 2.1, "arch": 0.85, "kind": "door"}
     walls = four_walls(mesh, (-KEEP, -KEEP), (KEEP, KEEP), 0.0, [TOP] * 4, [[door, *slits], [slits[2]], [slits[3]], []], -1.0)
@@ -359,20 +479,7 @@ def keep(mesh: Mesh, dye: tuple = CROWN) -> dict:
         turn = 360.0 * number / 14
         mesh.beam(on(0.75, turn, TOP + 1.3 + 0.03 * number), on(0.35, turn + 160.0, TOP + 1.65 + 0.03 * number), 0.17, 0.17, mesh.tone(srgb("5C4433")), bevel=0.04)
 
-    for x in (1.6, 4.2):
-        for y in (1.6, 4.2):
-            mesh.beam((x, y, TOP), (x, y, TOP + 2.7), 0.2, 0.2, mesh.tone(TIMBER), (0, 1, 0))
-
-    for start, end in (((1.6, 1.6), (4.2, 1.6)), ((4.2, 1.6), (4.2, 4.2)), ((4.2, 4.2), (1.6, 4.2)), ((1.6, 4.2), (1.6, 1.6))):
-        mesh.beam((*start, TOP + 2.6), (*end, TOP + 2.6), 0.2, 0.2, mesh.tone(TIMBER))
-
-    mesh.place(2.9, 2.9, TOP + 2.7)
-    roof(mesh, 2.9, 2.9, 2.7)
-    mesh.place(0, 0, 0)
-    mesh.beam((2.9, 2.9, TOP + 5.2), (2.9, 2.9, TOP + 9.4), 0.13, 0.13, TIMBER, (0, 1, 0))
-    pole = np.array([2.9, 2.9, TOP + 9.2])
-    flag = np.array([[pole + np.array([3.2 * u, 0.3 * math.sin(u * 6.0) * u, -1.7 * v - 0.12 * u]) for u in np.linspace(0, 1, 11)] for v in np.linspace(0, 1, 5)])
-    mesh.sheet("cloth", flag, np.array([dye[1] if row in (0, 4) else dye[0] for row in range(5) for _column in range(11)]), both=True)
+    (crown or lookout)(mesh, dye)
 
     return {"lamps": [h.bracket_lamp(mesh, walls[0], KEEP - 1.9, 3.0), h.bracket_lamp(mesh, walls[0], KEEP + 1.9, 3.0), (2.9, 2.9, TOP + 2.0)] if mesh.detail else [], "beacon": [(0.0, 0.0, TOP + 1.9)]}
 
@@ -593,7 +700,8 @@ PIECES = {
     "post_gate": post_gate,
     "post_gate_taken": lambda mesh: post_gate(mesh, OUTLAW),
     "keep": keep,
-    "keep_taken": lambda mesh: keep(mesh, OUTLAW),
+    "keep_north": lambda mesh: keep(mesh, CROWN, belfry),
+    "keep_taken": lambda mesh: keep(mesh, OUTLAW, spoiled),
     "barracks": barracks,
     "stable": stable,
     "forge": lambda mesh: smithy(mesh, SHINGLE),

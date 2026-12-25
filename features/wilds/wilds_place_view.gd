@@ -4,7 +4,7 @@ extends Node3D
 ## por malha de cada peça (WildsPlaceModels), cada um com o alcance dele e sumiço aos poucos; as
 ## peças pintadas e as massas de longe, que têm o mesmo material, entram juntas numa malha só por
 ## alcance. Os
-## prédios únicos (loja, catedral) entram como modelo inteiro; a sombra só liga nos anéis de perto
+## prédios únicos (loja) entram como modelo inteiro; a sombra só liga nos anéis de perto
 ## e a colisão (caixas num corpo só) só existe com o pedaço sólido. Os dados vêm de chunk.places.
 ## O streamer carrega 6 anéis de 64 m (~384 m): alcance maior que isso não tem efeito.
 
@@ -203,6 +203,9 @@ func _add_part(part: int, transforms: PackedFloat32Array) -> void:
 
 	for entry: Array in WildsPlaceModels.meshes_of(part):
 		_add_multimesh(part, entry[0], _placed(transforms, entry[1]))
+
+	if WildsPlaceParts.spec_of(part).has("distant"):
+		_add_part(WildsPlaceParts.spec_of(part)["distant"], transforms)
 
 
 ## Peça pintada com forma simples própria: ela entra de longe e, de perto, só faz a sombra.

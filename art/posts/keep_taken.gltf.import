@@ -3,7 +3,7 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d1pyf3yx1fyis"
+uid="uid://pbafr72r36o3"
 path="res://.godot/imported/keep_taken.gltf-6bb42fc8af5bd628160d56f6ffd030bf.scn"
 
 [deps]
@@ -71,15 +71,15 @@ _subresources={
 "use_external/fallback_path": "res://art/materials/haven_stone.tres",
 "use_external/path": "res://art/materials/haven_stone.tres"
 },
-"M_haven_tile": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://art/materials/haven_tile.tres",
-"use_external/path": "res://art/materials/haven_tile.tres"
-},
 "M_westfold_forged": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://art/materials/westfold_forged.tres",
 "use_external/path": "res://art/materials/westfold_forged.tres"
+},
+"M_westfold_straw": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://art/materials/westfold_straw.tres",
+"use_external/path": "res://art/materials/westfold_straw.tres"
 }
 }
 }

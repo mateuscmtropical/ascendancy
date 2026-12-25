@@ -38,7 +38,8 @@ const TOWER_BOXES: Array[Array] = [
 const TOWER_ROOF: Array[Vector3] = [Vector3(1.15, 0.2, 1.15), Vector3(0.0, 0.9, 0.0)]
 
 ## Cor média (sRGB) das texturas dos materiais da vila que fazem a massa de longe das casas: a casa
-## de longe sai da mesma cor da de perto. Madeira miúda (grade, viga), ferragem e moldura não vão.
+## de longe sai da mesma cor da de perto (os M_haven_* e M_camp_* têm a cor no vértice).
+## Madeira miúda (grade, viga), ferragem e moldura não vão.
 const FAR_COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"M_TownPlaster": Color(0.9, 0.89, 0.87),
 	&"M_TownStone": Color(0.78, 0.77, 0.76),
@@ -50,6 +51,12 @@ const FAR_COLOR_BY_MATERIAL: Dictionary[StringName, Color] = {
 	&"M_TownGlass": Color(0.2, 0.28, 0.4),
 	&"M_TownShopfront": Color(0.35, 0.42, 0.5),
 	&"M_BoardWall": Color(0.8, 0.8, 0.8),
+	&"M_haven_plaster": Color.WHITE,
+	&"M_haven_stone": Color.WHITE,
+	&"M_haven_tile": Color.WHITE,
+	&"M_haven_ware": Color.WHITE,
+	&"M_haven_prop": Color.WHITE,
+	&"M_camp_wood": Color.WHITE,
 }
 const PANE_MATERIALS: Array[StringName] = [&"M_TownGlass", &"M_TownShopfront"]
 const FAR_WOOD_TRIANGLES: int = 700

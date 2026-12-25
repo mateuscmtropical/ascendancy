@@ -43,6 +43,23 @@ func test_a_house_becomes_a_box_with_a_roof_of_the_same_size() -> void:
 	assert_eq(mass.points.size(), mass.uvs.size())
 
 
+func test_a_landmark_with_a_far_model_is_seen_from_afar_in_its_own_colours() -> void:
+	for part: int in [
+		WildsWaterParts.Part.WATER_HOUSE,
+		WildsWaterParts.Part.RAIN_GATE,
+		WildsPlaceParts.Part.GLASS_TOWER,
+		WildsPlaceParts.Part.GLASS_GATE,
+	]:
+		var mass: TownMass = TownMass.of(WildsPlaceParts.distant_of(part), 1)
+		var brightest: float = 0.0
+
+		for color in mass.colors:
+			brightest = maxf(brightest, color.get_luminance())
+
+		assert_true(TownSkyline.is_seen_far(part), WildsPlaceParts.name_of(part))
+		assert_gt(brightest, 0.4, "%s is not a dark block" % WildsPlaceParts.name_of(part))
+
+
 func test_every_town_stands_in_the_skyline() -> void:
 	assert_true(_skyline.is_settled(), "ready in time")
 

@@ -3,7 +3,8 @@ extends RefCounted
 ## Cidade murada: muro de pedra com torres e um portão em cada lado, e dentro dele quarteirões
 ## numa grade (BLOCK_PITCH). Cada pedaço só gera os quarteirões que toca; o sorteio de cada um sai
 ## do índice dele, então o quarteirão é o mesmo em todo pedaço que o cruza. No meio fica o largo
-## com o chafariz; na cidade grande, a catedral e o casarão; em volta do largo, as lojas.
+## com o que é só daquela cidade (GlassworksSite), e em volta do largo as casas maiores dela.
+## Nenhum marco da cidade inicial se repete aqui: ordem do dono, cada lugar tem os seus.
 ## Sem ruas nem calçamento: o vão entre os quarteirões é terra batida. A cidade grande usa a mesma
 ## grade, o muro, o largo e as lojas, mas os quarteirões dela são os de WildsHavenPlan.
 
@@ -29,11 +30,11 @@ const PALETTE_BY_KIND: Dictionary[WildsPlace.Kind, Array] = {
 	],
 }
 const SHOPS: Array[int] = [
-	WildsPlaceParts.Part.SHOP_TAVERN,
-	WildsPlaceParts.Part.SHOP_GENERAL,
-	WildsPlaceParts.Part.SHOP_SMITH,
-	WildsPlaceParts.Part.SHOP_ARMOR,
-	WildsPlaceParts.Part.SHOP_GUILD
+	WildsHavenParts.Part.INN,
+	WildsHavenParts.Part.GLASS_SHOP,
+	WildsHavenParts.Part.CLOCK_HOUSE,
+	WildsHavenParts.Part.GATE_INN,
+	WildsHavenParts.Part.WELL_HOUSE,
 ]
 const SHOP_PITCH: float = 26.0
 ## Lado do largo em quarteirões (par, como a grade: as ruas do meio cruzam nele).
@@ -54,7 +55,6 @@ static func fill_city(sink: WildsPlaceSink) -> void:
 		return
 
 	WildsPlaceWall.fill(sink, wall_of(place))
-	_fill_square(sink)
 
 	if place.layout is WildsHavenLayout:
 		(place.layout as WildsHavenLayout).fill(sink)
@@ -79,8 +79,8 @@ static func wall_of(place: WildsPlace) -> WildsPlaceWall.Spec:
 	spec.piece_length = 10.0
 	spec.gates.assign(DIRECTIONS.map(func(way: Vector2i) -> Vector2: return Vector2(way)))
 	spec.gate_gap = GATE_GAP
-	spec.gate_part = WildsPlaceParts.Part.GATE
-	spec.tower_part = WildsPlaceParts.Part.TOWER_STONE
+	spec.gate_part = WildsPlaceParts.Part.GLASS_GATE
+	spec.tower_part = WildsPlaceParts.Part.GLASS_TOWER
 	spec.tower_every = TOWER_SPACING
 
 	if place.layout is WildsHavenLayout:
@@ -144,9 +144,9 @@ static func _fill_block(sink: WildsPlaceSink, block: Vector2i) -> void:
 	_row_of_houses(sink, rect, -out, block, 1)
 
 
-## Quarteirão de casas: nem o largo nem o casarão o tomam.
+## Quarteirão de casas: nem o largo nem a bolsa do vidro o tomam.
 static func is_common(place: WildsPlace, block: Vector2i) -> bool:
-	return not square_blocks(place).has_point(block) and not _holds_casarao(place, block)
+	return not square_blocks(place).has_point(block) and not _holds_exchange(place, block)
 
 
 static func way_to_square(place: WildsPlace, block: Vector2i) -> Vector2:
@@ -162,8 +162,8 @@ static func _way_to_square(block: Vector2i, square: Rect2i) -> Vector2i:
 	return Vector2i.ZERO
 
 
-## Na cidade grande o casarão toma os quarteirões logo ao sul do largo.
-static func _holds_casarao(place: WildsPlace, block: Vector2i) -> bool:
+## Na cidade grande a bolsa do vidro (GlassworksSite) toma os quarteirões logo ao sul do largo.
+static func _holds_exchange(place: WildsPlace, block: Vector2i) -> bool:
 	var square: Rect2i = square_blocks(place)
 	var is_below: bool = block.y == square.end.y and block.x >= square.position.x
 
@@ -207,32 +207,3 @@ static func shops_of(rect: Rect2, out: Vector2, block: Vector2i) -> Array[Array]
 		[SHOPS[first], front - along * SHOP_PITCH * 0.42, yaw],
 		[SHOPS[(first + 1) % SHOPS.size()], front + along * SHOP_PITCH * 0.42, yaw],
 	]
-
-
-## O largo: chafariz no meio; na cidade grande a catedral ao norte, de frente para o sul, e o
-## casarão ao sul, de frente para o norte.
-static func _fill_square(sink: WildsPlaceSink) -> void:
-	var place: WildsPlace = sink.place
-	var square: Rect2 = square_rect(place)
-	var middle: Vector2 = square.get_center()
-	var casarao_depth: float = WildsPlaceParts.size_of(WildsPlaceParts.Part.CASARAO).z
-
-	if not square.grow(BLOCK_PITCH * 2.0).intersects(sink.area):
-		return
-
-	if place.kind != WildsPlace.Kind.CITY_BIG:
-		sink.put(WildsPlaceParts.Part.FOUNTAIN_LARGE, middle, 0.0)
-		sink.put(WildsPlaceParts.Part.COLLIDER, middle, 0.0, Vector3(11.0, 1.4, 11.0))
-
-		return
-
-	sink.put(WildsPlaceParts.Part.FOUNTAIN_LARGE, middle + Vector2(0.0, 28.0), 0.0)
-	sink.put(
-		WildsPlaceParts.Part.COLLIDER, middle + Vector2(0.0, 28.0), 0.0, Vector3(11.0, 1.4, 11.0)
-	)
-	sink.put_landmark(WildsPlaceParts.Part.CATHEDRAL, middle + Vector2(0.0, 6.0), 0.0)
-	sink.put_landmark(
-		WildsPlaceParts.Part.CASARAO,
-		Vector2(middle.x, square.end.y + STREET + casarao_depth * 0.2),
-		PI
-	)

@@ -106,7 +106,8 @@ static func _fill_square(layout: WildsPlaceLayout) -> void:
 	layout.put(WildsPlaceParts.Part.NOTICE_BOARD, layout.at(-12.0, -2.8), _facing(layout, 1.0, 0.3))
 	layout.put(WildsPlaceParts.Part.SIGNPOST, layout.at(12.2, 4.2), _facing(layout, 1.0, 0.0))
 
-	for degrees: float in [45.0, 135.0, -48.0, -135.0]:
+	# Nenhum poste na frente do marco (WildsVillageTheme: 128 graus).
+	for degrees: float in [45.0, 156.0, -48.0, -135.0]:
 		var out: Vector2 = Vector2.from_angle(deg_to_rad(degrees))
 		var spot: Vector2 = out * (WildsVillagePlan.SQUARE_RADIUS - 1.0)
 

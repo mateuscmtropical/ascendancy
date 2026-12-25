@@ -37,7 +37,7 @@ func test_a_stone_wall_is_closed_except_for_its_gate() -> void:
 
 		assert_between(open[side], gap - SEAM_SLACK, gap + SEAM_SLACK, "side %d" % side)
 
-	assert_eq(probe.count(WildsPlaceParts.Part.GATE), 1)
+	assert_eq(probe.count(WildsPlaceParts.Part.GLASS_GATE), 1)
 	assert_eq(probe.count(WildsPlaceParts.Part.TOWER_STONE), 4)
 
 
@@ -156,18 +156,11 @@ func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> v
 
 		assert_between(open[side], gap - SEAM_SLACK, gap + SEAM_SLACK)
 
-	assert_eq(probe.count(WildsPlaceParts.Part.GATE), 3)
-	assert_eq(
-		probe.count(WildsPlaceParts.Part.CATHEDRAL),
-		1,
-		"built once, whatever chunks touch the square"
-	)
-	assert_eq(probe.count(WildsPlaceParts.Part.CASARAO), 1)
-	assert_eq(probe.count(WildsPlaceParts.Part.FOUNTAIN_LARGE), 1)
+	assert_eq(probe.count(WildsPlaceParts.Part.GLASS_GATE), 3)
 	assert_gt(shops, 3, "shops face the square")
 	assert_gt(houses.size(), 400)
 	assert_eq(spots.size(), houses.size(), "no block is generated twice by neighbor chunks")
-	assert_gt(probe.count(WildsPlaceParts.Part.TOWER_STONE), 12)
+	assert_gt(probe.count(WildsPlaceParts.Part.GLASS_TOWER), 12)
 
 
 func test_every_piece_lies_in_the_chunk_that_holds_it_and_on_its_floor() -> void:
@@ -325,7 +318,7 @@ static func _stone_wall() -> WildsPlaceWall.Spec:
 	spec.piece_length = 8.0
 	spec.gates = [Vector2.DOWN]
 	spec.gate_gap = 22.4
-	spec.gate_part = WildsPlaceParts.Part.GATE
+	spec.gate_part = WildsPlaceParts.Part.GLASS_GATE
 	spec.tower_part = WildsPlaceParts.Part.TOWER_STONE
 
 	return spec
