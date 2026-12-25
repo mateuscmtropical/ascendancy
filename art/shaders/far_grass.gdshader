@@ -34,7 +34,7 @@ uniform float blade_height = 0.85;
 // Na lavoura (crop_share) a lâmina é alta e da cor do chão dela, da raiz escura à espiga clara.
 const float WHEAT_HEIGHT = 1.5;
 // Distância em que a cor da grama de perto vira a do chão pintado.
-uniform vec2 blend_to_ground = vec2(70.0, 300.0);
+uniform vec2 blend_to_ground = vec2(24.0, 85.0);
 // Pegada da vila (x mínimo, z mínimo, x máximo, z máximo): só os built_rect_count primeiros valem.
 uniform vec4 built_rects[4];
 uniform int built_rect_count = 0;
@@ -167,9 +167,9 @@ void vertex() {
 		float wave = smoothstep(0.45, 0.75, gust);
 
 		near_color = mix(near_color, biome_color * (0.45 + 0.75 * rise) * (1.0 + 0.3 * wave * rise), wheat);
-		float ground_share = 0.5 + 0.5 * smoothstep(blend_to_ground.x, blend_to_ground.y, camera_distance);
+		float ground_share = 0.4 + 0.55 * smoothstep(blend_to_ground.x, blend_to_ground.y, camera_distance);
 
-		blade_color = mix(near_color, ground * mix(0.86, 1.18, rise), ground_share);
+		blade_color = mix(near_color, ground * mix(0.95, 1.07, rise), ground_share);
 		flower.a *= 1.0 - 0.8 * wheat;
 		blade_color = mix(blade_color, flower.rgb, flower.a * rise * (1.0 - 0.5 * ground_share));
 		shade = mix(mix(0.72, 1.0, rise), 1.0, ground_share);
