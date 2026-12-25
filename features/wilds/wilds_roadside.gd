@@ -66,6 +66,9 @@ static func tuft_tint(clearing: WildsClearing, spot: Vector2, ground: Color) -> 
 	if clearing != null and clearing.pads.earth_share(spot.x, spot.y) > 0.0:
 		return WildsChunkBuilder.MEADOW_GRASS
 
+	if clearing != null and clearing.trails != null and FarmBelts.is_straw(spot.x, spot.y):
+		return ground
+
 	# A cor da flor e a da horta também não são da relva.
 	if clearing != null and clearing.trails != null and FarmBelts.is_dyed(spot.x, spot.y):
 		return WildsChunkBuilder.MEADOW_GRASS

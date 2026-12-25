@@ -242,6 +242,13 @@ Toda muralha dava num gramado vazio; só a vila inicial e um lado de Westfold ti
 - **Gente e bicho:** casas de fazenda com quem trabalha nelas, ceifeiros no restolho, vacas nos pastos cercados. Bando
   de bicho de luta não mora na roça.
 - **No mapa do jogador** os talhões aparecem pintados.
+- **O que se acha no meio dela** (16 pontos, `tools_src/plan_farm_finds.gd`; nenhum tem marca no mapa): quatro casas de
+  colmeias na lavanda de Spirewick, com mel; dois arados parados num elo enterrado; quatro medas ocas onde alguém
+  dormiu; o espantalho de casaco de sargento; a pipa presa no linho; a pedra que conta a chuva de cada ano; o túmulo da
+  vaca que abria porteiras; a espada de quem guardou o Middle Post; a única macieira que não queimou, com um pote no
+  pé. *(The Witcher 3: tesouro sem marca, a cena diz quem o deixou.)*
+- **As abelhas** deixam em paz quem anda e vão atrás de quem corre no meio delas, por 7 s ou 26 m; a ferroada leva 1,5%
+  da vida e para nos 30%. *(Breath of the Wild, abelhas; Red Dead Redemption 2.)*
 
 ## 7. Bichos novos
 
@@ -294,7 +301,7 @@ primeiro modelo, e a foto da entrega vai ao lado delas.
 | Chão | terreno moldado: cada lote é um patamar, muro de arrimo e degrau na porta; pedra maior no meio da rua, sarjeta | Dragon's Dogma 2, capital: rua de pedra que sobe | nenhuma casa flutua nem corta o morro |
 | Rota alternativa | escada da casa-torre → telhado → canal do aqueduto → desce no largo | Elden Ring, telhados de Stormveil ([Gamer Guides][er-roof]) | subir é escolha e paga |
 | Segredo | no canal seco, um quarto de guarda-comporta com cama feita e um baú; a alavanca é a primeira da missão da água | Zelda Breath of the Wild, casa isolada com diário | história sem texto longo |
-| Vivo | vidreiro que sopra de dia; menina que solta pipa do telhado; gato na sarjeta; ao pôr do sol as lanternas sobem a rua uma a uma | The Witcher 3: pontos de interesse em vez de rota ([Kotaku][w3-day]) | poucos, sempre fazendo algo |
+| Vivo | vidreiro que sopra de dia; menina que solta pipa do telhado; gato na sarjeta (três, montados em 25/12: deixam coçar a orelha e somem quando chove); ao pôr do sol as lanternas sobem a rua uma a uma | The Witcher 3: pontos de interesse em vez de rota ([Kotaku][w3-day]) | poucos, sempre fazendo algo |
 | Bicho | pombas que levantam quando se corre | Assassin's Creed II, praças | o jogador mexe na cidade |
 | Clima | depois da chuva a sarjeta corre morro abaixo | Zelda Breath of the Wild | a ladeira se sente |
 | Defesa | uma vez por semana de jogo, goblins no portão; o povo fecha a rua | Overlord, vila que se arma ([ANN][ov-carne]); Sword Art Online, cidade como lugar seguro | a rua tem função na luta |

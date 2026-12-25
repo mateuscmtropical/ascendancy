@@ -137,6 +137,21 @@ const PIECES: Dictionary[StringName, Array] = {
 		[WESTFOLD, "cart", 2.2, -0.6, 15.0],
 		[WESTFOLD, "basket", 0.2, 2.2, 0.0],
 	],
+	&"bees":
+	[
+		[OWN, "beehouse", 0.0, -1.6, 0.0],
+		[OWN, "skep_bench", -5.4, 0.6, 38.0],
+		[OWN, "skep_bench", 5.4, 0.4, -36.0],
+		[WESTFOLD, "basket", -2.6, 1.4, 25.0],
+	],
+	&"plough_left": [[OWN, "field_link", 0.0, 0.0, 114.0]],
+	&"rick_den": [[OWN, "hollow_rick", 0.0, 0.0, 0.0]],
+	&"rain_stone": [[OWN, "rain_stone", 0.0, 0.0, 0.0]],
+	&"kite_crow": [[OWN, "kite_crow", 0.0, 0.0, 0.0]],
+	&"coat_crow": [[OWN, "coat_crow", 0.0, 0.0, 0.0]],
+	&"cow_stone": [[OWN, "cow_stone", 0.0, 0.4, 0.0]],
+	&"helm_post": [[OWN, "helm_post", 0.0, 0.0, 0.0]],
+	&"last_tree": [[WILDS, "apple_tree", -0.8, -0.8, 70.0], [OWN, "dug_earth", 1.5, 1.1, 0.0]],
 }
 ## Caixa dos objetos que não trazem a sua: tamanho.
 const SOLIDS: Dictionary[String, Vector3] = {
@@ -216,6 +231,15 @@ const PEOPLE: Dictionary[StringName, Array] = {
 		{"body": WOMAN, "at": Vector2(1.6, 4.8), "to": Vector2(0.6, 7.4), "idle": REAP},
 		{"body": MAN, "at": Vector2(4.4, 3.2), "to": Vector2(6.6, 5.0), "idle": REAP},
 	],
+	&"bees": [{"body": WOMAN, "at": Vector2(-2.7, 2.3), "to": Vector2(-5.0, 0.8), "idle": REAP}],
+	&"plough_left": [],
+	&"rick_den": [],
+	&"rain_stone": [],
+	&"kite_crow": [],
+	&"coat_crow": [],
+	&"cow_stone": [],
+	&"helm_post": [],
+	&"last_tree": [],
 }
 ## [o que se lê ali, à direita, à frente, altura das palavras, alcance]
 const READ_AT: Dictionary[StringName, Array] = {
@@ -229,6 +253,10 @@ const READ_AT: Dictionary[StringName, Array] = {
 	&"giant": ["Read the chalk", 1.0, 1.9, 2.6, 2.4],
 	&"tree": ["Knock", 0.0, 2.1, 2.7, 2.0],
 	&"farm_left": ["Read the door", -3.8, 1.2, 2.5, 2.2],
+	&"rain_stone": ["Read the lines", 0.0, 0.9, 2.5, 2.2],
+	&"kite_crow": ["Read the kite", 0.0, 0.5, 2.9, 2.2],
+	&"cow_stone": ["Read the stone", 0.0, 0.9, 1.9, 2.2],
+	&"helm_post": ["Read the blade", 0.0, 0.7, 2.1, 2.2],
 }
 ## Cada lugar do mesmo tipo com as suas palavras.
 const WORDS: Dictionary[StringName, Array] = {
@@ -323,7 +351,23 @@ const WORDS: Dictionary[StringName, Array] = {
 	[
 		"Gone to my sister in Eastwater. Took the hens.\nThe wheat can look after itself.",
 		"To the gentlemen from the post:\nthere is nothing left to tax. We checked too.",
-		"Back by harvest.\n(Four marks are scratched under it, one for each.)",
+		(
+			"Back by harvest. The apple tree is minding the money.\n"
+			+ "(Four marks are scratched under it, one for each.)"
+		),
+	],
+	&"rain_stone":
+	[
+		"One line for the rain of each year.\nThe lines go down. The last one is under the trough.",
+	],
+	&"kite_crow":
+	[
+		'On the tail, in a child\'s hand:\n"IF FOUND, IT WAS GOING TO THE CHAIN."',
+	],
+	&"cow_stone": ["HERE LIES DUCHESS THE FIRST\nBest of us. She could open gates."],
+	&"helm_post":
+	[
+		"We held the gate until the bread ran out.\nThen we held it hungry.",
 	],
 }
 ## O baú de alguns: à direita, à frente, altura (acima do chão do meio), giro.
