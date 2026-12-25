@@ -367,7 +367,9 @@ func _learn_moves() -> void:
 
 	skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
 	moves = load(poses)
-	PoseClips.add_to(_animation_player, skeleton, moves.RIG, moves.clips())
+	PoseClips.add_to(
+		_animation_player, skeleton, moves.RIG, moves.clips(), moves.BULK.get("chest", 1.0)
+	)
 
 	for bone: String in moves.BULK:
 		skeleton.set_bone_pose_scale(skeleton.find_bone(bone), Vector3.ONE * moves.BULK[bone])

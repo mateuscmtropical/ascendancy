@@ -22,7 +22,7 @@ func test_the_forearm_never_snaps(
 
 
 func _assert_smooth(clip: StringName) -> void:
-	var animation: Animation = MeleePoser.MELEE_LIBRARY.get_animation(clip.trim_prefix("melee/"))
+	var animation: Animation = MeleePoser.animation_of(clip)
 	var track: int = _forearm_track(animation)
 	var turns: Array = range(int(animation.length / MeleePoser.SAMPLE_SECONDS)).map(
 		func(sample: int) -> float:
