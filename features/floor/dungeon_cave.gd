@@ -19,6 +19,7 @@ const RIPPLE_B: Texture2D = preload("res://art/textures/water_ripple_b.tres")
 const NOISE: Texture2D = preload("res://art/materials/cave_noise.tres")
 ## Uma casca grosseira dentro da rocha (tools_src/cave_mesh.py, occluder), ao lado da pele.
 const OCCLUDER: String = "_occluder.tres"
+const HERO_CHEST: float = 1.3
 const SEEN: float = 240.0
 const SHAFT_SEEN: float = 90.0
 const FADE_SECONDS: float = 1.2
@@ -37,6 +38,8 @@ class Air:
 
 	var boxes: Array = []
 	var rock: ShaderMaterial
+	## Quem a câmera segue; sem ele a rocha não tapa nada.
+	var hero: Node3D
 	## A rocha tapa o que há lá fora, só para quem está dentro: de fora, o morro é que manda.
 	var hides: OccluderInstance3D = OccluderInstance3D.new()
 
@@ -48,7 +51,7 @@ class Air:
 		var was: float = amount
 
 		super(delta)
-		hides.visible = _is_camera_inside()
+		hides.visible = _is_camera_inside() and _is_camera_in_the_open()
 
 		if amount != was:
 			rock.set_shader_parameter(&"outside_dark", 1.0 - amount)
@@ -62,6 +65,19 @@ class Air:
 		var spot: Vector3 = to_local(camera.global_position)
 
 		return boxes.any(func(room: AABB) -> bool: return room.has_point(spot))
+
+	## Num tremor ou num corte a câmera pode entrar na parede. De lá a pele não aparece (é vista
+	## pelas costas), mas a casca taparia a caverna inteira: ela só vale com o herói à vista.
+	func _is_camera_in_the_open() -> bool:
+		if not is_instance_valid(hero):
+			return false
+
+		var from: Vector3 = hero.global_position + Vector3.UP * HERO_CHEST
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			from, get_viewport().get_camera_3d().global_position, Destruction.WORLD_LAYER
+		)
+
+		return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
 var air: Air = Air.new()

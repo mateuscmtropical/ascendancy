@@ -29,6 +29,7 @@ func follow_sky(day_night: DayNightCycle) -> void:
 func station_boss(hero: Node3D) -> BossFight:
 	var fight: BossFight = BossFight.new()
 
+	cave.air.hero = hero
 	fight.name = "BossFight"
 	fight.ground = _ground_at
 	fight.placed.connect(_end_with_the_rock.bind(fight).unbind(1))

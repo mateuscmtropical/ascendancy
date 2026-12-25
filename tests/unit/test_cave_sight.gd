@@ -18,19 +18,37 @@ func after_each() -> void:
 		_cave.free()
 
 
-func test_the_occluder_is_only_on_with_the_camera_inside() -> void:
-	var room: AABB = _caves()[0]["air"][0]
+func test_the_occluder_is_only_on_with_the_camera_inside_and_the_hero_in_view() -> void:
+	var plan: Dictionary = _caves()[0]
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	var hero: Node3D = Node3D.new()
 	var camera: Camera3D = Camera3D.new()
 
-	_open(_caves()[0])
+	dice.seed = SEED
+	_open(plan)
+	add_child_autofree(hero)
 	add_child_autofree(camera)
 	camera.make_current()
-	camera.global_position = room.get_center()
+	await wait_physics_frames(2)
+
+	var eye: Vector3 = _eyes(plan, dice)[0]
+	var wall: Vector3 = _hit(eye, eye + Vector3.RIGHT * ROOF)["position"]
+
+	hero.global_position = eye + Vector3.DOWN * DungeonCave.HERO_CHEST
+	camera.global_position = eye.lerp(wall, 0.8)
+	assert_false(_is_hiding(), "nobody to follow")
+	_cave.air.hero = hero
+	assert_true(_is_hiding())
+	camera.global_position = wall + Vector3.RIGHT
+	assert_false(_is_hiding(), "from within the rock the whole cave would vanish")
+	camera.global_position = eye + Vector3.UP * 400.0
+	assert_false(_is_hiding(), "from outside the hill is what counts")
+
+
+func _is_hiding() -> bool:
 	_cave.air._process(0.1)
-	assert_true(_cave.air.hides.visible)
-	camera.global_position = Vector3(0.0, 400.0, 0.0)
-	_cave.air._process(0.1)
-	assert_false(_cave.air.hides.visible, "from outside the hill is what counts")
+
+	return _cave.air.hides.visible
 
 
 ## De qualquer canto do chão, a rocha aparece antes da casca.
