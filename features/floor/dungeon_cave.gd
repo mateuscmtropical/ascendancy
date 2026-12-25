@@ -27,7 +27,7 @@ const POOL_SIDES: int = 48
 const GLOW_FADE: Vector2 = Vector2(45.0, 15.0)
 const FOG_COLOR: Color = Color(0.05, 0.055, 0.07)
 const FOG_DENSITY: float = 0.009
-## A sombra da caverna se lê: jogando (cave_run), chão, parede e goblin eram a mesma mancha preta.
+## Quanto a mais a sombra da caverna clareia, para o bicho não sumir no chão escuro longe do fogo.
 const READABLE: float = 1.7
 
 
