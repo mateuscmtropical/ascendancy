@@ -90,7 +90,7 @@ static func path_share(x: float, z: float) -> float:
 	return 0.0
 
 
-## No terreiro, na estrada ou na boca (+ folga): ali não nasce árvore.
+## No terreiro, na estrada ou na boca (+ folga): ali não nasce árvore nem moita.
 static func is_kept(x: float, z: float, margin: float) -> bool:
 	for site in sites():
 		var spot: Vector2 = Vector2(x, z) - site.origin
@@ -100,6 +100,11 @@ static func is_kept(x: float, z: float, margin: float) -> bool:
 
 		for pad: Array in site.list("pads"):
 			if WildsPlace.distance_to_rect(pad[0], spot.x, spot.y) < margin + TREES:
+				return true
+
+		# A moita da encosta nascia por dentro da parede, ao lado da boca.
+		for hole: Rect2 in site.list("holes"):
+			if WildsPlace.distance_to_rect(hole, spot.x, spot.y) < margin + MOUTH_BARE.y:
 				return true
 
 		if not site.list("road").is_empty():
