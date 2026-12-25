@@ -120,8 +120,8 @@ func test_a_chunk_of_the_farm_grows_hedges_orchards_and_rows() -> void:
 
 
 func test_every_pasture_is_fenced_and_has_its_cows() -> void:
-	var fences: Array[RoadsidePlan.Run] = FarmBelts.fences(100)
-	var pastures: Array[Array] = FarmBelts.pastures()
+	var fences: Array[RoadsidePlan.Run] = FarmPastures.fences(100)
+	var pastures: Array[Array] = FarmPastures.pastures()
 	var gates: int = 0
 
 	assert_gt(pastures.size(), 4)
@@ -205,3 +205,19 @@ func test_somebody_at_every_farm_talks_and_no_two_say_the_same() -> void:
 			assert_eq((talk[0] as PlaceTalk).words.text, says[0])
 
 	assert_eq(heard.size(), 23)
+
+
+func test_no_plot_has_a_step_of_rock() -> void:
+	var worst: float = 0.0
+
+	for belt in FarmBelts.belts():
+		for cell in belt.cells:
+			for step in 9:
+				@warning_ignore("integer_division")
+				var share: Vector2 = Vector2(step % 3, step / 3) * 0.45 + Vector2.ONE * 0.05
+				var spot: Vector2 = belt.in_cell(cell, share)
+
+				worst = maxf(worst, FarmBelts.off_share(spot.x, spot.y))
+
+	assert_lt(worst, 0.02, "cinco metros de degrau viram menos de dez centímetros")
+	assert_eq(FarmBelts.off_share(-9000.0, 9000.0), 1.0)

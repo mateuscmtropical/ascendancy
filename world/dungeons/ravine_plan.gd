@@ -31,8 +31,8 @@ const PAVED: Array[Rect2] = []
 const TRODDEN: Array[Rect2] = []
 const TREES: Array = []
 
-## O morro do lado da garganta: a caverna fica toda a leste dela, e a trilha vem do vale do oeste por
-## um corte no espigão e passa por cima da cabeceira da garganta.
+## O morro do lado da garganta: a caverna fica toda a leste dela, e a trilha vem do vale do oeste
+## por um corte no espigão e passa por cima da cabeceira da garganta.
 const GROUND: Dictionary = {
 	"origin": Vector2(-1060.0, 2754.0),
 	"level": 103.0,
@@ -116,9 +116,6 @@ const YARD: Array = [
 ]
 ## Peças dentro da caverna: [peça, x, z, giro, quanto acima do chão dela].
 const INSIDE: Array = [
-	["apple_tree", -4.0, 23.6, 40.0, 0.0],
-	["apple_tree", 4.6, 32.0, 160.0, 0.0],
-	["apple_tree", -8.6, 31.6, 260.0, 0.0],
 	["apple_heap", -2.4, 25.0, 0.0, 0.0],
 	["apple_heap", 3.4, 30.6, 100.0, 0.0],
 	["aqueduct_end", -11.0, 21.4, 60.0, 0.0],
@@ -150,6 +147,9 @@ const INSIDE: Array = [
 const LOADS: Array = [
 	[2.6, 59.6, 20.0], [18.4, 60.6, -30.0], [1.6, 71.4, 80.0], [20.0, 69.0, 130.0]
 ]
+
+## As macieiras do pomar, que um golpe sacode (AppleTree): [x, z, giro].
+const APPLE_TREES: Array = [[-4.0, 23.6, 40.0], [4.6, 32.0, 160.0], [-8.6, 31.6, 260.0]]
 
 const GUARDS: Array = [
 	{

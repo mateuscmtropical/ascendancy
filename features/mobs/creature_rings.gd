@@ -448,22 +448,8 @@ func _spawn_one(site: Site, index: int) -> Creature:
 		creature.position += offset
 
 	creature.rotation.y = randf() * TAU
-
 	if site.pen != null:
-		var place: Vector2 = site.pen.spots[index]
-
-		creature.pen = site.pen.area
-		creature.ground = site.pen.floor_at
-		creature.position = Vector3(place.x, site.height, place.y)
-
-		if not site.pen.facings.is_empty():
-			creature.rotation.y = deg_to_rad(site.pen.facings[index])
-
-		if not site.pen.roles.is_empty():
-			var pose: String = "" if site.pen.poses.is_empty() else site.pen.poses[index]
-
-			creature.tactics = ArmorTactics.of_role(site.pen.roles[index], pose)
-			creature.is_archer = site.pen.roles[index] == ArmorTactics.ARCHER
+		site.pen.dress(creature, index)
 
 	creature.died.connect(_on_died.bind(site))
 	add_child(creature)

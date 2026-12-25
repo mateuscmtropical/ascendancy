@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "883b0e868f16f05722f7040cf212db89"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "clock_minute_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "clock_minute_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_ware"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 37,
+   "type": "VEC3",
+   "min": [
+    -0.20000000298023224,
+    -0.45100000500679016,
+    -0.0
+   ],
+   "max": [
+    0.20000000298023224,
+    2.049999952316284,
+    0.07000000029802322
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 37,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 37,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 69,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 444,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 444,
+   "byteLength": 148,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 592,
+   "byteLength": 148,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 740,
+   "byteLength": 138,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "clock_minute_far.bin",
+   "byteLength": 878
+  }
+ ]
+}

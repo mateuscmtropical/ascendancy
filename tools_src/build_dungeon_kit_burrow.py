@@ -137,6 +137,11 @@ def icicles(piece: Piece) -> None:
         spike(piece, (x, y, 1.2), (x, y, -long), 0.08 + long * 0.075)
 
 
+def ice_shard(piece: Piece) -> None:
+    """A piece of them, around its own middle, for when they fall."""
+    spike(piece, (-0.24, 0, 0), (0.3, 0.04, 0.02), 0.09)
+
+
 def ice_spike(piece: Piece) -> None:
     """What rises where the cold runs under the ground."""
     spike(piece, (0, 0, -0.5), (0.12, -0.35, 2.3), 0.42, sides=7)
@@ -289,7 +294,7 @@ def hunter_sled(piece: Piece) -> None:
     piece.solid((-0.5, -1.4, 0.0), (0.5, 1.25, 0.9))
 
 
-BUILDS = (dead_tree, root_arch, root_column, root_hang, root_snake, ice_fall, icicles, ice_spike, cradle, cradle_load, cradle_wreck, ribs, beast_skull, bone_heap, nest, snow_bank, hunter_sled)
+BUILDS = (dead_tree, root_arch, root_column, root_hang, root_snake, ice_fall, icicles, ice_shard, ice_spike, cradle, cradle_load, cradle_wreck, ribs, beast_skull, bone_heap, nest, snow_bank, hunter_sled)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

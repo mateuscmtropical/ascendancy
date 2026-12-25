@@ -131,6 +131,7 @@ const INSIDE: Array = [
 	["cauldron", 6.0, 45.0, 0.0, 0.0],
 	["forge", 3.6, 60.4, 180.0, 0.0],
 	["war_drum", 11.4, 31.0, 0.0, 0.0],
+	["brazier_iron", 8.3, 30.9, 20.0, 0.0],
 	["hut_stilts", 0.4, 33.4, 20.0, 0.0],
 	["hut_stilts", -6.6, 46.4, 90.0, 0.0],
 	["hut", -5.0, 38.6, 60.0, 0.0],
@@ -171,6 +172,23 @@ const LOADS: Array = [
 ## A ponta da Corrente (KingAnchor), com o trono entre as unhas dela: [x, z, giro].
 const ANCHOR: Array = [[18.0, 112.2, 180.0]]
 
+## Os tambores de guerra (WarDrum): onde estão, onde o goblin para para bater, o chão dele e dos que
+## vêm, e as portas das tocas de onde eles saem.
+const DRUMS: Array = [
+	{
+		"drum": Vector2(-12.6, -7.0),
+		"stand": Vector2(-11.6, -7.85),
+		"area": Rect2(-12.0, -12.6, 24.0, 11.0),
+		"doors": [Vector2(11.8, -9.7), Vector2(11.0, -10.6)],
+	},
+	{
+		"drum": Vector2(11.4, 31.0),
+		"stand": Vector2(11.4, 32.3),
+		"area": Rect2(-10.0, 32.0, 32.0, 26.0),
+		"doors": [Vector2(15.1, 33.3), Vector2(-2.4, 40.1), Vector2(12.5, 51.3)],
+	},
+]
+
 const GUARDS: Array = [
 	{
 		"species": Creature.Species.GOBLIN,
@@ -178,6 +196,7 @@ const GUARDS: Array = [
 		"floor": 0.0,
 		"spots": [Vector2(-3.0, -22.6), Vector2(3.0, -21.6)],
 		"facings": [180.0, 190.0],
+		"roles": ["archer", "blade"],
 	},
 	{
 		"species": Creature.Species.GOBLIN_RAGGED,
@@ -199,6 +218,7 @@ const GUARDS: Array = [
 		"floor": -10.0,
 		"spots": [Vector2(5.0, 55.4), Vector2(9.0, 35.4)],
 		"facings": [180.0, 0.0],
+		"roles": ["blade", "archer"],
 	},
 	{
 		"species": Creature.Species.GOBLIN,
@@ -206,6 +226,7 @@ const GUARDS: Array = [
 		"floor": -9.4,
 		"spots": [Vector2(-23.6, 83.0)],
 		"facings": [30.0],
+		"roles": ["blade"],
 	},
 	{
 		"species": Creature.Species.GOBLIN,
@@ -213,6 +234,7 @@ const GUARDS: Array = [
 		"floor": -3.0,
 		"spots": [Vector2(12.4, 71.0), Vector2(14.6, 73.0)],
 		"facings": [200.0, 200.0],
+		"roles": ["blade", "archer"],
 	},
 ]
 

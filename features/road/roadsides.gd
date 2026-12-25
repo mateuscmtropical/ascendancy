@@ -39,14 +39,14 @@ func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -
 	_day_night = day_night
 	_listener = listener
 	runs.append_array(RoadsidePlan.runs())
-	runs.append_array(FarmBelts.fences(runs.size()))
+	runs.append_array(FarmPastures.fences(runs.size()))
 
 
 ## As vacas dos pastos, para CreatureRings. walked: o chão com as crateras.
 func beast_pens(walked: Callable) -> Array[CreaturePen]:
 	var found: Array[CreaturePen] = []
 
-	for pasture in FarmBelts.pastures():
+	for pasture in FarmPastures.pastures():
 		var pen: Waysides.FieldPen = Waysides.FieldPen.new()
 		var middle: Vector2 = pasture[1]
 
