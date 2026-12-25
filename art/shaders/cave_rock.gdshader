@@ -57,7 +57,11 @@ void fragment() {
 	wet *= 1.0 - 0.8 * is_outer;
 
 	// Em cima da boca nasce relva, como no alto dos paredões; na soleira a terra é a do caminho.
-	vec3 turf = mix(grass_root_color, meadow_reference_color, clamp(detail.g * 0.7 + patches * 0.45, 0.0, 1.0));
+	vec3 turf = mix(grass_root_color, meadow_reference_color, clamp(detail.g * 0.6 + patches * 0.25, 0.0, 1.0));
+
+	// Rala nas beiras, com a pedra aparecendo entre os tufos.
+	turf = mix(wall * 0.75, turf, smoothstep(0.3, 0.62, floor_share * 0.7 + detail.g * 0.45));
+
 	vec3 road = mix(road_shadow_color, road_light_color, clamp(detail.g * 0.75 + patches * 0.35 - 0.05, 0.0, 1.0));
 
 	road = mix(road, pebble_color * detail.b, smoothstep(0.56, 0.6, detail.b));
