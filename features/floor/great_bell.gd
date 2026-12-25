@@ -25,7 +25,6 @@ const SWING_SECONDS: float = 1.9
 const REST_SECONDS: float = 12.0
 const WAVES: int = 3
 const WAVE_EVERY: float = 0.45
-const WAVE_COLOR: Color = Color(0.3, 0.75, 0.85)
 const SHAKE_ENERGY: float = 260.0
 const TOLL: AudioStream = preload("res://art/audio/temple_bell.wav")
 
@@ -126,7 +125,7 @@ func _daze() -> void:
 ## Só a vista do som correndo pelo chão.
 func _spread_waves() -> void:
 	for index in WAVES:
-		WaveRing.spread(get_parent(), global_position, null, null).tint(WAVE_COLOR)
+		TollRing.spread(get_parent(), global_position, BODY_RADIUS, DAZE_REACH)
 		await get_tree().create_timer(WAVE_EVERY, true, true).timeout
 
 		if not is_inside_tree():
