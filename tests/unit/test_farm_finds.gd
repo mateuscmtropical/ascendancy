@@ -47,7 +47,7 @@ func test_a_find_does_not_move_the_words_of_the_places_before_it() -> void:
 	for place in WaysidePlan.spots():
 		if place.kind in WaysidePlan.FINDS:
 			is_past_the_rest = true
-		else:
+		elif not RoadBridges.has(place.kind):
 			assert_false(is_past_the_rest, "%s %d" % [place.kind, place.number])
 
 

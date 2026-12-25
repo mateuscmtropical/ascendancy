@@ -84,6 +84,18 @@ const YARD_EDGE: float = 2.6
 const LEDGES: Rect2 = Rect2(-112.0, 8.0, 224.0, 212.0)
 const LEDGES_FADE: float = 24.0
 const LEDGES_CLEAR: Vector2 = Vector2(2.6, 12.0)
+## A Key Road depois da ravina (x, z do mundo): cortada em degraus, ela subia dezesseis metros em
+## quarenta e quem vinha a pé escorregava para fora. Ali a rocha guarda a rampa da estrada.
+const KEY_ROAD: Array[Vector2] = [
+	Vector2(3821.0, 4160.0),
+	Vector2(3785.0, 4127.0),
+	Vector2(3755.0, 4109.0),
+	Vector2(3720.0, 4099.0),
+	Vector2(3673.0, 4092.0),
+	Vector2(3638.0, 4084.0),
+	Vector2(3592.0, 4068.0),
+	Vector2(3540.0, 4038.0),
+]
 ## Folga em volta do povoado em que não nasce árvore, e a de bicho.
 const TREES: float = 5.0
 
@@ -148,12 +160,14 @@ static func road_at(z: float) -> Vector2:
 
 
 ## Terra batida fora das estradas: o fundo do corte dos Arcos Longos, as ruas daqui, as trilhas das
-## aldeias dos slimes e os terreiros dos chefes.
+## aldeias dos slimes, as que descem das pontes à água e os terreiros dos chefes.
 static func trodden_share(x: float, z: float) -> float:
 	if HoldfastGround.is_near(x, z):
 		return HoldfastGround.path_share(x, z)
 
 	var walked: float = maxf(ArchesGround.path_share(x, z), AlmosteadGround.path_share(x, z))
+
+	walked = maxf(walked, RoadBridges.path_share(x, z))
 
 	return maxf(walked, maxf(path_share(x, z), BossGround.path_share(x, z)))
 
@@ -216,6 +230,14 @@ static func in_lifts(height: float, x: float, z: float) -> float:
 
 static func _ledge_share(spot: Vector2) -> float:
 	var clear: float = absf(spot.x - road_at(spot.y).x) - ROAD_HELD.x
+	var here: Vector2 = to_world(spot)
+
+	for index in KEY_ROAD.size() - 1:
+		var beside: Vector2 = Geometry2D.get_closest_point_to_segment(
+			here, KEY_ROAD[index], KEY_ROAD[index + 1]
+		)
+
+		clear = minf(clear, here.distance_to(beside) - ROAD_HELD.x)
 
 	for pad in PADS:
 		clear = minf(clear, WildsPlace.distance_to_rect(pad[0], spot.x, spot.y))

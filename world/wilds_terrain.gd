@@ -170,7 +170,8 @@ static func _with_places(x: float, z: float, ground: float) -> float:
 	if HoldfastGround.is_near(x, z):
 		return HoldfastGround.shaped(x, z, ground)
 
-	var walked: float = AlmosteadGround.shaped(x, z, ArchesGround.shaped(x, z, ground))
+	var bridged: float = RoadBridges.shaped(x, z, ground)
+	var walked: float = AlmosteadGround.shaped(x, z, ArchesGround.shaped(x, z, bridged))
 
 	return BossGround.shaped(x, z, AnchorGround.shaped(x, z, walked))
 
@@ -295,7 +296,7 @@ func flora_share(x: float, z: float, start_distance: float) -> float:
 
 ## Participação de estrada de terra no ponto (0 fora, 1 no miolo da pista).
 func road_share_at(x: float, z: float) -> float:
-	if clearing == null or (has_arches and ArchesGround.is_in_gorge(x, z)):
+	if clearing == null or (has_arches and _is_bridged(x, z)):
 		return 0.0
 
 	return maxf(clearing.road_share(x, z), AnchorGround.trodden_share(x, z) if has_arches else 0.0)
@@ -318,6 +319,11 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	)
 
 
+## A estrada passa por cima: na garganta dos Arcos ou numa das pontes pequenas.
+static func _is_bridged(x: float, z: float) -> bool:
+	return ArchesGround.is_in_gorge(x, z) or RoadBridges.is_over(x, z)
+
+
 ## Os Arcos Longos e o trigo de Westfold, no andar 1: ali não nasce árvore. Existem só no mundo das
 ## estradas do andar (a semente delas).
 func _is_kept(x: float, z: float, margin: float) -> bool:
@@ -334,6 +340,7 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 		or HoldfastGround.is_kept(x, z, margin)
 		or OathRow.is_kept(x, z, margin)
 		or AlmosteadGround.is_kept(x, z, margin)
+		or RoadBridges.is_kept(x, z, margin)
 	)
 
 
@@ -407,8 +414,8 @@ func _forded(point: Vector2, ground: float) -> float:
 	if bed <= ground or clearing == null or clearing.trails == null:
 		return ground
 
-	# Por cima da garganta a estrada vai na ponte: o rio dela corre livre.
-	if has_arches and ArchesGround.is_in_gorge(point.x, point.y):
+	# Por cima da garganta e dos rios fundos a estrada vai na ponte: o rio corre livre.
+	if has_arches and _is_bridged(point.x, point.y):
 		return ground
 
 	var edge: float = clearing.trails.edge_at(point.x, point.y)

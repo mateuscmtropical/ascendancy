@@ -40,6 +40,11 @@ const ROOM: Dictionary[StringName, float] = {
 	&"cow_stone": 4.2,
 	&"helm_post": 4.0,
 	&"last_tree": 5.4,
+	&"bridge_trestle": 10.0,
+	&"bridge_log": 11.5,
+	&"bridge_hump": 9.5,
+	&"bridge_oath": 10.5,
+	&"bridge_ropes": 11.0,
 }
 const CELL: float = 64.0
 ## Os terreiros e os ceifeiros das roças (FarmBelts).
@@ -127,6 +132,17 @@ static func _read() -> Array[Spot]:
 		spot.kind = StringName(entry[0] as String)
 		spot.at = Vector2(entry[1], entry[2])
 		spot.turn = deg_to_rad(entry[3])
+		spot.number = found.size()
+		found.append(spot)
+
+	# As pontes ficam em cima da estrada: o eixo delas é o dela, a frente é a margem de baixo.
+	for bridge in RoadBridges.BRIDGES:
+		var spot: Spot = Spot.new()
+		var way: Vector2 = bridge["way"]
+
+		spot.kind = bridge["kind"]
+		spot.at = bridge["middle"]
+		spot.turn = atan2(-way.y, way.x)
 		spot.number = found.size()
 		found.append(spot)
 

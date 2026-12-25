@@ -152,6 +152,12 @@ const PIECES: Dictionary[StringName, Array] = {
 	&"cow_stone": [[OWN, "cow_stone", 0.0, 0.4, 0.0]],
 	&"helm_post": [[OWN, "helm_post", 0.0, 0.0, 0.0]],
 	&"last_tree": [[WILDS, "apple_tree", -0.8, -0.8, 70.0], [OWN, "dug_earth", 1.5, 1.1, 0.0]],
+	&"bridge_trestle":
+	[[OWN, "bridge_trestle", 0.0, 0.0, 0.0], [OWN, "soldier_box", -5.4, -4.5, 100.0]],
+	&"bridge_log": [[OWN, "bridge_log", 0.0, 0.0, 0.0]],
+	&"bridge_hump": [[OWN, "bridge_hump", 0.0, 0.0, 0.0], [WESTFOLD, "basket", -3.9, 4.6, 30.0]],
+	&"bridge_oath": [[OWN, "bridge_oath", 0.0, 0.0, 0.0], [OWN, "stone_head", 3.3, -5.6, 200.0]],
+	&"bridge_ropes": [[OWN, "bridge_ropes", 0.0, 0.0, 0.0], [ROAD, "bundle", 5.4, -3.9, 70.0]],
 }
 ## Caixa dos objetos que não trazem a sua: tamanho.
 const SOLIDS: Dictionary[String, Vector3] = {
@@ -240,6 +246,25 @@ const PEOPLE: Dictionary[StringName, Array] = {
 	&"cow_stone": [],
 	&"helm_post": [],
 	&"last_tree": [],
+	&"bridge_trestle": [],
+	&"bridge_log": [],
+	&"bridge_hump":
+	[
+		{"body": WOMAN, "at": Vector2(-0.45, 1.8), "to": Vector2(0.5, 1.8), "idle": ARMS},
+		{"body": MAN, "at": Vector2(0.65, 1.8), "to": Vector2(-0.45, 1.8)},
+	],
+	&"bridge_oath":
+	[
+		{"body": MAN, "at": Vector2(5.5, 1.2), "to": Vector2(4.4, 1.2), "idle": KNEEL},
+		{
+			"body": MAN,
+			"at": Vector2(6.9, -1.7),
+			"to": Vector2(5.4, 0.8),
+			"idle": ARMS,
+			"size": 0.85
+		},
+	],
+	&"bridge_ropes": [],
 }
 ## [o que se lê ali, à direita, à frente, altura das palavras, alcance]
 const READ_AT: Dictionary[StringName, Array] = {
@@ -257,6 +282,11 @@ const READ_AT: Dictionary[StringName, Array] = {
 	&"kite_crow": ["Read the kite", 0.0, 0.5, 2.9, 2.2],
 	&"cow_stone": ["Read the stone", 0.0, 0.9, 1.9, 2.2],
 	&"helm_post": ["Read the blade", 0.0, 0.7, 2.1, 2.2],
+	&"bridge_trestle": ["Read the beam", -6.8, 1.6, 2.6, 2.0],
+	&"bridge_log": ["Count the rings", -6.4, 0.0, 2.3, 2.0],
+	&"bridge_hump": ["Read the ribbons", 0.0, -1.8, 2.4, 1.9],
+	&"bridge_oath": ["Read the plinth", -7.0, 1.7, 2.3, 2.0],
+	&"bridge_ropes": ["Read the board", -7.0, 0.0, 2.3, 2.0],
 }
 ## Cada lugar do mesmo tipo com as suas palavras.
 const WORDS: Dictionary[StringName, Array] = {
@@ -369,6 +399,15 @@ const WORDS: Dictionary[StringName, Array] = {
 	[
 		"We held the gate until the bread ran out.\nThen we held it hungry.",
 	],
+	&"bridge_trestle":
+	["BUILT BETWEEN SUNSET AND BREAKFAST\nby the Third, who had been promised breakfast."],
+	&"bridge_log":
+	["Somebody has counted the rings as far as six hundred,\nand then cut the word LUNCH."],
+	&"bridge_hump":
+	["Ask on the top, says the rule.\nIf the answer is no, there are two ways down."],
+	&"bridge_oath":
+	["WE SWORE TO HOLD THIS BRIDGE.\nUnder it, in another hand: You did not say how long."],
+	&"bridge_ropes": ["PAY AT THE FORT.\nOr pay the river, it takes everything."],
 }
 ## O baú de alguns: à direita, à frente, altura (acima do chão do meio), giro.
 const CHEST_AT: Dictionary[StringName, Array] = {

@@ -28,6 +28,12 @@ const RUMOURS: Dictionary[StringName, String] = {
 	&"camp": "Folk camp %s.\nThey share the fire if you ask.",
 	&"farm_left": "There is a farm standing empty %s.\nThe kettle is still on its hook.",
 	&"hives": "Bees and honey %s.\nWalk slowly there.",
+	&"bridge_trestle":
+	"The Third built a bridge in one night %s.\nIt has stood ever since, out of spite.",
+	&"bridge_log": "There is a tree over the river %s.\nYou go in through the roots.",
+	&"bridge_hump": "People tie ribbons on a stone bridge %s.\nMind who you stop with on the top.",
+	&"bridge_oath": "Four knights hold a bridge %s.\nNot one of them has a head.",
+	&"bridge_ropes": "The fort hung a rope bridge %s.\nLook at the flags before you look down.",
 }
 const WINDS: Array[String] = [
 	"east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"

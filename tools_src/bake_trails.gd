@@ -10,7 +10,9 @@ const STEP: float = 5.0
 const REACH: float = 24.0
 const SMOOTH_REACH: int = 6
 const SMOOTH_PASSES: int = 3
+## Ladeira maior (m por metro) das estradas e a das trilhas, que não levam carro.
 const MAX_SLOPE: float = 0.16
+const PATH_SLOPE: float = 0.3
 ## Daqui para dentro da borda da outra estrada, o nível é o dela; a diferença some nesta ladeira.
 const MEET_ROOM: float = 8.0
 const MEET_SLOPE: float = 0.05
@@ -53,7 +55,7 @@ func _initialize() -> void:
 
 func _lay(road: Dictionary, terrain: WildsTerrain) -> void:
 	var points: PackedVector2Array = resampled(road["points"])
-	var levels: PackedFloat32Array = _profile(points, terrain, road["half"])
+	var levels: PackedFloat32Array = _profile(points, terrain, road)
 	var steepest: float = 0.0
 
 	for index in points.size() - 1:
@@ -77,7 +79,10 @@ static func resampled(points: PackedVector2Array) -> PackedVector2Array:
 	return found
 
 
-func _profile(points: PackedVector2Array, terrain: WildsTerrain, half: float) -> PackedFloat32Array:
+func _profile(
+	points: PackedVector2Array, terrain: WildsTerrain, road: Dictionary
+) -> PackedFloat32Array:
+	var slope: float = PATH_SLOPE if road["kind"] == "path" else MAX_SLOPE
 	var levels: PackedFloat32Array = PackedFloat32Array()
 	var fords: PackedFloat32Array = PackedFloat32Array()
 
@@ -92,9 +97,9 @@ func _profile(points: PackedVector2Array, terrain: WildsTerrain, half: float) ->
 		levels = _smoothed(levels)
 		_hold_fords(levels, fords)
 
-	_ease_slopes(levels, 1)
-	_ease_slopes(levels, -1)
-	_meet_laid_roads(points, levels, half)
+	_ease_slopes(levels, 1, slope)
+	_ease_slopes(levels, -1, slope)
+	_meet_laid_roads(points, levels, road["half"])
 
 	return levels
 
@@ -166,14 +171,14 @@ static func _hold_fords(levels: PackedFloat32Array, fords: PackedFloat32Array) -
 
 
 ## Corta o morro que sobe mais que MAX_SLOPE, vindo de um lado (way 1) e do outro (-1).
-static func _ease_slopes(levels: PackedFloat32Array, way: int) -> void:
+static func _ease_slopes(levels: PackedFloat32Array, way: int, slope: float) -> void:
 	var count: int = levels.size()
 	var start: int = 0 if way > 0 else count - 1
 
 	for step in count - 1:
 		var here: int = start + step * way
 
-		levels[here + way] = minf(levels[here + way], levels[here] + MAX_SLOPE * STEP)
+		levels[here + way] = minf(levels[here + way], levels[here] + slope * STEP)
 
 
 ## Um trecho na grade: cada casa fica com a estrada de borda mais perto.
