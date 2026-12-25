@@ -161,8 +161,17 @@ class Cave:
 
         pits, count = label(has_floor & ~free)
         _, nearest = distance_transform_edt(~free, return_indices=True)
-        beside = minimum_filter(np.where(free, low, 1e3), 7)  # the way it opens on, not a ledge of the wall over it
-        top = np.where(pits > 0, np.where(beside < 1e3, beside, low[nearest[0], nearest[1]]), -1e3)
+        lowest = minimum_filter(np.where(free, low, 1e3), 7)
+        beside = low[nearest[0], nearest[1]]
+        is_set = np.zeros(low.shape, bool)
+
+        # The nearest spot of the way it opens on, and not a ledge of the wall over it.
+        for across, along in sorted(np.ndindex(7, 7), key=lambda spot: (spot[0] - 3) ** 2 + (spot[1] - 3) ** 2):
+            near_free, near_low = (np.roll(part, (across - 3, along - 3), (0, 1)) for part in (free, low))
+            is_way = near_free & (near_low < lowest + 1.2) & ~is_set
+            beside, is_set = np.where(is_way, near_low, beside), is_set | is_way
+
+        top = np.where(pits > 0, beside, -1e3)
 
         for index in range(1, count + 1):
             spots = np.argwhere(pits == index)
@@ -174,7 +183,7 @@ class Cave:
             middle = self.low[[0, 2]] + STEP * spots.mean(axis=0)
             print(f"  filled a pit of {len(spots) * STEP * STEP:.1f} m2 at {middle.round(1)}, {np.nanmin(low[pits == index]):.1f} -> {top[pits == index].max():.1f}")
 
-        return np.maximum(void, top[:, None, :] - 0.4 - self.y)
+        return np.maximum(void, top[:, None, :] - 0.3 - self.y)
 
     def at(self, volume, points):
         return map_coordinates(volume, ((points - self.low) / STEP).T, order=1, mode="nearest")
