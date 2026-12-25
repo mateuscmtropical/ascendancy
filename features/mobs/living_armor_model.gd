@@ -74,6 +74,7 @@ var _glow: Tween
 
 func _init() -> void:
 	main_weapon = "espada_longa"
+	has_own_clips = true
 
 
 func _ready() -> void:

@@ -171,7 +171,10 @@ func _hand_over(is_by_hand: bool) -> void:
 
 ## A pose de agora, com o tempo que passou enquanto ninguém a via.
 func _catch_up() -> void:
-	if _pose_owed <= 0.0 or _player == null:
+	# A armadura que dorme como estátua tem o AnimationPlayer desligado.
+	if _pose_owed <= 0.0 or _player == null or not _player.active:
+		_pose_owed = 0.0
+
 		return
 
 	_player.advance(_pose_owed)

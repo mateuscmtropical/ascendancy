@@ -71,7 +71,10 @@ func test_behind_the_camera_it_keeps_still_and_catches_up_when_seen() -> void:
 	assert_eq(player.current_animation_position, was, "ninguém vê, ninguém anima")
 	_camera.look_at(wolf.global_position)
 	await wait_physics_frames(3)
-	wolf._physics_process(STEP)
+
+	for step in 6:
+		wolf._physics_process(STEP)
+
 	assert_ne(player.current_animation_position, was, "à vista, a pose é a de agora")
 
 
@@ -83,6 +86,20 @@ func test_killed_out_of_sight_it_still_falls() -> void:
 	wolf.vitals.take_damage(9999.0)
 
 	assert_eq(player.callback_mode_process, AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE)
+
+
+func test_what_a_species_reads_from_disk_is_at_hand_before_it_is_born() -> void:
+	CreatureLarder.order(Creature.Species.BANDIT)
+	await wait_until(
+		func() -> bool:
+			CreatureLarder.collect()
+
+			return not CreatureLarder.is_waiting(),
+		10.0
+	)
+
+	for path in CreatureLarder.paths_of(Creature.Species.BANDIT):
+		assert_true(ResourceLoader.has_cached(path), path)
 
 
 func test_no_body_is_wider_than_the_quick_look_allows() -> void:
