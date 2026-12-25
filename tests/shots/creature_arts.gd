@@ -9,8 +9,6 @@ const MORE: Dictionary[String, Creature.Species] = {
 	"thresher": Creature.Species.THRESHER,
 	"linkmite": Creature.Species.LINKMITE,
 	"shelltick": Creature.Species.SHELLTICK,
-	"lockjaw": Creature.Species.LOCKJAW,
-	"gloamwing": Creature.Species.GLOAMWING,
 	"bandit_chief": Creature.Species.BANDIT_CHIEF,
 }
 const STEP: float = 1.0 / 60.0

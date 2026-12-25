@@ -28,7 +28,7 @@ const HEALTH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LINKMITE: 90.0,
 	Creature.Species.SHELLTICK: 80.0,
 	Creature.Species.LOCKJAW: 230.0,
-	Creature.Species.GLOAMWING: 75.0,
+	Creature.Species.GLOAMWING: 95.0,
 	Creature.Species.BANDIT_CHIEF: 420.0,
 }
 const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -44,7 +44,7 @@ const ENERGY_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.LINKMITE: 30.0,
 	Creature.Species.SHELLTICK: 12.0,
 	Creature.Species.LOCKJAW: 44.0,
-	Creature.Species.GLOAMWING: 26.0,
+	Creature.Species.GLOAMWING: 36.0,
 	Creature.Species.BANDIT_CHIEF: 48.0,
 }
 ## Até onde o golpe chega, medido do centro do bicho.
