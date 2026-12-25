@@ -6,6 +6,8 @@ extends RefCounted
 ## aqui se lê, e se diz onde não nasce árvore. Tamanhos: números do Claude.
 
 const PATH: String = "res://world/floors/floor1_waysides.json"
+## Os terreiros das roças em volta das cidades e postos (FarmBelts), da mesma lista de lá.
+const FARMS_PATH: String = "res://world/floors/floor1_farms.json"
 ## Raio do chão que cada um pede (m).
 const ROOM: Dictionary[StringName, float] = {
 	&"link": 4.4,
@@ -25,6 +27,10 @@ const ROOM: Dictionary[StringName, float] = {
 	&"sawyers": 6.0,
 	&"hives": 5.4,
 	&"stall": 5.0,
+	&"farm": 17.0,
+	&"grange": 18.0,
+	&"farm_left": 13.0,
+	&"reapers": 6.5,
 }
 const CELL: float = 64.0
 
@@ -62,13 +68,17 @@ static func is_kept(x: float, z: float, margin: float) -> bool:
 	return false
 
 
+static func _listed(path: String, key: String) -> Array:
+	if not FileAccess.file_exists(path):
+		return []
+
+	return JSON.parse_string(FileAccess.get_file_as_string(path))[key]
+
+
 static func _read() -> Array[Spot]:
 	var found: Array[Spot] = []
 
-	if not FileAccess.file_exists(PATH):
-		return found
-
-	for entry: Array in JSON.parse_string(FileAccess.get_file_as_string(PATH))["waysides"]:
+	for entry: Array in _listed(PATH, "waysides") + _listed(FARMS_PATH, "steads"):
 		var spot: Spot = Spot.new()
 
 		spot.kind = StringName(entry[0] as String)
