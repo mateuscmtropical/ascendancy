@@ -157,7 +157,7 @@ func test_restoring_skips_the_groups_already_drawn_as_they_are() -> void:
 	var groups: Dictionary[MultiMeshInstance3D, bool] = {}
 
 	for entry in flora.plant_count():
-		groups[flora._groups[entry]] = true
+		groups[flora._group_of(entry)] = true
 
 	content._upload_dirty_groups()
 	flora.restore()

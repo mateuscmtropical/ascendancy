@@ -50,6 +50,20 @@ func test_closing_the_ground_brings_every_plant_back() -> void:
 	assert_eq(_moved_groups(content), [], "todas de volta")
 
 
+## O mundo fechou com a conta das plantas ainda na thread: os nós do pedaço já não existem, e a
+## conta termina sem encostar neles.
+func test_counting_the_plants_needs_no_node_of_the_chunk() -> void:
+	var content: WildsChunkContent = _view_at(WildsChunk.coords_of(_spawn.x, _spawn.z)).content()
+	var area: Rect2 = Rect2(_spawn.x - 20.0, _spawn.z - 20.0, 40.0, 40.0)
+	var flora: WildsScarFlora = WildsScarFlora.new(content, area, false)
+
+	for source in flora._sources:
+		(source[0] as Node).free()
+
+	flora._track(null)
+	assert_gt(flora.plant_count(), 0, "as plantas são contadas mesmo assim")
+
+
 func test_damage_areas_join_until_the_plants_are_settled() -> void:
 	var scar: WildsScar = _blast_at(_spawn)
 
