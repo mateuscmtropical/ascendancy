@@ -18,6 +18,8 @@ const FLOOR_NUMBER: int = 1
 const PICTURE: Texture2D = preload("res://art/map/floor1.webp")
 const SHADER: Shader = preload("res://features/map/world_map.gdshader")
 const CHECK_SECONDS: float = 0.5
+## De quanto em quanto o que se abriu vai para o disco (fechar o jogo também guarda).
+const KEEP_SECONDS: float = 10.0
 ## Metros do mundo na altura da tela: o mais perto, ao abrir e o mais longe.
 const METERS_CLOSEST: float = 500.0
 const METERS_ON_OPEN: float = 1600.0
@@ -83,6 +85,7 @@ var _marks: Control = Control.new()
 var _material: ShaderMaterial = ShaderMaterial.new()
 var _places: Array[Dictionary] = []
 var _seconds_to_check: float = 0.0
+var _seconds_to_keep: float = KEEP_SECONDS
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -113,6 +116,21 @@ func _process(delta: float) -> void:
 
 	_seconds_to_check = CHECK_SECONDS
 	explored.reveal_around(_flat(player.global_position))
+	_seconds_to_keep -= CHECK_SECONDS
+
+	if _seconds_to_keep <= 0.0:
+		_seconds_to_keep = KEEP_SECONDS
+		explored.keep()
+
+
+func _exit_tree() -> void:
+	explored.keep(true)
+
+
+## O mapa volta como a última sessão o deixou e passa a ser guardado.
+func open_book() -> void:
+	explored.open_book()
+	GameExit.closing.connect(explored.keep.bind(true))
 
 
 func _input(event: InputEvent) -> void:
