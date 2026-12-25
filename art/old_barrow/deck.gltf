@@ -3,7 +3,7 @@
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0",
   "extras": {
-   "buffer_md5": "3f5f382659606dc29a878aa266369df2"
+   "buffer_md5": "8166bfef8b35cd7f23f0dd2d1a9a563e"
   }
  },
  "scene": 0,
@@ -62,11 +62,11 @@
   {
    "bufferView": 0,
    "componentType": 5126,
-   "count": 15320,
+   "count": 15565,
    "max": [
-    6.671938419342041,
-    21.60544776916504,
-    11.570452690124512
+    6.714572429656982,
+    21.60564613342285,
+    11.570192337036133
    ],
    "min": [
     -5.4761881828308105,
@@ -78,26 +78,26 @@
   {
    "bufferView": 1,
    "componentType": 5126,
-   "count": 15320,
+   "count": 15565,
    "type": "VEC3"
   },
   {
    "bufferView": 2,
    "componentType": 5126,
-   "count": 15320,
+   "count": 15565,
    "type": "VEC2"
   },
   {
    "bufferView": 3,
    "componentType": 5123,
-   "count": 15320,
+   "count": 15565,
    "normalized": true,
    "type": "VEC4"
   },
   {
    "bufferView": 4,
    "componentType": 5123,
-   "count": 35130,
+   "count": 35670,
    "type": "SCALAR"
   },
   {
@@ -145,68 +145,68 @@
  "bufferViews": [
   {
    "buffer": 0,
-   "byteLength": 183840,
+   "byteLength": 186780,
    "byteOffset": 0,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 183840,
-   "byteOffset": 183840,
+   "byteLength": 186780,
+   "byteOffset": 186780,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 122560,
-   "byteOffset": 367680,
+   "byteLength": 124520,
+   "byteOffset": 373560,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 122560,
-   "byteOffset": 490240,
+   "byteLength": 124520,
+   "byteOffset": 498080,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteLength": 70260,
-   "byteOffset": 612800,
+   "byteLength": 71340,
+   "byteOffset": 622600,
    "target": 34963
   },
   {
    "buffer": 0,
    "byteLength": 1728,
-   "byteOffset": 683060,
+   "byteOffset": 693940,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1728,
-   "byteOffset": 684788,
+   "byteOffset": 695668,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1152,
-   "byteOffset": 686516,
+   "byteOffset": 697396,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 1152,
-   "byteOffset": 687668,
+   "byteOffset": 698548,
    "target": 34962
   },
   {
    "buffer": 0,
    "byteLength": 288,
-   "byteOffset": 688820,
+   "byteOffset": 699700,
    "target": 34963
   }
  ],
  "buffers": [
   {
-   "byteLength": 689108,
+   "byteLength": 699988,
    "uri": "deck.bin"
   }
  ]

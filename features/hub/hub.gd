@@ -37,6 +37,9 @@ const MIN_SHAFT_SUNLIGHT: float = 0.01
 
 const WALKING_NPC_SCENE: PackedScene = preload("res://features/hub/walking_npc.tscn")
 var world_seed: int = Wilds.DEFAULT_SEED
+## Só o jogo de verdade (Boot) guarda as missões e o mapa: teste, filme e medição que abrem a vila
+## direto não mexem no progresso de quem joga nesta máquina.
+var keeps_progress: bool = false
 
 var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
@@ -71,6 +74,8 @@ func _ready() -> void:
 	var character_name: String = _read_argument(arguments, CHARACTER_ARGUMENT)
 	var seed_text: String = _read_argument(arguments, SEED_ARGUMENT)
 
+	add_child(WorldCompositor.new($WorldEnvironment, _day_night.sun))
+
 	if not seed_text.is_empty():
 		world_seed = seed_text.to_int()
 		_day_night.world_seed = world_seed
@@ -83,6 +88,8 @@ func _ready() -> void:
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
 	_collect_cathedral_glass()
+	# Atrás da tela de carregamento (Boot): cada ícone compila shader na primeira imagem.
+	_loot_toast.prepare_icons()
 
 	if CINEMATIC_ARGUMENT in arguments:
 		show_scenery()
@@ -139,8 +146,10 @@ func start_playing(choice: CharacterSelect.Choice) -> void:
 	_player.make_camera_current()
 	_streamer.focus = _player
 	BossLedger.give_back(_player.get_node(^"Inventory") as Inventory)
-	_loot_toast.prepare_icons()
 	_is_playing = true
+
+	if keeps_progress:
+		open_progress()
 
 	if RUINS_ARGUMENT in OS.get_cmdline_user_args():
 		_player.global_position = _ruins_field.global_position + RUINS_START_OFFSET
@@ -236,6 +245,12 @@ func _open_shops() -> void:
 		_open_counter(shop, screen)
 
 
+## As missões e o mapa explorado continuam de onde a última sessão parou, e passam a ser guardados.
+func open_progress() -> void:
+	(get_node(^"QuestLog") as QuestLog).open_book()
+	(_player.get_node(^"WorldMapScreen") as WorldMapScreen).open_book()
+
+
 ## As missões (QuestCatalog): o caderno, a conversa, o rastreador e quem pede cada uma, um morador
 ## que já existe na vila ou um posto aqui de pé no lugar dele.
 func _open_quests() -> void:
@@ -244,9 +259,17 @@ func _open_quests() -> void:
 
 	quest_log.name = "QuestLog"
 	add_child(quest_log)
+	quest_log.watch(_player.get_node(^"Inventory") as Inventory)
 	dialog.quest_log = quest_log
 	add_child(dialog)
 	add_child(QuestTracker.new(quest_log))
+
+	# O que a Tower Roc já comeu em outro dia conta para a menina da pipa.
+	for _meal in RocTrust.meals():
+		quest_log.achieve(QuestCatalog.Quest.EGG)
+
+	if _world.glasshaven != null:
+		_world.glasshaven.kite.follow(quest_log)
 
 	for quest in QuestCatalog.QUESTS:
 		var giver: Node3D = _quest_giver_of(quest)
@@ -256,12 +279,29 @@ func _open_quests() -> void:
 
 
 ## Quem está no campo role de data: um morador da vila ou, com "aboard", alguém da feira da Old
-## Barrow (nulo no mundo que não tem a estrada dela).
+## Barrow, com "farm", da fazenda de Westfold (nulo no mundo que não tem a estrada dela) e, com
+## "spire", de Spirewick; com "post", o capitão do posto do norte; com "well", a zeladora do
+## chafariz de Eastwater, com "gate", o carreteiro parado na porta dela, com "kite", a menina da
+## pipa de Glasshaven, e com "wall", quem manda em Anchorfoot.
 func _someone(data: Dictionary, role: String) -> Node3D:
 	var crowd: Node3D = _townsfolk
 
 	if data.has("aboard"):
 		crowd = null if _world.barrow == null else _world.barrow.fair
+	elif data.has("farm"):
+		crowd = _world.westfold
+	elif data.has("spire"):
+		crowd = _world.spirewick
+	elif data.has("post"):
+		crowd = _world.north_post
+	elif data.has("well"):
+		crowd = _world.eastwater
+	elif data.has("gate"):
+		crowd = _world.carter
+	elif data.has("kite"):
+		crowd = null if _world.glasshaven == null else _world.glasshaven.kite
+	elif data.has("wall"):
+		crowd = _world.anchorfoot
 
 	return null if crowd == null else crowd.get_node_or_null(String(data[role]))
 

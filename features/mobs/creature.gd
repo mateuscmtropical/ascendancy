@@ -2,10 +2,10 @@ class_name Creature
 extends Node3D
 ## Bicho do primeiro andar: de luta (javali, slime, slime forte, lobo, goblin comum, goblin 2,
 ## bandido) ou de rebanho (CreatureHerd: vaca, cavalo, porco e zebra, que não atacam). Passeia perto
-## de casa, caça o jogador do jeito da espécie, avisa antes de golpear (tempo de erguer o escudo ou
-## sair da frente), apanha pelo grupo world_impact como todo o resto, morre e some. Um bicho atacado
-## chama o bando inteiro. Números em CreatureStats; porquês em docs/combate_andar1.md e, do bandido
-## (broquel, CreatureBlows), docs/combate_bandidos.md.
+## de casa, caça o jogador do jeito da espécie, luta com o repertório dela (ArtBook, CreatureArtist:
+## golpes ligados em cadeia, cada um com o seu aviso), apanha pelo grupo world_impact como todo o
+## resto, morre e some. Um bicho atacado chama o bando inteiro. Números em CreatureStats; porquês em
+## docs/combate_andar1.md e, do bandido (broquel, CreatureBlows), docs/combate_bandidos.md.
 
 signal died(creature: Creature)
 
@@ -22,9 +22,15 @@ enum Species {
 	PIG,
 	ZEBRA,
 	LIVING_ARMOR,
+	THRESHER,
+	LINKMITE,
+	BANDIT_CHIEF,
+	SHELLTICK,
 }
 enum Mood { WANDER, NOTICE, HUNT, FLEE, GO_HOME }
 
+## Quem rodeia em bando; os outros vão direto.
+const PACK_HUNTERS: Array[Species] = [Species.WOLF, Species.BANDIT, Species.LIVING_ARMOR]
 ## Viu o jogador: vira para ele e se assusta por isto antes de sair correndo (no Zelda o "!", no
 ## Elden Ring o inimigo se vira e saca): o tempo de escolher entre bater primeiro ou fugir.
 const NOTICE_SECONDS: float = 0.6
@@ -39,21 +45,13 @@ const BLAST_SCARE_RANGE: float = 15.0
 ## Longe assim de casa, desiste e volta (e se cura ao chegar).
 const LEASH_DISTANCE: float = 45.0
 const TURN_RATE: float = 10.0
-## Lobos rodeiam a esta distância, um de cada vez avança.
-const CIRCLE_RADIUS: float = 6.0
-const CIRCLE_TURNS_PER_SECOND: float = 0.08
+## Quem rodeia (PackHunt) anda a esta parte da corrida.
 const CIRCLE_SPEED_SHARE: float = 0.55
-## Golpe pesado: às vezes, no lugar do golpe da espécie, um aviso longo e bem lido, com o mesmo
-## dano (dificuldade é decisão do dono). Entre um golpe e outro o bicho dá passos de lado e o
-## intervalo varia: antes cada espécie repetia o mesmo golpe parado, no mesmo ritmo (relatório de
-## 2026-12-09, F10; o soldado do Elden Ring tem vários golpes e circula).
-const HEAVY_CHANCE: float = 0.35
-const HEAVY_WINDUP: float = 0.8
-const HEAVY_ENERGY_SHARE: float = 1.0
+## Entre uma cadeia e outra o bicho dá passos de lado e o intervalo varia (relatório de 2026-12-09,
+## F10: o soldado do Elden Ring tem vários golpes e circula).
 const COOLDOWN_SPREAD: float = 0.3
 const STRAFE_SPEED_SHARE: float = 0.8
-## Golpe do bicho (raio da esfera à frente dele) e empurrão de quem apanha, por ponto de dano.
-const STRIKE_RADIUS: float = 1.1
+## Empurrão de quem apanha, por ponto de dano.
 const KNOCKBACK_PER_DAMAGE: float = 0.02
 const KNOCKBACK_MAX: float = 1.2
 ## Recuperado do atordoamento, por este tempo o golpe não o atordoa de novo: sente o tranco, mas
@@ -68,10 +66,10 @@ var tactics: ArmorTactics
 ## Tamanho deste bicho sobre o da espécie (corpo, cápsula de acerto e alcance do golpe); quem
 ## põe os bichos no mundo sorteia (CreatureRings.SIZE_SPREAD).
 var size: float = 1.0
-## Luta variada: a pausa do susto antes da perseguição, o golpe pesado, o passo de lado e o ritmo
-## que muda, como o soldado do Elden Ring (relatório de 2026-12-09, F10 e F18). Ligada em 20/12: o
-## dono deixou a decisão com o Claude. O slime comum (bicho de quem começa) fica sem: até o susto
-## juntava cinco num ataque só e eles tiravam 92% da vida do nível 1 (test_creature_balance).
+## Luta variada: a pausa do susto antes da perseguição e o passo de lado, como o soldado do Elden
+## Ring (relatório de 2026-12-09, F10 e F18). Ligada em 20/12: o dono deixou a decisão com o
+## Claude. O slime comum (bicho de quem começa) fica sem: até o susto juntava cinco num ataque só e
+## eles tiravam 92% da vida do nível 1 (test_creature_balance).
 var is_varied: bool = true
 
 ## (x, z) -> altura do chão; NAN fora dos pedaços carregados (fica na altura que estava).
@@ -90,7 +88,6 @@ var _mood: Mood = Mood.WANDER
 var _wander_target: Vector3
 var _wander_pause: float = 0.0
 var _notice_seconds: float = 0.0
-var _is_heavy: bool = false
 var _strafe_side: float = 1.0
 var _cooldown: float = 0.0
 var _windup: float = 0.0
@@ -101,10 +98,9 @@ var _stun: float = 0.0
 var _stun_guard: float = 0.0
 var _flee_seconds: float = 0.0
 var _seconds: float = 0.0
-var _circle_angle: float = 0.0
 ## O sorteio do bicho, sem tocar no global; a luta de balanceamento fixa a semente (seed_random).
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
-## Lobo com a vez do bote fechando no jogador (depois o aviso e a assentada seguram a vez).
+## Com a vez do bando: fechando no jogador ou no meio da cadeia (PackHunt).
 var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
@@ -115,16 +111,13 @@ var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
 var _body: CreatureBody = CreatureBody.new()
 var _voice: CreatureVoice = CreatureVoice.new()
-var _hunt_by_species: Dictionary[Species, Callable] = {
-	Species.BOAR: _hunt_close,
-	Species.SLIME: _hunt_close,
-	Species.SLIME_BRUTE: _hunt_close,
-	Species.WOLF: _hunt_in_pack,
-	Species.GOBLIN_RAGGED: _hunt_close,
-	Species.GOBLIN: _hunt_close,
-	Species.BANDIT: _hunt_in_pack,
-	Species.LIVING_ARMOR: _hunt_in_pack,
-}
+## A briga dele com outro bicho.
+var _feud: CreatureFeud = CreatureFeud.new(self)
+## Quem escolhe e liga os golpes dele.
+var _artist: CreatureArtist
+## Como ele caça: direto (_hunt_close), em bando (PackHunt) ou do jeito da tática.
+var _hunting: Callable
+var _pack: PackHunt
 var _act_by_mood: Dictionary[Mood, Callable] = {
 	Mood.WANDER: CreatureRoam.wander.bind(self),
 	Mood.NOTICE: CreatureRoam.face_prey.bind(self),
@@ -139,19 +132,32 @@ func _ready() -> void:
 	home_yaw = rotation.y
 	is_varied = is_varied and species != Species.SLIME
 	_wander_target = home
+	_pack = PackHunt.new(self)
+	_hunting = _pack.hunt if species in PACK_HUNTERS else _hunt_close
+
 	if tactics != null:
-		_hunt_by_species[species] = tactics.hunt_of(self, _hunt_by_species[species])
-	_circle_angle = _random.randf() * TAU
+		_hunting = tactics.hunt_of(self, _hunting)
+
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
 	add_child(vitals)
 	_body.build(species, is_archer)
+
+	if is_archer and species == Species.GOBLIN:
+		GoblinBow.give(self)
+
 	_body.scale = Vector3.ONE * size
 	add_child(_body)
+	_artist = CreatureArtist.new(self, _arts())
 	_voice.species = species
 	add_child(_voice)
 	CreatureHerd.give_voice(self)
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
+
+
+## O repertório dele (ArtBook).
+func _arts() -> Dictionary:
+	return ArtBook.of(self)
 
 
 ## Fixa a semente do sorteio do bicho (antes de entrar na árvore, que o _ready já sorteia).
@@ -160,8 +166,10 @@ func seed_random(value: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var act: Callable = _act_by_mood[_mood]
+	var act: Callable
 
+	_feud.tick(delta)
+	act = _act_by_mood[_mood]
 	_seconds += delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_stun = maxf(_stun - delta, 0.0)
@@ -183,21 +191,19 @@ func _physics_process(delta: float) -> void:
 	_stick_to_ground()
 
 
-## No aviso do golpe (recuando antes de morder ou bater).
+## Com um acerto a caminho.
 func is_winding_up() -> bool:
 	return _windup > 0.0
 
 
-## Parado logo depois do golpe: a abertura para revidar.
+## No fim da cadeia: a abertura para revidar.
 func is_recovering() -> bool:
 	return _recover > 0.0
 
 
-## Lobo com a vez do bote do bando: fechando no jogador, no aviso ou assentando da mordida.
+## Com a vez do bando: fechando no jogador ou com a cadeia no meio; no fim dela, já a largou.
 func has_lunge_turn() -> bool:
-	var is_busy: bool = _is_closing or _windup > 0.0 or _recover > 0.0
-
-	return is_busy and _mood == Mood.HUNT and not vitals.is_dead()
+	return (_is_closing or _artist.holds_turn()) and _mood == Mood.HUNT and not vitals.is_dead()
 
 
 ## A cápsula do corpo (raio, altura) neste tamanho.
@@ -232,20 +238,20 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	is_blocked = CreatureBlows.is_guarded(self, impact, damage)
 	damage = _blows.damage_through(self, impact, damage, is_blocked)
+	damage *= tactics.wound_scale() if tactics != null else 1.0
 
 	if damage <= 0.0:
 		return
 
 	push = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
 	_last_striker = author
-	BlowFeel.landed(context)
 	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
-	HitSparks.burst(get_parent(), hit_point, push, is_blocked)
 	if not is_blocked:
 		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
 
 	vitals.take_damage(damage)
+	BlowContact.met(self, impact, context, hit_point, is_blocked)
 	_alert_group()
 
 	var is_breaking: bool = CreatureBlows.is_breaking_boar(self)
@@ -255,7 +261,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if is_breaking:
 		_mood = Mood.FLEE
 		_flee_seconds = FLEE_SECONDS
-		_windup = 0.0
+		_artist.drop()
 
 
 ## Atordoado: o aviso em curso é perdido (o golpe não sai) e a vez do bote do bando é largada.
@@ -273,7 +279,7 @@ func _stagger(is_blocked: bool, forced: float = 0.0) -> void:
 
 	_stun = stun
 	_stun_guard = stun + STUN_GUARD_SECONDS
-	_windup = 0.0
+	_artist.drop()
 	_is_closing = false
 	_body.stagger()
 
@@ -287,6 +293,8 @@ func alert() -> void:
 
 		return
 
+	_feud.drop()
+
 	if _mood in [Mood.WANDER, Mood.NOTICE, Mood.GO_HOME]:
 		_mood = Mood.HUNT
 
@@ -295,27 +303,22 @@ func _alert_group() -> void:
 	alert()
 
 	for member in group:
-		if is_instance_valid(member) and not member.vitals.is_dead():
+		if CreatureRoam.hears(member, self):
 			member.alert()
 
 
 func _hunt(delta: float) -> void:
-	var hunt: Callable = _hunt_by_species[species]
-
-	var is_too_far: bool = _flat(global_position - home).length() > LEASH_DISTANCE
-
-	# Dentro dos muros da vila não se luta, nem com o herói caído: o bicho desiste e volta.
-	if prey == null or is_too_far or PlayerCombat.is_at_peace(prey) or PlayerCombat.is_fallen(prey):
+	if CreatureRoam.gives_up(delta, self):
 		_mood = Mood.GO_HOME
-		_windup = 0.0
+		_artist.drop()
 
 		return
 
 	# Caçado, o jogador está em combate (PlayerCombat.is_fighting).
 	PlayerCombat.feel_hunted(prey, self)
 
-	if _windup > 0.0:
-		_wind_up(delta)
+	if _artist.is_busy():
+		_artist.act(delta)
 
 		return
 
@@ -329,12 +332,15 @@ func _hunt(delta: float) -> void:
 
 		return
 
-	hunt.call(delta)
+	_hunting.call(delta)
 
 
-## Vai direto e golpeia ao chegar (javali, slime aos pulos, slime forte e goblins de perto).
+## Vai direto e abre com um golpe do repertório assim que um alcança.
 func _hunt_close(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
+
+	if _cooldown <= 0.0 and _artist.opens(delta):
+		return
 
 	if to_prey.length() > CreatureStats.REACH_BY_SPECIES[species] * size:
 		_move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[species].y, delta)
@@ -343,23 +349,8 @@ func _hunt_close(delta: float) -> void:
 
 	_face(to_prey, delta)
 
-	if _cooldown > 0.0:
-		if is_varied:
-			_strafe(to_prey, delta)
-
-		return
-
-	_wind_up_blow()
-
-
-## O aviso de um golpe: o da espécie ou, às vezes, o pesado (o slime comum não tem).
-func _wind_up_blow() -> void:
-	var species_windup: float = CreatureStats.WINDUP_BY_SPECIES[species]
-
-	_is_heavy = is_varied and _random.randf() < HEAVY_CHANCE
-	_windup = HEAVY_WINDUP if _is_heavy else species_windup
-	_body.wind_up(_windup, species_windup / _windup)
-	_voice.sound(CreatureVoice.Phase.WINDUP)
+	if is_varied:
+		_strafe(to_prey, delta)
 
 
 ## Esperando o próximo golpe: passos de lado em volta do jogador, de frente para ele.
@@ -368,62 +359,6 @@ func _strafe(to_prey: Vector3, delta: float) -> void:
 	var speed: float = CreatureStats.SPEED_BY_SPECIES[species].x * STRAFE_SPEED_SHARE
 
 	_move_along(side, speed, delta, false)
-
-
-## Lobo e bandido: rodeiam; um por vez fecha, golpeia e assenta, só então o próximo sai da roda
-## (juntos, 3-4 batiam quase no mesmo instante, sem abertura para revidar).
-func _hunt_in_pack(delta: float) -> void:
-	var to_prey: Vector3 = _flat(prey.global_position - global_position)
-	var around: Vector3
-	var to_spot: Vector3
-
-	if _cooldown <= 0.0 and (_is_closing or _is_lunger()):
-		_is_closing = true
-		_hunt_close(delta)
-
-		return
-
-	_is_wary = true
-	_circle_angle += CIRCLE_TURNS_PER_SECOND * TAU * delta
-	around = Vector3(sin(_circle_angle), 0.0, cos(_circle_angle)) * CIRCLE_RADIUS
-	to_spot = _flat(prey.global_position + around - global_position)
-	_move_along(to_spot, CreatureStats.circle_speed(species), delta)
-	_face(to_prey, delta)
-
-
-## Nenhum outro do bando está com a vez do bote (os bichos pensam um de cada vez: o primeiro
-## pronto pega a vez e os outros já a veem).
-func _is_lunger() -> bool:
-	for member in group:
-		if member != self and is_instance_valid(member) and member.has_lunge_turn():
-			return false
-
-	return true
-
-
-func _wind_up(delta: float) -> void:
-	_windup -= delta
-
-	if _windup > 0.0:
-		return
-
-	_strike()
-
-
-func _strike() -> void:
-	var impact: Impact = CreatureBlows.strike_impact(self, _is_heavy)
-
-	_cooldown = CreatureStats.COOLDOWN_BY_SPECIES[species]
-
-	if is_varied:
-		_cooldown *= _random.randf_range(1.0 - COOLDOWN_SPREAD, 1.0 + COOLDOWN_SPREAD)
-		_strafe_side = -1.0 if _random.randf() < 0.5 else 1.0
-
-	_recover = CreatureStats.RECOVER_BY_SPECIES[species]
-	_is_closing = false
-	global_position += global_basis.z * 0.4
-	_voice.sound(CreatureVoice.Phase.STRIKE)
-	Destruction.strike(impact, self)
 
 
 ## is_facing: vira para onde anda (de lado em volta do jogador, não).
@@ -457,7 +392,7 @@ func _face(direction: Vector3, delta: float) -> void:
 	if direction.length_squared() < 0.0001:
 		return
 
-	rotation.y = lerp_angle(rotation.y, yaw, minf(TURN_RATE * delta, 1.0))
+	global_rotation.y = lerp_angle(global_rotation.y, yaw, minf(TURN_RATE * delta, 1.0))
 
 
 func _keep_apart() -> void:
@@ -485,6 +420,7 @@ func _stick_to_ground() -> void:
 
 
 func _die() -> void:
+	_artist.drop()
 	CreatureBlows.credit_kill(self, _last_striker, _random.randi(), _was_burned)
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)
@@ -493,7 +429,7 @@ func _die() -> void:
 
 
 func _distance_to_prey() -> float:
-	return _flat(prey.global_position - global_position).length() if prey != null else INF
+	return CreatureShape.distance_to_prey(self) if prey != null else INF
 
 
 func _flat(vector: Vector3) -> Vector3:

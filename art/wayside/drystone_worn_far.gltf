@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "0de4933dd577430aa423b2e12f890b1e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "drystone_worn_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "drystone_worn_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 330,
+   "type": "VEC3",
+   "min": [
+    0.004276756197214127,
+    -0.05402826890349388,
+    -0.26781022548675537
+   ],
+   "max": [
+    2.999809980392456,
+    1.3215972185134888,
+    0.980307400226593
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 330,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 330,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 1644,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 3960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3960,
+   "byteLength": 1320,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5280,
+   "byteLength": 1320,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6600,
+   "byteLength": 3288,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "drystone_worn_far.bin",
+   "byteLength": 9888
+  }
+ ]
+}

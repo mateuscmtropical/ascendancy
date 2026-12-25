@@ -3,6 +3,9 @@ extends RefCounted
 ## What the weapon behind a blow does to it (UnarmedFighter; PlayerOutfit fills it from the items):
 ## the right hand's, the left hand's, or both striking together.
 
+## Weapons without an edge: they thud where a blade cuts (BlowSounds).
+const BLUNT_ITEMS: Array[StringName] = [&"clava", &"maca", &"tuskbreaker", &"foremans_maul"]
+
 ## Multiplies the energy of the cut.
 var power: float = 1.0
 ## Metres ahead; negative also shrinks the radius, so a dagger never hits behind the body.
@@ -13,6 +16,7 @@ var speed: float = 1.0
 var weight: float = 3.0
 ## What it does with the cut button.
 var moveset: FighterMoves.Moveset = FighterMoves.Moveset.CUT
+var is_blunt: bool = false
 
 
 static func of(item: StringName) -> WieldedWeapon:
@@ -24,6 +28,7 @@ static func of(item: StringName) -> WieldedWeapon:
 	weapon.speed = stats.get(ItemCatalog.Stat.SPEED, weapon.speed)
 	weapon.weight = stats.get(ItemCatalog.Stat.WEIGHT, weapon.weight)
 	weapon.moveset = ItemCatalog.moveset_of(item)
+	weapon.is_blunt = BLUNT_ITEMS.has(item)
 
 	return weapon
 
@@ -39,5 +44,6 @@ static func pair(right: WieldedWeapon, left: WieldedWeapon) -> WieldedWeapon:
 	both.speed = minf(right.speed, left.speed)
 	both.weight = maxf(right.weight, left.weight)
 	both.moveset = right.moveset
+	both.is_blunt = right.is_blunt
 
 	return both

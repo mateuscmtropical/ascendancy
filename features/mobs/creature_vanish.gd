@@ -184,6 +184,10 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 		var source: BaseMaterial3D = instance.get_active_material(surface) as BaseMaterial3D
 		var copy: BaseMaterial3D
 
+		# A geleia do slime é um shader: quem se desfaz é a pele que veio no modelo.
+		if source == null:
+			source = instance.mesh.surface_get_material(surface) as BaseMaterial3D
+
 		if source == null:
 			continue
 

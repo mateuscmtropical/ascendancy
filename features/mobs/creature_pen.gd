@@ -17,6 +17,9 @@ extends Node3D
 ## A classe de cada um, na ordem de spots (as armaduras vivas: warrior, assassin, archer, mage);
 ## vazio, a espécie não tem classes (ArmorTactics).
 @export var roles: PackedStringArray = PackedStringArray()
+## Cercados com o mesmo nome são um bando só (a sala da masmorra com mais de um posto): dividem a
+## vez do golpe, não entram uns nos outros e a maga cura todos. Vazio, o bando é o do cercado.
+@export var band: String = ""
 ## Em que pose cada um espera (LivingArmorModel.REST_CLIPS), na ordem de spots; vazio, a da guarda.
 @export var poses: PackedStringArray = PackedStringArray()
 
