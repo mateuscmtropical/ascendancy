@@ -1,8 +1,21 @@
 class_name CaveTrail
 extends RefCounted
-## O caminho a pé entre dois pontos de uma caverna, para o piloto que saiu da trilha: busca em
-## largura numa grade sobre o chão dela (CaveFloor), só onde cabe um corpo e o degrau se sobe.
+## O caminho do piloto (CaveRun) numa caverna: da porta ao salão pelos pontos que os testes já andam
+## e, quando ele sai da trilha, a volta: busca em largura numa grade sobre o chão dela (CaveFloor),
+## só onde cabe um corpo e o degrau se sobe. No castelo, o KeepTrail.
 
+## O caminho de cada lugar: o teste dele e as constantes, em ordem.
+const ROUTES: Dictionary[StringName, Array] = {
+	&"mini_south": ["test_mine", "TO_THE_HALL", "DOWN_THE_RAMP", "TO_THE_ARENA"],
+	&"mini_island": ["test_temple", "TO_THE_SANCTUM"],
+	&"mini_southwest": ["test_ravine", "TO_THE_TANK"],
+	&"mini_east": ["test_tower", "UP_THE_SHAFT"],
+	&"mini_north": ["test_burrow", "TO_THE_ROOTS", "TO_THE_PIT", "TO_THE_DEN"],
+	&"boss_3": ["test_mire", "TO_THE_CELLS", "DOWN_THE_WELL", "TO_THE_HALL"],
+	&"floor_boss": ["test_citadel", "DOWN_TO_THE_TOWN", "UP_TO_THE_HALL"],
+}
+const YARD: Vector3 = Vector3(80.0, 2.0, 70.0)
+const STARTS_AWAY: float = 12.0
 const CELL: float = 0.6
 const STEP: float = 0.32
 ## O corpo com folga, do degrau à cabeça.
@@ -27,15 +40,56 @@ var _body: CapsuleShape3D = CapsuleShape3D.new()
 var _open: Dictionary[Vector2i, bool] = {}
 
 
-func _init(cave: CaveDungeon) -> void:
-	_floor = cave.cave_floor
-	_space = cave.get_world_3d().direct_space_state
+func _init(place: Dungeon) -> void:
+	_space = place.get_world_3d().direct_space_state
 	_body.radius = BODY
 	_body.height = TALL
 
+	if place is CaveDungeon:
+		_floor = (place as CaveDungeon).cave_floor
+
+
+## Os pontos da porta ao salão. O terreiro diante da boca, onde esperam os guardas da porta, ganha
+## chão em yard, e o herói começa nele.
+func route(place: Dungeon, yard: StaticBody3D) -> Array[Vector3]:
+	var names: Array = ROUTES[place.boss_id]
+	var tested: Dictionary = (
+		(load("res://tests/unit/%s.gd" % names[0]) as GDScript).get_script_constant_map()
+	)
+	var inward: float = signf(place.arena_center().z)
+	var found: Array[Vector3] = [_foot(Vector2(0.0, -inward * STARTS_AWAY))]
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	for name: String in names.slice(1):
+		for spot: Vector2 in tested[name]:
+			if spot.y * inward > 0.0:
+				found.append(_foot(spot))
+
+	box.size = YARD
+	shape.shape = box
+	yard.add_child(shape)
+	shape.global_position = Vector3(0.0, -YARD.y * 0.5, -inward * (YARD.z * 0.5 + 0.5))
+
+	return found
+
 
 ## Os pontos de from até perto de target; vazio se não há caminho.
-func between(from: Vector2, target: Vector2) -> Array[Vector2]:
+func between(from: Vector3, target: Vector3) -> Array[Vector3]:
+	var found: Array[Vector3] = []
+
+	found.assign(_search(Vector2(from.x, from.z), Vector2(target.x, target.z)).map(_foot))
+
+	return found
+
+
+func _foot(spot: Vector2) -> Vector3:
+	var height: float = _floor.height_at(spot.x, spot.y)
+
+	return Vector3(spot.x, 0.0 if is_nan(height) else height, spot.y)
+
+
+func _search(from: Vector2, target: Vector2) -> Array[Vector2]:
 	var start: Vector2i = _nearest_open(from)
 	var came: Dictionary[Vector2i, Vector2i] = {start: start}
 	var queue: Array[Vector2i] = [start]
@@ -68,8 +122,8 @@ func between(from: Vector2, target: Vector2) -> Array[Vector2]:
 
 
 ## O herói empurrou e não passou por aqui: a próxima busca dá a volta.
-func shut(spot: Vector2) -> void:
-	_open[Vector2i((spot / CELL).round())] = false
+func shut(spot: Vector3) -> void:
+	_open[Vector2i((Vector2(spot.x, spot.z) / CELL).round())] = false
 
 
 ## Encostado na rocha, a casa dele não serve: começa na mais perto em que ele cabe.
