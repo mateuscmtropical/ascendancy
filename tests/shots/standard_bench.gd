@@ -143,7 +143,12 @@ func _record(step: String, seconds: float, turn: Callable = Callable()) -> void:
 		if turn.is_valid():
 			turn.call(elapsed / seconds)
 
-		await RenderingServer.frame_post_draw
+		# Sem tela o motor não avisa que desenhou: vale o quadro do jogo (só o tempo dos scripts conta).
+		await (
+			get_tree().process_frame
+			if DisplayServer.get_name() == "headless"
+			else RenderingServer.frame_post_draw
+		)
 		frames.append((Time.get_ticks_usec() - last_usec) / MICROSECONDS_PER_MILLISECOND)
 		gpu.append(clock.gpu_ms)
 		cpu.append(clock.cpu_ms)

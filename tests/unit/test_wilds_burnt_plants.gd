@@ -183,7 +183,7 @@ func _burn_bin(bin: Vector2i, changed: Dictionary[MultiMeshInstance3D, int]) -> 
 		return
 
 	for entry: int in flora._bins.get(bin, PackedInt32Array()):
-		var group: MultiMeshInstance3D = flora._groups[entry]
+		var group: MultiMeshInstance3D = flora._group_of(entry)
 		var burn: float = _scar.ground.burn_at(flora._spots[entry])
 
 		if burn > WildsScarFlora.HIDDEN_BURN and _wanted[coords][entry] == 0:

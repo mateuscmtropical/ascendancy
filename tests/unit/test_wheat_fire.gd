@@ -96,6 +96,20 @@ func test_a_scarecrow_in_the_flames_runs_and_falls() -> void:
 	assert_true(beast.vitals.is_dead(), "straw does not last, not even back home")
 
 
+## Defeito achado filmando o trailer (25/12): o bicho em chamas que saía da cena dava erro a cada
+## conta, e os outros paravam de queimar.
+func test_a_burning_beast_that_leaves_the_world_is_forgotten() -> void:
+	var fire: WheatFire = add_child_autofree(WheatFire.new(Node3D.new(), null))
+	var gone: Creature = Creature.new()
+
+	autofree(fire._miller)
+	fire.burning.append(gone)
+	gone.free()
+	fire._process(WheatFire.TICK)
+	assert_eq(fire.burning.size(), 0)
+	assert_engine_error_count(0, "sem erro na conta")
+
+
 func _ground() -> BlastGround:
 	var ground: BlastGround = BlastGround.new()
 

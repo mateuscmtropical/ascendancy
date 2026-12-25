@@ -25,7 +25,9 @@ const HIDDEN_BASIS: Basis = Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 var _content: WildsChunkContent
 var _chunk_origin: Vector3
 var _area: Rect2
-var _groups: Array[MultiMeshInstance3D] = []
+## O grupo de cada planta, pela posição em _sources: a thread não encosta nos nós, que podem sair da
+## cena (o mundo fechando) antes de a conta acabar.
+var _source_indices: PackedInt32Array = PackedInt32Array()
 var _keys: PackedInt32Array = PackedInt32Array()
 var _instance_indices: PackedInt32Array = PackedInt32Array()
 var _burns: Array[bool] = []
@@ -106,7 +108,7 @@ func is_settled() -> bool:
 func plant_count() -> int:
 	finish()
 
-	return _groups.size()
+	return _source_indices.size()
 
 
 ## As plantas vieram contadas para o chão seen, e nenhum acerto passou por elas desde então?
@@ -126,7 +128,7 @@ func conform(ground: BlastGround) -> void:
 @warning_ignore("integer_division")
 func conform_part(ground: BlastGround, part: Vector2i, area: Rect2 = WildsScar.EVERYWHERE) -> void:
 	var first: int = plant_count() * part.x / part.y
-	var last: int = _groups.size() * (part.x + 1) / part.y
+	var last: int = _source_indices.size() * (part.x + 1) / part.y
 
 	# Acerto do previsto pela metade (settle_part) ainda na fila: este faz tudo, como antes.
 	if _seen != null:
@@ -189,7 +191,7 @@ func hide(entries: PackedInt32Array) -> void:
 
 		if placed.basis != HIDDEN_BASIS:
 			placed.basis = HIDDEN_BASIS
-			_content.place(_groups[entry], _instance_indices[entry], placed)
+			_content.place(_group_of(entry), _instance_indices[entry], placed)
 
 
 ## Todas as plantas de volta como estão de verdade.
@@ -292,34 +294,33 @@ func _copy_source(group: MultiMeshInstance3D, burns: bool) -> void:
 ## Acha as plantas e, com seen, conta onde a explosão prevista deixa cada uma. Só lê as cópias:
 ## roda numa thread.
 func _track(seen: WildsForeseenGround) -> void:
-	for source in _sources:
-		_track_group(source[0], source[1], source[2], seen)
+	for source_index in _sources.size():
+		_track_group(source_index, seen)
 
 	_seen = seen
 
 
 @warning_ignore("integer_division")
-func _track_group(
-	group: MultiMeshInstance3D, key: int, burns: bool, seen: WildsForeseenGround
-) -> void:
+func _track_group(source_index: int, seen: WildsForeseenGround) -> void:
+	var key: int = _sources[source_index][1]
 	var before: PackedFloat32Array = _before_by_key[key]
 	var after: PackedFloat32Array = _seen_after_by_key.get(key, PackedFloat32Array())
 	var corner: Vector2 = Vector2(_chunk_origin.x, _chunk_origin.z)
-	var first_entry: int = _groups.size()
+	var first_entry: int = _source_indices.size()
 
 	for instance_index in before.size() / FLOATS:
 		var offset: int = instance_index * FLOATS
 		var spot: Vector2 = corner + Vector2(before[offset + ORIGIN_X], before[offset + ORIGIN_Z])
 
 		if _area.has_point(spot):
-			_add_entry(group, key, instance_index, burns, spot)
+			_add_entry(source_index, instance_index, spot)
 
-	_spans.append(Vector2i(first_entry, _groups.size()))
+	_spans.append(Vector2i(first_entry, _source_indices.size()))
 
 	if seen == null:
 		return
 
-	for entry in range(first_entry, _groups.size()):
+	for entry in range(first_entry, _source_indices.size()):
 		after = _foresee_entry(seen, entry, before, after)
 
 	if not after.is_empty():
@@ -418,25 +419,24 @@ func _settle_entry(entry: int) -> void:
 	else:
 		placed.origin.y += shift
 
-	_content.place(_groups[entry], _instance_indices[entry], placed)
+	_content.place(_group_of(entry), _instance_indices[entry], placed)
 
 
-func _add_entry(
-	group: MultiMeshInstance3D, key: int, instance_index: int, burns: bool, spot: Vector2
-) -> void:
+func _add_entry(source_index: int, instance_index: int, spot: Vector2) -> void:
+	var burns: bool = _sources[source_index][2]
 	var bin: Vector2i = _bin_of(Vector3(spot.x, 0.0, spot.y))
 
 	if burns and not _bins.has(bin):
 		_bins[bin] = PackedInt32Array()
 
 	if burns:
-		_bins[bin].append(_groups.size())
+		_bins[bin].append(_source_indices.size())
 
 	_spots.append(Vector3(spot.x, 0.0, spot.y))
 	_hidden.append(0)
 	_shifts.append(0.0)
-	_groups.append(group)
-	_keys.append(key)
+	_source_indices.append(source_index)
+	_keys.append(_sources[source_index][1])
 	_instance_indices.append(instance_index)
 	_burns.append(burns)
 	_resting_heights.append(_chunk.height_at(spot.x, spot.y))
@@ -469,7 +469,7 @@ func _conform_entry(ground: BlastGround, entry: int) -> void:
 	else:
 		placed.origin.y += shift
 
-	_content.place(_groups[entry], _instance_indices[entry], placed)
+	_content.place(_group_of(entry), _instance_indices[entry], placed)
 
 
 ## Quanto o chão em world está acima de onde o pedaço nasceu.
@@ -477,12 +477,16 @@ func _shift_at(world: Vector3, ground: BlastGround) -> float:
 	return ground.height_at(world) - _content.chunk().height_at(world.x, world.z)
 
 
+func _group_of(entry: int) -> MultiMeshInstance3D:
+	return _sources[_source_indices[entry]][0]
+
+
 func _base_of(entry: int) -> Transform3D:
 	return _content.base_transform(_keys[entry], _instance_indices[entry])
 
 
 func _placed_of(entry: int) -> Transform3D:
-	return _content.placed_transform(_groups[entry], _instance_indices[entry])
+	return _content.placed_transform(_group_of(entry), _instance_indices[entry])
 
 
 static func _bin_of(world_point: Vector3) -> Vector2i:
