@@ -25,6 +25,8 @@ const ALONG: float = 240.0
 const STEP: float = 4.0
 const OUTS: Array[float] = [0.4, 1.4, 2.6, 4.0, 6.0, 9.0]
 const RING: int = 12
+## Metros até o lugar mais perto que já existia: ao pé de outro, o trecho seguia vazio.
+const APART: float = 70.0
 
 var _terrain: WildsTerrain
 
@@ -116,8 +118,12 @@ func _is_free(spot: Vector2, room: float) -> bool:
 	if _terrain.clearing.trails.edge_at(spot.x, spot.y) < room - 0.4:
 		return false
 
-	if _terrain._is_kept(spot.x, spot.y, room) or WaysidePlan.is_kept(spot.x, spot.y, room + 4.0):
+	if _terrain._is_kept(spot.x, spot.y, room):
 		return false
+
+	for place in WaysidePlan.spots():
+		if not WISHES.has(place.kind) and place.at.distance_to(spot) < APART:
+			return false
 
 	for place in _terrain.clearing.pads.places:
 		if place.distance_to_core(spot.x, spot.y) < room + 3.0:

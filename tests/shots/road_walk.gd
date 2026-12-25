@@ -99,6 +99,10 @@ func _get_loose(line: RoadLine, here: float, way: float) -> float:
 	var held: String = ""
 	var how: String = "skipped"
 	var stood: Vector3 = _player.global_position
+	var state: String = (
+		"velocity %s, on floor %s, floor %s"
+		% [_player.velocity.snappedf(0.1), _player.is_on_floor(), _player.get_floor_normal()]
+	)
 
 	for index in _player.get_slide_collision_count():
 		var body: Node = _player.get_slide_collision(index).get_collider() as Node
@@ -129,6 +133,7 @@ func _get_loose(line: RoadLine, here: float, way: float) -> float:
 			break
 
 	print("STUCK %s %.0f %s [%s] %s" % [_name, here, stood.snappedf(0.1), held.left(260), how])
+	print("  ", state)
 
 	if how != "skipped":
 		return _travelled(line, here)
