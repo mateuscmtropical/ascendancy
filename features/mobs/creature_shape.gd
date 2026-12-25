@@ -34,7 +34,9 @@ const VAULT_SECONDS: Vector2 = Vector2(0.4, 0.9)
 const VAULT_ROOM: float = 0.9
 const _VAULT: StringName = &"vault"
 ## De frente para a pedra não sobra passo de lado e o bicho parava ali para sempre. Quem tem pressa
-## escolhe um lado e o segue por este tempo; vale quando menos que HEAD_ON do passo é de lado.
+## escolhe um lado e o segue por este tempo; vale quando menos que HEAD_ON do passo é de lado. A
+## caminho de casa não: a do Lockjaw é dentro do baú, e ele rodeava o próprio baú sem entrar.
+const GOES_ROUND: Array[Creature.Mood] = [Creature.Mood.HUNT, Creature.Mood.FLEE]
 const ROUND_SECONDS: float = 1.1
 const HEAD_ON: float = 0.45
 const _ROUND: StringName = &"round"
@@ -183,7 +185,7 @@ static func slide_past_walls(creature: Creature, step: Vector3) -> Vector3:
 	normal = Vector3(wall.normal.x, 0.0, wall.normal.z).normalized()
 	along = step - normal * minf(step.dot(normal), 0.0)
 
-	if _is_rushing(creature):
+	if creature.mood() in GOES_ROUND:
 		along = _way_round(creature, step, normal, along)
 
 	if along.length_squared() < 0.000001:
@@ -197,7 +199,7 @@ static func slide_past_walls(creature: Creature, step: Vector3) -> Vector3:
 	return along
 
 
-## Passeando ou só alerta, quem esbarra para e muda de rumo; os outros têm aonde chegar.
+## Passeando ou só alerta, não salta cerca; os outros têm aonde chegar.
 static func _is_rushing(creature: Creature) -> bool:
 	return not creature.mood() in [Creature.Mood.WANDER, Creature.Mood.NOTICE]
 
