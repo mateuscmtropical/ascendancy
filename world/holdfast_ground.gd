@@ -112,6 +112,8 @@ const PATHS: Array[Array] = [
 		Vector2(222.0, -8.0),
 		Vector2(244.0, -20.0),
 	],
+	# Por baixo das lajes que sobem da praça à porta da árvore: a relva escondia os degraus.
+	[Vector2(0.0, -46.0), Vector2(0.6, -34.0), Vector2(-0.4, -23.0), Vector2(0.4, -14.0)],
 ]
 const PATH_HALF: float = 1.9
 const PATH_EDGE: float = 1.5
