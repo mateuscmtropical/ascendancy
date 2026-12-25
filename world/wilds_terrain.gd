@@ -123,7 +123,10 @@ func height_at(x: float, z: float) -> float:
 	var cliffs: float = _crags.shaped(x, z, base, mountain * dry_share, _trails())
 	var open_share: float = _swell.share_at(x, z) * dry_share
 
-	cliffs += _ledges.lift(x, z, base, open_share, mountain, _trails())
+	var ledge: float = _ledges.lift(x, z, base, open_share, mountain, _trails())
+
+	if ledge > 0.0:
+		cliffs += ledge * _crags.away_from_places(x, z)
 
 	var natural: float = _carve_lake(point, cliffs)
 
