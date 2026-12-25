@@ -4,14 +4,15 @@ extends Node3D
 ## herói no nível esperado do chefe (BossCatalog) e imprime o placar numa linha JSON. O piloto anda
 ## com a mira travada, rola ou ergue o escudo no aviso e corta nas aberturas; a reação dele varia e
 ## às vezes chega tarde, como a de gente (REACTION). Argumentos:
-## --boss=boss_2, --tactic=roll|guard|sword|magic|circle (corta rodando em volta, sem se defender),
+## --boss=boss_2, --tactic=roll|guard|sword|magic|circle (corta rodando em volta, sem se defender)
+## |parry (ergue o escudo na hora do golpe e rola do que não se apara),
 ## --seed=N, --level=N (padrão: o do chefe), --prize-gear (com a arma e a roupa que ele deixa),
 ## --in-place (a luta na arena do lugar dele, no DungeonCatalog, em vez do chão liso).
 ## Simulação: --headless --fixed-fps 60. Gravação: --write-movie com --fixed-fps 60.
 
 signal finished(report: Dictionary)
 
-enum Tactic { ROLL, GUARD, SWORD, MAGIC, CIRCLE }
+enum Tactic { ROLL, GUARD, SWORD, MAGIC, CIRCLE, PARRY }
 
 const DATA_PREFIX: String = "CHEFE_DATA "
 const BOSS_ARGUMENT: String = "--boss="
@@ -28,6 +29,7 @@ const TACTIC_BY_NAME: Dictionary[String, Tactic] = {
 	"sword": Tactic.SWORD,
 	"magic": Tactic.MAGIC,
 	"circle": Tactic.CIRCLE,
+	"parry": Tactic.PARRY,
 }
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 ## O progresso da simulação nunca toca no de quem joga.
@@ -38,10 +40,14 @@ const SLASH_EVERY_SECONDS: float = 0.4
 ## Quanto antes do acerto o piloto reage: a rolada livra nos primeiros 0,4 s, então quem reage antes
 ## disso apanha no fim dela, e quem reage em cima da hora também.
 const REACTION: Vector2 = Vector2(0.06, 0.46)
+## Quanto antes do acerto quem apara ergue o escudo: a janela é TimelyDefence.GUARD_WINDOW, e gente
+## erra para os dois lados.
+const PARRY_REACTION: Vector2 = Vector2(0.03, 0.3)
 ## Acerto que ainda demora isto deixa dar um corte.
 const FREE_SECONDS: float = 0.95
 const STRIKE_MARGIN: float = 0.5
 const CUT_REACH: float = 2.3
+const WIDE_BODY: float = 0.7
 const ROLL_STAMINA: float = 20.0
 const BLOCK_STAMINA: float = 46.0
 const FIREBALL_FROM: float = 5.0
@@ -51,6 +57,8 @@ const SHIELD_ACTION: StringName = &"attack_kick"
 const HELD_ACTIONS: Array[StringName] = [
 	&"move_forward", &"move_right", &"sprint", SHIELD_ACTION, SLASH_ACTION
 ]
+## Mais devagar que isto (m/s), parado.
+const STILL_SPEED: float = 0.4
 const FACING_COSINE: float = 0.9
 const AIM_HEIGHT: float = 1.1
 
@@ -67,6 +75,9 @@ var _fight_seconds: float = 0.0
 var _slash_wait: float = 0.0
 var _charge_seconds: float = -1.0
 var _reaction: float = 0.2
+var _parry_reaction: float = 0.15
+var _was_broken: bool = false
+var _boss_was: Vector3
 var _has_answered: bool = false
 var _roll_side: float = 1.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -105,14 +116,19 @@ func _ready() -> void:
 		"second_phase_at": -1.0,
 		"broken": 0,
 		"moves": {},
+		"from": {},
+		"rhythm": {},
 	}
 	_combat.hurt.connect(_on_hurt)
+	_combat.timely.deflected.connect(_count.bind("deflects").unbind(1))
+	_combat.timely.slipped.connect(_count.bind("slips").unbind(1))
 	_vitals.died.connect(_finish.bind(false))
 	_fight.won.connect(_finish.bind(true))
 	_fight.setup(boss_id, Vector3.ZERO, arena_radius, _player)
 	_fight.boss.seed_random(fight_seed)
 	_fight.boss.phase_changed.connect(_on_phase_changed)
 	_fight.boss.move_started.connect(_on_move_started)
+	_fight.boss.landed.connect(_beat.bind(&"strikes", 1.0).unbind(1))
 	_press(&"toggle_weapon", true)
 	_press(&"toggle_weapon", false)
 
@@ -131,8 +147,32 @@ func _physics_process(delta: float) -> void:
 
 	if _fight.is_fighting():
 		_fight_seconds += delta
+		_watch(_fight.boss, delta)
 
+	if _fight.boss.state() == Boss.State.BROKEN and not _was_broken:
+		_report["broken"] += 1
+
+	_was_broken = _fight.boss.state() == Boss.State.BROKEN
 	_play(_fight.boss, delta)
+
+
+## O ritmo de cada fase, em segundos: no golpe, aberto, quebrado, e quanto disso ele passa parado
+## sem golpe nenhum a caminho (still), que é o que faz uma luta parecer morta.
+func _watch(boss: Boss, delta: float) -> void:
+	var step: Vector3 = (boss.global_position - _boss_was) * Vector3(1.0, 0.0, 1.0)
+
+	_boss_was = boss.global_position
+	_beat(&"seconds", delta)
+	_beat(StringName(String(Boss.State.find_key(boss.state())).to_lower()), delta)
+
+	if boss.state() != Boss.State.MOVE and step.length() < STILL_SPEED * delta:
+		_beat(&"still", delta)
+
+
+func _beat(what: StringName, amount: float) -> void:
+	var rhythm: Dictionary = _report["rhythm"].get_or_add("phase_%d" % _fight.boss.phase, {})
+
+	rhythm[what] = snappedf(rhythm.get(what, 0.0) + amount, 0.001)
 
 
 ## O placar até aqui (o mesmo de finished no fim).
@@ -142,7 +182,10 @@ func report() -> Dictionary:
 
 func _play(boss: Boss, delta: float) -> void:
 	var to_boss: Vector3 = boss.global_position - _player.global_position
-	var distance: float = Vector2(to_boss.x, to_boss.z).length()
+	# Bicho largo segura o herói mais longe do meio dele.
+	var distance: float = (
+		Vector2(to_boss.x, to_boss.z).length() - maxf(boss.body_size().x - WIDE_BODY, 0.0)
+	)
 
 	_look_at(boss.global_position)
 
@@ -157,6 +200,11 @@ func _play(boss: Boss, delta: float) -> void:
 		return
 
 	_hold(SHIELD_ACTION, false)
+
+	if _is_careful() and _seconds_to_lash() <= _reaction:
+		_roll_from(to_boss)
+
+		return
 
 	if tactic == Tactic.MAGIC and _can_throw(boss, distance):
 		_begin_fireball()
@@ -212,6 +260,16 @@ func _answer(boss: Boss, to_boss: Vector3) -> void:
 
 		return
 
+	if tactic == Tactic.PARRY and boss.is_next_deflectable():
+		_hold(&"move_forward", not _is_facing(to_boss))
+
+		if not _has_answered and boss.seconds_to_strike() <= _parry_reaction:
+			_has_answered = true
+			_parry_reaction = _random.randf_range(PARRY_REACTION.x, PARRY_REACTION.y)
+			_hold(SHIELD_ACTION, true)
+
+		return
+
 	_hold(SHIELD_ACTION, false)
 	_hold(&"move_forward", false)
 
@@ -219,6 +277,20 @@ func _answer(boss: Boss, to_boss: Vector3) -> void:
 		return
 
 	_has_answered = true
+	_roll_from(to_boss)
+
+
+## Quanto falta para a corrente que passa debaixo do herói saltar (ChainLash).
+func _seconds_to_lash() -> float:
+	var waits: Array = get_tree().get_nodes_in_group(ChainLash.GROUP).map(
+		func(lash: Node) -> float:
+			return (lash as ChainLash).seconds_to_hit(_player.global_position)
+	)
+
+	return INF if waits.is_empty() else waits.min()
+
+
+func _roll_from(to_boss: Vector3) -> void:
 	_reaction = _random.randf_range(REACTION.x, REACTION.y)
 	_roll_side = -_roll_side
 	_dodge.start((Vector3.UP.cross(to_boss).normalized() * _roll_side + to_boss * 0.1).normalized())
@@ -371,6 +443,11 @@ func _raise_place() -> void:
 func _on_hurt(damage: float, _from_point: Vector3) -> void:
 	_report["hits"] += 1
 	_report["health_lost"] += damage
+	_count_in("from", _source_of_the_blow())
+
+
+func _count(what: String) -> void:
+	_report[what] = _report.get(what, 0) + 1
 
 
 func _on_phase_changed(_phase: int) -> void:
@@ -378,7 +455,17 @@ func _on_phase_changed(_phase: int) -> void:
 
 
 func _on_move_started(move: StringName) -> void:
-	_report["moves"][move] = _report["moves"].get(move, 0) + 1
+	_count_in("moves", move)
+
+
+func _count_in(table: String, what: StringName) -> void:
+	_report[table][what] = _report[table].get(what, 0) + 1
+
+
+func _source_of_the_blow() -> StringName:
+	var is_from_boss: bool = _combat._last_striker is Boss
+
+	return _fight.boss._last_move if is_from_boss else &"guards"
 
 
 func _finish(is_won: bool) -> void:
