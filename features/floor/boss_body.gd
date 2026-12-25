@@ -49,7 +49,6 @@ var _next_clip: StringName = &""
 var _next_seconds: float = 0.0
 var _performed: StringName = &""
 var _ribbons: BlowRibbons
-var _feet: CreatureFeet
 ## Golpeou neste quadro: os pés são dele, não do clipe.
 var _has_trodden: bool = false
 var _was_treading: bool = false
@@ -103,9 +102,12 @@ func follow(
 	if _keeps_bar:
 		_bar_seconds = BAR_SECONDS
 
+	if _feet == null:
+		_feet = CreatureFeet.new(get_parent() as Creature)
+
 	super(delta, health_share, ground_speed, walk_speed, is_wary)
 
-	if _feet != null and not _has_trodden:
+	if not _has_trodden:
 		_feet.release()
 		_was_treading = false
 

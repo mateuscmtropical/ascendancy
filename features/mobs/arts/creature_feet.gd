@@ -15,12 +15,18 @@ const HASTE: float = 0.75
 const LIFT: float = 0.6
 ## Andou mais que isto (m) num quadro: foi posto em outro lugar, e os pés recomeçam lá.
 const MOVED_AWAY: float = 1.0
+## Andando mais devagar que isto (m/s), ou a menos disto (rad) da frente dele, o quadril não vira.
+const MIN_SPEED: float = 0.3
+const AHEAD: float = 0.35
 
 var _creature: Creature
 var _feet: Footwork
 var _last_position: Vector3
 var _velocity: Vector3 = Vector3.ZERO
 var _is_arriving: bool = false
+var _stride: StrideTurn = null
+var _last_walked: Vector3
+var _pace: Vector3 = Vector3.ZERO
 
 
 func _init(creature: Creature) -> void:
@@ -39,6 +45,11 @@ func _init(creature: Creature) -> void:
 	_feet.lift = LIFT
 	skeletons[0].add_child(_feet)
 	skeletons[0].move_child(_feet, 0)
+	_stride = StrideTurn.new()
+	_stride.name = "StrideTurn"
+	skeletons[0].add_child(_stride)
+	skeletons[0].move_child(_stride, 0)
+	_last_walked = creature.global_position
 
 
 ## O golpe começou: os pés ficam onde estão.
@@ -78,6 +89,28 @@ func follow(delta: float, to_strike: float) -> void:
 		_feet.arrive(to_strike)
 
 	_is_arriving = to_strike < ARRIVAL_SECONDS
+
+
+## Andando entre os golpes: rodeando ou recuando de frente para a presa, o quadril vira para onde
+## ele vai (StrideTurn) em vez de o passo para a frente deslizar de lado. Devolve o sentido do
+## clipe: -1, a passada corre para trás.
+func walk(delta: float, ground_speed: float) -> float:
+	var travelled: Vector3
+	var way: float = 0.0
+
+	if _feet == null or delta <= 0.0:
+		return 1.0
+
+	travelled = (_creature.global_position - _last_walked) / delta
+	_last_walked = _creature.global_position
+	_pace = _pace.lerp(Vector3(travelled.x, 0.0, travelled.z), 1.0 - exp(-VELOCITY_FOLLOW * delta))
+
+	if ground_speed > MIN_SPEED and _pace.length() > MIN_SPEED and not _feet.is_held():
+		way = StrideTurn.angle_from(_creature.global_basis.z, _pace)
+
+	_stride.travel(way if absf(way) > AHEAD else 0.0)
+
+	return -1.0 if _stride.is_backward else 1.0
 
 
 func release() -> void:

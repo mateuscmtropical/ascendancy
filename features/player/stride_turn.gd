@@ -15,6 +15,10 @@ const BODY_SHARE: float = 0.22
 const MAX_HIP_TURN: float = 1.15
 const FOLLOW: float = 14.0
 const REST: float = 0.005
+## The hips and the trunk over them, with the share of the turn each piece gives back: the hero's
+## skeleton and the goblins'.
+const TRUNK: Dictionary[StringName, float] = {&"spine_01": 0.55, &"spine_02": 0.45}
+const SMALL_TRUNK: Dictionary[StringName, float] = {&"spine": 0.55, &"chest": 0.45}
 
 ## The step runs backward now.
 var is_backward: bool = false
@@ -61,6 +65,12 @@ func _process_modification_with_delta(delta: float) -> void:
 
 		return
 
-	CastTension.turn_in_body(skeleton, &"pelvis", Vector3.UP, _shown)
-	CastTension.turn_in_body(skeleton, &"spine_01", Vector3.UP, -_shown * 0.55)
-	CastTension.turn_in_body(skeleton, &"spine_02", Vector3.UP, -_shown * 0.45)
+	var is_man: bool = skeleton.find_bone(Footwork.HIPS[0]) >= 0
+	var trunk: Dictionary[StringName, float] = TRUNK if is_man else SMALL_TRUNK
+	# Some skeletons lie down inside their model.
+	var up: Vector3 = (skeleton.global_basis.inverse() * Vector3.UP).normalized()
+
+	CastTension.turn_in_body(skeleton, Footwork.HIPS[0 if is_man else 1], up, _shown)
+
+	for bone in trunk:
+		CastTension.turn_in_body(skeleton, bone, up, -_shown * trunk[bone])

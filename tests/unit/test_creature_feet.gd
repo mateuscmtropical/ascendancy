@@ -43,6 +43,19 @@ func test_after_the_blow_the_legs_are_the_clips_again() -> void:
 	assert_false(feet.is_held())
 
 
+func test_round_the_prey_the_hips_go_where_the_body_goes() -> void:
+	for species: Creature.Species in [Creature.Species.BANDIT, Creature.Species.GOBLIN]:
+		var foe: Creature = _spawn(species, 3.0)
+		var stride: StrideTurn = foe._body._feet._stride
+
+		assert_eq(_walk(foe, foe.global_basis.x), 1.0, "de lado o passo segue para a frente")
+		assert_gt(stride._wanted, 0.8, "o quadril vira para a esquerda dele")
+		assert_eq(_walk(foe, -foe.global_basis.z), -1.0, "recuando, a passada corre para trás")
+		assert_almost_eq(stride._wanted, 0.0, 0.05)
+		assert_eq(_walk(foe, foe.global_basis.z), 1.0)
+		assert_almost_eq(stride._wanted, 0.0, 0.05)
+
+
 func test_four_legs_and_none_have_no_such_feet() -> void:
 	for species: Creature.Species in [Creature.Species.WOLF, Creature.Species.SHELLTICK]:
 		assert_null(_spawn(species, 3.0)._artist._feet._feet, str(species))
@@ -68,6 +81,17 @@ func test_a_boss_treads_only_in_his_blow() -> void:
 		boss._physics_process(STEP)
 
 		assert_false(boss._boss_body()._feet._feet.is_held(), String(id))
+
+
+## Meio segundo andando nesse rumo sem virar o corpo: o sentido do clipe.
+func _walk(foe: Creature, way: Vector3) -> float:
+	var direction: float = 0.0
+
+	for tick in 30:
+		foe.global_position += way * 1.5 * STEP
+		direction = foe._body._feet.walk(STEP, 1.5)
+
+	return direction
 
 
 func _strike_on_his_feet(species: Creature.Species, move: StringName, away: float) -> void:

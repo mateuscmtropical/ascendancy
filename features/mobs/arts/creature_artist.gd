@@ -61,6 +61,7 @@ func _init(creature: Creature, book: Dictionary) -> void:
 		_leap_wait = creature._random.randf() * LEAP_PATIENCE
 		ArtBody.learn(creature._body, _book)
 		_feet = CreatureFeet.new(creature)
+		creature._body._feet = _feet
 
 
 func is_busy() -> bool:
