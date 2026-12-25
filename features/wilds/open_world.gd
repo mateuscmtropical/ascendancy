@@ -21,6 +21,7 @@ var towns: Array[TownZone] = []
 var grass: WildsGrass = WildsGrass.new()
 var clutter: WildsNearClutter = WildsNearClutter.new()
 var far_trees: WildsFarTrees = WildsFarTrees.new()
+var skyline: TownSkyline = TownSkyline.new()
 ## Todos os bichos do andar; pens são os cercados da vila, dados antes de open.
 var creatures: CreatureRings = CreatureRings.new()
 var pens: Array[CreaturePen] = []
@@ -46,6 +47,7 @@ var barrow: OldBarrow
 var road_life: RoadLife
 
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
+var glasshouse: GreatGlasshouse
 var glasshaven: Glasshaven
 var siege: HavenSiege
 
@@ -348,6 +350,8 @@ func _open_glasshaven() -> void:
 		glasshaven = Glasshaven.new(place, day_night, player)
 		glasshaven.gutters.storm = storm
 		add_child(glasshaven)
+		glasshouse = GreatGlasshouse.new(place, day_night, player)
+		add_child(glasshouse)
 		siege = HavenSiege.new(
 			glasshaven.position,
 			streamer.terrain.height_at,
@@ -450,6 +454,8 @@ func _open_plants(world_seed: int) -> void:
 	_add(grass, "Grass")
 	_add(clutter, "NearClutter")
 	_add(far_trees, "FarTrees")
+	skyline.streamer = streamer
+	_add(skyline, "TownSkyline")
 
 
 func _open_far_lake(lake: WildsGreatLake) -> void:

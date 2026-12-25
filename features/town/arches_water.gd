@@ -225,7 +225,7 @@ func _fill_spring() -> void:
 	var level: float = _spring().y + POOL_LEVEL - WaterRibbon.POOL_LIFT
 
 	pool.spread(_spring(), POOL_RADIUS, 0.0, func(_x: float, _z: float) -> float: return level, 0.0)
-	add_child(_shown(pool, new_paint(1.0e6)))
+	add_child(shown(pool, new_paint(1.0e6)))
 
 
 ## Do tanque, por baixo da comporta, até o meio do canal, e dali para onde ele corre.
@@ -449,7 +449,7 @@ func _close() -> void:
 	_bays = 0
 
 	if not _ribbon.is_empty():
-		var node: MeshInstance3D = _shown(_ribbon, _paints[_stretch])
+		var node: MeshInstance3D = shown(_ribbon, _paints[_stretch])
 
 		node.visible = false
 		add_child(node)
@@ -459,7 +459,7 @@ func _close() -> void:
 	_begins = _metres
 
 
-static func _shown(ribbon: WaterRibbon, paint: Material) -> MeshInstance3D:
+static func shown(ribbon: WaterRibbon, paint: Material) -> MeshInstance3D:
 	var node: MeshInstance3D = MeshInstance3D.new()
 
 	node.mesh = ribbon.mesh()

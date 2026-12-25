@@ -190,6 +190,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"prize": &"captains_warrant",
 		# O ferro que ele vendia ao rei.
 		"spoils": {&"chain_iron": 4},
+		"news": "On him, the key to the sluice behind his fort",
 		"trappings": "res://art/bosses/trappings_bandit_captain.glb",
 		"outfit":
 		{
