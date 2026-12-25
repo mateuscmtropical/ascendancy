@@ -204,6 +204,7 @@ const SHADOW_FILTERS: Array[RenderingServer.ShadowQuality] = [
 var _option_labels: Dictionary[Setting, PackedStringArray] = {}
 var _chosen_options: Dictionary[Setting, int] = {}
 var _is_saving_enabled: bool = false
+var _has_unsaved_changes: bool = false
 var _appliers: Dictionary[Setting, Callable] = {
 	Setting.MONITOR: _apply_monitor,
 	Setting.WINDOW_MODE: _apply_window_mode,
@@ -218,10 +219,10 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.SHADOWS: _apply_shadows,
 	Setting.CONTACT_SHADOWS: CONTACT_SHADOW_EFFECT.set_on,
 	Setting.SUN_SHAFTS: SUN_SHAFTS_EFFECT.set_on,
-	Setting.AMBIENT_OCCLUSION: _apply_ambient_occlusion,
-	Setting.INDIRECT_LIGHT: _apply_indirect_light,
-	Setting.REFLECTIONS: _apply_reflections,
-	Setting.GLOW: _apply_glow,
+	Setting.AMBIENT_OCCLUSION: _apply_environment_flag.bind(&"ssao_enabled"),
+	Setting.INDIRECT_LIGHT: _apply_environment_flag.bind(&"ssil_enabled"),
+	Setting.REFLECTIONS: _apply_environment_flag.bind(&"ssr_enabled"),
+	Setting.GLOW: _apply_environment_flag.bind(&"glow_enabled"),
 	Setting.MOTION_BLUR: MOTION_BLUR_EFFECT.set_on,
 	Setting.MASTER_VOLUME: _apply_volume.bind(&"Master"),
 	Setting.AMBIENT_VOLUME: _apply_volume.bind(&"Ambient"),
@@ -238,7 +239,12 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	GameExit.closing.connect(flush_save)
 	_use_saved_settings_in_main_scene.call_deferred()
+
+
+func _exit_tree() -> void:
+	flush_save()
 
 
 ## What the menu shows of a section.
@@ -279,16 +285,32 @@ func chosen_option(setting: Setting) -> int:
 	return _chosen_options[setting]
 
 
-## Aplica a opção na hora e grava (na cena principal).
-func choose(setting: Setting, option: int) -> void:
+## Aplica a opção na hora e grava (na cena principal). Com save_now falso (arrasto de slider),
+## adia o disco até flush_save.
+func choose(setting: Setting, option: int, save_now: bool = true) -> void:
 	var applier: Callable = _appliers[setting]
 
 	_chosen_options[setting] = option
 	applier.call(option)
 	setting_changed.emit(setting)
 
-	if _is_saving_enabled:
+	if not _is_saving_enabled:
+		return
+
+	if save_now:
+		_has_unsaved_changes = false
 		_save()
+	else:
+		_has_unsaved_changes = true
+
+
+## Grava no disco se houve escolha adiada (fim do arrasto ou saída).
+func flush_save() -> void:
+	if not _is_saving_enabled or not _has_unsaved_changes:
+		return
+
+	_has_unsaved_changes = false
+	_save()
 
 
 func _use_saved_settings_in_main_scene() -> void:
@@ -452,40 +474,11 @@ func _apply_shadows(option: int) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTERS[option])
 
 
-func _apply_ambient_occlusion(option: int) -> void:
+func _apply_environment_flag(option: int, property: StringName) -> void:
 	var environment: Environment = _environment()
 
-	if environment == null:
-		return
-
-	environment.ssao_enabled = option == 1
-
-
-func _apply_indirect_light(option: int) -> void:
-	var environment: Environment = _environment()
-
-	if environment == null:
-		return
-
-	environment.ssil_enabled = option == 1
-
-
-func _apply_reflections(option: int) -> void:
-	var environment: Environment = _environment()
-
-	if environment == null:
-		return
-
-	environment.ssr_enabled = option == 1
-
-
-func _apply_glow(option: int) -> void:
-	var environment: Environment = _environment()
-
-	if environment == null:
-		return
-
-	environment.glow_enabled = option == 1
+	if environment != null:
+		environment.set(property, option == 1)
 
 
 ## Volume em porcentagem; zero silencia o canal de vez.

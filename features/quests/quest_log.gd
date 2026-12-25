@@ -18,6 +18,8 @@ var _progress: Dictionary[QuestCatalog.Quest, int] = {}
 var _deeds: Dictionary[QuestCatalog.Quest, int] = {}
 var _bag: Inventory
 var _is_kept: bool = false
+var _is_batching_save: bool = false
+var _has_pending_save: bool = false
 
 
 func _ready() -> void:
@@ -29,6 +31,7 @@ func _ready() -> void:
 ## soma.
 func open_book() -> void:
 	var book: Dictionary[QuestCatalog.Quest, QuestLedger.Entry] = QuestLedger.read()
+	var changed_on_open: bool = false
 
 	if _is_kept:
 		return
@@ -38,15 +41,23 @@ func open_book() -> void:
 		_progress[quest] = mini(book[quest].progress, int(QuestCatalog.QUESTS[quest]["count"]))
 
 	for quest in running():
+		var before_state: State = _state[quest]
+		var before_progress: int = progress_of(quest)
+
 		_count_deeds(quest)
 		_count_gathered(quest)
+
+		if _state[quest] != before_state or progress_of(quest) != before_progress:
+			changed_on_open = true
 
 	for quest in book:
 		changed.emit(quest)
 
 	_is_kept = true
 	changed.connect(_keep.unbind(1))
-	_keep()
+
+	if changed_on_open:
+		_keep()
 
 
 func state_of(quest: QuestCatalog.Quest) -> State:
@@ -70,12 +81,19 @@ func accept(quest: QuestCatalog.Quest) -> void:
 	if state_of(quest) != State.OPEN:
 		return
 
+	_is_batching_save = true
+	_has_pending_save = false
 	_state[quest] = State.ACTIVE
 	_progress[quest] = 0
 	changed.emit(quest)
 
 	_count_gathered(quest)
 	_count_deeds(quest)
+	_is_batching_save = false
+
+	if _has_pending_save:
+		_has_pending_save = false
+		_keep()
 
 
 ## O que a missão pede foi feito no mundo (acender o Pavio, um farol), aceita ou não: quem fez antes
@@ -165,6 +183,11 @@ func _reach(quest: QuestCatalog.Quest, count: int) -> void:
 
 
 func _keep() -> void:
+	if _is_batching_save:
+		_has_pending_save = true
+
+		return
+
 	var book: Dictionary[QuestCatalog.Quest, QuestLedger.Entry] = {}
 
 	for quest in _state:
