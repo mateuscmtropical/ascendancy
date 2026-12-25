@@ -10,7 +10,7 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"body_flop":
 	{
-		"strikes": [Vector4(1.25, 28.0, 4.0, 360.0)],
+		"strikes": [Vector4(1.25, 48.0, 4.0, 360.0)],
 		"steps": [Vector3(0.82, 1.25, 7.5)],
 		"stop": 1.2,
 		"hop": 2.6,
@@ -24,7 +24,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"tendril_lash":
 	{
-		"strikes": [Vector4(0.9, 13.0, 5.0, 120.0), Vector4(1.78, 15.0, 5.0, 110.0)],
+		"strikes": [Vector4(0.9, 27.0, 5.0, 120.0), Vector4(1.78, 31.0, 5.0, 110.0)],
 		"steps": [Vector3(0.76, 0.9, 0.8), Vector3(1.62, 1.78, 1.2)],
 		"recover": 1.7,
 		"range": Vector2(0.0, 5.4),
@@ -33,7 +33,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"bog_hammer":
 	{
-		"strikes": [Vector4(1.3, 60.0, 4.6, 46.0)],
+		"strikes": [Vector4(1.3, 80.0, 4.6, 46.0)],
 		"steps": [Vector3(1.08, 1.3, 1.6)],
 		"recover": 2.4,
 		"range": Vector2(0.0, 4.8),
@@ -56,7 +56,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Vira poça, corre por baixo do herói e dá o bote (BogDive).
 	&"sink":
 	{
-		"strikes": [Vector4(2.45, 32.0, 2.7, 360.0)],
+		"strikes": [Vector4(2.45, 54.0, 2.7, 360.0)],
 		"dives": Vector3(0.6, 1.65, 8.5),
 		"recover": 2.5,
 		"range": Vector2(0.0, 14.0),
@@ -67,7 +67,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Suga tudo para a boca e morde na frente; engasgado, fica com o miolo à mostra.
 	&"deep_gulp":
 	{
-		"strikes": [Vector4(1.75, 40.0, 3.4, 110.0)],
+		"strikes": [Vector4(1.75, 66.0, 3.4, 110.0)],
 		"steps": [Vector3(1.58, 1.75, 1.6)],
 		"pulls": Vector3(0.45, 1.45, 3.4),
 		"recover": 3.0,
@@ -78,9 +78,9 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes":
 		[
-			Vector4(1.4, 15.0, 3.4, 360.0),
-			Vector4(2.1, 15.0, 3.4, 360.0),
-			Vector4(2.8, 15.0, 3.4, 360.0)
+			Vector4(1.4, 28.0, 3.4, 360.0),
+			Vector4(2.1, 28.0, 3.4, 360.0),
+			Vector4(2.8, 28.0, 3.4, 360.0)
 		],
 		"recover": 2.8,
 		"range": Vector2(0.0, 12.0),
@@ -92,7 +92,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Um braço só, de repente, até onde os dois não vão.
 	&"arm_jab":
 	{
-		"strikes": [Vector4(0.44, 20.0, 5.6, 40.0)],
+		"strikes": [Vector4(0.44, 40.0, 5.6, 40.0)],
 		"pace": 0.7,
 		"recover": 1.4,
 		"range": Vector2(1.5, 5.8),
@@ -101,7 +101,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Fecha as duas mãos em quem está no meio.
 	&"clap":
 	{
-		"strikes": [Vector4(0.58, 32.0, 4.4, 120.0)],
+		"strikes": [Vector4(0.58, 52.0, 4.4, 120.0)],
 		"pace": 0.8,
 		"recover": 1.7,
 		"range": Vector2(0.0, 4.4),

@@ -11,7 +11,7 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"cleaver_combo":
 	{
-		"strikes": [Vector4(0.8, 18.0, 3.4, 150.0), Vector4(1.5, 24.0, 3.4, 150.0)],
+		"strikes": [Vector4(0.8, 44.0, 3.4, 150.0), Vector4(1.5, 54.0, 3.4, 150.0)],
 		"steps": [Vector3(0.66, 0.8, 1.2), Vector3(1.34, 1.5, 1.6)],
 		"recover": 1.9,
 		"range": Vector2(0.0, 4.0),
@@ -25,7 +25,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"shield_bash":
 	{
-		"strikes": [Vector4(0.75, 20.0, 2.9, 80.0)],
+		"strikes": [Vector4(0.75, 46.0, 2.9, 80.0)],
 		"steps": [Vector3(0.62, 0.75, 1.4)],
 		"recover": 1.4,
 		"range": Vector2(0.0, 3.0),
@@ -40,7 +40,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Quem roda para as costas dele leva a volta inteira: vermelho, só se rola.
 	&"back_sweep":
 	{
-		"strikes": [Vector4(0.8, 24.0, 3.3, 360.0)],
+		"strikes": [Vector4(0.8, 60.0, 3.3, 360.0)],
 		"recover": 1.6,
 		"range": Vector2(0.0, 3.4),
 		"weight": 0.35,
@@ -62,7 +62,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"bull_charge":
 	{
-		"strikes": [Vector4(1.7, 40.0, 3.0, 100.0)],
+		"strikes": [Vector4(1.7, 80.0, 3.0, 100.0)],
 		"steps": [Vector3(0.84, 1.7, 13.0)],
 		"recover": 1.9,
 		"range": Vector2(5.0, 15.0),
@@ -79,11 +79,11 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"strikes": [Vector4(1.05, 0.0, 0.0, 0.0)],
 		"recover": 2.9,
 		"range": Vector2(5.0, 14.0),
-		"hurls": Vector4(1.05, 0.75, 0.75, 30.0),
+		"hurls": Vector4(1.05, 0.75, 0.75, 56.0),
 	},
 	&"king_roar":
 	{
-		"strikes": [Vector4(1.2, 22.0, 4.6, 360.0)],
+		"strikes": [Vector4(1.2, 50.0, 4.6, 360.0)],
 		"recover": 1.9,
 		"range": Vector2(0.0, 4.2),
 		"phase": 2,
@@ -93,7 +93,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"throne_leap":
 	{
-		"strikes": [Vector4(1.3, 42.0, 3.6, 360.0)],
+		"strikes": [Vector4(1.3, 90.0, 3.6, 360.0)],
 		"steps": [Vector3(0.72, 1.3, 11.0)],
 		"hop": 3.2,
 		"recover": 2.5,
@@ -121,7 +121,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Rasga de baixo para cima, saindo do escudo ou da volta.
 	&"rip_up":
 	{
-		"strikes": [Vector4(0.4, 26.0, 3.4, 90.0)],
+		"strikes": [Vector4(0.4, 58.0, 3.4, 90.0)],
 		"steps": [Vector3(0.28, 0.4, 1.4)],
 		"pace": 0.65,
 		"recover": 1.6,
@@ -133,7 +133,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# A estocada por baixo do escudo dele, que alcança quem recua.
 	&"low_poke":
 	{
-		"strikes": [Vector4(0.42, 26.0, 3.6, 50.0)],
+		"strikes": [Vector4(0.42, 56.0, 3.6, 50.0)],
 		"steps": [Vector3(0.28, 0.42, 3.4)],
 		"pace": 0.65,
 		"recover": 1.5,
