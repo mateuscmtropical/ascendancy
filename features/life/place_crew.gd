@@ -26,12 +26,23 @@ var _recruits: Array[Callable] = []
 
 func _ready() -> void:
 	var clock: Timer = Timer.new()
+	var offset: float = float(absi(hash(name)) % 35) * 0.01
 
 	set_process(false)
-	clock.wait_time = LOOK_SECONDS
+	clock.wait_time = LOOK_SECONDS + offset
+	clock.one_shot = true
 	clock.autostart = true
-	clock.timeout.connect(look_around)
+	clock.timeout.connect(_on_clock_tick.bind(clock))
 	add_child(clock)
+
+
+func _on_clock_tick(clock: Timer) -> void:
+	if clock.one_shot:
+		clock.one_shot = false
+		clock.wait_time = LOOK_SECONDS
+		clock.start()
+
+	look_around()
 
 
 func _process(_delta: float) -> void:
