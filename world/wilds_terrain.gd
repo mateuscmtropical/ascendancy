@@ -31,6 +31,11 @@ const RIDGE_ROUNDING: float = 0.004
 const CLIMATE_FREQUENCY: float = 1.0 / 900.0
 ## Faixa da umidade em que o campo vira floresta, e da montanha em que vira planalto de pedra.
 const FOREST_HUMIDITY_RANGE: Vector2 = Vector2(-0.02, 0.14)
+## Capões: tufos de mato no meio do campo, a partir de que valor do ruído e quanto de floresta têm
+## no meio (abaixo de 0,5 o lugar continua campo).
+const COPSE_FREQUENCY: float = 1.0 / 95.0
+const COPSE_RANGE: Vector2 = Vector2(0.33, 0.52)
+const COPSE_SHARE: float = 0.48
 const HIGHLAND_MOUNTAIN_RANGE: Vector2 = Vector2(0.3, 0.5)
 const NORMAL_PROBE: float = 1.0
 ## O andar é limitado (pedido do dono): de -WORLD_HALF_SIZE a WORLD_HALF_SIZE metros nos dois eixos
@@ -62,6 +67,7 @@ var _mountain_mask: FastNoiseLite
 var _mountain_ridges: FastNoiseLite
 var _temperature: FastNoiseLite
 var _humidity: FastNoiseLite
+var _copses: FastNoiseLite
 var _crags: WildsCrags
 var _swell: WildsSwell
 ## Altura do chão debaixo de cada casa de fora do muro da vila (TownOutskirts); vazia até medir.
@@ -81,6 +87,7 @@ func _init(
 	_mountain_ridges = _noise(WildsSeed.Layer.MOUNTAIN_RIDGES, MOUNTAIN_RIDGE_FREQUENCY, 4)
 	_temperature = _noise(WildsSeed.Layer.TEMPERATURE, CLIMATE_FREQUENCY, 2)
 	_humidity = _noise(WildsSeed.Layer.HUMIDITY, CLIMATE_FREQUENCY, 2)
+	_copses = _noise(WildsSeed.Layer.COPSES, COPSE_FREQUENCY, 2)
 	_crags = WildsCrags.new(
 		WildsSeed.sub_seed(world_seed, floor_index, 0, 0, WildsSeed.Layer.CRAGS)
 	)
@@ -227,6 +234,11 @@ func temperature_at(x: float, z: float) -> float:
 func forest_share(x: float, z: float) -> float:
 	var humidity: float = _humidity.get_noise_2d(x, z)
 	var share: float = smoothstep(FOREST_HUMIDITY_RANGE.x, FOREST_HUMIDITY_RANGE.y, humidity)
+
+	if share < COPSE_SHARE:
+		var copse: float = smoothstep(COPSE_RANGE.x, COPSE_RANGE.y, _copses.get_noise_2d(x, z))
+
+		share = maxf(share, copse * COPSE_SHARE)
 
 	return share * _wilds_share(x, z)
 
