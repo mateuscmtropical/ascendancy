@@ -7,6 +7,8 @@ extends Node3D
 
 const EYE_HEIGHT: float = 1.6
 const SETTLE_SECONDS: float = 1.0
+## O mundo que não assenta neste tempo é fotografado como está: a placa é dividida com outros.
+const MOST_WAIT_SECONDS: float = 240.0
 
 var _arguments: Dictionary[String, String] = {}
 
@@ -49,13 +51,34 @@ func _shoot(view: String, eye: PackedFloat64Array) -> void:
 
 	var feet: Vector3 = _dungeon().to_global(Vector3(eye[0], eye[1], eye[2]))
 
-	# Fora do castelo o chão é o do mundo: o olho nunca fica enterrado num morro.
-	feet.y = maxf(feet.y, _wilds.streamer.terrain.height_at(feet.x, feet.z))
+	# Fora do castelo o chão é o do mundo: o olho nunca fica enterrado num morro (na caverna, sim).
+	var cave: CaveDungeon = _dungeon() as CaveDungeon
+
+	if cave == null or is_nan(cave.cave_floor.height_at(eye[0], eye[2])):
+		feet.y = maxf(feet.y, _wilds.streamer.terrain.height_at(feet.x, feet.z))
 	_camera.global_position = feet + Vector3.UP * EYE_HEIGHT
 	_camera.rotation_degrees = Vector3(eye[4], eye[3], 0.0)
 
+	var world: OpenWorld = _wilds.open_world()
+	var started: int = Time.get_ticks_msec()
+
 	while not _wilds.is_settled():
 		await get_tree().process_frame
+
+		if Time.get_ticks_msec() - started > MOST_WAIT_SECONDS * 1000.0:
+			print(
+				(
+					"SHOT %s unsettled: chunks=%s horizon=%s trees=%s"
+					% [
+						view,
+						world.streamer.is_settled(),
+						world.horizon.is_settled(),
+						world.far_trees.is_settled()
+					]
+				)
+			)
+
+			break
 
 	await get_tree().create_timer(SETTLE_SECONDS).timeout
 	await RenderingServer.frame_post_draw

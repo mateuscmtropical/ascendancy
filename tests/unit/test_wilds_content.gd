@@ -302,9 +302,14 @@ func _count_strays(chunk: WildsChunk, key: int) -> int:
 			_terrain.forest_share(x, z), _terrain.highland_share(x, z)
 		)
 		var temperature: float = _terrain.temperature_at(x, z)
-		var is_in_climate: bool = (
-			temperature >= rule.temperature.x and temperature <= rule.temperature.y
+		var placed: Transform3D = WildsChunk.read_transform(
+			plants, plant * WildsChunk.TRANSFORM_FLOATS
 		)
+		var stretch: float = placed.basis.y.length() / placed.basis.x.length()
+		# As de beira de lagoa, que se conhecem pela forma, têm o frio delas.
+		var is_pond_tree: bool = stretch >= WildsPondTrees.STRETCH.x - 0.001
+		var coldest: float = WildsPondTrees.COLDEST if is_pond_tree else rule.temperature.x
+		var is_in_climate: bool = temperature >= coldest and temperature <= rule.temperature.y
 
 		strays += int(density <= 0.0 or not is_in_climate or _terrain.is_water_at(x, z))
 

@@ -45,24 +45,24 @@ func test_head_pose_is_skipped_when_far_and_updates_when_bar_or_crystal_appears(
 	camera.position = Vector3(0.0, 0.0, CreatureBody.CRYSTAL_FOLLOW_DISTANCE + 20.0)
 	camera.make_current()
 	body.build(Creature.Species.WOLF, false)
-	reads_before = body.head_pose_reads()
+	reads_before = body._head_pose_reads
 
 	for _tick in 20:
 		body.follow(1.0 / 60.0, 1.0, 0.0, 1.0)
 
-	assert_eq(body.head_pose_reads(), reads_before, "longe e sem barra não lê a cabeça")
+	assert_eq(body._head_pose_reads, reads_before, "longe e sem barra não lê a cabeça")
 
 	body.mark(true)
-	assert_eq(body.head_pose_reads(), reads_before + 1, "barra acende e já acerta a cabeça")
+	assert_eq(body._head_pose_reads, reads_before + 1, "barra acende e já acerta a cabeça")
 
 	body.mark(false)
-	reads_before = body.head_pose_reads()
+	reads_before = body._head_pose_reads
 	body.follow(1.0 / 60.0, 1.0, 0.0, 1.0)
-	assert_eq(body.head_pose_reads(), reads_before, "desmarcado longe volta a pular")
+	assert_eq(body._head_pose_reads, reads_before, "desmarcado longe volta a pular")
 
 	camera.position = Vector3(0.0, 0.0, KarmaCrystal.SHOWN_UP_TO * 0.5)
 	body.follow(1.0 / 60.0, 1.0, 0.0, 1.0)
-	assert_gt(body.head_pose_reads(), reads_before, "perto do cristal volta a acompanhar")
+	assert_gt(body._head_pose_reads, reads_before, "perto do cristal volta a acompanhar")
 
 
 func test_still_creature_skips_transform_writes_and_still_follows_crater_ground() -> void:
@@ -70,7 +70,8 @@ func test_still_creature_skips_transform_writes_and_still_follows_crater_ground(
 	var boar: Creature = Creature.new()
 	var spy: TransformSpy = TransformSpy.new()
 
-	_prey.position = Vector3(100.0, 0.0, 0.0)
+	# Perto: de longe ele acompanha o chão aos poucos (CreatureEase).
+	_prey.position = Vector3(CreatureEase.AWAKE - 5.0, 0.0, 0.0)
 	boar.species = Creature.Species.BOAR
 	boar.prey = _prey
 	boar.ground = func(_x: float, _z: float) -> float: return floor_height[0]

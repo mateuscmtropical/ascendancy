@@ -5,23 +5,25 @@ extends Node3D
 
 const SPEED: float = 28.0
 const HIT_RADIUS: float = 0.9
-const LENGTH: float = 0.8
-const COLOR: Color = Color(0.35, 0.22, 0.1)
-
-## Haste e material de todas as flechas (uma malha só, não uma por tiro).
-static var _shaft_mesh: BoxMesh
+## Maior que a da mão (ArcheryKit), para se ver chegar.
+const SIZE: float = 1.6
 
 var shooter: Node3D
 var energy: float = 0.0
 var target: Vector3
+## O que voa; sem nada, a flecha.
+var shape: Mesh
 
 
 ## Solta uma flecha de from até target, ao lado do arqueiro na cena.
-static func loose(from_shooter: Node3D, from: Vector3, to: Vector3, blow_energy: float) -> void:
+static func loose(
+	from_shooter: Node3D, from: Vector3, to: Vector3, blow_energy: float, mesh: Mesh = null
+) -> void:
 	var arrow: CreatureArrow = CreatureArrow.new()
 
 	arrow.shooter = from_shooter
 	arrow.energy = blow_energy
+	arrow.shape = mesh
 	arrow.target = to
 	arrow.position = from
 	from_shooter.get_parent().add_child(arrow)
@@ -30,13 +32,14 @@ static func loose(from_shooter: Node3D, from: Vector3, to: Vector3, blow_energy:
 func _ready() -> void:
 	var shaft: MeshInstance3D = MeshInstance3D.new()
 
-	if _shaft_mesh == null:
-		_shaft_mesh = BoxMesh.new()
-		_shaft_mesh.size = Vector3(0.05, 0.05, LENGTH)
-		_shaft_mesh.material = StandardMaterial3D.new()
-		(_shaft_mesh.material as StandardMaterial3D).albedo_color = COLOR
+	if shape == null:
+		shaft.mesh = ArcheryKit.arrow()
+		shaft.scale = Vector3.ONE * SIZE
+	else:
+		# O caco aponta para +Y; o voo é para +Z.
+		shaft.mesh = shape
+		shaft.rotation.x = PI * 0.5
 
-	shaft.mesh = _shaft_mesh
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shaft)
 	look_at(target, Vector3.UP, true)
