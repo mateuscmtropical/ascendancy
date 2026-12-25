@@ -137,7 +137,7 @@ def porch(mesh: Mesh) -> None:
     end = h.Wall(mesh, (-1.8, deep, 0.0), (1, 0, 0), 3.6, 6.8, [door], -0.6)
     end.plane("ware", GLAZE[3], 0.0, 1.0)
     hollow = [end.at(u, z, -0.02) for u, z in end.outline(end.openings[0])]
-    mesh.polygon("plaster", hollow, srgb("0E1A20"))
+    mesh.polygon("plaster", hollow[::-1], srgb("0E1A20"))
     mesh.polygon("ware", [end.at(0.85, 0.46, 0.0), end.at(2.75, 0.46, 0.0), end.at(2.75, 0.95, 0.0), end.at(0.85, 0.95, 0.0)], GLAZE[1])
     end.surround(end.openings[0], ROCK, 0.26, 0.1)
 
