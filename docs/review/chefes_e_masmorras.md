@@ -334,6 +334,17 @@ verdade, e um no alto da rampa da cidadela, atrás dos dois goblins.
   entra a um quarto.
 - Largado, volta ao lugar e se fecha de novo, inteiro. Morto, deixa as poções que havia no baú.
 
+### Gloamwing, a mariposa da mina (25/12)
+
+O primeiro bicho que voa no andar (`gloamwing_model.gd`, `arts/wing_arts.gd`, peças de
+`tools_src/build_gloamwing.py`, voz sintetizada em `tools_src/compose_moth_voices.py`). Três delas no
+escuro da galeria funda da mina, longe dos goblins.
+
+- Paira a 1,3 m do chão, ao alcance da espada, e um golpe a atordoa: é leve (75 de vida).
+- **Os olhos das asas acendem** antes de cada acerto e apagam nele: no escuro, é o aviso.
+- Seis golpes, até quatro ligados: mergulho de longe, três arranhões, bater de asas, giro, subida e
+  queda (abre escudo) e o recuo voando. Em bando, uma de cada vez (`PackHunt`).
+
 ### Goblin Carter
 
 A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do
