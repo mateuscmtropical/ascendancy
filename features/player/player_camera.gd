@@ -87,6 +87,9 @@ var _nudge_left: float = 0.0
 var _kick: float = 0.0
 var _base_fov: float
 var _clearer: SightClearer = SightClearer.new()
+var _stay_ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+var _last_sight_body: Vector4 = Vector4(INF, INF, INF, -1.0)
+var _last_sight_target: Vector4 = Vector4(INF, INF, INF, -1.0)
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -142,16 +145,15 @@ func _process(delta: float) -> void:
 ## cabeça até a lente acha a parede e a lente volta para antes dela. Os braços repõem a lente a cada
 ## passo de física.
 func _stay_on_this_side() -> void:
-	var ray: PhysicsRayQueryParameters3D
 	var hit: Dictionary
 
 	if _spring_arm.collision_mask == 0:
 		return
 
-	ray = PhysicsRayQueryParameters3D.create(
-		global_position, _camera.global_position, _spring_arm.collision_mask, _ignored
-	)
-	hit = get_world_3d().direct_space_state.intersect_ray(ray)
+	_stay_ray.from = global_position
+	_stay_ray.to = _camera.global_position
+	_stay_ray.collision_mask = _spring_arm.collision_mask
+	hit = get_world_3d().direct_space_state.intersect_ray(_stay_ray)
 
 	if not hit.is_empty():
 		_camera.global_position = hit["position"].move_toward(global_position, WALL_GAP)
@@ -308,6 +310,7 @@ func lens() -> Camera3D:
 ## Os braços não batem no próprio corpo do jogador.
 func ignore_body(body_rid: RID) -> void:
 	_ignored.append(body_rid)
+	_stay_ray.exclude = _ignored
 	_shoulder_arm.add_excluded_object(body_rid)
 	_spring_arm.add_excluded_object(body_rid)
 
@@ -387,16 +390,24 @@ func _chest() -> Vector3:
 
 
 func _send_sight() -> void:
-	var body: Vector3 = _chest()
-	var target: Vector4 = sight_target_for(lock_focus, hunter_focus)
+	var body: Vector3
+	var body_val: Vector4
+	var target: Vector4
 
 	if not _camera.current:
 		return
 
-	RenderingServer.global_shader_parameter_set(
-		SIGHT_BODY_GLOBAL, Vector4(body.x, body.y, body.z, 1.0)
-	)
-	RenderingServer.global_shader_parameter_set(SIGHT_TARGET_GLOBAL, target)
+	body = _chest()
+	body_val = Vector4(body.x, body.y, body.z, 1.0)
+	target = sight_target_for(lock_focus, hunter_focus)
+
+	if _last_sight_body.w < 0.0 or not body_val.is_equal_approx(_last_sight_body):
+		_last_sight_body = body_val
+		RenderingServer.global_shader_parameter_set(SIGHT_BODY_GLOBAL, body_val)
+
+	if _last_sight_target.w < 0.0 or not target.is_equal_approx(_last_sight_target):
+		_last_sight_target = target
+		RenderingServer.global_shader_parameter_set(SIGHT_TARGET_GLOBAL, target)
 
 
 func _follow_pitch() -> void:

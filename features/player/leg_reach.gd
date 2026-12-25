@@ -7,9 +7,18 @@ extends RefCounted
 ## O joelho dobra (ou estica) até a distância do quadril ao pé ser a de target, a coxa gira até o
 ## pé chegar lá e o pé volta à rotação de target. leg: coxa, canela e pé.
 static func plant(skeleton: Skeleton3D, leg: Array[StringName], target: Transform3D) -> void:
-	var thigh: int = skeleton.find_bone(leg[0])
-	var calf: int = skeleton.find_bone(leg[1])
-	var foot: int = skeleton.find_bone(leg[2])
+	plant_bones(
+		skeleton,
+		skeleton.find_bone(leg[0]),
+		skeleton.find_bone(leg[1]),
+		skeleton.find_bone(leg[2]),
+		target
+	)
+
+
+static func plant_bones(
+	skeleton: Skeleton3D, thigh: int, calf: int, foot: int, target: Transform3D
+) -> void:
 	var hip: Vector3 = skeleton.get_bone_global_pose(thigh).origin
 	var knee: Vector3 = skeleton.get_bone_global_pose(calf).origin
 	var ankle: Vector3 = skeleton.get_bone_global_pose(foot).origin
@@ -30,12 +39,12 @@ static func plant(skeleton: Skeleton3D, leg: Array[StringName], target: Transfor
 
 	# Perna esticada não tem plano: o joelho dobra para a frente.
 	hinge = hinge.normalized() if hinge.length_squared() > 1e-8 else Vector3.RIGHT
-	CastTension.turn_in_body(skeleton, leg[1], hinge, bend)
+	CastTension.turn_bone_in_body(skeleton, calf, hinge, bend)
 	ankle = skeleton.get_bone_global_pose(foot).origin
 	swing = Quaternion((ankle - hip).normalized(), (target.origin - hip).normalized())
 
 	if swing.get_angle() > 1e-5:
-		CastTension.turn_in_body(skeleton, leg[0], swing.get_axis().normalized(), swing.get_angle())
+		CastTension.turn_bone_in_body(skeleton, thigh, swing.get_axis().normalized(), swing.get_angle())
 
 	calf_turn = skeleton.get_bone_global_pose(calf).basis.get_rotation_quaternion()
 	skeleton.set_bone_pose_rotation(

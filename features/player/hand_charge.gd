@@ -74,6 +74,7 @@ func _ready() -> void:
 		_glows.append(glow)
 
 	_ring.visible = false
+	set_process(false)
 	_warm_glow()
 	model.posed.connect(_follow_hands)
 	_listen_to(explosion_spell, EXPLOSION_LOOK)
@@ -93,6 +94,11 @@ func _process(delta: float) -> void:
 	elif _ring.visible:
 		_ring_fade = maxf(_ring_fade - delta / RING_FADE_SECONDS, 0.0)
 		_show_ring(_ring_fade, 1.0 - _ring_fade)
+
+		if not _ring.visible:
+			set_process(false)
+	else:
+		set_process(false)
 
 
 func is_glowing() -> bool:
@@ -120,6 +126,7 @@ func _on_charge_started(spell: Node, look: Dictionary[StringName, Variant]) -> v
 	_look = look
 	_is_charging = true
 	_ring.visible = true
+	set_process(true)
 	_draw_ring(look.circle, look.color)
 
 	for index in _glows.size():
@@ -154,6 +161,7 @@ func _on_fizzled(spell: Node) -> void:
 
 	_is_charging = false
 	_ring.visible = false
+	set_process(false)
 
 	for glow in _glows:
 		glow.clear()
