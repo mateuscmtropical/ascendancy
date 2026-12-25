@@ -6,7 +6,7 @@ const STEP: float = 1.0 / 60.0
 ## Quanto (m) o pé parado pode andar num quadro; o corpo anda 0,063 na estocada do bandido.
 const MAX_SLIP: float = 0.03
 ## Quanto (m) o pé pode estar longe da posição do clipe na hora do acerto.
-const MAX_STANCE_ERROR: float = 0.2
+const MAX_STANCE_ERROR: float = 0.03
 
 var _slips: Array[float] = []
 var _last_toes: Array[Vector3] = [Vector3.INF, Vector3.INF]
@@ -137,6 +137,38 @@ func _walk(foe: Creature, way: Vector3) -> float:
 	return direction
 
 
+func test_a_wolf_goes_round_side_on_and_keeps_its_eyes_on_the_prey() -> void:
+	var wolf: Creature = _spawn(Creature.Species.WOLF, 4.0)
+	var skeleton: Skeleton3D = wolf._body._feet._stride.get_skeleton()
+	var way: Vector3 = wolf.global_basis.x
+	var turns: Array[float] = []
+
+	await wait_physics_frames(3)
+
+	for bone: String in ["hips", "head"]:
+		turns.append(_bearing(skeleton, bone))
+
+	_walk(wolf, way)
+
+	for step in 40:
+		wolf._body._feet._stride._process_modification_with_delta(STEP)
+		skeleton.reset_bone_poses()
+
+	wolf._body._feet._stride._process_modification_with_delta(STEP)
+
+	assert_gt(absf(angle_difference(turns[0], _bearing(skeleton, "hips"))), 0.7, "o corpo vira")
+	assert_lt(absf(angle_difference(turns[1], _bearing(skeleton, "head"))), 0.3, "a cabeça volta")
+
+
+func _bearing(skeleton: Skeleton3D, bone: String) -> float:
+	var pose: Basis = (
+		skeleton.global_basis * skeleton.get_bone_global_pose(skeleton.find_bone(bone)).basis
+	)
+	var side: Vector3 = pose.x
+
+	return atan2(side.x, side.z)
+
+
 func _strike_on_his_feet(species: Creature.Species, move: StringName, away: float) -> void:
 	var foe: Creature = _spawn(species, away)
 	var artist: CreatureArtist = foe._artist
@@ -161,10 +193,12 @@ func _strike_on_his_feet(species: Creature.Species, move: StringName, away: floa
 		# O esqueleto só passa pelos pés no fim do quadro.
 		await get_tree().process_frame
 
-	stance_error = maxf(
-		feet._error(0, skeleton.global_transform * feet._foot(skeleton, 0)),
-		feet._error(1, skeleton.global_transform * feet._foot(skeleton, 1))
-	)
+		# No quadro do acerto; no seguinte o clipe já foi adiante e um passo novo começa.
+		if artist.is_striking():
+			stance_error = maxf(
+				feet._error(0, skeleton.global_transform * feet._foot(skeleton, 0)),
+				feet._error(1, skeleton.global_transform * feet._foot(skeleton, 1))
+			)
 
 	assert_gt(start.distance_to(foe.global_position), 0.15, "o corpo avançou")
 	assert_gt(_slips.size(), 5, "pés parados medidos")

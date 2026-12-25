@@ -19,6 +19,13 @@ const REST: float = 0.005
 ## skeleton and the goblins'.
 const TRUNK: Dictionary[StringName, float] = {&"spine_01": 0.55, &"spine_02": 0.45}
 const SMALL_TRUNK: Dictionary[StringName, float] = {&"spine": 0.55, &"chest": 0.45}
+## On four legs the whole body turns to its way and the neck brings the eyes back to the prey, as a
+## wolf goes round it: side on, looking at it.
+const BEAST_BODY: StringName = &"root"
+const BEAST_PAW: StringName = &"forefoot.L"
+const BEAST_TRUNK: Dictionary[StringName, float] = {
+	&"spine": 0.1, &"chest": 0.15, &"neck": 0.35, &"head": 0.3
+}
 
 ## The step runs backward now.
 var is_backward: bool = false
@@ -54,6 +61,10 @@ static func angle_from(front: Vector3, way: Vector3) -> float:
 	return angle_difference(atan2(front.x, front.z), atan2(way.x, way.z))
 
 
+static func is_beast(skeleton: Skeleton3D) -> bool:
+	return skeleton.find_bone(BEAST_PAW) >= 0 and skeleton.find_bone(BEAST_BODY) >= 0
+
+
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 
@@ -67,10 +78,15 @@ func _process_modification_with_delta(delta: float) -> void:
 
 	var is_man: bool = skeleton.find_bone(Footwork.HIPS[0]) >= 0
 	var trunk: Dictionary[StringName, float] = TRUNK if is_man else SMALL_TRUNK
+	var hips: StringName = Footwork.HIPS[0 if is_man else 1]
 	# Some skeletons lie down inside their model.
 	var up: Vector3 = (skeleton.global_basis.inverse() * Vector3.UP).normalized()
 
-	CastTension.turn_in_body(skeleton, Footwork.HIPS[0 if is_man else 1], up, _shown)
+	if is_beast(skeleton):
+		trunk = BEAST_TRUNK
+		hips = BEAST_BODY
+
+	CastTension.turn_in_body(skeleton, hips, up, _shown)
 
 	for bone in trunk:
 		CastTension.turn_in_body(skeleton, bone, up, -_shown * trunk[bone])
