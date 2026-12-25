@@ -291,8 +291,8 @@ func test_the_trimmed_quads_hold_the_whole_cloud() -> void:
 
 ## Pontos do atlas com nuvem que ficaram para fora da folga medida.
 func _cloud_outside_the_margins(flipbook: String) -> int:
-	var atlas: Image = (load(FLIPBOOK_PATH % flipbook) as Texture2D).get_image()
-	var margins: Image = (load(FLIPBOOK_PATH % (flipbook + "_margins")) as Texture2D).get_image()
+	var atlas: Image = _readable_image(FLIPBOOK_PATH % flipbook)
+	var margins: Image = _readable_image(FLIPBOOK_PATH % (flipbook + "_margins"))
 	var side: int = FLIPBOOK_GRID * SAMPLES_PER_SIDE
 	var outside: int = 0
 
@@ -311,6 +311,11 @@ func _cloud_outside_the_margins(flipbook: String) -> int:
 			outside += 1
 
 	return outside
+
+
+## O atlas importado vem comprimido para a placa; a folga é medida nos pontos do arquivo de origem.
+func _readable_image(path: String) -> Image:
+	return Image.load_from_file(ProjectSettings.globalize_path(path))
 
 
 ## Uma chamada por bola e outra por dado eram 30 envios à placa por quadro enquanto a nuvem dura;
