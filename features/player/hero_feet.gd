@@ -12,6 +12,9 @@ const HOLDING: Dictionary[PlayerController.Stance, bool] = {
 	PlayerController.Stance.ATTACK: true,
 	PlayerController.Stance.BLOCK: true,
 }
+const RESTING: Array[PlayerController.Stance] = [
+	PlayerController.Stance.IDLE, PlayerController.Stance.GUARD
+]
 const WALKING: Array[PlayerController.Stance] = [
 	PlayerController.Stance.WALK, PlayerController.Stance.RUN
 ]
@@ -24,8 +27,18 @@ const BRAKE_SPEED: float = 1.4
 const BRAKE_COSINE: float = -0.6
 ## Slower than this (m/s) the way of the travel says nothing.
 const MIN_SPEED: float = 0.4
+## Travelling in a blow, both feet leave for the stance of the strike this long (s) before it.
+const ARRIVAL_SECONDS: float = 0.12
+## The body leans into a blow in full at this speed (m/s).
+const DRIVE_SPEED: float = 5.0
+## Coming back from a blow that nothing follows, this long (s) after its strike, the steps are
+## slower and lower: one step from the lunge to the guard instead of two hurried ones.
+const RECOVERY_SECONDS: float = 0.22
+const RECOVERY_HASTE: float = 1.6
+const RECOVERY_LIFT: float = 0.6
 
 var _last_stance: PlayerController.Stance = PlayerController.Stance.IDLE
+var _is_arriving: bool = false
 
 
 ## The feet of that body, under every other layer of its skeleton; made on the first use (a new
@@ -42,6 +55,9 @@ static func of(model: CharacterModel) -> Footwork:
 		skeleton.move_child(feet, 0)
 		skeleton.add_child(feet.stride)
 		skeleton.move_child(feet.stride, 0)
+		feet.breath = BattleBreath.new()
+		skeleton.add_child(feet.breath)
+		skeleton.move_child(feet.breath, 0)
 
 	return feet
 
@@ -62,7 +78,8 @@ func follow(
 	fighter: UnarmedFighter,
 	model: CharacterModel,
 	sway: BodySway,
-	velocity: Vector3
+	velocity: Vector3,
+	delta: float
 ) -> void:
 	var feet: Footwork = of(model)
 	var is_flying_kick: bool = (
@@ -79,6 +96,11 @@ func follow(
 	_show_flourish(fighter, model)
 	feet.velocity = velocity
 	feet.is_spinning = absf(model.flourish_yaw) > 0.0
+
+	feet.breath.tire(delta, fighter.is_attacking())
+	feet.breath.is_resting = stance in RESTING and not fighter.is_attacking()
+	sway.drive = _drive(fighter, model, velocity)
+	_arrive(fighter, feet, velocity)
 
 	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
 		feet.hold()
@@ -117,6 +139,41 @@ func pace_stride(
 
 	if is_backward:
 		footsteps.stride_phase = 1.0 - footsteps.stride_phase
+
+
+## How much the travel of the blow of now asks the body to lean forward.
+func _drive(fighter: UnarmedFighter, model: CharacterModel, velocity: Vector3) -> float:
+	if not fighter.is_attacking() or fighter.is_plunging():
+		return 0.0
+
+	return clampf(velocity.dot(model.global_basis.z.normalized()) / DRIVE_SPEED, 0.0, 1.0)
+
+
+func _arrive(fighter: UnarmedFighter, feet: Footwork, velocity: Vector3) -> void:
+	var move: UnarmedFighter.Move = fighter.current_move()
+	var pace: float = fighter.animation_speed_of(move)
+	var left: float = INF
+	var is_recovering: bool
+
+	if fighter.is_attacking() and pace > 0.0 and velocity.length() > MIN_SPEED:
+		left = (UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] - fighter.move_seconds()) / pace
+
+	is_recovering = fighter.is_attacking() and _is_past_strike(fighter, move, pace)
+	feet.haste = RECOVERY_HASTE if is_recovering else 1.0
+	feet.lift = RECOVERY_LIFT if is_recovering else 1.0
+
+	if left > 0.0 and left < ARRIVAL_SECONDS and not _is_arriving:
+		feet.arrive(left)
+
+	_is_arriving = left > 0.0 and left < ARRIVAL_SECONDS
+
+
+static func _is_past_strike(
+	fighter: UnarmedFighter, move: UnarmedFighter.Move, pace: float
+) -> bool:
+	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
+
+	return pace > 0.0 and (fighter.move_seconds() - strike) / pace > RECOVERY_SECONDS
 
 
 func _show_flourish(fighter: UnarmedFighter, model: CharacterModel) -> void:
