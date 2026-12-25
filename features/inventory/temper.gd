@@ -18,8 +18,8 @@ const VALUE_PER_LEVEL: int = 90
 const SECTION: String = "smith"
 const KEY: String = "temper"
 const TEXT: String = " Chain iron runs along its edge."
-
-static var _level_id: RegEx = RegEx.create_from_string("^(.+)\\+([1-9])$")
+const PLUS_CODE: int = 43
+const ZERO_CODE: int = 48
 
 
 static func is_known() -> bool:
@@ -40,16 +40,23 @@ static func learn() -> void:
 
 
 static func level_of(item: StringName) -> int:
-	var found: RegExMatch = _level_id.search(item)
+	var text: String = String(item)
+	var length: int = text.length()
 
-	return found.get_string(2).to_int() if found != null else 0
+	if length < 3 or text.unicode_at(length - 2) != PLUS_CODE:
+		return 0
+
+	var digit: int = text.unicode_at(length - 1) - ZERO_CODE
+
+	return digit if digit >= 1 and digit <= 9 else 0
 
 
 ## A arma lisa por baixo do reforço (o próprio id, se não tem).
 static func plain(item: StringName) -> StringName:
-	var found: RegExMatch = _level_id.search(item)
+	if level_of(item) == 0:
+		return item
 
-	return StringName(found.get_string(1)) if found != null else item
+	return StringName(String(item).left(-2))
 
 
 ## A mesma arma um nível acima, ou vazio se não se reforça mais (ou nunca).

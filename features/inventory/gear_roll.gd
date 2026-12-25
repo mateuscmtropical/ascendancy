@@ -60,6 +60,7 @@ const DROPS: Dictionary[Source, Dictionary] = {
 const ROLLED_STATS: Array[ItemCatalog.Stat] = [ItemCatalog.Stat.HEALTH, ItemCatalog.Stat.STAMINA]
 
 static var _info_by_item: Dictionary[StringName, Dictionary] = {}
+static var _kind_by_item: Dictionary[StringName, StringName] = {}
 
 
 ## A peça que o bicho da espécie deixa, ou vazio. Todos os sorteios saem de rng.
@@ -97,7 +98,17 @@ static func wearable_kinds() -> Array[StringName]:
 
 ## O tipo da peça (o próprio id, se não foi sorteada nem reforçada).
 static func kind_of(item: StringName) -> StringName:
-	return StringName(String(Temper.plain(item)).get_slice(SEPARATOR, 0))
+	if _kind_by_item.has(item):
+		return _kind_by_item[item]
+
+	var plain: StringName = Temper.plain(item)
+	var text: String = String(plain)
+	var split_at: int = text.find(SEPARATOR)
+	var kind: StringName = plain if split_at < 0 else StringName(text.left(split_at))
+
+	_kind_by_item[item] = kind
+
+	return kind
 
 
 ## O cartão do item: o do catálogo, ou o da peça sorteada montado sobre o do tipo (vazio se não

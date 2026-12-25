@@ -35,6 +35,8 @@ const INK_BY_SIGN: Dictionary[int, Color] = {
 const COMPARE_LINE_HEIGHT: float = 34.0
 const COMPARE_HEADING: String = "Against %s"
 
+static var _header_by_rarity: Dictionary[int, StyleBoxFlat] = {}
+
 var _header: Panel = Panel.new()
 var _name: Label = InventoryStyle.label("", 38, Color.WHITE, 800)
 var _shade: TextureRect = TextureRect.new()
@@ -124,9 +126,7 @@ func show_item(
 	if not visible:
 		return
 
-	_header.add_theme_stylebox_override(
-		&"panel", InventoryStyle.box(InventoryStyle.HEADER_BY_RARITY[info["rarity"]], 0)
-	)
+	_header.add_theme_stylebox_override(&"panel", _header_style(info["rarity"]))
 	_name.text = info["name"]
 	_shade.texture = InventoryStyle.gradient(info["rarity"])
 	_type.text = info["type"]
@@ -272,6 +272,19 @@ func _build_buttons() -> void:
 		button.mouse_entered.connect(hand_pointed.emit.bind(hand))
 		button.mouse_exited.connect(hand_pointed.emit.bind(ItemCatalog.Slot.NONE))
 		_hand_buttons[hand] = button
+
+
+static func _header_style(rarity: int) -> StyleBoxFlat:
+	var cached: StyleBoxFlat = _header_by_rarity.get(rarity)
+
+	if cached != null:
+		return cached
+
+	var style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.HEADER_BY_RARITY[rarity], 0)
+
+	_header_by_rarity[rarity] = style
+
+	return style
 
 
 func _add_pill(rect: Rect2, font_size: int) -> Button:

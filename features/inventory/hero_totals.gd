@@ -12,6 +12,9 @@ const LINE_SIZE: Vector2 = Vector2(232.0, 32.0)
 const COLUMN_GAP: int = 36
 const WARNING: Color = Color("ff8f66")
 
+var _name_labels: Array[Label] = []
+var _value_labels: Array[Label] = []
+
 
 func _ready() -> void:
 	columns = 2
@@ -21,12 +24,18 @@ func _ready() -> void:
 
 
 func show_inventory(inventory: Inventory) -> void:
-	for line in get_children():
-		remove_child(line)
-		line.queue_free()
+	var totals: Array[Array] = totals_of(inventory)
 
-	for total in totals_of(inventory):
-		_add_line(total[0], total[1], WARNING if total[2] else InventoryStyle.CREAM)
+	for index in totals.size():
+		var total: Array = totals[index]
+		var ink: Color = WARNING if total[2] else InventoryStyle.CREAM
+
+		if index >= _name_labels.size():
+			_add_line(total[0], total[1], ink)
+		else:
+			_name_labels[index].text = total[0]
+			_value_labels[index].text = total[1]
+			_value_labels[index].add_theme_color_override(&"font_color", ink)
 
 
 ## Each total as [name, value, is a warning], row by row.
@@ -75,10 +84,13 @@ static func _pool_text(inventory: Inventory, pool: Vitals.Pool, stat: ItemCatalo
 func _add_line(total_name: String, value: String, ink: Color) -> void:
 	var line: HBoxContainer = HBoxContainer.new()
 	var name_label: Label = InventoryStyle.label(total_name, FONT_SIZE, InventoryStyle.BEIGE, 700)
+	var value_label: Label = InventoryStyle.label(value, FONT_SIZE, ink, 800)
 
 	line.custom_minimum_size = LINE_SIZE
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(name_label)
-	line.add_child(InventoryStyle.label(value, FONT_SIZE, ink, 800))
+	line.add_child(value_label)
 	add_child(line)
+	_name_labels.append(name_label)
+	_value_labels.append(value_label)

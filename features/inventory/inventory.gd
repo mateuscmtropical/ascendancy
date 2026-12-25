@@ -30,6 +30,8 @@ const BAG_PLACES_BY_TAB: Dictionary[ItemCatalog.Tab, int] = {
 }
 const STACK_LIMIT: int = 999
 
+static var _catalog_order: Dictionary[StringName, int] = {}
+
 @export var starting_items: Dictionary[StringName, int] = {&"espada_curta": 1, &"broquel": 1}
 @export var starting_coins: int = 50
 ## As barras que o consumível enche (sem elas, nada se usa).
@@ -156,7 +158,20 @@ func can_take(item: StringName, count: int) -> bool:
 	if not BAG_PLACES_BY_TAB.has(tab):
 		return count_of(item) + count <= STACK_LIMIT
 
-	return count_of(item) > 0 or items_in(tab).size() < BAG_PLACES_BY_TAB[tab]
+	if count_of(item) > 0:
+		return true
+
+	var used: int = 0
+	var limit: int = BAG_PLACES_BY_TAB[tab]
+
+	for owned in _counts:
+		if ItemCatalog.info(owned)["tab"] == tab:
+			used += 1
+
+			if used >= limit:
+				return false
+
+	return true
 
 
 func can_use(item: StringName) -> bool:
@@ -261,15 +276,7 @@ func equipped_in(slot: ItemCatalog.Slot) -> StringName:
 ## quality the catalog's order), or by type or name with ties by quality (rarest first).
 func items_in(tab: ItemCatalog.Tab, order: Order = Order.RAREST_FIRST) -> Array[StringName]:
 	var items: Array[StringName] = []
-	var catalog_order: Dictionary[StringName, int] = {}
-
-	for item: StringName in (
-		ItemCatalog.ITEMS.keys()
-		+ GatheredItems.ITEMS.keys()
-		+ BossPrizes.ITEMS.keys()
-		+ Jewels.ITEMS.keys()
-	):
-		catalog_order[item] = catalog_order.size()
+	var catalog_order: Dictionary[StringName, int] = _order_table()
 
 	for item in _counts:
 		if ItemCatalog.info(item)["tab"] == tab:
@@ -278,23 +285,44 @@ func items_in(tab: ItemCatalog.Tab, order: Order = Order.RAREST_FIRST) -> Array[
 	items.sort_custom(_comes_first.bind(order != Order.COMMONEST_FIRST, catalog_order))
 
 	if order in [Order.BY_TYPE, Order.BY_NAME]:
-		var by_quality: Array[StringName] = items.duplicate()
+		var rank_by_item: Dictionary[StringName, int] = {}
 		var key: StringName = &"type" if order == Order.BY_TYPE else &"name"
 
-		items.sort_custom(_comes_first_by.bind(key, by_quality))
+		for index in items.size():
+			rank_by_item[items[index]] = index
+
+		items.sort_custom(_comes_first_by.bind(key, rank_by_item))
 
 	return items
 
 
+static func _order_table() -> Dictionary[StringName, int]:
+	if not _catalog_order.is_empty():
+		return _catalog_order
+
+	for item: StringName in (
+		ItemCatalog.ITEMS.keys()
+		+ GatheredItems.ITEMS.keys()
+		+ BossPrizes.ITEMS.keys()
+		+ Jewels.ITEMS.keys()
+	):
+		_catalog_order[item] = _catalog_order.size()
+
+	return _catalog_order
+
+
 ## Sorts by the item's words under key; equal words keep the order the list already has.
 func _comes_first_by(
-	first: StringName, second: StringName, key: StringName, before: Array[StringName]
+	first: StringName,
+	second: StringName,
+	key: StringName,
+	rank_by_item: Dictionary[StringName, int],
 ) -> bool:
 	var first_words: String = ItemCatalog.info(first)[key]
 	var second_words: String = ItemCatalog.info(second)[key]
 
 	if first_words == second_words:
-		return before.find(first) < before.find(second)
+		return rank_by_item[first] < rank_by_item[second]
 
 	return first_words.naturalnocasecmp_to(second_words) < 0
 
