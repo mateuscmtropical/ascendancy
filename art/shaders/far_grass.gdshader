@@ -34,7 +34,7 @@ uniform float blade_height = 0.85;
 // Na lavoura (crop_share) a lâmina é alta e da cor do chão dela, da raiz escura à espiga clara.
 const float WHEAT_HEIGHT = 1.5;
 // Distância em que a cor da grama de perto vira a do chão pintado.
-uniform vec2 blend_to_ground = vec2(24.0, 85.0);
+uniform vec2 blend_to_ground = vec2(14.0, 60.0);
 // Pegada da vila (x mínimo, z mínimo, x máximo, z máximo): só os built_rect_count primeiros valem.
 uniform vec4 built_rects[4];
 uniform int built_rect_count = 0;
@@ -50,6 +50,8 @@ instance uniform vec4 shown_from_to = vec4(26.0, 44.0, 140.0, 190.0);
 
 varying vec3 blade_color;
 varying float shade;
+// A normal do chão debaixo da lâmina: com a do plano, o capim acendia na ladeira escura do sol baixo.
+varying vec3 ground_up;
 
 
 // in_chunk: posição em células do pedaço (0 a CHUNK_CELLS).
@@ -110,7 +112,8 @@ void vertex() {
 
 	blade_color = vec3(0.0);
 	shade = 1.0;
-	NORMAL = vec3(0.0, 1.0, 0.0);
+	ground_up = normalize(vec3(-relief.g, 2.0 * CHUNK_SIZE / CHUNK_CELLS, -relief.b));
+	NORMAL = ground_up;
 	// Fora da faixa os três vértices ficam no mesmo ponto: nada é desenhado.
 	VERTEX = foot;
 
@@ -148,7 +151,7 @@ void vertex() {
 		vec2 to_camera = CAMERA_POSITION_WORLD.xz - foot.xz;
 		vec2 aside = normalize(vec2(to_camera.y, -to_camera.x) + vec2(0.001));
 		float width = max(LEAST_WIDTH, camera_distance * WIDTH_PER_METER) * shown;
-		vec3 biome_color = pow(ground_color, vec3(2.2)) * SUNNY_GRASS;
+		vec3 biome_color = sunlit_biome(ground_color);
 		float wheat = crop_share(biome_color);
 		float height = blade_height * mix(0.65 + COLOR.r * 0.6, WHEAT_HEIGHT, wheat) * shown;
 		float gust = textureLod(detail_noise, foot.xz * 0.004 - wind * TIME * 0.006, 0.0).r;
@@ -181,8 +184,8 @@ void vertex() {
 
 
 void fragment() {
-	// O chão recebe a luz por cima; a lâmina também, dos dois lados.
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	// A lâmina recebe a luz como o chão dela, dos dois lados.
+	NORMAL = normalize((VIEW_MATRIX * vec4(ground_up, 0.0)).xyz);
 	ALBEDO = blade_color;
 	ROUGHNESS = 1.0;
 	AO = shade;

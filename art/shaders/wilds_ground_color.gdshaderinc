@@ -64,6 +64,7 @@ uniform vec3 grass_sun_tip_color : source_color = vec3(0.72, 0.92, 0.32);
 uniform vec3 meadow_reference_color : source_color = vec3(0.36, 0.66, 0.2);
 // Puxa a relva do bioma do verde-esmeralda para o verde de sol; a mesma em grass_blades.gdshader.
 const vec3 SUNNY_GRASS = vec3(0.98, 1.0, 1.0);
+const vec3 RIPE_CROP = vec3(1.16, 1.0, 0.88);
 // Manchas largas de cor sobre a relva: verde-amarelado, verde fundo e capim quente de sol.
 uniform vec3 patch_yellow_green_tint = vec3(1.26, 1.16, 0.64);
 uniform vec3 patch_deep_green_tint = vec3(0.66, 0.82, 0.68);
@@ -135,6 +136,14 @@ vec3 painterly_variation(float macro_primary, float macro_secondary, float mid_m
 // a relva do campo, e a paleta verde dela não vale ali.
 float crop_share(vec3 biome_color) {
 	return smoothstep(2.4, 3.0, biome_color.r / max(meadow_reference_color.r, 0.01));
+}
+
+
+// A cor pintada no chão do pedaço, à luz do dia: relva fresca, e a lavoura madura mais quente.
+vec3 sunlit_biome(vec3 painted) {
+	vec3 plain = pow(painted, vec3(2.2));
+
+	return plain * mix(SUNNY_GRASS * golden_green(), RIPE_CROP, crop_share(plain * RIPE_CROP));
 }
 
 
@@ -510,7 +519,7 @@ vec3 wilds_ground_albedo(
 		rock_slope_full, rock_slope_start, lie + (mid_mottle - 0.5) * 0.12 + (fine - 0.5) * 0.03
 	);
 	float turf = (detail.r - turf_mean) * turf_strength * turf_fade;
-	vec3 biome_color = pow(ground_color.rgb, vec3(2.2)) * mix(SUNNY_GRASS, vec3(1.0), ground_color.a);
+	vec3 biome_color = mix(sunlit_biome(ground_color.rgb), pow(ground_color.rgb, vec3(2.2)), ground_color.a);
 	vec3 variation = painterly_variation(macro_primary, macro_secondary, mid_mottle, fine);
 	vec3 meadow = biome_color * variation;
 

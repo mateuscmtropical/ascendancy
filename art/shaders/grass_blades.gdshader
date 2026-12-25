@@ -414,7 +414,7 @@ void fragment() {
 		vec3 stem = mix(root_color * 0.92, tip_color * 0.72, tip);
 		vec3 foliage = mix(blade, stem, is_stem) * tile_tint;
 
-		foliage = mix(foliage, dry_color * (0.7 + tip * 0.5), dryness);
+		foliage = mix(foliage * golden_green(), dry_color * (0.7 + tip * 0.5), dryness);
 		ALBEDO = foliage;
 		BACKLIGHT = vec3(0.25, 0.35, 0.12) * tip;
 	}
