@@ -361,6 +361,20 @@ corpo de `tools_src/build_brinebell.py`, voz sintetizada em `tools_src/compose_j
 - Medido com o piloto (6 lutas de cada): uma sozinha custa de 0 a 77% da vida só com a espada e de 11 a
   43% com escudo; duas juntas, só com a espada, de 36 a 95%.
 
+### Delvemaw, o verme do pomar (25/12)
+
+A ravina só tinha javalis e carrapatos. Agora um verme cava entre as macieiras e outro na sala do lado
+(`delvemaw_model.gd`, `arts/worm_arts.gd`, `delve_tactics.gd`, corpo de `tools_src/build_delvemaw.py`,
+voz sintetizada em `tools_src/compose_worm_voices.py`).
+
+- Espera e anda **debaixo da terra**: só se vê o monte. Bater no monte dói 0,3 do normal, mas a
+  desenterra.
+- Sete golpes, até quatro ligados: corre por baixo e estoura no anel onde o herói estava, três mordidas,
+  varrida rente ao chão, giro de broca, três torrões cuspidos, sumir e sair longe, e o corpo inteiro que
+  **despenca em linha**: alcança 3,6 m, e depois a cabeça fica presa por um segundo e o golpe dói 1,6.
+- Medido com o piloto (6 lutas de cada, sem o pedaço da terra): de 15 a 90% da vida só com a espada, de 8
+  a 43% com escudo.
+
 ### Goblin Carter
 
 A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do

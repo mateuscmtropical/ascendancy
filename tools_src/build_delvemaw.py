@@ -23,7 +23,7 @@ from roc_pose import unit, vec  # noqa: E402
 OUTPUT = Path(__file__).resolve().parent.parent / "art" / "creatures" / "delvemaw" / "delvemaw.glb"
 PLATE, FLESH, GLOW, SOIL = "M_DelvePlate", "M_DelveFlesh", "M_DelveGlow", "M_DelveSoil"
 HORN, HORN_DARK, HORN_PALE, SKIN, SKIN_PALE, GUM, TOOTH, THROAT, EARTH, EARTH_DARK, ROOT = [
-    brush.linear(tone) for tone in ("6E4A2C", "33241A", "C49A62", "B77A62", "E3B79A", "8E2F33", "EFE2C4", "FFB347", "5C4433", "33261D", "8A6E4C")
+    brush.linear(tone) for tone in ("6E4A2C", "33241A", "C49A62", "4A3A3C", "7A5A50", "8E2F33", "EFE2C4", "FFB347", "5C4433", "33261D", "8A6E4C")
 ]
 LINKS, LINK = 10, 0.32
 LONG = LINKS * LINK
@@ -55,13 +55,13 @@ def around(turn, far, up):
 
 
 def rings(skin):
-    """The soft body, pinched between its rings; pale on the belly side (it looks ahead when it rears)."""
+    """The leathery body, deeply pinched between its rings."""
     rows = []
     steps = LINKS * 6
 
     for step in range(steps + 1):
         share = step / steps
-        pinch = 1 - 0.09 * (0.5 + 0.5 * math.cos(math.tau * share * LINKS * 1.5))
+        pinch = 1 - 0.2 * (0.5 + 0.5 * math.cos(math.tau * share * LINKS * 1.5))
         rows.append([])
 
         for side in range(SIDES):
@@ -72,6 +72,30 @@ def rings(skin):
 
     skin.grid(rows, FLESH)
     skin.face(rows[0][::-1], FLESH)
+
+
+def scutes(skin):
+    """Horn bars across the belly, like a snake's, and a row of stiff bristles beside them."""
+    count = LINKS * 3
+
+    for index in range(count):
+        share = (index + 0.5) / count
+        middle, weight = share * LONG, weight_at(share * LONG)
+        rows = []
+
+        for row in range(3):
+            along = row / 2
+            half = 0.95 - 0.12 * abs(along - 0.5)
+            up = middle + (along - 0.5) * LONG / count * 1.15
+            far = girth(share) + 0.004 + 0.03 * (1 - along)
+            rows.append([skin.point(around(across * half, far, up - 0.03 * (1 - across * across)), brush.nudge((HORN_PALE * 0.55 if row == 0 else HORN * 0.6) * (1 - 0.35 * abs(across)), 0.07), weight) for across in (-1, -0.5, 0, 0.5, 1)])
+
+        skin.grid(rows, PLATE, False)
+
+        for side in (-1, 1):
+            root = around(side * 1.12, girth(share) * 0.95, middle)
+            way = unit(vec(root[0], root[1], 0) * 3 + vec(0, 0, -0.35))
+            skin.tube([root, root + way * 0.07, root + way * 0.13 + vec(0, 0, -0.03)], [0.012, 0.008, 0.001], [HORN_DARK, HORN_DARK, HORN], weight, PLATE, 4)
 
 
 def plates(skin):
@@ -91,7 +115,7 @@ def plates(skin):
 
             for side in range(11):
                 across = side / 10 * 2 - 1
-                turn = math.pi + across * 1.75
+                turn = math.pi + across * 1.95
                 keel = 0.05 * max(0.0, 1 - abs(across) * 5)
                 far = girth(up / LONG) + 0.02 + 0.055 * (1 - along) ** 1.5 * (1 - 0.6 * abs(across)) + keel * (1 - along * 0.6)
                 edge = up - 0.06 * (1 - along) * (1 - across * across)
@@ -146,7 +170,7 @@ def throat(skin):
     for side in range(6):  # slits of the same light down the neck
         turn = 0.9 * (1 if side % 2 else -1)
         up = LONG - 0.2 - 0.14 * (side // 2)
-        far = girth(up / LONG) + 0.006
+        far = girth(up / LONG) + 0.04
         skin.face([skin.point(around(turn + across, far, up + lift), THROAT, weight_at(up)) for across, lift in ((-0.17, 0.0), (0.0, -0.028), (0.17, 0.0), (0.0, 0.028))], GLOW)
 
 
@@ -249,7 +273,7 @@ def main():
     made = looks()
     skin = brush.Skin()
 
-    for build in (rings, plates, petals, throat):
+    for build in (rings, scutes, plates, petals, throat):
         build(skin)
 
     data = bpy.data.armatures.new("DelveBones")
