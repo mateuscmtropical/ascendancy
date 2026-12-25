@@ -9,6 +9,7 @@ extends Node3D
 ## front] [--right=<item>] [--off=<item>] [--unarmed] [--grip=2] [--foe=<m>] (a creature that only
 ## stands there, that far ahead) [--lock] (on that creature)
 ## [--foe-kind=<name of Creature.Species>] [--boss=<id>] [--far=<times the view>]
+## [--hits="1.0:0:20 ..."] (a blow taken: when, from how many degrees to his left, damage)
 ## [--fight] [--seed=<n>] (it fights him and is the one
 ## filmed).
 ## Run with --fixed-fps 60 --resolution 420x420.
@@ -33,6 +34,7 @@ const FEET: Array[StringName] = [&"foot_l", &"foot_r"]
 
 var _arguments: Dictionary[String, String] = {}
 var _keys: Array[Array] = []
+var _hits: Array[Vector3] = []
 var _pictures: Array[Image] = []
 var _seconds: float = -INF
 ## Who the camera follows: the hero, or the foe that fights him (--fight).
@@ -55,6 +57,11 @@ func _ready() -> void:
 
 	for key in _arguments.get("--keys", "").split(" ", false):
 		_read_key(key)
+
+	for hit in _arguments.get("--hits", "").split(" ", false):
+		var parts: PackedFloat64Array = hit.split_floats(":")
+
+		_hits.append(Vector3(parts[0], parts[1], parts[2]))
 
 	_keys.sort_custom(func(one: Array, other: Array) -> bool: return one[0] < other[0])
 	_view.fov = VIEW_FIELD
@@ -84,6 +91,12 @@ func _process(delta: float) -> void:
 		var key: Array = _keys.pop_front()
 
 		_press(key[1], key[2])
+
+	while not _hits.is_empty() and _seconds >= _hits[0].x:
+		var way: Vector3 = _model.global_basis.z.rotated(Vector3.UP, deg_to_rad(_hits[0].y))
+
+		(_player.get_node(^"PlayerStagger") as PlayerStagger).start(_hits[0].z, -way)
+		_hits.remove_at(0)
 
 	_stamp.text = "%.2f %s" % [maxf(_seconds, 0.0), _blow_name()]
 

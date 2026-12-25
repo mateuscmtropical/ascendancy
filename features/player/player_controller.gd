@@ -305,7 +305,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_apply_stance(stance)
 	if _fighter.is_plunging():
 		PlungeLegs.hold(self, _model, _fighter)
-	_feet.follow(stance, _fighter, _model, _sway, velocity)
+	_feet.follow(stance, _fighter, _model, _sway, velocity, delta)
 	_feet.turn_stride(stance, _model, velocity, not lock_facing.is_zero_approx())
 	_feet.pace_stride(stance, _model, velocity, _footsteps)
 	_sway.follow(

@@ -1,12 +1,10 @@
 extends GutTest
 ## The great square of Glasshaven (world/wilds_haven_square.gd): the fair, the grove and the ring of
-## the fountain leave the two avenues and the doors of the cathedral open, nothing stands on
+## the fountain leave the two avenues and the doors of the Great Cone open, nothing stands on
 ## anything, and its people have free ground and come and go by quarters.
 
 const BODY: float = 0.35
 const AVENUE: float = 7.0
-## Half of the cathedral and of the manor (WildsPlaceTown._fill_square), east and south.
-const CATHEDRAL: Rect2 = Rect2(-15.0, -44.0, 30.0, 51.0)
 
 var _place: WildsPlace
 var _plan: WildsHavenPlan
@@ -43,7 +41,7 @@ func test_the_square_has_a_fair_and_leaves_the_avenues_open() -> void:
 		var spot: Vector2 = things[index]
 
 		assert_gt(absf(spot.y), AVENUE, "on the east-west avenue: %s" % spot)
-		assert_false(CATHEDRAL.has_point(spot), "in the cathedral: %s" % spot)
+		assert_false(GlassworksSite.is_built(spot, 0.5), "in a building: %s" % spot)
 		assert_gt(_plan.house_distance(spot + _plan.square.middle), 1.5, "a house at %s" % spot)
 
 		for other in range(index + 1, things.size()):

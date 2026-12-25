@@ -37,8 +37,8 @@ uniform sampler2D clouds_deep : hint_default_transparent, repeat_disable, filter
 uniform vec3 zenith_day_color : source_color = vec3(0.07, 0.29, 0.65);
 uniform vec3 middle_day_color : source_color = vec3(0.2, 0.49, 0.81);
 uniform vec3 horizon_day_color : source_color = vec3(0.62, 0.85, 0.97);
-uniform vec3 zenith_golden_color : source_color = vec3(0.36, 0.38, 0.64);
-uniform vec3 middle_golden_color : source_color = vec3(0.68, 0.5, 0.62);
+uniform vec3 zenith_golden_color : source_color = vec3(0.42, 0.28, 0.42);
+uniform vec3 middle_golden_color : source_color = vec3(0.67, 0.42, 0.48);
 uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.76, 0.52);
 uniform vec3 zenith_night_color : source_color = vec3(0.035, 0.06, 0.17);
 uniform vec3 horizon_night_color : source_color = vec3(0.09, 0.16, 0.32);
@@ -48,8 +48,10 @@ uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
 uniform vec3 cloud_lit_color : source_color = vec3(1.0, 0.985, 0.95);
 uniform vec3 cloud_shade_color : source_color = vec3(0.6, 0.73, 0.94);
-uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.75, 0.29);
-uniform vec3 cloud_golden_shade_color : source_color = vec3(0.6, 0.45, 0.58);
+uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.84, 0.36);
+// Entre a crista e a barriga a nuvem passa pelo pêssego.
+uniform vec3 cloud_golden_middle_color : source_color = vec3(0.96, 0.66, 0.48);
+uniform vec3 cloud_golden_shade_color : source_color = vec3(0.52, 0.37, 0.45);
 // De quanta luz vinda de cima começa e termina a passagem do lilás ao amarelo.
 uniform vec2 golden_crest = vec2(0.2, 0.75);
 uniform vec3 cloud_sunset_lit_color : source_color = vec3(1.0, 0.62, 0.42);
@@ -190,7 +192,7 @@ vec3 sky_gradient(vec3 direction, float sun_height) {
 	float sunset_band = pow(1.0 - height, 6.5);
 	float sunset_glow = twilight_amount * sunset_band * (0.25 + 0.75 * toward_sun * toward_sun);
 	// Do lado do sol o dourado sobe mais; do lado oposto fica o azul com um véu rosa.
-	vec3 color = mix(night, mix(day, gold, golden * mix(0.62, 1.0, toward_sun)), day_amount);
+	vec3 color = mix(night, mix(day, gold, golden * mix(0.8, 1.0, toward_sun)), day_amount);
 
 	color = mix(color, sun_horizon_glow_color, clamp(sun_horizon * mix(0.3, 0.6, golden), 0.0, 0.6));
 	color = mix(color, sunset_color * mix(0.45, 1.0, day_amount), clamp(sunset_glow, 0.0, 1.0));
@@ -425,6 +427,9 @@ vec4 painted_cloud(vec3 direction, vec4 place, vec2 texel_step, vec3 lit_color, 
 
 	vec3 color = mix(shade_color * (0.72 + 0.36 * deep.b), lit_color, clamp(light, 0.0, 1.0));
 
+	float fold = clamp(1.0 - abs(light * 2.0 - 0.9), 0.0, 1.0);
+
+	color = mix(color, cloud_golden_middle_color, fold * 0.75 * golden_share() * day_amount);
 	color += lit_color * max(light - 1.0, 0.0) * 0.6;
 
 	return vec4(color, deep.a);

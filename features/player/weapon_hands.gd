@@ -282,13 +282,7 @@ func _process(delta: float) -> void:
 
 ## O rastro sai da lâmina que bate: a da direita, a da esquerda ou as duas.
 func _show_ribbons() -> void:
-	var blades: Array = UnarmedFighter.BLADES_BY_ATTACK.get(_fighter.current_attack(), [])
-	var is_cutting: bool = _is_armed and BladeTrail.is_cutting(_fighter)
-
-	_carried.cut(
-		is_cutting and blades.has(ItemCatalog.Slot.MAIN_HAND),
-		is_cutting and blades.has(ItemCatalog.Slot.OFF_HAND)
-	)
+	_carried.cut(_fighter, _is_armed and BladeTrail.is_cutting(_fighter))
 
 
 ## A mão chegou no cabo: a arma muda de lugar.

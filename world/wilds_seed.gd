@@ -44,7 +44,8 @@ enum Layer {
 ## 26: degraus baixos de pedra no campo aberto (25/12).
 ## 27: a estufa e a praça de Glasshaven, com as ruas em volta delas (25/12).
 ## 28: a roça em volta das cidades, das vilas e dos postos, com sebes e pomares (25/12).
-const GENERATOR_VERSION: int = 28
+## 29: as casas de cone, a Casa da Água de Eastwater e a praça do cone de Glasshaven (25/12).
+const GENERATOR_VERSION: int = 29
 ## Camadas de sorteio por espécie somam o índice dela a partir daqui.
 const KIND_LAYER_STEP: int = 100
 const MASK_32_BITS: int = 0xFFFFFFFF

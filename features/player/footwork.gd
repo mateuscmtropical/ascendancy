@@ -39,7 +39,7 @@ const FAST_SPEED: float = 5.0
 ## The foot lands ahead of the stance by what the body covers in this long, no further than
 ## MAX_LEAD (m).
 ## A step lands no further than this share of the leg ahead of the hip.
-const LANDING_SHARE: float = 0.76
+const LANDING_SHARE: float = 0.55
 const LEAD_SECONDS: float = 0.09
 const MAX_LEAD: float = 0.42
 ## How high the foot goes over the ground: at least, and per metre of the step.
@@ -76,6 +76,9 @@ var haste: float = 1.0
 var lift: float = 1.0
 ## The hips that walk with these feet.
 var stride: StrideTurn
+var breath: BattleBreath
+var strike: StrikeShape
+var hit: HitBend
 
 var _is_held: bool = false
 var _weight: float = 0.0
@@ -153,6 +156,11 @@ func stand_again() -> void:
 
 func is_held() -> bool:
 	return _is_held
+
+
+## This leg against the hero's, in the skeleton's own measure.
+func own_size() -> float:
+	return _own_size
 
 
 func is_stepping(side: int) -> bool:

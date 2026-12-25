@@ -6,10 +6,13 @@ extends RefCounted
 
 const NOON_SUN_COLOR: Color = Color(1.0, 0.902, 0.769)
 const LOW_SUN_COLOR: Color = Color(1.0, 0.6, 0.36)
-const GOLDEN_SUN_COLOR: Color = Color(1.0, 0.76, 0.46)
+const GOLDEN_SUN_COLOR: Color = Color(1.0, 0.84, 0.58)
 ## Altura do sol (seno) em que a hora dourada começa e em que é inteira.
 const GOLDEN_SUN_HEIGHT: Vector2 = Vector2(0.44, 0.16)
-const GOLDEN_AMBIENT: Color = Color(0.58, 0.53, 0.92)
+const GOLDEN_AMBIENT: Color = Color(0.58, 0.62, 0.9)
+## Na hora dourada o céu é rosa e, sozinho, deixava marrom a relva na sombra: quanto da luz
+## ambiente ainda vem dele. O resto é GOLDEN_AMBIENT, a sombra azul.
+const GOLDEN_SKY_CONTRIBUTION: float = 0.5
 const GOLDEN_FOG: Color = Color(0.62, 0.5, 0.64)
 ## Na hora dourada o ar é mais limpo: as serras viram silhueta em vez de sumirem no véu.
 const GOLDEN_AIR: float = 0.5
@@ -46,6 +49,10 @@ static func ambient_tint(sun_height: float, day_amount: float, twilight_amount: 
 	return ambient.lerp(GOLDEN_AMBIENT, golden_amount_for(sun_height)).lerp(
 		TWILIGHT_AMBIENT, _low_sun(sun_height, twilight_amount) * 0.45
 	)
+
+
+static func sky_share(sun_height: float, usual: float) -> float:
+	return lerpf(usual, GOLDEN_SKY_CONTRIBUTION, golden_amount_for(sun_height))
 
 
 static func air_share(sun_height: float, day_amount: float) -> float:

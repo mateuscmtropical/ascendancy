@@ -98,8 +98,8 @@ uniform vec3 alpine_tint = vec3(0.78, 0.88, 0.86);
 uniform float alpine_from = 70.0;
 uniform float alpine_to = 170.0;
 // Altura (m) em que o alto dos picos começa a clarear e fica cheio.
-uniform float peak_height_from = 150.0;
-uniform float peak_height_full = 190.0;
+uniform float peak_height_from = 215.0;
+uniform float peak_height_full = 300.0;
 // Ravinas: repetições por metro na horizontal e na vertical (alongadas encosta abaixo).
 uniform float ravine_across = 0.018;
 uniform float ravine_along = 0.005;
@@ -283,13 +283,16 @@ vec3 apply_mountain_detail(
 	float rock_face = smoothstep(-edge_width, edge_width, rock_edge) * smoothstep(0.0, 0.15, steep);
 	float below_peaks = 1.0 - smoothstep(peak_height_from - 40.0, peak_height_from, point.y);
 	float canopy = smoothstep(0.55, 0.75, canopy_noise) * (1.0 - rock_face);
-	float peak = smoothstep(peak_height_from, peak_height_full, point.y + (crag - 0.5) * 30.0);
+	// Só nos cumes altos e em borda larga e torta: a 150 m a troca riscava em nível a serra do lago inteira.
+	float peak = smoothstep(
+		peak_height_from, peak_height_full, point.y + (crag - 0.5) * 30.0 + (canopy_noise - 0.5) * 110.0
+	);
 	vec3 detailed = ground;
 
 	detailed = mix(detailed, canopy_color * (0.8 + 0.4 * crag), canopy * below_peaks * 0.4);
 	detailed = mix(detailed, cliff, rock_face);
 	lean *= mix(1.0, rock_face, share);
-	detailed = mix(detailed, peak_color * (0.86 + 0.14 * ravine), peak * (1.0 - steep * 0.45));
+	detailed = mix(detailed, peak_color * (0.86 + 0.14 * ravine), peak * (1.0 - steep * 0.85));
 
 	return alpine_shade(mix(ground, detailed, share), point.y, camera_distance);
 }

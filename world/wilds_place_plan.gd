@@ -81,8 +81,9 @@ static func _load_part(spec: Dictionary) -> void:
 	if not textures.is_empty():
 		_load_once(textures[0])
 
-	if spec.has("far"):
-		_load_part(WildsPlaceParts.spec_of(spec["far"]))
+	for other: String in ["far", "distant"]:
+		if spec.has(other):
+			_load_part(WildsPlaceParts.spec_of(spec[other]))
 
 
 static func _load_once(path: String) -> void:
