@@ -83,7 +83,7 @@ func _place_site(species: Creature.Species, base_angle: float) -> void:
 		var spot: Vector3 = Vector3(sin(angle), 0.0, cos(angle)) * radius
 		var distance: float = (
 			_clearing.distance_to_footprint(spot.x, spot.z)
-			if _clearing
+			if _clearing != null and not _clearing.footprint_rects.is_empty()
 			else radius - TOWN_HALF_SIDE
 		)
 		var is_dry: bool = not _is_water.is_valid() or not _is_water.call(spot.x, spot.z)
