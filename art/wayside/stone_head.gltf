@@ -1,0 +1,165 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "0c76786f80e558e84ddaaa3580d09dbe"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "stone_head",
+   "mesh": 0
+  },
+  {
+   "name": "Body0-convcolonly",
+   "mesh": 1
+  }
+ ],
+ "meshes": [
+  {
+   "name": "stone_head",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Body0-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 4
+     },
+     "indices": 5
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 191,
+   "type": "VEC3",
+   "min": [
+    -0.23749999701976776,
+    0.013499000109732151,
+    -0.37462499737739563
+   ],
+   "max": [
+    0.23749999701976776,
+    0.7437450289726257,
+    0.4699249863624573
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 191,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 191,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 972,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 8,
+   "type": "VEC3",
+   "min": [
+    -0.25,
+    0.0,
+    -0.3499999940395355
+   ],
+   "max": [
+    0.25,
+    0.44999998807907104,
+    0.3499999940395355
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5123,
+   "count": 18,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 2292,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2292,
+   "byteLength": 764,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3056,
+   "byteLength": 764,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3820,
+   "byteLength": 1944,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5764,
+   "byteLength": 96,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5860,
+   "byteLength": 36,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "stone_head.bin",
+   "byteLength": 5896
+  }
+ ]
+}

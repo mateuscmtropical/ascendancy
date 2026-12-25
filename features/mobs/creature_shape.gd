@@ -20,13 +20,39 @@ const PREY_RADIUS: float = 0.4
 ## boneco e não se vê o golpe de nenhum dos dois.
 const MIN_PREY_GAP: float = 0.8
 ## O que barra o passo: o mundo (paredes, cercas, pedras) e as peças quebráveis ainda presas.
+## Desnível a partir do qual o jogador está noutro andar, se ele também for maior que a distância.
+const OUT_OF_REACH: float = 8.0
 const WALL_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Superfície mais deitada que isto (normal.y acima) é chão de subir, não parede: a altura do bicho
 ## segue o chão por Creature.ground.
 const WALKABLE_NORMAL_Y: float = 0.6
+## Cercas e muros baixos (RoadsideRun): quem caça ou foge os salta, em vez de parar atrás deles.
+const LOW_FENCE: StringName = &"low_fence"
+const VAULT_HEIGHT: float = 1.35
+const VAULT_SECONDS: Vector2 = Vector2(0.4, 0.9)
+## Do chão antes da cerca ao chão depois dela, além do corpo (m).
+const VAULT_ROOM: float = 0.9
+const _VAULT: StringName = &"vault"
+## De frente para a pedra não sobra passo de lado e o bicho parava ali para sempre. Quem tem pressa
+## escolhe um lado e o segue por este tempo; vale quando menos que HEAD_ON do passo é de lado. A
+## caminho de casa não: a do Lockjaw é dentro do baú, e ele rodeava o próprio baú sem entrar.
+const GOES_ROUND: Array[Creature.Mood] = [Creature.Mood.HUNT, Creature.Mood.FLEE]
+const ROUND_SECONDS: float = 1.1
+const HEAD_ON: float = 0.45
+const _ROUND: StringName = &"round"
 
 static var _wall_probe: PhysicsRayQueryParameters3D
 static var _point_toward_calls: int = 0
+
+
+## O bicho que veste este corpo (Creature > CreatureBody > elevação > modelo), se houver.
+static func creature_above(part: Node) -> Creature:
+	var above: Node = part.get_parent()
+
+	while above != null and not above is Creature:
+		above = above.get_parent()
+
+	return above as Creature
 
 
 ## Uma esfera de raio radius varrida de from a to encosta na cápsula do bicho? {position (na pele
@@ -77,6 +103,8 @@ static func is_within_impact_reach(creature: Creature, impact: Impact) -> bool:
 
 ## Altura de chão que o bicho ocupa neste instante (com o pulo do slime na caça).
 static func ground_y_for(creature: Creature, height: float, seconds: float) -> float:
+	height += _vault_lift(creature, seconds)
+
 	if creature.species == Creature.Species.SLIME and creature.mood() == Creature.Mood.HUNT:
 		return (
 			height
@@ -121,11 +149,24 @@ static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D)
 	return push
 
 
+## Metros até o jogador, no plano. Bem acima ou abaixo (no alto de um arco, no pé de uma torre) ele
+## não conta: o bicho o caçava andando em círculos por baixo.
+static func distance_to_prey(creature: Creature) -> float:
+	var way: Vector3 = creature.prey.global_position - creature.global_position
+	var distance: float = Vector2(way.x, way.z).length()
+
+	return INF if absf(way.y) > maxf(OUT_OF_REACH, distance) else distance
+
+
 ## A menor distância do centro do bicho ao do jogador: o corpo dele (ao comprido nos de quatro
-## patas, que ficam de frente para a presa) mais o do jogador.
+## patas, que ficam de frente para a presa) mais o do jogador, ou o do bicho que ele caça.
 static func prey_gap(creature: Creature) -> float:
 	var size: Vector2 = creature.body_size()
 	var front: float = size.y * 0.5 if creature.species in LYING_SPECIES else size.x
+	var other: Creature = creature.prey as Creature
+
+	if other != null:
+		return front + other.body_size().x
 
 	return maxf(front + PREY_RADIUS, MIN_PREY_GAP)
 
@@ -138,16 +179,83 @@ static func slide_past_walls(creature: Creature, step: Vector3) -> Vector3:
 	var normal: Vector3
 	var along: Vector3
 
-	if wall.is_empty():
+	if wall.is_empty() or _vaults(creature, wall.collider as Node):
 		return step
 
 	normal = Vector3(wall.normal.x, 0.0, wall.normal.z).normalized()
 	along = step - normal * minf(step.dot(normal), 0.0)
 
-	if along.length_squared() < 0.000001 or not _wall_ahead(creature, along).is_empty():
+	if creature.mood() in GOES_ROUND:
+		along = _way_round(creature, step, normal, along)
+
+	if along.length_squared() < 0.000001:
+		return Vector3.ZERO
+
+	if not _wall_ahead(creature, along).is_empty():
+		_turn_round(creature)
+
 		return Vector3.ZERO
 
 	return along
+
+
+## Passeando ou só alerta, não salta cerca; os outros têm aonde chegar.
+static func _is_rushing(creature: Creature) -> bool:
+	return not creature.mood() in [Creature.Mood.WANDER, Creature.Mood.NOTICE]
+
+
+## O passo rente ao obstáculo: along, o que sobra de step, ou, quase de frente, o passo inteiro para
+## o lado escolhido.
+static func _way_round(
+	creature: Creature, step: Vector3, normal: Vector3, along: Vector3
+) -> Vector3:
+	var aside: Vector3 = Vector3(-normal.z, 0.0, normal.x)
+	var lean: float = step.dot(aside) / maxf(step.length(), 0.0001)
+	var choice: Vector2 = creature.get_meta(_ROUND, Vector2(-INF, 1.0))
+
+	if creature._seconds >= choice.x:
+		if absf(lean) >= HEAD_ON:
+			return along
+
+		choice.y = (
+			signf(lean) if absf(lean) > 0.02 else float(creature.get_instance_id() % 2) * 2.0 - 1.0
+		)
+		choice.x = creature._seconds + ROUND_SECONDS
+		creature.set_meta(_ROUND, choice)
+
+	return aside * choice.y * step.length()
+
+
+## O lado escolhido também está fechado: tenta o outro.
+static func _turn_round(creature: Creature) -> void:
+	var choice: Vector2 = creature.get_meta(_ROUND, Vector2(-INF, 1.0))
+
+	if creature._seconds < choice.x:
+		creature.set_meta(_ROUND, Vector2(creature._seconds + ROUND_SECONDS, -choice.y))
+
+
+## Se ele salta `what`: só cerca baixa, e só na caça, na fuga ou a caminho de casa. Passeando, ele a
+## contorna. O salto dura o que ele leva para passar o corpo por cima, na velocidade dele.
+static func _vaults(creature: Creature, what: Node) -> bool:
+	var speed: float = CreatureStats.SPEED_BY_SPECIES[creature.species].y
+
+	if what == null or not what.is_in_group(LOW_FENCE) or not _is_rushing(creature):
+		return false
+
+	if _vault_lift(creature, creature._seconds) <= 0.0:
+		var room: float = 2.0 * creature.body_size().x + VAULT_ROOM
+		var lasts: float = clampf(room / maxf(speed, 0.1), VAULT_SECONDS.x, VAULT_SECONDS.y)
+
+		creature.set_meta(_VAULT, Vector2(creature._seconds, lasts))
+
+	return true
+
+
+static func _vault_lift(creature: Creature, seconds: float) -> float:
+	var vault: Vector2 = creature.get_meta(_VAULT, Vector2(-INF, 1.0))
+	var share: float = (seconds - vault.x) / vault.y
+
+	return VAULT_HEIGHT * sin(PI * share) if share >= 0.0 and share < 1.0 else 0.0
 
 
 ## A parede que o passo alcança (o raio sai do meio do corpo e vai até a frente dele mais o passo),

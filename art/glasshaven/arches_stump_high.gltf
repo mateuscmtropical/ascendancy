@@ -1,0 +1,274 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "591f8403ee3b6e7d75928ddccb446f52"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "arches_stump_high",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "arches_stump_high",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10,
+      "TEXCOORD_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_haven_leaf"
+  },
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 4752,
+   "type": "VEC3",
+   "min": [
+    -5.128918170928955,
+    -5.0,
+    -4.5240864753723145
+   ],
+   "max": [
+    4.431670665740967,
+    9.366015434265137,
+    4.591335773468018
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 4752,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 4752,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 18582,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 1772,
+   "type": "VEC3",
+   "min": [
+    -4.524013519287109,
+    -0.30192700028419495,
+    -3.7480368614196777
+   ],
+   "max": [
+    5.685295581817627,
+    6.770256042480469,
+    3.1164722442626953
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 1772,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 1772,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 2658,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 42,
+   "type": "VEC3",
+   "min": [
+    -0.09918323159217834,
+    -0.2025325745344162,
+    1.7860000133514404
+   ],
+   "max": [
+    0.1083405613899231,
+    4.992062091827393,
+    1.8402705192565918
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 42,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 42,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 42,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 180,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 57024,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 57024,
+   "byteLength": 19008,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 76032,
+   "byteLength": 19008,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 95040,
+   "byteLength": 37164,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 132204,
+   "byteLength": 21264,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 153468,
+   "byteLength": 7088,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 160556,
+   "byteLength": 7088,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 167644,
+   "byteLength": 5316,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 172960,
+   "byteLength": 504,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 173464,
+   "byteLength": 168,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 173632,
+   "byteLength": 168,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 173800,
+   "byteLength": 336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 174136,
+   "byteLength": 360,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "arches_stump_high.bin",
+   "byteLength": 174496
+  }
+ ]
+}
