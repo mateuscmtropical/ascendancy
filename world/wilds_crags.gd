@@ -68,6 +68,9 @@ func spare(places: Array[WildsPlace]) -> void:
 ## O mesmo em volta dos lugares da beira das estradas do andar 1.
 func spare_waysides() -> void:
 	for spot in WaysidePlan.spots():
+		if RoadBridges.has(spot.kind):
+			continue
+
 		var middle: Vector2i = Vector2i((spot.at / WaysidePlan.CELL).floor())
 
 		for across in range(-1, 2):

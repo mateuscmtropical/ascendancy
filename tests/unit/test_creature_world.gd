@@ -53,6 +53,28 @@ func test_a_hunting_wolf_leaps_a_low_fence_and_a_strolling_one_goes_round_it() -
 	assert_almost_eq(wolf.global_position.y, 0.0, 0.01, "and down again")
 
 
+## De frente para a pedra não sobrava passo de lado: o bicho ficava ali para sempre.
+func test_a_hunter_goes_round_the_rock_it_meets_dead_on() -> void:
+	for species: Creature.Species in [Creature.Species.WOLF, Creature.Species.BANDIT]:
+		var spot: Vector3 = Vector3(90.0 + species * 20.0, 0.0, 0.0)
+		var hunter: Creature = _spawn(species, spot)
+
+		_prey.position = spot + Vector3.BACK * 9.0
+		_rock_at(spot + Vector3.BACK * 4.0, 1.6)
+		await wait_physics_frames(2)
+		hunter.alert()
+		_step(hunter, 6.0)
+
+		assert_lt(
+			hunter.global_position.distance_to(_prey.position),
+			4.5,
+			(
+				"%s passou da pedra (o lobo rodeia antes de morder)"
+				% Creature.Species.find_key(species)
+			)
+		)
+
+
 func test_a_creature_slides_along_a_wall_it_meets_at_an_angle() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME, Vector3(70.0, 0.0, 0.0))
 	var step: Vector3
@@ -113,6 +135,18 @@ func _wall_at(spot: Vector3, size: Vector3) -> StaticBody3D:
 	wall.position = spot
 
 	return add_child_autofree(wall)
+
+
+func _rock_at(spot: Vector3, radius: float) -> void:
+	var rock: StaticBody3D = StaticBody3D.new()
+	var collision: CollisionShape3D = CollisionShape3D.new()
+	var shape: CylinderShape3D = CylinderShape3D.new()
+
+	shape.radius = radius
+	collision.shape = shape
+	rock.add_child(collision)
+	rock.position = spot
+	add_child_autofree(rock)
 
 
 func _step(creature: Creature, seconds: float) -> void:

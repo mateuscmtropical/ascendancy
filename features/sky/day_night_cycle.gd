@@ -305,7 +305,7 @@ func _light_with_sun_or_moon(
 
 	sun.light_color = sun_tint if is_sun_up else moon_tint
 	sun.light_energy = SUN_ENERGY * sun_strength if is_sun_up else MOON_ENERGY * moon_strength
-	sun.light_energy *= storm_cover
+	sun.light_energy *= storm_cover * SkyPalette.contrast(sun_direction.y).x
 	sun.visible = sun.light_energy > 0.001 and not _is_camera_sunless()
 
 	# De noite o luar vem sempre de cima o bastante para clarear o chão, mesmo com a lua baixa.
@@ -340,13 +340,15 @@ func _tint_environment(
 	var fog: Color = SkyPalette.fog_tint(sun_height, day_amount, twilight_amount)
 	var darkening: float = (1.0 - 0.6 * solar_eclipse) * (1.0 - STORM_AMBIENT_LOSS * storm_amount)
 	var storm_light: float = lerpf(0.25, 1.0, day_amount)
+	var ambient_share: float = SkyPalette.contrast(sun_height).y
 
 	if environment == null:
 		return
 
 	environment.ambient_light_color = ambient.lerp(STORM_AMBIENT * storm_light, storm_amount)
 	environment.ambient_light_energy = (
-		lerpf(NIGHT_AMBIENT_ENERGY, 1.0, day_amount) * darkening + STORM_FLASH_AMBIENT * storm_flash
+		lerpf(NIGHT_AMBIENT_ENERGY, 1.0, day_amount) * darkening * ambient_share
+		+ STORM_FLASH_AMBIENT * storm_flash
 	)
 	environment.fog_light_color = (fog * darkening).lerp(STORM_FOG * storm_light, storm_amount)
 	environment.fog_density = (
