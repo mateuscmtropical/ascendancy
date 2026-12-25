@@ -3,7 +3,7 @@
   "version": "2.0",
   "generator": "haven_mesh.py",
   "extras": {
-   "buffer_md5": "7eab438713d29e144816b13dcbbd6180"
+   "buffer_md5": "e712ea0257dbf60e7adfecd298792d33"
   }
  },
  "scene": 0,
@@ -61,14 +61,14 @@
    "count": 84,
    "type": "VEC3",
    "min": [
-    -0.5946997404098511,
-    -0.4963564872741699,
-    -0.6134975552558899
+    -0.5371481776237488,
+    -0.44672083854675293,
+    -0.5541267991065979
    ],
    "max": [
-    0.6198062896728516,
-    0.49874749779701233,
-    0.6134975552558899
+    0.5598250031471252,
+    0.44887274503707886,
+    0.5541267991065979
    ]
   },
   {
@@ -94,43 +94,43 @@
   {
    "bufferView": 4,
    "componentType": 5126,
-   "count": 440,
+   "count": 528,
    "type": "VEC3",
    "min": [
-    -1.3352073431015015,
-    -0.9665156006813049,
-    -1.2248308658599854
+    -1.3353911638259888,
+    -1.1233265399932861,
+    -1.2231804132461548
    ],
    "max": [
-    1.2200171947479248,
-    1.1785826683044434,
-    1.2359095811843872
+    1.213080883026123,
+    1.1765453815460205,
+    1.2340989112854004
    ]
   },
   {
    "bufferView": 5,
    "componentType": 5120,
-   "count": 440,
+   "count": 528,
    "type": "VEC3",
    "normalized": true
   },
   {
    "bufferView": 6,
    "componentType": 5121,
-   "count": 440,
+   "count": 528,
    "type": "VEC4",
    "normalized": true
   },
   {
    "bufferView": 7,
    "componentType": 5126,
-   "count": 440,
+   "count": 528,
    "type": "VEC2"
   },
   {
    "bufferView": 8,
    "componentType": 5123,
-   "count": 660,
+   "count": 792,
    "type": "SCALAR"
   }
  ],
@@ -163,39 +163,39 @@
   {
    "buffer": 0,
    "byteOffset": 2472,
-   "byteLength": 5280,
+   "byteLength": 6336,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 7752,
-   "byteLength": 1760,
+   "byteOffset": 8808,
+   "byteLength": 2112,
    "target": 34962,
    "byteStride": 4
   },
   {
    "buffer": 0,
-   "byteOffset": 9512,
-   "byteLength": 1760,
+   "byteOffset": 10920,
+   "byteLength": 2112,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 11272,
-   "byteLength": 3520,
+   "byteOffset": 13032,
+   "byteLength": 4224,
    "target": 34962
   },
   {
    "buffer": 0,
-   "byteOffset": 14792,
-   "byteLength": 1320,
+   "byteOffset": 17256,
+   "byteLength": 1584,
    "target": 34963
   }
  ],
  "buffers": [
   {
    "uri": "crown_clump.bin",
-   "byteLength": 16112
+   "byteLength": 18840
   }
  ]
 }
