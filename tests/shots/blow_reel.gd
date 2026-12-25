@@ -85,6 +85,8 @@ const WIDEST_VIEW: float = 62.0
 ## Of the metres between the two, in views; the furthest (m) the camera stands.
 const FRAME_SHARE: float = 0.31
 const FURTHEST_EYE: float = 5.8
+## Of the height of the foe, in views, with its weapon up.
+const HEAD_ROOM: float = 0.45
 
 var _is_free: bool = false
 var _side_yaw: float = 0.0
@@ -299,7 +301,8 @@ func _open_view(share: float) -> void:
 	var apart: float = (
 		_foe.global_position.distance_to(_player.global_position) + _foe.body_size().x
 	)
-	var wide: float = maxf(apart * FRAME_SHARE, 1.0)
+	var tall: float = _foe.body_size().y * HEAD_ROOM / _bigger
+	var wide: float = maxf(maxf(apart * FRAME_SHARE, tall), 1.0)
 	var asked: float = 2.0 * rad_to_deg(atan(tan(deg_to_rad(VIEW_OF_TWO) * 0.5) * wide * _bigger))
 
 	_camera.fov = lerpf(_camera.fov, minf(asked, WIDEST_VIEW), share)

@@ -3,6 +3,8 @@ extends RefCounted
 ## IK de dois ossos da perna, no espaço do esqueleto: BodyAccents segura os pés com o quadril que
 ## desce e Footwork os prende no mundo com o corpo que avança.
 
+const SKEW: float = 1.1
+
 
 ## O joelho dobra (ou estica) até a distância do quadril ao pé ser a de target, a coxa gira até o
 ## pé chegar lá e o pé volta à rotação de target. leg: coxa, canela e pé.
@@ -59,3 +61,15 @@ static func _knee_angle(thigh_length: float, shin_length: float, reach: float) -
 	)
 
 	return acos(clampf(cosine, -1.0, 1.0))
+
+
+## A clip that stretches the body (the slime's) this much more one way than another has the feet:
+## the leg cannot be bent true in a skewed skeleton.
+static func is_skewed(skeleton: Skeleton3D, feet: Array) -> bool:
+	return feet.any(
+		func(foot: StringName) -> bool:
+			var bone: int = skeleton.find_bone(foot)
+			var stretch: Vector3 = skeleton.get_bone_global_pose(bone).basis.get_scale()
+
+			return stretch[stretch.max_axis_index()] > stretch[stretch.min_axis_index()] * SKEW
+	)

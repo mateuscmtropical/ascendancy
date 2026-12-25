@@ -113,6 +113,47 @@ func test_standing_the_front_foot_lands_with_the_blade() -> void:
 		)
 
 
+func test_the_front_foot_stays_between_two_blows_on_the_spot() -> void:
+	var stance: RootedStance = RootedStance.new()
+	var planted: Array[Transform3D] = [
+		Transform3D(Basis(), Vector3.BACK * 0.8), Transform3D(Basis(), Vector3.FORWARD * 0.2)
+	]
+	var back: Transform3D = Transform3D(Basis(), Vector3.BACK * 0.4)
+	var ahead: Transform3D = Transform3D(Basis(), Vector3.BACK * 1.2)
+
+	assert_eq(
+		stance.patience(planted, back, 0, Vector3.BACK), Footwork.STEP_ERROR, "travelling, it steps"
+	)
+
+	stance.is_on = true
+
+	assert_gt(stance.patience(planted, back, 0, Vector3.BACK), 0.4, "asked back, it waits")
+	assert_eq(
+		stance.patience(planted, ahead, 0, Vector3.BACK),
+		Footwork.STEP_ERROR,
+		"asked ahead, it lunges"
+	)
+	assert_eq(
+		stance.patience(planted, back, 1, Vector3.BACK), Footwork.STEP_ERROR, "the back one gathers"
+	)
+
+
+func test_the_hips_go_with_the_foot_that_stayed() -> void:
+	var player: PlayerController = _spawn_player()
+	var skeleton: Skeleton3D = (player.get_node("CharacterModel") as CharacterModel).skeleton()
+	var hips: int = skeleton.find_bone(&"pelvis")
+	var stance: RootedStance = RootedStance.new()
+	var before: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin
+	var gone: Vector3
+
+	stance.is_on = true
+	stance.carry_hips(skeleton, hips, Vector3.BACK * 0.4, 1.0, 1.0)
+	gone = skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin - before
+
+	assert_almost_eq(gone.z, 0.4 * RootedStance.CARRY_SHARE, 0.01)
+	assert_almost_eq(gone.y, 0.0, 0.01)
+
+
 func test_turning_back_he_brakes_before_he_turns() -> void:
 	assert_true(HeroFeet.brakes_to_turn(RUN, -RUN))
 	assert_false(HeroFeet.brakes_to_turn(RUN, RUN))

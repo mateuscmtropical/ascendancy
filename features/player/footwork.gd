@@ -57,9 +57,6 @@ const REACH_SHARE: float = 0.985
 const MAX_SINK: float = 0.2
 const HEEL_REACH: float = 0.05
 const SINK_FOLLOW: float = 30.0
-## A clip that stretches the body (the slime's) this much more one way than another has the feet:
-## the leg cannot be bent true in a skewed skeleton.
-const SKEW: float = 1.1
 const FADE_SECONDS: float = 0.1
 ## An asked arrival takes at least this (s); a foot already this near (m) stays.
 const MIN_ARRIVAL: float = 0.05
@@ -80,6 +77,8 @@ var lift: float = 1.0
 ## Blows on the move keep the rhythm of a run (the hero's): the foot furthest behind goes first, and
 ## one out of reach waits until the other is OVERLAP_SHARE into its step, HURRY times as fast.
 var strides: bool = false
+## Between two blows on the spot the feet keep their ground (HeroFeet).
+var rooted: RootedStance = RootedStance.new()
 ## The hips that walk with these feet.
 var stride: StrideTurn
 var breath: BattleBreath
@@ -187,8 +186,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var to_world: Transform3D = skeleton.global_transform
 	var wanted: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
-	var is_skewed: bool = _is_skewed(skeleton)
+	var is_skewed: bool = LegReach.is_skewed(skeleton, [_legs[0][2], _legs[1][2]])
 	var left_behind: Array[bool]
+	var away: Vector3 = Vector3.ZERO
 
 	_measure()
 
@@ -221,6 +221,9 @@ func _process_modification_with_delta(delta: float) -> void:
 		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), seconds)
 
 	for side in 2:
+		if _planted[side].origin.distance_to(wanted[side].origin) > away.length():
+			away = _planted[side].origin - wanted[side].origin
+
 		wanted[side] = (
 			(
 				to_world.affine_inverse()
@@ -229,10 +232,11 @@ func _process_modification_with_delta(delta: float) -> void:
 			. orthonormalized()
 		)
 
+	rooted.carry_hips(skeleton, _hips, away * _weight, _own_size, delta)
 	_sink_hips(skeleton, wanted, delta)
 
 	for side in 2:
-		_reach(skeleton, side, wanted[side])
+		_reach(skeleton, side, rooted.flatten(skeleton, _legs[side], wanted[side], _up))
 
 
 func _measure() -> void:
@@ -240,17 +244,6 @@ func _measure() -> void:
 
 	_size = _own_size * to_world.get_scale().dot(Vector3.ONE) / 3.0
 	_up = (to_world.inverse() * Vector3.UP).normalized()
-
-
-func _is_skewed(skeleton: Skeleton3D) -> bool:
-	for side in 2:
-		var foot: int = skeleton.find_bone(_legs[side][2])
-		var stretch: Vector3 = skeleton.get_bone_global_pose(foot).basis.get_scale()
-
-		if stretch[stretch.max_axis_index()] > stretch[stretch.min_axis_index()] * SKEW:
-			return true
-
-	return false
 
 
 ## The clip holds that foot in the air.
@@ -366,7 +359,9 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 	for side: int in [first, 1 - first]:
 		var is_out: bool = left_behind[side] and errors[side] > NEAR_ERROR * _size
 		var is_due: bool = (
-			errors[side] > STEP_ERROR * _size or is_out or _is_turned(side, wanted[side])
+			errors[side] > rooted.patience(_planted, wanted[side], side, _ahead()) * _size
+			or is_out
+			or _is_turned(side, wanted[side])
 		)
 		var is_other_away: bool = strides and _step[1 - side] < OVERLAP_SHARE
 		var is_forced: bool = is_out and not is_other_away or errors[side] > FAR_ERROR * _size
@@ -388,6 +383,10 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 					)
 				)
 			)
+
+
+func _ahead() -> Vector3:
+	return get_skeleton().global_basis.z.normalized()
 
 
 ## Who goes on one foot: the one already in the air, or the one whose turn it is.
@@ -462,6 +461,9 @@ func _shown(side: int, wanted: Transform3D) -> Transform3D:
 		sin(PI * _step[side]) * lift * (STEP_LIFT * _size + LIFT_PER_METRE * way.length())
 	)
 	var turn: float = 0.0 if is_spinning else angle_difference(_yaw(wanted), _yaw(shown))
+
+	if rooted.is_on and way.dot(shown.origin - _planted[1 - side].origin) < 0.0:
+		arc *= RootedStance.LOW_ARC
 
 	shown.basis = Basis(Vector3.UP, turn) * wanted.basis.orthonormalized()
 	shown.origin.y = wanted.origin.y + (arc if is_stepping(side) else 0.0)
