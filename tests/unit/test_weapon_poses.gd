@@ -38,6 +38,14 @@ const FREE_CUTS: Dictionary[UnarmedFighter.Move, StringName] = {
 	UnarmedFighter.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Free",
 	UnarmedFighter.Move.SLASH_ROLL: &"melee/Roll_Slash_Free",
 	UnarmedFighter.Move.THRUST_RUNNING: &"melee/Thrust_Long_Free",
+	UnarmedFighter.Move.BACKHAND_FALL: &"links/Backhand_Fall_Free",
+	UnarmedFighter.Move.LOW_SWEEP: &"links/Low_Sweep_Free",
+	UnarmedFighter.Move.TURNING_CUT: &"links/Turning_Cut_Free",
+	UnarmedFighter.Move.DRIVING_THRUST: &"links/Driving_Thrust_Free",
+	UnarmedFighter.Move.SNAP_DOWN: &"links/Snap_Down_Free",
+	UnarmedFighter.Move.SNAP_UP: &"links/Snap_Up_Free",
+	UnarmedFighter.Move.ROUND_CUT: &"links/Round_Cut_Free",
+	UnarmedFighter.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Free",
 }
 
 

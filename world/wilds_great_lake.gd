@@ -12,6 +12,9 @@ const RADIUS: float = 760.0
 const ISLAND_RADIUS: float = 130.0
 const ISLAND_HEIGHT: float = 4.0
 const DEPTH: float = 6.0
+## Rampa da ilha para dentro da água, em metros de descida por metro andado: funda logo, sem degrau.
+const ISLAND_SLOPE: float = 0.3
+const ISLAND_SKIRT: float = 25.0
 ## Rampa da praia: metros de altura por metro andado para fora da água.
 const SHORE_SLOPE: float = 0.08
 ## Da margem até isto para fora o chão cortado volta aos poucos ao natural (sem degrau no fim).
@@ -20,6 +23,17 @@ const RIM_SAMPLES: int = 64
 const WATER_BELOW_RIM: float = 0.6
 ## Lados do círculo da superfície.
 const SURFACE_SIDES: int = 96
+
+## Sem árvore nem pedra: do ponto x, y ao z, w, a tantos metros. O caminho da parada ao trapiche, o
+## pé dos trapiches, o vão em que o cesto do elo passa baixo e o pé da escada dele (DrownedLink).
+const KEPT: Array[Vector4] = [
+	Vector4(176.0, 3206.0, 176.0, 3322.0),
+	Vector4(176.0, 3978.0, 176.0, 3992.0),
+	Vector4(208.0, 4060.0, 186.0, 3981.0),
+	Vector4(246.0, 4112.0, 246.0, 4112.5),
+	Vector4(215.0, 4125.0, 212.0, 4127.0),
+]
+const KEPT_REACH: Array[float] = [2.6, 5.0, 4.0, 10.5, 6.5]
 
 var water: float = 0.0
 
@@ -51,7 +65,13 @@ func carve(point: Vector2, ground: float) -> float:
 	if distance < ISLAND_RADIUS:
 		return island
 
+	shore = maxf(shore, water - (distance - ISLAND_RADIUS) * ISLAND_SLOPE)
+
 	return lerpf(minf(ground, shore), ground, smoothstep(RADIUS, RADIUS + SHORE_REACH, distance))
+
+
+func is_by_the_island(point: Vector2) -> bool:
+	return point.distance_to(CENTER) < ISLAND_RADIUS + ISLAND_SKIRT
 
 
 ## Nível da água no ponto, ou WildsRivers.NO_WATER fora do círculo.
@@ -59,8 +79,43 @@ func water_level(point: Vector2) -> float:
 	return water if point.distance_to(CENTER) < RADIUS else WildsRivers.NO_WATER
 
 
+static func is_kept(x: float, z: float, margin: float) -> bool:
+	var spot: Vector2 = Vector2(x, z)
+
+	for index in KEPT.size():
+		var line: Vector4 = KEPT[index]
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(
+			spot, Vector2(line.x, line.y), Vector2(line.z, line.w)
+		)
+
+		if near.distance_to(spot) < KEPT_REACH[index] + margin:
+			return true
+
+	return false
+
+
 ## Triângulos (pontos de três em três, no mundo) da superfície que caem dentro de area.
 func surface_in(area: Rect2) -> PackedVector2Array:
+	var dry: Rect2 = BossGround.dry_in(area)
+	var triangles: PackedVector2Array = PackedVector2Array()
+
+	if not dry.has_area():
+		return _surface_of(area)
+
+	# Em volta do buraco: a faixa do norte, a do sul e as duas dos lados.
+	for part: Rect2 in [
+		Rect2(area.position, Vector2(area.size.x, dry.position.y - area.position.y)),
+		Rect2(area.position.x, dry.end.y, area.size.x, area.end.y - dry.end.y),
+		Rect2(area.position.x, dry.position.y, dry.position.x - area.position.x, dry.size.y),
+		Rect2(dry.end.x, dry.position.y, area.end.x - dry.end.x, dry.size.y),
+	]:
+		if part.has_area():
+			triangles.append_array(_surface_of(part))
+
+	return triangles
+
+
+func _surface_of(area: Rect2) -> PackedVector2Array:
 	var nearest: Vector2 = CENTER.clamp(area.position, area.end)
 	var circle: PackedVector2Array = PackedVector2Array()
 	var square: PackedVector2Array = PackedVector2Array(

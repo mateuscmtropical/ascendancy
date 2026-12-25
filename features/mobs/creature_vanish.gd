@@ -67,6 +67,8 @@ static var _warm_materials: Array[BaseMaterial3D] = []
 var is_silent: bool = false
 ## Set before play: the fire variant (charred body, red embers).
 var is_burned: bool = false
+## A cor em que acende o corpo pintado por vértice.
+var painted_glow: Color = Color.WHITE
 
 var _materials: Array[BaseMaterial3D] = []
 var _base_colors: Array[Color] = []
@@ -184,6 +186,10 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 		var source: BaseMaterial3D = instance.get_active_material(surface) as BaseMaterial3D
 		var copy: BaseMaterial3D
 
+		# A geleia do slime é um shader: quem se desfaz é a pele que veio no modelo.
+		if source == null:
+			source = instance.mesh.surface_get_material(surface) as BaseMaterial3D
+
 		if source == null:
 			continue
 
@@ -195,7 +201,10 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 		if is_burned:
 			copy.emission = BURN_GLOW_COLOR
 		else:
-			copy.emission = Color(copy.albedo_color, 1.0)
+			# Pintado por vértice, o branco do material não é a cor dele: acendia uma nuvem branca.
+			copy.emission = (
+				painted_glow if copy.vertex_color_use_as_albedo else Color(copy.albedo_color, 1.0)
+			)
 			copy.emission_texture = copy.albedo_texture
 		copy.emission_energy_multiplier = 0.0
 		instance.set_surface_override_material(surface, copy)

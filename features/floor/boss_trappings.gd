@@ -16,6 +16,11 @@ const SHIELD_WAY: Vector3 = Vector3(0.411, 0.0, 0.911)
 const SHIELD_SIZE: Vector2 = Vector2(0.29, 0.085)
 ## Acende assim na segunda fase.
 const KINDLED_GLOW: float = 5.0
+## Uma luz pálida (o gelo do lobo, saturação abaixo de PALE) sobe para uma cor viva e a peça
+## escurece: só mais forte, ela virava um recorte branco, sem face nenhuma.
+const PALE: float = 0.5
+const KINDLED_SATURATION: float = 0.72
+const KINDLED_SHADE: float = 0.55
 
 
 ## Veste model e devolve as peças.
@@ -68,6 +73,11 @@ static func _kindle_piece(piece: MeshInstance3D) -> void:
 		if material != null and material.emission_enabled:
 			material = material.duplicate()
 			material.emission_energy_multiplier *= KINDLED_GLOW
+
+			if material.emission.s < PALE:
+				material.emission.s = KINDLED_SATURATION
+				material.albedo_color = material.albedo_color.darkened(1.0 - KINDLED_SHADE)
+
 			piece.set_surface_override_material(surface, material)
 
 

@@ -1,0 +1,17 @@
+[gd_resource type="ORMMaterial3D" load_steps=4 format=3]
+
+[ext_resource type="Texture2D" path="res://art/westfold/T_westfold_sack_BaseColor.png" id="0"]
+[ext_resource type="Texture2D" path="res://art/westfold/T_westfold_sack_Normal.png" id="1"]
+[ext_resource type="Texture2D" path="res://art/westfold/T_westfold_sack_ORM.png" id="2"]
+
+[resource]
+resource_name = "M_westfold_sack"
+vertex_color_use_as_albedo = true
+albedo_texture = ExtResource("0")
+orm_texture = ExtResource("2")
+normal_enabled = true
+normal_scale = 0.7
+normal_texture = ExtResource("1")
+uv1_scale = Vector3(2.0, 2.0, 2.0)
+uv1_triplanar = true
+cull_mode = 2

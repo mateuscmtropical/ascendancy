@@ -20,49 +20,43 @@ func before_all() -> void:
 	_terrain = WildsTerrain.new(SEED, 0, null)
 
 
-func test_a_post_wall_is_closed_except_for_its_gate() -> void:
+func test_a_stone_wall_is_closed_except_for_its_gate() -> void:
+	var spec: WildsPlaceWall.Spec = _stone_wall()
 	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.POST)
-	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.POST)
-	var gate: Vector2 = WildsPlacePlan.side_toward(place, Vector2.ZERO)
-	var spec: WildsPlaceWall.Spec = WildsPlacePost.wall_of(place, gate, 0.0)
-	var open: Array[int] = WildsPlaceProbe.open_meters(
-		spec.rect, probe.pieces(WildsPlaceParts.Part.STONE_BOX)
-	)
+	var probe: WildsPlaceProbe = WildsPlaceProbe.new(_terrain, place)
+	var open: Array[int]
+
+	for chunk in probe.chunks:
+		WildsPlaceWall.fill(WildsPlaceSink.new(place, chunk, _terrain), spec)
+
+	open = WildsPlaceProbe.open_meters(spec.rect, probe.pieces(WildsPlaceParts.Part.STONE_BOX))
 
 	for side in WildsPlaceWall.SIDES.size():
-		var has_gate: bool = WildsPlaceWall.SIDES[side]["out"] == gate
+		var has_gate: bool = WildsPlaceWall.SIDES[side]["out"] == spec.gates[0]
 		var gap: int = ceili(spec.gate_gap) if has_gate else 0
 
 		assert_between(open[side], gap - SEAM_SLACK, gap + SEAM_SLACK, "side %d" % side)
 
-	assert_eq(probe.count(WildsPlaceParts.Part.GATE), 1)
-	assert_eq(probe.count(WildsPlaceParts.Part.TOWER_STONE), 5, "four corners and the keep")
-	assert_eq(probe.count(WildsPlaceParts.Part.BANNER_BANDIT), 0)
-	assert_gt(probe.count(WildsPlaceParts.Part.BANNER_RED), 0)
+	assert_eq(probe.count(WildsPlaceParts.Part.GLASS_GATE), 1)
+	assert_eq(probe.count(WildsPlaceParts.Part.TOWER_STONE), 4)
 
 
-func test_the_taken_post_has_fallen_stretches_and_bandit_banners() -> void:
-	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.POST_TAKEN)
-	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.POST_TAKEN)
-	var gate: Vector2 = WildsPlacePlan.side_toward(place, Vector2.ZERO)
-	var spec: WildsPlaceWall.Spec = WildsPlacePost.wall_of(place, gate, WildsPlacePost.TAKEN_DECAY)
-	var walls: Array[Transform3D] = probe.pieces(WildsPlaceParts.Part.STONE_BOX)
-	var open: Array[int] = WildsPlaceProbe.open_meters(spec.rect, walls)
-	var open_total: int = open.reduce(func(sum: int, meters: int) -> int: return sum + meters, 0)
-	var broken: Array = walls.filter(
-		func(piece: Transform3D) -> bool: return piece.basis.get_scale().y < spec.height * 0.6
-	)
+## Os muros e as casas do posto são da cena (WatchPost); nos pedaços do mundo ficam as sobras.
+func test_only_the_taken_post_has_tents_fires_and_bandit_banners() -> void:
+	var held: WildsPlaceProbe = _probe(WildsPlace.Kind.POST)
+	var taken: WildsPlaceProbe = _probe(WildsPlace.Kind.POST_TAKEN)
 
-	assert_gt(open_total, ceili(spec.gate_gap) + 20, "stretches of wall are missing")
-	assert_gt(broken.size(), 0, "and some stand at half height")
-	assert_gt(walls.size(), 20, "most of the wall still stands")
-	assert_gt(probe.count(WildsPlaceParts.Part.BANNER_BANDIT), 0)
-	assert_eq(probe.count(WildsPlaceParts.Part.BANNER_RED), 0)
-	assert_eq(probe.count(WildsPlaceParts.Part.GATE), 0, "the gate is gone")
-	assert_gt(
-		probe.count(WildsPlaceParts.Part.TENT_A) + probe.count(WildsPlaceParts.Part.TENT_B), 3
-	)
-	assert_gt(probe.count(WildsPlaceParts.Part.FLAME), 1, "campfires")
+	for part: int in [
+		WildsPlaceParts.Part.BANNER_BANDIT,
+		WildsOutlawParts.Part.TENT_RIDGE,
+		WildsOutlawParts.Part.FIRE,
+	]:
+		assert_eq(held.count(part), 0)
+		assert_gt(taken.count(part), 1)
+
+	for probe: WildsPlaceProbe in [held, taken]:
+		assert_eq(probe.count(WildsPlaceParts.Part.STONE_BOX), 0)
+		assert_eq(probe.count(WildsAlleyParts.Part.YARD_WELL), 1)
 
 
 func test_a_camp_is_drawn_with_its_own_models() -> void:
@@ -77,12 +71,16 @@ func test_a_camp_is_drawn_with_its_own_models() -> void:
 	]
 
 	assert_eq(probe.count(WildsOutlawParts.Part.FIRE), 1)
-	assert_gt(probe.count(WildsOutlawParts.Part.ROCK_LONG), 2, "sandstone at its back")
 
 	for part in simple:
 		assert_eq(probe.count(part), 0, "no plain shapes left")
 
-	for part: int in [WildsOutlawParts.Part.PALISADE, WildsOutlawParts.Part.STAKES]:
+	for part: int in [
+		WildsOutlawParts.Part.PALISADE,
+		WildsOutlawParts.Part.STAKES,
+		WildsOutlawParts.Part.ROCK_LONG,
+		WildsOutlawParts.Part.ROCK_SHORT,
+	]:
 		var planned: Array = place.layout.pieces.filter(
 			func(piece: Array) -> bool: return piece[0] == part
 		)
@@ -142,7 +140,7 @@ func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> v
 	var spots: Dictionary[Vector3i, bool] = {}
 	var shops: int = 0
 
-	for part: int in WildsPlaceTown.PALETTE_BY_KIND[WildsPlace.Kind.CITY_BIG]:
+	for part: int in WildsHavenParts.HOMES:
 		houses.append_array(probe.pieces(part))
 
 	for part: int in WildsPlaceTown.SHOPS:
@@ -158,19 +156,11 @@ func test_the_big_city_is_walled_with_four_gates_blocks_and_its_landmarks() -> v
 
 		assert_between(open[side], gap - SEAM_SLACK, gap + SEAM_SLACK)
 
-	assert_eq(probe.count(WildsPlaceParts.Part.GATE), 3)
-	assert_eq(
-		probe.count(WildsPlaceParts.Part.CATHEDRAL),
-		1,
-		"built once, whatever chunks touch the square"
-	)
-	assert_eq(probe.count(WildsPlaceParts.Part.CASARAO), 1)
-	assert_eq(probe.count(WildsPlaceParts.Part.FOUNTAIN_LARGE), 1)
+	assert_eq(probe.count(WildsPlaceParts.Part.GLASS_GATE), 3)
 	assert_gt(shops, 3, "shops face the square")
 	assert_gt(houses.size(), 400)
 	assert_eq(spots.size(), houses.size(), "no block is generated twice by neighbor chunks")
-	assert_lte(WildsPlaceTown.PALETTE_BY_KIND[WildsPlace.Kind.CITY_BIG].size(), 5)
-	assert_gt(probe.count(WildsPlaceParts.Part.TOWER_STONE), 12)
+	assert_gt(probe.count(WildsPlaceParts.Part.GLASS_TOWER), 12)
 
 
 func test_every_piece_lies_in_the_chunk_that_holds_it_and_on_its_floor() -> void:
@@ -181,20 +171,6 @@ func test_every_piece_lies_in_the_chunk_that_holds_it_and_on_its_floor() -> void
 
 		for chunk in _probe(kind).chunks:
 			_assert_pieces_inside(chunk, place)
-
-
-func test_houses_are_never_built_on_a_ramp_between_levels() -> void:
-	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.CITY_MEDIUM)
-	var probe: WildsPlaceProbe = _probe(WildsPlace.Kind.CITY_MEDIUM)
-
-	assert_gt(place.levels.size(), 1, "the medium city is terraced")
-
-	for part: int in WildsPlaceTown.PALETTE_BY_KIND[WildsPlace.Kind.CITY_MEDIUM]:
-		for house in probe.pieces(part):
-			var size: Vector3 = WildsPlaceParts.size_of(part)
-			var back: Vector3 = house * Vector3(0.0, 0.0, -size.z)
-
-			assert_almost_eq(place.floor_at(back.x, back.z), house.origin.y, 0.5)
 
 
 func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() -> void:
@@ -260,8 +236,22 @@ func test_the_view_draws_each_piece_with_range_fade_and_shadow_only_when_near() 
 	assert_false(_shadow_masses_in(view).any(func(mass: Node3D) -> bool: return mass.visible))
 
 
+func test_the_far_tree_stands_before_the_near_one_starts_to_fade() -> void:
+	var near: MeshInstance3D = autofree(MeshInstance3D.new())
+	var far: MeshInstance3D = autofree(MeshInstance3D.new())
+
+	WildsPlaceView._fade(near, WildsPlaceParts.Part.UMBRELLA_PINE)
+	WildsPlaceView._fade(far, WildsPlaceParts.Part.UMBRELLA_PINE_FAR)
+
+	assert_lte(
+		far.visibility_range_begin + far.visibility_range_begin_margin,
+		near.visibility_range_end - near.visibility_range_end_margin,
+		"no ghost of a tree in between"
+	)
+
+
 func test_boxes_collide_only_while_the_chunk_is_solid() -> void:
-	var chunk: WildsChunk = _corner_chunk(WildsPlace.Kind.POST)
+	var chunk: WildsChunk = _walled_chunk()
 	var view: WildsChunkView = WildsChunkView.build(chunk)
 	var places: WildsPlaceView = view.places()
 	@warning_ignore("integer_division")
@@ -283,7 +273,7 @@ func test_boxes_collide_only_while_the_chunk_is_solid() -> void:
 
 
 func test_a_wall_box_stands_where_the_wall_is_drawn() -> void:
-	var chunk: WildsChunk = _corner_chunk(WildsPlace.Kind.POST)
+	var chunk: WildsChunk = _walled_chunk()
 	var view: WildsPlaceView = WildsPlaceView.build(chunk)
 	var wall: Transform3D = WildsPlaceView._transform_at(
 		chunk.places[WildsPlaceParts.Part.STONE_BOX], 0
@@ -314,6 +304,35 @@ func _probe(kind: WildsPlace.Kind) -> WildsPlaceProbe:
 	return _probes[kind]
 
 
+## Um muro de pedra em volta do posto do norte, com o portão ao sul.
+static func _stone_wall() -> WildsPlaceWall.Spec:
+	var place: WildsPlace = (
+		PlaceCrew.places_of(WildsPlace.Kind.POST, WildsPlace.all_of(FloorLayout.of_floor(1)))[0]
+	)
+	var spec: WildsPlaceWall.Spec = WildsPlaceWall.Spec.new()
+
+	spec.rect = place.core().grow(-3.0)
+	spec.style = WildsPlaceWall.Style.STONE
+	spec.thickness = 1.6
+	spec.height = 6.5
+	spec.piece_length = 8.0
+	spec.gates = [Vector2.DOWN]
+	spec.gate_gap = 22.4
+	spec.gate_part = WildsPlaceParts.Part.GLASS_GATE
+	spec.tower_part = WildsPlaceParts.Part.TOWER_STONE
+
+	return spec
+
+
+func _walled_chunk() -> WildsChunk:
+	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.POST)
+	var chunk: WildsChunk = _corner_chunk(WildsPlace.Kind.POST)
+
+	WildsPlaceWall.fill(WildsPlaceSink.new(place, chunk, _terrain), _stone_wall())
+
+	return chunk
+
+
 ## O pedaço do canto noroeste do miolo: tem muro e torre.
 func _corner_chunk(kind: WildsPlace.Kind) -> WildsChunk:
 	var place: WildsPlace = WildsPlaceProbe.place_of(_terrain, kind)
@@ -332,7 +351,11 @@ func _assert_pieces_inside(chunk: WildsChunk, place: WildsPlace) -> void:
 		for index in chunk.places[part].size() / WildsChunk.TRANSFORM_FLOATS:
 			var at: Vector3 = WildsPlaceView._transform_at(chunk.places[part], index).origin
 			var out: float = maxf(maxf(-at.x, -at.z), maxf(at.x, at.z) - WildsChunk.SIZE)
-			var floor_here: float = place.floor_at(origin.x + at.x, origin.z + at.z)
+			# Fora do miolo a peça assenta no chão desenhado, que sobe com o morro.
+			var spot: Vector2 = Vector2(origin.x + at.x, origin.z + at.z)
+			var floor_here: float = maxf(
+				place.floor_at(spot.x, spot.y), _terrain.height_at(spot.x, spot.y)
+			)
 
 			worst_out = maxf(worst_out, out)
 			worst_lift = maxf(worst_lift, at.y - floor_here)

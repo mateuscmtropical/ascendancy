@@ -83,16 +83,35 @@ GODOT_MATERIALS = {
 }
 
 
+def tiling_noise(generator: numpy.random.Generator, size: int, across: float, down: float) -> numpy.ndarray:
+    """Smooth noise from 0 to 1 that tiles both ways; across, down: how many blots fit in the side."""
+    waves = numpy.fft.fft2(generator.standard_normal((size, size)))
+    x = numpy.fft.fftfreq(size) * size / across
+    y = numpy.fft.fftfreq(size)[:, None] * size / down
+    blots = numpy.real(numpy.fft.ifft2(waves * numpy.exp(-(x**2 + y**2))))
+
+    return (blots - blots.min()) / (blots.max() - blots.min())
+
+
 def paint_spire_grain() -> numpy.ndarray:
-    """Neutral grey sandstone grain: soft horizontal streaks plus speckle; tiles both ways."""
-    size = 256
+    """Neutral grey dried earth in uneven layers: a lit lip on top of each, a dark seam under it
+    and chips along the seams; tiles both ways."""
+    size = 512
     generator = numpy.random.default_rng(21)
     rows = numpy.arange(size)[:, None] / size
-    columns = numpy.arange(size)[None, :] / size
-    streaks = 0.5 + 0.5 * numpy.sin(2 * math.pi * (rows * 9 + 0.15 * numpy.sin(2 * math.pi * columns * 2)))
-    speckle = generator.random((size, size))
-    value = 0.78 + 0.1 * streaks + 0.14 * (speckle - 0.5) - 0.18 * (speckle > 0.985)
-    value = numpy.clip(value, 0.4, 1.0)
+    sway = (tiling_noise(generator, size, 3.0, 1.5) - 0.5) * 0.09
+    chips = (tiling_noise(generator, size, 26.0, 10.0) - 0.5) * 0.022
+    height = (rows + sway + chips) % 1.0
+    edges = numpy.sort((numpy.arange(9) + generator.uniform(-0.3, 0.3, 9)) / 9.0 % 1.0)
+    layer = numpy.searchsorted(edges, height) % 9
+    thickness = (edges - numpy.roll(edges, 1)) % 1.0
+    inside = ((height - numpy.roll(edges, 1)[layer]) % 1.0) / thickness[layer]
+    value = 0.76 + generator.uniform(-0.07, 0.07, 9)[layer]
+    value += 0.13 * numpy.exp(-(((inside - 0.13) / 0.09) ** 2)) - 0.1 * numpy.clip(inside - 0.55, 0.0, 1.0)
+    value *= 1.0 - 0.42 * numpy.exp(-((numpy.minimum(inside, 1.0 - inside) * thickness[layer] / 0.006) ** 2))
+    value += 0.12 * (tiling_noise(generator, size, 7.0, 7.0) - 0.5)
+    value += 0.07 * (tiling_noise(generator, size, 60.0, 34.0) - 0.5)
+    value = numpy.clip(value, 0.35, 1.0)[::-1]  # Blender keeps the bottom row first
 
     return numpy.dstack([value, value * 0.98, value * 0.95, numpy.ones_like(value)])
 
