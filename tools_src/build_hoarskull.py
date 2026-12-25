@@ -54,7 +54,7 @@ def skull(skin):
     skin.face(rows[-1], BONE)
 
     for side in (-1, 1):
-        socket(skin, vec(0.105 * side, -0.115, 0.135), unit(vec(0.75 * side, -0.72, 0.35)), 0.062)
+        socket(skin, vec(0.105 * side, -0.115, 0.135), unit(vec(0.75 * side, -0.72, 0.3)), 0.074)
         pit(skin, vec(0.028 * side, -0.535, 0.032), unit(vec(0.3 * side, -1, 0.5)), 0.022)
         skin.tube([vec(0.06 * side, 0.2, 0.2), vec(0.13 * side, 0.27, 0.3), vec(0.17 * side, 0.36, 0.37), vec(0.18 * side, 0.46, 0.41)], [0.04, 0.034, 0.02, 0.003], [FROST * 0.7, CLEAR, FROST, FROST], "all", ICE, 6)  # horns of ice
         bow = [vec(0.13 * side, 0.12, 0.05), vec(0.205 * side, 0.03, 0.03), vec(0.195 * side, -0.07, 0.04), vec(0.12 * side, -0.15, 0.035)]
@@ -83,7 +83,7 @@ def socket(skin, spot, way, size):
     rows = [[skin.point(at, tone, "all") for at in ring_on(way, spot + way * lift, size * wide)] for lift, wide, tone in ((-0.01, 1.25, IVORY * 0.6), (0.018, 1.02, OLD * 0.5), (0.008, 0.8, PIT), (0.0, 0.3, PIT * 0.4))]
     skin.grid(rows, BONE)
     skin.face(rows[-1], BONE)
-    rows = [[skin.point(at, LIGHT, "all") for at in ring_on(way, spot + way * lift, size * wide)] for lift, wide in ((0.012, 0.3), (0.026, 0.46), (0.042, 0.2))]
+    rows = [[skin.point(at, LIGHT, "all") for at in ring_on(way, spot + way * lift, size * wide)] for lift, wide in ((0.012, 0.5), (0.03, 0.72), (0.055, 0.35))]
     skin.grid(rows, GLOW)
     skin.face(rows[-1], GLOW)
 

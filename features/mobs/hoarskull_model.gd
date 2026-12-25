@@ -16,6 +16,8 @@ const LONGS: int = 6
 const MIDS: int = 8
 const CHIPS: int = 8
 const SKULL_SPOT: Vector3 = Vector3(0.0, 0.12, 0.12)
+## A caveira é maior que a de um lobo, e o focinho, mais curto.
+const SKULL_SIZE: Vector3 = Vector3(1.5, 1.45, 1.12)
 const JAW_SPOT: Vector3 = Vector3(0.0, 0.05, -0.08)
 ## Rapidez dos cacos: em guarda, no golpe e no estilhaço.
 const SWIFT: Vector3 = Vector3(7.0, 24.0, 34.0)
@@ -57,6 +59,7 @@ func _init() -> void:
 	add_child(_body)
 	_body.position.y = HOVER
 	_skull = _put(&"skull", _body, SKULL_SPOT)
+	_skull.scale = SKULL_SIZE
 	_jaw = _put(&"jaw", _skull, JAW_SPOT)
 
 	for index in LONGS + MIDS + CHIPS:
@@ -194,7 +197,11 @@ func _float(delta: float, speed: float, alarm: float) -> void:
 	_lean = lerpf(_lean, lean, minf(delta * 11.0, 1.0))
 	_body.position.y = _high
 	_skull.position = SKULL_SPOT + Vector3(sin(_seconds * 71.0), cos(_seconds * 83.0), 0.0) * shake
-	_skull.rotation = Vector3(_lean, 0.0, 0.1 * sin(_seconds * 1.3) + _dead * 1.1)
+	_skull.basis = (
+		Basis
+		. from_euler(Vector3(_lean, 0.0, 0.1 * sin(_seconds * 1.3) + _dead * 1.1))
+		. scaled_local(SKULL_SIZE)
+	)
 	_jaw.rotation.x = lerpf(0.08 + 0.05 * sin(_seconds * 2.2), 0.7, maxf(alarm, _dead * 0.6))
 
 

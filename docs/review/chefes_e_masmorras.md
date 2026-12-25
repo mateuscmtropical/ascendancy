@@ -375,6 +375,20 @@ voz sintetizada em `tools_src/compose_worm_voices.py`).
 - Medido com o piloto (6 lutas de cada, sem o pedaço da terra): de 15 a 90% da vida só com a espada, de 8
   a 43% com escudo.
 
+### Hoarskull, o frio que veste uma caveira (25/12)
+
+A toca da Frostmane só tinha lobos e carrapatos. Agora a caveira de um lobo, carregada por vinte e dois
+cacos de gelo, guarda o baú da sala do lado e outra o poço de luar do salão (`hoarskull_model.gd`,
+`arts/hoar_arts.gd`, `hoar_tactics.gd`, peças de `tools_src/build_hoarskull.py`, voz sintetizada em
+`tools_src/compose_rime_voices.py`).
+
+- Não tem osso nem animação: cada caco tem um lugar em cada formação e voa até ele. Os mesmos cacos são
+  coroa e braços em guarda, e no golpe viram **espada** (três cortes), **anel** que gira, **lança** na
+  investida, **leque** que atira três e somem um a um, e a fila de **espinhos** que sai do chão.
+- O estilhaço avisa com o anel de 2,8 m e espalha tudo: por um segundo ela fica nua e o golpe dói 1,8.
+- Olhos e gelo acendem antes de cada acerto. Sete golpes, até quatro ligados.
+- Medido com o piloto (6 lutas de cada): de 0 a 72% da vida só com a espada, de 5 a 61% com escudo.
+
 ### Goblin Carter
 
 A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do
