@@ -17,14 +17,14 @@ def build(grey=False):
     rig = Rig()
     skin = Skin(rig)
     loft = skin.loft
-    dark, coat, light = ((.09, .13, .21), (.36, .44, .57), (.74, .84, .95)) if grey else (
-        (.13, .115, .14), (.47, .44, .46), (.85, .82, .8))
+    dark, coat, light = ((.055, .085, .15), (.26, .34, .46), (.65, .74, .84)) if grey else (
+        (.078, .07, .085), (.38, .32, .29), (.82, .77, .7))
 
     def mantle(u, v):
         return dark if v > .67 else coat if v > -.25 else light if v > -.65 else SNOW
 
     def bib(u, v):
-        return SNOW if v > .33 else light if v > -.25 else coat if v > -.6 else dark
+        return SNOW if v > .62 else light if v > .22 else coat if v > -.52 else dark
 
     def patch(center, radii, bone, tint, n=8, slope=0):
         x, y, z = center
@@ -41,44 +41,50 @@ def build(grey=False):
         (.21,.49,.156,.209,chest),(.29,.501,.132,.178,chest),(.37,.53,.065,.104,chest)]],12)
     loft([(0,y,z,w,d,b,bib) for y,z,w,d,b in [
         (.745,.355,.083,.082,head),(.702,.325,.133,.137,(neck,head,.45)),
-        (.645,.289,.159,.166,neck),(.57,.264,.17,.18,(chest,neck,.55)),
-        (.49,.25,.148,.17,chest),(.39,.266,.105,.114,chest),(.307,.265,.036,.04,chest)]],12,True)
+        (.658,.273,.171,.181,neck),(.57,.25,.181,.195,(chest,neck,.55)),
+        (.49,.25,.148,.17,chest),(.39,.266,.126,.137,chest),(.307,.265,.036,.04,chest)]],12,True)
 
     # Head: bridge recedes below the brow, black lip, articulated lower jaw.
     loft([(0,y,z,w,h,head,mantle) for z,y,w,h in [
-        (.317,.677,.078,.091),(.38,.681,.131,.126),(.438,.681,.142,.127),
-        (.492,.68,.126,.112),(.536,.669,.093,.085),(.558,.653,.072,.06),
-        (.62,.645,.059,.046),(.657,.643,.049,.036)]],12)
-    patch((0,.65,.657),(.053,.033,.034),head,INK,12,.3)
+        (.317,.677,.078,.091),(.38,.681,.131,.126),(.438,.681,.152,.131),
+        (.492,.68,.139,.12),(.536,.669,.1,.089),(.558,.653,.081,.067),
+        (.62,.646,.068,.05),(.657,.643,.055,.041)]],12)
+    patch((0,.65,.657),(.056,.034,.034),head,INK,12,.3)
     patch((0,.602,.576),(.07,.011,.086),head,INK,12)
     loft([(0,y,z,w,h,"jaw",SNOW if z>.56 else light) for z,y,w,h in [
         (.44,.597,.087,.049),(.516,.583,.079,.038),(.59,.583,.057,.025),
-        (.642,.585,.045,.018),(.659,.589,.025,.01)]],10)
+        (.642,.585,.049,.021),(.659,.589,.025,.01)]],10)
     patch((0,.604,.567),(.055,.009,.074),"jaw",(.34,.067,.079))
     for side, suffix in [(1,".L"),(-1,".R")]:
         def tuft(x,y,z,dx,dy,dz,w,b,tint):
             loft([(side*(x+dx*t),y+dy*t,z+dz*t,w*r,w*r*.83,b,tint)
-                  for t,r in [(0,.61),(.28,1),(1,.035)]],6,True)
+                  for t,r in [(0,.61),(.28,1),(1,0)]],6,True,pointed=True)
 
         # Ears and recessed warm inner pinnae.
         for inset, color in [(False,dark),(True,(.51,.33,.32))]:
             loft([(side*x,y,z+(.029 if inset else 0),w*(.62 if inset else 1),
                    d*(.34 if inset else 1),head,color) for x,y,z,w,d in [
-                (.078,.733,.404,.061,.044),(.088,.775,.402,.058,.042),
-                (.104,.829,.394,.038,.027),(.117,.888 if inset else .914,.389,.004,.004)]],7,True)
+                (.078,.733,.404,.061,.044),(.092,.775,.409,.067,.048),
+                (.116,.829,.395,.044,.031),(.137,.876 if inset else .901,.376,.008,.008)]],7,True)
         # Angled eye sockets, amber iris and catchlight on the front planes of the mask.
+        # Wrap the outer corner back around the cheek, rising towards the temple.
         for x,y,z,w,h,d,col in [
-            (.086,.704,.523,.036,.019,.024,INK),(.091,.703,.538,.021,.012,.014,(1,.49,.047)),
-            (.094,.704,.548,.009,.012,.007,INK),(.09,.71,.554,.004,.004,.003,SNOW),
-            (.09,.729,.51,.037,.011,.019,coat)]:
-            patch((x*side,y,z),(w,h,d),head,col,7,-.6)
+            (.084,.705,.524,.042,.018,.022,INK),(.084,.704,.542,.021,.012,.01,(1,.54,.06)),
+            (.083,.704,.55,.007,.011,.005,INK),(.078,.709,.555,.004,.004,.003,SNOW),
+            (.086,.73,.507,.047,.014,.026,light)]:
+            first = len(skin.points)
+            patch((x*side,y,z),(w,h,d),head,col,6,-.35)
+            for point in skin.points[first:]:
+                outward = point[0]*side-x
+                point[1] += .31*outward
+                point[2] -= .78*outward
         tuft(.047,.611,.61,0,-.035,.002,.009,head,SNOW)
-        tuft(.121,.704,.445,.05,-.084,-.082,.044,head,coat)
-        tuft(.109,.666,.471,.05,-.093,-.062,.043,head,SNOW)
-        tuft(.084,.637,.449,.049,-.111,-.062,.051,head,light)
+        tuft(.118,.714,.445,.068,-.094,-.09,.054,head,coat)
+        tuft(.11,.677,.477,.069,-.101,-.066,.052,head,SNOW)
+        tuft(.089,.647,.449,.067,-.12,-.07,.062,head,light)
         for i in range(3):
-            tuft(.119,.688-i*.06,.286,.062,-.124,-.13,.06,neck if i==0 else chest,
-                 [dark,coat,light][i])
+            tuft(.107,.711-i*.065,.275,.085,-.135,-.155,.074,neck if i==0 else chest,
+                 [coat,coat,light][i])
         tuft(.062,.525,.39,.016,-.153,-.028,.05,chest,SNOW)
         tuft(.075,.629,-.265,.049,-.139,-.132,.054,hips,coat)
 
@@ -87,33 +93,34 @@ def build(grey=False):
             body = chest if front else hips
             # Blend across a joint with the adjacent rings only, never across limbs.
             rings = [
-                (.62,.193,.04,.052,body),(.563,.217,.071,.11,(body,upper,.55)),
-                (.487,.198,.08,.104,upper),(.417,.152,.067,.086,upper),
-                (.355,.115,.046,.054,(upper,lower,.5)),(.307,.146,.04,.046,lower),
-                (.224,.19,.034,.037,lower),(.144,.231,.031,.032,(lower,ankle,.57)),
-                (.098,.244,.029,.031,ankle),(.044,.26,.034,.036,ankle)] if front else [
-                (.62,-.25,.037,.055,body),(.55,-.26,.062,.105,(body,upper,.5)),
-                (.479,-.234,.078,.118,upper),(.386,-.163,.077,.103,upper),
+                (.642,.193,.025,.046,body),(.563,.217,.071,.11,(body,upper,.55)),
+                (.487,.198,.089,.115,upper),(.417,.152,.067,.086,upper),
+                (.355,.115,.052,.061,(upper,lower,.5)),(.307,.146,.04,.046,lower),
+                (.224,.19,.04,.042,lower),(.144,.231,.035,.037,(lower,ankle,.57)),
+                (.098,.244,.034,.036,ankle),(.044,.26,.034,.036,ankle)] if front else [
+                (.633,-.25,.021,.04,body),(.557,-.26,.067,.107,(body,upper,.5)),
+                (.479,-.234,.089,.13,upper),(.386,-.163,.081,.107,upper),
                 (.343,-.13,.058,.065,(upper,lower,.5)),(.305,-.177,.049,.069,lower),
                 (.253,-.265,.036,.058,lower),(.203,-.335,.033,.04,(lower,ankle,.52)),
-                (.136,-.319,.025,.028,ankle),(.045,-.296,.032,.033,ankle)]
-            loft([(side*.108,y,z,w,d,b,coat if y>.42 else light if y>.25 else SNOW)
+                (.136,-.319,.032,.034,ankle),(.045,-.296,.032,.033,ankle)]
+            loft([(side*(.069 if b==body else .108),y,z,w,d,b,
+                   dark if y>.6 else coat if y>.34 else light if y>.17 else SNOW)
                   for y,z,w,d,b in rings],8,True)
             z = rig.rest[foot][2]
-            patch((side*.108,.039,z+.021),(.044,.036,.065),foot,light)
+            patch((side*.108,.039,z+.021),(.051,.039,.069),foot,SNOW)
             for toe in (-1,0,1):
-                x = side*.108+toe*.026
+                x = side*.108+toe*.03
                 tip = z+.082-.009*abs(toe)
-                patch((x,.025,tip),(.018,.025,.036),foot,SNOW,6)
-                patch((x,.014,tip+.03),(.009,.011,.015),foot,SMOKE,4)
+                patch((x,.025,tip),(.022,.026,.037),foot,SNOW,5)
+                patch((x,.014,tip+.03),(.009,.01,.013),foot,SMOKE,3)
     tuft(0,.465,.392,0,-.189,-.068,.065,chest,SNOW)
     # Brush. Three successive pivots under a dark dorsal stripe.
     loft([(0,y,z,w,d,b,c) for y,z,w,d,b,c in [
         (.58,-.319,.046,.065,"tail",dark),(.546,-.399,.064,.085,"tail",dark),
         (.472,-.49,.078,.098,("tail","tail_tip",.45),mantle),
-        (.39,-.55,.091,.102,"tail_tip",mantle),(.307,-.59,.086,.087,("tail_tip","tail_end",.6),coat),
-        (.23,-.61,.066,.071,"tail_end",light),(.168,-.639,.038,.046,"tail_end",SNOW),
-        (.127,-.681,.004,.005,"tail_end",SNOW)]],12,True)
+        (.39,-.55,.101,.114,"tail_tip",mantle),(.307,-.59,.094,.099,("tail_tip","tail_end",.6),coat),
+        (.23,-.61,.074,.077,"tail_end",light),(.168,-.639,.038,.046,"tail_end",SNOW),
+        (.127,-.681,0,0,"tail_end",SNOW)]],12,True,pointed=True)
     for name, length in CLIPS.items():
         rate = 60 if name in GAITS else 30
         skin.animation(name, [rig.pose(name,k/rate) for k in range(length*rate//30+1)], rate)

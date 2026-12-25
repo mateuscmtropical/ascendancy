@@ -131,24 +131,23 @@ class Rig:
                 turn("spine", -10*flex)
             if not run:
                 turn("neck", -2+2*bounce+3*flex)
-            turn("tail",(23 if run else 0)+7*sin(tau*cycle),12*sin(tau*(cycle-.12)))
+            turn("tail",(23 if run else 0)+(5 if run else 3)*sin(tau*cycle),8*sin(tau*(cycle-.12)))
             for i,landing in enumerate(touch):
                 frame = (cycle*duration-landing)%duration
                 # Linear during stance. Cubic recovery starts and ends at ground velocity.
                 f = max(0,(frame-support)/(duration-support))
                 along = speed*(support/2-frame+duration*smooth(f))/30
                 lift = sin(f*tau/2)**1.35
-                feet[i] = (along,clearance*lift, (39 if i%2 else 24)*lift*(1-f))
+                feet[i] = (along,clearance*lift, (52 if i%2 else 29)*lift*(1-f))
         elif clip=="Idle":
             # After three breathing cycles a standing wolf raises its muzzle to call.
             breath, scan = sin(tau*t/2),sin(tau*t/4)
             call = smooth((t-12)/.69)*smooth((14.6-t)/.66)
             if t>=12:
                 breath = scan = 0
-            turn("chest",-.95*breath)
-            turn("neck",2*breath-31*call,6*scan)
+            turn("neck",3*breath-31*call,6*scan)
             turn("head",-2*breath-29*call,11*scan,3*scan)
-            turn("jaw",3+2*breath+call*(21+3*sin(tau*t*4)))
+            turn("jaw",1+breath+call*(21+3*sin(tau*t*4)))
             for i,b in enumerate(("tail","tail_tip","tail_end")):
                 phase = min(t,12)
                 turn(b,3*sin(tau*phase/2-i*.4)+6*call,9*sin(tau*phase/4-i*.52))
@@ -172,8 +171,11 @@ class Rig:
             turn("tail",20*snap-7*coil)
             turn("tail_end",23*pulse(t,.35,.56,.88),-12*shake)
             for i in (1,3):
-                step = pulse(t,.255,.41,.77)
-                feet[i] = (.155*step,.092*pulse(t,.26,.35,.47)+.045*pulse(t,.47,.61,.78),0)
+                # Lead with the left paw. Hold each pad fixed between landing and push-off.
+                phase = t if i==1 else t-.056
+                step = smooth((phase-.25)/.15)*smooth((.78-phase)/.24)
+                lift = .087*pulse(phase,.24,.33,.415)+.054*pulse(phase,.52,.64,.8)
+                feet[i] = ((.174 if i==1 else .127)*step,lift,0)
         elif clip=="Hit":
             recoil = pulse(t,0,.086,.36)
             settle = pulse(t,.08,.19,.4)

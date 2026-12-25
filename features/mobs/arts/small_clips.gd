@@ -10,33 +10,33 @@ const WOLF: Dictionary = {
 	{
 		"seconds": 1.3,
 		"keys":
-		[
-			[0.0, "ease", FrostmaneClips.READY],
-			[0.2, "out", FrostmaneClips.CROUCH],
-			# A cabeça sobe e recua antes do bote: é o aviso.
-			[0.3, "ease", FrostmaneClips.FANGS],
+		(
 			[
-				0.44,
-				"in",
-				{
-					"hips": Vector3(4, 0, 0),
-					"chest": Vector3(8, 0, 0),
-					"neck": Vector3(2, 0, 0),
-					"jaw": Vector3.ZERO,
-					"head": Vector3(-10, 0, 22),
-					"tail": Vector3(26, 0, 0),
-					"hips_at": Vector3(0, -0.08, 0.32),
-					"forefoot.L": Vector3(0.04, 0.02, 0.36),
-					"forefoot.R": Vector3(-0.04, 0.05, 0.3),
-					"hindfoot.L": Vector3(0.02, 0.02, -0.22),
-					"hindfoot.R": Vector3(-0.02, 0, -0.16),
-				}
-			],
-			# Sacode o que mordeu.
-			[0.58, "out", {"neck": Vector3(10, 26, 0), "head": Vector3(0, 12, 26)}],
-			[0.72, "ease", {"neck": Vector3(10, -22, 0), "head": Vector3(0, -10, -24)}],
-			[1.3, "ease", FrostmaneClips.READY],
-		],
+				[0.0, "ease", FrostmaneClips.READY],
+				[0.2, "out", FrostmaneClips.CROUCH],
+				# A cabeça sobe e recua antes do bote: é o aviso.
+				[0.3, "ease", FrostmaneClips.FANGS],
+				[0.37, "in", FrostmaneClips.LUNGE_REACH],
+				[
+					0.44,
+					"in",
+					{
+						"hips": Vector3(4, 0, 0),
+						"chest": Vector3(8, 0, 0),
+						"neck": Vector3(2, 0, 0),
+						"jaw": Vector3.ZERO,
+						"head": Vector3(-10, 0, 22),
+						"tail": Vector3(26, 0, 0),
+						"hips_at": Vector3(0, -0.08, 0.32),
+						"forefoot.L": Vector3(0.04, 0.02, 0.36),
+						"forefoot.R": Vector3(-0.04, 0.05, 0.3),
+						"hindfoot.L": Vector3(0.02, 0.08, -0.04),
+						"hindfoot.R": Vector3(-0.02, 0.06, -0.03),
+					}
+				],
+			]
+			+ FrostmaneClips.LUNGE_RETURN
+		),
 	},
 	# Salta para trás, de frente para ele.
 	&"back_hop":

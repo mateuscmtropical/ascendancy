@@ -25,6 +25,55 @@ const READY: Dictionary = {
 	"hindfoot.L": Vector3(0.02, 0, 0),
 	"hindfoot.R": Vector3(-0.02, 0, 0),
 }
+const LUNGE_REACH: Dictionary = {
+	"forefoot.L": Vector3(0.04, 0.11, 0.21),
+	"forefoot.R": Vector3(-0.04, 0.09, 0.14),
+	"hips_at": Vector3(0, -0.14, 0.05),
+	"jaw": Vector3(27, 0, 0),
+}
+## O bote rasteiro termina com dois passos de volta à guarda.
+const LUNGE_RETURN: Array = [
+	# Firma a frente antes de trazer as patas de trás.
+	[
+		0.5,
+		"out",
+		{
+			"forefoot.L": Vector3(0.04, 0, 0.36),
+			"forefoot.R": Vector3(-0.04, 0, 0.3),
+			"hindfoot.L": Vector3(0.02, 0.115, 0.06),
+			"hindfoot.R": Vector3(-0.02, 0.09, 0.04),
+			"hips_at": Vector3(0, -0.12, 0.26),
+			"neck": Vector3(6, 15, 0),
+		}
+	],
+	# Sacode o que mordeu.
+	[
+		0.58,
+		"out",
+		{
+			"hindfoot.L": READY["hindfoot.L"],
+			"hindfoot.R": READY["hindfoot.R"],
+			"hips_at": Vector3(0, -0.09, 0.18),
+			"neck": Vector3(10, 26, 0),
+			"head": Vector3(0, 12, 26)
+		}
+	],
+	[0.72, "ease", {"neck": Vector3(10, -22, 0), "head": Vector3(0, -10, -24)}],
+	# Recolhe uma de cada vez para emendar o próximo golpe.
+	[0.82, "ease", {"forefoot.R": Vector3(-0.03, 0.09, 0.15), "neck": Vector3(12, -10, 0)}],
+	[
+		0.92,
+		"ease",
+		{
+			"forefoot.R": READY["forefoot.R"],
+			"hips_at": Vector3(0, -0.09, 0.09),
+			"head": Vector3(-5, 0, -6)
+		}
+	],
+	[1.0, "ease", {"forefoot.L": Vector3(0.03, 0.095, 0.18), "neck": Vector3(8, 3, 0)}],
+	[1.1, "ease", READY],
+	[1.3, "ease", READY],
+]
 ## Depois de cair de um salto: o peso todo na frente, e ela sacode a cabeça.
 const LANDED: Array = [
 	[

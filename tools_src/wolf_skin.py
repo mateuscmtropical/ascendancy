@@ -22,7 +22,7 @@ class Skin:
         self.data = bytearray()
         self.doc = dict(asset=dict(version="2.0"), bufferViews=[], accessors=[], animations=[])
 
-    def loft(self, sections, sides=10, vertical=False):
+    def loft(self, sections, sides=10, vertical=False, pointed=False):
         """Each section is (x,y,z,width,depth,binding,colour). Run toward +Z or down.
         Colours may depend on the section angle. A pair of bones shares a seam.
         """
@@ -30,8 +30,10 @@ class Skin:
         for row, (x, y, z, w, h, bind, tint) in enumerate(sections):
             a, b, mix = (bind, bind, 0) if isinstance(bind, str) else bind
             ids = [self.rig.names.index(j) for j in (a, b)]
-            for i in range(sides):
-                u, v = cos(tau*i/sides), sin(tau*i/sides)
+            # The last ring of a lock of hair converges to a single tip.
+            tip = pointed and row == len(sections)-1
+            for i in range(1 if tip else sides):
+                u, v = (0, 0) if tip else (cos(tau*i/sides), sin(tau*i/sides))
                 self.points.append([x+w*u, y if vertical else y+h*v, z+h*v if vertical else z])
                 self.uv.append([u*.45+.5, row/(len(sections)-1)])
                 self.colors.append(tint(u, v) if callable(tint) else tint)
@@ -39,11 +41,16 @@ class Skin:
                 self.weights.append([1-mix, mix, 0, 0])
                 p = first+row*sides+i
                 q = first+row*sides+(i+1)%sides
-                if row:
+                if tip:
+                    for j in range(sides):
+                        self.faces.append([p-sides+j, p-sides+(j+1)%sides, p])
+                elif row:
                     self.faces.extend([[p-sides, q-sides, p], [q-sides, q, p]])
         last = len(self.points)-sides
         for i in range(1, sides-1):
-            self.faces.extend([[first, first+i+1, first+i], [last, last+i, last+i+1]])
+            self.faces.append([first, first+i+1, first+i])
+            if not pointed:
+                self.faces.append([last, last+i, last+i+1])
 
     def view(self, data):
         views = self.doc["bufferViews"]

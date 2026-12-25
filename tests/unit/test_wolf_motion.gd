@@ -74,7 +74,7 @@ func test_the_run_releases_the_howl_and_fits_the_old_animation_budget() -> void:
 	var jaw: int = _skeleton.find_bone("jaw")
 	var skin: MeshInstance3D = _skeleton.find_children("*", "MeshInstance3D", true, false)[0]
 
-	assert_lte(skin.mesh.surface_get_array_index_len(0), 7676 * 3)
+	assert_lte(skin.mesh.surface_get_array_index_len(0), 3672 * 3)
 	assert_eq(skin.mesh.get_surface_count(), 1)
 	assert_lte(_player.get_animation("Run").get_track_count(), 22)
 	_player.play("Howl")
@@ -121,6 +121,9 @@ func _check_snap(clip: String, warning: float, hit: float) -> void:
 
 func test_frostmane_keeps_her_muzzle_above_the_floor() -> void:
 	_open(MODELS[0])
+	# PoseClips escreve na biblioteca. Não acrescente os estados da alfa ao bando.
+	_player.remove_animation_library(&"")
+	_player.add_animation_library(&"", AnimationLibrary.new())
 	PoseClips.add_to(_player, _skeleton, FrostmaneClips.RIG, FrostmaneClips.clips())
 
 	for bone in FrostmaneClips.BULK:
@@ -145,3 +148,54 @@ func _lowest_chin() -> float:
 		lowest = minf(lowest, (_skeleton.get_bone_global_pose(jaw) * chin).y)
 
 	return lowest
+
+
+func test_breathing_and_calling_do_not_drag_the_front_paws(
+	model: PackedScene = use_parameters(MODELS)
+) -> void:
+	_open(model)
+	_player.play("Idle")
+	for paw in ["forefoot.L", "forefoot.R"]:
+		var bone: int = _skeleton.find_bone(paw)
+		var anchor: Vector3 = _skeleton.get_bone_global_rest(bone).origin
+		var drift: float = 0.0
+
+		for frame in ceili(_player.current_animation_length * 30):
+			_player.seek(frame / 30.0, true)
+			drift = maxf(drift, anchor.distance_to(_skeleton.get_bone_global_pose(bone).origin))
+
+		assert_lt(drift, 0.001, paw)
+
+
+func test_the_bite_lands_one_paw_first_and_braces_before_recovery() -> void:
+	_open(MODELS[0])
+	_player.play("Attack")
+
+	var left: int = _skeleton.find_bone("forefoot.L")
+	var right: int = _skeleton.find_bone("forefoot.R")
+
+	_player.seek(0.4, true)
+	var lead: Vector3 = _skeleton.get_bone_global_pose(left).origin
+	assert_gt(_skeleton.get_bone_global_pose(right).origin.y - lead.y, 0.04)
+	# No quadro do dano a pata ainda está pousando. O apoio começa no quadro seguinte.
+	_player.seek(13.0 / 30.0, true)
+	lead = _skeleton.get_bone_global_pose(left).origin
+	_player.seek(0.5, true)
+	assert_lt(lead.distance_to(_skeleton.get_bone_global_pose(left).origin), 0.005)
+
+
+func test_lunge_steps_back_instead_of_dragging_both_paws() -> void:
+	_open(MODELS[0])
+	_player.add_animation_library(&"arts", ARTS)
+	_player.play("arts/lunge_bite")
+
+	var left: int = _skeleton.find_bone("forefoot.L")
+	var right: int = _skeleton.find_bone("forefoot.R")
+
+	_player.seek(0.82, true)
+	assert_gt(_skeleton.get_bone_global_pose(right).origin.y, 0.11)
+	_player.seek(1.0, true)
+	assert_gt(_skeleton.get_bone_global_pose(left).origin.y, 0.11)
+	_player.seek(1.1, true)
+	assert_lt(_skeleton.get_bone_global_pose(left).origin.y, 0.055)
+	assert_lt(_skeleton.get_bone_global_pose(right).origin.y, 0.055)
