@@ -61,7 +61,7 @@ func test_a_blow_silences_the_drum() -> void:
 	assert_eq(runner.mood(), Creature.Mood.HUNT)
 	await wait_seconds(WarDrum.BEAT_SECONDS * WarDrum.BEATS)
 	assert_false(_drum.is_spent())
-	assert_null(_drum.drummer, "nobody tries again at once")
+	assert_null(_drum.worker, "nobody tries again at once")
 
 
 func test_nobody_runs_before_the_fight_nor_the_archer_nor_who_is_in_front_of_the_hero() -> void:
@@ -74,7 +74,7 @@ func test_nobody_runs_before_the_fight_nor_the_archer_nor_who_is_in_front_of_the
 	_drum._look = 0.0
 	_drum._physics_process(0.1)
 
-	assert_null(_drum.drummer)
+	assert_null(_drum.worker)
 	assert_eq(close.mood(), Creature.Mood.HUNT)
 
 

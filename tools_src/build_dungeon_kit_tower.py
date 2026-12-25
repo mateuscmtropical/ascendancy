@@ -3,6 +3,7 @@ build_dungeon_kit.py: one node per piece, surfaces by name (DungeonSurfaces), -Y
 
   tower_stump    what the landslide left outside of the old watchtower, 15 m, the captain's flag on it
   tower_door     its foot, the way in
+  barrel_loose, barrel_stave   the barrel the bandits roll down the ramp, and what it breaks into (BarrelChute)
   crate_stack, barrel_row, sacks, patched_tent, map_table, bunk, loot_shelf   the band's goods and home
   great_lift     the rope, the counterweight and the cage down the middle of the shaft, 24 m; hangs from the roof
   scaffold       a landing of planks with a crane arm; string_lights: lanterns on a rope, hangs from the roof
@@ -68,6 +69,19 @@ def barrel_row(piece: Piece) -> None:
         barrel(piece, Matrix.Translation((-0.42 + index * 0.85, 0.55, 1.5)) @ Matrix.Rotation(math.pi / 2, 4, "X"), 1.1)
 
     piece.solid((-1.3, -0.45, 0.0), (1.3, 0.5, 1.9))
+
+
+def barrel_loose(piece: Piece) -> None:
+    """One barrel lying across, around its own middle: it rolls (features/floor/rolling_barrel.gd)."""
+    barrel(piece, Matrix.Rotation(math.pi / 2, 4, "Y") @ Matrix.Translation((0, 0, -0.58)), 1.16)
+
+
+def barrel_stave(piece: Piece) -> None:
+    """A stave of it, around its own middle, for when it breaks."""
+    points = [(-0.55, -0.05), (-0.28, 0.0), (0.0, 0.02), (0.28, 0.0), (0.55, -0.05)]
+
+    for (start, low), (end, high) in zip(points, points[1:]):
+        piece.beam("wood", (start, 0, low), (end, 0, high), 0.13, 0.035, shade=0.95, chamfer=0.006)
 
 
 def sacks(piece: Piece) -> None:
@@ -373,7 +387,7 @@ def cradle_wreck(piece: Piece) -> None:
     piece.ring_solid(1.0, -0.2, 0.55, 8)
 
 
-BUILDS = (tower_stump, tower_door, crate_stack, barrel_row, sacks, patched_tent, map_table, bunk, loot_shelf, scaffold, great_lift, string_lights, captains_desk, ship_flag, gallows_cage, cradle, cradle_load, cradle_wreck)
+BUILDS = (tower_stump, tower_door, crate_stack, barrel_row, barrel_loose, barrel_stave, sacks, patched_tent, map_table, bunk, loot_shelf, scaffold, great_lift, string_lights, captains_desk, ship_flag, gallows_cage, cradle, cradle_load, cradle_wreck)
 
 if __name__ == "__main__":
     bpy.ops.wm.read_factory_settings(use_empty=True)

@@ -111,6 +111,7 @@ const INSIDE: Array = [
 	["barrel_row", 9.0, 59.6, 130.0, 0.0],
 	["sacks", 16.0, 47.6, 20.0, 0.0],
 	["bones", 14.6, 60.0, 0.0, 0.0],
+	["barrel_row", -1.3, 53.8, 0.0, 0.0],
 	["loot_shelf", 21.6, 86.6, 0.0, 0.0],
 	["crate_stack", 28.4, 79.4, 70.0, 0.0],
 	["captains_desk", -14.0, 105.4, 180.0, 0.0],
@@ -126,6 +127,31 @@ const INSIDE: Array = [
 ## As cargas suspensas do salão (FallingLoad): [x, z, giro].
 const LOADS: Array = [
 	[-21.4, 86.8, 20.0], [-6.8, 87.4, 60.0], [-20.8, 98.4, 100.0], [-7.2, 97.8, 140.0]
+]
+
+## A subida em volta do fosso, com um bandido no alto que rola barris nela (BarrelChute): onde ele
+## fica, de onde os barris saem e o meio da rampa, de cima para baixo.
+const CHUTES: Array = [
+	{
+		"stand": Vector2(-2.1, 56.0),
+		"area": Rect2(-5.0, 54.6, 4.4, 3.4),
+		"pile": Vector2(-0.6, 54.6),
+		"line":
+		[
+			Vector2(-0.9, 55.7),
+			Vector2(2.9, 55.0),
+			Vector2(5.0, 59.4),
+			Vector2(8.6, 63.4),
+			Vector2(14.0, 65.2),
+			Vector2(19.4, 63.6),
+			Vector2(23.4, 60.0),
+			Vector2(25.3, 55.0),
+			Vector2(24.0, 49.4),
+			Vector2(20.4, 45.0),
+			Vector2(15.6, 42.8),
+			Vector2(12.8, 39.6),
+		],
+	},
 ]
 
 const GUARDS: Array = [
@@ -156,6 +182,13 @@ const GUARDS: Array = [
 		"floor": 9.2,
 		"spots": [Vector2(23.6, 81.0)],
 		"facings": [225.0],
+	},
+	{
+		"species": Creature.Species.BANDIT,
+		"area": Rect2(-5.0, 54.6, 4.4, 3.4),
+		"floor": 14.4,
+		"spots": [Vector2(-2.4, 56.4), Vector2(-4.2, 57.0)],
+		"facings": [100.0, 120.0],
 	},
 ]
 

@@ -9,6 +9,8 @@ var cave_floor: CaveFloor
 var anchor: KingAnchor
 ## Os tambores de guerra (a constante DRUMS da planta).
 var drums: Array[WarDrum] = []
+## A rampa dos barris (a constante CHUTES).
+var chutes: Array[BarrelChute] = []
 
 
 func follow_sky(day_night: DayNightCycle) -> void:
@@ -29,8 +31,8 @@ func station_boss(hero: Node3D) -> BossFight:
 
 	fight.setup(boss_id, arena_center(), arena_radius, hero)
 
-	for drum in drums:
-		drum.prey = hero
+	for post: ErrandPost in drums + chutes:
+		post.prey = hero
 
 	if anchor != null and BossLedger.is_defeated(boss_id):
 		anchor.show_loose()
@@ -53,6 +55,10 @@ func _build() -> void:
 	for row: Dictionary in constants().get("DRUMS", []):
 		drums.append(WarDrum.make(row, _ground_at))
 		add_child(drums.back(), true)
+
+	for row: Dictionary in constants().get("CHUTES", []):
+		chutes.append(BarrelChute.make(_kit, row, _ground_at))
+		add_child(chutes.back(), true)
 
 	for spot: Array in constants().get("ANCHOR", []):
 		anchor = KingAnchor.make(_kit)
