@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "d08ba2e27f9ca5241dbf69e20f624df7"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "yard_pergola",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "yard_pergola",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 8173,
+   "type": "VEC3",
+   "min": [
+    -2.5303382873535156,
+    -0.10000000149011612,
+    -1.7589086294174194
+   ],
+   "max": [
+    2.5974385738372803,
+    2.890002727508545,
+    1.7000000476837158
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 8173,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 8173,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 8173,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 26322,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 98076,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 98076,
+   "byteLength": 32692,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 130768,
+   "byteLength": 32692,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 163460,
+   "byteLength": 65384,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 228844,
+   "byteLength": 52644,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "yard_pergola.bin",
+   "byteLength": 281488
+  }
+ ]
+}

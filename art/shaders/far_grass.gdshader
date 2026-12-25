@@ -31,8 +31,10 @@ const vec3 DAISY = vec3(1.0, 0.93, 0.75);
 const vec3 FIELD_COLORS[4] = { vec3(0.91, 0.017, 0.009), vec3(0.015, 0.047, 0.79), vec3(0.233, 0.073, 0.79), vec3(0.91, 0.017, 0.009) };
 const float DAISY_SHARE = 0.018;
 uniform float blade_height = 0.85;
+// Na lavoura (crop_share) a lâmina é alta e da cor do chão dela, da raiz escura à espiga clara.
+const float WHEAT_HEIGHT = 1.5;
 // Distância em que a cor da grama de perto vira a do chão pintado.
-uniform vec2 blend_to_ground = vec2(70.0, 300.0);
+uniform vec2 blend_to_ground = vec2(14.0, 60.0);
 // Pegada da vila (x mínimo, z mínimo, x máximo, z máximo): só os built_rect_count primeiros valem.
 uniform vec4 built_rects[4];
 uniform int built_rect_count = 0;
@@ -48,6 +50,8 @@ instance uniform vec4 shown_from_to = vec4(26.0, 44.0, 140.0, 190.0);
 
 varying vec3 blade_color;
 varying float shade;
+// A normal do chão debaixo da lâmina: com a do plano, o capim acendia na ladeira escura do sol baixo.
+varying vec3 ground_up;
 
 
 // in_chunk: posição em células do pedaço (0 a CHUNK_CELLS).
@@ -108,7 +112,8 @@ void vertex() {
 
 	blade_color = vec3(0.0);
 	shade = 1.0;
-	NORMAL = vec3(0.0, 1.0, 0.0);
+	ground_up = normalize(vec3(-relief.g, 2.0 * CHUNK_SIZE / CHUNK_CELLS, -relief.b));
+	NORMAL = ground_up;
 	// Fora da faixa os três vértices ficam no mesmo ponto: nada é desenhado.
 	VERTEX = foot;
 
@@ -146,7 +151,9 @@ void vertex() {
 		vec2 to_camera = CAMERA_POSITION_WORLD.xz - foot.xz;
 		vec2 aside = normalize(vec2(to_camera.y, -to_camera.x) + vec2(0.001));
 		float width = max(LEAST_WIDTH, camera_distance * WIDTH_PER_METER) * shown;
-		float height = blade_height * (0.65 + COLOR.r * 0.6) * shown;
+		vec3 biome_color = sunlit_biome(ground_color);
+		float wheat = crop_share(biome_color);
+		float height = blade_height * mix(0.65 + COLOR.r * 0.6, WHEAT_HEIGHT, wheat) * shown;
 		float gust = textureLod(detail_noise, foot.xz * 0.004 - wind * TIME * 0.006, 0.0).r;
 		vec2 blast = blast_push(foot.xz);
 		vec2 lean = (wind * gust * 0.3 + (COLOR.rg - 0.5) * 0.5 + blast) * height * rise;
@@ -156,25 +163,29 @@ void vertex() {
 		VERTEX = foot + vec3(lean.x, height * mix(rise, 0.65 + 0.35 * rise, flower.a), lean.y);
 		VERTEX.xz += aside * (UV.x - 0.5) * width;
 
-		vec3 biome_color = pow(ground_color, vec3(2.2));
 		vec3 biome_tint = clamp(biome_color / max(meadow_reference_color, vec3(0.01)), vec3(0.25), vec3(2.2));
-		vec3 tip_color = mix(grass_tip_color, grass_sun_tip_color, COLOR.g * 0.6);
+		vec3 tip_color = mix(grass_tip_color, grass_sun_tip_color, COLOR.g * 0.4);
 		vec3 near_color = mix(grass_root_color, tip_color, rise) * biome_tint;
 		vec3 ground = wilds_meadow_color(foot.xz, biome_color, camera_distance);
-		float ground_share = 0.25 + 0.75 * smoothstep(blend_to_ground.x, blend_to_ground.y, camera_distance);
+		float wave = smoothstep(0.45, 0.75, gust);
 
-		blade_color = mix(near_color, ground * mix(0.86, 1.18, rise), ground_share);
+		near_color = mix(near_color, biome_color * (0.45 + 0.75 * rise) * (1.0 + 0.3 * wave * rise), wheat);
+		float ground_share = 0.4 + 0.55 * smoothstep(blend_to_ground.x, blend_to_ground.y, camera_distance);
+
+		blade_color = mix(near_color, ground * mix(0.95, 1.07, rise), ground_share);
+		flower.a *= 1.0 - 0.8 * wheat;
 		blade_color = mix(blade_color, flower.rgb, flower.a * rise * (1.0 - 0.5 * ground_share));
-		shade = mix(mix(0.55, 1.0, rise), 1.0, ground_share);
+		shade = mix(mix(0.72, 1.0, rise), 1.0, ground_share);
 		blade_color = alpine_shade(blade_color, foot.y, camera_distance);
+		blade_color *= cloud_shade(foot.xz);
 		blade_color = apply_distant_haze(blade_color, foot, camera_distance);
 	}
 }
 
 
 void fragment() {
-	// O chão recebe a luz por cima; a lâmina também, dos dois lados.
-	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	// A lâmina recebe a luz como o chão dela, dos dois lados.
+	NORMAL = normalize((VIEW_MATRIX * vec4(ground_up, 0.0)).xyz);
 	ALBEDO = blade_color;
 	ROUGHNESS = 1.0;
 	AO = shade;

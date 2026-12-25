@@ -1,0 +1,82 @@
+class_name PackHunt
+extends RefCounted
+## A caça de quem anda em bando (lobo, bandido, armadura): rodeiam o herói e um de cada vez entra
+## com a cadeia dele (CreatureArtist); depois do último acerto dela, um respiro, e vem o próximo. Os
+## que esperam não ficam na mesma roda: trocam de lado, chegam perto para ameaçar e abrem de novo.
+## Juntos, 3 ou 4 batiam quase no mesmo instante, sem abertura para revidar.
+
+const TURNS_PER_SECOND: float = 0.08
+## A que distância rodeiam, e a da ameaça.
+const RADIUS: Vector2 = Vector2(4.6, 6.4)
+const THREAT_RADIUS: float = 3.4
+const THREAT_CHANCE: float = 0.3
+const SWAP_CHANCE: float = 0.4
+## O respiro do bando entre a cadeia de um e a do outro.
+const BREATH: Vector2 = Vector2(0.25, 0.8)
+const DANCE_SECONDS: Vector2 = Vector2(0.9, 2.4)
+
+var _creature: Creature
+var _angle: float = 0.0
+var _side: float = 1.0
+var _radius: float = RADIUS.y
+var _dance_left: float = 0.0
+## Há quanto tempo ninguém do bando tem a vez, e quanto este espera depois disso.
+var _quiet: float = 0.0
+var _breath: float = 0.0
+
+
+func _init(creature: Creature) -> void:
+	_creature = creature
+	_angle = creature._random.randf() * TAU
+	_breath = creature._random.randf_range(BREATH.x, BREATH.y)
+	_dance_left = creature._random.randf_range(DANCE_SECONDS.x, DANCE_SECONDS.y)
+
+
+func hunt(delta: float) -> void:
+	var prey_at: Vector3 = _creature.prey.global_position
+	var around: Vector3
+
+	_quiet = _quiet + delta if _is_free() else 0.0
+
+	if _creature._cooldown <= 0.0 and (_creature._is_closing or _quiet > _breath):
+		_creature._is_closing = true
+		_breath = _creature._random.randf_range(BREATH.x, BREATH.y)
+		_creature._hunt_close(delta)
+
+		return
+
+	_dance(delta)
+	_creature._is_wary = true
+	_angle += TURNS_PER_SECOND * TAU * _side * delta
+	around = Vector3(sin(_angle), 0.0, cos(_angle)) * _radius
+	_creature._move_along(
+		_creature._flat(prey_at + around - _creature.global_position),
+		CreatureStats.circle_speed(_creature.species),
+		delta
+	)
+	_creature._face(_creature._flat(prey_at - _creature.global_position), delta)
+
+
+## Nenhum outro do bando está com a vez (os bichos pensam um de cada vez: o primeiro pronto pega a
+## vez e os outros já a veem).
+func _is_free() -> bool:
+	for member in _creature.group:
+		if member != _creature and is_instance_valid(member) and member.has_lunge_turn():
+			return false
+
+	return true
+
+
+func _dance(delta: float) -> void:
+	_dance_left -= delta
+
+	if _dance_left > 0.0:
+		return
+
+	_dance_left = _creature._random.randf_range(DANCE_SECONDS.x, DANCE_SECONDS.y)
+	_side = -_side if _creature._random.randf() < SWAP_CHANCE else _side
+	_radius = (
+		THREAT_RADIUS
+		if _creature._random.randf() < THREAT_CHANCE
+		else _creature._random.randf_range(RADIUS.x, RADIUS.y)
+	)

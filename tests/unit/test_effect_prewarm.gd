@@ -19,6 +19,17 @@ func test_the_warmed_effect_stays_hidden_and_still() -> void:
 		assert_false(effect.can_process(), "não gasta mais nada por quadro")
 
 
+## O quadro depois de carregar o mundo traz os segundos da carga inteira: o tempo do aquecimento
+## acabava ali, e o efeito sumia sem ter sido desenhado.
+func test_a_long_first_frame_does_not_put_it_out_before_it_is_drawn() -> void:
+	var host: Node3D = add_child_autofree(Node3D.new())
+	var effect: Node3D = EffectPrewarm.warm(EXPLOSION_SCENE, host)
+
+	OS.delay_msec(ceili(EffectPrewarm.SECONDS * 1000.0) + 300)
+	await wait_process_frames(2)
+	assert_true(effect.is_visible_in_tree())
+
+
 ## A primeira explosão depois de mexer no menu travava quase um segundo.
 func test_a_graphics_option_warms_it_all_again_and_a_sound_one_does_not() -> void:
 	var host: Node3D = add_child_autofree(Node3D.new())

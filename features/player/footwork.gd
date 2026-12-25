@@ -1,0 +1,422 @@
+class_name Footwork
+extends SkeletonModifier3D
+## The hero's feet on the ground while the body travels in a blow, brakes or turns in place. The
+## clips are authored standing, so a body that moves under them would slide its feet: here each
+## foot stays where it stepped in the world, and steps on its own when the clip's stance has left
+## it behind, landing ahead of the body (one foot at a time, both only in a rush). Any clip, weapon
+## and grip gets its steps from the same rule, whatever way the body goes. A foot the leg can no
+## longer reach comes up on its toes. The legs are the clip's again where the clip walks (release).
+## Works on any two-legged skeleton of LEGS and any size (CreatureFeet gives it to the creatures).
+## Numbers of Claude, the owner did not choose them.
+
+## A foot came down at point (world), after a step.
+signal landed(point: Vector3)
+
+## Thigh, shin, foot and toes of each leg, in the names of the hero's skeleton and in those of
+## the goblin's (which has no toes: TOES_SHARE of the leg along the foot).
+const LEGS: Array[Array] = [
+	[&"thigh_l", &"calf_l", &"foot_l", &"ball_l"],
+	[&"thigh_r", &"calf_r", &"foot_r", &"ball_r"],
+]
+const SMALL_LEGS: Array[Array] = [
+	[&"thigh.L", &"shin.L", &"foot.L", &""],
+	[&"thigh.R", &"shin.R", &"foot.R", &""],
+]
+const HIPS: Array[StringName] = [&"pelvis", &"hips"]
+const TOES_SHARE: float = 0.18
+## The leg (m) every distance here was chosen for; another leg has them in proportion.
+const HERO_LEG: float = 0.888
+## A foot this far (m) from the clip's stance steps to it; past FAR_ERROR it does not wait for
+## the other one to land.
+const STEP_ERROR: float = 0.17
+const FAR_ERROR: float = 0.8
+## A foot turned this far (rad) from the clip's steps too, but not while the body spins on it.
+const STEP_TURN: float = 0.7
+## Seconds of a step, at rest and with the body at FAST_SPEED (m/s).
+const SLOW_STEP_SECONDS: float = 0.24
+const FAST_STEP_SECONDS: float = 0.17
+const FAST_SPEED: float = 5.0
+## The foot lands ahead of the stance by what the body covers in this long, no further than
+## MAX_LEAD (m).
+## A step lands no further than this share of the leg ahead of the hip.
+const LANDING_SHARE: float = 0.76
+const LEAD_SECONDS: float = 0.09
+const MAX_LEAD: float = 0.42
+## How high the foot goes over the ground: at least, and per metre of the step.
+const STEP_LIFT: float = 0.05
+const LIFT_PER_METRE: float = 0.09
+## Highest the ankle turns up over the toes (rad) when the leg is short.
+const MAX_HEEL: float = 1.0
+const HEEL_TRIES: int = 8
+const REACH_SHARE: float = 0.985
+## The hips sink up to this much (m) when a standing foot is out of reach (the raised heel gives
+## HEEL_REACH of it), this fast (per second): a long step is a deep one.
+const MAX_SINK: float = 0.2
+const HEEL_REACH: float = 0.05
+const SINK_FOLLOW: float = 30.0
+const FADE_SECONDS: float = 0.1
+## An asked arrival takes at least this (s); a foot already this near (m) stays.
+const MIN_ARRIVAL: float = 0.05
+const NEAR_ERROR: float = 0.06
+## With follows_lifted: a foot the clip holds this high (m) over where it rests is not standing,
+## and goes to the clip's place this fast (per second).
+const LIFTED: float = 0.12
+const LIFTED_FOLLOW: float = 22.0
+## How fast (m/s, in the world) the body goes and whether it spins.
+var velocity: Vector3 = Vector3.ZERO
+var is_spinning: bool = false
+## A kick, a hop or a roll inside the clip takes its feet off the ground (the creatures' clips; the
+## hero's say it themselves, HeroFeet).
+var follows_lifted: bool = false
+## Seconds of a step and height of its arc against the hero's.
+var haste: float = 1.0
+var lift: float = 1.0
+## The hips that walk with these feet.
+var stride: StrideTurn
+
+var _is_held: bool = false
+var _weight: float = 0.0
+var _planted: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _from: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+## Progress of each foot's step; 1 = on the ground.
+var _step: Array[float] = [1.0, 1.0]
+var _step_seconds: Array[float] = [SLOW_STEP_SECONDS, SLOW_STEP_SECONDS]
+var _legs: Array[Array] = LEGS
+var _hips: int = -1
+var _leg_length: float = 0.0
+## Seconds the feet have to reach the clip's stance (arrive); 0, nobody asked.
+var _arrival: float = 0.0
+var _is_arriving: bool = false
+## This leg against HERO_LEG, in the world and in the skeleton's own measure.
+var _size: float = 1.0
+var _own_size: float = 1.0
+## Up in the skeleton's space (some skeletons lie down inside their model).
+var _up: Vector3 = Vector3.UP
+var _sink: float = 0.0
+
+
+func _ready() -> void:
+	var skeleton: Skeleton3D = get_skeleton()
+
+	active = false
+
+	if skeleton == null or not fits(skeleton):
+		return
+
+	_legs = LEGS if skeleton.find_bone(LEGS[0][0]) >= 0 else SMALL_LEGS
+	_leg_length = LegReach.length(skeleton, _leg(0))
+	_own_size = _leg_length / HERO_LEG
+
+	for bone in HIPS:
+		_hips = maxi(_hips, skeleton.find_bone(bone))
+
+
+## Has the two legs these steps are for.
+static func fits(skeleton: Skeleton3D) -> bool:
+	return skeleton.find_bone(LEGS[0][0]) >= 0 or skeleton.find_bone(SMALL_LEGS[0][2]) >= 0
+
+
+## The feet hold the ground from where they are now.
+func hold() -> void:
+	if _is_held:
+		return
+
+	_is_held = true
+
+	if not active:
+		_weight = 0.0
+		_measure()
+		_take_feet()
+
+	active = true
+
+
+## Both feet go to the clip's stance now and land together in seconds: a lunge strikes with the
+## weight on the front foot, not halfway through a step.
+func arrive(seconds: float) -> void:
+	_arrival = maxf(seconds, MIN_ARRIVAL)
+
+
+## The legs go back to the clip (it walks, runs or flies).
+func release() -> void:
+	_is_held = false
+
+
+## The body was put somewhere else: the feet are where the clip has them there.
+func stand_again() -> void:
+	_is_held = false
+	active = false
+
+
+func is_held() -> bool:
+	return _is_held
+
+
+func is_stepping(side: int) -> bool:
+	return _step[side] < 1.0
+
+
+## Where the foot of side (0 left, 1 right) stands in the world.
+func planted_at(side: int) -> Vector3:
+	return _planted[side].origin
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	var skeleton: Skeleton3D = get_skeleton()
+	var to_world: Transform3D = skeleton.global_transform
+	var wanted: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
+
+	_measure()
+	_weight = move_toward(_weight, 1.0 if _is_held else 0.0, delta / FADE_SECONDS)
+
+	if _weight <= 0.0 and not _is_held:
+		active = false
+
+		return
+
+	for side in 2:
+		wanted[side] = (to_world * wanted[side]).orthonormalized()
+
+		if follows_lifted and _is_lifted(skeleton, side):
+			_planted[side] = _planted[side].interpolate_with(
+				wanted[side], 1.0 - exp(-LIFTED_FOLLOW * delta)
+			)
+			_step[side] = 1.0
+
+	_choose_steps(wanted, [_is_left_behind(skeleton, 0), _is_left_behind(skeleton, 1)])
+
+	for side in 2:
+		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), delta)
+
+	for side in 2:
+		wanted[side] = (
+			(
+				to_world.affine_inverse()
+				* wanted[side].interpolate_with(_shown(side, wanted[side]), _weight)
+			)
+			. orthonormalized()
+		)
+
+	_sink_hips(skeleton, wanted, delta)
+
+	for side in 2:
+		_reach(skeleton, side, wanted[side])
+
+
+func _measure() -> void:
+	var to_world: Basis = get_skeleton().global_basis
+
+	_size = _own_size * to_world.get_scale().y
+	_up = (to_world.inverse() * Vector3.UP).normalized()
+
+
+## The clip holds that foot in the air.
+func _is_lifted(skeleton: Skeleton3D, side: int) -> bool:
+	var foot: int = skeleton.find_bone(_legs[side][2])
+	var rest: Vector3 = skeleton.get_bone_global_rest(foot) * _toes(skeleton, side)
+
+	return (_foot(skeleton, side).origin - rest).dot(_up) > LIFTED * _own_size
+
+
+## Lowers the hips until the feet on the ground are within reach (feet: where they show, skeleton
+## space).
+func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) -> void:
+	var deepest: float = 0.0
+	var reach: float = _leg_length * REACH_SHARE + HEEL_REACH * _own_size
+	var parent: int = skeleton.get_bone_parent(_hips)
+	var above: Basis = skeleton.get_bone_global_pose(parent).basis if parent >= 0 else Basis()
+
+	for side in 2:
+		var leg: Vector3 = _hip(skeleton, side) - feet[side] * -_toes(skeleton, side)
+		var away: float = leg.slide(_up).length()
+		var highest: float = sqrt(maxf(reach * reach - away * away, 0.0))
+
+		if not is_stepping(side):
+			deepest = maxf(deepest, leg.dot(_up) - highest)
+
+	_sink = lerpf(
+		_sink, minf(deepest, MAX_SINK * _own_size) * _weight, 1.0 - exp(-SINK_FOLLOW * delta)
+	)
+	skeleton.set_bone_pose_position(
+		_hips, skeleton.get_bone_pose_position(_hips) - above.inverse() * (_up * _sink)
+	)
+
+
+func _take_feet() -> void:
+	var skeleton: Skeleton3D = get_skeleton()
+
+	for side in 2:
+		_planted[side] = (skeleton.global_transform * _foot(skeleton, side)).orthonormalized()
+		_step[side] = 1.0
+
+
+func _leg(side: int) -> Array[StringName]:
+	var bones: Array[StringName] = []
+
+	bones.assign(_legs[side].slice(0, 3))
+
+	return bones
+
+
+## The foot's turn at the root of its toes: the point that stands (the heel rolls over it).
+func _foot(skeleton: Skeleton3D, side: int) -> Transform3D:
+	var foot: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][2]))
+
+	return Transform3D(foot.basis, foot * _toes(skeleton, side))
+
+
+func _hip(skeleton: Skeleton3D, side: int) -> Vector3:
+	return skeleton.get_bone_global_pose(skeleton.find_bone(_legs[side][0])).origin
+
+
+func _toes(skeleton: Skeleton3D, side: int) -> Vector3:
+	var toes: int = skeleton.find_bone(_legs[side][3])
+
+	if toes < 0:
+		return Vector3.UP * TOES_SHARE * _leg_length
+
+	return skeleton.get_bone_pose_position(toes)
+
+
+## The foot left furthest behind steps first; the other waits for it to land.
+func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void:
+	var errors: Array[float] = [_error(0, wanted[0]), _error(1, wanted[1])]
+	var first: int = 0 if errors[0] >= errors[1] else 1
+
+	if _arrival > 0.0:
+		for side in 2:
+			if (
+				is_stepping(side)
+				or errors[side] + velocity.length() * _arrival > NEAR_ERROR * _size
+			):
+				_lift_foot(side, _arrival)
+
+		_arrival = 0.0
+		_is_arriving = true
+
+	if _is_arriving and (is_stepping(0) or is_stepping(1)):
+		return
+
+	_is_arriving = false
+
+	for side: int in [first, 1 - first]:
+		var is_out: bool = left_behind[side] and errors[side] > NEAR_ERROR * _size
+		var is_due: bool = (
+			errors[side] > STEP_ERROR * _size or is_out or _is_turned(side, wanted[side])
+		)
+		var is_forced: bool = is_out or errors[side] > FAR_ERROR * _size
+		var is_free: bool = is_forced or not is_stepping(1 - side)
+
+		if is_due and is_free and not is_stepping(side):
+			_lift_foot(
+				side,
+				(
+					haste
+					* lerpf(
+						SLOW_STEP_SECONDS,
+						FAST_STEP_SECONDS,
+						minf(velocity.length() / FAST_SPEED, 1.0)
+					)
+				)
+			)
+
+
+func _lift_foot(side: int, seconds: float) -> void:
+	_from[side] = _planted[side]
+	_step[side] = 0.0
+	_step_seconds[side] = seconds
+
+
+## The toes further from the hip than the leg is long have left the ground: that foot steps at once.
+func _is_left_behind(skeleton: Skeleton3D, side: int) -> bool:
+	var hip: Vector3 = skeleton.global_transform * _hip(skeleton, side)
+	var away: Vector3 = hip - _planted[side].origin
+
+	return away.length() > HERO_LEG * _size and away.dot(velocity) >= 0.0
+
+
+func _error(side: int, wanted: Transform3D) -> float:
+	var away: Vector3 = wanted.origin - _planted[side].origin
+
+	return Vector2(away.x, away.z).length()
+
+
+func _is_turned(side: int, wanted: Transform3D) -> bool:
+	var turn: float = absf(angle_difference(_yaw(_planted[side]), _yaw(wanted)))
+
+	return not is_spinning and turn > STEP_TURN
+
+
+## The bearing of a foot: its toes point along the bone's +Y.
+static func _yaw(foot: Transform3D) -> float:
+	return atan2(foot.basis.y.x, foot.basis.y.z)
+
+
+func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float) -> void:
+	var landing: Transform3D = wanted.orthonormalized()
+	var lead: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var left: float
+	var ahead: float
+	var room: float
+
+	if not is_stepping(side):
+		return
+
+	_step[side] = minf(_step[side] + delta / _step_seconds[side], 1.0)
+	left = (1.0 - _step[side]) * _step_seconds[side]
+	ahead = (wanted.origin - hip).dot(lead.normalized())
+	room = clampf(HERO_LEG * _size * LANDING_SHARE - ahead, 0.0, MAX_LEAD * _size)
+	landing.origin += lead * left
+
+	if not _is_arriving:
+		landing.origin += (lead * LEAD_SECONDS).limit_length(room)
+
+	_planted[side] = _from[side].interpolate_with(landing, smoothstep(0.0, 1.0, _step[side]))
+
+	if not is_stepping(side):
+		landed.emit(_planted[side].origin)
+
+
+## Where the foot shows: on its place, at the height the clip gives it (a step up or down under
+## the body goes with it) plus the arc of its step. On its place it turns with the body it carries
+## only when that one spins.
+func _shown(side: int, wanted: Transform3D) -> Transform3D:
+	var shown: Transform3D = _planted[side]
+	var way: Vector3 = shown.origin - _from[side].origin
+	var arc: float = (
+		sin(PI * _step[side]) * lift * (STEP_LIFT * _size + LIFT_PER_METRE * way.length())
+	)
+	var turn: float = 0.0 if is_spinning else angle_difference(_yaw(wanted), _yaw(shown))
+
+	shown.basis = Basis(Vector3.UP, turn) * wanted.basis.orthonormalized()
+	shown.origin.y = wanted.origin.y + (arc if is_stepping(side) else 0.0)
+
+	return shown
+
+
+## Bends the leg so the toes stand at target (skeleton space); short of it,
+## the heel comes up over the toes.
+func _reach(skeleton: Skeleton3D, side: int, target: Transform3D) -> void:
+	var hip: Vector3 = _hip(skeleton, side)
+	var toes: Vector3 = target.origin
+	var ankle: Vector3 = target * -_toes(skeleton, side)
+	var axis: Vector3 = _up.cross((toes - ankle).slide(_up))
+	var raised: Transform3D = Transform3D(target.basis, ankle)
+	var angle: float = 0.0
+
+	axis = axis.normalized()
+
+	for attempt in HEEL_TRIES:
+		var reach: float = hip.distance_to(raised.origin)
+
+		if reach <= _leg_length * REACH_SHARE or axis.is_zero_approx():
+			break
+
+		angle = MAX_HEEL * (attempt + 1) / HEEL_TRIES
+		raised.basis = Basis(axis, angle) * target.basis
+		raised.origin = toes + Basis(axis, angle) * (ankle - toes)
+
+	LegReach.plant(skeleton, _leg(side), raised)
+
+	if angle > 0.0 and skeleton.find_bone(_legs[side][3]) >= 0:
+		CastTension.turn_in_body(skeleton, _legs[side][3], axis, -angle)

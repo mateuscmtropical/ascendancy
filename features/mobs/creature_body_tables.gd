@@ -17,6 +17,10 @@ const NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.PIG: "pig",
 	Creature.Species.ZEBRA: "zebra",
 	Creature.Species.LIVING_ARMOR: "living_armor",
+	Creature.Species.THRESHER: "thresher",
+	Creature.Species.LINKMITE: "linkmite",
+	Creature.Species.SHELLTICK: "shelltick",
+	Creature.Species.BANDIT_CHIEF: "bandit_chief",
 }
 ## Corpo montado em cena própria em vez do glb da espécie.
 const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -26,6 +30,10 @@ const MODEL_PATH_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.HORSE: "res://art/town/farm/animals/horse.gltf",
 	Creature.Species.PIG: "res://art/town/farm/animals/pig.gltf",
 	Creature.Species.ZEBRA: "res://art/town/farm/animals/zebra.gltf",
+	Creature.Species.THRESHER: "res://features/westfold/thresher_model.tscn",
+	Creature.Species.LINKMITE: "res://features/westfold/linkmite_model.tscn",
+	Creature.Species.SHELLTICK: "res://features/mobs/shelltick_model.tscn",
+	Creature.Species.BANDIT_CHIEF: "res://features/mobs/bandit_chief_model.tscn",
 }
 ## Espécie sem modelo próprio ainda usa o desta outra (em vez da cápsula), na altura dela em
 ## CreatureStats.HEIGHT_BY_SPECIES: o goblin de tanguinha veste o goblin 2, menor.
@@ -45,6 +53,10 @@ const COLOR_BY_SPECIES: Dictionary[Creature.Species, Color] = {
 	Creature.Species.PIG: Color(0.9, 0.65, 0.62),
 	Creature.Species.ZEBRA: Color(0.85, 0.83, 0.8),
 	Creature.Species.LIVING_ARMOR: Color(0.42, 0.45, 0.5),
+	Creature.Species.THRESHER: Color(0.85, 0.7, 0.35),
+	Creature.Species.LINKMITE: Color(0.4, 0.38, 0.42),
+	Creature.Species.SHELLTICK: Color(0.62, 0.2, 0.16),
+	Creature.Species.BANDIT_CHIEF: Color(0.32, 0.12, 0.12),
 }
 const ARCHER_COLOR: Color = Color(0.4, 0.5, 0.15)
 const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
@@ -60,6 +72,10 @@ const SHOWN_NAME_BY_SPECIES: Dictionary[Creature.Species, String] = {
 	Creature.Species.PIG: "Pig",
 	Creature.Species.ZEBRA: "Zebra",
 	Creature.Species.LIVING_ARMOR: "Living Armor",
+	Creature.Species.THRESHER: "Thresher",
+	Creature.Species.LINKMITE: "Linkmite",
+	Creature.Species.SHELLTICK: "Shelltick",
+	Creature.Species.BANDIT_CHIEF: "Bandit Leader",
 }
 const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
 	&"Walk": &"Guard_Walk",
@@ -220,13 +236,20 @@ static func prepare_model(
 		top = CreatureStats.HEIGHT_BY_SPECIES[species]
 
 	CreatureCoat.dye(meshes, species)
+
+	if species == Creature.Species.SLIME_BRUTE:
+		BossSheen.wet(meshes)
+
 	SingleShadow.cast_from(model)
 
 	return {"top": top, "scale": model_scale}
 
 
 ## Parado e passos repetem: os modelos da fazenda não trazem os clipes em laço.
-static func loop_gaits(player: AnimationPlayer) -> void:
+static func loop_gaits(player: AnimationPlayer, species: Creature.Species) -> void:
+	if species == Creature.Species.SLIME_BRUTE:
+		SlimeClips.wear(player, load(ArtBody.BAKED % "slime"))
+
 	for clip in CreatureBody.GAIT_CLIPS.filter(player.has_animation):
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 

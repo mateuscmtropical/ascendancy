@@ -27,10 +27,12 @@ var _glow: MeshInstance3D = MeshInstance3D.new()
 
 ## At a fall: takes DROPPED_COIN_SHARE of the coins of fallen_body and leaves them on the ground
 ## where it lies; old_stain, not taken back, is gone with its coins. Null if there was nothing.
-static func drop_at_fall(fallen_body: Node3D, old_stain: CoinStain) -> CoinStain:
+## old_stain has no type on purpose: taken back, it is already freed, and a typed argument refuses
+## a freed object and stopped the fall halfway (the hero never got up).
+static func drop_at_fall(fallen_body: Node3D, old_stain: Variant) -> CoinStain:
 	var inventory: Inventory = fallen_body.get_node_or_null(^"Inventory") as Inventory
 	var amount: int = floori(inventory.coins * DROPPED_COIN_SHARE) if inventory != null else 0
-	var stain: CoinStain = CoinStain.new()
+	var stain: CoinStain
 
 	if is_instance_valid(old_stain):
 		old_stain.queue_free()
@@ -39,6 +41,7 @@ static func drop_at_fall(fallen_body: Node3D, old_stain: CoinStain) -> CoinStain
 		return null
 
 	inventory.add_coins(-amount)
+	stain = CoinStain.new()
 	stain.coins = amount
 	stain.body = fallen_body
 	fallen_body.get_parent().add_child(stain)

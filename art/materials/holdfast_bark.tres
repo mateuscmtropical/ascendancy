@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/haven_stone.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/holdfast/T_holdfast_bark_BaseColor.png" id="2_color"]
+[ext_resource type="Texture2D" path="res://art/nature/Bark_NormalTree_Normal.png" id="3_relief"]
+
+[resource]
+resource_name = "M_holdfast_bark"
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_color")
+shader_parameter/normal_texture = ExtResource("3_relief")
+shader_parameter/normal_depth = 1.1
+shader_parameter/specular = 0.2
+shader_parameter/texture_scale = Vector3(0.2, 0.13, 0.2)
+shader_parameter/moss_amount = 0.6
+shader_parameter/moss_color = Color(0.42, 0.55, 0.24, 1)
+shader_parameter/moss_shade_color = Color(0.22, 0.36, 0.17, 1)

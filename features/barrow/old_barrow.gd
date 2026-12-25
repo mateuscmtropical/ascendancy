@@ -9,11 +9,15 @@ extends Node3D
 ## embaixo (bicho, cerca, herói); pancada nela não tira pedaço, mas ela arregala o olho e geme.
 
 ## Uma pata pousou aqui.
+signal answered
 signal stepped(sole: Vector3)
 
 const ROAD_NAME: String = "Barrow Road"
 ## Mais longe que isto do jogador ela não é desenhada nem posta em pose.
 const SIGHT: float = 3200.0
+## Daqui para fora a pose muda FAR_GAP em FAR_GAP segundos: o que ela anda nesse tempo não se vê.
+const CLOSE: float = 320.0
+const FAR_GAP: float = 0.12
 ## Até aqui os passos tremem, batem e levantam poeira.
 const FELT: float = 170.0
 ## Metade do comprimento em que mede a ladeira, e quanto dela o convés acompanha.
@@ -29,6 +33,7 @@ const GROAN: AudioStream = preload("res://art/audio/creatures/cow_moo.tres")
 const GROAN_PITCH: float = 0.3
 const GROAN_GAP_SECONDS: float = 6.0
 const GROAN_MIN_ENERGY: float = 15.0
+const ANSWER_FROM: float = 90.0
 ## A caixa em cima do casco que conta como "a bordo", no tronco.
 const ABOARD: AABB = AABB(Vector3(-7.0, 8.6, -20.0), Vector3(14.0, 16.0, 32.0))
 
@@ -44,11 +49,17 @@ var body: BarrowBody = BarrowBody.new()
 var basket: BarrowBasket = BarrowBasket.new()
 var fair: BarrowFair = BarrowFair.new()
 var raid: BarrowRaid = BarrowRaid.new()
+var stowaway: BarrowStowaway = BarrowStowaway.new()
+var rhyme: BarrowRhyme = BarrowRhyme.new()
+var door: BarrowDoor = BarrowDoor.new(rhyme)
+var ticks: BarrowTicks = BarrowTicks.new()
 
 ## Pata e passo -> a sola plantada, dos passos em curso.
 var _planted: Dictionary[Vector2i, Transform3D] = {}
 var _last_step: Dictionary[BarrowGait.Leg, float] = {}
 var _groan_wait: float = 0.0
+var _unposed: float = 0.0
+var _is_shown: bool = true
 
 
 func _init(trails: WildsTrails, day_seconds: float) -> void:
@@ -62,6 +73,9 @@ func _init(trails: WildsTrails, day_seconds: float) -> void:
 	body.hull.add_child(BarrowFair.tree())
 	body.hull.add_child(BarrowGreens.new())
 	body.hull.add_child(fair)
+	body.hull.add_child(door)
+	body.hull.add_child(stowaway)
+	fair.harden(body.hull)
 	body.hull.struck.connect(feel_blow)
 	raid.hull = body.hull
 	raid.fair = fair
@@ -70,22 +84,39 @@ func _init(trails: WildsTrails, day_seconds: float) -> void:
 func _ready() -> void:
 	raid.prey = listener
 	add_child(BarrowHalts.new(self))
+	add_child(rhyme)
+	ticks.hull = body.hull
+	ticks.head = body.head()
+	ticks.prey = listener
+	ticks.ground = ground
+	add_child(ticks)
 	settle()
 
 
 func _physics_process(delta: float) -> void:
 	moment = timetable.moment_at(clock.call())
 	_groan_wait = maxf(_groan_wait - delta, 0.0)
+	_unposed += delta
 	_show(_away() < SIGHT)
 
-	if body.visible:
-		_move(delta)
+	if _is_shown and (_away() < CLOSE or _unposed >= FAR_GAP):
+		_move(_unposed)
+		_unposed = 0.0
 
 
-## As placas das paradas ficam: é longe dela que se quer saber quando ela vem.
+## As placas das paradas ficam: é longe dela que se quer saber quando ela vem. Fora de vista ela
+## também sai da física: o casco e as patas não ficam parados na estrada, invisíveis.
 func _show(is_in_sight: bool) -> void:
+	if is_in_sight == _is_shown:
+		return
+
+	_is_shown = is_in_sight
+
 	for part: Node3D in [body, basket, raid]:
 		part.visible = is_in_sight
+		part.process_mode = (
+			Node.PROCESS_MODE_INHERIT if is_in_sight else Node.PROCESS_MODE_DISABLED
+		)
 
 
 ## Põe tudo em pose neste instante, sem esperar a física (nascimento, testes, prints).
@@ -112,6 +143,7 @@ func _move(delta: float) -> void:
 
 	body.pose(_stand_at(moment.travelled), moment, pace, _sole_at)
 	body.live(delta, moment, here, _is_night())
+	door.is_asleep = moment.halt >= 0 and moment.sit >= 1.0 and _is_night()
 	foot = body.hull.global_transform * BarrowBasket.TOP
 	basket.follow(
 		delta,
@@ -122,9 +154,27 @@ func _move(delta: float) -> void:
 	)
 
 	if delta > 0.0:
+		_make_room(delta)
 		_feel_steps(pace)
 		fair.follow(delta, _away(), moment)
+		ticks.follow(moment, _away())
+		stowaway.follow(_is_night(), int(clock.call() / timetable.day_seconds))
+		stowaway.visible = fair.visible
 		raid.follow(delta, moment, pace, _is_night(), listener != null and is_aboard(here))
+
+
+## Tira o herói de baixo da barriga que desce e do caminho das patas no ar.
+func _make_room(delta: float) -> void:
+	var hero: CharacterBody3D = listener as CharacterBody3D
+
+	if hero == null or _away() > FELT:
+		return
+
+	BarrowRoom.leave_belly(hero, body.hull.global_transform, moment.sit, delta)
+
+	for leg: BarrowGait.Leg in BarrowGait.HIPS:
+		if BarrowGait.step_at(leg, moment.travelled, body.stride).y > 0.0:
+			BarrowRoom.leave_foot(hero, body.soles[leg], body.hull.global_basis.z)
 
 
 ## O tronco no nível do chão, com o rumo e parte da ladeira da estrada.
@@ -204,6 +254,25 @@ func feel_blow(energy: float) -> void:
 	groan = Destruction.play_sound_at(GROAN, body.head().global_position, STEP_ENERGY * 2.0, self)
 	groan.pitch_scale = GROAN_PITCH
 	groan.unit_size = 30.0
+
+
+## De noite ela responde ao elo tocado no Grande Lago (LinkClimb); ao chamado da companheira
+## (LakeSleeper, is_kin), a qualquer hora. De tão longe não se ouviria: o
+## som sai do lado em que ela está, perto o bastante do jogador.
+func answer(is_kin: bool = false) -> void:
+	var toward: Vector3
+	var call: AudioStreamPlayer3D
+
+	if listener == null or not (is_kin or _is_night()):
+		return
+
+	toward = body.head().global_position - listener.global_position
+	call = Destruction.play_sound_at(
+		GROAN, listener.global_position + toward.limit_length(ANSWER_FROM), STEP_ENERGY * 2.0, self
+	)
+	call.pitch_scale = GROAN_PITCH
+	call.unit_size = 45.0
+	answered.emit()
 
 
 func _away() -> float:
