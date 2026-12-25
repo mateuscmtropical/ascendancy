@@ -9,6 +9,8 @@ extends StaticBody3D
 signal opened
 
 const GROUP: StringName = &"dungeon_chests"
+## Far beyond where a box a metre wide can still be made out.
+const SEEN: float = 240.0
 const PROMPT: String = "Open the chest"
 const REACH: float = 1.6
 const LID_SPOT: Vector3 = Vector3(0.0, 0.5, -0.36)
@@ -40,8 +42,11 @@ static func make(kit: DungeonKit) -> DungeonChest:
 	base.mesh = kit.mesh_of("chest")
 	chest._lid.mesh = kit.mesh_of("chest_lid")
 	chest._lid.position = LID_SPOT
-	chest.add_child(base)
-	chest.add_child(chest._lid)
+
+	for shown: MeshInstance3D in [base, chest._lid]:
+		shown.visibility_range_end = SEEN
+		chest.add_child(shown)
+
 	DungeonGate.add_solids(chest, kit.shapes_of("chest"))
 	chest.switch = DungeonSwitch.make(PROMPT, REACH, 1.3)
 	chest.switch.used.connect(chest._open)

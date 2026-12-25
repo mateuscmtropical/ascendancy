@@ -1,4 +1,5 @@
 extends GutTest
+## O que a placa deixa de desenhar das cavernas e do que há em volta delas, sem mudar a imagem.
 ## A casca dentro da rocha das cavernas (DungeonCave.OCCLUDER) poupa a placa de desenhar a mata
 ## atrás das paredes. Ela não pode passar na frente de nada que o jogador vê.
 
@@ -43,6 +44,48 @@ func test_the_rock_always_stands_before_the_occluder() -> void:
 		await wait_physics_frames(2)
 		assert_eq(_shown_spots(_eyes(plan, dice), dice), [], plan["skin"])
 		_cave.free()
+
+
+## O miolo da caverna era desenhado do outro lado do mapa, atrás do morro.
+func test_what_is_inside_the_rock_ends_with_it() -> void:
+	var hero: Node3D = Node3D.new()
+
+	add_child_autofree(hero)
+	hero.position.y = 900.0
+
+	for place in WildsPlace.all_of(FloorLayout.of_floor(1)):
+		var dungeon: CaveDungeon = _place(place, hero)
+
+		if dungeon == null:
+			continue
+
+		var rooms: Array = dungeon.constants()["CAVE"]["air"]
+		var whole: AABB = rooms.reduce(func(all: AABB, one: AABB) -> AABB: return all.merge(one))
+		var endless: Array = dungeon.find_children("*", "GeometryInstance3D", true, false).filter(
+			func(one: GeometryInstance3D) -> bool: return one.visibility_range_end == 0.0
+		)
+
+		assert_eq(endless.filter(dungeon._is_indoors), [], dungeon.name)
+		assert_gt(endless.size(), 0, "%s: the yard is still seen from afar" % dungeon.name)
+		assert_lt(whole.size.length(), DungeonCave.SEEN, "nothing vanishes from inside")
+		dungeon.free()
+
+
+func _place(place: WildsPlace, hero: Node3D) -> CaveDungeon:
+	if place.kind != WildsPlace.Kind.DUNGEON:
+		return null
+
+	var made: Dungeon = Dungeon.make(place)
+
+	add_child(made)
+
+	if not made is CaveDungeon:
+		made.free()
+		return null
+
+	made.station_boss(hero)
+
+	return made
 
 
 func _caves() -> Array[Dictionary]:

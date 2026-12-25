@@ -17,6 +17,11 @@ var ice: Array[HangingIce] = []
 var wares: Array[Node3D] = []
 
 
+## Só aqui os lugares das peças já são os do mundo.
+func _ready() -> void:
+	_end_with_the_rock(self)
+
+
 func follow_sky(day_night: DayNightCycle) -> void:
 	cave.air.day_night = day_night
 
@@ -26,6 +31,7 @@ func station_boss(hero: Node3D) -> BossFight:
 
 	fight.name = "BossFight"
 	fight.ground = _ground_at
+	fight.placed.connect(_end_with_the_rock.bind(fight).unbind(1))
 	add_child(fight)
 
 	if anchor != null:
@@ -94,6 +100,21 @@ func _build() -> void:
 func _tie_anchor(boss: Boss) -> void:
 	anchor.hold()
 	boss.phase_changed.connect(anchor.groan.unbind(1))
+
+
+## O que está dentro da rocha some onde a pele dela já sumiu: sem isso a placa desenhava o miolo das
+## cavernas do outro lado do mapa. O que fica do lado de fora da boca continua à vista de longe.
+func _end_with_the_rock(part: Node) -> void:
+	for shown: GeometryInstance3D in part.find_children("*", "GeometryInstance3D", true, false):
+		if shown.visibility_range_end == 0.0 and _is_indoors(shown):
+			shown.visibility_range_end = DungeonCave.SEEN
+			shown.visibility_range_end_margin = FADE
+
+
+func _is_indoors(shown: GeometryInstance3D) -> bool:
+	var middle: Vector3 = to_local(shown.global_transform * shown.get_aabb().get_center())
+
+	return cave.air.boxes.any(func(room: AABB) -> bool: return room.has_point(middle))
 
 
 func constants() -> Dictionary:
