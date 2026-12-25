@@ -137,6 +137,38 @@ func _walk(foe: Creature, way: Vector3) -> float:
 	return direction
 
 
+func test_a_wolf_goes_round_side_on_and_keeps_its_eyes_on_the_prey() -> void:
+	var wolf: Creature = _spawn(Creature.Species.WOLF, 4.0)
+	var skeleton: Skeleton3D = wolf._body._feet._stride.get_skeleton()
+	var way: Vector3 = wolf.global_basis.x
+	var turns: Array[float] = []
+
+	await wait_physics_frames(3)
+
+	for bone: String in ["hips", "head"]:
+		turns.append(_bearing(skeleton, bone))
+
+	_walk(wolf, way)
+
+	for step in 40:
+		wolf._body._feet._stride._process_modification_with_delta(STEP)
+		skeleton.reset_bone_poses()
+
+	wolf._body._feet._stride._process_modification_with_delta(STEP)
+
+	assert_gt(absf(angle_difference(turns[0], _bearing(skeleton, "hips"))), 0.7, "o corpo vira")
+	assert_lt(absf(angle_difference(turns[1], _bearing(skeleton, "head"))), 0.3, "a cabeça volta")
+
+
+func _bearing(skeleton: Skeleton3D, bone: String) -> float:
+	var pose: Basis = (
+		skeleton.global_basis * skeleton.get_bone_global_pose(skeleton.find_bone(bone)).basis
+	)
+	var side: Vector3 = pose.x
+
+	return atan2(side.x, side.z)
+
+
 func _strike_on_his_feet(species: Creature.Species, move: StringName, away: float) -> void:
 	var foe: Creature = _spawn(species, away)
 	var artist: CreatureArtist = foe._artist
