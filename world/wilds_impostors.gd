@@ -26,7 +26,7 @@ const NEAR_RING_END: float = 800.0
 const MID_RING_END: float = 1600.0
 const RING_STRIDES: PackedInt32Array = [1, 2, 4]
 const RING_SCALE_BOOSTS: PackedFloat32Array = [1.0, 1.18, 1.35]
-## Ordem das espécies de árvore no atlas (índice = célula 0..13 em 4 colunas x 4 linhas).
+## Ordem das espécies de árvore no atlas (índice = célula 0..15 em 4 colunas x 4 linhas).
 const TREE_KINDS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.BROADLEAF_ROUND,
 	WildsFlora.Kind.BROADLEAF_TALL,
@@ -42,6 +42,8 @@ const TREE_KINDS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.BROADLEAF_FULL,
 	WildsFlora.Kind.BROADLEAF_WIDE,
 	WildsFlora.Kind.PINE_MEDIUM,
+	WildsFlora.Kind.TIER_TREE_WIDE,
+	WildsFlora.Kind.TIER_TREE_BENT,
 ]
 const SLOT_BY_KIND: Dictionary[WildsFlora.Kind, int] = {
 	WildsFlora.Kind.BROADLEAF_ROUND: 0,
@@ -58,6 +60,8 @@ const SLOT_BY_KIND: Dictionary[WildsFlora.Kind, int] = {
 	WildsFlora.Kind.BROADLEAF_FULL: 11,
 	WildsFlora.Kind.BROADLEAF_WIDE: 12,
 	WildsFlora.Kind.PINE_MEDIUM: 13,
+	WildsFlora.Kind.TIER_TREE_WIDE: 14,
+	WildsFlora.Kind.TIER_TREE_BENT: 15,
 }
 ## Métricas padrão (x = lado em metros da célula quadrada, y = deslocamento da base em metros)
 ## caso o json gerado pelo baker ainda não exista.
@@ -76,6 +80,8 @@ const DEFAULT_METRICS_BY_KIND: Dictionary[WildsFlora.Kind, Vector2] = {
 	WildsFlora.Kind.BROADLEAF_FULL: Vector2(9.5, -0.2),
 	WildsFlora.Kind.BROADLEAF_WIDE: Vector2(9.5, -0.2),
 	WildsFlora.Kind.PINE_MEDIUM: Vector2(11.0, -0.2),
+	WildsFlora.Kind.TIER_TREE_WIDE: Vector2(11.0, -0.3),
+	WildsFlora.Kind.TIER_TREE_BENT: Vector2(11.0, -0.3),
 }
 
 static var _cached_metrics: Dictionary[WildsFlora.Kind, Vector2] = {}

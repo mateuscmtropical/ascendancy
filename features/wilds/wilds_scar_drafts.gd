@@ -18,7 +18,7 @@ func add(center: Vector3, fireball: float, caster: Node3D) -> void:
 	var area: Rect2 = _scars.area_to_open(center, fireball)
 	var replaced: Array[WildsScar] = WildsScarArea.touching(_scars.scars(), area)
 	var crater: Vector2 = Vector2(
-		WildsTownEdge.fit_crater(_scars.town(), center, fireball * ExplosionSpell.CRATER_SHARE),
+		WildsTownEdge.fit_crater(_scars, center, fireball * ExplosionSpell.CRATER_SHARE),
 		fireball * ExplosionSpell.CRATER_DEPTH_SHARE
 	)
 	var scar: WildsScar
