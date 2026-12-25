@@ -87,6 +87,7 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 	add_child(crowd)
 	back_folk = HavenBackFolk.new(place, listener)
 	add_child(back_folk)
+	add_child(HavenSquareFolk.new(place, listener))
 	hens = HavenHens.new(place, listener, day_night)
 	add_child(hens)
 	add_child(gutters)

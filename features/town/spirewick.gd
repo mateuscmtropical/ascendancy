@@ -86,6 +86,7 @@ func _init(place: WildsPlace, day_night: DayNightCycle, listener: Node3D) -> voi
 	lights.is_wick_lit = flame.is_lit
 	add_child(flame)
 	_post_keeper(listener)
+	add_child(SpireVespers.new(day_night, listener, _peal))
 
 
 func _ready() -> void:
@@ -240,7 +241,7 @@ func _feast() -> void:
 	chest.coins = CHEST_COINS
 	chest.position = CHEST_AT
 	add_child(chest)
-	_peal()
+	_peal(PEALS)
 
 
 func _tell_the_quest() -> void:
@@ -248,15 +249,16 @@ func _tell_the_quest() -> void:
 		get_tree().call_group(QuestLog.GROUP, &"achieve", QuestCatalog.Quest.WICK)
 
 
-func _peal() -> void:
+## Toca o sino grande tantas vezes; devolve quantos segundos isso leva.
+func _peal(strokes: int) -> float:
 	var motion: Tween
 
 	if not is_inside_tree():
-		return
+		return 0.0
 
 	motion = create_tween()
 
-	for peal in PEALS:
+	for peal in strokes:
 		var side: float = -1.0 if peal % 2 == 1 else 1.0
 
 		motion.tween_callback(_voice.play)
@@ -268,3 +270,5 @@ func _peal() -> void:
 		)
 
 	motion.tween_property(great_bell, "rotation:x", 0.0, PEAL_SECONDS)
+
+	return strokes * PEAL_SECONDS
