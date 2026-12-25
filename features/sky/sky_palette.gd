@@ -9,7 +9,7 @@ const LOW_SUN_COLOR: Color = Color(1.0, 0.6, 0.36)
 const GOLDEN_SUN_COLOR: Color = Color(1.0, 0.84, 0.58)
 ## Na hora dourada o sol bate mais forte e a sombra fecha: é o que separa o chão de perto em claro e
 ## escuro. Quantas vezes a luz do sol (x) e a ambiente (y).
-const GOLDEN_CONTRAST: Vector2 = Vector2(1.3, 0.78)
+const GOLDEN_CONTRAST: Vector2 = Vector2(1.3, 0.85)
 ## Altura do sol (seno) em que a hora dourada começa e em que é inteira.
 const GOLDEN_SUN_HEIGHT: Vector2 = Vector2(0.44, 0.16)
 const GOLDEN_AMBIENT: Color = Color(0.58, 0.62, 0.9)

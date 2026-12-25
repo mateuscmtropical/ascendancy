@@ -44,3 +44,10 @@ func test_the_pink_sky_lights_less_of_the_shade_at_golden_hour() -> void:
 		SkyPalette.sky_share(0.12, 0.75), SkyPalette.GOLDEN_SKY_CONTRIBUTION, 0.01, "hora dourada"
 	)
 	assert_gt(SkyPalette.GOLDEN_AMBIENT.g, SkyPalette.GOLDEN_AMBIENT.r, "a sombra não é marrom")
+
+
+func test_light_and_shade_part_only_at_golden_hour() -> void:
+	assert_eq(SkyPalette.contrast(0.9), Vector2.ONE, "meio-dia: como sempre")
+	assert_eq(SkyPalette.contrast(-0.3), Vector2.ONE, "noite: como sempre")
+	assert_gt(SkyPalette.contrast(0.12).x, 1.0, "sol mais forte")
+	assert_lt(SkyPalette.contrast(0.12).y, 1.0, "sombra mais funda")
