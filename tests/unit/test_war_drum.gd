@@ -92,6 +92,10 @@ func test_the_posts_mix_blades_and_bows() -> void:
 	var roles: Array[String] = []
 
 	for pen in _cave.guard_pens():
+		# O baú que morde não é da tropa.
+		if pen.species == Creature.Species.LOCKJAW:
+			continue
+
 		assert_true(pen.roles.is_empty() or pen.roles.size() == pen.spots.size())
 
 		for index in pen.roles.size():

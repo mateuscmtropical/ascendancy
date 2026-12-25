@@ -319,6 +319,62 @@ Também se agarra a quem anda (`features/mobs/tick_riders.gd`): três na barriga
 entre paradas (`features/barrow/barrow_ticks.gd`), que caem em quem corta caminho por baixo dela, e ela
 agradece com um gemido a quem limpa os três; e um em cada cinco bois e porcos soltos no mato, já cheio.
 
+### Lockjaw, o baú que morde (25/12)
+
+Bicho novo (espécie própria, `lockjaw_model.gd`, `lockjaw_tactics.gd`, `arts/jaw_arts.gd`; peças de
+`tools_src/build_lockjaw.py`). A caixa é a mesma do `DungeonChest`; dentro mora um caranguejo de seis
+pernas, com dentes, língua e olhos de haste. Um na sala do tesouro da torre, em frente ao baú de
+verdade, e um no alto da rampa da cidadela, atrás dos dois goblins.
+
+- **O sinal**: a cada seis segundos e meio a tampa respira e dois olhos aparecem na fresta.
+- **Quem abre** leva o bote (0,6 s para sair de perto). **Quem bate primeiro** o pega dormindo: o
+  golpe dói 2,5 vezes mais e ele cambaleia 1,7 s.
+- **Três armas que se ligam**, até quatro golpes: a mordida (uma, ou três seguidas), a língua (reta
+  até 4,4 m, dupla, ou em volta) e a caixa, que fecha e despenca. De tampa fechada o golpe do herói
+  entra a um quarto.
+- Largado, volta ao lugar e se fecha de novo, inteiro. Morto, deixa as poções que havia no baú.
+
+### Gloamwing, a mariposa da mina (25/12)
+
+O primeiro bicho que voa no andar (`gloamwing_model.gd`, `arts/wing_arts.gd`, peças de
+`tools_src/build_gloamwing.py`, voz sintetizada em `tools_src/compose_moth_voices.py`). Três delas no
+escuro da galeria funda da mina, longe dos goblins.
+
+- Paira a 1,3 m do chão, ao alcance da espada, e um golpe a atordoa: é leve (95 de vida).
+- **Os olhos das asas acendem** antes de cada acerto e apagam nele: no escuro, é o aviso.
+- Seis golpes, até quatro ligados: mergulho de longe, três arranhões, bater de asas, giro, subida e
+  queda (abre escudo) e o recuo voando. Em bando, uma de cada vez (`PackHunt`).
+
+### Brinebell, a medusa do templo (25/12)
+
+O templo afundado só tinha slimes, uma armadura e carrapatos. Agora duas medusas boiam nele: uma entre
+as poças do salão, outra sozinha no fim da descida de trás (`brinebell_model.gd`, `arts/bell_arts.gd`,
+corpo de `tools_src/build_brinebell.py`, voz sintetizada em `tools_src/compose_jelly_voices.py`).
+
+- Sem animação gravada: os oito tentáculos e os quatro braços são correntes de ossos que perseguem uma
+  direção e atrasam mais quanto mais longe do sino; o golpe só diz para onde elas querem ir.
+- **A lanterna de dentro acende** antes de cada acerto.
+- Sete golpes, até quatro ligados: três bolhas de salmoura com o anel onde caem, jato de cabeça, duas
+  chicotadas, giro de tentáculos abertos, subida e queda, recuo num jato, e o **choque**: encolhe por
+  um segundo com o anel de 3,1 m no chão e solta raios em volta. Sai-se do anel ou bate-se antes: um
+  golpe a atordoa por 0,25 s e desfaz o choque.
+- Medido com o piloto (6 lutas de cada): uma sozinha custa de 0 a 77% da vida só com a espada e de 11 a
+  43% com escudo; duas juntas, só com a espada, de 36 a 95%.
+
+### Delvemaw, o verme do pomar (25/12)
+
+A ravina só tinha javalis e carrapatos. Agora um verme cava entre as macieiras e outro na sala do lado
+(`delvemaw_model.gd`, `arts/worm_arts.gd`, `delve_tactics.gd`, corpo de `tools_src/build_delvemaw.py`,
+voz sintetizada em `tools_src/compose_worm_voices.py`).
+
+- Espera e anda **debaixo da terra**: só se vê o monte. Bater no monte dói 0,3 do normal, mas a
+  desenterra.
+- Sete golpes, até quatro ligados: corre por baixo e estoura no anel onde o herói estava, três mordidas,
+  varrida rente ao chão, giro de broca, três torrões cuspidos, sumir e sair longe, e o corpo inteiro que
+  **despenca em linha**: alcança 3,6 m, e depois a cabeça fica presa por um segundo e o golpe dói 1,6.
+- Medido com o piloto (6 lutas de cada, sem o pedaço da terra): de 15 a 90% da vida só com a espada, de 8
+  a 43% com escudo.
+
 ### Goblin Carter
 
 A carroça roubada (`features/road/road_getaway.gd`) é um encontro das estradas: no leste, longe do

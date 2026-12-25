@@ -91,7 +91,7 @@ func test_deeds_told_again_are_not_counted_twice() -> void:
 	assert_eq(quests.state_of(FIRES), QuestLog.State.READY, "the third one is new")
 
 
-## A bolsa não é guardada: a missão de juntar volta a olhar o que há nela.
+## A missão de juntar não guarda a conta: volta a olhar o que há na bolsa.
 func test_a_gathering_quest_looks_at_the_bag_again() -> void:
 	var bag: Inventory = add_child_autofree(Inventory.new())
 	var quests: QuestLog = _open_log(bag)
@@ -234,7 +234,11 @@ func _open_game() -> Hub:
 
 	hub.keeps_progress = true
 	add_child(hub)
-	hub.start_playing(CharacterSelect.Choice.MALE)
+
+	# Com herói guardado o jogo já entra sozinho, sem a escolha do corpo.
+	if HeroLedger.read().is_empty():
+		hub.start_playing(CharacterSelect.Choice.MALE)
+
 	await wait_physics_frames(3)
 
 	return hub
@@ -260,6 +264,6 @@ func _open_map() -> ExploredMap:
 
 
 func _wipe() -> void:
-	for path: String in [SAVE, ExploredMap.file_path()]:
+	for path: String in [SAVE, ExploredMap.file_path(), HeroLedger.file_path()]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)

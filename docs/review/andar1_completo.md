@@ -274,7 +274,7 @@ Lugares, criaturas e números continuam os de `docs/review/chefes_e_masmorras.md
 | Lobo Alfa (norte) | responde ao sino de Spirewick | uivo que chama montaria |
 | Capataz goblin (sul) | cava atrás de lasca | mapa da mina com um X |
 | Javali Ancestral (mata) | tem um elo pequeno preso na presa | cabo de arma |
-| Capitão dos bandidos (leste) | vende o ferro ao Rei | abre a comporta do forte |
+| Capitão dos bandidos (leste) | vende o ferro ao Rei | abre a comporta do forte (P: a chave dele solta a água presa atrás do forte) |
 | Guardião do templo (ilha) | guarda o sono da companheira | arma épica (dono) |
 
 ## 9. Lista antes de modelar

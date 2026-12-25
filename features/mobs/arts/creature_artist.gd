@@ -48,6 +48,7 @@ var _leap_wait: float = 0.0
 var _steps: BossSteps = BossSteps.new()
 var _combat: PlayerCombat
 var _ribbons: BlowRibbons
+var _feet: CreatureFeet
 
 
 func _init(creature: Creature, book: Dictionary) -> void:
@@ -59,6 +60,8 @@ func _init(creature: Creature, book: Dictionary) -> void:
 	if not _moves.is_empty():
 		_leap_wait = creature._random.randf() * LEAP_PATIENCE
 		ArtBody.learn(creature._body, _book)
+		_feet = CreatureFeet.new(creature)
+		creature._body._feet = _feet
 
 
 func is_busy() -> bool:
@@ -107,6 +110,7 @@ func drop() -> void:
 		return
 
 	_move = {}
+	_feet.release()
 	_creature._windup = 0.0
 	_ribbons.cut(false, _name)
 	ArtBody.settle(_creature._body)
@@ -128,6 +132,7 @@ func act(delta: float) -> void:
 	_clock += step
 	_track(delta)
 	_walk(step)
+	_feet.follow(delta, seconds_to_strike())
 	ArtBody.shape(_creature._body, _move, _clock)
 	_ribbons.cut(
 		not _move.has("shoots") and BossStrike.is_cutting(_strikes(), _clock, BlowRibbons.SPAN),
@@ -159,6 +164,9 @@ func seconds_to_strike() -> float:
 func _begin(move: StringName) -> void:
 	var is_linked: bool = _chain > 0
 	var strikes: Array
+
+	if not is_busy():
+		_feet.plant()
 
 	_move = _moves[move]
 	_name = move
@@ -225,6 +233,7 @@ func _finish() -> void:
 	var spread: float = Creature.COOLDOWN_SPREAD
 
 	_move = {}
+	_feet.release()
 	_creature._windup = 0.0
 	_creature._recover = 0.0
 	_creature._is_closing = false

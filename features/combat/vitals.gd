@@ -165,6 +165,11 @@ func take_damage(amount: float) -> void:
 		died.emit()
 
 
+## A barra como ficou guardada; a vida nunca volta em zero.
+func recall(pool: Pool, amount: float) -> void:
+	_set_value(pool, maxf(amount, 1.0) if pool == Pool.HEALTH else amount)
+
+
 func refill() -> void:
 	for pool in max_by_pool:
 		_value_by_pool[pool] = maximum(pool)
