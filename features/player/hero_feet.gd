@@ -51,13 +51,14 @@ static func of(model: CharacterModel) -> Footwork:
 		feet = Footwork.new()
 		feet.name = String(NODE)
 		feet.stride = StrideTurn.new()
-		skeleton.add_child(feet)
-		skeleton.move_child(feet, 0)
-		skeleton.add_child(feet.stride)
-		skeleton.move_child(feet.stride, 0)
 		feet.breath = BattleBreath.new()
-		skeleton.add_child(feet.breath)
-		skeleton.move_child(feet.breath, 0)
+		feet.strike = StrikeShape.new()
+		feet.hit = HitBend.new()
+
+		# The feet come last: whatever the trunk and the hips do, they stay on the ground.
+		for layer: Node in [feet, feet.hit, feet.strike, feet.stride, feet.breath]:
+			skeleton.add_child(layer)
+			skeleton.move_child(layer, 0)
 
 	return feet
 
@@ -99,6 +100,7 @@ func follow(
 
 	feet.breath.tire(delta, fighter.is_attacking())
 	feet.breath.is_resting = stance in RESTING and not fighter.is_attacking()
+	feet.strike.follow(fighter)
 	sway.drive = _drive(fighter, model, velocity)
 	_arrive(fighter, feet, velocity)
 

@@ -67,7 +67,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		(
 			skeleton.get_bone_pose_position(pelvis)
 			+ (
-				_above(skeleton, pelvis)
+				above(skeleton, pelvis)
 				* Vector3(
 					rock * lerpf(ROCK.x, ROCK.y, effort),
 					(breath - 1.0) * 0.5 * _weight * lerpf(SINK.x, SINK.y, effort),
@@ -81,7 +81,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	CastTension.turn_in_body(skeleton, &"neck_01", Vector3.RIGHT, chest * 1.6 * HEAD_SHARE)
 
 
-static func _above(skeleton: Skeleton3D, bone: int) -> Basis:
+static func above(skeleton: Skeleton3D, bone: int) -> Basis:
 	var parent: int = skeleton.get_bone_parent(bone)
 
 	return skeleton.get_bone_global_pose(parent).basis.inverse() if parent >= 0 else Basis()

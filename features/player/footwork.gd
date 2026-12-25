@@ -77,6 +77,8 @@ var lift: float = 1.0
 ## The hips that walk with these feet.
 var stride: StrideTurn
 var breath: BattleBreath
+var strike: StrikeShape
+var hit: HitBend
 
 var _is_held: bool = false
 var _weight: float = 0.0
