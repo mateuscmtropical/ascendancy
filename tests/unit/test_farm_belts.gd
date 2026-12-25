@@ -88,7 +88,9 @@ func test_wheat_stands_flowers_bloom_and_the_ground_wears_the_crop() -> void:
 
 
 func test_a_chunk_of_the_farm_grows_hedges_orchards_and_rows() -> void:
-	var wanted: Dictionary[int, bool] = {FarmBelts.Crop.ORCHARD: false, FarmBelts.Crop.GREENS: false}
+	var wanted: Dictionary[int, bool] = {
+		FarmBelts.Crop.ORCHARD: false, FarmBelts.Crop.GREENS: false
+	}
 
 	for belt in FarmBelts.belts():
 		for cell in belt.cells:
@@ -133,8 +135,10 @@ func test_every_pasture_is_fenced_and_has_its_cows() -> void:
 
 		for span in run.feet.size() - 1:
 			gates += int(
-				RoadsideRun.piece_at(String(run.kind), run.number, span, run.feet.size() - 1)
-				== RoadsideRun.GATE
+				(
+					RoadsideRun.piece_at(String(run.kind), run.number, span, run.feet.size() - 1)
+					== RoadsideRun.GATE
+				)
 			)
 
 	assert_gt(gates, 0, "somebody can walk in")

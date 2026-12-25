@@ -5,7 +5,16 @@ extends RefCounted
 ## Claude. Quem o chama é tools_src/plan_farms.gd.
 
 const CROPS: Array[String] = [
-	"WHEAT", "PALE", "BARLEY", "STUBBLE", "FLAX", "LAVENDER", "POPPY", "PASTURE", "ORCHARD", "GREENS"
+	"WHEAT",
+	"PALE",
+	"BARLEY",
+	"STUBBLE",
+	"FLAX",
+	"LAVENDER",
+	"POPPY",
+	"PASTURE",
+	"ORCHARD",
+	"GREENS"
 ]
 ## at; from e to: metros do miolo do lugar em que a roça começa e acaba; mix: peso de cada cultura,
 ## na ordem de CROPS; steads: os terreiros.
@@ -107,6 +116,8 @@ const WOODS: float = 0.72
 const TOWARD_ROAD: float = 95.0
 
 var _terrain: WildsTerrain
+## Por que os talhões ficaram de fora, para quem lê a saída.
+var _refused: Dictionary[String, int] = {}
 
 
 func plan() -> void:
@@ -127,26 +138,35 @@ func plan() -> void:
 		for cell in belt.cells:
 			cells.append("[%d,%d,%d]" % [cell.x, cell.y, belt.cells[cell]])
 
-		belts.append(
-			(
+		(
+			belts
+			. append(
 				(
-					'{"name":"%s","at":[%.1f,%.1f],"turn":%.3f,"plot":[%.1f,%.1f],'
-					+ '"fence":"%s","fruit":%d,"cells":[%s]}'
+					(
+						'{"name":"%s","at":[%.1f,%.1f],"turn":%.3f,"plot":[%.1f,%.1f],'
+						+ '"fence":"%s","fruit":%d,"cells":[%s]}'
+					)
+					% [
+						entry["name"],
+						belt.at.x,
+						belt.at.y,
+						belt.turn,
+						belt.plot.x,
+						belt.plot.y,
+						entry["fence"],
+						entry["fruit"],
+						",".join(cells),
+					]
 				)
-				% [
-					entry["name"],
-					belt.at.x,
-					belt.at.y,
-					belt.turn,
-					belt.plot.x,
-					belt.plot.y,
-					entry["fence"],
-					entry["fruit"],
-					",".join(cells),
-				]
 			)
 		)
-		print("FARMS %s %d plots, %d steads" % [entry["name"], cells.size(), taken.size()])
+		print(
+			(
+				"FARMS %s %d plots, %d steads; out: %s"
+				% [entry["name"], cells.size(), taken.size(), _refused]
+			)
+		)
+		_refused.clear()
 
 	FileAccess.open(FarmBelts.PATH, FileAccess.WRITE).store_string(
 		(
@@ -197,9 +217,7 @@ func _place_at(at: Vector2) -> WildsPlace:
 
 
 ## A queda do talhão, ou INF se ele não cabe.
-func _fit(
-	belt: FarmBelts.Belt, cell: Vector2i, place: WildsPlace, entry: Dictionary
-) -> float:
+func _fit(belt: FarmBelts.Belt, cell: Vector2i, place: WildsPlace, entry: Dictionary) -> float:
 	var low: float = INF
 	var high: float = -INF
 	var on_road: int = 0
@@ -215,18 +233,37 @@ func _fit(
 			return INF
 
 		if not _is_free(spot):
-			return INF
+			return _refuse(_owner_of(spot))
 
 		var height: float = _terrain.height_at(spot.x, spot.y)
 
 		if height < _terrain.water_level_at(spot.x, spot.y) + DRY:
-			return INF
+			return _refuse("water")
 
 		low = minf(low, height)
 		high = maxf(high, height)
 		on_road += int(_terrain.clearing.is_road(spot.x, spot.y, 2.0))
 
-	return INF if on_road > GRID * GRID * MOST_ROAD or _has_a_house(belt, cell, place) else high - low
+	if on_road > GRID * GRID * MOST_ROAD:
+		return _refuse("road")
+
+	if _has_a_house(belt, cell, place):
+		return _refuse("house")
+
+	return high - low if high - low < MOST_FALL else _refuse("steep")
+
+
+func _refuse(why: String) -> float:
+	_refused[why] = _refused.get(why, 0) + 1
+
+	return INF
+
+
+func _owner_of(spot: Vector2) -> String:
+	if WaysidePlan.is_kept(spot.x, spot.y, 3.0):
+		return "wayside"
+
+	return "woods" if _terrain.forest_share(spot.x, spot.y) > WOODS else "kept"
 
 
 func _is_free(spot: Vector2) -> bool:
@@ -328,9 +365,7 @@ func _give_steads(belt: FarmBelts.Belt, kinds: Array) -> Array:
 		if best.is_empty():
 			continue
 
-		belt.cells[chosen] = (
-			FarmBelts.Crop.STUBBLE if kind == "reapers" else FarmBelts.Crop.YARD
-		)
+		belt.cells[chosen] = (FarmBelts.Crop.STUBBLE if kind == "reapers" else FarmBelts.Crop.YARD)
 		given.append(best)
 
 	return given

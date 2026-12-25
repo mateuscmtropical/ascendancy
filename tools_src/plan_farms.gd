@@ -7,6 +7,8 @@ extends SceneTree
 
 ## O chão tem de ser medido sem a roça de antes: ela é apagada, e quem já a leu roda de novo.
 func _initialize() -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path("res://world/floors/floor1_farms.json"))
+	DirAccess.remove_absolute(
+		ProjectSettings.globalize_path("res://world/floors/floor1_farms.json")
+	)
 	(load("res://tools_src/farm_planner.gd") as GDScript).new().plan()
 	quit()

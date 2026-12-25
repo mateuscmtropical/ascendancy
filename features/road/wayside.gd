@@ -75,9 +75,7 @@ static func reach_of(kind: StringName) -> float:
 
 
 ## Lampiões ou chaminés da peça, nos eixos dela.
-static func marks_of(
-	piece: String, what: String, folder: String = WaysideRecipes.OWN
-) -> Array:
+static func marks_of(piece: String, what: String, folder: String = WaysideRecipes.OWN) -> Array:
 	if not folder in PLANNED:
 		return []
 

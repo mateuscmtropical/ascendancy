@@ -27,9 +27,7 @@ const COLORS: Dictionary[Crop, Color] = {
 	Crop.GREENS: Color(0.45, 0.43, 0.22),
 }
 ## O código de flor da relva (WildsFlowerFields) de cada campo florido.
-const BLOOMS: Dictionary[Crop, float] = {
-	Crop.FLAX: 0.5, Crop.LAVENDER: 0.75, Crop.POPPY: 1.0
-}
+const BLOOMS: Dictionary[Crop, float] = {Crop.FLAX: 0.5, Crop.LAVENDER: 0.75, Crop.POPPY: 1.0}
 ## Parte dos tufos do talhão que dá flor.
 const BLOOM_SHARE: Dictionary[Crop, float] = {
 	Crop.FLAX: 0.72, Crop.LAVENDER: 0.85, Crop.POPPY: 0.42
@@ -132,10 +130,7 @@ static func plot_at(x: float, z: float) -> Vector2:
 
 	return Vector2(
 		(
-			minf(
-				minf(within.x, belt.plot.x - within.x),
-				minf(within.y, belt.plot.y - within.y)
-			)
+			minf(minf(within.x, belt.plot.x - within.x), minf(within.y, belt.plot.y - within.y))
 			- PATH_HALF
 		),
 		belt.cells[cell]
@@ -353,9 +348,7 @@ static func _fence(belt: Belt, cell: Vector2i, side: int, number: int) -> Roadsi
 	var run: RoadsidePlan.Run = RoadsidePlan.Run.new()
 	var low: Vector2 = Vector2(cell) * belt.plot + Vector2.ONE * FENCE_IN
 	var high: Vector2 = Vector2(cell + Vector2i.ONE) * belt.plot - Vector2.ONE * FENCE_IN
-	var corners: Array[Vector2] = [
-		low, Vector2(high.x, low.y), high, Vector2(low.x, high.y), low
-	]
+	var corners: Array[Vector2] = [low, Vector2(high.x, low.y), high, Vector2(low.x, high.y), low]
 	var spans: int = roundi(corners[side].distance_to(corners[side + 1]) / RoadsidePlan.SPAN)
 
 	run.kind = belt.fence
