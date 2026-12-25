@@ -102,6 +102,18 @@ func test_with_a_direction_held_the_legs_are_free_when_the_next_blow_could_start
 	assert_false(_fighter.is_attacking())
 
 
+func test_a_cut_already_asked_comes_sooner_and_lighter() -> void:
+	_fighter.request_attack(SLASH)
+	_fighter.request_attack(SLASH)
+
+	assert_eq(_fighter.linked_force, 1.0)
+
+	_advance(ComboRhythm.link_seconds(Move.SLASH_DIAGONAL) + STEP_SECONDS)
+
+	assert_eq(_started, [Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL] as Array[Move])
+	assert_lt(_fighter.linked_force, 1.0)
+
+
 func test_the_spin_ends_on_the_strike() -> void:
 	assert_eq(BlowFlourish.yaw(Kind.SPIN, 0.33, 0.33, false), 0.0)
 	assert_almost_eq(absf(BlowFlourish.yaw(Kind.SPIN, 0.165, 0.33, false)), PI, 0.01)

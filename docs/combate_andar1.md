@@ -204,7 +204,8 @@ Breath of the Wild para a movimentação. Só o ritmo e a ideia, nada copiado.
   fica no alvo; para trás, o passo roda ao contrário. Na disparada corre de frente para onde vai.
 - Arco da lâmina mais largo e que dura 0,22 s; poeira no passo da corrida, na terra e na grama.
 
-O dano, o alcance e o instante do acerto de cada golpe são os de antes. Números do Claude, o dono não
+O alcance e o instante do acerto de cada golpe são os de antes; o golpe emendado leva 88% da força
+(`ComboRhythm.LINKED_FORCE`), para o combo mais rápido não encurtar as lutas. Números do Claude, o dono não
 os escolheu.
 
 ## Atordoamento (2026-12-07, pedido do dono)

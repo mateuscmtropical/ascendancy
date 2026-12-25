@@ -78,6 +78,8 @@ var is_on_the_move: bool = false
 var asked_flourish: BlowFlourish.Kind = BlowFlourish.Kind.PLAIN
 ## How the blow of now comes out.
 var flourish: BlowFlourish.Kind = BlowFlourish.Kind.PLAIN
+## How much of its force the blow of now carries (ComboRhythm.LINKED_FORCE).
+var linked_force: float = 1.0
 ## A timely defence just now (TimelyDefence): the first blow answers it spinning.
 var is_countering: bool = false
 ## Ponto do alvo travado (TargetLock); Vector3.INF sem trava.
@@ -310,12 +312,14 @@ func advance(delta: float) -> void:
 
 	if not _pending_attacks.is_empty() and _move_seconds >= ComboRhythm.link_seconds(_move):
 		var next: Attack = _pending_attacks[0]
+		var is_early: bool = _move_seconds < CHAIN_SECONDS_BY_MOVE[_move]
 		var still_waiting: Array[Attack] = _pending_attacks.slice(1)
 
 		_pending_attacks.clear()
 
 		if _go_on(next, _rhythm.is_press_late):
 			_pending_attacks = still_waiting
+			linked_force = ComboRhythm.LINKED_FORCE if is_early else 1.0
 
 			return
 
@@ -394,6 +398,7 @@ func _start_move(
 	_has_struck = false
 	_has_swung = false
 	_rhythm.open()
+	linked_force = 1.0
 	_pending_attacks.clear()
 	_is_waiting_for_ground = false
 	_is_attacking = true

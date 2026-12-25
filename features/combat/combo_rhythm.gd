@@ -16,6 +16,10 @@ const PAUSE_SECONDS: float = 0.35
 ## and waiting out the held pose ours took 0.65 s. Kicks keep theirs: the leg has to come down.
 const LINK_SHARE: float = 0.5
 
+## A cut that took the place of another before its time carries this much of its force: the combo is
+## faster, and a fight lasts about what it did (test_creature_balance).
+const LINKED_FORCE: float = 0.88
+
 ## The blow that waits was pressed after the pause.
 var is_press_late: bool = false
 

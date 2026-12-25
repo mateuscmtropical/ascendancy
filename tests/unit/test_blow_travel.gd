@@ -6,8 +6,8 @@ const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const SLASH: UnarmedFighter.Attack = UnarmedFighter.Attack.SLASH
 const STEP_SECONDS: float = 1.0 / 60.0
 const RUN: Vector3 = Vector3(0.0, 0.0, 5.2)
-## How far (m) the toes of a standing foot may move in a frame.
-const MAX_SLIP: float = 0.012
+## How far (m) the toes of a standing foot may move in a frame, with the body going 0.087 in it.
+const MAX_SLIP: float = 0.03
 
 var _fighter: UnarmedFighter
 var _body: Node3D

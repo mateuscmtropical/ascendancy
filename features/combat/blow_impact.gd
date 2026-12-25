@@ -77,7 +77,11 @@ static func of(
 			origin + (flat_forward if is_plunge else direction) * reach,
 			direction,
 			radius,
-			fighter.energy_of(move) * (blade.power * fighter.grip_power if is_slash else 1.0),
+			(
+				fighter.energy_of(move)
+				* fighter.linked_force
+				* (blade.power * fighter.grip_power if is_slash else 1.0)
+			),
 			# A thrust is a line from where a cut lands to as far as the body stretches: it still
 			# hits what stands close.
 			FighterMoves.EXTRA_REACH_BY_MOVE.get(move, 0.0)
