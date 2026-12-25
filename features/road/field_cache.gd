@@ -93,6 +93,89 @@ const FOUND: Dictionary[StringName, Dictionary] = {
 		"lift": Vector3(0.0, 0.7, 0.0),
 		"tip": 0.0,
 	},
+	&"bridge_trestle":
+	{
+		"prompt": "Open the mess box",
+		"at": Vector2(-5.4, -4.5),
+		"reach": 1.9,
+		"high": 1.3,
+		"loot": [{&"health_potion": 1}],
+		"coins": [48],
+		"words": ["Four biscuits, a razor, and a map\nof where the sergeant sleeps."],
+	},
+	&"bridge_log":
+	{
+		"prompt": "Reach into the bark",
+		"at": Vector2(-5.2, 3.4),
+		"reach": 1.9,
+		"high": 1.3,
+		"loot": [{&"mana_crystal": 1}],
+		"coins": [30],
+		"words":
+		["Waxed paper, tied with root.\nWhoever split the tree left something for the tree."],
+	},
+	&"bridge_hump":
+	{
+		"prompt": "Look in the basket",
+		"at": Vector2(-3.9, 4.6),
+		"reach": 1.9,
+		"high": 1.3,
+		"loot": [{&"stamina_potion": 1, &"honey": 1}],
+		"coins": [0],
+		"words":
+		['Left to cool by the water, with a note:\n"One sip each. I have marked the glass."'],
+	},
+	&"bridge_oath":
+	{
+		"prompt": "Turn the stone head",
+		"at": Vector2(3.3, -5.6),
+		"reach": 1.9,
+		"high": 1.3,
+		"loot": [{&"chain_iron": 1}],
+		"coins": [95],
+		"words": ["It had been facing the water.\nUnder it, the last pay of four knights."],
+	},
+	&"bridge_ropes":
+	{
+		"prompt": "Search the wet bundle",
+		"at": Vector2(5.4, -3.9),
+		"reach": 1.9,
+		"high": 1.3,
+		"loot": [{&"health_potion": 1}],
+		"coins": [72],
+		"words": ["Somebody would not pay, and jumped.\nHis bundle could not swim either."],
+	},
+	&"sword_row":
+	{
+		"prompt": "Look behind the stone",
+		"at": Vector2(0.0, -1.4),
+		"reach": 1.8,
+		"high": 1.3,
+		"loot": [{&"chain_iron": 2}],
+		"coins": [64],
+		"words":
+		["A box of oaths, all signed, all folded once.\nThe coins are what was left of their pay."],
+	},
+	&"boot_fence":
+	{
+		"prompt": "Shake the last boot",
+		"at": Vector2(3.6, 0.7),
+		"reach": 1.8,
+		"high": 1.7,
+		"loot": [{&"stamina_potion": 1}],
+		"coins": [27],
+		"words": ["A key, a frog and a little money.\nThe frog would like the boot back."],
+	},
+	&"old_ram":
+	{
+		"prompt": "Look in the nest",
+		"at": Vector2(-0.6, 2.0),
+		"reach": 1.8,
+		"high": 2.3,
+		"loot": [{&"health_potion": 1}],
+		"coins": [38],
+		"words": ["Two eggs, a brass button and a coin from each\nof the men who used to push."],
+	},
 }
 
 var words: Label3D = Label3D.new()

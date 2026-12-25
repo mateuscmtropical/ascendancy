@@ -20,6 +20,8 @@ const UNLIT: Array[StringName] = [&"farm_left"]
 static var _plans: Dictionary[String, Dictionary] = {}
 
 var spot_plan: WaysidePlan.Spot
+## Pisa-se no tabuleiro, e a altura dele é a das pontas (RoadBridges).
+var is_bridge: bool
 var ground: Callable
 var folk: WaysideFolk
 var stone: CarvedStone
@@ -33,7 +35,8 @@ func _init(
 	var lamps: Array[OmniLight3D] = []
 
 	spot_plan = place
-	ground = world_ground
+	is_bridge = RoadBridges.has(place.kind)
+	ground = RoadBridges.footing.bind(world_ground) if is_bridge else world_ground
 	name = "%s%d" % [String(place.kind).to_pascal_case(), place.number]
 	transform = frame_of(place, ground)
 
@@ -64,16 +67,23 @@ func _init(
 		# Lista nova: a que ele traz é a mesma para todos, e assign nela trocava a gente dos outros.
 		folk.standing = Array(WaysideRecipes.PEOPLE[place.kind], TYPE_DICTIONARY, &"", null)
 		folk.walks = []
-		folk.says = FarmBees.said(_turn_of()) if bees != null else FarmWords.of(place)
+		folk.says = WaysideWords.SAID.get(place.kind, FarmWords.of(place))
+
+		if bees != null:
+			folk.says = FarmBees.said(_turn_of())
+
 		folk.stays_at_night = place.kind in WaysideRecipes.AWAKE_AT_NIGHT
 		add_child(folk)
 
 
 static func frame_of(place: WaysidePlan.Spot, world_ground: Callable) -> Transform3D:
-	return Transform3D(
-		Basis(Vector3.UP, place.turn),
-		Vector3(place.at.x, float(world_ground.call(place.at.x, place.at.y)), place.at.y)
+	var level: float = (
+		RoadBridges.of_kind(place.kind)["level"]
+		if RoadBridges.has(place.kind)
+		else world_ground.call(place.at.x, place.at.y)
 	)
+
+	return Transform3D(Basis(Vector3.UP, place.turn), Vector3(place.at.x, level, place.at.y))
 
 
 static func reach_of(kind: StringName) -> float:
@@ -113,7 +123,9 @@ func _raise(entry: Array) -> Array[OmniLight3D]:
 		piece = (load(folder % goods) as PackedScene).instantiate()
 		_fade_far(piece)
 
-	piece.position = spot(entry[2], entry[3])
+	if not is_bridge or goods != String(spot_plan.kind):
+		piece.position = spot(entry[2], entry[3])
+
 	piece.rotation_degrees.y = entry[4]
 
 	if WaysideRecipes.SOLIDS.has(goods):
@@ -143,7 +155,7 @@ func _fade_far(piece: Node3D) -> void:
 
 
 func _tread() -> void:
-	if not spot_plan.kind in UNTRODDEN:
+	if not is_bridge and not spot_plan.kind in UNTRODDEN:
 		add_child(
 			TroddenGround.new(spot(0.0, 1.0), WaysidePlan.ROOM[spot_plan.kind] * TRODDEN_SHARE)
 		)

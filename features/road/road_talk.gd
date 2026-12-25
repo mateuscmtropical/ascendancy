@@ -28,6 +28,24 @@ const RUMOURS: Dictionary[StringName, String] = {
 	&"camp": "Folk camp %s.\nThey share the fire if you ask.",
 	&"farm_left": "There is a farm standing empty %s.\nThe kettle is still on its hook.",
 	&"hives": "Bees and honey %s.\nWalk slowly there.",
+	&"bridge_trestle":
+	"The Third built a bridge in one night %s.\nIt has stood ever since, out of spite.",
+	&"bridge_log": "There is a tree over the river %s.\nYou go in through the roots.",
+	&"bridge_hump": "People tie ribbons on a stone bridge %s.\nMind who you stop with on the top.",
+	&"bridge_oath": "Four knights hold a bridge %s.\nNot one of them has a head.",
+	&"bridge_ropes": "The fort hung a rope bridge %s.\nLook at the flags before you look down.",
+	&"lamp_wall": "They leave a lamp for each who climbs, %s.\nMost are still burning.",
+	&"cart_scale": "Two men are arguing over a cart scale %s.\nThey were at it last week.",
+	&"quintain": "A knight is teaching a boy to hit a post %s.\nThe post is winning.",
+	&"lost_millstone": "Osk lost a millstone %s.\nHe is standing next to it.",
+	&"chain_harp": "A man plays the wind on a piece of the chain %s.",
+	&"sky_ladder": "Somebody is building a ladder to the next floor %s.\nIt is not going badly.",
+	&"sword_row": "A whole company put their swords in the ground %s.\nAnd went home.",
+	&"boat_house": "A family lives under a boat %s.\nThere is no water near it.",
+	&"semaphore": "There is a hill that waves its arms %s.\nWave back. He likes it.",
+	&"boot_fence": "Lost a boot in the mire? Look on the fence %s.",
+	&"bread_oven": "The best bread is baked outside the wall %s.\nBring wood.",
+	&"old_ram": "The last ram of the siege is %s.\nIts guard was never told it is over.",
 }
 const WINDS: Array[String] = [
 	"east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"

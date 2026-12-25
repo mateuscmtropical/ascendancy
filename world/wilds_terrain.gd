@@ -50,6 +50,15 @@ const EDGE_KEEP_OUT: float = 250.0
 ## A água por cima da estrada onde ela cruza o rio, e metros da borda em que o vau acaba.
 const FORD_DEPTH: float = 0.3
 const FORD_SHOULDER: Vector2 = Vector2(0.5, 6.0)
+## Onde a estrada corre na encosta de um rio, bem acima dele: x, z e raio em metros.
+const BANKED: Array[Vector3] = [
+	Vector3(3640.0, 4084.0, 84.0),
+	Vector3(3745.0, 4106.0, 60.0),
+	Vector3(-1224.0, 2852.0, 26.0),
+	Vector3(-1204.0, 2952.0, 42.0),
+	Vector3(-1180.0, 3032.0, 70.0),
+]
+const BANKED_FADE: float = 30.0
 
 var world_seed: int
 var floor_index: int
@@ -140,7 +149,7 @@ func height_at(x: float, z: float) -> float:
 		natural = rivers.carve(point, natural)
 
 	# Aplainada até a beira, a estrada punha a margem abaixo da água: no vale do rio ela passa a vau.
-	var ground: float = _apply_clearing(x, z, natural, dry_share)
+	var ground: float = _apply_clearing(x, z, natural, maxf(dry_share, _banked_share(point)))
 
 	if not _house_levels.is_empty():
 		ground = clearing.outskirts.levelled(x, z, ground, _house_levels)
@@ -149,6 +158,22 @@ func height_at(x: float, z: float) -> float:
 		ground = _forded(point, ground)
 
 	return _with_places(x, z, ground) if has_arches else ground
+
+
+## Nessas encostas a estrada é aplainada como longe da água: pela ravina de Anchorfoot a Key Road
+## subia dezesseis metros em quarenta, e a trilha do morro andava de lado numa ladeira de 45 graus.
+func _banked_share(point: Vector2) -> float:
+	if not has_arches:
+		return 0.0
+
+	var share: float = 0.0
+
+	for bank in BANKED:
+		var away: float = point.distance_to(Vector2(bank.x, bank.y)) - bank.z
+
+		share = maxf(share, 1.0 - smoothstep(0.0, BANKED_FADE, away))
+
+	return share
 
 
 func _trails() -> WildsTrails:
@@ -170,7 +195,8 @@ static func _with_places(x: float, z: float, ground: float) -> float:
 	if HoldfastGround.is_near(x, z):
 		return HoldfastGround.shaped(x, z, ground)
 
-	var walked: float = AlmosteadGround.shaped(x, z, ArchesGround.shaped(x, z, ground))
+	var bridged: float = RoadBridges.shaped(x, z, ground)
+	var walked: float = AlmosteadGround.shaped(x, z, ArchesGround.shaped(x, z, bridged))
 
 	return BossGround.shaped(x, z, AnchorGround.shaped(x, z, walked))
 
@@ -295,7 +321,7 @@ func flora_share(x: float, z: float, start_distance: float) -> float:
 
 ## Participação de estrada de terra no ponto (0 fora, 1 no miolo da pista).
 func road_share_at(x: float, z: float) -> float:
-	if clearing == null or (has_arches and ArchesGround.is_in_gorge(x, z)):
+	if clearing == null or (has_arches and _is_bridged(x, z)):
 		return 0.0
 
 	return maxf(clearing.road_share(x, z), AnchorGround.trodden_share(x, z) if has_arches else 0.0)
@@ -318,6 +344,11 @@ func is_road_at(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	)
 
 
+## A estrada passa por cima: na garganta dos Arcos ou numa das pontes pequenas.
+static func _is_bridged(x: float, z: float) -> bool:
+	return ArchesGround.is_in_gorge(x, z) or RoadBridges.is_over(x, z)
+
+
 ## Os Arcos Longos e o trigo de Westfold, no andar 1: ali não nasce árvore. Existem só no mundo das
 ## estradas do andar (a semente delas).
 func _is_kept(x: float, z: float, margin: float) -> bool:
@@ -334,6 +365,7 @@ func _is_kept(x: float, z: float, margin: float) -> bool:
 		or HoldfastGround.is_kept(x, z, margin)
 		or OathRow.is_kept(x, z, margin)
 		or AlmosteadGround.is_kept(x, z, margin)
+		or RoadBridges.is_kept(x, z, margin)
 	)
 
 
@@ -407,8 +439,8 @@ func _forded(point: Vector2, ground: float) -> float:
 	if bed <= ground or clearing == null or clearing.trails == null:
 		return ground
 
-	# Por cima da garganta a estrada vai na ponte: o rio dela corre livre.
-	if has_arches and ArchesGround.is_in_gorge(point.x, point.y):
+	# Por cima da garganta e dos rios fundos a estrada vai na ponte: o rio corre livre.
+	if has_arches and _is_bridged(point.x, point.y):
 		return ground
 
 	var edge: float = clearing.trails.edge_at(point.x, point.y)

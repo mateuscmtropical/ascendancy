@@ -8,6 +8,8 @@ extends RefCounted
 const PATH: String = "res://world/floors/floor1_waysides.json"
 ## Os terreiros das roças em volta das cidades e postos (FarmBelts), da mesma lista de lá.
 const FARMS_PATH: String = "res://world/floors/floor1_farms.json"
+## Os que preenchem os trechos em que a volta a pé não achou nada (tools_src/plan_stretches.gd).
+const STRETCHES_PATH: String = "res://world/floors/floor1_stretches.json"
 ## Raio do chão que cada um pede (m).
 const ROOM: Dictionary[StringName, float] = {
 	&"link": 4.4,
@@ -40,6 +42,23 @@ const ROOM: Dictionary[StringName, float] = {
 	&"cow_stone": 4.2,
 	&"helm_post": 4.0,
 	&"last_tree": 5.4,
+	&"bridge_trestle": 10.0,
+	&"bridge_log": 11.5,
+	&"bridge_hump": 9.5,
+	&"bridge_oath": 10.5,
+	&"bridge_ropes": 11.0,
+	&"lamp_wall": 5.4,
+	&"cart_scale": 5.0,
+	&"quintain": 5.8,
+	&"lost_millstone": 4.4,
+	&"chain_harp": 3.8,
+	&"sky_ladder": 5.0,
+	&"sword_row": 5.8,
+	&"boat_house": 6.8,
+	&"semaphore": 4.0,
+	&"boot_fence": 5.0,
+	&"bread_oven": 5.2,
+	&"old_ram": 5.6,
 }
 const CELL: float = 64.0
 ## Os terreiros e os ceifeiros das roças (FarmBelts).
@@ -82,6 +101,11 @@ static func spots() -> Array[Spot]:
 	return _spots
 
 
+## As pontes e os lugares dos trechos vazios: cada um é o único do seu tipo no andar.
+static func is_single(kind: StringName) -> bool:
+	return _spots.filter(func(it: Spot) -> bool: return it.kind == kind).size() == 1
+
+
 static func is_stead(kind: StringName) -> bool:
 	return kind in STEADS
 
@@ -118,19 +142,33 @@ static func _listed(path: String, key: String) -> Array:
 
 static func _read() -> Array[Spot]:
 	var found: Array[Spot] = []
-	var entries: Array = _listed(PATH, "waysides") + _listed(FARMS_PATH, "steads")
 
-	# Por último: o número dos outros, de que saem as palavras e o baú, não muda.
-	for entry: Array in entries + _listed(FARMS_PATH, "finds"):
-		var spot: Spot = Spot.new()
+	# Os novos por último: o número dos outros, de que saem as palavras e o baú, não muda.
+	for entry: Array in (
+		_listed(PATH, "waysides") + _listed(FARMS_PATH, "steads") + _listed(FARMS_PATH, "finds")
+	):
+		_add(found, StringName(entry[0] as String), Vector2(entry[1], entry[2]), entry[3])
 
-		spot.kind = StringName(entry[0] as String)
-		spot.at = Vector2(entry[1], entry[2])
-		spot.turn = deg_to_rad(entry[3])
-		spot.number = found.size()
-		found.append(spot)
+	# As pontes ficam em cima da estrada: o eixo delas é o dela, a frente é a margem de baixo.
+	for bridge in RoadBridges.BRIDGES:
+		var way: Vector2 = bridge["way"]
+
+		_add(found, bridge["kind"], bridge["middle"], rad_to_deg(atan2(-way.y, way.x)))
+
+	for entry: Array in _listed(STRETCHES_PATH, "stretches"):
+		_add(found, StringName(entry[0] as String), Vector2(entry[1], entry[2]), entry[3])
 
 	return found
+
+
+static func _add(found: Array[Spot], kind: StringName, at: Vector2, degrees: float) -> void:
+	var spot: Spot = Spot.new()
+
+	spot.kind = kind
+	spot.at = at
+	spot.turn = deg_to_rad(degrees)
+	spot.number = found.size()
+	found.append(spot)
 
 
 ## Cada casa guarda os que a alcançam, com folga para a margem que o mundo pede.

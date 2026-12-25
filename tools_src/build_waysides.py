@@ -19,11 +19,13 @@ haven_mesh.MATERIALS["cloth"] = ("M_westfold_sack", "westfold_sack", False, Fals
 haven_mesh.MATERIALS["iron"] = ("M_westfold_forged", "westfold_forged", False, False, True)
 haven_mesh.MATERIALS["lantern"] = ("M_road_lantern", "road_lantern", False, False, False)
 
+import bridge_works  # noqa: E402
 import field_works  # noqa: E402
 import roadside_works  # noqa: E402
+import stretch_works  # noqa: E402
 import wayside_works  # noqa: E402
 
-PIECES = {**wayside_works.PIECES, **roadside_works.PIECES, **field_works.PIECES}
+PIECES = {**wayside_works.PIECES, **roadside_works.PIECES, **field_works.PIECES, **bridge_works.PIECES, **stretch_works.PIECES}
 
 
 def build(name: str) -> tuple:

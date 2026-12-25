@@ -40,6 +40,10 @@ func test_each_stands_dry_and_flat_off_the_road_and_clear_of_the_plan() -> void:
 	assert_gt(WaysidePlan.spots().size(), 60)
 
 	for place in WaysidePlan.spots():
+		# As pontes ficam em cima da estrada e do rio (test_road_bridges.gd).
+		if RoadBridges.has(place.kind):
+			continue
+
 		var room: float = WaysidePlan.ROOM[place.kind]
 		var level: float = _terrain.height_at(place.at.x, place.at.y)
 		var what: String = "%s %d %s" % [place.kind, place.number, place.at]

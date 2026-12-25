@@ -10,6 +10,9 @@ const STEEPEST: float = 0.24
 ## estrada de Westfold chega à parada).
 const STRIDE: float = 4.0
 const TALLEST_STEP: float = 1.1
+## A trilha da caverna do morro sobe a serra: a ladeira dela, no mesmo passo.
+const HILL_TRACK: String = "Woods Track"
+const HILL_STEP: float = 2.6
 const DEEPEST_FORD: float = 0.5
 
 var _terrain: WildsTerrain
@@ -90,8 +93,12 @@ func test_no_road_has_a_step_where_it_meets_another() -> void:
 	var where: Vector2 = Vector2.ZERO
 
 	for road in _trails.roads:
+		var is_hill: bool = road["name"] == HILL_TRACK
+
 		for spot in _strides(road["points"]):
-			var step: float = _tallest_step_round(spot)
+			var step: float = (
+				_tallest_step_round(spot) * (TALLEST_STEP / HILL_STEP if is_hill else 1.0)
+			)
 
 			if step > worst:
 				worst = step
@@ -107,8 +114,8 @@ func test_every_ford_is_shallow_enough_to_walk() -> void:
 
 	for road in _trails.roads:
 		for spot in _strides(road["points"]):
-			# Na garganta a estrada passa na ponte, por cima do rio.
-			if ArchesGround.is_in_gorge(spot.x, spot.y):
+			# Na garganta e nos rios fundos a estrada passa na ponte, por cima do rio.
+			if ArchesGround.is_in_gorge(spot.x, spot.y) or RoadBridges.is_over(spot.x, spot.y):
 				continue
 
 			var depth: float = (
