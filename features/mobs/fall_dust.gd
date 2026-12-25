@@ -36,6 +36,8 @@ const CLOUD_BITE: float = 0.75
 const DUST_COLOR: Color = Color(0.62, 0.56, 0.46, 0.6)
 const GRIT_COLOR: Color = Color(0.42, 0.36, 0.28, 0.9)
 
+const THUD_META: StringName = &"thud"
+
 static var _dust_material: StandardMaterial3D
 static var _grit_material: StandardMaterial3D
 static var _cloud: ImageTexture
@@ -80,6 +82,15 @@ static func thud_seconds(animation: Animation) -> float:
 	if animation == null:
 		return 0.0
 
+	if not animation.has_meta(THUD_META):
+		animation.set_meta(THUD_META, _find_thud(animation))
+
+	return animation.get_meta(THUD_META)
+
+
+## Lê todas as chaves do clipe, milhares delas: uma vez por clipe, na carga (CreatureVanish.warm),
+## e não no quadro em que o bicho morre.
+static func _find_thud(animation: Animation) -> float:
 	var thud: float = _settle_of_widest(animation, Animation.TYPE_POSITION_3D)
 
 	if thud < 0.0:

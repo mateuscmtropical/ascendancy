@@ -88,20 +88,6 @@ func test_killed_out_of_sight_it_still_falls() -> void:
 	assert_eq(player.callback_mode_process, AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE)
 
 
-func test_what_a_species_reads_from_disk_is_at_hand_before_it_is_born() -> void:
-	CreatureLarder.order(Creature.Species.BANDIT)
-	await wait_until(
-		func() -> bool:
-			CreatureLarder.collect()
-
-			return not CreatureLarder.is_waiting(),
-		10.0
-	)
-
-	for path in CreatureLarder.paths_of(Creature.Species.BANDIT):
-		assert_true(ResourceLoader.has_cached(path), path)
-
-
 func test_no_body_is_wider_than_the_quick_look_allows() -> void:
 	for species in CreatureStats.BODY_BY_SPECIES:
 		var size: float = (

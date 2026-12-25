@@ -71,16 +71,9 @@ func _run() -> void:
 	get_tree().quit()
 
 
-## O primeiro de cada espécie, com os arquivos pedidos antes como no jogo (CreatureLarder; com
-## --cold, lidos na hora); os outros mostram o custo que se repete.
+## O primeiro de cada espécie lê os arquivos do disco (no jogo, a carga já os leu,
+## CreatureVanish.warm); os outros mostram o custo que se repete.
 func _hatch_each() -> void:
-	if not _arguments.has("--cold"):
-		FAR_PACKS.map(CreatureLarder.order)
-
-		while CreatureLarder.is_waiting():
-			await get_tree().process_frame
-			CreatureLarder.collect()
-
 	for species in FAR_PACKS:
 		var spent: PackedFloat64Array = []
 

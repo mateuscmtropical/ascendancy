@@ -163,7 +163,6 @@ func _process(delta: float) -> void:
 		_seconds_to_check = CHECK_SECONDS
 		_check_sites()
 
-	CreatureLarder.collect()
 	_hatch_next()
 
 
@@ -172,11 +171,6 @@ func _check_sites() -> void:
 		_retire_site(site)
 
 	for site in _sites_near_prey():
-		CreatureLarder.order(site.species)
-
-		if site.has_leader:
-			CreatureLarder.order(LEADER_BY_SPECIES[site.species])
-
 		_wake_site(site)
 
 

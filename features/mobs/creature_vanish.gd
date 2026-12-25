@@ -140,11 +140,11 @@ static func _in_fire() -> ShaderMaterial:
 	return _in_fire_material
 
 
-## Aquece o sumiço de todas as espécies antes da primeira morte: cada uma desfaz um corpo dela,
-## minúsculo e enterrado sob host, para o renderizador compilar os shaders do material que se desfaz
-## (transparência em pontinhos com brilho, outro para cada tipo de malha) e o das faíscas já na
-## carga da fase. Sem isto a primeira morte do jogo engasgava (vários quadros de compilação no
-## meio do golpe que acabou de matar).
+## Aquece todas as espécies na carga, antes da primeira luta. Lê os clipes de golpe e as vozes, e
+## cada uma desfaz um corpo dela, minúsculo e enterrado sob host, para o renderizador compilar os
+## shaders do material que se desfaz (transparência em pontinhos com brilho, outro para cada tipo de
+## malha) e o das faíscas. Sem isto a primeira morte do jogo engasgava (vários quadros de compilação
+## no meio do golpe que acabou de matar).
 static func warm(host: Node3D) -> void:
 	for species in Creature.Species.values():
 		_warm_species(species, host)
@@ -155,6 +155,12 @@ static func _warm_species(species: Creature.Species, host: Node3D) -> void:
 
 	host.add_child(body)
 	body.build(species, false)
+	ArtBody.library_of(ArtBook.BOOK_BY_SPECIES.get(species, {}))
+	CreatureVoice.warm(species)
+
+	for clip in body.death_clips():
+		FallDust.thud_seconds(body._animation_player.get_animation(clip))
+
 	_warm_body(body)
 
 
