@@ -86,6 +86,19 @@ func wait(delta: float) -> float:
 	return spent
 
 
+## Alguém o vê de perto o bastante para reparar nos pés dele (CreatureFeet)?
+func is_watched() -> bool:
+	_look_once()
+
+	return (
+		_corner < -1.0
+		or (
+			_is_in_view(_creature.global_position)
+			and _eye.distance_squared_to(_creature.global_position) < AWAKE * AWAKE
+		)
+	)
+
+
 ## Morreu ou foi chamado para uma cena: volta a se animar sozinho, já.
 func wake() -> void:
 	_hand_over(false)

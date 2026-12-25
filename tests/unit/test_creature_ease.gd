@@ -51,6 +51,15 @@ func test_far_away_it_walks_as_far_and_as_smoothly() -> void:
 	)
 
 
+func test_far_away_it_still_follows_the_ground_that_sinks() -> void:
+	var wolf: Creature = _wolf(100.0)
+
+	wolf.ground = func(_x: float, _z: float) -> float: return -3.5
+	_thoughts_of(wolf)
+
+	assert_almost_eq(wolf.global_position.y, -3.5, 0.001)
+
+
 func test_called_to_hunt_it_wakes_at_once() -> void:
 	var wolf: Creature = _wolf(60.0)
 
@@ -76,6 +85,14 @@ func test_behind_the_camera_it_keeps_still_and_catches_up_when_seen() -> void:
 		wolf._physics_process(STEP)
 
 	assert_ne(player.current_animation_position, was, "à vista, a pose é a de agora")
+
+
+func test_only_who_is_seen_from_near_is_watched() -> void:
+	await wait_physics_frames(1)
+
+	assert_true(_wolf(10.0)._ease.is_watched())
+	assert_false(_wolf(-10.0)._ease.is_watched(), "atrás da câmera")
+	assert_false(_wolf(60.0)._ease.is_watched(), "longe")
 
 
 func test_killed_out_of_sight_it_still_falls() -> void:
