@@ -68,19 +68,31 @@ static func samples_in(
 	var side: int = WildsGrass.SAMPLES_PER_TILE
 	var area: Rect2 = Rect2(corner, Vector2.ONE * WildsGrass.TILE_SIZE)
 
-	if not WestfoldSite.is_on(floor_index, clearing) or not WestfoldSite.BOUNDS.intersects(area):
+	var is_westfold: bool = WestfoldSite.BOUNDS.intersects(area)
+
+	if not WestfoldSite.is_on(floor_index, clearing):
+		return found
+
+	if not is_westfold and not FarmBelts.is_near(area):
 		return found
 
 	for index in side * side:
 		@warning_ignore("integer_division")
 		var spot: Vector2 = corner + Vector2(index % side, index / side) * WildsChunk.CELL
 
-		found.append(WestfoldSite.plot_at(spot.x, spot.y))
+		found.append(
+			(
+				WestfoldSite.plot_at(spot.x, spot.y)
+				if is_westfold
+				else FarmBelts.plot_at(spot.x, spot.y)
+			)
+		)
 
 	return found
 
 
-## O pé de trigo no lugar do tufo: altura (0 = ali é relva ou restolho) e o quanto amadureceu.
+## O pé de trigo no lugar do tufo: altura (0 = ali é relva ou restolho) e o quanto amadureceu; no
+## campo florido (FarmBelts), altura 0 e a cultura, negativa.
 ## grid: a posição no ladrilho, em células do chão; road_share: quanto da altura a beira da estrada
 ## deixa.
 static func at(samples: PackedVector2Array, grid: Vector2, road_share: float) -> Vector2:
@@ -107,9 +119,23 @@ static func at(samples: PackedVector2Array, grid: Vector2, road_share: float) ->
 	if inside <= 0.0 or crop == WestfoldSite.Crop.STUBBLE:
 		return Vector2.ZERO
 
+	if crop > WestfoldSite.Crop.STUBBLE:
+		return Vector2(0.0, -crop)
+
 	return Vector2(
 		TALL * smoothstep(-0.6, 0.7, inside), WestfoldSite.RIPENESS[crop as WestfoldSite.Crop]
 	)
+
+
+## O código de flor do tufo: o do trigo, o do campo florido (a flor do mato fica) ou o que tinha.
+static func flower_of(wheat: Vector2, draw: float, wild: float) -> float:
+	if wheat.x > 0.0:
+		return CODE
+
+	if wheat.y >= 0.0:
+		return wild
+
+	return maxf(wild, FarmBelts.bloom_of(int(-wheat.y) as FarmBelts.Crop, draw))
 
 
 ## STALKS pés num tufo só, com a malha de longe (um triângulo de talo e a espiga) junto.

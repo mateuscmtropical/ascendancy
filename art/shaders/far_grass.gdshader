@@ -170,7 +170,7 @@ void vertex() {
 		float wave = smoothstep(0.45, 0.75, gust);
 
 		near_color = mix(near_color, biome_color * (0.45 + 0.75 * rise) * (1.0 + 0.3 * wave * rise), wheat);
-		float ground_share = 0.4 + 0.55 * smoothstep(blend_to_ground.x, blend_to_ground.y, camera_distance);
+		float ground_share = 0.72 + 0.24 * smoothstep(blend_to_ground.x, blend_to_ground.y, camera_distance);
 
 		blade_color = mix(near_color, ground * mix(0.95, 1.07, rise), ground_share);
 		flower.a *= 1.0 - 0.8 * wheat;
