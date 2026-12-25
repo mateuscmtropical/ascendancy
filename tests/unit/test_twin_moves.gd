@@ -237,7 +237,7 @@ func _energy_a_second(blows: Variant) -> float:
 
 ## The furthest a forearm turns within a frame, in degrees.
 func _worst_turn(clip: StringName, forearm: StringName) -> float:
-	var animation: Animation = MeleePoser.MELEE_LIBRARY.get_animation(clip.trim_prefix("melee/"))
+	var animation: Animation = MeleePoser.animation_of(clip)
 	var is_turn_of_forearm: Callable = func(index: int) -> bool:
 		return (
 			animation.track_get_path(index).get_concatenated_subnames() == forearm

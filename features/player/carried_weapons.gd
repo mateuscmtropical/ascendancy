@@ -50,6 +50,7 @@ const THRUSTS: Array[FighterMoves.Move] = [
 	FighterMoves.Move.TWIN_JAB,
 	FighterMoves.Move.TWIN_LUNGE,
 	FighterMoves.Move.TWIN_STAB,
+	FighterMoves.Move.DRIVING_THRUST,
 ]
 
 var main_trail: BladeTrail = BladeTrail.new()

@@ -21,6 +21,16 @@ const SEAM_BONES: Array[String] = [
 const LEAST_FROM_SPINE: float = 0.12
 const FOREARM_SHARES: Array[float] = [0.0, 0.25, 0.5, 0.75]
 const TRUNK_BONES: Array[String] = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01"]
+## Wound up (s), how far apart (m) his feet stand and how high the toes of either may be.
+const WOUND_UP: Dictionary[StringName, float] = {
+	&"twin_fangs": 0.5,
+	&"fang_flurry": 0.5,
+	&"low_rake": 0.45,
+	&"viper_lunge": 0.55,
+	&"cross_cuts": 0.55,
+}
+const LEAST_STANCE: float = 0.6
+const HIGHEST_TOES: float = 0.05
 const LEAST_REACH: Dictionary[StringName, float] = {KnightArms.SWORD: 1.0, KnightArms.DAGGERS: 0.7}
 
 var _model: KnightModel
@@ -74,6 +84,23 @@ func test_the_blade_reaches_out_when_each_blow_lands() -> void:
 				LEAST_REACH[weapon],
 				"%s at %.2f s" % [move, strike.x]
 			)
+
+
+func test_wound_up_he_stands_on_both_feet_apart() -> void:
+	var skeleton: Skeleton3D = _model._body.get_node(CharacterModel.SKELETON_PATH)
+
+	for move: StringName in WOUND_UP:
+		var toes: Array[Vector3] = []
+
+		_player.play(move)
+		_player.seek(WOUND_UP[move], true)
+		skeleton.force_update_all_bone_transforms()
+
+		for bone: String in ["ball_l", "ball_r"]:
+			toes.append(skeleton.global_transform * _bone_place(skeleton, bone))
+
+		assert_gt(toes[0].distance_to(toes[1]), LEAST_STANCE, move)
+		assert_lt(maxf(toes[0].y, toes[1].y), HIGHEST_TOES, move)
 
 
 func test_he_starts_with_two_daggers_and_the_sword_on_his_back() -> void:

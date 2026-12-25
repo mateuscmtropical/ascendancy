@@ -18,7 +18,7 @@ from heavy_holds import (
     HEAVY1_THROUGH, HEAVY2_COCK, HEAVY2_HIT, HEAVY2_HOLD, HEAVY2_HOLD_END, HEAVY2_THROUGH, HEAVY_RECOVER,
     RAISE_TO_SHOULDER,
 )
-from knight_dagger_moves import CROSS_COCK, CROSS_HIT, CROSS_THROUGH, GUARD_D, PUT_AWAY, REACH_BACK, both_arms
+from knight_dagger_moves import CROSS_COCK, CROSS_HIT, CROSS_THROUGH, FEET_BACK_D, FEET_HOME_D, GUARD_D, PUT_AWAY, REACH_BACK, both_arms
 from sword_holds import (
     ELBOWS_DOWN, FEET_BACK, FEET_HOME, GREAT3_LAG, GREAT3_RISING, GREAT3_TOP, GREAT_HEAVY_RECOVER,
     GREAT_HEAVY_TOP, GUARD_2H, PLUNGE_TUCK_2H, PLUNGE_UP_2H, THRUST_2H_LONG_COCK, THRUST_2H_LONG_HIT,
@@ -85,9 +85,9 @@ WINDED_BREATH = pose(WINDED, pelvis=P(0.0, 0.03, -0.31), chest=T(-10, 33), head=
 # ---------------------------------------------------------------------------------------------------------------
 # A: from the right shoulder down across to the left
 COCK_A = pose(
-    HEAVY1_COCK, pelvis=P(0.07, -0.20, -0.22), hips=T(-62, 2), chest=T(-108, -4, -9), head=T(-6, 4), foot_l=P(-0.11, 0.30, 0.07),
+    HEAVY1_COCK, pelvis=P(0.06, -0.15, -0.21), hips=T(-62, 2), chest=T(-108, -4, -9), head=T(-6, 4), foot_l=P(-0.12, 0.36, 0.0),
 )
-COCK_A_DEEP = pose(COCK_A, pelvis=P(0.08, -0.23, -0.25), chest=T(-115, -4, -9))
+COCK_A_DEEP = pose(COCK_A, pelvis=P(0.07, -0.18, -0.25), chest=T(-115, -4, -9))
 DRIVE_A = pose(
     COCK_A, pelvis=P(0.02, 0.18, -0.27), hips=T(-14, 14), chest=T(-88, 10, -8), head=T(0, 6), foot_l=P(-0.10, 0.70, 0.0),
     sole_l=T(6), sole_r=T(-28, 28),
@@ -107,7 +107,7 @@ THROUGH_B = pose(HEAVY2_THROUGH, pelvis=P(0.10, 0.38, -0.38), chest=T(-62, 40, -
 SINK_B = pose(HEAVY2_HOLD, pelvis=P(0.11, 0.38, -0.44), hips=T(-42, 20), chest=T(-72, 44, -8), foot_l=P(-0.10, 0.70, 0.0), foot_r=P(0.22, 0.02, 0.0))
 # overhead: the hips fall first, the blade still hanging down his back
 DRIVE_C = pose(TOWER, pelvis=P(0.0, 0.28, -0.20), hips=T(-6, 6), chest=T(-14, -22), foot_l=P(-0.08, 0.88, 0.0), sole_l=T(4), sole_r=T(-25, 38))
-SINK_C = pose(CHARGED_HOLD, pelvis=P(0.0, 0.50, -0.53), chest=T(5, 43))
+SINK_C = pose(CHARGED_HOLD, pelvis=P(0.0, 0.50, -0.48), chest=T(5, 36))
 # the spin: wound low to the right, then the blade flung level with the arms long; the turn itself is the model's
 SPIN_COCK = pose(
     HEAVY1_COCK, pelvis=P(0.06, -0.10, -0.34), hips=T(-46, 12), chest=T(-92, 18, -4), head=T(-4, 2),
@@ -136,10 +136,10 @@ REAP_HIT = pose(HIT_B, pelvis=P(0.04, 0.34, -0.50), hips=T(-4, 24), chest=T(-8, 
 REAP_SINK = pose(SINK_B, pelvis=P(0.09, 0.34, -0.52), hips=T(-40, 24), chest=T(-66, 50, -6), head=T(-18, -8))
 # dragged up from the ground on the right, the whole body standing up under it
 DRAG = pose(
-    COCK_A, pelvis=P(0.07, -0.10, -0.42), hips=T(-48, 20), chest=T(-80, 32, -4), head=T(-2, -10),
-    sword=P(0.32, 0.18, -0.26), blade=P(0.92, -0.20, -0.20), elbow_r=P(1.0, -0.4, -0.2), foot_l=P(-0.11, 0.34, 0.0),
+    COCK_A, pelvis=P(0.06, -0.08, -0.37), hips=T(-48, 20), chest=T(-80, 32, -4), head=T(-2, -10),
+    sword=P(0.32, 0.18, -0.26), blade=P(0.92, -0.20, -0.20), elbow_r=P(1.0, -0.4, -0.2), foot_l=P(-0.12, 0.42, 0.0),
 )
-DRAG_DEEP = pose(DRAG, pelvis=P(0.08, -0.13, -0.46), chest=T(-88, 34, -4))
+DRAG_DEEP = pose(DRAG, pelvis=P(0.07, -0.11, -0.41), chest=T(-88, 34, -4))
 DRAG_DRIVE = pose(DRAG, pelvis=P(0.02, 0.16, -0.38), hips=T(-10, 18), chest=T(-60, 28, -4), foot_l=P(-0.10, 0.66, 0.0), sole_r=T(-28, 25))
 UP_HIT = pose(
     HEAVY1_HIT, pelvis=P(0.0, 0.28, -0.20), hips=T(8, 4), chest=T(14, 6, -4), head=T(4, 0), sword=P(0.05, 0.46, 0.0), blade=P(0.05, 0.92, 0.38),
@@ -262,7 +262,7 @@ SWAP_CLIPS = {
     "drawn_fangs": [
         (0, on_hilt(GUARD_HEAVY)), (7, STOW), (9, STOW), (14, AT_HIPS), (17, AT_HIPS), (21, pose(AT_HIPS, pelvis=P(0.0, -0.10, -0.40))),
         (25.5, RIP_HIT), (28.5, RIP_OUT), (32, CROSS_COCK), (36, CROSS_HIT), (39, CROSS_THROUGH), (52, CROSS_THROUGH),
-        (60, FEET_BACK), (63, FEET_HOME), (69, GUARD_D),
+        (60, FEET_BACK_D), (63, FEET_HOME_D), (69, GUARD_D),
     ],
     # 1.2 s, in the air from 0.65 s: the daggers dropped at the hips, the sword off the back and down
     "drawn_judgement": [

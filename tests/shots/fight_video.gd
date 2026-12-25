@@ -162,7 +162,10 @@ var _focus: Vector3
 var _yaw: float = 0.0
 ## How much further back the camera stands, the fighters being apart.
 var _width: float = 1.0
+var _widest: float = 1.2
 var _spot: Vector3
+## Where the camera looks between the hero (0) and the foe (1).
+var _foe_share: float = 0.5
 var _caption: Label = Label.new()
 
 @onready var _hub: Hub = $Hub
@@ -204,7 +207,7 @@ func _process(delta: float) -> void:
 	middle = _player.global_position
 
 	if _foe != null and is_instance_valid(_foe):
-		middle = middle.lerp(_foe.global_position, 0.5)
+		middle = middle.lerp(_foe.global_position, _foe_share)
 		_foe.vitals.refill()
 
 	(_player.get_node(^"PlayerCombat") as PlayerCombat).vitals.refill()
@@ -248,11 +251,14 @@ func _run() -> void:
 	_press(&"toggle_weapon", false)
 	await _wait(1.2)
 
+	await _run_takes(wanted)
+	get_tree().quit()
+
+
+func _run_takes(wanted: PackedStringArray) -> void:
 	for take in TAKES:
 		if wanted.is_empty() or take["name"] in wanted:
 			await _play(take)
-
-	get_tree().quit()
 
 
 func _play(take: Dictionary) -> void:
@@ -310,6 +316,7 @@ func _stand_a_foe(take: Dictionary, spot: Vector3) -> void:
 	if take.has("foe"):
 		_foe.species = Creature.Species[String(take["foe"]).to_upper()]
 
+	_dress(_foe)
 	spot.y = _terrain.height_at(spot.x, spot.z)
 	_foe.position = spot
 	_foe.group = [_foe]
@@ -332,6 +339,11 @@ func _stand_a_foe(take: Dictionary, spot: Vector3) -> void:
 		(_foe as Boss).rouse()
 
 
+## What a film gives the foe before it stands.
+func _dress(_foe_to_dress: Creature) -> void:
+	pass
+
+
 func _place_camera() -> void:
 	var offset: Vector3 = _take["camera"]
 	var apart: float = 0.0
@@ -339,7 +351,7 @@ func _place_camera() -> void:
 	if _foe != null:
 		apart = _player.global_position.distance_to(_foe.global_position)
 
-	_width = lerpf(_width, clampf(apart / NEAR_FIGHT, 1.0, 1.2), 0.05)
+	_width = lerpf(_width, clampf(apart / NEAR_FIGHT, 1.0, _widest), 0.08)
 	offset.x *= _width
 
 	var eye: Vector3 = _focus + Vector3(offset.x, 0.0, -offset.z).rotated(Vector3.UP, _yaw)

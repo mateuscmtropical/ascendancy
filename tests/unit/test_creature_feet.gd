@@ -57,6 +57,29 @@ func test_a_swollen_leg_keeps_its_foot_flat() -> void:
 	assert_lt(tilts.max(), 0.35, "rad que a ponta do pé desce além do clipe")
 
 
+## Parado, o peso fica entre os pés até o golpe acabar (RootedStance).
+func test_on_the_spot_the_weight_stays_between_the_feet() -> void:
+	var foe: Creature = _spawn(Creature.Species.BANDIT, 3.0)
+	var feet: CreatureFeet = foe._artist._feet
+	var rooted: RootedStance = feet._feet.rooted
+
+	feet.plant()
+	feet.follow(STEP, 0.5)
+	assert_true(rooted.is_on)
+	assert_false(rooted.is_striking, "ainda armando")
+
+	feet.follow(STEP, 0.05)
+	assert_true(rooted.is_striking, "nenhum pé sai enquanto a arma passa")
+
+	foe.global_position += Vector3.BACK * 0.1
+	feet.follow(STEP, 0.5)
+	assert_false(rooted.is_on, "avançando, dá passos")
+
+	feet.plant()
+	feet.follow(STEP, INF)
+	assert_false(rooted.is_on, "acabou o golpe")
+
+
 func test_after_the_blow_the_legs_are_the_clips_again() -> void:
 	var foe: Creature = _spawn(Creature.Species.BANDIT, 3.0)
 	var feet: Footwork = foe._artist._feet._feet
