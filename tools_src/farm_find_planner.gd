@@ -9,7 +9,7 @@ const WISHES: Dictionary[String, Array] = {
 	"Westfold":
 	[
 		[&"plough_left", ["STUBBLE", "BARLEY", "PALE"], 34.0],
-		[&"rick_den", ["STUBBLE", "PALE", "WHEAT"], 60.0]
+		[&"rick_den", ["STUBBLE", "PALE"], 60.0]
 	],
 	"Eastwater":
 	[[&"rain_stone", ["BARLEY", "PALE", "STUBBLE"], 24.0], [&"rick_den", ["STUBBLE"], 60.0]],
@@ -32,9 +32,13 @@ const WISHES: Dictionary[String, Array] = {
 	"Middle Post": [[&"helm_post", ["POPPY", "PALE"], 22.0]],
 	"Bandit Stronghold": [[&"last_tree", ["BURNT"], 30.0]],
 }
+## Este se procura a partir de um lugar: o recado na porta da casa vazia fala da macieira.
+const FROM: Dictionary[StringName, Vector2] = {&"last_tree": Vector2(4054.8, 769.5)}
 const TRIES: int = 5
 ## Da beira do talhão para dentro, além do raio.
 const INSIDE: float = 3.0
+## Estes ficam no miolo: a relva leva a cor de um ladrilho de 16 m, e a da passagem os esverdeava.
+const DEEP_IN: Dictionary[StringName, float] = {&"rick_den": 13.0, &"last_tree": 13.0}
 const APART: float = 55.0
 const DRY: float = 0.6
 const FALL_SHARE: float = 0.1
@@ -70,6 +74,7 @@ func plan() -> void:
 ## [tipo, leste, sul, giro em graus], ou vazio.
 func _best(belt: FarmBelts.Belt, wish: Array) -> Array:
 	var room: float = WaysidePlan.ROOM[wish[0]]
+	var inside: float = DEEP_IN.get(wish[0], INSIDE) + FarmBelts.PATH_HALF
 	var best: Array = []
 	var least: float = INF
 
@@ -83,7 +88,7 @@ func _best(belt: FarmBelts.Belt, wish: Array) -> Array:
 			var along: float = (index / 4 + 1.0) / (TRIES + 1.0)
 			var out: Vector2 = Vector2.from_angle(PI * 0.5 * side)
 			var span: Vector2 = belt.plot * 0.5
-			var middle: Vector2 = out * (span - Vector2.ONE * (room + INSIDE + FarmBelts.PATH_HALF))
+			var middle: Vector2 = out * (span - Vector2.ONE * (room + inside))
 			var grid: Vector2 = span + middle + out.orthogonal() * span * (along * 2.0 - 1.0) * 0.6
 			var spot: Vector2 = belt.in_cell(cell, grid / belt.plot)
 			var cost: float = _cost(spot, room, wish)
@@ -129,5 +134,8 @@ func _cost(spot: Vector2, room: float, wish: Array) -> float:
 
 	if worst > 0.25 + room * FALL_SHARE:
 		return INF
+
+	if FROM.has(wish[0]):
+		worst += spot.distance_to(FROM[wish[0]]) * 0.02
 
 	return worst + absf(road - float(wish[2])) * 0.03

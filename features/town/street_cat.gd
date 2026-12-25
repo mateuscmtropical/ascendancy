@@ -19,8 +19,8 @@ const EYE: Shader = preload("res://art/shaders/cat_eye.gdshader")
 const NECKS: Dictionary[Pose, Vector3] = {
 	Pose.SIT: Vector3(0.0, 0.335, 0.075), Pose.LOAF: Vector3(0.0, 0.2, 0.165)
 }
-const EYE_AT: Vector3 = Vector3(0.027, 0.05, 0.073)
-const EYE_SIZE: float = 0.0145
+const EYE_AT: Vector3 = Vector3(0.028, 0.052, 0.079)
+const EYE_SIZE: float = 0.0175
 const NOSE_AT: Vector3 = Vector3(0.0, 0.032, 0.107)
 const NOSE_COLOR: Color = Color(0.72, 0.4, 0.38)
 ## Um pouco maior que um gato de verdade, para se ler na altura do herói.
@@ -162,7 +162,7 @@ func _open_eyes(is_awake: bool) -> void:
 		opening = 0.08
 
 	for eye in _eyes:
-		eye.scale = Vector3(1.0, opening, 0.62)
+		eye.scale = Vector3(1.0, opening, 0.5)
 
 	_eye_paint.set_shader_parameter(&"wide", 0.85 if is_staring() else 0.2)
 

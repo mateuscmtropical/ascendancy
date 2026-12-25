@@ -110,7 +110,8 @@ def bands(points, along, piece):
         stripe = np.maximum(stripe, cheek)
         white = np.clip((0.034 - y) / 0.01, 0.0, 1.0) * np.clip((z - 0.03) / 0.03, 0.0, 1.0)
     else:
-        white = np.clip((z - 0.075 + 0.25 * np.abs(x)) / 0.02, 0.0, 1.0) * np.clip((0.055 - np.abs(x)) / 0.02, 0.0, 1.0)
+        bib = 0.05 - 0.13 * np.abs(y - 0.235) + 0.005 * np.sin(y * 95.0 + x * 60.0)
+        white = np.clip((z - 0.075 + 0.25 * np.abs(x)) / 0.02, 0.0, 1.0) * np.clip((bib - np.abs(x)) / 0.012, 0.0, 1.0)
         white *= np.clip(((0.14 if piece == "loaf" else 0.4) - y) / 0.02, 0.0, 1.0)
         white = np.maximum(white, np.clip((0.045 - y) / 0.015, 0.0, 1.0) * (along <= 0.0))
 
