@@ -3,8 +3,6 @@ extends GutTest
 ## tem o lugar; cada roça tem mais de uma cultura; sebe, pomar e horta nascem de verdade; o pasto é
 ## fechado e tem vacas; o terreiro fica no talhão dele.
 
-const STEAD_KINDS: Array[StringName] = [&"farm", &"grange", &"farm_left", &"reapers"]
-
 var _terrain: WildsTerrain
 
 
@@ -159,7 +157,7 @@ func test_the_yards_stand_among_the_fields() -> void:
 	var steads: int = 0
 
 	for place in WaysidePlan.spots():
-		if place.kind in STEAD_KINDS:
+		if WaysidePlan.is_stead(place.kind):
 			steads += 1
 			assert_gt(FarmBelts.plot_at(place.at.x, place.at.y).x, 0.0, "%s" % place.at)
 
@@ -175,3 +173,35 @@ func test_the_empty_farm_is_dark() -> void:
 			assert_eq(wayside.find_children("*", "OmniLight3D", true, false).size(), 0)
 
 			return
+
+
+func test_somebody_at_every_farm_talks_and_no_two_say_the_same() -> void:
+	var hero: Node3D = add_child_autofree(Node3D.new())
+	var heard: Array[Array] = []
+
+	for place in WaysidePlan.spots():
+		var says: Array = FarmWords.of(place)
+
+		if not WaysidePlan.is_stead(place.kind) or place.kind == &"farm_left":
+			assert_true(says.is_empty(), "%s %s" % [place.kind, place.at])
+			continue
+
+		assert_false(says.is_empty(), "%s %s" % [place.kind, place.at])
+		assert_false(says in heard, str(says))
+		heard.append(says)
+
+		if heard.size() == 1:
+			var wayside: Wayside = Wayside.new(place, _terrain.height_at, null, hero)
+
+			add_child_autofree(wayside)
+			hero.global_position = wayside.global_position
+			wayside.folk.look_around()
+			await wait_process_frames(6)
+
+			var talk: Array[Node] = wayside.folk.find_children("Talk", "PlaceTalk", true, false)
+
+			assert_eq(talk.size(), 1)
+			(talk[0] as PlaceTalk).tell()
+			assert_eq((talk[0] as PlaceTalk).words.text, says[0])
+
+	assert_eq(heard.size(), 23)
