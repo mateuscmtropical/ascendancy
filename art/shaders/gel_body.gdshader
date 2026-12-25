@@ -10,6 +10,8 @@ uniform sampler2D noise : hint_default_white, filter_linear_mipmap, repeat_enabl
 uniform vec3 deep : source_color = vec3(0.015, 0.2, 0.05);
 uniform vec3 thin : source_color = vec3(0.34, 0.95, 0.24);
 uniform float body_height = 2.0;
+// How much of the place it mirrors: a dark hall, all of it; the open sky turned it to milk.
+uniform float mirror : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 spot;
 
@@ -46,8 +48,8 @@ void fragment() {
 	vec3 flesh = texture(skin, UV).rgb;
 
 	ALBEDO = mix(mix(deep, flesh, 0.55 + 0.45 * run), thin, edge * 0.6);
-	ROUGHNESS = 0.08 + 0.18 * froth;
-	SPECULAR = 0.8;
+	ROUGHNESS = mix(0.55, 0.08, mirror) + 0.18 * froth;
+	SPECULAR = 0.8 * mirror;
 	// Light that went in and comes out at the thin parts.
 	EMISSION = thin * (edge * 0.28 + bubble * 0.1) + flesh * 0.1 + vec3(0.9, 1.0, 0.85) * wet * 0.4;
 	ALPHA = clamp(mix(0.97, 0.76, edge) + wet * 0.2, 0.0, 1.0);

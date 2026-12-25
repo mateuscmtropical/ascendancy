@@ -35,6 +35,9 @@ static func bake(kind: String) -> AnimationLibrary:
 	for more: Dictionary in SOURCES[kind].slice(1):
 		poses = poses.merged(more)
 
+	if kind == "slime":
+		poses = poses.merged(SlimeClips.clips())
+
 	for clip: StringName in clips_used(kind):
 		if poses.has(clip):
 			used[clip] = poses[clip]
@@ -59,5 +62,8 @@ static func clips_used(kind: String) -> Array:
 		for move: Dictionary in book["moves"].values():
 			if move.has("clip"):
 				names[move["clip"]] = true
+
+		for gait: StringName in book.get("gaits", []):
+			names[gait] = true
 
 	return names.keys()

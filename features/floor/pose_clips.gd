@@ -18,7 +18,7 @@ extends RefCounted
 ##   a outra mão larga o cabo e vai para "left";
 ## - "foot.L", "forefoot.R"...: quanto o pé sai do lugar;
 ## - "hand.L", "hand.R": onde fica cada mão de quem não segura arma (seguem o peito); o braço de
-##   lodo estica até lá;
+##   lodo estica até lá; "@hand.L", o mesmo ponto contado do chão;
 ## - "swell": quanto o corpo inteiro engorda, cresce e avança (1, 1, 1 em repouso);
 ## - "spin": graus que o corpo inteiro já rodou (o giro da cauda).
 
@@ -261,7 +261,9 @@ func _strike_pose(pose: Dictionary) -> void:
 		_wield(pose)
 
 	for arm: Array in _rig.get("hands", []):
-		if pose.has(arm[4]):
+		if pose.has(GROUND + arm[4]):
+			_plant(arm, pose[GROUND + arm[4]])
+		elif pose.has(arm[4]):
 			_hold_out(arm, pose[arm[4]])
 
 	if pose.has("spin"):
@@ -275,14 +277,12 @@ func _hold_out(arm: Array, goal: Vector3) -> void:
 	var chest: int = _skeleton.get_bone_parent(_skeleton.find_bone(arm[0]))
 	var follow: Transform3D = _posed[chest] * _rest[chest].affine_inverse()
 
-	_reach(
-		_skeleton.find_bone(arm[0]),
-		_skeleton.find_bone(arm[1]),
-		-1,
-		arm[2],
-		follow * goal,
-		follow.basis * (arm[3] as Vector3)
-	)
+	_plant(arm, follow * goal, follow.basis * (arm[3] as Vector3))
+
+
+## A mão num ponto contado do chão, e não do peito: a que ele finca para se puxar.
+func _plant(arm: Array, goal: Vector3, bend: Vector3 = arm[3]) -> void:
+	_reach(_skeleton.find_bone(arm[0]), _skeleton.find_bone(arm[1]), -1, arm[2], goal, bend)
 
 
 func _pose_bone(bone: int, pose: Dictionary) -> void:

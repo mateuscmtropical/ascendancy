@@ -7,7 +7,8 @@ extends RefCounted
 ## Números do Claude; a dificuldade do conjunto é medida em test_creature_balance.
 ##
 ## Do livro: chain, quantos golpes ele liga; go_on, a chance de seguir; rest, a espera até a próxima
-## cadeia (senão, CreatureStats.COOLDOWN_BY_SPECIES); baked, a biblioteca de poses; power, a parte
+## cadeia (senão, CreatureStats.COOLDOWN_BY_SPECIES); baked, a biblioteca de poses; gaits, os passos
+## que vêm nela; power, a parte
 ## da energia da espécie que vale 1 nos acertos: quem bate mais vezes bate mais leve.
 ##
 ## Um golpe:
@@ -21,7 +22,8 @@ extends RefCounted
 ## - clip, clips, heavy: como se mostra (ArtBody); squash, spin, rear: o corpo que amassa, o que
 ##   gira e o que empina; still, sem clipe nenhum;
 ## - rounds, breaks, chases: responde a quem está nas costas, de escudo erguido ou rolando;
-## - holds: às vezes a arma espera no alto; slams: poeira onde bate; shoots: quantos tiros.
+## - holds: às vezes a arma espera no alto; slams: poeira onde bate; shoots: quantos tiros;
+## - spits: joga uma bola de lodo (BogGlob) que fica isto no ar, em segundos, com o anel no chão.
 
 ## Golpe que sai de mais longe que isto fecha distância (CreatureArtist.LEAP_PATIENCE).
 const FAR: float = 2.8

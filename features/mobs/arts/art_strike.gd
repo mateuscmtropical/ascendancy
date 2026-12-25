@@ -7,6 +7,8 @@ extends RefCounted
 const DUST_HEIGHT: float = 0.7
 ## Desvio de cada flecha de um leque (rad).
 const FAN: float = 0.16
+## De onde sai o naco de lodo: metros à frente e parte da altura do corpo.
+const GLOB_FROM: Vector2 = Vector2(1.6, 0.85)
 
 
 ## O acerto de número count (de 1) de move; power, a parte da força da espécie que o livro usa.
@@ -23,6 +25,11 @@ static func land(
 
 	creature._voice.sound(CreatureVoice.Phase.STRIKE)
 
+	if move.has("spits"):
+		_spit(creature, energy, move["spits"])
+
+		return
+
 	if move.get("slams", false) and count == (move["strikes"] as Array).size():
 		FallDust.burst(
 			creature.get_parent(),
@@ -31,6 +38,23 @@ static func land(
 		)
 
 	BossStrike.land(creature, creature.prey, Vector4(strike.x, energy, reach, strike.w), false)
+	creature._feud.bite(Vector4(strike.x, energy, reach, strike.w))
+
+
+## O naco de lodo: cai onde o herói está agora, com o anel já no chão.
+static func _spit(creature: Creature, energy: float, seconds: float) -> void:
+	var target: Vector3 = creature.prey.global_position
+	var from: Vector3 = (
+		creature.global_position
+		+ Vector3.UP * creature.body_size().y * GLOB_FROM.y
+		+ creature.global_basis.z * GLOB_FROM.x * creature.size
+	)
+
+	if creature.ground.is_valid():
+		target.y = creature.ground.call(target.x, target.z)
+
+	if not is_nan(target.y):
+		BogGlob.fling(creature, from, target, seconds, energy)
 
 
 ## Uma flecha, um leque delas ou o orbe da maga; share é a parte da força do tiro da espécie.

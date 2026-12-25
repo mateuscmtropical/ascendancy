@@ -152,10 +152,14 @@ static func distance_to_prey(creature: Creature) -> float:
 
 
 ## A menor distância do centro do bicho ao do jogador: o corpo dele (ao comprido nos de quatro
-## patas, que ficam de frente para a presa) mais o do jogador.
+## patas, que ficam de frente para a presa) mais o do jogador, ou o do bicho que ele caça.
 static func prey_gap(creature: Creature) -> float:
 	var size: Vector2 = creature.body_size()
 	var front: float = size.y * 0.5 if creature.species in LYING_SPECIES else size.x
+	var other: Creature = creature.prey as Creature
+
+	if other != null:
+		return front + other.body_size().x
 
 	return maxf(front + PREY_RADIUS, MIN_PREY_GAP)
 

@@ -6,7 +6,7 @@ extends GutTest
 const FLAT_GROUND: float = 0.0
 const STEPS_PER_SECOND: int = 60
 const PACK_SIZE: int = 4
-const WATCH_SECONDS: float = 8.0
+const WATCH_SECONDS: float = 14.0
 
 var _prey: Node3D
 
