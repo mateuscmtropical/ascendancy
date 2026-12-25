@@ -26,6 +26,8 @@ const LEAN_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SHELLTICK: 0.2,
 	Creature.Species.LOCKJAW: 0.14,
 	Creature.Species.GLOAMWING: 0.4,
+	Creature.Species.BRINEBELL: 0.3,
+	Creature.Species.DELVEMAW: 0.12,
 	Creature.Species.BANDIT_CHIEF: 0.1,
 }
 const SQUASH_BY_SPECIES: Dictionary[Creature.Species, float] = {
@@ -46,6 +48,8 @@ const SQUASH_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.SHELLTICK: 0.05,
 	Creature.Species.LOCKJAW: 0.05,
 	Creature.Species.GLOAMWING: 0.1,
+	Creature.Species.BRINEBELL: 0.16,
+	Creature.Species.DELVEMAW: 0.05,
 	Creature.Species.BANDIT_CHIEF: 0.03,
 }
 ## A volta: uma passada do ponto, ou as várias da gelatina.

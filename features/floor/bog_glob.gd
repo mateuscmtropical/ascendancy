@@ -15,7 +15,7 @@ const LUMP_HEIGHT: float = 2.2
 const LUMP_SIZE: float = 0.34
 const LUMP_COLOR: Color = Color(0.16, 0.6, 0.14, 0.92)
 
-static var _lump: SphereMesh
+static var _lumps: Dictionary[Color, SphereMesh] = {}
 
 var author: Creature
 var radius: float = RADIUS
@@ -35,31 +35,37 @@ static func spit(
 	BogGlob.new()._fly(world, mesh, from, to, seconds, boss)
 
 
-## O naco que o slime grande joga, com esta força.
+## O naco que o slime grande joga, ou a bolha da Brinebell; blow: segundos no ar e força.
 static func fling(
-	thrower: Creature, from: Vector3, to: Vector3, seconds: float, blow: float
+	thrower: Creature, from: Vector3, to: Vector3, blow: Vector2, color: Color = LUMP_COLOR
 ) -> void:
 	var glob: BogGlob = BogGlob.new()
 
-	if _lump == null:
-		var slime: StandardMaterial3D = StandardMaterial3D.new()
-
-		slime.albedo_color = LUMP_COLOR
-		slime.roughness = 0.1
-		slime.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		slime.rim_enabled = true
-		slime.rim_tint = 0.6
-		_lump = SphereMesh.new()
-		_lump.radius = LUMP_SIZE
-		_lump.height = LUMP_SIZE * 1.7
-		_lump.radial_segments = 14
-		_lump.rings = 8
-		_lump.material = slime
+	if not _lumps.has(color):
+		_lumps[color] = _lump_of(color)
 
 	glob.radius = LUMP_RADIUS
-	glob.energy = blow
+	glob.energy = blow.y
 	glob.height = LUMP_HEIGHT
-	glob._fly(thrower.get_parent(), _lump, from, to, seconds, thrower)
+	glob._fly(thrower.get_parent(), _lumps[color], from, to, blow.x, thrower)
+
+
+static func _lump_of(color: Color) -> SphereMesh:
+	var lump: SphereMesh = SphereMesh.new()
+	var slime: StandardMaterial3D = StandardMaterial3D.new()
+
+	slime.albedo_color = color
+	slime.roughness = 0.1
+	slime.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	slime.rim_enabled = true
+	slime.rim_tint = 0.6
+	lump.radius = LUMP_SIZE
+	lump.height = LUMP_SIZE * 1.7
+	lump.radial_segments = 14
+	lump.rings = 8
+	lump.material = slime
+
+	return lump
 
 
 func _physics_process(delta: float) -> void:
