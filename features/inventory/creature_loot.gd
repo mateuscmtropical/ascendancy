@@ -23,6 +23,8 @@ const LOOT_BY_SPECIES: Dictionary[Creature.Species, StringName] = {
 	Creature.Species.THRESHER: &"bread",
 	Creature.Species.LINKMITE: &"mana_crystal",
 	Creature.Species.SHELLTICK: &"hide",
+	Creature.Species.LOCKJAW: &"health_potion",
+	Creature.Species.GLOAMWING: &"mana_crystal",
 	Creature.Species.BANDIT_CHIEF: &"machado",
 }
 ## O material que o fogo já entrega cozido.
@@ -35,6 +37,8 @@ const COOKED_BY_ITEM: Dictionary[StringName, StringName] = {
 const EXTRA_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 	Creature.Species.BOAR: {"item": &"boar_tusk", "chance": 0.15},
 	Creature.Species.COW: {"item": &"hide", "chance": 0.6},
+	# O que havia no baú antes dele.
+	Creature.Species.LOCKJAW: {"item": &"stamina_potion", "chance": 1.0},
 }
 
 

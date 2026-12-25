@@ -261,7 +261,7 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 	if WestfoldSite.is_near(x, z) and WestfoldSite.is_on(terrain.floor_index, terrain.clearing):
 		return WestfoldSite.painted(x, z, color)
 
-	return color
+	return FarmBelts.painted(x, z, color) if terrain.has_arches else color
 
 
 ## Alturas da colisão, de metro em metro, tiradas da própria malha (o pé pisa no que se vê).

@@ -194,6 +194,15 @@ const GUARDS: Array = [
 		"spots": [Vector2(-2.4, 56.4), Vector2(-4.2, 57.0)],
 		"facings": [100.0, 120.0],
 	},
+	# Na sala do tesouro, em frente ao baú de verdade.
+	{
+		"species": Creature.Species.LOCKJAW,
+		"area": Rect2(18.0, 77.0, 11.0, 10.0),
+		"floor": 9.2,
+		"spots": [Vector2(20.8, 82.6)],
+		"facings": [80.0],
+		"roles": [LockjawTactics.ROLE],
+	},
 ]
 
 

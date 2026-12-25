@@ -204,9 +204,23 @@ func test_every_planned_piece_and_plant_lands_in_one_chunk() -> void:
 		planned[piece[0]] = planned.get(piece[0], 0) + 1
 
 	for part in planned:
-		assert_eq(probe.count(part), planned[part], WildsPlaceParts.Part.find_key(part))
+		var landed: Array[Transform3D] = probe.pieces(part).filter(
+			func(piece: Transform3D) -> bool:
+				return _is_off_the_farms(Vector2(piece.origin.x, piece.origin.z))
+		)
 
-	assert_eq(probe.flora_spots().filter(near.has_point).size(), _layout.plants.size())
+		assert_eq(landed.size(), planned[part], WildsPlaceParts.Part.find_key(part))
+
+	assert_eq(
+		probe.flora_spots().filter(near.has_point).filter(_is_off_the_farms).size(),
+		(
+			_layout
+			. plants
+			. map(func(plant: Array) -> Vector2: return plant[1])
+			. filter(_is_off_the_farms)
+			. size()
+		)
+	)
 
 
 func test_yards_are_lawn_and_only_the_house_foot_is_earth() -> void:
@@ -293,3 +307,8 @@ func test_the_ground_shader_gets_the_streets_of_the_village_on_stage() -> void:
 	assert_true(ProjectSettings.has_setting("shader_globals/place_map"))
 	assert_true(ProjectSettings.has_setting("shader_globals/place_rect"))
 	assert_true(ProjectSettings.has_setting("shader_globals/place_paving"))
+
+
+## A roça em volta (FarmBelts) tem sebe, árvore e meda que não são da vila.
+func _is_off_the_farms(spot: Vector2) -> bool:
+	return not FarmBelts.is_kept(spot.x, spot.y, 2.0)
