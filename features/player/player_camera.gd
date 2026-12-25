@@ -30,6 +30,8 @@ const NUDGE_OUT_SHARE: float = 0.2
 ## Quanto a câmera leva para subir (rise) e a folga que deixa até o teto.
 const RISE_SECONDS: float = 0.5
 const HEADROOM: float = 0.4
+## Da parede à lente, quando o raio acha rocha no caminho.
+const WALL_GAP: float = 0.2
 ## Mira das magias: até onde o raio do meio da tela vai e o que ele enxerga (mundo e quebráveis;
 ## jogador, NPC e entulho solto não seguram a mira).
 const AIM_RANGE: float = 150.0
@@ -76,6 +78,7 @@ var _fight: float = 0.0
 var _rise_tween: Tween
 var _slide_tween: Tween
 var _collision_mask: int
+var _ignored: Array[RID] = []
 var _shake: float = 0.0
 var _shake_seconds: float = 0.0
 ## Where the blow throws the view (m, on the screen) and how much of the throw is still to run.
@@ -109,6 +112,7 @@ func _process(delta: float) -> void:
 		_fight = fight
 		_follow_pitch()
 
+	_stay_on_this_side()
 	_send_sight()
 	_clearer.look(delta, _camera.global_position, _chest())
 
@@ -132,6 +136,25 @@ func _process(delta: float) -> void:
 	_camera.v_offset = (
 		(sin(_shake_seconds * 29.3) + sin(_shake_seconds * 17.7)) * strength + thrown.y
 	)
+
+
+## Encostado na rocha o braço nasce dentro dela, e a esfera dele passa para o outro lado: o raio da
+## cabeça até a lente acha a parede e a lente volta para antes dela. Os braços repõem a lente a cada
+## passo de física.
+func _stay_on_this_side() -> void:
+	var ray: PhysicsRayQueryParameters3D
+	var hit: Dictionary
+
+	if _spring_arm.collision_mask == 0:
+		return
+
+	ray = PhysicsRayQueryParameters3D.create(
+		global_position, _camera.global_position, _spring_arm.collision_mask, _ignored
+	)
+	hit = get_world_3d().direct_space_state.intersect_ray(ray)
+
+	if not hit.is_empty():
+		_camera.global_position = hit["position"].move_toward(global_position, WALL_GAP)
 
 
 ## Tremor de 0 a 1 que se soma ao que já treme e vai sumindo sozinho. push (m, in the world): the
@@ -284,6 +307,7 @@ func lens() -> Camera3D:
 
 ## Os braços não batem no próprio corpo do jogador.
 func ignore_body(body_rid: RID) -> void:
+	_ignored.append(body_rid)
 	_shoulder_arm.add_excluded_object(body_rid)
 	_spring_arm.add_excluded_object(body_rid)
 

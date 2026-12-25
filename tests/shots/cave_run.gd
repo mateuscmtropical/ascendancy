@@ -41,6 +41,8 @@ var _next: int = 0
 var _best: float = INF
 var _stuck: float = 0.0
 var _life: float = 0.0
+var _frames: int = 0
+var _blind: int = 0
 var _quarrel: float = 0.0
 var _ignores: float = 0.0
 ## Preso, a volta que o CaveTrail acha até o próximo ponto.
@@ -156,6 +158,8 @@ func _physics_process(delta: float) -> void:
 	if _is_over:
 		return
 
+	_watch_camera()
+
 	if _vitals.share(Vitals.Pool.HEALTH) < DRINKS_BELOW:
 		_report["drinks"] += 1
 		_report["places"].append(_here())
@@ -177,6 +181,21 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_go_on(delta)
+
+
+## Rocha entre a cabeça dele e a câmera: a tela fica tapada, ou se vê o lado de fora.
+func _watch_camera() -> void:
+	var head: Vector3 = _camera_yaw.global_position
+	var eye: Vector3 = get_viewport().get_camera_3d().global_position
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		head, eye, Destruction.WORLD_LAYER
+	)
+
+	_frames += 1
+	ray.hit_back_faces = true
+
+	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		_blind += 1
 
 
 func _go_on(delta: float) -> void:
@@ -351,6 +370,7 @@ func _finish() -> void:
 	_report["seconds"] = roundi(_seconds)
 	_report["guards"] = "%d/%d" % [_summary.kills, _summary.total]
 	_report["lost"] = snappedf(_summary.health_lost_share, 0.01)
+	_report["blind"] = snappedf(100.0 * _blind / maxi(_frames, 1), 0.1)
 	_report["fell"] = _summary.has_player_died
 	print(RUN_PREFIX, JSON.stringify(_report))
 	DirAccess.remove_absolute(LEDGER_PATH)
