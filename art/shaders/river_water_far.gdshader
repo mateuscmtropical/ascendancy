@@ -152,5 +152,5 @@ void fragment() {
 	EMISSION += sun_glitter(ripple_normal_a, world_position, to_eye / distance_to_eye, distance_to_eye, sunlight);
 	ALBEDO = mix(band_color * band_brightness * body_share, foam_color, foam_core);
 	ROUGHNESS = roughness_base + foam_core * 0.8;
-	SPECULAR = 0.6 * (1.0 - 0.75 * storm_amount) * (1.0 - foam_core);
+	SPECULAR = 0.6 * (1.0 - 0.75 * storm_amount) * (1.0 - foam_core) * dusk_mirror(sunlight);
 }

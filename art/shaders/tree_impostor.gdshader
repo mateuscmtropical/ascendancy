@@ -13,6 +13,7 @@ render_mode cull_disabled;
 #include "res://art/shaders/gloom.gdshaderinc"
 #include "res://art/shaders/distant_haze.gdshaderinc"
 #include "res://art/shaders/autumn_grove.gdshaderinc"
+#include "res://art/shaders/cloud_shadow.gdshaderinc"
 
 uniform sampler2D albedo_atlas : source_color, repeat_disable, filter_linear_mipmap;
 uniform float atlas_columns = 4.0;
@@ -76,6 +77,7 @@ void vertex() {
 
 	autumn = is_broadleaf ? autumn_of(foot_world.xz) : vec4(0.0);
 	shade_tint = mix(vec3(0.91, 0.94, 0.88), vec3(1.08, 1.05, 0.96), INSTANCE_CUSTOM.y);
+	shade_tint *= cloud_shade(foot_world.xz);
 	vec4 haze = distant_haze(seated_foot, camera_distance);
 
 	haze_color = haze.rgb;

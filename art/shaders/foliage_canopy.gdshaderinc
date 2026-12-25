@@ -14,6 +14,7 @@
 #include "res://art/shaders/distance_fade.gdshaderinc"
 #include "res://art/shaders/gloom.gdshaderinc"
 #include "res://art/shaders/autumn_grove.gdshaderinc"
+#include "res://art/shaders/cloud_shadow.gdshaderinc"
 #ifdef SOOTY
 #include "res://art/shaders/soot.gdshaderinc"
 
@@ -57,6 +58,7 @@ varying float canopy_height_share;
 varying float crown_edge_share;
 varying flat float tree_variation;
 varying flat vec4 autumn;
+varying flat vec3 under_cloud;
 
 
 float hash_2d(vec2 point) {
@@ -109,6 +111,7 @@ void vertex() {
 	canopy_height_share = height_share;
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
 	tree_variation = tree_hash;
+	under_cloud = cloud_shade(root_world.xz);
 	autumn = autumn_share > 0.0 ? autumn_of(root_world.xz) : vec4(0.0);
 
 #ifdef DISTANCE_FADE
@@ -141,7 +144,7 @@ void fragment() {
 	vec3 tree_shift = mix(vec3(0.93, 1.01, 0.96), vec3(1.1, 1.04, 0.86), tree_variation * greenness);
 	float outer_lift = mix(0.92, 1.08, crown_edge_share);
 
-	ALBEDO = in_gloom(autumn_leaves(working_albedo * gradient * tree_shift * outer_lift, autumn));
+	ALBEDO = in_gloom(autumn_leaves(working_albedo * gradient * tree_shift * outer_lift, autumn) * under_cloud);
 #ifndef SOLID_LEAVES
 	// De longe a média do mip afina as folhas: o alfa sobe com o nível e a copa segue fechada.
 	float coverage = 1.0 + max(textureQueryLod(albedo_texture, UV).x, 0.0) * 0.3;

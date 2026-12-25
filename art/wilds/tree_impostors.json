@@ -10,9 +10,9 @@
 		"span": 9.638
 	},
 	"BROADLEAF_FULL": {
-		"base_offset": -0.539,
+		"base_offset": -0.538,
 		"slot": 11,
-		"span": 9.887
+		"span": 9.83
 	},
 	"BROADLEAF_ROUND": {
 		"base_offset": -0.488,
@@ -20,19 +20,19 @@
 		"span": 8.187
 	},
 	"BROADLEAF_SLIM": {
-		"base_offset": -0.546,
+		"base_offset": -0.547,
 		"slot": 2,
-		"span": 10.118
+		"span": 10.156
 	},
 	"BROADLEAF_TALL": {
-		"base_offset": -0.519,
+		"base_offset": -0.518,
 		"slot": 1,
-		"span": 9.214
+		"span": 9.173
 	},
 	"BROADLEAF_WIDE": {
-		"base_offset": -0.469,
+		"base_offset": -0.468,
 		"slot": 12,
-		"span": 7.556
+		"span": 7.498
 	},
 	"OLD_TREE_TALL": {
 		"base_offset": -0.648,
