@@ -30,6 +30,9 @@ static func wander(delta: float, creature: Creature) -> void:
 
 		return
 
+	if creature._feud.seeks(delta):
+		return
+
 	# A estátua (a armadura viva) nem anda nem se vira até ver alguém.
 	if creature.species in CreatureStats.STATUES:
 		return
@@ -75,9 +78,40 @@ static func _notices(creature: Creature, aggro: float) -> bool:
 
 ## O susto de quem percebeu o jogador (viu, ou ouviu um estrondo): o "!" e o tempo de encarar.
 static func notice(creature: Creature) -> void:
+	if creature.tactics != null and creature.tactics.is_silent:
+		creature._mood = Creature.Mood.HUNT
+
+		return
+
 	creature._mood = Creature.Mood.NOTICE
 	creature._notice_seconds = Creature.NOTICE_SECONDS if creature.is_varied else 0.0
 	creature._body.notice(Creature.NOTICE_SECONDS)
+
+
+## Hora de largar a caça: sem presa, longe demais de casa, a presa dentro dos muros da vila ou
+## caída; e a armadura da masmorra, quando perde o herói de vista.
+static func gives_up(delta: float, creature: Creature) -> bool:
+	var prey: Node3D = creature.prey
+
+	if prey == null or PlayerCombat.is_at_peace(prey) or PlayerCombat.is_fallen(prey):
+		return true
+
+	if creature._flat(creature.global_position - creature.home).length() > Creature.LEASH_DISTANCE:
+		return true
+
+	return creature.tactics != null and creature.tactics.has_lost(delta, creature)
+
+
+## Quem do bando acorda com o golpe em struck: todos; na masmorra o bando é da sala inteira, e só
+## os de perto (ArmorTactics.ALARM_RANGE). member pode já ter saído do jogo.
+static func hears(member: Variant, struck: Creature) -> bool:
+	if not is_instance_valid(member) or member.vitals.is_dead():
+		return false
+
+	return (
+		struck.tactics == null
+		or (member.global_position.distance_to(struck.global_position) <= ArmorTactics.ALARM_RANGE)
+	)
 
 
 static func flee(delta: float, creature: Creature) -> void:

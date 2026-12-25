@@ -53,6 +53,11 @@ func test_a_blast_opens_a_scar_whose_edge_matches_the_chunk_ground() -> void:
 			scar.ground.height_at(Vector3(spot.x, 0.0, spot.y)), expected, EDGE_TOLERANCE
 		)
 
+	assert_eq(
+		WildsTownEdge.fit_crater(_scars, _spawn + Vector3.UP * 12.0, FIREBALL),
+		0.0,
+		"estouro lá no alto não cava"
+	)
 	assert_lt(
 		scar.ground.height_at(_spawn),
 		_streamer.height_at(_spawn.x, _spawn.z) - 0.1,

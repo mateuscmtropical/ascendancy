@@ -4,10 +4,11 @@ extends RefCounted
 ## e bandido em menos quantidade, mas espalhado): uma grade de CELL metros cobre o mundo limitado
 ## (WildsTerrain.WORLD_HALF_SIZE, sem a cordilheira da borda); cada casa tem um bando com chance
 ## SITE_CHANCE, num ponto sorteado dentro dela. A espécie sai da faixa de distância da vila: perto,
-## javali e slime; longe, lobo e goblin. Fora as casas coladas na vila e nos bandos dos anéis dela
-## (CreatureRings) e as dentro de cidade, posto e foco de bandido (FloorLayout). Os focos do plano
-## ganham bandos de bandido fixos, e o posto tomado vira um acampamento deles. Água só se confere na
-## hora de nascer (o terreno longe ainda não carregou).
+## javali e slime; longe, lobo e goblin; em volta das aldeias dos slimes grandes, a caça deles. Fora
+## as casas coladas na vila e nos bandos dos anéis dela (CreatureRings) e as dentro de cidade, posto
+## e foco de bandido (FloorLayout). Os focos do plano ganham bandos de bandido fixos, e o posto
+## tomado vira um acampamento deles. Água só se confere na hora de nascer (o terreno longe ainda não
+## carregou).
 
 ## Um bando a cada ~75 m, como os campos de caça dos MMOs (World of Warcraft, Ragnarok), o molde do
 ## andar: de qualquer lugar há uns 8 bandos a CreatureRings.WAKE_DISTANCE do jogador. Com casas de
@@ -39,7 +40,9 @@ const HERD_WEIGHTS: Dictionary = {"COW": 1.0, "HORSE": 1.0, "PIG": 1.0, "ZEBRA":
 ## Bandos de bandido em cada foco do plano (pelo raio dele) e no posto tomado.
 const BANDIT_GROUPS_PER_100M: float = 1.5
 const TAKEN_POST_GROUPS: int = 4
-const BRUTE_REACH: float = 3000.0
+## Em volta das aldeias dos slimes grandes (AlmosteadGround.HUNT): a caça deles, lobo e javali, e
+## bandos de slime. Sem rebanho: já comeram.
+const HUNT_WEIGHTS: Dictionary = {"BOAR": 3.0, "WOLF": 3.0, "SLIME": 2.0}
 
 
 ## Os lugares de bando do andar inteiro, menos perto da vila e dos bandos ring_sites dela.
@@ -79,6 +82,9 @@ static func _is_free(
 	if reach <= RINGS_REACH or layout.is_settled_at(spot) or layout.is_in_camp(spot):
 		return false
 
+	if AlmosteadGround.distance_to_home(spot.x, spot.y) < AlmosteadGround.OWN:
+		return false
+
 	return reach > RINGS_END or not ring_sites.any(_is_beside.bind(spot))
 
 
@@ -90,6 +96,10 @@ static func _is_beside(site: CreatureRings.Site, spot: Vector2) -> bool:
 static func species_at(spot: Vector2, random: RandomNumberGenerator) -> Creature.Species:
 	var is_herd: bool = random.randf() < HERD_SHARE
 	var weights: Dictionary = HERD_WEIGHTS if is_herd else _weights_at(spot.length())
+
+	if is_hunted(spot):
+		weights = HUNT_WEIGHTS
+
 	var total: float = weights.values().reduce(
 		func(sum: float, w: float) -> float: return sum + w, 0.0
 	)
@@ -102,6 +112,11 @@ static func species_at(spot: Vector2, random: RandomNumberGenerator) -> Creature
 			return Creature.Species[name]
 
 	return Creature.Species.WOLF
+
+
+## Terreno de caça dos slimes grandes: só aqui um deles anda à frente de um bando de slime.
+static func is_hunted(spot: Vector2) -> bool:
+	return AlmosteadGround.distance_to_home(spot.x, spot.y) < AlmosteadGround.HUNT
 
 
 static func _weights_at(distance: float) -> Dictionary:
@@ -150,14 +165,27 @@ static func _ring_of_bandits(
 		found.append(CreatureRings.Site.new(Creature.Species.BANDIT, _flat(spot)))
 
 
-## Longe da vila (BRUTE_REACH) o bando de slime leva o slime grande; perto, só os anéis o têm.
+## No terreno de caça das aldeias (is_hunted) o bando de slime sai com um slime grande.
 static func _wild_site(spot: Vector2, random: RandomNumberGenerator) -> CreatureRings.Site:
 	var site: CreatureRings.Site = CreatureRings.Site.new(species_at(spot, random), _flat(spot))
 
-	site.has_leader = site.species == Creature.Species.SLIME and spot.length() > BRUTE_REACH
+	site.has_leader = site.species == Creature.Species.SLIME and is_hunted(spot)
 
 	return site
 
 
 static func _flat(spot: Vector2) -> Vector3:
 	return Vector3(spot.x, 0.0, spot.y)
+
+
+## Fora de Anchorfoot, de Holdfast e dos lugares da beira da estrada, que só existem no
+## andar das estradas.
+static func is_free(site: CreatureRings.Site, clearing: WildsClearing) -> bool:
+	if clearing == null or clearing.trails == null:
+		return true
+
+	return not (
+		AnchorGround.is_kept(site.spot.x, site.spot.z, CreatureRings.GROUP_SPREAD * 3.0)
+		or HoldfastGround.is_lived_in(site.spot.x, site.spot.z)
+		or WaysidePlan.is_kept(site.spot.x, site.spot.z, CreatureRings.GROUP_SPREAD * 3.0)
+	)

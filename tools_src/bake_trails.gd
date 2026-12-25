@@ -2,7 +2,8 @@ extends SceneTree
 ## Mede as estradas do andar (world/floors/floorN_roads.json) nas duas imagens que o WildsTrails lê:
 ## floorN_trails.png (lado, borda, meia largura) e floorN_levels.png (altura da estrada em 16 bits).
 ## O nível é o do relevo natural alisado ao longo do caminho, sem ladeira maior que MAX_SLOPE; onde
-## um rio cruza, a estrada desce ao vau: FORD_DEPTH de água por cima dela.
+## um rio cruza, a estrada desce ao vau (WildsTerrain.FORD_DEPTH de água por cima dela), e onde ela
+## encontra outra já medida (a ordem é a do json) chega ao nível dela em rampa, sem degrau.
 ## Uso: godot --headless --path . -s tools_src/bake_trails.gd -- [andar] [pasta de saída]
 
 const STEP: float = 5.0
@@ -10,7 +11,9 @@ const REACH: float = 24.0
 const SMOOTH_REACH: int = 6
 const SMOOTH_PASSES: int = 3
 const MAX_SLOPE: float = 0.16
-const FORD_DEPTH: float = 0.3
+## Daqui para dentro da borda da outra estrada, o nível é o dela; a diferença some nesta ladeira.
+const MEET_ROOM: float = 8.0
+const MEET_SLOPE: float = 0.05
 const LEVELS_TOP: float = 65535.0
 
 var _side: int = int(WildsTerrain.WORLD_HALF_SIZE * 2.0 / WildsTrails.TRAIL_CELL) + 1
@@ -50,7 +53,7 @@ func _initialize() -> void:
 
 func _lay(road: Dictionary, terrain: WildsTerrain) -> void:
 	var points: PackedVector2Array = resampled(road["points"])
-	var levels: PackedFloat32Array = _profile(points, terrain)
+	var levels: PackedFloat32Array = _profile(points, terrain, road["half"])
 	var steepest: float = 0.0
 
 	for index in points.size() - 1:
@@ -74,7 +77,7 @@ static func resampled(points: PackedVector2Array) -> PackedVector2Array:
 	return found
 
 
-func _profile(points: PackedVector2Array, terrain: WildsTerrain) -> PackedFloat32Array:
+func _profile(points: PackedVector2Array, terrain: WildsTerrain, half: float) -> PackedFloat32Array:
 	var levels: PackedFloat32Array = PackedFloat32Array()
 	var fords: PackedFloat32Array = PackedFloat32Array()
 
@@ -83,7 +86,7 @@ func _profile(points: PackedVector2Array, terrain: WildsTerrain) -> PackedFloat3
 		var water: float = terrain.water_level_at(point.x, point.y)
 
 		levels.append(ground)
-		fords.append(water - FORD_DEPTH if water > ground else INF)
+		fords.append(water - WildsTerrain.FORD_DEPTH if water > ground else INF)
 
 	for _pass in SMOOTH_PASSES:
 		levels = _smoothed(levels)
@@ -91,8 +94,52 @@ func _profile(points: PackedVector2Array, terrain: WildsTerrain) -> PackedFloat3
 
 	_ease_slopes(levels, 1)
 	_ease_slopes(levels, -1)
+	_meet_laid_roads(points, levels, half)
 
 	return levels
+
+
+## Move o perfil até o nível das estradas já na grade onde ele encosta nelas.
+func _meet_laid_roads(points: PackedVector2Array, levels: PackedFloat32Array, half: float) -> void:
+	var count: int = levels.size()
+	var shifts: PackedFloat32Array = PackedFloat32Array()
+
+	for index in count:
+		var cell: Vector2i = Vector2i(
+			(
+				(
+					(points[index] + Vector2.ONE * WildsTerrain.WORLD_HALF_SIZE)
+					/ WildsTrails.TRAIL_CELL
+				)
+				. round()
+			)
+		)
+		var at: int = cell.y * _side + cell.x
+
+		shifts.append(_levels[at] - levels[index] if _nearest[at] < half + MEET_ROOM else INF)
+
+	var ahead: PackedFloat32Array = _faded(shifts)
+
+	shifts.reverse()
+
+	var behind: PackedFloat32Array = _faded(shifts)
+
+	for index in count:
+		var back: float = behind[count - 1 - index]
+
+		levels[index] += ahead[index] if absf(ahead[index]) > absf(back) else back
+
+
+## A diferença de cada ponto (INF: nenhuma) levada adiante, sumindo a MEET_SLOPE.
+static func _faded(shifts: PackedFloat32Array) -> PackedFloat32Array:
+	var faded: PackedFloat32Array = PackedFloat32Array()
+	var carried: float = 0.0
+
+	for shift in shifts:
+		carried = move_toward(carried, 0.0, MEET_SLOPE * STEP) if shift == INF else shift
+		faded.append(carried)
+
+	return faded
 
 
 static func _smoothed(levels: PackedFloat32Array) -> PackedFloat32Array:
