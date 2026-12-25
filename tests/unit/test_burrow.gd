@@ -78,6 +78,7 @@ func test_the_gallery_comes_back_to_the_mouth_only_from_inside() -> void:
 
 func test_chests_and_guards_stand_on_the_rock() -> void:
 	check_standing()
+	check_bands()
 
 
 func test_she_sleeps_and_wakes_to_the_hero() -> void:

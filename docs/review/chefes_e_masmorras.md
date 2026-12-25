@@ -215,6 +215,31 @@ golpe, o pulo e o desvio de sempre. Números do Claude, o dono não escolheu.
 sai da caça, faz o serviço e larga ao apanhar. Os postos da cidadela também misturam espada e arco:
 antes, todo goblin armado de lá era arqueiro. As referências estão no topo de cada arquivo.
 
+### A caverna jogada inteira (25/12)
+
+`tests/shots/cave_run.tscn --cave=<chefe> --tactic=guard --seed=N` joga um lugar da porta ao salão do
+chefe com o piloto, no nível do chefe, com todos os guardas e surpresas. Ele conta os goles (vida
+cheia de novo abaixo de 30%), quem feriu e onde ficou preso; `CaveTrail` acha a volta quando a luta o
+tira do caminho. O que ele achou, e foi consertado:
+
+- **Os guardas da porta nunca nasciam** na toca, no aqueduto, na torre, na cidadela e no Mire: o
+  `CreatureRings` pergunta a altura do meio do posto, e no terreiro o chão da caverna não existe.
+  `CavePen` agora usa ali o chão do mundo, e `check_bands` confere os sete lugares.
+- O verme e a medusa quase nunca usavam o golpe de longe: o recuo acabava antes do passo dele.
+
+Cinco corridas de cada (piloto com espada e escudo, sem magia nem poção; 1,0 é uma vida inteira
+perdida até o salão, sem contar o chefe). As 35 chegaram:
+
+| Caverna | Nível | Vida perdida, da melhor à pior | Segundos |
+|---|---|---|---|
+| Mina | 3 | 0,23 · 0,59 · 0,96 · 1,03 · 2,96 | 52-89 |
+| Aqueduto | 4 | 0,03 · 0,14 · 0,38 · 0,75 · 0,75 | 26-55 |
+| Toca | 5 | 0,11 · 0,29 · 0,31 · 0,32 · 1,57 | 38-79 |
+| Torre | 6 | 0,05 · 0,38 · 0,39 · 0,41 · 0,51 | 49-108 |
+| Templo | 7 | 0,18 · 0,23 · 0,33 · 0,53 · 0,59 | 40-61 |
+| Mire | 8 | 0,28 · 0,47 · 0,50 · 0,90 · 1,63 | 42-85 |
+| Cidadela | 12 | 0,35 · 0,38 · 0,80 · 1,05 · 1,49 | 34-103 |
+
 ### Golpes que se ligam (24/12, ordem do dono)
 
 "Ataques de mobs e chefes dinâmicos e rápidos, no estilo de Genshin Impact, Devil May Cry e Elden Ring, com
@@ -337,8 +362,9 @@ verdade, e um no alto da rampa da cidadela, atrás dos dois goblins.
 ### Gloamwing, a mariposa da mina (25/12)
 
 O primeiro bicho que voa no andar (`gloamwing_model.gd`, `arts/wing_arts.gd`, peças de
-`tools_src/build_gloamwing.py`, voz sintetizada em `tools_src/compose_moth_voices.py`). Três delas no
-escuro da galeria funda da mina, longe dos goblins.
+`tools_src/build_gloamwing.py`, voz sintetizada em `tools_src/compose_moth_voices.py`). Duas delas no
+escuro da galeria funda da mina, longe dos goblins (eram três: na primeira caverna do andar, tiravam mais
+vida que a cidadela inteira).
 
 - Paira a 1,3 m do chão, ao alcance da espada, e um golpe a atordoa: é leve (95 de vida).
 - **Os olhos das asas acendem** antes de cada acerto e apagam nele: no escuro, é o aviso.

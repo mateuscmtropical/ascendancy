@@ -53,6 +53,33 @@ func check_standing() -> void:
 				assert_almost_eq(height, ground_under(spot), 0.3, str(spot))
 
 
+## Todo bando do lugar nasce pelo CreatureRings do jogo, inteiro: os da porta, com o meio do posto
+## fora do chão da caverna, nunca nasciam.
+func check_bands() -> void:
+	var rings: CreatureRings = CreatureRings.new()
+	var sites: Array[CreatureRings.Site] = []
+
+	rings.ground = func(_x: float, _z: float) -> float: return 0.0
+	rings.prey = _hero
+	add_child_autofree(rings)
+	rings.set_process(false)
+
+	for pen in _cave.guard_pens():
+		sites.append(rings._site_of_pen(pen))
+
+	rings.use_sites(sites)
+	rings._check_sites()
+
+	for site in sites:
+		while site.unborn > 0:
+			rings._hatch_one(site)
+
+		assert_eq(site.members.size(), site.pen.spots.size(), "band at %s" % site.pen.area)
+
+		for member in site.members:
+			assert_true(member.position.is_finite(), "band at %s" % site.pen.area)
+
+
 ## Os pilares ou pilhas do lugar quebram a postura do chefe, e voltam na luta nova.
 func check_falling_load() -> void:
 	var fight: BossFight = station()
