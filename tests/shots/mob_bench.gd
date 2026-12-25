@@ -2,10 +2,10 @@ class_name MobBench
 extends Node3D
 ## O custo dos bichos, sozinhos num chão plano com o herói de verdade: os MAX_ALIVE de CreatureRings
 ## passeando longe, um bando caçando de perto, e quanto custa nascer um de cada. Cada linha
-## `BENCH bicho` traz o quadro (mediana e 1% pior), scripts, física, e, com placa, CPU e GPU do
+## `BENCH bicho` traz o quadro (mediana), scripts, física, e, com placa, CPU e GPU do
 ## desenho; `sem_` desliga uma parte dos bichos por vez, para saber de quem é o custo.
-## `fio_ms` é o trabalho da thread principal por quadro. Sem placa: --headless --fixed-fps 60. Com
-## placa: xvfb e --rendering-driver vulkan.
+## `fio_ms` é o trabalho da thread principal por quadro, e `pior1` o dos 1% piores.
+## Sem placa: --headless --fixed-fps 60. Com placa: xvfb e --rendering-driver vulkan.
 ## [--only=etapa,...] só essas etapas; [--costs] mede também as linhas `sem_`; [--seconds=6].
 
 const FAR_PACKS: Array[Creature.Species] = [
@@ -30,11 +30,13 @@ const SETTLE_SECONDS: float = 1.5
 const USEC_PER_MSEC: float = 1000.0
 const WORST_SHARE: float = 0.01
 const FPS: int = 60
+const HIT_EVERY: int = 6
 const PROFILE_LINES: int = 40
 
 var _arguments: Dictionary[String, String] = {}
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _creatures: Array[Creature] = []
+var _blows: int = 0
 
 @onready var _player: PlayerController = $Player
 
@@ -58,6 +60,7 @@ func _run() -> void:
 		"longe": _far_stage,
 		"luta_6": _fight_stage.bind(1),
 		"luta_18": _fight_stage.bind(3),
+		"mortes": _death_stage,
 	}
 	var only: PackedStringArray = _arguments.get("--only", "").split(",", false)
 
@@ -112,6 +115,48 @@ func _fight_stage(packs: int) -> void:
 		creature.alert()
 
 	await _record_with_costs("luta_%d" % (packs * PACK), Callable())
+
+
+## Um golpe do herói a cada HIT_EVERY quadros, e cada bicho cai no terceiro: o que pesa aqui é o
+## pior quadro (o corte, a marca, a morte, a poeira, o sumiço).
+func _death_stage() -> void:
+	for index in FOES.size():
+		var way: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, TAU * index / 3.0)
+
+		_hatch_pack(FOES[index], way * NEAR)
+
+	for creature in _creatures:
+		creature.alert()
+
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+	await _record("mortes", _strike_next)
+
+
+func _strike_next(_share: float) -> void:
+	var living: Array[Creature] = []
+	var struck: Creature
+	var energy: float
+
+	_blows += 1
+
+	if _blows % HIT_EVERY != 0:
+		return
+
+	living.assign(
+		_creatures.filter(
+			func(one: Variant) -> bool: return is_instance_valid(one) and not one.vitals.is_dead()
+		)
+	)
+
+	if living.is_empty():
+		return
+
+	struck = living[0]
+	@warning_ignore("integer_division")
+	energy = 9999.0 if _blows / HIT_EVERY % 3 == 0 else 20.0
+	struck.take_world_impact(
+		Impact.new(struck.global_position + Vector3.UP * 0.5, Vector3.FORWARD, 1.0, energy), _player
+	)
 
 
 func _hatch_pack(species: Creature.Species, spot: Vector3) -> void:
@@ -173,6 +218,8 @@ func _record(stage: String, turn: Callable = Callable()) -> void:
 	var total: int = roundi(float(_arguments.get("--seconds", "6")) * FPS)
 	var last: int = Time.get_ticks_usec()
 	var spent: float = _thread_msec()
+	var thread: PackedFloat64Array = []
+	var worked: float = spent
 
 	Engine.set_meta(&"cpu_prof", {})
 
@@ -183,6 +230,8 @@ func _record(stage: String, turn: Callable = Callable()) -> void:
 		await get_tree().process_frame
 		samples["quadro"].append((Time.get_ticks_usec() - last) / USEC_PER_MSEC)
 		last = Time.get_ticks_usec()
+		thread.append(_thread_msec() - worked)
+		worked += thread[-1]
 		samples["scripts"].append(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
 		samples["fisica"].append(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0)
 		samples["desenho_cpu"].append(clock.cpu_ms)
@@ -198,7 +247,7 @@ func _record(stage: String, turn: Callable = Callable()) -> void:
 					stage,
 					_creatures.size(),
 					spent,
-					_worst(samples["quadro"]),
+					_worst(thread),
 					Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 					Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 					Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
@@ -234,12 +283,13 @@ func _print_profile(stage: String, frames: int) -> void:
 	for label: String in labels.slice(0, PROFILE_LINES):
 		print(
 			(
-				"BENCH prof %s %s ms_quadro=%.3f chamadas_quadro=%.1f"
+				"BENCH prof %s %s ms_quadro=%.3f chamadas_quadro=%.1f pior=%.2f"
 				% [
 					stage,
 					label,
 					book[label][0] / USEC_PER_MSEC / frames,
-					book[label][1] / float(frames)
+					book[label][1] / float(frames),
+					book[label][2] / USEC_PER_MSEC
 				]
 			)
 		)
