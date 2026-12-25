@@ -215,30 +215,46 @@ golpe, o pulo e o desvio de sempre. Números do Claude, o dono não escolheu.
 sai da caça, faz o serviço e larga ao apanhar. Os postos da cidadela também misturam espada e arco:
 antes, todo goblin armado de lá era arqueiro. As referências estão no topo de cada arquivo.
 
-### A caverna jogada inteira (25/12)
+### O lugar jogado inteiro, da porta à queda do chefe (25/12)
 
-`tests/shots/cave_run.tscn --cave=<chefe> --tactic=guard --seed=N` joga um lugar da porta ao salão do
-chefe com o piloto, no nível do chefe, com todos os guardas e surpresas. Ele conta os goles (vida
-cheia de novo abaixo de 30%), quem feriu e onde ficou preso; `CaveTrail` acha a volta quando a luta o
-tira do caminho. O que ele achou, e foi consertado:
+`tests/shots/cave_run.tscn --cave=<chefe> --tactic=guard --boss-tactic=roll --seed=N` joga um lugar com o
+piloto, no nível do chefe, com todos os guardas e surpresas: vai da porta ao salão e luta até o chefe cair
+(`BossPilot`, o mesmo do `BossArena`). Conta os goles (vida cheia de novo abaixo de 30%), quem feriu e onde
+ficou preso. `CaveTrail` e `KeepTrail` acham a volta quando a luta o tira do caminho.
 
-- **Os guardas da porta nunca nasciam** na toca, no aqueduto, na torre, na cidadela e no Mire: o
+Cinco corridas de cada (espada longa e escudo, sem magia nem poção; 1,0 é uma vida inteira perdida). As 40
+venceram o chefe:
+
+| Lugar | Nível | Vida perdida no caminho | Segundos | Vida perdida contra o chefe (média) | Segundos |
+|---|---|---|---|---|---|
+| Mina, Grubnik | 3 | 0,95 a 2,12 | 56-77 | 0,22 | 21-31 |
+| Aqueduto, Ironhide | 4 | 0,11 a 0,52 | 31-43 | 0,36 | 23-33 |
+| Toca, Frostmane | 5 | 0,21 a 1,26 | 52-94 | 0,45 | 22-36 |
+| Torre, Varric | 6 | 0,18 a 0,42 | 63-100 | 0,72 | 28-37 |
+| Templo, o guardião | 7 | 0,26 a 0,74 | 52-61 | 0,81 | 31-52 |
+| Lodaçal, Mire | 8 | 0,27 a 0,98 | 50-100 | 1,23 | 50-56 |
+| Castelo, Aldric | 10 | 0,97 a 1,27 | 231-273 | 2,61 | 84-95 |
+| Cidadela, Rei Goblin | 12 | 0,44 a 3,36 | 63-164 | 3,0 (11 lutas) | 72-103 |
+
+O que ele achou, e foi consertado:
+
+- **O herói ficava preso para sempre na torre**: entre a rampa e a parede havia uma fenda, e quem caía nela
+  não saía. Cinco de seis corridas pararam ali. `cave_mesh.py` agora acha esses buracos e os enche de rocha
+  até a altura da rampa (`without_pits`); a cidadela tinha um igual. `tests/shots/cave_pits.tscn` procura
+  fendas nas sete cavernas com o corpo do jogador (a pé, pulando e caindo): hoje dá zero nas sete.
+- **A ordem de força só valia no papel.** O golpe mais forte era o do Rei Goblin, mas a luta inteira com o
+  Aldric custava três vezes mais que a dele, e o Mire custava menos que um mini chefe. Rei Goblin: vida 3750 →
+  5200, golpes comuns 18-42 → 44-90, pausa 0,4-0,9 s → 0,2-0,55 s; o golpe segurado continua em 100. Mire: vida
+  2700 → 3400, golpes 13-60 → 27-80. Aldric e os mini chefes não mudaram.
+- **Os guardas da porta nunca nasciam** na toca, no aqueduto, na torre, na cidadela e no Lodaçal: o
   `CreatureRings` pergunta a altura do meio do posto, e no terreiro o chão da caverna não existe.
-  `CavePen` agora usa ali o chão do mundo, e `check_bands` confere os sete lugares.
 - O verme e a medusa quase nunca usavam o golpe de longe: o recuo acabava antes do passo dele.
+- **As cavernas pareciam pretas só no filme.** A cena do piloto não tinha o ciclo do dia, a rocha ficava com a
+  cor de quem olha de fora (dez vezes mais escura), e por isso a sombra tinha sido clareada em 1,7 vez. Com o
+  dia ligado (`CaveRun._light_day`), como no jogo, a luz de antes já mostra o bicho: o clareio saiu.
 
-Cinco corridas de cada (piloto com espada e escudo, sem magia nem poção; 1,0 é uma vida inteira
-perdida até o salão, sem contar o chefe). As 35 chegaram:
-
-| Caverna | Nível | Vida perdida, da melhor à pior | Segundos |
-|---|---|---|---|
-| Mina | 3 | 0,23 · 0,59 · 0,96 · 1,03 · 2,96 | 52-89 |
-| Aqueduto | 4 | 0,03 · 0,14 · 0,38 · 0,75 · 0,75 | 26-55 |
-| Toca | 5 | 0,11 · 0,29 · 0,31 · 0,32 · 1,57 | 38-79 |
-| Torre | 6 | 0,05 · 0,38 · 0,39 · 0,41 · 0,51 | 49-108 |
-| Templo | 7 | 0,18 · 0,23 · 0,33 · 0,53 · 0,59 | 40-61 |
-| Mire | 8 | 0,28 · 0,47 · 0,50 · 0,90 · 1,63 | 42-85 |
-| Cidadela | 12 | 0,35 · 0,38 · 0,80 · 1,05 · 1,49 | 34-103 |
+A primeira medida deste quadro (35 corridas "até o salão") valia menos do que dizia: dois pulos do piloto
+viravam o voo de teste do dono, e ele passava por cima da fenda da torre.
 
 ### Golpes que se ligam (24/12, ordem do dono)
 

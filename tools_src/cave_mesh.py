@@ -19,12 +19,14 @@ import json
 import struct
 
 import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates, minimum_filter
 from skimage.measure import marching_cubes
 
 STEP = 0.5
 SHELL = 2.4  # rock kept around the void, so that the skin closes behind the bluff
 ROUGH = 0.75
+PIT = 160  # cells; more than this is a place of its own, not a crack
+CLIMB = 0.9  # what a walker climbs or jumps from one spot of the floor to the next
 BLUFF = {"side": 9.0, "deep": 8.5, "out": 2.2, "tall": 5.5}  # past the opening's half width; behind; before; over it
 
 
@@ -122,6 +124,7 @@ class Cave:
             side = nearest - half + 0.4 * self.broad + 0.2 * self.fine - 0.05 * np.maximum(top - self.y, 0.0)
             void = np.maximum(void, -np.maximum(side, self.y - top - 0.05 * self.broad))
 
+        void = self.without_pits(void)
         rock = void - SHELL
         opening = void
 
@@ -137,6 +140,50 @@ class Cave:
         self.void, self.opening = void, opening
 
         return np.maximum(rock, -opening)
+
+    def without_pits(self, void):
+        """Rock up to the way beside it wherever a walker who falls in finds no way back to the mouth."""
+        is_open = void < -0.1
+        has_floor = is_open.any(axis=1)
+        low = np.where(has_floor, self.low[1] + STEP * is_open.argmax(axis=1), np.nan)
+        free = np.zeros(low.shape, bool)
+        x, z, way, _, _ = self.spec["mouths"][0]
+        start = (int(round((x - self.low[0]) / STEP)), int(round((z + way * 6.0 - self.low[2]) / STEP)))
+        free[start] = True
+        reached = 0
+
+        while reached != free.sum():  # who climbs to a free spot is free
+            reached = free.sum()
+
+            for axis, side in ((0, 1), (0, -1), (1, 1), (1, -1)):
+                next_free, next_low = np.roll(free, side, axis), np.roll(low, side, axis)
+                free |= has_floor & next_free & (next_low - low < CLIMB)
+
+        pits, count = label(has_floor & ~free)
+        _, nearest = distance_transform_edt(~free, return_indices=True)
+        lowest = minimum_filter(np.where(free, low, 1e3), 7)
+        beside = low[nearest[0], nearest[1]]
+        is_set = np.zeros(low.shape, bool)
+
+        # The nearest spot of the way it opens on, and not a ledge of the wall over it.
+        for across, along in sorted(np.ndindex(7, 7), key=lambda spot: (spot[0] - 3) ** 2 + (spot[1] - 3) ** 2):
+            near_free, near_low = (np.roll(part, (across - 3, along - 3), (0, 1)) for part in (free, low))
+            is_way = near_free & (near_low < lowest + 1.2) & ~is_set
+            beside, is_set = np.where(is_way, near_low, beside), is_set | is_way
+
+        top = np.where(pits > 0, beside, -1e3)
+
+        for index in range(1, count + 1):
+            spots = np.argwhere(pits == index)
+
+            if len(spots) > PIT:
+                top[pits == index] = -1e3
+                continue
+
+            middle = self.low[[0, 2]] + STEP * spots.mean(axis=0)
+            print(f"  filled a pit of {len(spots) * STEP * STEP:.1f} m2 at {middle.round(1)}, {np.nanmin(low[pits == index]):.1f} -> {top[pits == index].max():.1f}")
+
+        return np.maximum(void, top[:, None, :] - 0.3 - self.y)
 
     def at(self, volume, points):
         return map_coordinates(volume, ((points - self.low) / STEP).T, order=1, mode="nearest")

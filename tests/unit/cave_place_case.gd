@@ -10,6 +10,7 @@ const GRAVITY: float = 22.0
 const STEP_SECONDS: float = 1.0 / 60.0
 const ARRIVE: float = 0.5
 const STALL_STEPS: int = 90
+const PUSH_SECONDS: float = 3.0
 const FALL_SECONDS: float = 1.6
 
 var _cave: CaveDungeon
@@ -51,6 +52,18 @@ func check_standing() -> void:
 			# No terreiro o chão é o do mundo.
 			if spot.y * _cave.arena_center().z > 0.0 and not is_nan(ground_under(spot)):
 				assert_almost_eq(height, ground_under(spot), 0.3, str(spot))
+
+
+## Empurrado da rampa para a beira da rocha, o herói não cai numa fenda: de lá ainda vai a way_on.
+func check_no_crack(ramp: Vector2, edge: Vector2, way_on: Vector2) -> void:
+	put(ramp)
+
+	for step in int(PUSH_SECONDS / STEP_SECONDS):
+		var away: Vector2 = edge - Vector2(_hero.global_position.x, _hero.global_position.z)
+
+		_step(Vector3(away.x, 0.0, away.y).normalized() if away.length() > 0.1 else Vector3.ZERO)
+
+	assert_eq(walk([way_on]), "")
 
 
 ## Todo bando do lugar nasce pelo CreatureRings do jogo, inteiro: os da porta, com o meio do posto

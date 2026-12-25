@@ -1,31 +1,26 @@
 class_name CaveRun
 extends CreatureFight
-## O piloto do CreatureFight joga uma caverna inteira: da boca ao salão do chefe, pelo caminho que
-## os testes já andam, com todos os guardas dela acordando por si e as surpresas do lugar ligadas.
-## Vai ao próximo ponto, luta com quem o caça e, com menos de DRINKS_BELOW da vida, enche a vida e
-## conta um gole. No fim imprime CORRIDA_DATA: quanto tempo, quantos goles, quem matou, quem feriu
-## e onde ficou preso. Argumentos: --cave=<chefe do lugar>, --tactic=, --seed=.
+## O piloto do CreatureFight joga o lugar inteiro de um chefe: da porta ao salão, pelo caminho que
+## os testes já andam (CaveTrail, KeepTrail), com todos os guardas acordando por si e as surpresas
+## ligadas; no salão, o BossPilot luta até o chefe cair. Na estrada ele vai ao próximo ponto e luta
+## com quem o caça; com menos de DRINKS_BELOW da vida, enche a vida e conta um gole. No fim imprime
+## CORRIDA_DATA: tempo, goles, quem matou, quem feriu e onde ficou preso. Argumentos:
+## --cave=<chefe do lugar>, --tactic= (na estrada), --boss-tactic= (roll, guard, parry...), --seed=.
 
 const RUN_PREFIX: String = "CORRIDA_DATA "
 const CAVE_ARGUMENT: String = "--cave="
-## O caminho de cada lugar: o teste dele e as constantes, em ordem.
-const ROUTES: Dictionary[StringName, Array] = {
-	&"mini_south": ["test_mine", "TO_THE_HALL", "DOWN_THE_RAMP", "TO_THE_ARENA"],
-	&"mini_island": ["test_temple", "TO_THE_SANCTUM"],
-	&"mini_southwest": ["test_ravine", "TO_THE_TANK"],
-	&"mini_east": ["test_tower", "UP_THE_SHAFT"],
-	&"mini_north": ["test_burrow", "TO_THE_ROOTS", "TO_THE_PIT", "TO_THE_DEN"],
-	&"boss_3": ["test_mire", "TO_THE_CELLS", "DOWN_THE_WELL", "TO_THE_HALL"],
-	&"floor_boss": ["test_citadel", "DOWN_TO_THE_TOWN", "UP_TO_THE_HALL"],
-}
+const HOW_ARGUMENT: String = "--boss-tactic="
+## A espada longa da loja, a mesma do BossArena.
+const SWORD: StringName = &"espada_longa"
 const LEDGER_PATH: String = "user://cave_run_progress.cfg"
-const YARD: Vector3 = Vector3(80.0, 2.0, 70.0)
-const STARTS_AWAY: float = 12.0
 const DRINKS_BELOW: float = 0.3
-const RUN_SECONDS: float = 600.0
+const RUN_SECONDS: float = 900.0
+const BOSS_SECONDS: float = 420.0
 const ARRIVES: float = 1.6
 ## Quem o caça até aqui, com o caminho livre, vale parar para lutar.
 const FIGHTS_WITHIN: float = 15.0
+## Com o chefe a menos disto ele luta mesmo com um banco ou um braseiro no meio.
+const BESIDE: float = 5.0
 ## Sem chegar mais perto por STUCK_SECONDS, dá a volta; sem tirar vida de ninguém por
 ## QUARREL_SECONDS, larga a briga por GIVES_UP_FOR.
 const STUCK_SECONDS: float = 5.0
@@ -34,9 +29,13 @@ const JUMPS_EVERY: float = 1.2
 const GIVES_UP_FOR: float = 6.0
 
 var boss_id: StringName = &"mini_south"
+var how: BossArena.Tactic = BossArena.Tactic.ROLL
 
-var _cave: CaveDungeon
-var _route: Array[Vector2] = []
+var _cave: Dungeon
+var _station: BossFight
+var _pilot: BossPilot
+var _boss_seconds: float = 0.0
+var _route: Array[Vector3] = []
 var _next: int = 0
 var _best: float = INF
 var _stuck: float = 0.0
@@ -46,10 +45,10 @@ var _blind: int = 0
 var _quarrel: float = 0.0
 var _ignores: float = 0.0
 ## Preso, a volta que o CaveTrail acha até o próximo ponto.
-var _detour: Array[Vector2] = []
+var _detour: Array[Vector3] = []
 var _trail: CaveTrail
 var _report: Dictionary = {
-	"drinks": 0, "stuck": {}, "hurt_by": {}, "killed": {}, "left": {}, "places": []
+	"won": false, "drinks": 0, "stuck": {}, "hurt_by": {}, "killed": {}, "left": {}, "places": []
 }
 
 
@@ -58,53 +57,51 @@ func _ready() -> void:
 		if argument.begins_with(CAVE_ARGUMENT):
 			boss_id = StringName(argument.trim_prefix(CAVE_ARGUMENT))
 
+		if argument.begins_with(HOW_ARGUMENT):
+			how = BossArena.TACTIC_BY_NAME[argument.trim_prefix(HOW_ARGUMENT)]
+
 	BossLedger.path = LEDGER_PATH
 	DirAccess.remove_absolute(LEDGER_PATH)
 	$Ground.hide()
 	$Floor.position.y = -500.0
-	_raise_cave()
+	_raise_place()
 	super()
 	_grow_hero()
-	_cave.station_boss(_player)
+	_light_day()
+	_station = _cave.station_boss(_player)
+	_station.won.connect(_on_won)
+	_pilot = BossPilot.new(_player, how, fight_seed)
+	# As peças só batem depois de um passo de física.
+	await get_tree().physics_frame
+	_route = _trail.route(_cave, $Floor)
+	_player.global_position = _route[0] + Vector3.UP * 0.2
 
 
-func _raise_cave() -> void:
+## A caverna fica no zero do mundo; o castelo no ponto dele, com os postos já em metros de lá.
+func _raise_place() -> void:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
-	var names: Array = ROUTES[boss_id]
-	var tested: Dictionary = (
-		(load("res://tests/unit/%s.gd" % names[0]) as GDScript).get_script_constant_map()
-	)
-
-	for name: String in names.slice(1):
-		_route.append_array(tested[name])
 
 	_cave = Dungeon.make(
 		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == boss_id)]
 	)
-	_cave.position = Vector3.ZERO
+
+	if _cave is CaveDungeon:
+		_cave.position = Vector3.ZERO
+
 	add_child(_cave)
-	_trail = CaveTrail.new(_cave)
-	_lay_yard(signf(_cave.arena_center().z))
-	_player.position = _on_floor(_route[0])
+	_trail = KeepTrail.new(_cave) if _cave is KeepDungeon else CaveTrail.new(_cave)
 
 
-## O terreiro diante da boca, onde esperam os guardas da porta: o herói começa no fundo dele.
-func _lay_yard(inward: float) -> void:
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
+## O dia do jogo, parado: sem ele a penumbra de lá de dentro não entra e a rocha fica preta como
+## vista de fora (GloomZone, cave_rock.gdshader).
+func _light_day() -> void:
+	var day: DayNightCycle = DayNightCycle.new()
 
-	box.size = YARD
-	shape.shape = box
-	$Floor.add_child(shape)
-	shape.global_position = Vector3(0.0, -YARD.y * 0.5, -inward * (YARD.z * 0.5 + 0.5))
-	_route = _route.filter(func(spot: Vector2) -> bool: return spot.y * inward > 0.0)
-	_route.push_front(Vector2(0.0, -inward * STARTS_AWAY))
-
-
-func _on_floor(spot: Vector2) -> Vector3:
-	var height: float = _cave.cave_floor.height_at(spot.x, spot.y)
-
-	return Vector3(spot.x, (0.0 if is_nan(height) else height) + 0.2, spot.y)
+	day.sun = $Sun
+	day.world_environment = $WorldEnvironment
+	day.time_scale = 0.0
+	add_child(day)
+	_cave.follow_sky(day)
 
 
 ## O herói no nível do chefe do lugar: metade dos pontos na vida, metade na força.
@@ -124,13 +121,21 @@ func _grow_hero() -> void:
 			}
 		)
 	)
+	(_player.get_node(^"Inventory") as Inventory).add_item(SWORD, 1)
+	(_player.get_node(^"Inventory") as Inventory).equip(SWORD)
 	_vitals.refill()
 
 
 ## No lugar dos bandos do chão plano, os guardas da caverna, cada um no posto dele.
 func _spawn_group(_group_index: int) -> void:
+	var bands: Dictionary[String, Array] = {}
+
 	for pen: CreaturePen in _cave.guard_pens():
 		var pack: Array[Creature] = []
+
+		# A sala do castelo com mais de um posto é um bando só (CreatureRings._band_with).
+		if not pen.band.is_empty():
+			pack = bands.get_or_add(pen.band, pack)
 
 		for index in pen.spots.size():
 			var creature: Creature = Creature.new()
@@ -155,7 +160,7 @@ func _physics_process(delta: float) -> void:
 	_slash_wait = maxf(_slash_wait - delta, 0.0)
 	_ignores = maxf(_ignores - delta, 0.0)
 
-	if _is_over:
+	if _is_over or _route.is_empty():
 		return
 
 	_watch_camera()
@@ -165,7 +170,12 @@ func _physics_process(delta: float) -> void:
 		_report["places"].append(_here())
 		_vitals.refill()
 
-	if _next >= _route.size() or _seconds > RUN_SECONDS:
+	if _boss_seconds > 0.0 or _next >= _route.size():
+		_face_boss(delta)
+
+		return
+
+	if _seconds > RUN_SECONDS:
 		_finish()
 
 		return
@@ -181,6 +191,57 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_go_on(delta)
+
+
+## No salão, a conta da estrada fecha e o piloto dos chefes joga até o fim da luta.
+func _face_boss(delta: float) -> void:
+	if _boss_seconds <= 0.0:
+		_lower_shield()
+		_walk(false, false)
+		_close_road()
+
+	_boss_seconds += delta
+
+	if _boss_seconds > BOSS_SECONDS:
+		_finish()
+
+		return
+
+	var foe: Vector3 = _station.boss.global_position
+	var is_near: bool = foe.distance_to(_player.global_position) < BESIDE
+
+	if _station.is_fighting() and (is_near or _is_clear(foe)):
+		_detour.clear()
+		_pilot.play(_station.boss, delta)
+
+		return
+
+	_pilot.let_go()
+	_go_to_boss(delta)
+
+
+## Com pilar ou degrau entre os dois, ou a luta por começar, vai até o chefe pelo chão.
+func _go_to_boss(delta: float) -> void:
+	_next = _route.size() - 1
+	_route[_next] = _station.boss.global_position
+
+	if _detour.is_empty():
+		_detour = _trail.between(_player.global_position, _route[_next])
+
+	_go_on(delta)
+
+
+func _on_won() -> void:
+	_report["won"] = true
+	_finish()
+
+
+func _close_road() -> void:
+	_report["road"] = {
+		"seconds": roundi(_seconds),
+		"lost": snappedf(_summary.health_lost_share, 0.01),
+		"drinks": _report["drinks"],
+	}
 
 
 ## Rocha entre a cabeça dele e a câmera: a tela fica tapada, ou se vê o lado de fora.
@@ -200,11 +261,12 @@ func _watch_camera() -> void:
 
 func _go_on(delta: float) -> void:
 	var is_round: bool = not _detour.is_empty()
-	var target: Vector3 = _on_floor(_detour[0] if is_round else _route[_next])
+	var target: Vector3 = _detour[0] if is_round else _route[_next]
+	var away: Vector3 = (target - _player.global_position) * Vector3(1.0, 0.0, 1.0)
 
 	_lower_shield()
 
-	if _spot().distance_to(Vector2(target.x, target.z)) < (ARRIVES * 0.4 if is_round else ARRIVES):
+	if away.length() < (ARRIVES * 0.4 if is_round else ARRIVES):
 		_best = INF
 
 		if is_round:
@@ -217,10 +279,6 @@ func _go_on(delta: float) -> void:
 	_look_at(target)
 	_walk(true, false)
 	_watch_way(target, delta)
-
-
-func _spot() -> Vector2:
-	return Vector2(_player.global_position.x, _player.global_position.z)
 
 
 ## O bicho que o caça mais perto, sem parede no meio.
@@ -284,6 +342,9 @@ func _watch_way(target: Vector3, delta: float) -> void:
 	if fmod(_stuck, JUMPS_EVERY) > JUMPS_EVERY - delta:
 		_press(&"jump", true)
 		_press(&"jump", false)
+		# O toque duplo (voo do dono) conta em relógio de verdade; aqui um segundo do jogo passa em
+		# milésimos, e dois pulos separados virariam voo.
+		_player._last_jump_press_seconds = -1.0
 
 	if _stuck < STUCK_SECONDS:
 		return
@@ -298,19 +359,20 @@ func _watch_way(target: Vector3, delta: float) -> void:
 	_go_round()
 
 
-## A volta até o próximo ponto; se dele não há caminho daqui, até um vizinho dele.
+## A volta até o próximo ponto; se não há caminho daqui, até um vizinho dele, ou de mais atrás: quem
+## cai da rampa sobe tudo de novo.
 func _go_round() -> void:
-	for shift: int in [0, 1, -1, 2, -2, -3]:
+	for shift: int in [0, 1, -1, 2, -2, -3, -4, -5, -6, -7, -8]:
 		var index: int = clampi(_next + shift, 0, _route.size() - 1)
 
-		_detour = _trail.between(_spot(), _route[index])
+		_detour = _trail.between(_player.global_position, _route[index])
 
 		if not _detour.is_empty():
 			_next = index
 
 			return
 
-	_count_in("stuck", "%s no way to %s" % [_here(), _route[_next]])
+	_count_in("stuck", "%s no way to %s" % [_here(), _route[_next].snappedf(1.0)])
 
 
 func _what(foe: Creature) -> String:
@@ -328,7 +390,7 @@ func _against() -> String:
 
 
 func _here() -> String:
-	return "%d,%d" % [roundi(_player.global_position.x), roundi(_player.global_position.z)]
+	return str(Vector3i(_player.global_position.round()))
 
 
 func _count_in(table: String, what: String, amount: float = 1.0) -> void:
@@ -346,7 +408,9 @@ func _on_player_hurt(damage: float, from_point: Vector3) -> void:
 
 	super(damage, from_point)
 
-	if striker is Creature:
+	if striker is Boss:
+		who = "boss"
+	elif striker is Creature:
 		who = Creature.Species.keys()[(striker as Creature).species].to_lower()
 
 	_count_in("hurt_by", who, damage / _vitals.maximum(Vitals.Pool.HEALTH))
@@ -365,7 +429,18 @@ func _finish() -> void:
 			)
 		)
 
+	if not _report.has("road"):
+		_close_road()
+
+	_pilot.let_go()
 	_report["cave"] = boss_id
+	_report["boss_left"] = snappedf(_station.boss.vitals.share(Vitals.Pool.HEALTH), 0.01)
+	_report["flew"] = _player.is_flying
+	_report["end"] = (
+		"%s %s"
+		% [_player.global_position.snappedf(0.1), _station.boss.global_position.snappedf(0.1)]
+	)
+	_report["boss_seconds"] = roundi(_boss_seconds)
 	_report["reached"] = "%d/%d" % [_next, _route.size()]
 	_report["seconds"] = roundi(_seconds)
 	_report["guards"] = "%d/%d" % [_summary.kills, _summary.total]

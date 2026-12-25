@@ -80,7 +80,12 @@ func test_left_alone_it_goes_back_and_shuts() -> void:
 	_jaw._stun = 0.0
 	_jaw.global_position = Vector3(4.0, 0.0, 3.0)
 	_jaw._mood = Creature.Mood.GO_HOME
-	_run(240)
+
+	# Dormindo ele não processa mais no jogo; tocado à mão, caçaria o herói de dentro do baú.
+	for _tick in 240:
+		if not _mind.is_asleep:
+			_run(1)
+
 	assert_true(_mind.is_asleep)
 	assert_eq(_jaw.vitals.share(Vitals.Pool.HEALTH), 1.0)
 	assert_almost_eq(_jaw.global_position.distance_to(_jaw.home), 0.0, 0.05)
