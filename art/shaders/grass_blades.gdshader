@@ -18,11 +18,10 @@ render_mode cull_disabled, specular_disabled;
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/grass_cuts.gdshaderinc"
 #include "res://art/shaders/gloom.gdshaderinc"
+#include "res://art/shaders/cloud_shadow.gdshaderinc"
 
 uniform sampler2D height_texture : repeat_disable, filter_linear;
 uniform sampler2D mask_texture : repeat_disable, filter_linear;
-// 1 de noite (DayNightCycle).
-global uniform float night_glow;
 uniform vec3 root_color : source_color = vec3(0.34, 0.6, 0.2);
 uniform vec3 tip_color : source_color = vec3(0.45, 0.73, 0.24);
 uniform vec3 sun_tip_color : source_color = vec3(0.6, 0.83, 0.32);
@@ -104,6 +103,7 @@ varying float bud_flag;
 varying float cam_distance;
 varying vec2 head_disc;
 varying vec3 tile_tint;
+varying flat vec3 under_cloud;
 varying float burn_share;
 // Trigo: quanto amadureceu (-1 em tudo que não é trigo) e a onda do vento que passa agora.
 varying float ripeness;
@@ -229,6 +229,7 @@ void vertex() {
 	dryness = smoothstep(0.02, 0.16, burn);
 	tint = 0.0;
 	tile_tint = vec3(1.0);
+	under_cloud = cloud_shade(root_world.xz);
 	ripeness = INSTANCE_CUSTOM.w < -0.5 ? INSTANCE_CUSTOM.y : -1.0;
 	wave = 0.0;
 
@@ -418,7 +419,7 @@ void fragment() {
 		BACKLIGHT = vec3(0.25, 0.35, 0.12) * tip;
 	}
 
-	ALBEDO = in_gloom(mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share)));
+	ALBEDO = in_gloom(mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share)) * under_cloud);
 	BACKLIGHT *= (1.0 - burn_share) * (1.0 - gloom_amount);
 	ROUGHNESS = 0.85;
 	AO = mix(0.92, 1.0, tip);

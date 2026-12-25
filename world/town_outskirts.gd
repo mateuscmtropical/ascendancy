@@ -135,10 +135,15 @@ const LEVEL: Vector2 = Vector2(0.8, 10.0)
 const REACH: float = 220.0
 ## Além da plantação, da casa e do quintal, nada nasce até estes metros.
 const FIELD_MARGIN: float = 0.6
-## A cor da lavoura some na relva em FIELD_EDGE metros. Alfa: quanto a relva de verdade some ali.
-const FIELD_EDGE: float = 2.4
+## A cor da lavoura some na relva em FIELD_EDGE metros, além de uma beira que avança até FIELD_STRAY
+## aqui e ali: do alto não é um retângulo. Alfa: quanto a relva de verdade some ali.
+const FIELD_EDGE: float = 2.8
+const FIELD_STRAY: float = 3.6
+## Faixas de espiga mais madura dentro dela: quanto a cor clareia e a largura (m).
+const RIPE_BAND: float = 0.12
+const RIPE_WIDTH: float = 11.0
 const FIELD_COLORS: Dictionary[int, Color] = {
-	WildsPlaceParts.Part.WHEAT: Color(0.86, 0.68, 0.26, 0.35),
+	WildsPlaceParts.Part.WHEAT: Color(0.88, 0.75, 0.36, 0.35),
 	WildsPlaceParts.Part.CROP_ROW: Color(0.47, 0.47, 0.22, 0.6),
 }
 
@@ -225,14 +230,21 @@ func painted(x: float, z: float, color: Color) -> Color:
 		return color
 
 	for index in fields.size():
-		var away: float = fields[index].distance_to(spot)
+		var away: float = fields[index].distance_to(spot) - FIELD_STRAY * _unevenness(spot)
 
 		if away < FIELD_EDGE:
 			var share: float = 1.0 - smoothstep(0.0, FIELD_EDGE, away)
+			var ripe: float = sin((x * 0.8 + z * 0.6) * TAU / RIPE_WIDTH + 2.0 * _unevenness(spot))
+			var crop: Color = FIELD_COLORS[_planted[index]]
 
-			return color.lerp(FIELD_COLORS[_planted[index]], share)
+			return color.lerp(crop.lightened(RIPE_BAND * (0.5 + 0.5 * ripe)), share)
 
 	return color
+
+
+## 0 a 1, em ondas largas que não se repetem à vista.
+static func _unevenness(spot: Vector2) -> float:
+	return 0.5 + 0.25 * (sin(spot.x * 0.31 + spot.y * 0.13) + sin(spot.y * 0.37 - spot.x * 0.09))
 
 
 func is_house_ground(x: float, z: float) -> bool:

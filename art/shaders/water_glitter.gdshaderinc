@@ -2,9 +2,8 @@
 // (river_water_far): cada pincelada é uma ondinha virada bem para o sol. O desenho das ondas é lido
 // numa escala que dobra com a distância, então o brilho não vira ruído nem some lá no fundo.
 
-global uniform vec3 sun_direction;
-// Tempestade (Storm): 0 céu aberto, 1 nuvem preta fechada.
-global uniform float storm_amount;
+#include "res://art/shaders/sky_state.gdshaderinc"
+
 uniform float glitter_strength : hint_range(0.0, 6.0) = 2.6;
 // Inclinação das ondinhas: maior, o caminho do sol fica mais largo.
 uniform float glitter_spread : hint_range(0.02, 0.6) = 0.2;
@@ -15,6 +14,12 @@ uniform vec2 crest_need = vec2(0.12, 0.045);
 // 1 com o sol rente ao horizonte, 0 com ele alto.
 float low_sun_share() {
 	return 1.0 - smoothstep(0.12, 0.42, -sun_direction.y);
+}
+
+
+// Com o sol baixo a água espelha menos o céu claro: fica funda e roxa, e o caminho do sol salta dela.
+float dusk_mirror(float sun_share) {
+	return mix(1.0, 0.36, low_sun_share() * sun_share);
 }
 
 

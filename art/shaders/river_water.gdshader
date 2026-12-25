@@ -291,5 +291,5 @@ void fragment() {
 			* foam_matte * shore_fade;
 	ALPHA = 1.0;
 	ROUGHNESS = roughness_base + foam_core * 0.8;
-	SPECULAR = 0.6 * (1.0 - 0.75 * storm_amount) * (1.0 - mirror_share) * shore_fade * foam_matte;
+	SPECULAR = 0.6 * dusk_mirror(sunlight) * (1.0 - 0.75 * storm_amount) * (1.0 - mirror_share) * shore_fade * foam_matte;
 }
