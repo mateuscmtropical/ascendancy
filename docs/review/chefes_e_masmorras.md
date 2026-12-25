@@ -249,7 +249,9 @@ O que ele achou, e foi consertado:
 - **Os guardas da porta nunca nasciam** na toca, no aqueduto, na torre, na cidadela e no Lodaçal: o
   `CreatureRings` pergunta a altura do meio do posto, e no terreiro o chão da caverna não existe.
 - O verme e a medusa quase nunca usavam o golpe de longe: o recuo acabava antes do passo dele.
-- O chão da cidadela era preto, e o cutelo sumia nele: terra mais clara e brasas dos dois lados do círculo.
+- **As cavernas pareciam pretas só no filme.** A cena do piloto não tinha o ciclo do dia, a rocha ficava com a
+  cor de quem olha de fora (dez vezes mais escura), e por isso a sombra tinha sido clareada em 1,7 vez. Com o
+  dia ligado (`CaveRun._light_day`), como no jogo, a luz de antes já mostra o bicho: o clareio saiu.
 
 A primeira medida deste quadro (35 corridas "até o salão") valia menos do que dizia: dois pulos do piloto
 viravam o voo de teste do dono, e ele passava por cima da fenda da torre.

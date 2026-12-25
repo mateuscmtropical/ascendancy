@@ -67,6 +67,7 @@ func _ready() -> void:
 	_raise_place()
 	super()
 	_grow_hero()
+	_light_day()
 	_station = _cave.station_boss(_player)
 	_station.won.connect(_on_won)
 	_pilot = BossPilot.new(_player, how, fight_seed)
@@ -89,6 +90,18 @@ func _raise_place() -> void:
 
 	add_child(_cave)
 	_trail = KeepTrail.new(_cave) if _cave is KeepDungeon else CaveTrail.new(_cave)
+
+
+## O dia do jogo, parado: sem ele a penumbra de lá de dentro não entra e a rocha fica preta como
+## vista de fora (GloomZone, cave_rock.gdshader).
+func _light_day() -> void:
+	var day: DayNightCycle = DayNightCycle.new()
+
+	day.sun = $Sun
+	day.world_environment = $WorldEnvironment
+	day.time_scale = 0.0
+	add_child(day)
+	_cave.follow_sky(day)
 
 
 ## O herói no nível do chefe do lugar: metade dos pontos na vida, metade na força.

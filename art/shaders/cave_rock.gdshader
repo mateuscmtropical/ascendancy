@@ -75,7 +75,7 @@ void fragment() {
 	color *= mix(0.3, 1.0, COLOR.r) * mix(1.0, 0.62, wet);
 	color *= 1.0 - 0.9 * COLOR.b * outside_dark;
 	ALBEDO = color;
-	AO = mix(0.35, 1.0, COLOR.r) * (1.0 - 0.7 * COLOR.b * outside_dark);
+	AO = mix(0.35, 1.0, COLOR.r) * (1.0 - 0.8 * COLOR.b * outside_dark);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(up + lean * (1.0 - floor_share)), 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.3, wet);
 	SPECULAR = mix(0.15, 0.4, wet);
