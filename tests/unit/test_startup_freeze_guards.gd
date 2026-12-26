@@ -92,3 +92,28 @@ func test_wilds_place_plan_distant_load_skips_close_and_procedural_haven_houses(
 			WildsPlacePlan._models.has(close_path),
 			"TownSkyline distant preload skips close-detail models"
 		)
+
+
+func test_boot_hub_and_open_world_use_staged_opening() -> void:
+	var boot_src: String = FileAccess.get_file_as_string("res://features/boot/boot.gd")
+	var hub_src: String = FileAccess.get_file_as_string("res://features/hub/hub.gd")
+	var world_src: String = FileAccess.get_file_as_string("res://features/wilds/open_world.gd")
+
+	assert_true(
+		boot_src.contains('world.set(&"opens_in_steps", true)'),
+		"Boot enables staged opening before adding world to tree"
+	)
+	assert_true(
+		boot_src.contains('world.call(&"finish_opening"'),
+		"Boot awaits finish_opening behind LoadingScreen"
+	)
+	assert_true(
+		hub_src.contains("var opens_in_steps: bool = false")
+		and hub_src.contains("func finish_opening("),
+		"Hub exposes opens_in_steps and finish_opening"
+	)
+	assert_true(
+		world_src.contains("func open_staged(")
+		and world_src.contains("await get_tree().process_frame"),
+		"OpenWorld yields frames across dungeons, landmarks, and creature prewarm"
+	)
