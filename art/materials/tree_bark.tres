@@ -7,5 +7,4 @@ resource_name = "M_OldBark"
 vertex_color_use_as_albedo = true
 albedo_color = Color(1.8, 1.78, 1.74, 1)
 roughness = 0.95
-diffuse_mode = 2
 albedo_texture = ExtResource("1_texture")
