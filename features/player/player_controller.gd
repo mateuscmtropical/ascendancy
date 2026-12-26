@@ -334,7 +334,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 ## O corpo de chão sob os pés (o casco/cesto da Old Barrow, etc.); mantém durante a folga de
 ## degrau (OFF_FLOOR_GRACE_SECONDS) para os pés não soltarem num ressalto.
 func _update_floor_body() -> void:
-	if _floor_body != null and not is_instance_valid(_floor_body):
+	if not is_instance_valid(_floor_body):
 		_floor_body = null
 
 	if is_on_floor():
