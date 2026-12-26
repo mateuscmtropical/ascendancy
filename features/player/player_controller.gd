@@ -533,7 +533,7 @@ func _guard_facing() -> Vector3:
 
 
 func _turn_model_toward(direction: Vector3, delta: float) -> void:
-	var share: float = 1.0 - exp(-_tuning.turn_rate * delta)
+	var share: float = minf(_tuning.turn_rate * delta, 1.0)
 	var target_yaw: float
 
 	if direction.length_squared() < 0.01:
