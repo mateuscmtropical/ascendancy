@@ -77,6 +77,25 @@ def shell_y(x: float, z: float) -> float:
     return dome(math.atan2(x / HALF_WIDTH, z / (FRONT if z > 0.0 else REAR)), share)[1]
 
 
+def carved_under_stairs(x: float, y: float, z: float) -> float:
+    """Smoothly depress the shell beneath the upper back stairs and landing so it never pokes through."""
+    feather = 0.9
+    stair_dist = math.hypot(max(abs(x) - 1.25, 0.0), max(-12.1 - z, z - (-6.7), 0.0))
+
+    if stair_dist < feather:
+        share = max(0.0, min(1.0, (z - (-6.75)) / (-11.9 - (-6.75))))
+        ceil_y = mixed(DECK_Y - 0.1, LANDING_Y, share) - 0.24
+        y = mixed(y, min(y, ceil_y), 1.0 - step(0.0, feather, stair_dist))
+
+    land_feather = 0.5 if z > -11.85 and x > 1.3 else feather
+    land_dist = math.hypot(max(-3.15 - x, x - 6.75, 0.0), max(-14.15 - z, z - (-11.85), 0.0))
+
+    if land_dist < land_feather:
+        y = mixed(y, min(y, LANDING_Y - 0.22), 1.0 - step(0.0, land_feather, land_dist))
+
+    return y
+
+
 def shell() -> None:
     model = Part("shell")
     model.reach, model.floor = 5.0, 0.36
@@ -95,7 +114,10 @@ def shell() -> None:
         # The crown is worn flat under the fair.
         lift *= 0.0 if is_under else 0.35 + 0.65 * step(0.0, 0.35, (RIM + RISE - point[1]) / RISE)
         lift += 0.16 * wobble(point, 0.35, 3.0) + 0.05 * wobble(point, 1.7, 9.0)
-        points.append(tuple(np.array(point) + np.array(out) * lift))
+        moved = np.array(point) + np.array(out) * lift
+        if not is_under:
+            moved[1] = carved_under_stairs(moved[0], moved[1], moved[2])
+        points.append(tuple(moved))
         marks.append((number, on_plate, near, is_boss, is_under))
 
     def normal_at(angle: float, share: float) -> Vector:

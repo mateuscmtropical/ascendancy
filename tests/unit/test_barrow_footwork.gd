@@ -276,6 +276,52 @@ func test_barrow_canopy_and_bunting_clear_the_camera() -> void:
 	)
 
 
+func test_shell_does_not_poke_through_stairs_or_landing() -> void:
+	var shell_root: Node = _barrow.body.hull.get_child(0)
+	var max_stair_poke: float = -INF
+	var max_landing_poke: float = -INF
+	var space: PhysicsDirectSpaceState3D
+	var hull: Transform3D
+
+	for part: MeshInstance3D in shell_root.find_children("*", "MeshInstance3D", true, false):
+		if part.mesh == null:
+			continue
+
+		for surface in part.mesh.get_surface_count():
+			var verts: PackedVector3Array = part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+
+			for v in verts:
+				if absf(v.x) <= 1.15 and v.z >= -12.0 and v.z <= -6.7:
+					var share: float = clampf((v.z - (-6.75)) / (-11.9 - (-6.75)), 0.0, 1.0)
+					var stair_y: float = lerpf(BarrowHull.DECK_Y - 0.1, BarrowHull.LANDING_Y, share)
+
+					max_stair_poke = maxf(max_stair_poke, v.y - stair_y)
+				if v.x >= -3.0 and v.x <= 6.6 and v.z >= -14.0 and v.z <= -12.0:
+					max_landing_poke = maxf(max_landing_poke, v.y - BarrowHull.LANDING_Y)
+
+	assert_lt(max_stair_poke, -0.15, "shell mesh stays cleanly below upper back stairs")
+	assert_lt(max_landing_poke, -0.15, "shell mesh stays cleanly below landing floor")
+
+	await wait_physics_frames(2)
+	space = _barrow.get_world_3d().direct_space_state
+	hull = _barrow.body.hull.global_transform
+
+	for spot in [
+		Vector3(0.0, BarrowHull.LANDING_Y, -12.5),
+		Vector3(0.0, BarrowHull.LANDING_Y, -12.05),
+		Vector3(0.0, BarrowHull.walk_height(-11.5), -11.5),
+		Vector3(0.0, BarrowHull.walk_height(-10.0), -10.0),
+	]:
+		var hit: Dictionary = space.intersect_ray(
+			PhysicsRayQueryParameters3D.create(
+				hull * (spot + Vector3.UP * 3.0), hull * (spot + Vector3.DOWN * 3.0)
+			)
+		)
+		var hit_local: Vector3 = hull.affine_inverse() * hit["position"]
+
+		assert_almost_eq(hit_local.y, spot.y, 0.12, "physics floor matches stairs/landing at %s" % spot)
+
+
 func _place_on_hull(local_spot: Vector3) -> void:
 	_player.global_position = _barrow.body.hull.global_transform * local_spot
 	_player.velocity = Vector3.ZERO

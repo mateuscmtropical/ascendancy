@@ -57,7 +57,8 @@ const RAILS: Array[Array] = [
 
 
 static func shape(hull: AnimatableBody3D) -> void:
-	hull.add_child(_convex("shell"))
+	for shell_part in _shell_convex_parts():
+		hull.add_child(shell_part)
 	hull.add_child(_convex("belly"))
 
 	for floor_part in FLOORS:
@@ -140,6 +141,45 @@ static func walk_height(z: float) -> float:
 		return PERCH_Y
 
 	return DECK_Y if z > FLIGHTS[0][0].z else LANDING_Y
+
+
+## O casco dividido no encontro do patamar (z = -11.85), cada metade aparada abaixo de um plano
+## único (patamar atrás, plano da escada à frente) para o envoltório convexo nunca atravessar o
+## piso nem os degraus.
+static func _shell_convex_parts() -> Array[CollisionShape3D]:
+	var scene: Node = (load(BarrowBody.PART_PATH % "shell") as PackedScene).instantiate()
+	var mesh_node: MeshInstance3D = scene.find_children("*", "MeshInstance3D", true, false)[0]
+	var front_points: PackedVector3Array = PackedVector3Array()
+	var rear_points: PackedVector3Array = PackedVector3Array()
+	var split_z: float = -11.85
+	var slope: float = (DECK_Y - LANDING_Y) / (-6.7 - split_z)
+	var parts: Array[CollisionShape3D] = []
+
+	for surface in mesh_node.mesh.get_surface_count():
+		var verts: PackedVector3Array = mesh_node.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+
+		for v in verts:
+			if v.z >= split_z:
+				var stair_plane: float = LANDING_Y - 0.2 + slope * (v.z - split_z)
+
+				front_points.append(Vector3(v.x, minf(v.y, stair_plane), v.z))
+			if v.z <= split_z + 0.2:
+				rear_points.append(Vector3(v.x, minf(v.y, LANDING_Y - 0.2), v.z))
+
+	scene.free()
+
+	for cloud: PackedVector3Array in [front_points, rear_points]:
+		var found: CollisionShape3D = CollisionShape3D.new()
+		var temp: ArrayMesh = ArrayMesh.new()
+		var arrays: Array = []
+
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = cloud
+		temp.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, arrays)
+		found.shape = temp.create_convex_shape(true, true)
+		parts.append(found)
+
+	return parts
 
 
 static func _convex(part_name: String) -> CollisionShape3D:
