@@ -197,15 +197,19 @@ void fragment() {
 void light() {
 	// Luz macia que dá a volta na massa de folhas, e o sol que atravessa a copa contra a luz: o lado de
 	// lá acende em verde-amarelo em vez de cair no escuro.
+	// O piso é só do sol. Numa lâmpada ATTENUATION é também o alcance: com piso, a que está longe
+	// demais acendia a copa, e só nos quadrados de 32 pontos da tela em que o motor a lista.
+	float shade_light = LIGHT_IS_DIRECTIONAL ? mix(0.22, 1.0, ATTENUATION) : ATTENUATION;
+	float shade_through = LIGHT_IS_DIRECTIONAL ? mix(0.35, 1.0, ATTENUATION) : ATTENUATION;
 	float ndotl = dot(NORMAL, LIGHT);
 	float wrap = clamp((ndotl + 0.36) / 1.36, 0.0, 1.0);
-	float lit = wrap * wrap * (3.0 - 2.0 * wrap) * mix(0.22, 1.0, ATTENUATION);
+	float lit = wrap * wrap * (3.0 - 2.0 * wrap) * shade_light;
 	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.0);
 	float edge_rim = pow(max(1.0 - abs(dot(NORMAL, VIEW)), 0.0), 1.7);
 	float through = back_sun * (0.35 + 0.65 * edge_rim) + edge_rim * clamp(ndotl * 0.5 + 0.5, 0.0, 1.0) * 0.4;
 	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, lit);
 	vec3 direct = ALBEDO * sun_warmth * lit * 1.12;
-	vec3 translucent = ALBEDO * backlight_tint * through * mix(0.35, 1.0, ATTENUATION) * translucency_strength;
+	vec3 translucent = ALBEDO * backlight_tint * through * shade_through * translucency_strength;
 
 	DIFFUSE_LIGHT += (direct + translucent) * LIGHT_COLOR / PI;
 }
