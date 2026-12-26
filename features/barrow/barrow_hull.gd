@@ -176,7 +176,8 @@ static func _shell_convex_parts() -> Array[CollisionShape3D]:
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = cloud
 		temp.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, arrays)
-		found.shape = temp.create_convex_shape(true, true)
+		# simplify=false: PRIMITIVE_POINTS não tem triângulos para simplificar a malha antes do casco.
+		found.shape = temp.create_convex_shape(true, false)
 		parts.append(found)
 
 	return parts

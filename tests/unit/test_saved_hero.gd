@@ -193,6 +193,8 @@ func test_inside_a_cave_he_comes_back_inside_it() -> void:
 	var place: Vector3
 
 	hero.process_mode = Node.PROCESS_MODE_DISABLED
+	# O slime guarda a 4,6 m do baú pode acordar na espera e marcar combate (não é o que se testa).
+	hub._world.creatures.process_mode = Node.PROCESS_MODE_DISABLED
 	hub._world.start_at(chest.global_position)
 	await wait_physics_frames(5)
 	hero.global_position = chest.global_transform * Vector3(0.0, 0.4, 1.6)
