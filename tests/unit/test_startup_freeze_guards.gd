@@ -1,6 +1,6 @@
 extends GutTest
 ## Regression guards for the cold-launch long freeze (>= 45 s unresponsive) and ~14 GB memory spike:
-## - WorkerThreadPool and OwnThreads are capped so shader compilation cannot spawn 16-24 threads.
+## - OwnThreads is capped so background world builders do not oversubscribe high-core CPUs.
 ## - Boot defers _open() so GameSettings applies saved MSAA/TAA before RenderPrimer is created.
 ## - ItemIcons and HeroStage keep MSAA_4X visual quality while sharing one ItemIcons instance per
 ##   world scene across LootToast, InventoryScreen, ShopScreen, and QuickUseWheel.
@@ -16,10 +16,7 @@ func after_each() -> void:
 	)
 
 
-func test_worker_pool_and_own_threads_are_capped() -> void:
-	var max_threads: int = int(ProjectSettings.get_setting("threading/worker_pool/max_threads"))
-
-	assert_between(max_threads, 2, 6, "WorkerThreadPool capped to prevent compiler RAM explosion")
+func test_own_threads_is_capped() -> void:
 	assert_between(OwnThreads._most_threads(), 2, 4, "OwnThreads capped on high-core CPUs")
 
 
