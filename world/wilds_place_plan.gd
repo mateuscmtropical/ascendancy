@@ -48,6 +48,30 @@ static func load_parts(parts: Array) -> void:
 		_load_part(WildsPlaceParts.spec_of(part))
 
 
+## Lê só o que a silhueta de longe (TownSkyline) realmente usa, sem trazer modelos de perto na carga.
+static func load_distant_parts(parts: Array) -> void:
+	for part: int in parts:
+		if WildsPlaceParts.is_scene(part):
+			var scene_spec: Dictionary = WildsPlaceParts.spec_of(part)
+
+			if scene_spec.has("model"):
+				_load_once(scene_spec["model"])
+
+			continue
+
+		var distant: int = WildsPlaceParts.distant_of(part)
+		var spec: Dictionary = WildsPlaceParts.spec_of(distant)
+
+		if WildsPlaceParts.has_far_mass(distant):
+			if not WildsHavenParts.HOMES.has(distant) and not WildsSpireParts.HOMES.has(distant):
+				if spec.has("model"):
+					_load_once(spec["model"])
+
+			continue
+
+		_load_part_shallow(spec)
+
+
 ## Até onde fora do miolo o gerador do lugar põe peças.
 static func reach_of(place: WildsPlace) -> float:
 	return REACH if place.layout == null else WildsVillagePlan.OUTSKIRTS
@@ -66,14 +90,22 @@ static func side_toward(place: WildsPlace, target: Vector2) -> Vector2:
 ## Lê do disco aqui, na thread, o que o pedaço vai mostrar (modelos, as texturas do muro, plantas):
 ## lido só na hora de desenhar, o primeiro de cada tipo travava o jogo.
 static func _load_part(spec: Dictionary) -> void:
+	_load_part_shallow(spec)
+
+	if spec.has("close"):
+		_load_once(spec["close"])
+
+	for other: String in ["far", "distant"]:
+		if spec.has(other):
+			_load_part(WildsPlaceParts.spec_of(spec[other]))
+
+
+static func _load_part_shallow(spec: Dictionary) -> void:
 	var material: StringName = spec.get("material", &"")
 	var textures: Array = WildsPlaceModels.TEXTURE_SOURCE_BY_MATERIAL.get(material, [])
 
 	if spec.has("model"):
 		_load_once(spec["model"])
-
-	if spec.has("close"):
-		_load_once(spec["close"])
 
 	if spec.has("painted") and WildsPlaceShapes.is_sculpted(spec["painted"]):
 		_load_once(WildsPlaceShapes.sculpted_path(spec["painted"]))
@@ -81,16 +113,23 @@ static func _load_part(spec: Dictionary) -> void:
 	if not textures.is_empty():
 		_load_once(textures[0])
 
-	for other: String in ["far", "distant"]:
-		if spec.has(other):
-			_load_part(WildsPlaceParts.spec_of(spec[other]))
-
 
 static func _load_once(path: String) -> void:
+	var loaded: Resource
+
+	_lock.lock()
+
+	if _models.has(path):
+		_lock.unlock()
+
+		return
+
+	_lock.unlock()
+	loaded = load(path)
 	_lock.lock()
 
 	if not _models.has(path):
-		_models[path] = load(path)
+		_models[path] = loaded
 
 	_lock.unlock()
 

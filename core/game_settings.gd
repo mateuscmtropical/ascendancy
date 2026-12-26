@@ -205,6 +205,7 @@ var _option_labels: Dictionary[Setting, PackedStringArray] = {}
 var _chosen_options: Dictionary[Setting, int] = {}
 var _is_saving_enabled: bool = false
 var _has_unsaved_changes: bool = false
+var _applied_shadow_option: int = -1
 var _appliers: Dictionary[Setting, Callable] = {
 	Setting.MONITOR: _apply_monitor,
 	Setting.WINDOW_MODE: _apply_window_mode,
@@ -317,7 +318,7 @@ func _use_saved_settings_in_main_scene() -> void:
 	var main_scene_path: String = ProjectSettings.get_setting("application/run/main_scene")
 	var current_scene: Node = get_tree().current_scene
 
-	if current_scene == null or current_scene.scene_file_path != main_scene_path:
+	if _is_saving_enabled or current_scene == null or current_scene.scene_file_path != main_scene_path:
 		return
 
 	use_saved()
@@ -456,8 +457,14 @@ func _keep_choice(_option: int) -> void:
 ## dois diferentes nada do que ele preparou serve, e cada coisa vista pela primeira vez trava o
 ## quadro compilando (Godot 4.7.2, a exigência global de MSAA do forward+).
 func _apply_msaa(option: int) -> void:
-	ProjectSettings.set_setting(PROJECT_MSAA, MSAA_MODES[option])
-	get_viewport().msaa_3d = MSAA_MODES[option]
+	var mode: Viewport.MSAA = MSAA_MODES[option]
+
+	if int(ProjectSettings.get_setting(PROJECT_MSAA)) != int(mode):
+		ProjectSettings.set_setting(PROJECT_MSAA, mode)
+
+	if get_viewport().msaa_3d != mode:
+		get_viewport().msaa_3d = mode
+
 	CONTACT_SHADOW_EFFECT.shared().follow_msaa(option > 0)
 
 
@@ -470,6 +477,10 @@ func _apply_taa(option: int) -> void:
 
 
 func _apply_shadows(option: int) -> void:
+	if _applied_shadow_option == option:
+		return
+
+	_applied_shadow_option = option
 	RenderingServer.directional_shadow_atlas_set_size(SHADOW_ATLAS_SIZES[option], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTERS[option])
 

@@ -109,7 +109,7 @@ func _place_pieces(source: WildsTerrain) -> void:
 			WildsPlacePlan.fill_place(place, chunk, terrain)
 			_keep_far_pieces(chunk)
 
-	WildsPlacePlan.load_parts(_count_by_part.keys())
+	WildsPlacePlan.load_distant_parts(_count_by_part.keys())
 
 
 func _keep_far_pieces(chunk: WildsChunk) -> void:

@@ -49,7 +49,7 @@ func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_DRAG
 	_world.own_world_3d = true
 	_world.transparent_bg = true
-	_world.msaa_3d = Viewport.MSAA_4X
+	_world.msaa_3d = get_viewport().msaa_3d
 	add_child(_world)
 	texture = _world.get_texture()
 	_build_stage()
@@ -57,6 +57,7 @@ func _ready() -> void:
 	_follow_visibility()
 	# Deferred: the bag fits itself to the new window first (InventoryScreen).
 	get_viewport().size_changed.connect(_fit_world, CONNECT_DEFERRED)
+	GameSettings.setting_changed.connect(_on_setting_changed)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -188,6 +189,11 @@ func _follow_visibility() -> void:
 ## As many pixels as he takes on the screen.
 func _fit_world() -> void:
 	_world.size = Vector2i(size * get_global_transform().get_scale()).max(Vector2i.ONE)
+
+
+func _on_setting_changed(setting: GameSettings.Setting) -> void:
+	if setting == GameSettings.Setting.MSAA:
+		_world.msaa_3d = get_viewport().msaa_3d
 
 
 func _build_stage() -> void:

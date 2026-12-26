@@ -16,6 +16,7 @@ const WILDS_ARGUMENT: String = "--wilds"
 const LOADING_SHARE: float = 0.8
 ## Tanto tempo sem compilar nada: está quente. Passado o limite, entra assim mesmo.
 const QUIET_SECONDS: float = 0.7
+const MESH_WARMING_LIMIT: float = 20.0
 const WARMING_LIMIT: float = 25.0
 const COMPILATIONS: Array[Performance.Monitor] = [
 	Performance.PIPELINE_COMPILATIONS_MESH,
@@ -31,7 +32,8 @@ var _screen: LoadingScreen = LoadingScreen.new()
 
 func _ready() -> void:
 	add_child(_screen)
-	_open(world_scene)
+	# Adiado: GameSettings (autoload anterior) aplica as opções salvas antes do RenderPrimer ler MSAA/TAA.
+	_open.call_deferred(world_scene)
 
 
 static func world_path(arguments: PackedStringArray) -> String:
@@ -40,10 +42,12 @@ static func world_path(arguments: PackedStringArray) -> String:
 
 func _open(path: String) -> void:
 	var primer: RenderPrimer = RenderPrimer.new()
+	var compiled_before_load: int
 	var world: Node
 
 	add_child(primer)
 	await _frames(RenderPrimer.FRAMES)
+	compiled_before_load = _compiled_so_far()
 	world = (await _load_world(path)).instantiate()
 
 	# Sem citar Hub aqui: a classe traria a vila inteira antes da tela de carregamento.
@@ -51,8 +55,14 @@ func _open(path: String) -> void:
 		world.set(&"keeps_progress", true)
 
 	primer.queue_free()
+
+	# Em cache frio, deixa o pool terminar as pipelines de malha da cena antes de Hub._ready()
+	# sincronizar com o RenderingServer (evita travar a thread principal sem responder).
+	if _compiled_so_far() > compiled_before_load:
+		await _warm_up(MESH_WARMING_LIMIT)
+
 	await _enter(world)
-	await _warm_up()
+	await _warm_up(WARMING_LIMIT)
 	await _screen.leave()
 	finished.emit()
 	queue_free()
@@ -87,12 +97,12 @@ func _enter(world: Node) -> void:
 	await _frames(1)
 
 
-func _warm_up() -> void:
+func _warm_up(limit_seconds: float = WARMING_LIMIT) -> void:
 	var began: int = Time.get_ticks_msec()
 	var quiet_since: int = began
 	var compiled: int = -1
 
-	while _seconds_since(quiet_since) < QUIET_SECONDS and _seconds_since(began) < WARMING_LIMIT:
+	while _seconds_since(quiet_since) < QUIET_SECONDS and _seconds_since(began) < limit_seconds:
 		var count: int = _compiled_so_far()
 
 		if count != compiled:
