@@ -38,6 +38,11 @@ const LAG: float = 0.1
 ## Quanto tempo depois do acerto o corpo ainda está esticado nele.
 const LUNGE_SECONDS: float = 0.17
 const STUCK_SECONDS: float = 1.0
+## Na cuspida: o bote curto, de que lado ela arma cada uma, e o bolo que sobe pela goela.
+const SPEW_SECONDS: float = 0.15
+const SPEW_TURN: float = 0.75
+const GULP: float = 0.42
+const GULP_LINKS: float = 1.3
 const ERUPT_SECONDS: float = 0.45
 ## A varrida: de um lado ao outro, neste tempo em volta do acerto.
 const SWEEP_TURN: float = 2.1
@@ -64,6 +69,8 @@ var _open: float = 0.0
 var _speed: float = 0.0
 var _last_spot: Vector3
 var _is_warned: bool = false
+## Onde está o bolo de terra que sobe pela goela, em elos (negativo: não tem).
+var _gulp: float = -1.0
 var _dead: float = 0.0
 
 
@@ -111,6 +118,16 @@ func is_stuck() -> bool:
 
 func top() -> float:
 	return TOP
+
+
+## De onde sai a terra: a boca.
+func muzzle() -> Vector3:
+	var head: int = _chain.bones[LINKS - 1]
+
+	return (
+		_bones.global_transform * _bones.get_bone_global_pose(head).origin
+		+ _chain.ways[LINKS - 1] * 0.45
+	)
 
 
 ## O corpo deste instante, delta segundos depois do último.
@@ -229,6 +246,26 @@ func _bend(delta: float, alarm: float) -> void:
 		SWIFT_IN_BLOW if _move_name() != &"" else SWIFT,
 		LAG
 	)
+	_swallow_back(alarm)
+
+
+## O bolo de terra incha elo por elo, da raiz à boca, e chega lá no acerto.
+func _swallow_back(alarm: float) -> void:
+	var was_full: bool = _gulp >= 0.0
+	var above: float = 1.0
+
+	_gulp = alarm * LINKS if _move_name() == &"spew" and alarm > 0.0 else -1.0
+
+	if _gulp < 0.0 and not was_full:
+		return
+
+	for link in LINKS:
+		var far: float = (link - _gulp) / GULP_LINKS
+		var wide: float = 1.0 + (GULP * exp(-far * far) if _gulp >= 0.0 else 0.0)
+
+		# O osso de cima já engordou este.
+		_bones.set_bone_pose_scale(_chain.bones[link], Vector3.ONE * wide / above)
+		above = wide
 
 
 func _curve() -> Array[float]:
@@ -251,7 +288,7 @@ func _curve() -> Array[float]:
 		&"scythe":
 			curve = SWEEP if absf(_from_strike()) < SWEEP_SECONDS else GUARD
 		&"spew":
-			curve = LUNGE if since < 0.1 else COCK
+			curve = LUNGE if _fires(SPEW_SECONDS) else COCK
 		&"delve":
 			curve = TALL
 
@@ -260,6 +297,18 @@ func _curve() -> Array[float]:
 
 ## A varrida: arma de um lado e passa para o outro em volta do acerto.
 func _sweep_turn() -> float:
+	if _move_name() == &"spew":
+		# Arma cada uma de um lado, e cospe reto.
+		return (
+			SPEW_TURN * (1.0 if _artist()._done % 2 == 0 else -1.0)
+			if (
+				_artist().is_striking()
+				and _since() > SPEW_SECONDS
+				and _artist().seconds_to_strike() > 0.09
+			)
+			else 0.0
+		)
+
 	if _move_name() != &"scythe" or _from_strike() > SWEEP_SECONDS * 2.0:
 		return 0.0
 
@@ -284,7 +333,7 @@ func _gape(delta: float, alarm: float) -> void:
 		&"erupt":
 			open = OPEN.y if _since() < ERUPT_SECONDS or alarm > 0.0 else open
 		&"spew":
-			open = OPEN.y if _since() < 0.12 else OPEN.y * 0.5 * alarm
+			open = OPEN.y * 1.2 if _fires(SPEW_SECONDS) else OPEN.y * 0.6 * alarm * alarm
 		&"":
 			pass
 		_:

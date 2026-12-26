@@ -62,6 +62,7 @@ func _init(creature: Creature, book: Dictionary) -> void:
 		ArtBody.learn(creature._body, _book)
 		_feet = CreatureFeet.new(creature)
 		creature._body._feet = _feet
+		ShotCharge.give(creature, _moves)
 
 
 func is_busy() -> bool:

@@ -19,6 +19,24 @@ const READY: Dictionary = {
 	"foot.R": Vector3(-0.03, 0, -0.02)
 }
 
+## A golfada, e o fôlego entre uma e outra (bog_spit).
+const HEAVE: Dictionary = {
+	"swell": Vector3(0.84, 1.02, 1.22),
+	"hips": Vector3(19, 0, 0),
+	"hips_at": Vector3(0, -0.07, 0.17),
+	"chest": Vector3(20, 0, 0),
+	"head": Vector3(12, 0, 0),
+	"hand.L": Vector3(0.44, 0.5, -0.3),
+	"hand.R": Vector3(-0.44, 0.5, -0.3)
+}
+const GASP: Dictionary = {
+	"swell": Vector3(1.14, 0.98, 1.1),
+	"hips": Vector3(6, 0, 0),
+	"hips_at": Vector3(0, -0.04, 0.04),
+	"chest": Vector3(2, 0, 0),
+	"head": Vector3(-14, 0, 0)
+}
+
 const STRIKES: Dictionary[StringName, Dictionary] = {
 	&"body_flop":
 	{
@@ -308,53 +326,66 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 		"keys":
 		[
 			[0.0, "ease", READY],
-			# Incha de lodo.
+			# Engole o brejo: baixa de boca aberta.
 			[
-				0.45,
+				0.3,
 				"out",
 				{
-					"swell": Vector3(1.18, 0.88, 1.18),
+					"swell": Vector3(0.96, 0.9, 1.04),
+					"hips": Vector3(18, 0, 0),
+					"hips_at": Vector3(0, -0.1, 0.08),
+					"chest": Vector3(20, 0, 0),
+					"head": Vector3(18, 0, 0),
+					"hand.L": Vector3(0.5, 0.36, 0.3),
+					"hand.R": Vector3(-0.5, 0.36, 0.3)
+				}
+			],
+			# Incha de lodo, do ventre à goela, com os braços abertos.
+			[
+				0.62,
+				"ease",
+				{
+					"swell": Vector3(1.32, 0.94, 1.3),
 					"hips": Vector3(-10, 0, 0),
-					"hips_at": Vector3(0, -0.05, -0.06),
-					"chest": Vector3(-12, 0, 0),
+					"hips_at": Vector3(0, -0.05, -0.1),
+					"chest": Vector3(-14, 0, 0),
 					"head": Vector3(-22, 0, 0),
-					"hand.L": Vector3(0.42, 0.5, -0.05),
-					"hand.R": Vector3(-0.42, 0.5, -0.05)
+					"hand.L": Vector3(0.62, 0.62, -0.2),
+					"hand.R": Vector3(-0.62, 0.62, -0.2)
 				}
 			],
+			[0.77, "ease", {"swell": Vector3(1.22, 1.06, 1.22), "head": Vector3(-28, 0, 0)}],
 			[
-				0.92,
+				0.93,
 				"ease",
 				{
-					"swell": Vector3(1.34, 0.92, 1.32),
-					"chest": Vector3(-16, 0, 0),
-					"head": Vector3(-30, 0, 0)
+					"swell": Vector3(1.38, 1.02, 1.36),
+					"hips_at": Vector3(0, -0.03, -0.14),
+					"chest": Vector3(-20, 0, 0),
+					"head": Vector3(-36, 0, 0)
 				}
 			],
+			# Três golfadas, cada uma com o corpo todo (as três bolas do BossCatalog).
+			[1.05, "in", HEAVE],
+			[1.14, "out", GASP],
+			[1.21, "in", HEAVE],
+			[1.3, "out", GASP],
+			[1.37, "in", HEAVE],
+			# Vazio, murcha e fica pingando.
 			[
-				1.05,
-				"in",
+				1.7,
+				"out",
 				{
-					"swell": Vector3(0.86, 1.02, 1.12),
+					"swell": Vector3(1.1, 0.8, 1.12),
 					"hips": Vector3(16, 0, 0),
-					"hips_at": Vector3(0, -0.04, 0.12),
-					"chest": Vector3(18, 0, 0),
-					"head": Vector3(16, 0, 0),
-					"hand.L": Vector3(0.4, 0.5, -0.2),
-					"hand.R": Vector3(-0.4, 0.5, -0.2)
+					"hips_at": Vector3(0, -0.12, 0.04),
+					"chest": Vector3(20, 0, 0),
+					"head": Vector3(22, 0, 0),
+					"hand.L": Vector3(0.4, 0.3, 0.2),
+					"hand.R": Vector3(-0.4, 0.3, 0.2)
 				}
 			],
-			[1.35, "ease", {"swell": Vector3(1.02, 0.98, 1.04)}],
-			[
-				1.8,
-				"ease",
-				{
-					"swell": Vector3(1.12, 0.86, 1.12),
-					"hips": Vector3(10, 0, 0),
-					"hips_at": Vector3(0, -0.07, 0.02),
-					"chest": Vector3(12, 0, 0)
-				}
-			],
+			[2.05, "ease", {"swell": Vector3(1.02, 0.9, 1.04), "chest": Vector3(16, 0, 0)}],
 			[2.7, "ease", READY],
 		],
 	},

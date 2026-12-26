@@ -7,6 +7,9 @@ const SPEED: float = 28.0
 const HIT_RADIUS: float = 0.9
 ## Maior que a da mão (ArcheryKit), para se ver chegar.
 const SIZE: float = 1.6
+## O risco no ar atrás da flecha e do caco.
+const STREAK: Color = Color(0.85, 0.9, 1.0, 0.16)
+const STREAK_WIDTH: float = 0.03
 
 var shooter: Node3D
 var energy: float = 0.0
@@ -42,6 +45,7 @@ func _ready() -> void:
 
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shaft)
+	add_child(ShotStreak.new(STREAK, STREAK_WIDTH))
 	look_at(target, Vector3.UP, true)
 
 

@@ -61,6 +61,7 @@ const MEND_RANGE: float = 14.0
 const MEND_SHARE: float = 0.25
 const MEND_SECONDS: float = 1.6
 const MEND_EVERY: float = 9.0
+const MEND_CLIP: StringName = &"arts/mend"
 
 var role: String = WARRIOR
 ## Quanto de desnível ela ainda vê e persegue.
@@ -230,7 +231,7 @@ func _cast(delta: float, creature: Creature) -> void:
 	if _mend_wait <= 0.0 and _find_patient(creature):
 		_channel = MEND_SECONDS
 		_health = creature.vitals.value(Vitals.Pool.HEALTH)
-		creature._body._play_once(LivingArmorModel.MEND_CLIP)
+		creature._body._play_once(MEND_CLIP)
 		ArmorSpells.glow_on(creature, MEND_SECONDS)
 
 		return

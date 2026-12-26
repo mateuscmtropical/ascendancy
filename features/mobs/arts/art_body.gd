@@ -42,12 +42,14 @@ static func library_of(book: Dictionary) -> AnimationLibrary:
 	if _worn.has(key):
 		return _worn[key]
 
-	if book.has("baked"):
-		_worn[key] = load(BAKED % book["baked"])
-
-		return _worn[key]
-
 	var library: AnimationLibrary = AnimationLibrary.new()
+
+	if book.has("baked"):
+		library = load(BAKED % book["baked"])
+
+		# Quem junta clipes do herói aos dele não mexe na biblioteca do disco.
+		if book["moves"].values().any(func(move: Dictionary) -> bool: return move.has("clips")):
+			library = library.duplicate()
 
 	for move: Dictionary in book.get("moves", {}).values():
 		for clip: Array in move.get("clips", []):

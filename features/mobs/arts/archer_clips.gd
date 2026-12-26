@@ -17,95 +17,216 @@ const READY: Dictionary = {
 	"foot.L": Vector3(0.04, 0, 0.08),
 	"foot.R": Vector3(-0.04, 0, -0.06),
 }
-## De lado, a mão da corda já no arco.
-const GRAB: Dictionary = {
-	"hips": Vector3(2, -46, 0),
-	"chest": Vector3(0, -28, 0),
+## A mão vai à aljava, por cima do ombro, e o corpo já vira de lado.
+const REACH: Dictionary = {
+	"hips": Vector3(-4, -30, 0),
+	"chest": Vector3(-8, -18, 0),
 	"@head": Vector3(0, 0, 0),
-	"hips_at": Vector3(0, -0.06, -0.02),
+	"hips_at": Vector3(0, -0.02, -0.06),
+	"hand": Vector3(-0.34, 1.12, -0.1),
+	"left": Vector3(0.46, 0.7, 0.32),
+	"foot.L": Vector3(0.0, 0.1, 0.14),
+}
+## De lado, a mão da corda já no arco, o pé da frente cravado.
+const GRAB: Dictionary = {
+	"hips": Vector3(4, -46, -4),
+	"chest": Vector3(2, -28, -4),
+	"@head": Vector3(0, 0, 0),
+	"hips_at": Vector3(0, -0.11, 0.05),
 	"hand": Vector3(0.26, 0.88, 0.16),
 	"blade": Vector3(0.966, 0.0, 0.26),
 	"plane": Vector3(-0.26, 0.0, 0.966),
-	"left": Vector3(0.56, 0.9, 0.12),
-	"foot.L": Vector3(0.0, 0, 0.16),
-	"foot.R": Vector3(-0.06, 0, -0.12),
+	"left": Vector3(0.56, 0.92, 0.12),
+	"foot.L": Vector3(0.0, 0, 0.26),
+	"foot.R": Vector3(-0.06, 0, -0.14),
 }
-## A corda na bochecha, o corpo aberto e o peso atrás.
+## A corda na bochecha, o corpo aberto e tombado para trás, longe do alvo. Tombado (z), a linha
+## da flecha sobe: a mão do arco desce o mesmo tanto.
 const DRAWN: Dictionary = {
-	"hips": Vector3(-4, -48, 0),
-	"chest": Vector3(-8, -32, 0),
-	"hips_at": Vector3(0, -0.07, -0.06),
-	"hand": Vector3(-0.1, 0.94, 0.1),
-	"left": Vector3(0.6, 0.94, 0.12),
+	"hips": Vector3(-2, -50, 5),
+	"chest": Vector3(-6, -34, 5),
+	"hips_at": Vector3(0, -0.12, -0.1),
+	"hand": Vector3(-0.1, 0.96, 0.1),
+	"left": Vector3(0.6, 0.85, 0.12),
 }
-## O solavanco de soltar: a mão da corda voa para trás.
+## O fim da puxada: treme mais um dedo para trás.
+const FULL: Dictionary = {
+	"hips_at": Vector3(0, -0.14, -0.14),
+	"hand": Vector3(-0.17, 0.97, 0.08),
+	"chest": Vector3(-8, -38, 6),
+}
+## O solavanco de soltar: a mão da corda voa para trás e o peso cai no pé da frente.
 const LOOSED: Dictionary = {
-	"chest": Vector3(-2, -40, 0),
-	"hand": Vector3(-0.34, 0.92, -0.06),
-	"left": Vector3(0.6, 0.88, 0.14),
-	"hips_at": Vector3(0, -0.06, -0.02),
+	"hips": Vector3(2, -44, -6),
+	"chest": Vector3(2, -48, -8),
+	"hand": Vector3(-0.52, 1.06, -0.12),
+	"left": Vector3(0.62, 0.98, 0.14),
+	"hips_at": Vector3(0, -0.07, 0.07),
+}
+## O arco tomba na mão e o corpo assenta.
+const SPENT: Dictionary = {
+	"chest": Vector3(6, -34, -4),
+	"hand": Vector3(-0.46, 0.78, -0.02),
+	"left": Vector3(0.52, 0.6, 0.26),
+	"hips_at": Vector3(0, -0.1, 0.05),
 }
 
-## Agachado e tombado, para soltar três de uma vez.
+## De joelho quase no chão e tombado, para soltar três de uma vez.
 const LOW_DRAWN: Dictionary = {
-	"hips": Vector3(-4, -48, 0),
-	"chest": Vector3(-14, -34, 10),
-	"hips_at": Vector3(0, -0.16, -0.08),
-	"hand": Vector3(-0.1, 0.94, 0.1),
-	"left": Vector3(0.6, 0.94, 0.12),
+	"hips": Vector3(-2, -50, 8),
+	"chest": Vector3(-8, -34, 8),
+	"hips_at": Vector3(0, -0.25, -0.12),
+	"hand": Vector3(-0.1, 0.97, 0.1),
+	"left": Vector3(0.6, 0.78, 0.12),
 }
-## No ar, a mão já na corda.
+## No ar, já de lado, puxando.
 const AIRBORNE: Dictionary = {
-	"hips": Vector3(2, -46, 0),
-	"chest": Vector3(0, -28, 0),
-	"hips_at": Vector3(0, 0.02, -0.08),
-	"hand": Vector3(0.26, 0.88, 0.16),
+	"hips": Vector3(-8, -46, 12),
+	"chest": Vector3(-4, -28, 6),
+	"@head": Vector3(0, 0, 0),
+	"root_at": Vector3(0, 0.34, 0),
+	"hips_at": Vector3(0, -0.02, -0.06),
+	"hand": Vector3(0.26, 0.9, 0.16),
 	"blade": Vector3(0.966, 0.0, 0.26),
 	"plane": Vector3(-0.26, 0.0, 0.966),
-	"left": Vector3(0.56, 0.9, 0.12),
-	"foot.L": Vector3(0.0, 0.2, 0.24),
-	"foot.R": Vector3(-0.06, 0.12, 0.06),
+	"left": Vector3(0.58, 0.8, 0.12),
+	"foot.L": Vector3(0.0, 0.08, 0.32),
+	"foot.R": Vector3(-0.06, 0.26, 0.08),
 }
 const LANDED: Dictionary = {
-	"hips": Vector3(-4, -48, 0),
-	"chest": Vector3(-8, -32, 0),
-	"hips_at": Vector3(0, -0.13, -0.08),
-	"hand": Vector3(-0.1, 0.94, 0.1),
-	"left": Vector3(0.6, 0.94, 0.12),
-	"foot.L": Vector3(0.0, 0, 0.2),
-	"foot.R": Vector3(-0.06, 0, -0.16),
+	"hips": Vector3(2, -48, 0),
+	"chest": Vector3(-2, -34, 4),
+	"root_at": Vector3.ZERO,
+	"hips_at": Vector3(0, -0.27, -0.08),
+	"hand": Vector3(-0.1, 0.95, 0.1),
+	"left": Vector3(0.6, 0.9, 0.12),
+	"foot.L": Vector3(0.0, 0, 0.32),
+	"foot.R": Vector3(-0.08, 0, -0.22),
 }
 
 const GOBLIN: Dictionary = {
+	# Um passo à frente, a flecha da aljava à corda, e solta com o corpo inteiro.
 	&"bow_shot":
 	{
 		"seconds": 1.15,
 		"keys":
 		[
 			[0.0, "ease", READY],
-			[0.2, "out", GRAB],
-			[0.4, "ease", DRAWN],
-			[0.5, "ease", {"hand": Vector3(-0.13, 0.94, 0.09)}],
-			[0.57, "out", LOOSED],
-			[0.72, "ease", {"left": Vector3(0.58, 0.82, 0.16)}],
+			[0.13, "out", REACH],
+			[0.27, "ease", GRAB],
+			[0.41, "out", DRAWN],
+			[0.5, "line", FULL],
+			[0.56, "out", LOOSED],
+			[0.74, "ease", SPENT],
 			[1.15, "ease", READY],
 		],
 	},
-	# Deitado o arco, três flechas de uma vez: baixo e arqueado, demora mais.
+	# A segunda sai agachada, do quadril, com o arco deitado, e ele salta em pé ao soltar.
+	&"bow_snap":
+	{
+		"seconds": 1.15,
+		"keys":
+		[
+			[0.0, "ease", READY],
+			[
+				0.18,
+				"out",
+				{
+					"hips": Vector3(16, 8, 0),
+					"chest": Vector3(18, 14, 0),
+					"@head": Vector3(4, 0, 0),
+					"hips_at": Vector3(0, -0.24, 0.02),
+					"hand": Vector3(-0.34, 0.56, 0.06),
+					"left": Vector3(0.44, 0.56, 0.34),
+					"foot.R": Vector3(-0.1, 0.08, 0.12),
+				}
+			],
+			[
+				0.32,
+				"ease",
+				{
+					"hips": Vector3(6, -44, -6),
+					"chest": Vector3(6, -28, -4),
+					"hips_at": Vector3(0, -0.25, 0.08),
+					"hand": Vector3(0.26, 0.82, 0.18),
+					"blade": Vector3(0.966, 0.0, 0.26),
+					"plane": Vector3(-0.26, 0.0, 0.966),
+					"left": Vector3(0.56, 0.88, 0.14),
+					"foot.L": Vector3(0.02, 0, 0.3),
+					"foot.R": Vector3(-0.12, 0, -0.08),
+				}
+			],
+			[
+				0.44,
+				"out",
+				{
+					"hand": Vector3(-0.08, 0.86, 0.12),
+					"chest": Vector3(4, -36, 2),
+					"left": Vector3(0.6, 0.86, 0.14),
+				}
+			],
+			[0.5, "line", {"hand": Vector3(-0.13, 0.87, 0.1)}],
+			[
+				0.57,
+				"out",
+				{
+					"hips": Vector3(-4, -36, 0),
+					"chest": Vector3(-6, -52, 4),
+					"hips_at": Vector3(0, 0.01, -0.02),
+					"hand": Vector3(-0.54, 1.0, -0.06),
+					"left": Vector3(0.6, 1.0, 0.16),
+				}
+			],
+			[0.76, "ease", SPENT],
+			[1.15, "ease", READY],
+		],
+	},
+	# Deitado o arco, três flechas de uma vez: de joelho e arqueado, demora mais, e o coice o
+	# levanta.
 	&"bow_fan":
 	{
 		"seconds": 1.5,
 		"keys":
 		[
 			[0.0, "ease", READY],
-			[0.3, "out", GRAB],
-			[0.6, "ease", LOW_DRAWN],
-			[0.72, "ease", {"hand": Vector3(-0.15, 0.94, 0.08)}],
-			[0.8, "out", LOOSED],
+			[0.2, "out", REACH],
+			[
+				0.42,
+				"ease",
+				{
+					"hips": Vector3(6, -46, -4),
+					"chest": Vector3(8, -28, -6),
+					"hips_at": Vector3(0, -0.27, 0.04),
+					"hand": Vector3(0.26, 0.88, 0.16),
+					"blade": Vector3(0.966, 0.0, 0.26),
+					"plane": Vector3(-0.26, 0.0, 0.966),
+					"left": Vector3(0.56, 0.92, 0.12),
+					"foot.L": Vector3(0.0, 0, 0.32),
+					"foot.R": Vector3(-0.08, 0, -0.24),
+				}
+			],
+			[0.62, "out", LOW_DRAWN],
+			[
+				0.72,
+				"line",
+				{"hand": Vector3(-0.18, 0.98, 0.08), "hips_at": Vector3(0, -0.27, -0.16)}
+			],
+			[
+				0.8,
+				"out",
+				{
+					"hips": Vector3(-6, -48, 10),
+					"chest": Vector3(-10, -52, 12),
+					"hips_at": Vector3(0, -0.08, -0.17),
+					"hand": Vector3(-0.56, 1.1, -0.14),
+					"left": Vector3(0.6, 1.08, 0.18),
+				}
+			],
+			[1.05, "ease", SPENT],
 			[1.5, "ease", READY],
 		],
 	},
-	# Pula para trás já puxando e solta na queda.
+	# Salta para trás já de lado, puxa no ar, cai agachado e solta.
 	&"hop_shot":
 	{
 		"seconds": 1.2,
@@ -113,18 +234,27 @@ const GOBLIN: Dictionary = {
 		[
 			[0.0, "ease", READY],
 			[
-				0.14,
+				0.12,
 				"out",
 				{
-					"hips": Vector3(14, -30, 0),
-					"hips_at": Vector3(0, -0.18, 0.04),
-					"hand": Vector3(-0.1, 0.7, 0.3),
+					"hips": Vector3(22, -16, 0),
+					"chest": Vector3(14, -10, 0),
+					"hips_at": Vector3(0, -0.26, 0.06),
+					"root_at": Vector3.ZERO,
+					"hand": Vector3(-0.42, 0.62, -0.14),
+					"left": Vector3(0.44, 0.6, 0.1),
 				}
 			],
-			[0.32, "ease", AIRBORNE],
-			[0.5, "ease", LANDED],
-			[0.6, "ease", {"hand": Vector3(-0.13, 0.94, 0.09)}],
+			[0.25, "out", AIRBORNE],
+			[0.36, "ease", {"hand": Vector3(0.0, 0.93, 0.12), "root_at": Vector3(0, 0.28, 0)}],
+			[0.46, "in", LANDED],
+			[
+				0.6,
+				"line",
+				{"hand": Vector3(-0.17, 0.96, 0.08), "hips_at": Vector3(0, -0.23, -0.12)}
+			],
 			[0.67, "out", LOOSED],
+			[0.84, "ease", SPENT],
 			[1.2, "ease", READY],
 		],
 	},
