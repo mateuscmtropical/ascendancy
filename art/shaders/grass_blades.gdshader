@@ -25,6 +25,8 @@ uniform sampler2D mask_texture : repeat_disable, filter_linear;
 uniform vec3 root_color : source_color = vec3(0.34, 0.6, 0.2);
 uniform vec3 tip_color : source_color = vec3(0.45, 0.73, 0.24);
 uniform vec3 sun_tip_color : source_color = vec3(0.6, 0.83, 0.32);
+// Sol que atravessa a lâmina, mais forte na ponta.
+uniform vec3 blade_glow = vec3(0.4, 0.52, 0.14);
 uniform vec3 dry_color : source_color = vec3(0.72, 0.6, 0.26);
 // Trigo (WheatTufts, INSTANCE_CUSTOM.w = -1 e y = quanto amadureceu): pé, talo e espiga maduros, a
 // espiga pálida e o verde da cevada.
@@ -257,6 +259,7 @@ void vertex() {
 			mix(tint_low_x_high_z, tint_high_x_high_z, in_tile.x),
 			in_tile.y
 		);
+		tile_tint *= detailed_flowers ? meadow_drift(root_world.xz) : vec3(1.0);
 
 		if (COLOR.r > 0.5) {
 			float kind = round(INSTANCE_CUSTOM.w * 4.0);
@@ -416,7 +419,7 @@ void fragment() {
 
 		foliage = mix(foliage * golden_green(), dry_color * (0.7 + tip * 0.5), dryness);
 		ALBEDO = foliage;
-		BACKLIGHT = vec3(0.25, 0.35, 0.12) * tip;
+		BACKLIGHT = blade_glow * tip;
 	}
 
 	ALBEDO = in_gloom(mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share)) * under_cloud);
