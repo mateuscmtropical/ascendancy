@@ -4,23 +4,23 @@ extends Node3D
 ## esqueleto do herói, com as armas dele (KnightArms) e a capa rasgada em ossos soltos
 ## (ApparelSway). Começa com duas adagas e, no clipe da troca (DRAW_CLIP), guarda as duas e puxa a
 ## espada grande das costas (dono, 21/12). Os golpes têm o nome do BossCatalog e são clipes só dele
-## (tools_src/boss_knight_moves.py); guarda, passo e corrida mudam com a arma: os das adagas são
-## dele e os da espada, os da arma pesada do herói, no mesmo esqueleto. Os olhos brilham azul e o
+## (tools_src/boss_knight_moves.py); guarda, passo e corrida mudam com a arma: os seis clipes
+## vêm de tools_src/bake_knight_stride.gd. Os olhos brilham azul e o
 ## poder que corre nas fendas das placas e na lâmina vem nos .glb (PowerWisps); na última fase
 ## (kindle) tudo acende na força da fúria, o azul vira roxo e o corpo solta fogo (KnightRage).
 
 ## Uma arma chegou às mãos no meio de um golpe ou da troca de fase.
 signal drew(weapon: StringName)
 
-const MELEE: AnimationLibrary = preload("res://art/animations/melee.glb")
+const STRIDE: AnimationLibrary = preload("res://art/animations/knight_stride.res")
 const MOVES: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
 ## Por arma, o clipe que o CreatureBody e o Boss pedem -> o que toca; os que faltam são os do nome.
 const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 	KnightArms.SWORD:
 	{
-		&"Idle": &"Guard_Heavy_2H",
-		&"Walk": &"Walk_Heavy_2H",
-		&"Run": &"Run_Heavy_2H",
+		&"Idle": &"Sword_Idle",
+		&"Walk": &"Sword_Walk",
+		&"Run": &"Sword_Run",
 		&"Waiting": &"Waiting",
 		&"Rise": &"Rise",
 		&"Broken": &"Broken",
@@ -165,7 +165,7 @@ func _add_clips() -> void:
 
 
 func _source_of(clip: StringName) -> Animation:
-	return MOVES.get_animation(clip) if MOVES.has_animation(clip) else MELEE.get_animation(clip)
+	return STRIDE.get_animation(clip) if STRIDE.has_animation(clip) else MOVES.get_animation(clip)
 
 
 func _change_arms(weapon: StringName, times: Vector2, seconds: float) -> void:

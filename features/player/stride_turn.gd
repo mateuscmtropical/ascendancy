@@ -27,6 +27,9 @@ const BEAST_TRUNK: Dictionary[StringName, float] = {
 	&"spine": 0.1, &"chest": 0.15, &"neck": 0.35, &"head": 0.3
 }
 
+## A fighter who faces the enemy squarely can turn the legs through the full side step.
+var hip_limit: float = MAX_HIP_TURN
+
 ## The step runs backward now.
 var is_backward: bool = false
 
@@ -43,7 +46,7 @@ func travel(way: float) -> void:
 	var limit: float = BACKWARD_ANGLE - (BACKWARD_HYSTERESIS if is_backward else 0.0)
 
 	is_backward = absf(way) > limit
-	_wanted = clampf(wrapf(way + PI, -PI, PI) if is_backward else way, -MAX_HIP_TURN, MAX_HIP_TURN)
+	_wanted = clampf(wrapf(way + PI, -PI, PI) if is_backward else way, -hip_limit, hip_limit)
 	active = active or absf(_wanted) > REST
 
 
