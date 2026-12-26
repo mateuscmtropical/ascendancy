@@ -84,6 +84,8 @@ var linked_force: float = 1.0
 var is_countering: bool = false
 ## Ponto do alvo travado (TargetLock); Vector3.INF sem trava.
 var aim_point: Vector3 = Vector3.INF
+## How far (m) the blow of now lunges by its strike (BlowStep); whoever moves the body says.
+var lunge_metres: float = 0.0
 ## Quem paga a estamina dos golpes (o jogador liga as dele); sem nenhuma, golpe sai de graça.
 var vitals: Vitals
 ## The right hand's weapon, and those behind the blows of the left hand and of both (PlayerOutfit,

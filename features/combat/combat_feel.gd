@@ -24,6 +24,7 @@ const PUNCHED: Array[UnarmedFighter.Attack] = [
 	UnarmedFighter.Attack.PUNCH, UnarmedFighter.Attack.KICK
 ]
 
+const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 const STOP_BY_WEIGHT: Dictionary[Weight, float] = {
 	Weight.LIGHT: 0.055,
 	Weight.SLASH: 0.055,
@@ -35,22 +36,6 @@ const STOP_BY_WEIGHT: Dictionary[Weight, float] = {
 const HEAVY_WEAPON_STOP: float = 0.03
 ## The blow arrives, then time stops: it sells the hit.
 const STOP_DELAY_SECONDS: float = 0.03
-## The camera moves shake² * PlayerCamera.SHAKE_MAX_OFFSET.
-const SHAKE_BY_WEIGHT: Dictionary[Weight, float] = {
-	Weight.LIGHT: 0.32,
-	Weight.SLASH: 0.32,
-	Weight.FINISHER: 0.45,
-	Weight.HEAVY: 0.58,
-	Weight.KILL: 0.55,
-}
-## How far (m) the camera is thrown along the blow before it comes back.
-const NUDGE_BY_WEIGHT: Dictionary[Weight, float] = {
-	Weight.LIGHT: 0.03,
-	Weight.SLASH: 0.03,
-	Weight.FINISHER: 0.07,
-	Weight.HEAVY: 0.11,
-	Weight.KILL: 0.1,
-}
 ## The size of the burst (HitSparks) against that of a light cut.
 const BURST_BY_WEIGHT: Dictionary[Weight, float] = {
 	Weight.LIGHT: 1.0,
@@ -89,6 +74,14 @@ static func _is_full_cut(fighter: UnarmedFighter, move: FighterMoves.Move) -> bo
 	var is_swung: bool = fighter.current_attack() not in PUNCHED
 
 	return is_swung and move not in QUICK_MOVES
+
+
+## How far (m) the view is thrown by a blow of that weight.
+static func throw_of(weight: Weight) -> float:
+	if weight == Weight.LIGHT:
+		return TUNING.throw_light
+
+	return TUNING.throw_slash * (TUNING.throw_heavy_scale if weight >= Weight.FINISHER else 1.0)
 
 
 static func stop_seconds(fighter: UnarmedFighter, weight: Weight) -> float:

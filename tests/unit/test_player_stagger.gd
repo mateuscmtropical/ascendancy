@@ -78,7 +78,7 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	_hit(HEAVY_ENERGY)
 
 	assert_true(HitStop.is_stopped(), "the world stops for an instant")
-	assert_gt(camera._shake, 0.0, "the camera shakes")
+	assert_true(camera.impulse.is_running(), "the camera is thrown")
 	assert_eq(_player.get_parent().get_children().filter(_is_sparks).size(), 1, "sparks")
 
 	HitStop.release()
@@ -204,13 +204,15 @@ func test_no_roll_starts_until_the_body_recovers() -> void:
 	assert_true(_dodge.is_rolling())
 
 
-func test_the_blow_stops_the_world_shakes_the_camera_and_reddens_the_edges() -> void:
+func test_the_blow_stops_the_world_throws_the_camera_and_reddens_the_edges() -> void:
 	var camera: PlayerCamera = _player.get_node("CameraYaw")
 
 	_hit(LIGHT_ENERGY)
 
 	assert_true(HitStop.is_stopped())
-	assert_almost_eq(camera._shake, PlayerStagger.LIGHT_SHAKE, 0.001)
+	assert_almost_eq(
+		camera.impulse.offset().length(), PlayerStagger.TUNING.throw_hurt, 0.001, "thrown at once"
+	)
 	assert_almost_eq(_flash.strength(), HurtFlash.LIGHT_ALPHA, 0.05)
 
 	# Not by a timer: on a busy machine one long frame ends it before the fade takes a step.
@@ -230,7 +232,7 @@ func test_a_blow_late_in_a_roll_is_felt_but_the_roll_keeps_the_body() -> void:
 	_run(PlayerDodge.INVULNERABLE_SECONDS + 4.0 * STEP, _dodge)
 	_hit(LIGHT_ENERGY)
 
-	assert_eq(_heavy_marks, [false], "stop, shake and red")
+	assert_eq(_heavy_marks, [false], "stop, throw and red")
 	assert_false(_stagger.is_staggered(), "the roll goes on")
 	assert_true(_dodge.is_rolling())
 

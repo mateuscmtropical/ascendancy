@@ -59,9 +59,6 @@ const CIRCLE_SPEED_SHARE: float = 0.55
 ## F10: o soldado do Elden Ring tem vários golpes e circula).
 const COOLDOWN_SPREAD: float = 0.3
 const STRAFE_SPEED_SHARE: float = 0.8
-## Empurrão de quem apanha, por ponto de dano.
-const KNOCKBACK_PER_DAMAGE: float = 0.02
-const KNOCKBACK_MAX: float = 1.2
 ## Recuperado do atordoamento, por este tempo o golpe não o atordoa de novo: sente o tranco, mas
 ## não se trava o bando inteiro golpe atrás de golpe (o corte pega vários de uma vez).
 const STUN_GUARD_SECONDS: float = 1.2
@@ -274,7 +271,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
 	if not is_blocked:
-		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
+		global_position += _body.slid(push * CreatureBody.TUNING.push_of(damage))
 
 	vitals.take_damage(damage)
 	BlowContact.met(self, impact, context, hit_point, is_blocked)

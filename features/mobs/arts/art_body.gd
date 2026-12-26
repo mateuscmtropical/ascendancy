@@ -137,7 +137,7 @@ static func settle(body: CreatureBody) -> void:
 	if player != null:
 		player.speed_scale = 1.0
 
-		if player.current_animation != String(CreatureBody.HIT_CLIP):
+		if not CreatureFlinch.is_reacting(player):
 			body._is_busy = false
 
 	if body._leap_tween != null and body._leap_tween.is_valid():

@@ -1,18 +1,11 @@
 extends GutTest
-## BlowFeel: the player's melee blow that lands stops the world for an instant and shakes the
-## camera, once per strike; a swing through the air and a spell give nothing here.
+## BlowFeel: the player's melee blow that lands stops the world for an instant and throws the
+## camera along it, once per strike; a swing through the air and a spell give nothing here.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const SLASH: CombatFeel.Weight = CombatFeel.Weight.SLASH
 const SLASH_ACTION: StringName = &"attack_punch"
-const LIGHT: CombatFeel.Weight = CombatFeel.Weight.LIGHT
-const LIGHT_FEEL: Array[float] = [
-	CombatFeel.STOP_BY_WEIGHT[LIGHT], CombatFeel.SHAKE_BY_WEIGHT[LIGHT]
-]
-const HEAVY_WEAPON_FEEL: Array[float] = [
-	CombatFeel.STOP_BY_WEIGHT[LIGHT] + CombatFeel.HEAVY_WEAPON_STOP,
-	CombatFeel.SHAKE_BY_WEIGHT[LIGHT],
-]
-const LIGHT_SHAKE: float = CombatFeel.SHAKE_BY_WEIGHT[LIGHT]
+const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 ## Inside the reach of the fist and of the short sword.
 const CREATURE_AHEAD: float = 1.0
 
@@ -53,8 +46,8 @@ func after_each() -> void:
 func test_a_sword_cut_through_the_air_feels_nothing() -> void:
 	_strike(true)
 
-	assert_eq(_felt, [], "no stop and no shake for a miss")
-	assert_eq(_camera._shake, 0.0)
+	assert_eq(_felt, [], "no stop and no throw for a miss")
+	assert_false(_camera.impulse.is_running())
 	assert_false(HitStop.is_stopped())
 
 
@@ -64,12 +57,12 @@ func test_a_punch_through_the_air_feels_nothing() -> void:
 	assert_eq(_felt, [])
 
 
-func test_a_sword_cut_that_reaches_a_breakable_piece_stops_and_shakes() -> void:
+func test_a_sword_cut_that_reaches_a_breakable_piece_stops_and_throws_the_camera() -> void:
 	await _put_crate_ahead()
 	_strike(true)
 
-	assert_eq(_felt, [LIGHT_FEEL])
-	assert_almost_eq(_camera._shake, LIGHT_SHAKE, 0.001)
+	assert_eq(_felt, [_feel_of(SLASH)])
+	_assert_thrown(TUNING.throw_slash)
 
 
 func test_a_punch_on_a_breakable_piece_still_feels_nothing() -> void:
@@ -79,7 +72,7 @@ func test_a_punch_on_a_breakable_piece_still_feels_nothing() -> void:
 	assert_eq(_felt, [], "only the blade stopped the world on scenery, and it stays so")
 
 
-func test_the_plunge_lands_with_the_heavier_shake() -> void:
+func test_the_plunge_lands_with_the_heavier_throw() -> void:
 	_hands.set_armed(true)
 	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
 	_fighter.strike_reached.emit(UnarmedFighter.Move.SLASH_PLUNGE)
@@ -90,14 +83,14 @@ func test_the_plunge_lands_with_the_heavier_shake() -> void:
 # Creatures count now.
 
 
-func test_a_one_handed_cut_that_hurts_a_creature_stops_and_shakes() -> void:
+func test_a_one_handed_cut_that_hurts_a_creature_stops_and_throws_the_camera() -> void:
 	var boar: Creature = _spawn_boar(CREATURE_AHEAD)
 
 	_strike(true)
 
 	assert_lt(boar.vitals.share(Vitals.Pool.HEALTH), 1.0, "the cut hurt the boar")
-	assert_eq(_felt, [LIGHT_FEEL])
-	assert_almost_eq(_camera._shake, LIGHT_SHAKE, 0.001)
+	assert_eq(_felt, [_feel_of(SLASH)])
+	_assert_thrown(TUNING.throw_slash)
 
 
 func test_the_stop_gives_the_time_back_by_itself() -> void:
@@ -124,7 +117,7 @@ func test_two_hands_on_the_hilt_stop_the_world_longer() -> void:
 	_fighter.is_two_handed = true
 	_press_and_strike()
 
-	assert_eq(_felt, [HEAVY_WEAPON_FEEL])
+	assert_eq(_felt, [_heavy_weapon_feel()])
 
 
 func test_a_heavy_weapon_stops_the_world_longer() -> void:
@@ -133,16 +126,16 @@ func test_a_heavy_weapon_stops_the_world_longer() -> void:
 	_fighter.weapon.weight = UnarmedFighter.HEAVY_WEAPON_WEIGHT
 	_press_and_strike()
 
-	assert_eq(_felt, [HEAVY_WEAPON_FEEL])
+	assert_eq(_felt, [_heavy_weapon_feel()])
 
 
-func test_a_punch_that_hurts_a_creature_stops_and_shakes() -> void:
+func test_a_punch_that_hurts_a_creature_stops_and_throws_the_camera() -> void:
 	var goblin: Creature = _spawn_boar(CREATURE_AHEAD, 0.0, Creature.Species.GOBLIN)
 
 	_strike(false)
 
 	assert_lt(goblin.vitals.share(Vitals.Pool.HEALTH), 1.0, "the punch hurt the goblin")
-	assert_eq(_felt, [LIGHT_FEEL])
+	assert_eq(_felt, [_feel_of(CombatFeel.Weight.LIGHT)])
 
 
 func test_a_cut_that_falls_short_of_the_creature_feels_nothing() -> void:
@@ -164,8 +157,8 @@ func test_one_cut_through_two_creatures_and_a_crate_is_felt_once() -> void:
 
 	assert_lt(boars[0].vitals.share(Vitals.Pool.HEALTH), 1.0)
 	assert_lt(boars[1].vitals.share(Vitals.Pool.HEALTH), 1.0)
-	assert_eq(_felt, [LIGHT_FEEL], "one stop, one shake")
-	assert_almost_eq(_camera._shake, LIGHT_SHAKE, 0.001, "the shakes did not add up")
+	assert_eq(_felt, [_feel_of(SLASH)], "one stop, one throw")
+	_assert_thrown(TUNING.throw_slash)
 
 
 func test_the_next_strike_is_felt_again() -> void:
@@ -173,7 +166,7 @@ func test_the_next_strike_is_felt_again() -> void:
 	_strike(true)
 	_fighter.strike_reached.emit(_fighter.current_move())
 
-	assert_eq(_felt, [LIGHT_FEEL, LIGHT_FEEL])
+	assert_eq(_felt, [_feel_of(SLASH), _feel_of(SLASH)])
 
 
 func test_a_spell_that_hurts_a_creature_is_not_a_melee_blow() -> void:
@@ -188,8 +181,8 @@ func test_a_spell_that_hurts_a_creature_is_not_a_melee_blow() -> void:
 	assert_eq(_felt, [], "spells keep their own feel (SpellCaster)")
 
 
-func _note_feel(stop_seconds: float, shake: float) -> void:
-	_felt.append([stop_seconds, shake])
+func _note_feel(stop_seconds: float, metres: float) -> void:
+	_felt.append([stop_seconds, metres])
 
 
 ## The attack button, then the instant of the strike right away (the clip is not waited for).
@@ -237,4 +230,16 @@ func _put_crate_ahead() -> void:
 
 
 func _feel_of(weight: CombatFeel.Weight) -> Array[float]:
-	return [CombatFeel.STOP_BY_WEIGHT[weight], CombatFeel.SHAKE_BY_WEIGHT[weight]]
+	return [CombatFeel.STOP_BY_WEIGHT[weight], CombatFeel.throw_of(weight)]
+
+
+func _heavy_weapon_feel() -> Array[float]:
+	var feel: Array[float] = _feel_of(SLASH)
+
+	feel[0] += CombatFeel.HEAVY_WEAPON_STOP
+
+	return feel
+
+
+func _assert_thrown(metres: float) -> void:
+	assert_almost_eq(_camera.impulse.offset().length(), metres, 0.001, "furthest at the contact")

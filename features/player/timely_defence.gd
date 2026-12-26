@@ -99,7 +99,7 @@ func deflects(striker: Node, impact: Impact) -> bool:
 	_counter = COUNTER_SECONDS
 	_raised_for = INF
 	combat.vitals.restore(Vitals.Pool.STAMINA, STAMINA_BACK)
-	combat.camera.shake(PlayerStagger.LIGHT_SHAKE)
+	combat.camera.impulse.strike(impact.direction, PlayerStagger.TUNING.throw_guard, GUARD_STOP)
 	HitStop.stop(get_tree(), GUARD_STOP)
 	StrikeGlint.flash(
 		combat.player.get_parent(), combat.model.to_global(SPARK_AT), StrikeGlint.Kind.CAUGHT

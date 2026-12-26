@@ -54,7 +54,7 @@ func test_the_way_it_is_today_leaves_no_mark() -> void:
 	BlowMark.mode = BlowMark.Mode.COMO_HOJE
 
 	assert_null(BlowMark.of(null, null, self), "the white flash alone, as before")
-	assert_eq(BlowMark.DEFAULT_MODE, BlowMark.Mode.SO_RISCO, "the game leaves the red streak")
+	assert_eq(BlowMark.DEFAULT_MODE, BlowMark.Mode.CLARAO_E_RISCO, "white, then red")
 
 
 func test_a_blow_that_is_not_the_players_body_keeps_the_white_flash() -> void:
@@ -68,7 +68,7 @@ func test_only_the_flash_and_streak_mode_flashes_before_the_mark() -> void:
 	assert_eq(BlowMark.flash_seconds(), 0.0)
 
 	BlowMark.mode = BlowMark.Mode.CLARAO_E_RISCO
-	assert_eq(BlowMark.flash_seconds(), BlowMark.SHORT_FLASH_SECONDS)
+	assert_eq(BlowMark.flash_seconds(), CreatureBody.TUNING.flash_seconds)
 
 
 func test_a_marked_body_shows_the_mark_and_lets_go_of_it() -> void:

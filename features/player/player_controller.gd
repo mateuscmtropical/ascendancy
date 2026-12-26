@@ -93,6 +93,7 @@ var _ground_collision_mask: int
 var _rider: MountRider
 var _hands: WeaponHands = WeaponHands.new()
 var _travel: BlowTravel = BlowTravel.new()
+var _soft_aim: SoftAim = SoftAim.new()
 var _feet: HeroFeet = HeroFeet.new()
 ## Rumo do escudo erguido parado (_guard_facing); zero andando ou sem escudo.
 var _guard_turn: Vector3 = Vector3.ZERO
@@ -233,9 +234,13 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	)
 	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
 	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
+	var foe_way: Vector3 = _soft_aim.way_from(self, _fighter)
 	# Golpeando ou de escudo erguido com a mira travada, o corpo fica de frente para o alvo.
 	if (_fighter.is_attacking() or _fighter.is_blocking()) and not lock_facing.is_zero_approx():
 		facing = lock_facing
+	# Sem trava, o golpe vira de leve para o inimigo que achou à frente (SoftAim).
+	elif not foe_way.is_zero_approx():
+		facing = foe_way
 	# Travado, o corpo rodeia o alvo de frente para ele (as pernas vão no rumo do passo); na
 	# disparada ele corre de frente para onde vai.
 	elif _circles_target(input_vector):
@@ -301,7 +306,11 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_seconds_off_floor = 0.0 if is_on_floor() else _seconds_off_floor + delta
 	# NPCs desviam do jogador prevendo para onde ele vai.
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
-	_turn_model_toward(facing if facing.length_squared() > 0.01 else lock_facing, delta)
+	_turn_model_toward(
+		facing if facing.length_squared() > 0.01 else lock_facing,
+		delta,
+		TURN_SPEED if foe_way.is_zero_approx() else SoftAim.TUNING.aim_turn_speed
+	)
 	_apply_stance(stance)
 	if _fighter.is_plunging():
 		PlungeLegs.hold(self, _model, _fighter)
@@ -402,6 +411,7 @@ func _asked_velocity(input_vector: Vector2) -> Vector3:
 func _on_move_started(_move: UnarmedFighter.Move) -> void:
 	_is_blow_fresh = true
 	_travel.begin(_fighter, _asked_velocity(_read_move_input()), self)
+	_soft_aim.begin(_fighter, self, lock_facing, _asked_velocity(_read_move_input()), _model)
 	_model.stop_upper_body()
 
 	if _fighter.is_plunging():
