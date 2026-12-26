@@ -32,6 +32,21 @@ static func fit(model: Node3D, outfit: Dictionary, trappings: Array[MeshInstance
 	if outfit.has("weapon"):
 		model.set(&"main_weapon", outfit["weapon"])
 
+	if outfit.has("clips"):
+		# A biblioteca do bandido comum é compartilhada. Cada chefe tem a sua.
+		model.set(&"has_own_clips", true)
+
+	if outfit.get("two_handed", false):
+		var bandit: BanditModel = model as BanditModel
+
+		skeleton.add_child(SpearGrip.new())
+		bandit.off_weapon = ""
+		bandit.clip_sources[&"Idle"] = &"melee/Sword_Idle_2H"
+		for gait: StringName in [&"Walk", &"Guard_Walk"]:
+			bandit.clip_sources[gait] = &"melee/Walk_Armed_2H"
+		for gait: StringName in [&"Run", &"Guard_Run"]:
+			bandit.clip_sources[gait] = &"melee/Run_Armed_2H"
+
 	if outfit.has("coat"):
 		_recoat(model, outfit["coat"])
 
@@ -69,7 +84,7 @@ static func _on_ready(
 	model: Node3D, outfit: Dictionary, trappings: Array[MeshInstance3D], worn: Array
 ) -> void:
 	if outfit.has("clips"):
-		_add_clips(model.get_node(^"AnimationPlayer") as AnimationPlayer, outfit["clips"])
+		_add_clips(model.get_node(^"AnimationPlayer") as AnimationPlayer, outfit)
 
 	_tip_weapon(model, trappings)
 
@@ -77,10 +92,17 @@ static func _on_ready(
 		_turn_to_stone(model, trappings, worn)
 
 
-static func _add_clips(player: AnimationPlayer, clips: Dictionary) -> void:
+static func _add_clips(player: AnimationPlayer, outfit: Dictionary) -> void:
+	var clips: Dictionary = outfit["clips"]
+	var moves: Dictionary = outfit.get("moves", {})
+	var motion: StrikeSequence = outfit.get("motion")
 	var library: AnimationLibrary = player.get_animation_library(&"")
 
 	for move: StringName in clips:
+		if motion != null and moves.has(move) and moves[move]["strikes"][0].y > 0.0:
+			library.add_animation(move, motion.build(moves[move], clips[move], LIBRARIES))
+			continue
+
 		for index in clips[move].size():
 			library.add_animation(clip_name(move, index), _clip(clips[move][index]))
 
@@ -104,6 +126,13 @@ static func _tip_weapon(model: Node3D, trappings: Array[MeshInstance3D]) -> void
 			piece.get_parent().remove_child(piece)
 			tip.add_child(piece)
 			piece.transform = Transform3D.IDENTITY
+
+			if piece.name == &"weapon__trident":
+				var tine := Node3D.new()
+
+				tine.name = &"trident_tip"
+				tine.position.y = SpearGrip.TIP - tip.position.y
+				tip.add_child(tine)
 
 
 static func _is_weapon_piece(piece: MeshInstance3D) -> bool:

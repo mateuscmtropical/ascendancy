@@ -102,15 +102,15 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 ## BossOutfit: golpe -> [clipe, segundo do acerto] por acerto.
 const CLIPS: Dictionary[StringName, Array] = {
 	&"stone_sweep":
-	[["melee/Great_Horizontal", 10.0 / 30.0], ["melee/Great_Diagonal", 12.0 / 30.0]],
+	[["melee/Great_Diagonal", 12.0 / 30.0], ["melee/Great_Horizontal", 10.0 / 30.0]],
 	&"spear_rush": [["melee/Great_Thrust_Long", 12.0 / 30.0]],
-	&"tide_stomp": [["melee/Great_Smash", 17.0 / 30.0]],
-	&"riptide": [["melee/Great_Heavy", 31.0 / 30.0]],
-	&"flood": [["melee/Great_Smash", 17.0 / 30.0], ["melee/Great_Smash", 17.0 / 30.0]],
+	&"tide_stomp": [["melee/Great_Chop_High", 14.0 / 30.0]],
+	&"riptide": [["melee/Heavy_Sweep_2H", 10.0 / 30.0]],
+	&"flood": [["melee/Great_Diagonal", 12.0 / 30.0], ["melee/Heavy_Chop_High_2H", 14.0 / 30.0]],
 	&"stone_stab": [["melee/Great_Stab", 7.5 / 30.0], ["melee/Great_Thrust", 10.5 / 30.0]],
 	&"haft_turn": [["melee/Great_Smash_Side", 10.0 / 30.0]],
 	&"rolling_reap": [["melee/Great_Roll_Slash", 10.0 / 30.0]],
 	&"Rise": [["melee/Jump_Land_Heavy_2H", 1.2]],
-	&"Vow": [["melee/Heavy_Charged_2H", 1.0]],
+	&"Vow": [["melee/Great_Chop_High", 14.0 / 30.0]],
 	&"Broken": [["melee/Hit_2H", 0.4]],
 }
