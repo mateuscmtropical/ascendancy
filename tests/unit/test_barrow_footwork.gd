@@ -159,6 +159,67 @@ func test_footsteps_do_not_shake_camera_while_aboard_but_do_beside_her() -> void
 	)
 
 
+func test_barrow_foliage_uses_fixed_local_seed_without_affecting_world_meshes() -> void:
+	var greens: BarrowGreens = _barrow.body.hull.get_node("Greens") as BarrowGreens
+	var pinned_tree_leaves: int = 0
+	var pinned_greens_leaves: int = 0
+
+	for part: MeshInstance3D in _barrow.body.hull.find_children("*", "MeshInstance3D", true, false):
+		if part.mesh == null:
+			continue
+
+		for surface in part.mesh.get_surface_count():
+			var mat: ShaderMaterial = part.mesh.surface_get_material(surface) as ShaderMaterial
+
+			if WildsFoliage.is_foliage_material(mat):
+				assert_true(
+					bool(mat.get_shader_parameter(&"use_fixed_seed")),
+					"Barrow tree leaf surface uses fixed seed"
+				)
+				assert_eq(
+					mat.get_shader_parameter(&"fixed_seed_xz"),
+					Vector2(BarrowFair.TREE_AT.x, BarrowFair.TREE_AT.z),
+					"Barrow tree leaf surface seeded by local tree position"
+				)
+				pinned_tree_leaves += 1
+
+	for group: MultiMeshInstance3D in greens.find_children("*", "MultiMeshInstance3D", false, false):
+		var mm: MultiMesh = group.multimesh
+
+		assert_true(mm.use_custom_data, "BarrowGreens MultiMesh carries per-instance local seed")
+
+		if mm.instance_count > 0:
+			var first_pos: Vector3 = mm.get_instance_transform(0).origin
+			var custom: Color = mm.get_instance_custom_data(0)
+
+			assert_almost_eq(custom.r, first_pos.x, 0.001, "custom.r matches local x")
+			assert_almost_eq(custom.g, first_pos.z, 0.001, "custom.g matches local z")
+
+		for surface in mm.mesh.get_surface_count():
+			var mat: ShaderMaterial = mm.mesh.surface_get_material(surface) as ShaderMaterial
+
+			if WildsFoliage.is_foliage_material(mat):
+				assert_true(
+					bool(mat.get_shader_parameter(&"use_fixed_seed")),
+					"BarrowGreens foliage surface uses fixed seed"
+				)
+				pinned_greens_leaves += 1
+
+	for world_mesh: Mesh in WildsChunkContent.meshes_of(BarrowFair.TREE):
+		for surface in world_mesh.get_surface_count():
+			var mat: ShaderMaterial = world_mesh.surface_get_material(surface) as ShaderMaterial
+
+			if WildsFoliage.is_foliage_material(mat):
+				assert_ne(
+					mat.get_shader_parameter(&"use_fixed_seed"),
+					true,
+					"shared world tree mesh keeps world-space seed"
+				)
+
+	assert_gt(pinned_tree_leaves, 0, "checked Barrow tree leaves")
+	assert_gt(pinned_greens_leaves, 0, "checked BarrowGreens leaves")
+
+
 func _place_on_hull(local_spot: Vector3) -> void:
 	_player.global_position = _barrow.body.hull.global_transform * local_spot
 	_player.velocity = Vector3.ZERO

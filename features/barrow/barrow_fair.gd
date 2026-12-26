@@ -210,7 +210,7 @@ static func tree() -> Node3D:
 	for mesh: Mesh in WildsChunkContent.meshes_of(TREE):
 		var part: MeshInstance3D = MeshInstance3D.new()
 
-		part.mesh = mesh
+		part.mesh = WildsFoliage.pin_mesh_seed(mesh, Vector2(TREE_AT.x, TREE_AT.z))
 		part.scale = TREE_SIZE
 		found.add_child(part)
 

@@ -45,6 +45,10 @@ uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
 uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
 // 1 nas espécies que ficam amarelas nos bosques de outono.
 uniform float autumn_share : hint_range(0.0, 1.0) = 0.0;
+// Semente fixa (ex.: plantas na Old Barrow): usa a posição local/customizada em vez do mundo
+// para a cor e a fase do vento não piscarem enquanto o bicho anda.
+uniform bool use_fixed_seed = false;
+uniform vec2 fixed_seed_xz = vec2(0.0);
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.75;
 // Vento (mesma direção de art/shaders/grass_blades.gdshader).
 uniform vec2 wind_direction = vec2(0.8, 0.6);
@@ -74,12 +78,13 @@ void vertex() {
 	vec3 from_center = VERTEX - canopy_center;
 	vec3 dome_normal = normalize(from_center + vec3(0.0, 0.001, 0.0));
 	vec3 root_world = placed[3].xyz;
+	vec2 seed_xz = use_fixed_seed ? (fixed_seed_xz + INSTANCE_CUSTOM.xy) : root_world.xz;
 	vec3 vertex_world = (placed * vec4(VERTEX, 1.0)).xyz;
 	vec2 wind_axis = normalize(wind_direction);
 #ifdef SOOTY
 	soot_position = VERTEX;
 #endif
-	float tree_hash = hash_2d(root_world.xz * 0.173);
+	float tree_hash = hash_2d(seed_xz * 0.173);
 	float gust_phase = dot(vertex_world.xz, wind_axis) * 0.38 - TIME * wind_speed + tree_hash * TAU;
 	float flutter_phase = dot(vertex_world.xz, vec2(-wind_axis.y, wind_axis.x)) * 0.85
 		+ TIME * wind_speed * 1.45 + vertex_world.y * 0.6;
@@ -112,7 +117,7 @@ void vertex() {
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
 	tree_variation = tree_hash;
 	under_cloud = cloud_shade(root_world.xz);
-	autumn = autumn_share > 0.0 ? autumn_of(root_world.xz, length(MODEL_MATRIX[1]) / length(MODEL_MATRIX[0])) : vec4(0.0);
+	autumn = autumn_share > 0.0 ? autumn_of(seed_xz, length(MODEL_MATRIX[1]) / length(MODEL_MATRIX[0])) : vec4(0.0);
 
 #ifdef DISTANCE_FADE
 	distance_fade = fade_left(CAMERA_POSITION_WORLD, root_world);

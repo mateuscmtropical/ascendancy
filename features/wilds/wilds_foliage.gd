@@ -39,6 +39,8 @@ const LEAF_PARAMETERS: Array[StringName] = [
 	&"translucency_strength",
 	&"wind_strength",
 	&"autumn_share",
+	&"use_fixed_seed",
+	&"fixed_seed_xz",
 	&"fade_start",
 	&"fade_end",
 ]
@@ -133,6 +135,37 @@ static func with_shader(leaves: ShaderMaterial, shader: Shader) -> ShaderMateria
 
 	for parameter in LEAF_PARAMETERS:
 		copy.set_shader_parameter(parameter, leaves.get_shader_parameter(parameter))
+
+	return copy
+
+
+## Duplica apenas se houver superfície de folha e fixa a semente de cor/vento (plantas em cima de
+## corpos que andam, como a Old Barrow, não podem sortear a cor pela posição no mundo).
+static func pin_mesh_seed(mesh: Mesh, fixed_seed_xz: Vector2 = Vector2.ZERO) -> Mesh:
+	var has_foliage: bool = false
+	var copy: Mesh
+
+	for surface in mesh.get_surface_count():
+		if is_foliage_material(mesh.surface_get_material(surface)):
+			has_foliage = true
+			break
+
+	if not has_foliage:
+		return mesh
+
+	copy = mesh.duplicate() as Mesh
+
+	for surface in copy.get_surface_count():
+		var leaves: ShaderMaterial = copy.surface_get_material(surface) as ShaderMaterial
+
+		if leaves == null or not is_foliage_material(leaves):
+			continue
+
+		var pinned: ShaderMaterial = with_shader(leaves, leaves.shader)
+
+		pinned.set_shader_parameter(&"use_fixed_seed", true)
+		pinned.set_shader_parameter(&"fixed_seed_xz", fixed_seed_xz)
+		copy.surface_set_material(surface, pinned)
 
 	return copy
 
