@@ -96,6 +96,42 @@ func test_stopping_from_a_run_near_the_bell_does_not_stretch_legs() -> void:
 	assert_eq(settled_steps, 0, "no stepping once stopped near the bell")
 
 
+func test_day_night_clock_drives_barrow_without_physics_jitter() -> void:
+	var sky: DayNightCycle = DayNightCycle.new()
+	var prev_hull: Vector3
+	var prev_local: Vector3
+	var max_local_jitter: float = 0.0
+	var min_step: float = INF
+	var max_step: float = 0.0
+
+	sky.cycle_minutes = DAY_SECONDS / 60.0
+	sky.start_time_of_day = 0.0
+	sky.game_seconds = WALK_START
+	add_child_autofree(sky)
+	_barrow.clock = func() -> float: return sky.game_seconds
+	_barrow.settle()
+	await wait_physics_frames(2)
+	_place_on_hull(Vector3(1.8, 17.15, 1.5))
+	await wait_physics_frames(30)
+	prev_hull = _barrow.body.hull.global_position
+	prev_local = _on_hull(_player.global_position)
+
+	for _tick in 90:
+		await get_tree().physics_frame
+		var cur_hull: Vector3 = _barrow.body.hull.global_position
+		var cur_local: Vector3 = _on_hull(_player.global_position)
+		var step_dist: float = cur_hull.distance_to(prev_hull)
+
+		min_step = minf(min_step, step_dist)
+		max_step = maxf(max_step, step_dist)
+		max_local_jitter = maxf(max_local_jitter, cur_local.distance_to(prev_local))
+		prev_hull = cur_hull
+		prev_local = cur_local
+
+	assert_lt(max_step - min_step, 0.015, "hull advances smoothly every physics tick")
+	assert_lt(max_local_jitter, 0.01, "player does not jitter relative to moving Barrow hull")
+
+
 func _place_on_hull(local_spot: Vector3) -> void:
 	_player.global_position = _barrow.body.hull.global_transform * local_spot
 	_player.velocity = Vector3.ZERO

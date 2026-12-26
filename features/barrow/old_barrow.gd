@@ -64,6 +64,7 @@ var _is_shown: bool = true
 
 func _init(trails: WildsTrails, day_seconds: float) -> void:
 	name = "OldBarrow"
+	process_physics_priority = -10
 	road = BarrowRoad.new(trails.points_of(ROAD_NAME), trails.halts)
 	timetable = BarrowTimetable.new(road.length, road.halts, day_seconds)
 	body.stride = BarrowGait.stride_for(road.length)

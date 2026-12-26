@@ -122,6 +122,7 @@ var _last_meteor_slot: int = -1
 func _ready() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 
+	process_physics_priority = -20
 	_meteor_heads.resize(METEOR_SLOTS)
 	_meteor_tails.resize(METEOR_SLOTS)
 	_interior_probes.assign(get_tree().get_nodes_in_group(INTERIOR_AMBIENCE_GROUP))
@@ -140,8 +141,11 @@ func _ready() -> void:
 	apply_sky()
 
 
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	game_seconds += delta * time_scale
+
+
+func _process(_delta: float) -> void:
 	apply_sky()
 
 
