@@ -54,7 +54,14 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	fighter.advance(delta, true)
-	if _seconds_left > 0.0 and not HitFreeze.is_held(player):
+
+	if _seconds_left <= 0.0 or HitFreeze.is_held(player):
+		return
+
+	# The slide of a held blow gives way to the answer: waiting for its end the press expired.
+	if _is_guard_slide and fighter.has_attack_waiting():
+		_release()
+	else:
 		_slide(delta)
 
 

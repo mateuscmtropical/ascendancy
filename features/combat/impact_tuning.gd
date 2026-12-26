@@ -46,13 +46,13 @@ extends Resource
 ## With nobody locked, a blow turns the hero to the nearest enemy inside this cone (the whole of
 ## it) around where he goes or looks. Owner: about 60 degrees.
 @export_range(0.0, 180.0, 1.0, "suffix:deg") var aim_cone_degrees: float = 60.0
-@export_range(0.5, 6.0, 0.1, "suffix:m") var aim_range: float = 3.2
+@export_range(0.5, 6.0, 0.1, "suffix:m") var aim_range: float = 2.2
 ## How fast he turns to it (per second, the share of what is left).
 @export_range(1.0, 40.0, 0.5) var aim_turn_speed: float = 14.0
 ## The lunge stops with the enemy this far (m), goes at most this far and at least this much when
 ## the enemy is locked; with nobody in the cone it is this small step.
-@export_range(0.5, 3.0, 0.05, "suffix:m") var lunge_stand_off: float = 1.25
-@export_range(0.0, 2.5, 0.05, "suffix:m") var lunge_most: float = 0.9
+@export_range(0.5, 3.0, 0.05, "suffix:m") var lunge_stand_off: float = 1.6
+@export_range(0.0, 2.5, 0.05, "suffix:m") var lunge_most: float = 0.6
 @export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_locked_least: float = 0.3
 @export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_alone: float = 0.1
 ## The lunge happens in the last of these seconds before the strike.

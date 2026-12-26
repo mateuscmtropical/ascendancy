@@ -1,5 +1,9 @@
 class_name CombatFeel
 extends RefCounted
+## What a blow that lands gives back by how much it meant: sparks and sound here, the stop of the two
+## bodies in HitFreeze, the camera in ImpactTuning. Drawing and sound only: damage and the clock of
+## the blows stay where they were. The numbers of the sparks and the sound are Claude's.
+
 ## What a blow meant: a fist, a foot or a quick stab, a cut of the combo, the last cut of it (or the
 ## answer to a timely defence), a held (or falling) blow, a death.
 enum Weight { LIGHT, SLASH, FINISHER, HEAVY, KILL }
