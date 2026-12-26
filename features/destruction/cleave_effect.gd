@@ -106,6 +106,9 @@ func _physics_process(delta: float) -> void:
 	var next: Vector3
 	var up: Vector3
 
+	if not is_instance_valid(homing_target) or not homing_target.is_inside_tree():
+		homing_target = null
+
 	_direction = FireballPath.curved_toward(
 		_slash.global_position, _direction, homing_target, delta, rate
 	)
@@ -196,7 +199,7 @@ func play(impact: Impact) -> void:
 	tween.tween_method(_set_parameter.bind(_flash, &"strength"), 1.0, 0.0, FLASH_SECONDS)
 	tween.tween_property(_light, "light_energy", 0.0, FLASH_SECONDS * 2.0)
 
-	if homing_target != null and is_instance_valid(homing_target):
+	if is_instance_valid(homing_target) and homing_target.is_inside_tree():
 		_direction = direction
 		_up = up
 		_length = length

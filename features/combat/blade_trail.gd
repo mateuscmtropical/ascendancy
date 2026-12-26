@@ -74,7 +74,14 @@ func _exit_tree() -> void:
 func _catch_up() -> void:
 	var last: int = _tips.size() - 1
 
-	if not _is_cutting or last < 0 or not is_instance_valid(_base) or not is_instance_valid(_tip):
+	if (
+		not _is_cutting
+		or last < 0
+		or not is_instance_valid(_base)
+		or not is_instance_valid(_tip)
+		or not _base.is_inside_tree()
+		or not _tip.is_inside_tree()
+	):
 		return
 
 	_bases[last] = _base.global_position.lerp(_tip.global_position, inner_share)
@@ -124,10 +131,20 @@ func _process(delta: float) -> void:
 	global_transform = Transform3D.IDENTITY
 	_age_samples(delta)
 
-	if _is_cutting and _base != null:
-		_bases.append(_base.global_position.lerp(_tip.global_position, inner_share))
-		_tips.append(_tip.global_position)
-		_ages.append(0.0)
+	if _is_cutting:
+		if (
+			is_instance_valid(_base)
+			and is_instance_valid(_tip)
+			and _base.is_inside_tree()
+			and _tip.is_inside_tree()
+		):
+			_bases.append(_base.global_position.lerp(_tip.global_position, inner_share))
+			_tips.append(_tip.global_position)
+			_ages.append(0.0)
+		else:
+			_base = null
+			_tip = null
+			_is_cutting = false
 
 	_drop_old_samples()
 	_draw_strip()
