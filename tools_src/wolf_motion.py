@@ -129,25 +129,38 @@ class Rig:
             turn("hips", (6 if run else 1.7)*flex)
             if run:
                 turn("spine", -10*flex)
-            if not run:
-                turn("neck", -2+2*bounce+3*flex)
+            # Counter the back's flex with the neck. The muzzle leads as the forepaws reach.
+            if run:
+                turn("neck", 9+4*flex-3*bounce, 2*sin(tau*cycle))
+                turn("tail_tip", 9*sin(tau*(cycle-.23)), -6*flex)
+            else:
+                turn("neck", 2+2*bounce-1.7*flex, 3*flex)
+                turn("head", -2-2*bounce, -2*flex, -2*flex)
+                turn("tail_tip", 4*sin(tau*(cycle-.17)), 6*sin(tau*(cycle-.3)))
             turn("tail",(23 if run else 0)+(5 if run else 3)*sin(tau*cycle),8*sin(tau*(cycle-.12)))
             for i,landing in enumerate(touch):
                 frame = (cycle*duration-landing)%duration
                 # Linear during stance. Cubic recovery starts and ends at ground velocity.
                 f = max(0,(frame-support)/(duration-support))
                 along = speed*(support/2-frame+duration*smooth(f))/30
+                # Flex on the way up, extend the toes before contact. Neither correction
+                # displaces a planted foot, including the wrap to frame zero.
                 lift = sin(f*tau/2)**1.35
-                feet[i] = (along,clearance*lift, (52 if i%2 else 29)*lift*(1-f))
+                reach = (0.027 if run else .012)*lift*sin(tau*(f-.5))
+                curl = (34 if i%2 else 21)*pulse(f,0,.32,.72)-9*pulse(f,.62,.81,1)
+                feet[i] = (along+reach,clearance*lift*(1.12-.24*f),curl)
         elif clip=="Idle":
-            # After three breathing cycles a standing wolf raises its muzzle to call.
+            # Watch, scent the air twice, then raise the muzzle for a call.
             breath, scan = sin(tau*t/2),sin(tau*t/4)
             call = smooth((t-12)/.69)*smooth((14.6-t)/.66)
             if t>=12:
                 breath = scan = 0
-            turn("neck",3*breath-31*call,6*scan)
-            turn("head",-2*breath-29*call,11*scan,3*scan)
-            turn("jaw",1+breath+call*(21+3*sin(tau*t*4)))
+            look = pulse(t,1.7,2.18,3.6)-pulse(t,6.1,6.44,8.65)
+            scent = pulse(t,4.4,4.65,5.08)+pulse(t,4.87,5.14,5.58)
+            listen = pulse(t,8.9,9.5,11.4)
+            turn("neck",2.3*breath-31*call-7*scent+8*listen,5*scan+11*look)
+            turn("head",-1.6*breath-29*call-5*scent-3*listen,7*scan+16*look,7*look-10*listen)
+            turn("jaw",(2+1.6*breath)*(1-call)+call*(22+3*sin(tau*t*4)))
             for i,b in enumerate(("tail","tail_tip","tail_end")):
                 phase = min(t,12)
                 turn(b,3*sin(tau*phase/2-i*.4)+6*call,9*sin(tau*phase/4-i*.52))
@@ -161,14 +174,16 @@ class Rig:
             turn("tail",9*call)
             turn("tail_tip",4*call,10*call)
         elif clip=="Attack":
-            coil = pulse(t,0,.24,.4)
-            snap = pulse(t,.25,.407,.83)
+            coil = pulse(t,0,.245,.388)
+            snap = pulse(t,.255,.4,.815)
             shake = pulse(t,.4,.49,.59)-pulse(t,.52,.62,.8)
-            move(-.113*coil-.048*snap,-.086*coil+.145*snap)
-            turn("neck",18*coil+18*snap,16*shake)
-            turn("head",-13*coil-8*snap,10*shake,18*shake)
-            turn("jaw",34*pulse(t,.09,.303,.4)+5*pulse(t,.57,.7,.87))
-            turn("tail",20*snap-7*coil)
+            brace = pulse(t,.37,.475,.65)
+            move(-.132*coil-.044*snap-.039*brace,-.093*coil+.148*snap)
+            turn("spine", 5*coil-6*snap+4*brace)
+            turn("neck",12*coil+18*snap+6*brace,12*coil+16*shake)
+            turn("head",-18*coil-7*snap,10*shake-6*coil,18*shake-13*coil)
+            turn("jaw",39*pulse(t,.113,.317,.399)+5*pulse(t,.57,.7,.87))
+            turn("tail",26*snap-5*coil, -19*coil+12*shake)
             turn("tail_end",23*pulse(t,.35,.56,.88),-12*shake)
             for i in (1,3):
                 # Lead with the left paw. Hold each pad fixed between landing and push-off.
@@ -179,8 +194,11 @@ class Rig:
         elif clip=="Hit":
             recoil = pulse(t,0,.086,.36)
             settle = pulse(t,.08,.19,.4)
-            move(-.046*settle-.014*recoil,-.079*recoil)
-            turn("neck",-22*recoil+9*settle,-21*recoil)
+            move(-.066*settle-.023*recoil,-.09*recoil)
+            turn("spine", -7*recoil+5*settle)
+            turn("tail_tip", -10*settle, -21*pulse(t,.11,.25,.4))
+            feet[3] = (-.082*settle,.062*pulse(t,.035,.13,.24)+.033*pulse(t,.23,.3,.4),0)
+            turn("neck",-17*recoil+12*settle,-24*recoil+6*settle)
             turn("head",-13*recoil,7*settle,19*recoil)
             turn("jaw",19*recoil)
             turn("tail",16*settle)
@@ -190,16 +208,28 @@ class Rig:
             roll = smooth((t-impact*.47)/(.53*impact))
             shock = pulse(t,0,.12,.32)
             settle = pulse(t,impact,impact+.08,impact+.31)
-            move(-.21*drop-.133*roll+.016*settle,-.07*shock)
-            turn("neck",-18*shock+24*drop)
+            move(-.087*drop,-.07*shock)
+            # Forequarters buckle first on C. On B the hind legs fold first.
+            buckle = pulse(t,.07,impact*.52,impact)
+            turn("spine", {"Death":6,"Death_B":-11,"Death_C":14}[clip]*buckle)
+            turn("neck",-18*shock+24*drop+8*settle)
             turn("head",11*drop,-direction*6*roll,12*settle)
             turn("jaw",18*shock+6*drop)
-            turn("tail",12*drop,8*direction*roll)
-            turn("tail_tip",10*settle)
-            feet = [((.13 if i%2 else -.06)*drop,.03*drop,12*drop) for i in range(4)]
+            turn("tail",14*drop, direction*(8*roll-17*buckle))
+            turn("tail_tip",10*settle+8*buckle)
+            turn("tail_end", -16*pulse(t,impact,impact+.19,impact+.47))
+            feet = []
+            for i in range(4):
+                top = (i<2)==(direction>0)
+                fall = smooth((t-impact*(.32 if top else .22))/(.67*impact))
+                extension = (.22 if i%2 else -.16) if top else (.095 if i%2 else -.022)
+                feet.append((extension*fall,(.095 if top else .025)*fall,(30 if top else 8)*fall))
         if clip!="Idle":
             for i, contact in enumerate(feet):
                 self.solve(pose,i,*contact,braced=clip=="Attack" and i%2==0)
         if clip.startswith("Death"):
+            # Once the body rolls, lowering the pelvis moves the whole skeleton.
+            # Solving for ground height again would fold the legs into the rib cage.
+            pose["hips"][0][1] += -.248*roll+.015*settle
             turn("hips",0,0,direction*(90*roll-4*settle))
         return {b:(loc,quat(*rot)) for b,(loc,rot) in pose.items()}

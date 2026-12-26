@@ -163,6 +163,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				"out",
 				{
 					"jaw": Vector3(16, 0, 0),
+					"tail": Vector3(4, -18, 0),
 					"chest": Vector3(-8, 8, 0),
 					"neck": Vector3(-20, 18, 0),
 					"head": Vector3(-8, 8, 16),
@@ -192,7 +193,18 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"forefoot.R": Vector3(-0.03, 0, 0.2),
 				}
 			],
-			[0.92, "out", {"neck": Vector3(20, -28, 0), "head": Vector3(12, -12, -26)}],
+			# O peito amortece o primeiro bote. A cauda ainda vem do lado oposto.
+			[
+				0.86,
+				"out",
+				{
+					"hips_at": Vector3(0, -0.115, 0.18),
+					"neck": Vector3(18, -22, 0),
+					"head": Vector3(7, -8, -25),
+					"tail": Vector3(19, 18, 0),
+				}
+			],
+			[0.97, "ease", {"neck": Vector3(17, -26, 0), "head": Vector3(8, -9, -21)}],
 			[
 				1.2,
 				"ease",
@@ -200,6 +212,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"jaw": Vector3(32, 0, 0),
 					"forefoot.L": Vector3(0.04, 0.09, 0.08),
 					"tail_tip": Vector3(13, -18, 0),
+					"tail": Vector3(6, 14, 0),
 					"chest": Vector3(-4, -10, 0),
 					"neck": Vector3(-20, -24, 0),
 					"head": Vector3(-6, -8, -16),
@@ -224,6 +237,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				{
 					"neck": Vector3(16, 28, 0),
 					"head": Vector3(3, 10, 22),
+					"tail": Vector3(17, -19, 0),
+					"hips_at": Vector3(0, -0.13, 0.24),
 					"tail_end": Vector3(14, 16, 0)
 				}
 			],
@@ -260,6 +275,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"chest": Vector3(-4, 14, 0),
 					"neck": Vector3(6, -8, 0),
 					"hips_at": Vector3(0, -0.06, -0.08),
+					"tail": Vector3(9, -22, 0),
 					"forefoot.R": Vector3(-0.2, 0.52, 0.06),
 					"@forefoot.R": Vector3(-46, 0, 0),
 				}
@@ -282,6 +298,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				"out",
 				{
 					"chest": Vector3(6, -24, 0),
+					"tail": Vector3(15, 21, 0),
 					"forefoot.R": Vector3(0.12, 0, 0.26),
 					"@forefoot.R": Vector3(0, 10, 0),
 				}
@@ -291,6 +308,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				"ease",
 				{
 					"tail_tip": Vector3(12, 26, 0),
+					"tail": Vector3(5, 12, 0),
 					"hips": Vector3(-16, -12, 0),
 					"chest": Vector3(-4, -14, 0),
 					"neck": Vector3(6, 8, 0),

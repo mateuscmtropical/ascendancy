@@ -3,8 +3,8 @@
 The raw model has the shield's rim welded under the chin, and `rigid` in build_goblin.py took a disc a little wider
 than the shield: the lower jaw followed the left forearm, and in every blow that moved the shield the face stretched
 with it (the owner saw it on the goblin king, 2026-12-25). Here the jaw goes back to the head, the triangles between
-the two are cut and both holes are closed. The clips, the skeleton and the textures stay as they are. Run once; on a
-goblin already parted it changes nothing.
+the two are cut and both holes are closed. The clips, the skeleton and the textures stay as they are. The last pass clears residual arm weights on the cheeks and ears.
+Run again after exporting the goblin.
 
     python3 tools_src/part_goblin_chin.py
 """
@@ -96,6 +96,34 @@ def holes_in(triangles: np.ndarray, welded: np.ndarray, near: np.ndarray) -> lis
     return loops
 
 
+def bind_face(mesh: dict, head: int, forearm: int) -> bool:
+    """Keep the cheeks and ears on the skull, blending into the nape behind the jaw.
+
+    Plane in the rest mesh (metres). The shield overlaps the chin in projection,
+    so leave its rigid vertices alone. Keep the existing joint slots and UV seams.
+    """
+    points, bones, weights = mesh["POSITION"], mesh["JOINTS_0"], mesh["WEIGHTS_0"]
+    depth = points[:, 1] + 0.6 * points[:, 2]
+    blend = np.clip((depth - 0.99) / 0.075, 0.0, 1.0)
+    target = blend * blend * (3.0 - 2.0 * blend)
+    current = np.where(bones == head, weights, 0.0).sum(axis=1)
+    shield = np.any((bones == forearm) & (weights > 0.5), axis=1)
+    selected = (points[:, 1] > CHIN_HEIGHT) & ~shield & (target > current + 1e-6)
+    rows = np.flatnonzero(selected)
+    if not len(rows):
+        return False
+
+    # The collar may have no head influence yet. Replace only its weakest slot.
+    slots = np.where((bones == head).any(1), (bones == head).argmax(1), weights.argmin(1))
+    columns = slots[rows]
+    bones[rows, columns] = head
+    weights[rows, columns] = 0.0
+    weights[rows] *= ((1.0 - target[rows]) / weights[rows].sum(1))[:, None]
+    weights[rows, columns] = target[rows]
+    print("bound face", len(rows))
+    return True
+
+
 def main() -> None:
     document, binary = read(GOBLIN)
     primitive = document["meshes"][0]["primitives"][0]
@@ -111,7 +139,8 @@ def main() -> None:
     chin = (main_bone == forearm) & (points[:, 1] > CHIN_HEIGHT) & (radius > SHIELD_RADIUS)
 
     if not chin.any():
-        print("the chin is already the head's")
+        if bind_face(mesh, head, forearm):
+            write(document, binary, slots, mesh)
         return
 
     mesh["JOINTS_0"][chin], mesh["WEIGHTS_0"][chin] = [head, 0, 0, 0], [1.0, 0.0, 0.0, 0.0]
@@ -166,6 +195,7 @@ def main() -> None:
         print("closed", joints[own], len(loop), middle_point.round(3))
 
     mesh["indices"] = np.vstack([kept, patches]).reshape(-1, 1).astype(mesh["indices"].dtype)
+    bind_face(mesh, head, forearm)
     write(document, binary, slots, mesh)
 
 

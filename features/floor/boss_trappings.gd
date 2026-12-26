@@ -90,7 +90,7 @@ static func bone_of(piece: Node) -> String:
 
 
 static func _hang(piece: MeshInstance3D, skeleton: Skeleton3D, inside: Transform3D) -> void:
-	var attachment: BoneAttachment3D = BoneAttachment3D.new()
+	var attachment: BoneAttachment3D
 	var bone: String = bone_of(piece)
 	var rest: Transform3D
 
@@ -103,6 +103,7 @@ static func _hang(piece: MeshInstance3D, skeleton: Skeleton3D, inside: Transform
 
 	rest = inside * skeleton.get_bone_global_rest(skeleton.find_bone(bone))
 
+	attachment = BoneAttachment3D.new()
 	attachment.bone_name = bone
 	skeleton.add_child(attachment)
 	piece.owner = null

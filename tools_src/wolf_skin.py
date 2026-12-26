@@ -22,7 +22,7 @@ class Skin:
         self.data = bytearray()
         self.doc = dict(asset=dict(version="2.0"), bufferViews=[], accessors=[], animations=[])
 
-    def loft(self, sections, sides=10, vertical=False, pointed=False):
+    def loft(self, sections, sides=10, vertical=False, pointed=False, buried=False):
         """Each section is (x,y,z,width,depth,binding,colour). Run toward +Z or down.
         Colours may depend on the section angle. A pair of bones shares a seam.
         """
@@ -48,7 +48,8 @@ class Skin:
                     self.faces.extend([[p-sides, q-sides, p], [q-sides, q, p]])
         last = len(self.points)-sides
         for i in range(1, sides-1):
-            self.faces.append([first, first+i+1, first+i])
+            if not buried:  # Hair roots inside the skin need no cap.
+                self.faces.append([first, first+i+1, first+i])
             if not pointed:
                 self.faces.append([last, last+i, last+i+1])
 
@@ -73,9 +74,13 @@ class Skin:
         rng = np.random.default_rng(12)
         hair = sum(np.array(Image.fromarray(rng.normal(size=(n, 256)).astype("f")).resize(
             (256, 256), Image.Resampling.BICUBIC)) for n in (9, 24, 60))
+        # Bend the grain into locks, alternating bands of softer undercoat and guard hair.
+        y, x = np.indices(hair.shape)
+        offset = np.rint(3*np.sin(y*.055+x*.09)+1.5*np.sin(y*.12-x*.07)).astype(int)
+        hair = hair[y, (x+offset) % 256]
         dy, dx = np.gradient(hair)
-        maps = [np.repeat((233+hair*9)[:, :, None], 3, axis=2),
-                np.stack([128-14*dx, 128-14*dy, 253+0*dx], axis=2),
+        maps = [np.repeat((232+hair*10)[:, :, None], 3, axis=2),
+                np.stack([128-10*dx, 128-10*dy, 253+0*dx], axis=2),
                 np.stack([255+0*dx, 202+hair*9, 0*dx], axis=2)]
         self.doc.update(images=[], textures=[])
         for i, pixels in enumerate(maps):

@@ -65,8 +65,15 @@ const BOOK_BY_ROLE: Dictionary[String, Dictionary] = {
 	ArmorTactics.MAGE: ArmorArts.MAGE,
 }
 
+static var _wolf_book: Dictionary = (
+	preload("res://features/mobs/arts/wolf_rhythm.tres").repertoire(BeastArts.WOLF)
+)
+
 
 static func of(creature: Creature) -> Dictionary:
+	if creature.species == Creature.Species.WOLF:
+		return _wolf_book
+
 	if creature.species == Creature.Species.LIVING_ARMOR and creature.tactics != null:
 		return BOOK_BY_ROLE.get(creature.tactics.role, ArmorArts.WARRIOR)
 
@@ -78,4 +85,7 @@ static func of(creature: Creature) -> Dictionary:
 
 ## Todos os repertórios (testes e o assador de clipes).
 static func all() -> Array:
-	return BOOK_BY_SPECIES.values() + BOOK_BY_ROLE.values() + [GoblinArts.ARCHER]
+	var books: Dictionary = BOOK_BY_SPECIES.duplicate()
+	books[Creature.Species.WOLF] = _wolf_book
+
+	return books.values() + BOOK_BY_ROLE.values() + [GoblinArts.ARCHER]

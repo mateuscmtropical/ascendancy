@@ -117,7 +117,7 @@ var _is_wary: bool = false
 var _last_striker: Node
 var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
-var _body: CreatureBody = CreatureBody.new()
+var _body: CreatureBody
 var _voice: CreatureVoice = CreatureVoice.new()
 ## A briga dele com outro bicho.
 var _feud: CreatureFeud = CreatureFeud.new(self)
@@ -135,6 +135,11 @@ var _act_by_mood: Dictionary[Mood, Callable] = {
 	Mood.FLEE: CreatureRoam.flee.bind(self),
 	Mood.GO_HOME: CreatureRoam.go_home.bind(self),
 }
+
+
+## O chefe já traz seu corpo. Descartar um corpo vazio deixava quatro nós sem pai.
+func _init(body: CreatureBody = CreatureBody.new()) -> void:
+	_body = body
 
 
 func _ready() -> void:

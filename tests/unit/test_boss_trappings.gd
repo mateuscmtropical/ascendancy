@@ -20,6 +20,17 @@ func test_every_piece_hangs_on_its_bone(id: StringName = use_parameters(DRESSED)
 		assert_gt(attachment.bone_idx, -1, piece.name)
 
 
+func test_the_alpha_does_not_teach_her_clips_to_the_pack() -> void:
+	var alpha: BossBody = _body_of(&"mini_north")
+	var wolf: Node3D = preload("res://art/creatures/wolf/wolf.glb").instantiate()
+	var player: AnimationPlayer = wolf.find_child("AnimationPlayer", true, false)
+
+	add_child_autofree(wolf)
+	assert_true(alpha._animation_player.has_animation(&"twin_bite"))
+	assert_false(player.has_animation(&"twin_bite"))
+	assert_true(player.has_animation(&"Run"))
+
+
 ## Com o corpo em repouso a coroa fica em volta do alto da cabeça.
 func test_the_crown_sits_on_the_head() -> void:
 	var model: Node3D = GOBLIN.instantiate()
