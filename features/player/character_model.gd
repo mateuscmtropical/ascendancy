@@ -273,7 +273,7 @@ func stop_upper_body() -> void:
 func set_sway(sway: BodySway) -> void:
 	var height: float = 1.0 + sway.stretch
 	var width: float = 1.0 / sqrt(height)
-	var tilt: Basis = Basis.from_euler(Vector3(sway.lean.x, 0.0, -sway.lean.y))
+	var tilt: Basis = Basis.from_euler(Vector3(sway.lean.x, 0.0, -sway.lean.y) * sway.body_share)
 	var accents: BodyAccents = body_accents()
 
 	_body.basis = (

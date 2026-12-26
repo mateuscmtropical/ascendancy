@@ -23,10 +23,9 @@ const LAND_SQUASH_KICK: float = 5.6
 const SOFT_LANDING_SPEED: float = 2.5
 const HARD_LANDING_SPEED: float = 8.0
 ## Joelho no pouso (BodyAccents.knee_dip): mola criticamente amortecida empurrada para baixo,
-## chega ao fundo em ~0,1 s e volta de pé em ~0,45 s; pulo cheio dobra ~1.
-const DIP_STIFFNESS: float = 100.0
-const DIP_DAMPING: float = 20.0
-const LAND_DIP_KICK: float = 27.0
+## chega ao fundo em dip_seconds e volta de pé em ~4,5 vezes isso; pulo cheio dobra ~1. O empurrão
+## (por dip_seconds) que leva ao fundo 1 é o número de Euler.
+const LAND_DIP_KICK: float = 2.7
 ## Cabeça na frente da curva: giro (rad) por rad/s de giro do corpo, teto e quão rápido segue.
 const HEAD_LEAD_SECONDS: float = 0.07
 const MAX_HEAD_LEAD: float = 0.5
@@ -51,6 +50,12 @@ var stretch: float = 0.0
 var dip: float = 0.0
 ## Giro da cabeça à frente do corpo na curva (rad, positivo = mesmo sentido do giro em Y).
 var head_turn: float = 0.0
+## Parte da inclinação que gira o corpo inteiro sobre os pés, como uma tábua; o resto é do tronco
+## (RunLean).
+var body_share: float = 1.0
+## Do pouso ao fundo dos joelhos, e quanto eles afundam (MotionTuning).
+var dip_seconds: float = 0.1
+var dip_depth: float = 1.0
 
 var _lean_velocity: Vector2 = Vector2.ZERO
 var _stretch_velocity: float = 0.0
@@ -67,7 +72,7 @@ func advance(local_acceleration: Vector2, delta: float, yaw: float = 0.0) -> voi
 	var turned: float = 0.0 if is_nan(_last_yaw) else angle_difference(_last_yaw, yaw)
 	var yaw_rate: float = turned / maxf(delta, 0.0001)
 	var head_target: float = clampf(yaw_rate * HEAD_LEAD_SECONDS, -MAX_HEAD_LEAD, MAX_HEAD_LEAD)
-	var dip_pull: float = -dip * DIP_STIFFNESS - _dip_velocity * DIP_DAMPING
+	var dip_pull: float = -(dip / dip_seconds + _dip_velocity * 2.0) / dip_seconds
 	var lean_target: Vector2 = (
 		Vector2(local_acceleration.y, local_acceleration.x).limit_length(1.0) * MAX_LEAN
 	)
@@ -124,12 +129,12 @@ func land(fall_speed: float) -> void:
 	var impact: float = inverse_lerp(SOFT_LANDING_SPEED, HARD_LANDING_SPEED, fall_speed)
 
 	_stretch_velocity -= LAND_SQUASH_KICK * clampf(impact, 0.0, 1.0)
-	_dip_velocity += LAND_DIP_KICK * clampf(impact, 0.0, 1.0)
+	_dip_velocity += LAND_DIP_KICK * dip_depth / dip_seconds * clampf(impact, 0.0, 1.0)
 
 
 ## Os joelhos seguram a parada de uma corrida: afundam share de um pouso cheio.
 func brake(share: float) -> void:
-	_dip_velocity += LAND_DIP_KICK * share
+	_dip_velocity += LAND_DIP_KICK / dip_seconds * share
 
 
 func reset() -> void:
