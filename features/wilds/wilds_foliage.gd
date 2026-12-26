@@ -48,10 +48,10 @@ const LEAF_PARAMETERS: Array[StringName] = [
 const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	Style.BROADLEAF:
 	{
-		"bottom_tint": Vector3(0.74, 0.88, 0.98),
-		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"bottom_tint": Vector3(0.6, 0.88, 1.0),
+		"top_tint": Vector3(1.36, 1.24, 0.74),
 		"green_lift": 0.0,
-		"dome_normal_share": 0.12,
+		"dome_normal_share": 0.3,
 		"wind_strength": 0.12,
 		"translucency": 0.8,
 		"use_alpha_scissor": true,
@@ -59,10 +59,10 @@ const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	},
 	Style.BUSH_GREEN:
 	{
-		"bottom_tint": Vector3(0.76, 0.9, 0.96),
-		"top_tint": Vector3(1.14, 1.08, 0.82),
+		"bottom_tint": Vector3(0.62, 0.9, 0.98),
+		"top_tint": Vector3(1.32, 1.22, 0.76),
 		"green_lift": 0.0,
-		"dome_normal_share": 0.12,
+		"dome_normal_share": 0.3,
 		"wind_strength": 0.06,
 		"translucency": 0.65,
 		"use_alpha_scissor": true,
@@ -82,10 +82,10 @@ const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	},
 	Style.OLD_LEAF_CARD:
 	{
-		"bottom_tint": Vector3(0.74, 0.88, 0.98),
-		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"bottom_tint": Vector3(0.6, 0.88, 1.0),
+		"top_tint": Vector3(1.36, 1.24, 0.74),
 		"green_lift": 0.0,
-		"dome_normal_share": 0.12,
+		"dome_normal_share": 0.3,
 		"wind_strength": 0.12,
 		"translucency": 0.8,
 		"use_alpha_scissor": true,
@@ -93,10 +93,10 @@ const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	},
 	Style.OLD_LEAF_MASS:
 	{
-		"bottom_tint": Vector3(0.74, 0.88, 0.98),
-		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"bottom_tint": Vector3(0.6, 0.88, 1.0),
+		"top_tint": Vector3(1.36, 1.24, 0.74),
 		"green_lift": 0.0,
-		"dome_normal_share": 0.12,
+		"dome_normal_share": 0.3,
 		"wind_strength": 0.12,
 		"translucency": 0.2,
 		"use_alpha_scissor": false,
@@ -244,6 +244,7 @@ static func build_leaf_material(
 	var config: Dictionary = STYLE_CONFIG[style]
 	var material: ShaderMaterial = ShaderMaterial.new()
 	var base: BaseMaterial3D = source as BaseMaterial3D
+	var painted: ShaderMaterial = source as ShaderMaterial
 	var texture: Texture2D = config.get("override_texture")
 	var use_alpha: bool = config["use_alpha_scissor"]
 	var alpha_cut: float = config["alpha_cut"]
@@ -259,6 +260,9 @@ static func build_leaf_material(
 			alpha_cut = base.alpha_scissor_threshold
 
 		albedo_color = base.albedo_color
+	elif painted != null and texture == null:
+		# As copas da vila já vêm com este shader (art/materials/tree_leaf_card.tres).
+		texture = painted.get_shader_parameter(&"albedo_texture") as Texture2D
 
 	material.resource_name = source.resource_name + "_Painterly"
 	material.shader = FOLIAGE_SHADER if use_alpha else SOLID_SHADER

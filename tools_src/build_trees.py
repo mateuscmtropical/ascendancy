@@ -704,11 +704,17 @@ GODOT_MATERIALS = {
     "M_PalmTrunk": ("palm_trunk", None, False, 0.9),
     "M_PalmFrond": ("palm_frond", "res://art/town/textures/T_PalmFrond.png", True, 0.85),
 }
+# Tuned by hand in the .tres (the leaves use the painted foliage shader): never written over.
+HAND_TUNED = {"tree_bark", "tree_leaf", "tree_leaf_card"}
 
 
 def write_godot_material(material_name: str) -> str:
     file_name, texture_path, scissor, roughness = GODOT_MATERIALS[material_name]
     materials_dir = PROJECT_DIR / "art" / "materials"
+
+    if file_name in HAND_TUNED and (materials_dir / f"{file_name}.tres").exists():
+        return f"res://art/materials/{file_name}.tres"
+
     lines = ['[gd_resource type="StandardMaterial3D" format=3]', ""]
 
     if texture_path:
