@@ -373,6 +373,7 @@ func _place_weapons() -> void:
 		_is_shield_in_hand() or _is_off_blade_in_hand(),
 		_gear.has_shield()
 	)
+	_cut(BladeTrail.is_cutting(_fighter))
 
 
 func is_two_handed() -> bool:
