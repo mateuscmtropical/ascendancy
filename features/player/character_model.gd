@@ -113,9 +113,7 @@ func _process(delta: float) -> void:
 	_face.set_detailed(distance_sq < FACE_DETAIL_DISTANCE_SQ)
 
 	if distance_sq >= HIDE_TOTAL_SQ:
-		if _accents != null:
-			_accents.queue_free()
-			_accents = null
+		_update_idle_accents(false)
 
 		return
 
@@ -126,7 +124,10 @@ func _process(delta: float) -> void:
 	if _pending_animation_seconds < step_seconds:
 		return
 
-	_animation_player.advance(_pending_animation_seconds)
+	# Clipe acabado: avançar não muda a pose e refaz a lista de trilhas (3,7 ms por pessoa).
+	if _animation_player.is_playing():
+		_animation_player.advance(_pending_animation_seconds)
+
 	_pending_animation_seconds = 0.0
 
 

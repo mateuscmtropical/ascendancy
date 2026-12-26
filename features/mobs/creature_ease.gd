@@ -190,7 +190,9 @@ func _catch_up() -> void:
 
 		return
 
-	_player.advance(_pose_owed)
+	# Clipe acabado: avançar não muda a pose e custa caro (CharacterModel._process).
+	if _player.is_playing():
+		_player.advance(_pose_owed)
 
 	if _skeleton != null:
 		_skeleton.advance(_pose_owed)
