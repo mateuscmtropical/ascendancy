@@ -34,12 +34,12 @@ func after_each() -> void:
 
 
 func test_the_shield_rests_on_the_back_with_bare_fists_and_running() -> void:
-	_assert_rests("bare fists")
+	await _assert_rests("bare fists")
 
 	Input.action_press(&"move_forward")
 	await wait_seconds(1.0)
 
-	_assert_rests("running")
+	await _assert_rests("running")
 
 
 func test_the_shield_rests_on_the_back_with_the_sword_in_both_hands() -> void:
@@ -48,15 +48,20 @@ func test_the_shield_rests_on_the_back_with_the_sword_in_both_hands() -> void:
 	_player.get_node("WeaponHands").call("_set_grip", true, false)
 	await wait_seconds(1.5)
 
-	_assert_rests("both hands")
+	await _assert_rests("both hands")
 
 
 ## The gap of the upper and of the lower half of the board, so a tilted shield fails too.
+## Body and shield are read together, with every layer of the skeleton on them: outside the update
+## the bones say only what the clip asks.
 func _assert_rests(pose: String) -> void:
+	await _model.skeleton().skeleton_updated
+
+	var body: PackedVector3Array = _body_points()
 	var to_shield: Transform3D = _shield().global_transform.affine_inverse()
 	var deepest: Array[float] = [-INF, -INF]
 
-	for point in _body_points():
+	for point in body:
 		var spot: Vector3 = to_shield * point
 		var half: int = int(spot.y < 0.0)
 

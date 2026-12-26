@@ -18,6 +18,10 @@ extends Resource
 @export_range(0.0, 20.0, 0.1, "suffix:°") var run_lean: float = 6.5
 @export_range(0.0, 20.0, 0.1, "suffix:°") var sprint_lean: float = 9.0
 @export_range(0.0, 20.0, 0.1, "suffix:°") var max_lean: float = 12.0
+## The most with a buckler in the hand, and how far that arm goes up and out at the sprint: leaning
+## more, or without it, the rising knee goes into the buckler. Claude's.
+@export_range(0.0, 20.0, 0.1, "suffix:°") var shield_max_lean: float = 6.0
+@export_range(0.0, 45.0, 0.5, "suffix:°") var shield_arm_lift: float = 22.0
 ## Part of the tilt of the acceleration (BodySway, up to ~10°) that adds to it. Claude's.
 @export_range(0.0, 1.0, 0.01) var acceleration_share: float = 0.6
 ## Lean into a curve at the speed of the run and of the sprint, reached at this turning speed

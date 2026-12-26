@@ -12,6 +12,11 @@ extends RefCounted
 
 const TUNING: MotionTuning = preload("res://features/player/motion_tuning.tres")
 
+## The holds with a buckler in the left hand alone.
+const BUCKLER_HOLDS: Array[WeaponPoses.Hold] = [
+	WeaponPoses.Hold.SHIELD, WeaponPoses.Hold.SHIELD_ONLY
+]
+
 var _skeleton: Skeleton3D
 var _lean: RunLean
 var _head: HeadLook
@@ -43,6 +48,7 @@ func follow(
 	var speed: float = Vector2(player.velocity.x, player.velocity.z).length()
 
 	_lean.asked_speed = asked_speed
+	_lean.has_buckler = _hands.is_armed() and _hands.hold() in BUCKLER_HOLDS
 	_lean.follow(player.velocity, front, sway.lean, is_grounded, is_acting, delta)
 	_head.follow(speed, front.z, _lean.turn_rate, _fighter.aim_point, is_acting)
 	_feet.follow(player, is_grounded)
@@ -50,7 +56,7 @@ func follow(
 	_step_speed = lerpf(_step_speed, speed, 1.0 - exp(-delta / maxf(TUNING.speed_smoothing, 0.001)))
 	_stride.follow(stance, _step_speed, _hands, _fade, TUNING.stride_blend)
 
-	sway.body_share = 1.0 - _lean.influence
+	sway.body_share = 1.0 - _lean.weight
 	sway.dip_seconds = TUNING.landing_seconds
 	sway.dip_depth = TUNING.landing_depth
 

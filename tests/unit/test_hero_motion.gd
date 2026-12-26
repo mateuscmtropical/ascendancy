@@ -88,17 +88,51 @@ func test_a_blow_quiets_the_layer_and_it_comes_back() -> void:
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(40)
 
-	assert_almost_eq(lean.influence, TUNING.influence, 0.001)
+	assert_almost_eq(lean.weight, TUNING.influence, 0.001)
 
 	fighter.request_attack(UnarmedFighter.Attack.PUNCH)
 	await wait_physics_frames(12)
 
 	assert_true(fighter.is_attacking())
-	assert_almost_eq(lean.influence, TUNING.influence * TUNING.acting_influence, 0.001)
+	assert_almost_eq(lean.weight, TUNING.influence * TUNING.acting_influence, 0.001)
 
 	await wait_physics_frames(90)
 
-	assert_almost_eq(lean.influence, TUNING.influence, 0.001, "back after the blow")
+	assert_almost_eq(lean.weight, TUNING.influence, 0.001, "back after the blow")
+
+
+func test_the_weight_reaches_the_shown_trunk() -> void:
+	var lean: RunLean
+	var whole: float
+	var most: float
+	var least: float
+
+	await _spawn(0.0)
+	lean = _layer(^"RunLean")
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await wait_physics_frames(80)
+	whole = await _chest_ahead(lean, 1.0)
+	most = await _chest_ahead(lean, TUNING.acting_influence)
+	least = await _chest_ahead(lean, 0.0)
+
+	assert_between(whole - least, 7.0, 11.0, "degrees of lean at the sprint")
+	assert_almost_eq(most - least, (whole - least) * TUNING.acting_influence, 1.0)
+
+
+func test_a_buckler_in_the_hand_keeps_him_more_upright() -> void:
+	var lean: RunLean
+
+	await _spawn(0.0)
+	lean = _layer(^"RunLean")
+	_player.get_node("WeaponHands").toggle_drawn()
+	await wait_seconds(1.4)
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await wait_physics_frames(80)
+
+	assert_true(lean.has_buckler)
+	assert_almost_eq(rad_to_deg(lean.lean.x), TUNING.shield_max_lean, 0.2)
 
 
 func test_a_roll_lets_every_layer_go() -> void:
@@ -112,7 +146,7 @@ func test_a_roll_lets_every_layer_go() -> void:
 	await wait_physics_frames(35)
 
 	assert_true(dodge.is_rolling())
-	assert_almost_eq((_layer(^"RunLean") as RunLean).influence, 0.0, 0.01)
+	assert_almost_eq((_layer(^"RunLean") as RunLean).weight, 0.0, 0.01)
 	assert_false((_layer(^"SlopeFeet") as SlopeFeet).active)
 
 
@@ -217,7 +251,7 @@ func _spawn(slope: float) -> void:
 	add_child_autofree(_player)
 	_model = _player.get_node("CharacterModel")
 
-	for bone: StringName in [&"Head", &"ball_l", &"ball_r"]:
+	for bone: StringName in [&"Head", &"spine_03", &"ball_l", &"ball_r"]:
 		_probes[bone] = BoneAttachment3D.new()
 		_probes[bone].bone_name = bone
 		_model.skeleton().add_child(_probes[bone])
@@ -227,6 +261,22 @@ func _spawn(slope: float) -> void:
 
 func _layer(layer_name: NodePath) -> SkeletonModifier3D:
 	return _model.skeleton().get_node(layer_name) as SkeletonModifier3D
+
+
+## Mean lean (degrees) of the chest over some frames with that much of the layer.
+func _chest_ahead(lean: RunLean, weight: float) -> float:
+	var sum: float = 0.0
+	var frames: int = 0
+	var seconds_left: float = StrideTree.cycle_at(8.2) * 2.0
+
+	while seconds_left > 0.0:
+		lean.weight = weight
+		await _model.skeleton().skeleton_updated
+		seconds_left -= _model.get_process_delta_time()
+		sum += rad_to_deg(_probes[&"spine_03"].global_basis.y.angle_to(Vector3.UP))
+		frames += 1
+
+	return sum / frames
 
 
 func _head_yaw() -> float:

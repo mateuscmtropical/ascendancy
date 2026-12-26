@@ -31,8 +31,7 @@ func test_the_cycle_covers_the_ground_at_every_speed() -> void:
 		assert_gte(ground, last, "longer steps the faster he goes")
 		last = ground
 
-	assert_eq(StrideTree.cycle_at(0.0), 0.0, "a body that stands covers nothing")
-	assert_lte(StrideTree.cycle_at(0.1), StrideTree.LONGEST_CYCLE)
+	assert_between(StrideTree.cycle_at(0.0), 0.5, 2.0, "a body that stands still has a pace")
 	assert_eq(StrideTree.pace_at(PlayerController.Stance.IDLE, 3.0), 0.0)
 
 
@@ -66,6 +65,31 @@ func test_the_steps_blend_by_the_ground_speed_not_the_fall() -> void:
 	await wait_physics_frames(60)
 
 	assert_almost_eq(_blend(), 8.2, 0.1, "the sprint")
+
+
+func test_running_into_a_wall_keeps_the_body_whole() -> void:
+	var animation: AnimationPlayer
+	var wall: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	await _spawn()
+	animation = _model.get_node("AnimationPlayer")
+	box.size = Vector3(6.0, 4.0, 0.5)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = Vector3(0.0, 2.0, -1.2)
+	add_child_autofree(wall)
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(60)
+
+	assert_lt(_speed(), 0.1, "the wall stops him")
+	assert_between(animation.speed_scale, 0.1, 3.0, "a pace, not infinity")
+
+	Input.action_release(&"move_forward")
+	await wait_physics_frames(30)
+
+	assert_true(_feet[&"ball_l"].global_position.is_finite(), "no broken bones after it")
 
 
 func test_a_change_of_gait_keeps_the_feet_in_step() -> void:

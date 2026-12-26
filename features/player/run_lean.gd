@@ -15,6 +15,9 @@ const LEAN_SHARES: Dictionary[StringName, float] = {
 const TWIST_SHARES: Dictionary[StringName, float] = {
 	&"pelvis": -0.6, &"spine_01": 0.6, &"spine_02": 0.4, &"neck_01": -0.4
 }
+## The arm of the buckler, and the axis (of the body) that takes it up and out.
+const SHIELD_ARM: Array[StringName] = [&"upperarm_l"]
+const SHIELD_ARM_AXIS: Vector3 = Vector3(-0.7071, 0.7071, 0.0)
 const LEGS: Array[Array] = [[&"thigh_l", &"calf_l", &"foot_l"], [&"thigh_r", &"calf_r", &"foot_r"]]
 ## Going backwards (the enemy locked) the body leans back this much of what it would forwards.
 const BACKWARD_SHARE: float = 0.3
@@ -41,10 +44,19 @@ var turn_rate: float = 0.0
 ## The speed (m/s) the keys ask: letting go of them he stands up while the body still goes on, so
 ## the head never swings back at the end of the stop.
 var asked_speed: float = 0.0
+## A buckler hangs from the left hand.
+var has_buckler: bool = false
+
+## How much of the layer shows (0-1). Not the engine's influence: it does not reach the bones this
+## layer writes twice, and a blow kept the whole lean.
+var weight: float = 1.0
 
 var _wanted_lean: Vector2 = Vector2.ZERO
 ## Twist (rad), rise of the hips (m) and width of the stride (m) for the speed of now.
 var _twist: float = 0.0
+## How far (rad) the arm of the buckler is up, and is asked to be.
+var _arm_lift: float = 0.0
+var _wanted_arm_lift: float = 0.0
 var _bob: float = 0.0
 var _stride: float = WALK_STRIDE
 var _last_yaw: float = NAN
@@ -52,6 +64,7 @@ var _untold_seconds: float = 0.0
 var _lean_bones: PackedInt32Array = PackedInt32Array()
 var _twist_bones: PackedInt32Array = PackedInt32Array()
 var _leg_bones: Array[PackedInt32Array] = []
+var _shield_arm: PackedInt32Array = PackedInt32Array()
 
 
 func _init(shared_tuning: MotionTuning = null) -> void:
@@ -66,6 +79,7 @@ func _skeleton_changed(_old_skeleton: Skeleton3D, new_skeleton: Skeleton3D) -> v
 
 	_lean_bones = _find_bones(new_skeleton, LEAN_SHARES.keys())
 	_twist_bones = _find_bones(new_skeleton, TWIST_SHARES.keys())
+	_shield_arm = _find_bones(new_skeleton, SHIELD_ARM)
 	_leg_bones.clear()
 
 	for leg in LEGS:
@@ -86,6 +100,13 @@ func follow(
 	_measure_turn(atan2(front.z.x, front.z.z), delta)
 	_wanted_lean = _lean_of(way, push)
 	_twist = deg_to_rad(_twist_at(speed)) if is_striding else 0.0
+	_wanted_arm_lift = 0.0
+
+	if has_buckler and is_striding:
+		_wanted_arm_lift = deg_to_rad(
+			tuning.shield_arm_lift * clampf(inverse_lerp(RUN_SPEED, SPRINT_SPEED, speed), 0.0, 1.0)
+		)
+
 	_bob = tuning.hip_bob * clampf(inverse_lerp(WALK_SPEED, RUN_SPEED, speed), 0.0, 1.0)
 	_bob = _bob if is_striding else 0.0
 	_stride = remap(
@@ -107,6 +128,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var feet: Array[Transform3D]
 	var stride: float
+	var shown: Vector2
 	var hips: int = _lean_bones[0]
 
 	_untold_seconds += delta
@@ -115,6 +137,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		_let_go(delta)
 
 	lean = lean.lerp(_wanted_lean, 1.0 - exp(-delta / tuning.lean_seconds))
+	_arm_lift = lerpf(_arm_lift, _wanted_arm_lift, 1.0 - exp(-delta / tuning.lean_seconds))
 
 	if _is_resting():
 		lean = Vector2.ZERO
@@ -127,6 +150,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		skeleton.get_bone_global_pose(_leg_bones[1][2])
 	]
 	stride = clampf((feet[0].origin.z - feet[1].origin.z) / _stride, -1.0, 1.0)
+	shown = lean * weight
 
 	skeleton.set_bone_pose_position(
 		hips,
@@ -135,13 +159,16 @@ func _process_modification_with_delta(delta: float) -> void:
 			+ (
 				BattleBreath.above(skeleton, hips)
 				* Vector3(
-					lean.y * HIP_LEAD, _bob * (2.0 * stride * stride - 1.0), lean.x * HIP_LEAD
+					shown.y * HIP_LEAD,
+					_bob * weight * (2.0 * stride * stride - 1.0),
+					shown.x * HIP_LEAD
 				)
 			)
 		)
 	)
-	_turn(skeleton, _lean_bones, LEAN_SHARES.values(), Vector3(lean.x, 0.0, -lean.y))
-	_turn(skeleton, _twist_bones, TWIST_SHARES.values(), Vector3.UP * _twist * stride)
+	_turn(skeleton, _lean_bones, LEAN_SHARES.values(), Vector3(shown.x, 0.0, -shown.y))
+	_turn(skeleton, _shield_arm, [1.0], SHIELD_ARM_AXIS * _arm_lift * weight)
+	_turn(skeleton, _twist_bones, TWIST_SHARES.values(), Vector3.UP * _twist * weight * stride)
 
 	for side in 2:
 		var leg: PackedInt32Array = _leg_bones[side]
@@ -154,6 +181,7 @@ func _lean_of(way: Vector2, push: Vector2) -> Vector2:
 	var curve_lean: float = _by_speed(speed, tuning.run_curve_lean, tuning.sprint_curve_lean)
 	var bank: float = curve_lean * clampf(turn_rate / tuning.full_curve_rate, -1.0, 1.0)
 	var most_aside: float = maxf(tuning.sprint_curve_lean, tuning.run_curve_lean)
+	var most_ahead: float = tuning.shield_max_lean if has_buckler else tuning.max_lean
 	var asked: Vector2 = way.normalized() * forward_lean_at(minf(speed, asked_speed))
 
 	asked.x *= BACKWARD_SHARE if asked.x < 0.0 else 1.0
@@ -161,7 +189,7 @@ func _lean_of(way: Vector2, push: Vector2) -> Vector2:
 	asked.y += bank
 
 	return Vector2(
-		deg_to_rad(clampf(asked.x, -tuning.max_lean, tuning.max_lean)),
+		deg_to_rad(clampf(asked.x, -tuning.max_lean, most_ahead)),
 		deg_to_rad(clampf(asked.y, -most_aside, most_aside))
 	)
 
@@ -189,7 +217,7 @@ static func _by_speed(speed: float, at_run: float, at_sprint: float) -> float:
 
 
 func _fade(wanted: float, delta: float) -> void:
-	influence = move_toward(influence, wanted, delta / tuning.influence_seconds)
+	weight = move_toward(weight, wanted, delta / tuning.influence_seconds)
 
 
 ## Nobody moves this body on its feet now: it goes back to the clip.
@@ -197,6 +225,7 @@ func _let_go(delta: float) -> void:
 	_wanted_lean = Vector2.ZERO
 	turn_rate = 0.0
 	_twist = 0.0
+	_wanted_arm_lift = 0.0
 	_bob = 0.0
 	_last_yaw = NAN
 	_fade(0.0, delta)

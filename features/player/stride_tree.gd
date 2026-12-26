@@ -26,18 +26,18 @@ const STANCE_BY_POINT: Array[PlayerController.Stance] = [
 	PlayerController.Stance.RUN,
 	PlayerController.Stance.SPRINT,
 ]
-## The speed (m/s) where each clip shows alone: the walk at the hero's (it is a slow stroll, played
-## faster), the run and the sprint at their own, so his 5.2 m/s are a run a little shorter and not
-## one in slow motion.
-const SPEEDS: Array[float] = [0.0, 1.6, 6.2, 9.58]
+## The speed (m/s) where each clip shows alone: the walk and the sprint at the hero's, played faster
+## and a little slower than their own (with a shield in hand a mix of run and sprint puts the knee
+## in it); the run at its own, so his 5.2 m/s are a run a little shorter and not one in slow motion.
+const SPEEDS: Array[float] = [0.0, 1.6, 6.2, 8.2]
 ## Cycle (s) of each clip and the ground (m) its feet cover in it, the same in every grip (the run
 ## alone covers 5.8; blended with the walk its feet reach a little more than the sum of the parts).
 const CYCLES: Array[float] = [0.0, 4.0 / 3.0, 14.0 / 15.0, 2.0 / 3.0]
 const GROUNDS: Array[float] = [0.0, 1.373, 6.05, 6.387]
 ## Where in its cycle each clip has the left foot furthest ahead.
 const PHASES: Array[float] = [0.0, 0.053, 0.89, 0.913]
-## The slowest the steps go when the body hardly moves (seconds of a cycle).
-const LONGEST_CYCLE: float = 2.0
+## Against a wall the body stands with the keys down: the cycle is that of the slowest step.
+const SLOWEST: float = 0.01
 
 var _model: CharacterModel
 var _player: AnimationPlayer
@@ -151,13 +151,15 @@ static func pace_at(stance: PlayerController.Stance, speed: float) -> float:
 static func cycle_at(speed: float) -> float:
 	var next: int = 1
 
+	speed = maxf(speed, SLOWEST)
+
 	while next < SPEEDS.size() - 1 and speed > SPEEDS[next]:
 		next += 1
 
 	var share: float = clampf(inverse_lerp(SPEEDS[next - 1], SPEEDS[next], speed), 0.0, 1.0)
 	var ground: float = lerpf(GROUNDS[next - 1], GROUNDS[next], share)
 
-	return minf(ground / maxf(speed, 0.01), LONGEST_CYCLE)
+	return ground / speed
 
 
 ## Where (s) the clip of stance starts so the feet go on from the step of previous; 0 from anything
