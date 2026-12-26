@@ -57,7 +57,7 @@ func test_the_body_goes_the_way_of_the_blow() -> void:
 
 func test_the_last_cut_leaves_the_widest_ribbon() -> void:
 	var fighter: UnarmedFighter = UnarmedFighter.new()
-	var looks: Array[Vector3] = []
+	var looks: Array[Vector4] = []
 
 	add_child_autofree(fighter)
 	fighter.move_started.connect(

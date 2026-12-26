@@ -48,7 +48,7 @@ extends Resource
 @export_range(0.0, 180.0, 1.0, "suffix:deg") var aim_cone_degrees: float = 60.0
 @export_range(0.5, 6.0, 0.1, "suffix:m") var aim_range: float = 3.2
 ## How fast he turns to it (per second, the share of what is left).
-@export_range(1.0, 40.0, 0.5) var aim_turn_speed: float = 8.0
+@export_range(1.0, 40.0, 0.5) var aim_turn_speed: float = 10.0
 ## The lunge stops with the enemy this far (m), goes at most this far and at least this much when
 ## the enemy is locked; with nobody in the cone it is this small step.
 @export_range(0.5, 3.0, 0.05, "suffix:m") var lunge_stand_off: float = 1.4

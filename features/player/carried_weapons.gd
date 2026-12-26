@@ -23,20 +23,29 @@ const FOLLOWED_BONES: Array[StringName] = [
 ## which hand the weapon on an attachment is for: the same sword can be in both
 const HAND_META: StringName = &"hand"
 
-## The arc the hero's blade leaves: wide, bright at the point and still there while the pose of the
-## strike holds, so the way of a fast cut can be read (Genshin Impact, looked at frame by frame:
-## the arc outlives the cut by 0.2 to 0.3 s). See-through toward the guard, or it is a white plate
-## on the body. Numbers of Claude.
-const TRAIL_COLOR: Color = Color(0.86, 0.93, 1.0, 0.62)
-const TRAIL_INNER_SHARE: float = 0.4
-const TRAIL_SECONDS: float = 0.22
+## The arc the hero's blade leaves: wide, past the point, white where the blade is and golden where
+## it was, thinner and fainter until it is gone in 0.3 s (the owner's reference video, 26/12: the
+## feel, not its drawings). See-through toward the guard, or it is a white plate on the body.
+## Numbers of Claude.
+const TRAIL_COLOR: Color = Color(1.0, 0.97, 0.9, 0.7)
+const TRAIL_AGED_COLOR: Color = Color(1.0, 0.55, 0.1)
+const TRAIL_TAPER: float = 0.35
+const TRAIL_INNER_SHARE: float = 0.35
+const TRAIL_SECONDS: float = 0.28
 const TRAIL_GLOW: float = 1.35
-## The ribbon says which cut it was: (inner share, seconds, glow) of the last cut of a combo, of
-## a quick one before it and of a thrust. The last one is brighter and wider but no longer: running,
-## the hero went through it and it whitened his face.
-const TRAIL_LAST: Vector3 = Vector3(0.3, 0.2, 1.7)
-const TRAIL_QUICK: Vector3 = Vector3(TRAIL_INNER_SHARE, TRAIL_SECONDS, TRAIL_GLOW)
-const TRAIL_THIN: Vector3 = Vector3(0.7, 0.16, 1.5)
+## The ribbon says which cut it was: (inner share, seconds, glow, how far past the point) of the
+## last cut of a combo, of a held or running one, of a quick one and of a thrust. The held one is
+## gone sooner: running, the hero went through it and it whitened his face.
+const TRAIL_LAST: Vector4 = Vector4(0.3, 0.32, 1.7, 0.35)
+const TRAIL_HEAVY: Vector4 = Vector4(0.3, 0.2, 1.7, 0.2)
+const TRAIL_QUICK: Vector4 = Vector4(TRAIL_INNER_SHARE, TRAIL_SECONDS, TRAIL_GLOW, 0.1)
+const TRAIL_THIN: Vector4 = Vector4(0.7, 0.16, 1.5, 0.0)
+## The thin arcs that run beside the last cut of a combo (BladeTrail.echoes): two outside of the
+## ribbon and one inside.
+const LAST_ECHOES: Array[Vector3] = [
+	Vector3(1.45, 1.5, 0.9), Vector3(1.6, 1.63, 0.6), Vector3(-0.05, 0.02, 0.7)
+]
+const NO_ECHOES: Array[Vector3] = []
 const THRUSTS: Array[FighterMoves.Move] = [
 	FighterMoves.Move.THRUST,
 	FighterMoves.Move.THRUST_LONG,
@@ -76,6 +85,8 @@ func setup(model: CharacterModel) -> void:
 
 	for trail: BladeTrail in [main_trail, off_trail]:
 		trail.color = TRAIL_COLOR
+		trail.aged_color = TRAIL_AGED_COLOR
+		trail.taper = TRAIL_TAPER
 		trail.inner_share = TRAIL_INNER_SHARE
 		trail.life_seconds = TRAIL_SECONDS
 		trail.is_soft_inside = true
@@ -187,18 +198,23 @@ func cut(fighter: UnarmedFighter, is_cutting: bool) -> void:
 
 
 ## How the ribbon of the blow of now looks.
-static func ribbon_of(fighter: UnarmedFighter) -> Vector3:
-	if FighterMoves.HEAVY_MOVES.has(fighter.current_move()) or fighter.is_combo_end:
+static func ribbon_of(fighter: UnarmedFighter) -> Vector4:
+	if fighter.is_combo_end:
 		return TRAIL_LAST
+
+	if FighterMoves.HEAVY_MOVES.has(fighter.current_move()):
+		return TRAIL_HEAVY
 
 	return TRAIL_THIN if THRUSTS.has(fighter.current_move()) else TRAIL_QUICK
 
 
-func _shape_ribbons(look: Vector3) -> void:
+func _shape_ribbons(look: Vector4) -> void:
 	for trail: BladeTrail in [main_trail, off_trail]:
 		trail.inner_share = look.x
 		trail.life_seconds = look.y
 		trail.shine(look.z)
+		trail.overreach = look.w
+		trail.echoes = LAST_ECHOES if look == TRAIL_LAST else NO_ECHOES
 
 
 ## The power of the right hand's blade, null if it has none.
