@@ -132,6 +132,33 @@ func test_day_night_clock_drives_barrow_without_physics_jitter() -> void:
 	assert_lt(max_local_jitter, 0.01, "player does not jitter relative to moving Barrow hull")
 
 
+func test_footsteps_do_not_shake_camera_while_aboard_but_do_beside_her() -> void:
+	var camera: PlayerCamera = _player.get_node("CameraYaw")
+	var max_aboard_shake: float = 0.0
+
+	await wait_physics_frames(2)
+	_place_on_hull(Vector3(1.8, 17.15, 1.5))
+	camera._shake = 0.0
+
+	for _tick in 90:
+		await _advance(1)
+		max_aboard_shake = maxf(max_aboard_shake, camera._shake)
+
+	assert_eq(_barrow.step_shake_energy(1.0), 0.0, "step shake disabled while aboard")
+	assert_eq(max_aboard_shake, 0.0, "no camera shake from footsteps while aboard")
+
+	_player.set_physics_process(false)
+	_player.global_position = _barrow.body.hull.global_transform * Vector3(18.0, 0.0, 0.0)
+	_player.global_position.y = 0.0
+
+	assert_almost_eq(
+		_barrow.step_shake_energy(1.0),
+		OldBarrow.STEP_SHAKE,
+		0.001,
+		"step shake stays active when standing on the ground beside her"
+	)
+
+
 func _place_on_hull(local_spot: Vector3) -> void:
 	_player.global_position = _barrow.body.hull.global_transform * local_spot
 	_player.velocity = Vector3.ZERO
