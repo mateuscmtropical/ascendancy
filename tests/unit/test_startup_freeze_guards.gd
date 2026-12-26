@@ -2,8 +2,8 @@ extends GutTest
 ## Regression guards for the cold-launch long freeze (>= 45 s unresponsive) and ~14 GB memory spike:
 ## - WorkerThreadPool and OwnThreads are capped so shader compilation cannot spawn 16-24 threads.
 ## - Boot defers _open() so GameSettings applies saved MSAA/TAA before RenderPrimer is created.
-## - ItemIcons and HeroStage match the window MSAA (no redundant MSAA_4X pipeline set) and share
-##   one ItemIcons instance per world scene across LootToast, InventoryScreen, ShopScreen, QuickUse.
+## - ItemIcons and HeroStage keep MSAA_4X visual quality while sharing one ItemIcons instance per
+##   world scene across LootToast, InventoryScreen, ShopScreen, and QuickUseWheel.
 ## - TownSkyline's distant preload skips close-detail and procedural house models.
 
 
@@ -23,7 +23,7 @@ func test_worker_pool_and_own_threads_are_capped() -> void:
 	assert_between(OwnThreads._most_threads(), 2, 4, "OwnThreads capped on high-core CPUs")
 
 
-func test_item_icons_and_hero_stage_match_window_msaa() -> void:
+func test_item_icons_and_hero_stage_keep_msaa_4x_quality() -> void:
 	var icons: ItemIcons = ItemIcons.new()
 	var stage: HeroStage = HeroStage.new()
 	var sample: PackedScene = PackedScene.new()
@@ -44,15 +44,8 @@ func test_item_icons_and_hero_stage_match_window_msaa() -> void:
 	icons._take_picture(&"wood", sample)
 	var icon_vp: SubViewport = icons.find_children("*", "SubViewport", true, false)[0]
 
-	assert_eq(icon_vp.msaa_3d, Viewport.MSAA_2X, "ItemIcons matches window MSAA instead of 4x")
-	assert_eq(stage.viewport().msaa_3d, Viewport.MSAA_2X, "HeroStage matches window MSAA")
-
-	GameSettings.choose(GameSettings.Setting.MSAA, 0)
-	assert_eq(
-		stage.viewport().msaa_3d,
-		Viewport.MSAA_DISABLED,
-		"HeroStage follows MSAA setting changes"
-	)
+	assert_eq(icon_vp.msaa_3d, Viewport.MSAA_4X, "ItemIcons keeps MSAA 4x quality")
+	assert_eq(stage.viewport().msaa_3d, Viewport.MSAA_4X, "HeroStage keeps MSAA 4x quality")
 
 
 func test_item_icons_shared_in_reuses_single_cache_within_world_scene() -> void:

@@ -154,13 +154,11 @@ func _take_picture(item: StringName, scene: PackedScene) -> void:
 	var info: Dictionary = ItemCatalog.info(item)
 	var viewport: SubViewport = SubViewport.new()
 	var model: Node3D = scene.instantiate()
-	var window: Viewport = get_viewport()
 
 	viewport.size = ICON_SIZE
 	viewport.transparent_bg = true
 	viewport.own_world_3d = true
-	# Mesmo MSAA da janela: evita compilar uma variante extra MSAA 4x para cada item na carga.
-	viewport.msaa_3d = window.msaa_3d if window != null else Viewport.MSAA_DISABLED
+	viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(viewport)
 	viewport.add_child(model)
