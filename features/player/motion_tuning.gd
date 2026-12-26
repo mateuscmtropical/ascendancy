@@ -38,6 +38,32 @@ extends Resource
 ## sprint). Claude's.
 @export_range(0.0, 0.05, 0.001, "suffix:m") var hip_bob: float = 0.012
 
+@export_group("Ground")
+## Seconds the speed on the ground takes to follow the keys, starting and stopping (it stops faster
+## than it starts).
+@export_range(0.02, 0.5, 0.01, "suffix:s") var start_seconds: float = 0.16
+@export_range(0.02, 0.5, 0.01, "suffix:s") var stop_seconds: float = 0.14
+## How fast the body turns to where it goes, and to the side of a roll (part of the way per second).
+@export_range(1.0, 40.0, 0.5, "suffix:/s") var turn_rate: float = 12.0
+@export_range(1.0, 60.0, 0.5, "suffix:/s") var roll_turn_rate: float = 30.0
+## The speed the steps are blended by (Idle, Walk, Run, Sprint) follows the real one in this long.
+@export_range(0.0, 0.3, 0.01, "suffix:s") var speed_smoothing: float = 0.06
+
+@export_group("Transitions")
+## Into the steps from anything else, and out of them (over the blend of the new clip).
+@export_range(0.12, 0.2, 0.01, "suffix:s") var stride_blend: float = 0.15
+@export_range(0.0, 0.2, 0.01, "suffix:s") var stride_release: float = 0.06
+@export_range(0.08, 0.12, 0.01, "suffix:s") var jump_blend: float = 0.1
+@export_range(0.08, 0.12, 0.01, "suffix:s") var fall_blend: float = 0.12
+@export_range(0.08, 0.12, 0.01, "suffix:s") var landing_blend: float = 0.12
+
+@export_group("Air")
+## The game pulls harder going down than going up.
+@export_range(20.0, 28.0, 0.5, "suffix:m/s²") var rise_gravity: float = 22.0
+@export_range(20.0, 28.0, 0.5, "suffix:m/s²") var fall_gravity: float = 28.0
+## After walking off an edge a jump still comes out for this long.
+@export_range(0.0, 0.3, 0.01, "suffix:s") var coyote_seconds: float = 0.1
+
 @export_group("Landing")
 ## Until the knees reach the bottom of a landing, and how deep they go (1 = a full jump lowers the
 ## hips ~6 cm). The depth is what the game already had.

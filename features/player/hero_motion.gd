@@ -4,7 +4,7 @@ extends RefCounted
 ## stride (RunLean), the head looks where he goes or at the locked enemy (HeadLook) and the feet
 ## stand on slopes (SlopeFeet, TwoBoneIK3D, SoleTilt). The controller tells it each physics step
 ## how the body moves; without that (roll, mount, flight, a blow taken) every layer lets go by
-## itself. Numbers in MotionTuning.
+## itself. The legs step by the real speed (StrideTree). Numbers in MotionTuning.
 ##
 ## Order in the skeleton: RunLean before the feet of HeroFeet, which keep the ground under it; the
 ## head and the slopes right after them; the blows of the trunk, the gestures, the spells and the
@@ -16,17 +16,22 @@ var _skeleton: Skeleton3D
 var _lean: RunLean
 var _head: HeadLook
 var _feet: SlopeFeet
+var _fade: PoseFade
+var _stride: StrideTree
+var _hands: WeaponHands
+var _step_speed: float = 0.0
 var _fighter: UnarmedFighter
 var _caster: SpellCaster
 
 
 ## After BodySway.follow: its tilt is shared between the whole body and the trunk. asked_speed is
-## what the keys ask now (0 released).
+## what the keys ask now (0 released), stance what the body shows.
 func follow(
 	player: PlayerController,
 	model: CharacterModel,
 	sway: BodySway,
 	asked_speed: float,
+	stance: PlayerController.Stance,
 	delta: float
 ) -> void:
 	if _skeleton != model.skeleton() or not is_instance_valid(_lean):
@@ -42,6 +47,9 @@ func follow(
 	_head.follow(speed, front.z, _lean.turn_rate, _fighter.aim_point, is_acting)
 	_feet.follow(player, is_grounded)
 
+	_step_speed = lerpf(_step_speed, speed, 1.0 - exp(-delta / maxf(TUNING.speed_smoothing, 0.001)))
+	_stride.follow(stance, _step_speed, _hands, _fade, TUNING.stride_blend)
+
 	sway.body_share = 1.0 - _lean.influence
 	sway.dip_seconds = TUNING.landing_seconds
 	sway.dip_depth = TUNING.landing_depth
@@ -52,13 +60,22 @@ func _build(player: PlayerController, model: CharacterModel) -> void:
 
 	_fighter = player.get_node(^"UnarmedFighter")
 	_caster = player.get_node(^"SpellCaster")
+	_hands = player.get_node(^"WeaponHands")
+
+	if _stride == null:
+		_stride = StrideTree.new()
+		_stride.setup(model)
+
 	_skeleton = model.skeleton()
 	_lean = RunLean.new(TUNING)
 	_head = HeadLook.new(TUNING)
 	_feet = SlopeFeet.new(TUNING)
+	_fade = PoseFade.new()
 
 	_skeleton.add_child(_lean)
 	_skeleton.move_child(_lean, 0)
+	_skeleton.add_child(_fade)
+	_skeleton.move_child(_fade, 0)
 	feet.add_sibling(_head)
 	feet.add_sibling(_feet.soles)
 	feet.add_sibling(_feet.legs)
