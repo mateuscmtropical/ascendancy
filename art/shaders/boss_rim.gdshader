@@ -16,6 +16,13 @@ void fragment() {
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float above = 0.35 + 0.65 * clamp(dot(NORMAL, up) * 0.6 + 0.4, 0.0, 1.0);
 
+	float edge = clamp(pow(1.0 - facing, sharpness) * strength * above + fill, 0.0, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	// The additive pass on GL adds RGB directly, including on front-facing polygons.
+	ALBEDO = color * edge;
+	ALPHA = 1.0;
+#else
 	ALBEDO = color;
-	ALPHA = clamp(pow(1.0 - facing, sharpness) * strength * above + fill, 0.0, 1.0);
+	ALPHA = edge;
+#endif
 }

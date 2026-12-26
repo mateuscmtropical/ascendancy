@@ -382,6 +382,19 @@ func _put_on_trappings() -> void:
 		_meshes.append_array(BossOutfit.fit(_model, outfit, _trappings))
 
 
+func _wear(model: Node3D) -> void:
+	super(model)
+
+	if poses.is_empty() or _animation_player == null:
+		return
+
+	# A alfa e o rei usam o modelo da espécie. Compartilhe os clipes originais,
+	# mas não grave os golpes do chefe na biblioteca dos bichos comuns.
+	var own: AnimationLibrary = _animation_player.get_animation_library(&"").duplicate()
+	_animation_player.remove_animation_library(&"")
+	_animation_player.add_animation_library(&"", own)
+
+
 ## Os golpes em poses entram no player do modelo, no lugar do ataque esticado da espécie.
 func _learn_moves() -> void:
 	var skeleton: Skeleton3D
