@@ -360,7 +360,8 @@ func play_animation_then(
 	first_animation: StringName,
 	next_animation: StringName,
 	first_speed: float = 1.0,
-	blend_seconds: float = ANIMATION_BLEND_SECONDS
+	blend_seconds: float = ANIMATION_BLEND_SECONDS,
+	from_seconds: float = 0.0
 ) -> void:
 	if is_held:
 		return
@@ -369,6 +370,7 @@ func play_animation_then(
 	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
 	_animation_player.play(first_animation, blend_seconds, first_speed)
+	_animation_player.seek(from_seconds)
 	_animation_player.queue(next_animation)
 
 

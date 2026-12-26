@@ -213,9 +213,9 @@ func rest_on(animation: StringName, blend_seconds: float, from_seconds: float) -
 
 
 ## Quem pousou toca o pouso e segue no descanso, os dois na pegada de agora.
-func land_on(landing: StringName, rest: StringName, blend: float) -> void:
+func land_on(clip: StringName, rest: StringName, blend: float) -> void:
 	_model.play_animation_then(
-		clip_for(landing), animation_for(rest), WeaponPoses.LANDING_SPEED, blend
+		clip_for(clip), animation_for(rest), WeaponPoses.LAND_SPEED, blend, WeaponPoses.LAND_AT
 	)
 
 
