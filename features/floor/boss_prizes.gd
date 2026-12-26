@@ -4,9 +4,12 @@ extends RefCounted
 ## um, rara (azul) em sete e épica (roxa) no da ilha, e a chave do andar. Mesmo formato do
 ## ItemCatalog, que não comporta mais linhas; GearRoll.info_of olha aqui também. Cada arma é de um
 ## tipo do catálogo, melhor que a da loja: 15 a 25% mais força pelo mesmo peso. Números do Claude,
-## o dono não escolheu. Sete ainda usam o modelo da arma comum do tipo; a do cavaleiro tem modelo
-## próprio. O cavaleiro deixa também o set dele (KNIGHT_SET): rara (azul) como a espada, 20% mais
-## defesa que a peça de ferro da loja pelo mesmo peso.
+## o dono não escolheu. Cada uma tem modelo próprio, com a cara de quem a usava
+## (tools_src/build_prize_weapons.py; a do cavaleiro, build_boss_knight.py). O cavaleiro deixa
+## também o set dele (KNIGHT_SET): rara (azul) como a espada, 20% mais defesa que a peça de ferro da
+## loja pelo mesmo peso. A capa dele é parte do peitoral ("cape", a malha a mais que PlayerOutfit
+## veste com a peça), com a defesa, a vida e o peso dela somados, como nas armaduras com capa do
+## Elden Ring.
 
 ## As peças do set do cavaleiro (BossCatalog "set"); o id é o nome do modelo vestido,
 ## art/apparel/<id>_<male|female>.glb, como o elmo_ferro.
@@ -15,18 +18,7 @@ const KNIGHT_SET: Array[StringName] = [
 	&"peitoral_cavaleiro",
 	&"manoplas_cavaleiro",
 	&"grevas_cavaleiro",
-	&"capa_cavaleiro",
 ]
-## Ponto único da troca de modelo: enquanto o modelo próprio da peça não existe, ela veste e mostra
-## no ícone o da peça comum daqui. Chegou o .glb próprio, o corpo já o usa (PlayerOutfit); o ícone
-## muda trocando o "model" da ficha.
-const STAND_IN_BY_PIECE: Dictionary[StringName, StringName] = {
-	&"elmo_cavaleiro": &"elmo_ferro",
-	&"peitoral_cavaleiro": &"peitoral_ferro",
-	&"manoplas_cavaleiro": &"manoplas_ferro",
-	&"grevas_cavaleiro": &"grevas_ferro",
-	&"capa_cavaleiro": &"capa_viagem",
-}
 
 const ITEMS: Dictionary[StringName, Dictionary] = {
 	&"crownsplitter":
@@ -37,7 +29,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 420,
-		"model": "res://art/weapons/machado.glb",
+		"model": "res://art/weapons/machado_do_rei.glb",
 		"moveset": FighterMoves.Moveset.SMASH,
 		"stats":
 		{
@@ -74,7 +66,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 360,
-		"model": "res://art/weapons/espada_curta.glb",
+		"model": "res://art/weapons/espada_do_brejo.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.POWER: 1.25,
@@ -92,7 +84,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 4,
 		"value": 620,
-		"model": "res://art/weapons/lanca.glb",
+		"model": "res://art/weapons/lanca_do_guardiao.glb",
 		"moveset": FighterMoves.Moveset.THRUST,
 		"stats":
 		{
@@ -111,7 +103,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 320,
-		"model": "res://art/weapons/espada_longa.glb",
+		"model": "res://art/weapons/espada_do_capitao.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.POWER: 1.4,
@@ -129,7 +121,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 300,
-		"model": "res://art/weapons/adaga.glb",
+		"model": "res://art/weapons/adaga_do_alfa.glb",
 		"moveset": FighterMoves.Moveset.STAB,
 		"one_hand_only": true,
 		"stats":
@@ -149,7 +141,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 280,
-		"model": "res://art/weapons/clava.glb",
+		"model": "res://art/weapons/clava_da_presa.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.POWER: 1.35,
@@ -167,7 +159,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.MAIN_HAND,
 		"rarity": 3,
 		"value": 260,
-		"model": "res://art/weapons/maca.glb",
+		"model": "res://art/weapons/marreta_do_capataz.glb",
 		"moveset": FighterMoves.Moveset.SMASH,
 		"stats":
 		{
@@ -186,9 +178,9 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.HEAD,
 		"rarity": 3,
 		"value": 210,
-		"model": "res://art/apparel/elmo_ferro_male.glb",
+		"model": "res://art/apparel/elmo_cavaleiro_male.glb",
 		"stats": {ItemCatalog.Stat.DEFENSE: 19.0, ItemCatalog.Stat.WEIGHT: 5.0},
-		"text": "A blue crest still rises from it, the one colour Aldric never betrayed.",
+		"text": "A red crest still burns above it, the one fire Aldric never let go out.",
 	},
 	&"peitoral_cavaleiro":
 	{
@@ -197,15 +189,16 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": ItemCatalog.Tab.APPAREL,
 		"slot": ItemCatalog.Slot.BODY,
 		"rarity": 3,
-		"value": 340,
-		"model": "res://art/apparel/peitoral_ferro_male.glb",
+		"value": 500,
+		"model": "res://art/apparel/peitoral_cavaleiro_male.glb",
+		"cape": &"capa_cavaleiro",
 		"stats":
 		{
-			ItemCatalog.Stat.DEFENSE: 24.0,
-			ItemCatalog.Stat.HEALTH: 20.0,
-			ItemCatalog.Stat.WEIGHT: 10.0,
+			ItemCatalog.Stat.DEFENSE: 36.0,
+			ItemCatalog.Stat.HEALTH: 40.0,
+			ItemCatalog.Stat.WEIGHT: 12.0,
 		},
-		"text": "Dark steel veined with a cold blue light that beats like a second heart.",
+		"text": "Blue light beats in the steel like a second heart. Nobody dares mend the cape.",
 	},
 	&"manoplas_cavaleiro":
 	{
@@ -215,7 +208,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.HANDS,
 		"rarity": 3,
 		"value": 180,
-		"model": "res://art/apparel/manoplas_ferro_male.glb",
+		"model": "res://art/apparel/manoplas_cavaleiro_male.glb",
 		"stats": {ItemCatalog.Stat.DEFENSE: 17.0, ItemCatalog.Stat.WEIGHT: 3.0},
 		"text": "The fingers close on their own around any hilt, out of old habit.",
 	},
@@ -227,7 +220,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"slot": ItemCatalog.Slot.LEGS,
 		"rarity": 3,
 		"value": 210,
-		"model": "res://art/apparel/grevas_ferro_male.glb",
+		"model": "res://art/apparel/grevas_cavaleiro_male.glb",
 		"stats":
 		{
 			ItemCatalog.Stat.DEFENSE: 19.0,
@@ -235,23 +228,6 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 			ItemCatalog.Stat.WEIGHT: 5.0,
 		},
 		"text": "Spiked at the knee. They walked away from an oath and never slowed down.",
-	},
-	&"capa_cavaleiro":
-	{
-		"name": "Forsworn Tattered Cape",
-		"type": "Cloak",
-		"tab": ItemCatalog.Tab.APPAREL,
-		"slot": ItemCatalog.Slot.CLOAK,
-		"rarity": 3,
-		"value": 160,
-		"model": "res://art/apparel/capa_viagem_male.glb",
-		"stats":
-		{
-			ItemCatalog.Stat.DEFENSE: 12.0,
-			ItemCatalog.Stat.HEALTH: 20.0,
-			ItemCatalog.Stat.WEIGHT: 2.0,
-		},
-		"text": "Torn by every battle since the vow broke. Nobody has dared to mend it.",
 	},
 	&"floor_key_1":
 	{

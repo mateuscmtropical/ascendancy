@@ -1,0 +1,201 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "bf1a41fcff7106be1adeb01268630564"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "tower_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "tower_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6,
+      "TEXCOORD_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 6192,
+   "type": "VEC3",
+   "min": [
+    -3.44641375541687,
+    -0.39250001311302185,
+    -5.702048301696777
+   ],
+   "max": [
+    5.061438083648682,
+    9.65250015258789,
+    3.4700000286102295
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 6192,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 6192,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 34056,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 308,
+   "type": "VEC3",
+   "min": [
+    -1.740848422050476,
+    -0.20000000298023224,
+    -2.5826666355133057
+   ],
+   "max": [
+    2.6006999015808105,
+    6.300000190734863,
+    2.5826666355133057
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 308,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 308,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 308,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 1638,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 74304,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 74304,
+   "byteLength": 24768,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 99072,
+   "byteLength": 24768,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 123840,
+   "byteLength": 68112,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 191952,
+   "byteLength": 3696,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 195648,
+   "byteLength": 1232,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 196880,
+   "byteLength": 1232,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 198112,
+   "byteLength": 2464,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 200576,
+   "byteLength": 3276,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "tower_far.bin",
+   "byteLength": 203852
+  }
+ ]
+}

@@ -33,11 +33,12 @@ func _ready() -> void:
 	}
 
 	hide()
+	visibility_changed.connect(_on_visibility_changed)
 	_resume_button.pressed.connect(hide)
 	_restore_world_button.pressed.connect(_on_restore_world_pressed)
 	_admin_button.pressed.connect(_on_admin_pressed)
 	_admin_button.visible = OS.is_debug_build()
-	_quit_button.pressed.connect(get_tree().quit)
+	_quit_button.pressed.connect(GameExit.quit)
 
 	for section in rows_by_section:
 		_add_rows(rows_by_section[section], GameSettings.settings_in(section))
@@ -124,10 +125,14 @@ func _make_slider(setting: GameSettings.Setting) -> HBoxContainer:
 
 	slider.value_changed.connect(
 		func(value: float) -> void:
-			GameSettings.choose(setting, int(value))
+			GameSettings.choose(setting, int(value), false)
 			_show_slider_value(slider)
 	)
-	slider.drag_ended.connect(func(_changed: bool) -> void: _play_interface_sound(CLICK_SOUND))
+	slider.drag_ended.connect(
+		func(_changed: bool) -> void:
+			GameSettings.flush_save()
+			_play_interface_sound(CLICK_SOUND)
+	)
 	_sliders_by_setting[setting] = slider
 
 	return row
@@ -137,6 +142,11 @@ func _show_slider_value(slider: HSlider) -> void:
 	var value_label: Label = slider.get_parent().get_child(1) as Label
 
 	value_label.text = PERCENT_FORMAT % int(slider.value)
+
+
+func _on_visibility_changed() -> void:
+	if not visible:
+		GameSettings.flush_save()
 
 
 func _play_interface_sound(sound: AudioStream) -> void:

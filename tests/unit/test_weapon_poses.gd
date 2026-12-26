@@ -38,6 +38,14 @@ const FREE_CUTS: Dictionary[UnarmedFighter.Move, StringName] = {
 	UnarmedFighter.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Free",
 	UnarmedFighter.Move.SLASH_ROLL: &"melee/Roll_Slash_Free",
 	UnarmedFighter.Move.THRUST_RUNNING: &"melee/Thrust_Long_Free",
+	UnarmedFighter.Move.BACKHAND_FALL: &"links/Backhand_Fall_Free",
+	UnarmedFighter.Move.LOW_SWEEP: &"links/Low_Sweep_Free",
+	UnarmedFighter.Move.TURNING_CUT: &"links/Turning_Cut_Free",
+	UnarmedFighter.Move.DRIVING_THRUST: &"links/Driving_Thrust_Free",
+	UnarmedFighter.Move.SNAP_DOWN: &"links/Snap_Down_Free",
+	UnarmedFighter.Move.SNAP_UP: &"links/Snap_Up_Free",
+	UnarmedFighter.Move.ROUND_CUT: &"links/Round_Cut_Free",
+	UnarmedFighter.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Free",
 }
 
 
@@ -178,7 +186,7 @@ func test_changing_grip_mid_step_keeps_the_stride_and_blends_in() -> void:
 		walker.get_playing_speed(), 1.0, 0.001, "the step plays on while the hand goes to the hilt"
 	)
 	assert_gt(WeaponHands.HOLD_BLEND_SECONDS, 0.2, "slow enough for the hand to travel, not jump")
-	assert_gt(WeaponHands.SWITCH_BLEND_SECONDS, 0.12, "the reach for the hilt is eased in")
+	assert_gt(SwitchGesture.BLEND_SECONDS, 0.12, "the reach for the hilt is eased in")
 
 
 func test_taking_and_dropping_the_shield_changes_the_clips_at_once() -> void:

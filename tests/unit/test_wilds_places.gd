@@ -21,34 +21,42 @@ const COUNT_BY_KIND: Dictionary[WildsPlace.Kind, int] = {
 	WildsPlace.Kind.POST_TAKEN: 1,
 	WildsPlace.Kind.CAMP: 5,
 	WildsPlace.Kind.STRONGHOLD: 1,
-	WildsPlace.Kind.DUNGEON: 1,
+	WildsPlace.Kind.DUNGEON: 8,
 }
 const GRID: int = 13
 ## Quanto o anel pode ser mais íngreme que o relevo natural no mesmo passo (medido: 0,41).
 const RING_EXTRA_SLOPE: float = 0.5
+## O mesmo num acampamento com morro, onde o pé dele desce até as costas da pedra.
+const BANK_EXTRA_SLOPE: float = 0.9
 ## A rampa mais íngreme entre dois patamares (medido: 0,53, no acampamento do morro).
 const RAMP_SLOPE: float = 0.6
 const SLOPE_STEP: float = 2.0
 const SLOPE_LINES: int = 7
 ## Alturas do mundo antes dos lugares, em pontos longe deles (sem vila): não podem mudar. O segundo
-## desceu de 57 m quando a margem do rio deixou de acabar em paredão (GENERATOR_VERSION 7).
+## desceu de 57 m quando a margem do rio deixou de acabar em paredão (GENERATOR_VERSION 7),
+## e fica na beira de uma lagoa que ganhou enseadas (GENERATOR_VERSION 20). Os morros do campo
+## cresceram na 23 (WildsSwell).
 const OLD_HEIGHTS: Dictionary[Vector2, float] = {
-	Vector2(300.0, 250.0): 23.341825,
-	Vector2(-900.0, 700.0): 36.931778,
-	Vector2(1200.0, -2600.0): 29.156736,
+	Vector2(300.0, 250.0): 23.295615,
+	Vector2(-900.0, 700.0): 38.863255,
+	Vector2(1200.0, -2600.0): 29.315867,
 	Vector2(-2000.0, -1500.0): 18.032610,
-	Vector2(2600.0, 3300.0): 2.291695,
-	Vector2(0.0, -400.0): -9.071957,
-	Vector2(2800.0, -3650.0): 87.428484,
+	Vector2(2600.0, 3300.0): 0.212967,
+	Vector2(0.0, -400.0): -6.532345,
+	Vector2(2800.0, -3650.0): 85.450515,
 }
 ## Plantas por pedaço antes dos lugares (sem vila).
 const OLD_FLORA: Dictionary[Vector2i, int] = {
-	Vector2i(4, 3): 2436,
-	Vector2i(-14, 11): 1121,
-	Vector2i(19, -41): 789,
-	Vector2i(-3, 5): 580,
-	Vector2i(2, -1): 2267,
-	Vector2i(40, 50): 2006,
+	# Eram 2436 antes de a estrada da Old Barrow passar por aqui (GENERATOR_VERSION 12). Um lugar da
+	# beira da estrada (WaysidePlan) neste pedaço tira algumas. Contas refeitas na
+	# GENERATOR_VERSION 24: árvores em bosquetes, menos árvores soltas no campo.
+	# A 31 somou as pedras ao pé dos degraus e as árvores das lagoas (57, 49 e 7 a mais em três).
+	Vector2i(4, 3): 1665,
+	Vector2i(-14, 11): 1315,
+	Vector2i(19, -41): 797,
+	Vector2i(-3, 5): 573,
+	Vector2i(2, -1): 2230,
+	Vector2i(40, 50): 1991,
 }
 
 var _terrain: WildsTerrain
@@ -80,8 +88,12 @@ func test_the_plan_gives_every_place_its_kind_and_size() -> void:
 		assert_lt(place.core_half, camp["radius"] * 0.6, "bandit bands also roam outside the core")
 
 
+func _flattened() -> Array[WildsPlace]:
+	return _places.filter(func(one: WildsPlace) -> bool: return not one.shapes_own_ground())
+
+
 func test_the_core_is_flat_at_the_height_of_its_level() -> void:
-	for place in _places:
+	for place in _flattened():
 		var worst: float = 0.0
 
 		for point in _grid_over(place.core()):
@@ -98,7 +110,7 @@ func test_the_core_is_flat_at_the_height_of_its_level() -> void:
 
 
 func test_only_rough_cores_are_terraced_and_ramps_stay_walkable() -> void:
-	for place in _places:
+	for place in _flattened():
 		var natural: Array = _grid_over(place.core()).map(
 			func(point: Vector2) -> float: return _terrain._ground_without_lake(point.x, point.y)
 		)
@@ -109,14 +121,25 @@ func test_only_rough_cores_are_terraced_and_ramps_stay_walkable() -> void:
 		if relief < WildsPads.TERRACE_RELIEF * 0.8:
 			assert_eq(place.levels.size(), 1, "%s is gentle: one level" % place.name)
 
-		assert_lt(_steepest(place, true), RAMP_SLOPE, "%s ramps" % place.name)
+		# A masmorra em dois patamares tem um paredão entre eles, que se desce por dentro dela.
+		if place.step > 0.0:
+			assert_almost_eq(place.levels[1] - place.levels[0], place.step, 0.001)
+		else:
+			assert_lt(_steepest(place, true), RAMP_SLOPE, "%s ramps" % place.name)
 
 
 func test_the_ring_never_makes_a_cliff() -> void:
 	for place in _places:
+		var has_bank: bool = (
+			place.kind == WildsPlace.Kind.CAMP
+			and Array(place.hills).any(
+				func(rise: float) -> bool: return rise >= WildsPlace.HILL_RISE
+			)
+		)
+
 		assert_lt(
 			_steepest(place, false),
-			RING_EXTRA_SLOPE,
+			BANK_EXTRA_SLOPE if has_bank else RING_EXTRA_SLOPE,
 			"%s ring beyond the natural slope" % place.name
 		)
 
@@ -124,7 +147,7 @@ func test_the_ring_never_makes_a_cliff() -> void:
 func test_the_ground_is_natural_again_past_the_ring() -> void:
 	var pads: WildsPads = _terrain.clearing.pads
 
-	for place in _places:
+	for place in _flattened():
 		var reach: float = place.core_half + place.ring + 0.5
 		var point: Vector2 = place.center + Vector2(reach, place.core_half * 0.3)
 
@@ -167,19 +190,32 @@ func test_core_ground_is_packed_earth_where_no_grass_grows() -> void:
 	var clearing: WildsClearing = _terrain.clearing
 
 	for place in _places.filter(_has_no_layout):
-		var center: Vector2 = place.built_rects()[-1].get_center()
+		var rects: Array[Rect2] = place.built_rects()
+		var widest: Rect2 = rects.reduce(
+			func(best: Rect2, one: Rect2) -> Rect2:
+				return one if one.get_area() > best.get_area() else best
+		)
+		var center: Vector2 = widest.get_center()
 		# Na masmorra o piso de pedra cobre o chão: terra pisada é a estrada dela.
 		var earth: Vector2 = center if place.trodden.is_empty() else place.trodden[0].get_center()
 		var color: Color = WildsChunkBuilder.ground_color(
 			_terrain, earth.x, earth.y, _terrain.height_at(earth.x, earth.y)
 		)
-		var edge: float = place.built_rects()[-1].end.x + WildsPlace.EARTH_FADE + 2.0
-		var outside: Vector2 = Vector2(edge, center.y)
+		var eastmost: Rect2 = rects.reduce(
+			func(far: Rect2, one: Rect2) -> Rect2: return one if one.end.x > far.end.x else far
+		)
+		var outside: Vector2 = Vector2(
+			eastmost.end.x + WildsPlace.EARTH_FADE + 2.0, eastmost.get_center().y
+		)
 
 		assert_gt(color.a, 0.3, "%s: above the grass and clutter limit" % place.name)
 		assert_lt(color.a, WildsChunk.WET_SHORE, "not wet ground")
 		assert_true(clearing.is_built(center.x, center.y), "near grass stays out")
-		assert_true(clearing.is_area_built(Rect2(center - Vector2.ONE * 8.0, Vector2.ONE * 16.0)))
+		if not place.shapes_own_ground():
+			var middle: Rect2 = Rect2(center - Vector2.ONE * 8.0, Vector2.ONE * 16.0)
+
+			assert_true(clearing.is_area_built(middle), "%s: whole tiles skip" % place.name)
+
 		assert_false(clearing.is_built(outside.x, outside.y), "grass grows right outside the core")
 
 
@@ -235,7 +271,16 @@ func test_places_stand_off_the_border_the_lake_the_village_and_each_other() -> v
 		assert_eq(WildsTerrain.edge_share(corner.x, corner.y), 0.0, "%s off the range" % place.name)
 		assert_false(clear.grow(WildsClearing.HUB_BLEND_WIDTH).intersects(village), place.name)
 		assert_eq(others.size(), 0, "%s overlaps another place" % place.name)
-		assert_eq(lake.water_level(place.center), WildsRivers.NO_WATER, place.name)
+
+		# O templo fica na ilha do lago: o que vale ali é o chão estar acima da água.
+		if place.boss_id == &"mini_island":
+			assert_gt(
+				_terrain.height_at(place.center.x, place.center.y),
+				lake.water_level(place.center) + 1.0,
+				place.name
+			)
+		else:
+			assert_eq(lake.water_level(place.center), WildsRivers.NO_WATER, place.name)
 
 
 func test_a_chunk_away_from_every_core_builds_no_piece() -> void:
@@ -281,7 +326,7 @@ func test_rivers_only_lose_what_reached_a_place() -> void:
 
 		kept += int(was_wet and is_wet)
 		lost += int(was_wet and not is_wet)
-		grown += int(is_wet and not was_wet)
+		grown += int(is_wet and not was_wet and not HoldfastGround.is_near(point.x, point.y))
 
 		if is_wet:
 			assert_gt(pads.distance_to_clear(point.x, point.y), 0.0, "water on cleared ground")
@@ -362,7 +407,9 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 		)
 		var slope: float = absf(_rise(_flat_height if in_core else _terrain.height_at, from, to))
 
-		if is_core == in_core:
+		var is_meant: bool = _is_behind_rock(place, from, to) or _is_carved(from) or _is_carved(to)
+
+		if is_core == in_core and not is_meant:
 			var natural: float = 0.0 if in_core else absf(_rise(_natural_height, from, to))
 
 			steepest = maxf(steepest, slope - natural)
@@ -370,13 +417,42 @@ func _steepest(place: WildsPlace, in_core: bool) -> float:
 	return steepest
 
 
+## A terra encostada nas costas de um paredão é íngreme, e ele a segura: ninguém anda ali.
+func _is_behind_rock(place: WildsPlace, from: Vector2, to: Vector2) -> bool:
+	if place.kind != WildsPlace.Kind.CAMP:
+		return false
+
+	return range(place.layout.houses.size()).any(
+		func(index: int) -> bool:
+			return (
+				place.layout.house_parts[index] in WildsPlaceProbe.ROCKS
+				and (
+					minf(
+						place.layout.houses[index].distance_to(from),
+						place.layout.houses[index].distance_to(to)
+					)
+					< 1.5
+				)
+			)
+	)
+
+
+## A garganta dos Arcos Longos entra no anel da cidade grande: é paredão de propósito.
+func _is_carved(point: Vector2) -> bool:
+	var is_beside: bool = point.x > ArchesGround.RIVER[0].x
+
+	return is_beside and ArchesGround.river_at(point.x, point.y).x < ArchesGround.RIM_REACH.y
+
+
 ## O chão sem os lugares: a conta de WildsTerrain.height_at antes de a clareira entrar.
 func _natural_height(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
-	var detail: float = _terrain.detail_height(x, z) * _terrain.rivers.detail_share(point)
-	var base: float = _terrain._raw_smooth_height(x, z) + detail
+	var dry_share: float = _terrain.rivers.detail_share(point)
+	var base: float = _terrain._raw_smooth_height(x, z) + _terrain.detail_height(x, z) * dry_share
+	var natural: float = _terrain._carve_lake(point, _terrain.rivers.carve(point, base))
 
-	return _terrain._carve_lake(point, _terrain.rivers.carve(point, base))
+	# As estradas do andar também são chão de antes do lugar: elas chegam até o portão dele.
+	return lerpf(natural, _terrain.clearing.trails.graded(x, z, natural), dry_share)
 
 
 func _rise(height: Callable, from: Vector2, to: Vector2) -> float:

@@ -16,6 +16,8 @@ var crowns: TreeCrowns = TreeCrowns.new()
 var _butterflies: ButterflySwarm = ButterflySwarm.new()
 var _leaves: LeafFall = LeafFall.new()
 var _flocks: Array[BirdFlock] = []
+var _last_focus: Node3D
+var _has_focus: bool = false
 
 
 func _ready() -> void:
@@ -33,6 +35,11 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var focus: Node3D = streamer.focus if streamer else null
 
+	if _has_focus and focus == _last_focus:
+		return
+
+	_has_focus = true
+	_last_focus = focus
 	_butterflies.focus = focus
 	_leaves.focus = focus
 

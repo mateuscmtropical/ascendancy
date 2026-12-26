@@ -37,6 +37,39 @@ func test_it_opens_paused_on_the_keepers_stock() -> void:
 	assert_eq(_screen.coins_text(), "50 coins")
 
 
+func test_the_smith_who_learnt_it_tempers_a_weapon_with_chain_iron() -> void:
+	var kept_path: String = BossLedger.path
+
+	BossLedger.path = "user://test_shop_temper.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+	_screen.open_shop(ShopCatalog.Shop.SMITH)
+	assert_false(_screen._tab_buttons[ShopScreen.Mode.TEMPER].visible, "not before the quest")
+	_screen.close()
+	Temper.learn()
+	_inventory.add_item(Temper.IRON, 5)
+	_inventory.add_coins(200)
+	_inventory.equip(&"espada_curta")
+	_screen.open_shop(ShopCatalog.Shop.SMITH)
+	assert_true(_screen._tab_buttons[ShopScreen.Mode.TEMPER].visible)
+	_screen.show_mode(ShopScreen.Mode.TEMPER)
+	assert_eq(_screen.shown_items(), [&"espada_curta"] as Array[StringName], "no shield")
+	assert_eq(_screen.action_text(), "Temper  ·  2 iron + 60 coins")
+	_screen.act_on(&"espada_curta+1")
+	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND), &"espada_curta+1")
+	assert_eq(_inventory.count_of(&"espada_curta"), 0)
+	assert_eq(_inventory.count_of(Temper.IRON), 3)
+	assert_eq(_inventory.coins, 190)
+	assert_eq(ItemCatalog.info(&"espada_curta+1")["name"], "Worn Shortsword +1")
+	assert_gt(WieldedWeapon.of(&"espada_curta+1").power, WieldedWeapon.of(&"espada_curta").power)
+	assert_true(ShopCatalog.buys(ShopCatalog.Shop.SMITH, &"espada_curta+1"))
+
+	assert_true(_screen.temper(_screen.chosen_item), "straight on to the next")
+	assert_false(_screen.temper(_screen.chosen_item), "no iron left")
+	assert_eq(_inventory.count_of(&"espada_curta+2"), 1)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+	BossLedger.path = kept_path
+
+
 func test_buying_takes_coins_and_updates_the_balance() -> void:
 	_screen.open_shop(ShopCatalog.Shop.GENERAL)
 	_screen.choose(&"bread")
@@ -117,7 +150,12 @@ func test_every_keeper_has_all_lines_and_stands_in_the_hub() -> void:
 	var hub_text: String = FileAccess.get_file_as_string(HUB_SCENE_PATH)
 
 	for shop in ShopCatalog.SHOPS:
-		assert_true(hub_text.contains('name="%s"' % ShopCatalog.SHOPS[shop]["keeper"]), str(shop))
+		var keeper: String = ShopCatalog.SHOPS[shop]["keeper"]
+
+		assert_true(
+			hub_text.contains('name="%s"' % keeper) or ShopCatalog.SHOPS[shop].has("aboard"),
+			str(shop)
+		)
 		_assert_all_lines(shop)
 
 
@@ -127,7 +165,7 @@ func test_every_item_on_sale_is_in_the_catalog() -> void:
 
 
 func _is_catalog_item(item: StringName) -> bool:
-	return ItemCatalog.ITEMS.has(item)
+	return not ItemCatalog.info(item).is_empty()
 
 
 func _assert_all_lines(shop: ShopCatalog.Shop) -> void:

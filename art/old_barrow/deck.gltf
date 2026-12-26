@@ -1,0 +1,213 @@
+{
+ "asset": {
+  "generator": "Khronos glTF Blender I/O v5.2.41",
+  "version": "2.0",
+  "extras": {
+   "buffer_md5": "8166bfef8b35cd7f23f0dd2d1a9a563e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "mesh": 0,
+   "name": "deck"
+  }
+ ],
+ "materials": [
+  {
+   "doubleSided": true,
+   "name": "M_camp_wood"
+  },
+  {
+   "doubleSided": true,
+   "name": "M_barrow_cloth"
+  }
+ ],
+ "meshes": [
+  {
+   "name": "deck",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "TEXCOORD_0": 2,
+      "COLOR_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "TEXCOORD_0": 7,
+      "COLOR_0": 8
+     },
+     "indices": 9,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 15565,
+   "max": [
+    6.714572429656982,
+    21.60564613342285,
+    11.570192337036133
+   ],
+   "min": [
+    -5.4761881828308105,
+    6.94025182723999,
+    -20.639999389648438
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 15565,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5126,
+   "count": 15565,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 15565,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 35670,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 144,
+   "max": [
+    4.300000190734863,
+    21.361177444458008,
+    4.599999904632568
+   ],
+   "min": [
+    -4.300000190734863,
+    19.86703872680664,
+    -4.800000190734863
+   ],
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 144,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 144,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 144,
+   "normalized": true,
+   "type": "VEC4"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5123,
+   "count": 144,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteLength": 186780,
+   "byteOffset": 0,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 186780,
+   "byteOffset": 186780,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 124520,
+   "byteOffset": 373560,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 124520,
+   "byteOffset": 498080,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 71340,
+   "byteOffset": 622600,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1728,
+   "byteOffset": 693940,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1728,
+   "byteOffset": 695668,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1152,
+   "byteOffset": 697396,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 1152,
+   "byteOffset": 698548,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteLength": 288,
+   "byteOffset": 699700,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 699988,
+   "uri": "deck.bin"
+  }
+ ]
+}

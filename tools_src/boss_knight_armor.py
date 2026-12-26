@@ -1,506 +1,306 @@
-"""The plates of the forsworn knight (build_boss_knight.py), skinned to the hero's skeleton.
+"""O tronco do cavaleiro renegado (build_boss_knight.py), skinado no esqueleto do herói: couraça, gola, ombreiras e
+quadril. Braços e pernas em boss_knight_limbs.py, elmo e crista em boss_knight_helm.py, as formas em
+boss_knight_shapes.py. As mesmas funções vestem o chefe inteiro e fazem as peças do set que ele deixa
+(build_knight_set.py).
 
-What makes him read as a boss from afar is the outline, as with Elden Ring's Crucible Knight and Banished Knight:
-pauldrons far wider than the shoulders and spiked, a horned great helm with one horn broken, a torn cape on loose
-bones (ApparelSway swings it) and a blade almost as tall as the hero. The plates are thin curved sheets with a real
-edge (plate()), dark steel with worn brass rims.
-
-Blender axes: the body faces -Y, its left is +X. Measures in metres at the hero's size, all the Claude's.
+A silhueta é a da figura que o dono mandou (21/12): triângulo invertido, alto e esguio. Ombros largos quebrados em
+lâminas sobrepostas em leque, cintura bem fina, placas do peito que descem em V até ela, escamas claras do peito ao
+queixo sob uma gola de pontas, e o quadril em escudos pontudos. Por baixo de tudo, uma malha escura justa: as fendas
+entre as placas dão nela.
 """
 
 import math
-import random
 
-import bmesh
 import bpy
 from mathutils import Vector
 
 import build_apparel as apparel
+from boss_knight_shapes import (
+    CRESCENT, DIAMOND, FRONT, RISING, SCALE, SHIELD, SMOOTH, TORN, UP, POWER, Rig, Surface, blade, groove, lame, leaf, only, scale, swag, tube, vein,
+)
 
 PLATE, RIM, MAIL, TABARD, LEATHER = "M_KnightPlate", "M_KnightRim", "M_KnightMail", "M_KnightCloth", "M_KnightLeather"
-EYES, HORN = "M_KnightEyes", "M_KnightHorn"
-# linear colour, roughness, metal (the table build_apparel.py reads)
+EYES, CREST = "M_KnightEyes", "M_KnightCrest"
+# cor linear, rugosidade, metal (a tabela que build_apparel.py lê)
 apparel.CLOTH.update({
-    PLATE: ((0.085, 0.092, 0.12), 0.42, 0.85),
-    RIM: ((0.36, 0.22, 0.07), 0.4, 0.9),
-    MAIL: ((0.035, 0.036, 0.045), 0.7, 0.5),
-    TABARD: ((0.16, 0.012, 0.016), 0.95, 0.0),
-    LEATHER: ((0.05, 0.028, 0.018), 0.75, 0.0),
-    EYES: ((1.0, 0.16, 0.03), 0.5, 0.0),
-    HORN: ((0.3, 0.24, 0.17), 0.65, 0.0),
+    PLATE: ((0.010, 0.014, 0.036), 0.33, 0.85),
+    RIM: ((0.022, 0.034, 0.095), 0.26, 0.9),
+    MAIL: ((0.008, 0.010, 0.020), 0.6, 0.6),
+    TABARD: ((0.006, 0.010, 0.040), 0.9, 0.0),
+    LEATHER: ((0.014, 0.014, 0.022), 0.7, 0.0),
+    EYES: ((0.05, 0.40, 1.0), 0.4, 0.0),
+    POWER: ((0.05, 0.40, 1.0), 0.4, 0.0),
+    CREST: ((0.62, 0.012, 0.010), 0.55, 0.0),
 })
-PLATE_THICKNESS = 0.012
-CREASE = math.radians(38.0)
-TRINKET_SIZE = 0.075
-CUIRASS_SIDES = 28
+# força da emissão no .glb; a do POWER só vale no Blender, no jogo ele é outro material
+GLOW = {EYES: 4.0, POWER: 2.5, CREST: 0.55}
+SIDES = {"l": 1.0, "r": -1.0}
+CORE_Y = 0.028  # o meio do tronco, entre o peito e as costas
+# altura de desenho, meia largura, frente, costas
+TORSO = (
+    (0.80, 0.180, 0.122, 0.122), (0.92, 0.152, 0.106, 0.122), (1.00, 0.140, 0.100, 0.118), (1.08, 0.122, 0.092, 0.098),
+    (1.15, 0.104, 0.084, 0.084), (1.23, 0.108, 0.098, 0.090), (1.31, 0.136, 0.126, 0.108), (1.39, 0.160, 0.142, 0.122),
+    (1.45, 0.158, 0.128, 0.122), (1.50, 0.122, 0.096, 0.106), (1.545, 0.076, 0.074, 0.082), (1.62, 0.050, 0.058, 0.056),
+)
+# a gola: do alto dos ombros, onde é larga, à queixada, e dali abre outra vez
+COLLAR = ((1.44, 0.172, 0.128, 0.130), (1.50, 0.140, 0.106, 0.122), (1.56, 0.104, 0.092, 0.108), (1.62, 0.090, 0.088, 0.102), (1.72, 0.108, 0.104, 0.122))
+SUIT_FROM = 0.90  # abaixo daqui a superfície é só o rumo dos escudos do quadril
+# a ombreira, com o braço caído: altura de desenho e raio
+SHOULDER = ((1.612, 0.012), (1.604, 0.076), (1.580, 0.112), (1.53, 0.122), (1.46, 0.112), (1.39, 0.094), (1.32, 0.076))
+SHOULDER_DEPTH = 1.18  # de perfil a ombreira é mais funda do que larga
 
 
-# ---------- sheets ----------
-
-def plate(armature, name: str, rows: list, weights, cloth: str, closed: bool = True, thickness: float = PLATE_THICKNESS):
-    """A sheet through rows of points (each row the same number of them) given a thickness and crisp edges;
-    weights(point, row) -> {bone: share}."""
-    columns = len(rows[0])
-    vertices = [tuple(point) for row in rows for point in row]
-    shares = [weights(Vector(point), index) for index, row in enumerate(rows) for point in row]
-    obj = apparel.add_weighted_mesh(armature, name, vertices, apparel.grid_faces(len(rows), columns, closed), shares, cloth, not thickness)
-
-    with bpy.context.temp_override(object=obj, active_object=obj, selected_editable_objects=[obj]):
-        if thickness:
-            solid = obj.modifiers.new("Solidify", "SOLIDIFY")
-            solid.thickness = thickness
-            solid.offset = 0.0
-            solid.use_quality_normals = True
-            apply_first("Solidify")
-
-        edge = obj.modifiers.new("Edge", "EDGE_SPLIT")
-        edge.split_angle = CREASE
-        apply_first("Edge")
-
-    return obj
+def light_up() -> None:
+    """Põe a emissão de GLOW nos materiais acesos, antes de exportar."""
+    for material in filter(None, map(bpy.data.materials.get, GLOW)):
+        shader = next(node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+        shader.inputs["Emission Color"].default_value = shader.inputs["Base Color"].default_value
+        shader.inputs["Emission Strength"].default_value = GLOW[material.name]
 
 
-def apply_first(name: str) -> None:
-    """Applies the modifier of the object in the context, ahead of its armature."""
-    bpy.ops.object.modifier_move_to_index(modifier=name, index=0)
-    bpy.ops.object.modifier_apply(modifier=name)
+def torso_surface(rig: Rig, sizes: tuple = TORSO) -> Surface:
+    def wide(height: float) -> float:
+        return rig.hips if height < 1.1 else rig.broad if height > 1.3 else (rig.hips + rig.broad) / 2.0
+
+    rings = [(rig.z(height), Vector((0.0, CORE_Y, rig.z(height))), front, back, half * wide(height), half * wide(height)) for height, half, front, back in sizes]
+
+    return Surface(rings, FRONT, Vector((1.0, 0.0, 0.0)), 0.014, 0.9)
 
 
-def hoop(center: Vector, half_x: float, half_y: float, height: float, count: int = 20, start: float = 0.0, span: float = 2.0 * math.pi, closed: bool = True) -> list:
-    """Points of an ellipse at a height; angle 0 looks to the front (-Y), turning to the body's left (+X)."""
-    steps = count if closed else count - 1
-    angles = [start + span * index / steps for index in range(count)]
+# ---------- couraça ----------
 
-    return [Vector((center.x + half_x * math.sin(angle), center.y - half_y * math.cos(angle), height)) for angle in angles]
+def cuirass(rig: Rig, body: Surface) -> list:
+    """A malha por baixo e as placas em V: peitorais, costelas e flancos, cada par saindo por baixo do de cima, a
+    espinha de peixe da barriga e as costas."""
+    def pair(name: str, degrees: float, high: float, low: float, width: float, lean: float, **more) -> list:
+        return [leaf(rig, name, body, sign * degrees, rig.z(high), rig.z(low), width, rig.spine, more.get("cloth", PLATE), sign * lean, **{key: value for key, value in more.items() if key != "cloth"}) for sign in SIDES.values()]
 
+    suit = [rig.z(SUIT_FROM + (1.60 - SUIT_FROM) * step / 14.0) for step in range(15)]
 
-def only(*bones: str):
-    """Weights shared evenly by the bones, the same on the whole sheet."""
-    return lambda point, row: {bone: 1.0 / len(bones) for bone in bones}
-
-
-def facing(axis: Vector):
-    return axis.normalized().to_track_quat("Z", "Y").to_matrix()
-
-
-def cup_ring(at: Vector, turn, size: float, depth: float, angle: float, sides: int) -> list:
-    """The ring of a cup at `angle` from its top."""
-    around = [2.0 * math.pi * side / sides for side in range(sides)]
-    width = size * math.sin(angle)
-
-    return [at + turn @ Vector((width * math.cos(spot), width * math.sin(spot), depth * math.cos(angle))) for spot in around]
-
-
-def dome(armature, name: str, at: Vector, axis: Vector, size: float, depth: float, weights, cloth: str, reach: float = 1.35, sides: int = 16, thickness: float = PLATE_THICKNESS):
-    """A shallow cup over `axis` (the plates of shoulder, elbow and knee)."""
-    turn = facing(axis)
-    rings = [cup_ring(at, turn, size, depth, 0.02 + reach * step / 5.0, sides) for step in range(6)]
-
-    return plate(armature, name, rings, weights, cloth, True, thickness)
-
-
-def rim(armature, at: Vector, axis: Vector, size: float, depth: float, weights, reach: float = 1.35):
-    """The worn brass edge round a dome of the same measures."""
-    turn = facing(axis)
-    rings = [cup_ring(at, turn, size * grow, depth, reach + lean, 18) for grow, lean in ((1.035, -0.12), (1.045, 0.06))]
-
-    return plate(armature, "aro", rings, weights, RIM)
-
-
-def spike(armature, name: str, at: Vector, axis: Vector, radius: float, length: float, weights, cloth: str, bend: Vector = Vector(), rows: int = 2):
-    """A cone, or a horn when bent: each row moves further along bend."""
-    turn = facing(axis)
-    rings = []
-
-    for step in range(rows + 1):
-        share = step / rows
-        middle = at + axis.normalized() * length * share + bend * share * share
-        rings.append(cup_ring(middle, turn, max(radius * (1.0 - share) ** 0.8, 0.0015), 0.0, math.pi / 2.0, 8))
-
-    return plate(armature, name, rings, weights, cloth, True, 0.0)
-
-
-# ---------- helm ----------
-
-def helm(armature, meshes: dict) -> list:
-    """A great helm: narrow at the chin, the face drawn out to a keel with a slit for the eyes, a broken circlet round
-    the brow (the crown he swore to) and two horns swept back, the left one snapped."""
-    heads = [obj.matrix_world @ vertex.co for key, obj in meshes.items() if key.startswith("Head") for vertex in obj.data.vertices]
-    low = Vector([min(point[axis] for point in heads) for axis in range(3)])
-    high = Vector([max(point[axis] for point in heads) for axis in range(3)])
-    center = (low + high) / 2.0
-    top = high.z
-    half_x, half_y = (high.x - low.x) / 2.0 + 0.022, (high.y - low.y) / 2.0 + 0.022
-    head = only("Head")
-    count = 24
-    slit = -0.105
-
-    def wall(height: float, grow: float, keel: float) -> list:
-        points = hoop(center, half_x * grow, half_y * grow, top + height, count)
-
-        return [point - Vector((0.0, keel * max(0.0, math.cos(2.0 * math.pi * index / count)) ** 6, 0.0)) for index, point in enumerate(points)]
-
-    lower = [wall(-0.285, 0.80, 0.012), wall(-0.23, 0.93, 0.034), wall(slit - 0.012, 1.0, 0.046)]
-    upper = [
-        wall(slit + 0.010, 1.0, 0.046), wall(-0.05, 1.0, 0.036), wall(0.01, 0.93, 0.02), wall(0.045, 0.66, 0.008),
-        wall(0.058, 0.05, 0.0),
+    plates = [
+        # o fundo das fendas é poder: aparece onde uma placa não chega na outra
+        tube(rig, "malha_tronco", body.rows(suit, 20), rig.spine, POWER),
+        *pair("peitoral", 66.0, 1.485, 1.290, 0.088, -56.0, lift=(0.010, 0.030), keel=0.016, shape=TORN, thick=0.008),
+        *pair("peitoral_alto", 34.0, 1.485, 1.385, 0.052, -26.0, lift=(0.022, 0.034), keel=0.010, shape=SHIELD, thick=0.007),
+        *pair("costela", 90.0, 1.405, 1.200, 0.070, -60.0, lift=(0.006, 0.024), keel=0.012, shape=TORN, thick=0.007),
+        *pair("costela_baixa", 102.0, 1.325, 1.135, 0.056, -58.0, lift=(0.004, 0.018), keel=0.010, shape=TORN, thick=0.006),
+        *pair("flanco", 114.0, 1.255, 1.090, 0.050, -50.0, lift=(0.002, 0.016), keel=0.009, shape=TORN, thick=0.006),
+        # a espinha de peixe: folhas claras que sobem do meio para os lados, e a lâmina escura que as parte
+        *(piece for step in range(4) for sign in SIDES.values() for piece in scale(rig, "espinha", body, sign * 3.0, rig.z(1.135 + 0.040 * step), rig.z(1.215 + 0.042 * step), 0.0125 + 0.0025 * step, rig.spine, sign * (30.0 + 5.0 * step), (0.018, 0.016), 0.005, CRESCENT, 0.005)),
+        leaf(rig, "quilha", body, 0.0, rig.z(1.330), rig.z(1.085), 0.013, rig.spine, RIM, lift=(0.030, 0.018), keel=0.010, shape=DIAMOND),
+        # costas
+        *pair("omoplata", 128.0, 1.490, 1.290, 0.092, 40.0, lift=(0.008, 0.024), keel=0.014, shape=TORN, thick=0.007),
+        *pair("dorso", 118.0, 1.375, 1.190, 0.072, 46.0, lift=(0.004, 0.018), keel=0.010, shape=TORN, thick=0.006),
+        *pair("dorso_baixo", 124.0, 1.265, 1.105, 0.056, 42.0, lift=(0.002, 0.014), keel=0.009, shape=TORN, thick=0.006),
+        *(leaf(rig, "vertebra", body, 180.0, rig.z(high), rig.z(high - 0.085), 0.024, rig.spine, RIM, lift=(0.010, 0.030), keel=0.010, shape=SHIELD, columns=3) for high in (1.47, 1.40, 1.33, 1.26, 1.19)),
+        *(piece for sign in SIDES.values() for piece in star(rig, body, sign)),
     ]
-    nose = [
-        [Vector((center.x + side * 0.008, center.y - half_y - 0.052 - bulge, top + height)) for side in (-1.0, 0.0, 1.0)]
-        for height, bulge in ((-0.27, -0.03), (-0.12, 0.004), (-0.02, -0.01))
+    # (caminho pela esquerda, meia largura): os V do peito, das costelas e das costas
+    lines = (
+        (((40.0, 1.405), (22.0, 1.355), (5.0, 1.300)), 0.0042), (((24.0, 1.440), (13.0, 1.395), (4.0, 1.350)), 0.0038), (((62.0, 1.420), (52.0, 1.350), (30.0, 1.305)), 0.0030),
+        (((76.0, 1.330), (56.0, 1.270), (34.0, 1.235)), 0.0032), (((88.0, 1.255), (66.0, 1.200), (44.0, 1.165)), 0.0028),
+        (((150.0, 1.440), (162.0, 1.380), (171.0, 1.310)), 0.0038), (((128.0, 1.360), (148.0, 1.280), (168.0, 1.220)), 0.0030),
+    )
+
+    return plates + [
+        vein(rig, "fenda", plates, body, tuple((sign * turn, rig.z(height)) for turn, height in path), width, rig.spine)
+        for path, width in lines
+        for sign in SIDES.values()
     ]
+
+
+def star(rig: Rig, body: Surface, sign: float) -> list:
+    """A estrela de quatro pontas que prende o peitoral ao ombro."""
+    spot = (sign * 38.0, rig.z(1.455))
+    normal = body.normal(*spot)
+    at = body.point(*spot) + normal * 0.044
+    across = normal.cross(UP).normalized()
+    rise = across.cross(normal).normalized() * -1.0
+    rays = ((across, 0.036), (-across, 0.036), (rise, 0.030), (-rise, 0.052))
 
     return [
-        plate(armature, "elmo_baixo", lower, head, PLATE), plate(armature, "elmo_alto", upper, head, PLATE),
-        # behind the slit: the dark inside of the helm
-        plate(armature, "elmo_fundo", [wall(slit - 0.03, 0.9, 0.03), wall(slit + 0.03, 0.9, 0.03)], head, MAIL, True, 0.0),
-        plate(armature, "elmo_nasal", nose, head, RIM, False),
-        plate(armature, "elmo_aro", [wall(slit + 0.012, 1.04, 0.05), wall(slit + 0.034, 1.05, 0.05)], head, RIM),
-        plate(armature, "elmo_gola", [wall(-0.292, 0.84, 0.014), wall(-0.272, 0.87, 0.016)], head, RIM),
-        *eyes(armature, center, half_y, top + slit), *studs(armature, center, half_x, half_y, top - 0.18),
-        *circlet(armature, center, half_x, half_y, top + slit + 0.03), *horns(armature, center, half_x, top - 0.035),
+        blade(rig, "estrela", [at - way * 0.004, at + way * 0.012, at + way * length], [0.012, 0.007, 0.0], normal, rig.spine, RIM, 0.5)
+        for way, length in rays
     ]
 
 
-def eyes(armature, center: Vector, half_y: float, height: float) -> list:
-    spots = [Vector((center.x + side * 0.036, center.y - half_y * 0.9 - 0.012, height)) for side in (-1.0, 1.0)]
+# ---------- gola ----------
 
-    return [
-        plate(armature, "olho", [[spot + Vector((x * 0.017, abs(x) * 0.006, z)) for x in (-1.0, 0.0, 1.0)] for z in (-0.0055, 0.0055)], only("Head"), EYES, False, 0.0)
-        for spot in spots
+def collar(rig: Rig, body: Surface) -> list:
+    """Escamas claras do peito ao queixo, em V, e em volta delas a gola alta de lâminas irregulares, aberta na frente."""
+    scales = [
+        piece
+        for high, count, spread, width, drop in ((1.605, 3, 30.0, 0.017, 0.045), (1.578, 4, 27.0, 0.018, 0.045), (1.550, 5, 24.0, 0.021, 0.048), (1.520, 4, 24.0, 0.023, 0.052), (1.488, 3, 19.0, 0.024, 0.060), (1.450, 2, 15.0, 0.023, 0.062))
+        for index in range(count)
+        for piece in scale(rig, "escama", body, (index - (count - 1) / 2.0) * spread, rig.z(high), rig.z(high - drop + abs(index - (count - 1) / 2.0) * 0.010), width * 0.86, rig.spine)
+    ]
+    neck = torso_surface(rig, COLLAR)
+    hold = {"spine_03": 0.7, "neck_01": 0.3}
+    # (ângulo, começo, ponta, meia largura, abertura): por dentro as altas, por fora as que se deitam nos ombros
+    shards = [
+        leaf(rig, "gola", neck, sign * turn, rig.z(low), rig.z(high), width, lambda _point, _row=None: hold, PLATE, sign * lean, lift=(0.004, out), keel=0.010, shape=RISING, thick=0.007)
+        for sign in SIDES.values()
+        for turn, lean, low, high, width, out in (
+            (44.0, -8.0, 1.470, 1.640, 0.036, 0.006), (70.0, -4.0, 1.480, 1.675, 0.040, 0.008), (100.0, 0.0, 1.480, 1.700, 0.044, 0.010), (132.0, 4.0, 1.480, 1.715, 0.046, 0.010), (164.0, 6.0, 1.480, 1.705, 0.046, 0.010),
+            (56.0, 6.0, 1.450, 1.585, 0.040, 0.034), (88.0, 8.0, 1.460, 1.625, 0.046, 0.044), (120.0, 10.0, 1.460, 1.640, 0.048, 0.044), (152.0, 10.0, 1.460, 1.615, 0.048, 0.036),
+        )
     ]
 
+    return scales + shards
 
-def studs(armature, center: Vector, half_x: float, half_y: float, height: float) -> list:
-    outs = [Vector((math.sin(angle), -math.cos(angle), 0.0)) for angle in map(math.radians, (-50.0, -28.0, 28.0, 50.0))]
 
-    return [
-        dome(armature, "elmo_cravo", Vector((center.x + half_x * 0.98 * out.x, center.y + half_y * 0.98 * out.y - 0.02, height)), out, 0.009, 0.007, only("Head"), RIM, 1.4, 6, 0.0)
-        for out in outs
+# ---------- ombreiras ----------
+
+def shoulders(rig: Rig) -> list:
+    return [piece for side in SIDES for piece in shoulder(rig, side)]
+
+
+def shoulder(rig: Rig, side: str) -> list:
+    """Três lâminas largas que abraçam o ombro, de borda curva e ponta para fora, cada uma mais presa ao braço que a
+    de cima, e os espinhos longos que nascem da de cima. Desenhada com o braço caído (Rig.settle)."""
+    sign = SIDES[side]
+    joint = rig.head(f"upperarm_{side}")
+    lifted = joint.z - rig.z(1.456)
+    rings = [
+        (rig.z(height) + lifted, Vector((joint.x - sign * 0.006, joint.y - 0.022, rig.z(height) + lifted)), radius * SHOULDER_DEPTH, radius * SHOULDER_DEPTH, radius * 0.92, radius * 0.92)
+        for height, radius in SHOULDER
     ]
+    dome = Surface(rings, FRONT, Vector((sign, 0.0, 0.0)))
 
+    def tier(name: str, swing: float, high: float, tips: tuple, bay: float) -> list:
+        hold = {f"clavicle_{side}": 1.0 - swing, f"upperarm_{side}": swing}
+        points = [(turn, rig.z(height) + lifted, out) for turn, height, out in tips]
 
-def circlet(armature, center: Vector, half_x: float, half_y: float, height: float) -> list:
-    """Twelve points round the brow, three of them gone."""
-    points = []
+        def settled(point: Vector) -> Vector:
+            return rig.settle(point, side, swing)
 
-    for index in (0, 1, 2, 3, 5, 8, 9, 10, 11):
-        angle = 2.0 * math.pi * index / 12.0
-        keel = 0.05 * max(0.0, math.cos(angle)) ** 6
-        spot = Vector((center.x + half_x * 1.05 * math.sin(angle), center.y - half_y * 1.05 * math.cos(angle) - keel, height))
-        axis = Vector((math.sin(angle) * 0.25, -math.cos(angle) * 0.25, 1.0))
-        points.append(spike(armature, "coroa", spot, axis, 0.014, 0.042 if index % 3 else 0.062, only("Head"), RIM))
-
-    return points
-
-
-def horns(armature, center: Vector, half_x: float, height: float) -> list:
-    pieces = []
-
-    for side, length in ((-1.0, 0.30), (1.0, 0.13)):
-        root = Vector((center.x + side * half_x * 0.9, center.y + 0.01, height))
-        axis = Vector((side, 0.35, 0.35))
-        bend = Vector((side * -0.03, 0.10, 0.20)) * (length / 0.30)
-        pieces += [
-            spike(armature, "chifre", root, axis, 0.034, length * 0.75, only("Head"), HORN, bend, 7 if length > 0.2 else 2),
-            dome(armature, "chifre_base", root, axis, 0.044, 0.03, only("Head"), RIM, 1.4, 10),
+        return [
+            lame(rig, name, dome, rig.z(high) + lifted, points, lambda _point: hold, PLATE, bay, 0.008, move=settled),
+            groove(rig, "ombreira_fenda", dome, rig.z(high) + lifted, points[1:-1], lambda _point: hold, bay, move=settled),
         ]
 
-    return pieces
-
-
-# ---------- shoulders ----------
-
-def shoulders(armature) -> list:
-    """Three cups a side, wider than the arm, the top one with a guard standing beside the neck and three spikes: the
-    outline of the figure is here."""
-    return [piece for side in ("l", "r") for piece in shoulder(armature, side)]
-
-
-def shoulder(armature, side: str) -> list:
-    joint = apparel.bone_head(armature, f"upperarm_{side}")
-    elbow = apparel.bone_head(armature, f"lowerarm_{side}")
-    sign = math.copysign(1.0, joint.x)
-    along = (elbow - joint).normalized()
-    out = Vector((sign, 0.0, 0.0))
-    held, swung = only(f"upperarm_{side}", f"clavicle_{side}"), only(f"upperarm_{side}")
-    top = joint + Vector((sign * 0.012, 0.0, 0.055))
-    up = (Vector((0.0, 0.0, 1.0)) + out * 0.55).normalized()
-    second, third = joint + along * 0.085 + out * 0.01, joint + along * 0.15 + out * 0.008
-    neck_guard = [
-        [top + Vector((sign * (0.025 * lift - 0.055), -0.10 * math.cos(math.pi * step / 8.0), 0.05 + 0.10 * lift * math.sin(math.pi * (step + 0.6) / 9.2))) for step in range(9)]
-        for lift in (0.0, 0.5, 1.0)
+    # cada andar tem a ponta grande para fora (90 graus) noutra altura e outro tamanho
+    return [
+        tube(rig, "ombreira_base", [[rig.settle(point, side, 0.4) for point in row] for row in dome.rows([ring[0] for ring in rings[:-1]], 12, -0.014)], lambda _point: {f"clavicle_{side}": 0.6, f"upperarm_{side}": 0.4}, MAIL),
+        *tier("ombreira_a", 0.65, 1.470, ((0.0, 1.400, 0.004), (34.0, 1.330, 0.022), (76.0, 1.318, 0.108), (108.0, 1.345, 0.092), (146.0, 1.325, 0.036), (182.0, 1.400, 0.004)), 0.42),
+        *tier("ombreira_b", 0.40, 1.548, ((-38.0, 1.450, 0.006), (26.0, 1.390, 0.026), (70.0, 1.408, 0.104), (106.0, 1.432, 0.086), (134.0, 1.398, 0.050), (172.0, 1.410, 0.034), (222.0, 1.470, 0.006)), 0.44),
+        *tier("ombreira_c", 0.20, 1.6115, ((-62.0, 1.520, 0.010), (16.0, 1.462, 0.028), (62.0, 1.482, 0.078), (100.0, 1.512, 0.062), (150.0, 1.480, 0.040), (242.0, 1.530, 0.010)), 0.40),
+        *spears(rig, side, Vector((joint.x, joint.y - 0.01, rig.z(1.575) + lifted))),
     ]
-    aims = [((up + out * 0.5 + Vector((0.0, tilt, 0.0))).normalized(), length) for tilt, length in ((-0.5, 0.085), (0.0, 0.12), (0.5, 0.085))]
+
+
+def spears(rig: Rig, side: str, root: Vector) -> list:
+    """Os espinhos longos, finos e farpados: um à direita, dois à esquerda. A base larga é a placa que se levanta."""
+    sign, swing = SIDES[side], 0.20
+    aims = {"r": ((0.245, 0.04, 0.215),), "l": ((0.115, 0.02, 0.225), (0.245, 0.05, 0.130))}[side]
+    hold = {f"clavicle_{side}": 1.0 - swing, f"upperarm_{side}": swing}
+    shares = ((-0.10, 0.044), (0.10, 0.026), (0.24, 0.011), (0.33, 0.009), (0.38, 0.021), (0.46, 0.013), (0.72, 0.010), (1.0, 0.0))
 
     return [
-        dome(armature, "ombro_a", top, up, 0.165, 0.10, held, PLATE), rim(armature, top, up, 0.165, 0.10, held),
-        dome(armature, "ombro_b", second, up.lerp(out, 0.45), 0.125, 0.075, swung, PLATE), rim(armature, second, up.lerp(out, 0.45), 0.125, 0.075, swung),
-        dome(armature, "ombro_c", third, up.lerp(out, 0.7), 0.10, 0.06, swung, PLATE),
-        plate(armature, "ombro_gorjal", neck_guard, held, RIM, False),
-        *(spike(armature, "ombro_ponta", top + aim * 0.105, aim, 0.02, length, held, RIM) for aim, length in aims),
+        blade(rig, "ombreira_lanca", [rig.settle(root + Vector((sign * out, back, up)) * share, side, swing) for share, _ in shares], [wide for _, wide in shares], FRONT, lambda _point: hold, RIM, 0.55)
+        for out, back, up in aims
     ]
 
 
-# ---------- trunk ----------
+# ---------- quadril ----------
 
-def drop_trinkets(obj) -> None:
-    """Deletes the loose bits of the hero's clothes smaller than TRINKET_SIZE (buckles, studs): grown into plates they
-    floated on the breastplate."""
-    mesh = bmesh.new()
-    mesh.from_mesh(obj.data)
-    # the GLB splits vertices along every seam: welded, an island is one piece of cloth again
-    bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=0.0001)
-    seen, loose = set(), []
+def hips(rig: Rig, body: Surface) -> list:
+    """O cinto em três lâminas de borda curva, a lingueta da frente, a peça central em arcos claros e, dos lados, as
+    placas em camadas que descem até o meio da coxa e abrem para fora."""
+    def hang(point: Vector) -> dict:
+        """Quanto mais baixo e mais de lado, mais a placa segue a coxa."""
+        fall = min(1.0, max(0.0, (rig.z(1.0) - point.z) / 0.20))
+        swing = 0.7 * fall * min(1.0, abs(point.x) / 0.10)
 
-    for start in mesh.verts:
-        if start in seen:
-            continue
+        return {"pelvis": 1.0 - swing, "thigh_l" if point.x > 0.0 else "thigh_r": swing}
 
-        island, frontier = [], [start]
-        seen.add(start)
+    def belt(high: float, tips: tuple, cloth: str = PLATE) -> object:
+        """Uma volta inteira do cinto: as pontas da metade esquerda, espelhadas."""
+        half = [(turn, rig.z(height), out) for turn, height, out in tips]
+        whole = [(-turn, spot, out) for turn, spot, out in reversed(half) if turn > 0.0] + half
 
-        while frontier:
-            vertex = frontier.pop()
-            island.append(vertex)
-            fresh = {edge.other_vert(vertex) for edge in vertex.link_edges} - seen
-            seen |= fresh
-            frontier += fresh
+        return lame(rig, "cinto", body, rig.z(high), whole, rig.spine, cloth, 0.38, 0.007, 0.008, 3)
 
-        points = [obj.matrix_world @ vertex.co for vertex in island]
-        size = max(max(point[axis] for point in points) - min(point[axis] for point in points) for axis in range(3))
-
-        if size < TRINKET_SIZE:
-            loose += island
-
-    print(f"BUILT trinkets dropped: {len(loose)} of {len(mesh.verts)} vertices of {obj.name}")
-    bmesh.ops.delete(mesh, geom=loose, context="VERTS")
-    mesh.to_mesh(obj.data)
-    mesh.free()
-
-
-def keeled(center: Vector, half_x: float, half_y: float, height: float, keel: float) -> list:
-    """A hoop of the cuirass: squarer than an ellipse at the sides, the front drawn out to a keel."""
-    points = []
-
-    for point in hoop(center, 1.0, 1.0, height, CUIRASS_SIDES):
-        x, y = point.x - center.x, point.y - center.y
-        front = max(0.0, -y) ** 5
-        points.append(Vector((center.x + half_x * math.copysign(abs(x) ** 0.85, x), center.y + half_y * math.copysign(abs(y) ** 0.85, y) - keel * front, height)))
-
-    return points
-
-
-def cuirass(armature, body, low: float, high: float) -> list:
-    """Two plates, as on a gothic harness: a smooth shell round the chest, full at the breast and drawn in at the
-    waist, and the belly plate over it, rising to a point under the sternum with a brass edge. Grown out of the hero's
-    shirt instead, the plate kept every fold and buckle of it (seen on 2026-12-20)."""
-    joint = abs(apparel.bone_head(armature, "upperarm_l").x)
-    rings, rows = [], 7
-
-    for step in range(rows):
-        share = step / (rows - 1)
-        height = low + (high - low) * share
-        center, half_x, half_y = apparel.body_ring([body], height, 0.035)
-        center = Vector((0.0, center.y, height))
-        full = math.sin(math.pi * min(share * 0.85 + 0.12, 1.0))
-        rings.append((center, min(half_x, joint - 0.012) + 0.022 + 0.012 * full, half_y + 0.026 + 0.020 * full, 0.014 + 0.022 * full))
-
-    def around(share: float, grow: float) -> list:
-        spot = min(share * (rows - 1), rows - 1.001)
-        one, two, blend = rings[int(spot)], rings[int(spot) + 1], spot % 1.0
-        center, half_x, half_y, keel = (one[part] + (two[part] - one[part]) * blend for part in range(4))
-
-        return keeled(center, half_x + grow, half_y + grow, center.z, keel)
-
-    def hold(_point, row: int, count: int = 13) -> dict:
-        share = row / (count - 1)
-
-        return {"spine_01": max(0.0, 1.0 - 2.0 * share), "spine_02": 1.0 - abs(1.0 - 2.0 * share), "spine_03": max(0.0, 2.0 * share - 1.0)}
-
-    def belly(share: float, grow: float, lift: float = 0.0) -> list:
-        """Round the body at `share` of the way up to an edge that peaks in front."""
-        peaks = [0.20 + 0.36 * max(0.0, math.cos(2.0 * math.pi * side / CUIRASS_SIDES)) ** 3 for side in range(CUIRASS_SIDES)]
-
-        return [around(peak * share + lift, grow)[side] for side, peak in enumerate(peaks)]
-
-    low_hold = only("spine_01", "spine_02")
-
-    return [
-        plate(armature, "couraca", [around(step / 12.0, 0.0) for step in range(13)], hold, PLATE),
-        plate(armature, "ventre", [belly(step / 5.0, 0.012) for step in range(6)], low_hold, PLATE),
-        plate(armature, "ventre_aro", [belly(1.0, 0.017, lift) for lift in (-0.012, 0.012)], low_hold, RIM),
+    skirt = [
+        belt(1.095, ((0.0, 0.985, 0.022), (46.0, 1.010, 0.022), (96.0, 0.985, 0.040), (140.0, 1.005, 0.026), (180.0, 0.985, 0.022))),
+        belt(1.135, ((0.0, 1.035, 0.022), (34.0, 1.060, 0.022), (78.0, 1.035, 0.034), (128.0, 1.050, 0.024), (180.0, 1.035, 0.022))),
+        belt(1.175, ((0.0, 1.090, 0.022), (56.0, 1.112, 0.022), (108.0, 1.092, 0.030), (180.0, 1.100, 0.022)), LEATHER),
+        leaf(rig, "lingueta", body, 0.0, rig.z(1.150), rig.z(0.960), 0.030, rig.spine, RIM, lift=(0.032, 0.038), keel=0.016, shape=DIAMOND, thick=0.008),
+        # a peça central: arcos claros um sob o outro, fechando em ponta
+        *(swag(rig, "arco", body, 40.0 - 7.0 * step, rig.z(1.010 - 0.030 * step), rig.z(0.945 - 0.040 * step), 0.014, 0.014 - 0.003 * step, only("pelvis"), POWER) for step in range(3)),
+        leaf(rig, "tanga", body, 0.0, rig.z(0.985), rig.z(0.800), 0.046, only("pelvis"), PLATE, lift=(0.002, 0.006), keel=0.012, shape=SCALE, thick=0.005),
+        leaf(rig, "cauda", body, 180.0, rig.z(1.000), rig.z(0.800), 0.050, only("pelvis"), PLATE, lift=(0.010, 0.040), keel=0.016, shape=SHIELD, thick=0.007),
+        *(
+            leaf(rig, "escudo", body, sign * turn, rig.z(high), rig.z(low), width, hang, PLATE, sign * lean, lift=(0.004, out), keel=0.016, shape=shape, thick=0.008)
+            for sign in SIDES.values()
+            for turn, high, low, width, lean, out, shape in (
+                (92.0, 0.930, 0.700, 0.066, 2.0, 0.072, SHIELD), (54.0, 0.990, 0.765, 0.052, 2.0, 0.034, SMOOTH), (130.0, 0.990, 0.755, 0.060, 2.0, 0.036, SMOOTH),
+                (86.0, 1.010, 0.835, 0.076, 6.0, 0.066, TORN), (156.0, 1.000, 0.770, 0.050, 8.0, 0.030, SHIELD), (94.0, 1.075, 0.930, 0.074, 4.0, 0.058, TORN),
+            )
+        ),
+    ]
+    # um V aceso em cada escudo do lado
+    marks = [
+        vein(rig, "fenda", skirt, body, tuple((sign * turn, rig.z(height)) for turn, height in path), width, hang)
+        for path, width in ((((74.0, 0.965), (90.0, 0.900), (108.0, 0.960)), 0.0030), (((44.0, 0.930), (54.0, 0.850), (66.0, 0.925)), 0.0026))
+        for sign in SIDES.values()
     ]
 
-
-def trunk(armature, body, legs) -> list:
-    """Cuirass, gorget, three lames of fauld and a belt."""
-    neck = apparel.bone_head(armature, "neck_01")
-    waist = apparel.bone_head(armature, "spine_01").z
-    pelvis = apparel.bone_head(armature, "pelvis").z
-    waist_center, waist_x, waist_y = apparel.body_ring([body], waist + 0.05, 0.04)
-    throat = only("spine_03", "neck_01")
-
-    return [
-        *cuirass(armature, body, pelvis + 0.15, neck.z - 0.045),
-        plate(armature, "gorjal", [hoop(neck, 0.150, 0.150, neck.z - 0.075), hoop(neck, 0.125, 0.128, neck.z - 0.03), hoop(neck, 0.098, 0.102, neck.z + 0.01), hoop(neck, 0.104, 0.11, neck.z + 0.055)], throat, PLATE),
-        plate(armature, "gorjal_aro", [hoop(neck, 0.11, 0.116, neck.z + 0.05), hoop(neck, 0.112, 0.118, neck.z + 0.066)], throat, RIM),
-        plate(armature, "gorjal_barra", [hoop(neck, 0.155, 0.155, neck.z - 0.082), hoop(neck, 0.152, 0.152, neck.z - 0.066)], throat, RIM),
-        plate(armature, "cinto", [hoop(waist_center, waist_x + 0.042, waist_y + 0.044, pelvis + 0.175), hoop(waist_center, waist_x + 0.046, waist_y + 0.048, pelvis + 0.135)], only("spine_01"), LEATHER),
-        *fauld(armature, legs, (waist_center, waist_x, waist_y), pelvis),
-    ]
+    return skirt + marks
 
 
-def fauld(armature, legs, waist: tuple, pelvis: float) -> list:
-    """Three lames round the hips, each flaring out over the next."""
-    hip_center, hip_x, hip_y = apparel.body_ring([legs], pelvis, 0.05)
-    center, half_x, half_y = waist
-    pieces = []
+def trunk(rig: Rig) -> list:
+    """O que a capa tem de cobrir: couraça e quadril."""
+    body = torso_surface(rig)
 
-    for step in range(3):
-        share = min(1.0, 0.5 + step * 0.3)
-        low = pelvis + 0.075 - step * 0.052
-        grow = 0.045 + step * 0.017
-        middle = center.lerp(hip_center, share)
-        wide, deep = half_x + (hip_x - half_x) * share + grow, half_y + (hip_y - half_y) * share + grow
-        hold = only("pelvis") if step else only("spine_01", "pelvis")
-        pieces += [
-            plate(armature, "fraldao", [hoop(middle, wide - 0.012, deep - 0.012, low + 0.06), hoop(middle, wide + 0.012, deep + 0.012, low)], hold, PLATE),
-            plate(armature, "fraldao_aro", [hoop(middle, wide + 0.014, deep + 0.014, low + 0.006), hoop(middle, wide + 0.017, deep + 0.017, low - 0.006)], hold, RIM, True, 0.006),
-        ]
-
-    return pieces
+    return [*cuirass(rig, body), *hips(rig, body)]
 
 
-# ---------- arms and legs ----------
+# ---------- pano ----------
 
-def limbs(armature, sleeves, legs, feet) -> list:
-    """Vambraces, cuffs and elbow cups; cuisses, greaves and spiked knees; tassets hanging over the thighs."""
-    shells = [
-        apparel.shell(armature, sleeves, "bracais", 0.012, lambda g, p, s: g.startswith("upperarm"), MAIL),
-        apparel.shell(armature, sleeves, "avambracos", 0.020, lambda g, p, s: g.startswith("lowerarm"), PLATE),
-        apparel.shell(armature, sleeves, "manoplas", 0.009, lambda g, p, s: apparel.is_hand(g), PLATE),
-        apparel.shell(armature, legs, "coxotes", 0.016, lambda g, p, s: g.startswith("thigh"), PLATE),
-        apparel.shell(armature, legs, "grevas", 0.022, lambda g, p, s: g.startswith(("calf", "foot")), PLATE),
-        apparel.shell(armature, feet, "escarpes", 0.016, lambda g, p, s: True, PLATE),
-    ]
-
-    return [*shells, *(piece for side in ("l", "r") for piece in (*arm(armature, side), *leg(armature, side)))]
+SWAY_ROWS = 7.0
 
 
-def arm(armature, side: str) -> list:
-    elbow, wrist = apparel.bone_head(armature, f"lowerarm_{side}"), apparel.bone_head(armature, f"hand_{side}")
-    sign = math.copysign(1.0, elbow.x)
-    forearm = (wrist - elbow).normalized()
-    lower = only(f"lowerarm_{side}")
-    cuff = [cup_ring(elbow.lerp(wrist, share), facing(forearm), radius, 0.0, math.pi / 2.0, 14) for share, radius in ((0.94, 0.056), (0.74, 0.068), (0.60, 0.084))]
-    joint = elbow + Vector((sign * 0.012, 0.022, 0.0))
-
-    return [
-        plate(armature, "punho", cuff, lower, PLATE),
-        plate(armature, "punho_aro", [[point + forearm * lift for point in cuff[2]] for lift in (-0.004, 0.012)], lower, RIM),
-        dome(armature, "cotovelo", joint, Vector((sign * 0.4, 1.0, 0.1)), 0.078, 0.062, only(f"upperarm_{side}", f"lowerarm_{side}"), RIM, 1.4, 12),
-    ]
-
-
-def leg(armature, side: str) -> list:
-    hip, knee, ankle = (apparel.bone_head(armature, f"{bone}_{side}") for bone in ("thigh", "calf", "foot"))
-    shin, bent = only(f"calf_{side}"), only(f"thigh_{side}", f"calf_{side}")
-    under_knee = [hoop(knee, 0.088 - 0.006 * row, 0.094 - 0.006 * row, knee.z - 0.04 - 0.045 * row, 11, -1.4, 2.8, False) for row in range(3)]
-
-    return [
-        dome(armature, "joelho", knee + Vector((0.0, -0.022, 0.012)), Vector((0.0, -1.0, 0.12)), 0.085, 0.088, bent, PLATE, 1.45, 14),
-        spike(armature, "joelho_ponta", knee + Vector((0.0, -0.095, 0.012)), Vector((0.0, -1.0, 0.45)), 0.022, 0.07, bent, RIM),
-        plate(armature, "joelho_aba", under_knee, shin, PLATE, False),
-        plate(armature, "greva_aro", [hoop(ankle, 0.078, 0.088, ankle.z + 0.05, 14), hoop(ankle, 0.080, 0.090, ankle.z + 0.072, 14)], shin, RIM),
-        *(piece for step in range(2) for piece in tasset(armature, side, hip, step)),
-    ]
-
-
-def tasset(armature, side: str, hip: Vector, step: int) -> list:
-    """One lame of the plate that hangs from the belt over the thigh and follows it."""
-    sign = math.copysign(1.0, hip.x)
-    high = hip.z + 0.02 - step * 0.10
-    reach = 0.135 + 0.012 * step
-    middle = Vector((hip.x + sign * 0.012, hip.y, 0.0))
-    start = sign * 0.55 - 0.95
-    share = 0.55 - 0.3 * step
-    rows = [hoop(middle, reach + grow, reach + 0.01 + grow, high - drop, 9, start, 1.9, False) for grow, drop in ((0.0, 0.0), (0.012, 0.06), (0.02, 0.125))]
-    edge = [hoop(middle, reach + 0.026, reach + 0.036, high - 0.125 + lift, 9, start, 1.9, False) for lift in (-0.006, 0.012)]
-
-    def hold(_point, _row) -> dict:
-        return {"pelvis": share, f"thigh_{side}": 1.0 - share}
-
-    return [plate(armature, "escarcela", rows, hold, PLATE, False), plate(armature, "escarcela_aro", edge, hold, RIM, False, 0.006)]
-
-
-# ---------- cloth ----------
-
-CAPE_ROWS, CAPE_COLUMNS = 15, 9  # of build_apparel.cape
-SHEET_ROWS, SHEET_COLUMNS = 9, 9
-
-
-def torn(obj, rows: int, columns: int, depth: float, seed: int) -> None:
-    """Pulls the last two rows of a hanging sheet up by uneven bites: a hem torn to rags."""
-    generator = random.Random(seed)
+def torn(obj, rows: int, columns: int, bites: list) -> None:
+    """Rasga a barra de um pano pendurado: cada coluna de `bites` = (quanto sobe, quanto a barra anda de lado). As
+    linhas de cima sobem menos e nunca passam umas das outras, e cada ponto sobe pelo próprio pano (sem isso a barra
+    larga subia reta e abria um canto dos lados). O desvio de lado faz a língua serpentear como chama: recua no meio
+    dela e engancha na ponta, e some em SWAY_ROWS linhas."""
     scale = obj.matrix_world.to_scale().z
+    vertices = obj.data.vertices
 
-    for column in range(columns):
-        bite = generator.uniform(0.0, depth) * (1.0 if column % 2 else 0.35)
-        obj.data.vertices[(rows - 1) * columns + column].co.z += bite / scale
-        obj.data.vertices[(rows - 2) * columns + column].co.z += bite * 0.45 / scale
+    for column, (lift, aside) in enumerate(bites):
+        hung = [vertices[row * columns + column].co.copy() for row in range(rows)]
+        gap = (hung[-2].z - hung[-1].z) * scale
 
-
-def cloths(armature, body, sleeves, legs) -> list:
-    """The torn cape (build_apparel's, on loose bones), the tabard that still shows half of his old order's sun, and
-    the cloth behind the thighs."""
-    calf = apparel.bone_head(armature, "calf_l").z
-    pelvis = apparel.bone_head(armature, "pelvis")
-    _, _, hip_y = apparel.body_ring([legs], pelvis.z, 0.05)
-    cape = apparel.cape(armature, [body, sleeves], "capa", TABARD, calf - 0.26, -1.0)
-
-    torn(cape, CAPE_ROWS, CAPE_COLUMNS, 0.22, 4)
-
-    return [
-        cape, hanging_sheet(armature, "tabardo", pelvis, -(hip_y + 0.088), 0.115, calf - 0.05, 9),
-        hanging_sheet(armature, "saia", pelvis, hip_y + 0.088, 0.17, calf - 0.10, 12),
-        *broken_sun(armature, Vector((pelvis.x, pelvis.y - hip_y - 0.118, pelvis.z - 0.17))),
-    ]
+        for row in range(rows):
+            above = rows - 1 - row
+            height = hung[row].z + max(0.0, lift - above * gap * 0.8) / scale
+            step = max(1, next((index for index in range(rows) if hung[index].z <= height), rows - 1))
+            share = (hung[step - 1].z - height) / max(hung[step - 1].z - hung[step].z, 1e-6)
+            spot = hung[step - 1].lerp(hung[step], share)
+            near = max(0.0, 1.0 - above / SWAY_ROWS)
+            spot.x += aside * (near ** 2 - 0.55 * math.sin(math.pi * near)) / scale
+            vertices[row * columns + column].co = spot
 
 
-def hanging_sheet(armature, name: str, pelvis: Vector, depth: float, half_width: float, hem: float, seed: int):
-    """Cloth from the belt to the hem, `depth` ahead of the hips (negative: in front), following the thighs."""
-    top = pelvis.z + 0.02
-    points, shares = [], []
+def tongues(columns: int, cuts: tuple) -> list:
+    """A barra em línguas de pontas curvas e vãos redondos entre elas, para torn(): cuts = (fim, ponta, quanto a ponta sobe, fundura do rasgo,
+    desvio de lado da ponta), em partes da largura."""
+    bites, start = [], 0.0
 
-    for row, column in ((row, column) for row in range(SHEET_ROWS) for column in range(SHEET_COLUMNS)):
-        drop = row / (SHEET_ROWS - 1)
-        across = -1.0 + 2.0 * column / (SHEET_COLUMNS - 1)
-        bulge = math.copysign(0.05 * drop - 0.03 * across * across, depth)
-        swing = 0.75 * drop
-        points.append((pelvis.x + across * half_width * (1.0 + 0.25 * drop), pelvis.y + depth + bulge, top + (hem - top) * drop))
-        shares.append({"pelvis": 1.0 - swing, "thigh_l": swing * (0.5 + 0.5 * across), "thigh_r": swing * (0.5 - 0.5 * across)})
+    for end, tip, hem, depth, bend in cuts:
+        tip = round(tip * (columns - 1)) / (columns - 1)  # a ponta cai numa coluna; entre duas ela sairia cortada
 
-    sheet = apparel.add_weighted_mesh(armature, name, points, apparel.grid_faces(SHEET_ROWS, SHEET_COLUMNS, False), shares, TABARD, True)
-    torn(sheet, SHEET_ROWS, SHEET_COLUMNS, 0.16, seed)
+        for column in range(columns):
+            share = column / (columns - 1)
 
-    return sheet
+            if not (start <= share < end or share == end == 1.0):
+                continue
 
+            away = abs(share - tip) / max(tip - start if share < tip else end - tip, 0.001)
+            bites.append((hem + depth * math.sin(math.pi / 2.0 * min(away, 1.0)) ** 0.85, bend * (1.0 - min(away, 1.0)) ** 1.5))
 
-def broken_sun(armature, middle: Vector) -> list:
-    """The upper half of a sun in brass: the lower one was scratched away."""
+        start = end
 
-    def hold(_point, _row) -> dict:
-        return {"pelvis": 0.75, "thigh_l": 0.125, "thigh_r": 0.125}
-
-    angles = [math.pi * step / 10.0 for step in range(11)]
-    disc = [[middle + Vector((radius * math.cos(angle), 0.0, radius * math.sin(angle))) for angle in angles] for radius in (0.002, 0.028)]
-    pieces = [plate(armature, "sol_disco", disc, hold, RIM, False, 0.004)]
-
-    for angle in (math.pi * index / 6.0 for index in range(7)):
-        out = Vector((math.cos(angle), 0.0, math.sin(angle)))
-        side = Vector((-math.sin(angle), 0.0, math.cos(angle))) * 0.009
-        root, tip = middle + out * 0.034, middle + out * 0.075
-        pieces.append(plate(armature, "sol", [[root - side, root + side], [tip - side * 0.2, tip + side * 0.2]], hold, RIM, False, 0.004))
-
-    return pieces
+    return bites

@@ -49,7 +49,7 @@ func test_hub_roads_start_at_openings_at_street_level_and_extend_far() -> void:
 	var east_spread: float = _z_spread(WildsRoads.EAST_AVENUE_POINTS)
 	var farm_spread: float = _z_spread(WildsRoads.FARM_GATE_POINTS)
 
-	assert_eq(road_total, 3, "três estradas saindo das aberturas da vila")
+	assert_eq(road_total, 5, "três estradas saindo das aberturas da vila e a volta por fora")
 	assert_gt(west_length, 150.0, "estrada oeste passa de 150 m")
 	assert_gt(east_length, 150.0, "estrada leste da avenida passa de 150 m")
 	assert_gt(farm_length, 150.0, "estrada da fazenda passa de 150 m")
@@ -95,7 +95,8 @@ func test_road_map_agrees_with_the_road_everywhere_along_it() -> void:
 		var z: float = lerpf(-70.0, -40.0, fposmod(step * 0.37, 1.0))
 		var is_inside: bool = map.spot_at(x, z).x < -0.3
 		var is_outside: bool = map.spot_at(x, z).x > WildsRoads.EDGE_BLEND_WIDTH + 0.3
-		var share: float = _terrain.road_share_at(x, z)
+		# Só as estradas da vila: as do andar têm a grade delas (WildsTrails).
+		var share: float = _clearing.road_share(x, z)
 
 		worst = maxf(worst, 1.0 - share if is_inside and x > -300.0 else 0.0)
 		worst = maxf(worst, share if is_outside else 0.0)
@@ -172,7 +173,7 @@ func _count_transforms_on_road(chunk: WildsChunk, transforms: PackedFloat32Array
 		var world_x: float = corner.x + transforms[base + WildsFlora.ORIGIN_X]
 		var world_z: float = corner.z + transforms[base + WildsFlora.ORIGIN_Z]
 
-		hits += int(_terrain.is_road_at(world_x, world_z))
+		hits += int(_terrain.clearing.is_road(world_x, world_z))
 
 	return hits
 
@@ -185,7 +186,7 @@ func _count_obstacles_on_road(chunk: WildsChunk) -> int:
 		var world_x: float = corner.x + obstacle.x
 		var world_z: float = corner.z + obstacle.z
 
-		hits += int(_terrain.is_road_at(world_x, world_z))
+		hits += int(_terrain.clearing.is_road(world_x, world_z))
 
 	return hits
 

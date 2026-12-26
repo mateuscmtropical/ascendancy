@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bf8fv6isrgor6"
-path="res://.godot/imported/dragon_M_DragonBody_colour.png-6dcdb4d27dc749b6b7bc3ba82882622d.ctex"
+path.bptc="res://.godot/imported/dragon_M_DragonBody_colour.png-6dcdb4d27dc749b6b7bc3ba82882622d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cb06c24acceb030a89a223c1bcec5d93"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://art/vfx/dragon/dragon_M_DragonBody_colour.png"
-dest_files=["res://.godot/imported/dragon_M_DragonBody_colour.png-6dcdb4d27dc749b6b7bc3ba82882622d.ctex"]
+dest_files=["res://.godot/imported/dragon_M_DragonBody_colour.png-6dcdb4d27dc749b6b7bc3ba82882622d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -40,4 +41,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

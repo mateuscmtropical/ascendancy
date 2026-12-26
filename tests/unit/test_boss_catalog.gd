@@ -6,8 +6,10 @@ extends GutTest
 const GREAT_BOSSES: Array[StringName] = [&"floor_boss", &"boss_2", &"boss_3"]
 const RARE: int = 3
 const EPIC: int = 4
-## 0.699: o Vector2 guarda 0.7 em 32 bits (0.69999999).
-const LEAST_WARNING: float = 0.699
+## O menor aviso (segundos de verdade, no ritmo mais rápido da última fase) do golpe que abre a
+## corrente e do que emenda.
+const LEAST_WARNING: float = 0.4
+const LEAST_LINKED_WARNING: float = 0.3
 const LEAST_OPENING: float = 0.9
 
 
@@ -38,13 +40,18 @@ func test_the_strength_follows_the_owner_order() -> void:
 			assert_lt(_hardest_blow(BossCatalog.of(id)), _hardest_blow(weakest_great), id)
 
 
-func test_only_the_great_ones_have_a_second_phase_and_it_brings_new_moves() -> void:
+## The small bosses get their second wind one place at a time, as each place is built.
+func test_the_second_phase_brings_new_moves() -> void:
 	for id: StringName in BossCatalog.BOSSES:
-		var first: int = BossCatalog.moves_in_phase(id, 1).size()
-		var second: int = BossCatalog.moves_in_phase(id, 2).size()
+		var first: Dictionary = BossCatalog.moves_in_phase(id, 1)
+		var new_moves: Array = BossCatalog.moves_in_phase(id, 2).keys().filter(
+			func(move: StringName) -> bool: return not first.has(move)
+		)
 
-		assert_eq(BossCatalog.of(id)["phases"] == 2, GREAT_BOSSES.has(id), id)
-		assert_eq(second > first, GREAT_BOSSES.has(id), id)
+		assert_eq(not new_moves.is_empty(), BossCatalog.of(id)["phases"] > 1, id)
+
+	for id in GREAT_BOSSES:
+		assert_gt(BossCatalog.of(id)["phases"], 1, id)
 
 
 func test_every_blow_warns_and_leaves_an_opening() -> void:
@@ -52,8 +59,41 @@ func test_every_blow_warns_and_leaves_an_opening() -> void:
 		var moves: Dictionary = BossCatalog.of(id)["moves"]
 
 		for move: StringName in moves:
-			assert_gte(moves[move]["strikes"][0].x, LEAST_WARNING, "%s %s" % [id, move])
-			assert_gte(moves[move]["recover"], LEAST_OPENING, "%s %s" % [id, move])
+			var info: Dictionary = moves[move]
+			var what: String = "%s %s" % [id, move]
+			var pace: float = _fastest(BossCatalog.of(id), info)
+
+			# O recuo não fere: não precisa avisar nem abrir a guarda.
+			if info["strikes"][0].y <= 0.0:
+				continue
+
+			assert_gte(info["recover"], LEAST_OPENING, what)
+
+			assert_gte(info["strikes"][0].x / pace, LEAST_WARNING, what)
+			assert_gte(
+				(info["strikes"][0].x - info.get("link", 0.0)) / pace, LEAST_LINKED_WARNING, what
+			)
+
+
+## Todo chefe liga golpes em toda fase, e todo golpe que emenda existe e sai naquela fase.
+func test_every_boss_links_its_blows_in_every_phase() -> void:
+	for id: StringName in BossCatalog.BOSSES:
+		var info: Dictionary = BossCatalog.of(id)
+
+		for phase in range(1, info["phases"] + 1):
+			var moves: Dictionary = BossCatalog.moves_in_phase(id, phase)
+			var linking: Array = moves.values().filter(
+				func(move: Dictionary) -> bool:
+					return not move.get("then", {}).get(phase, []).is_empty()
+			)
+
+			assert_gte(moves.size(), 6, "%s, phase %d" % [id, phase])
+			assert_gte(info["chain"][phase], 3, "%s, phase %d" % [id, phase])
+			assert_gte(linking.size() * 3, moves.size() * 2, "%s, phase %d" % [id, phase])
+
+			for move: Dictionary in linking:
+				for next: StringName in move["then"][phase]:
+					assert_has(moves, next, "%s, phase %d" % [id, phase])
 
 
 func test_every_boss_gives_its_own_named_weapon_rare_and_epic_on_the_island() -> void:
@@ -91,15 +131,42 @@ func test_the_knight_leaves_a_rare_set_for_every_place_of_the_body() -> void:
 		assert_eq(card["tab"], ItemCatalog.Tab.APPAREL, piece)
 		assert_eq(card["rarity"], RARE, piece)
 		assert_true(ResourceLoader.exists(card["model"]), card["model"])
-		assert_true(BossPrizes.STAND_IN_BY_PIECE.has(piece), piece)
+		assert_eq(card["model"], PlayerOutfit.WORN_PATH % [piece, "male"], "its own model")
 
 	assert_eq(slots.size(), PlayerOutfit.APPAREL_SLOTS.size())
 
 
+func test_two_bosses_leave_the_best_jewels() -> void:
+	assert_has(BossCatalog.rewards_of(&"floor_boss"), &"anel_rei")
+	assert_has(BossCatalog.rewards_of(&"mini_island"), &"colar_lago")
+
+
 func test_only_moves_that_close_in_punish_a_heal() -> void:
-	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.6, true), [&"lunging_thrust"])
-	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.6, false).size(), 3)
-	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 1.0, true).size(), 3, "none reaches: any")
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, true), [&"viper_lunge"])
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, false).size(), 5)
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 1.0, true).size(), 5, "none reaches: any")
+
+
+func test_a_chained_blow_never_warns_for_less_than_half_a_second() -> void:
+	for move: StringName in KnightMoves.MOVES:
+		var info: Dictionary = KnightMoves.MOVES[move]
+
+		assert_gte(info["strikes"][0].x - info.get("link", 0.0), 0.499, move)
+
+
+func test_the_knight_has_six_blows_or_more_with_each_weapon() -> void:
+	assert_gte(BossCatalog.moves_in_phase(&"boss_2", 1).size(), 6)
+	assert_gte(BossCatalog.moves_in_phase(&"boss_2", 2).size(), 6)
+
+
+func _fastest(boss: Dictionary, move: Dictionary) -> float:
+	var usual: float = boss.get("pace", {}).get(boss["phases"], 1.0)
+
+	return (
+		1.0
+		if move.get("steady", false)
+		else (usual * move.get("pace", 1.0) * (1.0 + BossTempo.SPREAD))
+	)
 
 
 func _hardest_blow(boss: Dictionary) -> float:

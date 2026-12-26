@@ -1,7 +1,11 @@
 extends GutTest
 ## O castelo em ruínas do chefe boss_2, montado: o corpo do jogador de verdade anda do portão à
-## arena pelos dois caminhos, a grade do atalho só abre por dentro, e ninguém cai do mundo.
+## arena pelos dois caminhos, a grade do atalho só abre por dentro, e ninguém cai do mundo. O trono
+## olha para a porta do salão, e o "Restore world" fecha o baú cheio de novo.
 
+const ARMORY_PIECES: Array[String] = [
+	"anvil", "forge_hearth", "ore_pile", "niche_wall", "bridge_span", "bridge_pier"
+]
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const BOSS: StringName = &"boss_2"
 const SPEED: float = 4.0
@@ -41,6 +45,7 @@ const DOWN_TO_THE_WARD: Array[Vector3] = [
 	Vector3(0, 3.2, 7.4),
 ]
 const TO_THE_CHEST: Array[Vector3] = [Vector3(26, 6.4, 6), Vector3(26, 6.4, 12.4)]
+const BY_THE_CHEST: Vector3 = Vector3(26, 6.4, 12.4)
 ## O que é pátio de cima e salão: ali o chão nunca fica abaixo dele.
 const RAISED: Array[Rect2] = [Rect2(-24, -1, 48, 13), Rect2(-15, 12, 30, 33)]
 const UP_THE_GREAT_STAIR: Array[Vector3] = [
@@ -58,7 +63,7 @@ func before_all() -> void:
 	shape.shape = WorldBoundaryShape3D.new()
 	_ground.add_child(shape)
 	add_child(_ground)
-	_dungeon = Dungeon.make(_place())
+	_dungeon = Dungeon.make(_place(), CastleRuinsPlan)
 	_dungeon.position = Vector3.UP * Dungeon.LIFT
 	add_child(_dungeon)
 
@@ -98,6 +103,42 @@ func test_the_chest_waits_off_the_path_and_opens_once() -> void:
 	assert_gt((_hero.get_node(^"Inventory") as Inventory).count_of(&"health_potion"), 0)
 
 
+## Pedido do dono (P42): o "Restore world" volta o baú fechado e cheio; o já pego fica na bolsa.
+func test_restoring_the_world_closes_the_chest_full_again() -> void:
+	var bag: Inventory = _hero.get_node(^"Inventory")
+	var first: int
+
+	Destruction.restore_world(get_tree())
+	_hero.global_position = BY_THE_CHEST + Vector3.UP * (Dungeon.LIFT + 0.2)
+	await wait_physics_frames(3)
+	_dungeon.chest.switch.use()
+	first = bag.count_of(&"health_potion")
+	assert_true(_dungeon.chest.is_open())
+
+	Destruction.restore_world(get_tree())
+
+	assert_false(_dungeon.chest.is_open(), "closed again")
+	assert_almost_eq(_lid_of(_dungeon.chest).rotation_degrees.x, 0.0, 0.01, "the lid is down")
+	assert_true(_dungeon.chest.switch.is_in_reach(), "and it can be opened again")
+	assert_eq(bag.count_of(&"health_potion"), first, "what the hero took stays in the bag")
+
+	_dungeon.chest.switch.use()
+	assert_gt(bag.count_of(&"health_potion"), first, "full again")
+
+	Destruction.restore_world(get_tree())
+
+
+## O trono estava de costas para a porta (relatório do dono, 21/12): a peça olha para +Z dela.
+func test_the_throne_faces_the_hall_door() -> void:
+	var throne: Array = CastleRuinsPlan.pieces()[CastleRuinsPlan.pieces().find_custom(
+		func(piece: Array) -> bool: return piece[0] == "throne"
+	)]
+	var facing: Vector3 = Basis(Vector3.UP, deg_to_rad(throne[2])) * Vector3.BACK
+	var to_door: Vector3 = (CastleRuinsPlan.FOG_DOOR_SPOT - throne[1]).normalized()
+
+	assert_gt(facing.dot(to_door), 0.95)
+
+
 func test_the_shortcut_opens_only_from_inside() -> void:
 	var lever: Vector3 = _dungeon.gate.lever.global_position
 
@@ -115,6 +156,18 @@ func test_the_shortcut_opens_only_from_inside() -> void:
 
 	_hero.global_position = GATE_FOOT + Vector3.UP * 0.2
 	assert_eq(_walk(UP_THE_GREAT_STAIR + INTO_THE_ARENA), "", "the short way is open now")
+
+	# "Restore world" fecha a grade e rearma a alavanca (achado da revisão, 21/12).
+	Destruction.restore_world(get_tree())
+	assert_false(_dungeon.gate.is_open())
+	await wait_physics_frames(3)
+	assert_almost_eq(_dungeon.gate.lift(), 0.0, 0.01, "the bars are down")
+	_hero.global_position = GATE_FOOT + Vector3.UP * 0.2
+	assert_ne(_walk(UP_THE_GREAT_STAIR), "", "closed again")
+
+	_hero.global_position = lever + Vector3(0.0, 0.3, 1.0)
+	await wait_physics_frames(3)
+	assert_true(_dungeon.gate.lever.is_in_reach(), "and the lever can be pulled again")
 
 
 func test_the_arena_tells_when_the_hero_comes_in() -> void:
@@ -168,8 +221,11 @@ func test_the_knight_beaten_in_the_castle_pays_into_the_bag() -> void:
 	_hero.global_position = _dungeon.arena_center() + Vector3(0.0, 0.2, -8.0)
 	await wait_physics_frames(3)
 
-	for blow in 40:
+	for blow in 60:
 		fight.boss.vitals.take_damage(99999.0)
+
+		if fight.boss.state() == Boss.State.VOW:
+			BossVow.finish(fight.boss)
 
 	for item in BossCatalog.rewards_of(&"boss_2"):
 		assert_eq(bag.count_of(item), 1, item)
@@ -232,6 +288,10 @@ func test_every_surface_of_the_kit_has_a_game_material() -> void:
 	assert_false(slots.any(func(known: Array) -> bool: return false in known))
 
 
+func _lid_of(chest: DungeonChest) -> MeshInstance3D:
+	return chest.get_child(1) as MeshInstance3D
+
+
 ## Anda de ponto em ponto; devolve "" se chegou a todos ou onde parou.
 func _walk(route: Array[Vector3]) -> String:
 	for target in route:
@@ -274,3 +334,11 @@ func _place() -> WildsPlace:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
 
 	return places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == BOSS)]
+
+
+func test_the_armory_kit_brings_every_new_piece_with_its_collision() -> void:
+	var kit: DungeonKit = DungeonKit.of("res://art/dungeons/armory_kit.glb")
+
+	for piece: String in ARMORY_PIECES:
+		assert_true(kit.has_piece(piece), piece)
+		assert_gt(kit.shapes_of(piece).size() if kit.has_piece(piece) else 0, 0, piece)

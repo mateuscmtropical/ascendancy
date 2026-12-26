@@ -1,0 +1,324 @@
+class_name KnightMoves
+extends RefCounted
+## Os golpes do Cavaleiro renegado (boss_2), no formato do BossCatalog: na primeira fase duas
+## adagas, leves, rápidas e que emendam em quase tudo (a Rellana do Elden Ring: o mesmo começo com
+## fins diferentes); depois a espada grande, lenta e pesada. Números do Claude, dono não escolheu.
+
+const MOVES: Dictionary[StringName, Dictionary] = {
+	&"twin_fangs":
+	{
+		"strikes": [Vector4(0.75, 40.0, 2.7, 130.0), Vector4(1.05, 46.0, 2.7, 130.0)],
+		"steps": [Vector3(0.55, 0.75, 1.2), Vector3(0.9, 1.05, 0.7)],
+		"recover": 0.9,
+		"range": Vector2(0.0, 3.6),
+		"weight": 3.0,
+		"phases": [1, 3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.1667,
+		"link": 0.2000,
+		"then":
+		{
+			1: [&"low_rake", &"whirling_fangs", &"parting_cut"],
+			3: [&"low_rake", &"whirling_fangs", &"parting_cut", &"drawn_judgement"],
+		},
+		"stop": 1.5,
+	},
+	# De longe, e em quem se cura.
+	&"viper_lunge":
+	{
+		"strikes": [Vector4(0.8, 70.0, 2.7, 50.0)],
+		"steps": [Vector3(0.55, 0.8, 5.0)],
+		"recover": 1.1,
+		"range": Vector2(3.0, 7.0),
+		"weight": 3.0,
+		"phases": [1, 3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.2000,
+		"link": 0.1667,
+		"then":
+		{
+			1: [&"twin_fangs", &"low_rake"],
+			3: [&"twin_fangs", &"low_rake", &"drawn_judgement"],
+		},
+		"punishes": true,
+		"stop": 1.5,
+	},
+	&"whirling_fangs":
+	{
+		"strikes": [Vector4(0.85, 43.0, 2.8, 360.0), Vector4(1.15, 49.0, 2.8, 360.0)],
+		"steps": [Vector3(0.7, 1.15, 1.0)],
+		"recover": 1.1,
+		"range": Vector2(0.0, 2.8),
+		"weight": 1.5,
+		"phases": [1, 3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.2500,
+		"link": 0.2000,
+		"then":
+		{
+			1: [&"falling_scissors", &"parting_cut"],
+			3: [&"falling_scissors", &"parting_cut", &"drawn_judgement"],
+		},
+		"stop": 1.5,
+	},
+	# O quarto corte atrasa de propósito: quem conta três e revida leva. Depois dele, a abertura maior.
+	&"fang_flurry":
+	{
+		"strikes":
+		[
+			Vector4(0.8, 30.0, 2.7, 130.0),
+			Vector4(1.0, 30.0, 2.7, 130.0),
+			Vector4(1.2, 30.0, 2.7, 130.0),
+			Vector4(1.6, 59.0, 2.8, 90.0),
+		],
+		"steps": [Vector3(0.6, 0.8, 1.2), Vector3(0.9, 1.2, 0.8), Vector3(1.45, 1.6, 0.9)],
+		"recover": 1.3,
+		"range": Vector2(0.0, 3.4),
+		"weight": 2.0,
+		"phases": [1, 3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.2000,
+		"link": 0.2000,
+		"then":
+		{
+			3: [&"parting_cut", &"drawn_judgement"],
+		},
+		"stop": 1.5,
+	},
+	&"low_rake":
+	{
+		"strikes": [Vector4(0.7, 46.0, 2.8, 160.0)],
+		"steps": [Vector3(0.5, 0.7, 1.0)],
+		"recover": 0.9,
+		"range": Vector2(0.0, 3.4),
+		"weight": 2.0,
+		"phases": [1, 3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.1667,
+		"link": 0.1667,
+		"then":
+		{
+			1: [&"fang_flurry", &"falling_scissors"],
+			3: [&"fang_flurry", &"falling_scissors", &"drawn_judgement"],
+		},
+		"stop": 1.5,
+	},
+	# Corta e salta para trás: quem persegue encontra o bote.
+	&"parting_cut":
+	{
+		"strikes": [Vector4(0.7, 49.0, 2.6, 110.0)],
+		"steps": [Vector3(0.78, 1.1, -2.6)],
+		"hop": 0.35,
+		"recover": 0.9,
+		"range": Vector2(0.0, 2.6),
+		"weight": 1.5,
+		"phases": [1, 3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.4000,
+		"link": 0.1667,
+		"then":
+		{
+			1: [&"viper_lunge"],
+			3: [&"viper_lunge", &"drawn_judgement"],
+		},
+		"stop": 1.5,
+	},
+	&"falling_scissors":
+	{
+		"strikes": [Vector4(1.0, 84.0, 2.7, 100.0)],
+		"steps": [Vector3(0.5, 1.0, 4.5)],
+		"hop": 1.3,
+		"recover": 1.4,
+		"range": Vector2(2.2, 6.0),
+		"weight": 2.0,
+		"phases": [1, 3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.2000,
+		"link": 0.1000,
+		"then":
+		{
+			3: [&"twin_fangs", &"drawn_judgement"],
+		},
+		"stop": 1.5,
+		"slams": true,
+	},
+	# A espada grande: o corpo entra antes da lâmina e é arrastado depois dela.
+	&"cross_cuts":
+	{
+		"strikes": [Vector4(0.9, 67.0, 3.3, 150.0), Vector4(1.65, 76.0, 3.3, 150.0)],
+		"steps": [Vector3(0.65, 0.9, 1.0), Vector3(1.35, 1.65, 1.0)],
+		"recover": 1.0,
+		"range": Vector2(0.0, 3.8),
+		"weight": 3.0,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.1333,
+		"then":
+		{
+			2: [&"held_overhead", &"wide_spin", &"rising_cleave"],
+			3: [&"held_overhead", &"wide_spin", &"rising_cleave", &"lunging_thrust", &"drawn_fangs"]
+		},
+	},
+	# O golpe que espera no alto (Margit): quem rola cedo leva.
+	&"held_overhead":
+	{
+		"strikes": [Vector4(1.35, 99.0, 3.4, 50.0)],
+		"steps": [Vector3(1.1, 1.35, 1.2)],
+		"recover": 1.3,
+		"range": Vector2(0.0, 4.0),
+		"weight": 2.0,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.2000,
+		"slams": true,
+		"then":
+		{
+			2: [&"rising_cleave", &"low_reap"],
+			3: [&"rising_cleave", &"low_reap", &"lunging_thrust", &"drawn_fangs"]
+		},
+	},
+	&"lunging_thrust":
+	{
+		"strikes": [Vector4(0.95, 90.0, 3.2, 40.0)],
+		"steps": [Vector3(0.7, 0.95, 4.5)],
+		"recover": 1.0,
+		"range": Vector2(3.5, 7.5),
+		"weight": 3.0,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.2333,
+		"punishes": true,
+		"then":
+		{
+			2: [&"rising_cleave", &"low_reap"],
+			3: [&"rising_cleave", &"low_reap", &"falling_judgement", &"drawn_fangs"]
+		},
+	},
+	&"wide_spin":
+	{
+		"strikes": [Vector4(0.9, 83.0, 3.4, 360.0)],
+		"steps": [Vector3(0.7, 0.9, 0.8)],
+		"recover": 1.0,
+		"range": Vector2(0.0, 3.0),
+		"weight": 1.5,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.1333,
+		"then":
+		{2: [&"low_reap", &"lunging_thrust"], 3: [&"low_reap", &"lunging_thrust", &"drawn_fangs"]},
+	},
+	# Ceifada baixa, da esquerda: acaba onde o corte de baixo para cima começa.
+	&"low_reap":
+	{
+		"strikes": [Vector4(0.85, 71.0, 3.4, 170.0)],
+		"steps": [Vector3(0.6, 0.85, 1.0)],
+		"recover": 1.0,
+		"range": Vector2(0.0, 3.6),
+		"weight": 2.0,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.1333,
+		"then":
+		{
+			2: [&"rising_cleave", &"wide_spin"],
+			3: [&"rising_cleave", &"wide_spin", &"falling_judgement", &"drawn_fangs"]
+		},
+	},
+	# De baixo para cima, o corpo levantando junto; a lâmina fica no alto, pronta para cair.
+	&"rising_cleave":
+	{
+		"strikes": [Vector4(0.85, 78.0, 3.4, 80.0)],
+		"steps": [Vector3(0.6, 0.85, 1.4)],
+		"recover": 1.0,
+		"range": Vector2(0.0, 3.8),
+		"weight": 2.0,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.1333,
+		"then":
+		{
+			2: [&"held_overhead", &"low_reap", &"falling_judgement"],
+			3: [&"held_overhead", &"low_reap", &"falling_judgement", &"drawn_fangs"]
+		},
+	},
+	# O terceiro corte atrasa de propósito, depois de dois no compasso (Artorias).
+	&"broken_vow":
+	{
+		"strikes":
+		[
+			Vector4(0.9, 67.0, 3.3, 150.0),
+			Vector4(1.55, 71.0, 3.3, 150.0),
+			Vector4(2.6, 99.0, 3.5, 60.0)
+		],
+		"steps": [Vector3(0.65, 0.9, 1.0), Vector3(1.3, 1.55, 1.0), Vector3(2.35, 2.6, 1.3)],
+		"recover": 1.2,
+		"range": Vector2(0.0, 4.0),
+		"weight": 2.0,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.0000,
+		"slams": true,
+		"then":
+		{
+			2: [&"falling_judgement", &"rising_cleave"],
+			3: [&"falling_judgement", &"rising_cleave", &"drawn_fangs"]
+		},
+	},
+	&"falling_judgement":
+	{
+		"strikes": [Vector4(1.15, 99.0, 3.2, 360.0)],
+		"steps": [Vector3(0.6, 1.15, 8.0)],
+		"recover": 1.2,
+		"range": Vector2(3.5, 10.0),
+		"weight": 4.0,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.0000,
+		"hop": 2.4,
+		"slams": true,
+		"punishes": true,
+		"then": {3: [&"wide_spin", &"lunging_thrust", &"drawn_fangs"]},
+	},
+	# Berserk, de perto: a espada vai para as costas e as adagas saem da cintura já cortando.
+	&"drawn_fangs":
+	{
+		"strikes": [Vector4(0.85, 54.0, 2.8, 130.0), Vector4(1.2, 68.0, 2.8, 100.0)],
+		"steps": [Vector3(0.65, 0.85, 1.6), Vector3(1.05, 1.2, 0.8)],
+		"recover": 1.1,
+		"range": Vector2(0.0, 3.4),
+		"weight": 2.0,
+		"phases": [3],
+		"with": KnightArms.SWORD,
+		"carry": 0.2000,
+		"link": 0.0000,
+		"draws": KnightArms.DAGGERS,
+		"stop": 1.5,
+		"then": {3: [&"whirling_fangs", &"fang_flurry", &"parting_cut", &"viper_lunge"]},
+	},
+	# Berserk, de longe: larga as adagas na cintura e cai do salto com a espada das costas.
+	&"drawn_judgement":
+	{
+		"strikes": [Vector4(1.2, 92.0, 3.4, 90.0)],
+		"steps": [Vector3(0.65, 1.2, 8.0)],
+		"recover": 1.2,
+		"range": Vector2(3.0, 9.5),
+		"weight": 3.0,
+		"phases": [3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.3000,
+		"link": 0.0000,
+		"draws": KnightArms.SWORD,
+		"hop": 2.0,
+		"slams": true,
+		"punishes": true,
+		"then": {3: [&"cross_cuts", &"wide_spin", &"low_reap", &"lunging_thrust"]},
+	},
+}

@@ -142,20 +142,29 @@ func _medians() -> Dictionary:
 	return medians
 
 
-## As funções que mais pesaram na etapa: ms por quadro, chamadas e a pior chamada.
+## As funções que mais pesaram na etapa e, à parte, as que travaram mais numa chamada só (engasgo):
+## ms por quadro, chamadas e a pior chamada.
 func _print_functions(step: String) -> void:
 	var book: Dictionary = Engine.get_meta(&"cpu_prof", {})
+
+	_print_heaviest("funcao", step, book, 0)
+	_print_heaviest("engasgo", step, book, 2)
+
+
+func _print_heaviest(title: String, step: String, book: Dictionary, column: int) -> void:
 	var labels: Array = book.keys()
 
 	labels.sort_custom(
-		func(first: String, second: String) -> bool: return book[first][0] > book[second][0]
+		func(first: String, second: String) -> bool:
+			return book[first][column] > book[second][column]
 	)
 
 	for label: String in labels.slice(0, FUNCTIONS_SHOWN * 2):
 		print(
 			(
-				"BENCH funcao %s %s ms_quadro=%.2f chamadas=%d pior_ms=%.1f"
+				"BENCH %s %s %s ms_quadro=%.2f chamadas=%d pior_ms=%.1f"
 				% [
+					title,
 					step,
 					label,
 					book[label][0] / USEC_PER_MSEC / maxi(_rows.size(), 1),

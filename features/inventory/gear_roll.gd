@@ -1,6 +1,6 @@
 class_name GearRoll
 ## A roupa que cai de bicho vem com a raridade sorteada, e a proteção sai da raridade, não do tipo
-## da peça (pedido do dono: tudo se veste; capa, chapéu ou sobretudo podem proteger como placa).
+## da peça (pedido do dono: tudo se veste; chapéu ou sobretudo podem proteger como placa).
 ## Como no Diablo e no Path of Exile, cada fonte tem a tabela dela: bicho comum quase sempre deixa
 ## peça comum, ladrão tem chance melhor e chefe garante as estrelas altas. Dentro das estrelas, a
 ## defesa é sorteada numa faixa (DEFENSE_BY_TIER), como a defesa base das armaduras do Diablo II.
@@ -36,6 +36,17 @@ const SOURCE_BY_SPECIES: Dictionary[Creature.Species, Source] = {
 	Creature.Species.HORSE: Source.MOB,
 	Creature.Species.PIG: Source.MOB,
 	Creature.Species.ZEBRA: Source.MOB,
+	Creature.Species.LIVING_ARMOR: Source.THIEF,
+	Creature.Species.THRESHER: Source.THIEF,
+	Creature.Species.LINKMITE: Source.MOB,
+	Creature.Species.SHELLTICK: Source.MOB,
+	Creature.Species.LOCKJAW: Source.THIEF,
+	Creature.Species.GLOAMWING: Source.MOB,
+	Creature.Species.BRINEBELL: Source.MOB,
+	Creature.Species.DELVEMAW: Source.MOB,
+	Creature.Species.HOARSKULL: Source.MOB,
+	Creature.Species.MURKCAP: Source.MOB,
+	Creature.Species.BANDIT_CHIEF: Source.THIEF,
 }
 ## Chance de cair uma peça a cada morte e o peso de cada número de estrelas (1 a 5). Sem "kinds",
 ## cai qualquer roupa do catálogo; o chefe deixa a peça própria dele (ainda não há chefe no andar 1:
@@ -49,6 +60,7 @@ const DROPS: Dictionary[Source, Dictionary] = {
 const ROLLED_STATS: Array[ItemCatalog.Stat] = [ItemCatalog.Stat.HEALTH, ItemCatalog.Stat.STAMINA]
 
 static var _info_by_item: Dictionary[StringName, Dictionary] = {}
+static var _kind_by_item: Dictionary[StringName, StringName] = {}
 
 
 ## A peça que o bicho da espécie deixa, ou vazio. Todos os sorteios saem de rng.
@@ -84,9 +96,19 @@ static func wearable_kinds() -> Array[StringName]:
 	)
 
 
-## O tipo da peça (o próprio id, se não foi sorteada).
+## O tipo da peça (o próprio id, se não foi sorteada nem reforçada).
 static func kind_of(item: StringName) -> StringName:
-	return StringName(String(item).get_slice(SEPARATOR, 0))
+	if _kind_by_item.has(item):
+		return _kind_by_item[item]
+
+	var plain: StringName = Temper.plain(item)
+	var text: String = String(plain)
+	var split_at: int = text.find(SEPARATOR)
+	var kind: StringName = plain if split_at < 0 else StringName(text.left(split_at))
+
+	_kind_by_item[item] = kind
+
+	return kind
 
 
 ## O cartão do item: o do catálogo, ou o da peça sorteada montado sobre o do tipo (vazio se não
@@ -98,11 +120,16 @@ static func info_of(item: StringName) -> Dictionary:
 	if GatheredItems.ITEMS.has(item):
 		return GatheredItems.ITEMS[item]
 
+	if Jewels.ITEMS.has(item):
+		return Jewels.ITEMS[item]
+
 	if BossPrizes.ITEMS.has(item):
 		return BossPrizes.ITEMS[item]
 
 	if not _info_by_item.has(item):
-		_info_by_item[item] = _rolled_info(item)
+		_info_by_item[item] = (
+			Temper.info_of(item) if Temper.level_of(item) > 0 else _rolled_info(item)
+		)
 
 	return _info_by_item[item]
 

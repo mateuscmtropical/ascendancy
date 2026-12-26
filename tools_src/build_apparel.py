@@ -55,6 +55,7 @@ CAPE_PINNED = 0.1  # metros do alto do pano presos no peito (spine_03), sem bala
 CAPE_CLEARANCE = 0.042  # folga do pano sobre a pele: passa por cima do mantelete e do peitoral de ferro
 CAPE_OVER_PLATE = 0.03  # folga a mais, depois do mantelete: a placa das costas do peitoral de ferro furava o pano
 CAPE_MANTLE = 0.03  # folga do mantelete dos ombros
+CAPE_ROWS, CAPE_COLUMNS = 15, 9  # a malha do pano
 CAPE_PROFILE_STEPS = 8  # medidas do perfil das costas entre duas linhas da malha do pano
 
 
@@ -284,18 +285,19 @@ def add_sway_bones(armature, joints: dict) -> None:
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
-def cape(armature, sources: list, name: str, cloth: str, hem_height: float, front: float):
+def cape(armature, sources: list, name: str, cloth: str, hem_height: float, front: float, flare: float = 0.45):
     """O pano da capa: sai do pé do pescoço por cima do mantelete, veste as costas em cima (cada coluna pendurada
     no perfil das costas ali, hanging) e cai até a barra, abrindo para baixo. Os primeiros CAPE_PINNED metros vão
-    presos no peito; o resto segue três correntes de ossos soltos (add_sway_bones), que o jogo balança."""
+    presos no peito; o resto segue três correntes de ossos soltos (add_sway_bones), que o jogo balança. flare: quanto
+    a barra abre além da largura dos ombros."""
     top = bone_head(armature, "neck_01").z + 0.01
     free = top - CAPE_PINNED
     shoulder = abs(bone_head(armature, "upperarm_l").x)
     tree = back_tree(sources)
-    rows, columns = 15, 9
+    rows, columns = CAPE_ROWS, CAPE_COLUMNS
     fine = CAPE_PROFILE_STEPS * (rows - 1) + 1  # o perfil das costas é medido mais fino que a malha: o cinto cabe entre duas linhas
     heights = [top + (hem_height - top) * step / (fine - 1) for step in range(fine)]
-    widths = [shoulder * (0.92 + 0.45 * step / (fine - 1)) for step in range(fine)]
+    widths = [shoulder * (0.92 + flare * step / (fine - 1)) for step in range(fine)]
     sides = [-1.0 + 2.0 * column / (columns - 1) for column in range(columns)]
     # depths[coluna][passo]: o pano pendurado naquela faixa das costas
     depths = [hanging([rear_at(tree, u * widths[step], heights[step], front) + CAPE_CLEARANCE + CAPE_OVER_PLATE * min((top - heights[step]) / 0.08, 1.0) for step in range(fine)]) for u in sides]

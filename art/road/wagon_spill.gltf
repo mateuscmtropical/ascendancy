@@ -1,0 +1,274 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "532b01b485bdee3e3e91913616260d33"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "wagon_spill",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "wagon_spill",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6,
+      "TEXCOORD_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 9,
+      "NORMAL": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_westfold_sack"
+  },
+  {
+   "name": "M_camp_wood"
+  },
+  {
+   "name": "M_westfold_straw"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1602,
+   "type": "VEC3",
+   "min": [
+    -2.8947153091430664,
+    -0.009999999776482582,
+    -0.7902638912200928
+   ],
+   "max": [
+    1.7092618942260742,
+    0.5199999809265137,
+    1.2667983770370483
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1602,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1602,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 6924,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 480,
+   "type": "VEC3",
+   "min": [
+    -1.7651017904281616,
+    0.0,
+    -0.8950332999229431
+   ],
+   "max": [
+    -0.29572921991348267,
+    0.41999998688697815,
+    0.840201735496521
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 480,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 480,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 480,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 2640,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 130,
+   "type": "VEC3",
+   "min": [
+    0.05000000074505806,
+    0.019999999552965164,
+    -0.550000011920929
+   ],
+   "max": [
+    2.75,
+    0.14611956477165222,
+    0.44999998807907104
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5120,
+   "count": 130,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5121,
+   "count": 130,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 576,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 19224,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 19224,
+   "byteLength": 6408,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 25632,
+   "byteLength": 6408,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 32040,
+   "byteLength": 13848,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 45888,
+   "byteLength": 5760,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 51648,
+   "byteLength": 1920,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53568,
+   "byteLength": 1920,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 55488,
+   "byteLength": 3840,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 59328,
+   "byteLength": 5280,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 64608,
+   "byteLength": 1560,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 66168,
+   "byteLength": 520,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 66688,
+   "byteLength": 520,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 67208,
+   "byteLength": 1152,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "wagon_spill.bin",
+   "byteLength": 68360
+  }
+ ]
+}

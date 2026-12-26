@@ -78,6 +78,11 @@ func is_house_ground(spot: Vector2) -> bool:
 	return house_distance(spot) < APRON.x
 
 
+## Nenhuma relva nasce em lugar nenhum do retângulo.
+func is_solid_area(_area: Rect2) -> bool:
+	return false
+
+
 ## O terreno não pisa em rua, muro, casa nem quintal já postos.
 func fits(lot: WildsPlaceLot, gap: float) -> bool:
 	var grown: WildsPlaceLot = lot.grown(gap)

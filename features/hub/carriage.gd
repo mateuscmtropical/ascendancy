@@ -41,6 +41,8 @@ const HOOVES_ON_STONE: AudioStream = preload("res://art/audio/creatures/hoof_sto
 var speed_now: float = 0.0
 
 var _travelled: float = 0.0
+var _route_length: float = 0.0
+var _segment_ends: PackedFloat32Array = PackedFloat32Array()
 var _wheels: Array[MeshInstance3D] = []
 var _wheel_radius: float = 1.0
 var _horse: CartHorse
@@ -69,6 +71,7 @@ func _ready() -> void:
 	_harness_horse()
 
 	if route.size() > 1:
+		_cache_route()
 		_follow_route()
 
 
@@ -122,13 +125,42 @@ static func point_along(points: PackedVector3Array, distance: float) -> Vector3:
 
 
 func _follow_route() -> void:
-	var here: Vector3 = point_along(route, _travelled)
-	var ahead: Vector3 = point_along(route, _travelled + LOOK_AHEAD_DISTANCE)
+	var here: Vector3 = _point_along_cached(_travelled)
+	var ahead: Vector3 = _point_along_cached(_travelled + LOOK_AHEAD_DISTANCE)
 	var heading: Vector3 = ahead - here
 
 	global_position = here
 	rotation.y = atan2(heading.x, heading.z)
 	_roll_wheels()
+
+
+func _cache_route() -> void:
+	var count: int = route.size()
+	var total: float = 0.0
+
+	_segment_ends.resize(count)
+
+	for index in count:
+		total += route[index].distance_to(route[(index + 1) % count])
+		_segment_ends[index] = total
+
+	_route_length = total
+
+
+func _point_along_cached(distance: float) -> Vector3:
+	var count: int = route.size()
+
+	if _segment_ends.size() != count:
+		_cache_route()
+
+	var remaining: float = fposmod(distance, maxf(_route_length, 0.001))
+	var index: int = clampi(_segment_ends.bsearch(remaining), 0, count - 1)
+	var prev_end: float = 0.0 if index == 0 else _segment_ends[index - 1]
+	var segment_length: float = _segment_ends[index] - prev_end
+
+	return route[index].lerp(
+		route[(index + 1) % count], (remaining - prev_end) / maxf(segment_length, 0.001)
+	)
 
 
 ## Caixa do fundo back até a frente front, medidos do eixo.
@@ -174,9 +206,18 @@ func _seat_driver() -> void:
 ## GTA e Red Dead, quem alcança acompanha: zerar e disparar a cada quadro fazia o cavalo engasgar.
 func _pace() -> float:
 	var pace: float = speed * (_horse.haste() if _horse != null else 1.0)
+	var loop_length: float = _route_length if _route_length > 0.0 else route_length(route)
 
-	for ahead: Carriage in get_tree().get_nodes_in_group(GROUP).filter(_is_just_ahead):
-		pace = minf(pace, ahead.speed_now)
+	for node in get_tree().get_nodes_in_group(GROUP):
+		var other: Carriage = node as Carriage
+
+		if other == self or other == null or other.route != route:
+			continue
+
+		var gap: float = fposmod(other.get_travelled() - _travelled, loop_length)
+
+		if gap < QUEUE_GAP:
+			pace = minf(pace, other.speed_now)
 
 	speed_now = pace
 
@@ -184,12 +225,6 @@ func _pace() -> float:
 		_horse.cart_speed = pace
 
 	return pace
-
-
-func _is_just_ahead(other: Carriage) -> bool:
-	var gap: float = fposmod(other.get_travelled() - _travelled, route_length(route))
-
-	return other != self and other.route == route and gap < QUEUE_GAP
 
 
 ## Atrela um cavalo; os cascos dele batem na pedra das ruas, não na terra do pasto.

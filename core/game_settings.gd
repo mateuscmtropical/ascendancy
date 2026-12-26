@@ -20,16 +20,25 @@ enum Setting {
 	REDUCE_FLASHES,
 	MSAA,
 	SCREEN_SPACE_AA,
+	TAA,
 	SHADOWS,
+	CONTACT_SHADOWS,
+	SUN_SHAFTS,
 	AMBIENT_OCCLUSION,
 	INDIRECT_LIGHT,
+	REFLECTIONS,
 	GLOW,
+	MOTION_BLUR,
 	MASTER_VOLUME,
 	AMBIENT_VOLUME,
 	EFFECTS_VOLUME,
 	MUSIC_VOLUME,
 }
 
+## Por caminho: na primeira importação a classe nova ainda não está no cache de class_name.
+const CONTACT_SHADOW_EFFECT: GDScript = preload("res://features/sky/contact_shadow.gd")
+const SUN_SHAFTS_EFFECT: GDScript = preload("res://features/sky/sun_shafts.gd")
+const MOTION_BLUR_EFFECT: GDScript = preload("res://features/sky/motion_blur.gd")
 const SETTINGS_PATH: String = "user://settings.cfg"
 const SETTINGS_SECTION: String = "settings"
 ## Sobe quando o padrão dos gráficos muda; gráficos salvos com versão menor são descartados.
@@ -45,10 +54,15 @@ const SECTION_BY_SETTING: Dictionary[Setting, Section] = {
 	Setting.REDUCE_FLASHES: Section.DISPLAY,
 	Setting.MSAA: Section.GRAPHICS,
 	Setting.SCREEN_SPACE_AA: Section.GRAPHICS,
+	Setting.TAA: Section.GRAPHICS,
 	Setting.SHADOWS: Section.GRAPHICS,
+	Setting.CONTACT_SHADOWS: Section.GRAPHICS,
+	Setting.SUN_SHAFTS: Section.GRAPHICS,
 	Setting.AMBIENT_OCCLUSION: Section.GRAPHICS,
 	Setting.INDIRECT_LIGHT: Section.GRAPHICS,
+	Setting.REFLECTIONS: Section.GRAPHICS,
 	Setting.GLOW: Section.GRAPHICS,
+	Setting.MOTION_BLUR: Section.GRAPHICS,
 	Setting.MASTER_VOLUME: Section.AUDIO,
 	Setting.AMBIENT_VOLUME: Section.AUDIO,
 	Setting.EFFECTS_VOLUME: Section.AUDIO,
@@ -64,10 +78,15 @@ const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.REDUCE_FLASHES: "Reduce flashes",
 	Setting.MSAA: "Anti-aliasing (MSAA)",
 	Setting.SCREEN_SPACE_AA: "Smooth edges",
+	Setting.TAA: "Temporal anti-aliasing (TAA)",
 	Setting.SHADOWS: "Shadow quality",
+	Setting.CONTACT_SHADOWS: "Contact shadows",
+	Setting.SUN_SHAFTS: "Sun rays",
 	Setting.AMBIENT_OCCLUSION: "Ambient occlusion",
 	Setting.INDIRECT_LIGHT: "Indirect light",
+	Setting.REFLECTIONS: "Reflections",
 	Setting.GLOW: "Glow",
+	Setting.MOTION_BLUR: "Motion blur",
 	Setting.MASTER_VOLUME: "Master volume",
 	Setting.AMBIENT_VOLUME: "Ambience",
 	Setting.EFFECTS_VOLUME: "Effects",
@@ -104,13 +123,19 @@ const FIXED_OPTION_LABELS: Dictionary[Setting, PackedStringArray] = {
 	Setting.MAX_FPS: MAX_FPS_LABELS,
 	Setting.MSAA: MSAA_LABELS,
 	Setting.SCREEN_SPACE_AA: SCREEN_SPACE_AA_LABELS,
+	Setting.TAA: OFF_ON,
 	Setting.SHADOWS: SHADOW_LABELS,
+	Setting.CONTACT_SHADOWS: OFF_ON,
+	Setting.SUN_SHAFTS: OFF_ON,
 	Setting.AMBIENT_OCCLUSION: OFF_ON,
 	Setting.INDIRECT_LIGHT: OFF_ON,
+	Setting.REFLECTIONS: OFF_ON,
 	Setting.GLOW: OFF_ON,
+	Setting.MOTION_BLUR: OFF_ON,
 	Setting.REDUCE_FLASHES: OFF_ON,
 }
 ## Padrão = o que o projeto já usa (project.godot e o Environment da praça).
+## TAA e motion blur ficam desligados até serem vistos em movimento e medidos (P63).
 const DEFAULT_OPTION: Dictionary[Setting, int] = {
 	Setting.MONITOR: 0,
 	Setting.WINDOW_MODE: 0,
@@ -121,10 +146,15 @@ const DEFAULT_OPTION: Dictionary[Setting, int] = {
 	Setting.REDUCE_FLASHES: 0,
 	Setting.MSAA: 0,
 	Setting.SCREEN_SPACE_AA: 2,
+	Setting.TAA: 0,
 	Setting.SHADOWS: 2,
+	Setting.CONTACT_SHADOWS: 1,
+	Setting.SUN_SHAFTS: 1,
 	Setting.AMBIENT_OCCLUSION: 1,
 	Setting.INDIRECT_LIGHT: 0,
+	Setting.REFLECTIONS: 0,
 	Setting.GLOW: 1,
+	Setting.MOTION_BLUR: 0,
 	Setting.MASTER_VOLUME: 80,
 	Setting.AMBIENT_VOLUME: 100,
 	Setting.EFFECTS_VOLUME: 100,
@@ -161,6 +191,8 @@ const MSAA_MODES: Array[Viewport.MSAA] = [
 	Viewport.MSAA_4X,
 	Viewport.MSAA_8X,
 ]
+## O MSAA com que o motor prepara as pipelines antes de desenhar (_apply_msaa).
+const PROJECT_MSAA: String = "rendering/anti_aliasing/quality/msaa_3d"
 const SHADOW_ATLAS_SIZES: Array[int] = [2048, 4096, 4096, 8192]
 const SHADOW_FILTERS: Array[RenderingServer.ShadowQuality] = [
 	RenderingServer.SHADOW_QUALITY_SOFT_LOW,
@@ -172,6 +204,7 @@ const SHADOW_FILTERS: Array[RenderingServer.ShadowQuality] = [
 var _option_labels: Dictionary[Setting, PackedStringArray] = {}
 var _chosen_options: Dictionary[Setting, int] = {}
 var _is_saving_enabled: bool = false
+var _has_unsaved_changes: bool = false
 var _appliers: Dictionary[Setting, Callable] = {
 	Setting.MONITOR: _apply_monitor,
 	Setting.WINDOW_MODE: _apply_window_mode,
@@ -182,10 +215,15 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.REDUCE_FLASHES: _keep_choice,
 	Setting.MSAA: _apply_msaa,
 	Setting.SCREEN_SPACE_AA: _apply_screen_space_aa,
+	Setting.TAA: _apply_taa,
 	Setting.SHADOWS: _apply_shadows,
-	Setting.AMBIENT_OCCLUSION: _apply_ambient_occlusion,
-	Setting.INDIRECT_LIGHT: _apply_indirect_light,
-	Setting.GLOW: _apply_glow,
+	Setting.CONTACT_SHADOWS: CONTACT_SHADOW_EFFECT.set_on,
+	Setting.SUN_SHAFTS: SUN_SHAFTS_EFFECT.set_on,
+	Setting.AMBIENT_OCCLUSION: _apply_environment_flag.bind(&"ssao_enabled"),
+	Setting.INDIRECT_LIGHT: _apply_environment_flag.bind(&"ssil_enabled"),
+	Setting.REFLECTIONS: _apply_environment_flag.bind(&"ssr_enabled"),
+	Setting.GLOW: _apply_environment_flag.bind(&"glow_enabled"),
+	Setting.MOTION_BLUR: MOTION_BLUR_EFFECT.set_on,
 	Setting.MASTER_VOLUME: _apply_volume.bind(&"Master"),
 	Setting.AMBIENT_VOLUME: _apply_volume.bind(&"Ambient"),
 	Setting.EFFECTS_VOLUME: _apply_volume.bind(&"Effects"),
@@ -201,9 +239,15 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	GameExit.closing.connect(flush_save)
 	_use_saved_settings_in_main_scene.call_deferred()
 
 
+func _exit_tree() -> void:
+	flush_save()
+
+
+## What the menu shows of a section.
 func settings_in(section: Section) -> Array[Setting]:
 	var settings: Array[Setting] = []
 
@@ -241,16 +285,32 @@ func chosen_option(setting: Setting) -> int:
 	return _chosen_options[setting]
 
 
-## Aplica a opção na hora e grava (na cena principal).
-func choose(setting: Setting, option: int) -> void:
+## Aplica a opção na hora e grava (na cena principal). Com save_now falso (arrasto de slider),
+## adia o disco até flush_save.
+func choose(setting: Setting, option: int, save_now: bool = true) -> void:
 	var applier: Callable = _appliers[setting]
 
 	_chosen_options[setting] = option
 	applier.call(option)
 	setting_changed.emit(setting)
 
-	if _is_saving_enabled:
+	if not _is_saving_enabled:
+		return
+
+	if save_now:
+		_has_unsaved_changes = false
 		_save()
+	else:
+		_has_unsaved_changes = true
+
+
+## Grava no disco se houve escolha adiada (fim do arrasto ou saída).
+func flush_save() -> void:
+	if not _is_saving_enabled or not _has_unsaved_changes:
+		return
+
+	_has_unsaved_changes = false
+	_save()
 
 
 func _use_saved_settings_in_main_scene() -> void:
@@ -269,6 +329,13 @@ func use_saved() -> void:
 	_is_saving_enabled = true
 	_load()
 	_apply_all()
+
+
+## De novo os gráficos, sem reler o arquivo nem mexer na janela: SSAO, luz indireta e brilho
+## moram no ambiente do mundo, que só existe depois que ele entra na cena (Boot).
+func apply_graphics() -> void:
+	for setting in settings_in(Section.GRAPHICS):
+		_appliers[setting].call(_chosen_options[setting])
 
 
 func _load() -> void:
@@ -385,12 +452,21 @@ func _keep_choice(_option: int) -> void:
 	pass
 
 
+## O motor prepara as pipelines de cada malha com o MSAA do projeto, não com o da janela: com os
+## dois diferentes nada do que ele preparou serve, e cada coisa vista pela primeira vez trava o
+## quadro compilando (Godot 4.7.2, a exigência global de MSAA do forward+).
 func _apply_msaa(option: int) -> void:
+	ProjectSettings.set_setting(PROJECT_MSAA, MSAA_MODES[option])
 	get_viewport().msaa_3d = MSAA_MODES[option]
+	CONTACT_SHADOW_EFFECT.shared().follow_msaa(option > 0)
 
 
 func _apply_screen_space_aa(option: int) -> void:
 	get_viewport().screen_space_aa = SCREEN_SPACE_AA_MODES[option]
+
+
+func _apply_taa(option: int) -> void:
+	get_viewport().use_taa = option == 1
 
 
 func _apply_shadows(option: int) -> void:
@@ -398,31 +474,11 @@ func _apply_shadows(option: int) -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTERS[option])
 
 
-func _apply_ambient_occlusion(option: int) -> void:
+func _apply_environment_flag(option: int, property: StringName) -> void:
 	var environment: Environment = _environment()
 
-	if environment == null:
-		return
-
-	environment.ssao_enabled = option == 1
-
-
-func _apply_indirect_light(option: int) -> void:
-	var environment: Environment = _environment()
-
-	if environment == null:
-		return
-
-	environment.ssil_enabled = option == 1
-
-
-func _apply_glow(option: int) -> void:
-	var environment: Environment = _environment()
-
-	if environment == null:
-		return
-
-	environment.glow_enabled = option == 1
+	if environment != null:
+		environment.set(property, option == 1)
 
 
 ## Volume em porcentagem; zero silencia o canal de vez.

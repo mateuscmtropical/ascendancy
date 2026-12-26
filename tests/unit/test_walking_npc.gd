@@ -237,3 +237,39 @@ func _spawn_walker(route: PackedVector3Array, speed: float) -> WalkingNpc:
 	add_child_autofree(npc)
 
 	return npc
+
+
+## Quem reza ficava ajoelhado 4 s e de pé para sempre.
+func test_who_kneels_stays_on_the_ground() -> void:
+	var npc: WalkingNpc = _still_npc(&"ual1/Fixing_Kneeling")
+
+	for step in 100:
+		npc._model._process(0.1)
+		assert_lt(
+			npc._model.skeleton().get_bone_global_pose(1).origin.y, 0.62, "at %.1f s" % (step * 0.1)
+		)
+
+
+func test_who_reaps_reaps_again_after_a_breather() -> void:
+	var npc: WalkingNpc = _still_npc(&"ual2/Farm_Harvest")
+
+	for step in 30:
+		npc._model._process(0.1)
+
+	await wait_seconds(WalkingNpc.BREATHER.y + 0.2)
+	npc._model._process(0.5)
+	assert_between(npc._model.animation_seconds(), 0.4, 1.2, "bending again")
+
+
+func _still_npc(idle: StringName) -> WalkingNpc:
+	var npc: WalkingNpc = NPC_SCENE.instantiate()
+	var camera: Camera3D = add_child_autofree(Camera3D.new())
+
+	npc.activity = WalkingNpc.Activity.STAND
+	npc.idle_animation = idle
+	npc.body_scene = BODY_SCENE
+	add_child_autofree(npc)
+	camera.position = Vector3(0.0, 1.5, 4.0)
+	camera.make_current()
+
+	return npc

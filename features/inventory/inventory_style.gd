@@ -37,19 +37,35 @@ const HEADER_BY_RARITY: Dictionary[int, Color] = {
 }
 const FONT: FontFile = preload("res://art/fonts/Nunito.ttf")
 
+static var _weight_tag: int = -1
+static var _fonts: Dictionary[int, FontVariation] = {}
+static var _gradients: Dictionary[int, GradientTexture2D] = {}
+
 
 static func font(weight: int) -> FontVariation:
+	var cached: FontVariation = _fonts.get(weight)
+
+	if cached != null:
+		return cached
+
+	if _weight_tag == -1:
+		_weight_tag = TextServerManager.get_primary_interface().name_to_tag("wght")
+
 	var variation: FontVariation = FontVariation.new()
 
 	variation.base_font = FONT
-	variation.variation_opentype = {
-		TextServerManager.get_primary_interface().name_to_tag("wght"): weight
-	}
+	variation.variation_opentype = {_weight_tag: weight}
+	_fonts[weight] = variation
 
 	return variation
 
 
 static func gradient(rarity: int) -> GradientTexture2D:
+	var cached: GradientTexture2D = _gradients.get(rarity)
+
+	if cached != null:
+		return cached
+
 	var ramp: Gradient = Gradient.new()
 	var texture: GradientTexture2D = GradientTexture2D.new()
 
@@ -58,6 +74,7 @@ static func gradient(rarity: int) -> GradientTexture2D:
 	texture.gradient = ramp
 	texture.fill_from = Vector2(0.0, 0.0)
 	texture.fill_to = Vector2(1.0, 1.0)
+	_gradients[rarity] = texture
 
 	return texture
 
@@ -197,19 +214,19 @@ static func rail(rect: Rect2) -> Panel:
 	return panel
 
 
-## A round tab of the rail at spot: faint until chosen, a cream pill when chosen.
-static func rail_tab(spot: Vector2, side: float) -> Button:
+## A tab of the rail filling rect: faint until chosen, a cream plate when chosen.
+static func rail_tab(rect: Rect2) -> Button:
 	var button: Button = Button.new()
-	var pill: StyleBoxFlat = box(CREAM, int(side * 0.5))
+	var pill: StyleBoxFlat = box(CREAM, 18)
 
 	button.toggle_mode = true
 	button.focus_mode = Control.FOCUS_NONE
-	button.add_theme_stylebox_override(&"normal", box(Color(1, 1, 1, 0.08), 38))
-	button.add_theme_stylebox_override(&"hover", box(Color(1, 1, 1, 0.18), 38))
+	button.add_theme_stylebox_override(&"normal", box(Color(1, 1, 1, 0.06), 18))
+	button.add_theme_stylebox_override(&"hover", box(Color(1, 1, 1, 0.16), 18))
 	button.add_theme_stylebox_override(&"pressed", pill)
 	button.add_theme_stylebox_override(&"hover_pressed", pill)
-	button.position = spot
-	button.size = Vector2(side, side)
+	button.position = rect.position
+	button.size = rect.size
 
 	return button
 

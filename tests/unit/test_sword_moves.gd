@@ -126,6 +126,7 @@ func before_each() -> void:
 	add_child_autofree(holder)
 	_player.root_node = NodePath("../Body")
 	_player.add_animation_library(&"melee", MELEE_LIBRARY)
+	_player.add_animation_library(&"links", MeleePoser.LINKS_LIBRARY)
 	_player.add_animation_library(&"combat", COMBAT_LIBRARY)
 	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
@@ -271,6 +272,20 @@ func test_the_bandit_cut_strikes_as_his_warning_ends() -> void:
 	assert_gt(_blade_direction().z, STRIKE_BLADE_MIN_FORWARD, "blade points at the target")
 	assert_gt(_blade_tip().z, STRIKE_TIP_MIN_FORWARD, "tip ahead of the body")
 	_pose(BanditModel.CLIP_SOURCES[&"Attack"], warning * 0.5)
+	assert_lt(_blade_tip().z, 0.0, "half way through the warning the blade is still cocked behind")
+
+
+## A armadura viva veste o mesmo corte com um aviso mais longo: o clipe vai mais devagar.
+func test_the_living_armor_cut_strikes_as_its_warning_ends() -> void:
+	var armor: Creature.Species = Creature.Species.LIVING_ARMOR
+	var pace: float = CreatureStats.ATTACK_PACE_BY_SPECIES[armor]
+	var warning: float = CreatureStats.WINDUP_BY_SPECIES[armor] * pace
+
+	_pose(LivingArmorModel.CLIP_SOURCES[&"Attack"], warning)
+	assert_gt(_blade_direction().z, STRIKE_BLADE_MIN_FORWARD, "blade points at the target")
+	assert_gt(_blade_tip().z, STRIKE_TIP_MIN_FORWARD, "tip ahead of the body")
+
+	_pose(LivingArmorModel.CLIP_SOURCES[&"Attack"], warning * 0.5)
 	assert_lt(_blade_tip().z, 0.0, "half way through the warning the blade is still cocked behind")
 
 

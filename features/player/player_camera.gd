@@ -24,9 +24,14 @@ const LOOK_UP_PIVOT_HEIGHT: float = 1.75
 const KICK_FOV_DEGREES: float = 9.0
 const KICK_SECONDS: float = 0.35
 const KICK_SHAKE: float = 0.35
+## A blow throws the view along it (shake): out in this share of the time, back in the rest.
+const NUDGE_SECONDS: float = 0.24
+const NUDGE_OUT_SHARE: float = 0.2
 ## Quanto a câmera leva para subir (rise) e a folga que deixa até o teto.
 const RISE_SECONDS: float = 0.5
 const HEADROOM: float = 0.4
+## Da parede à lente, quando o raio acha rocha no caminho.
+const WALL_GAP: float = 0.2
 ## Mira das magias: até onde o raio do meio da tela vai e o que ele enxerga (mundo e quebráveis;
 ## jogador, NPC e entulho solto não seguram a mira).
 const AIM_RANGE: float = 150.0
@@ -73,11 +78,18 @@ var _fight: float = 0.0
 var _rise_tween: Tween
 var _slide_tween: Tween
 var _collision_mask: int
+var _ignored: Array[RID] = []
 var _shake: float = 0.0
 var _shake_seconds: float = 0.0
+## Where the blow throws the view (m, on the screen) and how much of the throw is still to run.
+var _nudge: Vector2 = Vector2.ZERO
+var _nudge_left: float = 0.0
 var _kick: float = 0.0
 var _base_fov: float
 var _clearer: SightClearer = SightClearer.new()
+var _stay_ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+var _last_sight_body: Vector4 = Vector4(INF, INF, INF, -1.0)
+var _last_sight_target: Vector4 = Vector4(INF, INF, INF, -1.0)
 
 @onready var _pitch: Node3D = $CameraPitch
 @onready var _shoulder_arm: SpringArm3D = $CameraPitch/ShoulderArm
@@ -95,12 +107,15 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var strength: float
+	var real_delta: float
+	var thrown: Vector2
 	var fight: float = move_toward(_fight, float(is_fighting), delta / FIGHT_BLEND_SECONDS)
 
 	if fight != _fight:
 		_fight = fight
 		_follow_pitch()
 
+	_stay_on_this_side()
 	_send_sight()
 	_clearer.look(delta, _camera.global_position, _chest())
 
@@ -108,21 +123,62 @@ func _process(delta: float) -> void:
 		_kick = maxf(_kick - delta / KICK_SECONDS, 0.0)
 		_camera.fov = _base_fov + KICK_FOV_DEGREES * _kick * _kick
 
-	if _shake <= 0.0:
+	if _shake <= 0.0 and _nudge_left <= 0.0:
 		return
 
-	_shake_seconds += delta
-	_shake = maxf(_shake - SHAKE_DECAY * delta, 0.0)
+	# In real time: while the world is stopped on a blow (HitStop) the view is what still moves.
+	real_delta = delta / maxf(Engine.time_scale, HitStop.STOPPED_TIME_SCALE)
+	_shake_seconds += real_delta
+	_shake = maxf(_shake - SHAKE_DECAY * real_delta, 0.0)
+	_nudge_left = maxf(_nudge_left - real_delta / NUDGE_SECONDS, 0.0)
 	strength = _shake * _shake * SHAKE_MAX_OFFSET
+	thrown = _nudge * _nudged_at(1.0 - _nudge_left)
 	_camera.h_offset = (
-		(sin(_shake_seconds * SHAKE_FREQUENCY) + sin(_shake_seconds * 37.1)) * strength
+		(sin(_shake_seconds * SHAKE_FREQUENCY) + sin(_shake_seconds * 37.1)) * strength + thrown.x
 	)
-	_camera.v_offset = (sin(_shake_seconds * 29.3) + sin(_shake_seconds * 17.7)) * strength
+	_camera.v_offset = (
+		(sin(_shake_seconds * 29.3) + sin(_shake_seconds * 17.7)) * strength + thrown.y
+	)
 
 
-## Tremor de 0 a 1 que se soma ao que já treme e vai sumindo sozinho.
-func shake(amount: float) -> void:
+## Encostado na rocha o braço nasce dentro dela, e a esfera dele passa para o outro lado: o raio da
+## cabeça até a lente acha a parede e a lente volta para antes dela. Os braços repõem a lente a cada
+## passo de física.
+func _stay_on_this_side() -> void:
+	var hit: Dictionary
+
+	if _spring_arm.collision_mask == 0:
+		return
+
+	_stay_ray.from = global_position
+	_stay_ray.to = _camera.global_position
+	_stay_ray.collision_mask = _spring_arm.collision_mask
+	hit = get_world_3d().direct_space_state.intersect_ray(_stay_ray)
+
+	if not hit.is_empty():
+		_camera.global_position = hit["position"].move_toward(global_position, WALL_GAP)
+
+
+## Tremor de 0 a 1 que se soma ao que já treme e vai sumindo sozinho. push (m, in the world): the
+## blow throws the view along it and it comes back; the aim does not move.
+func shake(amount: float, push: Vector3 = Vector3.ZERO) -> void:
+	var view: Basis = _camera.global_basis
+
 	_shake = minf(_shake + amount, 1.0)
+
+	if push.is_zero_approx():
+		return
+
+	_nudge = Vector2(push.dot(view.x), push.dot(view.y))
+	_nudge_left = 1.0
+
+
+## How much of the throw shows at this share (0 to 1) of it: out at once, back slowly.
+static func _nudged_at(share: float) -> float:
+	if share < NUDGE_OUT_SHARE:
+		return share / NUDGE_OUT_SHARE
+
+	return 1.0 - smoothstep(NUDGE_OUT_SHARE, 1.0, share)
 
 
 ## Coice de 0 a 1 de uma magia saindo: a visão abre de uma vez e volta, com um tremor. Coices
@@ -253,6 +309,8 @@ func lens() -> Camera3D:
 
 ## Os braços não batem no próprio corpo do jogador.
 func ignore_body(body_rid: RID) -> void:
+	_ignored.append(body_rid)
+	_stay_ray.exclude = _ignored
 	_shoulder_arm.add_excluded_object(body_rid)
 	_spring_arm.add_excluded_object(body_rid)
 
@@ -332,16 +390,24 @@ func _chest() -> Vector3:
 
 
 func _send_sight() -> void:
-	var body: Vector3 = _chest()
-	var target: Vector4 = sight_target_for(lock_focus, hunter_focus)
+	var body: Vector3
+	var body_val: Vector4
+	var target: Vector4
 
 	if not _camera.current:
 		return
 
-	RenderingServer.global_shader_parameter_set(
-		SIGHT_BODY_GLOBAL, Vector4(body.x, body.y, body.z, 1.0)
-	)
-	RenderingServer.global_shader_parameter_set(SIGHT_TARGET_GLOBAL, target)
+	body = _chest()
+	body_val = Vector4(body.x, body.y, body.z, 1.0)
+	target = sight_target_for(lock_focus, hunter_focus)
+
+	if _last_sight_body.w < 0.0 or not body_val.is_equal_approx(_last_sight_body):
+		_last_sight_body = body_val
+		RenderingServer.global_shader_parameter_set(SIGHT_BODY_GLOBAL, body_val)
+
+	if _last_sight_target.w < 0.0 or not target.is_equal_approx(_last_sight_target):
+		_last_sight_target = target
+		RenderingServer.global_shader_parameter_set(SIGHT_TARGET_GLOBAL, target)
 
 
 func _follow_pitch() -> void:

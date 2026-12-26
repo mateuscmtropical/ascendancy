@@ -5,7 +5,7 @@ extends RefCounted
 ## mais devagar ou mais depressa que ela patinava no chão (o goblin "deslizando em pé" da
 ## auditoria A11/A13, a fuga ferida a 60% da corrida). O clipe toca na razão entre a velocidade no
 ## chão e a dele, no tamanho em que o modelo foi posto.
-## Os slimes ficam de fora: o pulo da caça segue o relógio do Creature (SLIME_HOPS_PER_SECOND).
+## O slime pequeno fica de fora: o pulo da caça segue o relógio do Creature (SLIME_HOPS_PER_SECOND).
 
 ## Velocidade do pé de apoio de cada clipe no tamanho original do modelo, em m/s, pelo nome do
 ## arquivo do modelo vestido (CreatureBody.model_path_for: o goblin de tanguinha sem modelo próprio
@@ -14,15 +14,25 @@ extends RefCounted
 ## 1,03 e 6,20).
 const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"boar": {&"Walk": 1.0, &"Run": 6.5},
-	"wolf": {&"Walk": 1.4, &"Run": 7.5},
+	"wolf": {&"Walk": 1.4, &"Trot": 3.1, &"Run": 7.5},
+	"wolf_grey": {&"Walk": 1.4, &"Trot": 3.1, &"Run": 7.5},
 	"goblin": {&"Walk": 1.3, &"Run": 5.0},
 	"goblin_ragged": {&"Walk": 1.4, &"Run": 5.2},
+	"slime":
+	{
+		&"Walk": SlimeClips.WALK_SPEED,
+		&"Run": SlimeClips.RUN_SPEED,
+		&"Guard_Walk": SlimeClips.WALK_SPEED
+	},
 	"cow": {&"WalkSlow": 0.7},
 	"horse": {&"WalkSlow": 0.65, &"Run": 5.2},
 	"horse_harness": {&"WalkSlow": 0.65, &"Run": 5.2},
 	"pig": {&"Walk": 0.6},
 	"zebra": {&"WalkSlow": 0.58, &"Run": 4.7},
+	"knight_model": {&"Walk": 1.03, &"Run": 6.2},
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
+	"bandit_chief_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
+	"living_armor_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 }
 ## O passo não fica mais lento nem mais rápido que isto: arrancando, perto do parado, o clipe
 ## quase congelado lia como travado. Número do Claude, dono não escolheu.
@@ -33,7 +43,7 @@ const TROT_MAX_BY_MODEL: Dictionary[String, float] = {"cow": 5.0, "pig": 5.0, "h
 
 
 ## Ritmo do clipe para o corpo a ground_speed (m/s) com o modelo model_name em model_scale do
-## tamanho original; 1 para clipe sem velocidade conhecida (Idle, slimes, cápsula).
+## tamanho original; 1 para clipe sem velocidade conhecida (Idle, slime pequeno, cápsula).
 static func playback_speed(
 	model_name: String, clip: StringName, ground_speed: float, model_scale: float
 ) -> float:
@@ -43,6 +53,23 @@ static func playback_speed(
 	if clip_speed <= 0.0:
 		return 1.0
 
+	if model_name == "wolf" or model_name == "wolf_grey":
+		return ground_speed / clip_speed
+
 	return clampf(
 		ground_speed / clip_speed, SCALE_RANGE.x, TROT_MAX_BY_MODEL.get(model_name, SCALE_RANGE.y)
 	)
+
+
+## A alfa é maior e percorre mais chão por passada. Escolha pelo ritmo no tamanho do modelo.
+static func wolf_gait(speed: float, size: float) -> StringName:
+	var pace: float = speed / size
+
+	if speed <= CreatureBody.STILL_SPEED:
+		return &"Idle"
+	if pace < 2.1:
+		return &"Walk"
+	if pace < 4.4:
+		return &"Trot"
+
+	return &"Run"

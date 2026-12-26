@@ -66,6 +66,8 @@ const BUSY_RETRY_SECONDS: Vector2 = Vector2(0.5, 2.0)
 ## As falas passam pelo reverb da taverna se o projeto tiver esse barramento, senão pelo de efeitos.
 const REVERB_BUS: StringName = &"TavernReverb"
 const EFFECTS_BUS: StringName = &"Effects"
+## No jogo, um corpo de freguês por quadro ao chegar perto: todos de uma vez travavam a entrada.
+const SPAWNS_PER_FRAME: int = 1
 
 @export var day_night: DayNightCycle
 ## Quem ouve e quem os fregueses precisam ver chegando (o jogador).
@@ -79,6 +81,8 @@ var night_index: int = 0
 var real_seconds_per_day: float = 1440.0
 
 var _guests: Array[TavernGuest] = []
+var _bard: TavernGuest
+var _has_shown_guests: bool = false
 var _music: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _murmur: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 ## Um tocador e um relógio de fala por freguês (pelo nome dele).
@@ -88,6 +92,9 @@ var _clock: float = 0.0
 var _floor_free_at: float = 0.0
 var _music_level: float = 0.0
 var _inside_amount: float = 0.0
+var _last_music_db: float = SILENT_DB
+var _last_murmur_db: float = MURMUR_EMPTY_DB
+var _last_murmur_cutoff: float = MURMUR_OPEN_CUTOFF_HZ
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -109,17 +116,23 @@ func _process(delta: float) -> void:
 	night_index = TavernSchedule.night_index(
 		day_night.game_seconds, day_night.cycle_seconds(), day_night.start_time_of_day
 	)
-	advance(delta)
+	step_frame(delta)
+
+
+## Um quadro do jogo: limita a criação de corpos novos a SPAWNS_PER_FRAME por quadro.
+func step_frame(delta: float) -> void:
+	advance(delta, SPAWNS_PER_FRAME)
 
 
 ## Um passo: fregueses, música, burburinho e falas, para a hora e o jogador de agora.
-func advance(delta: float) -> void:
+## spawn_budget < 0 monta todos os fregueses devidos de uma vez (testes).
+func advance(delta: float, spawn_budget: int = -1) -> void:
 	var listener_position: Vector3 = _listener_position()
 	var is_open: bool = TavernSchedule.is_open(time_of_day)
 	var is_inside: bool = HALL_BOUNDS.has_point(listener_position)
 	var distance: float = listener_position.distance_to(HALL_CENTER)
 
-	_update_guests(distance)
+	_update_guests(distance, spawn_budget)
 	_advance_music(delta, is_open and is_inside and _bard_is_settled())
 	_advance_murmur(delta, is_open, is_inside, distance)
 	_advance_voices(delta, is_open, distance)
@@ -141,7 +154,17 @@ func guest_count_tonight() -> int:
 
 ## Quantos fregueses estão dentro e sentados (ou de pé no lugar) agora.
 func guests_inside() -> int:
-	return _guests.filter(_is_settled).size()
+	var count: int = guest_count_tonight()
+	var inside: int = 0
+
+	for guest in _guests:
+		if (
+			guest.slot < count
+			and guest.phase(time_of_day, real_seconds_per_day) == TavernSchedule.Phase.INSIDE
+		):
+			inside += 1
+
+	return inside
 
 
 func guests() -> Array[TavernGuest]:
@@ -174,18 +197,44 @@ func _is_settled(guest: TavernGuest) -> bool:
 	)
 
 
-func _update_guests(distance: float) -> void:
+func _update_guests(distance: float, spawn_budget: int = -1) -> void:
+	if distance > TavernGuest.WALKING_SHOWN_DISTANCE and not _has_shown_guests:
+		return
+
 	var count: int = guest_count_tonight()
+	var any_shown: bool = false
+	var spawned: int = 0
 
 	for guest in _guests:
+		var had_model: bool = guest.has_model()
+
+		if not had_model and spawn_budget >= 0 and spawned >= spawn_budget:
+			continue
+
 		guest.update(time_of_day, real_seconds_per_day, guest.slot < count, distance)
+
+		if guest.has_model():
+			any_shown = true
+
+			if not had_model:
+				spawned += 1
+
+	_has_shown_guests = any_shown
 
 
 func _advance_music(delta: float, is_wanted: bool) -> void:
 	var wanted: float = 1.0 if is_wanted else 0.0
+	var next_level: float = move_toward(_music_level, wanted, delta / MUSIC_FADE_SECONDS)
+	var level_changed: bool = next_level != _music_level
 
-	_music_level = move_toward(_music_level, wanted, delta / MUSIC_FADE_SECONDS)
-	_music.volume_db = MUSIC_DB + linear_to_db(maxf(_music_level, 0.0001))
+	_music_level = next_level
+
+	if level_changed:
+		var next_db: float = MUSIC_DB + linear_to_db(maxf(_music_level, 0.0001))
+
+		if next_db != _last_music_db:
+			_last_music_db = next_db
+			_music.volume_db = next_db
 
 	if _music_level > 0.0 and not _music.playing:
 		_music.play()
@@ -194,21 +243,38 @@ func _advance_music(delta: float, is_wanted: bool) -> void:
 		_music.stop()
 
 	if soundscape != null:
-		soundscape.interior_duck_db = SOUNDSCAPE_DUCK_DB * _music_level
+		var duck_db: float = SOUNDSCAPE_DUCK_DB * _music_level
+
+		if soundscape.interior_duck_db != duck_db:
+			soundscape.interior_duck_db = duck_db
 
 
 func _advance_murmur(delta: float, is_open: bool, is_inside: bool, distance: float) -> void:
-	var fullness: float = float(guests_inside()) / float(GUEST_COUNT.y)
-	var is_heard: bool = is_open and fullness > 0.0 and distance < HEARING_DISTANCE
-	var inside_db: float = lerpf(MURMUR_EMPTY_DB, MURMUR_FULL_DB, fullness)
+	var target_inside: float = 1.0 if is_inside else 0.0
 
-	_inside_amount = move_toward(
-		_inside_amount, 1.0 if is_inside else 0.0, delta / DOOR_FADE_SECONDS
-	)
-	_murmur.volume_db = inside_db - MURMUR_OUTSIDE_LOSS_DB * (1.0 - _inside_amount)
-	_murmur.attenuation_filter_cutoff_hz = lerpf(
+	_inside_amount = move_toward(_inside_amount, target_inside, delta / DOOR_FADE_SECONDS)
+
+	if not is_open or distance >= HEARING_DISTANCE:
+		if _murmur.playing:
+			_murmur.stop()
+
+		return
+
+	var fullness: float = float(guests_inside()) / float(GUEST_COUNT.y)
+	var is_heard: bool = fullness > 0.0
+	var inside_db: float = lerpf(MURMUR_EMPTY_DB, MURMUR_FULL_DB, fullness)
+	var next_db: float = inside_db - MURMUR_OUTSIDE_LOSS_DB * (1.0 - _inside_amount)
+	var next_cutoff: float = lerpf(
 		MURMUR_CLOSED_CUTOFF_HZ, MURMUR_OPEN_CUTOFF_HZ, _inside_amount
 	)
+
+	if next_db != _last_murmur_db:
+		_last_murmur_db = next_db
+		_murmur.volume_db = next_db
+
+	if next_cutoff != _last_murmur_cutoff:
+		_last_murmur_cutoff = next_cutoff
+		_murmur.attenuation_filter_cutoff_hz = next_cutoff
 
 	if is_heard and not _murmur.playing:
 		_murmur.play(_random.randf() * MURMUR_STREAM.get_length())
@@ -218,19 +284,23 @@ func _advance_murmur(delta: float, is_open: bool, is_inside: bool, distance: flo
 
 
 func _advance_voices(delta: float, is_open: bool, distance: float) -> void:
-	var is_heard: bool = is_open and distance < HEARING_DISTANCE
-
 	_clock += delta
 
+	if not (is_open and distance < HEARING_DISTANCE):
+		return
+
+	var count: int = guest_count_tonight()
+
 	for guest in _guests:
-		_advance_voice(guest, delta, is_heard)
+		if (
+			guest.slot < count
+			and guest.phase(time_of_day, real_seconds_per_day) == TavernSchedule.Phase.INSIDE
+		):
+			_advance_voice(guest, delta)
 
 
 ## O relógio de fala do freguês só corre sentado e com o jogador perto.
-func _advance_voice(guest: TavernGuest, delta: float, is_heard: bool) -> void:
-	if not (is_heard and _is_settled(guest)):
-		return
-
+func _advance_voice(guest: TavernGuest, delta: float) -> void:
 	_voice_left[guest.name] -= delta
 
 	if _voice_left[guest.name] > 0.0:
@@ -313,6 +383,9 @@ func _add_guest(seat: Dictionary, index: int) -> void:
 	add_child(guest)
 	_guests.append(guest)
 
+	if guest.plays_lute:
+		_bard = guest
+
 
 func _build_music() -> void:
 	var stream: AudioStreamOggVorbis = MUSIC_STREAM.duplicate() as AudioStreamOggVorbis
@@ -332,9 +405,7 @@ func _build_music() -> void:
 
 ## O menestrel (o freguês que toca alaúde); nulo se o roteiro não tem um.
 func bard() -> TavernGuest:
-	var players: Array[TavernGuest] = _guests.filter(_plays_lute)
-
-	return null if players.is_empty() else players[0]
+	return _bard
 
 
 ## Onde o menestrel senta (no meio do salão, sem menestrel).
@@ -349,10 +420,6 @@ func _bard_is_settled() -> bool:
 	var player: TavernGuest = bard()
 
 	return player != null and _is_settled(player)
-
-
-func _plays_lute(guest: TavernGuest) -> bool:
-	return guest.plays_lute
 
 
 func _build_murmur() -> void:

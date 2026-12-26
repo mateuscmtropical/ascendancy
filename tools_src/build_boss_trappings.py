@@ -469,6 +469,10 @@ def crystals(piece: Piece, spots: list, dice: random.Random) -> None:
 
 def alpha_wolf() -> None:
     dice = random.Random(11)
+    # Uniform scale, forward offset and height offset in the new wolf's bind pose.
+    fit = {"chest": (0.75, 0.15, 0.067), "spine": (0.77, 0.03, 0.004),
+           "hips": (0.84, -0.035, 0.05), "neck": (0.78, 0.121, 0.208),
+           "tail_end": (0.67, -0.289, -0.115)}
 
     for bone, spots in {
         "chest": [((0, -0.13, 0.80), (0, -0.1, 1), 0.24), ((0, 0.0, 0.84), (0, 0.35, 1), 0.30),
@@ -484,7 +488,8 @@ def alpha_wolf() -> None:
     }.items():
         piece = Piece(bone, "ice")
         crystals(piece, spots, dice)
-        piece.finish()
+        scale, forward, height = fit[bone]
+        piece.finish(Matrix.Translation((0, -forward, height)) @ Matrix.Scale(scale, 4))
 
 
 def elder_boar() -> None:

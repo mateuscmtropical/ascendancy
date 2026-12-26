@@ -1,0 +1,237 @@
+class_name LivingArmorModel
+extends BanditModel
+## Corpo da armadura viva (Creature.Species.LIVING_ARMOR): a casca oca de
+## art/creatures/living_armor/living_armor_body.glb (tools_src/build_living_armor.py) no esqueleto
+## do herói, com a espada longa e o broquel e os clipes do bandido. Nasce congelada na guarda e de
+## olhos apagados, como estátua (o Armos do Zelda, a Animated Armor do D&D), e fora dos alvos da
+## trava de mira, que a entregaria de longe: acorda quando o Creature dela sai do passeio, e então
+## anima e os olhos acendem em azul-frio. De volta ao lugar, congela de novo. Estátua de enfeite
+## (is_statue) nunca acorda: o jogador não sabe qual vai se mexer.
+
+const EYES_MATERIAL: String = "M_ArmorEyes"
+const VOID_MATERIAL: String = "M_ArmorVoid"
+const METALS: Array[String] = ["M_ArmorPlate", "M_ArmorRim"]
+## Os amassados e riscos do ferro: a textura de reboco que as casas já carregam.
+const DENTS: Texture2D = preload("res://art/town/textures/T_Plaster_Normal.png")
+const MOVES_1: AnimationLibrary = preload("res://art/animations/ual1.glb")
+const MOVES_2: AnimationLibrary = preload("res://art/animations/ual2.glb")
+## Em que pose ela espera, além da guarda ("").
+const REST_CLIPS: Dictionary[String, Array] = {
+	"sit": [MOVES_1, &"Sitting_Idle"],
+	"kneel": [MOVES_1, &"Fixing_Kneeling"],
+	"crouch": [MOVES_1, &"Crouch_Idle"],
+	"attention": [MOVES_1, &"Idle"],
+	"slump": [MOVES_2, &"Zombie_Idle"],
+	# Caída de vez: o fim do clipe.
+	"fallen": [MOVES_1, &"Death01", true],
+	"lean": [MOVES_2, &"Idle_Rail"],
+}
+const MEND_CLIP: StringName = &"Mend"
+## Com que cada classe luta (ArmorTactics) e os clipes dela no lugar dos da espada com broquel. A
+## besta e o cajado são de tools_src/build_armor_arms.py, feitos para os clipes de mira e de magia.
+const MAIN_BY_ROLE: Dictionary[String, String] = {
+	ArmorTactics.WARRIOR: "espada_longa",
+	ArmorTactics.ASSASSIN: "adaga",
+	ArmorTactics.ARCHER: "besta",
+	ArmorTactics.MAGE: "cajado",
+}
+const FREE_CLIPS: Dictionary[StringName, StringName] = {
+	&"Idle": &"melee/Sword_Idle_Free",
+	&"Walk": &"melee/Walk_Armed_Free",
+	&"Run": &"melee/Run_Armed_Free",
+	&"Hit": &"melee/Hit_Free",
+}
+const CLIPS_BY_ROLE: Dictionary[String, Dictionary] = {
+	ArmorTactics.ASSASSIN:
+	{
+		&"Guard_Walk": &"ual1/Crouch_Fwd",
+		&"Guard_Run": &"ual1/Crouch_Fwd",
+		&"Attack_Heavy": &"melee/Heavy_Thrust_Free",
+	},
+	ArmorTactics.ARCHER: {&"Idle": &"ual1/Pistol_Idle", &"Shoot": &"ual1/Pistol_Shoot"},
+	ArmorTactics.MAGE:
+	{
+		&"Idle": &"melee/Idle_Armed_Free",
+		&"Shoot": &"ual1/Spell_Simple_Shoot",
+		MEND_CLIP: &"ual1/Spell_Simple_Idle",
+	},
+}
+const EYES_GLOW: float = 6.0
+const WAKE_SECONDS: float = 0.5
+
+## Enfeite da masmorra: fica parada para sempre.
+var is_statue: bool = false
+## Uma das REST_CLIPS; dada antes de entrar na árvore.
+var rest_pose: String = ""
+## A classe (ArmorTactics); a do bicho dela, se houver. Vazia, luta como o guerreiro.
+var role: String = ""
+
+var _is_awake: bool = false
+var _eyes: StandardMaterial3D
+var _creature: Creature
+var _glow: Tween
+
+
+func _init() -> void:
+	main_weapon = "espada_longa"
+	has_own_clips = true
+
+
+func _ready() -> void:
+	_creature = _find_creature()
+	_arm_for_role()
+	super._ready()
+	_body.find_children("*", "MeshInstance3D", true, false).filter(_is_shell).map(_weather)
+	_eyes = _own_eyes()
+
+	if role == ArmorTactics.MAGE:
+		_play_mending_once()
+
+	_eyes.emission_energy_multiplier = 0.0
+
+	if REST_CLIPS.has(rest_pose):
+		_take_rest_pose(REST_CLIPS[rest_pose])
+
+	_animation_player.advance(0.0)
+	_animation_player.active = false
+	_offer_to_lock(false)
+	set_process(not is_statue)
+
+
+## A arma, a mão esquerda e os clipes da classe.
+func _arm_for_role() -> void:
+	if _creature != null and _creature.tactics != null:
+		role = _creature.tactics.role
+		rest_pose = _creature.tactics.rest_pose
+
+	main_weapon = MAIN_BY_ROLE.get(role, main_weapon)
+
+	if CLIPS_BY_ROLE.has(role):
+		off_weapon = ""
+		clip_sources.merge(FREE_CLIPS, true)
+		clip_sources.merge(CLIPS_BY_ROLE[role], true)
+
+
+## A conjuração da cura toca uma vez só: em laço, o corpo ficava ocupado para sempre.
+func _play_mending_once() -> void:
+	var library: AnimationLibrary = _animation_player.get_animation_library(&"")
+	var mending: Animation = library.get_animation(MEND_CLIP).duplicate()
+
+	mending.loop_mode = Animation.LOOP_NONE
+	library.remove_animation(MEND_CLIP)
+	library.add_animation(MEND_CLIP, mending)
+
+
+func _process(_delta: float) -> void:
+	var is_called: bool
+
+	if is_statue or _creature == null or _creature.vitals.is_dead():
+		return
+
+	is_called = _creature.mood() != Creature.Mood.WANDER
+
+	if is_called != _is_awake:
+		_rouse(is_called)
+
+
+func _take_rest_pose(clip: Array) -> void:
+	_animation_player.get_animation_library(&"").add_animation(
+		&"Rest", (clip[0] as AnimationLibrary).get_animation(clip[1])
+	)
+	_animation_player.play(&"Rest")
+
+	if clip.size() > 2:
+		_animation_player.seek(_animation_player.current_animation_length - 0.02, true)
+
+
+## Acorda (is_up) ou volta a ser estátua.
+func _rouse(is_up: bool) -> void:
+	_is_awake = is_up
+	_animation_player.active = is_up
+
+	if is_up and _animation_player.current_animation == "Rest":
+		_animation_player.play(&"Idle", WAKE_SECONDS)
+
+	_offer_to_lock(is_up)
+
+	if _glow != null:
+		_glow.kill()
+
+	_glow = create_tween()
+	_glow.tween_property(
+		_eyes, "emission_energy_multiplier", EYES_GLOW if is_up else 0.0, WAKE_SECONDS
+	)
+
+
+## Dormindo, não é alvo da trava.
+func _offer_to_lock(is_offered: bool) -> void:
+	if _creature == null:
+		return
+
+	if is_offered:
+		_creature._body.add_to_group(TargetLock.GROUP)
+	else:
+		_creature._body.remove_from_group(TargetLock.GROUP)
+
+
+func is_awake() -> bool:
+	return _is_awake
+
+
+## A casca, e não as armas presas nas mãos nem a malha só de sombra (SingleShadow), que tem o
+## esqueleto mas nenhum material.
+func _is_shell(mesh: MeshInstance3D) -> bool:
+	return mesh.skin != null and mesh.mesh.surface_get_material(0) != null
+
+
+## O material é um só para todas as armaduras (o do arquivo): amassa o ferro e apaga o fundo do
+## elmo, que com luz de frente saía cinza.
+func _weather(mesh: MeshInstance3D) -> void:
+	for surface in mesh.mesh.get_surface_count():
+		var look: StandardMaterial3D = mesh.mesh.surface_get_material(surface)
+
+		if look.resource_name in METALS:
+			# O importador só liga isto da segunda superfície em diante.
+			look.vertex_color_use_as_albedo = true
+			look.normal_enabled = true
+			look.normal_texture = DENTS
+		elif look.resource_name == VOID_MATERIAL:
+			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			look.albedo_color = Color.BLACK
+
+
+## O bicho que veste este corpo (Creature > CreatureBody > elevação > modelo), se houver.
+func _find_creature() -> Creature:
+	var above: Node = get_parent()
+
+	while above != null and not above is Creature:
+		above = above.get_parent()
+
+	return above as Creature
+
+
+## Uma cópia só desta armadura do material dos olhos, já posta na malha.
+func _own_eyes() -> StandardMaterial3D:
+	for mesh: MeshInstance3D in _body.find_children("*", "MeshInstance3D", true, false):
+		var eyes: StandardMaterial3D = _take_eyes(mesh)
+
+		if eyes != null:
+			return eyes
+
+	return StandardMaterial3D.new()
+
+
+func _take_eyes(mesh: MeshInstance3D) -> StandardMaterial3D:
+	var surface: int = range(mesh.mesh.get_surface_count()).find_custom(
+		func(index: int) -> bool:
+			var look: Material = mesh.get_active_material(index)
+
+			return look != null and look.resource_name == EYES_MATERIAL
+	)
+
+	if surface < 0:
+		return null
+
+	mesh.set_surface_override_material(surface, mesh.get_active_material(surface).duplicate())
+
+	return mesh.get_surface_override_material(surface) as StandardMaterial3D

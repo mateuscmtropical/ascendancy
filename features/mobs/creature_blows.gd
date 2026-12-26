@@ -8,6 +8,8 @@ extends RefCounted
 ## Parte do golpe que passa pelo broquel.
 const GUARD_SHARE_BY_SPECIES: Dictionary[Creature.Species, float] = {
 	Creature.Species.BANDIT: 0.25,
+	Creature.Species.LIVING_ARMOR: 0.3,
+	Creature.Species.LINKMITE: 0.15,
 }
 ## O broquel cobre a frente até 60° para cada lado (cosseno do ângulo).
 const GUARD_COVER_COS: float = 0.5
@@ -28,6 +30,8 @@ const HAND_BLOW_FLOOR_SHARE: float = 0.7
 ## proposta da auditoria; os 2,5 s entre golpes são número do Claude, dono não escolheu.
 const HITS_TO_BREAK: Dictionary[Creature.Species, int] = {
 	Creature.Species.SLIME_BRUTE: 4,
+	Creature.Species.LIVING_ARMOR: 3,
+	Creature.Species.BANDIT_CHIEF: 4,
 }
 const POISE_CHAIN_SECONDS: float = 2.5
 const POISE_BREAK_SECONDS: float = 0.4
@@ -52,7 +56,7 @@ static func credit_kill(
 
 	tree.call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
 	tree.call_group(Inventory.GROUP, &"pick_up_loot", creature.species, loot_seed, was_burned)
-	tree.call_group(QuestLog.GROUP, &"count_kill", creature.species)
+	tree.call_group(QuestLog.GROUP, &"count_kill", creature.species, creature)
 
 
 ## Javali chegou no corte da fuga (FLEE_SHARE) sem estar fugindo ainda?
@@ -62,19 +66,6 @@ static func is_breaking_boar(creature: Creature) -> bool:
 		and creature.mood() != Creature.Mood.FLEE
 		and creature.vitals.share(Vitals.Pool.HEALTH) <= Creature.FLEE_SHARE
 	)
-
-
-## O golpe do bicho (esfera à frente dele) para passar a Destruction.strike.
-static func strike_impact(creature: Creature, is_heavy: bool) -> Impact:
-	var forward: Vector3 = creature.global_basis.z
-	var reach: float = CreatureStats.REACH_BY_SPECIES[creature.species] * creature.size
-	var energy: float = (
-		CreatureStats.ENERGY_BY_SPECIES[creature.species]
-		* (Creature.HEAVY_ENERGY_SHARE if is_heavy else 1.0)
-	)
-	var point: Vector3 = creature.global_position + forward * reach * 0.7 + Vector3.UP * 0.9
-
-	return Impact.new(point, forward, Creature.STRIKE_RADIUS, energy)
 
 
 ## Dano de impact com a energia energy que chegou ao corpo; context é quem bateu (o jogador, no
@@ -90,15 +81,17 @@ static func damage_of(impact: Impact, energy: float, context: Node) -> float:
 
 	return (
 		damage
-		* _hero_scale(
+		* (TimelyDefence.scale_of(context) if is_hand_blow else 1.0)
+		* hero_scale(
 			BlowAuthor.of(context),
 			HeroAttributes.Stat.STRENGTH if is_hand_blow else HeroAttributes.Stat.INTELLIGENCE
 		)
 	)
 
 
-## 1.0 when author is not the hero (another creature, or nobody).
-static func _hero_scale(author: Node, stat: HeroAttributes.Stat) -> float:
+## What the level and stat make of a blow of author; 1.0 when that is not the hero (another
+## creature, or nobody). The bag shows the weapons' damage with it too (ItemStats).
+static func hero_scale(author: Node, stat: HeroAttributes.Stat) -> float:
 	var combat: PlayerCombat = null
 
 	if author is PlayerController:
@@ -117,6 +110,9 @@ static func is_guarded(creature: Creature, impact: Impact, damage: float = 0.0) 
 	var toward_front: float = -impact.direction.dot(creature.global_basis.z)
 
 	if not GUARD_SHARE_BY_SPECIES.has(creature.species) or is_busy:
+		return false
+
+	if creature.tactics != null and not creature.tactics.has_shield():
 		return false
 
 	if maxf(impact.energy, damage) > GUARD_MAX_ENERGY:

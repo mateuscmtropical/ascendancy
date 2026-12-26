@@ -12,6 +12,8 @@ extends Node3D
 signal started
 signal won
 signal reset
+## O chefe acabou de ser posto à espera (de novo, a cada recomeço): quem tem lugar para ele o leva.
+signal placed(boss: Boss)
 
 enum Stage { EMPTY, WAITING, FIGHTING, LOST, OVER }
 
@@ -27,6 +29,11 @@ const CEILING: float = 9.0
 ## Segundos mínimos entre duas punições de cura (dois goles seguidos não são duas punições).
 ## Número do Claude.
 const PUNISH_GAP: float = 4.0
+## A notícia do catálogo (news) depois do prêmio na tela.
+const NEWS_AFTER: float = 4.5
+## Esperando, o chefe dorme com o herói além disto (m) e acorda com ele aquém: os oito do andar, na
+## pose de espera a quilômetros dali, custavam 2 dos 10 ms de cada quadro na vila.
+const SLEEPS: Vector2 = Vector2(130.0, 120.0)
 const MUSIC: AudioStream = preload("res://art/audio/music/temas/sword_of_the_sky_empire.ogg")
 
 var boss_id: StringName
@@ -41,6 +48,7 @@ var _bar: BossBar = BossBar.new()
 var _fog: BossFog
 var _usual_music: AudioStream
 var _guards: BossGuards = BossGuards.new()
+var _hazards: BossHazards = BossHazards.new()
 ## Segundos desde a última punição de cura.
 var _since_punish: float = INF
 var _act_by_stage: Dictionary[Stage, Callable] = {
@@ -53,6 +61,7 @@ var _act_by_stage: Dictionary[Stage, Callable] = {
 func _ready() -> void:
 	add_child(_bar)
 	add_child(_guards)
+	add_child(_hazards)
 	add_to_group(Destruction.RESTORABLE_GROUP)
 
 
@@ -109,16 +118,33 @@ func _physics_process(delta: float) -> void:
 func _await_hero(offset: Vector3) -> void:
 	var is_inside: bool = Vector2(offset.x, offset.z).length() <= arena_radius * START_SHARE
 
+	_rest_from_afar(offset.length())
+
 	if not is_inside or absf(offset.y) > START_HEIGHT or PlayerCombat.is_fallen(prey):
 		return
 
 	_stage = Stage.FIGHTING
 	_fog.close_in()
-	_bar.open(BossCatalog.of(boss_id)["name"], _notch())
+	_bar.open(BossCatalog.of(boss_id)["name"], _notch(), BossCatalog.has_stacked_bar(boss_id))
 	_take_music()
 	boss.rouse()
 	_guards.call_in(boss_id, 1, arena_radius, prey, boss.ground)
 	started.emit()
+
+
+## Nada do chefe roda enquanto ninguém o vê: nem script, nem animação, nem os pés dele.
+func _rest_from_afar(distance: float) -> void:
+	var is_asleep: bool = boss.process_mode == PROCESS_MODE_DISABLED
+
+	if distance > SLEEPS.x and not is_asleep:
+		_let_run(PROCESS_MODE_DISABLED)
+	elif distance < SLEEPS.y and is_asleep:
+		_let_run(PROCESS_MODE_INHERIT)
+
+
+func _let_run(mode: ProcessMode) -> void:
+	for part: Node in [boss, _guards, _bar, _hazards]:
+		part.process_mode = mode
 
 
 ## Durante a luta: a barra segue a vida, o herói não passa da névoa, e a queda dele acaba a luta.
@@ -158,13 +184,19 @@ func _place_boss() -> void:
 
 	boss = Boss.new(boss_id)
 	boss.prey = prey
+	boss.rotation.y = BossCatalog.of(boss_id).get("faces", 0.0)
 	boss.arena_center = global_position
 	boss.arena_radius = arena_radius
 	boss.ground = ground if ground.is_valid() else _flat_ground
 	boss.died.connect(_on_boss_died)
 	boss.phase_changed.connect(_on_phase_changed)
 	add_child(boss)
+	_hazards.watch(boss)
+	_guards.boss = boss
+	get_tree().call_group(FallingLoad.GROUP, &"restore")
+	_let_run(PROCESS_MODE_INHERIT)
 	_stage = Stage.WAITING
+	placed.emit(boss)
 
 
 func _flat_ground(_x: float, _z: float) -> float:
@@ -179,7 +211,7 @@ func _listen_to_the_bag() -> void:
 
 
 func _notch() -> float:
-	return BossCatalog.second_phase_of(boss_id) if BossCatalog.of(boss_id)["phases"] > 1 else 0.0
+	return BossCatalog.share_of_phase(boss_id, 2) if BossCatalog.of(boss_id)["phases"] > 1 else 0.0
 
 
 ## O herói comeu ou bebeu algo que cura no meio da luta: o chefe que sabe punir pune, uma vez por
@@ -211,9 +243,32 @@ func _on_boss_died(_boss: Creature) -> void:
 	if is_first_time:
 		given = BossLedger.pay(boss_id, inventory)
 		_show_rewards(inventory, given)
+		given.append_array(_leave_spoils(inventory))
 
 	_bar.announce_defeat(given)
+
+	if BossCatalog.of(boss_id).has("news"):
+		get_tree().create_timer(NEWS_AFTER).timeout.connect(
+			tell.bind(BossCatalog.of(boss_id)["news"])
+		)
+
 	won.emit()
+
+
+## Uma notícia no lugar do nome dele (a âncora que se soltou).
+func tell(news: String) -> void:
+	_bar.tell(news)
+
+
+## O material que ele deixa (spoils): soma ao da bolsa, e não volta como a arma volta.
+func _leave_spoils(inventory: Inventory) -> Array:
+	var spoils: Dictionary = BossCatalog.of(boss_id).get("spoils", {})
+
+	for item: StringName in spoils:
+		inventory.add_item(item, spoils[item])
+		inventory.item_picked_up.emit(item, spoils[item])
+
+	return spoils.keys()
 
 
 ## O aviso de coleta na tela, um por prêmio que entrou de fato.

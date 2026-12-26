@@ -50,6 +50,9 @@ const COLOR_BY_POOL: Dictionary[Vitals.Pool, Color] = {
 	Vitals.Pool.MANA: Color(0.3, 0.55, 1.0),
 }
 
+static var _mote_process: ParticleProcessMaterial
+static var _mote_mesh: QuadMesh
+
 @export var inventory: Inventory
 @export var player: PlayerController
 @export var spell_wheel: SpellWheel
@@ -261,6 +264,26 @@ static func _higher(a: Vector3, b: Vector3) -> Vector3:
 ## Pontos verdes que sobem de um anel em volta do corpo durante USE_SECONDS e se apagam sozinhos.
 func _use_motes() -> GPUParticles3D:
 	var motes: GPUParticles3D = GPUParticles3D.new()
+
+	_ensure_mote_resources()
+	motes.amount = USE_MOTES
+	motes.lifetime = USE_SECONDS
+	motes.one_shot = true
+	motes.explosiveness = 0.3
+	motes.process_material = _mote_process
+	motes.draw_pass_1 = _mote_mesh
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	motes.position = Vector3.UP * 0.8
+	motes.finished.connect(motes.queue_free)
+	motes.emitting = true
+
+	return motes
+
+
+static func _ensure_mote_resources() -> void:
+	if _mote_process != null:
+		return
+
 	var process: ParticleProcessMaterial = ParticleProcessMaterial.new()
 	var dot: QuadMesh = QuadMesh.new()
 	var look: StandardMaterial3D = StandardMaterial3D.new()
@@ -283,18 +306,8 @@ func _use_motes() -> GPUParticles3D:
 	look.albedo_texture = _soft_dot()
 	dot.size = Vector2.ONE * USE_MOTE_SIZE
 	dot.material = look
-	motes.amount = USE_MOTES
-	motes.lifetime = USE_SECONDS
-	motes.one_shot = true
-	motes.explosiveness = 0.3
-	motes.process_material = process
-	motes.draw_pass_1 = dot
-	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	motes.position = Vector3.UP * 0.8
-	motes.finished.connect(motes.queue_free)
-	motes.emitting = true
-
-	return motes
+	_mote_process = process
+	_mote_mesh = dot
 
 
 ## Um ponto redondo de borda macia (sem ele o ponto é um quadrado chapado).

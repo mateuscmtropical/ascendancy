@@ -3,16 +3,17 @@
 floor key (art/bosses/floor_key.glb). The armour itself is in boss_knight_armor.py.
 
 The body is the adventurer's, on the same 65-bone skeleton, so every two-handed clip of the hero fits him; nothing
-of the hero shows: the skin under the plate is dyed as mail and every plate is made here. He is made at the hero's
-size; the game grows him (BossCatalog "size"). The eyes and the runes on the blade have their own materials
-(M_KnightEyes, M_KnightRunes): KnightModel lights them in the second phase.
+of the hero shows: the skin under the plate is dyed as mail and every plate is made here, the same plates as the set
+he leaves (build_knight_set.py). He is made at the hero's size; the game grows him (BossCatalog "size"). The eyes
+have their own material (M_KnightEyes), lit blue in the .glb. The slits between the plates, the pale scales and the
+edges and drawing of the blade (M_KnightPower) are power, not paint: knight_power_import.gd swaps in the animated
+material and hangs the wisps (PowerWisps, BladeEnergy).
 
 Usage:
   blender -b --factory-startup -P tools_src/build_boss_knight.py [-- espada chave corpo]
 """
 
 import math
-import random
 import sys
 import tempfile
 from pathlib import Path
@@ -24,74 +25,39 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import boss_knight_armor as armor  # noqa: E402
 import build_apparel as apparel  # noqa: E402
+import build_knight_set as knight_set  # noqa: E402
 import build_starter_weapons as arms  # noqa: E402
 import build_town_houses as town  # noqa: E402
+from boss_knight_shapes import charge  # noqa: E402
+from boss_knight_sword import build_sword  # noqa: E402
 from shop_props_common import lathe, ring  # noqa: E402
 
 BOSS_DIR = town.PROJECT_DIR / "art" / "bosses"
 SWORD = "espada_renegada"
-STEEL_EDGE, STEEL_FLAT, STEEL_DARK, BRASS = "B9C0CC", "4C5160", "3A3844", "9A7436"
+STEEL_EDGE, STEEL_FLAT = "8FA6C8", "1E2638"
+STEEL_DARK, BRASS = "3A3844", "9A7436"  # a chave do andar
+RUNE_BLUE = "3FA2FF"
+RUNE_GLOW = 2.2
+SLIM = (0.94, 0.94, 1.06)  # largura, fundo e altura do corpo do chefe
 
 
 # ---------- the great sword ----------
 
 GRIP_TOP = 0.07
 OFF_HAND_Z = -0.0875  # sword_rig.HILT_SPACING
-GRIP_BOTTOM = -0.20
-SWORD_BLADE = 1.06
+GRIP_BOTTOM = -0.21
+SWORD_BASE = 0.115  # the wings fall 7 cm back from here, clear of the hand
+SWORD_BLADE = 1.30
 
 
 def great_sword(b: town.Builder) -> dict:
-    """A broad two-edged blade, notched, over a wrapped ricasso with two lugs; the cross guard drops its arms like a
-    bent wing, the left one broken short; runes run up the fuller."""
-    guard_z = GRIP_TOP + 0.02
-    base = guard_z + 0.02
-    stations = [  # share of the blade, half width left, right, thickness, ridge; notches on both edges
-        (0.0, 0.030, 0.030, 0.0085, 0.6), (0.10, 0.030, 0.030, 0.0085, 0.6), (0.115, 0.062, 0.062, 0.0085, 0.6),
-        (0.135, 0.046, 0.046, 0.008, 0.55), (0.30, 0.050, 0.050, 0.0078, 0.5), (0.335, 0.050, 0.043, 0.0078, 0.5),
-        (0.36, 0.051, 0.051, 0.0078, 0.5), (0.52, 0.052, 0.052, 0.0074, 0.5), (0.56, 0.042, 0.052, 0.0074, 0.52),
-        (0.585, 0.052, 0.052, 0.0074, 0.55), (0.74, 0.053, 0.053, 0.007, 0.65), (0.765, 0.053, 0.046, 0.007, 0.7),
-        (0.79, 0.052, 0.052, 0.0068, 0.8), (0.90, 0.044, 0.044, 0.006, 1.0), (1.0, 0.0, 0.0, 0.0, 1.0),
-    ]
-    guard = [  # x, middle z, half height, half thickness: right arm whole, left one snapped
-        (-0.10, guard_z - 0.004, 0.017, 0.011), (-0.07, guard_z + 0.004, 0.013, 0.012), (-0.03, guard_z + 0.008, 0.016, 0.016),
-        (0.0, guard_z + 0.008, 0.022, 0.02), (0.03, guard_z + 0.008, 0.016, 0.016), (0.08, guard_z + 0.003, 0.013, 0.012),
-        (0.13, guard_z - 0.018, 0.012, 0.011), (0.165, guard_z - 0.045, 0.016, 0.01), (0.18, guard_z - 0.064, 0.004, 0.004),
-    ]
-    grip = [(0.0, GRIP_BOTTOM), (0.017, GRIP_BOTTOM)]
-
-    for turn in range(8):
-        middle = GRIP_BOTTOM + 0.022 + turn * 0.03
-        grip += [(0.0165, middle - 0.011), (0.0195, middle), (0.0165, middle + 0.011)]
-
-    grip += [(0.017, GRIP_TOP), (0.0, GRIP_TOP)]
-    arms.blade(b, [(base + share * SWORD_BLADE, *rest) for share, *rest in stations])
-    arms.bar(b, guard, BRASS)
-    arms.SMOOTH_PIECES.append(lathe(b, grip, 12, "madeira", arms.NO_TINT, Matrix.Identity(4), uv=arms.band_uv("couro")))
-    arms.SMOOTH_PIECES.append(ring(b, (0.0, 0.0, GRIP_BOTTOM - 0.035), 0.026, 0.0095, "metal", BRASS, Matrix.Identity(4), 18, 8, "Y"))
-    rune_marks(b, base + 0.17 * SWORD_BLADE, base + 0.72 * SWORD_BLADE)
+    """The winged great sword of boss_knight_sword.py, at the size of the hero's body."""
+    build_sword(b, SWORD_BASE, SWORD_BLADE, GRIP_TOP, GRIP_BOTTOM)
 
     return {
-        "grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, OFF_HAND_Z), "blade_base": (0.0, 0.0, base),
-        "blade_tip": (0.0, 0.0, base + SWORD_BLADE),
+        "grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, OFF_HAND_Z), "blade_base": (0.0, 0.0, SWORD_BASE),
+        "blade_tip": (0.0, 0.0, SWORD_BASE + SWORD_BLADE),
     }
-
-
-def rune_marks(b: town.Builder, bottom: float, top: float) -> None:
-    """Angular strokes in the fuller of both faces, lit in the second phase."""
-    generator = random.Random(11)
-    count = 9
-
-    for index in range(count):
-        z = bottom + (top - bottom) * index / (count - 1)
-        slant = generator.choice((-1.0, 1.0))
-        strokes = [(0.0, 0.0), (0.011 * slant, 0.013), (-0.009 * slant, generator.uniform(-0.014, 0.0))]
-
-        for (x, lift), side in ((stroke, side) for stroke in strokes for side in (-1.0, 1.0)):
-            lean = math.radians(math.copysign(38.0, x)) if x else 0.0
-            frame = Matrix.Translation((x, side * 0.0052, z + lift)) @ Matrix.Rotation(lean, 4, "Y")
-            length = 0.011 if x else 0.021
-            b.box((-0.0024, -0.0015, -length), (0.0024, 0.0015, length), "runas", town.WHITE, frame)
 
 
 # ---------- the floor key ----------
@@ -126,7 +92,7 @@ def build_prop(name: str, recipe, folder: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="chefe_") as texture_dir:
         builder = town.Builder(name)
         builder.materials["madeira"] = town.textured_material("M_WeaponWood", arms.painted_texture(Path(texture_dir)), roughness=0.85)
-        builder.materials["runas"] = town.plain_material("M_KnightRunes", town.srgb("3A2A26"), 0.6)
+        builder.materials["runas"] = town.plain_material("M_KnightPower", town.srgb(RUNE_BLUE), 0.4, 0.0, RUNE_GLOW)
         arms.SMOOTH_PIECES.clear()
         arms.IRON_EDGE, arms.IRON_FLAT = STEEL_EDGE, STEEL_FLAT
         arms.OUTPUT_DIR = folder
@@ -137,40 +103,21 @@ def build_prop(name: str, recipe, folder: Path) -> None:
 
 def build_body() -> None:
     armature, meshes = apparel.load_body("Male")
-    body, sleeves, legs, feet = kept = [apparel.part(meshes, "Male", word) for word in ("Body", "Arms", "Legs", "Feet")]
+    made = [piece for make in knight_set.slots(armature, meshes, "Male").values() for piece in make()]
+    knight_set.thin_shells(made)
 
-    armor.drop_trinkets(body)
-
-    made = [
-        *armor.trunk(armature, body, legs), *armor.limbs(armature, sleeves, legs, feet), *armor.shoulders(armature),
-        *armor.helm(armature, meshes), *armor.cloths(armature, body, sleeves, legs),
-    ]
-
-    for obj in [obj for obj in meshes.values() if obj not in kept]:
+    for obj in meshes.values():
         bpy.data.objects.remove(obj, do_unlink=True)
 
-    # what is left of the hero's clothes is the mail under the plates
-    for obj in kept:
-        obj.data.materials.clear()
-        obj.data.materials.append(apparel.material(armor.MAIL))
-        obj.data.polygons.foreach_set("material_index", [0] * len(obj.data.polygons))
-
-    # the boots alone are 9 thousand triangles and hide under the sabatons
-    for obj in (feet, next(piece for piece in made if piece.name.startswith("escarpes"))):
-        with bpy.context.temp_override(object=obj, active_object=obj):
-            modifier = obj.modifiers.new("Decimate", "DECIMATE")
-            modifier.ratio = 0.22
-            bpy.ops.object.modifier_move_to_index(modifier="Decimate", index=0)
-            bpy.ops.object.modifier_apply(modifier="Decimate")
-
-    export_body(armature, [*kept, *made])
+    armor.light_up()
+    charge(made)
+    # mais alto e mais esguio que o herói: a escala é do esqueleto inteiro, então os clipes dele continuam valendo
+    armature.scale = [size * slim for size, slim in zip(armature.scale, SLIM)]
+    export_body(armature, made)
 
 
 def export_body(armature, pieces: list) -> None:
     for obj in pieces:
-        for layer in list(obj.data.uv_layers):
-            obj.data.uv_layers.remove(layer)
-
         for attribute in list(obj.data.color_attributes):
             obj.data.color_attributes.remove(attribute)
 

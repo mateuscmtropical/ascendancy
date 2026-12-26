@@ -657,8 +657,9 @@ Status: FEITO, falta o dono ver (20/12) — o cavalo da carroça é um bicho com
 Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
 
 - **Pedido:** "a dungeon está muito pequena e fácil. Acho que a desse cavaleiro seria legal armaduras sem gente dentro e uma puta dungeon linear onde tenha que vencer várias delas indo em linha reta mesmo". Depois o dono explicou melhor: "armaduras vivas sem ninguém dentro delas, e elas sejam os mobs da dungeon com o cavaleiro aí como chefe final que dropa o set dele. E dentro da dungeon tendo alguns baús pra loot".
-- **Planta:** o dono mandou uma planta isométrica (portal, pátio, salão das sentinelas, forja, ponte sobre a lava, corredor das estátuas, antecâmara, arena do chefe e câmara de recompensas). A imagem fica fora do repositório.
-- **Decisão do Claude:** um caminho principal linear, com salas laterais curtas e opcionais onde ficam os baús. O chefe da arena é o Aldric, não a armadura colossal da planta.
+- **Planta (decisão do dono, 21/12):** "eu falei que aquela última planta era a da dungeon". A planta é o mapa que o dono mandou, seguida cômodo por cômodo: mesma sequência, ligações, níveis, becos, atalhos e lugar da arena. A imagem e os nomes dela ficam fora do repositório; tema, nomes, peças e inimigos são nossos.
+- **Descartada:** a versão em três terraços em volta da lava (`armor_vault_plan.gd`), feita da planta isométrica anterior. O código dela continua no ramo, fora do catálogo.
+- **Agora (22/12):** a masmorra inteira se monta, enfeitada, e está no catálogo no lugar do castelo, com as quatro classes de armadura, 20 baús e o Aldric sentado no trono de frente para a porta. O herói dos testes anda do portão ao trono. Falta o dono ver, jogar e medir fps no PC. Detalhes e perguntas em `docs/nuvem/masmorra.md`.
 
 ### P37 — O cavaleiro está fácil demais (dono, 21/12)
 Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-premio`
@@ -701,9 +702,17 @@ Status: FEITO, falta o dono ver (21/12)
 - **Feito:** dois botões no painel do admin (F1), "Max attributes" (todos em 100) e "Min attributes" (todos em 1), como o `player.setav` em lote dos consoles de Skyrim e Fallout.
 
 ### P44 — Cavaleiro: poucos golpes, som estranho e pouco, ataques sem fluidez (dono, 21/12)
-Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases` (golpes de adaga prontos; faltam a espada, o berserk e os sons)
+Status: EM ANDAMENTO (21/12), no ramo `chefe/cavaleiro-fases`: golpes prontos, sons refeitos e ainda não ouvidos pelo dono
 
 - **Pedido:** "sobre o cavaleiro, vamos mudar o design, então tudo bem por hora, mas a variação de ataques é pouca, o efeito sonoro é estranho e pouco. E a fluidez dos ataques é estranha também".
+- **Golpes:** 8 com a espada (eram 6: entram a ceifada baixa e o corte de baixo para cima), 7 com as adagas e 2 que trocam a arma no meio. Os da espada foram refeitos: o peso vai para trás, o pé cai, o quadril abre com a lâmina ainda atrás, e só então ela corta e arrasta o corpo.
+- **Fluidez:** cada emenda tem um clipe de ligação que sai da pose exata em que o golpe anterior parou (`tools_src/knight_chains.py`), conferido por teste (`test_boss_knight.gd`), que também não deixa o antebraço virar mais de 80° num quadro.
+- **Som:** sons próprios dele (`art/audio/knight`, `features/floor/knight_voice.gd`): passo de armadura, esforço, corte de cada arma, saque de cada arma, aço quando o golpe não entra, baque, grito do berserk, fôlego perdido e queda. Só gravações CC0 que já estavam no repo.
+- **O dono ouviu a primeira versão (21/12):** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
+- **Causa:** cada variação era a mesma gravação noutro ritmo, e a voz era grito a 0,42 a 0,82 da velocidade com rugido de criatura por baixo.
+- **Refeito (falta o dono ouvir):** 44 sons (eram 27); cada variação sai de outra gravação ou de outro trecho; voz de homem entre 0,92 e 1,05 da velocidade, dentro do elmo, sem criatura. Falta gravação CC0 de respiração, brado e último suspiro (`docs/nuvem/chefe.md`).
+- **Adagas, segunda passada (22/12, falta o dono ouvir):** a semelhança média entre as variações caiu de 0,77 para 0,59 no corte e de 0,86 para 0,44 no saque (1 = igual). O saque passou de três para quatro. Só gravações que já estavam no repo.
+- **Estocada longa (22/12):** o antebraço esquerdo entrava 18 cm na barriga; agora 0, com teste. Conferido em folha de quadros, falta vídeo.
 
 ### P45 — Nossas armas: pouca variação de ataques, ruim e estranho (dono, 21/12)
 Status: FEITO, falta o dono ver (21/12), PR #218
@@ -732,14 +741,57 @@ Status: FEITO (21/12), PR #217
 - **Causa:** em 20/12 (PR #210) a rolagem armada passou a dobrar as coxas só depois de o tronco virar (`THIGH_TURN` em `tools_src/build_melee_animations.py`). O herói caía de barriga com as pernas esticadas e dobrava tudo de uma vez num tranco. A rolagem sem arma (`ual1/Roll`) não mudou.
 - **Conserto:** volta ao que era em 19/12, com teste (`test_roll_armed.gd`).
 
+### P47 — Classes das armaduras vivas (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `masmorra/armaduras`
+
+- **Pedido:** "as armaduras na dungeon poderiam ter algumas classes: Classe guerreiro: vai pro combate com espadas. Classe assassino: vai de forma furtiva com adagas. Classe arqueiro: fica de longe disparando flechas. Classe mago: fica de longe jogando magia e curando as armaduras".
+- **Regra:** o mago só cura armaduras, e dá para interromper a cura. Quantas de cada e os números são do Claude.
+
+### P48 — Cavaleiro em três fases, com troca de arma (dono, 21/12)
+Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão cega
+
+- **Pedido:** "ela começa lutando com 2 adagas, depois, quando chega em 70% da vida troca pra espada grande (igual a da foto), e em 40% da vida liga o modo berserk e ataca bastante e dá bastante dano". "Ele tem que ter variações de combo com todas as armas e modo. No berserk acho que poderia inclusive fazer ele trocar entre espada grande e adagas conforme for conveniente".
+- **Fases:** 100 a 70%, duas adagas; 70 a 40%, espada grande; 40 a 0%, berserk, trocando de arma conforme a distância.
+- **Berserk:** dano x1,25 com teto de 99 por golpe (nenhum mata de vida cheia), correntes de até 5 golpes que só param se nada alcança o herói, troca de arma no meio da corrente (perto, saca as adagas; longe, salta sacando a espada) e 1,9 s sem fôlego no fim de cada uma. Começa com o grito, um anel de fogo no chão, uma coluna de fogo e o corpo em chamas até o fim. Números do Claude, dono não escolheu.
+- **Cor do berserk (dono, 23/12):** "berserk deixe os efeitos azuis da armadura roxos. Com poder tipo fogo saindo dele". Na última fase o azul das fendas, da lâmina, dos olhos e das fagulhas vira roxo e o corpo inteiro solta fogo roxo (peito, cintura, braços e pernas), que fica para trás do golpe. A capa continua azul e o penacho, vermelho. A espada que o jogador ganha continua azul.
+- **Postura:** quebra com 25% da vida (era 35%). Número do Claude, aprovado pela sessão que coordena, dono não escolheu: com fases de 30% da vida, 35% nunca quebraria antes da troca.
+
+### P49 — Vida do cavaleiro em cima dele, em três barras (dono, 21/12)
+Status: PRONTO NO RAMO `chefe/cavaleiro-fases` (21/12), esperando a revisão cega
+
+- **Pedido:** "A barra de vida eu gostaria de manter em cima do boss, igual mobs normais. Só que nesse boss ele vai ser diferente, com 3 barras de vida, uma em cima da outra. A primeira referente de 100 a 70%, a segunda referente a 70 a 40 e a última referente a 40 a 0%".
+- **Feito:** três linhas do mesmo tamanho em cima dele, com o nome; a de cima esvazia primeiro, a linha vazia fica, e a barra sobe com ele no salto. Embaixo da tela não aparece mais.
+
 ### P50 — Uma arma em cada mão (dono, 21/12)
-Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
+Status: EM ANDAMENTO (22/12), no ramo `combate/duas-armas`: equipar, trocar e golpear funcionam; os clipes próprios estão assados mas ainda não ligados aos golpes. Medidas em `docs/nuvem/duas_armas.md`
 
 - **Pedido:** "Deve ser possível usar uma arma em cada mão, tipo o power instance do elden ring".
 - **Referência (Elden Ring, power stance):** duas armas do mesmo tipo, uma em cada mão, ganham golpes próprios em que as duas batem juntas, no botão da mão esquerda. De tipos diferentes, esse botão bate só com a da esquerda. As duas pesam e não há escudo.
 - **Hoje:** o lugar da mão esquerda só aceita escudo (`ItemCatalog.Slot.OFF_HAND`), e `WeaponHands` supõe espada à direita e escudo à esquerda.
 - **Plano (decisão do Claude):** clique esquerdo segue batendo com a direita; clique direito, que é o do escudo, bate com as duas. Combo, golpe segurado, corrida e saída da rolagem próprios das duas armas. E + clique segue pondo a arma da direita nas duas mãos.
 - **Aproveita:** os golpes de duas adagas feitos para o cavaleiro (P48), se servirem no corpo do herói.
+
+### P51 — Inventário mais fácil, com o boneco se vestindo na hora (dono, 21/12)
+Status: FEITO (22/12), no ramo `ui/boneco-na-bolsa`, pronto para PR: acertos da revisão cega testados, suíte inteira 2181 de 2181; falta o dono testar
+
+- **Pedido:** "altere o inventário pra ficar mais fácil de entender e de usar. O boneco 3D… alterar em tempo real conforme vai equipando, a não pegar uma imagem do boneco no mundo, ser o boneco normal, e conforme for editando as coisas o boneco vai equipando/desequipando".
+- **Causa (lida em `features/inventory/hero_doll.gd`):** o retrato é uma segunda câmera apontada para o herói no mundo. Aparece o cenário atrás dele, e ele fica parado na pose do instante em que o jogo pausou.
+- **Referências:** Diablo 4 e Witcher 3 (herói no meio, lugares do corpo em volta), Elden Ring (escolher o lugar mostra só o que cabe nele).
+- **Plano (decisão do Claude):**
+  - Boneco próprio, num palco com luz própria e sem o mundo atrás, respirando com o jogo pausado; arrastar o mouse gira. Cada peça posta ou tirada aparece nele na hora.
+  - Clicar num lugar do corpo, mesmo vazio, mostra só o que cabe nele.
+  - Abas com nome escrito, não só desenho. A aba Equipment sai: os totais ficam sob o herói.
+  - Mão direita e mão esquerda como dois lugares, por causa do P50. Arma na esquerda só aparece quando o P50 entrar: até lá, `WornGear.LEFT_HAND_TAKES_WEAPONS` fica desligada.
+
+### P52 — Terminar o andar 1 inteiro, com criatividade (dono, 21/12)
+Status: EM ANDAMENTO (21/12), no ramo `andar1/completo`
+
+- **Pedido:** "fazer o resto do andar… ser criativo dentro da premissa e sabendo que esse é o andar 1, quero que ele bole tudo que está faltando, mobs, estradas, cidades… Quero que ele me surpreenda… O objetivo dele é finalizar o andar, não jogando e sim criando o que falta".
+- **Inspirações do dono (clima, nunca cópia):** Riders of Icarus, Sword Art Online, Overlord e Dragon's Dogma 2.
+- **Imagens de exemplo do dono (21/12):** duas, "pra passar como exemplo". São exemplo do nível e do tipo de mundo, não planta; ficam fora do repositório. (1) Vista de cima, das costas de uma criatura alada: cidade murada de telhado vermelho subindo a encosta, aqueduto de dois andares de arcos sobre a água, ruína de outro aqueduto partido no primeiro plano, torre de pedra sozinha no penhasco, trigo dourado e rio verde entre falésias. (2) Vila de pedra e enxaimel em vários níveis na rocha, com uma muralha antiga gigantesca talhada na montanha atrás dela, estandartes azuis, torre redonda, arcos em ruína, caminho de pedra que sobe, fumaça e neblina.
+- **O que elas pedem:** marcos altos com silhueta própria e vários por vista; cidade em níveis, com telhado acima do muro; ruína grande ligando lugares; água, falésia, plantação e estrada no mesmo quadro; coisa enorme ao lado de casa pequena. Onde cada ideia entra: `docs/review/andar1_completo.md`.
+- **Ramo:** separado; no fim recebe também tudo o que as outras frentes estão fazendo.
+- **Junta e continua:** P21 (lugares), P22 (chefes e masmorras) e P34 (cidades ridículas).
 
 ### P53 — A parte azul da espada do cavaleiro é poder, não aço pintado (dono, 21/12)
 
@@ -760,7 +812,7 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Referências:** Diablo e Genshin Impact, em que o nível do personagem sozinho sobe vida e dano.
 - **Chefes:** encarados no nível deles, continuam como eram: recebem a parte do golpe que o nível somou e batem 7% mais forte por nível deles. Acima do nível deles, ficam mais fáceis; abaixo, mais difíceis que antes, de propósito. O escudo paga em estamina o mesmo de antes. Os guardas do Rei Goblin são goblins comuns e não entram na conta: no nível 12, caem mais rápido.
 - **Poções e comida:** enchem a mesma parte da barra em qualquer nível.
-- **Falta:** o dano mostrado na mochila é o da arma no nível 1; entra com o inventário novo (P51).
+- **Mochila:** o dano mostrado já conta o nível e a força (P51).
 - **Para depois:** os bichos dos próximos andares seguem a mesma conta.
 
 ### P55 — O mapa do andar 1 tem de ser bonito e legal; o Claude decide (dono, 21/12)
@@ -787,12 +839,68 @@ Status: A FAZER, logo depois do P45 (mexe nos mesmos arquivos)
 - **Pedido:** "AS variações de cada som parecem o mesmo som, sem variação nenhuma. Outra coisa, os sons do personagem mesmo parece mais um ork, ogro, monstro do que um ser humano. Eu sei que é uma armadura, mas seria mais nessa pegada."
 - **Causa:** cada variação era a mesma gravação com o ritmo mudado; a voz era grito de bandido em metade da velocidade com rugido de bicho por baixo.
 - **O que muda:** cada variação parte de outra gravação; voz de homem na velocidade normal, abafada pelo elmo, sem camada de criatura. Referência: os cavaleiros de Elden Ring e Dark Souls, quase mudos, com o metal na frente.
-- **Situação:** em andamento no ramo do chefe.
+- **Situação:** pronto no ramo `chefe/cavaleiro-fases`, falta o dono ouvir. A respiração ainda é ruído moldado, não gravação de gente; o esforço segue o menos variado (0,75), porque só há três gritos de homem aproveitáveis no repo.
 
 ### P58 — Vídeo apresentando o jogo (dono, 21/12)
 
 - **Pedido:** "quero que dispare um opus 5.6 medium pra fazer um vídeo apresentando o jogo", pronto até 20:50 (o dono disse 19:50, com o relógio já em 20:27). Gravação local liberada só para ele: "O vídeo pode ser gravado aqui local".
 - **Situação:** em andamento, ramo promo/apresentacao. Entrega em arquivo local, sem publicar.
+
+### P59 — Sem lugar de capa; colar e anel no lugar, e a raridade à vista no inventário (dono, 22/12)
+Status: PRONTO PARA REVISÃO (22/12), no ramo `ui/boneco-na-bolsa`; falta o dono ver
+
+- **Pedido:** "parece que tem head, body, hands e legs, mas por algum motivo tem um cloak, sendo que não deveria ter. Poderia ter um colar e um anel, por exemplo, aí eles são pra itens de boost. E no inventário falta mostrar o nível daquele item, se é raro, comum, épico, etc".
+- **Capa (decisão do Claude, referência Elden Ring):** a capa faz parte da peça do peito. A do cavaleiro vem com o peitoral dele.
+  - A capa vermelha de viagem vem com o Padded Gambeson, a única peça de peito comum que não é casaco. Vida, peso e preço das duas somados; a defesa fica em 6, o teto das peças comuns.
+  - Os dois sobretudos (Leather Long Coat e Nightwatch Overcoat) estavam no lugar da capa e foram para o corpo, como no Bloodborne.
+- **Colar e anel (referência: talismãs de Elden Ring, anéis de Dark Souls):** só dão bônus, não aparecem como armadura. Números do Claude:
+
+| Joia | Raridade | Bônus | Onde |
+|---|---|---|---|
+| Boar Tusk Cord (colar) | Common | vida +15 | loja de magia |
+| Moonwater Pendant (colar) | Rare | estamina +25 | baú da cisterna da masmorra do cavaleiro |
+| Heart of the Lake (colar) | Epic | vida +40, defesa +8 | guardião da ilha |
+| Runner's Band (anel) | Uncommon | estamina +15 | loja de magia |
+| Watchman's Signet (anel) | Rare | defesa +12 | baú da torre escondida da masmorra do cavaleiro |
+| Goblin King's Ring (anel) | Legendary | vida +40, estamina +20, defesa +12 | Grashnak |
+
+- **Raridade:** escrita com palavra, além da cor, no cartão e no detalhe (referência: Diablo 4): Common, Uncommon, Rare, Epic, Legendary, ao lado das estrelas.
+- **Dano das duas mãos:** com arma na esquerda o quadro mostra "Damage R / L", como o Elden Ring separa as mãos.
+- **Troca de capa:** vestir uma capa depois da outra deixava o pano 24 cm fora do lugar (mesmos nomes de osso, pais diferentes); corrigido, com teste nos dois sentidos.
+
+### P60 — Espada das costas sacada e guardada pelas costas (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `chefe/cavaleiro-fases`
+
+- **Pedido:** com o set do cavaleiro, "a animação dele equipando e desequipando a espada está na cintura, mesmo ele colocando nas costas, não faz sentido isso".
+- **Causa:** a espada grande passou a ficar nas costas (`WeaponMounts.BACK_WEAPONS`), mas sacar e guardar ainda tocam os clipes da bainha da cintura.
+- **PELA METADE (22/12, parado às 20:40):** nenhum teste rodou com os clipes novos. O `greatsword.glb` gravado é de antes do último acerto em `tools_src/greatsword_moves.py`: sem capa, a mão do broquel fica a 25,9 cm da pegada (a da espada, a 0 cm). Falta reassar, conferir a folha, rodar `test_back_draw`, `test_blade_floor` e a suíte.
+- **O que muda (referência: espadas colossais do Elden Ring):** a mão direita vai por cima do ombro ao cabo, levanta a lâmina das costas e a traz por cima da cabeça à frente; guardar é o caminho de volta. Clipes próprios em `art/animations/greatsword.glb` (`tools_src/greatsword_moves.py`), um para cada distância a que a capa e o broquel afastam a espada; `BackPoses` escolhe. A pegada nas costas passou a ser medida do ombro, para a mão achar o cabo nos dois corpos. As armas da cintura não mudaram.
+- **Tempos (números do Claude):** a mão pega o cabo aos 0,37 s (cintura: 0,30) e o solta aos 0,67 s (cintura: 0,47).
+- **Chão:** a arte alongou a espada para 1,415 m e a ponta entrava até 48 cm no chão. O solucionador agora levanta a lâmina o bastante para ela raspar; onde o cavaleiro a finca, entra uns 6 cm. Teste: `tests/unit/test_blade_floor.gd`.
+- **Falta:** duas espadas de costas, uma em cada mão: a da esquerda ainda sai com o gesto do broquel.
+
+### P61 — O penacho do cavaleiro é poder saindo, não cabelo fixo (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `arte/cavaleiro-azul`
+
+- **Pedido:** "o cabelo está meio zoado, e o cabelo também é poder saindo em formato desse cabelo, não é fixo". O print mostra fios duros, de um vermelho chapado, e a segunda mecha solta no ombro esquerdo.
+- **Regra:** o formato fica (a figura do dono); a matéria muda, como o azul da espada (P53).
+
+### P62 — O cavaleiro é fácil demais e bate para o lado errado (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `conserta/junta-22`; falta melhorar os ataques
+
+- **Pedido:** "o boss armadura está a mesma bosta os ataques, está MUITO FÁCIL, no nível 20 consegui matar ele ridiculamente fácil. Outra coisa que ele estava atacando ao contrário do que o lado que meu personagem estava".
+- **Lado errado, medido:** com o herói andando em volta (90°/s), 30% dos golpes saíam com ele a mais de 90° da frente. O chefe virava 3,6 rad/s e parava de virar 0,3 s antes de cada acerto, então nas correntes ficava para trás. Agora vira 8 rad/s, para 0,18 s antes e, com o herói nas costas, escolhe golpe giratório (Cavaleiro do Crisol, Margit). Pior caso andando: 46°.
+- **Fácil:** ele lutava sempre no nível 10. Agora todo chefe luta no nível do herói que passou do dele (Diablo 4), nunca abaixo do próprio. Vida do cavaleiro 2.600 → 3.700 e do rei 2.700 → 3.900 (a ordem de força é do dono); dano das adagas +35% e da espada +15%, com o mesmo teto de 99. Números do Claude.
+- **Medido no `boss_arena`, nível 20 com o set dele, sem poção:** quem rola na hora certa matava em 28 a 35 s perdendo 7 a 23% da vida; agora são uns 75 s e perde a vida inteira. Quem só roda em volta cortando morre em 21 s.
+
+### P63 — Gráficos em padrão AAA, no estilo do jogo (dono, 22/12)
+Status: EM ANDAMENTO (22/12), no ramo `graficos/aaa`
+
+- **Pedido:** "Deixe isso como regra pros gráficos do jogo: Atualize todo o pipeline de renderização para padrões AAA. Implemente iluminação baseada em imagem por HDRI, materiais fisicamente baseados (PBR) com mapas de normal e roughness, sombras de contato realistas, profundidade atmosférica, reflexos fisicamente precisos, tone mapping cinematográfico, bloom sutil, anti-aliasing temporal (TAA), motion blur baseado em velocidade e quaisquer outras técnicas relevantes de pós-processamento. Aplique isso de forma consistente em todos os objetos da cena. Preserve a jogabilidade e otimize para desempenho em tempo real. Mas mantendo o estilo do jogo ainda".
+- **Regra:** escrita em `CLAUDE.md`, seção Visual. Vale para tudo que for feito daqui em diante.
+- **Já existe:** PBR com normal em parte dos materiais, SSAO, bloom, Filmic, névoa de profundidade, luz do céu, `ReflectionProbe` nos interiores da vila, SMAA.
+- **Falta:** TAA, motion blur por velocidade, sombra de contato, reflexo no mundo aberto e nas masmorras, tone mapping revisto, e o levantamento dos materiais sem normal ou roughness.
+- **HDRI (decisão do Claude):** a luz por imagem sai do céu do próprio jogo. Uma foto HDRI fixa brigaria com o ciclo de dia e noite.
 
 ## 5. Pendente (entra nas próximas versões)
 

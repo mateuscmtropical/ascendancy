@@ -1,7 +1,7 @@
 extends GutTest
 ## A cabeça do chefe (Boss), passo a passo, contra um alvo de mentira: aviso antes de cada golpe,
-## sair da linha livra, a fase 2 na vida do catálogo, a postura que quebra, a magia que ele segura,
-## os golpes que emendam e a cura punida.
+## sair da linha livra, a postura que quebra, a magia que ele segura e a cura punida. As fases e as
+## correntes ficam em test_boss_phases.gd.
 
 const STEP: float = 1.0 / 60.0
 
@@ -52,6 +52,7 @@ func test_every_move_warns_for_its_time_before_it_lands() -> void:
 		_target.position = Vector3(0.0, 0.0, clampf(2.5, info["range"].x, info["range"].y))
 		_target.blows.clear()
 		_boss._start_move(move)
+		_boss._tempo.rest()
 		_step(first.x - 0.05)
 		assert_eq(_target.blows.size(), 0, "%s gives its warning" % move)
 		_step(info["strikes"][-1].x - first.x + 0.1)
@@ -62,6 +63,7 @@ func test_who_leaves_the_line_after_he_commits_is_not_hit() -> void:
 	var strike: Vector4 = BossCatalog.of(&"boss_2")["moves"][&"held_overhead"]["strikes"][0]
 
 	_boss._start_move(&"held_overhead")
+	_boss._tempo.rest()
 	_step(strike.x - Boss.COMMIT_SECONDS + 0.05)
 	_target.position += Vector3(2.5, 0.0, 0.0)
 	_step(0.5)
@@ -73,35 +75,12 @@ func test_the_opening_comes_after_the_blow_and_lasts() -> void:
 	var move: Dictionary = BossCatalog.of(&"boss_2")["moves"][&"held_overhead"]
 
 	_boss._start_move(&"held_overhead")
+	_boss._tempo.rest()
 	assert_true(_boss.is_winding_up())
 	_step(move["strikes"][0].x + 0.3)
 	assert_true(_boss.is_recovering())
 	_step(move["recover"] - 0.5)
 	assert_true(_boss.is_recovering(), "long enough for two or three cuts")
-
-
-func test_the_second_phase_comes_at_its_share_of_the_health_with_new_moves() -> void:
-	var share: float = BossCatalog.second_phase_of(&"boss_2")
-
-	watch_signals(_boss)
-	_wake()
-	_lose_down_to(share + 0.02)
-	assert_eq(_boss.phase, 1)
-	assert_signal_not_emitted(_boss, "phase_changed")
-	_lose_down_to(share - 0.01)
-
-	assert_eq(_boss.phase, 2)
-	assert_eq(_boss.state(), Boss.State.VOW)
-	assert_signal_emit_count(_boss, "phase_changed", 1)
-	_step(Boss.VOW_SECONDS + 0.1)
-	assert_true(_picks(5.0).has(&"falling_judgement"))
-
-
-func test_the_first_phase_never_uses_the_second_phase_moves() -> void:
-	_wake()
-
-	assert_false(_picks(5.0).has(&"falling_judgement"))
-	assert_false(_picks(2.5).has(&"broken_vow"))
 
 
 func test_he_does_not_repeat_a_move_while_another_reaches() -> void:
@@ -130,22 +109,9 @@ func test_his_posture_holds_more_than_the_usual_share() -> void:
 	assert_ne(_boss.state(), Boss.State.BROKEN)
 
 
-func test_the_double_cut_runs_into_the_held_overhead() -> void:
-	_wake()
-	_boss._start_move(&"cross_cuts")
-	_step(1.45 + Boss.CUT_SPAN.y + 0.05)
-	assert_eq(_boss.current_move(), &"held_overhead", "no opening between them")
-	_step(1.25 + Boss.CUT_SPAN.y + 0.05)
-
-	assert_true(_boss.is_recovering(), "the opening comes after the chain")
-
-
-func test_a_chained_move_never_chains_again() -> void:
-	_wake()
-	_boss._start_move(&"cross_cuts", true)
-	_step(1.45 + Boss.CUT_SPAN.y + 0.05)
-
-	assert_true(_boss.is_recovering())
+# O corpo com cena própria não dizia o nome do modelo, e o passo tocava sempre no mesmo ritmo.
+func test_his_steps_follow_the_speed_on_the_ground() -> void:
+	assert_true(CreatureStride.CLIP_SPEED_BY_MODEL.has(_boss._boss_body()._model_name))
 
 
 func test_a_heal_during_his_opening_is_punished_right_after_it() -> void:
@@ -155,14 +121,14 @@ func test_a_heal_during_his_opening_is_punished_right_after_it() -> void:
 	_boss.punish()
 	_step(0.3)
 
-	assert_eq(_boss.current_move(), &"lunging_thrust")
+	assert_eq(_boss.current_move(), &"viper_lunge")
 
 
 func test_no_single_blow_ends_the_fight_and_magic_is_held_in_part() -> void:
 	var caster: Node3D = autofree(Node3D.new())
 	var most: float = BossCatalog.of(&"boss_2")["health"] * BossVitals.BLOW_CAP
 	var held: float = (
-		100.0 * BossCatalog.of(&"boss_2")["magic_share"] * HeroLevel.boss_share(&"boss_2")
+		100.0 * BossCatalog.of(&"boss_2")["magic_share"] * HeroLevel.boss_share(_boss.level)
 	)
 
 	_wake()
@@ -184,7 +150,10 @@ func test_he_stays_inside_the_arena() -> void:
 func test_he_dies_once_and_says_so() -> void:
 	watch_signals(_boss)
 	_wake()
-	_lose_down_to(0.0)
+
+	for phase in 3:
+		_lose_down_to(0.0)
+		BossVow.finish(_boss)
 
 	assert_signal_emit_count(_boss, "died", 1)
 	assert_false(_boss.is_fighting())
@@ -214,7 +183,10 @@ func _hit(energy: float) -> void:
 ## Golpes de mão pequenos até a vida chegar a esta parte.
 func _lose_down_to(share: float) -> void:
 	for turn in 400:
-		if _boss.vitals.share(Vitals.Pool.HEALTH) <= share:
+		if (
+			_boss.vitals.share(Vitals.Pool.HEALTH) <= share
+			or (_boss.vitals as BossVitals).is_warded
+		):
 			return
 
 		_hit(30.0)
@@ -222,13 +194,3 @@ func _lose_down_to(share: float) -> void:
 
 func _lost() -> float:
 	return _boss.vitals.maximum(Vitals.Pool.HEALTH) - _boss.vitals.value(Vitals.Pool.HEALTH)
-
-
-## Todos os golpes que ele sorteia a esta distância.
-func _picks(distance: float) -> Dictionary[StringName, bool]:
-	var picked: Dictionary[StringName, bool] = {}
-
-	for turn in 80:
-		picked[_boss.pick_move(distance)] = true
-
-	return picked

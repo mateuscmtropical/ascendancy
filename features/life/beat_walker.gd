@@ -6,9 +6,11 @@ extends WalkingNpc
 
 const ARRIVED: float = 0.3
 const WALKER_SCENE: String = "res://features/hub/walking_npc.tscn"
+const WALKER_PACKED: PackedScene = preload(WALKER_SCENE)
 ## Alguém a até tantos metros na frente: para e espera um pouco. Números do Claude.
 const GIVE_WAY_DISTANCE: float = 1.3
 const GIVE_WAY_SECONDS: float = 1.0
+const STARING: StringName = &"ual1/Idle"
 
 ## Os pontos do caminho, em laço (vazio = parado no lugar).
 var beat: PackedVector2Array = PackedVector2Array()
@@ -21,11 +23,17 @@ var gives_way_to: Node3D
 
 var _corner: int = 0
 var _rest_left: float = 0.0
+## O que o fez parar e olhar (look_up_at): quanto falta para notar, quanto falta olhando, para
+## onde, e o giro a que volta.
+var _notices_in: float = 0.0
+var _awed_left: float = 0.0
+var _awe: Vector3 = Vector3.ZERO
+var _own_turn: float = 0.0
 
 
 ## Um corpo da cena do morador com este roteiro (BeatWalker ou um filho dele).
 static func new_walker(script: GDScript) -> BeatWalker:
-	var walker: Node = load(WALKER_SCENE).instantiate()
+	var walker: Node = WALKER_PACKED.instantiate()
 
 	walker.set_script(script)
 
@@ -43,6 +51,11 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var to_corner: Vector2
+
+	if _awed_left > 0.0:
+		_stare(delta)
+
+		return
 
 	if _rest_left > 0.0:
 		_rest(delta)
@@ -66,8 +79,51 @@ func _physics_process(delta: float) -> void:
 	_step_to(global_position + velocity * delta)
 
 
+## Larga o que está fazendo e olha para where por seconds, depois de late; então volta ao que era.
+func look_up_at(where: Vector3, seconds: float, late: float = 0.0) -> void:
+	if _awed_left <= 0.0:
+		_own_turn = rotation.y
+
+	_awe = where
+	_notices_in = late
+	_awed_left = seconds + late
+	set_physics_process(true)
+
+
+func is_staring() -> bool:
+	return _awed_left > 0.0 and _notices_in <= 0.0
+
+
 func model() -> CharacterModel:
 	return _model
+
+
+func _stare(delta: float) -> void:
+	var was_waiting: bool = _notices_in > 0.0
+	var way: Vector3 = _awe - global_position
+
+	_notices_in -= delta
+	_awed_left -= delta
+
+	if _notices_in > 0.0:
+		return
+
+	if was_waiting or _model.current_animation() != STARING:
+		velocity = Vector3.ZERO
+		_model.play_animation(STARING)
+
+	rotation.y = lerp_angle(rotation.y, atan2(way.x, way.z), TURN_SPEED * 0.5 * delta)
+
+	if _awed_left > 0.0:
+		return
+
+	if beat.is_empty():
+		rotation.y = _own_turn
+		_model.play_animation(idle_animation)
+		set_physics_process(false)
+	else:
+		_rest_left = 0.0
+		_set_off()
 
 
 func _is_blocked(way: Vector2) -> bool:

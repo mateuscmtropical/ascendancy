@@ -39,27 +39,27 @@ func test_the_black_overcoat_guards_like_the_iron_breastplate_and_weighs_less() 
 	var coat: Dictionary = ItemCatalog.stats_of(&"sobretudo_preto")
 	var plate: Dictionary = ItemCatalog.stats_of(&"peitoral_ferro")
 
-	assert_eq(ItemCatalog.slot_of(&"sobretudo_preto"), ItemCatalog.Slot.CLOAK)
+	assert_eq(ItemCatalog.slot_of(&"sobretudo_preto"), ItemCatalog.Slot.BODY)
 	assert_gte(coat[ItemCatalog.Stat.DEFENSE], plate[ItemCatalog.Stat.DEFENSE])
 	assert_lt(coat[ItemCatalog.Stat.WEIGHT], plate[ItemCatalog.Stat.WEIGHT])
 	assert_eq(ItemCatalog.ITEMS[&"sobretudo_preto"]["rarity"], 5)
 
 
 func test_wearing_sums_the_defense_of_every_slot() -> void:
-	_wear([&"elmo_ferro", &"peitoral_ferro", &"capa_viagem"])
+	_wear([&"elmo_ferro", &"peitoral_ferro", &"grevas_ferro", &"anel_vigia"])
 
-	assert_eq(_inventory.total_stat(ItemCatalog.Stat.DEFENSE), 16.0 + 20.0 + 5.0)
+	assert_eq(_inventory.total_stat(ItemCatalog.Stat.DEFENSE), 16.0 + 20.0 + 16.0 + 12.0)
 
 	_inventory.unequip(&"peitoral_ferro")
 
-	assert_eq(_inventory.total_stat(ItemCatalog.Stat.DEFENSE), 21.0)
+	assert_eq(_inventory.total_stat(ItemCatalog.Stat.DEFENSE), 44.0)
 
 
 func test_one_piece_per_slot() -> void:
-	_wear([&"capa_viagem", &"sobretudo_couro"])
+	_wear([&"gibao", &"sobretudo_couro"])
 
-	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.CLOAK), &"sobretudo_couro")
-	assert_false(_inventory.is_equipped(&"capa_viagem"), "a capa sai quando o sobretudo entra")
+	assert_eq(_inventory.equipped_in(ItemCatalog.Slot.BODY), &"sobretudo_couro")
+	assert_false(_inventory.is_equipped(&"gibao"), "o gibão sai quando o sobretudo entra")
 
 
 func test_health_bonus_comes_off_clean_and_does_not_grow_with_the_level() -> void:
@@ -80,9 +80,7 @@ func test_health_bonus_comes_off_clean_and_does_not_grow_with_the_level() -> voi
 func test_heavy_load_slows_the_stamina_back() -> void:
 	assert_false(PlayerOutfit.is_heavy(_inventory.total_stat(ItemCatalog.Stat.WEIGHT)))
 
-	_wear(
-		[&"elmo_ferro", &"peitoral_ferro", &"manoplas_ferro", &"grevas_ferro", &"sobretudo_couro"]
-	)
+	_wear([&"elmo_ferro", &"peitoral_ferro", &"manoplas_ferro", &"grevas_ferro", &"maca"])
 
 	assert_true(PlayerOutfit.is_heavy(_inventory.total_stat(ItemCatalog.Stat.WEIGHT)))
 	assert_true(PlayerOutfit.is_heavy(PlayerOutfit.LOAD_LIMIT + 1.0))
@@ -95,8 +93,8 @@ func test_the_weapon_scales_only_the_slash() -> void:
 
 	fighter.request_attack(UnarmedFighter.Attack.SLASH)
 	plain = fighter.impact_of(UnarmedFighter.Move.SLASH_DIAGONAL, Vector3.ZERO, Vector3.FORWARD)
-	fighter.weapon_power = 1.2
-	fighter.weapon_reach = 0.3
+	fighter.weapon.power = 1.2
+	fighter.weapon.reach = 0.3
 	long = fighter.impact_of(UnarmedFighter.Move.SLASH_DIAGONAL, Vector3.ZERO, Vector3.FORWARD)
 
 	assert_almost_eq(long.energy, plain.energy * 1.2, 0.001)
@@ -107,7 +105,7 @@ func test_a_short_weapon_never_reaches_behind_the_body() -> void:
 	var fighter: UnarmedFighter = autofree(UnarmedFighter.new())
 	var stab: Impact
 
-	fighter.weapon_reach = ItemCatalog.stats_of(&"adaga")[ItemCatalog.Stat.REACH]
+	fighter.weapon.reach = ItemCatalog.stats_of(&"adaga")[ItemCatalog.Stat.REACH]
 	fighter.request_attack(UnarmedFighter.Attack.SLASH)
 	stab = fighter.impact_of(UnarmedFighter.Move.SLASH_DIAGONAL, Vector3.ZERO, Vector3.FORWARD)
 
@@ -119,7 +117,7 @@ func test_speed_changes_the_slash_clip_but_not_the_punch() -> void:
 	var punch_speed: float = fighter.animation_speed_of(UnarmedFighter.Move.JAB)
 	var slash_speed: float = fighter.animation_speed_of(UnarmedFighter.Move.SLASH_CHOP)
 
-	fighter.weapon_speed = 0.8
+	fighter.weapon.speed = 0.8
 
 	assert_almost_eq(
 		fighter.animation_speed_of(UnarmedFighter.Move.SLASH_CHOP), slash_speed * 0.8, 0.0001
@@ -163,13 +161,13 @@ func test_each_shop_sells_only_its_trade() -> void:
 		ShopCatalog.Shop.TAILOR: [ItemCatalog.Tab.APPAREL],
 		ShopCatalog.Shop.INN: [ItemCatalog.Tab.CONSUMABLES],
 		ShopCatalog.Shop.ALCHEMY: [ItemCatalog.Tab.CONSUMABLES],
-		ShopCatalog.Shop.MAGIC: [ItemCatalog.Tab.CONSUMABLES],
+		ShopCatalog.Shop.MAGIC: [ItemCatalog.Tab.CONSUMABLES, ItemCatalog.Tab.APPAREL],
 		ShopCatalog.Shop.GENERAL: [ItemCatalog.Tab.CONSUMABLES],
 	}
 
 	for shop in tabs_by_shop:
 		var tabs: Array = ShopCatalog.stock_of(shop).map(
-			func(item: StringName) -> ItemCatalog.Tab: return ItemCatalog.ITEMS[item]["tab"]
+			func(item: StringName) -> ItemCatalog.Tab: return ItemCatalog.info(item)["tab"]
 		)
 
 		assert_true(tabs.all(tabs_by_shop[shop].has), ShopCatalog.SHOPS[shop]["name"])
@@ -181,7 +179,7 @@ func test_the_armorer_sells_iron_and_the_tailor_sells_cloth() -> void:
 
 	assert_true(armorer.has(&"peitoral_ferro"))
 	assert_true(tailor.has(&"sobretudo_couro"))
-	assert_true(tailor.has(&"capa_viagem"))
+	assert_true(tailor.has(&"gibao"))
 	assert_false(tailor.has(&"sobretudo_preto"), "o sobretudo preto só cai sorteado")
 
 

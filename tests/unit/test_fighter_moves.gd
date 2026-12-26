@@ -122,7 +122,7 @@ func test_a_great_cut_is_a_blade_move_and_takes_the_grip_power() -> void:
 	one_hand = _fighter.impact_of(UnarmedFighter.Move.GREAT_DIAGONAL, Vector3.ZERO, Vector3.BACK)
 	_fighter.grip_power = WeaponPoses.TWO_HAND_POWER
 	two_hands = _fighter.impact_of(UnarmedFighter.Move.GREAT_DIAGONAL, Vector3.ZERO, Vector3.BACK)
-	_fighter.weapon_speed = 0.5
+	_fighter.weapon.speed = 0.5
 
 	assert_true(UnarmedFighter.SLASH_MOVES.has(UnarmedFighter.Move.GREAT_DIAGONAL))
 	assert_almost_eq(two_hands.energy, one_hand.energy * WeaponPoses.TWO_HAND_POWER, 0.01)

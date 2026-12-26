@@ -35,8 +35,8 @@ func before_each() -> void:
 	await wait_seconds(0.2)
 	_player.set_physics_process(false)
 	_skeleton.find_children("*", "MeshInstance3D", false, false).map(_take_trunk_skin)
-	inventory.add_item(&"capa_viagem", 1)
-	inventory.equip(&"capa_viagem")
+	inventory.add_item(&"gibao", 1)
+	inventory.equip(&"gibao")
 	await wait_seconds(0.5)
 	_behind = _behind_the_back()
 

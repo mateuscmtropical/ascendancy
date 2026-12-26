@@ -5,7 +5,7 @@ extends GutTest
 const MODEL_PATH: String = "res://art/creatures/%s/%s.glb"
 const BASE_CLIPS: Array[String] = ["Idle", "Walk", "Run", "Attack", "Hit", "Death"]
 const EXTRA_CLIPS_BY_SPECIES: Dictionary[String, Array] = {"goblin": ["Shoot"]}
-const LOOPING_CLIPS: Array[String] = ["Idle", "Walk", "Run"]
+const LOOPING_CLIPS: Array[String] = ["Idle", "Walk", "Run", "Trot"]
 const HEIGHT_BY_SPECIES: Dictionary[String, float] = {
 	"boar": 0.95,
 	"wolf": 0.85,
@@ -78,9 +78,6 @@ const ARM_BONES: Array[String] = ["arm.L", "arm.R"]
 
 ## A gosma é um montinho de geleia sem membros: a largura é pelo menos esta parte da altura.
 const LEAST_BLOB_WIDTH_SHARE: float = 0.85
-## Quanto o queixo do lobo proposto gira, no mínimo, entre aberto e fechado no Attack (graus).
-const LEAST_JAW_SWING: float = 20.0
-
 var _model: Node3D
 var _player: AnimationPlayer
 
@@ -158,28 +155,6 @@ func test_the_proposed_slime_is_a_blob_without_limbs() -> void:
 
 	assert_gt(box.size.x, box.size.y * LEAST_BLOB_WIDTH_SHARE, "slime as wide as it is tall")
 	assert_gt(box.size.z, box.size.y * LEAST_BLOB_WIDTH_SHARE, "slime as long as it is tall")
-
-
-## O lobo do jogo não tem osso no queixo (a boca vem meio aberta do modelo e não morde).
-func test_the_proposed_wolf_opens_its_jaw_and_bites() -> void:
-	if not _open("wolf_grey"):
-		return
-
-	var skeleton: Skeleton3D = _model.find_child("Skeleton3D", true, false) as Skeleton3D
-	var jaw: int = skeleton.find_bone("jaw")
-	var widest: float = 0.0
-	var rest: Quaternion
-
-	assert_gt(jaw, -1, "wolf_grey has a jaw bone")
-	_player.play("Attack")
-	_player.seek(0.0, true)
-	rest = skeleton.get_bone_pose_rotation(jaw)
-
-	for key in roundi(_player.get_animation("Attack").length / KEY_SECONDS) + 1:
-		_player.seek(key * KEY_SECONDS, true)
-		widest = maxf(widest, rad_to_deg(rest.angle_to(skeleton.get_bone_pose_rotation(jaw))))
-
-	assert_gt(widest, LEAST_JAW_SWING, "wolf_grey jaw swings in the attack")
 
 
 func test_the_attack_outlasts_the_warning_and_no_clip_sinks() -> void:

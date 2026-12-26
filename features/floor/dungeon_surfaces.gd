@@ -2,7 +2,8 @@ class_name DungeonSurfaces
 extends RefCounted
 ## Os materiais das masmorras, um por nome de superfície das peças (tools_src/dungeon_masonry.py):
 ## a peça só traz o nome, e todas as masmorras dividem estes. Pedra usa o ruin_stone (manchas,
-## escorrido, musgo e umidade pela posição no mundo); o resto é material comum com a cor do vértice.
+## escorrido, musgo e umidade pela posição no mundo); o resto é material comum com a cor do vértice
+## e o grão do SurfaceGrain.
 
 const STONE_SHADER: Shader = preload("res://art/shaders/ruin_stone.gdshader")
 const TEXTURES: String = "res://art/town/textures/"
@@ -16,12 +17,14 @@ const STONES: Dictionary[String, Dictionary] = {
 	{
 		"albedo": "T_TownStone_BaseColor.png",
 		"normal": "T_UnevenBrick_Normal.png",
+		"rough": "T_UnevenBrick_Roughness.png",
 		"tint": Color(0.85, 0.59, 0.43),
 	},
 	"ashlar":
 	{
 		"albedo": "T_TownBrick_BaseColor.png",
 		"normal": "T_Brick_Normal.png",
+		"rough": "T_Brick_Roughness.png",
 		"tint": Color(0.85, 0.56, 0.4),
 		"moss_amount": 0.5,
 	},
@@ -56,6 +59,22 @@ const STONES: Dictionary[String, Dictionary] = {
 		"moss_amount": 0.4,
 		"blotch_amount": 0.6,
 	},
+	"slate":
+	{
+		"albedo": "T_FarmSoil_BaseColor.png",
+		"normal": "T_Plaster_Normal.png",
+		"tint": Color(0.3, 0.42, 0.56),
+		"moss_amount": 0.3,
+		"damp_amount": 0.0,
+	},
+	"root":
+	{
+		"albedo": "T_FarmSoil_BaseColor.png",
+		"normal": "T_Plaster_Normal.png",
+		"tint": Color(0.5, 0.4, 0.31),
+		"moss_amount": 0.35,
+		"blotch_amount": 0.7,
+	},
 }
 ## Cor, aspereza e metal dos lisos.
 const PLAIN: Dictionary[String, Array] = {
@@ -64,18 +83,55 @@ const PLAIN: Dictionary[String, Array] = {
 	"canvas": [Color(0.62, 0.53, 0.39), 0.95, 0.0],
 	"bone": [Color(0.8, 0.75, 0.62), 0.8, 0.0],
 	"gold": [Color(0.66, 0.47, 0.18), 0.4, 0.8],
+	"ice": [Color(0.56, 0.76, 0.88), 0.14, 0.0],
+	"frost": [Color(0.66, 0.73, 0.82), 0.9, 0.0],
+	"goo": [Color(0.17, 0.36, 0.08, 0.84), 0.16, 0.0],
+	"fungus": [Color(1.0, 0.7, 0.3), 0.7, 0.0],
+	"rust": [Color(0.3, 0.17, 0.11), 0.82, 0.45],
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
 	"grass": [Color(0.4, 0.56, 0.16), 0.95, 0.0],
+	"sewage": [Color(0.07, 0.16, 0.05, 0.84), 0.12, 0.0],
 }
 const WOOD: Dictionary[String, Color] = {
 	"wood": Color(0.72, 0.66, 0.6),
 	"plank": Color(0.7, 0.62, 0.5),
+}
+## A masmorra das armaduras: a mesma pedra, fria, escura e quase sem musgo.
+const COLD: Dictionary = {
+	"moss_amount": 0.22,
+	"moss_color": Color(0.2, 0.24, 0.13),
+	"aged_tint": Color(0.92, 0.95, 0.98),
+	"streak_amount": 0.4,
+}
+const COLD_TINTS: Dictionary[String, Color] = {
+	"rubble": Color(0.42, 0.42, 0.44),
+	"ashlar": Color(0.42, 0.43, 0.47),
+	"trim": Color(0.42, 0.42, 0.44),
+	"flag": Color(0.36, 0.35, 0.36),
+	"soil": Color(0.27, 0.25, 0.23),
+	"rock": Color(0.27, 0.27, 0.29),
+	"slate": Color(0.24, 0.27, 0.32),
+}
+## A madeira de lá é cinza de chuva, e o mato, seco.
+const COLD_WOOD: Dictionary[String, Color] = {
+	"wood": Color(0.33, 0.31, 0.3),
+	"plank": Color(0.42, 0.4, 0.38),
+}
+## Mato, pano e ouro.
+const COLD_PLAIN: Dictionary[String, Color] = {
+	"grass": Color(0.2, 0.2, 0.12),
+	"cloth": Color(0.2, 0.035, 0.035),
+	"gold": Color(0.42, 0.31, 0.15),
 }
 const TWO_SIDED: Array[String] = ["cloth", "canvas", "grass"]
 ## Cor e força do que brilha sozinho.
 const GLOWS: Dictionary[String, Array] = {
 	"ember": [Color(1.0, 0.42, 0.1), 2.4],
 	"crystal": [Color(0.35, 0.62, 0.9), 0.7],
+	"sliver": [Color(0.16, 0.72, 0.95), 2.0],
+	"lamp": [Color(1.0, 0.68, 0.3), 4.5],
+	"goo": [Color(0.25, 0.6, 0.1), 0.1],
+	"fungus": [Color(1.0, 0.6, 0.2), 2.6],
 }
 
 static var _by_slot: Dictionary[String, Material] = {}
@@ -86,6 +142,37 @@ static func of(slot: String) -> Material:
 		_by_slot[slot] = _build(slot)
 
 	return _by_slot[slot]
+
+
+## A versão fria de um material destes (pedra, madeira e mato); os outros voltam como vieram.
+static func cold(material: Material) -> Material:
+	var known: Array = (COLD_TINTS.keys() + COLD_WOOD.keys() + COLD_PLAIN.keys()).filter(
+		func(one: String) -> bool: return _by_slot.get(one) == material
+	)
+
+	if known.is_empty():
+		return material
+
+	var slot: String = known[0]
+
+	if not _by_slot.has("cold_" + slot):
+		_by_slot["cold_" + slot] = _chilled(slot)
+
+	return _by_slot["cold_" + slot]
+
+
+static func _chilled(slot: String) -> Material:
+	if COLD_WOOD.has(slot):
+		return _wood(COLD_WOOD[slot])
+
+	if COLD_TINTS.has(slot):
+		return _stone(STONES[slot].merged(COLD, true).merged({"tint": COLD_TINTS[slot]}, true))
+
+	var plain: StandardMaterial3D = of(slot).duplicate()
+
+	plain.albedo_color = COLD_PLAIN[slot]
+
+	return plain
 
 
 static func _build(slot: String) -> Material:
@@ -108,8 +195,11 @@ static func _stone(look: Dictionary) -> ShaderMaterial:
 	material.set_shader_parameter(&"albedo_texture", load(TEXTURES + look["albedo"]))
 	material.set_shader_parameter(&"normal_texture", load(TEXTURES + look["normal"]))
 
+	if look.has("rough"):
+		material.set_shader_parameter(&"roughness_texture", load(TEXTURES + look["rough"]))
+
 	for parameter: String in look:
-		if parameter not in ["albedo", "normal"]:
+		if parameter not in ["albedo", "normal", "rough"]:
 			material.set_shader_parameter(parameter, look[parameter])
 
 	return material
@@ -129,6 +219,7 @@ static func _wood(tint: Color) -> StandardMaterial3D:
 	material.albedo_texture = load(TEXTURES + "T_WoodTrim_BaseColor.png")
 	material.normal_enabled = true
 	material.normal_texture = load(TEXTURES + "T_WoodTrim_Normal.png")
+	SurfaceGrain.put_roughness_on(material, "wood")
 
 	return material
 
@@ -139,8 +230,14 @@ static func _plain(slot: String) -> StandardMaterial3D:
 
 	material.metallic = look[2]
 
+	if SurfaceGrain.LOOKS.has(slot):
+		SurfaceGrain.put_on(material, slot)
+
 	if slot in TWO_SIDED:
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	if look[0].a < 1.0:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
 	if GLOWS.has(slot):
 		material.emission_enabled = true

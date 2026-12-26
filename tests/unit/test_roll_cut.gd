@@ -22,7 +22,7 @@ func before_each() -> void:
 func test_a_spear_and_a_dagger_lunge_out_of_a_roll(
 	moveset: FighterMoves.Moveset = use_parameters([Moveset.THRUST, Moveset.STAB])
 ) -> void:
-	_fighter.moveset = moveset
+	_fighter.weapon.moveset = moveset
 	_fighter.is_rolling = true
 	_fighter.is_rolling = false
 	_fighter.request_attack(SLASH)
@@ -74,7 +74,7 @@ func test_two_cuts_asked_during_a_roll_both_come_out() -> void:
 func test_every_weapon_charges_the_cut_held_out_of_a_roll(
 	moveset: FighterMoves.Moveset = use_parameters(MovesetBlows.HEAVY.keys())
 ) -> void:
-	_fighter.moveset = moveset
+	_fighter.weapon.moveset = moveset
 	_fighter.is_rolling = true
 	_fighter.is_slash_held = true
 	_fighter.request_attack(SLASH)

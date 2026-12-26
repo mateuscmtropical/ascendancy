@@ -21,6 +21,8 @@ const CROWN_BY_KIND: Dictionary[WildsFlora.Kind, Vector3] = {
 	WildsFlora.Kind.OLD_TREE_WIDE: Vector3(6.0, 8.0, Leaf.OLD),
 	WildsFlora.Kind.OLD_TREE_TALL: Vector3(6.5, 6.5, Leaf.OLD),
 	WildsFlora.Kind.BLOOM_TREE: Vector3(4.0, 4.0, Leaf.PETAL_PINK),
+	WildsFlora.Kind.TIER_TREE_WIDE: Vector3(4.6, 4.2, Leaf.GREEN),
+	WildsFlora.Kind.TIER_TREE_BENT: Vector3(4.2, 3.6, Leaf.GREEN),
 }
 const CROWN_BY_TOWN_MODEL: Dictionary[String, Vector3] = {
 	"old_tree_1": Vector3(6.0, 8.0, Leaf.OLD),
@@ -58,7 +60,9 @@ var _best_crowns: PackedVector4Array = PackedVector4Array()
 var _best_leaves: PackedByteArray = PackedByteArray()
 var _best_distances: PackedFloat32Array = PackedFloat32Array()
 var _search_from: Vector3 = Vector3.ZERO
-var _search_reach: float = 0.0
+var _search_reach_sq: float = 0.0
+var _worst_slot_index: int = 0
+var _worst_dist_sq: float = INF
 
 
 static func cell_of(point: Vector3) -> Vector2i:
@@ -113,7 +117,12 @@ func nearest(point: Vector3, wanted: int, reach: float) -> int:
 	_best_distances.resize(wanted)
 	_best_distances.fill(INF)
 	_search_from = point
-	_search_reach = reach
+	_search_reach_sq = reach * reach
+	_worst_slot_index = 0
+	_worst_dist_sq = INF
+
+	if wanted <= 0:
+		return 0
 
 	for offset in NEIGHBOR_CELLS:
 		_offer_cell(_wild_crowns, _wild_leaves, center + offset)
@@ -187,33 +196,42 @@ func _offer_cell(
 	leaves_by_cell: Dictionary[Vector2i, PackedByteArray],
 	cell: Vector2i
 ) -> void:
-	var crowns: PackedVector4Array = crowns_by_cell.get(cell, PackedVector4Array())
+	if not crowns_by_cell.has(cell):
+		return
+
+	var crowns: PackedVector4Array = crowns_by_cell[cell]
+	var leaves: PackedByteArray = leaves_by_cell[cell]
 
 	for index in crowns.size():
-		_offer(crowns[index], leaves_by_cell[cell][index])
+		_offer(crowns[index], leaves[index])
 
 
 ## Fica com a copa se ela estiver mais perto que a pior guardada.
 func _offer(crown: Vector4, leaf: int) -> void:
-	var flat_distance: float = Vector2(crown.x - _search_from.x, crown.z - _search_from.z).length()
-	var worst: int = _worst_slot()
+	var dx: float = crown.x - _search_from.x
+	var dz: float = crown.z - _search_from.z
+	var dist_sq: float = dx * dx + dz * dz
 
-	if flat_distance > _search_reach or flat_distance >= _best_distances[worst]:
+	if dist_sq > _search_reach_sq or dist_sq >= _worst_dist_sq:
 		return
 
-	_best_distances[worst] = flat_distance
-	_best_crowns[worst] = crown
-	_best_leaves[worst] = leaf
+	_best_distances[_worst_slot_index] = dist_sq
+	_best_crowns[_worst_slot_index] = crown
+	_best_leaves[_worst_slot_index] = leaf
+	_refresh_worst()
 
 
-func _worst_slot() -> int:
+func _refresh_worst() -> void:
 	var worst: int = 0
+	var worst_dist: float = _best_distances[0]
 
-	for slot in _best_distances.size():
-		if _best_distances[slot] > _best_distances[worst]:
+	for slot in range(1, _best_distances.size()):
+		if _best_distances[slot] > worst_dist:
 			worst = slot
+			worst_dist = _best_distances[slot]
 
-	return worst
+	_worst_slot_index = worst
+	_worst_dist_sq = worst_dist
 
 
 ## Junta as achadas no começo da lista e diz quantas são.

@@ -3,12 +3,19 @@ extends Node3D
 ## prints rápidos até no render por software: o mundo gerado inteiro leva minutos por quadro lá.
 ## Argumentos (depois de --): --shot-out=<png> [--view=inventory|hud|loot|bag|map|admin]
 ## [--walk=x,z;x,z...] [--zoom=passos]
-## [--tab=weapons|materials] [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
+## [--tab=weapons|materials|apparel]
+## [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
 ## map: o mapa do andar com os pontos de --walk já andados; admin: o painel depois do Unlock all.
 ## loot: quatro coletas seguidas e uma recusada, a pilha do aviso no canto de baixo à direita;
-## bag: a aba de armas com todas as armas do catálogo e a espada longa travada e escolhida.
+## bag: a aba de armas com todas as armas do catálogo (ou as de --bag=item,item) e a espada longa
+## travada e escolhida.
+## [--wear=item,item] veste (com a bolsa já aberta: o boneco se troca na hora); [--off=item] põe a
+## arma na mão esquerda; [--body=female]; [--turn=graus] gira o boneco.
+## [--place=HEAD] clica nesse lugar do corpo (nomes de ItemCatalog.Slot); [--choose=item] escolhe;
+## [--focus=HEAD] leva o teclado a esse lugar do corpo, como as setas levam.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const FEMALE_BODY: PackedScene = preload("res://art/characters/adventurer_female.gltf")
 const HEADLESS_DISPLAY: String = "headless"
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
 ## Every weapon of the catalog the hero does not start with, for the bag view.
@@ -170,13 +177,51 @@ func _open_full_bag() -> void:
 	var inventory: Inventory = _player.get_node("Inventory")
 	var screen: InventoryScreen = _player.get_node("InventoryScreen")
 
-	for weapon in MORE_WEAPONS:
+	for weapon: StringName in _arguments.get("--bag", ",".join(MORE_WEAPONS)).split(",", false):
 		inventory.add_item(weapon, 1)
 
 	inventory.marks.toggle_lock(&"espada_longa")
+	if _arguments.get("--body", "") == "female":
+		_player.set_appearance(FEMALE_BODY, Color("5a3a28"))
+		# The weapons go to the new body on its next frame.
+		await get_tree().create_timer(0.2, true).timeout
+
 	screen.set_open(true)
 	screen.show_tab(ItemCatalog.Tab.WEAPONS)
 	screen.choose(&"espada_longa")
+	_dress_the_figure(inventory, screen)
+
+
+## Equips by the inventory with the bag open, as a click does, and turns the figure as a drag does.
+func _dress_the_figure(inventory: Inventory, screen: InventoryScreen) -> void:
+	var stage: HeroStage = screen.find_children("*", "HeroStage", true, false)[0]
+	var off: StringName = _arguments.get("--off", "")
+
+	for item: StringName in _arguments.get("--wear", "").split(",", false):
+		inventory.add_item(item, 1)
+		inventory.equip(item)
+
+	if off != &"":
+		WornGear.left_hand_takes_weapons = true
+		inventory.add_item(off, 1)
+		inventory.equip(off, ItemCatalog.Slot.OFF_HAND)
+
+	if _arguments.has("--turn"):
+		stage.figure().rotation.y = deg_to_rad(_arguments["--turn"].to_float())
+
+	if _arguments.get("--tab", "") == "apparel":
+		screen.show_tab(ItemCatalog.Tab.APPAREL)
+
+	if _arguments.has("--place"):
+		screen.show_place(ItemCatalog.Slot[_arguments["--place"]])
+
+	if _arguments.has("--choose"):
+		screen.choose(StringName(_arguments["--choose"]))
+
+	if _arguments.has("--focus"):
+		var doll: HeroDoll = screen.find_children("*", "HeroDoll", true, false)[0]
+
+		doll.focus_place(ItemCatalog.Slot[_arguments["--focus"]])
 
 
 func _open_inventory() -> void:

@@ -15,9 +15,9 @@ const CONSUMABLES: Array[StringName] = [
 	&"bread", &"roast_meat", &"health_potion", &"mana_potion", &"mana_crystal"
 ]
 
-## Peças sorteadas de exemplo na aba de roupas: a mesma capa comum e lendária, luva épica.
+## Peças sorteadas de exemplo na aba de roupas: gibão lendário, luva épica.
 var _rolled_examples: Array[StringName] = [
-	GearRoll.rolled(&"capa_viagem", 5, 0.8),
+	GearRoll.rolled(&"gibao", 5, 0.8),
 	GearRoll.rolled(&"luvas_couro", 4, 0.3),
 	GearRoll.rolled(&"sobretudo_preto", 5, 1.0),
 ]
@@ -30,7 +30,6 @@ var _views: Dictionary[String, Callable] = {
 	"badge_loot": _badge_and_loot,
 	"consumables": _show_consumables,
 	"apparel": _show_tab.bind(ItemCatalog.Tab.APPAREL),
-	"equipment": _show_tab.bind(ItemCatalog.Tab.EQUIPMENT),
 	"outfit": _show_outfit,
 	"boar_loot": _boar_loot,
 	"death": _die_to_wolves,

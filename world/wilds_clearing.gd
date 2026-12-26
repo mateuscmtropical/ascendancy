@@ -18,6 +18,13 @@ extends RefCounted
 ## FARM_FIELDS=(103.2, 150, -46, 46), RUINS_FIELD=(200, 0).
 const HUB_GROUND_HEIGHT: float = -0.12
 const HUB_BLEND_WIDTH: float = 60.0
+## O gramado claro da vila some entre estes metros fora da pegada, e a beira dele e a da mata vão e
+## vêm por WANDER metros: com a distância pura a vila ganhava uma moldura quadrada.
+const LAWN: Vector2 = Vector2(4.0, 30.0)
+const WANDER: float = 9.0
+## O relevo volta ao natural em blend_width vezes isto: a encosta ao sul caía em cima das casas de
+## fora do muro.
+const GROUND_RING: float = 1.9
 ## Distâncias fora da pegada a partir das quais nascem arbustos/flores e árvores no anel.
 const FLORA_BUSH_START: float = 15.0
 const FLORA_TREE_START: float = 30.0
@@ -44,6 +51,11 @@ var blend_width: float = HUB_BLEND_WIDTH
 var roads: WildsRoads
 ## As estradas na grade que o shader do chão e a relva leem (null sem estradas).
 var road_map: WildsRoadMap
+## As casas, hortas e árvores do lado de fora do muro da vila inicial (null sem elas).
+var outskirts: TownOutskirts
+## As estradas que ligam os lugares do andar (null onde não foram traçadas); o WildsTerrain põe na
+## cópia dele, como os pads.
+var trails: WildsTrails
 ## Os chãos achatados dos lugares do plano do andar (cidades, postos, acampamentos), cada um com a
 ## própria altura. Vazio na clareira que o andar dá; o WildsTerrain mede os dele numa cópia
 ## da clareira (as alturas dependem da semente, e a mesma clareira serve a vários relevos).
@@ -84,6 +96,7 @@ static func hub_default() -> WildsClearing:
 	)
 
 	hub.gate_rects = HUB_GATES
+	hub.outskirts = TownOutskirts.new(hub.road_map)
 
 	return hub
 
@@ -105,14 +118,19 @@ func wilds_share(x: float, z: float) -> float:
 
 ## Como wilds_share, mas o campo aberto já é mundo (cor da relva).
 func share_beyond_town(x: float, z: float) -> float:
-	return _ring_share(distance_to_town(x, z))
+	return smoothstep(LAWN.x, LAWN.y, distance_to_town(x, z) + _wander(x, z))
 
 
-## Mistura a altura natural com `ground_height` conforme a distância até a pegada.
-func blend_height(x: float, z: float, natural_height: float) -> float:
-	var share: float = wilds_share(x, z)
+## Mistura a altura natural com `ground_height` conforme a distância até a pegada. trail_share:
+## quanto a estrada do andar aplaina o chão ali (0 na margem de um rio, que ela não pode rebaixar).
+func blend_height(x: float, z: float, natural_height: float, trail_share: float = 1.0) -> float:
+	var share: float = smoothstep(0.0, blend_width * GROUND_RING, distance_to_footprint(x, z))
+	var trodden: float = natural_height
 
-	return pads.blend_height(x, z, lerpf(ground_height, natural_height, share))
+	if trails != null and trail_share > 0.0:
+		trodden = lerpf(natural_height, trails.graded(x, z, natural_height), trail_share)
+
+	return pads.blend_height(x, z, lerpf(ground_height, trodden, share))
 
 
 ## Fração da densidade normal de flora a partir de `start_distance` fora da pegada até o anel.
@@ -135,14 +153,22 @@ func is_area_without_flora(area: Rect2) -> bool:
 
 ## Participação da estrada de terra no ponto (0 fora, 1 no miolo da pista).
 func road_share(x: float, z: float) -> float:
-	return 0.0 if roads == null else roads.share_at(x, z)
+	var share: float = 0.0 if roads == null else roads.share_at(x, z)
+
+	if trails == null:
+		return share
+
+	return maxf(share, 1.0 - smoothstep(0.0, WildsRoads.EDGE_BLEND_WIDTH, trails.spot_at(x, z).x))
 
 
 ## Verdadeiro quando o ponto cai sobre uma estrada da vila ou rua de um lugar (+ folga opcional).
 func is_road(x: float, z: float, extra_margin: float = 0.0) -> bool:
 	var is_on_dirt: bool = roads != null and roads.is_on_road(x, z, extra_margin)
 
-	return is_on_dirt or pads.is_street(x, z, extra_margin)
+	if is_on_dirt or pads.is_street(x, z, extra_margin):
+		return true
+
+	return trails != null and trails.is_on_trail(x, z, extra_margin)
 
 
 ## Verdadeiro quando o ponto cai dentro da pegada + anel de mistura (+ folga opcional).
@@ -172,6 +198,9 @@ func is_area_in_town(area: Rect2, margin: float) -> bool:
 
 ## Verdadeiro sobre as construções e o pé do muro: a relva do mundo encosta até ali.
 func is_built(x: float, z: float) -> bool:
+	if outskirts != null and outskirts.is_house_ground(x, z):
+		return true
+
 	return _nearest_of(_built_rects, x, z) < WALL_FOOT or pads.is_built(x, z)
 
 
@@ -250,7 +279,17 @@ func _flora_distance(x: float, z: float) -> float:
 	if to_open <= 0.0:
 		return 0.0
 
-	return minf(distance_to_town(x, z), to_open + OPEN_FLORA_ADVANCE)
+	var to_town: float = distance_to_town(x, z)
+
+	# Encostada na vila a conta é a de sempre: nada nasce antes da hora.
+	to_town += _wander(x, z) * smoothstep(FLORA_BUSH_START, FLORA_TREE_START, to_town)
+
+	return minf(to_town, to_open + OPEN_FLORA_ADVANCE)
+
+
+## De -WANDER a WANDER, em curvas largas.
+static func _wander(x: float, z: float) -> float:
+	return WANDER * sin(x * 0.047 + 1.9 * sin(z * 0.031)) * cos(z * 0.053 + 1.3 * sin(x * 0.027))
 
 
 static func _nearest_of(rects: Array[Rect2], x: float, z: float) -> float:

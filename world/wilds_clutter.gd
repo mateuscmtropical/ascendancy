@@ -41,6 +41,8 @@ const ANCHOR_TYPE_BY_KIND: Dictionary[WildsFlora.Kind, AnchorType] = {
 	WildsFlora.Kind.OLD_TREE_WIDE: AnchorType.TREE,
 	WildsFlora.Kind.OLD_TREE_TALL: AnchorType.TREE,
 	WildsFlora.Kind.BLOOM_TREE: AnchorType.TREE,
+	WildsFlora.Kind.TIER_TREE_WIDE: AnchorType.TREE,
+	WildsFlora.Kind.TIER_TREE_BENT: AnchorType.TREE,
 	WildsFlora.Kind.PINE_FULL: AnchorType.TREE,
 	WildsFlora.Kind.PINE_MEDIUM: AnchorType.TREE,
 	WildsFlora.Kind.PINE_SLIM: AnchorType.TREE,
@@ -300,6 +302,10 @@ static func _is_excluded_by_clearing(world: Vector2, clearing: WildsClearing) ->
 		return false
 
 	if clearing.is_built(world.x, world.y):
+		return true
+
+	# Nas hortas e lavouras de fora do muro também não: a terra é capinada.
+	if clearing.outskirts != null and clearing.outskirts.is_kept(world.x, world.y, 0.0):
 		return true
 
 	return clearing.is_road(world.x, world.y, ROAD_MARGIN)

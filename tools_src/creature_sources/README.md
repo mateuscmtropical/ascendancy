@@ -1,5 +1,11 @@
 # Floor-1 creatures: handoff
 
+**Wolf update.** The wolf entries below describe the retired assets. Run
+`python3 tools_src/build_wolf.py` with NumPy and Pillow for both current models. Import with
+Godot before running `tools_src/bake_creature_arts.gd`. Preserve the 60 Hz contact samples.
+The rig uses four joints per leg, a separate jaw and a three-part tail. Frostmane wears
+the same skeleton, with ice fitted in `build_boss_trappings.py`.
+
 Four creatures generated with Tripo AI (model H2.5 Legacy, free plan, non-commercial hobby project): boar, wolf,
 slime, goblin. One branch and one draft PR per creature. Do not merge: the owner approves the video first.
 

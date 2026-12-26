@@ -5,7 +5,8 @@ extends CanvasLayer
 ## segunda fase. Só lê os números do Boss. Vencido o chefe, o nome vira a notícia e embaixo da barra
 ## aparece o que ele deu, como a caixa do item ganho depois do "ENEMY FELLED" do Elden Ring (o aviso
 ## de coleta do canto passava despercebido, dono em 21/12). Medidas em pixels de uma tela de 1080 de
-## altura; números do Claude, dono não escolheu.
+## altura; números do Claude, dono não escolheu. O chefe que tem a vida em cima da cabeça (BossBody)
+## só usa daqui a notícia da vitória e o prêmio, sem a barra.
 
 const REFERENCE_HEIGHT: float = 1080.0
 const FONT: FontFile = preload("res://art/fonts/IMFellEnglishSC.ttf")
@@ -50,6 +51,8 @@ var _hold: float = 0.0
 var _opening: float = 1.0
 ## Onde fica o risco da segunda fase (parte da vida); 0, sem risco.
 var _notch: float = 0.0
+## A vida está em cima do chefe: aqui só o texto da vitória.
+var _is_text_only: bool = false
 var _tween: Tween
 
 
@@ -74,14 +77,15 @@ func _process(delta: float) -> void:
 
 
 ## A luta começou: o nome, e o risco na vida em que ele jura de novo (0, sem segunda fase).
-func open(boss_name: String, notch: float) -> void:
+func open(boss_name: String, notch: float, is_text_only: bool = false) -> void:
 	shown_text = boss_name
 	prize_text = ""
 	_notch = notch
 	_share = 1.0
 	_trail = 1.0
 	_opening = 0.0
-	_fade_to(1.0)
+	_is_text_only = is_text_only
+	_fade_to(0.0 if is_text_only else 1.0)
 	_tween.parallel().tween_property(self, "_opening", 1.0, FILL_SECONDS)
 
 
@@ -106,6 +110,17 @@ func announce_defeat(prizes: Array[StringName] = []) -> void:
 
 	shown_text = DEFEATED_TEXT % shown_text
 	prize_text = PRIZE_TEXT % ", ".join(names) if not names.is_empty() else ""
+	_linger()
+
+
+## O que a queda dele mudou no mundo, no lugar do nome.
+func tell(news: String) -> void:
+	shown_text = news
+	prize_text = ""
+	_linger()
+
+
+func _linger() -> void:
 	_fade_to(1.0)
 	_tween.tween_interval(DEFEATED_SECONDS)
 	_tween.tween_property(_bar, "modulate:a", 0.0, FADE_SECONDS)
@@ -130,19 +145,11 @@ func _draw_bar() -> void:
 	var corner: Vector2 = Vector2(
 		(screen.x - size.x) * 0.5, screen.y - BOTTOM_MARGIN * scale_by - size.y
 	)
-	var frame: Rect2 = Rect2(corner, size).grow(FRAME * scale_by)
-	var filled: float = size.x * _share * _opening
 	var text_size: int = roundi(NAME_SIZE * scale_by)
 	var text_at: Vector2 = corner - Vector2(0.0, NAME_LIFT * scale_by)
 
-	_bar.draw_rect(frame, FRAME_COLOR)
-	_bar.draw_rect(Rect2(corner, size), TRACK_COLOR.lerp(Color.BLACK, 0.4))
-	_bar.draw_rect(Rect2(corner, Vector2(size.x * _trail * _opening, size.y)), TRAIL_COLOR)
-	_bar.draw_rect(Rect2(corner, Vector2(filled, size.y)), FILL_COLOR)
-	_bar.draw_rect(Rect2(corner, Vector2(filled, size.y * 0.35)), SHINE_COLOR)
-
-	if _notch > 0.0:
-		_draw_notch(corner, size, scale_by)
+	if not _is_text_only:
+		_draw_health(Rect2(corner, size), scale_by)
 
 	if not prize_text.is_empty():
 		_draw_prizes(corner + Vector2(0.0, size.y + PRIZE_DROP * scale_by), size.x, scale_by)
@@ -160,6 +167,21 @@ func _draw_bar() -> void:
 	_bar.draw_string(
 		FONT, text_at, shown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, NAME_COLOR
 	)
+
+
+func _draw_health(bar: Rect2, scale_by: float) -> void:
+	var corner: Vector2 = bar.position
+	var size: Vector2 = bar.size
+	var filled: float = size.x * _share * _opening
+
+	_bar.draw_rect(bar.grow(FRAME * scale_by), FRAME_COLOR)
+	_bar.draw_rect(Rect2(corner, size), TRACK_COLOR.lerp(Color.BLACK, 0.4))
+	_bar.draw_rect(Rect2(corner, Vector2(size.x * _trail * _opening, size.y)), TRAIL_COLOR)
+	_bar.draw_rect(Rect2(corner, Vector2(filled, size.y)), FILL_COLOR)
+	_bar.draw_rect(Rect2(corner, Vector2(filled, size.y * 0.35)), SHINE_COLOR)
+
+	if _notch > 0.0:
+		_draw_notch(corner, size, scale_by)
 
 
 func _draw_notch(corner: Vector2, size: Vector2, scale_by: float) -> void:

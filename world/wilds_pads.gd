@@ -27,6 +27,8 @@ const MAX_LEVELS: int = 3
 ## Rampa entre dois patamares: metros de rampa por metro de degrau, e o mínimo.
 const RAMP_PER_METER: float = 3.0
 const MIN_RAMP: float = 10.0
+## O paredão entre os dois patamares da masmorra (WildsPlace.step): dois quadrados da planta dela.
+const STEP_RAMP: float = 8.0
 ## Parte da faixa de um patamar que a rampa pode tomar.
 const MAX_RAMP_SHARE: float = 0.6
 ## Metros fora do chão limpo em que a flora volta à densidade normal.
@@ -44,14 +46,23 @@ func settle(layout_places: Array[WildsPlace], ground_at: Callable) -> void:
 	for place in layout_places:
 		if place.kind == WildsPlace.Kind.VILLAGE:
 			place.layout = WildsVillagePlan.of(place)
+		elif place.name == WildsSpirePlan.TOWN:
+			place.layout = WildsSpirePlan.of(place)
+		elif place.kind in [WildsPlace.Kind.POST, WildsPlace.Kind.POST_TAKEN]:
+			place.layout = WildsPostLayout.of(place)
 
-		_measure(place, ground_at)
+		if not place.shapes_own_ground():
+			_measure(place, ground_at)
 
 		# A dos bandidos vem depois da medida: ela foge da rampa entre os patamares do miolo.
 		if place.kind == WildsPlace.Kind.CAMP:
+			_look_for_hills(place, ground_at)
 			place.layout = WildsCampLayout.of(place)
 		elif place.kind == WildsPlace.Kind.STRONGHOLD:
+			_look_for_hills(place, ground_at)
 			place.layout = WildsFortLayout.of(place)
+		elif place.name == GlasshavenSite.TOWN:
+			place.layout = WildsHavenLayout.new(place)
 
 		_register(place, _cells)
 
@@ -179,7 +190,7 @@ func is_area_built(area: Rect2) -> bool:
 	return _places_near(area).any(
 		func(place: WildsPlace) -> bool:
 			return (
-				place.layout == null
+				(place.layout == null or place.layout.is_solid_area(area))
 				and place.built_rects().any(
 					func(rect: Rect2) -> bool: return rect.grow(BUILT_MARGIN).encloses(area)
 				)
@@ -258,7 +269,9 @@ static func _measure(place: WildsPlace, ground_at: Callable) -> void:
 	place.levels = PackedFloat32Array([_median(heights)])
 	place.ramp = 0.0
 
-	if relief > TERRACE_RELIEF and place.layout == null:
+	if place.step > 0.0:
+		_step(place, points, heights)
+	elif relief > TERRACE_RELIEF and place.layout == null:
 		_terrace(place, points, heights, mini(ceili(relief / TERRACE_RELIEF), MAX_LEVELS))
 
 	for index in heights.size():
@@ -272,6 +285,17 @@ static func _measure(place: WildsPlace, ground_at: Callable) -> void:
 		maxf(MAX_RING, place.clear_half - place.core_half)
 	)
 	place.clear_half = maxf(place.clear_half, place.core_half + place.ring)
+
+
+## Quanto o relevo natural sobe em volta do lugar, contado do chão da beira daquele lado.
+static func _look_for_hills(place: WildsPlace, ground_at: Callable) -> void:
+	place.hills.resize(WildsPlace.HILL_WAYS)
+
+	for index in WildsPlace.HILL_WAYS:
+		var way: Vector2 = Vector2.from_angle(TAU * index / WildsPlace.HILL_WAYS)
+		var spot: Vector2 = place.center + way * (place.core_half + WildsPlace.HILL_REACH)
+
+		place.hills[index] = ground_at.call(spot.x, spot.y) - place.floor_at(spot.x, spot.y)
 
 
 ## Parte o miolo em `count` faixas ao longo do eixo em que o relevo mais sobe, cada uma na mediana
@@ -303,6 +327,22 @@ static func _terrace(
 		steepest = maxf(steepest, absf(place.levels[edge] - place.levels[edge - 1]))
 
 	place.ramp = clampf(steepest * RAMP_PER_METER, MIN_RAMP, strip_width * MAX_RAMP_SHARE)
+
+
+## A masmorra em dois patamares: a diferença é a da planta dela, e a altura, a que menos corta e
+## aterra o relevo.
+static func _step(place: WildsPlace, points: Array[Vector2], heights: Array[float]) -> void:
+	var leveled: Array = range(heights.size()).map(
+		func(index: int) -> float:
+			var is_south: bool = points[index].y > place.center.y
+
+			return heights[index] - (place.step if is_south else 0.0)
+	)
+	var low: float = _median(leveled)
+
+	place.terrace_axis = Vector2.DOWN
+	place.levels = PackedFloat32Array([low, low + place.step])
+	place.ramp = STEP_RAMP
 
 
 static func _median(values: Array) -> float:

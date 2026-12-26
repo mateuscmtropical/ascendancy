@@ -1,14 +1,15 @@
 class_name ShopCatalog
 ## As lojas da praça que vendem: o nome na tela, quem atende (o nó do lojista em Townsfolk, no
-## hub.tscn), o prefixo das falas dele (art/audio/voices/<voz>_<fala>.ogg, de
-## tools_src/generate_shop_voices.py) e a vitrine, na ordem da tela. Cada loja vende só o que é
-## do ofício dela e nenhum item está em duas vitrines (o ferreiro as armas, o armeiro o ferro de
-## vestir, o alfaiate a roupa, como as lojas de armas, armaduras e itens do Dragon Quest), e cada
-## uma só compra o que faz sentido para ela: as categorias de "buys" (TRADE_BY_ITEM diz a de cada
-## item; a roupa sorteada vale pela do tipo dela). Porquês em
+## hub.tscn; com "aboard", o da feira da Old Barrow, BarrowFair), o prefixo das falas dele
+## (art/audio/voices/<voz>_<fala>.ogg, de tools_src/generate_shop_voices.py) e a vitrine, na ordem
+## da tela. Cada loja vende só o que é do ofício dela e nenhum item está em duas vitrines (o
+## ferreiro as armas, o armeiro o ferro de vestir, o alfaiate a roupa, como as lojas de armas,
+## armaduras e itens do Dragon Quest), e cada uma só compra o que faz sentido para ela: as
+## categorias de "buys" (TRADE_BY_ITEM diz a de cada item; a roupa sorteada vale pela do tipo dela).
+## Porquês em
 ## docs/review/economia_referencias.md e docs/review/equipamento_referencias.md.
 
-enum Shop { SMITH, INN, MAGIC, ALCHEMY, GENERAL, ARMOR, TAILOR }
+enum Shop { SMITH, INN, MAGIC, ALCHEMY, GENERAL, ARMOR, TAILOR, PEDDLER }
 ## As falas de cada lojista: ao abrir, ao fechar, ao vender para o jogador, ao comprar dele e
 ## quando as moedas não pagam.
 enum Line { GREETING, FAREWELL, BUY, SELL, POOR }
@@ -54,7 +55,7 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"keeper": &"Shopkeeper02",
 		"voice": "magic",
 		"buys": [&"magic"],
-		"stock": [&"mana_potion", &"mana_crystal"],
+		"stock": [&"mana_potion", &"mana_crystal", &"colar_presa", &"anel_corredor"],
 	},
 	Shop.ALCHEMY:
 	{
@@ -86,8 +87,29 @@ const SHOPS: Dictionary[Shop, Dictionary] = {
 		"keeper": &"Shopkeeper03",
 		"voice": "tailor",
 		"buys": [&"cloth", &"hide"],
-		"stock":
-		[&"luvas_couro", &"botas_couro", &"capuz", &"capa_viagem", &"gibao", &"sobretudo_couro"],
+		"stock": [&"luvas_couro", &"botas_couro", &"capuz", &"gibao", &"sobretudo_couro"],
+	},
+	# O mascate compra de tudo: é quem passa onde não há loja. A voz é emprestada até gravar a dele.
+	Shop.PEDDLER:
+	{
+		"name": "Barrow Fair",
+		"keeper": &"BarrowPeddler",
+		"aboard": true,
+		"voice": "general",
+		"buys":
+		[
+			&"weapon",
+			&"metal",
+			&"cloth",
+			&"bone",
+			&"hide",
+			&"reagent",
+			&"magic",
+			&"food",
+			&"medicine",
+			&"potion"
+		],
+		"stock": [&"roasted_boar_meat"],
 	},
 }
 
@@ -109,10 +131,10 @@ const TRADE_BY_ITEM: Dictionary[StringName, StringName] = {
 	&"gibao": &"cloth",
 	&"luvas_couro": &"cloth",
 	&"botas_couro": &"cloth",
-	&"capa_viagem": &"cloth",
 	&"sobretudo_couro": &"cloth",
 	&"sobretudo_preto": &"cloth",
 	&"boar_tusk": &"bone",
+	&"chain_iron": &"metal",
 	&"slime_jelly": &"reagent",
 	&"wolf_pelt": &"hide",
 	&"goblin_charm": &"magic",
@@ -126,7 +148,15 @@ const TRADE_BY_ITEM: Dictionary[StringName, StringName] = {
 	&"health_potion": &"potion",
 	&"mana_potion": &"magic",
 	&"mana_crystal": &"magic",
+	&"colar_presa": &"magic",
+	&"colar_lua": &"magic",
+	&"colar_lago": &"magic",
+	&"anel_corredor": &"magic",
+	&"anel_vigia": &"magic",
+	&"anel_rei": &"magic",
 }
+
+static var _voices: Dictionary[String, AudioStream] = {}
 
 
 static func stock_of(shop: Shop) -> Array[StringName]:
@@ -146,4 +176,11 @@ static func buys(shop: Shop, item: StringName) -> bool:
 static func voice_of(shop: Shop, line: Line) -> AudioStream:
 	var path: String = VOICE_PATH % [SHOPS[shop]["voice"], LINE_NAMES[line]]
 
-	return load(path) if ResourceLoader.exists(path) else null
+	if _voices.has(path):
+		return _voices[path]
+
+	var clip: AudioStream = load(path) as AudioStream if ResourceLoader.exists(path) else null
+
+	_voices[path] = clip
+
+	return clip

@@ -1,16 +1,15 @@
 class_name ItemCatalog
-## Os itens que existem no andar 1: o nome, a aba do inventário, a raridade (1 a 5 estrelas, a cor
-## do cartão como no Genshin), o modelo que vira o ícone, o texto do painel e o valor em moedas
-## (o preço na loja; a loja paga SELL_SHARE dele na venda, como o NPC do Ragnarok). Os consumíveis
-## dizem quanto devolvem de cada barra; o que se veste ou se empunha traz os status (stats). Na
-## roupa, a defesa vem das estrelas, não do tipo da peça: a da loja é a do tipo comprado (alfaiate
-## 1 estrela, armeiro 3), e a que cai de bicho sai sorteada (GearRoll). Textos em inglês.
-## Porquês dos números em docs/review/economia_referencias.md e equipamento_referencias.md.
+## Os itens do andar 1: nome, aba, raridade (1 a 5 estrelas, a cor do cartão como no Genshin), o
+## modelo que vira o ícone, o texto (em inglês) e o preço em moedas (a loja paga SELL_SHARE dele,
+## como o NPC do Ragnarok). Os consumíveis dizem o que devolvem de cada barra; o que se veste ou
+## empunha traz os status (stats). Na roupa, a defesa vem das estrelas, não do tipo: a da loja é a
+## do tipo comprado (alfaiate 1 estrela, armeiro 3), e a que cai de bicho sai sorteada (GearRoll).
+## Porquês em docs/review/economia_referencias.md e equipamento_referencias.md.
 
-enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL, EQUIPMENT }
+enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL }
 ## Onde o item se equipa: a espada na mão principal, o escudo na outra e uma peça de roupa em
 ## cada lugar do corpo (NONE: não se equipa).
-enum Slot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, CLOAK, HANDS, LEGS }
+enum Slot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, HANDS, LEGS, NECKLACE, RING }
 ## Status de uma peça. Roupa: defesa, vida e estamina a mais e peso. Arma: força do corte (1 =
 ## espada curta), alcance a mais em metros, velocidade do golpe (1 = a dos clipes) e peso.
 enum Stat { DEFENSE, HEALTH, STAMINA, WEIGHT, POWER, REACH, SPEED }
@@ -187,10 +186,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"tab": Tab.APPAREL,
 		"slot": Slot.BODY,
 		"rarity": 1,
-		"value": 60,
+		"value": 110,
 		"model": "res://art/apparel/gibao_male.glb",
-		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 4.0},
-		"text": "Layers of quilted linen. Soft to wear, stubborn to cut.",
+		"cape": &"capa_viagem",
+		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 20.0, Stat.WEIGHT: 6.0},
+		"text": "Quilted linen under a heavy wool cloak, red as the village roofs.",
 	},
 	&"luvas_couro":
 	{
@@ -216,24 +216,12 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"stats": {Stat.DEFENSE: 4.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 2.0},
 		"text": "Broken-in boots for long roads.",
 	},
-	&"capa_viagem":
-	{
-		"name": "Traveler's Cloak",
-		"type": "Cloak",
-		"tab": Tab.APPAREL,
-		"slot": Slot.CLOAK,
-		"rarity": 1,
-		"value": 50,
-		"model": "res://art/apparel/capa_viagem_male.glb",
-		"stats": {Stat.DEFENSE: 5.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 2.0},
-		"text": "A heavy wool cloak, red as the village roofs.",
-	},
 	&"sobretudo_couro":
 	{
 		"name": "Leather Long Coat",
 		"type": "Overcoat",
 		"tab": Tab.APPAREL,
-		"slot": Slot.CLOAK,
+		"slot": Slot.BODY,
 		"rarity": 1,
 		"value": 70,
 		"model": "res://art/apparel/sobretudo_couro_male.glb",
@@ -245,7 +233,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"name": "Nightwatch Overcoat",
 		"type": "Overcoat",
 		"tab": Tab.APPAREL,
-		"slot": Slot.CLOAK,
+		"slot": Slot.BODY,
 		"rarity": 5,
 		"value": 650,
 		"model": "res://art/apparel/sobretudo_preto_male.glb",
@@ -292,6 +280,16 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 50,
 		"model": "res://art/items/goblin_charm.glb",
 		"text": "A fang and a green stone on a cord. Goblins wear it to war, far from the village.",
+	},
+	&"chain_iron":
+	{
+		"name": "Chain Iron",
+		"type": "Material",
+		"tab": Tab.MATERIALS,
+		"rarity": 4,
+		"value": 70,
+		"model": "res://art/road/splinter.gltf",
+		"text": "A splinter of the great chain, still warm. Linkmites love it.",
 	},
 	&"bread":
 	{
@@ -409,23 +407,27 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"Crush it in your fist and the power flows back. Restores 100 mana, more at higher levels.",
 	},
 }
-## As abas na ordem do trilho; Equipment não guarda itens: mostra o que está vestido e os status.
+## As abas na ordem do trilho.
 const TAB_NAMES: Dictionary[Tab, String] = {
 	Tab.WEAPONS: "Weapons",
 	Tab.APPAREL: "Apparel",
 	Tab.MATERIALS: "Materials",
 	Tab.CONSUMABLES: "Consumables",
-	Tab.EQUIPMENT: "Equipment",
 }
-## Os lugares do corpo na ordem da aba Equipment.
+## Os lugares do corpo, com o nome escrito no boneco da mochila.
 const SLOT_NAMES: Dictionary[Slot, String] = {
-	Slot.MAIN_HAND: "Weapon",
-	Slot.OFF_HAND: "Shield",
+	Slot.MAIN_HAND: "Right hand",
+	Slot.OFF_HAND: "Left hand",
 	Slot.HEAD: "Head",
 	Slot.BODY: "Body",
-	Slot.CLOAK: "Cloak",
 	Slot.HANDS: "Hands",
 	Slot.LEGS: "Legs",
+	Slot.NECKLACE: "Necklace",
+	Slot.RING: "Ring",
+}
+## The word for each number of stars, as Diablo 4 writes it beside the colour.
+const RARITY_NAMES: Dictionary[int, String] = {
+	1: "Common", 2: "Uncommon", 3: "Rare", 4: "Epic", 5: "Legendary"
 }
 ## How each stat reads in the panel, in real values (shown_value): the damage of the weapon's
 ## first blow, the seconds until it lands and how far from the body it reaches.
@@ -476,14 +478,14 @@ static func stat_text(stat: Stat, value: float) -> String:
 	return STAT_FORMATS[stat] % value
 
 
-## As linhas de status da peça, na ordem de STAT_FORMATS.
-static func stat_lines(item: StringName) -> PackedStringArray:
+## As linhas de status da peça, na ordem de STAT_FORMATS; o dano é o de hero com ela.
+static func stat_lines(item: StringName, hero: Node = null) -> PackedStringArray:
 	var stats: Dictionary = stats_of(item)
 	var lines: PackedStringArray = []
 
 	for stat in STAT_FORMATS:
 		if stats.has(stat):
-			lines.append(stat_text(stat, ItemStats.shown_value_of(item, stat)))
+			lines.append(stat_text(stat, ItemStats.shown_value_of(item, stat, hero)))
 
 	return lines
 

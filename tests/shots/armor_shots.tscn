@@ -1,0 +1,31 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://tests/shots/armor_shots.gd" id="1_shots"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.3, 0.32, 0.36, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.64, 0.72, 1)
+ambient_light_energy = 0.8
+
+[sub_resource type="PlaneMesh" id="floor"]
+size = Vector2(20, 20)
+
+[node name="ArmorShots" type="Node3D"]
+script = ExtResource("1_shots")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.8, 0.6, 0)
+light_energy = 1.4
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("floor")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 6.4)
+fov = 34.0
+current = true

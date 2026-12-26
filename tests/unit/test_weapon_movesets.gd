@@ -66,7 +66,7 @@ func test_each_moveset_plays_its_whole_combo(
 ) -> void:
 	var chain: Array = FighterMoves.CHAIN_BY_MOVESET[moveset]
 
-	_fighter.moveset = moveset
+	_fighter.weapon.moveset = moveset
 	_fighter.request_attack(SLASH)
 
 	for step in chain.size() - 1:
@@ -79,7 +79,7 @@ func test_each_moveset_plays_its_whole_combo(
 func test_each_moveset_holds_its_own_heavy_blow(
 	moveset: FighterMoves.Moveset = use_parameters(MovesetBlows.HEAVY.keys())
 ) -> void:
-	_fighter.moveset = moveset
+	_fighter.weapon.moveset = moveset
 	_fighter.is_slash_held = true
 	_fighter.request_attack(SLASH)
 	_fighter.advance(0.1)
@@ -93,7 +93,11 @@ func test_each_moveset_holds_its_own_heavy_blow(
 ## new one stays within 4 of that.
 func test_every_combo_stays_near_the_old_energy_per_second(
 	chain: Array = use_parameters(
-		FighterMoves.CHAIN_BY_MOVESET.values() + FighterMoves.GREAT_CHAIN_BY_MOVESET.values()
+		(
+			FighterMoves.CHAIN_BY_MOVESET.values()
+			+ FighterMoves.GREAT_CHAIN_BY_MOVESET.values()
+			+ FighterMoves.TWIN_CHAIN_BY_MOVESET.values()
+		)
 	)
 ) -> void:
 	var energy: float = 0.0
@@ -107,7 +111,9 @@ func test_every_combo_stays_near_the_old_energy_per_second(
 
 
 func test_a_running_thrust_gives_what_a_combo_gives_per_second(
-	move: FighterMoves.Move = use_parameters([Move.THRUST_RUNNING, Move.GREAT_THRUST_RUNNING])
+	move: FighterMoves.Move = use_parameters(
+		[Move.THRUST_RUNNING, Move.GREAT_THRUST_RUNNING, Move.TWIN_RUNNING_THRUST]
+	)
 ) -> void:
 	var seconds: float = FighterMoves.CHAIN_SECONDS_BY_MOVE[move]
 
@@ -119,7 +125,7 @@ func test_each_moveset_plays_its_whole_combo_with_two_hands(
 ) -> void:
 	var chain: Array = FighterMoves.GREAT_CHAIN_BY_MOVESET[moveset]
 
-	_fighter.moveset = moveset
+	_fighter.weapon.moveset = moveset
 	_fighter.is_two_handed = true
 	_fighter.request_attack(SLASH)
 
@@ -131,7 +137,7 @@ func test_each_moveset_plays_its_whole_combo_with_two_hands(
 
 
 func test_the_spear_in_two_hands_thrusts_with_both() -> void:
-	_fighter.moveset = Moveset.THRUST
+	_fighter.weapon.moveset = Moveset.THRUST
 	_fighter.is_two_handed = true
 	_chain_three()
 
@@ -139,7 +145,7 @@ func test_the_spear_in_two_hands_thrusts_with_both() -> void:
 
 
 func test_the_mace_opens_from_overhead_with_one_hand_and_with_two() -> void:
-	_fighter.moveset = Moveset.SMASH
+	_fighter.weapon.moveset = Moveset.SMASH
 	_fighter.request_attack(SLASH)
 	_fighter.cancel()
 	_fighter.is_two_handed = true
@@ -180,7 +186,7 @@ func test_a_cut_asked_while_sprinting_is_the_running_cut() -> void:
 
 
 func test_a_spear_asked_while_sprinting_lunges() -> void:
-	_fighter.moveset = Moveset.THRUST
+	_fighter.weapon.moveset = Moveset.THRUST
 	await _run_at(8.0)
 	_fighter.request_attack(SLASH)
 

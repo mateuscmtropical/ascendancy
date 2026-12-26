@@ -24,7 +24,7 @@ var rivers: WildsRivers
 
 var _voices: Array[AudioStreamPlayer3D] = []
 var _voice_targets_db: PackedFloat32Array = PackedFloat32Array()
-var _refresh_left: float = 0.0
+var _refresh_left: float = 0.08
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -65,22 +65,38 @@ static func nearest_water(water: WildsRivers, point: Vector3, count: int) -> Arr
 	var strips: PackedFloat32Array = water.water_strips_in(area)
 	@warning_ignore("integer_division")
 	var strip_count: int = strips.size() / WildsRivers.STRIP_FLOATS
-	var candidates: Array[Vector4] = []
-	var distances: Dictionary[Vector4, float] = {}
+	var reach_sq: float = REACH * REACH
 	var nearest: Array[Vector4] = []
+	var distances_sq: PackedFloat32Array = PackedFloat32Array()
+
+	if count <= 0:
+		return nearest
 
 	for strip in strip_count:
 		var shore: Vector4 = shore_of(strips, strip * WildsRivers.STRIP_FLOATS, flat)
-		var distance: float = flat.distance_to(Vector2(shore.x, shore.z))
+		var dx: float = shore.x - flat.x
+		var dz: float = shore.z - flat.y
+		var dist_sq: float = dx * dx + dz * dz
 
-		if distance <= REACH:
-			candidates.append(shore)
-			distances[shore] = distance
+		if dist_sq > reach_sq:
+			continue
 
-	candidates.sort_custom(
-		func(first: Vector4, second: Vector4) -> bool: return distances[first] < distances[second]
-	)
-	nearest.assign(candidates.slice(0, count))
+		if nearest.size() == count and dist_sq >= distances_sq[count - 1]:
+			continue
+
+		var slot: int = nearest.size()
+
+		while slot > 0 and dist_sq < distances_sq[slot - 1]:
+			slot -= 1
+
+		if nearest.size() < count:
+			nearest.insert(slot, shore)
+			distances_sq.insert(slot, dist_sq)
+		else:
+			nearest.remove_at(count - 1)
+			distances_sq.remove_at(count - 1)
+			nearest.insert(slot, shore)
+			distances_sq.insert(slot, dist_sq)
 
 	return nearest
 
@@ -137,7 +153,11 @@ func _aim_voice(voice: AudioStreamPlayer3D, shore: Vector4) -> void:
 
 
 func _fade_voice(voice: AudioStreamPlayer3D, target_db: float, delta: float) -> void:
-	voice.volume_db = move_toward(voice.volume_db, target_db, FADE_DB_PER_SECOND * delta)
+	var current_db: float = voice.volume_db
 
-	if voice.playing and voice.volume_db <= SILENT_DB:
+	if current_db != target_db:
+		current_db = move_toward(current_db, target_db, FADE_DB_PER_SECOND * delta)
+		voice.volume_db = current_db
+
+	if voice.playing and current_db <= SILENT_DB:
 		voice.stop()

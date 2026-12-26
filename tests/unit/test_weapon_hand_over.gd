@@ -57,7 +57,7 @@ func _switch_until_armed_is(armed: bool) -> void:
 
 ## Each weapon's grip where it was (start of the slide) against where the new bone holds it (end).
 func _assert_hand_over_gaps(gesture: String) -> void:
-	var settling: Array = _hands.get("_settling")
+	var settling: Array = _hands._carried._settling
 
 	assert_eq(settling.size(), 2, "%s: the sword and the buckler change place" % gesture)
 

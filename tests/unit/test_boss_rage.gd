@@ -1,0 +1,175 @@
+extends GutTest
+## O berserk do cavaleiro (rage no BossCatalog): bate mais forte sem matar de vida cheia, não larga
+## a corrente, troca de arma pela distância e perde o fôlego no fim; e os sons dele (KnightVoice).
+
+const STEP: float = 1.0 / 60.0
+
+
+class Target:
+	extends Node3D
+	var blows: Array[Impact] = []
+
+	func _ready() -> void:
+		add_to_group(Destruction.WORLD_IMPACT_GROUP)
+
+	func take_world_impact(impact: Impact, _context: Node3D) -> void:
+		blows.append(impact)
+
+
+const OFTEN_HEARD: Array[StringName] = [&"step", &"effort", &"cut_daggers", &"cut_sword", &"ward"]
+
+var _boss: Boss
+var _target: Target
+var _rage: Dictionary = BossCatalog.of(&"boss_2")["rage"]
+
+
+func before_each() -> void:
+	_target = Target.new()
+	add_child_autofree(_target)
+	_boss = Boss.new(&"boss_2")
+	_boss.prey = _target
+	_boss.ground = func(_x: float, _z: float) -> float: return 0.0
+	_boss.seed_random(7)
+	add_child_autofree(_boss)
+	_boss.set_physics_process(false)
+	_target.position = Vector3(0.0, 0.0, 2.0)
+	_boss.rouse()
+	_step(Boss.RISE_SECONDS + 0.05)
+	_boss.phase = 3
+	BossVow.finish(_boss)
+
+
+func test_his_blows_hit_harder_and_none_kills_from_full_health() -> void:
+	for move: StringName in BossCatalog.moves_in_phase(&"boss_2", 3):
+		for strike: Vector4 in KnightMoves.MOVES[move]["strikes"]:
+			var angry: float = BossStrike.angered(strike, _rage).y
+
+			assert_almost_eq(angry, minf(strike.y * 1.25, 99.0), 0.001, move)
+
+	assert_eq(BossCatalog.rage_of(&"boss_2", 2), {})
+	_boss._start_move(&"wide_spin")
+	_boss._tempo.rest()
+	_step(1.0)
+	assert_almost_eq(_target.blows[0].energy, 99.0, 0.01)
+
+
+func test_near_he_goes_on_with_the_daggers_and_far_with_the_sword() -> void:
+	assert_true(_followers(&"cross_cuts", 2.0).has(&"drawn_fangs"))
+	assert_false(_followers(&"cross_cuts", 6.0).has(&"drawn_fangs"))
+	assert_eq(_boss._weapon, KnightArms.SWORD)
+	_boss._start_move(&"drawn_fangs")
+	assert_eq(_boss._weapon, KnightArms.DAGGERS)
+	assert_true(_followers(&"twin_fangs", 6.0).has(&"drawn_judgement"))
+	assert_false(_followers(&"twin_fangs", 2.0).has(&"drawn_judgement"))
+
+
+func test_every_blow_can_go_on_near_and_far() -> void:
+	for move: StringName in BossCatalog.moves_in_phase(&"boss_2", 3):
+		var info: Dictionary = KnightMoves.MOVES[move]
+
+		_boss._weapon = info.get("draws", info["with"])
+		# quem recua no golpe (parting_cut) acaba longe do herói
+		assert_gt(_ways_on(move, 2.5 + _retreat(info)).size(), 0, "%s, near" % move)
+		assert_gt(_ways_on(move, 5.0).size(), 0, "%s, far" % move)
+
+
+func test_the_chain_ends_in_a_long_opening_out_of_breath() -> void:
+	_boss._start_move(&"cross_cuts")
+	_boss._chain = BossCatalog.of(&"boss_2")["chain"][3]
+	_boss._follow_up()
+
+	assert_true(_boss.is_recovering())
+	_step(1.6)
+	assert_true(_boss.is_recovering(), "at least 1.6 s")
+	_step(0.4)
+	assert_false(_boss.is_recovering())
+
+
+func test_broken_in_the_middle_of_a_change_he_keeps_the_new_weapon() -> void:
+	_boss._start_move(&"drawn_fangs")
+	_boss._poise = 1.0
+	_boss._health_before = _boss.vitals.value(Vitals.Pool.HEALTH) + 5.0
+	_boss._stagger(false)
+
+	assert_eq(_boss.state(), Boss.State.BROKEN)
+	assert_eq(_boss._boss_body()._model.arms().in_hand, KnightArms.DAGGERS)
+
+
+func test_the_link_runs_on_into_the_blow() -> void:
+	var body: BossBody = _boss._boss_body()
+	var player: AnimationPlayer = body._animation_player
+
+	_boss._start_move(&"cross_cuts")
+	_boss._start_move(&"wide_spin", true)
+	assert_eq(player.current_animation, "wide_spin_from_cross_cuts")
+	player.advance(player.current_animation_length + 0.01)
+
+	assert_eq(player.current_animation, "wide_spin")
+	assert_almost_eq(player.current_animation_position, 14.0 / 30.0, 0.05)
+	assert_true(body._is_busy)
+
+
+func test_his_health_goes_up_with_him_in_the_leap() -> void:
+	var body: BossBody = _boss._boss_body()
+	var standing: float = body._bar.global_position.y
+
+	body.hop(2.0)
+	assert_almost_eq(body._bar.global_position.y, standing + 2.0, 0.01)
+	body.hop(0.0)
+	assert_almost_eq(body._bar.global_position.y, standing, 0.01)
+
+
+## Dono, 21/12: "as variações de cada som parecem o mesmo som".
+func test_no_sound_of_his_is_always_the_same_one() -> void:
+	for sound: StringName in KnightVoice.VOLUMES:
+		var heard: AudioStreamRandomizer = load(KnightVoice.SET_PATH % sound)
+
+		assert_gte(heard.streams_count, 5 if sound in OFTEN_HEARD else 3, sound)
+
+
+func test_every_sound_of_his_is_there_and_plays() -> void:
+	var voice: KnightVoice = _boss._voice as KnightVoice
+
+	assert_not_null(voice)
+	await wait_process_frames(2)
+
+	for sound: StringName in KnightVoice.VOLUMES:
+		voice.cue(sound)
+		assert_not_null(voice._cue_players[sound].stream, sound)
+
+	voice._cue_players.clear()
+	voice.cue(&"cut")
+	assert_true(voice._cue_players.has(&"cut_sword"))
+
+
+func _followers(move: StringName, distance: float) -> Dictionary[StringName, bool]:
+	var seen: Dictionary[StringName, bool] = {}
+
+	_target.position = Vector3(0.0, 0.0, distance)
+
+	for turn in 60:
+		_boss._weapon = KnightMoves.MOVES[move]["with"]
+		_boss._start_move(move)
+		_boss._follow_up()
+		seen[_boss.current_move()] = true
+
+	_boss._weapon = KnightMoves.MOVES[move]["with"]
+
+	return seen
+
+
+func _retreat(info: Dictionary) -> float:
+	return info.get("steps", []).reduce(
+		func(sum: float, step: Vector3) -> float: return sum - minf(step.z, 0.0), 0.0
+	)
+
+
+func _ways_on(move: StringName, distance: float) -> Array:
+	var in_reach: Array = BossCatalog.moves_in_reach(&"boss_2", 3, distance, false, _boss._weapon)
+
+	return KnightMoves.MOVES[move]["then"][3].filter(in_reach.has)
+
+
+func _step(seconds: float) -> void:
+	for tick in ceili(seconds / STEP):
+		_boss._physics_process(STEP)
