@@ -54,7 +54,7 @@ extends Resource
 @export_range(0.5, 3.0, 0.05, "suffix:m") var lunge_stand_off: float = 1.25
 @export_range(0.0, 2.5, 0.05, "suffix:m") var lunge_most: float = 0.9
 @export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_locked_least: float = 0.3
-@export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_alone: float = 0.2
+@export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_alone: float = 0.1
 ## The lunge happens in the last of these seconds before the strike.
 @export_range(0.05, 1.0, 0.01, "suffix:s") var lunge_seconds: float = 0.32
 
