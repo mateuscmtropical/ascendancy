@@ -88,6 +88,7 @@ var _hands: WeaponHands = WeaponHands.new()
 var _travel: BlowTravel = BlowTravel.new()
 var _soft_aim: SoftAim = SoftAim.new()
 var _feet: HeroFeet = HeroFeet.new()
+var _motion: HeroMotion = HeroMotion.new()
 ## Rumo do escudo erguido parado (_guard_facing); zero andando ou sem escudo.
 var _guard_turn: Vector3 = Vector3.ZERO
 
@@ -323,6 +324,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
 	)
+	_motion.follow(self, _model, _sway, SPEED_BY_STANCE[travel_stance], delta)
 
 
 ## Passa às magias o ponto do meio da tela e devolve o rumo deitado até ele, para o corpo virar;
