@@ -62,9 +62,9 @@ func test_three_slashes_asked_early_chain_diagonal_horizontal_rising() -> void:
 	]
 
 	_fighter.request_attack(SLASH)
-	_advance(0.1)
+	_advance(0.25)
 	_fighter.request_attack(SLASH)
-	_advance(0.6)
+	_advance(0.3)
 	_fighter.request_attack(SLASH)
 	_advance(2.5)
 

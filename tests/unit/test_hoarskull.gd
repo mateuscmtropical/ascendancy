@@ -133,7 +133,7 @@ func _model(cold: Creature) -> HoarskullModel:
 
 
 func _tick(cold: Creature) -> void:
-	cold._physics_process(STEP)
+	CombatStep.tick(cold, STEP)
 	_model(cold).pose(STEP)
 
 

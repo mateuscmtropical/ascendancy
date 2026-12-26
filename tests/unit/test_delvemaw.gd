@@ -121,7 +121,7 @@ func _run(worm: Creature, seconds: float) -> void:
 
 
 func _tick(worm: Creature) -> void:
-	worm._physics_process(STEP)
+	CombatStep.tick(worm, STEP)
 	_model(worm).pose(STEP)
 
 

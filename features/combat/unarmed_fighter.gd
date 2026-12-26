@@ -15,6 +15,7 @@ signal strike_reached(move: Move)
 ## O braço ou a perna começa a cortar o ar: hora do som do golpe.
 signal swing_started(attack: Attack)
 signal move_finished
+signal arc_changed(enabled: bool)
 
 ## BASH: the shove of the shield held in two hands. Where it lands is where a punch lands.
 ## OFF_SLASH: the left hand's weapon alone. TWIN: both weapons at once (P50).
@@ -23,6 +24,8 @@ enum Attack { PUNCH, KICK, SLASH, BASH, OFF_SLASH, TWIN }
 ## O enum dos golpes mora em FighterMoves; aqui segue com o nome de sempre (UnarmedFighter.Move).
 # gdlint: disable=constant-name
 const Move = FighterMoves.Move
+const AttackWindows = preload("res://features/combat/attack_windows.gd")
+const BlowTrack = preload("res://features/combat/blow_track.gd")
 # gdlint: enable=constant-name
 
 const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
@@ -69,8 +72,11 @@ const RUNNING_CUT_SPEED: float = 7.0
 const ROLL_CUT_SECONDS: float = 0.25
 ## Depois do último golpe o lutador fica este tempo em guarda antes de relaxar.
 const GUARD_HOLD_SECONDS: float = 3.0
-## How many attacks pressed during a blow wait their turn (_pending_attacks).
-const PENDING_ATTACKS: int = 2
+
+@export var windows: AttackWindows = AttackWindows.new()
+@export var freeze: HitFreeze = HitFreeze.new()
+
+var was_blocked: bool = false
 
 ## Quem usa diz se o lutador está andando; vale para o próximo golpe que começar.
 var is_on_the_move: bool = false
@@ -84,6 +90,8 @@ var linked_force: float = 1.0
 var is_countering: bool = false
 ## Ponto do alvo travado (TargetLock); Vector3.INF sem trava.
 var aim_point: Vector3 = Vector3.INF
+## How far (m) the blow of now lunges by its strike (BlowStep); whoever moves the body says.
+var lunge_metres: float = 0.0
 ## Quem paga a estamina dos golpes (o jogador liga as dele); sem nenhuma, golpe sai de graça.
 var vitals: Vitals
 ## The right hand's weapon, and those behind the blows of the left hand and of both (PlayerOutfit,
@@ -115,17 +123,14 @@ var _attack: Attack = Attack.PUNCH
 var _move: Move = Move.JAB
 var _move_seconds: float = 0.0
 var _has_struck: bool = false
-var _has_swung: bool = false
+var _track: BlowTrack = BlowTrack.new()
 var _chain_step: int = 0
 ## Which of its combos the one-handed sword is on (FighterMoves.CUT_ROUTES).
 var _route: int = -1
 ## The combo under way: another button or grip starts its own from the first blow.
 var _chain: Array = []
-## The attacks asked during a blow, in the order pressed (Elden Ring keeps the button pressed during
-## a blow and lets it out as soon as it can): three quick taps are the three blows of the combo.
-## Past PENDING_ATTACKS the new press takes the place of the last one waiting, so mashing never
-## commits to more than that.
-var _pending_attacks: Array[Attack] = []
+var _next_attack: Attack
+var _attack_left: float = 0.0
 var _roll_cut_seconds_left: float = 0.0
 var _guard_seconds_left: float = 0.0
 var _is_blocking: bool = false
@@ -134,6 +139,10 @@ var _is_guard_held: bool = false
 var _rhythm: ComboRhythm = ComboRhythm.new()
 var _is_waiting_for_ground: bool = false
 var _held_seconds: float = 0.0
+
+
+func _init() -> void:
+	add_child(_track)
 
 
 func is_attacking() -> bool:
@@ -256,14 +265,10 @@ func animation_speed_of(move: Move) -> float:
 ## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra na sequência
 ## assim que o golpe atual permitir.
 func request_attack(attack: Attack) -> void:
-	if is_staggered:
-		return
-
-	if _is_attacking or is_rolling:
-		_pending_attacks.resize(mini(_pending_attacks.size(), PENDING_ATTACKS - 1))
-		_pending_attacks.append(attack)
+	if _is_attacking or is_rolling or is_staggered or HitFreeze.is_held(runner):
+		_next_attack = attack
+		_attack_left = windows.buffer_seconds()
 		_rhythm.press_late()
-
 		return
 
 	if _rhythm.is_over() or _chain_of(attack) != _chain:
@@ -279,8 +284,7 @@ func request_attack(attack: Attack) -> void:
 
 ## Interrompe o golpe (pulo, queda, dano) sem passar pelos sinais de acerto.
 func cancel() -> void:
-	# asked during a roll, a blow waits with none under way
-	_pending_attacks.clear()
+	_attack_left = 0.0
 
 	if not _is_attacking:
 		return
@@ -291,7 +295,16 @@ func cancel() -> void:
 	move_finished.emit()
 
 
-func advance(delta: float) -> void:
+func advance(delta: float, input_only: bool = false) -> void:
+	_attack_left = maxf(0.0, _attack_left - AttackWindows.elapsed(delta))
+	if input_only or is_rolling or is_staggered or HitFreeze.is_held(runner):
+		return
+	if was_blocked and _is_attacking:
+		# O broquel devolve a espada à guarda sem atravessar o defensor.
+		_is_attacking = false
+		_guard_seconds_left = GUARD_HOLD_SECONDS
+		move_finished.emit()
+
 	_roll_cut_seconds_left = maxf(_roll_cut_seconds_left - delta, 0.0)
 	_held_seconds = _held_seconds + delta if is_slash_held else 0.0
 
@@ -301,32 +314,18 @@ func advance(delta: float) -> void:
 	_rhythm.advance(delta, _can_go_on(), is_staggered)
 
 	if not _is_attacking:
+		_take_next()
 		_guard_seconds_left = maxf(_guard_seconds_left - delta, 0.0)
 
 		return
 
+	# O mergulho começa no alto, parado no quadro de espera.
+	if _is_waiting_for_ground:
+		return
 	_move_seconds += delta * animation_speed_of(_move)
-
-	if not _has_swung and _move_seconds >= STRIKE_SECONDS_BY_MOVE[_move] - SWING_LEAD_SECONDS:
-		_has_swung = true
-		swing_started.emit(_attack)
-
-	if not _has_struck and _move_seconds >= STRIKE_SECONDS_BY_MOVE[_move]:
-		_has_struck = true
-		strike_reached.emit(_move)
-
-	if not _pending_attacks.is_empty() and _move_seconds >= ComboRhythm.link_seconds(_move):
-		var next: Attack = _pending_attacks[0]
-		var is_early: bool = _move_seconds < CHAIN_SECONDS_BY_MOVE[_move]
-		var still_waiting: Array[Attack] = _pending_attacks.slice(1)
-
-		_pending_attacks.clear()
-
-		if _go_on(next, _rhythm.is_press_late):
-			_pending_attacks = still_waiting
-			linked_force = ComboRhythm.LINKED_FORCE if is_early else 1.0
-
-			return
+	_track.advance(maxf(0.0, _move_seconds - _track.current_animation_position))
+	if HitFreeze.is_held(runner) or _take_next():
+		return
 
 	if _move_seconds >= LENGTH_SECONDS_BY_MOVE[_move] or _lets_go():
 		_is_attacking = false
@@ -366,17 +365,26 @@ func _can_go_on() -> bool:
 
 ## The end of a roll lets out what was asked during it.
 func _set_rolling(rolling: bool) -> void:
-	var asked: Array[Attack] = _pending_attacks.duplicate()
-
 	is_rolling = rolling
-	_pending_attacks.clear()
 	_roll_cut_seconds_left = 0.0 if rolling else ROLL_CUT_SECONDS
+	if not rolling:
+		_take_next()
 
-	if rolling:
-		return
 
-	for attack in asked:
-		request_attack(attack)
+func _take_next() -> bool:
+	if _attack_left <= 0.0 or is_rolling or is_staggered or HitFreeze.is_held(runner):
+		return false
+	if not _is_attacking:
+		_attack_left = 0.0
+		request_attack(_next_attack)
+		return _is_attacking
+	if not windows.can_cancel_into_combo(self):
+		return false
+	var early: bool = _move_seconds < CHAIN_SECONDS_BY_MOVE[_move]
+	if not _go_on(_next_attack, _rhythm.is_press_late):
+		return false
+	linked_force = ComboRhythm.LINKED_FORCE if early else 1.0
+	return true
 
 
 ## Começa o golpe se a estamina paga (cansado, nada sai); devolve se começou.
@@ -404,11 +412,12 @@ func _start_move(
 		)
 	)
 	_move_seconds = 0.0
+	was_blocked = false
 	_has_struck = false
-	_has_swung = false
+	_track.begin(_move)
 	_rhythm.open()
 	linked_force = 1.0
-	_pending_attacks.clear()
+	_attack_left = 0.0
 	_is_waiting_for_ground = false
 	_is_attacking = true
 	_is_blocking = false

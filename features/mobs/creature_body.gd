@@ -20,8 +20,6 @@ const ATTACK_CLIP: StringName = &"Attack"
 const HEAVY_CLIP: StringName = &"Attack_Heavy"
 const HEAVY_CLIP_HIT_SECONDS: float = 1.0
 const HIT_CLIP: StringName = &"Hit"
-## O recuo do golpe leva isto, rápido no começo e freando.
-const PUSH_SECONDS: float = 0.25
 ## As mortes de cada bicho (pedido do dono: duas ou três, com movimento de verdade).
 const DEATH_CLIPS: Array[StringName] = [&"Death", &"Death_B", &"Death_C"]
 ## Caído, o corpo fica quieto no chão isto antes de sumir.
@@ -32,10 +30,10 @@ const BLOCK_CLIP: StringName = &"Block"
 const RUN_SHARE: float = 1.6
 const STILL_SPEED: float = 0.1
 const BLEND_SECONDS: float = 0.15
-const FLASH_SECONDS: float = 0.12
+const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshader")
 const BAR_SECONDS: float = 6.0
-## Folga de 2 m além do alcance do cristal para acertar a posição antes de ele aparecer.
+## Folga de 2 m: o cristal já aparece no lugar.
 const CRYSTAL_FOLLOW_DISTANCE: float = KarmaCrystal.SHOWN_UP_TO + 2.0
 const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
@@ -47,7 +45,7 @@ static var _scenes_in_use: Dictionary[String, PackedScene] = {}
 ## Another model for this one body (the cart horse wears its harness); empty, the species' own.
 var model_path: String = ""
 var _color: Color
-var _flash_seconds: float = 0.0
+var _flash_tween: Tween
 var _bar_seconds: float = 0.0
 var _windup_seconds: float = 0.0
 var _seconds: float = 0.0
@@ -165,11 +163,11 @@ func is_bar_shown() -> bool:
 	return _bar.visible
 
 
-## Apanhou: o branco e o clipe Hit; segurado no broquel (is_blocked), o clipe Block e sem branco.
-## Com mark (o golpe de corpo do jogador, fora do modo BlowMark.Mode.COMO_HOJE) o branco encurta
-## ou some e a marca vermelha do golpe fica no corpo.
+## Apanhou: o branco, já neste quadro, e o clipe Hit; segurado no broquel (is_blocked), o Block, sem
+## branco. Com mark (golpe de corpo do jogador), a marca vermelha aparece quando o branco sai.
 func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
-	_flash_seconds = 0.0 if is_blocked else FLASH_SECONDS
+	var flash_seconds: float = TUNING.flash_seconds if mark == null else BlowMark.flash_seconds()
+
 	_bar_seconds = BAR_SECONDS
 
 	if not _bar.visible:
@@ -177,18 +175,20 @@ func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 		_hold_over_head()
 
 	if mark != null and not is_blocked:
-		_flash_seconds = BlowMark.flash_seconds()
 		_blow_mark.show_on(self, mark, _lay_over)
 
-	if _windup_seconds <= 0.0:
-		_play_once(BLOCK_CLIP if is_blocked else HIT_CLIP)
+	flash_seconds = 0.0 if is_blocked else flash_seconds
+	_flash_tween = CreatureFlinch.whiten(self, _flash_tween, flash_seconds, _show_flash)
+
+	if _windup_seconds <= 0.0 and CreatureFlinch.react(_animation_player, is_blocked):
+		_is_busy = true
 
 
 ## Atordoado: o aviso para (a cápsula sossega) e o corpo toca o tranco do golpe.
 func stagger() -> void:
 	_windup_seconds = 0.0
 	_leap_tween = CreatureLeap.drop(_lift, _leap_tween)
-	_play_once(HIT_CLIP)
+	_is_busy = CreatureFlinch.react(_animation_player) or _is_busy
 
 
 ## Aviso do golpe por seconds: o clipe Attack (a antecipação dele é o aviso) ou a cápsula tremendo.
@@ -234,11 +234,9 @@ func shoot() -> void:
 func follow(
 	delta: float, health_share: float, ground_speed: float, walk_speed: float, is_wary: bool = false
 ) -> void:
-	var is_flashing: bool = _flash_seconds > 0.0
 	var is_shaking: bool = _windup_seconds > 0.0
 
 	_seconds += delta
-	_flash_seconds = maxf(_flash_seconds - delta, 0.0)
 	_bar_seconds = maxf(_bar_seconds - delta, 0.0)
 	_windup_seconds = maxf(_windup_seconds - delta, 0.0)
 	_notice_seconds = maxf(_notice_seconds - delta, 0.0)
@@ -248,7 +246,6 @@ func follow(
 
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
-	_show_flash(is_flashing)
 	_stride_way = _feet.walk(delta, ground_speed) if _feet != null else 1.0
 	_pace(ground_speed, walk_speed, is_wary)
 	_hold_over_head()
@@ -267,13 +264,12 @@ func _hold_over_head() -> void:
 
 func _find_head() -> void:
 	var found: Dictionary = CreatureBodyTables.find_head(_model)
-
 	_head_skeleton = found["skeleton"]
 	_head_bone = found["bone"]
 
 
-## O bicho recuou push (m, no mundo): o corpo desliza até lá em PUSH_SECONDS, tombando para longe
-## do golpe (CreatureFlinch). Devolve push, para quem empurra somar à posição do bicho.
+## O bicho recuou push (m, no mundo): o corpo desliza até lá freando, tombando para longe do golpe
+## (CreatureFlinch). Devolve push, para quem empurra somar à posição do bicho.
 func slid(push: Vector3) -> Vector3:
 	var local_push: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
 
@@ -282,7 +278,7 @@ func slid(push: Vector3) -> Vector3:
 
 	position -= local_push
 	_push_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_push_tween.tween_property(self, "position", Vector3.ZERO, PUSH_SECONDS)
+	_push_tween.tween_property(self, "position", Vector3.ZERO, TUNING.push_seconds)
 	_flinch(local_push)
 
 	return push
@@ -467,6 +463,8 @@ func _wear(model: Node3D) -> void:
 	if _flash_material == null:
 		_flash_material = ShaderMaterial.new()
 		_flash_material.shader = FLASH_SHADER
+		_flash_material.set_shader_parameter(&"veil", TUNING.flash_veil)
+		_flash_material.set_shader_parameter(&"glow", TUNING.flash_glow)
 
 
 ## O que fica em cima do corpo de altura top (barra e cristal, vermelho no hostil) e a entrada nos

@@ -123,6 +123,8 @@ static func paint(body: Node) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if HitFreeze.is_held(self):
+		return
 	_seconds += delta
 	_clock += delta
 	_solid.disabled = state in [State.LEAVE, State.FLY, State.LAND]
@@ -251,6 +253,10 @@ func eat() -> void:
 	RocTrust.feed()
 
 
+func pose_player() -> AnimationPlayer:
+	return _player
+
+
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var chest: Vector3 = global_position + Vector3.UP * 3.0
 	var reach: float = impact.length + impact.half_width + impact.radius + 2.6
@@ -267,7 +273,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if damage <= 0.0:
 		return
 
-	BlowContact.touch(
+	var weight: CombatFeel.Weight = BlowContact.touch(
 		get_parent(),
 		impact,
 		context,
@@ -275,6 +281,9 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		BlowSounds.Matter.FLESH,
 		false
 	)
+	if context is PlayerController:
+		var fighter: UnarmedFighter = context._fighter
+		fighter.freeze.victim(self, HitFreeze.tier_of(fighter, weight))
 	quarrel.hurt(damage)
 
 

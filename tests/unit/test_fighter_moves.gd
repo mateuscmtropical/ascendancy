@@ -150,5 +150,6 @@ func _chain_three_slashes() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
 
 	for step in 2:
+		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()] - 0.05)
 		_fighter.request_attack(UnarmedFighter.Attack.SLASH)
-		_fighter.advance(1.1)
+		_fighter.advance(0.06)

@@ -9,7 +9,7 @@ extends RefCounted
 
 ## As três versões comparadas em vídeo. `mode` é o único interruptor.
 enum Mode {
-	## O clarão branco de CreatureBody.FLASH_SECONDS, nada mais.
+	## O clarão branco, nada mais.
 	COMO_HOJE,
 	## Só o risco vermelho.
 	SO_RISCO,
@@ -17,12 +17,10 @@ enum Mode {
 	CLARAO_E_RISCO,
 }
 
-## Escolhido pelo Claude em 20/12 (o dono deixou a decisão com ele): é o pedido ao pé da letra, e o
-## clarão curto quase não se percebia no vídeo.
-const DEFAULT_MODE: Mode = Mode.SO_RISCO
-## Ponto de partida de quem coordenou o pedido (clarão de 1 a 2 quadros, risco some em ~0,3 s),
-## não medida nem número do dono.
-const SHORT_FLASH_SECONDS: float = 2.0 / 60.0
+## O dono pediu em 26/12 o branco em todo golpe que acerta, de 50 a 80 ms (flash_seconds), sem tirar
+## o risco vermelho que tinha pedido antes: o branco primeiro, o risco depois.
+const DEFAULT_MODE: Mode = Mode.CLARAO_E_RISCO
+const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 const SECONDS: float = 0.3
 ## Meia largura do risco e raio da mancha, em metros (ponto de partida, a ver no vídeo em bicho
 ## pequeno na grama).
@@ -78,7 +76,7 @@ static func of(creature: Creature, impact: Impact, context: Node) -> BlowMark:
 
 ## Quanto dura o branco antes da marca.
 static func flash_seconds() -> float:
-	return SHORT_FLASH_SECONDS if mode == Mode.CLARAO_E_RISCO else 0.0
+	return TUNING.flash_seconds if mode == Mode.CLARAO_E_RISCO else 0.0
 
 
 ## Normal do plano varrido pela lâmina de sweep (BladeTrail.sweep: base e ponta no começo do corte,

@@ -72,7 +72,7 @@ static func contact_of(
 	if matter != Matter.FLESH:
 		return SOUND_BY_MATTER[matter]
 
-	if weight != CombatFeel.Weight.LIGHT:
+	if weight >= CombatFeel.Weight.FINISHER:
 		return CUT_HEAVY
 
 	return CUT_FLESH if is_edged else BLUNT_FLESH

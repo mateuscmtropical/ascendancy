@@ -128,7 +128,8 @@ func _gets_out(hero: CharacterBody3D, bottom: Vector3, way: int) -> bool:
 
 	for step in int(TRY_SECONDS / FRAME):
 		fall -= (
-			(PlayerController.RISE_GRAVITY if fall > 0.0 else PlayerController.FALL_GRAVITY) * FRAME
+			(HeroMotion.TUNING.rise_gravity if fall > 0.0 else HeroMotion.TUNING.fall_gravity)
+			* FRAME
 		)
 
 		if hero.is_on_floor():

@@ -145,7 +145,7 @@ func mark(is_target: bool) -> void:
 ## Apanhou: o branco e a marca do golpe, sem o clipe do tranco (ele não larga o golpe que está
 ## dando).
 func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
-	_windup_seconds = maxf(_windup_seconds, FLASH_SECONDS)
+	_windup_seconds = maxf(_windup_seconds, TUNING.flash_seconds)
 	super(is_blocked, mark)
 
 

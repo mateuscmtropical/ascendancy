@@ -258,7 +258,7 @@ func _listen() -> void:
 	)
 	_fighter.strike_reached.connect(func(_move: int) -> void: _say("strike"))
 	feel.blow_felt.connect(
-		func(stop: float, shake: float) -> void: _say("felt: stop %.3f shake %.2f" % [stop, shake])
+		func(stop: float, throw: float) -> void: _say("felt: stop %.3f throw %.3f" % [stop, throw])
 	)
 	combat.hurt.connect(
 		func(damage: float, _from: Vector3) -> void: _say("hero hurt %.1f" % damage)

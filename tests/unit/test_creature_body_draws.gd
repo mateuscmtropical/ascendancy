@@ -20,6 +20,7 @@ func test_a_struck_creature_body_flashes_and_fills_its_bar_once() -> void:
 
 	body.show_hit()
 	_follow(body, 3.0, 0.5)
+	await wait_seconds(CreatureBody.TUNING.flash_seconds + 0.1)
 
 	assert_eq(body._draw_requests, 3, "branco liga, barra enche, branco desliga")
 

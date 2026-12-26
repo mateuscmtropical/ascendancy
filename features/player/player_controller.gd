@@ -31,39 +31,28 @@ const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 ## Ritmo do ciclo na velocidade cheia da postura, para o pé de apoio não escorregar: velocidade
 ## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 6,20 na corrida ual1/Jog_Fwd,
 ## 9,58 no sprint). A corrida é a da mesma família do sprint (o dono: a antiga abria os braços e
-## balançava o tronco). O corpo fica nos 5,2 m/s de sempre (a 6 m/s as lutas mudavam) e o clipe
-## toca a 0,92: o pé escorrega ~10% em troca de não ficar com cara de câmera lenta.
+## balançava o tronco). O corpo fica nos 5,2 m/s de sempre (a 6 m/s as lutas mudavam). No jogo o
+## ritmo e a mistura dos passos são de StrideTree, pela velocidade real; estes ficam para os filmes.
 const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.WALK: 1.55,
 	Stance.RUN: 0.92,
 	Stance.SPRINT: 0.86,
 }
 ## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
-const JUMP_BLEND_SECONDS: float = 0.12
 const JUMP_LAND_ANIMATION: StringName = &"ual1/Jump_Land"
 const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.GUARD: FaceAnimator.Mood.FOCUSED,
 	Stance.ATTACK: FaceAnimator.Mood.FOCUSED,
 	Stance.BLOCK: FaceAnimator.Mood.FOCUSED,
 }
-## Golpe entra seco: mistura curta com a pose anterior, senão o braço sai mole.
-const ATTACK_BLEND_SECONDS: float = 0.08
-## Saindo do descanso o corpo ainda tem de armar a guarda: mistura mais longa para não estalar.
-const FIRST_ATTACK_BLEND_SECONDS: float = 0.16
 ## O esforço aparece no rosto no instante do acerto e some logo.
 const STRIKE_FACE_SECONDS: float = 0.22
-## Mistura do passo ao descanso, entrando no ual1/Idle (medido) com a cabeça no fim do respiro para
-## a frente: dali ela só vai para trás, junto com o endireitar, sem voltar no fim da mistura.
-const STOP_BLEND_SECONDS: float = 0.25
 const IDLE_SETTLE_SECONDS: float = 0.83
 const AIR_ACCELERATION: float = 6.0
 const FLY_ACCELERATION: float = 40.0
 const FLY_BOOST: float = 2.5
-const TURN_SPEED: float = 12.0
 ## Pulo curto e firme: ~1,1 m de altura, ~0,6 s no ar; cai mais rápido do que sobe.
 const JUMP_VELOCITY: float = 7.0
-const RISE_GRAVITY: float = 22.0
-const FALL_GRAVITY: float = 30.0
 const DOUBLE_TAP_SECONDS: float = 0.3
 ## Câmera mais perto que isso do pivô esconde o corpo.
 const HIDE_MODEL_DISTANCE: float = 0.7
@@ -93,8 +82,11 @@ var _ground_collision_mask: int
 var _rider: MountRider
 var _hands: WeaponHands = WeaponHands.new()
 var _travel: BlowTravel = BlowTravel.new()
+var _soft_aim: SoftAim = SoftAim.new()
 var _feet: HeroFeet = HeroFeet.new()
 var _floor_body: Node3D = null
+var _motion: HeroMotion = HeroMotion.new()
+var _tuning: MotionTuning = HeroMotion.TUNING
 ## Rumo do escudo erguido parado (_guard_facing); zero andando ou sem escudo.
 var _guard_turn: Vector3 = Vector3.ZERO
 
@@ -162,7 +154,6 @@ func _physics_process(delta: float) -> void:
 	_fighter.is_on_the_move = not input_vector.is_zero_approx()
 	_fighter.asked_flourish = BlowTravel.kind_toward(_asked_velocity(input_vector), lock_facing)
 	_fighter.advance(delta)
-
 	if is_riding():
 		_rider.advance(input_vector, delta)
 
@@ -173,7 +164,8 @@ func _physics_process(delta: float) -> void:
 
 		return
 
-	_walk(input_vector, delta)
+	if not HitFreeze.is_held(self):
+		_walk(input_vector, delta)
 
 
 func replay_stance() -> void:
@@ -217,6 +209,16 @@ func _summon_mount() -> void:
 		mount.summon_to(self)
 
 
+## Who poses the body, for whoever has to hold it still (HitFreeze).
+func pose_player() -> AnimationPlayer:
+	return _model._animation_player
+
+
+func freeze_upper_body(is_frozen: bool) -> void:
+	if _model._upper_body != null:
+		_model._upper_body.frozen = is_frozen
+
+
 func is_riding() -> bool:
 	return _rider.mount != null
 
@@ -238,9 +240,13 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	)
 	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
 	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
+	var foe_way: Vector3 = _soft_aim.way_from(self, _fighter)
 	# Golpeando ou de escudo erguido com a mira travada, o corpo fica de frente para o alvo.
 	if (_fighter.is_attacking() or _fighter.is_blocking()) and not lock_facing.is_zero_approx():
 		facing = lock_facing
+	# Sem trava, o golpe vira de leve para o inimigo que achou à frente (SoftAim).
+	elif not foe_way.is_zero_approx():
+		facing = foe_way
 	# Travado, o corpo rodeia o alvo de frente para ele (as pernas vão no rumo do passo); na
 	# disparada ele corre de frente para onde vai.
 	elif _circles_target(input_vector):
@@ -257,7 +263,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var ground_speed: float = SPEED_BY_STANCE[travel_stance] * _hands.ground_speed_scale()
 	var speed: float = (ground_speed if is_grounded else _takeoff_speed) * move_speed_scale
 	var target_velocity: Vector3 = move_direction.normalized() * speed
-	var gravity: float = RISE_GRAVITY if velocity.y > 0.0 else FALL_GRAVITY
+	var gravity: float = _tuning.rise_gravity if velocity.y > 0.0 else _tuning.fall_gravity
 	var start_velocity: Vector3 = velocity
 	var ground_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 
@@ -286,8 +292,9 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if is_grounded:
 		_takeoff_speed = maxf(SPEED_BY_STANCE[travel_stance], SPEED_BY_STANCE[Stance.RUN])
 
-	if is_grounded and is_input_enabled and Input.is_action_just_pressed(&"jump"):
+	if _can_leave_ground() and is_input_enabled and _combat.dodge.take_jump():
 		velocity.y = JUMP_VELOCITY
+		_seconds_off_floor = INF
 		stance = Stance.AIRBORNE
 		_sway.push_off()
 
@@ -307,7 +314,11 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_update_floor_body()
 	# NPCs desviam do jogador prevendo para onde ele vai.
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
-	_turn_model_toward(facing if facing.length_squared() > 0.01 else lock_facing, delta)
+	_turn_model_toward(
+		facing if facing.length_squared() > 0.01 else lock_facing,
+		delta,
+		_tuning.turn_rate if foe_way.is_zero_approx() else SoftAim.TUNING.aim_turn_speed
+	)
 	_apply_stance(stance)
 	if _fighter.is_plunging():
 		PlungeLegs.hold(self, _model, _fighter)
@@ -317,6 +328,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
 	)
+	_motion.follow(self, _model, _sway, SPEED_BY_STANCE[travel_stance], stance, delta)
 
 
 ## O corpo de chão sob os pés (o casco/cesto da Old Barrow, etc.); mantém durante a folga de
@@ -436,6 +448,7 @@ func _asked_velocity(input_vector: Vector2) -> Vector3:
 func _on_move_started(_move: UnarmedFighter.Move) -> void:
 	_is_blow_fresh = true
 	_travel.begin(_fighter, _asked_velocity(_read_move_input()), self)
+	_soft_aim.begin(_fighter, self, lock_facing, _asked_velocity(_read_move_input()), _model)
 	_model.stop_upper_body()
 
 	if _fighter.is_plunging():
@@ -494,6 +507,11 @@ func _choose_ground_stance(travel_stance: Stance) -> Stance:
 	return travel_stance
 
 
+## On the ground, or just walked off an edge (not after a jump).
+func _can_leave_ground() -> bool:
+	return is_on_floor() or (velocity.y <= 0.0 and _seconds_off_floor <= _tuning.coyote_seconds)
+
+
 func _apply_stance(stance: Stance) -> void:
 	var was_airborne: bool = _stance == Stance.AIRBORNE
 	var was_guard_up: bool = _stance == Stance.GUARD or _stance == Stance.ATTACK
@@ -516,21 +534,26 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	if stance == Stance.AIRBORNE and velocity.y > 0.0:
-		_model.play_animation(_hands.clip_for(ANIMATION_BY_STANCE[stance]), 1.0, JUMP_BLEND_SECONDS)
+		_model.play_animation(_hands.clip_for(ANIMATION_BY_STANCE[stance]), 1.0, _tuning.jump_blend)
 
 		return
 
 	if was_airborne and stance == Stance.IDLE:
-		_hands.land_on(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance])
+		_hands.land_on(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance], _tuning.landing_blend)
 
 		return
 
 	if stance == Stance.IDLE and ANIMATION_SPEED_BY_STANCE.has(previous_stance):
-		_hands.rest_on(ANIMATION_BY_STANCE[stance], STOP_BLEND_SECONDS, IDLE_SETTLE_SECONDS)
+		_hands.rest_on(ANIMATION_BY_STANCE[stance], _model.idle_blend, IDLE_SETTLE_SECONDS)
 
 		return
 
-	_model.play_animation(_hands.animation_for(ANIMATION_BY_STANCE[stance]))
+	_model.play_animation(
+		_hands.animation_for(ANIMATION_BY_STANCE[stance]),
+		1.0,
+		_tuning.fall_blend if stance == Stance.AIRBORNE else _model.stance_blend,
+		StrideTree.carried_seconds(_model, previous_stance, stance)
+	)
 
 
 ## Põe o corpo todo no clipe do golpe, do ponto em que o golpe já está (o jogador pode ter parado
@@ -539,7 +562,7 @@ func _play_blow_on_body(was_guard_up: bool) -> void:
 	var move: UnarmedFighter.Move = _fighter.current_move()
 	var animation: StringName = _fighter.animation_of(move)
 	var animation_speed: float = _fighter.animation_speed_of(move)
-	var blend_seconds: float = ATTACK_BLEND_SECONDS if was_guard_up else FIRST_ATTACK_BLEND_SECONDS
+	var blend_seconds: float = _model.attack_blend if was_guard_up else _model.first_attack_blend
 
 	_model.play_animation(animation, animation_speed, blend_seconds, _fighter.move_seconds())
 
@@ -563,11 +586,14 @@ func _guard_facing() -> Vector3:
 	return _guard_turn
 
 
-func _turn_model_toward(direction: Vector3, delta: float, turn_speed: float = TURN_SPEED) -> void:
+func _turn_model_toward(
+	direction: Vector3, delta: float, turn_rate: float = _tuning.turn_rate
+) -> void:
+	var share: float = minf(turn_rate * delta, 1.0)
 	var target_yaw: float
 
 	if direction.length_squared() < 0.01:
 		return
 
 	target_yaw = atan2(direction.x, direction.z)
-	_model.global_rotation.y = lerp_angle(_model.global_rotation.y, target_yaw, turn_speed * delta)
+	_model.global_rotation.y = lerp_angle(_model.global_rotation.y, target_yaw, share)

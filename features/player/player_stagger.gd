@@ -12,25 +12,24 @@ extends Node
 
 signal staggered(is_heavy: bool)
 
+const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 const LIGHT_SECONDS: float = 0.25
 const HEAVY_SECONDS: float = 0.5
 const HEAVY_HEALTH_SHARE: float = 0.25
 const LIGHT_RECOIL: float = 0.3
 const HEAVY_RECOIL: float = 0.6
-const HIT_STOP_SECONDS: float = 0.08
-const LIGHT_SHAKE: float = 0.3
-const HEAVY_SHAKE: float = 0.5
+const HIT_STOP_SECONDS: float = 0.085
 ## How far the trunk goes (HitBend) for each: a light blow is 1.
 const HEAVY_BEND: float = 1.6
 const GUARD_BEND: float = 0.45
 const GRAZE_BEND: float = 0.35
 const FALL_GRAVITY: float = 20.0
-const BLEND_SECONDS: float = 0.06
 const UNARMED_CLIP: StringName = &"melee/Hit"
 const GUARD_SECONDS: float = 0.15
 const GUARD_RECOIL: float = 0.3
-const GUARD_HIT_STOP_SECONDS: float = 0.05
-const GUARD_SHAKE: float = 0.15
+## An attack pressed behind the shield comes out when this part of the slide is still to go.
+const GUARD_ANSWER_SHARE: float = 0.34
+const GUARD_HIT_STOP_SECONDS: float = 0.09
 ## Where the blow meets the shield, from the feet: the burst of a blow caught on a shield
 ## (HitSparks; the dissolve's little squares read as a white bubble, review of 13/12).
 const GUARD_SPARK_SPOT: Vector3 = Vector3(0.0, 1.15, 0.45)
@@ -56,7 +55,18 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _seconds_left > 0.0:
+	var is_sliding: bool = _seconds_left > 0.0 and not HitFreeze.is_held(player)
+
+	# The slide of a held blow does not eat the time of a press: it used to expire before the end.
+	if not (is_sliding and _is_guard_slide):
+		fighter.advance(delta, true)
+
+	if not is_sliding:
+		return
+
+	if _is_answering():
+		_release()
+	else:
 		_slide(delta)
 
 
@@ -70,8 +80,7 @@ func hold(blow_direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(blow_direction.x, 0.0, blow_direction.z).normalized()
 	var has_other_owner: bool = dodge.is_rolling() or player.is_riding() or player.is_flying
 
-	HitStop.stop(get_tree(), GUARD_HIT_STOP_SECONDS)
-	camera.shake(GUARD_SHAKE)
+	camera.impulse.strike(blow_direction, TUNING.throw_guard, GUARD_HIT_STOP_SECONDS)
 	HitSparks.burst(player.get_parent(), spot, blow_direction, true)
 	BlowSounds.play(player.get_parent(), BlowSounds.GUARD, spot, BlowSounds.GUARD_VOLUME_DB)
 
@@ -90,7 +99,7 @@ func hold(blow_direction: Vector3) -> void:
 
 ## A scratch got through: seen and felt, but the body keeps doing what it was doing.
 func graze(blow_direction: Vector3) -> void:
-	camera.shake(GUARD_SHAKE)
+	camera.impulse.strike(blow_direction, TUNING.throw_graze, 0.0)
 	flash.flash(false, HurtFlash.GRAZE_SHARE)
 
 	if not (dodge.is_rolling() or player.is_riding() or player.is_flying):
@@ -103,8 +112,11 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(blow_direction.x, 0.0, blow_direction.z).normalized()
 	var has_other_owner: bool = dodge.is_rolling() or player.is_riding() or player.is_flying
 
-	HitStop.stop(get_tree(), HIT_STOP_SECONDS)
-	camera.shake(HEAVY_SHAKE if is_heavy else LIGHT_SHAKE)
+	camera.impulse.strike(
+		blow_direction,
+		TUNING.throw_hurt * (TUNING.throw_hurt_heavy_scale if is_heavy else 1.0),
+		HIT_STOP_SECONDS
+	)
 	flash.flash(is_heavy)
 	BlowSounds.play(
 		player.get_parent(),
@@ -129,7 +141,7 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	player.set_physics_process(false)
 	set_physics_process(true)
 	model.stop_upper_body()
-	model.play_animation(_clip(), 1.0, BLEND_SECONDS)
+	model.play_animation(_clip(), 1.0, model.hit_blend)
 
 
 func _bend(way: Vector3, strength: float) -> void:
@@ -141,6 +153,15 @@ static func covered_at(share: float) -> float:
 	var left: float = 1.0 - clampf(share, 0.0, 1.0)
 
 	return 1.0 - left * left
+
+
+## An attack waits behind the shield and the slide has little left.
+func _is_answering() -> bool:
+	return (
+		_is_guard_slide
+		and _seconds_left <= _seconds * GUARD_ANSWER_SHARE
+		and fighter.windows.has_attack_waiting(fighter)
+	)
 
 
 func _slide(delta: float) -> void:

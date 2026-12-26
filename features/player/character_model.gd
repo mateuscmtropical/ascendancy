@@ -22,7 +22,7 @@ const BODY_NODE_NAME: StringName = &"Body"
 const HAND_BONES: Array[StringName] = [&"hand_l", &"hand_r"]
 const ANIMATION_BLEND_SECONDS: float = 0.2
 ## Tempo para o tronco e os braços voltarem à animação de baixo depois de um golpe em camada.
-const UPPER_BODY_RELEASE_SECONDS: float = 0.18
+const UPPER_BODY_RELEASE_SECONDS: float = 0.12
 ## As poses UAL deixam a sola ~5 cm abaixo da origem; o corpo sobe para o pé pisar no chão.
 const SOLE_LIFT: float = 0.05
 ## Detalhe pela distância à câmera (só moradores): até aqui o rosto anima.
@@ -46,6 +46,16 @@ const FIDGET_ANIMATIONS: Dictionary[StringName, bool] = {
 	&"ual2/Idle_FoldArms": true,
 }
 
+@export_group("Transições")
+@export_range(0.08, 0.15, 0.01) var stance_blend: float = 0.12
+@export_range(0.08, 0.15, 0.01) var upper_release: float = UPPER_BODY_RELEASE_SECONDS
+@export_range(0.08, 0.15, 0.01) var idle_blend: float = 0.15
+@export_range(0.08, 0.15, 0.01) var draw_blend: float = 0.12
+@export_range(0.08, 0.15, 0.01) var attack_blend: float = 0.08
+@export_range(0.08, 0.15, 0.01) var first_attack_blend: float = 0.12
+@export_range(0.08, 0.15, 0.01) var dash_blend: float = 0.08
+@export_range(0.08, 0.15, 0.01) var hit_blend: float = 0.1
+@export_group("")
 @export var body_scene: PackedScene
 @export var hair_color: Color = Color("4a3426")
 @export var start_animation: StringName = &"ual1/Idle"
@@ -255,7 +265,7 @@ func is_upper_body_playing(animation_name: StringName) -> bool:
 
 func stop_upper_body() -> void:
 	if _upper_body != null:
-		_upper_body.stop(UPPER_BODY_RELEASE_SECONDS)
+		_upper_body.stop(upper_release)
 
 
 ## Peso do corpo por cima da animação: a inclinação a partir dos pés (lean: x = para a frente,
@@ -264,7 +274,7 @@ func stop_upper_body() -> void:
 func set_sway(sway: BodySway) -> void:
 	var height: float = 1.0 + sway.stretch
 	var width: float = 1.0 / sqrt(height)
-	var tilt: Basis = Basis.from_euler(Vector3(sway.lean.x, 0.0, -sway.lean.y))
+	var tilt: Basis = Basis.from_euler(Vector3(sway.lean.x, 0.0, -sway.lean.y) * sway.body_share)
 	var accents: BodyAccents = body_accents()
 
 	_body.basis = (
@@ -348,7 +358,11 @@ func cast_tension() -> CastTension:
 
 ## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte.
 func play_animation_then(
-	first_animation: StringName, next_animation: StringName, first_speed: float = 1.0
+	first_animation: StringName,
+	next_animation: StringName,
+	first_speed: float = 1.0,
+	blend_seconds: float = ANIMATION_BLEND_SECONDS,
+	from_seconds: float = 0.0
 ) -> void:
 	if is_held:
 		return
@@ -356,7 +370,8 @@ func play_animation_then(
 	_current_animation = next_animation
 	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
-	_animation_player.play(first_animation, ANIMATION_BLEND_SECONDS, first_speed)
+	_animation_player.play(first_animation, blend_seconds, first_speed)
+	_animation_player.seek(from_seconds)
 	_animation_player.queue(next_animation)
 
 

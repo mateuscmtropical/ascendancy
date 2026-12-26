@@ -171,11 +171,13 @@ const SHEATHE_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_SHEATHE,
 	Hold.DUAL: &"melee/Sheathe",
 }
-## Ritmo do clipe do pouso (WeaponHands.land_on): no ritmo da biblioteca o boneco ficava agachado
-## quase sentado por uns 0,4 s depois de um pulo parado, mais pesado que o próprio pulo; a 1,5 ainda
-## agachava uns 0,33 s (comparação A21). Só a pose: o pouso não segura o controle. Número do
-## Claude, o dono não escolheu.
-const LANDING_SPEED: float = 2.0
+## Ritmo do clipe do pouso (WeaponHands.land_on) e onde ele entra (s): no ritmo da biblioteca o
+## boneco ficava agachado quase sentado por uns 0,4 s depois de um pulo parado, mais pesado que o
+## próprio pulo (comparação A21). Entrando já perto do fundo do clipe, os joelhos dobram o
+## mesmo de antes (~0,3 m), mas em ~0,1 s (MotionTuning.landing_blend), e o corpo sobe logo. Só a
+## pose: o pouso não segura o controle. Números do Claude, o dono não escolheu.
+const LAND_SPEED: float = 1.7
+const LAND_AT: float = 0.2
 ## O instante do clipe em que a mão pega o cabo e a arma troca de lugar (GRAB_FRAMES de
 ## tools_src/sword_moves.py, a 30 quadros por segundo); o mesmo em toda pegada.
 const DRAW_GRAB_SECONDS: float = 9.0 / 30.0

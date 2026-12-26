@@ -1,0 +1,291 @@
+extends GutTest
+## The hero's body over the clips (HeroMotion): the trunk leans with the speed and into the curves
+## and stands up again, a blow quiets it, the head looks at the locked enemy within its limits and
+## the feet stand on a ramp. The pose is read by BoneAttachment3D (after every modifier).
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const TUNING: MotionTuning = HeroMotion.TUNING
+const STEP_SECONDS: float = 1.0 / 60.0
+const LAYERS: Array[NodePath] = [
+	^"PoseFade", ^"RunLean", HeroFeet.NODE, ^"SlopeFeet", ^"SlopeLegs", ^"SoleTilt", ^"HeadLook"
+]
+const RAMP: float = deg_to_rad(20.0)
+## From the ball of the foot to the ground, standing: what the clip leaves on flat ground (m).
+const SOLE_GAP: float = 0.03
+
+var _player: PlayerController
+var _model: CharacterModel
+var _probes: Dictionary[StringName, BoneAttachment3D] = {}
+
+
+func after_each() -> void:
+	for action in [&"move_forward", &"sprint", &"walk"]:
+		Input.action_release(action)
+
+
+func test_the_trunk_leans_with_the_speed_and_stands_up_when_he_stops() -> void:
+	var lean: RunLean
+	var run_lean: float
+
+	await _spawn(0.0)
+	lean = _layer(^"RunLean")
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(60)
+	run_lean = rad_to_deg(lean.lean.x)
+	Input.action_press(&"sprint")
+	await wait_physics_frames(60)
+
+	assert_between(run_lean, 6.0, 12.0, "degrees forward at the run")
+	assert_gt(rad_to_deg(lean.lean.x), run_lean + 1.0, "more at the sprint")
+	assert_lt(rad_to_deg(lean.lean.x), 12.0 + 0.1)
+
+	Input.action_release(&"sprint")
+	Input.action_release(&"move_forward")
+	await wait_physics_frames(60)
+
+	assert_almost_eq(rad_to_deg(lean.lean.x), 0.0, 0.3, "upright again")
+	assert_false(lean.active, "standing it costs nothing")
+
+
+func test_the_whole_body_no_longer_tilts_like_a_board() -> void:
+	var body: Node3D
+
+	await _spawn(0.0)
+	body = _model.get_node("Body")
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(12)
+
+	assert_lt(rad_to_deg(body.basis.y.angle_to(Vector3.UP)), 0.5, "the spine takes the lean")
+
+
+func test_a_left_curve_banks_him_to_the_left() -> void:
+	var lean: RunLean
+	var side: float
+
+	await _spawn(0.0)
+	lean = _layer(^"RunLean")
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(60)
+
+	for step in 40:
+		(_player.get_node("CameraYaw") as Node3D).rotation.y += (
+			TUNING.full_curve_rate * STEP_SECONDS
+		)
+		await get_tree().physics_frame
+
+	side = rad_to_deg(lean.lean.y)
+
+	assert_between(side, 7.0, 12.1, "degrees to the left")
+
+
+func test_a_blow_quiets_the_layer_and_it_comes_back() -> void:
+	var lean: RunLean
+	var fighter: UnarmedFighter
+
+	await _spawn(0.0)
+	lean = _layer(^"RunLean")
+	fighter = _player.get_node("UnarmedFighter")
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(40)
+
+	assert_almost_eq(lean.weight, TUNING.influence, 0.001)
+
+	fighter.request_attack(UnarmedFighter.Attack.PUNCH)
+	await wait_physics_frames(12)
+
+	assert_true(fighter.is_attacking())
+	assert_almost_eq(lean.weight, TUNING.influence * TUNING.acting_influence, 0.001)
+
+	await wait_physics_frames(90)
+
+	assert_almost_eq(lean.weight, TUNING.influence, 0.001, "back after the blow")
+
+
+func test_the_weight_reaches_the_shown_trunk() -> void:
+	var lean: RunLean
+	var whole: float
+	var most: float
+	var least: float
+
+	await _spawn(0.0)
+	lean = _layer(^"RunLean")
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await wait_physics_frames(80)
+	whole = await _chest_ahead(lean, 1.0)
+	most = await _chest_ahead(lean, TUNING.acting_influence)
+	least = await _chest_ahead(lean, 0.0)
+
+	assert_between(whole - least, 7.0, 11.0, "degrees of lean at the sprint")
+	assert_almost_eq(most - least, (whole - least) * TUNING.acting_influence, 1.0)
+
+
+func test_a_buckler_in_the_hand_keeps_him_more_upright() -> void:
+	var lean: RunLean
+
+	await _spawn(0.0)
+	lean = _layer(^"RunLean")
+	_player.get_node("WeaponHands").toggle_drawn()
+	await wait_seconds(1.4)
+	Input.action_press(&"move_forward")
+	Input.action_press(&"sprint")
+	await wait_physics_frames(80)
+
+	assert_true(lean.has_buckler)
+	assert_almost_eq(rad_to_deg(lean.lean.x), TUNING.shield_max_lean, 0.2)
+
+
+func test_a_roll_lets_every_layer_go() -> void:
+	var dodge: PlayerDodge
+
+	await _spawn(RAMP)
+	dodge = _player.get_node("PlayerDodge")
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(40)
+	dodge.start(Vector3.FORWARD)
+	await wait_physics_frames(35)
+
+	assert_true(dodge.is_rolling())
+	assert_almost_eq((_layer(^"RunLean") as RunLean).weight, 0.0, 0.01)
+	assert_false((_layer(^"SlopeFeet") as SlopeFeet).active)
+
+
+func test_the_knees_reach_the_bottom_of_a_landing_in_time() -> void:
+	var sway: BodySway = BodySway.new()
+	var deepest: float = 0.0
+	var deepest_at: float = 0.0
+
+	for seconds: float in [0.08, 0.12]:
+		sway.reset()
+		deepest = 0.0
+		sway.dip_seconds = seconds
+		sway.land(BodySway.HARD_LANDING_SPEED)
+
+		for step in 120:
+			sway.advance(Vector2.ZERO, STEP_SECONDS / 4.0)
+
+			if sway.dip > deepest:
+				deepest = sway.dip
+				deepest_at = (step + 1) * STEP_SECONDS / 4.0
+
+		assert_almost_eq(deepest_at, seconds, 0.01)
+		assert_almost_eq(deepest, 1.0, 0.12, "as deep, however fast")
+
+	assert_between(TUNING.landing_seconds, 0.08, 0.12)
+
+
+func test_the_head_looks_at_the_locked_enemy_and_lets_one_behind_go() -> void:
+	var fighter: UnarmedFighter
+	var head: HeadLook
+	var resting: float
+	var front: Vector3
+	var left: Vector3
+	var turned: float
+
+	await _spawn(0.0)
+	fighter = _player.get_node("UnarmedFighter")
+	head = _layer(^"HeadLook")
+	resting = _head_yaw()
+	front = _model.global_basis.z
+	left = _model.global_basis.x
+	fighter.aim_point = _player.global_position + (front + left) * 4.0 + Vector3.UP
+	await wait_physics_frames(90)
+	turned = _head_yaw() - resting
+
+	assert_between(turned, 0.15, deg_to_rad(TUNING.head_side_limit), "to the left, not all the way")
+
+	fighter.aim_point = _player.global_position - front * 4.0 + Vector3.UP
+	await wait_physics_frames(90)
+
+	assert_lt(head.influence, 0.01, "the neck is the clip's again")
+	assert_false(head.active)
+
+
+func test_both_feet_stand_on_a_ramp() -> void:
+	await _spawn(RAMP)
+	await wait_physics_frames(40)
+
+	for bone: StringName in [&"ball_l", &"ball_r"]:
+		assert_between(_height_over_ramp(bone), -0.005, SOLE_GAP, "%s on the ground" % bone)
+
+	assert_true((_layer(^"SlopeFeet") as SlopeFeet).legs.active)
+
+
+func test_on_flat_ground_the_legs_are_the_clips() -> void:
+	await _spawn(0.0)
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(40)
+
+	assert_false((_layer(^"SlopeFeet") as SlopeFeet).active)
+	assert_false((_layer(^"SlopeFeet") as SlopeFeet).legs.active)
+
+
+func test_the_layers_come_in_order_and_survive_a_new_body() -> void:
+	var skeleton: Skeleton3D
+
+	await _spawn(0.0)
+	_player.set_appearance(load("res://art/characters/adventurer_female.gltf"), Color.WHITE)
+	await wait_physics_frames(5)
+	skeleton = _model.skeleton()
+
+	var places: Array = LAYERS.map(
+		func(path: NodePath) -> int: return skeleton.get_node(path).get_index()
+	)
+	var in_order: Array = places.duplicate()
+
+	in_order.sort()
+
+	assert_eq(places, in_order)
+
+
+## The hero on a plane that rises that much (rad) towards -Z, where he runs, a second later.
+func _spawn(slope: float) -> void:
+	var ground: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+
+	shape.shape = WorldBoundaryShape3D.new()
+	ground.add_child(shape)
+	ground.rotation.x = slope
+	add_child_autofree(ground)
+	_player = PLAYER_SCENE.instantiate()
+	add_child_autofree(_player)
+	_model = _player.get_node("CharacterModel")
+
+	for bone: StringName in [&"Head", &"spine_03", &"ball_l", &"ball_r"]:
+		_probes[bone] = BoneAttachment3D.new()
+		_probes[bone].bone_name = bone
+		_model.skeleton().add_child(_probes[bone])
+
+	await wait_physics_frames(60)
+
+
+func _layer(layer_name: NodePath) -> SkeletonModifier3D:
+	return _model.skeleton().get_node(layer_name) as SkeletonModifier3D
+
+
+## Mean lean (degrees) of the chest over some frames with that much of the layer.
+func _chest_ahead(lean: RunLean, weight: float) -> float:
+	var sum: float = 0.0
+	var frames: int = 0
+	var seconds_left: float = StrideTree.cycle_at(8.2) * 2.0
+
+	while seconds_left > 0.0:
+		lean.weight = weight
+		await _model.skeleton().skeleton_updated
+		seconds_left -= _model.get_process_delta_time()
+		sum += rad_to_deg(_probes[&"spine_03"].global_basis.y.angle_to(Vector3.UP))
+		frames += 1
+
+	return sum / frames
+
+
+func _head_yaw() -> float:
+	var ahead: Vector3 = _model.global_basis.inverse() * _probes[&"Head"].global_basis.z
+
+	return atan2(ahead.x, ahead.z)
+
+
+func _height_over_ramp(bone: StringName) -> float:
+	var point: Vector3 = _probes[bone].global_position
+
+	return point.y + tan(RAMP) * point.z

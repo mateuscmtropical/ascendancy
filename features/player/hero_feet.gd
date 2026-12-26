@@ -136,7 +136,8 @@ func pace_stride(
 	velocity: Vector3,
 	footsteps: FootstepPlayer
 ) -> void:
-	var pace: float = GroundGait.stride_pace(stance, Vector2(velocity.x, velocity.z).length())
+	var speed: float = Vector2(velocity.x, velocity.z).length()
+	var pace: float = GroundGait.stride_pace(stance, speed)
 	var is_backward: bool = _feet_of(model).stride.is_backward
 
 	if pace == 0.0:
@@ -147,7 +148,10 @@ func pace_stride(
 	model.pace_animation(-pace if is_backward else pace)
 	footsteps.stride_phase = model.animation_phase()
 
-	if is_backward:
+	# Empurrando uma parede ele não sai do lugar: nada pisa.
+	if speed < GroundGait.MOVE_START_SPEED:
+		footsteps.stride_phase = FootstepPlayer.NO_STRIDE
+	elif is_backward:
 		footsteps.stride_phase = 1.0 - footsteps.stride_phase
 
 

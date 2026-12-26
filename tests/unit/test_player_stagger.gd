@@ -77,8 +77,8 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	_fighter.set_blocking(true)
 	_hit(HEAVY_ENERGY)
 
-	assert_true(HitStop.is_stopped(), "the world stops for an instant")
-	assert_gt(camera._shake, 0.0, "the camera shakes")
+	assert_true(HitFreeze.is_held(_player), "the player pauses for an instant")
+	assert_true(camera.impulse.is_running(), "the camera is thrown")
 	assert_eq(_player.get_parent().get_children().filter(_is_sparks).size(), 1, "sparks")
 
 	HitStop.release()
@@ -91,6 +91,26 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	assert_true(_fighter.is_blocking())
 	assert_true(_player.is_physics_processing(), "the body is the player's again")
 	assert_almost_eq(slid.length(), PlayerStagger.GUARD_RECOIL, 0.05, "pushed back a little")
+
+
+## The press waits 0.12 s and the slide lasts 0.15 s: pressed at the start, it used to be lost.
+func test_an_attack_pressed_behind_the_shield_comes_out_before_the_slide_ends() -> void:
+	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
+	_fighter.set_blocking(true)
+	_hit(HEAVY_ENERGY)
+	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	_run(PlayerStagger.GUARD_SECONDS * 0.5)
+
+	assert_false(_player.is_physics_processing(), "the slide goes first")
+
+	_run(PlayerStagger.GUARD_SECONDS * 0.25)
+
+	assert_true(_player.is_physics_processing(), "the body is the player's again")
+	assert_false(_fighter.is_attacking())
+
+	_fighter.advance(STEP)
+
+	assert_true(_fighter.is_attacking(), "and the press answers")
 
 
 ## Walking behind the shield the body used to play the open hit, which pulls the buckler down.
@@ -204,20 +224,22 @@ func test_no_roll_starts_until_the_body_recovers() -> void:
 	assert_true(_dodge.is_rolling())
 
 
-func test_the_blow_stops_the_world_shakes_the_camera_and_reddens_the_edges() -> void:
+func test_the_blow_pauses_the_player_throws_the_camera_and_reddens_the_edges() -> void:
 	var camera: PlayerCamera = _player.get_node("CameraYaw")
 
 	_hit(LIGHT_ENERGY)
 
-	assert_true(HitStop.is_stopped())
-	assert_almost_eq(camera._shake, PlayerStagger.LIGHT_SHAKE, 0.001)
+	assert_true(HitFreeze.is_held(_player))
+	assert_almost_eq(
+		camera.impulse.offset().length(), PlayerStagger.TUNING.throw_hurt, 0.001, "thrown at once"
+	)
 	assert_almost_eq(_flash.strength(), HurtFlash.LIGHT_ALPHA, 0.05)
 
 	# Not by a timer: on a busy machine one long frame ends it before the fade takes a step.
 	await wait_until(func() -> bool: return _flash.strength() == 0.0, 5.0)
 
 	assert_eq(_flash.strength(), 0.0, "the red leaves by itself")
-	assert_false(HitStop.is_stopped(), "and so does the stop")
+	assert_false(HitFreeze.is_held(_player), "and so does the stop")
 
 
 func test_reduce_flashes_makes_the_red_fainter() -> void:
@@ -230,7 +252,7 @@ func test_a_blow_late_in_a_roll_is_felt_but_the_roll_keeps_the_body() -> void:
 	_run(PlayerDodge.INVULNERABLE_SECONDS + 4.0 * STEP, _dodge)
 	_hit(LIGHT_ENERGY)
 
-	assert_eq(_heavy_marks, [false], "stop, shake and red")
+	assert_eq(_heavy_marks, [false], "stop, throw and red")
 	assert_false(_stagger.is_staggered(), "the roll goes on")
 	assert_true(_dodge.is_rolling())
 
@@ -252,6 +274,9 @@ func _hit(energy: float) -> void:
 
 
 func _run(seconds: float, node: Node = _stagger) -> void:
+	if HitFreeze.is_held(_player):
+		var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+		timer.timeout.emit()
 	for step in ceili(seconds / STEP):
 		node._physics_process(STEP)
 
