@@ -228,3 +228,14 @@ func test_the_fall_lowers_the_music_and_waking_brings_it_back() -> void:
 	await wait_seconds(Soundscape.FALL_RETURN_SECONDS + 0.1)
 
 	assert_almost_eq(soundscape.fall_duck_db(), 0.0, 0.01)
+
+
+func test_battle_leaves_six_db_more_room_for_impacts_without_changing_the_fade() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+	add_child_autofree(soundscape)
+	soundscape.mood = Soundscape.Mood.BATTLE
+	soundscape._set_music_fade(Soundscape.MUSIC_DB, 0)
+	assert_eq(soundscape._music_players[0].volume_db, Soundscape.MUSIC_DB - 6.0)
+	soundscape.mood = Soundscape.Mood.TOWN
+	soundscape._duck_music()
+	assert_eq(soundscape._music_players[0].volume_db, Soundscape.MUSIC_DB)

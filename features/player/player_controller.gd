@@ -46,15 +46,8 @@ const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.ATTACK: FaceAnimator.Mood.FOCUSED,
 	Stance.BLOCK: FaceAnimator.Mood.FOCUSED,
 }
-## Golpe entra seco: mistura curta com a pose anterior, senão o braço sai mole.
-const ATTACK_BLEND_SECONDS: float = 0.08
-## Saindo do descanso o corpo ainda tem de armar a guarda: mistura mais longa para não estalar.
-const FIRST_ATTACK_BLEND_SECONDS: float = 0.16
 ## O esforço aparece no rosto no instante do acerto e some logo.
 const STRIKE_FACE_SECONDS: float = 0.22
-## Mistura do passo ao descanso, entrando no ual1/Idle (medido) com a cabeça no fim do respiro para
-## a frente: dali ela só vai para trás, junto com o endireitar, sem voltar no fim da mistura.
-const STOP_BLEND_SECONDS: float = 0.25
 const IDLE_SETTLE_SECONDS: float = 0.83
 const AIR_ACCELERATION: float = 6.0
 const FLY_ACCELERATION: float = 40.0
@@ -160,7 +153,6 @@ func _physics_process(delta: float) -> void:
 	_fighter.is_on_the_move = not input_vector.is_zero_approx()
 	_fighter.asked_flourish = BlowTravel.kind_toward(_asked_velocity(input_vector), lock_facing)
 	_fighter.advance(delta)
-
 	if is_riding():
 		_rider.advance(input_vector, delta)
 
@@ -171,7 +163,8 @@ func _physics_process(delta: float) -> void:
 
 		return
 
-	_walk(input_vector, delta)
+	if not HitFreeze.is_held(self):
+		_walk(input_vector, delta)
 
 
 func replay_stance() -> void:
@@ -281,7 +274,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if is_grounded:
 		_takeoff_speed = maxf(SPEED_BY_STANCE[travel_stance], SPEED_BY_STANCE[Stance.RUN])
 
-	if is_grounded and is_input_enabled and Input.is_action_just_pressed(&"jump"):
+	if is_grounded and is_input_enabled and _combat.dodge.take_jump():
 		velocity.y = JUMP_VELOCITY
 		stance = Stance.AIRBORNE
 		_sway.push_off()
@@ -492,11 +485,13 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	if stance == Stance.IDLE and ANIMATION_SPEED_BY_STANCE.has(previous_stance):
-		_hands.rest_on(ANIMATION_BY_STANCE[stance], STOP_BLEND_SECONDS, IDLE_SETTLE_SECONDS)
+		_hands.rest_on(ANIMATION_BY_STANCE[stance], _model.idle_blend, IDLE_SETTLE_SECONDS)
 
 		return
 
-	_model.play_animation(_hands.animation_for(ANIMATION_BY_STANCE[stance]))
+	_model.play_animation(
+		_hands.animation_for(ANIMATION_BY_STANCE[stance]), 1.0, _model.stance_blend
+	)
 
 
 ## Põe o corpo todo no clipe do golpe, do ponto em que o golpe já está (o jogador pode ter parado
@@ -505,7 +500,7 @@ func _play_blow_on_body(was_guard_up: bool) -> void:
 	var move: UnarmedFighter.Move = _fighter.current_move()
 	var animation: StringName = _fighter.animation_of(move)
 	var animation_speed: float = _fighter.animation_speed_of(move)
-	var blend_seconds: float = ATTACK_BLEND_SECONDS if was_guard_up else FIRST_ATTACK_BLEND_SECONDS
+	var blend_seconds: float = _model.attack_blend if was_guard_up else _model.first_attack_blend
 
 	_model.play_animation(animation, animation_speed, blend_seconds, _fighter.move_seconds())
 

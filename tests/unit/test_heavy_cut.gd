@@ -110,8 +110,9 @@ func test_tapped_bashes_chain_two_shoves_that_land_where_a_punch_lands() -> void
 	_fighter.request_attack(UnarmedFighter.Attack.BASH)
 	var bash: Impact = _fighter.impact_of(Move.BASH_1, Vector3.ZERO, Vector3.FORWARD)
 
+	_fighter.advance(UnarmedFighter.CHAIN_SECONDS_BY_MOVE[Move.BASH_1] / 1.3 - 0.05)
 	_fighter.request_attack(UnarmedFighter.Attack.BASH)
-	_fighter.advance(UnarmedFighter.CHAIN_SECONDS_BY_MOVE[Move.BASH_1] / 1.3 + 0.01)
+	_fighter.advance(0.06)
 
 	assert_eq(_fighter.current_move(), Move.BASH_2)
 	assert_eq(bash.origin.z, -BlowImpact.STRIKE_REACH_BY_ATTACK[UnarmedFighter.Attack.PUNCH])

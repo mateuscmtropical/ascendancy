@@ -29,11 +29,7 @@ const RELEASE_SHARE: float = 0.7
 ## Sem direcional, o corpo assenta com esta parte da velocidade.
 const SETTLE_SPEED_SHARE: float = 0.3
 const FALL_GRAVITY: float = 20.0
-const BLEND_SECONDS: float = 0.06
 const ROLL_ANIMATION: StringName = &"ual1/Roll"
-## A roll gets out of a blow only this soon after it starts or this long after its strike: in
-## between the blow is a commitment (whoever swings at the wrong time takes the hit).
-const ROLL_OUT_SECONDS: float = 0.1
 ## The ground this near below (m) at the end of a roll is a slope or a step, not an edge.
 const EDGE_DROP: float = 0.6
 
@@ -45,7 +41,8 @@ const EDGE_DROP: float = 0.6
 
 var _seconds_left: float = 0.0
 var _direction: Vector3 = Vector3.ZERO
-## The roll asked while a blow could not be left (_is_blow_committed).
+var _dash_left: float = 0.0
+var _jump_left: float = 0.0
 var _queued_direction: Vector3 = Vector3.ZERO
 
 
@@ -54,17 +51,37 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _seconds_left > 0.0:
-		_roll(delta)
+	var elapsed: float = UnarmedFighter.AttackWindows.elapsed(delta)
+	_dash_left = maxf(_dash_left - elapsed, 0.0)
+	_jump_left = maxf(_jump_left - elapsed, 0.0)
+	if not player.is_input_enabled or player.is_riding() or player.is_flying:
+		_dash_left = 0.0
+		_jump_left = 0.0
+	else:
+		if Input.is_action_just_pressed(&"jump"):
+			_jump_left = fighter.windows.buffer_seconds()
+		if Input.is_action_just_pressed(ACTION):
+			_queue(_asked_direction())
 
-		return
+	if is_rolling():
+		fighter.advance(delta, true)
+		if not HitFreeze.is_held(player):
+			_roll(delta)
 
-	var can_roll: bool = player.is_input_enabled and player.is_on_floor() and not player.is_riding()
-
-	if can_roll and Input.is_action_just_pressed(ACTION):
-		start(_asked_direction())
-	elif can_roll and not _queued_direction.is_zero_approx() and not _is_blow_committed():
+	if _dash_left > 0.0 and player.is_on_floor() and fighter.windows.can_cancel_into_dash(fighter):
 		start(_queued_direction)
+
+
+func take_jump() -> bool:
+	if _jump_left <= 0.0 or not fighter.windows.can_cancel_into_dash(fighter):
+		return false
+	_jump_left = 0.0
+	return true
+
+
+func _queue(direction: Vector3) -> void:
+	_queued_direction = direction
+	_dash_left = fighter.windows.buffer_seconds()
 
 
 func is_rolling() -> bool:
@@ -80,26 +97,24 @@ func is_invulnerable() -> bool:
 func start(direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
 
-	if is_rolling() or flat.is_zero_approx() or fighter.is_staggered:
+	if flat.is_zero_approx():
 		return
-
-	# Asked in the middle of a blow: the roll waits for the blow to let go and then comes out.
-	_queued_direction = flat if _is_blow_committed() else Vector3.ZERO
-
-	if _is_blow_committed():
+	if not fighter.windows.can_cancel_into_dash(fighter):
+		_queue(flat)
 		return
 
 	# Fora de combate rolar é de graça (Vitals.stamina_is_free).
 	if not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
 		return
 
+	_dash_left = 0.0
 	_direction = flat
 	_seconds_left = ROLL_SECONDS
 	fighter.cancel()
 	fighter.is_rolling = true
 	player.set_physics_process(false)
 	model.global_basis = Basis.looking_at(-flat, Vector3.UP)
-	model.play_animation(_roll_animation(), _roll_pace(), BLEND_SECONDS)
+	model.play_animation(_roll_animation(), _roll_pace(), (model as CharacterModel).dash_blend)
 	rolled.emit()
 
 
@@ -134,17 +149,6 @@ func _roll(delta: float) -> void:
 
 		fighter.is_on_the_move = carry > 0.0
 		fighter.is_rolling = false
-
-
-## Committed to the blow under way: no roll gets out of it now (ROLL_OUT_SECONDS).
-func _is_blow_committed() -> bool:
-	var strike_seconds: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[fighter.current_move()]
-	var seconds: float = fighter.move_seconds()
-	var is_between: bool = (
-		seconds >= ROLL_OUT_SECONDS and seconds < strike_seconds + ROLL_OUT_SECONDS
-	)
-
-	return fighter.is_attacking() and is_between
 
 
 ## Velocidade do passo que o direcional pede agora (zero solto).

@@ -46,8 +46,9 @@ func test_both_weapons_play_the_whole_combo_of_their_moveset(
 	_fighter.request_attack(Attack.TWIN)
 
 	for step in chain.size() - 1:
+		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()] - 0.05)
 		_fighter.request_attack(Attack.TWIN)
-		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()])
+		_fighter.advance(0.06)
 
 	assert_eq(_started, chain)
 

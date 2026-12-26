@@ -15,7 +15,8 @@ var _shine: StandardMaterial3D
 
 
 func _process(delta: float) -> void:
-	pose(delta)
+	if not HitFreeze.is_held(_creature):
+		pose(delta)
 
 
 ## O corpo deste instante, delta segundos depois do último.

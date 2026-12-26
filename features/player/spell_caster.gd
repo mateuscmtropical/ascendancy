@@ -27,10 +27,6 @@ const PUSH_SECONDS: float = 0.28
 const WEAKEST_KICK: float = 0.25
 ## Coice do último círculo fechando.
 const COMPLETE_KICK: float = 0.6
-## A explosão cheia e o corte riscado seguram o mundo um instante (alguns quadros quase parado).
-## Vale para o jogo todo (Engine.time_scale): a física só anda mais devagar, não briga com nada.
-const HIT_STOP_SECONDS: float = 0.08
-const HIT_STOP_TIME_SCALE: float = HitStop.STOPPED_TIME_SCALE
 ## Clipes de cada magia, quanto duram a carga e o gesto de soltar e em que instante do gesto o
 ## golpe sai (o coice).
 const EXPLOSION_GESTURE: Dictionary[StringName, Variant] = {
@@ -115,6 +111,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if HitFreeze.is_held(model.get_parent()):
+		return
 	_seconds += delta
 
 	if _phase == Phase.RELEASE and _seconds >= _gesture.release_seconds:
@@ -244,17 +242,22 @@ func _kick_camera(strength: float) -> void:
 
 func _on_area_blasted(impact: Impact) -> void:
 	if impact.energy >= ExplosionSpell.MAX_BOOM_ENERGY:
-		_stop_the_world(HIT_STOP_SECONDS)
+		_hold_cast()
 
 
-## O mundo fica parado enquanto o quadro de impacto do corte cobre a tela: a lâmina corre depois.
+## A pose segura o corte decisivo enquanto o quadro de impacto segue.
 func _on_cleave_slashed(blade: Impact) -> void:
 	if cleave_spell.is_decisive(blade.energy):
-		_stop_the_world(ImpactFrame.A_SECONDS + ImpactFrame.B_SECONDS)
+		_hold_cast()
 
 
-func _stop_the_world(seconds: float) -> void:
-	HitStop.stop(get_tree(), seconds)
+func _hold_cast() -> void:
+	var player: PlayerController = model.get_parent() as PlayerController
+	if player != null:
+		var freeze: HitFreeze = player._fighter.freeze
+		HitFreeze.hold(
+			player, model._animation_player, freeze.attacker_freeze_ms[HitFreeze.Tier.HEAVY]
+		)
 
 
 ## Clipe em que o gesto está agora: a carga, o laço que segura a pose armada ou o soltar.

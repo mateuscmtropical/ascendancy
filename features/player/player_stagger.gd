@@ -17,7 +17,7 @@ const HEAVY_SECONDS: float = 0.5
 const HEAVY_HEALTH_SHARE: float = 0.25
 const LIGHT_RECOIL: float = 0.3
 const HEAVY_RECOIL: float = 0.6
-const HIT_STOP_SECONDS: float = 0.08
+const HIT_STOP_SECONDS: float = 0.085
 const LIGHT_SHAKE: float = 0.3
 const HEAVY_SHAKE: float = 0.5
 ## How far the trunk goes (HitBend) for each: a light blow is 1.
@@ -25,11 +25,10 @@ const HEAVY_BEND: float = 1.6
 const GUARD_BEND: float = 0.45
 const GRAZE_BEND: float = 0.35
 const FALL_GRAVITY: float = 20.0
-const BLEND_SECONDS: float = 0.06
 const UNARMED_CLIP: StringName = &"melee/Hit"
 const GUARD_SECONDS: float = 0.15
 const GUARD_RECOIL: float = 0.3
-const GUARD_HIT_STOP_SECONDS: float = 0.05
+const GUARD_HIT_STOP_SECONDS: float = 0.09
 const GUARD_SHAKE: float = 0.15
 ## Where the blow meets the shield, from the feet: the burst of a blow caught on a shield
 ## (HitSparks; the dissolve's little squares read as a white bubble, review of 13/12).
@@ -56,7 +55,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _seconds_left > 0.0:
+	fighter.advance(delta, true)
+	if _seconds_left > 0.0 and not HitFreeze.is_held(player):
 		_slide(delta)
 
 
@@ -70,7 +70,6 @@ func hold(blow_direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(blow_direction.x, 0.0, blow_direction.z).normalized()
 	var has_other_owner: bool = dodge.is_rolling() or player.is_riding() or player.is_flying
 
-	HitStop.stop(get_tree(), GUARD_HIT_STOP_SECONDS)
 	camera.shake(GUARD_SHAKE)
 	HitSparks.burst(player.get_parent(), spot, blow_direction, true)
 	BlowSounds.play(player.get_parent(), BlowSounds.GUARD, spot, BlowSounds.GUARD_VOLUME_DB)
@@ -103,7 +102,6 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(blow_direction.x, 0.0, blow_direction.z).normalized()
 	var has_other_owner: bool = dodge.is_rolling() or player.is_riding() or player.is_flying
 
-	HitStop.stop(get_tree(), HIT_STOP_SECONDS)
 	camera.shake(HEAVY_SHAKE if is_heavy else LIGHT_SHAKE)
 	flash.flash(is_heavy)
 	BlowSounds.play(
@@ -129,7 +127,7 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	player.set_physics_process(false)
 	set_physics_process(true)
 	model.stop_upper_body()
-	model.play_animation(_clip(), 1.0, BLEND_SECONDS)
+	model.play_animation(_clip(), 1.0, model.hit_blend)
 
 
 func _bend(way: Vector3, strength: float) -> void:

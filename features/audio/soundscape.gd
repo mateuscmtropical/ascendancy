@@ -45,6 +45,7 @@ const FALL_DUCK_DB: float = -18.0
 const FALL_DUCK_SECONDS: float = 1.0
 const FALL_RETURN_SECONDS: float = 2.0
 
+@export_range(-20.0, 0.0, 0.5, "suffix:dB") var combat_music_db: float = -6.0
 @export var music_by_mood: Dictionary[Mood, AudioStream] = {}
 @export var ambience_by_layer: Dictionary[Layer, AudioStream] = {}
 @export var bird_calls: Array[AudioStream] = []
@@ -258,7 +259,6 @@ func _is_in_town() -> bool:
 ## música para o clima, só apaga. Os dois tocadores nunca soam juntos.
 func _play_music(stream: AudioStream) -> void:
 	var leaving_index: int = _playing_index
-	var leaving: AudioStreamPlayer = _music_players[leaving_index]
 	var entering: AudioStreamPlayer = _music_players[1 - leaving_index]
 
 	if _music_tween != null:
@@ -301,11 +301,13 @@ func _silence(index: int) -> void:
 	_set_music_fade(SILENT_DB, index)
 
 
+func _music_offset() -> float:
+	var combat_db: float = combat_music_db if mood == Mood.BATTLE else 0.0
+	return _hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db + combat_db
+
+
 func _set_music_fade(volume_db: float, index: int) -> void:
-	var ducked_db: float = maxf(
-		volume_db + _hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db,
-		SILENT_DB
-	)
+	var ducked_db: float = maxf(volume_db + _music_offset(), SILENT_DB)
 
 	_music_fade_db[index] = volume_db
 
@@ -316,9 +318,7 @@ func _set_music_fade(volume_db: float, index: int) -> void:
 
 ## A música segue o abaixar da explosão a cada quadro (o cruzamento só mexe no próprio volume).
 func _duck_music() -> void:
-	var duck_db: float = (
-		_hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db
-	)
+	var duck_db: float = _music_offset()
 
 	for index in _music_players.size():
 		var ducked_db: float = maxf(_music_fade_db[index] + duck_db, SILENT_DB)

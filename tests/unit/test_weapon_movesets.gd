@@ -70,8 +70,9 @@ func test_each_moveset_plays_its_whole_combo(
 	_fighter.request_attack(SLASH)
 
 	for step in chain.size() - 1:
+		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()] - 0.05)
 		_fighter.request_attack(SLASH)
-		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()])
+		_fighter.advance(0.06)
 
 	assert_eq(_started, chain)
 
@@ -130,8 +131,9 @@ func test_each_moveset_plays_its_whole_combo_with_two_hands(
 	_fighter.request_attack(SLASH)
 
 	for step in chain.size() - 1:
+		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()] - 0.05)
 		_fighter.request_attack(SLASH)
-		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()])
+		_fighter.advance(0.06)
 
 	assert_eq(_started, chain)
 
@@ -224,8 +226,9 @@ func _chain_three() -> void:
 	_fighter.request_attack(SLASH)
 
 	for step in 2:
+		_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()] - 0.05)
 		_fighter.request_attack(SLASH)
-		_fighter.advance(1.1)
+		_fighter.advance(0.06)
 
 
 ## The body carrying the fighter, on the floor at this ground speed.

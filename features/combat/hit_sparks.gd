@@ -4,7 +4,7 @@ extends Node3D
 ## vignette nothing told a hit had landed; Zelda draws an impact star, Elden Ring a burst with
 ## sparks). A bright star flashes on the spot, hot sparks fly back toward the striker and a puff of
 ## dust opens and drifts up; a blow caught on a shield throws more sparks and no dust. Runs in game
-## time, so the hit stop (HitStop) holds the burst in the air on the stopped frame. Drawing only:
+## time, independently of the two held poses (HitFreeze). Drawing only:
 ## damage, push and timings do not change. All numbers here are Claude's, the owner chose none.
 ## 23/12, from the film: the star was a soft cream ball and the sparks were round dots. Now the star
 ## has edges (two long rays, two short, a hot middle) and each spark is a streak along its flight

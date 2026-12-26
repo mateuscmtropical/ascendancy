@@ -216,3 +216,24 @@ func _learn_every_spell() -> void:
 
 	combat.unspent_points += asks
 	combat.spend_points({HeroAttributes.Stat.INTELLIGENCE: asks})
+
+
+func test_a_tap_during_contact_casts_once_on_release_of_the_pose() -> void:
+	var fireball: FireballSpell = _player.get_node("FireballSpell")
+	watch_signals(fireball)
+	_player._fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	_player._fighter.advance(0.28)
+	HitFreeze.hold(_player, _player._model._animation_player, 65)
+	_open_wheel()
+	_wheel.point(FIREBALL_POINT)
+	_wheel.press_cast()
+	_wheel.release_cast()
+	_wheel._physics_process(0.05)
+	assert_signal_not_emitted(fireball, "charge_started")
+	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+	timer.timeout.emit()
+	_wheel._physics_process(0.02)
+	_wheel._physics_process(0.02)
+	assert_signal_emit_count(fireball, "charge_started", 1)
+	assert_false(_player._fighter.is_attacking())
+	assert_null(_wheel.charging_spell)

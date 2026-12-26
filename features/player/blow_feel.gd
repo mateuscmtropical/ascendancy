@@ -1,6 +1,6 @@
 class_name BlowFeel
 extends Node
-## The weight of the player's melee blow when it lands: the world stops for an instant (HitStop)
+## The weight of the player's melee blow when it lands: the swing stops at contact (HitFreeze)
 ## and the camera shakes. A swing through the air gives nothing. What counts as landing: a
 ## breakable piece in the reach of a sword cut, the ground under a plunge, and any creature that
 ## the blow really hurt (Creature.take_world_impact calls landed). Spells have their own feel
@@ -67,9 +67,14 @@ func _warm_sparks() -> void:
 
 
 func _feel(weight: CombatFeel.Weight, direction: Vector3) -> void:
-	var stop_seconds: float = CombatFeel.stop_seconds(fighter, weight)
+	var tier: HitFreeze.Tier = (
+		HitFreeze.Tier.BLOCK if fighter.was_blocked else HitFreeze.tier_of(fighter, weight)
+	)
+	var milliseconds: int = fighter.freeze.attacker_freeze_ms[tier]
+	var stop_seconds: float = milliseconds / 1000.0
 	var shake: float = CombatFeel.SHAKE_BY_WEIGHT[weight]
 
+	HitFreeze.hold(get_parent(), model._animation_player, milliseconds)
 	if weight <= _felt_weight:
 		return
 
@@ -77,6 +82,5 @@ func _feel(weight: CombatFeel.Weight, direction: Vector3) -> void:
 		shake -= CombatFeel.SHAKE_BY_WEIGHT[_felt_weight as CombatFeel.Weight]
 
 	_felt_weight = weight
-	HitStop.stop(get_tree(), stop_seconds, CombatFeel.STOP_DELAY_SECONDS)
 	camera.shake(shake, direction * CombatFeel.NUDGE_BY_WEIGHT[weight])
 	blow_felt.emit(stop_seconds, shake)

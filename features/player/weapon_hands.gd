@@ -94,6 +94,9 @@ func _init() -> void:
 func setup(model: CharacterModel, fighter: UnarmedFighter) -> void:
 	_model = model
 	_fighter = fighter
+	_fighter.arc_changed.connect(_cut)
+	_fighter.move_finished.connect(_cut.bind(false))
+	_fighter.move_started.connect(_cut.bind(false).unbind(1))
 	_body = get_parent() as Node3D
 	_gear.inventory = _body.get_node_or_null("Inventory") as Inventory
 
@@ -261,7 +264,8 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 
 func _process(delta: float) -> void:
 	if is_switching():
-		_switch.advance(delta, _ground_speed())
+		if not HitFreeze.is_held(get_parent()):
+			_switch.advance(delta, _ground_speed())
 	else:
 		_model.gesture_dip = 0.0
 
@@ -277,12 +281,11 @@ func _process(delta: float) -> void:
 		_place_weapons()
 
 	_show_guard()
-	_show_ribbons()
 
 
 ## O rastro sai da lâmina que bate: a da direita, a da esquerda ou as duas.
-func _show_ribbons() -> void:
-	_carried.cut(_fighter, _is_armed and BladeTrail.is_cutting(_fighter))
+func _cut(enabled: bool) -> void:
+	_carried.cut(_fighter, _is_armed and enabled)
 
 
 ## A mão chegou no cabo: a arma muda de lugar.

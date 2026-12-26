@@ -25,7 +25,7 @@ const POISE_BY_GUARD: float = 0.3
 const POISE_BY_SLIP: float = 0.08
 ## Bicho mais longe que isto (o arqueiro) não cambaleia.
 const NEAR: float = 4.0
-const GUARD_STOP: float = 0.12
+const GUARD_STOP: float = 0.09
 ## Segundos e escala do mundo freado na esquiva.
 const SLIP_SLOW: Vector2 = Vector2(0.2, 0.3)
 const SPARK_AT: Vector3 = Vector3(0.0, 1.2, 0.55)
@@ -100,7 +100,6 @@ func deflects(striker: Node, impact: Impact) -> bool:
 	_raised_for = INF
 	combat.vitals.restore(Vitals.Pool.STAMINA, STAMINA_BACK)
 	combat.camera.shake(PlayerStagger.LIGHT_SHAKE)
-	HitStop.stop(get_tree(), GUARD_STOP)
 	StrikeGlint.flash(
 		combat.player.get_parent(), combat.model.to_global(SPARK_AT), StrikeGlint.Kind.CAUGHT
 	)

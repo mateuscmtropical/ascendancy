@@ -77,7 +77,7 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	_fighter.set_blocking(true)
 	_hit(HEAVY_ENERGY)
 
-	assert_true(HitStop.is_stopped(), "the world stops for an instant")
+	assert_true(HitFreeze.is_held(_player), "the player pauses for an instant")
 	assert_gt(camera._shake, 0.0, "the camera shakes")
 	assert_eq(_player.get_parent().get_children().filter(_is_sparks).size(), 1, "sparks")
 
@@ -204,12 +204,12 @@ func test_no_roll_starts_until_the_body_recovers() -> void:
 	assert_true(_dodge.is_rolling())
 
 
-func test_the_blow_stops_the_world_shakes_the_camera_and_reddens_the_edges() -> void:
+func test_the_blow_pauses_the_player_shakes_the_camera_and_reddens_the_edges() -> void:
 	var camera: PlayerCamera = _player.get_node("CameraYaw")
 
 	_hit(LIGHT_ENERGY)
 
-	assert_true(HitStop.is_stopped())
+	assert_true(HitFreeze.is_held(_player))
 	assert_almost_eq(camera._shake, PlayerStagger.LIGHT_SHAKE, 0.001)
 	assert_almost_eq(_flash.strength(), HurtFlash.LIGHT_ALPHA, 0.05)
 
@@ -217,7 +217,7 @@ func test_the_blow_stops_the_world_shakes_the_camera_and_reddens_the_edges() -> 
 	await wait_until(func() -> bool: return _flash.strength() == 0.0, 5.0)
 
 	assert_eq(_flash.strength(), 0.0, "the red leaves by itself")
-	assert_false(HitStop.is_stopped(), "and so does the stop")
+	assert_false(HitFreeze.is_held(_player), "and so does the stop")
 
 
 func test_reduce_flashes_makes_the_red_fainter() -> void:
@@ -252,6 +252,9 @@ func _hit(energy: float) -> void:
 
 
 func _run(seconds: float, node: Node = _stagger) -> void:
+	if HitFreeze.is_held(_player):
+		var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+		timer.timeout.emit()
 	for step in ceili(seconds / STEP):
 		node._physics_process(STEP)
 
