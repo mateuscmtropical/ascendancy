@@ -1,6 +1,6 @@
 extends GutTest
 ## A velocidade do chefe vem do mundo. A bota de apoio precisa devolver a mesma
-## distância nos clipes de cada arma, mesmo com a escala do chefe e em marcha ré.
+## distância nos clipes de cada arma, incluindo a escala do chefe.
 
 const MODEL: PackedScene = preload("res://features/floor/knight_model.tscn")
 const BOOTS: Array[StringName] = [&"ball_l", &"ball_r"]

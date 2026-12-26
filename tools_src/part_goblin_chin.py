@@ -3,7 +3,8 @@
 The raw model has the shield's rim welded under the chin, and `rigid` in build_goblin.py took a disc a little wider
 than the shield: the lower jaw followed the left forearm, and in every blow that moved the shield the face stretched
 with it (the owner saw it on the goblin king, 2026-12-25). Here the jaw goes back to the head, the triangles between
-the two are cut and both holes are closed. The clips, the skeleton and the textures stay as they are. The last pass clears residual arm weights on the cheeks and ears.
+the two are cut and both holes are closed. The clips, skeleton and textures stay as they are.
+The last pass clears residual arm weights on the cheeks and ears.
 Run again after exporting the goblin.
 
     python3 tools_src/part_goblin_chin.py
