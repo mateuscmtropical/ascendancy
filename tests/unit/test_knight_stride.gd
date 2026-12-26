@@ -26,8 +26,8 @@ func test_each_boot_rolls_in_place_through_support(
 
 	_model.arm(weapon)
 	_check_support(&"Idle", 0.0, 1.0)
-	_check_support(&"Walk", speeds.x, 0.58)
-	_check_support(&"Run", speeds.y, 0.33)
+	_check_support(&"Walk", speeds.x, 7.0 / 12.0)
+	_check_support(&"Run", speeds.y, 1.0 / 3.0)
 
 
 func _check_support(clip: StringName, speed: float, share: float) -> void:
@@ -41,7 +41,7 @@ func _check_support(clip: StringName, speed: float, share: float) -> void:
 	for side in BOOTS.size():
 		var bone: int = _skeleton.find_bone(BOOTS[side])
 
-		for sample in int(share * SAMPLES) + 1:
+		for sample in roundi(share * SAMPLES) + 1:
 			var time: float = duration * sample / SAMPLES
 			var phase: float = fmod(time + side * duration * 0.5, duration)
 			var ball: Vector3
@@ -73,3 +73,40 @@ func test_the_knight_turns_the_stride_all_the_way_across_the_ring() -> void:
 	feet.plant()
 	feet.follow(1.0 / 60.0, 0.1)
 	assert_true(feet._feet._arrives_on_one_foot)
+
+
+func test_the_knight_loads_each_leg_and_bends_the_knee_in_swing(
+	weapon: StringName = use_parameters([KnightArms.DAGGERS, KnightArms.SWORD])
+) -> void:
+	_model.arm(weapon)
+	_check_step(&"Walk", "l", 0.0, 0.79)
+	_check_step(&"Walk", "r", 0.5, 0.79)
+	_check_step(&"Run", "l", 0.0, 0.66)
+	_check_step(&"Run", "r", 0.5, 0.66)
+
+
+func _check_step(clip: StringName, side: String, offset: float, swing: float) -> void:
+	var duration: float = _player.get_animation(clip).length
+	var direction: float = 1.0 if side == "l" else -1.0
+	var label: String = "%s %s" % [clip, side]
+	var hip: Vector3
+	var knee: Vector3
+	var ankle: Vector3
+	var lift: float
+
+	_player.play(clip, 0.0)
+	_player.seek(duration * (offset + 0.25), true)
+	assert_gt(_point("pelvis").x * direction, 0.015, label + " peso sobre o apoio")
+	lift = _point("ball_" + side).y
+
+	_player.seek(duration * fmod(offset + swing, 1.0), true)
+	hip = _point("thigh_" + side)
+	knee = _point("calf_" + side)
+	ankle = _point("foot_" + side)
+	lift = _point("ball_" + side).y - lift
+	assert_gt(knee.z - hip.lerp(ankle, 0.5).z, 0.08, label + " flexão para a frente")
+	assert_between(lift, 0.045, 0.22, label + " elevação da bota")
+
+
+func _point(bone: String) -> Vector3:
+	return _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin
