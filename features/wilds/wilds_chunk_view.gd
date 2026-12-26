@@ -30,11 +30,25 @@ var _places: WildsPlaceView
 var _far_grass: WildsFarGrass
 var _ground_plants: Array[MultiMeshInstance3D] = []
 var _has_ground_plants: bool = true
+## O que falta para o pedaço ficar inteiro, na ordem (raise_one); quem devolve falso ainda não
+## acabou e é chamado outra vez.
+var _unraised: Array[Callable] = []
 
 
 static func build(
 	chunk_data: WildsChunk, crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
 ) -> WildsChunkView:
+	var view: WildsChunkView = begin(chunk_data, crown)
+
+	while not view.raise_one():
+		pass
+
+	return view
+
+
+## O pedaço ainda vazio, para montar fora da cena um pouco por quadro (raise_one): inteiro num
+## quadro só, ele segurava a corrida.
+static func begin(chunk_data: WildsChunk, crown: WildsThinCrown.Use) -> WildsChunkView:
 	var view: WildsChunkView = WildsChunkView.new()
 
 	view.chunk = chunk_data
@@ -42,28 +56,67 @@ static func build(
 	view.name = "Chunk_%d_%d" % [chunk_data.coords.x, chunk_data.coords.y]
 
 	if not chunk_data.indices.is_empty():
-		view._ground = view._ground_mesh()
-		view.add_child(view._ground)
-		view._far_grass = WildsFarGrass.build(chunk_data)
-		view.add_child(view._far_grass)
+		view._unraised.append(view._raise_ground)
+		view._unraised.append(view._raise_far_grass)
 
 	if not chunk_data.water_indices.is_empty():
-		view._add_water()
+		view._unraised.append(view._add_water)
 
-	view._content = WildsChunkContent.build(chunk_data, crown)
-	view.add_child(view._content)
-	view._places = WildsPlaceView.build(chunk_data)
+	view._content = WildsChunkContent.build(chunk_data, crown, false)
+	view._unraised.append_array(view._content.unraised)
+	view._places = WildsPlaceView.begin(chunk_data)
 
 	if view._places != null:
-		view.add_child(view._places)
+		view._unraised.append(view._places.raise_one)
 
-	for group in view._content.flora_groups():
-		var kind: WildsFlora.Kind = WildsFlora.kind_of(view._content.key_of(group))
-
-		if WildsChunkContent.reach_of(kind) == WildsChunkContent.Reach.GROUND:
-			view._ground_plants.append(group)
+	view._unraised.append(view._gather)
 
 	return view
+
+
+## Monta mais uma parte; verdade quando o pedaço está inteiro.
+func raise_one() -> bool:
+	var answer: Variant = _unraised[0].call()
+
+	if answer != false:
+		_unraised.pop_front()
+
+	return _unraised.is_empty()
+
+
+func _raise_ground() -> void:
+	_ground = _ground_mesh()
+	add_child(_ground)
+
+
+func _raise_far_grass() -> void:
+	_far_grass = WildsFarGrass.build(chunk)
+	add_child(_far_grass)
+
+
+func _gather() -> void:
+	add_child(_content)
+
+	if _places != null:
+		add_child(_places)
+
+	for group in _content.flora_groups():
+		var kind: WildsFlora.Kind = WildsFlora.kind_of(_content.key_of(group))
+
+		if WildsChunkContent.reach_of(kind) == WildsChunkContent.Reach.GROUND:
+			_ground_plants.append(group)
+
+
+## Joga fora o pedaço montado pela metade: as plantas e os lugares ainda não são filhos dele.
+## Estática porque um objeto não se solta de dentro de uma função dele.
+static func discard(view: WildsChunkView) -> void:
+	if not view._unraised.is_empty():
+		view._content.free()
+
+		if view._places != null:
+			view._places.free()
+
+	view.free()
 
 
 ## Liga ou desliga a sombra das árvores, arbustos e pedras deste pedaço.

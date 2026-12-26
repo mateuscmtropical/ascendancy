@@ -119,9 +119,15 @@ func _step_with_stride() -> void:
 
 
 func _play_from(sounds_by_surface: Dictionary[GroundSurface.Kind, AudioStream]) -> void:
-	var surface: GroundSurface.Kind = GroundSurface.of(_ground_probe.get_collider())
-	var sound: AudioStream = sounds_by_surface[surface]
+	var surface: GroundSurface.Kind
+	var sound: AudioStream
 
+	# A sonda desligada (moradores) só olha o chão na hora em que um passo soa.
+	if not _ground_probe.enabled:
+		_ground_probe.force_raycast_update()
+
+	surface = GroundSurface.of(_ground_probe.get_collider())
+	sound = sounds_by_surface[surface]
 	_step_progress = 0.0
 
 	# Trocar o stream corta o som que está tocando: só troca quando muda.
