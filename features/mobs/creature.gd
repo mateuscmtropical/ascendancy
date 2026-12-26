@@ -290,6 +290,11 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_artist.drop()
 
 
+## Quem põe o corpo em pose, para quem precisa segurá-lo parado (HitFreeze).
+func pose_player() -> AnimationPlayer:
+	return _body._animation_player
+
+
 ## Atordoado: o aviso em curso é perdido (o golpe não sai) e a vez do bote do bando é largada.
 func is_stunned() -> bool:
 	return _stun > 0.0

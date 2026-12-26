@@ -208,6 +208,16 @@ func _summon_mount() -> void:
 		mount.summon_to(self)
 
 
+## Who poses the body, for whoever has to hold it still (HitFreeze).
+func pose_player() -> AnimationPlayer:
+	return _model._animation_player
+
+
+func freeze_upper_body(is_frozen: bool) -> void:
+	if _model._upper_body != null:
+		_model._upper_body.frozen = is_frozen
+
+
 func is_riding() -> bool:
 	return _rider.mount != null
 

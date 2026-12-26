@@ -14,6 +14,11 @@ static func elapsed(delta: float) -> float:
 	return delta / maxf(Engine.time_scale, 0.001)
 
 
+## An attack pressed too early that may still come out.
+func has_attack_waiting(fighter: UnarmedFighter) -> bool:
+	return fighter._attack_left > 0.0
+
+
 func can_cancel_into_combo(fighter: UnarmedFighter) -> bool:
 	if not fighter.is_attacking() or not fighter._has_struck or HitFreeze.is_held(fighter.runner):
 		return false

@@ -371,11 +371,6 @@ func _set_rolling(rolling: bool) -> void:
 		_take_next()
 
 
-## An attack pressed too early that may still come out (AttackWindows.input_buffer_ms).
-func has_attack_waiting() -> bool:
-	return _attack_left > 0.0
-
-
 func _take_next() -> bool:
 	if _attack_left <= 0.0 or is_rolling or is_staggered or HitFreeze.is_held(runner):
 		return false

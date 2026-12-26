@@ -13,6 +13,8 @@ signal released(energy: float)
 signal fizzled
 
 const AIM_PROBE_HEIGHT: float = 120.0
+## A full charge: from here up the blast stops the poses for an instant (HitFreeze).
+const DECISIVE_ENERGY: float = 2400.0
 
 ## De onde sai o "para frente" em que a mira começa: a câmera ou, sem ela, o modelo do personagem.
 @export var aim_from: Node3D
@@ -94,6 +96,10 @@ func _ground_at_aim(nearest: float) -> Vector3:
 	var ground: Vector3 = Destruction.ground_under(spot, AIM_PROBE_HEIGHT, self)
 
 	return ground if ground.is_finite() else spot
+
+
+func is_decisive(energy: float) -> bool:
+	return energy >= DECISIVE_ENERGY
 
 
 func _distance_to_caster(target: Vector3) -> float:

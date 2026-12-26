@@ -253,6 +253,10 @@ func eat() -> void:
 	RocTrust.feed()
 
 
+func pose_player() -> AnimationPlayer:
+	return _player
+
+
 func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var chest: Vector3 = global_position + Vector3.UP * 3.0
 	var reach: float = impact.length + impact.half_width + impact.radius + 2.6

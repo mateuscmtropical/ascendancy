@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	# The slide of a held blow gives way to the answer: waiting for its end the press expired.
-	if _is_guard_slide and fighter.has_attack_waiting():
+	if _is_guard_slide and fighter.windows.has_attack_waiting(fighter):
 		_release()
 	else:
 		_slide(delta)

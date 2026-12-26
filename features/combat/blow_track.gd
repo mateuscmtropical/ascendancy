@@ -46,18 +46,37 @@ func _swing() -> void:
 
 func _contact() -> void:
 	var move: FighterMoves.Move = _fighter.current_move()
+	var strike: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
 	var advanced: float = _fighter.move_seconds()
-	_fighter._move_seconds = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
+	var poses: AnimationPlayer = _poses_of(move)
+
+	_fighter._move_seconds = strike
 	_fighter._has_struck = true
-	if _fighter.runner is PlayerController:
-		var model: CharacterModel = (_fighter.runner as PlayerController)._model
-		if model.current_animation() == _fighter.animation_of(move):
-			model._animation_player.seek(MoveTimes.STRIKE_SECONDS_BY_MOVE[move], true)
+
+	if poses != null:
+		poses.seek(strike, true)
+
 	_fighter.strike_reached.emit(move)
+	poses = _poses_of(move)
+
 	# Ao soltar a pose, a mistura para a guarda recua a lâmina em vez de cruzar o escudo.
-	if _fighter.was_blocked and _fighter.runner is PlayerController:
-		var player: AnimationPlayer = (_fighter.runner as PlayerController)._model._animation_player
-		if player.current_animation == _fighter.animation_of(move):
-			player.play(player.current_animation, 0.0, -_fighter.animation_speed_of(move))
+	if _fighter.was_blocked and poses != null:
+		poses.play(poses.current_animation, 0.0, -_fighter.animation_speed_of(move))
+
 	if not HitFreeze.is_held(_fighter.runner) and _fighter.current_move() == move:
 		_fighter._move_seconds = advanced
+
+
+## Who poses the hero, if he is in the clip of that blow (HitFreeze says why by name).
+func _poses_of(move: FighterMoves.Move) -> AnimationPlayer:
+	var runner: Node = _fighter.runner
+	var poses: AnimationPlayer = (
+		runner.call(&"pose_player")
+		if runner != null and runner.has_method(&"pose_player")
+		else null
+	)
+
+	if poses == null or poses.current_animation != String(_fighter.animation_of(move)):
+		return null
+
+	return poses
