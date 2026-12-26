@@ -138,7 +138,7 @@ const SEAT: Vector3 = Vector3(0.0, 17.0, 3.55)
 const SEAT_SIZE: Vector3 = Vector3(2.4, 0.44, 0.5)
 ## A árvore velha de copa aberta do campo, erguida para a câmera passar livre sob a copa (~4 m).
 const TREE: WildsFlora.Kind = WildsFlora.Kind.OLD_TREE_WIDE
-const TREE_SIZE: Vector3 = Vector3(0.62, 1.08, 0.62)
+const TREE_SIZE: Vector3 = Vector3(0.62, 1.30, 0.62)
 const TREE_AT: Vector3 = Vector3(0.0, 16.75, 1.2)
 const TREE_BOX: Vector3 = Vector3(0.7, 4.0, 0.7)
 const TREE_CAMERA_FADE: float = 2.6
