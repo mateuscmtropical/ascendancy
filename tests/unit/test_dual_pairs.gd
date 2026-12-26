@@ -86,8 +86,10 @@ func test_three_presses_are_the_three_blows_of_the_combo() -> void:
 		await _arm(pair)
 		_fighter.move_started.connect(keep)
 		_strike()
-		_strike()
-		_strike()
+		for step in 2:
+			_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[_fighter.current_move()] - 0.05)
+			_strike()
+			_fighter.advance(0.06)
 		_finish_the_blow()
 		_fighter.move_started.disconnect(keep)
 
@@ -253,6 +255,7 @@ func _strike() -> void:
 func _finish_the_blow() -> void:
 	for step in BLOW_STEPS:
 		_fighter.advance(STEP)
+		CombatStep.advance_hold(_player, STEP)
 
 	assert_false(_fighter.is_attacking(), "the blow ends")
 

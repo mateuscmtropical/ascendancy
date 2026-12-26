@@ -101,7 +101,7 @@ func test_it_strings_its_three_weapons_together() -> void:
 
 	for tick in 60 * 45:
 		life.refill()
-		_jaw._physics_process(STEP)
+		CombatStep.tick(_jaw, STEP)
 
 		if tick % 240 == 0:
 			_hero.global_position = _jaw.global_position + Vector3(0.0, 0.0, 1.2 + tick % 3 * 1.4)
@@ -151,4 +151,4 @@ func _strike() -> void:
 
 func _run(ticks: int) -> void:
 	for _index in ticks:
-		_jaw._physics_process(STEP)
+		CombatStep.tick(_jaw, STEP)

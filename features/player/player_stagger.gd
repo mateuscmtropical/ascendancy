@@ -27,6 +27,8 @@ const FALL_GRAVITY: float = 20.0
 const UNARMED_CLIP: StringName = &"melee/Hit"
 const GUARD_SECONDS: float = 0.15
 const GUARD_RECOIL: float = 0.3
+## An attack pressed behind the shield comes out when this part of the slide is still to go.
+const GUARD_ANSWER_SHARE: float = 0.34
 const GUARD_HIT_STOP_SECONDS: float = 0.09
 ## Where the blow meets the shield, from the feet: the burst of a blow caught on a shield
 ## (HitSparks; the dissolve's little squares read as a white bubble, review of 13/12).
@@ -53,13 +55,16 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	fighter.advance(delta, true)
+	var is_sliding: bool = _seconds_left > 0.0 and not HitFreeze.is_held(player)
 
-	if _seconds_left <= 0.0 or HitFreeze.is_held(player):
+	# The slide of a held blow does not eat the time of a press: it used to expire before the end.
+	if not (is_sliding and _is_guard_slide):
+		fighter.advance(delta, true)
+
+	if not is_sliding:
 		return
 
-	# The slide of a held blow gives way to the answer: waiting for its end the press expired.
-	if _is_guard_slide and fighter.windows.has_attack_waiting(fighter):
+	if _is_answering():
 		_release()
 	else:
 		_slide(delta)
@@ -148,6 +153,15 @@ static func covered_at(share: float) -> float:
 	var left: float = 1.0 - clampf(share, 0.0, 1.0)
 
 	return 1.0 - left * left
+
+
+## An attack waits behind the shield and the slide has little left.
+func _is_answering() -> bool:
+	return (
+		_is_guard_slide
+		and _seconds_left <= _seconds * GUARD_ANSWER_SHARE
+		and fighter.windows.has_attack_waiting(fighter)
+	)
 
 
 func _slide(delta: float) -> void:

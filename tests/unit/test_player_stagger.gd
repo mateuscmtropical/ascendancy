@@ -93,6 +93,26 @@ func test_a_blow_held_on_the_shield_slides_the_feet_back_and_keeps_the_guard() -
 	assert_almost_eq(slid.length(), PlayerStagger.GUARD_RECOIL, 0.05, "pushed back a little")
 
 
+## The press waits 0.12 s and the slide lasts 0.15 s: pressed at the start, it used to be lost.
+func test_an_attack_pressed_behind_the_shield_comes_out_before_the_slide_ends() -> void:
+	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
+	_fighter.set_blocking(true)
+	_hit(HEAVY_ENERGY)
+	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	_run(PlayerStagger.GUARD_SECONDS * 0.5)
+
+	assert_false(_player.is_physics_processing(), "the slide goes first")
+
+	_run(PlayerStagger.GUARD_SECONDS * 0.25)
+
+	assert_true(_player.is_physics_processing(), "the body is the player's again")
+	assert_false(_fighter.is_attacking())
+
+	_fighter.advance(STEP)
+
+	assert_true(_fighter.is_attacking(), "and the press answers")
+
+
 ## Walking behind the shield the body used to play the open hit, which pulls the buckler down.
 func test_the_shield_arm_gives_on_the_held_blow_and_comes_back_to_the_guard(
 	legs: StringName = use_parameters([WeaponPoses.BLOCK_ANIMATION, &"melee/Block_Walk"])

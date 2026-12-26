@@ -326,7 +326,7 @@ func _drop_upper_body() -> void:
 
 func _leave_gesture() -> void:
 	if _owns_body():
-		model.play_animation(_resume_animation)
+		model.play_animation(_resume_animation, 1.0, model.stance_blend)
 
 	_drop_upper_body()
 	_phase = Phase.IDLE

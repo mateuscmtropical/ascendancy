@@ -6,12 +6,13 @@ extends RefCounted
 
 static func tick(enemy: Creature, delta: float) -> void:
 	enemy._physics_process(delta)
-	_advance_hold(enemy, delta)
+	advance_hold(enemy, delta)
 	if enemy.group.is_empty() or enemy.group.back() == enemy:
-		_advance_hold(enemy.prey, delta)
+		advance_hold(enemy.prey, delta)
 
 
-static func _advance_hold(body: Node, delta: float) -> void:
+## Passa delta do relógio da pausa de contato de body, se ele está parado nela.
+static func advance_hold(body: Node, delta: float) -> void:
 	if not HitFreeze.is_held(body):
 		return
 	var timer: SceneTreeTimer = body.get_meta(HitFreeze.HOLD)
