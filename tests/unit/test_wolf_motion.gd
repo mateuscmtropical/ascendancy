@@ -61,6 +61,7 @@ func test_the_alpha_trots_at_seven_metres_per_second() -> void:
 
 	add_child_autofree(body)
 	body.build(Creature.Species.WOLF, false)
+	assert_almost_eq(body._meshes[0].lod_bias, body.wolf_lod_bias, 0.001)
 	body.scale = Vector3.ONE * 2.6
 	body.follow(1.0 / 60.0, 1.0, 7.0, 1.9)
 	assert_eq(body._animation_player.current_animation, &"Trot")

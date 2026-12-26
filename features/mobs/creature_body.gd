@@ -44,6 +44,9 @@ static var _flash_material: ShaderMaterial
 ## Seguram os modelos abertos: sem isto o próximo bando lia do disco de novo (bandido, mais de 1 s).
 static var _scenes_in_use: Dictionary[String, PackedScene] = {}
 
+## Aplicado na montagem. Preserva olhos e garras de perto e usa os níveis da malha ao longe.
+@export_range(0.01, 1.0, 0.01) var wolf_lod_bias: float = 0.22
+
 ## Another model for this one body (the cart horse wears its harness); empty, the species' own.
 var model_path: String = ""
 var _color: Color
@@ -446,6 +449,10 @@ func _build_model(scene: PackedScene, species: Creature.Species) -> float:
 	if _animation_player != null:
 		_animation_player.animation_finished.connect(_on_clip_finished)
 		CreatureBodyTables.loop_gaits(_animation_player, species)
+
+	if species == Creature.Species.WOLF:
+		for mesh in _meshes:
+			mesh.lod_bias = wolf_lod_bias
 
 	prepared = CreatureBodyTables.prepare_model(_model, _meshes, species)
 	_model_scale = prepared["scale"]
