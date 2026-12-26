@@ -3,7 +3,7 @@ extends Resource
 ## Ritmo da alcateia. Os golpes mantêm as chaves de dano e o aviso de abertura.
 ## Os tempos abaixo pertencem ao clipe, antes da variação de velocidade de CreatureArtist.
 
-@export_range(0.0, 1.0, 0.01) var follow_chance: float = 0.8
+@export_range(0.0, 1.0, 0.01) var follow_chance: float = 0.75
 @export_range(0.06, 0.24, 0.01, "suffix:s") var bite_carry: float = 0.1
 @export_range(0.06, 0.24, 0.01, "suffix:s") var sweep_carry: float = 0.12
 @export_range(0.0, 0.16, 0.01, "suffix:s") var linked_bite_start: float = 0.08

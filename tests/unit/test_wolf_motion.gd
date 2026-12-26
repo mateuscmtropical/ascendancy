@@ -199,3 +199,22 @@ func test_lunge_steps_back_instead_of_dragging_both_paws() -> void:
 	_player.seek(1.1, true)
 	assert_lt(_skeleton.get_bone_global_pose(left).origin.y, 0.055)
 	assert_lt(_skeleton.get_bone_global_pose(right).origin.y, 0.055)
+
+
+## Na queda, o chão deixa de ser o alvo das patas quando o corpo tomba de lado.
+## Resolver a perna contra o chão até o fim encolhia a pata para dentro da barriga.
+func test_the_legs_extend_when_the_wolf_falls(model: PackedScene = use_parameters(MODELS)) -> void:
+	_open(model)
+
+	for clip in [&"Death", &"Death_B", &"Death_C"]:
+		_player.play(clip, 0.0)
+		_player.seek(_player.current_animation_length, true)
+
+		for paw in PAWS:
+			var root: String = "shoulder" if paw.begins_with("fore") else "thigh"
+			var joint: int = _skeleton.find_bone(root + paw.right(2))
+			var foot: int = _skeleton.find_bone(paw)
+			var start: Vector3 = _skeleton.get_bone_global_pose(joint).origin
+			var end: Vector3 = _skeleton.get_bone_global_pose(foot).origin
+
+			assert_gt(start.distance_to(end), 0.27, "%s %s" % [clip, paw])
