@@ -311,7 +311,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_turn_model_toward(
 		facing if facing.length_squared() > 0.01 else lock_facing,
 		delta,
-		TURN_SPEED if foe_way.is_zero_approx() else SoftAim.TUNING.aim_turn_speed
+		_tuning.turn_rate if foe_way.is_zero_approx() else SoftAim.TUNING.aim_turn_speed
 	)
 	_apply_stance(stance)
 	if _fighter.is_plunging():
@@ -552,8 +552,10 @@ func _guard_facing() -> Vector3:
 	return _guard_turn
 
 
-func _turn_model_toward(direction: Vector3, delta: float) -> void:
-	var share: float = 1.0 - exp(-_tuning.turn_rate * delta)
+func _turn_model_toward(
+	direction: Vector3, delta: float, turn_rate: float = _tuning.turn_rate
+) -> void:
+	var share: float = 1.0 - exp(-turn_rate * delta)
 	var target_yaw: float
 
 	if direction.length_squared() < 0.01:
