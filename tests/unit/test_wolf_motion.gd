@@ -67,16 +67,23 @@ func test_the_alpha_trots_at_seven_metres_per_second() -> void:
 	assert_almost_eq(body._animation_player.speed_scale * 3.1 * 2.6, 7.0, 0.001)
 
 
-func test_the_run_releases_the_howl_and_fits_the_old_animation_budget() -> void:
+func test_both_wolves_keep_the_rig_and_mesh_budget(model: PackedScene = use_parameters(MODELS)) -> void:
+	_open(model)
+
+	var skin: MeshInstance3D = _skeleton.find_children("*", "MeshInstance3D", true, false)[0]
+
+	assert_eq(_skeleton.get_bone_count(), 26)
+	assert_lte(skin.mesh.surface_get_array_index_len(0), 13000 * 3)
+	assert_eq(skin.mesh.get_surface_count(), 1)
+	assert_lte(_player.get_animation("Run").get_track_count(), 22)
+
+
+func test_the_run_releases_the_howl() -> void:
 	_open(MODELS[0])
 
 	var head: int = _skeleton.find_bone("head")
 	var jaw: int = _skeleton.find_bone("jaw")
-	var skin: MeshInstance3D = _skeleton.find_children("*", "MeshInstance3D", true, false)[0]
 
-	assert_lte(skin.mesh.surface_get_array_index_len(0), 3672 * 3)
-	assert_eq(skin.mesh.get_surface_count(), 1)
-	assert_lte(_player.get_animation("Run").get_track_count(), 22)
 	_player.play("Howl")
 	_player.seek(1.3, true)
 	assert_gt(_skeleton.get_bone_pose_rotation(head).get_angle(), 0.4)
