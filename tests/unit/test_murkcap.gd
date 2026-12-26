@@ -126,7 +126,7 @@ func _model(cap: Creature) -> MurkcapModel:
 
 
 func _tick(cap: Creature) -> void:
-	cap._physics_process(STEP)
+	CombatStep.tick(cap, STEP)
 	_model(cap).pose(STEP)
 
 
