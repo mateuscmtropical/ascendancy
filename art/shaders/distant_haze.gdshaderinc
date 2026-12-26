@@ -5,19 +5,19 @@
 
 #include "res://art/shaders/sky_state.gdshaderinc"
 
-uniform vec3 haze_day_color : source_color = vec3(0.63, 0.83, 0.98);
-uniform vec3 haze_deep_color : source_color = vec3(0.26, 0.5, 0.83);
+uniform vec3 haze_day_color : source_color = vec3(0.56, 0.81, 1.0);
+uniform vec3 haze_deep_color : source_color = vec3(0.2, 0.47, 0.88);
 uniform vec3 haze_golden_color : source_color = vec3(0.84, 0.72, 0.82);
 uniform vec3 haze_golden_deep_color : source_color = vec3(0.38, 0.47, 0.8);
 // No temporal a serra do fundo não pode ficar mais clara que o teto de nuvem.
 uniform vec3 haze_storm_color : source_color = vec3(0.3, 0.35, 0.43);
 uniform vec3 haze_night_color : source_color = vec3(0.03, 0.045, 0.09);
-uniform float haze_start = 160.0;
-uniform float haze_full = 2400.0;
+uniform float haze_start = 130.0;
+uniform float haze_full = 2300.0;
 uniform float haze_valley_height = 18.0;
 uniform float haze_peak_height = 140.0;
-uniform float haze_mist : hint_range(0.0, 1.0) = 0.8;
-uniform float haze_strength : hint_range(0.0, 1.0) = 0.66;
+uniform float haze_mist : hint_range(0.0, 1.0) = 0.95;
+uniform float haze_strength : hint_range(0.0, 1.0) = 0.84;
 
 
 // rgb = cor do ar, a = quanto dele fica na frente do ponto.
