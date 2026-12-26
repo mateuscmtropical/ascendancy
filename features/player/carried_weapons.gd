@@ -28,7 +28,7 @@ const HAND_META: StringName = &"hand"
 ## feel, not its drawings). See-through toward the guard, or it is a white plate on the body.
 ## Numbers of Claude.
 const TRAIL_COLOR: Color = Color(1.0, 0.97, 0.9, 0.7)
-const TRAIL_AGED_COLOR: Color = Color(1.0, 0.55, 0.1)
+const TRAIL_AGED_COLOR: Color = Color(1.0, 0.5, 0.04)
 const TRAIL_TAPER: float = 0.35
 const TRAIL_INNER_SHARE: float = 0.35
 const TRAIL_SECONDS: float = 0.28

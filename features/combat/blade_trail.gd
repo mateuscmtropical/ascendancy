@@ -236,7 +236,7 @@ func _freshness_at(index: int, share: float) -> float:
 
 
 func _aged(freshness: float) -> Color:
-	return color if aged_color.a == 0.0 else aged_color.lerp(color, freshness * freshness)
+	return color if aged_color.a == 0.0 else aged_color.lerp(color, pow(freshness, 3.0))
 
 
 static func _on_curve(points: PackedVector3Array, index: int, share: float) -> Vector3:

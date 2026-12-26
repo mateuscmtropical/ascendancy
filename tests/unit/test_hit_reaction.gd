@@ -45,6 +45,8 @@ func test_the_white_lasts_what_the_owner_asked() -> void:
 
 	body.build(Creature.Species.WOLF, false)
 	add_child_autofree(body)
+	# Building it makes a long frame, which would count as time of the white.
+	await wait_process_frames(2)
 	body.show_hit()
 
 	# Nobody calls follow(): the white ends by itself even on a body held still by the blow.
