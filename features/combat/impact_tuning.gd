@@ -51,7 +51,7 @@ extends Resource
 @export_range(1.0, 40.0, 0.5) var aim_turn_speed: float = 8.0
 ## The lunge stops with the enemy this far (m), goes at most this far and at least this much when
 ## the enemy is locked; with nobody in the cone it is this small step.
-@export_range(0.5, 3.0, 0.05, "suffix:m") var lunge_stand_off: float = 1.6
+@export_range(0.5, 3.0, 0.05, "suffix:m") var lunge_stand_off: float = 1.4
 @export_range(0.0, 2.5, 0.05, "suffix:m") var lunge_most: float = 0.6
 @export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_locked_least: float = 0.3
 @export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_alone: float = 0.1
