@@ -137,7 +137,7 @@ const CLIPS: Dictionary[StringName, Array] = {
 	&"smoke_step": [["melee/Heavy_Thrust", 1.0]],
 	&"roll_cut": [["melee/Roll_Slash", 8.0 / 30.0], ["melee/Slash_Rising", 12.0 / 30.0]],
 	&"stab_flurry":
-	[["melee/Stab_Quick", 0.2], ["melee/Stab_Quick", 0.2], ["melee/Thrust", 8.0 / 30.0]],
+	[["melee/Stab_Quick", 0.2], ["melee/Thrust", 8.0 / 30.0], ["melee/Thrust_Long", 10.0 / 30.0]],
 	&"heel_spin": [["combat/Kick_Roundhouse", 0.35]],
 	&"side_step": [["melee/Dodge_Backward", 0.2]],
 	&"Rise": [["melee/Draw", 1.0]],

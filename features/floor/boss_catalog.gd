@@ -205,6 +205,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 			"weapon": "espada_do_capitao",
 			"wears": [&"sobretudo_couro", &"botas_couro", &"luvas_couro"],
 			"clips": VarricMoves.CLIPS,
+			"moves": VarricMoves.MOVES,
+			"motion": preload("res://features/floor/moves/varric_motion.tres"),
 		},
 		"moves": VarricMoves.MOVES,
 	},

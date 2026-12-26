@@ -125,8 +125,12 @@ func test_the_captain_wears_the_long_coat_and_cuts_twice() -> void:
 	var player: AnimationPlayer = body._animation_player
 
 	assert_true(body.find_children("*", "MeshInstance3D", true, false).any(_is_coat))
+	body.perform(&"quick_cuts", 0.7)
+	player.advance(0.7)
 	body.warn_again(&"quick_cuts", 0.45, 1)
-	assert_eq(player.current_animation, "quick_cuts_1", "the second cut has its own swing")
+	assert_eq(player.current_animation, "quick_cuts")
+	assert_almost_eq(player.current_animation_position, 0.7, 0.001)
+	assert_gt(player.current_animation_length, 2.1, "a recuperação vem depois do terceiro")
 
 
 func _body_of(id: StringName) -> BossBody:

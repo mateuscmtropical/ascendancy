@@ -45,3 +45,43 @@ func test_the_spear_stays_clear() -> void:
 
 		assert_gt(lowest, 0.0, clip)
 		assert_gt(closest, 0.16, clip)
+
+
+## Os punhos e o quadril batem exatamente na pose de cada acerto, mesmo em
+## golpes ligados. A emenda não pode mudar os clipes do jogador.
+func test_the_whole_sequence_hits_its_marks() -> void:
+	for id: StringName in [&"mini_island", &"mini_east"]:
+		var boss: Boss = add_child_autofree(Boss.new(id))
+		var player := boss._boss_body()._animation_player
+		var info := BossCatalog.of(id)
+		var clips: Dictionary = info["outfit"]["clips"]
+
+		boss.set_physics_process(false)
+		for move: StringName in info["moves"]:
+			var strikes: Array = info["moves"][move]["strikes"]
+
+			if strikes[0].y == 0.0:
+				continue
+
+			var sequence := player.get_animation(move)
+
+			for index in strikes.size():
+				var entry: Array = clips[move][index]
+				var path: String = entry[0]
+				var source: Animation = ArtBook.LIBRARIES[StringName(path.get_slice("/", 0))].get_animation(
+					path.get_slice("/", 1)
+				)
+
+				assert_ne(source, sequence)
+				for track in source.get_track_count():
+					var bone := source.track_get_path(track)
+					var kind := source.track_get_type(track)
+					var target := sequence.find_track(bone, kind)
+
+					if kind != Animation.TYPE_ROTATION_3D:
+						continue
+
+					var expected := source.rotation_track_interpolate(track, entry[1])
+					var actual := sequence.rotation_track_interpolate(target, strikes[index].x)
+
+					assert_lt(actual.angle_to(expected), 0.003, "%s %s %s" % [move, index, bone])
