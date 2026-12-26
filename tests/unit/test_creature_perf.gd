@@ -3,11 +3,15 @@ extends GutTest
 
 const FLAT_GROUND: float = 0.0
 
+var _arena: Node3D
 var _prey: Node3D
 
 
 func before_each() -> void:
-	_prey = add_child_autofree(Node3D.new())
+	# Os efeitos de impacto e a queda do lobo deixam nós no cenário.
+	_arena = add_child_autofree(Node3D.new())
+	_prey = Node3D.new()
+	_arena.add_child(_prey)
 
 
 func test_creature_blows_far_hits_and_dead_mobs_skip_capsule_math() -> void:
@@ -132,7 +136,7 @@ func _spawn(species: Creature.Species, spot: Vector3) -> Creature:
 	creature.ground = func(_x: float, _z: float) -> float: return FLAT_GROUND
 	creature.position = spot
 	creature.group = [creature]
-	add_child_autofree(creature)
+	_arena.add_child(creature)
 
 	return creature
 
