@@ -174,7 +174,7 @@ func _move_mount(move_direction: Vector3, climb: float, speed: float, delta: flo
 		RideTuning.TURBO_ACCELERATION if _turbo_seconds_left > 0.0 else RideTuning.ACCELERATION
 	)
 	var gravity: float = (
-		PlayerController.RISE_GRAVITY if _body.velocity.y > 0.0 else PlayerController.FALL_GRAVITY
+		HeroMotion.TUNING.rise_gravity if _body.velocity.y > 0.0 else HeroMotion.TUNING.fall_gravity
 	)
 
 	if is_flying:

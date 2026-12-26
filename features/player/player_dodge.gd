@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 		_jump_left = 0.0
 	else:
 		if Input.is_action_just_pressed(&"jump"):
-			_jump_left = fighter.windows.buffer_seconds()
+			_jump_left = fighter.windows.jump_buffer_seconds(player.is_on_floor())
 		if Input.is_action_just_pressed(ACTION):
 			_queue(_asked_direction())
 
@@ -113,7 +113,6 @@ func start(direction: Vector3) -> void:
 	fighter.cancel()
 	fighter.is_rolling = true
 	player.set_physics_process(false)
-	model.global_basis = Basis.looking_at(-flat, Vector3.UP)
 	model.play_animation(_roll_animation(), _roll_pace(), (model as CharacterModel).dash_blend)
 	rolled.emit()
 
@@ -125,6 +124,11 @@ func _roll(delta: float) -> void:
 	var carry: float = _carry_speed()
 
 	_seconds_left -= delta
+	model.global_rotation.y = lerp_angle(
+		model.global_rotation.y,
+		atan2(_direction.x, _direction.z),
+		1.0 - exp(-HeroMotion.TUNING.roll_turn_rate * delta)
+	)
 	speed = (_covered_at(1.0 - _seconds_left / ROLL_SECONDS) - before) * ROLL_DISTANCE / delta
 	player.velocity = (
 		_direction * maxf(speed, carry) + Vector3.UP * (0.0 if player.is_on_floor() else fall)

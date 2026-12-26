@@ -6,6 +6,9 @@ extends GutTest
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const TUNING: MotionTuning = HeroMotion.TUNING
 const STEP_SECONDS: float = 1.0 / 60.0
+const LAYERS: Array[NodePath] = [
+	^"PoseFade", ^"RunLean", HeroFeet.NODE, ^"SlopeFeet", ^"SlopeLegs", ^"SoleTilt", ^"HeadLook"
+]
 const RAMP: float = deg_to_rad(20.0)
 ## From the ball of the foot to the ground, standing: what the clip leaves on flat ground (m).
 const SOLE_GAP: float = 0.03
@@ -191,7 +194,7 @@ func test_the_layers_come_in_order_and_survive_a_new_body() -> void:
 	await wait_physics_frames(5)
 	skeleton = _model.skeleton()
 
-	var places: Array = [^"RunLean", HeroFeet.NODE, ^"SlopeFeet", ^"SlopeLegs", ^"SoleTilt", ^"HeadLook"].map(
+	var places: Array = LAYERS.map(
 		func(path: NodePath) -> int: return skeleton.get_node(path).get_index()
 	)
 	var in_order: Array = places.duplicate()

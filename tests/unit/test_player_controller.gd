@@ -77,17 +77,19 @@ func test_sprint_covers_more_ground_than_jog() -> void:
 
 func test_stride_follows_the_ground_speed() -> void:
 	var animation_player: AnimationPlayer = _player.get_node("CharacterModel/AnimationPlayer")
-	var jog_pace: float = PlayerController.ANIMATION_SPEED_BY_STANCE[PlayerController.Stance.RUN]
-	var starting_pace: float
+	var jog_pace: float = StrideTree.pace_at(
+		PlayerController.Stance.RUN, PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN]
+	)
+	var starting_steps: float
 
 	await wait_physics_frames(10)
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(3)
-	starting_pace = animation_player.speed_scale
+	starting_steps = _player.get_node("CharacterModel/StrideTree").get(StrideTree.SPACE_PARAMETER)
 	await wait_physics_frames(40)
 
 	assert_eq(String(animation_player.current_animation), "ual1/Jog_Fwd")
-	assert_lt(starting_pace, jog_pace * 0.8, "slow strides while the body is still speeding up")
+	assert_lt(starting_steps, 2.0, "short steps while the body is still speeding up")
 	assert_almost_eq(animation_player.speed_scale, jog_pace, 0.01, "full stride at full speed")
 
 	Input.action_release(&"move_forward")

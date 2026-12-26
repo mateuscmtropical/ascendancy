@@ -1,0 +1,205 @@
+class_name StrideTree
+extends AnimationTree
+## The legs on the ground by the real speed of the body and not by the key: a BlendSpace1D goes from
+## the rest to the walk, the run and the sprint, each point at the speed (m/s) its clip shows best,
+## and a TimeScale on each one gives all of them the same cycle, as long as the ground the
+## blended step covers takes. So the foot on the ground does not slide, and between two speeds there
+## is a step in between instead of a cut from one clip to the other.
+## It only shows while the AnimationPlayer has a step clip: the player keeps the clock (pace, phase,
+## hit freeze) and everything that asks for another clip (blow, roll, jump) gets the body at once,
+## PoseFade easing the change.
+
+enum Point { REST, WALK, RUN, SPRINT }
+
+const SPACE: StringName = &"stride"
+const SPACE_PARAMETER: StringName = &"parameters/stride/blend_position"
+const PARAMETER: String = "parameters/stride/%s/%s"
+const POINT_NAMES: Array[String] = ["rest", "walk", "run", "sprint"]
+const POINT_BY_STANCE: Dictionary[PlayerController.Stance, Point] = {
+	PlayerController.Stance.WALK: Point.WALK,
+	PlayerController.Stance.RUN: Point.RUN,
+	PlayerController.Stance.SPRINT: Point.SPRINT,
+}
+const STANCE_BY_POINT: Array[PlayerController.Stance] = [
+	PlayerController.Stance.IDLE,
+	PlayerController.Stance.WALK,
+	PlayerController.Stance.RUN,
+	PlayerController.Stance.SPRINT,
+]
+## The speed (m/s) where each clip shows alone: the walk at the hero's (it is a slow stroll, played
+## faster), the run and the sprint at their own, so his 5.2 m/s are a run a little shorter and not
+## one in slow motion.
+const SPEEDS: Array[float] = [0.0, 1.6, 6.2, 9.58]
+## Cycle (s) of each clip and the ground (m) its feet cover in it, the same in every grip (the run
+## alone covers 5.8; blended with the walk its feet reach a little more than the sum of the parts).
+const CYCLES: Array[float] = [0.0, 4.0 / 3.0, 14.0 / 15.0, 2.0 / 3.0]
+const GROUNDS: Array[float] = [0.0, 1.373, 6.05, 6.387]
+## Where in its cycle each clip has the left foot furthest ahead.
+const PHASES: Array[float] = [0.0, 0.053, 0.89, 0.913]
+## The slowest the steps go when the body hardly moves (seconds of a cycle).
+const LONGEST_CYCLE: float = 2.0
+
+var _model: CharacterModel
+var _player: AnimationPlayer
+var _fade: PoseFade
+var _clip: StringName
+var _clips: Array[AnimationNodeAnimation] = []
+var _speed: float = 0.0
+
+
+func _init() -> void:
+	var root: AnimationNodeBlendTree = AnimationNodeBlendTree.new()
+	var space: AnimationNodeBlendSpace1D = AnimationNodeBlendSpace1D.new()
+
+	name = &"StrideTree"
+	active = false
+	callback_mode_process = ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	space.min_space = 0.0
+	space.max_space = SPEEDS[-1]
+	space.sync_mode = AnimationNodeBlendSpace1D.SYNC_MODE_INDEPENDENT
+
+	for point in SPEEDS.size():
+		var step: AnimationNodeBlendTree = AnimationNodeBlendTree.new()
+		var clip: AnimationNodeAnimation = AnimationNodeAnimation.new()
+
+		step.add_node(&"clip", clip)
+		step.add_node(&"seek", AnimationNodeTimeSeek.new())
+		step.add_node(&"pace", AnimationNodeTimeScale.new())
+		step.connect_node(&"seek", 0, &"clip")
+		step.connect_node(&"pace", 0, &"seek")
+		step.connect_node(&"output", 0, &"pace")
+		space.add_blend_point(step, SPEEDS[point], -1, StringName(POINT_NAMES[point]))
+		_clips.append(clip)
+
+	root.add_node(SPACE, space)
+	root.connect_node(&"output", 0, SPACE)
+	tree_root = root
+
+
+## Beside the AnimationPlayer of model, after it.
+func setup(model: CharacterModel) -> void:
+	_model = model
+	_player = model.get_node(^"AnimationPlayer")
+	model.add_child(self)
+	root_node = get_path_to(_player.get_node(_player.root_node))
+	anim_player = get_path_to(_player)
+	model.body_built.connect(stop)
+
+
+## The legs show the step for speed (m/s, already smoothed) if the player is on the step of stance
+## of these hands. fade: the pose layer of the skeleton of now, fade_seconds: how long to come in.
+func follow(
+	stance: PlayerController.Stance,
+	speed: float,
+	hands: WeaponHands,
+	fade: PoseFade,
+	fade_seconds: float
+) -> void:
+	var clip: StringName = _model.current_animation()
+	var is_step: bool = POINT_BY_STANCE.has(stance) and not _model.is_held
+
+	_fade = fade
+	_speed = speed
+
+	if not is_step or clip != hands.clip_for(PlayerController.ANIMATION_BY_STANCE[stance]):
+		stop()
+
+		return
+
+	if not active or clip != _clip:
+		_start(clip, POINT_BY_STANCE[stance], hands, fade_seconds)
+
+	set(SPACE_PARAMETER, speed)
+	_pace(POINT_BY_STANCE[stance])
+
+
+func _process(delta: float) -> void:
+	if not active:
+		return
+
+	if _model.current_animation() != _clip:
+		stop()
+
+		return
+
+	# A hit freeze holds the player: the legs wait with it.
+	if _player.active:
+		advance(delta)
+
+
+## The body goes back to the player (whatever clip it has now).
+func stop() -> void:
+	if not active:
+		return
+
+	active = false
+
+	if is_instance_valid(_fade):
+		_fade.start(HeroMotion.TUNING.stride_release)
+
+
+## The pace of the clip of stance (against its own time) at which the feet do not slide with the
+## body at speed (m/s); 0 = a stance without steps.
+static func pace_at(stance: PlayerController.Stance, speed: float) -> float:
+	if not POINT_BY_STANCE.has(stance):
+		return 0.0
+
+	return CYCLES[POINT_BY_STANCE[stance]] / cycle_at(speed)
+
+
+## Seconds of a whole cycle (two steps) of the blended step at speed (m/s).
+static func cycle_at(speed: float) -> float:
+	var next: int = 1
+
+	while next < SPEEDS.size() - 1 and speed > SPEEDS[next]:
+		next += 1
+
+	var share: float = clampf(inverse_lerp(SPEEDS[next - 1], SPEEDS[next], speed), 0.0, 1.0)
+	var ground: float = lerpf(GROUNDS[next - 1], GROUNDS[next], share)
+
+	return minf(ground / maxf(speed, 0.01), LONGEST_CYCLE)
+
+
+## Where (s) the clip of stance starts so the feet go on from the step of previous; 0 from anything
+## that is not a step.
+static func carried_seconds(
+	model: CharacterModel, previous: PlayerController.Stance, stance: PlayerController.Stance
+) -> float:
+	if not POINT_BY_STANCE.has(previous) or not POINT_BY_STANCE.has(stance):
+		return 0.0
+
+	return _seconds_at(
+		POINT_BY_STANCE[stance], model.animation_phase() - PHASES[POINT_BY_STANCE[previous]]
+	)
+
+
+## Seconds into the clip of point with the stride at stride_phase (0 = left foot furthest ahead).
+static func _seconds_at(point: Point, stride_phase: float) -> float:
+	return fposmod(stride_phase + PHASES[point], 1.0) * CYCLES[point]
+
+
+func _start(clip: StringName, point: Point, hands: WeaponHands, fade_seconds: float) -> void:
+	var stride_phase: float = _model.animation_phase() - PHASES[point]
+
+	_clip = clip
+	_fade.start(fade_seconds)
+
+	for index in POINT_NAMES.size():
+		_clips[index].animation = hands.clip_for(
+			PlayerController.ANIMATION_BY_STANCE[STANCE_BY_POINT[index]]
+		)
+
+		if index != Point.REST:
+			set(
+				PARAMETER % [POINT_NAMES[index], "seek/seek_request"],
+				_seconds_at(index as Point, stride_phase)
+			)
+
+	active = true
+
+
+func _pace(point: Point) -> void:
+	var cycles_a_second: float = _player.speed_scale / CYCLES[point]
+
+	for index in range(1, POINT_NAMES.size()):
+		set(PARAMETER % [POINT_NAMES[index], "pace/scale"], cycles_a_second * CYCLES[index])

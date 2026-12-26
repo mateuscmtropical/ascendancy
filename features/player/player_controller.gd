@@ -31,15 +31,14 @@ const ANIMATION_BY_STANCE: Dictionary[Stance, StringName] = {
 ## Ritmo do ciclo na velocidade cheia da postura, para o pé de apoio não escorregar: velocidade
 ## do corpo dividida pela do pé no clipe (medida: 1,03 m/s no passo, 6,20 na corrida ual1/Jog_Fwd,
 ## 9,58 no sprint). A corrida é a da mesma família do sprint (o dono: a antiga abria os braços e
-## balançava o tronco). O corpo fica nos 5,2 m/s de sempre (a 6 m/s as lutas mudavam) e o clipe
-## toca a 0,92: o pé escorrega ~10% em troca de não ficar com cara de câmera lenta.
+## balançava o tronco). O corpo fica nos 5,2 m/s de sempre (a 6 m/s as lutas mudavam). No jogo o
+## ritmo e a mistura dos passos são de StrideTree, pela velocidade real; estes ficam para os filmes.
 const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.WALK: 1.55,
 	Stance.RUN: 0.92,
 	Stance.SPRINT: 0.86,
 }
 ## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
-const JUMP_BLEND_SECONDS: float = 0.12
 const JUMP_LAND_ANIMATION: StringName = &"ual1/Jump_Land"
 const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.GUARD: FaceAnimator.Mood.FOCUSED,
@@ -52,11 +51,8 @@ const IDLE_SETTLE_SECONDS: float = 0.83
 const AIR_ACCELERATION: float = 6.0
 const FLY_ACCELERATION: float = 40.0
 const FLY_BOOST: float = 2.5
-const TURN_SPEED: float = 12.0
 ## Pulo curto e firme: ~1,1 m de altura, ~0,6 s no ar; cai mais rápido do que sobe.
 const JUMP_VELOCITY: float = 7.0
-const RISE_GRAVITY: float = 22.0
-const FALL_GRAVITY: float = 30.0
 const DOUBLE_TAP_SECONDS: float = 0.3
 ## Câmera mais perto que isso do pivô esconde o corpo.
 const HIDE_MODEL_DISTANCE: float = 0.7
@@ -89,6 +85,7 @@ var _travel: BlowTravel = BlowTravel.new()
 var _soft_aim: SoftAim = SoftAim.new()
 var _feet: HeroFeet = HeroFeet.new()
 var _motion: HeroMotion = HeroMotion.new()
+var _tuning: MotionTuning = HeroMotion.TUNING
 ## Rumo do escudo erguido parado (_guard_facing); zero andando ou sem escudo.
 var _guard_turn: Vector3 = Vector3.ZERO
 
@@ -261,7 +258,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var ground_speed: float = SPEED_BY_STANCE[travel_stance] * _hands.ground_speed_scale()
 	var speed: float = (ground_speed if is_grounded else _takeoff_speed) * move_speed_scale
 	var target_velocity: Vector3 = move_direction.normalized() * speed
-	var gravity: float = RISE_GRAVITY if velocity.y > 0.0 else FALL_GRAVITY
+	var gravity: float = _tuning.rise_gravity if velocity.y > 0.0 else _tuning.fall_gravity
 	var start_velocity: Vector3 = velocity
 	var ground_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 
@@ -290,8 +287,9 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if is_grounded:
 		_takeoff_speed = maxf(SPEED_BY_STANCE[travel_stance], SPEED_BY_STANCE[Stance.RUN])
 
-	if is_grounded and is_input_enabled and _combat.dodge.take_jump():
+	if _can_leave_ground() and is_input_enabled and _combat.dodge.take_jump():
 		velocity.y = JUMP_VELOCITY
+		_seconds_off_floor = INF
 		stance = Stance.AIRBORNE
 		_sway.push_off()
 
@@ -324,7 +322,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
 	)
-	_motion.follow(self, _model, _sway, SPEED_BY_STANCE[travel_stance], delta)
+	_motion.follow(self, _model, _sway, SPEED_BY_STANCE[travel_stance], stance, delta)
 
 
 ## Passa às magias o ponto do meio da tela e devolve o rumo deitado até ele, para o corpo virar;
@@ -475,6 +473,11 @@ func _choose_ground_stance(travel_stance: Stance) -> Stance:
 	return travel_stance
 
 
+## On the ground, or just walked off an edge (not after a jump).
+func _can_leave_ground() -> bool:
+	return is_on_floor() or (velocity.y <= 0.0 and _seconds_off_floor <= _tuning.coyote_seconds)
+
+
 func _apply_stance(stance: Stance) -> void:
 	var was_airborne: bool = _stance == Stance.AIRBORNE
 	var was_guard_up: bool = _stance == Stance.GUARD or _stance == Stance.ATTACK
@@ -497,12 +500,12 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	if stance == Stance.AIRBORNE and velocity.y > 0.0:
-		_model.play_animation(_hands.clip_for(ANIMATION_BY_STANCE[stance]), 1.0, JUMP_BLEND_SECONDS)
+		_model.play_animation(_hands.clip_for(ANIMATION_BY_STANCE[stance]), 1.0, _tuning.jump_blend)
 
 		return
 
 	if was_airborne and stance == Stance.IDLE:
-		_hands.land_on(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance])
+		_hands.land_on(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance], _tuning.landing_blend)
 
 		return
 
@@ -512,7 +515,10 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	_model.play_animation(
-		_hands.animation_for(ANIMATION_BY_STANCE[stance]), 1.0, _model.stance_blend
+		_hands.animation_for(ANIMATION_BY_STANCE[stance]),
+		1.0,
+		_tuning.fall_blend if stance == Stance.AIRBORNE else _model.stance_blend,
+		StrideTree.carried_seconds(_model, previous_stance, stance)
 	)
 
 
@@ -546,11 +552,12 @@ func _guard_facing() -> Vector3:
 	return _guard_turn
 
 
-func _turn_model_toward(direction: Vector3, delta: float, turn_speed: float = TURN_SPEED) -> void:
+func _turn_model_toward(direction: Vector3, delta: float) -> void:
+	var share: float = 1.0 - exp(-_tuning.turn_rate * delta)
 	var target_yaw: float
 
 	if direction.length_squared() < 0.01:
 		return
 
 	target_yaw = atan2(direction.x, direction.z)
-	_model.global_rotation.y = lerp_angle(_model.global_rotation.y, target_yaw, turn_speed * delta)
+	_model.global_rotation.y = lerp_angle(_model.global_rotation.y, target_yaw, share)
