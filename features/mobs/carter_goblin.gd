@@ -19,6 +19,7 @@ var _ram_wait: float = 0.0
 
 
 func _init() -> void:
+	super()
 	species = Creature.Species.GOBLIN
 	size = SIZE
 

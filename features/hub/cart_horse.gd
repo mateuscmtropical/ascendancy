@@ -18,8 +18,7 @@ var _bolt_seconds: float = 0.0
 
 ## model: the horse wearing the harness.
 func _init(model: String = "", hitched_at: Vector3 = Vector3.ZERO) -> void:
-	_body.free()
-	_body = HarnessedBody.new()
+	super(HarnessedBody.new())
 	species = Species.HORSE
 	hitch = hitched_at
 	position = hitched_at
