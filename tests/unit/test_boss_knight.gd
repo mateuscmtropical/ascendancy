@@ -106,7 +106,7 @@ func test_wound_up_he_stands_on_both_feet_apart() -> void:
 func test_he_starts_with_two_daggers_and_the_sword_on_his_back() -> void:
 	assert_eq(_model.arms().in_hand, KnightArms.DAGGERS)
 	assert_eq(_model.arms().tips().size(), 2)
-	assert_eq(_player.get_animation(&"Idle"), KnightModel.MOVES.get_animation(&"Dagger_Idle"))
+	assert_eq(_player.get_animation(&"Idle"), KnightModel.STRIDE.get_animation(&"Dagger_Idle"))
 
 
 func test_he_puts_the_daggers_away_and_draws_the_sword() -> void:
@@ -125,7 +125,7 @@ func test_he_puts_the_daggers_away_and_draws_the_sword() -> void:
 	assert_eq(_model.arms().in_hand, KnightArms.SWORD)
 	assert_eq(_model.arms().tips().size(), 1)
 	assert_eq(_player.current_animation, String(KnightModel.DRAW_CLIP), "the gesture goes on")
-	assert_eq(_player.get_animation(&"Idle"), KnightModel.MELEE.get_animation(&"Guard_Heavy_2H"))
+	assert_eq(_player.get_animation(&"Idle"), KnightModel.STRIDE.get_animation(&"Sword_Idle"))
 
 
 func test_every_chain_starts_in_the_pose_the_blow_before_stopped_in() -> void:

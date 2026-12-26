@@ -129,3 +129,37 @@ func test_a_hit_keeps_the_face_rigid_and_the_shield_clear(
 	assert_gt(lowest, 0.0)
 	_body._flinch_tween.custom_step(CreatureFlinch.BACK_SECONDS + 0.01)
 	assert_true(_model.transform.is_equal_approx(rest))
+
+
+## A testa, as bochechas e as orelhas ficam à frente do plano da nuca. Mesmo
+## sem triângulos presos ao escudo, o braço ainda puxava a bochecha esquerda.
+func test_the_face_moves_as_one_with_the_skull() -> void:
+	var skin: MeshInstance3D = _model.find_children("Goblin", "MeshInstance3D", true, false)[0]
+	var arrays: Array = skin.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var checked: int = 0
+	var least: float = 1.0
+
+	@warning_ignore("integer_division")
+	var slots: int = bones.size() / points.size()
+
+	for vertex in points.size():
+		var point: Vector3 = points[vertex]
+		var head: float = 0.0
+
+		if point.y < 0.9 or point.y + 0.6 * point.z < 1.07:
+			continue
+
+		for slot in slots:
+			var index: int = vertex * slots + slot
+
+			if skin.skin.get_bind_name(bones[index]) == &"head":
+				head += weights[index]
+
+		least = minf(least, head)
+		checked += 1
+
+	assert_gt(checked, 500)
+	assert_gt(least, 0.999, "menor influência da cabeça no rosto")

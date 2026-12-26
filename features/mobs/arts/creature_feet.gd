@@ -26,6 +26,7 @@ const LET_GO_SECONDS: float = 0.24
 const BREATH_KEPT: float = 0.06
 const EFFORT: float = 0.55
 
+var _is_knight: bool = false
 var _creature: Creature
 var _feet: Footwork
 var _last_position: Vector3
@@ -54,6 +55,12 @@ func _init(creature: Creature) -> void:
 
 	_stride = StrideTurn.new()
 	_stride.name = "StrideTurn"
+	_is_knight = creature._body._model is KnightModel
+
+	# O chefe rodeia a presa sem virar o corpo como o herói (StrideTurn.facing).
+	if _is_knight:
+		_stride.hip_limit = StrideTurn.BACKWARD_ANGLE
+
 	skeletons[0].add_child(_stride)
 	skeletons[0].move_child(_stride, 0)
 
@@ -117,7 +124,8 @@ func follow(delta: float, to_strike: float) -> void:
 			_breath.keep(BREATH_KEPT, 1.0)
 
 	if to_strike < ARRIVAL_SECONDS and not _is_arriving:
-		_feet.arrive(to_strike)
+		# Na troca de apoio do cavaleiro, um pé segura o peso até o outro chegar.
+		_feet.arrive(to_strike, _is_knight)
 
 	_is_arriving = to_strike < ARRIVAL_SECONDS
 
@@ -143,7 +151,7 @@ func walk(delta: float, ground_speed: float) -> float:
 	if ground_speed < MIN_SPEED and is_free and _breath != null:
 		_breath.keep(BREATH_KEPT, 0.0)
 
-	_stride.travel(way if absf(way) > AHEAD else 0.0)
+	_stride.travel(way if _is_knight or absf(way) > AHEAD else 0.0)
 
 	return -1.0 if _stride.is_backward else 1.0
 
