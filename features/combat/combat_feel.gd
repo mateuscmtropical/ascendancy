@@ -1,12 +1,5 @@
 class_name CombatFeel
 extends RefCounted
-## The numbers of how the fight feels in the hand, all in one place to be tuned: what a blow that
-## lands gives back (stop of the world, camera, sparks, sound), by how much the blow meant. In
-## Genshin Impact the stop grows from 30 ms on a sword cut to 150 ms on the last blow of a charged
-## greatsword; with the same stop on every blow (0.07 s until 23/12) the last cut of a combo weighed
-## as much as the first. Drawing, sound and time only: damage and the clock of the blows stay where
-## they were. The numbers are Claude's, the owner chose none.
-
 ## What a blow meant: a fist, a foot or a quick stab, a cut of the combo, the last cut of it (or the
 ## answer to a timely defence), a held (or falling) blow, a death.
 enum Weight { LIGHT, SLASH, FINISHER, HEAVY, KILL }
@@ -25,17 +18,6 @@ const PUNCHED: Array[UnarmedFighter.Attack] = [
 ]
 
 const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
-const STOP_BY_WEIGHT: Dictionary[Weight, float] = {
-	Weight.LIGHT: 0.055,
-	Weight.SLASH: 0.055,
-	Weight.FINISHER: 0.09,
-	Weight.HEAVY: 0.13,
-	Weight.KILL: 0.15,
-}
-## Two hands on the hilt or a heavy weapon hold the world this much longer.
-const HEAVY_WEAPON_STOP: float = 0.03
-## The blow arrives, then time stops: it sells the hit.
-const STOP_DELAY_SECONDS: float = 0.03
 ## The size of the burst (HitSparks) against that of a light cut.
 const BURST_BY_WEIGHT: Dictionary[Weight, float] = {
 	Weight.LIGHT: 1.0,
@@ -54,14 +36,14 @@ const VOLUME_BY_WEIGHT: Dictionary[Weight, float] = {
 
 
 ## What the blow `fighter` is striking means; is_kill: it took the last of a life.
-static func weight_of(fighter: UnarmedFighter, is_kill: bool) -> Weight:
+static func weight_of(fighter: UnarmedFighter, is_kill: bool, is_critical: bool = false) -> Weight:
 	var move: FighterMoves.Move = fighter.current_move()
 	var chain: Array = fighter._chain_of(fighter.current_attack())
 
 	if is_kill:
 		return Weight.KILL
 
-	if FighterMoves.HEAVY_MOVES.has(move) or move == FighterMoves.Move.SLASH_PLUNGE:
+	if is_critical or FighterMoves.HEAVY_MOVES.has(move) or move == FighterMoves.Move.SLASH_PLUNGE:
 		return Weight.HEAVY
 
 	if fighter.is_countering or (chain.size() > 1 and chain.back() == move):
@@ -82,9 +64,3 @@ static func throw_of(weight: Weight) -> float:
 		return TUNING.throw_light
 
 	return TUNING.throw_slash * (TUNING.throw_heavy_scale if weight >= Weight.FINISHER else 1.0)
-
-
-static func stop_seconds(fighter: UnarmedFighter, weight: Weight) -> float:
-	var is_heavy_weapon: bool = fighter.is_two_handed or fighter.wields_heavy_weapon()
-
-	return STOP_BY_WEIGHT[weight] + (HEAVY_WEAPON_STOP if is_heavy_weapon else 0.0)

@@ -48,7 +48,7 @@ func test_a_roll_with_no_blow_under_way_starts_at_once() -> void:
 	assert_true(_dodge.is_rolling())
 
 
-func test_a_blow_asked_in_the_middle_of_a_roll_comes_out_when_it_ends() -> void:
+func test_an_early_press_expires_before_the_roll_ends() -> void:
 	_dodge.start(Vector3.RIGHT)
 	_fighter.request_attack(SLASH)
 
@@ -57,8 +57,7 @@ func test_a_blow_asked_in_the_middle_of_a_roll_comes_out_when_it_ends() -> void:
 	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.2)
 
 	assert_false(_dodge.is_rolling())
-	assert_true(_fighter.is_attacking(), "the blow was kept")
-	assert_true(_fighter.current_move() in MovesetBlows.ROLL.values(), "and it is the roll's own")
+	assert_false(_fighter.is_attacking())
 
 
 func test_a_blow_asked_in_a_roll_that_ends_in_the_air_is_dropped() -> void:
@@ -84,7 +83,7 @@ func test_a_cancel_in_a_roll_drops_the_blow_that_waited() -> void:
 
 func test_a_roll_in_the_first_instants_of_a_blow_cancels_it() -> void:
 	_fighter.request_attack(SLASH)
-	_fighter.advance(PlayerDodge.ROLL_OUT_SECONDS * 0.5)
+	_fighter.advance(_fighter.windows.heavy_recovery_seconds * 0.5)
 	_dodge.start(Vector3.RIGHT)
 
 	assert_true(_dodge.is_rolling())
@@ -107,7 +106,7 @@ func test_a_roll_after_the_strike_cancels_the_recovery() -> void:
 
 func test_a_roll_asked_in_the_middle_of_a_blow_waits_for_the_strike() -> void:
 	_fighter.request_attack(SLASH)
-	_fighter.advance(0.15)
+	_fighter.advance(0.22)
 	_dodge.start(Vector3.RIGHT)
 
 	assert_false(_dodge.is_rolling(), "the blow holds the body")
@@ -116,12 +115,13 @@ func test_a_roll_asked_in_the_middle_of_a_blow_waits_for_the_strike() -> void:
 		_vitals.value(Vitals.Pool.STAMINA), 100.0 - _slash_cost(), 0.01, "not paid yet"
 	)
 
-	_run(_unlock_seconds() - 0.15 - 2.0 * STEP)
+	_run(2.0 * STEP)
 
-	assert_eq(_strikes, [DIAGONAL], "the blow landed")
+	assert_eq(_strikes, [], "before contact")
 	assert_false(_dodge.is_rolling(), "still inside the commitment")
 
-	_run(4.0 * STEP)
+	_run(3.0 * STEP)
+	assert_eq(_strikes, [DIAGONAL], "the blow landed")
 
 	assert_true(_dodge.is_rolling(), "the roll asked earlier comes out by itself")
 	assert_false(_fighter.is_attacking())
@@ -135,7 +135,7 @@ func test_a_roll_asked_in_the_middle_of_a_blow_waits_for_the_strike() -> void:
 
 func test_the_waiting_roll_comes_out_only_once() -> void:
 	_fighter.request_attack(SLASH)
-	_fighter.advance(0.15)
+	_fighter.advance(0.22)
 	_dodge.start(Vector3.RIGHT)
 	_run(_unlock_seconds() + PlayerDodge.ROLL_SECONDS + 0.5)
 
@@ -145,15 +145,17 @@ func test_the_waiting_roll_comes_out_only_once() -> void:
 func test_every_blow_has_its_commitment_inside_the_clip() -> void:
 	for move: UnarmedFighter.Move in UnarmedFighter.STRIKE_SECONDS_BY_MOVE:
 		var unlock: float = (
-			UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] + PlayerDodge.ROLL_OUT_SECONDS
+			UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] + _fighter.windows.heavy_recovery_seconds
 		)
 
-		assert_gt(UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move], PlayerDodge.ROLL_OUT_SECONDS)
+		assert_gt(
+			UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move], _fighter.windows.heavy_recovery_seconds
+		)
 		assert_lt(unlock, UnarmedFighter.LENGTH_SECONDS_BY_MOVE[move], "freed before the clip ends")
 
 
 func _unlock_seconds() -> float:
-	return UnarmedFighter.STRIKE_SECONDS_BY_MOVE[DIAGONAL] + PlayerDodge.ROLL_OUT_SECONDS
+	return UnarmedFighter.STRIKE_SECONDS_BY_MOVE[DIAGONAL] + _fighter.windows.heavy_recovery_seconds
 
 
 func _slash_cost() -> float:
@@ -164,3 +166,31 @@ func _run(seconds: float) -> void:
 	for step in ceili(seconds / STEP):
 		_fighter.advance(STEP)
 		_dodge._physics_process(STEP)
+
+
+func test_dash_waits_during_hitstop_but_does_not_spend_twice() -> void:
+	_fighter.request_attack(SLASH)
+	_fighter.advance(0.28)
+	HitFreeze.hold(_player, _player._model._animation_player, 65)
+	_dodge.start(Vector3.RIGHT)
+	_dodge._physics_process(0.05)
+	assert_false(_dodge.is_rolling())
+	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+	timer.timeout.emit()
+	_dodge._physics_process(0.02)
+	assert_true(_dodge.is_rolling())
+	assert_false(_fighter.is_attacking())
+	assert_almost_eq(
+		_vitals.value(Vitals.Pool.STAMINA), 100.0 - _slash_cost() - PlayerDodge.STAMINA_COST, 0.01
+	)
+
+
+func test_jump_expires_even_while_the_pose_is_held() -> void:
+	HitFreeze.hold(_player, _player._model._animation_player, 140)
+	_dodge._jump_left = _fighter.windows.buffer_seconds()
+	_dodge._physics_process(0.119)
+	assert_false(_dodge.take_jump())
+	_dodge._physics_process(0.002)
+	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+	timer.timeout.emit()
+	assert_false(_dodge.take_jump())

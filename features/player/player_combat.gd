@@ -77,7 +77,6 @@ const COINS_LEFT_LINE: String = "Your %d coins lie where you fell"
 ## Getting up in town, from lying on the back to the rest pose.
 const RISE_ANIMATION: StringName = &"ual2/LayToIdle"
 const HIT_FLINCH_DAMAGE: float = 8.0
-const HIT_BLEND_SECONDS: float = 0.06
 ## A blow held on the raised shield, only from the waist up (the one that passes is of the
 ## PlayerStagger): ShieldPoses.HIT_BY_TWO_HAND from its guard (frame 2) through the arm driven
 ## back (frame 4) to the guard settled (frame 9), at 30 frames a second.
@@ -184,9 +183,7 @@ func _physics_process(delta: float) -> void:
 		camera.hunter_focus = nearest_hunter_position()
 
 	_keep_in_world()
-	_remember_town(
-		_is_in_safe_town(Vector2(player.global_position.x, player.global_position.z))
-	)
+	_remember_town(_is_in_safe_town(Vector2(player.global_position.x, player.global_position.z)))
 
 	if player.is_on_floor() and is_sprinting and player.is_input_enabled:
 		vitals.spend(Vitals.Pool.STAMINA, SPRINT_STAMINA_PER_SECOND * delta)
@@ -378,6 +375,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	if timely.faces(-impact.direction) and timely.deflects(author, impact):
+		fighter.freeze.incoming(player, context, HitFreeze.Tier.BLOCK)
 		feel_fight(author)
 
 		return
@@ -388,6 +386,17 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	damage = vitals.after_defense(through_shield)
 	_last_striker = author
 	feel_fight(_last_striker if _last_striker != null else self)
+	var tier: HitFreeze.Tier = HitFreeze.Tier.SWORD
+	if is_held:
+		tier = HitFreeze.Tier.BLOCK
+	elif (
+		impact.is_critical
+		or damage >= vitals.maximum(Vitals.Pool.HEALTH) * PlayerStagger.HEAVY_HEALTH_SHARE
+	):
+		tier = HitFreeze.Tier.HEAVY
+	elif damage < HIT_FLINCH_DAMAGE:
+		tier = HitFreeze.Tier.LIGHT
+	fighter.freeze.incoming(player, context, tier)
 	vitals.take_damage(damage)
 	hurt.emit(damage, impact.origin)
 
@@ -555,8 +564,10 @@ func _flinch() -> void:
 	var is_two_handed: bool = hands != null and hands.hold() == WeaponPoses.Hold.SHIELD_TWO_HAND
 
 	model.play_upper_body(
-		ShieldPoses.HIT_BY_TWO_HAND[is_two_handed], 1.0, HIT_BLEND_SECONDS, GUARD_HIT_FROM_SECONDS
+		ShieldPoses.HIT_BY_TWO_HAND[is_two_handed], 1.0, model.hit_blend, GUARD_HIT_FROM_SECONDS
 	)
+	if HitFreeze.is_held(player):
+		await (player.get_meta(HitFreeze.HOLD) as SceneTreeTimer).timeout
 	await get_tree().create_timer(GUARD_HIT_SECONDS).timeout
 
 	if not fighter.is_attacking():

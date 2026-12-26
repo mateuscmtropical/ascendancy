@@ -129,12 +129,13 @@ func _ready() -> void:
 	_boss_body().rest(WAITING_CLIP)
 
 
-## Os golpes dele são os do BossCatalog.
 func _arts() -> Dictionary:
 	return {}
 
 
 func _physics_process(delta: float) -> void:
+	if HitFreeze.is_held(self):
+		return
 	var act: Callable = _act_by_state[_state]
 	var walk: float = _info["speed"].x
 

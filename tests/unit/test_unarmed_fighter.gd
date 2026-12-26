@@ -73,9 +73,11 @@ func test_punches_asked_early_chain_through_the_combo() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
 
 	for blow in 3:
-		_advance(0.1)
+		var move: FighterMoves.Move = _fighter.current_move()
+		var wait: float = ComboRhythm.link_seconds(move) / _fighter.animation_speed_of(move)
+		_advance(wait - 0.07)
 		_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
-		_advance(0.5)
+		_advance(0.08)
 
 	assert_eq(
 		_started_moves,
@@ -90,12 +92,12 @@ func test_punches_asked_early_chain_through_the_combo() -> void:
 
 func test_chained_blow_waits_for_the_strike_of_the_current_one() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.KICK)
+	_advance(ComboRhythm.link_seconds(UnarmedFighter.Move.FRONT_KICK) - 0.08)
 	_fighter.request_attack(UnarmedFighter.Attack.KICK)
-	_advance(UnarmedFighter.STRIKE_SECONDS_BY_MOVE[UnarmedFighter.Move.FRONT_KICK] - 0.05)
 
 	assert_eq(_started_moves.size(), 1, "second kick still waiting")
 
-	_advance(0.4)
+	_advance(0.1)
 
 	assert_eq(_struck_moves, [UnarmedFighter.Move.FRONT_KICK], "first kick landed before the cut")
 	assert_eq(_started_moves.back(), UnarmedFighter.Move.ROUNDHOUSE_KICK)
@@ -119,9 +121,10 @@ func test_three_quick_taps_are_the_first_three_cuts_of_the_combo() -> void:
 	assert_eq(_struck_moves, _started_moves, "each one landed before the next")
 
 
-func test_mashing_never_queues_more_than_two_and_the_last_press_wins() -> void:
+func test_only_the_last_press_in_the_window_wins() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
 
+	_advance(0.2)
 	for press in 5:
 		_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
 
@@ -132,8 +135,7 @@ func test_mashing_never_queues_more_than_two_and_the_last_press_wins() -> void:
 		_started_moves,
 		[
 			UnarmedFighter.Move.JAB,
-			UnarmedFighter.Move.CROSS,
-			UnarmedFighter.Move.SIDE_KICK,
+			UnarmedFighter.Move.ROUNDHOUSE_KICK,
 		]
 	)
 	assert_false(_fighter.is_attacking())
@@ -151,7 +153,7 @@ func test_a_cut_short_blow_drops_the_attacks_that_waited() -> void:
 
 func test_combo_restarts_after_a_pause() -> void:
 	_fighter.request_attack(UnarmedFighter.Attack.PUNCH)
-	_advance(0.1)
+	_advance(0.2)
 	_fighter.request_attack(UnarmedFighter.Attack.KICK)
 	_advance(2.0)
 	_fighter.request_attack(UnarmedFighter.Attack.KICK)
@@ -367,3 +369,12 @@ func _press(action: StringName) -> void:
 	event.action = action
 	event.pressed = true
 	Input.parse_input_event(event)
+
+
+func test_a_follow_up_older_than_120_ms_expires() -> void:
+	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	_fighter.advance(0.18)
+	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	_fighter.advance(0.131)
+	assert_true(_fighter.windows.can_cancel_into_combo(_fighter))
+	assert_eq(_started_moves, [FighterMoves.Move.SLASH_DIAGONAL])

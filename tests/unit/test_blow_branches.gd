@@ -70,6 +70,7 @@ func test_a_roll_in_the_middle_keeps_the_combo() -> void:
 	_advance(1.0)
 	_fighter.is_rolling = false
 	_fighter.request_attack(SLASH)
+	_advance(0.25)
 	_fighter.request_attack(SLASH)
 	_advance(0.9)
 
@@ -104,6 +105,7 @@ func test_with_a_direction_held_the_legs_are_free_when_the_next_blow_could_start
 
 func test_a_cut_already_asked_comes_sooner_and_lighter() -> void:
 	_fighter.request_attack(SLASH)
+	_advance(0.25)
 	_fighter.request_attack(SLASH)
 
 	assert_eq(_fighter.linked_force, 1.0)

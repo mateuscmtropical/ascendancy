@@ -174,6 +174,9 @@ func seed_random(value: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if HitFreeze.is_held(self):
+		return
+
 	var act: Callable
 	var stood: Vector3
 	var yaw: float
