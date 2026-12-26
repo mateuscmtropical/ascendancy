@@ -84,7 +84,7 @@ func test_a_marked_body_shows_the_mark_and_lets_go_of_it() -> void:
 	body.show_hit(false, mark)
 
 	assert_true(body._is_mark_shown, "the streak is on the body")
-	assert_eq(body._flash_seconds, 0.0, "and no white flash")
+	assert_false(body._is_flash_shown, "and no white flash")
 
 	await wait_seconds(BlowMark.SECONDS + 0.15)
 

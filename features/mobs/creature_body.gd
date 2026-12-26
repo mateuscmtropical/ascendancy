@@ -45,7 +45,7 @@ static var _scenes_in_use: Dictionary[String, PackedScene] = {}
 ## Another model for this one body (the cart horse wears its harness); empty, the species' own.
 var model_path: String = ""
 var _color: Color
-var _flash_seconds: float = 0.0
+var _flash_tween: Tween
 var _bar_seconds: float = 0.0
 var _windup_seconds: float = 0.0
 var _seconds: float = 0.0
@@ -166,7 +166,8 @@ func is_bar_shown() -> bool:
 ## Apanhou: o branco, já neste quadro, e o clipe Hit; segurado no broquel (is_blocked), o Block, sem
 ## branco. Com mark (golpe de corpo do jogador), a marca vermelha aparece quando o branco sai.
 func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
-	_flash_seconds = 0.0 if is_blocked else TUNING.flash_seconds
+	var flash_seconds: float = TUNING.flash_seconds if mark == null else BlowMark.flash_seconds()
+
 	_bar_seconds = BAR_SECONDS
 
 	if not _bar.visible:
@@ -174,10 +175,10 @@ func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 		_hold_over_head()
 
 	if mark != null and not is_blocked:
-		_flash_seconds = BlowMark.flash_seconds()
 		_blow_mark.show_on(self, mark, _lay_over)
 
-	_show_flash(_flash_seconds > 0.0)
+	flash_seconds = 0.0 if is_blocked else flash_seconds
+	_flash_tween = CreatureFlinch.whiten(self, _flash_tween, flash_seconds, _show_flash)
 
 	if _windup_seconds <= 0.0 and CreatureFlinch.react(_animation_player, is_blocked):
 		_is_busy = true
@@ -233,11 +234,9 @@ func shoot() -> void:
 func follow(
 	delta: float, health_share: float, ground_speed: float, walk_speed: float, is_wary: bool = false
 ) -> void:
-	var is_flashing: bool = _flash_seconds > 0.0
 	var is_shaking: bool = _windup_seconds > 0.0
 
 	_seconds += delta
-	_flash_seconds = maxf(_flash_seconds - delta, 0.0)
 	_bar_seconds = maxf(_bar_seconds - delta, 0.0)
 	_windup_seconds = maxf(_windup_seconds - delta, 0.0)
 	_notice_seconds = maxf(_notice_seconds - delta, 0.0)
@@ -247,7 +246,6 @@ func follow(
 
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
-	_show_flash(is_flashing)
 	_stride_way = _feet.walk(delta, ground_speed) if _feet != null else 1.0
 	_pace(ground_speed, walk_speed, is_wary)
 	_hold_over_head()

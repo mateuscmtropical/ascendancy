@@ -105,6 +105,25 @@ static func pose_at(
 	model.transform = Transform3D(tilt * flat, Vector3.ZERO) * rest
 
 
+## White for `seconds` from now (show turns it on and off), by its own clock, in real seconds: the
+## body may be held still on the blow meanwhile. `running` is the white of the blow before.
+static func whiten(body: Node, running: Tween, seconds: float, show: Callable) -> Tween:
+	var tween: Tween
+
+	if running != null:
+		running.kill()
+
+	show.call(seconds > 0.0)
+
+	if seconds <= 0.0:
+		return null
+
+	tween = body.create_tween().set_ignore_time_scale(true)
+	tween.tween_callback(show.bind(false)).set_delay(seconds)
+
+	return tween
+
+
 ## Plays the clip of the blow taken (or held on the shield), blended from the pose it found; false
 ## if the body has none. The push and the stun of one blow ask for it twice: it starts once.
 static func react(player: AnimationPlayer, is_blocked: bool = false) -> bool:

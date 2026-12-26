@@ -3,7 +3,9 @@ extends GutTest
 ## the frame of the blow; the clip comes in blended and starts again on the next blow.
 
 const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
-const FRAME: float = 1.0 / 60.0
+## A frame of a busy machine.
+const LONG_FRAME: float = 0.1
+const STEP: float = 0.005
 
 
 func after_each() -> void:
@@ -45,11 +47,13 @@ func test_the_white_lasts_what_the_owner_asked() -> void:
 	add_child_autofree(body)
 	body.show_hit()
 
-	while body._flash_seconds > 0.0 and shown < 1.0:
-		body.follow(0.001, 1.0, 0.0, 0.0)
-		shown += 0.001
+	# Nobody calls follow(): the white ends by itself even on a body held still by the blow.
+	while body._is_flash_shown and shown < 1.0:
+		await get_tree().process_frame
+		shown += get_process_delta_time()
 
-	assert_between(shown, 0.05, 0.081)
+	assert_between(TUNING.flash_seconds, 0.05, 0.08)
+	assert_between(shown, 0.05, TUNING.flash_seconds + LONG_FRAME)
 
 
 func test_the_flinch_blends_in_and_starts_again_on_the_next_blow() -> void:
@@ -72,8 +76,8 @@ func test_the_flinch_blends_in_and_starts_again_on_the_next_blow() -> void:
 
 
 func test_a_slime_is_squashed_more_than_a_boar_and_comes_back() -> void:
-	var slime: float = await _flattest(Creature.Species.SLIME)
-	var boar: float = await _flattest(Creature.Species.BOAR)
+	var slime: float = _flattest(Creature.Species.SLIME)
+	var boar: float = _flattest(Creature.Species.BOAR)
 
 	assert_lt(slime, 0.75, "visibly squashed")
 	assert_gt(boar, slime)
@@ -95,9 +99,11 @@ func _flattest(species: Creature.Species) -> float:
 	rest = model.transform.basis.y.length()
 	body.slid(Vector3.BACK * TUNING.push_least)
 
+	body._flinch_tween.pause()
+
 	while seconds < 1.2:
-		await get_tree().process_frame
-		seconds += get_process_delta_time()
+		body._flinch_tween.custom_step(STEP)
+		seconds += STEP
 		least = minf(least, model.transform.basis.y.length() / rest)
 
 	assert_almost_eq(model.transform.basis.y.length() / rest, 1.0, 0.01, "back as it was")
