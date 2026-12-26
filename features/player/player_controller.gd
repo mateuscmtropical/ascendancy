@@ -94,6 +94,7 @@ var _rider: MountRider
 var _hands: WeaponHands = WeaponHands.new()
 var _travel: BlowTravel = BlowTravel.new()
 var _feet: HeroFeet = HeroFeet.new()
+var _floor_body: Node3D = null
 ## Rumo do escudo erguido parado (_guard_facing); zero andando ou sem escudo.
 var _guard_turn: Vector3 = Vector3.ZERO
 
@@ -103,6 +104,7 @@ var _guard_turn: Vector3 = Vector3.ZERO
 @onready var _avoidance_obstacle: NavigationObstacle3D = $AvoidanceObstacle
 @onready var _mount_collision: CollisionShape3D = $MountCollision
 @onready var _footsteps: FootstepPlayer = $Footsteps
+@onready var _ground_probe: RayCast3D = $Footsteps/GroundProbe
 @onready var _swings: AudioStreamPlayer3D = $Swings
 @onready var _caster: SpellCaster = $SpellCaster
 @onready var _combat: PlayerCombat = $PlayerCombat
@@ -189,6 +191,7 @@ func set_appearance(body_scene: PackedScene, hair_color: Color) -> void:
 ## Sobe na mula: daí em diante quem anda é o MountRider.
 func ride(mount: MulaSemCabeca) -> void:
 	set_flying(false)
+	_floor_body = null
 	_stand_straight()
 	_footsteps.follows_stride = false
 	_mount_collision.disabled = false
@@ -224,6 +227,8 @@ func set_flying(should_fly: bool) -> void:
 	collision_mask = 0 if should_fly else _ground_collision_mask
 	_camera_yaw.set_collides(not should_fly)
 	velocity = Vector3.ZERO
+	if should_fly:
+		_floor_body = null
 	_stand_straight()
 
 
@@ -299,18 +304,47 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		_play_blow_on_body(true)
 
 	_seconds_off_floor = 0.0 if is_on_floor() else _seconds_off_floor + delta
+	_update_floor_body()
 	# NPCs desviam do jogador prevendo para onde ele vai.
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
 	_turn_model_toward(facing if facing.length_squared() > 0.01 else lock_facing, delta)
 	_apply_stance(stance)
 	if _fighter.is_plunging():
 		PlungeLegs.hold(self, _model, _fighter)
-	_feet.follow(stance, _fighter, _model, _sway, velocity, delta)
+	_feet.follow(stance, _fighter, _model, _sway, velocity, delta, _floor_body)
 	_feet.turn_stride(stance, _model, velocity, not lock_facing.is_zero_approx())
 	_feet.pace_stride(stance, _model, velocity, _footsteps)
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
 	)
+
+
+## O corpo de chão sob os pés (o casco/cesto da Old Barrow, etc.); mantém durante a folga de
+## degrau (OFF_FLOOR_GRACE_SECONDS) para os pés não soltarem num ressalto.
+func _update_floor_body() -> void:
+	if _floor_body != null and not is_instance_valid(_floor_body):
+		_floor_body = null
+
+	if is_on_floor():
+		var found: Node3D = _floor_collider()
+
+		if found != null:
+			_floor_body = found
+	elif _seconds_off_floor >= OFF_FLOOR_GRACE_SECONDS:
+		_floor_body = null
+
+
+func _floor_collider() -> Node3D:
+	var min_dot: float = cos(floor_max_angle) - 0.01
+
+	for index in get_slide_collision_count():
+		var hit: KinematicCollision3D = get_slide_collision(index)
+		var body: Node3D = hit.get_collider() as Node3D
+
+		if body != null and hit.get_normal().dot(up_direction) >= min_dot:
+			return body
+
+	return _ground_probe.get_collider() as Node3D if _ground_probe != null else null
 
 
 ## Passa às magias o ponto do meio da tela e devolve o rumo deitado até ele, para o corpo virar;

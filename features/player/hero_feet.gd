@@ -86,7 +86,8 @@ func follow(
 	model: CharacterModel,
 	sway: BodySway,
 	velocity: Vector3,
-	delta: float
+	delta: float,
+	ground: Node3D = null
 ) -> void:
 	var feet: Footwork = _feet_of(model)
 	var is_flying_kick: bool = (
@@ -101,6 +102,7 @@ func follow(
 
 	_last_stance = stance
 	_show_flourish(fighter, model)
+	feet.ground = ground
 	feet.velocity = velocity
 	feet.is_spinning = absf(model.flourish_yaw) > 0.0
 

@@ -1,0 +1,123 @@
+extends GutTest
+## Footwork on the moving Old Barrow: standing still must not step on its own, and stopping from a
+## run near the bell must not leave the legs stretched apart.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const DAY_SECONDS: float = 1440.0
+const WALK_START: float = 0.18 * DAY_SECONDS + 300.0
+const TICK: float = 1.0 / 60.0
+
+var _clock: float = WALK_START
+var _barrow: OldBarrow
+var _player: PlayerController
+
+
+func before_each() -> void:
+	_clock = WALK_START
+	_player = PLAYER_SCENE.instantiate()
+	add_child_autofree(_player)
+	_barrow = OldBarrow.new(WildsTrails.of_floor(1, Wilds.DEFAULT_SEED), DAY_SECONDS)
+	_barrow.clock = func() -> float: return _clock
+	_barrow.ground = func(_x: float, _z: float) -> float: return 0.0
+	_barrow.listener = _player
+	add_child_autofree(_barrow)
+	_barrow.settle()
+
+
+func after_each() -> void:
+	Input.action_release(&"move_forward")
+	Input.action_release(&"sprint")
+
+
+func test_standing_still_on_moving_barrow_does_not_step() -> void:
+	var model: CharacterModel = _player.get_node("CharacterModel")
+	var feet: Footwork = HeroFeet.of(model)
+	var start_world: Vector3
+	var step_frames: int = 0
+	var max_span: float = 0.0
+
+	await wait_physics_frames(2)
+	_place_on_hull(Vector3(1.8, 17.15, 1.5))
+	await _advance(60)
+	start_world = _player.global_position
+
+	for _tick in 180:
+		await _advance(1)
+		if feet.is_stepping(0) or feet.is_stepping(1):
+			step_frames += 1
+		max_span = maxf(max_span, _toe_span(model))
+
+	assert_gt(
+		_player.global_position.distance_to(start_world), 10.0, "Old Barrow walked > 10 m"
+	)
+	assert_eq(feet.ground, _barrow.body.hull, "feet anchored to Barrow hull")
+	assert_true(feet.is_held(), "feet held while idle")
+	assert_eq(step_frames, 0, "no autonomous stepping while standing still on moving Barrow")
+	assert_lt(max_span, 0.72, "legs stay in normal idle stance width")
+
+
+func test_stopping_from_a_run_near_the_bell_does_not_stretch_legs() -> void:
+	var model: CharacterModel = _player.get_node("CharacterModel")
+	var feet: Footwork = HeroFeet.of(model)
+	var camera: PlayerCamera = _player.get_node("CameraYaw")
+	var settled_span: float = 0.0
+	var settled_steps: int = 0
+	var max_sink: float = 0.0
+
+	await wait_physics_frames(2)
+	_place_on_hull(Vector3(0.0, 17.15, 5.0))
+	await _advance(15)
+
+	# Run forward toward the bell (down the front steps onto the keeper's perch).
+	Input.action_press(&"move_forward")
+	for _tick in 90:
+		var bell: Vector3 = _barrow.body.hull.global_transform * Vector3(0.0, 16.6, 10.6)
+		camera.look_toward(bell)
+		await _advance(1)
+		if _on_hull(_player.global_position).z > 8.8:
+			break
+	Input.action_release(&"move_forward")
+
+	# Braking phase (first 0.8 s after releasing forward).
+	await _advance(48)
+
+	# Settled phase (next 2.0 s standing near the bell).
+	for _tick in 120:
+		await _advance(1)
+		settled_span = maxf(settled_span, _toe_span(model))
+		max_sink = maxf(max_sink, feet._sink)
+		if feet.is_stepping(0) or feet.is_stepping(1):
+			settled_steps += 1
+
+	assert_gt(_on_hull(_player.global_position).z, 7.5, "reached near the bell")
+	assert_eq(feet.ground, _barrow.body.hull, "feet stay anchored to Barrow hull near the bell")
+	assert_lt(settled_span, 0.72, "legs settle into normal idle stance near the bell")
+	assert_lt(max_sink, 0.05, "hips do not sink from stretched legs near the bell")
+	assert_eq(settled_steps, 0, "no stepping once stopped near the bell")
+
+
+func _place_on_hull(local_spot: Vector3) -> void:
+	_player.global_position = _barrow.body.hull.global_transform * local_spot
+	_player.velocity = Vector3.ZERO
+
+
+func _on_hull(world_spot: Vector3) -> Vector3:
+	return _barrow.body.hull.global_transform.affine_inverse() * world_spot
+
+
+func _advance(ticks: int) -> void:
+	for _tick in ticks:
+		_clock += TICK
+		await get_tree().physics_frame
+
+
+static func _toe_span(model: CharacterModel) -> float:
+	var skeleton: Skeleton3D = model.skeleton()
+	var left: Vector3 = (
+		skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"ball_l")).origin
+	)
+	var right: Vector3 = (
+		skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"ball_r")).origin
+	)
+
+	return Vector2(left.x - right.x, left.z - right.z).length()
