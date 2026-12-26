@@ -5,6 +5,8 @@
 [ext_resource type="Shader" path="res://art/shaders/cleave_crescent.gdshader" id="3_crescent"]
 [ext_resource type="Shader" path="res://art/shaders/cleave_flash.gdshader" id="4_flash"]
 [ext_resource type="Shader" path="res://art/shaders/smoke.gdshader" id="5_smoke"]
+[ext_resource type="ArrayMesh" path="res://art/vfx/debris/rock_chunk.tres" id="rock_chunk"]
+[ext_resource type="Texture2D" path="res://art/wilds/T_Boulder.png" id="stone"]
 
 [sub_resource type="FastNoiseLite" id="dust_noise"]
 frequency = 0.012
@@ -24,7 +26,8 @@ shader_parameter/taper = 1.0
 shader_parameter/energy = 2.0
 
 [sub_resource type="StandardMaterial3D" id="chip_material"]
-albedo_color = Color(0.55, 0.5, 0.42, 1)
+albedo_color = Color(1, 0.92, 0.8, 1)
+albedo_texture = ExtResource("stone")
 roughness = 1.0
 
 [sub_resource type="ShaderMaterial" id="crescent_material"]
@@ -117,10 +120,6 @@ material = SubResource("dust_material")
 [sub_resource type="QuadMesh" id="spark_quad"]
 material = SubResource("spark_material")
 
-[sub_resource type="BoxMesh" id="chip_mesh"]
-material = SubResource("chip_material")
-size = Vector3(0.11, 0.07, 0.09)
-
 [sub_resource type="Curve" id="dust_scale_curve"]
 _data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 2
@@ -203,8 +202,8 @@ initial_velocity_max = 7.0
 angular_velocity_min = -500.0
 angular_velocity_max = 500.0
 gravity = Vector3(0, -9.8, 0)
-scale_min = 0.5
-scale_max = 1.5
+scale_min = 0.055
+scale_max = 0.17
 scale_curve = SubResource("chip_scale")
 
 [sub_resource type="ParticleProcessMaterial" id="hit_dust_process"]
@@ -317,9 +316,10 @@ amount = 26
 lifetime = 1.0
 one_shot = true
 explosiveness = 1.0
+material_override = SubResource("chip_material")
 visibility_aabb = AABB(-6, -4, -6, 12, 10, 12)
 process_material = SubResource("chip_process")
-draw_pass_1 = SubResource("chip_mesh")
+draw_pass_1 = ExtResource("rock_chunk")
 
 [node name="Sparks" type="GPUParticles3D" parent="Hit"]
 emitting = false

@@ -5,3 +5,7 @@
 [resource]
 render_priority = 1
 shader = ExtResource("1_shader")
+shader_parameter/velocity = Vector3(10.5, -26, 5)
+shader_parameter/streak_size = Vector2(0.009, 1.15)
+shader_parameter/least_width = 0.0013
+shader_parameter/rain_color = Color(0.8, 0.87, 0.97, 0.3)
