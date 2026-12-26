@@ -381,6 +381,28 @@ func _roads_in_a_row() -> Array:
 	return roads
 
 
+## Three or four bodies in one frame held the run: from the game's own frame they come one each.
+func test_travellers_arrive_one_body_per_frame() -> void:
+	var walk: RoadWalk = _life.walks[0]
+	var spot: Vector2 = walk.line.point_at(walk.travelled_at(_clock, DAY_SECONDS))
+	var people: Array[int] = []
+
+	_put_hero(spot)
+	_life.look_around(_clock, false)
+
+	assert_not_null(_life._newcomers)
+	assert_eq(_life.companies().size(), 0, "nobody follows the road before the group is whole")
+
+	while _life._newcomers != null and people.size() < 20:
+		people.append(_life._newcomers.people().size())
+		_life._process(0.0)
+
+	for index in range(1, people.size()):
+		assert_lte(people[index] - people[index - 1], 1)
+
+	assert_gt(_life.companies().size(), 0)
+
+
 func _along(lines: Array, travelled: float) -> Vector2:
 	for line: RoadLine in lines:
 		var share: float = minf(line.length, WALK_SECONDS * HERO_RUN * 0.5)
