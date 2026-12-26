@@ -66,6 +66,7 @@ static func hold(body: Node, animation: AnimationPlayer, milliseconds: int) -> v
 	if is_held(body):
 		timer = body.get_meta(HOLD)
 		timer.time_left = maxf(timer.time_left, seconds)
+		_freeze_upper_body(body, true)
 
 		return
 

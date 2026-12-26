@@ -100,7 +100,8 @@ func _roll(delta: float, creature: Creature) -> void:
 	var before: Vector3 = creature.global_position
 
 	_left -= delta
-	creature._move_along(_way, ROLL_SPEED, delta)
+	creature._face(_way, delta)
+	creature._move_along(_way, ROLL_SPEED, delta, false)
 
 	if creature._distance_to_prey() < HIT_REACH * creature.size:
 		ArtStrike.land(creature, {}, ROLL_STRIKE, 1)

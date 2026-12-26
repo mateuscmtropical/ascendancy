@@ -273,12 +273,7 @@ func _find_head() -> void:
 func slid(push: Vector3) -> Vector3:
 	var local_push: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
 
-	if _push_tween != null:
-		_push_tween.kill()
-
-	position -= local_push
-	_push_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_push_tween.tween_property(self, "position", Vector3.ZERO, TUNING.push_seconds)
+	_push_tween = CreatureFlinch.throw(self, _push_tween, local_push, CreatureFeet.can_step(_feet))
 	_flinch(local_push)
 
 	return push
@@ -376,8 +371,13 @@ func _leave_fight() -> void:
 func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 	var clip: StringName
 
-	if _animation_player == null or _is_busy:
+	if _animation_player == null:
 		return
+
+	if _is_busy and not CreatureFlinch.gives_way(_animation_player, ground_speed):
+		return
+
+	_is_busy = false
 
 	if _species == Creature.Species.WOLF:
 		clip = CreatureStride.wolf_gait(ground_speed, _model_scale * scale.x)

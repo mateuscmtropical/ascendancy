@@ -109,6 +109,8 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
+## A que velocidade os outros o empurram do lugar, parado (_keep_apart): ele sai andando.
+var _shoved: float = 0.0
 ## Rodeando a presa à espera da vez (neste quadro): o corpo anda em guarda.
 var _is_wary: bool = false
 var _last_striker: Node
@@ -198,16 +200,16 @@ func _physics_process(delta: float) -> void:
 	if _stun <= 0.0:
 		act.call(delta)
 
+	_keep_apart()
 	_body.follow(
 		delta,
 		vitals.share(Vitals.Pool.HEALTH),
-		_ground_speed,
+		CreatureStride.pace_of(self, stood, delta),
 		CreatureStats.SPEED_BY_SPECIES[species].x,
 		_is_wary
 	)
 	_ground_speed = 0.0
 	_is_wary = false
-	_keep_apart()
 	_stick_to_ground()
 	_ease.share_out(stood, yaw)
 
@@ -293,6 +295,11 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 ## Quem põe o corpo em pose, para quem precisa segurá-lo parado (HitFreeze).
 func pose_player() -> AnimationPlayer:
 	return _body._animation_player
+
+
+## Held in the stop of the blow (HitFreeze): the push waits with the pose.
+func freeze_upper_body(is_frozen: bool) -> void:
+	CreatureFlinch.hold_throw(_body._push_tween, is_frozen)
 
 
 ## Atordoado: o aviso em curso é perdido (o golpe não sai) e a vez do bote do bando é largada.
@@ -392,10 +399,10 @@ func _hunt_close(delta: float) -> void:
 
 		return
 
-	_face(to_prey, delta)
-
 	if is_varied:
 		_strafe(to_prey, delta)
+	else:
+		_face(to_prey, delta)
 
 
 ## Esperando o próximo golpe: passos de lado em volta do jogador, de frente para ele.
@@ -404,15 +411,14 @@ func _strafe(to_prey: Vector3, delta: float) -> void:
 	var speed: float = CreatureStats.SPEED_BY_SPECIES[species].x * STRAFE_SPEED_SHARE
 
 	_move_along(side, speed, delta, false)
+	_face(StrideTurn.facing(to_prey, side), delta)
 
 
-## is_facing: vira para onde anda (de lado em volta do jogador, não).
+## is_facing: vira para onde anda e só ganha velocidade já virado (de lado em volta do jogador,
+## não: aí o quadril vira, StrideTurn).
 func _move_along(direction: Vector3, speed: float, delta: float, is_facing: bool = true) -> void:
 	var step: Vector3 = direction.normalized() * speed * delta
 	var ahead: Vector3 = global_position + direction.normalized() * 1.0
-
-	if is_facing:
-		_face(direction, delta)
 
 	if is_water.is_valid() and is_water.call(ahead.x, ahead.z):
 		_wander_target = global_position
@@ -421,6 +427,12 @@ func _move_along(direction: Vector3, speed: float, delta: float, is_facing: bool
 
 	step = CreatureShape.slide_past_walls(self, step)
 	step = CreatureHerd.keep_in_pen(global_position + step, pen) - global_position
+
+	if is_facing:
+		_face(direction if step.is_zero_approx() else step, delta)
+		step *= CreatureStride.turned_share(global_basis.z, step)
+	else:
+		step *= CreatureFeet.settled_share(_artist._feet)
 
 	if step.is_zero_approx():
 		_wander_target = global_position

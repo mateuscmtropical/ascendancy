@@ -14,6 +14,11 @@ const SWAP_CHANCE: float = 0.4
 ## O respiro do bando entre a cadeia de um e a do outro.
 const BREATH: Vector2 = Vector2(0.25, 0.8)
 const DANCE_SECONDS: Vector2 = Vector2(0.9, 2.4)
+## O passo da roda muda de rumo aos poucos (por segundo), no ritmo em que o quadril vira.
+const STEER: float = 9.0
+## De quatro patas ninguém trota de costas: o corpo todo vai virado até isto (rad) do caminho, o
+## quadril vira o resto e o pescoço traz os olhos para a presa.
+const BEAST_ASIDE: float = 1.0
 
 var _creature: Creature
 var _angle: float = 0.0
@@ -23,6 +28,7 @@ var _dance_left: float = 0.0
 ## Há quanto tempo ninguém do bando tem a vez, e quanto este espera depois disso.
 var _quiet: float = 0.0
 var _breath: float = 0.0
+var _velocity: Vector3 = Vector3.ZERO
 
 
 func _init(creature: Creature) -> void:
@@ -34,12 +40,13 @@ func _init(creature: Creature) -> void:
 
 func hunt(delta: float) -> void:
 	var prey_at: Vector3 = _creature.prey.global_position
-	var around: Vector3
+	var way: Vector3
 
 	_quiet = _quiet + delta if _is_free() else 0.0
 
 	if _creature._cooldown <= 0.0 and (_creature._is_closing or _quiet > _breath):
 		_creature._is_closing = true
+		_velocity = Vector3.ZERO
 		_breath = _creature._random.randf_range(BREATH.x, BREATH.y)
 		_creature._hunt_close(delta)
 
@@ -48,13 +55,26 @@ func hunt(delta: float) -> void:
 	_dance(delta)
 	_creature._is_wary = true
 	_angle += TURNS_PER_SECOND * TAU * _side * delta
-	around = Vector3(sin(_angle), 0.0, cos(_angle)) * _radius
-	_creature._move_along(
-		_creature._flat(prey_at + around - _creature.global_position),
-		CreatureStats.circle_speed(_creature.species),
-		delta
+	way = prey_at + Vector3(sin(_angle), 0.0, cos(_angle)) * _radius - _creature.global_position
+	way.y = 0.0
+	# No ponto da roda ele o acompanha, sem passar dele e voltar.
+	_velocity = _velocity.lerp(
+		way.limit_length(CreatureStats.circle_speed(_creature.species) * delta) / delta,
+		1.0 - exp(-STEER * delta)
 	)
-	_creature._face(_creature._flat(prey_at - _creature.global_position), delta)
+
+	_creature._move_along(_velocity, _velocity.length(), delta, false)
+	_creature._face(_front(_creature._flat(prey_at - _creature.global_position)), delta)
+
+
+## Para onde o corpo olha na roda: a presa, com o passo de lado.
+func _front(to_prey: Vector3) -> Vector3:
+	var way: float = StrideTurn.angle_from(to_prey, _velocity)
+
+	if not _creature.species in CreatureShape.LYING_SPECIES:
+		return StrideTurn.facing(to_prey, _velocity)
+
+	return to_prey.rotated(Vector3.UP, signf(way) * maxf(absf(way) - BEAST_ASIDE, 0.0))
 
 
 ## Nenhum outro do bando está com a vez (os bichos pensam um de cada vez: o primeiro pronto pega a

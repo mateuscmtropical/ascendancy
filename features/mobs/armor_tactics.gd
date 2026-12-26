@@ -173,7 +173,7 @@ func _stalk(delta: float, creature: Creature) -> void:
 	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
 	var is_behind: bool = front_of(creature.prey).dot(-to_prey.normalized()) < BACK_COS
 	var around: Vector3
-	var spot: Vector3
+	var way: Vector3
 
 	if creature._cooldown > 0.0 and _is_dashing:
 		_is_dashing = false
@@ -198,14 +198,11 @@ func _stalk(delta: float, creature: Creature) -> void:
 
 	# Pelo lado mais curto até as costas.
 	around = -front_of(creature.prey) * STALK_RADIUS
-	spot = around.rotated(Vector3.UP, clampf(_angle_to_back(creature), -0.9, 0.9))
+	around = around.rotated(Vector3.UP, clampf(_angle_to_back(creature), -0.9, 0.9))
+	way = creature._flat(creature.prey.global_position + around - creature.global_position)
 	creature._is_wary = true
-	creature._move_along(
-		creature._flat(creature.prey.global_position + spot - creature.global_position),
-		STALK_SPEED,
-		delta
-	)
-	creature._face(to_prey, delta)
+	creature._move_along(way, minf(STALK_SPEED, way.length() / delta), delta, false)
+	creature._face(StrideTurn.facing(to_prey, way), delta)
 
 
 ## Do rumo das costas do herói ao rumo em que ela está, com sinal.

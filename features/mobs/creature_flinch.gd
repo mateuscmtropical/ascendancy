@@ -69,6 +69,10 @@ const HIT_AGAIN_CLIP: StringName = &"Hit_Again"
 ## mostra o bicho já torto.
 const OUT_SECONDS: float = 0.03
 const BACK_SECONDS: float = 0.4
+## How high (m) the push throws a body per metre it goes, on the way: it goes through the air, not
+## along the ground on planted paws.
+const HOP: float = 0.22
+const KEPT_SECONDS: float = 0.25
 const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 
 
@@ -151,6 +155,53 @@ static func is_reacting(player: AnimationPlayer) -> bool:
 		player.is_playing()
 		and (player.current_animation in [String(CreatureBody.HIT_CLIP), String(HIT_AGAIN_CLIP)])
 	)
+
+
+## The body reacting (to a blow taken or held) already goes somewhere on its own: after KEPT_SECONDS
+## the legs are the gait's again instead of sliding in the reaction. Until then it is still being
+## pushed, on feet that step (CreatureFeet) or through the air (throw).
+static func gives_way(player: AnimationPlayer, speed: float) -> bool:
+	return (
+		(is_reacting(player) or is_guarding(player))
+		and speed > CreatureBody.STILL_SPEED
+		and player.current_animation_position >= KEPT_SECONDS
+	)
+
+
+static func is_guarding(player: AnimationPlayer) -> bool:
+	return player.is_playing() and player.current_animation == String(CreatureBody.BLOCK_CLIP)
+
+
+## The body eases from where it is to where push (in its parent's space) left the creature. With
+## no feet to step back with it goes through the air, as high as the push was strong.
+static func throw(body: Node3D, running: Tween, push: Vector3, is_on_feet: bool) -> Tween:
+	var hop: float = 0.0 if is_on_feet else push.length() * HOP
+	var tween: Tween
+
+	if running != null:
+		running.kill()
+
+	body.position -= push
+	tween = body.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_method(_thrown_at.bind(body, body.position, hop), 0.0, 1.0, TUNING.push_seconds)
+
+	return tween
+
+
+## Waits with the held pose and goes on with it: sliding while the pose was still, the body went
+## most of the way like a statue.
+static func hold_throw(tween: Tween, is_held: bool) -> void:
+	if tween == null or not tween.is_valid():
+		return
+
+	if is_held:
+		tween.pause()
+	else:
+		tween.play()
+
+
+static func _thrown_at(amount: float, body: Node3D, start: Vector3, hop: float) -> void:
+	body.position = start * (1.0 - amount) + Vector3.UP * 4.0 * hop * amount * (1.0 - amount)
 
 
 static func _again(player: AnimationPlayer) -> StringName:

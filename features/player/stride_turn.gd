@@ -47,6 +47,11 @@ func travel(way: float) -> void:
 	active = active or absf(_wanted) > REST
 
 
+## How much (rad) the hips still have to turn to the way of now.
+func left_to_turn() -> float:
+	return absf(_wanted - _shown)
+
+
 ## Where the body looks (world, flat) going along `way` with the enemy along `target`: at it, a
 ## little turned to the side the legs go.
 static func facing(target: Vector3, way: Vector3) -> Vector3:
