@@ -23,6 +23,10 @@ var day_seconds: float
 var barrow: OldBarrow
 
 var _companies: Dictionary[int, RoadCompany] = {}
+## O grupo que está chegando (número do caminho, ou -1), um corpo por quadro: a 150 m ninguém se vê
+## ainda, e três ou quatro corpos num quadro só travavam a corrida.
+var _arriving: int = -1
+var _newcomers: RoadCompany
 var _meetings: Dictionary[String, RoadMeeting] = {}
 var _wrecks: Dictionary[String, Node3D] = {}
 var _look_left: float = 0.31
@@ -65,18 +69,26 @@ func _process(delta: float) -> void:
 
 	if _look_left <= 0.0:
 		_look_left = LOOK_SECONDS
-		look_around(clock)
+		look_around(clock, false)
+
+	if _newcomers != null and _newcomers.settle_one(clock):
+		_welcome()
 
 	for company: RoadCompany in _companies.values():
 		company.follow(clock, delta)
 
 
-## Acorda o que está perto do jogador e desfaz o que ficou longe.
-func look_around(clock: float) -> void:
+## Acorda o que está perto do jogador e desfaz o que ficou longe. Os viajantes chegam na hora, ou
+## (at_once falso) um grupo por vez, espalhado por quadros.
+func look_around(clock: float, at_once: bool = true) -> void:
 	var here: Vector2 = Vector2(listener.global_position.x, listener.global_position.z)
 
+	if at_once and _newcomers != null:
+		_newcomers.settle(clock)
+		_welcome()
+
 	for index in walks.size():
-		_look_at_company(index, here, clock)
+		_look_at_company(index, here, clock, at_once)
 
 	for stretch in calendar.stretches_near(here, SPLINTER_WAKE):
 		var shift: int = calendar.shift_of(stretch, clock)
@@ -132,23 +144,36 @@ func wrecks() -> Array[Node3D]:
 	return _wrecks.values()
 
 
-func _look_at_company(index: int, here: Vector2, clock: float) -> void:
+func _look_at_company(index: int, here: Vector2, clock: float, at_once: bool) -> void:
 	var walk: RoadWalk = walks[index]
 	var away: float = walk.line.point_at(walk.travelled_at(clock, day_seconds)).distance_to(here)
 
 	if _companies.has(index) and away > COMPANY_SLEEP:
 		_companies[index].queue_free()
 		_companies.erase(index)
-	elif not _companies.has(index) and away < COMPANY_WAKE:
+	elif _companies.has(index) or away >= COMPANY_WAKE:
+		return
+	elif _newcomers == null:
 		var company: RoadCompany = RoadCompany.new(walk)
 
 		company.ground = ground
 		company.day_seconds = day_seconds
 		company.listener = listener
 		company.barrow_at = barrow.whereabouts
-		_companies[index] = company
+		_arriving = index
+		_newcomers = company
 		add_child(company)
-		company.settle(clock)
+
+		if at_once:
+			company.settle(clock)
+			_welcome()
+
+
+## O grupo que chegava está inteiro e passa a seguir a estrada.
+func _welcome() -> void:
+	_companies[_arriving] = _newcomers
+	_newcomers = null
+	_arriving = -1
 
 
 func _wake_of(met: RoadCalendar.Meeting) -> float:

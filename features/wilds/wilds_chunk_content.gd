@@ -104,15 +104,15 @@ const BURNS_BY_KIND: Dictionary[WildsFlora.Kind, bool] = {
 }
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
 ## Da planta que saiu.
-const NOTHING: Transform3D = Transform3D(
-	Basis(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO), Vector3.ZERO
-)
+const NOTHING: Transform3D = Transform3D(Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO)
 
 ## Peças (Mesh) de cada espécie, tiradas do glTF uma vez só.
 static var _meshes_by_kind: Dictionary[int, Array] = {}
 
 ## Os tocos e troncos que o estrago deixou.
 var remnants: WildsRemnants = WildsRemnants.new()
+## Montado aos poucos (build com is_whole falso): o que falta chamar, uma espécie cada.
+var unraised: Array[Callable] = []
 
 var _chunk: WildsChunk
 var _body: WildsObstacles
@@ -137,7 +137,7 @@ var _removed_obstacles: Array[Vector3] = []
 
 
 static func build(
-	chunk: WildsChunk, crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE
+	chunk: WildsChunk, crown: WildsThinCrown.Use = WildsThinCrown.Use.WHOLE, is_whole: bool = true
 ) -> WildsChunkContent:
 	var content: WildsChunkContent = WildsChunkContent.new()
 
@@ -148,7 +148,10 @@ static func build(
 	content.add_child(content.remnants)
 
 	for key: int in chunk.flora:
-		content._add_group(key, chunk.flora[key])
+		content.unraised.append(content._add_group.bind(key, chunk.flora[key]))
+
+	while is_whole and not content.unraised.is_empty():
+		content.unraised.pop_front().call()
 
 	return content
 

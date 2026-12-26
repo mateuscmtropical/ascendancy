@@ -16,6 +16,8 @@ const CROWN_BUDGET_USEC: int = 500
 const GROUND_RINGS: int = 2
 ## O mesmo tempo para pôr e tirar o chão miúdo quando a câmera muda de pedaço.
 const GROUND_BUDGET_USEC: int = 500
+## O mesmo tempo para montar, fora da cena, o pedaço que acabou de ser calculado.
+const RAISE_BUDGET_USEC: int = 1000
 
 ## Pedaços carregados para cada lado do foco, e quantos deles têm colisão.
 @export var view_radius: int = 6
@@ -53,6 +55,8 @@ var _eye_coords: Vector2i
 var _building_coords: Vector2i
 var _task: int = -1
 var _built: WildsChunk
+## O pedaço já calculado que se monta aos poucos, ainda fora da cena.
+var _raising: WildsChunkView
 
 
 func _ready() -> void:
@@ -86,11 +90,14 @@ func _process(_delta: float) -> void:
 	_drop_jobs.run(0)
 	_collect_built_chunk()
 	_start_next_build()
+	_raise_chunk()
 
 
 func _exit_tree() -> void:
 	if _task >= 0:
 		OwnThreads.wait_for(_task)
+
+	_drop_raising()
 
 
 ## Cria o relevo da semente. Ainda nada na cena: quem chama escolhe o ponto e chama load_around.
@@ -135,7 +142,7 @@ func load_around(spawn: Vector3) -> void:
 
 ## Tudo o que cabe no alcance já está na cena (prints e medidas esperam por isto).
 func is_settled() -> bool:
-	return _pending.is_empty() and _task < 0
+	return _pending.is_empty() and _task < 0 and _raising == null
 
 
 ## Quantos anéis de pedaços em volta do foco já estão inteiros na cena (o relevo distante abre o
@@ -148,6 +155,9 @@ func complete_rings() -> int:
 
 	if _task >= 0:
 		rings = mini(rings, _rings_from_focus(_building_coords) - 1)
+
+	if _raising != null:
+		rings = mini(rings, _rings_from_focus(_raising.chunk.coords) - 1)
 
 	return maxi(rings, 0)
 
@@ -247,13 +257,20 @@ func _plan_around(center: Vector2i) -> void:
 		if _is_hidden_chunk(coords):
 			continue
 
-		if not _views.has(coords) and not (_task >= 0 and coords == _building_coords):
+		if not _views.has(coords) and not _is_on_the_way(coords):
 			_pending.append(coords)
 
 	_pending.sort_custom(_is_nearer_focus)
 
 	for coords: Vector2i in _views.keys():
 		_keep_or_drop(coords, center)
+
+
+## Já está sendo calculado ou montado.
+func _is_on_the_way(coords: Vector2i) -> bool:
+	var is_building: bool = _task >= 0 and coords == _building_coords
+
+	return is_building or (_raising != null and coords == _raising.chunk.coords)
 
 
 func _rings_from_focus(coords: Vector2i) -> int:
@@ -344,6 +361,8 @@ func _build_in_background(coords: Vector2i) -> void:
 ## Espera e joga fora o pedaço em montagem: o relevo não é dividido entre threads, e quem vai montar
 ## na principal (load_around) leria os rios que a outra ainda escreve. _plan_around o repõe na fila.
 func _drop_running_build() -> void:
+	_drop_raising()
+
 	if _task < 0:
 		return
 
@@ -353,19 +372,52 @@ func _drop_running_build() -> void:
 
 
 func _collect_built_chunk() -> void:
-	var away: Vector2i
-
-	if _task < 0 or not OwnThreads.is_done(_task):
+	if _task < 0 or _raising != null or not OwnThreads.is_done(_task):
 		return
 
 	OwnThreads.wait_for(_task)
 	_task = -1
-	away = (_built.coords - _focus_coords).abs()
 
-	if maxi(away.x, away.y) <= view_radius + unload_margin and not _views.has(_built.coords):
-		_show_chunk(_built)
+	if _is_wanted(_built.coords):
+		_raising = WildsChunkView.begin(
+			_built, WildsThinCrown.use_at(_rings_from_focus(_built.coords))
+		)
 
 	_built = null
+
+
+## Mais um pouco do pedaço em montagem; inteiro, entra na cena.
+func _raise_chunk() -> void:
+	var started_usec: int = Time.get_ticks_usec()
+	var is_whole: bool = false
+	var view: WildsChunkView = _raising
+
+	if view == null:
+		return
+
+	while not is_whole and Time.get_ticks_usec() - started_usec < RAISE_BUDGET_USEC:
+		is_whole = view.raise_one()
+
+	if not is_whole:
+		return
+
+	_raising = null
+
+	if _is_wanted(view.chunk.coords):
+		_show_view(view)
+	else:
+		WildsChunkView.discard(view)
+
+
+func _drop_raising() -> void:
+	if _raising != null:
+		WildsChunkView.discard(_raising)
+		_raising = null
+
+
+## Dentro do alcance (o jogador pode ter andado enquanto o pedaço era feito) e ainda fora da cena.
+func _is_wanted(coords: Vector2i) -> bool:
+	return _rings_from_focus(coords) <= view_radius + unload_margin and not _views.has(coords)
 
 
 ## Solta o pedaço de coords que saiu do alcance, se ainda não foi solto.
@@ -390,13 +442,19 @@ func _clear_dropping(coords: Vector2i) -> void:
 
 
 func _show_chunk(chunk: WildsChunk) -> void:
+	_show_view(WildsChunkView.build(chunk, WildsThinCrown.use_at(_rings_from_focus(chunk.coords))))
+
+
+func _show_view(view: WildsChunkView) -> void:
+	var chunk: WildsChunk = view.chunk
 	var rings: int = _rings_from_focus(chunk.coords)
-	var view: WildsChunkView = WildsChunkView.build(chunk, WildsThinCrown.use_at(rings))
 
 	_clear_dropping(chunk.coords)
 	_views[chunk.coords] = view
 	_lay_ground(chunk.coords)
 	add_child(view)
+	# O anel dele pode ter mudado durante a montagem.
+	view.set_crown(WildsThinCrown.use_at(rings))
 	view.set_solid(solid_chunks.wants(chunk.coords, _focus_coords, solid_radius))
 	view.set_shadowed(rings <= shadow_radius)
 	chunk_loaded.emit(chunk, view)

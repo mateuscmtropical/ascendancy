@@ -69,9 +69,25 @@ func kind() -> RoadParty.Kind:
 
 
 func settle(clock: float) -> void:
-	for index in RoadParty.RANKS[kind()].size():
-		_people.append(_new_person(index, clock))
+	while not settle_one(clock):
+		pass
 
+
+## Põe no lugar mais um do grupo (um corpo inteiro custa quase um quadro); verdade quando já estão
+## todos e o grupo pode seguir.
+func settle_one(clock: float) -> bool:
+	if _people.size() < RoadParty.RANKS[kind()].size():
+		_people.append(_new_person(_people.size(), clock))
+
+		return false
+
+	_settle_goods(clock)
+
+	return true
+
+
+## Bichos, carroça e carga, com toda a gente já ali.
+func _settle_goods(clock: float) -> void:
 	for beast in RoadParty.beasts_of(kind()):
 		_add_beast(beast, clock)
 

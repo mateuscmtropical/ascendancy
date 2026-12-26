@@ -5,6 +5,8 @@ extends GutTest
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
 const BODY_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
+## The wave of those who wait for the Old Barrow: plays once and ends.
+const ENDING_CLIP: StringName = &"ual2/Idle_Rail_Call"
 const IRREGULAR_ROUTE: PackedVector3Array = [
 	Vector3(0.0, 0.0, 0.0),
 	Vector3(17.0, 0.0, 0.0),
@@ -103,6 +105,66 @@ func test_player_idle_helpers_sleep_when_inactive() -> void:
 	assert_false(hand_charge.is_processing(), "hand charge sleeps after cancel")
 
 
+func test_villager_whose_clip_ended_rests_on_its_last_pose_without_rebuilding_tracks() -> void:
+	var model: CharacterModel = _villager_model()
+	var player: AnimationPlayer = model._animation_player
+	var skeleton: Skeleton3D
+	var last: Array[Transform3D]
+
+	model.play_animation(ENDING_CLIP)
+	model._process(player.get_animation(ENDING_CLIP).length * 0.5)
+	skeleton = model.skeleton()
+	last = _pose_of(skeleton)
+	model._process(player.get_animation(ENDING_CLIP).length)
+
+	assert_false(player.is_playing())
+	assert_ne(_pose_of(skeleton), last, "the clip did move the body")
+
+	last = _pose_of(skeleton)
+	# The engine clears the track list once at the end; doing it every frame was the cost.
+	watch_signals(player)
+
+	for frame in 5:
+		model._process(0.1)
+
+	assert_signal_not_emitted(player, "caches_cleared")
+	assert_eq(_pose_of(skeleton), last)
+
+	player.advance(0.1)
+	assert_eq(_pose_of(skeleton), last, "stepping an ended clip would show the same pose")
+
+	model.play_animation(&"ual1/Idle")
+
+	# The first step after play() only starts the clip.
+	for frame in 2:
+		model._process(0.5)
+
+	assert_ne(_pose_of(skeleton), last, "the next clip plays")
+
+
+func test_far_creature_whose_clip_ended_does_not_rebuild_tracks() -> void:
+	var wolf: Creature = Creature.new()
+	var player: AnimationPlayer
+
+	wolf.species = Creature.Species.WOLF
+	add_child_autofree(wolf)
+	wolf.set_physics_process(false)
+	player = wolf._body._animation_player
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	player.play(_one_shot_of(player))
+
+	for step in 2:
+		player.advance(60.0)
+
+	watch_signals(player)
+	wolf._ease._pose_owed = 0.1
+	wolf._ease._catch_up()
+
+	assert_false(player.is_playing())
+	assert_signal_not_emitted(player, "caches_cleared")
+	assert_eq(wolf._ease._pose_owed, 0.0)
+
+
 func test_carriage_cached_path_matches_static_point_along() -> void:
 	var carriage: Carriage = Carriage.new()
 
@@ -114,3 +176,32 @@ func test_carriage_cached_path_matches_static_point_along() -> void:
 		var exact: Vector3 = Carriage.point_along(IRREGULAR_ROUTE, distance)
 
 		assert_almost_eq(cached.distance_to(exact), 0.0, 0.001, "at %.1f m" % distance)
+
+
+## A villager's body, animated by hand like those of the square and the road.
+func _villager_model() -> CharacterModel:
+	var model: CharacterModel = MODEL_SCENE.instantiate()
+
+	model.body_scene = BODY_SCENE
+	model.uses_distance_detail = true
+	add_child_autofree(model)
+	model.set_process(false)
+
+	return model
+
+
+func _one_shot_of(player: AnimationPlayer) -> StringName:
+	for clip in player.get_animation_list():
+		if player.get_animation(clip).loop_mode == Animation.LOOP_NONE:
+			return clip
+
+	return &""
+
+
+func _pose_of(skeleton: Skeleton3D) -> Array[Transform3D]:
+	var pose: Array[Transform3D] = []
+
+	for bone in skeleton.get_bone_count():
+		pose.append(skeleton.get_bone_pose(bone))
+
+	return pose

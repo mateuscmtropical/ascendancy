@@ -76,6 +76,7 @@ var _patrol_steps: Dictionary[PatrolState, Callable] = {
 
 @onready var _navigation_agent: NavigationAgent3D = $NavigationAgent3D
 @onready var _obstacle: NavigationObstacle3D = $NavigationObstacle3D
+@onready var _footsteps: FootstepPlayer = $Footsteps
 
 
 func _ready() -> void:
@@ -112,6 +113,8 @@ func _ready() -> void:
 	_navigation_agent.avoidance_enabled = is_walking
 	_obstacle.avoidance_enabled = not is_walking
 	set_physics_process(is_walking)
+	# Quem fica parado não dá passo: sem isto cada um rodava a física dos passos para sempre.
+	_footsteps.set_physics_process(is_walking)
 
 	if not is_walking:
 		return
