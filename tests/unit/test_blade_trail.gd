@@ -82,6 +82,7 @@ func _swing(trail: BladeTrail, steps: int, seconds: float, way: float = 1.0) -> 
 		_base.position += SWING_STEP * way
 		_tip.position += SWING_STEP * way
 		trail._process(seconds)
+		trail._catch_up()
 
 
 func _vertices_of(trail: BladeTrail, surface: int) -> PackedVector3Array:
