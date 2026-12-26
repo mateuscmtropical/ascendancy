@@ -12,6 +12,11 @@
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/tree_fall.gdshaderinc"
 #include "res://art/shaders/distance_fade.gdshaderinc"
+#ifndef DISTANCE_FADE
+#ifndef SOLID_LEAVES
+#include "res://art/shaders/dither.gdshaderinc"
+#endif
+#endif
 #include "res://art/shaders/gloom.gdshaderinc"
 #include "res://art/shaders/autumn_grove.gdshaderinc"
 #include "res://art/shaders/cloud_shadow.gdshaderinc"
@@ -49,6 +54,8 @@ uniform float autumn_share : hint_range(0.0, 1.0) = 0.0;
 // para a cor e a fase do vento não piscarem enquanto o bicho anda.
 uniform bool use_fixed_seed = false;
 uniform vec2 fixed_seed_xz = vec2(0.0);
+// Folhas perto da lente somem em pontilhado (0 = desligado; usado na copa da Old Barrow).
+uniform float camera_fade_distance = 0.0;
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.75;
 // Vento (mesma direção de art/shaders/grass_blades.gdshader).
 uniform vec2 wind_direction = vec2(0.8, 0.6);
@@ -63,6 +70,9 @@ varying float crown_edge_share;
 varying flat float tree_variation;
 varying flat vec4 autumn;
 varying flat vec3 under_cloud;
+#ifndef SOLID_LEAVES
+varying float camera_keep;
+#endif
 
 
 float hash_2d(vec2 point) {
@@ -124,12 +134,22 @@ void vertex() {
 	// A que já sumiu encolhe a nada: a placa não chega a pintar ponto nenhum dela.
 	VERTEX *= sign(distance_fade);
 #endif
+#ifndef SOLID_LEAVES
+	camera_keep = (camera_fade_distance > 0.0 && !IN_SHADOW_PASS)
+		? smoothstep(camera_fade_distance * 0.4, camera_fade_distance, distance(CAMERA_POSITION_WORLD, vertex_world))
+		: 1.0;
+#endif
 }
 
 
 void fragment() {
 #ifdef DISTANCE_FADE
 	if (is_faded(distance_fade, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
+#ifndef SOLID_LEAVES
+	if (camera_keep < 0.999 && bayer_4x4(FRAGCOORD.xy) >= camera_keep) {
 		discard;
 	}
 #endif

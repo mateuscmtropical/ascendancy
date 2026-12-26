@@ -36,6 +36,12 @@ const RAMP_TOP: Vector3 = Vector3(0.0, 9.3, -19.0)
 const RAMP_SLOPE: float = 0.36
 const LIDS_AWAKE: float = -0.35
 const LIDS_SHUT: float = 1.15
+## Quanto os mastros, cordas e bandeirinhas sobem acima do modelo original para não tapar a câmera.
+const BUNTING_LIFT: float = 1.1
+const BUNTING_LOW_Y: float = 18.8
+const BUNTING_FULL_Y: float = 19.5
+const BUNTING_FADE_MIN: float = 1.4
+const BUNTING_FADE_MAX: float = 3.2
 
 var hull: BarrowHide = BarrowHide.new()
 var stride: float = BarrowGait.STRIDE
@@ -64,7 +70,7 @@ func _init() -> void:
 	add_child(hull)
 	hull.add_child(_part("shell"))
 	hull.add_child(_part("belly"))
-	hull.add_child(_part("deck"))
+	hull.add_child(_raised_deck())
 	_hang_neck_and_head()
 	_hang_tail()
 
@@ -230,3 +236,54 @@ func _hang_tail() -> void:
 
 static func _part(part_name: String) -> Node3D:
 	return (load(PART_PATH % part_name) as PackedScene).instantiate()
+
+
+## Sobe os mastros, cordas e bandeirinhas do convés (vértices acima de BUNTING_LOW_Y) para a câmera
+## passar livre por baixo sem perder nenhuma bandeirinha. Se o .gltf já foi reconstruído alto, não
+## mexe duas vezes.
+static func _raised_deck() -> Node3D:
+	var deck: Node3D = _part("deck")
+
+	for part: MeshInstance3D in deck.find_children("*", "MeshInstance3D", true, false):
+		var source: Mesh = part.mesh
+
+		if source == null or source.get_aabb().end.y > 22.0:
+			continue
+
+		var lifted: ArrayMesh = ArrayMesh.new()
+
+		for surface in source.get_surface_count():
+			var arrays: Array = source.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var changed: bool = false
+
+			for index in vertices.size():
+				var point: Vector3 = vertices[index]
+
+				if point.y > BUNTING_LOW_Y:
+					var share: float = 1.0 if point.y >= BUNTING_FULL_Y else 0.5
+
+					vertices[index] = point + Vector3.UP * (BUNTING_LIFT * share)
+					changed = true
+
+			if changed:
+				arrays[Mesh.ARRAY_VERTEX] = vertices
+
+			var mat: Material = source.surface_get_material(surface)
+
+			if mat is BaseMaterial3D and mat.resource_name == "M_barrow_cloth":
+				var faded: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+
+				faded.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+				faded.distance_fade_min_distance = BUNTING_FADE_MIN
+				faded.distance_fade_max_distance = BUNTING_FADE_MAX
+				mat = faded
+
+			lifted.add_surface_from_arrays(
+				Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, source.surface_get_format(surface)
+			)
+			lifted.surface_set_material(surface, mat)
+
+		part.mesh = lifted
+
+	return deck

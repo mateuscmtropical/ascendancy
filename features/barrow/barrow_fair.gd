@@ -136,20 +136,21 @@ const KETTLE_MOUTH: Vector3 = Vector3(3.75, 18.0, 2.05)
 ## O banco da frente é uma tábua de caixote: a guardiã deixa quem viaja sentar de olho na estrada.
 const SEAT: Vector3 = Vector3(0.0, 17.0, 3.55)
 const SEAT_SIZE: Vector3 = Vector3(2.4, 0.44, 0.5)
-## A árvore velha de copa aberta do campo, menor: 3,2 m livres embaixo, e a feira se vê sob ela.
+## A árvore velha de copa aberta do campo, erguida para a câmera passar livre sob a copa (~4 m).
 const TREE: WildsFlora.Kind = WildsFlora.Kind.OLD_TREE_WIDE
-const TREE_SIZE: Vector3 = Vector3(0.6, 0.8, 0.6)
-const TREE_AT: Vector3 = Vector3(0.0, 16.3, 1.2)
+const TREE_SIZE: Vector3 = Vector3(0.62, 1.08, 0.62)
+const TREE_AT: Vector3 = Vector3(0.0, 16.75, 1.2)
 const TREE_BOX: Vector3 = Vector3(0.7, 4.0, 0.7)
+const TREE_CAMERA_FADE: float = 2.6
 const LANTERNS: Array[Vector3] = [
-	Vector3(-4.3, 21.1, 4.6),
-	Vector3(4.3, 21.1, 4.6),
-	Vector3(4.3, 21.1, -4.8),
-	Vector3(-4.3, 21.1, -4.8),
-	Vector3(0.0, 20.3, 4.6),
-	Vector3(4.3, 20.3, -0.1),
-	Vector3(0.0, 20.3, -4.8),
-	Vector3(-4.3, 20.3, -0.1),
+	Vector3(-4.3, 22.2, 4.6),
+	Vector3(4.3, 22.2, 4.6),
+	Vector3(4.3, 22.2, -4.8),
+	Vector3(-4.3, 22.2, -4.8),
+	Vector3(0.0, 21.4, 4.6),
+	Vector3(4.3, 21.4, -0.1),
+	Vector3(0.0, 21.4, -4.8),
+	Vector3(-4.3, 21.4, -0.1),
 	Vector3(0.0, 17.6, 10.6),
 	Vector3(5.2, 17.0, -18.6),
 ]
@@ -210,7 +211,7 @@ static func tree() -> Node3D:
 	for mesh: Mesh in WildsChunkContent.meshes_of(TREE):
 		var part: MeshInstance3D = MeshInstance3D.new()
 
-		part.mesh = WildsFoliage.pin_mesh_seed(mesh, Vector2(TREE_AT.x, TREE_AT.z))
+		part.mesh = WildsFoliage.pin_mesh_seed(mesh, Vector2(TREE_AT.x, TREE_AT.z), TREE_CAMERA_FADE)
 		part.scale = TREE_SIZE
 		found.add_child(part)
 

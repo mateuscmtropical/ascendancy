@@ -220,6 +220,62 @@ func test_barrow_foliage_uses_fixed_local_seed_without_affecting_world_meshes() 
 	assert_gt(pinned_greens_leaves, 0, "checked BarrowGreens leaves")
 
 
+func test_barrow_canopy_and_bunting_clear_the_camera() -> void:
+	var cloth_min_y: float = INF
+	var leaf_min_y: float = INF
+	var trunk_min_y: float = INF
+	var bunting_mat: BaseMaterial3D = null
+	var deck_root: Node = _barrow.body.hull.get_child(2)
+
+	for part: MeshInstance3D in deck_root.find_children("*", "MeshInstance3D", true, false):
+		if part.mesh == null:
+			continue
+
+		for surface in part.mesh.get_surface_count():
+			var mat: Material = part.mesh.surface_get_material(surface)
+
+			if mat != null and mat.resource_name == "M_barrow_cloth":
+				bunting_mat = mat as BaseMaterial3D
+				var verts: PackedVector3Array = part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+
+				for v in verts:
+					cloth_min_y = minf(cloth_min_y, v.y)
+
+	for part: MeshInstance3D in _barrow.body.hull.find_children("*", "MeshInstance3D", true, false):
+		if part.mesh == null:
+			continue
+
+		for surface in part.mesh.get_surface_count():
+			var mat: Material = part.mesh.surface_get_material(surface)
+			var verts: PackedVector3Array = part.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+
+			if WildsFoliage.is_foliage_material(mat):
+				assert_gt(
+					float((mat as ShaderMaterial).get_shader_parameter(&"camera_fade_distance")),
+					0.0,
+					"Barrow foliage fades smoothly near camera lens"
+				)
+				for v in verts:
+					var local_y: float = (part.get_parent() as Node3D).position.y + v.y * part.scale.y
+
+					leaf_min_y = minf(leaf_min_y, local_y)
+			elif part.get_parent().position == BarrowFair.TREE_AT:
+				for v in verts:
+					var local_y: float = (part.get_parent() as Node3D).position.y + v.y * part.scale.y
+
+					trunk_min_y = minf(trunk_min_y, local_y)
+
+	assert_gt(leaf_min_y, BarrowHull.DECK_Y + 3.8, "tree canopy clears third-person camera")
+	assert_lt(trunk_min_y, BarrowHull.DECK_Y - 0.1, "tree trunk remains rooted in deck")
+	assert_gt(cloth_min_y, BarrowHull.DECK_Y + 3.8, "bunting flags clear third-person camera")
+	assert_not_null(bunting_mat, "found deck bunting material")
+	assert_eq(
+		bunting_mat.distance_fade_mode,
+		BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER,
+		"bunting material dithers near camera lens"
+	)
+
+
 func _place_on_hull(local_spot: Vector3) -> void:
 	_player.global_position = _barrow.body.hull.global_transform * local_spot
 	_player.velocity = Vector3.ZERO

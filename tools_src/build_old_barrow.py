@@ -608,15 +608,15 @@ def crane(model: Part) -> None:
 
 
 def bunting(model: Part) -> None:
-    """Flags strung between the four masts of the deck."""
+    """Flags strung between the four masts of the deck, high enough to clear the third-person camera."""
     tones = [srgb(tone) for tone in ("C8452E", "E0A030", "3F7F8C", "EFE3C6", "7D9A3C")]
     masts = [(-4.3, 4.6), (4.3, 4.6), (4.3, -4.8), (-4.3, -4.8)]
 
     for x, z in masts:
-        model.log(blend((x, DECK_Y - 0.2, z)), blend((x, DECK_Y + 4.6, z)), 0.1, model.tone(WOOD[0]), 0.8, 8)
+        model.log(blend((x, DECK_Y - 0.2, z)), blend((x, DECK_Y + 5.7, z)), 0.1, model.tone(WOOD[0]), 0.8, 8)
 
     for index, (first, second) in enumerate(zip(masts, masts[1:] + masts[:1])):
-        start, end = Vector((first[0], DECK_Y + 4.4, first[1])), Vector((second[0], DECK_Y + 4.4, second[1]))
+        start, end = Vector((first[0], DECK_Y + 5.5, first[1])), Vector((second[0], DECK_Y + 5.5, second[1]))
         sag = [start.lerp(end, share / 12.0) - Vector((0.0, 1.0 * math.sin(math.pi * share / 12.0), 0.0)) for share in range(13)]
         model.rope([blend(point) for point in sag], 0.025, ROPE)
 

@@ -54,7 +54,7 @@ static func _filled(mesh: Mesh, places: Array) -> MultiMesh:
 
 	filled.transform_format = MultiMesh.TRANSFORM_3D
 	filled.use_custom_data = true
-	filled.mesh = WildsFoliage.pin_mesh_seed(mesh)
+	filled.mesh = WildsFoliage.pin_mesh_seed(mesh, Vector2.ZERO, BarrowFair.TREE_CAMERA_FADE)
 	filled.instance_count = places.size()
 
 	for index in places.size():

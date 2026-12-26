@@ -41,6 +41,7 @@ const LEAF_PARAMETERS: Array[StringName] = [
 	&"autumn_share",
 	&"use_fixed_seed",
 	&"fixed_seed_xz",
+	&"camera_fade_distance",
 	&"fade_start",
 	&"fade_end",
 ]
@@ -140,8 +141,11 @@ static func with_shader(leaves: ShaderMaterial, shader: Shader) -> ShaderMateria
 
 
 ## Duplica apenas se houver superfície de folha e fixa a semente de cor/vento (plantas em cima de
-## corpos que andam, como a Old Barrow, não podem sortear a cor pela posição no mundo).
-static func pin_mesh_seed(mesh: Mesh, fixed_seed_xz: Vector2 = Vector2.ZERO) -> Mesh:
+## corpos que andam, como a Old Barrow, não podem sortear a cor pela posição no mundo). Com
+## camera_fade_distance > 0, folhas perto da câmera somem em pontilhado sem cobrir a tela.
+static func pin_mesh_seed(
+	mesh: Mesh, fixed_seed_xz: Vector2 = Vector2.ZERO, camera_fade_distance: float = 0.0
+) -> Mesh:
 	var has_foliage: bool = false
 	var copy: Mesh
 
@@ -161,10 +165,17 @@ static func pin_mesh_seed(mesh: Mesh, fixed_seed_xz: Vector2 = Vector2.ZERO) -> 
 		if leaves == null or not is_foliage_material(leaves):
 			continue
 
-		var pinned: ShaderMaterial = with_shader(leaves, leaves.shader)
+		var target_shader: Shader = (
+			FOLIAGE_SHADER
+			if camera_fade_distance > 0.0 and leaves.shader == SOLID_SHADER
+			else leaves.shader
+		)
+		var pinned: ShaderMaterial = with_shader(leaves, target_shader)
 
 		pinned.set_shader_parameter(&"use_fixed_seed", true)
 		pinned.set_shader_parameter(&"fixed_seed_xz", fixed_seed_xz)
+		if camera_fade_distance > 0.0:
+			pinned.set_shader_parameter(&"camera_fade_distance", camera_fade_distance)
 		copy.surface_set_material(surface, pinned)
 
 	return copy
