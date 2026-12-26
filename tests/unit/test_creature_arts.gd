@@ -10,12 +10,16 @@ const LINKED_WARNING: float = 0.14
 const LEAST_MOVES: int = 4
 const BAKERY: GDScript = preload("res://tools_src/creature_art_bakery.gd")
 
+var _arena: Node3D
 var _prey: Node3D
 
 
 func before_each() -> void:
+	# Os projéteis e efeitos dos golpes também pertencem à luta.
+	_arena = Node3D.new()
+	add_child_autofree(_arena)
 	_prey = Node3D.new()
-	add_child_autofree(_prey)
+	_arena.add_child(_prey)
 
 
 func test_every_fighter_has_a_repertoire_that_links() -> void:
@@ -114,6 +118,24 @@ func test_a_creature_strings_different_blows_together() -> void:
 
 	assert_gte(seen.size(), 5, "%s" % seen)
 	assert_eq(longest, GoblinArts.GOBLIN["chain"], "links up to the end of the string")
+
+
+func test_the_wolf_can_follow_a_rake_with_a_bite_without_resetting() -> void:
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(1.3, 0.0, 0.0))
+	var book: Dictionary = ArtBook.of(wolf)
+	var moves: Dictionary = book["moves"]
+
+	assert_has(moves[&"rake"]["then"], &"throat_bite")
+	assert_has(moves[&"pounce"]["then"], &"rake")
+	assert_lt(moves[&"rake"]["carry"], CreatureArtist.CARRY)
+	assert_false(BeastArts.WOLF["moves"][&"throat_bite"].has("link"))
+	wolf.alert()
+	wolf._artist._begin(&"rake")
+	wolf._artist._begin(&"throat_bite")
+	assert_eq(wolf._artist.chain(), 2)
+	assert_eq(wolf._body._animation_player.current_animation, &"Attack")
+	assert_gt(wolf._artist.seconds_to_strike(), LINKED_WARNING)
+	assert_lt(wolf._artist.seconds_to_strike(), 0.4)
 
 
 func test_a_blow_that_staggers_drops_the_move_and_the_body_comes_down() -> void:
@@ -236,7 +258,7 @@ func _spawn(species: Creature.Species, spot: Vector3, role: String = "") -> Crea
 	creature.position = spot
 	creature.group = [creature]
 	creature.seed_random(11)
-	add_child_autofree(creature)
+	_arena.add_child(creature)
 	creature.set_physics_process(false)
 
 	return creature
