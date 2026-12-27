@@ -42,7 +42,11 @@ func test_each_clip_joins_its_blow_and_ends_in_a_guard() -> void:
 	add_child_autofree(poser)
 
 	for guard: StringName in [
-		&"melee/Sword_Idle", &"melee/Sword_Idle_Free", &"melee/Sword_Idle_2H", &"melee/Dual_Idle"
+		&"melee/Sword_Idle",
+		&"melee/Sword_Idle_Free",
+		&"melee/Sword_Idle_2H",
+		&"melee/Dual_Idle",
+		&"melee/Guard_Heavy_2H",
 	]:
 		poser.pose(guard, 0.0)
 		guards.append(poser.blade_point(0.5))
@@ -59,7 +63,11 @@ func test_each_clip_joins_its_blow_and_ends_in_a_guard() -> void:
 		poser.pose(finish[1], 0.0)
 
 		for mark in held.size():
-			assert_lt(held[mark].distance_to(_marks_of(poser)[mark]), JOINT_TOLERANCE, blow)
+			assert_lt(
+				held[mark].distance_to(_marks_of(poser)[mark]),
+				JOINT_TOLERANCE,
+				"%s %s" % [blow, held[mark] - _marks_of(poser)[mark]]
+			)
 
 		poser.pose(finish[1], HELD_SECONDS)
 		assert_lt(held[0].distance_to(_marks_of(poser)[0]), HELD_TOLERANCE, "%s held" % blow)
