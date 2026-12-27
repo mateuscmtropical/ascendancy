@@ -1,7 +1,7 @@
 class_name BlastDebris
 extends Node3D
-## Pedras que a explosão arremessa: lascas pequenas em brasa (lidas como faíscas grossas, não
-## como pedregulhos tapando a bola de fogo) voam em arco para
+## Pedras que a explosão arremessa: lascas pequenas em brasa (não pedregulhos tapando a bola de
+## fogo), com a textura do pedregulho e a brasa mais viva onde ela é clara, voam em arco para
 ## fora da bola de fogo girando e somem ao cair, cada uma puxando um rastro de fumaça escura
 ## (sub-emissor das partículas, sem script por pedra). Só visual, medido pelo raio da bola de fogo
 ## (MushroomCloud): quem chama dá o raio e o ritmo.
@@ -18,9 +18,12 @@ const SPREAD_DEGREES: float = 60.0
 const FLIGHT_SECONDS: float = 4.5
 ## Giro dos pedaços, em graus por segundo.
 const SPIN: float = 360.0
-const ROCK_COLOR: Color = Color(0.22, 0.09, 0.05)
-const EMBER_COLOR: Color = Color(1.0, 0.42, 0.08)
-const EMBER_ENERGY: float = 1.6
+const ROCK: Mesh = preload("res://art/vfx/debris/rock_chunk.tres")
+const STONE: Texture2D = preload("res://art/wilds/T_Boulder.png")
+const ROCK_COLOR: Color = Color(0.42, 0.24, 0.17)
+const EMBER_COLOR: Color = Color(1.0, 0.36, 0.07)
+## Multiplicada pela textura: acima disto a brasa estoura num amarelo liso e a pedra some.
+const EMBER_ENERGY: float = 0.7
 ## Pedaço que passa perto da câmera some antes de tapar a tela (metros).
 const NEAR_FADE: Vector2 = Vector2(6.0, 18.0)
 ## Rastro: novelos por segundo por pedra, quanto cada um vive, o lado dele em raios da bola de fogo
@@ -41,26 +44,25 @@ var _shader_keeper: ParticleProcessMaterial
 
 
 func _ready() -> void:
-	var rock: SphereMesh = SphereMesh.new()
 	var stone: StandardMaterial3D = StandardMaterial3D.new()
 
-	# Poucas faces: o pedaço sai facetado, como pedra quebrada.
-	rock.radial_segments = 6
-	rock.rings = 3
 	stone.albedo_color = ROCK_COLOR
+	stone.albedo_texture = STONE
 	stone.emission_enabled = true
 	stone.emission = EMBER_COLOR
+	stone.emission_texture = STONE
+	stone.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	stone.emission_energy_multiplier = EMBER_ENERGY
 	stone.roughness = 1.0
 	stone.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
 	stone.distance_fade_min_distance = NEAR_FADE.x
 	stone.distance_fade_max_distance = NEAR_FADE.y
-	rock.material = stone
 	_rocks.amount = CHUNKS
 	_rocks.one_shot = true
 	_rocks.explosiveness = 0.95
 	_rocks.emitting = false
-	_rocks.draw_pass_1 = rock
+	_rocks.draw_pass_1 = ROCK
+	_rocks.material_override = stone
 	_rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shader_keeper = _process_for(1.0, 1.0)
 	_rocks.process_material = _shader_keeper
@@ -111,9 +113,7 @@ func _process_for(radius: float, pace: float) -> ParticleProcessMaterial:
 	return process
 
 
-func _configure_process(
-	process: ParticleProcessMaterial, radius: float, pace: float
-) -> void:
+func _configure_process(process: ParticleProcessMaterial, radius: float, pace: float) -> void:
 	process.emission_sphere_radius = radius * LAUNCH_SHARE
 	process.initial_velocity_min = radius * LAUNCH_SPEED.x / pace
 	process.initial_velocity_max = radius * LAUNCH_SPEED.y / pace

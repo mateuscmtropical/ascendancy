@@ -36,7 +36,7 @@ func test_it_opens_from_afar_and_strings_its_blows() -> void:
 
 	for _tick in 60 * 50:
 		_life().refill()
-		jelly._physics_process(STEP)
+		CombatStep.tick(jelly, STEP)
 		seen[jelly._artist.current()] = true
 		longest = maxi(longest, jelly._artist.chain())
 

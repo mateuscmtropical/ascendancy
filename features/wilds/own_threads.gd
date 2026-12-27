@@ -56,9 +56,24 @@ static func wait_for(task: int) -> void:
 	_tasks[task].finished.wait()
 	_tasks.erase(task)
 
-	if _tasks.is_empty():
+	if _all_tasks_done():
 		_threads.map(func(thread: Thread) -> void: thread.wait_to_finish())
 		_threads.clear()
+
+
+static func _all_tasks_done() -> bool:
+	var all_done: bool = true
+
+	_mutex.lock()
+
+	for pending: Task in _tasks.values():
+		if not pending.is_done:
+			all_done = false
+			break
+
+	_mutex.unlock()
+
+	return all_done
 
 
 ## Fecha as threads que já acabaram: uma tarefa que ninguém espera (a previsão de uma carga
@@ -70,10 +85,10 @@ static func _join_finished() -> void:
 			_threads.remove_at(index)
 
 
-## Metade do processador: o resto é do jogo, do desenho e da física.
+## Metade do processador, até 4: evita abrir dezenas de threads em CPUs grandes junto ao pool do motor.
 @warning_ignore("integer_division")
 static func _most_threads() -> int:
-	return maxi(OS.get_processor_count() / 2, 2)
+	return clampi(OS.get_processor_count() / 2, 2, 4)
 
 
 ## Cada thread faz o que espera na fila e acaba com ela.

@@ -70,7 +70,7 @@ var selected_index: int:
 var _is_held: bool = false
 var _held_seconds: float = 0.0
 var _dial: RadialDial = RadialDial.new()
-var _icons: ItemIcons = ItemIcons.new()
+var _icons: ItemIcons
 var _sounds: InventorySounds = InventorySounds.new()
 var _empty: Label = InventoryStyle.label(
 	InventoryScreen.EMPTY_TEXT_BY_TAB[ItemCatalog.Tab.CONSUMABLES],
@@ -85,7 +85,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_dial.is_available = _can_use_slice
 	add_child(_dial)
-	add_child(_icons)
+	_icons = ItemIcons.shared_in(self)
 	_icons.picture_taken.connect(_dial.queue_redraw)
 	add_child(_sounds)
 	_empty.set_anchors_preset(Control.PRESET_FULL_RECT)

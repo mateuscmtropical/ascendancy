@@ -35,10 +35,22 @@ var _is_shadowed: bool = false
 var _gone: Dictionary[Vector2i, bool] = {}
 ## Vector2i(part, index) -> its box in _body.
 var _boxes: Dictionary[Vector2i, CollisionShape3D] = {}
+## Peças que ainda não estão na cena (raise_one).
+var _unraised: Array[int] = []
 
 
 ## A vista das peças do pedaço; null se ele não tem nenhuma (o caso de quase todo o mundo).
 static func build(chunk_data: WildsChunk) -> WildsPlaceView:
+	var view: WildsPlaceView = begin(chunk_data)
+
+	while view != null and not view.raise_one():
+		pass
+
+	return view
+
+
+## A vista ainda vazia (ou null): cada raise_one põe uma peça.
+static func begin(chunk_data: WildsChunk) -> WildsPlaceView:
 	var view: WildsPlaceView
 
 	if chunk_data.places.is_empty():
@@ -51,14 +63,29 @@ static func build(chunk_data: WildsChunk) -> WildsPlaceView:
 	if chunk_data.street_map != null:
 		WildsRoadMap.show_place(chunk_data.street_map)
 
-	for part: int in chunk_data.places:
-		view._add_part(part, chunk_data.places[part])
-
-	view._draw_painted()
-	view.set_shadowed(false)
-	view.set_solid(false)
+	view._unraised.assign(chunk_data.places.keys())
 
 	return view
+
+
+## Põe mais uma peça ou, com todas postas, desenha mais um grupo das pintadas; verdade no fim.
+func raise_one() -> bool:
+	if not _unraised.is_empty():
+		var part: int = _unraised.pop_front()
+
+		_add_part(part, chunk.places[part])
+
+		return false
+
+	if not _painted.is_empty():
+		_draw_painted(_painted.keys()[0])
+
+		return false
+
+	set_shadowed(false)
+	set_solid(false)
+
+	return true
 
 
 func set_shadowed(is_near: bool) -> void:
@@ -243,32 +270,28 @@ func _join(
 		)
 
 
-func _draw_painted() -> void:
-	for key in _painted:
-		var shown: MeshInstance3D = MeshInstance3D.new()
-		var lists: Dictionary[int, Array] = {
-			Shade.CASTS: _shadow_casters, Shade.ONLY: _shadow_masses
-		}
+func _draw_painted(key: Vector3i) -> void:
+	var shown: MeshInstance3D = MeshInstance3D.new()
+	var lists: Dictionary[int, Array] = {Shade.CASTS: _shadow_casters, Shade.ONLY: _shadow_masses}
 
-		shown.mesh = _painted[key].commit()
-		shown.name = "Painted_%d_%d_%d" % [key.x, key.y, key.z]
+	shown.mesh = _painted[key].commit()
+	shown.name = "Painted_%d_%d_%d" % [key.x, key.y, key.z]
 
-		if _painted_part[key] == WildsPlaceParts.Part.PROXY:
-			shown.name = MASS_NAME
+	if _painted_part[key] == WildsPlaceParts.Part.PROXY:
+		shown.name = MASS_NAME
 
-		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-		if key.z == Shade.ONLY:
-			shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	if key.z == Shade.ONLY:
+		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
-		if lists.has(key.z):
-			lists[key.z].append(shown)
+	if lists.has(key.z):
+		lists[key.z].append(shown)
 
-		_fade(shown, _painted_part[key])
-		shown.set_meta(&"part", _painted_part[key])
-		add_child(shown)
-
-	_painted.clear()
+	_fade(shown, _painted_part[key])
+	shown.set_meta(&"part", _painted_part[key])
+	add_child(shown)
+	_painted.erase(key)
 
 
 func _add_multimesh(part: int, mesh: Mesh, transforms: PackedFloat32Array) -> MultiMeshInstance3D:

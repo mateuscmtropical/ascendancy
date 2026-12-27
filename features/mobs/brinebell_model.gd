@@ -35,6 +35,11 @@ const SHOCK_REACH: float = 3.1
 const SWIFT: float = 9.0
 const LAG: float = 0.55
 const LEAN: float = 0.35
+## Na cuspida: deitada, com a boca para o herói; no tiro deita mais e recua, por este tempo.
+const AIMED: float = -0.75
+const FIRED: float = -1.2
+const KICK: float = 0.42
+const SHOT_SECONDS: float = 0.13
 
 var _body: Node3D = Node3D.new()
 var _bones: Skeleton3D
@@ -42,6 +47,8 @@ var _phase: float = 0.0
 var _seconds: float = 0.0
 var _high: float = HOVER
 var _lean: float = 0.0
+## O tranco de cada cuspida: o corpo vai para trás (metros).
+var _kick: float = 0.0
 var _last_spot: Vector3
 var _last_move: StringName = &""
 var _last_done: int = 0
@@ -79,6 +86,11 @@ func _ready() -> void:
 
 func top() -> float:
 	return TOP
+
+
+## De onde sai a bolha: a boca do sino.
+func muzzle() -> Vector3:
+	return _body.to_global(Vector3.DOWN * 0.3)
 
 
 ## O corpo deste instante, delta segundos depois do último.
@@ -137,6 +149,7 @@ func _float(delta: float, speed: float) -> void:
 	var high: float = HOVER + 0.09 * sin(_seconds * 1.6) + 0.1 * _pulse()
 	var lean: float = LEAN * clampf(speed / 4.0, 0.0, 1.0)
 	var swift: float = 5.0
+	var kick: float = 0.0
 
 	match _move_name():
 		&"ram":
@@ -148,7 +161,10 @@ func _float(delta: float, speed: float) -> void:
 			high = LOW * 0.75 if _since() < 0.5 else HOVER
 			lean = 0.0
 		&"spit":
-			lean = -0.45 * _alarm(SHINES_BEFORE)
+			swift = 17.0
+			lean = FIRED if _fires(SHOT_SECONDS) else AIMED * _alarm(SHINES_BEFORE)
+			kick = KICK if _fires(SHOT_SECONDS) else -0.18 * _alarm(SHINES_BEFORE)
+			high = HOVER + (0.1 if _fires(SHOT_SECONDS) else 0.3)
 		&"lash":
 			lean = 0.3 if _since() < 0.2 else -0.3
 		&"shock":
@@ -166,7 +182,8 @@ func _float(delta: float, speed: float) -> void:
 
 	_high = lerpf(_high, high, minf(delta * swift, 1.0))
 	_lean = lerpf(_lean, lean, minf(delta * swift, 1.0))
-	_body.position.y = _high
+	_kick = lerpf(_kick, kick, minf(delta * swift, 1.0))
+	_body.position = Vector3(0.0, _high, -_kick)
 	_body.rotation = Vector3(_lean, 0.0, sin(_seconds * 1.1) * 0.07 * (1.0 - _dead))
 
 
@@ -185,7 +202,8 @@ func _squeeze(alarm: float) -> void:
 			# Aperta tudo o que pode e estoura aberta.
 			shut = lerpf(shut, 1.8, alarm) if _artist().is_striking() else -1.0
 		&"spit":
-			shut = lerpf(shut, 1.3, alarm)
+			# Enche e aperta, e cospe com a boca aberta.
+			shut = -1.0 if _fires(SHOT_SECONDS) else lerpf(shut, 1.7, alarm)
 		&"plunge":
 			shut = 1.0 if _artist().is_striking() else -1.2
 
@@ -268,8 +286,12 @@ func _wish_in_blow(
 				wish = Vector3.UP * 0.8 + out
 		&"ram":
 			wish = Vector3.DOWN
-		&"spit" when is_arm:
-			wish = Vector3.BACK * 1.1 + Vector3.DOWN * (1.0 - alarm)
+		&"spit":
+			# Abertos em roda da boca enquanto ela mira; no tiro, chicoteiam com ele.
+			wish = hanging.lerp(out * 1.1 + Vector3.UP * 0.35 * tip, alarm)
+
+			if _fires(SHOT_SECONDS):
+				wish = Vector3.DOWN + out * (0.2 if is_arm else 0.45)
 
 	return wish
 

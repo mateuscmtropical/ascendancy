@@ -17,8 +17,9 @@ const PAUSE_SECONDS: float = 0.35
 const LINK_SHARE: float = 0.5
 
 ## A cut that took the place of another before its time carries this much of its force: the combo is
-## faster, and a fight lasts about what it did (test_creature_balance).
-const LINKED_FORCE: float = 0.88
+## faster, and a fight lasts about what it did (test_creature_balance). 0.88 when a landed blow
+## stopped the whole world; now it stops only him and whom he struck, and the others go on.
+const LINKED_FORCE: float = 0.96
 
 ## The blow that waits was pressed after the pause.
 var is_press_late: bool = false

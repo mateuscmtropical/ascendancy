@@ -2196,8 +2196,9 @@ tonemap_mode = 2
 tonemap_exposure = 0.95
 tonemap_white = 1.8
 ssao_enabled = true
-ssao_radius = 1.4
-ssao_intensity = 1.6
+ssao_radius = 1.2
+ssao_intensity = 2.0
+ssao_light_affect = 0.15
 ssil_enabled = false
 glow_enabled = true
 glow_intensity = 0.35
@@ -2219,7 +2220,7 @@ adjustment_saturation = 1.15''')
         "light_color": "Color(1, 0.902, 0.769, 1)",
         "light_energy": "1.35",
         "shadow_enabled": "true",
-        "shadow_blur": "1.5",
+        "shadow_blur": "0.8",
         "directional_shadow_mode": "1",  # 2 cascatas (style bible: 2–3; o Godot só tem 2 ou 4)
         "directional_shadow_split_1": f"{SUN_SHADOW_NEAR_SPLIT}",
         "directional_shadow_max_distance": f"{SUN_SHADOW_DISTANCE}",

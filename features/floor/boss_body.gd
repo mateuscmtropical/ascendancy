@@ -145,7 +145,7 @@ func mark(is_target: bool) -> void:
 ## Apanhou: o branco e a marca do golpe, sem o clipe do tranco (ele não larga o golpe que está
 ## dando).
 func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
-	_windup_seconds = maxf(_windup_seconds, FLASH_SECONDS)
+	_windup_seconds = maxf(_windup_seconds, TUNING.flash_seconds)
 	super(is_blocked, mark)
 
 
@@ -380,6 +380,19 @@ func _put_on_trappings() -> void:
 
 	if not outfit.is_empty():
 		_meshes.append_array(BossOutfit.fit(_model, outfit, _trappings))
+
+
+func _wear(model: Node3D) -> void:
+	super(model)
+
+	if poses.is_empty() or _animation_player == null:
+		return
+
+	# A alfa e o rei usam o modelo da espécie. Compartilhe os clipes originais,
+	# mas não grave os golpes do chefe na biblioteca dos bichos comuns.
+	var own: AnimationLibrary = _animation_player.get_animation_library(&"").duplicate()
+	_animation_player.remove_animation_library(&"")
+	_animation_player.add_animation_library(&"", own)
 
 
 ## Os golpes em poses entram no player do modelo, no lugar do ataque esticado da espécie.

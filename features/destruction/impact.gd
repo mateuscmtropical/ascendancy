@@ -31,6 +31,8 @@ var parts: Array[Impact] = []
 ## Golpe de lâmina (o corte da espada): o machado das árvores do mundo (WildsChopping). Não é o
 ## corte mágico (is_cut), que tem plano de lâmina.
 var is_edged: bool = false
+## A resolução de dano pode marcar um crítico sem alterar a energia do impacto.
+var is_critical: bool = false
 ## Estouro de magia de área: raio da bola de fogo, que abre os anéis (BlastZones) nas plantas e o
 ## chão de cratera; 0 = não é um estouro (GroundBlast.impact_at).
 var blast_radius: float = 0.0

@@ -101,14 +101,13 @@ var _act_by_state: Dictionary[State, Callable] = {
 func _init(id: StringName = &"boss_2") -> void:
 	var boss_body: BossBody = BossBody.new()
 
+	super(boss_body)
 	boss_id = id
 	_info = BossCatalog.of(id)
 	level = _info["level"]
 	species = _info["species"]
 	size = _info["size"]
 	boss_body.wear(_info)
-	_body.free()
-	_body = boss_body
 	vitals.free()
 	vitals = BossVitals.new()
 	_weapon = _info.get("arms", {}).get(phase, &"")
@@ -129,12 +128,13 @@ func _ready() -> void:
 	_boss_body().rest(WAITING_CLIP)
 
 
-## Os golpes dele são os do BossCatalog.
 func _arts() -> Dictionary:
 	return {}
 
 
 func _physics_process(delta: float) -> void:
+	if HitFreeze.is_held(self):
+		return
 	var act: Callable = _act_by_state[_state]
 	var walk: float = _info["speed"].x
 

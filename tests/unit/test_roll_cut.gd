@@ -61,14 +61,14 @@ func test_the_cut_out_of_a_roll_roots_the_feet() -> void:
 	assert_true(_fighter.holds_feet())
 
 
-func test_two_cuts_asked_during_a_roll_both_come_out() -> void:
+func test_mashing_during_a_roll_only_queues_one_cut() -> void:
 	_fighter.is_rolling = true
 	_fighter.request_attack(SLASH)
 	_fighter.request_attack(SLASH)
 	_fighter.is_rolling = false
 	_fighter.advance(FighterMoves.CHAIN_SECONDS_BY_MOVE[Move.SLASH_ROLL])
 
-	assert_eq(_started, [Move.SLASH_ROLL, FighterMoves.CHAIN_BY_MOVESET[Moveset.CUT][1]])
+	assert_eq(_started, [Move.SLASH_ROLL])
 
 
 func test_every_weapon_charges_the_cut_held_out_of_a_roll(

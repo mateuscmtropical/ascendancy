@@ -33,7 +33,7 @@ func test_only_the_sun_sends_rays_never_the_moon() -> void:
 	light.light_energy = DayNightCycle.MOON_ENERGY
 	assert_eq(WorldCompositor.sun_share_of(light), 0.0)
 
-	light.light_energy = DayNightCycle.SUN_ENERGY
+	light.light_energy = WorldLook.new().sun_energy
 	assert_eq(WorldCompositor.sun_share_of(light), 1.0)
 
 	light.visible = false

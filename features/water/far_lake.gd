@@ -12,6 +12,9 @@ const SINK: float = 0.05
 
 var horizon: WildsHorizon
 
+## O último furo mandado à placa.
+var _hole: Vector3 = Vector3.INF
+
 
 func _init(lake: WildsGreatLake) -> void:
 	var center: Vector2 = WildsGreatLake.CENTER
@@ -32,10 +35,11 @@ func _process(_delta: float) -> void:
 		return
 
 	var focus: Vector3 = horizon.streamer.focus.global_position
+	var hole: Vector3 = Vector3(focus.x, focus.z, horizon.hole_radius() if horizon.mesh else 0.0)
 
-	set_instance_shader_parameter(
-		&"hole", Vector3(focus.x, focus.z, horizon.hole_radius() if horizon.mesh else 0.0)
-	)
+	if hole != _hole:
+		_hole = hole
+		set_instance_shader_parameter(&"hole", hole)
 
 
 static func _disc() -> ArrayMesh:

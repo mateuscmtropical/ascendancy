@@ -48,7 +48,7 @@ const ARMED_ATTACKS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
 ## Os clipes de cada pegada ficam em WeaponPoses; estes nomes seguem aqui para quem já os usa.
 const BLOCK_ANIMATION: StringName = WeaponPoses.BLOCK_ANIMATION
 ## Trocar de pegada (uma mão <-> duas, pegar ou largar o escudo): a postura nova entra devagar,
-## no mesmo ponto do passo, para a mão ir ao cabo em vez de pular para ele.
+## no mesmo ponto do passo, para a mão ir ao cabo em vez de pular; sacar e guardar, em draw_blend.
 const HOLD_BLEND_SECONDS: float = 0.28
 const BLOCK_BLEND_SECONDS: float = 0.1
 ## Quanto o escudo erguido freia o passo: o broquel é leve e não freia (pedido do dono); um escudo
@@ -94,6 +94,9 @@ func _init() -> void:
 func setup(model: CharacterModel, fighter: UnarmedFighter) -> void:
 	_model = model
 	_fighter = fighter
+	_fighter.arc_changed.connect(_cut)
+	_fighter.move_finished.connect(_cut.bind(false))
+	_fighter.move_started.connect(_cut.bind(false).unbind(1))
 	_body = get_parent() as Node3D
 	_gear.inventory = _body.get_node_or_null("Inventory") as Inventory
 
@@ -118,7 +121,7 @@ func set_armed(should_arm: bool) -> void:
 	_fighter.set_blocking(false)
 	_model.stop_upper_body()
 
-	_place_weapons()
+	_place_weapons(_model.draw_blend)
 
 
 ## A tecla: a mão vai até o cabo na cintura (ou a espada volta à bainha) e a troca acontece no
@@ -210,8 +213,10 @@ func rest_on(animation: StringName, blend_seconds: float, from_seconds: float) -
 
 
 ## Quem pousou toca o pouso e segue no descanso, os dois na pegada de agora.
-func land_on(landing: StringName, rest: StringName) -> void:
-	_model.play_animation_then(clip_for(landing), animation_for(rest), WeaponPoses.LANDING_SPEED)
+func land_on(clip: StringName, rest: StringName, blend: float) -> void:
+	_model.play_animation_then(
+		clip_for(clip), animation_for(rest), WeaponPoses.LAND_SPEED, blend, WeaponPoses.LAND_AT
+	)
 
 
 ## Lê um evento de teclado ou mouse; can_attack diz se o corpo pode golpear agora (no chão) e
@@ -261,7 +266,8 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 
 func _process(delta: float) -> void:
 	if is_switching():
-		_switch.advance(delta, _ground_speed())
+		if not HitFreeze.is_held(get_parent()):
+			_switch.advance(delta, _ground_speed())
 	else:
 		_model.gesture_dip = 0.0
 
@@ -277,12 +283,11 @@ func _process(delta: float) -> void:
 		_place_weapons()
 
 	_show_guard()
-	_show_ribbons()
 
 
 ## O rastro sai da lâmina que bate: a da direita, a da esquerda ou as duas.
-func _show_ribbons() -> void:
-	_carried.cut(_fighter, _is_armed and BladeTrail.is_cutting(_fighter))
+func _cut(enabled: bool) -> void:
+	_carried.cut(_fighter, _is_armed and enabled)
 
 
 ## A mão chegou no cabo: a arma muda de lugar.
@@ -353,16 +358,16 @@ func _swap_step_under_shield() -> void:
 	if not is_in_step or _model.current_animation() != _shown_animation:
 		return
 
-	_model.play_animation(animation_for(_asked_animation))
+	_model.play_animation(animation_for(_asked_animation), 1.0, _model.stance_blend)
 
 
-func _place_weapons() -> void:
+func _place_weapons(blend_seconds: float = HOLD_BLEND_SECONDS) -> void:
 	# Toda troca de arma passa aqui: guardada, a pegada de duas mãos cai; postura e golpes juntos.
 	_is_two_handed = _is_two_handed and _is_armed and _gear.allows_two_hands()
 	_is_shield_two_handed = (
 		_is_shield_two_handed and _is_armed and _gear.has_shield() and not _is_two_handed
 	)
-	_refresh_hold()
+	_refresh_hold(blend_seconds)
 	_carried.place(
 		_gear.main_weapon(),
 		_is_sword_in_hand(),
@@ -370,6 +375,7 @@ func _place_weapons() -> void:
 		_is_shield_in_hand() or _is_off_blade_in_hand(),
 		_gear.has_shield()
 	)
+	_cut(BladeTrail.is_cutting(_fighter))
 
 
 func is_two_handed() -> bool:
@@ -461,7 +467,7 @@ func _is_off_blade_in_hand() -> bool:
 ## A pegada mudou (sacou, guardou, pegou ou largou o escudo, trocou de uma mão para duas): os
 ## golpes passam a ser os dela e, se o corpo mostra uma postura (não um golpe), a postura também,
 ## entrando devagar no mesmo ponto do passo.
-func _refresh_hold() -> void:
+func _refresh_hold(blend_seconds: float) -> void:
 	var shown: StringName = _model.current_animation() if _model else &""
 	# Postura ainda não pedida (corpo recém-nascido): a que o corpo toca é a pedida.
 	var asked: StringName = _asked_animation if _asked_animation != &"" else shown
@@ -478,7 +484,7 @@ func _refresh_hold() -> void:
 		return
 
 	from_seconds = _model.animation_phase() * _model.animation_length(clip_for(asked))
-	_model.play_animation(animation_for(asked), 1.0, HOLD_BLEND_SECONDS, from_seconds)
+	_model.play_animation(animation_for(asked), 1.0, blend_seconds, from_seconds)
 
 
 ## Equipou ou tirou uma arma: sem arma nenhuma, o herói guarda a mão; senão as peças vão ao lugar.

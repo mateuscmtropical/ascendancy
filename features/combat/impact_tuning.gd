@@ -1,0 +1,64 @@
+class_name ImpactTuning
+extends Resource
+## The numbers of a landed blow that are tuned by eye, all in the inspector: open
+## features/combat/impact_tuning.tres. What the struck creature shows (white, push, flinch), how the
+## camera is thrown along the blow and how the hero turns to and closes on the enemy he is about to
+## strike. The ranges marked "owner" are his (26/12); the others are Claude's.
+
+@export_group("Hit reaction")
+## White of a blow (s). Owner: 0.05 to 0.08.
+@export_range(0.05, 0.08, 0.005, "suffix:s") var flash_seconds: float = 0.07
+## How bright the white is (over 1 it glows) and how much of the body it covers.
+@export_range(1.0, 4.0, 0.05) var flash_glow: float = 1.7
+@export_range(0.0, 1.0, 0.01) var flash_veil: float = 0.38
+## Crossfade into the hit clip (s). Owner: 0.08 to 0.15.
+@export_range(0.08, 0.15, 0.005, "suffix:s") var flinch_blend_seconds: float = 0.1
+## The push along the blow: per point of damage, and its least and most (m).
+@export_range(0.0, 0.1, 0.005, "suffix:m") var push_per_damage: float = 0.02
+@export_range(0.0, 0.5, 0.01, "suffix:m") var push_least: float = 0.12
+@export_range(0.1, 3.0, 0.05, "suffix:m") var push_most: float = 1.2
+@export_range(0.05, 0.6, 0.01, "suffix:s") var push_seconds: float = 0.25
+## Times the squash of the soft ones (the slimes), and how long the jelly takes to settle (s).
+@export_range(0.0, 2.0, 0.05) var soft_squash: float = 1.2
+@export_range(0.1, 1.5, 0.05, "suffix:s") var soft_settle_seconds: float = 0.6
+
+@export_group("Camera")
+## How far (m) the view is thrown along the blow.
+@export_range(0.0, 0.3, 0.005, "suffix:m") var throw_light: float = 0.03
+@export_range(0.0, 0.3, 0.005, "suffix:m") var throw_slash: float = 0.055
+## The last blow of a combo, a heavy one and a death, over the common cut. Owner: 1.5 to 1.8.
+@export_range(1.5, 1.8, 0.05, "suffix:x") var throw_heavy_scale: float = 1.7
+## A blow the hero takes: the strongest of every day; a heavy one, times this.
+@export_range(0.0, 0.3, 0.005, "suffix:m") var throw_hurt: float = 0.11
+@export_range(1.0, 2.0, 0.05, "suffix:x") var throw_hurt_heavy_scale: float = 1.3
+## A scratch, and a blow held on the shield.
+@export_range(0.0, 0.3, 0.005, "suffix:m") var throw_graze: float = 0.04
+@export_range(0.0, 0.3, 0.005, "suffix:m") var throw_guard: float = 0.06
+## The view is back this long (s) after the stop of the blow ends. Owner: 0.06.
+@export_range(0.02, 0.2, 0.005, "suffix:s") var throw_settle_seconds: float = 0.06
+## How fast the swing dies during the stop, and how many times it goes to and fro.
+@export_range(0.0, 6.0, 0.1) var throw_damping: float = 1.6
+@export_range(0.0, 3.0, 0.25) var throw_swings: float = 1.0
+## A blow with no stop swings this long (s) before it settles.
+@export_range(0.0, 0.2, 0.005, "suffix:s") var throw_least_seconds: float = 0.035
+
+@export_group("Aim and lunge")
+## With nobody locked, a blow turns the hero to the nearest enemy inside this cone (the whole of
+## it) around where he goes or looks. Owner: about 60 degrees.
+@export_range(0.0, 180.0, 1.0, "suffix:deg") var aim_cone_degrees: float = 60.0
+@export_range(0.5, 6.0, 0.1, "suffix:m") var aim_range: float = 3.2
+## How fast he turns to it (per second, the share of what is left).
+@export_range(1.0, 40.0, 0.5) var aim_turn_speed: float = 10.0
+## The lunge stops with the enemy this far (m), goes at most this far and at least this much when
+## the enemy is locked; with nobody in the cone it is this small step.
+@export_range(0.5, 3.0, 0.05, "suffix:m") var lunge_stand_off: float = 1.4
+@export_range(0.0, 2.5, 0.05, "suffix:m") var lunge_most: float = 0.6
+@export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_locked_least: float = 0.3
+@export_range(0.0, 1.0, 0.05, "suffix:m") var lunge_alone: float = 0.1
+## The lunge happens in the last of these seconds before the strike.
+@export_range(0.05, 1.0, 0.01, "suffix:s") var lunge_seconds: float = 0.32
+
+
+## How far (m) a blow of that damage pushes what it strikes.
+func push_of(damage: float) -> float:
+	return clampf(damage * push_per_damage, push_least, push_most)

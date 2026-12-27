@@ -64,6 +64,7 @@ var _is_shown: bool = true
 
 func _init(trails: WildsTrails, day_seconds: float) -> void:
 	name = "OldBarrow"
+	process_physics_priority = -10
 	road = BarrowRoad.new(trails.points_of(ROAD_NAME), trails.halts)
 	timetable = BarrowTimetable.new(road.length, road.halts, day_seconds)
 	body.stride = BarrowGait.stride_for(road.length)
@@ -227,15 +228,25 @@ func _feel_steps(pace: float) -> void:
 			_stamp(body.soles[leg], pace)
 
 
+## Energia do tremor de câmera em cada pisada: desligado a bordo (o balanço do casco já dá o passo).
+func step_shake_energy(pace: float) -> float:
+	if listener != null and is_aboard(listener.global_position):
+		return 0.0
+
+	return STEP_SHAKE * pace
+
+
 func _stamp(sole: Vector3, pace: float) -> void:
 	var thud: AudioStreamPlayer3D = Destruction.play_sound_at(
 		STEP_SOUND, sole, STEP_ENERGY * 3.0, self
 	)
+	var shake_energy: float = step_shake_energy(pace)
 
 	thud.pitch_scale = STEP_PITCH
 	thud.unit_size = 22.0
 	FallDust.burst(self, sole, STEP_DUST * pace)
-	Destruction.shake_cameras(sole, STEP_SHAKE * pace, self)
+	if shake_energy > 0.0:
+		Destruction.shake_cameras(sole, shake_energy, self)
 	Destruction.strike(
 		Impact.new(sole + Vector3.UP * 0.5, Vector3.DOWN, STEP_RADIUS, STEP_ENERGY * pace), self
 	)

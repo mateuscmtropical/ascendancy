@@ -254,7 +254,10 @@ func _step_animation(step_seconds: float) -> void:
 	if _pending_animation_seconds < step_seconds:
 		return
 
-	_animation_player.advance(_pending_animation_seconds)
+	# Clipe acabado: avançar não muda a pose e custa caro (CharacterModel._process).
+	if _animation_player.is_playing():
+		_animation_player.advance(_pending_animation_seconds)
+
 	_pending_animation_seconds = 0.0
 
 

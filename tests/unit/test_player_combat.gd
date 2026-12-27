@@ -236,10 +236,13 @@ func test_the_dodge_rolls_three_meters_untouchable_at_first_and_costs_stamina() 
 		PlayerDodge.ROLL_ANIMATION,
 		"a cambalhota, não o passo lateral"
 	)
+	assert_almost_eq(_vitals.value(STAMINA), 100.0 - PlayerDodge.STAMINA_COST, 0.5)
+
+	await wait_physics_frames(10)
+
 	assert_almost_eq(
 		_model().global_basis.z.normalized().dot(Vector3.RIGHT), 1.0, 0.01, "rola de frente"
 	)
-	assert_almost_eq(_vitals.value(STAMINA), 100.0 - PlayerDodge.STAMINA_COST, 0.5)
 
 	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.2)
 

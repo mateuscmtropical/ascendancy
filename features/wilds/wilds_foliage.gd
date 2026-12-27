@@ -39,16 +39,19 @@ const LEAF_PARAMETERS: Array[StringName] = [
 	&"translucency_strength",
 	&"wind_strength",
 	&"autumn_share",
+	&"use_fixed_seed",
+	&"fixed_seed_xz",
+	&"camera_fade_distance",
 	&"fade_start",
 	&"fade_end",
 ]
 const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	Style.BROADLEAF:
 	{
-		"bottom_tint": Vector3(0.74, 0.88, 0.98),
-		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"bottom_tint": Vector3(0.6, 0.88, 1.0),
+		"top_tint": Vector3(1.36, 1.24, 0.74),
 		"green_lift": 0.0,
-		"dome_normal_share": 0.12,
+		"dome_normal_share": 0.3,
 		"wind_strength": 0.12,
 		"translucency": 0.8,
 		"use_alpha_scissor": true,
@@ -56,10 +59,10 @@ const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	},
 	Style.BUSH_GREEN:
 	{
-		"bottom_tint": Vector3(0.76, 0.9, 0.96),
-		"top_tint": Vector3(1.14, 1.08, 0.82),
+		"bottom_tint": Vector3(0.62, 0.9, 0.98),
+		"top_tint": Vector3(1.32, 1.22, 0.76),
 		"green_lift": 0.0,
-		"dome_normal_share": 0.12,
+		"dome_normal_share": 0.3,
 		"wind_strength": 0.06,
 		"translucency": 0.65,
 		"use_alpha_scissor": true,
@@ -79,10 +82,10 @@ const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	},
 	Style.OLD_LEAF_CARD:
 	{
-		"bottom_tint": Vector3(0.74, 0.88, 0.98),
-		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"bottom_tint": Vector3(0.6, 0.88, 1.0),
+		"top_tint": Vector3(1.36, 1.24, 0.74),
 		"green_lift": 0.0,
-		"dome_normal_share": 0.12,
+		"dome_normal_share": 0.3,
 		"wind_strength": 0.12,
 		"translucency": 0.8,
 		"use_alpha_scissor": true,
@@ -90,10 +93,10 @@ const STYLE_CONFIG: Dictionary[Style, Dictionary] = {
 	},
 	Style.OLD_LEAF_MASS:
 	{
-		"bottom_tint": Vector3(0.74, 0.88, 0.98),
-		"top_tint": Vector3(1.16, 1.1, 0.8),
+		"bottom_tint": Vector3(0.6, 0.88, 1.0),
+		"top_tint": Vector3(1.36, 1.24, 0.74),
 		"green_lift": 0.0,
-		"dome_normal_share": 0.12,
+		"dome_normal_share": 0.3,
 		"wind_strength": 0.12,
 		"translucency": 0.2,
 		"use_alpha_scissor": false,
@@ -133,6 +136,47 @@ static func with_shader(leaves: ShaderMaterial, shader: Shader) -> ShaderMateria
 
 	for parameter in LEAF_PARAMETERS:
 		copy.set_shader_parameter(parameter, leaves.get_shader_parameter(parameter))
+
+	return copy
+
+
+## Duplica apenas se houver superfície de folha e fixa a semente de cor/vento (plantas em cima de
+## corpos que andam, como a Old Barrow, não podem sortear a cor pela posição no mundo). Com
+## camera_fade_distance > 0, folhas perto da câmera somem em pontilhado sem cobrir a tela.
+static func pin_mesh_seed(
+	mesh: Mesh, fixed_seed_xz: Vector2 = Vector2.ZERO, camera_fade_distance: float = 0.0
+) -> Mesh:
+	var has_foliage: bool = false
+	var copy: Mesh
+
+	for surface in mesh.get_surface_count():
+		if is_foliage_material(mesh.surface_get_material(surface)):
+			has_foliage = true
+			break
+
+	if not has_foliage:
+		return mesh
+
+	copy = mesh.duplicate() as Mesh
+
+	for surface in copy.get_surface_count():
+		var leaves: ShaderMaterial = copy.surface_get_material(surface) as ShaderMaterial
+
+		if leaves == null or not is_foliage_material(leaves):
+			continue
+
+		var target_shader: Shader = (
+			FOLIAGE_SHADER
+			if camera_fade_distance > 0.0 and leaves.shader == SOLID_SHADER
+			else leaves.shader
+		)
+		var pinned: ShaderMaterial = with_shader(leaves, target_shader)
+
+		pinned.set_shader_parameter(&"use_fixed_seed", true)
+		pinned.set_shader_parameter(&"fixed_seed_xz", fixed_seed_xz)
+		if camera_fade_distance > 0.0:
+			pinned.set_shader_parameter(&"camera_fade_distance", camera_fade_distance)
+		copy.surface_set_material(surface, pinned)
 
 	return copy
 
@@ -200,6 +244,7 @@ static func build_leaf_material(
 	var config: Dictionary = STYLE_CONFIG[style]
 	var material: ShaderMaterial = ShaderMaterial.new()
 	var base: BaseMaterial3D = source as BaseMaterial3D
+	var painted: ShaderMaterial = source as ShaderMaterial
 	var texture: Texture2D = config.get("override_texture")
 	var use_alpha: bool = config["use_alpha_scissor"]
 	var alpha_cut: float = config["alpha_cut"]
@@ -215,6 +260,9 @@ static func build_leaf_material(
 			alpha_cut = base.alpha_scissor_threshold
 
 		albedo_color = base.albedo_color
+	elif painted != null and texture == null:
+		# As copas da vila já vêm com este shader (art/materials/tree_leaf_card.tres).
+		texture = painted.get_shader_parameter(&"albedo_texture") as Texture2D
 
 	material.resource_name = source.resource_name + "_Painterly"
 	material.shader = FOLIAGE_SHADER if use_alpha else SOLID_SHADER

@@ -7,6 +7,8 @@ extends Node3D
 ## Mais longe que isto da câmera, o corpo fica como está.
 const DETAIL: float = 40.0
 const LIGHT_SEEN: float = 32.0
+## Quanto antes do acerto o corpo já vai com o tiro.
+const WHIP: float = 0.06
 
 var _creature: Creature
 var _light: OmniLight3D
@@ -15,7 +17,8 @@ var _shine: StandardMaterial3D
 
 
 func _process(delta: float) -> void:
-	pose(delta)
+	if not HitFreeze.is_held(_creature):
+		pose(delta)
 
 
 ## O corpo deste instante, delta segundos depois do último.
@@ -54,6 +57,11 @@ func _since() -> float:
 		return INF
 
 	return artist._clock - artist._strikes()[artist._done - 1].x
+
+
+## O corpo está no tiro: do estalo, um triz antes do acerto, até seconds depois dele.
+func _fires(seconds: float) -> bool:
+	return _since() < seconds or (_move_name() != &"" and _artist().seconds_to_strike() < WHIP)
 
 
 func _is_near() -> bool:

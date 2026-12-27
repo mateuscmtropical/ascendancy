@@ -14,6 +14,8 @@ const UPRIGHT_SHARE: float = 0.75
 ## Caminho das trilhas de osso nas bibliotecas, a partir do corpo.
 const TRACK_PREFIX: String = "Armature/Skeleton3D:"
 
+var frozen: bool = false
+
 ## Ossos de cima e, no fim da lista, os de CARRIER_BONES (lidos do clipe, nunca escritos).
 var _bones: PackedInt32Array = PackedInt32Array()
 var _upper_count: int = 0
@@ -46,6 +48,7 @@ func _skeleton_changed(_old_skeleton: Skeleton3D, new_skeleton: Skeleton3D) -> v
 
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
+	delta = 0.0 if frozen else delta
 	var fade_step: float = delta / _blend_seconds
 	var blend: float
 

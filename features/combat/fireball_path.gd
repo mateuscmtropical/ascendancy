@@ -133,17 +133,23 @@ static func _excluded(exclude: Node3D) -> Array[RID]:
 static func curved_toward(
 	from: Vector3,
 	direction: Vector3,
-	target: Node3D,
+	target: Variant,
 	delta: float,
 	degrees_per_second: float = HOMING_DEGREES_PER_SECOND
 ) -> Vector3:
+	var target_node: Node3D
 	var to_target: Vector3
 	var angle: float
 
-	if target == null or not is_instance_valid(target):
+	if not is_instance_valid(target) or not (target is Node3D):
 		return direction
 
-	to_target = target.global_position + Vector3.UP * HOMING_AIM_HEIGHT - from
+	target_node = target as Node3D
+
+	if not target_node.is_inside_tree():
+		return direction
+
+	to_target = target_node.global_position + Vector3.UP * HOMING_AIM_HEIGHT - from
 	angle = direction.angle_to(to_target)
 
 	if (

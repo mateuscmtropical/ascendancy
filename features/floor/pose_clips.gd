@@ -81,6 +81,8 @@ var _rest: Array[Transform3D] = []
 var _posed: Array[Transform3D] = []
 var _track_path: String
 var _bulk: float = 1.0
+## O nome de cada osso na pose, de quem tem outro (HeroPose).
+var _words: Dictionary = {}
 
 
 ## Põe os clipes na biblioteca do player do modelo; bulk, quantas vezes o peito dele é maior.
@@ -109,7 +111,7 @@ func make(clip: Dictionary) -> Animation:
 	var made: Animation = Animation.new()
 	var frames: int = ceili(clip["seconds"] * FRAMES_PER_SECOND)
 	var keys: Array = _full_keys(clip["keys"])
-	var hips: int = _skeleton.find_bone("hips")
+	var hips: int = _skeleton.find_bone(_words.find_key("hips") if _words else "hips")
 	var tracks: Array = range(_skeleton.get_bone_count()).map(
 		func(bone: int) -> int: return _track(made, Animation.TYPE_ROTATION_3D, bone)
 	)
@@ -228,7 +230,7 @@ func _pose_at(keys: Array, second: float) -> Dictionary:
 		var from: Variant = keys[after - 1][2][part]
 		var to: Variant = keys[after][2][part]
 
-		if part in ["blade", "plane"]:
+		if part in ["blade", "plane", "top"]:
 			pose[part] = (from as Vector3).normalized().slerp((to as Vector3).normalized(), share)
 		else:
 			pose[part] = lerp(from, to, share)
@@ -316,7 +318,8 @@ func _plant(arm: Array, goal: Vector3, bend: Vector3 = arm[3]) -> void:
 
 
 func _pose_bone(bone: int, pose: Dictionary) -> void:
-	var called: String = _skeleton.get_bone_name(bone)
+	var known: String = _skeleton.get_bone_name(bone)
+	var called: String = _words.get(known, known)
 	var above: int = _skeleton.get_bone_parent(bone)
 	var carried: Transform3D = _rest[bone]
 
@@ -378,7 +381,7 @@ func _wield(pose: Dictionary) -> void:
 	var grip: Vector3 = follow * (pose["hand"] as Vector3)
 	var way: Vector3 = follow.basis * (pose.get("blade", _rig["blade"]) as Vector3).normalized()
 	var plane: Vector3 = follow.basis * (pose.get("plane", ACROSS) as Vector3)
-	var edge: Vector3 = plane.cross(way)
+	var edge: Vector3 = follow.basis * pose["top"] if pose.has("top") else plane.cross(way)
 	var held: Basis = _frame(way, edge) * _frame(_rig["blade"], _rig["edge"]).inverse()
 	var wrist: Vector3 = grip - held * ((_rig["grip"] as Vector3) - _rest[hand].origin)
 

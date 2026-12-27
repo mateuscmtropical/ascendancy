@@ -61,7 +61,8 @@ func _process(delta: float) -> void:
 	if _since_step < 1.0 / STEPS:
 		return
 
-	if _moves():
+	# Clipe acabado: avançar não muda a pose e custa caro (CharacterModel._process).
+	if _moves() and _animation_player.is_playing():
 		_animation_player.advance(_since_step)
 
 	_since_step = 0.0

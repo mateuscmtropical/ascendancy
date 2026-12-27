@@ -31,7 +31,7 @@ static func hunt(creature: Creature, delta: float) -> void:
 		return
 
 	if distance < ARCHER_KEEP:
-		creature._move_along(-to_prey, walk * 2.0, delta)
+		creature._move_along(-to_prey, walk * 2.0, delta, false)
 		creature._face(to_prey, delta)
 
 		return

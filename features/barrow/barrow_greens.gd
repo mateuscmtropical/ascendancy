@@ -53,11 +53,15 @@ static func _filled(mesh: Mesh, places: Array) -> MultiMesh:
 	var filled: MultiMesh = MultiMesh.new()
 
 	filled.transform_format = MultiMesh.TRANSFORM_3D
-	filled.mesh = mesh
+	filled.use_custom_data = true
+	filled.mesh = WildsFoliage.pin_mesh_seed(mesh, Vector2.ZERO, BarrowFair.TREE_CAMERA_FADE)
 	filled.instance_count = places.size()
 
 	for index in places.size():
-		filled.set_instance_transform(index, places[index])
+		var place: Transform3D = places[index]
+
+		filled.set_instance_transform(index, place)
+		filled.set_instance_custom_data(index, Color(place.origin.x, place.origin.z, 0.0, 0.0))
 
 	return filled
 

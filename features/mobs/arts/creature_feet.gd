@@ -25,7 +25,12 @@ const AHEAD: float = 0.35
 const LET_GO_SECONDS: float = 0.24
 const BREATH_KEPT: float = 0.06
 const EFFORT: float = 0.55
+## Enquanto o quadril ainda vira para o novo rumo (de x a y rad por virar), o corpo anda só esta
+## parte: trocar de lado leva um tempo dos pés, e correndo nele o corpo patinava.
+const UNSETTLED: Vector2 = Vector2(0.3, 1.5)
+const UNSETTLED_SHARE: float = 0.6
 
+var _is_knight: bool = false
 var _creature: Creature
 var _feet: Footwork
 var _last_position: Vector3
@@ -35,6 +40,8 @@ var _stride: StrideTurn = null
 var _breath: BattleBreath = null
 var _last_walked: Vector3
 var _pace: Vector3 = Vector3.ZERO
+## Os pés pisam por conta própria debaixo do corpo empurrado, fora dos golpes dele.
+var _is_recoiling: bool = false
 
 
 func _init(creature: Creature) -> void:
@@ -42,7 +49,7 @@ func _init(creature: Creature) -> void:
 
 	_creature = creature
 
-	_last_walked = creature.global_position
+	_last_walked = creature._body.global_position
 
 	if skeletons.is_empty():
 		return
@@ -54,6 +61,12 @@ func _init(creature: Creature) -> void:
 
 	_stride = StrideTurn.new()
 	_stride.name = "StrideTurn"
+	_is_knight = creature._body._model is KnightModel
+
+	# O chefe rodeia a presa sem virar o corpo como o herói (StrideTurn.facing).
+	if _is_knight:
+		_stride.hip_limit = StrideTurn.BACKWARD_ANGLE
+
 	skeletons[0].add_child(_stride)
 	skeletons[0].move_child(_stride, 0)
 
@@ -75,16 +88,33 @@ func _put_on_feet(skeleton: Skeleton3D) -> void:
 	skeleton.move_child(_breath, 0)
 
 
+## Quem tem duas pernas que dão passo sozinhas (Footwork).
+static func can_step(feet: CreatureFeet) -> bool:
+	return feet != null and feet._feet != null
+
+
+## A parte da velocidade que as pernas dão no rumo de agora.
+static func settled_share(feet: CreatureFeet) -> float:
+	if feet == null or feet._stride == null:
+		return 1.0
+
+	return lerpf(
+		1.0, UNSETTLED_SHARE, smoothstep(UNSETTLED.x, UNSETTLED.y, feet._stride.left_to_turn())
+	)
+
+
 ## O golpe começou: os pés ficam onde estão.
 func plant() -> void:
-	_last_position = _creature.global_position
+	_is_recoiling = false
+	_last_position = _creature._body.global_position
 	_velocity = Vector3.ZERO
 
 
 ## A cada passo do golpe, depois de o corpo andar; to_strike: segundos até o próximo acerto.
 func follow(delta: float, to_strike: float) -> void:
 	var lift: Node3D = _creature._body._lift
-	var travelled: Vector3 = _creature.global_position - _last_position
+	# O corpo que se vê: empurrado, o bicho já está no fim do empurrão e o corpo ainda vai.
+	var travelled: Vector3 = _creature._body.global_position - _last_position
 
 	if _feet == null or delta <= 0.0:
 		return
@@ -99,7 +129,7 @@ func follow(delta: float, to_strike: float) -> void:
 	if travelled.is_zero_approx():
 		_velocity = Vector3.ZERO
 
-	_last_position = _creature.global_position
+	_last_position = _creature._body.global_position
 	_feet.velocity = Vector3(_velocity.x, 0.0, _velocity.z)
 	_feet.is_spinning = absf(lift.rotation.y) > 0.0
 	_feet.rooted.is_on = (
@@ -117,7 +147,8 @@ func follow(delta: float, to_strike: float) -> void:
 			_breath.keep(BREATH_KEPT, 1.0)
 
 	if to_strike < ARRIVAL_SECONDS and not _is_arriving:
-		_feet.arrive(to_strike)
+		# Na troca de apoio do cavaleiro, um pé segura o peso até o outro chegar.
+		_feet.arrive(to_strike, _is_knight)
 
 	_is_arriving = to_strike < ARRIVAL_SECONDS
 
@@ -128,14 +159,21 @@ func follow(delta: float, to_strike: float) -> void:
 func walk(delta: float, ground_speed: float) -> float:
 	var travelled: Vector3
 	var way: float = 0.0
-	var is_free: bool = _feet == null or not _feet.is_held()
+	var is_free: bool
 
 	if _stride == null or delta <= 0.0:
 		return 1.0
 
-	travelled = (_creature.global_position - _last_walked) / delta
-	_last_walked = _creature.global_position
+	travelled = _creature._body.global_position - _last_walked
+	_last_walked = _creature._body.global_position
+
+	if travelled.length() > MOVED_AWAY:
+		travelled = Vector3.ZERO
+
+	travelled /= delta
 	_pace = _pace.lerp(Vector3(travelled.x, 0.0, travelled.z), 1.0 - exp(-VELOCITY_FOLLOW * delta))
+	_recoil()
+	is_free = _feet == null or not _feet.is_held()
 
 	if ground_speed > MIN_SPEED and _pace.length() > MIN_SPEED and is_free:
 		way = StrideTurn.angle_from(_creature.global_basis.z, _pace)
@@ -143,9 +181,30 @@ func walk(delta: float, ground_speed: float) -> float:
 	if ground_speed < MIN_SPEED and is_free and _breath != null:
 		_breath.keep(BREATH_KEPT, 0.0)
 
-	_stride.travel(way if absf(way) > AHEAD else 0.0)
+	_stride.travel(way if _is_knight or absf(way) > AHEAD else 0.0)
 
 	return -1.0 if _stride.is_backward else 1.0
+
+
+## Apanhando, o corpo vai para trás e os pés vão com ele, um passo de cada vez, em vez de o clipe do
+## golpe deslizar de pé no chão.
+func _recoil() -> void:
+	var player: AnimationPlayer = _creature._body._animation_player
+	var is_struck: bool = CreatureFlinch.is_reacting(player) or CreatureFlinch.is_guarding(player)
+
+	if _feet == null or _creature._artist.is_busy():
+		return
+
+	if is_struck and _creature._ease.is_watched():
+		_is_recoiling = true
+		_feet.is_spinning = false
+		_feet.rooted.is_on = false
+		_feet.rooted.is_striking = false
+		_feet.velocity = _pace
+		_feet.hold()
+	elif _is_recoiling:
+		_is_recoiling = false
+		_feet.release()
 
 
 func release() -> void:

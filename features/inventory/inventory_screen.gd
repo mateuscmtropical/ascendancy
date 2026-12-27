@@ -69,9 +69,9 @@ var chosen_item: StringName = &""
 var order: Inventory.Order = Inventory.Order.RAREST_FIRST
 
 var _root: Control = Control.new()
-var _icons: ItemIcons = ItemIcons.new()
+var _icons: ItemIcons
 var _rail: BagRail = BagRail.new()
-var _grid: BagGrid = BagGrid.new(_icons)
+var _grid: BagGrid
 var _place_tag: Button = Button.new()
 var _title: Label = InventoryStyle.label("", 30, InventoryStyle.BEIGE)
 var _count: Label = InventoryStyle.label("", 28, InventoryStyle.BEIGE)
@@ -80,7 +80,7 @@ var _coins: Label
 var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8))
 var _sort: Button = Button.new()
 var _detail: InventoryDetail = InventoryDetail.new()
-var _doll: HeroDoll = HeroDoll.new(_icons)
+var _doll: HeroDoll
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _sounds: InventorySounds = InventorySounds.new()
 
@@ -89,7 +89,9 @@ func _ready() -> void:
 	layer = 20
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_icons)
+	_icons = ItemIcons.shared_in(self)
+	_grid = BagGrid.new(_icons)
+	_doll = HeroDoll.new(_icons)
 	add_child(_sounds)
 	add_child(_root)
 	InventoryStyle.add_backdrop(self, BACKDROP_SHADER)

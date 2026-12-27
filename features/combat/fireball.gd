@@ -186,6 +186,9 @@ func _physics_process(delta: float) -> void:
 	var step: float = SPEED * delta
 	var from: Vector3 = global_position
 
+	if not is_instance_valid(homing_target) or not homing_target.is_inside_tree():
+		homing_target = null
+
 	_direction = FireballPath.curved_toward(from, _direction, homing_target, delta)
 
 	var to: Vector3 = from + _direction * step

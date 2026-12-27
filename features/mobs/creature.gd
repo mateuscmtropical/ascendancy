@@ -59,9 +59,6 @@ const CIRCLE_SPEED_SHARE: float = 0.55
 ## F10: o soldado do Elden Ring tem vários golpes e circula).
 const COOLDOWN_SPREAD: float = 0.3
 const STRAFE_SPEED_SHARE: float = 0.8
-## Empurrão de quem apanha, por ponto de dano.
-const KNOCKBACK_PER_DAMAGE: float = 0.02
-const KNOCKBACK_MAX: float = 1.2
 ## Recuperado do atordoamento, por este tempo o golpe não o atordoa de novo: sente o tranco, mas
 ## não se trava o bando inteiro golpe atrás de golpe (o corte pega vários de uma vez).
 const STUN_GUARD_SECONDS: float = 1.2
@@ -112,12 +109,14 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _is_closing: bool = false
 ## Quanto andou neste quadro (o corpo escolhe parado, andando ou correndo).
 var _ground_speed: float = 0.0
+## A que velocidade os outros o empurram do lugar, parado (_keep_apart): ele sai andando.
+var _shoved: float = 0.0
 ## Rodeando a presa à espera da vez (neste quadro): o corpo anda em guarda.
 var _is_wary: bool = false
 var _last_striker: Node
 var _was_burned: bool = false
 var _blows: CreatureBlows = CreatureBlows.new()
-var _body: CreatureBody = CreatureBody.new()
+var _body: CreatureBody
 var _voice: CreatureVoice = CreatureVoice.new()
 ## A briga dele com outro bicho.
 var _feud: CreatureFeud = CreatureFeud.new(self)
@@ -135,6 +134,11 @@ var _act_by_mood: Dictionary[Mood, Callable] = {
 	Mood.FLEE: CreatureRoam.flee.bind(self),
 	Mood.GO_HOME: CreatureRoam.go_home.bind(self),
 }
+
+
+## O chefe já traz seu corpo. Descartar um corpo vazio deixava quatro nós sem pai.
+func _init(body: CreatureBody = CreatureBody.new()) -> void:
+	_body = body
 
 
 func _ready() -> void:
@@ -177,6 +181,9 @@ func seed_random(value: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if HitFreeze.is_held(self):
+		return
+
 	var act: Callable
 	var stood: Vector3
 	var yaw: float
@@ -198,16 +205,16 @@ func _physics_process(delta: float) -> void:
 	if _stun <= 0.0:
 		act.call(delta)
 
+	_keep_apart()
 	_body.follow(
 		delta,
 		vitals.share(Vitals.Pool.HEALTH),
-		_ground_speed,
+		CreatureStride.pace_of(self, stood, delta),
 		CreatureStats.SPEED_BY_SPECIES[species].x,
 		_is_wary
 	)
 	_ground_speed = 0.0
 	_is_wary = false
-	_keep_apart()
 	_stick_to_ground()
 	_ease.share_out(stood, yaw)
 
@@ -274,7 +281,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
 	if not is_blocked:
-		global_position += _body.slid(push * minf(damage * KNOCKBACK_PER_DAMAGE, KNOCKBACK_MAX))
+		global_position += _body.slid(push * CreatureBody.TUNING.push_of(damage))
 
 	vitals.take_damage(damage)
 	BlowContact.met(self, impact, context, hit_point, is_blocked)
@@ -288,6 +295,16 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		_mood = Mood.FLEE
 		_flee_seconds = FLEE_SECONDS
 		_artist.drop()
+
+
+## Quem põe o corpo em pose, para quem precisa segurá-lo parado (HitFreeze).
+func pose_player() -> AnimationPlayer:
+	return _body._animation_player
+
+
+## Held in the stop of the blow (HitFreeze): the push waits with the pose.
+func freeze_upper_body(is_frozen: bool) -> void:
+	CreatureFlinch.hold_throw(_body._push_tween, is_frozen)
 
 
 ## Atordoado: o aviso em curso é perdido (o golpe não sai) e a vez do bote do bando é largada.
@@ -387,10 +404,10 @@ func _hunt_close(delta: float) -> void:
 
 		return
 
-	_face(to_prey, delta)
-
 	if is_varied:
 		_strafe(to_prey, delta)
+	else:
+		_face(to_prey, delta)
 
 
 ## Esperando o próximo golpe: passos de lado em volta do jogador, de frente para ele.
@@ -399,15 +416,14 @@ func _strafe(to_prey: Vector3, delta: float) -> void:
 	var speed: float = CreatureStats.SPEED_BY_SPECIES[species].x * STRAFE_SPEED_SHARE
 
 	_move_along(side, speed, delta, false)
+	_face(StrideTurn.facing(to_prey, side), delta)
 
 
-## is_facing: vira para onde anda (de lado em volta do jogador, não).
+## is_facing: vira para onde anda e só ganha velocidade já virado (de lado em volta do jogador,
+## não: aí o quadril vira, StrideTurn).
 func _move_along(direction: Vector3, speed: float, delta: float, is_facing: bool = true) -> void:
 	var step: Vector3 = direction.normalized() * speed * delta
 	var ahead: Vector3 = global_position + direction.normalized() * 1.0
-
-	if is_facing:
-		_face(direction, delta)
 
 	if is_water.is_valid() and is_water.call(ahead.x, ahead.z):
 		_wander_target = global_position
@@ -416,6 +432,12 @@ func _move_along(direction: Vector3, speed: float, delta: float, is_facing: bool
 
 	step = CreatureShape.slide_past_walls(self, step)
 	step = CreatureHerd.keep_in_pen(global_position + step, pen) - global_position
+
+	if is_facing:
+		_face(direction if step.is_zero_approx() else step, delta)
+		step *= CreatureStride.turned_share(global_basis.z, step)
+	else:
+		step *= CreatureFeet.settled_share(_artist._feet)
 
 	if step.is_zero_approx():
 		_wander_target = global_position

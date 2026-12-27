@@ -67,6 +67,9 @@ var charging_spell: Node3D
 ## Magia desenhada já escolhida, esperando o clique que começa o risco.
 var armed_spell: Node3D
 
+var _queued_spell: Node3D
+var _skill_left: float = 0.0
+var _released_early: bool = false
 var _is_wheel_held: bool = false
 var _held_seconds: float = 0.0
 var _dial: RadialDial = RadialDial.new()
@@ -92,7 +95,7 @@ func _process(delta: float) -> void:
 	if player != null and PlayerCombat.is_at_peace(player):
 		release_wheel()
 
-		if armed_spell != null or charging_spell != null:
+		if armed_spell != null or charging_spell != null or _queued_spell != null:
 			cancel_cast()
 
 	if _crosshair.visible:
@@ -115,7 +118,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var is_busy: bool = is_open or charging_spell != null or armed_spell != null
+	var is_busy: bool = (
+		_queued_spell != null or is_open or charging_spell != null or armed_spell != null
+	)
 
 	if not is_busy:
 		return
@@ -137,11 +142,11 @@ func _input(event: InputEvent) -> void:
 		_press_cast_now()
 		get_viewport().set_input_as_handled()
 
-	if event.is_action_released(CAST_ACTION) and charging_spell != null:
+	if event.is_action_released(CAST_ACTION) and (_queued_spell != null or charging_spell != null):
 		release_cast()
 		get_viewport().set_input_as_handled()
 
-	if event.is_action_pressed(CANCEL_ACTION) and (charging_spell != null or armed_spell != null):
+	if event.is_action_pressed(CANCEL_ACTION) and not is_open:
 		cancel_cast()
 		get_viewport().set_input_as_handled()
 
@@ -252,6 +257,9 @@ func can_afford(spell: Node3D) -> bool:
 
 ## Soltar o clique dispara a magia que carregava (cheia ou não).
 func release_cast() -> void:
+	if _queued_spell != null:
+		_released_early = true
+		return
 	var spell: Node3D = charging_spell
 	var vitals: Vitals = _vitals()
 
@@ -266,6 +274,7 @@ func release_cast() -> void:
 
 ## Botão direito carregando ou armado: a magia apaga sem disparar.
 func cancel_cast() -> void:
+	_drop_pending()
 	var spell: Node3D = charging_spell
 
 	if armed_spell != null:
@@ -292,9 +301,41 @@ func _charge(spell: Node3D) -> void:
 	if not can_use(spell):
 		return
 
+	var fighter: UnarmedFighter = player._fighter
+	if fighter != null:
+		if not fighter.windows.can_cancel_into_dash(fighter):
+			_queued_spell = spell
+			_skill_left = fighter.windows.buffer_seconds()
+			_released_early = false
+			return
+		fighter.cancel()
 	charging_spell = spell
 	charging_spell.call(&"begin_charge")
 	_crosshair.visible = charging_spell.has_method(&"aim_at") and not draws_stroke()
+
+
+func _physics_process(delta: float) -> void:
+	if _queued_spell == null:
+		return
+	_skill_left -= UnarmedFighter.AttackWindows.elapsed(delta)
+	if _skill_left < 0.0 or not _can_cast() or PlayerCombat.is_at_peace(player):
+		_drop_pending()
+	elif player._fighter.windows.can_cancel_into_dash(player._fighter):
+		var spell: Node3D = _queued_spell
+		var released: bool = _released_early
+		_queued_spell = null
+		if can_use(spell):
+			_charge(spell)
+			if released and charging_spell != null:
+				release_cast()
+		elif spell.has_method(&"disarm"):
+			spell.call(&"disarm")
+
+
+func _drop_pending() -> void:
+	if _queued_spell != null and _queued_spell.has_method(&"disarm"):
+		_queued_spell.call(&"disarm")
+	_queued_spell = null
 
 
 func _can_cast() -> bool:

@@ -275,6 +275,9 @@ func _send_blade(wholes: Array[Impact], index: int, sight: CleaveSight) -> void:
 		if not is_inside_tree():
 			return
 
+		if not is_instance_valid(target) or not target.is_inside_tree():
+			target = null
+
 		direction = FireballPath.curved_toward(
 			at, direction, target, step_seconds, HOMING_DEGREES_PER_SECOND
 		)

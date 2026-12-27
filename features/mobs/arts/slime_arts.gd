@@ -4,6 +4,9 @@ extends RefCounted
 ## o corpo que amassa e estica; o grande não pula: estica os braços, derrete e escorrega, joga
 ## pedaços dele mesmo (as poses próprias em SlimeClips, as outras do Mire).
 
+## De onde sai o naco: a ponta da mão direita, no modelo em repouso.
+const GLOB_LEAVES: Array = ["forearm.R", Vector3(-0.47, 0.66, 0.0), true]
+
 const BLOB: Dictionary = {
 	"name": "slime_blob",
 	"power": 0.4,
@@ -149,6 +152,7 @@ const BRUTE: Dictionary = {
 		&"glob_throw":
 		{
 			"clip": &"glob_throw",
+			"leaves": GLOB_LEAVES,
 			"strikes": [Vector4(0.92, 0.8, 0.0, 0.0)],
 			"spits": 0.85,
 			"recover": 0.7,

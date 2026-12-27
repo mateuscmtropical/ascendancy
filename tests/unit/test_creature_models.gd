@@ -421,7 +421,9 @@ func _open(species: String) -> bool:
 
 		return false
 
-	_model = (load(path) as PackedScene).instantiate()
+	_model = (
+		ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	).instantiate()
 	add_child_autofree(_model)
 	_player = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 

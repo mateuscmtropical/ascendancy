@@ -61,22 +61,30 @@ func test_the_alpha_trots_at_seven_metres_per_second() -> void:
 
 	add_child_autofree(body)
 	body.build(Creature.Species.WOLF, false)
+	assert_almost_eq(body._meshes[0].lod_bias, body.wolf_lod_bias, 0.001)
 	body.scale = Vector3.ONE * 2.6
 	body.follow(1.0 / 60.0, 1.0, 7.0, 1.9)
 	assert_eq(body._animation_player.current_animation, &"Trot")
 	assert_almost_eq(body._animation_player.speed_scale * 3.1 * 2.6, 7.0, 0.001)
 
 
-func test_the_run_releases_the_howl_and_fits_the_old_animation_budget() -> void:
+func test_both_wolves_keep_the_rig_and_mesh_budget(model: PackedScene = use_parameters(MODELS)) -> void:
+	_open(model)
+
+	var skin: MeshInstance3D = _skeleton.find_children("*", "MeshInstance3D", true, false)[0]
+
+	assert_eq(_skeleton.get_bone_count(), 26)
+	assert_lte(skin.mesh.surface_get_array_index_len(0), 13000 * 3)
+	assert_eq(skin.mesh.get_surface_count(), 1)
+	assert_lte(_player.get_animation("Run").get_track_count(), 22)
+
+
+func test_the_run_releases_the_howl() -> void:
 	_open(MODELS[0])
 
 	var head: int = _skeleton.find_bone("head")
 	var jaw: int = _skeleton.find_bone("jaw")
-	var skin: MeshInstance3D = _skeleton.find_children("*", "MeshInstance3D", true, false)[0]
 
-	assert_lte(skin.mesh.surface_get_array_index_len(0), 3672 * 3)
-	assert_eq(skin.mesh.get_surface_count(), 1)
-	assert_lte(_player.get_animation("Run").get_track_count(), 22)
 	_player.play("Howl")
 	_player.seek(1.3, true)
 	assert_gt(_skeleton.get_bone_pose_rotation(head).get_angle(), 0.4)
@@ -199,3 +207,22 @@ func test_lunge_steps_back_instead_of_dragging_both_paws() -> void:
 	_player.seek(1.1, true)
 	assert_lt(_skeleton.get_bone_global_pose(left).origin.y, 0.055)
 	assert_lt(_skeleton.get_bone_global_pose(right).origin.y, 0.055)
+
+
+## Na queda, o chão deixa de ser o alvo das patas quando o corpo tomba de lado.
+## Resolver a perna contra o chão até o fim encolhia a pata para dentro da barriga.
+func test_the_legs_extend_when_the_wolf_falls(model: PackedScene = use_parameters(MODELS)) -> void:
+	_open(model)
+
+	for clip in [&"Death", &"Death_B", &"Death_C"]:
+		_player.play(clip, 0.0)
+		_player.seek(_player.current_animation_length, true)
+
+		for paw in PAWS:
+			var root: String = "shoulder" if paw.begins_with("fore") else "thigh"
+			var joint: int = _skeleton.find_bone(root + paw.right(2))
+			var foot: int = _skeleton.find_bone(paw)
+			var start: Vector3 = _skeleton.get_bone_global_pose(joint).origin
+			var end: Vector3 = _skeleton.get_bone_global_pose(foot).origin
+
+			assert_gt(start.distance_to(end), 0.27, "%s %s" % [clip, paw])

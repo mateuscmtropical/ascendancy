@@ -1,12 +1,22 @@
-[gd_resource type="StandardMaterial3D" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
-[ext_resource type="Texture2D" path="res://art/town/trees/textures/T_LeafCluster.png" id="1_texture"]
+[ext_resource type="Shader" path="res://art/shaders/foliage_canopy.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://art/town/trees/textures/T_LeafCluster.png" id="2_texture"]
 
 [resource]
 resource_name = "M_OldLeafCard"
-transparency = 2
-alpha_scissor_threshold = 0.5
-cull_mode = 2
-vertex_color_use_as_albedo = true
-roughness = 0.9
-albedo_texture = ExtResource("1_texture")
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_texture")
+shader_parameter/use_albedo_texture = true
+shader_parameter/use_alpha_scissor = true
+shader_parameter/alpha_cut = 0.5
+shader_parameter/use_vertex_color = true
+shader_parameter/canopy_min_y = 3.4
+shader_parameter/canopy_max_y = 14.5
+shader_parameter/bottom_tint = Vector3(0.6, 0.88, 1)
+shader_parameter/top_tint = Vector3(1.36, 1.24, 0.74)
+shader_parameter/green_lift = 0.25
+shader_parameter/dome_normal_share = 0.3
+shader_parameter/cloud_share = 0.0
+shader_parameter/wind_strength = 0.1
+shader_parameter/translucency_strength = 0.8

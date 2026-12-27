@@ -9,6 +9,7 @@ extends Node
 signal picture_taken
 
 const ICON_SIZE: Vector2i = Vector2i(256, 256)
+const SHARED_META: StringName = &"_shared_item_icons"
 const FRAME_MARGIN: float = 1.15
 ## Arma deitada na diagonal, ponta para cima e para a direita, como nos cartões de arma.
 const WEAPON_TILT: Vector3 = Vector3(0.0, 0.35, -0.75)
@@ -37,7 +38,50 @@ var _model: PackedScene
 func _ready() -> void:
 	# As telas param o jogo enquanto estão abertas.
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	set_process(false)
+	set_process(is_busy())
+
+
+## Um único cache de ícones para todas as telas da mesma cena (LootToast, inventário, loja e
+## roda rápida), evitando duplicar SubViewports, World3D e modelos 3D.
+static func shared_in(host: Node) -> ItemIcons:
+	var owner: Node = _shared_owner(host)
+
+	if owner.has_meta(SHARED_META):
+		var existing: ItemIcons = owner.get_meta(SHARED_META) as ItemIcons
+
+		if is_instance_valid(existing):
+			return existing
+
+	var icons: ItemIcons = ItemIcons.new()
+
+	icons.name = &"SharedItemIcons"
+	owner.set_meta(SHARED_META, icons)
+
+	if owner == host or owner.is_node_ready():
+		owner.add_child(icons)
+	else:
+		owner.add_child.call_deferred(icons)
+		owner.tree_exiting.connect(
+			func() -> void:
+				if is_instance_valid(icons) and not icons.is_inside_tree():
+					icons.free(),
+			CONNECT_ONE_SHOT
+		)
+
+	return icons
+
+
+static func _shared_owner(host: Node) -> Node:
+	var found: Node = host
+	var step: Node = host.get_parent()
+
+	while step != null and step is not Window:
+		if step is Node3D:
+			found = step
+
+		step = step.get_parent()
+
+	return found
 
 
 func _process(_delta: float) -> void:
@@ -52,7 +96,18 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	OwnThreads.wait_for(_task)
+	_finish_load()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_finish_load()
+
+
+func _finish_load() -> void:
+	if _task != 0:
+		OwnThreads.wait_for(_task)
+		_task = 0
 
 
 ## Um ícone por tipo: a peça sorteada usa o do tipo dela (as estrelas vêm na cor do cartão).
@@ -93,6 +148,9 @@ func _load(path: String) -> void:
 
 
 func _take_picture(item: StringName, scene: PackedScene) -> void:
+	if scene == null:
+		return
+
 	var info: Dictionary = ItemCatalog.info(item)
 	var viewport: SubViewport = SubViewport.new()
 	var model: Node3D = scene.instantiate()

@@ -28,6 +28,9 @@ const SHINES_BEFORE: float = 0.5
 const LIGHT_COLOR: Color = Color(1.0, 0.62, 0.22)
 const LIGHT_RANGE: float = 4.5
 const STRUCK_SECONDS: float = 0.18
+## No arremesso: o pulinho de cada esporo, e quanto tempo ele leva para a cabeçada.
+const LOB_HOP: float = 0.3
+const LOB_SECONDS: float = 0.13
 
 var _body: Node3D = Node3D.new()
 var _bones: Skeleton3D
@@ -71,6 +74,14 @@ func top() -> float:
 	return TOP
 
 
+## De onde sai o esporo: o alto do chapéu, que o joga como uma catapulta.
+func muzzle() -> Vector3:
+	return (
+		_bones.global_transform * _bones.get_bone_global_pose(_bones.find_bone("cap")).origin
+		+ _stalk.ways[STALK_LINKS - 1] * 0.55
+	)
+
+
 ## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
 	var gone: float = global_position.distance_to(_last_spot)
@@ -109,7 +120,11 @@ func _wanted_height() -> float:
 		&"puff":
 			high = SHUT_HEIGHT if _artist().is_striking() else TOP_HEIGHT
 		&"lob":
-			high = CROUCH if _since() < STRUCK_SECONDS else STAND
+			high = (
+				STAND + LOB_HOP
+				if _fires(LOB_SECONDS)
+				else lerpf(STAND, CROUCH * 0.75, _alarm(SHINES_BEFORE))
+			)
 
 	return lerpf(high, FALLEN, _dead)
 
@@ -127,7 +142,7 @@ func _close(delta: float, alarm: float) -> void:
 		&"butt":
 			shut = -0.25 if _since() < STRUCK_SECONDS else 0.2 * alarm
 		&"lob":
-			shut = -0.45 if _since() < STRUCK_SECONDS else 0.4 * alarm
+			shut = -0.7 if _fires(LOB_SECONDS) else 0.65 * alarm
 
 	_shut = lerpf(_shut, lerpf(shut, -0.7, _dead), minf(delta * 20.0, 1.0))
 	_bones.set_bone_pose_scale(
@@ -175,7 +190,9 @@ func _stalk_wish(tip: float, alarm: float) -> Vector3:
 		&"stomp":
 			lean = 0.2 if _since() < 0.3 else -0.25 * alarm
 		&"lob":
-			lean = 0.55 * tip if struck else -0.6 * tip * alarm
+			lean = 1.05 * tip if _fires(LOB_SECONDS) else -1.05 * tip * alarm
+			# Arma um pouco de lado, cada vez de um.
+			side = 0.35 * tip * alarm * (1.0 if _artist()._done % 2 == 0 else -1.0)
 		&"hop_back":
 			lean = -0.4
 
@@ -218,6 +235,10 @@ func _root_wish(index: int, link: int, out: Vector3, alarm: float) -> Vector3:
 		&"puff" when _artist().is_striking():
 			wish = out * (0.7 - 0.3 * link) + Vector3.UP * (0.3 - 0.45 * link)
 		&"lob":
-			wish += out * 0.25 * alarm
+			# As raízes se abrem na mola e apontam para baixo no pulo.
+			wish += out * 0.45 * alarm
+
+			if _fires(LOB_SECONDS):
+				wish = out * 0.45 + Vector3.DOWN * (0.5 + 0.4 * link)
 
 	return wish

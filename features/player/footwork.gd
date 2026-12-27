@@ -65,8 +65,10 @@ const NEAR_ERROR: float = 0.06
 ## and goes to the clip's place this fast (per second).
 const LIFTED: float = 0.12
 const LIFTED_FOLLOW: float = 22.0
-## How fast (m/s, in the world) the body goes and whether it spins.
+## How fast (m/s, in the world or on ground) the body goes and whether it spins.
 var velocity: Vector3 = Vector3.ZERO
+## Moving surface the feet stand on (e.g. a platform or Old Barrow's hull); null for world space.
+var ground: Node3D = null
 var is_spinning: bool = false
 ## A kick, a hop or a roll inside the clip takes its feet off the ground (the creatures' clips; the
 ## hero's say it themselves, HeroFeet).
@@ -89,6 +91,11 @@ var _is_held: bool = false
 var _weight: float = 0.0
 var _planted: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _from: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+## _planted and _from stored in _ground's local space (world space when _ground == null).
+var _planted_local: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _from_local: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _ground: Node3D = null
+var _ground_transform: Transform3D = Transform3D.IDENTITY
 ## Progress of each foot's step; 1 = on the ground.
 var _step: Array[float] = [1.0, 1.0]
 var _step_seconds: Array[float] = [SLOW_STEP_SECONDS, SLOW_STEP_SECONDS]
@@ -174,6 +181,10 @@ func release() -> void:
 func stand_again() -> void:
 	_is_held = false
 	active = false
+	_step = [1.0, 1.0]
+	_arriving = [false, false]
+	_ground = null
+	_ground_transform = Transform3D.IDENTITY
 
 
 func is_held() -> bool:
@@ -191,7 +202,7 @@ func is_stepping(side: int) -> bool:
 
 ## Where the foot of side (0 left, 1 right) stands in the world.
 func planted_at(side: int) -> Vector3:
-	return _planted[side].origin
+	return _ground_xform() * _planted_local[side].origin
 
 
 func _process_modification_with_delta(delta: float) -> void:
@@ -201,6 +212,8 @@ func _process_modification_with_delta(delta: float) -> void:
 	var is_skewed: bool = LegReach.is_skewed_bones(skeleton, _foot_bones)
 	var left_behind: Array[bool]
 	var away: Vector3 = Vector3.ZERO
+	var surface: Transform3D
+	var to_surface: Transform3D
 
 	_measure()
 
@@ -208,19 +221,27 @@ func _process_modification_with_delta(delta: float) -> void:
 
 	if _weight <= 0.0 and not _is_held:
 		active = false
+		_step = [1.0, 1.0]
+		_arriving = [false, false]
 		return
 
 	if _weight <= 0.0 and is_skewed:
 		_take_feet()
 		return
 
+	surface = _sync_ground()
+	to_surface = surface.affine_inverse()
+
 	for side in 2:
+		_planted[side] = (surface * _planted_local[side]).orthonormalized()
+		_from[side] = (surface * _from_local[side]).orthonormalized()
 		wanted[side] = (to_world * wanted[side]).orthonormalized()
 
 		if follows_lifted and _is_lifted(skeleton, side):
 			_planted[side] = _planted[side].interpolate_with(
 				wanted[side], 1.0 - exp(-LIFTED_FOLLOW * delta)
 			)
+			_planted_local[side] = (to_surface * _planted[side]).orthonormalized()
 			_step[side] = 1.0
 
 	left_behind = [_is_left_behind(skeleton, 0), _is_left_behind(skeleton, 1)]
@@ -230,7 +251,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		var is_hurried: bool = strides and left_behind[1 - side] and not is_stepping(1 - side)
 		var seconds: float = delta * (HURRY if is_hurried else 1.0)
 
-		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), seconds)
+		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), seconds, to_surface)
 
 	for side in 2:
 		if _planted[side].origin.distance_to(wanted[side].origin) > away.length():
@@ -292,10 +313,49 @@ func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) ->
 
 func _take_feet() -> void:
 	var skeleton: Skeleton3D = get_skeleton()
+	var live: Node3D = _live_ground()
+	var surface: Transform3D = live.global_transform if live != null else Transform3D.IDENTITY
+	var to_surface: Transform3D = surface.affine_inverse()
+
+	_ground = live
+	_ground_transform = surface
 
 	for side in 2:
 		_planted[side] = (skeleton.global_transform * _foot(skeleton, side)).orthonormalized()
+		_from[side] = _planted[side]
+		_planted_local[side] = (to_surface * _planted[side]).orthonormalized()
+		_from_local[side] = _planted_local[side]
 		_step[side] = 1.0
+
+
+func _live_ground() -> Node3D:
+	return ground if is_instance_valid(ground) and ground.is_inside_tree() else null
+
+
+func _ground_xform() -> Transform3D:
+	if is_instance_valid(_ground) and _ground.is_inside_tree():
+		return _ground.global_transform
+
+	return _ground_transform if _ground != null else Transform3D.IDENTITY
+
+
+func _sync_ground() -> Transform3D:
+	var live: Node3D = _live_ground()
+	var surface: Transform3D = live.global_transform if live != null else Transform3D.IDENTITY
+
+	if live != _ground:
+		var previous: Transform3D = _ground_xform()
+		var remap: Transform3D = surface.affine_inverse() * previous
+
+		for side in 2:
+			_planted_local[side] = (remap * _planted_local[side]).orthonormalized()
+			_from_local[side] = (remap * _from_local[side]).orthonormalized()
+
+		_ground = live
+
+	_ground_transform = surface
+
+	return surface
 
 
 func _leg(side: int) -> Array[StringName]:
@@ -409,6 +469,7 @@ func _goer(first: int) -> int:
 
 func _lift_foot(side: int, seconds: float) -> void:
 	_from[side] = _planted[side]
+	_from_local[side] = _planted_local[side]
 	_step[side] = 0.0
 	_step_seconds[side] = seconds
 
@@ -438,7 +499,9 @@ static func _yaw(foot: Transform3D) -> float:
 	return atan2(foot.basis.y.x, foot.basis.y.z)
 
 
-func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float) -> void:
+func _move_foot(
+	side: int, wanted: Transform3D, hip: Vector3, delta: float, to_surface: Transform3D
+) -> void:
 	var landing: Transform3D = wanted.orthonormalized()
 	var lead: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	var left: float
@@ -458,6 +521,7 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float) -> v
 		landing.origin += (lead * LEAD_SECONDS).limit_length(room)
 
 	_planted[side] = _from[side].interpolate_with(landing, smoothstep(0.0, 1.0, _step[side]))
+	_planted_local[side] = (to_surface * _planted[side]).orthonormalized()
 
 	if not is_stepping(side):
 		_arriving[side] = false

@@ -10,6 +10,30 @@ const SOURCES: Dictionary[String, Array] = {
 	"goblin": ["res://features/floor/moves/king_clips.gd", SmallClips.GOBLIN, ArcherClips.GOBLIN],
 	"slime": ["res://features/floor/moves/mire_clips.gd", SmallClips.SLIME],
 }
+## Quem luta com o corpo do herói e atira: o clipe da guarda, a arma, o eixo dela que aponta e o de
+## cima, e as poses.
+const HERO_SOURCES: Dictionary[String, Dictionary] = {
+	"crossbow":
+	{
+		"guard": [preload("res://art/animations/ual1.glb"), &"Pistol_Idle"],
+		"long": Vector3.RIGHT,
+		"top": Vector3.UP,
+		"clips": CrossbowClips.CLIPS,
+	},
+	"staff":
+	{
+		"guard": [preload("res://art/animations/melee.glb"), &"Idle_Armed_Free"],
+		"long": Vector3.LEFT,
+		"top": Vector3.UP,
+		"clips": StaffClips.CLIPS,
+	},
+}
+const ARMOR: String = "res://art/creatures/living_armor/living_armor_body.glb"
+## O lugar da arma na mão (WeaponHands.MAIN_GRIP_BASIS e MAIN_GRIP_OFFSET, que puxariam o jogo).
+const IN_HAND: Transform3D = Transform3D(
+	Basis(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0)),
+	Vector3(-0.02, 0.08, 0.0)
+)
 
 ## Os repertórios que usam poses.
 const BOOKS: Array[Dictionary] = [
@@ -22,8 +46,38 @@ const BOOKS: Array[Dictionary] = [
 ]
 
 
+## Todas as bibliotecas que há para assar.
+static func kinds() -> Array:
+	return SOURCES.keys() + HERO_SOURCES.keys()
+
+
+static func _bake_hero(source: Dictionary) -> AnimationLibrary:
+	var model: Node = (load(ARMOR) as PackedScene).instantiate()
+	var guard: Animation = (source["guard"][0] as AnimationLibrary).get_animation(
+		source["guard"][1]
+	)
+	var library: AnimationLibrary = AnimationLibrary.new()
+	var maker: HeroPose = HeroPose.maker(
+		model.find_children("*", "Skeleton3D", true, false)[0],
+		guard,
+		IN_HAND,
+		source["long"],
+		source["top"]
+	)
+
+	for clip: StringName in source["clips"]:
+		library.add_animation(clip, maker.make(source["clips"][clip]))
+
+	model.free()
+
+	return library
+
+
 ## Os clipes usados do esqueleto kind.
 static func bake(kind: String) -> AnimationLibrary:
+	if HERO_SOURCES.has(kind):
+		return _bake_hero(HERO_SOURCES[kind])
+
 	var moves: GDScript = load(SOURCES[kind][0])
 	var poses: Dictionary = moves.clips()
 	var used: Dictionary = {}

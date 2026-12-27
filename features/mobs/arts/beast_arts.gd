@@ -32,7 +32,7 @@ const WOLF: Dictionary = {
 			"recover": 0.75,
 			"range": Vector2(0.0, 2.8),
 			"weight": 1.3,
-			"then": [&"rake", &"tail_whirl", &"back_hop"],
+			"then": [&"rake", &"tail_whirl", &"back_hop", &"throat_bite"],
 		},
 		&"rake":
 		{
@@ -46,7 +46,7 @@ const WOLF: Dictionary = {
 			"recover": 0.85,
 			"range": Vector2(0.0, 2.6),
 			"holds": true,
-			"then": [&"lunge_bite", &"back_hop"],
+			"then": [&"throat_bite", &"lunge_bite", &"back_hop"],
 		},
 		&"lunge_bite":
 		{
@@ -85,7 +85,7 @@ const WOLF: Dictionary = {
 			"recover": 1.0,
 			"range": Vector2(3.0, 7.5),
 			"chases": true,
-			"then": [&"twin_bite", &"tail_whirl"],
+			"then": [&"twin_bite", &"rake", &"tail_whirl"],
 		},
 		# Sai de perto aos pulos e às vezes volta no mesmo fôlego.
 		&"back_hop":

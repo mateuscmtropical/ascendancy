@@ -50,7 +50,7 @@ const BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom.tres")
 ## causam. Ouve-se de longe como uma detonação de verdade: a 30-60 m quase não perde volume
 ## (unit_size grande) e o teto do player (max_db, 3 dB por padrão) sobe junto.
 const MAX_BOOM_SOUND: AudioStream = preload("res://art/audio/explosion_boom_max.wav")
-const MAX_BOOM_ENERGY: float = 2400.0
+const MAX_BOOM_ENERGY: float = DECISIVE_ENERGY
 const MAX_BOOM_VOLUME_DB: float = 3.5
 ## O dono achou o estouro baixo: todos sobem isso acima dos outros estrondos.
 const BOOM_BOOST_DB: float = 6.0

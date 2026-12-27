@@ -63,7 +63,7 @@ var _empty: Label = InventoryStyle.label("", 28, Color(InventoryStyle.BEIGE, 0.8
 var _tab_buttons: Dictionary[Mode, Button] = {}
 var _cards: Dictionary[StringName, ItemCard] = {}
 var _spare: Control = Control.new()
-var _icons: ItemIcons = ItemIcons.new()
+var _icons: ItemIcons
 var _detail: InventoryDetail = InventoryDetail.new()
 var _quantity: QuantityPicker = QuantityPicker.new()
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
@@ -78,7 +78,7 @@ func _ready() -> void:
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group(GROUP)
-	add_child(_icons)
+	_icons = ItemIcons.shared_in(self)
 	add_child(_sound)
 	add_child(_voice)
 	_music.stream = SHOP_MUSIC

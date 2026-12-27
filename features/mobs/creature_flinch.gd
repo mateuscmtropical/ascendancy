@@ -61,11 +61,19 @@ const RETURN_BY_SPECIES: Dictionary[Creature.Species, Tween.TransitionType] = {
 	Creature.Species.SLIME: Tween.TRANS_ELASTIC,
 	Creature.Species.SLIME_BRUTE: Tween.TRANS_ELASTIC,
 }
+## The hit clip under a second name: a blow on top of another blends from the middle of the first
+## reaction to the start of the second. Under one name the AnimationPlayer just went on with the
+## first, and the second blow did not show.
+const HIT_AGAIN_CLIP: StringName = &"Hit_Again"
 ## O tombo chega junto com a parada do golpe (CombatFeel.STOP_DELAY_SECONDS): o quadro parado
 ## mostra o bicho já torto.
 const OUT_SECONDS: float = 0.03
 const BACK_SECONDS: float = 0.4
-const JELLY_BACK_SECONDS: float = 0.8
+## How high (m) the push throws a body per metre it goes, on the way: it goes through the air, not
+## along the ground on planted paws.
+const HOP: float = 0.22
+const KEPT_SECONDS: float = 0.25
+const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 
 
 ## Tomba model (que descansa em rest) para away, no espaço do pai dele, e devolve.
@@ -75,10 +83,9 @@ static func play(
 	var tween: Tween = model.create_tween()
 	var is_jelly: bool = RETURN_BY_SPECIES.has(species)
 	var back: Tween.TransitionType = RETURN_BY_SPECIES.get(species, Tween.TRANS_BACK)
-	var back_seconds: float = JELLY_BACK_SECONDS if is_jelly else BACK_SECONDS
-	var pose: Callable = pose_at.bind(
-		model, rest, away, LEAN_BY_SPECIES[species], SQUASH_BY_SPECIES[species]
-	)
+	var back_seconds: float = TUNING.soft_settle_seconds if is_jelly else BACK_SECONDS
+	var squash: float = SQUASH_BY_SPECIES[species] * (TUNING.soft_squash if is_jelly else 1.0)
+	var pose: Callable = pose_at.bind(model, rest, away, LEAN_BY_SPECIES[species], squash)
 
 	tween.tween_method(pose, 0.0, 1.0, OUT_SECONDS)
 	tween.tween_method(pose, 1.0, 0.0, back_seconds).set_trans(back).set_ease(Tween.EASE_OUT)
@@ -100,3 +107,109 @@ static func pose_at(
 		tilt = Basis(axis.normalized(), lean * amount)
 
 	model.transform = Transform3D(tilt * flat, Vector3.ZERO) * rest
+
+
+## White for `seconds` from now (show turns it on and off), by its own clock, in real seconds: the
+## body may be held still on the blow meanwhile. `running` is the white of the blow before.
+static func whiten(body: Node, running: Tween, seconds: float, show: Callable) -> Tween:
+	var tween: Tween
+
+	if running != null:
+		running.kill()
+
+	show.call(seconds > 0.0)
+
+	if seconds <= 0.0:
+		return null
+
+	tween = body.create_tween().set_ignore_time_scale(true)
+	tween.tween_callback(show.bind(false)).set_delay(seconds)
+
+	return tween
+
+
+## Plays the clip of the blow taken (or held on the shield), blended from the pose it found; false
+## if the body has none. The push and the stun of one blow ask for it twice: it starts once.
+static func react(player: AnimationPlayer, is_blocked: bool = false) -> bool:
+	var clip: StringName = CreatureBody.BLOCK_CLIP if is_blocked else CreatureBody.HIT_CLIP
+
+	if player == null or not player.has_animation(clip):
+		return false
+
+	if is_reacting(player) and not is_blocked:
+		if player.current_animation_position <= 0.0:
+			return true
+
+		if player.current_animation == String(clip):
+			clip = _again(player)
+
+	player.speed_scale = 1.0
+	player.play(clip, CreatureBody.TUNING.flinch_blend_seconds)
+
+	return true
+
+
+## In the middle of the clip of a blow taken.
+static func is_reacting(player: AnimationPlayer) -> bool:
+	return (
+		player.is_playing()
+		and (player.current_animation in [String(CreatureBody.HIT_CLIP), String(HIT_AGAIN_CLIP)])
+	)
+
+
+## The body reacting (to a blow taken or held) already goes somewhere on its own: after KEPT_SECONDS
+## the legs are the gait's again instead of sliding in the reaction. Until then it is still being
+## pushed, on feet that step (CreatureFeet) or through the air (throw).
+static func gives_way(player: AnimationPlayer, speed: float) -> bool:
+	return (
+		(is_reacting(player) or is_guarding(player))
+		and speed > CreatureBody.STILL_SPEED
+		and player.current_animation_position >= KEPT_SECONDS
+	)
+
+
+static func is_guarding(player: AnimationPlayer) -> bool:
+	return player.is_playing() and player.current_animation == String(CreatureBody.BLOCK_CLIP)
+
+
+## The body eases from where it is to where push (in its parent's space) left the creature. With
+## no feet to step back with it goes through the air, as high as the push was strong.
+static func throw(body: Node3D, running: Tween, push: Vector3, is_on_feet: bool) -> Tween:
+	var hop: float = 0.0 if is_on_feet else push.length() * HOP
+	var tween: Tween
+
+	if running != null:
+		running.kill()
+
+	body.position -= push
+	tween = body.create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_method(_thrown_at.bind(body, body.position, hop), 0.0, 1.0, TUNING.push_seconds)
+
+	return tween
+
+
+## Waits with the held pose and goes on with it: sliding while the pose was still, the body went
+## most of the way like a statue.
+static func hold_throw(tween: Tween, is_held: bool) -> void:
+	if tween == null or not tween.is_valid():
+		return
+
+	if is_held:
+		tween.pause()
+	else:
+		tween.play()
+
+
+static func _thrown_at(amount: float, body: Node3D, start: Vector3, hop: float) -> void:
+	body.position = start * (1.0 - amount) + Vector3.UP * 4.0 * hop * amount * (1.0 - amount)
+
+
+static func _again(player: AnimationPlayer) -> StringName:
+	var hit: Animation = player.get_animation(CreatureBody.HIT_CLIP)
+	var library: AnimationLibrary = player.get_animation_library(player.find_animation_library(hit))
+
+	# One library serves every creature of the species: the first of them names it for all.
+	if not library.has_animation(HIT_AGAIN_CLIP):
+		library.add_animation(HIT_AGAIN_CLIP, hit)
+
+	return HIT_AGAIN_CLIP

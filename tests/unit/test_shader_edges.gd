@@ -25,3 +25,19 @@ func test_the_colour_of_a_vertex_is_held_before_it_is_raised() -> void:
 	assert_gt(held, 0, "a cor passa da beirada do triângulo e fica negativa")
 	assert_gt(file.find("pow(ground_color.rgb"), held)
 	assert_string_contains(file, "if (!(size > 1e-9))")
+
+
+## A copa rosa cortada ao meio de noite (print do dono, 26/12): ATTENUATION com piso acende o que
+## está fora do alcance da lâmpada, em quadrados da tela. O piso só vale para o sol.
+func test_no_lamp_lights_past_its_own_range() -> void:
+	var lifted: RegEx = RegEx.create_from_string("mix\\([^,]+, 1\\.0, (ATTENUATION|reach)\\)")
+
+	for file: String in DirAccess.get_files_at(SHADERS):
+		if not (file.ends_with(".gdshader") or file.ends_with(".gdshaderinc")):
+			continue
+
+		for line: String in FileAccess.get_file_as_string(SHADERS.path_join(file)).split("\n"):
+			if lifted.search(line) != null:
+				assert_true(
+					"LIGHT_IS_DIRECTIONAL ?" in line or "* from_sun, 1.0" in line, file + line
+				)

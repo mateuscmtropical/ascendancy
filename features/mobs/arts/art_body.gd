@@ -42,12 +42,14 @@ static func library_of(book: Dictionary) -> AnimationLibrary:
 	if _worn.has(key):
 		return _worn[key]
 
-	if book.has("baked"):
-		_worn[key] = load(BAKED % book["baked"])
-
-		return _worn[key]
-
 	var library: AnimationLibrary = AnimationLibrary.new()
+
+	if book.has("baked"):
+		library = load(BAKED % book["baked"])
+
+		# Quem junta clipes do herói aos dele não mexe na biblioteca do disco.
+		if book["moves"].values().any(func(move: Dictionary) -> bool: return move.has("clips")):
+			library = library.duplicate()
 
 	for move: Dictionary in book.get("moves", {}).values():
 		for clip: Array in move.get("clips", []):
@@ -137,7 +139,7 @@ static func settle(body: CreatureBody) -> void:
 	if player != null:
 		player.speed_scale = 1.0
 
-		if player.current_animation != String(CreatureBody.HIT_CLIP):
+		if not CreatureFlinch.is_reacting(player):
 			body._is_busy = false
 
 	if body._leap_tween != null and body._leap_tween.is_valid():

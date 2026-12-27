@@ -25,13 +25,13 @@ const PICKUP_SOUND: AudioStream = preload("res://art/audio/loot_pickup.wav")
 @export var inventory: Inventory
 
 var _stack: VBoxContainer = VBoxContainer.new()
-var _icons: ItemIcons = ItemIcons.new()
+var _icons: ItemIcons
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 
 
 func _ready() -> void:
 	layer = 5
-	add_child(_icons)
+	_icons = ItemIcons.shared_in(self)
 	_sound.stream = PICKUP_SOUND
 	add_child(_sound)
 	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -214,7 +214,8 @@ const RAGGED: Dictionary = {
 		},
 	},
 }
-## Os tiros: o acerto de um tiro é a flecha solta (shoots); de perto, briga e pula para trás.
+## Os tiros: o acerto de um tiro é a flecha solta (shoots); de perto, briga e pula para trás. O
+## arco (GoblinBow) lê "draws", segundos com a mão na corda, e "cant", o quanto ele deita (rad).
 const ARCHER: Dictionary = {
 	"name": "goblin_archer",
 	"power": 0.7,
@@ -226,6 +227,7 @@ const ARCHER: Dictionary = {
 		&"shot":
 		{
 			"clip": &"bow_shot",
+			"draws": 0.24,
 			"strikes": [Vector4(0.5, 1.0, 0.0, 0.0)],
 			"recover": 0.5,
 			"range": Vector2(6.0, 25.0),
@@ -236,7 +238,9 @@ const ARCHER: Dictionary = {
 		# Outra em seguida, antes do que se espera.
 		&"snap_shot":
 		{
-			"clip": &"bow_shot",
+			"clip": &"bow_snap",
+			"draws": 0.2,
+			"cant": 0.75,
 			"pace": 1.4,
 			"link": 0.1,
 			"strikes": [Vector4(0.5, 0.7, 0.0, 0.0)],
@@ -249,6 +253,7 @@ const ARCHER: Dictionary = {
 		&"fan":
 		{
 			"clip": &"bow_fan",
+			"cant": 1.25,
 			"strikes": [Vector4(0.72, 0.6, 0.0, 0.0)],
 			"recover": 0.8,
 			"range": Vector2(4.0, 16.0),
@@ -259,6 +264,7 @@ const ARCHER: Dictionary = {
 		&"hop_shot":
 		{
 			"clip": &"hop_shot",
+			"draws": 0.35,
 			"strikes": [Vector4(0.6, 0.8, 0.0, 0.0)],
 			"steps": [Vector3(0.14, 0.44, -4.0)],
 			"recover": 0.5,

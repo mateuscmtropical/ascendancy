@@ -1,19 +1,23 @@
 class_name BlowFeel
 extends Node
-## The weight of the player's melee blow when it lands: the world stops for an instant (HitStop)
-## and the camera shakes. A swing through the air gives nothing. What counts as landing: a
+## The weight of the player's melee blow when it lands: the swing stops at contact (HitFreeze)
+## and the view is thrown along it. A swing through the air gives nothing. What counts as landing: a
 ## breakable piece in the reach of a sword cut, the ground under a plunge, and any creature that
 ## the blow really hurt (Creature.take_world_impact calls landed). Spells have their own feel
 ## (SpellCaster): their strike comes from another node and never passes here. The numbers, by what
 ## the blow meant, are CombatFeel's.
 
-signal blow_felt(stop_seconds: float, shake: float)
+signal blow_felt(stop_seconds: float, throw_metres: float)
+
+## How much of the way the camera is thrown comes from where the blade went, and not only from where
+## the blow points.
+const SWING_SHARE: float = 0.6
 
 @export var fighter: UnarmedFighter
 @export var model: CharacterModel
 @export var camera: PlayerCamera
 
-## The weight already felt in this strike (-1: none): one stop and one shake per strike, however
+## The weight already felt in this strike (-1: none): one stop and one throw per strike, however
 ## many creatures and pieces it reaches, unless a later one weighs more (the one that dies).
 var _felt_weight: int = -1
 
@@ -67,16 +71,29 @@ func _warm_sparks() -> void:
 
 
 func _feel(weight: CombatFeel.Weight, direction: Vector3) -> void:
-	var stop_seconds: float = CombatFeel.stop_seconds(fighter, weight)
-	var shake: float = CombatFeel.SHAKE_BY_WEIGHT[weight]
+	var tier: HitFreeze.Tier = (
+		HitFreeze.Tier.BLOCK if fighter.was_blocked else HitFreeze.tier_of(fighter, weight)
+	)
+	var milliseconds: int = fighter.freeze.attacker_freeze_ms[tier]
+	var stop_seconds: float = milliseconds / 1000.0
+	var metres: float = CombatFeel.throw_of(weight)
 
+	HitFreeze.hold(get_parent(), model._animation_player, milliseconds)
 	if weight <= _felt_weight:
 		return
 
-	if _felt_weight >= 0:
-		shake -= CombatFeel.SHAKE_BY_WEIGHT[_felt_weight as CombatFeel.Weight]
-
 	_felt_weight = weight
-	HitStop.stop(get_tree(), stop_seconds, CombatFeel.STOP_DELAY_SECONDS)
-	camera.shake(shake, direction * CombatFeel.NUDGE_BY_WEIGHT[weight])
-	blow_felt.emit(stop_seconds, shake)
+	camera.impulse.strike(_way_of(direction), metres, stop_seconds)
+	blow_felt.emit(stop_seconds, metres)
+
+
+## Where the blow goes: a cut carries the view to the side it sweeps, a thrust or a fist ahead.
+func _way_of(direction: Vector3) -> Vector3:
+	var sweep: PackedVector3Array = (
+		get_parent().blade_sweep() if get_parent().has_method(&"blade_sweep") else []
+	)
+
+	if sweep.size() < 4:
+		return direction.normalized()
+
+	return direction.normalized().lerp((sweep[3] - sweep[1]).normalized(), SWING_SHARE)

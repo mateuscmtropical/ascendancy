@@ -12,24 +12,17 @@ const GOLDEN_SUN_COLOR: Color = Color(1.0, 0.84, 0.58)
 const GOLDEN_CONTRAST: Vector2 = Vector2(1.3, 0.85)
 ## Altura do sol (seno) em que a hora dourada começa e em que é inteira.
 const GOLDEN_SUN_HEIGHT: Vector2 = Vector2(0.44, 0.16)
-const GOLDEN_AMBIENT: Color = Color(0.58, 0.62, 0.9)
+const GOLDEN_AMBIENT: Color = Color(0.62, 0.63, 0.95)
 ## Na hora dourada o céu é rosa e, sozinho, deixava marrom a relva na sombra: quanto da luz
 ## ambiente ainda vem dele. O resto é GOLDEN_AMBIENT, a sombra azul.
 const GOLDEN_SKY_CONTRIBUTION: float = 0.5
 const GOLDEN_FOG: Color = Color(0.62, 0.5, 0.64)
-## Na hora dourada o ar é mais limpo: as serras viram silhueta em vez de sumirem no véu.
-const GOLDEN_AIR: float = 0.5
-## De dia também um pouco: o vale lê inteiro e só a serra do fundo azula.
-const DAY_AIR: float = 0.78
-const DAY_AMBIENT: Color = Color(0.6, 0.76, 0.98)
+const DAY_AMBIENT: Color = Color(0.74, 0.76, 1.0)
 const TWILIGHT_AMBIENT: Color = Color(0.85, 0.62, 0.55)
 const NIGHT_AMBIENT: Color = Color(0.22, 0.28, 0.46)
-const DAY_FOG: Color = Color(0.46, 0.74, 0.95)
+const DAY_FOG: Color = Color(0.4, 0.68, 0.97)
 const TWILIGHT_FOG: Color = Color(0.93, 0.68, 0.52)
 const NIGHT_FOG: Color = Color(0.05, 0.07, 0.12)
-## Contraste e cor da imagem: de dia, cheios; de noite o olho vê pouca cor, e o preto não esmaga.
-const DAY_GRADE: Vector2 = Vector2(1.12, 1.15)
-const NIGHT_GRADE: Vector2 = Vector2(1.03, 0.84)
 
 
 ## 1 com o sol baixo e inteiro no céu; 0 com ele alto ou já posto.
@@ -63,23 +56,12 @@ static func sky_share(sun_height: float, usual: float) -> float:
 	return lerpf(usual, GOLDEN_SKY_CONTRIBUTION, golden_amount_for(sun_height))
 
 
-static func air_share(sun_height: float, day_amount: float) -> float:
-	return lerpf(lerpf(1.0, DAY_AIR, day_amount), GOLDEN_AIR, golden_amount_for(sun_height))
-
-
 static func fog_tint(sun_height: float, day_amount: float, twilight_amount: float) -> Color:
 	var fog: Color = NIGHT_FOG.lerp(DAY_FOG, day_amount)
 
 	return fog.lerp(GOLDEN_FOG, golden_amount_for(sun_height)).lerp(
 		TWILIGHT_FOG, _low_sun(sun_height, twilight_amount) * 0.6
 	)
-
-
-static func grade(environment: Environment, day_amount: float) -> void:
-	var share: Vector2 = NIGHT_GRADE.lerp(DAY_GRADE, day_amount)
-
-	environment.adjustment_contrast = share.x
-	environment.adjustment_saturation = share.y
 
 
 ## Quanto do vermelho do nascer e do pôr do sol entra: só com o sol rente ao horizonte.

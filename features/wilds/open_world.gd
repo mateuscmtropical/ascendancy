@@ -89,6 +89,68 @@ var _ground_clearing: WildsClearing
 
 
 func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null) -> void:
+	_open_core(world_seed, floor_index, clearing)
+	_open_dungeons()
+	_open_westfold(floor_index)
+	_open_glasshaven()
+	_open_spirewick()
+	_open_holdfast(floor_index)
+	_open_lake()
+	_open_link_towers()
+	_open_posts()
+	_open_creatures(world_seed)
+	_open_camps()
+	_open_crew(garrison, WildsPlace.Kind.POST)
+	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
+	_open_barrow()
+	see_far(player)
+	_listen_to_map()
+
+
+## Mesmo mundo de open(), mas cedendo um quadro entre cada masmorra, marco e espécie aquecida:
+## usado pelo Boot atrás da tela de carregamento para não parar a thread principal por dezenas de s.
+func open_staged(
+	world_seed: int,
+	floor_index: int = 0,
+	clearing: WildsClearing = null,
+	on_progress: Callable = Callable()
+) -> void:
+	var steps: Array[Callable] = []
+	var done: int = 0
+
+	_open_core(world_seed, floor_index, clearing)
+	await get_tree().process_frame
+
+	_append_dungeon_steps(steps)
+	_append_westfold_steps(steps, floor_index)
+	_append_glasshaven_steps(steps)
+	steps.append(_open_spirewick)
+	steps.append(_open_holdfast.bind(floor_index))
+	steps.append(_open_lake)
+	steps.append(_open_link_towers)
+	steps.append(_open_posts)
+	_append_creature_steps(steps, world_seed)
+	_append_camp_steps(steps)
+	steps.append(_open_crew.bind(garrison, WildsPlace.Kind.POST))
+	steps.append(_open_crew.bind(villagers, WildsPlace.Kind.VILLAGE))
+	_append_barrow_steps(steps)
+	steps.append(
+		func() -> void:
+			see_far(player)
+			_listen_to_map()
+	)
+
+	for step in steps:
+		step.call()
+		done += 1
+
+		if on_progress.is_valid():
+			on_progress.call(float(done) / float(maxi(steps.size(), 1)))
+
+		await get_tree().process_frame
+
+
+func _open_core(world_seed: int, floor_index: int, clearing: WildsClearing) -> void:
 	_clearing = clearing
 
 	if towns.is_empty():
@@ -135,21 +197,6 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 	storm.listen_to(_caster().explosion_spell)
 	storm.listen_to(_caster().dragon_spell)
 	storm.warm_under(player)
-	_open_dungeons()
-	_open_westfold(floor_index)
-	_open_glasshaven()
-	_open_spirewick()
-	_open_holdfast(floor_index)
-	_open_lake()
-	_open_link_towers()
-	_open_posts()
-	_open_creatures(world_seed)
-	_open_camps()
-	_open_crew(garrison, WildsPlace.Kind.POST)
-	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
-	_open_barrow()
-	see_far(player)
-	_listen_to_map()
 
 
 ## Carrega o mundo em volta de spot, de uma vez (o jogador nasce ali).
@@ -267,14 +314,163 @@ func _listen_to_map() -> void:
 func _open_dungeons() -> void:
 	for place: WildsPlace in _ground_clearing.pads.places:
 		if place.kind == WildsPlace.Kind.DUNGEON:
-			dungeons.append(Dungeon.make(place))
-			pens.append_array(dungeons.back().guard_pens())
-			add_child(dungeons.back())
-			dungeons.back().station_boss(player)
-			dungeons.back().follow_sky(day_night)
+			_open_one_dungeon(place)
+
+
+func _open_one_dungeon(place: WildsPlace) -> void:
+	_mount_dungeon(place)
+	_station_dungeon_boss(dungeons.size() - 1)
+
+
+func _mount_dungeon(place: WildsPlace) -> void:
+	var dungeon: Dungeon = Dungeon.make(place)
+
+	dungeons.append(dungeon)
+	pens.append_array(dungeon.guard_pens())
+	add_child(dungeon)
+	dungeon.follow_sky(day_night)
+
+
+func _station_dungeon_boss(index: int) -> void:
+	dungeons[index].station_boss(player)
+
+
+func _append_dungeon_steps(steps: Array[Callable]) -> void:
+	var dungeon_index: int = 0
+
+	for place: WildsPlace in _ground_clearing.pads.places:
+		if place.kind != WildsPlace.Kind.DUNGEON:
+			continue
+
+		var plan: GDScript = DungeonCatalog.BY_BOSS[place.boss_id]["plan"]
+
+		if plan == ArmorKeepPlan:
+			for kit_path: String in DungeonKeep.KITS:
+				steps.append(DungeonKit.of.bind(kit_path))
+		else:
+			var constants: Dictionary = plan.get_script_constant_map()
+
+			if constants.has("KIT"):
+				steps.append(DungeonKit.of.bind(constants["KIT"]))
+
+			for kit_path: String in constants.get("MORE_KITS", []):
+				steps.append(DungeonKit.of.bind(kit_path))
+
+		steps.append(_mount_dungeon.bind(place))
+		steps.append(_station_dungeon_boss.bind(dungeon_index))
+		dungeon_index += 1
+
+
+func _append_westfold_steps(steps: Array[Callable], floor_index: int) -> void:
+	if not WestfoldSite.is_on(floor_index, _ground_clearing):
+		return
+
+	steps.append(
+		func() -> void:
+			westfold = Westfold.new(streamer.terrain.height_at, day_night, player)
+			add_child(westfold)
+			pens.append_array(westfold.beast_pens(ground_at))
+	)
+	steps.append(
+		func() -> void:
+			anchorfoot = Anchorfoot.new(streamer.terrain.height_at, day_night, player)
+			add_child(anchorfoot)
+	)
+	steps.append(
+		func() -> void: add_child(OathRow.new(streamer.terrain.height_at, day_night, player))
+	)
+	steps.append(
+		func() -> void:
+			waysides = Waysides.new(streamer.terrain.height_at, day_night, player)
+			add_child(waysides)
+			pens.append_array(waysides.beast_pens(ground_at))
+	)
+	steps.append(
+		func() -> void:
+			roadsides = Roadsides.new(streamer.terrain.height_at, day_night, player)
+			add_child(roadsides)
+			pens.append_array(roadsides.beast_pens(ground_at))
+	)
+	steps.append(
+		func() -> void:
+			almosteads = Almosteads.new(streamer.terrain.height_at, day_night, player)
+			add_child(almosteads)
+			pens.append_array(almosteads.beast_pens(ground_at))
+	)
+
+
+func _append_glasshaven_steps(steps: Array[Callable]) -> void:
+	var place: WildsPlace = GlasshavenSite.place_among(_ground_clearing.pads.places)
+
+	if place == null:
+		return
+
+	steps.append(
+		func() -> void:
+			glasshaven = Glasshaven.new(place, day_night, player)
+			glasshaven.gutters.storm = storm
+			add_child(glasshaven)
+	)
+	steps.append(
+		func() -> void:
+			glasshouse = GreatGlasshouse.new(place, day_night, player)
+			add_child(glasshouse)
+	)
+	steps.append(
+		func() -> void:
+			glassworks = Glassworks.new(place, day_night, player)
+			add_child(glassworks)
+	)
+	steps.append(
+		func() -> void:
+			siege = HavenSiege.new(
+				glasshaven.position,
+				streamer.terrain.height_at,
+				streamer.terrain.is_water_at,
+				day_night,
+				player
+			)
+			add_child(siege)
+	)
+
+	if _ground_clearing.trails != null:
+		steps.append(
+			func() -> void:
+				arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
+				add_child(arches)
+				pens.append_array(ArchesFinds.pens(arches.beacon, ground_at))
+		)
+		steps.append(_open_eastwater)
+
+
+func _append_creature_steps(steps: Array[Callable], world_seed: int) -> void:
+	steps.append(_open_creature_rings.bind(world_seed))
+
+	for species in Creature.Species.values():
+		steps.append(CreatureVanish._warm_species.bind(species, creatures))
+
+
+func _append_camp_steps(steps: Array[Callable]) -> void:
+	for place in CampBands.camps_among(_ground_clearing.pads.places):
+		steps.append(_open_one_camp.bind(place))
+
+
+func _append_barrow_steps(steps: Array[Callable]) -> void:
+	var trails: WildsTrails = _ground_clearing.trails
+
+	if trails == null or trails.halts.is_empty() or day_night == null:
+		return
+
+	steps.append(_open_barrow_body.bind(trails))
+	steps.append(_open_road_life.bind(trails))
 
 
 func _open_creatures(world_seed: int) -> void:
+	_open_creature_rings(world_seed)
+	CreatureVanish.warm(creatures)
+
+
+func _open_creature_rings(world_seed: int) -> void:
 	creatures.ground = ground_at
 	# No sorteio nenhum pedaço carregou ainda: quem sabe da água é o terreno inteiro.
 	creatures.is_water = streamer.terrain.is_water_at
@@ -287,20 +483,23 @@ func _open_creatures(world_seed: int) -> void:
 	_free_bandit_sites()
 	creatures.is_water = streamer.is_water_at
 	_add(creatures, "Creatures")
-	CreatureVanish.warm(creatures)
 
 
 ## The leader's house and the loot of every bandit camp.
 func _open_camps() -> void:
 	for place in CampBands.camps_among(_ground_clearing.pads.places):
-		var house: CampHouse = CampHouse.make(place, streamer.terrain.height_at)
+		_open_one_camp(place)
 
-		CampLoot.all_of(place, streamer.terrain.height_at).map(add_child)
 
-		if house != null:
-			add_child(house)
-			creatures.chief_fell.connect(house.take_the_key)
-			streamer.camp_breakables.felled.connect(house.fall)
+func _open_one_camp(place: WildsPlace) -> void:
+	var house: CampHouse = CampHouse.make(place, streamer.terrain.height_at)
+
+	CampLoot.all_of(place, streamer.terrain.height_at).map(add_child)
+
+	if house != null:
+		add_child(house)
+		creatures.chief_fell.connect(house.take_the_key)
+		streamer.camp_breakables.felled.connect(house.fall)
 
 
 func _open_crew(crew: PlaceCrew, kind: WildsPlace.Kind) -> void:
@@ -317,6 +516,11 @@ func _open_barrow() -> void:
 	if trails == null or trails.halts.is_empty() or day_night == null:
 		return
 
+	_open_barrow_body(trails)
+	_open_road_life(trails)
+
+
+func _open_barrow_body(trails: WildsTrails) -> void:
 	barrow = OldBarrow.new(trails, day_night.cycle_seconds())
 	barrow.clock = func() -> float:
 		return day_night.game_seconds + day_night.start_time_of_day * day_night.cycle_seconds()
@@ -328,6 +532,8 @@ func _open_barrow() -> void:
 		drowned_link.answer = barrow.answer
 		drowned_link.sleeper.mate = func() -> Vector3: return barrow.body.head().global_position
 
+
+func _open_road_life(trails: WildsTrails) -> void:
 	road_life = RoadLife.new(trails, _ground_clearing.pads.places, barrow)
 	road_life.day_seconds = day_night.cycle_seconds()
 	road_life.listener = player

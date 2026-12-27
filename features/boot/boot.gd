@@ -12,10 +12,12 @@ signal finished
 const HUB: String = "res://features/hub/hub.tscn"
 const WILDS: String = "res://features/wilds/wilds.tscn"
 const WILDS_ARGUMENT: String = "--wilds"
-## Quanto da barra é carregar o arquivo; o resto é o mundo entrar e aquecer.
-const LOADING_SHARE: float = 0.8
+## Quanto da barra é carregar o arquivo; depois vem a abertura em etapas e o aquecimento final.
+const LOADING_SHARE: float = 0.6
+const STAGED_END_SHARE: float = 0.94
 ## Tanto tempo sem compilar nada: está quente. Passado o limite, entra assim mesmo.
 const QUIET_SECONDS: float = 0.7
+const MESH_WARMING_LIMIT: float = 20.0
 const WARMING_LIMIT: float = 25.0
 const COMPILATIONS: Array[Performance.Monitor] = [
 	Performance.PIPELINE_COMPILATIONS_MESH,
@@ -31,7 +33,8 @@ var _screen: LoadingScreen = LoadingScreen.new()
 
 func _ready() -> void:
 	add_child(_screen)
-	_open(world_scene)
+	# Adiado: GameSettings (autoload anterior) aplica as opções salvas antes do RenderPrimer ler MSAA/TAA.
+	_open.call_deferred(world_scene)
 
 
 static func world_path(arguments: PackedStringArray) -> String:
@@ -40,19 +43,34 @@ static func world_path(arguments: PackedStringArray) -> String:
 
 func _open(path: String) -> void:
 	var primer: RenderPrimer = RenderPrimer.new()
+	var compiled_before_load: int
 	var world: Node
 
 	add_child(primer)
 	await _frames(RenderPrimer.FRAMES)
+	compiled_before_load = _compiled_so_far()
 	world = (await _load_world(path)).instantiate()
 
 	# Sem citar Hub aqui: a classe traria a vila inteira antes da tela de carregamento.
 	if &"keeps_progress" in world:
 		world.set(&"keeps_progress", true)
 
+	if &"opens_in_steps" in world:
+		world.set(&"opens_in_steps", true)
+
 	primer.queue_free()
+
+	# Em cache frio, deixa o pool terminar as pipelines de malha da cena antes de Hub._ready()
+	# sincronizar com o RenderingServer (evita travar a thread principal sem responder).
+	if _compiled_so_far() > compiled_before_load:
+		await _warm_up(MESH_WARMING_LIMIT)
+
 	await _enter(world)
-	await _warm_up()
+
+	if world.has_method(&"finish_opening"):
+		await world.call(&"finish_opening", _show_opening_progress)
+
+	await _warm_up(WARMING_LIMIT)
 	await _screen.leave()
 	finished.emit()
 	queue_free()
@@ -87,12 +105,16 @@ func _enter(world: Node) -> void:
 	await _frames(1)
 
 
-func _warm_up() -> void:
+func _show_opening_progress(share: float) -> void:
+	_screen.show_progress(lerpf(LOADING_SHARE, STAGED_END_SHARE, clampf(share, 0.0, 1.0)))
+
+
+func _warm_up(limit_seconds: float = WARMING_LIMIT) -> void:
 	var began: int = Time.get_ticks_msec()
 	var quiet_since: int = began
 	var compiled: int = -1
 
-	while _seconds_since(quiet_since) < QUIET_SECONDS and _seconds_since(began) < WARMING_LIMIT:
+	while _seconds_since(quiet_since) < QUIET_SECONDS and _seconds_since(began) < limit_seconds:
 		var count: int = _compiled_so_far()
 
 		if count != compiled:

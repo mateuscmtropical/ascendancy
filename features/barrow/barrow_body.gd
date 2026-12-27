@@ -36,6 +36,16 @@ const RAMP_TOP: Vector3 = Vector3(0.0, 9.3, -19.0)
 const RAMP_SLOPE: float = 0.36
 const LIDS_AWAKE: float = -0.35
 const LIDS_SHUT: float = 1.15
+## Quanto os mastros, cordas e bandeirinhas sobem acima do modelo original para não tapar a câmera.
+const BUNTING_LIFT: float = 1.1
+const BUNTING_LOW_Y: float = 18.8
+const BUNTING_FULL_Y: float = 19.5
+const BUNTING_FADE_MIN: float = 1.4
+const BUNTING_FADE_MAX: float = 3.2
+## Folga abaixo das tábuas da escada traseira e do patamar ao rebaixar o casco.
+const SHELL_STAIR_CLEARANCE: float = 0.24
+const SHELL_LANDING_CLEARANCE: float = 0.22
+const SHELL_CARVE_FEATHER: float = 0.9
 
 var hull: BarrowHide = BarrowHide.new()
 var stride: float = BarrowGait.STRIDE
@@ -62,9 +72,9 @@ func _init() -> void:
 	hull.name = "Hull"
 	hull.sync_to_physics = false
 	add_child(hull)
-	hull.add_child(_part("shell"))
+	hull.add_child(_carved_shell())
 	hull.add_child(_part("belly"))
-	hull.add_child(_part("deck"))
+	hull.add_child(_raised_deck())
 	_hang_neck_and_head()
 	_hang_tail()
 
@@ -230,3 +240,120 @@ func _hang_tail() -> void:
 
 static func _part(part_name: String) -> Node3D:
 	return (load(PART_PATH % part_name) as PackedScene).instantiate()
+
+
+## Altura máxima do casco (no tronco) sob a escada traseira superior e o patamar, com transição
+## suave fora deles; devolve INF onde o casco fica intacto.
+static func carved_shell_y(point: Vector3) -> float:
+	var y: float = point.y
+	# Escada traseira superior: (0, 16.9, -6.75) -> (0, 13.2, -11.9), largura 2.1 m.
+	var stair_dx: float = maxf(absf(point.x) - 1.25, 0.0)
+	var stair_dz: float = maxf(maxf(-12.1 - point.z, point.z - (-6.7)), 0.0)
+	var stair_dist: float = sqrt(stair_dx * stair_dx + stair_dz * stair_dz)
+
+	if stair_dist < SHELL_CARVE_FEATHER:
+		var share: float = clampf((point.z - (-6.75)) / (-11.9 - (-6.75)), 0.0, 1.0)
+		var ceil_y: float = lerpf(BarrowHull.DECK_Y - 0.1, BarrowHull.LANDING_Y, share) - SHELL_STAIR_CLEARANCE
+		var blend: float = 1.0 - smoothstep(0.0, SHELL_CARVE_FEATHER, stair_dist)
+
+		y = lerpf(y, minf(y, ceil_y), blend)
+
+	# Patamar traseiro: x em [-3.15..6.75], z em [-14.15..-11.85], piso em LANDING_Y (13.2).
+	var land_dx: float = maxf(maxf(-3.15 - point.x, point.x - 6.75), 0.0)
+	var land_dz: float = maxf(maxf(-14.15 - point.z, point.z - (-11.85)), 0.0)
+	var land_feather: float = 0.5 if point.z > -11.85 and point.x > 1.3 else SHELL_CARVE_FEATHER
+	var land_dist: float = sqrt(land_dx * land_dx + land_dz * land_dz)
+
+	if land_dist < land_feather:
+		var ceil_y: float = BarrowHull.LANDING_Y - SHELL_LANDING_CLEARANCE
+		var blend: float = 1.0 - smoothstep(0.0, land_feather, land_dist)
+
+		y = lerpf(y, minf(y, ceil_y), blend)
+
+	return y
+
+
+## Rebaixa suavemente o casco debaixo da escada traseira superior e do patamar para que terra e
+## placas ósseas não atravessem os degraus nem o piso.
+static func _carved_shell() -> Node3D:
+	var shell: Node3D = _part("shell")
+
+	for part: MeshInstance3D in shell.find_children("*", "MeshInstance3D", true, false):
+		var source: Mesh = part.mesh
+
+		if source == null:
+			continue
+
+		var carved: ArrayMesh = ArrayMesh.new()
+
+		for surface in source.get_surface_count():
+			var arrays: Array = source.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+
+			for index in vertices.size():
+				var point: Vector3 = vertices[index]
+				var next_y: float = carved_shell_y(point)
+
+				if next_y < point.y:
+					vertices[index] = Vector3(point.x, next_y, point.z)
+
+			arrays[Mesh.ARRAY_VERTEX] = vertices
+			carved.add_surface_from_arrays(
+				Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, source.surface_get_format(surface)
+			)
+			carved.surface_set_material(surface, source.surface_get_material(surface))
+
+		part.mesh = carved
+
+	return shell
+
+
+## Sobe os mastros, cordas e bandeirinhas do convés (vértices acima de BUNTING_LOW_Y) para a câmera
+## passar livre por baixo sem perder nenhuma bandeirinha. Se o .gltf já foi reconstruído alto, não
+## mexe duas vezes.
+static func _raised_deck() -> Node3D:
+	var deck: Node3D = _part("deck")
+
+	for part: MeshInstance3D in deck.find_children("*", "MeshInstance3D", true, false):
+		var source: Mesh = part.mesh
+
+		if source == null or source.get_aabb().end.y > 22.0:
+			continue
+
+		var lifted: ArrayMesh = ArrayMesh.new()
+
+		for surface in source.get_surface_count():
+			var arrays: Array = source.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var changed: bool = false
+
+			for index in vertices.size():
+				var point: Vector3 = vertices[index]
+
+				if point.y > BUNTING_LOW_Y:
+					var share: float = 1.0 if point.y >= BUNTING_FULL_Y else 0.5
+
+					vertices[index] = point + Vector3.UP * (BUNTING_LIFT * share)
+					changed = true
+
+			if changed:
+				arrays[Mesh.ARRAY_VERTEX] = vertices
+
+			var mat: Material = source.surface_get_material(surface)
+
+			if mat is BaseMaterial3D and mat.resource_name == "M_barrow_cloth":
+				var faded: BaseMaterial3D = mat.duplicate() as BaseMaterial3D
+
+				faded.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+				faded.distance_fade_min_distance = BUNTING_FADE_MIN
+				faded.distance_fade_max_distance = BUNTING_FADE_MAX
+				mat = faded
+
+			lifted.add_surface_from_arrays(
+				Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, source.surface_get_format(surface)
+			)
+			lifted.surface_set_material(surface, mat)
+
+		part.mesh = lifted
+
+	return deck

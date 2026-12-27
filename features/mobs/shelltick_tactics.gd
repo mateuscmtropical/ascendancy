@@ -173,7 +173,8 @@ func _crouch(delta: float, creature: Creature) -> void:
 
 
 func _leap(delta: float, creature: Creature) -> void:
-	creature._move_along(_way, LEAP_SPEED, delta)
+	creature._face(_way, delta)
+	creature._move_along(_way, LEAP_SPEED, delta, false)
 
 	if creature._distance_to_prey() < HOLDS and not _is_rolling(creature.prey):
 		_hold_on(creature)

@@ -7,7 +7,7 @@ extends RefCounted
 signal grabbed
 
 ## A mão entra no gesto de sacar ou guardar sem tranco (0,08 s cortava o braço para o cabo).
-const BLEND_SECONDS: float = 0.18
+const BLEND_SECONDS: float = 0.15
 ## Drawing and sheathing standing, the knees bend into the reach, deepest at the grab, and
 ## straighten as the gesture settles (blind review of 2026-12-13: legs frozen, only the arms
 ## worked; Elden Ring's equip and unequip bend the knees and turn the trunk). BodyAccents.knee_dip
@@ -32,7 +32,7 @@ func start(model: CharacterModel, clip: StringName, grab_seconds: float) -> void
 	_has_grabbed = false
 	_clip_seconds_left = _model.animation_length(clip)
 	_clip_seconds = maxf(_clip_seconds_left, 0.001)
-	_model.play_upper_body(clip, 1.0, BLEND_SECONDS, 0.0, true)
+	_model.play_upper_body(clip, 1.0, _model.draw_blend, 0.0, true)
 
 
 func is_running() -> bool:

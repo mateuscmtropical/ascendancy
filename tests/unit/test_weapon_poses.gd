@@ -238,7 +238,7 @@ func test_stopping_settles_into_the_rest_of_the_hold() -> void:
 	assert_eq(model.current_animation(), &"melee/Idle_Armed_Free")
 
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
-	hands.land_on(&"ual1/Jump_Land", &"ual1/Idle")
+	hands.land_on(&"ual1/Jump_Land", &"ual1/Idle", HeroMotion.TUNING.landing_blend)
 
 	assert_eq(model.current_animation(), &"melee/Idle_Armed_2H", "landing ends in the armed rest")
 

@@ -14,6 +14,7 @@ render_mode cull_disabled;
 #include "res://art/shaders/distant_haze.gdshaderinc"
 #include "res://art/shaders/autumn_grove.gdshaderinc"
 #include "res://art/shaders/cloud_shadow.gdshaderinc"
+#include "res://art/shaders/leaf_light.gdshaderinc"
 
 uniform sampler2D albedo_atlas : source_color, repeat_disable, filter_linear_mipmap;
 uniform float atlas_columns = 4.0;
@@ -25,9 +26,6 @@ uniform float fade_out_end = 2800.0;
 uniform vec3 hole_center = vec3(0.0);
 uniform float hole_radius = 0.0;
 uniform float alpha_cut = 0.48;
-// Mesma resposta de luz wrap + translucidez de foliage_canopy.gdshader (sem salto no crossfade).
-uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
-uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.72;
 uniform vec3 crown_low_tint = vec3(1.15, 1.35, 1.2);
 uniform vec3 crown_high_tint = vec3(2.3, 2.1, 1.3);
@@ -114,17 +112,8 @@ void fragment() {
 
 
 void light() {
-	// Luz macia que dá a volta na massa de folhas, e o sol que atravessa a copa contra a luz: o lado de
-	// lá acende em verde-amarelo em vez de cair no escuro.
-	float ndotl = dot(NORMAL, LIGHT);
-	float wrap = clamp((ndotl + 0.36) / 1.36, 0.0, 1.0);
-	float lit = wrap * wrap * (3.0 - 2.0 * wrap) * mix(0.22, 1.0, ATTENUATION);
-	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.0);
-	float edge_rim = pow(max(1.0 - abs(dot(NORMAL, VIEW)), 0.0), 1.7);
-	float through = back_sun * (0.35 + 0.65 * edge_rim) + edge_rim * clamp(ndotl * 0.5 + 0.5, 0.0, 1.0) * 0.4;
-	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, lit);
-	vec3 direct = ALBEDO * sun_warmth * lit * 1.12;
-	vec3 translucent = ALBEDO * backlight_tint * through * mix(0.35, 1.0, ATTENUATION) * translucency_strength;
+	float from_sun = LIGHT_IS_DIRECTIONAL ? 1.0 : 0.0;
 
-	DIFFUSE_LIGHT += (direct + translucent) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += leaf_light(
+			ALBEDO, NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, translucency_strength, from_sun);
 }

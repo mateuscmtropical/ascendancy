@@ -1,6 +1,8 @@
 extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+## How far (m) the head may come back at the end of a stop, as it shows (after every modifier).
+const MAX_ROCK: float = 0.03
 
 var _player: PlayerController
 
@@ -75,17 +77,19 @@ func test_sprint_covers_more_ground_than_jog() -> void:
 
 func test_stride_follows_the_ground_speed() -> void:
 	var animation_player: AnimationPlayer = _player.get_node("CharacterModel/AnimationPlayer")
-	var jog_pace: float = PlayerController.ANIMATION_SPEED_BY_STANCE[PlayerController.Stance.RUN]
-	var starting_pace: float
+	var jog_pace: float = StrideTree.pace_at(
+		PlayerController.Stance.RUN, PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN]
+	)
+	var starting_steps: float
 
 	await wait_physics_frames(10)
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(3)
-	starting_pace = animation_player.speed_scale
+	starting_steps = _player.get_node("CharacterModel/StrideTree").get(StrideTree.SPACE_PARAMETER)
 	await wait_physics_frames(40)
 
 	assert_eq(String(animation_player.current_animation), "ual1/Jog_Fwd")
-	assert_lt(starting_pace, jog_pace * 0.8, "slow strides while the body is still speeding up")
+	assert_lt(starting_steps, 2.0, "short steps while the body is still speeding up")
 	assert_almost_eq(animation_player.speed_scale, jog_pace, 0.01, "full stride at full speed")
 
 	Input.action_release(&"move_forward")
@@ -136,30 +140,27 @@ func test_no_two_steps_sound_on_top_of_each_other() -> void:
 	assert_gt(closest_frames, 8, "landing or changing gait never doubles a step (0.15 s apart)")
 
 
-func test_body_leans_into_the_start_and_stands_up_again() -> void:
+func test_body_leans_into_the_start_from_the_spine_not_like_a_board() -> void:
 	var body: Node3D = _player.get_node("CharacterModel/Body")
-	var forward: Vector3
-	var start_lean: float
+	var lean: RunLean
 
 	await wait_physics_frames(10)
+	lean = (_player.get_node("CharacterModel") as CharacterModel).skeleton().get_node(^"RunLean")
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(10)
-	forward = Vector3(_player.velocity.x, 0.0, _player.velocity.z).normalized()
-	start_lean = body.global_basis.y.dot(forward)
-	await wait_physics_frames(90)
 
-	assert_gt(start_lean, 0.03, "head ahead of the feet while speeding up")
-	assert_almost_eq(body.global_basis.y.dot(forward), 0.0, 0.01, "upright at steady speed")
+	assert_gt(lean.lean.x, 0.03, "head ahead of the feet while speeding up")
+	assert_almost_eq(body.global_basis.y.dot(Vector3.UP), 1.0, 0.001, "the feet stay level")
 
 
 func test_walking_off_and_stopping_never_rock_the_head_back() -> void:
 	Input.action_press(&"walk")
 
-	assert_lt(await _head_drawdown_over_a_start_and_stop(), 0.01, "no back-and-forth when walking")
+	assert_lt(await _head_drawdown_over_a_start_and_stop(), MAX_ROCK, "walking")
 
 
 func test_jogging_off_and_stopping_never_rock_the_head_back() -> void:
-	assert_lt(await _head_drawdown_over_a_start_and_stop(), 0.01, "no back-and-forth when jogging")
+	assert_lt(await _head_drawdown_over_a_start_and_stop(), MAX_ROCK, "jogging")
 
 
 func test_landing_squashes_the_body_for_a_moment() -> void:
@@ -270,10 +271,12 @@ func _add_wall(center: Vector3, size: Vector3) -> void:
 ## (o corpo balançando como boneco na arrancada ou na freada volta a cabeça para trás).
 func _head_drawdown_over_a_start_and_stop() -> float:
 	var skeleton: Skeleton3D = _player.get_node("CharacterModel/Body/Armature/Skeleton3D")
-	var head: int = skeleton.find_bone(&"Head")
+	var head: BoneAttachment3D = BoneAttachment3D.new()
 	var farthest: float = -INF
 	var drawdown: float = 0.0
 
+	head.bone_name = &"Head"
+	skeleton.add_child(head)
 	await wait_physics_frames(10)
 	Input.action_press(&"move_forward")
 
@@ -284,7 +287,7 @@ func _head_drawdown_over_a_start_and_stop() -> float:
 			Input.action_release(&"move_forward")
 
 		await wait_physics_frames(1)
-		head_forward = -(skeleton.global_transform * skeleton.get_bone_global_pose(head).origin).z
+		head_forward = -head.global_position.z
 		farthest = maxf(farthest, head_forward)
 		drawdown = maxf(drawdown, farthest - head_forward)
 

@@ -12,9 +12,15 @@
 #include "res://art/shaders/blast_wind.gdshaderinc"
 #include "res://art/shaders/tree_fall.gdshaderinc"
 #include "res://art/shaders/distance_fade.gdshaderinc"
+#ifndef DISTANCE_FADE
+#ifndef SOLID_LEAVES
+#include "res://art/shaders/dither.gdshaderinc"
+#endif
+#endif
 #include "res://art/shaders/gloom.gdshaderinc"
 #include "res://art/shaders/autumn_grove.gdshaderinc"
 #include "res://art/shaders/cloud_shadow.gdshaderinc"
+#include "res://art/shaders/leaf_light.gdshaderinc"
 #ifdef SOOTY
 #include "res://art/shaders/soot.gdshaderinc"
 
@@ -40,11 +46,16 @@ uniform vec3 blossom_top_tint = vec3(1.18, 1.12, 1.04);
 uniform float green_lift : hint_range(0.0, 1.0) = 0.35;
 // Mistura da normal da folha com o domo da copa (suaviza os cartões em volume pictórico).
 uniform float dome_normal_share : hint_range(0.0, 1.0) = 0.72;
-// Iluminação wrap e translucidez nas bordas contra o sol.
-uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
-uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
 // 1 nas espécies que ficam amarelas nos bosques de outono.
 uniform float autumn_share : hint_range(0.0, 1.0) = 0.0;
+// Quanto da sombra de nuvem a copa leva: 0 na vila, onde o calçamento não a recebe.
+uniform float cloud_share : hint_range(0.0, 1.0) = 1.0;
+// Semente fixa (ex.: plantas na Old Barrow): usa a posição local/customizada em vez do mundo
+// para a cor e a fase do vento não piscarem enquanto o bicho anda.
+uniform bool use_fixed_seed = false;
+uniform vec2 fixed_seed_xz = vec2(0.0);
+// Folhas perto da lente somem em pontilhado (0 = desligado; usado na copa da Old Barrow).
+uniform float camera_fade_distance = 0.0;
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.75;
 // Vento (mesma direção de art/shaders/grass_blades.gdshader).
 uniform vec2 wind_direction = vec2(0.8, 0.6);
@@ -59,6 +70,9 @@ varying float crown_edge_share;
 varying flat float tree_variation;
 varying flat vec4 autumn;
 varying flat vec3 under_cloud;
+#ifndef SOLID_LEAVES
+varying float camera_keep;
+#endif
 
 
 float hash_2d(vec2 point) {
@@ -74,12 +88,13 @@ void vertex() {
 	vec3 from_center = VERTEX - canopy_center;
 	vec3 dome_normal = normalize(from_center + vec3(0.0, 0.001, 0.0));
 	vec3 root_world = placed[3].xyz;
+	vec2 seed_xz = use_fixed_seed ? (fixed_seed_xz + INSTANCE_CUSTOM.xy) : root_world.xz;
 	vec3 vertex_world = (placed * vec4(VERTEX, 1.0)).xyz;
 	vec2 wind_axis = normalize(wind_direction);
 #ifdef SOOTY
 	soot_position = VERTEX;
 #endif
-	float tree_hash = hash_2d(root_world.xz * 0.173);
+	float tree_hash = hash_2d(seed_xz * 0.173);
 	float gust_phase = dot(vertex_world.xz, wind_axis) * 0.38 - TIME * wind_speed + tree_hash * TAU;
 	float flutter_phase = dot(vertex_world.xz, vec2(-wind_axis.y, wind_axis.x)) * 0.85
 		+ TIME * wind_speed * 1.45 + vertex_world.y * 0.6;
@@ -111,13 +126,18 @@ void vertex() {
 	canopy_height_share = height_share;
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
 	tree_variation = tree_hash;
-	under_cloud = cloud_shade(root_world.xz);
-	autumn = autumn_share > 0.0 ? autumn_of(root_world.xz, length(MODEL_MATRIX[1]) / length(MODEL_MATRIX[0])) : vec4(0.0);
+	under_cloud = mix(vec3(1.0), cloud_shade(root_world.xz), cloud_share);
+	autumn = autumn_share > 0.0 ? autumn_of(seed_xz, length(MODEL_MATRIX[1]) / length(MODEL_MATRIX[0])) : vec4(0.0);
 
 #ifdef DISTANCE_FADE
 	distance_fade = fade_left(CAMERA_POSITION_WORLD, root_world);
 	// A que já sumiu encolhe a nada: a placa não chega a pintar ponto nenhum dela.
 	VERTEX *= sign(distance_fade);
+#endif
+#ifndef SOLID_LEAVES
+	camera_keep = (camera_fade_distance > 0.0 && !IN_SHADOW_PASS)
+		? smoothstep(camera_fade_distance * 0.4, camera_fade_distance, distance(CAMERA_POSITION_WORLD, vertex_world))
+		: 1.0;
 #endif
 }
 
@@ -125,6 +145,11 @@ void vertex() {
 void fragment() {
 #ifdef DISTANCE_FADE
 	if (is_faded(distance_fade, FRAGCOORD.xy)) {
+		discard;
+	}
+#endif
+#ifndef SOLID_LEAVES
+	if (camera_keep < 0.999 && bayer_4x4(FRAGCOORD.xy) >= camera_keep) {
 		discard;
 	}
 #endif
@@ -170,17 +195,8 @@ void fragment() {
 
 
 void light() {
-	// Luz macia que dá a volta na massa de folhas, e o sol que atravessa a copa contra a luz: o lado de
-	// lá acende em verde-amarelo em vez de cair no escuro.
-	float ndotl = dot(NORMAL, LIGHT);
-	float wrap = clamp((ndotl + 0.36) / 1.36, 0.0, 1.0);
-	float lit = wrap * wrap * (3.0 - 2.0 * wrap) * mix(0.22, 1.0, ATTENUATION);
-	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.0);
-	float edge_rim = pow(max(1.0 - abs(dot(NORMAL, VIEW)), 0.0), 1.7);
-	float through = back_sun * (0.35 + 0.65 * edge_rim) + edge_rim * clamp(ndotl * 0.5 + 0.5, 0.0, 1.0) * 0.4;
-	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, lit);
-	vec3 direct = ALBEDO * sun_warmth * lit * 1.12;
-	vec3 translucent = ALBEDO * backlight_tint * through * mix(0.35, 1.0, ATTENUATION) * translucency_strength;
+	float from_sun = LIGHT_IS_DIRECTIONAL ? 1.0 : 0.0;
 
-	DIFFUSE_LIGHT += (direct + translucent) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += leaf_light(
+			ALBEDO, NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, translucency_strength, from_sun);
 }

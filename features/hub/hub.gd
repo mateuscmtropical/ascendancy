@@ -40,6 +40,9 @@ var world_seed: int = Wilds.DEFAULT_SEED
 ## Só o jogo de verdade (Boot) guarda o herói, as missões e o mapa: teste, filme e medição que abrem
 ## a vila direto não mexem no progresso de quem joga nesta máquina.
 var keeps_progress: bool = false
+## Quando verdadeiro (Boot), a abertura pesada do andar roda em etapas (finish_opening) por trás da
+## tela de carregamento, evitando travar a thread principal num único quadro ao entrar na árvore.
+var opens_in_steps: bool = false
 
 var _shader_sun_direction: Vector3 = Vector3.ZERO
 var _shader_sunlight: float = -1.0
@@ -71,7 +74,6 @@ var _glass_day_glow: Dictionary[StandardMaterial3D, float] = {}
 
 func _ready() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
-	var character_name: String = _read_argument(arguments, CHARACTER_ARGUMENT)
 	var seed_text: String = _read_argument(arguments, SEED_ARGUMENT)
 
 	add_child(WorldCompositor.new($WorldEnvironment, _day_night.sun))
@@ -80,16 +82,70 @@ func _ready() -> void:
 		world_seed = seed_text.to_int()
 		_day_night.world_seed = world_seed
 
-	_open_wilds()
-	_open_chimneys()
-	_open_shops()
-	_open_quests()
 	_character_select.choice_previewed.connect(preview_choice)
 	_character_select.choice_confirmed.connect(start_playing)
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
 	_collect_cathedral_glass()
+
+	if opens_in_steps:
+		_player.is_input_enabled = false
+		_character_select.hide()
+		_select_camera.make_current()
+		return
+
+	_open_wilds()
+	_open_chimneys()
+	_open_shops()
+	_open_quests()
 	# Atrás da tela de carregamento (Boot): cada ícone compila shader na primeira imagem.
 	_loot_toast.prepare_icons()
+	_enter_initial_mode(arguments)
+
+
+## Termina a abertura do andar em etapas, cedendo um quadro entre cada marco/masmorra/espécie para
+## a janela continuar respondendo e as superfícies compilarem aos poucos atrás da tela de carga.
+func finish_opening(on_progress: Callable = Callable()) -> void:
+	var arguments: PackedStringArray = OS.get_cmdline_user_args()
+	var yard: Vector3 = _ruins_field.position + BOITATA_YARD
+	var clearing: WildsClearing = WildsClearing.hub_default()
+
+	# Deixa os nós próprios da vila (hub.tscn) desenharem antes de empilhar o andar inteiro.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	# Atrás da tela de carregamento (Boot): os 29 ícones vão sendo feitos ao longo das etapas abaixo.
+	_loot_toast.prepare_icons()
+
+	_prepare_world()
+	await _world.open_staged(
+		world_seed,
+		0,
+		clearing,
+		func(share: float) -> void:
+			if on_progress.is_valid():
+				on_progress.call(share * 0.88)
+	)
+	_lair.settle_at(_streamer.terrain, Vector2(yard.x, yard.z), BOITATA_ROAM, BOITATA_CHASE)
+	_world.add_lair(_lair, "BoitataLair")
+	_world.start_at(_player.global_position)
+	await get_tree().process_frame
+	_world.open_audio(_world_audio)
+	_open_tavern()
+	_open_bandstand()
+	_select_camera.far = OpenWorld.CAMERA_FAR
+	_report_progress(on_progress, 0.92)
+	await get_tree().process_frame
+	_open_chimneys()
+	_open_shops()
+	_report_progress(on_progress, 0.96)
+	await get_tree().process_frame
+	_open_quests()
+	_enter_initial_mode(arguments)
+	_report_progress(on_progress, 1.0)
+	await get_tree().process_frame
+
+
+func _enter_initial_mode(arguments: PackedStringArray) -> void:
+	var character_name: String = _read_argument(arguments, CHARACTER_ARGUMENT)
 
 	if CINEMATIC_ARGUMENT in arguments:
 		show_scenery()
@@ -108,6 +164,11 @@ func _ready() -> void:
 		return
 
 	open_character_select()
+
+
+static func _report_progress(on_progress: Callable, share: float) -> void:
+	if on_progress.is_valid():
+		on_progress.call(share)
 
 
 ## Feixes dos vitrais (art/shaders/light_shaft.gdshader) seguem o sol, não a luz direcional (que
@@ -183,10 +244,7 @@ func start_meteor_shower() -> void:
 	_day_night.start_meteor_shower()
 
 
-func _open_wilds() -> void:
-	var yard: Vector3 = _ruins_field.position + BOITATA_YARD
-	var clearing: WildsClearing = WildsClearing.hub_default()
-
+func _prepare_world() -> void:
 	_world.name = "OpenWorld"
 	_world.streamer = _streamer
 	_world.horizon = _horizon
@@ -195,6 +253,13 @@ func _open_wilds() -> void:
 	_world.pens.assign($FarmAnimals.get_children())
 	_world.life.add_town_trees($Trees)
 	add_child(_world)
+
+
+func _open_wilds() -> void:
+	var yard: Vector3 = _ruins_field.position + BOITATA_YARD
+	var clearing: WildsClearing = WildsClearing.hub_default()
+
+	_prepare_world()
 	_world.open(world_seed, 0, clearing)
 	_lair.settle_at(_streamer.terrain, Vector2(yard.x, yard.z), BOITATA_ROAM, BOITATA_CHASE)
 	_world.add_lair(_lair, "BoitataLair")

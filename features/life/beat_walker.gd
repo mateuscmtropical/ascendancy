@@ -44,6 +44,7 @@ func _ready() -> void:
 	activity = Activity.STAND
 	super()
 	set_physics_process(not beat.is_empty())
+	_footsteps.set_physics_process(not beat.is_empty())
 
 	if not beat.is_empty():
 		_set_off()

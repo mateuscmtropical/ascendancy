@@ -4,7 +4,7 @@ Coordinates in metres in Godot space. All parts share the same opaque surface.
 import io
 import json
 import struct
-from math import cos, sin, tau
+from math import cos, sin, tau, pi
 
 import numpy as np
 from PIL import Image
@@ -22,7 +22,7 @@ class Skin:
         self.data = bytearray()
         self.doc = dict(asset=dict(version="2.0"), bufferViews=[], accessors=[], animations=[])
 
-    def loft(self, sections, sides=10, vertical=False, pointed=False):
+    def loft(self, sections, sides=10, vertical=False, pointed=False, buried=False):
         """Each section is (x,y,z,width,depth,binding,colour). Run toward +Z or down.
         Colours may depend on the section angle. A pair of bones shares a seam.
         """
@@ -48,9 +48,69 @@ class Skin:
                     self.faces.extend([[p-sides, q-sides, p], [q-sides, q, p]])
         last = len(self.points)-sides
         for i in range(1, sides-1):
-            self.faces.append([first, first+i+1, first+i])
+            if not buried:  # Hair roots inside the skin need no cap.
+                self.faces.append([first, first+i+1, first+i])
             if not pointed:
                 self.faces.append([last, last+i, last+i+1])
+
+    def sweep(self, sections, sides, vertical=False, buried=False):
+        """Interpolate a rounded profile. Only blend influences of adjacent rings.
+
+        Position and radii use Catmull-Rom midpoints. The weights stay linear, so a
+        joint cannot pull on the ring beyond its neighbour or bleed into another leg.
+        """
+        rings = []
+        for i, section in enumerate(sections):
+            rings.append(section)
+            if i+1 == len(sections):
+                break
+            prev = sections[max(i-1, 0)]
+            other = sections[i+1]
+            after = sections[min(i+2, len(sections)-1)]
+            mid = [(9*(v+w)-u-x)/16 for u,v,w,x in zip(prev[:5],section,other,after)]
+            def fade(u, v, a=section[6], b=other[6]):
+                return (np.array(a(u,v) if callable(a) else a)+
+                        np.array(b(u,v) if callable(b) else b))*.5
+            rings.append((*mid, section[5], fade))
+        first = len(self.points)
+        self.loft(rings, sides, vertical, buried=buried)
+        for row in range(1, len(rings), 2):
+            center = first+row*sides
+            weights = {}
+            for j in [center-sides,center+sides]:
+                for index, w in zip(self.joints[j], self.weights[j]):
+                    if w:
+                        weights[index] = weights.get(index,0)+w*.5
+            pad = [0]*(4-len(weights))
+            for j in range(center,center+sides):
+                self.joints[j] = list(weights)+pad
+                self.weights[j] = list(weights.values())+pad
+
+    def oval(self, center, radii, bone, tint, n=10, bands=6, slope=0):
+        """Latitude rings of a pad, nose or other rounded detail."""
+        x,y,z = center
+        a,b,c = radii
+        angles = [(i+.5)*pi/bands for i in range(bands)]
+        self.loft([(x,y+b*cos(t),z+b*cos(t)*slope,a*sin(t),c*sin(t),bone,tint)
+                   for t in angles], n, True)
+
+    def lock(self, root, tip, width, bone, tint, bend, sides=8):
+        """Curved tapered lock. Root is buried in the coat. The cross section lies
+        across the axis of the lock, even for locks flowing almost horizontally.
+        """
+        first = len(self.points)
+        root, tip, bend = map(np.asarray, (root,tip,bend))
+        profile = [(0,.64),(.24,1),(.52,.86),(.79,.44),(1,0)]
+        self.loft([(0,0,0,w,w*.72,bone,tint) for _,w in profile],
+                  sides, pointed=True, buried=True)
+        for i,(t,_) in enumerate(profile):
+            axis = unit(tip-root+(1-2*t)*bend)
+            across = unit(np.cross([1,0,0],axis))
+            lateral = np.cross(across,axis)
+            center = root+t*(tip-root)+bend*t*(1-t)
+            for j in range(first+i*sides, min(first+(i+1)*sides,len(self.points))):
+                x,y,_ = self.points[j]
+                self.points[j] = center+width*(x*lateral+y*across)
 
     def view(self, data):
         views = self.doc["bufferViews"]
@@ -73,10 +133,14 @@ class Skin:
         rng = np.random.default_rng(12)
         hair = sum(np.array(Image.fromarray(rng.normal(size=(n, 256)).astype("f")).resize(
             (256, 256), Image.Resampling.BICUBIC)) for n in (9, 24, 60))
+        # Bend the grain into locks, alternating bands of softer undercoat and guard hair.
+        y, x = np.indices(hair.shape)
+        offset = np.rint(3*np.sin(y*.055+x*.09)+1.5*np.sin(y*.12-x*.07)).astype(int)
+        hair = hair[y, (x+offset) % 256]
         dy, dx = np.gradient(hair)
-        maps = [np.repeat((233+hair*9)[:, :, None], 3, axis=2),
-                np.stack([128-14*dx, 128-14*dy, 253+0*dx], axis=2),
-                np.stack([255+0*dx, 202+hair*9, 0*dx], axis=2)]
+        maps = [np.repeat((238+hair*4)[:, :, None], 3, axis=2),
+                np.stack([128-4*dx, 128-4*dy, 253+0*dx], axis=2),
+                np.stack([255+0*dx, 224+hair*4, 0*dx], axis=2)]
         self.doc.update(images=[], textures=[])
         for i, pixels in enumerate(maps):
             buf = io.BytesIO()
@@ -103,7 +167,12 @@ class Skin:
         pos, faces = np.array(self.points), np.array(self.faces)
         a, b, c = pos[faces].transpose(1, 0, 2)
         normals = np.zeros_like(pos)
-        np.add.at(normals, faces, unit(np.cross(b-a, c-a))[:, None, :])
+        # Angle weighting prevents the diagonal of a quad from biasing its highlight.
+        face_normals = unit(np.cross(b-a, c-a))
+        for corner, (p,q,r) in enumerate([(a,b,c),(b,c,a),(c,a,b)]):
+            dot = (unit(q-p)*unit(r-p)).sum(axis=1)
+            angle = np.arccos(np.clip(dot, -1, 1))
+            np.add.at(normals, faces[:,corner], face_normals*angle[:,None])
         attrs = dict(POSITION=self.array(pos, "VEC3"), NORMAL=self.array(unit(normals), "VEC3"),
                      TEXCOORD_0=self.array(self.uv, "VEC2"), COLOR_0=self.array(self.colors, "VEC3"),
                      WEIGHTS_0=self.array(self.weights, "VEC4"), JOINTS_0=self.array(self.joints, "VEC4", True))

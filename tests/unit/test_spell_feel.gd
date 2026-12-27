@@ -110,7 +110,7 @@ func test_full_cleave_release_kicks_body_and_camera() -> void:
 	assert_gt(model.cast_tension().recoil_amount(), 0.0)
 
 
-func test_full_explosion_boom_holds_the_world_a_moment_and_lets_go() -> void:
+func test_full_explosion_holds_only_the_casting_pose() -> void:
 	var player: PlayerController = _spawn_player()
 	var spell: ExplosionSpell = player.get_node("ExplosionSpell")
 	var full: Impact = Impact.new(Vector3.ZERO, Vector3.DOWN, 1.0, ExplosionSpell.MAX_BOOM_ENERGY)
@@ -119,8 +119,10 @@ func test_full_explosion_boom_holds_the_world_a_moment_and_lets_go() -> void:
 	spell.blasted.emit(weak)
 	assert_eq(Engine.time_scale, 1.0, "a weak blast does not stop the world")
 	spell.blasted.emit(full)
-	assert_eq(Engine.time_scale, SpellCaster.HIT_STOP_TIME_SCALE)
-	await get_tree().create_timer(SpellCaster.HIT_STOP_SECONDS + 0.05, true, false, true).timeout
+	assert_eq(Engine.time_scale, 1.0)
+	assert_true(HitFreeze.is_held(player))
+	await get_tree().create_timer(0.16, true, false, true).timeout
+	assert_false(HitFreeze.is_held(player))
 	assert_eq(Engine.time_scale, 1.0)
 
 

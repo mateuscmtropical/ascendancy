@@ -42,14 +42,14 @@ func test_its_wings_light_up_before_the_blow_lands() -> void:
 	moth._artist._begin(&"swoop")
 
 	while moth._artist.seconds_to_strike() > 0.05:
-		moth._physics_process(STEP)
+		CombatStep.tick(moth, STEP)
 		model.pose(STEP)
 
 	bright = model._shine.emission_energy_multiplier
 	assert_gt(bright, dim * 3.0)
 
 	while moth._artist.is_striking():
-		moth._physics_process(STEP)
+		CombatStep.tick(moth, STEP)
 		model.pose(STEP)
 
 	assert_lt(model._shine.emission_energy_multiplier, bright * 0.5)
@@ -65,7 +65,7 @@ func test_it_opens_from_afar_and_strings_its_blows() -> void:
 
 	for _tick in 60 * 40:
 		life.refill()
-		moth._physics_process(STEP)
+		CombatStep.tick(moth, STEP)
 		seen[moth._artist.current()] = true
 		longest = maxi(longest, moth._artist.chain())
 
@@ -90,7 +90,7 @@ func test_the_swarm_strikes_one_at_a_time() -> void:
 		life.refill()
 
 		for moth in _moths:
-			moth._physics_process(STEP)
+			CombatStep.tick(moth, STEP)
 
 		most = maxi(
 			most,

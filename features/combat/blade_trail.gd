@@ -12,10 +12,14 @@ const COLOR: Color = Color(0.86, 0.92, 1.0, 0.3)
 ## A fita começa nesta parte da lâmina (da guarda à ponta): da guarda, ela varria o peito no corte
 ## diagonal e parecia uma placa branca colada no corpo.
 const INNER_SHARE: float = 0.8
-const MAX_SAMPLES: int = 24
+## Room for a ribbon of 0.3 s at 144 frames per second.
+const MAX_SAMPLES: int = 44
 ## Pedaços em curva entre um quadro e o outro: num golpe rápido a 30 quadros por segundo a arma anda
 ## um metro de um para o outro, e a fita reta parecia uma tábua dobrada.
 const CURVE_STEPS: int = 4
+## Metres of the point's way a curved piece is good for: with many frames per second the samples lie
+## close and need no pieces between them, so the ribbon costs the same at any frame rate.
+const CURVE_PIECE: float = 0.12
 ## A fita corre deste tempo antes do acerto até este depois (tempo do clipe).
 const LEAD_SECONDS: float = 0.16
 const TAIL_SECONDS: float = 0.08
@@ -26,6 +30,16 @@ var inner_share: float = INNER_SHARE
 var life_seconds: float = LIFE_SECONDS
 ## The inner edge is see-through: a ribbon as wide as the blade does not look like a plate.
 var is_soft_inside: bool = false
+## The colour the ribbon turns to as it ages; see-through (the default) keeps `color` to the end.
+var aged_color: Color = Color.TRANSPARENT
+## The share of the ribbon, from its oldest end, that grows from nothing to its full width: a
+## crescent. At 0 the ribbon starts with the whole blade.
+var taper: float = 0.0
+## How far past the point the ribbon goes, in widths of its own (0 = up to the point).
+var overreach: float = 0.0
+## Thin arcs beside the ribbon, each (from, to, strength): from its inner edge (0) to the point (1),
+## or past it. They fade later than the ribbon, and what is left of a great cut is its lines.
+var echoes: Array[Vector3] = []
 
 var _base: Node3D
 var _tip: Node3D
@@ -34,6 +48,10 @@ var _is_cutting: bool = false
 var _bases: PackedVector3Array = []
 var _tips: PackedVector3Array = []
 var _ages: PackedFloat32Array = []
+## What is drawn, laid again each time (_lay_places).
+var _place_bases: PackedVector3Array = []
+var _place_tips: PackedVector3Array = []
+var _place_freshness: PackedFloat32Array = []
 var _strip: ImmediateMesh = ImmediateMesh.new()
 var _material: StandardMaterial3D = StandardMaterial3D.new()
 
@@ -74,7 +92,14 @@ func _exit_tree() -> void:
 func _catch_up() -> void:
 	var last: int = _tips.size() - 1
 
-	if not _is_cutting or last < 0 or not is_instance_valid(_base) or not is_instance_valid(_tip):
+	if (
+		not _is_cutting
+		or last < 0
+		or not is_instance_valid(_base)
+		or not is_instance_valid(_tip)
+		or not _base.is_inside_tree()
+		or not _tip.is_inside_tree()
+	):
 		return
 
 	_bases[last] = _base.global_position.lerp(_tip.global_position, inner_share)
@@ -124,13 +149,26 @@ func _process(delta: float) -> void:
 	global_transform = Transform3D.IDENTITY
 	_age_samples(delta)
 
-	if _is_cutting and _base != null:
-		_bases.append(_base.global_position.lerp(_tip.global_position, inner_share))
-		_tips.append(_tip.global_position)
-		_ages.append(0.0)
+	if _is_cutting:
+		if (
+			is_instance_valid(_base)
+			and is_instance_valid(_tip)
+			and _base.is_inside_tree()
+			and _tip.is_inside_tree()
+		):
+			_bases.append(_base.global_position.lerp(_tip.global_position, inner_share))
+			_tips.append(_tip.global_position)
+			_ages.append(0.0)
+		else:
+			_base = null
+			_tip = null
+			_is_cutting = false
 
 	_drop_old_samples()
-	_draw_strip()
+
+	# Cutting, _catch_up draws it just before the frame, with the blade where it is by then.
+	if not _is_cutting:
+		_draw_strip()
 
 	# Parada e já apagada: não gasta nada até o próximo corte.
 	if not _is_cutting and _ages.is_empty():
@@ -159,28 +197,81 @@ func _draw_strip() -> void:
 	if _ages.size() < 2:
 		return
 
+	_lay_places()
 	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
 
-	for index in _ages.size() - 1:
-		for step in CURVE_STEPS:
-			_add_edge(index, float(step) / CURVE_STEPS)
+	for place in _place_tips.size():
+		_add_edge(place)
 
-	_add_edge(_ages.size() - 1, 0.0)
 	_strip.surface_end()
+
+	for echo in echoes:
+		_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
+
+		for place in _place_tips.size():
+			_add_echo_edge(place, echo)
+
+		_strip.surface_end()
+
+
+## The places of the ribbon from the oldest to the newest, once for it and for its arcs: the samples
+## and, on a curve, as many between two of them as the way of the point asks for.
+func _lay_places() -> void:
+	var last: int = _ages.size() - 1
+	var way: float
+	var pieces: int
+
+	_place_bases.clear()
+	_place_tips.clear()
+	_place_freshness.clear()
+
+	for index in last:
+		way = _tips[index].distance_to(_tips[index + 1])
+		pieces = clampi(ceili(way / CURVE_PIECE), 1, CURVE_STEPS)
+
+		for step in pieces:
+			_lay_place(index, float(step) / pieces)
+
+	_lay_place(last, 0.0)
 
 
 ## Um corte da fita, a share do caminho entre a amostra index e a seguinte, em curva.
-func _add_edge(index: int, share: float) -> void:
-	var next: int = mini(index + 1, _ages.size() - 1)
-	var freshness: float = 1.0 - lerpf(_ages[index], _ages[next], share) / life_seconds
-	var faded: Color = Color(color, color.a * freshness * freshness)
-	var tip: Vector3 = _on_curve(_tips, index, share)
-	var narrowed_base: Vector3 = tip.lerp(_on_curve(_bases, index, share), freshness)
+func _lay_place(index: int, share: float) -> void:
+	var last: int = _ages.size() - 1
+	var age: float = lerpf(_ages[index], _ages[mini(index + 1, last)], share)
+	var grown: float = 1.0 if taper == 0.0 else (index + share) / (last * taper)
+
+	_place_bases.append(_on_curve(_bases, index, share))
+	_place_tips.append(_on_curve(_tips, index, share))
+	_place_freshness.append((1.0 - age / life_seconds) * minf(grown, 1.0))
+
+
+func _add_edge(place: int) -> void:
+	var freshness: float = _place_freshness[place]
+	var faded: Color = Color(_aged(freshness), color.a * freshness * freshness)
+	var base: Vector3 = _place_bases[place]
+	var tip: Vector3 = _place_tips[place] + (_place_tips[place] - base) * overreach
 
 	_strip.surface_set_color(Color(faded, 0.0) if is_soft_inside else faded)
-	_strip.surface_add_vertex(narrowed_base)
+	_strip.surface_add_vertex(tip.lerp(base, freshness))
 	_strip.surface_set_color(faded)
 	_strip.surface_add_vertex(tip)
+
+
+## The same place on one of the thin arcs: it narrows to its middle and fades in a straight line.
+func _add_echo_edge(place: int, echo: Vector3) -> void:
+	var freshness: float = _place_freshness[place]
+	var base: Vector3 = _place_bases[place]
+	var tip: Vector3 = _place_tips[place]
+	var middle: float = (echo.x + echo.y) * 0.5
+
+	_strip.surface_set_color(Color(_aged(freshness), color.a * freshness * echo.z))
+	_strip.surface_add_vertex(base.lerp(tip, lerpf(middle, echo.x, freshness)))
+	_strip.surface_add_vertex(base.lerp(tip, lerpf(middle, echo.y, freshness)))
+
+
+func _aged(freshness: float) -> Color:
+	return color if aged_color.a == 0.0 else aged_color.lerp(color, pow(freshness, 3.0))
 
 
 static func _on_curve(points: PackedVector3Array, index: int, share: float) -> Vector3:
