@@ -4,6 +4,10 @@ extends Resource
 ## mesmo emendando (seek) ou segurando o golpe. Sem trocar de animação no impacto.
 ## A primeira pose do próximo corte vem depois de a arma passar pelo alvo.
 
+## Quatro quadros da armação ao contato, três até a extensão, nos clipes a 30 Hz.
+const LEAD: float = 4.0 / 30.0
+const THROUGH: float = 3.0 / 30.0
+
 ## Duração da parte rápida antes do contato. A arma já está armada quando ela começa.
 @export_range(0.06, 0.24, 0.005) var release_seconds: float = 0.13
 ## Tempo para a lâmina cruzar o alvo antes de voltar ou armar o próximo golpe.
@@ -11,9 +15,6 @@ extends Resource
 ## Quanto da abertura usar para absorver o impacto e voltar à guarda.
 @export_range(0.45, 1.0, 0.01) var recover_share: float = 0.8
 
-## Quatro quadros da armação ao contato, três até a extensão, nos clipes a 30 Hz.
-const LEAD: float = 4.0 / 30.0
-const THROUGH: float = 3.0 / 30.0
 
 ## [biblioteca/clipe, contato no original, início opcional]. Os limites de cada
 ## trecho também são chaves para preservar o contato em quadros fracionários.
@@ -82,7 +83,9 @@ static func _copy(
 				break
 			if second > first:
 				made.track_insert_key(
-					to, remap(second, first, last, at, until), source.track_get_key_value(track, key)
+					to,
+					remap(second, first, last, at, until),
+					source.track_get_key_value(track, key)
 				)
 
 		_sample(made, to, until, source, track, last)

@@ -13,6 +13,7 @@ const WARRIOR: Dictionary = {
 	{
 		&"windup_cut":
 		{
+			"clips": [["melee/Slash_Windup", 1.0]],
 			"strikes": [Vector4(0.55, 0.7, 2.8, 110.0)],
 			"steps": [Vector3(0.4, 0.55, 0.7)],
 			"stop": 1.5,
@@ -84,6 +85,7 @@ const WARRIOR: Dictionary = {
 		&"statue_blow":
 		{
 			"heavy": true,
+			"clips": [["melee/Heavy_Slash", 1.0]],
 			"strikes": [Vector4(0.95, 1.15, 2.8, 80.0)],
 			"steps": [Vector3(0.75, 0.95, 1.0)],
 			"stop": 1.5,
@@ -105,7 +107,7 @@ const ASSASSIN: Dictionary = {
 	{
 		&"twin_stab":
 		{
-			"clips": [["melee/Stab_Quick_Free", 0.2], ["melee/Stab_Quick_Free", 0.2, 0.05]],
+			"clips": [["melee/Stab_Quick_Free", 0.2], ["melee/Thrust_Free", 8.0 / 30.0]],
 			"strikes": [Vector4(0.3, 0.45, 2.2, 70.0), Vector4(0.56, 0.45, 2.2, 70.0)],
 			"steps": [Vector3(0.18, 0.3, 0.9), Vector3(0.46, 0.56, 0.6)],
 			"stop": 1.1,
@@ -149,6 +151,7 @@ const ASSASSIN: Dictionary = {
 		&"heart_seeker":
 		{
 			"heavy": true,
+			"clips": [["melee/Heavy_Thrust_Free", 1.0]],
 			"strikes": [Vector4(0.75, 1.2, 2.3, 60.0)],
 			"steps": [Vector3(0.58, 0.75, 1.4)],
 			"stop": 1.2,

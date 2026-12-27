@@ -12,6 +12,7 @@ const BANDIT: Dictionary = {
 	{
 		&"windup_cut":
 		{
+			"clips": [["melee/Slash_Windup", 1.0]],
 			"strikes": [Vector4(0.45, 0.7, 2.5, 110.0)],
 			"steps": [Vector3(0.3, 0.45, 0.8)],
 			"stop": 1.3,
@@ -100,6 +101,7 @@ const BANDIT: Dictionary = {
 		&"heavy_cut":
 		{
 			"heavy": true,
+			"clips": [["melee/Heavy_Slash", 1.0]],
 			"strikes": [Vector4(0.8, 1.05, 2.5, 90.0)],
 			"steps": [Vector3(0.6, 0.8, 1.2)],
 			"stop": 1.4,
@@ -130,6 +132,7 @@ const CHIEF: Dictionary = {
 	{
 		&"windup_cut":
 		{
+			"clips": [["melee/Smash_Side_Free", 0.367]],
 			"strikes": [Vector4(0.5, 0.65, 2.6, 110.0)],
 			"steps": [Vector3(0.34, 0.5, 0.9)],
 			"stop": 1.4,
@@ -229,6 +232,7 @@ const THRESHER: Dictionary = {
 	{
 		&"scratch":
 		{
+			"clips": [["melee/Twin_Sweep", 0.333]],
 			"strikes": [Vector4(0.5, 0.6, 2.4, 110.0)],
 			"steps": [Vector3(0.36, 0.5, 0.8)],
 			"stop": 1.3,

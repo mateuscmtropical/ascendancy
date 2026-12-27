@@ -4,11 +4,11 @@ extends SkeletonModifier3D
 ## Inclina o pulso só quando a haste sairia do espaço livre. Depois da mistura
 ## dos clipes, para cobrir também a emenda entre dois golpes diferentes.
 
-@export_range(0.02, 0.18, 0.01) var ground_margin: float = 0.16
-@export_range(0.12, 0.26, 0.01) var face_margin: float = 0.2
-
 const TIP: float = 1.28 + 0.32
 const BUTT: float = 0.8
+
+@export_range(0.02, 0.18, 0.01) var ground_margin: float = 0.16
+@export_range(0.12, 0.26, 0.01) var face_margin: float = 0.2
 
 var _hand: int
 var _head: int
@@ -61,8 +61,6 @@ func _clear_face(way: Vector3, offset: Vector3) -> Vector3:
 			away = Vector3.UP
 
 	var distance := maxf(offset.length(), face_margin)
-	var angle := (
-		asin(minf(1.0, face_margin / distance)) - asin(minf(1.0, away.length() / distance))
-	)
+	var angle := asin(minf(1.0, face_margin / distance)) - asin(minf(1.0, away.length() / distance))
 
 	return way.rotated(way.cross(away).normalized(), signf(along) * angle)

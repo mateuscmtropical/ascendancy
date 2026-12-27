@@ -187,7 +187,7 @@ func _begin(move: StringName) -> void:
 		_hold_left = _creature._random.randf_range(HOLD_SECONDS.x, HOLD_SECONDS.y)
 		_hold_at = strikes[0].x - HOLD_AHEAD * _pace
 
-	ArtBody.begin(_creature._body, _move, _clock, _pace, is_linked)
+	ArtBody.begin(_creature._body, move, _move, _clock, _pace, is_linked)
 	_show_times()
 
 	if not strikes.is_empty():
