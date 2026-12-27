@@ -11,6 +11,8 @@ extends RefCounted
 ## tem clipe nenhum (rear).
 
 const MOTION: StrikeSequence = preload("res://features/mobs/arts/melee_motion.tres")
+## Onde a beira do corpo mole apoia quando ele pende (parte da largura; o fundo é arredondado).
+const SOFT_EDGE: float = 0.4
 const LEAN: HopLean = preload("res://features/mobs/arts/slime_lean.tres")
 const LIBRARY: StringName = &"arts"
 const BAKED: String = "res://art/creatures/arts/%s_arts.res"
@@ -146,11 +148,9 @@ static func shape(body: CreatureBody, move: Dictionary, clock: float) -> void:
 		lift.rotation.x = lean.x
 		lift.rotation.z = lean.y
 		lift.scale = _squash(move["squash"], clock)
-		wide *= lift.scale.x
-		# Pende na beira de baixo, não no meio: a outra beira não entra no chão.
-		lift.position.y = (
-			_hop_height(move, clock) / body.scale.y + wide * (absf(sin(lean.x)) + absf(sin(lean.y)))
-		)
+		wide *= lift.scale.x * SOFT_EDGE
+		# Pende na beira de baixo, não no meio, sem boiar: a beira mole amassa um pouco no chão.
+		lift.position.y = _hop_height(move, clock) / body.scale.y + wide * sin(lean.length())
 
 
 ## O golpe acabou ou foi largado: o corpo volta ao passo e ao chão.
