@@ -3,8 +3,7 @@ extends ArtModel
 ## O corpo do Lockjaw: o baú do kit do castelo, igual ao DungeonChest, com o que mora nele
 ## (tools_src/build_lockjaw.py): duas gengivas de dentes, a língua em gomos, dois olhos de haste, a
 ## barriga mole e seis pernas de duas partes. Sem AnimationPlayer: corpo, boca, língua e pernas são
-## guiados pelo relógio do golpe (CreatureArtist) e por CADENCE, com pernas presas ao chão (IK em
-## dois gomos) para não patinar nem atravessar o piso, e rastro na ponta da língua.
+## guiados pelo relógio do golpe (CreatureArtist), com as pernas presas ao chão (PlantedLegs).
 
 const MODEL: PackedScene = preload("res://art/creatures/lockjaw/lockjaw.glb")
 ## Do chão ao fundo da caixa, em pé.
@@ -35,6 +34,7 @@ const LINK_LONG: float = 0.2
 const TONGUE_OUT: float = 0.12
 const TONGUE_BACK: float = 0.3
 const TONGUE_COIL: float = 0.32
+const TONGUE_CLEAR: float = 0.24
 const TONGUE_TRAIL: Color = Color(0.95, 0.32, 0.46, 0.52)
 const FLOOR_MARGIN: float = 0.012
 const SHIN_TIP: Vector3 = Vector3(0.17, -0.77, 0.0)
@@ -368,7 +368,6 @@ func _reach() -> void:
 			spiral = -0.65 * out
 
 	var torso_in_c: Transform3D = _body_in_creature * _torso.transform
-	var torso_inv: Transform3D = torso_in_c.affine_inverse()
 	var z_scale: float = maxf(long / (LINKS - 1) / LINK_LONG * 1.25, 0.6)
 	var cos_sw: float = cos(clampf(absf(sweep) * 0.45, 0.0, 0.7))
 	var curve_k: float = (sweep * 0.32 + spiral * 0.45) * long
@@ -382,29 +381,30 @@ func _reach() -> void:
 		var ly: float = 0.56 + sin(share * PI) * lerpf(0.04, 0.22, out) + dy_k * share
 		var spot: Vector3 = Vector3(bx, ly, 0.05 + share * long * cos_sw)
 		var world_spot: Vector3 = torso_in_c * spot
-		var min_y: float = 0.24
 
-		if index == LINKS - 1:
-			var tip_y: float = (torso_in_c * (spot + Vector3(0.0, 0.0, 0.34 * z_scale))).y
-
-			min_y = maxf(min_y, world_spot.y + (0.16 - tip_y)) if tip_y < 0.16 else min_y
-		if world_spot.y < min_y:
-			world_spot.y = min_y
-			spot = torso_inv * world_spot
+		if world_spot.y < TONGUE_CLEAR:
+			world_spot.y = TONGUE_CLEAR
+			spot = torso_in_c.affine_inverse() * world_spot
 		link.visible = is_seen
 		link.position = spot
-		link.rotation = Vector3(0.0, (wave * 0.25 + sweep * 0.45) * share, 0.0)
 		link.scale = Vector3(lerpf(1.0, 0.55, share), 1.0, z_scale)
 
-	var cut: bool = (
-		is_seen
-		and has_tongue
-		and out > 0.22
-		and (_move_cutting or move == &"tongue_round" or move == &"clam")
-		and _dead <= 0.0
-		and (_creature == null or _creature._stun <= 0.0)
-	)
-	_drive_ribbon(0, cut, _tongue_base, _tongue_tip, TONGUE_TRAIL, true)
+	# Cada elo se deita na curva: retos, viravam uma escada.
+	for index in LINKS:
+		var from: Vector3 = _links[maxi(index - 1, 0)].position
+		var way: Vector3 = (_links[mini(index + 1, LINKS - 1)].position - from).normalized()
+		var end: Vector3 = torso_in_c * (_links[index].position + way * 0.34 * z_scale)
+
+		if end.y < TONGUE_CLEAR:
+			end = torso_in_c.affine_inverse() * Vector3(end.x, TONGUE_CLEAR, end.z)
+			way = (end - _links[index].position).normalized()
+
+		_links[index].rotation = Vector3(-asin(way.y), atan2(way.x, way.z), 0.0)
+
+	var is_cutting: bool = _move_cutting or move == &"tongue_round" or move == &"clam"
+
+	is_cutting = is_cutting and is_seen and out > 0.22 and _creature._stun <= 0.0
+	_drive_ribbon(0, is_cutting, _tongue_base, _tongue_tip, TONGUE_TRAIL, true)
 
 
 func _tongue_share(move: Dictionary, clock: float) -> float:

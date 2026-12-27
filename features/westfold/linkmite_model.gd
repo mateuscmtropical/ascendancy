@@ -266,30 +266,53 @@ func _pose_chain(is_balled: bool, is_flipped: bool, is_dead: bool, delta: float)
 		_rings[index].rotation = Vector3(_line[index].z + pitch_off, yaw_off, ripple * 0.06)
 
 
-## Garante que nenhuma das 8 placas, cabeça, cauda ou perninhas entre abaixo do chão.
+## Nenhuma placa, cabeça, cauda ou perninha entra no chão. Em pé, a cauda fica nele e a espinha
+## cede placa por placa onde a frente encosta; em bola ou de costas, sobe o corpo todo.
 func _guard_floor(is_balled: bool, is_inverted: bool) -> void:
-	var curr_lift: Transform3D = _lift_transform()
-	var wheel_c: Transform3D = _body_in_creature
-	var min_y: float = INF
+	var lift: Transform3D = _lift_transform()
+	var is_whole: bool = is_balled or is_inverted or _curl > 0.0 or _flip > 0.0
+	var lowest: float = INF
+
+	if is_whole:
+		for index in SEGMENTS:
+			lowest = minf(lowest, _low_of(index, true))
+
+		lowest = minf(lowest - FLOOR_MARGIN, 0.0)
+	else:
+		lowest = _low_of(SEGMENTS - 1, false) - FLOOR_MARGIN
+
+	_wheel.position -= lift.basis.inverse() * Vector3(0.0, lowest, 0.0)
+	_prev_body = _wheel.transform
+	_body_in_creature = lift * _wheel.transform
+
+	if is_whole:
+		return
 
 	for index in SEGMENTS:
-		var seg_c: Transform3D = wheel_c * _rings[index].transform
+		var under: float = FLOOR_MARGIN - _low_of(index, false)
 
-		if is_balled or is_inverted:
-			min_y = minf(min_y, (seg_c * Vector3(0.0, 0.56, 0.0)).y)
-			min_y = minf(min_y, (seg_c * Vector3(0.0, -0.04, 0.0)).y)
-		else:
-			min_y = minf(min_y, (seg_c * Vector3(-0.42, -0.045, 0.0)).y)
-			min_y = minf(min_y, (seg_c * Vector3(0.42, -0.045, 0.0)).y)
-			if index == 0:
-				min_y = minf(min_y, (seg_c * Vector3(0.0, 0.05, 0.52)).y)
-			elif index == SEGMENTS - 1:
-				min_y = minf(min_y, (seg_c * Vector3(0.0, 0.06, -0.36)).y)
+		if under > 0.0:
+			_rings[index].position += _body_in_creature.basis.inverse() * Vector3(0.0, under, 0.0)
 
-	if min_y < FLOOR_MARGIN:
-		_wheel.position += curr_lift.basis.inverse() * Vector3(0.0, FLOOR_MARGIN - min_y, 0.0)
-		_prev_body = _wheel.transform
-		_body_in_creature = curr_lift * _wheel.transform
+
+## A altura do ponto mais baixo desta placa, no espaço do bicho.
+func _low_of(index: int, is_on_its_back: bool) -> float:
+	var ring: Transform3D = _body_in_creature * _rings[index].transform
+	var low: float = INF
+
+	if is_on_its_back:
+		return minf((ring * Vector3(0.0, 0.56, 0.0)).y, (ring * Vector3(0.0, -0.04, 0.0)).y)
+
+	for side: float in [-0.43, 0.43]:
+		for along: float in [-0.15, 0.15]:
+			low = minf(low, (ring * Vector3(side, -0.05, along)).y)
+
+	if index == 0:
+		low = minf(low, (ring * Vector3(0.0, 0.05, 0.52)).y)
+	elif index == SEGMENTS - 1:
+		low = minf(low, (ring * Vector3(0.0, 0.06, -0.36)).y)
+
+	return low
 
 
 func _update_ribbons(is_balled: bool, is_flipped: bool, is_dead: bool) -> void:
