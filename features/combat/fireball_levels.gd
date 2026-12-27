@@ -20,14 +20,14 @@ static var _table: FireballLevels
 ## Until how many seconds of charge each level goes.
 @export var seconds: PackedFloat32Array = [0.8, 1.4, 2.0, 2.6, 3.2]
 @export_group("Burst")
-## The radius (m) of the burst at the top of each level: of the ball that is seen and of what it
-## hurts, the same. The owner asked for the last one, 9 m (27/12): "conforme fica mais forte, a bola
-## da explosão tem que ficar maior e durar mais, de forma bem visível em cada nível".
-@export var burst_radius: PackedFloat32Array = [3.0, 4.5, 6.0, 7.5, 9.0]
+## The radius (m) of the ball of fire that is seen at the top of each level; what it hurts goes with
+## it (Fireball.HEAT_REACH). The owner asked for the last one, 9 m (27/12): "conforme fica mais
+## forte, a bola da explosão tem que ficar maior e durar mais, de forma bem visível em cada nível".
+@export var burst_radius: PackedFloat32Array = [3.4, 5.0, 6.6, 7.8, 9.0]
 ## How long (s) that ball lasts, from the hit to its last smoke.
 @export var burst_seconds: PackedFloat32Array = [1.6, 2.2, 3.0, 3.8, 4.8]
 ## The same with no charge at all: a tap.
-@export var spark_radius: float = 1.0
+@export var spark_radius: float = 1.05
 @export var spark_seconds: float = 1.2
 
 

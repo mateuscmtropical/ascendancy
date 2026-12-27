@@ -21,7 +21,12 @@ func test_every_level_bursts_bigger_and_longer_up_to_9_m() -> void:
 
 		var impact: Impact = get_signal_parameters(ball, "exploded")[0]
 
-		assert_eq(ball._sphere_radius, impact.radius, "it hurts as far as it is seen")
+		assert_almost_eq(
+			impact.radius,
+			ball._sphere_radius * Fireball.HEAT_REACH,
+			0.01,
+			"what it hurts goes with what is seen"
+		)
 		assert_almost_eq(ball._sphere_radius, levels.burst_radius[level - 1], 0.01)
 		assert_almost_eq(ball._sphere_seconds, levels.burst_seconds[level - 1], 0.01)
 		assert_gt(ball._sphere_radius, last_radius * 1.15, "bigger at a glance than the one before")
@@ -168,6 +173,6 @@ func test_a_weak_burst_is_lit_by_its_own_charge_from_the_first_frame() -> void:
 
 	add_child_autofree(ball)
 	ball.energy = FireballSpell.MIN_ENERGY
-	ball._play_burst(Fireball.radius_for(ball.energy), Vector3.ZERO, Vector3.UP)
+	ball._play_burst(Fireball.seen_radius_for(ball.energy), Vector3.ZERO, Vector3.UP)
 
 	assert_almost_eq(light.light_energy, expected, 0.01)

@@ -297,7 +297,7 @@ func test_only_the_last_levels_of_the_fireball_throw_cinders() -> void:
 
 		add_child_autofree(ball)
 		ball.energy = FireballSpell.energy_for(levels.top_of(level), levels.top_of(level))
-		cinders = FireballCinders.scatter(ball, _at(10.0), Fireball.radius_for(ball.energy))
+		cinders = FireballCinders.scatter(ball, _at(10.0), Fireball.seen_radius_for(ball.energy))
 		counts.append(cinders.count() if cinders != null else 0)
 
 		if cinders != null:

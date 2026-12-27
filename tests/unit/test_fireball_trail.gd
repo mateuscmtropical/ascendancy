@@ -118,7 +118,7 @@ func test_a_swollen_full_ball_burns_grass_from_higher_up() -> void:
 ## from the hit point, white-hot first, then cools away and stops drawing. Its size and its life are
 ## its level's (27/12).
 func test_the_burst_opens_a_round_sphere_from_the_hit_point() -> void:
-	var radius: float = Fireball.radius_for(FireballSpell.MAX_ENERGY)
+	var radius: float = Fireball.seen_radius_for(FireballSpell.MAX_ENERGY)
 	var lives: float = Fireball.burst_seconds_for(FireballSpell.MAX_ENERGY)
 	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
 	var sphere: MeshInstance3D = ball.get_node("Burst/Sphere")

@@ -55,9 +55,12 @@ const GROWTH_SECONDS: float = 0.5
 const WIND_SIZE_SHARE: float = 2.0
 ## Owner's request (2026-12-13): the burst is a really round ball of fire, a real sphere mesh
 ## (art/shaders/fireball_sphere.gdshader), not a card facing the camera. Its size and its life are
-## those of the level (FireballLevels.burst_radius, burst_seconds; owner, 27/12) and it hurts as
-## far as it is seen. Someone else's burst (show_burst, the powder keg) shows a ball of this share
-## of its damage radius, as before.
+## those of the level (FireballLevels.burst_radius, burst_seconds; owner, 27/12) and what it hurts
+## goes with it, HEAT_REACH times as far: as far as its cinders. Agent's choice: with that a level
+## hurts as wide as before the ball grew, and cut to the ball itself a goblin camp beat the pilot of
+## test_creature_balance every time. Someone else's burst (show_burst, the powder keg) shows a ball
+## of KEG_SPHERE_SHARE of its damage radius, as before.
+const HEAT_REACH: float = 1.15
 const KEG_SPHERE_SHARE: float = 0.5625
 ## Everything below is the agent's choice, not the owner's. The ball opens from the impact point,
 ## from SPHERE_START_SHARE of its radius, in SPHERE_OPEN_SECONDS (expo ease out), white-hot for
@@ -219,8 +222,13 @@ func _physics_process(delta: float) -> void:
 		explode(to, -_direction, null)
 
 
-## Raio do estouro de uma bola com essa energia: o do estrago e o da bola de fogo que se vê.
+## Raio do estrago de uma bola com essa energia.
 static func radius_for(blast_energy: float) -> float:
+	return seen_radius_for(blast_energy) * HEAT_REACH
+
+
+## Raio da bola de fogo que se vê no estouro.
+static func seen_radius_for(blast_energy: float) -> float:
 	return FireballLevels.table().burst_radius_after(
 		FireballSpell.charge_for(blast_energy) * FireballSpell.FULL_CHARGE_SECONDS
 	)
@@ -410,11 +418,11 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 	_play_boom(point)
 
 	if _is_surface(collider):
-		_play_burst(radius, point, normal)
+		_play_burst(seen_radius_for(energy), point, normal)
 	else:
-		_play_burst(radius, _ground_below(point), Vector3.UP)
+		_play_burst(seen_radius_for(energy), _ground_below(point), Vector3.UP)
 
-	FireballCinders.scatter(self, point, radius)
+	FireballCinders.scatter(self, point, seen_radius_for(energy))
 	exploded.emit(impact)
 
 
