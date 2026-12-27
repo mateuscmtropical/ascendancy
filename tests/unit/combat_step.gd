@@ -24,5 +24,10 @@ static func advance_hold(body: Node, delta: float) -> void:
 ## A short test may finish before its world effects do. Only release those spawned on the fixture.
 static func clear_effects(world: Node) -> void:
 	for child in world.get_children():
-		if child is HitSparks or child is AudioStreamPlayer3D or child is CoinStain:
+		if (
+			child is HitSparks
+			or child is FallDust
+			or child is AudioStreamPlayer3D
+			or child is CoinStain
+		):
 			child.free()
