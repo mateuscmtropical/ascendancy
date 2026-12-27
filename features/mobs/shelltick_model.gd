@@ -59,7 +59,7 @@ func _init() -> void:
 	_head = _add(&"head", _torso, Vector3(0.0, -0.01, 0.42))
 	_skin = (_sac.mesh.surface_get_material(0) as StandardMaterial3D).duplicate()
 	_skin.emission = GLOW
-	_sac.material_override = _skin
+	_sac.set_surface_override_material(0, _skin)
 	homes.resize(LEGS)
 
 	for index in LEGS:

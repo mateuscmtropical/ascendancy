@@ -83,6 +83,13 @@ func test_without_a_ceiling_it_walks() -> void:
 	assert_eq(_mind.step, ShelltickTactics.Step.WALK)
 
 
+func test_the_blood_sac_fades_with_the_rest_of_it() -> void:
+	var model: ShelltickModel = _tick._body._model as ShelltickModel
+	var effect: CreatureVanish = _tick._body.vanish(func() -> void: pass)
+
+	assert_has(effect.materials(), model._sac.get_active_material(0))
+
+
 func _run(ticks: int) -> void:
 	for _index in ticks:
 		_tick._physics_process(STEP)
