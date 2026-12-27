@@ -230,6 +230,6 @@ class Rig:
         if clip.startswith("Death"):
             # Once the body rolls, lowering the pelvis moves the whole skeleton.
             # Solving for ground height again would fold the legs into the rib cage.
-            pose["hips"][0][1] += -.248*roll+.015*settle
+            pose["hips"][0][1] += -.216*roll+.015*settle
             turn("hips",0,0,direction*(90*roll-4*settle))
         return {b:(loc,quat(*rot)) for b,(loc,rot) in pose.items()}
