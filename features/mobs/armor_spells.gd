@@ -1,13 +1,17 @@
 class_name ArmorSpells
 extends Node3D
 ## O orbe da armadura maga: lento e aceso, voa reto até onde o herói estava ao soltar (dá para sair
-## da frente, rolar ou erguer o escudo), estoura na primeira parede e acerta pelo grupo world_impact
-## como a flecha do goblin (CreatureArrow). E o brilho da cura, na maga e em quem ela cura.
+## da frente, rolar ou erguer o escudo) e estoura no primeiro corpo ou parede (ShotContact); acerta
+## pelo grupo world_impact como a flecha do goblin (CreatureArrow). E o brilho da cura, na maga e em
+## quem ela cura.
 
 const SPEED: float = 13.0
 const HIT_RADIUS: float = 0.9
 ## O rastro do orbe: a cor dele, fraca.
 const STREAK: Color = Color(0.3, 0.62, 1.0, 0.45)
+const BURST_SOUND: AudioStream = preload("res://art/audio/fireball_burst_small.tres")
+## O estouro de luz do orbe, onde ele bate.
+const BURST_SIZE: float = 1.3
 const ORB_RADIUS: float = 0.17
 const HAND_HEIGHT: float = 1.35
 const CHEST_HEIGHT: float = 1.0
@@ -29,6 +33,8 @@ static var _orb: SphereMesh
 var caster: Node3D
 var energy: float = 0.0
 var target: Vector3
+
+var _hero: PlayerCombat
 
 
 ## at: para onde; vazio, o peito do herói.
@@ -127,6 +133,7 @@ func _ready() -> void:
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shown)
 	add_child(ShotStreak.new(STREAK, ORB_RADIUS * 0.45))
+	_hero = ShotContact.hero_in(get_tree())
 
 
 ## A malha do orbe, uma para todos.
@@ -148,24 +155,45 @@ static func orb() -> SphereMesh:
 
 func _physics_process(delta: float) -> void:
 	var to_target: Vector3 = target - global_position
+	var way: Vector3 = to_target.normalized()
 	var step: Vector3 = to_target.limit_length(SPEED * delta)
-	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		global_position, global_position + step, Destruction.WORLD_LAYER
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(
+			global_position, global_position + step, Destruction.WORLD_LAYER
+		)
+	)
+	var at: Vector3 = ShotContact.entry(
+		_hero, global_position, global_position + step if wall.is_empty() else wall["position"]
 	)
 
-	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-		queue_free()
+	if at.is_finite():
+		_land(ShotContact.blow_at(_hero, at, way, HIT_RADIUS, energy), at)
+
+		return
+
+	if not wall.is_empty():
+		_burst(wall["position"], way)
 
 		return
 
 	global_position += step
 
 	if to_target.length() <= SPEED * delta:
-		_land(to_target.normalized())
+		_land(Impact.new(target, way, HIT_RADIUS, energy), target)
 
 
-func _land(direction: Vector3) -> void:
+func _land(impact: Impact, at: Vector3) -> void:
 	if is_instance_valid(caster):
-		Destruction.strike(Impact.new(target, direction, HIT_RADIUS, energy), caster)
+		if _hero != null:
+			ShotContact.strike(_hero, impact, caster, at, COLOR)
+		else:
+			Destruction.strike(impact, caster)
 
+	_burst(at, impact.direction)
+
+
+func _burst(at: Vector3, way: Vector3) -> void:
+	HitSparks.burst(get_parent(), at, way, true, BURST_SIZE).tint(COLOR)
+	ShotContact.glow(get_parent(), at, COLOR)
+	Destruction.play_sound_at(BURST_SOUND, at, energy, self)
 	queue_free()

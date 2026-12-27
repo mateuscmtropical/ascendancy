@@ -64,6 +64,32 @@ extends Resource
 ## A blow with no stop swings this long (s) before it settles.
 @export_range(0.0, 0.2, 0.005, "suffix:s") var throw_least_seconds: float = 0.035
 
+@export_group("Shots")
+## An arrow or an orb strikes the hero when it passes this near (m) the middle of his body.
+@export_range(0.2, 1.0, 0.05, "suffix:m") var shot_body_radius: float = 0.4
+## The arrow stops with its tip this short (m) of the bone it struck, at most shot_off_side to the
+## side of it: it stands in the body, never in the air beside it.
+@export_range(0.0, 0.3, 0.01, "suffix:m") var shot_tip_short: float = 0.08
+@export_range(0.0, 0.3, 0.01, "suffix:m") var shot_off_side: float = 0.1
+## How long (s) an arrow stays in the body, and in the ground or in a wall.
+@export_range(0.0, 10.0, 0.1, "suffix:s") var shot_in_body_seconds: float = 1.6
+@export_range(0.0, 20.0, 0.5, "suffix:s") var shot_in_ground_seconds: float = 4.0
+## Off the shield: how fast (m/s) it springs back, and off a guard raised in time.
+@export_range(0.0, 20.0, 0.5, "suffix:m/s") var shot_rebound: float = 5.5
+@export_range(0.0, 30.0, 0.5, "suffix:m/s") var shot_rebound_timely: float = 12.0
+@export_range(0.0, 40.0, 0.5, "suffix:m/s²") var shot_fall: float = 14.0
+## The burst on the hero's body against that of a light cut, and of a heavy shot. Seen from behind
+## him it has to be wider than he is.
+@export_range(0.5, 3.0, 0.05, "suffix:x") var shot_burst: float = 1.4
+@export_range(0.5, 3.0, 0.05, "suffix:x") var shot_burst_heavy: float = 1.9
+## The white over the hero: softer than on a creature, or his clothes went blank under it.
+@export_range(1.0, 4.0, 0.05) var hero_flash_glow: float = 1.3
+@export_range(0.0, 1.0, 0.01) var hero_flash_veil: float = 0.1
+@export_range(0.0, 1.0, 0.01) var hero_flash_edge: float = 0.3
+## The flash of light a shot gives off on what is around, for this long (s).
+@export_range(0.0, 8.0, 0.1) var shot_light: float = 2.6
+@export_range(0.02, 0.4, 0.01, "suffix:s") var shot_light_seconds: float = 0.14
+
 @export_group("Aim and lunge")
 ## With nobody locked, a blow turns the hero to the nearest enemy inside this cone (the whole of
 ## it) around where he goes or looks. Owner: about 60 degrees.

@@ -20,6 +20,9 @@ signal leveled_up(level: int)
 ## A level point was put on a pool (or a new one came): the level panel redraws.
 signal points_changed
 
+## What became of the last blow that came: what flies in asks it, to stick, spring back or go on.
+enum Answer { NONE, DODGED, DEFLECTED, HELD, HURT }
+
 ## Altura do peito, onde o golpe é medido, e raio do corpo (o golpe que encosta já pega).
 const CHEST_HEIGHT: float = 1.0
 const BODY_RADIUS: float = 0.4
@@ -136,6 +139,7 @@ var timely: TimelyDefence = TimelyDefence.new()
 var home: Transform3D
 ## The coins left where the hero last fell (Elden Ring's runes); null once taken back or lost.
 var stain: CoinStain
+var answer: Answer = Answer.NONE
 
 ## Where the game began (the first town's square).
 var _start: Transform3D
@@ -363,10 +367,13 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var level_scale: float = HeroLevel.blow_scale(author)
 	var damage: float = Vitals.damage_from_energy(energy) * level_scale
 
+	answer = Answer.NONE
+
 	if _is_out or author == player or damage <= 0.0:
 		return
 
 	if dodge.is_invulnerable():
+		answer = Answer.DODGED
 		timely.slip(author)
 
 		return
@@ -375,6 +382,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	if timely.faces(-impact.direction) and timely.deflects(author, impact):
+		answer = Answer.DEFLECTED
 		fighter.freeze.incoming(player, context, HitFreeze.Tier.BLOCK)
 		feel_fight(author)
 
@@ -383,6 +391,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var through_shield: float = _through_shield(damage, -impact.direction, level_scale)
 	var is_held: bool = through_shield < damage
 
+	answer = Answer.HELD if is_held else Answer.HURT
 	damage = vitals.after_defense(through_shield)
 	_last_striker = author
 	feel_fight(_last_striker if _last_striker != null else self)

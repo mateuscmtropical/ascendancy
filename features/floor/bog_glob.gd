@@ -88,14 +88,19 @@ func _physics_process(delta: float) -> void:
 
 func _burst() -> void:
 	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	var hero: PlayerCombat = ShotContact.hero_in(get_tree())
+	var blow: Impact = Impact.new(global_position + Vector3.UP * 0.9, Vector3.UP, radius, energy)
+	var thrower: Node3D = author if is_instance_valid(author) else self
 
 	set_physics_process(false)
 	_glob.visible = false
 	FallDust.burst(get_parent(), global_position, 1.6)
-	Destruction.strike(
-		Impact.new(global_position + Vector3.UP * 0.9, Vector3.UP, radius, energy),
-		author if is_instance_valid(author) else self
-	)
+	GlobSplash.burst(get_parent(), global_position, _slime(), radius)
+
+	if hero != null:
+		ShotContact.strike(hero, blow, thrower, _side_of(hero), _slime())
+	else:
+		Destruction.strike(blow, thrower)
 
 	if is_instance_valid(author):
 		author._feud.burst(global_position, radius, energy)
@@ -107,6 +112,23 @@ func _burst() -> void:
 	sound.finished.connect(queue_free)
 	add_child(sound)
 	sound.play()
+
+
+## A cor do que se espalha: a da bola.
+func _slime() -> Color:
+	var look: StandardMaterial3D = null
+
+	if _glob.mesh != null and _glob.mesh.get_surface_count() > 0:
+		look = _glob.mesh.surface_get_material(0) as StandardMaterial3D
+
+	return Color(look.albedo_color, 1.0) if look != null else Color(LUMP_COLOR, 1.0)
+
+
+## Onde o lodo pega no corpo: o lado dele virado para o estouro.
+func _side_of(hero: PlayerCombat) -> Vector3:
+	var chest: Vector3 = hero.player.global_position + Vector3.UP * PlayerCombat.CHEST_HEIGHT
+
+	return chest.move_toward(global_position + Vector3.UP, PlayerCombat.BODY_RADIUS)
 
 
 func _fly(
