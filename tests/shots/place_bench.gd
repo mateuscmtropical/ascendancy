@@ -37,6 +37,7 @@ const KEEP_ROUTES: Dictionary[String, Array] = {
 		Vector3(126, 25.6, 40),
 		Vector3(156, 25.6, 60),
 	],
+	"estrada": [Vector3(204, 3.2, 174), Vector3(204, 3.2, 264)],
 	"viaduto": [Vector3(122, 12.8, 186), Vector3(162, 12.8, 186), Vector3(162, 12.8, 222)],
 	"sala_do_trono": [Vector3(156, 0, 286), Vector3(156, 0, 308)],
 }
