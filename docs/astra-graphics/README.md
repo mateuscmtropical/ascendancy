@@ -25,3 +25,5 @@ Este trabalho nasceu em `teste/jogar` no commit `d524fe1231ef2d0ae58ce3e98e3839a
 Rodaram **68/68 testes GUT** focados no Godot **4.7.2**, além de **5/5** testes de contrato do utilitário. Os novos testes isolados de atmosfera, margens e superfícies passaram. O encerramento da suíte focada continua relatando as mesmas **6.541 instâncias ObjectDB e 16 recursos** observados na base. Não confundir um processo headless com render da cena: o driver dummy não desenha frames.
 
 [Como tirar fotos A/B e medir em hardware real](../../tools_src/astra_graphics/README.md). Para comparar o mapa, use a mesma câmera, resolução, hora, semente e renderer. Compare cidade à hora dourada, vale e água ao meio-dia, a árvore à noite e uma vista de personagem. A meta de **60 FPS / 6 GB** não pode ser aferida nestas amostras. Não declare equivalência às referências ou cumprimento da meta sem prova no mapa e na GPU-alvo.
+
+[Segunda rodada: estudos de bosque, catedral, rochedos e paisagem](segunda-rodada.md).

@@ -32,6 +32,11 @@ var water_indices: PackedInt32Array = PackedInt32Array()
 ## Cor de vértice da água, uma por vértice de water_vertices: sentido e velocidade da correnteza
 ## (WildsRiverFlow.vertex_color).
 var water_colors: PackedColorArray = PackedColorArray()
+## UV2 da água: x lateral assinado ou raio normalizado, y profundidade nominal no centro (m).
+## Não interfere na correnteza, no leito ou na colisão. Zero em y pede o perfil de reserva.
+var water_profile: PackedVector2Array = PackedVector2Array()
+## UV.x: profundidade amostrada do chão real, só alocado quando alguma amostra é positiva.
+var water_floor_profile: PackedVector2Array = PackedVector2Array()
 ## Espécie de planta (WildsFlora.Kind) -> transformações das plantas dela neste pedaço.
 var flora: Dictionary[int, PackedFloat32Array] = {}
 ## Fruta (WildsFlora.Fruit) -> transformações de cada fruta pendurada.

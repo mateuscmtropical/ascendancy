@@ -70,6 +70,7 @@ static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
 	_fill_collision(chunk, terrain)
 	_fill_water(chunk, water_strips)
 	_fill_great_lake(chunk, terrain.great_lake)
+	WildsWaterProfile.sample_floor(chunk, terrain.height_at)
 	WildsFlora.scatter(chunk, terrain)
 	WildsPlacePlan.fill(chunk, terrain)
 	apply_canopy_shade(chunk)
@@ -392,14 +393,28 @@ static func _add_river_strip(
 	chunk.water_vertices.append(Vector3(corners[2].x, strip[7], corners[2].y))
 	chunk.water_vertices.append(Vector3(corners[3].x, strip[7], corners[3].y))
 	chunk.water_colors.append_array([start_flow, start_flow, finish_flow, finish_flow])
+	var start_depth: float = WildsWaterProfile.river_depth_for_width(strip[4])
+	var finish_depth: float = WildsWaterProfile.river_depth_for_width(strip[5])
+	(
+		chunk
+		. water_profile
+		. append_array(
+			[
+				Vector2(-1.0, start_depth),
+				Vector2(1.0, start_depth),
+				Vector2(-1.0, finish_depth),
+				Vector2(1.0, finish_depth),
+			]
+		)
+	)
 	chunk.water_indices.append_array([first, first + 1, first + 2, first + 1, first + 3, first + 2])
 
 	if strip[12] > 0.5:
-		_add_source_cap(chunk, ends, start_side, [strip[6], start_flow])
+		_add_source_cap(chunk, ends, start_side, [strip[6], start_flow, start_depth])
 
 
 ## Meia-lua de água atrás da nascente: o leito escavado termina redondo (distância ao trecho) e a
-## fita reta deixava a água cortada num degrau. water_and_flow: nível e cor de fluxo da nascente.
+## fita reta deixava a água cortada num degrau. water_and_flow: nível, cor e profundidade nominal.
 static func _add_source_cap(
 	chunk: WildsChunk, ends: Array[Vector2], side: Vector2, water_and_flow: Array
 ) -> void:
@@ -409,6 +424,7 @@ static func _add_source_cap(
 
 	chunk.water_vertices.append(Vector3(ends[0].x, water, ends[0].y))
 	chunk.water_colors.append(water_and_flow[1])
+	chunk.water_profile.append(Vector2(0.0, water_and_flow[2]))
 
 	for step in SOURCE_CAP_STEPS + 1:
 		var angle: float = PI * step / SOURCE_CAP_STEPS
@@ -416,6 +432,7 @@ static func _add_source_cap(
 
 		chunk.water_vertices.append(Vector3(rim.x, water, rim.y))
 		chunk.water_colors.append(water_and_flow[1])
+		chunk.water_profile.append(Vector2(1.0, water_and_flow[2]))
 
 	for step in SOURCE_CAP_STEPS:
 		chunk.water_indices.append_array([first, first + 2 + step, first + 1 + step])
@@ -434,6 +451,8 @@ static func _fill_great_lake(chunk: WildsChunk, lake: WildsGreatLake) -> void:
 		chunk.water_colors.append(
 			WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0, WildsRiverFlow.OPEN_WATER)
 		)
+		# O lago grande usa o seu perfil analítico, não o canal/lagoa.
+		chunk.water_profile.append(Vector2.ZERO)
 
 
 static func _add_lake(chunk: WildsChunk, center: Vector2, radius: float, water: float) -> void:
@@ -442,6 +461,7 @@ static func _add_lake(chunk: WildsChunk, center: Vector2, radius: float, water: 
 
 	chunk.water_vertices.append(Vector3(center.x, water, center.y))
 	chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
+	chunk.water_profile.append(Vector2(0.0, WildsRivers.LAKE_DEPTH))
 
 	for side in LAKE_SIDES:
 		var toward: Vector2 = Vector2.from_angle(TAU * side / LAKE_SIDES)
@@ -449,6 +469,7 @@ static func _add_lake(chunk: WildsChunk, center: Vector2, radius: float, water: 
 
 		chunk.water_vertices.append(Vector3(rim.x, water, rim.y))
 		chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
+		chunk.water_profile.append(Vector2(1.0, WildsRivers.LAKE_DEPTH))
 		chunk.water_indices.append_array(
 			[first, first + 1 + side, first + 1 + (side + 1) % LAKE_SIDES]
 		)

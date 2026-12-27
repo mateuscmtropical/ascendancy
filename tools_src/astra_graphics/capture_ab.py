@@ -22,8 +22,19 @@ P.add_argument("--shots-only", action="store_true")
 P.add_argument(
     "--views",
     nargs="+",
-    choices=("city-gold", "vale-noon", "water-noon", "city-night", "creature-noon"),
-    help="Only capture these camera pairs. The default is all five views.",
+    choices=(
+        "city-gold",
+        "vale-noon",
+        "water-noon",
+        "city-night",
+        "creature-noon",
+        "lagoon-near",
+        "lagoon-far",
+        "lagoon-gold",
+        "lagoon-wide",
+        "lagoon-wide-gold",
+    ),
+    help="Only capture these camera pairs. The default is the five standard views. Request the lagoon pairs by name.",
 )
 P.add_argument(
     "--allow-software",
@@ -85,7 +96,8 @@ manifest = {
     "viewport": [1920, 1080],
     "seed": 20261128,
     "shots_fixed_fps": 30,
-    "views": a.views or "all",
+    "views": a.views
+    or ["city-gold", "vale-noon", "water-noon", "city-night", "creature-noon"],
     "benchmark_fixed_fps": None,
     "runs": [],
 }
@@ -256,6 +268,18 @@ def run(side, tag, scene, args, shot=False):
     pose = re.findall(r"^QA_POSE (.+)$", txt, re.M)
     if pose:
         m["camera"] = json.loads(pose[-1])
+    expected_mode = next(
+        (item.split("=", 1)[1] for item in args if item.startswith("--qa-map-pose=")),
+        None,
+    )
+    if expected_mode and (
+        not pose
+        or m["camera"].get("map_pose") != expected_mode
+        or abs(m["camera"]["fov"] - 53.0) > 0.001
+    ):
+        err("Unable to verify the fixed lagoon camera")
+    if expected_mode and controls and m["camera"] != controls[0].get("camera"):
+        err("A/B lagoon camera, viewport or quality settings differ")
     save()
 
 
@@ -264,6 +288,31 @@ shots = [
         "city-gold",
         "hub_shots",
         ["--camera=CityOverview", "--time-of-day=0.465", "--shot-delay=4", "--hide-ui"],
+    ),
+    (
+        "lagoon-near",
+        "wilds_shots",
+        ["--view=lake", "--qa-map-pose=near", "--time-of-day=0.25"],
+    ),
+    (
+        "lagoon-far",
+        "wilds_shots",
+        ["--view=lake", "--qa-map-pose=far", "--time-of-day=0.25"],
+    ),
+    (
+        "lagoon-gold",
+        "wilds_shots",
+        ["--view=lake", "--qa-map-pose=near", "--time-of-day=0.465"],
+    ),
+    (
+        "lagoon-wide",
+        "wilds_shots",
+        ["--view=lake", "--qa-map-pose=wide", "--time-of-day=0.25"],
+    ),
+    (
+        "lagoon-wide-gold",
+        "wilds_shots",
+        ["--view=lake", "--qa-map-pose=wide", "--time-of-day=0.465"],
     ),
     ("vale-noon", "wilds_shots", ["--view=aerial", "--time-of-day=0.25"]),
     ("water-noon", "wilds_shots", ["--view=lake", "--time-of-day=0.25"]),
@@ -285,7 +334,7 @@ shots = [
     ),
 ]
 for tag, scene, args in shots:
-    if a.views and tag not in a.views:
+    if tag not in manifest["views"]:
         continue
     for side in "AB":
         run(side, tag, scene, args, True)

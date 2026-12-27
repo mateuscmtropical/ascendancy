@@ -1,6 +1,12 @@
 extends SceneTree
 ## Independent QA runner; starts the repository's actual capture/benchmark scene unchanged.
 ## GPU counters are engine allocations, not a substitute for the OS's VRAM residency.
+const MAP_POSES := {
+	"near": [Vector3(-904, 89, -62), Vector3(-783, 44, -100)],
+	"far": [Vector3(-1030, 184, -72), Vector3(-795, 65, -100)],
+	"wide": [Vector3(-1030, 184, -72), Vector3(-795, 110, -100)],
+}
+
 var _last_sample: int = -1000
 var _peak_video: int = 0
 var _peak_tex: int = 0
@@ -9,6 +15,7 @@ var _samples: int = 0
 var _shot_path: String = ""
 var _pose_at: float = -1.0
 var _last_camera: Dictionary = {}
+var _map_pose: String = ""
 
 
 func _initialize() -> void:
@@ -23,6 +30,8 @@ func _start() -> void:
 			_shot_path = arg.trim_prefix("--shot-out=")
 		if arg.begins_with("--qa-pose-at="):
 			_pose_at = arg.trim_prefix("--qa-pose-at=").to_float()
+		if arg.begins_with("--qa-map-pose="):
+			_map_pose = arg.trim_prefix("--qa-map-pose=")
 		if arg.begins_with("--qa-scene="):
 			scene_path = arg.trim_prefix("--qa-scene=")
 	if (
@@ -38,6 +47,12 @@ func _start() -> void:
 		push_error("QA: missing or invalid scene")
 		quit(2)
 		return
+	if not _map_pose.is_empty():
+		if not MAP_POSES.has(_map_pose) or scene_path != "res://tests/shots/wilds_shots.tscn":
+			push_error("QA: invalid fixed lagoon camera or scene")
+			quit(2)
+			return
+		scene_changed.connect(_apply_map_pose, CONNECT_ONE_SHOT)
 	var device: String = RenderingServer.get_video_adapter_name()
 	print(
 		"QA_DEVICE ",
@@ -61,6 +76,17 @@ func _start() -> void:
 		quit(4)
 
 
+func _apply_map_pose() -> void:
+	var camera := root.get_camera_3d()
+	if camera == null or not current_scene.is_ancestor_of(camera):
+		push_error("QA: no current Wilds capture camera for the lagoon")
+		quit(5)
+		return
+	camera.global_position = MAP_POSES[_map_pose][0]
+	camera.look_at(MAP_POSES[_map_pose][1], Vector3.UP)
+	camera.fov = 53.0
+
+
 func _sample() -> void:
 	if (
 		current_scene != null
@@ -78,6 +104,7 @@ func _sample() -> void:
 	var camera: Camera3D = root.get_camera_3d()
 	if camera != null:
 		_last_camera = {
+			"map_pose": _map_pose,
 			"position": var_to_str(camera.global_position),
 			"rotation_rad": var_to_str(camera.global_rotation),
 			"fov": camera.fov,

@@ -6,9 +6,17 @@
 
 uniform float glitter_strength : hint_range(0.0, 6.0) = 2.6;
 // Inclinação das ondinhas: maior, o caminho do sol fica mais largo.
-uniform float glitter_spread : hint_range(0.02, 0.6) = 0.2;
+uniform float glitter_spread : hint_range(0.02, 0.6) = 0.23;
+// Película discreta sob as pinceladas, só no caminho estreito da luz solar.
+uniform float glitter_sheen : hint_range(0.0, 0.25) = 0.045;
 // Quanto a ondinha precisa ser alta para a crista branquear: no meio da água e rente à margem.
-uniform vec2 crest_need = vec2(0.12, 0.045);
+uniform vec2 crest_need = vec2(0.15, 0.065);
+// Paleta corrida da água abrigada; todas as cores são sRGB no Inspector.
+uniform vec3 sheltered_shoal_color : source_color = vec3(0.48, 0.86, 0.73);
+uniform vec3 sheltered_body_color : source_color = vec3(0.16, 0.66, 0.68);
+uniform vec3 sheltered_deep_color : source_color = vec3(0.07, 0.45, 0.55);
+// Leito de reserva na passagem de detalhe e na água sem leitura da tela.
+uniform vec3 far_floor_color : source_color = vec3(0.43, 0.40, 0.29);
 
 
 // 1 com o sol rente ao horizonte, 0 com ele alto.
@@ -47,13 +55,66 @@ float sheltered_share(float vertex_alpha) {
 }
 
 
-// A cor dela: turquesa que escurece com o fundo (body, 0 a 1), com manchas claras largas.
+// UV2: x é a distância transversal/radial normalizada ao bordo geométrico, que fica sob a margem;
+// y é a profundidade do centro em metros. Perfil aproximado do mesmo leito (BED_REACH/BANK_REACH
+// e LEVEE_HEIGHT de WildsRivers), sem novos vértices, texturas ou leituras de profundidade.
+float bed_column(float at, float center_depth) {
+	float bank = smoothstep(0.45 / 2.6, 1.0, abs(at));
+
+	return max(mix(center_depth, -0.45, bank), 0.0);
+}
+
+
+float profiled_column(vec2 profile, float sampled_floor, float fallback_column) {
+	if (profile.y <= 0.0) {
+		return fallback_column;
+	}
+
+	// Nos cruzamentos de superfícies, a margem geométrica de uma fita pode ficar sobre fundo
+	// profundo. A amostra do chão nos vértices usa o nível daquela própria fita, não o da lagoa.
+	// Sem UV de chão, sampled_floor é zero e vale apenas o perfil nominal.
+	return max(bed_column(profile.x, profile.y), sampled_floor);
+}
+
+
+// Água rasa jade junto à margem, turquesa no corpo e azul no fundo; duas escalas da mesma textura
+// deixam ler a água, não um tapete uniforme. Não há nova amostra em relação à versão anterior.
 vec3 sheltered_color(sampler2D noise, vec2 at, float body) {
 	float patches = texture(noise, at * 0.021 + TIME * vec2(0.003, 0.002)).r;
 	float ripples = texture(noise, at * vec2(0.09, 0.16) - TIME * vec2(0.006, 0.01)).r;
-	vec3 color = mix(vec3(0.17, 0.58, 0.45), vec3(0.02, 0.24, 0.3), smoothstep(0.3, 1.0, body));
+	vec3 color = mix(sheltered_shoal_color, sheltered_body_color, smoothstep(0.04, 0.62, body));
+	color = mix(color, sheltered_deep_color, smoothstep(0.62, 1.0, body));
+	float pattern = smoothstep(0.22, 0.78, patches * 0.7 + ripples * 0.3);
 
-	return mix(color, vec3(0.27, 0.62, 0.52), 0.2 * smoothstep(0.3, 0.85, patches * 0.6 + ripples * 0.4));
+	return color * mix(0.88, 1.12, pattern);
+}
+
+
+// Os dois LODs usam a mesma faixa e as mesmas ilhas de espuma da margem.
+float shore_foam_level(float column, float phase, float width, float amount, float sheltered) {
+	float wave = 0.8 + 0.2 * sin(TIME * 1.4 + phase * 6.0);
+	float groups = mix(0.68, 1.0, smoothstep(0.25, 0.67, phase));
+
+	return (1.0 - smoothstep(width * 0.15, width, column)) * amount * wave * groups
+			* mix(1.0, 0.7, sheltered);
+}
+
+
+float foam_cut(float noise, float level) {
+	return smoothstep(1.0 - level - 0.03, 1.0 - level + 0.03, noise) * step(0.001, level);
+}
+
+
+// Espuma esticada no rumo da correnteza, também no LOD distante.
+float streak_foam(sampler2D noise, vec2 position, vec2 velocity, float scale) {
+	float speed = length(velocity);
+	vec2 along = velocity / max(speed, 0.001);
+	vec2 across = vec2(-along.y, along.x);
+	vec2 stretched = vec2(dot(position, along) * 0.25, dot(position, across) * 1.6) * scale;
+
+	stretched.x -= TIME * speed * 0.25 * scale;
+
+	return texture(noise, stretched).r;
 }
 
 
@@ -92,7 +153,10 @@ vec3 sun_glitter(sampler2D ripples, vec3 point, vec3 toward_eye, float distance_
 	float low_sun = low_sun_share();
 	vec3 tint = mix(vec3(1.0, 0.97, 0.9), vec3(1.0, 0.8, 0.52), low_sun);
 
-	return tint * dab * exp(-reach * reach * 0.22) * glitter_strength * sun_share;
+	float path = exp(-reach * reach * 0.22);
+	float sheen = glitter_sheen * exp(-reach * reach * 0.8);
+
+	return tint * (dab * path + sheen) * glitter_strength * sun_share;
 }
 
 
