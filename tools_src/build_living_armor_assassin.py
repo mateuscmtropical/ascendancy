@@ -4,6 +4,18 @@ Usage: python tools_src/build_living_armor_assassin.py [ORIGINAL_WARRIOR.glb] [O
 Requires NumPy; consumes only the warrior's unmodified nodes, materials schema and
 inverse bind matrices. All shell geometry below is new. No animation or sockets
 are created here. Coordinates are metres in glTF: Y up, +Z toward the face.
+
+Four construction references; no external geometry, imagery or heraldry is used:
+- Nuremberg sallet, The Met #25388: a low swept profile and negative-space sightline.
+  https://www.metmuseum.org/art/collection/search/25388
+- Dō-maru, The Met #22498: divide and close body protection on the side, leaving
+  a short dagger-side cut with a three-leaf tasset on the opposite thigh.
+  https://www.metmuseum.org/art/collection/search/22498
+- Folding armor, The Met #22439: short articulated units over a flexible carrier.
+  https://www.metmuseum.org/art/collection/search/22439
+- Greaves and sabatons, The Met #23285: the rounded, stepped foot lames follow
+  the actual last/heel, with a continuous welt and a reinforced ankle.
+  https://www.metmuseum.org/art/collection/search/23285
 """
 from __future__ import annotations
 import copy
@@ -345,6 +357,15 @@ def trunk(g):
             front=max(0.,math.cos(t))
             p[1]+=.033*math.sin(t)+.014*max(0.,-math.cos(t))-.042*(front**4)*top
             p[2]+=.015*front**5*(1.-abs(2*j/(n-1)-1))
+            if i==3:
+                # The neckline of the breastplate is lowered locally at the
+                # off-arm scye. A high square corner here pokes through the
+                # shoulder cape when the clavicle falls in the native idle.
+                rise=j/(n-1.)
+                arch=max(0.,math.sin(t))**1.2*rise
+                p[0]*=1.-.175*arch
+                p[2]=-.019+(p[2]+.019)*(1.-.080*arch)
+                p[1]-=.030*arch
             return p
         rr=[(lo,wid,zr,-.019) for wid,zr in [(w*.98,zrad*1.01)]]
         rr+=[(lo+.010,w*1.014,zrad*1.027,-.019),(lo+h*.49,w*1.025,zrad*1.04,-.019),
@@ -626,6 +647,31 @@ def finish(g):
         g.grid(C,rows,neckweight,inside=(0,1.63,-.018),shade=.94,name="dropped hood skirts")
     # The joined shoulder hood drops only to the LEFT of the sternum, following
     # the crescent of the collar. Five unequal pleats are tension lines, not spikes.
+    # Fit the actual woven mantle over the metal shell underneath (not to a
+    # generic ellipsoid): in 3/4 the upper diagonal steel plate otherwise breaks
+    # through the left lapel as an unexplained sliver. Cast a ray in the wearer's
+    # horizontal rest-plane, then skin the tailored fabric normally.
+    steel=np.concatenate([v[f] for group in (g.geos[P],g.geos[R])
+                           for v,_,_,_,_,_,f,part in group if part in
+                           ("overlapping diagonal breast lames","turned plate edge")])
+    sa,sb,sc=steel.transpose(1,0,2);e1=sb-sa;e2=sc-sa
+    def clear_shell(p):
+        origin=v3((0.,p[1],-.018))
+        delta=p-origin; length=np.linalg.norm(delta)
+        if length<=.002:return p
+        ray=delta/length;h=np.cross(np.broadcast_to(ray,e2.shape),e2)
+        det=(e1*h).sum(1)
+        inv=np.divide(1.,det,out=np.zeros_like(det),where=abs(det)>1e-9)
+        support=length
+        for dy in (-.028,0.,.028):
+            sr=origin+v3((0.,dy,0.))-sa;u=(sr*h).sum(1)*inv;q=np.cross(sr,e1)
+            v=(q*ray).sum(1)*inv;along=(e2*q).sum(1)*inv
+            ok=(abs(det)>1e-9)&(u>=-.0005)&(v>=-.0005)&(u+v<=1.0005)&(along>.012)
+            if np.any(ok):
+                support=max(support,float(np.max(along[ok]))+.0115)
+        p=origin+support*ray
+        return p
+
     def small_mantle(p,t,i,n):
         fade=1.-i/(n-1)
         # deep over the off shoulder, high at the knife shoulder.
@@ -634,9 +680,9 @@ def finish(g):
         p[0]+=.004*np.sin(9*t+.6*i)
         p[2]+=.005*np.cos(12*t-.55*i)*fade+.021*max(0.,np.cos(t))**1.4*fade
         p[0]+=.005*np.sin(t)*fade
-        return p
+        return clear_shell(p)
     g.hoop(C,torso_weights,[(1.452,.196,.137,-.018),(1.467,.191,.137,-.018),
-            (1.501,.159,.120,-.018),(1.542,.107,.098,-.020)],n=26,t0=-1.54,t1=3.01,
+            (1.501,.159,.120,-.018),(1.542,.107,.098,-.020)],n=30,t0=-1.54,t1=3.01,
             warp=small_mantle,shade=.96,name="tailored asymmetric hood mantle")
     # Diagonal belt, with longitudinal relief; a continuous grounded shape that
     # ties the smaller right hip to the left collar, front AND rear.
