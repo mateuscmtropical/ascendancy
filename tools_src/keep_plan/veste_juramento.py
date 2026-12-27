@@ -41,6 +41,11 @@ def swear(plan: dict) -> None:
         for start in starts:
             mason.clear(x, 3.2, start + 2.6, 1.0, 2.7)
             stand("D", "oath_tomb_empty", x, 1, round(start + 1.4, 2))
+    # ribs of the roof the road once had: they cut its ninety metres into four, with a flame at the foot of each
+    for piece, z, turn in (("rib_arch", 189.9, 0), ("rib_arch_broken", 214.2, 0), ("rib_arch", 228.0, 0), ("rib_arch_broken", 240.4, 180)):
+        stand("D", piece, 204.0, 1, z, turn)
+    for x, z, turn in ((207.6, 190.6, 270), (200.4, 227.0, 90), (207.6, 241.2, 270)):
+        plan["dressing"].append(["D", "torch", [x, 5.3, z], turn, 1])
     mason.clear(216.0, 3.2, 260.8, 2.6, 2.6)
     fires = [[213.6, 12.8, 121.4], [190.4, 3.2, 170.6], [194.2, 3.2, 257.6]]
     for x, y, z in fires:
@@ -53,6 +58,9 @@ def swear(plan: dict) -> None:
     stand("F", "oath_headframe", 80.0, 6, 204.0)
     # G: the table laid for fourteen
     stand("G", "oath_table", 58.4, 3, 262.0, 0, (4.6, 2.0))
+    for x in (56.4, 60.0):
+        plan["dressing"].append(["G", "candles", [x, 10.62, 262.0], x * 40 % 360, 1])
+    plan["dressing"].append(["G", "brazier", [52.4, 9.6, 267.0], 0, 1])
     # H: the shields by the last door, and the window over the throne
     stand("H", "oath_shields", 152.55, 0, 278.0, 90, (1.0, 2.2))
     plan["dressing"].append(["H", "oath_rose", [156.0, 9.0, 340.0], 0, 1])

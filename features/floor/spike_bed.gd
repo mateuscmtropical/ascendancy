@@ -33,7 +33,7 @@ static func make(kit: DungeonKit, late: float = 0.0) -> SpikeBed:
 
 	trap.name = "SpikeBed"
 	trap._clock = late * SECONDS[Phase.DOWN]
-	bed.mesh = kit.mesh_of(BED)
+	bed.mesh = DungeonKeep.chilled(kit.mesh_of(BED))
 	trap._spikes.mesh = kit.mesh_of(SPIKES)
 	trap._spikes.position.y = RISE[Phase.DOWN]
 	box.size = SIZE

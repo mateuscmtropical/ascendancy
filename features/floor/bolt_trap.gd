@@ -53,9 +53,9 @@ func _build(kit: DungeonKit) -> void:
 	var mouth: MeshInstance3D = MeshInstance3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
 
-	_plate.mesh = kit.mesh_of(PLATE)
+	_plate.mesh = DungeonKeep.chilled(kit.mesh_of(PLATE))
 	_bolt_mesh = kit.mesh_of(BOLT)
-	mouth.mesh = kit.mesh_of(MOUTH)
+	mouth.mesh = DungeonKeep.chilled(kit.mesh_of(MOUTH))
 	mouth.position.z = -_reach
 	box.size = PLATE_SIZE
 	_feel.collision_layer = 0

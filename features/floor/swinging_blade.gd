@@ -49,7 +49,7 @@ func _build(kit: DungeonKit) -> void:
 	var solid: StaticBody3D = StaticBody3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
 
-	frame.mesh = kit.mesh_of(FRAME)
+	frame.mesh = DungeonKeep.chilled(kit.mesh_of(FRAME))
 	look.mesh = kit.mesh_of(BLADE)
 	DungeonGate.add_solids(solid, kit.shapes_of(FRAME))
 	box.size = EDGE_SIZE
