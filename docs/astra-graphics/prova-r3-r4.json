@@ -1,0 +1,339 @@
+{
+  "base": "71b15d78aeca36ceffe9502d6d5a93ee959c63e4",
+  "candidate_production_local": "ad0d3bcf30ae873aed163e591ae0b3bfc9b01e28",
+  "production_tree": "8b6632d20000f5ef69ae9982ab310e21b16e5c14",
+  "engine": "Godot 4.7.2.stable.official.ed1daf0bf",
+  "evidence": "CPU component/mesh/shader renders, not gameplay or GPU performance",
+  "production_files": {
+    "art/shaders/far_grass.gdshader": {
+      "base_sha256": "4a601d80d5409ca15dd4458190249a61d4ae983447dfd47a32d3e76a261ac258",
+      "candidate_sha256": "bc6ad2710530d78962066a9e1dc4a0d27f30fd1b096c2cf3cc66034434cf9c49",
+      "candidate_bytes": 8896
+    },
+    "art/shaders/grass_blades.gdshader": {
+      "base_sha256": "a2a727211f01a86c2a84e5cfd7f2b49d33ee3ce3e4084c3af3c9592ec8155227",
+      "candidate_sha256": "5e6ef13f42c58c47d100ef43172efdeb64e269572ae2327e861a16010f1fc540",
+      "candidate_bytes": 20211
+    },
+    "art/shaders/wilds_ground_color.gdshaderinc": {
+      "base_sha256": "a9692532e5d303ca976861e681bad7041d156b72f21467d8d38aad8e92af80ad",
+      "candidate_sha256": "75c3ef95ca69eeb859790d35a8449db41c56197c969d3f6a805510118a844e46",
+      "candidate_bytes": 35303
+    },
+    "art/town/houses/artdeco_w10_2.bin": {
+      "base_sha256": "d6fe8930c289fcbb32009e4c1895fb5e1b36a67a20495cf44a0fe1004e7ce0b6",
+      "candidate_sha256": "54c5f237657814822021a7735ea8314485c3668e18c483b537fda0cba87ad6e7",
+      "candidate_bytes": 61240
+    },
+    "art/town/houses/artdeco_w10_2.gltf": {
+      "base_sha256": "1559c408e7c4d36de7990ab9fcf3c7d3932fd6d66904de25685d02e855b9c655",
+      "candidate_sha256": "dbf5d7be10de26521d5eb55e1b4eaf19c202195e253b220b686891edabe955fc",
+      "candidate_bytes": 13448
+    },
+    "art/town/houses/artdeco_w8_1.bin": {
+      "base_sha256": "fffb25ac65b3e2d2051ebeca94fe00750fd3d12742653280de45c0528b822ee9",
+      "candidate_sha256": "168923d0dd74381dcaeed561b15ee9a9cbd1046683c841cc1a76061a50136ba6",
+      "candidate_bytes": 55048
+    },
+    "art/town/houses/artdeco_w8_1.gltf": {
+      "base_sha256": "8dfa25386f54c519bfe5225a183600be3bebf4b939a87b168b0152af004b2950",
+      "candidate_sha256": "48d22c69582a562370c536c130932268ee5ccc2409f1046bcedda62b06694823",
+      "candidate_bytes": 13449
+    },
+    "art/town/houses/hanseatica_w10_0.bin": {
+      "base_sha256": "0ae06f4f3de9439eefd6b8668cc62731f130c1d2aae496c625f2265c74803ef5",
+      "candidate_sha256": "b5ded7a367951f9caba6a1bb21258ec7f04a3921408cd33a60b81ee66ce30e47",
+      "candidate_bytes": 181440
+    },
+    "art/town/houses/hanseatica_w10_0.gltf": {
+      "base_sha256": "d4069a2f8271b51120e1f5f2b5415b7a7ee2da4fd22696ca6b3fcd2feef348cc",
+      "candidate_sha256": "3a9a67f2ac46e847067397c30ffac185e6afeac55ac9dbf9156328746784be4a",
+      "candidate_bytes": 22586
+    },
+    "art/town/houses/hanseatica_w10_2.bin": {
+      "base_sha256": "594b16c3b8ded1aa2d6e270a6ee87aa1bca2c5e3ef826a1193148b45abdcd3fd",
+      "candidate_sha256": "d62ba270b500e4eb45668e90a6c5543b194081458fcb4582bf8e001ace0924ef",
+      "candidate_bytes": 181440
+    },
+    "art/town/houses/hanseatica_w10_2.gltf": {
+      "base_sha256": "54bb0721065eed25f04e9181a920a3f68320fee33c0dd9d6bbf5056d0310e1ff",
+      "candidate_sha256": "7e322e192ca56571c1af0bb263497dfc0ccbb52206d7d591ab8b532b7ef6e375",
+      "candidate_bytes": 22586
+    },
+    "art/town/houses/mediterranea_w8_0.bin": {
+      "base_sha256": "94ff773861e7b1531a4ff066be5c4eff3b6b32a3e07acbc0330575db59f744db",
+      "candidate_sha256": "64e5bef32b672ae9319dd4ca2e2ea4356e6d97bcb506bc629b4a5363cb20dc3e",
+      "candidate_bytes": 89224
+    },
+    "art/town/houses/mediterranea_w8_0.gltf": {
+      "base_sha256": "b448e4301dbb003d21c824c1437156f3f9a22b7fd7a7f25af6ad930c285166ae",
+      "candidate_sha256": "c7ad6a4b1c8212f0dfa9845e294ed2bfaafeed486cf69db26c900b16cdca25f5",
+      "candidate_bytes": 14823
+    },
+    "art/town/houses/mediterranea_w8_1.bin": {
+      "base_sha256": "0210e493e7e3f067c3e90fcd999a6d9ec031e66ebf1a011d777af46e8cd0a65d",
+      "candidate_sha256": "567c8a08951aeef2d0087fb5e406698430a7202c816eb29c2858898cb5f23358",
+      "candidate_bytes": 89224
+    },
+    "art/town/houses/mediterranea_w8_1.gltf": {
+      "base_sha256": "ce08d8f456b916e4448ea3614da39f6ebdbb07d0ce6c4c50e51d4d957730b863",
+      "candidate_sha256": "28b8c34d4f4f7c6a9a549f55191b9cc85352e7e18cfc53c555348fe363083580",
+      "candidate_bytes": 14823
+    },
+    "art/town/houses/palacete_w10_0.bin": {
+      "base_sha256": "55fc65409c7d207667dc7711bf9e71bfdccdbb8b53f4c905bfd30c7f64728ac9",
+      "candidate_sha256": "130259e6c4e3343979686442db8ddd98f16a8586d84965aa6426b80dc5c12f05",
+      "candidate_bytes": 236544
+    },
+    "art/town/houses/palacete_w10_0.gltf": {
+      "base_sha256": "a08cf72d5ba317e7a5394f7d8475b8ceb73022517f1fb46f369fdf8d02309734",
+      "candidate_sha256": "3f494cd3d8eecada305daa42b767fe0e8b0a00340eea1d0bbb492511842f960d",
+      "candidate_bytes": 17351
+    },
+    "art/town/houses/sobrado_w10_0.bin": {
+      "base_sha256": "c76b88553ccef39be576aff0332307faf623e231a6b597516cb0c1854f62ec1c",
+      "candidate_sha256": "7e28e3b5743d32e0e1d8adac24a12dfc76e410a8f4cb70d3dd0bca82114e26fa",
+      "candidate_bytes": 225288
+    },
+    "art/town/houses/sobrado_w10_0.gltf": {
+      "base_sha256": "745b569e50d71bfcea0923d6a7049f73ebe5999e2b9818d50a16771d315cb596",
+      "candidate_sha256": "f63bd6df25c683087cf39025a6d4a4cb051aadb914c9d048338f04a159c6e7cb",
+      "candidate_bytes": 15665
+    },
+    "art/town/houses/sobrado_w8_1.bin": {
+      "base_sha256": "d63537e6294c89ec9709fc79e72c38d99f57c7c8d6877d1d7b4c4e6b8aa365ea",
+      "candidate_sha256": "c7730c5809a170fe18dd8555c0cb4976a99a09aa0e03ce83da7dec37e7b7e85f",
+      "candidate_bytes": 189984
+    },
+    "art/town/houses/sobrado_w8_1.gltf": {
+      "base_sha256": "44cc2ebcf24debd649b3cbca44d28a967d554c7374b904734f4e4df84df2f641",
+      "candidate_sha256": "73e8e25e7bdd879193495d2b2ccd11c9d1e12010653cd4086f4a3ddc0d5fbe79",
+      "candidate_bytes": 15675
+    },
+    "art/town/houses/sobrado_w8_2.bin": {
+      "base_sha256": "d086d88074bb45770de3a63b10622e7b7b643753d8ea38e4c819a196d9908021",
+      "candidate_sha256": "0541d481b21ee2825685d54bee606ac9a20cb6cb114199ea6daed7dd7d52d215",
+      "candidate_bytes": 189984
+    },
+    "art/town/houses/sobrado_w8_2.gltf": {
+      "base_sha256": "994eecdc4eb3d18165ca3cf270b4fa08dbbf8330a4463b6c209f2272ad7f27ce",
+      "candidate_sha256": "1cdd42a37748967e831028a424742e1e4eb93c2ce1e29cf63588473c7081d1cb",
+      "candidate_bytes": 15675
+    },
+    "art/town/houses/terrea_w6_0.bin": {
+      "base_sha256": "9799936ee667742a0211698ac037cc1abef1bbfd956338af678265ca946c45a2",
+      "candidate_sha256": "5fe00716dfced9ce7dc74c2a1cc3969c92566762338f4a7d5ecb55c65ada2ef7",
+      "candidate_bytes": 54896
+    },
+    "art/town/houses/terrea_w6_0.gltf": {
+      "base_sha256": "0f551c6533c8c7ec09dac287bf974d3f8043242d599264b310cd5c18820b6b3e",
+      "candidate_sha256": "7a602749070db7b420c38f92cdb65585fa77a5084e17db89110f825bdf3ec18d",
+      "candidate_bytes": 16742
+    },
+    "art/town/houses/terrea_w6_2.bin": {
+      "base_sha256": "5f029300ee4556b290560ce4745eb9d09e0afba9b3ec5dd27372eaadb252d4af",
+      "candidate_sha256": "7d6c99fd78ec1791c97ebd65bcb7362b4fad4d9aedc11d0fcb809083aad6b43e",
+      "candidate_bytes": 54896
+    },
+    "art/town/houses/terrea_w6_2.gltf": {
+      "base_sha256": "d31b43777298154cdf7ef3e4c315960517c48460441679ac9a7a51a34394fe83",
+      "candidate_sha256": "96f935937a86bdca3c6011de5c39e88c99188500d1d6975fd06407239318637f",
+      "candidate_bytes": 16742
+    },
+    "art/town/shops/shop_armor.bin": {
+      "base_sha256": "35ce802fd5d21b33654b40d5a88c861c780ae5edfb583226d642b5235f01464e",
+      "candidate_sha256": "1041db2f9948e11d8743fca9b9131afdf0d12f8c071d46a9a896d7ebb5767f28",
+      "candidate_bytes": 651120
+    },
+    "art/town/shops/shop_armor.gltf": {
+      "base_sha256": "422b3badee24599fbc3eba3b47f76eb4fa52b461fb7eea32a2d2aba720fff0a4",
+      "candidate_sha256": "b57eca768339c99c91c7ba884bb7005d19893574ed48668f6e88c408fac07d96",
+      "candidate_bytes": 60886
+    },
+    "art/town/shops/shop_general.bin": {
+      "base_sha256": "0de63aa103373e5c8d3553b264981e46e1af1b3acc58161ceb27db79b0ec3764",
+      "candidate_sha256": "3df1d7eca06614307efc171784cb1d31cfeab676ec5af4692fbd7c16f5c4797f",
+      "candidate_bytes": 1711728
+    },
+    "art/town/shops/shop_general.gltf": {
+      "base_sha256": "7d2ad7d56c0f2c246df77a85cbeffaa52417636cdd02c2315dc20f0e23df0f4e",
+      "candidate_sha256": "50d8c3826a342bb3a13307a9297813a51659ec65164ffa64b15208041e7e39a0",
+      "candidate_bytes": 70598
+    },
+    "art/town/shops/shop_tailor.bin": {
+      "base_sha256": "0132efa1fca802e6cfa58a2cd75ca6fe79280196f5ab98def73883d26b237602",
+      "candidate_sha256": "3e5131ab70a11cf0eca808569b0a3b3aaeaaaebea46e93bbba8ee477b279a925",
+      "candidate_bytes": 758312
+    },
+    "art/town/shops/shop_tailor.gltf": {
+      "base_sha256": "1ce537b4a8fbc1f9c54c8c7bf4a1ccf01039c497e315869162f346d65f5c2032",
+      "candidate_sha256": "68d2e3ac4d49c3be922249a3800d51a236ae550eb7bbd578c9772b0840cd81a8",
+      "candidate_bytes": 63126
+    },
+    "art/town/shops/shop_tavern.bin": {
+      "base_sha256": "ebf921e38df36a9bced5f00c48f680a837a04bb8953417fbcea6ede6cdcbe827",
+      "candidate_sha256": "c9ff1a18a2f84e017d2a16ee6f2e722b0ce831f1b2dac891eb604f44a9c29675",
+      "candidate_bytes": 2407344
+    },
+    "art/town/shops/shop_tavern.gltf": {
+      "base_sha256": "a3568a5227643da26d9a832dd794c74e7dca0840d4419e0a712737cfaee9e511",
+      "candidate_sha256": "e2e331e22d8371a338e623ccf90c1792f32f6a90b3d7cc3b071dbf7a0b647a8e",
+      "candidate_bytes": 177952
+    },
+    "art/town/textures/T_Pavement_BaseColor.png": {
+      "base_sha256": "4f65d2d36f8de19e74091b27d1d69ea858e873cf257d3df3beafba32ce04be8b",
+      "candidate_sha256": "e45c684ec71af66bd0aaf6061f952bc908a26e5c1589b9c6f232be4b02eeaca4",
+      "candidate_bytes": 1897976
+    },
+    "features/wilds/wilds_grass_mesh.gd": {
+      "base_sha256": "54944bbadfcba394582181b4543ac32f3ead90fb484f65353999f8f008296dd0",
+      "candidate_sha256": "200263af7616f7e0faf9757f91d27792b67b58fd70df788b896f10cc44de167d",
+      "candidate_bytes": 11693
+    },
+    "tests/unit/test_astra_grass_foreground.gd": {
+      "base_sha256": null,
+      "candidate_sha256": "2f93b20cbe082b76276ee7e4e5a681fb1be153028f8295a8cb2c3df70be930de",
+      "candidate_bytes": 4730
+    },
+    "tests/unit/test_astra_grass_foreground.gd.uid": {
+      "base_sha256": null,
+      "candidate_sha256": "4b477a0ec1c855446b3ce3c893581d1ddbc5d8ad528b3f50cd0f433300ab0278",
+      "candidate_bytes": 20
+    },
+    "tests/unit/test_astra_pedestrian_stone.gd": {
+      "base_sha256": null,
+      "candidate_sha256": "ff25ec7a472d74aaa26ed8e4784e278335208df4c3d7fe696b887fbbd0c76bdb",
+      "candidate_bytes": 2694
+    },
+    "tests/unit/test_astra_pedestrian_stone.gd.uid": {
+      "base_sha256": null,
+      "candidate_sha256": "b23d96b9b12a265674922dca30e819a98af1f8f045a456c837f4c1fc776ad743",
+      "candidate_bytes": 20
+    },
+    "tests/unit/test_astra_road_surfaces.gd": {
+      "base_sha256": null,
+      "candidate_sha256": "3200fce55ea52b35e5445554960f5733a20fac4cb92feeb2fd0dd8b2877cfb1d",
+      "candidate_bytes": 4012
+    },
+    "tests/unit/test_astra_road_surfaces.gd.uid": {
+      "base_sha256": null,
+      "candidate_sha256": "dc5bf338f59bbb17eca8070e0c7aad8dfe157399874b3aa13eb16e265e17b631",
+      "candidate_bytes": 20
+    },
+    "tests/unit/test_astra_town_palette.gd": {
+      "base_sha256": null,
+      "candidate_sha256": "423b1782aab2b83bf4d8494ed9faaa2fc45442d14fe0fdcb897e00a46f499e3f",
+      "candidate_bytes": 1962
+    },
+    "tests/unit/test_astra_town_palette.gd.uid": {
+      "base_sha256": null,
+      "candidate_sha256": "7697c65c24b4f288ec8b22a2f5bb886024387b867b9f4e29ec8197db8fe24e4d",
+      "candidate_bytes": 20
+    },
+    "tools_src/build_ground.py": {
+      "base_sha256": "b0d6b67e4ca1fd2457bcf04c7702f632a8cdc19496c2b3fabe5e5f68423c2a25",
+      "candidate_sha256": "258f46157988c5f75b9367f7aa3e2a4a3f7ffd9f575e45da531e4406f813fe54",
+      "candidate_bytes": 39953
+    },
+    "tools_src/build_town_houses.py": {
+      "base_sha256": "f360d29a588ac3a138533dddc5b7531747f15d5956e66d988492efa700ab4b16",
+      "candidate_sha256": "bf89058e3fb1563a8bab639d1ea9f1067c8bb19093ce582f696f6eddeeb307dc",
+      "candidate_bytes": 81560
+    },
+    "tools_src/test_town_pigments.py": {
+      "base_sha256": null,
+      "candidate_sha256": "67704247f29edd6097e2b47b6264762045beb5da723aedae98e48e914dfef522",
+      "candidate_bytes": 8014
+    },
+    "tools_src/town_pigments.py": {
+      "base_sha256": null,
+      "candidate_sha256": "b5d744bb24abd84ce8cebec95eb4f93927da6d0cccda423cacee67b808c110dc",
+      "candidate_bytes": 6756
+    }
+  },
+  "visual_boards": {
+    "grama-r3.jpg": {
+      "sha256": "656d1aa0dbc9ddd32ec51e0e82f1d01e81d8433eb4b11caa821b6b36b1e95bd1",
+      "bytes": 445210
+    },
+    "calcadao-r3.jpg": {
+      "sha256": "61d56ca6c55f55d7ac38059632577f41ba8014c96447a4f493f582ab52a85f2a",
+      "bytes": 236903
+    },
+    "calcadao-r3-poente.jpg": {
+      "sha256": "2c2e44288635fc6d511903b5edf5a73660bdb2a60cfcc11dee03974f2dd95cfd",
+      "bytes": 271577
+    },
+    "cidade-r4.jpg": {
+      "sha256": "bd7a2565d65215f4c53aa4810ca5dde73f60c609709ade6594f986d11b24731b",
+      "bytes": 349855
+    },
+    "cidade-r4-poente.jpg": {
+      "sha256": "f73f815e885861940f32b5171cffd6770a26dee1e6aada6fa97de7b6df980660",
+      "bytes": 357263
+    },
+    "casas-arredores-r4.jpg": {
+      "sha256": "f84691641e9104a3ffbcd5e92d2208b7903f12edc0a7f10ae32f30ebbcecdf5c",
+      "bytes": 233626
+    },
+    "caminhos-r4.jpg": {
+      "sha256": "91c05464197efcab160699b632fda774aabded89b221d2de82ccc13b3e486233",
+      "bytes": 543727
+    },
+    "caminhos-r4-preservacao.jpg": {
+      "sha256": "e2a0095091ba2f7b776f901a8a90cbc2c1e6f94011c707cd8a4dfa3fac72e11d",
+      "bytes": 517795
+    }
+  },
+  "validation": {
+    "gut_visual": {
+      "scripts": 20,
+      "passed": 94,
+      "asserts": 14524,
+      "exit": 0
+    },
+    "gut_town": {
+      "scripts": 13,
+      "passed": 112,
+      "asserts": 59581,
+      "exit": 0
+    },
+    "gut_new_only_subset": {
+      "scripts": 4,
+      "passed": 11,
+      "asserts": 194,
+      "exit": 0
+    },
+    "tools_capture_world_boulder": {
+      "passed": 15
+    },
+    "python_town_pigments": {
+      "passed": 5
+    },
+    "world_contract": {
+      "seed": 20261128,
+      "cells_checked": 6,
+      "differences": [],
+      "baseline_cells": {
+        "-13,-2": "9c93a28a546417f088799751d70634e2eaf417c82fcc182292ac7cae6f8de427",
+        "-14,-2": "41072c00c6fe5f7f20d9e539d2b5cd1f7e1a486cc13a88c856b24ce9b5075dff",
+        "-2,-1": "bbab131a651cd47660b61945ce9246b446e4aa2da8fee5ba984367c71bc931a0",
+        "-5,-7": "d5d399f2048621c5eef9a44208ddaefa429ba752ae55ae265852f8165689a9ca",
+        "1,-1": "4f091374902f49e34771400d51640baa9d533110f4f028e679a60bbd80bff000",
+        "1,-7": "9c032294a7c9183bfc675bc3e0185f2eeeefb74762dfb3f1bf1a4fae5499f9ec"
+      },
+      "candidate_cells": {
+        "-13,-2": "9c93a28a546417f088799751d70634e2eaf417c82fcc182292ac7cae6f8de427",
+        "-14,-2": "41072c00c6fe5f7f20d9e539d2b5cd1f7e1a486cc13a88c856b24ce9b5075dff",
+        "-2,-1": "bbab131a651cd47660b61945ce9246b446e4aa2da8fee5ba984367c71bc931a0",
+        "-5,-7": "d5d399f2048621c5eef9a44208ddaefa429ba752ae55ae265852f8165689a9ca",
+        "1,-1": "4f091374902f49e34771400d51640baa9d533110f4f028e679a60bbd80bff000",
+        "1,-7": "9c032294a7c9183bfc675bc3e0185f2eeeefb74762dfb3f1bf1a4fae5499f9ec"
+      }
+    },
+    "warnings": "engine dummy teardown diagnostics, no claim of zero diagnostics",
+    "real_gameplay_pngs": 0,
+    "fps_verified": false,
+    "vram_verified": false
+  }
+}

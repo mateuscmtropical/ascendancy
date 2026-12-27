@@ -26,6 +26,10 @@ uniform vec3 root_color : source_color = vec3(0.34, 0.6, 0.2);
 uniform vec3 tip_color : source_color = vec3(0.45, 0.73, 0.24);
 uniform vec3 sun_tip_color : source_color = vec3(0.6, 0.83, 0.32);
 uniform vec3 dry_color : source_color = vec3(0.72, 0.6, 0.26);
+// Acabamento de pincel só no capim do mundo aberto. O BlastGround, o trigo,
+// o caule e a cabeça da flor mantêm a resposta antiga. A massa de sombra
+// diminui antes de a lâmina virar a cor pintada do terreno.
+uniform float painted_blade_strength : hint_range(0.0, 1.0) = 0.9;
 // Trigo (WheatTufts, INSTANCE_CUSTOM.w = -1 e y = quanto amadureceu): pé, talo e espiga maduros, a
 // espiga pálida e o verde da cevada.
 uniform vec3 straw_root_color : source_color = vec3(0.42, 0.3, 0.1);
@@ -348,6 +352,9 @@ void vertex() {
 
 
 void fragment() {
+	// Mesma faixa de transição do far_grass para o novo acabamento de raiz.
+	float paint = detailed_flowers && ripeness < 0.0 && max(is_head, is_stem) < 0.5
+			? painted_blade_strength * (1.0 - smoothstep(18.0, 44.0, cam_distance)) : 0.0;
 	if (is_head > 0.5) {
 		float kind = round(flower_kind * 4.0);
 		vec3 flower = kind < 1.5 ? flower_color_a : (kind < 2.5 ? flower_color_b : (kind < 3.5 ? flower_color_c : flower_color_d));
@@ -401,6 +408,14 @@ void fragment() {
 
 		blade = mix(blade, sun_tip_color * 1.12, tip_light * 0.28 * near_detail);
 		blade *= mix(1.0, clump_shift, detailed_flowers ? 0.85 : 0.0);
+		// A raiz fica dentro da massa, fresca e escura. Uma face larga suavemente
+		// iluminada e outra em penumbra dão a impressão de pincel, não de riscos
+		// luminosos. O tom do tufo é comum às seis folhas.
+		vec3 anchored = mix(vec3(0.67, 0.76, 0.93), vec3(1.0), smoothstep(0.03, 0.68, tip));
+		vec3 plane = mix(vec3(0.83, 0.89, 0.98), vec3(1.09, 1.035, 0.92),
+				smoothstep(0.15, 0.85, blade_u));
+		vec3 patch_tint = mix(vec3(0.89, 0.93, 1.0), vec3(1.06, 1.025, 0.95), tint);
+		blade *= mix(vec3(1.0), anchored * plane * patch_tint, paint);
 		blade = mix(blade, dry_color * (0.82 + 0.36 * tip), dry_blade);
 
 		if (near_detail > 0.0) {
@@ -408,7 +423,8 @@ void fragment() {
 			float mid_rib = (1.0 - smoothstep(0.0, 0.24, across)) * (1.0 - smoothstep(0.82, 1.0, tip));
 			float edge_groove = smoothstep(0.22, 0.48, across) * (1.0 - smoothstep(0.55, 0.95, across));
 
-			blade *= mix(1.0, 1.06, mid_rib * near_detail) * mix(1.0, 0.96, edge_groove * near_detail);
+			float rib_detail = near_detail * mix(1.0, 0.35, paint);
+			blade *= mix(1.0, 1.06, mid_rib * rib_detail) * mix(1.0, 0.96, edge_groove * rib_detail);
 		}
 
 		vec3 stem = mix(root_color * 0.92, tip_color * 0.72, tip);
@@ -422,6 +438,6 @@ void fragment() {
 	ALBEDO = in_gloom(mix(ALBEDO, CHAR_COLOR, smoothstep(0.0, 0.6, burn_share)) * under_cloud);
 	BACKLIGHT *= (1.0 - burn_share) * (1.0 - gloom_amount);
 	ROUGHNESS = 0.85;
-	AO = mix(0.92, 1.0, tip);
+	AO = mix(mix(0.92, 0.76, paint), 1.0, tip);
 	AO_LIGHT_AFFECT = 0.6;
 }

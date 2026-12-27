@@ -35,6 +35,9 @@ uniform float blade_height = 0.85;
 const float WHEAT_HEIGHT = 1.5;
 // Distância em que a cor da grama de perto vira a do chão pintado.
 uniform vec2 blend_to_ground = vec2(14.0, 60.0);
+// Só a silhueta de capim na faixa onde ainda há tufos de perto recebe a
+// penumbra da raiz; flores/lavoura e a cor final do chão ficam intactas.
+uniform float painted_blade_strength : hint_range(0.0, 1.0) = 0.9;
 // Pegada da vila (x mínimo, z mínimo, x máximo, z máximo): só os built_rect_count primeiros valem.
 uniform vec4 built_rects[4];
 uniform int built_rect_count = 0;
@@ -176,6 +179,11 @@ void vertex() {
 		flower.a *= 1.0 - 0.8 * wheat;
 		blade_color = mix(blade_color, flower.rgb, flower.a * rise * (1.0 - 0.5 * ground_share));
 		shade = mix(mix(0.72, 1.0, rise), 1.0, ground_share);
+		float paint = painted_blade_strength * (1.0 - smoothstep(18.0, 44.0, camera_distance))
+				* (1.0 - wheat) * (1.0 - clamp(flower.a, 0.0, 1.0));
+		vec3 anchored = mix(vec3(0.67, 0.76, 0.93), vec3(1.0), smoothstep(0.03, 0.68, rise));
+		blade_color *= mix(vec3(1.0), anchored, paint);
+		shade = mix(shade, mix(0.76, 1.0, rise), paint * 0.7);
 		blade_color = alpine_shade(blade_color, foot.y, camera_distance);
 		blade_color *= cloud_shade(foot.xz);
 		blade_color = apply_distant_haze(blade_color, foot, camera_distance);

@@ -504,6 +504,10 @@ class Builder:
             export_active_vertex_color_when_no_material=True,
             use_visible=True,
         )
+        # Exterior mineral pigments are baked into COLOR_0, never runtime materials.
+        # Import here: the helper is purely offline and leaves other Builder clients unchanged.
+        from town_pigments import repaint
+        repaint(output_path)
         stamp_buffer_hash(output_path)
 
         sidecar = {
