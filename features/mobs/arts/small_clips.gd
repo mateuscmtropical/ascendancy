@@ -415,7 +415,7 @@ const FOREMAN: Dictionary = {
 					"chest": Vector3(-14, 24, 4),
 					"@head": Vector3(-8, 0, 0),
 					"hips_at": Vector3(0.02, 0.0, 0.16),
-					"hand": Vector3(-0.08, 0.88, 0.46),
+					"hand": Vector3(-0.28, 0.85, 0.48),
 					"blade": Vector3(0.1, 0.5, 0.86),
 					"foot.R": Vector3(-0.02, 0, 0.2),
 				}
@@ -425,8 +425,8 @@ const FOREMAN: Dictionary = {
 				"out",
 				{
 					"chest": Vector3(-24, 30, 4),
-					"hand": Vector3(0.0, 1.12, 0.16),
-					"blade": Vector3(0.25, 0.85, -0.45),
+					"hand": Vector3(-0.36, 1.05, 0.36),
+					"blade": Vector3(-0.32, 0.9, 0.24),
 				}
 			],
 			[1.3, "ease", {"hips": Vector3(8, 0, 0), "chest": Vector3(12, 0, 0)}],

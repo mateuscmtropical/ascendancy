@@ -8,6 +8,7 @@ extends RefCounted
 const RIG: Dictionary = PoseClips.GOBLIN
 ## O peito largo de quem cava, com a cabeça no tamanho de antes.
 const BULK: Dictionary[String, float] = {"chest": 1.24, "head": 0.84}
+const GRIP: GoblinGrip = preload("res://features/floor/moves/pick_grip.tres")
 const FLAT: Vector3 = PoseClips.UPRIGHT
 const OVER: Vector3 = PoseClips.ACROSS
 
@@ -35,7 +36,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 		[
 			[0.0, "ease", READY],
 			[
-				0.5,
+				0.34,
 				"out",
 				{
 					"hips": Vector3(6, -34, 0),
@@ -48,9 +49,22 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[0.7, "ease", {"chest": Vector3(4, -56, -8), "hips_at": Vector3(-0.07, -0.08, -0.08)}],
+			# Puxa o cabo com a esquerda e entra com o ombro direito.
+			[
+				0.76,
+				"in",
+				{
+					"hips": Vector3(12, -8, -6),
+					"chest": Vector3(6, -42, -10),
+					"hips_at": Vector3(-0.03, -0.14, -0.02),
+					"hand": Vector3(-0.48, 0.86, 0.2),
+					"blade": Vector3(-0.92, 0.34, 0.18),
+					"foot.R": Vector3(-0.04, 0.07, 0.04)
+				}
+			],
 			[
 				0.85,
-				"in",
+				"line",
 				{
 					"hips": Vector3(8, 16, 0),
 					"chest": Vector3(12, 30, 4),
@@ -62,7 +76,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[
-				1.05,
+				0.99,
 				"out",
 				{
 					"hips": Vector3(6, 34, 0),
@@ -72,7 +86,18 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"blade": Vector3(0.96, 0.05, 0.1),
 				}
 			],
-			[1.32, "ease", {"chest": Vector3(2, 70, 4), "hips_at": Vector3(0.05, -0.05, -0.02)}],
+			[
+				1.36,
+				"ease",
+				{
+					"hips": Vector3(10, 22, 6),
+					"chest": Vector3(12, 54, 4),
+					"hips_at": Vector3(0.06, -0.16, -0.02),
+					"hand": Vector3(0.02, 0.57, 0.31),
+					"blade": Vector3(0.87, 0.26, 0.42),
+					"foot.L": Vector3(0.04, 0.08, 0.14)
+				}
+			],
 			[
 				1.5,
 				"in",
@@ -87,7 +112,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[
-				1.75,
+				1.64,
 				"out",
 				{
 					"hips": Vector3(10, -30, 0),
@@ -107,7 +132,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"@head": Vector3(26, 0, 4),
 					"hips_at": Vector3(0, -0.11, 0),
 					"hand": Vector3(-0.28, 0.56, 0.34),
-					"blade": Vector3(-0.1, -0.85, 0.5),
+					"blade": Vector3(-0.54, 0.54, 0.74),
 					"plane": OVER,
 				}
 			],
@@ -118,7 +143,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 	# Espera no alto, crava e fica preso.
 	&"pick_chop":
 	{
-		"seconds": 3.6,
+		"seconds": 2.85,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -130,7 +155,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"chest": Vector3(-24, 0, 0),
 					"@head": Vector3(-12, 0, 0),
 					"hips_at": Vector3(0, 0.0, -0.08),
-					"hand": Vector3(-0.12, 1.12, 0.04),
+					"hand": Vector3(-0.32, 1.12, 0.06),
 					"blade": Vector3(0.02, 0.72, -0.68),
 					"foot.R": Vector3(-0.04, 0, -0.14),
 				}
@@ -141,7 +166,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				{
 					"chest": Vector3(-32, 0, 0),
 					"@head": Vector3(-6, 0, 0),
-					"hand": Vector3(-0.1, 1.15, -0.02),
+					"hand": Vector3(-0.32, 1.15, 0.02),
 					"blade": Vector3(0.0, 0.45, -0.9),
 					"hips_at": Vector3(0, 0.01, -0.11),
 				}
@@ -155,7 +180,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"chest": Vector3(34, 0, 0),
 					"@head": Vector3(26, 0, 0),
 					"hips_at": Vector3(0, -0.17, 0.14),
-					"hand": Vector3(-0.1, 0.8, 0.3),
+					"hand": Vector3(-0.33, 0.81, 0.36),
 					"blade": Vector3(0.05, 0.42, 0.9),
 					"foot.L": Vector3(0.04, 0, 0.22),
 				}
@@ -163,21 +188,21 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 			[1.34, "out", {"chest": Vector3(30, 0, 0), "hips_at": Vector3(0, -0.15, 0.12)}],
 			# Puxa, puxa, e sai de uma vez.
 			[
-				1.75,
+				1.54,
 				"ease",
 				{
 					"chest": Vector3(22, 6, 0),
 					"hips_at": Vector3(0.02, -0.16, 0.02),
-					"hand": Vector3(-0.1, 0.78, 0.32),
+					"hand": Vector3(-0.29, 0.81, 0.36),
 					"blade": Vector3(0.05, 0.26, 0.96),
 				}
 			],
-			[1.95, "in", {"chest": Vector3(33, -4, 0), "hips_at": Vector3(-0.02, -0.15, 0.1)}],
-			[2.35, "ease", {"chest": Vector3(18, -8, 0), "hips_at": Vector3(-0.02, -0.18, -0.02)}],
-			[2.52, "in", {"chest": Vector3(33, 3, 0), "hips_at": Vector3(0.01, -0.15, 0.1)}],
-			[2.85, "ease", {"chest": Vector3(16, 0, 0), "hips_at": Vector3(0, -0.2, -0.05)}],
+			[1.7, "in", {"chest": Vector3(33, -4, 0), "hips_at": Vector3(-0.02, -0.15, 0.1)}],
+			[1.86, "ease", {"chest": Vector3(18, -8, 0), "hips_at": Vector3(-0.02, -0.18, -0.02)}],
+			[1.98, "in", {"chest": Vector3(33, 3, 0), "hips_at": Vector3(0.01, -0.15, 0.1)}],
+			[2.1, "ease", {"chest": Vector3(16, 0, 0), "hips_at": Vector3(0, -0.2, -0.05)}],
 			[
-				3.05,
+				2.25,
 				"in",
 				{
 					"hips": Vector3(-6, 0, 0),
@@ -190,7 +215,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"foot.L": Vector3(0.03, 0, 0.08),
 				}
 			],
-			[3.6, "ease", READY],
+			[2.85, "ease", READY],
 		],
 	},
 	# Arrasta a picareta, corre curvado com a lanterna na frente e arranca de baixo para cima.
@@ -252,8 +277,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				"out",
 				{
 					"chest": Vector3(-24, 34, 0),
-					"hand": Vector3(0.0, 1.12, 0.16),
-					"blade": Vector3(0.25, 0.85, -0.45),
+					"hand": Vector3(-0.34, 1.05, 0.36),
+					"blade": Vector3(-0.32, 0.9, 0.24),
 					"hips_at": Vector3(0, 0.01, 0.12),
 				}
 			],
@@ -340,7 +365,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				{
 					"chest": Vector3(-14, 0, 0),
 					"@head": Vector3(-30, 0, 0),
-					"hand": Vector3(-0.1, 1.02, 0.2),
+					"hand": Vector3(-0.34, 1.02, 0.34),
 					"blade": Vector3(0.0, 0.98, 0.1),
 				}
 			],
@@ -359,7 +384,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				{
 					"chest": Vector3(-22, 0, 0),
 					"@head": Vector3(-36, 0, 0),
-					"hand": Vector3(-0.1, 1.14, 0.12),
+					"hand": Vector3(-0.34, 1.14, 0.3),
 					"hips_at": Vector3(0, 0.03, 0),
 				}
 			],
@@ -369,7 +394,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				{
 					"chest": Vector3(26, 0, 0),
 					"@head": Vector3(-10, 0, 0),
-					"hand": Vector3(-0.1, 0.6, 0.44),
+					"hand": Vector3(-0.32, 0.65, 0.45),
 					"hips_at": Vector3(0, -0.15, 0.04),
 				}
 			],
@@ -394,4 +419,4 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 
 
 static func clips() -> Dictionary:
-	return STRIKES.merged(ForemanStates.CLIPS).merged(SmallClips.FOREMAN)
+	return GRIP.fit(STRIKES.merged(SmallClips.FOREMAN)).merged(ForemanStates.CLIPS)
