@@ -400,9 +400,6 @@ def arms(g):
         # pumpkin-shaped pauldron.
         g.tube(C,pre,a,b,[(-.065,.052,.058),(.045,.055,.060),(.255,.049,.052),(.335,.043,.050)],n=8,
                name="pauldron lining")
-        # A little lace crosses the low left cap; contrasting, but charcoal rather than hazard striping.
-        for d in (0,.022):
-            g.stitch(L,pre,[pos(.175+d,1.516,-.086),pos(.184+d,1.519,-.071),pos(.193+d,1.518,-.048)],.0032,1.15)
         # Elbow cops have a wing, short on the knife side; only the top joint is enclosed.
         g.tube(C,fore,b,c,[(-.12,.034,.038),(-.02,.040,.040),(.11,.040,.040),(.19,.039,.039),(.31,.037,.037)],
                n=8,name="quilted elbow")
@@ -811,15 +808,26 @@ def atelier_details(g):
     for f in (0,.10,.28,.47,.69,.90,1.):
         row=[]
         for u in np.linspace(0,1,15):
-            top=np.array([-.108+.233*u,1.481+.030*np.sin(PI*u),-.113+.037*abs(2*u-1)**1.7])
+            top=np.array([-.108+.233*u,1.512+.026*np.sin(PI*u),-.164+.045*abs(2*u-1)**1.8])
             tip=np.array([-.110+.342*u+.076*max(0,(u-.50)/.50)**1.13,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),-.154-.109*u+.028*abs(2*u-1)**1.6])
             p=top*(1.-f)+tip*f
             p[0]+=.019*np.sin(PI*f)*(2*u-1)+.008*u*np.sin(3.8*PI*u+f)*f
             p[1]+=.014*np.sin(3*PI*u-.62)*f**1.5
             # Folds fan from the top neck; hems break unevenly but not torn into sawteeth.
-            p[2]-=.033*np.sin(PI*f)**.9+(.004+.017*f)*np.sin(4.8*PI*u-.71*f)
+            p[2]-=.012*(1.-f)*np.exp(-((f-.21)/.2)**2)+.033*np.sin(PI*f)**.9+(.004+.017*f)*np.sin(4.8*PI*u-.71*f)
             row.append(p)
         cape.append(row)
+    # Sew the shoulder yoke into the collar instead of leaving the upper edge
+    # floating when Crouch_Fwd flexes the torso. The outer rail already belongs
+    # to the cape; both ends of this real fabric bridge follow the same spine
+    # joint. A subtle rollover follows the convex nape without a stiff spike.
+    neckrail=[]
+    for u in np.linspace(0,1,15):
+        neckrail.append((-.091+.189*u,1.535+.008*np.sin(PI*u),
+                         -.081+.034*abs(2*u-1)**1.7))
+    inner=np.asarray(neckrail);outer=np.array(cape[0]);mid=.41*inner+.59*outer
+    mid[:,1]+=.0055
+    cape=[inner,mid]+cape
     g.grid(C,cape,backweight,inside=(0,1.17,-.02),thick=.0025,shade=.89,name="cropped bias cloak")
     q=np.array(cape); norm=v3((0,0,-.0015))
     g.grid(C,[q[-1]+norm,.80*q[-1]+.2*q[-2]+norm],backweight,inside=(0,1.1,0),
@@ -932,12 +940,12 @@ def handwork(g):
     # Old silver chevron hem on the swept dark mid-back. Three triangular strokes
     # serve as the sign of the watch, not the iconography of any reference armour.
     def cloak(f,u):
-        top=np.array([-.108+.233*u,1.481+.030*np.sin(PI*u),-.113+.037*abs(2*u-1)**1.7])
+        top=np.array([-.108+.233*u,1.512+.026*np.sin(PI*u),-.164+.045*abs(2*u-1)**1.8])
         tip=np.array([-.110+.342*u+.076*max(0,(u-.50)/.50)**1.13,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),
                       -.154-.109*u+.028*abs(2*u-1)**1.6])
         p=top*(1.-f)+tip*f;p[0]+=.019*np.sin(PI*f)*(2*u-1)+.008*u*np.sin(3.8*PI*u+f)*f
         p[1]+=.014*np.sin(3*PI*u-.62)*f**1.5
-        p[2]-=.033*np.sin(PI*f)**.9+(.004+.017*f)*np.sin(4.8*PI*u-.71*f)
+        p[2]-=.012*(1.-f)*np.exp(-((f-.21)/.2)**2)+.033*np.sin(PI*f)**.9+(.004+.017*f)*np.sin(4.8*PI*u-.71*f)
         return p
     def bw(p):
         a=np.clip((p[1]-.90)/.56,0,1);return {"spine_03":a*a,"spine_02":2*a*(1-a),"pelvis":(1-a)**2}
