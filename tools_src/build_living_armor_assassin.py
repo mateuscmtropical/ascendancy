@@ -115,7 +115,8 @@ class Atelier:
         back=pts-thick*dirs
         # The return lip is actual geometry; do not duplicate the unseen inside wall.
         # Keep only the hood inner wall, whose inside can be seen through the face.
-        if name=="bias cut hood": self.mesh(m,back[:nw*3],[(a,c,b) for a,b,c in fs[:nw*4]],bone,shade*.72,name)
+        # The wool already imports double-sided. Only the turned rim has thickness;
+        # a redundant coplanar lining would cost triangles and shimmer through.
         paths=[list(range(nw)),list(range((nh-1)*nw,nh*nw))[::-1]]
         if wrap: paths=[v+[v[0]] for v in paths]
         else:paths.extend(([i*nw for i in reversed(range(nh))],[i*nw+nw-1 for i in range(nh)]))
@@ -176,16 +177,29 @@ class Atelier:
         j["skins"][0]["inverseBindMatrices"]=put(self.ib.astype("<f4"),"MAT4",5126)
         prim=[]
         for mi,parts in enumerate(self.geos):
-            p,no,uv,col,jo,we,fs,_=zip(*parts); offs=np.cumsum([0]+[len(a) for a in p[:-1]])
-            ix=np.concatenate([f+k for f,k in zip(fs,offs)]).reshape(-1).astype("<u2")
-            if sum(map(len,p))>65535:raise ValueError("Primitive exceeds portable 16-bit index limit")
-            c=np.concatenate(col).clip(0,1); c=np.column_stack((c,np.ones(len(c))))
-            attrs=dict(POSITION=put(np.concatenate(p).astype("<f4"),"VEC3",5126,ext=True),
-                       NORMAL=put(np.concatenate(no).astype("<f4"),"VEC3",5126),
-                       TEXCOORD_0=put(np.concatenate(uv).astype("<f4"),"VEC2",5126),
+            pp,nn,tt,cc,jj,ww,ff,_=zip(*parts);off=np.cumsum([0]+[len(a) for a in pp[:-1]])
+            pos=np.concatenate(pp);normal=np.concatenate(nn);uv=np.concatenate(tt)
+            color=np.concatenate(cc);joints=np.concatenate(jj);weights=np.concatenate(ww)
+            faces=np.concatenate([f+k for f,k in zip(ff,off)])
+            if mi in (P,R):
+                a,b,c=pos[faces].transpose(1,0,2);fn=np.cross(b-a,c-a)
+                major=np.argmax(abs(fn),axis=1)
+                sign=(fn[np.arange(len(fn)),major]<0).astype(int)
+                keys,inv=np.unique(faces*6+(2*major+sign)[:,None],return_inverse=True)
+                ids=keys//6;choice=(keys%6)//2;sg=np.where(keys%2,-1.,1.)
+                pos,normal,color,joints,weights=(z[ids] for z in (pos,normal,color,joints,weights))
+                across=(choice+1)%3;up=(choice+2)%3;ixyz=np.arange(len(ids))
+                uv=np.column_stack((pos[ixyz,across]*sg,pos[ixyz,up]))/.60
+                faces=inv.reshape(-1,3)
+            if len(pos)>65535:raise ValueError("Primitive exceeds portable 16-bit index limit")
+            ix=faces.reshape(-1).astype("<u2")
+            c=color.clip(0,1);c=np.column_stack((c,np.ones(len(c))))
+            attrs=dict(POSITION=put(pos.astype("<f4"),"VEC3",5126,ext=True),
+                       NORMAL=put(normal.astype("<f4"),"VEC3",5126),
+                       TEXCOORD_0=put(uv.astype("<f4"),"VEC2",5126),
                        COLOR_0=put((c*255).round().astype("u1"),"VEC4",5121,True),
-                       JOINTS_0=put(np.concatenate(jo),"VEC4",5121),
-                       WEIGHTS_0=put(np.concatenate(we).astype("<f4"),"VEC4",5126))
+                       JOINTS_0=put(joints,"VEC4",5121),
+                       WEIGHTS_0=put(weights.astype("<f4"),"VEC4",5126))
             prim.append(dict(attributes=attrs,indices=put(ix,"SCALAR",5123),material=mi))
             pm=j["materials"][mi]["pbrMetallicRoughness"]
             pm.update(baseColorFactor=[*RGB[mi],1.],metallicFactor=METAL[mi],roughnessFactor=ROUGH[mi])
@@ -321,7 +335,7 @@ def trunk(g):
     g.hoop(C,torso_weights,[(.968,.128,.088,-.034),(1.014,.141,.101,-.030),
         (1.079,.114,.088,-.023),(1.160,.119,.087,-.022),(1.25,.130,.095,-.022),
         (1.345,.150,.092,-.022),(1.43,.151,.087,-.022),(1.482,.125,.079,-.029),
-        (1.495,.076,.063,-.030)],n=9,thick=0.,name="hollow padded doublet")
+        (1.495,.076,.063,-.030)],n=8,thick=0.,name="hollow padded doublet")
     # Three long, broad overlapping breast leaves curve around the ribs, notch to
     # one side and are neither concentric bands nor a borrowed warrior breastplate.
     for i,(lo,h,w,zrad,del_y) in enumerate([(1.125,.116,.141,.116,.026),(1.195,.133,.154,.124,.032),
@@ -351,7 +365,7 @@ def trunk(g):
         g.panel(R,torso_weights,diamond,(0,0,1),bulge=.004*s,thick=.004*s,name="aged clasp")
         inn=[(cx+(x-cx)*.55,y+(yy-y)*.55,z+.004*s) for x,yy,zz in diamond]
         g.panel(P,torso_weights,inn,(0,0,1),bulge=.002*s,name="clasp inlay")
-    badge(.070,1.05,.074,1.1);badge(.084,1.443,.103,.83)
+    badge(.070,1.05,.074,1.1)  # the high collar already carries its full cast brooch
 def arms(g):
     for s,side in [(1,"l"),(-1,"r")]:
         pre="upperarm_"+side; fore="lowerarm_"+side; hand="hand_"+side
@@ -363,21 +377,21 @@ def arms(g):
         # Under-collar ends toward the clavicle; a cut-out between the arming pad
         # and articulated elbow is deliberately empty. No undersuit, ball-socket or
         # pumpkin-shaped pauldron.
-        g.tube(C,pre,a,b,[(-.065,.052,.058),(.045,.055,.060),(.255,.049,.052),(.335,.043,.050)],n=10,
+        g.tube(C,pre,a,b,[(-.065,.052,.058),(.045,.055,.060),(.255,.049,.052),(.335,.043,.050)],n=8,
                name="pauldron lining")
         # A little lace crosses the low left cap; contrasting, but charcoal rather than hazard striping.
         for d in (0,.022):
             g.stitch(L,pre,[pos(.175+d,1.516,-.086),pos(.184+d,1.519,-.071),pos(.193+d,1.518,-.048)],.0032,1.15)
         # Elbow cops have a wing, short on the knife side; only the top joint is enclosed.
-        g.tube(C,fore,b,c,[(-.12,.034,.038),(-.02,.040,.040),(.10,.040,.040),(.14,.036,.038)],
-               n=10,name="quilted elbow")
+        g.tube(C,fore,b,c,[(-.12,.034,.038),(-.02,.040,.040),(.11,.040,.040),(.19,.039,.039),(.31,.037,.037)],
+               n=8,name="quilted elbow")
         for back in (1,-1):
             z=b[2]+back*.049
             panel(P,fore,[(.402,1.464,z),(.426,1.486,z+back*.002),(.459,1.493,z),
                   (.484,1.468,z),(.478,1.439,z+back*.006),(.448,1.415,z+back*.002),
                   (.420,1.429,z)],(0,.05,back),bulge=.011,name="faceted cop")
         # Thumb-side openings of the bracers and two diagonal laps differ from thigh plates.
-        g.tube(L,fore,b,c,[(.18,.038,.038),(.25,.045,.042),(.64,.034,.034),(.90,.028,.031)],
+        g.tube(L,fore,b,c,[(.061,.031,.031),(.13,.038,.039),(.22,.041,.042),(.34,.041,.041),(.64,.034,.034),(.90,.028,.031)],
                n=8,name="bracer lining")
         def armwarp(p,t,i,n):
             p[0]+=s*(.017*np.cos(t+.5)-.007*np.cos(2*t))*(1.-i/(n-1))
@@ -520,40 +534,55 @@ def sabaton(g,s,side,foot,ball):
     def body(z,w,h):return np.array([(x+dx*w,.01+y*(h-.01),z) for dx,y in cross])
     rows=[body(*line) for line in last]
     g.grid(L,rows,toe_weights,inside=(x,.03,0),name="anatomical leather last")
-    sole=[]
-    for z,w,h in last:sole.append([(x-w*.79,.010,z),(x+w*.79,.010,z)])
-    # Last bottom is filled by one low bevelled welt. No negative gap between
-    # foot and floor; toe tangent remains true when the ball of the foot rolls.
-    outline=np.array([(x+.91*w,.008,z) for z,w,h in last]+[(x-.91*w,.008,z)for z,w,h in reversed(last)])
+    # Join the soles to the ACTUAL two boundary rails of the upper. All rail
+    # positions and their weights are shared, including at the toe in a lunge.
+    skin=np.array([r[-1] for r in rows]+[r[0] for r in reversed(rows)])
+    outline=np.array([(x+.97*w,.012+.075*(h-.010),z) for z,w,h in last]+
+                     [(x-.97*w,.012+.075*(h-.010),z) for z,w,h in reversed(last)])
     low=outline.copy();low[:,1]=-.0060
-    # Only extremities lift; at neutral both heel and forefoot touch the plane.
     low[:,1]+=.004*np.clip((low[:,2]-.09)/.055,0,1)+.003*np.clip((-.123-low[:,2])/.031,0,1)
     low[:,0]=x+.94*(low[:,0]-x)
-    g.grid(L,[low,outline],toe_weights,inside=(x,.0,-.012),wrap=True,shade=.80,name="bevelled sole welt")
-    q=np.array(low)
-    if np.dot(np.cross(q[1]-q[0],q[3]-q[1]),(0,-1,0))<0:q=q[::-1]
-    cen=q.mean(0);g.mesh(L,np.vstack((q,cen)),[(i,(i+1)%len(q),len(q)) for i in range(len(q))],toe_weights,.74,"contact sole")
+    # Explicit material side rail. Its vertices meet both neighbouring surfaces
+    # instead of a dark strip floating 3-8 mm below the leather lower edge.
+    g.grid(L,[low,outline],toe_weights,inside=(x,.0,-.012),wrap=True,shade=.78,name="bevelled sole welt")
+    g.grid(L,[outline,skin],toe_weights,inside=(x,.045,-.012),wrap=True,shade=.81,name="stitched footbed")
+    q=np.array(low);cen=q.mean(0)
+    order=sum((np.cross(aa-cen,bb-cen) for aa,bb in zip(q,np.roll(q,-1,axis=0))),np.zeros(3))
+    if order[1]>0:q=q[::-1]
+    g.mesh(L,np.vstack((q,cen)),[(i,(i+1)%len(q),len(q)) for i in range(len(q))],toe_weights,.73,"contact sole")
+    for q,sign in ((np.array(rows[0]),-1),(np.array(rows[-1]),1)):
+        cc=q.mean(0);n=sum((np.cross(aa-cc,bb-cc) for aa,bb in zip(q,np.roll(q,-1,axis=0))),np.zeros(3))
+        if n[2]*sign<0:q=q[::-1]
+        g.mesh(L,np.vstack((q,cc)),[(i,(i+1)%len(q),len(q)) for i in range(len(q))],toe_weights,.78,"closed last ends")
+    calf="calf_"+side
+    def ankle_join(p):
+        t=np.clip((p[1]-.084)/.051,0.,1.)
+        return {foot:1.-t,calf:t}
+    g.hoop(L,ankle_join,[(.063,.031,.044,-.079),(.102,.032,.039,-.083),
+            (.141,.025,.031,-.081)],n=8,cx=x,shade=.71,name="hollow boot tongue")
     # Counter (reinforced heel): short and cut away at the ankle.
     heel=[]
     for y,w in [(.015,.042),(.043,.049),(.094,.031)]:
         heel.append([(x+w*np.sin(t),y,-.09+.056*np.cos(t)) for t in np.linspace(1.36,4.93,12)])
     g.grid(P,heel,foot,inside=(x,.055,-.09),name="heel counter")
-    for idx,(z0,z1) in enumerate([(-.096,-.041),(-.064,-.012),(-.033,.020),
-                                     (.002,.056),(.038,.089),(.077,.136)]):
-        sec=[];angle=np.linspace(-1.44,1.44,7)
-        for f in (0,.40,1.):
+    boundaries=[-.104,-.063,-.022,.015,.050,.086,.138]
+    zj=np.array([r[0] for r in last]); widths=np.array([r[1] for r in last]);heights=np.array([r[2] for r in last])
+    for idx,(z0,z1) in enumerate(zip(boundaries,boundaries[1:])):
+        sec=[];angle=np.linspace(-1.49,1.49,7)
+        for f in (0.,.38,1.):
             r=[]
             for ang in angle:
-                z=z0+(z1-z0)*f+.008*np.cos(ang)**2
-                w=np.interp(z,[a[0] for a in last],[a[1] for a in last])+.003
-                h=np.interp(z,[a[0] for a in last],[a[2] for a in last])+.005
-                y=.012+(h-.012)*np.cos(ang)**.66+.0065*np.sin(PI*f)+.0045*(1.-f)
-                r.append((x+w*np.sin(ang),y,z))
+                # Per-side x and real y of the existing leather last at this position;
+                # coincident vertices at the seam would shimmer in Godot.
+                q=np.sin(ang);z=z0+.0011+(z1-z0-.0022)*f+.0022*np.cos(ang)**2
+                w=np.interp(z,zj,widths);h=np.interp(z,zj,heights)
+                fac=np.interp(abs(q),[0,.34,.72,.97,1],[1.,.94,.72,.44,.16])
+                y=.01+fac*(h-.01)+.0038+.0028*(1.-f)+.002*np.sin(PI*f)
+                r.append((x+(w+.0018)*q,y,z))
             sec.append(r)
-        g.grid(P,sec,toe_weights,inside=(x,.018,(z0+z1)/2),shade=.83+.035*idx,name="articulated sabaton scales")
-        # Slightly turned-down visible distal edge, not a painted strap.
-        edge=np.array(sec[-1]);below=edge.copy();below[:,1]-=.0028;below[:,2]+=.0013
-        g.grid(P,[edge,below],toe_weights,inside=(x,.018,(z0+z1)/2),shade=1.14,name="turned sabaton nose")
+        g.grid(P,sec,toe_weights,inside=(x,.018,(z0+z1)/2),shade=.90+.023*idx,name="articulated sabaton scales")
+        edge=np.array(sec[-1]);below=edge.copy();below[:,1]-=.0017;below[:,2]+=.0004
+        g.grid(P,[edge,below],toe_weights,inside=(x,.018,(z0+z1)/2),shade=.98,name="turned sabaton nose")
     # Ankle flap bridges the shin and cuff in raised as well as planted poses.
     for sg in (-1,1):
         poly=[(x+sg*.032,.119,-.108),(x+sg*.027,.134,-.084),(x+sg*.034,.117,-.049),
@@ -569,9 +598,9 @@ def finish(g):
     def collar(p,t,i,n):
         ang=np.cos(t);p[1]+=.011*np.sin(2*t)+.007*np.cos(3*t+.5*i)
         p[2]+=.0048*np.sin(5*t+.7*i);return p
-    g.hoop(C,neckweight,[(1.477,.113,.091,-.023),(1.514,.113,.096,-.019),
-           (1.54,.105,.098,-.015),(1.568,.096,.092,-.015),(1.593,.089,.09,-.017),
-           (1.628,.085,.086,-.020),(1.65,.066,.067,-.015)],n=11,
+    g.hoop(C,neckweight,[(1.477,.113,.091,-.023),(1.527,.108,.097,-.016),
+           (1.568,.096,.092,-.015),(1.593,.089,.09,-.017),
+           (1.628,.085,.086,-.020),(1.65,.066,.067,-.015)],n=9,
            warp=collar,shade=.86,name="hollow bias-wrapped neck")
     for i,(y,rx,rz) in enumerate([(1.527,.112,.105),(1.553,.105,.101),(1.577,.103,.101),(1.603,.097,.096)]):
         def wrinkle(p,t,j,n):
@@ -624,10 +653,10 @@ def finish(g):
         extra=(.006+.006*np.cos(u*PI/2)+.009*np.exp(-((s-.77)/.16)**2))*(1+.2*np.sin(PI*s))
         return beltpos(theta,y,front,extra)
     for front in (True,False):
-        rows=[[strappoint(q,u,front) for u in (-1,-.79,0,.8,1)] for q in np.linspace(0,.795 if front else 1.,12)]
+        rows=[[strappoint(q,u,front) for u in (-1,-.79,0,.8,1)] for q in np.linspace(0,.795 if front else .38,12 if front else 5)]
         g.grid(L,rows,torso_weights,inside=(0,1.3,-.02),shade=1.25,name="diagonal harness")
         # Quiet grey rim stitches at the hand-spaced attachment points, not a dotted stripe.
-        for t in (.07,.11,.53,.57,.74,.78):
+        for t in ((.07,.11,.53,.57,.74,.78) if front else (.07,.11)):
             a=strappoint(t,.69,front);b=strappoint(t+.013,.69,front)
             a[2]+=.0015 if front else -.0015;b[2]+= .0015 if front else -.0015
             g.bead(R,torso_weights,a,b,.0016,n=4,shade=.83,name="saddle stitch")
@@ -651,6 +680,14 @@ def finish(g):
             vv=np.clip((abs(p[0])-(abs(c[0])-.032))/.060,0.,1.);return {lower:1-vv,hand:vv}
         g.tube(L,wristweight,c,c+v3((s*.078,0,0)),[(-.54,.034,.037),(-.19,.036,.041),
                (.12,.034,.037),(.44,.030,.037)],n=8,t0=(2.12 if side=="l" else -PI),t1=(4.13 if side=="l" else PI),name="wrist backing")
+        if side=="l":
+            # Closing the underside of the half-gauntlet: this slim leather
+            # tongue is secured under the actual wrist and hand, with a rear
+            # offset on the empty hand to keep the diagonal dagger line clear.
+            start=c.copy();start[2]-=.026
+            end=start+v3((s*.086,0.,-.004))
+            g.tube(L,wristweight,start,end,[(-.52,.021,.011),(-.13,.023,.012),
+                   (.14,.021,.012),(.51,.021,.013)],n=6,shade=.80,name="left wrist gusset")
         thigh,calf=[q+"_"+side for q in ("thigh","calf")]
         h,k,a=[g.B[q] for q in (thigh,calf,"foot_"+side)]
         def skirtw(p):
@@ -728,7 +765,7 @@ def atelier_details(g):
     for f in (0,.10,.28,.47,.69,.90,1.):
         row=[]
         for u in np.linspace(0,1,15):
-            top=np.array([-.108+.233*u,1.505+.038*np.sin(PI*u),-.115+.041*abs(2*u-1)**1.7])
+            top=np.array([-.108+.233*u,1.481+.030*np.sin(PI*u),-.113+.037*abs(2*u-1)**1.7])
             tip=np.array([-.110+.342*u+.076*max(0,(u-.50)/.50)**1.13,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),-.154-.109*u+.028*abs(2*u-1)**1.6])
             p=top*(1.-f)+tip*f
             p[0]+=.019*np.sin(PI*f)*(2*u-1)+.008*u*np.sin(3.8*PI*u+f)*f
@@ -849,7 +886,7 @@ def handwork(g):
     # Old silver chevron hem on the swept dark mid-back. Three triangular strokes
     # serve as the sign of the watch, not the iconography of any reference armour.
     def cloak(f,u):
-        top=np.array([-.108+.233*u,1.505+.038*np.sin(PI*u),-.115+.041*abs(2*u-1)**1.7])
+        top=np.array([-.108+.233*u,1.481+.030*np.sin(PI*u),-.113+.037*abs(2*u-1)**1.7])
         tip=np.array([-.110+.342*u+.076*max(0,(u-.50)/.50)**1.13,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),
                       -.154-.109*u+.028*abs(2*u-1)**1.6])
         p=top*(1.-f)+tip*f;p[0]+=.019*np.sin(PI*f)*(2*u-1)+.008*u*np.sin(3.8*PI*u+f)*f
