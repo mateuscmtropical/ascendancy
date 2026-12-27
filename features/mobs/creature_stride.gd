@@ -34,6 +34,9 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 	"bandit_chief_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 	"living_armor_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
+	"living_armor_assassin": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
+	"living_armor_archer": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
+	"living_armor_mage": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 }
 ## O passo não fica mais lento nem mais rápido que isto: arrancando, perto do parado, o clipe
 ## quase congelado lia como travado. Número do Claude, dono não escolheu.

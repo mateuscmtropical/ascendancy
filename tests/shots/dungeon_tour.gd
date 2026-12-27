@@ -8,9 +8,13 @@ extends Node3D
 const EYE_HEIGHT: float = 1.9
 const LOOKS_AHEAD: float = 7.0
 const SETTLE_SECONDS: float = 1.2
-const MOST_WAIT_SECONDS: float = 240.0
+const MOST_WAIT_SECONDS: float = 120.0
+## De perto bastam estes anéis de pedaços prontos; só a foto de longe espera o mundo inteiro.
+const NEAR_RINGS: int = 2
 const FAR_AWAY: float = 48.0
 const NEAR_BY: float = 11.0
+## A foto de fora olha para onde se está depois de andar isto (m): a porta do castelo dá numa curva.
+const WAY_IN: float = 30.0
 const TOP_MARGIN: float = 26.0
 const TOP_ROOM: float = 3.0
 const KEEP_TOP: float = 120.0
@@ -28,6 +32,10 @@ func _ready() -> void:
 
 	_wilds.show_scenery()
 	_wilds.open_world().player.visible = false
+
+	for layer: CanvasLayer in _wilds.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+
 	_camera.far = OpenWorld.CAMERA_FAR
 	_camera.make_current()
 	_wilds.streamer.focus = _camera
@@ -48,7 +56,7 @@ func _run() -> void:
 func _visit(dungeon: Dungeon) -> void:
 	var way: Array[Vector3] = await _way_of(dungeon)
 	var steps: int = _arguments.get("--steps", "6").to_int()
-	var out: Vector3 = (way[0] - way[1]).slide(Vector3.UP).normalized()
+	var out: Vector3 = (way[0] - _along(way, WAY_IN)).slide(Vector3.UP).normalized()
 	var middle: Vector3 = dungeon.arena_center()
 	var door: Vector3 = (dungeon.get_node(^"ArenaFogDoor") as Node3D).global_position
 
@@ -179,7 +187,7 @@ func _keep_shot(dungeon: Dungeon, view: String) -> void:
 	_wilds.open_world().player.global_position = _camera.global_position
 	await get_tree().process_frame
 
-	while not _wilds.is_settled():
+	while not _is_ready_for(view):
 		await get_tree().process_frame
 
 		if Time.get_ticks_msec() - started > MOST_WAIT_SECONDS * 1000.0:
@@ -201,4 +209,10 @@ func _keep_shot(dungeon: Dungeon, view: String) -> void:
 				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000000.0,
 			]
 		)
+	)
+
+
+func _is_ready_for(view: String) -> bool:
+	return (
+		_wilds.is_settled() or (view != "longe" and _wilds.streamer.complete_rings() >= NEAR_RINGS)
 	)

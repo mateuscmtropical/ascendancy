@@ -1,8 +1,8 @@
 class_name LivingArmorModel
 extends BanditModel
-## Corpo da armadura viva (Creature.Species.LIVING_ARMOR): a casca oca de
-## art/creatures/living_armor/living_armor_body.glb (tools_src/build_living_armor.py) no esqueleto
-## do herói, com a espada longa e o broquel e os clipes do bandido. Nasce congelada na guarda e de
+## Corpo da armadura viva (Creature.Species.LIVING_ARMOR): uma casca oca para cada classe
+## (art/creatures/living_armor, tools_src/build_armor_classes.py; SCENE_BY_ROLE) no esqueleto do
+## herói, com a arma da classe e os clipes do bandido. Nasce congelada na guarda e de
 ## olhos apagados, como estátua (o Armos do Zelda, a Animated Armor do D&D), e fora dos alvos da
 ## trava de mira, que a entregaria de longe: acorda quando o Creature dela sai do passeio, e então
 ## anima e os olhos acendem em azul-frio. De volta ao lugar, congela de novo. Estátua de enfeite
@@ -11,6 +11,7 @@ extends BanditModel
 const EYES_MATERIAL: String = "M_ArmorEyes"
 const VOID_MATERIAL: String = "M_ArmorVoid"
 const METALS: Array[String] = ["M_ArmorPlate", "M_ArmorRim"]
+const SOFTS: Array[String] = ["M_ArmorCloth", "M_ArmorLeather"]
 ## Os amassados e riscos do ferro: a textura de reboco que as casas já carregam.
 const DENTS: Texture2D = preload("res://art/town/textures/T_Plaster_Normal.png")
 const MOVES_1: AnimationLibrary = preload("res://art/animations/ual1.glb")
@@ -35,6 +36,16 @@ const MAIN_BY_ROLE: Dictionary[String, String] = {
 	ArmorTactics.ARCHER: "besta",
 	ArmorTactics.MAGE: "cajado",
 }
+## A cena de cada classe: a mesma, com outro corpo.
+const SCENE_BY_ROLE: Dictionary[String, String] = {
+	ArmorTactics.WARRIOR: "res://features/mobs/living_armor_model.tscn",
+	ArmorTactics.ASSASSIN: "res://features/mobs/living_armor_assassin.tscn",
+	ArmorTactics.ARCHER: "res://features/mobs/living_armor_archer.tscn",
+	ArmorTactics.MAGE: "res://features/mobs/living_armor_mage.tscn",
+}
+## Topo do elmo do guerreiro no arquivo dele: é o que vai à altura da espécie, em todas as classes.
+## Pela malha inteira, a mitra encolhia o mago.
+const HELM_TOP: float = 1.86
 const FREE_CLIPS: Dictionary[StringName, StringName] = {
 	&"Idle": &"melee/Sword_Idle_Free",
 	&"Walk": &"melee/Walk_Armed_Free",
@@ -59,12 +70,13 @@ const CLIPS_BY_ROLE: Dictionary[String, Dictionary] = {
 const EYES_GLOW: float = 6.0
 const WAKE_SECONDS: float = 0.5
 
+## A classe (ArmorTactics); a do bicho dela, se houver. Vazia, luta como o guerreiro.
+@export var role: String = ""
+
 ## Enfeite da masmorra: fica parada para sempre.
 var is_statue: bool = false
 ## Uma das REST_CLIPS; dada antes de entrar na árvore.
 var rest_pose: String = ""
-## A classe (ArmorTactics); a do bicho dela, se houver. Vazia, luta como o guerreiro.
-var role: String = ""
 
 var _is_awake: bool = false
 var _eyes: StandardMaterial3D
@@ -96,6 +108,27 @@ func _ready() -> void:
 	_animation_player.active = false
 	_offer_to_lock(false)
 	set_process(not is_statue)
+
+
+## A cena do corpo de um bicho desta espécie e classe; vazio quando ela não tem corpo próprio.
+static func scene_for(species: Creature.Species, asked: String) -> String:
+	return SCENE_BY_ROLE.get(asked, "") if species == Creature.Species.LIVING_ARMOR else ""
+
+
+## Um corpo da classe, sem bicho (estátua, foto).
+static func of_role(asked: String) -> LivingArmorModel:
+	var model: LivingArmorModel = keep_scene(SCENE_BY_ROLE[asked]).instantiate()
+
+	model.role = asked
+
+	return model
+
+
+## A classe da estátua em spot: sempre a mesma no mesmo lugar, e variada de uma para a outra.
+static func role_at(spot: Vector3) -> String:
+	var roles: Array[String] = SCENE_BY_ROLE.keys()
+
+	return roles[posmod(hash(Vector3i((spot * 2.0).round())), roles.size())]
 
 
 ## A arma, a mão esquerda e os clipes da classe.
@@ -195,6 +228,9 @@ func _weather(mesh: MeshInstance3D) -> void:
 			look.vertex_color_use_as_albedo = true
 			look.normal_enabled = true
 			look.normal_texture = DENTS
+		elif look.resource_name in SOFTS:
+			look.vertex_color_use_as_albedo = true
+			look.cull_mode = BaseMaterial3D.CULL_DISABLED
 		elif look.resource_name == VOID_MATERIAL:
 			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			look.albedo_color = Color.BLACK

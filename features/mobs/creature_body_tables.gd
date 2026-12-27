@@ -252,6 +252,7 @@ static func prepare_model(
 ) -> Dictionary:
 	var top: float = 0.0
 	var model_scale: float = 1.0
+	var stands: float
 
 	for mesh in meshes:
 		top = maxf(top, (mesh.transform * mesh.get_aabb()).end.y)
@@ -260,10 +261,12 @@ static func prepare_model(
 	if model is ArtModel:
 		top = (model as ArtModel).top()
 
+	stands = LivingArmorModel.HELM_TOP if model is LivingArmorModel else top
+
 	if CreatureStats.HEIGHT_BY_SPECIES.has(species) and top > 0.0:
-		model_scale = CreatureStats.HEIGHT_BY_SPECIES[species] / top
+		model_scale = CreatureStats.HEIGHT_BY_SPECIES[species] / stands
 		model.scale *= model_scale
-		top = CreatureStats.HEIGHT_BY_SPECIES[species]
+		top *= model_scale
 
 	CreatureCoat.dye(meshes, species)
 

@@ -151,6 +151,7 @@ func _ready() -> void:
 
 	if tactics != null:
 		_hunting = tactics.hunt_of(self, _hunting)
+		_body.model_path = LivingArmorModel.scene_for(species, tactics.role)
 
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)

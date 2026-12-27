@@ -5,6 +5,8 @@ extends GutTest
 
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
+## O peso de cada casca, em triângulos de perto (de longe valem os níveis da malha).
+const MOST_TRIANGLES: int = 17000
 const FLAT_GROUND: float = 0.0
 const STEPS_PER_SECOND: int = 60
 
@@ -218,30 +220,65 @@ func test_a_pen_sets_the_way_each_one_faces_and_they_are_all_one_size() -> void:
 		assert_eq(born[index].size, 1.0)
 
 
-## São 26 na masmorra e mais as de enfeite: a casca fica perto de 10 mil triângulos.
-func test_the_shell_is_light_worn_and_black_inside() -> void:
-	var statue: LivingArmorModel = add_child_autofree(STATUE_SCENE.instantiate())
-	var shells: Array = statue.find_children("*", "MeshInstance3D", true, false).filter(
-		func(mesh: MeshInstance3D) -> bool: return mesh.skin != null
-	)
-	var looks: Dictionary[String, StandardMaterial3D] = {}
-	var triangles: int = 0
+## São dezenas na masmorra e mais as de enfeite: cada casca tem um teto de triângulos.
+func test_every_shell_is_light_worn_and_black_inside() -> void:
+	for role: String in LivingArmorModel.SCENE_BY_ROLE:
+		var statue: LivingArmorModel = add_child_autofree(LivingArmorModel.of_role(role))
+		var shell: MeshInstance3D = _shell_of(statue)
+		var looks: Dictionary[String, StandardMaterial3D] = {}
 
-	for shell: MeshInstance3D in shells:
-		@warning_ignore("integer_division")
-		triangles += shell.mesh.get_faces().size() / 3
 		for surface in shell.mesh.get_surface_count():
 			var look: StandardMaterial3D = shell.mesh.surface_get_material(surface)
 
 			looks[look.resource_name] = look
 
-	assert_between(triangles, 1000, 10500)
-	assert_true(looks["M_ArmorPlate"].vertex_color_use_as_albedo, "the rust shows")
-	assert_not_null(looks["M_ArmorPlate"].normal_texture, "and the dents")
-	assert_eq(
-		looks["M_ArmorVoid"].shading_mode,
-		BaseMaterial3D.SHADING_MODE_UNSHADED,
-		"black in any light"
+		@warning_ignore("integer_division")
+		assert_between(shell.mesh.get_faces().size() / 3, 1000, MOST_TRIANGLES, role)
+		assert_true(looks["M_ArmorPlate"].vertex_color_use_as_albedo, role + ": the rust shows")
+		assert_not_null(looks["M_ArmorPlate"].normal_texture, role + ": and the dents")
+		assert_true(looks["M_ArmorCloth"].vertex_color_use_as_albedo, role + ": the cloth fades")
+		assert_eq(
+			looks["M_ArmorVoid"].shading_mode,
+			BaseMaterial3D.SHADING_MODE_UNSHADED,
+			role + ": black in any light"
+		)
+
+
+## Pedido do dono (27/12): cada classe com o seu desenho. E todas na mesma escala: medida pela
+## malha inteira, a mitra encolhia o mago.
+func test_every_class_wears_its_own_body_at_the_same_scale() -> void:
+	var bodies: Dictionary[Mesh, String] = {}
+	var scales: Array[float] = []
+
+	for role: String in LivingArmorModel.SCENE_BY_ROLE:
+		var armor: Creature = Creature.new()
+
+		armor.species = ARMOR
+		armor.tactics = ArmorTactics.of_role(role)
+		add_child_autofree(armor)
+		bodies[_shell_of(armor._body._model as LivingArmorModel).mesh] = role
+		scales.append(armor._body._model_scale)
+		assert_true(
+			CreatureStride.CLIP_SPEED_BY_MODEL.has(armor._body._model_name), role + ": feet planted"
+		)
+
+	assert_eq(bodies.size(), LivingArmorModel.SCENE_BY_ROLE.size())
+	assert_almost_eq(scales.max() as float, scales.min() as float, 0.001)
+
+
+func test_the_warriors_helm_is_the_height_the_rest_are_measured_by() -> void:
+	var warrior: LivingArmorModel = autofree(LivingArmorModel.of_role(ArmorTactics.WARRIOR))
+	var shell: MeshInstance3D = _shell_of(warrior)
+
+	assert_almost_eq(shell.get_aabb().end.y, LivingArmorModel.HELM_TOP, 0.06)
+
+
+func _shell_of(model: LivingArmorModel) -> MeshInstance3D:
+	return (
+		model
+		. find_children("*", "MeshInstance3D", true, false)
+		. filter(func(mesh: MeshInstance3D) -> bool: return mesh.skin != null)
+		. front()
 	)
 
 

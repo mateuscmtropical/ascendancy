@@ -3,7 +3,6 @@ extends Node3D
 ## num instante de um clipe. Argumentos (depois de --): --shot-out=<png>,
 ## --poses=Idle:0;Shoot:0.1;... (uma foto por pose; quem não tem o clipe fica no Idle).
 
-const MODEL: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const ROLES: Array[String] = ["warrior", "assassin", "archer", "mage"]
 const APART: float = 1.7
 const TURN: float = 0.6
@@ -30,9 +29,8 @@ func _ready() -> void:
 
 
 func _stand(role: String) -> LivingArmorModel:
-	var model: LivingArmorModel = MODEL.instantiate()
+	var model: LivingArmorModel = LivingArmorModel.of_role(role)
 
-	model.role = role
 	model.is_statue = true
 	model.position.x = (ROLES.find(role) - (ROLES.size() - 1) * 0.5) * APART
 	model.rotation.y = TURN

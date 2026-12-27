@@ -4,7 +4,6 @@ extends RefCounted
 ## EXTRA_GATES ([pé, alavanca, quanto sobe]), LAVA ([retângulo, altura]) e STATUES ([pé, giro],
 ## armaduras de enfeite que nunca acordam).
 
-const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const STATUE_RANGE: float = 90.0
 
 
@@ -33,7 +32,7 @@ static func _chest(kit: DungeonKit, spot: Array) -> DungeonChest:
 
 ## Do tamanho da que acorda, para uma não se distinguir da outra.
 static func _statue(spot: Array) -> LivingArmorModel:
-	var statue: LivingArmorModel = STATUE_SCENE.instantiate()
+	var statue: LivingArmorModel = LivingArmorModel.of_role(LivingArmorModel.role_at(spot[0]))
 	var meshes: Array[GeometryInstance3D] = []
 
 	meshes.assign(statue.find_children("*", "GeometryInstance3D", true, false))
