@@ -7,7 +7,6 @@ extends Node3D
 ## --world=x,z põe o terreno do mundo no lugar do morro da planta (o capim ao longe sai no céu: o
 ## shader dele lê a posição no mundo, e aqui o mundo é que foi trazido até a planta).
 
-const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const KNIGHT_SCENE: PackedScene = preload("res://features/floor/knight_model.tscn")
 const SITTING: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const KNIGHT_SIZE: float = 1.35
@@ -124,9 +123,8 @@ func _add_armors(post: Dictionary) -> void:
 
 
 func _add_armor(who: Array, level: int) -> void:
-	var armor: LivingArmorModel = STATUE_SCENE.instantiate()
+	var armor: LivingArmorModel = LivingArmorModel.of_role(who[1])
 
-	armor.role = who[1]
 	armor.rest_pose = who[3] if who.size() > 3 else ""
 	armor.position = KeepPlan.spot_of(KeepPlan.to_cell(who[0], level))
 	armor.basis = KeepRooms.turn_to(Vector2(who[2][0], who[2][1]))

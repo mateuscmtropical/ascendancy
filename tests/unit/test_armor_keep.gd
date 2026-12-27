@@ -205,7 +205,8 @@ func test_chests_and_armors_have_room_to_stand() -> void:
 			)
 
 	assert_true(stuck.is_empty(), str(stuck))
-	assert_eq(_keep.chests.size(), 20)
+	# Os 20 da planta e o do túmulo que nunca foi usado (OathVow).
+	assert_eq(_keep.chests.size(), 21)
 
 
 ## Os 20 davam a mesma coisa (revisão de 22/12).
@@ -213,7 +214,7 @@ func test_the_chests_hold_different_things_and_the_deep_ones_better() -> void:
 	var loots: Dictionary = {}
 	var worth: Dictionary[String, int] = {}
 
-	for index in _keep.chests.size():
+	for index in _keep.plan.data["chests"].size():
 		var chest: DungeonChest = _keep.chests[index]
 
 		loots[str(chest.loot, chest.coins)] = true

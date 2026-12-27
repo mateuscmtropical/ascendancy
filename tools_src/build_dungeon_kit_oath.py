@@ -119,6 +119,9 @@ def colossus(piece: Piece) -> None:
     limb((-0.13, 0.04, 0.50), (-0.16, -0.10, 0.09), 0.125, 0.095)
     limb((-0.16, -0.10, 0.09), (-0.16, 0.38, 0.08), 0.090, 0.060)
     piece.block("trim", (-0.16, 0.44, 0.07), (0.12, 0.12, 0.15), chamfer=0.02, **stone)
+    for side, high in ((0.17, 0.40), (0.17, 0.30), (0.17, 0.20)):
+        piece.lathe("trim", [(0.078, -0.012), (0.094, 0.0), (0.080, 0.014)], 14, smooth=True, frame=big @ Matrix.Translation((side, -0.375, high)))
+    piece.prism("trim", [(-0.022, 0.10), (0.022, 0.10), (0.014, 0.46), (-0.014, 0.46)], -0.475, -0.42, "Y", 1.0, big @ Matrix.Translation((0.17, 0.0, 0.0)))
     # trunk, bent a little over the sword
     lean = big @ Matrix.Translation((0, 0.03, 0.46)) @ Matrix.Rotation(math.radians(13), 4, "X") @ Matrix.Diagonal((1.22, 0.86, 1.0, 1.0))
     piece.lathe("ashlar", [(0.19, -0.02), (0.165, 0.14), (0.185, 0.24), (0.225, 0.40), (0.225, 0.52), (0.17, 0.62), (0.08, 0.68)], 24, smooth=True, frame=lean)
@@ -126,6 +129,11 @@ def colossus(piece: Piece) -> None:
     for turn, tall in ((-60, 0.30), (-25, 0.33), (25, 0.33), (60, 0.30)):
         spin = big @ Matrix.Translation((0, 0.03, 0.56)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
         piece.block("trim", (0, -0.21, -tall * 0.45), (0.125, 0.045, tall), (-14, 0, 0), 0.02, frame=spin)
+    # the plates over it: a keel down the breast, two ribs under it, the gorget
+    piece.prism("trim", [(-0.030, 0.17), (0.030, 0.17), (0.012, 0.55), (-0.012, 0.55)], -0.245, -0.16, "Y", 1.0, lean)
+    for high, wide in ((0.19, 0.205), (0.25, 0.215)):
+        piece.lathe("trim", [(wide - 0.02, high), (wide, high + 0.012), (wide + 0.004, high + 0.03), (wide - 0.015, high + 0.042)], 24, smooth=True, frame=lean)
+    piece.lathe("trim", [(0.19, 0.555), (0.185, 0.60), (0.125, 0.66), (0.135, 0.70), (0.11, 0.70)], 24, smooth=True, frame=lean)
     # arms, down to the hands on the pommel
     for side in (-1, 1):
         shoulder, elbow, hand = (side * 0.27, -0.10, 1.03), (side * 0.30, -0.33, 0.78), (side * 0.045, -0.555, 0.80)
@@ -134,6 +142,12 @@ def colossus(piece: Piece) -> None:
         cap = big @ Matrix.Translation(shoulder) @ Matrix.Rotation(math.radians(side * 24), 4, "Y")
         piece.lathe("trim", [(0.150, -0.07), (0.158, 0.0), (0.12, 0.085), (0.03, 0.125)], 18, smooth=True, frame=cap)
         piece.lathe("trim", [(0.118, -0.18), (0.134, -0.125), (0.128, -0.12), (0.146, -0.07)], 18, smooth=True, frame=cap)
+        # lames down the upper arm, a cop on the elbow, a cuff at the wrist
+        arm, fore = Vector(elbow) - Vector(shoulder), Vector(hand) - Vector(elbow)
+        for start, way, rings in ((shoulder, arm, ((0.50, 0.092), (0.66, 0.088))), (elbow, fore, ((-0.10, 0.082), (0.0, 0.094), (0.66, 0.066), (0.76, 0.072)))):
+            for share, radius in rings:
+                ring = big @ Matrix.Translation(Vector(start) + way * share) @ way.to_track_quat("Z", "Y").to_matrix().to_4x4()
+                piece.lathe("trim", [(radius * 0.86, -0.020), (radius, -0.012), (radius * 1.03, 0.012), (radius * 0.86, 0.024)], 14, smooth=True, frame=ring)
         piece.block("trim", (side * 0.035, -0.565, 0.795), (0.085, 0.10, 0.075), chamfer=0.02, **stone)
     # the helm, bowed, its face struck away
     head = big @ Matrix.Translation((0, -0.205, 1.12)) @ Matrix.Rotation(math.radians(20), 4, "X")
@@ -263,16 +277,20 @@ def tomb_lid(piece: Piece) -> None:
 
 
 def tomb_empty(piece: Piece) -> None:
-    """Opened from inside: the lid slid off to one side and cracked, nobody within."""
+    """Opened from inside: the lid slid over the foot and broke on the ground, nobody within."""
     tomb_box(piece)
-    half, _long, tall = TOMB
-    side = Matrix.Translation((half + 0.36, -0.06, 0.52)) @ Matrix.Rotation(math.radians(-6), 4, "Z") @ Matrix.Rotation(math.radians(62), 4, "Y")
-    for start, end in ((-1.32, 0.10), (0.16, 1.32)):
-        piece.block("trim", (0, (start + end) / 2, 0.0), (half * 2 + 0.1, end - start, 0.15), (0, piece.random.uniform(-2, 2), piece.random.uniform(-2, 2)), 0.04, 0.02, frame=side)
-    piece.block("trim", (0, 0.52, 0.13), (0.46, 0.6, 0.18), chamfer=0.08, frame=side)
-    piece.block("trim", (0, -0.45, 0.11), (0.32, 0.9, 0.14), chamfer=0.06, frame=side)
-    piece.scatter("rock", 6, (0.7, 0.9), (0.07, 0.18), 0.05, (half + 0.7, -0.2, 0.0))
-    piece.solid((half, -1.3, 0.0), (half + 0.75, 1.3, 0.8))
+    half, long, tall = TOMB
+    # from the rim of the foot (-Y) down to the ground, in two pieces that no longer meet
+    for start, end, drop, tip in (((0.0, -long + 0.12), (0.03, -long - 1.10), 0.0, 1.5), ((0.05, -long - 1.22), (-0.06, -long - 2.36), 0.02, -4.0)):
+        high = [tall + 0.03 - 0.40 * (-long + 0.12 - y) - drop for y in (start[1], end[1])]
+        way = Vector((end[0] - start[0], end[1] - start[1], high[1] - high[0]))
+        side = Matrix.Translation(((start[0] + end[0]) / 2, (start[1] + end[1]) / 2, sum(high) / 2)) @ way.to_track_quat("-Y", "Z").to_matrix().to_4x4() @ Matrix.Rotation(math.radians(tip), 4, "Y")
+        piece.block("trim", (0, 0, 0), (half * 2 + 0.10, way.length, 0.15), chamfer=0.04, jitter=0.02, frame=side)
+        # what is left of the knight carved on it: the trunk on one, the legs on the other
+        piece.block("trim", (0, 0.05, 0.12), (0.46 if drop == 0.0 else 0.32, way.length * 0.8, 0.16), chamfer=0.07, frame=side)
+    piece.scatter("rock", 6, (0.5, 0.5), (0.07, 0.18), 0.05, (0.0, -long - 1.2, 0.0))
+    piece.solid((-half - 0.05, -long - 1.2, 0.0), (half + 0.05, -long, 0.75))
+    piece.solid((-half - 0.05, -long - 2.3, 0.0), (half + 0.05, -long - 1.2, 0.32))
 
 
 def feast_table(piece: Piece) -> None:

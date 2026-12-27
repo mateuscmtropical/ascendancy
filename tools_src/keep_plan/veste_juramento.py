@@ -34,11 +34,13 @@ def swear(plan: dict) -> None:
     stand("B", "oath_colossus", 104.5, 8, 48.2, -90, (4.2, 4.2))
     # C: the melt, still hot
     stand("C", "oath_crucible", 90.6, 6, 117.2, 180, (2.4, 2.4))
-    # D: thirteen tombs opened from inside, seven steps from one to the next, and the last one
+    # D: thirteen tombs opened from inside, along both walls so that the lanes stay free, and the last one. Each takes
+    # 5.2 m with its lid; none stands before a door of the road, nor where an armour has its post.
     plan["dressing"] = [row for row in plan["dressing"] if not (row[0] == "D" and row[1] in ("tomb", "tomb_open") and 172.0 < row[2][2] < 268.0 and row[2][0] > 200.0)]
-    for index in range(13):
-        west = index % 2 == 0
-        stand("D", "oath_tomb_empty", 201.25 if west else 206.75, 1, 178.5 + index * 6.6, 0 if west else 180, (1.0, 1.7))
+    for x, starts in ((200.75, (178.0, 190.5, 203.6, 215.0, 229.0, 241.0, 246.6)), (207.25, (184.0, 196.5, 209.0, 222.0, 235.0, 249.0))):
+        for start in starts:
+            mason.clear(x, 3.2, start + 2.6, 1.0, 2.7)
+            stand("D", "oath_tomb_empty", x, 1, round(start + 1.4, 2))
     mason.clear(216.0, 3.2, 260.8, 2.6, 2.6)
     fires = [[213.6, 12.8, 121.4], [190.4, 3.2, 170.6], [194.2, 3.2, 257.6]]
     for x, y, z in fires:
