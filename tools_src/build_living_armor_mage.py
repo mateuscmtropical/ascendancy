@@ -19,7 +19,6 @@ BASE=ROOT/'art/creatures/living_armor/living_armor_body.glb'
 OUT=BASE.with_name('living_armor_mage.glb')
 S,R,H,V,E,C=range(6)
 SIN,COS,PI=M.sin,M.cos,M.pi
-F=np.array
 METAL=(.74,.86,.94); PALE=(.91,.88,.76); GILT=(.93,.73,.47)
 DEEP=(.027,.047,.063); TEAL=(.036,.094,.11); BLUE=(.047,.067,.098)
 BROWN=(.30,.25,.16); LINEN=(.51,.440,.285); GLASS=(.10,.40,.41)
@@ -63,14 +62,67 @@ class Body:
         o=self.out; self.bind=o.array(o.d['skins'][0]['inverseBindMatrices']).copy()
         self.names=[o.d['nodes'][i]['name'] for i in o.d['skins'][0]['joints']]
         self.parts=[defaultdict(list) for _ in range(6)]
+        self.shoe_reference={}
+        for sf in ('_l','_r'):
+            tags=[self.names.index(b+sf) for b in ('foot','ball','ball_leaf')]
+            vv=[];ww=[]
+            for prim in self.src.d['meshes'][0]['primitives']:
+                at=prim['attributes'];pos=self.src.array(at['POSITION']);join=self.src.array(at['JOINTS_0']);wt=self.src.array(at['WEIGHTS_0'])
+                mask=(pos[:,1]<.128)&(pos[:,0]*(1 if sf=='_l' else -1)>0)
+                if not mask.any():continue
+                weights=np.column_stack([np.sum(np.where(join==j,wt,0),axis=1) for j in tags])
+                mask &= weights.sum(axis=1)>.92
+                if mask.any():vv.extend(pos[mask]);ww.extend(weights[mask])
+            _,ii=np.unique(np.round(np.array(vv),6),axis=0,return_index=True)
+            self.shoe_reference[sf]=(np.asarray(vv)[ii],np.asarray(ww)[ii],tags)
+    def fit_boot(self,coords,bone):
+        # The old hero distributes toe roll over ball and its terminal bind. Copy the local field,
+        # not the original mesh: a rigid foot-only greave creeps through the floor during toe-off.
+        sf=bone[-2:];sign=1 if sf=='_l' else -1
+        coords=np.array(coords,copy=True);z=coords[:,2].copy();y=coords[:,1].copy()
+        # Taper the raised rear and extend the toe caps inside the original sole envelope.
+        new_z=np.interp(z,[-.170,-.125,-.050,.022,.073,.116,.13],[-.149,-.118,-.052,.025,.103,.175,.185])
+        influence=np.clip((.142-y)/.059,0.,1.)
+        coords[:,2]+=influence*(new_z-z)
+        fore=np.clip((new_z-.015)/.09,0.,1.)
+        coords[:,0]=sign*((sign*coords[:,0]-.091)*(1+.11*fore*influence)+.091+.004*fore*influence)
+        heelbias=np.exp(-((new_z-.084)/.055)**2)
+        coords[:,1]+=np.clip((.094-y)/.094,0.,1.)*(-.0033-.0045*heelbias+.010*np.clip((new_z-.12)/.058,0.,1.))
+        sources,values,tags=self.shoe_reference[sf]
+        # Interpolate smooth original bone weights over the new forged plates; keep the original
+        # three named binds and normalize. No per-frame solve, no new rig or dynamic cloth.
+        delta=(coords[:,None,:]-sources[None,:,:])*np.array((.72,.78,1.))
+        d2=np.sum(delta*delta,axis=2)
+        idx=np.argsort(d2,axis=1)[:,:5];score=1./np.maximum(np.take_along_axis(d2,idx,axis=1),.000025)**1.15
+        blend=np.sum(score[:,:,None]*values[idx],axis=1)
+        blend/=np.maximum(blend.sum(axis=1)[:,None],1e-9)
+        weights=[{self.names[j]:float(w) for j,w in zip(tags,row) if w>.000001} for row in blend]
+        return coords,weights
     def emit(self,m,p,faces,bones,col,uv=None,norm=None):
         p=np.asarray(p,float);faces=np.asarray(faces,int);part=self.parts[m]
         if len(p)==0:return
+        if isinstance(bones[0],str) and bones[0] in ('foot_l','foot_r') and all(b==bones[0] for b in bones):
+            p,bones=self.fit_boot(p,bones[0])
         if norm is None:
             norm=np.zeros_like(p);nn=np.cross(p[faces[:,1]]-p[faces[:,0]],p[faces[:,2]]-p[faces[:,0]])
             for k in range(3):np.add.at(norm,faces[:,k],nn)
             norm/=np.maximum(np.linalg.norm(norm,axis=1)[:,None],1e-12)
-        if uv is None: uv=np.column_stack(((p[:,0]+p[:,2]*.47)*2,p[:,1]*2))
+        if uv is None and m in (S,R):
+            # Use the warrior's real 0.6 m box projection for the already loaded plaster normal.
+            # A single XY projection squashes detail on crowns, sleeves and shoe tops. Split only
+            # UV chart boundaries, keep authored normals and original skin weights on both sides.
+            tri=p[faces]
+            axis=np.argmax(np.abs(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0])),axis=1)
+            keys=3*faces+axis[:,None]
+            uniq,newfaces=np.unique(keys,return_inverse=True)
+            vi=uniq//3;ax=uniq%3
+            if np.asarray(col).ndim>1:col=np.asarray(col)[vi]
+            p=p[vi];norm=norm[vi];bones=[bones[i] for i in vi];faces=newfaces.reshape(-1,3)
+            across=np.where(ax==0,p[:,2],p[:,0])
+            up=np.where(ax==1,-p[:,2],p[:,1])
+            uv=np.column_stack((across,up))/.6
+        elif uv is None:
+            uv=np.column_stack(((p[:,0]+p[:,2]*.47)*2,p[:,1]*2))
         j=[];w=[]
         for bone in bones:
             if isinstance(bone,str):bone={bone:1}
@@ -87,6 +139,10 @@ class Body:
             local=np.asarray(norm)[:,1]
             tone=np.clip(pat+.040*np.maximum(local,0)-.028*np.maximum(-local,0),.84,1.04)
             col[:,:3]*=tone[:,None]
+            if m==R:
+                # Break up the brass where moisture collects; polished high spots stay gently warm.
+                settle=np.clip((.51+.26*np.sin(44*p[:,0]+12*p[:,1])+.23*np.cos(19*p[:,2]-25*p[:,1])-.43)*2.1,0.,1.)
+                col[:,:3]*=1.-settle[:,None]*np.array((.28,.18,.09))
         off=sum(len(a) for a in part['POSITION'])
         for key,val in [('POSITION',p),('NORMAL',norm),('TEXCOORD_0',uv),('COLOR_0',col),('JOINTS_0',j),('WEIGHTS_0',w),('indices',faces+off)]:part[key].append(np.asarray(val))
     def patch(self,m,rows,bone,col,*,outward=None,flip=False):
@@ -229,7 +285,7 @@ def body(B):
         lathe(B,R,[(y,rx,rz,-.024),(y+.005,rx+.002,rz+.002,-.024),(y+.010,rx,rz,-.024)],'spine_01',GILT)
     # Gorget gives the empty vessel a throat, with no mannequin under the helm.
     lathe(B,H,[(1.443,.091,.073,-.029),(1.467,.084,.075,-.030),(1.505,.075,.070,-.034),(1.534,.068,.066,-.031)],'neck_01',METAL,22)
-    lathe(B,R,[(1.473,.090,.084,-.032),(1.48,.091,.085,-.032),(1.488,.085,.08,-.032)],'neck_01',GILT,24)
+    # The inner rim is hidden by the mantle; do not spend vertices on a concealed second necklace.
     B.own_hands_eyes()
 
 
@@ -244,9 +300,13 @@ def corselet(B):
                 # quiet eye-level shoulder, strongest interval central chest.
                 upper=[1.181,1.256,1.322][k]
                 rows=[]
-                for v in (0,.43,.88,1.):
+                for course in (0,1,2,3,4,5):
                     row=[]
                     for u in (0,.25,.55,.82,1):
+                        # A chased, oblique standing flute. The ridge is formed into the plate;
+                        # it has no second floating outline and vanishes into the lateral hinge.
+                        crest=.28+.21*u
+                        v=(0.,crest-.14,crest,crest+.16,.90,1.)[course]
                         a=.085+1.29*u
                         lo=upper-.107+.059*SIN(PI*u*.88)
                         hi=upper+.034+.048*SIN(PI*u*.90)
@@ -255,7 +315,7 @@ def corselet(B):
                         if back:y+=.023+.018*u
                         rx=sample([(1.07,.127),(1.15,.151),(1.26,.182),(1.39,.19),(1.47,.17)],y)
                         rz=sample([(1.07,.106),(1.15,.131),(1.26,.156),(1.36,.153),(1.47,.110)],y)
-                        lift=.005+.010*SIN(PI*v)+.007*(v>.8)
+                        lift=.002+.004*SIN(PI*v)+.006*(v>.8)+(.012 if course==2 else -.001)*(.3+.70*SIN(PI*(u*.76+.11)))
                         if back:rz+=.008
                         row.append(xz(s*(rx+lift)*SIN(a),y,-.027+sign*(rz+lift)*COS(a)))
                     rows.append(row)
@@ -351,7 +411,6 @@ def hood(B):
     for a in (0.,-.5*PI,.5*PI):
         B.tube(R if a==0 else S,[cap(a,t) for t in (2.,3.,4.,5.,6.,7.)],.0036,H0,GILT if a==0 else PALE,5)
     for s in (-1,1):
-        # Two filled rivets protect the cheek hinge.
         # The projecting jaw lip is a shield-shaped curled plate below the void, not a painted face.
         rr=[[xz(s*x,yy,zz) for x,yy,zz in pts] for pts in (
             ((.002,1.621,.093),(.032,1.625,.092),(.061,1.642,.087),(.077,1.661,.075)),
@@ -392,7 +451,7 @@ def mantle(B):
         return {'spine_03':1-q,'clavicle'+side(s):q}
     for s in (-1,1):
         rows=[[pt(s,i/15,t) for i in range(16)] for t in (0,.085,.31,.58,.88,1)]
-        B.patch(C,rows,bon,lambda p:tilt(TEAL,.89+.12*SIN(15*p[0]-9*p[2])),outward=(s,-.1,-.1))
+        B.patch(C,rows,bon,lambda p:tilt(TEAL,.83+.13*SIN(15*p[0]-9*p[2])),outward=(s,-.1,-.1))
         # Rolled ochre hem and a dented silver seam, distinctly thinner than cloth.
         B.tube(R,rows[-1],.0038,bon,GILT,6)
         B.tube(C,[pt(s,i/15,.92) for i in range(16)],.0031,bon,LINEN,5)
@@ -534,6 +593,35 @@ def train(B):
         B.tube(R,[point(0,t) for t in ts],.0038,bon,GILT)
         edge=[point(u,.91+.021*COS(u*2*PI)) for u in us]
         B.tube(C,edge,.004,bon,LINEN)
+        # On the free-hand flank only: a single woven meridian, two open turning arcs about one
+        # fastener. Original construction motif; no alphabet, sigil, texture, or borrowed icon.
+        if s>0:
+            def thread(u,t):
+                p=point(u,t)
+                # project onto the *actual triangular cloth cell*, not an unseen mathematical
+                # curve which could poke through the cloth between folds in a crouch.
+                ui=np.searchsorted(us,u,side='right')-1; ti=np.searchsorted(ts,t,side='right')-1
+                ul,uh=us[ui:ui+2];tl,th=ts[ti:ti+2];iu=(u-ul)/(uh-ul);it=(t-tl)/(th-tl)
+                if iu+it<=1:
+                    p=(1-iu-it)*point(ul,tl)+it*point(ul,th)+iu*point(uh,tl)
+                else:
+                    p=(iu+it-1)*point(uh,th)+(1-iu)*point(ul,th)+(1-it)*point(uh,tl)
+                outward=unit(xz(p[0],0,p[2]+.043))
+                return p+outward*.0028
+            def arc(cu,ct,du,dt,start,end,width,col):
+                a=np.linspace(start,end,15);pp=[]
+                for f in (-1,1):
+                    pp.append([thread(cu+(du+f*width)*COS(v),ct+(dt+f*width)*SIN(v)) for v in a])
+                p_mid=pp[0][len(a)//2]
+                B.patch(C,pp,bon,col,outward=(p_mid[0],0,p_mid[2]+.043))
+            arc(.305,.682,.065,.105,-1.05*PI,.62*PI,.0050,LINEN)
+            arc(.305,.682,.041,.073,.02*PI,1.65*PI,.0037,BLUE)
+            # A cross-axis extends *past both sides* of the oval and ends in two terminals:
+            # legibly a measuring instrument, not a letter G in the cloth.
+            track=[thread(.211,.742),thread(.305,.683),thread(.393,.626)]
+            B.tube(C,track,.0028,bon,LINEN,4)
+            for u,t in ((.211,.742),(.393,.626)):
+                B.tube(C,[thread(u-.008,t-.006),thread(u+.008,t+.006)],.0033,bon,LINEN,4)
         # Calf-high hand buckle, not symbols or a texture copied from ceremonial vestments.
         for u,t in ((.082,.80),(.09,.86)):
             q=point(u,t);q[0]+=s*.002;q[2]+=.002
