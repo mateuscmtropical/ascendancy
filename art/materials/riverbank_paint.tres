@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RiverbankPaint" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/riverbank_paint.gd" id="1_paint"]
+
+[sub_resource type="FastNoiseLite" id="deposits"]
+noise_type = 0
+seed = 239
+frequency = 0.03125
+fractal_type = 0
+
+[resource]
+script = ExtResource("1_paint")
+deposits = SubResource("deposits")

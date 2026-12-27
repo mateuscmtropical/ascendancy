@@ -8,3 +8,9 @@
 shader = ExtResource("1_shader")
 shader_parameter/clouds_side = ExtResource("2_side")
 shader_parameter/clouds_deep = ExtResource("3_deep")
+shader_parameter/golden_sky_fill = 0.84
+shader_parameter/golden_crest = Vector2(0.28, 0.93)
+shader_parameter/golden_crest_mix = 0.56
+shader_parameter/golden_fold_mix = 0.4
+shader_parameter/golden_cloud_fill = 0.86
+shader_parameter/golden_light_shoulder = 1.04

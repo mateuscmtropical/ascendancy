@@ -45,6 +45,11 @@ uniform vec3 blossom_top_tint = vec3(1.18, 1.12, 1.04);
 uniform float green_lift : hint_range(0.0, 1.0) = 0.35;
 // Mistura da normal da folha com o domo da copa (suaviza os cartões em volume pictórico).
 uniform float dome_normal_share : hint_range(0.0, 1.0) = 0.72;
+// Massa pictórica à média distância: os cartões continuam detalhados perto da câmera,
+// e a resposta original volta antes de trocar a copa pelo atlas de impostores (265 m).
+uniform float crown_mass_strength : hint_range(0.0, 1.0) = 1.0;
+uniform float crown_dome_target : hint_range(0.0, 1.0) = 0.42;
+uniform float crown_diffuse_gain : hint_range(0.0, 1.0) = 0.32;
 // Iluminação wrap e translucidez nas bordas contra o sol.
 uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
 uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
@@ -68,6 +73,7 @@ const float BLAST_BEND_MOST = 3.0;
 varying float canopy_height_share;
 varying float crown_edge_share;
 varying flat float tree_variation;
+varying flat float crown_mass;
 varying flat vec4 autumn;
 varying flat vec3 under_cloud;
 #ifndef SOLID_LEAVES
@@ -121,7 +127,13 @@ void vertex() {
 	);
 
 	VERTEX += transpose(inv_basis) * sway_offset;
-	NORMAL = normalize(mix(NORMAL, dome_normal, dome_normal_share));
+	// A posição da câmera principal permanece a mesma no passe de sombra. O efeito não
+	// muda a silhueta, o recorte de alfa, o vento nem os vértices.
+	float view_distance = length(MAIN_CAM_INV_VIEW_MATRIX[3].xyz - root_world);
+	crown_mass = crown_mass_strength * smoothstep(6.0, 24.0, view_distance)
+			* (1.0 - smoothstep(180.0, 265.0, view_distance));
+	float dome_share = mix(dome_normal_share, max(dome_normal_share, crown_dome_target), crown_mass);
+	NORMAL = normalize(mix(NORMAL, dome_normal, dome_share));
 	fall_with_tree(MODEL_MATRIX, placed, VERTEX, NORMAL);
 	canopy_height_share = height_share;
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
@@ -171,7 +183,13 @@ void fragment() {
 
 	tree_shift *= mix(vec3(1.0), golden_green(), greenness);
 
-	ALBEDO = in_gloom(autumn_leaves(working_albedo * gradient * tree_shift * outer_lift, autumn) * under_cloud);
+	// A base interna da copa recebe a cor da penumbra, não só o desenho de cada folha.
+	// Sem outra textura ou passe de oclusão, e sem repintar as flores rosas de verde.
+	float crown_open = mix(crown_edge_share * 0.6, 1.0, vertical);
+	vec3 mass_tint = mix(vec3(0.74, 0.82, 0.94), vec3(1.0), crown_open);
+	vec3 canopy_color = working_albedo * gradient * tree_shift * outer_lift;
+	canopy_color *= mix(vec3(1.0), mass_tint, crown_mass * greenness);
+	ALBEDO = in_gloom(autumn_leaves(canopy_color, autumn) * under_cloud);
 #ifndef SOLID_LEAVES
 	// De longe a média do mip afina as folhas: o alfa sobe com o nível e a copa segue fechada.
 	float coverage = 1.0 + max(textureQueryLod(albedo_texture, UV).x, 0.0) * 0.3;
@@ -208,8 +226,14 @@ void light() {
 	float edge_rim = pow(max(1.0 - abs(dot(NORMAL, VIEW)), 0.0), 1.7);
 	float through = back_sun * (0.35 + 0.65 * edge_rim) + edge_rim * clamp(ndotl * 0.5 + 0.5, 0.0, 1.0) * 0.4;
 	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, lit);
-	vec3 direct = ALBEDO * sun_warmth * lit * 1.12;
-	vec3 translucent = ALBEDO * backlight_tint * through * shade_through * translucency_strength;
+	// Forward+ multiplica DIFFUSE_LIGHT pelo ALBEDO no fim. A resposta antiga
+	// quadrava a cor da folha, acentuando o verde e o grão da textura. Na massa
+	// usamos um ganho escalar calibrável, mantendo a resposta antiga no LOD,
+	// de perto e nas luzes pontuais (onde não queremos reabrir o defeito noturno).
+	float paint = LIGHT_IS_DIRECTIONAL ? crown_mass : 0.0;
+	vec3 diffuse_response = mix(ALBEDO, vec3(crown_diffuse_gain), paint);
+	vec3 direct = diffuse_response * sun_warmth * lit * 1.12;
+	vec3 translucent = diffuse_response * backlight_tint * through * shade_through * translucency_strength;
 
 	DIFFUSE_LIGHT += (direct + translucent) * LIGHT_COLOR / PI;
 }

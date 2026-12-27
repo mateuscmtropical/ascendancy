@@ -69,6 +69,10 @@ const vec3 RIPE_CROP = vec3(1.16, 1.0, 0.88);
 uniform vec3 patch_yellow_green_tint = vec3(1.26, 1.16, 0.64);
 uniform vec3 patch_deep_green_tint = vec3(0.66, 0.82, 0.68);
 uniform vec3 patch_sun_dried_tint = vec3(1.3, 1.06, 0.64);
+// Contraste de massas grandes no prado, compartilhado com o capim de longe.
+uniform float meadow_mass_strength : hint_range(0.0, 1.0) = 0.85;
+// Peso da face grande da falésia contra a textura de lascas à média distância.
+uniform float cliff_plane_strength : hint_range(0.0, 1.0) = 0.75;
 // Direção das pinceladas de grama distante (mesmo rumo do vento em grass_blades.gdshader).
 uniform vec2 grass_streak_direction = vec2(0.8, 0.6);
 // Faixa em metros onde a sugestão de grama distante entra para cobrir o sumiço do WildsGrass.
@@ -136,6 +140,24 @@ vec3 painterly_variation(float macro_primary, float macro_secondary, float mid_m
 // a relva do campo, e a paleta verde dela não vale ali.
 float crop_share(vec3 biome_color) {
 	return smoothstep(2.4, 3.0, biome_color.r / max(meadow_reference_color.r, 0.01));
+}
+
+
+// Manchas amplas de terra fresca e capim de sol, com as mesmas três leituras do terreno.
+// Esta camada não altera a altura, a máscara de margem, as estradas ou a distribuição de plantas.
+// Perto da personagem deixa o capim tridimensional predominar; no trigo não muda a cor da lavoura.
+vec3 meadow_mass_tint(float primary, float secondary, float mottles, vec3 biome_color, float camera_distance) {
+	float mass = primary * 0.76 + secondary * 0.24;
+	float cool = 1.0 - smoothstep(0.37, 0.56, mass);
+	float warm = smoothstep(0.47, 0.66, mass);
+	float dry = smoothstep(0.53, 0.73, secondary * 0.68 + mottles * 0.32);
+	vec3 tint = mix(vec3(1.0), vec3(0.72, 0.76, 0.94), cool);
+	tint = mix(tint, vec3(1.07, 1.025, 0.96), warm);
+	tint *= mix(vec3(1.0), vec3(1.12, 0.94, 0.82), dry);
+	float strength = meadow_mass_strength * smoothstep(12.0, 44.0, camera_distance)
+			* (1.0 - crop_share(biome_color));
+
+	return mix(vec3(1.0), tint, strength);
 }
 
 
@@ -416,7 +438,8 @@ vec3 wilds_meadow_color(vec2 world_xz, vec3 biome_color, float camera_distance) 
 	float far_grass_fade = smoothstep(far_grass_from, far_grass_to, camera_distance);
 	vec3 distant_grass = far_grass_color(biome_color, variation, 0.5, 0.5, macro_primary, 0.0);
 
-	return mix(biome_color * variation, distant_grass, far_grass_fade * far_grass_strength);
+	return mix(biome_color * variation, distant_grass, far_grass_fade * far_grass_strength)
+			* meadow_mass_tint(macro_primary, macro_secondary, mid_mottle, biome_color, camera_distance);
 }
 
 
@@ -453,13 +476,22 @@ vec3 cliff_color(
 	vec4 middle = cliff_carving(wall, number + 1.0, across, down);
 	vec4 skin = mix(cliff_carving(wall, number, across, down), middle, change);
 	vec4 bulk = mix(middle, cliff_carving(wall, number + 2.0, across, down), change);
-	vec2 tilt = (skin.ba - 0.5) * 1.7 + (bulk.ba - 0.5) * 1.2;
+	// Ao longe ler primeiro os grandes planos do paredão; as lascas e musgos de perto
+	// permanecem. A textura bulk já é lida acima, portanto não há amostragem nova.
+	float mass = cliff_plane_strength * smoothstep(7.0, 40.0, camera_distance);
+	vec2 fine_tilt = (skin.ba - 0.5) * 1.7;
+	vec2 broad_tilt = (bulk.ba - 0.5) * 1.2;
+	vec2 tilt = fine_tilt + broad_tilt;
 	float near_share = 1.0 - smoothstep(220.0, 700.0, camera_distance);
-	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.08, 0.92, 0.5 + tilt.y * 0.12));
+	float old_face = smoothstep(0.08, 0.92, 0.5 + tilt.y * 0.12);
+	float broad_face = smoothstep(0.1, 0.9, 0.5 + broad_tilt.y * 0.8 + (bulk.r - 0.5) * 0.4);
+	vec3 color = mix(cliff_dark_color, cliff_light_color, mix(old_face, broad_face, mass));
 
 	color *= mix(vec3(1.07, 1.0, 0.92), vec3(0.86, 0.93, 1.05), smoothstep(0.35, 0.65, layer));
-	color *= (0.08 + 1.84 * skin.r) * (0.4 + 1.2 * bulk.r);
-	color = mix(color, cliff_top_color, smoothstep(0.3, 0.75, up.y) * 0.3);
+	color *= mix(0.08 + 1.84 * skin.r, 0.65 + 0.7 * skin.r, mass)
+			* (0.4 + 1.2 * bulk.r);
+	color = mix(color, cliff_top_color, smoothstep(0.3, 0.75, up.y)
+			* 0.3 * mix(1.0, 0.6 + 0.8 * broad_face, mass));
 
 	float moss = smoothstep(0.55, 0.63, moss_noise + (skin.r - 0.5) * 0.3) * smoothstep(0.52, 0.68, up.y + 0.2 * tilt.y);
 
@@ -469,6 +501,8 @@ vec3 cliff_color(
 	float damp = smoothstep(0.42, 0.62, moss_noise);
 
 	color = mix(color, meadow * vec3(0.62, 0.62, 0.5), clamp(skin.g + bulk.g * 0.6, 0.0, 1.0) * damp * 0.85 * near_share);
+	// Menos serrilhado de microfaces na silhueta, mesmo relevo grosso e mesma malha.
+	tilt = mix(tilt, fine_tilt * 0.5 + broad_tilt * 1.25, mass);
 	lean = (is_facing_x ? vec3(0.0, tilt.y * 0.8, tilt.x) : vec3(tilt.x, tilt.y * 0.8, 0.0)) * cliff_relief;
 
 	return color;
@@ -561,6 +595,7 @@ vec3 wilds_ground_albedo(
 		meadow = mix(meadow, distant_grass, far_grass_fade * far_grass_strength);
 	}
 
+	meadow *= meadow_mass_tint(macro_primary, macro_secondary, mid_mottle, biome_color, camera_distance);
 	vec3 ground = mix(meadow, bare_soil_color * (0.85 + 0.3 * fine), bare_patch * (1.0 - far_grass_fade * 0.4));
 	float grass_mask = smoothstep(0.0, 0.5, road.r) * (1.0 - ground_color.a) * (1.0 - steepness);
 

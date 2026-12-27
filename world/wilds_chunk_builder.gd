@@ -12,7 +12,8 @@ const TOWN_LAWN_GRASS: Color = Color(0.46, 0.63, 0.39)
 ## A relva fica mais amarelada no calor e mais azulada no frio.
 const WARM_TINT: Color = Color(1.07, 1.03, 0.9)
 const COLD_TINT: Color = Color(0.86, 1.0, 1.06)
-const SHORE_SAND: Color = Color(0.72, 0.64, 0.46)
+## Tinta por vértice, só na margem. Não altera altura, água nem a máscara de relva.
+const BANK_PAINT: RiverbankPaint = preload("res://art/materials/riverbank_paint.tres")
 ## Terra batida do miolo dos lugares do plano (cidades, postos, acampamentos): sem calçamento por
 ## enquanto (decisão do dono). O alfa fica acima do limite da relva e das miudezas (0,3) e abaixo
 ## do chão molhado (WildsChunk.WET_SHORE): nada nasce ali e o chão sai liso nesta cor.
@@ -223,7 +224,11 @@ static func _fill_ground(
 static func ground_color(terrain: WildsTerrain, x: float, z: float, height: float) -> Color:
 	var water: float = terrain.water_level_at(x, z)
 	var shore: float = 1.0 - smoothstep(0.0, SHORE_HEIGHT, height - water)
-	var color: Color = grass_color(terrain, x, z).lerp(SHORE_SAND, shore)
+	var color: Color = grass_color(terrain, x, z)
+
+	if shore > 0.0:
+		color = BANK_PAINT.blend_at(color, x, z, shore)
+
 	var earth: float = 0.0 if terrain.clearing == null else terrain.clearing.pads.earth_share(x, z)
 
 	if terrain.clearing != null and terrain.clearing.outskirts != null:

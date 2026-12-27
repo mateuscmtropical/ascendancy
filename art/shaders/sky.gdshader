@@ -1,8 +1,8 @@
 shader_type sky;
 render_mode use_half_res_pass;
 
-// Céu da cidade: gradiente azul saturado de dia, hora dourada (céu malva e pêssego, nuvens amarelas de
-// barriga lilás), pôr do sol quente, noite azul-marinho quase preta com milhares de estrelas nítidas (quentes e frias) num
+// Céu da cidade: azul saturado de dia, hora dourada (céu malva e pêssego, nuvens creme e lilás),
+// pôr do sol quente, noite azul-marinho quase preta com milhares de estrelas nítidas (quentes e frias) num
 // campo ralo e juntas em dois braços longos de um redemoinho, as mais fortes com halo e raios de
 // difração, um astro dourado no fim do braço quente e a lua; cúmulos pintados que andam devagar (só
 // vultos de noite) e fiapos altos; estrelas cadentes e eclipses vindos de features/sky/day_night_cycle.gd. Tudo na direção
@@ -34,12 +34,14 @@ const vec4 CLOUDS[CLOUD_COUNT] = {
 
 uniform sampler2D clouds_side : hint_default_transparent, repeat_disable, filter_linear_mipmap;
 uniform sampler2D clouds_deep : hint_default_transparent, repeat_disable, filter_linear_mipmap;
-uniform vec3 zenith_day_color : source_color = vec3(0.07, 0.29, 0.65);
-uniform vec3 middle_day_color : source_color = vec3(0.2, 0.49, 0.81);
-uniform vec3 horizon_day_color : source_color = vec3(0.62, 0.85, 0.97);
-uniform vec3 zenith_golden_color : source_color = vec3(0.45, 0.33, 0.39);
-uniform vec3 middle_golden_color : source_color = vec3(0.67, 0.42, 0.48);
-uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.76, 0.52);
+uniform vec3 zenith_day_color : source_color = vec3(0.045, 0.39, 0.75);
+uniform vec3 middle_day_color : source_color = vec3(0.105, 0.52, 0.81);
+uniform vec3 horizon_day_color : source_color = vec3(0.52, 0.86, 0.98);
+uniform vec3 zenith_golden_color : source_color = vec3(0.53, 0.38, 0.49);
+uniform vec3 middle_golden_color : source_color = vec3(0.80, 0.55, 0.59);
+uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.79, 0.61);
+// O entardecer permanece quente em todo o céu, com mais luz e calor no rumo do sol.
+uniform float golden_sky_fill : hint_range(0.0, 1.0) = 0.84;
 uniform vec3 zenith_night_color : source_color = vec3(0.035, 0.06, 0.17);
 uniform vec3 horizon_night_color : source_color = vec3(0.09, 0.16, 0.32);
 uniform vec3 sunset_color : source_color = vec3(1.0, 0.55, 0.3);
@@ -48,12 +50,17 @@ uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
 uniform vec3 cloud_lit_color : source_color = vec3(1.0, 0.985, 0.95);
 uniform vec3 cloud_shade_color : source_color = vec3(0.6, 0.73, 0.94);
-uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.84, 0.36);
+uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.88, 0.55);
 // Entre a crista e a barriga a nuvem passa pelo pêssego.
-uniform vec3 cloud_golden_middle_color : source_color = vec3(0.96, 0.66, 0.48);
-uniform vec3 cloud_golden_shade_color : source_color = vec3(0.52, 0.37, 0.45);
-// De quanta luz vinda de cima começa e termina a passagem do lilás ao amarelo.
-uniform vec2 golden_crest = vec2(0.2, 0.75);
+uniform vec3 cloud_golden_middle_color : source_color = vec3(0.97, 0.73, 0.61);
+uniform vec3 cloud_golden_shade_color : source_color = vec3(0.58, 0.45, 0.62);
+// Intervalo, peso da crista e cor das dobras: conservam os meios-tons gravados nos atlas.
+uniform vec2 golden_crest = vec2(0.28, 0.93);
+uniform float golden_crest_mix : hint_range(0.0, 1.0) = 0.56;
+// No entardecer a luz cabe numa rampa mais ampla, sem chapar a crista que está de frente ao sol.
+uniform float golden_light_shoulder : hint_range(0.86, 1.2) = 1.04;
+uniform float golden_fold_mix : hint_range(0.0, 1.0) = 0.40;
+uniform float golden_cloud_fill : hint_range(0.0, 1.0) = 0.86;
 uniform vec3 cloud_sunset_lit_color : source_color = vec3(1.0, 0.62, 0.42);
 uniform vec3 cloud_sunset_shade_color : source_color = vec3(0.45, 0.34, 0.52);
 uniform vec3 storm_belly_color : source_color = vec3(0.035, 0.04, 0.06);
@@ -191,8 +198,9 @@ vec3 sky_gradient(vec3 direction, float sun_height) {
 	float sun_horizon = pow(1.0 - height, 4.5) * pow(toward_sun, 3.0) * day_amount * (1.0 - solar_eclipse);
 	float sunset_band = pow(1.0 - height, 6.5);
 	float sunset_glow = twilight_amount * sunset_band * (0.25 + 0.75 * toward_sun * toward_sun);
-	// Do lado do sol o dourado sobe mais; do lado oposto resta um fio de azul no rosa.
-	vec3 color = mix(night, mix(day, gold, golden * mix(0.93, 1.0, toward_sun)), day_amount);
+	// Mais calor junto ao sol, sem perder o dourado e o horizonte quente do lado oposto.
+	float gold_direction = mix(golden_sky_fill, 1.0, toward_sun * toward_sun);
+	vec3 color = mix(night, mix(day, gold, golden * gold_direction), day_amount);
 
 	color = mix(color, sun_horizon_glow_color, clamp(sun_horizon * mix(0.3, 0.6, golden), 0.0, 0.6));
 	color = mix(color, sunset_color * mix(0.45, 1.0, day_amount), clamp(sunset_glow, 0.0, 1.0));
@@ -371,7 +379,7 @@ vec3 night_sky(vec3 direction, float night_amount) {
 
 
 // Um cúmulo do atlas visto naquela direção: rgb iluminado, a = quanto tapa.
-vec4 painted_cloud(vec3 direction, vec4 place, vec2 texel_step, vec3 lit_color, vec3 shade_color) {
+vec4 painted_cloud(vec3 direction, vec4 place, vec2 texel_step, vec3 lit_color, vec3 shade_color, float golden, float cloud_gold) {
 	float turn = place.x * TAU + sky_time * cloud_drift * (0.6 + 1.6 * place.y);
 	float middle = place.y + place.z * (0.25 - CLOUD_BELLY * 0.5);
 	vec3 center = vec3(cos(turn) * cos(middle), sin(middle), sin(turn) * cos(middle));
@@ -413,23 +421,23 @@ vec4 painted_cloud(vec3 direction, vec4 place, vec2 texel_step, vec3 lit_color, 
 	float light = (sun.x > 0.0 ? side.r : side.g) * share.x
 		+ (sun.y > 0.0 ? side.b : side.a) * share.y
 		+ (sun.z > 0.0 ? deep.g : deep.r) * share.z;
-	// Na hora dourada o desenho manda mais que o rumo do sol: crista amarela no alto e do lado dele,
-	// dobras e barriga lilás, até na nuvem que está contra a luz.
+	// Na hora dourada, ilumina a crista sem perder a luz direcional gravada nos atlas.
+	// Um intervalo maior evita transformar as dobras e os volumes em manchas chapadas.
 	float crest = side.b * 0.75 + (sun.x > 0.0 ? side.r : side.g) * 0.3 + deep.r * 0.2;
 
-	light = mix(light, smoothstep(golden_crest.x, golden_crest.y, crest), golden_share() * 0.8);
+	light = mix(light, smoothstep(golden_crest.x, golden_crest.y, crest), golden * golden_crest_mix);
 
 	float toward_sun = max(dot(direction, sun_direction), 0.0);
 	// Contra o sol a borda fina acende.
 	float rim = (1.0 - deep.a * deep.a) * 0.6 + deep.g * 0.7;
 
-	light = smoothstep(0.02, 0.86, light) + pow(toward_sun, 6.0) * rim * 0.7;
+	light = smoothstep(0.02, mix(0.86, golden_light_shoulder, golden), light) + pow(toward_sun, 6.0) * rim * 0.7;
 
 	vec3 color = mix(shade_color * (0.72 + 0.36 * deep.b), lit_color, clamp(light, 0.0, 1.0));
 
 	float fold = clamp(1.0 - abs(light * 2.0 - 0.9), 0.0, 1.0);
 
-	color = mix(color, cloud_golden_middle_color, fold * 0.75 * golden_share() * day_amount);
+	color = mix(color, cloud_golden_middle_color, fold * golden_fold_mix * cloud_gold * day_amount);
 	color += lit_color * max(light - 1.0, 0.0) * 0.6;
 
 	return vec4(color, deep.a);
@@ -489,8 +497,10 @@ vec4 cloud_layer(vec3 direction, vec2 texel_step) {
 	}
 
 	float golden = golden_share();
-	vec3 lit_color = mix(cloud_lit_color, cloud_golden_lit_color, golden);
-	vec3 shade_color = mix(cloud_shade_color, cloud_golden_shade_color, golden);
+	// A crista continua dourada mesmo longe do sol; o relevo dá a sombra fria das dobras.
+	float cloud_gold = golden * mix(golden_cloud_fill, 1.0, share_toward_sun(direction));
+	vec3 lit_color = mix(cloud_lit_color, cloud_golden_lit_color, cloud_gold);
+	vec3 shade_color = mix(cloud_shade_color, cloud_golden_shade_color, cloud_gold);
 	float low_sun = twilight_amount * smoothstep(0.12, 0.0, sun_direction.y);
 
 	lit_color = mix(lit_color, cloud_sunset_lit_color, low_sun);
@@ -520,7 +530,7 @@ vec4 cloud_layer(vec3 direction, vec2 texel_step) {
 			break;
 		}
 
-		vec4 cloud = painted_cloud(direction, place, texel_step, lit_color, shade_color);
+		vec4 cloud = painted_cloud(direction, place, texel_step, lit_color, shade_color, golden, cloud_gold);
 		float haze = air * (index < 6 ? 0.75 : 0.5) * mix(1.0, 0.5, golden);
 
 		cloud.a *= shown;
