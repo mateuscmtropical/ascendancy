@@ -40,6 +40,12 @@ const AIMED: float = -0.75
 const FIRED: float = -1.2
 const KICK: float = 0.42
 const SHOT_SECONDS: float = 0.13
+## A rapidez do corpo e das correntes no estalo do golpe.
+const SNAP: float = 34.0
+const TRAIL: Color = Color(0.5, 1.0, 0.92, 0.5)
+## Os tentáculos que riscam o ar (frente, direita e esquerda) e onde o rastro se segura neles.
+const RIBBONS: Array[int] = [0, 2, 5]
+const STING_LINK: float = 0.3
 
 var _body: Node3D = Node3D.new()
 var _bones: Skeleton3D
@@ -47,6 +53,9 @@ var _phase: float = 0.0
 var _seconds: float = 0.0
 var _high: float = HOVER
 var _lean: float = 0.0
+## A guinada e o tombo do golpe, para o lado de onde ele vem.
+var _yaw: float = 0.0
+var _roll: float = 0.0
 ## O tranco de cada cuspida: o corpo vai para trás (metros).
 var _kick: float = 0.0
 var _last_spot: Vector3
@@ -55,6 +64,8 @@ var _last_done: int = 0
 var _flash: float = 0.0
 var _dead: float = 0.0
 var _chains: Array[BoneChain] = []
+var _trail_bases: Array[Node3D] = []
+var _trail_tips: Array[Node3D] = []
 
 
 func _init() -> void:
@@ -71,6 +82,10 @@ func _init() -> void:
 
 	for index in ARMS:
 		_chains.append(BoneChain.new(_bones, "arm%d_" % index, ARM_LINKS, "core", Vector3.DOWN))
+
+	for index in RIBBONS:
+		_trail_bases.append(_chains[index].mark(STING_LINKS - 2, 0.0))
+		_trail_tips.append(_chains[index].mark(STING_LINKS - 1, STING_LINK))
 
 	_carry_light(_body, Vector3(0.0, 0.1, 0.5), LIGHT_COLOR, LIGHT_RANGE)
 	_shine = _own_look(GLOW)
@@ -107,6 +122,7 @@ func pose(delta: float) -> void:
 		_dead = move_toward(_dead, 1.0, delta * 2.2)
 
 	_phase = fmod(_phase + delta * lerpf(beats, BEATS.z, alarm) * (1.0 - _dead), 1.0)
+	_track_move(delta)
 	_watch_the_shock()
 	_float(delta, speed)
 	_squeeze(alarm)
@@ -117,6 +133,8 @@ func pose(delta: float) -> void:
 
 	if _is_near():
 		_hang(delta, alarm)
+
+	_update_ribbons()
 
 
 ## O anel no chão quando o choque começa a juntar, e os raios quando ele sai.
@@ -144,47 +162,92 @@ func _watch_the_shock() -> void:
 	_last_done = done
 
 
-## A altura e a inclinação: boia ao pulso, deita-se no jato, cai de lado quando apanha.
+## A altura e a inclinação: boia ao pulso; no golpe puxa para trás e se atira com o sino inteiro,
+## um acerto de cada lado; cai de lado quando apanha.
 func _float(delta: float, speed: float) -> void:
 	var high: float = HOVER + 0.09 * sin(_seconds * 1.6) + 0.1 * _pulse()
-	var lean: float = LEAN * clampf(speed / 4.0, 0.0, 1.0)
+	var turn: Vector3 = Vector3(LEAN * clampf(speed / 4.0, 0.0, 1.0), 0.0, 0.0)
 	var swift: float = 5.0
 	var kick: float = 0.0
 
 	match _move_name():
-		&"ram":
-			swift = 13.0
-			lean = 1.25 if _artist().seconds_to_strike() < 0.32 else -0.4
-			high = LOW if lean > 0.0 else HOVER + 0.15
-		&"plunge":
-			swift = 12.0
-			high = LOW * 0.75 if _since() < 0.5 else HOVER
-			lean = 0.0
 		&"spit":
 			swift = 17.0
-			lean = FIRED if _fires(SHOT_SECONDS) else AIMED * _alarm(SHINES_BEFORE)
+			turn.x = FIRED if _fires(SHOT_SECONDS) else AIMED * _alarm(SHINES_BEFORE)
 			kick = KICK if _fires(SHOT_SECONDS) else -0.18 * _alarm(SHINES_BEFORE)
 			high = HOVER + (0.1 if _fires(SHOT_SECONDS) else 0.3)
-		&"lash":
-			lean = 0.3 if _since() < 0.2 else -0.3
-		&"shock":
-			high = LOW if _artist().is_striking() else HOVER + 0.1
-		&"ebb":
-			lean = -0.7
+		&"":
+			pass
+		_:
+			swift = lerpf(16.0, SNAP, _strike)
+			turn = _turn_in_blow()
+			high = _height_in_blow()
+			kick = -0.2 * _swing
 
 	if _creature != null and _creature._stun > 0.0:
 		high = LOW
-		lean = sin(_seconds * 14.0) * 0.35
+		turn = Vector3(sin(_seconds * 14.0) * 0.35, 0.0, 0.0)
 
 	if _dead > 0.0:
 		high = lerpf(high, FALLEN, _dead * _dead)
-		lean = 0.25 * _dead
+		turn = Vector3(0.25 * _dead, 0.0, 0.0)
 
-	_high = lerpf(_high, high, minf(delta * swift, 1.0))
-	_lean = lerpf(_lean, lean, minf(delta * swift, 1.0))
-	_kick = lerpf(_kick, kick, minf(delta * swift, 1.0))
-	_body.position = Vector3(0.0, _high, -_kick)
-	_body.rotation = Vector3(_lean, 0.0, sin(_seconds * 1.1) * 0.07 * (1.0 - _dead))
+	var pull: float = minf(delta * swift, 1.0)
+
+	_high = lerpf(_high, high, pull)
+	_lean = lerpf(_lean, turn.x, pull)
+	_yaw = lerpf(_yaw, turn.y, pull)
+	_roll = lerpf(_roll, turn.z, pull)
+	_kick = lerpf(_kick, kick, pull)
+	_apply_body(
+		_body,
+		Vector3(0.0, _high, -_kick),
+		Basis.from_euler(Vector3(_lean, _yaw, _roll + sin(_seconds * 1.1) * 0.07 * (1.0 - _dead))),
+		delta
+	)
+
+
+## Inclinação, guinada e tombo (rad) neste instante do golpe.
+func _turn_in_blow() -> Vector3:
+	var turn: Vector3 = Vector3.ZERO
+
+	match _move_name():
+		&"lash":
+			turn = Vector3(-0.5 * _coil + 0.55 * _strike, 0.5 * _arc, -0.3 * _arc)
+		&"whorl":
+			# Já vem girando: o tombo troca de lado a cada volta, como um pião.
+			turn = Vector3(0.12 * _strike, 0.0, (0.3 * _strike - 0.15 * _coil) * _hit_side)
+		&"ram":
+			if _artist().seconds_to_strike() < 0.32:
+				turn = Vector3(1.25, 0.0, 0.4 * _base_side)
+			else:
+				turn = Vector3(-0.5 * _coil + 1.1 * _strike, 0.0, 0.5 * _base_side * _strike)
+		&"plunge":
+			turn = Vector3(-0.3 * _coil + 0.35 * _strike, 0.0, 0.2 * _base_side * _coil)
+		&"shock":
+			turn = Vector3(-0.2 * _strike, 0.0, 0.05 * sin(_seconds * 60.0) * _coil)
+		&"ebb":
+			turn = Vector3(-0.7, 0.0, 0.35 * _base_side * sin(_move_progress * PI))
+
+	return turn
+
+
+func _height_in_blow() -> float:
+	var high: float = HOVER
+
+	match _move_name():
+		&"lash":
+			high += 0.16 * _coil - (0.12 + 0.08 * _hit_height) * _strike
+		&"whorl":
+			high += 0.14 * _hit_height * _strike - 0.12 * _coil
+		&"ram":
+			high = LOW if _artist().seconds_to_strike() < 0.32 else HOVER + 0.15 - 0.4 * _strike
+		&"plunge":
+			high = LOW * 0.75 if _since() < 0.5 else HOVER
+		&"shock":
+			high = lerpf(HOVER + 0.1, LOW, _coil) + 0.22 * _strike
+
+	return high
 
 
 ## O pulso de agora (0 aberta, 1 fechada): fecha depressa, abre devagar.
@@ -198,6 +261,8 @@ func _squeeze(alarm: float) -> void:
 	var lip: float
 
 	match _move_name():
+		&"lash", &"whorl", &"ram":
+			shut = 0.7 * _coil - 0.7 * _strike
 		&"shock":
 			# Aperta tudo o que pode e estoura aberta.
 			shut = lerpf(shut, 1.8, alarm) if _artist().is_striking() else -1.0
@@ -233,6 +298,7 @@ func _hang(delta: float, alarm: float) -> void:
 		for link in chain.bones.size():
 			wishes.append(_wish(index, chain.out, link, alarm))
 
+		chain.ground = _floor()
 		chain.follow(facing, wishes, delta, SWIFT * _haste(), LAG)
 
 
@@ -267,13 +333,17 @@ func _wish_in_blow(
 
 	match _move_name():
 		&"lash" when is_arm or out.z > -0.5:
-			# Sobem e viram para trás, como um braço que arma, e descem todos à frente.
-			wish = hanging.lerp(out * 0.9 + Vector3.UP * (1.1 - tip) + Vector3.FORWARD * tip, alarm)
+			# Sobem e viram para trás, como um braço que arma, e cruzam à frente, cada vez de um lado.
+			var back: Vector3 = out * 0.7 + Vector3.UP * (1.15 - tip) + Vector3.FORWARD * tip
+			var ahead: Vector3 = Vector3.BACK * 2.0 + out * 0.3 + Vector3.DOWN * 0.12
 
-			if since < 0.24:
-				wish = Vector3.BACK * 1.2 + out * 0.35 + Vector3.DOWN * 0.12
+			back.x -= 0.5 * _hit_side
+			ahead += Vector3(0.75 * _arc, 0.18 * _hit_height, 0.0)
+			wish = hanging + (back - hanging) * _coil + (ahead - hanging) * _strike
 		&"whorl" when not is_arm:
-			wish = out * 1.3 + Vector3.DOWN * 0.18
+			# Encolhem entre as voltas e se abrem em cada uma, ora mais alto, ora mais baixo.
+			wish = out * (1.4 - 0.8 * _coil) + Vector3.DOWN * (0.18 + 0.5 * _coil)
+			wish.y += 0.32 * _hit_height * _strike
 		&"shock":
 			wish = hanging.lerp(Vector3.DOWN * 0.8 - out * 1.1 * tip, alarm)
 
@@ -285,7 +355,8 @@ func _wish_in_blow(
 			elif _artist().seconds_to_strike() < 0.4:
 				wish = Vector3.UP * 0.8 + out
 		&"ram":
-			wish = Vector3.DOWN
+			# Vão juntos atrás do sino e se abrem quando ele bate.
+			wish = Vector3.DOWN + out * 1.2 * _through
 		&"spit":
 			# Abertos em roda da boca enquanto ela mira; no tiro, chicoteiam com ele.
 			wish = hanging.lerp(out * 1.1 + Vector3.UP * 0.35 * tip, alarm)
@@ -296,6 +367,20 @@ func _wish_in_blow(
 	return wish
 
 
-## No golpe as correntes correm; em guarda, boiam.
+## No golpe as correntes correm, e mais ainda no estalo; em guarda, boiam.
 func _haste() -> float:
-	return 2.6 if _move_name() != &"" else 0.8
+	match _move_name():
+		&"":
+			return 0.8
+		&"lash", &"whorl":
+			return lerpf(2.6, 5.0, _strike)
+
+	return 2.6
+
+
+func _update_ribbons() -> void:
+	var move: StringName = _move_name()
+	var cuts: bool = _move_cutting and _dead <= 0.0 and (move == &"lash" or move == &"whorl")
+
+	for slot in RIBBONS.size():
+		_drive_ribbon(slot, cuts, _trail_bases[slot], _trail_tips[slot], TRAIL)
