@@ -29,3 +29,5 @@ Rodaram **68/68 testes GUT** focados no Godot **4.7.2**, além de **5/5** testes
 [Segunda rodada: estudos de bosque, catedral, rochedos e paisagem](segunda-rodada.md).
 
 [Terceira e quarta rodadas: relva, calçamento, cidade e caminhos](terceira-quarta-rodadas.md) — prévia CPU intermediária, ainda sem validação visual/performance no jogo completo.
+
+[Quinta rodada: solo pintado e silhueta dos Arcos Longos](quinta-rodada.md) — revisão CPU restrita, provas de mundo e regressão da arcaria; GPU permanece pendente.

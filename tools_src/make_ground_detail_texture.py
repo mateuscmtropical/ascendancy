@@ -68,6 +68,93 @@ def paint_turf() -> numpy.ndarray:
     return wrapped_blur(numpy.asarray(canvas, dtype=float) / 255.0, 0.8)
 
 
+def paint_brushed_turf(legacy: numpy.ndarray) -> numpy.ndarray:
+    """Grouped curved leaf strokes, retaining the old channel's tonal range and coarse variation.
+
+    The original turf is generated first to keep the exact random stream for
+    packed earth, pebbles and flagstones. This independent stream cannot change
+    those three channels. Match the old quantized histogram so mips converge
+    to the same turf_mean, without increasing texture size or sample count.
+    """
+    brush_random = numpy.random.default_rng(20261227)
+    flow = normalized(wrapped_blur(brush_random.standard_normal((SIZE, SIZE)), 62.0))
+    depth = normalized(wrapped_blur(brush_random.standard_normal((SIZE, SIZE)), 28.0))
+    coverage = normalized(wrapped_blur(brush_random.standard_normal((SIZE, SIZE)), 34.0))
+    grain = normalized(wrapped_blur(brush_random.standard_normal((SIZE, SIZE)), 6.5))
+    cover = numpy.clip((coverage - 0.26) / 0.48, 0.0, 1.0)
+    cover = cover * cover * (3.0 - 2.0 * cover)
+    # Retain low-frequency colour variation from the old map; the new strokes
+    # replace the angular, independent blades at the frequencies seen close up.
+    broad = wrapped_blur(legacy, 18.0)
+    # Sparse places are a softly mottled bed of matted/flattened blades
+    # instead of more angular grass fragments filling every pixel.
+    bed = 0.46 + (broad - legacy.mean()) * 0.5 + (0.5 - cover) * 0.095 + (grain - 0.5) * 0.058
+    canvas = Image.fromarray(numpy.uint8(numpy.clip(bed * 255.0, 0.0, 255.0)), "L")
+    draw = ImageDraw.Draw(canvas)
+
+    # Tufts share an anchor and bend direction. Leaves vary in width, length
+    # and fan angle, with broad darker roots and tapering lit tip planes.
+    for layer, count in enumerate((850, 1320, 1190)):
+        for _ in range(count):
+            x, y = brush_random.uniform(0.0, SIZE, 2)
+            clump_share = cover[int(y), int(x)]
+            # More clumped living leaves and flattened intervals: no tiled
+            # stamps or actual terrain/grass placement change.
+            chance = (0.30 + 0.70 * clump_share) if layer == 0 else (0.12 + 0.88 * clump_share)
+            if brush_random.random() > chance:
+                continue
+            local_angle = (flow[int(y), int(x)] - 0.5) * 2.35 + brush_random.normal(0.0, 0.45)
+            local_depth = (depth[int(y), int(x)] - 0.5) * 46.0 - (1.0 - clump_share) * 12.0
+            fan = brush_random.uniform(0.35, 0.82)
+            tuft_scale = brush_random.uniform(0.72, 1.28) * (0.72 + 0.28 * clump_share)
+            leaves = int(brush_random.integers(3, 6))
+            for leaf in range(leaves):
+                fraction = 2.0 * leaf / (leaves - 1) - 1.0
+                angle = local_angle + fraction * fan + brush_random.normal(0.0, 0.12)
+                length = brush_random.uniform(30.0, 74.0) * tuft_scale * (1.0 - abs(fraction) * 0.18)
+                width = brush_random.uniform(2.8, 8.9) * tuft_scale
+                bend = brush_random.uniform(0.24, 0.48) * (0.4 + fraction)
+                direction = numpy.array([numpy.sin(angle), -numpy.cos(angle)])
+                sideways = numpy.array([numpy.cos(angle), numpy.sin(angle)])
+                origin = (
+                    numpy.array([x, y]) + sideways * brush_random.uniform(-7.0, 7.0)
+                    + direction * brush_random.uniform(-3.0, 3.0)
+                )
+                dark = float(numpy.clip(
+                    68.0 + layer * 33.0 + local_depth + brush_random.normal(0.0, 8.0),
+                    25.0, 182.0,
+                ))
+                light = int(numpy.clip(dark + brush_random.uniform(23.0, 38.0), 35.0, 232.0))
+                # The silhouette is curved and broad in the middle, not a
+                # stack of triangular flecks; an inset top plane echoes the
+                # lit faces of the actual R3 grass mesh.
+                t = numpy.array([0.0, 0.18, 0.44, 0.72, 1.0])
+                center = direction * length * t[:, None] + sideways * (length * bend * t * t)[:, None]
+                profile = numpy.array([0.24, 0.73, 1.0, 0.62, 0.0]) * width
+                sides = sideways[None, :] * profile[:, None]
+                silhouette = numpy.concatenate((center - sides, (center + sides)[-2::-1]))
+                tint_center = center[1:] - sides[1:] * 0.14
+                tint_side = sides[1:] * 0.68
+                tint = numpy.concatenate((tint_center - tint_side, (tint_center + tint_side)[-2::-1]))
+                for px, py in wrapped_offsets(float(origin[0]), float(origin[1]), length * 1.6 + width):
+                    offset = numpy.array([px, py])
+                    draw.polygon([tuple(point) for point in silhouette + offset], fill=int(dark))
+                    draw.polygon([tuple(point) for point in tint + offset], fill=light)
+
+    painted = wrapped_blur(numpy.asarray(canvas, dtype=float) / 255.0, 1.15)
+    detail = painted - wrapped_blur(painted, 34.0)
+    result = (broad - legacy.mean()) * 0.73 + detail * 1.05
+    # Histogram transfer in the final 8-bit domain (including rounding).
+    # Stable ordering avoids any RNG dependence, while preserving every old
+    # R-channel value's population and its precise mean in the source.
+    # The lossless importer retains the same dimensions and mip chain.
+    old_quantized = numpy.rint(numpy.clip(legacy, 0.0, 1.0) * 255.0).astype(numpy.uint8)
+    order = numpy.argsort(result.ravel(), kind="stable")
+    quantized = numpy.empty(SIZE * SIZE, dtype=numpy.uint8)
+    quantized[order] = numpy.sort(old_quantized.ravel())
+    return quantized.reshape((SIZE, SIZE)).astype(float) / 255.0
+
+
 def paint_earth() -> numpy.ndarray:
     broad = blotches(60.0)
     middle = blotches(14.0)
@@ -137,7 +224,8 @@ def paint_flagstones() -> numpy.ndarray:
 
 
 def main() -> None:
-    channels = [paint_turf(), paint_earth(), paint_pebbles(), paint_flagstones()]
+    legacy_turf = paint_turf()
+    channels = [paint_brushed_turf(legacy_turf), paint_earth(), paint_pebbles(), paint_flagstones()]
     pixels = (numpy.clip(numpy.stack(channels, axis=2), 0.0, 1.0) * 255.0).round().astype(numpy.uint8)
 
     Image.fromarray(pixels, "RGBA").save(OUTPUT, optimize=True)
