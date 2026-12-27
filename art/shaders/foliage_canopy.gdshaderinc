@@ -20,6 +20,7 @@
 #include "res://art/shaders/gloom.gdshaderinc"
 #include "res://art/shaders/autumn_grove.gdshaderinc"
 #include "res://art/shaders/cloud_shadow.gdshaderinc"
+#include "res://art/shaders/leaf_light.gdshaderinc"
 #ifdef SOOTY
 #include "res://art/shaders/soot.gdshaderinc"
 
@@ -45,11 +46,10 @@ uniform vec3 blossom_top_tint = vec3(1.18, 1.12, 1.04);
 uniform float green_lift : hint_range(0.0, 1.0) = 0.35;
 // Mistura da normal da folha com o domo da copa (suaviza os cartões em volume pictórico).
 uniform float dome_normal_share : hint_range(0.0, 1.0) = 0.72;
-// Iluminação wrap e translucidez nas bordas contra o sol.
-uniform vec3 warm_sun_tint = vec3(1.16, 1.12, 0.76);
-uniform vec3 backlight_tint = vec3(1.32, 1.38, 0.56);
 // 1 nas espécies que ficam amarelas nos bosques de outono.
 uniform float autumn_share : hint_range(0.0, 1.0) = 0.0;
+// Quanto da sombra de nuvem a copa leva: 0 na vila, onde o calçamento não a recebe.
+uniform float cloud_share : hint_range(0.0, 1.0) = 1.0;
 // Semente fixa (ex.: plantas na Old Barrow): usa a posição local/customizada em vez do mundo
 // para a cor e a fase do vento não piscarem enquanto o bicho anda.
 uniform bool use_fixed_seed = false;
@@ -126,7 +126,7 @@ void vertex() {
 	canopy_height_share = height_share;
 	crown_edge_share = clamp(length(from_center) / max(span * 0.55, 0.5), 0.0, 1.0);
 	tree_variation = tree_hash;
-	under_cloud = cloud_shade(root_world.xz);
+	under_cloud = mix(vec3(1.0), cloud_shade(root_world.xz), cloud_share);
 	autumn = autumn_share > 0.0 ? autumn_of(seed_xz, length(MODEL_MATRIX[1]) / length(MODEL_MATRIX[0])) : vec4(0.0);
 
 #ifdef DISTANCE_FADE
@@ -195,21 +195,8 @@ void fragment() {
 
 
 void light() {
-	// Luz macia que dá a volta na massa de folhas, e o sol que atravessa a copa contra a luz: o lado de
-	// lá acende em verde-amarelo em vez de cair no escuro.
-	// O piso é só do sol. Numa lâmpada ATTENUATION é também o alcance: com piso, a que está longe
-	// demais acendia a copa, e só nos quadrados de 32 pontos da tela em que o motor a lista.
-	float shade_light = LIGHT_IS_DIRECTIONAL ? mix(0.22, 1.0, ATTENUATION) : ATTENUATION;
-	float shade_through = LIGHT_IS_DIRECTIONAL ? mix(0.35, 1.0, ATTENUATION) : ATTENUATION;
-	float ndotl = dot(NORMAL, LIGHT);
-	float wrap = clamp((ndotl + 0.36) / 1.36, 0.0, 1.0);
-	float lit = wrap * wrap * (3.0 - 2.0 * wrap) * shade_light;
-	float back_sun = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 2.0);
-	float edge_rim = pow(max(1.0 - abs(dot(NORMAL, VIEW)), 0.0), 1.7);
-	float through = back_sun * (0.35 + 0.65 * edge_rim) + edge_rim * clamp(ndotl * 0.5 + 0.5, 0.0, 1.0) * 0.4;
-	vec3 sun_warmth = mix(vec3(1.0), warm_sun_tint, lit);
-	vec3 direct = ALBEDO * sun_warmth * lit * 1.12;
-	vec3 translucent = ALBEDO * backlight_tint * through * shade_through * translucency_strength;
+	float from_sun = LIGHT_IS_DIRECTIONAL ? 1.0 : 0.0;
 
-	DIFFUSE_LIGHT += (direct + translucent) * LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += leaf_light(
+			ALBEDO, NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, translucency_strength, from_sun);
 }

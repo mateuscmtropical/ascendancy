@@ -7,7 +7,7 @@ extends RefCounted
 
 const STONE_SHADER: Shader = preload("res://art/shaders/ruin_stone.gdshader")
 const TEXTURES: String = "res://art/town/textures/"
-const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/tree_leaf_card.tres")
+const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/leaf_card_plain.tres")
 ## A folha das árvores é clara e ganha cor no vértice; a hera ganha aqui.
 const IVY: Color = Color(0.3, 0.46, 0.16)
 

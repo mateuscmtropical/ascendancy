@@ -14,8 +14,8 @@ extends Node
 ## azul do céu.
 ## Debaixo da terra (SunlessZone com a câmera dentro) a luz direcional apaga: nem sol nem lua
 ## chegam lá.
-## A radiância custa caro: o tempo que move nuvens e estrelas vai no global `sky_time` (não suja o
-## material) e sol, lua e quantidades só são reescritos no material quando a mudança aparece.
+## A radiância custa caro: o tempo de nuvens e estrelas vai no global `sky_time`, fora do material,
+## e sol, lua e quantidades só são reescritos quando a mudança aparece. A cara do dia: WorldLook.
 ##
 ## Argumentos (depois de --): --time-of-day=0.8 congela o relógio nessa hora (prints);
 ## --sky-event=shower|solar|lunar força um evento para conferir o visual.
@@ -42,7 +42,6 @@ const FORCED_ECLIPSE: Dictionary[ForcedEvent, Vector2] = {
 }
 const METEOR_SLOTS: int = 8
 const FROZEN_SHOWER_SECONDS: float = 0.5
-const SUN_ENERGY: float = 1.35
 ## Noite legível como a de Elden Ring e Zelda (céu azul-escuro, bichos recortados contra o chão):
 ## em 0,16, com a lua baixa no começo e no fim da noite, não se via bicho nenhum (o dono: "de noite
 ## está muito escuro, não consigo identificar nada dos monstros"). O luar nunca cai abaixo de
@@ -52,12 +51,10 @@ const MOON_FLOOR: float = 0.5
 const MOON_MIN_HEIGHT: float = 0.45
 const MOON_LIGHT_COLOR: Color = Color(0.62, 0.72, 0.95)
 const BLOOD_MOON_COLOR: Color = Color(0.85, 0.4, 0.3)
-const DAY_EXPOSURE: float = 0.95
 const NIGHT_EXPOSURE: float = 1.6
 const NIGHT_AMBIENT_ENERGY: float = 0.7
-## Quanto da luz ambiente vem do céu (o resto é NIGHT_AMBIENT/DAY_AMBIENT): de dia 0,75 como nas
-## cenas; de noite o céu é preto e 0,75 apagava as sombras das árvores, então a cor do luar manda.
-const DAY_SKY_CONTRIBUTION: float = 0.75
+## Quanto da luz ambiente vem do céu (o resto é NIGHT_AMBIENT): de noite o céu é preto e 0,75
+## apagava as sombras das árvores, então a cor do luar manda.
 const NIGHT_SKY_CONTRIBUTION: float = 0.3
 ## Ambiente de dentro dos salões do casarão à noite: branco quente das velas, parelho nos cantos.
 const INTERIOR_NIGHT_AMBIENT: Color = Color(1.0, 0.98, 0.95)
@@ -84,6 +81,7 @@ const SKY_REFRESH_AMOUNT: float = 0.004
 
 @export var sun: DirectionalLight3D
 @export var world_environment: WorldEnvironment
+@export var look: WorldLook = preload("res://features/sky/world_look.tres")
 ## Ciclo inteiro em minutos de jogo: metade dia claro, metade noite (pedido: 10 a 15 min cada).
 @export var cycle_minutes: float = 24.0
 ## Hora em que o jogo começa (0 nascer, 0,25 meio-dia, 0,5 pôr do sol, 0,75 meia-noite).
@@ -131,6 +129,7 @@ func _ready() -> void:
 
 	if world_environment:
 		_clear_fog_density = world_environment.environment.fog_density
+		look.dress(world_environment.environment)
 
 	if world_environment and world_environment.environment.sky:
 		_sky_material = world_environment.environment.sky.sky_material as ShaderMaterial
@@ -219,7 +218,6 @@ func apply_sky() -> void:
 
 	if _sky_material == null:
 		return
-
 	if is_sky_change_visible(_sent_sun_direction, sun_direction, _sent_sky_amounts, sky_amounts):
 		_send_sky_state(sun_direction, moon_direction, sky_amounts)
 
@@ -298,7 +296,6 @@ func _light_with_sun_or_moon(
 	var moon_strength: float = lerpf(MOON_FLOOR, 1.0, moon_height) * (1.0 - 0.5 * eclipse.y)
 	var sun_tint: Color = SkyPalette.sun_tint(sun_direction.y)
 	var moon_tint: Color = MOON_LIGHT_COLOR.lerp(BLOOD_MOON_COLOR, eclipse.y)
-
 	var storm_cover: float = 1.0 - STORM_SUN_LOSS * storm_amount
 
 	sun_direction_now = sun_direction
@@ -308,7 +305,7 @@ func _light_with_sun_or_moon(
 		return
 
 	sun.light_color = sun_tint if is_sun_up else moon_tint
-	sun.light_energy = SUN_ENERGY * sun_strength if is_sun_up else MOON_ENERGY * moon_strength
+	sun.light_energy = look.sun_energy * sun_strength if is_sun_up else MOON_ENERGY * moon_strength
 	sun.light_energy *= storm_cover * SkyPalette.contrast(sun_direction.y).x
 	sun.visible = sun.light_energy > 0.001 and not _is_camera_sunless()
 
@@ -351,18 +348,18 @@ func _tint_environment(
 
 	environment.ambient_light_color = ambient.lerp(STORM_AMBIENT * storm_light, storm_amount)
 	environment.ambient_light_energy = (
-		lerpf(NIGHT_AMBIENT_ENERGY, 1.0, day_amount) * darkening * ambient_share
+		lerpf(NIGHT_AMBIENT_ENERGY, look.day_ambient_energy, day_amount) * darkening * ambient_share
 		+ STORM_FLASH_AMBIENT * storm_flash
 	)
 	environment.fog_light_color = (fog * darkening).lerp(STORM_FOG * storm_light, storm_amount)
 	environment.fog_density = (
 		_clear_fog_density
-		* lerpf(SkyPalette.air_share(sun_height, day_amount), STORM_FOG_DENSITY, storm_amount)
+		* lerpf(look.air_share(sun_height, day_amount), STORM_FOG_DENSITY, storm_amount)
 	)
-	SkyPalette.grade(environment, day_amount)
-	environment.tonemap_exposure = lerpf(NIGHT_EXPOSURE, DAY_EXPOSURE, day_amount)
+	look.grade(environment, sun_height, day_amount)
+	environment.tonemap_exposure = lerpf(NIGHT_EXPOSURE, look.day_exposure, day_amount)
 	environment.ambient_light_sky_contribution = SkyPalette.sky_share(
-		sun_height, lerpf(NIGHT_SKY_CONTRIBUTION, DAY_SKY_CONTRIBUTION, day_amount)
+		sun_height, lerpf(NIGHT_SKY_CONTRIBUTION, look.day_sky_contribution, day_amount)
 	)
 
 

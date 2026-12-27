@@ -34,9 +34,9 @@ const vec4 CLOUDS[CLOUD_COUNT] = {
 
 uniform sampler2D clouds_side : hint_default_transparent, repeat_disable, filter_linear_mipmap;
 uniform sampler2D clouds_deep : hint_default_transparent, repeat_disable, filter_linear_mipmap;
-uniform vec3 zenith_day_color : source_color = vec3(0.07, 0.29, 0.65);
-uniform vec3 middle_day_color : source_color = vec3(0.2, 0.49, 0.81);
-uniform vec3 horizon_day_color : source_color = vec3(0.62, 0.85, 0.97);
+uniform vec3 zenith_day_color : source_color = vec3(0.06, 0.31, 0.72);
+uniform vec3 middle_day_color : source_color = vec3(0.17, 0.54, 0.89);
+uniform vec3 horizon_day_color : source_color = vec3(0.62, 0.88, 1.0);
 uniform vec3 zenith_golden_color : source_color = vec3(0.45, 0.33, 0.39);
 uniform vec3 middle_golden_color : source_color = vec3(0.67, 0.42, 0.48);
 uniform vec3 horizon_golden_color : source_color = vec3(1.0, 0.76, 0.52);
@@ -47,7 +47,7 @@ uniform vec3 sun_color : source_color = vec3(1.0, 0.91, 0.75);
 uniform vec3 sun_horizon_glow_color : source_color = vec3(1.0, 0.94, 0.85);
 uniform vec3 ground_color : source_color = vec3(0.35, 0.42, 0.33);
 uniform vec3 cloud_lit_color : source_color = vec3(1.0, 0.985, 0.95);
-uniform vec3 cloud_shade_color : source_color = vec3(0.6, 0.73, 0.94);
+uniform vec3 cloud_shade_color : source_color = vec3(0.45, 0.6, 0.94);
 uniform vec3 cloud_golden_lit_color : source_color = vec3(1.0, 0.84, 0.36);
 // Entre a crista e a barriga a nuvem passa pelo pêssego.
 uniform vec3 cloud_golden_middle_color : source_color = vec3(0.96, 0.66, 0.48);
@@ -423,7 +423,7 @@ vec4 painted_cloud(vec3 direction, vec4 place, vec2 texel_step, vec3 lit_color, 
 	// Contra o sol a borda fina acende.
 	float rim = (1.0 - deep.a * deep.a) * 0.6 + deep.g * 0.7;
 
-	light = smoothstep(0.02, 0.86, light) + pow(toward_sun, 6.0) * rim * 0.7;
+	light = smoothstep(0.16, 0.92, light) + pow(toward_sun, 6.0) * rim * 0.7;
 
 	vec3 color = mix(shade_color * (0.72 + 0.36 * deep.b), lit_color, clamp(light, 0.0, 1.0));
 

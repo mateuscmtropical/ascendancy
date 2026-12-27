@@ -9,4 +9,7 @@ alpha_scissor_threshold = 0.4
 cull_mode = 2
 vertex_color_use_as_albedo = true
 roughness = 0.9
+diffuse_mode = 2
+backlight_enabled = true
+backlight = Color(0.3, 0.42, 0.12, 1)
 albedo_texture = ExtResource("1_texture")

@@ -18,9 +18,10 @@ func test_the_low_sun_is_warmer_than_the_noon_sun() -> void:
 func test_the_picture_loses_color_and_contrast_at_night() -> void:
 	var day: Environment = Environment.new()
 	var night: Environment = Environment.new()
+	var look: WorldLook = WorldLook.new()
 
-	SkyPalette.grade(day, 1.0)
-	SkyPalette.grade(night, 0.0)
+	look.grade(day, 0.9, 1.0)
+	look.grade(night, -0.3, 0.0)
 	assert_lt(night.adjustment_saturation, day.adjustment_saturation)
 	assert_lt(night.adjustment_contrast, day.adjustment_contrast)
 
