@@ -44,7 +44,7 @@ func test_the_weapons_barely_move_when_the_grip_changes() -> void:
 	var hands: WeaponHands = await _watched_hands()
 
 	hands.set_armed(true)
-	await wait_frames(2)
+	await wait_physics_frames(2)
 	_jumps.clear()
 	Input.action_press(WeaponHands.GRIP_KEY_ACTION)
 	hands.take_input(_press(&"attack_punch"), true)

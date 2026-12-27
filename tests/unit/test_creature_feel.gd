@@ -247,3 +247,7 @@ func _blow_at(creature: Creature, energy: float) -> Impact:
 	var center: Vector3 = creature.global_position + Vector3.UP * lift
 
 	return Impact.new(center, Vector3.FORWARD, 1.0, energy)
+
+
+func after_all() -> void:
+	CombatStep.clear_effects(self)
