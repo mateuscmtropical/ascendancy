@@ -2,67 +2,66 @@ class_name DelvemawModel
 extends ArtModel
 ## O corpo da Delvemaw, o verme do pomar (tools_src/build_delvemaw.py): uma corrente de dez ossos
 ## em pé num buraco, com a boca de quatro pétalas. Andando, ela está debaixo da terra e só se vê o
-## monte; parada ou no golpe, sai. Cada golpe é uma curva do corpo (a inclinação de cada elo, de
-## em pé a deitado para a frente) que a BoneChain persegue. A garganta acende no aviso. Montado no
-## _init para o corpo do bicho já achar as malhas (o clarão de quem apanha).
+## monte; parada ou no golpe, sai. Mantém muzzle() e a pose de tiro (spew) intactos, e encena todos
+## os golpes corpo a corpo (erupt, snap, scythe, flail, gyre, delve) com antecipação, bote no
+## segundo exato do acerto, alternância de lado/altura, emenda contínua e rastro na mandíbula.
 
 const MODEL: PackedScene = preload("res://art/creatures/delvemaw/delvemaw.glb")
 const GLOW: String = "M_DelveGlow"
 const LINKS: int = 10
 const PETALS: int = 4
-## A barra e o cristal ficam em cima disto.
 const TOP: float = 2.15
 ## Onde fica o rabo, do chão: enterrada, em guarda, no bote, despencada e no alto.
 const BURIED: float = -3.9
 const ROOT_GUARD: float = -0.95
 const ROOT_LUNGE: float = -0.75
 const ROOT_SLAM: float = -0.5
-const ROOT_TALL: float = -0.45
-## Metros por segundo que ela sobe e desce no buraco.
+const ROOT_TALL: float = -0.4
 const RISES: float = 17.0
 const SINKS: float = 13.0
-## Mais fundo que isto, só o monte aparece.
 const HIDDEN: float = -2.6
 ## A curva do corpo: a inclinação de cada elo (rad), de 0 (em pé) a PI/2 (deitado à frente).
 const GUARD: Array[float] = [0.0, 0.0, -0.1, -0.35, -0.5, -0.3, 0.15, 0.7, 1.2, 1.55]
 const COCK: Array[float] = [0.0, -0.1, -0.35, -0.65, -0.9, -0.95, -0.5, 0.2, 0.9, 1.35]
 const LUNGE: Array[float] = [0.0, 0.1, 0.4, 0.95, 1.3, 1.45, 1.5, 1.55, 1.57, 1.6]
 const REAR: Array[float] = [0.0, 0.0, -0.05, -0.12, -0.25, -0.35, -0.4, -0.35, -0.2, 0.1]
-const SLAM: Array[float] = [0.05, 0.5, 1.1, 1.45, 1.58, 1.62, 1.62, 1.6, 1.62, 1.75]
-const SWEEP: Array[float] = [0.25, 0.8, 1.2, 1.4, 1.5, 1.52, 1.54, 1.55, 1.55, 1.55]
+const SLAM: Array[float] = [0.05, 0.5, 1.08, 1.4, 1.52, 1.55, 1.55, 1.54, 1.55, 1.58]
+const SWEEP: Array[float] = [0.22, 0.75, 1.18, 1.38, 1.48, 1.52, 1.54, 1.55, 1.55, 1.55]
 const TALL: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const LIMP: Array[float] = [0.4, 1.0, 1.4, 1.55, 1.6, 1.6, 1.58, 1.57, 1.57, 1.57]
 const SWIFT: float = 11.0
-const SWIFT_IN_BLOW: float = 26.0
+const SWIFT_IN_BLOW: float = 16.0
+const SWIFT_SPEW: float = 26.0
+const SWIFT_SEAM: float = 4.5
 const LAG: float = 0.1
-## Quanto tempo depois do acerto o corpo ainda está esticado nele.
-const LUNGE_SECONDS: float = 0.17
+const LAG_MELEE: float = 0.16
 const STUCK_SECONDS: float = 1.0
-## Na cuspida: o bote curto, de que lado ela arma cada uma, e o bolo que sobe pela goela.
+## Na cuspida (spew): preservado intacto do commit bd554e6c.
 const SPEW_SECONDS: float = 0.15
 const SPEW_TURN: float = 0.75
 const GULP: float = 0.42
 const GULP_LINKS: float = 1.3
 const ERUPT_SECONDS: float = 0.45
-## A varrida: de um lado ao outro, neste tempo em volta do acerto.
-const SWEEP_TURN: float = 2.1
-const SWEEP_SECONDS: float = 0.3
-const OPEN: Vector2 = Vector2(0.14, 1.05)
+const OPEN: Vector2 = Vector2(0.14, 1.12)
 const SHINE: Vector2 = Vector2(1.2, 6.5)
 const SHINES_BEFORE: float = 0.45
 const LIGHT_COLOR: Color = Color(1.0, 0.55, 0.2)
 const LIGHT_RANGE: float = 4.0
 const ERUPT_RADIUS: float = 1.75
-## Quanto antes do estouro o anel aparece: ela já parou de correr.
 const WARNS_BEFORE: float = 0.48
 const MOVES_FROM: float = 0.5
+const JAW_TRAIL: Color = Color(1.0, 0.58, 0.22, 0.52)
 
 var _body: Node3D = Node3D.new()
 var _bones: Skeleton3D
 var _chain: BoneChain
 var _mound: MeshInstance3D
 var _rim: MeshInstance3D
-var _hinges: PackedVector3Array = []
+var _hinges: PackedVector3Array = PackedVector3Array()
+var _wishes: PackedVector3Array = PackedVector3Array()
+var _petal_bones: PackedInt32Array = PackedInt32Array()
+var _jaw_base: Node3D = Node3D.new()
+var _jaw_tip: Node3D = Node3D.new()
 var _seconds: float = 0.0
 var _root: float = BURIED
 var _open: float = 0.0
@@ -83,11 +82,13 @@ func _init() -> void:
 	TowerRoc.paint(source)
 	_bones = source.find_children("*", "Skeleton3D", true, false)[0]
 	_chain = BoneChain.new(_bones, "seg", LINKS, "core", Vector3.UP)
+	_wishes.resize(LINKS)
+	_petal_bones.resize(PETALS)
 
 	for index in PETALS:
+		_petal_bones[index] = _bones.find_bone("petal%d" % index)
 		_hinges.append(_hinge(index))
 
-	# O monte e a borda do buraco ficam no chão; o corpo é que sobe e desce.
 	_mound = source.find_child("mound", true, false)
 	_rim = source.find_child("rim", true, false)
 
@@ -95,6 +96,8 @@ func _init() -> void:
 		piece.owner = null
 		piece.reparent(self, false)
 
+	add_child(_jaw_base)
+	add_child(_jaw_tip)
 	_carry_light(self, Vector3(0.0, 1.6, 0.8), LIGHT_COLOR, LIGHT_RANGE)
 	_shine = _own_look(GLOW)
 
@@ -120,7 +123,7 @@ func top() -> float:
 	return TOP
 
 
-## De onde sai a terra: a boca.
+## De onde sai a terra: a boca (preservado para ShotCharge/ArtStrike).
 func muzzle() -> Vector3:
 	var head: int = _chain.bones[LINKS - 1]
 
@@ -133,13 +136,16 @@ func muzzle() -> Vector3:
 ## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
 	var alarm: float = _alarm(SHINES_BEFORE)
-	var goal: float = _wanted_root()
 	var was_buried: bool = is_buried()
 
-	_speed = lerpf(
-		_speed,
-		global_position.distance_to(_last_spot) / maxf(delta, 0.001),
-		minf(delta * 12.0, 1.0)
+	_speed = (
+		lerpf(
+			_speed,
+			global_position.distance_to(_last_spot) / maxf(delta, 0.001),
+			minf(delta * 12.0, 1.0)
+		)
+		if delta > 0.0
+		else 0.0
 	)
 	_last_spot = global_position
 	_seconds += delta
@@ -147,8 +153,12 @@ func pose(delta: float) -> void:
 	if _creature != null and _creature.vitals.is_dead():
 		_dead = move_toward(_dead, 1.0, delta * 2.4)
 
+	_track_move(delta)
+
+	var goal: float = _wanted_root()
+
 	_root = move_toward(_root, goal, delta * (RISES if goal > _root else SINKS))
-	_body.position.y = _root
+	_apply_body(_body, Vector3(0.0, _root, 0.0), Basis.IDENTITY, delta)
 
 	if was_buried != is_buried() and is_inside_tree() and delta > 0.0:
 		FallDust.burst(_world(), global_position, 0.9)
@@ -157,11 +167,11 @@ func pose(delta: float) -> void:
 	_show_earth(delta)
 	_bend(delta, alarm)
 	_gape(delta, alarm)
+	_update_ribbon()
 	_shine.emission_energy_multiplier = lerpf(SHINE.x, SHINE.y, alarm) * (1.0 - 0.85 * _dead)
 	_light.light_energy = 0.0 if is_buried() else lerpf(0.4, 2.4, alarm) * (1.0 - _dead)
 
 
-## Onde o rabo quer estar: embaixo quando anda, foge ou espera; fora, no golpe e em guarda.
 func _wanted_root() -> float:
 	var move: StringName = _move_name()
 	var root: float = ROOT_GUARD
@@ -174,24 +184,33 @@ func _wanted_root() -> float:
 			if _creature.mood() != Creature.Mood.HUNT or _speed > MOVES_FROM:
 				root = BURIED
 		&"erupt":
-			root = BURIED if _artist().seconds_to_strike() < INF else ROOT_TALL
+			var left: float = _artist().seconds_to_strike()
+
+			if left == INF:
+				root = ROOT_TALL + 0.1 * _through
+			elif left < 0.22:
+				root = lerpf(BURIED, ROOT_TALL + 0.12, smoothstep(0.22, 0.0, left))
+			else:
+				root = BURIED
 		&"delve":
 			root = BURIED
 		&"snap":
-			root = ROOT_LUNGE
+			var heavy: float = 0.16 if _hit_index == 2 else 0.0
+
+			root = ROOT_LUNGE + (0.14 + heavy) * _coil - 0.1 * _strike
+		&"scythe":
+			root = ROOT_LUNGE - 0.12 * _strike + 0.1 * _hit_height * _coil
 		&"flail":
-			root = ROOT_SLAM
+			root = lerpf(ROOT_TALL, ROOT_SLAM, smoothstep(0.85, 1.0, _artist()._clock))
 		&"gyre":
-			root = ROOT_TALL
+			root = ROOT_TALL + 0.1 * _hit_height * _strike
 
 	return root
 
 
-## O anel onde ela vai estourar, quando a corrida por baixo acaba.
 func _warn_of_the_burst() -> void:
 	if _move_name() != &"erupt":
 		_is_warned = false
-
 		return
 
 	var left: float = _artist().seconds_to_strike()
@@ -203,12 +222,15 @@ func _warn_of_the_burst() -> void:
 	WarnRing.lay(_world(), global_position, ERUPT_RADIUS * _creature.size, left)
 
 
-## O monte incha enquanto ela cava; a borda do buraco fica enquanto está fora.
 func _show_earth(delta: float) -> void:
 	var under: float = 1.0 if is_buried() and _dead <= 0.0 else 0.0
-	var swell: float = clampf(0.45 + _speed * 0.25, 0.0, 1.15) * under
+	var erupt_pulse: float = (
+		0.25 * _coil if _move_name() == &"erupt" and _artist().is_striking() else 0.0
+	)
+	var swell: float = clampf(0.45 + _speed * 0.25 + erupt_pulse, 0.0, 1.25) * under
 	var grown: float = move_toward(_mound.scale.x, maxf(swell, 0.01), delta * 5.0)
-	var tremble: float = 1.0 + 0.09 * sin(_seconds * 31.0) * clampf(_speed, 0.0, 1.0)
+	var shake_s: float = clampf(_speed + erupt_pulse * 3.0, 0.0, 1.2)
+	var tremble: float = 1.0 + 0.1 * sin(_seconds * 34.0) * shake_s
 
 	_mound.scale = Vector3(grown, grown * tremble, grown)
 	_mound.visible = grown > 0.05
@@ -217,39 +239,123 @@ func _show_earth(delta: float) -> void:
 	_rim.visible = grown > 0.05
 
 
-## A curva de agora, elo a elo.
+## A curva de agora, elo a elo (sem alocar por quadro).
 func _bend(delta: float, alarm: float) -> void:
-	var curve: Array[float] = _curve()
-	var turn: float = _sweep_turn()
-	var is_gyring: bool = _move_name() == &"gyre"
-	var wishes: PackedVector3Array = []
+	var move: StringName = _move_name()
+	var is_gyre: bool = move == &"gyre" and _dead <= 0.0 and not is_buried()
+	var is_spew: bool = move == &"spew"
+	var turn: float = _lateral_turn(move)
+	var pitch_shift: float = (
+		_hit_height * 0.18 * (_coil + _strike * 0.5)
+		if move == &"snap" or move == &"scythe"
+		else 0.0
+	)
+	var stuck_wiggle: float = sin(_seconds * 26.0) * 0.28 if is_stuck() else 0.0
+	var hold_q: float = sin(_seconds * 56.0) * CADENCE.hold_tremble * 2.5 * _hold
 
 	for link in LINKS:
 		var tip: float = float(link) / (LINKS - 1)
-		var pitch: float = curve[link] + 0.06 * sin(_seconds * 2.1 - link * 0.6)
-		var side: float = turn * (0.35 + 0.65 * tip) + 0.1 * sin(_seconds * 1.3 - link * 0.5) * tip
+		var pitch: float = _link_pitch(move, link) + 0.05 * sin(_seconds * 2.1 - link * 0.6)
+		var side: float = (
+			turn * (0.3 + 0.7 * tip) + 0.09 * sin(_seconds * 1.3 - link * 0.5) * tip + hold_q * tip
+		)
 
-		if is_gyring:
-			# Uma broca: a volta anda pelo corpo.
-			pitch = 0.55 * smoothstep(0.0, 0.3, tip) * (1.0 + 0.6 * alarm)
-			side = link * 0.75 - _artist()._clock * 17.0
+		pitch += pitch_shift * tip
+		if is_gyre:
+			var flare: float = 0.52 + 0.36 * _strike + 0.15 * _coil + 0.1 * _hit_height
+
+			pitch = flare * smoothstep(0.0, 0.3, tip)
+			side = link * 0.72 - _artist()._clock * (18.0 + 4.0 * _strike) * _base_side
+		elif stuck_wiggle != 0.0:
+			side += stuck_wiggle * sin(tip * PI)
+		elif move == &"erupt" and not is_buried():
+			side += 0.35 * _hit_side * sin(tip * PI) * _through
 
 		if _creature != null and _creature._stun > 0.0:
 			side += sin(_seconds * 17.0 - link) * 0.35
 
-		wishes.append(Vector3(sin(side) * sin(pitch), cos(pitch), cos(side) * sin(pitch)))
+		_wishes[link] = Vector3(sin(side) * sin(pitch), cos(pitch), cos(side) * sin(pitch))
 
-	_chain.follow(
-		global_basis.orthonormalized(),
-		wishes,
-		delta,
-		SWIFT_IN_BLOW if _move_name() != &"" else SWIFT,
-		LAG
-	)
-	_swallow_back(alarm)
+	var swift: float = SWIFT
+	var lag: float = LAG
+
+	if is_spew:
+		swift = SWIFT_SPEW
+	elif move != &"":
+		var seam_w: float = (
+			_blend_left / _blend_total if _blend_left > 0.0 and _blend_total > 0.0 else 0.0
+		)
+
+		swift = lerpf(SWIFT_IN_BLOW, SWIFT_SEAM, seam_w)
+		lag = LAG_MELEE
+
+	_chain.follow(global_basis.orthonormalized(), _wishes, delta, swift, lag)
+	_swallow_back(alarm if is_spew else 0.0)
 
 
-## O bolo de terra incha elo por elo, da raiz à boca, e chega lá no acerto.
+func _link_pitch(move: StringName, link: int) -> float:
+	if _dead > 0.0:
+		return LIMP[link]
+
+	if is_buried():
+		return TALL[link]
+
+	match move:
+		&"spew":
+			return LUNGE[link] if _fires(SPEW_SECONDS) else COCK[link]
+		&"erupt":
+			var since: float = _since()
+			var blend_g: float = smoothstep(0.2, 0.6, since)
+
+			return lerpf(TALL[link], GUARD[link], blend_g) if since < INF else TALL[link]
+		&"snap":
+			var c_val: float = lerpf(GUARD[link], COCK[link], _coil)
+			var heavy: float = 1.08 if _hit_index == 2 else 1.0
+
+			return lerpf(c_val, LUNGE[link] * heavy, clampf(_strike + _through * 0.35, 0.0, 1.0))
+		&"scythe":
+			var active: float = clampf(_coil * 0.65 + _strike + _through * 0.5, 0.0, 1.0)
+
+			return lerpf(GUARD[link], SWEEP[link], active)
+		&"flail":
+			if is_stuck():
+				return SLAM[link]
+
+			var rear_p: float = lerpf(GUARD[link], REAR[link], _coil)
+
+			return lerpf(rear_p, SLAM[link], clampf(_strike, 0.0, 1.0))
+		&"delve":
+			return lerpf(GUARD[link], TALL[link], smoothstep(0.0, 0.3, _move_progress))
+
+	return GUARD[link]
+
+
+func _lateral_turn(move: StringName) -> float:
+	match move:
+		&"spew":
+			# Arma cada uma de um lado, e cospe reto (preservado do commit bd554e6c).
+			return (
+				SPEW_TURN * (1.0 if _artist()._done % 2 == 0 else -1.0)
+				if (
+					_artist().is_striking()
+					and _since() > SPEW_SECONDS
+					and _artist().seconds_to_strike() > 0.09
+				)
+				else 0.0
+			)
+		&"snap":
+			var wide: float = 0.25 if _hit_index == 2 else 0.72
+
+			return wide * _arc
+		&"scythe":
+			return 1.85 * _arc
+		&"flail":
+			return 0.22 * _hit_side * _coil
+
+	return 0.0
+
+
+## O bolo de terra incha elo por elo, da raiz à boca, e chega lá no acerto (spew).
 func _swallow_back(alarm: float) -> void:
 	var was_full: bool = _gulp >= 0.0
 	var above: float = 1.0
@@ -263,102 +369,69 @@ func _swallow_back(alarm: float) -> void:
 		var far: float = (link - _gulp) / GULP_LINKS
 		var wide: float = 1.0 + (GULP * exp(-far * far) if _gulp >= 0.0 else 0.0)
 
-		# O osso de cima já engordou este.
 		_bones.set_bone_pose_scale(_chain.bones[link], Vector3.ONE * wide / above)
 		above = wide
 
 
-func _curve() -> Array[float]:
-	var since: float = _since()
-	var curve: Array[float] = GUARD
-
-	if _dead > 0.0:
-		return LIMP
-
-	if is_buried():
-		return TALL
-
-	match _move_name():
-		&"erupt":
-			curve = TALL if since < ERUPT_SECONDS or since == INF else GUARD
-		&"snap":
-			curve = LUNGE if since < LUNGE_SECONDS else COCK
-		&"flail":
-			curve = SLAM if since < STUCK_SECONDS else (REAR if since == INF else GUARD)
-		&"scythe":
-			curve = SWEEP if absf(_from_strike()) < SWEEP_SECONDS else GUARD
-		&"spew":
-			curve = LUNGE if _fires(SPEW_SECONDS) else COCK
-		&"delve":
-			curve = TALL
-
-	return curve
-
-
-## A varrida: arma de um lado e passa para o outro em volta do acerto.
-func _sweep_turn() -> float:
-	if _move_name() == &"spew":
-		# Arma cada uma de um lado, e cospe reto.
-		return (
-			SPEW_TURN * (1.0 if _artist()._done % 2 == 0 else -1.0)
-			if (
-				_artist().is_striking()
-				and _since() > SPEW_SECONDS
-				and _artist().seconds_to_strike() > 0.09
-			)
-			else 0.0
-		)
-
-	if _move_name() != &"scythe" or _from_strike() > SWEEP_SECONDS * 2.0:
-		return 0.0
-
-	return lerpf(
-		-SWEEP_TURN,
-		SWEEP_TURN,
-		smoothstep(-SWEEP_SECONDS * 0.6, SWEEP_SECONDS * 0.6, _from_strike())
-	)
-
-
-## Segundos desde o acerto único do golpe (negativo antes dele).
-func _from_strike() -> float:
-	return _since() if _since() < INF else -_artist().seconds_to_strike()
-
-
-## As quatro pétalas: respiram em guarda, abrem no aviso, fecham de estalo no acerto.
 func _gape(delta: float, alarm: float) -> void:
 	var open: float = OPEN.x + 0.07 * sin(_seconds * 2.7)
-	var core: Skeleton3D = _bones
+	var move: StringName = _move_name()
 
-	match _move_name():
+	match move:
 		&"erupt":
-			open = OPEN.y if _since() < ERUPT_SECONDS or alarm > 0.0 else open
+			open = OPEN.y * 1.1 if _since() < ERUPT_SECONDS or alarm > 0.0 else open
 		&"spew":
 			open = OPEN.y * 1.2 if _fires(SPEW_SECONDS) else OPEN.y * 0.6 * alarm * alarm
-		&"":
-			pass
-		_:
-			open = lerpf(OPEN.x, OPEN.y, alarm)
+		&"snap":
+			var shut_b: bool = _strike > 0.65 or _through > 0.25
+
+			open = 0.04 if shut_b else lerpf(OPEN.x, OPEN.y * 1.15, _coil)
+		&"scythe", &"gyre":
+			open = lerpf(OPEN.x, OPEN.y, clampf(_coil + _strike, 0.0, 1.0))
+		&"flail":
+			open = 0.06 if is_stuck() else lerpf(OPEN.x, OPEN.y * 1.1, _coil)
+		&"delve":
+			open = 0.02
 
 	if _dead > 0.0:
 		open = OPEN.y * 0.6
 
-	_open = lerpf(_open, open, minf(delta * 22.0, 1.0))
+	_open = lerpf(_open, open, minf(delta * 26.0, 1.0)) if delta > 0.0 else open
 
 	for index in PETALS:
-		var bone: int = core.find_bone("petal%d" % index)
+		var bone: int = _petal_bones[index]
 
-		core.set_bone_pose_rotation(
+		_bones.set_bone_pose_rotation(
 			bone,
 			(
 				Quaternion(_hinges[index], _open)
-				* core.get_bone_rest(bone).basis.get_rotation_quaternion()
+				* _bones.get_bone_rest(bone).basis.get_rotation_quaternion()
 			)
 		)
 
 
-## O eixo em que a pétala abre para fora, visto do elo da cabeça.
+func _update_ribbon() -> void:
+	var move: StringName = _move_name()
+	var is_cut_move: bool = move == &"scythe" or move == &"gyre" or move == &"snap"
+	var ok: bool = (
+		is_cut_move and _move_cutting and not is_buried() and _dead <= 0.0
+		and (_creature == null or _creature._stun <= 0.0)
+	)
+
+	if ok and is_inside_tree():
+		var head_idx: int = _chain.bones[LINKS - 1]
+		var neck_idx: int = _chain.bones[LINKS - 2]
+		var head_w: Vector3 = _bones.global_transform * _bones.get_bone_global_pose(head_idx).origin
+		var neck_w: Vector3 = _bones.global_transform * _bones.get_bone_global_pose(neck_idx).origin
+
+		_jaw_base.global_position = neck_w
+		_jaw_tip.global_position = head_w + _chain.ways[LINKS - 1] * 0.55
+
+	_drive_ribbon(0, ok, _jaw_base, _jaw_tip, JAW_TRAIL, true)
+
+
 func _hinge(index: int) -> Vector3:
-	var bone: int = _bones.find_bone("petal%d" % index)
+	var bone: int = _petal_bones[index]
 	var root: Vector3 = _bones.get_bone_global_rest(bone).origin
 	var outward: Vector3 = Vector3(root.x, 0.0, root.z).normalized()
 	var head: Basis = _bones.get_bone_global_rest(_bones.get_bone_parent(bone)).basis
