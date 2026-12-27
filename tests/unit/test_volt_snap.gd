@@ -308,3 +308,18 @@ func test_a_buffered_sword_comes_out_after_a_tap() -> void:
 	await wait_physics_frames(7)
 	assert_true(cast.fighter.is_attacking())
 	assert_false(cast.is_casting())
+
+
+func test_electric_palette_and_cancel_remove_charge_field() -> void:
+	assert_gt(NUMBERS.color.b, NUMBERS.color.g)
+	assert_gt(NUMBERS.color.g, NUMBERS.color.r)
+	var coil: VoltArc = VoltArc.sample()
+	add_child(coil)
+	coil.set_process(false)
+	coil.coil(Vector3.ZERO, Vector3.FORWARD, 3, 1.2)
+	assert_gt(coil._light.light_color.g, coil._light.light_color.r)
+	var shade: ColorRect = coil._field._shade
+	assert_gt(shade.color.a, 0.0)
+	coil.queue_free()
+	await wait_physics_frames(2)
+	assert_false(is_instance_valid(shade))

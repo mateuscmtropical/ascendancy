@@ -41,6 +41,7 @@ var _last_sequence: int = -1
 
 func _prepare() -> void:
 	EffectPrewarm.keep(VoltArc.sample(), self)
+	EffectPrewarm.keep(VoltArc.FIELD.echo(1.0), self)
 	_arm = caster().get_node_or_null(^"CameraYaw/CameraPitch/ShoulderArm")
 	if _arm != null:
 		_rest = _arm.spring_length
@@ -179,7 +180,8 @@ func _strike(from: Vector3, way: Vector3) -> void:
 		return
 	_impact(end, way, energy)
 	if level == 3 or sequence == 2:
-		VoltArc.flash(self, end + Vector3.UP * 2.5, end, true, 1.45, 2)
+		var height: float = 14.0 if level == 3 else 2.5
+		VoltArc.flash(self, end + Vector3.UP * height, end, true, 2.55 if level == 3 else 1.45, 3)
 		_play(THUNDER, end, contact_db)
 	elif level == 2:
 		_play(FORK, end, contact_db)
