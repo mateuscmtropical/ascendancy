@@ -104,7 +104,7 @@ class Body:
             if ds[k]<=epsilon or k==0 or k==len(q)-1:return [q[0],q[-1]]
             return reduce(q[:k+1],epsilon)[:-1]+reduce(q[k:],epsilon)
         if not isinstance(r,list) and len(ps)>4:ps=reduce(ps,.0015 if r>.0038 else .0023)
-        sides=3 if not isinstance(r,list) and r<=.0036 else min(sides,4); rows=[]
+        sides=3 if not isinstance(r,list) and r<=.0042 else min(sides,4); rows=[]
         for k,p in enumerate(ps):
             t=unit(ps[min(k+1,len(ps)-1)]-ps[max(0,k-1)])
             ref=(0,0,1) if abs(t[2])<.9 else (1,0,0)
@@ -129,7 +129,7 @@ class Body:
         g.d['skins'][0]['inverseBindMatrices']=g.extend(self.bind.astype('<f4'),'MAT4',5126)
         prs=[]
         # Authored low-gloss, iron/bronze have different metalness; cloth uses physically matte response.
-        props=[((.26,.31,.34),.79,.55),((.49,.33,.15),.72,.49),((.12,.12,.13),.20,.82),None,None,((.85,.87,.88),0.,.92)]
+        props=[((.232,.275,.30),.78,.52),((.49,.33,.15),.72,.49),((.12,.12,.13),.20,.82),None,None,((.85,.87,.88),0.,.92)]
         for m,part in enumerate(self.parts):
             cols=props[m]
             if cols:
@@ -187,7 +187,7 @@ def body(B):
     # The inner cuirass is open at the neck and underarms. Its stepped fauld floats on the pelvis.
     profiles=[(.976,.148,.117,-.029),(.994,.151,.119,-.026),(1.039,.130,.097,-.026),(1.089,.119,.098,-.022),(1.15,.139,.120,-.024),(1.27,.171,.143,-.024),(1.36,.183,.139,-.024),(1.425,.172,.120,-.038),(1.459,.104,.095,-.033)]
     lathe(B,S,profiles,trunkbone,lambda p:tilt(METAL,.72+.16*clamp((p[1]-1)/.45)))
-    for y,rx,rz in [(1.034,.134,.104),(1.051,.132,.101)]:
+    for y,rx,rz in [(1.048,.132,.101)]:
         lathe(B,R,[(y,rx,rz,-.024),(y+.005,rx+.002,rz+.002,-.024),(y+.010,rx,rz,-.024)],'spine_01',GILT)
     # Gorget gives the empty vessel a throat, with no mannequin under the helm.
     lathe(B,H,[(1.443,.099,.09,-.032),(1.467,.088,.082,-.032),(1.505,.075,.070,-.034),(1.534,.068,.066,-.031)],'neck_01',METAL,22)
@@ -204,11 +204,11 @@ def corselet(B):
             for k in range(3):
                 # Each lamina meets its neighbour at a different angle. Real ridgeline and bevel;
                 # quiet eye-level shoulder, strongest interval central chest.
-                upper=[1.198,1.283,1.360][k]
+                upper=[1.181,1.256,1.322][k]
                 rows=[]
-                for v in (0,.11,.43,.91,1.):
+                for v in (0,.43,.88,1.):
                     row=[]
-                    for u in (0,.20,.45,.70,.91,1):
+                    for u in (0,.25,.55,.82,1):
                         a=.085+1.29*u
                         lo=upper-.107+.059*SIN(PI*u*.88)
                         hi=upper+.034+.048*SIN(PI*u*.90)
@@ -221,7 +221,7 @@ def corselet(B):
                         if back:rz+=.008
                         row.append(xz(s*(rx+lift)*SIN(a),y,-.027+sign*(rz+lift)*COS(a)))
                     rows.append(row)
-                col=tilt(METAL,.71+.11*k) if not back else tilt(METAL,.66+.085*k)
+                col=tilt(METAL,.42+.16*k) if not back else tilt(METAL,.41+.115*k)
                 B.patch(S,rows,trunkbone,col,outward=(s*.58,0,sign*.8))
                 if k==0 or k==2:B.tube(S,rows[-1],.0035,trunkbone,PALE)
                 # Broad straps from lateral edges lock the independent ribs to the waist.
@@ -273,7 +273,7 @@ def hood(B):
         reeding=1+.028*COS(8*a)*SIN(PI*k/(len(levels)-1))
         p[0]*=reeding*.97; p[2]=(p[2]-.02)*.83+.012; p[1]=1.717+(p[1]-1.717)*.70+opening
         return p
-    rows=lathe(B,S,levels,H0,PALE,32,extra=crown)
+    rows=lathe(B,S,levels,H0,lambda p:tilt(METAL,.45+.18*clamp((p[1]-1.72)/.13)),32,extra=crown)
     B.tube(R,rows[1],.0038,H0,GILT,6)
     # One strong rolled central meridian, two quieter side flutes. Negative space remains at the neck.
     for i in (len(rows[0])//4,len(rows[0])//2,3*len(rows[0])//4):
@@ -292,7 +292,7 @@ def hood(B):
                     pp[0]+=ext*SIN(aa);pp[2]+=ext*COS(aa)
                     row.append(pp)
                 rows.append(row)
-            B.patch(S,rows,H0,lambda p:tilt(METAL,.43+.34*clamp((p[1]-1.735)/.11)),outward=(SIN(ss*ac),.2,COS(ac)))
+            B.patch(S,rows,H0,lambda p:tilt(METAL,.65+.27*clamp((p[1]-1.735)/.11)),outward=(SIN(ss*ac),.2,COS(ac)))
     for s in (-1,1):
         # Two filled rivets protect the cheek hinge.
         p=xz(s*.092,1.685,.066);gem(B,R,p,.007,.008,.004,H0,GILT)
@@ -321,6 +321,13 @@ def mantle(B):
         side_cut=clamp((sidew-.40)/.56)*t*t
         x*=1-(.23 if s<0 else .14)*side_cut
         z-=.029*front*side_cut
+        # Front cape must cover the upper course of steel; keep genuine overlap instead of z-fighting.
+        z+=.044*front**2*min(1,t*2.5)
+        # The open spin casts the back of the staff across the noncasting scapula at +.18,1.37,-.17.
+        rear_tuck=max(0,-COS(a))*clamp((sidew-.38)/.45)*t*t
+        z+=.052*rear_tuck
+        y+=.029*rear_tuck
+        x*=1-.055*rear_tuck
         y+=(.053 if s<0 else .041)*side_cut
         a_detail=.006*t*t*SIN(7*abs(a)+.4)
         return xz(x+a_detail*SIN(a),y,z+a_detail*COS(a))
@@ -335,7 +342,7 @@ def mantle(B):
         B.tube(C,[pt(s,i/15,.92) for i in range(16)],.0031,bon,LINEN,5)
         B.tube(R,[pt(s,0,t) for t in (0,.085,.31,.58,.88,1)],.0041,bon,GILT,6)
         # Small overlapping articulated shoulder lames; three planes, no satin fully rounded domes.
-        for idx,(t0,t1) in enumerate(((.05,.32),(.30,.57),(.54,.76))):
+        for idx,(t0,t1) in enumerate(((.07,.36),(.34,.66),(.61,.80))):
             us=np.linspace(.18,.80,10)
             rs=[]
             for k,t in enumerate((t0,(t0+t1)*.5,t1)):
@@ -349,9 +356,9 @@ def mantle(B):
             B.patch(S,rs,bon,lambda p:tilt(METAL,.81+.14*(p[1]-1.35)/.16),outward=(s,.5,-.1))
             B.tube(R if idx==0 else S,rs[-1],.0028,bon,GILT if idx==0 else PALE,5)
         # Original open hinge clasp: asymmetrical two disks interlock at sternum, bronze pins.
-    c=xz(0,1.412,.128)
+    c=xz(0,1.398,.169)
     for s in (-1,1):
-        ctr=c+xz(s*.026,0,-.001)
+        ctr=c+xz(s*.024,0,-.001)
         path=[ctr+xz(.023*COS(t),.030*SIN(t),.002*COS(t)) for t in np.linspace(0,2*PI,17)]
         B.tube(R,path,.0036,'spine_03',GILT,6)
         # bevel of a small collar insert front only
@@ -426,6 +433,50 @@ def skirts(B):
             p=pt(u,.846);p[2]+=.002*(1 if u<.5 else -1)
             gem(B,R,p,.004,.009,.003,bon(p),GILT)
 
+
+def train(B):
+    """Structured, half-bell surcoat: a short right forequarter and a deep left/back hem.
+    The diagonal termination never crosses the staff arm's neutral vertical silhouette.
+    The front remains open: movement shows the limb, not a painted robe over a rigid skirt."""
+    for s in (-1,1):
+        sf=side(s)
+        def bon(p):
+            # Pelvis carries most of the long shoulder-free bell. Leg coupling increases below the
+            # slanted hem, but never enough to split the skirt into two trouser legs.
+            t=clamp((1.00-p[1])/.64);th=.19*t+.21*t*t;calf=.058*t*t
+            return {'pelvis':1-th-calf,'thigh'+sf:th,'calf'+sf:calf}
+        def point(u,t):
+            a0=.75 if s>0 else 1.13
+            a1=PI-.018
+            a=a0+(a1-a0)*u
+            # Distinct interval: high over free knee, then drop a broad leaf behind lower calves.
+            side_zone=SIN(a)
+            low=(.333 if s>0 else .37)+(.28 if s>0 else .22)*(1-u)**2+.025*COS(2.8*PI*u)
+            low-=.053*SIN(PI*u)**2
+            y=1.015*(1-t)+low*t
+            # Waist–hip apron is cut in a quarter-circle; vertical light break along each real fold.
+            rx=sample([(0,.149),(.13,.203),(.31,.243),(.56,.280),(.78,.316),(1,.357 if s>0 else .313)],t)
+            rz=sample([(0,.119),(.15,.161),(.36,.170),(.60,.189),(.81,.218),(1,.234)],t)
+            fold=(.004+.016*t)*COS(3*PI*u+.35*t)*SIN(PI*u)**.55
+            p=elliptical_y(s*a,rx+fold,rz+.8*fold,y,-.026-.030*t)
+            return p
+        us=(0,.065,.125,.23,.38,.54,.69,.82,.935,1.);ts=(0,.15,.34,.55,.77,.90,1.)
+        for u0,u1,col in ((0,.065,BLUE),(.065,.125,LINEN),(.125,.82,TEAL),(.82,.935,DEEP),(.935,1.,BLUE)):
+            sub=[u for u in us if u0<=u<=u1]; rows=[[point(u,t) for u in sub] for t in ts];m=(u0+u1)/2;a0=.75 if s>0 else 1.13;a=a0+(PI-.018-a0)*m
+            B.patch(C,rows,bon,lambda p:tilt(col,.84+.10*SIN(17*p[0]-11*p[2]+5*p[1])),outward=(s*SIN(a),0,COS(a)))
+        # Combined narrow woven hem and actual raised hem cord; no texture, no per-frame physics.
+        B.tube(C,[point(u,1.) for u in us],.004,bon,LINEN)
+        B.tube(R,[point(0,t) for t in ts],.0038,bon,GILT)
+        edge=[point(u,.91+.021*COS(u*2*PI)) for u in us]
+        B.tube(C,edge,.004,bon,LINEN)
+        # Calf-high hand buckle, not symbols or a texture copied from ceremonial vestments.
+        for u,t in ((.082,.80),(.09,.86)):
+            q=point(u,t);q[0]+=s*.002;q[2]+=.002
+            B.tube(R,[q+xz(0,.013,0),q+xz(s*.005,0,.007),q+xz(0,-.013,0),q+xz(-s*.005,0,-.007),q+xz(0,.013,0)],.0022,bon,GILT,4)
+        # Integral hip saddle keeps the weight-bearing top of the cloth from appearing glued to a belt.
+        rr=[[point(u,t)+xz(s*.003,.004,-.002) for u in (.03,.20,.42,.61,.82,.96)] for t in (.01,.055,.125)]
+        B.patch(C,rr,bon,BLUE,outward=(s*.84,.2,-.43))
+
 def limbs(B):
     for s in (-1,1):
         suffix=side(s); upper='upperarm'+suffix;fore='lowerarm'+suffix;hand='hand'+suffix
@@ -435,15 +486,20 @@ def limbs(B):
         # Clerical sleeves flare toward the elbow; overlapping lames have a front bevel and notch rather than warrior's cups.
         for k,(t,r) in enumerate(((.065,.073),(.107,.065),(.145,.056))):
             limb(B,S,shoulder,d,[(t,r*.86,r),(t+.006,r,r*1.03),(t+.038,r*1.02,r*.94),(t+.044,r*.90,r*.87)],upper,tilt(METAL,.79+.07*k),16)
-            if k!=1:limb(B,R,shoulder,d,[(t+.033,r*1.04,r*.98),(t+.039,r*1.04,r*.979)],upper,GILT,16)
+            if k==0:limb(B,R,shoulder,d,[(t+.033,r*1.04,r*.98),(t+.039,r*1.04,r*.979)],upper,GILT,16)
         # Exposed elbow gap and small original hinge pin; guard is kept narrow at wrist for the staff.
-        limb(B,H,elbow,d,[(-.033,.046,.046),(-.018,.054,.05),(.014,.051,.048),(.032,.044,.043)],fore,PALE)
+        limb(B,H,elbow,d,[(-.033,.046,.046),(-.018,.054,.05),(.014,.051,.048),(.032,.044,.043)],fore,DEEP)
         limb(B,S,elbow,d,[(.023,.068,.067),(.030,.072,.070),(.053,.072,.069),(.101,.062,.060),(.169,.051,.052),(.192,.043,.045)],fore,METAL,18)
-        for start,length,rad in ((.026,.008,.072),(.15,.005,.056),(.181,.010,.047)):
+        for start,length,rad in ((.026,.008,.072),(.181,.010,.047)):
             limb(B,R,elbow,d,[(start,rad,rad),(start+.003,rad+.001,rad+.001),(start+length,rad,rad)],fore,GILT,16)
         # A pair of convex raised rails taper into a wrist point, widely spaced at the elbow.
-        for q in (-1,1):
-            B.tube(S,[elbow+xz(s*.032,q*.045,.053),elbow+xz(s*.086,q*.034,.056),elbow+xz(s*.136,q*.024,.050),elbow+xz(s*.177,q*.010,.045)],.0032,fore,PALE,5)
+        rr=[]
+        for distance,half,z in ((.030,.040,.057),(.049,.045,.061),(.093,.035,.065),(.147,.019,.052),(.179,.003,.049)):
+            rr.append([elbow+xz(s*distance,half*u-.005,z-.013*u*u+.008*(1-abs(u))) for u in (-1.,-.33,0.,.33,1.)])
+        B.patch(S,rr,fore,tilt(METAL,.48),outward=(0,0,1))
+        B.tube(R,[r[0] for r in rr],.0027,fore,GILT,4)
+        # A clasp seated flush on the metal leaf, with the taper echoed by the forward greave.
+        q=elbow+xz(s*.088,-.005,.074);gem(B,R,q,.014,.009,.003,fore,GILT)
         wrist=xz(s*.675,1.453,-.064)
         limb(B,C,wrist,d,[(-.042,.042,.047),(-.023,.045,.051),(.017,.044,.049),(.043,.043,.046)],hand,BLUE,14)
         limb(B,R,wrist,d,[(-.008,.049,.051),(0,.048,.051),(.005,.046,.05)],hand,GILT,14)
@@ -466,9 +522,9 @@ def limbs(B):
             limb(B,m,knee,down,[(ds,r,r),(ds+.005,r+.002,r+.002),(ds+.012,r*.98,r*.98)],shin,PALE if m==S else GILT,16)
         # Architectural leg profile narrows emphatically toward ankle.
         limb(B,S,knee,down,[(.046,.064,.064),(.053,.071,.071),(.109,.076,.074),(.177,.070,.073),(.265,.059,.061),(.357,.045,.046),(.398,.040,.043)],shin,METAL,18)
-        for ds,r in [(.050,.073),(.144,.074),(.351,.049)]:
+        for ds,r in [(.052,.073),(.351,.049)]:
             limb(B,R,knee,down,[(ds,r,r),(ds+.005,r+.001,r+.001),(ds+.009,r*.98,r*.98)],shin,GILT,18)
-        for q in (-1,1):
+        for q in (1,):
             B.tube(S,[knee+xz(q*.029,-.064,.065),knee+xz(q*.032,-.14,.062),knee+xz(q*.017,-.27,.035),knee+xz(q*.010,-.357,.018)],.0035,shin,PALE,6)
         limb(B,C,ankle,(0,1,0),[(.010,.042,.046),(.03,.05,.052),(.063,.043,.046)],foot,BLUE,16)
         # Full shoe with heel and sole (within warrior bounds); toe quillons would snag, do not add.
@@ -498,7 +554,7 @@ def limbs(B):
 
 
 def make(base,out):
-    b=Body(base);body(b);corselet(b);hood(b);mantle(b);skirts(b);limbs(b);b.finish(out)
+    b=Body(base);body(b);corselet(b);hood(b);mantle(b);skirts(b);train(b);limbs(b);b.finish(out)
 
 if __name__=='__main__':
     make(*sys.argv[1:] if len(sys.argv)==3 else (BASE,OUT))
