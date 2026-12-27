@@ -180,9 +180,7 @@ func _roll_from(to_boss: Vector3) -> void:
 
 
 func _can_throw(boss: Boss, distance: float) -> bool:
-	var has_mana: bool = (
-		_vitals.value(Vitals.Pool.MANA) >= SpellWheel.MANA_BY_SPELL[&"FireballSpell"]
-	)
+	var has_mana: bool = _wheel.can_afford(_wheel.spells[FIREBALL_SLICE])
 
 	return boss.is_fighting() and has_mana and distance >= FIREBALL_FROM
 
@@ -198,12 +196,17 @@ func _begin_fireball() -> void:
 	_charge_seconds = 0.0 if _wheel.charging_spell != null else -1.0
 
 
+## Até onde este herói carrega (FireballLevels).
+func _full_charge() -> float:
+	return (_wheel.spells[FIREBALL_SLICE] as FireballSpell).top_seconds()
+
+
 func _keep_charging(boss: Boss, delta: float) -> void:
 	var is_close: bool = boss.global_position.distance_to(_player.global_position) < 3.5
 
 	_charge_seconds += delta
 
-	if _charge_seconds < FireballSpell.FULL_CHARGE_SECONDS and not is_close:
+	if _charge_seconds < _full_charge() and not is_close:
 		return
 
 	_wheel.release_cast()

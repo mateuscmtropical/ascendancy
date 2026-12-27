@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/vfx/charge_ramp_gust.tres" id="2_ramp"]
+
+[resource]
+script = ExtResource("1_script")
+title = "Gust"
+color = Color(0.66, 1, 0.84, 1)
+ramp = ExtResource("2_ramp")
+intelligence = 10
+mana = 10.0
+strike_seconds = 0.15
+chain_seconds = 0.42
+gesture_seconds = 0.8
+clips = Array[StringName]([&"quick/Gust_Push", &"quick/Gust_Sweep"])
+kick = 0.35
+air_lift = 1.5
+energy = 30.0
+reach = 5.0
+radius = 1.7
+count = 1
+shove = 3.2

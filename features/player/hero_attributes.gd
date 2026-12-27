@@ -135,8 +135,9 @@ func knows(spell_name: StringName) -> bool:
 	return level_of(Stat.INTELLIGENCE) >= intelligence_for(spell_name)
 
 
-## The cheapest spell intelligence does not reach yet, as "Explosion at 14" ("All spells" when it
-## reaches them all).
+## The next thing Intelligence opens, as "Explosion at 14": the cheapest spell it does not reach yet
+## or the next level of the fireball (FireballLevels), whichever comes first; "All spells" with
+## nothing left.
 static func next_spell_text(intelligence: int) -> String:
 	var best: StringName = &""
 
@@ -147,7 +148,17 @@ static func next_spell_text(intelligence: int) -> String:
 		if asks > intelligence and is_cheaper:
 			best = spell_name
 
-	if best.is_empty():
+	var levels: FireballLevels = FireballLevels.table()
+	var ball_level: int = levels.unlocked_by(intelligence)
+	var has_level_left: bool = ball_level < levels.count()
+
+	if best.is_empty() and not has_level_left:
 		return "All spells"
+
+	if (
+		has_level_left
+		and (best.is_empty() or levels.intelligence[ball_level] < INTELLIGENCE_BY_SPELL[best])
+	):
+		return "Fireball %s" % levels.next_text(intelligence)
 
 	return "%s at %d" % [SPELL_NAMES[best], INTELLIGENCE_BY_SPELL[best]]

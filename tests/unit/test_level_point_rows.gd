@@ -89,7 +89,7 @@ func test_each_row_has_a_bar_with_the_level_and_the_planned_points() -> void:
 	assert_eq(rows.row_text(HeroAttributes.Stat.HEALTH), "Health  10  200")
 	assert_eq(
 		rows.row_text(HeroAttributes.Stat.INTELLIGENCE),
-		"Intelligence  10  +0% damage\nExplosion at 14"
+		"Intelligence  10  +0% damage\nFireball II at 13"
 	)
 
 

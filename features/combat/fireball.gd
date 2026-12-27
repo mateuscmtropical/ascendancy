@@ -23,6 +23,10 @@ const MAX_RANGE: float = 120.0
 ## Raio do estrago (metros) da carga mais fraca e da cheia: cresce com a carga igual à bola na mão.
 const WEAK_RADIUS: float = 1.2
 const STRONG_RADIUS: float = 8.0
+## Acima da carga 1 (FireballLevels, do IV em diante) o estrago e a bola seguem crescendo, mais
+## devagar: tantos metros por 1,0 de carga a mais.
+const OVER_RADIUS: float = 4.0
+const OVER_BALL_RADIUS: float = 0.3
 ## Raio da bola, da carga mínima à cheia (a bola inteira tem 80% da altura do personagem masculino),
 ## e o quad do disco em relação a ele.
 const MIN_BALL_RADIUS: float = 0.07
@@ -40,6 +44,8 @@ const MAX_GLOW_RANGE: float = 5.0
 const HEAT_SHIFT: Vector2 = Vector2(0.1, -0.5)
 const FAINT_GLOW_COLOR: Color = Color(1.0, 0.78, 0.4)
 const FULL_GLOW_COLOR: Color = Color(1.0, 0.28, 0.08)
+## Acima da carga 1 o fogo passa do vermelho ao violeta (nível IV) e ao branco-azulado (nível V).
+const OVER_GLOW_COLOR: Color = Color(0.35, 0.6, 1.0)
 ## Pedido do dono: cheia, a bola sai da mão e incha no trajeto até ~3 vezes o tamanho da carga.
 ## Cresce em GROWTH_SECONDS; de GROWTH_MIN_CHARGE para baixo não cresce, e entre os dois é parcial.
 const FLIGHT_GROWTH: float = 3.0
@@ -163,6 +169,7 @@ var _sphere_seconds: float = SPHERE_SECONDS
 @onready var _trail_embers: GPUParticles3D = $Embers
 @onready var _wind: GPUParticles3D = $Wind
 @onready var _swirl: FireballSwirl = $Swirl
+@onready var _rings: FireballRings = $Rings
 @onready var _burst: Node3D = $Burst
 @onready var _sphere: MeshInstance3D = $Burst/Sphere
 @onready var _shock: MeshInstance3D = $Burst/Shock
@@ -213,13 +220,26 @@ func _physics_process(delta: float) -> void:
 
 ## Raio do estrago dessa energia.
 static func radius_for(blast_energy: float) -> float:
-	return lerpf(WEAK_RADIUS, STRONG_RADIUS, FireballSpell.charge_for(blast_energy))
+	return _grown(WEAK_RADIUS, STRONG_RADIUS, FireballSpell.charge_for(blast_energy), OVER_RADIUS)
 
 
 ## Raio da bola na mão com a carga de 0 a 1: nasce uma faísca na palma e cresce por igual enquanto
-## segura, até o tamanho máximo na carga cheia.
+## segura; acima da carga 1, mais devagar.
 static func ball_radius_for(charge_ratio: float) -> float:
-	return lerpf(MIN_BALL_RADIUS, MAX_BALL_RADIUS, clampf(charge_ratio, 0.0, 1.0))
+	return _grown(MIN_BALL_RADIUS, MAX_BALL_RADIUS, charge_ratio, OVER_BALL_RADIUS)
+
+
+## De weak a strong com a carga de 0 a 1, e over por 1,0 de carga acima disso.
+static func _grown(weak: float, strong: float, charge_ratio: float, over: float) -> float:
+	return (
+		lerpf(weak, strong, clampf(charge_ratio, 0.0, 1.0)) + maxf(charge_ratio - 1.0, 0.0) * over
+	)
+
+
+## Quanto do fogo já é azul (0 até a carga 1, 1 no topo do último nível): cresce mais no fim, para o
+## IV ficar violeta e o V azul.
+static func blue_heat_for(charge_ratio: float) -> float:
+	return pow(FireballSpell.over_share(charge_ratio), 1.4)
 
 
 ## Quantas vezes a bola dessa carga (0 a 1) incha no voo: nada até GROWTH_MIN_CHARGE, FLIGHT_GROWTH
@@ -248,7 +268,9 @@ static func heat_shift_for(charge_ratio: float) -> float:
 
 
 static func glow_color_for(charge_ratio: float) -> Color:
-	return FAINT_GLOW_COLOR.lerp(FULL_GLOW_COLOR, clampf(charge_ratio, 0.0, 1.0))
+	return FAINT_GLOW_COLOR.lerp(FULL_GLOW_COLOR, clampf(charge_ratio, 0.0, 1.0)).lerp(
+		OVER_GLOW_COLOR, blue_heat_for(charge_ratio)
+	)
 
 
 ## Tamanho, cor e brilho da bola na mão pela carga (0 a 1).
@@ -260,6 +282,8 @@ func set_charge(charge_ratio: float) -> void:
 	_orb.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_flames.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_swirl.set_charge(charge_ratio, radius, heat_shift)
+	_set_blue_heat(blue_heat_for(charge_ratio))
+	_rings.follow(radius, glow_color_for(charge_ratio))
 	_glow.light_energy = (
 		lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio) + _flare * FLARE_ENERGY
 	)
@@ -267,9 +291,15 @@ func set_charge(charge_ratio: float) -> void:
 	_glow.light_color = glow_color_for(charge_ratio)
 
 
-## Clarão rápido da luz da bola (o aviso de carga cheia): sobe de uma vez e volta devagar.
-func flare() -> void:
-	_flare = 1.0
+## A carga chegou a este nível (FireballLevels): os anéis dele em volta da bola.
+func show_level(level: int) -> void:
+	_rings.show_level(level)
+
+
+## Clarão rápido da luz da bola (o aviso de nível e de carga cheia): sobe de uma vez e volta
+## devagar.
+func flare(strength: float = 1.0) -> void:
+	_flare = strength
 	create_tween().tween_property(self, ^"_flare", 0.0, FLARE_SECONDS).set_ease(Tween.EASE_OUT)
 
 
@@ -283,6 +313,8 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 	caster = thrower
 	_charge_ratio = charge_ratio
 	_swirl.stop()
+	_rings.stop()
+	_set_blue_heat(blue_heat_for(charge_ratio))
 	# Os anéis nascem de frente para o voo (quad de frente para +Z do nó).
 	_wind.global_basis = Basis.looking_at(_direction, up)
 	_wind.emitting = true
@@ -302,6 +334,12 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 ## caster solto apontaria para um nó já apagado, e guardá-lo num Node3D tipado é erro).
 func live_caster() -> Node3D:
 	return caster if is_instance_valid(caster) else null
+
+
+## O azul do fogo na bola, nas labaredas, no vórtice e no estouro.
+func _set_blue_heat(share: float) -> void:
+	for part: GeometryInstance3D in [_orb, _flames, _swirl, _sphere]:
+		part.set_instance_shader_parameter(&"blue_heat", share)
 
 
 ## Raio da bola: o disco, as labaredas, os anéis de vento e o alcance do queimado.
@@ -555,12 +593,20 @@ func _play_boom(point: Vector3) -> void:
 		FireballSounds.burst_for(FireballSpell.charge_for(energy)), point, energy, self
 	)
 
+	boom.pitch_scale *= FireballSounds.pitch_for(FireballSpell.charge_for(energy))
 	boom.unit_size = BOOM_UNIT_SIZE
 	Destruction.boost(boom, BOOM_BOOST_DB)
 	boom.attenuation_filter_db = 0.0
+	FireballPowerVoice.add_weight(
+		FireballPowerVoice.OVER_BURST,
+		FireballSpell.over_share(FireballSpell.charge_for(energy)),
+		boom
+	)
 
 
-func _set_charge_amounts(charge: float) -> void:
+func _set_charge_amounts(charge_ratio: float) -> void:
+	var charge: float = minf(charge_ratio, 1.0)
+
 	_sparks.amount_ratio = lerpf(SPARK_SHARE_RANGE.x, SPARK_SHARE_RANGE.y, charge)
 	_debris.amount_ratio = lerpf(DEBRIS_SHARE_RANGE.x, DEBRIS_SHARE_RANGE.y, charge)
 	_smoke.amount_ratio = lerpf(SMOKE_SHARE_RANGE.x, SMOKE_SHARE_RANGE.y, charge)

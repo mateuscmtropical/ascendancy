@@ -23,9 +23,21 @@ instance uniform float heat_shift = 0.0;
 instance uniform float core_share = 0.1;
 // Apaga o vórtice inteiro por igual (o do estouro some aos poucos, sem fita sumindo de vez).
 instance uniform float opacity = 1.0;
+instance uniform float blue_heat = 0.0;
 
 varying float seed;
 varying float radius_share;
+
+
+// The fire past the classic full charge (Fireball.blue_heat_for): the same flame at the hotter end,
+// violet on the way and blue-white at the top.
+vec3 bluer(vec3 flame, float share) {
+	float light = clamp(dot(flame, vec3(0.35, 0.5, 0.15)), 0.0, 1.0);
+	vec3 blue = mix(mix(vec3(0.03, 0.05, 0.5), vec3(0.12, 0.4, 1.0), smoothstep(0.0, 0.45, light)),
+			vec3(0.85, 0.95, 1.0), smoothstep(0.45, 0.85, light));
+
+	return mix(flame, blue, share);
+}
 
 
 mat3 spin_around_up(float angle) {
@@ -66,6 +78,6 @@ void fragment() {
 	float ramp_point = mix(0.35, 1.0, head * along) + heat_shift * 0.7;
 	vec3 color = texture(fire_ramp, vec2(clamp(ramp_point, 0.12, 1.0), 0.5)).rgb;
 
-	ALBEDO = color * energy * mix(0.6, 1.2, charge);
+	ALBEDO = bluer(color, blue_heat) * energy * mix(0.6, 1.2, charge);
 	ALPHA = clamp(intensity, 0.0, 1.0) * opacity;
 }

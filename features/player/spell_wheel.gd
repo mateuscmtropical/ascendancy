@@ -7,15 +7,18 @@ extends CanvasLayer
 ## câmera parada); um novo clique segurado risca e carrega, soltar dispara. Assim o clique da
 ## escolha não vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão
 ## direito carregando ou armado desiste. Soltar o Q sem clicar cancela; um toque curto no Q
-## não abre nada (a roda só abre depois de OPEN_HOLD_SECONDS segurando). Interagir (montar na
-## Mula, passagem secreta) é o F e o inventário o E, separados da roda. Carregando uma magia
-## mirada sem risco (bola de fogo) aparece uma mira pequena no meio da tela. Magia que pede mais
-## inteligência do que o herói tem (HeroAttributes.INTELLIGENCE_BY_SPELL) fica apagada na roda com
-## a inteligência que falta escrita embaixo, e não abre nem gasta mana.
+## não abre nada (a roda só abre depois de OPEN_HOLD_SECONDS segurando): lança de novo a última
+## magia inicial escolhida (tapped, QuickCast). As iniciais (QuickSpell) não carregam: o clique já
+## as lança. Interagir (montar na Mula, passagem secreta) é o F e o inventário o E, separados da
+## roda. Carregando uma magia mirada sem risco (bola de fogo) aparece uma mira pequena no meio da
+## tela. Magia que pede mais inteligência do que o herói tem (HeroAttributes.INTELLIGENCE_BY_SPELL)
+## fica apagada na roda com a inteligência que falta escrita embaixo, e não abre nem gasta mana.
 
 signal opened
 signal closed
 signal spell_chosen(index: int)
+## O Q foi solto antes de a roda abrir.
+signal tapped
 
 const WHEEL_ACTION: StringName = &"spell_wheel"
 const CAST_ACTION: StringName = &"attack_punch"
@@ -38,15 +41,13 @@ const QUICK_MANA_SHARE_BY_SPELL: Dictionary[StringName, float] = {
 ## Quanto o mouse anda (pixels de movimento relativo) até a direção valer: o mesmo da
 ## RadialDial, que desenha a roda.
 const AIM_REACH: float = RadialDial.AIM_REACH
-## Mira: quatro traços em volta de um ponto, com contorno escuro para aparecer no céu claro.
-const CROSSHAIR_GAP: float = 5.0
-const CROSSHAIR_ARM: float = 9.0
-const CROSSHAIR_WIDTH: float = 2.0
-const CROSSHAIR_OUTLINE: float = 2.0
-const CROSSHAIR_DOT: float = 1.6
-const CROSSHAIR_COLOR: Color = Color(1.0, 0.97, 0.9, 0.95)
-const CROSSHAIR_OUTLINE_COLOR: Color = Color(0.17, 0.13, 0.21, 0.6)
-const CROSSHAIR_ARMS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
+
+## Sete fatias (RadialDial): a roda maior, o símbolo menor e mais alto e a nota pequena, para o nome
+## e a nota caberem na fatia.
+const DIAL_SCALE: float = 1.25
+const ICON_SCALE: float = 0.86
+const ICON_LIFT: float = 18.0
+const NOTE_SIZE: int = 15
 
 ## Magias da roda, na ordem em volta do relógio a partir do topo.
 @export var spells: Array[Node3D] = []
@@ -55,6 +56,8 @@ const CROSSHAIR_ARMS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, 
 ## Símbolo de cada magia (PNG com alfa, desenho claro), na mesma ordem de `spells`.
 @export var spell_icons: Array[Texture2D] = []
 @export var player: PlayerController
+## Quem lança as magias iniciais.
+@export var quick_cast: QuickCast
 
 var is_open: bool = false
 ## A fatia acesa (-1 = nenhuma); vive na RadialDial.
@@ -73,20 +76,22 @@ var _released_early: bool = false
 var _is_wheel_held: bool = false
 var _held_seconds: float = 0.0
 var _dial: RadialDial = RadialDial.new()
-var _crosshair: Control = Control.new()
+var _crosshair: SpellCrosshair = SpellCrosshair.new()
 
 
 func _ready() -> void:
 	layer = 5
+	_name_quick_spells()
 	_dial.names = spell_names
 	_dial.colors = spell_colors
 	_dial.icons = spell_icons
 	_dial.is_available = _can_afford_index
+	_dial.dial_scale = DIAL_SCALE
+	_dial.icon_scale = ICON_SCALE
+	_dial.icon_lift = ICON_LIFT
+	_dial.note_size = NOTE_SIZE
 	add_child(_dial)
-	_crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_crosshair.draw.connect(_draw_crosshair)
-	_crosshair.visible = false
+	_crosshair.player = player
 	add_child(_crosshair)
 
 
@@ -97,9 +102,6 @@ func _process(delta: float) -> void:
 
 		if armed_spell != null or charging_spell != null or _queued_spell != null:
 			cancel_cast()
-
-	if _crosshair.visible:
-		_crosshair.queue_redraw()
 
 	if not _is_wheel_held or is_open:
 		return
@@ -117,12 +119,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		release_wheel()
 
 
-func _input(event: InputEvent) -> void:
-	var is_busy: bool = (
-		_queued_spell != null or is_open or charging_spell != null or armed_spell != null
-	)
+## A roda aberta ou uma magia de carga na mão (ou esperando a vez): o clique é dela.
+func is_busy() -> bool:
+	return _queued_spell != null or is_open or charging_spell != null or armed_spell != null
 
-	if not is_busy:
+
+func _input(event: InputEvent) -> void:
+	if not is_busy():
 		return
 
 	if event is InputEventMouseMotion and is_open:
@@ -164,12 +167,16 @@ func advance(delta: float) -> void:
 		_open()
 
 
-## Soltar o E: com a roda aberta e sem clique, cancela.
+## Soltar o Q: com a roda aberta e sem clique, cancela; antes de ela abrir, foi um toque (tapped).
 func release_wheel() -> void:
+	var is_tap: bool = _is_wheel_held and not is_open and _held_seconds < OPEN_HOLD_SECONDS
+
 	_is_wheel_held = false
 
 	if is_open:
 		_close()
+	elif is_tap and not is_busy():
+		tapped.emit()
 
 
 ## Movimento do mouse com a roda aberta: empurra o ponteiro e acende a magia daquele lado.
@@ -196,6 +203,12 @@ func press_cast() -> void:
 	spell_chosen.emit(index)
 
 	if not can_use(spells[index]):
+		return
+
+	if spells[index] is QuickSpell:
+		quick_cast.pick(spells[index])
+		quick_cast.ask()
+
 		return
 
 	if spells[index].has_method(&"draw_stroke"):
@@ -245,14 +258,47 @@ static func _is_other_in_flight(other: Node3D, spell: Node3D) -> bool:
 func knows(spell: Node3D) -> bool:
 	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
 
-	return combat == null or combat.attributes.knows(spell.get_script().get_global_name())
+	return (
+		combat == null
+		or combat.attributes.level_of(HeroAttributes.Stat.INTELLIGENCE) >= _intelligence_of(spell)
+	)
 
 
-## A mana na barra paga esta magia (MANA_BY_SPELL); sem barra de mana, tudo paga.
+static func _intelligence_of(spell: Node3D) -> int:
+	if spell is QuickSpell:
+		return (spell as QuickSpell).numbers.intelligence
+
+	return HeroAttributes.intelligence_for(spell.get_script().get_global_name())
+
+
+## A mana na barra paga esta magia (MANA_BY_SPELL; a bola de fogo, o primeiro nível dela); sem barra
+## de mana, tudo paga.
 func can_afford(spell: Node3D) -> bool:
 	var vitals: Vitals = _vitals()
 
+	if spell is FireballSpell:
+		return _payable_level() > 0
+
 	return vitals == null or vitals.value(Vitals.Pool.MANA) >= _mana_cost(spell)
+
+
+## O nível mais alto da bola de fogo que a mana de agora paga (0 = nem o primeiro): a carga para
+## nele, para ninguém carregar além do que paga.
+func _payable_level() -> int:
+	var vitals: Vitals = _vitals()
+	var levels: FireballLevels = FireballLevels.table()
+	var payable: int = 0
+
+	if vitals == null:
+		return levels.count()
+
+	for level in range(1, levels.count() + 1):
+		var charge: float = levels.top_of(level) / FireballSpell.FULL_CHARGE_SECONDS
+
+		if vitals.value(Vitals.Pool.MANA) >= _cost_at(&"FireballSpell", charge):
+			payable = level
+
+	return payable
 
 
 ## Soltar o clique dispara a magia que carregava (cheia ou não).
@@ -310,8 +356,11 @@ func _charge(spell: Node3D) -> void:
 			return
 		fighter.cancel()
 	charging_spell = spell
+	if spell is FireballSpell:
+		(spell as FireballSpell).affordable_level = _payable_level()
 	charging_spell.call(&"begin_charge")
-	_crosshair.visible = charging_spell.has_method(&"aim_at") and not draws_stroke()
+	if charging_spell.has_method(&"aim_at") and not draws_stroke():
+		_crosshair.show_for(charging_spell)
 
 
 func _physics_process(delta: float) -> void:
@@ -362,67 +411,69 @@ func _close() -> void:
 	closed.emit()
 
 
-func _draw_crosshair() -> void:
-	var center: Vector2 = _crosshair_center()
-
-	for arm in CROSSHAIR_ARMS:
-		var start: Vector2 = center + arm * CROSSHAIR_GAP
-		var end: Vector2 = center + arm * (CROSSHAIR_GAP + CROSSHAIR_ARM)
-
-		_crosshair.draw_line(
-			start - arm,
-			end + arm,
-			CROSSHAIR_OUTLINE_COLOR,
-			CROSSHAIR_WIDTH + CROSSHAIR_OUTLINE * 2.0
-		)
-		_crosshair.draw_line(start, end, CROSSHAIR_COLOR, CROSSHAIR_WIDTH)
-
-	_crosshair.draw_circle(center, CROSSHAIR_DOT + CROSSHAIR_OUTLINE, CROSSHAIR_OUTLINE_COLOR)
-	_crosshair.draw_circle(center, CROSSHAIR_DOT, CROSSHAIR_COLOR)
-
-
-## O meio da tela, ou o alvo travado na tela (a magia vai nele).
-func _crosshair_center() -> Vector2:
-	var lock: TargetLock = player.get_node_or_null(^"TargetLock") as TargetLock
-	var camera: Camera3D = get_viewport().get_camera_3d()
-	var point: Vector3 = lock.aim_point() if lock != null else Vector3.INF
-
-	if not point.is_finite() or camera == null or camera.is_position_behind(point):
-		return (_crosshair.size / 2.0).round()
-
-	return camera.unproject_position(point).round()
-
-
 func _can_afford_index(index: int) -> bool:
 	return can_use(spells[index])
 
 
-## Embaixo do nome de cada magia, a inteligência que ela pede quando o herói ainda não tem.
+## O nome das magias iniciais é o dos números delas (QuickSpellNumbers).
+func _name_quick_spells() -> void:
+	for index in spells.size():
+		var quick: QuickSpell = spells[index] as QuickSpell
+
+		if quick != null:
+			spell_names[index] = quick.numbers.title
+			spell_colors[index] = quick.numbers.color
+
+
+## Embaixo do nome de cada magia, a inteligência que ela pede quando o herói ainda não tem; na bola
+## de fogo, o nível que ele alcança e o que o próximo pede.
 func spell_notes() -> PackedStringArray:
 	var notes: PackedStringArray = []
 
 	for spell in spells:
-		var asks: int = HeroAttributes.intelligence_for(spell.get_script().get_global_name())
-
-		notes.append("" if knows(spell) else "Needs Intelligence %d" % asks)
+		if not knows(spell):
+			notes.append("Needs Intelligence %d" % _intelligence_of(spell))
+		else:
+			notes.append(_fireball_note() if spell is FireballSpell else "")
 
 	return notes
+
+
+func _fireball_note() -> String:
+	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	if combat == null:
+		return ""
+
+	var points: int = combat.attributes.level_of(HeroAttributes.Stat.INTELLIGENCE)
+	var level: String = FireballLevels.NUMERALS[FireballLevels.table().unlocked_by(points)]
+	var next: String = FireballLevels.table().next_text(points)
+
+	return "Level %s" % level if next.is_empty() else "Level %s, %s" % [level, next]
 
 
 ## A mana que sai ao soltar spell com a carga que ela tem agora; solta cedo demais para disparar,
 ## nenhuma.
 func release_cost(spell: Node3D) -> float:
-	var spell_name: StringName = spell.get_script().get_global_name()
-	var share: float = QUICK_MANA_SHARE_BY_SPELL.get(spell_name, 1.0)
 	var charge: float = spell.call(&"charge_ratio") if spell.has_method(&"charge_ratio") else 1.0
 
 	if spell is AreaSpell and not (spell as AreaSpell).is_ready_to_fire():
 		return 0.0
 
-	return _mana_cost(spell) * lerpf(share, 1.0, charge)
+	return _cost_at(spell.get_script().get_global_name(), charge)
+
+
+## Com a carga acima de 1 (níveis altos da bola de fogo) o preço segue subindo na mesma reta.
+static func _cost_at(spell_name: StringName, charge: float) -> float:
+	var share: float = QUICK_MANA_SHARE_BY_SPELL.get(spell_name, 1.0)
+
+	return MANA_BY_SPELL.get(spell_name, 0.0) * lerpf(share, 1.0, charge)
 
 
 func _mana_cost(spell: Node3D) -> float:
+	if spell is QuickSpell:
+		return (spell as QuickSpell).numbers.mana
+
 	var spell_name: StringName = spell.get_script().get_global_name()
 
 	return MANA_BY_SPELL.get(spell_name, 0.0)

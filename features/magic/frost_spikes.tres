@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/vfx/charge_ramp_frost.tres" id="2_ramp"]
+
+[resource]
+script = ExtResource("1_script")
+title = "Frost Spikes"
+color = Color(0.62, 0.88, 1, 1)
+ramp = ExtResource("2_ramp")
+intelligence = 10
+mana = 14.0
+strike_seconds = 0.2
+chain_seconds = 0.5
+gesture_seconds = 0.9
+clips = Array[StringName]([&"quick/Frost_Down", &"quick/Frost_Up"])
+kick = 0.3
+air_lift = 0.8
+energy = 45.0
+reach = 9.0
+radius = 1.15
+count = 6
+chill_pace = 0.5
+chill_seconds = 2.5

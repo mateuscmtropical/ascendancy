@@ -143,7 +143,8 @@ func test_the_wheel_says_what_a_locked_spell_needs() -> void:
 	assert_eq(
 		notes[index], "Needs Intelligence %d" % HeroAttributes.intelligence_for(&"ExplosionSpell")
 	)
-	assert_eq(notes[wheel.spells.find(_player.get_node("FireballSpell"))], "")
+	assert_eq(notes[wheel.spells.find(_player.get_node("CleaveSpell"))], "")
+	assert_eq(notes[wheel.spells.find(_player.get_node("FireballSpell"))], "Level I, II at 13")
 
 
 ## O dono, 20/12: ganho fixo, como o Elden Ring (docs/review/atributos_referencias.md), e não 25%

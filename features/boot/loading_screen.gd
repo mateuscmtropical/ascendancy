@@ -19,6 +19,8 @@ const FILL_RATE: float = 4.0
 const BAR_SIZE: Vector2 = Vector2(520.0, 3.0)
 const TIPS: PackedStringArray = [
 	"Hold Q for the spell wheel. The longer you charge, the more of the land you change.",
+	"Tap Q to cast your last quick spell again, even in the middle of a fight or a jump.",
+	"More Intelligence lets the fireball charge further.",
 	"The middle mouse button locks on to a creature.",
 	"Alt rolls out of the way. A blow that never lands costs nothing.",
 	"A bandit camp keeps its best behind a locked door. Its leader carries the key.",

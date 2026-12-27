@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/vfx/charge_ramp_star.tres" id="2_ramp"]
+
+[resource]
+script = ExtResource("1_script")
+title = "Star Darts"
+color = Color(0.72, 0.62, 1, 1)
+ramp = ExtResource("2_ramp")
+intelligence = 10
+mana = 6.0
+strike_seconds = 0.1
+chain_seconds = 0.3
+gesture_seconds = 0.6
+clips = Array[StringName]([&"quick/Dart_Out", &"quick/Dart_In"])
+kick = 0.08
+air_lift = 1.2
+energy = 18.0
+reach = 22.0
+radius = 0.5
+count = 3

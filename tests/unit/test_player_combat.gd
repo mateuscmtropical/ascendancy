@@ -200,6 +200,9 @@ func test_mana_leaves_on_release_and_a_cancel_costs_nothing() -> void:
 	var wheel: SpellWheel = _player.get_node("SpellWheel")
 	var fireball: Node3D = _player.get_node("FireballSpell")
 
+	# A carga cheia de sempre é o nível III, que pede inteligência (test_fireball_levels).
+	_combat.attributes.set_level(HeroAttributes.Stat.INTELLIGENCE, 17, _vitals)
+	_vitals.refill()
 	wheel.call(&"_charge", fireball)
 	wheel.cancel_cast()
 

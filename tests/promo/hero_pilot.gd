@@ -46,7 +46,6 @@ const PITCH_RATE: float = 2.0
 const TAP_SECONDS: float = 0.08
 const WHEEL_OPEN_WAIT: float = SpellWheel.OPEN_HOLD_SECONDS + 0.05
 ## Direção do ponteiro na roda para cada fatia (topo = 0, em volta do relógio).
-const SLICE_POINTER: Array[Vector2] = [Vector2(0.0, -1.0), Vector2(0.87, 0.5), Vector2(-0.87, 0.5)]
 const EYE_HEIGHT: float = 1.6
 const MOOD_BY_NAME: Dictionary[String, FaceAnimator.Mood] = {
 	"neutral": FaceAnimator.Mood.NEUTRAL,
@@ -390,7 +389,9 @@ func _turn_toward_aim(delta: float) -> void:
 
 
 func _point_wheel(slice_index: int) -> void:
-	_wheel.point(SLICE_POINTER[slice_index] * SpellWheel.AIM_REACH)
+	_wheel.point(
+		Vector2.UP.rotated(TAU * slice_index / _wheel.spells.size()) * SpellWheel.AIM_REACH
+	)
 
 
 func _release_cast() -> void:

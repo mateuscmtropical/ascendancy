@@ -107,7 +107,8 @@ Options:
 | Right button or G | kick |
 | Middle button | lock on to a creature; the mouse switches targets |
 | 1 | draw and sheathe the sword |
-| Hold Q | spell wheel: the mouse picks, holding the click charges, releasing casts |
+| Hold Q | spell wheel: the mouse picks, holding the click charges, releasing casts; a starter spell (Star Darts, Gust, Frost Spikes) goes off on the click |
+| Tap Q, C or the side button of the mouse | cast the starter spell picked last, on the move or in the air; holding C or the side button goes on casting |
 | E | inventory |
 | F | talk, trade, mount and dismount the Mula |
 | M | call the Mula |

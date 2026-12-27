@@ -241,8 +241,13 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var move_direction: Vector3 = (
 		_camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
 	)
-	# Lançando magia os pés ficam plantados e o corpo vira para a mira (o meio da tela).
-	var facing: Vector3 = _aim_spells() if _caster.is_casting() else move_direction
+	# Lançando magia de carga os pés ficam plantados e o corpo vira para a mira (o meio da tela);
+	# nas iniciais ele segue andando, o peito na mira e as pernas no rumo do passo.
+	var is_flicking: bool = _caster.is_flicking()
+	var is_aiming: bool = _caster.plants_feet() or is_flicking
+	var facing: Vector3 = _aim_spells() if is_aiming else move_direction
+	if is_flicking and not input_vector.is_zero_approx():
+		facing = StrideTurn.facing(facing, move_direction)
 	var foe_way: Vector3 = _soft_aim.way_from(self, _fighter)
 	# Golpeando ou de escudo erguido com a mira travada, o corpo fica de frente para o alvo.
 	if (_fighter.is_attacking() or _fighter.is_blocking()) and not lock_facing.is_zero_approx():
@@ -252,15 +257,18 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		facing = foe_way
 	# Travado, o corpo rodeia o alvo de frente para ele (as pernas vão no rumo do passo); na
 	# disparada ele corre de frente para onde vai.
-	elif _circles_target(input_vector):
+	elif _circles_target(input_vector) and not is_flicking:
 		facing = StrideTurn.facing(lock_facing, move_direction)
 	# Escudo erguido sem trava e parado: vira para onde a câmera olha se isso sai do arco do escudo
-	# (o lobo que rodeava mordia por fora: 9 mordidas e 0 defesas, 13/12). Andando, vira para o passo.
+	# (o lobo que rodeava mordia por fora: 9 mordidas e 0 defesas, 13/12). Andando, vira para o
+	# passo.
 	elif _fighter.is_blocking() and input_vector.is_zero_approx():
 		facing = _guard_facing()
 	else:
 		_guard_turn = Vector3.ZERO
-	var travel_stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
+	var travel_stance: Stance = GroundGait.asked_by(
+		input_vector, _combat.can_sprint() and not is_flicking
+	)
 	var stance: Stance = _choose_ground_stance(travel_stance)
 	var is_grounded: bool = is_on_floor()
 	var ground_speed: float = SPEED_BY_STANCE[travel_stance] * _hands.ground_speed_scale()
@@ -320,14 +328,14 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_turn_model_toward(
 		facing if facing.length_squared() > 0.01 else lock_facing,
 		delta,
-		_tuning.turn_rate if foe_way.is_zero_approx() else SoftAim.TUNING.aim_turn_speed
+		_turn_rate(is_flicking, not foe_way.is_zero_approx())
 	)
 	_apply_stance(stance)
 	_finish.advance(input_vector.is_zero_approx())
 	if _fighter.is_plunging():
 		PlungeLegs.hold(self, _model, _fighter)
 	_feet.follow(stance, _fighter, _model, _sway, velocity, delta, _floor_body)
-	_feet.turn_stride(stance, _model, velocity, not lock_facing.is_zero_approx())
+	_feet.turn_stride(stance, _model, velocity, is_flicking or not lock_facing.is_zero_approx())
 	_feet.pace_stride(stance, _model, velocity, _footsteps)
 	_sway.follow(
 		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
@@ -410,7 +418,7 @@ func _fly(input_vector: Vector2, delta: float) -> void:
 
 
 func _read_move_input() -> Vector2:
-	if not is_input_enabled or _caster.is_casting():
+	if not is_input_enabled or _caster.plants_feet():
 		return Vector2.ZERO
 
 	return Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
@@ -591,6 +599,15 @@ func _guard_facing() -> Vector3:
 		_guard_turn = camera_forward
 
 	return _guard_turn
+
+
+## A magia inicial sai em um décimo de segundo: o corpo vira para ela tão depressa quanto na
+## rolagem.
+func _turn_rate(is_flicking: bool, has_foe: bool) -> float:
+	if is_flicking:
+		return _tuning.roll_turn_rate
+
+	return SoftAim.TUNING.aim_turn_speed if has_foe else _tuning.turn_rate
 
 
 func _turn_model_toward(

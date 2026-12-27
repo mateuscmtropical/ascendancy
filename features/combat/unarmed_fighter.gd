@@ -4,11 +4,9 @@ extends Node
 ## pedido feito cedo demais e avisa o instante em que cada golpe acerta. Com escudo, segura a
 ## defesa. Não toca animação nem lê teclado: quem usa pede o ataque, avança o tempo e ouve os
 ## sinais.
-## Todo golpe é do corpo inteiro: andando, ele leva o corpo consigo (BlowTravel, com os passos do
-## Footwork) e, passado o instante de emendar, devolve as pernas ao passo; o chute vira voador. No
-## ar o corte vira o mergulho, que segura a espada erguida até o pouso e acerta o chão (land). A
-## sequência espera um pouco pelo próximo golpe, e o jeito dele (BlowFlourish) sai da pausa e da
-## direção apertada.
+## Todo golpe é do corpo inteiro: andando, leva o corpo consigo (BlowTravel) e, passada a hora de
+## emendar, devolve as pernas ao passo. No ar o corte vira o mergulho, que acerta no pouso (land). A
+## sequência espera pelo próximo golpe, e o jeito dele (BlowFlourish) sai da pausa e da direção.
 
 signal move_started(move: Move)
 signal strike_reached(move: Move)
@@ -17,8 +15,7 @@ signal swing_started(attack: Attack)
 signal move_finished
 signal arc_changed(enabled: bool)
 
-## BASH: the shove of the shield held in two hands. Where it lands is where a punch lands.
-## OFF_SLASH: the left hand's weapon alone. TWIN: both weapons at once (P50).
+## BASH: the shield in two hands. OFF_SLASH: the left weapon alone. TWIN: both at once (P50).
 enum Attack { PUNCH, KICK, SLASH, BASH, OFF_SLASH, TWIN }
 
 ## O enum dos golpes mora em FighterMoves; aqui segue com o nome de sempre (UnarmedFighter.Move).
@@ -54,21 +51,16 @@ const STAMINA_BY_MOVE: Dictionary[Move, float] = FighterMoves.STAMINA_BY_MOVE
 ## O mergulho entra no clipe com a espada já erguida no alto (o pulo do clipe é o do corpo), fica
 ## parado ali até o pouso e acerta o chão à frente dos pés, para baixo.
 const PLUNGE_HOLD_SECONDS: float = 0.62
-## O som do golpe começa este tempo de clipe antes do acerto e é mais forte no acerto
-## (tools_src/compose_sounds.py, SWING_BY_ATTACK).
+## O som do golpe começa este tempo de clipe antes do acerto (compose_sounds.py, SWING_BY_ATTACK).
 const SWING_LEAD_SECONDS: float = 0.09
-## Holding the cut button this long turns the light cut that has not struck yet into the heavy
-## one (FighterMoves.HEAVY_MOVES). A tap is shorter, so the light cut still starts on the press.
+## Holding the cut button this long turns the light cut on its way into the heavy one
+## (FighterMoves.HEAVY_MOVES); a tap is shorter.
 const HEAVY_HOLD_SECONDS: float = 0.18
-## A blow that strikes sooner than that hold (the light shield bash, 0.16 s) turns heavy this
-## long before its strike instead: frame by frame it had always struck first, and the heavy
-## bash never started.
+## A blow that strikes sooner than that (the light shield bash) turns heavy this long before it.
 const HEAVY_HOLD_MARGIN: float = 0.04
-## From this ground speed on (between the run and the sprint of the player) the first cut is
-## the running one.
+## From this ground speed on (above the run) the first cut is the running one.
 const RUNNING_CUT_SPEED: float = 7.0
-## A cut asked this soon after a roll (or during it) is the low one that rises out of the roll, as
-## in Dark Souls 3 and Elden Ring.
+## A cut asked this soon after a roll (or during it) is the low one that rises out of it.
 const ROLL_CUT_SECONDS: float = 0.25
 ## Depois do último golpe o lutador fica este tempo em guarda antes de relaxar.
 const GUARD_HOLD_SECONDS: float = 3.0
@@ -102,8 +94,7 @@ var weapon_by_attack: Dictionary[Attack, WieldedWeapon] = {}
 var grip_power: float = 1.0
 ## As duas mãos no cabo: o corte é outro combo (FighterMoves.GREAT_CHAIN_BY_MOVESET).
 var is_two_handed: bool = false
-## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut grows heavy. The
-## same goes for the bash of a shield held in two hands.
+## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut (or bash) grows heavy.
 var is_slash_held: bool = false
 ## The body whose speed turns a cut into the running cut (PlayerCombat); null: never.
 var runner: CharacterBody3D
@@ -111,10 +102,12 @@ var runner: CharacterBody3D
 var is_combo_end: bool = false
 ## Taking a blow (PlayerStagger): no strike starts until the body recovers.
 var is_staggered: bool = false
-## Rolling (PlayerDodge): an attack asked now waits for the end of the roll. Started at once, the
-## cut played standing while the body still slid along the roll.
+## Rolling (PlayerDodge): an attack asked now waits for the end of the roll.
 var is_rolling: bool = false:
 	set = _set_rolling
+## A starter spell on its way out of the left hand (QuickCast): blows wait, the shield is down.
+var is_casting: bool = false:
+	set = _set_casting
 ## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD); a esquerda tem os dela.
 var clip_by_move: Dictionary[Move, StringName] = {}
 
@@ -217,7 +210,7 @@ func current_attack() -> Attack:
 	return _attack
 
 
-## Pedido de ataque com a espada no ar: o mergulho. Cai no chão por land.
+## Pedido de ataque com a espada no ar: o mergulho.
 func request_plunge() -> void:
 	if _is_blocking or _is_attacking:
 		return
@@ -231,7 +224,7 @@ func request_plunge() -> void:
 	_is_waiting_for_ground = true
 
 
-## O corpo do mergulho tocou o chão: a espada desce e acerta (o clipe volta a andar).
+## O corpo do mergulho tocou o chão: a espada desce e acerta.
 func land() -> void:
 	_is_waiting_for_ground = false
 
@@ -262,10 +255,9 @@ func animation_speed_of(move: Move) -> float:
 	)
 
 
-## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra na sequência
-## assim que o golpe atual permitir.
+## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra assim que der.
 func request_attack(attack: Attack) -> void:
-	if _is_attacking or is_rolling or is_staggered or HitFreeze.is_held(runner):
+	if _is_attacking or _is_body_taken():
 		_next_attack = attack
 		_attack_left = windows.buffer_seconds()
 		_rhythm.press_late()
@@ -282,6 +274,10 @@ func request_attack(attack: Attack) -> void:
 		_go_on(attack, _rhythm.is_paused())
 
 
+func _is_body_taken() -> bool:
+	return is_rolling or is_staggered or is_casting or HitFreeze.is_held(runner)
+
+
 ## Interrompe o golpe (pulo, queda, dano) sem passar pelos sinais de acerto.
 func cancel() -> void:
 	_attack_left = 0.0
@@ -296,8 +292,9 @@ func cancel() -> void:
 
 
 func advance(delta: float, input_only: bool = false) -> void:
-	_attack_left = maxf(0.0, _attack_left - AttackWindows.elapsed(delta))
-	if input_only or is_rolling or is_staggered or HitFreeze.is_held(runner):
+	if not is_casting:
+		_attack_left = maxf(0.0, _attack_left - AttackWindows.elapsed(delta))
+	if input_only or _is_body_taken():
 		return
 	if was_blocked and _is_attacking:
 		# O broquel devolve a espada à guarda sem atravessar o defensor.
@@ -371,8 +368,13 @@ func _set_rolling(rolling: bool) -> void:
 		_take_next()
 
 
+func _set_casting(casting: bool) -> void:
+	is_casting = casting
+	_is_blocking = _is_guard_held and not casting and not _is_attacking
+
+
 func _take_next() -> bool:
-	if _attack_left <= 0.0 or is_rolling or is_staggered or HitFreeze.is_held(runner):
+	if _attack_left <= 0.0 or _is_body_taken():
 		return false
 	if not _is_attacking:
 		_attack_left = 0.0

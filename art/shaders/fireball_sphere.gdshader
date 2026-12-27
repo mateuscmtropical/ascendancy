@@ -73,9 +73,21 @@ uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_dis
 instance uniform float age = 0.0;
 // Extra heat on top (the white-hot first instant).
 instance uniform float heat_boost = 0.0;
+instance uniform float blue_heat = 0.0;
 
 varying vec3 sphere_point;
 varying float seed;
+
+
+// The fire past the classic full charge (Fireball.blue_heat_for): the same flame at the hotter end,
+// violet on the way and blue-white at the top.
+vec3 bluer(vec3 flame, float share) {
+	float light = clamp(dot(flame, vec3(0.35, 0.5, 0.15)), 0.0, 1.0);
+	vec3 blue = mix(mix(vec3(0.03, 0.05, 0.5), vec3(0.12, 0.4, 1.0), smoothstep(0.0, 0.45, light)),
+			vec3(0.85, 0.95, 1.0), smoothstep(0.45, 0.85, light));
+
+	return mix(flame, blue, share);
+}
 
 
 float banded(float value, float bands) {
@@ -199,6 +211,7 @@ void fragment() {
 	float haze = FRONT_FACING || centre_distance > length(MODEL_MATRIX[0].xyz) * 1.05
 			? 0.0 : inside_haze * (1.0 - smoothstep(0.25, 0.5, age));
 	vec3 flame = texture(fire_ramp, vec2(clamp(banded(clamp(heat, 0.0, 1.0), fire_bands), 0.12, 1.0), 0.5)).rgb;
+	vec3 crack_glow = bluer(crack_color, blue_heat);
 	vec3 smoke = texture(smoke_ramp, vec2(age, 0.5)).rgb;
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;
 	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
@@ -213,8 +226,8 @@ void fragment() {
 	}
 
 	ALBEDO = smoke * smoke_darkness * (1.0 - fire);
-	EMISSION = flame * fire * fire_energy + crack_color * crack * crack_energy
-			+ crack_color * haze * (1.0 - fire) * fire_energy;
+	EMISSION = bluer(flame, blue_heat) * fire * fire_energy + crack_glow * crack * crack_energy
+			+ crack_glow * haze * (1.0 - fire) * fire_energy;
 	AO = sky_light_share;
 	ALPHA = alpha;
 }

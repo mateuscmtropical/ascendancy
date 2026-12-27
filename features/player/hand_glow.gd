@@ -21,6 +21,13 @@ const DISCHARGE_GROWTH: float = 2.2
 const DISCHARGE_SECONDS: float = 0.2
 ## Do disparo até a última faísca dele morrer (a vida das partículas do estouro e uma folga).
 const REST_SECONDS: float = 0.9
+## O brilho das faíscas do disparo com strength 0 e 1: fracas, ficam na cor do elemento em vez de
+## virarem bolhas brancas.
+const BURST_ENERGY: Vector2 = Vector2(0.7, 3.0)
+
+## Quanto da luz e das faíscas do disparo aparece: menos nas magias iniciais (QuickCast), que saem
+## uma atrás da outra e lavariam o chão de luz.
+var strength: float = 1.0
 
 var _charge: float = 0.0
 var _seconds: float = 0.0
@@ -62,7 +69,7 @@ func _process(delta: float) -> void:
 
 	_orb.scale = Vector3.ONE * size
 	_halo.scale = Vector3.ONE * size * HALO_SHARE
-	_light.light_energy = lerpf(LIGHT_ENERGY.x, LIGHT_ENERGY.y, _charge) * pulse
+	_light.light_energy = lerpf(LIGHT_ENERGY.x, LIGHT_ENERGY.y, _charge) * pulse * strength
 
 
 ## Cor do elemento: gradiente de fogo da bola (escuro -> quente -> quase branco) e cor das faíscas
@@ -105,6 +112,10 @@ func discharge() -> void:
 	_rest_left = REST_SECONDS
 	_flames.emitting = false
 	_motes.emitting = false
+	_burst.amount_ratio = strength
+	_material_of(_burst).set_shader_parameter(
+		&"fire_energy", lerpf(BURST_ENERGY.x, BURST_ENERGY.y, strength)
+	)
 	_burst.restart()
 
 
@@ -137,7 +148,7 @@ func _show_discharge(size: float) -> void:
 	_halo.scale = _orb.scale * HALO_SHARE
 	_orb.set_instance_shader_parameter(&"opacity", fade)
 	_halo.set_instance_shader_parameter(&"opacity", fade * 0.5)
-	_light.light_energy = LIGHT_ENERGY.y * 2.0 * fade
+	_light.light_energy = LIGHT_ENERGY.y * 2.0 * fade * strength
 
 	if _discharge_left <= 0.0:
 		_orb.set_instance_shader_parameter(&"opacity", 1.0)
