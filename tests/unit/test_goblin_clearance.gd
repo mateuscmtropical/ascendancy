@@ -2,6 +2,7 @@ extends GutTest
 ## As peças inteiras, inclusive as pontas da picareta e a barriga do cutelo.
 ## Mede no esqueleto já com o peito ampliado.
 
+
 func test_the_weapon_clears_the_floor_and_face(
 	id: StringName = use_parameters([&"floor_boss", &"mini_south"])
 ) -> void:
@@ -31,7 +32,9 @@ func test_the_weapon_clears_the_floor_and_face(
 
 			var held := rig.get_bone_global_pose(hand) * piece.transform
 			var face := rig.get_bone_global_pose(head).origin + Vector3.UP * 0.11
-			var shield := rig.get_bone_global_rest(guard) * rig.get_bone_global_pose(guard).affine_inverse()
+			var shield := (
+				rig.get_bone_global_rest(guard) * rig.get_bone_global_pose(guard).affine_inverse()
+			)
 
 			for point in points:
 				var tip := held * point

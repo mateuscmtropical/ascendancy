@@ -63,13 +63,13 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 			[0.0, "ease", READY],
 			# A cabeça vai ao chão, as presas por baixo.
 			[
-				0.45,
+				0.31,
 				"out",
 				{
 					"hips": Vector3(4, 0, 0),
-					"chest": Vector3(12, -6, 0),
-					"neck": Vector3(17.36, -10, 0),
-					"head": Vector3(12.4, -6, -8),
+					"chest": Vector3(9, -6, 0),
+					"neck": Vector3(13, -10, 0),
+					"head": Vector3(8, -6, -8),
 					"hips_at": Vector3(0, -0.0558, -0.13),
 					"forefoot.L": Vector3(0.04, 0, 0.05),
 					"forefoot.R": Vector3(-0.04, 0, 0.05)
@@ -79,14 +79,25 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				0.68,
 				"ease",
 				{
-					"neck": Vector3(21.08, -12, 0),
-					"head": Vector3(14.88, -8, -12),
+					"neck": Vector3(14, -12, 0),
+					"head": Vector3(9, -8, -12),
 					"hips_at": Vector3(0, -0.0744, -0.17)
+				}
+			],
+			# Primeiro empurra com as patas de trás. O focinho sobe por último.
+			[
+				0.75,
+				"in",
+				{
+					"hips": Vector3(-6, 4, -4),
+					"chest": Vector3(4, 6, -4),
+					"hips_at": Vector3(-0.02, -0.06, -0.02),
+					"forefoot.R": Vector3(-0.05, 0.06, 0.12)
 				}
 			],
 			[
 				0.82,
-				"in",
+				"line",
 				{
 					"hips": Vector3(-8, 0, 0),
 					"chest": Vector3(-14, 4, 0),
@@ -98,7 +109,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[
-				1.0,
+				0.94,
 				"out",
 				{
 					"hips": Vector3(-14, 0, 0),
@@ -143,7 +154,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 			[0.0, "ease", READY],
 			# Vira o focinho para um lado inteiro.
 			[
-				0.5,
+				0.36,
 				"out",
 				{
 					"hips": Vector3(2, -8, 0),
@@ -154,21 +165,21 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"forefoot.R": Vector3(-0.05, 0, -0.04)
 				}
 			],
-			[0.66, "ease", {"neck": Vector3(7.44, -40, 0), "head": Vector3(4.96, -26, -14)}],
+			[0.64, "ease", {"neck": Vector3(7.44, -40, 0), "head": Vector3(4.96, -26, -14)}],
 			[
 				0.8,
-				"in",
+				"line",
 				{
 					"hips": Vector3(2, 8, 0),
-					"chest": Vector3(8, 16, 0),
-					"neck": Vector3(7.44, 30, 0),
-					"head": Vector3(3.72, 18, 10),
+					"chest": Vector3(6, 12, -6),
+					"neck": Vector3(2, -10, 0),
+					"head": Vector3(-5, -6, 8),
 					"hips_at": Vector3(0.05, -0.031, 0.08),
 					"forefoot.L": Vector3(0.07, 0, 0.12)
 				}
 			],
 			[
-				1.1,
+				0.93,
 				"out",
 				{
 					"chest": Vector3(6, 22, 0),
@@ -177,22 +188,31 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"hips_at": Vector3(0.07, -0.0372, 0.02)
 				}
 			],
-			[1.4, "ease", {"neck": Vector3(7.44, 46, 0)}],
+			[1.39, "ease", {"neck": Vector3(9, 43, 0), "hips_at": Vector3(0.07, -0.065, -0.09)}],
 			[
 				1.55,
-				"in",
+				"line",
 				{
 					"hips": Vector3(2, -8, 0),
-					"chest": Vector3(8, -16, 0),
-					"neck": Vector3(7.44, -32, 0),
-					"head": Vector3(3.72, -20, -10),
+					"chest": Vector3(10, -14, 6),
+					"neck": Vector3(5, 10, 0),
+					"head": Vector3(-2, 6, -12),
 					"hips_at": Vector3(-0.05, -0.031, 0.1),
 					"forefoot.R": Vector3(-0.07, 0, 0.14)
 				}
 			],
-			[1.8, "out", {"chest": Vector3(6, -20, 0), "neck": Vector3(7.44, -42, 0)}],
 			[
-				2.2,
+				1.68,
+				"out",
+				{
+					"chest": Vector3(6, -20, 0),
+					"neck": Vector3(7, -37, 0),
+					"head": Vector3(3, -22, -14),
+					"hips_at": Vector3(-0.07, -0.045, 0.06)
+				}
+			],
+			[
+				1.96,
 				"ease",
 				{
 					"hips": Vector3(2, 0, 0),
@@ -314,8 +334,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				0.35,
 				"out",
 				{
-					"hips": Vector3(6, 0, 0),
-					"chest": Vector3(10, 0, 0),
+					"hips": Vector3(4, 0, 0),
+					"chest": Vector3(4, 0, 0),
 					"neck": Vector3(9.92, 0, 0),
 					"hips_at": Vector3(0, -0.0992, -0.12),
 					"hindfoot.L": Vector3(0.04, 0, 0.05),
@@ -349,9 +369,9 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				1.2,
 				"in",
 				{
-					"hips": Vector3(12, 0, 0),
-					"chest": Vector3(10, 0, 0),
-					"neck": Vector3(12.4, 0, 0),
+					"hips": Vector3(5, 0, 0),
+					"chest": Vector3(4, 0, 0),
+					"neck": Vector3(4, 0, 0),
 					"head": Vector3(4.96, 0, 0),
 					"hips_at": Vector3(0, -0.0992, 0.06),
 					"forefoot.L": Vector3(0.08, 0, 0.16),
@@ -364,8 +384,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				1.35,
 				"out",
 				{
-					"hips": Vector3(8, 0, 0),
-					"hips_at": Vector3(0, -0.124, 0.05),
+					"hips": Vector3(5, 0, 0),
+					"hips_at": Vector3(0, -0.099, 0.05),
 					"hindfoot.L": Vector3(0.04, 0, 0),
 					"hindfoot.R": Vector3(-0.04, 0, 0.03)
 				}
@@ -374,12 +394,12 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				2.0,
 				"ease",
 				{
-					"neck": Vector3(16.12, 8, 6),
+					"neck": Vector3(6, 8, 6),
 					"head": Vector3(7.44, 4, 8),
-					"hips_at": Vector3(0, -0.1054, 0.02)
+					"hips_at": Vector3(0, -0.08, 0.02)
 				}
 			],
-			[2.4, "ease", {"neck": Vector3(14.88, -8, -6), "hips_at": Vector3(0, -0.062, 0)}],
+			[2.4, "ease", {"neck": Vector3(10, -8, -6), "hips_at": Vector3(0, -0.062, 0)}],
 			[3.0, "ease", READY],
 		],
 	},

@@ -2,6 +2,7 @@ extends GutTest
 ## O tridente na haste de 2,08 m, inclusive os quadros de contato e de recuperação.
 ## Mede a malha das três pontas e o pé do cabo no espaço do esqueleto.
 
+
 func test_the_spear_stays_clear() -> void:
 	var boss: Boss = add_child_autofree(Boss.new(&"mini_island"))
 	var body := boss._boss_body()
@@ -68,8 +69,10 @@ func test_the_whole_sequence_hits_its_marks() -> void:
 			for index in strikes.size():
 				var entry: Array = clips[move][index]
 				var path: String = entry[0]
-				var source: Animation = ArtBook.LIBRARIES[StringName(path.get_slice("/", 0))].get_animation(
-					path.get_slice("/", 1)
+				var source: Animation = (
+					ArtBook
+					. LIBRARIES[StringName(path.get_slice("/", 0))]
+					. get_animation(path.get_slice("/", 1))
 				)
 
 				assert_ne(source, sequence)
@@ -84,4 +87,39 @@ func test_the_whole_sequence_hits_its_marks() -> void:
 					var expected := source.rotation_track_interpolate(track, entry[1])
 					var actual := sequence.rotation_track_interpolate(target, strikes[index].x)
 
-					assert_lt(actual.angle_to(expected), 0.003, "%s %s %s" % [move, index, bone])
+					assert_lt(
+						actual.normalized().angle_to(expected.normalized()),
+						0.003,
+						"%s %s %s" % [move, index, bone]
+					)
+
+
+func test_ironhides_tusk_caps_stay_above_ground() -> void:
+	var boss: Boss = add_child_autofree(Boss.new(&"mini_southwest"))
+	var body := boss._boss_body()
+	var player := body._animation_player
+	var rig: Skeleton3D = body._model.find_children("*", "Skeleton3D", true, false)[0]
+	var piece: MeshInstance3D = body.find_child("head__face", true, false)
+	var head := rig.find_bone("head")
+	var points := PackedVector3Array()
+
+	boss.set_physics_process(false)
+	for surface in piece.mesh.get_surface_count():
+		points.append_array(piece.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX])
+
+	for move: StringName in IronhideMoves.MOVES:
+		var clip: StringName = IronhideMoves.MOVES[move].get("clip", move)
+		var lowest := INF
+		var when := 0.0
+
+		player.play(clip, 0.0)
+		for sample in ceili(player.get_animation(clip).length * 60.0) + 1:
+			player.seek(sample / 60.0, true)
+
+			var jaw := rig.get_bone_global_pose(head) * piece.transform
+			for point in points:
+				if (jaw * point).y < lowest:
+					lowest = (jaw * point).y
+					when = sample / 60.0
+
+		assert_gt(lowest, 0.0, clip)
