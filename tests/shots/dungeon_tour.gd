@@ -32,6 +32,7 @@ func _ready() -> void:
 
 	_wilds.show_scenery()
 	_wilds.open_world().player.visible = false
+	(_wilds.open_world().player.get_node(^"PlayerCombat") as PlayerCombat).vitals.god_mode = true
 
 	for layer: CanvasLayer in _wilds.find_children("*", "CanvasLayer", true, false):
 		layer.visible = false
@@ -61,6 +62,8 @@ func _visit(dungeon: Dungeon) -> void:
 	var door: Vector3 = (dungeon.get_node(^"ArenaFogDoor") as Node3D).global_position
 
 	_done = 0
+	# O relógio andou durante a visita anterior.
+	_wilds.set_time_of_day(_arguments.get("--time-of-day", "0.4").to_float())
 	await _shoot(
 		dungeon, "longe", _on_land(way[0] + out * FAR_AWAY, 6.0), way[0] + Vector3.UP * 4.0
 	)
@@ -158,8 +161,12 @@ func _shoot_top(dungeon: Dungeon, way: Array[Vector3]) -> void:
 	var box: AABB = AABB(way[0], Vector3.ZERO)
 	var top: float
 
+	# Entrada no alto e masmorra no fundo (o templo): o corte é pela altura do que fica lá dentro.
+	if not dungeon is KeepDungeon:
+		box = AABB(_along(way, _length_of(way) * 0.35), Vector3.ZERO)
+
 	for spot in way:
-		box = box.expand(spot)
+		box = box.expand(Vector3(spot.x, clampf(spot.y, box.position.y - 40.0, box.end.y), spot.z))
 
 	box = box.expand(dungeon.arena_center())
 	top = box.end.y + (KEEP_TOP if dungeon is KeepDungeon else TOP_ROOM)

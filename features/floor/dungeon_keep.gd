@@ -10,6 +10,7 @@ const KITS: Array[String] = [
 	"res://art/dungeons/keep_kit.glb",
 	"res://art/dungeons/armory_kit.glb",
 	"res://art/dungeons/cave_kit.glb",
+	KeepWorks.KIT,
 ]
 const GATE_RISE: float = 3.0
 const LEVER_ASIDE: float = 1.3
@@ -52,7 +53,18 @@ const FADE: float = 10.0
 ## Piso e o que só se vê de dentro; e o enfeite miúdo.
 const FLOORS: Array[String] = ["keep_floor", "keep_plank", "keep_inlay", "keep_carpet"]
 const SMALL_PIECES: Array[String] = [
-	"bones", "candles", "keep_crow", "rubble_s", "tuft_c", "torch", "weapon_rack", "brazier"
+	"bones",
+	"candles",
+	"keep_crow",
+	"rubble_s",
+	"tuft_c",
+	"torch",
+	"weapon_rack",
+	"brazier",
+	"oath_table",
+	"oath_shields",
+	"oath_tomb",
+	"oath_drain",
 ]
 ## A luz do trono (com sombra) apaga a esta distância: a porta da arena fica a 50 m.
 const THRONE_LIGHT_RANGE: Vector2 = Vector2(75.0, 15.0)
@@ -64,6 +76,8 @@ const FIRES: Dictionary[String, Array] = {
 	"campfire": [Vector3(0.0, 0.12, 0.0), 1.3, 16.0],
 	"forge_hearth": [Vector3(0.0, 1.05, 0.2), 0.9, 14.0],
 	"candles": [Vector3(0.0, 0.35, 0.0), 0.0, 6.5],
+	# O ferro derretido do cadinho já brilha na peça: só empresta a luz.
+	"oath_crucible": [Vector3(0.0, 2.2, 0.9), 0.0, 15.0],
 }
 ## Toda tocha queima, mas só acende o chão quem está a isto do fogo aceso mais perto (m).
 const LIGHT_GAP: float = 13.0
@@ -73,6 +87,7 @@ var regions: Dictionary[String, Node3D] = {}
 var chests: Array[DungeonChest] = []
 var gates: Array[DungeonGate] = []
 var lift: DungeonLift
+var works: KeepWorks
 
 var _kit: DungeonKit
 var _pieces_by_region: Dictionary[String, Array] = {}
@@ -117,6 +132,7 @@ func _build() -> void:
 	plan.rooms.filter(func(room: Dictionary) -> bool: return room["kind"] == "water").map(_flood)
 	_add_lift()
 	_add_throne()
+	works = KeepWorks.raise_in(self, _kit)
 	KeepProbes.add_to(self)
 
 
@@ -162,7 +178,7 @@ func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
 	shown.name = piece.to_pascal_case()
 	shown.multimesh = MultiMesh.new()
 	shown.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	shown.multimesh.mesh = _cold(_kit.mesh_of(piece))
+	shown.multimesh.mesh = chilled(_kit.mesh_of(piece))
 	shown.multimesh.instance_count = places.size()
 
 	for index in places.size():
@@ -207,7 +223,7 @@ static func _flames(burning: Array) -> DungeonFlames:
 
 
 ## A malha do kit com a pedra fria desta masmorra; a do castelo fica como é.
-static func _cold(mesh: Mesh) -> Mesh:
+static func chilled(mesh: Mesh) -> Mesh:
 	var own: Mesh = mesh.duplicate()
 
 	for surface in own.get_surface_count():
@@ -406,7 +422,7 @@ func _add_throne() -> void:
 
 	spot.x = middle.get_center().x * KeepPlan.TILE
 	throne.name = "Throne"
-	throne.mesh = _cold(_kit.mesh_of("keep_throne"))
+	throne.mesh = chilled(_kit.mesh_of("keep_throne"))
 	throne.position = spot + Vector3(0.0, THRONE_RISE, THRONE_BACK)
 	throne.basis = KeepRooms.turn_to(Vector2(0.0, signf(door.z * 0.5 - cell.z))).scaled(
 		Vector3.ONE * THRONE_SCALE
