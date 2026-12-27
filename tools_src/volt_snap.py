@@ -50,9 +50,14 @@ timeline = np.arange(43)
 times = add(timeline / 60, "SCALAR")
 doc["animations"] = []
 for name, suffix in [
-    (name, suffix) for name in ("Snap", "Return") for suffix in ("", "_Free")
+    (name, suffix)
+    for name in ("Snap", "Return", "Break", "Gather")
+    for suffix in ("", "_Free")
 ]:
-    poses = [clips[name + suffix] for name in ("Dart_Out", "Gust_Push", "Dart_In")]
+    poses = [
+        clips[name + suffix]
+        for name in ("Dart_Out", "Gust_Push", "Dart_In", "Frost_Down", "Gust_Sweep")
+    ]
     anim = dict(name=name + suffix, channels=[], samplers=[])
     for i, channel in enumerate(poses[0]["channels"]):
         target = channel["target"]
@@ -62,17 +67,25 @@ for name, suffix in [
         tracks = [
             read(a["samplers"][a["channels"][i]["sampler"]]["output"]) for a in poses
         ]
-        wind, jab, catch = tracks
+        wind, jab, catch, drop, sweep = tracks
         keys = [wind[0], wind[3], jab[9], catch[6], jab[12], jab[23], jab[-1]]
         if name == "Return":
             # Open from the outside, fold back across the chest and settle.
             keys = [jab[0], catch[3], wind[6], jab[10], catch[10], catch[16], jab[-1]]
-        if (
+        if name == "Break":
+            keys = [sweep[0], drop[4], drop[12], drop[16], drop[18], drop[19], jab[-1]]
+        if name == "Gather":
+            keys = [jab[0], wind[1], drop[1], drop[2], drop[3], drop[3], drop[3]]
+        if name in ("Snap", "Return") and (
             bone.endswith(("_l", "_r"))
             and bone.startswith(("thigh", "calf", "foot", "ball"))
             or bone == "pelvis"
         ):
-            keys = [jab[n] for n in (0, 3, 9, 8, 10, 25, 48)]
+            keys = (
+                [jab[n] for n in (0, 3, 9, 8, 10, 25, 48)]
+                if name == "Snap"
+                else [catch[n] for n in (0, 3, 6, 8, 10, 20, 36)]
+            )
         keys = np.array(keys)
         rotation = target["path"] == "rotation"
         if rotation:

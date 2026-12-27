@@ -1,13 +1,154 @@
+--- a/features/combat/blow_contact.gd
++++ b/features/combat/blow_contact.gd
+@@ -26,4 +26,6 @@
+ 		)
+ 		feel.fighter.freeze.victim(creature, tier)
++	elif context is VoltSnapSpell:
++		(context as VoltSnapSpell).contact(creature, impact, is_blocked)
+ 	elif HitFreeze.decisive_spell(context, impact):
+ 		var caster: PlayerController = BlowAuthor.of(context) as PlayerController
+--- a/features/magic/quick_cast.gd
++++ b/features/magic/quick_cast.gd
+@@ -44,4 +44,6 @@
+ var _has_struck: bool = false
+ var _ask_left: float = 0.0
++var _asked_action: StringName
++var _voltage: VoltSnapSpell
+ var _casts: int = 0
+ var _air_hangs_left: int = AIR_HANGS
+@@ -56,4 +58,5 @@
+ 	fighter.move_started.connect(_on_blow_started)
+ 	dodge.rolled.connect(drop)
++	dodge.jumped.connect(_on_jump)
+ 	stagger.staggered.connect(drop.unbind(1))
+ 	_glow = GLOW_SCENE.instantiate()
+@@ -65,5 +68,5 @@
+ func _unhandled_input(event: InputEvent) -> void:
+ 	if event.is_action_pressed(ACTION) and not event.is_echo():
+-		ask()
++		ask(ACTION)
+
+
+@@ -89,5 +92,9 @@
+
+ ## Asks for a cast: now, or as soon as the body can in the next moment.
+-func ask() -> void:
++func ask(action: StringName = &"") -> void:
++	if _voltage != null and picked != _casting and not _has_struck:
++		caster.give_body_up()
++		drop()
++	_asked_action = action
+ 	_ask_left = fighter.windows.buffer_seconds()
+
+@@ -115,8 +122,19 @@
+ 		_glow.clear()
+
++	if _voltage != null:
++		wheel._crosshair.visible = false
++		_voltage.cancel_windup()
++		_voltage = null
++
+ 	_casting = null
+ 	fighter.is_casting = false
+
+
++func _on_jump() -> void:
++	if _voltage != null:
++		caster.give_body_up()
++		drop()
++
++
+ func _advance(delta: float) -> void:
+ 	var numbers: QuickSpellNumbers = _casting.numbers
+@@ -130,4 +148,18 @@
+ 		return
+
++	if _voltage != null and not _has_struck:
++		if _voltage.gathering:
++			_seconds = 0.0
++			if _voltage.gather(delta):
++				if _voltage._held >= 0.12 and not wheel._crosshair.visible:
++					wheel._crosshair.show_for(_voltage)
++				_glow.set_charge(FULL_GLOW)
++				return
++			wheel._crosshair.visible = false
++			caster.flick(_casting, _clip(), numbers)
++			return
++
++		_voltage.advance_step(delta, _seconds)
++
+ 	if not _has_struck:
+ 		_glow.set_charge(FULL_GLOW * _seconds / numbers.strike_seconds)
+@@ -136,5 +168,5 @@
+ 			_strike()
+
+-	if _seconds >= numbers.chain_seconds and _is_key_held():
++	if _voltage == null and _seconds >= numbers.chain_seconds and _is_key_held():
+ 		_ask_left = maxf(_ask_left, fighter.windows.buffer_seconds())
+
+@@ -177,6 +209,10 @@
+ 	fighter.cancel()
+ 	fighter.is_casting = true
++	_voltage = _casting as VoltSnapSpell
++	if _voltage != null:
++		_voltage.begin(_asked_action)
+ 	caster.flick(_casting, _clip(), numbers)
+-	_casts += 1
++	if _voltage == null:
++		_casts += 1
+ 	_glow.set_element(numbers.ramp, numbers.color, true)
+ 	_glow.ignite()
+@@ -192,4 +228,6 @@
+ 	var is_empty: bool = hands == null or not hands.is_armed() or hands.hold() in EMPTY_HOLDS
+
++	if _voltage != null:
++		clip = _voltage.gesture()
+ 	return StringName(clip + EMPTY_SUFFIX if is_empty else clip)
+
+@@ -197,4 +235,10 @@
+ func _strike() -> void:
+ 	var numbers: QuickSpellNumbers = _casting.numbers
++
++	var cost: float = numbers.mana if _voltage == null else _voltage.cost()
++	if not vitals.spend(Vitals.Pool.MANA, cost):
++		caster.give_body_up()
++		drop()
++		return
+
+ 	_has_struck = true
+@@ -205,5 +249,4 @@
+ 		player.velocity.y = maxf(player.velocity.y, numbers.air_lift)
+
+-	vitals.spend(Vitals.Pool.MANA, numbers.mana)
+ 	model.show_expression(FaceAnimator.Mood.EFFORT, FACE_SECONDS)
+ 	_glow.discharge()
+--- a/features/player/character_model.tscn
++++ b/features/player/character_model.tscn
+@@ -1,3 +1,3 @@
+-[gd_scene load_steps=11 format=3]
++[gd_scene load_steps=12 format=3]
+
+ [ext_resource type="Script" path="res://features/player/character_model.gd" id="1_script"]
+@@ -11,4 +11,5 @@
+ [ext_resource type="AnimationLibrary" path="res://art/animations/sword_finish.glb" id="9_finish"]
+ [ext_resource type="AnimationLibrary" path="res://art/animations/quick_cast.glb" id="10_quick"]
++[ext_resource type="AnimationLibrary" path="res://art/animations/volt_snap.glb" id="11_volt"]
+
+ [node name="CharacterModel" type="Node3D"]
+@@ -24,4 +25,5 @@
+ &"melee": ExtResource("6_melee"),
+ &"quick": ExtResource("10_quick"),
++&"volt": ExtResource("11_volt"),
+ &"ual1": ExtResource("2_ual1"),
+ &"ual2": ExtResource("3_ual2")
 --- a/features/player/player.tscn
 +++ b/features/player/player.tscn
-@@ -1,4 +1,4 @@
+@@ -1,3 +1,3 @@
 -[gd_scene load_steps=44 format=3]
 +[gd_scene load_steps=47 format=3]
 
  [ext_resource type="Script" path="res://features/player/player_camera.gd" id="cam_script"]
- [ext_resource type="Script" path="res://features/player/player_controller.gd" id="1_script"]
-@@ -51,6 +51,9 @@
- [ext_resource type="Texture2D" path="res://art/ui/spells/star_darts.png" id="57_icon_darts"]
+@@ -52,4 +52,7 @@
  [ext_resource type="Texture2D" path="res://art/ui/spells/gust.png" id="58_icon_gust"]
  [ext_resource type="Texture2D" path="res://art/ui/spells/frost_spikes.png" id="59_icon_frost"]
 +[ext_resource type="Script" path="res://features/magic/volt_snap_spell.gd" id="60_volt"]
@@ -15,9 +156,7 @@
 +[ext_resource type="Texture2D" path="res://art/ui/spells/volt_snap.png" id="62_icon_volt"]
 
  [sub_resource type="SphereShape3D" id="camera_probe"]
- radius = 0.22
-@@ -163,6 +166,12 @@
- aim_from = NodePath("../CharacterModel")
+@@ -164,4 +167,10 @@
  model = NodePath("../CharacterModel")
 
 +[node name="VoltSnapSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from", "model")]
@@ -28,9 +167,7 @@
 +
  [node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "dragon_spell", "camera", "drone", "dodge", "stagger")]
  script = ExtResource("8_caster")
- body = NodePath("..")
-@@ -185,10 +194,10 @@
-
+@@ -186,8 +195,8 @@
  [node name="SpellWheel" type="CanvasLayer" parent="." node_paths=PackedStringArray("spells", "player", "quick_cast")]
  script = ExtResource("9_wheel")
 -spells = [NodePath("../ExplosionSpell"), NodePath("../CleaveSpell"), NodePath("../FireballSpell"), NodePath("../DragonSpell"), NodePath("../StarDartSpell"), NodePath("../GustSpell"), NodePath("../FrostSpell")]
@@ -43,40 +180,135 @@
 +spell_icons = Array[Texture2D]([ExtResource("11_icon_explosion"), ExtResource("12_icon_cleave"), ExtResource("13_icon_fireball"), ExtResource("22_icon_dragon"), ExtResource("57_icon_darts"), ExtResource("58_icon_gust"), ExtResource("59_icon_frost"), ExtResource("62_icon_volt")])
  player = NodePath("..")
  quick_cast = NodePath("../QuickCast")
-
-@@ -327,4 +336,4 @@
- wheel = NodePath("../SpellWheel")
+@@ -328,3 +337,3 @@
  dodge = NodePath("../PlayerDodge")
  stagger = NodePath("../PlayerStagger")
 -spells = [NodePath("../StarDartSpell"), NodePath("../GustSpell"), NodePath("../FrostSpell")]
 +spells = [NodePath("../StarDartSpell"), NodePath("../GustSpell"), NodePath("../FrostSpell"), NodePath("../VoltSnapSpell")]
---- a/features/player/character_model.tscn
-+++ b/features/player/character_model.tscn
-@@ -1,4 +1,4 @@
--[gd_scene load_steps=11 format=3]
-+[gd_scene load_steps=12 format=3]
+--- a/features/player/player_dodge.gd
++++ b/features/player/player_dodge.gd
+@@ -10,4 +10,5 @@
 
- [ext_resource type="Script" path="res://features/player/character_model.gd" id="1_script"]
- [ext_resource type="AnimationLibrary" path="res://art/animations/ual1.glb" id="2_ual1"]
-@@ -10,6 +10,7 @@
- [ext_resource type="AnimationLibrary" path="res://art/animations/sword_links.glb" id="8_links"]
- [ext_resource type="AnimationLibrary" path="res://art/animations/sword_finish.glb" id="9_finish"]
- [ext_resource type="AnimationLibrary" path="res://art/animations/quick_cast.glb" id="10_quick"]
-+[ext_resource type="AnimationLibrary" path="res://art/animations/volt_snap.glb" id="11_volt"]
+ signal rolled
++signal jumped
 
- [node name="CharacterModel" type="Node3D"]
- script = ExtResource("1_script")
-@@ -23,6 +24,7 @@
- &"links": ExtResource("8_links"),
- &"melee": ExtResource("6_melee"),
- &"quick": ExtResource("10_quick"),
-+&"volt": ExtResource("11_volt"),
- &"ual1": ExtResource("2_ual1"),
- &"ual2": ExtResource("3_ual2")
- }
+ const ACTION: StringName = &"dodge"
+@@ -77,4 +78,5 @@
+ 		return false
+ 	_jump_left = 0.0
++	jumped.emit()
+ 	return true
+
+--- a/features/player/spell_caster.gd
++++ b/features/player/spell_caster.gd
+@@ -116,4 +116,7 @@
+ 	if HitFreeze.is_held(model.get_parent()):
+ 		return
++	if _spell is VoltSnapSpell and (_spell as VoltSnapSpell).gathering:
++		_keep_in_gesture(HOLD_BLEND_SECONDS)
++		return
+ 	_seconds += delta
+
+@@ -167,5 +170,5 @@
+ 	_upper_body_clip = &""
+ 	set_physics_process(true)
+-	_keep_in_gesture(FLICK_BLEND_SECONDS)
++	_keep_in_gesture(0.08 if spell is VoltSnapSpell else FLICK_BLEND_SECONDS)
+
+ 	# Uma magia atrás da outra: o corpo volta à pose de antes da primeira.
+@@ -238,4 +241,6 @@
+ 		(_spell as QuickSpell).aim_body = target
+
++	if _spell is VoltSnapSpell:
++		return (_spell as VoltSnapSpell).assisted_point(point)
+ 	return (_spell as AreaSpell).target_now() if _spell is AreaSpell else point
+
+--- a/features/player/spell_crosshair.gd
++++ b/features/player/spell_crosshair.gd
+@@ -26,4 +26,5 @@
+ ## A bola de fogo carregando agora, ou null: sem marcas.
+ var fireball: FireballSpell
++var volt: VoltSnapSpell
+
+ var _level: int = 0
+@@ -44,6 +45,9 @@
+ 	_pop_left = maxf(_pop_left - delta, 0.0)
+
+-	if fireball != null and fireball.level_now() != _level:
+-		_level = fireball.level_now()
++	var reached: int = fireball.level_now() if fireball != null else 0
++	if volt != null:
++		reached = volt.level
++	if reached != _level:
++		_level = reached
+ 		_pop_left = PIP_POP_SECONDS
+
+@@ -54,4 +58,5 @@
+ func show_for(spell: Node3D) -> void:
+ 	fireball = spell as FireballSpell
++	volt = spell as VoltSnapSpell
+ 	_level = 0
+ 	_pop_left = 0.0
+@@ -72,16 +77,18 @@
+ 	draw_circle(center, DOT, COLOR)
+
+-	if fireball != null:
++	if fireball != null or volt != null:
+ 		_draw_pips(center + Vector2.DOWN * PIPS_BELOW)
+
+
+ func _draw_pips(middle: Vector2) -> void:
+-	var count: int = FireballLevels.table().count()
+-	var top: int = fireball.top_level()
++	var count: int = (
++		VoltSnapSpell.LEVELS.count() if volt != null else FireballLevels.table().count()
++	)
++	var top: int = volt.top_level() if volt != null else fireball.top_level()
+
+ 	for index in count:
+ 		var level: int = index + 1
+ 		var spot: Vector2 = middle + Vector2.RIGHT * PIP_GAP * (index - (count - 1) / 2.0)
+-		var color: Color = _pip_color(level)
++		var color: Color = volt.numbers.color if volt != null else _pip_color(level)
+ 		var pop: float = _pop_left / PIP_POP_SECONDS if level == _level else 0.0
+ 		var side: float = PIP_SIZE * (1.0 + PIP_POP * pop)
+--- a/features/player/spell_wheel.gd
++++ b/features/player/spell_wheel.gd
+@@ -208,5 +208,5 @@
+ 	if spells[index] is QuickSpell:
+ 		quick_cast.pick(spells[index])
+-		quick_cast.ask()
++		quick_cast.ask(CAST_ACTION)
+
+ 		return
+@@ -434,11 +434,13 @@
+ 		if not knows(spell):
+ 			notes.append("Needs Intelligence %d" % _intelligence_of(spell))
++		elif spell is VoltSnapSpell:
++			notes.append(_level_note(VoltSnapSpell.LEVELS))
+ 		else:
+-			notes.append(_fireball_note() if spell is FireballSpell else "")
++			notes.append(_level_note(FireballLevels.table()) if spell is FireballSpell else "")
+
+ 	return notes
+
+
+-func _fireball_note() -> String:
++func _level_note(levels: FireballLevels) -> String:
+ 	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+@@ -447,6 +449,6 @@
+
+ 	var points: int = combat.attributes.level_of(HeroAttributes.Stat.INTELLIGENCE)
+-	var level: String = FireballLevels.NUMERALS[FireballLevels.table().unlocked_by(points)]
+-	var next: String = FireballLevels.table().next_text(points)
++	var level: String = FireballLevels.NUMERALS[levels.unlocked_by(points)]
++	var next: String = levels.next_text(points)
+
+ 	return "Level %s" % level if next.is_empty() else "Level %s, %s" % [level, next]
 --- a/tests/unit/test_quick_cast.gd
 +++ b/tests/unit/test_quick_cast.gd
-@@ -40,5 +40,5 @@
+@@ -40,6 +40,6 @@
 
 
 -func test_a_new_hero_knows_the_three_and_can_pay_for_them() -> void:
@@ -84,10 +316,10 @@
 +func test_a_new_hero_knows_the_four_and_can_pay_for_them() -> void:
 +	assert_eq(_cast.spells.size(), 4)
 
+ 	for spell in _cast.spells:
 --- a/tests/unit/test_spell_wheel.gd
 +++ b/tests/unit/test_spell_wheel.gd
-@@ -1,8 +1,8 @@
- extends GutTest
+@@ -2,6 +2,6 @@
 
  const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 -## Quantas fatias a roda tem: as quatro grandes e as três iniciais.
@@ -96,11 +328,9 @@
 +const SLICES: int = 8
  ## Meio de cada fatia da roda (topo = 0, em volta do relógio): explosão, corte, bola de fogo,
  ## dragão, e as iniciais depois delas.
- const EXPLOSION_POINT: Vector2 = Vector2.UP * SpellWheel.AIM_REACH
 --- a/tests/unit/test_spell_wheel_input.gd
 +++ b/tests/unit/test_spell_wheel_input.gd
-@@ -2,8 +2,8 @@
-
+@@ -3,6 +3,6 @@
  const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
  const HOLD_BUFFER_SECONDS: float = 0.08
 -## Para o meio da segunda fatia de sete (o corte), a partir do topo.
@@ -109,4 +339,3 @@
 +const CLEAVE_WAY: Vector2 = Vector2(0.707, -0.707)
 
  var _player: PlayerController
- var _wheel: SpellWheel

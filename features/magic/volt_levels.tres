@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="FireballLevels" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/combat/fireball_levels.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+intelligence = PackedInt32Array(10, 13, 17)
+seconds = PackedFloat32Array(0.32, 0.68, 1.1)

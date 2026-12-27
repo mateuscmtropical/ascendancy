@@ -4,7 +4,7 @@
 
 [sub_resource type="Gradient" id="plasma"]
 offsets = PackedFloat32Array(0, 0.22, 0.55, 0.8, 1)
-colors = PackedColorArray(0,0,0,1, 0.18,0.015,0.55,1, 0.3,0.22,1,1, 0.36,0.95,1,1, 1,1,1,1)
+colors = PackedColorArray(0,0,0,1, 0.18,0.015,0.55,1, 0.3,0.22,1,1, 0.82,0.45,1,1, 1,1,1,1)
 
 [sub_resource type="GradientTexture1D" id="ramp"]
 gradient = SubResource("plasma")
@@ -15,14 +15,14 @@ use_hdr = true
 script = ExtResource("1_script")
 resource_local_to_scene = false
 title = "Volt Snap"
-color = Color(0.45, 0.73, 1, 1)
+color = Color(0.72, 0.26, 1, 1)
 ramp = SubResource("ramp")
 intelligence = 10
 mana = 8.0
 strike_seconds = 0.15
-chain_seconds = 0.4
+chain_seconds = 0.24
 gesture_seconds = 0.7
-clips = Array[StringName]([&"volt/Snap", &"volt/Return"])
+clips = Array[StringName]([&"volt/Snap", &"volt/Return", &"volt/Break"])
 kick = 0.14
 air_lift = 0.9
 energy = 36.0

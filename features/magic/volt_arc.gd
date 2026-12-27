@@ -4,13 +4,16 @@ extends MeshInstance3D
 ## All strands and sparks share one surface. Positions are local to the palm.
 
 const SHADER: Shader = preload("res://art/shaders/volt_arc.gdshader")
-const LIFE: float = 0.31
-const CHANNEL: float = 0.18
+const LIFE: float = 0.52
+const CHANNEL: float = 0.24
 const STEPS: int = 22
 
 var _lines: ImmediateMesh = ImmediateMesh.new()
+var _size: float = 1.0
+var _swing: int = 0
 var _span: Vector3
 var _contact: bool
+var _charge_time: float = 0.0
 var _elapsed: float = 0.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 var _light: OmniLight3D = OmniLight3D.new()
@@ -37,13 +40,17 @@ static func sample() -> VoltArc:
 	return arc
 
 
-static func flash(host: Node, start: Vector3, end: Vector3, contact: bool) -> void:
+static func flash(
+	host: Node, start: Vector3, end: Vector3, contact: bool, size: float = 1.0, swing: int = 0
+) -> void:
 	var arc: VoltArc = _build()
 
 	arc._span = end - start
 	arc._contact = contact
-	arc._light.light_color = Color(0.35, 0.62, 1.0)
-	arc._light.omni_range = 1.65
+	arc._size = size
+	arc._swing = swing
+	arc._light.light_color = Color(0.56, 0.09, 1.0)
+	arc._light.omni_range = 2.8 * sqrt(size)
 	arc._light.position = arc._span if contact else Vector3.ZERO
 	host.get_tree().root.add_child(arc)
 	arc.global_position = start
@@ -66,22 +73,25 @@ func _draw_arc() -> void:
 
 	if side.is_zero_approx():
 		side = Vector3.RIGHT
-	_light.light_energy = strength * 1.8
+	_light.light_energy = _size * (strength * 5.5 + fade * 0.6)
 	_lines.clear_surfaces()
 	_lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	if _contact:
+		_random.seed = 234 + int(_elapsed / 0.061)
+		_crown(_span, side, Vector3.UP, _size * 0.55, fade)
 	if strength > 0.0:
 		_random.seed = 173 + int(_elapsed / 0.042)
 		_channel(side, side.cross(_span).normalized(), strength)
 	_random.seed = 501
 	_sparks(Vector3.ZERO, 7, 0.42, fade)
 	if _contact:
-		_sparks(_span, 16, 0.86, fade)
+		_sparks(_span, 25, 1.12 * _size, fade)
 	_lines.surface_end()
 
 
 func _channel(side: Vector3, up: Vector3, strength: float) -> void:
 	var previous: Vector3 = Vector3.ZERO
-	var width: float = minf(0.21, _span.length() * 0.045)
+	var width: float = minf(0.27, _span.length() * 0.09)
 	var offset: Vector3 = Vector3.ZERO
 
 	for index in range(1, STEPS + 1):
@@ -89,14 +99,15 @@ func _channel(side: Vector3, up: Vector3, strength: float) -> void:
 		var noise: Vector3 = side * _noise() + up * _noise()
 		offset = (offset * 0.54 + noise * width) * sin(PI * share)
 		# Bow to the casting side so the shoulder cannot hide the full arc.
-		var bow: float = width * 3.4 * sin(PI * pow(share, 0.7))
-		var point: Vector3 = _span * share + offset - side * bow
-		var taper: float = 1.0 if _contact else 1.0 - share
-		_segment(previous, point, 0.139 * taper, strength)
-		if index % 5 == 2:
-			var elbow: Vector3 = point + _span * 0.045 + noise * width
-			_segment(point, elbow, 0.060, strength * 0.7)
-			_segment(elbow, elbow + _span * 0.06 - up * width * 0.45, 0.026, strength * 0.5)
+		var bow: float = width * sin(PI * pow(share, 0.7))
+		var sweep: Vector3 = [up * 4.6 - side * 3.6, up * 3.5 + side * 4.5, up * 6.3][_swing]
+		var point: Vector3 = _span * share + offset + sweep * bow
+		var taper: float = (1.0 if _contact else 1.0 - share) * (0.42 + 0.58 * strength)
+		_segment(previous, point, 0.225 * taper * _size, strength)
+		if index % 4 == 2:
+			var elbow: Vector3 = point + _span * 0.045 + noise * width * 1.9
+			_segment(point, elbow, 0.119 * _size, strength)
+			_segment(elbow, elbow + _span * 0.06 - up * width * 0.45, 0.049 * _size, strength * 0.8)
 		previous = point
 
 
@@ -136,3 +147,58 @@ func _strip(start: Vector3, end: Vector3, side: Vector3) -> void:
 func _vertex(point: Vector3, side: Vector3, sign_side: float) -> void:
 	_lines.surface_set_uv(Vector2(sign_side, 0))
 	_lines.surface_add_vertex(point + side * sign_side)
+
+
+## A moving broken corona and short leaders running back up the casting arm.
+func coil(feet: Vector3, front: Vector3, level: int, held: float) -> void:
+	var side: Vector3 = front.cross(Vector3.UP).normalized()
+	var chest: Vector3 = feet - global_position + Vector3.UP * 1.32
+	var radius: float = 0.26 + level * 0.09
+	var time: float = _charge_time
+	_charge_time += get_process_delta_time()
+
+	_random.seed = int(time * 24.0)
+	_light.light_color = Color(0.43, 0.04, 1.0)
+	_light.omni_range = 2.2
+	_light.light_energy = 2.0 + level * 1.45 + 0.45 * sin(time * 24)
+	_lines.clear_surfaces()
+	_lines.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_crown(Vector3.ZERO, side, Vector3.UP, radius, 0.94)
+	for index in 25:
+		var angle: float = index * TAU / 25.0 + time * 6.0
+		var ray: Vector3 = side * cos(angle) + Vector3.UP * sin(angle)
+		var point: Vector3 = ray * radius * (1.18 + 0.17 * _noise()) + front * _noise() * 0.12
+		_segment(point, point + ray * 0.065, 0.05, 0.9)
+	_filament(Vector3.ZERO, chest - side * 0.25, 0.08)
+	_filament(-side * radius, side * radius, 0.085)
+	_filament(chest - front * 0.24 - side * 0.26, chest - front * 0.24 + side * 0.26, 0.1)
+	_filament(chest - side * 0.25, chest - Vector3.UP * 0.7 + side * 0.23, 0.12)
+	if level >= 2:
+		_crown(chest - Vector3.UP * 0.4, side, front, 0.74, 0.85)
+	if level >= 3:
+		_crown(chest - Vector3.UP * 1.24, side, front, 1.04, 0.95)
+		var axis: Vector3 = side * cos(time * 4.0) + front * sin(time * 4.0)
+		_filament(chest - Vector3.UP * 1.24 + axis, Vector3.ZERO, 0.16)
+		_filament(chest - Vector3.UP * 1.24 - axis, Vector3.ZERO, 0.16)
+	_light.light_energy += minf(held, 1.0)
+	_lines.surface_end()
+
+
+func _filament(start: Vector3, end: Vector3, jitter: float) -> void:
+	var previous: Vector3 = start
+	for index in range(1, 9):
+		var point: Vector3 = start.lerp(end, index / 8.0)
+		point += Vector3(_noise(), _noise(), _noise()) * jitter
+		_segment(previous, point, 0.066, 0.9)
+		previous = point
+
+
+func _crown(center: Vector3, right: Vector3, up: Vector3, radius: float, fade: float) -> void:
+	var previous: Vector3 = center + right * radius
+	for index in range(1, 27):
+		var angle: float = index * TAU / 26.0
+		var ray: Vector3 = right * cos(angle) + up * sin(angle)
+		var point: Vector3 = center + ray * radius * (1.0 + _noise() * 0.21)
+		if index % 7 != 0:
+			_segment(previous, point, 0.09 * fade, fade)
+		previous = point
