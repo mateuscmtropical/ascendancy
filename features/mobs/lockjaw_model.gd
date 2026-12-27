@@ -1,14 +1,15 @@
 class_name LockjawModel
-extends Node3D
+extends ArtModel
 ## O corpo do Lockjaw: o baú do kit do castelo, igual ao DungeonChest, com o que mora nele
 ## (tools_src/build_lockjaw.py): duas gengivas de dentes, a língua em gomos, dois olhos de haste, a
-## barriga mole e seis pernas de duas partes. Sem AnimationPlayer: a boca, a língua e as pernas são
-## conta em cima do relógio do golpe (CreatureArtist); o salto, o giro e o empinar são do ArtBody.
-## Montado no _init para o corpo do bicho já achar as malhas (o clarão de quem apanha).
+## barriga mole e seis pernas de duas partes. Sem AnimationPlayer: corpo, boca, língua e pernas são
+## guiados pelo relógio do golpe (CreatureArtist) e por CADENCE, com pernas presas ao chão (IK em
+## dois gomos) para não patinar nem atravessar o piso, e rastro na ponta da língua.
 
 const MODEL: PackedScene = preload("res://art/creatures/lockjaw/lockjaw.glb")
 ## Do chão ao fundo da caixa, em pé.
 const STAND: float = 0.5
+const TOP: float = 1.25
 const RISE_SECONDS: float = 0.28
 const RIM: Vector3 = Vector3(0.0, 0.5, 0.0)
 ## A gengiva de cima, no espaço da tampa (a dobradiça é a origem).
@@ -17,28 +18,37 @@ const LEGS: int = 6
 const HIP: Vector3 = Vector3(0.42, 0.04, 0.24)
 const SPREAD: Array[float] = [-40.0, 0.0, 40.0]
 const KNEE: Vector3 = Vector3(0.38, 0.2, 0.0)
-const STRIDE: float = 11.0
+const THIGH_VEC: Vector2 = Vector2(0.38, 0.2)
+const SHIN_VEC: Vector2 = Vector2(0.17, -0.77)
+const FOOT_REACH: float = 0.56
+const FOOT_CLEAR: float = 0.02
+const STEP_CFG: Vector4 = Vector4(0.28, 0.44, 0.12, 0.15)
+const RESET_STEP_GAP: float = 0.8
 ## Quanto a boca abre (graus): em guarda, no auge do golpe, e a fresta da respiração.
 const AJAR: float = 24.0
-const GAPE: float = 78.0
+const GAPE: float = 82.0
 const BREATH: float = 7.0
 const BREATH_EVERY: float = 6.5
 const BREATH_SECONDS: float = 1.9
-## A boca abre nisto antes do acerto e fecha de uma vez no fim.
-const OPENS_BEFORE: float = 0.34
-const SNAP_SECONDS: float = 0.07
 const LINKS: int = 8
 const LINK_LONG: float = 0.2
-## A língua sai e volta em torno do acerto.
-const TONGUE_OUT: float = 0.13
-const TONGUE_BACK: float = 0.32
-const TONGUE_COIL: float = 0.34
+const TONGUE_OUT: float = 0.12
+const TONGUE_BACK: float = 0.3
+const TONGUE_COIL: float = 0.32
+const TONGUE_TRAIL: Color = Color(0.95, 0.32, 0.46, 0.52)
+const FLOOR_MARGIN: float = 0.012
+const SHIN_TIP: Vector3 = Vector3(0.17, -0.77, 0.0)
+const CHEST_CORNERS: Array[Vector3] = [
+	Vector3(-0.56, 0.0, -0.4), Vector3(0.56, 0.0, -0.4),
+	Vector3(-0.56, 0.0, 0.4), Vector3(0.56, 0.0, 0.4),
+]
 
 static var _meshes: Dictionary[StringName, Mesh] = {}
 
-var _creature: Creature
 var _tactics: LockjawTactics
 var _body: Node3D = Node3D.new()
+## O baú achatável fica num filho separado para as seis pernas nunca deformarem com a escala.
+var _torso: Node3D = Node3D.new()
 var _lid: Node3D = Node3D.new()
 var _gum_low: MeshInstance3D
 var _gum_high: MeshInstance3D
@@ -47,8 +57,9 @@ var _eyes: Array[Node3D] = []
 var _links: Array[Node3D] = []
 var _thighs: Array[Node3D] = []
 var _shins: Array[Node3D] = []
+var _tongue_base: Node3D = Node3D.new()
+var _tongue_tip: Node3D = Node3D.new()
 var _seconds: float = 0.0
-var _gait: float = 0.0
 var _last_spot: Vector3
 var _risen: float = 0.0
 var _jaw: float = 0.0
@@ -57,24 +68,30 @@ var _dead: float = 0.0
 
 func _init() -> void:
 	var kit: DungeonKit = DungeonKit.of(LockjawTactics.KIT)
+	var homes: PackedVector3Array = PackedVector3Array()
 
 	add_child(_body)
-	_put(kit.mesh_of("chest"), _body, Vector3.UP * STAND)
-	_lid.position = Vector3.UP * STAND + DungeonChest.LID_SPOT
-	_body.add_child(_lid)
+	_torso.position = Vector3.UP * STAND
+	_body.add_child(_torso)
+	_put(kit.mesh_of("chest"), _torso, Vector3.ZERO)
+	_lid.position = DungeonChest.LID_SPOT
+	_torso.add_child(_lid)
 	_put(kit.mesh_of("chest_lid"), _lid, Vector3.ZERO)
-	_gum_low = _put(_piece(&"gum_low"), _body, Vector3.UP * STAND + RIM)
+	_gum_low = _put(_piece(&"gum_low"), _torso, RIM)
 	_gum_high = _put(_piece(&"gum_high"), _lid, PALATE)
-	_belly = _put(_piece(&"belly"), _body, Vector3.UP * STAND)
+	_belly = _put(_piece(&"belly"), _torso, Vector3.ZERO)
 
 	for side in [-1.0, 1.0]:
-		_eyes.append(_put(_piece(&"eye"), _body, Vector3(0.3 * side, STAND + 0.5, 0.1)))
-
+		_eyes.append(_put(_piece(&"eye"), _torso, Vector3(0.3 * side, 0.5, 0.1)))
 	for index in LINKS:
-		_links.append(_put(_piece(&"tip" if index == LINKS - 1 else &"link"), _body, Vector3.ZERO))
-
+		_links.append(_put(_piece(&"tip" if index == LINKS - 1 else &"link"), _torso, Vector3.ZERO))
+	_links[LINKS - 2].add_child(_tongue_base)
+	_tongue_tip.position = Vector3(0.0, 0.04, 0.28)
+	_links[LINKS - 1].add_child(_tongue_tip)
+	homes.resize(LEGS)
 	for index in LEGS:
 		var side: float = 1.0 if index < 3 else -1.0
+		var angle: float = deg_to_rad(SPREAD[index % 3]) * side
 		var joint: Node3D = Node3D.new()
 		var knee: Node3D = Node3D.new()
 
@@ -86,6 +103,12 @@ func _init() -> void:
 		_put(_piece(&"shin"), knee, Vector3.ZERO)
 		_thighs.append(joint)
 		_shins.append(knee)
+		var fx: float = joint.position.x + cos(angle) * FOOT_REACH * side
+		var fz: float = joint.position.z - sin(angle) * FOOT_REACH * side
+
+		homes[index] = Vector3(fx, FOOT_CLEAR, fz)
+
+	_init_feet(homes)
 
 
 func _ready() -> void:
@@ -93,171 +116,364 @@ func _ready() -> void:
 	_tactics = _creature.tactics as LockjawTactics if _creature != null else null
 	_seconds = randf() * BREATH_EVERY
 	_last_spot = global_position
+	_reset_feet()
 	pose(0.0)
 
 
-func _process(delta: float) -> void:
-	pose(delta)
+func top() -> float:
+	return TOP
 
 
 ## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
-	var moved: float = global_position.distance_to(_last_spot)
+	var moved: Vector3 = global_position - _last_spot
 	var is_asleep: bool = _tactics != null and _tactics.is_asleep
 	var is_shut: bool = _tactics != null and _tactics.is_shut()
 
 	_last_spot = global_position
 	_seconds += delta
-	_gait += moved * STRIDE * 0.5 + delta * (1.5 if not is_asleep else 0.0)
+	_update_vel(moved, delta, RESET_STEP_GAP)
 
 	if _creature != null and _creature.vitals.is_dead():
 		_dead = move_toward(_dead, 1.0, delta * 3.0)
 
+	_track_move(delta)
 	_risen = move_toward(_risen, 0.0 if is_asleep or is_shut else 1.0, delta / RISE_SECONDS)
+	_pose_torso(is_asleep, is_shut, delta)
 	_open(is_asleep, is_shut, delta)
-	_stand()
+	_pose_parts()
 	_reach()
-
-	for index in LEGS:
-		_bend(index)
+	_pose_legs(is_asleep, is_shut, delta)
 
 
-## A boca: a fresta de quem dorme, fechada na madeira, ou aberta conforme o próximo acerto.
+func _pose_torso(is_asleep: bool, is_shut: bool, delta: float) -> void:
+	var up: float = smoothstep(0.0, 1.0, _risen)
+	var move: StringName = _move_name()
+
+	_pose_pos = Vector3(0.0, -STAND * (1.0 - up), 0.0)
+	_pose_rot = Vector3.ZERO
+	_pose_scl = Vector3.ONE
+
+	if _dead > 0.0:
+		_pose_pos.y = lerpf(_pose_pos.y, -STAND, _dead)
+		_pose_rot.z = 0.14 * _dead
+	elif _creature != null and _creature._stun > 0.0:
+		_pose_pos.y += -0.06 * up
+		_pose_rot = Vector3(-0.18, sin(_seconds * 14.0) * 0.18, sin(_seconds * 19.0) * 0.22) * up
+	elif is_asleep:
+		_pose_pos.y = -STAND
+	elif move != &"":
+		_fill_move_torso(move, up, is_shut)
+	else:
+		_pose_pos.y += sin(_seconds * 3.2) * 0.018 * up
+		_pose_rot.z = sin(_seconds * 1.9) * 0.025 * up
+
+	if _hold > 0.0 and _dead <= 0.0:
+		var shake: float = CADENCE.hold_tremble * _hold
+
+		_pose_pos.x += sin(_seconds * 58.0) * shake
+		_pose_rot.z += cos(_seconds * 64.0) * shake * 1.6
+
+	var s_rate: float = 1.0 - exp(-22.0 * delta) if delta > 0.0 else 1.0
+
+	_apply_body(_body, _pose_pos, Basis.from_euler(_pose_rot), delta, Vector3.ONE)
+	_torso.scale = _torso.scale.lerp(_pose_scl, s_rate)
+	_guard_floor(up, is_asleep or is_shut or _dead > 0.5)
+
+
+func _fill_move_torso(move: StringName, up: float, is_shut: bool) -> void:
+	var clock: float = _artist()._clock
+	var h: float = _hit_height * CADENCE.height_shift
+	var c: float = _coil
+	var s: float = _strike
+	var th: float = _through
+	var swg: float = _swing
+	var a: float = _arc
+
+	match move:
+		&"gulp":
+			_pose_pos += Vector3(0.0, 0.12 * c - 0.14 * s + 0.04 * th, -0.18 * c + 0.24 * swg)
+			_pose_rot = Vector3(-0.14 * c + 0.22 * s - 0.08 * th, 0.28 * a, -0.16 * a)
+			_pose_scl = _squash_vec(1.0 + 0.12 * c - 0.16 * s + 0.06 * th)
+		&"chomp":
+			var cx: float = -0.1 * _hit_side * c + 0.08 * a
+			var cy: float = (-0.12 + 0.08 * h) * c - 0.06 * s
+
+			_pose_pos += Vector3(cx, cy, -0.22 * c + 0.28 * swg)
+			_pose_rot = Vector3((-0.16 - 0.14 * h) * c + 0.24 * s, 0.36 * a, -0.22 * a)
+			_pose_scl = _squash_vec(1.0 - 0.12 * c + 0.1 * s - 0.14 * th)
+		&"triple_snap":
+			var k: float = 1.35 if _hit_index == 2 else 1.0
+			var yc: float = (0.14 if _hit_index == 2 else -0.06) * c + 0.06 * h - 0.1 * s * k
+			var yaw_k: float = 0.45 if _hit_index == 2 else 1.0
+
+			var rx: float = (-0.14 * k - 0.1 * h) * c + 0.24 * s * k
+
+			_pose_pos += Vector3(0.12 * a, yc, (-0.16 * c + 0.24 * swg) * k)
+			_pose_rot = Vector3(rx, 0.38 * a * yaw_k, -0.24 * a)
+			_pose_scl = _squash_vec(1.0 - 0.1 * c + 0.12 * s - 0.15 * th * k)
+		&"tongue_lash":
+			var ly: float = (-0.15 + 0.08 * h) * c + 0.08 * s - 0.06 * th
+			var lx: float = (-0.28 - 0.15 * h) * c + 0.16 * s - 0.12 * th
+
+			_pose_pos += Vector3(0.0, ly, -0.24 * c + 0.22 * swg - 0.1 * th)
+			_pose_rot = Vector3(lx, 0.22 * a, -0.14 * _hit_side * c + 0.1 * a)
+			_pose_scl = _squash_vec(1.0 - 0.14 * c + 0.14 * s)
+		&"tongue_twice":
+			_pose_pos += Vector3(0.14 * a, (-0.1 + 0.1 * h) * c + 0.05 * s, -0.14 * c + 0.2 * swg)
+			_pose_rot = Vector3((-0.18 - 0.16 * h) * c + 0.14 * s, 0.56 * a, -0.28 * a)
+			_pose_scl = _squash_vec(1.0 - 0.1 * c + 0.1 * s)
+		&"tongue_round":
+			var sw: float = smoothstep(0.18, 0.3, clock) * (1.0 - smoothstep(0.72, 0.9, clock))
+
+			_pose_pos += Vector3(0.0, -0.12 * c + 0.06 * sw, -0.12 * c + 0.12 * sw)
+			_pose_rot = Vector3(0.22 * sw - 0.18 * c, -0.58 * c + 0.18 * th, -0.26 * sw + 0.16 * c)
+			_pose_scl = _squash_vec(1.0 - 0.12 * c + 0.08 * sw)
+		&"scuttle":
+			var r: float = smoothstep(0.08, 0.2, clock) * (1.0 - smoothstep(0.55, 0.65, clock))
+			var wag: float = sin(clock * 22.0) * r
+
+			_pose_pos += Vector3(0.09 * wag + 0.1 * a, -0.14 * r - 0.08 * c - 0.06 * s, 0.22 * swg)
+			_pose_rot = Vector3(
+				0.14 * r + 0.22 * s - 0.12 * c,
+				0.44 * _hit_side * r + 0.36 * a,
+				0.14 * wag - 0.22 * a
+			)
+			_pose_scl = _squash_vec(1.0 - 0.1 * r - 0.12 * th)
+		&"box_drop":
+			var pre: float = smoothstep(0.05, 0.4, clock) * (1.0 - smoothstep(0.42, 0.5, clock))
+			var air: float = smoothstep(0.44, 0.56, clock) * (1.0 - smoothstep(0.92, 0.99, clock))
+			var slam: float = exp(-maxf(clock - 0.98, 0.0) * 8.0) if clock >= 0.98 else 0.0
+			var dive: float = smoothstep(0.68, 0.96, clock) * air
+			var roll: float = 0.18 * _hit_side * air + sin(clock * 52.0) * 0.06 * slam
+
+			_pose_pos.y = lerpf(_pose_pos.y, -STAND, 1.0 - up)
+			_pose_rot = Vector3(-0.32 * air * (1.0 - dive) + 0.42 * dive, 0.0, roll)
+			_pose_scl = _squash_vec(1.0 - 0.2 * pre + 0.16 * air - 0.26 * slam)
+		&"clam":
+			var sh: float = smoothstep(0.65, 1.08, clock) * (1.0 if is_shut else 0.0)
+			var sw: float = smoothstep(1.08, 1.2, clock) * (1.0 - smoothstep(1.56, 1.72, clock))
+
+			_pose_pos += Vector3(sin(clock * 68.0) * 0.025 * sh, 0.1 * sw, 0.0)
+			_pose_rot = Vector3(0.22 * sw, 0.0, cos(clock * 74.0) * 0.04 * sh - 0.26 * sw)
+			_pose_scl = _squash_vec(1.0 - 0.12 * sh + 0.14 * sw)
+		&"hop_back":
+			var air: float = sin(clampf(inverse_lerp(0.05, 0.42, clock), 0.0, 1.0) * PI)
+			var pitch: float = -0.36 * air + 0.18 * _recover
+
+			_pose_pos.y += -0.14 * c - 0.1 * _recover
+			_pose_rot = Vector3(pitch, 0.18 * _hit_side * air, -0.14 * _hit_side * air)
+			_pose_scl = _squash_vec(1.0 - 0.16 * c + 0.14 * air - 0.12 * _recover)
+
+
+## Garante que nenhum canto do baú ou a barriga passe abaixo do chão (y = 0).
+func _guard_floor(up: float, grounded_box: bool) -> void:
+	var curr_lift: Transform3D = _lift_transform()
+	var xform: Transform3D = _body_in_creature * _torso.transform
+	var min_y: float = INF
+	var floor_y: float = 0.0 if grounded_box else FLOOR_MARGIN
+
+	for corner: Vector3 in CHEST_CORNERS:
+		min_y = minf(min_y, (xform * corner).y)
+
+	if up > 0.05:
+		min_y = minf(min_y, (xform * Vector3(0.0, -0.21 * up, 0.0)).y)
+
+	if min_y < floor_y:
+		_body.position += curr_lift.basis.inverse() * Vector3(0.0, floor_y - min_y, 0.0)
+		_prev_body = _body.transform
+		_body_in_creature = curr_lift * _body.transform
+
+
 func _open(is_asleep: bool, is_shut: bool, delta: float) -> void:
 	var wanted: float = AJAR + sin(_seconds * 3.1) * 5.0
 	var swift: float = 14.0
+	var move: StringName = _move_name()
 
 	if is_asleep:
-		wanted = BREATH * _breath()
+		wanted = BREATH * sin(clampf(fmod(_seconds, BREATH_EVERY) / BREATH_SECONDS, 0.0, 1.0) * PI)
 		swift = 8.0
 	elif is_shut:
 		wanted = 0.0
-		swift = 30.0
-	elif _dead > 0.0 or _creature != null and _creature._stun > 0.0:
-		wanted = GAPE * 0.8 + sin(_seconds * 17.0) * 6.0 * (1.0 - _dead)
-	elif _is_acting():
-		wanted = _bite_angle(_creature._artist._move, _creature._artist._clock)
-		swift = 45.0
+		swift = 34.0
+	elif _dead > 0.0 or (_creature != null and _creature._stun > 0.0):
+		wanted = GAPE * 0.78 + sin(_seconds * 17.0) * 6.0 * (1.0 - _dead)
+	elif move != &"":
+		var info: Dictionary = _artist()._move
 
-	_jaw = lerpf(_jaw, wanted, minf(delta * swift, 1.0))
+		swift = 52.0
+		if info.has("tongue"):
+			wanted = lerpf(AJAR, GAPE * 0.88, maxf(_coil, _tongue_share(info, _artist()._clock)))
+		elif move == &"hop_back":
+			wanted = lerpf(AJAR, GAPE * 0.55, sin(_move_progress * PI))
+		elif _strike > 0.65 or _through > 0.2:
+			wanted = 2.0 * (1.0 - _strike)
+		else:
+			wanted = lerpf(AJAR, GAPE, _coil)
+
+	_jaw = lerpf(_jaw, wanted, minf(delta * swift, 1.0)) if delta > 0.0 else wanted
 	_lid.rotation_degrees.x = -_jaw
 
 
-## De quando em quando, um suspiro: 0 fechado, 1 a fresta inteira.
-func _breath() -> float:
-	return sin(clampf(fmod(_seconds, BREATH_EVERY) / BREATH_SECONDS, 0.0, 1.0) * PI)
-
-
-## Escancara antes de cada acerto e bate os dentes nele; com a língua fora, fica aberta.
-func _bite_angle(move: Dictionary, clock: float) -> float:
-	for strike: Vector4 in move.get("strikes", []):
-		if move.has("tongue") and absf(clock - strike.x) < TONGUE_BACK:
-			return GAPE * 0.75
-
-		if clock < strike.x - SNAP_SECONDS:
-			return lerpf(AJAR, GAPE, smoothstep(strike.x - OPENS_BEFORE, strike.x - 0.12, clock))
-
-		if clock < strike.x + 0.1:
-			return 0.0
-
-	return AJAR
-
-
-## Em pé sobre as pernas ou pousado no chão; os dentes, os olhos e a barriga crescem com isso.
-func _stand() -> void:
+func _pose_parts() -> void:
 	var up: float = smoothstep(0.0, 1.0, _risen)
 	var peek: float = maxf(up, clampf(_jaw / BREATH, 0.0, 1.0) * 0.55)
-	var sag: float = sin(_gait * 2.0) * 0.02 * up
+	var jaw_open: float = clampf(_jaw / GAPE, 0.0, 1.0)
+	var flare: float = clampf(_coil + _strike * 0.5, 0.0, 1.0)
 
-	_body.position.y = -STAND * (1.0 - up) + sag - _dead * STAND * 0.8
-	_body.rotation.z = sin(_gait) * 0.03 * up + _dead * 0.12
-	_gum_low.scale = Vector3(1.0, maxf(up, 0.05), 1.0)
-	_gum_high.scale = _gum_low.scale
+	var gum_s: Vector3 = Vector3(1.0, maxf(up, 0.05), 1.0)
+
+	_gum_low.scale = gum_s
+	_gum_high.scale = gum_s
 	_belly.visible = up > 0.05
-	_belly.scale = Vector3(1.0, maxf(up, 0.05) * (1.0 + 0.08 * sin(_seconds * 4.0)), 1.0)
-
+	_belly.scale = Vector3(1.0, gum_s.y * (1.0 + 0.08 * sin(_seconds * 4.0)), 1.0)
 	for index in 2:
 		var side: float = -1.0 if index == 0 else 1.0
+		var ey: Node3D = _eyes[index]
+		var ex: float = lerpf(0.32, 0.46 + 0.08 * flare * jaw_open, up) * side
+		var ey_y: float = lerpf(0.45, 0.51 + 0.04 * jaw_open, up)
+		var ez: float = lerpf(0.28, 0.32 + 0.04 * flare * jaw_open, up)
+		var rz: float = -side * lerpf(0.55, 0.78, flare) * up
 
-		_eyes[index].visible = peek > 0.05
-		_eyes[index].scale = Vector3.ONE * lerpf(0.55, 1.0, up)
-		_eyes[index].position = Vector3(
-			lerpf(0.34, 0.5, up) * side, STAND + lerpf(0.46, 0.52, up), lerpf(0.3, 0.33, up)
-		)
-		_eyes[index].rotation = Vector3(
-			0.1 * up, sin(_seconds * 1.7 + index) * 0.3, -side * 0.6 * up
-		)
+		var ry: float = sin(_seconds * 1.7 + index) * 0.25 + 0.2 * _arc
+
+		ey.visible = peek > 0.05
+		ey.scale = Vector3.ONE * lerpf(0.55, 1.0 + 0.12 * flare, up)
+		ey.position = Vector3(ex, ey_y, ez)
+		ey.rotation = Vector3((0.1 + 0.25 * flare) * up, ry, rz)
 
 
-## A língua: enrolada na boca, para fora no acerto, em arco quando gira.
 func _reach() -> void:
 	var out: float = 0.0
-	var is_seen: bool = _jaw > AJAR * 0.6 and _risen > 0.5
-	var move: Dictionary = _creature._artist._move if _is_acting() else {}
+	var is_seen: bool = _jaw > AJAR * 0.55 and _risen > 0.45
+	var move: StringName = _move_name()
+	var has_tongue: bool = move != &"" and _artist()._move.has("tongue")
 	var long: float = TONGUE_COIL
+	var sweep: float = 0.0
+	var spiral: float = 0.0
+	var high_shift: float = 0.0
 
-	if move.has("tongue"):
-		out = _tongue_share(move, _creature._artist._clock)
-		long = lerpf(TONGUE_COIL, move["tongue"], out)
+	if has_tongue:
+		var info: Dictionary = _artist()._move
+
+		out = _tongue_share(info, _artist()._clock)
+		long = lerpf(TONGUE_COIL, info["tongue"], out)
+		high_shift = _hit_height * 0.16 * out
+		if move == &"tongue_twice":
+			sweep = _arc * 1.25 * out
+		elif move == &"tongue_round" or move == &"clam":
+			spiral = -0.65 * out
+
+	var torso_in_c: Transform3D = _body_in_creature * _torso.transform
+	var torso_inv: Transform3D = torso_in_c.affine_inverse()
+	var z_scale: float = maxf(long / (LINKS - 1) / LINK_LONG * 1.25, 0.6)
+	var cos_sw: float = cos(clampf(absf(sweep) * 0.45, 0.0, 0.7))
+	var curve_k: float = (sweep * 0.32 + spiral * 0.45) * long
+	var dy_k: float = high_shift - lerpf(0.06, 0.02, out)
 
 	for index in LINKS:
 		var share: float = float(index) / (LINKS - 1)
-		var wave: float = sin(_seconds * 9.0 - share * 5.0)
+		var wave: float = sin(_seconds * 11.0 - share * 5.5)
 		var link: Node3D = _links[index]
+		var bx: float = wave * lerpf(0.04, 0.08, out) * share + curve_k * share * share
+		var ly: float = 0.56 + sin(share * PI) * lerpf(0.04, 0.22, out) + dy_k * share
+		var spot: Vector3 = Vector3(bx, ly, 0.05 + share * long * cos_sw)
+		var world_spot: Vector3 = torso_in_c * spot
+		var min_y: float = 0.24
 
+		if index == LINKS - 1:
+			var tip_y: float = (torso_in_c * (spot + Vector3(0.0, 0.0, 0.34 * z_scale))).y
+
+			min_y = maxf(min_y, world_spot.y + (0.16 - tip_y)) if tip_y < 0.16 else min_y
+		if world_spot.y < min_y:
+			world_spot.y = min_y
+			spot = torso_inv * world_spot
 		link.visible = is_seen
-		link.position = Vector3(
-			wave * lerpf(0.05, 0.09 * out, out) * share,
-			STAND + 0.56 + sin(share * PI) * lerpf(0.05, 0.16, out) - share * lerpf(0.1, 0.05, out),
-			0.05 + share * long
-		)
-		link.rotation = Vector3(0.0, wave * 0.3 * share, 0.0)
-		link.scale = Vector3(
-			lerpf(1.0, 0.55, share), 1.0, maxf(long / (LINKS - 1) / LINK_LONG * 1.25, 0.6)
-		)
+		link.position = spot
+		link.rotation = Vector3(0.0, (wave * 0.25 + sweep * 0.45) * share, 0.0)
+		link.scale = Vector3(lerpf(1.0, 0.55, share), 1.0, z_scale)
+
+	var cut: bool = (
+		is_seen and has_tongue and out > 0.22
+		and (_move_cutting or move == &"tongue_round" or move == &"clam")
+		and _dead <= 0.0 and (_creature == null or _creature._stun <= 0.0)
+	)
+	_drive_ribbon(0, cut, _tongue_base, _tongue_tip, TONGUE_TRAIL, true)
 
 
-## 0 na boca, 1 toda fora.
 func _tongue_share(move: Dictionary, clock: float) -> float:
 	var out: float = 0.0
 	var spin: Vector3 = move.get("spin", Vector3.ZERO)
 
 	for strike: Vector4 in move["strikes"]:
-		out = maxf(out, smoothstep(strike.x - TONGUE_OUT, strike.x, clock))
+		var reach: float = smoothstep(strike.x - TONGUE_OUT, strike.x, clock)
 
 		if clock > strike.x:
-			out = 1.0 - smoothstep(strike.x + 0.05, strike.x + TONGUE_BACK, clock)
-
+			reach = 1.0 - smoothstep(strike.x + 0.05, strike.x + TONGUE_BACK, clock)
+		out = maxf(out, reach)
 	if spin.y > 0.0:
-		out = maxf(out, smoothstep(spin.x, spin.x + 0.12, clock))
-		out *= 1.0 - smoothstep(spin.y, spin.y + 0.2, clock)
+		var s_in: float = smoothstep(spin.x, spin.x + 0.12, clock)
 
+		out = maxf(out, s_in * (1.0 - smoothstep(spin.y, spin.y + 0.2, clock)))
 	return out
 
 
-## Três de cada lado, em contratempo; pousado, dobram-se debaixo da caixa.
-func _bend(index: int) -> void:
-	var side: float = 1.0 if index < 3 else -1.0
-	var phase: float = _gait + (index % 3) * PI + (0.0 if side > 0.0 else PI)
-	var lift: float = maxf(sin(phase), 0.0) * 0.32
-	var swing: float = cos(phase) * 0.28
-	var turn: float = deg_to_rad(SPREAD[index % 3]) * side
+func _pose_legs(is_asleep: bool, is_shut: bool, delta: float) -> void:
 	var up: float = smoothstep(0.0, 1.0, _risen)
-	var is_flying: bool = _is_acting() and _creature._body._lift.position.y > 0.25
-	var fold: float = -0.5 if is_flying else 0.0
-
-	lift = lerpf(1.0, 0.55 if is_flying else lift, up) - _dead * 0.5
-	_thighs[index].visible = up > 0.05
-	_thighs[index].basis = (
-		Basis(Vector3.UP, (0.0 if side > 0.0 else PI) + turn + swing)
-		* Basis(Vector3.BACK, lift)
-		* Basis.from_scale(Vector3.ONE * maxf(up, 0.05))
+	var lift_y: float = _lift_transform().origin.y
+	var airborne: bool = lift_y > 0.16 or is_shut or is_asleep
+	var move: StringName = _move_name()
+	var is_spin: bool = (move == &"tongue_round" or move == &"clam") and not is_shut
+	var spinning: bool = is_spin and _artist()._clock > 0.2
+	var rearing: bool = (
+		(move == &"gulp" or move == &"chomp" or move == &"triple_snap") and _coil > 0.25
 	)
-	_shins[index].basis = Basis(Vector3.BACK, -fold - lift * 0.6 + _dead * 0.9)
+	var body_inv: Transform3D = _body_in_creature.affine_inverse()
+	var xform: Transform3D = _creature_transform()
+	var inv: Transform3D = xform.affine_inverse()
+	var leg_scale: float = maxf(up, 0.05)
 
+	if not _foot_ready:
+		_reset_feet()
+	for index in LEGS:
+		var side: float = 1.0 if index < 3 else -1.0
+		var home: Vector3 = _foot_home[index]
+		var is_ground: bool = false
+		var wanted: Vector3
 
-func _is_acting() -> bool:
-	return _creature != null and _creature._artist != null and _creature._artist.is_busy()
+		_thighs[index].visible = up > 0.05
+		if up <= 0.05:
+			continue
+		if _dead > 0.05:
+			wanted = Vector3(home.x * 1.15, FOOT_CLEAR + 0.03, home.z)
+			_foot_free[index] = 1
+		elif spinning:
+			var sy: float = FOOT_CLEAR + 0.08 + 0.08 * maxf(sin(_seconds * 18.0 + index), 0.0)
+
+			wanted = Vector3(home.x * 1.06, sy, home.z)
+			_sync_foot(index, xform)
+		elif airborne:
+			wanted = Vector3(side * 0.72, maxf(lift_y + 0.22, FOOT_CLEAR + 0.08), home.z * 0.8)
+			_sync_foot(index, xform)
+		elif rearing and index % 3 == 0:
+			var fy: float = FOOT_CLEAR + (0.34 + 0.1 * _hit_height) * _coil
+
+			wanted = Vector3(home.x * 1.12, fy, home.z + 0.22 * _coil)
+			_sync_foot(index, xform)
+		else:
+			wanted = _step_foot(index, 3, xform, inv, delta, FOOT_CLEAR, STEP_CFG)
+			is_ground = true
+		if up < 0.85:
+			var hip_y: float = (_body_in_creature * _thighs[index].position).y
+
+			wanted.y = lerpf(maxf(hip_y, FOOT_CLEAR + 0.04), wanted.y, smoothstep(0.1, 0.85, up))
+			is_ground = false
+		var foot_c: Vector3 = _blend_foot(index, wanted, is_ground, FOOT_CLEAR, delta)
+
+		_apply_leg_ik(
+			_thighs[index], _shins[index], foot_c, body_inv,
+			THIGH_VEC, SHIN_VEC, SHIN_TIP, FOOT_CLEAR, leg_scale
+		)
 
 
 static func _piece(piece: StringName) -> Mesh:
@@ -265,10 +481,8 @@ static func _piece(piece: StringName) -> Mesh:
 		var source: Node = MODEL.instantiate()
 
 		TowerRoc.paint(source)
-
 		for mesh: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
 			_meshes[StringName(mesh.name)] = mesh.mesh
-
 		source.free()
 
 	return _meshes[piece]
@@ -280,5 +494,4 @@ static func _put(mesh: Mesh, parent: Node3D, spot: Vector3) -> MeshInstance3D:
 	shown.mesh = mesh
 	shown.position = spot
 	parent.add_child(shown)
-
 	return shown
