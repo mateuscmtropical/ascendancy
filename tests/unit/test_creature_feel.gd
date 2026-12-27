@@ -8,11 +8,15 @@ const STEPS_PER_SECOND: int = 60
 const FAR_AWAY: Vector3 = Vector3(10000.0, 0.0, 10000.0)
 
 var _prey: Node3D
+var _world: Node3D
 
 
 func before_each() -> void:
+	# The creatures leave attacks and particles in their parent, even after they fall.
+	_world = Node3D.new()
+	add_child_autofree(_world)
 	_prey = Node3D.new()
-	add_child_autofree(_prey)
+	_world.add_child(_prey)
 
 
 func test_a_creature_that_sees_the_player_startles_before_it_gives_chase() -> void:
@@ -94,7 +98,7 @@ func test_the_world_spawns_creatures_of_varied_size_within_thirty_percent() -> v
 	rings.ground = func(_x: float, _z: float) -> float: return FLAT_GROUND
 	rings.prey = _prey
 	rings.place_sites(7)
-	add_child_autofree(rings)
+	_world.add_child(rings)
 	rings.set_process(false)
 
 	for site in rings.ring_sites():
@@ -228,7 +232,7 @@ func _spawn(species: Creature.Species, spot: Vector3, size: float = 1.0) -> Crea
 	creature.ground = func(_x: float, _z: float) -> float: return FLAT_GROUND
 	creature.position = spot
 	creature.group = [creature]
-	add_child_autofree(creature)
+	_world.add_child(creature)
 
 	return creature
 
@@ -247,7 +251,3 @@ func _blow_at(creature: Creature, energy: float) -> Impact:
 	var center: Vector3 = creature.global_position + Vector3.UP * lift
 
 	return Impact.new(center, Vector3.FORWARD, 1.0, energy)
-
-
-func after_all() -> void:
-	CombatStep.clear_effects(self)
