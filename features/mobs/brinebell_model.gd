@@ -42,6 +42,7 @@ const KICK: float = 0.42
 const SHOT_SECONDS: float = 0.13
 ## A rapidez do corpo e das correntes no estalo do golpe.
 const SNAP: float = 34.0
+const LASH_SECONDS: float = 0.12
 const TRAIL: Color = Color(0.5, 1.0, 0.92, 0.5)
 ## Os tentáculos que riscam o ar (frente, direita e esquerda) e onde o rastro se segura neles.
 const RIBBONS: Array[int] = [0, 2, 5]
@@ -336,10 +337,12 @@ func _wish_in_blow(
 			# Sobem e viram para trás, como um braço que arma, e cruzam à frente, cada vez de um lado.
 			var back: Vector3 = out * 0.7 + Vector3.UP * (1.15 - tip) + Vector3.FORWARD * tip
 			var ahead: Vector3 = Vector3.BACK * 2.0 + out * 0.3 + Vector3.DOWN * 0.12
+			# A ponta chega depois do sino: a chicotada espera por ela antes de recolher.
+			var reach: float = 1.0 if since < LASH_SECONDS else _strike
 
 			back.x -= 0.5 * _hit_side
 			ahead += Vector3(0.75 * _arc, 0.18 * _hit_height, 0.0)
-			wish = hanging + (back - hanging) * _coil + (ahead - hanging) * _strike
+			wish = hanging + (back - hanging) * _coil + (ahead - hanging) * reach
 		&"whorl" when not is_arm:
 			# Encolhem entre as voltas e se abrem em cada uma, ora mais alto, ora mais baixo.
 			wish = out * (1.4 - 0.8 * _coil) + Vector3.DOWN * (0.18 + 0.5 * _coil)
