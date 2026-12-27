@@ -1053,19 +1053,24 @@ def train(B):
         sf = side(s)
 
         def bon(p):
-            # Pelvis carries most of the long shoulder-free bell. Leg coupling increases below the
-            # slanted hem, but never enough to split the skirt into two trouser legs.
+            # The hip carries the flared yoke. Coverage and progressively articulated fabric below
+            # the knees are balanced against the official run, staff and conjuring clips.
             t = clamp((1.00 - p[1]) / 0.64)
             outer_thigh = 0.19 * t + 0.21 * t * t
             outer_calf = 0.058 * t * t
             # The rigid yoke carries the side bell, while its divided rear tails ride the raised leg.
             # A pelvis-only skirt lets a kicking heel emerge THROUGH the back in native Run_Armed_Free.
-            rear = clamp((-p[2] - 0.035) / 0.125)
-            below = clamp((0.995 - p[1]) / 0.245)
-            roll = clamp((0.755 - p[1]) / 0.292)
+            rear = clamp((-p[2] - 0.002) / 0.055)
+            below = clamp((0.995 - p[1]) / 0.205)
+            roll = clamp((0.755 - p[1]) / 0.238)
             roll = roll * roll * (3.0 - 2.0 * roll)
-            rear_calf = 0.94 * roll
+            rear_calf = 0.995 * roll
             rear_thigh = 0.92 * below * (1.0 - rear_calf)
+            # A fixed lateral shell crossed the forward greave during native spell lunges.
+            # Leave one quarter of its yoke-led motion, while the hem folds with the planted leg.
+            flank_follow = 0.76
+            outer_thigh = (1.0 - flank_follow) * outer_thigh + flank_follow * rear_thigh
+            outer_calf = (1.0 - flank_follow) * outer_calf + flank_follow * rear_calf
             th = (1.0 - rear) * outer_thigh + rear * rear_thigh
             calf = (1.0 - rear) * outer_calf + rear * rear_calf
             return {"pelvis": 1 - th - calf, "thigh" + sf: th, "calf" + sf: calf}
@@ -1076,7 +1081,7 @@ def train(B):
             # across a boot's backward running path. Full side bell stays at the lateral hip.
             vent = clamp((t - 0.045) / 0.45)
             vent = vent * vent * (3.0 - 2.0 * vent)
-            a1 = PI - 0.018 - 0.72 * vent
+            a1 = PI - 0.018 - 1.1 * vent
             a = a0 + (a1 - a0) * u
             # Distinct interval: high over free knee, then drop a broad leaf behind lower calves.
             side_zone = SIN(a)
@@ -1097,6 +1102,7 @@ def train(B):
             )
             rz = sample([(0, 0.119), (0.15, 0.161), (0.36, 0.170), (0.60, 0.189), (0.81, 0.218), (1, 0.234)], t)
             fold = (0.004 + 0.016 * t) * COS(3 * PI * u + 0.35 * t) * SIN(PI * u) ** 0.55
+            rx += 0.019 * t * (1.0 - u)
             p = elliptical_y(s * a, rx + fold, rz + 0.8 * fold, y, -0.026 - 0.030 * t)
             return p
 
