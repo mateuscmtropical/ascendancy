@@ -74,18 +74,24 @@ const BACK_SECONDS: float = 0.4
 const HOP: float = 0.22
 const KEPT_SECONDS: float = 0.25
 const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
+const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshader")
+
+## One of each for every creature: the white of a blow taken and the steel of a blocked one.
+static var _flash_looks: Dictionary[bool, ShaderMaterial] = {}
 
 
 ## Tomba model (que descansa em rest) para away, no espaço do pai dele, e devolve.
 static func play(
-	model: Node3D, rest: Transform3D, away: Vector3, species: Creature.Species
+	model: Node3D, rest: Transform3D, away: Vector3, species: Creature.Species, share: float = 1.0
 ) -> Tween:
 	var tween: Tween = model.create_tween()
 	var is_jelly: bool = RETURN_BY_SPECIES.has(species)
 	var back: Tween.TransitionType = RETURN_BY_SPECIES.get(species, Tween.TRANS_BACK)
 	var back_seconds: float = TUNING.soft_settle_seconds if is_jelly else BACK_SECONDS
-	var squash: float = SQUASH_BY_SPECIES[species] * (TUNING.soft_squash if is_jelly else 1.0)
-	var pose: Callable = pose_at.bind(model, rest, away, LEAN_BY_SPECIES[species], squash)
+	var squash: float = (
+		SQUASH_BY_SPECIES[species] * share * (TUNING.soft_squash if is_jelly else 1.0)
+	)
+	var pose: Callable = pose_at.bind(model, rest, away, LEAN_BY_SPECIES[species] * share, squash)
 
 	tween.tween_method(pose, 0.0, 1.0, OUT_SECONDS)
 	tween.tween_method(pose, 1.0, 0.0, back_seconds).set_trans(back).set_ease(Tween.EASE_OUT)
@@ -107,6 +113,24 @@ static func pose_at(
 		tilt = Basis(axis.normalized(), lean * amount)
 
 	model.transform = Transform3D(tilt * flat, Vector3.ZERO) * rest
+
+
+## What the body is covered with for the moment of the blow.
+static func flash_look(is_blocked: bool) -> ShaderMaterial:
+	if not _flash_looks.has(is_blocked):
+		var look: ShaderMaterial = ShaderMaterial.new()
+
+		look.shader = FLASH_SHADER
+		look.set_shader_parameter(&"tint", TUNING.block_flash_color if is_blocked else Color.WHITE)
+		look.set_shader_parameter(
+			&"veil", TUNING.block_flash_veil if is_blocked else TUNING.flash_veil
+		)
+		look.set_shader_parameter(
+			&"glow", TUNING.block_flash_glow if is_blocked else TUNING.flash_glow
+		)
+		_flash_looks[is_blocked] = look
+
+	return _flash_looks[is_blocked]
 
 
 ## White for `seconds` from now (show turns it on and off), by its own clock, in real seconds: the

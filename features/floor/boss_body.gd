@@ -53,6 +53,7 @@ var _ribbons: BlowRibbons
 ## Golpeou neste quadro: os pés são dele, não do clipe.
 var _has_trodden: bool = false
 var _was_treading: bool = false
+var _recoil: BossRecoil
 
 
 ## O que o BossCatalog diz do corpo dele; antes de build.
@@ -149,9 +150,15 @@ func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 	super(is_blocked, mark)
 
 
-## Chefe não é empurrado: só o corpo acusa o golpe.
-func slid(push: Vector3) -> Vector3:
+## Chefe não é empurrado: o corpo inteiro pende e o tronco dobra para longe (BossRecoil).
+func slid(push: Vector3, _is_held: bool = false) -> Vector3:
 	var away: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
+
+	if _recoil == null and _model != null:
+		_recoil = BossRecoil.put_on(_model, get_parent() as Creature)
+
+	if _recoil != null:
+		_recoil.take(push)
 
 	if _species == Creature.Species.GOBLIN and not sheds_shield and _model != null:
 		_recoil_with_shield(away)
