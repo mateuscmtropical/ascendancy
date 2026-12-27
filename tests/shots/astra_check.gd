@@ -34,7 +34,15 @@ func _ready() -> void:
 	sun.directional_shadow_split_1 = 0.25
 	sun.directional_shadow_fade_start = 0.85
 	var floor_mesh: MeshInstance3D = stage.get_node("Ground")
-	floor_mesh.material_override = preload("res://art/materials/haven_paving.tres")
+	var paving: StandardMaterial3D = preload("res://art/materials/haven_paving.tres").duplicate()
+	paving.albedo_color = Color(0.29, 0.34, 0.41)
+	floor_mesh.material_override = paving
+	world.environment.background_mode = Environment.BG_COLOR
+	world.environment.background_color = Color(0.12, 0.18, 0.26)
+	world.environment.fog_light_color = Color(0.22, 0.31, 0.45)
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color(0.81, 0.88, 1.0)
+	world.environment.ambient_light_energy = 0.53
 	(_player.get_node("BlowFeel") as BlowFeel).blow_felt.connect(_contact)
 	_run.call_deferred(stage)
 
@@ -78,6 +86,8 @@ func _run(stage: Node3D) -> void:
 	await _wait(0.55)
 	_note("land")
 	var origin: Vector3 = _player.global_position
+	var yaw: Node3D = _player.get_node("CameraYaw")
+	yaw.rotation.y = deg_to_rad(65)
 	for path in [^"Floor", ^"Ground"]:
 		var surface: Node3D = stage.get_node(path)
 		surface.position = Vector3(origin.x, 0, origin.z)
@@ -87,6 +97,7 @@ func _run(stage: Node3D) -> void:
 	for path in [^"Floor", ^"Ground"]:
 		(stage.get_node(path) as Node3D).rotation.x = 0
 	await _wait(0.3)
+	yaw.rotation.y = deg_to_rad(32)
 	_tap(&"toggle_weapon")
 	await _wait(0.85)
 	_note("draw")
@@ -107,6 +118,7 @@ func _run(stage: Node3D) -> void:
 		await _wait(0.45)
 	_tap(&"dodge")
 	await _wait(0.8)
+	yaw.rotation.y = 0
 	_note("rain")
 	var rain: RainFall = RainFall.new()
 	add_child(rain)
