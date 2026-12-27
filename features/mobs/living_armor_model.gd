@@ -35,6 +35,12 @@ const MAIN_BY_ROLE: Dictionary[String, String] = {
 	ArmorTactics.ARCHER: "besta",
 	ArmorTactics.MAGE: "cajado",
 }
+## Só os especialistas trocam a casca. Guerreiro e estátuas sem classe mantêm o visual original.
+const BODY_BY_ROLE: Dictionary[String, String] = {
+	ArmorTactics.ASSASSIN: "res://art/creatures/living_armor/living_armor_assassin.glb",
+	ArmorTactics.ARCHER: "res://art/creatures/living_armor/living_armor_archer.glb",
+	ArmorTactics.MAGE: "res://art/creatures/living_armor/living_armor_mage.glb",
+}
 const FREE_CLIPS: Dictionary[StringName, StringName] = {
 	&"Idle": &"melee/Sword_Idle_Free",
 	&"Walk": &"melee/Walk_Armed_Free",
@@ -59,6 +65,9 @@ const CLIPS_BY_ROLE: Dictionary[String, Dictionary] = {
 const EYES_GLOW: float = 6.0
 const WAKE_SECONDS: float = 0.5
 
+## Uma ArrayMesh compartilhada por visual, não uma malha nova para cada criatura.
+static var _shell_by_role: Dictionary[String, Mesh] = {}
+
 ## Enfeite da masmorra: fica parada para sempre.
 var is_statue: bool = false
 ## Uma das REST_CLIPS; dada antes de entrar na árvore.
@@ -80,6 +89,7 @@ func _init() -> void:
 func _ready() -> void:
 	_creature = _find_creature()
 	_arm_for_role()
+	_dress_for_role()
 	super._ready()
 	_body.find_children("*", "MeshInstance3D", true, false).filter(_is_shell).map(_weather)
 	_eyes = _own_eyes()
@@ -110,6 +120,47 @@ func _arm_for_role() -> void:
 		off_weapon = ""
 		clip_sources.merge(FREE_CLIPS, true)
 		clip_sources.merge(CLIPS_BY_ROLE[role], true)
+
+
+## CreatureBody guarda os nós de desenho e cabeça e prepara a sombra antes de entrar na árvore.
+## Troca só o recurso da casca: esses nós, a pele, o esqueleto e as pegadas continuam os mesmos.
+func _dress_for_role() -> void:
+	if not BODY_BY_ROLE.has(role):
+		return
+
+	var shell: MeshInstance3D = _shell_of(_body)
+	var caster_path: NodePath = NodePath(str(shell.name) + SingleShadow.SHADOW_NAME_SUFFIX)
+	var caster: MeshInstance3D = shell.get_parent().get_node_or_null(caster_path)
+
+	shell.mesh = _mesh_for_role(role)
+
+	if caster != null:
+		caster.mesh = SingleShadow.joined_mesh_of(shell.mesh)
+
+
+## O nível que tem estas armaduras chama isto na montagem, antes de os guardas aparecerem.
+static func prepare_role_shells() -> void:
+	for variant: String in BODY_BY_ROLE:
+		SingleShadow.joined_mesh_of(_mesh_for_role(variant))
+
+
+static func _mesh_for_role(variant: String) -> Mesh:
+	if not _shell_by_role.has(variant):
+		var source: Node3D = keep_scene(BODY_BY_ROLE[variant]).instantiate() as Node3D
+
+		_shell_by_role[variant] = _shell_of(source).mesh
+		source.free()
+
+	return _shell_by_role[variant]
+
+
+## Cada arquivo de corpo tem uma só malha com pele e materiais; a sombra juntada não os tem.
+static func _shell_of(body: Node3D) -> MeshInstance3D:
+	for part: MeshInstance3D in body.find_children("*", "MeshInstance3D", true, false):
+		if _is_shell(part):
+			return part
+
+	return null
 
 
 ## A conjuração da cura toca uma vez só: em laço, o corpo ficava ocupado para sempre.
@@ -180,7 +231,7 @@ func is_awake() -> bool:
 
 ## A casca, e não as armas presas nas mãos nem a malha só de sombra (SingleShadow), que tem o
 ## esqueleto mas nenhum material.
-func _is_shell(mesh: MeshInstance3D) -> bool:
+static func _is_shell(mesh: MeshInstance3D) -> bool:
 	return mesh.skin != null and mesh.mesh.surface_get_material(0) != null
 
 

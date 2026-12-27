@@ -795,7 +795,6 @@ def hood(B):
                 inner.append(q - inward)
             p0 = rim + [rim[0]]
             p1 = outside + [outside[0]]
-            pr = inner + [inner[0]]
             B.patch(PLATE, [p0, p1], H0, hue, outward=(SIN(mid), 0.32, COS(mid)))
             # Surface normal is into the open hole. Double wall not needed.
             for i in range(len(rim)):
@@ -1084,7 +1083,6 @@ def train(B):
             a1 = PI - 0.018 - 1.1 * vent
             a = a0 + (a1 - a0) * u
             # Distinct interval: high over free knee, then drop a broad leaf behind lower calves.
-            side_zone = SIN(a)
             low = (0.333 if s > 0 else 0.37) + (0.28 if s > 0 else 0.22) * (1 - u) ** 2 + 0.025 * COS(2.8 * PI * u)
             low -= 0.053 * SIN(PI * u) ** 2
             # Short and deliberately narrower only on the staff side: the native healing
@@ -1108,7 +1106,7 @@ def train(B):
             fold = (0.004 + 0.016 * t) * COS(3 * PI * u + 0.35 * t) * SIN(PI * u) ** 0.55
             rx += 0.019 * t * (1.0 - u)
             if s < 0:
-                rx -= 0.113 * t ** 0.62
+                rx -= 0.113 * t**0.62
                 rz -= 0.022 * t
             p = elliptical_y(s * a, rx + fold, rz + 0.8 * fold, y, -0.026 - 0.030 * t)
             return p
@@ -1393,7 +1391,6 @@ def limbs(B):
         knee = vec3(s * 0.091, 0.542, -0.036)
         ankle = vec3(s * 0.091, 0.086, -0.088)
         down = vec3(0.015 * s, -1, -0.088)
-        thtop = vec3(s * 0.097, 0.959, -0.034)
         # Only the inside/front of the greave has a textile foundation. The outside of the upper thigh
         # is already covered by the coat; omitting it prevents a dark crescent punching through cloth on bent poses.
         rr = []

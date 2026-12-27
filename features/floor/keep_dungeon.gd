@@ -57,6 +57,7 @@ func follow_sky(day_night: DayNightCycle) -> void:
 func _build() -> void:
 	var walls: Rect2 = ArmorKeepPlan.turned(ArmorKeepPlan.OUTLINE).grow(GLOOM_MARGIN)
 
+	LivingArmorModel.prepare_role_shells()
 	rotation.y = PI
 	keep = DungeonKeep.make()
 	add_child(keep)
