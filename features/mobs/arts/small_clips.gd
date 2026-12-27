@@ -124,13 +124,15 @@ const BOAR: Dictionary = {
 				0.38,
 				"in",
 				{
-					"chest": Vector3(-6, -10, 0),
-					"neck": Vector3(-18, -24, 0),
-					"head": Vector3(-14, -12, 14),
+					"hips": Vector3(-4, -8, 0),
+					"chest": Vector3(-4, -6, -4),
+					"neck": Vector3(-12, 6, 0),
+					"head": Vector3(-10, 4, 14),
 					"hips_at": Vector3(0, 0.01, 0.14),
 					"forefoot.L": Vector3(0.03, 0.05, 0.2),
 				}
 			],
+			[0.46, "out", {"neck": Vector3(-14, -26, 0), "head": Vector3(-13, -14, 14)}],
 			[
 				0.58,
 				"ease",
@@ -146,12 +148,14 @@ const BOAR: Dictionary = {
 				"in",
 				{
 					"chest": Vector3(-8, 10, 0),
-					"neck": Vector3(-20, 26, 0),
-					"head": Vector3(-14, 12, -14),
+					"neck": Vector3(-16, -6, 0),
+					"head": Vector3(-12, 3, -14),
 					"hips_at": Vector3(0, 0.02, 0.18),
 					"forefoot.R": Vector3(-0.03, 0.06, 0.24),
 				}
 			],
+			[0.82, "out", {"neck": Vector3(-18, 27, 0), "head": Vector3(-16, 16, -14)}],
+			[1.02, "ease", {"hips_at": Vector3(0.03, -0.04, 0.06), "neck": Vector3(6, 12, 0)}],
 			[1.35, "ease", IronhideClips.READY],
 		],
 	},
@@ -177,15 +181,15 @@ const BOAR: Dictionary = {
 				0.4,
 				"in",
 				{
-					"hips": Vector3(26, 0, 0),
-					"chest": Vector3(12, 0, 0),
-					"neck": Vector3(-20, 0, 0),
+					"hips": Vector3(22, 0, 0),
+					"chest": Vector3(8, 0, 0),
+					"neck": Vector3(-24, 0, 0),
 					"hips_at": Vector3(0, 0.1, 0.08),
 					"hindfoot.L": Vector3(0.04, 0.42, -0.42),
 					"hindfoot.R": Vector3(-0.04, 0.34, -0.46),
 				}
 			],
-			[0.52, "out", {"hips": Vector3(28, 0, 0)}],
+			[0.52, "out", {"hips": Vector3(23, 0, 0)}],
 			[0.74, "in", IronhideClips.LOW],
 			[1.2, "ease", IronhideClips.READY],
 		],
@@ -431,69 +435,6 @@ const FOREMAN: Dictionary = {
 			],
 			[1.3, "ease", {"hips": Vector3(8, 0, 0), "chest": Vector3(12, 0, 0)}],
 			[2.1, "ease", ForemanClips.READY],
-		],
-	},
-}
-const SLIME: Dictionary = {
-	# Um braço só, esticado de repente.
-	&"arm_jab":
-	{
-		"seconds": 1.4,
-		"keys":
-		[
-			[0.0, "ease", MireClips.READY],
-			[
-				0.28,
-				"out",
-				{
-					"hips": Vector3(0, -24, 0),
-					"chest": Vector3(0, -34, 0),
-					"hand.R": Vector3(-0.5, 0.7, -0.3),
-					"hand.L": Vector3(0.3, 0.7, 0.3),
-				}
-			],
-			[
-				0.44,
-				"in",
-				{
-					"hips": Vector3(8, 14, 0),
-					"chest": Vector3(12, 24, 0),
-					"hand.R": Vector3(-0.08, 0.62, 1.15),
-					"hand.L": Vector3(0.5, 0.6, -0.1),
-				}
-			],
-			[0.6, "out", {"hand.R": Vector3(0.05, 0.56, 1.0)}],
-			[1.4, "ease", MireClips.READY],
-		],
-	},
-	# Abre os braços e fecha as duas mãos no meio.
-	&"clap":
-	{
-		"seconds": 1.6,
-		"keys":
-		[
-			[0.0, "ease", MireClips.READY],
-			[
-				0.4,
-				"out",
-				{
-					"chest": Vector3(-14, 0, 0),
-					"hand.R": Vector3(-0.95, 0.8, 0.1),
-					"hand.L": Vector3(0.95, 0.8, 0.1),
-				}
-			],
-			[
-				0.58,
-				"in",
-				{
-					"chest": Vector3(20, 0, 0),
-					"hips_at": Vector3(0, -0.06, 0.08),
-					"hand.R": Vector3(-0.06, 0.66, 0.85),
-					"hand.L": Vector3(0.06, 0.66, 0.85),
-				}
-			],
-			[0.75, "out", {"chest": Vector3(24, 0, 0)}],
-			[1.6, "ease", MireClips.READY],
 		],
 	},
 }

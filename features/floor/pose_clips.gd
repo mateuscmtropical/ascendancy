@@ -50,30 +50,8 @@ const GOBLIN: Dictionary = {
 	"head_free": 55.0,
 	"shield": [Vector3(0.2, 0.64, 0.39), Vector3(0.411, 0.0, 0.911), 0.33],
 }
-const WOLF: Dictionary = {
-	"legs":
-	[
-		["shoulder.L", "forearm.L", "forefoot.L", Vector3(0, 0, -1)],
-		["shoulder.R", "forearm.R", "forefoot.R", Vector3(0, 0, -1)],
-		["thigh.L", "shin.L", "hindfoot.L", Vector3(0, 0, 1)],
-		["thigh.R", "shin.R", "hindfoot.R", Vector3(0, 0, 1)],
-	],
-}
-## hands, de quem luta de mãos livres: [braço, antebraço, ponta da mão em repouso, cotovelo, nome na
-## pose]; stretches, os ossos que saem do lugar quando o braço estica.
-const SLIME: Dictionary = {
-	"legs":
-	[
-		["thigh.L", "shin.L", "foot.L", Vector3(0.3, 0, 1)],
-		["thigh.R", "shin.R", "foot.R", Vector3(-0.3, 0, 1)]
-	],
-	"hands":
-	[
-		["arm.L", "forearm.L", Vector3(0.47, 0.66, 0), Vector3(0.6, -0.5, -0.6), "hand.L"],
-		["arm.R", "forearm.R", Vector3(-0.47, 0.66, 0), Vector3(-0.6, -0.5, -0.6), "hand.R"]
-	],
-	"stretches": ["forearm.L", "forearm.R"],
-}
+const WOLF: Dictionary = PoseRigs.WOLF
+const SLIME: Dictionary = PoseRigs.SLIME
 
 var _skeleton: Skeleton3D
 var _rig: Dictionary
