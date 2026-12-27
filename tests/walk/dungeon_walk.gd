@@ -16,6 +16,9 @@ const TRY_SECONDS: float = 1.4
 const FELL_BELOW: float = 4.5
 const INSIDE_ROOM: float = 4.0
 const CHEST_REACH: float = 2.4
+const BESIDE: Array[Vector3] = [
+	Vector3.ZERO, Vector3(4, 0, 0), Vector3(-4, 0, 0), Vector3(0, 0, 4), Vector3(0, 0, -4)
+]
 const LEG_SECONDS: float = 60.0
 ## Jeitos de sair de onde prendeu: o nome, quanto vira (rad) e se pula.
 const TRICKS: Array = [
@@ -25,6 +28,16 @@ const TRICKS: Array = [
 	["esquerda pulando", 1.4, true],
 	["direita pulando", -1.4, true],
 ]
+
+## O caminho até o baú que os testes de cada caverna já andam.
+const CHEST_WAYS: Dictionary[StringName, Array] = {
+	&"mini_island": ["test_temple", "TO_THE_CHEST"],
+	&"mini_southwest": ["test_ravine", "TO_THE_CHEST"],
+	&"mini_east": ["test_tower", "TO_THE_CHEST"],
+	&"mini_north": ["test_burrow", "BEHIND_THE_FALL"],
+	&"boss_3": ["test_mire", "TO_THE_FERRYMAN"],
+	&"floor_boss": ["test_citadel", "TO_THE_LARDER"],
+}
 
 var _report: Dictionary = {}
 var _place: Dungeon
@@ -44,7 +57,7 @@ func _visit(dungeon: Dungeon) -> void:
 	if not _arguments.has("--foes"):
 		_clear_foes()
 
-	await _stand_at(_yard_of(way))
+	await _stand_at(_yard_of(dungeon, way))
 	way = await _way_into(dungeon)
 	started = _seconds()
 
@@ -71,18 +84,6 @@ func _clear_foes() -> void:
 
 	for beast in rings.find_children("*", "Creature", true, false):
 		beast.queue_free()
-
-
-## O chão do lado de fora, na direção de quem chega.
-func _yard_of(way: Array[Vector3]) -> Vector3:
-	var spot: Vector3 = way[0] + _outward(way) * OUTSIDE
-
-	if _place is KeepDungeon:
-		spot = way[0]
-	else:
-		spot.y = _wilds.streamer.terrain.height_at(spot.x, spot.z)
-
-	return spot
 
 
 ## Anda de ponto em ponto; o que não passa nem dando a volta é pulado (e contado).
@@ -152,7 +153,7 @@ func _reach(target: Vector3, tells: bool = true) -> bool:
 			var how: String = await _get_loose(target) if tells else ""
 
 			if tells:
-				_note("PRESO", "stuck", "%s; %s" % [_held_by(), how])
+				_note("PRESO", "stuck", "%s; %s" % [_held_by(target), how])
 
 			if how.is_empty():
 				return false
@@ -203,14 +204,12 @@ func _try_chests(way: Array[Vector3]) -> void:
 		var from: Vector3 = way[0]
 		var around: Array[Vector3] = []
 
-		# Do ponto do caminho mais perto do baú de que haja como ir a pé.
-		for start in _nearest_first(way, spot):
-			around = _trail.between(start, spot)
-
-			if not around.is_empty():
-				from = start
-
-				break
+		if CHEST_WAYS.has(_place.boss_id):
+			around = _on_floor(_place, _chest_way()) + ([spot] as Array[Vector3])
+			from = around[0]
+		else:
+			around = _way_to(way, spot)
+			from = way[0] if around.is_empty() else around[0]
 
 		var arrived: bool = not around.is_empty()
 
@@ -230,6 +229,28 @@ func _try_chests(way: Array[Vector3]) -> void:
 
 		_report["chests"][str(_on_plan(spot))] = arrived
 		print("BAU %s %s %s" % [_place.boss_id, _on_plan(spot), "ok" if arrived else "NÃO CHEGA"])
+
+
+func _chest_way() -> Array[Vector2]:
+	var listed: Array = CHEST_WAYS[_place.boss_id]
+
+	return (
+		(load("res://tests/unit/%s.gd" % listed[0]) as GDScript)
+		. get_script_constant_map()[listed[1]]
+	)
+
+
+## Do ponto do caminho mais perto do baú de que haja como ir a pé, até ele ou até o lado dele (há
+## baú no meio do quadrado, que fecha a passagem).
+func _way_to(way: Array[Vector3], spot: Vector3) -> Array[Vector3]:
+	for beside: Vector3 in BESIDE:
+		for start: Vector3 in _nearest_first(way, spot):
+			var around: Array[Vector3] = _trail.between(start, spot + beside)
+
+			if not around.is_empty():
+				return around + ([spot] as Array[Vector3])
+
+	return []
 
 
 static func _nearest_first(way: Array[Vector3], spot: Vector3) -> Array:
@@ -258,17 +279,22 @@ func _on_plan(spot: Vector3) -> Vector3:
 	return _place.to_local(spot).snappedf(0.1)
 
 
-func _held_by() -> String:
-	if _player.get_slide_collision_count() == 0:
-		return "nada"
+## O que está na frente dele, a meio metro na direção do ponto.
+func _held_by(target: Vector3) -> String:
+	var ahead: Vector3 = (target - _player.global_position).slide(Vector3.UP).limit_length(0.5)
+	var touch: KinematicCollision3D = KinematicCollision3D.new()
+	var lifted: Transform3D = _player.global_transform.translated(Vector3.UP * 0.05)
 
-	var touch: KinematicCollision3D = _player.get_last_slide_collision()
+	if not _player.test_move(lifted, ahead, touch):
+		return "nada à frente"
+
 	var body: Node = touch.get_collider() as Node
 
 	return (
-		"%s normal %s"
+		"%s em %s normal %s"
 		% [
 			_place.get_path_to(body) if _place.is_ancestor_of(body) else body.name,
+			_on_plan(touch.get_position()),
 			touch.get_normal().snappedf(0.1),
 		]
 	)

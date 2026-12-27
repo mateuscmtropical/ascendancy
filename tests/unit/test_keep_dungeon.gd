@@ -233,6 +233,7 @@ func test_the_gloom_falls_inside_and_lifts_outside() -> void:
 	var camera: Camera3D = Camera3D.new()
 
 	world.environment = Environment.new()
+	world.environment.fog_aerial_perspective = 0.3
 	sky.sun = DirectionalLight3D.new()
 	sky.world_environment = world
 	sky.time_scale = 0.0
@@ -253,11 +254,15 @@ func test_the_gloom_falls_inside_and_lifts_outside() -> void:
 	_dungeon.gloom._process(GloomZone.FADE_SECONDS)
 	assert_almost_eq(sky.sun.light_energy, GloomZone.LIGHT_ENERGY, 0.01)
 	assert_gt(noon, GloomZone.LIGHT_ENERGY * 2.0)
+	assert_eq(
+		world.environment.fog_aerial_perspective, 0.0, "the far hills take the dark, not the sky"
+	)
 
 	camera.global_position = _dungeon.to_global(Vector3(-120.0, 15.0, 28.0))
 	_dungeon.gloom._process(GloomZone.FADE_SECONDS)
 	await wait_process_frames(3)
 	assert_almost_eq(sky.sun.light_energy, noon, 0.01, "the day comes back")
+	assert_almost_eq(world.environment.fog_aerial_perspective, 0.3, 0.001)
 	_dungeon.follow_sky(null)
 
 

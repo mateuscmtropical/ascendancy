@@ -3,21 +3,22 @@ extends "res://tests/shots/dungeon_tour.gd"
 ## na altura dos olhos, vira para o que está nos pontos pedidos e termina na sala do chefe. Rodar
 ## com --write-movie <avi> --fixed-fps 30. Argumentos além dos de dungeon_tour.gd: --bosses=<um>,
 ## [--speed=7: m/s], [--by=x,y,z;!x,y,z...: pontos por onde passar, nas medidas da planta, só no
-## castelo; antes do que tem "!", ou sem caminho a pé, há um corte], [--most=90: segundos de filme].
+## castelo; antes do que tem "!", ou sem caminho a pé, há um corte], [--look=x,y,z;...: o que chama
+## o olhar, na planta], [--most=90: segundos de filme].
 
 const SMOOTH: float = 3.2
 const SMOOTH_STEPS: int = 8
 const LOOK_AHEAD: float = 6.5
 const TURN: float = 2.2
-## A que distância um ponto pedido puxa o olhar, e a altura dele.
-const DRAWS_WITHIN: float = 11.0
+## A que distância um ponto de --look puxa o olhar.
+const DRAWS_WITHIN: float = 14.0
 const DRAWS_UP: float = 1.7
 const HOLD_SECONDS: float = 2.0
 const FIRST_WAIT: float = 60.0
 
 var _speed: float
 var _left: float
-var _by: Array[Vector3] = []
+var _sights: Array[Vector3] = []
 
 
 func _visit(dungeon: Dungeon) -> void:
@@ -50,10 +51,7 @@ func _legs_of(dungeon: Dungeon) -> Array:
 	leg.append(way[0])
 
 	for listed in _arguments["--by"].split(";", false):
-		var numbers: PackedFloat64Array = listed.trim_prefix("!").split_floats(",")
-		var spot: Vector3 = (dungeon as KeepDungeon).keep.to_global(
-			Vector3(numbers[0], numbers[1], numbers[2])
-		)
+		var spot: Vector3 = _on_plan(dungeon, listed)
 		var more: Array[Vector3] = trail.between(leg.back(), spot)
 
 		if more.size() < 2 or listed.begins_with("!"):
@@ -62,12 +60,19 @@ func _legs_of(dungeon: Dungeon) -> Array:
 		else:
 			leg.append_array(more.slice(1))
 
-		_by.append(spot)
+	for listed in _arguments.get("--look", "").split(";", false):
+		_sights.append(_on_plan(dungeon, listed))
 
 	leg.append_array(trail.between(leg.back(), way.back()).slice(1))
 	legs.append(leg)
 
 	return legs.filter(func(one: Array) -> bool: return one.size() > 1)
+
+
+static func _on_plan(dungeon: KeepDungeon, listed: String) -> Vector3:
+	var numbers: PackedFloat64Array = listed.trim_prefix("!").split_floats(",")
+
+	return dungeon.keep.to_global(Vector3(numbers[0], numbers[1], numbers[2]))
 
 
 ## A câmera na ponta do trecho, com o lugar carregado; o que se filma aqui sai na montagem.
@@ -115,11 +120,11 @@ func _drawn_by(ahead: Vector3) -> Vector3:
 	var best: Vector3 = ahead
 	var least: float = DRAWS_WITHIN
 
-	for spot in _by:
+	for spot in _sights:
 		var away: float = _camera.global_position.distance_to(spot)
 
-		if away < least and away > 2.5:
-			best = spot + Vector3.UP * DRAWS_UP
+		if away < least and away > 2.0:
+			best = spot
 			least = away
 
 	return best

@@ -49,13 +49,7 @@ func _visit(dungeon: Dungeon) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_wilds.process_mode = Node.PROCESS_MODE_PAUSABLE
 	_way = await _way_into(dungeon)
-	start = _way[0] + _outward(_way) * OUTSIDE
-
-	if dungeon is KeepDungeon:
-		start = _way[0]
-	else:
-		start.y = _wilds.streamer.terrain.height_at(start.x, start.z)
-
+	start = _yard_of(dungeon, _way)
 	_arm_hero()
 	_combat.hurt.connect(
 		func(damage: float, _from: Vector3) -> void: _news.append("levou %d de dano" % damage)

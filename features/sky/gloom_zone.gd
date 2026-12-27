@@ -17,7 +17,9 @@ const LIGHT_ENERGY: float = 0.4
 const AMBIENT_COLOR: Color = Color(0.5, 0.53, 0.6)
 const AMBIENT_ENERGY: float = 0.7
 const AMBIENT_FROM_SKY: float = 0.2
-const FOG_COLOR: Color = Color(0.2, 0.21, 0.23)
+## Tão escura quanto as nuvens da noite: mais clara, as serras de longe viravam um recorte branco
+## contra o céu (vistas da ameia e das janelas do castelo).
+const FOG_COLOR: Color = Color(0.07, 0.08, 0.11)
 ## Some-se de vista a uns 500 m.
 const FOG_DENSITY: float = 0.008
 const EXPOSURE: float = 1.05
@@ -37,6 +39,10 @@ var ambient_from_sky: float = AMBIENT_FROM_SKY
 var fog_color: Color = FOG_COLOR
 var fog_density: float = FOG_DENSITY
 
+## O quanto a névoa pega a cor do céu e do sol lá fora (WorldLook); aqui dentro, nada.
+var _clear_aerial: float = 0.0
+var _clear_scatter: float = 0.0
+
 
 func _ready() -> void:
 	process_priority = PRIORITY
@@ -48,6 +54,10 @@ func _process(delta: float) -> void:
 
 	if day_night == null:
 		return
+
+	if is_inside and not was_dark and day_night.world_environment != null:
+		_clear_aerial = day_night.world_environment.environment.fog_aerial_perspective
+		_clear_scatter = day_night.world_environment.environment.fog_sun_scatter
 
 	amount = move_toward(amount, 1.0 if is_inside else 0.0, delta / fade_seconds)
 
@@ -88,4 +98,6 @@ func _darken() -> void:
 	)
 	environment.fog_light_color = environment.fog_light_color.lerp(fog_color, amount)
 	environment.fog_density = lerpf(environment.fog_density, fog_density, amount)
+	environment.fog_aerial_perspective = lerpf(_clear_aerial, 0.0, amount)
+	environment.fog_sun_scatter = lerpf(_clear_scatter, 0.0, amount)
 	environment.tonemap_exposure = lerpf(environment.tonemap_exposure, EXPOSURE, amount)
