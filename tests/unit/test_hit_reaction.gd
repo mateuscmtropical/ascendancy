@@ -134,3 +134,7 @@ func _spawn(species: Creature.Species) -> Creature:
 	add_child_autofree(foe)
 
 	return foe
+
+
+func after_all() -> void:
+	CombatStep.clear_effects(self)

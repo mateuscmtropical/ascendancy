@@ -36,10 +36,11 @@ func test_ambience_is_the_town_inside_and_meadow_or_crickets_outside() -> void:
 
 
 func test_any_safe_town_counts_not_only_the_one_of_the_clearing() -> void:
-	var soundscape: Soundscape = autofree(Soundscape.new())
+	var soundscape: Soundscape = Soundscape.new()
+	add_child_autofree(soundscape)
 
 	soundscape.listener = autofree(Node3D.new())
-	soundscape.combat = autofree(PlayerCombat.new())
+	soundscape.combat = _combat_fixture()
 	soundscape.combat.is_in_town = true
 
 	assert_true(soundscape._is_in_town())
@@ -47,9 +48,8 @@ func test_any_safe_town_counts_not_only_the_one_of_the_clearing() -> void:
 
 func test_combat_switches_to_the_action_music_and_peace_brings_it_back() -> void:
 	var soundscape: Soundscape = Soundscape.new()
-	var combat: PlayerCombat = autofree(PlayerCombat.new())
+	var combat: PlayerCombat = _combat_fixture()
 
-	combat.vitals = autofree(Vitals.new())
 	soundscape.combat = combat
 	add_child_autofree(soundscape)
 	combat.feel_fight(combat)
@@ -71,6 +71,7 @@ func test_a_spell_alone_does_not_start_the_action_music() -> void:
 	caster.explosion_spell = spell
 	add_child_autofree(soundscape)
 	autofree(spell)
+	autofree(spell._charge_player)
 	autofree(caster)
 	soundscape.listen_to_spells(caster)
 	spell.released.emit(1000.0)
@@ -123,6 +124,7 @@ func test_the_giant_blast_plays_the_stinger() -> void:
 	caster.explosion_spell = spell
 	add_child_autofree(soundscape)
 	autofree(spell)
+	autofree(spell._charge_player)
 	autofree(caster)
 	soundscape.listen_to_spells(caster)
 	spell.blasted.emit(impact)
@@ -135,7 +137,7 @@ func test_the_shipped_soundscape_has_calls_wind_water_and_stinger() -> void:
 	var soundscape: Soundscape = audio.get_node("Soundscape")
 	var water: WaterVoices = audio.get_node("WaterVoices")
 
-	autofree(audio)
+	add_child_autofree(audio)
 
 	assert_gt(soundscape.bird_calls.size(), 3)
 	assert_gt(soundscape.owl_calls.size(), 0)
@@ -154,6 +156,7 @@ func test_the_stinger_waits_for_the_music_to_come_back_after_the_giant_blast() -
 	caster.explosion_spell = spell
 	add_child_autofree(soundscape)
 	autofree(spell)
+	autofree(spell._charge_player)
 	autofree(caster)
 	soundscape.listen_to_spells(caster)
 	spell.blasted.emit(impact)
@@ -177,6 +180,7 @@ func test_the_music_players_follow_the_explosion_duck_but_keep_their_crossfade()
 	caster.explosion_spell = spell
 	add_child_autofree(soundscape)
 	autofree(spell)
+	autofree(spell._charge_player)
 	autofree(caster)
 	soundscape.listen_to_spells(caster)
 	soundscape._music_tween.kill()
@@ -239,3 +243,9 @@ func test_battle_leaves_six_db_more_room_for_impacts_without_changing_the_fade()
 	soundscape.mood = Soundscape.Mood.TOWN
 	soundscape._duck_music()
 	assert_eq(soundscape._music_players[0].volume_db, Soundscape.MUSIC_DB)
+
+
+func _combat_fixture() -> PlayerCombat:
+	var hero: PlayerController = preload("res://features/player/player.tscn").instantiate()
+	add_child_autofree(hero)
+	return hero.get_node("PlayerCombat")

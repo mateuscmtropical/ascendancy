@@ -74,7 +74,7 @@ func test_the_plume_hangs_loose_from_the_head() -> void:
 	assert_eq(_skeleton.find_children("*", "ApparelSway", false, false).size(), 1)
 
 	helm.queue_free()
-	await wait_frames(2)
+	await wait_physics_frames(2)
 
 	assert_eq(_skeleton.find_children("*", "ApparelSway", false, false).size(), 0)
 

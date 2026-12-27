@@ -41,3 +41,7 @@ func test_the_sparks_come_out_where_the_blow_landed() -> void:
 	HitSparks.burst(self, point, Vector3.FORWARD, false).queue_free()
 
 	assert_eq(places, [point] as Array[Vector3])
+
+
+func after_all() -> void:
+	CombatStep.clear_effects(self)

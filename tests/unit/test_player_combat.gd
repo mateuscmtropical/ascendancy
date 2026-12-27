@@ -37,7 +37,7 @@ func test_a_creature_blow_hurts_and_the_players_own_does_not() -> void:
 	_combat.take_world_impact(blow, _player)
 	assert_eq(_vitals.value(HEALTH), 200.0, "o próprio golpe não fere")
 
-	_combat.take_world_impact(blow, Node3D.new())
+	_combat.take_world_impact(blow, autofree(Node3D.new()))
 	assert_almost_eq(_vitals.value(HEALTH), 160.0, 1.0)
 
 
@@ -79,7 +79,7 @@ func test_the_peaceful_town_is_inside_the_walls_and_the_farm_fields_are_not() ->
 func test_inside_the_town_walls_no_blow_hurts() -> void:
 	_combat.towns = [TownZone.new(Rect2(-50.0, -50.0, 100.0, 100.0))]
 	_combat._physics_process(0.016)
-	_combat.take_world_impact(_blow_from_front(40.0), Node3D.new())
+	_combat.take_world_impact(_blow_from_front(40.0), autofree(Node3D.new()))
 
 	assert_true(PlayerCombat.is_at_peace(_player))
 	assert_eq(_vitals.value(HEALTH), 200.0, "na vila ninguém se fere")
@@ -91,7 +91,7 @@ func test_a_lawless_town_among_safe_ones_lets_blows_hurt_inside() -> void:
 		TownZone.new(Rect2(-50.0, -50.0, 100.0, 100.0), false),
 	]
 	_combat._physics_process(0.016)
-	_combat.take_world_impact(_blow_from_front(40.0), Node3D.new())
+	_combat.take_world_impact(_blow_from_front(40.0), autofree(Node3D.new()))
 
 	assert_false(PlayerCombat.is_at_peace(_player))
 	assert_lt(_vitals.value(HEALTH), 200.0, "cidade sem lei: o golpe fere")
@@ -259,3 +259,7 @@ func _blow_from_front(energy: float) -> Impact:
 
 func _model() -> CharacterModel:
 	return _player.get_node("CharacterModel") as CharacterModel
+
+
+func after_all() -> void:
+	CombatStep.clear_effects(self)

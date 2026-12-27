@@ -310,3 +310,7 @@ func test_critical_extends_a_light_hit_without_stacking_the_delays() -> void:
 	assert_almost_eq(_remaining(_player), 0.11, 0.0001)
 	assert_almost_eq(_remaining(boar), 0.14, 0.0001)
 	assert_eq(Engine.time_scale, 1.0)
+
+
+func after_all() -> void:
+	CombatStep.clear_effects(self)

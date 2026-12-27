@@ -78,3 +78,7 @@ func _blow(creature: Creature) -> Impact:
 	return Impact.new(
 		creature.global_position + Vector3.UP * lift, Vector3.FORWARD, 1.0, BLOW_ENERGY
 	)
+
+
+func after_all() -> void:
+	CombatStep.clear_effects(self)

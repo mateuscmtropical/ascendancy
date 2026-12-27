@@ -58,7 +58,7 @@ func test_the_ribbon_costs_no_more_with_many_frames_per_second() -> void:
 	var slow: int = _vertices_of(_swung(4, STEP_SECONDS, 4.0), 0).size()
 	var fast: int = _vertices_of(_swung(16, STEP_SECONDS * 0.25, 1.0), 0).size()
 
-	assert_lt(fast, slow * 1.5)
+	assert_lt(float(fast), slow * 1.5)
 
 
 func _swung(steps: int, seconds: float, way: float = 1.0) -> BladeTrail:

@@ -283,3 +283,7 @@ func _run(seconds: float, node: Node = _stagger) -> void:
 
 func _is_sparks(node: Node) -> bool:
 	return node is HitSparks
+
+
+func after_all() -> void:
+	CombatStep.clear_effects(self)

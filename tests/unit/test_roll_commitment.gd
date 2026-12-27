@@ -194,3 +194,35 @@ func test_jump_expires_even_while_the_pose_is_held() -> void:
 	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
 	timer.timeout.emit()
 	assert_false(_dodge.take_jump())
+
+
+func test_a_buffered_blow_starts_on_the_first_free_physics_tick() -> void:
+	HitFreeze.hold(_player, _player._model._animation_player, 110)
+	_fighter.request_attack(SLASH)
+	_fighter.advance(0.10)
+	assert_false(_fighter.is_attacking())
+	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+	timer.timeout.emit()
+	_fighter.advance(STEP)
+	assert_true(_fighter.is_attacking())
+	assert_false(_fighter.windows.has_attack_waiting(_fighter))
+
+
+func test_a_buffered_jump_is_available_once_as_soon_as_the_hold_ends() -> void:
+	HitFreeze.hold(_player, _player._model._animation_player, 65)
+	_dodge._jump_left = _fighter.windows.jump_buffer_seconds(true)
+	_dodge._physics_process(0.065)
+	assert_false(_dodge.take_jump())
+	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+	timer.timeout.emit()
+	_dodge._physics_process(STEP)
+	assert_true(_dodge.take_jump())
+	assert_false(_dodge.take_jump())
+
+
+func test_stop_duration_is_independent_on_each_side_of_the_blow() -> void:
+	var attacker: Array[int] = [35, 65, 110, 80]
+	var victim: Array[int] = [50, 85, 140, 90]
+	for tier in HitFreeze.Tier.values():
+		assert_eq(_fighter.freeze.attacker_freeze_ms[tier], attacker[tier])
+		assert_eq(_fighter.freeze.target_freeze_ms[tier], victim[tier])
