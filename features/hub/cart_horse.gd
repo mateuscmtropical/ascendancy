@@ -52,7 +52,7 @@ func alert() -> void:
 class HarnessedBody:
 	extends CreatureBody
 
-	func slid(push: Vector3) -> Vector3:
+	func slid(push: Vector3, _is_held: bool = false) -> Vector3:
 		_flinch((get_parent() as Node3D).global_basis.inverse() * push)
 
 		return Vector3.ZERO

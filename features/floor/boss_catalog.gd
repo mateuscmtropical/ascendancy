@@ -169,7 +169,15 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"prize": &"tidewarden",
 		"jewel": &"colar_lago",
 		"trappings": "res://art/bosses/trappings_sunken_guard.glb",
-		"outfit": {"weapon": "lanca", "stone": true, "clips": GuardianMoves.CLIPS},
+		"outfit":
+		{
+			"weapon": "lanca",
+			"two_handed": true,
+			"stone": true,
+			"clips": GuardianMoves.CLIPS,
+			"moves": GuardianMoves.MOVES,
+			"motion": preload("res://features/floor/moves/guardian_motion.tres"),
+		},
 		"moves": GuardianMoves.MOVES,
 	},
 	&"mini_east":
@@ -197,6 +205,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 			"weapon": "espada_do_capitao",
 			"wears": [&"sobretudo_couro", &"botas_couro", &"luvas_couro"],
 			"clips": VarricMoves.CLIPS,
+			"moves": VarricMoves.MOVES,
+			"motion": preload("res://features/floor/moves/varric_motion.tres"),
 		},
 		"moves": VarricMoves.MOVES,
 	},

@@ -31,14 +31,14 @@ const RUN_SHARE: float = 1.6
 const STILL_SPEED: float = 0.1
 const BLEND_SECONDS: float = 0.15
 const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
-const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshader")
 const BAR_SECONDS: float = 6.0
+## Quanto do tranco inteiro sobra para quem segurou o golpe.
+const HELD_SHARE: float = 0.45
 ## Folga de 2 m: o cristal já aparece no lugar.
 const CRYSTAL_FOLLOW_DISTANCE: float = KarmaCrystal.SHOWN_UP_TO + 2.0
 const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
-static var _flash_material: ShaderMaterial
 ## Seguram os modelos abertos: sem isto o próximo bando lia do disco de novo (bandido, mais de 1 s).
 static var _scenes_in_use: Dictionary[String, PackedScene] = {}
 
@@ -49,6 +49,7 @@ static var _scenes_in_use: Dictionary[String, PackedScene] = {}
 var model_path: String = ""
 var _color: Color
 var _flash_tween: Tween
+var _flash_look: ShaderMaterial
 var _bar_seconds: float = 0.0
 var _windup_seconds: float = 0.0
 var _seconds: float = 0.0
@@ -166,8 +167,8 @@ func is_bar_shown() -> bool:
 	return _bar.visible
 
 
-## Apanhou: o branco, já neste quadro, e o clipe Hit; segurado no broquel (is_blocked), o Block, sem
-## branco. Com mark (golpe de corpo do jogador), a marca vermelha aparece quando o branco sai.
+## Apanhou: o branco, já neste quadro, e o clipe Hit; segurado no broquel (is_blocked), um brilho de
+## aço curto e o Block. Com mark (golpe de corpo do jogador), a marca vermelha vem depois do branco.
 func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 	var flash_seconds: float = TUNING.flash_seconds if mark == null else BlowMark.flash_seconds()
 
@@ -180,7 +181,9 @@ func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 	if mark != null and not is_blocked:
 		_blow_mark.show_on(self, mark, _lay_over)
 
-	flash_seconds = 0.0 if is_blocked else flash_seconds
+	flash_seconds = TUNING.block_flash_seconds if is_blocked else flash_seconds
+	_show_flash(false)
+	_flash_look = CreatureFlinch.flash_look(is_blocked)
 	_flash_tween = CreatureFlinch.whiten(self, _flash_tween, flash_seconds, _show_flash)
 
 	if _windup_seconds <= 0.0 and CreatureFlinch.react(_animation_player, is_blocked):
@@ -232,8 +235,7 @@ func shoot() -> void:
 
 ## Cada quadro: o passo pela velocidade no chão (em guarda, is_wary, o passo de broquel erguido de
 ## quem tem um), o branco do golpe, a barra e o tremor da cápsula.
-## Cor, contorno branco, barra e tremor só vão à placa quando mudam: cada um é um pedido ao
-## servidor de desenho, e com o bando inteiro vivo eram centenas por quadro sem nada mudar.
+## Cor, contorno, barra e tremor só vão à placa quando mudam: com o bando vivo eram centenas.
 func follow(
 	delta: float, health_share: float, ground_speed: float, walk_speed: float, is_wary: bool = false
 ) -> void:
@@ -272,9 +274,14 @@ func _find_head() -> void:
 
 
 ## O bicho recuou push (m, no mundo): o corpo desliza até lá freando, tombando para longe do golpe
-## (CreatureFlinch). Devolve push, para quem empurra somar à posição do bicho.
-func slid(push: Vector3) -> Vector3:
+## (CreatureFlinch). Devolve push, para quem empurra somar à posição do bicho. Segurado no broquel
+## (is_held), só cede um pouco por trás dele, sem sair do lugar.
+func slid(push: Vector3, is_held: bool = false) -> Vector3:
 	var local_push: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
+
+	if is_held:
+		_flinch(local_push, HELD_SHARE)
+		return Vector3.ZERO
 
 	_push_tween = CreatureFlinch.throw(self, _push_tween, local_push, CreatureFeet.can_step(_feet))
 	_flinch(local_push)
@@ -282,8 +289,8 @@ func slid(push: Vector3) -> Vector3:
 	return push
 
 
-## Morreu: sai dos alvos da trava, cai numa das mortes dele (pick escolhe qual) e, com o corpo já
-## quieto no chão, some no efeito (vanish) e chama done. Sem clipe de morte, some na hora.
+## Morreu: sai dos alvos da trava, cai numa das mortes dele (pick escolhe), some no efeito (vanish)
+## e chama done. Sem clipe de morte, some na hora.
 ## burned: killed by fire, the body chars instead of the golden fade (CreatureVanish.is_burned).
 func die(pick: int, done: Callable, burned: bool = false) -> void:
 	var clips: Array[StringName] = death_clips()
@@ -349,14 +356,14 @@ func vanish(done: Callable, burned: bool = false) -> CreatureVanish:
 	return CreatureBodyTables.start_vanish(self, meshes, _animation_player, _top, done, burned)
 
 
-func _flinch(away: Vector3) -> void:
+func _flinch(away: Vector3, share: float = 1.0) -> void:
 	if _model == null:
 		return
 
 	if _flinch_tween != null:
 		_flinch_tween.kill()
 
-	_flinch_tween = CreatureFlinch.play(_model, _model_rest, away, _species)
+	_flinch_tween = CreatureFlinch.play(_model, _model_rest, away, _species, share)
 
 
 func _leave_fight() -> void:
@@ -430,7 +437,7 @@ func _show_flash(is_flashing: bool) -> void:
 
 ## O que fica por cima das malhas: o branco, senão a marca do golpe, senão nada.
 func _lay_over() -> void:
-	var overlay: Material = _flash_material if _is_flash_shown else _blow_mark.overlay_material()
+	var overlay: Material = _flash_look if _is_flash_shown else _blow_mark.overlay_material()
 
 	for mesh in _meshes:
 		mesh.material_overlay = overlay
@@ -467,15 +474,10 @@ func _wear(model: Node3D) -> void:
 	_meshes.assign(_model.find_children("*", "GeometryInstance3D", true, false))
 	_find_head()
 
-	if _flash_material == null:
-		_flash_material = ShaderMaterial.new()
-		_flash_material.shader = FLASH_SHADER
-		_flash_material.set_shader_parameter(&"veil", TUNING.flash_veil)
-		_flash_material.set_shader_parameter(&"glow", TUNING.flash_glow)
+	_flash_look = CreatureFlinch.flash_look(false)
 
 
-## O que fica em cima do corpo de altura top (barra e cristal, vermelho no hostil) e a entrada nos
-## alvos da trava de mira.
+## O que fica em cima do corpo de altura top, e a entrada nos alvos da trava de mira.
 func _top_off(top: float, is_hostile: bool) -> void:
 	var crystal_y: float = (
 		top

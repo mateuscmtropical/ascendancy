@@ -129,7 +129,11 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 ## BossOutfit: golpe -> [clipe, segundo do acerto] por acerto.
 const CLIPS: Dictionary[StringName, Array] = {
 	&"quick_cuts":
-	[["melee/Slash_Diagonal", 0.27], ["melee/Slash_Horizontal", 0.23], ["melee/Heavy_Slash", 1.0]],
+	[
+		["links/Snap_Down", 6.5 / 30.0],
+		["links/Snap_Up", 6.0 / 30.0],
+		["melee/Heavy_Slash", 1.0],
+	],
 	&"dust_kick": [["combat/Kick_Front", 0.36]],
 	&"long_lunge": [["melee/Thrust_Long", 10.0 / 30.0]],
 	&"running_cut": [["melee/Run_Slash", 12.0 / 30.0]],
@@ -137,7 +141,11 @@ const CLIPS: Dictionary[StringName, Array] = {
 	&"smoke_step": [["melee/Heavy_Thrust", 1.0]],
 	&"roll_cut": [["melee/Roll_Slash", 8.0 / 30.0], ["melee/Slash_Rising", 12.0 / 30.0]],
 	&"stab_flurry":
-	[["melee/Stab_Quick", 0.2], ["melee/Stab_Quick", 0.2], ["melee/Thrust", 8.0 / 30.0]],
+	[
+		["melee/Stab_Quick", 0.2],
+		["melee/Thrust", 8.0 / 30.0],
+		["links/Driving_Thrust", 11.0 / 30.0]
+	],
 	&"heel_spin": [["combat/Kick_Roundhouse", 0.35]],
 	&"side_step": [["melee/Dodge_Backward", 0.2]],
 	&"Rise": [["melee/Draw", 1.0]],

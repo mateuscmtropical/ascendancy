@@ -280,8 +280,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	_last_striker = author
 	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
-	if not is_blocked:
-		global_position += _body.slid(push * CreatureBody.TUNING.push_of(damage))
+	global_position += _body.slid(push * CreatureBody.TUNING.push_of(damage), is_blocked)
 
 	vitals.take_damage(damage)
 	BlowContact.met(self, impact, context, hit_point, is_blocked)

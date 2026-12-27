@@ -8,6 +8,8 @@ blow holds and the game (features/player/combo_finish.gd) goes into it at that f
                   the right; both blades fly apart when there are two
   the way home    the blade stays out for a moment and then body, feet and sword settle in the guard
 
+The spear, the dagger and the club have gestures of their own (weapon_finish.py), baked into the same file.
+
 The rhythm (a held end and a gesture of its own for the way back) is what the owner asked for; the poses are ours, made
 of the arms of the first two cuts of sword_moves.py on a body that stands up. Nothing here strikes: the fighter's times
 are the ones of the blow, and any button takes the body out of it. Frames at 30 a second. Numbers of Claude, the owner did
@@ -28,6 +30,7 @@ import build_melee_animations as melee  # noqa: E402
 import greatsword_moves  # noqa: E402
 import sword_review  # noqa: E402
 import sword_rig  # noqa: E402
+import weapon_finish  # noqa: E402
 from dual_moves import CROSS_HOLD, GUARD_DUAL, both_arms, with_left_waiting  # noqa: E402
 from sword_holds import GREAT3_HOLD, GUARD_2H, freed, named  # noqa: E402
 from sword_links import DRIVE_HOLD, FALL_HOLD  # noqa: E402
@@ -83,8 +86,9 @@ def feet_of(held: dict) -> list:
     front = held["foot_l"]
     keys = []
 
-    if front.y > GATHER["foot_l"].y + 0.1:
-        keys.append(((HELD_END + GATHER_END) * 0.5, {"foot_l": P(front.x, front.y * 0.5 + 0.18, 0.08)}))
+    # forward is -y (sword_rig.P)
+    if front.y < GATHER["foot_l"].y - 0.1:
+        keys.append(((HELD_END + GATHER_END) * 0.5, {"foot_l": P(-front.x, -front.y * 0.5 + 0.18, 0.08)}))
 
     return keys
 
@@ -129,17 +133,18 @@ CLIPS = {
     **SHIELD_CLIPS, **FREE_CLIPS, **DUAL_CLIPS,
     "Finish_Great_Chop": finish_of(GREAT3_HOLD, GATHER_2H, PASS_2H, FLICK_2H, OUT_2H, GUARD_2H),
     "Finish_Twin_Cross": finish_of(CROSS_HOLD, GATHER_DUAL, PASS_DUAL, FLICK_DUAL, OUT_DUAL, GUARD_DUAL),
+    **weapon_finish.CLIPS,
 }
 HOLDS = {
-    **dict.fromkeys(FREE_CLIPS, FREE), **dict.fromkeys(DUAL_CLIPS, DUAL), "Finish_Great_Chop": TWO_HANDS, "Finish_Twin_Cross": DUAL,
+    **weapon_finish.HOLDS, **dict.fromkeys(FREE_CLIPS, FREE), **dict.fromkeys(DUAL_CLIPS, DUAL), "Finish_Great_Chop": TWO_HANDS, "Finish_Twin_Cross": DUAL,
 }
 
 
 def bake_all(rig: SwordRig, names: list) -> None:
     rig.floor_keys = FLOOR_KEYS
-    rig.blade_length = greatsword_moves.BLADE_LENGTH
 
     for name in names:
+        rig.blade_length = weapon_finish.LENGTHS.get(name, greatsword_moves.BLADE_LENGTH)
         sword_rig.bake(rig, name, CLIPS[name], hold=HOLDS.get(name, SHIELD))
 
 
@@ -154,7 +159,7 @@ if __name__ == "__main__":
         frames = {name: list(range(0, int(CLIPS[name][-1][0]) + 1, 2)) for name in asked}
         melee.reset_pose(body)
         melee.HOLDS.update(HOLDS)
-        sword_review.render(body, frames, arguments[1], hides=lambda clip, _frame, weapon: weapon not in melee.drawn_in(clip), views=views)
+        sword_review.render(body, frames, arguments[1], hides=lambda clip, _frame, weapon: weapon not in (weapon_finish.DRAWN.get(clip) or melee.drawn_in(clip)), views=views)
         sys.exit(0)
 
     greatsword_moves.OUTPUT_PATH = OUTPUT_PATH

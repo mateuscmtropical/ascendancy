@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="StrikeSequence" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/mobs/arts/strike_sequence.gd" id="motion"]
+
+[resource]
+script = ExtResource("motion")
+release_seconds = 0.15
+through_seconds = 0.12
+recover_share = 0.74

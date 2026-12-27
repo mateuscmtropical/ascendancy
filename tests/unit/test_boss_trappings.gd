@@ -118,10 +118,17 @@ func test_the_guardian_is_stone_with_a_lance_and_swings_the_hero_clips() -> void
 
 	assert_eq(trident.get_parent().name, &"blade_tip", "the trident on the weapon's tip")
 	assert_string_contains(str(trident.get_path()), "/lanca", "and the weapon is the lance")
-	assert_true(player.has_animation(&"spear_rush_0"))
-	body.perform(&"spear_rush", 0.95)
-	assert_eq(player.current_animation, "spear_rush_0")
-	assert_almost_eq(player.get_playing_speed(), (12.0 / 30.0) / 0.95, 0.01)
+	assert_null(body.find_child("broquel", true, false))
+	assert_true(player.has_animation(&"spear_rush"))
+	body.perform(&"spear_rush", 0.75, 0.3)
+	assert_eq(player.current_animation, "spear_rush")
+	assert_almost_eq(player.current_animation_position, 0.3, 0.001)
+	assert_almost_eq(player.get_playing_speed(), 1.0, 0.01)
+	body.perform(&"stone_sweep", 0.95)
+	player.advance(0.95)
+	body.warn_again(&"stone_sweep", 0.9, 1)
+	assert_eq(player.current_animation, "stone_sweep")
+	assert_almost_eq(player.current_animation_position, 0.95, 0.001)
 
 
 func test_the_captain_wears_the_long_coat_and_cuts_twice() -> void:
@@ -129,8 +136,12 @@ func test_the_captain_wears_the_long_coat_and_cuts_twice() -> void:
 	var player: AnimationPlayer = body._animation_player
 
 	assert_true(body.find_children("*", "MeshInstance3D", true, false).any(_is_coat))
+	body.perform(&"quick_cuts", 0.7)
+	player.advance(0.7)
 	body.warn_again(&"quick_cuts", 0.45, 1)
-	assert_eq(player.current_animation, "quick_cuts_1", "the second cut has its own swing")
+	assert_eq(player.current_animation, "quick_cuts")
+	assert_almost_eq(player.current_animation_position, 0.7, 0.001)
+	assert_gt(player.current_animation_length, 2.1, "a recuperação vem depois do terceiro")
 
 
 func _body_of(id: StringName) -> BossBody:

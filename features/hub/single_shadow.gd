@@ -57,11 +57,19 @@ static func _add_caster(node: MeshInstance3D) -> void:
 
 	caster.name = str(node.name) + SHADOW_NAME_SUFFIX
 	caster.mesh = joined_mesh_of(node.mesh)
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	# Sem esqueleto, a peça se mexe inteira: a sombra vai presa nela, ou ficaria parada na pose de
+	# montagem enquanto a placa, a perna ou o caco andam.
+	if node.skin == null:
+		node.add_child(caster)
+
+		return
+
 	caster.skin = node.skin
 	caster.skeleton = node.skeleton
 	caster.transform = node.transform
-	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_sibling(caster)
 
 
