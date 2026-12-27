@@ -156,6 +156,54 @@ def make_tinted_image(source_name: str, name: str, multiply: tuple, add: tuple):
     return save_generated_image(name, rgba, size)
 
 
+def make_cathedral_skin(kind: str):
+    """Bake pigment into the two existing maps. 4 m of lime render or 3 m of fired tile per repeat.
+    Use the checked-in source kit copies. No mesh, UV, normal, light or runtime material changes.
+    """
+    wall = kind == "Wall"
+    base_name = "T_Plaster_BaseColor" if wall else "T_RoundTiles_BaseColor"
+    source = bpy.data.images.load(str(GENERATED_TEXTURES / f"{base_name}.png"), check_existing=True)
+    size = source.size[0]
+    rgba = numpy.empty((size, size, 4), dtype=numpy.float32)
+    source.pixels.foreach_get(rgba.ravel())
+    rgb = rgba[..., :3]
+    grain = rgb @ numpy.array([0.38, 0.50, 0.12], dtype=numpy.float32)
+    grain -= grain.mean()
+    texel_centers = (numpy.arange(size, dtype=numpy.float32) + 0.5) / size
+    x, y = texel_centers[None, :], texel_centers[:, None]
+    # Periodic broad variation fades into the existing mips without a seam.
+    wash = (
+        0.5 * numpy.sin(math.tau * (x + y)) + 0.28 * numpy.cos(math.tau * (2 * x - y))
+        + 0.22 * numpy.sin(math.tau * (x - 2 * y))
+    )
+    if wall:
+        # Scribed lime render: 50 cm courses with staggered, imperfectly visible joints.
+        # A weak seam throughout + intermittent worn patches, not an outlined brick grid.
+        rows = y * 8 + grain * 0.13
+        row = numpy.floor(rows).astype(numpy.int32) % 8
+        offset = numpy.array([0.04, 0.52, 0.23, 0.79, 0.15, 0.67, 0.36, 0.85])[row]
+        count = numpy.array([4, 3, 4, 3, 4, 4, 3, 4])[row]
+        blocks = x * count + offset + grain * 0.15
+        bed = numpy.abs(rows - numpy.rint(rows)) / 8
+        head = numpy.abs(blocks - numpy.rint(blocks)) / count
+        joint = (1 - numpy.clip(numpy.minimum(bed, head) / 0.004, 0, 1)) ** 1.2
+        wear = numpy.clip(0.52 + 0.5 * wash + 1.8 * grain, 0.13, 0.9)
+        tint = grain * 0.63 + 0.017 * wash - 0.135 * joint * wear
+        rgb[:] = numpy.array([0.853, 0.823, 0.750]) + tint[..., None] * [0.90, 1.0, 1.04]
+    else:
+        # Use the source tile ridges and chips, not a painted directional highlight. Slight
+        # variation in firing changes hue with their real colour but leaves the normals intact.
+        clay = grain * 1.28
+        moss = numpy.clip((rgb[..., 1] - rgb[..., 0] * 0.63) * 1.8, 0.0, 0.30)
+        rgb[:] = (
+            numpy.array([0.683, 0.355, 0.258]) + clay[..., None] * [1.05, 0.82, 0.60]
+            + wash[..., None] * [0.023, 0.012, -0.006] + moss[..., None] * [-0.27, 0.10, -0.10]
+        )
+    numpy.clip(rgb, 0.0, 1.0, out=rgb)
+    rgba[..., 3] = 1.0
+    return save_generated_image(f"T_Cathedral{kind}_BaseColor", rgba, size)
+
+
 def make_stained_glass_image():
     size = 256
     generator = numpy.random.default_rng(7)
@@ -596,9 +644,9 @@ def build_materials() -> dict:
     # Stone and trim textures are also loaded by build_plaza_props.py.
     stone_image = make_tinted_image("T_Brick_BaseColor.png", "T_CathedralStone_BaseColor", (1.08, 1.06, 1.0), (0.09, 0.08, 0.06))
     trim_image = make_tinted_image("T_Plaster_BaseColor.png", "T_CathedralTrim_BaseColor", (1.04, 1.0, 0.9), (0.1, 0.09, 0.06))
-    wall_image = make_tinted_image("T_Plaster_BaseColor.png", "T_CathedralWall_BaseColor", (1.0, 0.97, 0.9), (0.17, 0.16, 0.14))
+    wall_image = make_cathedral_skin("Wall")
     salmon_image = make_colored_plaster("T_CathedralSalmon_BaseColor", (0.93, 0.66, 0.55))
-    roof_image = make_tinted_image("T_RoundTiles_BaseColor.png", "T_CathedralRoof_BaseColor", (1.15, 0.62, 0.48), (0.08, 0.02, 0.0))
+    roof_image = make_cathedral_skin("Roof")
     plaster_normal = load_kit_image("T_Plaster_Normal.png", False)
     figure_image = make_figure_glass_image()
     figure_glass = make_material("M_FigureGlass", figure_image, emission=1.1)

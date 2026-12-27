@@ -10,6 +10,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, specular_schlick_ggx;
 const int MAX_CRATERS = 16;
 // Praia do lago: metros de fundo por metro andado para dentro, e o fundo (WildsGreatLake).
 const float SHORE_SLOPE = 0.08;
+const float ISLAND_SLOPE = 0.3;
 const float LAKE_DEPTH = 6.0;
 
 #include "res://art/shaders/water_glitter.gdshaderinc"
@@ -25,9 +26,8 @@ uniform float band_count : hint_range(2.0, 6.0) = 4.0;
 uniform float deep_opacity : hint_range(0.0, 1.0) = 0.92;
 uniform float band_brightness : hint_range(0.2, 3.0) = 1.25;
 uniform vec3 shallow_tint : source_color = vec3(0.86, 1.0, 0.94);
-// Profundidade típica vista de longe e a cor do leito por baixo dela.
+// Profundidade típica só para malhas sem a coordenada de perfil (e fora do lago grande).
 uniform float far_column : hint_range(0.1, 12.0) = 1.4;
-uniform vec3 far_floor_color : source_color = vec3(0.34, 0.3, 0.22);
 
 // Lago grande: centro x e z, raio e raio da ilha (0: não há).
 uniform vec4 great_lake = vec4(0.0);
@@ -44,10 +44,13 @@ uniform float roughness_base : hint_range(0.0, 1.0) = 0.06;
 
 group_uniforms foam;
 uniform vec3 foam_color : source_color = vec3(0.96, 1.0, 1.0);
+uniform vec3 foam_edge_color : source_color = vec3(0.22, 0.5, 0.58);
 uniform float foam_scale = 0.35;
+uniform float shore_foam_width : hint_range(0.05, 2.0) = 0.55;
 uniform float shore_foam_amount : hint_range(0.0, 1.0) = 0.85;
 uniform float rapids_start : hint_range(0.0, 1.0) = 0.42;
 uniform float rapids_amount : hint_range(0.0, 1.0) = 0.8;
+uniform float foam_outline : hint_range(0.0, 0.3) = 0.07;
 uniform float sunlight : hint_range(0.0, 1.0) = 1.0;
 
 group_uniforms craters;
@@ -56,10 +59,14 @@ uniform int crater_count = 0;
 
 varying vec3 world_position;
 varying vec4 flow_data;
+varying vec2 water_profile;
+varying float water_floor_depth;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	flow_data = COLOR;
+	water_profile = UV2;
+	water_floor_depth = UV.x;
 }
 
 bool is_inside_crater(vec2 position) {
@@ -91,12 +98,13 @@ float column_at(vec2 point) {
 	float from_center = distance(point, great_lake.xy);
 
 	if (great_lake.z <= 0.0 || from_center > great_lake.z) {
-		return far_column;
+		return profiled_column(water_profile, water_floor_depth, far_column);
 	}
 
-	float from_shore = min(great_lake.z - from_center, from_center - great_lake.w * 0.82);
+	float bank = (great_lake.z - from_center) * SHORE_SLOPE;
+	float island = great_lake.w > 0.0 ? (from_center - great_lake.w) * ISLAND_SLOPE : LAKE_DEPTH;
 
-	return clamp(from_shore * SHORE_SLOPE, 0.0, LAKE_DEPTH);
+	return clamp(min(bank, island), 0.0, LAKE_DEPTH);
 }
 
 void fragment() {
@@ -109,8 +117,9 @@ void fragment() {
 	}
 
 	vec2 velocity = flow_velocity(flow_data);
+	float calm = 1.0 - 0.7 * smoothstep(12.0, 90.0, -VERTEX.z);
 	vec2 slope = (texture(ripple_normal_a, flowing_uv(world_position.xz, ripple_scale, velocity)).xy * 2.0 - 1.0)
-			* ripple_strength * 1.4;
+			* ripple_strength * 1.4 * calm;
 	vec3 world_normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 
 	NORMAL = normalize((VIEW_MATRIX * vec4(world_normal, 0.0)).xyz);
@@ -125,32 +134,39 @@ void fragment() {
 
 	float sheltered = sheltered_share(flow_data.a);
 
-	band_color = mix(band_color, sheltered_color(foam_noise, world_position.xz, body), sheltered);
-	body_share = mix(body_share, body * 0.8, sheltered);
+	if (sheltered > 0.5) {
+		band_color = sheltered_color(foam_noise, world_position.xz, body);
+		body_share = body * 0.8;
+	}
+
 	band_color = water_mood(band_color, sunlight);
 
 	vec3 seen_floor = far_floor_color * exp(-absorption * column) * shallow_tint * max(sunlight, 0.25);
 
 	float rapids_level = smoothstep(rapids_start, 1.0, flow_data.b) * rapids_amount;
-	float foam_noise_value = texture(foam_noise, flowing_uv(world_position.xz, foam_scale, velocity)).r;
-	float foam_core = smoothstep(0.97 - rapids_level * 0.55, 1.03 - rapids_level * 0.55, foam_noise_value)
-			* step(0.001, rapids_level);
-	// A beira do lago: uma linha de espuma que vai e vem.
-	float lapping = 0.75 + 0.25 * sin(TIME * 0.9 + foam_noise_value * 6.0);
-	float shore_line = (1.0 - smoothstep(0.1, 0.5, column)) * shore_foam_amount * lapping;
+	vec4 foam_sample = texture(foam_noise, flowing_uv(world_position.xz, foam_scale, velocity));
+	float shore_level = shore_foam_level(column, foam_sample.g, shore_foam_width, shore_foam_amount, sheltered);
+	float rapids_streaks = rapids_level > 0.01 ? streak_foam(foam_noise, world_position.xz, velocity, foam_scale) : 0.0;
+	float foam_core = max(foam_cut(foam_sample.r, shore_level), foam_cut(rapids_streaks, rapids_level * 0.55));
 	vec3 to_eye = CAMERA_POSITION_WORLD - world_position;
 	float distance_to_eye = length(to_eye);
 
-	foam_core = max(foam_core, smoothstep(0.97 - shore_line, 1.03 - shore_line, foam_noise_value + 0.25));
+	if (sheltered < 0.5) {
+		float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
+				1.0 - smoothstep(0.4, 2.2, column));
 
-	float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
-			1.0 - smoothstep(0.4, 2.2, column));
+		foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests);
+	}
 
-	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests * (1.0 - sheltered));
+	float foam_halo = foam_cut(foam_sample.r, shore_level + foam_outline) * (1.0 - foam_core);
+	float shore_fade = smoothstep(0.0, 0.18, column);
+	float foam_matte = 1.0 - foam_core;
 
-	EMISSION = mix(seen_floor, vec3(0.0), body_share) * (1.0 - foam_core);
-	EMISSION += sun_glitter(ripple_normal_a, world_position, to_eye / distance_to_eye, distance_to_eye, sunlight);
-	ALBEDO = mix(band_color * band_brightness * body_share, foam_color, foam_core);
+	EMISSION = mix(seen_floor, vec3(0.0), body_share) * (1.0 - max(foam_core, foam_halo * 0.7));
+	EMISSION += sun_glitter(ripple_normal_a, world_position, to_eye / distance_to_eye, distance_to_eye, sunlight)
+			* foam_matte * shore_fade;
+	ALBEDO = mix(band_color * band_brightness * body_share, foam_edge_color, foam_halo * 0.7);
+	ALBEDO = mix(ALBEDO, foam_color, foam_core);
 	ROUGHNESS = roughness_base + foam_core * 0.8;
-	SPECULAR = 0.6 * (1.0 - 0.75 * storm_amount) * (1.0 - foam_core) * dusk_mirror(sunlight);
+	SPECULAR = 0.6 * dusk_mirror(sunlight) * (1.0 - 0.75 * storm_amount) * shore_fade * foam_matte;
 }

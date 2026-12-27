@@ -1,0 +1,77 @@
+{
+  "base": "47e6167f66b91a1efba6c5b55e5c907160e1e7f4",
+  "candidate": "d66a8dc49a2b17da38ea23e9fd061e3cbc03a253",
+  "candidate_export_geometry_sha": "1e1a029876f4cfe7e20250d81afb6f2fc65ab96b",
+  "water_source_sha": "6ad19c145d9329cbb847aacb30fb4c3f529a34d8",
+  "engine_export": "Godot 4.7.2 headless",
+  "raster": "Mesa llvmpipe EGL, same FBO and camera; custom lab light/reflection/color transform, not Forward+ gameplay",
+  "seed": 20261128,
+  "floor_index": 0,
+  "chunks": 81,
+  "terrain_vertices": 88209,
+  "terrain_triangles": 165888,
+  "water_vertices": 904,
+  "water_triangles": 536,
+  "camera": {
+    "near": {
+      "eye": [
+        -904,
+        89,
+        -62
+      ],
+      "target": [
+        -783,
+        44,
+        -100
+      ]
+    },
+    "far": {
+      "eye": [
+        -1030,
+        184,
+        -72
+      ],
+      "target": [
+        -795,
+        65,
+        -100
+      ]
+    },
+    "wide": {
+      "eye": [
+        -1030,
+        184,
+        -72
+      ],
+      "target": [
+        -795,
+        110,
+        -100
+      ]
+    },
+    "vertical_fov_deg": 53
+  },
+  "clock": {
+    "midday": 0.25,
+    "golden": 0.465
+  },
+  "limitations": "Actual ground/sky/water/seasonal-color shader functions, textures, mesh data and depth; actual cloud/haze functions. World ray/depth matrices reconstructed. BRDF/sky radiance, ambient, post, tonemap, grass, actual game LOD, fixed structures etc approximate or omitted; no FPS/VRAM measurement. Outer exported region visibly limited.",
+  "candidate_blob_hashes": {
+    "art/shaders/wilds_ground_color.gdshaderinc": "a9692532e5d303ca976861e681bad7041d156b72f21467d8d38aad8e92af80ad",
+    "art/shaders/autumn_grove.gdshaderinc": "3481ca29529b86f61b539302107ac14b438fb1c8d3444905257f6aad6624f8d3",
+    "art/shaders/sky.gdshader": "7d678299fcdd0455b8eaa8ffee5aaf126ec7fb870c0257023b4171e9ed0d9657",
+    "art/wilds/boulder.gltf": "f8fee992d42c3858ad01e22749b6f9bd59b23ef8c2b8f8e28ae1c22072c5b65f",
+    "art/wilds/boulder.bin": "263bd5ba7c2b85c2560062cb7d258452e33b54805df674860d4dccd41b81c467",
+    "art/shaders/river_water.gdshader": "e819392f335f7ef3371880b3d4e8e5090b635e746ffd16c416456e5947bec80d",
+    "art/shaders/river_water_far.gdshader": "ea3bba6f6786744d653c6a8c66688b2a9d906395820c4615da0d020988025239",
+    "art/shaders/water_glitter.gdshaderinc": "e7cc4f0618146aa158e1534e3de6bcfabeb622624f074833675226271116dcd4"
+  },
+  "output_sha256": {
+    "paisagem-dia-r2.jpg": "00a531578bffe449edabfe817b6faa166226a6f5a78dc26da735968e2d5d21b9",
+    "paisagem-entardecer-r2.jpg": "ab892167c41d75e0334270e21fdfe56c4ffac2039c4ca758d28c880fc91c7092",
+    "catedral-r2.jpg": "c5ea788283a05054c9912da37dde37a8a1fa53eeb044a5eb8dbb01ea7664d6b0",
+    "bosque-r2.jpg": "f4c0e4473afbe6581df35e5013afae8b54523ccda3077d3e3664b33d78e46a55",
+    "talude-r2.jpg": "0772505e55fdd5e83472761fcf6ec419d63107c74115668987cdf553fc7ae951"
+  },
+  "note": "candidate identifica a revisão local com a árvore de produção renderizada; o commit squash no branch também inclui documentação e evidências. As imagens da paisagem são estudos de um único raster CPU, não execução Forward+ do jogo."
+}

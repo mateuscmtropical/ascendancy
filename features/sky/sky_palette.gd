@@ -1,24 +1,24 @@
 class_name SkyPalette
 extends RefCounted
 ## As cores da luz por hora do dia: sol, luz ambiente e névoa. Branco quente ao meio-dia, mel com
-## sombra e névoa lilases na hora dourada, laranja rente ao horizonte, azul fundo de noite. As do
-## céu e das nuvens estão em art/shaders/sky.gdshader, com a mesma conta da hora dourada.
+## sombra azul-violeta e névoa lilás na hora dourada, laranja no horizonte, azul fundo à noite.
+## As cores do céu e das nuvens (art/shaders/sky.gdshader) usam a mesma conta da hora dourada.
 
 const NOON_SUN_COLOR: Color = Color(1.0, 0.902, 0.769)
 const LOW_SUN_COLOR: Color = Color(1.0, 0.6, 0.36)
 const GOLDEN_SUN_COLOR: Color = Color(1.0, 0.84, 0.58)
 ## Na hora dourada o sol bate mais forte e a sombra fecha: é o que separa o chão de perto em claro e
 ## escuro. Quantas vezes a luz do sol (x) e a ambiente (y).
-const GOLDEN_CONTRAST: Vector2 = Vector2(1.3, 0.85)
+const GOLDEN_CONTRAST: Vector2 = Vector2(1.38, 0.76)
 ## Altura do sol (seno) em que a hora dourada começa e em que é inteira.
 const GOLDEN_SUN_HEIGHT: Vector2 = Vector2(0.44, 0.16)
-const GOLDEN_AMBIENT: Color = Color(0.58, 0.62, 0.9)
-## Na hora dourada o céu é rosa e, sozinho, deixava marrom a relva na sombra: quanto da luz
-## ambiente ainda vem dele. O resto é GOLDEN_AMBIENT, a sombra azul.
-const GOLDEN_SKY_CONTRIBUTION: float = 0.5
-const GOLDEN_FOG: Color = Color(0.62, 0.5, 0.64)
-## Na hora dourada o ar é mais limpo: as serras viram silhueta em vez de sumirem no véu.
-const GOLDEN_AIR: float = 0.5
+const GOLDEN_AMBIENT: Color = Color(0.51, 0.59, 0.9)
+## A radiância do céu é quente junto ao sol, mas a sombra deve continuar fria. Limite a sua
+## contribuição na hora dourada; o restante é GOLDEN_AMBIENT, que também dá luz às dobras.
+const GOLDEN_SKY_CONTRIBUTION: float = 0.44
+const GOLDEN_FOG: Color = Color(0.64, 0.57, 0.78)
+## A bruma engrossa no fundo do vale, sem tirar contraste da cidade e do terreno de perto.
+const GOLDEN_AIR: float = 0.56
 ## De dia também um pouco: o vale lê inteiro e só a serra do fundo azula.
 const DAY_AIR: float = 0.78
 const DAY_AMBIENT: Color = Color(0.6, 0.76, 0.98)

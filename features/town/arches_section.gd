@@ -369,22 +369,31 @@ func _put_stair(index: int) -> void:
 		top -= FLIGHT
 
 
-## O chão mais baixo debaixo do pé do pilar.
-func _foot_of(index: int) -> float:
-	var here: Transform3D = stand(line, index)
+## O chão mais baixo debaixo do pé do pilar. A silhueta de longe usa os mesmos
+## quatro cantos que a seção aberta, nunca uma medida aproximada pelo centro.
+static func foot_of(on: LongArches.Line, index: int, ground: Callable) -> float:
+	var here: Transform3D = stand(on, index)
 	var lowest: float = INF
 
 	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var spot: Vector3 = here * Vector3(corner.x * 1.0, 0.0, corner.y * 1.8)
 
-		lowest = minf(lowest, _ground.call(spot.x, spot.z))
+		lowest = minf(lowest, ground.call(spot.x, spot.z))
 
 	return lowest
 
 
+func _foot_of(index: int) -> float:
+	return foot_of(line, index, _ground)
+
+
 ## O chão fica fundo o bastante para um segundo andar de arcos.
+static func has_low_tier_at(on: LongArches.Line, index: int, ground: Callable) -> bool:
+	return foot_of(on, index, ground) - on.piers[index].y < LOW_SPRING - 2.0
+
+
 func has_low_tier(index: int) -> bool:
-	return _foot_of(index) - line.piers[index].y < LOW_SPRING - 2.0
+	return has_low_tier_at(line, index, _ground)
 
 
 func _on_ground(spot: Vector3) -> Vector3:

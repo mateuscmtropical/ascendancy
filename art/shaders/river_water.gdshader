@@ -65,6 +65,8 @@ uniform float reflection_distance : hint_range(2.0, 80.0) = 28.0;
 uniform float reflection_thickness : hint_range(0.1, 6.0) = 1.6;
 uniform float reflection_blur : hint_range(0.0, 6.0) = 2.2;
 uniform float reflection_max_view : hint_range(10.0, 400.0) = 140.0;
+// Em metros à câmera: o fundo passa gradualmente ao perfil usado pelo LOD barato.
+uniform vec2 water_lod_blend = vec2(110.0, 145.0);
 
 group_uniforms craters;
 // Crateras do mundo gerado (WildsCraterWater): x, z e raio; a água some dentro delas.
@@ -73,10 +75,14 @@ uniform int crater_count = 0;
 
 varying vec3 world_position;
 varying vec4 flow_data;
+varying vec2 water_profile;
+varying float water_floor_depth;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	flow_data = COLOR;
+	water_profile = UV2;
+	water_floor_depth = UV.x;
 }
 
 float view_z_of(float depth, mat4 inverse_projection, vec2 screen_uv) {
@@ -118,23 +124,6 @@ vec4 flow_sample(sampler2D pattern, vec2 position, float scale, vec2 velocity) {
 	vec2 uv_b = position * scale - velocity * scale * phase_b * cycle + vec2(0.37, 0.61);
 
 	return texture(pattern, uv_a) * weight_a + texture(pattern, uv_b) * (1.0 - weight_a);
-}
-
-// Espuma de contorno duro: aparece onde o ruído passa de (1 - level).
-float foam_cut(float noise, float level) {
-	return smoothstep(1.0 - level - 0.03, 1.0 - level + 0.03, noise) * step(0.001, level);
-}
-
-// Ruído esticado ao longo da correnteza (fios de espuma) andando rio abaixo com a água.
-float streak_foam(vec2 position, vec2 velocity) {
-	float speed = length(velocity);
-	vec2 along = velocity / max(speed, 0.001);
-	vec2 across = vec2(-along.y, along.x);
-	vec2 stretched = vec2(dot(position, along) * 0.25, dot(position, across) * 1.6) * foam_scale;
-
-	stretched.x -= TIME * speed * 0.25 * foam_scale;
-
-	return texture(foam_noise, stretched).r;
 }
 
 // Reflexo do mundo: marcha o raio refletido na profundidade da tela. xyz = cor, w = quanto vale.
@@ -210,17 +199,32 @@ void fragment() {
 	ray_length = look_depth <= 0.0001 ? MAX_RAY_LENGTH : ray_length;
 	column = look_depth <= 0.0001 ? 99.0 : column;
 
+	// O mesmo perfil do LOD barato entra antes do corte de distância; perto a profundidade continua
+	// sendo a real. Malhas especiais sem UV2 continuam a usar o fundo lido na tela.
+	float profile_blend = smoothstep(water_lod_blend.x, water_lod_blend.y, view_distance)
+			* step(0.001, water_profile.y);
+	float lod_column = profiled_column(water_profile, water_floor_depth, column);
+	column = mix(column, lod_column, profile_blend);
+	column_here = mix(column_here, lod_column, profile_blend);
+	ray_length = mix(ray_length, lod_column, profile_blend);
+
 	vec3 floor_color = textureLod(screen_texture, look_uv, 0.0).rgb;
 	vec3 transmittance = exp(-absorption * ray_length);
 
-	// Cáusticas: rede de luz no fundo raso, duas camadas andando em sentidos opostos.
+	// Cáusticas no fundo próximo; não busca as duas texturas onde já desapareceram.
 	float caustic_gate = (1.0 - smoothstep(0.0, caustics_depth, column)) * smoothstep(0.0, 0.1, column);
-	vec2 caustic_uv = floor_world.xz * caustics_scale;
-	float caustic_a = texture(caustic_pattern, caustic_uv + vec2(TIME * 0.03, TIME * 0.02)).r;
-	float caustic_b = texture(caustic_pattern, caustic_uv * 1.3 - vec2(TIME * 0.025, -TIME * 0.035)).g;
-	float caustic_net = pow(min(caustic_a, caustic_b) * 1.8 + max(caustic_a, caustic_b) * 0.35, 1.5);
+	float caustic_weight = caustic_gate * sunlight * near_detail * caustics_strength;
 
-	floor_color += caustics_color * caustic_net * caustics_strength * caustic_gate * sunlight * near_detail;
+	if (caustic_weight > 0.005) {
+		vec2 caustic_uv = floor_world.xz * caustics_scale;
+		float caustic_a = texture(caustic_pattern, caustic_uv + vec2(TIME * 0.03, TIME * 0.02)).r;
+		float caustic_b = texture(caustic_pattern, caustic_uv * 1.3 - vec2(TIME * 0.025, -TIME * 0.035)).g;
+		float caustic_net = pow(min(caustic_a, caustic_b) * 1.8 + max(caustic_a, caustic_b) * 0.35, 1.5);
+
+		floor_color += caustics_color * caustic_net * caustic_weight;
+	}
+
+	floor_color = mix(floor_color, far_floor_color * max(sunlight, 0.25), profile_blend);
 
 	// Cor: absorção por canal cortada em faixas chapadas (a mesma espessura escolhe a faixa).
 	float body = 1.0 - exp(-band_density * min(column, 12.0));
@@ -232,8 +236,11 @@ void fragment() {
 	// Rio e lagoa: cor corrida, sem degrau, e o fundo à vista.
 	float sheltered = sheltered_share(flow_data.a);
 
-	band_color = mix(band_color, sheltered_color(foam_noise, world_position.xz, body), sheltered);
-	body_share = mix(body_share, body * 0.8, sheltered);
+	if (sheltered > 0.5) {
+		band_color = sheltered_color(foam_noise, world_position.xz, body);
+		body_share = body * 0.8;
+	}
+
 	band_color = water_mood(band_color, sunlight);
 
 	vec3 seen_floor = floor_color * transmittance * shallow_tint;
@@ -241,21 +248,22 @@ void fragment() {
 	// Espuma: margem, o que fura a água, corredeira e anel de batida.
 	vec2 foam_position = world_position.xz;
 	vec4 foam_sample = flow_sample(foam_noise, foam_position, foam_scale, velocity);
-	float lapping = 0.8 + 0.2 * sin(TIME * 1.4 + foam_sample.g * 6.0);
-	float shore_level = (1.0 - smoothstep(shore_foam_width * 0.15, shore_foam_width, column_here)) * shore_foam_amount * lapping
-			* mix(1.0, 0.7, sheltered);
+	float shore_level = shore_foam_level(column_here, foam_sample.g, shore_foam_width, shore_foam_amount, sheltered);
 	float rapids_level = smoothstep(rapids_start, 1.0, speed_share) * rapids_amount;
 	// Corredeira: espuma em fios compridos correndo rio abaixo, não manchas redondas.
-	float rapids_streaks = rapids_level > 0.01 ? streak_foam(world_position.xz, velocity) : 0.0;
+	float rapids_streaks = rapids_level > 0.01 ? streak_foam(foam_noise, world_position.xz, velocity, foam_scale) : 0.0;
 	float ring_level = smoothstep(0.25, 0.9, rings.z) * 0.72;
 	float foam_level = max(shore_level, ring_level);
 	float foam_core = max(foam_cut(foam_sample.r, foam_level), foam_cut(rapids_streaks, rapids_level * 0.55));
 	float distance_to_eye = distance(CAMERA_POSITION_WORLD, world_position);
 
-	float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
-			1.0 - smoothstep(0.4, 2.2, column_here));
+	// Rio/lagoa não têm cristas do lago aberto: não pagam as cinco amostras desse desenho.
+	if (sheltered < 0.5) {
+		float crests = wave_crests(ripple_normal_a, world_position, distance_to_eye,
+				1.0 - smoothstep(0.4, 2.2, column_here));
 
-	foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests * (1.0 - sheltered));
+		foam_core = max(foam_core, 0.85 * mix(0.45, 1.0, sunlight) * crests);
+	}
 
 	float foam_halo = foam_cut(foam_sample.r, foam_level + foam_outline) * (1.0 - foam_core);
 

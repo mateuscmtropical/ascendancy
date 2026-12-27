@@ -35,7 +35,16 @@ vec4 autumn_of(vec2 root, float stretch) {
 	float draw = autumn_hash(floor(root * 3.0) + 0.5);
 	vec3 color = mix(AUTUMN_GOLD, AUTUMN_ORANGE, smoothstep(0.45, 0.75, draw));
 
-	if (stretch > POND_TREE_STRETCH || (grove_noise(root, 170.0) > 0.74 && draw > 0.12)) {
+	if (stretch > POND_TREE_STRETCH) {
+		// WildsPondTrees.STRETCH (1.25 a 1.57) tem uma altura de grupo coerente.
+		// A margem ganha massas douradas altas e cobres mais baixos entre elas. Mantemos
+		// a variação individual, e a mesma conta/proporção vale também no atlas distante.
+		float mass = smoothstep(1.25, 1.57, stretch);
+		float copper = mix(1.0 - mass, draw, 0.22);
+		return vec4(mix(AUTUMN_GOLD, AUTUMN_ORANGE, smoothstep(0.2, 0.8, copper)), 1.0);
+	}
+
+	if (grove_noise(root, 170.0) > 0.74 && draw > 0.12) {
 		return vec4(color, 1.0);
 	}
 

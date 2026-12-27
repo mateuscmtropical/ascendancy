@@ -11,6 +11,8 @@ const OPEN: float = 330.0
 const CLOSE: float = 400.0
 const AT_ONCE: float = 120.0
 const LOOK_SECONDS: float = 0.2
+const SKY_BAY: String = "arches_sky"
+const SKY_DUAL_BAY: String = "arches_sky_dual"
 const SKY_BY_BAY: Dictionary[String, String] = {
 	"a": "arches_sky",
 	"g": "arches_sky",
@@ -143,9 +145,64 @@ static func _towers_on(line: LongArches.Line) -> Array[int]:
 	return [LongArches.beacon, line.piers.size() - 1]
 
 
+## Só troca o lote de arcos simples quando todos os vãos daquele lote têm os
+## dois níveis de verdade. Assim, não cria outro lote de desenho nem desenha
+## um arco inferior falso nos trechos mistos, quebrados ou rasos.
+static func uses_dual_sky(line: LongArches.Line, bays: Vector2i, ground: Callable) -> bool:
+	var has_bay: bool = false
+
+	for index: int in range(bays.x, bays.y):
+		var bay: String = line.bays[index]
+
+		if SKY_BY_BAY.get(bay, "") != SKY_BAY:
+			continue
+		if bay != "a" and bay != "g":
+			return false
+
+		has_bay = true
+
+	if not has_bay:
+		return false
+
+	# A malha distante é montada uma vez. Cada pilar contíguo compartilha os
+	# quatro testes de chão com o vão vizinho do mesmo lote.
+	var lower: Dictionary[int, bool] = {}
+
+	for index: int in range(bays.x, bays.y):
+		if line.bays[index] != "a" and line.bays[index] != "g":
+			continue
+
+		for pier: int in [index, index + 1]:
+			if not lower.has(pier):
+				lower[pier] = ArchesSection.has_low_tier_at(line, pier, ground)
+			if not lower[pier]:
+				return false
+
+	return true
+
+
+## A silhueta continua com exatamente os mesmos lugares, giros e lotes;
+## nos trechos de dois andares troca apenas a malha simplificada do lote.
+static func sky_spots(
+	line: LongArches.Line, bays: Vector2i, middle: Vector3, ground: Callable
+) -> Dictionary[String, Array]:
+	var spots: Dictionary[String, Array] = {}
+	var dual: bool = uses_dual_sky(line, bays, ground)
+
+	for index: int in range(bays.x, bays.y):
+		if SKY_BY_BAY.has(line.bays[index]):
+			var piece: String = SKY_BY_BAY[line.bays[index]]
+
+			if dual and piece == SKY_BAY:
+				piece = SKY_DUAL_BAY
+
+			spots.get_or_add(piece, []).append(ArchesSection.stand(line, index).translated(-middle))
+
+	return spots
+
+
 func _slot_of(line: LongArches.Line, first: int) -> Slot:
 	var slot: Slot = Slot.new()
-	var spots: Dictionary[String, Array] = {}
 
 	slot.line = line
 	slot.bays = Vector2i(first, mini(first + SECTION, line.bays.length()))
@@ -154,11 +211,7 @@ func _slot_of(line: LongArches.Line, first: int) -> Slot:
 	slot.sky.position = slot.middle
 	add_child(slot.sky)
 
-	for index in range(slot.bays.x, slot.bays.y):
-		if SKY_BY_BAY.has(line.bays[index]):
-			spots.get_or_add(SKY_BY_BAY[line.bays[index]], []).append(
-				ArchesSection.stand(line, index).translated(-slot.middle)
-			)
+	var spots: Dictionary[String, Array] = sky_spots(line, slot.bays, slot.middle, _ground)
 
 	for piece in spots:
 		slot.sky.add_child(ArchesSection.batch(piece, spots[piece]))

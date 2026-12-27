@@ -19,7 +19,7 @@ SIZE = 1024
 METRES = 4.6
 SIDES = 0.75
 # Faces that look up more than this wear the mossy stone.
-SKYWARD = 0.5
+SKYWARD = 0.84
 DARK = np.array([0.33, 0.34, 0.39])
 LIGHT = np.array([0.65, 0.64, 0.61])
 WORN = np.array([0.8, 0.78, 0.72])
@@ -83,22 +83,72 @@ def turned(lean, turn):
     return about_y @ about_x @ about_z
 
 
+def placed_cuts(centre, cuts, spin):
+    return [(spin @ n, d + (spin @ n) @ centre) for n, d in cuts]
+
+
+def broken_faces(block, centre, half, cuts, spin):
+    """Cut into the four original solids. Keep their feet interlocked: a free-standing
+    slice can look right in an AABB and still hang above the real hillside.
+    """
+    if block == 0:
+        # Two different fracture planes, in boulder space. The old crown remains walkable.
+        shaped = placed_cuts(centre, cuts, spin) + [
+            (np.array([0.40, 0.41, 1.0]), 1.68),
+            (np.array([0.85, 0.32, 0.52]), 1.33),
+        ]
+    elif block == 1:
+        # Long toe becomes a raking buttress, not a second upright block.
+        shaped = placed_cuts(centre, cuts, spin) + [(np.array([0.71, 1.15, 0.28]), 0.95)]
+    else:
+        # Oblique break in each small chip's own frame; keep the original buried hull.
+        chip = np.array([0.38, 0.95, -0.21])
+        shaped = placed_cuts(centre, cuts + [(chip, 0.70 * half[1])], spin)
+    return faces_of(shaped)
+
+
+def broad_edges(faces, tolerance):
+    """Drop tiny bevels left by near-coincident clip planes. Share a representative
+    across neighboring faces so a chipped ridge never opens up; keep the highest corner.
+    """
+    faces = list(faces)
+    positions = np.vstack([poly for _, poly in faces])
+    # Do not move vertices of the central landing cap when cleaning tiny neighbouring bevels.
+    crown = positions[(positions[:, 1] > 1.4) & (np.linalg.norm(positions[:, [0, 2]], axis=1) < 1.10)]
+    anchors = list(np.unique(crown, axis=0))
+    for p in positions[np.argsort(-positions[:, 1], kind="stable")]:
+        if not any(np.linalg.norm(anchor - p) <= tolerance for anchor in anchors):
+            anchors.append(p)
+    for normal, poly in faces:
+        edge = []
+        for p in poly:
+            near = min(anchors, key=lambda q: np.linalg.norm(q - p))
+            if not any(np.array_equal(q, near) for q in edge):
+                edge.append(near)
+        if len(edge) >= 3:
+            yield normal, np.array(edge)
+
+
 def build():
     points, normals, spots, triangles = [], [], [], []
-    for centre, half, lean, turn, seed in BLOCKS:
+    for block, (centre, half, lean, turn, seed) in enumerate(BLOCKS):
         rng = np.random.default_rng(seed)
         spin = turned(lean, turn)
-        for normal, corners in faces_of(planes_of(half, rng)):
-            normal = spin @ normal
-            corners = corners @ spin.T + np.array(centre)
+        cuts = planes_of(half, rng)
+        faces = broken_faces(block, centre, half, cuts, spin)
+        for normal, corners in broad_edges(faces, 0.1):
+            normal = normal / np.linalg.norm(normal)
             if normal[1] < -0.7 or corners[:, 1].max() < -0.2:
                 continue
             is_sky = normal[1] > SKYWARD
             across = np.cross([0.0, 1.0, 0.0], normal) if not is_sky else np.array([1.0, 0.0, 0.0])
             across /= np.linalg.norm(across)
             along = np.cross(normal, across)
-            u = corners @ across / METRES + rng.random()
-            v = corners @ along / METRES
+            # Keep broad fracture faces legible from the path; the existing atlas supplies
+            # mineral marks, not the silhouette. Only nearly horizontal shelves get a moss cap.
+            scale = METRES if is_sky else METRES * 1.12
+            u = corners @ across / scale + rng.random()
+            v = corners @ along / scale
             low, high = (0.0, SIDES) if not is_sky else (SIDES, 1.0)
             room = (high - low) - 0.03 - np.ptp(v)
             # A face taller than its band is squeezed into it.
@@ -177,4 +227,5 @@ def main():
     print(count, "corners,", len(triangles), "triangles", points.min(0), points.max(0))
 
 
-main()
+if __name__ == "__main__":
+    main()

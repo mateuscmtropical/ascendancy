@@ -13,6 +13,8 @@ the slabs get a sloped skirt and the beds a ramped edge, so characters walk up a
 
 Usage (after build_cathedral.py, which writes the stone textures):
   blender -b --factory-startup -P tools_src/build_ground.py
+Only the pedestrian stone albedo (uses the tracked kit maps, does not re-export the scene):
+  blender -b --factory-startup -P tools_src/build_ground.py -- --pavement-only
 Only the flowers, without the stone textures (then replant_town_flowers.py):
   blender -b --factory-startup -P tools_src/build_ground.py -- --flowers /tmp/flowers.gltf
 """
@@ -115,6 +117,99 @@ def brick_paving_height(size: int = 500) -> numpy.ndarray:
     return numpy.clip(joint_distance / 5.0, 0.0, 1.0)
 
 
+def paving_lots(mask, normal_z):
+    """Cluster the actual raised stone faces on a wrapped, low-res grid for per-stone pigment.
+
+    The dilated lot IDs are only paint masks; roughness still defines every joint at full resolution.
+    Some faces touch, so use the source normal bevel to separate them, not a new Voronoi pattern.
+    """
+    from collections import deque
+
+    step = mask.shape[0] // 128
+    core = (mask[step // 2::step, step // 2::step] > 0.9) & (normal_z[step // 2::step, step // 2::step] > 0.90)
+    n = len(core)
+    neighbors = ((0, -1), (0, 1), (-1, 0), (1, 0))
+    core = core & numpy.roll(core, 1, 0) & numpy.roll(core, -1, 0) & numpy.roll(core, 1, 1) & numpy.roll(core, -1, 1)
+    seen = ~core
+    lots = numpy.full((n, n), -1, dtype=numpy.int32)
+    frontier = deque()
+    lot = 0
+    for y, x in zip(*numpy.where(core)):
+        if seen[y, x]:
+            continue
+        seen[y, x] = True
+        face = [(int(y), int(x))]
+        for vy, vx in face:
+            for dy, dx in neighbors:
+                yy, xx = (vy + dy) % n, (vx + dx) % n
+                if not seen[yy, xx]:
+                    seen[yy, xx] = True
+                    face.append((yy, xx))
+        if len(face) < 7:
+            continue
+        for yy, xx in face:
+            lots[yy, xx] = lot
+        frontier.extend(face)
+        lot += 1
+
+    while frontier:
+        y, x = frontier.popleft()
+        for dy, dx in neighbors:
+            yy, xx = (y + dy) % n, (x + dx) % n
+            if lots[yy, xx] < 0:
+                lots[yy, xx] = lots[y, x]
+                frontier.append((yy, xx))
+    return lots, lot
+
+
+def make_pavement_image():
+    """Bake pigment from checked-in kit copies. No baked sun direction or runtime PBR overrides."""
+    def read_ink(filename):
+        image = bpy.data.images.load(str(GENERATED_TEXTURES / filename), check_existing=False)
+        # Operate on the source paint swatches and packed data channels, in the PNG's numeric space.
+        image.colorspace_settings.name = "Non-Color"
+        rgba = numpy.empty((image.size[1], image.size[0], 4), dtype=numpy.float32)
+        image.pixels.foreach_get(rgba.ravel())
+        bpy.data.images.remove(image)
+        return rgba
+
+    rgba = read_ink("T_UnevenBrick_BaseColor.png")
+    roughness = read_ink("T_UnevenBrick_Roughness.png")[..., 1].copy()
+    normal_z = read_ink("T_UnevenBrick_Normal.png")[..., 2].copy()
+    size = len(rgba)
+    lots, count = paving_lots(roughness, normal_z)
+
+    # Mixed quarry stone: cool grey/slate, warm limestone and weathered neutral. Keep the sun
+    # and sky free to supply the time-of-day colour; avoid either cyan rock or ochre mortar.
+    palette = numpy.array([
+        [131, 141, 149], [143, 151, 153], [153, 152, 148], [165, 163, 152],
+        [144, 144, 149], [155, 150, 143], [163, 156, 147], [143, 148, 147],
+    ], dtype=numpy.float32)
+    rng = numpy.random.default_rng(211)
+    swatches = palette[rng.permutation(numpy.arange(count)) % len(palette)]
+    field = swatches[lots]
+    # Feather the lot boundaries. Only adjacent bevels can meet; the mortar is masked out.
+    for _ in range(2):
+        field = (4 * field + numpy.roll(field, 1, 0) + numpy.roll(field, -1, 0) + numpy.roll(field, 1, 1) + numpy.roll(field, -1, 1)) * 0.125
+    coord = (numpy.arange(size, dtype=numpy.float32) + 0.5) * len(lots) / size - 0.5
+    low = numpy.floor(coord).astype(numpy.int32)
+    blend = coord - low
+    near, far = low % len(lots), (low + 1) % len(lots)
+    rows = field[:, near] * (1 - blend[None, :, None]) + field[:, far] * blend[None, :, None]
+    stone = rows[near] * (1 - blend[:, None, None]) + rows[far] * blend[:, None, None]
+
+    ink = (rgba[..., 0] * 0.35 + rgba[..., 1] * 0.50 + rgba[..., 2] * 0.15) * 255
+    # Carry the hand-painted chips and mineral grain through the new pigment, anchored to
+    # the original relief. Mid-scale mineral blooms break up flat faces without painting new cracks.
+    wash = fractal_noise(size, [(7, 0.55), (15, 0.32), (41, 0.13)], 68).astype(numpy.float32) - 0.5
+    stone += (0.66 * (ink - 130) + wash * 10)[..., None]
+    mortar = numpy.array([117, 115, 107], dtype=numpy.float32) + (0.56 * (ink - 109) + wash * 6)[..., None]
+    face = numpy.clip((roughness - 0.79) / 0.12, 0, 1)[..., None]
+    face = face * face * (3 - 2 * face)
+    rgba[..., :3] = numpy.clip((mortar + face * (stone - mortar)) / 255, 0, 1)
+    return save_generated_image("T_Pavement_BaseColor", rgba, size)
+
+
 def build_ground_materials() -> dict:
     grass_noise = 0.55 * fractal_noise(512, [(4, 1.0), (9, 0.6), (21, 0.3)], 5) + 0.45 * fractal_noise(512, [(128, 1.0), (256, 0.8)], 6)
     hedge_noise = fractal_noise(256, [(24, 1.0), (64, 1.0), (128, 0.6)], 8)
@@ -122,7 +217,7 @@ def build_ground_materials() -> dict:
     hedge_image = make_ramp_image("T_Hedge_BaseColor", hedge_noise, (0.08, 0.26, 0.13), (0.3, 0.56, 0.24))
     hedge_normal = make_normal_image("T_Hedge_Normal", hedge_noise, 6.0)
     street_image = make_tinted_image("T_UnevenBrick_BaseColor.png", "T_Street_BaseColor", (0.6, 0.6, 0.66), (0.02, 0.02, 0.04))
-    stone_image = make_tinted_image("T_UnevenBrick_BaseColor.png", "T_Pavement_BaseColor", (0.92, 0.88, 0.82), (0.05, 0.05, 0.04))
+    stone_image = make_pavement_image()
     curb_image = make_tinted_image("T_RockTrim_BaseColor.png", "T_Curb_BaseColor", (0.95, 0.93, 0.9), (0.1, 0.1, 0.1))
     brick_image = bpy.data.images.load(str(GENERATED_TEXTURES / "T_BrickPaving_BaseColor.png"))
     brick_normal = make_normal_image("T_BrickPaving_Normal", brick_paving_height(), 1.6)
@@ -685,7 +780,9 @@ def build_flowers_alone(output_path: Path) -> Path:
 
 
 if __name__ == "__main__":
-    if "--flowers" in sys.argv:
+    if "--pavement-only" in sys.argv:
+        print(f"BUILT pavement -> {make_pavement_image().filepath_raw}")
+    elif "--flowers" in sys.argv:
         print(f"BUILT flowers -> {build_flowers_alone(Path(sys.argv[-1]))}")
     else:
         print(f"BUILT ground -> {build_ground()}")

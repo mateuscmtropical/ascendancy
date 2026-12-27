@@ -15,6 +15,10 @@ const VERTICES_PER_BLADE: int = SEGMENTS_PER_BLADE * 2 + 1
 const ALL_LEVELS: PackedInt32Array = [0, 1, 2]
 const LEVELS_BY_ERROR: Dictionary[float, PackedInt32Array] = {0.017: [0, 2], 0.043: [0]}
 const BLADE_WIDTH: float = 0.055
+## Barriga de pincel em três folhas, alternadas com fitas finas. Só muda a
+## primeira dobra, descartada no primeiro LOD; o perfil de longe fica idêntico.
+## As áreas da malha completa continuam dentro do orçamento antigo.
+const BLADE_MIDDLE_WIDTH: PackedFloat32Array = [1.05, 0.44, 0.99, 0.43, 0.96, 0.35]
 const BLADE_HEIGHT: float = 0.5
 const TUFT_SPREAD: float = 0.13
 const BLADE_LEAN: float = 0.12
@@ -197,15 +201,21 @@ static func _add_blade_vertex(
 	var blade: int = index / VERTICES_PER_BLADE
 	var step: int = index % VERTICES_PER_BLADE
 	@warning_ignore("integer_division")
-	var level: float = minf(float(step / 2) / float(SEGMENTS_PER_BLADE), 1.0)
+	var segment: int = step / 2
+	var level: float = minf(float(segment) / float(SEGMENTS_PER_BLADE), 1.0)
 	var side: float = 0.0 if step == VERTICES_PER_BLADE - 1 else float(step % 2) * 2.0 - 1.0
 	var facing: Vector3 = leans[blade].normalized().cross(Vector3.UP)
 	var width: float = BLADE_WIDTH * (1.0 - level * 0.85) * 0.5
+	var bend: Vector3 = leans[blade] * level * level
+
+	if segment == 1:
+		# Só a primeira dobra recebe a silhueta de pincel; vértices retidos
+		# por ambos os LODs usam exatamente a conta original.
+		width = BLADE_WIDTH * BLADE_MIDDLE_WIDTH[blade] * 0.5
+		bend *= 0.8
+
 	var point: Vector3 = (
-		bases[blade]
-		+ Vector3.UP * heights[blade] * level
-		+ leans[blade] * level * level
-		+ facing * side * width
+		bases[blade] + Vector3.UP * heights[blade] * level + bend + facing * side * width
 	)
 	var blade_id: float = float(blade) / float(maxi(BLADES_PER_TUFT - 1, 1))
 

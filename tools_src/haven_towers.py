@@ -6,6 +6,8 @@ none."""
 import math
 
 import numpy as np
+from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
 
 import haven_house as h
 import haven_plan as plan
@@ -342,6 +344,63 @@ def far_bay(mesh: Mesh, reach: float = BAY, spring: float = works.SPRING - TOP, 
     mesh.polygon("stone", [np.array(point) for point in ((-pier, -half, top), (reach, -half, top), (reach, half, top), (-pier, half, top))], color)
 
 
+def _sky_arch_face(mesh: Mesh, head: list, y: float, top: float, side: int, color: np.ndarray) -> None:
+    """Triangulate the concave arch face without adding a strip of quads."""
+    outline = [(x, y, z) for x, z in head] + [(head[-1][0], y, top), (head[0][0], y, top)]
+    if side < 0:
+        outline = outline[::-1]
+
+    verts = [Vector(v) for v in outline]
+    faces = tessellate_polygon([verts])
+    pts = np.asarray(outline, float)
+    normal = np.array([0.0, -float(side), 0.0])
+    tris = []
+
+    for tri in faces:
+        ids = list(tri)
+        if not isinstance(ids[0], int):
+            ids = [verts.index(i) for i in ids]
+
+        a, b, c = pts[ids]
+        if np.dot(np.cross(b - a, c - a), normal) < 0:
+            ids = ids[::-1]
+
+        tris.append(ids)
+
+    assert len(tris) == len(pts) - 2
+    mesh.add("stone", pts, np.tile(normal, (len(pts), 1)), tris, color)
+
+
+def far_bay_dual(mesh: Mesh) -> None:
+    """Two real storeys of the distant bay, within the original 46 triangles."""
+    color, half, pier = np.mean(works.OLD, axis=0) * 0.92, works.OUTER, works.PIER
+
+    def head(spring: float, rise: float, steps: int) -> list:
+        return [
+            (pier + (BAY - 2 * pier) * (0.5 - 0.5 * math.cos(math.pi * i / steps)), spring + rise * math.sin(math.pi * i / steps))
+            for i in range(steps + 1)
+        ]
+
+    upper = head(works.SPRING - TOP, 3.4, 4)
+    lower = head(works.LOW_SPRING - TOP, 2.8, 3)
+    lower_top = works.LOW_DECK - TOP
+    deep, top = 34.0, 0.95
+
+    for side in (-1, 1):
+        y = -side * half
+        _sky_arch_face(mesh, upper, y, top, side, color)
+        _sky_arch_face(mesh, lower, y, lower_top, side, color)
+        mesh.polygon("stone", [np.array(q) for q in ((-pier, y, -deep), (pier, y, -deep), (pier, y, top), (-pier, y, top))][::side], color)
+        mesh.polygon("stone", [np.array(q) for q in ((side * pier, -half, -deep), (side * pier, half, -deep), (side * pier, half, works.SPRING - TOP + 0.3), (side * pier, -half, works.SPRING - TOP + 0.3))][::side], color * 0.85)
+
+    for curve in (upper, lower):
+        for (first, low), (second, high) in zip(curve, curve[1:]):
+            mesh.polygon("stone", [np.array(q) for q in ((first, -half, low), (first, half, low), (second, half, high), (second, -half, high))], color * 0.6)
+
+    for z in (top, lower_top):
+        mesh.polygon("stone", [np.array(q) for q in ((-pier, -half, z), (BAY, -half, z), (BAY, half, z), (-pier, half, z))], color)
+
+
 def far_wall(mesh: Mesh) -> None:
     mesh.block("stone", (BAY * 0.5, 0.0, -3.0), (BAY, works.OUTER * 2 + 0.2, 7.9), np.mean(works.OLD, axis=0) * 0.92, 0.05)
 
@@ -356,6 +415,7 @@ PIECES = {
 }
 FAR_SHAPES = {
     "arches_sky": far_bay,
+    "arches_sky_dual": far_bay_dual,
     "arches_sky_wide": lambda mesh: far_bay(mesh, BAY * 2, -5.9, 4.3),
     "arches_sky_wall": far_wall,
 }

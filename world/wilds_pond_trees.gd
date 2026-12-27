@@ -18,7 +18,12 @@ const GROUP_REACH: float = 9.0
 ## Onde o meio do grupo cai, em partes da distância do centro à borda de fora da margem.
 const SHORE: Vector2 = Vector2(0.72, 1.12)
 const SIZE: Vector2 = Vector2(0.5, 0.85)
-const STRETCH: Vector2 = Vector2(1.3, 1.45)
+## Altura e cor da copa formam duas a quatro massas visuais. A largura, o pé e a espécie
+## permanecem os mesmos: cada árvore continua com o tronco/obstáculo original.
+const STRETCH: Vector2 = Vector2(1.25, 1.57)
+const ORIGINAL_STRETCH: Vector2 = Vector2(1.3, 1.45)
+const MASS_COUNT: Vector2i = Vector2i(2, 4)
+const MEMBER_VARIATION: float = 0.22
 ## Numa mata fechada o grupo não se veria: só entra onde a mata é menos que isto.
 const MOST_FOREST: float = 0.55
 ## Aguentam mais frio que as árvores de folha larga da mata, como a bétula; só falta no mais gelado.
@@ -61,8 +66,17 @@ static func _add_around(
 		terrain.world_seed, terrain.floor_index, Vector2i(center), WildsSeed.Layer.POND_TREES, 0
 	)
 
+	# A composição é derivada de outra chave, nunca consumindo os sorteios existentes
+	# de quantidade, posição, espécie, largura ou rotação da árvore.
+	var mass_seed: int = WildsSeed.kind_seed(
+		terrain.world_seed, terrain.floor_index, Vector2i(center), WildsSeed.Layer.POND_TREES, 1
+	)
+	var masses: int = MASS_COUNT.x + posmod(mass_seed, MASS_COUNT.y - MASS_COUNT.x + 1)
+	var phase: float = float(posmod(mass_seed, 2048)) * TAU / 2048.0
+
 	for group in generator.randi_range(GROUPS.x, GROUPS.y):
 		var toward: Vector2 = Vector2.from_angle(generator.randf() * TAU)
+		var mass: float = _mass_height(toward.angle(), masses, phase)
 		var bank: float = (
 			pond.z * WildsRivers.BANK_REACH * WildsRiverFlow.pond_reach(toward, center)
 		)
@@ -75,11 +89,23 @@ static func _add_around(
 				"world": middle + away * sqrt(generator.randf()),
 				"size": generator.randf_range(SIZE.x, SIZE.y),
 				"turn": generator.randf() * TAU,
-				"stretch": generator.randf_range(STRETCH.x, STRETCH.y),
+				"stretch": generator.randf_range(ORIGINAL_STRETCH.x, ORIGINAL_STRETCH.y),
 			}
 
 			if area.has_point(found["world"]) and _holds(terrain, found):
+				found["stretch"] = _grove_stretch(mass, found["stretch"])
 				trees.append(found)
+
+
+## Copa alta no centro de uma massa, baixa entre massas. O desenho no bosque muda só no
+## eixo vertical e no tom outonal (que o shader lê da própria proporção da árvore).
+static func _mass_height(angle: float, masses: int, phase: float) -> float:
+	return smoothstep(-0.65, 0.72, cos(angle * float(masses) + phase))
+
+
+static func _grove_stretch(mass: float, original: float) -> float:
+	var member: float = inverse_lerp(ORIGINAL_STRETCH.x, ORIGINAL_STRETCH.y, original)
+	return lerpf(STRETCH.x, STRETCH.y, lerpf(mass, member, MEMBER_VARIATION))
 
 
 static func _holds(terrain: WildsTerrain, tree: Dictionary) -> bool:

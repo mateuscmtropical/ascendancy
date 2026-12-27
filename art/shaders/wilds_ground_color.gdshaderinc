@@ -69,6 +69,10 @@ const vec3 RIPE_CROP = vec3(1.16, 1.0, 0.88);
 uniform vec3 patch_yellow_green_tint = vec3(1.26, 1.16, 0.64);
 uniform vec3 patch_deep_green_tint = vec3(0.66, 0.82, 0.68);
 uniform vec3 patch_sun_dried_tint = vec3(1.3, 1.06, 0.64);
+// Contraste de massas grandes no prado, compartilhado com o capim de longe.
+uniform float meadow_mass_strength : hint_range(0.0, 1.0) = 0.85;
+// Peso da face grande da falésia contra a textura de lascas à média distância.
+uniform float cliff_plane_strength : hint_range(0.0, 1.0) = 0.75;
 // Direção das pinceladas de grama distante (mesmo rumo do vento em grass_blades.gdshader).
 uniform vec2 grass_streak_direction = vec2(0.8, 0.6);
 // Faixa em metros onde a sugestão de grama distante entra para cobrir o sumiço do WildsGrass.
@@ -136,6 +140,24 @@ vec3 painterly_variation(float macro_primary, float macro_secondary, float mid_m
 // a relva do campo, e a paleta verde dela não vale ali.
 float crop_share(vec3 biome_color) {
 	return smoothstep(2.4, 3.0, biome_color.r / max(meadow_reference_color.r, 0.01));
+}
+
+
+// Manchas amplas de terra fresca e capim de sol, com as mesmas três leituras do terreno.
+// Esta camada não altera a altura, a máscara de margem, as estradas ou a distribuição de plantas.
+// Perto da personagem deixa o capim tridimensional predominar; no trigo não muda a cor da lavoura.
+vec3 meadow_mass_tint(float primary, float secondary, float mottles, vec3 biome_color, float camera_distance) {
+	float mass = primary * 0.76 + secondary * 0.24;
+	float cool = 1.0 - smoothstep(0.37, 0.56, mass);
+	float warm = smoothstep(0.47, 0.66, mass);
+	float dry = smoothstep(0.53, 0.73, secondary * 0.68 + mottles * 0.32);
+	vec3 tint = mix(vec3(1.0), vec3(0.72, 0.76, 0.94), cool);
+	tint = mix(tint, vec3(1.07, 1.025, 0.96), warm);
+	tint *= mix(vec3(1.0), vec3(1.12, 0.94, 0.82), dry);
+	float strength = meadow_mass_strength * smoothstep(12.0, 44.0, camera_distance)
+			* (1.0 - crop_share(biome_color));
+
+	return mix(vec3(1.0), tint, strength);
 }
 
 
@@ -353,9 +375,13 @@ vec4 road_at(vec2 world_xz) {
 
 // Rua de pedra de cidade e vila: lajes assentadas na terra, meio-fio claro, o meio mais
 // gasto que a beira e musgo nas juntas perto dela. road: road_at (r negativo dentro).
-vec3 apply_street(vec3 ground, vec3 worn_meadow, vec4 road, vec2 world_xz, float wobble, float fine) {
-	float edge = road.r + (fine - 0.5) * 0.06;
-	float softness = max(0.05, fwidth(road.r));
+vec3 apply_street(vec3 ground, vec3 worn_meadow, vec4 road, vec2 world_xz, float wobble, float fine, vec2 road_footprint) {
+	// O passo em metros de um pixel na pista: longe, a pedra deve ler como um
+	// plano, não como uma calçada salpicada. Nenhuma textura ou coordenada nova.
+	float footprint = max(road_footprint.x, road_footprint.y);
+	float close_detail = 1.0 - smoothstep(0.1, 0.45, footprint);
+	float edge = road.r + (fine - 0.5) * mix(0.02, 0.08, close_detail);
+	float softness = max(0.05, road_footprint.x);
 	float inside = 1.0 - smoothstep(-softness, softness, edge);
 	float verge = 1.0 - smoothstep(0.1, 1.3, edge + (wobble - 0.5) * 0.8);
 	vec3 paving = texture(place_paving, world_xz * place_paving_scale).rgb;
@@ -363,11 +389,19 @@ vec3 apply_street(vec3 ground, vec3 worn_meadow, vec4 road, vec2 world_xz, float
 	float near_edge = smoothstep(-1.9, -0.3, road.r);
 	float curb = smoothstep(-place_curb_width - softness, -place_curb_width + softness, edge);
 
-	paving *= mix(1.5, 1.12, near_edge) * (0.82 + 0.36 * wobble);
-	paving = mix(paving, place_moss_color * 0.5, (1.0 - stone) * near_edge * (0.35 + 0.65 * fine));
-	paving = mix(paving, place_curb_color * (0.7 + 0.5 * fine), curb);
-	paving *= mix(0.62, 1.0, smoothstep(0.0, 0.09, abs(edge + place_curb_width)));
-	ground = mix(ground, worn_meadow, verge * 0.9);
+	// O meio mais gasto lê como pedra clara; nas juntas da margem a umidade
+	// mancha de oliva. A calçada não perde o meio-fio, só o branco uniforme.
+	float stone_wear = smoothstep(0.25, 0.75, wobble);
+	paving *= mix(1.28, 1.10, near_edge) * mix(0.85, 1.10, stone_wear)
+			* mix(1.0, 0.94 + 0.12 * fine, close_detail);
+	paving *= vec3(0.98, 1.0, 1.045);
+	float moss = (1.0 - stone) * near_edge * (0.28 + 0.65 * wobble);
+	paving = mix(paving, place_moss_color * 0.6, moss * mix(0.55, 1.0, close_detail));
+	vec3 curb_color = place_curb_color * (0.84 + 0.22 * wobble)
+			* mix(1.0, 0.92 + 0.16 * fine, close_detail);
+	paving = mix(paving, curb_color, curb);
+	paving *= mix(0.78, 1.0, smoothstep(0.0, 0.11, abs(edge + place_curb_width)));
+	ground = mix(ground, worn_meadow, verge * (0.60 + 0.25 * wobble));
 
 	return mix(ground, paving, inside);
 }
@@ -375,33 +409,62 @@ vec3 apply_street(vec3 ground, vec3 worn_meadow, vec4 road, vec2 world_xz, float
 
 // Pista de uma estrada por cima da relva. road: road_at; detail: ground_detail; wobble e fine: ruídos
 // do chão (0 a 1); worn_meadow: a relva pisada da beira e do meio dos sulcos.
-vec3 apply_road(vec3 ground, vec3 worn_meadow, vec4 road, vec4 detail, float wobble, float fine) {
-	float ragged_edge = road.r + (fine - 0.5) * 1.1 + (detail.g - 0.5) * 0.4;
-	float softness = max(0.06, fwidth(road.r));
+vec3 apply_road(vec3 ground, vec3 worn_meadow, vec4 road, vec4 detail, float wobble, float fine, vec2 road_footprint) {
+	// Usamos os mesmos dois ruídos e a mesma textura: de perto há grãos,
+	// pedrinhas e dois sulcos; na paisagem sobressaem manchas largas de terra.
+	float footprint = max(road_footprint.x, road_footprint.y);
+	float close_detail = 1.0 - smoothstep(0.1, 0.45, footprint);
+	float ragged_edge = road.r + (wobble - 0.5) * 0.72
+			+ (fine - 0.5) * mix(0.38, 0.58, close_detail)
+			+ (detail.g - 0.5) * mix(0.08, 0.20, close_detail);
+	float softness = max(0.12, road_footprint.x * 1.1);
 	float inside = 1.0 - smoothstep(-softness, softness, ragged_edge);
-	float verge = 1.0 - smoothstep(0.2, 1.9, ragged_edge);
-	float offset = abs(road.g + (wobble - 0.5) * 1.4);
-	float from_rut = abs(offset - rut_offset) + (detail.g - 0.5) * 0.14;
+	float verge = 1.0 - smoothstep(0.12, 1.85, ragged_edge + (wobble - 0.5) * 0.32);
+	float offset = abs(road.g + (wobble - 0.5) * 0.72);
+	float from_rut = abs(offset - rut_offset) + (detail.g - 0.5) * 0.10;
 	float has_ruts = smoothstep(paving_until - 2.0, paving_until + 6.0, road.b);
-	float rut = (1.0 - smoothstep(0.1, 0.26, from_rut)) * has_ruts;
-	float rut_lip = smoothstep(0.2, 0.3, from_rut) * (1.0 - smoothstep(0.34, 0.52, from_rut)) * has_ruts;
-	float strip = 1.0 - smoothstep(0.1, 0.34, offset - 0.18 + (fine - 0.5) * 0.9 + (detail.r - 0.5) * 0.5);
-	float tone = cel_bands(detail.g * 0.75 + wobble * 0.35 - 0.05, 4.0);
-	float stone = smoothstep(0.56, 0.6, detail.b) * smoothstep(-2.4, -0.6, road.r + has_ruts - 1.0 + fine);
-	float stone_shadow = (1.0 - smoothstep(0.3, 0.44, detail.b)) * smoothstep(-2.4, -0.6, road.r + fine);
+	// O lado e a distância da borda dão a largura local da pista.
+	// A trilha estreita continua de terra, sem virar duas linhas de trilho;
+	// na rua carroçável os sulcos continuam visíveis.
+	float wheel_read = mix(0.12, 1.0, smoothstep(1.75, 2.7, abs(road.g) - road.r));
+	float rut = (1.0 - smoothstep(0.11, 0.31, from_rut)) * has_ruts * wheel_read;
+	float rut_lip = smoothstep(0.22, 0.32, from_rut) * (1.0 - smoothstep(0.38, 0.54, from_rut)) * has_ruts * wheel_read;
+	float strip = 1.0 - smoothstep(0.08, 0.40, offset - 0.12 + (fine - 0.5) * 0.55 + (detail.r - 0.5) * 0.34);
+	float patch_tone = smoothstep(0.28, 0.68, wobble * 0.65 + fine * 0.35);
+	float broad_tone = mix(0.38, 0.82, patch_tone);
+	float grain_tone = smoothstep(0.14, 0.86, detail.g);
+	float tone = mix(broad_tone, grain_tone, 0.40 * close_detail);
+	float stone = smoothstep(0.56, 0.64, detail.b) * smoothstep(-2.4, -0.6, road.r + has_ruts - 1.0 + fine);
+	float stone_shadow = (1.0 - smoothstep(0.25, 0.48, detail.b)) * smoothstep(-2.4, -0.6, road.r + fine);
 	float paving = 1.0 - smoothstep(-1.0, 1.0, road.b - paving_until + (fine - 0.5) * 9.0 + (wobble - 0.5) * 6.0);
 	float slab = smoothstep(0.25, 0.5, detail.a) * paving;
 	vec3 dirt = mix(road_shadow_color, road_light_color, tone);
 
-	dirt *= 1.0 - 0.34 * rut;
-	dirt *= 1.0 + 0.12 * rut_lip;
-	dirt *= 1.0 - 0.45 * stone_shadow;
-	dirt = mix(dirt, pebble_color * detail.b, stone);
+	// Poeira de terra clara, menos alaranjada no panorama. O sulco ainda
+	// existe, porém o seu contorno e as pedras não cintilam a quilômetros.
+	dirt *= mix(vec3(1.035, 1.06, 1.13), vec3(1.0), close_detail)
+			* mix(vec3(0.97, 0.98, 1.0), vec3(1.04, 1.035, 1.045), patch_tone);
+	// No panorama a poeira perde um pouco de croma, conservando o seu valor.
+	// A terra próxima conserva o tom quente de argila e as pedras visíveis.
+	float dirt_value = dot(dirt, vec3(0.2126, 0.7152, 0.0722));
+	dirt = mix(dirt, vec3(dirt_value), mix(0.24, 0.05, close_detail));
+	dirt *= 1.0 - mix(0.14, 0.25, close_detail) * rut;
+	dirt *= 1.0 + mix(0.035, 0.085, close_detail) * rut_lip;
+	dirt *= 1.0 - mix(0.08, 0.23, close_detail) * stone_shadow;
+	dirt = mix(dirt, pebble_color * detail.b, stone * mix(0.22, 1.0, close_detail));
 	dirt = mix(dirt, paving_color * (detail.a * 1.15 - 0.1), slab);
-	dirt = mix(dirt, worn_meadow, strip * smoothstep(strip_from - 8.0, strip_from + 8.0, road.b) * (1.0 - rut));
-	ground = mix(ground, worn_meadow, verge * 0.85);
-	// Degrau da relva para a pista: a borda dela faz uma sombra fina na terra.
-	dirt *= mix(0.72, 1.0, smoothstep(0.0, 0.22, -ragged_edge));
+	// Capim central em manchas de terra pisada, não uma risca verde uniforme.
+	float strip_wear = mix(0.18, 0.78, smoothstep(0.42, 0.66, wobble * 0.55 + fine * 0.45));
+	dirt = mix(dirt, worn_meadow, strip * strip_wear * mix(0.4, 1.0, wheel_read)
+			* smoothstep(strip_from - 8.0, strip_from + 8.0, road.b) * (1.0 - rut));
+	// Pintura da relva avançando um pouco para a terra em trechos, sem mudar
+	// a borda física, o leito ou onde a grama de verdade pode nascer.
+	float grass_bite = smoothstep(0.38, 0.66, wobble * 0.6 + fine * 0.4);
+	float inner_fringe = 1.0 - smoothstep(0.06, 0.9, -ragged_edge);
+	dirt = mix(dirt, worn_meadow, inner_fringe * grass_bite * 0.58);
+	ground = mix(ground, worn_meadow, verge * mix(0.50, 0.88, smoothstep(0.28, 0.76, wobble)));
+	// Penumbra do bordo curta e irregular onde a relva toca a terra.
+	dirt *= mix(0.83 + 0.06 * wobble, 1.0, smoothstep(0.0, 0.34, -ragged_edge));
 
 	return mix(ground, dirt, inside);
 }
@@ -416,7 +479,8 @@ vec3 wilds_meadow_color(vec2 world_xz, vec3 biome_color, float camera_distance) 
 	float far_grass_fade = smoothstep(far_grass_from, far_grass_to, camera_distance);
 	vec3 distant_grass = far_grass_color(biome_color, variation, 0.5, 0.5, macro_primary, 0.0);
 
-	return mix(biome_color * variation, distant_grass, far_grass_fade * far_grass_strength);
+	return mix(biome_color * variation, distant_grass, far_grass_fade * far_grass_strength)
+			* meadow_mass_tint(macro_primary, macro_secondary, mid_mottle, biome_color, camera_distance);
 }
 
 
@@ -453,13 +517,22 @@ vec3 cliff_color(
 	vec4 middle = cliff_carving(wall, number + 1.0, across, down);
 	vec4 skin = mix(cliff_carving(wall, number, across, down), middle, change);
 	vec4 bulk = mix(middle, cliff_carving(wall, number + 2.0, across, down), change);
-	vec2 tilt = (skin.ba - 0.5) * 1.7 + (bulk.ba - 0.5) * 1.2;
+	// Ao longe ler primeiro os grandes planos do paredão; as lascas e musgos de perto
+	// permanecem. A textura bulk já é lida acima, portanto não há amostragem nova.
+	float mass = cliff_plane_strength * smoothstep(7.0, 40.0, camera_distance);
+	vec2 fine_tilt = (skin.ba - 0.5) * 1.7;
+	vec2 broad_tilt = (bulk.ba - 0.5) * 1.2;
+	vec2 tilt = fine_tilt + broad_tilt;
 	float near_share = 1.0 - smoothstep(220.0, 700.0, camera_distance);
-	vec3 color = mix(cliff_dark_color, cliff_light_color, smoothstep(0.08, 0.92, 0.5 + tilt.y * 0.12));
+	float old_face = smoothstep(0.08, 0.92, 0.5 + tilt.y * 0.12);
+	float broad_face = smoothstep(0.1, 0.9, 0.5 + broad_tilt.y * 0.8 + (bulk.r - 0.5) * 0.4);
+	vec3 color = mix(cliff_dark_color, cliff_light_color, mix(old_face, broad_face, mass));
 
 	color *= mix(vec3(1.07, 1.0, 0.92), vec3(0.86, 0.93, 1.05), smoothstep(0.35, 0.65, layer));
-	color *= (0.08 + 1.84 * skin.r) * (0.4 + 1.2 * bulk.r);
-	color = mix(color, cliff_top_color, smoothstep(0.3, 0.75, up.y) * 0.3);
+	color *= mix(0.08 + 1.84 * skin.r, 0.65 + 0.7 * skin.r, mass)
+			* (0.4 + 1.2 * bulk.r);
+	color = mix(color, cliff_top_color, smoothstep(0.3, 0.75, up.y)
+			* 0.3 * mix(1.0, 0.6 + 0.8 * broad_face, mass));
 
 	float moss = smoothstep(0.55, 0.63, moss_noise + (skin.r - 0.5) * 0.3) * smoothstep(0.52, 0.68, up.y + 0.2 * tilt.y);
 
@@ -469,6 +542,8 @@ vec3 cliff_color(
 	float damp = smoothstep(0.42, 0.62, moss_noise);
 
 	color = mix(color, meadow * vec3(0.62, 0.62, 0.5), clamp(skin.g + bulk.g * 0.6, 0.0, 1.0) * damp * 0.85 * near_share);
+	// Menos serrilhado de microfaces na silhueta, mesmo relevo grosso e mesma malha.
+	tilt = mix(tilt, fine_tilt * 0.5 + broad_tilt * 1.25, mass);
 	lean = (is_facing_x ? vec3(0.0, tilt.y * 0.8, tilt.x) : vec3(tilt.x, tilt.y * 0.8, 0.0)) * cliff_relief;
 
 	return color;
@@ -561,16 +636,21 @@ vec3 wilds_ground_albedo(
 		meadow = mix(meadow, distant_grass, far_grass_fade * far_grass_strength);
 	}
 
+	meadow *= meadow_mass_tint(macro_primary, macro_secondary, mid_mottle, biome_color, camera_distance);
 	vec3 ground = mix(meadow, bare_soil_color * (0.85 + 0.3 * fine), bare_patch * (1.0 - far_grass_fade * 0.4));
 	float grass_mask = smoothstep(0.0, 0.5, road.r) * (1.0 - ground_color.a) * (1.0 - steepness);
+
+	// As derivadas de cada quad devem vir antes do ramo da estrada: a beira
+	// pode separar os pixels adjacentes em fluxos divergentes.
+	vec2 road_footprint = fwidth(road.rg);
 
 	if (road.r < ROAD_REACH) {
 		vec3 worn_meadow = mix(meadow, bare_soil_color * (0.9 + detail.g * 0.7), 0.3 + 0.3 * mid_mottle);
 
 		if (road.a > 0.5 && road.b < paving_until) {
-			ground = apply_street(ground, worn_meadow, road, world_xz, mid_mottle, fine);
+			ground = apply_street(ground, worn_meadow, road, world_xz, mid_mottle, fine, road_footprint);
 		} else {
-			ground = apply_road(ground, worn_meadow, road, detail, mid_mottle, fine);
+			ground = apply_road(ground, worn_meadow, road, detail, mid_mottle, fine, road_footprint);
 		}
 	}
 
