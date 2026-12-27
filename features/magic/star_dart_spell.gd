@@ -13,8 +13,8 @@ const THROW: AudioStream = preload("res://art/audio/star_dart_throw.tres")
 const STORM: AudioStream = preload("res://art/audio/star_storm.wav")
 const HUM: AudioStream = preload("res://art/audio/star_charge.wav")
 const LEVEL: AudioStream = preload("res://art/audio/star_level.wav")
-const THROW_DB: float = -7.0
-const STORM_DB: float = -4.0
+const THROW_DB: float = -6.0
+const STORM_DB: float = -3.0
 ## How wide the fan opens (degrees, end to end) at FULL_FAN_METRES or more; closer, less, or the
 ## outer darts would go round the enemy.
 const FAN_DEGREES: float = 46.0
@@ -50,6 +50,7 @@ func charge_look() -> ChargeLook:
 func _prepare() -> void:
 	EffectPrewarm.keep(StarDart.sample(numbers.color), self)
 	EffectPrewarm.keep(SpellBurst.sample(numbers.color), self)
+	EffectPrewarm.keep(SpellDust.sample(numbers.color), self)
 
 
 func _strike(from: Vector3, way: Vector3) -> void:

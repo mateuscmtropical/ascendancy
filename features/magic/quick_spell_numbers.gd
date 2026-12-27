@@ -40,6 +40,8 @@ extends Resource
 @export var heavy_gesture_seconds: float = 1.05
 ## The coil the hand is held in while it charges (a loop).
 @export var charge_clip: StringName = &""
+## How far (m) the body steps into it, standing still on the ground.
+@export var step_metres: float = 0.0
 ## How much the camera and the trunk feel it (0 to 1).
 @export var kick: float = 0.1
 ## Cast in the air, the fall slows to this (m/s upward), up to QuickCast.AIR_HANGS times a jump.

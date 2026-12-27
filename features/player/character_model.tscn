@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://features/player/character_model.gd" id="1_script"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/ual1.glb" id="2_ual1"]
@@ -10,6 +10,7 @@
 [ext_resource type="AnimationLibrary" path="res://art/animations/sword_links.glb" id="8_links"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/sword_finish.glb" id="9_finish"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/quick_cast.glb" id="10_quick"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/volt_snap.glb" id="11_volt"]
 
 [node name="CharacterModel" type="Node3D"]
 script = ExtResource("1_script")
@@ -23,6 +24,7 @@ libraries = {
 &"links": ExtResource("8_links"),
 &"melee": ExtResource("6_melee"),
 &"quick": ExtResource("10_quick"),
+&"volt": ExtResource("11_volt"),
 &"ual1": ExtResource("2_ual1"),
 &"ual2": ExtResource("3_ual2")
 }

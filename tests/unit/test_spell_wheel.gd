@@ -1,8 +1,8 @@
 extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
-## Quantas fatias a roda tem: as quatro grandes e as três iniciais.
-const SLICES: int = 7
+## Quantas fatias a roda tem: as quatro grandes e as quatro iniciais.
+const SLICES: int = 8
 ## Meio de cada fatia da roda (topo = 0, em volta do relógio): explosão, corte, bola de fogo,
 ## dragão, e as iniciais depois delas.
 const EXPLOSION_POINT: Vector2 = Vector2.UP * SpellWheel.AIM_REACH

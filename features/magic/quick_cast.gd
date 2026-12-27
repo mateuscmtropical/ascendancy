@@ -39,6 +39,8 @@ const FACE_SECONDS: float = 0.25
 const TURN_REACH: float = 7.0
 ## The camera feels a level reached this much (0 to 1).
 const LEVEL_KICK: float = 0.12
+## Slower than this (m/s) he is standing, and the body steps into the cast.
+const STANDING_PACE: float = 0.3
 
 @export var player: PlayerController
 @export var fighter: UnarmedFighter
@@ -56,6 +58,8 @@ var picked: QuickSpell
 var _casting: QuickSpell
 var _seconds: float = 0.0
 var _strike_at: float = 0.0
+## Where the step into the cast goes: not the front of the body, that is still turning.
+var _step_way: Vector3 = Vector3.ZERO
 var _has_struck: bool = false
 var _is_charging: bool = false
 var _ask_left: float = 0.0
@@ -183,12 +187,31 @@ func _advance(delta: float) -> void:
 
 	if not _has_struck:
 		_glow.set_charge(FULL_GLOW.x * _seconds / _strike_at)
+		_step_in(delta)
 
 		if _seconds >= _strike_at:
 			_strike_or_hold()
 
 	if _seconds >= _gesture_seconds():
 		drop()
+
+
+## The body steps into the cast, fast and then slower, only when he was standing.
+func _step_in(delta: float) -> void:
+	var metres: float = _casting.numbers.step_metres
+	var left: float = 1.0 - clampf(_seconds / _strike_at, 0.0, 1.0)
+	var before: float = minf(left + delta / _strike_at, 1.0)
+	var pace: Vector2 = Vector2(player.velocity.x, player.velocity.z)
+	var hit: KinematicCollision3D
+
+	if metres <= 0.0 or not player.is_on_floor() or pace.length() > STANDING_PACE:
+		return
+
+	hit = player.move_and_collide(_step_way * metres * (before * before - left * left))
+
+	# The ground he stands on counts as a touch: the rest of the step slides along it.
+	if hit != null:
+		player.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
 
 
 ## The hand is out: a button still down keeps the spell in it (with only the first level open too,
@@ -287,7 +310,7 @@ func _begin() -> void:
 	_is_charging = false
 	fighter.cancel()
 	fighter.is_casting = true
-	caster.turn_to(_foe_ahead())
+	_turn_to(_foe_ahead())
 	_glow.set_element(numbers.ramp, numbers.color, true)
 	_glow.ignite()
 	_throw_hand()
@@ -339,6 +362,16 @@ func _top_level(numbers: QuickSpellNumbers) -> int:
 ## With nobody locked, who stands in front of him, in the cone where a blow finds its enemy.
 func _foe_ahead() -> Node3D:
 	return SoftAim.nearest(player, _look_way(), TURN_REACH)
+
+
+func _turn_to(foe: Node3D) -> void:
+	var way: Vector3 = _look_way()
+
+	if foe != null:
+		way = foe.global_position - player.global_position
+
+	_step_way = Vector3(way.x, 0.0, way.z).normalized()
+	caster.turn_to(foe)
 
 
 func _look_way() -> Vector3:

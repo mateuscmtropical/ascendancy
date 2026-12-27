@@ -14,9 +14,9 @@ const SLAM: AudioStream = preload("res://art/audio/frost_slam.wav")
 const HIT: AudioStream = preload("res://art/audio/frost_hit.tres")
 const HUM: AudioStream = preload("res://art/audio/frost_charge.wav")
 const LEVEL: AudioStream = preload("res://art/audio/frost_level.wav")
-const CAST_DB: float = -4.0
-const SLAM_DB: float = -1.0
-const HIT_DB: float = -6.0
+const CAST_DB: float = -3.0
+const SLAM_DB: float = 2.0
+const HIT_DB: float = -3.0
 ## The first spike (m from the feet), the time between them and how far each one leans off the line.
 const FIRST_AT: float = 1.7
 const STEP_SECONDS: float = 0.045
@@ -36,6 +36,10 @@ const FROZEN_PACE: float = 0.04
 const FROZEN_SECONDS: float = 1.5
 ## Shards of ice round the hand at each level of the charge.
 const SHARDS: PackedInt32Array = [3, 5, 7, 9]
+
+
+func _init() -> void:
+	dust = SpellDust.Kind.ICE
 
 
 func charge_look() -> ChargeLook:

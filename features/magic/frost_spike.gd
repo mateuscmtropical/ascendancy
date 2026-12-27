@@ -8,6 +8,7 @@ extends Node3D
 
 const RISE_SECONDS: float = 0.09
 const STAY_SECONDS: float = 0.9
+const COOL_SECONDS: float = 0.35
 const MELT_SECONDS: float = 0.35
 const HEIGHT: float = 1.5
 ## Crystals of the cluster: lean (x, z), height share, radius (m).
@@ -17,22 +18,28 @@ const CRYSTALS: Array[Vector4] = [
 	Vector4(-0.42, 0.3, 0.7, 0.15),
 	Vector4(-0.1, -0.55, 0.52, 0.13),
 	Vector4(0.25, 0.6, 0.42, 0.11),
+	Vector4(0.85, -0.5, 0.36, 0.09),
+	Vector4(-0.9, -0.25, 0.33, 0.085),
+	Vector4(-0.55, 0.95, 0.28, 0.075),
+	Vector4(0.6, 0.95, 0.24, 0.07),
 ]
 const SIDES: int = 6
 const SHOULDER: float = 0.68
 const HIT_HEIGHT: float = 0.7
-const MIST_PUFFS: int = 7
-const MIST_COLOR: Color = Color(0.72, 0.88, 1.0, 0.4)
-const PATCH_SIZE: float = 2.1
+const MIST_PUFFS: int = 12
+const MIST_COLOR: Color = Color(0.72, 0.88, 1.0, 0.36)
+const PATCH_SIZE: float = 2.9
 const PATCH_LIFT: float = 0.04
 const PATCH_SECONDS: float = 3.2
 const CROWN_BURST: float = 2.0
+## The splinters of a tooth breaking out of the ground (SpellDust).
+const RISE_DUST: float = 0.8
 ## How much a tooth of the crown leans over its middle (radians).
 const LEAN: float = 0.42
 const SHADER: Shader = preload("res://art/shaders/frost_ice.gdshader")
 const PATCH_SHADER: Shader = preload("res://art/shaders/frost_patch.gdshader")
 const BREAK: AudioStream = preload("res://art/audio/frost_break.tres")
-const BREAK_DB: float = -14.0
+const BREAK_DB: float = -9.0
 
 static var _shared_mesh: ArrayMesh
 static var _mist_material: StandardMaterial3D
@@ -134,7 +141,7 @@ func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
 		return
 
 	QuickContact.land(spell, creature, (impact.direction + Vector3.UP).normalized(), _weight)
-	SpellBurst.at(self, point, Vector3.UP, _color, _size, _size > 1.0)
+	SpellBurst.at(self, point, Vector3.UP, _color, _size, SpellDust.Kind.ICE)
 	SpellTouch.play(FrostSpell.HIT, point, FrostSpell.HIT_DB, self)
 
 
@@ -148,7 +155,8 @@ func _run(wait: float) -> void:
 	motion.tween_method(_grow, 0.0, 1.0, RISE_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(
 		Tween.EASE_OUT
 	)
-	motion.tween_interval(STAY_SECONDS)
+	motion.tween_method(_cool, 1.0, 0.0, COOL_SECONDS)
+	motion.tween_interval(STAY_SECONDS - COOL_SECONDS)
 	motion.tween_callback(_crack)
 	motion.tween_method(_melt, 0.0, 1.0, MELT_SECONDS)
 	motion.tween_callback(_ice.hide)
@@ -162,9 +170,19 @@ func _break_out() -> void:
 	_patch.scale = Vector3.ONE * _size
 	_patch.set_instance_shader_parameter(&"seed", fposmod(global_position.x * 3.7, 1.0))
 	_mist.restart()
+	SpellDust.scatter(
+		self,
+		global_position + Vector3.UP * 0.3,
+		Vector3.UP + _way * 0.4,
+		_color,
+		RISE_DUST * _size,
+		SpellDust.Kind.ICE
+	)
 
 	if _is_crown:
-		SpellBurst.at(self, global_position + Vector3.UP, Vector3.UP, _color, CROWN_BURST, true)
+		SpellBurst.strong(
+			self, global_position + Vector3.UP, Vector3.UP, _color, CROWN_BURST, SpellDust.Kind.ICE
+		)
 		SpellTouch.play(FrostSpell.SLAM, global_position, FrostSpell.SLAM_DB, self, 1.25)
 
 	if is_instance_valid(spell) and _impact != null:
@@ -185,11 +203,24 @@ func _grow(share: float) -> void:
 		Vector3(lerpf(0.6, 1.0, share), maxf(share, 0.01), lerpf(0.6, 1.0, share)) * _size
 	)
 	_patch.set_instance_shader_parameter(&"grown", share)
+	_ice.set_instance_shader_parameter(&"born", 1.0)
+
+
+## The light it came out with goes back inside.
+func _cool(share: float) -> void:
+	_ice.set_instance_shader_parameter(&"born", share * share)
 
 
 func _crack() -> void:
 	SpellTouch.play(BREAK, global_position, BREAK_DB, self)
-	SpellBurst.at(self, global_position + Vector3.UP * 0.5, Vector3.UP, _color, 0.55, false)
+	SpellDust.scatter(
+		self,
+		global_position + Vector3.UP * 0.6 * _size,
+		Vector3.UP,
+		_color,
+		0.75 * _size,
+		SpellDust.Kind.ICE
+	)
 
 
 func _melt(share: float) -> void:

@@ -2,8 +2,8 @@ extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const HOLD_BUFFER_SECONDS: float = 0.08
-## Para o meio da segunda fatia de sete (o corte), a partir do topo.
-const CLEAVE_WAY: Vector2 = Vector2(0.782, -0.623)
+## Para o meio da segunda fatia de oito (o corte), a partir do topo.
+const CLEAVE_WAY: Vector2 = Vector2(0.707, -0.707)
 
 var _player: PlayerController
 var _wheel: SpellWheel

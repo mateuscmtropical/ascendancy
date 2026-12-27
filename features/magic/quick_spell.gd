@@ -18,6 +18,8 @@ const MIN_AIM_DISTANCE: float = 1.5
 const CHAIN: int = 3
 ## The big one of a chain of taps, over the others.
 const FINISHER_FORCE: float = 1.4
+## The size of what jumps out of the palm (SpellDust), on the first level.
+const HAND_FLASH: float = 0.55
 
 @export var numbers: QuickSpellNumbers
 @export var aim_from: Node3D
@@ -26,6 +28,8 @@ const FINISHER_FORCE: float = 1.4
 var aim_target: Vector3 = Vector3.INF
 ## The body locked by the hero, or the one in front of him the cast turned to; null, none.
 var aim_body: Node3D
+## What the grains of its hand, its charge and its hits are made of (SpellDust).
+var dust: SpellDust.Kind = SpellDust.Kind.STARS
 ## The level of this cast and the highest this charge can go to.
 var level: int = 1
 var top: int = 1
@@ -50,6 +54,7 @@ func aim_at(point: Vector3) -> void:
 
 ## The spell leaves the hand now. Call on the physics step.
 func strike() -> void:
+	_flash_hand(hand_point(), way_from(hand_point()))
 	_strike(hand_point(), way_from(hand_point()))
 	released.emit(power.energy)
 
@@ -134,6 +139,12 @@ func charge_look() -> ChargeLook:
 	return ChargeLook.new()
 
 
+## What the spell itself shows of the charge, over the signs every one has (ChargeSigns): each frame
+## while it is held, after the pose, and once with false when it is over.
+func show_charge(_is_held: bool) -> void:
+	pass
+
+
 ## It hurt creature (BlowContact), on the frame of the contact.
 func land_on(creature: Creature, impact: Impact, _point: Vector3) -> void:
 	QuickContact.land(self, creature, impact.direction, weight())
@@ -151,6 +162,11 @@ func _prepare() -> void:
 
 func _strike(_from: Vector3, _way: Vector3) -> void:
 	pass
+
+
+## The grains and the light that jump out of the palm as the spell leaves it.
+func _flash_hand(from: Vector3, way: Vector3) -> void:
+	SpellDust.scatter(self, from, way, power.color, HAND_FLASH * power.size, dust)
 
 
 func _play(sound: AudioStream, point: Vector3, volume_db: float, pitch: float = 1.0) -> void:

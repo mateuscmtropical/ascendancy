@@ -1,19 +1,19 @@
 class_name SpellBurst
 extends Node3D
 ## Where a starter spell meets a body, in the colour of the spell: a star that flashes, streaks that
-## fly on along the hit, a ring from the second level on and glitter that hangs in the air and
-## falls after everything else is gone. Meshes and materials are shared. Look only.
+## fly on along the hit, the grains and the light of SpellDust and, from the second level on, a ring
+## and the mark on the ground. Meshes and materials are shared. Look only.
 
 const STAR_SECONDS: float = 0.14
 const STREAK_SECONDS: float = 0.3
-const GLITTER_SECONDS: float = 1.1
 const RING_SECONDS: float = 0.28
-const LIFE_SECONDS: float = 1.3
+const LIFE_SECONDS: float = 0.5
 const STAR_SIZE: float = 1.3
 const RING_SIZE: float = 1.1
-const STREAKS: int = 12
-const GLITTER: int = 10
-const STREAK_SPEED: Vector2 = Vector2(4.0, 9.0)
+const STREAKS: int = 16
+const STREAK_SPEED: Vector2 = Vector2(4.0, 10.0)
+## The mark on the ground (m of radius) against the size.
+const MARK_METRES: float = 1.5
 const RING_SHADER: Shader = preload("res://art/shaders/spell_ring.gdshader")
 
 static var _streak_material: StandardMaterial3D
@@ -25,15 +25,36 @@ var _size: float = 1.0
 
 
 static func at(
-	context: Node, point: Vector3, way: Vector3, color: Color, size: float, has_ring: bool
-) -> SpellBurst:
-	var burst: SpellBurst = _build(way, color, size, has_ring)
+	context: Node,
+	point: Vector3,
+	way: Vector3,
+	color: Color,
+	size: float,
+	kind: SpellDust.Kind,
+) -> SpellDust:
+	_open(context, _build(way, color, size, false), point)
 
+	return SpellDust.scatter(context, point, way, color, size, kind)
+
+
+## The same with the ring and the mark on the ground, for what hits hard.
+static func strong(
+	context: Node,
+	point: Vector3,
+	way: Vector3,
+	color: Color,
+	size: float,
+	kind: SpellDust.Kind,
+) -> SpellDust:
+	_open(context, _build(way, color, size, true), point)
+
+	return SpellDust.scatter(context, point, way, color, size, kind).mark(MARK_METRES * size)
+
+
+static func _open(context: Node, burst: SpellBurst, point: Vector3) -> void:
 	burst.position = point
 	context.get_tree().root.add_child(burst)
 	burst._run()
-
-	return burst
 
 
 static func sample(color: Color) -> SpellBurst:
@@ -48,7 +69,6 @@ static func _build(way: Vector3, color: Color, size: float, has_ring: bool) -> S
 	burst._ring.mesh = _ring_quad()
 	burst._ring.visible = has_ring
 	burst.add_child(_streaks(way, color, size))
-	burst.add_child(_glitter(color, size))
 
 	for part: MeshInstance3D in [burst._star, burst._ring]:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -93,26 +113,6 @@ static func _streaks(way: Vector3, color: Color, size: float) -> CPUParticles3D:
 	emitter.scale_amount_min = 0.8
 	emitter.scale_amount_max = 1.7 * size
 	emitter.color = color.lerp(Color.WHITE, 0.35)
-
-	return emitter
-
-
-## Grains that hang and fall: what is left in the air of the hit.
-static func _glitter(color: Color, size: float) -> CPUParticles3D:
-	var emitter: CPUParticles3D = _emitter(roundi(GLITTER * size), GLITTER_SECONDS)
-
-	emitter.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	emitter.emission_sphere_radius = 0.25 * size
-	emitter.direction = Vector3.UP
-	emitter.spread = 90.0
-	emitter.initial_velocity_min = 0.4
-	emitter.initial_velocity_max = 1.8 * size
-	emitter.damping_min = 1.0
-	emitter.damping_max = 2.0
-	emitter.gravity = Vector3.DOWN * 1.3
-	emitter.scale_amount_min = 0.18
-	emitter.scale_amount_max = 0.4
-	emitter.color = color.lerp(Color.WHITE, 0.2)
 
 	return emitter
 

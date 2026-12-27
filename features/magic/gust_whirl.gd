@@ -85,7 +85,7 @@ func live_caster() -> Node3D:
 func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
 	if is_instance_valid(spell):
 		QuickContact.land(spell, creature, impact.direction, CombatFeel.Weight.SLASH)
-		SpellBurst.at(self, point, impact.direction, _numbers.color, 0.7, false)
+		SpellBurst.at(self, point, impact.direction, _numbers.color, 0.7, spell.dust)
 		SpellTouch.play(GustSpell.HIT, point, GustSpell.HIT_DB, self, 1.15)
 
 

@@ -1,12 +1,19 @@
 shader_type spatial;
-render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 // The wind of GustSpell (GustWave): long streaks tearing along a curved veil, solid at its foot and
-// ragged at the top, bright on the front edge while it runs and torn to threads as it dies.
+// ragged at the top, bright on the front edge while it runs and torn to threads as it dies. What is
+// behind it bends: air is seen by what it moves.
 
 instance uniform vec4 tint : source_color = vec4(0.7, 1.0, 0.88, 1.0);
 instance uniform float progress : hint_range(0.0, 1.0) = 0.0;
-uniform float energy = 1.5;
+// Below 1 it lets more of the hero inside be seen (the held spell).
+instance uniform float strength : hint_range(0.0, 1.0) = 1.0;
+uniform float energy = 1.55;
+// How far (of the screen) it bends what is behind it, and how much of the veil is only that.
+uniform float bend = 0.035;
+uniform float glass = 0.6;
+uniform sampler2D screen_texture : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 
@@ -45,7 +52,14 @@ void fragment() {
 	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
 	float behind = -scene_point.z / scene_point.w + VERTEX.z;
 
-	ALBEDO = mix(tint.rgb * 0.85, vec3(1.0), bright) * energy;
-	ALPHA = clamp(body * 0.55 + bright * 0.45, 0.0, 1.0) * ends * edges * life
-			* smoothstep(0.0, 0.25, behind);
+	float veil = ends * edges * life * smoothstep(0.0, 0.25, behind);
+	// Fine threads over the streaks, long and quick.
+	float threads = smoothstep(0.86, 1.0, sin(UV.y * 70.0 + noise(flow * 0.7) * 9.0))
+			* smoothstep(0.35, 0.6, noise(vec2(UV.x * 3.0 + side * progress * 6.0, UV.y * 5.0 + which)));
+	float light = clamp(body * 0.5 + bright * 0.5 + threads * 0.35, 0.0, 1.0) * strength;
+	vec2 slip = vec2(streaks - 0.5, noise(flow * 1.6 + 9.0) - 0.5) * bend * veil;
+	vec3 seen = textureLod(screen_texture, SCREEN_UV + slip, 0.0).rgb;
+
+	ALBEDO = mix(seen, mix(tint.rgb * 0.85, vec3(1.0), clamp(bright + threads * 0.6, 0.0, 1.0)) * energy, light);
+	ALPHA = clamp(max(light, glass), 0.0, 1.0) * veil;
 }

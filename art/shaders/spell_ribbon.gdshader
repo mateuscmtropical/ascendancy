@@ -22,8 +22,8 @@ void fragment() {
 	float across = 1.0 - abs(UV.x - 0.5) * 2.0;
 	float body = smoothstep(0.0, 0.9, across);
 
-	float light = body * UV.y * UV.y * fade;
+	float light = body * pow(UV.y, 1.4) * fade;
 
-	ALBEDO = mix(pow(tint.rgb, vec3(2.4)), vec3(1.0), smoothstep(0.6, 1.0, across) * UV.y) * energy * light;
+	ALBEDO = mix(pow(tint.rgb, vec3(2.9)), vec3(1.0), smoothstep(0.7, 1.0, across) * UV.y * UV.y) * energy * light;
 	ALPHA = light * cover;
 }

@@ -16,8 +16,13 @@ const RING_LIFT: float = 0.06
 const RING_FADE: float = 0.55
 const WIND_RADIUS: Vector2 = Vector2(0.8, 1.35)
 const WIND_LAPS: float = 1.5
-const LIGHT: Vector2 = Vector2(0.3, 1.5)
-const LIGHT_RANGE: float = 4.5
+const LIGHT: Vector2 = Vector2(0.4, 1.8)
+## How much of the wind held round him is seen: he has to be read through it.
+const VEIL_STRENGTH: float = 0.6
+const LIGHT_RANGE: float = 5.5
+## How wide the grains come from, and from how high up the body.
+const DUST_METRES: Vector2 = Vector2(0.55, 1.35)
+const DUST_FROM: float = 0.5
 const HUM_DB: Vector2 = Vector2(-26.0, -8.0)
 const HUM_PITCH: Vector2 = Vector2(0.9, 1.3)
 const LEVEL_DB: Vector2 = Vector2(-9.0, -3.0)
@@ -38,6 +43,7 @@ var _standing: MeshInstance3D = MeshInstance3D.new()
 var _opening: MeshInstance3D = MeshInstance3D.new()
 var _open_left: float = 0.0
 var _light: OmniLight3D = OmniLight3D.new()
+var _dust: SpellDust = SpellDust.new()
 var _hum: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _bell: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _fade: Tween
@@ -54,6 +60,7 @@ func _ready() -> void:
 		var veil: MeshInstance3D = MeshInstance3D.new()
 
 		veil.mesh = GustWave._mesh(360.0)
+		veil.set_instance_shader_parameter(&"strength", VEIL_STRENGTH)
 		veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_wind.append(veil)
 		add_child(veil)
@@ -67,6 +74,7 @@ func _ready() -> void:
 
 	_light.omni_range = LIGHT_RANGE
 	add_child(_light)
+	add_child(_dust)
 
 	for voice: AudioStreamPlayer3D in [_hum, _bell]:
 		voice.bus = Destruction.SOUND_BUS
@@ -89,6 +97,7 @@ func begin(spell: QuickSpell) -> void:
 	_motes.multimesh.instance_count = 0
 	_motes.multimesh.mesh = _look.mote
 	_light.visible = true
+	_dust.visible = _look.has_dust
 
 	for veil in _wind:
 		veil.visible = _look.gathers_wind
@@ -126,6 +135,7 @@ func end() -> void:
 	if _spell == null:
 		return
 
+	_spell.show_charge(false)
 	_spell = null
 	_hide()
 	_fade = create_tween()
@@ -150,9 +160,22 @@ func follow(hand: Vector3, feet: Vector3, delta: float) -> void:
 	_bell.global_position = hand
 	_hum.volume_db = lerpf(HUM_DB.x, HUM_DB.y, sqrt(share))
 	_hum.pitch_scale = lerpf(HUM_PITCH.x, HUM_PITCH.y, share)
+	_draw_dust(hand, feet, share)
 	_turn_motes(hand, share, delta)
 	_turn_wind(feet, share)
 	_lay_rings(feet)
+	_spell.show_charge(true)
+
+
+func _draw_dust(hand: Vector3, feet: Vector3, share: float) -> void:
+	_dust.global_position = hand
+	_dust.gather(
+		_seconds,
+		feet + Vector3.UP * DUST_FROM - hand,
+		lerpf(DUST_METRES.x, DUST_METRES.y, share),
+		_spell.level_color(_level),
+		_spell.dust
+	)
 
 
 func _turn_motes(hand: Vector3, share: float, delta: float) -> void:
@@ -233,6 +256,7 @@ func _hide() -> void:
 	_standing.visible = false
 	_opening.visible = false
 	_light.visible = false
+	_dust.visible = false
 
 	for veil in _wind:
 		veil.visible = false

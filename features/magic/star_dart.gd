@@ -13,22 +13,25 @@ const TURN_RATE: Vector2 = Vector2(60.0, 520.0)
 const TURN_SECONDS: float = 0.22
 ## Past this angle from its way the goal is behind: it goes straight on.
 const GIVE_UP_DEGREES: float = 100.0
+## Its enemy fell to another dart: how far (m) and how far off its way it looks for the next one.
+const NEXT_METRES: float = 12.0
+const NEXT_CONE_DEGREES: float = 150.0
 const STAR_SIZE: float = 0.85
 const BURST_SIZE: float = 1.9
 const BURST_SECONDS: float = 0.16
-const RIBBON_POINTS: int = 16
-const RIBBON_WIDTH: float = 0.34
+const RIBBON_POINTS: int = 22
+const RIBBON_WIDTH: float = 0.52
 ## Grains of light left along the way, that hang and go out.
-const GRAINS: int = 9
+const GRAINS: int = 26
 const GRAIN_SECONDS: float = 0.5
-const LIGHT_ENERGY: float = 0.6
-const LIGHT_RANGE: float = 3.2
+const LIGHT_ENERGY: float = 1.0
+const LIGHT_RANGE: float = 3.8
 const STAR_SHADER: Shader = preload("res://art/shaders/spell_star.gdshader")
 const RIBBON_SHADER: Shader = preload("res://art/shaders/spell_ribbon.gdshader")
 const HIT: AudioStream = preload("res://art/audio/star_dart_hit.tres")
 const BURST: AudioStream = preload("res://art/audio/star_burst.wav")
-const HIT_DB: float = -9.0
-const BURST_DB: float = -2.0
+const HIT_DB: float = -5.0
+const BURST_DB: float = 2.0
 ## How much further than its reach it flies before it goes out (it does not go straight).
 const RANGE_SHARE: float = 1.3
 ## The darts of the big casts, and the comet of the last level, over a common dart.
@@ -246,7 +249,12 @@ func _spared() -> Node3D:
 func _steer(delta: float) -> void:
 	var share: float = clampf(_seconds / TURN_SECONDS, 0.0, 1.0)
 
-	if is_instance_valid(_target) and _target.is_inside_tree():
+	if _target != null and not _is_there():
+		_target = SpellTouch.nearest_to_line(
+			global_position, _way, NEXT_METRES, NEXT_CONE_DEGREES, get_tree()
+		)
+
+	if _is_there():
 		_goal = _target.global_position + Vector3.UP * SpellTouch.AIM_HEIGHT
 
 	var to_goal: Vector3 = _goal - global_position
@@ -258,6 +266,14 @@ func _steer(delta: float) -> void:
 	var turn: float = deg_to_rad(lerpf(TURN_RATE.x, TURN_RATE.y, share)) * delta
 
 	_way = _way.slerp(to_goal.normalized(), minf(turn / angle, 1.0)).normalized()
+
+
+func _is_there() -> bool:
+	return (
+		is_instance_valid(_target)
+		and _target.is_inside_tree()
+		and _target.is_in_group(TargetLock.GROUP)
+	)
 
 
 func _burst(point: Vector3, struck: Object) -> void:
@@ -272,7 +288,7 @@ func _burst(point: Vector3, struck: Object) -> void:
 	_follow(point)
 	impact.is_spell = true
 	Destruction.strike(impact, self)
-	SpellBurst.at(self, point, _way, _color, _size, _radius > spell.numbers.radius)
+	_scatter(point)
 	SpellTouch.play(BURST if is_big else HIT, point, BURST_DB if is_big else HIT_DB, self)
 
 	if _leaps_left > 0 and struck is Creature:
@@ -281,6 +297,18 @@ func _burst(point: Vector3, struck: Object) -> void:
 	fading.tween_method(_show_burst, 0.0, 1.0, BURST_SECONDS)
 	fading.tween_method(_fade_ribbon, 1.0, 0.0, BURST_SECONDS)
 	fading.tween_callback(queue_free).set_delay(GRAIN_SECONDS)
+
+
+## The grains of the end of it, some of them left along the way it came by; the ground under a
+## strong one keeps the stars for a moment.
+func _scatter(point: Vector3) -> void:
+	var is_strong: bool = _radius > spell.numbers.radius
+	var trail: Vector3 = _trace[0] - point if not _trace.is_empty() else Vector3.ZERO
+
+	if is_strong:
+		SpellBurst.strong(self, point, _way, _color, _size, spell.dust).along(trail)
+	else:
+		SpellBurst.at(self, point, _way, _color, _size, spell.dust).along(trail)
 
 
 ## On to the closest other enemy, over an arc.

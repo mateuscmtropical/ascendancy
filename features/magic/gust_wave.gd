@@ -1,17 +1,27 @@
 class_name GustWave
 extends Node3D
-## The wall of wind of GustSpell: three curved veils of streaks, one over the other, that run out
-## along the ground opening like a fan and thin away, with the dust they lift. One mesh, one draw
-## call, no texture. Look only.
+## The wall of wind of GustSpell: curved veils of streaks, one over the other, that run out along
+## the ground opening like a fan, bend what is seen through them and thin away, with the dust and
+## the threads they sweep along (SpellDust). One mesh, one draw call, no texture. Look only.
 
 const SECONDS: float = 0.42
 ## The veils on the unit arc: height at the foot and at the top (m), lean (m the top trails by).
 const VEILS: Array[Vector3] = [
-	Vector3(0.05, 0.85, 0.12), Vector3(0.55, 1.5, 0.22), Vector3(1.2, 2.0, 0.34)
+	Vector3(0.02, 0.7, 0.1),
+	Vector3(0.3, 1.15, 0.18),
+	Vector3(0.75, 1.65, 0.24),
+	Vector3(1.25, 2.1, 0.34),
+	Vector3(1.75, 2.5, 0.42),
 ]
 const SEGMENTS: int = 28
 const START_SHARE: float = 0.14
 const DUST_HEIGHT: float = 0.9
+## The threads it sweeps: from how far out (share of the reach), how high (m) and their size against
+## the reach; and the curls it leaves on the ground.
+const THREADS_AT: float = 0.3
+const THREADS_HEIGHT: float = 0.7
+const THREADS_SIZE: float = 0.42
+const MARK_SHARE: float = 0.75
 const SHADER: Shader = preload("res://art/shaders/gust_veil.gdshader")
 
 ## One mesh a width of the fan (degrees).
@@ -36,8 +46,27 @@ static func blow(
 	world.add_child(wave)
 	wave._run()
 	FallDust.burst(world, feet + way * 1.4, DUST_HEIGHT)
+	wave._sweep(feet, way, numbers)
 
 	return wave
+
+
+func _sweep(feet: Vector3, way: Vector3, numbers: QuickSpellNumbers) -> void:
+	var is_round: bool = numbers.spread_degrees >= GustSpell.ROUND_DEGREES
+	var ahead: Vector3 = Vector3.ZERO if is_round else way
+
+	(
+		SpellDust
+		. scatter(
+			self,
+			feet + ahead * _reach * THREADS_AT + Vector3.UP * THREADS_HEIGHT,
+			ahead,
+			numbers.color,
+			_reach * THREADS_SIZE,
+			SpellDust.Kind.WIND
+		)
+		. mark(_reach * MARK_SHARE)
+	)
 
 
 static func sample(color: Color) -> GustWave:

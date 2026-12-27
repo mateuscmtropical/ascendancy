@@ -39,8 +39,8 @@ func after_each() -> void:
 		Input.action_release(action)
 
 
-func test_a_new_hero_knows_the_three_and_can_pay_for_them() -> void:
-	assert_eq(_cast.spells.size(), 3)
+func test_a_new_hero_knows_the_four_and_can_pay_for_them() -> void:
+	assert_eq(_cast.spells.size(), 4)
 
 	for spell in _cast.spells:
 		assert_true(_wheel.can_use(spell), "%s at level 1" % spell.name)

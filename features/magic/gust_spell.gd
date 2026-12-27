@@ -14,9 +14,9 @@ const BURST: AudioStream = preload("res://art/audio/gust_burst.wav")
 const HIT: AudioStream = preload("res://art/audio/gust_hit.tres")
 const HUM: AudioStream = preload("res://art/audio/gust_charge.wav")
 const LEVEL: AudioStream = preload("res://art/audio/gust_level.wav")
-const SOUND_DB: float = -4.0
-const BURST_DB: float = -1.0
-const HIT_DB: float = -5.0
+const SOUND_DB: float = -2.0
+const BURST_DB: float = 2.0
+const HIT_DB: float = -1.0
 ## It starts at the chest (m from the ground) and this far in front of the body.
 const HEIGHT: float = 1.0
 const AHEAD: float = 0.6
@@ -34,6 +34,10 @@ const DAZE_SECONDS: float = 0.9
 const WHIRL_AHEAD: float = 2.2
 
 
+func _init() -> void:
+	dust = SpellDust.Kind.WIND
+
+
 func charge_look() -> ChargeLook:
 	var look: ChargeLook = ChargeLook.new()
 
@@ -47,9 +51,7 @@ func charge_look() -> ChargeLook:
 ## A wave meets a body: its thud and the burst of air at the point of the contact.
 func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
 	super(creature, impact, point)
-	SpellBurst.at(
-		self, point, impact.direction, power.color, 0.8 * power.size, level > 1 or is_finisher()
-	)
+	SpellBurst.at(self, point, impact.direction, power.color, 0.8 * power.size, dust)
 	_play(HIT, point, HIT_DB)
 
 

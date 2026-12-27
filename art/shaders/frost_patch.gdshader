@@ -38,6 +38,13 @@ void fragment() {
 	float reach = grown * (1.0 - melted * 0.9) * (0.45 + 0.6 * feathers);
 	float body = smoothstep(reach, reach * 0.45, away);
 
-	ALBEDO = frost_color * mix(0.8, 1.15, feathers);
-	ALPHA = body * strength * (1.0 - melted * melted) * mix(0.55, 1.0, feathers);
+	// Cold light in the cracks while it is fresh, and crystals that catch the sun.
+	float cracks = exp(-abs(sin((turn + noise(point * 5.0) * 0.9) * 5.0 + seed * 9.0)) * away * 30.0)
+			* (1.0 - smoothstep(0.0, 0.3, melted));
+	vec2 cell = floor(point * 26.0);
+	float glint = step(0.93, hash(cell + seed * 13.0))
+			* smoothstep(0.55, 1.0, sin(TIME * 2.0 + hash(cell.yx) * 30.0));
+
+	ALBEDO = frost_color * mix(0.8, 1.15, feathers) + vec3(0.05, 0.45, 1.1) * cracks + vec3(1.2) * glint;
+	ALPHA = clamp(body * strength * (1.0 - melted * melted) * (mix(0.55, 1.0, feathers) + cracks * 0.6 + glint), 0.0, 1.0);
 }
