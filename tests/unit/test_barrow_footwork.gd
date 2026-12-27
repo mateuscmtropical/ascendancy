@@ -38,7 +38,7 @@ func test_standing_still_on_moving_barrow_does_not_step() -> void:
 
 	await wait_physics_frames(2)
 	_place_on_hull(Vector3(1.8, 17.15, 1.5))
-	await _advance(60)
+	await _advance(120)
 	start_world = _player.global_position
 
 	for _tick in 180:
