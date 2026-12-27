@@ -313,6 +313,20 @@ func _slide_share(cycles: int) -> float:
 
 			last[foot] = point
 
+	# Finish skeleton_updated before GUT tears the body down.
+	await get_tree().process_frame
 	assert_gt(walked, 0.3, "the feet did touch the ground")
 
 	return Vector2(slid.x, slid.z).length() / maxf(walked, 0.01)
+
+
+func test_stride_exit_respects_the_shortest_action_blend() -> void:
+	assert_between(TUNING.stride_release, 0.08, 0.12)
+
+
+func test_a_long_frame_does_not_snap_the_body_to_the_requested_heading() -> void:
+	await _spawn()
+	var yaw: float = _model.global_rotation.y
+	_player._turn_model_toward(_model.global_basis.x, 0.1)
+	var travelled: float = absf(angle_difference(yaw, _model.global_rotation.y))
+	assert_between(travelled, 0.01, PI * 0.5 - 0.001)

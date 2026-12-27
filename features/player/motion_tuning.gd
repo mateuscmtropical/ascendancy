@@ -56,7 +56,7 @@ extends Resource
 @export_group("Transitions")
 ## Into the steps from anything else, and out of them (over the blend of the new clip).
 @export_range(0.12, 0.2, 0.01, "suffix:s") var stride_blend: float = 0.15
-@export_range(0.0, 0.2, 0.01, "suffix:s") var stride_release: float = 0.06
+@export_range(0.08, 0.12, 0.01, "suffix:s") var stride_release: float = 0.08
 @export_range(0.08, 0.12, 0.01, "suffix:s") var jump_blend: float = 0.1
 @export_range(0.08, 0.12, 0.01, "suffix:s") var fall_blend: float = 0.12
 @export_range(0.08, 0.12, 0.01, "suffix:s") var landing_blend: float = 0.12

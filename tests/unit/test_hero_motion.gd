@@ -276,6 +276,8 @@ func _chest_ahead(lean: RunLean, weight: float) -> float:
 		sum += rad_to_deg(_probes[&"spine_03"].global_basis.y.angle_to(Vector3.UP))
 		frames += 1
 
+	# Let the skeleton finish emitting before GUT releases the player.
+	await get_tree().process_frame
 	return sum / frames
 
 
