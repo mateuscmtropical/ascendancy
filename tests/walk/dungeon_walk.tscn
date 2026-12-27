@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://tests/walk/dungeon_walk.gd" id="1_shots"]
+[ext_resource type="PackedScene" path="res://features/wilds/wilds.tscn" id="2_wilds"]
+
+[node name="DungeonWalk" type="Node3D"]
+script = ExtResource("1_shots")
+
+[node name="Wilds" parent="." instance=ExtResource("2_wilds")]
+
