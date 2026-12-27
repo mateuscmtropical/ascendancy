@@ -12,7 +12,7 @@ const BANDIT: Dictionary = {
 	{
 		&"windup_cut":
 		{
-			"clips": [["melee/Slash_Windup", 1.0]],
+			"clips": [["links/Backhand_Fall", 8.0 / 30.0]],
 			"strikes": [Vector4(0.45, 0.7, 2.5, 110.0)],
 			"steps": [Vector3(0.3, 0.45, 0.8)],
 			"stop": 1.3,
@@ -22,7 +22,7 @@ const BANDIT: Dictionary = {
 		},
 		&"cross_cuts":
 		{
-			"clips": [["melee/Slash_Diagonal", 0.27], ["melee/Slash_Horizontal", 0.23]],
+			"clips": [["links/Snap_Down", 6.5 / 30.0], ["links/Snap_Up", 6.0 / 30.0]],
 			"strikes": [Vector4(0.34, 0.5, 2.4, 120.0), Vector4(0.68, 0.5, 2.4, 130.0)],
 			"steps": [Vector3(0.22, 0.34, 0.7), Vector3(0.56, 0.68, 0.7)],
 			"stop": 1.3,
@@ -66,7 +66,7 @@ const BANDIT: Dictionary = {
 		},
 		&"lunge":
 		{
-			"clips": [["melee/Thrust_Long", 0.333]],
+			"clips": [["links/Driving_Thrust", 11.0 / 30.0]],
 			"strikes": [Vector4(0.5, 0.8, 2.5, 45.0)],
 			"steps": [Vector3(0.3, 0.5, 3.8)],
 			"stop": 1.6,
@@ -132,7 +132,7 @@ const CHIEF: Dictionary = {
 	{
 		&"windup_cut":
 		{
-			"clips": [["melee/Smash_Side_Free", 0.367]],
+			"clips": [["links/Backhand_Fall_Free", 8.0 / 30.0]],
 			"strikes": [Vector4(0.5, 0.65, 2.6, 110.0)],
 			"steps": [Vector3(0.34, 0.5, 0.9)],
 			"stop": 1.4,
@@ -142,7 +142,7 @@ const CHIEF: Dictionary = {
 		},
 		&"axe_pair":
 		{
-			"clips": [["melee/Slash_Diagonal_Free", 0.27], ["melee/Smash_Side_Free", 0.367]],
+			"clips": [["melee/Slash_Diagonal_Free", 0.27], ["links/Round_Cut_Free", 10.0 / 30.0]],
 			"strikes": [Vector4(0.38, 0.5, 2.6, 120.0), Vector4(0.84, 0.6, 2.6, 140.0)],
 			"steps": [Vector3(0.24, 0.38, 0.8), Vector3(0.68, 0.84, 0.9)],
 			"stop": 1.4,
@@ -288,6 +288,7 @@ const THRESHER: Dictionary = {
 		{
 			"clips": [["melee/Twin_Roll_Cut", 0.267]],
 			"strikes": [Vector4(0.42, 0.6, 2.4, 360.0)],
+			"spin": Vector3(0.08, 0.44, 360.0),
 			"recover": 0.75,
 			"range": Vector2(0.0, 2.3),
 			"weight": 0.6,

@@ -13,6 +13,7 @@ const WEAPON_TIP: String = "blade_tip"
 const LIBRARIES: Dictionary[String, AnimationLibrary] = {
 	"melee": preload("res://art/animations/melee.glb"),
 	"combat": preload("res://art/animations/combat.glb"),
+	"links": preload("res://art/animations/sword_links.glb"),
 }
 const STONE_ROUGHNESS: float = 0.95
 ## A textura da roupa por baixo da tinta lia como roupa escura (foto de 20/12): a pedra do penhasco

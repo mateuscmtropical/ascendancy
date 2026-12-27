@@ -13,7 +13,7 @@ const WARRIOR: Dictionary = {
 	{
 		&"windup_cut":
 		{
-			"clips": [["melee/Slash_Windup", 1.0]],
+			"clips": [["links/Falling_Backhand", 11.0 / 30.0]],
 			"strikes": [Vector4(0.55, 0.7, 2.8, 110.0)],
 			"steps": [Vector3(0.4, 0.55, 0.7)],
 			"stop": 1.5,
@@ -23,7 +23,7 @@ const WARRIOR: Dictionary = {
 		},
 		&"measured_cuts":
 		{
-			"clips": [["melee/Slash_Diagonal", 0.27], ["melee/Chop", 0.4]],
+			"clips": [["melee/Slash_Diagonal", 0.27], ["melee/Chop_High", 10.0 / 30.0]],
 			"strikes": [Vector4(0.45, 0.5, 2.7, 120.0), Vector4(1.05, 0.7, 2.7, 80.0)],
 			"steps": [Vector3(0.32, 0.45, 0.8), Vector3(0.88, 1.05, 0.9)],
 			"stop": 1.5,
@@ -35,10 +35,11 @@ const WARRIOR: Dictionary = {
 		},
 		&"return_cut":
 		{
-			"clips": [["melee/Slash_Horizontal", 0.23]],
+			"clips": [["links/Turning_Cut", 13.0 / 30.0]],
 			"strikes": [Vector4(0.4, 0.55, 2.7, 150.0)],
 			"steps": [Vector3(0.28, 0.4, 0.6)],
 			"stop": 1.5,
+			"spin": Vector3(0.06, 0.42, 360.0),
 			"recover": 0.75,
 			"range": Vector2(0.0, 2.8),
 			"weight": 0.8,
@@ -59,7 +60,7 @@ const WARRIOR: Dictionary = {
 		},
 		&"long_thrust":
 		{
-			"clips": [["melee/Thrust_Long", 0.333]],
+			"clips": [["links/Driving_Thrust", 11.0 / 30.0]],
 			"strikes": [Vector4(0.6, 0.8, 3.0, 40.0)],
 			"steps": [Vector3(0.4, 0.6, 3.0)],
 			"stop": 1.8,
@@ -118,7 +119,7 @@ const ASSASSIN: Dictionary = {
 		},
 		&"slice":
 		{
-			"clips": [["melee/Slice_Free", 0.233]],
+			"clips": [["links/Snap_Up_Free", 6.0 / 30.0]],
 			"strikes": [Vector4(0.3, 0.5, 2.2, 130.0)],
 			"steps": [Vector3(0.18, 0.3, 0.7)],
 			"stop": 1.1,
@@ -128,8 +129,9 @@ const ASSASSIN: Dictionary = {
 		},
 		&"spin_cut":
 		{
-			"clips": [["melee/Roll_Slash_Free", 0.267]],
+			"clips": [["links/Turning_Cut_Free", 13.0 / 30.0]],
 			"strikes": [Vector4(0.4, 0.6, 2.2, 360.0)],
+			"spin": Vector3(0.06, 0.42, 360.0),
 			"recover": 0.6,
 			"range": Vector2(0.0, 2.2),
 			"weight": 0.6,
@@ -138,7 +140,7 @@ const ASSASSIN: Dictionary = {
 		},
 		&"dash_stab":
 		{
-			"clips": [["melee/Thrust_Long_Free", 0.333]],
+			"clips": [["links/Driving_Thrust_Free", 11.0 / 30.0]],
 			"strikes": [Vector4(0.42, 0.8, 2.3, 50.0)],
 			"steps": [Vector3(0.22, 0.42, 4.6)],
 			"stop": 1.3,

@@ -8,8 +8,13 @@ extends BanditModel
 const MOVES: AnimationLibrary = preload("res://art/animations/ual2.glb")
 const REST_CLIP: StringName = &"Rest"
 const STEPS: float = 9.0
+## No golpe os quadros vêm mais juntos: a nove por segundo a foice pulava o acerto.
+const STRIKE_STEPS: float = 30.0
 const EYES_MATERIAL: String = "M_ThresherEyes"
 const EYES_GLOW: float = 7.0
+## O fio de cada foice (meio e ponta), à esquerda, com o corpo em repouso: a malha é uma só, e o
+## risco do golpe (BlowRibbons) procura as marcas das armas do herói.
+const SICKLE: Array[Vector3] = [Vector3(1.11, 1.27, 0.01), Vector3(0.926, 1.068, 0.087)]
 const STRAW_CLIPS: Dictionary[StringName, StringName] = {
 	&"Idle": &"ual2/Zombie_Idle",
 	&"Walk": &"ual2/Zombie_Walk_Fwd",
@@ -42,6 +47,7 @@ func _ready() -> void:
 		REST_CLIP, LIBRARIES[&"ual1"].get_animation(&"A_TPose")
 	)
 	_animation_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_mark_sickles()
 	_find_eyes()
 	_lie_in_wait()
 
@@ -58,7 +64,7 @@ func _process(delta: float) -> void:
 
 	_since_step += delta
 
-	if _since_step < 1.0 / STEPS:
+	if _since_step < 1.0 / (STRIKE_STEPS if _is_striking() else STEPS):
 		return
 
 	if _moves():
@@ -83,6 +89,33 @@ func _moves() -> bool:
 		return _creature.vitals.is_dead()
 
 	return tactics == null or tactics.is_fighting() or not tactics.is_watched
+
+
+func _is_striking() -> bool:
+	return _is_awake and _creature._artist != null and _creature._artist.is_busy()
+
+
+func _mark_sickles() -> void:
+	var skeleton: Skeleton3D = _body.find_children("*", "Skeleton3D", true, false)[0]
+
+	for side: String in ["l", "r"]:
+		var hand: BoneAttachment3D = BoneAttachment3D.new()
+		var rest: Transform3D
+
+		hand.bone_name = "hand_%s" % side
+		skeleton.add_child(hand)
+		rest = skeleton.get_bone_global_rest(skeleton.find_bone(hand.bone_name))
+
+		for index in SICKLE.size():
+			var mark: Node3D = Node3D.new()
+
+			mark.name = [WeaponHands.BLADE_BASE_MARKER, WeaponHands.BLADE_TIP_MARKER][index]
+			mark.position = rest.affine_inverse() * (SICKLE[index] * _side_of(side))
+			hand.add_child(mark)
+
+
+static func _side_of(side: String) -> Vector3:
+	return Vector3.ONE if side == "l" else Vector3(-1.0, 1.0, 1.0)
 
 
 func _wake() -> void:
