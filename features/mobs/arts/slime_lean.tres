@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="HopLean" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://features/mobs/arts/hop_lean.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+back_degrees = 7.0
+forward_degrees = 30.0
+side_degrees = 12.0
+landing_share = 0.3
+peak_share = 0.55
+gather_seconds = 0.26
+settle_seconds = 0.36
+swings = 1.25

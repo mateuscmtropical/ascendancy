@@ -8,7 +8,7 @@ const SOURCES: Dictionary[String, Array] = {
 	"wolf": ["res://features/floor/moves/frostmane_clips.gd", SmallClips.WOLF],
 	"boar": ["res://features/floor/moves/ironhide_clips.gd", SmallClips.BOAR],
 	"goblin": ["res://features/floor/moves/king_clips.gd", SmallClips.GOBLIN, ArcherClips.GOBLIN],
-	"slime": ["res://features/floor/moves/mire_clips.gd", SmallClips.SLIME],
+	"slime": ["res://features/floor/moves/mire_clips.gd", MireArms.CLIPS],
 }
 ## Quem luta com o corpo do herói e atira: o clipe da guarda, a arma, o eixo dela que aponta e o de
 ## cima, e as poses.

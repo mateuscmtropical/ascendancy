@@ -4,12 +4,16 @@ extends RefCounted
 ## - clip: um clipe de poses (PoseClips) do esqueleto dele, já assado em art/creatures/arts/
 ##   (tools_src/bake_creature_arts.gd), com todos os acertos dentro;
 ## - clips: um clipe do herói por acerto, [nome, segundo em que acerta], para quem tem o esqueleto
-##   dele; cada um corre no ritmo que o faz acertar na hora;
+##   dele. StrikeSequence costura todos no relógio do golpe, uma vez por repertório.
 ## - nada: o Attack da espécie (CreatureBody.wind_up), com heavy o Attack_Heavy; com still, nem
 ##   ele, só o que vem por cima.
 ## Por cima, o salto (hop), o giro (spin), o achatar de quem é mole (squash) e o empinar de quem não
 ## tem clipe nenhum (rear).
 
+const MOTION: StrikeSequence = preload("res://features/mobs/arts/melee_motion.tres")
+## Onde a beira do corpo mole apoia quando ele pende (parte da largura; o fundo é arredondado).
+const SOFT_EDGE: float = 0.4
+const LEAN: HopLean = preload("res://features/mobs/arts/slime_lean.tres")
 const LIBRARY: StringName = &"arts"
 const BAKED: String = "res://art/creatures/arts/%s_arts.res"
 const BLEND_SECONDS: float = 0.1
@@ -51,7 +55,12 @@ static func library_of(book: Dictionary) -> AnimationLibrary:
 		if book["moves"].values().any(func(move: Dictionary) -> bool: return move.has("clips")):
 			library = library.duplicate()
 
-	for move: Dictionary in book.get("moves", {}).values():
+	for move_name: StringName in book.get("moves", {}):
+		var move: Dictionary = book["moves"][move_name]
+
+		if move.has("clips") and not move["strikes"].is_empty():
+			library.add_animation(move_name, MOTION.build(move, move["clips"], ArtBook.LIBRARIES))
+
 		for clip: Array in move.get("clips", []):
 			var parts: PackedStringArray = String(clip[0]).split("/")
 
@@ -66,7 +75,12 @@ static func library_of(book: Dictionary) -> AnimationLibrary:
 
 
 static func begin(
-	body: CreatureBody, move: Dictionary, clock: float, pace: float, is_linked: bool
+	body: CreatureBody,
+	move_name: StringName,
+	move: Dictionary,
+	clock: float,
+	pace: float,
+	is_linked: bool
 ) -> void:
 	var strikes: Array = move.get("strikes", [])
 	var blend: float = LINK_BLEND_SECONDS if is_linked else BLEND_SECONDS
@@ -76,8 +90,12 @@ static func begin(
 
 	if move.has("clip"):
 		_play(body, move["clip"], blend, pace, clock)
+	elif move.has("clips") and not strikes.is_empty():
+		_play(body, move_name, blend, pace, clock)
 	elif move.has("clips"):
-		_play_strike(body, move, 0, clock, pace, blend)
+		# O recuo só tem um clipe e não tem contato.
+		var dodge: Array = move["clips"][0]
+		_play(body, String(dodge[0]).get_slice("/", 1), blend, pace, 0.0)
 	elif not strikes.is_empty() and not move.get("still", false):
 		_play_own(body, move, (strikes[0].x - clock) / pace)
 
@@ -85,7 +103,7 @@ static func begin(
 	body._windup_seconds = (strikes[-1].x - clock) / pace if not strikes.is_empty() else 0.0
 
 
-## O acerto count (de 1) saiu: o clipe do seguinte começa.
+## Só reinicia o ataque padrão da espécie. As sequências já incluem a volta.
 static func struck(
 	body: CreatureBody, move: Dictionary, count: int, clock: float, pace: float
 ) -> void:
@@ -94,9 +112,7 @@ static func struck(
 	if count >= strikes.size() or move.has("clip") or move.get("still", false):
 		return
 
-	if move.has("clips"):
-		_play_strike(body, move, count, clock, pace, LINK_BLEND_SECONDS)
-	else:
+	if not move.has("clips"):
 		_play_own(body, move, (strikes[count].x - clock) / pace)
 
 
@@ -126,7 +142,15 @@ static func shape(body: CreatureBody, move: Dictionary, clock: float) -> void:
 		)
 
 	if move.has("squash"):
+		var lean: Vector2 = LEAN.at(move["squash"], clock)
+		var wide: float = CreatureStats.BODY_BY_SPECIES[body._species].x
+
+		lift.rotation.x = lean.x
+		lift.rotation.z = lean.y
 		lift.scale = _squash(move["squash"], clock)
+		wide *= lift.scale.x * SOFT_EDGE
+		# Pende na beira de baixo, não no meio, sem boiar: a beira mole amassa um pouco no chão.
+		lift.position.y = _hop_height(move, clock) / body.scale.y + wide * sin(lean.length())
 
 
 ## O golpe acabou ou foi largado: o corpo volta ao passo e ao chão.
@@ -202,22 +226,6 @@ static func _squash(jumps: Array, clock: float) -> Vector3:
 			tall = lerpf(SQUASH.z, 1.0, 1.0 - pow(1.0 - after, 2.0) * cos(after * TAU * 0.75))
 
 	return Vector3(1.0 / sqrt(tall), tall, 1.0 / sqrt(tall))
-
-
-static func _play_strike(
-	body: CreatureBody, move: Dictionary, index: int, clock: float, pace: float, blend: float
-) -> void:
-	var clip: Array = move["clips"][index]
-	var from: float = clip[2] if clip.size() > 2 else 0.0
-	var strikes: Array = move["strikes"]
-	var parts: PackedStringArray = String(clip[0]).split("/")
-	var speed: float = pace
-
-	# O recuo não acerta em nada: corre no ritmo dele.
-	if index < strikes.size():
-		speed = (clip[1] - from) / maxf((strikes[index].x - clock) / pace, 0.05)
-
-	_play(body, StringName(parts[1]), blend, speed, from)
 
 
 static func _play_own(body: CreatureBody, move: Dictionary, left: float) -> void:

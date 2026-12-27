@@ -22,6 +22,10 @@ const EDGE_BY_MOVE: Dictionary[StringName, StringName] = {
 	&"quick_hook": TUSKS,
 	&"side_swipe": TUSKS,
 	&"tusk_toss": TUSKS,
+	&"long_charge": TUSKS,
+	&"wheel_charge": TUSKS,
+	&"stampede": TUSKS,
+	&"charge": TUSKS,
 	&"slap": ARMS,
 	&"both_fists": ARMS,
 	&"arm_jab": ARMS,
@@ -37,16 +41,13 @@ const EDGE_BY_MOVE: Dictionary[StringName, StringName] = {
 	&"shield_charge": NONE,
 	&"buckler_punch": NONE,
 	&"rim_punch": NONE,
-	&"dust_kick": NONE,
-	&"smoke_step": NONE,
+	&"dust_kick": FEET,
 	&"powder_throw": NONE,
 	&"keg_toss": NONE,
 	&"cleaver_hurl": NONE,
 	&"king_roar": NONE,
 	&"chain_haul": NONE,
 	&"cave_in": NONE,
-	&"flood": NONE,
-	&"riptide": NONE,
 	&"bow_whack": NONE,
 	&"arrow_stab": NONE,
 }
@@ -185,7 +186,9 @@ func _blades(skeleton: Skeleton3D) -> Array:
 		var start: Node = end.get_parent().find_child(WeaponHands.BLADE_BASE_MARKER, true, false)
 
 		if start != null:
-			marked.append([start, end])
+			var tine: Node = end.get_node_or_null(^"trident_tip")
+
+			marked.append([start, tine if tine != null else end])
 
 	if not marked.is_empty():
 		return marked

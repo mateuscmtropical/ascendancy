@@ -15,7 +15,7 @@ const CASES: Array = [
 	[Creature.Species.SLIME_BRUTE, &"clap", 2],
 	[Creature.Species.BANDIT, &"windup_cut", 1],
 	[Creature.Species.BANDIT, &"kick", 2],
-	[Creature.Species.THRESHER, &"reap", 0],
+	[Creature.Species.THRESHER, &"reap", 2],
 ]
 const BOSSES: Dictionary[StringName, StringName] = {
 	&"floor_boss": &"cleaver_combo",

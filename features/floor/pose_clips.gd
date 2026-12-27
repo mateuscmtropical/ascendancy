@@ -50,30 +50,8 @@ const GOBLIN: Dictionary = {
 	"head_free": 55.0,
 	"shield": [Vector3(0.2, 0.64, 0.39), Vector3(0.411, 0.0, 0.911), 0.33],
 }
-const WOLF: Dictionary = {
-	"legs":
-	[
-		["shoulder.L", "forearm.L", "forefoot.L", Vector3(0, 0, -1)],
-		["shoulder.R", "forearm.R", "forefoot.R", Vector3(0, 0, -1)],
-		["thigh.L", "shin.L", "hindfoot.L", Vector3(0, 0, 1)],
-		["thigh.R", "shin.R", "hindfoot.R", Vector3(0, 0, 1)],
-	],
-}
-## hands, de quem luta de mãos livres: [braço, antebraço, ponta da mão em repouso, cotovelo, nome na
-## pose]; stretches, os ossos que saem do lugar quando o braço estica.
-const SLIME: Dictionary = {
-	"legs":
-	[
-		["thigh.L", "shin.L", "foot.L", Vector3(0.3, 0, 1)],
-		["thigh.R", "shin.R", "foot.R", Vector3(-0.3, 0, 1)]
-	],
-	"hands":
-	[
-		["arm.L", "forearm.L", Vector3(0.47, 0.66, 0), Vector3(0.6, -0.5, -0.6), "hand.L"],
-		["arm.R", "forearm.R", Vector3(-0.47, 0.66, 0), Vector3(-0.6, -0.5, -0.6), "hand.R"]
-	],
-	"stretches": ["forearm.L", "forearm.R"],
-}
+const WOLF: Dictionary = PoseRigs.WOLF
+const SLIME: Dictionary = PoseRigs.SLIME
 
 var _skeleton: Skeleton3D
 var _rig: Dictionary
@@ -81,6 +59,7 @@ var _rest: Array[Transform3D] = []
 var _posed: Array[Transform3D] = []
 var _track_path: String
 var _bulk: float = 1.0
+var _limits: GoblinGrip
 ## O nome de cada osso na pose, de quem tem outro (HeroPose).
 var _words: Dictionary = {}
 
@@ -127,6 +106,7 @@ func make(clip: Dictionary) -> Animation:
 	if keys[0][2].has("swell"):
 		swell_track = _track(made, Animation.TYPE_SCALE_3D, root)
 
+	_limits = clip.get("limits")
 	made.length = clip["seconds"]
 	made.loop_mode = Animation.LOOP_LINEAR if clip.get("loop", false) else Animation.LOOP_NONE
 
@@ -380,6 +360,14 @@ func _wield(pose: Dictionary) -> void:
 	var follow: Transform3D = _posed[chest] * _rest[chest].affine_inverse()
 	var grip: Vector3 = follow * (pose["hand"] as Vector3)
 	var way: Vector3 = follow.basis * (pose.get("blade", _rig["blade"]) as Vector3).normalized()
+
+	if _limits != null:
+		# Os adereços crescem a partir do peito, não do chão.
+		var floor_y := _posed[chest].origin.y * (1.0 - 1.0 / _bulk)
+
+		grip.y = maxf(grip.y, floor_y + _limits.wrist_height)
+		way = _limits.direction(way, grip.y - floor_y)
+
 	var plane: Vector3 = follow.basis * (pose.get("plane", ACROSS) as Vector3)
 	var edge: Vector3 = follow.basis * pose["top"] if pose.has("top") else plane.cross(way)
 	var held: Basis = _frame(way, edge) * _frame(_rig["blade"], _rig["edge"]).inverse()

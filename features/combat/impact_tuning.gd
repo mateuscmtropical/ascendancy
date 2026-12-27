@@ -22,6 +22,28 @@ extends Resource
 @export_range(0.0, 2.0, 0.05) var soft_squash: float = 1.2
 @export_range(0.1, 1.5, 0.05, "suffix:s") var soft_settle_seconds: float = 0.6
 
+@export_group("Boss flinch")
+## How far a boss's trunk bends from a light blow and from the hardest one (BossRecoil), over the
+## clip it is playing.
+@export_range(0.0, 30.0, 0.5, "suffix:deg") var boss_lean_light: float = 9.0
+@export_range(0.0, 45.0, 0.5, "suffix:deg") var boss_lean_heavy: float = 22.0
+## The share of it when struck from behind, and in the middle of a blow of its own.
+@export_range(0.0, 1.0, 0.05) var boss_lean_forward_share: float = 0.4
+@export_range(0.0, 1.0, 0.05) var boss_lean_striking_share: float = 0.6
+## How much it also turns with a blow from the side.
+@export_range(0.0, 1.5, 0.05) var boss_twist_share: float = 0.7
+@export_range(0.1, 1.0, 0.01, "suffix:s") var boss_settle_seconds: float = 0.42
+## Times it goes to and fro before it settles.
+@export_range(0.0, 3.0, 0.25) var boss_swings: float = 1.0
+
+@export_group("Blocked blow")
+## The pale steel a creature that holds the blow on its shield shines with, for this long (s), how
+## bright and how much of the body it covers.
+@export_range(0.0, 0.15, 0.005, "suffix:s") var block_flash_seconds: float = 0.06
+@export_color_no_alpha var block_flash_color: Color = Color(0.72, 0.86, 1.0)
+@export_range(0.5, 4.0, 0.05) var block_flash_glow: float = 1.3
+@export_range(0.0, 1.0, 0.01) var block_flash_veil: float = 0.24
+
 @export_group("Camera")
 ## How far (m) the view is thrown along the blow.
 @export_range(0.0, 0.3, 0.005, "suffix:m") var throw_light: float = 0.03

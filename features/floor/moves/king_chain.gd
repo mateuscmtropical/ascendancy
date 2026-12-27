@@ -42,9 +42,9 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 			],
 			[
 				0.8,
-				"in",
+				"line",
 				{
-					"spin": 130.0,
+					"spin": 102.0,
 					"chest": Vector3(8, 14, 4),
 					"@head": Vector3(4, -10, 0),
 					"hips_at": Vector3(0, -0.09, 0.04),
@@ -55,7 +55,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"foot.R": Vector3(-0.09, 0, -0.1)
 				}
 			],
-			[0.98, "line", {"spin": 300.0}],
+			[0.96, "line", {"spin": 300.0}],
 			[
 				1.16,
 				"out",
@@ -77,7 +77,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"@head": Vector3(20, -8, 8),
 					"hips_at": Vector3(0.05, -0.13, 0),
 					"hand": Vector3(-0.38, 0.5, 0.28),
-					"blade": Vector3(-0.3, -0.75, 0.55),
+					"blade": Vector3(-0.65, 0.25, 0.6),
 					"plane": OVER
 				}
 			],
@@ -99,7 +99,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"chest": Vector3(-14, -10, 0),
 					"@head": Vector3(-10, 0, 0),
 					"hand": Vector3(-0.4, 1, 0.12),
-					"blade": Vector3(0, -0.95, 0.2),
+					"blade": Vector3(-0.58, -0.74, 0.34),
 					"left": Vector3(0.34, 0.8, 0.3)
 				}
 			],
@@ -112,7 +112,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"@head": Vector3(6, 0, 0),
 					"hips_at": Vector3(0, -0.14, 0.04),
 					"hand": Vector3(-0.42, 0.62, 0.26),
-					"blade": Vector3(0, -0.98, 0.12),
+					"blade": Vector3(-0.67, -0.62, 0.42),
 					"foot.R": Vector3(-0.09, 0, -0.18)
 				}
 			],

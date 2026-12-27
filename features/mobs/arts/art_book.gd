@@ -38,6 +38,7 @@ const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 	&"ual2": preload("res://art/animations/ual2.glb"),
 	&"melee": preload("res://art/animations/melee.glb"),
 	&"combat": preload("res://art/animations/combat.glb"),
+	&"links": preload("res://art/animations/sword_links.glb"),
 }
 const BOOK_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 	Creature.Species.WOLF: BeastArts.WOLF,
