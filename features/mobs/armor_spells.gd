@@ -6,6 +6,8 @@ extends Node3D
 
 const SPEED: float = 13.0
 const HIT_RADIUS: float = 0.9
+## O rastro do orbe: a cor dele, fraca.
+const STREAK: Color = Color(0.3, 0.62, 1.0, 0.45)
 const ORB_RADIUS: float = 0.17
 const HAND_HEIGHT: float = 1.35
 const CHEST_HEIGHT: float = 1.0
@@ -30,22 +32,32 @@ var target: Vector3
 
 
 ## at: para onde; vazio, o peito do herói.
+## from: de onde sai; vazio, da altura da mão.
 static func loose(
-	from_caster: Creature, blow_energy: float, at: Vector3 = Vector3.INF
+	from_caster: Creature,
+	blow_energy: float,
+	at: Vector3 = Vector3.INF,
+	from: Vector3 = Vector3.INF
 ) -> ArmorSpells:
-	var orb: ArmorSpells = ArmorSpells.new()
+	var thrown: ArmorSpells = ArmorSpells.new()
 
-	orb.caster = from_caster
-	orb.energy = blow_energy
-	orb.target = (
+	thrown.caster = from_caster
+	thrown.energy = blow_energy
+	thrown.target = (
 		at if at.is_finite() else from_caster.prey.global_position + Vector3.UP * CHEST_HEIGHT
 	)
-	orb.position = (
-		from_caster.global_position + Vector3.UP * HAND_HEIGHT + from_caster.global_basis.z * 0.7
+	thrown.position = (
+		from
+		if from.is_finite()
+		else (
+			from_caster.global_position
+			+ Vector3.UP * HAND_HEIGHT
+			+ from_caster.global_basis.z * 0.7
+		)
 	)
-	from_caster.get_parent().add_child(orb)
+	from_caster.get_parent().add_child(thrown)
 
-	return orb
+	return thrown
 
 
 ## O brilho da cura em volta de quem conjura ou recebe, por seconds.
@@ -111,6 +123,14 @@ static func _raise_motes(creature: Creature, seconds: float) -> void:
 func _ready() -> void:
 	var shown: MeshInstance3D = MeshInstance3D.new()
 
+	shown.mesh = orb()
+	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shown)
+	add_child(ShotStreak.new(STREAK, ORB_RADIUS * 0.45))
+
+
+## A malha do orbe, uma para todos.
+static func orb() -> SphereMesh:
 	if _orb == null:
 		var look: StandardMaterial3D = StandardMaterial3D.new()
 
@@ -123,9 +143,7 @@ func _ready() -> void:
 		_orb.rings = 6
 		_orb.material = look
 
-	shown.mesh = _orb
-	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(shown)
+	return _orb
 
 
 func _physics_process(delta: float) -> void:

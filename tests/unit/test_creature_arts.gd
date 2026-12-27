@@ -86,7 +86,7 @@ func test_the_clips_of_every_move_are_there() -> void:
 
 ## Mexeu numa pose e não assou de novo (tools_src/bake_creature_arts.gd): este falha.
 func test_the_baked_clips_are_the_poses_of_today() -> void:
-	for kind: String in BAKERY.SOURCES:
+	for kind: String in BAKERY.kinds():
 		var baked: AnimationLibrary = load(ArtBody.BAKED % kind)
 		var fresh: AnimationLibrary = BAKERY.bake(kind)
 

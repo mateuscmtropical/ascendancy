@@ -24,6 +24,8 @@ static var _bare: Mesh
 var _creature: Creature
 var _fist: Node3D
 var _arrow: MeshInstance3D
+## As outras duas do leque.
+var _spares: Array[MeshInstance3D] = []
 var _strings: Array[MeshInstance3D] = []
 var _aim: float = 0.0
 
@@ -65,6 +67,9 @@ func _init() -> void:
 	add_child(_arrow)
 
 	for side in 2:
+		_spares.append(_piece(ArcheryKit.arrow()))
+		_spares[side].visible = false
+		add_child(_spares[side])
 		_strings.append(_piece(ArcheryKit.string()))
 		add_child(_strings[side])
 
@@ -86,6 +91,9 @@ func _process(delta: float) -> void:
 	_string_at(to_local(_fist.global_position) if is_drawn else _resting())
 	_arrow.visible = is_drawn or is_stabbing
 
+	for spare in _spares:
+		spare.visible = is_drawn and artist._move["shoots"] > 1
+
 	if is_drawn:
 		_nock()
 	elif is_stabbing:
@@ -95,6 +103,11 @@ func _process(delta: float) -> void:
 		)
 
 
+## A ponta da flecha na corda, de onde o tiro sai (ShotCharge).
+func tip() -> Vector3:
+	return _arrow.to_global(Vector3.BACK * ArcheryKit.ARROW_LENGTH * 0.5)
+
+
 ## A corda está na mão: do instante em que ela a pega até o tiro sair.
 func is_drawn() -> bool:
 	var artist: CreatureArtist = _creature._artist
@@ -102,7 +115,7 @@ func is_drawn() -> bool:
 	return (
 		artist.is_striking()
 		and artist._move.has("shoots")
-		and artist._clock >= artist._move["strikes"][0].x - DRAW_SECONDS
+		and artist._clock >= artist._move["strikes"][0].x - artist._move.get("draws", DRAW_SECONDS)
 	)
 
 
@@ -111,12 +124,14 @@ func _line_up() -> void:
 	var ahead: Vector3 = global_position - _fist.global_position
 	var from: Quaternion = global_basis.get_rotation_quaternion()
 	var size: Vector3 = global_basis.get_scale()
+	var up: Vector3 = Vector3.UP
 
 	if ahead.length() < 0.05 or absf(ahead.normalized().y) > 0.95:
 		return
 
+	up = up.rotated(ahead.normalized(), _creature._artist._move.get("cant", 0.0))
 	global_basis = (
-		Basis(from.slerp(Basis.looking_at(ahead, Vector3.UP, true).get_rotation_quaternion(), _aim))
+		Basis(from.slerp(Basis.looking_at(ahead, up, true).get_rotation_quaternion(), _aim))
 		. scaled_local(size)
 	)
 
@@ -126,6 +141,12 @@ func _nock() -> void:
 
 	_arrow.basis = Basis.looking_at(-hand, Vector3.UP, true)
 	_arrow.position = hand + _arrow.basis.z * ArcheryKit.ARROW_LENGTH * 0.5
+
+	for side in 2:
+		var spare: MeshInstance3D = _spares[side]
+
+		spare.basis = _arrow.basis.rotated(Vector3.RIGHT, (side * 2.0 - 1.0) * ArtStrike.FAN)
+		spare.position = hand + spare.basis.z * ArcheryKit.ARROW_LENGTH * 0.5
 
 
 ## A corda solta, no meio das duas pontas.

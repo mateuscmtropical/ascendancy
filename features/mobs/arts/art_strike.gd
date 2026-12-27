@@ -19,7 +19,7 @@ static func land(
 	var reach: float = strike.z * creature.size
 
 	if move.has("shoots"):
-		_shoot(creature, move["shoots"], strike.y * power)
+		_shoot(creature, move, strike.y * power)
 
 		return
 
@@ -64,6 +64,8 @@ static func _spit(creature: Creature, energy: float, move: Dictionary) -> void:
 		+ creature.global_basis.z * GLOB_FROM.x * creature.size
 	)
 
+	from = ShotCharge.muzzle_of(creature, move, from)
+
 	if creature.ground.is_valid():
 		target.y = creature.ground.call(target.x, target.z)
 
@@ -85,7 +87,8 @@ static func _missile_of(creature: Creature) -> Mesh:
 
 
 ## Uma flecha, um leque delas ou o orbe da maga; share é a parte da força do tiro da espécie.
-static func _shoot(creature: Creature, count: int, share: float) -> void:
+static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
+	var count: int = move["shoots"]
 	var energy: float = CreatureArcher.ARROW_ENERGY * share
 	var chest: Vector3 = creature.prey.global_position + Vector3.UP * CreatureArcher.ARROW_HEIGHT
 	var from: Vector3 = (
@@ -94,12 +97,14 @@ static func _shoot(creature: Creature, count: int, share: float) -> void:
 		+ creature.global_basis.z * 0.5
 	)
 
+	from = ShotCharge.muzzle_of(creature, move, from)
+
 	for index in count:
 		var angle: float = (index - (count - 1) * 0.5) * FAN
 		var target: Vector3 = from + (chest - from).rotated(Vector3.UP, angle)
 
 		if creature.tactics != null and creature.tactics.role == ArmorTactics.MAGE:
-			ArmorSpells.loose(creature, energy, target)
+			ArmorSpells.loose(creature, energy, target, from)
 		else:
 			CreatureArrow.loose(creature, from, target, energy, _missile_of(creature))
 

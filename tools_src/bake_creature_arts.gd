@@ -11,7 +11,7 @@ const BAKERY: GDScript = preload("res://tools_src/creature_art_bakery.gd")
 
 
 func _initialize() -> void:
-	for kind: String in BAKERY.SOURCES:
+	for kind: String in BAKERY.kinds():
 		var error: Error = ResourceSaver.save(
 			BAKERY.bake(kind), FOLDER % kind, ResourceSaver.FLAG_COMPRESS
 		)

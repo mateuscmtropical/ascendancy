@@ -42,6 +42,36 @@ const SCALE_RANGE: Vector2 = Vector2(0.5, 1.6)
 ## carroça só tem o passo lento do pasto, e a carroça anda a mais do dobro dele.
 const TROT_MAX_BY_MODEL: Dictionary[String, float] = {"cow": 5.0, "pig": 5.0, "horse_harness": 2.5}
 
+## Virado até TURNED.x (rad) do caminho ele anda a toda; de TURNED.y em diante, só a TURNING_SHARE
+## da velocidade: primeiro o corpo vira, depois corre. Andando já de costas, ele deslizava.
+const TURNED: Vector2 = Vector2(0.45, 1.4)
+const TURNING_SHARE: float = 0.12
+## Parado e empurrado pelos outros a mais que isto (m/s), ele sai andando; por menos, um esbarrão
+## não troca o clipe. A velocidade do empurrão entra aos poucos (por segundo).
+const SHOVED_SPEED: float = 0.4
+const SHOVE_FOLLOW: float = 12.0
+
+
+## A parte da velocidade que o corpo virado para front pode dar para o lado de way.
+static func turned_share(front: Vector3, way: Vector3) -> float:
+	if way.is_zero_approx():
+		return 1.0
+
+	return lerpf(1.0, TURNING_SHARE, smoothstep(TURNED.x, TURNED.y, front.angle_to(way)))
+
+
+## A velocidade que as pernas mostram: a do chão de verdade desde stood, com o que os outros o
+## empurraram.
+static func pace_of(creature: Creature, stood: Vector3, delta: float) -> float:
+	var speed: float = creature._flat(creature.global_position - stood).length() / delta
+
+	creature._shoved = lerpf(creature._shoved, speed, 1.0 - exp(-SHOVE_FOLLOW * delta))
+
+	if creature._ground_speed > 0.0:
+		return speed
+
+	return creature._shoved if creature._shoved > SHOVED_SPEED else 0.0
+
 
 ## Ritmo do clipe para o corpo a ground_speed (m/s) com o modelo model_name em model_scale do
 ## tamanho original; 1 para clipe sem velocidade conhecida (Idle, slime pequeno, cápsula).

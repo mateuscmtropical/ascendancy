@@ -140,7 +140,13 @@ func test_the_fence_stops_the_legs_too() -> void:
 	cow._move_along(Vector3(1.0, 0.0, 1.0), 5.0, STEP)
 	assert_eq(cow._ground_speed, 0.0)
 
+	# It turns round first, on the spot, and then runs at its full speed.
 	cow._move_along(Vector3(-1.0, 0.0, -1.0), 5.0, STEP)
+	assert_lt(cow._ground_speed, 1.0)
+
+	for _frame in 20:
+		cow._move_along(Vector3(-1.0, 0.0, -1.0), 5.0, STEP)
+
 	assert_almost_eq(cow._ground_speed, 5.0, 0.01)
 
 

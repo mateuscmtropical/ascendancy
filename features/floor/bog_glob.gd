@@ -41,17 +41,22 @@ static func fling(
 ) -> void:
 	var glob: BogGlob = BogGlob.new()
 
-	if not _lumps.has(color):
-		_lumps[color] = _lump_of(color)
-
 	glob.radius = LUMP_RADIUS
 	glob.energy = blow.y
 	glob.height = LUMP_HEIGHT
-	glob._fly(thrower.get_parent(), _lumps[color], from, to, blow.x, thrower)
+	glob._fly(thrower.get_parent(), lump(color), from, to, blow.x, thrower)
+
+
+## O naco desta cor, um para todos.
+static func lump(color: Color) -> SphereMesh:
+	if not _lumps.has(color):
+		_lumps[color] = _lump_of(color)
+
+	return _lumps[color]
 
 
 static func _lump_of(color: Color) -> SphereMesh:
-	var lump: SphereMesh = SphereMesh.new()
+	var made: SphereMesh = SphereMesh.new()
 	var slime: StandardMaterial3D = StandardMaterial3D.new()
 
 	slime.albedo_color = color
@@ -59,13 +64,13 @@ static func _lump_of(color: Color) -> SphereMesh:
 	slime.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	slime.rim_enabled = true
 	slime.rim_tint = 0.6
-	lump.radius = LUMP_SIZE
-	lump.height = LUMP_SIZE * 1.7
-	lump.radial_segments = 14
-	lump.rings = 8
-	lump.material = slime
+	made.radius = LUMP_SIZE
+	made.height = LUMP_SIZE * 1.7
+	made.radial_segments = 14
+	made.rings = 8
+	made.material = slime
 
-	return lump
+	return made
 
 
 func _physics_process(delta: float) -> void:

@@ -170,16 +170,22 @@ const ASSASSIN: Dictionary = {
 		},
 	},
 }
+## De onde sai o tiro, no osso da mão: a ponta da besta, a cabeça do cajado e a palma esquerda.
+const BOLT_LEAVES: Array = ["hand_r", Vector3(-0.02, 0.68, 0.14)]
+const ORB_LEAVES: Array = ["hand_r", Vector3(-0.02, -1.08, 0.0)]
+const PALM_LEAVES: Array = ["hand_l", Vector3(0.0, 0.16, 0.0)]
 const CROSSBOW: Dictionary = {
 	"name": "armor_archer",
 	"power": 0.7,
 	"rest": 2.0,
 	"chain": 3,
+	"baked": "crossbow",
 	"moves":
 	{
 		&"bolt":
 		{
-			"clips": [["ual1/Pistol_Shoot", 0.08]],
+			"clip": &"bolt_shot",
+			"leaves": BOLT_LEAVES,
 			"strikes": [Vector4(0.4, 1.0, 0.0, 0.0)],
 			"recover": 0.6,
 			"range": Vector2(5.0, 25.0),
@@ -189,7 +195,8 @@ const CROSSBOW: Dictionary = {
 		},
 		&"quick_bolt":
 		{
-			"clips": [["ual1/Pistol_Shoot", 0.08]],
+			"clip": &"hip_shot",
+			"leaves": BOLT_LEAVES,
 			"strikes": [Vector4(0.28, 0.7, 0.0, 0.0)],
 			"recover": 0.5,
 			"range": Vector2(4.0, 25.0),
@@ -199,7 +206,8 @@ const CROSSBOW: Dictionary = {
 		},
 		&"three_bolts":
 		{
-			"clips": [["ual1/Pistol_Shoot", 0.08]],
+			"clip": &"fan_shot",
+			"leaves": BOLT_LEAVES,
 			"strikes": [Vector4(0.65, 0.6, 0.0, 0.0)],
 			"recover": 0.9,
 			"range": Vector2(4.0, 16.0),
@@ -208,7 +216,8 @@ const CROSSBOW: Dictionary = {
 		},
 		&"step_bolt":
 		{
-			"clips": [["melee/Dodge_Backward", 0.3]],
+			"clip": &"leap_shot",
+			"leaves": BOLT_LEAVES,
 			"strikes": [Vector4(0.45, 0.8, 0.0, 0.0)],
 			"steps": [Vector3(0.05, 0.32, -3.4)],
 			"recover": 0.5,
@@ -234,31 +243,47 @@ const MAGE: Dictionary = {
 	"power": 0.7,
 	"rest": 2.2,
 	"chain": 3,
+	"baked": "staff",
 	"moves":
 	{
 		&"orb":
 		{
-			"clips": [["ual1/Spell_Simple_Shoot", 0.12]],
+			"clip": &"orb_throw",
+			"leaves": ORB_LEAVES,
 			"strikes": [Vector4(0.5, 1.0, 0.0, 0.0)],
 			"recover": 0.7,
 			"range": Vector2(3.0, 20.0),
 			"weight": 1.2,
 			"shoots": 1,
-			"then": [&"second_orb", &"orb_fan"],
+			"then": [&"second_orb", &"palm_orb", &"orb_fan"],
 		},
 		&"second_orb":
 		{
-			"clips": [["ual1/Spell_Simple_Shoot", 0.12]],
+			"clip": &"orb_backhand",
+			"leaves": ORB_LEAVES,
 			"strikes": [Vector4(0.34, 0.7, 0.0, 0.0)],
 			"recover": 0.6,
 			"range": Vector2(3.0, 20.0),
-			"weight": 0.4,
+			"weight": 0.2,
+			"shoots": 1,
+			"then": [&"palm_orb"],
+		},
+		# A mesma, com a outra mão: as duas se alternam.
+		&"palm_orb":
+		{
+			"clip": &"orb_palm",
+			"leaves": PALM_LEAVES,
+			"strikes": [Vector4(0.34, 0.7, 0.0, 0.0)],
+			"recover": 0.6,
+			"range": Vector2(3.0, 20.0),
+			"weight": 0.2,
 			"shoots": 1,
 			"then": [&"second_orb"],
 		},
 		&"orb_fan":
 		{
-			"clips": [["ual1/Spell_Simple_Shoot", 0.12]],
+			"clip": &"orb_fan",
+			"leaves": ORB_LEAVES,
 			"strikes": [Vector4(0.85, 0.65, 0.0, 0.0)],
 			"recover": 1.0,
 			"range": Vector2(3.0, 16.0),
@@ -286,7 +311,7 @@ const MAGE: Dictionary = {
 			"range": Vector2(0.0, 5.0),
 			"weight": 0.5,
 			"carry": 0.0,
-			"then": [&"second_orb", &"orb_fan"],
+			"then": [&"second_orb", &"palm_orb", &"orb_fan"],
 		},
 	},
 }

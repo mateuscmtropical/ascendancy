@@ -33,6 +33,12 @@ const SHATTER_REACH: float = 2.8
 ## De que lado a espada vem em cada um dos três cortes, e a mão dela.
 const CUT_FROM: Array[Vector3] = [Vector3(1.0, 0.35, -0.5), Vector3(-1.0, 0.2, -0.5)]
 const HAND: Vector3 = Vector3(0.25, -0.12, 0.3)
+## Na saraivada: quanto o corpo ainda vai com o caco que saiu, o tranco dela, e de onde o próximo
+## parte, armado e solto (à frente do focinho).
+const SHOT_SECONDS: float = 0.1
+const KICK: float = 0.34
+const LOADED: Vector3 = Vector3(0.0, 0.55, -0.35)
+const AIMED: Vector3 = Vector3(0.0, 0.3, 0.55)
 
 static var _meshes: Dictionary[StringName, Mesh] = {}
 
@@ -45,6 +51,8 @@ var _seconds: float = 0.0
 var _high: float = HOVER
 var _lean: float = 0.0
 var _turn: float = 0.0
+## O tranco de cada caco que sai: o corpo vai para trás (metros).
+var _kick: float = 0.0
 var _last_spot: Vector3
 var _last_move: StringName = &""
 var _dead: float = 0.0
@@ -82,6 +90,11 @@ func _ready() -> void:
 ## O que ela atira (ArtStrike).
 func missile() -> Mesh:
 	return _meshes[&"shard_long"]
+
+
+## De onde sai o caco: o que acabou de voar.
+func muzzle() -> Vector3:
+	return _shards[clampi(_artist()._done - 1, 0, LONGS - 1)].global_position
 
 
 ## Os cacos estão longe: ela está nua.
@@ -138,6 +151,8 @@ func _float(delta: float, speed: float, alarm: float) -> void:
 	var high: float = HOVER + 0.07 * sin(_seconds * 1.9)
 	var lean: float = 0.3 * clampf(speed / 4.0, 0.0, 1.0)
 	var shake: float = 0.0
+	var kick: float = 0.0
+	var haste: float = 1.0
 
 	match _move_name():
 		&"lance":
@@ -146,13 +161,20 @@ func _float(delta: float, speed: float, alarm: float) -> void:
 		&"cleave":
 			lean = 0.25 if _since() < CUT_SECONDS else -0.15
 		&"thorns":
-			high = HOVER - 0.35 if _since() < 0.5 else HOVER + 0.25
-			lean = 0.45 if _since() < 0.5 else -0.3
+			# Empina com as garras no alto e desce com o corpo todo.
+			haste = 1.9
+			high = HOVER - 0.45 if _since() < 0.5 else HOVER + 0.5
+			lean = 0.6 if _since() < 0.5 else -0.65
+			kick = -0.3 if _since() < 0.5 else 0.25
 		&"shatter":
 			shake = 0.02 * alarm
 			lean = -0.6 if is_bare() else 0.2
 		&"volley":
-			lean = -0.25
+			# Um bote de cabeça por caco, e o tranco dele.
+			haste = 2.0
+			high = HOVER + 0.2
+			lean = 0.5 if _fires(SHOT_SECONDS) else -0.45 * alarm
+			kick = KICK if _fires(SHOT_SECONDS) else -0.15 * alarm
 		&"drift":
 			lean = -0.4
 
@@ -163,9 +185,10 @@ func _float(delta: float, speed: float, alarm: float) -> void:
 		high = lerpf(high, FALLEN, _dead * _dead)
 		lean = 0.2
 
-	_high = lerpf(_high, high, minf(delta * 9.0, 1.0))
-	_lean = lerpf(_lean, lean, minf(delta * 11.0, 1.0))
-	_body.position.y = _high
+	_high = lerpf(_high, high, minf(delta * 9.0 * haste, 1.0))
+	_lean = lerpf(_lean, lean, minf(delta * 11.0 * haste, 1.0))
+	_kick = lerpf(_kick, kick, minf(delta * 11.0 * haste, 1.0))
+	_body.position = Vector3(0.0, _high, -_kick)
 	_skull.position = SKULL_SPOT + Vector3(sin(_seconds * 71.0), cos(_seconds * 83.0), 0.0) * shake
 	_skull.basis = (
 		Basis
@@ -214,8 +237,12 @@ func _place(index: int) -> Transform3D:
 			place = _in_lance(index)
 		&"volley" when index < LONGS:
 			place = _in_fan(index)
-		&"thorns" when index < LONGS + MIDS and (_since() < 0.7 or _left() < 0.12):
+		&"volley" when index < LONGS + MIDS:
+			place = _in_wing(index)
+		&"thorns" when index < LONGS + MIDS and _since() < 0.7:
 			place = _in_ground(index)
+		&"thorns" when index < LONGS + MIDS and _left() < INF:
+			place = _in_claw(index)
 		&"shatter":
 			place = (
 				_strewn(index, SHATTER_REACH * (0.6 + 0.4 * fmod(index * 0.37, 1.0)), -0.7)
@@ -320,11 +347,48 @@ func _in_lance(index: int) -> Transform3D:
 	return _at(Vector3(sin(angle) * wide, cos(angle) * wide - 0.15, ahead + 0.15), Vector3.BACK)
 
 
-## O leque acima da cabeça, com as pontas no herói.
+## O leque aberto atrás da cabeça; o caco da vez desce para o meio, recua e sai com a cabeçada.
 func _in_fan(index: int) -> Transform3D:
-	var angle: float = lerpf(-1.0, 1.0, index / (LONGS - 1.0))
+	var angle: float = lerpf(-1.25, 1.25, index / (LONGS - 1.0))
+	var out: Vector3 = Vector3(sin(angle), cos(angle) * 0.85 + 0.15, 0.0)
+	var loaded: float = _alarm(0.2) if _since() < INF else _alarm(0.45)
 
-	return _at(Vector3(sin(angle) * 0.95, 0.35 + cos(angle) * 0.45, -0.1), Vector3(0.0, -0.12, 1.0))
+	if index == _artist()._done and _left() < INF:
+		return _at(
+			LOADED.lerp(AIMED, smoothstep(0.75, 1.0, loaded)),
+			out.slerp(Vector3(0.0, -0.1, 1.0).normalized(), minf(loaded * 2.0, 1.0))
+		)
+
+	return _at(out * 0.95 + Vector3(0.0, 0.1, -0.25), out * 0.6 + Vector3.BACK * 0.5)
+
+
+## Os braços abertos para trás como asas, e à frente em cada tiro.
+func _in_wing(index: int) -> Transform3D:
+	var side: float = 1.0 if index % 2 == 0 else -1.0
+	var down: float = floorf((index - LONGS) * 0.5) / 3.0
+
+	if _fires(SHOT_SECONDS):
+		return _at(
+			Vector3(side * (0.5 - 0.12 * down), -0.05 - 0.2 * down, 0.2 + 0.7 * down),
+			Vector3(side * -0.15, -0.2, 1.0)
+		)
+
+	return _at(
+		Vector3(side * (0.5 + 0.5 * down), 0.1 + 0.3 * sin(down * PI), -0.1 - 0.5 * down),
+		Vector3(side * 0.7, 0.1 - 0.5 * down, -0.7)
+	)
+
+
+## Duas garras no alto, antes de cravar.
+func _in_claw(index: int) -> Transform3D:
+	var side: float = 1.0 if index % 2 == 0 else -1.0
+	var along: float = floorf(index * 0.5) / ((LONGS + MIDS) * 0.5 - 1.0)
+	var shake: float = 0.02 * sin(_seconds * 50.0 + index) * _alarm(0.3)
+
+	return _at(
+		Vector3(side * (0.45 + 0.35 * sin(along * PI)) + shake, 0.15 + along * 0.95, along * 0.45),
+		Vector3(side * 0.5 * cos(along * PI), 1.0 - along * 0.7, 0.25 + along * 0.8)
+	)
 
 
 func _in_ground(index: int) -> Transform3D:

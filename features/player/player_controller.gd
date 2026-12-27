@@ -83,6 +83,7 @@ var _rider: MountRider
 var _hands: WeaponHands = WeaponHands.new()
 var _travel: BlowTravel = BlowTravel.new()
 var _soft_aim: SoftAim = SoftAim.new()
+var _finish: ComboFinish = ComboFinish.new()
 var _feet: HeroFeet = HeroFeet.new()
 var _floor_body: Node3D = null
 var _motion: HeroMotion = HeroMotion.new()
@@ -114,6 +115,8 @@ func _ready() -> void:
 	_fighter.move_finished.connect(_model.stop_upper_body)
 	_footsteps.follows_stride = true
 	add_child(StepDust.new())
+	add_child(_finish)
+	_finish.setup(_model, _fighter, _hands)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -320,6 +323,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		_tuning.turn_rate if foe_way.is_zero_approx() else SoftAim.TUNING.aim_turn_speed
 	)
 	_apply_stance(stance)
+	_finish.advance(input_vector.is_zero_approx())
 	if _fighter.is_plunging():
 		PlungeLegs.hold(self, _model, _fighter)
 	_feet.follow(stance, _fighter, _model, _sway, velocity, delta, _floor_body)
@@ -546,6 +550,9 @@ func _apply_stance(stance: Stance) -> void:
 	if stance == Stance.IDLE and ANIMATION_SPEED_BY_STANCE.has(previous_stance):
 		_hands.rest_on(ANIMATION_BY_STANCE[stance], _model.idle_blend, IDLE_SETTLE_SECONDS)
 
+		return
+
+	if stance in [Stance.IDLE, Stance.GUARD] and _finish.leads_to(ANIMATION_BY_STANCE[stance]):
 		return
 
 	_model.play_animation(

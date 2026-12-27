@@ -35,6 +35,7 @@ const KINDS: Array[String] = [
 ]
 ## De que altura do corpo o lodo sai, em parte dela, e o quanto os outros abrem em volta do herói.
 const MOUTH_SHARE: float = 0.75
+const MOUTH_AHEAD: float = 0.16
 const SPIT_SPREAD: float = 3.4
 const PULL_RING_SECONDS: float = 0.28
 const PULL_NEAREST: float = 2.0
@@ -228,7 +229,7 @@ func _spit(spits: Vector4) -> void:
 		return
 
 	var target: Vector3 = _spot_ahead()
-	var from: Vector3 = _boss.global_position + Vector3.UP * _boss.body_size().y * MOUTH_SHARE
+	var from: Vector3 = _mouth()
 
 	if _spat > 0:
 		var way: float = _random.randf() * TAU
@@ -240,6 +241,23 @@ func _spit(spits: Vector4) -> void:
 
 	if not is_nan(target.y):
 		BogGlob.spit(self, DungeonKit.of(MIRE_KIT).mesh_of(GLOB), from, target, spits.z, _boss)
+
+
+## A boca do corpo como ele está agora; sem esqueleto, a altura dela.
+func _mouth() -> Vector3:
+	var ahead: Vector3 = _boss.global_basis.z.normalized()
+	var plain: Vector3 = _boss.global_position + Vector3.UP * _boss.body_size().y * MOUTH_SHARE
+
+	for skeleton: Skeleton3D in _boss._body.find_children("*", "Skeleton3D", true, false):
+		var head: int = skeleton.find_bone("head")
+
+		if head >= 0:
+			return (
+				(skeleton.global_transform * skeleton.get_bone_global_pose(head)).origin
+				+ ahead * MOUTH_AHEAD * _boss.body_size().y
+			)
+
+	return plain
 
 
 ## A corrente sai da âncora do lugar; sem ela (a arena de teste), da beira da arena atrás dele.
