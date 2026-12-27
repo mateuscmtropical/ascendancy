@@ -1087,6 +1087,10 @@ def train(B):
             side_zone = SIN(a)
             low = (0.333 if s > 0 else 0.37) + (0.28 if s > 0 else 0.22) * (1 - u) ** 2 + 0.025 * COS(2.8 * PI * u)
             low -= 0.053 * SIN(PI * u) ** 2
+            # Short and deliberately narrower only on the staff side: the native healing
+            # recovery swings the ferrule beside the calf, unlike the opposite, full bell hem.
+            if s < 0:
+                low += 0.165 * (0.66 + 0.34 * u)
             y = 1.015 * (1 - t) + low * t
             # Waist–hip apron is cut in a quarter-circle; vertical light break along each real fold.
             rx = sample(
@@ -1103,6 +1107,9 @@ def train(B):
             rz = sample([(0, 0.119), (0.15, 0.161), (0.36, 0.170), (0.60, 0.189), (0.81, 0.218), (1, 0.234)], t)
             fold = (0.004 + 0.016 * t) * COS(3 * PI * u + 0.35 * t) * SIN(PI * u) ** 0.55
             rx += 0.019 * t * (1.0 - u)
+            if s < 0:
+                rx -= 0.113 * t ** 0.62
+                rz -= 0.022 * t
             p = elliptical_y(s * a, rx + fold, rz + 0.8 * fold, y, -0.026 - 0.030 * t)
             return p
 
