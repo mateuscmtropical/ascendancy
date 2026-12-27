@@ -80,11 +80,39 @@ class Body:
         col=np.asarray(col,float)
         if col.ndim==1:col=np.tile(col,(len(p),1))
         if col.shape[1]==3:col=np.column_stack((col,np.ones(len(p))))
+        if m in (S,R) and len(p)>2:
+            # Worn ridges and mild, broad patina are vertex colour only. No noise/sampler at runtime.
+            # Do not disturb the existing hand finish; a full circular bracelet stays a single material surface.
+            pat=.946+.033*np.sin(35*p[:,0]+11*p[:,1]+17*p[:,2])+.026*np.sin(17*p[:,0]-20*p[:,1]+8*p[:,2])
+            local=np.asarray(norm)[:,1]
+            tone=np.clip(pat+.040*np.maximum(local,0)-.028*np.maximum(-local,0),.84,1.04)
+            col[:,:3]*=tone[:,None]
         off=sum(len(a) for a in part['POSITION'])
         for key,val in [('POSITION',p),('NORMAL',norm),('TEXCOORD_0',uv),('COLOR_0',col),('JOINTS_0',j),('WEIGHTS_0',w),('indices',faces+off)]:part[key].append(np.asarray(val))
     def patch(self,m,rows,bone,col,*,outward=None,flip=False):
         """Regular grid, counterclockwise; optional outward hint fixes mirrored windings."""
-        p=np.array(rows); ny,nx=p.shape[:2]
+        p=np.array(rows)
+        # Drop only near-collinear construction rows/columns (not mesh decimation).
+        # 0.65 mm positional and 4 degree tangent tolerance, preserve nonrigid knee/shoulder sampling.
+        # The many slope-preserving belt and shell rows otherwise spend triangles on straight lines.
+        def simplify(g):
+            kept=list(range(g.shape[0]))
+            ix=1
+            while ix+1<len(kept):
+                i,j,k=kept[ix-1:ix+2];A=g[i];B=g[j];C=g[k]
+                ab=B-A;bc=C-B;ac=C-A
+                lengths=np.linalg.norm(ac,axis=1)
+                u=np.sum(ab*ac,axis=1)/np.maximum(lengths**2,1e-15)
+                dist=np.linalg.norm(ab-u[:,None]*ac,axis=1)
+                cos=np.sum(ab*bc,axis=1)/np.maximum(np.linalg.norm(ab,axis=1)*np.linalg.norm(bc,axis=1),1e-15)
+                if (np.min(cos)>.9975 and np.max(dist)<.00065 and np.min(u)>.03 and np.max(u)<.97
+                        and (not callable(bone) or np.max(lengths)<.074)):
+                    kept.pop(ix)
+                else:ix+=1
+            return g[kept]
+        p=simplify(p)
+        p=simplify(p.transpose(1,0,2)).transpose(1,0,2)
+        ny,nx=p.shape[:2]
         f=np.array([(a,b,c) for j in range(ny-1) for i in range(nx-1) for a,b,c in ((j*nx+i,(j+1)*nx+i,j*nx+i+1),(j*nx+i+1,(j+1)*nx+i,(j+1)*nx+i+1))])
         if outward is not None:
             a,b,c=p.reshape((-1,3))[f[2*((ny-2)//2*(nx-1)+(nx-2)//2)]];flip^=np.dot(np.cross(b-a,c-a),outward)<0
@@ -105,10 +133,20 @@ class Body:
             return reduce(q[:k+1],epsilon)[:-1]+reduce(q[k:],epsilon)
         if not isinstance(r,list) and len(ps)>4:ps=reduce(ps,.0015 if r>.0038 else .0023)
         sides=3 if not isinstance(r,list) and r<=.0042 else min(sides,4); rows=[]
-        for k,p in enumerate(ps):
-            t=unit(ps[min(k+1,len(ps)-1)]-ps[max(0,k-1)])
-            ref=(0,0,1) if abs(t[2])<.9 else (1,0,0)
-            a=unit(np.cross(t,ref));b=unit(np.cross(t,a));rr=r[k] if isinstance(r,list) else r
+        tangents=[unit(ps[min(k+1,len(ps)-1)]-ps[max(0,k-1)]) for k in range(len(ps))]
+        # Parallel transport avoids the old abrupt reference-axis switch on curved hems.
+        frames=[]; last=None
+        for k,t in enumerate(tangents):
+            if last is None:
+                ref=np.eye(3)[int(np.argmin(np.abs(t)))]
+                a=unit(np.cross(t,ref))
+            else:
+                old=tangents[k-1];axis=np.cross(old,t);c=float(np.dot(old,t))
+                a=last+np.cross(axis,last)+np.cross(axis,np.cross(axis,last))/max(1+c,1e-7)
+                a=unit(a-np.dot(a,t)*t)
+            frames.append(a);last=a
+        for k,(p,t,a) in enumerate(zip(ps,tangents,frames)):
+            b=unit(np.cross(t,a));rr=r[k] if isinstance(r,list) else r
             rows.append([p+rr*(a*COS(2*PI*i/sides)+b*SIN(2*PI*i/sides)) for i in range(sides+1)])
         self.patch(m,rows,bone,col,flip=True)
     def own_hands_eyes(self):
@@ -190,7 +228,7 @@ def body(B):
     for y,rx,rz in [(1.048,.132,.101)]:
         lathe(B,R,[(y,rx,rz,-.024),(y+.005,rx+.002,rz+.002,-.024),(y+.010,rx,rz,-.024)],'spine_01',GILT)
     # Gorget gives the empty vessel a throat, with no mannequin under the helm.
-    lathe(B,H,[(1.443,.099,.09,-.032),(1.467,.088,.082,-.032),(1.505,.075,.070,-.034),(1.534,.068,.066,-.031)],'neck_01',METAL,22)
+    lathe(B,H,[(1.443,.091,.073,-.029),(1.467,.084,.075,-.030),(1.505,.075,.070,-.034),(1.534,.068,.066,-.031)],'neck_01',METAL,22)
     lathe(B,R,[(1.473,.090,.084,-.032),(1.48,.091,.085,-.032),(1.488,.085,.08,-.032)],'neck_01',GILT,24)
     B.own_hands_eyes()
 
@@ -233,7 +271,7 @@ def corselet(B):
                 B.patch(R,rr,trunkbone,lambda p:tilt(GILT,.76+.16*(p[1]-1.08)/.32),outward=(0,0,1))
         else:
             # Strong segmented spine keys, distinguish rear from front without a new texture.
-            for y,z in ((1.303,-.190),(1.231,-.181),(1.162,-.159),(1.107,-.139)):
+            for y,z in ((1.168,-.159),(1.107,-.139)):
                 pp=xz(0,y,z)
                 pts=[pp+xz(0,.035,-.005),pp+xz(.033,.004,0),pp+xz(0,-.023,-.007),pp+xz(-.033,.004,0),pp+xz(0,.035,-.005)]
                 B.tube(S,pts,.005,trunkbone,PALE)
@@ -273,29 +311,47 @@ def hood(B):
         reeding=1+.028*COS(8*a)*SIN(PI*k/(len(levels)-1))
         p[0]*=reeding*.97; p[2]=(p[2]-.02)*.83+.012; p[1]=1.717+(p[1]-1.717)*.70+opening
         return p
-    rows=lathe(B,S,levels,H0,lambda p:tilt(METAL,.45+.18*clamp((p[1]-1.72)/.13)),32,extra=crown)
-    B.tube(R,rows[1],.0038,H0,GILT,6)
-    # One strong rolled central meridian, two quieter side flutes. Negative space remains at the neck.
-    for i in (len(rows[0])//4,len(rows[0])//2,3*len(rows[0])//4):
-        pts=[r[i] for r in rows[2:]]
-        B.tube(R if i==len(rows[0])//2 else S,pts,.003 if i==len(rows[0])//2 else .0035,H0,GILT if i==len(rows[0])//2 else METAL,5)
-    # Side channels are broad forged flutes, not floating trim. Their curving outline echoes a split bell.
-    for ss in (-1,1):
-        for ac in (.92,1.68,2.47):
-            rows=[]
-            for k in (1,2,3,4,5):
-                row=[]
-                for off,ext in ((-.145,0.),(-.070,.0035),(0,.0055),(.080,.0035),(.148,0.)):
-                    aa=ss*(ac+off*(1-.11*k))
-                    h,rx,rz,zc=levels[k]
-                    pp=crown(elliptical_y(aa,rx,rz,h,zc),aa,k)
-                    pp[0]+=ext*SIN(aa);pp[2]+=ext*COS(aa)
-                    row.append(pp)
-                rows.append(row)
-            B.patch(S,rows,H0,lambda p:tilt(METAL,.65+.27*clamp((p[1]-1.735)/.11)),outward=(SIN(ss*ac),.2,COS(ac)))
+    def cap(a,t):
+        k=max(0,min(len(levels)-2,int(t))); f=t-k
+        h,rx,rz,zc=lerp(levels[k],levels[k+1],f)
+        return crown(elliptical_y(a,rx,rz,h,zc),a,t)
+    # Sector pairs on the side and rear carry through-cut pear-shaped apertures. A rolled wall
+    # makes their dark interiors legible without black marks, extra textures or an emissive trick.
+    dr=PI/8
+    bands=(0,1,2,3,5,6,7)
+    for j in range(16):
+        a0=-PI+dr*j; a1=a0+dr; mid=(a0+a1)*.5
+        hue=tilt(METAL,.52+.12*COS(mid*6+.4))
+        for t0,t1 in zip(bands[:-1],bands[1:]):
+            window=t0==3 and j in (1,3,5,10,12,14)
+            if not window:
+                B.patch(S,[[cap(a,t) for a in (a0,mid,a1)] for t in (t0,t1)],H0,hue,outward=(SIN(mid),.22,COS(mid)))
+                continue
+            # Seven sided rim fan and matching seven-sided window, centre remains unfilled.
+            edge=[(0.,0.),(.5,0.),(1.,0.),(1.,.56),(1.,1.),(.5,1.),(0.,1.),(0.,.56)]
+            inn=[(.25,.20),(.5,.13),(.75,.20),(.76,.43),(.63,.66),(.5,.84),(.37,.66),(.24,.43)]
+            def physical(xy):
+                u,v=xy;return cap(a0+dr*u,t0+(t1-t0)*v)
+            rim=[physical(uv) for uv in inn]; outside=[physical(uv) for uv in edge]
+            # Finite thickness of a repousse bronze lip, with a darker oxidised inside wall.
+            inner=[]
+            for q in rim:
+                inward=unit([q[0],.05,q[2]])*.0038
+                inner.append(q-inward)
+            p0=rim+[rim[0]];p1=outside+[outside[0]];pr=inner+[inner[0]]
+            B.patch(S,[p0,p1],H0,hue,outward=(SIN(mid),.32,COS(mid)))
+            # Surface normal is into the open hole. Double wall not needed.
+            for i in range(len(rim)):
+                n=(i+1)%len(rim)
+                direction=(np.mean(rim,axis=0)-(rim[i]+rim[n])*.5)
+                B.patch(R,[[rim[i],rim[n]],[inner[i],inner[n]]],H0,tilt(GILT,.68),outward=direction)
+    around=[cap(a,1) for a in np.linspace(-PI,PI,33)]
+    B.tube(R,around,.0038,H0,GILT,5)
+    # Cast meridians flank the perforated chambers. One polished front ridge, two blue steel spines.
+    for a in (0.,-.5*PI,.5*PI):
+        B.tube(R if a==0 else S,[cap(a,t) for t in (2.,3.,4.,5.,6.,7.)],.0036,H0,GILT if a==0 else PALE,5)
     for s in (-1,1):
         # Two filled rivets protect the cheek hinge.
-        p=xz(s*.092,1.685,.066);gem(B,R,p,.007,.008,.004,H0,GILT)
         # The projecting jaw lip is a shield-shaped curled plate below the void, not a painted face.
         rr=[[xz(s*x,yy,zz) for x,yy,zz in pts] for pts in (
             ((.002,1.621,.093),(.032,1.625,.092),(.061,1.642,.087),(.077,1.661,.075)),
@@ -326,8 +382,8 @@ def mantle(B):
         # The open spin casts the back of the staff across the noncasting scapula at +.18,1.37,-.17.
         rear_tuck=max(0,-COS(a))*clamp((sidew-.38)/.45)*t*t
         z+=.052*rear_tuck
-        y+=.029*rear_tuck
-        x*=1-.055*rear_tuck
+        y+=.049*rear_tuck
+        x*=1-.16*rear_tuck
         y+=(.053 if s<0 else .041)*side_cut
         a_detail=.006*t*t*SIN(7*abs(a)+.4)
         return xz(x+a_detail*SIN(a),y,z+a_detail*COS(a))
@@ -358,12 +414,18 @@ def mantle(B):
         # Original open hinge clasp: asymmetrical two disks interlock at sternum, bronze pins.
     c=xz(0,1.398,.169)
     for s in (-1,1):
-        ctr=c+xz(s*.024,0,-.001)
-        path=[ctr+xz(.023*COS(t),.030*SIN(t),.002*COS(t)) for t in np.linspace(0,2*PI,17)]
-        B.tube(R,path,.0036,'spine_03',GILT,6)
-        # bevel of a small collar insert front only
-        gem(B,S,ctr,.018,.025,.007,'spine_03',PALE)
-    gem(B,R,c+xz(0,0,.007),.010,.014,.006,'spine_03',GILT)
+        ctr=c+xz(s*.023,0,-.002)
+        # Plates flare on the fabric, narrow toward the hinge. Back bevel is a true second contour.
+        outline=[(.004,-.017),(.027,-.024),(.047,-.009),(.048,.011),(.028,.026),(.005,.014)]
+        front=[c+xz(s*x,y,.002-.10*x) for x,y in outline]
+        back=[p+xz(-s*.002,0,-.0065) for p in front];face=front+[ctr+xz(0,0,.009)]
+        tris=[(i,(i+1)%6,6) if s>0 else (i,6,(i+1)%6) for i in range(6)]
+        B.emit(R,face,tris,['spine_03']*7,tilt(GILT,.83))
+        for i in range(6):
+            j=(i+1)%6;B.patch(S,[[front[i],front[j]],[back[i],back[j]]],'spine_03',tilt(METAL,.49),outward=(s*.55,.05,1))
+        # An enamel recess inset on the left plate and a burnished tracker on the right.
+        gem(B,S,ctr+xz(0,0,.010),.012,.014,.003,'spine_03',GLASS if s>0 else PALE)
+    B.tube(R,[c+xz(0,-.020,.003),c+xz(0,.020,.003)],.005,'spine_03',GILT,5)
     # Small short linkage sits on top of front opening. It should read as an engineered fastening, not a cross.
     for s in (-1,1):
         B.tube(R,[c+xz(s*.038,0,0),c+xz(s*.062,.012,-.008),c+xz(s*.077,.024,-.017)],.0042,'spine_03',GILT,6)
@@ -414,13 +476,16 @@ def skirts(B):
             mid=(sub[0]+sub[-1])/2
             B.patch(mat,rows,bon,lambda p:tilt(col,.90+.08*SIN(16*p[1]+9*p[0]-7*p[2])),outward=(s*SIN(mid*PI),0,COS(mid*PI)))
         # The quiet majority of the cloth is midnight blue; a facing is inlaid, not another layer of free-hanging cloth.
-        for l,h,tint in ((0,.035,BLUE),(.035,.079,LINEN),(.079,.119,TEAL),(.119,.151,LINEN),(.151,.725,TEAL),(.725,.81,BLUE),(.81,1,DEEP)):
-            band(l,h,C,tint)
-        for u,col,mat in ((0,GILT,R),(.035,LINEN,C),(.15,LINEN,C),(.725,BLUE,C),(1,GILT,R)):
+        # The outer half-bell already covers this portion. Leave an honest vent behind the staff leg;
+        # carrying a second hidden panel here clipped the wood late in a backhand.
+        stop=.39 if s<0 else .725
+        for l,h,tint in ((0,.035,BLUE),(.035,.079,LINEN),(.079,.119,TEAL),(.119,.151,LINEN),(.151,.725,TEAL)):
+            if l<stop:band(l,min(h,stop),C,tint)
+        for u,col,mat in ((0,GILT,R),(.035,LINEN,C),(.15,LINEN,C),(stop,BLUE,C)):
             B.tube(mat,[pt(u,t) for t in ts],.0026,bon,col)
-        B.tube(C,[pt(u,1.) for u in us],.0037,bon,LINEN)
-        # Separate underside flap visible when the knee lifts. Shared weights; its edges stay seated at the seam.
-        for inner in (0,1):
+        B.tube(C,[pt(u,1.) for u in us if u<=stop],.0037,bon,LINEN)
+        # Fold the opening back, preserving inside material when a forward knee lifts.
+        for inner in (0,):
             rows=[]
             for t in ts:
                 p0=pt(float(inner),t)
@@ -429,7 +494,7 @@ def skirts(B):
                              p0+xz(-s*w,.020*t,(-.032 if inner==0 else .032))])
             B.patch(C,rows,bon,DEEP,outward=(0,0,1 if inner==0 else -1))
         # Weighted, segmented brocade border follows the external hem, no subpixel field of runes.
-        for u in (.065,.111,.825):
+        for u in (.065,.111):
             p=pt(u,.846);p[2]+=.002*(1 if u<.5 else -1)
             gem(B,R,p,.004,.009,.003,bon(p),GILT)
 
@@ -474,8 +539,26 @@ def train(B):
             q=point(u,t);q[0]+=s*.002;q[2]+=.002
             B.tube(R,[q+xz(0,.013,0),q+xz(s*.005,0,.007),q+xz(0,-.013,0),q+xz(-s*.005,0,-.007),q+xz(0,.013,0)],.0022,bon,GILT,4)
         # Integral hip saddle keeps the weight-bearing top of the cloth from appearing glued to a belt.
-        rr=[[point(u,t)+xz(s*.003,.004,-.002) for u in (.03,.20,.42,.61,.82,.96)] for t in (.01,.055,.125)]
-        B.patch(C,rr,bon,BLUE,outward=(s*.84,.2,-.43))
+        # Rolled leather yoke, deep inner shadow; the end tapers away obliquely into the cloth.
+        # Integral welt and fastening only, never a rectangular plate sitting on the outerwear.
+        rr=[]
+        for v in (0,.52,1.):
+            row=[]
+            for u in (.045,.17,.36,.59,.86,.94):
+                width=.012+.078*SIN(PI*(u-.045)/.895)**.80
+                q=point(u,.036+width*v+.012*u);q+=xz(s*.004,.002,-.002)
+                row.append(q)
+            rr.append(row)
+        B.patch(H,rr,bon,tilt(PALE,.62),outward=(s*.84,.2,-.43))
+        B.tube(C,rr[0],.0032,bon,LINEN)
+        # Functional rivets sit on the physical yoke. The facet normals face outward from the hip.
+        for u in (.18,.77):
+            q=point(u,.060);a=(.75 if s>0 else 1.13)+(PI-.018-(.75 if s>0 else 1.13))*u
+            out=xz(s*SIN(a),0,COS(a));tang=xz(s*COS(a),0,-SIN(a));q+=out*.006
+            P=[q+tang*.004,q+xz(0,.005,0),q-tang*.004,q-xz(0,.005,0),q+out*.0035]
+            fs=[(0,1,4),(1,2,4),(2,3,4),(3,0,4)]
+            if np.dot(np.cross(P[1]-P[0],P[4]-P[0]),out)<0:fs=[(u,w,v) for u,v,w in fs]
+            B.emit(R,P,fs,[bon(q)]*5,GILT)
 
 def limbs(B):
     for s in (-1,1):
@@ -484,30 +567,75 @@ def limbs(B):
         # Assembled, not solid arms: a slim upper sleeve of three separated lamellae reveals air below.
         limb(B,H,shoulder,d,[(.056,.046,.05),(.07,.052,.051),(.117,.045,.048),(.14,.040,.048)],upper,DEEP)
         # Clerical sleeves flare toward the elbow; overlapping lames have a front bevel and notch rather than warrior's cups.
-        for k,(t,r) in enumerate(((.065,.073),(.107,.065),(.145,.056))):
-            limb(B,S,shoulder,d,[(t,r*.86,r),(t+.006,r,r*1.03),(t+.038,r*1.02,r*.94),(t+.044,r*.90,r*.87)],upper,tilt(METAL,.79+.07*k),16)
-            if k==0:limb(B,R,shoulder,d,[(t+.033,r*1.04,r*.98),(t+.039,r*1.04,r*.979)],upper,GILT,16)
+        for k,(t,r) in enumerate(((.054,.072),(.100,.064),(.143,.057))):
+            angles=np.linspace(-PI,PI,11);rr=[]
+            for v in (0,.13,1.):
+                row=[]
+                for a in angles:
+                    # Longer on the outside of the biceps, scooped back on the inside.
+                    shell=.052+(.021*COS(a)+.009*COS(2*a))*v
+                    dist=t+shell*v
+                    radial=r*(.91+.10*SIN(.12+v*PI*.8))
+                    row.append(shoulder+xz(s*dist,radial*COS(a),radial*SIN(a)-.017*dist))
+                rr.append(row)
+            B.patch(S,rr,upper,tilt(METAL,.65+.105*k),outward=(0,1,0))
+            if k==0:B.tube(R,rr[-1],.0030,upper,GILT,4)
+        # Two webbing stirrups bridge the mantle and upper-arm leaves. The arm remains hollow.
+        for fb in (-1,1):
+            path=[xz(s*.164,1.489,-.062+fb*.047),xz(s*.213,1.471,-.064+fb*.057),
+                  xz(s*.248,1.469,-.064+fb*(.053 if fb<0 else .063)),xz(s*.265,1.463,-.064+fb*(.051 if fb<0 else .065))]
+            rr=[[q+xz(0,dy,0) for dy in (-.010,.010)] for q in path]
+            def suspend(q):
+                w=clamp((abs(q[0])-.175)/.079)
+                return {'clavicle'+suffix:1-w,upper:w}
+            B.patch(H,rr,suspend,tilt(PALE,.60),outward=(0,0,fb))
+        # Cast functional side studs, not new sockets; below the casting forequarter.
+        gem(B,R,shoulder+xz(s*.069,.003,.060),.006,.006,.002,upper,GILT)
         # Exposed elbow gap and small original hinge pin; guard is kept narrow at wrist for the staff.
         limb(B,H,elbow,d,[(-.033,.046,.046),(-.018,.054,.05),(.014,.051,.048),(.032,.044,.043)],fore,DEEP)
-        limb(B,S,elbow,d,[(.023,.068,.067),(.030,.072,.070),(.053,.072,.069),(.101,.062,.060),(.169,.051,.052),(.192,.043,.045)],fore,METAL,18)
-        for start,length,rad in ((.026,.008,.072),(.181,.010,.047)):
-            limb(B,R,elbow,d,[(start,rad,rad),(start+.003,rad+.001,rad+.001),(start+length,rad,rad)],fore,GILT,16)
+        rr=[];angles=np.linspace(-PI,PI,15)
+        for t,r in ((.017,.058),(.032,.069),(.055,.071),(.117,.059),(.175,.047),(.214,.043)):
+            row=[]
+            for a in angles:
+                out=COS(a);fr=SIN(a)
+                # Profile has a shallow curved elbow scallop, broad front ridge and flared wrist bell.
+                ham=clamp((.090-t)/.072)
+                x=t+ham*(.019-.038*out)
+                y=r*COS(a);z=r*SIN(a)+.003*max(0,fr)**2
+                row.append(elbow+xz(s*x,y,z-.014*x))
+            rr.append(row)
+        B.patch(S,rr,fore,tilt(METAL,.83),outward=(0,1,0))
+        B.tube(R,rr[0],.0035,fore,GILT,4)
+        B.tube(R,rr[-1],.0035,fore,GILT,4)
+        # A distinct sloping, hinged couter wraps the OUTSIDE of the elbow, not a cuff balanced on skin.
+        q=elbow+xz(s*.012,.026,.051);po=[]
+        uv=((-1,-.22),(-.62,-.8),(.32,-.94),(.92,-.42),(1,.35),(.49,.92),(-.48,.76))
+        for scale,h in ((1.,0),(.90,.004),(.48,.008)):
+            po.append([q+xz(s*.047*x*scale,.041*y*scale,.009*y*scale+h-.010*x*x) for x,y in uv])
+        for u,v in ((0,1),(1,2)):B.patch(R if u==0 else S,[po[u]+[po[u][0]],po[v]+[po[v][0]]],fore,GILT if u==0 else tilt(METAL,.64),outward=(0,0,1))
+        B.emit(S,[*po[-1],q+xz(0,0,.014)],[(i,(i+1)%len(uv),len(uv)) if s>0 else (i,len(uv),(i+1)%len(uv)) for i in range(len(uv))],[fore]*(len(uv)+1),tilt(METAL,.70))
+        gem(B,R,q+xz(s*.002,.003,.016),.006,.006,.003,fore,GILT)
         # A pair of convex raised rails taper into a wrist point, widely spaced at the elbow.
         rr=[]
-        for distance,half,z in ((.030,.040,.057),(.049,.045,.061),(.093,.035,.065),(.147,.019,.052),(.179,.003,.049)):
+        for distance,half,z in ((.032,.031,.066),(.054,.039,.076),(.100,.031,.069),(.155,.019,.055),(.197,.002,.044)):
             rr.append([elbow+xz(s*distance,half*u-.005,z-.013*u*u+.008*(1-abs(u))) for u in (-1.,-.33,0.,.33,1.)])
         B.patch(S,rr,fore,tilt(METAL,.48),outward=(0,0,1))
         B.tube(R,[r[0] for r in rr],.0027,fore,GILT,4)
         # A clasp seated flush on the metal leaf, with the taper echoed by the forward greave.
         q=elbow+xz(s*.088,-.005,.074);gem(B,R,q,.014,.009,.003,fore,GILT)
         wrist=xz(s*.675,1.453,-.064)
-        limb(B,C,wrist,d,[(-.042,.042,.047),(-.023,.045,.051),(.017,.044,.049),(.043,.043,.046)],hand,BLUE,14)
+        limb(B,C,wrist,d,[(-.034,.040,.046),(-.018,.044,.048),(.017,.044,.049),(.045,.042,.046)],hand,TEAL,14)
         limb(B,R,wrist,d,[(-.008,.049,.051),(0,.048,.051),(.005,.046,.05)],hand,GILT,14)
         # Articulated legs: polished fluted shin split by a narrow brass keel, toe in three stepped sabatons.
         thigh='thigh'+suffix;shin='calf'+suffix;foot='foot'+suffix
         knee=xz(s*.091,.542,-.036);ankle=xz(s*.091,.086,-.088)
         down=xz(.015*s,-1,-.088);thtop=xz(s*.097,.959,-.034)
-        limb(B,C,thtop,down,[(.036,.055,.057),(.1,.064,.061),(.295,.052,.047),(.365,.050,.045)],thigh,DEEP,14)
+        # Only the inside/front of the greave has a textile foundation. The outside of the upper thigh
+        # is already covered by the coat; omitting it prevents a dark crescent punching through cloth on bent poses.
+        rr=[]
+        for y,rx,rz in ((.915,.049,.048),(.848,.058,.052),(.740,.053,.047),(.657,.048,.045),(.596,.047,.044)):
+            rr.append([xz(s*(.091+rx*SIN(a)),y,-.037+rz*COS(a)) for a in np.linspace(-2.97,.03,11)])
+        B.patch(C,rr,thigh,DEEP,outward=(-s,0,.08))
         # The anterior knee poleyn emerges deliberately UNDER the divided skirt.
         # Full thigh plates under a cloth shell added hidden cost and poked into the cloth on bends.
         for outer in (False,True):
@@ -522,7 +650,7 @@ def limbs(B):
             limb(B,m,knee,down,[(ds,r,r),(ds+.005,r+.002,r+.002),(ds+.012,r*.98,r*.98)],shin,PALE if m==S else GILT,16)
         # Architectural leg profile narrows emphatically toward ankle.
         limb(B,S,knee,down,[(.046,.064,.064),(.053,.071,.071),(.109,.076,.074),(.177,.070,.073),(.265,.059,.061),(.357,.045,.046),(.398,.040,.043)],shin,METAL,18)
-        for ds,r in [(.052,.073),(.351,.049)]:
+        for ds,r in [(.052,.073)]:
             limb(B,R,knee,down,[(ds,r,r),(ds+.005,r+.001,r+.001),(ds+.009,r*.98,r*.98)],shin,GILT,18)
         for q in (1,):
             B.tube(S,[knee+xz(q*.029,-.064,.065),knee+xz(q*.032,-.14,.062),knee+xz(q*.017,-.27,.035),knee+xz(q*.010,-.357,.018)],.0035,shin,PALE,6)
@@ -546,7 +674,7 @@ def limbs(B):
                                   z-.029*v+.007*(1-u*u)))
                 rr.append(row)
             B.patch(S,rr,foot,lambda p:tilt(METAL,.72+.14*(k%2)),outward=(0,1,.3))
-            if k==2:B.tube(R,rr[0],.003,foot,GILT,4)
+            if k==2:B.tube(R,[rr[0][i] for i in (0,2,4,6,8)],.003,foot,GILT,4)
         lathe(B,H,[(.003,.049,.033,-.130),(.012,.053,.036,-.130),(.041,.047,.034,-.126)],
               foot,PALE,14,extra=lambda p,a,k:p+xz(s*.091,0,0))
         # Backstay leather and ankle latch, not a horn at the heel.
