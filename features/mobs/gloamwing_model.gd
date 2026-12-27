@@ -11,7 +11,7 @@ const GLOW: String = "M_GloamGlow"
 ## A altura do peito em guarda, no mergulho e caída.
 const HOVER: float = 1.3
 const LOW: float = 0.95
-const FALLEN: float = 0.38
+const FALLEN: float = 0.16
 const BOB: float = 0.12
 ## A barra e o cristal ficam em cima disto.
 const TOP: float = 1.75
@@ -137,7 +137,10 @@ func pose(delta: float) -> void:
 	_pose_torso(delta, speed, is_loose)
 	_pose_wings(delta, is_loose)
 	_pose_legs(delta, is_loose)
-	_guard_floor()
+
+	if _dead <= 0.0:
+		_guard_floor()
+
 	_update_ribbons(is_loose)
 	_shine.emission_energy_multiplier = lerpf(SHINE.x, SHINE.y, alarm) * (1.0 - 0.8 * _dead)
 	_light.light_energy = lerpf(0.7, 2.6, alarm) * (1.0 - _dead)

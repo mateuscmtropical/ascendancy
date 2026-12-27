@@ -1,9 +1,7 @@
 class_name HoarskullModel
 extends ArtModel
 ## O corpo da Hoarskull (tools_src/build_hoarskull.py): a caveira de um lobo e vinte e dois cacos de
-## gelo soltos no ar. Mantém missile(), muzzle(), is_bare() e a saraivada (volley) intactos, e
-## encena os golpes corpo a corpo (cleave, halo, lance, thorns, shatter, drift) com corpo inteiro,
-## espada/lança/anel sincronizados ao segundo exato do acerto, alternância e rastro de gelo.
+## gelo soltos no ar, que viram espada, lança, anel e garra no segundo exato do acerto.
 
 const MODEL: PackedScene = preload("res://art/creatures/hoarskull/hoarskull.glb")
 const GLOW: String = "M_HoarGlow"
@@ -26,7 +24,7 @@ const LIGHT_RANGE: float = 5.0
 const BARE_SECONDS: float = 1.0
 const SHATTER_REACH: float = 2.8
 const HAND: Vector3 = Vector3(0.24, -0.08, 0.28)
-## Na saraivada (volley): preservado do commit bd554e6c.
+## Na saraivada (volley).
 const SHOT_SECONDS: float = 0.1
 const KICK: float = 0.34
 const LOADED: Vector3 = Vector3(0.0, 0.55, -0.35)
@@ -75,16 +73,15 @@ func _init() -> void:
 	_sword_tip.position = Vector3(0.0, 0.47, 0.0)
 	_shards[0].add_child(_sword_base)
 	_shards[LONGS - 1].add_child(_sword_tip)
-	for idx in [0, 3]:
-		var b: Node3D = Node3D.new()
-		var t: Node3D = Node3D.new()
+	for index in [0, 3]:
+		var base: Node3D = _sword_base.duplicate()
+		var tip: Node3D = _sword_tip.duplicate()
 
-		b.position = Vector3(0.0, -0.35, 0.0)
-		t.position = Vector3(0.0, 0.47, 0.0)
-		_shards[idx].add_child(b)
-		_shards[idx].add_child(t)
-		_halo_bases.append(b)
-		_halo_tips.append(t)
+		_shards[index].add_child(base)
+		_shards[index].add_child(tip)
+		_halo_bases.append(base)
+		_halo_tips.append(tip)
+
 	_carry_light(_body, Vector3(0.0, 0.2, 0.6), LIGHT_COLOR, LIGHT_RANGE)
 	_shine = _own_look(GLOW)
 	_cold = _own_look(ICE)
@@ -174,11 +171,9 @@ func _pose_torso(delta: float, speed: float, alarm: float) -> void:
 		_kick = lerpf(_kick, wanted_kick, minf(delta * 22.0, 1.0)) if delta > 0.0 else wanted_kick
 		_pose_pos = Vector3(0.0, HOVER + 0.2, -_kick)
 		_pose_rot = Vector3(0.5 if fired else -0.45 * alarm, 0.0, 0.0)
-	elif move != &"":
+	else:
 		_kick = lerpf(_kick, 0.0, minf(delta * 16.0, 1.0))
 		shake = _fill_move_torso(move, alarm)
-	else:
-		_kick = lerpf(_kick, 0.0, minf(delta * 12.0, 1.0))
 
 	if _hold > 0.0 and not is_loose and _dead <= 0.0:
 		shake += CADENCE.hold_tremble * _hold
@@ -204,8 +199,6 @@ func _fill_move_torso(move: StringName, alarm: float) -> float:
 	var h: float = _hit_height * CADENCE.height_shift
 	var c: float = _coil
 	var s: float = _strike
-	var th: float = _through
-	var swg: float = _swing
 	var a: float = _arc
 	var shake: float = 0.0
 
@@ -215,7 +208,7 @@ func _fill_move_torso(move: StringName, alarm: float) -> float:
 			var yaw_k: float = 0.2 if ov else 1.0
 			var cy: float = HOVER + (0.32 if ov else 0.08 + 0.1 * h) * c - (0.2 if ov else 0.06) * s
 
-			_pose_pos = Vector3(0.14 * a * yaw_k, cy, -0.2 * c + 0.24 * swg)
+			_pose_pos = Vector3(0.14 * a * yaw_k, cy, -0.2 * c + 0.24 * _swing)
 			_pose_rot = Vector3(
 				(-0.42 if ov else -0.18) * c + (0.44 if ov else 0.24) * s,
 				0.54 * a * yaw_k,
@@ -229,8 +222,10 @@ func _fill_move_torso(move: StringName, alarm: float) -> float:
 		&"lance":
 			var ly: float = HOVER + 0.1 * h * c - 0.18 * s
 
-			_pose_pos = Vector3(0.08 * _hit_side * c, ly, -0.28 * c + 0.3 * swg)
-			_pose_rot = Vector3(-0.38 * c + 0.44 * s - 0.16 * th, 0.18 * a, -0.2 * _hit_side * c)
+			_pose_pos = Vector3(0.08 * _hit_side * c, ly, -0.28 * c + 0.3 * _swing)
+			_pose_rot = Vector3(
+				-0.38 * c + 0.44 * s - 0.16 * _through, 0.18 * a, -0.2 * _hit_side * c
+			)
 		&"thorns":
 			var sl: bool = _since() < 0.6
 			var ty: float = HOVER - 0.34 if sl else HOVER + 0.36 * c - 0.28 * s
@@ -260,7 +255,6 @@ func _fly(delta: float) -> void:
 
 	if move != &"":
 		swift = SWIFT.z if (is_bare() and _since() < 0.2) or _strike > 0.2 else SWIFT.y
-	var body_y: float = _body_in_creature.origin.y
 
 	for index in _shards.size():
 		var shard: MeshInstance3D = _shards[index]
@@ -271,10 +265,10 @@ func _fly(delta: float) -> void:
 			shard.quaternion.slerp(place.basis.get_rotation_quaternion(), pull).normalized()
 		)
 		var scl: Vector3 = shard.scale.lerp(Vector3.ONE * _size_of(index), pull)
-		var ring_i: int = 0 if index < LONGS else (1 if index < LONGS + MIDS else 2)
-		var pad: float = FLOOR_MARGIN + SHARD_HALF[ring_i] * absf((Basis(rot) * Vector3.UP).y)
+		var ring: int = 0 if index < LONGS else (1 if index < LONGS + MIDS else 2)
+		var pad: float = FLOOR_MARGIN + SHARD_HALF[ring] * absf((Basis(rot) * Vector3.UP).y)
 
-		pos.y = maxf(pos.y, pad - body_y)
+		pos.y = maxf(pos.y, pad - _body_in_creature.origin.y)
 		shard.position = pos
 		shard.quaternion = rot
 		shard.scale = scl
@@ -285,23 +279,32 @@ func _size_of(index: int) -> float:
 
 
 func _place(index: int) -> Transform3D:
+	var place: Transform3D = _in_guard(index)
+
 	if _dead > 0.0:
-		return _strewn(index, 0.5 + 0.09 * index, -_body_in_creature.origin.y + 0.22)
+		place = _strewn(index, 0.5 + 0.09 * index, -_body_in_creature.origin.y + 0.22)
+	else:
+		match _move_name():
+			&"cleave":
+				place = _in_blade(index)
+			&"halo":
+				place = _in_halo(index)
+			&"lance":
+				place = _in_lance(index)
+			&"volley" when index < LONGS:
+				place = _in_fan(index)
+			&"volley" when index < LONGS + MIDS:
+				place = _in_wing(index)
+			&"thorns" when index < LONGS + MIDS and _since() < 0.7:
+				place = _in_ground(index)
+			&"thorns" when index < LONGS + MIDS and _left() < INF:
+				place = _in_claw(index)
+			&"shatter":
+				var r: float = SHATTER_REACH * (0.6 + 0.4 * fmod(index * 0.37, 1.0))
 
-	match _move_name():
-		&"cleave": return _in_blade(index)
-		&"halo": return _in_halo(index)
-		&"lance": return _in_lance(index)
-		&"volley" when index < LONGS: return _in_fan(index)
-		&"volley" when index < LONGS + MIDS: return _in_wing(index)
-		&"thorns" when index < LONGS + MIDS and _since() < 0.7: return _in_ground(index)
-		&"thorns" when index < LONGS + MIDS and _left() < INF: return _in_claw(index)
-		&"shatter":
-			var r: float = SHATTER_REACH * (0.6 + 0.4 * fmod(index * 0.37, 1.0))
+				place = _strewn(index, r, -0.62) if is_bare() else _clenched(index)
 
-			return _strewn(index, r, -0.62) if is_bare() else _clenched(index)
-
-	return _in_guard(index)
+	return place
 
 
 func _in_guard(index: int) -> Transform3D:
@@ -390,7 +393,7 @@ func _in_lance(index: int) -> Transform3D:
 	return _at(Vector3(sin(angle) * wide, cos(angle) * wide - 0.1, ahead + 0.15), Vector3.BACK)
 
 
-## O leque da saraivada (volley): preservado intacto do commit bd554e6c.
+## O leque da saraivada (volley).
 func _in_fan(index: int) -> Transform3D:
 	var angle: float = lerpf(-1.25, 1.25, index / (LONGS - 1.0))
 	var out: Vector3 = Vector3(sin(angle), cos(angle) * 0.85 + 0.15, 0.0)
@@ -446,9 +449,8 @@ func _in_ground(index: int) -> Transform3D:
 func _clenched(index: int) -> Transform3D:
 	var angle: float = index * 2.399
 	var up: float = 1.0 - 2.0 * (index + 0.5) / _shards.size()
-	var way: Vector3 = Vector3(
-		sin(angle) * sqrt(1.0 - up * up), up, cos(angle) * sqrt(1.0 - up * up)
-	)
+	var rad: float = sqrt(1.0 - up * up)
+	var way: Vector3 = Vector3(sin(angle) * rad, up, cos(angle) * rad)
 	var tremble: float = 1.0 + 0.14 * sin(_seconds * 64.0 + index) * _coil
 
 	return _at(way * lerpf(0.56, 0.38, _coil) * tremble, way)
@@ -474,10 +476,11 @@ func _update_ribbons() -> void:
 
 static func _at(spot: Vector3, way: Vector3) -> Transform3D:
 	var up: Vector3 = way.normalized()
-
-	return Transform3D(
-		Basis(Quaternion(Vector3.UP, up) if up.y > -0.999 else Quaternion(Vector3.RIGHT, PI)), spot
+	var q: Quaternion = (
+		Quaternion(Vector3.UP, up) if up.y > -0.999 else Quaternion(Vector3.RIGHT, PI)
 	)
+
+	return Transform3D(Basis(q), spot)
 
 
 static func _put(piece: StringName, parent: Node3D, spot: Vector3) -> MeshInstance3D:

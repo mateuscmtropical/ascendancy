@@ -39,8 +39,10 @@ const TONGUE_TRAIL: Color = Color(0.95, 0.32, 0.46, 0.52)
 const FLOOR_MARGIN: float = 0.012
 const SHIN_TIP: Vector3 = Vector3(0.17, -0.77, 0.0)
 const CHEST_CORNERS: Array[Vector3] = [
-	Vector3(-0.56, 0.0, -0.4), Vector3(0.56, 0.0, -0.4),
-	Vector3(-0.56, 0.0, 0.4), Vector3(0.56, 0.0, 0.4),
+	Vector3(-0.56, 0.0, -0.4),
+	Vector3(0.56, 0.0, -0.4),
+	Vector3(-0.56, 0.0, 0.4),
+	Vector3(0.56, 0.0, 0.4),
 ]
 
 static var _meshes: Dictionary[StringName, Mesh] = {}
@@ -108,7 +110,8 @@ func _init() -> void:
 
 		homes[index] = Vector3(fx, FOOT_CLEAR, fz)
 
-	_init_feet(homes)
+	_planted = PlantedLegs.new(homes, 3, FOOT_CLEAR, STEP_CFG)
+	_planted.set_bones(THIGH_VEC, SHIN_VEC, SHIN_TIP)
 
 
 func _ready() -> void:
@@ -116,7 +119,7 @@ func _ready() -> void:
 	_tactics = _creature.tactics as LockjawTactics if _creature != null else null
 	_seconds = randf() * BREATH_EVERY
 	_last_spot = global_position
-	_reset_feet()
+	_planted.reset(_creature_transform())
 	pose(0.0)
 
 
@@ -394,9 +397,12 @@ func _reach() -> void:
 		link.scale = Vector3(lerpf(1.0, 0.55, share), 1.0, z_scale)
 
 	var cut: bool = (
-		is_seen and has_tongue and out > 0.22
+		is_seen
+		and has_tongue
+		and out > 0.22
 		and (_move_cutting or move == &"tongue_round" or move == &"clam")
-		and _dead <= 0.0 and (_creature == null or _creature._stun <= 0.0)
+		and _dead <= 0.0
+		and (_creature == null or _creature._stun <= 0.0)
 	)
 	_drive_ribbon(0, cut, _tongue_base, _tongue_tip, TONGUE_TRAIL, true)
 
@@ -428,16 +434,16 @@ func _pose_legs(is_asleep: bool, is_shut: bool, delta: float) -> void:
 	var rearing: bool = (
 		(move == &"gulp" or move == &"chomp" or move == &"triple_snap") and _coil > 0.25
 	)
-	var body_inv: Transform3D = _body_in_creature.affine_inverse()
 	var xform: Transform3D = _creature_transform()
 	var inv: Transform3D = xform.affine_inverse()
 	var leg_scale: float = maxf(up, 0.05)
 
-	if not _foot_ready:
-		_reset_feet()
+	if not _planted.is_ready():
+		_planted.reset(xform)
+	_planted.begin_pose(_body_in_creature)
 	for index in LEGS:
 		var side: float = 1.0 if index < 3 else -1.0
-		var home: Vector3 = _foot_home[index]
+		var home: Vector3 = _planted.homes[index]
 		var is_ground: bool = false
 		var wanted: Vector3
 
@@ -446,34 +452,31 @@ func _pose_legs(is_asleep: bool, is_shut: bool, delta: float) -> void:
 			continue
 		if _dead > 0.05:
 			wanted = Vector3(home.x * 1.15, FOOT_CLEAR + 0.03, home.z)
-			_foot_free[index] = 1
+			_planted.mark_free(index)
 		elif spinning:
 			var sy: float = FOOT_CLEAR + 0.08 + 0.08 * maxf(sin(_seconds * 18.0 + index), 0.0)
 
 			wanted = Vector3(home.x * 1.06, sy, home.z)
-			_sync_foot(index, xform)
+			_planted.sync(index, xform)
 		elif airborne:
 			wanted = Vector3(side * 0.72, maxf(lift_y + 0.22, FOOT_CLEAR + 0.08), home.z * 0.8)
-			_sync_foot(index, xform)
+			_planted.sync(index, xform)
 		elif rearing and index % 3 == 0:
 			var fy: float = FOOT_CLEAR + (0.34 + 0.1 * _hit_height) * _coil
 
 			wanted = Vector3(home.x * 1.12, fy, home.z + 0.22 * _coil)
-			_sync_foot(index, xform)
+			_planted.sync(index, xform)
 		else:
-			wanted = _step_foot(index, 3, xform, inv, delta, FOOT_CLEAR, STEP_CFG)
+			wanted = _planted.step(index, xform, inv, _vel, delta)
 			is_ground = true
 		if up < 0.85:
 			var hip_y: float = (_body_in_creature * _thighs[index].position).y
 
 			wanted.y = lerpf(maxf(hip_y, FOOT_CLEAR + 0.04), wanted.y, smoothstep(0.1, 0.85, up))
 			is_ground = false
-		var foot_c: Vector3 = _blend_foot(index, wanted, is_ground, FOOT_CLEAR, delta)
+		var foot_c: Vector3 = _planted.blend(index, wanted, is_ground, delta)
 
-		_apply_leg_ik(
-			_thighs[index], _shins[index], foot_c, body_inv,
-			THIGH_VEC, SHIN_VEC, SHIN_TIP, FOOT_CLEAR, leg_scale
-		)
+		_planted.apply(_thighs[index], _shins[index], foot_c, leg_scale)
 
 
 static func _piece(piece: StringName) -> Mesh:

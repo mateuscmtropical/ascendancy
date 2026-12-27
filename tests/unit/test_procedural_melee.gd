@@ -58,8 +58,10 @@ func test_lockjaw_chains_blend_without_frame_jump() -> void:
 			assert_gte(seam["lowest_y"], FLOOR_LIMIT, "lockjaw %s->%s floor" % [first, next])
 
 	gut.p(
-		"Lockjaw chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f"
-		% [worst_pos, worst_rot, lowest]
+		(
+			"Lockjaw chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f"
+			% [worst_pos, worst_rot, lowest]
+		)
 	)
 
 
@@ -71,9 +73,7 @@ func test_lockjaw_alternates_side_and_height_keeps_feet_planted_and_draws_ribbon
 
 	assert_lt(first_pose.x * second_pose.x, 0.0, "lockjaw chomp alternates lateral side")
 	assert_ne(
-		signf(model._base_height),
-		signf(-model._base_height),
-		"lockjaw tracks alternating height"
+		signf(model._base_height), signf(-model._base_height), "lockjaw tracks alternating height"
 	)
 
 	var max_slip: float = _measure_foot_slip(creature, model, model._thighs, model._shins, 6)
@@ -121,8 +121,10 @@ func test_shelltick_every_move_and_swollen_sac_clear_floor() -> void:
 			)
 
 		gut.p(
-			"Shelltick blood=%.0f moves: lowest_y=%.4f peak_speed=%.2f m/s"
-			% [blood, lowest_all, peak_speed_all]
+			(
+				"Shelltick blood=%.0f moves: lowest_y=%.4f peak_speed=%.2f m/s"
+				% [blood, lowest_all, peak_speed_all]
+			)
 		)
 
 
@@ -168,8 +170,10 @@ func test_shelltick_chains_alternation_feet_and_claw_ribbons() -> void:
 
 	assert_true(saw_right and saw_left, "shelltick leg_rake draws both claw arc ribbons")
 	gut.p(
-		"Shelltick chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f slip=%.4f"
-		% [worst_pos, worst_rot, lowest, max_slip]
+		(
+			"Shelltick chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f slip=%.4f"
+			% [worst_pos, worst_rot, lowest, max_slip]
+		)
 	)
 
 
@@ -260,8 +264,7 @@ func _sweep_move(
 		min_p = min_p.min(xform.origin)
 		max_p = max_p.max(xform.origin)
 		max_rot = maxf(
-			max_rot,
-			rest_q.angle_to(xform.basis.orthonormalized().get_rotation_quaternion())
+			max_rot, rest_q.angle_to(xform.basis.orthonormalized().get_rotation_quaternion())
 		)
 
 		var low: Array = _lowest_mesh_info(creature, model)
@@ -280,11 +283,7 @@ func _sweep_move(
 
 
 func _sweep_chain(
-	creature: Creature,
-	model: ArtModel,
-	body_node: Node3D,
-	first: StringName,
-	next: StringName
+	creature: Creature, model: ArtModel, body_node: Node3D, first: StringName, next: StringName
 ) -> Dictionary:
 	creature.global_position = Vector3.ZERO
 	creature.global_rotation = Vector3.ZERO
@@ -372,11 +371,7 @@ func _sample_at_strike(
 
 
 func _measure_foot_slip(
-	creature: Creature,
-	model: ArtModel,
-	thighs: Array[Node3D],
-	shins: Array[Node3D],
-	count: int
+	creature: Creature, model: ArtModel, thighs: Array[Node3D], shins: Array[Node3D], count: int
 ) -> float:
 	creature.global_position = Vector3.ZERO
 	creature.global_rotation = Vector3.ZERO
@@ -406,9 +401,7 @@ func _measure_foot_slip(
 			var now: Vector3 = _tip_world(shins[i])
 
 			if now.y < 0.024 and prev[i].y < 0.024:
-				max_slip = maxf(
-					max_slip, Vector2(now.x - prev[i].x, now.z - prev[i].z).length()
-				)
+				max_slip = maxf(max_slip, Vector2(now.x - prev[i].x, now.z - prev[i].z).length())
 
 			prev[i] = now
 
