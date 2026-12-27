@@ -19,6 +19,16 @@ static var _table: FireballLevels
 @export var intelligence: PackedInt32Array = [10, 13, 17, 21, 26]
 ## Until how many seconds of charge each level goes.
 @export var seconds: PackedFloat32Array = [0.8, 1.4, 2.0, 2.6, 3.2]
+@export_group("Burst")
+## The radius (m) of the burst at the top of each level: of the ball that is seen and of what it
+## hurts, the same. The owner asked for the last one, 9 m (27/12): "conforme fica mais forte, a bola
+## da explosão tem que ficar maior e durar mais, de forma bem visível em cada nível".
+@export var burst_radius: PackedFloat32Array = [3.0, 4.5, 6.0, 7.5, 9.0]
+## How long (s) that ball lasts, from the hit to its last smoke.
+@export var burst_seconds: PackedFloat32Array = [1.6, 2.2, 3.0, 3.8, 4.8]
+## The same with no charge at all: a tap.
+@export var spark_radius: float = 1.0
+@export var spark_seconds: float = 1.2
 
 
 ## The table of the game. Loaded and not preloaded, and asked here and not of FireballSpell: whoever
@@ -59,6 +69,15 @@ func last_seconds() -> float:
 	return top_of(count())
 
 
+## The radius (m) of the burst of a ball charged that long: grows all the way from level to level.
+func burst_radius_after(charged_seconds: float) -> float:
+	return _grown(burst_radius, spark_radius, charged_seconds)
+
+
+func burst_seconds_after(charged_seconds: float) -> float:
+	return _grown(burst_seconds, spark_seconds, charged_seconds)
+
+
 ## "II at 13" for the first level that much Intelligence does not open yet; "" with all open.
 func next_text(points: int) -> String:
 	var next: int = unlocked_by(points) + 1
@@ -67,3 +86,15 @@ func next_text(points: int) -> String:
 		return ""
 
 	return "%s at %d" % [NUMERALS[next], intelligence[next - 1]]
+
+
+## Straight from the top of a level to that of the next; past the last one nothing grows.
+func _grown(by_level: PackedFloat32Array, from: float, charged_seconds: float) -> float:
+	var level: int = reached_after(charged_seconds)
+	var before: float = by_level[level - 1] if level > 0 else from
+	var start: float = seconds[level - 1] if level > 0 else 0.0
+
+	if level >= count():
+		return before
+
+	return lerpf(before, by_level[level], inverse_lerp(start, seconds[level], charged_seconds))

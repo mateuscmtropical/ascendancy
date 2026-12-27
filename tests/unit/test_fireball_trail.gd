@@ -114,9 +114,12 @@ func test_a_swollen_full_ball_burns_grass_from_higher_up() -> void:
 	assert_gt(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "the swollen ball burns")
 
 
-## Owner's request (2026-12-13): the burst is a really round ball of fire 9 m across, a sphere mesh
-## that opens from the hit point, white-hot first, then cools away and stops drawing.
-func test_the_burst_opens_a_round_9_m_sphere_from_the_hit_point() -> void:
+## Owner's request (2026-12-13): the burst is a really round ball of fire, a sphere mesh that opens
+## from the hit point, white-hot first, then cools away and stops drawing. Its size and its life are
+## its level's (27/12).
+func test_the_burst_opens_a_round_sphere_from_the_hit_point() -> void:
+	var radius: float = Fireball.radius_for(FireballSpell.MAX_ENERGY)
+	var lives: float = Fireball.burst_seconds_for(FireballSpell.MAX_ENERGY)
 	var ball: Fireball = _throw(FireballSpell.MAX_ENERGY)
 	var sphere: MeshInstance3D = ball.get_node("Burst/Sphere")
 	var hit: Vector3
@@ -129,12 +132,12 @@ func test_the_burst_opens_a_round_9_m_sphere_from_the_hit_point() -> void:
 	assert_lt(sphere.scale.x, 1.0, "starts small at the hit point")
 	assert_gt(sphere.get_instance_shader_parameter(&"heat_boost"), 0.5, "white-hot first")
 
-	await wait_seconds(Fireball.SPHERE_OPEN_SECONDS + 0.05)
+	await wait_seconds(Fireball.SPHERE_OPEN_SECONDS * Fireball.SLOWEST_OPENING + 0.05)
 
-	assert_almost_eq(sphere.scale.x * 2.0, 9.0, 0.2, "9 m across once open")
+	assert_almost_eq(sphere.scale.x, radius, 0.2, "its whole radius once open")
 	assert_gt(sphere.global_position.y, hit.y, "sits out of the surface it hit")
 
-	await wait_seconds(Fireball.SPHERE_SECONDS - Fireball.SPHERE_OPEN_SECONDS)
+	await wait_seconds(lives - Fireball.SPHERE_OPEN_SECONDS)
 
 	assert_false(sphere.visible, "cooled away: the sphere stops drawing")
 

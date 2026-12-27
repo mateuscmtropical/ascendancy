@@ -41,6 +41,8 @@ func test_the_table_has_a_line_for_every_level_and_only_goes_up() -> void:
 	)
 	assert_lt(_levels.count(), FireballLevels.NUMERALS.size(), "every level has a numeral")
 	assert_lte(_levels.count(), FireballPowerVoice.LEVEL_SOUNDS.size(), "and a sound")
+	assert_eq(_levels.burst_radius.size(), _levels.count(), "and a burst")
+	assert_eq(_levels.burst_seconds.size(), _levels.count())
 	assert_lte(_levels.count() - 1, FireballRings.MAX_RINGS, "and a ring")
 
 	for level in range(2, _levels.count() + 1):

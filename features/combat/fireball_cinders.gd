@@ -7,11 +7,12 @@ extends Node3D
 ## Numbers of Claude.
 
 const COUNT: Vector2i = Vector2i(3, 7)
-## The energy of each small burst (that of a short charge) and how far they fall, in damage radii.
+## The energy of each small burst (that of a short charge) and how far they fall, in radii of the
+## ball: past its edge.
 const ENERGY: float = 190.0
-const REACH_SHARE: Vector2 = Vector2(0.5, 0.95)
+const REACH_SHARE: Vector2 = Vector2(0.95, 1.35)
 const FLIGHT_SECONDS: Vector2 = Vector2(0.5, 1.0)
-const ARC_METRES: float = 3.2
+const ARC_METRES: float = 5.0
 const PIECE_SIZE: float = 1.1
 const GROUND_PROBE: float = 6.0
 
