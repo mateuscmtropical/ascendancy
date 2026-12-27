@@ -40,6 +40,18 @@ class ArmorDesignCheck(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "inverse bind"):
             self.subject.audit(self.original)
 
+    def test_shell_offset_not_safe_to_apply_as_mesh_only(self):
+        mesh = next(n for n in self.subject.doc["nodes"] if "mesh" in n)
+        mesh["translation"] = [0.0, 0.23, 0.0]
+        with self.assertRaisesRegex(ValueError, "local frame"):
+            self.subject.audit(self.original)
+
+    def test_split_mesh_cannot_be_applied_as_one_resource(self):
+        mesh = next(n for n in self.subject.doc["nodes"] if "mesh" in n)
+        self.subject.doc["nodes"].append({"mesh": mesh["mesh"], "skin": 0})
+        with self.assertRaisesRegex(ValueError, "single fitted shell mesh"):
+            self.subject.audit(self.original)
+
     def test_out_of_bounds_index(self):
         a = self.part["indices"]
         formats = {5121: ("B", 255), 5123: ("H", 65535), 5125: ("I", 4294967295)}

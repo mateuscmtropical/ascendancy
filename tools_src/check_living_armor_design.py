@@ -82,8 +82,26 @@ class Model:
                   for k in joints]
         return result, list(self.rows(skin["inverseBindMatrices"]))
 
+    def shell_frame(self):
+        # The game exchanges ArrayMesh resources while keeping the original
+        # MeshInstance3D, skin and its cached counterpart for the shadow.
+        nodes = self.doc["nodes"]
+        mesh_nodes = [i for i, n in enumerate(nodes) if "mesh" in n]
+        check(len(mesh_nodes) == 1, "expected a single fitted shell mesh")
+        i = mesh_nodes[0]
+        check(nodes[i].get("skin") == 0, "shell mesh must use the original skin")
+        parents = {child: k for k, node in enumerate(nodes) for child in node.get("children", [])}
+        transforms, seen = [], set()
+        while i is not None:
+            check(i not in seen, "cycle in mesh ancestry")
+            seen.add(i)
+            transforms.append({p: nodes[i][p] for p in ("matrix", "translation", "rotation", "scale") if p in nodes[i]})
+            i = parents.get(i)
+        return transforms
+
     def audit(self, reference):
         check(self.skeleton() == reference.skeleton(), "rest pose, parent chain or inverse bind matrices changed")
+        check(self.shell_frame() == reference.shell_frame(), "shell is not in the original local frame")
         joint_count = len(self.doc["skins"][0]["joints"])
         check(joint_count == 65, "wrong skeleton")
         check(not self.doc.get("animations"), "clips belong to the game, not to the mesh")
