@@ -1,9 +1,10 @@
 class_name SpellCrosshair
 extends Control
 ## A mira das magias (SpellWheel): quatro traços em volta de um ponto, no meio da tela ou em cima do
-## alvo travado, com contorno escuro para aparecer no céu claro. Carregando a bola de fogo, embaixo
-## dela, uma marca por nível (FireballLevels): cheia a que a carga já alcançou, vazada a que ainda
-## dá para alcançar e apagada a que pede mais inteligência (ou mana).
+## alvo travado, com contorno escuro para aparecer no céu claro. Carregando uma magia de níveis (a
+## bola de fogo, as iniciais), embaixo dela, uma marca por nível: cheia a que a carga já alcançou,
+## vazada a que ainda dá para alcançar e apagada a que pede mais inteligência (ou mana). A magia diz
+## os dela: level_count, level_now, top_level e level_color.
 
 const GAP: float = 5.0
 const ARM: float = 9.0
@@ -23,8 +24,8 @@ const PIP_POP_SECONDS: float = 0.25
 const LOCKED_ALPHA: float = 0.28
 
 var player: PlayerController
-## A bola de fogo carregando agora, ou null: sem marcas.
-var fireball: FireballSpell
+## A magia de níveis carregando agora, ou null: sem marcas.
+var leveled: Node3D
 
 var _level: int = 0
 var _pop_left: float = 0.0
@@ -43,8 +44,8 @@ func _process(delta: float) -> void:
 
 	_pop_left = maxf(_pop_left - delta, 0.0)
 
-	if fireball != null and fireball.level_now() != _level:
-		_level = fireball.level_now()
+	if leveled != null and leveled.call(&"level_now") != _level:
+		_level = leveled.call(&"level_now")
 		_pop_left = PIP_POP_SECONDS
 
 	queue_redraw()
@@ -52,7 +53,7 @@ func _process(delta: float) -> void:
 
 ## Liga a mira para spell.
 func show_for(spell: Node3D) -> void:
-	fireball = spell as FireballSpell
+	leveled = spell if spell.has_method(&"level_count") else null
 	_level = 0
 	_pop_left = 0.0
 	visible = true
@@ -71,18 +72,18 @@ func _draw() -> void:
 	draw_circle(center, DOT + OUTLINE, OUTLINE_COLOR)
 	draw_circle(center, DOT, COLOR)
 
-	if fireball != null:
+	if leveled != null:
 		_draw_pips(center + Vector2.DOWN * PIPS_BELOW)
 
 
 func _draw_pips(middle: Vector2) -> void:
-	var count: int = FireballLevels.table().count()
-	var top: int = fireball.top_level()
+	var count: int = leveled.call(&"level_count")
+	var top: int = leveled.call(&"top_level")
 
 	for index in count:
 		var level: int = index + 1
 		var spot: Vector2 = middle + Vector2.RIGHT * PIP_GAP * (index - (count - 1) / 2.0)
-		var color: Color = _pip_color(level)
+		var color: Color = leveled.call(&"level_color", level)
 		var pop: float = _pop_left / PIP_POP_SECONDS if level == _level else 0.0
 		var side: float = PIP_SIZE * (1.0 + PIP_POP * pop)
 
@@ -99,13 +100,6 @@ func _draw_pips(middle: Vector2) -> void:
 
 			outline.append(outline[0])
 			draw_polyline(outline, color, WIDTH * 0.75, true)
-
-
-## A cor da bola no fim desse nível.
-static func _pip_color(level: int) -> Color:
-	var charge: float = FireballLevels.table().top_of(level) / FireballSpell.FULL_CHARGE_SECONDS
-
-	return Fireball.glow_color_for(charge)
 
 
 static func _diamond(spot: Vector2, side: float) -> PackedVector2Array:

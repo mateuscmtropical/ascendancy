@@ -1,19 +1,68 @@
-[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/vfx/charge_ramp_star.tres" id="2_ramp"]
+
+[sub_resource type="Resource" id="level_two"]
+script = ExtResource("1_script")
+intelligence = 13
+charge_seconds = 0.45
+mana = 10.0
+color = Color(0.66, 0.5, 1, 1)
+kick = 0.18
+energy = 22.0
+reach = 24.0
+radius = 0.9
+count = 5
+size = 1.15
+
+[sub_resource type="Resource" id="level_three"]
+script = ExtResource("1_script")
+intelligence = 17
+charge_seconds = 0.95
+mana = 15.0
+color = Color(0.76, 0.42, 1, 1)
+kick = 0.26
+energy = 26.0
+reach = 26.0
+radius = 1.0
+count = 7
+repeats = 1
+size = 1.25
+
+[sub_resource type="Resource" id="level_four"]
+script = ExtResource("1_script")
+intelligence = 21
+charge_seconds = 1.5
+mana = 22.0
+color = Color(0.95, 0.45, 1, 1)
+kick = 0.4
+energy = 28.0
+reach = 28.0
+radius = 1.0
+count = 9
+repeats = 1
+size = 1.3
+finale_energy = 180.0
+finale_radius = 2.4
 
 [resource]
 script = ExtResource("1_script")
 title = "Star Darts"
 color = Color(0.72, 0.62, 1, 1)
 ramp = ExtResource("2_ramp")
+higher = Array[ExtResource("1_script")]([SubResource("level_two"), SubResource("level_three"), SubResource("level_four")])
 intelligence = 10
 mana = 6.0
 strike_seconds = 0.1
 chain_seconds = 0.3
 gesture_seconds = 0.6
 clips = Array[StringName]([&"quick/Dart_Out", &"quick/Dart_In"])
+heavy_clip = &"quick/Dart_Storm"
+charge_clip = &"quick/Dart_Charge"
+heavy_strike_seconds = 0.16
+heavy_chain_seconds = 0.45
+heavy_gesture_seconds = 1.05
 kick = 0.08
 air_lift = 1.2
 energy = 18.0

@@ -25,6 +25,8 @@ static func met(
 			HitFreeze.Tier.BLOCK if is_blocked else HitFreeze.tier_of(feel.fighter, weight)
 		)
 		feel.fighter.freeze.victim(creature, tier)
+	elif context.has_method(&"land_on"):
+		context.call(&"land_on", creature, impact, point)
 	elif HitFreeze.decisive_spell(context, impact):
 		var caster: PlayerController = BlowAuthor.of(context) as PlayerController
 		if caster != null:
@@ -55,6 +57,10 @@ static func touch(
 	if feel != null and is_kill:
 		BlowSounds.play(world, BlowSounds.KILL, point, BlowSounds.KILL_VOLUME_DB)
 
-	HitSparks.burst(world, point, impact.direction, is_steel, CombatFeel.BURST_BY_WEIGHT[weight])
+	# The starter spells burst in their own colour (land_on).
+	if feel != null or not context.has_method(&"land_on"):
+		HitSparks.burst(
+			world, point, impact.direction, is_steel, CombatFeel.BURST_BY_WEIGHT[weight]
+		)
 
 	return weight

@@ -1,23 +1,77 @@
-[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/vfx/charge_ramp_gust.tres" id="2_ramp"]
+
+[sub_resource type="Resource" id="level_two"]
+script = ExtResource("1_script")
+intelligence = 13
+charge_seconds = 0.45
+mana = 14.0
+color = Color(0.56, 1, 0.86, 1)
+kick = 0.45
+energy = 32.0
+reach = 6.5
+radius = 1.9
+repeats = 2
+spread_degrees = 110.0
+size = 1.2
+shove = 2.6
+
+[sub_resource type="Resource" id="level_three"]
+script = ExtResource("1_script")
+intelligence = 17
+charge_seconds = 0.95
+mana = 19.0
+color = Color(0.5, 0.98, 0.94, 1)
+kick = 0.55
+energy = 42.0
+reach = 6.5
+radius = 1.9
+repeats = 2
+spread_degrees = 360.0
+size = 1.35
+shove = 2.8
+
+[sub_resource type="Resource" id="level_four"]
+script = ExtResource("1_script")
+intelligence = 21
+charge_seconds = 1.5
+mana = 26.0
+color = Color(0.46, 0.94, 1, 1)
+kick = 0.7
+energy = 60.0
+reach = 6.5
+radius = 1.9
+repeats = 1
+spread_degrees = 360.0
+size = 1.45
+shove = 2.0
+finale_energy = 140.0
+finale_radius = 3.4
 
 [resource]
 script = ExtResource("1_script")
 title = "Gust"
 color = Color(0.66, 1, 0.84, 1)
 ramp = ExtResource("2_ramp")
+higher = Array[ExtResource("1_script")]([SubResource("level_two"), SubResource("level_three"), SubResource("level_four")])
 intelligence = 10
 mana = 10.0
 strike_seconds = 0.15
 chain_seconds = 0.42
 gesture_seconds = 0.8
 clips = Array[StringName]([&"quick/Gust_Push", &"quick/Gust_Sweep"])
+heavy_clip = &"quick/Gust_Burst"
+charge_clip = &"quick/Gust_Charge"
+heavy_strike_seconds = 0.16
+heavy_chain_seconds = 0.5
+heavy_gesture_seconds = 1.05
 kick = 0.35
 air_lift = 1.5
 energy = 30.0
 reach = 5.0
 radius = 1.7
-count = 1
+repeats = 1
+spread_degrees = 100.0
 shove = 3.2

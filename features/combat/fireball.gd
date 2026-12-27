@@ -401,6 +401,7 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 	else:
 		_play_burst(radius, _ground_below(point), Vector3.UP)
 
+	FireballCinders.scatter(self, point, radius)
 	exploded.emit(impact)
 
 

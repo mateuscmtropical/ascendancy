@@ -55,7 +55,7 @@ func test_every_spell_has_its_clips_with_and_without_a_buckler() -> void:
 	for spell in _cast.spells:
 		assert_gt(spell.numbers.clips.size(), 1, "two gestures, so a chain does not repeat itself")
 
-		for clip in spell.numbers.clips:
+		for clip in spell.numbers.clips + [spell.numbers.heavy_clip, spell.numbers.charge_clip]:
 			assert_true(player.has_animation(clip), clip)
 			assert_true(player.has_animation(clip + QuickCast.EMPTY_SUFFIX), clip + "_Free")
 
@@ -112,13 +112,31 @@ func test_asked_twice_the_second_comes_right_after_the_first() -> void:
 	assert_signal_emit_count(_cast, "cast_started", 2, "the press waited those few frames")
 
 
-func test_holding_the_key_goes_on_casting() -> void:
-	watch_signals(_cast)
-	Input.action_press(QuickCast.ACTION)
-	_cast.ask()
-	await wait_physics_frames(_steps(_cast.picked.numbers.chain_seconds * 3.0) + 4)
+## Tapped again and again, the third is the big one: another gesture, the whole body in it.
+func test_three_in_a_row_are_a_chain_and_the_last_is_the_big_one() -> void:
+	var steps: Array[int] = []
+	var heavy: Array[bool] = []
 
-	assert_gte(get_signal_emit_count(_cast, "cast_started"), 3)
+	_cast.cast_started.connect(
+		func(spell: QuickSpell) -> void:
+			steps.append(spell.step)
+			heavy.append(spell.is_heavy())
+	)
+
+	for press in 4:
+		_cast.ask()
+		await wait_physics_frames(_steps(_cast.picked.numbers.heavy_chain_seconds) + 2)
+
+	assert_eq(steps, [0, 1, 2, 0] as Array[int])
+	assert_eq(heavy, [false, false, true, false] as Array[bool])
+
+
+func test_a_chain_forgets_after_a_rest() -> void:
+	_cast.ask()
+	await wait_physics_frames(_steps(QuickCast.CHAIN_MEMORY + 0.3))
+	_cast.ask()
+
+	assert_eq(_cast.picked.step, 0)
 
 
 func test_a_cast_comes_out_of_a_blow_that_already_struck() -> void:

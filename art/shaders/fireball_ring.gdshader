@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 // A ring of the fireball's charge level (FireballRings): a thin hoop of light with two bright heads
 // running round it, each dragging a tail, so it reads as fire in a circle and not as a wire.

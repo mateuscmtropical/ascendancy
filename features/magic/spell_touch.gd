@@ -67,10 +67,21 @@ static func chill(creature: Creature, pace: float, seconds: float) -> void:
 	Chill.take(creature, pace, seconds)
 
 
-static func play(sound: AudioStream, point: Vector3, volume_db: float, context: Node) -> void:
+## Breaks the blow of creature and leaves it open that long, even if it was hit a moment ago.
+static func daze(creature: Creature, seconds: float) -> void:
+	if creature is Boss or seconds <= 0.0 or creature.vitals.is_dead():
+		return
+
+	creature._stagger(false, seconds)
+
+
+static func play(
+	sound: AudioStream, point: Vector3, volume_db: float, context: Node, pitch: float = 1.0
+) -> void:
 	var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 	player.stream = sound
+	player.pitch_scale = pitch
 	player.bus = Destruction.SOUND_BUS
 	player.volume_db = volume_db
 	player.unit_size = UNIT_SIZE

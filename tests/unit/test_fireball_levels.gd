@@ -168,15 +168,15 @@ func test_the_wheel_says_the_level_and_what_the_next_one_asks() -> void:
 	assert_eq(_wheel.spell_notes()[index], "Level V")
 
 
-func test_the_marks_under_the_crosshair_follow_the_fireball_only() -> void:
+func test_the_marks_under_the_crosshair_follow_the_spells_with_levels() -> void:
 	_wheel._charge(_spell)
 
-	assert_eq(_wheel._crosshair.fireball, _spell)
+	assert_eq(_wheel._crosshair.leveled, _spell)
 
 	_wheel.cancel_cast()
 	_wheel._crosshair.show_for(_player.get_node("ExplosionSpell"))
 
-	assert_null(_wheel._crosshair.fireball)
+	assert_null(_wheel._crosshair.leveled)
 
 
 ## The bench spell with no hero behind it goes to the full charge it always had.

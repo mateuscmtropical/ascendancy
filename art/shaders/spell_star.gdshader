@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 // A four-pointed star of light facing the camera (StarDart): white in the middle, its colour in the
 // rays, thin rays with a soft round glow under them.
@@ -8,7 +8,7 @@ instance uniform vec4 tint : source_color = vec4(0.7, 0.6, 1.0, 1.0);
 instance uniform float fade : hint_range(0.0, 1.0) = 1.0;
 uniform float energy = 1.7;
 // How much of what is behind it hides: on pale ground light alone would lose its colour.
-uniform float cover = 0.75;
+uniform float cover = 0.92;
 
 
 void vertex() {
@@ -30,7 +30,7 @@ void fragment() {
 	float core = smoothstep(0.24, 0.1, away);
 	float light = clamp(rays + glow + core, 0.0, 1.0) * smoothstep(1.0, 0.85, away);
 
-	vec3 deep = tint.rgb * tint.rgb;
+	vec3 deep = pow(tint.rgb, vec3(2.4));
 
 	ALBEDO = mix(deep, vec3(1.0), clamp(core + rays * 0.3, 0.0, 1.0)) * energy * light * fade;
 	ALPHA = light * cover * fade;

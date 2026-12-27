@@ -1,13 +1,14 @@
 class_name FrostSpike
 extends Node3D
 ## One tooth of ice of FrostSpell: waits its turn, breaks out of the ground, hurts and chills who
-## stands there, stays a moment and cracks back down. The cluster of crystals is one mesh made in
-## code and shared by all; the cold air at its foot is a few puffs.
+## stands there (strikes), stays a moment, cracks and goes back down, and leaves a patch of frost on
+## the ground that thaws by itself. The cluster of crystals is one mesh made in code and shared by
+## all; the cold air at its foot is a few puffs. The one in the middle of the crown freezes solid
+## everybody round it (freezes); those of the ring only stand there.
 
 const RISE_SECONDS: float = 0.09
 const STAY_SECONDS: float = 0.9
 const MELT_SECONDS: float = 0.35
-const LIFE_AFTER: float = 0.6
 const HEIGHT: float = 1.5
 ## Crystals of the cluster: lean (x, z), height share, radius (m).
 const CRYSTALS: Array[Vector4] = [
@@ -22,35 +23,86 @@ const SHOULDER: float = 0.68
 const HIT_HEIGHT: float = 0.7
 const MIST_PUFFS: int = 7
 const MIST_COLOR: Color = Color(0.72, 0.88, 1.0, 0.4)
+const PATCH_SIZE: float = 2.1
+const PATCH_LIFT: float = 0.04
+const PATCH_SECONDS: float = 3.2
+const CROWN_BURST: float = 2.0
+## How much a tooth of the crown leans over its middle (radians).
+const LEAN: float = 0.42
 const SHADER: Shader = preload("res://art/shaders/frost_ice.gdshader")
+const PATCH_SHADER: Shader = preload("res://art/shaders/frost_patch.gdshader")
 const BREAK: AudioStream = preload("res://art/audio/frost_break.tres")
 const BREAK_DB: float = -14.0
 
 static var _shared_mesh: ArrayMesh
 static var _mist_material: StandardMaterial3D
+static var _patch_mesh: QuadMesh
 
 var spell: FrostSpell
 
 var _way: Vector3 = Vector3.FORWARD
-var _whole: Impact
+var _size: float = 1.0
+var _color: Color = Color.WHITE
+## The blow it gives: null, none.
+var _impact: Impact
+var _pace: float = 1.0
+var _cold_seconds: float = 0.0
+var _weight: CombatFeel.Weight = CombatFeel.Weight.SLASH
+var _is_crown: bool = false
+var _patch: MeshInstance3D = MeshInstance3D.new()
+var _ice_turn: Basis = Basis.IDENTITY
 var _ice: MeshInstance3D = MeshInstance3D.new()
 var _mist: CPUParticles3D
 
 
+## lean: where its top goes, for the teeth of the crown; zero, straight up.
 static func rise(
-	from_spell: FrostSpell, spot: Vector3, way: Vector3, wait: float, whole: Impact
+	from_spell: FrostSpell,
+	spot: Vector3,
+	way: Vector3,
+	wait: float,
+	size: float,
+	lean: Vector3 = Vector3.ZERO
 ) -> FrostSpike:
 	var spike: FrostSpike = _build()
 
 	spike.spell = from_spell
 	spike._way = way
-	spike._whole = whole
+	spike._size = size
+	spike._color = from_spell.power.color
+	spike._weight = from_spell.weight()
 	spike.position = spot
-	spike.rotation.y = spot.x * 5.0 + spot.z * 3.0
+
+	if not lean.is_zero_approx():
+		spike._ice.basis = Basis(Vector3.UP.cross(lean).normalized(), LEAN)
+
+	spike._ice.basis = spike._ice.basis * Basis(Vector3.UP, spot.x * 5.0 + spot.z * 3.0)
+	spike._ice_turn = spike._ice.basis
 	from_spell.get_tree().root.add_child(spike)
 	spike._run(wait)
 
 	return spike
+
+
+## It hurts who it comes out under, once for the whole line, and chills them.
+func strikes(numbers: QuickSpellNumbers, whole: Impact) -> FrostSpike:
+	_impact = Impact.new(Vector3.ZERO, _way, numbers.radius, whole.energy)
+	_impact.whole = whole
+	_pace = numbers.chill_pace
+	_cold_seconds = numbers.chill_seconds
+
+	return self
+
+
+## The middle of the crown: a blow of its own over all of it, and nobody in it moves for a while.
+func freezes(numbers: QuickSpellNumbers) -> FrostSpike:
+	_impact = Impact.new(Vector3.ZERO, _way, numbers.finale_radius, numbers.finale_energy)
+	_pace = FrostSpell.FROZEN_PACE
+	_cold_seconds = FrostSpell.FROZEN_SECONDS
+	_weight = CombatFeel.Weight.HEAVY
+	_is_crown = true
+
+	return self
 
 
 static func sample() -> FrostSpike:
@@ -64,6 +116,10 @@ static func _build() -> FrostSpike:
 	spike._mist = _cold_air()
 	spike.add_child(spike._ice)
 	spike.add_child(spike._mist)
+	spike._patch.mesh = _patch_quad()
+	spike._patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spike._patch.position.y = PATCH_LIFT
+	spike.add_child(spike._patch)
 
 	return spike
 
@@ -72,10 +128,21 @@ func live_caster() -> Node3D:
 	return spell.caster() if is_instance_valid(spell) else null
 
 
+## It hurt creature (BlowContact), on the frame of the contact.
+func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
+	if not is_instance_valid(spell):
+		return
+
+	QuickContact.land(spell, creature, (impact.direction + Vector3.UP).normalized(), _weight)
+	SpellBurst.at(self, point, Vector3.UP, _color, _size, _size > 1.0)
+	SpellTouch.play(FrostSpell.HIT, point, FrostSpell.HIT_DB, self)
+
+
 func _run(wait: float) -> void:
 	var motion: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 
 	_ice.visible = false
+	_patch.visible = false
 	motion.tween_interval(maxf(wait, 0.001))
 	motion.tween_callback(_break_out)
 	motion.tween_method(_grow, 0.0, 1.0, RISE_SECONDS).set_trans(Tween.TRANS_BACK).set_ease(
@@ -85,40 +152,54 @@ func _run(wait: float) -> void:
 	motion.tween_callback(_crack)
 	motion.tween_method(_melt, 0.0, 1.0, MELT_SECONDS)
 	motion.tween_callback(_ice.hide)
-	motion.tween_interval(LIFE_AFTER)
+	motion.tween_method(_thaw, 0.0, 1.0, PATCH_SECONDS)
 	motion.tween_callback(queue_free)
 
 
 func _break_out() -> void:
 	_ice.visible = true
+	_patch.visible = true
+	_patch.scale = Vector3.ONE * _size
+	_patch.set_instance_shader_parameter(&"seed", fposmod(global_position.x * 3.7, 1.0))
 	_mist.restart()
 
-	if not is_instance_valid(spell):
-		return
+	if _is_crown:
+		SpellBurst.at(self, global_position + Vector3.UP, Vector3.UP, _color, CROWN_BURST, true)
+		SpellTouch.play(FrostSpell.SLAM, global_position, FrostSpell.SLAM_DB, self, 1.25)
 
-	var numbers: QuickSpellNumbers = spell.numbers
-	var origin: Vector3 = global_position + Vector3.UP * HIT_HEIGHT
-	var impact: Impact = Impact.new(origin, _way, numbers.radius, numbers.energy)
+	if is_instance_valid(spell) and _impact != null:
+		_strike()
 
-	impact.is_spell = true
-	impact.whole = _whole
-	Destruction.strike(impact, self)
 
-	for creature in SpellTouch.living_near(global_position, numbers.radius, get_tree()):
-		SpellTouch.chill(creature, numbers.chill_pace, numbers.chill_seconds)
+func _strike() -> void:
+	_impact.origin = global_position + Vector3.UP * HIT_HEIGHT
+	_impact.is_spell = true
+	Destruction.strike(_impact, self)
+
+	for creature in SpellTouch.living_near(global_position, _impact.radius, get_tree()):
+		SpellTouch.chill(creature, _pace, _cold_seconds)
 
 
 func _grow(share: float) -> void:
-	_ice.scale = Vector3(lerpf(0.6, 1.0, share), maxf(share, 0.01), lerpf(0.6, 1.0, share))
+	_ice.basis = _ice_turn.scaled_local(
+		Vector3(lerpf(0.6, 1.0, share), maxf(share, 0.01), lerpf(0.6, 1.0, share)) * _size
+	)
+	_patch.set_instance_shader_parameter(&"grown", share)
 
 
 func _crack() -> void:
 	SpellTouch.play(BREAK, global_position, BREAK_DB, self)
+	SpellBurst.at(self, global_position + Vector3.UP * 0.5, Vector3.UP, _color, 0.55, false)
 
 
 func _melt(share: float) -> void:
-	_ice.position.y = -HEIGHT * share * share
+	_ice.position.y = -HEIGHT * _size * share * share
 	_ice.set_instance_shader_parameter(&"melted", share)
+
+
+## The frost it leaves on the ground goes.
+func _thaw(share: float) -> void:
+	_patch.set_instance_shader_parameter(&"melted", share)
 
 
 ## Six-sided crystals with a pointed top, each leaning its own way; hard normals, so the light
@@ -166,6 +247,19 @@ static func _add_triangle(tool: SurfaceTool, corners: Array[Vector3]) -> void:
 		tool.set_normal(normal)
 		tool.set_uv(Vector2(0.0, corner.y / HEIGHT))
 		tool.add_vertex(corner)
+
+
+static func _patch_quad() -> QuadMesh:
+	if _patch_mesh == null:
+		var material: ShaderMaterial = ShaderMaterial.new()
+
+		material.shader = PATCH_SHADER
+		_patch_mesh = QuadMesh.new()
+		_patch_mesh.size = Vector2.ONE * PATCH_SIZE
+		_patch_mesh.orientation = PlaneMesh.FACE_Y
+		_patch_mesh.material = material
+
+	return _patch_mesh
 
 
 static func _cold_air() -> CPUParticles3D:

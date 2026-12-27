@@ -193,6 +193,15 @@ func power_share() -> float:
 	return charge_ratio() * FULL_CHARGE_SECONDS / FireballLevels.table().last_seconds()
 
 
+func level_count() -> int:
+	return FireballLevels.table().count()
+
+
+## A cor da bola no fim desse nível.
+func level_color(level: int) -> Color:
+	return Fireball.glow_color_for(FireballLevels.table().top_of(level) / FULL_CHARGE_SECONDS)
+
+
 ## O nível mais alto que quem lança carrega: a inteligência dele e a mana de agora. O primeiro é de
 ## todo mundo que sabe a magia.
 func top_level() -> int:

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 // Fitas espirais que a bola de fogo suga enquanto carrega (FireballSwirl): cada braço da malha é uma
 // espiral num plano inclinado, de fora (UV.y = 0) até quase o miolo (UV.y = 1). NORMAL = direção da

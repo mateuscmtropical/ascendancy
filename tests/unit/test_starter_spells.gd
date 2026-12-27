@@ -144,12 +144,14 @@ func test_a_chilled_creature_walks_slower() -> void:
 
 
 func test_a_wall_ends_the_line_of_spikes() -> void:
+	var before: int = _count(FrostSpike)
+
 	_wall(_at(5.0))
 	await wait_physics_frames(2)
 	_frost.aim_at(_at(9.0))
 	_frost.strike()
 
-	assert_between(_count(FrostSpike), 1, _frost.numbers.count - 1)
+	assert_between(_count(FrostSpike) - before, 1, _frost.numbers.count - 1)
 
 
 func test_a_boss_is_hurt_but_neither_shoved_nor_slowed() -> void:
@@ -183,7 +185,9 @@ func test_a_buckler_does_not_hold_them() -> void:
 
 
 func test_the_kill_is_the_players() -> void:
-	var dart: StarDart = StarDart.loose(_darts, _at(1.0), Vector3.FORWARD, _at(5.0), null)
+	var dart: StarDart = StarDart.new_from(_darts, _at(5.0), null)
+
+	dart.loose(_at(1.0), Vector3.FORWARD)
 
 	assert_eq(BlowAuthor.of(dart), _player)
 	assert_eq(BlowAuthor.of(_gust), _player)

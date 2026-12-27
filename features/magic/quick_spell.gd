@@ -1,8 +1,9 @@
 class_name QuickSpell
 extends Node3D
-## A starter spell: no charge, one gesture of the left hand and it is out (QuickCast keeps the time
-## and the mana). It does not read keys or the camera: whoever casts aims it (aim_at). Each kind
-## says what comes out of the hand in _strike.
+## A starter spell: one gesture of the left hand and it is out, a tap or a charge held through the
+## levels the hero's Intelligence opened (QuickCast keeps the time and the mana). It does not read
+## keys or the camera: whoever casts aims it (aim_at). Each kind says what comes out of the hand in
+## _strike, by level (power) and by its place in a chain of casts (step).
 
 signal released(energy: float)
 
@@ -13,14 +14,30 @@ const PALM_AHEAD: float = 0.16
 const HAND_FALLBACK: Vector3 = Vector3(-0.15, 1.25, 0.6)
 ## An aim closer than this gives no direction: the front of the body.
 const MIN_AIM_DISTANCE: float = 1.5
+## Casts of a chain before it starts again; the last one is the big one.
+const CHAIN: int = 3
+## The big one of a chain of taps, over the others.
+const FINISHER_FORCE: float = 1.4
 
 @export var numbers: QuickSpellNumbers
 @export var aim_from: Node3D
 @export var model: CharacterModel
 
 var aim_target: Vector3 = Vector3.INF
-## The body locked by the hero, if any.
+## The body locked by the hero, or the one in front of him the cast turned to; null, none.
 var aim_body: Node3D
+## The level of this cast and the highest this charge can go to.
+var level: int = 1
+var top: int = 1
+## The place of this cast in the chain, from 0.
+var step: int = 0
+## How long it has been held (s).
+var held_seconds: float = 0.0
+
+## The numbers of the level of now.
+var power: QuickSpellNumbers:
+	get:
+		return numbers.at(level)
 
 
 func _ready() -> void:
@@ -34,7 +51,50 @@ func aim_at(point: Vector3) -> void:
 ## The spell leaves the hand now. Call on the physics step.
 func strike() -> void:
 	_strike(hand_point(), way_from(hand_point()))
-	released.emit(numbers.energy)
+	released.emit(power.energy)
+
+
+## The last cast of a chain of taps.
+func is_finisher() -> bool:
+	return level == 1 and step == CHAIN - 1
+
+
+## A cast of the whole body: charged past the first level, or the last of a chain.
+func is_heavy() -> bool:
+	return level > 1 or is_finisher()
+
+
+func energy_now() -> float:
+	return power.energy * (FINISHER_FORCE if is_finisher() else 1.0)
+
+
+## What a landed touch of it means to the bodies and the camera (CombatFeel).
+func weight() -> CombatFeel.Weight:
+	return CombatFeel.Weight.FINISHER if is_heavy() else CombatFeel.Weight.LIGHT
+
+
+## The charge, 0 to 1 at the top of the last level there is.
+func charge_ratio() -> float:
+	var last: float = numbers.at(numbers.level_count()).charge_seconds
+
+	return clampf(held_seconds / last, 0.0, 1.0) if last > 0.0 else 0.0
+
+
+## For the marks under the crosshair (SpellCrosshair), as the fireball's.
+func level_now() -> int:
+	return mini(numbers.reached_after(held_seconds), top)
+
+
+func top_level() -> int:
+	return top
+
+
+func level_count() -> int:
+	return numbers.level_count()
+
+
+func level_color(of_level: int) -> Color:
+	return numbers.color.lerp(Color.WHITE, 0.12 * (level_count() - of_level))
 
 
 func hand_point() -> Vector3:
@@ -69,6 +129,16 @@ func flat_way_from(from: Vector3) -> Vector3:
 	return front() if flat.length() < 0.2 else flat.normalized()
 
 
+## What gathers in the hand while it is held.
+func charge_look() -> ChargeLook:
+	return ChargeLook.new()
+
+
+## It hurt creature (BlowContact), on the frame of the contact.
+func land_on(creature: Creature, impact: Impact, _point: Vector3) -> void:
+	QuickContact.land(self, creature, impact.direction, weight())
+
+
 ## The player this spell belongs to.
 func caster() -> Node3D:
 	return get_parent() as Node3D
@@ -83,5 +153,5 @@ func _strike(_from: Vector3, _way: Vector3) -> void:
 	pass
 
 
-func _play(sound: AudioStream, point: Vector3, volume_db: float) -> void:
-	SpellTouch.play(sound, point, volume_db, self)
+func _play(sound: AudioStream, point: Vector3, volume_db: float, pitch: float = 1.0) -> void:
+	SpellTouch.play(sound, point, volume_db, self, pitch)

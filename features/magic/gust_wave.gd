@@ -14,18 +14,24 @@ const START_SHARE: float = 0.14
 const DUST_HEIGHT: float = 0.9
 const SHADER: Shader = preload("res://art/shaders/gust_veil.gdshader")
 
-static var _shared_mesh: ArrayMesh
+## One mesh a width of the fan (degrees).
+static var _meshes: Dictionary[int, ArrayMesh] = {}
 
 var _reach: float = 5.0
+var _tall: float = 1.0
 var _veil: MeshInstance3D = MeshInstance3D.new()
 
 
-static func blow(spell: GustSpell, feet: Vector3, way: Vector3) -> GustWave:
-	var wave: GustWave = _build(spell.numbers.color)
-	var world: Node = spell.get_tree().root
+## lean: how much it tips to a side (radians), for the backhand.
+static func blow(
+	context: Node, feet: Vector3, way: Vector3, numbers: QuickSpellNumbers, lean: float = 0.0
+) -> GustWave:
+	var wave: GustWave = _build(numbers.color, numbers.spread_degrees)
+	var world: Node = context.get_tree().root
 
-	wave._reach = spell.numbers.reach
-	wave.basis = Basis.looking_at(-way, Vector3.UP)
+	wave._reach = numbers.reach
+	wave._tall = numbers.size
+	wave.basis = Basis.looking_at(-way, Vector3.UP).rotated(way, lean)
 	wave.position = feet
 	world.add_child(wave)
 	wave._run()
@@ -35,13 +41,13 @@ static func blow(spell: GustSpell, feet: Vector3, way: Vector3) -> GustWave:
 
 
 static func sample(color: Color) -> GustWave:
-	return _build(color)
+	return _build(color, 100.0)
 
 
-static func _build(color: Color) -> GustWave:
+static func _build(color: Color, degrees: float) -> GustWave:
 	var wave: GustWave = GustWave.new()
 
-	wave._veil.mesh = _mesh()
+	wave._veil.mesh = _mesh(degrees)
 	wave._veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	wave._veil.set_instance_shader_parameter(&"tint", color)
 	wave.add_child(wave._veil)
@@ -61,17 +67,17 @@ func _show(share: float) -> void:
 	var out: float = 1.0 - pow(1.0 - share, 2.6)
 	var span: float = _reach * lerpf(START_SHARE, 1.0, out)
 
-	_veil.scale = Vector3(span, lerpf(0.7, 1.15, out), span)
+	_veil.scale = Vector3(span, lerpf(0.7, 1.15, out) * _tall, span)
 	_veil.set_instance_shader_parameter(&"progress", share)
 
 
 ## Each veil is a strip bent on the unit circle round +Z; UV.x along the arc, UV.y up, UV2.x which.
-static func _mesh() -> ArrayMesh:
-	if _shared_mesh != null:
-		return _shared_mesh
+static func _mesh(degrees: float) -> ArrayMesh:
+	if _meshes.has(roundi(degrees)):
+		return _meshes[roundi(degrees)]
 
 	var tool: SurfaceTool = SurfaceTool.new()
-	var half: float = deg_to_rad(GustSpell.CONE_DEGREES * 0.5)
+	var half: float = deg_to_rad(degrees * 0.5)
 	var row: int = (SEGMENTS + 1) * 2
 	var material: ShaderMaterial = ShaderMaterial.new()
 
@@ -102,6 +108,6 @@ static func _mesh() -> ArrayMesh:
 
 	material.shader = SHADER
 	tool.set_material(material)
-	_shared_mesh = tool.commit()
+	_meshes[roundi(degrees)] = tool.commit()
 
-	return _shared_mesh
+	return _meshes[roundi(degrees)]

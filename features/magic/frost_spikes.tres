@@ -1,24 +1,85 @@
-[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/vfx/charge_ramp_frost.tres" id="2_ramp"]
+
+[sub_resource type="Resource" id="level_two"]
+script = ExtResource("1_script")
+intelligence = 13
+charge_seconds = 0.45
+mana = 19.0
+color = Color(0.54, 0.84, 1, 1)
+kick = 0.4
+energy = 70.0
+reach = 12.0
+radius = 1.3
+count = 8
+repeats = 1
+spread_degrees = 0.0
+size = 1.25
+chill_pace = 0.42
+chill_seconds = 3.0
+
+[sub_resource type="Resource" id="level_three"]
+script = ExtResource("1_script")
+intelligence = 17
+charge_seconds = 0.95
+mana = 25.0
+color = Color(0.46, 0.78, 1, 1)
+kick = 0.5
+energy = 90.0
+reach = 12.0
+radius = 1.3
+count = 8
+repeats = 3
+spread_degrees = 46.0
+size = 1.3
+chill_pace = 0.36
+chill_seconds = 3.2
+
+[sub_resource type="Resource" id="level_four"]
+script = ExtResource("1_script")
+intelligence = 21
+charge_seconds = 1.5
+mana = 32.0
+color = Color(0.4, 0.7, 1, 1)
+kick = 0.7
+energy = 100.0
+reach = 12.0
+radius = 1.3
+count = 8
+repeats = 3
+spread_degrees = 46.0
+size = 1.35
+chill_pace = 0.36
+chill_seconds = 3.5
+finale_energy = 190.0
+finale_radius = 2.8
 
 [resource]
 script = ExtResource("1_script")
 title = "Frost Spikes"
 color = Color(0.62, 0.88, 1, 1)
 ramp = ExtResource("2_ramp")
+higher = Array[ExtResource("1_script")]([SubResource("level_two"), SubResource("level_three"), SubResource("level_four")])
 intelligence = 10
 mana = 14.0
 strike_seconds = 0.2
 chain_seconds = 0.5
 gesture_seconds = 0.9
 clips = Array[StringName]([&"quick/Frost_Down", &"quick/Frost_Up"])
+heavy_clip = &"quick/Frost_Slam"
+charge_clip = &"quick/Frost_Charge"
+heavy_strike_seconds = 0.2
+heavy_chain_seconds = 0.6
+heavy_gesture_seconds = 1.12
 kick = 0.3
 air_lift = 0.8
 energy = 45.0
 reach = 9.0
 radius = 1.15
 count = 6
+repeats = 1
+spread_degrees = 0.0
 chill_pace = 0.5
 chill_seconds = 2.5

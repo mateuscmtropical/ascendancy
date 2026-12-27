@@ -1,18 +1,19 @@
 class_name SpellWheel
 extends CanvasLayer
-## Roda de magias. Segurar `spell_wheel` (Q) abre a roda no meio da tela, sem cursor: mexer o
-## mouse aponta uma direção e acende a magia daquele lado (a câmera fica parada enquanto isso).
-## Clicar (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara.
-## A magia que se desenha (corte) não: o clique a escolhe e a cena do corte já abre (tela fecha,
-## câmera parada); um novo clique segurado risca e carrega, soltar dispara. Assim o clique da
-## escolha não vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão
-## direito carregando ou armado desiste. Soltar o Q sem clicar cancela; um toque curto no Q
-## não abre nada (a roda só abre depois de OPEN_HOLD_SECONDS segurando): lança de novo a última
-## magia inicial escolhida (tapped, QuickCast). As iniciais (QuickSpell) não carregam: o clique já
-## as lança. Interagir (montar na Mula, passagem secreta) é o F e o inventário o E, separados da
-## roda. Carregando uma magia mirada sem risco (bola de fogo) aparece uma mira pequena no meio da
-## tela. Magia que pede mais inteligência do que o herói tem (HeroAttributes.INTELLIGENCE_BY_SPELL)
-## fica apagada na roda com a inteligência que falta escrita embaixo, e não abre nem gasta mana.
+## Roda de magias. Segurar `spell_wheel` (Q) abre a roda no meio da tela, sem cursor: mexer o mouse
+## aponta uma direção e acende a magia daquele lado (a câmera fica parada enquanto isso). Clicar
+## (`attack_punch`) escolhe a magia acesa e já começa a carregar; soltar o clique dispara. A magia
+## que se desenha (corte) não: o clique a escolhe e a cena do corte já abre (tela fecha, câmera
+## parada); um novo clique segurado risca e carrega, soltar dispara. Assim o clique da escolha não
+## vira o começo do risco. Carga cheia segurada fica esperando, só soltar dispara; botão direito
+## carregando ou armado desiste. Soltar o Q sem clicar cancela; um toque curto no Q não abre nada
+## (a roda só abre depois de OPEN_HOLD_SECONDS segurando): lança de novo a última magia inicial
+## escolhida (tapped, QuickCast). As iniciais (QuickSpell) saem no clique curto e, segurado,
+## carregam na mão (QuickCast). Interagir (montar na Mula, passagem secreta) é o F e o inventário o
+## E, separados da roda. Carregando uma magia mirada sem risco (bola de fogo) aparece uma mira
+## pequena no meio da tela. Magia que pede mais inteligência do que o herói tem
+## (HeroAttributes.INTELLIGENCE_BY_SPELL) fica apagada na roda com a inteligência que falta escrita
+## embaixo, e não abre nem gasta mana.
 
 signal opened
 signal closed
@@ -207,7 +208,7 @@ func press_cast() -> void:
 
 	if spells[index] is QuickSpell:
 		quick_cast.pick(spells[index])
-		quick_cast.ask()
+		quick_cast.ask(CAST_ACTION)
 
 		return
 
@@ -334,6 +335,15 @@ func cancel_cast() -> void:
 		spell.call(&"cancel")
 
 
+## A magia inicial presa na mão (QuickCast): a mira e as marcas dos níveis dela.
+func show_charge(spell: QuickSpell) -> void:
+	_crosshair.show_for(spell)
+
+
+func hide_charge() -> void:
+	_crosshair.visible = false
+
+
 func _press_cast_now() -> void:
 	if is_open:
 		press_cast()
@@ -434,20 +444,26 @@ func spell_notes() -> PackedStringArray:
 		if not knows(spell):
 			notes.append("Needs Intelligence %d" % _intelligence_of(spell))
 		else:
-			notes.append(_fireball_note() if spell is FireballSpell else "")
+			notes.append(_level_note(spell))
 
 	return notes
 
 
-func _fireball_note() -> String:
+func _level_note(spell: Node3D) -> String:
 	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
+	var levels: Resource = null
 
-	if combat == null:
+	if spell is FireballSpell:
+		levels = FireballLevels.table()
+	elif spell is QuickSpell and (spell as QuickSpell).level_count() > 1:
+		levels = (spell as QuickSpell).numbers
+
+	if combat == null or levels == null:
 		return ""
 
 	var points: int = combat.attributes.level_of(HeroAttributes.Stat.INTELLIGENCE)
-	var level: String = FireballLevels.NUMERALS[FireballLevels.table().unlocked_by(points)]
-	var next: String = FireballLevels.table().next_text(points)
+	var level: String = FireballLevels.NUMERALS[levels.call(&"unlocked_by", points)]
+	var next: String = levels.call(&"next_text", points)
 
 	return "Level %s" % level if next.is_empty() else "Level %s, %s" % [level, next]
 
