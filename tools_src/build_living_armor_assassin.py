@@ -21,10 +21,10 @@ DEST = BASE.with_name("living_armor_assassin.glb")
 TAU=2*math.pi
 PI=math.pi
 P,R,L,V,E,C = range(6)  # plate, binding, leather, empty sockets, sparks, woven veil
-RGB = [(0.186,0.238,0.257),(0.429,0.300,0.169),(0.070,0.050,0.048),
-       (0.002,0.002,0.003),(0.08,0.32,1.),(0.100,0.063,0.113)]
+RGB = [(0.120,0.168,0.193),(0.429,0.300,0.169),(0.074,0.040,0.031),
+       (0.002,0.002,0.003),(0.08,0.32,1.),(0.038,0.034,0.074)]
 METAL = [.71,.64,0,0,0,0]
-ROUGH = [.38,.50,.76,1,.5,.91]
+ROUGH = [.40,.48,.76,1,.5,.92]
 v3=lambda x:np.array(x,dtype=float)
 unit=lambda a:a/max(float(np.linalg.norm(a)),1e-12)
 def read(path):
@@ -48,9 +48,13 @@ class Atelier:
         # Keep piece-level continuity, never welding across overlapping metal plates.
         p=np.array(pts,float); faces=np.array(faces,np.int32)
         if len(faces)==0:return
-        normals=np.zeros_like(p); a,b,c=p[faces].transpose(1,0,2)
-        cross=np.cross(b-a,c-a)
-        valid=np.linalg.norm(cross,axis=1)>1e-10; faces=faces[valid];cross=cross[valid]
+        a,b,c=p[faces].transpose(1,0,2);cross=np.cross(b-a,c-a)
+        valid=np.linalg.norm(cross,axis=1)>1e-10;faces=faces[valid];cross=cross[valid]
+        used,remap=np.unique(faces,return_inverse=True)
+        if len(used)!=len(p):
+            p=p[used];faces=remap.reshape(-1,3)
+            if not isinstance(bone,str) and not callable(bone):bone=[bone[ix] for ix in used]
+        normals=np.zeros_like(p)
         for k in range(3): np.add.at(normals,faces[:,k],cross)
         normals/=np.maximum(np.linalg.norm(normals,axis=1,keepdims=True),1e-12)
         # Coherent wear, not random bright specks. No textures/samplers besides the original runtime normal.
@@ -73,6 +77,12 @@ class Atelier:
             if m==C:
                 weave+=.055*normals[:,1]; colors=np.stack((weave*1.015,weave*.975,weave),axis=1)*shade
             else:colors=np.stack((weave*.99,weave*.974,weave*.955),axis=1)*shade
+            if name in ("quilted lining","soft cuissard gaiter","slashed arming sleeve","hollow padded doublet","pauldron lining","quilted elbow"):
+                colors*=np.array([.53,.56,.42])
+            elif name in ("hollow bias-wrapped neck","folded high collar","dropped hood skirts"):
+                colors*=np.array([.82,.87,.98])
+            elif name in ("anatomical leather last","jointed glove finger","wrist backing"):
+                colors*=np.array([.64,.67,.71])
         else:colors=np.ones_like(p)*shade
         tex=np.stack(((p[:,0]+.35*p[:,2])/.42,(p[:,1]+.15*p[:,2])/.42),axis=1)
         if isinstance(bone,str):bones=[{bone:1.}]*len(p)
@@ -142,7 +152,7 @@ class Atelier:
         p=np.array(poly,float); no=unit(v3(normal));center=np.mean(p,axis=0)
         if np.dot(np.sum(np.cross(p-center,np.roll(p,-1,axis=0)-center),axis=0),no)<0:p=p[::-1]
         q=center+(p-center)*(1.-bevel)+no*max(bulge*.35,.002); top=center+no*bulge
-        if name in ("hinge rivet","recessed cheek vent","recessed spark","chin chasing","bracer pin"):
+        if name in ("hinge rivet","temple rivet","tasset rivet","recessed cheek vent","recessed spark","chin chasing","bracer pin"):
             vv=np.vstack((p,top));k=len(p)
             self.mesh(m,vv,[(i,(i+1)%k,k) for i in range(k)],bone,shade,name)
             return
@@ -215,10 +225,14 @@ def head(g):
         for i,(x,y) in enumerate(arch):
             drift=layer/10
             px=x*sx-.028*drift**1.4
+            slash=np.clip((1.705-y)/.068,0.,1.)*max(0.,1.-layer/4.8)*max(0.,-x/.104)
+            px*=1.-.24*slash
             # The point drops over the nape; no tall conical cap.
             py=center[1]+(y-center[1])*sy-.068*drift**1.3
             if y<1.70: py-=.045*((1.7-y)/.1)*(1.-drift*.68)
             pz=z+(.04*max(0,(y-1.705)/.13)-.012*abs(x)/.105)*max(0,1.-layer/6)
+            pz-=.020*slash
+            pz+=.034*math.exp(-((y-1.824)/.046)**2-(x/.057)**2)*max(0.,1-layer/3.6)
             fold=.005*math.sin(i*2.4+.73*layer)*math.sin(PI*drift)
             ring.append([px+np.sign(x)*fold,py+fold,pz])
         hood.append(ring)
@@ -234,21 +248,72 @@ def head(g):
         g.stitch(C,b,pts,.0016,1.10,"cowl turn")
     # Deep hollow behind the eye slit; no human face, solid dome or neck mannequin.
     g.hoop(V,b,[(1.647,.053,.041,.009),(1.693,.078,.064,.008),
-                 (1.746,.08,.064,.008),(1.780,.054,.046,.002)],n=16)
-    def face(s,outline,material,bulge=.009,shade=1.,name="visor"):
-        poly=[(s*x,y,z) for x,y,z in outline];g.panel(material,b,poly,(s*.30,.03,1.),bulge=bulge,shade=shade,name=name)
+                 (1.746,.08,.064,.008),(1.780,.054,.046,.002)],n=10)
+def forged_mask(g):
+    """One embossed face plate with real slit cutouts. Recesses are missing
+    triangles backed by the deep empty shell, not decals or overlapping faces."""
+    b="Head"
+    def half(s,x,y):
+        # Spring the width/throat into four large facets, with a ridge down the
+        # centre. The temple sits back INSIDE the rolled opening of the hood.
+        z=.119-.042*abs(x/.085)**1.68-.012*min(1,abs(y-1.708)/.095)
+        z+=.0060*max(0.,1.-abs(x/.027))
+        return v3((s*x,y,z))
     for s in (-1,1):
-        face(s,[(.004,1.752,.113),(.020,1.771,.107),(.061,1.773,.093),
-                   (.089,1.749,.071),(.073,1.740,.086),(.037,1.735,.109),(.007,1.727,.119)],P,.007,1.02,"swept brow")
-        face(s,[(.007,1.698,.110),(.052,1.722,.105),(.084,1.728,.078),
-                   (.079,1.690,.078),(.059,1.660,.083),(.015,1.643,.112)],P,.008,.98,"cheek visor")
-        face(s,[(.004,1.720,.092),(.051,1.734,.086),(.064,1.735,.081),
-                   (.046,1.728,.090),(.012,1.716,.096)],E,.0007,1.0,"recessed spark")
-        face(s,[(.008,1.681,.121),(.041,1.687,.111),(.052,1.689,.102),
-                   (.029,1.682,.116),(.009,1.677,.123)],R,.0016,.71,"chin chasing")
-    # a raised median fold below the eye opening. The negative eye-space remains.
-    g.panel(P,b,[(-.014,1.699,.109),(.0,1.703,.123),(.014,1.699,.109),(.012,1.645,.109),
-                 (0.,1.629,.115),(-.012,1.645,.109)],(0,.02,1.),bulge=.008,name="mask keel")
+        us=np.array([.017,.12,.23,.32,.42,.50,.60,.68,.77,.87,1.])
+        vs=np.array([0,.14,.28,.335,.43,.485,.62,.83,.955,1.])
+        def point(u,v):
+            x=.083*u
+            low=1.64+.046*u**1.65
+            hi=1.706+.031*np.sin(u*1.52)
+            y=low+(hi-low)*v +.004*np.sin(PI*u)*np.sin(PI*v)
+            p=half(s,x,y);p[2]+=.002*np.sin(PI*v)*np.sin(PI*u)
+            p[2]-=.003*max(0,1-abs(v-.962)*22)
+            return p
+        pts=[point(u,v) for v in vs for u in us];fs=[]
+        nu=len(us)
+        for i in range(len(vs)-1):
+            for j in range(nu-1):
+                # Three staggered openings per cheek. One may see the void through them.
+                if (i==2 and 2<=j<=4) or (i==4 and 4<=j<=6) or (i==6 and j==8):continue
+                q=i*nu+j;fs.extend(((q,q+1,q+nu+1),(q,q+nu+1,q+nu)))
+        if s<0:fs=[(x,z,y) for x,y,z in fs]
+        g.mesh(P,pts,fs,b,.94,"forged pierced cheek")
+        q=np.array([[point(u,v)+v3((0,0,.0015)) for u in us[::2]]for v in (.92,.946)])
+        g.grid(P,q,b,inside=(0,1.69,0),shade=1.20,name="visor turned edge")
+        # A single clean pressed brow, not several intersecting plates over the eye.
+        rr=[]
+        for v in (0,.10,.48,.84,1.):
+            row=[]
+            for u in us:
+                xl=.086*u;lo=1.719+.027*np.sin(u*1.53)
+                hi=1.794-.018*u**1.2
+                pp=half(s,xl,lo+(hi-lo)*v);pp[2]+=.009*(1.-v)-.015*v
+                pp[2]+=.008*np.sin(PI*v)*np.sin(PI*u)
+                pp[1]+=.008*(1.-u)**3*v
+                row.append(pp)
+            rr.append(row)
+        g.grid(P,rr,b,inside=(0,1.72,0),shade=.94,name="sallet brow")
+        # The top half of the folded ridge catches the torchlight; narrow eyes are
+        # inset, so most of the opening stays dark when the armour wakes.
+        spark=[]
+        for v in (0.,1.):
+            row=[]
+            for u in (.15,.28,.52,.70):
+                y=1.708+.030*np.sin(u*1.52)
+                pt=half(s,.083*u,y);pt[1]+=(.001+.005*np.sin(PI*(u-.1)/.69))*v
+                pt[2]-=.005;row.append(pt)
+            spark.append(row)
+        g.grid(E,spark,b,inside=(0,1.69,0),name="inset ember")
+        # Real stamped fastener proud of the temple.
+        u=.86;cv=half(s,.081*u,1.753);cv[2]+=.008
+        pts=[cv+v3((s*np.cos(t)*.0048,np.sin(t)*.005,.0003))for t in np.linspace(0,TAU,6,endpoint=False)]
+        g.panel(R,b,pts,(s*.56,.04,.82),bulge=.0017,thick=.001,name="temple rivet")
+    # A solid turned ridge directly joins the two halves.
+    q=[(0.,1.637,.115),(-.008,1.650,.118),(-.005,1.704,.122),(0.,1.707,.126),
+       (.005,1.704,.122),(.008,1.650,.118)]
+    g.panel(P,b,q,(0,-.06,.998),bulge=.003,thick=.001,shade=.96,name="folded nose keel")
+
 
 def trunk(g):
     # The padded carrier is a supple hollow shell; the false diagonally stitched breast
@@ -256,7 +321,7 @@ def trunk(g):
     g.hoop(C,torso_weights,[(.968,.128,.088,-.034),(1.014,.141,.101,-.030),
         (1.079,.114,.088,-.023),(1.160,.119,.087,-.022),(1.25,.130,.095,-.022),
         (1.345,.150,.092,-.022),(1.43,.151,.087,-.022),(1.482,.125,.079,-.029),
-        (1.495,.076,.063,-.030)],n=12,thick=0.,name="hollow padded doublet")
+        (1.495,.076,.063,-.030)],n=9,thick=0.,name="hollow padded doublet")
     # Three long, broad overlapping breast leaves curve around the ribs, notch to
     # one side and are neither concentric bands nor a borrowed warrior breastplate.
     for i,(lo,h,w,zrad,del_y) in enumerate([(1.125,.116,.141,.116,.026),(1.195,.133,.154,.124,.032),
@@ -270,16 +335,16 @@ def trunk(g):
         rr=[(lo,wid,zr,-.019) for wid,zr in [(w*.98,zrad*1.01)]]
         rr+=[(lo+.010,w*1.014,zrad*1.027,-.019),(lo+h*.49,w*1.025,zrad*1.04,-.019),
              (lo+h,w*1.012,zrad*.92,-.02)]
-        g.hoop(P,torso_weights,rr,n=18,warp=breast_warp,thick=0.,shade=.90+.038*i,name="overlapping diagonal breast lames")
+        g.hoop(P,["spine_01","spine_02","spine_03","spine_03"][i],rr,n=18,warp=breast_warp,thick=0.,shade=.90+.038*i,name="overlapping diagonal breast lames")
         # Chamfered leading lip catches the light, same steel, not gold hoops.
         def lip(p,t,j,n):
             p[1]+=.033*np.sin(t)+.014*max(0.,-np.cos(t))-.042*max(0.,np.cos(t))**4
             return p
-        g.hoop(P,torso_weights,[(lo+.001,w*.984,zrad*1.028,-.019),(lo+.006,w*1.012,zrad*1.035,-.019)],n=18,
+        g.hoop(P,["spine_01","spine_02","spine_03","spine_03"][i],[(lo+.001,w*.984,zrad*1.028,-.019),(lo+.006,w*1.012,zrad*1.035,-.019)],n=18,
                warp=lip,shade=1.10,name="turned plate edge")
     # Visible waist construction in front and rear; turned edge, single offset clasp.
     g.hoop(L,torso_weights,[(1.025,.143,.107,-.025),(1.034,.150,.114,-.025),
-             (1.076,.147,.111,-.024),(1.086,.141,.103,-.024)],n=20,thick=0.,name="waist belt")
+             (1.076,.147,.111,-.024),(1.086,.141,.103,-.024)],n=16,thick=0.,name="waist belt")
     def badge(cx,y,z,s):
         diamond=[(cx-.018*s,y,z),(cx-.004*s,y+.022*s,z+.001),(cx+.022*s,y+.009*s,z),
                  (cx+.019*s,y-.012*s,z),(cx-.003*s,y-.023*s,z)]
@@ -312,14 +377,14 @@ def arms(g):
                   (.484,1.468,z),(.478,1.439,z+back*.006),(.448,1.415,z+back*.002),
                   (.420,1.429,z)],(0,.05,back),bulge=.011,name="faceted cop")
         # Thumb-side openings of the bracers and two diagonal laps differ from thigh plates.
-        g.tube(L,fore,b,c,[(.18,.043,.045),(.25,.051,.049),(.64,.039,.042),(.90,.031,.034)],
-               n=10,name="bracer lining")
+        g.tube(L,fore,b,c,[(.18,.038,.038),(.25,.045,.042),(.64,.034,.034),(.90,.028,.031)],
+               n=8,name="bracer lining")
         def armwarp(p,t,i,n):
             p[0]+=s*(.017*np.cos(t+.5)-.007*np.cos(2*t))*(1.-i/(n-1))
             p[1]+=.003*np.cos(t*4) ;return p
         g.tube(P,fore,b,c,[(.10,.053,.055),(.16,.059,.056),(.39,.055,.053),
-                 (.71,.041,.043),(.9,.034,.037)],n=13,t0=-2.69,t1=2.13,warp=armwarp,
-                 thick=.004,shade=.95,name="offset vambrace")
+                 (.71,.041,.043),(.9,.034,.037)],n=11,t0=-2.69,t1=2.13,warp=armwarp,
+                 thick=.002,shade=.95,name="offset vambrace")
         # The visible faceted front ridge runs with the knife arm (no hidden blade).
         panel(P,fore,[(.474,1.455,-.016),(.493,1.481,-.019),(.527,1.481,-.020),
                (.636,1.462,-.026),(.658,1.446,-.028),(.58,1.446,-.018),
@@ -328,7 +393,7 @@ def arms(g):
             g.tube(L,fore,b,c,[(t,.053-i*.015,.055-i*.014),(t+.038,.052-i*.014,.055-i*.014)],
                    n=8,t0=1.80,t1=3.93,thick=0.,shade=.84,name="rear tie")
         # Compact leather palm backed with an original articulated metacarpal plate.
-        g.tube(L,hand,c,pos(.792,1.451,-.073),[(.04,.026,.033),(.45,.030,.052),(.96,.021,.047)],n=10,name="fingerless gauntlet palm")
+        g.tube(L,hand,c,pos(.792,1.451,-.073),[(.04,.026,.033),(.45,.030,.052),(.96,.021,.047)],n=8,name="fingerless gauntlet palm")
         panel(P,hand,[(.692,1.473,-.097),(.706,1.486,-.113),(.765,1.478,-.126),
                  (.787,1.467,-.113),(.789,1.474,-.049),(.767,1.478,-.016),
                  (.723,1.483,-.019),(.700,1.479,-.032)],(0,1,.02),bulge=.007,
@@ -338,7 +403,7 @@ def arms(g):
                 bn=f"{finger}_0{k}_{side}"
                 a1=g.B[bn]; a2=g.B[f"{finger}_0{k+1}"+("_leaf" if k==3 else "")+"_"+side]
                 radius=rad*(1.-.10*(k-1))
-                g.tube(L,bn,a1,a2,[(-.03,radius*.77,radius*.74),(.45,radius,radius),(1.,radius*.66,radius*.69)],ref=(0,1,0),n=6,
+                g.tube(L,bn,a1,a2,[(-.03,radius*.77,radius*.74),(.45,radius,radius),(1.,radius*.66,radius*.69)],ref=(0,1,0),n=5,
                       name="jointed glove finger")
                 if k<3:
                     g.tube(P,bn,a1,a2,[(.05,radius*1.05,radius*.98),(.84,radius*.97,radius*.93)],ref=(0,1,0),n=5,
@@ -383,7 +448,7 @@ def greaves_and_cuisses(g,s,side):
           off=-.001,shade=.84,name="quilted lining")
     # Short asymmetric front cuisse: points away from the knee at the inner thigh,
     # sweeps long on the outside. Three planes, two relieved ribs, a folded leading lip.
-    c0=lambda t,u:.20+.08*np.sin(t-.6)
+    c0=lambda t,u:(.59 if side=="l" else .20)+.06*np.sin(t-.6)
     c1=lambda t,u:.80+.08*np.sin(t+.25)-.10*(abs(u-.44)*2)**1.4
     def cu_depth(f,u):
         return .003+.009*math.sin(PI*u)**1.4+.010*max(0,1-abs(u-.62)*6)*math.sin(PI*f)
@@ -408,7 +473,7 @@ def greaves_and_cuisses(g,s,side):
           lambda f,u:.007+.009*np.sin(PI*u)*np.sin(PI*f),.94,"lateral poleyn wing")
     # Sculpted crest starts BELOW the poleyn and tapers to a point over the ankle.
     # At 2/3 shin the sheet becomes a narrower blade, with dark straps behind it.
-    def end(t,u):return .64+.29*max(0.,1.-abs(u-.43)*2.43)**1.16
+    def end(t,u):return (.57 if side=="r" else .64)+(.15 if side=="r" else .29)*max(0.,1.-abs(u-.43)*2.43)**1.16
     def cut(p,t,d,f,u):return p,t*(1.-.29*f**1.6)+.078*np.sin(f*2.3),d
     def keel(f,u):return .003+.019*max(0.,1.-abs(u-.43)*4)**1.3*(.45+.55*np.sin(PI*f))
     rr=sheet(shin,P,calf,[0,.085,.30,.56,.80,1.],-1.48,1.65,
@@ -457,25 +522,38 @@ def sabaton(g,s,side,foot,ball):
     g.grid(L,rows,toe_weights,inside=(x,.03,0),name="anatomical leather last")
     sole=[]
     for z,w,h in last:sole.append([(x-w*.79,.010,z),(x+w*.79,.010,z)])
-    g.grid(L,sole,toe_weights,inside=(x,.06,0),name="sole")
+    # Last bottom is filled by one low bevelled welt. No negative gap between
+    # foot and floor; toe tangent remains true when the ball of the foot rolls.
+    outline=np.array([(x+.91*w,.008,z) for z,w,h in last]+[(x-.91*w,.008,z)for z,w,h in reversed(last)])
+    low=outline.copy();low[:,1]=-.0060
+    # Only extremities lift; at neutral both heel and forefoot touch the plane.
+    low[:,1]+=.004*np.clip((low[:,2]-.09)/.055,0,1)+.003*np.clip((-.123-low[:,2])/.031,0,1)
+    low[:,0]=x+.94*(low[:,0]-x)
+    g.grid(L,[low,outline],toe_weights,inside=(x,.0,-.012),wrap=True,shade=.80,name="bevelled sole welt")
+    q=np.array(low)
+    if np.dot(np.cross(q[1]-q[0],q[3]-q[1]),(0,-1,0))<0:q=q[::-1]
+    cen=q.mean(0);g.mesh(L,np.vstack((q,cen)),[(i,(i+1)%len(q),len(q)) for i in range(len(q))],toe_weights,.74,"contact sole")
     # Counter (reinforced heel): short and cut away at the ankle.
     heel=[]
-    for y,w in [(.015,.042),(.035,.049),(.073,.046),(.094,.031)]:
+    for y,w in [(.015,.042),(.043,.049),(.094,.031)]:
         heel.append([(x+w*np.sin(t),y,-.09+.056*np.cos(t)) for t in np.linspace(1.36,4.93,12)])
     g.grid(P,heel,foot,inside=(x,.055,-.09),name="heel counter")
     for idx,(z0,z1) in enumerate([(-.096,-.041),(-.064,-.012),(-.033,.020),
                                      (.002,.056),(.038,.089),(.077,.136)]):
-        sec=[];angle=np.linspace(-1.24,1.24,7)
+        sec=[];angle=np.linspace(-1.44,1.44,7)
         for f in (0,.40,1.):
             r=[]
             for ang in angle:
                 z=z0+(z1-z0)*f+.008*np.cos(ang)**2
                 w=np.interp(z,[a[0] for a in last],[a[1] for a in last])+.003
                 h=np.interp(z,[a[0] for a in last],[a[2] for a in last])+.005
-                y=.012+(h-.012)*np.cos(ang)**.68+.004*np.sin(PI*f)
+                y=.012+(h-.012)*np.cos(ang)**.66+.0065*np.sin(PI*f)+.0045*(1.-f)
                 r.append((x+w*np.sin(ang),y,z))
             sec.append(r)
-        g.grid(P,sec,toe_weights,inside=(x,.018,(z0+z1)/2),shade=.93+.01*idx,name="articulated sabaton scales")
+        g.grid(P,sec,toe_weights,inside=(x,.018,(z0+z1)/2),shade=.83+.035*idx,name="articulated sabaton scales")
+        # Slightly turned-down visible distal edge, not a painted strap.
+        edge=np.array(sec[-1]);below=edge.copy();below[:,1]-=.0028;below[:,2]+=.0013
+        g.grid(P,[edge,below],toe_weights,inside=(x,.018,(z0+z1)/2),shade=1.14,name="turned sabaton nose")
     # Ankle flap bridges the shin and cuff in raised as well as planted poses.
     for sg in (-1,1):
         poly=[(x+sg*.032,.119,-.108),(x+sg*.027,.134,-.084),(x+sg*.034,.117,-.049),
@@ -493,14 +571,14 @@ def finish(g):
         p[2]+=.0048*np.sin(5*t+.7*i);return p
     g.hoop(C,neckweight,[(1.477,.113,.091,-.023),(1.514,.113,.096,-.019),
            (1.54,.105,.098,-.015),(1.568,.096,.092,-.015),(1.593,.089,.09,-.017),
-           (1.628,.085,.086,-.020),(1.65,.066,.067,-.015)],n=14,
+           (1.628,.085,.086,-.020),(1.65,.066,.067,-.015)],n=11,
            warp=collar,shade=.86,name="hollow bias-wrapped neck")
     for i,(y,rx,rz) in enumerate([(1.527,.112,.105),(1.553,.105,.101),(1.577,.103,.101),(1.603,.097,.096)]):
         def wrinkle(p,t,j,n):
             p[1]+=.014*np.sin(t+.75*i)+.005*np.cos(t*2.);p[2]+=.0025*np.cos(t*4-.3*i)
             return p
         g.hoop(C,neckweight,[(y,rx*.90,rz*.93,-.019),(y+.009,rx,rz,-.018),
-                 (y+.019,rx*.935,rz*.945,-.018)],n=13,warp=wrinkle,
+                 (y+.019,rx*.935,rz*.945,-.018)],n=10,warp=wrinkle,
                  shade=1. if i%2 else .88,name="folded high collar")
     # Left and right folds fall out from the helmet to the neck rather than leaving
     # a mannequin head floating above a black circular cutout.
@@ -519,15 +597,18 @@ def finish(g):
         g.grid(C,rows,neckweight,inside=(0,1.63,-.018),shade=.94,name="dropped hood skirts")
     # The joined shoulder hood drops only to the LEFT of the sternum, following
     # the crescent of the collar. Five unequal pleats are tension lines, not spikes.
-    def mantlewarp(p,t,i,n):
-        frac=1.-i/(n-1);center=1.03;off=(t-center)/1.56
-        p[1]-=(.085+.10*(1.-abs(off))+.010*np.sin(13*t))*frac
-        p[1]+=.034*np.cos(3*t+.3)*frac
-        p[0]+=.005*np.sin(11*t+.4*i);p[2]+=.007*np.cos(12*t-.65*i)
+    def small_mantle(p,t,i,n):
+        fade=1.-i/(n-1)
+        # deep over the off shoulder, high at the knife shoulder.
+        p[1]-=(.010+.060*max(0.,np.sin(t))+.025*np.maximum(0.,np.cos(t-.53))**3)*fade
+        p[1]+=.012*np.sin(3*t-.5)*fade
+        p[0]+=.004*np.sin(9*t+.6*i)
+        p[2]+=.005*np.cos(12*t-.55*i)*fade+.021*max(0.,np.cos(t))**1.4*fade
+        p[0]+=.005*np.sin(t)*fade
         return p
-    g.hoop(C,torso_weights,[(1.434,.208,.151,-.018),(1.456,.212,.155,-.019),
-          (1.482,.188,.146,-.017),(1.515,.152,.124,-.016),(1.546,.108,.098,-.020)],
-          n=25,t0=-.47,t1=2.58,warp=mantlewarp,shade=1.07,name="half mantle")
+    g.hoop(C,torso_weights,[(1.452,.196,.137,-.018),(1.467,.191,.137,-.018),
+            (1.501,.159,.120,-.018),(1.542,.107,.098,-.020)],n=26,t0=-1.54,t1=3.01,
+            warp=small_mantle,shade=.96,name="tailored asymmetric hood mantle")
     # Diagonal belt, with longitudinal relief; a continuous grounded shape that
     # ties the smaller right hip to the left collar, front AND rear.
     def radius(y):
@@ -540,10 +621,10 @@ def finish(g):
         theta=(-1.23+.027*np.sin(4*s))+(2.25)*s if front else PI+1.23-2.25*s
         y=1.053+.445*s+.009*np.sin(PI*s)
         theta+=u*(.106+.055*np.sin(PI*s));y-=u*.014*(1 if front else -1)
-        extra=(.006+.006*np.cos(u*PI/2)+.017*np.exp(-((s-.77)/.16)**2))*(1+.2*np.sin(PI*s))
+        extra=(.006+.006*np.cos(u*PI/2)+.009*np.exp(-((s-.77)/.16)**2))*(1+.2*np.sin(PI*s))
         return beltpos(theta,y,front,extra)
     for front in (True,False):
-        rows=[[strappoint(q,u,front) for u in (-1,-.79,0,.8,1)] for q in np.linspace(0,1,12)]
+        rows=[[strappoint(q,u,front) for u in (-1,-.79,0,.8,1)] for q in np.linspace(0,.795 if front else 1.,12)]
         g.grid(L,rows,torso_weights,inside=(0,1.3,-.02),shade=1.25,name="diagonal harness")
         # Quiet grey rim stitches at the hand-spaced attachment points, not a dotted stripe.
         for t in (.07,.11,.53,.57,.74,.78):
@@ -560,21 +641,16 @@ def finish(g):
             def wrap(p,t,k,n):
                 p[1]+=.003*np.cos(t*4+k*.45);return p
             g.tube(C,upper,a,b,[(.18,.055,.061),(.39,.052,.054),(.66,.043,.045),
-                   (.88,.039,.045),(.98,.038,.044)],n=4,t0=ang-.62,t1=ang+.64,
+                   (.88,.039,.045),(.98,.038,.044)],n=4,t0=ang-.60,t1=ang+.58,
                    warp=wrap,shade=.84 if i==1 else 1.05,name="slashed arming sleeve")
         def p3(x,y,z):return (s*x,y,z)
         wing=[p3(.257,1.486,-.097),p3(.29,1.487,-.113),p3(.371,1.476,-.105),
               p3(.406,1.449,-.085),p3(.387,1.433,-.081),p3(.299,1.438,-.096)]
         g.panel(P,upper,wing,(s*.03,.23,-.93),bulge=.008,shade=.82,name="slender rear rerebrace")
-        g.tube(L,hand,c,c+v3((s*.078,0,0)),[(-.26,.030,.038),(.12,.034,.037),(.25,.031,.037)],
-               n=11,name="wrist backing")
-        # Thin external splints follow the guard hand; never a second weapon.
-        if side=="l":
-            for i in (0,1):
-                z=-.013-i*.017
-                pts=[p3(.497,1.470,z),p3(.511,1.478,z+.004),p3(.611,1.462,z-.002),
-                     p3(.650,1.448,z-.009),p3(.633,1.445,z-.009),p3(.515,1.460,z)]
-                g.panel(P,lower,pts,(0,.57,.82),bulge=.004,thick=.002,shade=.89+.19*i,name="forearm counterflute")
+        def wristweight(p):
+            vv=np.clip((abs(p[0])-(abs(c[0])-.032))/.060,0.,1.);return {lower:1-vv,hand:vv}
+        g.tube(L,wristweight,c,c+v3((s*.078,0,0)),[(-.54,.034,.037),(-.19,.036,.041),
+               (.12,.034,.037),(.44,.030,.037)],n=8,t0=(2.12 if side=="l" else -PI),t1=(4.13 if side=="l" else PI),name="wrist backing")
         thigh,calf=[q+"_"+side for q in ("thigh","calf")]
         h,k,a=[g.B[q] for q in (thigh,calf,"foot_"+side)]
         def skirtw(p):
@@ -590,10 +666,10 @@ def finish(g):
                     th=-.45+u*3.08
                     low=.630+.115*u+.092*(abs(u-.35)*1.6)**1.5
                 else:
-                    th=.47+u*2.36
-                    low=.773+.080*u+.065*(abs(u-.48)*2)**1.5
+                    th=1.55+u*1.45
+                    low=.896+.021*u+.035*(abs(u-.48)*2)**1.5
                 y=1.03+(low-1.03)*f+.009*np.sin(11*u+f)*f
-                width=.095+.014*f;depth=.136-.010*f
+                width=(.095+.014*f) if side=="l" else (.083-.004*f);depth=(.136-.010*f if side=="l" else .111-.011*f)
                 # At the waist the panel contracts onto the belt; below the hip,
                 # it drapes freely around the thigh shell rather than cutting it.
                 x=.077+.024*f+width*np.sin(th)
@@ -607,30 +683,37 @@ def finish(g):
         bottom=np.array(rows[-1]);edge=np.array(rows[-2])*.15+bottom*.85
         g.grid(L,[bottom,edge],skirtw,inside=(s*.086,.80,-.03),shade=1.23,name="bound skirt hem")
         if side=="l":
-            # Stamp the lamellar plates directly on their fabric pattern. Their
-            # boundary retreats toward the flank, leaving the forward knee free.
-            for it in range(3):
-                base=.15+it*.16; width=.47-.047*it
-                pp=[]
-                for vv in (0,.1,.46,.88,1.):
-                    rr=[]
-                    for u in np.linspace(0,1,9):
-                        uu=.12+width*u
-                        ff=base+.27*vv+.075*u-.038*np.sin(PI*u)*(1.-vv)+.066*np.sin(PI*u)*vv
-                        th=-.45+uu*3.08;low=.630+.115*uu+.092*(abs(uu-.35)*1.6)**1.5
-                        y=1.03+(low-1.03)*ff+.009*np.sin(11*uu+ff)*ff
-                        width_r=.095+.014*ff;depth=.136-.010*ff
-                        ridge=(.006+.005*ff)*np.cos(6.8*PI*uu+.41*ff)
-                        lift=.010+.010*np.sin(PI*u)*np.sin(PI*vv)+.004*vv
-                        x=.077+.024*ff+(width_r+ridge+lift)*np.sin(th)
-                        z=-.034+(depth+ridge+lift)*np.cos(th)
-                        rr.append((s*x,y,z))
-                    pp.append(rr)
-                g.grid(P,pp,skirtw,inside=(s*.085,.82,-.031),shade=1.0-.06*it,
-                       name="chased falcon lames")
-                q=np.array(pp);dt=np.array([.001*s,0,.001])
-                g.grid(R,[q[-1]+dt,q[-1]*.89+q[-2]*.11+dt],skirtw,
-                       inside=(s*.086,.8,-.03),shade=.83,name="tasset binding")
+            # Three separate small lames on the *left thigh's* arming apron. The
+            # woodcut-like metal/fabric rhythm should survive a phone thumbnail.
+            for it,(ytop,ybottom) in enumerate([(.969,.929),(.911,.866),(.847,.798)]):
+                middle=.78;rr=[]
+                # Straight faces stay rigid while the entire left thigh follows
+                # crouch. Sections deepen toward the torso in three clean steps.
+                for f in (0.,.15,.48,.86,1.):
+                    row=[]
+                    for u in np.linspace(0,1,8):
+                        ang=.0+(1.62-.065*it)*u
+                        tip=(.026*max(0,1-abs(u-.45)*2.6)+.025*u)
+                        y=ytop*(1.-f)+(ybottom-tip)*f+.023*u
+                        w=.124-.003*it;d=.164-.003*it
+                        relief=.005*np.sin(PI*u)*np.sin(PI*f)+.004*(1-f)
+                        x=.090+(w+relief)*np.sin(ang)
+                        z=-.035+(d+relief)*np.cos(ang)
+                        row.append((s*x,y,z))
+                    rr.append(row)
+                q=np.array(rr);g.grid(P,q,thigh,inside=(s*.09,.85,-.03),
+                        shade=1.02-.09*it,name="three offset tasset leaves")
+                # A physically turned light-catching rim, no overlapping mid-plate.
+                low=q[-1].copy();out=low.copy()
+                norm=(low-[s*.09,.0,-.03]);norm[:,1]=0
+                norm/=np.maximum(np.linalg.norm(norm,axis=1,keepdims=True),1e-8)
+                out+=norm*.002;out[:,1]-=.0030
+                g.grid(R,[low,out],thigh,inside=(s*.09,.85,-.03),shade=.91,name="tasset turned edge")
+                for idx in (1,6):
+                    base=q[1,idx];vec=v3((base[0]-s*.09,0,base[2]+.035));vec=unit(vec);base=base+vec*.001
+                    tang=np.cross((0,1,0),vec)
+                    pts=[base+.0046*(np.cos(t)*tang+np.sin(t)*v3((0,1,0))) for t in np.linspace(0,TAU,6,endpoint=False)]
+                    g.panel(R,thigh,pts,vec,bulge=.002,thick=.001,name="tasset rivet")
 def atelier_details(g):
     """Dress all joints from the same tailoring pattern; each metal plaque has a
     dominant plane and secondary highlight. Never turn a fastening into a spike."""
@@ -646,7 +729,7 @@ def atelier_details(g):
         row=[]
         for u in np.linspace(0,1,15):
             top=np.array([-.108+.233*u,1.505+.038*np.sin(PI*u),-.115+.041*abs(2*u-1)**1.7])
-            tip=np.array([-.110+.342*u,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),-.154-.109*u+.028*abs(2*u-1)**1.6])
+            tip=np.array([-.110+.342*u+.076*max(0,(u-.50)/.50)**1.13,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),-.154-.109*u+.028*abs(2*u-1)**1.6])
             p=top*(1.-f)+tip*f
             p[0]+=.019*np.sin(PI*f)*(2*u-1)+.008*u*np.sin(3.8*PI*u+f)*f
             p[1]+=.014*np.sin(3*PI*u-.62)*f**1.5
@@ -663,58 +746,20 @@ def atelier_details(g):
     for i in (0,q.shape[1]-2):
         band=np.stack((q[:,i]+norm,q[:,i]*.65+q[:,i+1]*.35+norm),axis=1)
         g.grid(L,band,backweight,inside=(0,1.12,0),shade=1.20,name="cape facing")
-    # Three diagonal grouped folds, broad between collarbone and clasp. Small
-    # differences of height and sweep identify cloth even when colours are removed.
-    for d in (0,1,2):
-        n=13; uu=np.linspace(0,1,n); aa=[]
-        for v in (0.,.27,.54,1.):
-            row=[]
-            for u in uu:
-                x=-.146+.287*u-.006*d
-                y=1.406+.072*u+.027*np.sin(PI*u)-.018*d+.009*v
-                z=.144*np.sqrt(max(.13,1-(x/.218)**2))-.012
-                z+=(.004+.004*v+.006*np.sin(PI*v))*(.35+.65*np.sin(PI*u))
-                row.append([x,y,z])
-            aa.append(row)
-        g.grid(C,aa,torso_weights,inside=(0,1.39,0),shade=.95+.055*d,name="front folded cascade")
-    # Tall forehead and two graduated cheek segments inside the hood aperture to
-    # replace the two flat blank brow slabs and give the face a humanless crest.
-    for s in (-1,1):
-        def tile(mat,pts,no,**kw):
-            g.panel(mat,"Head",[(s*x,y,z) for x,y,z in pts],(s*no[0],no[1],no[2]),**kw)
-        tile(P,[(.002,1.758,.111),(.009,1.785,.096),(.051,1.792,.082),
-            (.073,1.777,.082),(.067,1.754,.099),(.027,1.746,.113)],(.3,.38,.91),
-            bulge=.007,thick=.002,shade=.84,name="forehead crest")
-        for k in range(3):
-            x=.014+.017*k;z=.128-.010*k
-            tile(V,[(x,1.681+.004*k,z),(x+.017,1.692+.004*k,z-.006),
-                (x+.017,1.689+.004*k,z-.005),(x+.003,1.678+.004*k,z)],
-                (.34,0,.94),bulge=.0004,thick=.0006,name="recessed cheek vent")
-        tile(P,[(.008,1.642,.117),(.037,1.654,.112),(.066,1.683,.098),(.068,1.675,.093),
-                (.042,1.646,.110),(.018,1.630,.114)],(.27,-.17,.94),
-                bulge=.0032,thick=.001,shade=.92,name="lower visor lamina")
     # Clasp rests at the meeting of the short mantle and the transverse leather strap.
     # Actual cast clasp, with a smooth pin and dark triangular inlaid silhouette.
-    center=np.array((.079,1.424,.143));no=unit(v3((.24,.13,1.)))
+    center=np.array((.101,1.412,.127));no=unit(v3((.24,.13,1.)))
     horizontal=unit(np.cross((0,1,0),no));up=unit(np.cross(no,horizontal))
     shape=np.array([[-.036,.003],[-.018,.024],[.009,.031],[.036,.012],[.025,-.011],[.002,-.031],[-.028,-.019]])
     def cast(poly,offset,mat,high,shade):
         pts=[center+i*horizontal+j*up+no*offset for i,j in poly]
         g.panel(mat,torso_weights,pts,no,bulge=high,thick=.003,shade=shade,name="cast crescent clasp")
     cast(shape,0,R,.004,1.);cast(shape*.74,.005,P,.003,.72)
-    cast(np.array([[-.015,-.005],[-.007,.014],[.001,.019],[.013,.011],[.004,.011],[-.003,-.004],[.008,-.014]]),.009,R,.002,1.)
+    cast(np.array([[-.012,-.007],[-.005,.012],[.003,.017],[.010,.012],[.006,-.003],[-.001,-.014]]),.009,R,.002,1.)
     # Reinforced non-dagger shoulder: one lying-down wing, folded down in three
     # staggered strip-steel shingles. The other shoulder is kept close and low.
     for s,side in ((1,"l"),(-1,"r")):
         upper="upperarm_"+side; a,b=g.B[upper],g.B["lowerarm_"+side]
-        for i in range(3 if side=="l" else 2):
-            x=.165+i*(.032 if side=="l" else .024); w=.105-.014*i; zz=-.057
-            pts=[(s*(x-.016),1.514-i*.009,zz-.056),(s*(x+.027),1.529-i*.011,zz-.071),
-                 (s*(x+.073),1.512-i*.013,zz-.050),(s*(x+w),1.483-i*.009,zz-.014),
-                 (s*(x+w-.006),1.476-i*.012,zz+.034),(s*(x+.045),1.503-i*.008,zz+.081),
-                 (s*x,1.510-i*.008,zz+.047)]
-            g.panel(P,upper,pts,(s*.18,1,.02),bulge=.009,thick=.004,shade=1.05-.10*i,
-                    name="shoulder fan")
         # A working closable gauntlet and flexible cuff, not separate geometric hands.
         for frac in (.19,.74):
             x=.443+frac*.24
@@ -741,10 +786,10 @@ def crafted(g):
                 row.append(cuir(t,y,off))
             rr.append(row)
         q=np.array(rr)
-        g.grid(P,q,torso_weights,inside=(0,1.29,-.02),shade=.80+.08*k,name="offset rib blades")
+        g.grid(P,q,["spine_02","spine_02","spine_03"][k],inside=(0,1.29,-.02),shade=.80+.08*k,name="offset rib blades")
         # A dark border + exposed glint, only on this blade, not a gold ring.
         dt=np.array([-.0009,0,.0010])
-        g.grid(R,[q[0]+dt,q[0]*.68+q[1]*.32+dt],torso_weights,
+        g.grid(R,[q[0]+dt,q[0]*.68+q[1]*.32+dt],["spine_02","spine_02","spine_03"][k],
                inside=(0,1.24,0),shade=.81,name="turned rib lip")
     # A single swept fan on the off arm and three routed thumb-side heads define
     # the role without issuing an additional weapon or enlarging the guard hit box.
@@ -761,15 +806,80 @@ def crafted(g):
                 row.append(c+v3((0,(radius+offs)*np.sin(t),(radius+offs)*np.cos(t))))
             rows.append(row)
         g.grid(P,rows,bone,inside=(a+b)/2,shade=1.10,name="bracer guard leaf")
-    # Two low triangular strengthening barbs on each mask cheek — engraved
-    # planes of a hollow beak, just below the line of the eyes.
-    for s in (-1,1):
-        g.panel(P,"Head",[(s*.014,1.707,.114),(s*.071,1.732,.091),
-          (s*.080,1.725,.077),(s*.060,1.710,.099),(s*.021,1.696,.116)],
-          (s*.33,.20,.92),bulge=.003,thick=.001,shade=.83,name="cut cheek edge")
+def handwork(g):
+    # Shoulder turned as a true coupled sheet. Smallest/windward on the striking
+    # side; off-hand has a shallow elongated folded flange, not spikes or blades.
+    for side,s in (("l",1),("r",-1)):
+        bone="upperarm_"+side
+        def bind(p):
+            t=np.clip((abs(p[0])-.143)/.092,0,1)
+            k=(.82 if side=="r" else .66)+(.18 if side=="r" else .34)*t
+            return {bone:k,"clavicle_"+side:1-k}
+        def cup(f,u):
+            angle=-1.70+u*3.47
+            high=.159+.020*abs(2*u-1)**1.2
+            lo=(.280 if side=="l" else .256)+(.043 if side=="l" else .030)*np.cos(angle-.37)**2
+            x=high+f*(lo-high)
+            rad=.072+(.011 if side=="l" else .004)*np.sin(PI*f)
+            rad-=(.014*(1.-f)**2+.020*f**2)
+            # A turned front quarter and carved depressions between the broad leaves.
+            relief=.009*max(0,1-abs(u-.42)*6)*np.sin(PI*f)+.004*np.cos(3*angle)*np.sin(PI*f)
+            y=1.455+(rad+relief)*np.cos(angle);z=-.064+(rad+.012+relief)*np.sin(angle)
+            return v3((s*x,y,z))
+        q=np.array([[cup(f,u) for u in np.linspace(0,1,15)] for f in (0,.11,.32,.59,.84,1.)])
+        g.grid(P,q,bind,inside=(s*.224,1.45,-.06),thick=.003,shade=1.06,name="folded swept pauldron")
+        # Collar-side raised cap linking to the cloth. Controlled center bulge rather than flaking planes.
+        near=q[0];cap=[]
+        for f in (0,.42,.78,1.):
+            row=near.copy()
+            row[:,0]-=s*f*.030;row[:,1]=(row[:,1]-1.455)*(1-.50*f)+1.455+.004*f
+            row[:,2]=(row[:,2]+.064)*(1.-.26*f)-.064
+            cap.append(row)
+        g.grid(P,cap,bind,inside=(s*.192,1.45,-.06),shade=.94,name="pauldron turned collar")
+        # Thin irregular wear rather than an illuminated outline.
+        for u0,u1 in ((.27,.305),(.66,.695)):
+            rows=[]
+            for f in (.10,.33,.59,.89):
+                row=[]
+                for u in (u0,u1):
+                    pt=cup(f,u+.09*(f-.22));vec=unit(v3((0,pt[1]-1.455,pt[2]+.064)))
+                    row.append(pt+vec*.0022)
+                rows.append(row)
+            g.grid(R,rows,bind,inside=(s*.2,1.45,-.06),shade=.78,name="pauldron chasing")
+    # Old silver chevron hem on the swept dark mid-back. Three triangular strokes
+    # serve as the sign of the watch, not the iconography of any reference armour.
+    def cloak(f,u):
+        top=np.array([-.108+.233*u,1.505+.038*np.sin(PI*u),-.115+.041*abs(2*u-1)**1.7])
+        tip=np.array([-.110+.342*u+.076*max(0,(u-.50)/.50)**1.13,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),
+                      -.154-.109*u+.028*abs(2*u-1)**1.6])
+        p=top*(1.-f)+tip*f;p[0]+=.019*np.sin(PI*f)*(2*u-1)+.008*u*np.sin(3.8*PI*u+f)*f
+        p[1]+=.014*np.sin(3*PI*u-.62)*f**1.5
+        p[2]-=.033*np.sin(PI*f)**.9+(.004+.017*f)*np.sin(4.8*PI*u-.71*f)
+        return p
+    def bw(p):
+        a=np.clip((p[1]-.90)/.56,0,1);return {"spine_03":a*a,"spine_02":2*a*(1-a),"pelvis":(1-a)**2}
+    for k in range(3):
+        p0=.56+.073*k;p1=.84+.037*k
+        rr=[]
+        for f in np.linspace(0,1,6):
+            row=[]
+            for a in (0,1):
+                u=p0+(p1-p0)*f+.019*a*(1.-f)
+                v=.40+.19*f+.090*k+.030*(1-a)*(1-f)
+                p=cloak(v,u);p[2]-=.0032;row.append(p)
+            rr.append(row)
+        g.grid(C,rr,bw,inside=(0,1.16,0),shade=1.75,name="embroidered night feather")
+
+def build_geometry(src):
+    g=Atelier(src)
+    head(g); forged_mask(g); trunk(g); arms(g)
+    for sign,side in ((1,"l"),(-1,"r")):
+        greaves_and_cuisses(g,sign,side)
+    finish(g); atelier_details(g); crafted(g); handwork(g)
+    return g
 
 def build(src,out):
-    g=Atelier(src);head(g);trunk(g);arms(g);[greaves_and_cuisses(g,s,side) for s,side in ((1,"l"),(-1,"r"))];finish(g);atelier_details(g);crafted(g);g.export(out)
+    build_geometry(src).export(out)
 
 if __name__=="__main__":
     build(Path(sys.argv[1]) if len(sys.argv)>1 else BASE,Path(sys.argv[2]) if len(sys.argv)>2 else DEST)
