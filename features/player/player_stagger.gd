@@ -55,16 +55,18 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _seconds_left <= 0.0:
+	var is_sliding: bool = _seconds_left > 0.0 and not HitFreeze.is_held(player)
+
+	# The slide of a held blow does not eat the time of a press: it used to expire before the end.
+	if not (is_sliding and _is_guard_slide):
+		fighter.advance(delta, true)
+
+	if not is_sliding:
 		return
-	var frozen := HitFreeze.is_held(player)
-	# Priority -1 hands the clock to the player's normal callback on this same tick.
-	# It ages and consumes the answer there; do not charge that tick twice.
-	if not frozen and _is_answering():
+
+	if _is_answering():
 		_release()
-		return
-	fighter.advance(delta, true)
-	if not frozen:
+	else:
 		_slide(delta)
 
 

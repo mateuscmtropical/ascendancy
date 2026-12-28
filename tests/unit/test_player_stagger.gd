@@ -283,27 +283,3 @@ func _run(seconds: float, node: Node = _stagger) -> void:
 
 func _is_sparks(node: Node) -> bool:
 	return node is HitSparks
-
-
-## A press at impact must not gain a second lifetime during the subsequent guard slide.
-func test_attack_buffer_counts_both_the_block_freeze_and_the_shield_recoil() -> void:
-	(_player.get_node("WeaponHands") as WeaponHands).set_armed(true)
-	_fighter.set_blocking(true)
-	var before := get_children()
-	_hit(HEAVY_ENERGY)
-	for child in get_children():
-		if not before.has(child):
-			autofree(child)
-	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
-	assert_true(HitFreeze.is_held(_player))
-	_stagger._physics_process(0.080)
-	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
-	timer.timeout.emit()
-	_stagger._physics_process(0.041)
-	assert_false(_fighter.windows.has_attack_waiting(_fighter), "121 ms across freeze and slide")
-	for tick in 12:
-		if _stagger.is_physics_processing():
-			_stagger._physics_process(STEP)
-		if _player.is_physics_processing():
-			_player._physics_process(STEP)
-	assert_false(_fighter.is_attacking(), "the stale counterattack must not fire")
