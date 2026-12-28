@@ -662,10 +662,12 @@ class Shell:
         doc["meshes"][0]["primitives"] = prims
         # Names of six roles stay compatible with living_armor_model's wake/weather code.
         for m, (col, met, rough) in {
-            STEEL: ((0.148, 0.158, 0.153), 0.77, 0.58),
-            BRASS: ((0.205, 0.211, 0.203), 0.73, 0.54),
-            HIDE: ((0.018, 0.020, 0.018), 0.02, 0.75),
-            WOOL: ((0.039, 0.043, 0.040), 0.0, 0.91),
+            # Moss wool, caramel hide and copper (28/12): in the first greys she was a dark shape at fighting
+            # distance, and could be taken for the assassin.
+            STEEL: ((0.300, 0.315, 0.300), 0.77, 0.58),
+            BRASS: ((0.560, 0.290, 0.110), 0.73, 0.54),
+            HIDE: ((0.250, 0.125, 0.052), 0.02, 0.75),
+            WOOL: ((0.098, 0.142, 0.062), 0.0, 0.91),
         }.items():
             mat = doc["materials"][m]
             mat["pbrMetallicRoughness"] = dict(
@@ -2390,7 +2392,7 @@ def legs(h):
             )
             return cx + (p[0] - cx) * r, p[1], -0.035 + (p[2] + 0.035) * r
 
-        h.ring("seamed charcoal riding hose", WOOL, rows, th, ASH * 0.62, 20, wrink)
+        h.ring("seamed brown riding hose", WOOL, rows, th, ASH * [0.92, 0.36, 0.62], 20, wrink)
 
         # Low knee sleeve, two stiff folded couters on either side of each
         # kneecap, bevelled but not a polished isolated ball.

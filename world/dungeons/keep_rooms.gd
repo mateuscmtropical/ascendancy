@@ -31,6 +31,7 @@ const WALL_SIZES: Dictionary[String, Vector2] = {
 	"footing": Vector2(3.2, 0.4),
 	"back": Vector2(3.2, 0.4),
 }
+const UNDER_FLOOR: float = 0.88
 const TILE: float = KeepPlan.TILE
 const LEVEL: float = KeepPlan.LEVEL
 const SLAB: float = 0.5
@@ -202,7 +203,7 @@ func _close_edge(room: Dictionary, cell: Vector3i, side: Vector2i) -> void:
 		where = where.translated_local(Vector3.BACK * WALL_FACE)
 
 	if not _plan.cuts.has(cell):
-		_put_wall(style, edge, where)
+		_put_wall(style, edge, _under_floor(style, where, cell, side))
 		_hang(style, edge, where, KeepPlan.is_stairs(room))
 		_heighten(style, room, cell, side)
 	elif side.x != 0:
@@ -298,13 +299,14 @@ func _put_wall(style: String, edge: Vector3i, where: Transform3D) -> void:
 	var names: Array = WALLS[style]
 	var size: Vector2 = WALL_SIZES[style]
 	var width: float = TILE * where.basis.x.length()
+	var height: float = size.x * where.basis.y.length()
 	var middle: Transform3D = Transform3D(where.basis.orthonormalized(), where.origin)
 
 	_pieces.append([names[absi(hash(edge)) % names.size()], where])
 	_solids.append(
 		[
-			_box(style + str(width), Vector3(width, size.x, size.y)),
-			middle.translated(Vector3.UP * size.x * 0.5)
+			_box("%s %.2f %.2f" % [style, width, height], Vector3(width, height, size.y)),
+			middle.translated(Vector3.UP * height * 0.5)
 		]
 	)
 
@@ -335,7 +337,26 @@ func _heighten(style: String, room: Dictionary, cell: Vector3i, side: Vector2i) 
 		and _plan.room_at(above) == KeepPlan.NOBODY
 		and _plan.room_at(KeepPlan.beside(above, side)) == KeepPlan.NOBODY
 	):
-		_put_wall(style, KeepPlan.edge_of(above, side), _edge_place(above, side))
+		_put_wall(
+			style,
+			KeepPlan.edge_of(above, side),
+			_under_floor(style, _edge_place(above, side), above, side)
+		)
+
+
+## O alto do muro (a fiada de cima) passa do andar; onde o piso de cima segue de um lado ao outro,
+## ele para dentro da laje: fora disso virava um degrau de 30 cm no meio do viaduto.
+func _under_floor(style: String, where: Transform3D, cell: Vector3i, side: Vector2i) -> Transform3D:
+	var above: Vector3i = cell + Vector3i.UP
+
+	if (
+		style != "wall"
+		or _plan.room_at(above) == KeepPlan.NOBODY
+		or _plan.room_at(KeepPlan.beside(above, side)) == KeepPlan.NOBODY
+	):
+		return where
+
+	return where.scaled_local(Vector3(1.0, UNDER_FLOOR, 1.0))
 
 
 static func _is_yard(room: Dictionary) -> bool:
