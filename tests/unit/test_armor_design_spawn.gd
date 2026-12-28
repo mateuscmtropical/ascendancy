@@ -66,7 +66,8 @@ func test_the_keep_spawns_all_four_shells_without_stale_head_draw_or_shadow_node
 				if rest == "fallen":
 					assert_almost_eq(
 						worn._animation_player.current_animation_position,
-						worn._animation_player.current_animation_length - 0.02, 0.001
+						worn._animation_player.current_animation_length - 0.02,
+						0.001
 					)
 
 			var case_id: String = "%s/%s" % [role, rest]
@@ -117,11 +118,13 @@ func _wake_and_freeze(cases: Dictionary[String, Creature]) -> void:
 
 
 func _check_one(
-	creature: Creature, role: String, worn: LivingArmorModel,
-	shell: MeshInstance3D, caster: MeshInstance3D
+	creature: Creature,
+	role: String,
+	worn: LivingArmorModel,
+	shell: MeshInstance3D,
+	caster: MeshInstance3D
 ) -> void:
-	var basename: String = "body" if role == ArmorTactics.WARRIOR else role
-	var scene_path: String = "res://art/creatures/living_armor/living_armor_%s.glb" % basename
+	var scene_path: String = "res://art/creatures/living_armor/living_armor_%s.glb" % role
 	var skeleton: Skeleton3D = worn._body.get_node(CharacterModel.SKELETON_PATH)
 
 	assert_eq(worn.role, role)

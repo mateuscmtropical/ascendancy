@@ -1,0 +1,160 @@
+extends "res://tests/shots/place_bench.gd"
+## As quatro classes de armadura viva acordando e atacando o herói na fortaleza, para gravar
+## (Movie Maker, --fixed-fps 30): cada uma é estátua, acende de perto e luta de verdade (Creature);
+## no fim, as quatro juntas. O herói não morre nem revida. Cada tomada imprime "CUES nome
+## primeiro_quadro último_quadro", para cortar o carregamento fora. [--takes=nome,...] só essas.
+
+const FOV: float = 50.0
+const HERO_AT: Vector3 = Vector3(116.0, 25.6, 46.0)
+## A que distância à frente do herói cada uma espera e por quanto tempo luta.
+const TAKES: Dictionary[String, Vector2] = {
+	"warrior": Vector2(5.0, 6.5),
+	"assassin": Vector2(5.5, 8.0),
+	"archer": Vector2(10.0, 6.0),
+	"mage": Vector2(10.0, 6.5),
+}
+const ALL: String = "all"
+const APART: float = 1.9
+const PEN: Rect2 = Rect2(-9.0, -3.0, 18.0, 20.0)
+const ASLEEP_SECONDS: float = 1.1
+const WAKING_SECONDS: float = 1.7
+## A câmera do rosto, no espaço da armadura, e a da luta, no do herói (de lado e de trás).
+const FACE_FROM: Vector3 = Vector3(0.85, 1.62, 1.75)
+const FACE_AT: Vector3 = Vector3(0.0, 1.38, 0.0)
+const FIGHT_FROM: Vector3 = Vector3(-3.4, 2.1, -2.7)
+const CAMERA_EASE: float = 3.2
+
+var _lens: Camera3D = Camera3D.new()
+var _awake: Array[Creature] = []
+var _eye: Vector3
+var _look: Vector3
+
+
+func _run_route() -> void:
+	var chosen: PackedStringArray = _arguments.get("--takes", "").split(",", false)
+	var facing: Vector3 = _keep().global_basis * Vector3.BACK
+
+	(_player.find_children("*", "Vitals", true, false)[0] as Vitals).god_mode = true
+	_lens.fov = FOV
+	_lens.near = 0.05
+	add_child(_lens)
+
+	for layer: CanvasLayer in _hub.find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+
+	_player.is_input_enabled = false
+	await _stand(_keep().to_global(HERO_AT))
+	_player.get_node("CharacterModel").global_rotation.y = atan2(facing.x, facing.z)
+	_player.set_physics_process(true)
+	_lens.make_current()
+
+	for creature: Node in _hub.find_children("*", "Creature", true, false):
+		# O chefe fica: a luta dele (BossFight) o procura a cada quadro.
+		if not creature is Boss:
+			creature.queue_free()
+
+	for take in TAKES:
+		if chosen.is_empty() or take in chosen:
+			await _film(take, [take])
+
+	if chosen.is_empty() or ALL in chosen:
+		await _film(ALL, TAKES.keys())
+
+
+func _film(take: String, roles: Array) -> void:
+	var first: int
+	var is_crowd: bool = roles.size() > 1
+
+	_player.global_position = _keep().to_global(HERO_AT)
+
+	for index in roles.size():
+		var aside: float = (index - (roles.size() - 1) * 0.5) * APART
+
+		_awake.append(_station(roles[index], Vector3(aside, 0.0, 7.0 if is_crowd else 0.0)))
+
+	if is_crowd:
+		_aim(_on_plan(Vector3(0.9, 1.75, 2.2)), _on_plan(Vector3(0.0, 1.15, 7.0)))
+	else:
+		_aim(_awake[0].to_global(FACE_FROM), _awake[0].to_global(FACE_AT))
+
+	_settle_lens()
+	await get_tree().create_timer(0.4).timeout
+	first = Engine.get_process_frames()
+	await get_tree().create_timer(ASLEEP_SECONDS).timeout
+
+	for creature in _awake:
+		creature.alert()
+
+		if is_crowd:
+			await get_tree().create_timer(0.35).timeout
+
+	await get_tree().create_timer(WAKING_SECONDS).timeout
+
+	for creature in _awake:
+		creature.group = _awake.duplicate()
+		creature.set_physics_process(true)
+
+	_aim(_on_plan(FIGHT_FROM + (Vector3(-0.8, 0.7, -1.0) if is_crowd else Vector3.ZERO)), _look)
+	set_meta(&"fight", true)
+	await get_tree().create_timer(8.0 if is_crowd else TAKES[take].y).timeout
+	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])
+	remove_meta(&"fight")
+	_awake.map(func(creature: Creature) -> void: creature.queue_free())
+	_awake.clear()
+	await get_tree().create_timer(0.3).timeout
+
+
+## Uma armadura de verdade, dormindo de pé, de frente para o herói.
+func _station(role: String, aside: Vector3) -> Creature:
+	var creature: Creature = Creature.new()
+	var corner: Vector3 = _on_plan(Vector3(PEN.position.x, 0.0, PEN.position.y))
+	var other: Vector3 = _on_plan(Vector3(PEN.end.x, 0.0, PEN.end.y))
+	var spot: Vector3 = aside if aside.z > 0.0 else Vector3(0.0, 0.0, TAKES[role].x)
+
+	creature.species = Creature.Species.LIVING_ARMOR
+	creature.tactics = ArmorTactics.of_role(role)
+	creature.is_archer = role == ArmorTactics.ARCHER
+	creature.prey = _player
+	creature.ground = func(_x: float, _z: float) -> float: return _on_plan(Vector3.ZERO).y + 0.02
+	creature.pen = Rect2(Vector2(corner.x, corner.z), Vector2.ZERO).expand(
+		Vector2(other.x, other.z)
+	)
+	creature.position = _on_plan(spot)
+	creature.rotation.y = _keep().global_rotation.y + PI
+	creature.seed_random(7)
+	_hub.add_child(creature)
+	creature.set_physics_process(false)
+
+	return creature
+
+
+## Do espaço do herói (+z é a frente dele) para o mundo.
+func _on_plan(spot: Vector3) -> Vector3:
+	return _keep().to_global(HERO_AT + spot)
+
+
+func _aim(eye: Vector3, look: Vector3) -> void:
+	_eye = eye
+	_look = look
+
+
+func _settle_lens() -> void:
+	_lens.global_position = _eye
+	_lens.look_at(_look)
+
+
+func _process(delta: float) -> void:
+	var share: float = 1.0 - exp(-CAMERA_EASE * delta)
+	var alive: Array = _awake.filter(is_instance_valid)
+	var wanted: Transform3D
+
+	if not has_meta(&"fight") or alive.is_empty():
+		return
+
+	_look = _player.global_position
+
+	for creature: Creature in alive:
+		_look += (creature.global_position - _player.global_position) * 0.55 / alive.size()
+
+	wanted = Transform3D(_lens.global_basis, _eye).looking_at(_look + Vector3.UP * 1.05)
+	_lens.global_transform = _lens.global_transform.interpolate_with(wanted, share)

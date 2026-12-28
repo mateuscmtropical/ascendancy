@@ -1,11 +1,11 @@
 class_name LivingArmorModel
 extends BanditModel
 ## Corpo da armadura viva (Creature.Species.LIVING_ARMOR): a casca oca de
-## art/creatures/living_armor/living_armor_body.glb (tools_src/build_living_armor.py) no esqueleto
-## do herói, com a espada longa e o broquel e os clipes do bandido. Nasce congelada na guarda e de
-## olhos apagados, como estátua (o Armos do Zelda, a Animated Armor do D&D), e fora dos alvos da
-## trava de mira, que a entregaria de longe: acorda quando o Creature dela sai do passeio, e então
-## anima e os olhos acendem em azul-frio. De volta ao lugar, congela de novo. Estátua de enfeite
+## art/creatures/living_armor/, uma por classe (BODY_BY_ROLE), no esqueleto do herói e com os clipes
+## do bandido. Nasce congelada na guarda e de olhos apagados, como estátua (o Armos do Zelda, a
+## Animated Armor do D&D), e fora dos alvos da trava de mira, que a entregaria de longe: acorda
+## quando o Creature dela sai do passeio, e então anima, os olhos acendem em azul-frio e a névoa de
+## dentro escapa (ArmorSoul). De volta ao lugar, congela de novo. Estátua de enfeite
 ## (is_statue) nunca acorda: o jogador não sabe qual vai se mexer.
 
 const EYES_MATERIAL: String = "M_ArmorEyes"
@@ -35,8 +35,9 @@ const MAIN_BY_ROLE: Dictionary[String, String] = {
 	ArmorTactics.ARCHER: "besta",
 	ArmorTactics.MAGE: "cajado",
 }
-## Só os especialistas trocam a casca. Guerreiro e estátuas sem classe mantêm o visual original.
+## A casca de cada classe. Estátua sem classe é guerreiro.
 const BODY_BY_ROLE: Dictionary[String, String] = {
+	ArmorTactics.WARRIOR: "res://art/creatures/living_armor/living_armor_warrior.glb",
 	ArmorTactics.ASSASSIN: "res://art/creatures/living_armor/living_armor_assassin.glb",
 	ArmorTactics.ARCHER: "res://art/creatures/living_armor/living_armor_archer.glb",
 	ArmorTactics.MAGE: "res://art/creatures/living_armor/living_armor_mage.glb",
@@ -62,11 +63,20 @@ const CLIPS_BY_ROLE: Dictionary[String, Dictionary] = {
 		MEND_CLIP: &"ual1/Spell_Simple_Idle",
 	},
 }
-const EYES_GLOW: float = 6.0
+## O escudo da ordem, no lugar do broquel de madeira do bandido.
+const WARRIOR_SHIELD: String = "escudo_do_juramento"
+## Azul fundo e força baixa: a cor clara do arquivo, acesa a 6, saía branca na tela.
+const EYES_COLOR: Color = Color(0.02, 0.17, 1.0)
+const EYES_GLOW: float = 4.0
+const EYES_FERVOR: float = 9.0
 const WAKE_SECONDS: float = 0.5
+## As pedras das costas da maga acendem com os olhos: só conta como olho o que está acima disto (m).
+const FACE_FROM: float = 1.5
 
 ## Uma ArrayMesh compartilhada por visual, não uma malha nova para cada criatura.
 static var _shell_by_role: Dictionary[String, Mesh] = {}
+## O meio dos olhos de cada casca, na pose de descanso: de lá saem a luz e a névoa (ArmorSoul).
+static var _eyes_by_shell: Dictionary[Mesh, Vector3] = {}
 
 ## Enfeite da masmorra: fica parada para sempre.
 var is_statue: bool = false
@@ -79,10 +89,12 @@ var _is_awake: bool = false
 var _eyes: StandardMaterial3D
 var _creature: Creature
 var _glow: Tween
+var _soul: ArmorSoul
 
 
 func _init() -> void:
 	main_weapon = "espada_longa"
+	off_weapon = WARRIOR_SHIELD
 	has_own_clips = true
 
 
@@ -93,6 +105,7 @@ func _ready() -> void:
 	super._ready()
 	_body.find_children("*", "MeshInstance3D", true, false).filter(_is_shell).map(_weather)
 	_eyes = _own_eyes()
+	_eyes.emission = EYES_COLOR
 
 	if role == ArmorTactics.MAGE:
 		_play_mending_once()
@@ -125,14 +138,12 @@ func _arm_for_role() -> void:
 ## CreatureBody guarda os nós de desenho e cabeça e prepara a sombra antes de entrar na árvore.
 ## Troca só o recurso da casca: esses nós, a pele, o esqueleto e as pegadas continuam os mesmos.
 func _dress_for_role() -> void:
-	if not BODY_BY_ROLE.has(role):
-		return
-
+	var worn: String = role if BODY_BY_ROLE.has(role) else ArmorTactics.WARRIOR
 	var shell: MeshInstance3D = _shell_of(_body)
 	var caster_path: NodePath = NodePath(str(shell.name) + SingleShadow.SHADOW_NAME_SUFFIX)
 	var caster: MeshInstance3D = shell.get_parent().get_node_or_null(caster_path)
 
-	shell.mesh = _mesh_for_role(role)
+	shell.mesh = _mesh_for_role(worn)
 
 	if caster != null:
 		caster.mesh = SingleShadow.joined_mesh_of(shell.mesh)
@@ -142,6 +153,7 @@ func _dress_for_role() -> void:
 static func prepare_role_shells() -> void:
 	for variant: String in BODY_BY_ROLE:
 		SingleShadow.joined_mesh_of(_mesh_for_role(variant))
+		_eyes_of(_mesh_for_role(variant))
 
 
 static func _mesh_for_role(variant: String) -> Mesh:
@@ -152,6 +164,26 @@ static func _mesh_for_role(variant: String) -> Mesh:
 		source.free()
 
 	return _shell_by_role[variant]
+
+
+static func _eyes_of(shell: Mesh) -> Vector3:
+	if not _eyes_by_shell.has(shell):
+		for surface in shell.get_surface_count():
+			if shell.surface_get_material(surface).resource_name == EYES_MATERIAL:
+				var points: PackedVector3Array = shell.surface_get_arrays(surface)[
+					Mesh.ARRAY_VERTEX
+				]
+				var in_face: Array = Array(points).filter(
+					func(point: Vector3) -> bool: return point.y > FACE_FROM
+				)
+				var box: AABB = AABB(in_face[0], Vector3.ZERO)
+
+				for point: Vector3 in in_face:
+					box = box.expand(point)
+
+				_eyes_by_shell[shell] = box.get_center()
+
+	return _eyes_by_shell[shell]
 
 
 ## Cada arquivo de corpo tem uma só malha com pele e materiais; a sombra juntada não os tem.
@@ -183,6 +215,8 @@ func _process(_delta: float) -> void:
 
 	if is_called != _is_awake:
 		_rouse(is_called)
+	elif _is_awake and not _glow.is_running():
+		_eyes.emission_energy_multiplier = lerpf(EYES_GLOW, EYES_FERVOR, _soul.fervor())
 
 
 func _take_rest_pose(clip: Array) -> void:
@@ -200,6 +234,8 @@ func _rouse(is_up: bool) -> void:
 	_is_awake = is_up
 	_animation_player.active = is_up
 
+	_stir_soul(is_up)
+
 	if is_up and _animation_player.current_animation == "Rest":
 		_animation_player.play(&"Idle", WAKE_SECONDS)
 
@@ -212,6 +248,24 @@ func _rouse(is_up: bool) -> void:
 	_glow.tween_property(
 		_eyes, "emission_energy_multiplier", EYES_GLOW if is_up else 0.0, WAKE_SECONDS
 	)
+
+
+## A luz e a névoa de dentro nascem no primeiro despertar: dormindo, a armadura não custa nada.
+func _stir_soul(is_up: bool) -> void:
+	if _soul == null:
+		if not is_up:
+			return
+
+		_soul = ArmorSoul.inside(_body, _eyes_of(_shell_of(_body).mesh))
+
+		if _creature != null:
+			_soul.is_striking = _creature._artist.is_striking
+			_creature.vitals.died.connect(_soul.leave)
+
+	if is_up:
+		_soul.wake()
+	else:
+		_soul.sleep()
 
 
 ## Dormindo, não é alvo da trava.
@@ -245,8 +299,8 @@ func _weather(mesh: MeshInstance3D) -> void:
 			# O importador só liga isto da segunda superfície em diante.
 			look.vertex_color_use_as_albedo = true
 			look.normal_enabled = true
-			# Só os especialistas podem trazer relevo autoral. O guerreiro fica como sempre.
-			if not BODY_BY_ROLE.has(role) or look.normal_texture == null:
+			# O relevo é o do arquivo; a casca que vier sem ele fica com os amassados comuns.
+			if look.normal_texture == null:
 				look.normal_texture = DENTS
 		elif look.resource_name == VOID_MATERIAL:
 			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

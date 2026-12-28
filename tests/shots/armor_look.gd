@@ -40,6 +40,7 @@ const CLEAR_WITHIN: float = 45.0
 var _arguments: Dictionary[String, String] = {}
 var _keep: DungeonKeep
 var _models: Array[LivingArmorModel] = []
+var _is_blow: bool = false
 
 @onready var _wilds: Wilds = $Wilds
 @onready var _camera: Camera3D = $Camera
@@ -75,7 +76,8 @@ func _run() -> void:
 		model.role = role
 		model.is_statue = true
 		_keep.add_child(model)
-		model._eyes.emission_energy_multiplier = LivingArmorModel.EYES_GLOW
+		model._rouse(true)
+		model._soul.is_striking = func() -> bool: return _is_blow
 		_models.append(model)
 
 	for place in PLACES:
@@ -132,6 +134,8 @@ func _line_up(middle: Vector3, is_back: bool) -> void:
 
 
 func _pose_all(pose: Array) -> void:
+	_is_blow = pose[1] == "Shoot"
+
 	for model in _models:
 		var player: AnimationPlayer = model._animation_player
 		var clip: String = pose[1] if model.main_weapon in ["besta", "cajado"] else pose[0]

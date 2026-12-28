@@ -1001,6 +1001,7 @@ def cloak(g):
             topf=.72+.10*np.clip((abs(u)-.63)/.37,0,1)
             return mix_weights((pelerin_weights(topf,PI+t),a),(low,1.-a))
         g.grid(C,rows,bind,inside=(0,.96,-.015),thick=.0033,shade=.88,name="cloak long weighted drape")
+        bind_edges(g,np.array(rows),bind)
     # Color the last row of the very same cloth instead of layering a strip.
     for n in range(len(g.geos[C])):
         pp,no,uv,col,jj,ww,ff,name=g.geos[C][n]
@@ -1009,6 +1010,102 @@ def cloak(g):
         edge=np.clip((np.abs(pp[:,0])-.333)/.034,0.,1.)
         fac=np.clip(1.-.19*hem-.095*edge,.65,1.)
         g.geos[C][n]=(pp,no,uv,col*fac[:,None],jj,ww,ff,name)
+    regalia(g,sample_mantle,capew)
+
+
+def bind_edges(g,q,bind):
+    """A worn grey braid down both edges and the hem of a cloak panel: from behind and from afar the
+    three falls read as cloth, not as one black shape."""
+    for near,far in ((q[2:,0],q[2:,1]),(q[2:,-1],q[2:,-2])):
+        way=far-near;way/=np.maximum(np.linalg.norm(way,axis=1,keepdims=True),1e-9)
+        strip=np.stack((near,near+way*.007,near+way*.014),axis=1);strip[:,:,2]-=.0030;strip[:,1,2]-=.0022
+        g.grid(C,strip,bind,inside=(0,.96,-.015),shade=3.1,name="cloak edge stitch")
+    low,up=q[-1],q[-2];way=up-low;way/=np.maximum(np.linalg.norm(way,axis=1,keepdims=True),1e-9)
+    strip=np.stack((low,low+way*.008,low+way*.016));strip[:,:,2]-=.0030
+    g.grid(C,strip,bind,inside=(0,.96,-.015),shade=2.7,name="cloak edge stitch")
+
+
+def on_the_cloak(g):
+    """Where a point (x, y) falls on the outside of the cloak seen from behind, and the weights there."""
+    parts=[piece for piece in g.geos[C] if piece[7] in ("cloak long weighted drape","cloak shoulder pelerine")]
+    tris=[];binds=[];bones=[]
+    names={i:n for n,i in g.J.items()}
+    for p,_,_,_,j,w,f,_ in parts:
+        tris.append(p[f]);binds.append(w[f]);bones.append(j[f])
+    tri=np.concatenate(tris);w3=np.concatenate(binds);j3=np.concatenate(bones)
+    a,b,c=tri.transpose(1,0,2)
+    det=(b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(c[:,0]-a[:,0])*(b[:,1]-a[:,1])
+    good=abs(det)>1e-10
+    def hit(x,y):
+        with np.errstate(divide="ignore",invalid="ignore"):
+            u=((x-a[:,0])*(c[:,1]-a[:,1])-(c[:,0]-a[:,0])*(y-a[:,1]))/det
+            v=((b[:,0]-a[:,0])*(y-a[:,1])-(x-a[:,0])*(b[:,1]-a[:,1]))/det
+        ok=good&(u>=-1e-6)&(v>=-1e-6)&(u+v<=1+1e-6)
+        z=np.where(ok,a[:,2]+u*(b[:,2]-a[:,2])+v*(c[:,2]-a[:,2]),np.inf)
+        k=int(np.argmin(z))
+        if not np.isfinite(z[k]):return None
+        share=np.array((1-u[k]-v[k],u[k],v[k]));mixed={}
+        for corner in range(3):
+            for joint,weight in zip(j3[k,corner],w3[k,corner]):
+                if weight>0:mixed[names[int(joint)]]=mixed.get(names[int(joint)],0.)+share[corner]*float(weight)
+        return v3((x,y,z[k])),mix_weights((mixed,1.))
+    return hit
+
+
+def regalia(g,sample_mantle,capew):
+    """What tells her from behind and from afar: steel on the shoulders, the broken lozenge of the oath in
+    tarnished silver, and two sheathed knives crossed at the small of the back."""
+    for s in (-1,1):
+        for index,(f0,f1,wide) in enumerate(((.24,.50,.64),(.43,.68,.56),(.61,.87,.46))):
+            rows=[]
+            for d in np.linspace(0,1,5):
+                row=[]
+                for u in np.linspace(-1,1,9):
+                    # Each lame ends in a blunt point over the arm.
+                    f=f0+(f1-f0)*d*(1.-.34*abs(u)**1.5)
+                    q=sample_mantle(f,s*(PI*.53+u*wide*(1.-.12*d)))
+                    away=unit(q-v3((s*.10,1.40,-.03)))
+                    row.append(q+away*(.0095+.0065*d+.0045*(1-abs(u))-.0010*index))
+                rows.append(row)
+            rows=np.array(rows)
+            g.grid(P,rows,capew,inside=(s*.08,1.36,-.03),thick=.0045,shade=1.55,name="shoulder lame")
+            lip=np.stack((rows[-1],rows[-1]*.80+rows[-2]*.20))
+            lip+=np.array([[unit(q-v3((s*.10,1.40,-.03)))*.0022 for q in line] for line in lip])
+            g.grid(R,lip,capew,inside=(s*.08,1.36,-.03),shade=1.35,name="shoulder lame buckle edge")
+            for u in (-.72,.72):
+                q=sample_mantle(f0+.07,s*(PI*.53+u*wide));away=unit(q-v3((s*.10,1.40,-.03)))
+                g.panel(R,capew,[q+away*.013+.0055*(np.cos(a)*v3((0,.6,.8))+np.sin(a)*v3((0,-.8,.6)))for a in np.linspace(0,TAU,6,endpoint=False)],away,bulge=.004,name="hinge rivet")
+    hit=on_the_cloak(g);middle=1.168;tall=.118;wide=.080
+    corners=[(0,middle+tall),(wide,middle),(0,middle-tall),(-wide,middle)]
+    for size,thread,cut in ((1.,.0082,(3,.30,.62)),(.58,.0050,(1,.38,.60))):
+        for side,(a,b) in enumerate(zip(corners,corners[1:]+corners[:1])):
+            shares=np.linspace(0,1,11);run=[]
+            for share in list(shares)+[None]:
+                gone=share is not None and side==cut[0] and cut[1]<share<cut[2]
+                if share is None or gone:
+                    if len(run)>1:
+                        q=np.array([r[0] for r in run]);binds=[r[1] for r in run]
+                        g.grid(R,q,[w for w in binds for _ in range(3)],inside=(0,middle,.1),shade=1.25,name="oath buckle thread")
+                    run=[];continue
+                x=(a[0]+(b[0]-a[0])*share)*size;y=middle+(a[1]+(b[1]-a[1])*share-middle)*size
+                found=hit(x,y)
+                if found is None:continue
+                q,w=found;across=unit(v3((b[1]-a[1],-(b[0]-a[0]),0)))*thread
+                run.append(([q-across+v3((0,0,-.0030)),q+v3((0,0,-.0075)),q+across+v3((0,0,-.0030))],w))
+    hold={"spine_01":.62,"pelvis":.38}
+    for s in (-1,1):
+        a=v3((-s*.150,.946,0));b=v3((s*.118,1.075,0));c=v3((s*.206,1.117,0))
+        deep=min(found[0][2] for found in (hit(*(a+(c-a)*t)[:2]) for t in np.linspace(.05,.85,14)) if found is not None)
+        z=v3((0,0,deep-.016-(.017 if s>0 else 0.)))
+        a+=z;b+=z;c+=z
+        g.tube(L,hold,a,b,[(0,.006,.005),(.05,.014,.009),(.55,.020,.011),(1,.022,.012)],n=8,shade=1.5,name="harness sheath")
+        g.tube(R,hold,a-(b-a)*.03,a+(b-a)*.12,[(0,.004,.004),(.3,.012,.009),(1,.019,.012)],n=8,shade=1.2,name="sheath buckle chape")
+        g.tube(R,hold,b-(b-a)*.07,b+(b-a)*.01,[(0,.024,.014),(1,.024,.014)],n=8,shade=1.2,name="sheath buckle mouth")
+        way=unit(b-a);cross=unit(np.cross(way,v3((0,0,1))))
+        g.tube(R,hold,b+way*.012-cross*.046,b+way*.012+cross*.046,[(0,.005,.006),(.5,.009,.009),(1,.005,.006)],n=6,shade=1.35,name="knife buckle guard")
+        g.tube(L,hold,b+way*.014,c-way*.006,[(0,.010,.009),(.5,.013,.011),(1,.010,.009)],n=8,shade=1.0,name="knife glove grip")
+        g.tube(R,hold,c-way*.010,c+way*.016,[(0,.011,.010),(.45,.017,.015),(1,.006,.006)],n=8,shade=1.45,name="knife buckle pommel")
+
 
 def arms(g):
     radii=[(.130,.044,.045),(.180,.048,.049),(.244,.051,.052),(.300,.052,.052),(.360,.057,.053),

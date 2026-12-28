@@ -67,7 +67,13 @@ static func _image_key(tex: PortableCompressedTexture2D) -> String:
 	digest.start(HashingContext.HASH_SHA256)
 	digest.update(image.get_data())
 
-	return "%s:%d:%d:%d:%d" % [
-		digest.finish().hex_encode(), image.get_width(), image.get_height(),
-		image.get_format(), image.get_mipmap_count()
-	]
+	return (
+		"%s:%d:%d:%d:%d"
+		% [
+			digest.finish().hex_encode(),
+			image.get_width(),
+			image.get_height(),
+			image.get_format(),
+			image.get_mipmap_count()
+		]
+	)

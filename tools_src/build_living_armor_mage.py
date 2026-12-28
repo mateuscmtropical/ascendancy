@@ -2083,6 +2083,131 @@ def boots_and_greaves(B):
             )
 
 
+# The back of the spellguard: what the player sees when she turns to cast at someone else.
+COPE_WIDTH = [(0.42, 0.315), (0.80, 0.248), (1.02, 0.196), (1.20, 0.164), (1.36, 0.168), (1.462, 0.126)]
+COPE_DEPTH = [(0.42, -0.352), (0.80, -0.276), (1.00, -0.236), (1.15, -0.222), (1.30, -0.222), (1.40, -0.206), (1.462, -0.180)]
+
+
+def cope_point(u, t, lift=0.0):
+    """The pleated cope that hangs from under the gorget: u -1 to 1 across, t 0 to 1 down to a fishtail hem."""
+    hem = 0.640 - 0.175 * abs(u) ** 1.15 + 0.012 * COS(9 * u)
+    y = 1.462 - (1.462 - hem) * t
+    free = smooth((1.30 - y) / 0.55)
+    pleat = (0.004 + 0.021 * free) * COS(u * PI * 4.5) + 0.007 * free * SIN(u * 5.3 + 0.8)
+    x = u * sample(COPE_WIDTH, y)
+    z = sample(COPE_DEPTH, y) + (0.066 - 0.020 * free) * abs(u) ** 2.2 - pleat - lift
+    return vec3(x + 0.25 * pleat * u, y, z)
+
+
+def cope_bone(q):
+    # The trunk above, the hips below, and the hem leaves with whichever leg is behind it.
+    if q[1] > 1.0:
+        return trunkbone(q)
+    left = smooth(0.5 + q[0] / 0.24)
+    calf = 0.34 * smooth((0.74 - q[1]) / 0.22)
+    thigh = 0.60 * smooth((0.98 - q[1]) / 0.34) * (1 - calf)
+    legs = {"thigh_l": thigh * left, "thigh_r": thigh * (1 - left)}
+    if left > 0.5:
+        legs["calf_l"] = calf
+    else:
+        legs["calf_r"] = calf
+    return {"pelvis": 1 - thigh - calf, **legs}
+
+
+def back_regalia(B):
+    us, ts = np.linspace(-1, 1, 37), np.linspace(0, 1, 20)
+    fabric_patch(
+        B,
+        CLOTH,
+        [[cope_point(u, t) for u in us] for t in ts],
+        cope_bone,
+        BLUEBROCADE,
+        lambda q: tint(WHITE, 0.92 + 0.08 * clamp((q[1] - 0.5) / 0.6)),
+        outward=(0, 0, -1),
+    )
+    # Bronze braid along both sides and the hem, with a round cord at the very edge.
+    for s in (-1, 1):
+        braid = [[cope_point(s * u, t, 0.004) for u in (0.835, 0.90, 0.955, 1.0)] for t in ts]
+        fabric_patch(B, CLOTH, braid, cope_bone, TRIM, WHITE, outward=(0, 0, -1))
+        B.tube(CLOTH, [cope_point(s, t, 0.003) for t in ts], 0.0058, cope_bone, (0.62, 0.42, 0.19), 6)
+        B.tube(CLOTH, [cope_point(s * 0.835, t, 0.006) for t in ts], 0.0030, cope_bone, (0.76, 0.56, 0.28), 4)
+        hem = [[cope_point(s * u, t, 0.004) for u in np.linspace(0, 0.84, 14)] for t in (0.925, 0.965, 1.0)]
+        fabric_patch(B, CLOTH, hem, cope_bone, TRIM, WHITE, outward=(0, 0, -1), uvrot=True)
+        B.tube(CLOTH, [cope_point(s * u, 1.0, 0.003) for u in np.linspace(0, 1, 16)], 0.0058, cope_bone, (0.62, 0.42, 0.19), 6)
+
+    # The stole: two cream bands off the shoulders that meet at the waist and part again, bound and tasselled.
+    for s in (-1, 1):
+
+        def band(across, t):
+            middle = sample([(0, 0.50), (0.34, 0.20), (0.50, 0.17), (1, 0.42)], t)
+            wide = sample([(0, 0.17), (0.40, 0.125), (1, 0.165)], t)
+            q = cope_point(s * (middle + across * wide), 0.02 + 0.80 * t, 0.013)
+            q[2] = min(q[2], cope_point(s * middle, 0.02 + 0.80 * t, 0.017)[2] + 0.004 * abs(across))
+            return q
+
+        steps = np.linspace(0, 1, 18)
+        fabric_patch(
+            B,
+            CLOTH,
+            [[band(a, t) for a in (-1, -0.5, 0, 0.5, 1)] for t in steps],
+            cope_bone,
+            CREAM,
+            WHITE,
+            outward=(0, 0, -1),
+        )
+        for a in (-1, 1):
+            B.tube(LEATHER, [band(a, t) for t in steps], 0.0046, cope_bone, (0.45, 0.25, 0.11), 6)
+        B.tube(RIM, [band(a, 1.0) + vec3(0, 0, -0.002) for a in (-1.05, 0, 1.05)], 0.0075, cope_bone, BRASS, 6)
+        for a in (-0.8, -0.4, 0, 0.4, 0.8):
+            top = band(a, 1.0) + vec3(0, -0.004, -0.002)
+            tail = [top, top + vec3(0, -0.026, -0.002), top + vec3(0.002 * a, -0.066, -0.004)]
+            B.tube(CLOTH, tail, [0.0040, 0.0066, 0.0030], cope_bone, (0.80, 0.60, 0.30), 5)
+
+    # Four clasps down the spine; the stone in each one wakes with the eyes (M_ArmorEyes).
+    for y, r in ((1.350, 0.034), (1.245, 0.029), (1.145, 0.025), (1.055, 0.021)):
+        t = (1.462 - y) / (1.462 - 0.652)
+        q = cope_point(0.0, t, 0.018)
+        n = unit((0, 0.05, -1))
+        hold = cope_bone(q)
+        rivet(B, q, n, r, 0.008, hold, INLAY)
+        rivet(B, q + n * 0.006, n, r * 0.72, 0.005, hold, BRONZE)
+        for a in range(4):
+            way = vec3(SIN(a * PI / 2), COS(a * PI / 2), 0)
+            rivet(B, q + way * r * 0.98 + n * 0.002, n, r * 0.24, 0.006, hold, BRONZE)
+        stone = q + n * 0.011
+        ring = [stone + r * 0.40 * vec3(SIN(-a * PI / 3), 1.35 * COS(-a * PI / 3), 0) for a in range(6)]
+        faces = [(i, (i + 1) % 6, 6) for i in range(6)]
+        if np.dot(np.cross(ring[1] - ring[0], stone + n * 0.01 - ring[0]), n) < 0:
+            faces = [(a, c, b) for a, b, c in faces]
+        B.emit(EYES, [*ring, stone + n * 0.012], faces, [hold] * 7, WHITE, np.full((7, 2), 0.5))
+
+    fan_collar(B)
+
+
+def fan_collar(B):
+    """Five steel leaves that stand behind the hood, bronze-lipped: her outline from the back and from afar."""
+
+    def hold(_q):
+        return {"spine_03": 0.88, "neck_01": 0.12}
+
+    for middle, tall, wide in ((0.0, 0.205, 0.25), (0.50, 0.185, 0.23), (-0.50, 0.185, 0.23), (0.98, 0.140, 0.20), (-0.98, 0.140, 0.20)):
+
+        def leaf(across, t, lift=0.0):
+            shape = sample([(0, 0.80), (0.45, 1.0), (0.78, 0.74), (1, 0.05)], t)
+            a = PI + middle + across * wide * shape
+            r = 0.158 + 0.076 * t + 0.030 * t * t + 0.012 * (1 - abs(across)) + lift
+            return vec3(1.06 * r * SIN(a), 1.458 + tall * t, -0.036 + r * COS(a))
+
+        grid = lambda lift: [[leaf(a, t, lift) for a in np.linspace(-1, 1, 7)] for t in np.linspace(0, 1, 8)]
+        away = (SIN(PI + middle), 0, COS(PI + middle))
+        fabric_patch(B, PLATE, grid(0.003), hold, STEEL, WHITE, outward=away)
+        fabric_patch(B, PLATE, grid(-0.003), hold, STEELDARK, WHITE, outward=tuple(-v for v in away))
+        edge = [leaf(-1, t) for t in np.linspace(0.05, 1, 9)] + [leaf(1, t) for t in np.linspace(1, 0.05, 9)]
+        B.tube(RIM, edge, 0.0058, hold, BRASS, 6)
+        B.tube(RIM, [leaf(0, t, 0.004) for t in np.linspace(0.08, 0.86, 6)], 0.0034, hold, BRASS, 5)
+        rivet(B, leaf(0, 0.12, 0.005), unit(away), 0.009, 0.005, hold(None), BRONZE)
+
+
 def make(base, output):
     if Path(base).resolve() == Path(output).resolve() or Path(output).resolve() == BASE.resolve():
         raise ValueError("Refusing to overwrite warrior")
@@ -2110,6 +2235,7 @@ def make(base, output):
     tails(b)
     sleeves(b)
     boots_and_greaves(b)
+    back_regalia(b)
     b.finish(output)
 
 
