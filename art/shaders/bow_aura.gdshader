@@ -12,9 +12,9 @@ instance uniform float heat : hint_range(0.0, 3.0) = 0.0;
 instance uniform float undone : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec2 bend_metres = vec2(0.24, 0.1);
-uniform float width = 0.05;
-uniform float energy = 1.5;
-uniform float cover = 0.55;
+uniform float width = 0.017;
+uniform float energy = 1.15;
+uniform float cover = 0.4;
 
 varying vec3 spot;
 varying float lick;

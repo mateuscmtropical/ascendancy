@@ -127,8 +127,8 @@ func paint(color: Color, level: int) -> void:
 	for seal in _seals:
 		seal.set_instance_shader_parameter(&"tint", color)
 
-	_grains.color = color.lerp(Color.WHITE, 0.15)
-	_streaks.color = color.lerp(Color.WHITE, 0.35)
+	_grains.color = BowFlash.deep(color)
+	_streaks.color = BowFlash.deep(color).lerp(Color.WHITE, 0.2)
 
 	for string in _strings:
 		(string.material_override as StandardMaterial3D).albedo_color = (

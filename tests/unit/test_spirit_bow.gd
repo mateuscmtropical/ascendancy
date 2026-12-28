@@ -337,7 +337,7 @@ func test_the_arms_follow_the_sight() -> void:
 	var head: Vector3 = _bone(model.skeleton(), &"Head")
 
 	assert_gt(left.distance_to(right), 0.45)
-	assert_lt(right.distance_to(head), 0.45)
+	assert_lt(right.distance_to(head), 0.36, "the string comes to the face")
 	assert_gt((left - _bone(model.skeleton(), &"upperarm_l")).normalized().dot(_bow._way), 0.9)
 
 

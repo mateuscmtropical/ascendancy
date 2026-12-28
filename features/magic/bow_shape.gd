@@ -7,27 +7,27 @@ class_name BowShape
 
 ## Half the bow (m), how far the tips lie behind the grip and how far forward they curl again.
 const LIMB_METRES: float = 1.06
-const BELLY_METRES: float = 0.3
-const CURL_METRES: float = 0.16
+const BELLY_METRES: float = 0.4
+const CURL_METRES: float = 0.26
 const GRIP_METRES: float = 0.06
 ## Where the string rests, behind the grip.
 const REST_METRES: float = BELLY_METRES - CURL_METRES
 const LIMB_STEPS: int = 18
 ## Half the width and half the depth of the crystal of a limb, at the grip and at the tip.
-const LIMB_WIDE: Vector2 = Vector2(0.036, 0.006)
-const LIMB_DEEP: Vector2 = Vector2(0.052, 0.008)
+const LIMB_WIDE: Vector2 = Vector2(0.026, 0.006)
+const LIMB_DEEP: Vector2 = Vector2(0.046, 0.009)
 ## The kinks of a bolt: how far (m) the limb leaves its line, one way and the other.
 const KINK: float = 0.02
 ## The thorns of a limb and their length near the grip and near the tip (m).
-const THORNS: int = 17
-const THORN_METRES: Vector2 = Vector2(0.34, 0.13)
-const THORN_WIDE: float = 0.024
+const THORNS: int = 9
+const THORN_METRES: Vector2 = Vector2(0.2, 0.1)
+const THORN_WIDE: float = 0.015
 ## The ways they grow, one after the other, round the limb (rad from straight ahead): ahead, to a
 ## side, ahead, to the other side.
 const THORN_TURNS: PackedFloat32Array = [0.0, 1.15, -0.45, -1.2, 0.5, 1.75, -0.1, -1.8]
 ## How much of the limb is bronze, and its half width and depth at the grip.
-const METAL_SHARE: float = 0.5
-const METAL_THICK: Vector2 = Vector2(0.026, 0.034)
+const METAL_SHARE: float = 0.72
+const METAL_THICK: Vector2 = Vector2(0.03, 0.038)
 const BRONZE: Color = Color(0.2, 0.125, 0.075)
 const GOLD: Color = Color(0.85, 0.58, 0.24)
 const SEED: int = 23
@@ -106,7 +106,7 @@ static func _grow_limb(builder: SurfaceTool, side: float, random: RandomNumberGe
 			lerpf(THORN_METRES.x, THORN_METRES.y, share) * random.randf_range(0.55, 1.2)
 		)
 		var root: Vector3 = spine(share, side)
-		var way: Vector3 = Vector3(sin(turn), side * 0.85, -cos(turn)).normalized()
+		var way: Vector3 = Vector3(sin(turn), side * 1.5, -cos(turn)).normalized()
 		var elbow: Vector3 = root + way * length * 0.45 + Vector3.UP * side * length * 0.08
 		var wide: float = THORN_WIDE * lerpf(1.1, 0.6, share)
 

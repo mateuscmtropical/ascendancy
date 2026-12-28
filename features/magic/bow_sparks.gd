@@ -128,21 +128,25 @@ func _draw_streaks(lines: ImmediateMesh) -> void:
 
 		_draw_line(
 			lines,
-			PackedVector3Array([point + swirl * (away + 0.05 + away * 0.3), point + swirl * away]),
+			PackedVector3Array([point + swirl * (away + 0.08 + away * 0.4), point + swirl * away]),
 			STREAK_WIDE * lerpf(0.7, 1.4, gathering),
-			sin(life_share * PI) * lerpf(0.6, 1.0, gathering)
+			sin(life_share * PI) * lerpf(0.6, 1.0, gathering),
+			0.0
 		)
 
 
-## A thread turned to the camera.
-func _draw_line(lines: ImmediateMesh, spots: PackedVector3Array, wide: float, light: float) -> void:
+## A thread turned to the camera. joined: 1, its pieces follow one another; 0, it is a single one
+## that ends in a point at both sides.
+func _draw_line(
+	lines: ImmediateMesh, spots: PackedVector3Array, wide: float, light: float, joined: float = 1.0
+) -> void:
 	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
 	var eye: Vector3 = Vector3.BACK * 5.0
 
 	if camera != null:
 		eye = global_transform.affine_inverse() * camera.global_position
 
-	lines.surface_set_color(Color(1.0, 1.0, 1.0, light))
+	lines.surface_set_color(Color(joined, 1.0, 1.0, light))
 
 	for index in spots.size() - 1:
 		var way: Vector3 = spots[index + 1] - spots[index]
