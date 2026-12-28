@@ -176,6 +176,65 @@ func test_impostors_sit_on_horizon_mesh_surface() -> void:
 	)
 
 
+## Regressão de uma borda de tile real: as árvores velhas de copa larga passam da folga fixa
+## de 12 m. O shader vira os cartões para a câmera em qualquer direção e escolhe uma de duas
+## alturas; a caixa precisa conter o cartão inteiro em ambos os casos, não só seus pés.
+func test_impostor_tile_bounds_contain_the_billboards_from_all_sides() -> void:
+	var layer: WildsFarTrees = add_child_autofree(WildsFarTrees.new())
+	var coords: Vector2i = Vector2i(-2, -6)
+	var data: Dictionary
+	var buffer: PackedFloat32Array
+	var tile: MultiMeshInstance3D
+	var expected: AABB
+	var missed: int = 0
+
+	layer._terrain = WildsTerrain.new(SEED, 0, WildsClearing.hub_default())
+	data = layer._build_tile_data(coords, 2)
+	buffer = data["buffer"]
+	layer._install_tile(data)
+	tile = layer._tiles[coords]
+	expected = _billboard_bounds(buffer)
+
+	# A caixa exata cobre os extremos nas orientações de eixo (logo também os ângulos entre elas).
+	for corner in 8:
+		missed += int(not tile.custom_aabb.has_point(expected.get_endpoint(corner)))
+
+	assert_gt(buffer.size(), WildsImpostors.FLOATS_PER_INSTANCE, "real tile, multiple trees")
+	assert_eq(missed, 0, "the shader's geometry must never lie outside the culling box")
+	assert_lt(tile.custom_aabb.position.distance_to(expected.position), 0.10, "tight lower bound")
+	assert_lt(tile.custom_aabb.end.distance_to(expected.end), 0.10, "tight upper bound")
+	assert_gte(
+		tile.visibility_range_end,
+		WildsImpostors.FADE_OUT_END + tile.custom_aabb.size.length() * 0.5,
+		"the tile cannot vanish while any foot is still inside the fade range"
+	)
+
+
+func _billboard_bounds(buffer: PackedFloat32Array) -> AABB:
+	var result: AABB
+	var initialized: bool = false
+
+	for first in range(0, buffer.size(), WildsImpostors.FLOATS_PER_INSTANCE):
+		var placed: Transform3D = WildsChunk.read_transform(buffer, first)
+		var half_width: float = placed.basis.x.length() * 0.5
+		var height: float = placed.basis.y.length()
+
+		for y in [placed.origin.y, placed.origin.y + buffer[first + 15]]:
+			var foot: Vector3 = Vector3(placed.origin.x, y, placed.origin.z)
+
+			for axis in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+				var bottom: Vector3 = foot + axis * half_width
+				var top: Vector3 = bottom + Vector3.UP * height
+
+				if not initialized:
+					result = AABB(bottom, Vector3.ZERO)
+					initialized = true
+
+				result = result.expand(bottom).expand(top)
+
+	return result
+
+
 func _compare_chunk_trees(chunk: WildsChunk, impostors: Array[Dictionary]) -> Vector2i:
 	var real_trees: int = 0
 	var matched: int = 0
