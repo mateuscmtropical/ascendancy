@@ -9,8 +9,12 @@ uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 // 0 is not there; 1 is whole; more flares.
 instance uniform float share : hint_range(0.0, 2.0) = 0.0;
 const float RING = 0.46;
+// How high over his feet its middle is (m): EclipseMotion.SUN_AT.
+const float HIGH = 1.32;
 
 varying vec2 spot;
+// How high over his feet (m).
+varying float above;
 
 
 void vertex() {
@@ -22,6 +26,7 @@ void vertex() {
 	vec3 world = centre - to_eye * 0.55 + (right * (UV.x - 0.5) + up * (0.5 - UV.y)) * size;
 
 	spot = UV * 2.0 - 1.0;
+	above = world.y - centre.y + HIGH;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
 }
 
@@ -41,10 +46,11 @@ void fragment() {
 	float ring = smoothstep(wide + fwidth(far), wide, abs(far - RING - (quick - 0.5) * 0.012)) * drawn;
 	float outside = max(far - RING, 0.0);
 	float crown = smoothstep(0.42, 0.85, rays + 0.16 * share) * exp(-outside * (9.0 - 3.0 * share)) * step(RING, far) * drawn;
-	float veil = smoothstep(RING, RING * 0.55, far) * 0.5 + smoothstep(RING + 0.01, RING - 0.02, far) * 0.16;
+	float veil = smoothstep(RING, RING * 0.72, far) * 0.3 + smoothstep(RING + 0.01, RING - 0.02, far) * 0.4;
 	float glow = exp(-abs(far - RING) * 26.0) * 0.22 * drawn;
 	float light = (ring * 1.5 + crown * 0.75 + glow) * whole * (0.75 + 0.5 * max(share - 0.5, 0.0));
-	float fade = smoothstep(1.0, 0.8, far);
+	// It rises out of the ground, with no line on it.
+	float fade = smoothstep(1.0, 0.8, far) * smoothstep(0.02, 0.75, above);
 
 	ALBEDO = vec3(1.0, 0.985, 1.0) * light * fade;
 	ALPHA = clamp(veil * whole + ring * whole * 0.9, 0.0, 1.0) * fade;

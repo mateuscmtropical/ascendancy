@@ -8,7 +8,7 @@ const LOOK: Shader = preload("res://art/shaders/eclipse_halo.gdshader")
 const SIZE: float = 3.4
 ## What is left of the colour, and what the light turns to, of a world with no sun.
 const KEEP: float = 0.1
-const TINT: Vector3 = Vector3(0.52, 0.52, 0.58)
+const TINT: Vector3 = Vector3(0.6, 0.6, 0.67)
 
 static var _sheet: PlaneMesh
 
@@ -40,7 +40,7 @@ func _init() -> void:
 	_grade.set_shader_parameter(&"charge_tint", TINT)
 	_grade.set_shader_parameter(&"warm_keep", 0.0)
 	_grade.set_shader_parameter(&"highlight_keep", 1.0)
-	_grade.set_shader_parameter(&"highlight_from", 0.86)
+	_grade.set_shader_parameter(&"highlight_from", 0.8)
 	_screen.material = _grade
 	_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_screen)

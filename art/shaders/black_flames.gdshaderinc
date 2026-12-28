@@ -90,15 +90,15 @@ vec2 flames_off(
 
 // The fire that comes out of a limb: off both its sides, drawn up along it, and over its upper end,
 // so that who burns is wrapped in it from every side. What lies burns off its back alone. Lengths as
-// in flames_off. Gives how thick it is.
-float flames_round(sampler2DArray fire, vec2 p, vec2 ends, float half_wide, vec2 wind, float tall, float seed, float clock) {
+// in flames_off; lean is how far out it goes as it goes up. Gives how thick it is.
+float flames_round(sampler2DArray fire, vec2 p, vec2 ends, float half_wide, vec2 wind, float tall, float lean, float seed, float clock) {
 	float best = 0.0;
 	float stands = 1.0 - smoothstep(0.45, 0.85, abs(wind.x));
 
 	for (float side = -1.0; side < 2.0; side += 2.0) {
 		float lee = wind.x * side;
 		// Out of the skin first and then up.
-		vec2 way = normalize(vec2(max(lee, 0.0) + 0.38, wind.y));
+		vec2 way = normalize(vec2(max(lee, 0.0) + lean, wind.y));
 		float off = p.x * side - half_wide * 0.72;
 		float up = off / way.x;
 		float root = p.y - up * way.y;

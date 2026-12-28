@@ -12,7 +12,7 @@ const TIMES: Array[Vector4] = [
 	Vector4.ZERO,
 	Vector4(0.34, 0.34, 0.45, 4.0),
 	Vector4(0.44, 0.4, 0.6, 4.0),
-	Vector4(0.6, 0.5, 0.7, 9.0)
+	Vector4(0.7, 0.62, 0.8, 15.0)
 ]
 const ASH_SECONDS: float = 2.6
 ## How thick the crescent is and how high it burns out of the plane of the cut (m), lying and

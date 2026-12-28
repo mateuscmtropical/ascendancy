@@ -2,8 +2,9 @@ shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_disabled, shadows_disabled, fog_disabled, depth_draw_never, world_vertex_coords;
 
 // The sword of Eclipse (EclipseBlade): a katana, but straight, and with nothing solid in it. Fire
-// holds the shape: a grip, a small round guard, a thin blade of one width and its slanted point; it
-// runs through it from the fist to the point and rises off its back (black_flames). What is drawn is
+// holds the shape: a grip, a small round guard, a thin blade of one width and its slanted point, all
+// of them tongues that run from the fist to the point, torn between them and alive on both sides,
+// and more fire rises off its back (black_flames). What is drawn is
 // one sheet that turns round the blade to face the eye. In metres: y from the fist to the point, x
 // across.
 
@@ -84,14 +85,22 @@ void fragment() {
 
 	burn = laid_over(burn, inked(close.x - low, close.y));
 
-	// The blade: the same fire, that runs along it. Its edge trembles by a hair and is soft.
-	float run = texture(noise, vec2(spot.x * 4.0 + 0.2, spot.y * 0.8 - TIME * 1.5)).r * 0.6
-		+ texture(noise, vec2(spot.x * 10.0, spot.y * 2.2 - TIME * 2.4)).r * 0.4;
-	float soft = max(fwidth(away), 0.0011);
-	float body = smoothstep(soft, -soft, away + (run - 0.5) * 0.004);
-	float hot = smoothstep(0.5, 0.78, run);
+	// The blade is fire too: tongues that run from the fist to the point, one over another, leave
+	// both its sides a little and close on the point. Between them there is air.
+	vec2 along = vec2(0.0, 1.0);
+	vec2 length_of = vec2(GUARD, drawn - 0.09);
+	float quick = flames_round(fire, spot, length_of, BROAD * 0.95, along, 0.3, 0.1, 0.31, TIME * 1.5);
+	float light = flames_round(fire, spot, length_of, BROAD * 0.9, along, 0.17, 0.27, 0.77, TIME * 1.9 + 0.7);
+	float run = texture(noise, vec2(spot.x * 5.0 + 0.2, spot.y * 0.7 - TIME * 1.5)).r * 0.55
+		+ texture(noise, vec2(spot.x * 13.0, spot.y * 1.9 - TIME * 2.6)).r * 0.45;
+	float body = smoothstep(0.004, -0.007, away + (run - 0.5) * 0.022);
+	// Thick in the middle and torn where the tongues part.
+	float dense = body * smoothstep(0.2, 0.42, run + smoothstep(0.0, -0.016, away) * 0.24);
+	float thread = body * smoothstep(0.045, 0.0, abs(run - 0.6)) * smoothstep(0.35, 0.6, texture(noise, vec2(spot.x * 3.0, spot.y * 1.1 - TIME * 1.9 + 0.4)).r);
 
-	burn = laid_over(burn, vec4(ASH * hot * (0.05 + 0.09 * heat) * body, body));
+	burn = laid_over(burn, inked(quick, 0.0));
+	burn = laid_over(burn, inked(light, 0.0));
+	burn = laid_over(burn, vec4(ASH * thread * (0.34 + 0.6 * heat), dense * 0.97));
 	burn *= off_border(UV);
 	ALBEDO = burn.rgb;
 	ALPHA = burn.a;

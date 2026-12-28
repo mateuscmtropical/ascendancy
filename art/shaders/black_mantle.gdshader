@@ -13,6 +13,8 @@ instance uniform float heat : hint_range(0.0, 2.0) = 1.0;
 instance uniform vec3 blown = vec3(0.0, 1.0, 0.0);
 // How thick the limb is (its half, m), how high it burns (m) and where in the strip its fire starts.
 instance uniform vec3 form = vec3(0.1, 0.4, 0.0);
+// 1 on the fire that burns on this side of him: thin, with the light in its edges.
+instance uniform float near = 0.0;
 
 varying vec2 spot;
 varying vec2 wind;
@@ -33,7 +35,7 @@ void vertex() {
 	side /= max(length(side), 0.0001);
 	spot = vec2((UV.x * 2.0 - 1.0) * around, mix(-around, limb + around, 1.0 - UV.y));
 	wind = vec2(dot(blown, side), dot(blown, axis));
-	VERTEX = from + axis * spot.y + side * spot.x - to_eye * (form.x * 1.25 + 0.03);
+	VERTEX = from + axis * spot.y + side * spot.x - to_eye * (form.x * 1.25 + 0.03) * mix(1.0, -1.0, near);
 }
 
 
@@ -41,9 +43,17 @@ void fragment() {
 	vec2 way = wind / max(length(wind), 0.001);
 	vec2 ends = vec2(-form.x * 0.5, limb + form.x * 0.5);
 	float tall = form.y * (0.35 + 0.65 * heat);
-	float great = flames_round(fire, spot, ends, form.x, way, tall, form.z, TIME);
-	float small = flames_round(fire, spot, ends, form.x, way, tall * 0.55, form.z + 0.43, TIME * 1.21 + 0.4);
+	float great = flames_round(fire, spot, ends, form.x, way, tall, 0.38, form.z, TIME);
+	float small = flames_round(fire, spot, ends, form.x, way, tall * 0.55, 0.38, form.z + 0.43, TIME * 1.21 + 0.4);
 	vec4 burn = laid_over(inked(great, 0.0), inked(small, 0.0));
+
+	if (near > 0.0) {
+		// On the ink of his body black fire is seen by its rim alone.
+		float most = max(great, small);
+		float rim = smoothstep(0.05, 0.2, most) * (1.0 - smoothstep(0.2, 0.55, most));
+
+		burn = burn * 0.85 + vec4(ASH * rim * 0.16, 0.0);
+	}
 
 	burn *= off_border(UV) * smoothstep(0.0, 0.3, min(heat, 1.0));
 	ALBEDO = burn.rgb;

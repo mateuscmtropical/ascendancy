@@ -46,6 +46,9 @@ const SHAPE: Array[Vector2] = [
 	Vector2(0.17, 0.95),
 	Vector2(0.11, 0.95),
 ]
+## The pieces that also burn on the near side of him, thinner and lower.
+const NEAR: Array[int] = [1, 2, 3, 4, 5, 6, 9]
+const NEAR_SHARE: Vector2 = Vector2(0.3, 0.62)
 ## How far the way of the body blows the fire back (per m/s), and how fast it gives in to it.
 const DRAG: float = 0.2
 const GIVES: float = 7.0
@@ -67,18 +70,25 @@ func _init() -> void:
 		(_sheet.material as ShaderMaterial).set_shader_parameter(&"fire", BlackFire.FIRE)
 
 	for index in SHAPE.size():
-		var limb: MeshInstance3D = MeshInstance3D.new()
+		_limbs.append(_piece(SHAPE[index], index * 0.37, 0.0))
 
-		limb.mesh = _sheet
-		limb.top_level = true
-		limb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# The shader lays the sheet, whatever way the eye is; the limb gives its length to the Y.
-		limb.custom_aabb = AABB(Vector3(-1.5, -5.0, -1.5), Vector3(3.0, 14.0, 3.0))
-		limb.set_instance_shader_parameter(
-			&"form", Vector3(SHAPE[index].x, SHAPE[index].y, index * 0.37)
-		)
-		_limbs.append(limb)
-		add_child(limb)
+	for index in NEAR:
+		_limbs.append(_piece(SHAPE[index] * NEAR_SHARE, index * 0.53 + 0.2, 1.0))
+
+
+func _piece(shape: Vector2, seed_of: float, near: float) -> MeshInstance3D:
+	var limb: MeshInstance3D = MeshInstance3D.new()
+
+	limb.mesh = _sheet
+	limb.top_level = true
+	limb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The shader lays the sheet, whatever way the eye is; the limb gives its length to the Y.
+	limb.custom_aabb = AABB(Vector3(-1.5, -5.0, -1.5), Vector3(3.0, 14.0, 3.0))
+	limb.set_instance_shader_parameter(&"form", Vector3(shape.x, shape.y, seed_of))
+	limb.set_instance_shader_parameter(&"near", near)
+	add_child(limb)
+
+	return limb
 
 
 func _process(delta: float) -> void:
@@ -96,9 +106,10 @@ func _process(delta: float) -> void:
 
 ## Lays each piece on its limb. Call once the pose of the frame is done.
 func follow(skeleton: Skeleton3D) -> void:
-	for index in FROM.size():
-		var from: int = skeleton.find_bone(FROM[index])
-		var to: int = skeleton.find_bone(TO[index])
+	for index in _limbs.size():
+		var bone: int = index if index < FROM.size() else NEAR[index - FROM.size()]
+		var from: int = skeleton.find_bone(FROM[bone])
+		var to: int = skeleton.find_bone(TO[bone])
 
 		_limbs[index].visible = visible and from >= 0 and to >= 0
 

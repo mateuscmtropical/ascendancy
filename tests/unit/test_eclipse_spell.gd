@@ -76,6 +76,42 @@ func test_only_the_wheel_summons_it_and_one_returns_the_previous_weapon() -> voi
 	assert_false(_spell._motion.visible)
 
 
+func test_who_calls_it_is_turned_to_ink_and_given_back_himself() -> void:
+	var bag: Inventory = _player.get_node("Inventory")
+
+	bag.add_item(&"espada_longa", 1)
+	bag.equip(&"espada_longa")
+	await _equip()
+
+	var skeleton: Skeleton3D = _spell.model.skeleton()
+	var parts: Array[Node] = skeleton.find_children("*", "MeshInstance3D", true, false)
+	var carried: Array = parts.filter(
+		func(part: Node) -> bool: return part.get_parent() != skeleton
+	)
+
+	assert_gt(carried.size(), 0)
+
+	for part: MeshInstance3D in parts:
+		assert_not_null(part.material_overlay, part.name)
+
+	for part: MeshInstance3D in carried:
+		assert_false(part.visible, "%s is still seen" % part.name)
+
+	assert_true(_spell._motion.sun.visible)
+	_key(WeaponHands.TOGGLE_ACTION, true)
+	await wait_physics_frames(3)
+	_key(WeaponHands.TOGGLE_ACTION, false)
+	await wait_physics_frames(60)
+	assert_false(_spell._motion.sun.visible)
+
+	assert_true(
+		_spell.model.skeleton().find_child("espada_longa*", true, false).is_visible_in_tree()
+	)
+
+	for part: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+		assert_null(part.material_overlay, part.name)
+
+
 func test_a_tap_is_a_heavy_melee_hit_that_ignites_its_victim() -> void:
 	var target: Creature
 	var before: float

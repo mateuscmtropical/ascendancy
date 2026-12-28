@@ -2,6 +2,7 @@ extends SpellStage
 ## Eclipse demonstration. Real wheel and input events. --world uses the full hub.
 ## Otherwise the clearing at nightfall of the spell bench (DuskGrove).
 ## --only=N shows the call and one blow (0 to 3).
+## --no-music leaves the theme out.
 ## --stills and --step use SpellStage's frame sampler.
 
 const TAGS: PackedStringArray = [
@@ -18,6 +19,9 @@ var _mana: Label = Label.new()
 
 
 func _run() -> void:
+	# The theme is laid over the film afterwards, from the moment printed at each calling.
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), _arguments.has("--no-music"))
+
 	if _arguments.has("--world"):
 		await _open_world()
 	else:
@@ -153,6 +157,7 @@ func _summon(angle: float) -> void:
 
 	_view(angle, 3.5, 1.35, 0.0, 34.0)
 	await _click_slice(wheel.spells.find(_sword))
+	print("called at frame ", Engine.get_frames_drawn())
 	await _wait(2.75)
 
 

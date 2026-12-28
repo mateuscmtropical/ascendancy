@@ -12,7 +12,7 @@ uniform vec3 heart = vec3(0.0);
 // 1 on what burns white whole: the eyes.
 uniform float burning : hint_range(0.0, 1.0) = 0.0;
 // How much of him the ink hides, and how strong its light is.
-uniform float hides : hint_range(0.0, 1.0) = 0.95;
+uniform float hides : hint_range(0.0, 1.0) = 0.985;
 uniform float shine = 1.5;
 const vec3 WHITE = vec3(1.0, 0.99, 1.0);
 // Strokes are redrawn this many times a second: they jump, as if by hand.

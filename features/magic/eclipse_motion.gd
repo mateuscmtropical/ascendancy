@@ -28,7 +28,7 @@ const INK: Vector2 = Vector2(0.5, 1.5)
 const SUNRISE: Vector2 = Vector2(1.0, 1.62)
 const BORN: float = 1.62
 ## The day comes back this far, from which moment and in how long (s).
-const DUSK_LEFT: float = 0.36
+const DUSK_LEFT: float = 0.9
 const DUSK_LIFTS: Vector2 = Vector2(2.3, 1.6)
 ## How open the sun stays, and how much more with a full charge.
 const SUN: Vector2 = Vector2(0.66, 0.5)
@@ -40,7 +40,6 @@ static var _ink: ShaderMaterial
 var blade: EclipseBlade = EclipseBlade.new()
 var aura: BlackFire = BlackFire.new()
 var mantle: BlackMantle = BlackMantle.new()
-var swirl: BlackInk = BlackInk.new()
 var skin: BlackSkin = BlackSkin.new()
 var sun: EclipseHalo = EclipseHalo.new()
 var light: OmniLight3D = OmniLight3D.new()
@@ -74,7 +73,6 @@ func setup(model: CharacterModel) -> void:
 	blade.visible = false
 	add_child(aura)
 	add_child(mantle)
-	add_child(swirl)
 	add_child(skin)
 	add_child(sun)
 	light.light_color = BlackFire.LIGHT
@@ -211,7 +209,6 @@ func _burn(delta: float) -> void:
 	aura.stoke(share * (0.8 + _strength * 0.45))
 	_flare = move_toward(_flare, 0.0, delta / FLARE_SECONDS)
 	mantle.stoke(share * (0.8 + _strength * 0.5 + _flare * 0.6))
-	swirl.set_instance_shader_parameter(&"heat", share * (0.85 + _strength * 0.6))
 	light.light_energy = (
 		share * (LIGHT.x + LIGHT.y * _strength) * (0.86 + 0.14 * sin(_seconds * 13.0))
 	)
