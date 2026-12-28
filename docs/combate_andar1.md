@@ -223,7 +223,7 @@ não se atordoa: bicho grande aguenta o golpe. Depois de um atordoamento o bicho
 pouca vida cambaleia sempre 1,1 s (`BREAK_STUN_SECONDS`) antes da fuga.
 
 Com o atordoamento os golpes dos bichos foram refeitos (varredura no Colab, 17 lutas por combinação): javali 62,
-slime 32, slime forte 50 (segue mais de 1,5× o slime), lobo 46, goblin comum 18, goblin 2 36, bandido 34. A meta "2 lobos
+slime 32 (27 desde 28/12), slime forte 50 (segue mais de 1,5× o slime), lobo 46, goblin comum 18, goblin 2 36, bandido 34. A meta "2 lobos
 só com espada custam mais de 75%" foi inventada por um agente e saiu (o dono: "eu nunca disse isso"); hoje 2 lobos
 custam 33% à espada sem escudo.
 
@@ -235,3 +235,11 @@ Os bichos de duas pernas (bandido, líder, armadura viva, espantalho, goblins e 
 os mesmos pés do herói enquanto golpeiam (`features/mobs/arts/creature_feet.gd`): o avanço do golpe
 vira passo, e nos 0,13 s antes do acerto os dois pés vão juntos para a posição do clipe, para o golpe
 cair com o peso na perna da frente. Dano, alcance e tempo não mudaram.
+
+## O bando de slimes cerca (2026-12-28)
+Com a arrancada do herói mais solta (#293) ele chega ao bando com o escudo já pronto, e os 5 slimes, que vinham
+todos de frente num monte só, batiam no escudo e caíam juntos em dois combos: 4 vitórias em 21 custavam 10% da
+vida ou menos. Agora o slime pequeno abre para o lado com espaço ao chegar perto e entre um golpe e outro
+(`PackSpread`), e o golpe dele caiu de 32 para 27, porque metade agora vem de lado ou por trás. Em 24 sementes
+com escudo: 17 vitórias, a mais barata custou 23%; só com a espada, 14 em 14, em média 27% (era 35%); dois bandos
+derrubam sempre. Números do Claude, o dono não os escolheu.

@@ -399,7 +399,9 @@ func _hunt_close(delta: float) -> void:
 		return
 
 	if to_prey.length() > CreatureStats.REACH_BY_SPECIES[species] * size:
-		_move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[species].y, delta)
+		_move_along(
+			PackSpread.way_in(self, to_prey), CreatureStats.SPEED_BY_SPECIES[species].y, delta
+		)
 
 		return
 
@@ -411,7 +413,7 @@ func _hunt_close(delta: float) -> void:
 
 ## Esperando o próximo golpe: passos de lado em volta do jogador, de frente para ele.
 func _strafe(to_prey: Vector3, delta: float) -> void:
-	var side: Vector3 = to_prey.cross(Vector3.UP).normalized() * _strafe_side
+	var side: Vector3 = to_prey.cross(Vector3.UP).normalized() * PackSpread.side(self)
 	var speed: float = CreatureStats.SPEED_BY_SPECIES[species].x * STRAFE_SPEED_SHARE
 
 	_move_along(side, speed, delta, false)
