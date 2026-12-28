@@ -7,18 +7,25 @@ const CALL: AudioStream = preload("res://art/audio/fireball_over_throw.wav")
 const DRAW: AudioStream = preload("res://art/audio/cleave_slash.tres")
 const FADE: float = 0.55
 const AFTER: float = 0.52
-const TOUCH: float = 0.46
+## When the hands part and the steel shows.
+const TOUCH: float = EclipsePose.MET + EclipsePose.GATHER
+## The end of a charged blow is held this much longer (s): the arm out, the point to the ground.
+const HELD: Array[float] = [0.0, 0.16, 0.16, 0.42]
 ## The light the sword throws: at rest, what the charge adds, and how far (m).
-const LIGHT: Vector2 = Vector2(1.5, 3.2)
+const LIGHT: Vector2 = Vector2(0.9, 1.7)
 const LIGHT_REACH: float = 6.5
 ## How fast the strokes of ink wind round him (rad/s) and how far they open with the charge.
 const SWIRL_SPEED: float = 0.55
 const SWIRL_OPENS: float = 0.3
+## How much of him is seen through the fire that stands between him and the eye.
+const WINDOW: float = 0.95
+## What is left of the fire round him while the end of a blow is held: the blow is what is seen.
+const CALM: float = 0.45
 const ARC_AT_HIT: Array[float] = [0.57, 0.91, 0.56, 0.92]
 
 var blade: EclipseBlade = EclipseBlade.new()
 var aura: BlackFire = BlackFire.new()
-var swirl: BlackFire = BlackFire.new(BlackFire.Kind.SWIRL)
+var swirl: BlackInk = BlackInk.new()
 var hearth: BlackFire = BlackFire.new(BlackFire.Kind.GROUND)
 var light: OmniLight3D = OmniLight3D.new()
 var pose: EclipsePose
@@ -80,9 +87,11 @@ func summon() -> void:
 
 func dissolve() -> void:
 	_fading = true
-	BlackFire.burst(self, blade.global_transform * (Vector3.UP * EclipseBlade.TIP * 0.5), 0.9)
+	BlackFire.burst(
+		self, blade.global_transform * (Vector3.UP * EclipseBlade.TIP * 0.5), 0.9, _model
+	)
 
-	if _after >= AFTER:
+	if _after >= _rest():
 		_trail.stop_cut()
 
 
@@ -132,10 +141,10 @@ func _process(delta: float) -> void:
 
 	pose.age += delta
 	if before < TOUCH and pose.age >= TOUCH and not _fading:
-		BlackFire.burst(self, _model.hand_point(WeaponHands.MAIN_BONE), 0.6)
+		BlackFire.burst(self, _model.hand_point(WeaponHands.MAIN_BONE), 0.6, _model)
 		SpellTouch.play(DRAW, blade.global_position, -4.0, self, 0.67)
 
-	if _after < AFTER:
+	if _after < _rest():
 		_follow_through(delta)
 	elif _fading:
 		_presence = move_toward(_presence, 0.0, delta / FADE)
@@ -153,9 +162,18 @@ func _process(delta: float) -> void:
 
 ## The fire that comes out of him and the light of the blade, both growing with the charge.
 func _burn(delta: float) -> void:
-	var share: float = smoothstep(0.36, 1.15, pose.age) * _presence
+	var share: float = smoothstep(0.36, 1.3, pose.age) * _presence
+	var feet: Vector3 = _model.global_position
 
 	_seconds += delta
+
+	if _after < _rest():
+		share *= CALM
+
+	for fire: BlackFire in [aura, hearth, blade.fire]:
+		fire.clear_of(feet, WINDOW)
+
+	swirl.set_instance_shader_parameter(&"body", Vector4(feet.x, feet.y, feet.z, WINDOW))
 	aura.global_basis = _model.global_basis.orthonormalized()
 	aura.stoke(share * (0.8 + _strength * 0.45))
 	swirl.global_basis = (
@@ -163,7 +181,7 @@ func _burn(delta: float) -> void:
 		* Basis(Vector3.UP, sin(_seconds * SWIRL_SPEED) * 0.35)
 		* Basis.from_scale(Vector3.ONE * (0.6 + 0.4 * share + SWIRL_OPENS * _strength))
 	)
-	swirl.stoke(share * (0.85 + _strength * 0.6))
+	swirl.set_instance_shader_parameter(&"heat", share * (0.85 + _strength * 0.6))
 	hearth.stoke(share * (0.7 + _strength * 0.6))
 	light.light_energy = (
 		share * (LIGHT.x + LIGHT.y * _strength) * (0.86 + 0.14 * sin(_seconds * 13.0))
@@ -178,15 +196,20 @@ func _exit_tree() -> void:
 func _follow_through(delta: float) -> void:
 	_after += delta
 	pose.swing = lerpf(ARC_AT_HIT[pose.stroke], 1.0, smoothstep(0.0, 0.12, _after))
-	pose.recovery = smoothstep(0.21, AFTER, _after)
+	pose.recovery = smoothstep(0.21, AFTER, _after - HELD[pose.stroke])
 	_strength = 1.0 - pose.recovery
 
 	if _after > 0.11:
 		_trail.stop_cut()
 
-	if _after >= AFTER:
+	if _after >= _rest():
 		pose.wind = 0.0
 		pose.swing = 0.0
+
+
+## How long the hand takes to come back from the last blow.
+func _rest() -> float:
+	return AFTER + (HELD[pose.stroke] if is_instance_valid(pose) else 0.0)
 
 
 func _in_hand() -> void:

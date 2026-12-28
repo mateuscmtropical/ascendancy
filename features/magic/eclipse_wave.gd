@@ -11,6 +11,10 @@ static var _sheet: PlaneMesh
 
 var _fins: Array[MeshInstance3D] = []
 var _pools: Array[BlackFire] = []
+## The fire the front of the blow sheds on its way.
+var _front: BlackFire = BlackFire.new(BlackFire.Kind.BLADE)
+var _pace: float = 4.0
+var _length: float = 1.0
 var _seconds: float = 0.0
 
 
@@ -35,6 +39,8 @@ func _init() -> void:
 		_fins.append(fin)
 		add_child(fin)
 
+	add_child(_front)
+	_front.stoke(0.0)
 	set_process(false)
 
 
@@ -53,6 +59,12 @@ func release(spell: QuickSpell, hit: BlackFireHit) -> void:
 	_fins[1].rotation.z = 0.06 if wide else PI * 0.5
 	_fins[1].scale = Vector3(cross_width, 1.0, hit.length)
 
+	_length = hit.length
+	_pace = 2.8 if tall else 4.0
+	_front.rotation.z = PI * 0.5
+	_front.spread_over(width * 0.85, 0.8 if wide or tall else 0.6)
+	_front.stoke(1.4)
+
 	for fin in _fins:
 		fin.set_instance_shader_parameter(&"stroke", float(hit.stroke))
 
@@ -67,6 +79,11 @@ func release(spell: QuickSpell, hit: BlackFireHit) -> void:
 
 func _process(delta: float) -> void:
 	_seconds += delta
+
+	_front.position.z = _length * minf(_seconds / LIFE * _pace, 1.0)
+
+	if _seconds * _pace > LIFE * 1.1:
+		_front.stoke(0.0)
 
 	for fin in _fins:
 		if fin.visible:
@@ -111,7 +128,7 @@ func _scorch(spell: QuickSpell, hit: BlackFireHit) -> void:
 		pool.top_level = true
 		add_child(pool)
 		pool.global_position = spot + Vector3.UP * 0.05
-		pool.scale = Vector3.ONE * (1.28 if wide else 1.65)
+		pool.resize(1.28 if wide else 1.65)
 		_pools.append(pool)
 
 		if wide and marks != null:

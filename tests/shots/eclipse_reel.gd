@@ -1,6 +1,7 @@
 extends SpellStage
 ## Eclipse demonstration. Real wheel and input events. --world uses the full hub.
 ## Otherwise the clearing at nightfall of the spell bench (DuskGrove).
+## --only=N shows the call and one blow (0 to 3).
 ## --stills and --step use SpellStage's frame sampler.
 
 const TAGS: PackedStringArray = [
@@ -42,9 +43,16 @@ func _run() -> void:
 	add_child(_lens)
 	await _wait(0.95)
 	_say("Eclipse    ·    Espada de fogo negro")
-	await _summon()
-	_see_as_player()
-	await _wait(0.55)
+	await _summon(_arguments.get("--angle", "0.31").to_float())
+	_view(PI - 0.42, 3.3, 1.75, 0.5, 42)
+	await _wait(1.2)
+
+	if _arguments.has("--only"):
+		await _part(_arguments["--only"].to_int())
+		get_tree().quit()
+
+		return
+
 	await _blows()
 	await _clear()
 	await _charged(1)
@@ -52,17 +60,25 @@ func _run() -> void:
 	await _charged(2)
 	await _clear()
 	_say("Tecla 1    ·    A espada se desfaz")
-	_view(0.45, 4.2, 1.35, 0.0, 38)
+	_view(0.45, 3.4, 1.35, 0.0, 38)
 	await _wait(0.7)
 	await _tap(WeaponHands.TOGGLE_ACTION)
 	await _wait(1.65)
 	_say("Eclipse    ·    Invocação pela roleta")
-	await _summon()
+	await _summon(1.12)
 	await _charged(3)
 	_see_as_player()
 	await _wait(1.1)
 	print("Eclipse video memory peak reported by Godot (MiB) ", _peak / 1048576.0)
 	get_tree().quit()
+
+
+## One blow alone, for a close look: 0 the heavy ones, 1 to 3 the held ones.
+func _part(level: int) -> void:
+	if level == 0:
+		await _blows()
+	else:
+		await _charged(level)
 
 
 func _process(delta: float) -> void:
@@ -79,20 +95,23 @@ func _process(delta: float) -> void:
 	_mana.text = "Mana   %d / %d" % [ceilf(mana), vitals.maximum(Vitals.Pool.MANA)]
 
 
-func _summon() -> void:
+## Close, from angle: the hands meet, part, and the sword comes out between them.
+func _summon(angle: float) -> void:
 	var wheel: SpellWheel = _player.get_node("SpellWheel")
 
-	_view(0.31, 3.75, 1.25, 0.0, 35.0)
+	_view(angle, 3.5, 1.35, 0.0, 34.0)
 	await _click_slice(wheel.spells.find(_sword))
-	await _wait(2.16)
+	await _wait(2.75)
 
 
-func _view(angle: float, distance: float, height: float, aim: float, fov: float) -> void:
+func _view(
+	angle: float, distance: float, height: float, aim: float, fov: float, look: float = 1.06
+) -> void:
 	var center: Vector3 = _player.global_position + _ahead * aim
 	var offset: Vector3 = _ahead.rotated(Vector3.UP, angle) * distance
 
 	_lens.global_position = center + offset + Vector3.UP * height
-	_lens.look_at(center + Vector3.UP * (1.06 if aim == 0.0 else 1.22))
+	_lens.look_at(center + Vector3.UP * look)
 	_lens.fov = fov
 	_lens.current = true
 	_show_sight(false)
@@ -110,30 +129,46 @@ func _show_sight(is_shown: bool) -> void:
 
 func _blows() -> void:
 	_say(TAGS[0])
-	_targets(Creature.Species.LIVING_ARMOR, 1, 1.9)
+	_targets(Creature.Species.BANDIT_CHIEF, 1, 1.9)
+
+	var chief: Creature = _creatures[0]
+	var mark: Vector3 = chief.global_position
+
 	await _wait(0.45)
 	await _tap(CUT)
-	await _wait(1.25)
-	_view(-1.78, 5.6, 1.6, 1.35, 34)
+	await _wait(1.2)
+	# The blow threw him back: at each change of lens he is on his mark again.
+	chief.global_position = mark
+	_view(-1.78, 4.5, 1.45, 0.95, 34, 1.15)
+	await _wait(0.1)
 	await _tap(CUT)
-	await _wait(0.8)
+	await _wait(1.2)
+	chief.global_position = mark
+	_view(-2.3, 4.0, 1.4, 1.4, 36, 1.05)
+	await _wait(0.1)
 	await _tap(CUT)
-	await _wait(1.45)
+	await _wait(1.0)
+	# He burns.
+	_view(-2.5, 3.6, 1.45, _ahead.dot(chief.global_position - _player.global_position), 36, 1.2)
+	await _wait(1.7)
 
 
 func _charged(level: int) -> void:
 	_say(TAGS[level])
-	_see_as_player()
-	_targets(Creature.Species.BANDIT, 3 if level == 2 else 1, 4.3)
+	_view(PI - 0.42, 3.6, 1.8, 0.8, 42)
+	_targets(Creature.Species.BANDIT, 3 if level == 2 else 1, 3.4 if level == 2 else 3.0)
 	await _wait(0.43)
 	if level == 1:
-		_view(-1.96, 6.3, 1.8, 2.25, 34)
+		_view(-1.75, 4.9, 1.5, 1.5, 34, 1.1)
 	elif level == 2:
-		_view(-2.55, 7.4, 3.1, 2.4, 40)
+		_view(-2.35, 6.2, 2.5, 1.7, 38, 1.0)
 	elif level == 3:
-		_view(-2.2, 9.2, 2.7, 3.7, 40)
+		_view(-1.85, 5.9, 1.7, 1.5, 38, 1.5)
 	await _hold_attack(level)
-	await _wait(1.88)
+	await _wait(1.0 if level == 3 else 0.72)
+	# What was cut.
+	_view(-2.3, 4.2 if level == 2 else 3.4, 1.5, 3.2, 38, 0.9)
+	await _wait(1.3 if level > 1 else 0.85)
 	print("Eclipse stroke ", level, " actual table entry ", _sword.level, " at ", _seconds)
 
 

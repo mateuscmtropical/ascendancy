@@ -135,7 +135,7 @@ func _strike(from: Vector3, _way: Vector3) -> void:
 	_motion.land(kind)
 	_landed = false
 	_play(SOUND[kind], from, -2.0 + kind, 0.83)
-	BlackFire.burst(self, from, 0.8 + kind * 0.3)
+	BlackFire.burst(self, from, 0.8 + kind * 0.3, caster())
 	BlackFireHit.launch(self, kind, way)
 
 

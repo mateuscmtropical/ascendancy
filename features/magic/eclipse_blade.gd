@@ -29,8 +29,9 @@ const HORN: PackedVector4Array = [
 
 static var _forged: ArrayMesh
 
+var fire: BlackFire = BlackFire.new(BlackFire.Kind.BLADE)
+
 var _steel: MeshInstance3D = MeshInstance3D.new()
-var _fire: BlackFire = BlackFire.new(BlackFire.Kind.BLADE)
 
 
 func _init() -> void:
@@ -40,14 +41,14 @@ func _init() -> void:
 	_steel.mesh = _forged
 	_steel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_steel)
-	add_child(_fire)
+	add_child(fire)
 
 
 func form(length_share: float, heat: float) -> void:
 	visible = length_share > 0.01
 	scale = Vector3(1.0, maxf(length_share, 0.001), 1.0)
 	_steel.set_instance_shader_parameter(&"charge", heat)
-	_fire.stoke(length_share * (0.84 + heat * 0.73))
+	fire.stoke(length_share * (0.84 + heat * 0.73))
 
 
 static func _forge() -> ArrayMesh:

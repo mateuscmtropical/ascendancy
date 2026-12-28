@@ -6,11 +6,14 @@ extends SkeletonModifier3D
 const RIGHT: Array[StringName] = [&"upperarm_r", &"lowerarm_r", &"hand_r"]
 const LEFT: Array[StringName] = [&"upperarm_l", &"lowerarm_l", &"hand_l"]
 const SPINE: Array[StringName] = [&"spine_01", &"spine_02", &"spine_03"]
-const DRAW_TIME: float = 1.55
+## The hands stay together this long (s), the fire gathering between them, before they part.
+const GATHER: float = 0.38
+const MET: float = 0.46
+const DRAW_TIME: float = 1.55 + GATHER
 const LOW: Vector3 = Vector3(-0.43, -0.49, 0.19)
 const LOW_EDGE: Vector3 = Vector3(-0.65, -0.52, 0.55)
 const FREE: Vector3 = Vector3(0.39, -0.48, 0.17)
-const MEET: Vector3 = Vector3(0, -0.33, 0.52)
+const MEET: Vector3 = Vector3(0, -0.28, 0.56)
 const COIL: Vector3 = Vector3(-0.53, -0.08, 0.19)
 const HIGH: Vector3 = Vector3(-0.08, 0.55, 0.25)
 const RAISED: Vector3 = Vector3(-0.74, 0.64, -0.21)
@@ -70,17 +73,22 @@ func length_share(hilt: Vector3) -> float:
 	var palm: Vector3
 	var amount: float
 
-	if age < 0.46:
+	if parting() < MET:
 		return 0.0
 
-	if age > 1.24:
+	if parting() > 1.24:
 		return 1.0
 
 	hand = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(LEFT[2]))
 	palm = hand.origin + hand.basis.orthonormalized() * WeaponHands.OFF_GRIP_OFFSET
 	amount = hilt.distance_to(palm) / EclipseBlade.TIP
 
-	return lerpf(amount * smoothstep(0.46, 0.54, age), 1.0, smoothstep(1.06, 1.24, age))
+	return lerpf(amount * smoothstep(MET, 0.54, parting()), 1.0, smoothstep(1.06, 1.24, parting()))
+
+
+## The clock of the drawing of the sword, which stands still while the hands are together.
+func parting() -> float:
+	return age if age < MET else maxf(MET, age - GATHER)
 
 
 func pose() -> void:
@@ -128,8 +136,8 @@ func pose() -> void:
 
 
 func _draw_sword() -> void:
-	var apart: float = smoothstep(0.49, 1.13, age)
-	var lower: float = smoothstep(1.12, DRAW_TIME, age)
+	var apart: float = smoothstep(0.49, 1.13, parting())
+	var lower: float = smoothstep(1.12, DRAW_TIME - GATHER, parting())
 	var distance: float = 0.034 + 0.64 * apart
 	var middle: Vector3 = MEET + Vector3(0.0, 0.13, -0.24) * apart
 

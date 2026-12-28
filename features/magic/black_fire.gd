@@ -1,181 +1,221 @@
 class_name BlackFire
-extends MeshInstance3D
-## Curled tongues of black fire. One shared strip mesh per silhouette, even on a burning pack.
-## Only the roots are fixed. The tips, broken edges and the current move in the shader.
-## AURA rises off the back, SWIRL are the long strokes of ink that wind round who holds the sword,
-## BLADE hugs the edges of the steel, BURN dresses who was cut, GROUND is left on the floor.
+extends Node3D
+## Black fire: licks of flame that the noise eats (black_flame.gdshader), the smoke over them and
+## round embers. They live in the world, not on the body, so that a step or a swing leaves them
+## behind. AURA comes off the back and the sides of who holds the sword, BLADE off the steel, BURN
+## dresses who was cut and GROUND is left on the floor.
 
-enum Kind { AURA, BLADE, BURN, GROUND, SWIRL }
+enum Kind { AURA, BLADE, BURN, GROUND }
 
-const SHADER: Shader = preload("res://art/shaders/black_fire.gdshader")
-const STEPS: int = 16
-const SWIRL_STEPS: int = 44
-const COUNT: Array[int] = [15, 16, 13, 11, 10]
-## How thick the strokes of each silhouette are.
-const THICK: Array[float] = [0.36, 0.34, 0.5, 0.5, 0.66]
+const FLAME: Shader = preload("res://art/shaders/black_flame.gdshader")
+const EMBER: Shader = preload("res://art/shaders/black_ember.gdshader")
 const NOISE: Texture2D = preload("res://art/vfx/knight_power_noise.tres")
-const HOT: Color = Color(1.15, 0.38, 2.5)
-const DARK: Color = Color(0.03, 0.004, 0.08)
+## Of each kind: licks, puffs of smoke and embers alive at once.
+const COUNT: Array[Vector3i] = [
+	Vector3i(84, 14, 26), Vector3i(80, 9, 24), Vector3i(64, 12, 22), Vector3i(26, 4, 7)
+]
+## Of each kind: how tall a lick is (m) and how long it lives (s).
+const LICK: Array[Vector2] = [
+	Vector2(0.62, 0.7), Vector2(0.42, 0.46), Vector2(0.56, 0.66), Vector2(0.58, 0.75)
+]
+## Of each kind: the ring it comes out of, radius outside and inside, height and its middle (m).
+const RING: Array[Vector4] = [
+	Vector4(0.4, 0.22, 1.25, 0.72),
+	Vector4(0.05, 0.0, 1.02, 0.84),
+	Vector4(0.34, 0.16, 1.35, 0.78),
+	Vector4(0.4, 0.0, 0.04, 0.08)
+]
+## The aura stands this far behind him (m).
+const BEHIND: float = 0.16
+const SMOKE_SIZE: float = 1.9
+const SMOKE_LIFE: float = 1.9
+const HOT: Color = Color(1.7, 0.62, 2.4)
 const LIGHT: Color = Color(0.55, 0.28, 1.0)
+const DEEP: Color = Color(0.42, 0.06, 0.95)
 const FLASH_ENERGY: float = 4.5
 const FLASH_REACH: float = 7.0
 const FLASH_SECONDS: float = 0.4
-## An ember: a shard of black fire, long along its flight (m).
-const SHARD: Vector2 = Vector2(0.012, 0.12)
 
-static var _meshes: Dictionary[Kind, ArrayMesh] = {}
-static var _cinder: ArrayMesh
-static var _drift: ParticleProcessMaterial
+static var _tongue: Mesh
+static var _puff: Mesh
+static var _cinder: Mesh
+static var _drifts: Dictionary[Vector2i, ParticleProcessMaterial] = {}
 
-var embers: GPUParticles3D = GPUParticles3D.new()
+var _parts: Array[GPUParticles3D] = []
 
 
 func _init(kind: Kind = Kind.AURA) -> void:
-	if not _meshes.has(kind):
-		_meshes[kind] = _weave(kind)
+	_shape()
 
-	mesh = _meshes[kind]
-	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	extra_cull_margin = 0.65
-	_seed_embers(kind)
+	for part in 3:
+		var fire: GPUParticles3D = _emitter(part)
+
+		fire.amount = COUNT[kind][part]
+		fire.lifetime = LICK[kind].y * [1.0, SMOKE_LIFE, 1.5][part]
+		fire.process_material = _drift(kind, part)
+		fire.position = Vector3(0.0, RING[kind].w, -BEHIND if kind == Kind.AURA else 0.0)
+		fire.set_instance_shader_parameter(&"size", LICK[kind].x)
+		_parts.append(fire)
+		add_child(fire)
 
 
+## 0 puts it out; over 1 it burns higher.
 func stoke(heat: float) -> void:
-	set_instance_shader_parameter(&"heat", heat)
-	embers.amount_ratio = minf(heat, 1.0)
-	visible = heat > 0.01
+	for part in _parts:
+		part.amount_ratio = clampf(heat, 0.05, 1.0)
+		part.emitting = heat > 0.01
+		part.set_instance_shader_parameter(&"heat", clampf(heat, 0.0, 2.0))
 
 
-static func burst(host: Node3D, point: Vector3, size: float) -> void:
-	var shower: GPUParticles3D = GPUParticles3D.new()
-	var sparks: ParticleProcessMaterial = _sparks().duplicate()
+## Opens the window over a body standing at feet, for what burns between it and the eye.
+func clear_of(feet: Vector3, share: float) -> void:
+	for part in _parts:
+		part.set_instance_shader_parameter(&"body", Vector4(feet.x, feet.y, feet.z, share))
 
-	sparks.spread = 130.0
-	sparks.initial_velocity_min = 2.0 * size
-	sparks.initial_velocity_max = 6.5 * size
-	sparks.gravity = Vector3.DOWN * 5.5
-	shower.amount = roundi(70 * size)
-	shower.lifetime = 0.8
-	shower.one_shot = true
-	shower.explosiveness = 0.95
-	shower.process_material = sparks
-	shower.draw_pass_1 = _cinder
-	shower.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
-	shower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shower.visibility_aabb = AABB(Vector3.ONE * -6.0, Vector3.ONE * 12.0)
-	shower.top_level = true
-	shower.finished.connect(shower.queue_free)
-	host.add_child(shower)
-	shower.global_position = point
-	shower.restart()
+
+## For a larger or a smaller body.
+func resize(share: float) -> void:
+	scale = Vector3.ONE * share
+
+	for part in _parts:
+		part.set_instance_shader_parameter(&"size", LICK[Kind.BURN].x * share)
+
+
+## Comes off a longer edge, with as many more licks.
+func spread_over(length: float, share: float) -> void:
+	for index in _parts.size():
+		var way: ParticleProcessMaterial = _parts[index].process_material.duplicate()
+
+		way.emission_ring_height = length
+		_parts[index].process_material = way
+		_parts[index].position = Vector3.ZERO
+		_parts[index].amount = ceili(_parts[index].amount * maxf(length * 0.7, 1.0))
+		_parts[index].set_instance_shader_parameter(&"size", share)
+
+
+## who: the body the window opens over, so that his own burst does not bury him.
+static func burst(host: Node3D, point: Vector3, size: float, who: Node3D = null) -> void:
+	var feet: Vector3 = who.global_position if who != null else Vector3.ZERO
+	var body: Vector4 = Vector4(feet.x, feet.y, feet.z, float(who != null))
+
+	_shape()
+
+	for part in 3:
+		var shower: GPUParticles3D = _emitter(part)
+		var way: ParticleProcessMaterial = _drift(Kind.BLADE, part).duplicate()
+
+		way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		way.emission_sphere_radius = 0.12 * size
+		way.spread = 180.0
+		way.initial_velocity_min = [1.2, 0.5, 2.0][part] * size
+		way.initial_velocity_max = [4.2, 1.6, 6.5][part] * size
+		way.damping_min = [4.0, 1.0, 1.0][part]
+		way.damping_max = [7.0, 2.0, 3.0][part]
+		way.gravity = Vector3.UP * [2.5, 0.8, -5.0][part]
+		shower.amount = roundi([22, 7, 34][part] * size)
+		shower.lifetime = [0.55, 1.1, 0.8][part]
+		shower.one_shot = true
+		shower.explosiveness = 0.95
+		shower.process_material = way
+		shower.top_level = true
+		shower.set_instance_shader_parameter(&"size", 0.42 * sqrt(size))
+		shower.set_instance_shader_parameter(&"body", body)
+		shower.finished.connect(shower.queue_free)
+		host.add_child(shower)
+		shower.global_position = point
+		shower.restart()
+
 	_flash(host, point, size)
 
 
-func _seed_embers(kind: Kind) -> void:
-	embers.process_material = _sparks()
-	embers.draw_pass_1 = _cinder
-	embers.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
-	embers.amount = 24 if kind == Kind.BURN else 40
-	embers.lifetime = 1.1
-	embers.position.y = 0.22 if kind == Kind.GROUND else 0.72
-	embers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	embers.visibility_aabb = AABB(Vector3.ONE * -3.0, Vector3.ONE * 6.0)
-	add_child(embers)
+static func _emitter(part: int) -> GPUParticles3D:
+	var fire: GPUParticles3D = GPUParticles3D.new()
+
+	fire.draw_pass_1 = [_tongue, _puff, _cinder][part]
+	fire.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fire.visibility_aabb = AABB(Vector3.ONE * -4.0, Vector3.ONE * 8.0)
+
+	return fire
 
 
-static func _sparks() -> ParticleProcessMaterial:
-	var look: StandardMaterial3D
-	var ramp: GradientTexture1D
+## How one part of a kind moves: 0 the licks, 1 the smoke, 2 the embers.
+static func _drift(kind: Kind, part: int) -> ParticleProcessMaterial:
+	var key: Vector2i = Vector2i(kind, part)
+	var way: ParticleProcessMaterial
 
-	if _drift != null:
-		return _drift
+	if _drifts.has(key):
+		return _drifts[key]
 
-	look = StandardMaterial3D.new()
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	look.cull_mode = BaseMaterial3D.CULL_DISABLED
-	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	look.vertex_color_use_as_albedo = true
-	_cinder = _shard(look)
-	ramp = GradientTexture1D.new()
+	way = ParticleProcessMaterial.new()
+	way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	way.emission_ring_axis = Vector3.UP
+	way.emission_ring_radius = RING[kind].x
+	way.emission_ring_inner_radius = RING[kind].y
+	way.emission_ring_height = RING[kind].z
+	way.direction = Vector3.UP
+	way.spread = [34.0, 25.0, 60.0][part] if kind != Kind.BLADE else 180.0
+	way.initial_velocity_min = [0.35, 0.2, 0.4][part]
+	way.initial_velocity_max = [0.95, 0.5, 1.5][part]
+	# The fire climbs, whatever way the sword points.
+	way.gravity = Vector3.UP * [2.2, 0.9, 0.9][part]
+	way.turbulence_enabled = true
+	way.turbulence_noise_strength = [0.7, 0.4, 1.3][part]
+	way.turbulence_noise_scale = 2.4
+	way.turbulence_influence_min = 0.04
+	way.turbulence_influence_max = 0.14
+	way.anim_offset_max = 1.0
+
+	if part == 2:
+		way.scale_min = 0.018
+		way.scale_max = 0.06
+		way.color_ramp = _cooling()
+	else:
+		way.scale_min = 0.4 * (SMOKE_SIZE if part == 1 else 1.0)
+		way.scale_max = 1.2 * (SMOKE_SIZE if part == 1 else 1.0)
+
+	_drifts[key] = way
+
+	return way
+
+
+static func _cooling() -> GradientTexture1D:
+	var ramp: GradientTexture1D = GradientTexture1D.new()
+
 	ramp.gradient = Gradient.new()
-	ramp.gradient.offsets = PackedFloat32Array([0.0, 0.22, 0.7, 1.0])
-	ramp.gradient.colors = PackedColorArray([HOT, LIGHT, DARK, Color(DARK, 0.0)])
-	_drift = ParticleProcessMaterial.new()
-	_drift.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	_drift.emission_sphere_radius = 0.26
-	_drift.direction = Vector3.UP
-	_drift.spread = 48.0
-	_drift.initial_velocity_min = 0.5
-	_drift.initial_velocity_max = 1.7
-	_drift.gravity = Vector3.UP * 0.8
-	_drift.turbulence_enabled = true
-	_drift.turbulence_noise_strength = 1.1
-	_drift.turbulence_noise_scale = 3.0
-	_drift.turbulence_influence_min = 0.05
-	_drift.turbulence_influence_max = 0.18
-	_drift.scale_min = 0.3
-	_drift.scale_max = 1.0
-	_drift.color_ramp = ramp
+	ramp.gradient.offsets = PackedFloat32Array([0.0, 0.3, 0.75, 1.0])
+	ramp.gradient.colors = PackedColorArray([HOT, LIGHT, DEEP, Color(DEEP, 0.0)])
+	ramp.use_hdr = true
 
-	return _drift
+	return ramp
 
 
-static func _weave(kind: Kind) -> ArrayMesh:
-	var surface: SurfaceTool = SurfaceTool.new()
+static func _shape() -> void:
+	if _tongue != null:
+		return
+
+	_tongue = _sheet(FLAME, 6, 0)
+	_puff = _sheet(FLAME, 0, -1)
+	(_puff.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"smoke", 1.0)
+	_cinder = _sheet(EMBER, 0, 1)
+
+
+static func _sheet(shader: Shader, bends: int, priority: int) -> Mesh:
+	var sheet: PlaneMesh = PlaneMesh.new()
 	var look: ShaderMaterial = ShaderMaterial.new()
 
-	look.shader = SHADER
-	look.set_shader_parameter(&"noise", NOISE)
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(look)
+	look.shader = shader
+	look.render_priority = priority
 
-	for index in COUNT[kind]:
-		_tongue(surface, kind, index)
+	if shader == FLAME:
+		look.set_shader_parameter(&"noise", NOISE)
 
-	return surface.commit()
+	sheet.orientation = PlaneMesh.FACE_Z
+	sheet.size = Vector2.ONE
+	sheet.subdivide_depth = bends
+	sheet.material = look
 
-
-static func _tongue(surface: SurfaceTool, kind: Kind, index: int) -> void:
-	var seed_angle: float = index * 2.39996
-	var root: float = index / float(COUNT[kind])
-	var side: float = -1.0 if index % 2 == 0 else 1.0
-	var reach: float = 0.68 + 0.32 * sin(seed_angle * 4.0)
-	var width: float = lerpf(0.065, 0.16, reach) * THICK[kind]
-	var steps: int = SWIRL_STEPS if kind == Kind.SWIRL else STEPS
-	var vertex: int = index * (steps + 1) * 2
-	var from: Vector3 = Vector3(seed_angle, root, side)
-
-	surface.set_color(Color(float(kind == Kind.SWIRL), 0.0, 0.0))
-
-	for step in (steps + 1) * 2:
-		var edge: int = step % 2
-		var t: float = float(step - edge) / (steps * 2)
-		var point: Vector3 = _point(kind, from, reach, t)
-
-		surface.set_uv(Vector2(edge, t))
-		surface.set_uv2(Vector2(seed_angle, width))
-		surface.set_normal(point.direction_to(_point(kind, from, reach, t + 0.01)))
-		surface.add_vertex(point)
-
-		if step >= 2:
-			surface.add_index(vertex + step - 2)
-			surface.add_index(vertex + step - 1)
-			surface.add_index(vertex + step)
-
-
-## A stroke that leaves his back low, opens to one side and winds round in front of him, high or
-## low, never across the middle: the camera is behind.
-static func _swirl(seed_data: Vector3, t: float) -> Vector3:
-	var side: float = seed_data.z
-	var turn: float = PI * (1.0 + side * (0.12 + t * (0.75 + 0.25 * sin(seed_data.x))))
-	var far: float = 0.3 + (0.95 + 0.4 * sin(seed_data.x * 3.0)) * pow(t, 0.7)
-	var high: float = (
-		lerpf(0.2, 1.35, seed_data.y)
-		+ sin(t * PI * 1.15 + seed_data.x) * 0.34
-		+ t * lerpf(-0.2, 0.95, seed_data.y)
-	)
-
-	return Vector3(sin(turn) * far, maxf(high, 0.08), cos(turn) * far)
+	return sheet
 
 
 ## The light of a burst on what stands around it.
@@ -197,53 +237,3 @@ static func _flash(host: Node3D, point: Vector3, size: float) -> void:
 		. set_ease(Tween.EASE_OUT)
 	)
 	fade.tween_callback(light.queue_free)
-
-
-## Two crossed splinters along Y, pointed at both ends.
-static func _shard(look: Material) -> ArrayMesh:
-	var surface: SurfaceTool = SurfaceTool.new()
-
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(look)
-
-	for wide: Vector3 in [Vector3.RIGHT * SHARD.x, Vector3.BACK * SHARD.x]:
-		for corner: Vector3 in [
-			Vector3.UP * SHARD.y * 0.35, wide, -wide, -wide, wide, Vector3.DOWN * SHARD.y * 0.65
-		]:
-			surface.set_color(Color.WHITE)
-			surface.add_vertex(corner)
-
-	return surface.commit()
-
-
-static func _point(kind: Kind, seed_data: Vector3, reach: float, t: float) -> Vector3:
-	var angle: float = seed_data.x
-	var ring: Vector3 = Vector3(cos(angle), 0.0, sin(angle))
-	var up: float = t * reach
-	var wave: float = sin(t * TAU + angle) * t
-	var side: float = seed_data.z
-
-	match kind:
-		Kind.BLADE:
-			# Out of the two edges and back along them: the steel is seen between.
-			return Vector3(
-				side * (0.05 + up * 0.17 + wave * 0.05),
-				0.3 + seed_data.y * 0.85 + up * 0.46,
-				ring.z * (0.015 + up * 0.06)
-			)
-		Kind.AURA:
-			# Leave a window through the middle of the back, also in the player's view.
-			return Vector3(
-				side * (0.15 + seed_data.y * 0.28 + up * 0.44 + wave * 0.14),
-				0.32 + seed_data.y * 0.92 + up * 0.8,
-				-0.14 + ring.z * 0.1 - t * (0.35 + 0.3 * reach)
-			)
-		Kind.SWIRL:
-			return _swirl(seed_data, t)
-		Kind.GROUND:
-			return ring * (0.38 + wave * 0.13) + Vector3.UP * up * 0.75
-		_:
-			return (
-				ring * (0.28 + up * 0.21 + wave * 0.1)
-				+ Vector3.UP * (0.13 + seed_data.y * 0.9 + up)
-			)

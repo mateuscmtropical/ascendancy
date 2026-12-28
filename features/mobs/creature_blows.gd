@@ -174,6 +174,8 @@ func wound(
 		blade != null or context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
 	)
 
+	CreatureVanish.blacken(body, blade != null)
+
 	if blade != null and blade.stroke != BlackFireHit.Stroke.SWING:
 		_fatal_plane = blade.through(creature)
 
@@ -183,10 +185,11 @@ func wound(
 	_fatal_plane = Plane()
 
 
-## Embers damage without reapplying stagger, knockback or the hit pause.
+## The black fire on it hurts without reapplying stagger, knockback or the hit pause.
 func burn(creature: Creature, author: Node, damage: float) -> void:
 	creature._last_striker = author
 	creature._was_burned = true
+	CreatureVanish.blacken(creature._body, true)
 	creature.vitals.take_damage(damage)
 
 

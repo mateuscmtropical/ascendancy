@@ -36,6 +36,11 @@ const CHAR_SHARE: float = 0.35
 const BURN_GLOW_COLOR: Color = Color(1.0, 0.32, 0.06)
 const BURN_GLOW_ENERGY: float = 3.0
 const EMBER_COLOR: Color = Color(1.0, 0.38, 0.1)
+## Killed by the black fire (BlackFireHit, BlackBurn) the same burns violet over a black heart. The
+## body carries the mark in its metadata, from the wound to the end.
+const BLACK_FIRE: StringName = &"black_fire"
+const BLACK_GLOW: Color = Color(0.62, 0.16, 1.0)
+const BLACK_COAL: Color = Color(0.02, 0.008, 0.04)
 ## Caindo dentro do fogo que o matou, a silhueta do corpo aparece por cima das chamas (no Genshin o
 ## inimigo continua visível sob o efeito): inteira por IN_FIRE_SECONDS, quase toda a queda, e some
 ## em IN_FIRE_FADE_SECONDS, quando o fogo já virou fumaça. Número do Claude, dono não escolheu.
@@ -55,8 +60,10 @@ const WARM_DEPTH: float = 6.0
 const WARM_SCALE: float = 0.002
 
 static var _in_fire_material: ShaderMaterial
+static var _in_black_fire: ShaderMaterial
 static var _spark_process: ParticleProcessMaterial
 static var _ember_process: ParticleProcessMaterial
+static var _black_ember: ParticleProcessMaterial
 static var _spark_mesh: QuadMesh
 ## As cópias de material do aquecimento ficam vivas pela sessão: o shader de um material feito em
 ## código só vive enquanto existir algum material daquele jeito (sem isto o aquecimento se perderia
@@ -67,6 +74,7 @@ static var _warm_materials: Array[BaseMaterial3D] = []
 var is_silent: bool = false
 ## Set before play: the fire variant (charred body, red embers).
 var is_burned: bool = false
+var is_black: bool = false
 ## A cor em que acende o corpo pintado por vértice.
 var painted_glow: Color = Color.WHITE
 
@@ -91,6 +99,7 @@ func play(
 	var start_scale: Vector3 = body.scale
 
 	_meshes = meshes
+	is_black = body.has_meta(BLACK_FIRE)
 	_wisps = body.find_children("*", "PowerWisps", true, false)
 
 	for mesh in meshes:
@@ -119,7 +128,7 @@ static func show_in_fire(body: Node3D, meshes: Array[GeometryInstance3D]) -> voi
 			mesh.set_instance_shader_parameter(&"strength", strength)
 
 	for mesh in meshes:
-		mesh.material_overlay = _in_fire()
+		mesh.material_overlay = _in_black() if body.has_meta(BLACK_FIRE) else _in_fire()
 
 	draw.call(IN_FIRE_STRENGTH)
 	tween.tween_interval(IN_FIRE_SECONDS)
@@ -138,6 +147,23 @@ static func _in_fire() -> ShaderMaterial:
 		_in_fire_material.render_priority = IN_FIRE_PRIORITY
 
 	return _in_fire_material
+
+
+static func _in_black() -> ShaderMaterial:
+	if _in_black_fire == null:
+		_in_black_fire = _in_fire().duplicate()
+		_in_black_fire.set_shader_parameter(&"coal", BLACK_COAL)
+		_in_black_fire.set_shader_parameter(&"ember", BLACK_GLOW)
+
+	return _in_black_fire
+
+
+## Leaves on the body, or takes off it, the mark of the black fire.
+static func blacken(body: Node3D, is_by_black_fire: bool) -> void:
+	if is_by_black_fire:
+		body.set_meta(BLACK_FIRE, true)
+	elif body.has_meta(BLACK_FIRE):
+		body.remove_meta(BLACK_FIRE)
 
 
 ## Aquece todas as espécies na carga, antes da primeira luta. Lê os clipes de golpe e as vozes, e
@@ -205,7 +231,7 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 		copy.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		copy.emission_enabled = true
 		if is_burned:
-			copy.emission = BURN_GLOW_COLOR
+			copy.emission = BLACK_GLOW if is_black else BURN_GLOW_COLOR
 		else:
 			# Pintado por vértice, o branco do material não é a cor dele: acendia uma nuvem branca.
 			# O lobo também é pintado, mas o material dele traz a tinta do pelo (CreatureCoat).
@@ -264,7 +290,11 @@ func _burst_sparks(height: float) -> void:
 	sparks.lifetime = SPARK_SECONDS
 	sparks.one_shot = true
 	sparks.explosiveness = 0.7
-	sparks.process_material = _ember_process if is_burned else _spark_process
+	sparks.process_material = _spark_process
+
+	if is_burned:
+		sparks.process_material = _black_ember if is_black else _ember_process
+
 	sparks.draw_pass_1 = _spark_mesh
 	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sparks)
@@ -310,10 +340,19 @@ static func _ensure_spark_resources() -> void:
 	_spark_mesh = QuadMesh.new()
 	_spark_mesh.size = Vector2.ONE * SPARK_SIZE
 	_spark_mesh.material = material
-	_ember_process = _spark_process.duplicate() as ParticleProcessMaterial
-	_ember_process.color_ramp = GradientTexture1D.new()
-	_ember_process.color_ramp.gradient = Gradient.new()
-	_ember_process.color_ramp.gradient.set_color(0, EMBER_COLOR)
-	_ember_process.color_ramp.gradient.set_color(1, Color(EMBER_COLOR.darkened(0.6), 0.0))
-	_ember_process.initial_velocity_max = 2.2
-	_ember_process.gravity = Vector3(0.0, 1.2, 0.0)
+	_ember_process = _embers(EMBER_COLOR)
+	_black_ember = _embers(BLACK_GLOW)
+
+
+static func _embers(color: Color) -> ParticleProcessMaterial:
+	var process: ParticleProcessMaterial = _spark_process.duplicate()
+	var cooling: GradientTexture1D = GradientTexture1D.new()
+
+	cooling.gradient = Gradient.new()
+	cooling.gradient.set_color(0, color)
+	cooling.gradient.set_color(1, Color(color.darkened(0.6), 0.0))
+	process.color_ramp = cooling
+	process.initial_velocity_max = 2.2
+	process.gravity = Vector3(0.0, 1.2, 0.0)
+
+	return process

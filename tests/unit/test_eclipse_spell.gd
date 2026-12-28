@@ -58,7 +58,7 @@ func test_only_the_wheel_summons_it_and_one_returns_the_previous_weapon() -> voi
 	assert_false(_spell.is_whole())
 	assert_eq(sound._spell_theme, EclipseSpell.THEME)
 	assert_eq(_wheel.spell_notes()[_wheel.spells.find(_spell)], "Legendary")
-	await wait_physics_frames(105)
+	await wait_physics_frames(128)
 	assert_true(_spell.is_whole())
 	assert_true(_spell._motion.blade.visible)
 	assert_lt(_vitals.value(MANA), _vitals.maximum(MANA))
@@ -131,7 +131,8 @@ func test_last_charge_spends_even_bonus_mana_and_preserves_the_follow_through() 
 	assert_false(_spell.is_out)
 	assert_true(_spell._motion.visible)
 	assert_true(_spell.find_children("*", "EclipseWave", false, false).size() > 0)
-	await wait_physics_frames(65)
+	# The blow is held (EclipseMotion.HELD), the hand comes back and the fire goes out.
+	await wait_physics_frames(95)
 	assert_false(_spell._motion.visible)
 
 
@@ -162,7 +163,7 @@ func _choose() -> void:
 
 func _equip() -> void:
 	_choose()
-	await wait_physics_frames(103)
+	await wait_physics_frames(126)
 
 
 func _key(action: StringName, down: bool) -> void:

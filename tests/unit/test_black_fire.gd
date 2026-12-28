@@ -99,7 +99,10 @@ func test_arms_meet_open_and_cut_in_the_direction_of_each_stroke() -> void:
 	assert_lt(pose.free_hand.distance_to(pose.grip), 0.09)
 	assert_gt(pose.grip.z, 0.47)
 	assert_between(pose.grip.y, -0.3, -0.13)
-	pose.age = 1.11
+	pose.age = EclipsePose.MET + EclipsePose.GATHER * 0.9
+	pose.pose()
+	assert_lt(pose.free_hand.distance_to(pose.grip), 0.09, "still together, the fire gathers")
+	pose.age = 1.11 + EclipsePose.GATHER
 	pose.pose()
 	assert_gt(pose.free_hand.distance_to(pose.grip), 1.31)
 	assert_gt(pose.axis.dot(Vector3.RIGHT), 0.99)
@@ -152,3 +155,29 @@ func test_side_cut_reaches_both_flanks_but_raising_the_plane_spares_them() -> vo
 	assert_lt(side.vitals.value(HEALTH), health)
 	await wait_seconds(1.5)
 	assert_eq(spell.find_children("*", "CanvasLayer", true, false).size(), 0)
+
+
+func test_who_dies_of_the_black_fire_burns_violet_and_the_mark_comes_off_with_another_blow(
+) -> void:
+	var blade: BlackFireHit = _cut(BlackFireHit.Stroke.SWING, 0.0)
+	var fist: Impact = Impact.new(Vector3(0, 0.8, -1), Vector3.BACK, 0.5, 5.0)
+
+	_victim._blows.wound(_victim, 1.0, blade, _source, false)
+	assert_true(_victim._body.has_meta(CreatureVanish.BLACK_FIRE))
+	_victim._blows.wound(_victim, 1.0, fist, _source, false)
+	assert_false(_victim._body.has_meta(CreatureVanish.BLACK_FIRE))
+	_victim._blows.burn(_victim, _source, 1.0)
+	assert_true(_victim._body.has_meta(CreatureVanish.BLACK_FIRE))
+	assert_same(CreatureVanish._in_black().shader, CreatureVanish.IN_FIRE_SHADER)
+	assert_ne(CreatureVanish._in_black(), CreatureVanish._in_fire())
+
+
+func test_the_fire_opens_over_who_carries_it() -> void:
+	var fire: BlackFire = BlackFire.new()
+
+	add_child_autofree(fire)
+	fire.clear_of(Vector3(1.0, 2.0, 3.0), 0.9)
+
+	for part: GPUParticles3D in fire._parts:
+		assert_eq(part.get_instance_shader_parameter(&"body"), Vector4(1.0, 2.0, 3.0, 0.9))
+		assert_false(part.local_coords, "a swing leaves its fire behind")

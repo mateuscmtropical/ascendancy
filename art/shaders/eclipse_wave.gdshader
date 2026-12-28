@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_premul_alpha, cull_disabled, unshaded, shadows_disabled, fog_disabled, depth_draw_never;
 
 // What a held blow of Eclipse throws (EclipseWave), drawn with the same brush as its fire
-// (black_fire): ink that tears into hairs behind, a thin violet burn on some of its edge. X spans
+// (black_fire): ink that tears into licks behind, its skin burning violet here and there. X spans
 // the blade, Z follows the blow. stroke 1 is the jet of the thrust; 2 and 3 are the crescent of
 // the side cut and of the great one, a blade of black fire that runs to the end of its way, comes
 // to a point where it left the sword and is eaten from the tail on. Two fins share the shader.
@@ -56,15 +56,15 @@ void fragment() {
 	ink -= (grain - 0.32) * mix(0.3, 1.7, torn);
 	ink -= smoothstep(0.32, 1.0, age) * (0.55 + 1.1 * torn) + fin * 0.18;
 
-	float soft = max(fwidth(ink), 0.004);
-	float body = smoothstep(-soft, soft, ink);
-	float alight = smoothstep(0.42, 0.68, texture(noise, run * 0.8 + vec2(0.31, 0.0)).r);
-	float burn = smoothstep(0.3, 0.0, ink) * body * (0.2 + 0.8 * alight);
-	float line = smoothstep(max(0.07, soft * 1.8), 0.0, ink) * body * (0.2 + 0.8 * alight);
-	float edge = smoothstep(0.035, 0.0, abs(behind)) * body * (1.0 - smoothstep(0.2, 0.7, age));
-	vec3 violet = vec3(0.26, 0.03, 0.9);
-	vec3 hot = vec3(1.5, 0.6, 2.6);
+	float body = smoothstep(0.0, 0.1, ink);
+	float alight = smoothstep(0.38, 0.7, texture(noise, run * 0.8 + vec2(0.31, 0.0)).r);
+	// The great cut is a black one: of its edge only a hair burns.
+	float halo = stroke < 1.5 ? 0.22 : (stroke < 2.5 ? 0.09 : 0.03);
+	float deep = stroke > 2.5 ? 0.09 : 0.2;
+	float skin = smoothstep(-halo, 0.02, ink) * smoothstep(deep, 0.0, ink) * (0.12 + 0.88 * alight);
+	float edge = smoothstep(0.05, 0.0, abs(behind)) * body * (1.0 - smoothstep(0.2, 0.7, age));
 
-	ALBEDO = (vec3(0.003, 0.001, 0.008) + violet * burn * 0.5 + hot * (line + edge * 1.3)) * body;
-	ALPHA = body;
+	ALBEDO = vec3(0.003, 0.001, 0.008) * body + vec3(0.34, 0.05, 1.0) * skin * 0.65;
+	ALBEDO += vec3(1.3, 0.5, 2.1) * (pow(clamp(skin, 0.0, 1.0), 3.0) * 0.8 + edge * alight);
+	ALPHA = clamp(max(body, skin * 0.35), 0.0, 1.0);
 }

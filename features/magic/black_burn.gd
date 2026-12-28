@@ -6,6 +6,8 @@ extends Node3D
 const NODE: StringName = &"BlackBurn"
 const PERIOD: float = 0.5
 const PULSES: int = 6
+## How much of who burns is still seen through the fire in front.
+const WINDOW: float = 0.35
 const ENERGY: Array[float] = [5.0, 7.0, 10.0, 16.0]
 
 var _author: Node3D
@@ -28,7 +30,7 @@ static func kindle(victim: Creature, author: Node3D, stroke: BlackFireHit.Stroke
 		burn._victim = victim
 		victim.add_child(burn)
 		burn.add_child(burn._fire)
-		burn._fire.scale = Vector3.ONE * clampf(victim._body._top * victim.size / 1.7, 0.52, 2.2)
+		burn._fire.resize(clampf(victim._body._top * victim.size / 1.7, 0.52, 2.2))
 
 	burn._author = author
 	burn._energy = ENERGY[stroke]
@@ -48,6 +50,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	position = _victim._body.position
+	_fire.clear_of(_victim._body.global_position, WINDOW)
 	_until_tick -= delta
 
 	if _left == 1:

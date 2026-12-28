@@ -75,7 +75,7 @@ func test_mouse_motion_while_open_lights_slice_without_turning_camera() -> void:
 	await _open_wheel_with_input()
 	rotation_before = _camera_yaw.global_rotation
 
-	_send_mouse_motion(Vector2(40.0, -120.0))
+	_send_mouse_motion(Vector2(30.0, -120.0))
 	await get_tree().process_frame
 
 	assert_eq(_wheel.selected_index, 0, "pointing up lights the first slice")
