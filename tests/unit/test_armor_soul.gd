@@ -24,7 +24,8 @@ func test_waking_flashes_and_settles_into_a_steady_blue_light() -> void:
 
 	assert_gt(brightest, ArmorSoul.LIGHT.y * 1.8, "clarão")
 	assert_almost_eq(soul._light.light_energy, ArmorSoul.LIGHT.y, 0.05)
-	assert_gt(soul._light.light_color.b, soul._light.light_color.r * 3.0)
+	# Fria, mas não azul pura: ela apagava a cor do pano das armaduras.
+	assert_gt(soul._light.light_color.b, soul._light.light_color.r * 2.0)
 	assert_false(soul._light.shadow_enabled)
 	assert_true(soul._breath.all(func(mist: CPUParticles3D) -> bool: return mist.emitting))
 
