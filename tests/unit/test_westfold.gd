@@ -230,12 +230,58 @@ func _run(beast: Creature, ticks: int) -> void:
 
 
 func test_a_piece_is_never_hidden_between_its_near_and_far_models() -> void:
-	var piece: Node3D = autofree(BuiltPiece.raise(Westfold.MODELS, "link"))
-	var far: MeshInstance3D = piece.find_children("Far", "", true, false)[0]
-	var near: MeshInstance3D = far.get_parent().find_children("*", "MeshInstance3D", true, false)[0]
+	for row: Array in [[Westfold.MODELS, "link"], [Glasshaven.MODEL_PATH, "arch_house"]]:
+		var piece: Node3D = add_child_autofree(BuiltPiece.raise(row[0], row[1], true, 220.0))
+		var far: MeshInstance3D = piece.get_node("Far")
+		var near: MeshInstance3D = piece.find_children("*", "MeshInstance3D", true, false)[0]
+		var shade: MeshInstance3D = piece.get_node("Shade")
+		var size: Vector3 = near.get_aabb().size
+		var reach: float = BuiltPiece.NEAR + Vector2(size.x, size.z).length() * 0.5
 
-	assert_lt(far.visibility_range_begin, near.visibility_range_end)
-	assert_eq(far.visibility_range_begin_margin + near.visibility_range_end_margin, 0.0)
+		_check_handoff(near, far, reach)
+		assert_gt(far.visibility_range_end, reach)
+		assert_eq(shade.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+		assert_true(shade.visibility_parent.is_empty(), "a sombra não pisca na troca de modelo")
+
+
+func test_batched_bridges_and_fences_use_one_distance_decision_per_pair() -> void:
+	var run: RoadsidePlan.Run = RoadsidePlan.runs()[0]
+	var fence: Node3D = add_child_autofree(
+		RoadsideRun.new(run, _terrain.height_at, Roadsides.RUN_SEEN)
+	)
+	var bridge: Node3D = add_child_autofree(ArchesBridge.new())
+
+	for site: Node3D in [bridge, fence]:
+		var batches: Array[Node] = site.find_children("*", "MultiMeshInstance3D", true, false)
+		var reach: float = RoadsideRun.NEAR + run.reach
+
+		if site == bridge:
+			var span: float = ArchesGround.BRIDGE[0].distance_to(ArchesGround.BRIDGE[1])
+			reach = ArchesSection.NEAR + roundf(span / ArchesBridge.SPAN) * ArchesBridge.SPAN * 0.5
+
+		assert_gte(batches.size(), 6)
+		assert_eq(batches.size() % 3, 0)
+
+		for i in range(0, batches.size(), 3):
+			var near: MultiMeshInstance3D = batches[i]
+			var far: MultiMeshInstance3D = batches[i + 1]
+			var shade: MultiMeshInstance3D = batches[i + 2]
+
+			_check_handoff(near, far, reach)
+			assert_eq(near.multimesh.instance_count, far.multimesh.instance_count)
+			assert_eq(shade.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+			assert_true(shade.visibility_parent.is_empty())
+
+
+func _check_handoff(near: GeometryInstance3D, far: GeometryInstance3D, reach: float) -> void:
+	assert_eq(near.get_node_or_null(near.visibility_parent), far, "um único centro de distância")
+	assert_eq(near.visibility_range_end, 0.0, "não há um segundo limite que possa abrir um buraco")
+	assert_eq(far.visibility_range_fade_mode, GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED)
+	assert_gt(far.visibility_range_begin_margin, 0.0)
+	assert_almost_eq(far.visibility_range_begin + far.visibility_range_begin_margin, reach, 0.001)
+	assert_almost_eq(
+		far.visibility_range_begin - far.visibility_range_begin_margin, reach - 2.0, 0.001
+	)
 
 
 ## O caminho gravado pelo construtor, de meio em meio metro, sem os dois pontos na terra.

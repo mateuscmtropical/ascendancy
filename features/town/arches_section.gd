@@ -97,8 +97,7 @@ func _init(on: LongArches.Line, bays: Vector2i, ground: Callable, towers: Array[
 			_put_stair(index)
 
 	for piece in _placed:
-		for shown in levels_of(piece, _placed[piece], (last - first) * LongArches.BAY * 0.5):
-			add_child(shown)
+		add_levels(self, piece, _placed[piece], (last - first) * LongArches.BAY * 0.5)
 
 
 ## A peça no pilar index: x ao longo da linha, o fundo do canal em zero.
@@ -430,19 +429,20 @@ func _block(where: Transform3D, size: Vector3) -> void:
 
 
 ## A peça repetida: a malha de perto, a de longe e a sombra. half: meio comprimento do conjunto.
-static func levels_of(piece: String, spots: Array, half: float) -> Array[MultiMeshInstance3D]:
+static func add_levels(parent: Node3D, piece: String, spots: Array, half: float) -> void:
 	var near: MultiMeshInstance3D = batch(piece, spots)
 	var far: MultiMeshInstance3D = batch(piece + BuiltPiece.FAR_SUFFIX, spots)
 	var shade: MultiMeshInstance3D = batch(piece + BuiltPiece.FAR_SUFFIX, spots)
 	var reach: float = NEAR + half
 
-	near.visibility_range_end = reach
-	far.visibility_range_begin = reach - BuiltPiece.OVERLAP
 	shade.multimesh.mesh = SingleShadow.joined_mesh_of(shade.multimesh.mesh)
 	shade.visibility_range_end = SHADOW_REACH + reach
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
-	return [near, far, shade]
+	parent.add_child(near)
+	parent.add_child(far)
+	parent.add_child(shade)
+	BuiltPiece.pair_lods(near, far, reach)
 
 
 ## A peça repetida em cada lugar de spots, num desenho só.

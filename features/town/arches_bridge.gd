@@ -53,11 +53,8 @@ func _init() -> void:
 			Vector3(way.length(), PARAPET.x, PARAPET.y)
 		)
 
-	for child in ArchesSection.levels_of("arches_road_bay", bays, SPAN * count * 0.5):
-		add_child(child)
-
-	for child in ArchesSection.levels_of("arches_road_pier", piers, SPAN * count * 0.5):
-		add_child(child)
+	ArchesSection.add_levels(self, "arches_road_bay", bays, SPAN * count * 0.5)
+	ArchesSection.add_levels(self, "arches_road_pier", piers, SPAN * count * 0.5)
 
 
 static func block(body: StaticBody3D, where: Transform3D, size: Vector3) -> void:
