@@ -260,3 +260,23 @@ func test_a_tap_older_than_120_ms_cannot_cast_after_hitstop() -> void:
 	_wheel._physics_process(0.002)
 	assert_signal_not_emitted(fireball, "charge_started")
 	assert_almost_eq(vitals.value(Vitals.Pool.MANA), mana, 0.0001)
+
+
+func test_the_next_fireball_cannot_charge_or_take_mana_during_the_throw() -> void:
+	var ball: FireballSpell = _player.get_node("FireballSpell")
+	var vitals: Vitals = _player.get_node("Vitals")
+	_wheel._charge(ball)
+	ball.charge_seconds = ball.top_seconds()
+	autofree(ball._held_ball)
+	_wheel.release_cast()
+	var paid: float = vitals.value(Vitals.Pool.MANA)
+
+	assert_false(_wheel.can_use(ball))
+	_wheel._charge(ball)
+	assert_null(_wheel.charging_spell)
+	assert_eq(vitals.value(Vitals.Pool.MANA), paid)
+	await wait_physics_frames(ceili(FireballSpell.THROW_SECONDS * 60.0) + 2)
+	assert_true(_wheel.can_use(ball))
+	_wheel._charge(ball)
+	assert_true(ball.is_charging)
+	_wheel.cancel_cast()

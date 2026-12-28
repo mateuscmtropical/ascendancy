@@ -232,8 +232,12 @@ func aim_at(point: Vector3) -> void:
 
 
 ## Uma bola ainda nas mãos (arremesso em curso) impede outra carga.
+func is_ready() -> bool:
+	return not is_charging and _held_ball == null
+
+
 func begin_charge() -> void:
-	if is_charging or _held_ball != null:
+	if not is_ready():
 		return
 
 	is_charging = true
