@@ -8,9 +8,8 @@ const SOLID: Array[String] = ["Stall_", "Barrel", "Crate", "bench", "Stool"]
 const FAR_SUFFIX: String = "_far"
 ## A malha de perto troca pela de longe a tantos metros da beira da peça.
 const NEAR: float = 42.0
-## A de longe entra este tanto antes de a de perto sair. Margem do motor (histerese) aqui não serve:
-## quem aparece dentro dela (viagem, começo do jogo) via as duas escondidas, e o elo sumia inteiro.
-const OVERLAP: float = 2.0
+## Metade da faixa de histerese. Uma decisão do motor escolhe as duas malhas, sem sobreposição.
+const LOD_MARGIN: float = 1.0
 const GONE_MARGIN: float = 10.0
 ## Sombra só até aqui (o sol do jogo não faz sombra mais longe).
 const SHADOW_REACH: float = 150.0
@@ -29,9 +28,7 @@ static func raise(
 	var reach: float = NEAR + edge
 
 	near.name = piece.to_pascal_case()
-	near_mesh.visibility_range_end = reach
 	near_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	far_mesh.visibility_range_begin = reach - OVERLAP
 	far_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	if seen_to > 0.0:
@@ -39,6 +36,7 @@ static func raise(
 		far_mesh.visibility_range_end_margin = GONE_MARGIN
 
 	near.add_child(far_mesh)
+	pair_lods(near_mesh, far_mesh, reach)
 
 	if casts_shadow:
 		var shade: MeshInstance3D = _far_mesh(models, piece)
@@ -50,6 +48,15 @@ static func raise(
 		near.add_child(shade)
 
 	return near
+
+
+## Ao se afastar, troca a reach; ao se aproximar, a reach - 2 * LOD_MARGIN.
+## Só o distante decide. Quando ele sai por estar perto, o motor exibe o detalhado, inclusive
+## ao viajar direto para dentro da faixa; se sai por estar longe demais, ambos ficam ocultos.
+static func pair_lods(near: GeometryInstance3D, far: GeometryInstance3D, reach: float) -> void:
+	far.visibility_range_begin = reach - LOD_MARGIN
+	far.visibility_range_begin_margin = LOD_MARGIN
+	near.visibility_parent = near.get_path_to(far)
 
 
 static func lamp(at: Vector3, color: Color, energy: float, reach: float) -> OmniLight3D:

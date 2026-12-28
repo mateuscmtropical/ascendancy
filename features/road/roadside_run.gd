@@ -5,7 +5,6 @@ extends Node3D
 ## colisão por vão. Vão estragado e porteira saem do número do vão: sempre os mesmos.
 
 const NEAR: float = 40.0
-const OVERLAP: float = 2.0
 const GONE_MARGIN: float = 12.0
 const SHADE_SEEN: float = 90.0
 const WORN: String = "%s_worn"
@@ -128,8 +127,7 @@ func _show(piece: String, spans: Array, reach: float, seen: float) -> void:
 	var distant: MultiMeshInstance3D = _batch(far, spans)
 	var shade: MultiMeshInstance3D = _batch(SingleShadow.joined_mesh_of(far), spans)
 
-	close_up.visibility_range_end = NEAR + reach
-	distant.visibility_range_begin = NEAR + reach - OVERLAP
+	BuiltPiece.pair_lods(close_up, distant, NEAR + reach)
 	distant.visibility_range_end = seen + reach
 	distant.visibility_range_end_margin = GONE_MARGIN
 	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
