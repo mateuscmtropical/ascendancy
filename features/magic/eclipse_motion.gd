@@ -21,8 +21,8 @@ const LIGHT_REACH: float = 6.5
 const PACE_FOLLOW: float = 9.0
 ## How much of him is seen through the fire that stands between him and the eye.
 const WINDOW: float = 0.95
-## What is left of the fire round him while the end of a blow is held: the blow is what is seen.
-const CALM: float = 0.45
+## Draw the mantle in as the shoulders wind up. Keep the steel bright against his silhouette.
+const CALM: float = 0.26
 ## How long the fire stays high after it leaps (s).
 const FLARE_SECONDS: float = 0.45
 ## The turning, on the clock of the pose (s): the day falls, the ink runs from his hands, the sun
@@ -56,6 +56,7 @@ var _tip: Node3D = Node3D.new()
 var _fading: bool = false
 var _presence: float = 0.0
 var _strength: float = 0.0
+var _mantle_share: float = 1.0
 ## The level whose coil he is in (0: none).
 var _coiled: int = 0
 var _dodge: PlayerDodge
@@ -291,8 +292,9 @@ func _burn(delta: float) -> void:
 
 	_seconds += delta
 
-	if _is_following():
-		share *= CALM
+	var cutting: bool = pose.is_striking and _coiled == 0
+	_mantle_share = move_toward(_mantle_share, CALM if cutting else 1.0, delta * 5.0)
+	share *= _mantle_share
 
 	for fire: BlackFire in [aura, blade.fire]:
 		fire.clear_of(feet, WINDOW)
