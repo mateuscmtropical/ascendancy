@@ -68,8 +68,20 @@ func _physics_process(delta: float) -> void:
 		if not HitFreeze.is_held(player):
 			_roll(delta)
 
-	if _dash_left > 0.0 and player.is_on_floor() and fighter.windows.can_cancel_into_dash(fighter):
-		start(_queued_direction)
+	take_dash()
+
+
+## Called again after the fighter advances: a recovery that opens this tick must not wait for
+## the next input poll, which could expire a press that is still within its 120 ms.
+func take_dash() -> bool:
+	if (
+		_dash_left <= 0.0
+		or not player.is_on_floor()
+		or not fighter.windows.can_cancel_into_dash(fighter)
+	):
+		return false
+	start(_queued_direction)
+	return is_rolling()
 
 
 func take_jump() -> bool:

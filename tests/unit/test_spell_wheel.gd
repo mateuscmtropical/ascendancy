@@ -241,3 +241,22 @@ func test_a_tap_during_contact_casts_once_on_release_of_the_pose() -> void:
 	assert_signal_emit_count(fireball, "charge_started", 1)
 	assert_false(_player._fighter.is_attacking())
 	assert_null(_wheel.charging_spell)
+
+
+func test_a_tap_older_than_120_ms_cannot_cast_after_hitstop() -> void:
+	var fireball: FireballSpell = _player.get_node("FireballSpell")
+	var vitals: Vitals = _player.get_node("Vitals")
+	var mana := vitals.value(Vitals.Pool.MANA)
+	watch_signals(fireball)
+	HitFreeze.hold(_player, _player._model._animation_player, 140)
+	_open_wheel()
+	_wheel.point(FIREBALL_POINT)
+	_wheel.press_cast()
+	_wheel.release_cast()
+	_wheel._physics_process(0.119)
+	assert_signal_not_emitted(fireball, "charge_started")
+	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+	timer.timeout.emit()
+	_wheel._physics_process(0.002)
+	assert_signal_not_emitted(fireball, "charge_started")
+	assert_almost_eq(vitals.value(Vitals.Pool.MANA), mana, 0.0001)
