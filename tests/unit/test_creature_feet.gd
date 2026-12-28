@@ -34,6 +34,12 @@ func test_a_fast_bandit_lunge_keeps_its_leading_foot_planted() -> void:
 	await _strike_on_his_feet(Creature.Species.BANDIT, &"lunge", 3.6, 14)
 
 
+func test_the_bandit_keeps_his_footing_across_attack_speeds(
+	rate: float = use_parameters([0.9, 0.95, 1.0, 1.05, 1.1])
+) -> void:
+	await _strike_on_his_feet(Creature.Species.BANDIT, &"lunge", 3.6, -1, rate)
+
+
 func test_the_goblin_pokes_on_his_feet() -> void:
 	await _strike_on_his_feet(Creature.Species.GOBLIN, &"low_poke", 3.0)
 
@@ -208,7 +214,7 @@ func _bearing(skeleton: Skeleton3D, bone: String) -> float:
 
 
 func _strike_on_his_feet(
-	species: Creature.Species, move: StringName, away: float, seed: int = -1
+	species: Creature.Species, move: StringName, away: float, seed: int = -1, rate: float = 0.0
 ) -> void:
 	var foe: Creature = _spawn(species, away)
 	var artist: CreatureArtist = foe._artist
@@ -225,7 +231,10 @@ func _strike_on_his_feet(
 		# The additional cases keep the clip and strike on the same pace, as in the game.
 		foe.seed_random(seed)
 	artist._begin(move)
-	if seed < 0:
+	if rate > 0.0:
+		player.speed_scale = rate / artist._pace
+		artist._pace = rate
+	elif seed < 0:
 		# Preserve the original probe, including its fixed strike clock.
 		artist._pace = 1.0
 	artist._hold_at = INF

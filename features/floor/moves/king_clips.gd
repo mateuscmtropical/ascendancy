@@ -291,4 +291,4 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 
 static func clips() -> Dictionary:
 	var moves := STRIKES.merged(KingFeats.CLIPS).merged(KingStates.CLIPS).merged(KingChain.CLIPS)
-	return GRIP.fit(moves.merged(SmallClips.GOBLIN))
+	return GRIP.fit(GoblinJaws.speak(moves.merged(SmallClips.GOBLIN)))

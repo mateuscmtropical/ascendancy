@@ -68,7 +68,9 @@ func test_the_alpha_trots_at_seven_metres_per_second() -> void:
 	assert_almost_eq(body._animation_player.speed_scale * 3.1 * 2.6, 7.0, 0.001)
 
 
-func test_both_wolves_keep_the_rig_and_mesh_budget(model: PackedScene = use_parameters(MODELS)) -> void:
+func test_both_wolves_keep_the_rig_and_mesh_budget(
+	model: PackedScene = use_parameters(MODELS)
+) -> void:
 	_open(model)
 
 	var skin: MeshInstance3D = _skeleton.find_children("*", "MeshInstance3D", true, false)[0]
@@ -226,3 +228,29 @@ func test_the_legs_extend_when_the_wolf_falls(model: PackedScene = use_parameter
 			var end: Vector3 = _skeleton.get_bone_global_pose(foot).origin
 
 			assert_gt(start.distance_to(end), 0.27, "%s %s" % [clip, paw])
+
+
+func test_pounce_lifts_the_chest_and_recovers_one_paw_at_a_time(
+	model: PackedScene = use_parameters(MODELS)
+) -> void:
+	_open(model)
+	_player.add_animation_library(&"arts", ARTS)
+	_player.play("arts/pounce", 0.0)
+	var chest: int = _skeleton.find_bone("chest")
+	var left: int = _skeleton.find_bone("forefoot.L")
+	var right: int = _skeleton.find_bone("forefoot.R")
+
+	_player.seek(1.35, true)
+	var low: float = _skeleton.get_bone_global_pose(chest).origin.y
+	_player.seek(1.52, true)
+	assert_gt(_skeleton.get_bone_global_pose(chest).origin.y, low + 0.07)
+	_player.seek(2.03, true)
+	assert_gt(
+		_skeleton.get_bone_global_pose(right).origin.y,
+		_skeleton.get_bone_global_pose(left).origin.y + 0.04
+	)
+	_player.seek(2.24, true)
+	assert_gt(
+		_skeleton.get_bone_global_pose(left).origin.y,
+		_skeleton.get_bone_global_pose(right).origin.y + 0.04
+	)

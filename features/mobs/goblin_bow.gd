@@ -6,8 +6,8 @@ extends Node3D
 ## estocada, a flecha fica na mão. A aljava vai nas costas.
 
 ## Onde ficam as peças com o corpo em repouso, no espaço do modelo.
-const GRIP: Vector3 = Vector3(0.19, 0.62, 0.42)
-const FIST: Vector3 = PoseClips.GOBLIN["grip"]
+const GRIP: Vector3 = GoblinHands.BOW_GRIP
+const FIST: Vector3 = GoblinHands.RIGHT_GRIP
 const QUIVER: Transform3D = Transform3D(
 	Basis(Vector3(0.866, -0.5, 0.0), Vector3(0.47, 0.814, -0.342), Vector3(0.171, 0.296, 0.94)),
 	Vector3(-0.08, 0.86, -0.13)
@@ -21,8 +21,16 @@ const STAB: StringName = &"arrow_stab"
 ## O goblin sem cimitarra nem escudo: uma malha para todos os arqueiros.
 static var _bare: Mesh
 
+@export_range(0.2, 0.8, 0.01) var full_draw_metres: float = 0.55
+@export_range(0.04, 0.2, 0.01) var settle_seconds: float = 0.12
+
+var _wood: MeshInstance3D
+var _bend: float = 0.0
+var _rebound: float = 0.0
+var _released: float = INF
+var _draw_move: StringName = &""
 var _creature: Creature
-var _fist: Node3D
+var _fist: MeshInstance3D
 var _arrow: MeshInstance3D
 ## As outras duas do leque.
 var _spares: Array[MeshInstance3D] = []
@@ -37,10 +45,12 @@ static func give(creature: Creature) -> void:
 	var skin: MeshInstance3D
 	var bow: GoblinBow = GoblinBow.new()
 	var quiver: MeshInstance3D = _piece(ArcheryKit.quiver())
+	var grip: MeshInstance3D = _piece(GoblinHands.bow_hand())
 
 	if not body.has_model():
 		bow.free()
 		quiver.free()
+		grip.free()
 
 		return
 
@@ -53,15 +63,20 @@ static func give(creature: Creature) -> void:
 
 	skin.mesh = _bare
 	bow._creature = creature
-	bow._fist = Node3D.new()
-	_hang(skeleton, "forearm.L", bow, Transform3D(Basis(), GRIP))
-	_hang(skeleton, "hand.R", bow._fist, Transform3D(Basis(), FIST))
-	_hang(skeleton, "chest", quiver, QUIVER)
-	body._meshes.append_array([quiver] + bow.find_children("*", "MeshInstance3D", true, false))
+	bow._fist = _piece(GoblinHands.string_hand())
+	body._meshes.append(bow._fist)
+	GoblinHands.hang_node(skeleton, "forearm.L", bow, Transform3D(Basis(), GRIP))
+	GoblinHands.hang_node(skeleton, "forearm.L", grip, Transform3D(Basis(), GRIP))
+	GoblinHands.hang_node(skeleton, "hand.R", bow._fist, Transform3D(Basis(), FIST))
+	GoblinHands.hang_node(skeleton, "chest", quiver, QUIVER)
+	body._meshes.append_array(
+		[quiver, grip] + bow.find_children("*", "MeshInstance3D", true, false)
+	)
 
 
 func _init() -> void:
-	add_child(_piece(ArcheryKit.bow()))
+	_wood = _piece(ArcheryKit.bow())
+	add_child(_wood)
 	_arrow = _piece(ArcheryKit.arrow())
 	_arrow.visible = false
 	add_child(_arrow)
@@ -88,7 +103,8 @@ func _process(delta: float) -> void:
 	if _aim > 0.0:
 		_line_up()
 
-	_string_at(to_local(_fist.global_position) if is_drawn else _resting())
+	_flex(artist, is_drawn, delta)
+	_fist.set_blend_shape_value(0, opening())
 	_arrow.visible = is_drawn or is_stabbing
 
 	for spare in _spares:
@@ -101,6 +117,43 @@ func _process(delta: float) -> void:
 			_creature.global_basis.orthonormalized(),
 			_fist.global_position + _creature.global_basis.z.normalized() * 0.12
 		)
+
+
+## How open the string hand is: the fingers let go at once, trail behind the ear and close again.
+func opening() -> float:
+	return smoothstep(0.0, 0.05, _released) * (1.0 - smoothstep(0.24, 0.58, _released))
+
+
+## Store the draw in the limbs. On release they pass the resting position
+## once before settling. Only the visual string moves during this follow-through.
+func _flex(artist: CreatureArtist, drawing: bool, delta: float) -> void:
+	if drawing:
+		var hand: Vector3 = to_local(_fist.global_position)
+		_bend = smoothstep(0.0, full_draw_metres, hand.distance_to(_resting()))
+		_rebound = _bend
+		_draw_move = artist.current()
+		_released = 0.0
+		_wood.set_blend_shape_value(0, _bend)
+		_string_at(hand)
+		return
+
+	var settled: bool = _released >= settle_seconds
+	_released += delta
+	if settled:
+		return
+
+	# Physics can cross the release between two draws. Account for the
+	# elapsed part of the shot, even when a second attack has already begun.
+	if artist.current() == _draw_move:
+		var since: float = artist._clock - artist._move["strikes"][0].x
+		_released = maxf(_released, since / artist._pace)
+	elif artist.is_busy():
+		_released = maxf(_released, settle_seconds)
+	var t: float = minf(_released / settle_seconds, 1.0)
+	var recoil: float = _rebound * (1.0 - t) * (1.0 - t) * cos(t * TAU * 1.25)
+	_bend = maxf(0.0, recoil)
+	_wood.set_blend_shape_value(0, _bend)
+	_string_at(_resting() + Vector3.FORWARD * (0.19 * _bend + 0.05 * recoil))
 
 
 ## A ponta da flecha na corda, de onde o tiro sai (ShotCharge).
@@ -157,6 +210,7 @@ func _resting() -> Vector3:
 func _string_at(nock: Vector3) -> void:
 	for side in 2:
 		var tip: Vector3 = ArcheryKit.tip(1.0 - 2.0 * side)
+		tip += ArcheryKit.deflection(tip.y) * _bend
 		var way: Vector3 = nock - tip
 
 		_strings[side].transform = Transform3D(
@@ -173,15 +227,3 @@ static func _piece(mesh: Mesh) -> MeshInstance3D:
 	piece.mesh = mesh
 
 	return piece
-
-
-## Prende piece ao osso, no lugar place do modelo em repouso.
-static func _hang(skeleton: Skeleton3D, bone: String, piece: Node3D, place: Transform3D) -> void:
-	var holder: BoneAttachment3D = BoneAttachment3D.new()
-	var at: Node3D = Node3D.new()
-
-	holder.bone_name = bone
-	skeleton.add_child(holder)
-	holder.add_child(at)
-	at.transform = skeleton.get_bone_global_rest(skeleton.find_bone(bone)).affine_inverse() * place
-	at.add_child(piece)

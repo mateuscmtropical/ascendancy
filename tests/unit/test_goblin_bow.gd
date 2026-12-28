@@ -65,6 +65,8 @@ func _step_to(move: StringName, second: float) -> void:
 	var player: AnimationPlayer = _archer._body._animation_player
 
 	_archer._artist.drop()
+	# One blow alone: by chance it could link the next shot and draw again.
+	_archer._artist.longest = 1
 	_archer._mood = Creature.Mood.HUNT
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_archer._artist._begin(move)
@@ -102,3 +104,48 @@ func _spawn(is_archer: bool) -> Creature:
 	creature.set_physics_process(false)
 
 	return creature
+
+
+func test_draw_flexes_the_horns_and_string_together_then_relaxes() -> void:
+	var top: MeshInstance3D = _bow._strings[0]
+	var rest: Vector3 = ArcheryKit.tip(1.0)
+
+	await _step_to(&"shot", 0.47)
+	assert_gt(_bow._bend, 0.5)
+	assert_lt(top.position.z, rest.z - 0.075, "horn follows the draw")
+	assert_lt(top.position.y, rest.y - 0.04)
+	assert_almost_eq(
+		top.position, rest + ArcheryKit.deflection(rest.y) * _bow._bend, Vector3.ONE * 0.001
+	)
+	assert_almost_eq(top.to_global(Vector3.UP), _bow._fist.global_position, Vector3.ONE * 0.001)
+	await _step_to(&"shot", 0.65)
+	assert_eq(_bow._bend, 0.0)
+	assert_almost_eq(top.position, rest, Vector3.ONE * 0.001)
+
+
+func test_string_hand_follows_the_forearm_instead_of_holding_a_sword() -> void:
+	var rig: Skeleton3D = _archer._body._model.find_children("*", "Skeleton3D", true, false)[0]
+	var hand: int = rig.find_bone("hand.R")
+	var rest: Quaternion = rig.get_bone_rest(hand).basis.get_rotation_quaternion()
+	var player: AnimationPlayer = _archer._body._animation_player
+
+	for move: String in ["bow_shot", "bow_snap", "bow_fan", "hop_shot"]:
+		var clip: String = "arts/" + move
+		var worst: float = 0.0
+		player.play(clip, 0.0)
+		for frame in ceili(player.get_animation(clip).length / STEP):
+			player.seek(frame * STEP, true)
+			worst = maxf(worst, rest.angle_to(rig.get_bone_pose_rotation(hand)))
+		assert_lt(rad_to_deg(worst), 30.0, move + " wrist flexion")
+
+
+func test_fingers_let_go_then_close_even_after_the_string_has_settled() -> void:
+	await _step_to(&"shot", 0.47)
+	assert_eq(_bow._fist.get_blend_shape_value(0), 0.0, "hooked round the string")
+	_archer._artist.drop()
+	for frame in 3:
+		_bow._process(STEP)
+	assert_gt(_bow._fist.get_blend_shape_value(0), 0.95)
+	for frame in 36:
+		_bow._process(STEP)
+	assert_almost_eq(_bow._fist.get_blend_shape_value(0), 0.0, 0.001)

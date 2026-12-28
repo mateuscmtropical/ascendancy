@@ -197,3 +197,26 @@ func _spawn(species: Creature.Species, role: String = "", is_archer: bool = fals
 	creature._mood = Creature.Mood.HUNT
 
 	return creature
+
+
+func test_brute_throws_overhead_and_keeps_his_hand_above_ground() -> void:
+	var brute: Creature = _spawn(Creature.Species.SLIME_BRUTE)
+	var rig: Skeleton3D = _skeleton_of(brute)
+	var player: AnimationPlayer = brute._body._animation_player
+	var arm: int = rig.find_bone(SlimeArts.GLOB_LEAVES[0])
+	var palm: Vector3 = rig.get_bone_global_rest(arm).affine_inverse() * SlimeArts.GLOB_LEAVES[1]
+	var lowest: float = INF
+	var clip: StringName = &"arts/glob_throw"
+
+	player.active = true
+	player.play(clip, 0.0)
+	for frame in ceili(player.get_animation(clip).length / STEP):
+		player.seek(frame * STEP, true)
+		var at: Vector3 = rig.get_bone_global_pose(arm) * palm
+		lowest = minf(lowest, at.y)
+		if frame == 51:
+			assert_gt(at.y, 1.0, "above the shoulder before release")
+		if frame == 56:
+			assert_gt(at.z, 0.78, "forward on release")
+
+	assert_gt(lowest, 0.2, "clearance throughout the follow-through")

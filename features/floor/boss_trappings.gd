@@ -14,6 +14,8 @@ const BLADE_RADIUS: float = 0.12
 const SHIELD_CENTER: Vector3 = Vector3(0.2, 0.64, 0.39)
 const SHIELD_WAY: Vector3 = Vector3(0.411, 0.0, 0.911)
 const SHIELD_SIZE: Vector2 = Vector2(0.29, 0.085)
+## Ossos por vértice na pele do goblin.
+const SLOTS: int = 4
 ## Acende assim na segunda fase.
 const KINDLED_GLOW: float = 5.0
 ## Uma luz pálida (o gelo do lobo, saturação abaixo de PALE) sobe para uma cor viva e a peça
@@ -39,7 +41,8 @@ static func dress(model: Node3D, trappings: PackedScene) -> Array[MeshInstance3D
 	return pieces
 
 
-## Tira da malha do goblin a cimitarra e, se takes_shield, o escudo.
+## Tira da malha do goblin a cimitarra com o punho e, se takes_shield, o escudo com a mão dele. O
+## queixo encosta no escudo: cada parte sai só dos ossos do braço dela. As mãos são do GoblinHands.
 static func disarm(model: Node3D, takes_shield: bool) -> void:
 	var skin: MeshInstance3D = model.find_children("*", "MeshInstance3D", true, false)[0]
 	var arrays: Array = skin.mesh.surface_get_arrays(0)
@@ -47,17 +50,39 @@ static func disarm(model: Node3D, takes_shield: bool) -> void:
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var kept: PackedInt32Array = PackedInt32Array()
 	var bare: ArrayMesh = ArrayMesh.new()
+	var lost: Array[bool] = []
+
+	for vertex in points.size():
+		var bone: StringName = main_bone(skin.skin, arrays, vertex)
+		var is_lost: bool = GoblinHands.is_past_wrist(points[vertex], bone, takes_shield)
+
+		if bone == &"forearm.R":
+			is_lost = is_lost or _is_blade(points[vertex])
+		elif bone == &"forearm.L" and takes_shield:
+			is_lost = is_lost or _is_shield(points[vertex])
+
+		lost.append(is_lost)
 
 	for corner in range(0, indices.size(), 3):
-		var point: Vector3 = points[indices[corner]]
-
-		if not (_is_blade(point) or (takes_shield and _is_shield(point))):
+		if not range(3).any(func(side: int) -> bool: return lost[indices[corner + side]]):
 			kept.append_array(indices.slice(corner, corner + 3))
 
 	arrays[Mesh.ARRAY_INDEX] = kept
 	bare.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	bare.surface_set_material(0, skin.mesh.surface_get_material(0))
 	skin.mesh = bare
+
+
+## O osso que mais segura o vértice.
+static func main_bone(skin: Skin, arrays: Array, vertex: int) -> StringName:
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var most: int = vertex * SLOTS
+
+	for slot in SLOTS:
+		if weights[vertex * SLOTS + slot] > weights[most]:
+			most = vertex * SLOTS + slot
+
+	return skin.get_bind_name((arrays[Mesh.ARRAY_BONES] as PackedInt32Array)[most])
 
 
 ## Segunda fase: o que brilha nas peças brilha mais.

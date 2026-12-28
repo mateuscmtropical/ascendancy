@@ -199,8 +199,9 @@ def main() -> None:
     write(document, binary, slots, mesh)
 
 
-def write(document: dict, binary: bytes, slots: dict, mesh: dict) -> None:
-    fresh = {document["accessors"][index]["bufferView"]: mesh[name].tobytes() for name, index in slots.items()}
+def write(document: dict, binary: bytes, slots: dict, mesh: dict, views: dict | None = None) -> None:
+    fresh = dict(views or {})
+    fresh |= {document["accessors"][index]["bufferView"]: mesh[name].tobytes() for name, index in slots.items()}
     packed = b""
 
     for name, index in slots.items():
