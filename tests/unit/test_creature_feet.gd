@@ -21,6 +21,19 @@ func test_the_bandit_lunges_on_his_feet() -> void:
 	await _strike_on_his_feet(Creature.Species.BANDIT, &"lunge", 3.6)
 
 
+func test_the_bandit_keeps_contact_at_the_sampled_strike_pace() -> void:
+	await _strike_on_his_feet(Creature.Species.BANDIT, &"lunge", 3.6, 3)
+
+
+## The same planted-foot and contact limits at the low and high ends of the real pace spread.
+func test_a_slow_bandit_lunge_keeps_its_leading_foot_planted() -> void:
+	await _strike_on_his_feet(Creature.Species.BANDIT, &"lunge", 3.6, 60)
+
+
+func test_a_fast_bandit_lunge_keeps_its_leading_foot_planted() -> void:
+	await _strike_on_his_feet(Creature.Species.BANDIT, &"lunge", 3.6, 14)
+
+
 func test_the_goblin_pokes_on_his_feet() -> void:
 	await _strike_on_his_feet(Creature.Species.GOBLIN, &"low_poke", 3.0)
 
@@ -88,10 +101,12 @@ func test_after_the_blow_the_legs_are_the_clips_again() -> void:
 	foe._artist.act(STEP)
 
 	assert_true(feet.is_held())
+	assert_false(feet.uses_rooted_carry, "the lunge already carries its hips")
 
 	foe._artist.drop()
 
 	assert_false(feet.is_held())
+	assert_true(feet.uses_rooted_carry, "other moves keep the normal carry")
 
 
 func test_round_the_prey_the_hips_go_where_the_body_goes() -> void:
@@ -192,7 +207,9 @@ func _bearing(skeleton: Skeleton3D, bone: String) -> float:
 	return atan2(side.x, side.z)
 
 
-func _strike_on_his_feet(species: Creature.Species, move: StringName, away: float) -> void:
+func _strike_on_his_feet(
+	species: Creature.Species, move: StringName, away: float, seed: int = -1
+) -> void:
 	var foe: Creature = _spawn(species, away)
 	var artist: CreatureArtist = foe._artist
 	var feet: Footwork = artist._feet._feet
@@ -204,8 +221,13 @@ func _strike_on_his_feet(species: Creature.Species, move: StringName, away: floa
 	await wait_physics_frames(5)
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+	if seed >= 0:
+		# The additional cases keep the clip and strike on the same pace, as in the game.
+		foe.seed_random(seed)
 	artist._begin(move)
-	artist._pace = 1.0
+	if seed < 0:
+		# Preserve the original probe, including its fixed strike clock.
+		artist._pace = 1.0
 	artist._hold_at = INF
 	skeleton.skeleton_updated.connect(_measure.bind(feet))
 
