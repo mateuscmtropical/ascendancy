@@ -86,3 +86,28 @@ func test_an_incoming_contact_stops_both_poses_by_its_own_tier(
 	assert_false(_player.pose_player().active)
 	assert_false(HitFreeze.is_held(bystander))
 	assert_eq(Engine.time_scale, 1.0)
+
+
+func test_a_nonlethal_last_sword_move_uses_both_heavy_clocks() -> void:
+	var fighter: UnarmedFighter = _player._fighter
+	var slash := UnarmedFighter.Attack.SLASH
+	var first := FighterMoves.Move.SLASH_DIAGONAL
+	var last := FighterMoves.Move.SLASH_CHOP_HIGH
+	var hands: WeaponHands = _player.get_node(^"WeaponHands")
+	hands.set_armed(true)
+	fighter.request_attack(slash)
+	_player._apply_stance(PlayerController.Stance.ATTACK)
+	var when := UnarmedFighter.CHAIN_SECONDS_BY_MOVE[first] + ComboRhythm.PAUSE_SECONDS + 0.05
+	for tick in roundi(when * 60.0):
+		fighter.advance(1.0 / 60.0)
+	fighter.request_attack(slash)
+	fighter.advance(2.0 / 60.0)
+	assert_eq(fighter.current_move(), last)
+	assert_eq(CombatFeel.weight_of(fighter, false), CombatFeel.Weight.FINISHER)
+	var target: Creature = _spawn(1.0)
+	target.vitals.set_base_maximum(Vitals.Pool.HEALTH, 1000)
+	fighter.advance(MoveTimes.STRIKE_SECONDS_BY_MOVE[last] + 0.01)
+	assert_false(target.vitals.is_dead())
+	assert_almost_eq(_remaining(_player), 0.110, 0.0001)
+	assert_almost_eq(_remaining(target), 0.140, 0.0001)
+	assert_eq(Engine.time_scale, 1.0)
