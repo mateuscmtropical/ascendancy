@@ -61,5 +61,5 @@ directional_shadow_max_distance = 160.0
 [node name="Player" parent="." instance=ExtResource("2_player")]
 
 [node name="Lens" type="Camera3D" parent="."]
-fov = 50.0
+fov = 54.0
 near = 0.05
