@@ -35,7 +35,9 @@ void vertex() {
 
 
 void fragment() {
-	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	// Interpolated past the edge of a tiny triangle, a bare normal or a negative pow is not a number,
+	// and the glow opens that one pixel into a white disc.
+	float facing = min(abs(dot(NORMAL / max(length(NORMAL), 0.001), normalize(VIEW))), 1.0);
 	float rim = pow(1.0 - facing, 1.5);
 	float grain = texture(noise, spot.yz * 1.7 + vec2(0.0, -TIME * 0.5)).r;
 	float vein = smoothstep(0.1, 0.0, abs(fract(UV.y * 3.0 - TIME * 1.6 + grain * 0.7) - 0.5));
