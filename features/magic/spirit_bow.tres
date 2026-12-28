@@ -43,7 +43,7 @@ radius = 0.6
 count = 5
 repeats = 3
 size = 1.8
-finale_energy = 24.0
+finale_energy = 13.0
 finale_radius = 3.4
 
 [resource]

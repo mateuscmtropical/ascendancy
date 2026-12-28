@@ -201,7 +201,7 @@ func _physics_process(delta: float) -> void:
 		_passed = hit.collider
 		_struck.append(hit.collider.get_instance_id())
 		_strike(hit.position)
-		_call_rain(hit.position)
+		_call_rain((hit.collider as Creature).global_position)
 		from = hit.position
 
 	_flown += global_position.distance_to(to)
