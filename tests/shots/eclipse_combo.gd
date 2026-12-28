@@ -2,7 +2,8 @@ extends "res://tests/shots/eclipse_reel.gd"
 ## The chain of taps of the sword of black fire on one enemy, as by a player who does not stop.
 ## --from=side, three, front or player says where it is seen from, --only=1 to 3 is a held blow and
 ## --empty leaves nobody there, --hits=N stops the chain after N taps.
-## --only=7 is him jumping.
+## --only=7 is him jumping. With --only=0, --review=first repeats a tap from three angles
+## and --review=all shows the chain followed by the three charges in the same recording.
 
 const FROM: Dictionary[String, Array] = {
 	"side": [-PI * 0.5, 7.0, 1.5, 2.95, 42.0, 0.98],
@@ -34,13 +35,43 @@ func _part(level: int) -> void:
 
 		return
 
-	if not _arguments.has("--empty"):
+	if _arguments.has("--measure"):
+		_player._model.skeleton().skeleton_updated.connect(_measure)
+
+	var review: String = _arguments.get("--review", "")
+	var start: Vector3 = _player.global_position
+	if review == "first":
+		await _take(0, "three", false, 1)
+		await _reset_stage(start)
+		await _take(0, "side", true, 1)
+		await _reset_stage(start)
+		await _take(0, "player", false, 1)
+	elif review == "all":
+		for tier in 4:
+			if tier > 0:
+				await _reset_stage(start)
+			await _take(tier, "three", false, 4)
+	else:
+		await _take(level, _eye, _arguments.has("--empty"), _arguments.get("--hits", "4").to_int())
+
+	print("Eclipse end frame ", Engine.get_frames_drawn(), " peak MiB ", _peak / 1048576.0)
+
+
+func _reset_stage(start: Vector3) -> void:
+	await _clear()
+	_player.global_position = start
+	_player.velocity = Vector3.ZERO
+	await _wait(0.2)
+
+
+func _take(level: int, eye: String, empty: bool, taps: int) -> void:
+	_eye = eye
+	_set_eye()
+	if not empty:
 		_rival()
 
 	await _wait(0.5)
 	print("combo starts at frame ", Engine.get_frames_drawn())
-	if _arguments.has("--measure"):
-		_player._model.skeleton().skeleton_updated.connect(_measure)
 
 	if level > 0:
 		await _hold_attack(level)
@@ -48,7 +79,6 @@ func _part(level: int) -> void:
 
 		return
 
-	var taps: int = _arguments.get("--hits", "4").to_int()
 	for index in mini(taps, EclipseBlows.CHAIN.size()):
 		var blow: EclipseBlows.Blow = EclipseBlows.CHAIN[index]
 		await _tap(CUT)
