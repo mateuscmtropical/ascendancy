@@ -53,6 +53,7 @@ const GOBLIN: Dictionary = {
 const WOLF: Dictionary = PoseRigs.WOLF
 const SLIME: Dictionary = PoseRigs.SLIME
 
+var _loose_wrist: float = 0.0
 var _skeleton: Skeleton3D
 var _rig: Dictionary
 var _rest: Array[Transform3D] = []
@@ -107,6 +108,7 @@ func make(clip: Dictionary) -> Animation:
 		swell_track = _track(made, Animation.TYPE_SCALE_3D, root)
 
 	_limits = clip.get("limits")
+	_loose_wrist = clip.get("loose_wrist", 0.0)
 	made.length = clip["seconds"]
 	made.loop_mode = Animation.LOOP_LINEAR if clip.get("loop", false) else Animation.LOOP_NONE
 
@@ -381,6 +383,12 @@ func _wield(pose: Dictionary) -> void:
 		wrist,
 		follow.basis * (arm[3] as Vector3)
 	)
+	# A string hand follows the forearm on release. Keeping the orientation of
+	# the weapon here folds the wrist back on itself as the elbow swings out.
+	if _loose_wrist > 0.0:
+		var forearm: Basis = _moved(_skeleton.find_bone(arm[1])).orthonormalized()
+		held = held.slerp(forearm, _loose_wrist)
+
 	_posed[hand] = Transform3D(held * _rest[hand].basis, _posed[hand].origin)
 	grip = _posed[hand].origin + held * ((_rig["grip"] as Vector3) - _rest[hand].origin)
 	_carry(hand)

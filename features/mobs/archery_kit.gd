@@ -28,7 +28,97 @@ static var _paint: StandardMaterial3D
 
 
 static func bow() -> Mesh:
-	return _once(&"bow", _build_bow)
+	if _made.has(&"bow"):
+		return _made[&"bow"]
+
+	var tool: SurfaceTool = SurfaceTool.new()
+	var wood: ArrayMesh = ArrayMesh.new()
+	var bent: Array = []
+	var plain: Array
+	var points: PackedVector3Array
+
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_build_bow(tool)
+	plain = tool.commit_to_arrays()
+	points = (plain[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	for index in points.size():
+		points[index] += deflection(points[index].y)
+
+	bent.resize(Mesh.ARRAY_MAX)
+	bent[Mesh.ARRAY_VERTEX] = points
+	bent[Mesh.ARRAY_NORMAL] = plain[Mesh.ARRAY_NORMAL]
+	bent[Mesh.ARRAY_TANGENT] = plain[Mesh.ARRAY_TANGENT]
+	wood.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	wood.add_blend_shape(&"Draw")
+	wood.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, plain, [bent])
+	wood.surface_set_material(0, _material())
+	_made[&"bow"] = wood
+
+	return wood
+
+
+## At full draw both horn tips come back and close towards the grip. The grip
+## stays rigid. The string uses the same curve as the two wooden limbs.
+static func deflection(height: float) -> Vector3:
+	var reach: float = clampf((absf(height) - 0.09) / (BOW_REACH - 0.09), 0.0, 1.0)
+
+	return Vector3(0.0, -signf(height) * 0.114 * reach, -0.195) * reach * reach
+
+
+## The draw glove pivots around the nocking point. Its leather cuff overlaps
+## the forearm and the thumb stays on the bow side while the fingers uncurl.
+static func palm() -> Mesh:
+	return _once(&"palm", _palm)
+
+
+static func fingers() -> Mesh:
+	return _once(&"fingers", _fingers)
+
+
+static func _palm(tool: SurfaceTool) -> void:
+	var centers: Array = [
+		Vector3(0.12, 0.11, -0.018),
+		Vector3(0.096, 0.084, -0.016),
+		Vector3(0.086, 0.076, -0.015),
+		Vector3(0.034, 0.024, -0.013),
+		Vector3(0.026, 0.016, -0.01),
+		Vector3(-0.012, -0.018, 0.005),
+		Vector3(-0.022, -0.031, 0.024),
+		Vector3(-0.023, -0.035, 0.026)
+	]
+	var radii: Array = [0.022, 0.065, 0.064, 0.048, 0.05, 0.055, 0.037, 0.001]
+	var trim: Color = Color("cd9953")
+	for index in radii.size():
+		radii[index] = Vector2.ONE * radii[index]
+	_tube(tool, centers, radii, [LEATHER, trim, THONG, LEATHER, trim, WOOD, LEATHER, THONG], 10)
+	_tube(
+		tool,
+		[
+			Vector3(0.015, 0.015, 0.012),
+			Vector3(0.025, 0.01, 0.053),
+			Vector3(0.003, -0.008, 0.061),
+			Vector3(-0.012, -0.01, 0.062)
+		],
+		[Vector2.ONE * 0.024, Vector2.ONE * 0.023, Vector2.ONE * 0.016, Vector2.ONE * 0.002],
+		[WOOD, THONG, LEATHER, THONG]
+	)
+
+
+static func _fingers(tool: SurfaceTool) -> void:
+	for digit in 3:
+		var root: Vector3 = Vector3(-0.031 + digit * 0.019, -0.01 - digit * 0.017, 0.015)
+		var knuckle: Vector3 = root + Vector3(-0.013, -0.011, 0.037)
+		_tube(
+			tool,
+			[
+				root,
+				knuckle,
+				knuckle + Vector3(0.019, 0.016, 0.014),
+				knuckle + Vector3(0.031, 0.026, 0.01)
+			],
+			[Vector2.ONE * 0.016, Vector2.ONE * 0.015, Vector2.ONE * 0.014, Vector2.ONE * 0.002],
+			[LEATHER, THONG, WOOD, LEATHER]
+		)
 
 
 static func arrow() -> Mesh:

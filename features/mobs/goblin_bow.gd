@@ -21,8 +21,17 @@ const STAB: StringName = &"arrow_stab"
 ## O goblin sem cimitarra nem escudo: uma malha para todos os arqueiros.
 static var _bare: Mesh
 
+@export_range(0.2, 0.8, 0.01) var full_draw_metres: float = 0.55
+@export_range(0.04, 0.2, 0.01) var settle_seconds: float = 0.12
+
+var _fingers: MeshInstance3D
+var _wood: MeshInstance3D
+var _bend: float = 0.0
+var _rebound: float = 0.0
+var _released: float = INF
+var _draw_move: StringName = &""
 var _creature: Creature
-var _fist: Node3D
+var _fist: MeshInstance3D
 var _arrow: MeshInstance3D
 ## As outras duas do leque.
 var _spares: Array[MeshInstance3D] = []
@@ -49,19 +58,46 @@ static func give(creature: Creature) -> void:
 
 	if _bare == null:
 		BossTrappings.disarm(body._model, true)
-		_bare = skin.mesh
+		_bare = _free_string_hand(skin.mesh)
 
 	skin.mesh = _bare
 	bow._creature = creature
-	bow._fist = Node3D.new()
+	bow._fist = _piece(ArcheryKit.palm())
+	bow._fingers = _piece(ArcheryKit.fingers())
+	bow._fist.add_child(bow._fingers)
+	body._meshes.append(bow._fist)
+	body._meshes.append(bow._fingers)
 	_hang(skeleton, "forearm.L", bow, Transform3D(Basis(), GRIP))
 	_hang(skeleton, "hand.R", bow._fist, Transform3D(Basis(), FIST))
 	_hang(skeleton, "chest", quiver, QUIVER)
 	body._meshes.append_array([quiver] + bow.find_children("*", "MeshInstance3D", true, false))
 
 
+## Removing the scimitar leaves two disconnected islands on the hand bone
+## (the closed fist and the guard). The fingers now open with the string.
+## Prepare this skin once for the archers alone.
+static func _free_string_hand(skin: Mesh) -> ArrayMesh:
+	var arrays: Array = skin.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var kept: PackedInt32Array = []
+	var wrist: ArrayMesh = ArrayMesh.new()
+	var fist: AABB = AABB(Vector3(-0.54, 0.46, 0.03), Vector3(0.094, 0.1, 0.09))
+	var guard: AABB = AABB(Vector3(-0.46, 0.45, 0.27), Vector3(0.05, 0.06, 0.04))
+
+	for corner in range(0, indices.size(), 3):
+		var point: Vector3 = vertices[indices[corner]]
+		if not fist.has_point(point) and not guard.has_point(point):
+			kept.append_array(indices.slice(corner, corner + 3))
+	arrays[Mesh.ARRAY_INDEX] = kept
+	wrist.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	wrist.surface_set_material(0, skin.surface_get_material(0))
+	return wrist
+
+
 func _init() -> void:
-	add_child(_piece(ArcheryKit.bow()))
+	_wood = _piece(ArcheryKit.bow())
+	add_child(_wood)
 	_arrow = _piece(ArcheryKit.arrow())
 	_arrow.visible = false
 	add_child(_arrow)
@@ -88,7 +124,9 @@ func _process(delta: float) -> void:
 	if _aim > 0.0:
 		_line_up()
 
-	_string_at(to_local(_fist.global_position) if is_drawn else _resting())
+	_flex(artist, is_drawn, delta)
+	var opens: float = 0.0 if is_drawn else 1.0 - smoothstep(0.02, 0.36, _released)
+	_fingers.rotation.x = opens * 0.84
 	_arrow.visible = is_drawn or is_stabbing
 
 	for spare in _spares:
@@ -101,6 +139,38 @@ func _process(delta: float) -> void:
 			_creature.global_basis.orthonormalized(),
 			_fist.global_position + _creature.global_basis.z.normalized() * 0.12
 		)
+
+
+## Store the draw in the limbs. On release they pass the resting position
+## once before settling. Only the visual string moves during this follow-through.
+func _flex(artist: CreatureArtist, drawing: bool, delta: float) -> void:
+	if drawing:
+		var hand: Vector3 = to_local(_fist.global_position)
+		_bend = smoothstep(0.0, full_draw_metres, hand.distance_to(_resting()))
+		_rebound = _bend
+		_draw_move = artist.current()
+		_released = 0.0
+		_wood.set_blend_shape_value(0, _bend)
+		_string_at(hand)
+		return
+
+	var settled: bool = _released >= settle_seconds
+	_released += delta
+	if settled:
+		return
+
+	# Physics can cross the release between two draws. Account for the
+	# elapsed part of the shot, even when a second attack has already begun.
+	if artist.current() == _draw_move:
+		var since: float = artist._clock - artist._move["strikes"][0].x
+		_released = maxf(_released, since / artist._pace)
+	elif artist.is_busy():
+		_released = maxf(_released, settle_seconds)
+	var t: float = minf(_released / settle_seconds, 1.0)
+	var recoil: float = _rebound * (1.0 - t) * (1.0 - t) * cos(t * TAU * 1.25)
+	_bend = maxf(0.0, recoil)
+	_wood.set_blend_shape_value(0, _bend)
+	_string_at(_resting() + Vector3.FORWARD * (0.19 * _bend + 0.05 * recoil))
 
 
 ## A ponta da flecha na corda, de onde o tiro sai (ShotCharge).
@@ -157,6 +227,7 @@ func _resting() -> Vector3:
 func _string_at(nock: Vector3) -> void:
 	for side in 2:
 		var tip: Vector3 = ArcheryKit.tip(1.0 - 2.0 * side)
+		tip += ArcheryKit.deflection(tip.y) * _bend
 		var way: Vector3 = nock - tip
 
 		_strings[side].transform = Transform3D(
