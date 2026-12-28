@@ -1,5 +1,5 @@
 class_name QuickSpell
-extends Node3D
+extends AimedHand
 ## A starter spell: one gesture of the left hand and it is out, a tap or a charge held through the
 ## levels the hero's Intelligence opened (QuickCast keeps the time and the mana). It does not read
 ## keys or the camera: whoever casts aims it (aim_at). Each kind says what comes out of the hand in
@@ -7,13 +7,6 @@ extends Node3D
 
 signal released(energy: float)
 
-const HAND: StringName = &"hand_l"
-## From the wrist to the palm (m).
-const PALM_AHEAD: float = 0.16
-## With no model (tests) the spell leaves from here, in front of the chest.
-const HAND_FALLBACK: Vector3 = Vector3(-0.15, 1.25, 0.6)
-## An aim closer than this gives no direction: the front of the body.
-const MIN_AIM_DISTANCE: float = 1.5
 ## Casts of a chain before it starts again; the last one is the big one.
 const CHAIN: int = 3
 ## The big one of a chain of taps, over the others.
@@ -22,10 +15,7 @@ const FINISHER_FORCE: float = 1.4
 const HAND_FLASH: float = 0.55
 
 @export var numbers: QuickSpellNumbers
-@export var aim_from: Node3D
-@export var model: CharacterModel
 
-var aim_target: Vector3 = Vector3.INF
 ## The body locked by the hero, or the one in front of him the cast turned to; null, none.
 var aim_body: Node3D
 ## What the grains of its hand, its charge and its hits are made of (SpellDust).
@@ -37,6 +27,8 @@ var top: int = 1
 var step: int = 0
 ## The sight is the player's alone: the cast turns to nobody and follows nobody (BowSpell).
 var is_free_aimed: bool = false
+## The hands are its own and hold what it says: the clips have no "_Free" version.
+var has_own_hands: bool = false
 ## How much of his pace the hero keeps while he casts it.
 var walk_pace: float = 1.0
 ## How long it has been held (s).
@@ -50,10 +42,6 @@ var power: QuickSpellNumbers:
 
 func _ready() -> void:
 	_prepare()
-
-
-func aim_at(point: Vector3) -> void:
-	aim_target = point
 
 
 ## The spell leaves the hand now. Call on the physics step.
@@ -76,6 +64,49 @@ func is_heavy() -> bool:
 ## Asked for, it had to come out first and this ask went in that (BowSpell).
 func comes_out() -> bool:
 	return false
+
+
+## The body is about to throw it: a new cast, or a charge let go (held_seconds says how long).
+func on_thrown() -> void:
+	pass
+
+
+## What the body does in this cast, by its place in the chain and by its level.
+func gesture() -> QuickGesture:
+	if is_heavy() and not numbers.heavy_clip.is_empty():
+		return QuickGesture.new(
+			numbers.heavy_clip,
+			numbers.heavy_strike_seconds,
+			numbers.heavy_chain_seconds,
+			numbers.heavy_gesture_seconds
+		)
+
+	return QuickGesture.new(
+		numbers.clips[step % numbers.clips.size()],
+		numbers.strike_seconds,
+		numbers.chain_seconds,
+		numbers.gesture_seconds
+	)
+
+
+## The coil the body holds while it charges, by level; the last one is for every level after it.
+func charge_clips() -> Array[StringName]:
+	return [numbers.charge_clip]
+
+
+## Held up to this many seconds: how many it really gets to (ConjuredWeapon pays for them).
+func hold_to(seconds: float) -> float:
+	return seconds
+
+
+## The mana to pay as it leaves the hand.
+func mana_due() -> float:
+	return power.mana
+
+
+## The cast ended before anything left the hand.
+func on_dropped() -> void:
+	pass
 
 
 func energy_now() -> float:
@@ -111,38 +142,6 @@ func level_color(of_level: int) -> Color:
 	return numbers.color.lerp(Color.WHITE, 0.12 * (level_count() - of_level))
 
 
-func hand_point() -> Vector3:
-	if model == null:
-		return aim_from.global_transform * HAND_FALLBACK
-
-	return model.hand_point(HAND) + front() * PALM_AHEAD
-
-
-## The front of the body, flat.
-func front() -> Vector3:
-	var ahead: Vector3 = aim_from.global_basis.z
-
-	return Vector3(ahead.x, 0.0, ahead.z).normalized()
-
-
-## From a point to the aim; the front of the body with none.
-func way_from(from: Vector3) -> Vector3:
-	var way: Vector3 = aim_target - from
-
-	if not aim_target.is_finite() or way.length() < MIN_AIM_DISTANCE:
-		return front()
-
-	return way.normalized()
-
-
-## The same, along the ground.
-func flat_way_from(from: Vector3) -> Vector3:
-	var way: Vector3 = way_from(from)
-	var flat: Vector3 = Vector3(way.x, 0.0, way.z)
-
-	return front() if flat.length() < 0.2 else flat.normalized()
-
-
 ## What gathers in the hand while it is held.
 func charge_look() -> ChargeLook:
 	return ChargeLook.new()
@@ -157,11 +156,6 @@ func show_charge(_is_held: bool) -> void:
 ## It hurt creature (BlowContact), on the frame of the contact.
 func land_on(creature: Creature, impact: Impact, _point: Vector3) -> void:
 	QuickContact.land(self, creature, impact.direction, weight())
-
-
-## The player this spell belongs to.
-func caster() -> Node3D:
-	return get_parent() as Node3D
 
 
 ## Warms the effect up while the level loads.

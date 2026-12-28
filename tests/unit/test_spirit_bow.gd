@@ -48,11 +48,12 @@ func test_picked_it_comes_out_and_shoots_nothing() -> void:
 	var mana: float = _vitals.value(MANA)
 
 	_choose()
-	await wait_physics_frames(20)
+	await wait_seconds(0.8)
 
 	assert_true(_bow.is_out)
+	assert_true(_bow.is_whole(), "whole after the call")
 	assert_eq(_arrows().size(), 0)
-	assert_almost_eq(_vitals.value(MANA), mana, 0.01)
+	assert_almost_eq(_vitals.value(MANA), mana - _bow.drain_per_second * 0.8, 0.4, "only the drain")
 	assert_true(_wheel._crosshair.visible, "the point of the sight")
 
 
@@ -75,39 +76,144 @@ func test_the_lock_lets_go_and_does_not_catch() -> void:
 	assert_not_null(_lock.target())
 
 
-func test_the_right_click_puts_it_away_and_gives_the_weapons_back() -> void:
+## The owner, 28/12: 1 undoes the bow, the weapons come back and only the wheel calls it again.
+func test_the_key_of_the_weapons_undoes_it_and_only_the_wheel_calls_it_again() -> void:
 	var hands: WeaponHands = _player.get_node("WeaponHands")
 
 	(_player.get_node("Inventory") as Inventory).add_item(&"espada_longa", 1)
 	(_player.get_node("Inventory") as Inventory).equip(&"espada_longa")
 	hands.set_armed(true)
-	assert_true(hands.is_armed())
-
-	_bow.take_out()
+	_choose()
+	await wait_physics_frames(3)
+	assert_true(_bow.is_out)
 	assert_false(hands.is_armed())
+	assert_eq(hands.conjured, _bow, "it is the weapon in his hands")
 
-	await wait_physics_frames(2)
-	_press(&"attack_kick")
+	await _call()
+	_press(&"toggle_weapon")
+	_release(&"toggle_weapon")
 	await wait_physics_frames(3)
 
 	assert_false(_bow.is_out)
-	assert_true(hands.is_armed())
-	assert_false(_wheel._crosshair.visible)
+	assert_null(hands.conjured)
+	assert_true(hands.is_armed(), "the sword is back")
+	assert_false(hands.is_switching(), "and the same press did not put it away")
+	assert_true(_bow._bow.visible, "it comes undone in sight")
+
+	_cast.ask()
+	await wait_physics_frames(3)
+	assert_false(_bow.is_out, "a tap does not call it")
+	await wait_seconds(1.0)
+	assert_false(_bow._bow.visible)
+
+	_choose()
+	await wait_physics_frames(3)
+	assert_true(_bow.is_out)
+
+
+func test_while_it_is_out_it_drinks_mana_and_after_it_the_bar_fills() -> void:
+	var before: float
+
+	_bow.take_out()
+	await wait_seconds(0.5)
+	before = _vitals.value(MANA)
+	await wait_seconds(1.0)
+	assert_almost_eq(before - _vitals.value(MANA), _bow.drain_per_second, 0.3)
+
+	_bow.put_it_away()
+	before = _vitals.value(MANA)
+	await wait_seconds(0.5)
+	assert_gt(_vitals.value(MANA), before)
+
+
+func test_with_no_mana_it_comes_undone() -> void:
+	_vitals.spend(MANA, _vitals.value(MANA) - 1.0)
+	_bow.take_out()
+	await wait_seconds(0.3)
+	assert_true(_bow.is_out)
+	await wait_seconds(0.4)
+
+	assert_false(_bow.is_out)
+	assert_almost_eq(_vitals.value(MANA), 0.0, 1.5)
+
+
+func test_god_mode_drinks_nothing() -> void:
+	_vitals.god_mode = true
+	_bow.take_out()
+	await wait_seconds(0.5)
+
+	assert_almost_eq(_vitals.value(MANA), _vitals.maximum(MANA), 0.01)
+
+
+## The longer it is held the more it costs and the more it hurts, between the levels too, and the
+## bar goes down while the string is drawn.
+func test_a_held_string_costs_and_hurts_more_the_longer_it_is_held() -> void:
+	var cost: float = 0.0
+	var energy: float = 0.0
+
+	_bow.top = 4
+
+	for seconds: float in [0.0, 0.25, 0.5, 0.8, 1.05, 1.4, 1.7]:
+		_bow.held_seconds = seconds
+		_bow.level = NUMBERS.reached_after(seconds)
+		assert_gt(_bow.mana_after(seconds), cost, "%.2f s" % seconds)
+		assert_gt(_bow.energy_now(), energy, "%.2f s" % seconds)
+		cost = _bow.mana_after(seconds)
+		energy = _bow.energy_now()
+
+	assert_eq(cost, NUMBERS.at(4).mana)
+
+
+func test_the_bar_goes_down_while_the_string_is_drawn_and_easing_it_gives_it_back() -> void:
+	var before: float
+
+	_bow.drain_per_second = 0.0
+	_learn(NUMBERS.at(4).intelligence)
+	_bow.take_out()
+	await _call()
+	before = _vitals.value(MANA)
+	_press(&"attack_punch")
+	await wait_seconds(1.2)
+	assert_between(before - _vitals.value(MANA), NUMBERS.at(2).mana, NUMBERS.at(4).mana)
+
+	_press(&"attack_kick")
+	await wait_physics_frames(3)
+	_release(&"attack_punch")
+	assert_true(_bow.is_out, "the right button only eases the string")
+	assert_almost_eq(_vitals.value(MANA), before, 0.5)
+	assert_eq(_arrows().size(), 0)
+
+
+## Each arrow of a chain, and each held level, is another gesture of the whole body.
+func test_every_shot_is_another_gesture() -> void:
+	var clips: Array[StringName] = []
+
+	for step in QuickSpell.CHAIN:
+		clips.append(BowDance.of_chain(step).gesture.clip)
+
+	for level in range(2, 5):
+		clips.append(BowDance.of_level(level).gesture.clip)
+
+	for clip in clips:
+		assert_eq(clips.count(clip), 1, clip)
+		assert_true(_player._model._animation_player.has_animation(clip), clip)
 
 
 func test_a_click_is_an_arrow_and_not_a_punch() -> void:
 	var fighter: UnarmedFighter = _player.get_node("UnarmedFighter")
 
+	_bow.drain_per_second = 0.0
+	_vitals.regen_by_pool[MANA] = 0.0
 	_bow.take_out()
-	await wait_physics_frames(2)
+	await _call()
 	_press(&"attack_punch")
 	await wait_physics_frames(2)
 	_release(&"attack_punch")
-	await wait_physics_frames(16)
+	await wait_physics_frames(18)
 
 	assert_eq(_arrows().size(), 1)
 	assert_false(fighter.is_attacking())
-	assert_almost_eq(_vitals.value(MANA), 100.0 - NUMBERS.mana, 1.5)
+	assert_almost_eq(_vitals.value(MANA), 100.0 - NUMBERS.mana, 0.5)
 
 
 ## The enemy stands beside the line of the sight: nothing turns to him, no arrow curves.
@@ -206,11 +312,13 @@ func test_the_camera_comes_closer_and_goes_back() -> void:
 
 func test_another_spell_takes_the_hand() -> void:
 	_bow.take_out()
-	await wait_physics_frames(2)
+	await _call()
 	_cast.pick(_cast.spells[0])
 	_cast.ask()
+	await wait_physics_frames(3)
 
 	assert_false(_bow.is_out)
+	assert_eq(_vitals._drain_by_pool.get(MANA), 0.0, "nothing drinks any more")
 
 
 ## Drawn, the string is by the cheek and the bow ahead of the shoulder, up and down too.
@@ -219,6 +327,7 @@ func test_the_arms_follow_the_sight() -> void:
 
 	_learn(NUMBERS.at(4).intelligence)
 	_bow.take_out()
+	await _call()
 	_press(&"attack_punch")
 	await wait_seconds(1.2)
 
@@ -242,6 +351,11 @@ func _shoot(level: int, target: Node3D, frames: int = 40) -> void:
 	_bow.strike()
 	_bow.level = 1
 	await wait_physics_frames(frames)
+
+
+## The time the call takes.
+func _call() -> void:
+	await wait_seconds(_bow.call_seconds + 0.1)
 
 
 func _choose() -> void:

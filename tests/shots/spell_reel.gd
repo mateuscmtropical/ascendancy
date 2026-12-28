@@ -3,7 +3,8 @@ extends SpellStage
 ## The starter spells and the levels of the fireball filmed in the game itself: the real hero in the
 ## open world, played through the same input events as the player's, against creatures that fight
 ## back, with a caption on what is being shown. Chapters: wheel, volt, darts, gust, frost, chain,
-## bow, bow_levels, volt_levels, dart_levels, gust_levels, frost_levels, levels (the fireball's) and
+## bow, bow_levels, bow_close (the archer seen from beside him: --eye=side, front or behind),
+## volt_levels, dart_levels, gust_levels, frost_levels, levels (the fireball's) and
 ## blasts (its bursts, all in the same place seen from the same place, to compare them).
 ## Arguments after --: [--only=<chapter>,...] [--flat] (a bare floor instead of the world: quick, to
 ## look at the effects) [--start=x,z] [--heading=<degrees>] (0 = north) [--time-of-day=0.25]
@@ -11,7 +12,7 @@ extends SpellStage
 ## Record with --write-movie and --fixed-fps 60. Closes by itself at the end.
 
 const CHAPTERS: String = (
-	"wheel,volt,darts,gust,frost,chain,bow,bow_levels,"
+	"wheel,volt,darts,gust,frost,chain,bow,bow_levels,bow_close,"
 	+ "volt_levels,dart_levels,gust_levels,frost_levels,levels,blasts"
 )
 ## The chapters of the charge levels: which spell, against whom and how far (m),
@@ -62,6 +63,13 @@ const BLAST_FOV: float = 50.0
 const BLAST_AWAY: float = 14.0
 const BLAST_FLIGHT: float = 0.4
 const BLAST_REST: float = 1.6
+## Where the close camera of the bow stands from the hero (m): to his side, up and back.
+const EYES: Dictionary[String, Vector3] = {
+	"side": Vector3(4.2, 1.3, -0.5),
+	"front": Vector3(2.4, 1.5, -3.4),
+	"behind": Vector3(1.5, 1.8, 3.2),
+	"left": Vector3(-3.4, 1.4, -1.6),
+}
 const GOBLIN: Creature.Species = Creature.Species.GOBLIN
 const RAGGED: Creature.Species = Creature.Species.GOBLIN_RAGGED
 const SLIME: Creature.Species = Creature.Species.SLIME
@@ -283,9 +291,44 @@ func _show_bow() -> void:
 	await _wait(0.15)
 	await _tap(CUT)
 	await _wait(1.0)
-	_say("O botão direito guarda o arco e a espada volta")
-	await _tap(&"attack_kick")
+	_say("A tecla 1 desfaz o arco e a espada volta")
+	await _tap(&"toggle_weapon")
 	await _wait(1.3)
+
+
+## The archer from close by: he calls the bow, shoots a chain, each held level, and undoes it.
+func _show_bow_close() -> void:
+	var bow: BowSpell = _player.get_node("BowSpell")
+	var eye: Camera3D = Camera3D.new()
+	var place: Vector3 = EYES[_arguments.get("--eye", "side")]
+	var ahead: Vector3 = (_far_point - _home).normalized()
+
+	add_child(eye)
+	eye.fov = 45.0
+	eye.global_position = _home + Basis.looking_at(ahead) * place
+	eye.look_at(_home + Vector3.UP * 1.25 + ahead * 0.5)
+	eye.make_current()
+	_learn(21)
+	bow.take_out()
+	await _wait(1.6)
+
+	for shot in QuickSpell.CHAIN:
+		await _tap(CUT)
+		await _wait(0.62)
+
+	await _wait(0.8)
+
+	for level in range(2, bow.level_count() + 1):
+		_send_action(CUT, true)
+		await _wait(bow.numbers.at(level).charge_seconds + 0.4)
+		_send_action(CUT, false)
+		await _wait(1.9)
+
+	_send_action(&"toggle_weapon", true)
+	_send_action(&"toggle_weapon", false)
+	await _wait(1.0)
+	_player.make_camera_current()
+	eye.queue_free()
 
 
 ## Each level against the same line of enemies, one behind the other and side by side.

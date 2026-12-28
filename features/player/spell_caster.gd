@@ -206,7 +206,7 @@ func is_flicking() -> bool:
 	if not _is_flick() or not is_casting():
 		return false
 
-	return _phase == Phase.CHARGE or _seconds < (_spell as QuickSpell).numbers.chain_seconds
+	return _phase == Phase.CHARGE or _seconds < (_spell as QuickSpell).gesture().chain_seconds
 
 
 ## Quanto do passo sobra lançando a magia inicial de agora (o arco puxado anda devagar).

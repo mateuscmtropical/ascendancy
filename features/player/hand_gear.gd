@@ -51,6 +51,15 @@ func is_pair() -> bool:
 	)
 
 
+## A weapon in the left hand: two of a kind strike together, of two kinds only the left strikes.
+func dual_attacks() -> Dictionary:
+	return {
+		&"attack_punch": UnarmedFighter.Attack.SLASH if has_main() else UnarmedFighter.Attack.PUNCH,
+		WeaponHands.BLOCK_ACTION:
+		UnarmedFighter.Attack.TWIN if is_pair() else UnarmedFighter.Attack.OFF_SLASH,
+	}
+
+
 ## Duas mãos só numa arma de verdade e que tenha cabo para a segunda mão (a adaga não tem).
 func allows_two_hands() -> bool:
 	return has_main() and ItemCatalog.allows_two_hands(StringName(main_weapon()))

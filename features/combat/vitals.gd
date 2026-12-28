@@ -58,6 +58,8 @@ var stamina_is_free: bool = false
 ## Modo deus do painel de admin (o tgm do console de Skyrim e Fallout): não apanha e nada gasta.
 var god_mode: bool = false
 
+## O que uma arma conjurada bebe por segundo (ConjuredWeapon); enquanto bebe, a barra não volta.
+var _drain_by_pool: Dictionary[Pool, float] = {}
 var _value_by_pool: Dictionary[Pool, float] = {}
 var _rest_seconds_by_pool: Dictionary[Pool, float] = {}
 var _is_tired: bool = false
@@ -109,6 +111,12 @@ func set_bonus(pool: Pool, amount: float) -> void:
 	_value_by_pool[pool] = minf(value(pool), maximum(pool))
 	_refresh_process()
 	changed.emit()
+
+
+## A barra passa a descer amount por segundo, e para de voltar sozinha; 0, volta ao normal.
+func set_drain(pool: Pool, amount: float) -> void:
+	_drain_by_pool[pool] = maxf(amount, 0.0)
+	_refresh_process()
 
 
 func value(pool: Pool) -> float:
@@ -233,6 +241,9 @@ func _needs_process() -> bool:
 	for pool in max_by_pool:
 		var regen: float = regen_by_pool.get(pool, 0.0) * regen_scale_by_pool.get(pool, 1.0)
 
+		if _drain_by_pool.get(pool, 0.0) > 0.0:
+			return true
+
 		if regen > 0.0 and value(pool) < maximum(pool):
 			return true
 
@@ -245,6 +256,11 @@ func _regenerate(pool: Pool, delta: float) -> bool:
 	var regen: float = regen_by_pool.get(pool, 0.0) * regen_scale_by_pool.get(pool, 1.0)
 
 	_rest_seconds_by_pool[pool] = rest_seconds
+
+	if _drain_by_pool.get(pool, 0.0) > 0.0 and not god_mode:
+		_value_by_pool[pool] = maxf(value(pool) - _drain_by_pool[pool] * delta, 0.0)
+
+		return true
 
 	if is_full or rest_seconds < regen_delay_by_pool.get(pool, 0.0):
 		return false
