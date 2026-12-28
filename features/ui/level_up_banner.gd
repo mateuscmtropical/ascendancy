@@ -41,7 +41,7 @@ func _ready() -> void:
 		HINT_SIZE,
 		InventoryStyle.CREAM
 	)
-	var kicker_font: FontVariation = InventoryStyle.font(900)
+	var kicker_font: FontVariation = InventoryStyle.font(900).duplicate() as FontVariation
 
 	position = Vector2((LevelUpNotice.REFERENCE_SIZE.x - SIZE.x) * 0.5, TOP)
 	size = SIZE
