@@ -21,6 +21,8 @@ instance uniform float gone = 0.0;
 instance uniform float tail = 4.0;
 
 varying vec2 spot;
+// Which side of the lance is up.
+varying float up_side;
 
 
 // The curve of the front: how far behind its middle it is at x.
@@ -30,6 +32,7 @@ float bow(float x) {
 
 
 void vertex() {
+	up_side = 1.0;
 	float side = UV.x * 2.0 - 1.0;
 
 	if (part == 0) {
@@ -40,7 +43,8 @@ void vertex() {
 		vec3 middle = MODEL_MATRIX[3].xyz + axis * front * 0.6;
 		vec3 across = normalize(cross(axis, CAMERA_POSITION_WORLD - middle));
 
-		spot = vec2(side * 0.9, mix(front + 0.4, max(front - tail, 0.0) - 0.4, UV.y));
+		up_side = across.y < 0.0 ? -1.0 : 1.0;
+		spot = vec2(side * 1.5, mix(front + 0.4, max(front - tail, 0.0) - 0.4, UV.y));
 		VERTEX = transpose(mat3(MODEL_MATRIX)) * across * spot.x + vec3(0.0, 0.0, spot.y);
 	} else {
 		float up = 1.0 - UV.y;
@@ -72,17 +76,27 @@ void fragment() {
 	} else if (part == 3) {
 		float back = max(front - tail, 0.0) + (min(front, tail) - 0.2) * gone;
 		float share = clamp((spot.y - back) / max(front - back, 0.01), 0.0, 1.0);
-		float half_wide = 0.13 * pow(share, 0.5) * smoothstep(1.0, 0.8, share);
+		float half_wide = 0.2 * pow(share, 0.4) * smoothstep(1.0, 0.86, share) * (1.0 - 0.6 * gone);
 		vec2 great = flames_off(
-			fire, spot, vec2(back, front), half_wide, normalize(vec2(0.0, -1.0)), 1.1, 0.14, 0.21, TIME
+			fire, spot, vec2(back, front), half_wide, vec2(0.0, -1.0), 1.5, 0.16, 0.21, TIME * 1.2
 		);
 		vec2 small = flames_off(
-			fire, spot, vec2(back, front), half_wide, normalize(vec2(0.0, -1.0)), 0.7, 0.1, 0.66, TIME * 1.2
+			fire, spot, vec2(back, front), half_wide, vec2(0.0, -1.0), 0.8, 0.12, 0.66, TIME * 1.5
 		);
-		float solid = smoothstep(half_wide, half_wide * 0.6, abs(spot.x)) * step(back, spot.y) * step(spot.y, front);
+		// And off its back, up, as any fire: here high, there low, and never still.
+		float out_of_it = smoothstep(0.1, 0.7, abs(spot.x));
+		vec2 bent = spot;
+
+		bent.y += (sin(spot.y * 2.9 + TIME * 5.0) * 0.16 + sin(spot.y * 6.7 - TIME * 7.0 + spot.x * 5.0) * 0.06) * out_of_it;
+
+		vec2 high = flames_off(
+			fire, bent, vec2(back, front - 0.3), half_wide * 0.7, normalize(vec2(up_side, -0.5)), 1.15, 0.0, 0.4, TIME
+		);
+
+		high.x *= 1.0 - out_of_it * (0.45 + 0.45 * sin(spot.y * 2.1 - TIME * 3.0));
 
 		burn = laid_over(inked(great.x - gone * 0.6, 0.0), inked(small.x - gone * 0.6, 0.0));
-		burn = laid_over(burn, inked(solid * 0.9 - gone, 0.0));
+		burn = laid_over(inked(high.x - gone * 0.4, high.y * left), burn);
 		burn *= off_border(vec2(UV.x, 0.5));
 	} else {
 		float high = spot.y / (0.2 + 0.8 * sqrt(taper));

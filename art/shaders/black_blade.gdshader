@@ -23,7 +23,7 @@ const float ASIDE = 0.8;
 const float BROAD = 0.021;
 const float GUARD = 0.085;
 const float POMMEL = -0.19;
-const float POINT = 0.08;
+const float POINT = 0.13;
 
 varying vec2 spot;
 varying vec2 wind;
@@ -77,30 +77,39 @@ void fragment() {
 	float low = (1.0 - smoothstep(GUARD - 0.02, GUARD + 0.24, spot.y)) * smoothstep(0.02, 0.14, abs(spot.x)) * 0.5;
 	// Held up, the fire goes up along it and stays close: the blade is what is seen.
 	float tall = mix(0.4, 0.6, smoothstep(0.3, 0.6, abs(way.x))) * (1.0 + 0.4 * heat);
-	vec2 great = flames_off(fire, spot, vec2(POMMEL, drawn), BROAD, way, tall, 0.0, 0.13, TIME);
-	vec2 small = flames_off(fire, spot, vec2(POMMEL, drawn), BROAD, way, tall * 0.55, 0.0, 0.57, TIME * 1.18 + 0.5);
-	// Low and close along all of it: no stretch of the back is ever bare.
-	vec2 close = flames_off(fire, spot, vec2(POMMEL, drawn), BROAD, way, tall * 0.3, 0.0, 0.81, TIME * 0.8 + 0.2);
-	vec4 burn = laid_over(inked(great.x - low, great.y), inked(small.x - low, small.y));
+	// The air is never even: the tongues bend, and part of the back burns high while another burns low.
+	vec2 air = vec2(
+		texture(noise, vec2(spot.y * 0.9 + 0.3, spot.x * 1.1 - TIME * 0.5)).r,
+		texture(noise, vec2(spot.y * 0.8 - 0.2, spot.x * 1.3 - TIME * 0.42 + 0.5)).r
+	) - 0.5;
+	float out_of_it = smoothstep(0.0, 0.12, abs(spot.x));
+	vec2 bent = spot + air * 0.13 * out_of_it;
+	float gust = (texture(noise, vec2(spot.y * 0.55 + 0.7, TIME * 0.21)).r - 0.5) * 2.2 * out_of_it;
+	vec2 great = flames_off(fire, bent, vec2(POMMEL, drawn), BROAD, way, tall, 0.0, 0.13, TIME);
+	vec2 small = flames_off(fire, bent, vec2(POMMEL, drawn), BROAD, way, tall * 0.7, 0.0, 0.57, TIME * 1.18 + 0.5);
+	vec4 burn = laid_over(inked(great.x * (1.0 + gust) - low, great.y), inked(small.x * (1.0 - gust) - low, small.y));
 
-	burn = laid_over(burn, inked(close.x - low, close.y));
-
-	// The blade is fire too: tongues that run from the fist to the point, one over another, leave
-	// both its sides a little and close on the point. Between them there is air.
-	vec2 along = vec2(0.0, 1.0);
+	// The blade is fire too: tongues that run from the fist to the point leave both its sides, great
+	// and small, and close on the point. Between them there is air.
+	vec2 along = normalize(vec2(way.x * 0.16, 1.0));
 	vec2 length_of = vec2(GUARD, drawn - 0.09);
-	float quick = flames_round(fire, spot, length_of, BROAD * 0.95, along, 0.3, 0.1, 0.31, TIME * 1.5);
-	float light = flames_round(fire, spot, length_of, BROAD * 0.9, along, 0.17, 0.27, 0.77, TIME * 1.9 + 0.7);
+	float licks = flames_round(fire, bent, length_of - vec2(0.0, 0.2), BROAD * 0.8, along, 0.32, 0.27, 0.43, TIME * 1.25 + 0.3);
+	float quick = flames_round(fire, spot, length_of, BROAD * 0.85, along, 0.3, 0.2, 0.31, TIME * 1.5);
+	float light = flames_round(fire, spot, length_of, BROAD * 0.8, along, 0.17, 0.3, 0.77, TIME * 1.9 + 0.7);
+	// They draw in as they near the point: the shape is a sword's, straight and sharp at its end.
+	float room = mix(0.085, 0.014, smoothstep(0.35, 1.02, spot.y / drawn));
+	float held = smoothstep(room * 0.55, room * 1.35, abs(spot.x)) * 0.5;
 	float run = texture(noise, vec2(spot.x * 5.0 + 0.2, spot.y * 0.7 - TIME * 1.5)).r * 0.55
 		+ texture(noise, vec2(spot.x * 13.0, spot.y * 1.9 - TIME * 2.6)).r * 0.45;
-	float body = smoothstep(0.004, -0.007, away + (run - 0.5) * 0.022);
-	// Thick in the middle and torn where the tongues part.
-	float dense = body * smoothstep(0.2, 0.42, run + smoothstep(0.0, -0.016, away) * 0.24);
-	float thread = body * smoothstep(0.045, 0.0, abs(run - 0.6)) * smoothstep(0.35, 0.6, texture(noise, vec2(spot.x * 3.0, spot.y * 1.1 - TIME * 1.9 + 0.4)).r);
+	float body = smoothstep(0.004, -0.007, away + (run - 0.5) * 0.034);
+	// Torn where the tongues part, and each with a breath of ash light on its border.
+	float dense = body * smoothstep(0.3, 0.42, run + smoothstep(0.0, -0.014, away) * 0.16);
+	float rim = body * smoothstep(0.07, 0.0, abs(run - 0.4));
 
-	burn = laid_over(burn, inked(quick, 0.0));
-	burn = laid_over(burn, inked(light, 0.0));
-	burn = laid_over(burn, vec4(ASH * thread * (0.34 + 0.6 * heat), dense * 0.97));
+	burn = laid_over(burn, inked(licks - held, 0.0));
+	burn = laid_over(burn, inked(quick - held, 0.0));
+	burn = laid_over(burn, inked(light - held, 0.0));
+	burn = laid_over(burn, vec4(ASH * rim * (0.16 + 0.5 * heat), dense * 0.95));
 	burn *= off_border(UV);
 	ALBEDO = burn.rgb;
 	ALPHA = burn.a;

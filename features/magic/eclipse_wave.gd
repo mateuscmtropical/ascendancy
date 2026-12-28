@@ -10,7 +10,7 @@ const LOOK: Shader = preload("res://art/shaders/eclipse_wave.gdshader")
 ## moment the fire dies and how long that takes (s), and how far behind the front it reaches (m).
 const TIMES: Array[Vector4] = [
 	Vector4.ZERO,
-	Vector4(0.34, 0.34, 0.45, 4.0),
+	Vector4(0.36, 0.42, 0.7, 14.0),
 	Vector4(0.44, 0.4, 0.6, 4.0),
 	Vector4(0.7, 0.62, 0.8, 15.0)
 ]

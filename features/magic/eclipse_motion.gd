@@ -271,6 +271,7 @@ static func _brush() -> ShaderMaterial:
 		_ink.shader = BRUSH
 		_ink.render_priority = 1
 		_ink.set_shader_parameter(&"noise", BlackFire.NOISE)
+		_ink.set_shader_parameter(&"fire", BlackFire.FIRE)
 
 	return _ink
 

@@ -69,11 +69,7 @@ func _run() -> void:
 	await _clear()
 	await _charged(2)
 	await _clear()
-	_say("Tecla 1    ·    A espada se desfaz")
-	_view(0.45, 3.4, 1.35, 0.0, 38)
-	await _wait(0.7)
-	await _tap(WeaponHands.TOGGLE_ACTION)
-	await _wait(1.65)
+	await _let_go()
 	_say("Eclipse    ·    Invocação pela roleta")
 	await _summon(1.12)
 	await _charged(3)
@@ -124,8 +120,8 @@ func _snap(called: String) -> void:
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_arguments["--close"], called])
 
 
-## One blow alone, for a close look: 0 the heavy ones, 1 to 3 the held ones, 4 the walk
-## and 5 nothing more than the calling.
+## One blow alone, for a close look: 0 the heavy ones, 1 to 3 the held ones, 4 the walk,
+## 5 nothing more than the calling and 6 the sword let go.
 func _part(level: int) -> void:
 	if level == 0:
 		await _blows()
@@ -133,6 +129,8 @@ func _part(level: int) -> void:
 		await _stroll()
 	elif level == 5:
 		await _wait(0.3)
+	elif level == 6:
+		await _let_go()
 	else:
 		await _charged(level)
 
@@ -206,8 +204,18 @@ func _blows() -> void:
 	await _tap(CUT)
 	await _wait(1.0)
 	# He burns.
-	_view(-2.5, 3.6, 1.45, _ahead.dot(chief.global_position - _player.global_position), 36, 1.2)
+	_view(
+		-1.95, 4.4, 1.45, _ahead.dot(chief.global_position - _player.global_position) * 0.6, 36, 1.1
+	)
 	await _wait(1.7)
+
+
+func _let_go() -> void:
+	_say("Tecla 1    ·    A espada se desfaz")
+	_view(0.45, 3.4, 1.35, 0.0, 38)
+	await _wait(0.7)
+	await _tap(WeaponHands.TOGGLE_ACTION)
+	await _wait(1.65)
 
 
 ## Standing, seen all round, and then walking and running: fire is judged in motion.
@@ -248,7 +256,7 @@ func _charged(level: int) -> void:
 	await _hold_attack(level)
 	await _wait(1.0 if level == 3 else 0.72)
 	# What was cut.
-	_view(-2.3, 4.2 if level == 2 else 3.4, 1.5, 3.2, 38, 0.9)
+	_view(-2.2, 5.4 if level == 2 else 4.4, 1.6, 2.5, 38, 0.9)
 	await _wait(1.9)
 	print("Eclipse stroke ", level, " actual table entry ", _sword.level, " at ", _seconds)
 

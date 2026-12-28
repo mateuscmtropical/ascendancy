@@ -1,7 +1,8 @@
 class_name BlackFire
 extends Node3D
 ## What black fire sheds: tongues of it (black_flame.gdshader), embers of ash light and flecks of
-## soot. They live in the world, not on the body, so that a step or a swing leaves them behind. AURA
+## soot. They live in the world, not on the body, so that a step or a swing leaves them behind. What
+## stays where it was lit burns whole too, from its root (black_hearth.gdshader). AURA
 ## comes off who holds the sword, BLADE off the sword, BURN off who was cut and GROUND is left on
 ## the floor.
 
@@ -9,13 +10,18 @@ enum Kind { AURA, BLADE, BURN, GROUND }
 
 const FLAME: Shader = preload("res://art/shaders/black_flame.gdshader")
 const EMBER: Shader = preload("res://art/shaders/black_ember.gdshader")
+const HEARTH: Shader = preload("res://art/shaders/black_hearth.gdshader")
 const NOISE: Texture2D = preload("res://art/vfx/black_fire_noise.tres")
 ## The fire itself, 48 frames that go round (black_flames.gdshaderinc).
 const FIRE: TextureLayered = preload("res://art/vfx/flipbooks/black_fire.png")
 ## Of each kind: tongues and embers alive at once.
-const COUNT: Array[Vector2i] = [
-	Vector2i(1, 22), Vector2i(3, 16), Vector2i(20, 22), Vector2i(12, 10)
-]
+const COUNT: Array[Vector2i] = [Vector2i(1, 22), Vector2i(3, 16), Vector2i(12, 22), Vector2i(4, 10)]
+## The rooted fire of the kinds that have one: how wide it is, how high it burns, how tall what
+## burns is and how far behind its middle the fire stands (m).
+const ROOTED: Dictionary[Kind, Vector4] = {
+	Kind.BURN: Vector4(0.42, 0.85, 1.45, 0.22),
+	Kind.GROUND: Vector4(0.62, 0.95, 0.0, 0.0),
+}
 ## Of each kind: how tall a tongue is (m) and how long it lives (s).
 const LICK: Array[Vector2] = [
 	Vector2(0.32, 0.8), Vector2(0.24, 0.45), Vector2(0.62, 0.9), Vector2(0.7, 1.1)
@@ -39,9 +45,11 @@ const FLASH_SECONDS: float = 0.4
 
 static var _tongue: Mesh
 static var _cinder: Mesh
+static var _rooted: Mesh
 static var _drifts: Dictionary[Vector2i, ParticleProcessMaterial] = {}
 
 var _parts: Array[GPUParticles3D] = []
+var _hearth: MeshInstance3D
 
 
 func _init(kind: Kind = Kind.AURA) -> void:
@@ -58,6 +66,15 @@ func _init(kind: Kind = Kind.AURA) -> void:
 		_parts.append(fire)
 		add_child(fire)
 
+	if ROOTED.has(kind):
+		_hearth = MeshInstance3D.new()
+		_hearth.mesh = _rooted
+		_hearth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# The shader turns and lays the sheet.
+		_hearth.custom_aabb = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3.0, 3.5, 3.0))
+		_hearth.set_instance_shader_parameter(&"shape", ROOTED[kind])
+		add_child(_hearth)
+
 
 ## 0 puts it out; over 1 it burns higher.
 func stoke(heat: float) -> void:
@@ -65,6 +82,10 @@ func stoke(heat: float) -> void:
 		part.amount_ratio = clampf(heat, 0.05, 1.0)
 		part.emitting = heat > 0.01
 		part.set_instance_shader_parameter(&"heat", clampf(heat, 0.0, 2.0))
+
+	if _hearth != null:
+		_hearth.visible = heat > 0.01
+		_hearth.set_instance_shader_parameter(&"heat", clampf(heat, 0.0, 2.0))
 
 
 ## Opens the window over a body standing at feet, for what burns between it and the eye.
@@ -196,6 +217,7 @@ static func _shape() -> void:
 
 	_tongue = _sheet(FLAME, 6, 0)
 	_cinder = _sheet(EMBER, 0, 1)
+	_rooted = _sheet(HEARTH, 0, 0)
 
 
 static func _sheet(shader: Shader, bends: int, priority: int) -> Mesh:
@@ -205,7 +227,7 @@ static func _sheet(shader: Shader, bends: int, priority: int) -> Mesh:
 	look.shader = shader
 	look.render_priority = priority
 
-	if shader == FLAME:
+	if shader != EMBER:
 		look.set_shader_parameter(&"fire", FIRE)
 
 	sheet.orientation = PlaneMesh.FACE_Z

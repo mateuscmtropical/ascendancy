@@ -42,7 +42,7 @@ void fragment() {
 	// Two lights: one high on one side, and a thin one that draws the other.
 	float high = dot(facing, normalize(right * -0.62 + vec3(0.0, 0.62, 0.0) + to_eye * 0.18));
 	float edge = 1.0 - max(dot(facing, to_eye), 0.0);
-	float white = smoothstep(0.7, 0.76, high + brush * 1.1);
+	float white = smoothstep(0.74, 0.8, high + brush * 1.9);
 
 	white = max(white, smoothstep(0.8, 0.86, edge * (0.75 + 0.25 * facing.y) + brush * 0.75));
 	white = max(white, burning);
