@@ -1,8 +1,8 @@
 class_name ArrowRain
 extends Node3D
-## What the arrow of the last level of BowSpell calls where it ends: a seal opens in the sky and
-## another on the ground, and arrows fall between them, on the enemies there first and all around
-## after. Numbers in BowSpell.
+## What the arrow of the last level of BowSpell calls over the first body it meets, or where it
+## ends: a seal opens in the sky and another on the ground, and arrows fall between them, on the
+## enemies there first and all around after. Numbers in BowSpell.
 
 const SEAL_SECONDS: float = 0.35
 ## How far down (m) the ground is looked for, and how close to a ceiling the rain opens.

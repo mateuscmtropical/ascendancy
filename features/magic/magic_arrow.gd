@@ -4,8 +4,8 @@ extends Node3D
 ## enemy to turn to: a test a step, as the fireball (FireballPath), because creatures have no
 ## physics body. It goes through as many bodies as its level says, each hurt once, and ends in the
 ## first wall, in the ground or at the end of its reach. The one of the last level calls the rain
-## (ArrowRain) where it ends. Its hit is that of every starter spell (Destruction, QuickContact,
-## SpellBurst).
+## (ArrowRain) over the first body it meets, or where it ends. Its hit is that of every starter
+## spell (Destruction, QuickContact, SpellBurst).
 
 ## How far the hand draws the string (m): SpiritBow and BowPose agree on it.
 const DRAW_METRES: float = 0.46
@@ -90,7 +90,7 @@ static func from_rain(
 	arrow._radius = radius
 	arrow._range = reach
 	arrow._speed = from_spell.rain_speed
-	arrow._size = 1.0
+	arrow._size = 1.3
 	arrow._is_rain = true
 	arrow._light.visible = false
 
@@ -201,6 +201,7 @@ func _physics_process(delta: float) -> void:
 		_passed = hit.collider
 		_struck.append(hit.collider.get_instance_id())
 		_strike(hit.position)
+		_call_rain(hit.position)
 		from = hit.position
 
 	_flown += global_position.distance_to(to)
@@ -244,10 +245,9 @@ func _end(point: Vector3, struck: Object) -> void:
 	if struck != null:
 		_strike(point)
 
-	if _calls_rain:
-		ArrowRain.call_down(spell, point)
-
+	_call_rain(point)
 	_shaft.visible = stays
+	_tail.visible = false
 	_star.visible = false
 	fading.tween_method(_ribbon.fade, 1.0, 0.0, StarDart.BURST_SECONDS)
 	fading.tween_property(_light, ^"light_energy", 0.0, StarDart.BURST_SECONDS)
@@ -255,10 +255,16 @@ func _end(point: Vector3, struck: Object) -> void:
 	fading.tween_callback(queue_free).set_delay(maxf(STUCK_SECONDS, GRAIN_SECONDS) + 0.05)
 
 
+## Over the first body it goes through, or where it ends: once.
+func _call_rain(point: Vector3) -> void:
+	if _calls_rain:
+		_calls_rain = false
+		ArrowRain.call_down(spell, point)
+
+
 func _burn_out(share: float) -> void:
 	_shaft.set_instance_shader_parameter(&"heat", share)
 	_shaft.set_instance_shader_parameter(&"undone", 1.0 - share)
-	_tail.set_instance_shader_parameter(&"fade", maxf(share * 4.0 - 3.0, 0.0))
 
 
 static func _torn() -> ShaderMaterial:
