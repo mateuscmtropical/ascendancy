@@ -95,7 +95,7 @@ func test_who_calls_it_is_turned_to_ink_and_given_back_himself() -> void:
 		assert_not_null(part.material_overlay, part.name)
 
 	for part: MeshInstance3D in carried:
-		assert_false(part.visible, "%s is still seen" % part.name)
+		assert_gt(part.visibility_range_begin, 1000.0, "%s is still seen" % part.name)
 
 	assert_true(_spell._motion.sun.visible)
 	# The ink goes with him, however far he walks.
@@ -117,6 +117,7 @@ func test_who_calls_it_is_turned_to_ink_and_given_back_himself() -> void:
 
 	for part: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
 		assert_null(part.material_overlay, part.name)
+		assert_eq(part.visibility_range_begin, 0.0, part.name)
 
 
 func test_a_tap_is_a_heavy_melee_hit_that_ignites_its_victim() -> void:
@@ -177,6 +178,35 @@ func test_last_charge_spends_even_bonus_mana_and_preserves_the_follow_through() 
 	# The blow is held (EclipseMotion.HELD), the hand comes back and the fire goes out.
 	await wait_physics_frames(95)
 	assert_false(_spell._motion.visible)
+
+
+func test_the_steel_that_the_last_charge_gives_back_is_not_seen_in_the_ink() -> void:
+	var bag: Inventory = _player.get_node("Inventory")
+	var seen: Array[String] = []
+
+	bag.add_item(&"espada_longa", 1)
+	bag.equip(&"espada_longa")
+	_hands.set_armed(true)
+	await _equip()
+	_at(3.0)
+	_key(HIT, true)
+	await wait_physics_frames(153)
+	_key(HIT, false)
+
+	for frame in 60:
+		await wait_process_frames(1)
+		var skeleton: Skeleton3D = _spell.model.skeleton()
+
+		if not _spell._motion.skin._is_closed:
+			continue
+
+		for part: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", true, false):
+			if part.get_parent() != skeleton and part.visibility_range_begin < 1000.0:
+				seen.append("%s at %d" % [part.name, frame])
+
+	assert_false(_spell.is_out)
+	assert_true(_hands.is_armed())
+	assert_eq(seen, [] as Array[String])
 
 
 func test_dismissing_while_charging_refunds_the_charge_and_does_not_attack() -> void:

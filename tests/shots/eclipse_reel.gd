@@ -267,7 +267,7 @@ func _charged(level: int) -> void:
 	await _hold_attack(level)
 	await _wait(1.0 if level == 3 else 0.72)
 	# What was cut.
-	_view(-2.2, 5.4 if level == 2 else 4.4, 1.6, 2.5, 38, 0.9)
+	_view(-1.95, 6.4 if level == 2 else 5.4, 1.75, 2.2, 40, 0.85)
 	await _wait(1.9)
 	print("Eclipse stroke ", level, " actual table entry ", _sword.level, " at ", _seconds)
 
