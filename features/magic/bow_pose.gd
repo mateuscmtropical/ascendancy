@@ -2,8 +2,9 @@ class_name BowPose
 extends SkeletonModifier3D
 ## The arms of who holds the spirit bow (BowSpell), over whatever the body is doing: the left one
 ## carries it low and, to shoot, goes out straight to where the sight looks, up and down included;
-## the right one takes the string, draws it to the cheek and stays back for a moment after the shot.
-## The trunk leans with the aim. Solved in the frame it is drawn, last of the modifiers, with the
+## the right one takes the string, draws it to the cheek and flies open behind him as it lets go.
+## The trunk leans with the aim, and the whole body turns round itself or over backwards when the
+## shot asks for it (BowDance). Solved in the frame it is drawn, last of the modifiers, with the
 ## arms of LeftArmGrip.
 
 const CHEST_BONES: Array[StringName] = [&"spine_01", &"spine_02", &"spine_03"]
@@ -15,7 +16,7 @@ const STRETCH: float = 0.965
 ## Where the bow hangs with nothing to shoot, and which way its top points (+X left,
 ## +Z ahead): out to the side, where the back does not hide it.
 const LOW_WAY: Vector3 = Vector3(0.72, -0.68, 0.26)
-const LOW_UP: Vector3 = Vector3(0.24, 0.78, 0.58)
+const LOW_UP: Vector3 = Vector3(0.2, 0.62, 0.76)
 const LOW_STRETCH: float = 0.9
 ## The bow leans to the right when it shoots, as every archer holds it, and here enough for the top
 ## of it to come out from behind him: upright, his back hid all of it from the camera (rad).
@@ -23,6 +24,10 @@ const CANT: float = 0.8
 ## The bend of the elbows, in the body: the left one out and down, the right one out and up.
 const LEFT_POLE: Vector3 = Vector3(0.7, -0.7, 0.1)
 const RIGHT_POLE: Vector3 = Vector3(-0.75, 0.45, -0.5)
+## Where the right hand flies to when the string is gone, from its shoulder: behind, a little up.
+const FLUNG_BACK: float = 0.86
+const FLUNG_UP: float = 0.28
+const HIPS: StringName = &"pelvis"
 ## How far the trunk turns the right shoulder back when the clip under it did not (rad).
 const TWIST: float = 0.8
 
@@ -31,6 +36,11 @@ const TWIST: float = 0.8
 var held: float = 0.0
 var aim: float = 0.0
 var pull: float = 0.0
+## 0 to 1: the right hand let go and is thrown open.
+var flung: float = 0.0
+## How far (rad) the body has turned round itself and over backwards.
+var spin: float = 0.0
+var flip: float = 0.0
 ## Where it shoots, in the world.
 var way: Vector3 = Vector3.FORWARD
 
@@ -45,6 +55,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if skeleton == null or held <= 0.0 or skeleton.find_bone(LEFT[0]) < 0:
 		return
 
+	_turn_over(skeleton)
 	turn = skeleton.global_basis.orthonormalized()
 	ahead = (turn.inverse() * way).normalized()
 	_lean(skeleton, ahead)
@@ -66,8 +77,30 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 
 	before = _rotations(skeleton, RIGHT)
-	_reach(skeleton, RIGHT, _nock(skeleton), bow_up, RIGHT_POLE)
+	_reach(
+		skeleton, RIGHT, _nock(skeleton).lerp(_thrown(skeleton, ahead), flung), bow_up, RIGHT_POLE
+	)
 	_mix(skeleton, RIGHT, before, aim)
+
+
+## The whole body round its own hips, whatever the clip has in them.
+func _turn_over(skeleton: Skeleton3D) -> void:
+	if not is_zero_approx(spin):
+		CastTension.turn_in_body(skeleton, HIPS, Vector3.UP, spin)
+
+	if not is_zero_approx(flip):
+		CastTension.turn_in_body(skeleton, HIPS, Vector3.RIGHT, flip)
+
+
+func _thrown(skeleton: Skeleton3D, ahead: Vector3) -> Vector3:
+	return (
+		_shoulder(skeleton, RIGHT)
+		+ (
+			(Vector3.UP * FLUNG_UP - ahead * FLUNG_BACK + Vector3.LEFT * 0.25).normalized()
+			* _length(skeleton, RIGHT)
+			* 0.94
+		)
+	)
 
 
 ## The transform of the bow in the world: its grip in the fist, +Y up the bow, -Z ahead.
@@ -135,9 +168,7 @@ func _up_of(ahead: Vector3) -> Vector3:
 func _nock(skeleton: Skeleton3D) -> Vector3:
 	var hand: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(LEFT[2]))
 	var bone: Basis = hand.basis.orthonormalized()
-	var behind: float = (
-		SpiritBow.BELLY_METRES - SpiritBow.CURL_METRES + pull * MagicArrow.DRAW_METRES
-	)
+	var behind: float = BowShape.REST_METRES + pull * MagicArrow.DRAW_METRES
 
 	return hand.origin + bone * WeaponHands.OFF_GRIP_OFFSET - bone.y * behind
 

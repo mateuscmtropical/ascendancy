@@ -53,15 +53,17 @@ func test_every_spell_has_its_clips_with_and_without_a_buckler() -> void:
 	var player: AnimationPlayer = _player._model._animation_player
 
 	for spell in _cast.spells:
-		# The bow has one pose and its own arms over it (BowPose).
-		if not spell is BowSpell:
+		# The bow says its gestures itself (BowDance), and its hands have no empty version.
+		if not spell.has_own_hands:
 			assert_gt(
 				spell.numbers.clips.size(), 1, "two gestures, so a chain does not repeat itself"
 			)
 
 		for clip in spell.numbers.clips + [spell.numbers.heavy_clip, spell.numbers.charge_clip]:
 			assert_true(player.has_animation(clip), clip)
-			assert_true(player.has_animation(clip + QuickCast.EMPTY_SUFFIX), clip + "_Free")
+
+			if not spell.has_own_hands:
+				assert_true(player.has_animation(clip + QuickCast.EMPTY_SUFFIX), clip + "_Free")
 
 
 func test_the_spell_leaves_the_hand_at_its_time_and_costs_its_mana() -> void:

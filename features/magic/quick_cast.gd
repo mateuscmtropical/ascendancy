@@ -54,6 +54,11 @@ const STANDING_PACE: float = 0.3
 
 ## The spell a tap casts.
 var picked: QuickSpell
+## What a tap goes back to when a conjured weapon is undone (forget).
+var _picked_before: QuickSpell
+## The gesture of this cast, and the coil its charge is held in.
+var _gesture: QuickGesture
+var _held_clip: StringName = &""
 
 var _casting: QuickSpell
 var _seconds: float = 0.0
@@ -74,6 +79,7 @@ var _signs: ChargeSigns = ChargeSigns.new()
 
 func _ready() -> void:
 	picked = spells[0]
+	_picked_before = spells[0]
 	# Before the controller: the blow asked with the cast comes out on the same step it ends.
 	process_physics_priority = player.process_physics_priority - 1
 	wheel.tapped.connect(ask)
@@ -125,6 +131,15 @@ func _physics_process(delta: float) -> void:
 func pick(spell: QuickSpell) -> void:
 	picked = spell
 
+	if not spell is ConjuredWeapon:
+		_picked_before = spell
+
+
+## The weapon was undone: only the wheel calls it again, not a tap.
+func forget(spell: QuickSpell) -> void:
+	if picked == spell:
+		picked = _picked_before
+
 
 ## Asks for a cast: now, or as soon as the body can in the next moment. While `held` (an action) is
 ## down the spell stays in the hand and charges.
@@ -143,6 +158,10 @@ func ask(held: StringName = &"") -> void:
 
 func is_casting() -> bool:
 	return _casting != null
+
+
+func is_casting_of(spell: QuickSpell) -> bool:
+	return _casting == spell
 
 
 ## The hand is on its way and nothing left it yet.
@@ -169,6 +188,7 @@ func drop() -> void:
 
 	if not _has_struck:
 		_glow.clear()
+		_casting.on_dropped()
 
 	_casting = null
 	fighter.is_casting = false
@@ -200,7 +220,7 @@ func _advance(delta: float) -> void:
 		if _seconds >= _strike_at:
 			_strike_or_hold()
 
-	if _seconds >= _gesture_seconds():
+	if _seconds >= _gesture.seconds:
 		drop()
 
 
@@ -232,7 +252,7 @@ func _strike_or_hold() -> void:
 
 	_is_charging = true
 	_casting.held_seconds = _seconds
-	caster.hold(_casting, _suited(_casting.numbers.charge_clip))
+	_hold_body()
 	_signs.begin(_casting)
 	wheel.show_charge(_casting)
 
@@ -247,13 +267,19 @@ func _charge(delta: float) -> void:
 		return
 
 	# At the top of what he can reach it waits, ready.
-	_casting.held_seconds = minf(
-		_casting.held_seconds + delta, _casting.numbers.at(_casting.top).charge_seconds + 0.05
+	_casting.held_seconds = _casting.hold_to(
+		minf(_casting.held_seconds + delta, _casting.numbers.at(_casting.top).charge_seconds + 0.05)
 	)
 	level = _casting.level_now()
 	_glow.set_charge(lerpf(FULL_GLOW.x, FULL_GLOW.y, _casting.charge_ratio()))
 
 	if level > before:
+		_casting.level = level
+
+		if _coil() != _held_clip:
+			_hold_body()
+
+		_casting.level = 1
 		_signs.reach(level)
 		caster.jolt(LEVEL_KICK * level)
 		level_reached.emit(_casting, level)
@@ -281,7 +307,7 @@ func _stop_charge() -> void:
 
 func _can_begin() -> bool:
 	var is_hand_free: bool = _casting == null and caster.can_chain()
-	var is_chaining: bool = _casting != null and _has_struck and _seconds >= _chain_seconds()
+	var is_chaining: bool = _casting != null and _has_struck and _seconds >= _gesture.chain_seconds
 
 	return (
 		(is_hand_free or is_chaining)
@@ -328,32 +354,21 @@ func _begin() -> void:
 
 ## The gesture that throws the spell, and when in it the spell leaves the hand.
 func _throw_hand() -> void:
-	var numbers: QuickSpellNumbers = _casting.numbers
-	var clip: StringName = numbers.heavy_clip
-
-	_strike_at = numbers.heavy_strike_seconds
-
-	if not _has_heavy_gesture():
-		clip = numbers.clips[_casting.step % numbers.clips.size()]
-		_strike_at = numbers.strike_seconds
-
-	caster.flick(_casting, _suited(clip), _strike_at, _gesture_seconds())
+	_casting.on_thrown()
+	_gesture = _casting.gesture()
+	_strike_at = _gesture.strike_seconds
+	caster.flick(_casting, _suited(_gesture.clip), _strike_at, _gesture.seconds)
 
 
-func _has_heavy_gesture() -> bool:
-	return _casting.is_heavy() and not _casting.numbers.heavy_clip.is_empty()
+func _hold_body() -> void:
+	_held_clip = _coil()
+	caster.hold(_casting, _suited(_held_clip))
 
 
-func _gesture_seconds() -> float:
-	var numbers: QuickSpellNumbers = _casting.numbers
+func _coil() -> StringName:
+	var coils: Array[StringName] = _casting.charge_clips()
 
-	return numbers.heavy_gesture_seconds if _has_heavy_gesture() else numbers.gesture_seconds
-
-
-func _chain_seconds() -> float:
-	var numbers: QuickSpellNumbers = _casting.numbers
-
-	return numbers.heavy_chain_seconds if _has_heavy_gesture() else numbers.chain_seconds
+	return coils[mini(_casting.level, coils.size()) - 1]
 
 
 ## The highest level the hero knows and pays for now.
@@ -394,6 +409,9 @@ func _look_way() -> Vector3:
 
 ## The clip for a full or an empty left hand.
 func _suited(clip: StringName) -> StringName:
+	if _casting.has_own_hands:
+		return clip
+
 	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
 	var is_empty: bool = hands == null or not hands.is_armed() or hands.hold() in EMPTY_HOLDS
 
@@ -409,7 +427,7 @@ func _strike() -> void:
 		_air_hangs_left -= 1
 		player.velocity.y = maxf(player.velocity.y, _casting.numbers.air_lift)
 
-	vitals.spend(Vitals.Pool.MANA, _casting.power.mana)
+	vitals.spend(Vitals.Pool.MANA, _casting.mana_due())
 	model.show_expression(FaceAnimator.Mood.EFFORT, FACE_SECONDS)
 	_glow.discharge()
 	_casting.strike()
@@ -446,8 +464,9 @@ func _follow_hand() -> void:
 ## The coil is held as long as the button is: its clip goes round.
 func _loop_charges() -> void:
 	for spell in spells:
-		for suffix: String in ["", EMPTY_SUFFIX]:
-			var clip: StringName = StringName(String(spell.numbers.charge_clip) + suffix)
+		for coil in spell.charge_clips():
+			for suffix: String in ["", EMPTY_SUFFIX]:
+				var clip: StringName = StringName(String(coil) + suffix)
 
-			if model._animation_player.has_animation(clip):
-				model._animation_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+				if model._animation_player.has_animation(clip):
+					model._animation_player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR

@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_always, shadows_disabled, fog_disabled;
 
-// The bow and the arrows made of light (SpiritBow, MagicArrow): a crystal with a bright edge and
-// currents that run through it. UV.y goes from the grip (0) to the tip (1) of a limb; it grows out
-// of the grip and burns white where it is still being made. UV2.x: 1 on the feathers, thinner light.
+// The crystallised lightning of the spirit bow and of its arrows (SpiritBow, MagicArrow): nearly
+// white in the middle, its colour burning on the edges, light that runs up the limbs and beats.
+// UV.y goes from the grip (0) to the tip (1) of a limb and it grows out of the grip in that order,
+// white where it is being made. UV2.x: 1 on the thorns, that come out after the limb under them.
 
 instance uniform vec4 tint : source_color = vec4(1.0, 0.82, 0.38, 1.0);
 // 0: nothing yet, 1: whole.
@@ -12,40 +13,48 @@ instance uniform float grow : hint_range(0.0, 1.0) = 1.0;
 instance uniform float bend : hint_range(0.0, 1.0) = 0.0;
 // How bright it burns, for the charge and the shot.
 instance uniform float heat : hint_range(0.0, 3.0) = 0.0;
-// 1: the heart of the crystal is dark bronze and only the edges and the currents burn. All light, the
-// bow was lost against a road or a sky at noon.
-instance uniform float dark : hint_range(0.0, 1.0) = 0.0;
-uniform vec2 bend_metres = vec2(0.17, 0.07);
-uniform float energy = 1.55;
+// 0: whole, 1: come undone.
+instance uniform float undone : hint_range(0.0, 1.0) = 0.0;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+uniform vec2 bend_metres = vec2(0.24, 0.1);
+uniform float energy = 1.7;
+
+varying vec3 spot;
 
 
 void vertex() {
 	float pulled = UV.y * UV.y * bend;
+	float made = clamp((grow * 1.25 - UV.y) / 0.25, 0.0, 1.0);
 
+	// A thorn comes out of the limb: it is drawn in to its own root until then.
+	VERTEX = mix(VERTEX, CUSTOM0.xyz, UV2.x * (1.0 - made));
 	VERTEX.z += pulled * bend_metres.x;
 	VERTEX.y -= sign(VERTEX.y) * pulled * bend_metres.y;
+	spot = VERTEX;
 }
 
 
 void fragment() {
 	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	float edge = pow(1.0 - facing, mix(1.6, 3.4, dark));
-	float current = 0.5 + 0.5 * sin(UV.y * 34.0 - TIME * 7.0 + sin(UV.x * 9.0 + TIME * 2.0) * 1.4);
-	float vein = smoothstep(0.72, 1.0, current);
-	float made = smoothstep(grow, grow - 0.12, UV.y);
-	float seam = smoothstep(0.14, 0.0, abs(UV.y - grow)) * step(grow, 0.995);
-	vec3 deep = pow(tint.rgb, vec3(2.6));
-	vec3 core = deep * mix(vec3(0.55), vec3(0.34, 0.2, 0.3), dark);
-	vec3 body = mix(core, tint.rgb, clamp(edge * mix(0.8, 1.1, dark) + vein * mix(0.35, 0.7, dark), 0.0, 1.0));
+	float rim = pow(1.0 - facing, 1.5);
+	float grain = texture(noise, spot.yz * 1.7 + vec2(0.0, -TIME * 0.5)).r;
+	float vein = smoothstep(0.1, 0.0, abs(fract(UV.y * 3.0 - TIME * 1.6 + grain * 0.7) - 0.5));
+	float beat = 0.85 + 0.15 * sin(TIME * 9.0 - UV.y * 12.0);
+	float seam = smoothstep(0.16, 0.0, abs(UV.y - grow * 1.1)) * step(grow, 0.99);
+	float eaten = undone * 1.25 - texture(noise, spot.yx * 2.3 + spot.zz * 1.3).r;
 
-	if (UV.y > grow) {
+	if (UV.y > grow * 1.12 || eaten > 0.0) {
 		discard;
 	}
 
-	body = mix(body, vec3(1.0, 0.98, 0.92), clamp((edge * edge * 0.7 + vein * 0.25 + heat * 0.25) * mix(1.0, 0.45, dark) + seam, 0.0, 1.0));
+	float burning = smoothstep(-0.16, 0.0, eaten) * step(0.001, undone);
+	vec3 deep = pow(tint.rgb, vec3(2.6)) * 0.9;
+	vec3 edge = mix(tint.rgb, deep, 0.55);
+	vec3 white = mix(tint.rgb, vec3(1.0, 0.99, 0.95), 0.86);
+	float core = clamp((1.0 - rim * 1.25) * mix(0.95, 0.72, grain) + vein * 0.5 + heat * 0.2, 0.0, 1.0);
+	vec3 body = mix(edge, white, core * mix(1.0, 0.72, UV2.x * UV2.y));
 
-	float light = made * mix(1.0, 0.62, UV2.x) + seam;
-
-	ALBEDO = body * energy * (1.0 + heat * 0.6) * clamp(light, 0.0, 1.0);
-	ALPHA = clamp(light, 0.0, 1.0) * mix(0.94, mix(0.55, 0.9, dark), UV2.x);
+	body = mix(body, vec3(1.0), clamp(seam + burning, 0.0, 1.0));
+	ALBEDO = body * energy * beat * (1.0 + heat * 0.55 + vein * 0.5 + (seam + burning) * 1.5);
+	ALPHA = 1.0;
 }

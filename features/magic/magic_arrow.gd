@@ -7,7 +7,6 @@ extends Node3D
 ## (ArrowRain) where it ends. Its hit is that of every starter spell (Destruction, QuickContact,
 ## SpellBurst).
 
-const LENGTH: float = 0.78
 ## How far the hand draws the string (m): SpiritBow and BowPose agree on it.
 const DRAW_METRES: float = 0.46
 const RIBBON_WIDTH: float = 0.24
@@ -15,8 +14,13 @@ const RIBBON_POINTS: int = 14
 const HIT_RADIUS: float = 0.1
 const GRAINS: int = 34
 const GRAIN_SECONDS: float = 0.55
-const LIGHT_ENERGY: float = 1.3
-const LIGHT_RANGE: float = 5.0
+const LIGHT_ENERGY: float = 3.0
+const LIGHT_RANGE: float = 7.0
+## The torn light it drags: how long and how wide (m), at the first level.
+const TAIL_METRES: Vector2 = Vector2(0.5, 3.4)
+## The flash of a strike against the size of the arrow.
+const STRIKE_FLASH: float = 0.75
+const TAIL: Shader = preload("res://art/shaders/bow_tail.gdshader")
 ## Stuck in the ground or in a wall, it burns out in this long (s).
 const STUCK_SECONDS: float = 0.7
 const BURIED_METRES: float = 0.2
@@ -27,7 +31,7 @@ const HIT_DB: float = -4.0
 const BURST_DB: float = 1.0
 const RAIN_HIT_DB: float = -11.0
 
-static var _arrow_mesh: ArrayMesh
+static var _tail_look: ShaderMaterial
 
 var spell: BowSpell
 
@@ -48,6 +52,8 @@ var _flown: float = 0.0
 var _passed: Variant
 var _struck: PackedInt64Array = []
 var _shaft: MeshInstance3D = MeshInstance3D.new()
+var _tail: MeshInstance3D = MeshInstance3D.new()
+var _star: MeshInstance3D = MeshInstance3D.new()
 var _ribbon: SpellRibbon
 var _light: OmniLight3D = OmniLight3D.new()
 var _grains: CPUParticles3D = CPUParticles3D.new()
@@ -60,7 +66,7 @@ static func from_bow(from_spell: BowSpell, is_main: bool) -> MagicArrow:
 	var arrow: MagicArrow = _build(power.color)
 
 	arrow.spell = from_spell
-	arrow._energy = from_spell.energy_now()
+	arrow._energy = from_spell.energy_now() * (1.0 if is_main else from_spell.side_share)
 	arrow._radius = power.radius
 	arrow._range = power.reach
 	arrow._speed = from_spell.arrow_speed
@@ -105,10 +111,16 @@ static func _build(color: Color) -> MagicArrow:
 	var arrow: MagicArrow = MagicArrow.new()
 
 	arrow._color = color
-	arrow._shaft.mesh = arrow_mesh()
-	arrow._shaft.material_override = SpiritBow.glow()
-	arrow._shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	arrow._shaft.set_instance_shader_parameter(&"tint", color)
+	arrow._shaft.mesh = BowShape.arrow()
+	arrow._shaft.material_override = SpiritBow.crystal()
+	arrow._tail.mesh = BowShape.tail()
+	arrow._tail.material_override = _torn()
+	arrow._star.mesh = StarDart._star_quad()
+
+	for lit: MeshInstance3D in [arrow._shaft, arrow._tail, arrow._star]:
+		lit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lit.set_instance_shader_parameter(&"tint", color)
+
 	arrow._shaft.set_instance_shader_parameter(&"heat", 0.8)
 	arrow._ribbon = SpellRibbon.new(color)
 	arrow._ribbon.length = RIBBON_POINTS
@@ -119,7 +131,9 @@ static func _build(color: Color) -> MagicArrow:
 	arrow._grains.amount = GRAINS
 	arrow._grains.lifetime = GRAIN_SECONDS
 
-	for part: Node3D in [arrow._shaft, arrow._ribbon, arrow._light, arrow._grains]:
+	for part: Node3D in [
+		arrow._shaft, arrow._tail, arrow._star, arrow._ribbon, arrow._light, arrow._grains
+	]:
 		arrow.add_child(part)
 
 	return arrow
@@ -133,6 +147,10 @@ func loose(from: Vector3, way: Vector3) -> void:
 	_shaft.scale = Vector3(_size, _size, lerpf(1.0, _size, 0.5))
 	spell.get_tree().root.add_child(self)
 	_shaft.basis = _along(_way).scaled_local(_shaft.scale)
+	_tail.basis = _along(_way).scaled_local(
+		Vector3(TAIL_METRES.x, TAIL_METRES.x, TAIL_METRES.y) * _size
+	)
+	_star.scale = Vector3.ONE * 0.7 * _size
 
 
 ## Who cast it, for BlowAuthor; gone, the arrow belongs to nobody.
@@ -204,6 +222,7 @@ func _strike(point: Vector3) -> void:
 
 	impact.is_spell = true
 	Destruction.strike(impact, self)
+	BowFlash.burst(self, point, -_way, _color, size * STRIKE_FLASH, 62.0)
 
 	if _weight >= CombatFeel.Weight.HEAVY:
 		SpellBurst.strong(self, point, _way, _color, size, spell.dust).along(-_way * 2.0)
@@ -229,6 +248,7 @@ func _end(point: Vector3, struck: Object) -> void:
 		ArrowRain.call_down(spell, point)
 
 	_shaft.visible = stays
+	_star.visible = false
 	fading.tween_method(_ribbon.fade, 1.0, 0.0, StarDart.BURST_SECONDS)
 	fading.tween_property(_light, ^"light_energy", 0.0, StarDart.BURST_SECONDS)
 	fading.tween_method(_burn_out, 1.0, 0.0, STUCK_SECONDS).set_ease(Tween.EASE_IN)
@@ -237,58 +257,18 @@ func _end(point: Vector3, struck: Object) -> void:
 
 func _burn_out(share: float) -> void:
 	_shaft.set_instance_shader_parameter(&"heat", share)
-	_shaft.set_instance_shader_parameter(&"grow", share)
+	_shaft.set_instance_shader_parameter(&"undone", 1.0 - share)
+	_tail.set_instance_shader_parameter(&"fade", maxf(share * 4.0 - 3.0, 0.0))
+
+
+static func _torn() -> ShaderMaterial:
+	if _tail_look == null:
+		_tail_look = ShaderMaterial.new()
+		_tail_look.shader = TAIL
+		_tail_look.set_shader_parameter(&"noise", SpiritBow.NOISE)
+
+	return _tail_look
 
 
 static func _along(way: Vector3) -> Basis:
 	return Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.98 else Vector3.RIGHT)
-
-
-## Its point at the origin, the shaft behind it (+Z): a long crystal head, a thin shaft and three
-## feathers of light. UV.y from the nock (0) to the point (1).
-static func arrow_mesh() -> ArrayMesh:
-	var builder: SurfaceTool = SurfaceTool.new()
-	var tail: Vector3 = Vector3.BACK * LENGTH
-
-	if _arrow_mesh != null:
-		return _arrow_mesh
-
-	builder.begin(Mesh.PRIMITIVE_TRIANGLES)
-	(
-		SpiritBow
-		. _sweep(
-			builder,
-			[tail, Vector3.BACK * 0.2, Vector3.BACK * 0.17, Vector3.BACK * 0.13, Vector3.ZERO],
-			[
-				Vector2(0.006, 0.006),
-				Vector2(0.007, 0.007),
-				Vector2(0.026, 0.026),
-				Vector2(0.021, 0.021),
-				Vector2(0.0005, 0.0005),
-			],
-			Vector2(0.0, 1.0),
-			0.0
-		)
-	)
-
-	# Swept back, up and down; the shaft turns nobody's eye to the third one.
-	for side: float in [1.0, -1.0]:
-		(
-			SpiritBow
-			. _sweep(
-				builder,
-				[
-					tail + Vector3.FORWARD * 0.18,
-					tail + Vector3(0.0, side * 0.03, -0.07),
-					tail + Vector3(0.0, side * 0.045, 0.05),
-				],
-				[Vector2(0.001, 0.004), Vector2(0.003, 0.02), Vector2(0.0005, 0.002)],
-				Vector2(0.05, 0.2),
-				1.0
-			)
-		)
-
-	builder.generate_normals()
-	_arrow_mesh = builder.commit()
-
-	return _arrow_mesh

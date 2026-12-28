@@ -36,7 +36,7 @@ const ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 	&"attack_punch": UnarmedFighter.Attack.PUNCH,
 	&"attack_kick": UnarmedFighter.Attack.KICK,
 }
-## With the weapons out, what each button does in each hold (with one in the left: _dual_attacks).
+## With the weapons out, what each button does in each hold (one in the left: dual_attacks).
 ## The shield alone: the right hand punches. The shield in both hands: the blow is a bash with it.
 const ARMED_ATTACKS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
 	WeaponPoses.Hold.SHIELD: {&"attack_punch": UnarmedFighter.Attack.SLASH},
@@ -64,6 +64,9 @@ const SCABBARD_WEAPONS: Array[String] = [
 
 ## E + clique trocou a pegada: o E que soltar depois não abre a mochila (InventoryScreen zera).
 static var grip_combo_used: bool = false
+
+## A arma feita de magia que está nas mãos agora, no lugar das do Inventory; null, nenhuma.
+var conjured: ConjuredWeapon
 
 var _model: CharacterModel
 var _gear: HandGear = HandGear.new()
@@ -231,6 +234,11 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		_fighter.is_slash_held = event.is_pressed()
 
 	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
+		return
+
+	if conjured != null:
+		conjured.take_input(event)
+
 		return
 
 	if event.is_action_pressed(TOGGLE_ACTION):
@@ -435,17 +443,9 @@ func _attacks() -> Dictionary:
 
 
 func _armed_attacks() -> Dictionary:
-	return _dual_attacks() if hold() == WeaponPoses.Hold.DUAL else ARMED_ATTACKS_BY_HOLD[hold()]
-
-
-## A weapon in the left hand: two of a kind strike together, of two kinds only the left strikes.
-func _dual_attacks() -> Dictionary:
-	return {
-		&"attack_punch":
-		UnarmedFighter.Attack.SLASH if _gear.has_main() else UnarmedFighter.Attack.PUNCH,
-		BLOCK_ACTION:
-		UnarmedFighter.Attack.TWIN if _gear.is_pair() else UnarmedFighter.Attack.OFF_SLASH,
-	}
+	return (
+		_gear.dual_attacks() if hold() == WeaponPoses.Hold.DUAL else ARMED_ATTACKS_BY_HOLD[hold()]
+	)
 
 
 func _swaps_grip_with_the_shield_button() -> bool:

@@ -85,28 +85,32 @@ def bow_burst():
 
 
 def bow_call():
-    """The bow comes to the hand: light gathers, takes its shape, and the new string is tried with a finger."""
+    """Light runs into his fists for 0.42 s, the bow opens out of them with a blow, and the new string is tried with a finger."""
     return finished(
         mixed(
-            1.9,
-            (0.0, 0.0, cut("spell_light_7", 0.36, 0.3, 1.7, (150.0, 5000.0), 0.9, 0.45)),
-            (-7.0, 0.0, cut("crystal_swell", 1.25, 0.32, 1.8, (500.0, 7000.0), 0.9, 0.5)),
-            (-1.0, 0.05, cut("arcane_whoosh", 0.39, 0.25, 1.0, (100.0, 5000.0), 0.95, 0.3)),
-            (-5.0, 0.36, string(0.01, 0.6, (80.0, 5000.0), 0.8, 0.16)),
+            2.3,
+            (-4.0, 0.0, cut("arcane_whoosh", 0.39, 0.38, 1.0, (120.0, 6000.0), 0.9, 0.3)),
+            (-6.0, 0.1, cut("crystal_swell", 1.25, 0.32, 1.9, (500.0, 8500.0), 0.95, 0.6)),
+            (0.0, 0.34, cut("spell_light_1", 0.63, 0.08, 1.8, (200.0, 9000.0), 1.04, 0.55)),
+            (-3.0, 0.38, cut("boom_low_short", 0.10, 0.04, 0.9, (34.0, 380.0), 1.05, 0.28)),
+            (-9.0, 0.41, cut("air_slash", 0.10, 0.015, 0.3, (700.0, 9000.0), 1.1, 0.09)),
+            (-4.0, 0.62, string(0.01, 0.6, (80.0, 5000.0), 0.8, 0.16)),
         ),
-        1.5, -14.0, 0.7,
+        1.6, -12.0, 0.7,
     )
 
 
 def bow_away():
-    """It goes out: the light lets go and runs off through the fingers."""
+    """It comes undone: the light cracks from the ends to the hand and runs off through the fingers."""
     return finished(
         mixed(
-            1.2,
-            (0.0, 0.0, cut("magic_whoosh", 0.25, 0.12, 1.0, (200.0, 7000.0), 0.85, 0.3)),
-            (-5.0, 0.05, cut("spell_light_15", 0.33, 0.1, 1.0, (500.0, 8500.0), 0.9, 0.35)),
+            1.7,
+            (-6.0, 0.0, cut("wham_shatter", 0.03, 0.02, 0.8, (900.0, 9000.0), 1.35, 0.16)),
+            (0.0, 0.0, cut("magic_whoosh", 0.25, 0.12, 1.0, (200.0, 7000.0), 0.8, 0.35)),
+            (-4.0, 0.05, cut("spell_light_15", 0.33, 0.1, 1.3, (500.0, 8500.0), 0.85, 0.45)),
+            (-9.0, 0.1, cut("crystal_swell", 1.25, 0.05, 1.4, (1200.0, 9500.0), 1.15, 0.5)),
         ),
-        1.3, -17.0, 0.6,
+        1.4, -15.0, 0.6,
     )
 
 
