@@ -81,6 +81,9 @@ var lift: float = 1.0
 var strides: bool = false
 ## Between two blows on the spot the feet keep their ground (HeroFeet).
 var rooted: RootedStance = RootedStance.new()
+## Some clips already carry the hips over the front foot (e.g. the bandit's lunge).
+## Adding the rear foot's displacement again can make the front leg unable to reach its plant.
+var uses_rooted_carry: bool = true
 ## The hips that walk with these feet.
 var stride: StrideTurn
 var breath: BattleBreath
@@ -265,7 +268,9 @@ func _process_modification_with_delta(delta: float) -> void:
 			. orthonormalized()
 		)
 
-	rooted.carry_hips(skeleton, _hips, away * _weight, _own_size, delta)
+	rooted.carry_hips(
+		skeleton, _hips, away * _weight if uses_rooted_carry else Vector3.ZERO, _own_size, delta
+	)
 	_sink_hips(skeleton, wanted, delta)
 
 	for side in 2:
@@ -571,9 +576,7 @@ func _reach(skeleton: Skeleton3D, side: int, target: Transform3D) -> void:
 		raised.basis = Basis(axis, angle) * target.basis
 		raised.origin = toes + Basis(axis, angle) * (ankle - toes)
 
-	LegReach.plant_bones(
-		skeleton, _thigh_bones[side], _knee_bones[side], _foot_bones[side], raised
-	)
+	LegReach.plant_bones(skeleton, _thigh_bones[side], _knee_bones[side], _foot_bones[side], raised)
 
 	if angle > 0.0 and _toe_bones[side] >= 0:
 		CastTension.turn_bone_in_body(skeleton, _toe_bones[side], axis, -angle)
