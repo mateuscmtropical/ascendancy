@@ -70,6 +70,24 @@ func test_the_camera_moves_there_smoothly_and_comes_back() -> void:
 	assert_almost_eq(_shoulder().spring_length, 0.35, 0.001, "o ombro volta")
 
 
+func test_entering_combat_keeps_the_fireball_on_the_current_sight() -> void:
+	var ball: FireballSpell = _player.get_node("FireballSpell")
+	var hunter: Node3D = add_child_autofree(Node3D.new())
+	var height: float = _camera.position.y
+	var pitch: float = _camera.lens().rotation.x
+
+	ball.begin_charge()
+	_combat.feel_fight(hunter)
+	_camera.is_fighting = true
+	_camera._process(PlayerCamera.FIGHT_BLEND_SECONDS)
+	assert_eq(_camera.position.y, height)
+	assert_eq(_camera.lens().rotation.x, pitch)
+
+	ball.cancel()
+	_camera._process(PlayerCamera.FIGHT_BLEND_SECONDS)
+	assert_almost_eq(_camera.lens().rotation.x, -PlayerCamera.FIGHT_TILT, 0.01)
+
+
 func test_the_fight_does_not_push_the_camera_under_the_ground_looking_up() -> void:
 	var pitch: float = 0.8
 

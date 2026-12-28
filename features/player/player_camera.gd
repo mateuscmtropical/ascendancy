@@ -68,6 +68,9 @@ var pull_in: float = 0.0:
 
 ## Um bicho caça o jogador (PlayerCombat.is_fighting): a câmera vai para o enquadramento de combate.
 var is_fighting: bool = false
+## Keep the current pitch and arm blend while the player sights a fireball. Starting a fight
+## under the crosshair used to pull a shot aimed at 14 m down to the ground at 8 m.
+var holds_aim: bool = false
 ## Até quem o capim no caminho encolhe: o alvo travado (TargetLock), senão o caçador mais perto
 ## (PlayerCombat); Vector3.INF sem nenhum.
 var lock_focus: Vector3 = Vector3.INF
@@ -118,7 +121,7 @@ func _process(delta: float) -> void:
 	var thrown: Vector3
 	var fight: float = move_toward(_fight, float(is_fighting), delta / FIGHT_BLEND_SECONDS)
 
-	if fight != _fight:
+	if not holds_aim and fight != _fight:
 		_fight = fight
 		_follow_pitch()
 

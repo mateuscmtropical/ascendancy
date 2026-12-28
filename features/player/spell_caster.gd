@@ -289,6 +289,8 @@ func _on_charge_started(spell: Node, gesture: Dictionary[StringName, Variant]) -
 	if is_casting():
 		_leave_gesture()
 
+	if spell == fireball_spell and camera != null:
+		camera.holds_aim = true
 	_spell = spell
 	_charge = 0.0
 	_gesture = gesture
@@ -425,6 +427,8 @@ func _drop_upper_body() -> void:
 
 
 func _leave_gesture() -> void:
+	if _spell == fireball_spell and camera != null:
+		camera.holds_aim = false
 	if _owns_body():
 		model.play_animation(_resume_animation, 1.0, model.stance_blend)
 
