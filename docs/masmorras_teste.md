@@ -22,7 +22,7 @@ Resultado de 28/12/2026, com o mundo em volta e sem bichos: ele chega à sala do
 | Lugar | Caminho | Baús |
 |---|---|---|
 | `floor_boss` | 282 m | 1 de 1 |
-| `boss_2` | 742 m | 16 de 21: os outros 5 ficam atrás do elevador, de uma alavanca, ou do túmulo dos três fogos |
+| `boss_2` | 742 m | 15 de 21: 4 ficam atrás do elevador ou de uma alavanca, 1 no túmulo dos três fogos, e o do beco oeste o robô não soube alcançar (a busca foi corrigida, mas não rodou de novo; `test_armor_keep` anda até a sala dele) |
 | `boss_3` | 218 m | 1 de 1 |
 | `mini_north` | 216 m | 1 de 1 |
 | `mini_south` | 250 m | 1 de 2: o outro pede o salto sobre os tocos, de propósito |
