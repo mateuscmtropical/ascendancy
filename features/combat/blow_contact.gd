@@ -15,10 +15,10 @@ static func met(
 	var feel: BlowFeel = BlowFeel.of(context)
 	if is_blocked and feel != null:
 		feel.fighter.was_blocked = true
-	var weight: CombatFeel.Weight = touch(
+	var weight: CombatFeel.Weight = _effect(
 		creature.get_parent(),
 		impact,
-		context,
+		feel,
 		point,
 		BlowSounds.matter_of(creature, is_blocked),
 		creature.vitals.is_dead()
@@ -27,6 +27,7 @@ static func met(
 		var tier: HitFreeze.Tier = (
 			HitFreeze.Tier.BLOCK if is_blocked else HitFreeze.tier_of(feel.fighter, weight)
 		)
+		feel.land(weight, impact.direction, is_blocked)
 		feel.fighter.freeze.victim(creature, tier)
 	elif context.has_method(&"land_on"):
 		context.call(&"land_on", creature, impact, point)
@@ -73,6 +74,20 @@ static func touch(
 	is_kill: bool
 ) -> CombatFeel.Weight:
 	var feel: BlowFeel = BlowFeel.of(context)
+	var weight: CombatFeel.Weight = _effect(world, impact, feel, point, matter, is_kill)
+	if feel != null:
+		feel.land(weight, impact.direction)
+	return weight
+
+
+static func _effect(
+	world: Node,
+	impact: Impact,
+	feel: BlowFeel,
+	point: Vector3,
+	matter: BlowSounds.Matter,
+	is_kill: bool
+) -> CombatFeel.Weight:
 	var is_steel: bool = matter == BlowSounds.Matter.STEEL
 	var weight: CombatFeel.Weight = CombatFeel.Weight.LIGHT
 	var sound: AudioStream
@@ -82,7 +97,6 @@ static func touch(
 		weight = CombatFeel.weight_of(feel.fighter, is_kill, impact.is_critical)
 		sound = BlowSounds.contact_of(feel.fighter, matter, weight)
 		BlowSounds.play(world, sound, point, CombatFeel.VOLUME_BY_WEIGHT[weight])
-		feel.land(weight, impact.direction)
 
 	if feel != null and is_kill:
 		BlowSounds.play(world, BlowSounds.KILL, point, BlowSounds.KILL_VOLUME_DB)
