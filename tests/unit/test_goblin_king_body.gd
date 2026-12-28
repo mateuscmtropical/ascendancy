@@ -164,3 +164,10 @@ func test_the_face_moves_as_one_with_the_skull() -> void:
 
 	assert_gt(checked, 500)
 	assert_gt(least, 0.999, "menor influência da cabeça no rosto")
+
+
+func test_roaring_king_keeps_his_face_in_view() -> void:
+	_player.play(&"king_roar", 0.0)
+	_player.seek(0.95, true)
+	assert_lt(rad_to_deg(_turned("head").get_angle()), 22.0)
+	assert_gt(rad_to_deg(_turned("chest").get_angle()), 10.0)
