@@ -144,6 +144,7 @@ static func _material() -> StandardMaterial3D:
 		_paint.vertex_color_use_as_albedo = true
 		_paint.vertex_color_is_srgb = true
 		_paint.roughness = 0.82
+		_paint.metallic_specular = 0.25
 		_paint.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	return _paint

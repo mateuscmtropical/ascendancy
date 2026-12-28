@@ -45,7 +45,7 @@ const FIST: Dictionary = {
 	"up": PoseClips.GOBLIN["blade"],
 	"side": 1.0,
 	"held": 0.019,
-	"wrist": Vector3(0.03, 0.028, -0.006),
+	"wrist": Vector3(0.024, 0.022, -0.005),
 	"arm":
 	[Vector3(0.137, 0.13, -0.009), Vector3(0.063, 0.062, 0.01), Vector3(0.017, 0.016, -0.003)],
 }
@@ -148,12 +148,16 @@ static func _build_hand(tool: SurfaceTool, shape: Dictionary, opens: float) -> v
 	# A thin string lies in the bent joints; a thick grip lies in the palm.
 	var knuckles: Vector3 = way * lerpf(-0.034, -0.004, smoothstep(0.0, 0.03, held)) - inward * ring
 
+	var heel: Vector3 = (knuckles - wrist).normalized()
+
 	# Thin from palm to back, wide across the knuckles.
 	(
 		ArcheryKit
 		. tube(
 			tool,
 			[
+				wrist - heel * 0.012,
+				wrist - heel * 0.007,
 				wrist,
 				wrist.lerp(knuckles, 0.45),
 				knuckles - way * 0.008,
@@ -161,13 +165,15 @@ static func _build_hand(tool: SurfaceTool, shape: Dictionary, opens: float) -> v
 				knuckles + way * 0.012,
 			],
 			[
+				Vector2(0.001, 0.001),
+				Vector2(0.018, 0.02),
 				Vector2(0.026, 0.028),
 				Vector2(0.024, 0.037),
 				Vector2(0.021, 0.042),
 				Vector2(0.015, 0.038),
 				Vector2(0.001, 0.02),
 			],
-			[hide, hide, hide, trim, hide],
+			[SKIN, SKIN, hide, hide, hide, trim, hide],
 			12
 		)
 	)
@@ -212,12 +218,14 @@ static func _build_hand(tool: SurfaceTool, shape: Dictionary, opens: float) -> v
 	)
 
 
-## A bracer over the end of the forearm, from arm[0] to arm[1], tapering to the wrist at arm[2].
+## A bracer over the end of the forearm, from arm[0] to arm[1], and the bare wrist, rounded off at
+## arm[2] so it turns inside the hand without a gap.
 static func _lace_bracer(tool: SurfaceTool, shape: Dictionary) -> void:
 	var arm: PackedVector3Array = shape["arm"]
 	var hide: Color = shape.get("hide", ArcheryKit.LEATHER)
 	var trim: Color = shape.get("trim", ArcheryKit.THONG)
 	var along: Vector3 = (arm[1] - arm[0]).normalized()
+	var cuff: Vector3 = arm[1].lerp(arm[2], 0.3)
 	var points: Array = [
 		arm[0] - along * 0.006,
 		arm[0],
@@ -225,15 +233,21 @@ static func _lace_bracer(tool: SurfaceTool, shape: Dictionary) -> void:
 		arm[0] + along * 0.022,
 		arm[1] - along * 0.012,
 		arm[1],
-		arm[1].lerp(arm[2], 0.45),
+		cuff,
+		cuff,
 		arm[2],
+		arm[2] + along * 0.012,
+		arm[2] + along * 0.018,
 	]
-	var girths: Array = [0.044, 0.053, 0.053, 0.05, 0.044, 0.046, 0.042, 0.03]
+	var girths: Array = [
+		0.044, 0.053, 0.053, 0.05, 0.044, 0.046, 0.043, 0.0285, 0.0275, 0.021, 0.001
+	]
+	var paints: Array = [hide, trim, trim, hide, hide, trim, hide, SKIN, SKIN, SKIN, SKIN]
 
 	for ring in girths.size():
 		girths[ring] = Vector2.ONE * girths[ring]
 
-	ArcheryKit.tube(tool, points, girths, [hide, trim, trim, hide, hide, trim, hide, hide], 12)
+	ArcheryKit.tube(tool, points, girths, paints, 12)
 
 
 ## Rounded joints, and a dark claw past the last one.

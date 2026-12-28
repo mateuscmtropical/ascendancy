@@ -65,6 +65,8 @@ func _step_to(move: StringName, second: float) -> void:
 	var player: AnimationPlayer = _archer._body._animation_player
 
 	_archer._artist.drop()
+	# One blow alone: by chance it could link the next shot and draw again.
+	_archer._artist.longest = 1
 	_archer._mood = Creature.Mood.HUNT
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_archer._artist._begin(move)
