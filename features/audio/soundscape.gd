@@ -68,6 +68,7 @@ var street_duck_db: float = 0.0
 var is_music_held: bool = false
 var mood: Mood = Mood.TOWN
 
+var _spell_theme: AudioStream
 var _music_players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
 var _playing_index: int = 0
 var _music_tween: Tween
@@ -128,7 +129,9 @@ func _process(delta: float) -> void:
 
 	if wanted != mood:
 		mood = wanted
-		_play_music(music_by_mood.get(mood))
+
+		if _spell_theme == null:
+			_play_music(music_by_mood.get(mood))
 
 	_fill_layer_targets(is_in_town, day_amount)
 	_fade_layers(_layer_targets, delta)
@@ -168,6 +171,16 @@ static func layer_weights_for(is_in_town: bool, day_amount: float) -> Dictionary
 ## Só a explosão de carga quase cheia (a do estrondo gigante) ganha o acorde orquestral.
 static func plays_stinger_for(energy: float) -> bool:
 	return energy >= ExplosionSpell.MAX_BOOM_ENERGY
+
+
+## A legendary spell borrows the same two players. The mood still follows the fight,
+## so putting the weapon away returns to the right track even inside a boss arena.
+func spell_theme(theme: AudioStream) -> void:
+	if _spell_theme == theme:
+		return
+
+	_spell_theme = theme
+	_play_music(theme if theme != null else music_by_mood.get(mood))
 
 
 ## Segura a música do mundo parada no ponto (a loja toca a dela) e a solta de onde parou.
@@ -288,6 +301,7 @@ func _play_music(stream: AudioStream) -> void:
 func _enter_music(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.stream = stream
 	player.play(_resume_by_stream.get(stream, 0.0))
+	player.stream_paused = is_music_held
 
 
 ## Para o tocador guardando onde a música dele parou.

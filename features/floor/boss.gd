@@ -496,4 +496,4 @@ func _die() -> void:
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)
 	died.emit(self)
-	_body.die(_random.randi(), queue_free)
+	_blows.show_death(self, _random.randi(), _was_burned)

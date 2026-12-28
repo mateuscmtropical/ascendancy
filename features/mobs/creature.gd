@@ -255,7 +255,6 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var hit_point: Vector3 = Vector3.ZERO
 	var energy: float = 0.0
 	var damage: float = 0.0
-	var push: Vector3
 	var is_blocked: bool
 
 	if author is Creature or vitals.is_dead():
@@ -271,6 +270,10 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 		return
 
+	if context is BlackBurn:
+		_blows.burn(self, context.live_caster(), damage)
+		return
+
 	is_blocked = CreatureBlows.is_guarded(self, impact, damage)
 	damage = _blows.damage_through(self, impact, damage, is_blocked)
 	damage *= tactics.wound_scale() if tactics != null else 1.0
@@ -278,13 +281,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if damage <= 0.0:
 		return
 
-	push = Vector3(impact.direction.x, 0.0, impact.direction.z).normalized()
-	_last_striker = author
-	_was_burned = context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
-	_body.show_hit(is_blocked, BlowMark.of(self, impact, context))
-	global_position += _body.slid(push * CreatureBody.TUNING.push_of(damage), is_blocked)
-
-	vitals.take_damage(damage)
+	_blows.wound(self, damage, impact, context, is_blocked)
 	BlowContact.met(self, impact, context, hit_point, is_blocked)
 	_alert_group()
 
@@ -489,7 +486,7 @@ func _die() -> void:
 	set_physics_process(false)
 	remove_from_group(Destruction.WORLD_IMPACT_GROUP)
 	died.emit(self)
-	_body.die(_random.randi(), queue_free, _was_burned)
+	_blows.show_death(self, _random.randi(), _was_burned)
 
 
 func _distance_to_prey() -> float:

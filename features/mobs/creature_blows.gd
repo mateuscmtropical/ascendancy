@@ -37,6 +37,7 @@ const POISE_CHAIN_SECONDS: float = 2.5
 const POISE_BREAK_SECONDS: float = 0.4
 
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
+var _fatal_plane: Plane
 var _blow: Impact
 var _blow_damage: float = 0.0
 var _is_new_blow: bool = false
@@ -157,3 +158,40 @@ func forced_stun(
 	_poise_hits = 0
 
 	return POISE_BREAK_SECONDS
+
+
+## The cut only belongs to the hit that dealt the killing damage. The death signal
+## is synchronous. A later burn, fall or hit must never inherit this plane.
+func wound(
+	creature: Creature, damage: float, impact: Impact, context: Node3D, is_blocked: bool
+) -> void:
+	var push: Vector3 = impact.direction.slide(Vector3.UP).normalized()
+	var body: CreatureBody = creature._body
+	var blade: BlackFireHit = impact as BlackFireHit
+
+	creature._last_striker = BlowAuthor.of(context)
+	creature._was_burned = (
+		blade != null or context is Fireball or GroundBlast.radius_of(impact, context) > 0.0
+	)
+
+	if blade != null and blade.stroke != BlackFireHit.Stroke.SWING:
+		_fatal_plane = blade.through(creature)
+
+	body.show_hit(is_blocked, BlowMark.of(creature, impact, context))
+	creature.global_position += body.slid(push * CreatureBody.TUNING.push_of(damage), is_blocked)
+	creature.vitals.take_damage(damage)
+	_fatal_plane = Plane()
+
+
+## Embers damage without reapplying stagger, knockback or the hit pause.
+func burn(creature: Creature, author: Node, damage: float) -> void:
+	creature._last_striker = author
+	creature._was_burned = true
+	creature.vitals.take_damage(damage)
+
+
+func show_death(creature: Creature, pick: int, burned: bool) -> void:
+	if _fatal_plane.normal.is_zero_approx():
+		creature._body.die(pick, creature.queue_free, burned)
+	else:
+		EmberSplit.play(creature._body, _fatal_plane, creature.queue_free)

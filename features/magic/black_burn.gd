@@ -1,0 +1,69 @@
+class_name BlackBurn
+extends Node3D
+## One fire per creature. A new contact renews the duration, never the tick timer.
+## Ticks go through the victim's usual defences, ward, phase boundaries and kill credit.
+
+const NODE: StringName = &"BlackBurn"
+const PERIOD: float = 0.5
+const PULSES: int = 6
+const ENERGY: Array[float] = [5.0, 7.0, 10.0, 16.0]
+
+var _author: Node3D
+var _victim: Creature
+var _left: int = PULSES
+var _until_tick: float = PERIOD
+var _energy: float = 0.0
+var _fire: BlackFire = BlackFire.new(BlackFire.Kind.BURN)
+
+
+static func kindle(victim: Creature, author: Node3D, stroke: BlackFireHit.Stroke) -> BlackBurn:
+	var burn: BlackBurn = victim.get_node_or_null(NodePath(NODE)) as BlackBurn
+
+	if victim.vitals.is_dead():
+		return null
+
+	if burn == null:
+		burn = BlackBurn.new()
+		burn.name = NODE
+		burn._victim = victim
+		victim.add_child(burn)
+		burn.add_child(burn._fire)
+		burn._fire.scale = Vector3.ONE * clampf(victim._body._top * victim.size / 1.7, 0.52, 2.2)
+
+	burn._author = author
+	burn._energy = ENERGY[stroke]
+	burn._left = PULSES
+	burn._fire.stoke(1.0)
+
+	return burn
+
+
+func live_caster() -> Node3D:
+	return _author if is_instance_valid(_author) else null
+
+
+func _physics_process(delta: float) -> void:
+	if _victim.vitals.is_dead() or live_caster() == null:
+		queue_free()
+		return
+
+	position = _victim._body.position
+	_until_tick -= delta
+
+	if _left == 1:
+		_fire.stoke(clampf(_until_tick / PERIOD, 0.0, 1.0))
+
+	if _until_tick > 0.0:
+		return
+
+	_until_tick += PERIOD
+	_left -= 1
+	var point: Vector3 = _victim.global_position + Vector3.UP * _victim.body_size().y * 0.5
+	var tick: Impact = Impact.new(point, Vector3.UP, _victim.body_size().y, _energy)
+
+	tick.is_spell = true
+	_victim.take_world_impact(tick, self)
+
+	if _left <= 0:
+		name = &"Extinguished"
+		queue_free()
