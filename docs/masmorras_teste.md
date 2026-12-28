@@ -14,7 +14,23 @@ godot --headless --render-thread safe --audio-driver Dummy --path . --fixed-fps 
 - `CAIU <chefe> <lugar>`: ficou 4,5 m ou mais abaixo do caminho.
 - `BAU <chefe> <lugar>`: chegou ao baú ou não.
 - `MASMORRA_DATA {...}`: o resumo de cada uma. `skipped` conta os pontos a que ele só chegou transportado.
+- Sem placa de vídeo o mundo de longe nunca assenta: ele espera só os pedaços em volta.
 - `--foes` deixa os bichos (o herói não morre); `--no-chests` pula os baús.
+
+Resultado de 28/12/2026, com o mundo em volta e sem bichos: ele chega à sala do chefe nas 8, sem cair do caminho e sem ficar preso em nenhum ponto dentro delas.
+
+| Lugar | Caminho | Baús |
+|---|---|---|
+| `floor_boss` | 282 m | 1 de 1 |
+| `boss_2` | 742 m | 16 de 21: os outros 5 ficam atrás do elevador, de uma alavanca, ou do túmulo dos três fogos |
+| `boss_3` | 218 m | 1 de 1 |
+| `mini_north` | 216 m | 1 de 1 |
+| `mini_south` | 250 m | 1 de 2: o outro pede o salto sobre os tocos, de propósito |
+| `mini_southwest` | 178 m | 1 de 1 (do lado de fora ele desvia do aqueduto caído) |
+| `mini_east` | 218 m | 1 de 1 |
+| `mini_island` | 198 m | 1 de 1 |
+
+Ele achou um defeito de verdade: os muros do cofre de minério furavam o piso do viaduto do castelo em 30 cm e prendiam o herói. Consertado em `keep_rooms.gd`, com teste em `test_armor_keep.gd`.
 
 O robô prova que dá para passar. Não prova que uma pessoa acha o caminho.
 
