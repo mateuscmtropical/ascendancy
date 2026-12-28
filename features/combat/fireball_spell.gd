@@ -60,7 +60,7 @@ const CHARGE_SOUND: AudioStream = preload("res://art/audio/fireball_charge.wav")
 ## O dono achou o disparo baixo: acima dos outros estrondos (o limitador do Master segura o pico).
 const THROW_BOOST_DB: float = 7.0
 const FLIGHT_SOUND: AudioStream = preload("res://art/audio/fireball_flight.wav")
-const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
+const BALL_SCENE_PATH: String = "res://features/combat/fireball.tscn"
 
 ## De onde sai o "para frente" sem mira (o modelo do personagem).
 @export var aim_from: Node3D
@@ -86,6 +86,9 @@ var _charge_fade: Tween
 ## O chão e as plantas que a bola queima enquanto carrega.
 var _charge_burn: FireballChargeBurn
 
+## Carrega no pré-aquecimento, depois que a cena do projétil terminou de carregar a magia.
+@onready var _ball_scene: PackedScene = load(BALL_SCENE_PATH)
+
 
 func _ready() -> void:
 	_charge_player.stream = CHARGE_SOUND
@@ -97,7 +100,7 @@ func _ready() -> void:
 	_cue_player.unit_size = 6.0
 	_cue_player.volume_db = CUE_VOLUME_DB
 	add_child(_cue_player)
-	EffectPrewarm.warm(BALL_SCENE, self)
+	EffectPrewarm.warm(_ball_scene, self)
 	ScorchTrail.prepare()
 	ScorchMark.prepare()
 	set_process(not ScorchTrail.are_textures_ready() or not ScorchMark.are_textures_ready())
@@ -171,7 +174,7 @@ func begin_charge() -> void:
 	is_charging = true
 	charge_seconds = 0.0
 	has_cued_full = false
-	_held_ball = BALL_SCENE.instantiate()
+	_held_ball = _ball_scene.instantiate()
 	get_tree().root.add_child(_held_ball)
 	_held_ball.global_position = hand_point()
 	_charge_burn = FireballChargeBurn.new(_held_ball, self)
