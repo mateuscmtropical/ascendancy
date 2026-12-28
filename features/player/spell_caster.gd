@@ -209,6 +209,11 @@ func is_flicking() -> bool:
 	return _phase == Phase.CHARGE or _seconds < (_spell as QuickSpell).numbers.chain_seconds
 
 
+## Quanto do passo sobra lançando a magia inicial de agora (o arco puxado anda devagar).
+func pace() -> float:
+	return (_spell as QuickSpell).walk_pace if is_flicking() else 1.0
+
+
 ## Sem trava, a magia inicial de agora vai atrás deste (o inimigo à frente do corpo); null, da mira.
 func turn_to(foe: Node3D) -> void:
 	_foe = foe

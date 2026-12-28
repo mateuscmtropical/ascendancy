@@ -39,8 +39,8 @@ func after_each() -> void:
 		Input.action_release(action)
 
 
-func test_a_new_hero_knows_the_four_and_can_pay_for_them() -> void:
-	assert_eq(_cast.spells.size(), 4)
+func test_a_new_hero_knows_the_five_and_can_pay_for_them() -> void:
+	assert_eq(_cast.spells.size(), 5)
 
 	for spell in _cast.spells:
 		assert_true(_wheel.can_use(spell), "%s at level 1" % spell.name)
@@ -53,7 +53,11 @@ func test_every_spell_has_its_clips_with_and_without_a_buckler() -> void:
 	var player: AnimationPlayer = _player._model._animation_player
 
 	for spell in _cast.spells:
-		assert_gt(spell.numbers.clips.size(), 1, "two gestures, so a chain does not repeat itself")
+		# The bow has one pose and its own arms over it (BowPose).
+		if not spell is BowSpell:
+			assert_gt(
+				spell.numbers.clips.size(), 1, "two gestures, so a chain does not repeat itself"
+			)
 
 		for clip in spell.numbers.clips + [spell.numbers.heavy_clip, spell.numbers.charge_clip]:
 			assert_true(player.has_animation(clip), clip)

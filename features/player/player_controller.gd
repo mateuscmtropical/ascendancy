@@ -273,6 +273,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var is_grounded: bool = is_on_floor()
 	var ground_speed: float = SPEED_BY_STANCE[travel_stance] * _hands.ground_speed_scale()
 	var speed: float = (ground_speed if is_grounded else _takeoff_speed) * move_speed_scale
+	speed *= _caster.pace()
 	var target_velocity: Vector3 = move_direction.normalized() * speed
 	var gravity: float = _tuning.rise_gravity if velocity.y > 0.0 else _tuning.fall_gravity
 	var start_velocity: Vector3 = velocity

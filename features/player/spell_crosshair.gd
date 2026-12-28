@@ -11,6 +11,9 @@ const ARM: float = 9.0
 const WIDTH: float = 2.0
 const OUTLINE: float = 2.0
 const DOT: float = 1.6
+## With the bow in the hand the whole aim is this point: bigger, and with a darker outline.
+const KEPT_SIZE: float = 1.55
+const KEPT_OUTLINE: float = 0.88
 const COLOR: Color = Color(1.0, 0.97, 0.9, 0.95)
 const OUTLINE_COLOR: Color = Color(0.17, 0.13, 0.21, 0.6)
 const ARMS: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
@@ -26,6 +29,15 @@ const LOCKED_ALPHA: float = 0.28
 var player: PlayerController
 ## A magia de níveis carregando agora, ou null: sem marcas.
 var leveled: Node3D
+## O arco está na mão (BowSpell): a mira fica à mostra o tempo todo, sem as marcas dos níveis.
+var is_kept: bool = false:
+	set(value):
+		is_kept = value
+		spread = 0.0
+		rest()
+
+## Quanto os traços se afastam do ponto (px): a corda solta; puxada, eles fecham.
+var spread: float = 0.0
 
 var _level: int = 0
 var _pop_left: float = 0.0
@@ -51,6 +63,12 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Nada carregando: some, ou fica sem as marcas (is_kept).
+func rest() -> void:
+	leveled = null
+	visible = is_kept
+
+
 ## Liga a mira para spell.
 func show_for(spell: Node3D) -> void:
 	leveled = spell if spell.has_method(&"level_count") else null
@@ -61,16 +79,18 @@ func show_for(spell: Node3D) -> void:
 
 func _draw() -> void:
 	var center: Vector2 = _center()
+	var big: float = KEPT_SIZE if is_kept else 1.0
+	var dark: Color = Color(OUTLINE_COLOR, KEPT_OUTLINE) if is_kept else OUTLINE_COLOR
 
 	for arm in ARMS:
-		var start: Vector2 = center + arm * GAP
-		var end: Vector2 = center + arm * (GAP + ARM)
+		var start: Vector2 = center + arm * (GAP * big + spread)
+		var end: Vector2 = start + arm * ARM * big
 
-		draw_line(start - arm, end + arm, OUTLINE_COLOR, WIDTH + OUTLINE * 2.0)
-		draw_line(start, end, COLOR, WIDTH)
+		draw_line(start - arm, end + arm, dark, WIDTH * big + OUTLINE * 2.0)
+		draw_line(start, end, COLOR, WIDTH * big)
 
-	draw_circle(center, DOT + OUTLINE, OUTLINE_COLOR)
-	draw_circle(center, DOT, COLOR)
+	draw_circle(center, DOT * big + OUTLINE, dark)
+	draw_circle(center, DOT * big, COLOR)
 
 	if leveled != null:
 		_draw_pips(center + Vector2.DOWN * PIPS_BELOW)

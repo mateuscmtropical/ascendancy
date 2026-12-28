@@ -129,6 +129,9 @@ func pick(spell: QuickSpell) -> void:
 ## Asks for a cast: now, or as soon as the body can in the next moment. While `held` (an action) is
 ## down the spell stays in the hand and charges.
 func ask(held: StringName = &"") -> void:
+	if _can_begin() and picked.comes_out():
+		return
+
 	_ask_left = fighter.windows.buffer_seconds()
 
 	if _can_begin():
@@ -145,6 +148,11 @@ func is_casting() -> bool:
 ## The hand is on its way and nothing left it yet.
 func is_winding_up() -> bool:
 	return _casting != null and not _has_struck
+
+
+## How far (0 to 1) the gesture is from the spell leaving the hand.
+func wind_up_share() -> float:
+	return _seconds / _strike_at if is_winding_up() else 0.0
 
 
 func is_charging() -> bool:
@@ -361,6 +369,9 @@ func _top_level(numbers: QuickSpellNumbers) -> int:
 
 ## With nobody locked, who stands in front of him, in the cone where a blow finds its enemy.
 func _foe_ahead() -> Node3D:
+	if picked.is_free_aimed:
+		return null
+
 	return SoftAim.nearest(player, _look_way(), TURN_REACH)
 
 

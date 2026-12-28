@@ -41,6 +41,8 @@ const FIGHT_RISE: float = 0.5
 const FIGHT_REACH: float = 1.0
 const FIGHT_TILT: float = 0.1
 const FIGHT_BLEND_SECONDS: float = 0.6
+## How fast the camera goes to the frame of a bow (shot_frame, 1/s).
+const SHOT_PACE: float = 9.0
 const AIM_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Globais do capim (grass_blades.gdshader): o peito do jogador e o foco do combate (o alvo
 ## travado, senão o caçador mais perto), para o capim no caminho da câmera até eles encolher: sem
@@ -71,10 +73,15 @@ var is_fighting: bool = false
 var lock_focus: Vector3 = Vector3.INF
 var hunter_focus: Vector3 = Vector3.INF
 
+## The frame of who aims a bow (BowSpell): metres closer, metres more over the shoulder and degrees
+## narrower than the usual one, that zeros give back. The camera gets there by itself.
+var shot_frame: Vector3 = Vector3.ZERO
 ## The throw of a landed blow (impulse.strike).
 var impulse: CameraImpulse = CameraImpulse.new()
 
 var _fight: float = 0.0
+var _shot: Vector3 = Vector3.ZERO
+var _shoulder_length: float
 var _rise_tween: Tween
 var _slide_tween: Tween
 var _collision_mask: int
@@ -98,6 +105,7 @@ var _last_sight_target: Vector4 = Vector4(INF, INF, INF, -1.0)
 func _ready() -> void:
 	_collision_mask = _spring_arm.collision_mask
 	_base_fov = _camera.fov
+	_shoulder_length = _shoulder_arm.spring_length
 	impulse.lens = _camera
 	add_to_group(Destruction.SHAKE_GROUP)
 	add_child(_clearer)
@@ -114,13 +122,19 @@ func _process(delta: float) -> void:
 		_fight = fight
 		_follow_pitch()
 
+	if not _shot.is_equal_approx(shot_frame):
+		_shot = _shot.lerp(shot_frame, 1.0 - exp(-SHOT_PACE * delta))
+		_shot = _shot.move_toward(shot_frame, delta * 0.2)
+		_camera.fov = _rest_fov() + KICK_FOV_DEGREES * _kick * _kick
+		_follow_pitch()
+
 	_stay_on_this_side()
 	_send_sight()
 	_clearer.look(delta, _camera.global_position, _chest())
 
 	if _kick > 0.0:
 		_kick = maxf(_kick - delta / KICK_SECONDS, 0.0)
-		_camera.fov = _base_fov + KICK_FOV_DEGREES * _kick * _kick
+		_camera.fov = _rest_fov() + KICK_FOV_DEGREES * _kick * _kick
 
 	if _shake <= 0.0 and not impulse.is_running() and not _is_off_place:
 		return
@@ -141,7 +155,7 @@ func _process(delta: float) -> void:
 		(sin(_shake_seconds * 29.3) + sin(_shake_seconds * 17.7)) * strength + thrown.y
 	)
 	_camera.fov = CameraImpulse.fov_nearer(
-		_base_fov + KICK_FOV_DEGREES * _kick * _kick, -thrown.z, _spring_arm.spring_length
+		_rest_fov() + KICK_FOV_DEGREES * _kick * _kick, -thrown.z, _spring_arm.spring_length
 	)
 
 
@@ -172,8 +186,12 @@ func shake(amount: float) -> void:
 ## seguidos não somam além do cheio; a mira (aim_point) não muda, só o campo de visão.
 func kick(strength: float) -> void:
 	_kick = clampf(maxf(_kick, strength), 0.0, 1.0)
-	_camera.fov = _base_fov + KICK_FOV_DEGREES * _kick * _kick
+	_camera.fov = _rest_fov() + KICK_FOV_DEGREES * _kick * _kick
 	shake(strength * KICK_SHAKE)
+
+
+func _rest_fov() -> float:
+	return _base_fov - _shot.z
 
 
 ## Altura do pivô acima dos pés: sobe até a cabeça conforme o olhar vai para cima.
@@ -405,6 +423,9 @@ func _follow_pitch() -> void:
 
 	var fight: float = smoothstep(0.0, 1.0, _fight)
 
-	_spring_arm.spring_length = arm_length_for(pitch, ARM_LENGTH + FIGHT_REACH * fight - pull_in)
+	_spring_arm.spring_length = arm_length_for(
+		pitch, ARM_LENGTH + FIGHT_REACH * fight - pull_in - _shot.x
+	)
+	_shoulder_arm.spring_length = _shoulder_length + _shot.y
 	position.y = pivot_height_for(pitch) + lift + FIGHT_RISE * fight
 	_camera.rotation.x = -FIGHT_TILT * fight

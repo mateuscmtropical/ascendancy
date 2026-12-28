@@ -341,7 +341,7 @@ func show_charge(spell: QuickSpell) -> void:
 
 
 func hide_charge() -> void:
-	_crosshair.visible = false
+	_crosshair.rest()
 
 
 func _press_cast_now() -> void:

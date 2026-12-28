@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/vfx/charge_ramp_gold.tres" id="2_ramp"]
+
+[sub_resource type="Resource" id="level_two"]
+script = ExtResource("1_script")
+intelligence = 13
+charge_seconds = 0.5
+mana = 9.0
+color = Color(1, 0.74, 0.3, 1)
+kick = 0.16
+energy = 44.0
+reach = 70.0
+radius = 0.4
+repeats = 2
+size = 1.25
+
+[sub_resource type="Resource" id="level_three"]
+script = ExtResource("1_script")
+intelligence = 17
+charge_seconds = 1.05
+mana = 15.0
+color = Color(1, 0.64, 0.24, 1)
+kick = 0.26
+energy = 38.0
+reach = 75.0
+radius = 0.45
+count = 5
+repeats = 2
+size = 1.45
+
+[sub_resource type="Resource" id="level_four"]
+script = ExtResource("1_script")
+intelligence = 21
+charge_seconds = 1.7
+mana = 24.0
+color = Color(1, 0.55, 0.22, 1)
+kick = 0.42
+energy = 44.0
+reach = 80.0
+radius = 0.6
+count = 5
+repeats = 3
+size = 1.8
+finale_energy = 24.0
+finale_radius = 3.4
+
+[resource]
+script = ExtResource("1_script")
+title = "Spirit Bow"
+color = Color(1, 0.84, 0.42, 1)
+ramp = ExtResource("2_ramp")
+higher = Array[ExtResource("1_script")]([SubResource("level_two"), SubResource("level_three"), SubResource("level_four")])
+intelligence = 10
+mana = 5.0
+strike_seconds = 0.2
+chain_seconds = 0.42
+gesture_seconds = 0.6
+clips = Array[StringName]([&"quick/Dart_Charge"])
+heavy_clip = &"quick/Dart_Charge"
+charge_clip = &"quick/Dart_Charge"
+heavy_strike_seconds = 0.03
+heavy_chain_seconds = 0.45
+heavy_gesture_seconds = 0.7
+kick = 0.08
+air_lift = 0.6
+energy = 30.0
+reach = 60.0
+radius = 0.35

@@ -27,7 +27,6 @@ const GRAIN_SECONDS: float = 0.5
 const LIGHT_ENERGY: float = 1.0
 const LIGHT_RANGE: float = 3.8
 const STAR_SHADER: Shader = preload("res://art/shaders/spell_star.gdshader")
-const RIBBON_SHADER: Shader = preload("res://art/shaders/spell_ribbon.gdshader")
 const HIT: AudioStream = preload("res://art/audio/star_dart_hit.tres")
 const BURST: AudioStream = preload("res://art/audio/star_burst.wav")
 const HIT_DB: float = -5.0
@@ -48,7 +47,6 @@ const LEAP_HEAD_START: float = 0.08
 const LEAP_SPEED: float = 22.0
 
 static var _star_mesh: QuadMesh
-static var _ribbon_material: ShaderMaterial
 
 var spell: StarDartSpell
 
@@ -69,9 +67,8 @@ var _leaps_left: int = 0
 var _passed: Variant
 var _weight: CombatFeel.Weight = CombatFeel.Weight.LIGHT
 var _color: Color = Color.WHITE
-var _trace: PackedVector3Array = []
 var _star: MeshInstance3D = MeshInstance3D.new()
-var _ribbon: MeshInstance3D = MeshInstance3D.new()
+var _ribbon: SpellRibbon
 var _light: OmniLight3D = OmniLight3D.new()
 var _grains: CPUParticles3D = CPUParticles3D.new()
 
@@ -111,7 +108,7 @@ func loose(from: Vector3, way: Vector3, wait: float = 0.0) -> void:
 	_way = way.normalized()
 	_wait = wait
 	position = from
-	_trace = PackedVector3Array([from])
+	_ribbon.begin(PackedVector3Array([from]))
 	visible = wait <= 0.0
 	spell.get_tree().root.add_child(self)
 
@@ -122,7 +119,7 @@ static func sample(color: Color) -> StarDart:
 
 	dart._is_spent = true
 	dart._ribbon.top_level = false
-	dart._trace = PackedVector3Array([Vector3.ZERO, Vector3.BACK, Vector3.BACK * 2.0])
+	dart._ribbon.begin(PackedVector3Array([Vector3.ZERO, Vector3.BACK, Vector3.BACK * 2.0]))
 
 	return dart
 
@@ -133,19 +130,16 @@ static func _build(color: Color) -> StarDart:
 	dart._color = color
 	dart._star.mesh = _star_quad()
 	dart._star.set_instance_shader_parameter(&"tint", color)
-	dart._ribbon.mesh = ImmediateMesh.new()
-	dart._ribbon.top_level = true
-	dart._ribbon.material_override = _ribbon_look()
-	dart._ribbon.set_instance_shader_parameter(&"tint", color)
+	dart._ribbon = SpellRibbon.new(color)
+	dart._ribbon.length = RIBBON_POINTS
 	dart._light.light_color = color
 	_shed(dart._grains, color)
 	dart._light.light_energy = LIGHT_ENERGY
 	dart._light.omni_range = LIGHT_RANGE
 
-	for part: GeometryInstance3D in [dart._star, dart._ribbon]:
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		dart.add_child(part)
-
+	dart._star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dart.add_child(dart._star)
+	dart.add_child(dart._ribbon)
 	dart.add_child(dart._light)
 	dart.add_child(dart._grains)
 
@@ -187,10 +181,7 @@ func _ready() -> void:
 	_star.scale = Vector3.ONE * STAR_SIZE * _size
 	_light.light_energy = LIGHT_ENERGY * _size
 
-	if _ribbon.top_level:
-		_ribbon.global_transform = Transform3D.IDENTITY
-
-	_draw_ribbon()
+	_ribbon.width = RIBBON_WIDTH * _size
 
 	if _is_spent:
 		set_physics_process(false)
@@ -225,7 +216,7 @@ func _physics_process(delta: float) -> void:
 
 	global_position = to
 	_flown += _speed * delta
-	_follow(to)
+	_ribbon.follow(to)
 
 	if _flown >= _range:
 		_burst(to, null)
@@ -235,7 +226,7 @@ func _physics_process(delta: float) -> void:
 func _leave_later(delta: float) -> void:
 	_wait -= delta
 	global_position = spell.hand_point()
-	_trace = PackedVector3Array([global_position])
+	_ribbon.begin(PackedVector3Array([global_position]))
 	visible = _wait <= 0.0
 
 
@@ -285,7 +276,7 @@ func _burst(point: Vector3, struck: Object) -> void:
 	_grains.emitting = false
 	set_physics_process(false)
 	global_position = point
-	_follow(point)
+	_ribbon.follow(point)
 	impact.is_spell = true
 	Destruction.strike(impact, self)
 	_scatter(point)
@@ -295,7 +286,7 @@ func _burst(point: Vector3, struck: Object) -> void:
 		_leap(struck as Creature)
 
 	fading.tween_method(_show_burst, 0.0, 1.0, BURST_SECONDS)
-	fading.tween_method(_fade_ribbon, 1.0, 0.0, BURST_SECONDS)
+	fading.tween_method(_ribbon.fade, 1.0, 0.0, BURST_SECONDS)
 	fading.tween_callback(queue_free).set_delay(GRAIN_SECONDS)
 
 
@@ -303,7 +294,7 @@ func _burst(point: Vector3, struck: Object) -> void:
 ## strong one keeps the stars for a moment.
 func _scatter(point: Vector3) -> void:
 	var is_strong: bool = _radius > spell.numbers.radius
-	var trail: Vector3 = _trace[0] - point if not _trace.is_empty() else Vector3.ZERO
+	var trail: Vector3 = _ribbon.tail(point) - point
 
 	if is_strong:
 		SpellBurst.strong(self, point, _way, _color, _size, spell.dust).along(trail)
@@ -351,44 +342,6 @@ func _show_burst(share: float) -> void:
 	_light.light_energy = LIGHT_ENERGY * _size * 3.0 * (1.0 - share)
 
 
-func _fade_ribbon(share: float) -> void:
-	_ribbon.set_instance_shader_parameter(&"fade", share)
-
-
-func _follow(point: Vector3) -> void:
-	_trace.append(point)
-
-	if _trace.size() > RIBBON_POINTS:
-		_trace.remove_at(0)
-
-	_draw_ribbon()
-
-
-## The ribbon: two vertices a point, opened to the camera by the shader (NORMAL is its way there).
-func _draw_ribbon() -> void:
-	var strip: ImmediateMesh = _ribbon.mesh as ImmediateMesh
-	var last: int = _trace.size() - 1
-
-	strip.clear_surfaces()
-
-	if last < 1:
-		return
-
-	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-
-	for index in (last + 1) * 2:
-		@warning_ignore("integer_division")
-		var spot: int = index / 2
-		var way: Vector3 = _trace[mini(spot + 1, last)] - _trace[maxi(spot - 1, 0)]
-
-		strip.surface_set_normal(way.normalized())
-		strip.surface_set_uv(Vector2(index % 2, float(spot) / last))
-		strip.surface_set_uv2(Vector2(RIBBON_WIDTH * _size, 0.0))
-		strip.surface_add_vertex(_trace[spot])
-
-	strip.surface_end()
-
-
 static func _star_quad() -> QuadMesh:
 	if _star_mesh == null:
 		var material: ShaderMaterial = ShaderMaterial.new()
@@ -398,11 +351,3 @@ static func _star_quad() -> QuadMesh:
 		_star_mesh.material = material
 
 	return _star_mesh
-
-
-static func _ribbon_look() -> ShaderMaterial:
-	if _ribbon_material == null:
-		_ribbon_material = ShaderMaterial.new()
-		_ribbon_material.shader = RIBBON_SHADER
-
-	return _ribbon_material

@@ -54,6 +54,9 @@
 [ext_resource type="Script" path="res://features/magic/volt_snap_spell.gd" id="60_volt"]
 [ext_resource type="Resource" path="res://features/magic/volt_snap.tres" id="61_volt_numbers"]
 [ext_resource type="Texture2D" path="res://art/ui/spells/volt_snap.png" id="62_icon_volt"]
+[ext_resource type="Script" path="res://features/magic/bow_spell.gd" id="63_bow"]
+[ext_resource type="Resource" path="res://features/magic/spirit_bow.tres" id="64_bow_numbers"]
+[ext_resource type="Texture2D" path="res://art/ui/spells/spirit_bow.png" id="65_icon_bow"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -172,6 +175,12 @@ numbers = ExtResource("61_volt_numbers")
 aim_from = NodePath("../CharacterModel")
 model = NodePath("../CharacterModel")
 
+[node name="BowSpell" type="Node3D" parent="." node_paths=PackedStringArray("aim_from", "model")]
+script = ExtResource("63_bow")
+numbers = ExtResource("64_bow_numbers")
+aim_from = NodePath("../CharacterModel")
+model = NodePath("../CharacterModel")
+
 [node name="SpellCaster" type="Node" parent="." node_paths=PackedStringArray("body", "model", "explosion_spell", "cleave_spell", "fireball_spell", "dragon_spell", "camera", "drone", "dodge", "stagger")]
 script = ExtResource("8_caster")
 body = NodePath("..")
@@ -194,10 +203,10 @@ dragon_spell = NodePath("../DragonSpell")
 
 [node name="SpellWheel" type="CanvasLayer" parent="." node_paths=PackedStringArray("spells", "player", "quick_cast")]
 script = ExtResource("9_wheel")
-spells = [NodePath("../ExplosionSpell"), NodePath("../CleaveSpell"), NodePath("../FireballSpell"), NodePath("../DragonSpell"), NodePath("../StarDartSpell"), NodePath("../GustSpell"), NodePath("../FrostSpell"), NodePath("../VoltSnapSpell")]
-spell_names = PackedStringArray("Explosion", "Cleave", "Fireball", "Dragon", "", "", "", "")
-spell_colors = PackedColorArray(0.95, 0.42, 0.16, 1, 0.35, 0.8, 1, 1, 1, 0.72, 0.18, 1, 0.91, 0.72, 0.29, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
-spell_icons = Array[Texture2D]([ExtResource("11_icon_explosion"), ExtResource("12_icon_cleave"), ExtResource("13_icon_fireball"), ExtResource("22_icon_dragon"), ExtResource("57_icon_darts"), ExtResource("58_icon_gust"), ExtResource("59_icon_frost"), ExtResource("62_icon_volt")])
+spells = [NodePath("../ExplosionSpell"), NodePath("../CleaveSpell"), NodePath("../FireballSpell"), NodePath("../DragonSpell"), NodePath("../StarDartSpell"), NodePath("../GustSpell"), NodePath("../FrostSpell"), NodePath("../VoltSnapSpell"), NodePath("../BowSpell")]
+spell_names = PackedStringArray("Explosion", "Cleave", "Fireball", "Dragon", "", "", "", "", "")
+spell_colors = PackedColorArray(0.95, 0.42, 0.16, 1, 0.35, 0.8, 1, 1, 1, 0.72, 0.18, 1, 0.91, 0.72, 0.29, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+spell_icons = Array[Texture2D]([ExtResource("11_icon_explosion"), ExtResource("12_icon_cleave"), ExtResource("13_icon_fireball"), ExtResource("22_icon_dragon"), ExtResource("57_icon_darts"), ExtResource("58_icon_gust"), ExtResource("59_icon_frost"), ExtResource("62_icon_volt"), ExtResource("65_icon_bow")])
 player = NodePath("..")
 quick_cast = NodePath("../QuickCast")
 
@@ -336,4 +345,4 @@ vitals = NodePath("../Vitals")
 wheel = NodePath("../SpellWheel")
 dodge = NodePath("../PlayerDodge")
 stagger = NodePath("../PlayerStagger")
-spells = [NodePath("../StarDartSpell"), NodePath("../GustSpell"), NodePath("../FrostSpell"), NodePath("../VoltSnapSpell")]
+spells = [NodePath("../StarDartSpell"), NodePath("../GustSpell"), NodePath("../FrostSpell"), NodePath("../VoltSnapSpell"), NodePath("../BowSpell")]

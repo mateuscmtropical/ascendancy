@@ -1,4 +1,5 @@
-"""The symbols of the starter spells in the wheel: art/ui/spells/star_darts.png, gust.png and frost_spikes.png.
+"""The symbols of the starter spells in the wheel: art/ui/spells/star_darts.png, gust.png, frost_spikes.png
+and spirit_bow.png.
 
 Drawn here, line by line, in the manner of the four symbols that came before (fine warm lines on nothing, inside a ring
 with a diamond at each of its eight points), so the seven read as one set. 256 px, drawn eight times larger and reduced.
@@ -188,7 +189,43 @@ def frost_spikes(plate: Plate) -> None:
                 plate.line([polar(size * 0.58, step * 60.0, centre), polar(size * 0.86, step * 60.0 + side * 20.0, centre)], 0.9)
 
 
-SYMBOLS = {"star_darts": star_darts, "gust": gust, "frost_spikes": frost_spikes}
+def spirit_bow(plate: Plate) -> None:
+    """A drawn bow with feathers on its limbs, its arrow through a small seal, a star at the point."""
+    turn = 45.0
+    hand = polar(34.0, turn)
+
+    def spot(along: float, aside: float) -> tuple:
+        """Along the arrow from the middle of the plate, and to its side."""
+        return polar(aside, turn + 90.0, polar(along, turn))
+
+    for side in (-1.0, 1.0):
+        limb = bezier([spot(36.0, 5.0 * side), spot(40.0, 46.0 * side), spot(6.0, 62.0 * side), spot(-12.0, 80.0 * side)])
+        curl = bezier([spot(-12.0, 80.0 * side), spot(-17.0, 86.0 * side), spot(-12.0, 92.0 * side), spot(-4.0, 90.0 * side)], 12)
+        inner = bezier([spot(28.0, 5.0 * side), spot(30.0, 42.0 * side), spot(0.0, 58.0 * side), spot(-12.0, 80.0 * side)])
+        plate.shape([*limb, *reversed(inner)], 0, 1.6)
+        plate.line(curl, 1.8)
+        plate.line([spot(-12.0, 80.0 * side), spot(-58.0, 0.0)], 1.0)
+
+        for share, long in ((10, 20.0), (17, 24.0), (24, 18.0)):
+            root = limb[share]
+            plate.shape([root, polar(long, turn + 28.0 * side, root), limb[share + 4]], 0, 1.0)
+
+    plate.line([spot(-58.0, 0.0), spot(66.0, 0.0)], 2.0)
+    plate.shape(star(spot(74.0, 0.0), 24.0, 5.0, turn), 0, 1.5)
+    plate.shape(star(spot(74.0, 0.0), 11.0, 3.0, turn), FULL, 0.8)
+
+    for back in (0.0, 9.0, 18.0):
+        for side in (-1.0, 1.0):
+            plate.line([spot(-52.0 + back, 0.0), spot(-64.0 + back, 9.0 * side)], 1.2)
+
+    for radius, light in ((13.0, FULL), (8.0, THIN)):
+        plate.line([polar(radius, step * 6.0, hand) for step in range(61)], 1.1, light)
+
+    for along, aside in ((20.0, 78.0), (20.0, -78.0), (-44.0, 40.0), (-44.0, -40.0)):
+        plate.shape(diamond(spot(along, aside), 4.5, 1.9, turn), FULL, 0.6, THIN + 60)
+
+
+SYMBOLS = {"star_darts": star_darts, "gust": gust, "frost_spikes": frost_spikes, "spirit_bow": spirit_bow}
 
 
 def main() -> None:

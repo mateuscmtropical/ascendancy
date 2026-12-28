@@ -35,6 +35,10 @@ var level: int = 1
 var top: int = 1
 ## The place of this cast in the chain, from 0.
 var step: int = 0
+## The sight is the player's alone: the cast turns to nobody and follows nobody (BowSpell).
+var is_free_aimed: bool = false
+## How much of his pace the hero keeps while he casts it.
+var walk_pace: float = 1.0
 ## How long it has been held (s).
 var held_seconds: float = 0.0
 
@@ -67,6 +71,11 @@ func is_finisher() -> bool:
 ## A cast of the whole body: charged past the first level, or the last of a chain.
 func is_heavy() -> bool:
 	return level > 1 or is_finisher()
+
+
+## Asked for, it had to come out first and this ask went in that (BowSpell).
+func comes_out() -> bool:
+	return false
 
 
 func energy_now() -> float:

@@ -107,7 +107,9 @@ func _get_ready() -> void:
 	_far_point = _home + Vector3.FORWARD.rotated(Vector3.UP, _heading) * 40.0
 	vitals.set_base_maximum(Vitals.Pool.HEALTH, HERO_HEALTH)
 	vitals.refill()
-	_caption.add_theme_font_size_override(&"font_size", 26)
+	_caption.add_theme_font_size_override(
+		&"font_size", maxi(26, int(get_viewport().get_visible_rect().size.y / 27.0))
+	)
 	_caption.add_theme_constant_override(&"outline_size", 8)
 	_caption.add_theme_color_override(&"font_outline_color", Color(0.12, 0.09, 0.16))
 	_caption.position = Vector2(40.0, get_viewport().get_visible_rect().size.y - 90.0)

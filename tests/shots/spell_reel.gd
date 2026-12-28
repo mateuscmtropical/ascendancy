@@ -3,15 +3,15 @@ extends SpellStage
 ## The starter spells and the levels of the fireball filmed in the game itself: the real hero in the
 ## open world, played through the same input events as the player's, against creatures that fight
 ## back, with a caption on what is being shown. Chapters: wheel, volt, darts, gust, frost, chain,
-## volt_levels, dart_levels, gust_levels, frost_levels, levels (the fireball's) and blasts (its
-## bursts, all in the same place seen from the same place, to compare them).
+## bow, bow_levels, volt_levels, dart_levels, gust_levels, frost_levels, levels (the fireball's) and
+## blasts (its bursts, all in the same place seen from the same place, to compare them).
 ## Arguments after --: [--only=<chapter>,...] [--flat] (a bare floor instead of the world: quick, to
 ## look at the effects) [--start=x,z] [--heading=<degrees>] (0 = north) [--time-of-day=0.25]
 ## [--stills=<folder>] (a picture every --step seconds, 0.1 by default).
 ## Record with --write-movie and --fixed-fps 60. Closes by itself at the end.
 
 const CHAPTERS: String = (
-	"wheel,volt,darts,gust,frost,chain,"
+	"wheel,volt,darts,gust,frost,chain,bow,bow_levels,"
 	+ "volt_levels,dart_levels,gust_levels,frost_levels,levels,blasts"
 )
 ## The chapters of the charge levels: which spell, against whom and how far (m),
@@ -48,6 +48,12 @@ const LEVEL_TEXTS: Array[Array] = [
 		"salta para dois, e um raio cai do céu",
 		"salta para três, e a coluna atinge todos em volta"
 	],
+]
+const BOW_TEXTS: PackedStringArray = [
+	"uma flecha rápida",
+	"atravessa mais dois inimigos",
+	"cinco flechas, e todas atravessam",
+	"a flecha do meio chama uma chuva de flechas onde cai"
 ]
 ## Where the camera of the comparison stands, from the burst (m): to the side and up, and how wide
 ## it sees.
@@ -238,6 +244,76 @@ func _show_chain() -> void:
 	await _wait(0.6)
 	await _tap_chain(0.36)
 	await _wait(1.0)
+
+
+## The bow comes out of the wheel; quick arrows walking, a drawn one, an arrow up in the air and the
+## bow put away. The sight goes from one to another by itself, as a hand would take it (_look).
+func _show_bow() -> void:
+	_say("Spirit Bow: escolhido na roda (segurar Q), ele só aparece na mão")
+	_learn(13)
+	_send(RAGGED, 3, 22.0)
+	await _wait(0.4)
+	await _click_slice(8)
+	await _wait(0.9)
+	_say("Mira livre, com ponto de mira: clique dispara")
+
+	for shot in 3:
+		await _tap(CUT)
+		await _wait(0.5)
+
+	_say("Andando de lado e mirando")
+	Input.action_press(&"move_right")
+
+	for shot in 3:
+		await _tap(CUT)
+		await _wait(0.45)
+
+	Input.action_release(&"move_right")
+	Input.action_press(&"move_left")
+	_say("Segurar puxa a corda; soltar dispara")
+	_send_action(CUT, true)
+	await _wait(1.0)
+	_send_action(CUT, false)
+	await _wait(0.7)
+	Input.action_release(&"move_left")
+	_say("Esquiva e pulo não guardam o arco")
+	await _tap(&"dodge")
+	await _wait(0.6)
+	await _tap(&"jump")
+	await _wait(0.15)
+	await _tap(CUT)
+	await _wait(1.0)
+	_say("O botão direito guarda o arco e a espada volta")
+	await _tap(&"attack_kick")
+	await _wait(1.3)
+
+
+## Each level against the same line of enemies, one behind the other and side by side.
+func _show_bow_levels() -> void:
+	var bow: BowSpell = _player.get_node("BowSpell")
+
+	for level in range(1, bow.level_count() + 1):
+		var power: QuickSpellNumbers = bow.numbers.at(level)
+
+		_learn(power.intelligence)
+		_say(
+			(
+				"Spirit Bow %s, Inteligência %d: %s"
+				% [FireballLevels.NUMERALS[level], power.intelligence, BOW_TEXTS[level - 1]]
+			)
+		)
+		_send(RAGGED, 3, 13.0 + power.charge_seconds * CHARGE_ROOM)
+		_send(GOBLIN, 3, 16.0 + power.charge_seconds * CHARGE_ROOM)
+		bow.take_out()
+		await _wait(0.9)
+		_send_action(CUT, true)
+		await _wait(TAP_SECONDS if level == 1 else power.charge_seconds + 0.45)
+		_send_action(CUT, false)
+		await _wait(3.4 if level == bow.level_count() else 1.6)
+		await _clear()
+
+	bow.put_it_away()
+	await _wait(0.6)
 
 
 func _show_levels() -> void:
