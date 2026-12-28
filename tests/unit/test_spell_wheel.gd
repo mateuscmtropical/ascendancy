@@ -250,7 +250,7 @@ func test_a_tap_older_than_120_ms_cannot_cast_after_hitstop() -> void:
 	watch_signals(fireball)
 	HitFreeze.hold(_player, _player._model._animation_player, 140)
 	_open_wheel()
-	_wheel.point(FIREBALL_POINT)
+	_wheel.point(_fireball_point)
 	_wheel.press_cast()
 	_wheel.release_cast()
 	_wheel._physics_process(0.119)
