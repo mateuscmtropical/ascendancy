@@ -1,6 +1,6 @@
 # Suíte CPU da main de 27/12/2026
 
-Base: `5f2333ad5a889173b7a28a9d72812e79be0bcf6c`. Godot `4.7.2.stable.official.ed1daf0bf`, GUT 9.7.1, Linux, renderer e áudio dummy. O projeto foi importado antes de executar os testes. Os 439 arquivos `tests/unit/test_*.gd` são executados sem filtros de caso, um processo por arquivo, com diretórios de dados de usuário independentes. Os **439/439** arquivos da main terminaram: **3.195 casos, 3.189 passaram, seis falharam, zero pendentes, 196.673 asserções**. [Manifesto por arquivo](2026-12-27_suite_main.tsv), conferido contra todos os nomes de `tests/unit/test_*.gd`. O candidato integrado também foi iniciado pelo comando do README com `-gdir=res://tests/unit`; o resultado dessa segunda execução ainda não foi publicado.
+Base: `5f2333ad5a889173b7a28a9d72812e79be0bcf6c`. Godot `4.7.2.stable.official.ed1daf0bf`, GUT 9.7.1, Linux, renderer e áudio dummy. O projeto foi importado antes de executar os testes. Os 439 arquivos `tests/unit/test_*.gd` são executados sem filtros de caso, um processo por arquivo, com diretórios de dados de usuário independentes. Os **439/439** arquivos da main terminaram: **3.195 casos, 3.189 passaram, seis falharam, zero pendentes, 196.661 de 196.674 asserções passaram no console**. [Manifesto por arquivo](2026-12-27_suite_main.tsv), conferido contra todos os nomes de `tests/unit/test_*.gd`. A rodada da base levou **29 min 45 s** com três processos por vez. No candidato com os consertos do jogo, o [manifesto da execução canônica](2026-12-27_suite_candidato.tsv) cobre **439/439 arquivos, 3.199/3.200 testes passaram, somente um falhou, zero pendentes**; **196.698/196.699 asserções** no console. O projeto não está totalmente verde. As colunas de asserções dos TSV vêm do campo por caso do JUnit, que soma uma asserção a menos que o console em cada execução.
 
 Doze trilhas foram substituídas só no checkout de teste por silêncio local (um segundo de Ogg Vorbis, com os mesmos caminhos e parâmetros de importação). O áudio original e a duração das músicas não foram verificados. Nenhuma trilha ou substituição é distribuída neste ramo. Não houve GPU, avaliação visual, medida de FPS ou de VRAM.
 
@@ -27,3 +27,14 @@ Os cinco arquivos que comparam pés, passos e estocada passaram 41/41 no candida
 
 Não houve alteração nos testes de dificuldade. As três falhas originais de `test_fireball_tiers` foram `test_the_throw_sound_is_picked_by_the_charge`, `test_reaching_full_charge_cues_once_per_charge` e `test_a_charge_that_never_fills_never_cues`. As outras foram `test_the_label_fits_the_plan_up_to_the_top`, `test_the_bandit_lunges_on_his_feet` e `test_shield_and_dodge_cut_through_a_slime_group_with_real_effort`.
 
+## Reprodução e limitações
+
+A execução integral no candidato usou o comando do README, com o XML JUnit como saída, Godot **4.7.2** e dados de usuário separados. Os arquivos de código/teste nesta execução são os de `923a43450466e32b6bda31c79b71894694fbc458`. Duração: **46 min 29 s** de parede (46 min 14,505 s do GUT), exit **1** devido à única meta não atingida. A única mudança posterior em código/testes foi o teardown da fixture de escudo (`6a58e024`): rerodada isoladamente, 2/2 testes e 6 asserções, sem os dois erros de sinal vistos na execução integral. Os outros commits posteriores são apenas documentação.
+
+~~~sh
+godot --headless --render-thread safe --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit -gjunit_xml_file=/tmp/ascendancy-gut.xml
+~~~
+
+A execução integral não registrou `SCRIPT ERROR`, mas **não** foi livre de avisos: GUT listou 54 warnings, 57 usos obsoletos e 2.212 nós órfãos. No descarte de `test_dual_pairs`, o renderer dummy informou 132 vezes material nulo (168 na execução isolada da base); a limpeza diferida dos inimigos não resolveu em ensaio separado e não foi mantida. Os testes de bagagem ausente ou saves/PNG intencionalmente corrompidos também produzem diagnósticos esperados. No encerramento o motor comunicou 321.302 instâncias ObjectDB, 5.744 recursos e RIDs ainda alocados; não foram atribuídos a uma única alteração, nem demonstram isoladamente um vazamento com o jogo em uso. Não se modificou o motor ou a coleta de erros para suprimi-los.
+
+A base e o candidato foram executados estritamente em CPU. Não foram medidos visual, FPS, VRAM, trilhas originais ou comportamento em Windows. A reprodução manual longa da mula em `tests/repro` é externa à suíte do README e não está contada. PR de armaduras, masmorras, main e regras de dificuldade não foram alterados.
