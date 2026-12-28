@@ -6,8 +6,8 @@ extends Node3D
 ## estocada, a flecha fica na mão. A aljava vai nas costas.
 
 ## Onde ficam as peças com o corpo em repouso, no espaço do modelo.
-const GRIP: Vector3 = Vector3(0.19, 0.62, 0.42)
-const FIST: Vector3 = PoseClips.GOBLIN["grip"]
+const GRIP: Vector3 = GoblinHands.BOW_GRIP
+const FIST: Vector3 = GoblinHands.RIGHT_GRIP
 const QUIVER: Transform3D = Transform3D(
 	Basis(Vector3(0.866, -0.5, 0.0), Vector3(0.47, 0.814, -0.342), Vector3(0.171, 0.296, 0.94)),
 	Vector3(-0.08, 0.86, -0.13)
@@ -24,7 +24,6 @@ static var _bare: Mesh
 @export_range(0.2, 0.8, 0.01) var full_draw_metres: float = 0.55
 @export_range(0.04, 0.2, 0.01) var settle_seconds: float = 0.12
 
-var _fingers: MeshInstance3D
 var _wood: MeshInstance3D
 var _bend: float = 0.0
 var _rebound: float = 0.0
@@ -46,10 +45,12 @@ static func give(creature: Creature) -> void:
 	var skin: MeshInstance3D
 	var bow: GoblinBow = GoblinBow.new()
 	var quiver: MeshInstance3D = _piece(ArcheryKit.quiver())
+	var grip: MeshInstance3D = _piece(GoblinHands.bow_hand())
 
 	if not body.has_model():
 		bow.free()
 		quiver.free()
+		grip.free()
 
 		return
 
@@ -58,41 +59,19 @@ static func give(creature: Creature) -> void:
 
 	if _bare == null:
 		BossTrappings.disarm(body._model, true)
-		_bare = _free_string_hand(skin.mesh)
+		_bare = skin.mesh
 
 	skin.mesh = _bare
 	bow._creature = creature
-	bow._fist = _piece(ArcheryKit.palm())
-	bow._fingers = _piece(ArcheryKit.fingers())
-	bow._fist.add_child(bow._fingers)
+	bow._fist = _piece(GoblinHands.string_hand())
 	body._meshes.append(bow._fist)
-	body._meshes.append(bow._fingers)
-	_hang(skeleton, "forearm.L", bow, Transform3D(Basis(), GRIP))
-	_hang(skeleton, "hand.R", bow._fist, Transform3D(Basis(), FIST))
-	_hang(skeleton, "chest", quiver, QUIVER)
-	body._meshes.append_array([quiver] + bow.find_children("*", "MeshInstance3D", true, false))
-
-
-## Removing the scimitar leaves two disconnected islands on the hand bone
-## (the closed fist and the guard). The fingers now open with the string.
-## Prepare this skin once for the archers alone.
-static func _free_string_hand(skin: Mesh) -> ArrayMesh:
-	var arrays: Array = skin.surface_get_arrays(0)
-	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var kept: PackedInt32Array = []
-	var wrist: ArrayMesh = ArrayMesh.new()
-	var fist: AABB = AABB(Vector3(-0.54, 0.46, 0.03), Vector3(0.094, 0.1, 0.09))
-	var guard: AABB = AABB(Vector3(-0.46, 0.45, 0.27), Vector3(0.05, 0.06, 0.04))
-
-	for corner in range(0, indices.size(), 3):
-		var point: Vector3 = vertices[indices[corner]]
-		if not fist.has_point(point) and not guard.has_point(point):
-			kept.append_array(indices.slice(corner, corner + 3))
-	arrays[Mesh.ARRAY_INDEX] = kept
-	wrist.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	wrist.surface_set_material(0, skin.surface_get_material(0))
-	return wrist
+	GoblinHands.hang_node(skeleton, "forearm.L", bow, Transform3D(Basis(), GRIP))
+	GoblinHands.hang_node(skeleton, "forearm.L", grip, Transform3D(Basis(), GRIP))
+	GoblinHands.hang_node(skeleton, "hand.R", bow._fist, Transform3D(Basis(), FIST))
+	GoblinHands.hang_node(skeleton, "chest", quiver, QUIVER)
+	body._meshes.append_array(
+		[quiver, grip] + bow.find_children("*", "MeshInstance3D", true, false)
+	)
 
 
 func _init() -> void:
@@ -125,8 +104,7 @@ func _process(delta: float) -> void:
 		_line_up()
 
 	_flex(artist, is_drawn, delta)
-	var opens: float = 0.0 if is_drawn else 1.0 - smoothstep(0.02, 0.36, _released)
-	_fingers.rotation.x = opens * 0.84
+	_fist.set_blend_shape_value(0, opening())
 	_arrow.visible = is_drawn or is_stabbing
 
 	for spare in _spares:
@@ -139,6 +117,11 @@ func _process(delta: float) -> void:
 			_creature.global_basis.orthonormalized(),
 			_fist.global_position + _creature.global_basis.z.normalized() * 0.12
 		)
+
+
+## How open the string hand is: the fingers let go at once, trail behind the ear and close again.
+func opening() -> float:
+	return smoothstep(0.0, 0.05, _released) * (1.0 - smoothstep(0.24, 0.58, _released))
 
 
 ## Store the draw in the limbs. On release they pass the resting position
@@ -244,15 +227,3 @@ static func _piece(mesh: Mesh) -> MeshInstance3D:
 	piece.mesh = mesh
 
 	return piece
-
-
-## Prende piece ao osso, no lugar place do modelo em repouso.
-static func _hang(skeleton: Skeleton3D, bone: String, piece: Node3D, place: Transform3D) -> void:
-	var holder: BoneAttachment3D = BoneAttachment3D.new()
-	var at: Node3D = Node3D.new()
-
-	holder.bone_name = bone
-	skeleton.add_child(holder)
-	holder.add_child(at)
-	at.transform = skeleton.get_bone_global_rest(skeleton.find_bone(bone)).affine_inverse() * place
-	at.add_child(piece)

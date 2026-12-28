@@ -139,10 +139,11 @@ func test_string_hand_follows_the_forearm_instead_of_holding_a_sword() -> void:
 
 func test_fingers_let_go_then_close_even_after_the_string_has_settled() -> void:
 	await _step_to(&"shot", 0.47)
-	assert_eq(_bow._fingers.rotation.x, 0.0)
+	assert_eq(_bow._fist.get_blend_shape_value(0), 0.0, "hooked round the string")
 	_archer._artist.drop()
-	_bow._process(STEP)
-	assert_gt(_bow._fingers.rotation.x, 0.8)
-	for frame in 24:
+	for frame in 3:
 		_bow._process(STEP)
-	assert_almost_eq(_bow._fingers.rotation.x, 0.0, 0.001)
+	assert_gt(_bow._fist.get_blend_shape_value(0), 0.95)
+	for frame in 36:
+		_bow._process(STEP)
+	assert_almost_eq(_bow._fist.get_blend_shape_value(0), 0.0, 0.001)

@@ -28,33 +28,20 @@ static var _paint: StandardMaterial3D
 
 
 static func bow() -> Mesh:
-	if _made.has(&"bow"):
-		return _made[&"bow"]
+	return kept(&"bow", _bend_bow)
 
-	var tool: SurfaceTool = SurfaceTool.new()
-	var wood: ArrayMesh = ArrayMesh.new()
-	var bent: Array = []
-	var plain: Array
-	var points: PackedVector3Array
 
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_build_bow(tool)
-	plain = tool.commit_to_arrays()
-	points = (plain[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+static func _bend_bow() -> Mesh:
+	var plain: Array = arrays_of(_build_bow)
+	var points: PackedVector3Array = (plain[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+	var bent: Array = plain.duplicate()
+
 	for index in points.size():
 		points[index] += deflection(points[index].y)
 
-	bent.resize(Mesh.ARRAY_MAX)
 	bent[Mesh.ARRAY_VERTEX] = points
-	bent[Mesh.ARRAY_NORMAL] = plain[Mesh.ARRAY_NORMAL]
-	bent[Mesh.ARRAY_TANGENT] = plain[Mesh.ARRAY_TANGENT]
-	wood.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
-	wood.add_blend_shape(&"Draw")
-	wood.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, plain, [bent])
-	wood.surface_set_material(0, _material())
-	_made[&"bow"] = wood
 
-	return wood
+	return shifting(&"Draw", plain, bent)
 
 
 ## At full draw both horn tips come back and close towards the grip. The grip
@@ -65,76 +52,47 @@ static func deflection(height: float) -> Vector3:
 	return Vector3(0.0, -signf(height) * 0.114 * reach, -0.195) * reach * reach
 
 
-## The draw glove pivots around the nocking point. Its leather cuff overlaps
-## the forearm and the thumb stays on the bow side while the fingers uncurl.
-static func palm() -> Mesh:
-	return _once(&"palm", _palm)
+static func arrays_of(build: Callable) -> Array:
+	var tool: SurfaceTool = SurfaceTool.new()
+
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	build.call(tool)
+
+	return tool.commit_to_arrays()
 
 
-static func fingers() -> Mesh:
-	return _once(&"fingers", _fingers)
+## A mesh with one blend shape: both states built by the same steps, vertex for vertex.
+static func shifting(shape: StringName, plain: Array, shifted: Array) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	var other: Array = []
 
+	other.resize(Mesh.ARRAY_MAX)
 
-static func _palm(tool: SurfaceTool) -> void:
-	var centers: Array = [
-		Vector3(0.12, 0.11, -0.018),
-		Vector3(0.096, 0.084, -0.016),
-		Vector3(0.086, 0.076, -0.015),
-		Vector3(0.034, 0.024, -0.013),
-		Vector3(0.026, 0.016, -0.01),
-		Vector3(-0.012, -0.018, 0.005),
-		Vector3(-0.022, -0.031, 0.024),
-		Vector3(-0.023, -0.035, 0.026)
-	]
-	var radii: Array = [0.022, 0.065, 0.064, 0.048, 0.05, 0.055, 0.037, 0.001]
-	var trim: Color = Color("cd9953")
-	for index in radii.size():
-		radii[index] = Vector2.ONE * radii[index]
-	_tube(tool, centers, radii, [LEATHER, trim, THONG, LEATHER, trim, WOOD, LEATHER, THONG], 10)
-	_tube(
-		tool,
-		[
-			Vector3(0.015, 0.015, 0.012),
-			Vector3(0.025, 0.01, 0.053),
-			Vector3(0.003, -0.008, 0.061),
-			Vector3(-0.012, -0.01, 0.062)
-		],
-		[Vector2.ONE * 0.024, Vector2.ONE * 0.023, Vector2.ONE * 0.016, Vector2.ONE * 0.002],
-		[WOOD, THONG, LEATHER, THONG]
-	)
+	for part: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT]:
+		other[part] = shifted[part]
 
+	mesh.blend_shape_mode = Mesh.BLEND_SHAPE_MODE_NORMALIZED
+	mesh.add_blend_shape(shape)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, plain, [other])
+	mesh.surface_set_material(0, _material())
 
-static func _fingers(tool: SurfaceTool) -> void:
-	for digit in 3:
-		var root: Vector3 = Vector3(-0.031 + digit * 0.019, -0.01 - digit * 0.017, 0.015)
-		var knuckle: Vector3 = root + Vector3(-0.013, -0.011, 0.037)
-		_tube(
-			tool,
-			[
-				root,
-				knuckle,
-				knuckle + Vector3(0.019, 0.016, 0.014),
-				knuckle + Vector3(0.031, 0.026, 0.01)
-			],
-			[Vector2.ONE * 0.016, Vector2.ONE * 0.015, Vector2.ONE * 0.014, Vector2.ONE * 0.002],
-			[LEATHER, THONG, WOOD, LEATHER]
-		)
+	return mesh
 
 
 static func arrow() -> Mesh:
-	return _once(&"arrow", func(tool: SurfaceTool) -> void: _lay_arrow(tool, Transform3D()))
+	return once(&"arrow", func(tool: SurfaceTool) -> void: _lay_arrow(tool, Transform3D()))
 
 
 static func quiver() -> Mesh:
-	return _once(&"quiver", _build_quiver)
+	return once(&"quiver", _build_quiver)
 
 
 ## Um metro de corda ao longo de +Y, da origem: quem usa estica.
 static func string() -> Mesh:
-	return _once(
+	return once(
 		&"string",
 		func(tool: SurfaceTool) -> void:
-			_tube(
+			tube(
 				tool,
 				[Vector3.ZERO, Vector3.UP],
 				[Vector2.ONE * STRING_WIDTH, Vector2.ONE * STRING_WIDTH],
@@ -157,16 +115,27 @@ static func _limb(share: float) -> Vector3:
 	)
 
 
-static func _once(key: StringName, build: Callable) -> Mesh:
+## A mesh made once and shared by all.
+static func kept(key: StringName, make: Callable) -> Mesh:
 	if not _made.has(key):
-		var tool: SurfaceTool = SurfaceTool.new()
-
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		build.call(tool)
-		tool.set_material(_material())
-		_made[key] = tool.commit()
+		_made[key] = make.call()
 
 	return _made[key]
+
+
+## The same for one built with a SurfaceTool.
+static func once(key: StringName, build: Callable) -> Mesh:
+	return kept(
+		key,
+		func() -> Mesh:
+			var tool: SurfaceTool = SurfaceTool.new()
+
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			build.call(tool)
+			tool.set_material(_material())
+
+			return tool.commit()
+	)
 
 
 static func _material() -> StandardMaterial3D:
@@ -195,7 +164,7 @@ static func _build_bow(tool: SurfaceTool) -> void:
 		radii.append(Vector2(lerpf(0.02, 0.009, far) + knot, lerpf(0.015, 0.007, far) + knot))
 		colors.append(HORN if far > 0.86 else WOOD.lerp(WOOD * 1.35, 0.5 + 0.5 * sin(share * 23.0)))
 
-	_tube(tool, points, radii, colors)
+	tube(tool, points, radii, colors)
 	# O cabo de couro e as amarras que seguram o chifre.
 	_wrap(tool, 0.0, 0.12, 0.026, LEATHER)
 
@@ -217,7 +186,7 @@ static func _wrap(
 		radii.append(Vector2.ONE * radius * (1.0 if step % 2 == 0 else 0.86))
 		colors.append(color if step % 2 == 0 else color * 0.7)
 
-	_tube(tool, points, radii, colors)
+	tube(tool, points, radii, colors)
 
 
 static func _lay_arrow(tool: SurfaceTool, place: Transform3D) -> void:
@@ -225,13 +194,13 @@ static func _lay_arrow(tool: SurfaceTool, place: Transform3D) -> void:
 	var head: float = ARROW_LENGTH * 0.5
 	var thin: Vector2 = Vector2.ONE * 0.0065
 
-	_tube(
+	tube(
 		tool,
 		[place * Vector3(0, 0, tail), place * Vector3(0, 0, head - 0.05)],
 		[thin, thin],
 		[SHAFT, SHAFT]
 	)
-	_tube(
+	tube(
 		tool,
 		[
 			place * Vector3(0, 0, head - 0.075),
@@ -270,7 +239,7 @@ static func _build_quiver(tool: SurfaceTool) -> void:
 		radii.append(Vector2(wide[ring], wide[ring] * 0.8))
 		colors.append(THONG if ring in [3, 6, 7] else LEATHER * (0.4 if ring > 7 else 1.0))
 
-	_tube(tool, points, radii, colors)
+	tube(tool, points, radii, colors)
 
 	for index in 5:
 		var angle: float = TAU * index / 5.0 + 0.4
@@ -282,8 +251,10 @@ static func _build_quiver(tool: SurfaceTool) -> void:
 		_lay_arrow(tool, Transform3D(way.rotated(Vector3.BACK, -0.1 * cos(angle)), foot))
 
 
-## Um tubo de anéis elípticos (radii: de lado e de frente) ao longo de points.
-static func _tube(
+## Um tubo de anéis elípticos (radii: de lado e de frente) ao longo de points. A face de fora gira
+## no sentido do relógio, como o motor pede: ao contrário, o material de dois lados vira a normal e
+## a peça pega a luz do lado errado.
+static func tube(
 	tool: SurfaceTool, points: Array, radii: Array, colors: Array, sides: int = SIDES
 ) -> void:
 	var rings: Array[PackedVector3Array] = []
@@ -323,11 +294,11 @@ static func _tube(
 		for corner in sides:
 			for at: Vector2i in [
 				Vector2i(0, 0),
+				Vector2i(1, 1),
 				Vector2i(1, 0),
-				Vector2i(1, 1),
 				Vector2i(0, 0),
-				Vector2i(1, 1),
-				Vector2i(0, 1)
+				Vector2i(0, 1),
+				Vector2i(1, 1)
 			]:
 				tool.set_color(colors[index + at.x])
 				tool.set_normal(outs[index + at.x][corner + at.y])

@@ -63,14 +63,14 @@ const FULL: Dictionary = {
 const LOOSED: Dictionary = {
 	"hips": Vector3(2, -44, -6),
 	"chest": Vector3(2, -48, -8),
-	"hand": Vector3(-0.32, 1.04, 0.015),
+	"hand": Vector3(-0.33, 0.99, 0.0),
 	"left": Vector3(0.62, 0.98, 0.14),
 	"hips_at": Vector3(0, -0.07, 0.07),
 }
-## O arco tomba na mão e o corpo assenta.
+## O arco tomba na mão, a da corda desce aberta ao lado do corpo e o corpo assenta.
 const SPENT: Dictionary = {
 	"chest": Vector3(6, -34, -4),
-	"hand": Vector3(-0.37, 0.92, 0.055),
+	"hand": Vector3(-0.42, 0.76, 0.07),
 	"left": Vector3(0.52, 0.72, 0.29),
 	"hips_at": Vector3(0, -0.1, 0.05),
 }
@@ -269,6 +269,7 @@ const GOBLIN: Dictionary = {
 	# Acuado, crava a flecha como faca.
 	&"arrow_stab":
 	{
+		"jaw": [Vector2(0.2, 0), Vector2(0.36, 25), Vector2(0.6, 9), Vector2(1.0, 0)],
 		"seconds": 1.1,
 		"keys":
 		[
@@ -304,6 +305,7 @@ const GOBLIN: Dictionary = {
 	# Varre com o arco, da direita para a esquerda.
 	&"bow_whack":
 	{
+		"jaw": [Vector2(0.25, 0), Vector2(0.43, 25), Vector2(0.7, 9), Vector2(1.1, 0)],
 		"seconds": 1.2,
 		"keys":
 		[
