@@ -293,7 +293,7 @@ func test_the_last_calls_the_rain_where_it_ends_or_first_hits() -> void:
 	assert_true(_is_hurt(beside))
 	assert_eq(get_tree().root.get_children().filter(is_instance_of.bind(ArrowRain)).size(), 0)
 
-	var first: Creature = _spawn(9.0)
+	var first: Creature = _spawn(9.0, 0.0, Creature.Species.BANDIT)
 
 	_vitals.refill()
 	await _shoot(4, null, 30)
