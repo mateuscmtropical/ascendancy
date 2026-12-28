@@ -221,3 +221,39 @@ func test_a_glob_leaves_the_ground_wet_and_it_dries() -> void:
 		assert_almost_eq(stain.global_position.y, SlimeSplat.OVER_GROUND, 0.02)
 	await wait_seconds(SlimeSplat.SECONDS.y)
 	assert_true(_stains().is_empty())
+
+
+func test_steel_flashes_him_white_and_light_in_its_own_colour() -> void:
+	_arrow()
+	assert_eq(ShotContact.white().shader, CreatureFlinch.FLASH_SHADER)
+	await wait_seconds(0.2)
+	ArmorSpells.loose(enemy, 5.0)._physics_process(2.0)
+	assert_true(_flashed())
+	assert_eq(ShotContact.white().shader, ShotContact.STING_SHADER, "his clothes stay in sight")
+	assert_eq(ShotContact.white().get_shader_parameter(&"tint"), ArmorSpells.COLOR)
+
+
+func test_a_shot_in_the_air_outlives_the_hero() -> void:
+	var orb: ArmorSpells = ArmorSpells.loose(enemy, 5.0)
+	CreatureArrow.loose(enemy, enemy.position + Vector3.UP, Vector3.UP, 20.0)
+	var arrow: CreatureArrow = world.get_child(-1)
+	BogGlob.fling(enemy, enemy.position + Vector3.UP, hero.position, Vector2(0.1, 20.0))
+	hero.free()
+	for step in 12:
+		orb._physics_process(1.0 / 60.0)
+		arrow._physics_process(1.0 / 60.0)
+	await wait_seconds(0.3)
+	assert_true(hits.is_empty())
+
+
+func test_the_goblin_aims_ahead_of_who_walks() -> void:
+	var still: Vector3 = CreatureArcher.aim_at(enemy)
+
+	assert_almost_eq(still, hero.global_position + Vector3.UP, Vector3.ONE * 0.01)
+	hero.velocity = Vector3(5.0, 9.0, 0.0)
+
+	var ahead: Vector3 = CreatureArcher.aim_at(enemy) - still
+
+	assert_gt(ahead.x, 0.3, "adiante do passo dele")
+	assert_lt(ahead.x, 5.0 * 6.1 / CreatureArrow.SPEED, "mas menos que o passo inteiro")
+	assert_almost_eq(ahead.y, 0.0, 0.001, "um pulo não o engana")

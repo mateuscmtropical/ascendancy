@@ -36,6 +36,8 @@ var energy: float = 0.0
 var target: Vector3
 ## O que voa; sem nada, a flecha.
 var shape: Mesh
+## A cor do que ela abre no corpo (o virote da armadura viva é frio, SoulBolt).
+var tint: Color = ShotContact.HOT
 
 var _hero: PlayerCombat
 var _streak: ShotStreak = ShotStreak.new(STREAK, STREAK_WIDTH)
@@ -50,7 +52,7 @@ var _seconds: float = 0.0
 ## Solta uma flecha de from até target, ao lado do arqueiro na cena.
 static func loose(
 	from_shooter: Node3D, from: Vector3, to: Vector3, blow_energy: float, mesh: Mesh = null
-) -> void:
+) -> CreatureArrow:
 	var arrow: CreatureArrow = CreatureArrow.new()
 
 	arrow.shooter = from_shooter
@@ -59,6 +61,15 @@ static func loose(
 	arrow.target = to
 	arrow.position = from
 	from_shooter.get_parent().add_child(arrow)
+
+	return arrow
+
+
+## Troca o risco no ar por outro.
+func streak_with(streak: ShotStreak) -> void:
+	_streak.queue_free()
+	_streak = streak
+	add_child(streak)
 
 
 func _ready() -> void:
@@ -86,6 +97,10 @@ func _physics_process(delta: float) -> void:
 	var tip: Vector3
 	var wall: Dictionary
 	var at: Vector3
+
+	# O herói pode sair da cena com o tiro no ar.
+	if not is_instance_valid(_hero):
+		_hero = null
 
 	_seconds += delta
 
@@ -138,9 +153,7 @@ func _meets_hero(at: Vector3, way: Vector3) -> bool:
 	var answer: PlayerCombat.Answer
 
 	_is_spent = true
-	answer = ShotContact.strike(
-		_hero, impact, _author(), at, ShotContact.HOT if shape == null else ICE
-	)
+	answer = ShotContact.strike(_hero, impact, _author(), at, tint if shape == null else ICE)
 
 	if answer in [PlayerCombat.Answer.NONE, PlayerCombat.Answer.DODGED]:
 		_is_falling = true
@@ -201,7 +214,7 @@ func _spring_back(way: Vector3, is_timely: bool) -> void:
 		get_parent(),
 		shield,
 		way,
-		ShotContact.HOT,
+		tint,
 		ShotContact.bloom_size(TUNING.shot_bloom_shield, is_timely),
 		ShotBloom.Kind.HARD
 	)
