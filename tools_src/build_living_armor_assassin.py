@@ -24,8 +24,10 @@ PI=math.pi
 P,R,L,V,E,C = range(6)  # plate, binding, leather, empty sockets, sparks, woven veil
 # Linear base-color factors. Black leather uses an independent vertex tint from
 # the chest X-harness and belt; they share the very same material/texture.
-RGB = [(0.103,0.108,0.112),(0.135,0.118,0.099),(0.087,0.0845,0.080),
-       (0.002,0.002,0.003),(0.08,0.32,1.),(0.0086,0.0091,0.0098)]
+# Bright enough to read in the dark of the keep at fighting distance (28/12): plum cloth, pale straps and
+# silver over charcoal leather. At the first values (cloth 0.009) she was one black shape.
+RGB = [(0.42,0.43,0.46),(0.55,0.50,0.44),(0.30,0.285,0.285),
+       (0.002,0.002,0.003),(0.08,0.32,1.),(0.112,0.046,0.098)]
 METAL=[.83,.77,0.,0.,0.,0.]
 ROUGH=[.32,.43,.74,1.,.5,.91]
 v3=lambda x:np.array(x,dtype=float)
@@ -73,12 +75,13 @@ class Atelier:
             colors=np.tile(np.array((v*1.04,v*.96,v*.86)),(len(p),1))*highs[:,None]*shade
         elif m==L:
             # Vertex colour in linear space (common leather tint shared).
-            # The chest cross straps and waist harness stay visibly dark brown.
-            tint=(.42,.223,.14) if any(x in name for x in ("harness","belt","hanger")) else (.134,.141,.145)
+            # The chest cross straps and waist harness stay visibly pale.
+            tint=(.60,.53,.46) if any(x in name for x in ("harness","belt","hanger")) else (.134,.141,.145)
             if "glove" in name: tint=(.084,.079,.073)
             if "sleeve" in name or "forearm" in name: tint=(.079,.084,.088)
             if "boot" in name: tint=(.096,.101,.107)
             if "welt" in name or "sole" in name: tint=(.090,.074,.056)
+            if "cloak edge" in name: tint=(.74,.68,.62)
             vv=highs*shade
             colors=np.array(tint)[None,:]*vv[:,None]
         elif m==C:
@@ -89,6 +92,8 @@ class Atelier:
             if "stitch" in name: block*=1.28
             colors=np.tile(np.array([block*.98,block*.99,block]),(len(p),1))*highs[:,None]*shade
             if "trousers" in name:
+                # Charcoal hose under the plum cloak.
+                colors*=np.array((.45,1.,.56))
                 k=np.exp(-((p[:,1]-.641)/.085)**2)
                 crease=.055*np.sin(97*p[:,1]+4.2*np.sin(p[:,2]*31))*k
                 colors*=np.clip(.93+crease+.10*normals[:,1],.72,1.04)[:,None]

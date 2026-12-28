@@ -1,41 +1,45 @@
 extends Node3D
-## As quatro classes de armadura viva acordando e atacando o herói na praça das armas da fortaleza,
-## para gravar (Movie Maker, --fixed-fps 24; só esse trecho da masmorra, com a penumbra de dentro):
-## cada uma é estátua, acende de perto e luta de verdade (Creature);
-## no fim, as quatro juntas. O herói não morre nem revida. Cada tomada imprime "CUES nome
-## primeiro_quadro último_quadro", para cortar o carregamento fora. [--takes=nome,...] só essas.
+## As quatro classes de armadura viva na praça das armas da fortaleza, para gravar (Movie Maker,
+## --fixed-fps 20; só esse trecho da masmorra, com a penumbra de dentro), no mínimo de quadros: as
+## quatro acordam uma a uma ("wake") e depois cada classe dá o golpe dela no herói, em lutas de
+## verdade (Creature). O herói não morre nem revida. Cada tomada imprime "CUES nome primeiro_quadro
+## último_quadro", para cortar o carregamento fora. [--takes=nome,...] só essas.
 
 const YARD_REGION: String = "B"
-const READY_SECONDS: float = 1.5
+const READY_SECONDS: float = 1.0
 ## O trecho sem cavaletes nem barris da praça, com a parede das tochas ao fundo; a luta corre para o
 ## lado +x da planta (TURN) e a câmera fica do lado aberto.
 const HERO_AT: Vector3 = Vector3(113.0, 25.6, 57.5)
 const TURN: float = PI * 0.5
-## A que distância à frente do herói cada uma espera e por quanto tempo luta.
-const TAKES: Dictionary[String, Vector2] = {
-	"warrior": Vector2(4.6, 6.5),
-	"assassin": Vector2(5.5, 8.0),
-	"archer": Vector2(7.0, 6.0),
-	"mage": Vector2(7.0, 6.5),
+const WAKE: String = "wake"
+## A que distância do herói cada uma começa e por quantos segundos se filma.
+const STRIKES: Dictionary[String, Vector2] = {
+	"warrior": Vector2(3.6, 2.8),
+	"assassin": Vector2(3.4, 2.4),
+	"archer": Vector2(5.0, 2.2),
+	"mage": Vector2(5.0, 2.6),
 }
-const ALL: String = "all"
 const APART: float = 1.6
 const PEN: Rect2 = Rect2(-1.8, -2.4, 5.0, 10.4)
-const ASLEEP_SECONDS: float = 0.9
-const WAKING_SECONDS: float = 1.7
-## A câmera do rosto, no espaço da armadura (a do guerreiro vai do lado da espada: do outro o
-## escudo o tapa), e a da luta, de lado, medida do meio entre ela e o herói.
-const FACE_FROM: Vector3 = Vector3(0.8, 1.6, 1.85)
-const FACE_AT: Vector3 = Vector3(0.0, 1.36, 0.0)
-const FIGHT_FROM: Vector3 = Vector3(4.7, 0.7, -0.9)
-const FAR_FIGHT_FROM: Vector3 = Vector3(5.3, 0.9, -0.3)
-const CAMERA_EASE: float = 3.2
+const ASLEEP_SECONDS: float = 0.8
+const NEXT_WAKES_SECONDS: float = 0.35
+const WAKING_SECONDS: float = 1.2
+## Do despertar ao primeiro quadro do golpe: o clarão já baixou.
+const LIT_SECONDS: float = 0.5
+## A câmera da luta, de lado, e o quanto ela olha para a armadura (1) ou para o herói (0): quem
+## atira de longe enche o quadro, quem bate divide com ele.
+const NEAR_FROM: Vector3 = Vector3(3.5, 0.55, -0.7)
+const FAR_FROM: Vector3 = Vector3(3.1, 0.45, -1.9)
+const NEAR_SHARE: float = 0.5
+const FAR_SHARE: float = 0.85
+const CAMERA_EASE: float = 4.0
 
 var _arguments: Dictionary[String, String] = {}
-var _keep: DungeonKeep = DungeonKeep.make(YARD_REGION)
 var _awake: Array[Creature] = []
 var _eye: Vector3
 var _from: Vector3
+var _share: float = NEAR_SHARE
+var _is_fight: bool = false
 var _look: Vector3
 
 @onready var _player: PlayerController = $Player
@@ -46,7 +50,7 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		_arguments[argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
 
-	add_child(_keep)
+	add_child(_bare_floor() if _arguments.has("--bare") else DungeonKeep.make(YARD_REGION))
 	LivingArmorModel.prepare_role_shells()
 	ArmorSoul.warm(_player)
 	($Player/Vitals as Vitals).god_mode = true
@@ -59,8 +63,29 @@ func _ready() -> void:
 		layer.visible = false
 		layer.offset = Vector2.ONE * 9999.0
 
+	# Ele torna translúcido quem fica entre a câmera do jogo e o herói; aqui a câmera é outra.
+	for clearer: Node in _player.find_children("*", "SightClearer", true, false):
+		clearer.process_mode = Node.PROCESS_MODE_DISABLED
+
 	_lens.make_current()
 	_run.call_deferred()
+
+
+## --bare: um piso liso no lugar da praça, para ensaiar a câmera e a luta depressa.
+func _bare_floor() -> StaticBody3D:
+	var stage: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var slab: PlaneMesh = PlaneMesh.new()
+
+	shape.shape = WorldBoundaryShape3D.new()
+	slab.size = Vector2.ONE * 60.0
+	ground.mesh = slab
+	stage.position = HERO_AT
+	stage.add_child(shape)
+	stage.add_child(ground)
+
+	return stage
 
 
 func _run() -> void:
@@ -68,34 +93,25 @@ func _run() -> void:
 
 	await get_tree().create_timer(READY_SECONDS).timeout
 
-	for take in TAKES:
-		if chosen.is_empty() or take in chosen:
-			await _film(take, [take])
+	if chosen.is_empty() or WAKE in chosen:
+		await _film_waking()
 
-	if chosen.is_empty() or ALL in chosen:
-		await _film(ALL, TAKES.keys())
+	for role in STRIKES:
+		if chosen.is_empty() or role in chosen:
+			await _film_strike(role)
 
 	get_tree().quit()
 
 
-func _film(take: String, roles: Array) -> void:
+func _film_waking() -> void:
 	var first: int
-	var is_crowd: bool = roles.size() > 1
 
-	_player.global_position = _on_plan(Vector3.ZERO)
+	for index in STRIKES.size():
+		var aside: float = (index - (STRIKES.size() - 1) * 0.5) * APART + 0.3
 
-	for index in roles.size():
-		var aside: float = (index - (roles.size() - 1) * 0.5) * APART
+		_awake.append(_station(STRIKES.keys()[index], Vector3(aside, 0.0, 5.0)))
 
-		_awake.append(_station(roles[index], Vector3(aside + 0.3, 0.0, 5.0 if is_crowd else 0.0)))
-
-	if is_crowd:
-		_aim(_on_plan(Vector3(0.8, 1.6, 0.4)), _on_plan(Vector3(0.3, 1.05, 5.0)))
-	else:
-		var from: Vector3 = FACE_FROM * Vector3(-1.0 if take == "warrior" else 1.0, 1.0, 1.0)
-
-		_aim(_awake[0].to_global(from), _awake[0].to_global(FACE_AT))
-
+	_aim(_on_plan(Vector3(0.8, 1.6, 0.4)), _on_plan(Vector3(0.3, 1.05, 5.0)))
 	_settle_lens()
 	await get_tree().create_timer(0.4).timeout
 	first = Engine.get_process_frames()
@@ -103,32 +119,49 @@ func _film(take: String, roles: Array) -> void:
 
 	for creature in _awake:
 		creature.alert()
-
-		if is_crowd:
-			await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(NEXT_WAKES_SECONDS).timeout
 
 	await get_tree().create_timer(WAKING_SECONDS).timeout
+	await _cut(WAKE, first)
 
-	for creature in _awake:
-		creature.group = _awake.duplicate()
-		creature.set_physics_process(true)
 
-	_from = FAR_FIGHT_FROM if is_crowd or TAKES[take].x > 6.0 else FIGHT_FROM
-	set_meta(&"fight", true)
-	await get_tree().create_timer(8.0 if is_crowd else TAKES[take].y).timeout
+func _film_strike(role: String) -> void:
+	var is_far: bool = STRIKES[role].x > 4.0
+	var creature: Creature = _station(role, Vector3(0.0, 0.0, STRIKES[role].x))
+	var first: int
+
+	# De costas para a assassina, ele leva a facada em vez de ser rondado por ela.
+	($Player/CharacterModel as Node3D).global_rotation.y = (
+		TURN + (PI if role == ArmorTactics.ASSASSIN else 0.0)
+	)
+	_awake.append(creature)
+	_from = FAR_FROM if is_far else NEAR_FROM
+	_share = FAR_SHARE if is_far else NEAR_SHARE
+	creature.alert()
+	_aim_at_fight()
+	_settle_lens()
+	await get_tree().create_timer(LIT_SECONDS).timeout
+	creature.set_physics_process(true)
+	_is_fight = true
+	first = Engine.get_process_frames()
+	await get_tree().create_timer(STRIKES[role].y).timeout
+	await _cut(role, first)
+
+
+func _cut(take: String, first: int) -> void:
 	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])
-	remove_meta(&"fight")
+	_is_fight = false
 	_awake.map(func(creature: Creature) -> void: creature.queue_free())
 	_awake.clear()
-	await get_tree().create_timer(0.3).timeout
+	_player.global_position = _on_plan(Vector3.ZERO)
+	await get_tree().create_timer(0.2).timeout
 
 
 ## Uma armadura de verdade, dormindo de pé, de frente para o herói.
-func _station(role: String, aside: Vector3) -> Creature:
+func _station(role: String, spot: Vector3) -> Creature:
 	var creature: Creature = Creature.new()
 	var corner: Vector3 = _on_plan(Vector3(PEN.position.x, 0.0, PEN.position.y))
 	var other: Vector3 = _on_plan(Vector3(PEN.end.x, 0.0, PEN.end.y))
-	var spot: Vector3 = aside if aside.z > 0.0 else Vector3(0.0, 0.0, TAKES[role].x)
 
 	creature.species = Creature.Species.LIVING_ARMOR
 	creature.tactics = ArmorTactics.of_role(role)
@@ -171,14 +204,16 @@ func _process(delta: float) -> void:
 	for crystal: Node3D in find_children("*", "KarmaCrystal", true, false):
 		crystal.hide()
 
-	if not has_meta(&"fight") or alive.is_empty():
+	if not _is_fight or alive.is_empty():
 		return
 
-	_look = _player.global_position
-
-	for creature: Creature in alive:
-		_look += (creature.global_position - _player.global_position) * 0.55 / alive.size()
-
-	_look += Vector3.UP * 1.05
-	wanted = Transform3D(Basis.IDENTITY, _look + _from.rotated(Vector3.UP, TURN)).looking_at(_look)
+	_aim_at_fight()
+	wanted = Transform3D(Basis.IDENTITY, _eye).looking_at(_look)
 	_lens.global_transform = _lens.global_transform.interpolate_with(wanted, share)
+
+
+func _aim_at_fight() -> void:
+	var look: Vector3 = _player.global_position.lerp(_awake[0].global_position, _share)
+
+	look += Vector3.UP * 1.05
+	_aim(look + _from.rotated(Vector3.UP, TURN), look)

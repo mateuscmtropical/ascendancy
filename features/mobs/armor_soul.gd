@@ -7,13 +7,13 @@ extends Node3D
 ## Só desenho, sem sombra e sem custo dormindo: os nós nascem no primeiro despertar.
 ## Números do Claude, dono não escolheu.
 
-const COLOR: Color = Color(0.3, 0.58, 1.0)
+const COLOR: Color = Color(0.45, 0.68, 1.0)
 const FLAME: ShaderMaterial = preload("res://art/vfx/armor_soul_flame.tres")
 const HEAD_BONE: String = "Head"
 const CHEST_BONE: String = "spine_03"
 ## Clarão ao acordar, a luz que fica e a do golpe. A que fica é baixa: a 1,5 tingia a armadura e o
 ## chão inteiros de azul e apagava o desenho dela.
-const LIGHT: Vector3 = Vector3(5.5, 0.55, 1.7)
+const LIGHT: Vector3 = Vector3(5.0, 0.42, 1.4)
 const LIGHT_RANGE: float = 3.0
 const FLASH_SECONDS: float = 0.9
 ## Quanto a luz fica à frente do rosto (m): dentro do elmo ela não acenderia o peito nem o chão.
@@ -24,8 +24,9 @@ const HALO_SIZE: Vector2 = Vector2(0.22, 0.1)
 const HALO_ENERGY: float = 0.6
 ## Quantos por segundo a luz persegue o alvo dela.
 const EASE: float = 9.0
-## A névoa é fina e larga: mais forte e estreita, parecia uma vela acesa na cabeça.
-const MIST_ALPHA: float = 0.5
+## A névoa é fina e larga: mais forte e estreita, parecia uma vela acesa na cabeça. Nasce no meio
+## do corpo, que a esconde: só aparece em volta dele, sem tapar o rosto nem o emblema das costas.
+const MIST_ALPHA: float = 0.42
 const HEAD_MIST: int = 12
 const BODY_MIST: int = 16
 const SPARKS: int = 12
@@ -64,8 +65,8 @@ static func inside(body: Node3D, eyes: Vector3) -> ArmorSoul:
 	body.add_child(soul)
 	soul._light_face(head, in_head, eyes)
 	soul._breath = [
-		soul._mist(head, in_head * (eyes + Vector3(0.0, -0.06, -0.14)), HEAD_MIST, 0.34, 0.13),
-		soul._mist(chest, in_chest * (eyes + Vector3(0.0, -0.45, -0.1)), BODY_MIST, 0.46, 0.3),
+		soul._mist(head, in_head * (eyes + Vector3(0.0, 0.0, -0.1)), HEAD_MIST, 0.3, 0.05),
+		soul._mist(chest, in_chest * (eyes + Vector3(0.0, -0.4, -0.12)), BODY_MIST, 0.42, 0.13),
 		soul._sparks(chest, in_chest * (eyes + Vector3(0.0, -0.5, 0.0)), SPARKS, 1.3, false),
 	]
 	soul._burst = soul._sparks(chest, in_chest * (eyes + Vector3(0.0, -0.5, 0.0)), BURST, 0.8, true)

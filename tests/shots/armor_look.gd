@@ -43,7 +43,7 @@ const NEAR_RINGS: int = 2
 const CLEAR_WITHIN: float = 45.0
 
 var _arguments: Dictionary[String, String] = {}
-var _keep: DungeonKeep
+var _keep: Node3D
 var _models: Array[LivingArmorModel] = []
 var _is_blow: bool = false
 
@@ -79,7 +79,9 @@ func _open_world() -> void:
 
 
 func _run() -> void:
-	if _wilds == null:
+	if _arguments.has("--bare"):
+		_keep = _bare_floor()
+	elif _wilds == null:
 		_keep = DungeonKeep.make(YARD_REGION)
 		add_child(_keep)
 	else:
@@ -102,6 +104,34 @@ func _run() -> void:
 			await _photograph(place)
 
 	get_tree().quit()
+
+
+## --bare: só um piso cinza e duas luzes de tocha no lugar da praça, para julgar os corpos depressa.
+func _bare_floor() -> Node3D:
+	var stage: Node3D = Node3D.new()
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var slab: PlaneMesh = PlaneMesh.new()
+	var stone: StandardMaterial3D = StandardMaterial3D.new()
+
+	stone.albedo_color = Color(0.3, 0.29, 0.29)
+	slab.size = Vector2.ONE * 60.0
+	slab.material = stone
+	ground.mesh = slab
+	ground.position = PLACES.values()[0]
+	stage.add_child(ground)
+
+	for side: float in [-3.0, 3.0]:
+		var torch: OmniLight3D = OmniLight3D.new()
+
+		torch.light_color = Color(1.0, 0.55, 0.22)
+		torch.light_energy = 2.0
+		torch.omni_range = 7.0
+		torch.position = ground.position + Vector3(side, 2.6, 5.0)
+		stage.add_child(torch)
+
+	add_child(stage)
+
+	return stage
 
 
 func _photograph(place: String) -> void:

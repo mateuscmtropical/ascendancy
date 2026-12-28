@@ -74,8 +74,8 @@ const WAKE_SECONDS: float = 0.5
 ## contorno e as dobras. A da arqueira é menor: inteira, a calça dela saía cinza clara.
 const CLOTH_MATERIAL: String = "M_ArmorCloth"
 const RIM_LIT: Dictionary[String, Vector2] = {
-	ArmorTactics.ASSASSIN: Vector2(1.0, 0.0),
-	ArmorTactics.ARCHER: Vector2(0.35, 0.3),
+	ArmorTactics.ASSASSIN: Vector2(0.4, 0.3),
+	ArmorTactics.ARCHER: Vector2(0.25, 0.3),
 }
 ## As pedras das costas da maga e o losango da assassina acendem com os olhos: só conta como olho o
 ## que está acima disto (m).
