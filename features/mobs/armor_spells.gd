@@ -218,7 +218,9 @@ func _physics_process(delta: float) -> void:
 		)
 	)
 	var at: Vector3 = ShotContact.entry(
-		_hero, global_position, global_position + step if wall.is_empty() else wall["position"]
+		_hero if is_instance_valid(_hero) else null,
+		global_position,
+		global_position + step if wall.is_empty() else wall["position"]
 	)
 
 	if at.is_finite():
@@ -239,7 +241,7 @@ func _physics_process(delta: float) -> void:
 
 func _land(impact: Impact, at: Vector3) -> void:
 	if is_instance_valid(caster):
-		if _hero != null:
+		if is_instance_valid(_hero):
 			_has_opened = (
 				ShotContact.strike(_hero, impact, caster, at, COLOR, ShotBloom.Kind.MAGIC)
 				== PlayerCombat.Answer.HURT

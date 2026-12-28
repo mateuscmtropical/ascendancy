@@ -51,8 +51,31 @@ static func land(
 			DUST_HEIGHT * creature.body_size().y
 		)
 
-	BossStrike.land(creature, creature.prey, Vector4(strike.x, energy, reach, strike.w), false)
+	_strike_body(creature, move, Vector4(strike.x, energy, reach, strike.w), count)
 	creature._feud.bite(Vector4(strike.x, energy, reach, strike.w))
+
+
+## A armadura viva mostra o golpe dela (ArmorStrikes) pelo que o herói fez dele.
+static func _strike_body(creature: Creature, move: Dictionary, strike: Vector4, count: int) -> void:
+	var strikes: ArmorStrikes = _strikes_of(creature)
+	var combat: PlayerCombat
+
+	if strikes != null:
+		combat = creature.prey.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	if combat != null:
+		combat.answer = PlayerCombat.Answer.NONE
+
+	BossStrike.land(creature, creature.prey, strike, false)
+
+	if strikes != null:
+		strikes.landed(move, count, combat)
+
+
+static func _strikes_of(creature: Creature) -> ArmorStrikes:
+	var worn: LivingArmorModel = creature._body._model as LivingArmorModel
+
+	return worn.strikes if worn != null else null
 
 
 ## O naco de lodo: cai onde o herói está agora, com o anel já no chão.
@@ -89,6 +112,8 @@ static func _missile_of(creature: Creature) -> Mesh:
 ## Uma flecha, um leque delas ou o orbe da maga; share é a parte da força do tiro da espécie.
 static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
 	var count: int = move["shoots"]
+	var strikes: ArmorStrikes = _strikes_of(creature)
+	var arrow: CreatureArrow
 	var energy: float = CreatureArcher.ARROW_ENERGY * share
 	var chest: Vector3 = creature.prey.global_position + Vector3.UP * CreatureArcher.ARROW_HEIGHT
 	var from: Vector3 = (
@@ -99,6 +124,9 @@ static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
 
 	from = ShotCharge.muzzle_of(creature, move, from)
 
+	if strikes != null:
+		strikes.loosed(from, chest)
+
 	for index in count:
 		var angle: float = (index - (count - 1) * 0.5) * FAN
 		var target: Vector3 = from + (chest - from).rotated(Vector3.UP, angle)
@@ -106,7 +134,10 @@ static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
 		if creature.tactics != null and creature.tactics.role == ArmorTactics.MAGE:
 			ArmorSpells.loose(creature, energy, target, from)
 		else:
-			CreatureArrow.loose(creature, from, target, energy, _missile_of(creature))
+			arrow = CreatureArrow.loose(creature, from, target, energy, _missile_of(creature))
+
+			if strikes != null:
+				SoulBolt.dress(arrow, ArmorStrikes.tint_of(strikes.role))
 
 	creature._voice.sound(
 		(

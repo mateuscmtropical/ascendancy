@@ -93,6 +93,9 @@ var rest_pose: String = ""
 ## A classe (ArmorTactics); a do bicho dela, se houver. Vazia, luta como o guerreiro.
 var role: String = ""
 
+## O que se vê dos golpes dela; vazio antes do primeiro despertar.
+var strikes: ArmorStrikes
+
 var _is_awake: bool = false
 var _eyes: StandardMaterial3D
 var _creature: Creature
@@ -268,6 +271,7 @@ func _stir_soul(is_up: bool) -> void:
 
 		if _creature != null:
 			_soul.is_striking = _creature._artist.is_striking
+			strikes = ArmorStrikes.arm(_creature, self)
 			_creature.vitals.died.connect(_soul.leave)
 
 	if is_up:

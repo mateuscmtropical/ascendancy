@@ -29,6 +29,8 @@ const BONES: Array[StringName] = [
 ]
 ## The burst this far (m) in from where the shot met him, at the skin and not in the air before it.
 const SKIN: float = 0.16
+## The flash on him when light struck: it only adds, in its colour (see the shader).
+const STING_SHADER: Shader = preload("res://art/shaders/shot_sting.gdshader")
 
 static var _white: ShaderMaterial
 
@@ -121,7 +123,7 @@ static func show_wound(
 
 	BlowSounds.play(world, BlowSounds.CUT_FLESH, at, BlowSounds.HERO_HURT_VOLUME_DB)
 	bloom(world, at + way * SKIN, way, tint, bloom_size(TUNING.shot_bloom, is_heavy), kind)
-	whiten(combat)
+	whiten(combat, tint)
 
 
 ## What opens where a shot lands, with its light.
@@ -160,11 +162,14 @@ static func glow(world: Node, at: Vector3, tint: Color, share: float = 1.0) -> v
 	fade.tween_callback(light.queue_free)
 
 
-## The white of a blow over the hero, as on a creature (CreatureBody.show_hit).
-static func whiten(combat: PlayerCombat) -> void:
+## The flash of a blow over the hero, as on a creature (CreatureBody.show_hit): white for steel, in
+## its own colour for light, which leaves his clothes in sight.
+static func whiten(combat: PlayerCombat, tint: Color = HOT) -> void:
 	var model: CharacterModel = combat.model
 	var running: Tween = model.get_meta(FLASH) if model.has_meta(FLASH) else null
 
+	white().shader = CreatureFlinch.FLASH_SHADER if tint == HOT else STING_SHADER
+	white().set_shader_parameter(&"tint", Color.WHITE if tint == HOT else tint)
 	model.set_meta(
 		FLASH, CreatureFlinch.whiten(model, running, TUNING.flash_seconds, _show_white.bind(model))
 	)

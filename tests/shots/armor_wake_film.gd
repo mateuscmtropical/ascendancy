@@ -1,6 +1,6 @@
 extends Node3D
 ## As quatro classes de armadura viva na praça das armas da fortaleza, para gravar (Movie Maker,
-## --fixed-fps 20; só esse trecho da masmorra, com a penumbra de dentro), no mínimo de quadros: as
+## --fixed-fps 30; só esse trecho da masmorra, com a penumbra de dentro), no mínimo de quadros: as
 ## quatro acordam uma a uma ("wake") e depois cada classe dá o golpe dela no herói, em lutas de
 ## verdade (Creature). O herói não morre nem revida. Cada tomada imprime "CUES nome primeiro_quadro
 ## último_quadro", para cortar o carregamento fora. [--takes=nome,...] só essas.
@@ -14,24 +14,27 @@ const TURN: float = PI * 0.5
 const WAKE: String = "wake"
 ## A que distância do herói cada uma começa e por quantos segundos se filma.
 const STRIKES: Dictionary[String, Vector2] = {
-	"warrior": Vector2(3.6, 2.8),
-	"assassin": Vector2(3.4, 2.4),
-	"archer": Vector2(5.0, 2.2),
-	"mage": Vector2(5.0, 2.6),
+	"warrior": Vector2(3.6, 2.4),
+	"assassin": Vector2(3.4, 2.3),
+	"archer": Vector2(5.0, 1.9),
+	"mage": Vector2(5.4, 3.1),
 }
 const APART: float = 1.6
 const PEN: Rect2 = Rect2(-1.8, -2.4, 5.0, 10.4)
-const ASLEEP_SECONDS: float = 0.8
+const ASLEEP_SECONDS: float = 0.6
 const NEXT_WAKES_SECONDS: float = 0.35
 const WAKING_SECONDS: float = 1.2
 ## Do despertar ao primeiro quadro do golpe: o clarão já baixou.
 const LIT_SECONDS: float = 0.5
-## A câmera da luta, de lado, e o quanto ela olha para a armadura (1) ou para o herói (0): quem
-## atira de longe enche o quadro, quem bate divide com ele.
-const NEAR_FROM: Vector3 = Vector3(3.5, 0.55, -0.7)
-const FAR_FROM: Vector3 = Vector3(3.1, 0.45, -1.9)
-const NEAR_SHARE: float = 0.5
-const FAR_SHARE: float = 0.85
+## A câmera da luta, de lado, e o quanto ela olha para a armadura (1) ou para o herói (0): os dois
+## sempre no quadro, para se ver o golpe sair e o que ele abre no herói.
+const NEAR_FROM: Vector3 = Vector3(3.0, 0.4, -0.5)
+const FAR_FROM: Vector3 = Vector3(3.6, 0.4, -0.5)
+const NEAR_SHARE: float = 0.45
+const FAR_SHARE: float = 0.5
+## A câmera recua até os dois caberem, com esta sobra (m); quanto cabe por metro de distância.
+const SPARE: float = 2.5
+const WIDE_PER_METRE: float = 1.75
 const CAMERA_EASE: float = 4.0
 
 var _arguments: Dictionary[String, String] = {}
@@ -53,6 +56,7 @@ func _ready() -> void:
 	add_child(_bare_floor() if _arguments.has("--bare") else DungeonKeep.make(YARD_REGION))
 	LivingArmorModel.prepare_role_shells()
 	ArmorSoul.warm(_player)
+	ArmorStrikes.warm(_player)
 	($Player/Vitals as Vitals).god_mode = true
 	_player.is_input_enabled = false
 	_player.global_position = _on_plan(Vector3.ZERO)
@@ -153,6 +157,7 @@ func _cut(take: String, first: int) -> void:
 	_is_fight = false
 	_awake.map(func(creature: Creature) -> void: creature.queue_free())
 	_awake.clear()
+	get_tree().call_group(CreatureArrow.IN_BODY_GROUP, &"queue_free")
 	_player.global_position = _on_plan(Vector3.ZERO)
 	await get_tree().create_timer(0.2).timeout
 
@@ -213,7 +218,9 @@ func _process(delta: float) -> void:
 
 
 func _aim_at_fight() -> void:
+	var apart: float = _player.global_position.distance_to(_awake[0].global_position)
 	var look: Vector3 = _player.global_position.lerp(_awake[0].global_position, _share)
+	var back: float = maxf((apart + SPARE) / WIDE_PER_METRE / _from.length(), 1.0)
 
 	look += Vector3.UP * 1.05
-	_aim(look + _from.rotated(Vector3.UP, TURN), look)
+	_aim(look + _from.rotated(Vector3.UP, TURN) * back, look)

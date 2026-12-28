@@ -8,6 +8,8 @@ extends Node3D
 ## Números do Claude, dono não escolheu.
 
 const COLOR: Color = Color(0.45, 0.68, 1.0)
+## A luz que cai no chão e no corpo, mais funda que a das fagulhas.
+const LIGHT_COLOR: Color = Color(0.32, 0.6, 1.0)
 const FLAME: ShaderMaterial = preload("res://art/vfx/armor_soul_flame.tres")
 const HEAD_BONE: String = "Head"
 const CHEST_BONE: String = "spine_03"
@@ -30,6 +32,9 @@ const MIST_ALPHA: float = 0.42
 const HEAD_MIST: int = 12
 const BODY_MIST: int = 16
 const SPARKS: int = 12
+## Correndo, a névoa queima mais depressa (por m/s): lenta, ficava um borrão solto onde ela saiu.
+const RUSH: float = 0.7
+const MOST_RUSH: float = 4.0
 const BURST: int = 44
 
 static var _halo_mesh: QuadMesh
@@ -46,6 +51,7 @@ var _burst: CPUParticles3D
 ## Emissor -> [osso, lugar nele]: seguem o osso mas não giram com ele, para a névoa subir sempre.
 var _rides: Dictionary[CPUParticles3D, Array] = {}
 var _flash: float = 0.0
+var _was_at: Vector3 = Vector3.INF
 
 
 ## body: o corpo com o esqueleto; eyes: o meio dos olhos na pose de descanso do esqueleto.
@@ -129,6 +135,7 @@ func _process(delta: float) -> void:
 	var wanted: float = 0.0
 
 	_follow_bones()
+	_rush(delta)
 	_flash = maxf(_flash - delta / FLASH_SECONDS, 0.0)
 
 	if is_lit:
@@ -145,6 +152,18 @@ func _process(delta: float) -> void:
 func _follow_bones() -> void:
 	for emitter in _rides:
 		emitter.global_position = (_rides[emitter][0] as Node3D).to_global(_rides[emitter][1])
+
+
+func _rush(delta: float) -> void:
+	var here: Vector3 = global_position
+	var speed: float = here.distance_to(_was_at) / delta if _was_at.is_finite() else 0.0
+
+	_was_at = here
+
+	for mist in _breath:
+		mist.speed_scale = lerpf(
+			mist.speed_scale, clampf(1.0 + speed * RUSH, 1.0, MOST_RUSH), 1.0 - exp(-EASE * delta)
+		)
 
 
 func _show_light(energy: float) -> void:
@@ -170,7 +189,7 @@ func _hang(skeleton: Skeleton3D, bone: String) -> BoneAttachment3D:
 
 
 func _light_face(head: BoneAttachment3D, in_head: Transform3D, eyes: Vector3) -> void:
-	_light.light_color = COLOR
+	_light.light_color = LIGHT_COLOR
 	_light.omni_range = LIGHT_RANGE
 	_light.shadow_enabled = false
 	_light.distance_fade_enabled = true

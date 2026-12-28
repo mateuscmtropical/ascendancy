@@ -134,9 +134,19 @@ func _trails(edge: StringName) -> Array:
 
 
 func _ribbon(pair: Array, edge: StringName) -> BladeTrail:
-	var trail: BladeTrail = BladeTrail.new()
+	var trail: BladeTrail
 	var color: Color = COLORS[edge]
+	var worn: LivingArmorModel = _body._model as LivingArmorModel
 
+	# A armadura viva risca com o fogo dela.
+	if worn != null:
+		trail = SoulEdge.of_color(ArmorStrikes.tint_of(worn.role))
+		_body.add_child(trail)
+		trail.follow(pair[0], pair[1])
+
+		return trail
+
+	trail = BladeTrail.new()
 	trail.color = color if _color.a <= 0.0 else Color(_color, maxf(_color.a, color.a))
 	trail.inner_share = INNER_SHARE if edge == WEAPON else 0.0
 	trail.life_seconds = LIFE_SECONDS
