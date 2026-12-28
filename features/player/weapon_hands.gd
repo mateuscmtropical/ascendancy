@@ -290,10 +290,10 @@ func _cut(enabled: bool) -> void:
 	_carried.cut(_fighter, _is_armed and enabled)
 
 
-## A mão chegou no cabo: a arma muda de lugar.
 func _on_weapon_grabbed() -> void:
+	var blend: float = _model.draw_blend if _switching_to_armed != _is_armed else HOLD_BLEND_SECONDS
 	_is_armed = _switching_to_armed
-	_take_grip()
+	_take_grip(blend)
 	_attack_after_draw_if_asked()
 
 
@@ -402,10 +402,10 @@ func _set_grip(wants_two_hands: bool, is_shield_two_handed: bool) -> void:
 		_take_grip()
 
 
-func _take_grip() -> void:
+func _take_grip(blend_seconds: float = HOLD_BLEND_SECONDS) -> void:
 	_is_two_handed = _grip_after_switch[0]
 	_is_shield_two_handed = _grip_after_switch[1]
-	_carried.hand_over(_place_weapons)
+	_carried.hand_over(_place_weapons.bind(blend_seconds))
 
 
 ## E + clique (Elden Ring no PC): troca a pegada e saca, se guardada; o clique não golpeia.
