@@ -5,6 +5,9 @@ extends RefCounted
 ## stop and the camera (BlowFeel), all by how much the blow meant (CombatFeel). Called after the
 ## damage is taken so the killing blow already carries its full weight.
 
+## How far (m) a creature the ball struck still stops the hero with it.
+const THROWN_REACH: float = 8.0
+
 
 static func met(
 	creature: Creature, impact: Impact, context: Node3D, point: Vector3, is_blocked: bool
@@ -31,6 +34,33 @@ static func met(
 		var caster: PlayerController = BlowAuthor.of(context) as PlayerController
 		if caster != null:
 			caster._fighter.freeze.victim(creature, HitFreeze.Tier.HEAVY)
+	elif context is Fireball:
+		_land_ball(creature, impact, context)
+
+
+## The ball that hurt a creature is felt as a light blow; the hero stops with it only from near,
+## where he still stands behind his throw: far away he already runs, and would stumble for nothing.
+static func _land_ball(creature: Creature, impact: Impact, ball: Node3D) -> void:
+	var caster: PlayerController = BlowAuthor.of(ball) as PlayerController
+	var feel: BlowFeel = BlowFeel.of(caster) if caster != null else null
+	var freeze: HitFreeze
+
+	if feel == null:
+		return
+
+	freeze = feel.fighter.freeze
+	freeze.victim(creature, HitFreeze.Tier.LIGHT)
+
+	if creature.global_position.distance_to(caster.global_position) <= THROWN_REACH:
+		HitFreeze.hold(
+			caster, caster.pose_player(), freeze.attacker_freeze_ms[HitFreeze.Tier.LIGHT]
+		)
+
+	feel.camera.impulse.strike(
+		impact.direction,
+		CombatFeel.throw_of(CombatFeel.Weight.SLASH),
+		freeze.attacker_freeze_ms[HitFreeze.Tier.LIGHT] / 1000.0
+	)
 
 
 ## The same for what is no Creature (the wheel of a cart, the Tower Roc).

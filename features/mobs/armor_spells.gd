@@ -1,13 +1,29 @@
 class_name ArmorSpells
 extends Node3D
 ## O orbe da armadura maga: lento e aceso, voa reto até onde o herói estava ao soltar (dá para sair
-## da frente, rolar ou erguer o escudo), estoura na primeira parede e acerta pelo grupo world_impact
-## como a flecha do goblin (CreatureArrow). E o brilho da cura, na maga e em quem ela cura.
+## da frente, rolar ou erguer o escudo) e estoura no primeiro corpo ou parede (ShotContact); acerta
+## pelo grupo world_impact como a flecha do goblin (CreatureArrow). E o brilho da cura, na maga e em
+## quem ela cura.
 
 const SPEED: float = 13.0
 const HIT_RADIUS: float = 0.9
 ## O rastro do orbe: a cor dele, fraca.
-const STREAK: Color = Color(0.3, 0.62, 1.0, 0.45)
+const STREAK: Color = Color(0.3, 0.62, 1.0, 0.6)
+## In flight: the light it throws on the ground and on whom it nears, the flare round it, and two
+## threads of grains that wind behind it.
+const LIGHT: float = 3.2
+const LIGHT_REACH: float = 6.0
+const FLARE_METRES: float = 1.25
+const FLARE_RAYS: float = 0.55
+const FLARE_TURN: float = 5.0
+const TRAIL_GRAINS: int = 46
+const TRAIL_SECONDS: float = 0.65
+const TRAIL_METRES: float = 0.085
+const TRAIL_RING: float = 0.26
+const TRAIL_SPIN: float = 17.0
+const BURST_SOUND: AudioStream = preload("res://art/audio/fireball_burst_small.tres")
+## O estouro de luz do orbe, onde ele bate.
+const BURST_SIZE: float = 1.3
 const ORB_RADIUS: float = 0.17
 const HAND_HEIGHT: float = 1.35
 const CHEST_HEIGHT: float = 1.0
@@ -29,6 +45,13 @@ static var _orb: SphereMesh
 var caster: Node3D
 var energy: float = 0.0
 var target: Vector3
+
+var _hero: PlayerCombat
+var _flare: MeshInstance3D = ShotBloom.flare(COLOR, FLARE_METRES, FLARE_RAYS)
+var _winder: Node3D = Node3D.new()
+## The bloom of this one is already in the world, on the body.
+var _has_opened: bool = false
+var _seconds: float = 0.0
 
 
 ## at: para onde; vazio, o peito do herói.
@@ -126,7 +149,46 @@ func _ready() -> void:
 	shown.mesh = orb()
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shown)
-	add_child(ShotStreak.new(STREAK, ORB_RADIUS * 0.45))
+	add_child(ShotStreak.new(STREAK, ORB_RADIUS * 0.7))
+	_light_up()
+	_hero = ShotContact.hero_in(get_tree())
+
+
+func _process(delta: float) -> void:
+	_seconds += delta
+	_winder.rotate_object_local(Vector3.BACK, TRAIL_SPIN * delta)
+	_flare.scale = Vector3.ONE * FLARE_METRES * (1.0 + 0.14 * sin(_seconds * 31.0))
+	_flare.set_instance_shader_parameter(&"turn", _seconds * FLARE_TURN)
+
+
+func _light_up() -> void:
+	var light: OmniLight3D = OmniLight3D.new()
+	var way: Vector3 = target - global_position
+
+	light.light_color = COLOR
+	light.light_energy = LIGHT
+	light.omni_range = LIGHT_REACH
+	light.shadow_enabled = false
+	add_child(light)
+	add_child(_flare)
+	add_child(_winder)
+
+	if way.length() > 0.1 and absf(way.normalized().y) < 0.99:
+		_winder.look_at(global_position + way, Vector3.UP)
+
+	for side: float in [-1.0, 1.0]:
+		var trail: CPUParticles3D = ShotBloom.motes(
+			COLOR, TRAIL_GRAINS, TRAIL_SECONDS, TRAIL_METRES
+		)
+
+		trail.one_shot = false
+		trail.explosiveness = 0.0
+		trail.position = Vector3.RIGHT * TRAIL_RING * side
+		trail.spread = 180.0
+		trail.initial_velocity_min = 0.1
+		trail.initial_velocity_max = 0.6
+		trail.gravity = Vector3.UP * 0.5
+		_winder.add_child(trail)
 
 
 ## A malha do orbe, uma para todos.
@@ -148,24 +210,54 @@ static func orb() -> SphereMesh:
 
 func _physics_process(delta: float) -> void:
 	var to_target: Vector3 = target - global_position
+	var way: Vector3 = to_target.normalized()
 	var step: Vector3 = to_target.limit_length(SPEED * delta)
-	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		global_position, global_position + step, Destruction.WORLD_LAYER
+	var wall: Dictionary = get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(
+			global_position, global_position + step, Destruction.WORLD_LAYER
+		)
+	)
+	var at: Vector3 = ShotContact.entry(
+		_hero if is_instance_valid(_hero) else null,
+		global_position,
+		global_position + step if wall.is_empty() else wall["position"]
 	)
 
-	if not get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
-		queue_free()
+	if at.is_finite():
+		_land(ShotContact.blow_at(_hero, at, way, HIT_RADIUS, energy), at)
+
+		return
+
+	if not wall.is_empty():
+		_burst(wall["position"], way)
 
 		return
 
 	global_position += step
 
 	if to_target.length() <= SPEED * delta:
-		_land(to_target.normalized())
+		_land(Impact.new(target, way, HIT_RADIUS, energy), target)
 
 
-func _land(direction: Vector3) -> void:
+func _land(impact: Impact, at: Vector3) -> void:
 	if is_instance_valid(caster):
-		Destruction.strike(Impact.new(target, direction, HIT_RADIUS, energy), caster)
+		if is_instance_valid(_hero):
+			_has_opened = (
+				ShotContact.strike(_hero, impact, caster, at, COLOR, ShotBloom.Kind.MAGIC)
+				== PlayerCombat.Answer.HURT
+			)
+		else:
+			Destruction.strike(impact, caster)
 
+	_burst(at, impact.direction)
+
+
+func _burst(at: Vector3, way: Vector3) -> void:
+	HitSparks.burst(get_parent(), at, way, true, BURST_SIZE).tint(COLOR)
+
+	# On the body the blow has already opened (ShotContact.strike).
+	if not _has_opened:
+		ShotContact.bloom(get_parent(), at, way, COLOR, 1.0, ShotBloom.Kind.MAGIC)
+
+	Destruction.play_sound_at(BURST_SOUND, at, energy, self)
 	queue_free()

@@ -28,6 +28,8 @@ const STAR_NOTCH: float = 0.1
 const STAR_POINTS: int = 8
 ## A spark: length and width (m).
 const STREAK: Vector2 = Vector2(0.24, 0.022)
+const TINT_GLOW: float = 1.5
+const TINT_DEPTH: float = 1.9
 const EMBER_COLOR: Color = Color(1.0, 0.45, 0.14)
 const STAR_SECONDS: float = 0.1
 ## Spark speed range (m/s) and the cone around the way back to the striker (degrees).
@@ -84,6 +86,28 @@ static func build(direction: Vector3, is_blocked: bool, size: float = 1.0) -> Hi
 	sparks.add_child(_star(size))
 
 	return sparks
+
+
+## The star and the sparks in this colour (the orb, the ice); the dust stays dust. Less bright than
+## the hot ones, or every colour burns out to white.
+func tint(color: Color) -> void:
+	var most: float = maxf(color.r, maxf(color.g, color.b))
+	var deep: Color = Color(
+		pow(color.r / most, TINT_DEPTH),
+		pow(color.g / most, TINT_DEPTH),
+		pow(color.b / most, TINT_DEPTH)
+	)
+
+	for emitter: CPUParticles3D in get_children():
+		if emitter.material_override == _dust_material:
+			continue
+
+		emitter.color = Color(
+			deep.r * TINT_GLOW / SPARK_COLOR.r,
+			deep.g * TINT_GLOW / SPARK_COLOR.g,
+			deep.b * TINT_GLOW / SPARK_COLOR.b
+		)
+		emitter.color_ramp = _thinning()
 
 
 static func _sparks(back: Vector3, amount: int, size: float) -> CPUParticles3D:

@@ -90,7 +90,7 @@ static func _missile_of(creature: Creature) -> Mesh:
 static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
 	var count: int = move["shoots"]
 	var energy: float = CreatureArcher.ARROW_ENERGY * share
-	var chest: Vector3 = creature.prey.global_position + Vector3.UP * CreatureArcher.ARROW_HEIGHT
+	var chest: Vector3 = CreatureArcher.aim_at(creature)
 	var from: Vector3 = (
 		creature.global_position
 		+ Vector3.UP * CreatureArcher.ARROW_HEIGHT
