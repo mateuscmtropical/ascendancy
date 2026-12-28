@@ -67,6 +67,51 @@ func test_the_pack_of_the_quarry_comes_too_and_nobody_else_hunts() -> void:
 	assert_false(goblin._feud.is_on(), "goblins hunt nobody")
 
 
+## As pequenas do bando de caça seguem o grande, mas uma pequena avulsa, mesmo ao lado da
+## presa, não inicia a caçada. O bando nasce pelo anel do mundo; o teste não monta `group` à mão.
+func test_the_spawned_slime_pack_hunts_together_but_a_lone_blob_does_not(
+	kind: Creature.Species = use_parameters([Creature.Species.WOLF, Creature.Species.BOAR])
+) -> void:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = Wilds.DEFAULT_SEED
+	var sites: Array[CreatureRings.Site] = CreatureWildSites.place(FloorLayout.of_floor(1), rng)
+	var first: int = sites.find_custom(
+		func(s: CreatureRings.Site) -> bool:
+			return s.species == Creature.Species.SLIME and s.has_leader
+	)
+	assert_ne(first, -1, "the floor has a slime hunting party")
+	if first == -1:
+		return
+
+	var site: CreatureRings.Site = sites[first]
+	_hero.global_position = site.spot + Vector3.RIGHT * 80.0
+	var quarry: Creature = _spawn(kind, site.spot + Vector3.FORWARD * 14.0)
+	var lone: Creature = _spawn(Creature.Species.SLIME, quarry.position + Vector3.RIGHT * 3.0)
+	_run([lone, quarry], 3.0)
+	assert_false(lone._feud.is_on(), "a round slime does not start a hunt")
+	assert_false(quarry._feud.is_on())
+
+	var rings: CreatureRings = CreatureRings.new()
+	rings.prey = _hero
+	rings.use_sites([site])
+	add_child_autofree(rings)
+	rings.set_process(false)
+	for frame in CreatureRings.GROUP_BY_SPECIES[Creature.Species.SLIME].y:
+		rings._process(STEP)
+
+	var leaders: int = 0
+	for member in site.members:
+		if member.species == Creature.Species.SLIME_BRUTE:
+			leaders += 1
+	assert_eq(leaders, 1, "one humanoid leads this wild band")
+	assert_gt(site.members.size(), leaders, "there are also round slimes")
+	_run(site.members + [quarry, lone], 2.0)
+	for member in site.members:
+		assert_eq(member.prey, quarry, "the spawned party joins the same hunt")
+	assert_false(lone._feud.is_on(), "another round slime is not part of the pack")
+	assert_eq(lone.prey, _hero)
+
+
 func test_a_quarry_that_is_gone_leaves_the_hunter_in_peace() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3.ZERO)
 	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(12.0, 0.0, 0.0))

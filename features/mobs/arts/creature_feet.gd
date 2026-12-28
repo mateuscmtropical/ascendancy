@@ -30,7 +30,6 @@ const EFFORT: float = 0.55
 const UNSETTLED: Vector2 = Vector2(0.3, 1.5)
 const UNSETTLED_SHARE: float = 0.6
 
-var _step_scale: float
 var _is_knight: bool = false
 var _creature: Creature
 var _feet: Footwork
@@ -77,8 +76,7 @@ func _put_on_feet(skeleton: Skeleton3D) -> void:
 	_feet.name = "Footwork"
 	_feet.follows_lifted = true
 	# Perna comprida anda mais devagar, como um pêndulo.
-	_step_scale = HASTE * maxf(sqrt(_creature.size), 1.0)
-	_feet.haste = _step_scale
+	_feet.haste = HASTE * maxf(sqrt(_creature.size), 1.0)
 	_feet.lift = LIFT
 	skeleton.add_child(_feet)
 	skeleton.move_child(_feet, 0)
@@ -132,18 +130,12 @@ func follow(delta: float, to_strike: float) -> void:
 		_velocity = Vector3.ZERO
 
 	_last_position = _creature._body.global_position
-	# In Driving Thrust the leading leg extends before the hips start to
-	# travel. Carry the foot up to the launch, or it lands out of reach and
-	# snaps forward when the body catches up.
-	if _creature.species == Creature.Species.BANDIT:
-		var artist: CreatureArtist = _creature._artist
-		_feet.haste = _step_scale
-		if artist.current() == &"lunge":
-			var launch: float = artist._move["steps"][0].x
-			if artist._clock < launch:
-				_feet.haste = launch / (Footwork.SLOW_STEP_SECONDS * artist._pace)
-
 	_feet.velocity = Vector3(_velocity.x, 0.0, _velocity.z)
+	# Driving_Thrust already shifts the hips over the leading foot. The extra backward
+	# carry from the rear foot would pull the front leg out of reach before advancing.
+	_feet.uses_rooted_carry = not (
+		_creature.species == Creature.Species.BANDIT and _creature._artist.current() == &"lunge"
+	)
 	_feet.is_spinning = absf(lift.rotation.y) > 0.0
 	_feet.rooted.is_on = (
 		is_finite(to_strike) and _feet.velocity.length() < MIN_SPEED and not _feet.is_spinning
@@ -222,5 +214,5 @@ func _recoil() -> void:
 
 func release() -> void:
 	if _feet != null:
-		_feet.haste = _step_scale
+		_feet.uses_rooted_carry = true
 		_feet.release()

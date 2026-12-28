@@ -20,6 +20,21 @@ func after_each() -> void:
 			node.free()
 
 
+## Este arquivo pré-carrega a cena do projétil antes de instanciar a magia. A primeira carga
+## deve criar uma bola real inclusive quando nenhum outro teste aqueceu o cache de recursos.
+func test_the_first_charge_holds_a_projectile_when_its_scene_loaded_first() -> void:
+	var spell: FireballSpell = _spell()
+
+	spell.begin_charge()
+
+	var ball: Fireball = spell.get("_held_ball") as Fireball
+
+	assert_not_null(ball, "a primeira carga também tem um projétil")
+	if ball != null:
+		assert_true(ball.is_inside_tree())
+	spell.cancel()
+
+
 func test_the_tier_follows_the_charge() -> void:
 	assert_eq(FireballSounds.tier_for(0.0), FireballSounds.Tier.SMALL)
 	assert_eq(FireballSounds.tier_for(0.2), FireballSounds.Tier.SMALL)
