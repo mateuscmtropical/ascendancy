@@ -1,7 +1,8 @@
 extends "res://tests/shots/eclipse_reel.gd"
 ## The chain of taps of the sword of black fire on one enemy, as by a player who does not stop.
 ## --from=side, three, front or player says where it is seen from, --only=1 to 3 is a held blow and
-## --empty leaves nobody there. --only=7 is him jumping.
+## --empty leaves nobody there, --hits=N stops the chain after N taps.
+## --only=7 is him jumping.
 
 const FROM: Dictionary[String, Array] = {
 	"side": [-PI * 0.5, 7.0, 1.5, 2.95, 42.0, 0.98],
@@ -38,6 +39,8 @@ func _part(level: int) -> void:
 
 	await _wait(0.5)
 	print("combo starts at frame ", Engine.get_frames_drawn())
+	if _arguments.has("--measure"):
+		_player._model.skeleton().skeleton_updated.connect(_measure)
 
 	if level > 0:
 		await _hold_attack(level)
@@ -45,8 +48,15 @@ func _part(level: int) -> void:
 
 		return
 
-	await _chain()
-	await _wait(2.4)
+	var taps: int = _arguments.get("--hits", "4").to_int()
+	for index in mini(taps, EclipseBlows.CHAIN.size()):
+		var blow: EclipseBlows.Blow = EclipseBlows.CHAIN[index]
+		await _tap(CUT)
+		if not _creatures.is_empty():
+			_creatures[0].set_physics_process(true)
+		await _wait(EclipseBlows.TIMES[blow].y - TAP_SECONDS + 0.1)
+
+	await _wait(1.2)
 
 
 ## A jump on the spot and one on the run, with the sword and then without it.
@@ -83,3 +93,20 @@ func _set_eye() -> void:
 		_see_as_player()
 	else:
 		_view(at[0], at[1], at[2], at[3], at[4], at[5])
+
+
+## World coordinates at the rendered pose, including planted feet and the actual tip of the blade.
+func _measure() -> void:
+	var rig: Skeleton3D = _player._model.skeleton()
+	var motion: EclipseMotion = _sword._motion
+	if not is_instance_valid(motion.pose):
+		return
+	var points: Array[Vector3] = []
+	for bone in [&"pelvis", &"spine_03", &"hand_r", &"hand_l", &"ball_l", &"ball_r"]:
+		points.append(rig.global_transform * rig.get_bone_global_pose(rig.find_bone(bone)).origin)
+	var hilt: Transform3D = motion.pose.blade_transform()
+	points.append(hilt.origin + hilt.basis.y * EclipseBlade.TIP)
+	var health: float = -1.0
+	if not _creatures.is_empty() and is_instance_valid(_creatures[0]):
+		health = _creatures[0].vitals.value(Vitals.Pool.HEALTH)
+	print("EDGE ", Engine.get_frames_drawn(), " ", motion.pose.clock, " ", health, " ", points)
