@@ -28,7 +28,7 @@ const HERO_SOURCES: Dictionary[String, Dictionary] = {
 		"clips": StaffClips.CLIPS,
 	},
 }
-const ARMOR: String = "res://art/creatures/living_armor/living_armor_warrior.glb"
+const ARMOR: String = "res://art/creatures/living_armor/living_armor_body.glb"
 ## O lugar da arma na mão (WeaponHands.MAIN_GRIP_BASIS e MAIN_GRIP_OFFSET, que puxariam o jogo).
 const IN_HAND: Transform3D = Transform3D(
 	Basis(Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0)),

@@ -12,6 +12,7 @@ const KITS: Array[String] = [
 	"res://art/dungeons/cave_kit.glb",
 	KeepWorks.KIT,
 ]
+const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const GATE_RISE: float = 3.0
 const LEVER_ASIDE: float = 1.3
 const LEVER_BACK: float = 1.6
@@ -281,8 +282,7 @@ func _add_statue(listed: Array) -> void:
 	if not regions.has(listed[0]):
 		return
 
-	var spot: Vector3 = Vector3(listed[2][0], listed[2][1], listed[2][2])
-	var statue: LivingArmorModel = LivingArmorModel.of_role(LivingArmorModel.role_at(spot))
+	var statue: LivingArmorModel = STATUE_SCENE.instantiate()
 
 	statue.is_statue = true
 	statue.rest_pose = listed[1]

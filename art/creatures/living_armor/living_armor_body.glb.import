@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ceu3sojfi6l3"
-path="res://.godot/imported/living_armor_archer.glb-81cccd862f389cae8abce8964aaf1765.scn"
+uid="uid://dsr7nvni4cg5h"
+path="res://.godot/imported/living_armor_body.glb-a6b38cd0c6d99c34504c100aafaecb0c.scn"
 
 [deps]
 
-source_file="res://art/creatures/living_armor/living_armor_archer.glb"
-dest_files=["res://.godot/imported/living_armor_archer.glb-81cccd862f389cae8abce8964aaf1765.scn"]
+source_file="res://art/creatures/living_armor/living_armor_body.glb"
+dest_files=["res://.godot/imported/living_armor_body.glb-a6b38cd0c6d99c34504c100aafaecb0c.scn"]
 
 [params]
 
@@ -26,7 +26,7 @@ nodes/use_node_type_suffixes=true
 meshes/ensure_tangents=true
 meshes/generate_lods=true
 meshes/create_shadow_meshes=true
-meshes/light_baking=1
+meshes/light_baking=0
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=false
 skins/use_named_skins=true
@@ -35,7 +35,7 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path="res://features/audio/tag_ground_surfaces.gd"
+import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""

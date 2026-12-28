@@ -5,6 +5,7 @@ extends GutTest
 ## Vida, dano e ritmo são os da espécie em todas: a dificuldade é do dono.
 
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
+const MODEL: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const STEP: float = 1.0 / 60.0
 
 var _prey: Node3D
@@ -17,8 +18,9 @@ func before_each() -> void:
 
 func test_every_class_carries_its_own_arm() -> void:
 	for role in LivingArmorModel.MAIN_BY_ROLE:
-		var model: LivingArmorModel = LivingArmorModel.of_role(role)
+		var model: LivingArmorModel = MODEL.instantiate()
 
+		model.role = role
 		add_child_autofree(model)
 		assert_not_null(
 			model.find_child(LivingArmorModel.MAIN_BY_ROLE[role] + "*", true, false), role
