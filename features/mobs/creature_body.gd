@@ -309,7 +309,7 @@ func die(pick: int, done: Callable, burned: bool = false) -> void:
 		CreatureVanish.show_in_fire(self, _meshes)
 
 	_animation_player.speed_scale = 1.0
-	_animation_player.play(clip, BLEND_SECONDS)
+	CreatureFlinch.fall(_animation_player, clip, BLEND_SECONDS)
 	_raise_dust_at(FallDust.thud_seconds(_animation_player.get_animation(clip)))
 	_animation_player.animation_finished.connect(
 		func(_clip: StringName) -> void: _lie_then_vanish(done, burned), CONNECT_ONE_SHOT

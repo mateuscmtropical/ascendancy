@@ -6,6 +6,11 @@ extends ConjuredWeapon
 const THEME: AudioStream = preload("res://art/audio/music/temas/black_requiem.ogg")
 const HUM: AudioStream = preload("res://art/audio/cleave_charge.wav")
 const BELL: AudioStream = preload("res://art/audio/fireball_level_3.wav")
+const GROUND_BREAKS: AudioStream = preload("res://art/audio/explosion_boom.tres")
+## Under the theme (Soundscape.THEME_DB), which is in front of every blow.
+const BLOW_DB: float = -6.0
+const CUT_DB: float = -4.0
+const GROUND_DB: float = -8.0
 const STROKES: Array[BlackFireHit.Stroke] = [
 	BlackFireHit.Stroke.SWING,
 	BlackFireHit.Stroke.THRUST,
@@ -19,6 +24,16 @@ const SOUND: Array[AudioStream] = [
 	preload("res://art/audio/explosion_strike_full.wav")
 ]
 
+## How near (m) his stride takes him to who he strikes, middle to middle.
+const CLOSE: float = 1.2
+## Of his pace while a blow is held.
+const HELD_PACE: float = 0.4
+## The last tap throws them this much farther.
+const FINISHER_SHOVE: float = 2.8
+## Where its point goes into the ground (m ahead), and how much the camera feels it (0 to 1).
+const CRUSH_AHEAD: float = 1.55
+const CRUSH_JOLT: float = 0.75
+
 var _motion: EclipseMotion
 var _landed: bool = false
 ## The level its fire last leapt at in this charge.
@@ -31,13 +46,16 @@ func _init() -> void:
 	call_seconds = EclipsePose.DRAW_TIME
 	call_gesture_seconds = EclipsePose.DRAW_TIME
 	undo_seconds = EclipseMotion.FADE
-	walk_pace = 0.45
+	walk_pace = 0.0
 	lights_hand = false
+	chain_length = EclipseBlows.CHAIN.size()
 
 
 func _prepare() -> void:
 	EffectPrewarm.keep(EclipseBlade.new(), self)
 	EffectPrewarm.keep(EclipseWave.new(), self)
+	EffectPrewarm.keep(EclipseSlash.new(EclipseBlows.Blow.REAP), self)
+	EffectPrewarm.keep(EclipseCrush.new(), self)
 
 
 func _come_out() -> void:
@@ -106,36 +124,46 @@ func mana_due() -> float:
 	return _mana_left() if level == STROKES.size() else due
 
 
+func blow() -> EclipseBlows.Blow:
+	return EclipseBlows.CHAIN[step] if level == 1 else EclipseBlows.CHARGED[level - 1]
+
+
+func gesture() -> QuickGesture:
+	var times: Vector3 = EclipseBlows.TIMES[blow()]
+
+	var body: QuickGesture = QuickGesture.new(numbers.charge_clip, times.x, times.y, times.z)
+
+	# He gathers standing and goes all at once, never into the body he strikes.
+	body.step_metres = (
+		EclipseBlows.STRIDES[blow()] * (1.0 if is_instance_valid(aim_body) else EclipseBlows.ALONE)
+	)
+	body.step_from = EclipseBlows.STRIDE_FROM
+	body.keeps_off = CLOSE
+
+	return body
+
+
 func on_thrown() -> void:
-	_motion.coil(charge_ratio(), step)
+	_motion.wind_up(blow(), gesture().strike_seconds)
 
 
 func _show_out(delta: float) -> void:
+	var is_mine: bool = _cast.is_casting_of(self)
+
+	walk_pace = HELD_PACE if is_mine and _cast.is_charging() else 0.0
+
 	if not is_whole():
 		return
 
-	var pose: EclipsePose = _motion.pose
-	var wind: float = _cast.wind_up_share()
-	var is_holding: bool = _cast.is_charging()
-
-	if not _cast.is_casting_of(self) or not _cast.is_winding_up():
+	if not is_mine or not _cast.is_winding_up():
 		_motion.relax(delta)
-		return
-
-	if is_holding:
-		_motion.coil(charge_ratio(), step)
-		pose.wind = 1.0
-		return
-
-	if held_seconds > 0.0:
-		pose.wind = 1.0
-		_motion.swing(STROKES[level - 1], wind)
-		return
-
-	pose.wind = smoothstep(0.0, 0.61, wind)
-
-	if not Input.is_action_pressed(CAST_ACTION):
-		_motion.swing(BlackFireHit.Stroke.SWING, smoothstep(0.49, 1.0, wind))
+	elif _cast.is_charging():
+		_motion.coil(level_now(), charge_ratio())
+	else:
+		# With the button still down it may be a blow to hold: the blade does not come forward yet.
+		_motion.wind(
+			_cast.wind_up_share(), level == 1 and Input.is_action_pressed(CAST_ACTION), delta
+		)
 
 
 func _flash_hand(_from: Vector3, _way: Vector3) -> void:
@@ -146,11 +174,28 @@ func _strike(from: Vector3, _way: Vector3) -> void:
 	var kind: BlackFireHit.Stroke = STROKES[level - 1]
 	var way: Vector3 = flat_way_from(caster().global_position)
 
-	_motion.land(kind)
+	_motion.land()
 	_landed = false
-	_play(SOUND[kind], from, -2.0 + kind, 0.83)
+	_play(SOUND[kind], from, BLOW_DB + kind, 0.83)
 	BlackFire.burst(self, from, 0.8 + kind * 0.3, caster())
+
+	if is_finisher():
+		_crush(way)
+
 	BlackFireHit.launch(self, kind, way)
+
+
+## The last tap ends in the ground, and the ground breaks.
+func _crush(way: Vector3) -> void:
+	var spot: Vector3 = Destruction.ground_under(
+		caster().global_position + way * CRUSH_AHEAD + Vector3.UP, 2.5, self
+	)
+
+	_cast.caster.jolt(CRUSH_JOLT)
+	_play(GROUND_BREAKS, spot if spot.is_finite() else global_position, GROUND_DB, 0.72)
+
+	if spot.is_finite():
+		EclipseCrush.open(self, spot, caster())
 
 
 func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
@@ -160,10 +205,13 @@ func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
 		return
 
 	if not _landed:
-		_play(BlowSounds.CUT_HEAVY, point, 1.0, 0.78)
+		_play(BlowSounds.CUT_HEAVY, point, CUT_DB, 0.78)
 		_landed = true
 
 	super(creature, impact, point)
 	BlackFire.burst(self, point, 1.05)
 	BlackBurn.kindle(creature, caster(), hit.stroke)
-	SpellTouch.shove(creature, impact.direction, power.shove)
+	SpellTouch.shove(
+		creature, impact.direction, power.shove * (FINISHER_SHOVE if is_finisher() else 1.0)
+	)
+	HeavyFall.take(creature, impact.direction, is_finisher() or level > 1)

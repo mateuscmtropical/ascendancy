@@ -1,10 +1,10 @@
 class_name EclipseBearing
 extends RefCounted
-## How who holds the sword of black fire carries himself, over any clip (EclipsePose): straight on
-## planted legs, chest out and shoulders back, chin down and the eyes ahead under the brow.
-## Gathering the fire he bows over his hands and sinks on his knees. The fists close finger by
-## finger.
-## Skeleton space: +X left, +Y up, +Z ahead.
+## The body of who holds the sword of black fire, over any clip (EclipsePose): the trunk, the head
+## and the legs. At rest he stands straight on planted legs, chest out and shoulders back, chin down
+## and the eyes ahead under the brow. Gathering the fire he bows over his hands. In a blow hips,
+## trunk and feet go where the moment says (EclipseBlows): a foot that carries him stays where it
+## stands in the world and the other steps. Skeleton space: +X left, +Y up, +Z ahead.
 
 const HIPS: StringName = &"pelvis"
 const LEGS: Array[Array] = [[&"thigh_l", &"calf_l", &"foot_l"], [&"thigh_r", &"calf_r", &"foot_r"]]
@@ -12,8 +12,8 @@ const LEGS: Array[Array] = [[&"thigh_l", &"calf_l", &"foot_l"], [&"thigh_r", &"c
 const PROUD: Dictionary[StringName, float] = {
 	&"pelvis": 0.02,
 	&"spine_01": -0.02,
-	&"spine_02": -0.09,
-	&"spine_03": -0.17,
+	&"spine_02": -0.12,
+	&"spine_03": -0.22,
 	&"neck_01": 0.12,
 	&"Head": 0.25,
 }
@@ -25,78 +25,172 @@ const BOWED: Dictionary[StringName, float] = {
 	&"neck_01": 0.52,
 	&"Head": 0.62,
 }
+## The share of the lean and of the twist of a blow that has gone in up to each bone.
+const SHARE: Dictionary[StringName, float] = {
+	&"pelvis": 0.3, &"spine_01": 0.55, &"spine_02": 0.8, &"spine_03": 1.0
+}
+## The head looks at who he strikes: how far it turns on the shoulders (rad), how fast (1/s) and how
+## much of the lean stays in it.
+const LOOKS: float = 1.25
+const LOOK_FOLLOW: float = 16.0
+const HEAD_LEAN: float = 0.3
 ## How much more each leans running flat out.
 const RUSH: float = 0.24
 ## The shoulders pulled back (rad).
-const SQUARE: float = 0.2
+const SQUARE: float = 0.32
 ## How stretched the longest leg stands, and how far the hips sink when he bows (m).
 const STANDING: float = 0.988
 const MAX_RISE: float = 0.14
 const SINK: float = 0.11
 ## Standing, the feet are at least this far from the middle (m), one ahead of the other this much of
-## what the clip has, and the toes out this much (rad). The knees go out with them.
-const ASTRIDE: float = 0.21
-const ALIGNED: float = 0.6
+## what the clip has, and the toes out this much (rad).
+const ASTRIDE: float = 0.26
+const ALIGNED: float = 1.0
 const TOES: float = 0.24
-const KNEES: float = 0.3
 ## How much bigger the ink makes his chest and arms.
-const GROWTH: float = 0.09
+const GROWTH: float = 0.12
 const CHEST: StringName = &"spine_03"
 const NECK: StringName = &"neck_01"
+## The bone of the hips against the middle of the two hips, and from the ankle to the ball (m).
+const HIP_JOINTS: Vector3 = Vector3(0.0, -0.015, -0.051)
+const BALL: Vector3 = Vector3(0.0, -0.089, 0.149)
+## How high a foot goes in a step (m), and how far its heel can come up (rad).
+const LIFT: float = 0.09
+const MAX_HEEL: float = 1.15
 ## Of a slow breath, on the chest (rad) and how long it takes (s).
 const BREATH: Vector2 = Vector2(0.022, 4.2)
-const FINGERS: Array[String] = ["index", "middle", "ring", "pinky"]
-## How far each joint of a finger folds in a fist (rad), and what an open hand has of it.
-const FOLD: Vector3 = Vector3(1.42, 1.76, 1.12)
-const CLAWED: Vector3 = Vector3(-0.12, 0.3, 0.26)
-## How far apart the fingers of the open hand go (rad), from the index to the little one.
-const SPLAY: Array[float] = [0.16, 0.03, -0.11, -0.26]
-## Where each joint of the thumb points in a fist, in the frame of the right hand (X the back of
-## it, Y the fingers, Z the thumb side): down and across the fingers.
-const THUMB: Array[Vector3] = [
-	Vector3(-0.76, 0.62, 0.12), Vector3(-0.42, 0.76, -0.5), Vector3(0.02, 0.24, -0.97)
-]
 
-## 0 to 1: how much the ink has made him grow.
+## 0 to 1: how much the ink has made him grow; chest out; bowed over his hands; and how much the
+## feet and the hips are those of the blow.
 var grown: float = 0.0
+var proud: float = 1.0
+var bowed: float = 0.0
+var rooted: float = 0.0
+## 0 standing, 1 walking, 2 running and 3 flat out.
+var pace: float = 0.0
 
 var _seconds: float = 0.0
+var _looks: float = 0.0
+## Where the ankles are over the ground he stands on (m), as the clip has them.
+var _sole: float = 0.1
+## Where each foot stands in the world, and where it left from.
+var _stands: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _left_from: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _clip_feet: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
+var _shown: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 
 
-## share: how much of his bearing shows over the clip. proud and bowed: 0 to 1. pace: 0 standing,
-## 1 walking, 2 running and 3 flat out.
-func hold(
-	skeleton: Skeleton3D, delta: float, share: float, proud: float, bowed: float, pace: float
-) -> void:
+## share: how much of his bearing shows over the clip.
+func hold(skeleton: Skeleton3D, delta: float, share: float, now: EclipseBlows.Moment) -> void:
 	var feet: Array[Transform3D] = []
-	var rush: float = clampf(pace - 1.0, 0.0, 2.0) * 0.5 * RUSH
+	var still: float = 1.0 - clampf(pace, 0.0, 1.0)
+	var chest: float = now.yaw + now.twist
+	var ahead: float = clampf(wrapf(-chest, -PI, PI), -LOOKS, LOOKS)
 
 	_seconds += delta
+	_looks = lerpf(_looks, ahead, 1.0 - exp(-LOOK_FOLLOW * delta))
 
 	for leg in LEGS:
 		feet.append(skeleton.get_bone_global_pose(skeleton.find_bone(leg[2])))
 
+	if rooted <= 0.0 and still > 0.9:
+		_sole = lerpf(_sole, minf(feet[0].origin.y, feet[1].origin.y), 1.0 - exp(-8.0 * delta))
+
+	_spread(feet, still * share)
+	_clip_feet = feet.duplicate()
+
+	for index in feet.size():
+		feet[index] = _between(
+			feet[index], skeleton.global_transform.affine_inverse() * _stands[index], rooted
+		)
+
+	_bend(skeleton, now, share)
+	_grow(skeleton)
+	_put_hips(skeleton, feet, now, still)
+
+	for index in feet.size():
+		_plant(skeleton, index, feet[index], now.yaw * rooted, maxf(still * share, rooted))
+		_shown[index] = skeleton.global_transform * feet[index]
+
+	# With the legs of the clip a foot stands wherever it is seen.
+	if rooted <= 0.0:
+		_stands = _shown.duplicate()
+		_left_from = _shown.duplicate()
+
+
+## A new moment of the blow: a foot that steps leaves from where it stands.
+func set_off() -> void:
+	_left_from = _stands.duplicate()
+
+
+## The feet share of the way to where the moment has them.
+func step_to(skeleton: Skeleton3D, next: EclipseBlows.Moment, share: float) -> void:
+	for index in 2:
+		var spot: Vector4 = next.feet[index]
+
+		if spot.w <= 0.0:
+			continue
+
+		var goal: Transform3D = (
+			skeleton.global_transform
+			* Transform3D(
+				Basis(Vector3.UP, spot.z) * _flat(skeleton, index), Vector3(spot.x, _sole, spot.y)
+			)
+		)
+
+		_stands[index] = _between(_left_from[index], goal, smoothstep(0.0, 1.0, share))
+		_stands[index].origin += Vector3.UP * LIFT * sin(PI * clampf(share, 0.0, 1.0))
+
+
+## The moment is there: who stepped stands.
+func arrive(skeleton: Skeleton3D, there: EclipseBlows.Moment) -> void:
+	if skeleton != null and rooted > 0.0:
+		step_to(skeleton, there, 1.0)
+
+	set_off()
+
+
+## Back under him as the clip stands, the one behind first.
+func step_back(skeleton: Skeleton3D, share: float) -> void:
+	for index in 2:
+		var part: float = clampf(share * 2.0 - (1.0 - index), 0.0, 1.0)
+		var goal: Transform3D = skeleton.global_transform * _clip_feet[index]
+
+		_stands[index] = _between(_left_from[index], goal, smoothstep(0.0, 1.0, part))
+		_stands[index].origin += Vector3.UP * LIFT * 0.6 * sin(PI * part)
+
+
+## Trunk and head.
+func _bend(skeleton: Skeleton3D, now: EclipseBlows.Moment, share: float) -> void:
+	var rush: float = clampf(pace - 1.0, 0.0, 2.0) * 0.5 * RUSH
+
 	for bone in PROUD:
+		var is_head: bool = not SHARE.has(bone)
 		var lean: float = lerpf(PROUD[bone] * proud, BOWED[bone], bowed)
+		var part: float = 1.0 if is_head else SHARE[bone]
+		var turn: Basis = Basis(Vector3.UP, now.yaw + now.twist * inverse_lerp(0.3, 1.0, part))
 
 		if bone.begins_with("spine"):
-			lean -= BREATH.x * sin(_seconds * TAU / BREATH.y) * (1.0 - bowed)
+			lean -= BREATH.x * sin(_seconds * TAU / BREATH.y) * (1.0 - bowed) * proud
 
-		lean += rush * (0.35 if bone in [&"neck_01", &"Head"] else 1.0)
-		_toward(skeleton, bone, Basis(Vector3.RIGHT, lean), share)
+		lean += rush * (0.35 if is_head else 1.0)
 
-	for bone: Array in [[CHEST, 1.0 + GROWTH * grown], [NECK, 1.0 / (1.0 + GROWTH * grown)]]:
-		skeleton.set_bone_pose_scale(skeleton.find_bone(bone[0]), Vector3.ONE * bone[1])
+		if is_head:
+			turn *= Basis(Vector3.UP, _looks * (0.45 if bone == NECK else 1.0))
+			part = HEAD_LEAN
+
+		turn *= Basis(Vector3.BACK, -now.side * part) * Basis(Vector3.RIGHT, lean + now.lean * part)
+		_toward(skeleton, bone, turn, share)
 
 	for side: Array in [[&"clavicle_l", 1.0], [&"clavicle_r", -1.0]]:
 		CastTension.turn_in_body(
 			skeleton, side[0], Vector3.UP, side[1] * SQUARE * proud * (1.0 - bowed)
 		)
 
-	var still: float = 1.0 - clampf(pace, 0.0, 1.0)
 
-	_spread(feet, still * share)
-	_stand(skeleton, feet, still * minf(proud, 1.0), bowed, still * share)
+func _grow(skeleton: Skeleton3D) -> void:
+	for bone: Array in [[CHEST, 1.0 + GROWTH * grown], [NECK, 1.0 / (1.0 + GROWTH * grown)]]:
+		skeleton.set_bone_pose_scale(skeleton.find_bone(bone[0]), Vector3.ONE * bone[1])
 
 
 ## The feet of who stands his ground.
@@ -113,106 +207,90 @@ func _spread(feet: Array[Transform3D], share: float) -> void:
 		feet[index] = foot
 
 
-## The hips go as high as the legs let them over feet that do not move, or sink.
-func _stand(
-	skeleton: Skeleton3D, feet: Array[Transform3D], still: float, bowed: float, open: float
+## At rest the hips go as high as the legs let them over feet that do not move, or sink; in a blow
+## they are where the moment says.
+func _put_hips(
+	skeleton: Skeleton3D, feet: Array[Transform3D], now: EclipseBlows.Moment, still: float
 ) -> void:
 	var hips: int = skeleton.find_bone(HIPS)
+	var above: Transform3D = skeleton.get_bone_global_pose(skeleton.get_bone_parent(hips))
+	var place: Vector3 = skeleton.get_bone_global_pose(hips).origin
+	var length: float = _leg(skeleton, 0) * STANDING
 	var rise: float = MAX_RISE
-	var above: Basis = skeleton.get_bone_global_pose(skeleton.get_bone_parent(hips)).basis
+	var goal: Vector3
 
 	for index in LEGS.size():
 		var hip: Vector3 = skeleton.get_bone_global_pose(skeleton.find_bone(LEGS[index][0])).origin
 		var away: Vector3 = hip - feet[index].origin
-		var length: float = _leg(skeleton, LEGS[index]) * STANDING
 		var flat: float = Vector2(away.x, away.z).length_squared()
 
 		rise = minf(rise, sqrt(maxf(length * length - flat, 0.0)) - away.y)
 
-	skeleton.set_bone_pose_position(
-		hips,
-		(
-			skeleton.get_bone_pose_position(hips)
-			+ above.inverse() * Vector3.UP * (rise * still - SINK * bowed)
-		)
+	place.y += rise * still * minf(proud, 1.0) * (1.0 - rooted) - SINK * bowed
+	goal = Vector3(0.0, _sole + length, 0.0) + now.hips + Basis(Vector3.UP, now.yaw) * HIP_JOINTS
+	skeleton.set_bone_pose_position(hips, above.affine_inverse() * place.lerp(goal, rooted))
+
+
+## Thigh and shin to where the foot stands, the knee over the toes. Too far away, the heel comes up.
+func _plant(skeleton: Skeleton3D, index: int, foot: Transform3D, yaw: float, share: float) -> void:
+	var thigh: int = skeleton.find_bone(LEGS[index][0])
+	var calf: int = skeleton.find_bone(LEGS[index][1])
+	var ankle: int = skeleton.find_bone(LEGS[index][2])
+	var first: float = skeleton.get_bone_rest(calf).origin.length()
+	var second: float = skeleton.get_bone_rest(ankle).origin.length()
+	var hip: Vector3 = skeleton.get_bone_global_pose(thigh).origin
+	var turned: Basis = foot.basis.orthonormalized() * _flat(skeleton, index).inverse()
+	var toes: Vector3 = (turned * Vector3.BACK).slide(Vector3.UP).normalized()
+	var clip_knee: Vector3 = skeleton.get_bone_global_pose(calf).origin - hip
+	var heel: float = 0.0
+	var at: Vector3 = foot.origin
+
+	while hip.distance_to(at) > (first + second) * 0.995 and heel < MAX_HEEL:
+		var ball: Vector3 = foot.origin + turned * BALL
+
+		heel += 0.06
+		at = ball - Basis(toes.cross(Vector3.DOWN), heel) * (turned * BALL)
+
+	var way: Vector3 = hip.direction_to(at)
+	var knee: Vector3 = clip_knee.slide(way).normalized().slerp(
+		(toes + Basis(Vector3.UP, yaw) * Vector3.BACK * 0.6).slide(way).normalized(), share
+	)
+	var joints: PackedVector3Array = LeftArmGrip.solve_two_bone(hip, at, first, second, knee)
+
+	LeftArmGrip._set_bone_global_basis(
+		skeleton, thigh, LeftArmGrip.frame_from(knee.cross(way), hip.direction_to(joints[0]))
+	)
+	LeftArmGrip._set_bone_global_basis(
+		skeleton, calf, LeftArmGrip.frame_from(knee.cross(way), joints[0].direction_to(joints[1]))
+	)
+	LeftArmGrip._set_bone_global_basis(
+		skeleton, ankle, Basis(toes.cross(Vector3.DOWN), heel) * foot.basis.orthonormalized()
 	)
 
-	for index in LEGS.size():
-		var leg: Array[StringName] = []
 
-		leg.assign(LEGS[index])
-		LegReach.plant(skeleton, leg, feet[index])
-
-		var thigh: int = skeleton.find_bone(leg[0])
-		var hip: Vector3 = skeleton.get_bone_global_pose(thigh).origin
-
-		CastTension.turn_bone_in_body(
-			skeleton,
-			thigh,
-			hip.direction_to(feet[index].origin),
-			(2.0 * index - 1.0) * KNEES * open
-		)
-		LeftArmGrip._set_bone_global_basis(
-			skeleton, skeleton.find_bone(leg[2]), feet[index].basis.orthonormalized()
-		)
-
-
-## fist: 0 is a hand open like a claw, 1 is closed as hard as it goes.
-static func close_hand(skeleton: Skeleton3D, side: String, fist: float) -> void:
-	var hand: Basis
-	var mirror: float = 1.0 if side == "r" else -1.0
-
-	for index in FINGERS.size():
-		for joint in 3:
-			var bone: int = skeleton.find_bone("%s_%02d_%s" % [FINGERS[index], joint + 1, side])
-
-			if bone < 0:
-				continue
-
-			var turn: Quaternion = Quaternion(
-				Vector3.RIGHT, lerpf(CLAWED[joint], FOLD[joint], fist)
-			)
-
-			if joint == 0:
-				turn = Quaternion(Vector3.BACK, SPLAY[index] * mirror * (1.0 - fist)) * turn
-
-			skeleton.set_bone_pose_rotation(
-				bone, skeleton.get_bone_rest(bone).basis.get_rotation_quaternion() * turn
-			)
-
-	hand = skeleton.get_bone_global_pose(skeleton.find_bone("hand_" + side)).basis.orthonormalized()
-
-	for joint in THUMB.size():
-		var bone: int = skeleton.find_bone("thumb_%02d_%s" % [joint + 1, side])
-
-		if bone < 0:
-			continue
-
-		skeleton.set_bone_pose_rotation(
-			bone, skeleton.get_bone_rest(bone).basis.get_rotation_quaternion()
-		)
-
-		var points: Vector3 = skeleton.get_bone_global_pose(bone).basis.y.normalized()
-		var goal: Vector3 = (hand * (THUMB[joint] * Vector3(mirror, 1.0, 1.0))).normalized()
-		var turn: Quaternion = Quaternion(points, goal)
-
-		if turn.get_angle() > 0.001:
-			CastTension.turn_bone_in_body(
-				skeleton, bone, turn.get_axis().normalized(), turn.get_angle() * fist
-			)
-
-
-## The bone goes that much of the way to how it rests, leaning by lean.
-static func _toward(skeleton: Skeleton3D, bone_name: StringName, lean: Basis, share: float) -> void:
+## The bone goes that much of the way to how it rests, turned by turn.
+static func _toward(skeleton: Skeleton3D, bone_name: StringName, turn: Basis, share: float) -> void:
 	var bone: int = skeleton.find_bone(bone_name)
 	var now: Basis = skeleton.get_bone_global_pose(bone).basis.orthonormalized()
-	var goal: Basis = lean * skeleton.get_bone_global_rest(bone).basis.orthonormalized()
+	var goal: Basis = turn * skeleton.get_bone_global_rest(bone).basis.orthonormalized()
 
 	LeftArmGrip._set_bone_global_basis(skeleton, bone, now.slerp(goal, share))
 
 
-static func _leg(skeleton: Skeleton3D, leg: Array) -> float:
+static func _between(from: Transform3D, to: Transform3D, share: float) -> Transform3D:
+	return Transform3D(
+		from.basis.orthonormalized().slerp(to.basis.orthonormalized(), share),
+		from.origin.lerp(to.origin, share)
+	)
+
+
+## How a foot flat on the ground is turned.
+static func _flat(skeleton: Skeleton3D, index: int) -> Basis:
+	return skeleton.get_bone_global_rest(skeleton.find_bone(LEGS[index][2])).basis.orthonormalized()
+
+
+static func _leg(skeleton: Skeleton3D, index: int) -> float:
 	return (
-		skeleton.get_bone_rest(skeleton.find_bone(leg[1])).origin.length()
-		+ skeleton.get_bone_rest(skeleton.find_bone(leg[2])).origin.length()
+		skeleton.get_bone_rest(skeleton.find_bone(LEGS[index][1])).origin.length()
+		+ skeleton.get_bone_rest(skeleton.find_bone(LEGS[index][2])).origin.length()
 	)

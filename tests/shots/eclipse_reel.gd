@@ -9,12 +9,24 @@ const TAGS: PackedStringArray = [
 	"Golpes pesados", "I    Estocada de fogo", "II    Corte lateral", "III    Ruptura"
 ]
 const HOLD: Array[float] = [0.07, 0.84, 1.58, 2.62]
+## The chain of taps, seen from the side, from behind to one side and as who plays sees it.
+const CHAIN_FROM: Array[Array] = [
+	[-PI * 0.5, 6.0, 1.4, 1.95, 42.0, 0.98], [-2.25, 5.2, 1.75, 1.35, 43.0, 0.95], []
+]
+const CHAIN_TAGS: PackedStringArray = [
+	"Golpes ligados    ·    De lado", "Golpes ligados    ·    De três quartos", "Golpes ligados"
+]
 const MUSIC: PackedScene = preload("res://features/audio/world_audio.tscn")
+
+## He is still alive after the first three blows, and nearly spent after the fourth.
+const RIVAL_HEALTH: float = 580.0
 
 var _lens: Camera3D = Camera3D.new()
 var _sword: EclipseSpell
 var _ahead: Vector3
 var _peak: int = 0
+## The lens goes with him from there while this is not empty (_view).
+var _follows: Array = []
 var _mana: Label = Label.new()
 
 
@@ -38,6 +50,7 @@ func _run() -> void:
 	_chapter = &"Eclipse"
 	_caption.add_theme_font_override(&"font", VitalsHud.FONT)
 	_caption.add_theme_font_size_override(&"font_size", 32)
+	_caption.add_theme_color_override(&"font_color", Color.WHITE)
 	_caption.get_parent().add_child(_mana)
 	_mana.position = _caption.position + Vector2.DOWN * 41
 	_mana.add_theme_font_size_override(&"font_size", 19)
@@ -45,6 +58,8 @@ func _run() -> void:
 	_mana.add_theme_constant_override(&"outline_size", 5)
 	_mana.add_theme_color_override(&"font_color", Color(0.86, 0.83, 1.0))
 	add_child(_lens)
+	# Room to walk and run towards the eye.
+	_player.global_position -= _ahead * 5.0
 	await _wait(0.95)
 	_say("Eclipse    ·    Espada de fogo negro")
 	await _summon(_arguments.get("--angle", "0.31").to_float())
@@ -63,18 +78,17 @@ func _run() -> void:
 
 		return
 
+	await _stroll()
 	await _blows()
-	await _clear()
-	await _charged(1)
-	await _clear()
-	await _charged(2)
-	await _clear()
-	await _let_go()
-	_say("Eclipse    ·    Invocação pela roleta")
-	await _summon(1.12)
-	await _charged(3)
-	_see_as_player()
-	await _wait(1.1)
+
+	for level in range(1, 4):
+		await _clear()
+		_start_over()
+		await _charged(level)
+
+	# The last one took all his mana: the sword is gone, and the theme dies away.
+	_say("Sem mana, a espada se desfaz")
+	await _wait(1.6)
 	print("Eclipse video memory peak reported by Godot (MiB) ", _peak / 1048576.0)
 	get_tree().quit()
 
@@ -141,6 +155,9 @@ func _process(delta: float) -> void:
 	if not _is_looking:
 		return
 
+	if not _follows.is_empty():
+		_view.callv(_follows)
+
 	var vitals: Vitals = _player.get_node("Vitals")
 	var mana: float = vitals.value(Vitals.Pool.MANA)
 	_peak = maxi(
@@ -182,32 +199,46 @@ func _show_sight(is_shown: bool) -> void:
 	(_player.get_node("SpellWheel") as SpellWheel)._crosshair.modulate.a = float(is_shown)
 
 
+## The same chain three times without a stop, from three places.
 func _blows() -> void:
-	_say(TAGS[0])
-	_targets(Creature.Species.BANDIT_CHIEF, 1, 1.9)
+	for index in CHAIN_FROM.size():
+		_follows = CHAIN_FROM[index]
 
-	var chief: Creature = _creatures[0]
-	var mark: Vector3 = chief.global_position
+		if _follows.is_empty():
+			_see_as_player()
 
-	await _wait(0.45)
-	await _tap(CUT)
-	await _wait(1.2)
-	# The blow threw him back: at each change of lens he is on his mark again.
-	chief.global_position = mark
-	_view(-1.78, 4.5, 1.45, 0.95, 34, 1.15)
-	await _wait(0.1)
-	await _tap(CUT)
-	await _wait(1.2)
-	chief.global_position = mark
-	_view(-2.3, 4.0, 1.4, 1.4, 36, 1.05)
-	await _wait(0.1)
-	await _tap(CUT)
-	await _wait(1.0)
-	# He burns.
-	_view(
-		-1.95, 4.4, 1.45, _ahead.dot(chief.global_position - _player.global_position) * 0.6, 36, 1.1
-	)
-	await _wait(1.7)
+		await _clear()
+		_start_over()
+		_say(CHAIN_TAGS[index])
+		_rival()
+
+		await _wait(0.45)
+		await _chain()
+		await _wait(2.3)
+
+	_follows = []
+
+
+func _chain() -> void:
+	for blow in EclipseBlows.CHAIN:
+		await _tap(CUT)
+		_creatures[0].set_physics_process(true)
+		await _wait(EclipseBlows.TIMES[blow].y - TAP_SECONDS + 0.1)
+		print("rival has left ", _creatures[0].vitals.value(Vitals.Pool.HEALTH))
+
+
+## Who takes the whole chain: he moves and burns, and does not strike back.
+func _rival() -> void:
+	_targets(Creature.Species.BANDIT_CHIEF, 1, 2.05)
+	_creatures[0]._cooldown = 99.0
+	_creatures[0].vitals.set_base_maximum(Vitals.Pool.HEALTH, RIVAL_HEALTH)
+	_creatures[0].vitals.refill()
+
+
+func _start_over() -> void:
+	_player.global_position = _home
+	_player.velocity = Vector3.ZERO
+	(_player.get_node("Vitals") as Vitals).refill()
 
 
 func _let_go() -> void:
@@ -227,7 +258,6 @@ func _stroll() -> void:
 	const SPRINT: int = 55
 
 	_say("Eclipse    ·    Parado")
-	_player.global_position -= _ahead * 5.0
 
 	for frame in TURN:
 		_view(0.7 - frame * 0.012, 3.3, 1.25, 0.0, 40.0, 0.95)

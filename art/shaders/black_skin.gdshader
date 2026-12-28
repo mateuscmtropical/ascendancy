@@ -17,6 +17,7 @@ uniform float shine = 1.5;
 // Where his fists are, in the world: the light cuts finger from finger there.
 uniform vec3 fists[2];
 const vec2 FIST = vec2(0.1, 0.17);
+const vec3 FIST_GREY = vec3(0.15, 0.15, 0.175);
 const vec3 WHITE = vec3(1.0, 0.99, 1.0);
 // Strokes are redrawn this many times a second: they jump, as if by hand.
 const float DRAWN = 10.0;
@@ -55,12 +56,17 @@ void fragment() {
 
 	white = max(white, smoothstep(0.7, 0.78, edge * 0.72 + facing.y * 0.24 + brush * 0.3) * at_fist);
 	white = max(white, smoothstep(0.86, 0.9, across + brush * 0.5) * at_fist);
+	white = max(white, smoothstep(0.52, 0.62, edge + facing.y * 0.12 + brush * 0.2) * at_fist);
+
+	// What the strokes leave of the fist is not flat ink: the round of each finger is seen.
+	float round_of = max(dot(facing, normalize(to_eye * 0.75 + right * -0.3 + vec3(0.0, 0.55, 0.0))), 0.0);
+	vec3 ink = vec3(0.0015, 0.0015, 0.002) + FIST_GREY * pow(round_of, 3.0) * at_fist;
 
 	float front = reached - distance(place, heart) + brush * 0.22;
 	float seen = smoothstep(0.0, 0.03, front);
 	float hot = smoothstep(0.07, 0.0, front) * seen * step(reached, 2.4);
 
 	white = max(white, hot);
-	ALBEDO = mix(vec3(0.0015, 0.0015, 0.002), WHITE * shine * (1.0 + burning * 1.6), white);
+	ALBEDO = mix(ink, WHITE * shine * (1.0 + burning * 1.6), white);
 	ALPHA = seen * mix(hides, 1.0, white);
 }

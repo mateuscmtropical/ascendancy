@@ -65,6 +65,9 @@ const RETURN_BY_SPECIES: Dictionary[Creature.Species, Tween.TransitionType] = {
 ## reaction to the start of the second. Under one name the AnimationPlayer just went on with the
 ## first, and the second blow did not show.
 const HIT_AGAIN_CLIP: StringName = &"Hit_Again"
+## The mark on the player of who lies on the ground, and from where in his death he already lies.
+const DOWN: StringName = &"down"
+const LYING_SHARE: float = 0.85
 ## O tombo chega junto com a parada do golpe (CombatFeel.STOP_DELAY_SECONDS): o quadro parado
 ## mostra o bicho já torto.
 const OUT_SECONDS: float = 0.03
@@ -78,7 +81,7 @@ const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshade
 
 ## One of each for every creature: the white of a blow taken and the steel of a blocked one.
 static var _flash_looks: Dictionary[bool, ShaderMaterial] = {}
-static var _black_look: ShaderMaterial
+static var _stark_look: ShaderMaterial
 
 
 ## Tomba model (que descansa em rest) para away, no espaço do pai dele, e devolve.
@@ -119,7 +122,7 @@ static func pose_at(
 ## What the body is covered with for the moment of the blow.
 static func flash_look(is_blocked: bool, is_black: bool = false) -> ShaderMaterial:
 	if is_black and not is_blocked:
-		return _blackened()
+		return _starkened()
 
 	if not _flash_looks.has(is_blocked):
 		var look: ShaderMaterial = ShaderMaterial.new()
@@ -137,16 +140,16 @@ static func flash_look(is_blocked: bool, is_black: bool = false) -> ShaderMateri
 	return _flash_looks[is_blocked]
 
 
-## Under the black sword he is for that moment a black shape, not a white one.
-static func _blackened() -> ShaderMaterial:
-	if _black_look == null:
-		_black_look = ShaderMaterial.new()
-		_black_look.shader = FLASH_SHADER
-		_black_look.set_shader_parameter(&"tint", Color.BLACK)
-		_black_look.set_shader_parameter(&"veil", 0.94)
-		_black_look.set_shader_parameter(&"edge", 0.0)
+## Under the black sword he is for that moment all white: a shape cut out of the dusk.
+static func _starkened() -> ShaderMaterial:
+	if _stark_look == null:
+		_stark_look = ShaderMaterial.new()
+		_stark_look.shader = FLASH_SHADER
+		_stark_look.set_shader_parameter(&"tint", Color.WHITE)
+		_stark_look.set_shader_parameter(&"veil", 0.93)
+		_stark_look.set_shader_parameter(&"glow", 2.2)
 
-	return _black_look
+	return _stark_look
 
 
 ## White for `seconds` from now (show turns it on and off), by its own clock, in real seconds: the
@@ -176,6 +179,9 @@ static func react(player: AnimationPlayer, is_blocked: bool = false) -> bool:
 	if player == null or not player.has_animation(clip):
 		return false
 
+	if is_down(player):
+		return true
+
 	if is_reacting(player) and not is_blocked:
 		if player.current_animation_position <= 0.0:
 			return true
@@ -187,6 +193,26 @@ static func react(player: AnimationPlayer, is_blocked: bool = false) -> bool:
 	player.play(clip, CreatureBody.TUNING.flinch_blend_seconds)
 
 	return true
+
+
+## Thrown on his back by a blow (HeavyFall): no other one stands him up.
+static func is_down(player: AnimationPlayer) -> bool:
+	return player != null and player.has_meta(DOWN)
+
+
+## His death, from the start; from the ground if he already lies there.
+static func fall(player: AnimationPlayer, clip: StringName, blend: float) -> void:
+	if not is_down(player):
+		player.play(clip, blend)
+
+		return
+
+	# The way he went down, and not another of his deaths.
+	clip = player.assigned_animation
+	player.play(clip, 0.0)
+	player.seek(
+		maxf(player.current_animation_position, player.current_animation_length * LYING_SHARE), true
+	)
 
 
 ## In the middle of the clip of a blow taken.

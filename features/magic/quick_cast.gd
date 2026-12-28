@@ -224,18 +224,26 @@ func _advance(delta: float) -> void:
 		drop()
 
 
-## The body steps into the cast, fast and then slower, only when he was standing.
+## The body steps into the cast (QuickGesture.strode), only when he was standing.
 func _step_in(delta: float) -> void:
-	var metres: float = _casting.numbers.step_metres
-	var left: float = 1.0 - clampf(_seconds / _strike_at, 0.0, 1.0)
-	var before: float = minf(left + delta / _strike_at, 1.0)
+	var now: float = clampf(_seconds / _strike_at, 0.0, 1.0)
+	var before: float = maxf(now - delta / _strike_at, 0.0)
+	var metres: float = _gesture.strode(now) - _gesture.strode(before)
+	var foe: Node3D = _casting.aim_body
 	var pace: Vector2 = Vector2(player.velocity.x, player.velocity.z)
 	var hit: KinematicCollision3D
+
+	metres *= _gesture.step_metres if _gesture.step_metres >= 0.0 else _casting.numbers.step_metres
+
+	if _gesture.keeps_off > 0.0 and is_instance_valid(foe):
+		var away: Vector3 = foe.global_position - player.global_position
+
+		metres = minf(metres, Vector2(away.x, away.z).length() - _gesture.keeps_off)
 
 	if metres <= 0.0 or not player.is_on_floor() or pace.length() > STANDING_PACE:
 		return
 
-	hit = player.move_and_collide(_step_way * metres * (before * before - left * left))
+	hit = player.move_and_collide(_step_way * metres)
 
 	# The ground he stands on counts as a touch: the rest of the step slides along it.
 	if hit != null:
@@ -337,7 +345,7 @@ func _begin() -> void:
 	_casting.level = 1
 	_casting.held_seconds = 0.0
 	_casting.top = _top_level(numbers)
-	_casting.step = _casts % QuickSpell.CHAIN
+	_casting.step = _casts % picked.chain_length
 	_seconds = 0.0
 	_rest_seconds = 0.0
 	_has_struck = false

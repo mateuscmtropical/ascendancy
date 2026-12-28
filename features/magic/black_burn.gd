@@ -8,6 +8,9 @@ const PERIOD: float = 0.5
 const PULSES: int = 6
 ## How much of who burns is still seen through the fire in front.
 const WINDOW: float = 0.35
+## How high it burns on who lies, of what it does on who stands, and how fast it sinks (1/s).
+const LOW: float = 0.4
+const LOWERS: float = 2.2
 const ENERGY: Array[float] = [5.0, 7.0, 10.0, 16.0]
 
 var _author: Node3D
@@ -44,12 +47,29 @@ func live_caster() -> Node3D:
 	return _author if is_instance_valid(_author) else null
 
 
+## Who is thrown on the ground burns low, all along him.
+func _lie(delta: float) -> void:
+	var body: CreatureBody = _victim._body
+	var is_down: bool = CreatureFlinch.is_down(body._animation_player)
+
+	_fire.scale.y = move_toward(_fire.scale.y, LOW if is_down else 1.0, LOWERS * delta)
+
+	if is_down and body._head_bone >= 0:
+		var head: Vector3 = (
+			body._head_skeleton.global_transform
+			* body._head_skeleton.get_bone_global_pose(body._head_bone).origin
+		)
+
+		position += (_victim.to_local(head) - body.position).slide(Vector3.UP) * 0.5
+
+
 func _physics_process(delta: float) -> void:
 	if _victim.vitals.is_dead() or live_caster() == null:
 		queue_free()
 		return
 
 	position = _victim._body.position
+	_lie(delta)
 	_fire.clear_of(_victim._body.global_position, WINDOW)
 	_until_tick -= delta
 

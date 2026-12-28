@@ -50,8 +50,10 @@ const SHAPE: Array[Vector2] = [
 const NEAR: Array[int] = [1, 2, 3, 4, 5, 6, 9]
 const NEAR_SHARE: Vector2 = Vector2(0.3, 0.62)
 ## How far the way of the body blows the fire back (per m/s), and how fast it gives in to it.
-const DRAG: float = 0.2
+const DRAG: float = 0.13
 const GIVES: float = 7.0
+## From the bone of the head to the middle of the face (m).
+const FACE: float = 0.1
 
 static var _sheet: PlaneMesh
 
@@ -68,6 +70,7 @@ func _init() -> void:
 		_sheet.material = ShaderMaterial.new()
 		(_sheet.material as ShaderMaterial).shader = LOOK
 		(_sheet.material as ShaderMaterial).set_shader_parameter(&"fire", BlackFire.FIRE)
+		(_sheet.material as ShaderMaterial).set_shader_parameter(&"noise", BlackFire.NOISE)
 
 	for index in SHAPE.size():
 		_limbs.append(_piece(SHAPE[index], index * 0.37, 0.0))
@@ -106,6 +109,12 @@ func _process(delta: float) -> void:
 
 ## Lays each piece on its limb. Call once the pose of the frame is done.
 func follow(skeleton: Skeleton3D) -> void:
+	var head: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(&"Head"))
+
+	(_sheet.material as ShaderMaterial).set_shader_parameter(
+		&"face", skeleton.global_transform * (head.origin + Vector3.UP * FACE)
+	)
+
 	for index in _limbs.size():
 		var bone: int = index if index < FROM.size() else NEAR[index - FROM.size()]
 		var from: int = skeleton.find_bone(FROM[bone])

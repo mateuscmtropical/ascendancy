@@ -3,15 +3,17 @@ extends Node3D
 ## The invocation, the two coils and the follow-through of the hand. The last stroke
 ## may spend the last drop of mana at impact. Its blade still finishes the arc.
 
-const CALL: AudioStream = preload("res://art/audio/fireball_over_throw.wav")
-const DRAW: AudioStream = preload("res://art/audio/cleave_slash.tres")
+## The whole calling in one piece: the toll, what gathers, the tear and the blow at BORN.
+const CALL: AudioStream = preload("res://art/audio/eclipse_call.wav")
+const CALL_DB: float = -2.0
 const BRUSH: Shader = preload("res://art/shaders/black_trail.gdshader")
 const FADE: float = 0.55
-const AFTER: float = 0.52
+## A step of the clock of the cast (s).
+const STEP: float = 1.0 / 60.0
+## How hot the blade is in a blow that was not held.
+const TAP_HEAT: float = 0.45
 ## When the hands part and the steel shows.
 const TOUCH: float = EclipsePose.MET + EclipsePose.GATHER
-## The end of a charged blow is held this much longer (s): the arm out, the point to the ground.
-const HELD: Array[float] = [0.0, 0.16, 0.16, 0.42]
 ## The light the sword throws: at rest, what the charge adds, and how far (m).
 const LIGHT: Vector2 = Vector2(0.9, 1.7)
 const LIGHT_REACH: float = 6.5
@@ -25,17 +27,18 @@ const CALM: float = 0.45
 const FLARE_SECONDS: float = 0.45
 ## The turning, on the clock of the pose (s): the day falls, the ink runs from his hands, the sun
 ## opens behind him, and at BORN the blade is whole and all of it breaks out at once.
-const DUSK: Vector2 = Vector2(0.15, 0.8)
-const INK: Vector2 = Vector2(0.5, 1.5)
-const SUNRISE: Vector2 = Vector2(1.0, 1.62)
-const BORN: float = 1.62
+const DUSK: Vector2 = Vector2(0.15, 0.9)
+const INK: Vector2 = Vector2(0.5, 1.66)
+const SUNRISE: Vector2 = Vector2(1.16, BORN)
+## The great blow of the theme (tools_src/cut_eclipse_theme.py) falls here.
+const BORN: float = 1.78
 ## The day comes back this far, from which moment and in how long (s).
 const DUSK_LEFT: float = 0.9
-const DUSK_LIFTS: Vector2 = Vector2(2.3, 1.6)
+const DUSK_LIFTS: Vector2 = Vector2(2.46, 1.6)
 ## How open the sun stays, and how much more with a full charge.
 const SUN: Vector2 = Vector2(0.66, 0.5)
-const SUN_AT: float = 1.32
-const ARC_AT_HIT: Array[float] = [0.57, 0.91, 0.56, 0.92]
+## A coil breathes: this long between one burst of the ground and the next, loose and tight (s).
+const GASPS: Vector2 = Vector2(0.34, 0.12)
 
 static var _ink: ShaderMaterial
 
@@ -47,12 +50,14 @@ var sun: EclipseHalo = EclipseHalo.new()
 var light: OmniLight3D = OmniLight3D.new()
 var pose: EclipsePose
 var _model: CharacterModel
+var _slash: EclipseSlash
 var _trail: BladeTrail = BladeTrail.new()
 var _tip: Node3D = Node3D.new()
 var _fading: bool = false
 var _presence: float = 0.0
 var _strength: float = 0.0
-var _after: float = INF
+## The level whose coil he is in (0: none).
+var _coiled: int = 0
 var _dodge: PlayerDodge
 var _stagger: PlayerStagger
 var _bent: float = 0.0
@@ -62,6 +67,7 @@ var _seconds: float = 0.0
 var _heart: Vector3 = Vector3.ZERO
 ## What is left of the last leap of the fire (0 to 1).
 var _flare: float = 0.0
+var _gasp: float = 0.0
 
 
 func setup(model: CharacterModel) -> void:
@@ -97,13 +103,13 @@ func summon() -> void:
 	_fading = false
 	_presence = 1.0
 	_strength = 0.0
-	_after = INF
+	_coiled = 0
 	_bent = 0.0
 	_join_skeleton()
 	pose.age = 0.0
-	pose.wind = 0.0
+	pose.is_striking = false
 	pose.influence = 0.0
-	SpellTouch.play(CALL, global_position + Vector3.UP, -7.0, self, 0.68)
+	SpellTouch.play(CALL, global_position + Vector3.UP, CALL_DB, self)
 
 
 func dissolve() -> void:
@@ -112,19 +118,41 @@ func dissolve() -> void:
 		self, blade.global_transform * (Vector3.UP * EclipseBlade.TIP * 0.5), 0.9, _model
 	)
 
-	if _after >= _rest():
+	if not _is_following():
 		_trail.stop_cut()
 
 
-func coil(strength: float, step: int) -> void:
-	_after = INF
-	_strength = strength
-	pose.charge = strength
-	pose.step = step
-	pose.stroke = BlackFireHit.Stroke.SWING
-	pose.swing = 0.0
-	pose.recovery = 0.0
+## A blow begins: that many seconds to the strike.
+func wind_up(blow: EclipseBlows.Blow, seconds: float) -> void:
+	_coiled = 0
 	_trail.stop_cut()
+	pose.strike_up(blow, seconds)
+
+
+## share of the way to the strike. waits: the blade does not come forward yet. The clock of the cast
+## goes by steps: between two of them this one goes on by itself.
+func wind(share: float, waits: bool, delta: float) -> void:
+	var due: float = (share - 1.0) * EclipseBlows.TIMES[pose.blow].x
+	var from: float = EclipseBlows.CUTS[pose.blow].x
+
+	pose.clock = clampf(pose.clock + delta, due, minf(due + STEP, 0.0))
+
+	if waits:
+		pose.clock = minf(pose.clock, from)
+	elif pose.clock >= from:
+		_open_slash()
+
+
+## Held: into the coil of the level reached, and on to the next.
+func coil(level: int, strength: float) -> void:
+	var into: int = clampi(level - 1, 1, EclipseBlows.COILS.size())
+
+	_strength = strength
+
+	if into != _coiled:
+		_coiled = into
+		_trail.stop_cut()
+		pose.strike_up(EclipseBlows.COILS[into - 1], 0.0)
 
 
 ## A level more in the blade (1 to 3): the fire leaps on him and goes out over the ground.
@@ -133,26 +161,41 @@ func leap(level: int) -> void:
 	BlackFire.burst(self, _model.global_position + Vector3.UP * 0.15, 0.7 + 0.3 * level, _model)
 
 
-func swing(stroke: BlackFireHit.Stroke, progress: float) -> void:
-	pose.stroke = stroke
-	pose.swing = ARC_AT_HIT[stroke] * progress
-
-	if progress > 0.22:
-		_trail.start_cut()
+func land() -> void:
+	pose.clock = 0.0
+	_strength = maxf(_strength, TAP_HEAT)
+	_open_slash()
 
 
-func land(stroke: BlackFireHit.Stroke) -> void:
-	_after = 0.0
-	pose.wind = 1.0
-	swing(stroke, 1.0)
-
-
-func relax(delta: float) -> void:
-	if _after == INF:
-		_strength = 0.0
-		pose.wind = move_toward(pose.wind, 0.0, 5.5 * delta)
-		pose.swing = 0.0
+## Nothing is on its way: what was not struck is let go, and the blow that was goes on by itself.
+func relax(_delta: float) -> void:
+	if pose.is_striking and (pose.clock < 0.0 or _coiled > 0):
+		_coiled = 0
 		_trail.stop_cut()
+		pose.let_go()
+
+	if not _is_following():
+		_strength = 0.0
+
+
+func _open_slash() -> void:
+	if _trail.is_cutting_now():
+		return
+
+	if pose.blow == EclipseBlows.Blow.THRUST:
+		_trail.start_cut()
+		return
+
+	if is_instance_valid(_slash) and _slash.is_of(pose):
+		return
+
+	if is_instance_valid(_slash):
+		_slash.queue_free()
+
+	_slash = EclipseSlash.new(pose.blow, pose.count)
+	# Not on the skeleton: what hangs from it is dyed (BlackSkin).
+	_model.add_child(_slash)
+	_slash.global_transform = _model.skeleton().global_transform
 
 
 func _process(delta: float) -> void:
@@ -169,19 +212,26 @@ func _process(delta: float) -> void:
 	pose.age += delta
 	if before < TOUCH and pose.age >= TOUCH and not _fading:
 		BlackFire.burst(self, _model.hand_point(WeaponHands.MAIN_BONE), 0.6, _model)
-		SpellTouch.play(DRAW, blade.global_position, -4.0, self, 0.67)
 
 	if before < BORN and pose.age >= BORN and not _fading:
 		_flare = 1.8
 		BlackFire.burst(self, _model.global_position + Vector3.UP * 0.2, 1.7, _model)
 
-	if _after < _rest():
+	if _coiled > 0:
+		_gather(delta)
+
+	if pose.is_striking and (_coiled > 0 or pose.clock >= 0.0):
 		_follow_through(delta)
-	elif _fading:
+
+	if _fading and (not _is_following() or pose.clock > EclipseBlows.held_until(pose.blow)):
 		_presence = move_toward(_presence, 0.0, delta / FADE)
+
+	if is_instance_valid(_slash) and not _slash.follow(pose.clock if _is_cutting() else INF, delta):
+		_slash.queue_free()
 
 	_bent = move_toward(_bent, float(gives_way), delta * 9.0)
 	pose.influence = smoothstep(0.0, 0.37, pose.age) * _presence * (1.0 - _bent)
+	pose.is_grounded = (_model.get_parent() as CharacterBody3D).is_on_floor()
 	pose.pace = lerpf(pose.pace, _pace(), 1.0 - exp(-PACE_FOLLOW * delta))
 	_burn(delta)
 	_turn()
@@ -193,6 +243,31 @@ func _process(delta: float) -> void:
 		set_process(false)
 		pose.queue_free()
 		pose = null
+
+
+## Held, the ground round him bursts into it faster and faster.
+func _gather(delta: float) -> void:
+	var tight: float = clampf(_strength, 0.0, 1.0)
+
+	_gasp -= delta
+
+	if _gasp > 0.0:
+		return
+
+	_gasp = lerpf(GASPS.x, GASPS.y, tight)
+	_flare = maxf(_flare, 0.25 + 0.4 * tight)
+	BlackFire.burst(
+		self,
+		_model.global_position + Vector3.RIGHT.rotated(Vector3.UP, _seconds * 37.0) * 0.55,
+		0.35 + 0.5 * tight,
+		_model
+	)
+
+
+func _chest() -> Vector3:
+	var skeleton: Skeleton3D = _model.skeleton()
+
+	return skeleton.get_bone_global_pose(skeleton.find_bone(EclipseBearing.CHEST)).origin
 
 
 ## 0 standing, 1 walking, 2 running and 3 flat out.
@@ -216,7 +291,7 @@ func _burn(delta: float) -> void:
 
 	_seconds += delta
 
-	if _after < _rest():
+	if _is_following():
 		share *= CALM
 
 	for fire: BlackFire in [aura, blade.fire]:
@@ -244,7 +319,9 @@ func _turn() -> void:
 		_model.to_global(_heart)
 	)
 	pose.grown = smoothstep(INK.y, BORN + 0.3, pose.age)
-	sun.global_position = _model.global_position + Vector3.UP * SUN_AT
+	# On his chest: it sinks when he sinks.
+	sun.global_position = _model.skeleton().global_transform * _chest()
+	sun.set_instance_shader_parameter(&"high", sun.global_position.y - _model.global_position.y)
 	sun.open(
 		opened * _presence * (SUN.x + SUN.y * _strength + _flare * 0.55),
 		smoothstep(DUSK.x, DUSK.y, pose.age) * lerpf(1.0, DUSK_LEFT, lifted) * _presence
@@ -252,27 +329,33 @@ func _turn() -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_slash):
+		_slash.queue_free()
+
 	if is_instance_valid(pose) and not pose.is_queued_for_deletion():
 		pose.queue_free()
 
 
 func _follow_through(delta: float) -> void:
-	_after += delta
-	pose.swing = lerpf(ARC_AT_HIT[pose.stroke], 1.0, smoothstep(0.0, 0.12, _after))
-	pose.recovery = smoothstep(0.21, AFTER, _after - HELD[pose.stroke])
-	_strength = 1.0 - pose.recovery
+	pose.clock += delta
 
-	if _after > 0.11:
+	if _coiled > 0:
+		return
+
+	_strength = minf(_strength, 1.0 - smoothstep(0.2, pose.whole_seconds(), pose.clock))
+
+	if pose.clock > EclipseBlows.CUTS[pose.blow].y:
 		_trail.stop_cut()
 
-	if _after >= _rest():
-		pose.wind = 0.0
-		pose.swing = 0.0
+
+## The blow that opened the crescent is still the one of now.
+func _is_cutting() -> bool:
+	return pose.is_striking and _slash.is_of(pose) and _coiled == 0
 
 
-## How long the hand takes to come back from the last blow.
-func _rest() -> float:
-	return AFTER + (HELD[pose.stroke] if is_instance_valid(pose) else 0.0)
+## A blow has struck and its end is still being held.
+func _is_following() -> bool:
+	return pose.is_striking and _coiled == 0 and pose.clock >= 0.0
 
 
 func _in_hand() -> void:
@@ -309,6 +392,8 @@ func _join_skeleton() -> void:
 		return
 
 	var age: float = pose.age if is_instance_valid(pose) else EclipsePose.DRAW_TIME
+
+	_coiled = 0
 	pose = EclipsePose.new()
 	pose.age = age
 	_model.skeleton().add_child(pose)

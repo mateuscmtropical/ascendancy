@@ -108,25 +108,23 @@ func test_arms_meet_open_and_cut_in_the_direction_of_each_stroke() -> void:
 	assert_gt(pose.axis.dot(Vector3.RIGHT), 0.99)
 
 	pose.age = EclipsePose.DRAW_TIME
-	pose.wind = 1.0
-	pose.stroke = BlackFireHit.Stroke.THRUST
-	pose.swing = 1.0
-	pose.pose()
+	_strike(pose, EclipseBlows.Blow.THRUST, 0.0)
 	assert_gt(pose.grip.z, 0.7)
 	assert_gt(pose.axis.z, 0.98)
-	pose.stroke = BlackFireHit.Stroke.CRESCENT
-	pose.swing = 0.5
-	pose.pose()
+	_strike(pose, EclipseBlows.Blow.CRESCENT, -0.04)
 	assert_almost_eq(pose.axis.y, 0.0, 0.001)
-	pose.stroke = BlackFireHit.Stroke.SUNDER
-	pose.swing = 0.0
-	pose.pose()
+	_strike(pose, EclipseBlows.Blow.COIL_SUNDER, 0.3)
 	assert_gt(pose.grip.y, 0.48)
 	assert_gt(pose.axis.y, 0.99)
-	pose.swing = 1.0
-	pose.pose()
+	_strike(pose, EclipseBlows.Blow.SUNDER, 0.05)
 	assert_lt(pose.grip.y, -0.4)
 	assert_lt(pose.axis.y, -0.89)
+
+
+func _strike(pose: EclipsePose, blow: EclipseBlows.Blow, at: float) -> void:
+	pose.strike_up(blow, 0.35)
+	pose.clock = at
+	pose.pose()
 
 
 func test_side_cut_reaches_both_flanks_but_raising_the_plane_spares_them() -> void:
@@ -181,3 +179,23 @@ func test_the_fire_opens_over_who_carries_it() -> void:
 	for part: GPUParticles3D in fire._parts:
 		assert_eq(part.get_instance_shader_parameter(&"body"), Vector4(1.0, 2.0, 3.0, 0.9))
 		assert_false(part.local_coords, "a swing leaves its fire behind")
+
+
+func test_the_last_blow_throws_him_down_and_he_gets_up_again() -> void:
+	var player: AnimationPlayer = _victim._body._animation_player
+	var length: float = player.get_animation(_victim._body.death_clips()[0]).length
+
+	HeavyFall.take(_victim, Vector3.BACK, false)
+	assert_false(CreatureFlinch.is_down(player))
+	assert_gte(_victim._stun, HeavyFall.OPEN_SECONDS)
+
+	HeavyFall.take(_victim, Vector3.BACK, true)
+	assert_true(CreatureFlinch.is_down(player))
+	_victim._stun = 0.0
+	await wait_process_frames(2)
+	assert_gt(_victim._stun, 0.0, "a lighter stagger does not send him walking on his back")
+	await wait_seconds(
+		length / HeavyFall.DOWN_SPEED + HeavyFall.LIES + length / HeavyFall.UP_SPEED + 0.5
+	)
+	assert_false(CreatureFlinch.is_down(player))
+	assert_false(_victim.vitals.is_dead())
