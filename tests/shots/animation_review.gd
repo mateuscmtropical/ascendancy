@@ -1,7 +1,7 @@
 extends Node3D
 ## Body and feet against a ruled floor. Record at --fixed-fps 60 with
 ## -- --out=/tmp/frames --takes=daggers:Run:80,sword:wide_spin:32,king:shield_bash:15
-## Each take follows the actor. Positive angles look from its left.
+## Each take follows the actor. Positive angles look from its left. --cycles repeats the gaits.
 
 const CHIEFS: Dictionary[String, StringName] = {
 	"king": &"floor_boss",
@@ -37,6 +37,7 @@ var _focus: Vector3
 var _offset: Vector3
 var _stride: float
 var _every: int = 1
+var _cycles: int = 1
 var _steps: BossSteps = BossSteps.new()
 
 
@@ -47,6 +48,8 @@ func _ready() -> void:
 			takes = argument.trim_prefix("--takes=").split(",")
 		if argument.begins_with("--out="):
 			_out = argument.trim_prefix("--out=")
+		if argument.begins_with("--cycles="):
+			_cycles = maxi(1, argument.trim_prefix("--cycles=").to_int())
 		if argument.begins_with("--every="):
 			_every = maxi(1, argument.trim_prefix("--every=").to_int())
 
@@ -74,6 +77,8 @@ func _record(take: String) -> void:
 	_stride = 0.0
 	_steps.restart()
 	height = _spawn(role)
+	for crystal: Node3D in _actor.find_children("*", "KarmaCrystal", true, false):
+		crystal.visible = false
 	distance = float(parts[3]) if parts.size() > 3 else height * 2.09
 	focus = float(parts[4]) if parts.size() > 4 else height * 0.49
 	_focus = Vector3.UP * focus
@@ -97,14 +102,14 @@ func _record(take: String) -> void:
 			await get_tree().process_frame
 
 	print("Take ", take, " frames ", count)
-	for frame in count:
+	for frame in count * (_cycles if _stride > 0.0 else 1):
 		if is_mob:
 			var creature: Creature = _actor as Creature
 			if creature._artist.current() != clip:
 				break
 			creature._artist.act(STEP)
 		else:
-			_player.seek(frame * STEP * _player.speed_scale, true)
+			_player.seek((frame % count) * STEP * _player.speed_scale, true)
 			_advance(clip, frame * STEP)
 		_point()
 		RenderingServer.render_loop_enabled = frame % _every == 0
@@ -235,8 +240,8 @@ func _studio() -> void:
 	rim.light_energy = 1.45
 	rim.rotation_degrees = Vector3(-19, 146, 0)
 	add_child(rim)
-	_tile(Vector3.ZERO, Vector2(44, 44), Color("697481"))
-	for index in range(-10, 22):
+	_tile(Vector3.BACK * 20.0, Vector2(90, 90), Color("697481"))
+	for index in range(-24, 90):
 		_tile(Vector3(0, 0.002, index * 0.5), Vector2(22, 0.013), Color("9ca8b8"))
 
 

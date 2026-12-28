@@ -156,7 +156,8 @@ func test_the_face_moves_as_one_with_the_skull() -> void:
 		for slot in slots:
 			var index: int = vertex * slots + slot
 
-			if skin.skin.get_bind_name(bones[index]) == &"head":
+			# The jaw hangs from the skull: both turn with the head and neither with the arm.
+			if skin.skin.get_bind_name(bones[index]) in [&"head", &"jaw"]:
 				head += weights[index]
 
 		least = minf(least, head)

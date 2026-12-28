@@ -179,15 +179,17 @@ func _carry_daggers(angle: float) -> void:
 	var backswing: float = (0.74 if _run else 0.24) * cos(angle - 0.17)
 	var fold: float = cos(angle - 0.44)
 	var room: float = 0.19 if _run else 0.105
-	var tuck: float = 0.26 if _run else 0.11
+	var tuck: float = 0.42 if _run else 0.11
+	# The trunk leans into the run: bring both arms back under the shoulders.
+	var hang: float = 0.42 if _run else 0.0
 	# The left shoulder already leads in the idle guard. At the right footfall
 	# its fist has to lift clear of the high right shoulder.
 	var left_fold: float = tuck + (0.17 if _run else 0.06)
 
 	_tension.turn_in_body(_skeleton, &"upperarm_l", Vector3.BACK, room)
 	_tension.turn_in_body(_skeleton, &"upperarm_r", Vector3.BACK, -room)
-	_tension.turn_in_body(_skeleton, &"upperarm_l", Vector3.RIGHT, backswing)
-	_tension.turn_in_body(_skeleton, &"upperarm_r", Vector3.RIGHT, -backswing)
+	_tension.turn_in_body(_skeleton, &"upperarm_l", Vector3.RIGHT, backswing - hang)
+	_tension.turn_in_body(_skeleton, &"upperarm_r", Vector3.RIGHT, -backswing - hang)
 	_tension.turn_in_body(_skeleton, &"lowerarm_l", Vector3.LEFT, left_fold * (1.0 - fold))
 	_tension.turn_in_body(_skeleton, &"lowerarm_r", Vector3.LEFT, tuck * (1.0 + fold))
 
