@@ -24,6 +24,8 @@ func test_charging_burns_the_ground_under_the_ball() -> void:
 	var ball: Node3D = Node3D.new()
 	var burn: FireballChargeBurn
 	var pieces: Array[Node]
+	var patch: ScorchTrail
+	var half_size: Vector3
 
 	_add_floor(GroundSurface.Kind.GRASS)
 	_stage.add_child(ball)
@@ -35,16 +37,19 @@ func test_charging_burns_the_ground_under_the_ball() -> void:
 	assert_eq(get_tree().get_nodes_in_group(ScorchTrail.GROUP).size(), 0, "too weak yet")
 
 	burn.update(0.5)
+	patch = get_tree().get_nodes_in_group(ScorchTrail.GROUP)[0]
+	half_size = patch.size
+	assert_almost_eq(half_size.x, FireballChargeBurn.ground_radius_for(0.5) * 2.0, 0.001)
+
 	burn.update(0.55)
+	assert_eq(patch.size, half_size, "not per frame")
 	burn.update(1.0)
 	pieces = get_tree().get_nodes_in_group(ScorchTrail.GROUP)
 
-	assert_eq(pieces.size(), 2, "one patch per charge step, not per frame")
-	assert_gt(
-		FireballChargeBurn.ground_radius_for(1.0),
-		FireballChargeBurn.ground_radius_for(0.5),
-		"grows with the charge"
-	)
+	assert_eq(pieces.size(), 1, "the same patch grows in place instead of stacking projectors")
+	assert_eq(pieces[0], patch)
+	assert_gt(patch.size.x, half_size.x, "grows with the charge")
+	assert_almost_eq(patch.size.x, FireballChargeBurn.ground_radius_for(1.0) * 2.0, 0.001)
 
 
 ## Regressão: com uma mancha só que crescia no lugar, quem andava carregando arrastava o queimado
