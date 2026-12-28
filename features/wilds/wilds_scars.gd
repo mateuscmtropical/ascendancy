@@ -367,7 +367,7 @@ func _close_scar(scar: WildsScar, cover: WildsScar = null) -> void:
 		cover.inherit_flora(scar)
 
 	scar.fires.restore()
-	WildsCraterWater.remove_inside(scar.rect)
+	WildsCraterWater.remove_inside(scar.rect, cover.rect if cover else Rect2())
 	remove_child(scar)
 	_update_cutouts()
 
