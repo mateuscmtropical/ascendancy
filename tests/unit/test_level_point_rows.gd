@@ -103,6 +103,30 @@ func test_the_label_fits_the_plan_up_to_the_top() -> void:
 	assert_lte(width, LevelPointRows.LEVEL_WIDTH)
 
 
+func test_the_banner_title_does_not_space_every_level_label() -> void:
+	var row: Label = _notice.point_rows()._levels[HeroAttributes.Stat.STRENGTH]
+	var row_font: FontVariation = row.get_theme_font(&"font") as FontVariation
+	var title: Label
+	var title_font: FontVariation
+
+	for child in _notice._banner.get_children():
+		if child is Label and child.text == "LEVEL UP":
+			title = child
+			break
+
+	assert_not_null(title, "the banner keeps its title")
+
+	if title == null:
+		return
+
+	title_font = title.get_theme_font(&"font") as FontVariation
+
+	assert_ne(title_font, row_font, "only the title owns its letter spacing")
+	assert_eq(title_font.spacing_glyph, 8)
+	assert_eq(row_font.spacing_glyph, 0)
+	assert_eq(InventoryStyle.font(900).spacing_glyph, 0)
+
+
 ## The spell that opens next was cut off by the column once the damage came in front of it.
 func test_what_intelligence_does_fits_its_column_at_every_level() -> void:
 	var stat: HeroAttributes.Stat = HeroAttributes.Stat.INTELLIGENCE

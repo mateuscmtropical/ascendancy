@@ -248,7 +248,8 @@ func _spawn(slope: float) -> void:
 	ground.rotation.x = slope
 	add_child_autofree(ground)
 	_player = PLAYER_SCENE.instantiate()
-	add_child_autofree(_player)
+	# A final sample can still be inside Skeleton3D.skeleton_updated at teardown.
+	add_child_autoqfree(_player)
 	_model = _player.get_node("CharacterModel")
 
 	for bone: StringName in [&"Head", &"spine_03", &"ball_l", &"ball_r"]:

@@ -23,7 +23,8 @@ func before_each() -> void:
 	floor_body.add_child(floor_shape)
 	add_child_autofree(floor_body)
 	_player = PLAYER_SCENE.instantiate()
-	add_child_autofree(_player)
+	# The last shield measurement returns from inside Skeleton3D.skeleton_updated.
+	add_child_autoqfree(_player)
 	_model = _player.get_node("CharacterModel")
 	await wait_physics_frames(5)
 	await wait_seconds(0.5)
