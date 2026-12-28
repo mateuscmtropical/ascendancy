@@ -37,8 +37,8 @@ static func of(context: Node) -> BlowFeel:
 
 
 ## A blow of that weight, travelling along `direction`, hurt a creature.
-func land(weight: CombatFeel.Weight, direction: Vector3) -> void:
-	_feel(weight, direction)
+func land(weight: CombatFeel.Weight, direction: Vector3, is_blocked: bool = false) -> void:
+	_feel(weight, direction, is_blocked)
 
 
 func _on_strike_reached(move: UnarmedFighter.Move) -> void:
@@ -70,9 +70,10 @@ func _warm_sparks() -> void:
 		)
 
 
-func _feel(weight: CombatFeel.Weight, direction: Vector3) -> void:
+func _feel(weight: CombatFeel.Weight, direction: Vector3, is_blocked: bool = false) -> void:
+	# The recoil belongs to the swing, but this stop belongs to this particular contact.
 	var tier: HitFreeze.Tier = (
-		HitFreeze.Tier.BLOCK if fighter.was_blocked else HitFreeze.tier_of(fighter, weight)
+		HitFreeze.Tier.BLOCK if is_blocked else HitFreeze.tier_of(fighter, weight)
 	)
 	var milliseconds: int = fighter.freeze.attacker_freeze_ms[tier]
 	var stop_seconds: float = milliseconds / 1000.0
