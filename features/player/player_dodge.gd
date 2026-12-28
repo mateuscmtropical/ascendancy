@@ -43,6 +43,8 @@ var _seconds_left: float = 0.0
 var _direction: Vector3 = Vector3.ZERO
 var _dash_left: float = 0.0
 var _jump_left: float = 0.0
+## O relógio do pulo acompanha a física mesmo enquanto a esquiva toma o corpo do jogador.
+var _seconds_since_ground: float = INF
 var _queued_direction: Vector3 = Vector3.ZERO
 
 
@@ -52,6 +54,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var elapsed: float = UnarmedFighter.AttackWindows.elapsed(delta)
+	_track_ground_for_jump(delta)
 	_dash_left = maxf(_dash_left - elapsed, 0.0)
 	_jump_left = maxf(_jump_left - elapsed, 0.0)
 	if not player.is_input_enabled or player.is_riding() or player.is_flying:
@@ -84,10 +87,25 @@ func take_dash() -> bool:
 	return is_rolling()
 
 
+## Coyote só vem de um contato real com o chão a pé, nas últimas frações de segundo.
+func has_ground_grace() -> bool:
+	return _seconds_since_ground <= HeroMotion.TUNING.coyote_seconds
+
+
+func _track_ground_for_jump(delta: float) -> void:
+	if player.is_flying or player.is_riding():
+		_seconds_since_ground = INF
+	elif player.is_on_floor():
+		_seconds_since_ground = 0.0
+	else:
+		_seconds_since_ground += delta
+
+
 func take_jump() -> bool:
 	if _jump_left <= 0.0 or not fighter.windows.can_cancel_into_dash(fighter):
 		return false
 	_jump_left = 0.0
+	_seconds_since_ground = INF
 	return true
 
 

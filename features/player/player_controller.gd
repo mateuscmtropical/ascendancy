@@ -524,7 +524,7 @@ func _choose_ground_stance(travel_stance: Stance) -> Stance:
 
 ## On the ground, or just walked off an edge (not after a jump).
 func _can_leave_ground() -> bool:
-	return is_on_floor() or (velocity.y <= 0.0 and _seconds_off_floor <= _tuning.coyote_seconds)
+	return is_on_floor() or (velocity.y <= 0.0 and _combat.dodge.has_ground_grace())
 
 
 func _apply_stance(stance: Stance) -> void:
