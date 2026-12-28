@@ -22,6 +22,7 @@ func before_each() -> void:
 func test_a_blast_next_to_a_scar_joins_both_keeping_the_old_crater() -> void:
 	var first: WildsScar = _blast_at(_spawn)
 	var crater_floor: float = first.ground.height_at(_spawn)
+	var water_hole: Vector3 = WildsCraterWater.circles()[0]
 	var nearby: Vector3 = _spawn + Vector3(first.rect.size.x * 0.6, 0.0, 0.0)
 	var joined: WildsScar = _blast_at(nearby)
 
@@ -29,6 +30,14 @@ func test_a_blast_next_to_a_scar_joins_both_keeping_the_old_crater() -> void:
 	assert_ne(joined, first)
 	assert_true(joined.rect.encloses(first.rect))
 	assert_almost_eq(joined.ground.height_at(_spawn), crater_floor, 0.05, "a cratera velha fica")
+	assert_true(
+		WildsCraterWater.circles().has(water_hole),
+		"a água não reaparece sobre a cratera que passou para o chão novo"
+	)
+	assert_eq(WildsCraterWater.circles().size(), 2, "as duas crateras continuam abertas")
+	joined.ground.restore()
+	await wait_process_frames(2)
+	assert_true(WildsCraterWater.circles().is_empty(), "ao sarar a água toda volta")
 
 
 func test_scars_joined_again_before_the_first_join_is_placed_keep_every_crater() -> void:

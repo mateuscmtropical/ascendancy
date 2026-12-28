@@ -2,7 +2,10 @@ extends Node3D
 ## As quatro classes de armadura viva dentro da fortaleza do mundo de verdade, para julgar os corpos
 ## com a luz do jogo: de frente e de costas, de perto, na distância de luta e de longe, paradas,
 ## andando e atacando, de olhos acesos. Argumentos (depois de --): --out=<pasta>,
-## [--only=fila,perto,golpe,longe], [--time-of-day=0.4]. Grava <lugar>_<vista>.jpg.
+## [--only=fila,perto,golpe,longe], [--places=praca,...], [--time-of-day=0.4]. Grava
+## <lugar>_<vista>.jpg. armor_look.tscn usa o mundo inteiro; armor_look_keep.tscn, só o trecho da
+## praça com a penumbra de dentro (GloomZone), leve o bastante para a CPU. Sem placa de vídeo,
+## com --fixed-fps 10: os segundos contam por quadro.
 
 const MODEL: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const ROLES: Array[String] = ["warrior", "assassin", "archer", "mage"]
@@ -12,6 +15,7 @@ const PLACES: Dictionary[String, Vector3] = {
 	"estrada": Vector3(204.0, 3.2, 226.0),
 	"trono": Vector3(156.0, 0.0, 308.0),
 }
+const YARD_REGION: String = "B"
 const APART: float = 1.7
 const EYE_HEIGHT: float = 1.7
 ## A câmera do jogo fica a uns 4,2 m do herói, e ele a uns 2,5 do bicho.
@@ -32,16 +36,19 @@ const POSES: Array[Array] = [
 	["Hit", "Hit", 0.4],
 	["Death", "Death", 0.6],
 ]
-const SETTLE_SECONDS: float = 0.6
+## A névoa leva isto para encher.
+const SETTLE_SECONDS: float = 1.2
 const MOST_WAIT_SECONDS: float = 90.0
 const NEAR_RINGS: int = 2
 const CLEAR_WITHIN: float = 45.0
 
 var _arguments: Dictionary[String, String] = {}
-var _keep: DungeonKeep
+var _keep: Node3D
 var _models: Array[LivingArmorModel] = []
+var _is_blow: bool = false
 
-@onready var _wilds: Wilds = $Wilds
+## Nulo em armor_look_keep.tscn.
+@onready var _wilds: Wilds = get_node_or_null(^"Wilds")
 @onready var _camera: Camera3D = $Camera
 
 
@@ -49,6 +56,16 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		_arguments[argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
 
+	_camera.near = 0.05
+	_camera.make_current()
+
+	if _wilds != null:
+		_open_world()
+
+	_run.call_deferred()
+
+
+func _open_world() -> void:
 	_wilds.show_scenery()
 	_wilds.open_world().player.visible = false
 	(_wilds.open_world().player.get_node(^"PlayerCombat") as PlayerCombat).vitals.god_mode = true
@@ -57,17 +74,20 @@ func _ready() -> void:
 		layer.visible = false
 
 	_camera.far = OpenWorld.CAMERA_FAR
-	_camera.near = 0.05
-	_camera.make_current()
 	_wilds.streamer.focus = _camera
 	_wilds.set_time_of_day(_arguments.get("--time-of-day", "0.4").to_float())
-	_run.call_deferred()
 
 
 func _run() -> void:
-	for dungeon: Dungeon in _wilds.open_world().dungeons:
-		if dungeon is KeepDungeon:
-			_keep = (dungeon as KeepDungeon).keep
+	if _arguments.has("--bare"):
+		_keep = _bare_floor()
+	elif _wilds == null:
+		_keep = DungeonKeep.make(YARD_REGION)
+		add_child(_keep)
+	else:
+		for dungeon: Dungeon in _wilds.open_world().dungeons:
+			if dungeon is KeepDungeon:
+				_keep = (dungeon as KeepDungeon).keep
 
 	for role in ROLES:
 		var model: LivingArmorModel = MODEL.instantiate()
@@ -75,13 +95,43 @@ func _run() -> void:
 		model.role = role
 		model.is_statue = true
 		_keep.add_child(model)
-		model._eyes.emission_energy_multiplier = LivingArmorModel.EYES_GLOW
+		model._rouse(true)
+		model._soul.is_striking = func() -> bool: return _is_blow
 		_models.append(model)
 
-	for place in PLACES:
-		await _photograph(place)
+	for place in PLACES if _wilds != null else PLACES.keys().slice(0, 1):
+		if not _arguments.has("--places") or place in _arguments["--places"].split(","):
+			await _photograph(place)
 
 	get_tree().quit()
+
+
+## --bare: só um piso cinza e duas luzes de tocha no lugar da praça, para julgar os corpos depressa.
+func _bare_floor() -> Node3D:
+	var stage: Node3D = Node3D.new()
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var slab: PlaneMesh = PlaneMesh.new()
+	var stone: StandardMaterial3D = StandardMaterial3D.new()
+
+	stone.albedo_color = Color(0.3, 0.29, 0.29)
+	slab.size = Vector2.ONE * 60.0
+	slab.material = stone
+	ground.mesh = slab
+	ground.position = PLACES.values()[0]
+	stage.add_child(ground)
+
+	for side: float in [-3.0, 3.0]:
+		var torch: OmniLight3D = OmniLight3D.new()
+
+		torch.light_color = Color(1.0, 0.55, 0.22)
+		torch.light_energy = 2.0
+		torch.omni_range = 7.0
+		torch.position = ground.position + Vector3(side, 2.6, 5.0)
+		stage.add_child(torch)
+
+	add_child(stage)
+
+	return stage
 
 
 func _photograph(place: String) -> void:
@@ -132,6 +182,8 @@ func _line_up(middle: Vector3, is_back: bool) -> void:
 
 
 func _pose_all(pose: Array) -> void:
+	_is_blow = pose[1] == "Shoot"
+
 	for model in _models:
 		var player: AnimationPlayer = model._animation_player
 		var clip: String = pose[1] if model.main_weapon in ["besta", "cajado"] else pose[0]
@@ -143,12 +195,27 @@ func _pose_all(pose: Array) -> void:
 
 
 func _shoot(place: String, view: String, spot: Vector3, away: float) -> void:
-	var started: int = Time.get_ticks_msec()
 	var eye: Vector3 = spot + Vector3(0.0, EYE_HEIGHT, -away)
 
 	_camera.look_at_from_position(
 		_keep.to_global(eye), _keep.to_global(spot + Vector3(0.0, 1.05, 0.0))
 	)
+
+	if _wilds != null:
+		await _bring_world()
+
+	await get_tree().create_timer(SETTLE_SECONDS).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg(
+		_arguments["--out"].path_join("%s_%s.jpg" % [place, view]), 0.93
+	)
+	print("SHOT %s_%s %d s" % [place, view, Time.get_ticks_msec() / 1000])
+
+
+## O mundo em volta da câmera, sem ninguém que entre na foto.
+func _bring_world() -> void:
+	var started: int = Time.get_ticks_msec()
+
 	_wilds.open_world().player.global_position = _camera.global_position
 	await get_tree().process_frame
 
@@ -166,20 +233,3 @@ func _shoot(place: String, view: String, spot: Vector3, away: float) -> void:
 
 		if creature.global_position.distance_to(_camera.global_position) < CLEAR_WITHIN:
 			creature.queue_free()
-
-	await get_tree().create_timer(SETTLE_SECONDS).timeout
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_jpg(
-		_arguments["--out"].path_join("%s_%s.jpg" % [place, view]), 0.93
-	)
-	print(
-		(
-			"SHOT %s_%s calls=%d tris_m=%.2f"
-			% [
-				place,
-				view,
-				Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
-				Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000000.0,
-			]
-		)
-	)

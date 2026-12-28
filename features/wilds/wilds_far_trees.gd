@@ -11,7 +11,10 @@ const TILE_SIZE: float = WildsChunk.SIZE * TILE_CHUNKS
 const REACH: float = WildsImpostors.FADE_OUT_END
 const DROP_MARGIN: float = TILE_SIZE
 const TILES_PER_BATCH: int = 4
-const CULL_HEIGHT_MARGIN: float = 40.0
+## Folga de precisão da caixa calculada do billboard (m).
+const CULL_MARGIN: float = 0.05
+const WIDTH_OFFSET: int = 0
+const HEIGHT_OFFSET: int = 5
 const ORIGIN_Y_OFFSET: int = 7
 const CUSTOM_W_OFFSET: int = 15
 ## Deslocamento mínimo (16 m ao quadrado) para reavaliar ladrilhos de 512 m já assentados.
@@ -311,7 +314,6 @@ func _build_tile_data(coords: Vector2i, ring: int) -> Dictionary:
 	var tile_origin: Vector2 = Vector2(coords) * TILE_SIZE
 	var first_chunk: Vector2i = coords * TILE_CHUNKS
 	var chunk_total: int = TILE_CHUNKS * TILE_CHUNKS
-	var y_bounds: Vector2
 
 	for index in chunk_total:
 		@warning_ignore("integer_division")
@@ -322,35 +324,38 @@ func _build_tile_data(coords: Vector2i, ring: int) -> Dictionary:
 			buffer, _terrain, chunk_coords, tile_origin, ring, _metrics
 		)
 
-	y_bounds = _buffer_y_bounds(buffer)
-
 	return {
 		"coords": coords,
 		"ring": ring,
 		"buffer": buffer,
-		"min_y": y_bounds.x,
-		"max_y": y_bounds.y,
+		"bounds": _buffer_bounds(buffer),
 	}
 
 
-func _buffer_y_bounds(buffer: PackedFloat32Array) -> Vector2:
+## O billboard gira em Y no shader (tree_impostor): a caixa inclui toda a largura em X/Z e
+## as duas alturas em que pode assentar, sem ler o buffer da placa nem inflar o tile inteiro.
+func _buffer_bounds(buffer: PackedFloat32Array) -> AABB:
 	@warning_ignore("integer_division")
 	var count: int = buffer.size() / WildsImpostors.FLOATS_PER_INSTANCE
-	var low: float = INF
-	var high: float = -INF
+	var low: Vector3 = Vector3.INF
+	var high: Vector3 = -Vector3.INF
 
 	if count == 0:
-		return Vector2.ZERO
+		return AABB()
 
 	for index in count:
 		var base: int = index * WildsImpostors.FLOATS_PER_INSTANCE
+		var x: float = buffer[base + WildsFlora.ORIGIN_X]
+		var z: float = buffer[base + WildsFlora.ORIGIN_Z]
 		var exact_y: float = buffer[base + ORIGIN_Y_OFFSET]
 		var horizon_y: float = exact_y + buffer[base + CUSTOM_W_OFFSET]
+		var radius: float = buffer[base + WIDTH_OFFSET] * 0.5
+		var height: float = buffer[base + HEIGHT_OFFSET]
 
-		low = minf(low, minf(exact_y, horizon_y))
-		high = maxf(high, maxf(exact_y, horizon_y))
+		low = low.min(Vector3(x - radius, minf(exact_y, horizon_y), z - radius))
+		high = high.max(Vector3(x + radius, maxf(exact_y, horizon_y) + height, z + radius))
 
-	return Vector2(low, high)
+	return AABB(low, high - low).grow(CULL_MARGIN)
 
 
 func _install_tile(tile_data: Dictionary) -> void:
@@ -362,9 +367,7 @@ func _install_tile(tile_data: Dictionary) -> void:
 
 	if not buffer.is_empty():
 		var multimesh: MultiMesh = MultiMesh.new()
-		var low_y: float = tile_data["min_y"]
-		var high_y: float = tile_data["max_y"]
-		var box_height: float = high_y - low_y + CULL_HEIGHT_MARGIN * 2.0
+		var bounds: AABB = tile_data["bounds"]
 
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.use_custom_data = true
@@ -375,12 +378,10 @@ func _install_tile(tile_data: Dictionary) -> void:
 		tile.multimesh = multimesh
 		tile.material_override = _material
 		tile.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		tile.visibility_range_end = REACH + TILE_SIZE
+		# O motor mede até o centro da AABB e o shader até o pé de cada árvore.
+		tile.visibility_range_end = REACH + maxf(TILE_SIZE, bounds.size.length() * 0.5)
 		tile.position = Vector3(corner.x, 0.0, corner.y)
-		tile.custom_aabb = AABB(
-			Vector3(-12.0, low_y - CULL_HEIGHT_MARGIN, -12.0),
-			Vector3(TILE_SIZE + 24.0, box_height, TILE_SIZE + 24.0)
-		)
+		tile.custom_aabb = bounds
 
 	if _tiles.has(coords):
 		_tiles[coords].queue_free()

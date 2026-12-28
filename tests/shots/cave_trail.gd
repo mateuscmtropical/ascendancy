@@ -36,6 +36,8 @@ const WAYS: Array[Vector2i] = [
 ]
 
 var _floor: CaveFloor
+## Onde o zero da planta está no mundo (no CaveRun, no zero dele).
+var _origin: Vector3
 var _space: PhysicsDirectSpaceState3D
 var _body: CapsuleShape3D = CapsuleShape3D.new()
 var _open: Dictionary[Vector2i, bool] = {}
@@ -43,6 +45,7 @@ var _open: Dictionary[Vector2i, bool] = {}
 
 func _init(place: Dungeon) -> void:
 	_space = place.get_world_3d().direct_space_state
+	_origin = place.global_position
 	_body.radius = BODY
 	_body.height = TALL
 
@@ -53,19 +56,14 @@ func _init(place: Dungeon) -> void:
 ## Os pontos da porta ao salão. O terreiro diante da boca, onde esperam os guardas da porta, ganha
 ## chão em yard, e o herói começa nele.
 func route(place: Dungeon, yard: StaticBody3D) -> Array[Vector3]:
-	var names: Array = ROUTES[place.boss_id]
-	var tested: Dictionary = (
-		(load("res://tests/unit/%s.gd" % names[0]) as GDScript).get_script_constant_map()
-	)
 	var inward: float = signf(place.arena_center().z)
 	var found: Array[Vector3] = [_foot(Vector2(0.0, -inward * STARTS_AWAY))]
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var box: BoxShape3D = BoxShape3D.new()
 
-	for name: String in names.slice(1):
-		for spot: Vector2 in tested[name]:
-			if spot.y * inward > 0.0:
-				found.append(_foot(spot))
+	for spot in tested_way(place.boss_id):
+		if spot.y * inward > 0.0:
+			found.append(_foot(spot))
 
 	box.size = YARD
 	shape.shape = box
@@ -75,11 +73,29 @@ func route(place: Dungeon, yard: StaticBody3D) -> Array[Vector3]:
 	return found
 
 
+## O caminho que os testes do lugar andam, em (x, z) da planta.
+static func tested_way(boss_id: StringName) -> Array[Vector2]:
+	var names: Array = ROUTES[boss_id]
+	var tested: Dictionary = (
+		(load("res://tests/unit/%s.gd" % names[0]) as GDScript).get_script_constant_map()
+	)
+	var found: Array[Vector2] = []
+
+	for name: String in names.slice(1):
+		found.append_array(tested[name])
+
+	return found
+
+
 ## Os pontos de from até perto de target; vazio se não há caminho.
 func between(from: Vector3, target: Vector3) -> Array[Vector3]:
 	var found: Array[Vector3] = []
 
-	found.assign(_search(Vector2(from.x, from.z), Vector2(target.x, target.z)).map(_foot))
+	found.assign(
+		_search(_flat(from), _flat(target)).map(
+			func(spot: Vector2) -> Vector3: return _origin + _foot(spot)
+		)
+	)
 
 	return found
 
@@ -122,9 +138,14 @@ func _search(from: Vector2, target: Vector2) -> Array[Vector2]:
 	return found
 
 
+## Do mundo para a planta, sem altura.
+func _flat(spot: Vector3) -> Vector2:
+	return Vector2(spot.x - _origin.x, spot.z - _origin.z)
+
+
 ## O herói empurrou e não passou por aqui: a próxima busca dá a volta.
 func shut(spot: Vector3) -> void:
-	_open[Vector2i((Vector2(spot.x, spot.z) / CELL).round())] = false
+	_open[Vector2i((_flat(spot) / CELL).round())] = false
 
 
 ## Encostado na rocha, a casa dele não serve: começa na mais perto em que ele cabe.
@@ -165,7 +186,9 @@ func _fits(cell: Vector2i) -> bool:
 	query = PhysicsShapeQueryParameters3D.new()
 	query.shape = _body
 	query.collision_mask = Destruction.WORLD_LAYER
-	query.transform.origin = Vector3(cell.x * CELL, _height(cell) + CHEST, cell.y * CELL)
+	query.transform.origin = (
+		_origin + Vector3(cell.x * CELL, _height(cell) + CHEST, cell.y * CELL)
+	)
 	_open[cell] = _space.intersect_shape(query, 1).is_empty()
 
 	return _open[cell]

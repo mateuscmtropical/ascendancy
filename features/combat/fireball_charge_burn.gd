@@ -53,7 +53,7 @@ static func ground_radius_for(charge_ratio: float) -> float:
 ## A bola saiu das mãos (arremesso ou desistência): o chão embaixo começa a esfriar.
 func release() -> void:
 	for patch in _patches:
-		if is_instance_valid(patch):
+		if is_instance_valid(patch) and not patch.is_queued_for_deletion():
 			patch.burn()
 
 	_patches.clear()
@@ -64,7 +64,9 @@ func update(charge_ratio: float) -> void:
 	if charge_ratio < _next_charge:
 		return
 
-	_next_charge = charge_ratio + STEP_CHARGE
+	# O último passo precisa chegar exatamente à carga cheia, mesmo se os anteriores
+	# ultrapassaram a marca de 0,9. Cheia, a carga não volta a pintar por quadro.
+	_next_charge = minf(1.0, charge_ratio + STEP_CHARGE) if charge_ratio < 1.0 else INF
 	_burn_under(charge_ratio)
 
 
@@ -83,7 +85,7 @@ func _burn_under(charge_ratio: float) -> void:
 		return
 
 	point = hit.position
-	_patches.append(ScorchTrail.place_round(_ball.get_tree().root, point, hit.normal, radius))
+	_mark_round(point, hit.normal, radius)
 
 	for grass in _grasses:
 		grass.burn_along(point - across, point + across, radius)
@@ -92,6 +94,15 @@ func _burn_under(charge_ratio: float) -> void:
 		burner.burn_at(point, plant_reach / WildsBreakables.SPREAD_BURN_REACH)
 
 	_light_ground(point, radius)
+
+
+func _mark_round(point: Vector3, normal: Vector3, radius: float) -> void:
+	if not _patches.is_empty():
+		var latest: ScorchTrail = _patches[-1]
+		if is_instance_valid(latest) and latest.grow_round_if_contained(point, normal, radius):
+			return
+
+	_patches.append(ScorchTrail.place_round(_ball.get_tree().root, point, normal, radius))
 
 
 ## No mundo gerado: na primeira vez abre o chão de cratera do tamanho do queimado cheio, e a cada

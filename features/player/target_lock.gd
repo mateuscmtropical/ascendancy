@@ -43,6 +43,14 @@ const SOUND_BUS: StringName = &"Effects"
 @export var player: PlayerController
 @export var camera: PlayerCamera
 
+## A mira é só do jogador (o arco de BowSpell): a trava solta e não pega ninguém.
+var is_off: bool = false:
+	set(value):
+		is_off = value
+
+		if is_off and _target != null:
+			release()
+
 var _target: CreatureBody
 var _push: Vector2 = Vector2.ZERO
 var _look_point: Vector3
@@ -107,6 +115,9 @@ func toggle() -> void:
 	if _target != null:
 		release()
 
+		return
+
+	if is_off:
 		return
 
 	_lock_on(_nearest_to_center())

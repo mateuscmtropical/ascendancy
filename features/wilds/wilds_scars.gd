@@ -1,17 +1,14 @@
 class_name WildsScars
 extends Node3D
-## Deixa o mundo gerado ser cavado e queimado: abre um chão de cratera (WildsScar), fura só os
-## pedaços embaixo (wilds_ground.tres com cutout_rects; os demais seguem opacos), afunda a colisão
-## (WildsScarCollision), esconde a água (WildsCraterWater) e executa o trabalho em fatias
-## (FrameJobs). Chões vizinhos se juntam; sarado sai; respeita WildsClearing.
+## Troca o chão sob crateras: recorte, colisão, água e plantas; o restante continua opaco.
+## Chões vizinhos se juntam; sarado sai; respeita WildsClearing.
 
 ## O fogo de todos os chões de cratera apagou (o som do fogo da magia para).
 signal fire_died
 
 const MAX_SCARS: int = 6
 const JOB_BUDGET_USEC: int = 2000
-## Folga (metros) em volta do talho para acertar as plantas: a amostra cavada mexe até uma célula do
-## chão largo (2 m) para fora. Número do Claude, dono não escolheu (não muda o que se vê).
+## Folga das plantas: a amostra cavada mexe até uma célula do chão largo (2 m) para fora.
 const TRENCH_PLANT_MARGIN: float = 3.0
 
 @export var streamer: WildsStreamer
@@ -23,7 +20,6 @@ var clutter: WildsNearClutter
 ## Quem fica de fora do queimado e do fogo (a conjuradora) e a folga em volta, como no BlastGround.
 var keep_clear_of: Node3D
 var keep_clear_radius: float = 0.0
-## As plantas em cima dos chões de cratera (WildsScarPlants): quem mexe no chão pede o acerto.
 var plants: WildsScarPlants = WildsScarPlants.new(self)
 
 var _scars: Array[WildsScar] = []
@@ -367,7 +363,7 @@ func _close_scar(scar: WildsScar, cover: WildsScar = null) -> void:
 		cover.inherit_flora(scar)
 
 	scar.fires.restore()
-	WildsCraterWater.remove_inside(scar.rect)
+	WildsCraterWater.remove_inside(scar.rect, cover.rect if cover else Rect2())
 	remove_child(scar)
 	_update_cutouts()
 
@@ -488,7 +484,11 @@ func _on_chunk_loaded(chunk: WildsChunk, view: WildsChunkView) -> void:
 	_views[chunk.coords] = view
 	_collision.forget(chunk.coords)
 
+	# A malha já está visível. Só colisão e plantas podem esperar na fila.
 	for scar in WildsScarArea.touching(_scars, chunk.area()):
+		if _is_placed(scar) and not view.is_cutout_enabled():
+			view.show_scar(scar)
+
 		push(_settle_chunk.bind(scar, chunk.coords))
 
 

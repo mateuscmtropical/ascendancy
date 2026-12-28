@@ -12,6 +12,24 @@ const ARCHER_KEEP: float = 12.0
 ## sai do alcance de todo corte e a luta nunca acabava.
 const ARCHER_CORNERED: float = 2.5
 const ARROW_HEIGHT: float = 1.0
+## O quanto o goblin mira adiante de quem anda (1 = acerta quem segue reto). A flecha só fere quem
+## ela toca: mirando onde ele está, bastava andar de lado para nenhuma pegar. Menos que 1, e só o
+## passo do instante do tiro, deixa quem rola ou muda de rumo escapar.
+const LEAD: float = 0.7
+
+
+## O peito do jogador, adiantado pelo passo dele enquanto a flecha voa.
+static func aim_at(creature: Creature) -> Vector3:
+	var chest: Vector3 = creature.prey.global_position + Vector3.UP * ARROW_HEIGHT
+	var walker: CharacterBody3D = creature.prey as CharacterBody3D
+	var step: Vector3
+
+	if walker == null or creature.tactics != null:
+		return chest
+
+	step = walker.velocity * Vector3(1.0, 0.0, 1.0)
+
+	return chest + step * LEAD * creature.global_position.distance_to(chest) / CreatureArrow.SPEED
 
 
 static func hunt(creature: Creature, delta: float) -> void:

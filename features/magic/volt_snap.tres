@@ -1,0 +1,80 @@
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
+
+[sub_resource type="Gradient" id="plasma"]
+offsets = PackedFloat32Array(0, 0.22, 0.55, 0.8, 1)
+colors = PackedColorArray(0, 0, 0, 1, 0.005, 0.08, 0.65, 1, 0.015, 0.38, 1, 1, 0.36, 0.95, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="ramp"]
+gradient = SubResource("plasma")
+width = 128
+use_hdr = true
+
+[sub_resource type="Resource" id="level_two"]
+script = ExtResource("1_script")
+intelligence = 13
+charge_seconds = 0.4
+mana = 11.0
+color = Color(0.36, 0.72, 1, 1)
+kick = 0.22
+energy = 46.0
+reach = 13.0
+radius = 0.3
+repeats = 1
+size = 1.29
+shove = 0.42
+
+[sub_resource type="Resource" id="level_three"]
+script = ExtResource("1_script")
+intelligence = 17
+charge_seconds = 0.85
+mana = 16.0
+color = Color(0.26, 0.76, 1, 1)
+kick = 0.32
+energy = 60.0
+reach = 14.0
+radius = 0.35
+repeats = 2
+size = 1.58
+shove = 0.6
+
+[sub_resource type="Resource" id="level_four"]
+script = ExtResource("1_script")
+intelligence = 21
+charge_seconds = 1.35
+mana = 23.0
+color = Color(0.2, 0.85, 1, 1)
+kick = 0.5
+energy = 75.0
+reach = 15.0
+radius = 0.4
+repeats = 3
+size = 1.87
+shove = 0.6
+finale_energy = 170.0
+finale_radius = 3.0
+
+[resource]
+script = ExtResource("1_script")
+title = "Volt Snap"
+color = Color(0.45, 0.73, 1, 1)
+ramp = SubResource("ramp")
+higher = Array[ExtResource("1_script")]([SubResource("level_two"), SubResource("level_three"), SubResource("level_four")])
+intelligence = 10
+mana = 8.0
+strike_seconds = 0.15
+chain_seconds = 0.24
+gesture_seconds = 0.7
+clips = Array[StringName]([&"volt/Snap", &"volt/Return"])
+heavy_clip = &"volt/Break"
+charge_clip = &"volt/Gather"
+heavy_strike_seconds = 0.15
+heavy_chain_seconds = 0.4
+heavy_gesture_seconds = 0.7
+step_metres = 0.27
+kick = 0.14
+air_lift = 0.9
+energy = 36.0
+reach = 12.0
+radius = 0.22

@@ -5,7 +5,8 @@ extends Node3D
 ## [--walk=x,z;x,z...] [--zoom=passos]
 ## [--tab=weapons|materials|apparel]
 ## [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
-## map: o mapa do andar com os pontos de --walk já andados; admin: o painel depois do Unlock all.
+## map: o mapa do andar com os pontos de --walk já andados; admin: o painel depois do Unlock all
+## ([--god]: tudo no máximo e o modo deus ligado).
 ## loot: quatro coletas seguidas e uma recusada, a pilha do aviso no canto de baixo à direita;
 ## bag: a aba de armas com todas as armas do catálogo (ou as de --bag=item,item) e a espada longa
 ## travada e escolhida.
@@ -170,6 +171,11 @@ func _open_admin() -> void:
 	var panel: AdminPanel = _player.get_node("AdminPanel")
 
 	panel.unlock_all()
+
+	if _arguments.has("--god"):
+		panel.set_everything(true)
+		panel.set_god_mode(true)
+
 	panel.set_open(true)
 
 

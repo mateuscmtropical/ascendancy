@@ -91,7 +91,7 @@ func land(foot: Vector3) -> void:
 	burst.explode(foot + Vector3.UP * lift, Vector3.UP, null)
 
 	if not digs:
-		ScorchMark.place(get_tree().root, foot, Vector3.UP, Fireball.radius_for(ENERGY))
+		ScorchMark.place(get_tree().root, foot, Vector3.UP, Fireball.bolt_radius_for(ENERGY))
 
 
 ## A explosão prevista cai daqui a um instante no chão de cratera de foot, que já está pronto: outro

@@ -20,9 +20,13 @@ const HIT_MASK: int = Destruction.WORLD_LAYER | Destruction.BREAKABLE_LAYER
 ## Metros por segundo e até onde voa antes de estourar no ar.
 const SPEED: float = 40.0
 const MAX_RANGE: float = 120.0
-## Raio do estrago (metros) da carga mais fraca e da cheia: cresce com a carga igual à bola na mão.
-const WEAK_RADIUS: float = 1.2
-const STRONG_RADIUS: float = 8.0
+## Raio do estrago (metros) do raio da tempestade (is_bolt), da energia mais fraca à cheia; o da
+## bola é de FireballLevels.burst_radius.
+const WEAK_BOLT_RADIUS: float = 1.2
+const STRONG_BOLT_RADIUS: float = 8.0
+## Acima da carga 1 (FireballLevels, do IV em diante) a bola na mão segue crescendo, mais devagar:
+## tantos metros por 1,0 de carga a mais.
+const OVER_BALL_RADIUS: float = 0.3
 ## Raio da bola, da carga mínima à cheia (a bola inteira tem 80% da altura do personagem masculino),
 ## e o quad do disco em relação a ele.
 const MIN_BALL_RADIUS: float = 0.07
@@ -40,6 +44,8 @@ const MAX_GLOW_RANGE: float = 5.0
 const HEAT_SHIFT: Vector2 = Vector2(0.1, -0.5)
 const FAINT_GLOW_COLOR: Color = Color(1.0, 0.78, 0.4)
 const FULL_GLOW_COLOR: Color = Color(1.0, 0.28, 0.08)
+## Acima da carga 1 o fogo passa do vermelho ao violeta (nível IV) e ao branco-azulado (nível V).
+const OVER_GLOW_COLOR: Color = Color(0.35, 0.6, 1.0)
 ## Pedido do dono: cheia, a bola sai da mão e incha no trajeto até ~3 vezes o tamanho da carga.
 ## Cresce em GROWTH_SECONDS; de GROWTH_MIN_CHARGE para baixo não cresce, e entre os dois é parcial.
 const FLIGHT_GROWTH: float = 3.0
@@ -47,19 +53,23 @@ const GROWTH_MIN_CHARGE: float = 0.7
 const GROWTH_SECONDS: float = 0.5
 ## Anéis de vento do voo: diâmetro pelo raio atual da bola.
 const WIND_SIZE_SHARE: float = 2.0
-## Owner's request (2026-12-13): the full-charge burst is a really round ball of fire 9 m across
-## (FULL_SPHERE_DIAMETER), a real sphere mesh (art/shaders/fireball_sphere.gdshader), not a card
-## facing the camera. Lower charges scale it with the damage radius, in the same proportion as at
-## full charge. Only the look: the damage radius (radius_for) does not follow it; whether it should
-## (visual 4.5 m against STRONG_RADIUS 8 m) is the owner's open question.
-const FULL_SPHERE_DIAMETER: float = 9.0
-const SPHERE_RADIUS_SHARE: float = FULL_SPHERE_DIAMETER * 0.5 / STRONG_RADIUS
+## Owner's request (2026-12-13): the burst is a really round ball of fire, a real sphere mesh
+## (art/shaders/fireball_sphere.gdshader), not a card facing the camera. Its size and its life are
+## those of the level (FireballLevels.burst_radius, burst_seconds; owner, 27/12) and what it hurts
+## goes with it, HEAT_REACH times as far: as far as its cinders. Agent's choice: with that a level
+## hurts as wide as before the ball grew, and cut to the ball itself a goblin camp beat the pilot of
+## test_creature_balance every time. Someone else's burst (show_burst, the powder keg) shows a ball
+## of KEG_SPHERE_SHARE of its damage radius, as before.
+const HEAT_REACH: float = 1.15
+const KEG_SPHERE_SHARE: float = 0.5625
 ## Everything below is the agent's choice, not the owner's. The ball opens from the impact point,
 ## from SPHERE_START_SHARE of its radius, in SPHERE_OPEN_SECONDS (expo ease out), white-hot for
 ## WHITE_HOT_SECONDS and holds its size while the fire rolls; once the fire breaks it swells to
 ## SPHERE_SWELL and its centre rises SPHERE_RISE_SHARE radii while it cools into smoke and eats
-## itself away (from FIRE_BREAK_AGE of its life on), SPHERE_SECONDS at full charge. Its centre sits
-## SPHERE_LIFT_SHARE radii out of the hit surface. A weak tap plays at WEAK_PACE of the times.
+## itself away (from FIRE_BREAK_AGE of its life on). Its centre sits SPHERE_LIFT_SHARE radii out of
+## the hit surface. The times are those of a ball that lives SPHERE_SECONDS; a longer or a shorter
+## one stretches or shrinks them, but never opens slower than SLOWEST_OPENING times that: the hit
+## has to snap however big it is.
 const SPHERE_START_SHARE: float = 0.06
 const SPHERE_OPEN_SECONDS: float = 0.45
 const WHITE_HOT_SECONDS: float = 0.15
@@ -69,9 +79,9 @@ const SPHERE_RISE_SHARE: float = 0.6
 ## As it breaks the smoke stretches upward (height over width at the end of its life).
 const SPHERE_STRETCH: float = 1.3
 const SPHERE_SECONDS: float = 2.6
+const SLOWEST_OPENING: float = 1.2
 const SPHERE_LIFT_SHARE: float = 0.55
 const FIRE_BREAK_AGE: float = 0.3
-const WEAK_PACE: float = 0.55
 ## Shock ring on the hit surface (shock_ring_material): reach in sphere radii and its seconds.
 const SHOCK_REACH_SHARE: float = 2.6
 const SHOCK_SECONDS: float = 0.55
@@ -163,6 +173,7 @@ var _sphere_seconds: float = SPHERE_SECONDS
 @onready var _trail_embers: GPUParticles3D = $Embers
 @onready var _wind: GPUParticles3D = $Wind
 @onready var _swirl: FireballSwirl = $Swirl
+@onready var _rings: FireballRings = $Rings
 @onready var _burst: Node3D = $Burst
 @onready var _sphere: MeshInstance3D = $Burst/Sphere
 @onready var _shock: MeshInstance3D = $Burst/Shock
@@ -211,15 +222,45 @@ func _physics_process(delta: float) -> void:
 		explode(to, -_direction, null)
 
 
-## Raio do estrago dessa energia.
+## Raio do estrago de uma bola com essa energia.
 static func radius_for(blast_energy: float) -> float:
-	return lerpf(WEAK_RADIUS, STRONG_RADIUS, FireballSpell.charge_for(blast_energy))
+	return seen_radius_for(blast_energy) * HEAT_REACH
+
+
+## Raio da bola de fogo que se vê no estouro.
+static func seen_radius_for(blast_energy: float) -> float:
+	return FireballLevels.table().burst_radius_after(
+		FireballSpell.charge_for(blast_energy) * FireballSpell.FULL_CHARGE_SECONDS
+	)
+
+
+## Quanto a bola de fogo desse estouro dura (segundos).
+static func burst_seconds_for(blast_energy: float) -> float:
+	return FireballLevels.table().burst_seconds_after(
+		FireballSpell.charge_for(blast_energy) * FireballSpell.FULL_CHARGE_SECONDS
+	)
+
+
+## Raio do estrago do raio da tempestade com essa energia.
+static func bolt_radius_for(blast_energy: float) -> float:
+	return lerpf(
+		WEAK_BOLT_RADIUS, STRONG_BOLT_RADIUS, minf(FireballSpell.charge_for(blast_energy), 1.0)
+	)
 
 
 ## Raio da bola na mão com a carga de 0 a 1: nasce uma faísca na palma e cresce por igual enquanto
-## segura, até o tamanho máximo na carga cheia.
+## segura; acima da carga 1, mais devagar.
 static func ball_radius_for(charge_ratio: float) -> float:
-	return lerpf(MIN_BALL_RADIUS, MAX_BALL_RADIUS, clampf(charge_ratio, 0.0, 1.0))
+	return (
+		lerpf(MIN_BALL_RADIUS, MAX_BALL_RADIUS, clampf(charge_ratio, 0.0, 1.0))
+		+ maxf(charge_ratio - 1.0, 0.0) * OVER_BALL_RADIUS
+	)
+
+
+## Quanto do fogo já é azul (0 até a carga 1, 1 no topo do último nível): cresce mais no fim, para o
+## IV ficar violeta e o V azul.
+static func blue_heat_for(charge_ratio: float) -> float:
+	return pow(FireballSpell.over_share(charge_ratio), 1.4)
 
 
 ## Quantas vezes a bola dessa carga (0 a 1) incha no voo: nada até GROWTH_MIN_CHARGE, FLIGHT_GROWTH
@@ -248,7 +289,9 @@ static func heat_shift_for(charge_ratio: float) -> float:
 
 
 static func glow_color_for(charge_ratio: float) -> Color:
-	return FAINT_GLOW_COLOR.lerp(FULL_GLOW_COLOR, clampf(charge_ratio, 0.0, 1.0))
+	return FAINT_GLOW_COLOR.lerp(FULL_GLOW_COLOR, clampf(charge_ratio, 0.0, 1.0)).lerp(
+		OVER_GLOW_COLOR, blue_heat_for(charge_ratio)
+	)
 
 
 ## Tamanho, cor e brilho da bola na mão pela carga (0 a 1).
@@ -260,6 +303,8 @@ func set_charge(charge_ratio: float) -> void:
 	_orb.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_flames.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_swirl.set_charge(charge_ratio, radius, heat_shift)
+	_set_blue_heat(blue_heat_for(charge_ratio))
+	_rings.follow(radius, glow_color_for(charge_ratio))
 	_glow.light_energy = (
 		lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio) + _flare * FLARE_ENERGY
 	)
@@ -267,9 +312,15 @@ func set_charge(charge_ratio: float) -> void:
 	_glow.light_color = glow_color_for(charge_ratio)
 
 
-## Clarão rápido da luz da bola (o aviso de carga cheia): sobe de uma vez e volta devagar.
-func flare() -> void:
-	_flare = 1.0
+## A carga chegou a este nível (FireballLevels): os anéis dele em volta da bola.
+func show_level(level: int) -> void:
+	_rings.show_level(level)
+
+
+## Clarão rápido da luz da bola (o aviso de nível e de carga cheia): sobe de uma vez e volta
+## devagar.
+func flare(strength: float = 1.0) -> void:
+	_flare = strength
 	create_tween().tween_property(self, ^"_flare", 0.0, FLARE_SECONDS).set_ease(Tween.EASE_OUT)
 
 
@@ -283,6 +334,8 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 	caster = thrower
 	_charge_ratio = charge_ratio
 	_swirl.stop()
+	_rings.stop()
+	_set_blue_heat(blue_heat_for(charge_ratio))
 	# Os anéis nascem de frente para o voo (quad de frente para +Z do nó).
 	_wind.global_basis = Basis.looking_at(_direction, up)
 	_wind.emitting = true
@@ -302,6 +355,12 @@ func launch(direction: Vector3, launch_energy: float, thrower: Node3D) -> void:
 ## caster solto apontaria para um nó já apagado, e guardá-lo num Node3D tipado é erro).
 func live_caster() -> Node3D:
 	return caster if is_instance_valid(caster) else null
+
+
+## O azul do fogo na bola, nas labaredas, no vórtice e no estouro.
+func _set_blue_heat(share: float) -> void:
+	for part: GeometryInstance3D in [_orb, _flames, _swirl, _sphere]:
+		part.set_instance_shader_parameter(&"blue_heat", share)
 
 
 ## Raio da bola: o disco, as labaredas, os anéis de vento e o alcance do queimado.
@@ -333,7 +392,7 @@ func _grow(delta: float) -> void:
 ## Estoura em point (normal = para fora da superfície atingida; collider = o que foi atingido, ou
 ## null no ar). Chamar no passo de física.
 func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
-	var radius: float = radius_for(energy)
+	var radius: float = bolt_radius_for(energy) if is_bolt else radius_for(energy)
 	var impact: Impact = Impact.new(point, _direction, radius, energy)
 
 	if _has_exploded:
@@ -359,10 +418,11 @@ func explode(point: Vector3, normal: Vector3, collider: Object) -> void:
 	_play_boom(point)
 
 	if _is_surface(collider):
-		_play_burst(radius, point, normal)
+		_play_burst(seen_radius_for(energy), point, normal)
 	else:
-		_play_burst(radius, _ground_below(point), Vector3.UP)
+		_play_burst(seen_radius_for(energy), _ground_below(point), Vector3.UP)
 
+	FireballCinders.scatter(self, point, seen_radius_for(energy))
 	exploded.emit(impact)
 
 
@@ -372,7 +432,7 @@ func show_burst(point: Vector3, radius: float) -> void:
 	set_physics_process(false)
 	global_position = point
 	_play_boom(point)
-	_play_burst(radius, _ground_below(point), Vector3.UP)
+	_play_burst(radius * KEG_SPHERE_SHARE, _ground_below(point), Vector3.UP)
 
 
 ## A hit on the world (ground, wall) opens the burst out of that surface; a creature, a breakable
@@ -442,23 +502,19 @@ func _play_bolt_hit(radius: float, normal: Vector3) -> void:
 	tween.tween_callback(queue_free)
 
 
-## Radius of the burst sphere for a damage radius: 4.5 m at full charge, the same share below.
-static func sphere_radius_for(damage_radius: float) -> float:
-	return damage_radius * SPHERE_RADIUS_SHARE
-
-
 ## Flash, a round ball of fire that opens from the hit point and rolls, a shock ring on the hit
 ## surface, light on the surroundings; then the ball cools into smoke and embers and smoke puffs
-## rise.
+## rise. radius: of the ball that is seen.
 func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	var ember_process: ParticleProcessMaterial = _burst_embers.process_material
 	var smoke_process: ParticleProcessMaterial = _smoke.process_material
 	var dust_process: ParticleProcessMaterial = _dust.process_material
 	var tween: Tween = create_tween().set_parallel(true)
-	var pace: float = lerpf(WEAK_PACE, 1.0, FireballSpell.charge_for(energy))
+	var pace: float = burst_seconds_for(energy) / SPHERE_SECONDS
+	var snap: float = minf(pace, SLOWEST_OPENING)
 	var smoke_delay: float
 
-	_sphere_radius = sphere_radius_for(radius)
+	_sphere_radius = radius
 	_sphere_seconds = SPHERE_SECONDS * pace
 	_burst_origin = origin
 	_burst_normal = normal
@@ -504,11 +560,11 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	_debris.restart()
 
 	tween.tween_method(_shape_sphere, 0.0, 1.0, _sphere_seconds)
-	tween.tween_method(_shape_shock, 0.0, 1.0, SHOCK_SECONDS * pace)
-	tween.tween_method(_set_flash, 1.0, 0.0, SPHERE_FLASH_SECONDS * pace)
+	tween.tween_method(_shape_shock, 0.0, 1.0, SHOCK_SECONDS * snap)
+	tween.tween_method(_set_flash, 1.0, 0.0, SPHERE_FLASH_SECONDS * snap)
 	tween.tween_callback(_smoke.restart).set_delay(smoke_delay)
 	tween.tween_callback(_sphere.hide).set_delay(_sphere_seconds)
-	tween.tween_callback(_shock.hide).set_delay(SHOCK_SECONDS * pace)
+	tween.tween_callback(_shock.hide).set_delay(SHOCK_SECONDS * snap)
 	tween.tween_interval(maxf(LINGER_SECONDS, smoke_delay + _smoke.lifetime * pace))
 	tween.chain().tween_callback(queue_free)
 
@@ -518,10 +574,10 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 ## fire.
 func _shape_sphere(age: float) -> void:
 	var seconds: float = age * _sphere_seconds
-	var pace: float = _sphere_seconds / SPHERE_SECONDS
-	var opening: float = clampf(seconds / (SPHERE_OPEN_SECONDS * pace), 0.0, 1.0)
+	var snap: float = minf(_sphere_seconds / SPHERE_SECONDS, SLOWEST_OPENING)
+	var opening: float = clampf(seconds / (SPHERE_OPEN_SECONDS * snap), 0.0, 1.0)
 	var opened: float = 1.0 - pow(1.0 - opening, 3.0)
-	var white_hot: float = 1.0 - smoothstep(0.0, WHITE_HOT_SECONDS * pace, seconds)
+	var white_hot: float = 1.0 - smoothstep(0.0, WHITE_HOT_SECONDS * snap, seconds)
 	var breaking: float = smoothstep(FIRE_BREAK_AGE, 1.0, age)
 	var radius: float = (
 		_sphere_radius * lerpf(SPHERE_START_SHARE, 1.0, opened) * lerpf(1.0, SPHERE_SWELL, breaking)
@@ -555,12 +611,20 @@ func _play_boom(point: Vector3) -> void:
 		FireballSounds.burst_for(FireballSpell.charge_for(energy)), point, energy, self
 	)
 
+	boom.pitch_scale *= FireballSounds.pitch_for(FireballSpell.charge_for(energy))
 	boom.unit_size = BOOM_UNIT_SIZE
 	Destruction.boost(boom, BOOM_BOOST_DB)
 	boom.attenuation_filter_db = 0.0
+	FireballPowerVoice.add_weight(
+		FireballPowerVoice.OVER_BURST,
+		FireballSpell.over_share(FireballSpell.charge_for(energy)),
+		boom
+	)
 
 
-func _set_charge_amounts(charge: float) -> void:
+func _set_charge_amounts(charge_ratio: float) -> void:
+	var charge: float = minf(charge_ratio, 1.0)
+
 	_sparks.amount_ratio = lerpf(SPARK_SHARE_RANGE.x, SPARK_SHARE_RANGE.y, charge)
 	_debris.amount_ratio = lerpf(DEBRIS_SHARE_RANGE.x, DEBRIS_SHARE_RANGE.y, charge)
 	_smoke.amount_ratio = lerpf(SMOKE_SHARE_RANGE.x, SMOKE_SHARE_RANGE.y, charge)

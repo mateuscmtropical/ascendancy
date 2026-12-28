@@ -33,6 +33,10 @@ const END_FADE: float = 0.6
 const CAP_SHARE: float = 0.3
 ## Largura de cada trecho sorteada entre (1 - WIDTH_JITTER) e (1 + WIDTH_JITTER) da pedida.
 const WIDTH_JITTER: float = 0.22
+## A mancha que cresce pode acompanhar o pequeno deslocamento da bola nas mãos se a folga
+## do raio novo ainda cobrir a pegada anterior (metade fica de margem para a beira roída).
+const GROW_CENTER_SHARE: float = 0.5
+const GROW_PLANE_EPSILON: float = 0.001
 
 static var _albedo_texture: ImageTexture
 static var _emission_texture: ImageTexture
@@ -44,9 +48,15 @@ static var _round_emission: ImageTexture
 ## principal (RenderingServer não aceita criação de textura fora dela).
 static var _baked_images: Array[Image] = []
 static var _bake_task: int = -1
+static var _next_sequence: int = 0
+
+## Ordem de criação, que independe do pai (a ordem dos grupos na SceneTree é da árvore).
+var _sequence: int
 
 
 func _init() -> void:
+	_sequence = _next_sequence
+	_next_sequence += 1
 	normal_fade = 0.3
 	upper_fade = 0.3
 	lower_fade = 0.3
@@ -104,8 +114,7 @@ static func are_textures_ready() -> bool:
 static func clear_around(tree: SceneTree, center: Vector3, radius: float) -> void:
 	for piece in tree.get_nodes_in_group(GROUP):
 		if piece.global_position.distance_to(center) < radius:
-			piece.remove_from_group(GROUP)
-			piece.queue_free()
+			_discard(piece)
 
 
 static func basis_along(normal: Vector3, along: Vector3) -> Basis:
@@ -135,13 +144,10 @@ static func glow_for(age_seconds: float) -> float:
 static func place(
 	parent: Node, from: Vector3, to: Vector3, normal: Vector3, width: float
 ) -> ScorchTrail:
-	var pieces: Array[Node] = parent.get_tree().get_nodes_in_group(GROUP)
 	var piece: ScorchTrail = ScorchTrail.new()
 	var basis: Basis = basis_along(normal, to - from)
 
-	if pieces.size() >= MAX_PIECES:
-		pieces[0].remove_from_group(GROUP)
-		pieces[0].queue_free()
+	_make_room(parent)
 
 	# Metade das vezes de ponta-cabeça: a mesma textura não se repete igual trecho após trecho.
 	if randf() < 0.5:
@@ -164,6 +170,7 @@ static func place_round(
 ) -> ScorchTrail:
 	var piece: ScorchTrail = ScorchTrail.new()
 
+	_make_room(parent)
 	piece.texture_albedo = _round_albedo
 	piece.texture_emission = _round_emission
 	parent.add_child(piece)
@@ -172,6 +179,45 @@ static func place_round(
 	piece.hold_glow()
 
 	return piece
+
+
+## Os dois tipos de rastro contam no mesmo limite. Esconde já, antes do queue_free no fim do
+## quadro: mesmo vários trechos criados no quadro não deixam mais de MAX_PIECES projetores ativos.
+static func _make_room(parent: Node) -> void:
+	var pieces: Array[Node] = parent.get_tree().get_nodes_in_group(GROUP)
+	var excess: int = maxi(pieces.size() - MAX_PIECES + 1, 0)
+	for index in excess:
+		var oldest: ScorchTrail = pieces[0]
+		for piece: ScorchTrail in pieces:
+			if piece._sequence < oldest._sequence:
+				oldest = piece
+		pieces.erase(oldest)
+		_discard(oldest)
+
+
+static func _discard(piece: ScorchTrail) -> void:
+	piece.hide()
+	piece.remove_from_group(GROUP)
+	piece.queue_free()
+
+
+## Reaproveita só uma mancha redonda da mesma carga, no mesmo plano e ainda dentro da pegada nova.
+## Não apaga a mancha de outro lugar nem a faixa comprida deixada por uma bola que já passou.
+func grow_round_if_contained(center: Vector3, normal: Vector3, radius: float) -> bool:
+	if is_queued_for_deletion() or texture_albedo != _round_albedo:
+		return false
+
+	var offset: Vector3 = center - global_position
+	var up: Vector3 = global_basis.y.normalized()
+	var growth: float = radius - size.x * 0.5
+	if not up.is_equal_approx(normal.normalized()) or absf(offset.dot(up)) > GROW_PLANE_EPSILON:
+		return false
+	if growth < 0.0 or offset.length() > growth * GROW_CENTER_SHARE:
+		return false
+
+	global_position = center
+	size = Vector3(radius * 2.0, DEPTH, radius * 2.0)
+	return true
 
 
 ## Brasa acesa sem esfriar (a bola ainda está em cima).

@@ -13,7 +13,8 @@ The game is in development. What exists today is the first floor, for a single p
 - **First-floor creatures:** boars near the town, slimes in the flower fields, wolves and goblins farther out, and bandits in camps of three. More creatures come out at night.
 - **Brazilian folklore creatures:** the Boitatá, the Mula sem cabeça (Headless Mule, which you can ride and fly) and the Saci.
 - **Combat:** sword and buckler, punches and kicks, dodge roll, target lock-on, and health, mana and stamina bars. Defeated creatures vanish in an effect and leave their loot.
-- **Three spells:** a fireball that homes in on the locked target, a cleave that slices trees and hills, and the explosion, with 12 magic circles and a 22-second full charge.
+- **Three spells:** a fireball that homes in on the locked target, a cleave that slices trees and hills, and the explosion, with 12 magic circles and a 22-second full charge. The fireball has five charge levels opened by Intelligence, and each one bursts wider and longer than the last (3.4 to 9 m of radius).
+- **Four starter spells:** Star Darts, Gust, Frost Spikes and Volt Snap (lightning), cast on the move in chains of three and charged up to four levels, each with an effect of its own.
 - **Economy and quests:** inventory, coins, shops with voiced shopkeepers, clothes and weapons with rarity, leveling up, and four hunting quests given by voiced townsfolk.
 - **Destruction:** trees, rocks and ruins break into physics pieces, fire spreads through the grass and the ground heals over time. "Restore world", in the menu, puts everything back at once.
 - **Sky and weather:** day and night, shooting stars, eclipses, and the storm the explosion calls in, with rain, hail and lightning.
@@ -107,7 +108,8 @@ Options:
 | Right button or G | kick |
 | Middle button | lock on to a creature; the mouse switches targets |
 | 1 | draw and sheathe the sword |
-| Hold Q | spell wheel: the mouse picks, holding the click charges, releasing casts |
+| Hold Q | spell wheel: the mouse picks, holding the click charges, releasing casts; a starter spell (Star Darts, Gust, Frost Spikes, Volt Snap) goes off on a short click and charges too when the click is held |
+| Tap Q, C or the side button of the mouse | cast the starter spell picked last, on the move or in the air: three in a row are a chain and the third is the big one; holding C or the side button charges it, up to the level Intelligence opened, and the right button gives it up |
 | E | inventory |
 | F | talk, trade, mount and dismount the Mula |
 | M | call the Mula |

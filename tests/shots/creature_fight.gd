@@ -86,7 +86,6 @@ const FACING_COSINE: float = 0.9
 ## Bola de fogo: de quanto longe o piloto para e carrega, e a carga inteira antes de soltar (solta
 ## antes se um bicho chega a THREAT_DISTANCE).
 const FIREBALL_RANGE: Vector2 = Vector2(6.0, 24.0)
-const FIREBALL_CHARGE_SECONDS: float = FireballSpell.FULL_CHARGE_SECONDS
 const FIREBALL_SLICE: int = 2
 ## Mira no chão sob o bicho: da altura do pivô da câmera até o pé.
 const AIM_HEIGHT: float = PlayerCamera.PIVOT_HEIGHT
@@ -274,9 +273,7 @@ func _is_short_of_breath() -> bool:
 
 
 func _can_throw_fireball(distance: float) -> bool:
-	var has_mana: bool = (
-		_vitals.value(Vitals.Pool.MANA) >= SpellWheel.MANA_BY_SPELL[&"FireballSpell"]
-	)
+	var has_mana: bool = _wheel.can_afford(_wheel.spells[FIREBALL_SLICE])
 
 	return has_mana and distance >= FIREBALL_RANGE.x and distance <= FIREBALL_RANGE.y
 
@@ -294,12 +291,17 @@ func _begin_fireball() -> void:
 	_charge_seconds = 0.0 if _wheel.charging_spell != null else -1.0
 
 
+## Até onde este herói carrega (FireballLevels).
+func _full_charge() -> float:
+	return (_wheel.spells[FIREBALL_SLICE] as FireballSpell).top_seconds()
+
+
 func _keep_charging(delta: float) -> void:
 	var is_close: bool = _nearest_distance() < THREAT_DISTANCE
 
 	_charge_seconds += delta
 
-	if _charge_seconds < FIREBALL_CHARGE_SECONDS and not is_close:
+	if _charge_seconds < _full_charge() and not is_close:
 		return
 
 	_look_at(_pack_center())

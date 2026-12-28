@@ -17,13 +17,17 @@ const READY: Dictionary = {
 	"foot.L": Vector3(0.04, 0, 0.08),
 	"foot.R": Vector3(-0.04, 0, -0.06),
 }
+## The bow has no sword hilt to brace the wrist. Keep a little turn for
+## the nock, but let the elbow carry the fingers through the release.
+const DRAW_WRIST: float = 0.88
+
 ## A mão vai à aljava, por cima do ombro, e o corpo já vira de lado.
 const REACH: Dictionary = {
 	"hips": Vector3(-4, -30, 0),
 	"chest": Vector3(-8, -18, 0),
 	"@head": Vector3(0, 0, 0),
 	"hips_at": Vector3(0, -0.02, -0.06),
-	"hand": Vector3(-0.34, 1.12, -0.1),
+	"hand": Vector3(-0.29, 1.14, -0.14),
 	"left": Vector3(0.46, 0.7, 0.32),
 	"foot.L": Vector3(0.0, 0.1, 0.14),
 }
@@ -59,15 +63,15 @@ const FULL: Dictionary = {
 const LOOSED: Dictionary = {
 	"hips": Vector3(2, -44, -6),
 	"chest": Vector3(2, -48, -8),
-	"hand": Vector3(-0.52, 1.06, -0.12),
+	"hand": Vector3(-0.33, 0.99, 0.0),
 	"left": Vector3(0.62, 0.98, 0.14),
 	"hips_at": Vector3(0, -0.07, 0.07),
 }
-## O arco tomba na mão e o corpo assenta.
+## O arco tomba na mão, a da corda desce aberta ao lado do corpo e o corpo assenta.
 const SPENT: Dictionary = {
 	"chest": Vector3(6, -34, -4),
-	"hand": Vector3(-0.46, 0.78, -0.02),
-	"left": Vector3(0.52, 0.6, 0.26),
+	"hand": Vector3(-0.42, 0.76, 0.07),
+	"left": Vector3(0.52, 0.72, 0.29),
 	"hips_at": Vector3(0, -0.1, 0.05),
 }
 
@@ -108,6 +112,7 @@ const GOBLIN: Dictionary = {
 	# Um passo à frente, a flecha da aljava à corda, e solta com o corpo inteiro.
 	&"bow_shot":
 	{
+		"loose_wrist": DRAW_WRIST,
 		"seconds": 1.15,
 		"keys":
 		[
@@ -124,6 +129,7 @@ const GOBLIN: Dictionary = {
 	# A segunda sai agachada, do quadril, com o arco deitado, e ele salta em pé ao soltar.
 	&"bow_snap":
 	{
+		"loose_wrist": DRAW_WRIST,
 		"seconds": 1.15,
 		"keys":
 		[
@@ -173,7 +179,7 @@ const GOBLIN: Dictionary = {
 					"hips": Vector3(-4, -36, 0),
 					"chest": Vector3(-6, -52, 4),
 					"hips_at": Vector3(0, 0.01, -0.02),
-					"hand": Vector3(-0.54, 1.0, -0.06),
+					"hand": Vector3(-0.36, 0.98, 0.04),
 					"left": Vector3(0.6, 1.0, 0.16),
 				}
 			],
@@ -185,6 +191,7 @@ const GOBLIN: Dictionary = {
 	# levanta.
 	&"bow_fan":
 	{
+		"loose_wrist": DRAW_WRIST,
 		"seconds": 1.5,
 		"keys":
 		[
@@ -218,7 +225,7 @@ const GOBLIN: Dictionary = {
 					"hips": Vector3(-6, -48, 10),
 					"chest": Vector3(-10, -52, 12),
 					"hips_at": Vector3(0, -0.08, -0.17),
-					"hand": Vector3(-0.56, 1.1, -0.14),
+					"hand": Vector3(-0.34, 1.08, 0.02),
 					"left": Vector3(0.6, 1.08, 0.18),
 				}
 			],
@@ -229,6 +236,7 @@ const GOBLIN: Dictionary = {
 	# Salta para trás já de lado, puxa no ar, cai agachado e solta.
 	&"hop_shot":
 	{
+		"loose_wrist": DRAW_WRIST,
 		"seconds": 1.2,
 		"keys":
 		[
@@ -261,6 +269,7 @@ const GOBLIN: Dictionary = {
 	# Acuado, crava a flecha como faca.
 	&"arrow_stab":
 	{
+		"jaw": [Vector2(0.2, 0), Vector2(0.36, 25), Vector2(0.6, 9), Vector2(1.0, 0)],
 		"seconds": 1.1,
 		"keys":
 		[
@@ -296,6 +305,7 @@ const GOBLIN: Dictionary = {
 	# Varre com o arco, da direita para a esquerda.
 	&"bow_whack":
 	{
+		"jaw": [Vector2(0.25, 0), Vector2(0.43, 25), Vector2(0.7, 9), Vector2(1.1, 0)],
 		"seconds": 1.2,
 		"keys":
 		[

@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import veste_bg
+import veste_juramento
 F=Path(__file__).resolve().parents[2] / "world/dungeons/armor_keep.json"; d=json.loads(F.read_text(encoding="utf-8"))
 def room(n,l,k,*at,**x): d["rooms"].append({"name":n,"region":"A","level":l,"kind":k,"at":[list(a) for a in at],**x})
 room("Guard house",4,"wood",(4,13,3,4)); room("Guard terrace",5,"roof",(4,13,3,4)); room("Yard crossing",5,"stone",(1,14,3,1))
@@ -46,6 +47,7 @@ d["loot"]={
  "Champion hall":{"peitoral_ferro~4~60":1,"coins":150},"Quiet cell":{"mana_crystal":4,"health_potion":2},"Hollow yard":{"machado":1,"health_potion":3},
  "Side balcony":{"grevas_ferro~4~70":1,"mana_potion":2},"Hidden tower":{"elmo_ferro~5~50":1,"coins":300,"health_potion":3}}
 veste_bg.dress(d)
+veste_juramento.swear(d)
 def J(x): return json.dumps(x,ensure_ascii=False)
 out="{\n"+",\n".join(f'"{k}": '+("[\n"+",\n".join("  "+J(e) for e in v)+"\n]" if isinstance(v,list) and v and isinstance(v[0],(list,dict)) else J(v)) for k,v in d.items())+"\n}\n"
 json.loads(out); F.write_text(out,encoding="utf-8",newline="\n"); print(len(d["rooms"]),sum(len(p["who"]) for p in d["posts"]))

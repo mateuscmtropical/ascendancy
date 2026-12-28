@@ -140,25 +140,58 @@ func _pose(phase: float) -> void:
 			height = 0.818 - 0.045 * compression
 		point = Vector3(weight * (0.024 if _run else 0.044), height, -0.042)
 		# Pelvis follows the leading foot. Shoulders lag in opposition, gaze stays ahead.
-		var hips: Basis = Basis(Vector3.UP, yaw) * _skeleton.get_bone_global_rest(hip).basis
-		var chest: float = (0.14 if _dual else 0.073) * cos(angle - 0.38)
-		var pitch: float = (0.23 if _run else 0.015) + compression * 0.027
-		var counter: Basis = Basis(Vector3.UP, chest) * Basis(Vector3.RIGHT, pitch)
+		# On the run the whole trunk falls into the step: the pelvis tips first, the
+		# armour drops on each landing and the shoulder over the loaded leg sinks.
+		var tip: float = 0.3 if _run else 0.05
+		# Behind the greatsword he runs shoulder first, the blade trailing over the other.
+		var lead: float = -0.42 if _run and not _dual else 0.0
+		var sink: float = (0.075 if _run else 0.035) * sin(angle - 0.25)
+		var hips: Basis = (
+			Basis(Vector3.UP, yaw * (1.7 if _run else 1.0))
+			* Basis(Vector3.RIGHT, tip)
+			* _skeleton.get_bone_global_rest(hip).basis
+		)
+		var chest: float = (0.14 if _dual else 0.073) * (2.1 if _run else 1.0) * cos(angle - 0.38)
+		var pitch: float = (0.52 if _run else 0.07) + compression * (0.07 if _run else 0.027)
+		var counter: Basis = (
+			Basis(Vector3.RIGHT, pitch)
+			* Basis(Vector3.UP, chest + lead)
+			* Basis(Vector3.FORWARD, sink)
+		)
 		var spine: int = _skeleton.find_bone(&"spine_01")
 		var spine_turn: Basis = _skeleton.get_bone_global_pose(spine).basis
 
 		_set_turn(hip, hips)
 		_set_turn(spine, counter * spine_turn)
-		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.UP, -chest)
-		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.RIGHT, -pitch * 0.85)
+		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.UP, -chest - lead)
+		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.RIGHT, -(pitch + tip) * 0.85)
 		if _dual:
-			var swing: float = (0.29 if _run else 0.15) * cos(angle - 0.32)
-			_tension.turn_in_body(_skeleton, &"upperarm_l", Vector3.RIGHT, swing)
-			_tension.turn_in_body(_skeleton, &"upperarm_r", Vector3.RIGHT, -swing)
+			_carry_daggers(angle)
 
 	_skeleton.set_bone_pose_position(hip, parent.affine_inverse() * point)
 	_leg("l", 1.0, phase)
 	_leg("r", -1.0, fmod(phase + 0.5, 1.0))
+
+
+## The shoulder leads the step. The elbow folds a beat later, carrying the
+## guard up past the breastplate on the way forward, clear of the rising knee.
+func _carry_daggers(angle: float) -> void:
+	var backswing: float = (0.74 if _run else 0.24) * cos(angle - 0.17)
+	var fold: float = cos(angle - 0.44)
+	var room: float = 0.19 if _run else 0.105
+	var tuck: float = 0.42 if _run else 0.11
+	# The trunk leans into the run: bring both arms back under the shoulders.
+	var hang: float = 0.42 if _run else 0.0
+	# The left shoulder already leads in the idle guard. At the right footfall
+	# its fist has to lift clear of the high right shoulder.
+	var left_fold: float = tuck + (0.17 if _run else 0.06)
+
+	_tension.turn_in_body(_skeleton, &"upperarm_l", Vector3.BACK, room)
+	_tension.turn_in_body(_skeleton, &"upperarm_r", Vector3.BACK, -room)
+	_tension.turn_in_body(_skeleton, &"upperarm_l", Vector3.RIGHT, backswing - hang)
+	_tension.turn_in_body(_skeleton, &"upperarm_r", Vector3.RIGHT, -backswing - hang)
+	_tension.turn_in_body(_skeleton, &"lowerarm_l", Vector3.LEFT, left_fold * (1.0 - fold))
+	_tension.turn_in_body(_skeleton, &"lowerarm_r", Vector3.LEFT, tuck * (1.0 + fold))
 
 
 func _set_turn(bone: int, world: Basis) -> void:
@@ -180,9 +213,15 @@ func _leg(side: String, sign_side: float, phase: float) -> void:
 	var support: float = 0.333333 if _run else 0.583333
 	var swing: float = clampf((phase - support) / (1.0 - support), 0.0, 1.0)
 	var arc: float = sin(PI * swing)
-	var rise: float = (0.18 if _run else 0.075) * arc * arc * (1.4 - swing)
+	var rise: float = (0.21 if _run else 0.083) * arc * arc * (1.4 - swing)
 	var heel: float = smoothstep(support * 0.62, support, phase)
 	var roll: float = (0.8 if _run else 0.48) * heel * (1.0 - smoothstep(0.12, 0.8, swing))
+	# Dorsiflex before landing. Ease out before support to keep the heel clear.
+	roll -= (
+		(0.16 if _run else 0.068)
+		* smoothstep(0.51, 0.69, swing)
+		* (1.0 - smoothstep(0.69, 0.91, swing))
+	)
 	var yaw: float = sign_side * (0.045 if _run else 0.095)
 	var across: float = (0.118 if _run else 0.146) + arc * arc * 0.025
 	var forward: float = (

@@ -20,6 +20,20 @@ const IDLE_SECONDS: float = 3.6
 const SAMPLES: int = 16
 const GAITS: Array[StringName] = [&"Idle", &"Walk", &"Run", &"Guard_Walk"]
 
+## The casting hand follows an arc in model space. A chest-relative target
+## dives through the floor when the whole trunk folds over the planted foot.
+const THROW_GUARD: Dictionary = {
+	"swell": Vector3(1.04, 0.96, 1.04),
+	"hips": Vector3(6, 0, 0),
+	"hips_at": Vector3(0, -0.03, 0),
+	"chest": Vector3(6, 0, 0),
+	"head": Vector3.ZERO,
+	"@hand.L": Vector3(0.4, 0.37, 0.09),
+	"@hand.R": Vector3(-0.4, 0.37, 0.09),
+	"foot.L": Vector3(0.03, 0, 0.03),
+	"foot.R": Vector3(-0.03, 0, -0.02),
+}
+
 const BLOWS: Dictionary[StringName, Dictionary] = {
 	# O braço abre lá atrás e varre a frente inteira, esticando.
 	&"wide_slap":
@@ -257,7 +271,7 @@ const BLOWS: Dictionary[StringName, Dictionary] = {
 		"seconds": 1.7,
 		"keys":
 		[
-			[0.0, "ease", MireClips.READY],
+			[0.0, "ease", THROW_GUARD],
 			[
 				0.26,
 				"out",
@@ -267,8 +281,8 @@ const BLOWS: Dictionary[StringName, Dictionary] = {
 					"hips_at": Vector3(0, -0.1, 0.0),
 					"chest": Vector3(24, 18, 0),
 					"head": Vector3(20, 0, 0),
-					"hand.R": Vector3(-0.04, 0.42, 0.24),
-					"hand.L": Vector3(0.6, 0.6, -0.1),
+					"@hand.R": Vector3(-0.04, 0.48, 0.25),
+					"@hand.L": Vector3(0.54, 0.62, 0.1),
 				}
 			],
 			[0.38, "ease", {"swell": Vector3(1.2, 0.84, 1.16), "chest": Vector3(28, 22, 0)}],
@@ -281,23 +295,28 @@ const BLOWS: Dictionary[StringName, Dictionary] = {
 					"hips_at": Vector3(-0.03, 0.0, -0.12),
 					"chest": Vector3(-20, -44, 8),
 					"head": Vector3(-4, 56, 0),
-					"hand.R": Vector3(-0.72, 1.3, -0.42),
-					"hand.L": Vector3(0.36, 0.9, 0.7),
+					"@hand.R": Vector3(-0.53, 1.07, -0.36),
+					"@hand.L": Vector3(0.23, 0.75, 0.61),
 					"foot.L": Vector3(0.03, 0.06, 0.14),
 				}
 			],
-			[0.78, "line", {"hand.R": Vector3(-0.76, 1.26, -0.6), "chest": Vector3(-24, -48, 10)}],
+			[
+				0.78,
+				"line",
+				{"@hand.R": Vector3(-0.48, 1.01, -0.65), "chest": Vector3(-24, -48, 10)}
+			],
+			[0.85, "in", {"@hand.R": Vector3(-0.37, 1.23, 0.02), "chest": Vector3(-8, -8, 4)}],
 			[
 				0.92,
-				"in",
+				"line",
 				{
 					"swell": Vector3(0.96, 0.98, 1.16),
 					"hips": Vector3(16, 18, 0),
 					"hips_at": Vector3(0, -0.1, 0.2),
 					"chest": Vector3(24, 34, 0),
 					"head": Vector3(-18, -34, 0),
-					"hand.R": Vector3(-0.12, 0.98, 1.2),
-					"hand.L": Vector3(0.6, 0.5, -0.4),
+					"@hand.R": Vector3(-0.09, 0.85, 0.96),
+					"@hand.L": Vector3(0.49, 0.52, -0.23),
 					"foot.L": Vector3(0.03, 0, 0.3),
 				}
 			],
@@ -306,14 +325,27 @@ const BLOWS: Dictionary[StringName, Dictionary] = {
 				"out",
 				{
 					"swell": Vector3(1.12, 0.84, 1.14),
-					"hand.R": Vector3(0.24, 0.24, 1.0),
+					"@hand.R": Vector3(0.32, 0.36, 0.75),
 					"chest": Vector3(34, 46, 0),
 				}
 			],
 			# O lodo balança até parar.
-			[1.22, "ease", {"swell": Vector3(0.97, 1.06, 0.97), "hand.R": Vector3(0.0, 0.4, 0.6)}],
-			[1.4, "ease", {"swell": Vector3(1.09, 0.91, 1.09), "chest": Vector3(14, 14, 0)}],
-			[1.7, "ease", MireClips.READY],
+			[
+				1.22,
+				"ease",
+				{"swell": Vector3(0.97, 1.06, 0.97), "@hand.R": Vector3(0.11, 0.47, 0.6)}
+			],
+			[
+				1.4,
+				"ease",
+				{
+					"swell": Vector3(1.09, 0.91, 1.09),
+					"chest": Vector3(14, 14, 0),
+					"@hand.R": Vector3(-0.32, 0.33, 0.46),
+					"@hand.L": Vector3(0.48, 0.42, 0.08)
+				}
+			],
+			[1.7, "ease", THROW_GUARD],
 		],
 	},
 }

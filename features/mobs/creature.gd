@@ -76,6 +76,8 @@ var size: float = 1.0
 ## Claude. O slime comum (bicho de quem começa) fica sem: até o susto juntava cinco num ataque só e
 ## eles tiravam 92% da vida do nível 1 (test_creature_balance).
 var is_varied: bool = true
+## O ritmo em que ele vive (Chill, o frio): 1 é o dele.
+var life_pace: float = 1.0
 
 ## (x, z) -> altura do chão; NAN fora dos pedaços carregados (fica na altura que estava).
 var ground: Callable
@@ -188,7 +190,7 @@ func _physics_process(delta: float) -> void:
 	var stood: Vector3
 	var yaw: float
 
-	delta = _ease.wait(delta)
+	delta = _ease.wait(delta) * life_pace
 
 	if delta <= 0.0:
 		return

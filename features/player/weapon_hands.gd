@@ -36,7 +36,7 @@ const ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 	&"attack_punch": UnarmedFighter.Attack.PUNCH,
 	&"attack_kick": UnarmedFighter.Attack.KICK,
 }
-## With the weapons out, what each button does in each hold (with one in the left: _dual_attacks).
+## With the weapons out, what each button does in each hold (one in the left: dual_attacks).
 ## The shield alone: the right hand punches. The shield in both hands: the blow is a bash with it.
 const ARMED_ATTACKS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
 	WeaponPoses.Hold.SHIELD: {&"attack_punch": UnarmedFighter.Attack.SLASH},
@@ -64,6 +64,9 @@ const SCABBARD_WEAPONS: Array[String] = [
 
 ## E + clique trocou a pegada: o E que soltar depois não abre a mochila (InventoryScreen zera).
 static var grip_combo_used: bool = false
+
+## A arma feita de magia que está nas mãos agora, no lugar das do Inventory; null, nenhuma.
+var conjured: ConjuredWeapon
 
 var _model: CharacterModel
 var _gear: HandGear = HandGear.new()
@@ -233,6 +236,11 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
 		return
 
+	if conjured != null:
+		conjured.take_input(event)
+
+		return
+
 	if event.is_action_pressed(TOGGLE_ACTION):
 		toggle_drawn()
 
@@ -290,10 +298,10 @@ func _cut(enabled: bool) -> void:
 	_carried.cut(_fighter, _is_armed and enabled)
 
 
-## A mão chegou no cabo: a arma muda de lugar.
 func _on_weapon_grabbed() -> void:
+	var blend: float = _model.draw_blend if _switching_to_armed != _is_armed else HOLD_BLEND_SECONDS
 	_is_armed = _switching_to_armed
-	_take_grip()
+	_take_grip(blend)
 	_attack_after_draw_if_asked()
 
 
@@ -402,10 +410,10 @@ func _set_grip(wants_two_hands: bool, is_shield_two_handed: bool) -> void:
 		_take_grip()
 
 
-func _take_grip() -> void:
+func _take_grip(blend_seconds: float = HOLD_BLEND_SECONDS) -> void:
 	_is_two_handed = _grip_after_switch[0]
 	_is_shield_two_handed = _grip_after_switch[1]
-	_carried.hand_over(_place_weapons)
+	_carried.hand_over(_place_weapons.bind(blend_seconds))
 
 
 ## E + clique (Elden Ring no PC): troca a pegada e saca, se guardada; o clique não golpeia.
@@ -435,17 +443,9 @@ func _attacks() -> Dictionary:
 
 
 func _armed_attacks() -> Dictionary:
-	return _dual_attacks() if hold() == WeaponPoses.Hold.DUAL else ARMED_ATTACKS_BY_HOLD[hold()]
-
-
-## A weapon in the left hand: two of a kind strike together, of two kinds only the left strikes.
-func _dual_attacks() -> Dictionary:
-	return {
-		&"attack_punch":
-		UnarmedFighter.Attack.SLASH if _gear.has_main() else UnarmedFighter.Attack.PUNCH,
-		BLOCK_ACTION:
-		UnarmedFighter.Attack.TWIN if _gear.is_pair() else UnarmedFighter.Attack.OFF_SLASH,
-	}
+	return (
+		_gear.dual_attacks() if hold() == WeaponPoses.Hold.DUAL else ARMED_ATTACKS_BY_HOLD[hold()]
+	)
 
 
 func _swaps_grip_with_the_shield_button() -> bool:

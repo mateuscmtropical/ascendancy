@@ -381,6 +381,7 @@ func _put_on_trappings() -> void:
 
 	if _species == Creature.Species.GOBLIN:
 		BossTrappings.disarm(_model, sheds_shield)
+		_meshes.append_array(GoblinHands.give_fists(_model, sheds_shield))
 
 	_trappings = BossTrappings.dress(_model, load(trappings_path) as PackedScene)
 	_meshes.append_array(_trappings)

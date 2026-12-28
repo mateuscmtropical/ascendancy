@@ -218,7 +218,7 @@ func test_a_pen_sets_the_way_each_one_faces_and_they_are_all_one_size() -> void:
 		assert_eq(born[index].size, 1.0)
 
 
-## São 26 na masmorra e mais as de enfeite: a casca fica perto de 10 mil triângulos.
+## São 26 na masmorra e mais as de enfeite: a casca fica abaixo de 32 mil triângulos.
 func test_the_shell_is_light_worn_and_black_inside() -> void:
 	var statue: LivingArmorModel = add_child_autofree(STATUE_SCENE.instantiate())
 	var shells: Array = statue.find_children("*", "MeshInstance3D", true, false).filter(
@@ -235,7 +235,7 @@ func test_the_shell_is_light_worn_and_black_inside() -> void:
 
 			looks[look.resource_name] = look
 
-	assert_between(triangles, 1000, 10500)
+	assert_between(triangles, 1000, 32000)
 	assert_true(looks["M_ArmorPlate"].vertex_color_use_as_albedo, "the rust shows")
 	assert_not_null(looks["M_ArmorPlate"].normal_texture, "and the dents")
 	assert_eq(

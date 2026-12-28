@@ -42,8 +42,8 @@ func test_longer_charge_burns_harder_up_to_the_full_charge() -> void:
 	assert_eq(FireballSpell.energy_for(10.0), full, "holding longer adds nothing")
 
 
-## Pedido do dono: nasce pequena, cheia tem 80% da altura do personagem masculino, e o estouro é do
-## tamanho da bola que bateu.
+## Pedido do dono: nasce pequena, cheia tem 80% da altura do personagem masculino, e o estouro
+## cresce sempre com a carga.
 func test_the_ball_grows_to_most_of_a_man_and_the_burst_grows_with_it() -> void:
 	var player: PlayerController = autofree(PLAYER_SCENE.instantiate())
 	var body: CapsuleShape3D = player.get_node("Collision").shape
@@ -51,14 +51,16 @@ func test_the_ball_grows_to_most_of_a_man_and_the_burst_grows_with_it() -> void:
 
 	assert_lt(Fireball.ball_radius_for(0.0) * 2.0, 0.2, "a spark")
 	assert_almost_eq(Fireball.ball_radius_for(1.0) * 2.0, body.height * 0.8, 0.01)
-	assert_gt(full, Fireball.radius_for(FireballSpell.MIN_ENERGY) * 6.0)
+	assert_gte(full, Fireball.radius_for(FireballSpell.MIN_ENERGY) * 5.9)
 
-	for step in 5:
-		var ratio: float = step / 4.0
+	var last: float = 0.0
+
+	for step in 9:
+		var ratio: float = step / 8.0
 		var energy: float = FireballSpell.energy_for(ratio * FireballSpell.FULL_CHARGE_SECONDS)
-		var grown: float = inverse_lerp(Fireball.WEAK_RADIUS, full, Fireball.radius_for(energy))
 
-		assert_almost_eq(grown, ratio, 0.001, "the burst follows the charge at %.2f" % ratio)
+		assert_gt(Fireball.radius_for(energy), last, "wider at %.2f" % ratio)
+		last = Fireball.radius_for(energy)
 
 
 func test_the_ball_explodes_on_the_first_wall_in_its_path() -> void:

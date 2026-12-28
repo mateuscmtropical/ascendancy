@@ -17,6 +17,8 @@ const CHARGE_BLEND_SECONDS: float = 0.2
 ## O gesto de soltar não pode amolecer na entrada: parte da pose armada, que já é a dele.
 const RELEASE_BLEND_SECONDS: float = 0.06
 const HOLD_BLEND_SECONDS: float = 0.15
+## A magia inicial sai em um décimo de segundo: o corpo entra no gesto quase de uma vez.
+const FLICK_BLEND_SECONDS: float = 0.05
 ## Abaixo disto o corpo conta como parado e planta os pés.
 const STILL_SPEED: float = 0.2
 const RELEASE_FACE_SECONDS: float = 0.45
@@ -89,6 +91,8 @@ var _resume_animation: StringName
 var _is_on_upper_body: bool = false
 ## Clipe que o tronco toca andando (passa da carga para o segurar sem parar o passo).
 var _upper_body_clip: StringName
+## O inimigo à frente para quem a magia inicial vira sem trava (turn_to).
+var _foe: Node3D
 
 
 func _ready() -> void:
@@ -122,7 +126,7 @@ func _physics_process(delta: float) -> void:
 
 	if _phase == Phase.CHARGE:
 		_charge = _spell.charge_ratio()
-		model.cast_tension().charge = _charge
+		model.cast_tension().charge = minf(_charge, 1.0)
 	elif not _has_struck and _seconds >= _gesture.strike_seconds:
 		_strike()
 
@@ -137,10 +141,98 @@ func is_casting() -> bool:
 	return _phase != Phase.IDLE
 
 
+## Lançando magia de carga os pés ficam plantados; nas iniciais (flick) o corpo segue andando.
+func plants_feet() -> bool:
+	return is_casting() and not _is_flick()
+
+
+## O gesto de uma magia inicial (QuickCast): sem carga, direto ao soltar, do corpo todo parado e só
+## do tronco andando ou no ar.
+func flick(
+	spell: QuickSpell, clip: StringName, strike_seconds: float, gesture_seconds: float
+) -> void:
+	_enter_quick(spell, clip, Phase.RELEASE, strike_seconds, gesture_seconds)
+
+
+## A mão de uma magia inicial armada, com a magia nela, até soltar (flick) ou desistir.
+func hold(spell: QuickSpell, clip: StringName) -> void:
+	_enter_quick(spell, clip, Phase.CHARGE, 0.0, 0.0)
+
+
+func _enter_quick(
+	spell: QuickSpell, clip: StringName, phase: Phase, strike_seconds: float, seconds: float
+) -> void:
+	var gesture: Dictionary[StringName, Variant] = {
+		&"charge": clip,
+		&"hold": clip,
+		&"release": clip,
+		&"charge_seconds": 0.0,
+		&"release_seconds": seconds,
+		&"strike_seconds": strike_seconds,
+		&"kick": spell.power.kick,
+	}
+
+	var before: StringName = _resume_animation if _owns_body() else &""
+
+	_spell = spell
+	_gesture = gesture
+	_phase = phase
+	_seconds = 0.0
+	_has_struck = false
+	_upper_body_clip = &""
+	set_physics_process(true)
+	_keep_in_gesture(FLICK_BLEND_SECONDS)
+
+	# Uma magia atrás da outra: o corpo volta à pose de antes da primeira.
+	if not before.is_empty():
+		_resume_animation = before
+
+
+## A magia de antes já saiu da mão: outra pode vir em cima do resto do gesto.
+func can_chain() -> bool:
+	return _phase == Phase.IDLE or (_phase == Phase.RELEASE and _has_struck)
+
+
+## Outro golpe já tem o corpo: o gesto acaba sem levar o corpo de volta à pose de antes.
+func hand_over() -> void:
+	_drop_upper_body()
+	_phase = Phase.IDLE
+	set_physics_process(false)
+
+
+## Lançando uma magia inicial agora (ou com ela na mão), e o corpo ainda vira para a mira (até a
+## hora de encadear).
+func is_flicking() -> bool:
+	if not _is_flick() or not is_casting():
+		return false
+
+	return _phase == Phase.CHARGE or _seconds < (_spell as QuickSpell).gesture().chain_seconds
+
+
+## Quanto do passo sobra lançando a magia inicial de agora (o arco puxado anda devagar).
+func pace() -> float:
+	return (_spell as QuickSpell).walk_pace if is_flicking() else 1.0
+
+
+## Sem trava, a magia inicial de agora vai atrás deste (o inimigo à frente do corpo); null, da mira.
+func turn_to(foe: Node3D) -> void:
+	_foe = foe
+
+
+## A mão ganhou força (um nível da carga): a câmera e o tronco sentem.
+func jolt(strength: float) -> void:
+	model.cast_tension().recoil(strength)
+	_kick_camera(strength)
+
+
+func _is_flick() -> bool:
+	return is_instance_valid(_spell) and _spell is QuickSpell
+
+
 ## A rolagem, o empurrão, a queda, a montaria ou o teletransporte levou o corpo: o gesto de soltar
 ## acaba ali. A magia já saiu e segue sozinha.
 func give_body_up() -> void:
-	if _phase == Phase.RELEASE:
+	if _phase == Phase.RELEASE or (_phase == Phase.CHARGE and _is_flick()):
 		_leave_gesture()
 
 
@@ -176,6 +268,14 @@ func aim_at(screen_point: Vector3) -> Vector3:
 	fireball_spell.aim_at(point)
 	fireball_spell.aim_body = target
 
+	if _is_flick():
+		if target == null and is_instance_valid(_foe) and _foe.is_in_group(TargetLock.GROUP):
+			target = _foe
+			point = _foe.global_position + Vector3.UP * SpellTouch.AIM_HEIGHT
+
+		(_spell as QuickSpell).aim_at(point)
+		(_spell as QuickSpell).aim_body = target
+
 	return (_spell as AreaSpell).target_now() if _spell is AreaSpell else point
 
 
@@ -189,6 +289,8 @@ func _on_charge_started(spell: Node, gesture: Dictionary[StringName, Variant]) -
 	if is_casting():
 		_leave_gesture()
 
+	if spell == fireball_spell and camera != null:
+		camera.holds_aim = true
 	_spell = spell
 	_charge = 0.0
 	_gesture = gesture
@@ -223,7 +325,7 @@ func _on_fizzled(gesture: Dictionary[StringName, Variant]) -> void:
 
 ## O golpe sai: o tronco leva o coice e a câmera abre, do tamanho da carga.
 func _strike() -> void:
-	var strength: float = lerpf(WEAKEST_KICK, 1.0, _charge)
+	var strength: float = _gesture.get(&"kick", lerpf(WEAKEST_KICK, 1.0, minf(_charge, 1.0)))
 	var tension: CastTension = model.cast_tension()
 
 	_has_struck = true
@@ -325,6 +427,8 @@ func _drop_upper_body() -> void:
 
 
 func _leave_gesture() -> void:
+	if _spell == fireball_spell and camera != null:
+		camera.holds_aim = false
 	if _owns_body():
 		model.play_animation(_resume_animation, 1.0, model.stance_blend)
 

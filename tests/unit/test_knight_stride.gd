@@ -110,3 +110,40 @@ func _check_step(clip: StringName, side: String, offset: float, swing: float) ->
 
 func _point(bone: String) -> Vector3:
 	return _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin
+
+
+func test_dagger_guard_drives_against_the_leading_knee() -> void:
+	_model.arm(KnightArms.DAGGERS)
+	_player.play(&"Run", 0.0)
+	for side in 2:
+		var lead: String = "l" if side == 0 else "r"
+		var other: String = "r" if side == 0 else "l"
+		var duration: float = _player.get_animation(&"Run").length
+		_player.seek(duration * side * 0.5, true)
+		var front: Vector3 = _point("hand_" + other)
+		var rear: Vector3 = _point("hand_" + lead)
+
+		assert_gt(_point("ball_" + lead).z, _point("ball_" + other).z)
+		assert_gt(front.z - rear.z, 0.31, lead + " lead, opposite arm drives")
+		assert_gt(front.y - rear.y, 0.07, lead + " lead, front elbow folds")
+		assert_gt(absf(rear.x), 0.25, lead + " wrist outside the greave")
+
+
+func test_sheathed_sword_clears_ground_through_the_dagger_combo() -> void:
+	var arms: KnightArms = _model.arms()
+	var sword: Node3D = arms._pieces[KnightArms.SWORD][0]["node"]
+	var tip: Node3D = sword.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
+	var spine: int = _skeleton.find_bone(KnightArms.BACK_BONE)
+	var local: Vector3 = sword.transform * tip.position
+
+	for move: StringName in KnightMoves.MOVES:
+		if KnightMoves.MOVES[move].get("with") != KnightArms.DAGGERS:
+			continue
+		var floor_gap: float = INF
+		var length: float = _player.get_animation(move).length
+		_player.play(move, 0.0)
+		for sample in ceili(length * 60.0) + 1:
+			_player.seek(minf(length, sample / 60.0), true)
+			var blade: Vector3 = _skeleton.get_bone_global_pose(spine) * local
+			floor_gap = minf(floor_gap, blade.y)
+		assert_gt(floor_gap, 0.05, move)

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/shots/bow_film.gd" id="1_film"]
+
+[node name="BowFilm" type="Node3D"]
+script = ExtResource("1_film")

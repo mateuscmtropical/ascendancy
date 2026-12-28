@@ -96,10 +96,11 @@ static func bake(kind: String) -> AnimationLibrary:
 		if poses.has(clip):
 			used[clip] = poses[clip]
 
+	# Never append the hand-authored moves to the library inside the packed
+	# model. It is shared by every fresh instance, including ordinary wolves.
+	player.remove_animation_library(&"")
+	player.add_animation_library(&"", library)
 	PoseClips.add_to(player, skeleton, moves.RIG, used)
-
-	for clip: StringName in used:
-		library.add_animation(clip, player.get_animation(clip))
 
 	model.free()
 

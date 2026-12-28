@@ -262,3 +262,14 @@ func _spawn(species: Creature.Species, spot: Vector3, role: String = "") -> Crea
 	creature.set_physics_process(false)
 
 	return creature
+
+
+func test_baking_wolf_moves_leaves_the_original_model_library_intact() -> void:
+	var scene: PackedScene = load("res://art/creatures/wolf/wolf.glb")
+	var clips: AnimationLibrary = BAKERY.bake("wolf")
+	var model: Node = scene.instantiate()
+	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
+
+	assert_true(clips.has_animation(&"twin_bite"))
+	assert_false(player.has_animation(&"twin_bite"))
+	model.free()

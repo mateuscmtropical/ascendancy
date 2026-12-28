@@ -267,8 +267,8 @@ GOBLIN_SHIELD = Matrix.Translation((0.225, -0.42, 0.64)) @ Matrix.Rotation(math.
 
 def goblin_king() -> None:
     dice = random.Random(7)
-    head = Vector((0.016, -0.252, 1.072))
-    tilt = turned(x=6.0)
+    head = Vector((0.0595, -0.256, 1.072))  # the skull is off the body's middle and looks 5 degrees to its left
+    tilt = turned(x=6.0, z=5.0)
     crown = Piece("head", "crown")
     crown.band(head, (0.104, 0.112), -0.018, 0.026, 0.013, "iron", tilt, flare=0.006)
     crown.band(head, (0.111, 0.119), -0.022, -0.010, 0.012, "brass", tilt)

@@ -194,3 +194,72 @@ func test_jump_expires_even_while_the_pose_is_held() -> void:
 	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
 	timer.timeout.emit()
 	assert_false(_dodge.take_jump())
+
+
+func test_dash_at_the_last_live_tick_starts_as_soon_as_heavy_recovery_opens() -> void:
+	_heavy_recovery_in(6.5 * STEP)
+	watch_signals(_dodge)
+	_dodge.start(Vector3.RIGHT)
+	for tick in 6:
+		_tick_in_scene_order()
+	assert_false(_dodge.is_rolling(), "100 ms: the heavy attack is still committed")
+	_tick_in_scene_order()
+	assert_true(_dodge.is_rolling(), "116.7 ms: recovery opens while the request is live")
+	assert_false(_fighter.is_attacking())
+	assert_signal_emit_count(_dodge, "rolled", 1)
+
+
+func test_dash_does_not_start_if_heavy_recovery_opens_after_120_ms() -> void:
+	_heavy_recovery_in(7.5 * STEP)
+	watch_signals(_dodge)
+	_dodge.start(Vector3.RIGHT)
+	for tick in 9:
+		_tick_in_scene_order()
+	assert_true(_fighter.windows.can_cancel_into_dash(_fighter), "window eventually opened")
+	assert_false(_dodge.is_rolling(), "a 133.3 ms old request cannot start")
+	assert_signal_not_emitted(_dodge, "rolled")
+
+
+func _heavy_recovery_in(seconds: float) -> void:
+	assert_true(_player.is_on_floor())
+	assert_lt(_dodge.process_physics_priority, _player.process_physics_priority)
+	_fighter.is_slash_held = true
+	_fighter.request_attack(SLASH)
+	_fighter.advance(UnarmedFighter.HEAVY_HOLD_SECONDS + 0.01)
+	_fighter.is_slash_held = false
+	var move := _fighter.current_move()
+	assert_has(FighterMoves.HEAVY_MOVES, move)
+	var pace := _fighter.animation_speed_of(move)
+	var unlock := MoveTimes.STRIKE_SECONDS_BY_MOVE[move] + _fighter.windows.heavy_recovery_seconds
+	_fighter.advance((unlock - _fighter.move_seconds()) / pace - seconds)
+	assert_false(_fighter.windows.can_cancel_into_dash(_fighter))
+
+
+func _tick_in_scene_order() -> void:
+	_dodge._physics_process(STEP)
+	if not _dodge.is_rolling():
+		_player._physics_process(STEP)
+
+
+## Real scene-tree scheduling and the bound input action, rather than calling start().
+func test_a_tap_before_heavy_recovery_is_delivered_by_the_live_physics_tree(
+	action: StringName = use_parameters([PlayerDodge.ACTION, &"jump"])
+) -> void:
+	await get_tree().physics_frame
+	_heavy_recovery_in(7.5 * STEP)
+	watch_signals(_dodge)
+	_player.set_physics_process(true)
+	Input.action_press(action)
+	await get_tree().physics_frame
+	Input.action_release(action)
+	for tick in 6:
+		await get_tree().physics_frame
+	assert_true(_fighter.is_attacking(), "the heavy recovery has not opened")
+	await get_tree().physics_frame
+	assert_false(_fighter.is_attacking(), "the tap is still within its 120 ms window")
+	if action == PlayerDodge.ACTION:
+		assert_true(_dodge.is_rolling())
+		assert_signal_emit_count(_dodge, "rolled", 1)
+	else:
+		assert_gt(_player.velocity.y, 0.0, "a real takeoff on the opening frame")
+		assert_false(_dodge.take_jump(), "the same tap cannot jump twice")

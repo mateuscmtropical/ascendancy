@@ -1,0 +1,20 @@
+class_name ChargeLook
+extends RefCounted
+## What a starter spell shows and sounds like while it is held in the hand (ChargeSigns). Each spell
+## builds its own (QuickSpell.charge_look).
+
+## What circles the hand, its size (m) and how many of it at each level, from the first.
+var mote: Mesh
+var mote_size: float = 0.2
+var motes: PackedInt32Array = []
+## The wind closes round the body.
+var gathers_wind: bool = false
+## Grains drawn from the body to the hand (SpellDust); the lightning has its own.
+var has_dust: bool = true
+## Heard all the while, and at each level reached.
+var hum: AudioStream
+var level_sound: AudioStream
+
+
+func motes_at(level: int) -> int:
+	return motes[clampi(level, 1, motes.size()) - 1] if not motes.is_empty() else 0

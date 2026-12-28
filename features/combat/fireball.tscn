@@ -13,6 +13,7 @@
 [ext_resource type="Shader" path="res://art/shaders/smoke_puff.gdshader" id="12_puff"]
 [ext_resource type="ArrayMesh" path="res://art/vfx/debris/rock_chunk.tres" id="13_rock"]
 [ext_resource type="Texture2D" path="res://art/wilds/T_Boulder.png" id="14_stone"]
+[ext_resource type="Script" path="res://features/combat/fireball_rings.gd" id="15_rings"]
 
 [sub_resource type="FastNoiseLite" id="flame_noise"]
 frequency = 0.02
@@ -392,6 +393,9 @@ cast_shadow = 0
 extra_cull_margin = 1.0
 material_override = SubResource("swirl_material")
 script = ExtResource("6_swirl")
+
+[node name="Rings" type="Node3D" parent="."]
+script = ExtResource("15_rings")
 
 [node name="Glow" type="OmniLight3D" parent="."]
 light_color = Color(1, 0.6, 0.25, 1)

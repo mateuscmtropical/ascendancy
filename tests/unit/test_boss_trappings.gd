@@ -63,6 +63,29 @@ func test_the_goblin_lays_down_its_blade_and_the_foreman_his_shield() -> void:
 	assert_lt(foreman, king)
 
 
+## O escudo encosta no queixo: tirado por distância, levava a boca junto.
+func test_laying_down_the_shield_leaves_the_face_whole() -> void:
+	var model: Node3D = autofree(GOBLIN.instantiate())
+	var before: int = _face_corners(model)
+
+	BossTrappings.disarm(model, true)
+	assert_gt(before, 3000)
+	assert_eq(_face_corners(model), before)
+
+
+func _face_corners(model: Node3D) -> int:
+	var skin: MeshInstance3D = _skin_of(model)
+	var arrays: Array = skin.mesh.surface_get_arrays(0)
+	var count: int = 0
+
+	for vertex: int in arrays[Mesh.ARRAY_INDEX]:
+		count += int(
+			BossTrappings.main_bone(skin.skin, arrays, vertex) in [&"head", &"jaw", &"neck"]
+		)
+
+	return count
+
+
 func test_the_second_phase_lights_the_stones() -> void:
 	var boss: Boss = _boss(&"floor_boss")
 	var before: float = _glow(boss)

@@ -1,12 +1,15 @@
 extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+## Quantas fatias a roda tem: as quatro grandes e as quatro iniciais.
+const SLICES: int = 9
 ## Meio de cada fatia da roda (topo = 0, em volta do relógio): explosão, corte, bola de fogo,
-## dragão.
+## dragão, e as iniciais depois delas.
 const EXPLOSION_POINT: Vector2 = Vector2.UP * SpellWheel.AIM_REACH
-const CLEAVE_POINT: Vector2 = Vector2.RIGHT * SpellWheel.AIM_REACH
-const FIREBALL_POINT: Vector2 = Vector2.DOWN * SpellWheel.AIM_REACH
-const DRAGON_POINT: Vector2 = Vector2.LEFT * SpellWheel.AIM_REACH
+
+var _cleave_point: Vector2 = EXPLOSION_POINT.rotated(TAU / SLICES)
+var _fireball_point: Vector2 = EXPLOSION_POINT.rotated(TAU * 2.0 / SLICES)
+var _dragon_point: Vector2 = EXPLOSION_POINT.rotated(TAU * 3.0 / SLICES)
 
 var _player: PlayerController
 var _wheel: SpellWheel
@@ -39,19 +42,19 @@ func test_pointing_lights_the_spell_on_that_side() -> void:
 
 	assert_eq(_wheel.selected_index, 0, "up is the first spell")
 
-	_wheel.point(CLEAVE_POINT - EXPLOSION_POINT)
+	_wheel.point(_cleave_point - EXPLOSION_POINT)
 
-	assert_eq(_wheel.selected_index, 1, "right is the second")
+	assert_eq(_wheel.selected_index, 1, "the next one round the clock")
 
-	_wheel.point(FIREBALL_POINT - CLEAVE_POINT)
+	_wheel.point(_fireball_point - _cleave_point)
 
-	assert_eq(_wheel.selected_index, 2, "down is the third")
+	assert_eq(_wheel.selected_index, 2, "the third")
 
-	_wheel.point(DRAGON_POINT - FIREBALL_POINT)
+	_wheel.point(_dragon_point - _fireball_point)
 
-	assert_eq(_wheel.selected_index, 3, "left is the fourth")
+	assert_eq(_wheel.selected_index, 3, "the fourth")
 
-	_wheel.point(-DRAGON_POINT)
+	_wheel.point(-_dragon_point)
 
 	assert_eq(_wheel.selected_index, -1, "back in the middle lights nothing")
 
@@ -61,7 +64,7 @@ func test_click_picks_and_charges_release_fires() -> void:
 
 	watch_signals(fireball)
 	_open_wheel()
-	_wheel.point(FIREBALL_POINT)
+	_wheel.point(_fireball_point)
 	_wheel.press_cast()
 
 	assert_false(_wheel.is_open, "the wheel closes on the click")
@@ -79,7 +82,7 @@ func test_picking_the_cut_only_arms_it_and_a_new_click_draws() -> void:
 
 	watch_signals(cleave)
 	_open_wheel()
-	_wheel.point(CLEAVE_POINT)
+	_wheel.point(_cleave_point)
 	_wheel.press_cast()
 
 	assert_false(_wheel.is_open, "the wheel closes on the pick")
@@ -115,7 +118,7 @@ func test_a_right_click_disarms_the_cut() -> void:
 
 	watch_signals(cleave)
 	_open_wheel()
-	_wheel.point(CLEAVE_POINT)
+	_wheel.point(_cleave_point)
 	_wheel.press_cast()
 	_wheel.cancel_cast()
 
@@ -156,10 +159,10 @@ func test_a_quick_fireball_costs_less_mana_than_a_full_one() -> void:
 		vitals.value(Vitals.Pool.MANA), 92.0 - 16.5, 0.01, "meia carga: 8 + metade de 17"
 	)
 
-	vitals.spend(Vitals.Pool.MANA, vitals.value(Vitals.Pool.MANA) - 20.0)
+	vitals.spend(Vitals.Pool.MANA, vitals.value(Vitals.Pool.MANA) - 14.0)
 	_wheel.call(&"_charge", fireball)
 
-	assert_null(_wheel.charging_spell, "com 20 não começa: a carga cheia custa 25")
+	assert_null(_wheel.charging_spell, "com 14 não começa: o primeiro nível custa 14,8")
 
 
 func _open_wheel() -> void:
@@ -191,10 +194,11 @@ func test_the_crosshair_shows_only_while_charging_an_aimed_spell() -> void:
 
 	_wheel.cancel_cast()
 	_open_wheel()
-	_wheel.point(FIREBALL_POINT)
+	_wheel.point(_fireball_point)
 	_wheel.press_cast()
 
 	assert_true(crosshair.visible, "the fireball goes to the middle of the screen")
+	assert_eq(crosshair.size, get_viewport().get_visible_rect().size, "and its cross is there")
 
 	_wheel.release_cast()
 
@@ -225,7 +229,7 @@ func test_a_tap_during_contact_casts_once_on_release_of_the_pose() -> void:
 	_player._fighter.advance(0.28)
 	HitFreeze.hold(_player, _player._model._animation_player, 65)
 	_open_wheel()
-	_wheel.point(FIREBALL_POINT)
+	_wheel.point(_fireball_point)
 	_wheel.press_cast()
 	_wheel.release_cast()
 	_wheel._physics_process(0.05)
@@ -237,3 +241,42 @@ func test_a_tap_during_contact_casts_once_on_release_of_the_pose() -> void:
 	assert_signal_emit_count(fireball, "charge_started", 1)
 	assert_false(_player._fighter.is_attacking())
 	assert_null(_wheel.charging_spell)
+
+
+func test_a_tap_older_than_120_ms_cannot_cast_after_hitstop() -> void:
+	var fireball: FireballSpell = _player.get_node("FireballSpell")
+	var vitals: Vitals = _player.get_node("Vitals")
+	var mana := vitals.value(Vitals.Pool.MANA)
+	watch_signals(fireball)
+	HitFreeze.hold(_player, _player._model._animation_player, 140)
+	_open_wheel()
+	_wheel.point(_fireball_point)
+	_wheel.press_cast()
+	_wheel.release_cast()
+	_wheel._physics_process(0.119)
+	assert_signal_not_emitted(fireball, "charge_started")
+	var timer: SceneTreeTimer = _player.get_meta(HitFreeze.HOLD)
+	timer.timeout.emit()
+	_wheel._physics_process(0.002)
+	assert_signal_not_emitted(fireball, "charge_started")
+	assert_almost_eq(vitals.value(Vitals.Pool.MANA), mana, 0.0001)
+
+
+func test_the_next_fireball_cannot_charge_or_take_mana_during_the_throw() -> void:
+	var ball: FireballSpell = _player.get_node("FireballSpell")
+	var vitals: Vitals = _player.get_node("Vitals")
+	_wheel._charge(ball)
+	ball.charge_seconds = ball.top_seconds()
+	autofree(ball._held_ball)
+	_wheel.release_cast()
+	var paid: float = vitals.value(Vitals.Pool.MANA)
+
+	assert_false(_wheel.can_use(ball))
+	_wheel._charge(ball)
+	assert_null(_wheel.charging_spell)
+	assert_eq(vitals.value(Vitals.Pool.MANA), paid)
+	await wait_physics_frames(ceili(FireballSpell.THROW_SECONDS * 60.0) + 2)
+	assert_true(_wheel.can_use(ball))
+	_wheel._charge(ball)
+	assert_true(ball.is_charging)
+	_wheel.cancel_cast()

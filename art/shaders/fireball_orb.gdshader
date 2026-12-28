@@ -26,10 +26,22 @@ instance uniform float heat_shift = 0.0;
 // Giro do estouro (voltas por segundo; 0 na bola na mão): o fogo roda em redemoinho com braços de
 // espiral mais quentes (pedido do dono: a explosão rodando).
 instance uniform float spin = 0.0;
+instance uniform float blue_heat = 0.0;
 uniform float spiral_arms = 3.0;
 uniform float spiral_twist = 1.6;
 
 varying float seed;
+
+
+// The fire past the classic full charge (Fireball.blue_heat_for): the same flame at the hotter end,
+// violet on the way and blue-white at the top.
+vec3 bluer(vec3 flame, float share) {
+	float light = clamp(dot(flame, vec3(0.35, 0.5, 0.15)), 0.0, 1.0);
+	vec3 blue = mix(mix(vec3(0.03, 0.05, 0.5), vec3(0.12, 0.4, 1.0), smoothstep(0.0, 0.45, light)),
+			vec3(0.85, 0.95, 1.0), smoothstep(0.45, 0.85, light));
+
+	return mix(flame, blue, share);
+}
 
 
 // Quebra value (0..1) em bands faixas com a borda macia; bands < 1 deixa como está.
@@ -88,6 +100,8 @@ void fragment() {
 			+ (arms - 0.5) * 0.7 * arm_share - 0.1 * arm_share, 0.0, 1.0);
 	float ramp_point = mix(rim_heat, core_heat, banded(heat, fire_bands)) + heat_shift;
 	vec3 flame = texture(fire_ramp, vec2(clamp(ramp_point, 0.12, 1.0), 0.5)).rgb;
+
+	flame = bluer(flame, blue_heat);
 
 	ALBEDO = flame * fire_energy * (1.0 + heat_shift * 0.5) * (1.0 - arm_share * 0.35);
 	ALPHA = clamp(body * (0.55 + heat + arm_share * 0.4), 0.0, 1.0) * opacity * COLOR.a

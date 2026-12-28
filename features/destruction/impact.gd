@@ -31,6 +31,9 @@ var parts: Array[Impact] = []
 ## Golpe de lâmina (o corte da espada): o machado das árvores do mundo (WildsChopping). Não é o
 ## corte mágico (is_cut), que tem plano de lâmina.
 var is_edged: bool = false
+## Magia: o broquel dos bichos segura golpe de mão, nunca ela, por mais fraca que seja (as magias
+## iniciais têm menos energia que um corte forte).
+var is_spell: bool = false
 ## A resolução de dano pode marcar um crítico sem alterar a energia do impacto.
 var is_critical: bool = false
 ## Estouro de magia de área: raio da bola de fogo, que abre os anéis (BlastZones) nas plantas e o

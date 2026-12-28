@@ -13,8 +13,8 @@ const GUARD_SHARE_BY_SPECIES: Dictionary[Creature.Species, float] = {
 }
 ## O broquel cobre a frente até 60° para cada lado (cosseno do ângulo).
 const GUARD_COVER_COS: float = 0.5
-## O broquel segura até aqui: o golpe leve de mão (até 75). O forte passa de 100 e as magias começam
-## em 300.
+## O broquel segura até aqui: o golpe leve de mão (até 75). O forte passa de 100 e magia passa
+## sempre (Impact.is_spell).
 const GUARD_MAX_ENERGY: float = 100.0
 
 ## O golpe de mão do jogador que encosta no bicho tira pelo menos isto do dano cheio dele: como nos
@@ -115,7 +115,7 @@ static func is_guarded(creature: Creature, impact: Impact, damage: float = 0.0) 
 	if creature.tactics != null and not creature.tactics.has_shield():
 		return false
 
-	if maxf(impact.energy, damage) > GUARD_MAX_ENERGY:
+	if impact.is_spell or maxf(impact.energy, damage) > GUARD_MAX_ENERGY:
 		return false
 
 	return toward_front >= GUARD_COVER_COS

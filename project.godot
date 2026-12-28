@@ -104,6 +104,10 @@ spell_wheel={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":81)]
 }
+quick_cast={
+"deadzone": 0.2,
+"events": [Object(InputEventMouseButton,"button_index":8,"pressed":true), Object(InputEventKey,"physical_keycode":67)]
+}
 inventory={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":69)]

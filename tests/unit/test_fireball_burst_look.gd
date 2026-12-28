@@ -3,22 +3,44 @@ extends GutTest
 const BALL_SCENE: PackedScene = preload("res://features/combat/fireball.tscn")
 
 
-func test_the_full_charge_burst_is_a_ball_9_m_across() -> void:
-	var full_radius: float = Fireball.sphere_radius_for(
-		Fireball.radius_for(FireballSpell.MAX_ENERGY)
-	)
+## Owner, 27/12: the ball of the burst gets bigger and lasts longer with every level, up to 9 m of
+## radius on the last one, and it hurts as far as it is seen.
+func test_every_level_bursts_bigger_and_longer_up_to_9_m() -> void:
+	var levels: FireballLevels = FireballLevels.table()
+	var last_radius: float = 0.0
+	var last_seconds: float = 0.0
 
-	assert_almost_eq(full_radius * 2.0, 9.0, 0.001, "owner's request: 9 m across at full charge")
+	for level in range(1, levels.count() + 1):
+		var energy: float = FireballSpell.energy_for(levels.top_of(level), levels.last_seconds())
+		var ball: Fireball = BALL_SCENE.instantiate()
+
+		add_child_autofree(ball)
+		ball.energy = energy
+		watch_signals(ball)
+		ball.explode(Vector3.ZERO, Vector3.UP, null)
+
+		var impact: Impact = get_signal_parameters(ball, "exploded")[0]
+
+		assert_almost_eq(
+			impact.radius,
+			ball._sphere_radius * Fireball.HEAT_REACH,
+			0.01,
+			"what it hurts goes with what is seen"
+		)
+		assert_almost_eq(ball._sphere_radius, levels.burst_radius[level - 1], 0.01)
+		assert_almost_eq(ball._sphere_seconds, levels.burst_seconds[level - 1], 0.01)
+		assert_gt(ball._sphere_radius, last_radius * 1.15, "bigger at a glance than the one before")
+		assert_gt(ball._sphere_seconds, last_seconds * 1.15, "and longer")
+		last_radius = ball._sphere_radius
+		last_seconds = ball._sphere_seconds
+
+	assert_almost_eq(last_radius, 9.0, 0.01)
 
 
-func test_weaker_bursts_keep_the_full_charge_proportion() -> void:
-	var weak: float = Fireball.radius_for(FireballSpell.MIN_ENERGY)
-
-	assert_almost_eq(
-		Fireball.sphere_radius_for(weak) / weak,
-		Fireball.sphere_radius_for(Fireball.STRONG_RADIUS) / Fireball.STRONG_RADIUS,
-		0.0001
-	)
+## The storm's lightning is not a fireball: it hurts as far as it always did.
+func test_the_bolt_of_the_storm_keeps_its_size() -> void:
+	assert_almost_eq(Fireball.bolt_radius_for(FireballSpell.MIN_ENERGY), 1.2, 0.001)
+	assert_almost_eq(Fireball.bolt_radius_for(FireballSpell.MAX_ENERGY), 8.0, 0.001)
 
 
 func test_the_burst_is_a_real_sphere_round_from_every_side() -> void:
@@ -151,6 +173,6 @@ func test_a_weak_burst_is_lit_by_its_own_charge_from_the_first_frame() -> void:
 
 	add_child_autofree(ball)
 	ball.energy = FireballSpell.MIN_ENERGY
-	ball._play_burst(Fireball.radius_for(ball.energy), Vector3.ZERO, Vector3.UP)
+	ball._play_burst(Fireball.seen_radius_for(ball.energy), Vector3.ZERO, Vector3.UP)
 
 	assert_almost_eq(light.light_energy, expected, 0.01)

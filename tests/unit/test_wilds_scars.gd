@@ -116,6 +116,10 @@ func test_a_reloaded_chunk_gets_the_sunk_collision_and_burnt_plants_again() -> v
 	_streamer.chunk_unloaded.emit(coords)
 	_streamer.add_child(fresh)
 	_streamer.chunk_loaded.emit(fresh.chunk, fresh)
+	assert_true(
+		fresh.is_cutout_enabled(),
+		"o primeiro quadro já recorta o chão intacto, antes da fila de colisão e plantas"
+	)
 	_scars.flush_jobs()
 	flora = scar.flora_of(coords)
 	burnable = _burnt_plant(flora, scar.ground)

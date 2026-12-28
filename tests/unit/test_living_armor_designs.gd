@@ -1,8 +1,11 @@
 extends GutTest
-## Contrato das três cascas: o modelo do guerreiro continua o da cena; apenas o visual muda.
+## Contrato das quatro cascas: o corpo da cena é só o esqueleto; cada classe veste a sua malha.
 
 const SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
-const WARRIOR_BODY: String = "res://art/creatures/living_armor/living_armor_body.glb"
+const WARRIOR_BODY: String = "res://art/creatures/living_armor/living_armor_warrior.glb"
+## Para uma sala cheia caber na placa de 6 GB (número do Claude, dono não escolheu).
+const MOST_TRIANGLES: int = 32000
+const MOST_SHIELD_TRIANGLES: int = 2500
 const ROLES: Array[String] = [ArmorTactics.ASSASSIN, ArmorTactics.ARCHER, ArmorTactics.MAGE]
 const WEAPON: Dictionary[String, String] = {
 	ArmorTactics.ASSASSIN: "adaga",
@@ -11,27 +14,75 @@ const WEAPON: Dictionary[String, String] = {
 }
 
 const MAP_KIND: Dictionary[StringName, StringName] = {
-	&"albedo_texture": &"color", &"emission_texture": &"color",
-	&"normal_texture": &"normal", &"metallic_texture": &"linear",
-	&"roughness_texture": &"linear", &"ao_texture": &"linear"
+	&"albedo_texture": &"color",
+	&"emission_texture": &"color",
+	&"normal_texture": &"normal",
+	&"metallic_texture": &"linear",
+	&"roughness_texture": &"linear",
+	&"ao_texture": &"linear"
 }
 
 
-func test_warrior_untyped_and_unknown_roles_keep_the_original_scene_instance() -> void:
+func test_warrior_untyped_and_unknown_roles_wear_the_warrior_and_the_order_shield() -> void:
 	for role: String in [ArmorTactics.WARRIOR, "", "unknown"]:
 		var model: LivingArmorModel = autofree(SCENE.instantiate())
 		var original: Node3D = model.get_node("Body")
-		var original_mesh: Mesh = LivingArmorModel._shell_of(original).mesh
 
 		model.is_statue = true
 		model.role = role
 		add_child(model)
 
-		assert_same(model._body, original, "sem troca: " + role)
-		assert_same(LivingArmorModel._shell_of(model._body).mesh, original_mesh, role)
-		assert_eq(model._body.scene_file_path, WARRIOR_BODY)
+		assert_same(model._body, original, "o nó do corpo é o da cena: " + role)
+		assert_true(
+			LivingArmorModel._shell_of(model._body).mesh.resource_path.begins_with(
+				WARRIOR_BODY + "::"
+			),
+			role
+		)
 		assert_eq(model.main_weapon, "espada_longa")
-		assert_eq(model.off_weapon, "broquel")
+		assert_eq(model.off_weapon, LivingArmorModel.WARRIOR_SHIELD)
+
+
+func test_every_shell_and_the_shield_stay_within_the_triangle_ceiling() -> void:
+	var shield: Node3D = autofree(
+		load("res://art/weapons/%s.glb" % LivingArmorModel.WARRIOR_SHIELD).instantiate()
+	)
+	var plate: MeshInstance3D = shield.find_children("*", "MeshInstance3D", true, false)[0]
+
+	for role: String in LivingArmorModel.BODY_BY_ROLE:
+		assert_between(
+			_triangles(LivingArmorModel._mesh_for_role(role)), 15000, MOST_TRIANGLES, role
+		)
+
+	assert_between(_triangles(plate.mesh), 500, MOST_SHIELD_TRIANGLES)
+
+
+## De costas e de longe as duas de pano escuro eram uma mancha só.
+func test_the_dark_cloth_of_the_assassin_and_the_archer_catches_the_rim_light() -> void:
+	for role: String in LivingArmorModel.BODY_BY_ROLE:
+		var shell: Mesh = LivingArmorModel._shell_of(_statue(role)._body).mesh
+
+		for surface in shell.get_surface_count():
+			var look: StandardMaterial3D = shell.surface_get_material(surface)
+
+			if look.resource_name == LivingArmorModel.CLOTH_MATERIAL:
+				assert_eq(look.rim_enabled, LivingArmorModel.RIM_LIT.has(role), role)
+
+
+## As pedras das costas da maga e o losango da assassina são do material dos olhos: a luz tem de
+## sair do rosto mesmo assim.
+func test_the_light_comes_from_the_face_of_every_shell() -> void:
+	for role: String in LivingArmorModel.BODY_BY_ROLE:
+		var eyes: Vector3 = LivingArmorModel._eyes_of(LivingArmorModel._mesh_for_role(role))
+
+		assert_between(eyes.y, 1.55, 1.85, role)
+		assert_gt(eyes.z, 0.0, "à frente da cabeça: " + role)
+		assert_almost_eq(eyes.x, 0.0, 0.03, role)
+
+
+func _triangles(mesh: Mesh) -> int:
+	@warning_ignore("integer_division")
+	return mesh.get_faces().size() / 3
 
 
 func test_each_specialist_uses_its_own_body_with_the_same_slot_rig_and_weapon() -> void:
@@ -54,7 +105,9 @@ func test_each_specialist_uses_its_own_body_with_the_same_slot_rig_and_weapon() 
 		var expected_path: String = "res://art/creatures/living_armor/living_armor_%s.glb" % role
 		var attach_paths: Array[String] = []
 
-		for hand: BoneAttachment3D in model._body.find_children("*", "BoneAttachment3D", true, false):
+		for hand: BoneAttachment3D in model._body.find_children(
+			"*", "BoneAttachment3D", true, false
+		):
 			for held: Node in hand.get_children():
 				attach_paths.append(held.scene_file_path.get_file())
 
@@ -68,7 +121,9 @@ func test_each_specialist_uses_its_own_body_with_the_same_slot_rig_and_weapon() 
 		assert_eq(caster.mesh.get_surface_count(), 1)
 		assert_eq(model._body.get_index(), warrior._body.get_index())
 		assert_eq(model._body.transform, warrior._body.transform)
-		assert_same(model._animation_player.get_node(model._animation_player.root_node), model._body)
+		assert_same(
+			model._animation_player.get_node(model._animation_player.root_node), model._body
+		)
 		assert_eq(_rig(model), _rig(warrior), "mesmos nomes, pais e repousos: " + role)
 		assert_eq(attach_paths, [WEAPON[role] + ".glb"], "arma original na mão: " + role)
 		assert_eq(model._eyes.resource_name, "M_ArmorEyes")
@@ -84,16 +139,16 @@ func test_eye_material_is_not_shared_between_instances_of_the_same_design() -> v
 		var other: LivingArmorModel = _statue(role)
 
 		assert_same(
-			LivingArmorModel._shell_of(first._body).mesh, LivingArmorModel._shell_of(other._body).mesh
+			LivingArmorModel._shell_of(first._body).mesh,
+			LivingArmorModel._shell_of(other._body).mesh
 		)
 		assert_ne(first._eyes, other._eyes, role)
 		first._eyes.emission_energy_multiplier = 3.0
 		assert_eq(other._eyes.emission_energy_multiplier, 0.0)
 
 
-
-## O guerreiro conserva a normal original. Os especialistas usam o relevo que o autor lhes deu.
-func test_specialist_keeps_its_authored_material_but_warrior_still_uses_dents() -> void:
+## Todas usam o relevo que veio no arquivo; os amassados comuns são só de quem vier sem relevo.
+func test_every_shell_keeps_its_authored_relief_and_dents_are_the_fallback() -> void:
 	var pixel: Image = Image.create(2, 2, false, Image.FORMAT_RGB8)
 	var raised: Texture2D
 	pixel.fill(Color(0.5, 0.5, 1.0))
@@ -112,14 +167,12 @@ func test_specialist_keeps_its_authored_material_but_warrior_still_uses_dents() 
 		shell.mesh = body
 		actor._weather(shell)
 
-		var expected: Texture2D = raised if role in ROLES else LivingArmorModel.DENTS
-		assert_same(look.normal_texture, expected, "relevo de " + role)
+		assert_same(look.normal_texture, raised, "relevo de " + role)
 		assert_true(look.normal_enabled)
 		assert_true(look.vertex_color_use_as_albedo)
 		look.normal_texture = null
 		actor._weather(shell)
 		assert_same(look.normal_texture, LivingArmorModel.DENTS, "normal comum se ausente: " + role)
-
 
 
 ## Lê o arquivo de importação sem usar caches alterados pelo _weather de guardas anteriores.
@@ -217,10 +270,16 @@ static func _image_key(tex: Texture2D) -> String:
 	digest.start(HashingContext.HASH_SHA256)
 	digest.update(image.get_data())
 
-	return "%s:%d:%d:%d:%d" % [
-		digest.finish().hex_encode(), image.get_width(), image.get_height(),
-		image.get_format(), image.get_mipmap_count()
-	]
+	return (
+		"%s:%d:%d:%d:%d"
+		% [
+			digest.finish().hex_encode(),
+			image.get_width(),
+			image.get_height(),
+			image.get_format(),
+			image.get_mipmap_count()
+		]
+	)
 
 
 func _rig(model: LivingArmorModel) -> Array:
@@ -228,9 +287,13 @@ func _rig(model: LivingArmorModel) -> Array:
 	var result: Array = []
 
 	for bone: int in skeleton.get_bone_count():
-		result.append([
-			skeleton.get_bone_name(bone), skeleton.get_bone_parent(bone), skeleton.get_bone_rest(bone)
-		])
+		result.append(
+			[
+				skeleton.get_bone_name(bone),
+				skeleton.get_bone_parent(bone),
+				skeleton.get_bone_rest(bone)
+			]
+		)
 
 	return result
 

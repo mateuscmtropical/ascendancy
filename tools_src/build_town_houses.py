@@ -44,6 +44,11 @@ LOT_EDGE_CLEARANCE = 0.02
 STREET_OVERHANG = 1.2
 WALL = 0.3
 
+# Physical separation of overlapping finish layers on closed houses. 1 cm is
+# far smaller than any door frame, beam or plinth, but larger than the float
+# position precision of town instances. This is not a camera/depth bias.
+FINISH_RELIEF = 0.01
+
 
 def srgb(hex_color: str) -> tuple:
     """Palette colours are written as sRGB hex; vertex colours and material factors are linear."""
@@ -266,9 +271,10 @@ CAMERA_STOP = "CameraStop"  # prefixo dos colisores que só a câmera enxerga (o
 class Builder:
     """Collects the pieces of one building; finish() maps UVs, paints vertex colours and joins them."""
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, closed_house: bool = False) -> None:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.name = name
+        self.closed_house = closed_house
         self.materials = build_materials()
         self.library = {}
         self.count = 0
@@ -301,6 +307,14 @@ class Builder:
             return None
 
         return self._link(box_bmesh(minimum, maximum), material_key, tint, uv, frame or Matrix.Identity(4))
+
+    def relieve(self, piece, *planes) -> None:
+        """Defer a local face offset until after UV mapping. Only the closed-house
+        catalog opts in: shop/dungeon/landmark callers keep their existing geometry.
+        A tuple is (Blender axis, original plane or None for all vertices, delta).
+        """
+        if self.closed_house and piece is not None:
+            piece["finish_relief"] = json.dumps(planes)
 
     def beam(self, start: tuple, end: tuple, width: float, depth: float, material_key: str, tint: tuple, frame: Matrix = None, uv: tuple = ("band", *WOOD_DARK_BAND, 1.5)):
         """Box from start to end (facade coords u, d, z), width across in the facade plane, depth along d."""
@@ -465,6 +479,16 @@ class Builder:
             strip_extra_layers(mesh_object)
             map_uvs(mesh_object)
             paint_vertex_colors(mesh_object)
+
+            # Bake into the mesh, after the existing atlas coordinates are assigned.
+            # Colliders are excluded from everything, so their shape is untouched.
+            for axis, plane, delta in json.loads(mesh_object.get("finish_relief", "[]")):
+                for vertex in mesh_object.data.vertices:
+                    if plane is None or abs(vertex.co[axis] - plane) < 1e-5:
+                        vertex.co[axis] += delta
+
+            if "finish_relief" in mesh_object:
+                mesh_object.data.update()
 
         unify_materials(everything)
         apart = [scene_object for scene_object in everything if separate and scene_object.name.startswith(separate)]
@@ -760,7 +784,8 @@ def draw_window(b: Builder, house: House, opening: Opening, shutters: bool = Fal
     if shutters:
         for side_sign in (-1, 1):
             shutter_u = opening.u + side_sign * (opening.width * 0.75 + 0.12)
-            b.box((shutter_u - opening.width / 4.0, front - 0.1, opening.bottom), (shutter_u + opening.width / 4.0, front - 0.04, opening.spring), "paint", house.accent)
+            shutter = b.box((shutter_u - opening.width / 4.0, front - 0.1, opening.bottom), (shutter_u + opening.width / 4.0, front - 0.04, opening.spring), "paint", house.accent)
+            b.relieve(shutter, (1, front - 0.1, FINISH_RELIEF))  # glazing bars in front
 
 
 def draw_door(b: Builder, house: House, u: float, width: float, height: float, top: str = "flat", double: bool = False, front: float = None) -> None:
@@ -785,7 +810,7 @@ def draw_cornice(b: Builder, house: House, height: float, projection: float = 0.
     b.side_prism([(front, height), (front - projection, height + thickness * 0.4), (front - projection, height + thickness), (front, height + thickness)], -house.half, house.half, "trim", house.trim_tint, uv=("band", *TRIM_SMOOTH_BAND, 1.0))
 
 
-def draw_quoins(b: Builder, house: House, bottom: float, top: float, material: str = "trim") -> None:
+def draw_quoins(b: Builder, house: House, bottom: float, top: float, material: str = "trim", over_plinth: bool = False) -> None:
     """Alternating corner stones on both front corners."""
     course = 0.45
     courses = int((top - bottom) / course)
@@ -796,11 +821,19 @@ def draw_quoins(b: Builder, house: House, bottom: float, top: float, material: s
         inner = house.half - (0.6 if long_stone else 0.35)
         u_from, u_to = sorted((side_sign * inner, side_sign * house.half))
         z = bottom + course_index * course
-        b.box((u_from, house.setback - 0.05, z + 0.02), (u_to, house.setback, z + course - 0.02), material, house.trim_tint)
+        block = b.box((u_from, house.setback - 0.05, z + 0.02), (u_to, house.setback, z + course - 0.02), material, house.trim_tint)
+
+        if over_plinth:
+            b.relieve(block, (0, side_sign * house.half, side_sign * FINISH_RELIEF), (1, house.setback - 0.05, -FINISH_RELIEF))
 
 
 def draw_base_band(b: Builder, house: House, height: float, material: str = "stone", tint: tuple = None) -> None:
-    b.box((-house.half, house.setback - 0.05, 0.0), (house.half, house.setback, height), material, tint or srgb(STONE["media"]))
+    plinth = b.box((-house.half, house.setback - 0.05, 0.0), (house.half, house.setback, height), material, tint or srgb(STONE["media"]))
+
+    if b.name.startswith("chale_"):
+        # The balcony deck already reaches the side walls. Recess only this trim
+        # strip so its upper corners do not compete with the deck side faces.
+        b.relieve(plinth, (0, -house.half, FINISH_RELIEF), (0, house.half, -FINISH_RELIEF))
 
 
 def draw_chimney(b: Builder, house: House, u: float, d: float, top: float, size: tuple = (0.7, 0.6), material: str = "brick", pots: int = 1) -> None:
@@ -994,7 +1027,9 @@ def flat_parapet_roof(b: Builder, house: House, pitch: float, steps: int = 3) ->
     b.box((-house.half, house.depth - 0.25, slab_top), (house.half, house.depth, slab_top + 0.6), house.wall_material, house.wall_tint)
 
     for step, step_half in enumerate(step_widths):
-        b.box((-step_half, front, slab_top + step * step_height), (step_half, front + 0.3, slab_top + (step + 1) * step_height), house.wall_material, house.wall_tint)
+        step_top = slab_top + (step + 1) * step_height
+        plaster = b.box((-step_half, front, slab_top + step * step_height), (step_half, front + 0.3, step_top), house.wall_material, house.wall_tint)
+        b.relieve(plaster, (2, step_top, -FINISH_RELIEF))  # coping entirely covers the recessed top
         b.box((-step_half - 0.04, front - 0.06, slab_top + (step + 1) * step_height - 0.08), (step_half + 0.04, front + 0.34, slab_top + (step + 1) * step_height), "trim", house.trim_tint)
 
     return slab_top + steps * step_height
@@ -1079,14 +1114,18 @@ def half_timber(b: Builder, house: House, first_storey: int = 1) -> None:
     for (index, (bottom, top)), panel in pieces:
         front = house.setback - jetty * index - 0.03
         left, right = panel_edges[panel], panel_edges[panel + 1]
-        b.box((left, front - 0.05, bottom), (left + 0.16, front, top), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
+        post = b.box((left, front - 0.05, bottom), (left + 0.16, front, top), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
+        if b.name.startswith("tudor_"):
+            b.relieve(post, (1, front - 0.05, -FINISH_RELIEF))  # timber is proud of the glass
         b.box((left, front - 0.05, bottom), (right, front, bottom + 0.16), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
         b.beam((left + 0.1, front - 0.06, bottom + 0.16), (left + 0.45, front - 0.06, top - 0.1), 0.12, 0.05, "wood", house.wood_tint)
         b.beam((right - 0.1, front - 0.06, bottom + 0.16), (right - 0.45, front - 0.06, top - 0.1), 0.12, 0.05, "wood", house.wood_tint)
 
     for index, (bottom, top) in storeys:
         front = house.setback - jetty * index - 0.03
-        b.box((house.half - 0.16, front - 0.05, bottom), (house.half, front, top), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
+        post = b.box((house.half - 0.16, front - 0.05, bottom), (house.half, front, top), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
+        if b.name.startswith("tudor_"):
+            b.relieve(post, (1, front - 0.05, -FINISH_RELIEF))
 
 
 def flower_boxes(b: Builder, house: House, storey: int = 1) -> None:
@@ -1128,12 +1167,14 @@ def cross_gable(b: Builder, house: House) -> None:
     front = house.setback
 
     b.prism([(u - half - 0.1, base), (u + half + 0.1, base), (u, base + rise + 0.1)], front - 0.15, front + 3.5, house.roof_material, house.roof_tint)
-    b.prism([(u - half, base), (u + half, base), (u, base + rise)], front - 0.18, front - 0.12, house.wall_material, house.wall_tint)
+    gable = b.prism([(u - half, base), (u + half, base), (u, base + rise)], front - 0.18, front - 0.12, house.wall_material, house.wall_tint)
+    b.relieve(gable, (2, None, -FINISH_RELIEF))  # underside below the slate eave; rigid move
 
     for stud in range(7):
         stud_u = u - half + 0.3 + stud * (2.0 * half - 0.6) / 6.0
         stud_top = base + rise * (1.0 - abs(stud_u - u) / half) - 0.1
-        b.box((stud_u - 0.05, front - 0.22, base), (stud_u + 0.05, front - 0.18, max(base + 0.2, stud_top)), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
+        stud_piece = b.box((stud_u - 0.05, front - 0.22, base), (stud_u + 0.05, front - 0.18, max(base + 0.2, stud_top)), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
+        b.relieve(stud_piece, (2, None, -FINISH_RELIEF))
 
 
 def hoist_beam(b: Builder, house: House) -> None:
@@ -1285,7 +1326,8 @@ def machicolations(b: Builder, house: House) -> None:
     for u in house.bays(int(house.width / 0.7), 0.1):
         b.box((u - 0.12, house.setback - 0.3, house.top - 0.6), (u + 0.12, house.setback, house.top - 0.1), "trim", house.trim_tint)
 
-    b.box((-house.half, house.setback - 0.35, house.top - 0.1), (house.half, house.setback, house.top + 0.1), "trim", house.trim_tint)
+    belt = b.box((-house.half, house.setback - 0.35, house.top - 0.1), (house.half, house.setback, house.top + 0.1), "trim", house.trim_tint)
+    b.relieve(belt, (2, house.top - 0.1, FINISH_RELIEF))  # roof soffit is separate
 
 
 def arcade(b: Builder, house: House) -> None:
@@ -1308,7 +1350,9 @@ def arcade(b: Builder, house: House) -> None:
         arch_wall = b.prism([(u + span / 2.0, house.storeys[0]), (u + span / 2.0, spring)] + crown[1:-1] + [(u - span / 2.0, spring), (u - span / 2.0, house.storeys[0])], house.setback, house.setback + 0.5, house.wall_material, house.wall_tint)
         b.camera_stop(arch_wall)
 
-    b.box((-house.half, house.setback + depth, 0.0), (house.half, house.setback + depth + 0.02, 0.02), "stone", srgb(STONE["media"]))
+    strip = b.box((-house.half, house.setback + depth, 0.0), (house.half, house.setback + depth + 0.02, 0.02), "stone", srgb(STONE["media"]))
+    # The wall starts at the same plane. Keep the tiny inset stone strip behind it.
+    b.relieve(strip, (0, -house.half, FINISH_RELIEF), (0, house.half, -FINISH_RELIEF), (1, house.setback + depth, FINISH_RELIEF))
     b.cylinder((0.0, house.setback + 1.0, house.storeys[0] - 0.8), 0.12, 0.35, 6, "glow_amber")
 
 
@@ -1409,7 +1453,7 @@ def build_house(b: Builder, house: House, spec: dict, ground: str = "solid") -> 
         draw_door(b, house, door_u, spec["door"][1], spec["door"][2], spec["door"][3], front=house.setback + house.ground_recess)
 
     if spec.get("quoins"):
-        draw_quoins(b, house, 0.0, house.top)
+        draw_quoins(b, house, 0.0, house.top, over_plinth=bool(spec.get("base")))
 
     if spec.get("cornice"):
         draw_cornice(b, house, house.top - 0.3)
@@ -1466,7 +1510,7 @@ def draw_storey_windows(b: Builder, house: House, spec: dict, storey: int, bays:
 def build_archetype_model(archetype: str, width: float, variant: int) -> dict:
     """Build and export art/town/houses/<archetype>_w<width>_<variant>.gltf with its sidecar."""
     name = f"{archetype}_w{int(width)}_{variant}"
-    b = Builder(name)
+    b = Builder(name, closed_house=True)
     house = make_house(archetype, width, variant)
 
     build_house(b, house, ARCHETYPE_SPECS[archetype])

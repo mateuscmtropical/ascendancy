@@ -3,10 +3,10 @@ extends MeshInstance3D
 ## O risco atrás do que voa (CreatureArrow, ArmorSpells): cresce com o caminho andado e segue a
 ## direção dele. Uma malha só para todos; só desenho.
 
-const LENGTH: float = 1.5
-const SIDES: int = 6
+const LENGTH: float = 2.2
+const SIDES: int = 12
 
-static var _worn: Dictionary[Color, StandardMaterial3D] = {}
+static var _worn: Dictionary[Color, ShaderMaterial] = {}
 static var _cone: CylinderMesh
 
 var _last: Vector3
@@ -28,11 +28,9 @@ func _init(color: Color, width: float) -> void:
 		_cone.cap_bottom = false
 
 	if not _worn.has(color):
-		_worn[color] = StandardMaterial3D.new()
-		_worn[color].shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_worn[color].transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_worn[color].blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_worn[color].albedo_color = color
+		_worn[color] = ShaderMaterial.new()
+		_worn[color].shader = preload("res://art/shaders/shot_trail.gdshader")
+		_worn[color].set_shader_parameter(&"tint", color)
 
 	mesh = _cone
 	material_override = _worn[color]

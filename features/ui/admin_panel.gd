@@ -25,28 +25,28 @@ const HOLD_DELAY_SECONDS: float = 0.4
 const HOLD_EVERY_SECONDS: float = 0.06
 ## How many of each thing that is eaten or drunk the unlock gives.
 const CONSUMABLE_PILE: int = 20
-const PANEL_RECT: Rect2 = Rect2(40.0, 140.0, 430.0, 640.0)
-const ROW_HEIGHT: float = 44.0
-const TEXT_SIZE: int = 22
 const TITLE: String = "Admin"
+const ABOUT: String = "Tools to test the game with. Not in the released one."
 const LEVEL_ROW: String = "Level"
 const POINTS_ROW: String = "Points"
 const COINS_ROW: String = "Coins"
 ## The most that can be typed; the levels stop at HeroAttributes.MAX_LEVEL.
 const TOP_BY_ROW: Dictionary[String, int] = {POINTS_ROW: 999, COINS_ROW: 999999}
-const PANEL_BACK: Color = Color(0.11, 0.13, 0.19, 0.94)
-const FIELD_BACK: Color = Color(1.0, 1.0, 1.0, 0.08)
-const FIELD_TYPING: Color = Color(1.0, 1.0, 1.0, 0.22)
-const PANEL_TEXT: Color = Color("ece5d8")
-const TITLE_INK: Color = Color("e8b64c")
-const GOD_TEXT: String = "God mode (tgm): %s"
+const INK_BY_STAT: Dictionary[HeroAttributes.Stat, Color] = {
+	HeroAttributes.Stat.HEALTH: Color("e0584f"),
+	HeroAttributes.Stat.MANA: Color("4f9be8"),
+	HeroAttributes.Stat.STAMINA: Color("7cc95a"),
+	HeroAttributes.Stat.STRENGTH: Color("ef9444"),
+	HeroAttributes.Stat.INTELLIGENCE: Color("a97be8"),
+}
+const GOD_TEXT: String = "God mode: %s"
 
 @export var combat: PlayerCombat
 @export var vitals: Vitals
 @export var inventory: Inventory
 @export var world_map: WorldMapScreen
 
-var _panel: Panel = Panel.new()
+var _panel: AdminSheet = AdminSheet.new()
 var _blocker: ColorRect = ColorRect.new()
 var _values: Dictionary[String, NumberField] = {}
 var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_CAPTURED
@@ -98,6 +98,7 @@ func set_open(should_open: bool) -> void:
 		_mouse_mode_before = Input.mouse_mode
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		refresh()
+		_panel.pop_in()
 	elif Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not others_hold_mouse(self):
 		Input.mouse_mode = _mouse_mode_before
 
@@ -126,6 +127,7 @@ func set_god_mode(is_on: bool) -> void:
 		vitals.refill()
 
 	_god.text = GOD_TEXT % ("on" if is_on else "off")
+	_panel.light_up(_god, is_on)
 
 
 ## One of every item the bag misses (the admin skips the bag's limit), the whole map open and
@@ -174,6 +176,7 @@ func value_of(row: String) -> int:
 func refresh() -> void:
 	for row in _values:
 		_values[row].show_amount(value_of(row))
+		_panel.show_share(row, float(value_of(row)) / HeroAttributes.MAX_LEVEL)
 
 
 ## Esc closes the open panel before the options menu sees it: opened over the panel, the menu took
@@ -228,82 +231,54 @@ func _step_attribute(n: int, stat: HeroAttributes.Stat) -> void:
 
 
 func _build() -> void:
-	var list: VBoxContainer = VBoxContainer.new()
-	var refill: Button = _button("Refill bars", vitals.refill)
-	var unlock: Button = _button("Unlock all (spells, items, map)", unlock_all)
-
 	# A click beside the open panel must not reach the game (the camera takes the mouse back).
 	_blocker.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_blocker.color = Color.TRANSPARENT
 	add_child(_blocker)
-	_panel.position = PANEL_RECT.position
-	_panel.size = PANEL_RECT.size
-	_panel.add_theme_stylebox_override(&"panel", InventoryStyle.box(PANEL_BACK, 12))
 	add_child(_panel)
-	list.position = Vector2(20.0, 14.0)
-	list.size = PANEL_RECT.size - Vector2(40.0, 28.0)
-	_panel.add_child(list)
-	list.add_child(
-		InventoryStyle.label(
-			"%s   (F1 to close, Shift ×%d)" % [TITLE, SHIFT_STEP], 22, TITLE_INK, 900
+	_panel.set_title(TITLE, ABOUT)
+	_panel.add_section("Hero")
+
+	for row: String in [LEVEL_ROW, POINTS_ROW, COINS_ROW]:
+		_add_row(row, AdminSheet.GOLD, row == LEVEL_ROW)
+
+	_panel.add_section("Attributes")
+
+	for stat: HeroAttributes.Stat in HeroAttributes.NAME_BY_STAT:
+		_add_row(HeroAttributes.NAME_BY_STAT[stat], INK_BY_STAT[stat], true)
+
+	(
+		_panel
+		. add_tools(
+			[
+				_button("Max everything", set_everything.bind(true)),
+				_button("Min everything", set_everything.bind(false)),
+			]
 		)
 	)
-
-	for row in _rows:
-		list.add_child(_row(row))
-
-	list.add_child(_everything_row())
-	refill.custom_minimum_size.y = ROW_HEIGHT
-	list.add_child(refill)
-	unlock.custom_minimum_size.y = ROW_HEIGHT
-	list.add_child(unlock)
+	_panel.add_section("Tools")
 	_god = _button("", func() -> void: set_god_mode(not vitals.god_mode))
-	_god.custom_minimum_size.y = ROW_HEIGHT
-	list.add_child(_god)
+	_panel.add_tools([_button("Refill bars", vitals.refill), _god])
+	_panel.add_tools([_button("Unlock all (spells, items, map)", unlock_all)])
+	(
+		_panel
+		. set_keys(
+			[
+				[["F1"], "close"],
+				[["Shift"], "×%d a step" % SHIFT_STEP],
+				[["Click"], "type a number"],
+			]
+		)
+	)
 	set_god_mode(vitals.god_mode)
 
 
-func _everything_row() -> HBoxContainer:
-	var line: HBoxContainer = HBoxContainer.new()
-
-	line.custom_minimum_size.y = ROW_HEIGHT
-	line.add_child(_button("Max everything", set_everything.bind(true)))
-	line.add_child(_button("Min everything", set_everything.bind(false)))
-
-	for button: Node in line.get_children():
-		(button as Button).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-	return line
-
-
-func _row(row: String) -> HBoxContainer:
-	var line: HBoxContainer = HBoxContainer.new()
-	var name_label: Label = InventoryStyle.label(row, TEXT_SIZE, PANEL_TEXT, 700)
-
-	line.custom_minimum_size.y = ROW_HEIGHT
-	name_label.custom_minimum_size.x = 170.0
-	_values[row] = _field(row)
-	line.add_child(name_label)
-	line.add_child(_step_button("−", row, -1))
-	line.add_child(_values[row])
-	line.add_child(_step_button("+", row, 1))
-
-	return line
-
-
-func _field(row: String) -> NumberField:
-	var field: NumberField = NumberField.new(TOP_BY_ROW.get(row, HeroAttributes.MAX_LEVEL))
-
-	field.custom_minimum_size = Vector2(110.0, 36.0)
-	field.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	field.add_theme_font_override(&"font", InventoryStyle.font(900))
-	field.add_theme_font_size_override(&"font_size", TEXT_SIZE)
-	field.add_theme_color_override(&"font_color", PANEL_TEXT)
-	field.add_theme_stylebox_override(&"normal", InventoryStyle.box(FIELD_BACK, 6))
-	field.add_theme_stylebox_override(&"focus", InventoryStyle.box(FIELD_TYPING, 6))
-	field.chosen.connect(func(amount: int) -> void: step(row, amount - value_of(row)))
-
-	return field
+func _add_row(row: String, ink: Color, has_bar: bool) -> void:
+	_values[row] = NumberField.new(TOP_BY_ROW.get(row, HeroAttributes.MAX_LEVEL))
+	_values[row].chosen.connect(func(amount: int) -> void: step(row, amount - value_of(row)))
+	_panel.add_row(
+		row, _values[row], _step_button("−", row, -1), _step_button("+", row, 1), ink, has_bar
+	)
 
 
 ## Steps at once when pressed, then goes on while it is held.
@@ -336,11 +311,6 @@ func _button(text: String, on_press: Callable) -> Button:
 	var button: Button = Button.new()
 
 	button.text = text
-	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(44.0, 36.0)
-	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_override(&"font", InventoryStyle.font(900))
-	button.add_theme_font_size_override(&"font_size", TEXT_SIZE)
 
 	if on_press.is_valid():
 		button.pressed.connect(func() -> void: on_press.call())

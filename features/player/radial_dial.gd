@@ -37,7 +37,12 @@ var notes: PackedStringArray = []
 ## Recebe o índice da fatia e diz se ela vale; sem ele, todas valem.
 var is_available: Callable = Callable()
 var icon_scale: float = 1.0
+## Quanto a roda cresce, buraco e fatias (muitas fatias precisam de mais arco), e quanto o símbolo
+## sobe para o nome e a nota caberem dentro da fatia (px).
+var dial_scale: float = 1.0
+var icon_lift: float = 0.0
 var label_size: int = 20
+var note_size: int = 20
 var selected_index: int = -1
 var aim: Vector2 = Vector2.ZERO
 
@@ -53,13 +58,15 @@ func _ready() -> void:
 func _draw() -> void:
 	var center: Vector2 = size / 2.0
 
-	draw_circle(center, DIAL_RADIUS + 12.0, DIM_COLOR)
+	draw_circle(center, DIAL_RADIUS * dial_scale + 12.0, DIM_COLOR)
 
 	for index in names.size():
 		_draw_slice(center, index)
 
 	if aim.length() >= AIM_DEAD_ZONE:
-		draw_circle(center + aim.normalized() * (DIAL_HOLE - 14.0), POINTER_RADIUS, LABEL_COLOR)
+		draw_circle(
+			center + aim.normalized() * (DIAL_HOLE * dial_scale - 14.0), POINTER_RADIUS, LABEL_COLOR
+		)
 
 
 ## Fatia apontada (topo = 0, em volta do relógio) numa roda de count fatias, ou -1 perto do meio.
@@ -97,12 +104,14 @@ func _draw_slice(center: Vector2, index: int) -> void:
 	var start: float = -PI / 2.0 - slice / 2.0 + slice * index + SLICE_GAP
 	var end: float = start + slice - SLICE_GAP * 2.0
 	var is_lit: bool = index == selected_index
-	var reach: float = DIAL_RADIUS * (1.08 if is_lit else 1.0)
+	var growth: float = 1.08 if is_lit else 1.0
+	var reach: float = DIAL_RADIUS * dial_scale * growth
 	var color: Color = colors[index]
 	var middle: Vector2 = Vector2.from_angle((start + end) / 2.0)
 	var icon: Texture2D = icons[index] if index < icons.size() else null
-	var icon_side: float = ICON_SIZE * icon_scale * reach / DIAL_RADIUS
-	var slice_middle: Vector2 = center + middle * ((DIAL_HOLE + reach) / 2.0 - ICON_INWARD)
+	var icon_side: float = ICON_SIZE * icon_scale * growth
+	var inward: float = (DIAL_HOLE * dial_scale + reach) / 2.0 - ICON_INWARD
+	var slice_middle: Vector2 = center + middle * inward + Vector2.UP * icon_lift
 	var label_spot: Vector2 = slice_middle
 	var dim: float = 1.0 if is_slice_available(index) else UNAFFORDABLE_ALPHA
 
@@ -121,10 +130,11 @@ func _draw_slice(center: Vector2, index: int) -> void:
 			icon_color
 		)
 
-	_draw_centered(names[index], label_spot, LABEL_COLOR)
+	_draw_centered(names[index], label_spot, LABEL_COLOR, label_size)
 
 	if index < notes.size() and not notes[index].is_empty():
-		_draw_centered(notes[index], label_spot + Vector2(0.0, label_size + 2.0), NOTE_COLOR)
+		label_spot.y += (label_size + note_size) / 2.0 + 2.0
+		_draw_centered(notes[index], label_spot, NOTE_COLOR, note_size)
 
 
 ## O contorno da fatia: o arco de fora e, voltando, o do buraco do meio.
@@ -139,21 +149,21 @@ func _outline(center: Vector2, start: float, end: float, reach: float) -> Packed
 	for step in ARC_POINTS + 1:
 		var angle: float = lerpf(end, start, float(step) / ARC_POINTS)
 
-		outline.append(center + Vector2.from_angle(angle) * DIAL_HOLE)
+		outline.append(center + Vector2.from_angle(angle) * DIAL_HOLE * dial_scale)
 
 	return outline
 
 
-func _draw_centered(text: String, spot: Vector2, color: Color) -> void:
+func _draw_centered(text: String, spot: Vector2, color: Color, font_size: int) -> void:
 	var font: Font = ThemeDB.fallback_font
-	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size).x
+	var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 	draw_string(
 		font,
-		spot + Vector2(-width / 2.0, label_size / 3.0),
+		spot + Vector2(-width / 2.0, font_size / 3.0),
 		text,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
-		label_size,
+		font_size,
 		color
 	)

@@ -80,31 +80,80 @@ func test_the_blades_read_the_ground_of_their_chunk() -> void:
 	)
 
 
-## A inclinação vinha de quatro leituras da altura por vértice de lâmina; agora vem pronta, igual.
+## A inclinação de cada amostra vem dos mesmos quatro vértices do relevo. O miolo preserva
+## a diferença original; nas bordas vale a normal calculada com a fileira a mais do vizinho.
 func test_the_relief_has_the_slope_and_the_shore_of_every_vertex() -> void:
 	var side: int = WildsChunk.SAMPLES_PER_SIDE
-	var inner: int = 7 * side + 12
-	var corner: int = side * side - 1
-	var relief: Image
+	var slope_error: float = 0.0
+	var inner_error: float = 0.0
+	var height_error: float = 0.0
+	var shore_error: float = 0.0
 
 	WildsFarGrass.prepare(_chunk)
-	relief = _chunk.grass_relief
 
-	for vertex: int in [inner, corner]:
+	for vertex in side * side:
 		var x: int = vertex % side
 		@warning_ignore("integer_division")
 		var z: int = vertex / side
-		var east: float = (
-			_chunk.heights[z * side + mini(x + 1, side - 1)] - _chunk.heights[vertex - 1]
-		)
-		var south: float = (
-			_chunk.heights[mini(z + 1, side - 1) * side + x] - _chunk.heights[vertex - side]
-		)
-		var texel: Color = relief.get_pixel(x, z)
+		var texel: Color = _chunk.grass_relief.get_pixel(x, z)
+		var normal: Vector3 = Vector3(-texel.g, 2.0 * WildsChunk.CELL, -texel.b).normalized()
 
-		assert_almost_eq(texel.g, east, 0.0001)
-		assert_almost_eq(texel.b, south, 0.0001)
-		assert_almost_eq(texel.a, _chunk.colors[vertex].a, 0.0001)
+		slope_error = maxf(slope_error, normal.distance_to(_chunk.normals[vertex]))
+		height_error = maxf(height_error, absf(texel.r - _chunk.heights[vertex]))
+		shore_error = maxf(shore_error, absf(texel.a - _chunk.colors[vertex].a))
+
+		if x > 0 and x < side - 1 and z > 0 and z < side - 1:
+			var east: float = _chunk.heights[vertex + 1] - _chunk.heights[vertex - 1]
+			var south: float = _chunk.heights[vertex + side] - _chunk.heights[vertex - side]
+
+			inner_error = maxf(inner_error, maxf(absf(texel.g - east), absf(texel.b - south)))
+
+	assert_lt(slope_error, 0.0001, "the grass receives the ground's own lighting normal")
+	assert_eq(inner_error, 0.0, "unchanged interior slope data")
+	assert_eq(height_error, 0.0, "unchanged blade seating")
+	assert_eq(shore_error, 0.0, "unchanged shore mask")
+
+
+## Regressão numa ladeira real do primeiro andar: as duas margens do mesmo pedaço de
+## terreno discordavam sobre deixar ou não crescer capim e recebiam normais distintas.
+func test_far_grass_has_no_slope_or_growth_seam_between_chunks() -> void:
+	var terrain: WildsTerrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, WildsClearing.hub_default())
+	var left: WildsChunk = WildsChunkBuilder.build(terrain, Vector2i(-3, 5))
+	var right: WildsChunk = WildsChunkBuilder.build(terrain, Vector2i(-2, 5))
+	var below: WildsChunk = WildsChunkBuilder.build(terrain, Vector2i(-3, 6))
+	var last: int = WildsChunk.SAMPLES_PER_SIDE - 1
+
+	WildsFarGrass.prepare(left)
+	WildsFarGrass.prepare(right)
+	WildsFarGrass.prepare(below)
+
+	assert_lt(_seam_error(left, right, true), 0.0001, "east/west normal seam")
+	assert_lt(_seam_error(left, below, false), 0.0001, "north/south normal seam")
+	assert_eq(_growth(left.grass_relief.get_pixel(last, 12)), 0.0, "left cliff")
+	assert_eq(_growth(right.grass_relief.get_pixel(0, 12)), 0.0, "right cliff")
+
+
+func _seam_error(first: WildsChunk, second: WildsChunk, east: bool) -> float:
+	var last: int = WildsChunk.SAMPLES_PER_SIDE - 1
+	var worst: float = 0.0
+
+	for i in WildsChunk.SAMPLES_PER_SIDE:
+		var a: Vector2i = Vector2i(last, i) if east else Vector2i(i, last)
+		var b: Vector2i = Vector2i(0, i) if east else Vector2i(i, 0)
+		var first_texel: Color = first.grass_relief.get_pixelv(a)
+		var second_texel: Color = second.grass_relief.get_pixelv(b)
+
+		worst = maxf(
+			worst, maxf(absf(first_texel.g - second_texel.g), absf(first_texel.b - second_texel.b))
+		)
+
+	return worst
+
+
+func _growth(texel: Color) -> float:
+	var normal: Vector3 = Vector3(-texel.g, 2.0 * WildsChunk.CELL, -texel.b).normalized()
+
+	return smoothstep(0.78, 0.84, normal.y)
 
 
 ## O material do pedaço é montado à mão (duplicate() segurava o quadro): nada do comum pode faltar.

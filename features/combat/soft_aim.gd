@@ -42,11 +42,12 @@ func distance_from(body: Node3D) -> float:
 	return _flat(_foe.global_position - body.global_position).length()
 
 
-static func nearest(body: Node3D, ahead: Vector3) -> Node3D:
+## reach: how far (m); the starter spells look further than a blow (QuickCast).
+static func nearest(body: Node3D, ahead: Vector3, reach: float = TUNING.aim_range) -> Node3D:
 	var way: Vector3 = _flat(ahead).normalized()
 	var cosine: float = cos(deg_to_rad(TUNING.aim_cone_degrees * 0.5))
 	var found: Node3D = null
-	var found_at: float = TUNING.aim_range
+	var found_at: float = reach
 
 	if way.is_zero_approx() or not body.is_inside_tree():
 		return null
