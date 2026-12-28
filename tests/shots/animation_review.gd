@@ -3,12 +3,14 @@ extends Node3D
 ## -- --out=/tmp/frames --takes=daggers:Run:80,sword:wide_spin:32,king:shield_bash:15
 ## Each take follows the actor. Positive angles look from its left.
 
-const KNIGHT: PackedScene = preload("res://features/floor/knight_model.tscn")
+const CHIEFS: Dictionary[String, StringName] = {
+	"king": &"floor_boss", "alpha": &"mini_north", "sword": &"boss_2", "daggers": &"boss_2"
+}
 const WOLVES: Dictionary[String, PackedScene] = {
 	"wolf": preload("res://art/creatures/wolf/wolf.glb"),
 	"grey": preload("res://art/creatures/wolf_grey/wolf_grey.glb")
 }
-const SHOOTERS: Dictionary[String, Creature.Species] = {
+const MOBS: Dictionary[String, Creature.Species] = {
 	"archer": Creature.Species.GOBLIN,
 	"slime": Creature.Species.SLIME_BRUTE,
 	"bell": Creature.Species.BRINEBELL,
@@ -17,6 +19,7 @@ const SHOOTERS: Dictionary[String, Creature.Species] = {
 	"worm": Creature.Species.DELVEMAW,
 	"bow": Creature.Species.LIVING_ARMOR,
 	"staff": Creature.Species.LIVING_ARMOR,
+	"bandit": Creature.Species.BANDIT,
 	"hound": Creature.Species.WOLF
 }
 const STEP: float = 1.0 / 60.0
@@ -60,7 +63,7 @@ func _record(take: String) -> void:
 	var angle: float = deg_to_rad(float(parts[2]))
 	var distance: float
 	var focus: float
-	var firing: bool = role in SHOOTERS
+	var is_mob: bool = role in MOBS
 
 	DirAccess.make_dir_recursive_absolute(folder)
 	_stride = 0.0
@@ -71,14 +74,26 @@ func _record(take: String) -> void:
 	_focus = Vector3.UP * focus
 	_offset = Vector3(sin(angle) * distance, 1.6, cos(angle) * distance)
 	_point()
-	for frame in 24:
-		RenderingServer.render_loop_enabled = false
+	# Simulate cape and plume before the first photographed stride.
+	for frame in 72 if role in ["daggers", "sword"] else 24:
+		RenderingServer.render_loop_enabled = frame >= 60
 		await get_tree().process_frame
 
-	count = _shoot(clip) if firing else _play(clip, role)
+	count = _start_move(clip) if is_mob else _play(clip, role)
+	# Start from the actual guard. Give the spring bones a full gait cycle
+	# to settle before the first photo instead of snapping from Idle.
+	if role in ["daggers", "sword"]:
+		for frame in range(-count if _stride > 0.0 else -36, 0):
+			_player.seek(
+				(count + frame) * STEP * _player.speed_scale if _stride > 0.0 else 0.0, true
+			)
+			_actor.position.z = _stride * frame * STEP
+			_point()
+			await get_tree().process_frame
+
 	print("Take ", take, " frames ", count)
 	for frame in count:
-		if firing:
+		if is_mob:
 			var creature: Creature = _actor as Creature
 			if creature._artist.current() != clip:
 				break
@@ -102,22 +117,16 @@ func _record(take: String) -> void:
 
 
 func _advance(clip: StringName, seconds: float) -> void:
-	var knight: KnightModel = _actor as KnightModel
 	var boss: Boss = _actor as Boss
-	var move: Dictionary = {}
-	var body: BossBody
-	if knight != null and clip in KnightMoves.MOVES:
-		move = KnightMoves.MOVES[clip]
-		knight.cut(BossStrike.is_cutting(move["strikes"], seconds, Boss.CUT_SPAN))
-	elif boss != null and (clip in KingMoves.MOVES or clip in FrostmaneMoves.MOVES):
-		move = KingMoves.MOVES.get(clip, FrostmaneMoves.MOVES.get(clip))
-		body = boss._boss_body()
-
-	if move.is_empty():
+	if boss == null or clip not in boss._info["moves"]:
 		_actor.position.z = _stride * seconds
 		return
 
-	_steps.advance(_actor, body, move, seconds, STEP, 10.0)
+	var move: Dictionary = boss._info["moves"][clip]
+	var body: BossBody = boss._boss_body()
+	_steps.advance(boss, body, move, seconds, STEP, 10.0)
+	if body._model is KnightModel:
+		body.cut(BossStrike.is_cutting(move["strikes"], seconds, Boss.CUT_SPAN))
 
 
 func _point() -> void:
@@ -126,30 +135,26 @@ func _point() -> void:
 
 
 func _spawn(role: String) -> float:
-	if role in SHOOTERS:
+	if role in MOBS:
 		return _mob(role)
-	if role in ["king", "alpha"]:
-		var boss: Boss = Boss.new(&"floor_boss" if role == "king" else &"mini_north")
-		boss.ground = func(_x: float, _z: float) -> float: return 0.0
-		add_child(boss)
-		boss.set_physics_process(false)
-		_actor = boss
-		_player = boss._boss_body()._animation_player
-		return 3.45
-
 	if role in WOLVES:
 		_actor = WOLVES[role].instantiate()
 		add_child(_actor)
 		_player = _actor.find_child("AnimationPlayer", true, false)
 		return 1.59
 
-	var knight: KnightModel = KNIGHT.instantiate()
-	_actor = knight
-	add_child(knight)
-	knight.scale = Vector3.ONE * BossCatalog.of(&"boss_2")["size"]
-	knight.arm(KnightArms.SWORD if role == "sword" else KnightArms.DAGGERS)
-	_player = knight.get_node("AnimationPlayer")
-	return 2.95
+	var boss: Boss = Boss.new(CHIEFS[role])
+	boss.ground = func(_x: float, _z: float) -> float: return 0.0
+	add_child(boss)
+	boss.set_physics_process(false)
+	_actor = boss
+	_player = boss._boss_body()._animation_player
+	if role in ["sword", "daggers"]:
+		var knight: KnightModel = boss._boss_body()._model
+		knight.arm(KnightArms.SWORD if role == "sword" else KnightArms.DAGGERS)
+		return 2.95
+
+	return 3.45
 
 
 func _play(clip: StringName, role: String) -> int:
@@ -160,10 +165,10 @@ func _play(clip: StringName, role: String) -> int:
 	if not _player.has_animation(clip):
 		push_error("Missing clip ", clip, " ", _player.get_animation_list())
 		return 0
-	if gait and _actor is KnightModel:
+	if gait and role in ["daggers", "sword"]:
 		var speeds: Vector2 = BossCatalog.of(&"boss_2")["speed"]
 		_stride = speeds.x if clip == &"Walk" else speeds.y
-		rate = CreatureStride.playback_speed("knight_model", clip, _stride, _actor.scale.x)
+		rate = CreatureStride.playback_speed("knight_model", clip, _stride, (_actor as Boss).size)
 	if gait and role in WOLVES:
 		_stride = {&"Walk": 1.4, &"Run": 7.5, &"Trot": 3.1}[clip]
 	_player.speed_scale = rate
@@ -174,12 +179,12 @@ func _play(clip: StringName, role: String) -> int:
 func _mob(role: String) -> float:
 	var creature: Creature = Creature.new()
 	_prey = Node3D.new()
-	_prey.position = Vector3.BACK * 8.0
+	_prey.position = Vector3.BACK * (3.6 if role == "bandit" else 8.0)
 	add_child(_prey)
 	creature.prey = _prey
 	creature.ground = func(_x: float, _z: float) -> float: return 0.0
 	creature.group = [creature]
-	creature.species = SHOOTERS[role]
+	creature.species = MOBS[role]
 	creature.is_archer = role == "archer"
 	if role == "bow" or role == "staff":
 		creature.tactics = ArmorTactics.of_role("archer" if role == "bow" else "mage")
@@ -191,14 +196,14 @@ func _mob(role: String) -> float:
 	return maxf(creature._body.height(), 1.5)
 
 
-func _shoot(clip: StringName) -> int:
+func _start_move(clip: StringName) -> int:
 	var artist: CreatureArtist = (_actor as Creature)._artist
 	if not artist._moves.has(clip):
-		push_error("Missing shot ", clip, " ", artist._moves.keys())
+		push_error("Missing move ", clip, " ", artist._moves.keys())
 		return 0
+	(_actor as Creature)._random.seed = 5283
 	artist.longest = 1
 	artist._begin(clip)
-	artist._pace = artist._moves[clip].get("pace", 1.0)
 	artist._hold_at = INF
 	return ceili((artist._end() - artist._clock) / artist._pace / STEP)
 
