@@ -36,7 +36,9 @@ void vertex() {
 
 
 void fragment() {
-	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	// Interpolated past the edge of a tiny triangle, a bare normal or a negative pow is not a number,
+	// and the glow opens that one pixel into a white disc.
+	float facing = min(abs(dot(NORMAL / max(length(NORMAL), 0.001), normalize(VIEW))), 1.0);
 	float flame = texture(noise, spot.yx * vec2(1.5, 2.6) + vec2(-TIME * 1.1, TIME * 0.3)).r;
 	float light = smoothstep(0.3, 0.75, flame) * mix(0.35, 1.0, facing) * (1.0 - undone);
 
