@@ -272,7 +272,7 @@ func test_the_third_opens_a_fan() -> void:
 	assert_eq(_arrows().size(), NUMBERS.at(3).count)
 
 
-func test_the_last_calls_the_rain_where_it_ends() -> void:
+func test_the_last_calls_the_rain_where_it_ends_or_first_hits() -> void:
 	var wall: StaticBody3D = StaticBody3D.new()
 	var shape: CollisionShape3D = CollisionShape3D.new()
 	var beside: Creature = _spawn(13.5, 2.0)
@@ -292,6 +292,14 @@ func test_the_last_calls_the_rain_where_it_ends() -> void:
 	await wait_seconds(_bow.rain_wait + _bow.rain_seconds + 1.4)
 	assert_true(_is_hurt(beside))
 	assert_eq(get_tree().root.get_children().filter(is_instance_of.bind(ArrowRain)).size(), 0)
+
+	var first: Creature = _spawn(9.0)
+
+	_vitals.refill()
+	await _shoot(4, null, 30)
+	rains = get_tree().root.get_children().filter(is_instance_of.bind(ArrowRain))
+	assert_eq(rains.size(), 1, "once, over the first body")
+	assert_lt((rains[0] as ArrowRain).position.distance_to(first.position), 3.4)
 
 
 func test_the_camera_comes_closer_and_goes_back() -> void:

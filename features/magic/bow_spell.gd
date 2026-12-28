@@ -11,8 +11,8 @@ extends ConjuredWeapon
 ## body shoots, each arrow of a chain in another way (BowDance).
 ##
 ## Drawn: II, the arrow goes through two bodies more. III, two more fly at each side of it. IV, the
-## one in the middle calls a rain of arrows where it ends (ArrowRain). QuickCast keeps the time and
-## the levels, as with every starter spell.
+## one in the middle calls a rain of arrows (ArrowRain) over the first body it meets, or where it
+## ends. QuickCast keeps the time and the levels, as with every starter spell.
 
 const CALL: AudioStream = preload("res://art/audio/bow_call.wav")
 const AWAY: AudioStream = preload("res://art/audio/bow_away.wav")
