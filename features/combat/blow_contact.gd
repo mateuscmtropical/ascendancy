@@ -17,8 +17,8 @@ static func met(
 		feel.fighter.was_blocked = true
 	var weight: CombatFeel.Weight = _effect(
 		creature.get_parent(),
+		context,
 		impact,
-		feel,
 		point,
 		BlowSounds.matter_of(creature, is_blocked),
 		creature.vitals.is_dead()
@@ -74,7 +74,7 @@ static func touch(
 	is_kill: bool
 ) -> CombatFeel.Weight:
 	var feel: BlowFeel = BlowFeel.of(context)
-	var weight: CombatFeel.Weight = _effect(world, impact, feel, point, matter, is_kill)
+	var weight: CombatFeel.Weight = _effect(world, context, impact, point, matter, is_kill)
 	if feel != null:
 		feel.land(weight, impact.direction)
 	return weight
@@ -82,12 +82,13 @@ static func touch(
 
 static func _effect(
 	world: Node,
+	context: Node3D,
 	impact: Impact,
-	feel: BlowFeel,
 	point: Vector3,
 	matter: BlowSounds.Matter,
 	is_kill: bool
 ) -> CombatFeel.Weight:
+	var feel := BlowFeel.of(context)
 	var is_steel: bool = matter == BlowSounds.Matter.STEEL
 	var weight: CombatFeel.Weight = CombatFeel.Weight.LIGHT
 	var sound: AudioStream
