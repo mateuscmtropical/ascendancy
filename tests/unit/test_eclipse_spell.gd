@@ -98,6 +98,13 @@ func test_who_calls_it_is_turned_to_ink_and_given_back_himself() -> void:
 		assert_false(part.visible, "%s is still seen" % part.name)
 
 	assert_true(_spell._motion.sun.visible)
+	# The ink goes with him, however far he walks.
+	_player.global_position += Vector3(30.0, 0.0, 12.0)
+	await wait_physics_frames(3)
+
+	var from: Vector3 = _spell._motion.skin._ink.get_shader_parameter(&"heart")
+
+	assert_lt(from.distance_to(_player.global_position), 2.0)
 	_key(WeaponHands.TOGGLE_ACTION, true)
 	await wait_physics_frames(3)
 	_key(WeaponHands.TOGGLE_ACTION, false)

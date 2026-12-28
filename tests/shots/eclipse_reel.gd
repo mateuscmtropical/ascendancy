@@ -218,28 +218,39 @@ func _let_go() -> void:
 	await _wait(1.65)
 
 
-## Standing, seen all round, and then walking and running: fire is judged in motion.
+## Standing, seen all round, and then walking towards the eye, running and away from it: fire is
+## judged in motion.
 func _stroll() -> void:
 	const TURN: int = 260
+	const WALK: int = 130
+	const RUN: int = 80
+	const SPRINT: int = 55
 
-	_say("Eclipse    ·    Parado e andando")
+	_say("Eclipse    ·    Parado")
+	_player.global_position -= _ahead * 5.0
 
 	for frame in TURN:
 		_view(0.7 - frame * 0.012, 3.3, 1.25, 0.0, 40.0, 0.95)
 		await get_tree().physics_frame
 
+	_say("Eclipse    ·    Andando e correndo")
+	_send_action(&"walk", true)
 	_send_action(&"move_forward", true)
 
-	for frame in 300:
-		if frame == 150:
+	for frame in WALK + RUN + SPRINT:
+		if frame == WALK:
+			_send_action(&"walk", false)
+		elif frame == WALK + RUN:
 			_send_action(&"sprint", true)
 
-		_view(-0.9 - frame * 0.003, 3.8, 1.3, 0.0, 42.0, 0.95)
+		var round_him: float = smoothstep(WALK - 25.0, WALK + 45.0, frame)
+
+		_view(lerpf(0.45, PI - 0.45, round_him), 3.7, 1.35, 0.0, 42.0, 0.95)
 		await get_tree().physics_frame
 
 	_send_action(&"move_forward", false)
 	_send_action(&"sprint", false)
-	await _wait(0.7)
+	await _wait(0.6)
 
 
 func _charged(level: int) -> void:

@@ -56,6 +56,7 @@ var _stagger: PlayerStagger
 var _bent: float = 0.0
 var _seconds: float = 0.0
 ## Where his hands met, from where the ink runs.
+## Where the ink runs from, on him: it goes where he goes.
 var _heart: Vector3 = Vector3.ZERO
 ## What is left of the last leap of the fire (0 to 1).
 var _flare: float = 0.0
@@ -81,7 +82,6 @@ func setup(model: CharacterModel) -> void:
 	blade.add_child(light)
 	_trail.follow(blade, _tip)
 	_trail.inner_share = 0.19
-	_trail.taper = 0.7
 	_trail.life_seconds = 0.3
 	_trail.overreach = 0.12
 	_trail.look(_brush())
@@ -220,9 +220,12 @@ func _turn() -> void:
 	var lifted: float = smoothstep(DUSK_LIFTS.x, DUSK_LIFTS.x + DUSK_LIFTS.y, pose.age)
 
 	if pose.age < INK.x or _fading:
-		_heart = _model.hand_point(WeaponHands.MAIN_BONE)
+		_heart = _model.to_local(_model.hand_point(WeaponHands.MAIN_BONE))
 
-	skin.spread(smoothstep(INK.x, INK.y, pose.age) * smoothstep(0.0, 1.0, _presence), _heart)
+	skin.spread(
+		smoothstep(INK.x, INK.y, pose.age) * smoothstep(0.0, 1.0, _presence),
+		_model.to_global(_heart)
+	)
 	sun.global_position = _model.global_position + Vector3.UP * SUN_AT
 	sun.open(
 		opened * _presence * (SUN.x + SUN.y * _strength + _flare * 0.55),
