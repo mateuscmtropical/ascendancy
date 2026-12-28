@@ -3,7 +3,7 @@ extends ConjuredWeapon
 ## Legendary sword of black fire. QuickCast counts a tap as the first step, so the
 ## three charged blows are entries 2, 3 and 4 of the table. Each has its own plane.
 
-const THEME: AudioStream = preload("res://art/audio/music/temas/hearth_and_steel.ogg")
+const THEME: AudioStream = preload("res://art/audio/music/temas/black_requiem.ogg")
 const HUM: AudioStream = preload("res://art/audio/cleave_charge.wav")
 const BELL: AudioStream = preload("res://art/audio/fireball_level_3.wav")
 const STROKES: Array[BlackFireHit.Stroke] = [
@@ -47,7 +47,7 @@ func _come_out() -> void:
 		_motion.setup(model)
 
 	_motion.summon()
-	get_tree().call_group(Soundscape.GROUP, &"spell_theme", THEME)
+	get_tree().call_group(Soundscape.GROUP, &"spell_theme", THEME, true)
 
 
 func _go_away() -> void:

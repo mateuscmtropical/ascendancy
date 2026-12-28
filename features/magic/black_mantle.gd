@@ -1,23 +1,50 @@
 class_name BlackMantle
 extends Node3D
-## The black fire that comes out of who holds the sword: it burns along his shoulders and arms and
-## from his feet up his back, each piece on a sheet of its own that stands just behind the limb,
-## away from the eye (black_mantle.gdshader), so that it goes with every pose and never hides him.
+## The black fire that comes out of the body of who holds the sword, alive: every limb burns, from
+## the calves to over his head, each on a sheet of its own that stands just behind the limb, away
+## from the eye (black_mantle.gdshader), so that the fire goes with every pose and never hides him.
 
 const LOOK: Shader = preload("res://art/shaders/black_mantle.gdshader")
-## Each piece goes from the first bone to the second; one more goes from his feet up his back.
+## Each piece goes from the first bone to the second.
 const FROM: Array[StringName] = [
-	&"upperarm_l", &"upperarm_l", &"upperarm_r", &"lowerarm_l", &"lowerarm_r"
+	&"upperarm_l",
+	&"upperarm_l",
+	&"upperarm_r",
+	&"lowerarm_l",
+	&"lowerarm_r",
+	&"thigh_l",
+	&"thigh_r",
+	&"calf_l",
+	&"calf_r",
+	&"pelvis",
+	&"neck_01",
 ]
-const TO: Array[StringName] = [&"upperarm_r", &"lowerarm_l", &"lowerarm_r", &"hand_l", &"hand_r"]
+const TO: Array[StringName] = [
+	&"upperarm_r",
+	&"lowerarm_l",
+	&"lowerarm_r",
+	&"hand_l",
+	&"hand_r",
+	&"calf_l",
+	&"calf_r",
+	&"foot_l",
+	&"foot_r",
+	&"neck_01",
+	&"Head",
+]
 ## Of each: half how thick it is and how high it burns (m).
 const SHAPE: Array[Vector2] = [
-	Vector2(0.07, 0.8),
-	Vector2(0.06, 0.42),
-	Vector2(0.06, 0.42),
-	Vector2(0.05, 0.42),
-	Vector2(0.05, 0.42),
-	Vector2(0.24, 0.85),
+	Vector2(0.08, 1.0),
+	Vector2(0.065, 0.55),
+	Vector2(0.065, 0.55),
+	Vector2(0.055, 0.5),
+	Vector2(0.055, 0.5),
+	Vector2(0.095, 0.7),
+	Vector2(0.095, 0.7),
+	Vector2(0.07, 0.6),
+	Vector2(0.07, 0.6),
+	Vector2(0.17, 0.95),
+	Vector2(0.11, 0.95),
 ]
 ## How far the way of the body blows the fire back (per m/s), and how fast it gives in to it.
 const DRAG: float = 0.2
@@ -87,17 +114,6 @@ func follow(skeleton: Skeleton3D) -> void:
 		_limbs[index].global_transform = Transform3D(
 			Basis(side, limb, side.cross(limb).normalized()), start
 		)
-
-	var neck: Vector3 = (
-		(skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(&"neck_01")))
-		. origin
-	)
-
-	# Up his back: from the ground under him to the neck, wherever he leans.
-	_limbs[-1].global_transform = Transform3D(
-		Basis.from_scale(Vector3(1.0, maxf(neck.y - global_position.y, 1.01), 1.0)),
-		Vector3(neck.x, global_position.y, neck.z).lerp(global_position, 0.3)
-	)
 
 
 ## 0 puts it out; over 1 it burns higher.

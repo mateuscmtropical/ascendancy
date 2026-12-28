@@ -21,6 +21,18 @@ const WINDOW: float = 0.95
 const CALM: float = 0.45
 ## How long the fire stays high after it leaps (s).
 const FLARE_SECONDS: float = 0.45
+## The turning, on the clock of the pose (s): the day falls, the ink runs from his hands, the sun
+## opens behind him, and at BORN the blade is whole and all of it breaks out at once.
+const DUSK: Vector2 = Vector2(0.15, 0.8)
+const INK: Vector2 = Vector2(0.5, 1.5)
+const SUNRISE: Vector2 = Vector2(1.0, 1.62)
+const BORN: float = 1.62
+## The day comes back this far, from which moment and in how long (s).
+const DUSK_LEFT: float = 0.36
+const DUSK_LIFTS: Vector2 = Vector2(2.3, 1.6)
+## How open the sun stays, and how much more with a full charge.
+const SUN: Vector2 = Vector2(0.66, 0.5)
+const SUN_AT: float = 1.32
 const ARC_AT_HIT: Array[float] = [0.57, 0.91, 0.56, 0.92]
 
 static var _ink: ShaderMaterial
@@ -29,7 +41,8 @@ var blade: EclipseBlade = EclipseBlade.new()
 var aura: BlackFire = BlackFire.new()
 var mantle: BlackMantle = BlackMantle.new()
 var swirl: BlackInk = BlackInk.new()
-var hearth: BlackFire = BlackFire.new(BlackFire.Kind.GROUND)
+var skin: BlackSkin = BlackSkin.new()
+var sun: EclipseHalo = EclipseHalo.new()
 var light: OmniLight3D = OmniLight3D.new()
 var pose: EclipsePose
 var _model: CharacterModel
@@ -43,6 +56,8 @@ var _dodge: PlayerDodge
 var _stagger: PlayerStagger
 var _bent: float = 0.0
 var _seconds: float = 0.0
+## Where his hands met, from where the ink runs.
+var _heart: Vector3 = Vector3.ZERO
 ## What is left of the last leap of the fire (0 to 1).
 var _flare: float = 0.0
 
@@ -60,7 +75,8 @@ func setup(model: CharacterModel) -> void:
 	add_child(aura)
 	add_child(mantle)
 	add_child(swirl)
-	add_child(hearth)
+	add_child(skin)
+	add_child(sun)
 	light.light_color = BlackFire.LIGHT
 	light.omni_range = LIGHT_REACH
 	light.position.y = 0.7
@@ -155,6 +171,10 @@ func _process(delta: float) -> void:
 		BlackFire.burst(self, _model.hand_point(WeaponHands.MAIN_BONE), 0.6, _model)
 		SpellTouch.play(DRAW, blade.global_position, -4.0, self, 0.67)
 
+	if before < BORN and pose.age >= BORN and not _fading:
+		_flare = 1.8
+		BlackFire.burst(self, _model.global_position + Vector3.UP * 0.2, 1.7, _model)
+
 	if _after < _rest():
 		_follow_through(delta)
 	elif _fading:
@@ -163,9 +183,12 @@ func _process(delta: float) -> void:
 	_bent = move_toward(_bent, float(gives_way), delta * 9.0)
 	pose.influence = smoothstep(0.0, 0.37, pose.age) * _presence * (1.0 - _bent)
 	_burn(delta)
+	_turn()
 
 	if _presence <= 0.0:
 		hide()
+		skin.take_off()
+		sun.open(0.0, 0.0)
 		set_process(false)
 		pose.queue_free()
 		pose = null
@@ -181,7 +204,7 @@ func _burn(delta: float) -> void:
 	if _after < _rest():
 		share *= CALM
 
-	for fire: BlackFire in [aura, hearth, blade.fire]:
+	for fire: BlackFire in [aura, blade.fire]:
 		fire.clear_of(feet, WINDOW)
 
 	aura.global_basis = _model.global_basis.orthonormalized()
@@ -189,9 +212,24 @@ func _burn(delta: float) -> void:
 	_flare = move_toward(_flare, 0.0, delta / FLARE_SECONDS)
 	mantle.stoke(share * (0.8 + _strength * 0.5 + _flare * 0.6))
 	swirl.set_instance_shader_parameter(&"heat", share * (0.85 + _strength * 0.6))
-	hearth.stoke(share * (0.7 + _strength * 0.6))
 	light.light_energy = (
 		share * (LIGHT.x + LIGHT.y * _strength) * (0.86 + 0.14 * sin(_seconds * 13.0))
+	)
+
+
+## He is turned: the ink on him, the sun behind him and what is left of the day.
+func _turn() -> void:
+	var opened: float = smoothstep(SUNRISE.x, SUNRISE.y, pose.age)
+	var lifted: float = smoothstep(DUSK_LIFTS.x, DUSK_LIFTS.x + DUSK_LIFTS.y, pose.age)
+
+	if pose.age < INK.x or _fading:
+		_heart = _model.hand_point(WeaponHands.MAIN_BONE)
+
+	skin.spread(smoothstep(INK.x, INK.y, pose.age) * smoothstep(0.0, 1.0, _presence), _heart)
+	sun.global_position = _model.global_position + Vector3.UP * SUN_AT
+	sun.open(
+		opened * _presence * (SUN.x + SUN.y * _strength + _flare * 0.55),
+		smoothstep(DUSK.x, DUSK.y, pose.age) * lerpf(1.0, DUSK_LEFT, lifted) * _presence
 	)
 
 
@@ -243,6 +281,9 @@ static func _brush() -> ShaderMaterial:
 func _join_skeleton() -> void:
 	if not is_processing():
 		return
+
+	if _presence > 0.0:
+		skin.wear(_model.skeleton())
 
 	if is_instance_valid(pose) and pose.get_parent() == _model.skeleton():
 		return

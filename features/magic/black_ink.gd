@@ -5,12 +5,12 @@ extends MeshInstance3D
 ## the shader (black_fire.gdshader), which also makes each one run out and be gone.
 
 const SHADER: Shader = preload("res://art/shaders/black_fire.gdshader")
-const STROKES: int = 8
+const STROKES: int = 5
 const STEPS: int = 56
 ## Half the width of a stroke, from the thinnest to the thickest (m).
-const WIDTH: Vector2 = Vector2(0.03, 0.1)
+const WIDTH: Vector2 = Vector2(0.018, 0.055)
 ## How long a stroke is, from the shortest to the longest (m), and how much it bends (rad).
-const LENGTH: Vector2 = Vector2(1.5, 3.0)
+const LENGTH: Vector2 = Vector2(1.0, 2.0)
 const BEND: Vector2 = Vector2(1.5, 2.9)
 const DRAG: float = 0.16
 const GIVES: float = 6.0

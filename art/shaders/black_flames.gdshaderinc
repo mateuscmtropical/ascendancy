@@ -52,7 +52,7 @@ vec2 flames_off(
 		// It dies out towards both ends, by coming apart and not by a cut.
 		float reach = min(0.2, (ends.y - ends.x) * 0.4);
 		float full = smoothstep(ends.x - 0.01, ends.x + reach * 0.5, root)
-			* (1.0 - smoothstep(ends.y - reach, ends.y, root));
+			* (1.0 - smoothstep(ends.y - reach * 0.6, ends.y, root));
 		float thick = fire_at(fire, root / (tall * 1.35) * way.x + seed, v, clock);
 
 		thick = (thick + smoothstep(0.3, 0.0, v) * 0.2) * smoothstep(0.0, 0.4, full);
@@ -85,6 +85,41 @@ vec2 flames_off(
 	}
 
 	return best;
+}
+
+
+// The fire that comes out of a limb: off both its sides, drawn up along it, and over its upper end,
+// so that who burns is wrapped in it from every side. What lies burns off its back alone. Lengths as
+// in flames_off. Gives how thick it is.
+float flames_round(sampler2DArray fire, vec2 p, vec2 ends, float half_wide, vec2 wind, float tall, float seed, float clock) {
+	float best = 0.0;
+	float stands = 1.0 - smoothstep(0.45, 0.85, abs(wind.x));
+
+	for (float side = -1.0; side < 2.0; side += 2.0) {
+		float lee = wind.x * side;
+		// Out of the skin first and then up.
+		vec2 way = normalize(vec2(max(lee, 0.0) + 0.38, wind.y));
+		float off = p.x * side - half_wide * 0.72;
+		float up = off / way.x;
+		float root = p.y - up * way.y;
+		float high = tall * (lee < 0.0 ? 0.35 + 0.65 * stands : 1.0);
+		float v = up / high;
+		float full = smoothstep(ends.x - 0.03, ends.x + 0.08, root) * (1.0 - smoothstep(ends.y - 0.05, ends.y + 0.03, root));
+		float thick = fire_at(fire, root * way.x / (tall * 1.1) + seed + side * 0.21, v, clock + side * 0.17);
+
+		thick = (thick + smoothstep(0.35, 0.0, v) * 0.22) * smoothstep(0.0, 0.4, full);
+		thick -= (1.0 - full) * 0.4 * smoothstep(0.0, 0.35, v) + (lee < 0.0 ? (1.0 - stands) * 0.9 : 0.0);
+		best = max(best, thick * smoothstep(0.0, 0.006, off));
+	}
+
+	// Over the end that is up it closes to a point, swaying.
+	float over = wind.y < 0.0 ? ends.x - p.y : p.y - ends.y;
+	float v = (over + half_wide * 0.9) / tall;
+	float across = p.x - wind.x / max(abs(wind.y), 0.3) * over - sin(over * 11.0 - clock * 6.0) * 0.12 * max(over, 0.0);
+	float wide = half_wide * 1.25 * (1.0 - 0.75 * clamp(v, 0.0, 1.0));
+	float cap = fire_at(fire, across / (tall * 1.1) + seed + 0.5, v, clock * 1.1) + smoothstep(0.35, 0.0, v) * smoothstep(0.0, 0.05, v) * 0.22;
+
+	return max(best, cap * step(0.0, v) - pow(abs(across) / wide, 3.0) * 0.3 - (1.0 - stands));
 }
 
 

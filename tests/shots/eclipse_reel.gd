@@ -120,12 +120,15 @@ func _snap(called: String) -> void:
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_arguments["--close"], called])
 
 
-## One blow alone, for a close look: 0 the heavy ones, 1 to 3 the held ones.
+## One blow alone, for a close look: 0 the heavy ones, 1 to 3 the held ones, 4 the walk
+## and 5 nothing more than the calling.
 func _part(level: int) -> void:
 	if level == 0:
 		await _blows()
 	elif level == 4:
 		await _stroll()
+	elif level == 5:
+		await _wait(0.3)
 	else:
 		await _charged(level)
 
