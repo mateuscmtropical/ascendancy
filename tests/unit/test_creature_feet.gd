@@ -21,6 +21,12 @@ func test_the_bandit_lunges_on_his_feet() -> void:
 	await _strike_on_his_feet(Creature.Species.BANDIT, &"lunge", 3.6)
 
 
+func test_bandit_keeps_his_footing_across_attack_speeds(
+	rate: float = use_parameters([0.9, 0.95, 1.0, 1.05, 1.1])
+) -> void:
+	await _strike_on_his_feet(Creature.Species.BANDIT, &"lunge", 3.6, rate)
+
+
 func test_the_goblin_pokes_on_his_feet() -> void:
 	await _strike_on_his_feet(Creature.Species.GOBLIN, &"low_poke", 3.0)
 
@@ -192,7 +198,9 @@ func _bearing(skeleton: Skeleton3D, bone: String) -> float:
 	return atan2(side.x, side.z)
 
 
-func _strike_on_his_feet(species: Creature.Species, move: StringName, away: float) -> void:
+func _strike_on_his_feet(
+	species: Creature.Species, move: StringName, away: float, rate: float = 0.0
+) -> void:
 	var foe: Creature = _spawn(species, away)
 	var artist: CreatureArtist = foe._artist
 	var feet: Footwork = artist._feet._feet
@@ -205,7 +213,11 @@ func _strike_on_his_feet(species: Creature.Species, move: StringName, away: floa
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
 	artist._begin(move)
-	artist._pace = 1.0
+	if rate > 0.0:
+		player.speed_scale = rate / artist._pace
+		artist._pace = rate
+	else:
+		artist._pace = 1.0
 	artist._hold_at = INF
 	skeleton.skeleton_updated.connect(_measure.bind(feet))
 
