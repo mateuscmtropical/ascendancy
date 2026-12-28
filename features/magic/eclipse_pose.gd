@@ -99,8 +99,8 @@ func pose() -> void:
 		return
 
 	var power: float = wind * (1.0 - recovery)
-	var backhand: bool = stroke == BlackFireHit.Stroke.SWING and step == 1
-	var overhead: bool = stroke == BlackFireHit.Stroke.SUNDER
+	var backhand: bool = stroke == BlackFireHit.Stroke.SWING and step == 1 and charge <= 0.0
+	var overhead: bool = stroke == BlackFireHit.Stroke.SUNDER or _finisher()
 	var lift: float = smoothstep(0.6, 0.98, charge)
 
 	if overhead:
@@ -151,6 +151,12 @@ func _drive(backhand: bool) -> void:
 	lean = lerpf(lean, 0.25, t)
 	twist = lerpf(twist, side * 0.68, t)
 
+	if _finisher():
+		grip = HIGH.lerp(Vector3(0.18, -0.4, 0.44), t) + Vector3.BACK * through * 0.36
+		axis = Vector3.UP.rotated(Vector3.RIGHT, t * 2.46).rotated(Vector3.BACK, -0.42)
+		lean = lerpf(-0.2, 0.48, t)
+		return
+
 	match stroke:
 		BlackFireHit.Stroke.THRUST:
 			grip = grip.lerp(Vector3(-0.12, -0.13, 0.79), t)
@@ -171,6 +177,10 @@ func _drive(backhand: bool) -> void:
 			axis = axis.slerp(edge.normalized(), smoothstep(0.0, 0.36, swing))
 			grip = grip.lerp(end, t) + Vector3.BACK * through * 0.36
 			lean = 0.12 + 0.23 * through
+
+
+func _finisher() -> bool:
+	return stroke == BlackFireHit.Stroke.SWING and step == 2 and charge <= 0.0
 
 
 func _turn(skeleton: Skeleton3D) -> void:

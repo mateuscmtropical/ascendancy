@@ -135,6 +135,11 @@ func _process(delta: float) -> void:
 		pose = null
 
 
+func _exit_tree() -> void:
+	if is_instance_valid(pose) and not pose.is_queued_for_deletion():
+		pose.queue_free()
+
+
 func _follow_through(delta: float) -> void:
 	_after += delta
 	pose.swing = lerpf(ARC_AT_HIT[pose.stroke], 1.0, smoothstep(0.0, 0.12, _after))
