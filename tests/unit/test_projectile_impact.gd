@@ -3,6 +3,7 @@ extends GutTest
 ## to catch tunnelling, and inspect the same tick, before the timers advance.
 
 const PLAYER: PackedScene = preload("res://features/player/player.tscn")
+const BALL: PackedScene = preload("res://features/combat/fireball.tscn")
 
 var world: Node3D
 var hero: PlayerController
@@ -149,7 +150,7 @@ func test_light_orb_and_heavy_shard() -> void:
 
 
 func test_fireball_holds_hero_and_target_only_on_contact() -> void:
-	var ball: Fireball = FireballSpell.BALL_SCENE.instantiate()
+	var ball: Fireball = BALL.instantiate()
 	world.add_child(ball)
 	ball.caster = hero.get_node("FireballSpell")
 	assert_false(HitFreeze.is_held(hero))

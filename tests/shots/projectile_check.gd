@@ -1,6 +1,8 @@
 extends Node3D
 ## Same scene and timings on either side of the change. Actors stay on their marks
 ## so that the actual projectile, damage response and gameplay camera can be compared.
+const BALL: PackedScene = preload("res://features/combat/fireball.tscn")
+
 var hero: PlayerController
 var enemy: Creature
 var model: CharacterModel
@@ -68,7 +70,7 @@ func _run() -> void:
 	)
 	await _wait(1.72)
 	camera.rotation.y = atan2(-front.x, -front.z) + 0.18
-	var ball: Fireball = FireballSpell.BALL_SCENE.instantiate()
+	var ball: Fireball = BALL.instantiate()
 	add_child(ball)
 	ball.global_position = hero.global_position + Vector3.UP * 1.2 + front * 0.8
 	ball.launch(
