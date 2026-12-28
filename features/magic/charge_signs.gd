@@ -96,7 +96,7 @@ func begin(spell: QuickSpell) -> void:
 	_pops.clear()
 	_motes.multimesh.instance_count = 0
 	_motes.multimesh.mesh = _look.mote
-	_light.visible = true
+	_light.visible = _look.has_light
 	_dust.visible = _look.has_dust
 
 	for veil in _wind:
@@ -226,11 +226,11 @@ func _lay_rings(feet: Vector3) -> void:
 	var opened: float = 1.0 - _open_left / RING_SECONDS
 	var standing: float = lerpf(RING_METRES.x, RING_METRES.y, _share())
 
-	_standing.visible = _level > 1
+	_standing.visible = _level > 1 and _look.has_light
 	_standing.global_position = feet + Vector3.UP * RING_LIFT
 	_standing.scale = Vector3.ONE * standing * 2.0
 	_standing.set_instance_shader_parameter(&"fade", RING_FADE)
-	_opening.visible = _open_left > 0.0
+	_opening.visible = _open_left > 0.0 and _look.has_light
 	_opening.global_position = _standing.global_position
 	_opening.scale = (
 		Vector3.ONE * lerpf(standing, RING_OPENS_TO, 1.0 - pow(1.0 - opened, 3.0)) * 2.0

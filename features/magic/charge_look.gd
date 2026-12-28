@@ -11,6 +11,8 @@ var motes: PackedInt32Array = []
 var gathers_wind: bool = false
 ## Grains drawn from the body to the hand (SpellDust); the lightning has its own.
 var has_dust: bool = true
+## A light in the hand and rings on the ground, in the colour of the level.
+var has_light: bool = true
 ## Heard all the while, and at each level reached.
 var hum: AudioStream
 var level_sound: AudioStream

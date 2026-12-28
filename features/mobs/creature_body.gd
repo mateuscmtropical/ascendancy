@@ -183,7 +183,7 @@ func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 
 	flash_seconds = TUNING.block_flash_seconds if is_blocked else flash_seconds
 	_show_flash(false)
-	_flash_look = CreatureFlinch.flash_look(is_blocked)
+	_flash_look = CreatureFlinch.flash_look(is_blocked, has_meta(CreatureVanish.BLACK_FIRE))
 	_flash_tween = CreatureFlinch.whiten(self, _flash_tween, flash_seconds, _show_flash)
 
 	if _windup_seconds <= 0.0 and CreatureFlinch.react(_animation_player, is_blocked):

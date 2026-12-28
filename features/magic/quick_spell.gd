@@ -29,6 +29,8 @@ var step: int = 0
 var is_free_aimed: bool = false
 ## The hands are its own and hold what it says: the clips have no "_Free" version.
 var has_own_hands: bool = false
+## The hand shines while it casts; the black fire gives no light.
+var lights_hand: bool = true
 ## How much of his pace the hero keeps while he casts it.
 var walk_pace: float = 1.0
 ## How long it has been held (s).

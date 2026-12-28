@@ -1,22 +1,24 @@
 class_name BlackFire
 extends Node3D
-## Black fire: licks of flame that the noise eats (black_flame.gdshader), the smoke over them and
-## round embers. They live in the world, not on the body, so that a step or a swing leaves them
-## behind. AURA comes off the back and the sides of who holds the sword, BLADE off the steel, BURN
-## dresses who was cut and GROUND is left on the floor.
+## What black fire sheds: tongues of it (black_flame.gdshader), embers of ash light and flecks of
+## soot. They live in the world, not on the body, so that a step or a swing leaves them behind. AURA
+## comes off who holds the sword, BLADE off the sword, BURN off who was cut and GROUND is left on
+## the floor.
 
 enum Kind { AURA, BLADE, BURN, GROUND }
 
 const FLAME: Shader = preload("res://art/shaders/black_flame.gdshader")
 const EMBER: Shader = preload("res://art/shaders/black_ember.gdshader")
-const NOISE: Texture2D = preload("res://art/vfx/knight_power_noise.tres")
-## Of each kind: licks, puffs of smoke and embers alive at once.
-const COUNT: Array[Vector3i] = [
-	Vector3i(84, 14, 26), Vector3i(80, 9, 24), Vector3i(64, 12, 22), Vector3i(26, 4, 7)
+const NOISE: Texture2D = preload("res://art/vfx/black_fire_noise.tres")
+## The fire itself, 48 frames that go round (black_flames.gdshaderinc).
+const FIRE: TextureLayered = preload("res://art/vfx/flipbooks/black_fire.png")
+## Of each kind: tongues and embers alive at once.
+const COUNT: Array[Vector2i] = [
+	Vector2i(1, 22), Vector2i(3, 16), Vector2i(20, 22), Vector2i(12, 10)
 ]
-## Of each kind: how tall a lick is (m) and how long it lives (s).
+## Of each kind: how tall a tongue is (m) and how long it lives (s).
 const LICK: Array[Vector2] = [
-	Vector2(0.62, 0.7), Vector2(0.42, 0.46), Vector2(0.56, 0.66), Vector2(0.58, 0.75)
+	Vector2(0.32, 0.8), Vector2(0.24, 0.45), Vector2(0.62, 0.9), Vector2(0.7, 1.1)
 ]
 ## Of each kind: the ring it comes out of, radius outside and inside, height and its middle (m).
 const RING: Array[Vector4] = [
@@ -27,17 +29,15 @@ const RING: Array[Vector4] = [
 ]
 ## The aura stands this far behind him (m).
 const BEHIND: float = 0.16
-const SMOKE_SIZE: float = 1.9
-const SMOKE_LIFE: float = 1.9
-const HOT: Color = Color(1.7, 0.62, 2.4)
-const LIGHT: Color = Color(0.55, 0.28, 1.0)
-const DEEP: Color = Color(0.42, 0.06, 0.95)
-const FLASH_ENERGY: float = 4.5
+## The ash light of its few sparks, young and old, and of a burst on what stands around.
+const HOT: Color = Color(2.6, 2.55, 2.9)
+const LIGHT: Color = Color(0.74, 0.74, 0.9)
+const DEEP: Color = Color(0.3, 0.3, 0.38)
+const FLASH_ENERGY: float = 1.4
 const FLASH_REACH: float = 7.0
 const FLASH_SECONDS: float = 0.4
 
 static var _tongue: Mesh
-static var _puff: Mesh
 static var _cinder: Mesh
 static var _drifts: Dictionary[Vector2i, ParticleProcessMaterial] = {}
 
@@ -47,11 +47,11 @@ var _parts: Array[GPUParticles3D] = []
 func _init(kind: Kind = Kind.AURA) -> void:
 	_shape()
 
-	for part in 3:
+	for part in 2:
 		var fire: GPUParticles3D = _emitter(part)
 
 		fire.amount = COUNT[kind][part]
-		fire.lifetime = LICK[kind].y * [1.0, SMOKE_LIFE, 1.5][part]
+		fire.lifetime = LICK[kind].y * [1.0, 1.7][part]
 		fire.process_material = _drift(kind, part)
 		fire.position = Vector3(0.0, RING[kind].w, -BEHIND if kind == Kind.AURA else 0.0)
 		fire.set_instance_shader_parameter(&"size", LICK[kind].x)
@@ -100,25 +100,25 @@ static func burst(host: Node3D, point: Vector3, size: float, who: Node3D = null)
 
 	_shape()
 
-	for part in 3:
+	for part in 2:
 		var shower: GPUParticles3D = _emitter(part)
 		var way: ParticleProcessMaterial = _drift(Kind.BLADE, part).duplicate()
 
 		way.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 		way.emission_sphere_radius = 0.12 * size
 		way.spread = 180.0
-		way.initial_velocity_min = [1.2, 0.5, 2.0][part] * size
-		way.initial_velocity_max = [4.2, 1.6, 6.5][part] * size
-		way.damping_min = [4.0, 1.0, 1.0][part]
-		way.damping_max = [7.0, 2.0, 3.0][part]
-		way.gravity = Vector3.UP * [2.5, 0.8, -5.0][part]
-		shower.amount = roundi([22, 7, 34][part] * size)
-		shower.lifetime = [0.55, 1.1, 0.8][part]
+		way.initial_velocity_min = [0.8, 2.0][part] * size
+		way.initial_velocity_max = [3.4, 6.0][part] * size
+		way.damping_min = [5.0, 1.0][part]
+		way.damping_max = [8.0, 3.0][part]
+		way.gravity = Vector3.UP * [2.0, -3.0][part]
+		shower.amount = roundi([9, 34][part] * size)
+		shower.lifetime = [0.6, 0.9][part]
 		shower.one_shot = true
 		shower.explosiveness = 0.95
 		shower.process_material = way
 		shower.top_level = true
-		shower.set_instance_shader_parameter(&"size", 0.42 * sqrt(size))
+		shower.set_instance_shader_parameter(&"size", 0.36 * sqrt(size))
 		shower.set_instance_shader_parameter(&"body", body)
 		shower.finished.connect(shower.queue_free)
 		host.add_child(shower)
@@ -131,7 +131,7 @@ static func burst(host: Node3D, point: Vector3, size: float, who: Node3D = null)
 static func _emitter(part: int) -> GPUParticles3D:
 	var fire: GPUParticles3D = GPUParticles3D.new()
 
-	fire.draw_pass_1 = [_tongue, _puff, _cinder][part]
+	fire.draw_pass_1 = [_tongue, _cinder][part]
 	fire.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
 	fire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fire.visibility_aabb = AABB(Vector3.ONE * -4.0, Vector3.ONE * 8.0)
@@ -139,7 +139,7 @@ static func _emitter(part: int) -> GPUParticles3D:
 	return fire
 
 
-## How one part of a kind moves: 0 the licks, 1 the smoke, 2 the embers.
+## How one part of a kind moves: 0 the tongues, 1 the embers.
 static func _drift(kind: Kind, part: int) -> ParticleProcessMaterial:
 	var key: Vector2i = Vector2i(kind, part)
 	var way: ParticleProcessMaterial
@@ -154,25 +154,25 @@ static func _drift(kind: Kind, part: int) -> ParticleProcessMaterial:
 	way.emission_ring_inner_radius = RING[kind].y
 	way.emission_ring_height = RING[kind].z
 	way.direction = Vector3.UP
-	way.spread = [34.0, 25.0, 60.0][part] if kind != Kind.BLADE else 180.0
-	way.initial_velocity_min = [0.35, 0.2, 0.4][part]
-	way.initial_velocity_max = [0.95, 0.5, 1.5][part]
+	way.spread = [25.0, 35.0][part]
+	way.initial_velocity_min = [0.05, 0.5][part]
+	way.initial_velocity_max = [0.25, 1.4][part]
 	# The fire climbs, whatever way the sword points.
-	way.gravity = Vector3.UP * [2.2, 0.9, 0.9][part]
+	way.gravity = Vector3.UP * [0.5, 1.1][part]
 	way.turbulence_enabled = true
-	way.turbulence_noise_strength = [0.7, 0.4, 1.3][part]
+	way.turbulence_noise_strength = [0.2, 1.1][part]
 	way.turbulence_noise_scale = 2.4
 	way.turbulence_influence_min = 0.04
 	way.turbulence_influence_max = 0.14
 	way.anim_offset_max = 1.0
 
-	if part == 2:
-		way.scale_min = 0.018
-		way.scale_max = 0.06
+	if part == 1:
+		way.scale_min = 0.012
+		way.scale_max = 0.024
 		way.color_ramp = _cooling()
 	else:
-		way.scale_min = 0.4 * (SMOKE_SIZE if part == 1 else 1.0)
-		way.scale_max = 1.2 * (SMOKE_SIZE if part == 1 else 1.0)
+		way.scale_min = 0.6
+		way.scale_max = 1.15
 
 	_drifts[key] = way
 
@@ -195,8 +195,6 @@ static func _shape() -> void:
 		return
 
 	_tongue = _sheet(FLAME, 6, 0)
-	_puff = _sheet(FLAME, 0, -1)
-	(_puff.surface_get_material(0) as ShaderMaterial).set_shader_parameter(&"smoke", 1.0)
 	_cinder = _sheet(EMBER, 0, 1)
 
 
@@ -208,7 +206,7 @@ static func _sheet(shader: Shader, bends: int, priority: int) -> Mesh:
 	look.render_priority = priority
 
 	if shader == FLAME:
-		look.set_shader_parameter(&"noise", NOISE)
+		look.set_shader_parameter(&"fire", FIRE)
 
 	sheet.orientation = PlaneMesh.FACE_Z
 	sheet.size = Vector2.ONE

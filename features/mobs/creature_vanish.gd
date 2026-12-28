@@ -39,8 +39,8 @@ const EMBER_COLOR: Color = Color(1.0, 0.38, 0.1)
 ## Killed by the black fire (BlackFireHit, BlackBurn) the same burns violet over a black heart. The
 ## body carries the mark in its metadata, from the wound to the end.
 const BLACK_FIRE: StringName = &"black_fire"
-const BLACK_GLOW: Color = Color(0.62, 0.16, 1.0)
-const BLACK_COAL: Color = Color(0.02, 0.008, 0.04)
+const BLACK_GLOW: Color = Color(0.3, 0.3, 0.36)
+const BLACK_COAL: Color = Color(0.004, 0.004, 0.005)
 ## Caindo dentro do fogo que o matou, a silhueta do corpo aparece por cima das chamas (no Genshin o
 ## inimigo continua visível sob o efeito): inteira por IN_FIRE_SECONDS, quase toda a queda, e some
 ## em IN_FIRE_FADE_SECONDS, quando o fogo já virou fumaça. Número do Claude, dono não escolheu.

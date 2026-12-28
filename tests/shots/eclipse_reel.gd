@@ -47,6 +47,12 @@ func _run() -> void:
 	_view(PI - 0.42, 3.3, 1.75, 0.5, 42)
 	await _wait(1.2)
 
+	if _arguments.has("--close"):
+		await _from_close_by()
+		get_tree().quit()
+
+		return
+
 	if _arguments.has("--only"):
 		await _part(_arguments["--only"].to_int())
 		get_tree().quit()
@@ -73,10 +79,53 @@ func _run() -> void:
 	get_tree().quit()
 
 
+## The sword in his hand, from close by and from all round, one still of each (--close=folder).
+func _from_close_by() -> void:
+	const FROM: Array[Vector3] = [
+		Vector3(0.5, 2.6, 34.0),
+		Vector3(-0.9, 2.0, 40.0),
+		Vector3(-1.9, 2.4, 40.0),
+		Vector3(2.8, 2.6, 40.0),
+		Vector3(0.0, 4.2, 40.0),
+		Vector3(-0.5, 1.4, 44.0)
+	]
+	var blade: EclipseBlade = _sword._motion.blade
+
+	_caption.get_parent().hide()
+
+	for index in FROM.size():
+		var aim: Vector3 = blade.to_global(Vector3.UP * 0.45)
+
+		if index == 4:
+			aim = _player.global_position + Vector3.UP * 1.1
+
+		_view(FROM[index].x, FROM[index].y, 1.2, 0.0, FROM[index].z)
+		_lens.global_position += aim - _player.global_position - Vector3.UP * 1.1
+		_lens.look_at(aim)
+		await _snap("close_%d" % index)
+
+	# Held up at the last level, against the sky.
+	_send_action(CUT, true)
+	await _wait(HOLD[3])
+	_view(0.5, 3.4, 0.35, 0.0, 44.0, 1.75)
+	await _snap("raised_0")
+	_view(-0.75, 2.6, 0.7, 0.0, 44.0, 2.0)
+	await _snap("raised_1")
+	_send_action(CUT, false)
+
+
+func _snap(called: String) -> void:
+	await _wait(0.25)
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_arguments["--close"], called])
+
+
 ## One blow alone, for a close look: 0 the heavy ones, 1 to 3 the held ones.
 func _part(level: int) -> void:
 	if level == 0:
 		await _blows()
+	elif level == 4:
+		await _stroll()
 	else:
 		await _charged(level)
 
@@ -153,6 +202,30 @@ func _blows() -> void:
 	await _wait(1.7)
 
 
+## Standing, seen all round, and then walking and running: fire is judged in motion.
+func _stroll() -> void:
+	const TURN: int = 260
+
+	_say("Eclipse    ·    Parado e andando")
+
+	for frame in TURN:
+		_view(0.7 - frame * 0.012, 3.3, 1.25, 0.0, 40.0, 0.95)
+		await get_tree().physics_frame
+
+	_send_action(&"move_forward", true)
+
+	for frame in 300:
+		if frame == 150:
+			_send_action(&"sprint", true)
+
+		_view(-0.9 - frame * 0.003, 3.8, 1.3, 0.0, 42.0, 0.95)
+		await get_tree().physics_frame
+
+	_send_action(&"move_forward", false)
+	_send_action(&"sprint", false)
+	await _wait(0.7)
+
+
 func _charged(level: int) -> void:
 	_say(TAGS[level])
 	_view(PI - 0.42, 3.6, 1.8, 0.8, 42)
@@ -168,7 +241,7 @@ func _charged(level: int) -> void:
 	await _wait(1.0 if level == 3 else 0.72)
 	# What was cut.
 	_view(-2.3, 4.2 if level == 2 else 3.4, 1.5, 3.2, 38, 0.9)
-	await _wait(1.3 if level > 1 else 0.85)
+	await _wait(1.9)
 	print("Eclipse stroke ", level, " actual table entry ", _sword.level, " at ", _seconds)
 
 

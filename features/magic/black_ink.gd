@@ -1,17 +1,24 @@
 class_name BlackInk
 extends MeshInstance3D
-## The strokes of ink of the black sword: long strips that leave the back of who holds it and wind
-## out and round, behind and beside him. The path is fixed; the shader makes the fire run on it.
+## The great strokes of black fire round who holds the sword: arcs that leave his body low, go out,
+## climb and curl over him. They stand behind him whatever side the eye is on, and are laid there by
+## the shader (black_fire.gdshader), which also makes each one run out and be gone.
 
 const SHADER: Shader = preload("res://art/shaders/black_fire.gdshader")
-const STROKES: int = 12
-const STEPS: int = 48
+const STROKES: int = 8
+const STEPS: int = 56
 ## Half the width of a stroke, from the thinnest to the thickest (m).
-const WIDTH: Vector2 = Vector2(0.05, 0.15)
-## How far round him a stroke may come, from his back (share of half a turn): never in front.
-const ROUND: float = 0.6
+const WIDTH: Vector2 = Vector2(0.03, 0.1)
+## How long a stroke is, from the shortest to the longest (m), and how much it bends (rad).
+const LENGTH: Vector2 = Vector2(1.5, 3.0)
+const BEND: Vector2 = Vector2(1.5, 2.9)
+const DRAG: float = 0.16
+const GIVES: float = 6.0
 
 static var _woven: ArrayMesh
+
+var _blown: Vector3 = Vector3.UP
+var _was_at: Vector3 = Vector3.INF
 
 
 func _init() -> void:
@@ -20,7 +27,18 @@ func _init() -> void:
 
 	mesh = _woven
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	extra_cull_margin = 0.8
+	custom_aabb = AABB(Vector3(-3.0, -0.5, -3.0), Vector3(6.0, 4.5, 6.0))
+
+
+func _process(delta: float) -> void:
+	var way: Vector3 = Vector3.ZERO
+
+	if _was_at.is_finite() and delta > 0.0:
+		way = (global_position - _was_at) / delta
+
+	_was_at = global_position
+	_blown = _blown.lerp((Vector3.UP - way * DRAG).limit_length(1.4), 1.0 - exp(-GIVES * delta))
+	set_instance_shader_parameter(&"blown", _blown)
 
 
 static func _weave() -> ArrayMesh:
@@ -28,6 +46,7 @@ static func _weave() -> ArrayMesh:
 	var look: ShaderMaterial = ShaderMaterial.new()
 
 	look.shader = SHADER
+	look.render_priority = -1
 	look.set_shader_parameter(&"noise", BlackFire.NOISE)
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_material(look)
@@ -38,38 +57,31 @@ static func _weave() -> ArrayMesh:
 	return surface.commit()
 
 
+## x to one side of him and y up, on the sheet; z is how far behind the others it goes.
 static func _stroke(surface: SurfaceTool, index: int) -> void:
 	var phase: float = index * 2.39996
-	var width: float = lerpf(WIDTH.x, WIDTH.y, 0.5 + 0.5 * sin(phase * 4.0))
-	var first: int = index * (STEPS + 1) * 2
-
-	for step in (STEPS + 1) * 2:
-		var edge: int = step % 2
-		var t: float = float(step - edge) / (STEPS * 2)
-		var point: Vector3 = _path(index, t)
-
-		surface.set_uv(Vector2(edge, t))
-		surface.set_uv2(Vector2(phase, width))
-		surface.set_normal(point.direction_to(_path(index, t + 0.01)))
-		surface.add_vertex(point)
-
-		if step >= 2:
-			for corner: int in [-2, -1, 0]:
-				surface.add_index(first + step + corner)
-
-
-## Out of the back, away and round to one side; the high ones curl over, the low ones sweep the
-## ground.
-static func _path(index: int, t: float) -> Vector3:
-	var phase: float = index * 2.39996
+	var share: float = 0.5 + 0.5 * sin(phase * 4.0)
 	var side: float = -1.0 if index % 2 == 0 else 1.0
 	var level: float = index / float(STROKES - 1)
-	var turn: float = PI * (1.0 + side * (0.08 + t * ROUND * (0.75 + 0.25 * sin(phase))))
-	var far: float = 0.2 + (1.15 + 0.4 * sin(phase * 3.0)) * pow(t, 0.75)
-	var high: float = (
-		lerpf(0.25, 1.35, level)
-		+ sin(t * PI * 1.3 + phase) * 0.3 * t
-		+ t * lerpf(-0.15, 0.85, level)
-	)
+	var length: float = lerpf(LENGTH.y, LENGTH.x, level) * lerpf(0.8, 1.1, share)
+	var bend: float = lerpf(BEND.x, BEND.y, 0.5 + 0.5 * sin(phase * 2.0))
+	var heading: float = lerpf(-0.12, 0.8, level)
+	var point: Vector3 = Vector3(side * 0.12, lerpf(0.3, 1.45, level), 0.02 * index)
+	var first: int = index * (STEPS + 1) * 2
 
-	return Vector3(sin(turn) * far, maxf(high, 0.1), cos(turn) * far)
+	for step in STEPS + 1:
+		var t: float = step / float(STEPS)
+		var turn: float = heading + bend * t * t
+		var way: Vector3 = Vector3(side * cos(turn), sin(turn), 0.0)
+
+		for edge in 2:
+			surface.set_uv(Vector2(edge if side > 0.0 else 1 - edge, t))
+			surface.set_uv2(Vector2(phase, lerpf(WIDTH.x, WIDTH.y, share * (1.0 - 0.4 * level))))
+			surface.set_normal(way)
+			surface.add_vertex(point)
+
+		if step > 0:
+			for corner: int in [-2, -1, 0, 0, -1, 1]:
+				surface.add_index(first + step * 2 + corner)
+
+		point += way * length / STEPS

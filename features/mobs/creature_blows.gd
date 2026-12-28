@@ -38,6 +38,7 @@ const POISE_BREAK_SECONDS: float = 0.4
 
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
 var _fatal_plane: Plane
+var _fatal_way: Vector3
 var _blow: Impact
 var _blow_damage: float = 0.0
 var _is_new_blow: bool = false
@@ -178,6 +179,7 @@ func wound(
 
 	if blade != null and blade.stroke != BlackFireHit.Stroke.SWING:
 		_fatal_plane = blade.through(creature)
+		_fatal_way = blade.direction
 
 	body.show_hit(is_blocked, BlowMark.of(creature, impact, context))
 	creature.global_position += body.slid(push * CreatureBody.TUNING.push_of(damage), is_blocked)
@@ -197,4 +199,6 @@ func show_death(creature: Creature, pick: int, burned: bool) -> void:
 	if _fatal_plane.normal.is_zero_approx():
 		creature._body.die(pick, creature.queue_free, burned)
 	else:
-		EmberSplit.play(creature._body, _fatal_plane, creature.queue_free)
+		EmberSplit.play(
+			creature._body, _fatal_plane, creature.queue_free, creature.body_size(), _fatal_way
+		)

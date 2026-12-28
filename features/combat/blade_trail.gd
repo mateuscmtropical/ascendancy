@@ -54,6 +54,7 @@ var _place_tips: PackedVector3Array = []
 var _place_freshness: PackedFloat32Array = []
 var _strip: ImmediateMesh = ImmediateMesh.new()
 var _material: StandardMaterial3D = StandardMaterial3D.new()
+var _skin: Material
 
 
 ## O golpe de agora é um corte de espada perto do acerto: a lâmina risca o ar.
@@ -115,6 +116,12 @@ func follow(base: Node3D, tip: Node3D) -> void:
 ## A ribbon of light: `glow` times brighter than white.
 func shine(glow: float) -> void:
 	_material.albedo_color = Color(glow, glow, glow)
+
+
+## Its own look instead of the flat colour. UV.x is how fresh the ribbon is there (1 at the blade),
+## UV.y goes from its inner edge to the point.
+func look(material: Material) -> void:
+	_skin = material
 
 
 func start_cut() -> void:
@@ -198,7 +205,7 @@ func _draw_strip() -> void:
 		return
 
 	_lay_places()
-	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
+	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material if _skin == null else _skin)
 
 	for place in _place_tips.size():
 		_add_edge(place)
@@ -253,8 +260,10 @@ func _add_edge(place: int) -> void:
 	var tip: Vector3 = _place_tips[place] + (_place_tips[place] - base) * overreach
 
 	_strip.surface_set_color(Color(faded, 0.0) if is_soft_inside else faded)
-	_strip.surface_add_vertex(tip.lerp(base, freshness))
+	_strip.surface_set_uv(Vector2(freshness, 0.0))
+	_strip.surface_add_vertex(tip.lerp(base, freshness if _skin == null else 1.0))
 	_strip.surface_set_color(faded)
+	_strip.surface_set_uv(Vector2(freshness, 1.0))
 	_strip.surface_add_vertex(tip)
 
 

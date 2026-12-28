@@ -1,84 +1,67 @@
 class_name EclipseBlade
 extends Node3D
-## A fluted blade of obsidian, two hooked quillons, a pointed counterweight. The origin
-## is the grip. +Y runs down the edge, +X across the bevel.
+## The sword of black fire: a straight katana with no metal in it, only fire that keeps the shape of
+## one (black_blade.gdshader). The origin is the grip. +Y runs up the blade, +X to its edge.
 
-const TIP: float = 1.38
-const STEEL: Shader = preload("res://art/shaders/eclipse_steel.gdshader")
-# Each section is center X, height, half-width, half-depth (m).
-const BLADE: PackedVector4Array = [
-	Vector4(0, -0.29, 0.002, 0.002),
-	Vector4(0, -0.22, 0.055, 0.045),
-	Vector4(0, -0.16, 0.026, 0.023),
-	Vector4(0, 0.1, 0.024, 0.023),
-	Vector4(0, 0.17, 0.082, 0.055),
-	Vector4(0, 0.24, 0.051, 0.042),
-	Vector4(0, 0.35, 0.107, 0.043),
-	Vector4(0, 0.4, 0.082, 0.038),
-	Vector4(0, 1.13, 0.056, 0.026),
-	Vector4(0, TIP, 0.001, 0.001)
-]
-const HORN: PackedVector4Array = [
-	Vector4(0, 0.08, 0.016, 0.014),
-	Vector4(0.087, 0.13, 0.068, 0.033),
-	Vector4(0.14, 0.174, 0.056, 0.03),
-	Vector4(0.181, 0.24, 0.036, 0.022),
-	Vector4(0.196, 0.3, 0.022, 0.013),
-	Vector4(0.19, 0.39, 0.001, 0.001)
-]
+const TIP: float = 1.28
+const LOOK: Shader = preload("res://art/shaders/black_blade.gdshader")
+## How far the way of the blade blows the fire back (per m/s), and how fast it gives in to it.
+const DRAG: float = 0.3
+const GIVES: float = 14.0
+## Where on the blade its way is measured (m from the grip).
+const MIDDLE: float = 0.7
 
-static var _forged: ArrayMesh
+static var _sheet: PlaneMesh
 
 var fire: BlackFire = BlackFire.new(BlackFire.Kind.BLADE)
 
-var _steel: MeshInstance3D = MeshInstance3D.new()
+var _flame: MeshInstance3D = MeshInstance3D.new()
+var _blown: Vector3 = Vector3.UP
+var _was_at: Vector3 = Vector3.INF
 
 
 func _init() -> void:
-	if _forged == null:
-		_forged = _forge()
+	if _sheet == null:
+		_sheet = _lay()
 
-	_steel.mesh = _forged
-	_steel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_steel)
+	_flame.mesh = _sheet
+	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The sheet is laid by the shader round the blade, whatever way the eye is.
+	_flame.custom_aabb = AABB(Vector3(-0.8, -0.6, -0.8), Vector3(1.6, 2.6, 1.6))
+	add_child(_flame)
 	add_child(fire)
+
+
+func _process(delta: float) -> void:
+	var here: Vector3 = to_global(Vector3.UP * MIDDLE)
+	var way: Vector3 = Vector3.ZERO
+
+	if _was_at.is_finite() and delta > 0.0:
+		way = (here - _was_at) / delta
+
+	_was_at = here
+	_blown = _blown.lerp((Vector3.UP - way * DRAG).limit_length(1.0), 1.0 - exp(-GIVES * delta))
+	_flame.set_instance_shader_parameter(&"blown", _blown)
 
 
 func form(length_share: float, heat: float) -> void:
 	visible = length_share > 0.01
 	scale = Vector3(1.0, maxf(length_share, 0.001), 1.0)
-	_steel.set_instance_shader_parameter(&"charge", heat)
+	_flame.set_instance_shader_parameter(&"heat", clampf(heat, 0.0, 1.0))
 	fire.stoke(length_share * (0.84 + heat * 0.73))
 
 
-static func _forge() -> ArrayMesh:
-	var surface: SurfaceTool = SurfaceTool.new()
+static func _lay() -> PlaneMesh:
+	var sheet: PlaneMesh = PlaneMesh.new()
 	var look: ShaderMaterial = ShaderMaterial.new()
 
-	look.shader = STEEL
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	surface.set_material(look)
-	_facet(surface, BLADE, 1.0)
-	_facet(surface, HORN, 1.0)
-	_facet(surface, HORN, -1.0)
-	surface.generate_normals()
-	surface.index()
+	look.shader = LOOK
+	look.render_priority = 2
+	look.set_shader_parameter(&"noise", BlackFire.NOISE)
+	look.set_shader_parameter(&"fire", BlackFire.FIRE)
+	look.set_shader_parameter(&"reach", TIP)
+	sheet.orientation = PlaneMesh.FACE_Z
+	sheet.size = Vector2.ONE
+	sheet.material = look
 
-	return surface.commit()
-
-
-static func _facet(surface: SurfaceTool, sections: PackedVector4Array, side: float) -> void:
-	const CORNERS: PackedInt32Array = [0, 1, 2, 2, 1, 3]
-	for index in (sections.size() - 1) * 24:
-		@warning_ignore("integer_division")
-		var row: int = index / 24
-		@warning_ignore("integer_division")
-		var face: int = index / 6 % 4
-		var corner: int = CORNERS[index % 6]
-		var section: Vector4 = sections[row + (corner >> 1)]
-		var angle: float = (face + corner % 2) * PI * 0.5
-
-		surface.set_uv(Vector2(cos(angle), section.y))
-		surface.add_vertex(
-			Vector3(side * (section.x + section.z * cos(angle)), section.y, section.w * sin(angle))
-		)
+	return sheet

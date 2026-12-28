@@ -21,6 +21,8 @@ const SOUND: Array[AudioStream] = [
 
 var _motion: EclipseMotion
 var _landed: bool = false
+## The level its fire last leapt at in this charge.
+var _leapt: int = 0
 
 
 func _init() -> void:
@@ -30,6 +32,7 @@ func _init() -> void:
 	call_gesture_seconds = EclipsePose.DRAW_TIME
 	undo_seconds = EclipseMotion.FADE
 	walk_pace = 0.45
+	lights_hand = false
 
 
 func _prepare() -> void:
@@ -76,8 +79,19 @@ func charge_look() -> ChargeLook:
 	look.hum = HUM
 	look.level_sound = BELL
 	look.has_dust = false
+	look.has_light = false
 
 	return look
+
+
+## Each level reached, the fire on him leaps.
+func show_charge(is_held: bool) -> void:
+	var reached: int = level_now() if is_held else 0
+
+	if reached > maxi(_leapt, 1):
+		_motion.leap(reached - 1)
+
+	_leapt = reached
 
 
 func level_color(of_level: int) -> Color:

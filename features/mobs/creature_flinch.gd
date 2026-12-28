@@ -78,6 +78,7 @@ const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshade
 
 ## One of each for every creature: the white of a blow taken and the steel of a blocked one.
 static var _flash_looks: Dictionary[bool, ShaderMaterial] = {}
+static var _black_look: ShaderMaterial
 
 
 ## Tomba model (que descansa em rest) para away, no espaço do pai dele, e devolve.
@@ -116,7 +117,10 @@ static func pose_at(
 
 
 ## What the body is covered with for the moment of the blow.
-static func flash_look(is_blocked: bool) -> ShaderMaterial:
+static func flash_look(is_blocked: bool, is_black: bool = false) -> ShaderMaterial:
+	if is_black and not is_blocked:
+		return _blackened()
+
 	if not _flash_looks.has(is_blocked):
 		var look: ShaderMaterial = ShaderMaterial.new()
 
@@ -131,6 +135,18 @@ static func flash_look(is_blocked: bool) -> ShaderMaterial:
 		_flash_looks[is_blocked] = look
 
 	return _flash_looks[is_blocked]
+
+
+## Under the black sword he is for that moment a black shape, not a white one.
+static func _blackened() -> ShaderMaterial:
+	if _black_look == null:
+		_black_look = ShaderMaterial.new()
+		_black_look.shader = FLASH_SHADER
+		_black_look.set_shader_parameter(&"tint", Color.BLACK)
+		_black_look.set_shader_parameter(&"veil", 0.94)
+		_black_look.set_shader_parameter(&"edge", 0.0)
+
+	return _black_look
 
 
 ## White for `seconds` from now (show turns it on and off), by its own clock, in real seconds: the
