@@ -19,12 +19,14 @@ static func add(center: Vector3, radius: float) -> void:
 	_show()
 
 
-## O chão de cratera em area sarou: a água volta onde estavam as crateras dele.
-static func remove_inside(area: Rect2) -> void:
+## O chão em area saiu: a água volta, exceto na parte adotada pelo chão de cratera seguinte.
+static func remove_inside(area: Rect2, inherited: Rect2 = Rect2()) -> void:
 	var kept: PackedVector3Array = PackedVector3Array()
 
 	for circle in _circles:
-		if not area.has_point(Vector2(circle.x, circle.y)):
+		var center: Vector2 = Vector2(circle.x, circle.y)
+
+		if not area.has_point(center) or inherited.has_point(center):
 			kept.append(circle)
 
 	_circles = kept
