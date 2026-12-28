@@ -1,16 +1,27 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
+// The blade of Eclipse (EclipseBlade): obsidian with a white-violet edge, so the sword is drawn as a
+// line of light through its own black fire, and signs that run from the fist to the point. The
+// guard stays dark, with only a rim of it. UV.x goes from -1 to +1 across the bevel, UV.y measures
+// metres from the fist.
+
 instance uniform float charge : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
-	// UV.x goes from -1 to +1 across the bevel. UV.y measures metres from the fist.
 	float edge = abs(UV.x);
-	float light = sin(UV.y * 14.0 - TIME * 7.0);
+	float blade = smoothstep(0.3, 0.42, UV.y);
+	float light = sin(UV.y * 9.0 - TIME * 6.0) * 0.5 + 0.5;
+	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float diamond = abs(fract(UV.y * 4.0) - 0.5) + edge * 0.62;
-	float rune = (1.0 - smoothstep(0.015, 0.052, abs(diamond - 0.19))) * step(0.23, UV.y);
-	float glint = smoothstep(0.78, 0.99, edge);
-	vec3 steel = mix(vec3(0.002, 0.001, 0.009), vec3(0.05, 0.021, 0.10), step(UV.x, 0.0));
-	vec3 glow = mix(vec3(0.53, 0.04, 1.0), vec3(3.4, 0.66, 1.24), light * 0.5 + 0.5);
-	ALBEDO = steel + glow * (rune + glint + charge * 0.07) * (0.73 + charge * 1.9);
+	float rune = (1.0 - smoothstep(0.015, 0.052, abs(diamond - 0.19))) * blade;
+	float line = smoothstep(mix(0.9, 0.8, blade), 1.0, edge) * step(0.1, UV.y);
+	vec3 steel = mix(vec3(0.004, 0.002, 0.014), vec3(0.03, 0.02, 0.06), step(UV.x, 0.0));
+	vec3 violet = mix(vec3(0.42, 0.1, 1.5), vec3(1.1, 0.5, 2.4), light);
+
+	steel += vec3(0.05, 0.03, 0.12) * pow(facing, 14.0);
+	steel += vec3(0.09, 0.02, 0.26) * pow(1.0 - facing, 3.0);
+	ALBEDO = steel + violet * rune * (0.55 + charge * 1.6)
+		+ mix(violet, vec3(2.2, 1.9, 2.8), 0.55 * blade) * line
+			* mix(0.3, 0.9 + 0.3 * light + charge * 1.5, blade);
 }

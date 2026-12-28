@@ -10,7 +10,7 @@ const DRAW_TIME: float = 1.55
 const LOW: Vector3 = Vector3(-0.43, -0.49, 0.19)
 const LOW_EDGE: Vector3 = Vector3(-0.65, -0.52, 0.55)
 const FREE: Vector3 = Vector3(0.39, -0.48, 0.17)
-const MEET: Vector3 = Vector3(0, -0.22, 0.54)
+const MEET: Vector3 = Vector3(0, -0.33, 0.52)
 const COIL: Vector3 = Vector3(-0.53, -0.08, 0.19)
 const HIGH: Vector3 = Vector3(-0.08, 0.55, 0.25)
 const RAISED: Vector3 = Vector3(-0.74, 0.64, -0.21)
@@ -131,7 +131,7 @@ func _draw_sword() -> void:
 	var apart: float = smoothstep(0.49, 1.13, age)
 	var lower: float = smoothstep(1.12, DRAW_TIME, age)
 	var distance: float = 0.034 + 0.64 * apart
-	var middle: Vector3 = MEET + Vector3(0.0, 0.12, -0.28) * apart
+	var middle: Vector3 = MEET + Vector3(0.0, 0.13, -0.24) * apart
 
 	joined = 1.0 - lower
 	grip = (middle + Vector3.LEFT * distance).lerp(LOW, lower)

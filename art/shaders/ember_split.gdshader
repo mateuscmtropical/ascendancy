@@ -35,6 +35,8 @@ void fragment() {
 	vec3 ink = vec3(0.008, 0.001, 0.016);
 	vec3 dye = cloth.rgb * (painted ? COLOR.rgb : vec3(1.0));
 	ALBEDO = FRONT_FACING ? mix(ink, dye, remaining) : ink;
-	EMISSION = vec3(2.5, 0.25, 1.3) * (seam + 1.0 - remaining);
+	// The flesh chars to ink and only the front of the burn glows: all of it lit was a pink ghost.
+	float front = smoothstep(0.0, 0.05, remaining) * smoothstep(0.16, 0.05, remaining);
+	EMISSION = vec3(0.6, 0.14, 1.9) * (seam * remaining + front);
 	EMISSION += vec3(1.0) * (1.0 - smoothstep(0.0, 0.07, elapsed));
 }

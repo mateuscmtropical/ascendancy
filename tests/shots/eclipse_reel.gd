@@ -1,62 +1,141 @@
 extends SpellStage
+## Eclipse demonstration. Real wheel and input events. --world uses the full hub.
+## Otherwise the clearing at nightfall of the spell bench (DuskGrove).
+## --stills and --step use SpellStage's frame sampler.
+
+const TAGS: PackedStringArray = [
+	"Golpes pesados", "I    Estocada de fogo", "II    Corte lateral", "III    Ruptura"
+]
+const HOLD: Array[float] = [0.07, 0.84, 1.58, 2.62]
+const MUSIC: PackedScene = preload("res://features/audio/world_audio.tscn")
 
 var _lens: Camera3D = Camera3D.new()
-var _motion: EclipseMotion
-var _spell: QuickSpell
+var _sword: EclipseSpell
 var _ahead: Vector3
+var _peak: int = 0
+var _mana: Label = Label.new()
 
 
 func _run() -> void:
-	_build_floor()
-	await _wait(0.7)
+	if _arguments.has("--world"):
+		await _open_world()
+	else:
+		_build_floor()
+		add_child(MUSIC.instantiate())
+		(get_tree().get_first_node_in_group(Soundscape.GROUP) as Soundscape).listener = _player
+		await _wait(0.65)
+
 	_get_ready()
 	_learn(20)
-	_spell = QuickSpell.new()
-	_spell.model = _player.get_node("CharacterModel")
-	_spell.aim_from = _spell.model
-	_spell.numbers = load("res://features/magic/eclipse.tres")
-	_player.add_child(_spell)
-	_motion = EclipseMotion.new()
-	_spell.add_child(_motion)
-	_motion.setup(_spell.model)
-	_ahead = _spell.front()
-	_far_point = _home + _ahead * 30
+	_sword = _player.get_node("EclipseSpell")
+	_ahead = _sword.front()
+	_far_point = _player.global_position + _ahead * 32.0
+	_chapter = &"Eclipse"
+	_caption.add_theme_font_override(&"font", VitalsHud.FONT)
+	_caption.add_theme_font_size_override(&"font_size", 32)
+	_caption.get_parent().add_child(_mana)
+	_mana.position = _caption.position + Vector2.DOWN * 41
+	_mana.add_theme_font_size_override(&"font_size", 19)
+	_mana.add_theme_font_override(&"font", VitalsHud.FONT)
+	_mana.add_theme_constant_override(&"outline_size", 5)
+	_mana.add_theme_color_override(&"font_color", Color(0.86, 0.83, 1.0))
 	add_child(_lens)
-	_lens.current = true
-	_lens.fov = 36
-	_see(0.35, 3.8, 1.15)
-	_motion.summon()
-	await _wait(2.0)
-	for kind in 4:
-		await _take(kind)
+	await _wait(0.95)
+	_say("Eclipse    ·    Espada de fogo negro")
+	await _summon()
+	_player.make_camera_current()
+	await _wait(0.55)
+	await _blows()
+	await _clear()
+	await _charged(1)
+	await _clear()
+	await _charged(2)
+	await _clear()
+	_say("Tecla 1    ·    Desfazer a espada")
+	_player.make_camera_current()
+	await _tap(WeaponHands.TOGGLE_ACTION)
+	await _wait(1.65)
+	_say("Eclipse    ·    Invocação pela roleta")
+	await _summon()
+	await _charged(3)
+	_player.make_camera_current()
+	await _wait(1.1)
+	print("Eclipse video memory peak reported by Godot (MiB) ", _peak / 1048576.0)
 	get_tree().quit()
 
 
-func _see(angle: float, distance: float, height: float) -> void:
-	_lens.global_position = (
-		_player.global_position + _ahead.rotated(Vector3.UP, angle) * distance + Vector3.UP * height
+func _process(delta: float) -> void:
+	super(delta)
+
+	if not _is_looking:
+		return
+
+	var vitals: Vitals = _player.get_node("Vitals")
+	var mana: float = vitals.value(Vitals.Pool.MANA)
+	_peak = maxi(
+		_peak, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)
 	)
-	_lens.look_at(_player.global_position + Vector3.UP * 1.04)
+	_mana.text = "Mana   %d / %d" % [ceilf(mana), vitals.maximum(Vitals.Pool.MANA)]
 
 
-func _take(kind: BlackFireHit.Stroke) -> void:
-	_send(Creature.Species.BANDIT, 3 if kind == 2 else 1, 2 if kind == 0 else 4, false)
-	for mob in _creatures:
-		mob.set_physics_process(false)
-		mob.look_at(_player.global_position, Vector3.UP, true)
-	_see(-2.15, 6.5, 2.25)
-	_lens.look_at(_player.global_position + Vector3.UP * 1.15 + _ahead * 2)
-	_spell.level = kind + 1
-	_motion.coil(float(kind) / 3.0, 0)
-	_motion.pose.stroke = kind
-	for index in 28:
-		_motion.pose.wind = smoothstep(0.0, 26.0, index)
-		await get_tree().physics_frame
-	await _wait(0.35)
-	for index in 16:
-		_motion.swing(kind, index / 16.0)
-		await get_tree().physics_frame
-	_motion.land(kind)
-	BlackFireHit.launch(_spell, kind, _ahead)
-	await _wait(1.3)
-	await _clear()
+func _summon() -> void:
+	var wheel: SpellWheel = _player.get_node("SpellWheel")
+
+	_view(0.31, 3.75, 1.25, 0.0, 35.0)
+	await _click_slice(wheel.spells.find(_sword))
+	await _wait(2.16)
+
+
+func _view(angle: float, distance: float, height: float, aim: float, fov: float) -> void:
+	var center: Vector3 = _player.global_position + _ahead * aim
+	var offset: Vector3 = _ahead.rotated(Vector3.UP, angle) * distance
+
+	_lens.global_position = center + offset + Vector3.UP * height
+	_lens.look_at(center + Vector3.UP * (1.06 if aim == 0.0 else 1.22))
+	_lens.fov = fov
+	_lens.current = true
+
+
+func _blows() -> void:
+	_say(TAGS[0])
+	_targets(Creature.Species.LIVING_ARMOR, 1, 1.9)
+	await _wait(0.45)
+	await _tap(CUT)
+	await _wait(1.25)
+	_view(-1.78, 5.6, 1.6, 1.35, 34)
+	await _tap(CUT)
+	await _wait(0.8)
+	await _tap(CUT)
+	await _wait(1.45)
+
+
+func _charged(level: int) -> void:
+	_say(TAGS[level])
+	_player.make_camera_current()
+	_targets(
+		Creature.Species.BANDIT if level > 1 else Creature.Species.GOBLIN_RAGGED,
+		3 if level == 2 else 1,
+		4.3
+	)
+	await _wait(0.43)
+	if level == 1:
+		_view(-1.96, 6.3, 1.8, 2.25, 34)
+	elif level == 3:
+		_view(-2.36, 7.1, 2.6, 2.2, 38)
+	await _hold_attack(level)
+	await _wait(1.88)
+	print("Eclipse stroke ", level, " actual table entry ", _sword.level, " at ", _seconds)
+
+
+func _hold_attack(level: int) -> void:
+	_send_action(CUT, true)
+	await _wait(HOLD[level])
+	_send_action(CUT, false)
+
+
+func _targets(kind: Creature.Species, count: int, away: float) -> void:
+	_send(kind, count, away, false)
+
+	for creature in _creatures:
+		creature.set_physics_process(false)
+		creature.look_at(_player.global_position, Vector3.UP, true)

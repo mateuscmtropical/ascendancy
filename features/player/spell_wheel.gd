@@ -43,8 +43,6 @@ const QUICK_MANA_SHARE_BY_SPELL: Dictionary[StringName, float] = {
 ## RadialDial, que desenha a roda.
 const AIM_REACH: float = RadialDial.AIM_REACH
 
-## Sete fatias (RadialDial): a roda maior, o símbolo menor e mais alto e a nota pequena, para o nome
-## e a nota caberem na fatia.
 const DIAL_SCALE: float = 1.25
 const ICON_SCALE: float = 0.86
 const ICON_LIFT: float = 18.0
@@ -452,6 +450,9 @@ func spell_notes() -> PackedStringArray:
 func _level_note(spell: Node3D) -> String:
 	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
 	var levels: Resource = null
+
+	if spell is EclipseSpell:
+		return "Legendary"
 
 	if spell is FireballSpell:
 		levels = FireballLevels.table()

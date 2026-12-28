@@ -8,10 +8,19 @@ const DRAW: AudioStream = preload("res://art/audio/cleave_slash.tres")
 const FADE: float = 0.24
 const AFTER: float = 0.52
 const TOUCH: float = 0.46
+## The light the sword throws: at rest, what the charge adds, and how far (m).
+const LIGHT: Vector2 = Vector2(1.5, 3.2)
+const LIGHT_REACH: float = 6.5
+## How fast the strokes of ink wind round him (rad/s) and how far they open with the charge.
+const SWIRL_SPEED: float = 0.55
+const SWIRL_OPENS: float = 0.3
 const ARC_AT_HIT: Array[float] = [0.57, 0.91, 0.56, 0.92]
 
 var blade: EclipseBlade = EclipseBlade.new()
 var aura: BlackFire = BlackFire.new()
+var swirl: BlackFire = BlackFire.new(BlackFire.Kind.SWIRL)
+var hearth: BlackFire = BlackFire.new(BlackFire.Kind.GROUND)
+var light: OmniLight3D = OmniLight3D.new()
 var pose: EclipsePose
 var _model: CharacterModel
 var _trail: BladeTrail = BladeTrail.new()
@@ -23,6 +32,7 @@ var _after: float = INF
 var _dodge: PlayerDodge
 var _stagger: PlayerStagger
 var _bent: float = 0.0
+var _seconds: float = 0.0
 
 
 func setup(model: CharacterModel) -> void:
@@ -36,6 +46,12 @@ func setup(model: CharacterModel) -> void:
 	_tip.position = Vector3.UP * EclipseBlade.TIP
 	blade.visible = false
 	add_child(aura)
+	add_child(swirl)
+	add_child(hearth)
+	light.light_color = BlackFire.LIGHT
+	light.omni_range = LIGHT_REACH
+	light.position.y = 0.7
+	blade.add_child(light)
 	_trail.follow(blade, _tip)
 	_trail.inner_share = 0.19
 	_trail.taper = 0.7
@@ -125,14 +141,32 @@ func _process(delta: float) -> void:
 
 	_bent = move_toward(_bent, float(gives_way), delta * 9.0)
 	pose.influence = smoothstep(0.0, 0.37, pose.age) * _presence * (1.0 - _bent)
-	aura.global_basis = _model.global_basis.orthonormalized()
-	aura.stoke(smoothstep(0.36, 1.15, pose.age) * _presence * (0.8 + _strength * 0.69))
+	_burn(delta)
 
 	if _presence <= 0.0:
 		hide()
 		set_process(false)
 		pose.queue_free()
 		pose = null
+
+
+## The fire that comes out of him and the light of the blade, both growing with the charge.
+func _burn(delta: float) -> void:
+	var share: float = smoothstep(0.36, 1.15, pose.age) * _presence
+
+	_seconds += delta
+	aura.global_basis = _model.global_basis.orthonormalized()
+	aura.stoke(share * (0.8 + _strength * 0.69))
+	swirl.global_basis = (
+		aura.global_basis
+		* Basis(Vector3.UP, sin(_seconds * SWIRL_SPEED) * 0.35)
+		* Basis.from_scale(Vector3.ONE * (0.6 + 0.4 * share + SWIRL_OPENS * _strength))
+	)
+	swirl.stoke(share * (0.85 + _strength * 0.6))
+	hearth.stoke(share * (0.7 + _strength * 0.6))
+	light.light_energy = (
+		share * (LIGHT.x + LIGHT.y * _strength) * (0.86 + 0.14 * sin(_seconds * 13.0))
+	)
 
 
 func _exit_tree() -> void:
