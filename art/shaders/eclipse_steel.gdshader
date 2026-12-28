@@ -12,7 +12,9 @@ void fragment() {
 	float edge = abs(UV.x);
 	float blade = smoothstep(0.3, 0.42, UV.y);
 	float light = sin(UV.y * 9.0 - TIME * 6.0) * 0.5 + 0.5;
-	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	// Interpolated past the edge of a tiny triangle, a bare normal or a negative pow is not a number,
+	// and the glow opens that one pixel into a white disc.
+	float facing = min(abs(dot(NORMAL / max(length(NORMAL), 0.001), normalize(VIEW))), 1.0);
 	float diamond = abs(fract(UV.y * 4.0) - 0.5) + edge * 0.62;
 	float rune = (1.0 - smoothstep(0.015, 0.052, abs(diamond - 0.19))) * blade;
 	float line = smoothstep(mix(0.9, 0.8, blade), 1.0, edge) * step(0.1, UV.y);
