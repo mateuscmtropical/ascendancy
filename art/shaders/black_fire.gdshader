@@ -30,7 +30,7 @@ void vertex() {
 	vec4 pos = MODELVIEW_MATRIX * vec4(center, 1.0);
 	width *= min(heat, 1.0) + max(heat - 1.0, 0.0) * 0.45;
 	// Where the stroke comes at the eye it would end in a flat brush: there it thins out.
-	width *= smoothstep(0.05, 0.6, length(axis.xy) / max(length(axis), 0.001));
+	width *= smoothstep(0.1, 1.0, length(axis.xy) / max(length(axis), 0.001));
 	pos.xy += side * (UV.x * 2.0 - 1.0) * width * length(MODEL_MATRIX[0].xyz);
 	POSITION = PROJECTION_MATRIX * pos;
 }
