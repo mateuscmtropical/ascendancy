@@ -140,17 +140,31 @@ func _pose(phase: float) -> void:
 			height = 0.818 - 0.045 * compression
 		point = Vector3(weight * (0.024 if _run else 0.044), height, -0.042)
 		# Pelvis follows the leading foot. Shoulders lag in opposition, gaze stays ahead.
-		var hips: Basis = Basis(Vector3.UP, yaw) * _skeleton.get_bone_global_rest(hip).basis
-		var chest: float = (0.14 if _dual else 0.073) * cos(angle - 0.38)
-		var pitch: float = (0.32 if _run else 0.035) + compression * 0.027
-		var counter: Basis = Basis(Vector3.UP, chest) * Basis(Vector3.RIGHT, pitch)
+		# On the run the whole trunk falls into the step: the pelvis tips first, the
+		# armour drops on each landing and the shoulder over the loaded leg sinks.
+		var tip: float = 0.3 if _run else 0.05
+		# Behind the greatsword he runs shoulder first, the blade trailing over the other.
+		var lead: float = -0.42 if _run and not _dual else 0.0
+		var sink: float = (0.075 if _run else 0.035) * sin(angle - 0.25)
+		var hips: Basis = (
+			Basis(Vector3.UP, yaw * (1.7 if _run else 1.0))
+			* Basis(Vector3.RIGHT, tip)
+			* _skeleton.get_bone_global_rest(hip).basis
+		)
+		var chest: float = (0.14 if _dual else 0.073) * (2.1 if _run else 1.0) * cos(angle - 0.38)
+		var pitch: float = (0.52 if _run else 0.07) + compression * (0.07 if _run else 0.027)
+		var counter: Basis = (
+			Basis(Vector3.RIGHT, pitch)
+			* Basis(Vector3.UP, chest + lead)
+			* Basis(Vector3.FORWARD, sink)
+		)
 		var spine: int = _skeleton.find_bone(&"spine_01")
 		var spine_turn: Basis = _skeleton.get_bone_global_pose(spine).basis
 
 		_set_turn(hip, hips)
 		_set_turn(spine, counter * spine_turn)
-		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.UP, -chest)
-		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.RIGHT, -pitch * 0.85)
+		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.UP, -chest - lead)
+		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.RIGHT, -(pitch + tip) * 0.85)
 		if _dual:
 			_carry_daggers(angle)
 
@@ -162,7 +176,7 @@ func _pose(phase: float) -> void:
 ## The shoulder leads the step. The elbow folds a beat later, carrying the
 ## guard up past the breastplate on the way forward, clear of the rising knee.
 func _carry_daggers(angle: float) -> void:
-	var backswing: float = (0.56 if _run else 0.24) * cos(angle - 0.17)
+	var backswing: float = (0.74 if _run else 0.24) * cos(angle - 0.17)
 	var fold: float = cos(angle - 0.44)
 	var room: float = 0.19 if _run else 0.105
 	var tuck: float = 0.26 if _run else 0.11
