@@ -183,8 +183,9 @@ static func _field_image(area: Rect2) -> Image:
 	return Image.create_from_data(FIELD_SAMPLES, FIELD_SAMPLES, false, Image.FORMAT_RG8, bytes)
 
 
-## Por vértice: altura, quanto ela sobe do vizinho do oeste ao do leste e do norte ao do sul (na
-## borda do pedaço, o próprio vértice faz de vizinho) e quanto o chão é areia de margem.
+## Por vértice: altura, quanto ela sobe do vizinho do oeste ao do leste e do norte ao do sul,
+## e quanto o chão é areia de margem. Na borda a diferença atravessa a emenda: vem da normal
+## do chão, calculada com uma fileira a mais em volta do pedaço.
 static func _relief_image(chunk: WildsChunk) -> Image:
 	var side: int = WildsChunk.SAMPLES_PER_SIDE
 	var last: int = side - 1
@@ -205,6 +206,15 @@ static func _relief_image(chunk: WildsChunk) -> Image:
 			heights[mini(z + 1, last) * side + x] - heights[maxi(z - 1, 0) * side + x]
 		)
 		relief[vertex * 4 + 3] = chunk.colors[vertex].a
+
+		# A diferença unilateral na borda deixava a ladeira mais plana de um lado da emenda.
+		# Recupera a diferença central (a mesma nos dois pedaços) da normal que já foi calculada.
+		if x == 0 or x == last or z == 0 or z == last:
+			var normal: Vector3 = chunk.normals[vertex]
+			var span: float = 2.0 * WildsChunk.CELL / normal.y
+
+			relief[vertex * 4 + 1] = -normal.x * span
+			relief[vertex * 4 + 2] = -normal.z * span
 
 	return _sample_image(relief.to_byte_array(), Image.FORMAT_RGBAF)
 
