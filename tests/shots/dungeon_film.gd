@@ -3,7 +3,8 @@ extends "res://tests/shots/dungeon_tour.gd"
 ## na altura dos olhos, vira para o que está nos pontos pedidos e termina na sala do chefe. Rodar
 ## com --write-movie <avi> --fixed-fps 30. Argumentos além dos de dungeon_tour.gd: --bosses=<um>,
 ## [--speed=7: m/s], [--by=x,y,z;!x,y,z...: pontos por onde passar, nas medidas da planta, só no
-## castelo; antes do que tem "!", ou sem caminho a pé, há um corte], [--look=x,y,z;...: o que chama
+## castelo; antes do que tem "!", ou sem caminho a pé, há um corte; um quarto
+## número é a velocidade dali até o próximo corte], [--look=x,y,z;...: o que chama
 ## o olhar, na planta], [--most=90: segundos de filme].
 
 const SMOOTH: float = 3.2
@@ -18,6 +19,8 @@ const FIRST_WAIT: float = 60.0
 
 var _speed: float
 var _left: float
+## Começo do trecho -> a velocidade dele, quando não é a de todos.
+var _pace: Dictionary[Vector3, float] = {}
 var _sights: Array[Vector3] = []
 
 
@@ -35,7 +38,9 @@ func _visit(dungeon: Dungeon) -> void:
 		await _walk(leg)
 		await _hold(_drawn_by(_camera.global_position - _camera.global_basis.z * LOOK_AHEAD))
 
-	await _hold(dungeon.arena_center() + Vector3.UP * DRAWS_UP)
+	await _hold(
+		dungeon.arena_center() + Vector3.UP * DRAWS_UP if _sights.is_empty() else _sights.back()
+	)
 
 
 ## Os trechos sem corte; o último termina na sala do chefe.
@@ -58,6 +63,9 @@ func _legs_of(dungeon: Dungeon) -> Array:
 		if more.size() < 2 or listed.begins_with("!"):
 			legs.append(leg)
 			leg = [spot] as Array[Vector3]
+
+			if listed.get_slice_count(",") > 3:
+				_pace[spot] = listed.get_slice(",", 3).to_float()
 		else:
 			leg.append_array(more.slice(1))
 
@@ -94,12 +102,13 @@ func _settle_at(leg: Array[Vector3]) -> void:
 
 func _walk(leg: Array[Vector3]) -> void:
 	var long: float = _length_of(leg)
+	var speed: float = _pace.get(leg[0], _speed)
 	var gone: float = 0.0
 
 	while gone < long and _left > 0.0:
 		var delta: float = get_process_delta_time()
 
-		gone += _speed * delta
+		gone += speed * delta
 		_left -= delta
 		_camera.global_position = _eye(leg, gone)
 		_turn_to(_drawn_by(_eye(leg, gone + LOOK_AHEAD)), delta)
