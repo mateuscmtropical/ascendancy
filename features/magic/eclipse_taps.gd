@@ -5,59 +5,11 @@ extends RefCounted
 const WAY = EclipseBlows.Way
 const BLOW = EclipseBlows.Blow
 
+const Swing = preload("res://features/magic/eclipse_swing.gd")
 
-static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
-	# From over the right shoulder down to the left, both hands, the whole weight going after it.
-	moments[BLOW.CLEAVE] = [
-		EclipseBlows.at(
-			-0.17,
-			WAY.GATHER,
-			Vector3(-0.05, -0.08, -0.13),
-			Vector4(-0.55, -0.6, -0.2, -0.1),
-			[Vector3(-0.2, 0.42, -0.06), Vector3(0.42, 0.2, -0.9)],
-			[Vector4(0.17, 0.26, 0.15, 1), Vector4(-0.21, -0.3, -0.8, 0)]
-		),
-		EclipseBlows.at(
-			-0.075,
-			WAY.CREEP,
-			Vector3(-0.06, -0.13, -0.17),
-			Vector4(-0.65, -0.72, -0.27, -0.13),
-			[Vector3(-0.21, 0.44, -0.1), Vector3(0.5, -0.02, -0.9)],
-			[Vector4(0.17, 0.26, 0.15, 0), Vector4(-0.21, -0.3, -0.8, 0)]
-		),
-		EclipseBlows.at(
-			-0.035,
-			WAY.THROW,
-			Vector3(-0.02, -0.15, 0.04),
-			Vector4(-0.25, -0.35, 0.08, -0.05),
-			[Vector3(-0.12, 0.42, 0.3), Vector3(-0.3, 0.95, 0.1)],
-			[Vector4(0.15, 0.6, 0.1, 1), Vector4(-0.21, -0.42, -0.6, 0)]
-		),
-		EclipseBlows.at(
-			0.0,
-			WAY.THROUGH,
-			Vector3(0.02, -0.27, 0.2),
-			Vector4(0.12, 0.2, 0.45, 0.06),
-			[Vector3(0.0, -0.02, 0.56), Vector3(-0.02, 0.12, 1.0)],
-			[Vector4(0.15, 0.6, 0.1, 1), Vector4(-0.21, -0.42, -0.6, 0)]
-		),
-		EclipseBlows.at(
-			0.07,
-			WAY.SETTLE,
-			Vector3(0.06, -0.36, 0.28),
-			Vector4(0.4, 0.55, 0.7, 0.16),
-			[Vector3(0.22, -0.4, 0.36), Vector3(0.66, -0.52, -0.2)],
-			[Vector4(0.15, 0.6, 0.1, 0), Vector4(-0.21, -0.42, -0.6, 0)]
-		),
-		EclipseBlows.at(
-			0.32,
-			WAY.CREEP,
-			Vector3(0.06, -0.38, 0.29),
-			Vector4(0.46, 0.6, 0.74, 0.17),
-			[Vector3(0.23, -0.4, 0.33), Vector3(0.68, -0.46, -0.3)],
-			[Vector4(0.15, 0.6, 0.1, 0), Vector4(-0.21, -0.42, -0.6, 0)]
-		),
-	]
+
+static func write(moments: Dictionary[EclipseBlows.Blow, Array], rig: Skeleton3D) -> void:
+	moments[BLOW.CLEAVE] = _cleave(rig)
 	# The weight of it takes him round himself, low, and comes out level at the height of the belt.
 	moments[BLOW.REAP] = [
 		EclipseBlows.at(
@@ -211,4 +163,37 @@ static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
 			[Vector3(-0.5, -0.22, 0.28), Vector3(-0.95, -0.12, 0.3), Vector3(0.42, -0.45, 0.05)],
 			[Vector4(0.17, 0.66, 0.1, 0), Vector4(-0.2, -0.36, -0.2, 0)]
 		),
+	]
+
+
+## Heavy_Diagonal_2H. The waist launches the blade on frame 8. Keep the edge behind until the
+## shoulder comes round. At frame 12 let the longer blade point into the target, then spend six
+## frames carrying its weight down past the opposite knee.
+static func _cleave(rig: Skeleton3D) -> Array:
+	var swing := Swing.new(rig, &"Heavy_Diagonal_2H")
+	var load_up: EclipseBlows.Moment = swing.sample(5, -7, WAY.GATHER, 1)
+	var fall: EclipseBlows.Moment = swing.sample(11, -1, WAY.THROUGH)
+	var hit: EclipseBlows.Moment = swing.sample(12, 0, WAY.THROUGH, 0)
+	var follow: EclipseBlows.Moment = swing.sample(15, 7, WAY.SETTLE)
+
+	# Bring the rear foot under him before the forward step. The clip was made in place.
+	load_up.feet[1].y += 0.43
+	fall.edge = Basis(Vector3.UP, -0.74) * fall.edge
+	hit.grip = hit.grip.normalized() * 0.51
+	hit.edge = Basis(Vector3.UP, -0.82) * hit.edge
+	var held: EclipseBlows.Moment = hit.to(swing.sample(12.18, 0, WAY.CREEP), 0.14)
+	held.at = 2.0 / Swing.FPS
+	held.way = WAY.CREEP
+	follow.edge = follow.edge.lerp(Vector3(0.0, 0.42, 1.0), 0.28).normalized()
+	return [
+		load_up,
+		swing.sample(8, -4, WAY.CREEP),
+		swing.sample(9, -3, WAY.THROW),
+		swing.sample(10, -2, WAY.THROW),
+		fall,
+		hit,
+		held,
+		swing.sample(13, 3.6, WAY.THROUGH),
+		follow,
+		swing.sample(20, 11, WAY.CREEP),
 	]

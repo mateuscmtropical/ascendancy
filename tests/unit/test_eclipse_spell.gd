@@ -120,6 +120,23 @@ func test_who_calls_it_is_turned_to_ink_and_given_back_himself() -> void:
 		assert_eq(part.visibility_range_begin, 0.0, part.name)
 
 
+func test_the_first_cut_leads_with_the_hips_and_sets_the_blade_before_the_follow_through() -> void:
+	var cut := EclipseBlows.Blow.CLEAVE
+	var wound := EclipseBlows.now(cut, -4.0 / 30.0)
+	var lead := EclipseBlows.now(cut, -3.0 / 30.0)
+	var hit := EclipseBlows.now(cut, 0.0)
+	var held := EclipseBlows.now(cut, 2.0 / 30.0)
+	var through := EclipseBlows.now(cut, 7.0 / 30.0)
+	var edge := hit.chest() * hit.edge
+
+	assert_gt(lead.yaw - wound.yaw, 0.25)
+	assert_lt((lead.chest() * lead.edge).z, 0.0)
+	assert_gt(wound.hips.y - hit.hips.y, 0.1)
+	assert_gt(edge.z, 0.90)
+	assert_gt(edge.dot(held.chest() * held.edge), 0.98)
+	assert_lt((through.chest() * through.edge).y, -0.3)
+
+
 func test_a_tap_is_a_heavy_melee_hit_that_ignites_its_victim() -> void:
 	var target: Creature
 	var before: float

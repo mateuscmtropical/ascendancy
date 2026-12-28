@@ -46,7 +46,7 @@ const STRIDE_FROM: float = 0.45
 const TIGHT: float = 0.95
 ## From when to when the blade cuts the air (s).
 const CUTS: Dictionary[Blow, Vector2] = {
-	Blow.CLEAVE: Vector2(-0.075, 0.07),
+	Blow.CLEAVE: Vector2(-0.10, 0.15),
 	Blow.REAP: Vector2(-0.09, 0.08),
 	Blow.RISE: Vector2(-0.07, 0.07),
 	Blow.CRUSH: Vector2(-0.075, 0.0),
@@ -98,11 +98,13 @@ class Moment:
 		return now
 
 
-static func moments(blow: Blow) -> Array:
+static func prepare(rig: Skeleton3D) -> void:
 	if _moments.is_empty():
-		EclipseTaps.write(_moments)
+		EclipseTaps.write(_moments, rig)
 		EclipseCharges.write(_moments)
 
+
+static func moments(blow: Blow) -> Array:
 	return _moments[blow]
 
 

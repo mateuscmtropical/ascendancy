@@ -232,7 +232,8 @@ func _strike() -> void:
 		_from = all[_next]
 		_from_at = _from.at
 		_next += 1
-		_bearing.arrive(get_skeleton(), _from)
+		if not _from.feet.is_empty():
+			_bearing.arrive(get_skeleton(), _from)
 
 		if _next == all.size():
 			_from = _from.to(_from, 0.0)
@@ -276,9 +277,17 @@ func _share_to(at: float) -> float:
 func _step(skeleton: Skeleton3D) -> void:
 	var all: Array = EclipseBlows.moments(blow)
 
-	if _next < all.size():
-		_bearing.step_to(skeleton, all[_next], _share_to(all[_next].at))
-	else:
+	# An arm key does not start a new footstep. Keep a single plant across the cut.
+	var next: int = _next
+	while next < all.size() and all[next].feet.is_empty():
+		next += 1
+	if next < all.size():
+		var last: int = _next - 1
+		while last >= 0 and all[last].feet.is_empty():
+			last -= 1
+		var start: float = all[last].at if last >= 0 else _from_at
+		_bearing.step_to(skeleton, all[next], inverse_lerp(start, all[next].at, clock))
+	elif _next >= all.size():
 		_bearing.step_back(skeleton, _share_to(_from_at + RETURN))
 
 

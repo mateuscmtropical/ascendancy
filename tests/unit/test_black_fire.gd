@@ -92,6 +92,8 @@ func _cut(stroke: BlackFireHit.Stroke, roll: float) -> BlackFireHit:
 
 
 func test_arms_meet_open_and_cut_in_the_direction_of_each_stroke() -> void:
+	var body: Node3D = autofree(preload("res://art/characters/adventurer_male.gltf").instantiate())
+	EclipseBlows.prepare(body.get_node(CharacterModel.SKELETON_PATH))
 	var pose: EclipsePose = autofree(EclipsePose.new())
 
 	pose.age = 0.43

@@ -52,6 +52,7 @@ func _init() -> void:
 
 
 func _prepare() -> void:
+	EclipseBlows.prepare(model.skeleton())
 	EffectPrewarm.keep(EclipseBlade.new(), self)
 	EffectPrewarm.keep(EclipseWave.new(), self)
 	EffectPrewarm.keep(EclipseSlash.new(EclipseBlows.Blow.REAP), self)
