@@ -239,3 +239,27 @@ func _tick_in_scene_order() -> void:
 	_dodge._physics_process(STEP)
 	if not _dodge.is_rolling():
 		_player._physics_process(STEP)
+
+
+## Real scene-tree scheduling and the bound input action, rather than calling start().
+func test_a_tap_before_heavy_recovery_is_delivered_by_the_live_physics_tree(
+	action: StringName = use_parameters([PlayerDodge.ACTION, &"jump"])
+) -> void:
+	await get_tree().physics_frame
+	_heavy_recovery_in(7.5 * STEP)
+	watch_signals(_dodge)
+	_player.set_physics_process(true)
+	Input.action_press(action)
+	await get_tree().physics_frame
+	Input.action_release(action)
+	for tick in 6:
+		await get_tree().physics_frame
+	assert_true(_fighter.is_attacking(), "the heavy recovery has not opened")
+	await get_tree().physics_frame
+	assert_false(_fighter.is_attacking(), "the tap is still within its 120 ms window")
+	if action == PlayerDodge.ACTION:
+		assert_true(_dodge.is_rolling())
+		assert_signal_emit_count(_dodge, "rolled", 1)
+	else:
+		assert_gt(_player.velocity.y, 0.0, "a real takeoff on the opening frame")
+		assert_false(_dodge.take_jump(), "the same tap cannot jump twice")
