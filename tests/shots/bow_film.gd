@@ -20,6 +20,7 @@ const DRAWS: Array[Vector4] = [
 	Vector4(62.0, 3.3, 1.5, 42.0), Vector4(38.0, 3.2, 1.25, 42.0), Vector4(78.0, 3.5, 1.0, 44.0)
 ]
 const AWAY: float = 11.0
+const CHEST_METRES: float = 1.15
 
 var _lens: Camera3D = Camera3D.new()
 var _bow: BowSpell
@@ -106,7 +107,7 @@ func _film_levels() -> void:
 		var eye: Vector4 = DRAWS[level - 2]
 
 		_say(LEVEL_TEXTS[level - 1])
-		_targets(RAGGED, 3, AWAY)
+		_targets(BANDIT, 3, AWAY)
 		_targets(BANDIT, 3, AWAY + 2.6)
 		_view(eye.x, eye.y, eye.z, eye.w)
 		await _wait(0.3)
@@ -116,7 +117,7 @@ func _film_levels() -> void:
 		await _wait(0.2)
 
 		if level == _bow.level_count():
-			_view(146.0, 8.6, 2.6, 52.0, AWAY + 3.0)
+			_view(150.0, 8.2, 2.8, 52.0, AWAY + 1.6)
 		else:
 			_view(148.0, 6.4, 1.9, 46.0, AWAY + 0.6)
 
@@ -184,3 +185,24 @@ func _targets(kind: Creature.Species, count: int, away: float) -> void:
 
 	for index in range(before, _creatures.size()):
 		_creatures[index].set_physics_process(false)
+		_creatures[index].look_at(_player.global_position, Vector3.UP, true)
+
+
+## Over the shoulder, the point of the sight itself goes on the body, as a player would have it.
+func _look(delta: float) -> void:
+	var yaw: PlayerCamera = _player.get_node("CameraYaw")
+	var target: Creature = _nearest_alive()
+
+	super(delta)
+
+	if target == null or (_player.get_node("SpellWheel") as SpellWheel).is_open:
+		return
+
+	var way: Vector3 = (
+		target.global_position + Vector3.UP * CHEST_METRES - yaw.lens().global_position
+	)
+
+	yaw.global_rotation.y = atan2(-way.x, -way.z)
+	(yaw.get_node("CameraPitch") as Node3D).rotation.x = atan2(
+		way.y, Vector2(way.x, way.z).length()
+	)

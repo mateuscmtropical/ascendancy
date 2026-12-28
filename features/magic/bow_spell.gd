@@ -50,7 +50,7 @@ const FLING_SECONDS: float = 0.09
 @export var side_share: float = 0.6
 
 @export_group("Rain")
-@export var rain_arrows: int = 16
+@export var rain_arrows: int = 30
 @export var rain_height: float = 9.0
 @export var rain_speed: float = 34.0
 ## From the end of the great arrow to the first of the rain, and to the last (s).
