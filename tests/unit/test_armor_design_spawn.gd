@@ -14,6 +14,7 @@ func test_the_keep_spawns_all_four_shells_without_stale_head_draw_or_shadow_node
 	var shared_by_role: Dictionary[String, Array] = {}
 	var eye_ids: Dictionary[int, bool] = {}
 	var per_role: Dictionary[String, int] = {}
+	var to_wake: Dictionary[String, Creature] = {}
 
 	place.kind = WildsPlace.Kind.DUNGEON
 	place.boss_id = &"boss_2"
@@ -38,6 +39,7 @@ func test_the_keep_spawns_all_four_shells_without_stale_head_draw_or_shadow_node
 			rings._hatch_one(site)
 			var creature: Creature = site.members.back()
 			var role: String = pen.roles[site.unborn]
+			creature.set_physics_process(false)
 			var worn: LivingArmorModel = creature._body._model as LivingArmorModel
 			var shell: MeshInstance3D = worn._shell_of(worn._body)
 			var shadow_path: NodePath = NodePath(str(shell.name) + SingleShadow.SHADOW_NAME_SUFFIX)
@@ -54,11 +56,64 @@ func test_the_keep_spawns_all_four_shells_without_stale_head_draw_or_shadow_node
 			assert_false(eye_ids.has(eye_id), "olhos independentes por guarda: " + role)
 			eye_ids[eye_id] = true
 			per_role[role] = per_role.get(role, 0) + 1
+			var rest: String = pen.poses[site.unborn] if pen.poses else ""
+			assert_eq(worn.rest_pose, rest, "pose original do posto")
+			assert_false(worn._animation_player.active, "estátua em " + role + rest)
+			assert_eq(worn._eyes.emission_energy_multiplier, 0.0)
+			assert_false(creature._body.is_in_group(TargetLock.GROUP))
+			if not rest.is_empty():
+				assert_eq(worn._animation_player.current_animation, "Rest")
+				if rest == "fallen":
+					assert_almost_eq(
+						worn._animation_player.current_animation_position,
+						worn._animation_player.current_animation_length - 0.02, 0.001
+					)
+
+			var case_id: String = "%s/%s" % [role, rest]
+			if not to_wake.has(case_id):
+				to_wake[case_id] = creature
 
 	for role: String in ROLES:
 		assert_true(shared_by_role.has(role), "posto presente na masmorra: " + role)
 	assert_eq(shared_by_role.size(), ROLES.size())
 	gut.p("Guardas reais com malhas compartilhadas por classe: %s" % str(per_role))
+	await _wake_and_freeze(to_wake)
+	gut.p("Descanso/acordar/congelar: %s" % str(to_wake.keys()))
+
+
+## O controlador original acorda de verdade os guardas, inclusive a queda e os agachamentos.
+## A aparência e os nós de sombra permanecem compartilhados: só a animação e os olhos mudam.
+func _wake_and_freeze(cases: Dictionary[String, Creature]) -> void:
+	for creature: Creature in cases.values():
+		var model: LivingArmorModel = creature._body._model as LivingArmorModel
+		creature.alert()
+		model._process(0.0)
+		assert_true(model.is_awake())
+		assert_true(model._animation_player.active)
+		assert_true(creature._body.is_in_group(TargetLock.GROUP))
+
+	await wait_seconds(LivingArmorModel.WAKE_SECONDS + 0.15)
+
+	for creature: Creature in cases.values():
+		var model: LivingArmorModel = creature._body._model as LivingArmorModel
+		assert_almost_eq(
+			model._eyes.emission_energy_multiplier, LivingArmorModel.EYES_GLOW, 0.01, model.role
+		)
+		var shell: MeshInstance3D = model._shell_of(model._body)
+		var shadow_path: NodePath = NodePath(str(shell.name) + SingleShadow.SHADOW_NAME_SUFFIX)
+		var caster: MeshInstance3D = shell.get_parent().get_node(shadow_path)
+		assert_same(caster.mesh, SingleShadow.joined_mesh_of(shell.mesh))
+		creature._mood = Creature.Mood.WANDER
+		model._process(0.0)
+		assert_false(model.is_awake())
+		assert_false(model._animation_player.active)
+		assert_false(creature._body.is_in_group(TargetLock.GROUP))
+
+	await wait_seconds(LivingArmorModel.WAKE_SECONDS + 0.15)
+
+	for creature: Creature in cases.values():
+		var model: LivingArmorModel = creature._body._model as LivingArmorModel
+		assert_almost_eq(model._eyes.emission_energy_multiplier, 0.0, 0.01, model.role)
 
 
 func _check_one(

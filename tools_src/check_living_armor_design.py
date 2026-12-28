@@ -99,15 +99,27 @@ class Model:
             i = parents.get(i)
         return transforms
 
-    def audit(self, reference):
+    def audit(self, reference, *, strict_art=False):
         check(self.skeleton() == reference.skeleton(), "rest pose, parent chain or inverse bind matrices changed")
         check(self.shell_frame() == reference.shell_frame(), "shell is not in the original local frame")
         joint_count = len(self.doc["skins"][0]["joints"])
         check(joint_count == 65, "wrong skeleton")
         check(not self.doc.get("animations"), "clips belong to the game, not to the mesh")
         costs = {"triangles": 0, "vertices": 0, "surfaces": 0, "images": len(self.doc.get("images", [])),
-                 "bytes": self.size, "bones": joint_count, "sha256": self.sha256}
+                 "bytes": self.size, "bones": joint_count, "sha256": self.sha256,
+                 "zero_or_bad_normal": 0, "zero_area_triangles": 0, "unstable_uvs": 0,
+                 "normal_mapped_surfaces": 0, "embedded_image_bytes": 0, "alpha_modes": []}
         materials = self.doc["materials"]
+        image_payloads = []
+        for image in self.doc.get("images", []):
+            check("bufferView" in image and image.get("mimeType") in ("image/png", "image/jpeg", "image/webp", "image/ktx2"),
+                  "unsupported or external image")
+            view = self.doc["bufferViews"][image["bufferView"]]
+            check(view["buffer"] == 0, "misplaced image buffer")
+            start, length = view.get("byteOffset", 0), view["byteLength"]
+            check(start >= 0 and length > 0 and start + length <= len(self.bin), "invalid image bounds")
+            image_payloads.append(bytes(self.bin[start:start + length]))
+        costs["embedded_image_bytes"] = sum(len(p) for p in image_payloads)
         surfaces = set()
         for node in self.doc["nodes"]:
             if "mesh" not in node:
@@ -127,11 +139,42 @@ class Model:
                           and abs(sum(w) - 1.0) < 0.006 for w in weights), "invalid skin weights")
                 indices = [i[0] for i in self.rows(part["indices"])] if "indices" in part else range(len(points))
                 check(len(indices) % 3 == 0 and all(0 <= i < len(points) for i in indices), "invalid triangle indices")
-                surfaces.add(materials[part["material"]]["name"])
+                look = materials[part["material"]]
+                surfaces.add(look["name"])
+                costs["alpha_modes"].append(look.get("alphaMode", "OPAQUE"))
+                costs["zero_or_bad_normal"] += sum(
+                    1 for normal in normals if abs(sum(x * x for x in normal) - 1) > .02)
+                author_normal = look.get("normalTexture")
+                if author_normal is not None:
+                    costs["normal_mapped_surfaces"] += 1
+                uv = None
+                if "TEXCOORD_0" in at:
+                    uv = list(self.rows(at["TEXCOORD_0"], True))
+                    check(len(uv) == len(points) and all(math.isfinite(v) for pair in uv for v in pair), "invalid UVs")
+                for i in range(0, len(indices), 3):
+                    a, b, c = indices[i:i+3]
+                    x, y, z = points[a], points[b], points[c]
+                    u = tuple(v-q for v,q in zip(y,x))
+                    v = tuple(w-q for w,q in zip(z,x))
+                    cross = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+                    if sum(q*q for q in cross) <= 1e-24:
+                        costs["zero_area_triangles"] += 1
+                    if author_normal is not None:
+                        check(uv is not None, "normal map without per-vertex UV")
+                        s,t,w=uv[a],uv[b],uv[c]
+                        area=(t[0]-s[0])*(w[1]-s[1])-(t[1]-s[1])*(w[0]-s[0])
+                        if abs(area) < 1e-12:
+                            costs["unstable_uvs"] += 1
                 costs["triangles"] += len(indices)//3
                 costs["vertices"] += len(points)
                 costs["surfaces"] += 1
         check({"M_ArmorEyes", "M_ArmorVoid"} <= surfaces, "missing eye or visor material used by the game")
+        if strict_art:
+            check(costs["zero_or_bad_normal"] == 0, "non-unit or zero vertex normal")
+            check(costs["zero_area_triangles"] == 0, "zero-area geometry")
+            check(costs["unstable_uvs"] == 0, "singular tangent UV on normal-mapped triangle")
+            check(set(costs["alpha_modes"]) <= {"OPAQUE"}, "transparent materials require a different shadow pipeline")
+        costs["alpha_modes"] = sorted(set(costs["alpha_modes"]))
         costs["materials"] = sorted(surfaces)
         return costs
 
@@ -140,11 +183,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate", type=Path, nargs="+")
     parser.add_argument("--warrior", type=Path, default=DEFAULT_BODY)
+    parser.add_argument("--strict-art", action="store_true", help="Check unit normals, tangent UV and opaque shadow contract.")
     args = parser.parse_args()
     reference = Model(args.warrior)
     check(reference.sha256 == WARRIOR_SHA256, "warrior is not the approved untouched source")
     for path in args.candidate:
-        print(json.dumps({"file": path.name, **Model(path).audit(reference)}, ensure_ascii=False))
+        print(json.dumps({"file": path.name, **Model(path).audit(reference, strict_art=args.strict_art)}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

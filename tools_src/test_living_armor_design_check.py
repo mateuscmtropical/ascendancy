@@ -65,6 +65,17 @@ class ArmorDesignCheck(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-finite position"):
             self.subject.audit(self.original)
 
+    def test_strict_rejects_zero_normals(self):
+        accessor_index = self.part["attributes"]["NORMAL"]
+        self.change_first_scalar(accessor_index, 12.0, "f")
+        with self.assertRaisesRegex(ValueError, "vertex normal"):
+            self.subject.audit(self.original, strict_art=True)
+
+    def test_strict_rejects_blend_in_single_opaque_shadow_pipeline(self):
+        self.subject.doc["materials"][0]["alphaMode"] = "BLEND"
+        with self.assertRaisesRegex(ValueError, "shadow pipeline"):
+            self.subject.audit(self.original, strict_art=True)
+
     def test_missing_eye_surface(self):
         for mat in self.subject.doc["materials"]:
             if mat["name"] == "M_ArmorEyes":

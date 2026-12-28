@@ -245,7 +245,9 @@ func _weather(mesh: MeshInstance3D) -> void:
 			# O importador só liga isto da segunda superfície em diante.
 			look.vertex_color_use_as_albedo = true
 			look.normal_enabled = true
-			look.normal_texture = DENTS
+			# Só os especialistas podem trazer relevo autoral. O guerreiro fica como sempre.
+			if not BODY_BY_ROLE.has(role) or look.normal_texture == null:
+				look.normal_texture = DENTS
 		elif look.resource_name == VOID_MATERIAL:
 			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			look.albedo_color = Color.BLACK

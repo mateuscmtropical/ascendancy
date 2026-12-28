@@ -1,24 +1,13 @@
-"""Build the Hollow Vesper: the assassin shell, not a reskin of the warrior.
-
-Usage: python tools_src/build_living_armor_assassin.py [ORIGINAL_WARRIOR.glb] [OUTPUT.glb]
-Requires NumPy; consumes only the warrior's unmodified nodes, materials schema and
-inverse bind matrices. All shell geometry below is new. No animation or sockets
-are created here. Coordinates are metres in glTF: Y up, +Z toward the face.
-
-Four construction references; no external geometry, imagery or heraldry is used:
-- Nuremberg sallet, The Met #25388: a low swept profile and negative-space sightline.
-  https://www.metmuseum.org/art/collection/search/25388
-- Dō-maru, The Met #22498: divide and close body protection on the side, leaving
-  a short dagger-side cut with a three-leaf tasset on the opposite thigh.
-  https://www.metmuseum.org/art/collection/search/22498
-- Folding armor, The Met #22439: short articulated units over a flexible carrier.
-  https://www.metmuseum.org/art/collection/search/22439
-- Greaves and sabatons, The Met #23285: the rounded, stepped foot lames follow
-  the actual last/heel, with a continuous welt and a reinforced ankle.
-  https://www.metmuseum.org/art/collection/search/23285
+"""Assassin's Black Mantle: a fitted dark leather costume with an articulated
+hollow mask, constructed from the player-supplied cloak/hood reference.
+No reference image, external mesh, face or weapon is stored in the GLB.
+Usage: python tools_src/build_living_armor_assassin.py [WARRIOR.glb] [OUTPUT.glb]
+Dependencies: NumPy and Pillow. Coordinates are metres; original glTF X-right Y-up Z-front.
 """
 from __future__ import annotations
 import copy
+import io
+from PIL import Image
 import json
 import math
 import struct
@@ -33,10 +22,12 @@ DEST = BASE.with_name("living_armor_assassin.glb")
 TAU=2*math.pi
 PI=math.pi
 P,R,L,V,E,C = range(6)  # plate, binding, leather, empty sockets, sparks, woven veil
-RGB = [(0.120,0.168,0.193),(0.429,0.300,0.169),(0.074,0.040,0.031),
-       (0.002,0.002,0.003),(0.08,0.32,1.),(0.038,0.034,0.074)]
-METAL = [.71,.64,0,0,0,0]
-ROUGH = [.40,.48,.76,1,.5,.92]
+# Linear base-color factors. Black leather uses an independent vertex tint from
+# the chest X-harness and belt; they share the very same material/texture.
+RGB = [(0.103,0.108,0.112),(0.135,0.118,0.099),(0.087,0.0845,0.080),
+       (0.002,0.002,0.003),(0.08,0.32,1.),(0.0086,0.0091,0.0098)]
+METAL=[.83,.77,0.,0.,0.,0.]
+ROUGH=[.32,.43,.74,1.,.5,.91]
 v3=lambda x:np.array(x,dtype=float)
 unit=lambda a:a/max(float(np.linalg.norm(a)),1e-12)
 def read(path):
@@ -65,39 +56,47 @@ class Atelier:
         used,remap=np.unique(faces,return_inverse=True)
         if len(used)!=len(p):
             p=p[used];faces=remap.reshape(-1,3)
-            if not isinstance(bone,str) and not callable(bone):bone=[bone[ix] for ix in used]
+            if not isinstance(bone,(str,dict)) and not callable(bone):bone=[bone[ix] for ix in used]
         normals=np.zeros_like(p)
         for k in range(3): np.add.at(normals,faces[:,k],cross)
         normals/=np.maximum(np.linalg.norm(normals,axis=1,keepdims=True),1e-12)
-        # Coherent wear, not random bright specks. No textures/samplers besides the original runtime normal.
-        if m in (P,R):
-            wave=(np.sin(p[:,0]*43+p[:,1]*18+p[:,2]*33)*.032+
-                  np.sin(p[:,0]*9-p[:,1]*28)*.020+
-                  np.sin(p[:,2]*155-p[:,1]*71)*.010)
-            val=np.clip(.77+wave+(normals[:,1]+.4)*.13,.56,1.)
-            # Dark oxide gathers at low edges, brighter hammered crests show bare steel.
-            grain=.5*np.sin(p[:,0]*37+p[:,2]*21)*np.cos(p[:,1]*43)+.27*np.sin(p[:,2]*52-p[:,0]*19+p[:,1]*31)
-            oxide=np.clip((grain-.22)*.72,0,.32)
-            if name in ("swept brow","cheek visor","mask keel","lower visor lamina"):oxide*=.55
-            colors=np.stack((val*.95+oxide*.05,val*.989-oxide*.52,val-oxide*.73),axis=1)
-            if name in ("lower visor lamina","shoulder fan","folded greave keel","chased falcon lames","overlapping diagonal breast lames"):
-                colors*=np.clip(.95+.18*normals[:,1]+.045*np.sin(p[:,1]*73+p[:,2]*25),.76,1.12)[:,None]
-            colors*=shade
-        elif m in (C,L):
-            # Anisotropic ribs in the weave and low-contrast grading from the cowl down.
-            weave=.91+.062*np.sin(p[:,1]*54.+p[:,0]*43.+p[:,2]*21.)+.025*np.cos(p[:,1]*132-p[:,2]*34)
-            if m==C:
-                weave+=.055*normals[:,1]; colors=np.stack((weave*1.015,weave*.975,weave),axis=1)*shade
-            else:colors=np.stack((weave*.99,weave*.974,weave*.955),axis=1)*shade
-            if name in ("quilted lining","soft cuissard gaiter","slashed arming sleeve","hollow padded doublet","pauldron lining","quilted elbow"):
-                colors*=np.array([.53,.56,.42])
-            elif name in ("hollow bias-wrapped neck","folded high collar","dropped hood skirts"):
-                colors*=np.array([.82,.87,.98])
-            elif name in ("anatomical leather last","jointed glove finger","wrist backing"):
-                colors*=np.array([.64,.67,.71])
-        else:colors=np.ones_like(p)*shade
+        # A fitted black-leather costume. The seams and grain are deliberately
+        # subordinate to broad continuous highlights; no high-contrast dots.
+        f1=np.sin(p[:,0]*33+p[:,1]*14+p[:,2]*29)
+        f2=np.cos(73*p[:,2]-81*p[:,1]+17*p[:,0])
+        highs=np.clip(.90+.055*normals[:,1]+.025*f1+.018*f2,.60,1.07)
+        if m==P:
+            dark=.21 if "mask base" in name else .65
+            colors=np.tile(np.array((dark*.93,dark*.99,dark)),(len(p),1))*highs[:,None]*shade
+        elif m==R:
+            v=.69 if "rivet" in name or "buckle" in name else .43
+            colors=np.tile(np.array((v*1.04,v*.96,v*.86)),(len(p),1))*highs[:,None]*shade
+        elif m==L:
+            # Vertex colour in linear space (common leather tint shared).
+            # The chest cross straps and waist harness stay visibly dark brown.
+            tint=(.42,.223,.14) if any(x in name for x in ("harness","belt","hanger")) else (.134,.141,.145)
+            if "glove" in name: tint=(.084,.079,.073)
+            if "sleeve" in name or "forearm" in name: tint=(.079,.084,.088)
+            if "boot" in name: tint=(.096,.101,.107)
+            if "welt" in name or "sole" in name: tint=(.090,.074,.056)
+            vv=highs*shade
+            colors=np.array(tint)[None,:]*vv[:,None]
+        elif m==C:
+            block=.40 if "lining" in name else .78
+            if "hood" in name: block=.71
+            if "trousers" in name: block=.91
+            if "cloak" in name: block=.74
+            if "stitch" in name: block*=1.28
+            colors=np.tile(np.array([block*.98,block*.99,block]),(len(p),1))*highs[:,None]*shade
+            if "trousers" in name:
+                k=np.exp(-((p[:,1]-.641)/.085)**2)
+                crease=.055*np.sin(97*p[:,1]+4.2*np.sin(p[:,2]*31))*k
+                colors*=np.clip(.93+crease+.10*normals[:,1],.72,1.04)[:,None]
+        else:
+            colors=np.ones_like(p)*shade
         tex=np.stack(((p[:,0]+.35*p[:,2])/.42,(p[:,1]+.15*p[:,2])/.42),axis=1)
         if isinstance(bone,str):bones=[{bone:1.}]*len(p)
+        elif isinstance(bone,dict):bones=[bone]*len(p)
         elif callable(bone):bones=[bone(pt) for pt in p]
         else:bones=bone
         joints=np.zeros((len(p),4),"u1");weights=np.zeros((len(p),4),"<f4")
@@ -193,7 +192,7 @@ class Atelier:
             pos=np.concatenate(pp);normal=np.concatenate(nn);uv=np.concatenate(tt)
             color=np.concatenate(cc);joints=np.concatenate(jj);weights=np.concatenate(ww)
             faces=np.concatenate([f+k for f,k in zip(ff,off)])
-            if mi in (P,R):
+            if mi in (P,R,L,C):
                 a,b,c=pos[faces].transpose(1,0,2);fn=np.cross(b-a,c-a)
                 major=np.argmax(abs(fn),axis=1)
                 sign=(fn[np.arange(len(fn)),major]<0).astype(int)
@@ -201,7 +200,7 @@ class Atelier:
                 ids=keys//6;choice=(keys%6)//2;sg=np.where(keys%2,-1.,1.)
                 pos,normal,color,joints,weights=(z[ids] for z in (pos,normal,color,joints,weights))
                 across=(choice+1)%3;up=(choice+2)%3;ixyz=np.arange(len(ids))
-                uv=np.column_stack((pos[ixyz,across]*sg,pos[ixyz,up]))/.60
+                uv=np.column_stack((pos[ixyz,across]*sg,pos[ixyz,up]))/(.60 if mi in (P,R) else .19)
                 faces=inv.reshape(-1,3)
             if len(pos)>65535:raise ValueError("Primitive exceeds portable 16-bit index limit")
             ix=faces.reshape(-1).astype("<u2")
@@ -215,762 +214,1030 @@ class Atelier:
             prim.append(dict(attributes=attrs,indices=put(ix,"SCALAR",5123),material=mi))
             pm=j["materials"][mi]["pbrMetallicRoughness"]
             pm.update(baseColorFactor=[*RGB[mi],1.],metallicFactor=METAL[mi],roughnessFactor=ROUGH[mi])
-        j["meshes"]=[dict(name="Vesper",primitives=prim)]
+        # All eight generated maps are native embedded tile textures, no borrowed art.
+        # A set of 256x256 maps per fabric type (normal, packed roughness and albedo) is enough
+        # for close-up pore detail; world scale is 19 cm/tile. Repeat wraps remain exact.
+        size=256
+        def attribute(data):
+            while len(raw)%4:raw.append(0)
+            v=len(j["bufferViews"]);j["bufferViews"].append({"buffer":0,"byteOffset":len(raw),"byteLength":len(data)})
+            raw.extend(data);return v
+        def tile(rgb,label):
+            buf=io.BytesIO();Image.fromarray(np.clip(rgb,0,255).astype("u1"),"RGB").save(buf,format="PNG",compress_level=9)
+            k=len(j["images"]);j["images"].append({"name":label,"mimeType":"image/png","bufferView":attribute(buf.getvalue())})
+            t=len(j["textures"]);j["textures"].append({"name":label,"sampler":0,"source":k});return t
+        j["images"]=[];j["textures"]=[];j["samplers"]=[{"wrapS":10497,"wrapT":10497,"magFilter":9729,"minFilter":9987}]
+        y,x=np.mgrid[:size,:size]/size; tau=2*math.pi
+        def wave(a,b,c=0):return np.sin(tau*(a*x+b*y)+c)
+        def noise(nx,ny,seed):
+            rr=np.random.default_rng(seed).uniform(-1,1,(ny,nx));u=x*nx;v=y*ny
+            p=np.floor(u).astype(int);q=np.floor(v).astype(int);a=u-p;b=v-q
+            a=a*a*(3-2*a);b=b*b*(3-2*b)
+            return ((1-a)*(1-b)*rr[q%ny,p%nx]+a*(1-b)*rr[q%ny,(p+1)%nx]+
+                    (1-a)*b*rr[(q+1)%ny,p%nx]+a*b*rr[(q+1)%ny,(p+1)%nx])
+        def pebble(seed):
+            # Periodic cellular fields. Vary each pore's outline and spacing.
+            n=38;xx=x*n;yy=y*n;ix=np.floor(xx).astype(int);iy=np.floor(yy).astype(int)
+            rng=np.random.default_rng(seed);cx=rng.uniform(.12,.88,(n,n));cy=rng.uniform(.12,.88,(n,n))
+            d1=np.full_like(x,1e4);d2=d1.copy()
+            for sx in (-1,0,1):
+                for sy in (-1,0,1):
+                    a=ix+sx;b=iy+sy
+                    dx=xx-a-cx[b%n,a%n];dy=yy-b-cy[b%n,a%n];d=dx*dx+dy*dy
+                    old=d1;d1=np.minimum(d1,d);d2=np.minimum(d2,np.maximum(old,d))
+            return 1-np.exp(-np.clip((d2-d1)*2.8,0.,4.))
+
+        for mi in (L,C):
+            if mi==L:
+                # Multi-frequency irregular natural pebble grain, amplitude less than
+                # a real seam. The normal slope is moderate and roughness remains satin.
+                cells=pebble(83);cloud=noise(11,13,41);micro=noise(91,97,13);medium=noise(29,31,57)
+                h=.084*cells+.024*medium+.014*micro+.026*cloud
+                rough=np.clip(.64-.078*cells+.058*cloud+.034*micro,.49,.81)
+                luminance=np.clip(.952+.031*cloud+.020*medium+.015*micro-.038*(1-cells),.852,.997)
+                amplitude=.51
+            else:
+                # Subtle warp/weft crossing, irregular tension and soft low
+                # frequency variation. No broad stripes printed on the garment.
+                t1=noise(7,11,71);t2=noise(13,7,29)
+                j1=.5+.5*wave(73,0,.25*t1)
+                j2=.5+.5*wave(0,67,.19*t2)
+                weave=.5+.5*wave(36,33,.12*t1)
+                h=.034*(j1*(.61+.39*weave)+j2*(1.-.38*weave))+.020*noise(29,23,61)+.024*noise(8,9,18)
+                rough=np.clip(.89+.025*weave+.027*noise(23,21,7),.82,.97)
+                luminance=np.clip(.961+.025*noise(12,13,79)-.016*weave+.011*noise(31,39,27),.898,.997)
+                amplitude=.29
+            gx=(np.roll(h,-1,axis=1)-np.roll(h,1,axis=1))*amplitude*2.6
+            gy=(np.roll(h,-1,axis=0)-np.roll(h,1,axis=0))*amplitude*2.6
+            nrm=np.stack((-gx,-gy,np.ones_like(h)),axis=-1);nrm/=np.linalg.norm(nrm,axis=-1,keepdims=True)
+            norm=tile((.5*nrm+.5)*255,("Leather" if mi==L else "Cloak")+"FineNormal")
+            packed=tile(np.stack((np.ones_like(h),rough,np.ones_like(h)),axis=-1)*255,("Leather" if mi==L else "Cloak")+"Roughness")
+            basecolor=tile(np.stack((luminance,luminance,luminance),axis=-1)*255,("Leather" if mi==L else "Cloak")+"SubtleAlbedo")
+
+            mat=j["materials"][mi];mat["normalTexture"]={"index":norm,"scale":.8 if mi==L else .65}
+            mat["pbrMetallicRoughness"].update(roughnessFactor=1.,metallicRoughnessTexture={"index":packed},baseColorTexture={"index":basecolor})
+            mat.setdefault("extensions",{})["KHR_materials_specular"]={"specularFactor":.39 if mi==L else .18}
+        # Matte blackened iron under a rubbed central brow/edge. A single
+        # authored iron normal+roughness pair is shared by plate and buckle.
+        # Fine etched wear (not the town's coarse plaster pattern).
+        grain=.36*wave(71,5,.2)+.22*wave(103,-11,1.5)+.47*noise(51,67,37)+.27*noise(97,81,63)
+        h=.014*grain+.022*wave(13,17,1)
+        gx=(np.roll(h,-1,axis=1)-np.roll(h,1,axis=1))*.65
+        gy=(np.roll(h,-1,axis=0)-np.roll(h,1,axis=0))*.65
+        norm=np.stack((-gx,-gy,np.ones_like(h)),axis=-1);norm/=np.linalg.norm(norm,axis=-1,keepdims=True)
+        a=tile((.5*norm+.5)*255,"BlackenedIronFineNormal")
+        r0=np.clip(.36+.057*noise(15,13,52)+.029*np.sin(grain),.26,.49)
+        r=tile(np.stack((np.ones_like(h),r0,np.ones_like(h)),axis=-1)*255,"BlackenedIronRoughness")
+        for mi in (P,R):
+            j["materials"][mi]["normalTexture"]={"index":a,"scale":.58}
+            j["materials"][mi]["pbrMetallicRoughness"].update(roughnessFactor=1.,metallicRoughnessTexture={"index":r})
+        j["meshes"]=[dict(name="BlackMantle",primitives=prim)]
         # Object node stays LivingArmor; animations / script paths and bone names remain unchanged.
-        j["asset"]["generator"]="Ascendancy • Hollow Vesper • original procedural shell"
+        j["asset"]["generator"]="Ascendancy • Black Mantle • original shell and materials"
         while len(raw)%4:raw.append(0)
         j["buffers"]=[dict(byteLength=len(raw))]
         st=json.dumps(j,separators=(",",":"),ensure_ascii=True).encode();st+=b" "*((-len(st))%4)
         out.parent.mkdir(parents=True,exist_ok=True);out.write_bytes(struct.pack("<4sII",b"glTF",2,28+len(st)+len(raw))+struct.pack("<I4s",len(st),b"JSON")+st+struct.pack("<I4s",len(raw),b"BIN\0")+raw)
         counts=[sum(len(piece[6]) for piece in parts) for parts in self.geos]
-        print("Hollow Vesper",sum(counts),"triangles",counts,len(out.read_bytes()),"bytes")
+        print("Black Mantle",sum(counts),"triangles",counts,len(out.read_bytes()),"bytes")
 
-def torso_weights(p):
-    y=p[1]
-    keys=[(.99,"pelvis"),(1.12,"spine_01"),(1.245,"spine_02"),(1.38,"spine_03")]
-    if y<=keys[0][0]:return {keys[0][1]:1.}
-    for (lo,a),(hi,b) in zip(keys,keys[1:]):
-        if y<=hi:
-            t=(y-lo)/(hi-lo);return {a:1.-t,b:t}
+def interp(values, x):
+    """Smooth monotonic piecewise cubic interpolation of a tailored profile."""
+    arr=np.array(values,float);a=arr[:,0];v=arr[:,1:]
+    tangent=np.empty_like(v)
+    sl=np.diff(v,axis=0)/np.diff(a)[:,None]
+    tangent[0]=sl[0];tangent[-1]=sl[-1]
+    for i in range(1,len(a)-1):
+        q,p=sl[i-1],sl[i];good=q*p>0.
+        tangent[i]=np.where(good,2*q*p/np.where(abs(q+p)>1e-12,q+p,1),0.)
+    i=max(0,min(len(a)-2,int(np.searchsorted(a,x)-1)))
+    dt=a[i+1]-a[i];t=np.clip((x-a[i])/dt,0,1)
+    return (2*t**3-3*t*t+1)*v[i]+(t**3-2*t*t+t)*dt*tangent[i]+(-2*t**3+3*t*t)*v[i+1]+(t**3-t*t)*dt*tangent[i+1]
+
+def mix_weights(*parts):
+    total={}
+    for weights,factor in parts:
+        for name,w in weights.items(): total[name]=total.get(name,0.)+float(factor*w)
+    keep=sorted(((n,q)for n,q in total.items()if q>1e-6),key=lambda z:-z[1])[:4]
+    sm=sum(v for _,v in keep);return dict((n,v/sm)for n,v in keep)
+
+def body_weight(p):
+    y=float(p[1]);a=[(.96,"pelvis"),(1.077,"spine_01"),(1.185,"spine_02"),(1.385,"spine_03")]
+    if y<a[0][0]:return {a[0][1]:1.}
+    for (x,b),(xx,c) in zip(a,a[1:]):
+        if y<=xx:
+            t=(y-x)/(xx-x);return {b:1.-t,c:t}
     return {"spine_03":1.}
 
-def head(g):
+def shoulder_weight(p):
+    x,y,z=p;s="l" if x>0 else "r"
+    t=np.clip((1.52-y)/.17,0,1);outer=np.clip((abs(x)-.075)/.19,0.,1.)
+    # Keep the cape independent of the elbow. Only the shoulder cape nearest the
+    # humeral joint follows the clavicle, so a dart or stab doesn't pull a sleeve.
+    h=outer**1.23*.83
+    return mix_weights(({"spine_03":1},1.-outer*.17-h),({"clavicle_"+s:1},outer*.17),({"upperarm_"+s:1},h))
+
+def rounded_strip(g,idx,rows,weights,inside,shade=1.,name='',thickness=.002,edges=True):
+    q=np.array(rows,float);g.grid(idx,q,weights,inside=inside,thick=thickness,shade=shade,name=name)
+    if not edges:return
+    # Discreet bevel stitch/turned edges: relief, not unrelated metal piping.
+    for k in (0,q.shape[1]-2):
+        qside=np.array([q[:,k],q[:,k]*.28+q[:,k+1]*.72]).transpose(1,0,2)
+        normal=np.array(qside)-v3(inside);normal/=np.maximum(np.linalg.norm(normal,axis=-1,keepdims=True),1e-8)
+        qside+=normal*.0012
+        g.grid(idx,qside,weights,inside=inside,shade=shade*.76,name=name+" seam")
+
+def hood(g):
     b="Head"
-    # Cross sections around the face aperture (not lathed round the neck). The deep cut
-    # under the brow reveals black air, with a swept pointed tail viewed in profile.
-    arch=np.array([(-.075,1.637),(-.101,1.678),(-.104,1.721),(-.086,1.765),
-                   (-.057,1.796),(-.020,1.822),(.009,1.832),(.055,1.801),
-                   (.084,1.769),(.098,1.728),(.097,1.681),(.071,1.642),
-                   (.043,1.617),(.008,1.604),(-.039,1.618)])
-    center=np.array([0.,1.714]); hood=[]
-    for layer,(sx,sy,z) in enumerate([(1.,1.,.097),(1.075,1.03,.083),
-            (1.12,1.075,.051),(1.17,1.105,.010),(1.12,1.06,-.042),
-            (.99,.95,-.093),(.82,.80,-.129),(.65,.61,-.154),
-            (.42,.44,-.170),(.26,.31,-.190),(.075,.085,-.211)]):
-        ring=[]
-        for i,(x,y) in enumerate(arch):
-            drift=layer/10
-            px=x*sx-.028*drift**1.4
-            slash=np.clip((1.705-y)/.068,0.,1.)*max(0.,1.-layer/4.8)*max(0.,-x/.104)
-            px*=1.-.24*slash
-            # The point drops over the nape; no tall conical cap.
-            py=center[1]+(y-center[1])*sy-.068*drift**1.3
-            if y<1.70: py-=.045*((1.7-y)/.1)*(1.-drift*.68)
-            pz=z+(.04*max(0,(y-1.705)/.13)-.012*abs(x)/.105)*max(0,1.-layer/6)
-            pz-=.020*slash
-            pz+=.034*math.exp(-((y-1.824)/.046)**2-(x/.057)**2)*max(0.,1-layer/3.6)
-            fold=.005*math.sin(i*2.4+.73*layer)*math.sin(PI*drift)
-            ring.append([px+np.sign(x)*fold,py+fold,pz])
-        hood.append(ring)
-    g.grid(C,hood,b,inside=(0,1.716,-.019),wrap=True,thick=.003,name="bias cut hood")
-    # The rolled dark lining at the entry; no floating rings.
-    lip=np.array(hood[0]);inner=lip.copy();inner[:,0]*=.953;inner[:,1]=1.714+(inner[:,1]-1.714)*.955;inner[:,2]-=.006
-    g.grid(L,[inner,lip,hood[1]],b,inside=(0,1.714,.0),wrap=True,name="burnished hood edge")
-    top=6
-    g.stitch(C,b,[v3(r[top])+v3((0,.0018,0)) for r in hood[1:8]],.0025,1.12,"crown seam")
-    # Fold lines taper into the nape, not tech piping, and are only visible at close distance.
-    for idx in (4,8):
-        pts=[v3(r[idx]) for r in hood[1:7]]
-        g.stitch(C,b,pts,.0016,1.10,"cowl turn")
-    # Deep hollow behind the eye slit; no human face, solid dome or neck mannequin.
-    g.hoop(V,b,[(1.647,.053,.041,.009),(1.693,.078,.064,.008),
-                 (1.746,.08,.064,.008),(1.780,.054,.046,.002)],n=10)
-def forged_mask(g):
-    """One embossed face plate with real slit cutouts. Recesses are missing
-    triangles backed by the deep empty shell, not decals or overlapping faces."""
-    b="Head"
-    def half(s,x,y):
-        # Spring the width/throat into four large facets, with a ridge down the
-        # centre. The temple sits back INSIDE the rolled opening of the hood.
-        z=.119-.042*abs(x/.085)**1.68-.012*min(1,abs(y-1.708)/.095)
-        z+=.0060*max(0.,1.-abs(x/.027))
-        return v3((s*x,y,z))
-    for s in (-1,1):
-        us=np.array([.017,.12,.23,.32,.42,.50,.60,.68,.77,.87,1.])
-        vs=np.array([0,.14,.28,.335,.43,.485,.62,.83,.955,1.])
-        def point(u,v):
-            x=.083*u
-            low=1.64+.046*u**1.65
-            hi=1.706+.031*np.sin(u*1.52)
-            y=low+(hi-low)*v +.004*np.sin(PI*u)*np.sin(PI*v)
-            p=half(s,x,y);p[2]+=.002*np.sin(PI*v)*np.sin(PI*u)
-            p[2]-=.003*max(0,1-abs(v-.962)*22)
-            return p
-        pts=[point(u,v) for v in vs for u in us];fs=[]
-        nu=len(us)
-        for i in range(len(vs)-1):
-            for j in range(nu-1):
-                # Three staggered openings per cheek. One may see the void through them.
-                if (i==2 and 2<=j<=4) or (i==4 and 4<=j<=6) or (i==6 and j==8):continue
-                q=i*nu+j;fs.extend(((q,q+1,q+nu+1),(q,q+nu+1,q+nu)))
-        if s<0:fs=[(x,z,y) for x,y,z in fs]
-        g.mesh(P,pts,fs,b,.94,"forged pierced cheek")
-        q=np.array([[point(u,v)+v3((0,0,.0015)) for u in us[::2]]for v in (.92,.946)])
-        g.grid(P,q,b,inside=(0,1.69,0),shade=1.20,name="visor turned edge")
-        # A single clean pressed brow, not several intersecting plates over the eye.
-        rr=[]
-        for v in (0,.10,.48,.84,1.):
-            row=[]
-            for u in us:
-                xl=.086*u;lo=1.719+.027*np.sin(u*1.53)
-                hi=1.794-.018*u**1.2
-                pp=half(s,xl,lo+(hi-lo)*v);pp[2]+=.009*(1.-v)-.015*v
-                pp[2]+=.008*np.sin(PI*v)*np.sin(PI*u)
-                pp[1]+=.008*(1.-u)**3*v
-                row.append(pp)
-            rr.append(row)
-        g.grid(P,rr,b,inside=(0,1.72,0),shade=.94,name="sallet brow")
-        # The top half of the folded ridge catches the torchlight; narrow eyes are
-        # inset, so most of the opening stays dark when the armour wakes.
-        spark=[]
-        for v in (0.,1.):
-            row=[]
-            for u in (.15,.28,.52,.70):
-                y=1.708+.030*np.sin(u*1.52)
-                pt=half(s,.083*u,y);pt[1]+=(.001+.005*np.sin(PI*(u-.1)/.69))*v
-                pt[2]-=.005;row.append(pt)
-            spark.append(row)
-        g.grid(E,spark,b,inside=(0,1.69,0),name="inset ember")
-        # Real stamped fastener proud of the temple.
-        u=.86;cv=half(s,.081*u,1.753);cv[2]+=.008
-        pts=[cv+v3((s*np.cos(t)*.0048,np.sin(t)*.005,.0003))for t in np.linspace(0,TAU,6,endpoint=False)]
-        g.panel(R,b,pts,(s*.56,.04,.82),bulge=.0017,thick=.001,name="temple rivet")
-    # A solid turned ridge directly joins the two halves.
-    q=[(0.,1.637,.115),(-.008,1.650,.118),(-.005,1.704,.122),(0.,1.707,.126),
-       (.005,1.704,.122),(.008,1.650,.118)]
-    g.panel(P,b,q,(0,-.06,.998),bulge=.003,thick=.001,shade=.96,name="folded nose keel")
+    inner=[(0,0,1.526,.066),(.15,.064,1.535,.093),(.30,.099,1.576,.106),(.43,.107,1.643,.107),(.57,.098,1.716,.116),(.72,.075,1.767,.125),(.85,.043,1.797,.133),(1,0,1.810,.134)]
+    outer=[(0,0,1.500,.048),(.15,.099,1.514,.082),(.30,.127,1.557,.089),(.43,.120,1.643,.086),(.57,.117,1.726,.090),(.72,.082,1.800,.102),(.85,.043,1.854,.099),(.955,.0128,1.886,.080),(1,0,1.890,.076)]
+    # Mirrored meridian from the throat to the pointed crown, then back down
+    # to the throat on the other cheek. More vertices around the turned aperture.
+    us=np.r_[np.linspace(0,1,22,endpoint=False),np.linspace(1,0,22,endpoint=False)]
+    signs=np.r_[np.ones(22),-np.ones(22)]
+    mouth=[];skirt=[]
+    for u,s in zip(us,signs):
+        p=interp(inner,u);p[0]*=s;mouth.append(p)
+        p=interp(outer,u);p[0]*=s;skirt.append(p)
+    mouth=np.array(mouth);skirt=np.array(skirt)
+    for arr in (mouth,skirt):
+        q=np.exp(-((arr[:,1]-1.618)/.048)**2)*np.clip((-arr[:,0]-.030)/.076,0,1)
+        arr[:,0]*=(1.-.205*q)
+        arr[:,2]-=.043*q
+    c=v3((0,1.700,-.035))
+    # A real dark rolled edge tucked back at the opening reveals the mask
+    # suspended inside a hollow. The long outside seam lifts to the peak.
+    q1=mouth.copy();q1[:,0]*=.953;q1[:,2]-=.017
+    q2=mouth*.72+skirt*.28;q2[:,2]+=.0026
+    q3=mouth*.28+skirt*.72;q3[:,2]+=.0029
+    def hoodw(p):
+        f=np.clip((1.576-p[1])/.070,0.,1.)
+        return mix_weights(({"Head":1},1.-f),({"neck_01":1},f*.72),({"spine_03":1},f*.28))
+    g.grid(C,[q1,mouth,q2,q3,skirt],hoodw,wrap=True,inside=c,shade=.78,name="hood turned opening")
+    # Folded lip slightly polished at its outer turn; a fine dark seam strip
+    # shares the actual edge and follows the neck when the head bows.
+    ridge0=mouth*.60+skirt*.40;ridge1=mouth*.55+skirt*.45;ridge2=mouth*.50+skirt*.50
+    for k,ring in enumerate((ridge0,ridge1,ridge2)):
+        ring[:,2]+=.0033+(.0009 if k==1 else .0)
+    g.grid(C,[ridge0,ridge1,ridge2],hoodw,wrap=True,inside=c,shade=.75,name="hood folded lip stitch")
 
-
-def trunk(g):
-    # The padded carrier is a supple hollow shell; the false diagonally stitched breast
-    # buckles over it. The waist flexes rather than moving with the entire chest.
-    g.hoop(C,torso_weights,[(.968,.128,.088,-.034),(1.014,.141,.101,-.030),
-        (1.079,.114,.088,-.023),(1.160,.119,.087,-.022),(1.25,.130,.095,-.022),
-        (1.345,.150,.092,-.022),(1.43,.151,.087,-.022),(1.482,.125,.079,-.029),
-        (1.495,.076,.063,-.030)],n=8,thick=0.,name="hollow padded doublet")
-    # Three long, broad overlapping breast leaves curve around the ribs, notch to
-    # one side and are neither concentric bands nor a borrowed warrior breastplate.
-    for i,(lo,h,w,zrad,del_y) in enumerate([(1.125,.116,.141,.116,.026),(1.195,.133,.154,.124,.032),
-        (1.276,.151,.175,.127,.032),(1.366,.109,.183,.122,.026)]):
-        def breast_warp(p,t,j,n):
-            top=1.-j/(n-1.)
-            front=max(0.,math.cos(t))
-            p[1]+=.033*math.sin(t)+.014*max(0.,-math.cos(t))-.042*(front**4)*top
-            p[2]+=.015*front**5*(1.-abs(2*j/(n-1)-1))
-            if i==3:
-                # The neckline of the breastplate is lowered locally at the
-                # off-arm scye. A high square corner here pokes through the
-                # shoulder cape when the clavicle falls in the native idle.
-                rise=j/(n-1.)
-                arch=max(0.,math.sin(t))**1.2*rise
-                p[0]*=1.-.175*arch
-                p[2]=-.019+(p[2]+.019)*(1.-.080*arch)
-                p[1]-=.030*arch
-            return p
-        rr=[(lo,wid,zr,-.019) for wid,zr in [(w*.98,zrad*1.01)]]
-        rr+=[(lo+.010,w*1.014,zrad*1.027,-.019),(lo+h*.49,w*1.025,zrad*1.04,-.019),
-             (lo+h,w*1.012,zrad*.92,-.02)]
-        g.hoop(P,["spine_01","spine_02","spine_03","spine_03"][i],rr,n=18,warp=breast_warp,thick=0.,shade=.90+.038*i,name="overlapping diagonal breast lames")
-        # Chamfered leading lip catches the light, same steel, not gold hoops.
-        def lip(p,t,j,n):
-            p[1]+=.033*np.sin(t)+.014*max(0.,-np.cos(t))-.042*max(0.,np.cos(t))**4
-            return p
-        g.hoop(P,["spine_01","spine_02","spine_03","spine_03"][i],[(lo+.001,w*.984,zrad*1.028,-.019),(lo+.006,w*1.012,zrad*1.035,-.019)],n=18,
-               warp=lip,shade=1.10,name="turned plate edge")
-    # Visible waist construction in front and rear; turned edge, single offset clasp.
-    g.hoop(L,torso_weights,[(1.025,.143,.107,-.025),(1.034,.150,.114,-.025),
-             (1.076,.147,.111,-.024),(1.086,.141,.103,-.024)],n=16,thick=0.,name="waist belt")
-    def badge(cx,y,z,s):
-        diamond=[(cx-.018*s,y,z),(cx-.004*s,y+.022*s,z+.001),(cx+.022*s,y+.009*s,z),
-                 (cx+.019*s,y-.012*s,z),(cx-.003*s,y-.023*s,z)]
-        g.panel(R,torso_weights,diamond,(0,0,1),bulge=.004*s,thick=.004*s,name="aged clasp")
-        inn=[(cx+(x-cx)*.55,y+(yy-y)*.55,z+.004*s) for x,yy,zz in diamond]
-        g.panel(P,torso_weights,inn,(0,0,1),bulge=.002*s,name="clasp inlay")
-    badge(.070,1.05,.074,1.1)  # the high collar already carries its full cast brooch
-def arms(g):
-    for s,side in [(1,"l"),(-1,"r")]:
-        pre="upperarm_"+side; fore="lowerarm_"+side; hand="hand_"+side
-        a,b,c=(g.B[n].copy() for n in (pre,fore,hand))
-        # Strips following the arm are templated in signed local right-handed units.
-        def pos(x,y,z):return v3((s*x,y,z))
-        def panel(m,bone,pts,no,**kw):
-            g.panel(m,bone,[pos(*pt) for pt in pts],(s*no[0],no[1],no[2]),**kw)
-        # Under-collar ends toward the clavicle; a cut-out between the arming pad
-        # and articulated elbow is deliberately empty. No undersuit, ball-socket or
-        # pumpkin-shaped pauldron.
-        g.tube(C,pre,a,b,[(-.065,.052,.058),(.045,.055,.060),(.255,.049,.052),(.335,.043,.050)],n=8,
-               name="pauldron lining")
-        # Elbow cops have a wing, short on the knife side; only the top joint is enclosed.
-        g.tube(C,fore,b,c,[(-.12,.034,.038),(-.02,.040,.040),(.11,.040,.040),(.19,.039,.039),(.31,.037,.037)],
-               n=8,name="quilted elbow")
-        for back in (1,-1):
-            z=b[2]+back*.049
-            panel(P,fore,[(.402,1.464,z),(.426,1.486,z+back*.002),(.459,1.493,z),
-                  (.484,1.468,z),(.478,1.439,z+back*.006),(.448,1.415,z+back*.002),
-                  (.420,1.429,z)],(0,.05,back),bulge=.011,name="faceted cop")
-        # Thumb-side openings of the bracers and two diagonal laps differ from thigh plates.
-        g.tube(L,fore,b,c,[(.061,.031,.031),(.13,.038,.039),(.22,.041,.042),(.34,.041,.041),(.64,.034,.034),(.90,.028,.031)],
-               n=8,name="bracer lining")
-        def armwarp(p,t,i,n):
-            p[0]+=s*(.017*np.cos(t+.5)-.007*np.cos(2*t))*(1.-i/(n-1))
-            p[1]+=.003*np.cos(t*4) ;return p
-        g.tube(P,fore,b,c,[(.10,.053,.055),(.16,.059,.056),(.39,.055,.053),
-                 (.71,.041,.043),(.9,.034,.037)],n=11,t0=-2.69,t1=2.13,warp=armwarp,
-                 thick=.002,shade=.95,name="offset vambrace")
-        # The visible faceted front ridge runs with the knife arm (no hidden blade).
-        panel(P,fore,[(.474,1.455,-.016),(.493,1.481,-.019),(.527,1.481,-.020),
-               (.636,1.462,-.026),(.658,1.446,-.028),(.58,1.446,-.018),
-               (.494,1.438,-.019)],(0,.12,1),bulge=.006,thick=.003,shade=1.04,name="bracer spine")
-        for i,t in enumerate((.25,.74)):
-            g.tube(L,fore,b,c,[(t,.053-i*.015,.055-i*.014),(t+.038,.052-i*.014,.055-i*.014)],
-                   n=8,t0=1.80,t1=3.93,thick=0.,shade=.84,name="rear tie")
-        # Compact leather palm backed with an original articulated metacarpal plate.
-        g.tube(L,hand,c,pos(.792,1.451,-.073),[(.04,.026,.033),(.45,.030,.052),(.96,.021,.047)],n=8,name="fingerless gauntlet palm")
-        panel(P,hand,[(.692,1.473,-.097),(.706,1.486,-.113),(.765,1.478,-.126),
-                 (.787,1.467,-.113),(.789,1.474,-.049),(.767,1.478,-.016),
-                 (.723,1.483,-.019),(.700,1.479,-.032)],(0,1,.02),bulge=.007,
-                 thick=.004,name="metacarpal guard")
-        for finger,rad in (("thumb",.015),("index",.0123),("middle",.0125),("ring",.0118),("pinky",.0102)):
-            for k in (1,2,3):
-                bn=f"{finger}_0{k}_{side}"
-                a1=g.B[bn]; a2=g.B[f"{finger}_0{k+1}"+("_leaf" if k==3 else "")+"_"+side]
-                radius=rad*(1.-.10*(k-1))
-                g.tube(L,bn,a1,a2,[(-.03,radius*.77,radius*.74),(.45,radius,radius),(1.,radius*.66,radius*.69)],ref=(0,1,0),n=5,
-                      name="jointed glove finger")
-                if k<3:
-                    g.tube(P,bn,a1,a2,[(.05,radius*1.05,radius*.98),(.84,radius*.97,radius*.93)],ref=(0,1,0),n=5,
-                          t0=-1.23,t1=1.31,shade=.98,name="phalange lame")
-
-def greaves_and_cuisses(g,s,side):
-    """Tailor soft close-fitting gaiters under a solid folded frontal blade.
-    All inlays and straps share one pattern surface with their parent, avoiding
-    the cut-through of placing flat boxes against curved animated limbs."""
-    thigh,calf,foot=[q+"_"+side for q in ("thigh","calf","foot")]
-    h,k,a=[g.B[q] for q in (thigh,calf,foot)]
-    def mk(a,b,profiles,wrinkles):
-        ts,rx,rz=np.array(profiles).T
-        def pattern(t,ang,off=0.):
-            w=np.interp(t,ts,rx);d=np.interp(t,ts,rz)
-            noise=wrinkles*(np.cos(t*42-ang*2)+.4*np.sin(ang*5+t*9))*.00095
-            center=a+(b-a)*t
-            return center+v3((s*(w+off+noise)*np.sin(ang),0.,(d+off+noise)*np.cos(ang)))
-        return pattern
-    shin=mk(k,a,[(-.05,.044,.044),(.04,.048,.051),(.16,.050,.057),(.30,.057,.061),
-        (.47,.053,.056),(.64,.041,.045),(.80,.032,.041),(.94,.028,.036),(1.04,.029,.036)],1.)
-    leg=mk(h,k,[(.02,.064,.079),(.16,.073,.084),(.30,.075,.084),(.51,.069,.079),
-        (.70,.058,.072),(.85,.051,.061),(.96,.046,.053),(1.03,.045,.050)],.88)
-    def sheet(pattern,m,bone,fsteps,t0,t1,y0,y1,n,off=0.,shade=1.,name="",warp=None):
-        rows=[]
-        for f in fsteps:
-            row=[]
-            for u in np.linspace(0,1,n):
-                t=t0+(t1-t0)*u
-                y=y0(t,u) if callable(y0) else y0; end=y1(t,u) if callable(y1) else y1
-                p=y+f*(end-y)
-                depth=off(f,u) if callable(off) else off
-                if warp:p,t,depth=warp(p,t,depth,f,u)
-                row.append(pattern(p,t,depth))
-            rows.append(row)
-        middle=(k+a)*.5 if bone==calf else (h+k)*.5
-        g.grid(m,rows,bone,inside=middle,shade=shade,name=name)
-        return np.array(rows)
-    sheet(shin,C,calf,[-.01,.19,.39,.61,.82,1.],-PI,PI,-.035,1.026,11,
-          off=-.001,shade=.72,name="soft cuissard gaiter")
-    sheet(leg,C,thigh,[0,.17,.39,.65,1],-PI,PI,.02,1.025,11,
-          off=-.001,shade=.84,name="quilted lining")
-    # Short asymmetric front cuisse: points away from the knee at the inner thigh,
-    # sweeps long on the outside. Three planes, two relieved ribs, a folded leading lip.
-    c0=lambda t,u:(.59 if side=="l" else .20)+.06*np.sin(t-.6)
-    c1=lambda t,u:.80+.08*np.sin(t+.25)-.10*(abs(u-.44)*2)**1.4
-    def cu_depth(f,u):
-        return .003+.009*math.sin(PI*u)**1.4+.010*max(0,1-abs(u-.62)*6)*math.sin(PI*f)
-    rr=sheet(leg,P,thigh,[0,.055,.31,.61,.89,1],-1.09,1.87,c0,c1,12,cu_depth,.92,"fluted riding cuisse")
-    g.grid(P,[rr[-1],.18*rr[-2]+.82*rr[-1]],thigh,inside=(h+k)/2,shade=1.15,name="bright cuisse bevel")
-    # Partial bank of two visibly quilted fine ridges on exposed inner linen.
-    for ph in (.12,.33,.55,.78):
-        def spiral(t,u,ph=ph):return ph+.09*u
-        sheet(leg,L,thigh,[0,1],-2.61,-1.0,spiral,lambda t,u:spiral(t,u)+.012,8,
-             .0016,.81,"lining seam")
-    # Poleyn shell forms one articulated shield across the joint instead of a
-    # floating ball in a socket. Back of the knee remains a dark hinge.
-    y0=lambda t,u:-.048+.033*abs(2*u-1)**1.4
-    y1=lambda t,u:.103+.072*max(0,1.-abs(u-.46)*2.2)**1.4
-    def cop(f,u):return .004+(.020*math.sin(PI*u)**1.8+.004)*math.sin(PI*f)
-    rr=sheet(shin,P,calf,[0,.12,.44,.73,1.],-1.92,2.06,y0,y1,13,cop,
-             1.12,"fan poleyn")
-    # A narrow blade-shaped elbow-like wing on the outside only.
-    sheet(shin,P,calf,[0,.28,1.],1.31,2.59,
-          lambda t,u:.003-.043*math.sin(PI*u),
-          lambda t,u:.087+.024*math.sin(PI*u),8,
-          lambda f,u:.007+.009*np.sin(PI*u)*np.sin(PI*f),.94,"lateral poleyn wing")
-    # Sculpted crest starts BELOW the poleyn and tapers to a point over the ankle.
-    # At 2/3 shin the sheet becomes a narrower blade, with dark straps behind it.
-    def end(t,u):return (.57 if side=="r" else .64)+(.15 if side=="r" else .29)*max(0.,1.-abs(u-.43)*2.43)**1.16
-    def cut(p,t,d,f,u):return p,t*(1.-.29*f**1.6)+.078*np.sin(f*2.3),d
-    def keel(f,u):return .003+.019*max(0.,1.-abs(u-.43)*4)**1.3*(.45+.55*np.sin(PI*f))
-    rr=sheet(shin,P,calf,[0,.085,.30,.56,.80,1.],-1.48,1.65,
-             lambda t,u:.133+.07*abs(u-.5)*2,end,13,keel,.96,"folded greave keel",cut)
-    # The ridge proper is a different reflective facet, not a bright wire under the knee.
-    for d0,d1,br in [(.397,.432,.75),(.432,.46,1.23)]:
-        rr=[]
-        for f in (.07,.27,.54,.78,.96):
-            row=[]
-            for u in (d0,d1):
-                t=-1.48+u*3.13;lo=.133+.07*abs(u-.5)*2;p=lo+(end(t,u)-lo)*f
-                p,t,dep=cut(p,t,keel(f,u)+.0025,f,u);row.append(shin(p,t,dep))
-            rr.append(row)
-        g.grid(P,rr,calf,inside=(k+a)/2,shade=br,name="hammered ridge")
-    # Brush-silver rolled edge on one side takes light from the dungeon torches.
-    for r,rear in [(.27,False),(.59,True),(.86,False)]:
-        def y(t,u,rr=r):return rr+.035*np.sin(t+(.6 if rear else -.2))
-        sheet(shin,L,calf,[0,1.],1.45,TAU-1.31,y,lambda t,u:y(t,u)+.031,11,
-              .004,1.04,"greave fastening")
-        # Closed cuff wraps ONLY under the skirt of the steel frontrise.
-        if r==.86:
-            sheet(shin,L,calf,[0,1.],-1.38,1.53,y,lambda t,u:y(t,u)+.031,7,.004,.90,"ankle tie")
-    # Small pewter hinge rivets outside the knee and the bronze collar of the ankle.
-    for pat,bn,f,t in [(shin,calf,.014,1.46),(leg,thigh,.34,1.53)]:
-        center=pat(f,t,.010);normal=unit(v3((s*np.sin(t),.03,np.cos(t))))
-        tangent=unit(np.cross((0,1,0),normal))
-        base=[center+.005*(np.cos(ti)*tangent+np.sin(ti)*v3((0,1,0))) for ti in np.linspace(0,TAU,7,endpoint=False)]
-        g.panel(R,bn,base,normal,bulge=.003,thick=.002,name="hinge rivet")
-    sabaton(g,s,side,foot,"ball_"+side)
-
-
-def sabaton(g,s,side,foot,ball):
-    x=g.B[foot][0]
-    def toe_weights(p): 
-        t=np.clip((p[2]-.016)/.064,0,1)
-        return {foot:1.-t,ball:t}
-    # A foot last with forefoot sloping strictly down to the pointed toe; both the
-    # heel and arch have distinct silhouettes. Scale independent of foot pose.
-    cross=[(-.73,.05),(-1,.16),(-.97,.44),(-.72,.72),(-.34,.94),
-           (0,1),(.34,.94),(.72,.72),(.97,.44),(1,.16),(.73,.05)]
-    last=[(-.148,.030,.062),(-.134,.045,.097),(-.099,.047,.119),
-          (-.061,.043,.116),(-.027,.039,.097),(.019,.047,.069),
-          (.063,.045,.054),(.103,.029,.039),(.139,.006,.022)]
-    def body(z,w,h):return np.array([(x+dx*w,.01+y*(h-.01),z) for dx,y in cross])
-    rows=[body(*line) for line in last]
-    g.grid(L,rows,toe_weights,inside=(x,.03,0),name="anatomical leather last")
-    # Join the soles to the ACTUAL two boundary rails of the upper. All rail
-    # positions and their weights are shared, including at the toe in a lunge.
-    skin=np.array([r[-1] for r in rows]+[r[0] for r in reversed(rows)])
-    outline=np.array([(x+.97*w,.012+.075*(h-.010),z) for z,w,h in last]+
-                     [(x-.97*w,.012+.075*(h-.010),z) for z,w,h in reversed(last)])
-    low=outline.copy();low[:,1]=-.0060
-    low[:,1]+=.004*np.clip((low[:,2]-.09)/.055,0,1)+.003*np.clip((-.123-low[:,2])/.031,0,1)
-    low[:,0]=x+.94*(low[:,0]-x)
-    # Explicit material side rail. Its vertices meet both neighbouring surfaces
-    # instead of a dark strip floating 3-8 mm below the leather lower edge.
-    g.grid(L,[low,outline],toe_weights,inside=(x,.0,-.012),wrap=True,shade=.78,name="bevelled sole welt")
-    g.grid(L,[outline,skin],toe_weights,inside=(x,.045,-.012),wrap=True,shade=.81,name="stitched footbed")
-    q=np.array(low);cen=q.mean(0)
-    order=sum((np.cross(aa-cen,bb-cen) for aa,bb in zip(q,np.roll(q,-1,axis=0))),np.zeros(3))
-    if order[1]>0:q=q[::-1]
-    g.mesh(L,np.vstack((q,cen)),[(i,(i+1)%len(q),len(q)) for i in range(len(q))],toe_weights,.73,"contact sole")
-    for q,sign in ((np.array(rows[0]),-1),(np.array(rows[-1]),1)):
-        cc=q.mean(0);n=sum((np.cross(aa-cc,bb-cc) for aa,bb in zip(q,np.roll(q,-1,axis=0))),np.zeros(3))
-        if n[2]*sign<0:q=q[::-1]
-        g.mesh(L,np.vstack((q,cc)),[(i,(i+1)%len(q),len(q)) for i in range(len(q))],toe_weights,.78,"closed last ends")
-    calf="calf_"+side
-    def ankle_join(p):
-        t=np.clip((p[1]-.084)/.051,0.,1.)
-        return {foot:1.-t,calf:t}
-    g.hoop(L,ankle_join,[(.063,.031,.044,-.079),(.102,.032,.039,-.083),
-            (.141,.025,.031,-.081)],n=8,cx=x,shade=.71,name="hollow boot tongue")
-    # Counter (reinforced heel): short and cut away at the ankle.
-    heel=[]
-    for y,w in [(.015,.042),(.043,.049),(.094,.031)]:
-        heel.append([(x+w*np.sin(t),y,-.09+.056*np.cos(t)) for t in np.linspace(1.36,4.93,12)])
-    g.grid(P,heel,foot,inside=(x,.055,-.09),name="heel counter")
-    boundaries=[-.104,-.063,-.022,.015,.050,.086,.138]
-    zj=np.array([r[0] for r in last]); widths=np.array([r[1] for r in last]);heights=np.array([r[2] for r in last])
-    for idx,(z0,z1) in enumerate(zip(boundaries,boundaries[1:])):
-        sec=[];angle=np.linspace(-1.49,1.49,7)
-        for f in (0.,.38,1.):
-            r=[]
-            for ang in angle:
-                # Per-side x and real y of the existing leather last at this position;
-                # coincident vertices at the seam would shimmer in Godot.
-                q=np.sin(ang);z=z0+.0011+(z1-z0-.0022)*f+.0022*np.cos(ang)**2
-                w=np.interp(z,zj,widths);h=np.interp(z,zj,heights)
-                fac=np.interp(abs(q),[0,.34,.72,.97,1],[1.,.94,.72,.44,.16])
-                y=.01+fac*(h-.01)+.0038+.0028*(1.-f)+.002*np.sin(PI*f)
-                r.append((x+(w+.0018)*q,y,z))
-            sec.append(r)
-        g.grid(P,sec,toe_weights,inside=(x,.018,(z0+z1)/2),shade=.90+.023*idx,name="articulated sabaton scales")
-        edge=np.array(sec[-1]);below=edge.copy();below[:,1]-=.0017;below[:,2]+=.0004
-        g.grid(P,[edge,below],toe_weights,inside=(x,.018,(z0+z1)/2),shade=.98,name="turned sabaton nose")
-    # Ankle flap bridges the shin and cuff in raised as well as planted poses.
-    for sg in (-1,1):
-        poly=[(x+sg*.032,.119,-.108),(x+sg*.027,.134,-.084),(x+sg*.034,.117,-.049),
-              (x+sg*.042,.078,-.038),(x+sg*.047,.074,-.103)]
-        g.panel(P,foot,poly,(sg,0,.05),bulge=.005,thick=.002,shade=.88,name="ankle petal")
-
-def finish(g):
-    # Joining the high neck to the hood: even when the head pitches and the two
-    # clavicles roll apart, the nape and front scarf follow adjacent bones.
-    def neckweight(p):
-        y=p[1];t=np.clip((y-1.502)/.061,0,1);h=np.clip((y-1.547)/.069,0,1)
-        return {"spine_03":1.-t,"neck_01":t*(1.-h),"Head":t*h}
-    def collar(p,t,i,n):
-        ang=np.cos(t);p[1]+=.011*np.sin(2*t)+.007*np.cos(3*t+.5*i)
-        p[2]+=.0048*np.sin(5*t+.7*i);return p
-    g.hoop(C,neckweight,[(1.477,.113,.091,-.023),(1.527,.108,.097,-.016),
-           (1.568,.096,.092,-.015),(1.593,.089,.09,-.017),
-           (1.628,.085,.086,-.020),(1.65,.066,.067,-.015)],n=9,
-           warp=collar,shade=.86,name="hollow bias-wrapped neck")
-    for i,(y,rx,rz) in enumerate([(1.527,.112,.105),(1.553,.105,.101),(1.577,.103,.101),(1.603,.097,.096)]):
-        def wrinkle(p,t,j,n):
-            p[1]+=.014*np.sin(t+.75*i)+.005*np.cos(t*2.);p[2]+=.0025*np.cos(t*4-.3*i)
-            return p
-        g.hoop(C,neckweight,[(y,rx*.90,rz*.93,-.019),(y+.009,rx,rz,-.018),
-                 (y+.019,rx*.935,rz*.945,-.018)],n=10,warp=wrinkle,
-                 shade=1. if i%2 else .88,name="folded high collar")
-    # Left and right folds fall out from the helmet to the neck rather than leaving
-    # a mannequin head floating above a black circular cutout.
-    for s in (-1,1):
-        rows=[]
-        for f in (0.,.18,.42,.70,1.):
-            row=[]
-            for v in np.linspace(0,1,8):
-                t=s*(.73+v*1.83)
-                rx=.105-.016*f;rz=.119-.026*f
-                y=1.705-.13*f-.050*v*f+.02*np.sin(PI*v)+.005*np.sin(4*PI*v-.4*f)
-                x=np.sin(t)*rx+ .006*s*np.sin(3.5*PI*v-.7*f)
-                z=np.cos(t)*rz-.029-.014*v*f
-                row.append((x,y,z))
-            rows.append(row)
-        g.grid(C,rows,neckweight,inside=(0,1.63,-.018),shade=.94,name="dropped hood skirts")
-    # The joined shoulder hood drops only to the LEFT of the sternum, following
-    # the crescent of the collar. Five unequal pleats are tension lines, not spikes.
-    # Fit the actual woven mantle over the metal shell underneath (not to a
-    # generic ellipsoid): in 3/4 the upper diagonal steel plate otherwise breaks
-    # through the left lapel as an unexplained sliver. Cast a ray in the wearer's
-    # horizontal rest-plane, then skin the tailored fabric normally.
-    steel=np.concatenate([v[f] for group in (g.geos[P],g.geos[R])
-                           for v,_,_,_,_,_,f,part in group if part in
-                           ("overlapping diagonal breast lames","turned plate edge")])
-    sa,sb,sc=steel.transpose(1,0,2);e1=sb-sa;e2=sc-sa
-    def clear_shell(p):
-        origin=v3((0.,p[1],-.018))
-        delta=p-origin; length=np.linalg.norm(delta)
-        if length<=.002:return p
-        ray=delta/length;h=np.cross(np.broadcast_to(ray,e2.shape),e2)
-        det=(e1*h).sum(1)
-        inv=np.divide(1.,det,out=np.zeros_like(det),where=abs(det)>1e-9)
-        support=length
-        for dy in (-.028,0.,.028):
-            sr=origin+v3((0.,dy,0.))-sa;u=(sr*h).sum(1)*inv;q=np.cross(sr,e1)
-            v=(q*ray).sum(1)*inv;along=(e2*q).sum(1)*inv
-            ok=(abs(det)>1e-9)&(u>=-.0005)&(v>=-.0005)&(u+v<=1.0005)&(along>.012)
-            if np.any(ok):
-                support=max(support,float(np.max(along[ok]))+.0115)
-        p=origin+support*ray
-        return p
-
-    def small_mantle(p,t,i,n):
-        fade=1.-i/(n-1)
-        # deep over the off shoulder, high at the knife shoulder.
-        p[1]-=(.010+.060*max(0.,np.sin(t))+.025*np.maximum(0.,np.cos(t-.53))**3)*fade
-        p[1]+=.012*np.sin(3*t-.5)*fade
-        p[0]+=.004*np.sin(9*t+.6*i)
-        p[2]+=.005*np.cos(12*t-.55*i)*fade+.021*max(0.,np.cos(t))**1.4*fade
-        p[0]+=.005*np.sin(t)*fade
-        return clear_shell(p)
-    g.hoop(C,torso_weights,[(1.452,.196,.137,-.018),(1.467,.191,.137,-.018),
-            (1.501,.159,.120,-.018),(1.542,.107,.098,-.020)],n=30,t0=-1.54,t1=3.01,
-            warp=small_mantle,shade=.96,name="tailored asymmetric hood mantle")
-    # Diagonal belt, with longitudinal relief; a continuous grounded shape that
-    # ties the smaller right hip to the left collar, front AND rear.
-    def radius(y):
-        ys=[1.02,1.10,1.16,1.26,1.36,1.43,1.51]
-        return (np.interp(y,ys,[.152,.147,.157,.173,.190,.202,.154]),
-                np.interp(y,ys,[.120,.124,.129,.143,.150,.147,.124]))
-    def beltpos(t,y,front=True,bias=0.):
-        w,d=radius(y);return v3(((w+bias)*np.sin(t),y,-.018+(d+bias)*np.cos(t)))
-    def strappoint(s,u,front):
-        theta=(-1.23+.027*np.sin(4*s))+(2.25)*s if front else PI+1.23-2.25*s
-        y=1.053+.445*s+.009*np.sin(PI*s)
-        theta+=u*(.106+.055*np.sin(PI*s));y-=u*.014*(1 if front else -1)
-        extra=(.006+.006*np.cos(u*PI/2)+.009*np.exp(-((s-.77)/.16)**2))*(1+.2*np.sin(PI*s))
-        return beltpos(theta,y,front,extra)
-    for front in (True,False):
-        rows=[[strappoint(q,u,front) for u in (-1,-.79,0,.8,1)] for q in np.linspace(0,.795 if front else .38,12 if front else 5)]
-        g.grid(L,rows,torso_weights,inside=(0,1.3,-.02),shade=1.25,name="diagonal harness")
-        # Quiet grey rim stitches at the hand-spaced attachment points, not a dotted stripe.
-        for t in ((.07,.11,.53,.57,.74,.78) if front else (.07,.11)):
-            a=strappoint(t,.69,front);b=strappoint(t+.013,.69,front)
-            a[2]+=.0015 if front else -.0015;b[2]+= .0015 if front else -.0015
-            g.bead(R,torso_weights,a,b,.0016,n=4,shade=.83,name="saddle stitch")
-        if front:
-            corners=[strappoint(q,u,front) for q,u in ((.21,-1.12),(.265,-1.12),(.265,1.12),(.21,1.12))]
-            for a,b in zip(corners,corners[1:]+corners[:1]):g.bead(R,torso_weights,a,b,.0037,n=5,name="chased buckle")
-    # Purposeful reveal behind the arm: a lattice of folded leather, not a naked rod.
-    for s,side in [(1,"l"),(-1,"r")]:
-        upper,lower,hand=[q+"_"+side for q in ("upperarm","lowerarm","hand")];a,b,c=[g.B[k] for k in (upper,lower,hand)]
-        for i,ang in enumerate((.29,2.5,-2.03)):
-            def wrap(p,t,k,n):
-                p[1]+=.003*np.cos(t*4+k*.45);return p
-            g.tube(C,upper,a,b,[(.18,.055,.061),(.39,.052,.054),(.66,.043,.045),
-                   (.88,.039,.045),(.98,.038,.044)],n=4,t0=ang-.60,t1=ang+.58,
-                   warp=wrap,shade=.84 if i==1 else 1.05,name="slashed arming sleeve")
-        def p3(x,y,z):return (s*x,y,z)
-        wing=[p3(.257,1.486,-.097),p3(.29,1.487,-.113),p3(.371,1.476,-.105),
-              p3(.406,1.449,-.085),p3(.387,1.433,-.081),p3(.299,1.438,-.096)]
-        g.panel(P,upper,wing,(s*.03,.23,-.93),bulge=.008,shade=.82,name="slender rear rerebrace")
-        def wristweight(p):
-            vv=np.clip((abs(p[0])-(abs(c[0])-.032))/.060,0.,1.);return {lower:1-vv,hand:vv}
-        g.tube(L,wristweight,c,c+v3((s*.078,0,0)),[(-.54,.034,.037),(-.19,.036,.041),
-               (.12,.034,.037),(.44,.030,.037)],n=8,t0=(2.12 if side=="l" else -PI),t1=(4.13 if side=="l" else PI),name="wrist backing")
-        if side=="l":
-            # Closing the underside of the half-gauntlet: this slim leather
-            # tongue is secured under the actual wrist and hand, with a rear
-            # offset on the empty hand to keep the diagonal dagger line clear.
-            start=c.copy();start[2]-=.026
-            end=start+v3((s*.086,0.,-.004))
-            g.tube(L,wristweight,start,end,[(-.52,.021,.011),(-.13,.023,.012),
-                   (.14,.021,.012),(.51,.021,.013)],n=6,shade=.80,name="left wrist gusset")
-        thigh,calf=[q+"_"+side for q in ("thigh","calf")]
-        h,k,a=[g.B[q] for q in (thigh,calf,"foot_"+side)]
-        def skirtw(p):
-            t=np.clip((1.012-p[1])/.168,0.,1.)
-            return {"pelvis":1.-t,thigh:t}
-        # A bifurcated overskirt, with a longer, broad diagonal fall on the left,
-        # mounted against each thigh. The two halves open on crouch and lunge.
-        rows=[]
-        for f in (0,.08,.29,.52,.74,1.):
-            row=[]
-            for u in np.linspace(0,1,14):
-                if side=="l":
-                    th=-.45+u*3.08
-                    low=.630+.115*u+.092*(abs(u-.35)*1.6)**1.5
-                else:
-                    th=1.55+u*1.45
-                    low=.896+.021*u+.035*(abs(u-.48)*2)**1.5
-                y=1.03+(low-1.03)*f+.009*np.sin(11*u+f)*f
-                width=(.095+.014*f) if side=="l" else (.083-.004*f);depth=(.136-.010*f if side=="l" else .111-.011*f)
-                # At the waist the panel contracts onto the belt; below the hip,
-                # it drapes freely around the thigh shell rather than cutting it.
-                x=.077+.024*f+width*np.sin(th)
-                z=-.034+depth*np.cos(th)
-                ridge=(.006+.005*f)*np.cos(6.8*PI*u+.41*f)
-                x+=np.sin(th)*ridge;z+=np.cos(th)*ridge
-                row.append((s*x,y,z))
-            rows.append(row)
-        g.grid(C,rows,skirtw,inside=(s*.085,.821,-.031),shade=1.07,name="bias cut hip skirt")
-        # A turned contrasting hem and a fine central fold, visible from the back too.
-        bottom=np.array(rows[-1]);edge=np.array(rows[-2])*.15+bottom*.85
-        g.grid(L,[bottom,edge],skirtw,inside=(s*.086,.80,-.03),shade=1.23,name="bound skirt hem")
-        if side=="l":
-            # Three separate small lames on the *left thigh's* arming apron. The
-            # woodcut-like metal/fabric rhythm should survive a phone thumbnail.
-            for it,(ytop,ybottom) in enumerate([(.969,.929),(.911,.866),(.847,.798)]):
-                middle=.78;rr=[]
-                # Straight faces stay rigid while the entire left thigh follows
-                # crouch. Sections deepen toward the torso in three clean steps.
-                for f in (0.,.15,.48,.86,1.):
-                    row=[]
-                    for u in np.linspace(0,1,8):
-                        ang=.0+(1.62-.065*it)*u
-                        tip=(.026*max(0,1-abs(u-.45)*2.6)+.025*u)
-                        y=ytop*(1.-f)+(ybottom-tip)*f+.023*u
-                        w=.124-.003*it;d=.164-.003*it
-                        relief=.005*np.sin(PI*u)*np.sin(PI*f)+.004*(1-f)
-                        x=.090+(w+relief)*np.sin(ang)
-                        z=-.035+(d+relief)*np.cos(ang)
-                        row.append((s*x,y,z))
-                    rr.append(row)
-                q=np.array(rr);g.grid(P,q,thigh,inside=(s*.09,.85,-.03),
-                        shade=1.02-.09*it,name="three offset tasset leaves")
-                # A physically turned light-catching rim, no overlapping mid-plate.
-                low=q[-1].copy();out=low.copy()
-                norm=(low-[s*.09,.0,-.03]);norm[:,1]=0
-                norm/=np.maximum(np.linalg.norm(norm,axis=1,keepdims=True),1e-8)
-                out+=norm*.002;out[:,1]-=.0030
-                g.grid(R,[low,out],thigh,inside=(s*.09,.85,-.03),shade=.91,name="tasset turned edge")
-                for idx in (1,6):
-                    base=q[1,idx];vec=v3((base[0]-s*.09,0,base[2]+.035));vec=unit(vec);base=base+vec*.001
-                    tang=np.cross((0,1,0),vec)
-                    pts=[base+.0046*(np.cos(t)*tang+np.sin(t)*v3((0,1,0))) for t in np.linspace(0,TAU,6,endpoint=False)]
-                    g.panel(R,thigh,pts,vec,bulge=.002,thick=.001,name="tasset rivet")
-def atelier_details(g):
-    """Dress all joints from the same tailoring pattern; each metal plaque has a
-    dominant plane and secondary highlight. Never turn a fastening into a spike."""
-    def backweight(p):
-        y=p[1];t=np.clip((y-.90)/.56,0,1)
-        # Cape is held by the collar and the left belt loop, not glued to the arm.
-        return {"spine_03":t*t,"spine_02":2*t*(1.-t),"pelvis":(1.-t)**2}
-    # A short, distinctly biased cut: folded high behind the knife arm, with the
-    # lower corner spilling behind the opposite hip. It never drags or obscures
-    # either hand. The silhouette is not the mage's symmetrical open long robe.
-    cape=[]
-    for f in (0,.10,.28,.47,.69,.90,1.):
+    hoodrows=[]
+    # A rear cap built over the skull volume. A high apex slopes softly back,
+    # instead of forming a conical helmet or a bulb with a seam in the middle.
+    profile=[(0,1.,1.,.100,0.),(.12,1.02,1.003,.062,.002),(.26,1.04,.995,.019,-.002),
+             (.43,1.025,.94,-.036,-.009),(.58,.97,.84,-.078,-.026),
+             (.74,.79,.69,-.117,-.039),(.87,.53,.50,-.138,-.053),
+             (.96,.23,.26,-.151,-.070),(1,.055,.07,-.162,-.079)]
+    for f,rx,ry,z,dy in profile:
         row=[]
-        for u in np.linspace(0,1,15):
-            top=np.array([-.108+.233*u,1.512+.026*np.sin(PI*u),-.164+.045*abs(2*u-1)**1.8])
-            tip=np.array([-.110+.342*u+.076*max(0,(u-.50)/.50)**1.13,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),-.154-.109*u+.028*abs(2*u-1)**1.6])
-            p=top*(1.-f)+tip*f
-            p[0]+=.019*np.sin(PI*f)*(2*u-1)+.008*u*np.sin(3.8*PI*u+f)*f
-            p[1]+=.014*np.sin(3*PI*u-.62)*f**1.5
-            # Folds fan from the top neck; hems break unevenly but not torn into sawteeth.
-            p[2]-=.012*(1.-f)*np.exp(-((f-.21)/.2)**2)+.033*np.sin(PI*f)**.9+(.004+.017*f)*np.sin(4.8*PI*u-.71*f)
+        for i,(u,s) in enumerate(zip(us,signs)):
+            p=skirt[i].copy()
+            # Deep crown shadows on the sides, shaped tension folds around cheeks
+            # and throat. A small intentional offset keeps the seam handmade.
+            lobes=.0046*np.sin(7*PI*u+3.4*f)*np.sin(PI*f)**.7
+            fold=(.0115*np.sin(4.5*PI*u-f)+.0047*np.sin(10.7*PI*u-4.0*f))*np.exp(-((u-.21)/.22)**2)*np.sin(PI*f)
+            p[0]=s*(abs(p[0])*rx*(1.-.04*np.sin(PI*f))+lobes*abs(np.sin(PI*u))+fold)
+            p[1]=1.698+(p[1]-1.698)*ry+dy+.0056*np.cos(6.4*PI*u+.5*f)*np.sin(PI*f)
+            p[2]=z+(p[2]-.100)*np.exp(-4*f)+.005*np.cos(6.3*PI*u+.2*f)*np.sin(PI*f)
+            if f==0:p=skirt[i]
             row.append(p)
-        cape.append(row)
-    # Sew the shoulder yoke into the collar instead of leaving the upper edge
-    # floating when Crouch_Fwd flexes the torso. The outer rail already belongs
-    # to the cape; both ends of this real fabric bridge follow the same spine
-    # joint. A subtle rollover follows the convex nape without a stiff spike.
-    neckrail=[]
-    for u in np.linspace(0,1,15):
-        neckrail.append((-.091+.189*u,1.535+.008*np.sin(PI*u),
-                         -.081+.034*abs(2*u-1)**1.7))
-    inner=np.asarray(neckrail);outer=np.array(cape[0]);mid=.41*inner+.59*outer
-    mid[:,1]+=.0055
-    cape=[inner,mid]+cape
-    g.grid(C,cape,backweight,inside=(0,1.17,-.02),thick=.0025,shade=.89,name="cropped bias cloak")
-    q=np.array(cape); norm=v3((0,0,-.0015))
-    g.grid(C,[q[-1]+norm,.80*q[-1]+.2*q[-2]+norm],backweight,inside=(0,1.1,0),
-           shade=1.34,name="broader hem reveal")
-    # Single patterned facing along left hem. It runs into the same fold as the
-    # lining, not an overlay across the belt or long boarding strip.
-    for i in (0,q.shape[1]-2):
-        band=np.stack((q[:,i]+norm,q[:,i]*.65+q[:,i+1]*.35+norm),axis=1)
-        g.grid(L,band,backweight,inside=(0,1.12,0),shade=1.20,name="cape facing")
-    # Clasp rests at the meeting of the short mantle and the transverse leather strap.
-    # Actual cast clasp, with a smooth pin and dark triangular inlaid silhouette.
-    center=np.array((.101,1.412,.127));no=unit(v3((.24,.13,1.)))
-    horizontal=unit(np.cross((0,1,0),no));up=unit(np.cross(no,horizontal))
-    shape=np.array([[-.036,.003],[-.018,.024],[.009,.031],[.036,.012],[.025,-.011],[.002,-.031],[-.028,-.019]])
-    def cast(poly,offset,mat,high,shade):
-        pts=[center+i*horizontal+j*up+no*offset for i,j in poly]
-        g.panel(mat,torso_weights,pts,no,bulge=high,thick=.003,shade=shade,name="cast crescent clasp")
-    cast(shape,0,R,.004,1.);cast(shape*.74,.005,P,.003,.72)
-    cast(np.array([[-.012,-.007],[-.005,.012],[.003,.017],[.010,.012],[.006,-.003],[-.001,-.014]]),.009,R,.002,1.)
-    # Reinforced non-dagger shoulder: one lying-down wing, folded down in three
-    # staggered strip-steel shingles. The other shoulder is kept close and low.
-    for s,side in ((1,"l"),(-1,"r")):
-        upper="upperarm_"+side; a,b=g.B[upper],g.B["lowerarm_"+side]
-        # A working closable gauntlet and flexible cuff, not separate geometric hands.
-        for frac in (.19,.74):
-            x=.443+frac*.24
-            pa=v3((s*x,1.480-.013*frac,-.022-.017*frac))
-            pb=pa+v3((s*.014,.002,-.003))
-            g.bead(R,"lowerarm_"+side,pa,pb,.0031,n=6,shade=.89,name="bracer pin")
+        hoodrows.append(np.array(row))
+    g.grid(C,hoodrows,hoodw,wrap=True,inside=c,shade=.95,name="hood crown and swept folds")
+    cap=hoodrows[-1];cen=cap.mean(0);pts=np.vstack((cap,cen+v3((0,0,-.003))))
+    fs=[(i,(i+1)%len(cap),len(cap))for i in range(len(cap))]
+    if np.cross(pts[fs[0][1]]-pts[fs[0][0]],pts[fs[0][2]]-pts[fs[0][0]])[2]>0:fs=[(a,c,b)for a,b,c in fs]
+    g.mesh(C,pts,fs,b,shade=.98,name="hood nape crown closure")
+    # Crown seam relief in the directions of the cloth, not a detached tube.
+    ridge=np.array([r[22]for r in hoodrows[:-1]])
+    seam=[]
+    for point in ridge:seam.append([point+[-.0027,.0014,0],point+[0,.0025,0],point+[.0027,.0014,0]])
+    g.grid(C,seam,b,shade=.80,name="hood crown sewn seam")
+    # Deep opening has a dark fabric facing to the skull: never show a fabricated face.
+    deep=mouth.copy();deep[:,0]*=.71;deep[:,1]=1.674+(deep[:,1]-1.674)*.82;deep[:,2]-=.076
+    g.grid(V,[q1,deep],hoodw,wrap=True,inside=c,shade=.85,name="hood deep lining")
+    g.hoop(V,b,[(1.548,.042,.043,-.004),(1.604,.057,.066,.005),(1.704,.081,.078,.001),
+                (1.774,.066,.071,-.005),(1.806,.030,.034,-.006)],n=18,name="face inner void")
 
-def crafted(g):
-    # A scissored half-cuira​​ss extension on the knife side, forged as three leaves.
-    # Angled relief has a legible value at 64px and does not rely on a colour swap.
-    def cuir(t,y,off):
-        w=np.interp(y,[1.11,1.2,1.3,1.44],[.148,.162,.179,.189])
-        d=np.interp(y,[1.11,1.2,1.3,1.44],[.122,.133,.140,.136])
-        return v3(((w+off)*np.sin(t),y,-.018+(d+off)*np.cos(t)))
-    for k in range(3):
-        rr=[]
-        for f in (0,.12,.68,1.):
+def black_mask(g):
+    b="Head";inside=(0,1.682,.018)
+    # A slim shield-like blackened steel visor, cut from a single folded surface.
+    # Small chased metallic edges catch the reference photograph's silver flash.
+    def chin(x,u):
+        ax=abs(x)
+        return 1.571+.071*u**1.2
+    def top(u):
+        return 1.793-.027*u**1.7
+    def surf(s,u,y,extra=0):
+        x=s*.082*u
+        z=.103+.016*np.exp(-(u/.18)**1.35)-.054*u**1.9-.014*(abs(y-1.706)/.134)**1.28
+        # cheek planes and long vertical central keel.
+        z+=.0065*np.exp(-((u-.38)/.18)**2)*np.sin(np.clip((y-1.61)/.13,0,1)*PI)
+        return v3((x,y,z+extra))
+    us=np.linspace(0,1,22)
+    vs=[0,.07,.18,.28,.37,.46,.54,.59,.63,.70,.77,.90,1.]
+    for s in (-1,1):
+        def pt(u,v):
+            low=chin(s*.082*u,u);high=top(u);return surf(s,u,low+(high-low)*v)
+        q=np.array([[pt(u,v)for u in us]for v in vs]);faces=[];w=len(us)
+        # Eye aperture physically cut across the upper cheek. The inset eye
+        # uses the same emissive material and gameplay awakening as the warrior.
+        for i in range(len(vs)-1):
+            for j in range(w-1):
+                vm=(vs[i]+vs[i+1])/2.;um=(us[j]+us[j+1])/2.
+                slit=(i in (8,9) and .20<um<.76 and abs(vm-(.69+.085*um))<.065)
+                pores=(i==5 and .72<um<.82) or (i==3 and .65<um<.70)
+                if slit or pores:continue
+                a=i*w+j;faces.extend(((a,a+w,a+w+1),(a,a+w+1,a+1)))
+        if s>0:faces=[(a,c,b)for a,b,c in faces]
+        g.mesh(P,q.reshape(-1,3),faces,b,.83,"mask base")
+        # Recessed bright blue eye: narrow, shadowed; wakes from the same material.
+        eye=[]
+        for v in (0.,.34,1.):
             row=[]
-            for u in np.linspace(0,1,11):
-                t=-1.58+u*1.64; high=1.245+k*.068+.079*u
-                low=high-.083+.022*abs(u-.67)*2.
-                y=low*(1.-f)+high*f
-                off=.004+.011*np.sin(PI*u)*np.sin(PI*f)+.003*np.cos(3*PI*u)*np.sin(PI*f)
-                row.append(cuir(t,y,off))
+            for u in np.linspace(.24,.75,12):
+                yy=chin(0,u)+(top(u)-chin(0,u))*(.655+.085*u)+(.006+.0032*np.sin(PI*(u-.24)/.51))*v
+                row.append(surf(s,u,yy,-.0055))
+            eye.append(row)
+        g.grid(E,eye,b,inside=inside,shade=1.,name="inset living eye")
+        # Formed cheek blades taper away from the long crest, geometrical accents,
+        # not a foreground bright full-face helmet.
+        for k,start in enumerate([.16,.37,.54]):
+            row=[]
+            for f in (0,.15,.36,.64,.84,1.):
+                uu=start+.21*f
+                y=1.645+.018*k+.052*f-.005*f*f
+                wd=.010+.016*np.sin(PI*f)
+                row.append([surf(s,uu+u*wd,y-u*.0022,.0025+.0047*(1-abs(u)))for u in (-1,-.45,0,.45,1)])
+            g.grid(P,row,b,inside=inside,shade=.96+.08*k,name="mask chased cheek edge")
+        # Short pressed brow cap pairs catch a little cold light exactly
+        # above the eye; an etched narrow pattern remains blackened metal.
+        cap=[]
+        for f in (0,.16,.42,.68,.86,1.):
+            u=.044+.31*f;y=1.783-.018*f+.008*np.sin(PI*f)
+            width=.005+.008*np.sin(PI*f)
+            cap.append([surf(s,u+j*.021,y+j*width,.0028+.005*(1-j*j))for j in (-1,-.5,0,.5,1)])
+        g.grid(P,cap,b,inside=inside,shade=1.25,name="mask short stamped brow")
+        # Small raised forehead wings. No copied motif; two dark ridges guiding
+        # reflected light toward the crown point and framing the aperture.
+        for k in (0,1):
+            rr=[]
+            for f in (0,.19,.42,.72,1.):
+                u=.025+(.35+.20*k)*f;y=1.792-.028*f+.009*k*np.sin(f*PI)
+                rr.append([surf(s,u,y-.007*(1-f)+.002,.0014),surf(s,u,y,.007*(1-.42*f)),surf(s,u+.022,y+.004,.001)])
+            g.grid(P,rr,b,inside=inside,shade=1.52,name="mask chased brow crest")
+    # Long straight folded nose-crest through the center of the mask.
+    ridge=[]
+    for y,width in [(1.576,.002),(1.60,.008),(1.653,.010),(1.70,.013),(1.749,.012),(1.786,.009),(1.794,.0018)]:
+        p=surf(1,0,y,0);ridge.append([p+[-width,0,-.0004],p+[0,0,.0043],p+[width,0,-.0004]])
+    g.grid(P,ridge,b,inside=inside,shade=.83,name="mask folded nose ridge")
+
+def neck(g):
+    def w(p):
+        y=p[1];a=np.clip((y-1.451)/.065,0,1);h=np.clip((y-1.53)/.072,0,1)
+        return mix_weights(({"spine_03":1},1-a),({"neck_01":1},a*(1-h)),({"Head":1},a*h))
+    def nape(p,t,i,n):
+        f=i/(n-1)
+        p[1]+=.006*np.sin(2*t-.63)+.010*np.sin(t+.2*i)*(1-f)
+        p[2]+=.0025*np.cos(3*t+i*.8);return p
+    g.hoop(C,w,[(1.447,.112,.076,-.028),(1.476,.113,.085,-.028),(1.515,.106,.087,-.026),
+                (1.533,.096,.084,-.025),(1.570,.089,.081,-.021),(1.614,.063,.062,-.018)],n=30,warp=nape,shade=.94,name="hood high neck lining")
+    # Two broad wrap folds gathered toward the sternum, visible just underneath the hood.
+    for k in range(3):
+        yy=1.498+.021*k
+        def fold(p,t,i,n):
+            p[1]+=.011*np.sin(2*t+k*.6)+.012*(max(0,np.cos(t))-.4)*(.6+k*.08)
+            p[2]+=.003*np.sin(5*t+k*.3)
+            return p
+        g.hoop(C,w,[(yy,.113-.005*k,.09-.002*k,-.024),(yy+.011,.119-.005*k,.094-.003*k,-.02),
+                     (yy+.023,.108-.005*k,.088-.003*k,-.023)],n=27,warp=fold,shade=.87+.055*k,name="gathered hood neck fold")
+
+TORSO_PROFILE=[(.927,.132,.099,-.032),(.990,.148,.111,-.028),(1.04,.144,.113,-.026),
+               (1.10,.131,.103,-.023),(1.16,.142,.109,-.020),(1.23,.160,.119,-.017),
+               (1.31,.174,.126,-.016),(1.38,.183,.130,-.014),(1.435,.181,.113,-.022),
+               (1.477,.151,.095,-.026),(1.496,.092,.069,-.026)]
+def torso_pos(y,t,offset=0.):
+    w,d,center=interp(TORSO_PROFILE,y)
+    front=max(0.,np.cos(t));side=abs(np.sin(t))
+    # Folded leather tension reading across the dark rib cage: broad creases
+    # linked to the central seam, not unrelated stripes of sheet metal.
+    f=np.clip((y-1.10)/.30,0,1)
+    central=.009*np.exp(-(np.sin(t)/.26)**2)*front
+    ribs=.0055*np.cos(11*t+1.7*y)*np.sin(PI*f)**.6*front
+    horizontal=.0033*np.sin(49*(y-1.07)-3.5*side)*np.sin(PI*f)**2*front
+    return v3(((w+offset)*np.sin(t),y,center+(d+offset+central+ribs+horizontal)*np.cos(t)))
+
+def chest(g):
+    # Fitted hollow doublet: fully wrapped and sculpted, no human anatomy.
+    ystep=np.linspace(.950,1.494,23);angles=np.linspace(-PI,PI,38,endpoint=False)
+    rows=[np.array([torso_pos(y,t,0)for t in angles])for y in ystep]
+    g.grid(L,rows,body_weight,wrap=True,inside=(0,1.23,-.025),shade=.89,name="black tailored doublet")
+    # Six converging pairs of pressed chevrons follow the actual fitted
+    # surface, creating dark shallow gussets and slight reflective ridge.
+    for i in range(5):
+        h=1.161+i*.054
+        for s in (-1,1):
+            r=[]
+            for f in (0,.11,.28,.50,.73,.9,1.):
+                t=s*(.037+.47*f)
+                y=h+.037*f-.010*np.sin(PI*f)
+                # A broad low diamond, bevelled panel. Fades towards the outer ribs.
+                width=.011-.005*f;off=.0035*np.sin(PI*f)**.7+.0012
+                r.append([torso_pos(y-width,t,offset=.0013),torso_pos(y-.001,t,offset=off+.002),torso_pos(y+width,t,offset=.0018)])
+            g.grid(L,r,body_weight,inside=(0,1.24,0),shade=.62+.026*i,name="tucked chevron seam")
+    # Long central welt into the chest apex. The center is leather, not a metal
+    # spine; it catches a restrained sheen at the seam edge.
+    seam=[]
+    for y in np.linspace(1.124,1.447,24):
+        seam.append([torso_pos(y,t,o)for t,o in [(-.034,.0016),(0,.0053),(.034,.0016)]])
+    g.grid(L,seam,body_weight,inside=(0,1.29,0),shade=.72,name="black center welt")
+    # Side/princess seam from the gusset under the clavicle to the belt.
+    for s in (-1,1):
+        for front in (1,-1):
+            rr=[]
+            dreg=np.linspace(1.110,1.455,18)
+            for y in dreg:
+                f=np.clip((y-1.11)/.345,0,1)
+                t=s*(.68+.31*f-.12*np.sin(f*PI)) if front==1 else PI+s*(.54+.31*f)
+                rr.append([torso_pos(y,t+v,o)for v,o in [(-.035,.001),(-.013,.0037),(.022,.001)]])
+            g.grid(L,rr,body_weight,inside=(0,1.26,-.02),shade=.73,name="side tailoring welt")
+    # The obvious X across the chest, as in the supplied image. Actual broad
+    # brown leather bands follow the surface with underpass and overpass.
+    for s in (-1,1):
+        rr=[]
+        for f in np.linspace(0,1,24):
+            a=s*(-1.07+2.15*f)
+            y=1.288+.174*f+.021*np.sin(PI*f)
+            crosslift=.011*np.exp(-((f-.48)/.16)**2) if s==1 else 0.
+            forwad=.009+.0035*np.sin(PI*f)+crosslift
+            row=[]
+            for u in (-1,-.86,-.54,0,.54,.86,1):
+                # width approximates 48mm at the middle of the chest.
+                t=a+s*u*.108
+                yy=y-u*.021
+                off=forwad+.0029*(1-abs(u))+.0016*np.exp(-((abs(u)-.86)/.12)**2)
+                row.append(torso_pos(yy,t,off))
             rr.append(row)
+        rounded_strip(g,L,rr,body_weight,(0,1.29,0),shade=.84,name="crossing chest harness",thickness=.0031)
+        # Tiny insets of thread follow the turned edges. Stitches are darkened
+        # relief and evenly spaced on physically plausible leather, not studs.
         q=np.array(rr)
-        g.grid(P,q,["spine_02","spine_02","spine_03"][k],inside=(0,1.29,-.02),shade=.80+.08*k,name="offset rib blades")
-        # A dark border + exposed glint, only on this blade, not a gold ring.
-        dt=np.array([-.0009,0,.0010])
-        g.grid(R,[q[0]+dt,q[0]*.68+q[1]*.32+dt],["spine_02","spine_02","spine_03"][k],
-               inside=(0,1.24,0),shade=.81,name="turned rib lip")
-    # A single swept fan on the off arm and three routed thumb-side heads define
-    # the role without issuing an additional weapon or enlarging the guard hit box.
-    for s,side in [(1,"l"),(-1,"r")]:
-        bone="lowerarm_"+side;a,b=g.B[bone],g.B["hand_"+side]
-        # A raised plate facade is designed against the actual bracer radius.
-        rows=[]
-        for f in (0,.10,.32,.70,.93,1.):
-            row=[]
-            for u in np.linspace(0,1,8):
-                t=-.41+u*2.43;tt=(.14+.16*abs(2*u-1))*(1-f)+(.86-.18*abs(2*u-1))*f
-                c=a+(b-a)*tt;radius=np.interp(tt,[.1,.38,.70,.92],[.060,.058,.046,.037])
-                offs=.001+.007*np.sin(PI*u)*np.sin(PI*f)+.004*max(0.,1-abs(u-.45)*4)
-                row.append(c+v3((0,(radius+offs)*np.sin(t),(radius+offs)*np.cos(t))))
-            rows.append(row)
-        g.grid(P,rows,bone,inside=(a+b)/2,shade=1.10,name="bracer guard leaf")
-def handwork(g):
-    # Shoulder turned as a true coupled sheet. Smallest/windward on the striking
-    # side; off-hand has a shallow elongated folded flange, not spikes or blades.
-    for side,s in (("l",1),("r",-1)):
-        bone="upperarm_"+side
-        def bind(p):
-            t=np.clip((abs(p[0])-.143)/.092,0,1)
-            k=(.82 if side=="r" else .66)+(.18 if side=="r" else .34)*t
-            return {bone:k,"clavicle_"+side:1-k}
-        def cup(f,u):
-            angle=-1.70+u*3.47
-            high=.159+.020*abs(2*u-1)**1.2
-            lo=(.280 if side=="l" else .256)+(.043 if side=="l" else .030)*np.cos(angle-.37)**2
-            x=high+f*(lo-high)
-            rad=.072+(.011 if side=="l" else .004)*np.sin(PI*f)
-            rad-=(.014*(1.-f)**2+.020*f**2)
-            # A turned front quarter and carved depressions between the broad leaves.
-            relief=.009*max(0,1-abs(u-.42)*6)*np.sin(PI*f)+.004*np.cos(3*angle)*np.sin(PI*f)
-            y=1.455+(rad+relief)*np.cos(angle);z=-.064+(rad+.012+relief)*np.sin(angle)
-            return v3((s*x,y,z))
-        q=np.array([[cup(f,u) for u in np.linspace(0,1,15)] for f in (0,.11,.32,.59,.84,1.)])
-        g.grid(P,q,bind,inside=(s*.224,1.45,-.06),thick=.003,shade=1.06,name="folded swept pauldron")
-        # Collar-side raised cap linking to the cloth. Controlled center bulge rather than flaking planes.
-        near=q[0];cap=[]
-        for f in (0,.42,.78,1.):
-            row=near.copy()
-            row[:,0]-=s*f*.030;row[:,1]=(row[:,1]-1.455)*(1-.50*f)+1.455+.004*f
-            row[:,2]=(row[:,2]+.064)*(1.-.26*f)-.064
-            cap.append(row)
-        g.grid(P,cap,bind,inside=(s*.192,1.45,-.06),shade=.94,name="pauldron turned collar")
-        # Thin irregular wear rather than an illuminated outline.
-        for u0,u1 in ((.27,.305),(.66,.695)):
-            rows=[]
-            for f in (.10,.33,.59,.89):
-                row=[]
-                for u in (u0,u1):
-                    pt=cup(f,u+.09*(f-.22));vec=unit(v3((0,pt[1]-1.455,pt[2]+.064)))
-                    row.append(pt+vec*.0022)
-                rows.append(row)
-            g.grid(R,rows,bind,inside=(s*.2,1.45,-.06),shade=.78,name="pauldron chasing")
-    # Old silver chevron hem on the swept dark mid-back. Three triangular strokes
-    # serve as the sign of the watch, not the iconography of any reference armour.
-    def cloak(f,u):
-        top=np.array([-.108+.233*u,1.512+.026*np.sin(PI*u),-.164+.045*abs(2*u-1)**1.8])
-        tip=np.array([-.110+.342*u+.076*max(0,(u-.50)/.50)**1.13,1.024-.173*u-.120*max(0,1-abs(u-.81)*5.5)-.010*np.sin(4*PI*u),
-                      -.154-.109*u+.028*abs(2*u-1)**1.6])
-        p=top*(1.-f)+tip*f;p[0]+=.019*np.sin(PI*f)*(2*u-1)+.008*u*np.sin(3.8*PI*u+f)*f
-        p[1]+=.014*np.sin(3*PI*u-.62)*f**1.5
-        p[2]-=.012*(1.-f)*np.exp(-((f-.21)/.2)**2)+.033*np.sin(PI*f)**.9+(.004+.017*f)*np.sin(4.8*PI*u-.71*f)
-        return p
-    def bw(p):
-        a=np.clip((p[1]-.90)/.56,0,1);return {"spine_03":a*a,"spine_02":2*a*(1-a),"pelvis":(1-a)**2}
-    for k in range(3):
-        p0=.56+.073*k;p1=.84+.037*k
+        for i in range(1,len(q)-2,2):
+            for j in (1,5):
+                a=q[i,j];bb=q[i+1,j];direction=unit(bb-a)
+                extra=unit(a-v3((0,a[1],-.02)))*.0014
+                g.bead(L,body_weight,a+extra,a+extra+.0050*direction,.00085,n=4,shade=1.15,name="harness edge stitch")
+    # Rear anchoring of the waist harness is minimal under the real cape.
+    for s in (-1,1):
+        q=[]
+        for f in (0,.18,.37,.64,1):
+            t=PI+s*(.45-.73*f);y=1.265+.20*f
+            q.append([torso_pos(y-u*.017,t+s*.105*u,.008+.002*(1-u*u))for u in (-1,-.70,0,.70,1)])
+        rounded_strip(g,L,q,body_weight,(0,1.30,-.02),shade=.71,name="rear harness",thickness=.002,edges=False)
+
+def belt(g):
+    def band_pos(t,y,offset=0.):
+        w,d,cz=interp(TORSO_PROFILE,y)
+        front=np.cos(t)
+        return v3(((w+.009+offset)*np.sin(t),
+                   y+.010*np.sin(2*t)+.006*front,
+                   cz+(d+.010+offset)*front))
+    def belt_weight(p):return mix_weights(({"pelvis":1.},.82),({"spine_01":1.},.18))
+    angles=np.linspace(-PI,PI,40,endpoint=False)
+    core=[]
+    for j,y in enumerate([1.012,1.019,1.073,1.129,1.154]):
+        core.append([band_pos(t,y,.002*np.sin(j/6*PI)) for t in angles])
+    g.grid(L,core,belt_weight,inside=(0,1.077,0),wrap=True,shade=.61,name="wide belt foundation")
+    # Two straps embracing the wide leather corset. The central buckles are
+    # separate closed oval rectangular forgings with real holes and tongues.
+    for k,base_y in enumerate([1.050,1.116]):
         rr=[]
-        for f in np.linspace(0,1,6):
+        for f in np.linspace(0,1,25):
+            t=-PI+.12+f*(TAU-.21)
+            yy=base_y+.006*np.sin(t)+.004*np.sin(3*t+.5*k)
+            rr.append([band_pos(t,yy+u*.0245,.007+.003*np.cos(PI*u*.5))for u in (-1,-.86,-.55,0,.55,.86,1)])
+        rounded_strip(g,L,rr,belt_weight,(0,base_y,0),shade=.91,name="rolled belt strap",thickness=.0032)
+        # The actual buckle is not a painted rectangle; bevelled bent metal with a
+        # hollow center. Position supported just above the leather outer face.
+        cy=base_y+.012;cx=-.024-.008*k;cz=band_pos(0.,cy,.014)[2]+.002
+        w=.025;h=.021
+        shape=[(-w+.005,-h),(w-.005,-h),(w,-h+.006),(w,h-.006),(w-.005,h),(-w+.005,h),(-w,h-.006),(-w,-h+.006)]
+        for (x,y),(xx,yy) in zip(shape,shape[1:]+shape[:1]):
+            g.bead(R,belt_weight,v3((cx+x,cy+y,cz)),v3((cx+xx,cy+yy,cz)),.0039,n=7,shade=.84,name="aged belt buckle")
+        g.bead(R,belt_weight,v3((cx+w*.75,cy+.000,cz-.0008)),v3((cx-w*.75,cy+.003,cz+.0036)),.0023,n=6,shade=.76,name="buckle tongue")
+        # Counter-folded leather keeper with belt end continuing below.
+        for x in [cx-.061,cx-.051]:
+            q=[band_pos(-.36+x,cy+v,.0095)for v in (-.022,.022)]
+            g.bead(L,belt_weight,q[0],q[1],.0021,n=5,shade=.77,name="belt keeper edge")
+        for i in range(4):
+            t=-.55-i*.12;c=band_pos(t,base_y,.0090);n=unit(v3((c[0],.005,c[2]+.025)))
+            d=unit(np.cross((0,1,0),n))
+            # Embossed indentation of each pin hole; tiny dark leather circles.
+            pts=[c+.0023*(d*np.cos(a)+v3((0,1,0))*np.sin(a))for a in np.linspace(0,TAU,7,endpoint=False)]
+            p=np.vstack((pts,c+n*.0005));faces=[(i,(i+1)%len(pts),len(pts))for i in range(len(pts))]
+            if np.dot(np.cross(p[1]-p[0],p[len(pts)]-p[0]),n)<0:faces=[(a,c,b)for a,b,c in faces]
+            g.mesh(V,p,faces,belt_weight,.6,"punched leather hole")
+
+def tunic(g):
+    # Separate two short skirt-panels in the waist construction, fitted at belt
+    # and diagonally cut near the thighs. The reference's lower chevron is
+    # geometry, not a white triangular decoration.
+    for s,side in ((1,"l"),(-1,"r")):
+        def weights(p):
+            t=np.clip((1.033-p[1])/.255,0.,1.)
+            return mix_weights(({"pelvis":1},1-t),({"thigh_"+side:1},t))
+        def p(f,u):
+            # Front goes from center to hip; at u > .64, the side rounds
+            # to the back. A center vent opens as the existing legs stride.
+            x_top,z_top=interp([(0.,.000,.091),(.16,.050,.101),(.35,.094,.087),(.56,.140,.050),(.72,.150,.010),(1.,.097,-.104)],u)
+            x_bot,z_bot=interp([(0.,.007,.089),(.15,.055,.094),(.37,.127,.096),(.59,.183,.065),
+                               (.76,.197,-.018),(1.,.113,-.119)],u)
+            if side=="r":
+                x_bot*=.94+.06*(1-u)
+            # The central leaf is longer and forms the reference's long
+            # V-point underneath the belt. Asymmetric underlap is subtle.
+            top_y=1.038+.005*np.sin(2*PI*u)
+            bot_y=.741+.106*u**.84+.008*np.sin(PI*u)
+            y=top_y+(bot_y-top_y)*f
+            x=x_top+(x_bot-x_top)*f
+            z=z_top+(z_bot-z_top)*f
+            folds=(.004+.010*f)*np.sin(4.4*PI*u+.4*f)+.0032*np.sin(8.1*PI*u+1.8*f)*np.sin(PI*f)
+            x+=folds*np.sin(PI*u);z+=folds*np.cos(PI*u)
+            z+=(.005 if side=="l" else 0.)*np.exp(-(u/.17)**2)
+            if side=='r':
+                z-=.009*np.exp(-((u-.19)/.16)**2)*f
+                # The dagger is close to the right hip in *the original*
+                # Sword_Idle_Free, shield recoil and wind-up. Give that fitted
+                # leather coat a shallow inset around the real path, not a
+                # hole in the front or an animated movement change.
+                tuck=.030*np.exp(-((x-.168)/.064)**2-((y-.853)/.086)**2)
+                w,d,cz=interp([(.70,.066,.076,-.034),(.79,.072,.083,-.034),
+                               (.873,.071,.079,-.035),(.948,.065,.072,-.037)],np.clip(y,.70,.948))
+                outer=.0906+w*np.sqrt(max(0.,1.-((z-cz)/d)**2))
+                x=max(x-tuck,min(x,outer+.0045) if abs(x-.0906)<w+.035 and abs(z-cz)<d else x-tuck)
+                # In the old seated guard the right dagger crosses the middle
+                # hem. Both actual fabric panel and its sewn belt end use
+                # this local inward fold together.
+                z-=.026*np.exp(-((x-.060)/.054)**2-((y-.786)/.045)**2)
+            return v3((s*x,y+.009*np.sin(PI*f)*np.sin(5.7*u),z))
+        rows=[[p(f,u)for u in np.linspace(0,1,26)]for f in np.r_[np.linspace(0,.96,13),1.]]
+        rounded_strip(g,L,rows,weights,(s*.075,.91,-.020),shade=.92,name="tailored dagger tunic flap",thickness=.0031)
+        # A softly polished hem and seam allowance turns under the true chevron.
+        lower=[]
+        for f in (.942,.972,.991):
+            lower.append([p(f,u)+v3((s*.0006,0,.0014*np.cos(-.62+2.72*u)))for u in np.linspace(0,1,26)])
+        g.grid(L,lower,weights,inside=(s*.075,.89,-.02),shade=.74,name="tunic turned hem")
+        for u0 in (.43,.73):
+            q=[]
+            for f in np.linspace(.04,.93,13):
+                q.append([p(f,u0+j*.007)+v3((s*.0011*np.sin(PI*u0),0,.0014*(1-j*j)+.001))for j in (-1,0,1)])
+            g.grid(L,q,weights,inside=(s*.073,.89,-.025),shade=.76,name="tunic leather stitched princess seam")
+        if side=="r":
+            rr=[]
+            for f in np.linspace(-.035,1.075,23):
+                ff=np.clip(f,0.,1.)
+                u0=.154+.026*np.sin(PI*ff)+.008*ff
+                row=[]
+                for u in np.linspace(-1,1,7):
+                    q=p(ff,u0+.048*u)
+                    bump=.005+.0021*(1-u*u)
+                    q[2]+=bump
+                    if f<0.:q[1]-=f*.37
+                    if f>1.:q[1]-=(f-1.)*.20;q[2]+=.001
+                    row.append(q)
+                rr.append(row)
+            rounded_strip(g,L,rr,weights,(s*.070,.90,-.025),shade=.84,name="hanging belt end",thickness=.0026)
+    # Rear slit panels properly cover the pelvis when the long cape is lifted.
+    for s,side in ((1,"l"),(-1,"r")):
+        def w(p):
+            f=np.clip((1.035-p[1])/.204,0,1);return mix_weights(({"pelvis":1.},1-f),({"thigh_"+side:1},f))
+        q=[]
+        for f in (0,.07,.24,.42,.61,.8,1.):
             row=[]
-            for a in (0,1):
-                u=p0+(p1-p0)*f+.019*a*(1.-f)
-                v=.40+.19*f+.090*k+.030*(1-a)*(1-f)
-                p=cloak(v,u);p[2]-=.0032;row.append(p)
+            for u in np.linspace(0,1,16):
+                a=1.55+u*1.73
+                y=1.043-.207*f+.015*np.sin(3*u)*f
+                x=.081+.090*np.sin(a)+.005*f*np.sin(6*u)
+                z=-.034+.111*np.cos(a)-.009*np.sin(PI*f)
+                row.append((s*x,y,z))
+            q.append(row)
+        g.grid(L,q,w,inside=(s*.07,.90,-.03),shade=.78,name="rear split coat skirt")
+
+# Art-calibration dimensions, sampled from the unmodified Godot Idle@0
+# skeleton at 5f2333ad. These values *only* let us tailor the capelet around
+# the actual protagonist-sized shoulder silhouette, then invert it back to
+# bind-pose coordinates. They do not author or modify an animation, skin
+# inverse bind matrix, weapon attachment, actor scale, socket or collider.
+MANTLE_IDLE = {name:np.array(value,float) for name,value in {'spine_03': [[0.9732702374458313, -0.09403645992279053, -0.20952792465686798, 0.1257210671901703], [0.0010682200081646442, 0.9141736030578613, -0.4053206145763397, 0.047501079738140106], [0.22965994477272034, 0.39426273107528687, 0.889838695526123, -0.5915430188179016]], 'spine_02': [[0.9731393456459045, 0.0033456699457019567, -0.23019249737262726, -0.0017946299631148577], [0.0004945800174027681, 0.9998614192008972, 0.01662313938140869, -0.06773842126131058], [0.23021632432937622, -0.016290420666337013, 0.9730029702186584, -0.053922560065984726]], 'spine_01': [[0.9730812907218933, 0.02909228950738907, -0.22861866652965546, -0.032125141471624374], [-2.999999892949745e-08, 0.9920003414154053, 0.12623442709445953, -0.0589069202542305], [0.23046228289604187, -0.12283627688884735, 0.9652968645095825, 0.07159724086523056]], 'pelvis': [[0.9730811715126038, 0.029092280194163322, -0.22861863672733307, -0.032125141471624374], [-2.999999892949745e-08, 0.992000162601471, 0.12623444199562073, -0.058906860649585724], [0.23046228289604187, -0.12283624708652496, 0.965296745300293, 0.07159720361232758]], 'clavicle_l': [[0.9536898136138916, -0.013151629827916622, -0.3005039691925049, 0.00843643955886364], [-0.046075668185949326, 0.9808654189109802, -0.18915493786334991, -0.05798447132110596], [0.2972416579723358, 0.19424112141132355, 0.9348354935646057, -0.296080082654953]], 'clavicle_r': [[0.9340030550956726, -0.07382556051015854, -0.3495539724826813, 0.09895758330821991], [0.0058455499820411205, 0.9814435243606567, -0.19166098535060883, -0.06009531021118164], [0.3572169542312622, 0.17696869373321533, 0.9171028733253479, -0.26353129744529724]], 'upperarm_l': [[0.357685387134552, 0.9063912034034729, -0.22475698590278625, -1.2106317281723022], [-0.9227847456932068, 0.3061322569847107, -0.23398995399475098, 1.0893985033035278], [-0.14328114688396454, 0.29109710454940796, 0.9459030628204346, -0.3517938256263733]], 'upperarm_r': [[0.23447827994823456, -0.8591588735580444, -0.45482468605041504, 1.1008869409561157], [0.8874172568321228, 0.38018518686294556, -0.2606707215309143, 0.9796964526176453], [0.3968752920627594, -0.3424975574016571, 0.8515777587890625, 0.49587690830230713]], 'lowerarm_l': [[0.1760053038597107, 0.8795249462127686, -0.4421057105064392, -1.1069282293319702], [-0.9296550154685974, 0.29618382453918457, 0.21912641823291779, 1.1399987936019897], [0.3236716091632843, 0.37243837118148804, 0.8697848916053772, -0.6825560927391052]], 'lowerarm_r': [[0.26826709508895874, -0.9628322124481201, 0.03140687942504883, 1.3022434711456299], [0.9185865521430969, 0.26548904180526733, 0.29276934266090393, 1.2008428573608398], [-0.2902260720729828, -0.04969029128551483, 0.9556666612625122, -0.2270226925611496]], 'neck_01': [[0.9731873869895935, 0.014706860296428204, -0.22954267263412476, -0.0404517687857151], [0.0004956600023433566, 0.9978170990943909, 0.06603199243545532, -0.060164809226989746], [0.23001283407211304, -0.06437517702579498, 0.9710559248924255, 0.10917829722166061]], 'Head': [[0.9983305335044861, -0.04576354846358299, -0.03523655980825424, 0.05966974049806595], [0.038189440965652466, 0.9807087182998657, -0.19170540571212769, -0.03727937117218971], [0.043329980224370956, 0.1900397539138794, 0.9808194637298584, -0.29766491055488586]]}.items()}
+MANTLE_POINTS = {name:np.array(value,float) for name,value in {'upperarm_l': [0.19196024537086487, 1.373194932937622, -0.017459629103541374], 'upperarm_r': [-0.16486981511116028, 1.3798086643218994, -0.13448187708854675], 'lowerarm_l': [0.2834477722644806, 1.1433544158935547, -0.060612019151449203], 'lowerarm_r': [-0.22026729583740234, 1.1590481996536255, -0.240569606423378]}.items()}
+
+# Art pattern depth allowances, in millimetres, sampled as a smooth 5.2cm
+# lattice. Derived from the original native Death/Death01 pose matrices at
+# 60Hz, plus the native fallen-statue wake blend; reference is the original body's minimum y for each frame. Only the REAR
+# cloak's rest geometry is pressed closer where cloth exceeded the fallen
+# body envelope; no runtime correction, altered animation or actor lift.
+# The centre stays weighted to both thighs and the riding vents stay open.
+CLOAK_FALL_ALLOWANCE_MM = np.array([[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 20, 20, 20, 20, 9, 0, 0, 0, 0, 12, 20, 20, 20, 20, 0, 0, 0], [0, 17, 17, 21, 59, 59, 25, 9, 2, 2, 2, 2, 12, 37, 58, 58, 22, 21, 0, 0], [0, 19, 51, 51, 62, 62, 25, 11, 4, 5, 5, 4, 14, 37, 66, 66, 64, 21, 0, 0], [0, 19, 57, 57, 62, 62, 21, 12, 6, 11, 11, 6, 15, 35, 66, 66, 64, 21, 0, 0], [0, 19, 57, 57, 47, 39, 21, 15, 9, 14, 14, 8, 15, 22, 35, 43, 43, 21, 0, 0], [0, 19, 42, 42, 38, 36, 36, 17, 13, 17, 17, 11, 8, 12, 19, 19, 15, 15, 0, 0], [0, 14, 36, 38, 48, 48, 42, 25, 30, 23, 22, 8, 6, 8, 8, 7, 7, 0, 0, 0], [0, 12, 30, 40, 48, 67, 67, 62, 29, 18, 17, 7, 5, 3, 3, 3, 0, 0, 0, 0], [0, 10, 30, 40, 40, 67, 75, 75, 28, 14, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0], [0, 10, 14, 35, 41, 57, 75, 75, 34, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 12, 14, 41, 44, 75, 75, 34, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 14, 19, 56, 56, 43, 27, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 6, 19, 56, 59, 59, 22, 14, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 19, 32, 59, 59, 41, 15, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 28, 32, 95, 95, 43, 21, 11, 6, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 32, 82, 95, 95, 62, 33, 16, 7, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 15, 32, 96, 96, 76, 62, 33, 20, 7, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 15, 43, 96, 96, 55, 53, 21, 20, 7, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 15, 43, 46, 46, 37, 18, 18, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 15, 37, 37, 22, 22, 18, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 12, 12, 12, 12, 8, 8, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]],dtype=float)
+
+def fallen_depth_fit(p):
+    u=np.clip((p[0]+.48)/.052,0,CLOAK_FALL_ALLOWANCE_MM.shape[1]-1.000001)
+    v=np.clip((p[1]-.32)/.052,0,CLOAK_FALL_ALLOWANCE_MM.shape[0]-1.000001)
+    i,j=int(u),int(v);fu=u-i;fv=v-j
+    fu=fu*fu*(3.-2.*fu);fv=fv*fv*(3.-2.*fv)
+    a=CLOAK_FALL_ALLOWANCE_MM[j:j+2,i:i+2]
+    return .001*((1-fv)*((1-fu)*a[0,0]+fu*a[0,1])+fv*((1-fu)*a[1,0]+fu*a[1,1]))
+
+
+def cloak(g):
+    """Sewn three-panel riding cloak and a separately folded shoulder capelet,
+    fitted in the real native standing posture with inverse weighted skinning."""
+    m=MANTLE_IDLE["spine_03"]
+    ex=unit(m[:,0]);ey=unit(m[:,1]);ez=unit(m[:,2])
+    world=lambda p:m[:,:3]@v3(p)+m[:,3]
+    # Exact native posed underlying leather surface, used as the cutting
+    # mannequin for the shoulder cape. No bulky round dome hiding protrusions.
+    include={"black tailored doublet","crossing chest harness","crossing chest harness seam",
+             "harness edge stitch","fitted black sleeve","side tailoring welt","rear harness"}
+    transforms=np.stack([MANTLE_IDLE.get(name,np.column_stack((np.eye(3),np.zeros(3)))) for name in g.J])
+    support=[]
+    for piece in g.geos[L]:
+        pos,_,_,_,j,w,f,name=piece
+        if name not in include:continue
+        local=np.column_stack((pos,np.ones(len(pos))))
+        deformed=np.einsum("vskl,vl,vs->vk",transforms[j],local,w)
+        chosen=f
+        if name=="fitted black sleeve":chosen=f[np.abs(pos[f].mean(1)[:,0])<.413]
+        support.append(deformed[chosen])
+    tri=np.concatenate(support,axis=0);ta,tb,tc=tri.transpose(1,0,2);te1=tb-ta;te2=tc-ta
+    def fit_outside(point,dir):
+        dir=unit(dir);o=point-dir*.18;ray=np.broadcast_to(dir,te2.shape)
+        h=np.cross(ray,te2);det=(te1*h).sum(1);mask=abs(det)>1e-9
+        inv=np.divide(1.,det,out=np.zeros_like(det),where=mask)
+        d=o-ta;u=(d*h).sum(1)*inv;q=np.cross(d,te1)
+        v=(q*dir).sum(1)*inv;along=(te2*q).sum(1)*inv
+        ok=mask&(u>=-.001)&(v>=-.001)&(u+v<=1.001)&(along>.12)&(along<.255)
+        if ok.any():
+            clearance=np.clip(float(along[ok].max())-.18+.0125,0.,.060)
+            return point+dir*clearance
+        return point
+    def pelerin_weights(f,t):
+        side="l" if np.sin(t)>0 else "r"
+        lateral=abs(np.sin(t))**2.2
+        a=np.clip((f-.11)/.73,0.,1.);a=a*a*(3.-2.*a)*lateral
+        return mix_weights(({"spine_03":1},1.-a),({"clavicle_"+side:1},a*.17),({"upperarm_"+side:1},a*.83))
+    def pelerine_pt(f,t):
+        sn=np.sin(t);cs=np.cos(t);front=max(0.,cs);side=abs(sn);side_name="l" if sn>=0 else "r";sg=1 if sn>=0 else -1
+        top=world((.104*sn,1.522+.009*cs+.006*np.sin(t*3),-.035+.080*cs))
+        rest_edge=(.202*sn,1.346+.117*front**1.8-.012*max(0.,-cs),-.036+.158*cs)
+        centeredge=world(rest_edge)
+        A=MANTLE_POINTS["upperarm_"+side_name];B=MANTLE_POINTS["lowerarm_"+side_name]
+        # Actual garment tip descends over upper arm in standing posture,
+        # while the top settles just above the shoulder, like the photograph.
+        side_edge=A+(B-A)*(.46+.025*side**3)+sg*ex*.058+ez*(.041*cs)
+        side_saddle=A+(B-A)*.037+sg*ex*.032+v3((0,.055,0))+ez*.051*cs
+        u=side**2.8
+        edge=centeredge*(1-u)+side_edge*u
+        base_saddle=top*.48+centeredge*.52+ez*.016*cs+ey*.009
+        saddle=base_saddle*(1-u)+side_saddle*u
+        # Lay the woven/soft leather sheet over a shoulder in an angled line;
+        # it is neither a torus nor a round padded pauldron.
+        point=interp([(0,*top),(.26,*(top*.47+saddle*.53)),(.52,*saddle),
+                    (.76,*(saddle*.48+edge*.52)),(1,*edge)], f)
+        # Broad, real folds gather under the throat and spread across the
+        # side of the shoulders. The cloth has a long descending diagonal hem.
+        fold=0.
+        for k in (0,1,2):
+            loc=.18+.225*k+.074*np.sin(abs(t)*1.4)+.041*np.sin(2*t+.3*k)
+            fold+=(.0118-.0023*k)*np.exp(-((f-loc)/.079)**2)
+        fold*=front**1.3*np.clip(f/.14,0,1)
+        point+=ez*fold+ey*fold*.28
+        point+=ey*.0052*np.sin(5*t+2.7*f)*np.sin(PI*f)**1.4
+        # The ray is radial from the torso on the breast/back and up/out
+        # over the tailored shoulder. It maintains a real overlap/clearance,
+        # instead of allowing the chest X or the top of a sleeve to emerge.
+        outward=ex*sn+ez*cs+ey*(.24+.35*side*np.sin(PI*f))
+        if f>.07:
+            point=fit_outside(point,outward)
+            arc=0.
+            for k in (0,1,2):
+                pos=.17+.23*k+.109*np.sin(abs(t)*.92)+.027*np.sin(t*2.4+.4*k)
+                arc+=(.019-.0038*k)*np.exp(-((f-pos)/.070)**2)
+            start=np.clip((f-.13)/.20,0.,1.);start=start*start*(3.-2.*start)
+            arc*=front**1.55*(.60+.40*np.sin(PI*f))*start
+            point+=ez*arc+ey*(.28*arc+.0035*np.sin(PI*f)*side)
+            flap=np.exp(-((np.sin(t)+.85)/.40)**2)*np.clip((f-.42)/.54,0,1)
+            point+=unit(outward)*(.0093*flap)
+            point+=ez*(.0037*flap*front)
+
+
+        w=pelerin_weights(f,t);transform=sum((MANTLE_IDLE[n]*q for n,q in w.items()),np.zeros((3,4)))
+        return np.linalg.solve(transform[:,:3],point-transform[:,3])
+    angles=np.linspace(-PI,PI,56,endpoint=False)
+    fsteps=[0,.06,.12,.19,.27,.35,.43,.51,.60,.70,.81,.91,1.]
+    mantle=np.array([[pelerine_pt(f,t)for t in angles]for f in fsteps])
+    copied=mantle.copy()
+    for i in range(1,len(fsteps)-1):
+        if .32<=fsteps[i]<=.63:
+            strength=(.09+.15*np.maximum(0.,np.cos(angles))**4)[:,None]
+            mid=(copied[i-1]+copied[i+1])*.5
+            mantle[i]=copied[i]+strength*(mid-copied[i])
+    grid=np.array(mantle)
+    def sample_mantle(f,t):
+        u=(t+PI)%TAU/TAU*len(angles);j=int(np.floor(u))%len(angles);r=u-np.floor(u)
+        i=max(0,min(len(fsteps)-2,int(np.searchsorted(fsteps,f)-1)));w=(f-fsteps[i])/(fsteps[i+1]-fsteps[i])
+        k=(j+1)%len(angles)
+        return (grid[i,j]*(1-r)+grid[i,k]*r)*(1-w)+(grid[i+1,j]*(1-r)+grid[i+1,k]*r)*w
+    flat=np.array(mantle).reshape(-1,3)
+    binds=[pelerin_weights(f,t)for f in fsteps for t in angles]
+    def capew(p):
+        return binds[int(np.argmin(np.sum((flat-p)**2,axis=1)))]
+    g.grid(C,mantle,capew,inside=(0,1.47,-.025),wrap=True,thick=.0036,shade=.86,name="cloak shoulder pelerine")
+    for index,(pp,no,uv,col,jj,ww,ff,name) in enumerate(g.geos[C]):
+        if name!="cloak shoulder pelerine":continue
+        front=np.clip(pp[:,2]+.055,0,.17)/.17
+        t=np.arctan2(pp[:,0],pp[:,2]+.037)
+        fold=.965+.10*np.sin((pp[:,1]-.01*np.cos(t))*102.+2*np.sin(t))*front**1.6
+        g.geos[C][index]=(pp,no,uv,col*fold[:,None],jj,ww,ff,name)
+    # Turned edge on the pelerine, a narrow seam in the same fabric.
+    q=np.asarray(mantle);out=q[-1].copy();out[:,1]-=.0036;inside=q[-1]*.76+q[-2]*.24
+    n=inside-v3((0,1.46,-.02));n/=np.maximum(np.linalg.norm(n,axis=-1,keepdims=True),1e-8)
+    inside+=n*.0013
+    # Reinforce the hem on the same main fabric vertices (a turned dark welt)
+    # instead of a second strip that can sparkle when shoulder flexes.
+    for k,(pp,no,uv,col,jj,ww,ff,name) in enumerate(g.geos[C]):
+        if name!="cloak shoulder pelerine":continue
+        distance=np.min(np.linalg.norm(pp[:,None,:]-q[-1][None,:,:],axis=2),axis=1)
+        shade=.80+.20*np.clip(distance/.015,0,1)
+        g.geos[C][k]=(pp,no,uv,col*shade[:,None],jj,ww,ff,name)
+    c=sample_mantle(.33,0.)+v3((0,.001,.005))
+    for sgn in (-1,1):
+        rr=[]
+        for f in (0,.22,.45,.76,1.):
+            pos=sample_mantle(.29+.096*f,sgn*(.035+.185*f))
+            row=[]
+            for u in (-1,0,1):
+                q=pos+v3((.005*u,.0055*u*np.clip(f+.3,0,1),.0042+.003*(1-u*u)*np.sin(PI*f)))
+                row.append(q)
             rr.append(row)
-        g.grid(C,rr,bw,inside=(0,1.16,0),shade=1.75,name="embroidered night feather")
+        g.grid(L,rr,capew,inside=(0,1.47,0),shade=.73,name="cloaked fastening folded tab")
+    # A tiny dull steel tongue clasps the leather tabs. Subtle at the
+    # throat, not a gold medallion or a detached decorative ring.
+    sq=np.array([c+[-.008,.006,.001],c+[.008,.006,.001],c+[.009,-.004,.003],c+[-.009,-.004,.003]])
+    for aa,bb in zip(sq,np.roll(sq,1,axis=0)):
+        g.bead(R,capew,aa,bb,.0018,n=5,shade=.74,name="black clasp buckle")
+    # The actual cloak is a long continuous piece, not a flat trapezoid. Its
+    # upper rail physically meets the underside of the pelerine. Lower cloth
+    # follows pelvis and a little of the legs to stay outside their gait arc.
+    n=43;us=np.linspace(-1,1,n);fs=np.r_[0,.035,.08,.15,.23,.32,.41,.50,.59,.68,.77,.85,.91,.952,.978,1.]
+    def cape_profile(f,u):
+        knife=max(0.,u)
+        open_right=(.85 if u>0 else 0.)*np.exp(-((f-.35)/.38)**2)
+        t=(1.85-open_right)*u
+        # Under-edge of mantle around the back, from outer shoulder to other side.
+        q=np.clip((abs(u)-.63)/.37,0.,1.)
+        theta=PI+t
+        top=sample_mantle(.72+.10*q,theta);top[1]-=.004;top[2]-=.006*(1.-q)
+        # Wider cuff at the hem, broad and heavy vertical folds. The frontmost
+        # two edges stay to the sides/rear of the arms in their in-game stance.
+        width=.364;depth=.182
+        bottom=v3((width*np.sin(theta), .471+.035*abs(u)**1.35+.016*np.cos(3.4*PI*u+.35),-.044+depth*np.cos(theta)+.019*abs(u)**4))
+        p=top*(1-f)+bottom*f
+        p[0]+=.020*np.sin(PI*f)*np.sin(theta)
+        p[0]*=1.-.31*min(max(0.,u*1.8),1.)*np.exp(-((f-.35)/.30)**2)
+        p[2]-=.057*np.sin(PI*f)*max(0.,-np.cos(theta))+.018*f+.073*knife*np.exp(-((f-.34)/.30)**2)
+        # Long creases from tension points. Amplitudes broaden toward the hem;
+        # phase slowly drifts, creating natural unequal hanging panels.
+        fold=.0055+.0312*f**.82
+        lobe=(.92*np.cos(4.95*PI*u+.85*f+.38*np.sin(2*PI*u))+.20*np.sin(9.7*PI*u-.65*f))
+        p[0]+=fold*lobe*np.sin(theta)
+        p[2]+=fold*lobe*np.cos(theta)
+        p[1]+=.009*np.sin(4.2*PI*u+.6*f)*f**2.9
+        return p
+    def cw(p,panel):
+        y=p[1];x=p[0]
+        upper=np.clip((y-1.04)/.273,0,1)
+        leg=np.clip((.970-y)/.43,0,1)
+        leg=leg*leg*(3.-2.*leg)*( .82-.61*np.clip((abs(x)-.105)/.20,0,1.)**.82 )
+        calf_mix=np.clip((.760-y)/.290,0.,1.)
+        calf_mix=calf_mix*calf_mix*(3.-2.*calf_mix)*(.72-.47*np.clip((abs(x)-.105)/.20,0.,1.))
+        s=panel
+        # Keep the rear vent closed while neutral, follow each calf just at
+        # the hem when a heel kicks backward in Run_Armed_Free. Not cloth
+        # physics, new bones, or a change to the original movement.
+        return mix_weights(({"spine_03":1},upper*.76),({"spine_02":1},upper*.24),
+                           ({"pelvis":1},(1-upper)*(1-leg)),
+                           ({"thigh_"+s:1},(1-upper)*leg*(1-calf_mix)),
+                           ({"calf_"+s:1},(1-upper)*leg*calf_mix))
+    # A central fall and two side panels form a heavy riding cloak. The
+    # real boot paths lie around x=+/-0.12m in the lower cloth, *not* at the
+    # center crease. Three panels make those vents deliberate, rather than
+    # feet breaking through solid fabric. The lower outer tails stay long.
+    patches=((-1,0,"l"),(0,1,"center"),(1,2,"r"))
+    for patch,(_,_,panel) in enumerate(patches):
+        rows=[];params=[]
+        for f in fs:
+            # Closest u to x=+/-12 cm, smoothed by the same continuous cut.
+            uv=np.linspace(0.,1.,161)
+            posL=np.array([cape_profile(f,-u)[0]for u in uv])
+            posR=-np.array([cape_profile(f,u)[0]for u in uv])
+            split_l=uv[np.argmin(abs(posL-.126))];split_r=uv[np.argmin(abs(posR-.126))]
+            split_l=np.clip(split_l,.12,.57);split_r=np.clip(split_r,.12,.59)
+            if patch==0:us=np.linspace(-1,-split_l,23)
+            elif patch==1:us=np.linspace(-split_l,split_r,22)
+            else:us=np.linspace(split_r,1,23)
+            vent=np.clip((f-.48)/.52,0,1);openv=vent*vent*(3-2*vent)
+            row=[]
+            for k,u in enumerate(us):
+                q=cape_profile(f,u)
+                side=1 if u<0 else -1
+                if patch==1:
+                    # Narrow, slightly deeper central panel. The rear edges
+                    # overlap the side panels while standing, releasing down
+                    # the last third of the cloak. Its hem is a little higher.
+                    edge=(abs(u)/max(split_l if u<0 else split_r,1e-6))**1.7
+                    q[0]-=side*(.038*vent+.024*openv)*edge
+                    q[1]+=(.035+.060*edge)*openv
+                    q[2]-=.031*openv+.009*vent*edge
+                    q[2]+=.088*np.exp(-((q[1]-1.085)/.171)**2-(q[0]/.182)**2)+.017*np.exp(-((q[1]-.845)/.115)**2-(q[0]/.16)**2)
+                else:
+                    t=k/(len(us)-1)
+                    inside=(t if patch==0 else 1-t)
+                    edge=inside**3.7
+                    q[0]+=side*(.025*vent+.019*openv)*edge
+                    q[2]+=.013*openv*edge
+                    q[2]+=.074*np.exp(-((q[1]-1.102)/.142)**2-((abs(q[0])-.143)/.094)**2)*edge**.35
+                    # Knife-side outer lower tail pulls above the shin in the
+                    # deepest dash, without removing its long hanging profile.
+                    if patch==2:
+                        q[1]+=.046*openv*(1-edge)**1.3
+                        q[0]+=.015*openv*(1-edge)**1.4
+                if patch==2:
+                    tuck=.056*np.exp(-((q[1]-1.063)/.113)**2)*np.exp(-((q[0]+.212)/.096)**2)
+                    q[0]+=tuck;q[2]-=.0042*np.exp(-((q[1]-1.063)/.12)**2)
+                    walk=.042*np.exp(-((q[0]+.256)/.059)**2-((q[1]-.905)/.089)**2-((q[2]+.136)/.10)**2)
+                    q[0]+=walk;q[2]-=.019*np.exp(-((q[1]-.915)/.084)**2-((q[0]+.224)/.076)**2)
+                q[2]+=fallen_depth_fit(q)
+                row.append(q);params.append((f,u))
+            rows.append(row)
+        positions=np.array(rows).reshape(-1,3)
+        fractions=np.array(params)[:,0]
+        usall=np.array(params)[:,1]
+        def bind(p,s=panel):
+            i=int(np.argmin(np.sum((positions-p)**2,axis=1)));f=fractions[i]
+            a=np.clip(1.-f/.19,0,1);a=a*a*(3.-2.*a)
+            if s=="center":
+                y=positions[i,1];upper=np.clip((y-1.04)/.273,0,1)
+                leg=np.clip((1.015-y)/.265,0.,1.);leg=leg*leg*(3.-2.*leg)*.82
+                # Central fall shares the swing of both thighs symmetrically;
+                # the hanging middle of the cape no longer stays rigidly
+                # fixed to the pelvis when the native Death01 pose folds the
+                # legs up. This introduces no new bone or movement controller.
+                low=mix_weights(({"pelvis":1},(1-upper)*(1-leg)),
+                                ({"thigh_l":1},(1-upper)*leg*.50),
+                                ({"thigh_r":1},(1-upper)*leg*.50),
+                                ({"spine_03":1},upper))
+            else:
+                low=cw(p,s)
+            u=usall[i];t=(1.85-(.85 if u>0 else 0.)*np.exp(-((f-.35)/.38)**2))*u
+            topf=.72+.10*np.clip((abs(u)-.63)/.37,0,1)
+            return mix_weights((pelerin_weights(topf,PI+t),a),(low,1.-a))
+        g.grid(C,rows,bind,inside=(0,.96,-.015),thick=.0033,shade=.88,name="cloak long weighted drape")
+    # Color the last row of the very same cloth instead of layering a strip.
+    for n in range(len(g.geos[C])):
+        pp,no,uv,col,jj,ww,ff,name=g.geos[C][n]
+        if name!="cloak long weighted drape":continue
+        hem=np.clip((.526-pp[:,1])/.047,0.,1.)
+        edge=np.clip((np.abs(pp[:,0])-.333)/.034,0.,1.)
+        fac=np.clip(1.-.19*hem-.095*edge,.65,1.)
+        g.geos[C][n]=(pp,no,uv,col*fac[:,None],jj,ww,ff,name)
+
+def arms(g):
+    radii=[(.130,.044,.045),(.180,.048,.049),(.244,.051,.052),(.300,.052,.052),(.360,.057,.053),
+           (.405,.048,.046),(.435,.044,.044),(.461,.043,.043),(.497,.050,.049),
+           (.545,.049,.046),(.602,.041,.039),(.641,.032,.036),(.672,.028,.032),(.705,.026,.034)]
+    for s,side in ((1,"l"),(-1,"r")):
+        shoulder="upperarm_"+side;elbow="lowerarm_"+side;hand="hand_"+side;clav="clavicle_"+side
+        c=g.B[hand]
+        def wt(p):
+            x=abs(p[0])
+            q=np.clip((x-.171)/.06,0,1);a=np.clip((x-.400)/.076,0,1);b=np.clip((x-.639)/.056,0,1)
+            return mix_weights(({clav:1},(1-q)*.7),({shoulder:1},(1-a)*(.3+.7*q)),({elbow:1},a*(1-b)),({hand:1},a*b))
+        def sleeve(x,t,off=0.,folds=True):
+            up,rear=interp(radii,x);y=1.455+.0018*np.cos(x*14);z=-.066-.008*np.exp(-((x-.45)/.14)**2)
+            d=0.
+            if folds:
+                # Compressed folds gather around the bent elbow, not corrugated
+                # uniform rings; ordinary seams follow the outside upper arm.
+                d+=.0055*np.sin(88*x+3.6*np.sin(t+.4))*np.exp(-((x-.452)/.077)**2)
+                d+=.0024*np.sin(43*x-2.5*t)*np.exp(-((x-.24)/.11)**2)
+                d+=.0019*np.cos(4*t-2*x)+.0013*np.sin(6*t+13*x)
+            if side=="l" and x>.640:
+                taper=np.clip((x-.64)/.056,0.,1.)
+                rear*=1.-.26*taper
+                z-=.016*taper
+            return v3((s*x,y+(up+off+d)*np.cos(t),z+(rear+off+d)*np.sin(t)))
+        xx=np.linspace(.143,.705,25);ang=np.linspace(-PI,PI,20,endpoint=False)
+        g.grid(L,[[sleeve(x,t)for t in ang]for x in xx],wt,wrap=True,
+               inside=(s*.4,1.453,-.070),shade=.75,name="fitted black sleeve")
+        for t0 in (-.96,1.26):
+            q=[]
+            for f in np.linspace(0.,1.,15):
+                x=.243+.189*f
+                t=t0+.12*np.sin(1.9*PI*f+.2)
+                q.append([sleeve(x,t+u*.030,.0014+.0012*(1-u*u))for u in (-1,0,1)])
+            g.grid(L,q,wt,inside=(s*.34,1.455,-.072),shade=.72,name="upper sleeve leather stitched seam")
+        # Supple, shaped leather vambrace: long narrow panel with softly pointed
+        # cuff. It is not metallic plate or a floating gauntlet.
+        q=[]
+        for f in np.linspace(0,1,11):
+            row=[]
+            for u in np.linspace(-1,1,16):
+                t=-.17+u*2.11
+                x=(.472+.019*abs(u)**1.4)*(1-f)+(.647-.017*u*u)*f
+                off=.006+.006*np.cos(u*1.26)*np.sin(PI*f)**.8+.0043*np.exp(-((f-.1)/.14)**2)
+                row.append(sleeve(x,t,off,folds=False))
+            q.append(row)
+        rounded_strip(g,L,q,wt,(s*.56,1.455,-.07),shade=1.19,name="closed shaped leather forearm",thickness=.0028)
+        # Bias-cut forearm seam on the actual curved panel.
+        for uu in (-.47,.46):
+            r=[]
+            for f in np.linspace(.08,.93,15):
+                t=-.17+uu*2.11+.16*np.sin(PI*f)
+                x=(.472+.019*abs(uu)**1.4)*(1-f)+(.647-.017*uu*uu)*f
+                off=.008+.0063*np.cos(uu*1.26)*np.sin(PI*f)**.8
+                r.append([sleeve(x,t+j*.025,off+.0014*(1-j*j),folds=False)for j in (-1,0,1)])
+            g.grid(L,r,wt,inside=(s*.55,1.455,-.067),shade=.73,name="forearm shallow topstitch")
+        # Broad closures in the leather, with real depressed seam and a modest
+        # hammered clasp on the outside. They do not issue another weapon.
+        for x in (.496,.628):
+            rows=[[sleeve(x+u,t,.005,folds=False)for t in ang]for u in (-.012,-.010,.010,.012)]
+            g.grid(L,rows,wt,inside=(s*x,1.455,-.068),wrap=True,shade=.91,name="forearm leather welt")
+        # Palm and every finger connected to their existing native joints.
+        end=v3((s*.799,1.448,-.074))
+        def palmw(p):
+            t=np.clip((abs(p[0])-.650)/.035,0,1)
+            return {elbow:1-t,hand:t}
+        if side=="l":
+            start=c+v3((s*.002,0,-.010));g.tube(L,hand,start,end,[(0,.021,.025),(.22,.027,.033),
+              (.47,.029,.048),(.73,.026,.049),(.96,.020,.042)],n=14,name="dark glove palm")
+            a=c+v3((-s*.030,0,-.028));b=c+v3((s*.034,0,-.026))
+            def gusset(p):
+                t=np.clip((abs(p[0])-.650)/.060,0,1);return {elbow:1-t,hand:t}
+            g.tube(L,gusset,a,b,[(0,.021,.012),(.35,.024,.013),(.70,.022,.012),(1,.023,.013)],n=9,
+                   name="glove underside leather wrist gusset")
+        else:
+            g.tube(L,palmw,c-v3((s*.023,0,0)),end,[(0,.025,.031),(.22,.028,.037),(.48,.03,.052),(.73,.027,.050),(.96,.021,.043)],n=14,
+                   name="dark glove palm")
+        # Back of glove is the result of a sewn surface, not a second metal plate.
+        q=[]
+        for f in np.linspace(0,1,10):
+            row=[]
+            for u in np.linspace(-1,1,10):
+                x=.692+f*(.777-.692)
+                y=1.476+.007*np.sin(PI*f)*(1-u*u)-.009*abs(u)**1.6
+                z=-.074+(.034+.014*np.sin(PI*f))*u
+                row.append((s*x,y,z))
+            q.append(row)
+        g.grid(L,q,hand,inside=(s*.74,1.452,-.071),shade=1.16,name="stitched glove knuckle shell")
+        for k,rad in (("thumb",.015),("index",.012),("middle",.0124),("ring",.0115),("pinky",.010)):
+            for i in (1,2,3):
+                j=f"{k}_0{i}_{side}";jj=f"{k}_0{i+1}"+("_leaf" if i==3 else "")+"_"+side
+                a,b=g.B[j],g.B[jj];r=rad*(1-.09*(i-1));d=unit(b-a)
+                # Connected ends and soft bend zones respect finger rotations.
+                def fw(p):
+                    t=np.clip(np.dot(p-a,d)/np.linalg.norm(b-a),0,1)
+                    prev=hand if i==1 else f"{k}_0{i-1}_{side}"
+                    f0=.18*max(0.,1-t*3.9);f1=.24*max(0.,(t-.7)/.3)
+                    return mix_weights(({prev:1},f0),({j:1},1-f0-f1),({jj:1},f1))
+                g.tube(L,fw,a,b,[(-.14,r*.69,r*.72),(.04,r*.86,r*.87),(.5,r,r),(1.10,r*.73,r*.77)],
+                       ref=(0,1,0),n=7,shade=.95,name="articulated glove finger")
+                if i==3:
+                    g.tube(V,j,b-d*.002,b+d*.0015,[(0,r*.7,r*.72),(1,r*.17,r*.17)],ref=(0,1,0),n=6,name="glove dark opening")
+
+def legs(g):
+    for s,side in ((1,"l"),(-1,"r")):
+        hip,calf,foot,ball=[q+"_"+side for q in ("thigh","calf","foot","ball")]
+        center_x=s*.0906
+        def lw(p):
+            y=p[1];f=np.clip((y-.465)/.165,0.,1.);h=np.clip((y-.884)/.093,0.,1.)
+            return mix_weights(({calf:1},1-f),({hip:1},f*(1-h*.39)),({"pelvis":1},f*h*.39))
+        def trousers(y,t,off=0.):
+            w,d,z=interp([(.428,.047,.055,-.038),(.504,.052,.059,-.033),(.560,.052,.060,-.033),
+                          (.620,.061,.068,-.036),(.700,.066,.076,-.034),(.790,.072,.083,-.034),
+                          (.873,.071,.079,-.035),(.948,.065,.072,-.037),(.988,.058,.068,-.033)],y)
+            # Cloth bunches in shallow crossed creases at the knee of fitted
+            # trousers, rendered without artificial segment breaks.
+            knee=np.exp(-((y-.62)/.095)**2)
+            front=max(0.,np.cos(t))
+            wr=.0036*np.sin(5.4*t+56*y)*knee+.0033*np.sin(82*y-3.5*np.sin(t))*knee
+            compression=.0065*np.sin((y-.60)*113+3.0*np.cos(t)+.5*np.sin(3*t))*np.exp(-((y-.641)/.076)**2)
+            wr+=compression*(.27+.73*front)+.0035*np.sin(7*t+42*y)*np.exp(-((y-.795)/.092)**2)
+
+            wr+=.0024*np.sin(4.8*t-9*y)*np.sin(np.clip((y-.59)/.4,0,1)*PI)
+            taper=.70+.30*np.clip((y-.520)/.101,0.,1.)
+            return v3((center_x+(w+wr+off)*taper*np.sin(t),y,z+(d+wr+off)*taper*np.cos(t)))
+        angles=np.linspace(-PI,PI,23,endpoint=False)
+        g.grid(C,[[trousers(y,t)for t in angles]for y in np.linspace(.455,.989,18)],lw,wrap=True,
+               inside=(center_x,.74,-.035),shade=.73,name="fitted black trousers folds")
+        # Slim back and outer seam, passes under the tunic hem and down to the
+        # boot. Small arcs make the bent knee visible against the long cape.
+        for t0 in (-1.6,1.65):
+            rr=[]
+            for y in np.linspace(.505,.923,22):
+                t=t0+.09*np.sin(16*y+.3)
+                rr.append([trousers(y,t+u*.030,.0015+.0007*(1-u*u))for u in (-1,0,1)])
+            g.grid(C,rr,lw,inside=(center_x,.77,-.035),shade=.63,name="trouser overlock stitch")
+        # Tall leather boot profile, broad at calf and tapers just above the ankle.
+        # No plate greave or bright silver sabaton. The top has the subtle downward V
+        # catching the line of the knee in the reference.
+        profile=[(.071,.032,.046,-.087),(.120,.034,.043,-.083),(.165,.037,.044,-.079),
+                 (.225,.040,.048,-.071),(.310,.050,.055,-.062),(.392,.053,.058,-.049),
+                 (.470,.055,.064,-.039),(.510,.057,.066,-.036),(.546,.0555,.067,-.035)]
+        def bw(p):
+            y=p[1];s0=np.clip((y-.085)/.07,0.,1.)
+            k=np.clip((y-.465)/.083,0.,1.)*.49
+            return {foot:1-s0,calf:s0*(1-k),hip:s0*k}
+        def boot(y,t,off=0.,crease=True):
+            w,d,z=interp(profile,y)
+            front=max(0.,np.cos(t))
+            rip=0.
+            if crease:
+                rip=.0029*np.sin(85*y+2.4*np.sin(t))*np.exp(-((y-.19)/.073)**2)+.0026*np.sin(64*y+1.3*np.cos(t))*np.exp(-((y-.364)/.07)**2)
+                rip+=.0028*np.cos(5*t+3.5*y)
+            # At the turned top only, V-notch down on the front, subtle lift
+            # at the outside, rather than uniform gold hoop around a boot.
+            w0=np.clip((y-.460)/.086,0,1)
+            yy=y+(.011*abs(np.sin(t))-.040*front**8)*w0
+            return v3((center_x+(w+off+rip)*np.sin(t),yy,z+(d+off+rip)*np.cos(t)))
+        g.grid(L,[[boot(y,t)for t in angles]for y in np.linspace(.073,.546,21)],bw,
+               inside=(center_x,.31,-.064),wrap=True,shade=1.15,name="high fitted black leather boot")
+        q=[[boot(y,t,depth,False)for t in angles]for y,depth in [(.508,.0045),(.518,.0060),(.534,.0052),(.546,.0040)]]
+        g.grid(L,q,bw,inside=(center_x,.48,-.039),wrap=True,thick=.0029,shade=.91,name="turned high boot cuff")
+        inner=np.array([boot(.546,t,.004,False)for t in angles]);under=inner.copy()
+        under[:,0]=center_x+(under[:,0]-center_x)*.77
+        under[:,2]=-.038+(under[:,2]+.038)*.76
+        under[:,1]-=.020
+        g.grid(L,[inner,under],bw,inside=(center_x,.50,-.037),wrap=True,shade=.68,name="boot turned lining at cuff")
+        # Rear and outer welt seams remain curved and connected down to the actual
+        # shape of the leather shoe.
+        for a in (PI,1.12):
+            rows=[]
+            for y in np.linspace(.115,.523,23):
+                t=a+.035*np.sin(11*y)
+                rows.append([boot(y,t+u*.04,.0036+.0022*(1-u*u),True)for u in (-1,0,1)])
+            g.grid(L,rows,bw,inside=(center_x,.36,-.063),shade=.79,name="boot long sewn welt")
+        for side in (-1,1):
+            rows=[]
+            for y in np.linspace(.177,.491,17):
+                f=(y-.177)/.314;t=side*(.37+.33*f+.10*np.sin(PI*f))
+                rows.append([boot(y,t+u*.020,.002+.0014*(1-u*u))for u in (-1,0,1)])
+            g.grid(L,rows,bw,inside=(center_x,.32,-.06),shade=.84,name="leather boot frontal stitched welt")
+        # Anatomical leather shod foot continuous with the boot, real heel and sole.
+        last=[(-.148,.032,.063),(-.134,.046,.097),(-.099,.049,.122),(-.061,.047,.112),(-.027,.043,.093),
+              (.018,.052,.070),(.063,.050,.051),(.103,.034,.038),(.137,.010,.023)]
+        section=[(-.76,.04),(-.99,.16),(-.985,.38),(-.82,.58),(-.61,.78),(-.33,.94),(0,1),
+                 (.33,.94),(.61,.78),(.82,.58),(.985,.38),(.99,.16),(.76,.04)]
+        def fw(p):
+            a=np.clip((p[2]-.016)/.061,0,1);return {foot:1-a,ball:a}
+        def row(z,w,h):return np.array([(center_x+q*w,.01+k*(h-.01),z)for q,k in section])
+        rr=np.array([row(*l)for l in last]);g.grid(L,rr,fw,inside=(center_x,.028,0),shade=1.12,name="leather foot last")
+        top=np.array([r[-1]for r in rr]+[r[0]for r in rr[::-1]])
+        sole0=np.array([(center_x+.98*w,.0075+.025*(h-.01),z)for z,w,h in last]+[(center_x-.98*w,.0075+.025*(h-.01),z)for z,w,h in last[::-1]])
+        sole1=sole0.copy();sole1[:,1]=-.0090+.0022*np.maximum(0.,(abs(sole1[:,2])-.11)/.035);sole1[:,0]=center_x+.94*(sole1[:,0]-center_x)
+        g.grid(L,[top,sole0,sole1],fw,inside=(center_x,.033,0),wrap=True,shade=1.01,name="sole and heel welt")
+        p=sole1;mid=p.mean(0);order=sum((np.cross(a-mid,bb-mid)for a,bb in zip(p,np.roll(p,-1,axis=0))),np.zeros(3))
+        if order[1]>0:p=p[::-1]
+        g.mesh(L,np.vstack((p,mid)),[(i,(i+1)%len(p),len(p))for i in range(len(p))],fw,.71,"ground contact sole")
+        # Rounded closed toe and heel, never a separated set of triangular plates.
+        for r,sign in ((rr[0],-1),(rr[-1],1)):
+            c=r.mean(0);n=sum((np.cross(a-c,b-c)for a,b in zip(r,np.roll(r,-1,axis=0))),np.zeros(3))
+            if n[2]*sign<0:r=r[::-1]
+            g.mesh(L,np.vstack((r,c)),[(i,(i+1)%len(r),len(r))for i in range(len(r))],fw,.95,"smooth boot toe and heel")
+        # A real raised vamp and discrete heel counter fitted to the same last.
+        zs,ws,hs=np.array(last).T
+        def sole_row(z,offset=0):
+            w=np.interp(z,zs,ws);h=np.interp(z,zs,hs)
+            return row(z,w+offset,h+offset*.67)
+        # Leather toe asym naturally rounds over the last and its true bone bend.
+        q=[]
+        for f in (0.,.18,.44,.73,1.):
+            z=.047+.089*f;r=sole_row(z,.0018+.0026*np.sin(PI*f))
+            q.append(r)
+        g.grid(L,q,fw,inside=(center_x,.025,.08),shade=.91,name="fitted boot toe vamp")
+        for z in (.044,.052):
+            q=[sole_row(z-.0022,.0020),sole_row(z+.0022,.0021)]
+            g.grid(L,q,fw,inside=(center_x,.024,z),shade=.76,name="toe leather seam")
+        c=np.array([sole_row(z,.0015+.002*np.sin(PI*f))for f,z in [(0,-.146),(.25,-.127),(.56,-.106),(1,-.083)]])
+        g.grid(L,c,fw,inside=(center_x,.029,-.120),shade=.86,name="leather heel counter")
+        # Ankle boot interior bridges leather last to mid-calf through flexion.
+        g.hoop(L,bw,[(.067,.031,.038,-.08),(.099,.033,.042,-.086),(.140,.029,.039,-.082)],n=18,cx=center_x,shade=.88,name="ankle boot lining")
 
 def build_geometry(src):
     g=Atelier(src)
-    head(g); forged_mask(g); trunk(g); arms(g)
-    for sign,side in ((1,"l"),(-1,"r")):
-        greaves_and_cuisses(g,sign,side)
-    finish(g); atelier_details(g); crafted(g); handwork(g)
+    hood(g);black_mask(g);neck(g);chest(g);belt(g);tunic(g);arms(g);cloak(g);legs(g)
     return g
 
 def build(src,out):
     build_geometry(src).export(out)
 
 if __name__=="__main__":
-    build(Path(sys.argv[1]) if len(sys.argv)>1 else BASE,Path(sys.argv[2]) if len(sys.argv)>2 else DEST)
+    build(Path(sys.argv[1])if len(sys.argv)>1 else BASE,Path(sys.argv[2])if len(sys.argv)>2 else DEST)
