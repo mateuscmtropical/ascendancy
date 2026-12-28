@@ -4,7 +4,7 @@ extends Node3D
 ## The path and cinders outlive the sword when the last stroke emptied the bar.
 
 const LOOK: Shader = preload("res://art/shaders/eclipse_wave.gdshader")
-const LIFE: float = 0.63
+const LIFE: float = 0.75
 const ASH_SECONDS: float = 2.3
 
 static var _sheet: PlaneMesh
@@ -18,6 +18,7 @@ func _init() -> void:
 	if _sheet == null:
 		var paint: ShaderMaterial = ShaderMaterial.new()
 		paint.shader = LOOK
+		paint.set_shader_parameter(&"noise", BlackFire.NOISE)
 		_sheet = PlaneMesh.new()
 		_sheet.material = paint
 		_sheet.size = Vector2.ONE

@@ -1,8 +1,12 @@
 shader_type spatial;
-render_mode cull_disabled, unshaded, shadows_disabled, fog_disabled;
+render_mode blend_premul_alpha, cull_disabled, unshaded, shadows_disabled, fog_disabled, depth_draw_never;
 
-// X spans the blade, Z follows the blow. The arc at the front fans out, leaving
-// strips of fire torn off the trailing edge. Two fins share the same shader.
+// What a held blow of Eclipse throws (EclipseWave), drawn with the same brush as its fire
+// (black_fire): ink that tears into hairs behind, a thin violet burn on some of its edge. X spans
+// the blade, Z follows the blow. stroke 1 is the jet of the thrust; 2 and 3 are the crescent of
+// the side cut and of the great one, a blade of black fire that runs to the end of its way, comes
+// to a point where it left the sword and is eaten from the tail on. Two fins share the shader.
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 instance uniform float age = 0.0;
 instance uniform float stroke = 1.0;
 instance uniform float fin = 0.0;
@@ -12,52 +16,55 @@ varying float across;
 void vertex() {
 	float t = UV.y;
 	float side = UV.x * 2.0 - 1.0;
-	float forward = t;
-	float width = side;
-	float bulge = 1.0 - side * side;
-	float wave = sin(13.0 * t - age * 9.0);
-	float lift = 0.0;
+	float lift = 0.1 * sin(13.0 * t - age * 9.0) * t;
+
 	if (stroke < 1.5) {
-		width *= (0.4 + 0.6 * sin(t * 2.9)) * (1.0 - smoothstep(0.84, 1.0, t));
-		lift = sin(t * 14.0 - age * 13.0 + fin * 3.14) * 0.19;
+		lift = sin(t * 14.0 - age * 13.0 + fin * 3.14) * 0.15 * smoothstep(0.0, 0.3, t);
 	} else if (stroke < 2.5) {
-		forward = (0.02 + 0.98 * t) * (0.85 + bulge * 0.15);
-		width *= 0.37 + 0.63 * smoothstep(0.0, 0.28, t);
-		lift = 0.15 * wave + side * 0.09 + fin * 0.12;
-	} else {
-		width *= 0.66 + 0.34 * sin(t * 3.14);
-		lift = 0.16 * wave;
+		lift += side * 0.09 * t + fin * 0.12;
 	}
-	VERTEX = vec3(width * 0.5, lift, forward);
+
+	VERTEX = vec3(side * 0.5, lift, t);
 	along = t;
 	across = side;
 }
 
 void fragment() {
-	float wave = 22.0 * along + 5.0 * across - age * 20.0;
-	float wind = sin(wave) * 0.52 + 0.28 * sin(2.4 * wave + across * 14.0)
-		+ 0.2 * cos(4.1 * wave + across * 30.0);
-	float edge = abs(across) - 0.18 * wind;
-	float ridge = 1.0 - edge;
-	float shred = 0.17 * wind + 0.36 * sin(across * 17.0 + age * 8.0);
-	float front = 1.0 - along;
-	float wake = edge * 0.57 + 0.47 * front + 0.24 * shred;
-	if (stroke > 1.5 && stroke < 2.5) {
-		// Crescent, concave towards the caster.
-		front = 0.03 + age * 1.78 - along;
-		wake = abs(front) * 3.1 + edge * edge * 0.85 + 0.3 * shred;
-	} else if (stroke > 2.5 && fin < 0.5) {
-		wake = edge * 0.82 + 0.28 * shred + 0.07 * along;
+	float s = abs(across);
+	vec2 run = vec2(across * 0.7 + stroke * 0.31 + fin * 0.43, along * 0.5 - age * 1.1);
+	float grain = texture(noise, run).r * 0.65 + texture(noise, run * vec2(3.1, 1.7)).r * 0.35;
+	float reach = min(age * (stroke > 2.5 ? 2.8 : 4.0), 1.0) * 1.04;
+	float behind;
+	float torn;
+	float ink;
+
+	if (stroke < 1.5) {
+		// A long tongue: thin at the point of the sword, full at two thirds, drawn out ahead.
+		float shape = smoothstep(-0.05, 0.6, along) * pow(max(reach - along, 0.0), 0.45) * 1.25;
+		behind = reach - along;
+		torn = mix(1.0, 0.45, along);
+		ink = shape - s;
+	} else {
+		float tail = mix(0.95, 0.4, s * s);
+		behind = reach - 0.2 * s * s - along;
+		torn = clamp(behind / tail, 0.0, 1.0);
+		ink = min(behind * 8.0, (1.0 - behind / tail) * 1.3);
+		ink = min(ink, (1.0 - s) * 2.6);
+		ink = min(ink, (along / 0.34 - s) * 1.5);
 	}
-	float eaten = smoothstep(0.21, 0.95, age) * (1.04 + 0.35 * shred);
-	float ink = 1.0 - wake - eaten;
-	if (ink < 0.0 || edge > 1.0 || (fin > 0.5 && abs(across) < 0.17 && stroke > 1.5)) {
-		discard;
-	}
-	float rim = 1.0 - smoothstep(0.0, 0.13, min(ink, ridge));
-	float filament = smoothstep(0.95, 1.0, sin(wave + across * 7.0)) * 0.28;
-	float flash = 1.0 - smoothstep(0.0, 0.042, abs(front));
-	vec3 violet = vec3(0.26, 0.018, 0.64);
-	vec3 hot = vec3(3.4, 0.8, 1.9);
-	ALBEDO = vec3(0.001, 0.0, 0.004) + violet * (rim + filament) + hot * (rim * rim + flash);
+
+	ink -= (grain - 0.32) * mix(0.3, 1.7, torn);
+	ink -= smoothstep(0.32, 1.0, age) * (0.55 + 1.1 * torn) + fin * 0.18;
+
+	float soft = max(fwidth(ink), 0.004);
+	float body = smoothstep(-soft, soft, ink);
+	float alight = smoothstep(0.42, 0.68, texture(noise, run * 0.8 + vec2(0.31, 0.0)).r);
+	float burn = smoothstep(0.3, 0.0, ink) * body * (0.2 + 0.8 * alight);
+	float line = smoothstep(max(0.07, soft * 1.8), 0.0, ink) * body * (0.2 + 0.8 * alight);
+	float edge = smoothstep(0.035, 0.0, abs(behind)) * body * (1.0 - smoothstep(0.2, 0.7, age));
+	vec3 violet = vec3(0.26, 0.03, 0.9);
+	vec3 hot = vec3(1.5, 0.6, 2.6);
+
+	ALBEDO = (vec3(0.003, 0.001, 0.008) + violet * burn * 0.5 + hot * (line + edge * 1.3)) * body;
+	ALPHA = body;
 }

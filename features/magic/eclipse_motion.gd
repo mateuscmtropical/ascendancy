@@ -5,7 +5,7 @@ extends Node3D
 
 const CALL: AudioStream = preload("res://art/audio/fireball_over_throw.wav")
 const DRAW: AudioStream = preload("res://art/audio/cleave_slash.tres")
-const FADE: float = 0.24
+const FADE: float = 0.55
 const AFTER: float = 0.52
 const TOUCH: float = 0.46
 ## The light the sword throws: at rest, what the charge adds, and how far (m).
@@ -57,7 +57,7 @@ func setup(model: CharacterModel) -> void:
 	_trail.taper = 0.7
 	_trail.life_seconds = 0.21
 	_trail.color = Color(0.014, 0.002, 0.035, 0.96)
-	_trail.aged_color = Color(0.38, 0.025, 0.7, 0.12)
+	_trail.aged_color = Color(0.05, 0.004, 0.12, 0.0)
 	_trail.echoes = [Vector3(0.97, 1.0, 1.0), Vector3(1.05, 1.065, 0.9)]
 	add_child(_trail)
 	set_process(false)
@@ -80,6 +80,7 @@ func summon() -> void:
 
 func dissolve() -> void:
 	_fading = true
+	BlackFire.burst(self, blade.global_transform * (Vector3.UP * EclipseBlade.TIP * 0.5), 0.9)
 
 	if _after >= AFTER:
 		_trail.stop_cut()
@@ -156,7 +157,7 @@ func _burn(delta: float) -> void:
 
 	_seconds += delta
 	aura.global_basis = _model.global_basis.orthonormalized()
-	aura.stoke(share * (0.8 + _strength * 0.69))
+	aura.stoke(share * (0.8 + _strength * 0.45))
 	swirl.global_basis = (
 		aura.global_basis
 		* Basis(Vector3.UP, sin(_seconds * SWIRL_SPEED) * 0.35)

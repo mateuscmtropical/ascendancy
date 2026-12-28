@@ -26,7 +26,7 @@ func _run() -> void:
 		await _wait(0.65)
 
 	_get_ready()
-	_learn(20)
+	_learn(21)
 	_sword = _player.get_node("EclipseSpell")
 	_ahead = _sword.front()
 	_far_point = _player.global_position + _ahead * 32.0
@@ -43,7 +43,7 @@ func _run() -> void:
 	await _wait(0.95)
 	_say("Eclipse    ·    Espada de fogo negro")
 	await _summon()
-	_player.make_camera_current()
+	_see_as_player()
 	await _wait(0.55)
 	await _blows()
 	await _clear()
@@ -51,14 +51,15 @@ func _run() -> void:
 	await _clear()
 	await _charged(2)
 	await _clear()
-	_say("Tecla 1    ·    Desfazer a espada")
-	_player.make_camera_current()
+	_say("Tecla 1    ·    A espada se desfaz")
+	_view(0.45, 4.2, 1.35, 0.0, 38)
+	await _wait(0.7)
 	await _tap(WeaponHands.TOGGLE_ACTION)
 	await _wait(1.65)
 	_say("Eclipse    ·    Invocação pela roleta")
 	await _summon()
 	await _charged(3)
-	_player.make_camera_current()
+	_see_as_player()
 	await _wait(1.1)
 	print("Eclipse video memory peak reported by Godot (MiB) ", _peak / 1048576.0)
 	get_tree().quit()
@@ -94,6 +95,17 @@ func _view(angle: float, distance: float, height: float, aim: float, fov: float)
 	_lens.look_at(center + Vector3.UP * (1.06 if aim == 0.0 else 1.22))
 	_lens.fov = fov
 	_lens.current = true
+	_show_sight(false)
+
+
+func _see_as_player() -> void:
+	_player.make_camera_current()
+	_show_sight(true)
+
+
+## The sight is of the player's camera: from anywhere else it marks nothing.
+func _show_sight(is_shown: bool) -> void:
+	(_player.get_node("SpellWheel") as SpellWheel)._crosshair.modulate.a = float(is_shown)
 
 
 func _blows() -> void:
@@ -111,17 +123,15 @@ func _blows() -> void:
 
 func _charged(level: int) -> void:
 	_say(TAGS[level])
-	_player.make_camera_current()
-	_targets(
-		Creature.Species.BANDIT if level > 1 else Creature.Species.GOBLIN_RAGGED,
-		3 if level == 2 else 1,
-		4.3
-	)
+	_see_as_player()
+	_targets(Creature.Species.BANDIT, 3 if level == 2 else 1, 4.3)
 	await _wait(0.43)
 	if level == 1:
 		_view(-1.96, 6.3, 1.8, 2.25, 34)
+	elif level == 2:
+		_view(-2.55, 7.4, 3.1, 2.4, 40)
 	elif level == 3:
-		_view(-2.36, 7.1, 2.6, 2.2, 38)
+		_view(-2.2, 9.2, 2.7, 3.7, 40)
 	await _hold_attack(level)
 	await _wait(1.88)
 	print("Eclipse stroke ", level, " actual table entry ", _sword.level, " at ", _seconds)

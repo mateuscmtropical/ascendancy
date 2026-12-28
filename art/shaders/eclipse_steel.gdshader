@@ -20,7 +20,7 @@ void fragment() {
 	vec3 violet = mix(vec3(0.42, 0.1, 1.5), vec3(1.1, 0.5, 2.4), light);
 
 	steel += vec3(0.05, 0.03, 0.12) * pow(facing, 14.0);
-	steel += vec3(0.09, 0.02, 0.26) * pow(1.0 - facing, 3.0);
+	steel += vec3(0.05, 0.012, 0.15) * pow(1.0 - facing, 4.0);
 	ALBEDO = steel + violet * rune * (0.55 + charge * 1.6)
 		+ mix(violet, vec3(2.2, 1.9, 2.8), 0.55 * blade) * line
 			* mix(0.3, 0.9 + 0.3 * light + charge * 1.5, blade);

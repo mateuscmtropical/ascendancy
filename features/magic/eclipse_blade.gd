@@ -60,6 +60,7 @@ static func _forge() -> ArrayMesh:
 	_facet(surface, BLADE, 1.0)
 	_facet(surface, HORN, 1.0)
 	_facet(surface, HORN, -1.0)
+	surface.generate_normals()
 	surface.index()
 
 	return surface.commit()

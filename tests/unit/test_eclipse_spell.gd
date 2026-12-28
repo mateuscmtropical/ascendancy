@@ -31,7 +31,7 @@ func before_each() -> void:
 	_hands = _player.get_node("WeaponHands")
 	_vitals = _player.get_node("Vitals")
 	var combat: PlayerCombat = _player.get_node("PlayerCombat")
-	combat.attributes.set_level(HeroAttributes.Stat.INTELLIGENCE, 19, _vitals)
+	combat.attributes.set_level(HeroAttributes.Stat.INTELLIGENCE, 21, _vitals)
 	_vitals.refill()
 	await wait_physics_frames(3)
 
@@ -71,7 +71,7 @@ func test_only_the_wheel_summons_it_and_one_returns_the_previous_weapon() -> voi
 	assert_null(sound._spell_theme)
 	assert_ne(_cast.picked, _spell)
 	_wheel.tapped.emit()
-	await wait_physics_frames(22)
+	await wait_physics_frames(45)
 	assert_false(_spell.is_out)
 	assert_false(_spell._motion.visible)
 

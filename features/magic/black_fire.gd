@@ -10,9 +10,9 @@ enum Kind { AURA, BLADE, BURN, GROUND, SWIRL }
 const SHADER: Shader = preload("res://art/shaders/black_fire.gdshader")
 const STEPS: int = 16
 const SWIRL_STEPS: int = 44
-const COUNT: Array[int] = [13, 22, 13, 11, 10]
+const COUNT: Array[int] = [15, 16, 13, 11, 10]
 ## How thick the strokes of each silhouette are.
-const THICK: Array[float] = [0.8, 0.42, 0.75, 0.55, 0.72]
+const THICK: Array[float] = [0.36, 0.34, 0.5, 0.5, 0.66]
 const NOISE: Texture2D = preload("res://art/vfx/knight_power_noise.tres")
 const HOT: Color = Color(1.15, 0.38, 2.5)
 const DARK: Color = Color(0.03, 0.004, 0.08)
@@ -143,22 +143,19 @@ static func _tongue(surface: SurfaceTool, kind: Kind, index: int) -> void:
 	var width: float = lerpf(0.065, 0.16, reach) * THICK[kind]
 	var steps: int = SWIRL_STEPS if kind == Kind.SWIRL else STEPS
 	var vertex: int = index * (steps + 1) * 2
-	var previous: Vector3 = _point(kind, Vector3(seed_angle, root, side), reach, -0.01)
+	var from: Vector3 = Vector3(seed_angle, root, side)
 
 	surface.set_color(Color(float(kind == Kind.SWIRL), 0.0, 0.0))
 
 	for step in (steps + 1) * 2:
 		var edge: int = step % 2
 		var t: float = float(step - edge) / (steps * 2)
-		var point: Vector3 = _point(kind, Vector3(seed_angle, root, side), reach, t)
+		var point: Vector3 = _point(kind, from, reach, t)
 
 		surface.set_uv(Vector2(edge, t))
 		surface.set_uv2(Vector2(seed_angle, width))
-		surface.set_normal(previous.direction_to(point))
+		surface.set_normal(point.direction_to(_point(kind, from, reach, t + 0.01)))
 		surface.add_vertex(point)
-
-		if edge == 1:
-			previous = point
 
 		if step >= 2:
 			surface.add_index(vertex + step - 2)
@@ -228,10 +225,11 @@ static func _point(kind: Kind, seed_data: Vector3, reach: float, t: float) -> Ve
 
 	match kind:
 		Kind.BLADE:
-			return (
-				Vector3(side * 0.055, 0.0, ring.z * 0.02)
-				+ ring * (up * 0.09 + wave * 0.04)
-				+ Vector3.UP * (0.16 + seed_data.y * 0.95 + up * 0.5)
+			# Out of the two edges and back along them: the steel is seen between.
+			return Vector3(
+				side * (0.05 + up * 0.17 + wave * 0.05),
+				0.3 + seed_data.y * 0.85 + up * 0.46,
+				ring.z * (0.015 + up * 0.06)
 			)
 		Kind.AURA:
 			# Leave a window through the middle of the back, also in the player's view.

@@ -25,10 +25,12 @@ void vertex() {
 	float tongue = smoothstep(0.0, 0.2, t) * pow(1.0 - t, 1.5) * 1.8;
 	float run = fract(t * 1.3 - TIME * (0.34 + 0.16 * fract(phase * 1.7)) + phase);
 	float stroke = smoothstep(0.0, 0.42, run) * pow(1.0 - run, 0.8) * 1.5;
-	float drawn = smoothstep(0.0, 0.16, t) * pow(1.0 - t, 0.6) * stroke;
+	float drawn = smoothstep(0.0, 0.16, t) * smoothstep(1.0, 0.55, t) * stroke;
 	float width = UV2.y * mix(tongue, drawn, COLOR.r) * (0.94 + 0.12 * pulse + 0.08 * curl);
 	vec4 pos = MODELVIEW_MATRIX * vec4(center, 1.0);
 	width *= min(heat, 1.0) + max(heat - 1.0, 0.0) * 0.45;
+	// Where the stroke comes at the eye it would end in a flat brush: there it thins out.
+	width *= smoothstep(0.05, 0.6, length(axis.xy) / max(length(axis), 0.001));
 	pos.xy += side * (UV.x * 2.0 - 1.0) * width * length(MODEL_MATRIX[0].xyz);
 	POSITION = PROJECTION_MATRIX * pos;
 }
@@ -42,11 +44,11 @@ void fragment() {
 	float ink = 1.0 - side - (grain - 0.3) * mix(0.25, 1.6, smoothstep(0.15, 0.95, t));
 	float soft = max(fwidth(ink), 0.004);
 	float body = smoothstep(-soft, soft, ink);
-	float alight = smoothstep(0.42, 0.68, texture(noise, run * 0.8 + vec2(0.31, 0.0)).r);
-	float burn = smoothstep(0.24, 0.0, ink) * body * (0.2 + 0.8 * alight);
-	float line = smoothstep(max(0.06, soft * 1.6), 0.0, ink) * body * (0.16 + 0.84 * alight);
+	float alight = smoothstep(0.5, 0.74, texture(noise, run * 0.8 + vec2(0.31, 0.0)).r);
+	float burn = smoothstep(0.24, 0.0, ink) * body * (0.1 + 0.9 * alight);
+	float line = smoothstep(max(0.06, soft * 1.6), 0.0, ink) * body * (0.05 + 0.95 * alight);
 	vec3 violet = vec3(0.26, 0.03, 0.9);
-	vec3 hot = vec3(1.35, 0.6, 2.3);
+	vec3 hot = vec3(1.1, 0.42, 2.0);
 
 	ALBEDO = (vec3(0.004, 0.001, 0.01) + violet * burn * 0.42 + hot * line) * body;
 	ALPHA = body;
