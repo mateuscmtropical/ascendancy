@@ -29,7 +29,7 @@ const CLOSE: float = 1.2
 ## Of his pace while a blow is held.
 const HELD_PACE: float = 0.4
 ## The last tap throws them this much farther.
-const FINISHER_SHOVE: float = 2.8
+const FINISHER_SHOVE: float = 1.4
 ## Where its point goes into the ground (m ahead), and how much the camera feels it (0 to 1).
 const CRUSH_AHEAD: float = 1.55
 const CRUSH_JOLT: float = 0.75
@@ -214,4 +214,4 @@ func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
 	SpellTouch.shove(
 		creature, impact.direction, power.shove * (FINISHER_SHOVE if is_finisher() else 1.0)
 	)
-	HeavyFall.take(creature, impact.direction, is_finisher() or level > 1)
+	HeavyFall.take(creature, impact.direction, is_finisher() or level > 1, blow())

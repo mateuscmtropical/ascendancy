@@ -18,9 +18,9 @@ static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
 	)
 	moments[BLOW.COIL_THRUST] = [
 		draw,
-		EclipseBlows.tight(draw, Vector3(0.0, -0.09, -0.07), 0.06, Vector3(0.0, 0.0, -0.09)),
+		EclipseBlows.tight(draw, Vector3(0.0, -0.13, -0.13), 0.12, Vector3(0.0, 0.0, -0.13)),
 		EclipseBlows.later(
-			EclipseBlows.tight(draw, Vector3(0.0, -0.09, -0.07), 0.06, Vector3(0.0, 0.0, -0.09)),
+			EclipseBlows.tight(draw, Vector3(0.0, -0.13, -0.13), 0.12, Vector3(0.0, 0.0, -0.13)),
 			9.0
 		)
 	]
@@ -62,9 +62,9 @@ static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
 	)
 	moments[BLOW.COIL_CRESCENT] = [
 		wound,
-		EclipseBlows.tight(wound, Vector3(0.0, -0.1, -0.04), 0.08, Vector3(0.02, -0.04, -0.1)),
+		EclipseBlows.tight(wound, Vector3(0.0, -0.17, -0.09), 0.2, Vector3(0.04, -0.08, -0.16)),
 		EclipseBlows.later(
-			EclipseBlows.tight(wound, Vector3(0.0, -0.1, -0.04), 0.08, Vector3(0.02, -0.04, -0.1)),
+			EclipseBlows.tight(wound, Vector3(0.0, -0.17, -0.09), 0.2, Vector3(0.04, -0.08, -0.16)),
 			9.0
 		)
 	]
@@ -114,11 +114,9 @@ static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
 	)
 	moments[BLOW.COIL_SUNDER] = [
 		raised,
-		EclipseBlows.tight(raised, Vector3(0.0, -0.05, -0.05), -0.12, Vector3(0.0, 0.05, -0.05)),
+		EclipseBlows.tight(raised, Vector3(0.0, -0.17, -0.12), -0.2, Vector3(0.0, 0.08, -0.16)),
 		EclipseBlows.later(
-			EclipseBlows.tight(
-				raised, Vector3(0.0, -0.05, -0.05), -0.12, Vector3(0.0, 0.05, -0.05)
-			),
+			EclipseBlows.tight(raised, Vector3(0.0, -0.17, -0.12), -0.2, Vector3(0.0, 0.08, -0.16)),
 			9.0
 		)
 	]

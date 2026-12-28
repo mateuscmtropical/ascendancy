@@ -319,9 +319,6 @@ func _turn() -> void:
 		_model.to_global(_heart)
 	)
 	pose.grown = smoothstep(INK.y, BORN + 0.3, pose.age)
-	# On his chest: it sinks when he sinks.
-	sun.global_position = _model.skeleton().global_transform * _chest()
-	sun.set_instance_shader_parameter(&"high", sun.global_position.y - _model.global_position.y)
 	sun.open(
 		opened * _presence * (SUN.x + SUN.y * _strength + _flare * 0.55),
 		smoothstep(DUSK.x, DUSK.y, pose.age) * lerpf(1.0, DUSK_LEFT, lifted) * _presence
@@ -366,6 +363,9 @@ func _in_hand() -> void:
 
 	blade.global_transform = hilt
 	mantle.follow(_model.skeleton())
+	# On his chest as the blow has it, which only here is known: it goes and sinks with him.
+	sun.global_position = _model.skeleton().global_transform * _chest()
+	sun.set_instance_shader_parameter(&"high", sun.global_position.y - _model.global_position.y)
 	skin.grip(hilt.origin, pose.free_palm())
 	blade.form(pose.length_share(hilt.origin) * _presence, _strength)
 

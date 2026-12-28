@@ -70,4 +70,4 @@ air_lift = 0.45
 energy = 67.0
 reach = 1.7
 radius = 0.95
-shove = 0.45
+shove = 1.0

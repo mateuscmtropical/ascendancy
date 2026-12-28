@@ -58,8 +58,10 @@ void fragment() {
 	vec2 bent = spot + air * vec2(0.13, 0.15 + 0.26 * blow) * out_of_him;
 
 	bent.y += sin(abs(spot.x) * 10.0 - TIME * 9.0 + form.z * 17.0) * 0.03 * out_of_him * blow;
-	float great = flames_round(fire, bent, ends, form.x, way, tall, 0.38, form.z, TIME);
-	float small = flames_round(fire, bent, ends, form.x, way, tall * 0.55, 0.38, form.z + 0.43, TIME * 1.21 + 0.4);
+	// Blown, or seen along the wind, he burns in few and broad tongues: the small ones would be bristles.
+	float torn = max(blow, 1.0 - smoothstep(0.45, 0.9, length(wind)));
+	float great = flames_round(fire, bent, ends, form.x, way, tall * (1.0 + 0.45 * torn), 0.38 + 0.25 * torn, form.z, TIME);
+	float small = flames_round(fire, bent, ends, form.x, way, tall * 0.55, 0.38, form.z + 0.43, TIME * 1.21 + 0.4) - 0.5 * torn;
 	vec4 burn = laid_over(inked(great, 0.0), inked(small, 0.0));
 
 	if (near > 0.0) {

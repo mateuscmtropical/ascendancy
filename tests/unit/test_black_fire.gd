@@ -199,3 +199,21 @@ func test_the_last_blow_throws_him_down_and_he_gets_up_again() -> void:
 	)
 	assert_false(CreatureFlinch.is_down(player))
 	assert_false(_victim.vitals.is_dead())
+
+
+func test_a_heavy_blow_doubles_him_over_and_he_comes_back() -> void:
+	var skeleton: Skeleton3D = _victim._body._head_skeleton
+	var heads: Array[float] = [0.0, 0.0]
+	var watch: Callable = func(index: int) -> void:
+		heads[index] = skeleton.get_bone_global_pose(skeleton.find_bone(&"Head")).origin.y
+
+	skeleton.skeleton_updated.connect(watch.bind(0))
+	await wait_process_frames(3)
+	skeleton.skeleton_updated.disconnect(watch.bind(0))
+	HeavyFall.take(_victim, Vector3.BACK, false)
+	skeleton.skeleton_updated.connect(watch.bind(1))
+	await wait_process_frames(3)
+	assert_lt(heads[1], heads[0] * 0.8, "bent, and not only tilted")
+	await wait_seconds(HeavyBuckle.STAYS + HeavyBuckle.BACK + 0.9)
+	assert_almost_eq(heads[1], heads[0], heads[0] * 0.08)
+	assert_false(HeavyBuckle.of(_victim).active)

@@ -33,9 +33,9 @@ const TIMES: Dictionary[Blow, Vector3] = {
 ## there, and from which share of the winding up.
 const STRIDES: Dictionary[Blow, float] = {
 	Blow.CLEAVE: 1.05,
-	Blow.REAP: 1.35,
-	Blow.RISE: 1.35,
-	Blow.CRUSH: 1.6,
+	Blow.REAP: 1.65,
+	Blow.RISE: 1.65,
+	Blow.CRUSH: 1.95,
 	Blow.THRUST: 1.15,
 	Blow.CRESCENT: 0.6,
 	Blow.SUNDER: 0.7,
@@ -43,7 +43,7 @@ const STRIDES: Dictionary[Blow, float] = {
 const ALONE: float = 0.6
 const STRIDE_FROM: float = 0.45
 ## A coil goes on tightening for this long (s).
-const TIGHT: float = 1.5
+const TIGHT: float = 0.95
 ## From when to when the blade cuts the air (s).
 const CUTS: Dictionary[Blow, Vector2] = {
 	Blow.CLEAVE: Vector2(-0.075, 0.07),

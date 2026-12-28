@@ -142,14 +142,14 @@ static func play(
 	tween.tween_callback(done)
 
 
-## What he holds and wears goes with the half it is on: it is held by the bones, not in the Skin.
+## What he holds and wears goes with the half it is on: weapons held by the bones and armour put on
+## after the body was built, as the leader's helmet and cape.
 static func _add_gear(model: Node3D, meshes: Array[GeometryInstance3D]) -> void:
-	for held: Node in model.find_children("*", "BoneAttachment3D", true, false):
-		for part: Node in held.find_children("*", "MeshInstance3D", true, false):
-			if part is PowerWisps:
-				(part as PowerWisps).visible = false
-			elif (part as MeshInstance3D).is_visible_in_tree() and part not in meshes:
-				meshes.append(part)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if part is PowerWisps or part.get_parent() is BlackMantle:
+			part.visible = false
+		elif part.is_visible_in_tree() and part not in meshes:
+			meshes.append(part)
 
 
 static func _dress(part: MeshInstance3D, fall: Fall) -> void:

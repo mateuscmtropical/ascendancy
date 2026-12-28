@@ -11,7 +11,7 @@ const TAGS: PackedStringArray = [
 const HOLD: Array[float] = [0.07, 0.84, 1.58, 2.62]
 ## The chain of taps, seen from the side, from behind to one side and as who plays sees it.
 const CHAIN_FROM: Array[Array] = [
-	[-PI * 0.5, 6.0, 1.4, 1.95, 42.0, 0.98], [-2.25, 5.2, 1.75, 1.35, 43.0, 0.95], []
+	[-PI * 0.5, 7.0, 1.5, 2.95, 42.0, 0.98], [-2.25, 5.2, 1.75, 1.35, 43.0, 0.95], []
 ]
 const CHAIN_TAGS: PackedStringArray = [
 	"Golpes ligados    ·    De lado", "Golpes ligados    ·    De três quartos", "Golpes ligados"
@@ -285,15 +285,16 @@ func _stroll() -> void:
 
 func _charged(level: int) -> void:
 	_say(TAGS[level])
-	_view(PI - 0.42, 3.6, 1.8, 0.8, 42)
 	_targets(Creature.Species.BANDIT, 3 if level == 2 else 1, 3.4 if level == 2 else 3.0)
-	await _wait(0.43)
+
 	if level == 1:
 		_view(-1.75, 4.9, 1.5, 1.5, 34, 1.1)
 	elif level == 2:
 		_view(-2.35, 6.2, 2.5, 1.7, 38, 1.0)
 	elif level == 3:
 		_view(-1.85, 5.9, 1.7, 1.5, 38, 1.5)
+
+	await _wait(0.43)
 	await _hold_attack(level)
 	await _wait(1.0 if level == 3 else 0.72)
 	# What was cut.

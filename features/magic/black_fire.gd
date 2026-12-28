@@ -88,6 +88,20 @@ func stoke(heat: float) -> void:
 		_hearth.set_instance_shader_parameter(&"heat", clampf(heat, 0.0, 2.0))
 
 
+## Leaves its sparks alone: the flames are another's (BlackMantle).
+func strip() -> void:
+	_parts[0].hide()
+
+	if _hearth != null:
+		_hearth.queue_free()
+		_hearth = null
+
+
+## Its tongues go with who burns, and do not stay where he was.
+func cling() -> void:
+	_parts[0].local_coords = true
+
+
 ## Opens the window over a body standing at feet, for what burns between it and the eye.
 func clear_of(feet: Vector3, share: float) -> void:
 	for part in _parts:

@@ -51,6 +51,8 @@ const NEAR: Array[int] = [1, 2, 3, 4, 5, 6, 9]
 const NEAR_SHARE: Vector2 = Vector2(0.3, 0.62)
 ## How far the way of the body blows the fire back (per m/s), and how fast it gives in to it.
 const DRAG: float = 0.13
+## Of that, on who is burnt by it: he is thrown about, and it holds on to him.
+const HELD: float = 0.35
 const GIVES: float = 7.0
 ## From the bone of the head to the middle of the face (m).
 const FACE: float = 0.1
@@ -61,8 +63,14 @@ var _limbs: Array[MeshInstance3D] = []
 var _blown: Vector3 = Vector3.UP
 var _was_at: Vector3 = Vector3.INF
 
+## The one who holds the sword keeps his face clear of it; who is burnt by it does not, and burns
+## at that size.
+var _is_his: bool = true
 
-func _init() -> void:
+
+func _init(is_his: bool = true, size: float = 1.0) -> void:
+	_is_his = is_his
+
 	if _sheet == null:
 		_sheet = PlaneMesh.new()
 		_sheet.orientation = PlaneMesh.FACE_Z
@@ -73,7 +81,10 @@ func _init() -> void:
 		(_sheet.material as ShaderMaterial).set_shader_parameter(&"noise", BlackFire.NOISE)
 
 	for index in SHAPE.size():
-		_limbs.append(_piece(SHAPE[index], index * 0.37, 0.0))
+		_limbs.append(_piece(SHAPE[index] * size, index * 0.37, 0.0))
+
+	if not is_his:
+		return
 
 	for index in NEAR:
 		_limbs.append(_piece(SHAPE[index] * NEAR_SHARE, index * 0.53 + 0.2, 1.0))
@@ -83,7 +94,8 @@ func _piece(shape: Vector2, seed_of: float, near: float) -> MeshInstance3D:
 	var limb: MeshInstance3D = MeshInstance3D.new()
 
 	limb.mesh = _sheet
-	limb.top_level = true
+	# On who is burnt it hangs from his bones: he is dragged after the pose of the frame is done.
+	limb.top_level = _is_his
 	limb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The shader lays the sheet, whatever way the eye is; the limb gives its length to the Y.
 	limb.custom_aabb = AABB(Vector3(-1.5, -5.0, -1.5), Vector3(3.0, 14.0, 3.0))
@@ -96,12 +108,13 @@ func _piece(shape: Vector2, seed_of: float, near: float) -> MeshInstance3D:
 
 func _process(delta: float) -> void:
 	var way: Vector3 = Vector3.ZERO
+	var drag: float = DRAG if _is_his else DRAG * HELD
 
 	if _was_at.is_finite() and delta > 0.0:
 		way = (global_position - _was_at) / delta
 
 	_was_at = global_position
-	_blown = _blown.lerp((Vector3.UP - way * DRAG).limit_length(1.2), 1.0 - exp(-GIVES * delta))
+	_blown = _blown.lerp((Vector3.UP - way * drag).limit_length(1.2), 1.0 - exp(-GIVES * delta))
 
 	for limb in _limbs:
 		limb.set_instance_shader_parameter(&"blown", _blown)
@@ -109,11 +122,12 @@ func _process(delta: float) -> void:
 
 ## Lays each piece on its limb. Call once the pose of the frame is done.
 func follow(skeleton: Skeleton3D) -> void:
-	var head: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(&"Head"))
+	if _is_his:
+		var head: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(&"Head"))
 
-	(_sheet.material as ShaderMaterial).set_shader_parameter(
-		&"face", skeleton.global_transform * (head.origin + Vector3.UP * FACE)
-	)
+		(_sheet.material as ShaderMaterial).set_shader_parameter(
+			&"face", skeleton.global_transform * (head.origin + Vector3.UP * FACE)
+		)
 
 	for index in _limbs.size():
 		var bone: int = index if index < FROM.size() else NEAR[index - FROM.size()]
