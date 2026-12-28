@@ -5,8 +5,9 @@ Vale por cima do resto deste arquivo, que descreve a primeira rodada (assassina,
 
 - **Guerreiro:** corpo próprio (living_armor_warrior.glb, 24.596 triângulos): elmo fechado com cruz de latão e respiros, penacho rasgado, couraça em camadas, corrente, capa rasgada com o losango, tabardo, ombreiras e grevas. Escudo próprio (art/weapons/escudo_do_juramento.glb, 1.932 triângulos), curvo, com tábuas, aro, rebites e umbo; curto o bastante para a espada passar por baixo na pose de guarda. Gerador: tools_src/build_living_armor_warrior.py (bpy), com os mapas de tools_src/armor_maps.py. O living_armor_body.glb continua no repositório como esqueleto de referência dos geradores e corpo da cena; ninguém mais o veste. Armadura sem classe usa o guerreiro.
 - **Maga:** costas com manto pregueado, faixas creme, galão de bronze, quatro fechos com pedra que acende e gola de lâminas atrás do capuz (30.780 triângulos).
-- **Assassina:** lâminas de aço nos ombros, o losango partido do juramento (o fio de dentro acende com os olhos) e duas facas cruzadas na cintura (29.800 triângulos). O pano escuro dela e o da arqueira ganham luz de borda (LivingArmorModel.RIM_LIT).
-- **A alma (features/mobs/armor_soul.gd):** nasce no primeiro despertar: clarão frio, fagulhas, névoa azul que sai do elmo e do peito, luz que sobe no golpe e escapa para cima na morte. Uma OmniLight sem sombra por armadura acordada, que some a 22 m; dormindo, não custa nada. Os materiais são aquecidos na carga (ArmorSoul.warm).
+- **Assassina:** lâminas de aço nos ombros, o losango partido do juramento (o fio de dentro acende com os olhos) e duas facas cruzadas na cintura (29.800 triângulos). O pano dela e o da arqueira ganham uma luz de borda leve (LivingArmorModel.RIM_LIT).
+- **Cores que leem na distância de luta:** na primeira rodada o pano da assassina devolvia 0,004 de luz e o da arqueira 0,018, contra 0,13 a 0,18 da maga: as duas viravam silhueta na penumbra. A assassina passou a manto ameixa, arreio claro e aço prateado sobre couro carvão; a arqueira, a lã oliva, couro caramelo e cobre. A malha da arqueira não mudou. As cores saem do carvão das referências do autor, e ele ainda não as aprovou.
+- **A alma (features/mobs/armor_soul.gd):** nasce no primeiro despertar: clarão frio, fagulhas, névoa azul que nasce dentro do corpo e só aparece em volta dele (não tapa o rosto nem o emblema das costas), luz que sobe no golpe e escapa para cima na morte. Uma OmniLight sem sombra por armadura acordada, que some a 22 m; dormindo, não custa nada. Os materiais são aquecidos na carga (ArmorSoul.warm).
 - **Olhos:** azul fundo e força 4 (9 no golpe). A cor clara do arquivo, acesa a 6, saía branca.
 - **Como conferir:** tests/shots/armor_look_keep.tscn (fotos), tests/shots/armor_wake_film.tscn (vídeo) e tests/unit/test_armor_soul.gd, test_living_armor_designs.gd. FPS e VRAM desta rodada **não foram medidos**.
 
@@ -14,9 +15,9 @@ Vale por cima do resto deste arquivo, que descreve a primeira rodada (assassina,
 | --- | --- | ---: | ---: |
 | Guerreiro | 539bf7cd | 24.596 | 4.163.868 |
 | Escudo | c60713d5 | 1.932 | 1.365.644 |
-| Assassina | 9c67e512 | 29.800 | 1.901.064 |
+| Assassina | 2e735275 | 29.800 | 1.901.052 |
 | Maga | 9c14f9d0 | 30.780 | 4.348.488 |
-| Arqueira (sem mudança) | 07d91a93 | 25.022 | 1.608.088 |
+| Arqueira (só cores) | 72cb1a98 | 25.022 | 1.608.080 |
 
 ## Primeira rodada
 
