@@ -46,13 +46,13 @@ def sized(limb: tuple, by: float) -> tuple:
 
 
 def greaves(rig: Rig, sizes: tuple, wing: float, toes: tuple, lames: int, with_thigh: bool = True) -> list:
-    """Thigh, knee, shin and foot of both legs. The back of the thigh stays open: the void shows there."""
+    """Thigh, knee, shin and foot of both legs. The back of the thigh stays open: the padded hose shows there."""
     made = []
 
     for side, sign in SIDES.items():
         leg = leg_of(rig, side, sizes)
         made += [
-            void(rig, "vazio_perna", leg.surface, [0.10, 0.5, 0.94], only(f"thigh_{side}"), -0.020, 8),
+            tube(rig, "forro_perna", leg.surface.rows([0.08, 0.5, 0.80, 1.00, 1.14], 10, -0.012), leg.hold, LEATHER),
             cuff(rig, "greva", leg, ((1.06, 0.006), (1.22, 0.004), (1.55, 0.004), (1.90, 0.006), (1.97, 0.014))),
             cuff(rig, "greva_aro", leg, ((1.90, 0.013), (1.97, 0.020)), RIM),
             leaf(rig, "joelho", leg.surface, 0.0, 0.80, 1.24, 0.062, leg.hold, PLATE, lift=(0.014, 0.022), keel=0.026, shape=SHIELD, columns=5),
@@ -366,7 +366,7 @@ def shoulder_wall(rig: Rig) -> list:
 
 def oath_shield() -> None:
     """A heater a little hollow, held by the grip like the buckler (the board looks to +Z in the game)."""
-    tall, high, half = 0.66, 0.29, 0.235
+    tall, high, half = 0.57, 0.335, 0.212
     outline = lambda down: half * (1.0 if down < 0.42 else math.sqrt(max(0.0, 1.0 - ((down - 0.42) / 0.58) ** 2)) ** 0.92)
     curve = lambda across, down: 0.100 - 0.062 * (across / half) ** 2 - 0.020 * (down - 0.4) ** 2
     objects = []
@@ -479,6 +479,7 @@ def wear(shell) -> None:
     mesh = shell.data
     colors = mesh.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
     uses, kind = {}, {}
+    place = [tuple(round(value, 4) for value in vertex.co) for vertex in mesh.vertices]
 
     for polygon in mesh.polygons:
         name = shell.material_slots[polygon.material_index].name
@@ -487,9 +488,12 @@ def wear(shell) -> None:
             kind[index] = name
 
         for key in polygon.edge_keys:
+            key = tuple(sorted(place[index] for index in key))
             uses[key] = uses.get(key, 0) + 1
 
-    on_edge = {index for key, count in uses.items() if count == 1 for index in key}
+    # By place, not by index: the sharp corners have their vertices split, and every one looked like a rim.
+    rims = {spot for key, count in uses.items() if count == 1 for spot in key}
+    on_edge = {vertex.index for vertex in mesh.vertices if place[vertex.index] in rims}
 
     for vertex in mesh.vertices:
         name = kind.get(vertex.index, VOID)
@@ -497,7 +501,7 @@ def wear(shell) -> None:
         color = (1.0, 1.0, 1.0)
 
         if name in (PLATE, RIM):
-            tone = (1.0 if vertex.index in on_edge else 0.66) + 0.14 * noise.noise(spot * 9.0) - 0.10 * max(0.0, 0.5 - spot.z)
+            tone = (0.92 if vertex.index in on_edge else 0.62) + 0.14 * noise.noise(spot * 9.0) - 0.10 * max(0.0, 0.5 - spot.z)
             color = (tone, tone * (0.985 if name == PLATE else 0.96), tone * (0.97 if name == PLATE else 0.90))
         elif name in (CLOTH, LEATHER):
             shade = 0.60 + 0.40 * min(1.0, max(0.0, (spot.z - 0.35) / 1.0)) + 0.18 * noise.noise(spot * 11.0)

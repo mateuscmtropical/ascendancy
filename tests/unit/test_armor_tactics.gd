@@ -26,7 +26,9 @@ func test_every_class_carries_its_own_arm() -> void:
 			model.find_child(LivingArmorModel.MAIN_BY_ROLE[role] + "*", true, false), role
 		)
 		assert_eq(
-			model.find_child("broquel*", true, false) != null, role == ArmorTactics.WARRIOR, role
+			model.find_child(LivingArmorModel.WARRIOR_SHIELD + "*", true, false) != null,
+			role == ArmorTactics.WARRIOR,
+			role
 		)
 
 

@@ -7,23 +7,26 @@ extends Node3D
 ## Só desenho, sem sombra e sem custo dormindo: os nós nascem no primeiro despertar.
 ## Números do Claude, dono não escolheu.
 
-const COLOR: Color = Color(0.16, 0.48, 1.0)
+const COLOR: Color = Color(0.3, 0.58, 1.0)
 const FLAME: ShaderMaterial = preload("res://art/vfx/armor_soul_flame.tres")
 const HEAD_BONE: String = "Head"
 const CHEST_BONE: String = "spine_03"
-## Clarão ao acordar, a luz que fica e a do golpe.
-const LIGHT: Vector3 = Vector3(7.0, 1.5, 3.6)
-const LIGHT_RANGE: float = 3.4
+## Clarão ao acordar, a luz que fica e a do golpe. A que fica é baixa: a 1,5 tingia a armadura e o
+## chão inteiros de azul e apagava o desenho dela.
+const LIGHT: Vector3 = Vector3(5.5, 0.55, 1.7)
+const LIGHT_RANGE: float = 3.0
 const FLASH_SECONDS: float = 0.9
 ## Quanto a luz fica à frente do rosto (m): dentro do elmo ela não acenderia o peito nem o chão.
-const LIGHT_AHEAD: float = 0.34
+const LIGHT_AHEAD: float = 0.45
 ## De longe a luz some antes da armadura: são dezenas na masmorra.
 const LIGHT_FADE: Vector2 = Vector2(22.0, 6.0)
-const HALO_SIZE: Vector2 = Vector2(0.34, 0.2)
-const HALO_ENERGY: float = 1.5
+const HALO_SIZE: Vector2 = Vector2(0.22, 0.1)
+const HALO_ENERGY: float = 0.6
 ## Quantos por segundo a luz persegue o alvo dela.
 const EASE: float = 9.0
-const HEAD_MIST: int = 14
+## A névoa é fina e larga: mais forte e estreita, parecia uma vela acesa na cabeça.
+const MIST_ALPHA: float = 0.5
+const HEAD_MIST: int = 12
 const BODY_MIST: int = 16
 const SPARKS: int = 12
 const BURST: int = 44
@@ -61,8 +64,8 @@ static func inside(body: Node3D, eyes: Vector3) -> ArmorSoul:
 	body.add_child(soul)
 	soul._light_face(head, in_head, eyes)
 	soul._breath = [
-		soul._mist(head, in_head * (eyes + Vector3(0.0, 0.05, -0.03)), HEAD_MIST, 0.24, 0.09),
-		soul._mist(chest, in_chest * (eyes + Vector3(0.0, -0.42, -0.02)), BODY_MIST, 0.34, 0.2),
+		soul._mist(head, in_head * (eyes + Vector3(0.0, -0.06, -0.14)), HEAD_MIST, 0.34, 0.13),
+		soul._mist(chest, in_chest * (eyes + Vector3(0.0, -0.45, -0.1)), BODY_MIST, 0.46, 0.3),
 		soul._sparks(chest, in_chest * (eyes + Vector3(0.0, -0.5, 0.0)), SPARKS, 1.3, false),
 	]
 	soul._burst = soul._sparks(chest, in_chest * (eyes + Vector3(0.0, -0.5, 0.0)), BURST, 0.8, true)
@@ -75,19 +78,16 @@ static func inside(body: Node3D, eyes: Vector3) -> ArmorSoul:
 static func warm(host: Node3D) -> void:
 	var sample: ArmorSoul = ArmorSoul.new()
 
-	for spark: bool in [false, true]:
-		var emitter: CPUParticles3D = (
-			sample._sparks(sample, Vector3.ZERO, 4, 1.0, false)
-			if spark
-			else sample._mist(sample, Vector3.ZERO, 4, 0.3, 0.1)
-		)
-
-		emitter.emitting = true
-
+	sample._breath = [
+		sample._mist(sample, Vector3.ZERO, 4, 0.3, 0.1),
+		sample._sparks(sample, Vector3.ZERO, 4, 1.0, false),
+	]
 	sample._halo.mesh = _halo_look()
 	sample.add_child(sample._halo)
 	sample.add_child(sample._light)
 	EffectPrewarm.keep(sample, host)
+	# Só na árvore: aceso fora dela, o emissor reclama que não tem lugar no mundo.
+	sample._breathe(true)
 
 
 func wake() -> void:
@@ -187,7 +187,7 @@ func _light_face(head: BoneAttachment3D, in_head: Transform3D, eyes: Vector3) ->
 func _mist(
 	holder: Node3D, spot: Vector3, amount: int, width: float, reach: float
 ) -> CPUParticles3D:
-	var mist: CPUParticles3D = _emitter(holder, spot, amount, 1.1)
+	var mist: CPUParticles3D = _emitter(holder, spot, amount, 1.6, MIST_ALPHA)
 	var quad: QuadMesh = QuadMesh.new()
 	var grown: Curve = Curve.new()
 
@@ -200,12 +200,12 @@ func _mist(
 	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	mist.emission_sphere_radius = reach
 	mist.direction = Vector3.UP
-	mist.spread = 16.0
+	mist.spread = 38.0
 	mist.angle_max = 360.0
-	mist.gravity = Vector3.UP * 0.35
-	mist.initial_velocity_min = 0.15
-	mist.initial_velocity_max = 0.45
-	mist.scale_amount_min = 0.5
+	mist.gravity = Vector3.UP * 0.18
+	mist.initial_velocity_min = 0.08
+	mist.initial_velocity_max = 0.3
+	mist.scale_amount_min = 0.6
 	mist.scale_amount_curve = grown
 
 	return mist
@@ -246,12 +246,16 @@ func _sparks(
 	return sparks
 
 
-func _emitter(holder: Node3D, spot: Vector3, amount: int, seconds: float) -> CPUParticles3D:
+func _emitter(
+	holder: Node3D, spot: Vector3, amount: int, seconds: float, alpha: float = 1.0
+) -> CPUParticles3D:
 	var emitter: CPUParticles3D = CPUParticles3D.new()
 	var fading: Gradient = Gradient.new()
 
 	fading.offsets = PackedFloat32Array([0.0, 0.2, 1.0])
-	fading.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color.WHITE, Color(1, 1, 1, 0.0)])
+	fading.colors = PackedColorArray(
+		[Color(1, 1, 1, 0.0), Color(1, 1, 1, alpha), Color(1, 1, 1, 0.0)]
+	)
 	emitter.amount = amount
 	emitter.lifetime = seconds
 	emitter.lifetime_randomness = 0.35
@@ -277,7 +281,7 @@ static func _halo_look() -> QuadMesh:
 static func _spark_look() -> QuadMesh:
 	if _spark_mesh == null:
 		_spark_mesh = QuadMesh.new()
-		_spark_mesh.size = Vector2.ONE * 0.06
+		_spark_mesh.size = Vector2.ONE * 0.045
 		_spark_mesh.material = _soft_look(4.0, BaseMaterial3D.BILLBOARD_PARTICLES)
 
 	return _spark_mesh

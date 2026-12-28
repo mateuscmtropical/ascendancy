@@ -1019,10 +1019,10 @@ def bind_edges(g,q,bind):
     for near,far in ((q[2:,0],q[2:,1]),(q[2:,-1],q[2:,-2])):
         way=far-near;way/=np.maximum(np.linalg.norm(way,axis=1,keepdims=True),1e-9)
         strip=np.stack((near,near+way*.007,near+way*.014),axis=1);strip[:,:,2]-=.0030;strip[:,1,2]-=.0022
-        g.grid(C,strip,bind,inside=(0,.96,-.015),shade=3.1,name="cloak edge stitch")
+        g.grid(L,strip,bind,inside=(0,.96,-.015),shade=1.0,name="cloak edge stitch")
     low,up=q[-1],q[-2];way=up-low;way/=np.maximum(np.linalg.norm(way,axis=1,keepdims=True),1e-9)
     strip=np.stack((low,low+way*.008,low+way*.016));strip[:,:,2]-=.0030
-    g.grid(C,strip,bind,inside=(0,.96,-.015),shade=2.7,name="cloak edge stitch")
+    g.grid(L,strip,bind,inside=(0,.96,-.015),shade=.95,name="cloak edge stitch")
 
 
 def on_the_cloak(g):
@@ -1077,7 +1077,8 @@ def regalia(g,sample_mantle,capew):
                 g.panel(R,capew,[q+away*.013+.0055*(np.cos(a)*v3((0,.6,.8))+np.sin(a)*v3((0,-.8,.6)))for a in np.linspace(0,TAU,6,endpoint=False)],away,bulge=.004,name="hinge rivet")
     hit=on_the_cloak(g);middle=1.168;tall=.118;wide=.080
     corners=[(0,middle+tall),(wide,middle),(0,middle-tall),(-wide,middle)]
-    for size,thread,cut in ((1.,.0082,(3,.30,.62)),(.58,.0050,(1,.38,.60))):
+    # The outer thread is silver; the inner one wakes with the eyes (M_ArmorEyes), so she reads from behind and far.
+    for size,thread,cut,metal in ((1.,.0082,(3,.30,.62),R),(.60,.0058,(1,.38,.60),E)):
         for side,(a,b) in enumerate(zip(corners,corners[1:]+corners[:1])):
             shares=np.linspace(0,1,11);run=[]
             for share in list(shares)+[None]:
@@ -1085,7 +1086,7 @@ def regalia(g,sample_mantle,capew):
                 if share is None or gone:
                     if len(run)>1:
                         q=np.array([r[0] for r in run]);binds=[r[1] for r in run]
-                        g.grid(R,q,[w for w in binds for _ in range(3)],inside=(0,middle,.1),shade=1.25,name="oath buckle thread")
+                        g.grid(metal,q,[w for w in binds for _ in range(3)],inside=(0,middle,.1),shade=1.25 if metal==R else 1.,name="oath buckle thread")
                     run=[];continue
                 x=(a[0]+(b[0]-a[0])*share)*size;y=middle+(a[1]+(b[1]-a[1])*share-middle)*size
                 found=hit(x,y)

@@ -66,12 +66,12 @@ def iron() -> dict:
     blows, grain, stain = cloud(5, 16, 11), cloud(70, 200, 12), cloud(3, 40, 13)
     cuts = strokes(260, (12, 110), 14)
     pits = np.clip(cloud(24, 90, 15) - 1.5, 0.0, 1.0)
-    rust = np.clip((stain - 0.95) * 1.4, 0.0, 1.0) * (0.65 + 0.35 * np.clip(grain, -1, 1))
-    height = blows * 0.55 + grain * 0.05 - pits * 0.9 - cuts * 0.45 + rust * 0.25
-    tone = 0.80 + 0.055 * blows + 0.03 * grain + cuts * 0.22 - pits * 0.35
+    rust = np.clip((stain - 1.25) * 1.2, 0.0, 1.0) * (0.65 + 0.35 * np.clip(grain, -1, 1))
+    height = blows * 0.50 + grain * 0.04 - pits * 0.35 - cuts * 0.40 + rust * 0.15
+    tone = 0.78 + 0.045 * blows + 0.02 * grain + cuts * 0.18 - pits * 0.14
     color = tone[..., None] * np.array((0.97, 0.98, 1.0))
     color = color * (1.0 - rust[..., None]) + rust[..., None] * np.array((0.62, 0.38, 0.23)) * (0.8 + 0.15 * grain[..., None])
-    rough = 0.44 + 0.05 * blows - cuts * 0.12 + pits * 0.3 + rust * 0.42
+    rough = 0.50 + 0.04 * blows - cuts * 0.10 + pits * 0.12 + rust * 0.35
 
     return {"color": picture(color), "normal": relief(height, 1.5), "surface": packed(rough, 1.0 - rust * 0.85)}
 

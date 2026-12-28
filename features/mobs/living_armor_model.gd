@@ -70,7 +70,15 @@ const EYES_COLOR: Color = Color(0.02, 0.17, 1.0)
 const EYES_GLOW: float = 4.0
 const EYES_FERVOR: float = 9.0
 const WAKE_SECONDS: float = 0.5
-## As pedras das costas da maga acendem com os olhos: só conta como olho o que está acima disto (m).
+## O pano quase preto destas duas era uma mancha de longe: a luz de borda (força, tinta) desenha o
+## contorno e as dobras. A da arqueira é menor: inteira, a calça dela saía cinza clara.
+const CLOTH_MATERIAL: String = "M_ArmorCloth"
+const RIM_LIT: Dictionary[String, Vector2] = {
+	ArmorTactics.ASSASSIN: Vector2(1.0, 0.0),
+	ArmorTactics.ARCHER: Vector2(0.35, 0.3),
+}
+## As pedras das costas da maga e o losango da assassina acendem com os olhos: só conta como olho o
+## que está acima disto (m).
 const FACE_FROM: float = 1.5
 
 ## Uma ArrayMesh compartilhada por visual, não uma malha nova para cada criatura.
@@ -302,6 +310,10 @@ func _weather(mesh: MeshInstance3D) -> void:
 			# O relevo é o do arquivo; a casca que vier sem ele fica com os amassados comuns.
 			if look.normal_texture == null:
 				look.normal_texture = DENTS
+		elif look.resource_name == CLOTH_MATERIAL and RIM_LIT.has(role):
+			look.rim_enabled = true
+			look.rim = RIM_LIT[role].x
+			look.rim_tint = RIM_LIT[role].y
 		elif look.resource_name == VOID_MATERIAL:
 			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			look.albedo_color = Color.BLACK

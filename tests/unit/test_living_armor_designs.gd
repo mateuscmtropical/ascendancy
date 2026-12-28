@@ -57,7 +57,20 @@ func test_every_shell_and_the_shield_stay_within_the_triangle_ceiling() -> void:
 	assert_between(_triangles(plate.mesh), 500, MOST_SHIELD_TRIANGLES)
 
 
-## As pedras das costas da maga são do material dos olhos: a luz tem de sair do rosto mesmo assim.
+## De costas e de longe as duas de pano escuro eram uma mancha só.
+func test_the_dark_cloth_of_the_assassin_and_the_archer_catches_the_rim_light() -> void:
+	for role: String in LivingArmorModel.BODY_BY_ROLE:
+		var shell: Mesh = LivingArmorModel._shell_of(_statue(role)._body).mesh
+
+		for surface in shell.get_surface_count():
+			var look: StandardMaterial3D = shell.surface_get_material(surface)
+
+			if look.resource_name == LivingArmorModel.CLOTH_MATERIAL:
+				assert_eq(look.rim_enabled, LivingArmorModel.RIM_LIT.has(role), role)
+
+
+## As pedras das costas da maga e o losango da assassina são do material dos olhos: a luz tem de
+## sair do rosto mesmo assim.
 func test_the_light_comes_from_the_face_of_every_shell() -> void:
 	for role: String in LivingArmorModel.BODY_BY_ROLE:
 		var eyes: Vector3 = LivingArmorModel._eyes_of(LivingArmorModel._mesh_for_role(role))

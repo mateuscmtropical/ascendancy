@@ -1,10 +1,12 @@
-extends "res://tests/shots/place_bench.gd"
-## As quatro classes de armadura viva acordando e atacando o herói na fortaleza, para gravar
-## (Movie Maker, --fixed-fps 30): cada uma é estátua, acende de perto e luta de verdade (Creature);
+extends Node3D
+## As quatro classes de armadura viva acordando e atacando o herói na praça das armas da fortaleza,
+## para gravar (Movie Maker, --fixed-fps 24; só esse trecho da masmorra, com a penumbra de dentro):
+## cada uma é estátua, acende de perto e luta de verdade (Creature);
 ## no fim, as quatro juntas. O herói não morre nem revida. Cada tomada imprime "CUES nome
 ## primeiro_quadro último_quadro", para cortar o carregamento fora. [--takes=nome,...] só essas.
 
-const FOV: float = 50.0
+const YARD_REGION: String = "B"
+const READY_SECONDS: float = 1.5
 const HERO_AT: Vector3 = Vector3(116.0, 25.6, 46.0)
 ## A que distância à frente do herói cada uma espera e por quanto tempo luta.
 const TAKES: Dictionary[String, Vector2] = {
@@ -24,34 +26,39 @@ const FACE_AT: Vector3 = Vector3(0.0, 1.38, 0.0)
 const FIGHT_FROM: Vector3 = Vector3(-3.4, 2.1, -2.7)
 const CAMERA_EASE: float = 3.2
 
-var _lens: Camera3D = Camera3D.new()
+var _arguments: Dictionary[String, String] = {}
+var _keep: DungeonKeep = DungeonKeep.make(YARD_REGION)
 var _awake: Array[Creature] = []
 var _eye: Vector3
 var _look: Vector3
 
+@onready var _player: PlayerController = $Player
+@onready var _lens: Camera3D = $Lens
 
-func _run_route() -> void:
-	var chosen: PackedStringArray = _arguments.get("--takes", "").split(",", false)
-	var facing: Vector3 = _keep().global_basis * Vector3.BACK
 
-	(_player.find_children("*", "Vitals", true, false)[0] as Vitals).god_mode = true
-	_lens.fov = FOV
-	_lens.near = 0.05
-	add_child(_lens)
+func _ready() -> void:
+	for argument in OS.get_cmdline_user_args():
+		_arguments[argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
 
-	for layer: CanvasLayer in _hub.find_children("*", "CanvasLayer", true, false):
+	add_child(_keep)
+	LivingArmorModel.prepare_role_shells()
+	ArmorSoul.warm(_player)
+	($Player/Vitals as Vitals).god_mode = true
+	_player.is_input_enabled = false
+	_player.global_position = _on_plan(Vector3.ZERO)
+	($Player/CharacterModel as Node3D).global_rotation.y = 0.0
+
+	for layer: CanvasLayer in find_children("*", "CanvasLayer", true, false):
 		layer.visible = false
 
-	_player.is_input_enabled = false
-	await _stand(_keep().to_global(HERO_AT))
-	_player.get_node("CharacterModel").global_rotation.y = atan2(facing.x, facing.z)
-	_player.set_physics_process(true)
 	_lens.make_current()
+	_run.call_deferred()
 
-	for creature: Node in _hub.find_children("*", "Creature", true, false):
-		# O chefe fica: a luta dele (BossFight) o procura a cada quadro.
-		if not creature is Boss:
-			creature.queue_free()
+
+func _run() -> void:
+	var chosen: PackedStringArray = _arguments.get("--takes", "").split(",", false)
+
+	await get_tree().create_timer(READY_SECONDS).timeout
 
 	for take in TAKES:
 		if chosen.is_empty() or take in chosen:
@@ -60,12 +67,14 @@ func _run_route() -> void:
 	if chosen.is_empty() or ALL in chosen:
 		await _film(ALL, TAKES.keys())
 
+	get_tree().quit()
+
 
 func _film(take: String, roles: Array) -> void:
 	var first: int
 	var is_crowd: bool = roles.size() > 1
 
-	_player.global_position = _keep().to_global(HERO_AT)
+	_player.global_position = _keep.to_global(HERO_AT)
 
 	for index in roles.size():
 		var aside: float = (index - (roles.size() - 1) * 0.5) * APART
@@ -120,9 +129,9 @@ func _station(role: String, aside: Vector3) -> Creature:
 		Vector2(other.x, other.z)
 	)
 	creature.position = _on_plan(spot)
-	creature.rotation.y = _keep().global_rotation.y + PI
+	creature.rotation.y = _keep.global_rotation.y + PI
 	creature.seed_random(7)
-	_hub.add_child(creature)
+	add_child(creature)
 	creature.set_physics_process(false)
 
 	return creature
@@ -130,7 +139,7 @@ func _station(role: String, aside: Vector3) -> Creature:
 
 ## Do espaço do herói (+z é a frente dele) para o mundo.
 func _on_plan(spot: Vector3) -> Vector3:
-	return _keep().to_global(HERO_AT + spot)
+	return _keep.to_global(HERO_AT + spot)
 
 
 func _aim(eye: Vector3, look: Vector3) -> void:

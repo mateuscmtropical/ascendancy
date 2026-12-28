@@ -2161,7 +2161,7 @@ def back_regalia(B):
         for a in (-0.8, -0.4, 0, 0.4, 0.8):
             top = band(a, 1.0) + vec3(0, -0.004, -0.002)
             tail = [top, top + vec3(0, -0.026, -0.002), top + vec3(0.002 * a, -0.066, -0.004)]
-            B.tube(CLOTH, tail, [0.0040, 0.0066, 0.0030], cope_bone, (0.80, 0.60, 0.30), 5)
+            B.tube(CLOTH, tail, [0.0040, 0.0066, 0.0030], cope_bone, (0.50, 0.33, 0.13), 5)
 
     # Four clasps down the spine; the stone in each one wakes with the eyes (M_ArmorEyes).
     for y, r in ((1.350, 0.034), (1.245, 0.029), (1.145, 0.025), (1.055, 0.021)):

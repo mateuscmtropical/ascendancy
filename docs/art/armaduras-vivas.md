@@ -1,12 +1,32 @@
 # Armaduras vivas: revisão guiada pelas referências do autor
 
+## Segunda rodada (28/12): guerreiro novo, costas, silhueta e a alma que acorda
+Vale por cima do resto deste arquivo, que descreve a primeira rodada (assassina, arqueira e maga). Medidas e forças novas são do Claude, o dono não escolheu.
+
+- **Guerreiro:** corpo próprio (living_armor_warrior.glb, 24.596 triângulos): elmo fechado com cruz de latão e respiros, penacho rasgado, couraça em camadas, corrente, capa rasgada com o losango, tabardo, ombreiras e grevas. Escudo próprio (art/weapons/escudo_do_juramento.glb, 1.932 triângulos), curvo, com tábuas, aro, rebites e umbo; curto o bastante para a espada passar por baixo na pose de guarda. Gerador: tools_src/build_living_armor_warrior.py (bpy), com os mapas de tools_src/armor_maps.py. O living_armor_body.glb continua no repositório como esqueleto de referência dos geradores e corpo da cena; ninguém mais o veste. Armadura sem classe usa o guerreiro.
+- **Maga:** costas com manto pregueado, faixas creme, galão de bronze, quatro fechos com pedra que acende e gola de lâminas atrás do capuz (30.780 triângulos).
+- **Assassina:** lâminas de aço nos ombros, o losango partido do juramento (o fio de dentro acende com os olhos) e duas facas cruzadas na cintura (29.800 triângulos). O pano escuro dela e o da arqueira ganham luz de borda (LivingArmorModel.RIM_LIT).
+- **A alma (features/mobs/armor_soul.gd):** nasce no primeiro despertar: clarão frio, fagulhas, névoa azul que sai do elmo e do peito, luz que sobe no golpe e escapa para cima na morte. Uma OmniLight sem sombra por armadura acordada, que some a 22 m; dormindo, não custa nada. Os materiais são aquecidos na carga (ArmorSoul.warm).
+- **Olhos:** azul fundo e força 4 (9 no golpe). A cor clara do arquivo, acesa a 6, saía branca.
+- **Como conferir:** tests/shots/armor_look_keep.tscn (fotos), tests/shots/armor_wake_film.tscn (vídeo) e tests/unit/test_armor_soul.gd, test_living_armor_designs.gd. FPS e VRAM desta rodada **não foram medidos**.
+
+| Corpo | SHA-256 (início) | Triângulos | Bytes |
+| --- | --- | ---: | ---: |
+| Guerreiro | 539bf7cd | 24.596 | 4.163.868 |
+| Escudo | c60713d5 | 1.932 | 1.365.644 |
+| Assassina | 9c67e512 | 29.800 | 1.901.064 |
+| Maga | 9c14f9d0 | 30.780 | 4.348.488 |
+| Arqueira (sem mudança) | 07d91a93 | 25.022 | 1.608.088 |
+
+## Primeira rodada
+
 O visual anterior não foi aprovado pelo autor. Esta rodada refaz os três corpos tomando as imagens que ele forneceu como referências de roupa, proporções e materiais, em vez de adaptar apenas armaduras históricas. As imagens privadas não foram adicionadas ao GitHub, nem um pixel de stock foi copiado para texturas: todas as malhas, estampas, normal maps e superfícies são do projeto/geradores originais.
 
 - **Assassina, couro negro e capa longa:** capuz pontudo fundo, máscara escura, correias cruzadas, faixas sobrepostas com fivelas, túnica preta dividida, capa até perto da panturrilha e botas. Mantém a adaga do jogo.
 - **Arqueira, aço e capuz de tecido:** cowl/máscara escura, peitoral angulado, tecido e couro no abdômen, placas horizontais articuladas nas ancas sobre os painéis abertos, grevas e bolsa de virotes. Mantém a besta do jogo.
 - **Maga, brocado e aço ornamentado:** capuz e painéis claros com ornamentos dourados originais, manga/vestes em marrom quente, aço azul-acinzentado no gorjal, ombreiras e grevas, faixas da cintura e robe aberto em movimento. Mantém o cajado do jogo.
 
-Todas continuam **armaduras vivas ocas**, sem rosto humano/pele exposta, com os mesmos olhos emissivos e lógica de despertar. O guerreiro mantém o seu arquivo original byte por byte. Não alteramos arma, dano, IA, hitboxes, clipes de animação, câmera, física ou iluminação da fase.
+Todas continuam **armaduras vivas ocas**, sem rosto humano/pele exposta, com os mesmos olhos emissivos e lógica de despertar. O guerreiro mantinha o seu arquivo original byte por byte (mudou na segunda rodada). Não alteramos arma, dano, IA, hitboxes, clipes de animação, câmera, física ou iluminação da fase.
 
 ## Integração de visual
 - features/mobs/living_armor_model.gd: escolhe somente a ArrayMesh e a sombra de cada especialista nos nós que estavam ali; _weather preserva o mapa normal autoral dos especialistas e conserva o normal original do guerreiro. Viseira continua unshaded preta; materiais de olho por instância. 
