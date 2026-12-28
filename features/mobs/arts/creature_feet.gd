@@ -131,6 +131,11 @@ func follow(delta: float, to_strike: float) -> void:
 
 	_last_position = _creature._body.global_position
 	_feet.velocity = Vector3(_velocity.x, 0.0, _velocity.z)
+	# Driving_Thrust already shifts the hips over the leading foot. The extra backward
+	# carry from the rear foot would pull the front leg out of reach before advancing.
+	_feet.uses_rooted_carry = not (
+		_creature.species == Creature.Species.BANDIT and _creature._artist.current() == &"lunge"
+	)
 	_feet.is_spinning = absf(lift.rotation.y) > 0.0
 	_feet.rooted.is_on = (
 		is_finite(to_strike) and _feet.velocity.length() < MIN_SPEED and not _feet.is_spinning
@@ -209,4 +214,5 @@ func _recoil() -> void:
 
 func release() -> void:
 	if _feet != null:
+		_feet.uses_rooted_carry = true
 		_feet.release()
