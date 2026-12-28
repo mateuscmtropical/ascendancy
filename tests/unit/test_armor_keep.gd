@@ -75,15 +75,16 @@ func test_nothing_from_below_pokes_through_the_floor_of_the_way() -> void:
 	assert_eq(lumps, [])
 
 
-func _lumps_between(from: Vector3, to: Vector3i) -> Array:
-	return (
-		range(8)
-		. map(func(step: int) -> Vector3: return from.lerp(_walk.foot_of(to), step / 8.0))
-		. filter(
-			func(spot: Vector3) -> bool:
-				return _hits(spot + Vector3.UP * 0.6, spot + Vector3.UP * 0.08)
-		)
+func _lumps_between(from: Vector3, next: Vector3i) -> Array:
+	var spots: Array = range(8).map(
+		func(step: int) -> Vector3: return from.lerp(_walk.foot_of(next), step / 8.0)
 	)
+
+	return spots.filter(_is_lumpy)
+
+
+func _is_lumpy(spot: Vector3) -> bool:
+	return _hits(spot + Vector3.UP * 0.6, spot + Vector3.UP * 0.08)
 
 
 ## Depois de puxadas as alavancas: todo cômodo a pé, e só o elevador e as quedas pedem outro jeito.
