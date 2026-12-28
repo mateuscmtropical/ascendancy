@@ -2,7 +2,8 @@ class_name ShotContact
 extends RefCounted
 ## Where what flies (CreatureArrow, ArmorSpells, BogGlob) meets the hero, and what is seen of it on
 ## him in that same frame: the white over his body, the burst wider than he is (the camera is behind
-## him, the wound in front), a flash of light and the sound of the head going in. The stop of the
+## him, the wound in front), what opens there (ShotBloom), its light and the sound of the head
+## going in. The stop of the
 ## two bodies, the push, the camera and the red edges are the hero's own (PlayerCombat). Before, the
 ## shot flew to the middle of the body, vanished there and only then hurt whoever was near.
 
@@ -10,7 +11,9 @@ const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 ## The hero's axis, from the feet: a shot is measured against this line.
 const AXIS: Vector2 = Vector2(0.35, 1.55)
 const FLASH: StringName = &"_shot_flash"
-const LIGHT_REACH: float = 4.5
+const LIGHT_REACH: float = 7.5
+## The light stands off the skin, on the side the shot came from, to fall on the body and round it.
+const LIGHT_OFF: float = 0.55
 const HOT: Color = Color(1.0, 0.82, 0.55)
 ## The bones an arrow can stand in, whatever body the hero wears.
 const BONES: Array[StringName] = [
@@ -63,7 +66,12 @@ static func entry(combat: PlayerCombat, from: Vector3, to: Vector3) -> Vector3:
 ## Gives the blow to the world and shows it on the hero, met at `at`. Struck on the body it is the
 ## whole blow, wherever on it that was. Returns what became of it.
 static func strike(
-	combat: PlayerCombat, impact: Impact, shooter: Node3D, at: Vector3, tint: Color = HOT
+	combat: PlayerCombat,
+	impact: Impact,
+	shooter: Node3D,
+	at: Vector3,
+	tint: Color = HOT,
+	kind: ShotBloom.Kind = ShotBloom.Kind.HARD
 ) -> PlayerCombat.Answer:
 	var before: float = combat.vitals.value(Vitals.Pool.HEALTH)
 	var is_heavy: bool
@@ -78,7 +86,7 @@ static func strike(
 		before - combat.vitals.value(Vitals.Pool.HEALTH)
 		>= combat.vitals.maximum(Vitals.Pool.HEALTH) * PlayerStagger.HEAVY_HEALTH_SHARE
 	)
-	show_wound(combat, at, impact.direction, tint, is_heavy)
+	show_wound(combat, at, impact.direction, tint, is_heavy, kind)
 
 	return combat.answer
 
@@ -95,7 +103,12 @@ static func blow_at(
 
 
 static func show_wound(
-	combat: PlayerCombat, at: Vector3, way: Vector3, tint: Color, is_heavy: bool
+	combat: PlayerCombat,
+	at: Vector3,
+	way: Vector3,
+	tint: Color,
+	is_heavy: bool,
+	kind: ShotBloom.Kind = ShotBloom.Kind.HARD
 ) -> void:
 	var world: Node = combat.player.get_parent()
 	var size: float = TUNING.shot_burst_heavy if is_heavy else TUNING.shot_burst
@@ -107,8 +120,21 @@ static func show_wound(
 		burst.tint(tint)
 
 	BlowSounds.play(world, BlowSounds.CUT_FLESH, at, BlowSounds.HERO_HURT_VOLUME_DB)
-	glow(world, at, tint)
+	bloom(world, at + way * SKIN, way, tint, bloom_size(TUNING.shot_bloom, is_heavy), kind)
 	whiten(combat)
+
+
+## What opens where a shot lands, with its light.
+static func bloom(
+	world: Node, at: Vector3, way: Vector3, tint: Color, size: float, kind: ShotBloom.Kind
+) -> void:
+	ShotBloom.burst(world, at, way, tint, size, kind)
+	glow(world, at - way * LIGHT_OFF, tint, size)
+
+
+## How much opens on the hero's body or on his shield, more when is_strong.
+static func bloom_size(size: float, is_strong: bool) -> float:
+	return size * (TUNING.shot_bloom_strong if is_strong else 1.0)
 
 
 ## A short light on what stands around.
@@ -124,7 +150,13 @@ static func glow(world: Node, at: Vector3, tint: Color, share: float = 1.0) -> v
 	light.position = at
 	world.add_child(light)
 	fade = light.create_tween()
-	fade.tween_property(light, "light_energy", 0.0, TUNING.shot_light_seconds)
+	# All of it at once, then a long tail.
+	(
+		fade
+		. tween_property(light, "light_energy", 0.0, TUNING.shot_light_seconds)
+		. set_trans(Tween.TRANS_CUBIC)
+		. set_ease(Tween.EASE_OUT)
+	)
 	fade.tween_callback(light.queue_free)
 
 

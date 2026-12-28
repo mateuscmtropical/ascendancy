@@ -165,6 +165,7 @@ func _ready() -> void:
 	vitals.died.connect(_fall)
 	# O jogador ainda está montando os filhos quando este nó fica pronto.
 	_wear_crystal.call_deferred()
+	_warm_shots.call_deferred()
 	add_to_group(Destruction.WORLD_IMPACT_GROUP)
 	add_to_group(XP_GROUP)
 	leveled_up.connect(_grant_level_coins)
@@ -173,6 +174,11 @@ func _ready() -> void:
 	add_child(timely)
 	_defeat.name = &"DefeatScreen"
 	add_child(_defeat)
+
+
+## The first shot of a fight must not stall it.
+func _warm_shots() -> void:
+	EffectPrewarm.keep(ShotBloom.sample(), player)
 
 
 func _physics_process(delta: float) -> void:

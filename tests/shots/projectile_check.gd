@@ -21,16 +21,23 @@ func _ready() -> void:
 	model = hero.get_node("CharacterModel")
 	camera = hero.get_node("CameraYaw")
 	hero.make_camera_current()
+	# Nightfall, as in the halls where these shots are met: by day a light hides what it lights.
+	var sun: DirectionalLight3D = stage.get_node("Sun")
+	sun.light_energy = 0.42
+	sun.light_color = Color(0.62, 0.72, 1.0)
+	(stage.get_node("RimLight") as DirectionalLight3D).light_energy = 0.3
 	var world: WorldEnvironment = stage.get_node("WorldEnvironment")
 	world.environment.background_mode = Environment.BG_COLOR
-	world.environment.background_color = Color(0.13, 0.2, 0.29)
-	world.environment.fog_light_color = Color(0.2, 0.27, 0.38)
+	world.environment.background_color = Color(0.045, 0.06, 0.11)
+	world.environment.fog_light_color = Color(0.06, 0.08, 0.14)
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color = Color(0.8, 0.86, 1.0)
-	world.environment.ambient_light_energy = 0.57
+	world.environment.ambient_light_energy = 0.3
 	var floor_mesh: MeshInstance3D = stage.get_node("Ground")
 	var paving: StandardMaterial3D = preload("res://art/materials/haven_paving.tres").duplicate()
-	paving.albedo_color = Color(0.33, 0.39, 0.49)
+	paving.albedo_color = Color(0.4, 0.42, 0.5)
+	paving.uv1_world_triplanar = true
+	paving.uv1_scale = Vector3.ONE * 0.45
 	floor_mesh.material_override = paving
 	(hero.get_node("PlayerCombat") as PlayerCombat).hurt.connect(_hurt)
 	_run.call_deferred()

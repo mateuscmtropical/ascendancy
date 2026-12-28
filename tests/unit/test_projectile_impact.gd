@@ -161,3 +161,63 @@ func test_fireball_holds_hero_and_target_only_on_contact() -> void:
 	_pair(hero, enemy, 35, 50)
 	assert_true(combat.camera.impulse.is_running())
 	assert_false(HitFreeze.is_held(ball))
+
+
+func _blooms() -> Array[Node]:
+	return world.get_children().filter(func(node: Node) -> bool: return node is ShotBloom)
+
+
+func _lights() -> Array[Node]:
+	return world.get_children().filter(func(node: Node) -> bool: return node is OmniLight3D)
+
+
+func test_the_hit_opens_wider_than_the_hero_and_stays_in_the_air() -> void:
+	_arrow()
+	assert_eq(_blooms().size(), 1)
+	assert_eq(_lights().size(), 1)
+	assert_gt(ShotBloom.FLARE_METRES, 2.0, "wider than he is")
+	var grains: int = 0
+	for emitter: CPUParticles3D in _blooms()[0].find_children("*", "CPUParticles3D", true, false):
+		grains += emitter.amount
+	assert_gt(grains, 80)
+	await wait_seconds(0.6)
+	assert_eq(_blooms().size(), 1, "the embers outlive the flash")
+	await wait_seconds(ShotBloom.LIFE_SECONDS)
+	assert_true(_blooms().is_empty())
+	assert_true(_lights().is_empty())
+
+
+func test_the_orb_lights_its_way_and_opens_once() -> void:
+	var orb: ArmorSpells = ArmorSpells.loose(enemy, 5.0)
+	assert_eq(orb.find_children("*", "OmniLight3D", true, false).size(), 1)
+	assert_eq(orb.find_children("*", "CPUParticles3D", true, false).size(), 2)
+	orb._physics_process(2.0)
+	assert_eq(_blooms().size(), 1, "the body and the orb do not open twice")
+
+
+func test_the_shield_and_the_shard_open_too() -> void:
+	(hero.get_node("WeaponHands") as WeaponHands).set_armed(true)
+	combat.fighter.set_blocking(true)
+	_arrow()
+	assert_eq(_blooms().size(), 1)
+	combat.fighter.set_blocking(false)
+	CreatureArrow.loose(enemy, enemy.position + Vector3.UP, Vector3.UP, 20.0, SphereMesh.new())
+	(world.get_child(-1) as CreatureArrow)._physics_process(0.25)
+	assert_eq(_blooms().size(), 2)
+
+
+func _stains() -> Array[Node]:
+	return world.get_children().filter(func(node: Node) -> bool: return node is SlimeSplat)
+
+
+func test_a_glob_leaves_the_ground_wet_and_it_dries() -> void:
+	_floor()
+	await wait_physics_frames(2)
+	BogGlob.fling(enemy, enemy.position + Vector3.UP, hero.position, Vector2(0.2, 20.0))
+	await wait_seconds(0.4)
+	var stains: Array[Node] = _stains()
+	assert_eq(stains.size(), SlimeSplat.ROUND + 1)
+	for stain: SlimeSplat in stains:
+		assert_almost_eq(stain.global_position.y, SlimeSplat.OVER_GROUND, 0.02)
+	await wait_seconds(SlimeSplat.SECONDS.y)
+	assert_true(_stains().is_empty())

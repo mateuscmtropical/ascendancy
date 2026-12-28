@@ -87,8 +87,13 @@ extends Resource
 @export_range(0.0, 1.0, 0.01) var hero_flash_veil: float = 0.1
 @export_range(0.0, 1.0, 0.01) var hero_flash_edge: float = 0.3
 ## The flash of light a shot gives off on what is around, for this long (s).
-@export_range(0.0, 8.0, 0.1) var shot_light: float = 2.6
-@export_range(0.02, 0.4, 0.01, "suffix:s") var shot_light_seconds: float = 0.14
+@export_range(0.0, 8.0, 0.1) var shot_light: float = 6.0
+@export_range(0.02, 1.0, 0.01, "suffix:s") var shot_light_seconds: float = 0.42
+## What opens there (ShotBloom): how big, on the body and on the shield, and as much again for a
+## heavy shot or a guard raised in time.
+@export_range(0.2, 2.0, 0.05, "suffix:x") var shot_bloom: float = 1.0
+@export_range(0.2, 2.0, 0.05, "suffix:x") var shot_bloom_shield: float = 0.8
+@export_range(1.0, 2.0, 0.05, "suffix:x") var shot_bloom_strong: float = 1.35
 
 @export_group("Aim and lunge")
 ## With nobody locked, a blow turns the hero to the nearest enemy inside this cone (the whole of

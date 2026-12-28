@@ -94,11 +94,12 @@ func _burst() -> void:
 
 	set_physics_process(false)
 	_glob.visible = false
-	FallDust.burst(get_parent(), global_position, 1.6)
+	FallDust.burst(get_parent(), global_position, 0.9)
 	GlobSplash.burst(get_parent(), global_position, _slime(), radius)
+	SlimeSplat.scatter(get_parent(), global_position, _slime(), radius)
 
 	if hero != null:
-		ShotContact.strike(hero, blow, thrower, _side_of(hero), _slime())
+		ShotContact.strike(hero, blow, thrower, _side_of(hero), _slime(), ShotBloom.Kind.WET)
 	else:
 		Destruction.strike(blow, thrower)
 

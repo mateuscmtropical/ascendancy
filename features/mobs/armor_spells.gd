@@ -8,7 +8,19 @@ extends Node3D
 const SPEED: float = 13.0
 const HIT_RADIUS: float = 0.9
 ## O rastro do orbe: a cor dele, fraca.
-const STREAK: Color = Color(0.3, 0.62, 1.0, 0.45)
+const STREAK: Color = Color(0.3, 0.62, 1.0, 0.6)
+## In flight: the light it throws on the ground and on whom it nears, the flare round it, and two
+## threads of grains that wind behind it.
+const LIGHT: float = 3.2
+const LIGHT_REACH: float = 6.0
+const FLARE_METRES: float = 1.25
+const FLARE_RAYS: float = 0.55
+const FLARE_TURN: float = 5.0
+const TRAIL_GRAINS: int = 46
+const TRAIL_SECONDS: float = 0.65
+const TRAIL_METRES: float = 0.085
+const TRAIL_RING: float = 0.26
+const TRAIL_SPIN: float = 17.0
 const BURST_SOUND: AudioStream = preload("res://art/audio/fireball_burst_small.tres")
 ## O estouro de luz do orbe, onde ele bate.
 const BURST_SIZE: float = 1.3
@@ -35,6 +47,11 @@ var energy: float = 0.0
 var target: Vector3
 
 var _hero: PlayerCombat
+var _flare: MeshInstance3D = ShotBloom.flare(COLOR, FLARE_METRES, FLARE_RAYS)
+var _winder: Node3D = Node3D.new()
+## The bloom of this one is already in the world, on the body.
+var _has_opened: bool = false
+var _seconds: float = 0.0
 
 
 ## at: para onde; vazio, o peito do herói.
@@ -132,8 +149,46 @@ func _ready() -> void:
 	shown.mesh = orb()
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shown)
-	add_child(ShotStreak.new(STREAK, ORB_RADIUS * 0.45))
+	add_child(ShotStreak.new(STREAK, ORB_RADIUS * 0.7))
+	_light_up()
 	_hero = ShotContact.hero_in(get_tree())
+
+
+func _process(delta: float) -> void:
+	_seconds += delta
+	_winder.rotate_object_local(Vector3.BACK, TRAIL_SPIN * delta)
+	_flare.scale = Vector3.ONE * FLARE_METRES * (1.0 + 0.14 * sin(_seconds * 31.0))
+	_flare.set_instance_shader_parameter(&"turn", _seconds * FLARE_TURN)
+
+
+func _light_up() -> void:
+	var light: OmniLight3D = OmniLight3D.new()
+	var way: Vector3 = target - global_position
+
+	light.light_color = COLOR
+	light.light_energy = LIGHT
+	light.omni_range = LIGHT_REACH
+	light.shadow_enabled = false
+	add_child(light)
+	add_child(_flare)
+	add_child(_winder)
+
+	if way.length() > 0.1 and absf(way.normalized().y) < 0.99:
+		_winder.look_at(global_position + way, Vector3.UP)
+
+	for side: float in [-1.0, 1.0]:
+		var trail: CPUParticles3D = ShotBloom.motes(
+			COLOR, TRAIL_GRAINS, TRAIL_SECONDS, TRAIL_METRES
+		)
+
+		trail.one_shot = false
+		trail.explosiveness = 0.0
+		trail.position = Vector3.RIGHT * TRAIL_RING * side
+		trail.spread = 180.0
+		trail.initial_velocity_min = 0.1
+		trail.initial_velocity_max = 0.6
+		trail.gravity = Vector3.UP * 0.5
+		_winder.add_child(trail)
 
 
 ## A malha do orbe, uma para todos.
@@ -185,7 +240,10 @@ func _physics_process(delta: float) -> void:
 func _land(impact: Impact, at: Vector3) -> void:
 	if is_instance_valid(caster):
 		if _hero != null:
-			ShotContact.strike(_hero, impact, caster, at, COLOR)
+			_has_opened = (
+				ShotContact.strike(_hero, impact, caster, at, COLOR, ShotBloom.Kind.MAGIC)
+				== PlayerCombat.Answer.HURT
+			)
 		else:
 			Destruction.strike(impact, caster)
 
@@ -194,6 +252,10 @@ func _land(impact: Impact, at: Vector3) -> void:
 
 func _burst(at: Vector3, way: Vector3) -> void:
 	HitSparks.burst(get_parent(), at, way, true, BURST_SIZE).tint(COLOR)
-	ShotContact.glow(get_parent(), at, COLOR)
+
+	# On the body the blow has already opened (ShotContact.strike).
+	if not _has_opened:
+		ShotContact.bloom(get_parent(), at, way, COLOR, 1.0, ShotBloom.Kind.MAGIC)
+
 	Destruction.play_sound_at(BURST_SOUND, at, energy, self)
 	queue_free()

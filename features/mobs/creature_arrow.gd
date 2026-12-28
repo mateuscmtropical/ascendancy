@@ -15,8 +15,8 @@ const MISS_RADIUS: float = 0.25
 const SIZE: float = 1.6
 const HALF: float = ArcheryKit.ARROW_LENGTH * SIZE * 0.5
 ## O risco no ar atrás da flecha e do caco.
-const STREAK: Color = Color(0.85, 0.9, 1.0, 0.16)
-const STREAK_WIDTH: float = 0.03
+const STREAK: Color = Color(1.0, 0.88, 0.66, 0.34)
+const STREAK_WIDTH: float = 0.045
 const FLIGHT_SECONDS: float = 4.0
 ## Quanto a ponta entra no chão ou na parede.
 const SUNK: float = 0.14
@@ -25,7 +25,7 @@ const FADE_SECONDS: float = 0.25
 const BOUNCE_LIFT: float = 2.6
 const BOUNCE_SPIN: float = 15.0
 const SMASH_SIZE: float = 0.7
-const DUST_SIZE: float = 0.35
+const DUST_SIZE: float = 0.75
 const ICE: Color = Color(0.62, 0.86, 1.0)
 ## Flechas fincadas no herói ao mesmo tempo; na seguinte cai a mais velha.
 const MOST_IN_BODY: int = 4
@@ -195,7 +195,17 @@ func _spring_back(way: Vector3, is_timely: bool) -> void:
 	var side: Vector3 = way.cross(Vector3.UP).normalized()
 	var lean: float = randf_range(-0.35, 0.35)
 
-	global_position = _hero.model.to_global(PlayerStagger.GUARD_SPARK_SPOT) - way * HALF
+	var shield: Vector3 = _hero.model.to_global(PlayerStagger.GUARD_SPARK_SPOT)
+
+	ShotContact.bloom(
+		get_parent(),
+		shield,
+		way,
+		ShotContact.HOT,
+		ShotContact.bloom_size(TUNING.shot_bloom_shield, is_timely),
+		ShotBloom.Kind.HARD
+	)
+	global_position = shield - way * HALF
 	_velocity = (-way + side * lean).normalized() * speed + Vector3.UP * BOUNCE_LIFT
 	_spin = (side + way * lean).normalized() * BOUNCE_SPIN
 	_is_falling = true
@@ -253,6 +263,11 @@ func _lie_on(at: Vector3, normal: Vector3) -> void:
 
 func _smash(at: Vector3, way: Vector3) -> void:
 	HitSparks.burst(get_parent(), at, way, true, SMASH_SIZE).tint(ICE)
+
+	# On the body the blow has already opened (ShotContact.strike).
+	if _hero == null or _hero.answer != PlayerCombat.Answer.HURT or not _is_spent:
+		ShotContact.bloom(get_parent(), at, way, ICE, SMASH_SIZE, ShotBloom.Kind.HARD)
+
 	queue_free()
 
 
