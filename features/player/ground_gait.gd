@@ -31,6 +31,17 @@ static func asked_by(input_vector: Vector2, can_sprint: bool = true) -> PlayerCo
 	return PlayerController.Stance.RUN
 
 
+## Horizontal travel achieved by the last physics step. Walking into an uphill collision can
+## cover less ground than velocity asks for; movement supplied by a floor is not a stride.
+static func travelled_velocity(body: CharacterBody3D) -> Vector3:
+	var travel: Vector3 = body.get_real_velocity()
+
+	if body.is_on_floor():
+		travel -= body.get_platform_velocity()
+
+	return Vector3(travel.x, 0.0, travel.z)
+
+
 ## Ritmo do ciclo de stance para o pé não patinar com o corpo a ground_speed; 0 = postura sem ciclo.
 static func stride_pace(stance: PlayerController.Stance, ground_speed: float) -> float:
 	return StrideTree.pace_at(stance, ground_speed)

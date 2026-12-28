@@ -158,8 +158,17 @@ func _ground_under(side: int, body: CharacterBody3D) -> Vector3:
 	var normal: Vector3
 	var slope: Vector3
 
-	_ray.from = Vector3(spot.x, body.global_position.y + tuning.slope_reach, spot.z)
-	_ray.to = Vector3(spot.x, body.global_position.y - tuning.slope_reach, spot.z)
+	# Centre the probe at the predicted floor height below these toes. A long stride can
+	# otherwise carry the real uphill floor entirely above the ray. Only a real hit counts;
+	# the allowed reach and the limit on the leg correction do not change.
+	var floor_up: Vector3 = body.get_floor_normal()
+	var probe_height: float = body.global_position.y
+
+	if floor_up.y > 0.001:
+		probe_height -= (floor_up.x * from_body.x + floor_up.z * from_body.z) / floor_up.y
+
+	_ray.from = Vector3(spot.x, probe_height + tuning.slope_reach, spot.z)
+	_ray.to = Vector3(spot.x, probe_height - tuning.slope_reach, spot.z)
 	hit = body.get_world_3d().direct_space_state.intersect_ray(_ray)
 
 	if hit.is_empty():

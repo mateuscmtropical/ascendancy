@@ -53,7 +53,10 @@ func follow(
 	_head.follow(speed, front.z, _lean.turn_rate, _fighter.aim_point, is_acting)
 	_feet.follow(player, is_grounded)
 
-	_step_speed = lerpf(_step_speed, speed, 1.0 - exp(-delta / maxf(TUNING.speed_smoothing, 0.001)))
+	var stride_speed: float = GroundGait.travelled_velocity(player).length()
+	_step_speed = lerpf(
+		_step_speed, stride_speed, 1.0 - exp(-delta / maxf(TUNING.speed_smoothing, 0.001))
+	)
 	_stride.follow(stance, _step_speed, _hands, _fade, TUNING.stride_blend)
 
 	sway.body_share = 1.0 - _lean.weight
