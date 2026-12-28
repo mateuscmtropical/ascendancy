@@ -345,7 +345,8 @@ func _begin() -> void:
 	fighter.cancel()
 	fighter.is_casting = true
 	_turn_to(_foe_ahead())
-	_glow.set_element(numbers.ramp, numbers.color, true)
+	# A conjured weapon shows its own power: a ball of fire over the fist would hide it.
+	_glow.set_element(numbers.ramp, numbers.color, not _casting.has_own_hands)
 	_glow.ignite()
 	_throw_hand()
 	_follow_hand()

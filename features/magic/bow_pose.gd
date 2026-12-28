@@ -21,9 +21,13 @@ const LOW_STRETCH: float = 0.9
 ## The bow leans to the right when it shoots, as every archer holds it, and here enough for the top
 ## of it to come out from behind him: upright, his back hid all of it from the camera (rad).
 const CANT: float = 0.8
-## The bend of the elbows, in the body: the left one out and down, the right one out and up.
+## The bend of the elbows, in the body: the left one out and down. The right one goes back along the
+## arrow, a little up and out: pointing to the side the arm ended at the shoulder for who saw him
+## from there.
 const LEFT_POLE: Vector3 = Vector3(0.7, -0.7, 0.1)
-const RIGHT_POLE: Vector3 = Vector3(-0.75, 0.45, -0.5)
+const RIGHT_POLE: Vector3 = Vector3(-0.3, 0.32, 0.0)
+## How far over the shoulder (m) the fist of the bow goes, for the string to come to the cheek.
+const AIM_RISE: float = 0.13
 ## Where the right hand flies to when the string is gone, from its shoulder: behind, a little up.
 const FLUNG_BACK: float = 0.86
 const FLUNG_UP: float = 0.28
@@ -67,9 +71,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 		(
 			_shoulder(skeleton, LEFT)
 			+ _low(ahead) * _length(skeleton, LEFT) * lerpf(LOW_STRETCH, STRETCH, aim)
+			+ Vector3.UP * AIM_RISE * aim
 		),
 		LOW_UP.normalized().slerp(bow_up, aim) if aim > 0.0 else LOW_UP.normalized(),
-		LEFT_POLE
+		LEFT_POLE,
+		_low(ahead)
 	)
 	_mix(skeleton, LEFT, before, held)
 
@@ -78,7 +84,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 
 	before = _rotations(skeleton, RIGHT)
 	_reach(
-		skeleton, RIGHT, _nock(skeleton).lerp(_thrown(skeleton, ahead), flung), bow_up, RIGHT_POLE
+		skeleton,
+		RIGHT,
+		_nock(skeleton).lerp(_thrown(skeleton, ahead), flung),
+		bow_up,
+		RIGHT_POLE - ahead
 	)
 	_mix(skeleton, RIGHT, before, aim)
 
@@ -173,9 +183,15 @@ func _nock(skeleton: Skeleton3D) -> Vector3:
 	return hand.origin + bone * WeaponHands.OFF_GRIP_OFFSET - bone.y * behind
 
 
-## The palm of that arm at point, its fingers across `up`, the elbow to pole.
+## The palm of that arm at point, its fingers across `up`, the elbow to pole. The fist goes on along
+## the forearm or, with `along`, that way whatever the forearm does: the bow shoots straight.
 func _reach(
-	skeleton: Skeleton3D, bones: Array[StringName], point: Vector3, up: Vector3, pole: Vector3
+	skeleton: Skeleton3D,
+	bones: Array[StringName],
+	point: Vector3,
+	up: Vector3,
+	pole: Vector3,
+	along: Vector3 = Vector3.ZERO
 ) -> void:
 	var shoulder: Vector3 = _shoulder(skeleton, bones)
 	var lengths: Vector2 = _lengths(skeleton, bones)
@@ -188,7 +204,7 @@ func _reach(
 	var hinge: Vector3
 
 	for _round in 5:
-		hand = LeftArmGrip.grip_hand_basis(up, forearm)
+		hand = LeftArmGrip.grip_hand_basis(up, forearm if along.is_zero_approx() else along)
 		bend = LeftArmGrip.solve_two_bone(
 			shoulder, point - hand * palm, lengths.x, lengths.y, pole.normalized()
 		)
@@ -209,7 +225,9 @@ func _reach(
 		skeleton, skeleton.find_bone(bones[1]), LeftArmGrip.frame_from(hinge, forearm)
 	)
 	LeftArmGrip._set_bone_global_basis(
-		skeleton, skeleton.find_bone(bones[2]), LeftArmGrip.grip_hand_basis(up, forearm)
+		skeleton,
+		skeleton.find_bone(bones[2]),
+		LeftArmGrip.grip_hand_basis(up, forearm if along.is_zero_approx() else along)
 	)
 
 

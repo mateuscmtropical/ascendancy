@@ -17,7 +17,7 @@ instance uniform float heat : hint_range(0.0, 3.0) = 0.0;
 instance uniform float undone : hint_range(0.0, 1.0) = 0.0;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec2 bend_metres = vec2(0.24, 0.1);
-uniform float energy = 1.7;
+uniform float energy = 1.25;
 
 varying vec3 spot;
 
@@ -48,13 +48,13 @@ void fragment() {
 	}
 
 	float burning = smoothstep(-0.16, 0.0, eaten) * step(0.001, undone);
-	vec3 deep = pow(tint.rgb, vec3(2.6)) * 0.9;
-	vec3 edge = mix(tint.rgb, deep, 0.55);
+	vec3 deep = pow(tint.rgb, vec3(4.2)) * 0.8;
+	vec3 edge = mix(tint.rgb, deep, 0.82);
 	vec3 white = mix(tint.rgb, vec3(1.0, 0.99, 0.95), 0.86);
-	float core = clamp((1.0 - rim * 1.25) * mix(0.95, 0.72, grain) + vein * 0.5 + heat * 0.2, 0.0, 1.0);
+	float core = clamp(pow(facing, 2.6) * mix(0.95, 0.6, grain) + vein * 0.35 + heat * 0.12, 0.0, 1.0);
 	vec3 body = mix(edge, white, core * mix(1.0, 0.72, UV2.x * UV2.y));
 
 	body = mix(body, vec3(1.0), clamp(seam + burning, 0.0, 1.0));
-	ALBEDO = body * energy * beat * (1.0 + heat * 0.55 + vein * 0.5 + (seam + burning) * 1.5);
+	ALBEDO = body * energy * beat * (1.0 + heat * 0.32 + vein * 0.35 + (seam + burning) * 1.5);
 	ALPHA = 1.0;
 }

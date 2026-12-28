@@ -18,7 +18,7 @@ const RAY_SPEED: Vector2 = Vector2(6.0, 19.0)
 const RAY_SECONDS: float = 0.32
 const MOTES: int = 22
 const MOTE_SECONDS: float = 1.5
-const MOTE_METRES: float = 0.09
+const MOTE_METRES: float = 0.075
 
 static var _mote_mesh: QuadMesh
 
@@ -119,9 +119,14 @@ static func _rays(way: Vector3, color: Color, size: float, spread: float) -> CPU
 	rays.gravity = Vector3.ZERO
 	rays.scale_amount_min = 1.0
 	rays.scale_amount_max = 2.6 * sqrt(size)
-	rays.color = color.lerp(Color.WHITE, 0.3)
+	rays.color = deep(color).lerp(Color.WHITE, 0.25)
 
 	return rays
+
+
+## The colour of the small lights: burning, they all went to the same white.
+static func deep(color: Color) -> Color:
+	return Color(color.r * color.r, color.g * color.g, color.b * color.b)
 
 
 ## Soft round lights that drift up and go out, thrown at once or shed all the time.
@@ -147,7 +152,7 @@ static func motes(color: Color, amount: int, radius: float, is_thrown: bool) -> 
 	grains.scale_amount_min = 0.25
 	grains.scale_amount_max = 1.0
 	grains.scale_amount_curve = HitSparks._fading(1.0, 0.0)
-	grains.color = color.lerp(Color.WHITE, 0.2)
+	grains.color = deep(color)
 	grains.emitting = true
 
 	return grains
@@ -159,9 +164,9 @@ static func _mote() -> QuadMesh:
 		var glow: GradientTexture2D = GradientTexture2D.new()
 		var ramp: Gradient = Gradient.new()
 
-		ramp.offsets = PackedFloat32Array([0.0, 0.22, 0.5, 1.0])
+		ramp.offsets = PackedFloat32Array([0.0, 0.12, 0.35, 1.0])
 		ramp.colors = PackedColorArray(
-			[Color.WHITE, Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.25), Color(1, 1, 1, 0.0)]
+			[Color.WHITE, Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0.0)]
 		)
 		glow.gradient = ramp
 		glow.width = 64
@@ -173,8 +178,9 @@ static func _mote() -> QuadMesh:
 		material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 		material.billboard_keep_scale = true
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		material.vertex_color_use_as_albedo = true
-		material.albedo_color = Color(2.0, 2.0, 2.0)
+		material.albedo_color = Color(1.25, 1.25, 1.25)
 		material.albedo_texture = glow
 		_mote_mesh = QuadMesh.new()
 		_mote_mesh.size = Vector2.ONE * MOTE_METRES

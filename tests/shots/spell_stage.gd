@@ -94,6 +94,7 @@ func _build_floor() -> void:
 	grass.albedo_color = Color(0.2, 0.33, 0.13)
 	ground.material_override = grass
 	ground.scale = Vector3.ONE * 4.0
+	DuskGrove.plant(stage)
 	add_child(stage)
 	_player = stage.get_node("Player")
 
@@ -121,6 +122,11 @@ func _get_ready() -> void:
 	_send_action(&"toggle_weapon", false)
 	# No level gained in the middle of a take: its banner covers the spell.
 	_player.get_node("PlayerCombat").remove_from_group(PlayerCombat.XP_GROUP)
+
+	# The crystal over his head hides the bow and the blade held up, seen from close by.
+	for crystal in _player.find_children(KarmaCrystal.NODE_NAME, "", true, false):
+		(crystal as Node3D).hide()
+
 	_is_looking = true
 
 
