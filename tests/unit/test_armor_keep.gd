@@ -62,6 +62,30 @@ func test_the_hero_walks_from_the_gate_to_the_throne_with_every_gate_shut() -> v
 	assert_lt(hero.global_position.y, 0.5, "down on the floor of the arena")
 
 
+## Os muros do cofre furavam o viaduto por cima deles e prendiam o herói (robô, 27/12).
+func test_nothing_from_below_pokes_through_the_floor_of_the_way() -> void:
+	var arena: Dictionary = _keep.plan.room_named("Arena")
+	var route: Array[Vector3i] = _walk.way(_start(), _goal_in(arena, _start()))
+	var lumps: Array = []
+
+	for index in route.size() - 1:
+		if not (_is_on_stairs(route[index]) or _is_on_stairs(route[index + 1])):
+			lumps.append_array(_lumps_between(_walk.foot_of(route[index]), route[index + 1]))
+
+	assert_eq(lumps, [])
+
+
+func _lumps_between(from: Vector3, to: Vector3i) -> Array:
+	return (
+		range(8)
+		. map(func(step: int) -> Vector3: return from.lerp(_walk.foot_of(to), step / 8.0))
+		. filter(
+			func(spot: Vector3) -> bool:
+				return _hits(spot + Vector3.UP * 0.6, spot + Vector3.UP * 0.08)
+		)
+	)
+
+
 ## Depois de puxadas as alavancas: todo cômodo a pé, e só o elevador e as quedas pedem outro jeito.
 func test_every_room_is_walked_and_only_the_lift_and_the_drops_part_them() -> void:
 	var hero: PlayerController = await _hero_at(_start())

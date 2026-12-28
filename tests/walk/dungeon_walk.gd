@@ -150,10 +150,11 @@ func _reach(target: Vector3, tells: bool = true) -> bool:
 			best = away
 			since = _seconds()
 		elif _seconds() - since > STUCK_SECONDS:
+			var held: String = _held_by(target)
 			var how: String = await _get_loose(target) if tells else ""
 
 			if tells:
-				_note("PRESO", "stuck", "%s; %s" % [_held_by(target), how])
+				_note("PRESO", "stuck", "%s; %s" % [held, how])
 
 			if how.is_empty():
 				return false

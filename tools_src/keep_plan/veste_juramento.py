@@ -32,6 +32,9 @@ def swear(plan: dict) -> None:
     stand("A", "oath_gate", 0.0, 4, 16.0, -90, (3.4, 4.2))
     # B: the first captain on one knee before the ranks that still wait for him
     stand("B", "oath_colossus", 104.5, 8, 48.2, -90, (4.2, 4.2))
+    # fires where the big pieces stand, or the night eats them
+    for region, x, y, z in (("A", 3.4, 12.8, 21.6), ("B", 100.6, 25.6, 44.2), ("B", 100.6, 25.6, 52.0)):
+        plan["dressing"].append([region, "brazier", [x, y, z], 0, 1])
     # C: the melt, still hot
     stand("C", "oath_crucible", 90.6, 6, 117.2, 180, (2.4, 2.4))
     # D: thirteen tombs opened from inside, along both walls so that the lanes stay free, and the last one. Each takes

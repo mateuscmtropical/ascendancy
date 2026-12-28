@@ -13,7 +13,7 @@ const TURN: float = 2.2
 ## A que distância um ponto de --look puxa o olhar.
 const DRAWS_WITHIN: float = 14.0
 const DRAWS_UP: float = 1.7
-const HOLD_SECONDS: float = 2.0
+const HOLD_SECONDS: float = 1.8
 const FIRST_WAIT: float = 60.0
 
 var _speed: float
@@ -33,6 +33,7 @@ func _visit(dungeon: Dungeon) -> void:
 		await _settle_at(leg)
 		print("FILM corte em %.1f s" % (Engine.get_frames_drawn() / 30.0))
 		await _walk(leg)
+		await _hold(_drawn_by(_camera.global_position - _camera.global_basis.z * LOOK_AHEAD))
 
 	await _hold(dungeon.arena_center() + Vector3.UP * DRAWS_UP)
 
