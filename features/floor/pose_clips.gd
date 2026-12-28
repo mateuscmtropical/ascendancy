@@ -117,6 +117,9 @@ func make(clip: Dictionary) -> Animation:
 
 		var pose: Dictionary = _pose_at(keys, second)
 
+		if clip.has("jaw"):
+			pose["jaw"] = GoblinJaws.turn_at(clip["jaw"], second)
+
 		_strike_pose(pose)
 
 		if swell_track >= 0:

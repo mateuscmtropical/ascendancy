@@ -209,10 +209,11 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 				1.45,
 				"ease",
 				{
-					"hips": Vector3(-6, 0, 0),
-					"chest": Vector3(-28, 0, 0),
-					"@head": Vector3(-38, 0, 0),
-					"hips_at": Vector3(0, 0.03, -0.06),
+					# O peito sobe e o queixo fica por cima dele, como no rugido (KingFeats).
+					"hips": Vector3(0, 0, 0),
+					"chest": Vector3(-14, 0, 0),
+					"@head": Vector3(-9, 0, 0),
+					"hips_at": Vector3(0, 0, -0.05),
 					"hand": Vector3(-0.56, 1.08, 0),
 					"blade": Vector3(-0.5, 0.85, -0.1),
 					"left": Vector3(0.56, 1.04, 0.04)

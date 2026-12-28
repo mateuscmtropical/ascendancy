@@ -171,3 +171,55 @@ func test_roaring_king_keeps_his_face_in_view() -> void:
 	_player.seek(0.95, true)
 	assert_lt(rad_to_deg(_turned("head").get_angle()), 22.0)
 	assert_gt(rad_to_deg(_turned("chest").get_angle()), 10.0)
+
+
+func test_the_king_opens_his_mouth_to_roar_and_shuts_it_after() -> void:
+	var jaw: int = _skeleton.find_bone("jaw")
+	var rest: Quaternion = _skeleton.get_bone_rest(jaw).basis.get_rotation_quaternion()
+
+	assert_gt(jaw, -1)
+
+	for move: StringName in [&"king_roar", &"Vow"]:
+		var widest: float = 0.0
+
+		_player.play(move, 0.0)
+		for sample in ceili(_player.get_animation(move).length / EVERY):
+			_player.seek(sample * EVERY, true)
+			widest = maxf(widest, rest.angle_to(_skeleton.get_bone_pose_rotation(jaw)))
+
+		assert_gt(rad_to_deg(widest), 30.0, move)
+		_player.seek(_player.get_animation(move).length, true)
+		assert_lt(
+			rad_to_deg(rest.angle_to(_skeleton.get_bone_pose_rotation(jaw))), 1.0, "%s fecha" % move
+		)
+
+
+## O punho vinha fundido à cimitarra e saía com ela: o cutelo ficava solto, com o braço cortado.
+func test_the_king_holds_the_cleaver_in_a_whole_fist() -> void:
+	var skin: MeshInstance3D = _model.find_children("Goblin", "MeshInstance3D", true, false)[0]
+	var fists: Array = _model.find_children("*", "MeshInstance3D", true, false).filter(
+		func(piece: MeshInstance3D) -> bool:
+			var holder: BoneAttachment3D = piece.get_parent().get_parent() as BoneAttachment3D
+
+			return holder != null and holder.bone_name == "hand.R" and piece.visible
+	)
+	var arrays: Array = skin.mesh.surface_get_arrays(0)
+	var left: int = 0
+
+	for vertex: int in arrays[Mesh.ARRAY_INDEX]:
+		left += int(BossTrappings.main_bone(skin.skin, arrays, vertex) == &"hand.R")
+
+	assert_eq(fists.size(), 1)
+	assert_eq(left, 0, "cacos da mão da cimitarra")
+	assert_true(_body._meshes.has(fists[0]), "pisca e some com o corpo")
+	assert_almost_eq(
+		(fists[0] as Node3D).global_position,
+		_skeleton.global_transform * (_pose("hand.R") * _grip_in_hand()),
+		Vector3.ONE * 0.01
+	)
+
+
+func _grip_in_hand() -> Vector3:
+	var hand: Transform3D = _skeleton.get_bone_global_rest(_skeleton.find_bone("hand.R"))
+
+	return hand.affine_inverse() * GoblinHands.RIGHT_GRIP

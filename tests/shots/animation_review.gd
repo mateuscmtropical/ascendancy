@@ -4,7 +4,11 @@ extends Node3D
 ## Each take follows the actor. Positive angles look from its left.
 
 const CHIEFS: Dictionary[String, StringName] = {
-	"king": &"floor_boss", "alpha": &"mini_north", "sword": &"boss_2", "daggers": &"boss_2"
+	"king": &"floor_boss",
+	"alpha": &"mini_north",
+	"foreman": &"mini_south",
+	"sword": &"boss_2",
+	"daggers": &"boss_2"
 }
 const WOLVES: Dictionary[String, PackedScene] = {
 	"wolf": preload("res://art/creatures/wolf/wolf.glb"),
@@ -12,6 +16,7 @@ const WOLVES: Dictionary[String, PackedScene] = {
 }
 const MOBS: Dictionary[String, Creature.Species] = {
 	"archer": Creature.Species.GOBLIN,
+	"raider": Creature.Species.GOBLIN,
 	"slime": Creature.Species.SLIME_BRUTE,
 	"bell": Creature.Species.BRINEBELL,
 	"cap": Creature.Species.MURKCAP,
