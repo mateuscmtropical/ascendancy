@@ -80,6 +80,11 @@ func _process(_delta: float) -> void:
 		wear(_skeleton)
 
 
+## Where his hands are closed, in the world.
+func grip(right: Vector3, left: Vector3) -> void:
+	_ink.set_shader_parameter(&"fists", PackedVector3Array([right, left]))
+
+
 func _parts() -> Array[Node]:
 	return _skeleton.find_children("*", "MeshInstance3D", true, false)
 

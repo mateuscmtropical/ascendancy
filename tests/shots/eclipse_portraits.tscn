@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/shots/eclipse_portraits.gd" id="1_reel"]
+
+[node name="EclipseReel" type="Node3D"]
+script = ExtResource("1_reel")

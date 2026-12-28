@@ -14,6 +14,9 @@ uniform float burning : hint_range(0.0, 1.0) = 0.0;
 // How much of him the ink hides, and how strong its light is.
 uniform float hides : hint_range(0.0, 1.0) = 0.985;
 uniform float shine = 1.5;
+// Where his fists are, in the world: the light cuts finger from finger there.
+uniform vec3 fists[2];
+const vec2 FIST = vec2(0.1, 0.17);
 const vec3 WHITE = vec3(1.0, 0.99, 1.0);
 // Strokes are redrawn this many times a second: they jump, as if by hand.
 const float DRAWN = 10.0;
@@ -46,6 +49,12 @@ void fragment() {
 
 	white = max(white, smoothstep(0.8, 0.86, edge * (0.75 + 0.25 * facing.y) + brush * 0.75));
 	white = max(white, burning);
+
+	float at_fist = smoothstep(FIST.y, FIST.x, min(distance(place, fists[0]), distance(place, fists[1])));
+	float across = dot(facing, normalize(right * 0.55 + vec3(0.0, 0.5, 0.0) + to_eye * 0.3));
+
+	white = max(white, smoothstep(0.7, 0.78, edge * 0.72 + facing.y * 0.24 + brush * 0.3) * at_fist);
+	white = max(white, smoothstep(0.86, 0.9, across + brush * 0.5) * at_fist);
 
 	float front = reached - distance(place, heart) + brush * 0.22;
 	float seen = smoothstep(0.0, 0.03, front);

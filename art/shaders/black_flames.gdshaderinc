@@ -11,12 +11,17 @@ const float ROWS = 160.0;
 
 // How thick the fire is: u goes along the floor in widths of the strip, v up from the floor (0..1).
 float fire_at(sampler2DArray fire, float u, float v, float clock) {
+	// Most of a sheet is out of its fire: nothing is read there.
+	if (v < 0.0 || v >= 1.0) {
+		return 0.0;
+	}
+
 	float frame = fract(clock * 36.0 / FRAMES) * FRAMES;
 	float row = clamp(v, 0.5 / ROWS, 1.0 - 0.5 / ROWS);
 	float now = textureLod(fire, vec3(u, row, floor(frame)), 0.0).r;
 	float next = textureLod(fire, vec3(u, row, mod(floor(frame) + 1.0, FRAMES)), 0.0).r;
 
-	return mix(now, next, fract(frame)) * step(0.0, v) * smoothstep(1.0, 0.9, v);
+	return mix(now, next, fract(frame)) * smoothstep(1.0, 0.9, v);
 }
 
 

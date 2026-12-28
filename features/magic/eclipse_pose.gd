@@ -10,13 +10,35 @@ const SPINE: Array[StringName] = [&"spine_01", &"spine_02", &"spine_03"]
 const GATHER: float = 0.38
 const MET: float = 0.46
 const DRAW_TIME: float = 1.55 + GATHER
-const LOW: Vector3 = Vector3(-0.43, -0.49, 0.19)
-const LOW_EDGE: Vector3 = Vector3(-0.65, -0.52, 0.55)
-const FREE: Vector3 = Vector3(0.39, -0.48, 0.17)
+## When the hands begin to part (s).
+const TOUCHED: float = MET + GATHER
+## At rest the arm hangs straight and the fist holds the sword turned: the blade goes up behind the
+## arm, past his shoulder. Running it trails.
+const LOW: Vector3 = Vector3(-0.43, -0.61, -0.03)
+const LOW_EDGE: Vector3 = Vector3(-0.42, 0.82, -0.4)
+const TRAILING: Vector3 = Vector3(-0.45, -0.52, -0.26)
+const TRAILING_EDGE: Vector3 = Vector3(-0.3, 0.4, -0.86)
+const FREE: Vector3 = Vector3(0.43, -0.6, 0.04)
 const MEET: Vector3 = Vector3(0, -0.28, 0.56)
 const COIL: Vector3 = Vector3(-0.53, -0.08, 0.19)
 const HIGH: Vector3 = Vector3(-0.08, 0.55, 0.25)
 const RAISED: Vector3 = Vector3(-0.74, 0.64, -0.21)
+## Where the blade points on its way from between his hands to rest: a cut open to his right.
+const SETTLING: Array[Vector3] = [
+	Vector3(1.0, 0.0, 0.0),
+	Vector3(0.0, -0.12, 1.0),
+	Vector3(-0.95, -0.22, 0.2),
+	Vector3(-0.62, 0.36, -0.7),
+	LOW_EDGE,
+]
+## The palms against each other, one up and one down: where the fingers of each point.
+const PALM_LEFT: Vector3 = Vector3(-0.12, 0.62, 0.78)
+const PALM_RIGHT: Vector3 = Vector3(0.12, -0.72, 0.69)
+## From the wrist to the heel of the palm, where the hands touch (m), in the frame of the right one.
+const HEEL: Vector3 = Vector3(-0.026, 0.036, 0.0)
+## How far (m) the arms go with the stride, the one of the sword and the free one.
+const STRIDE: Vector2 = Vector2(0.09, 0.17)
+const STEP_METRES: float = 0.62
 
 var age: float = 0.0
 var wind: float = 0.0
@@ -30,27 +52,41 @@ var axis: Vector3 = LOW_EDGE
 var free_hand: Vector3 = FREE
 var twist: float = 0.0
 var lean: float = 0.0
+## 0 to 1: the hands lie palm to palm; the blade comes out under the fist instead of over it.
 var joined: float = 0.0
+var turned: float = 1.0
+## 0 to 1: bowed over the fire that gathers, and chest out.
+var bowed: float = 0.0
+var proud: float = 1.0
+var fist: float = 1.0
+var free_fist: float = 1.0
+## 0 standing, 1 walking, 2 running and 3 flat out.
+var pace: float = 0.0
+var grown: float = 0.0
+var _bearing: EclipseBearing = EclipseBearing.new()
 
 
-func _process_modification_with_delta(_delta: float) -> void:
+func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var center: Vector3
+	var before: Array[Quaternion]
 
 	if skeleton == null or skeleton.find_bone(RIGHT[0]) < 0:
 		return
 
 	pose()
+	_walk(skeleton)
+	_bearing.grown = grown
+	_bearing.hold(skeleton, delta, lerpf(0.94, 0.72, clampf(pace, 0.0, 1.0)), proud, bowed, pace)
 	_turn(skeleton)
 	center = (_root(skeleton, RIGHT) + _root(skeleton, LEFT)) * 0.5
-	_reach(skeleton, RIGHT, center + grip, axis.normalized(), Vector3(-0.85, -0.6, -0.3))
-	_reach(
-		skeleton,
-		LEFT,
-		center + free_hand,
-		Vector3.UP.slerp(Vector3.LEFT, joined),
-		Vector3(0.92, -0.55, -0.4)
-	)
+	_reach(skeleton, RIGHT, center + grip, _right_hand, Vector3(-0.8, -0.1, -0.7))
+	before = _rotations(skeleton, LEFT)
+	_reach(skeleton, LEFT, center + free_hand, _left_hand, Vector3(0.8, -0.1, -0.7))
+	# Running, that arm is the clip's: it drives him on.
+	_give_back(skeleton, LEFT, before, clampf(pace - 1.0, 0.0, 1.0) * (1.0 - wind))
+	EclipseBearing.close_hand(skeleton, "r", fist)
+	EclipseBearing.close_hand(skeleton, "l", free_fist)
 
 
 ## The hilt is born in the right fist. Until the tip clears the other palm its
@@ -63,14 +99,21 @@ func blade_transform() -> Transform3D:
 	var frame: Basis = bone.basis.orthonormalized()
 
 	return Transform3D(
-		frame * WeaponHands.MAIN_GRIP_BASIS, bone.origin + frame * WeaponHands.MAIN_GRIP_OFFSET
+		frame * Basis(Vector3.UP, turned * PI) * WeaponHands.MAIN_GRIP_BASIS,
+		bone.origin + frame * WeaponHands.MAIN_GRIP_OFFSET
 	)
 
 
-func length_share(hilt: Vector3) -> float:
+func free_palm() -> Vector3:
 	var skeleton: Skeleton3D = get_skeleton()
-	var hand: Transform3D
-	var palm: Vector3
+	var hand: Transform3D = (
+		skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(LEFT[2]))
+	)
+
+	return hand.origin + hand.basis.orthonormalized() * WeaponHands.OFF_GRIP_OFFSET
+
+
+func length_share(hilt: Vector3) -> float:
 	var amount: float
 
 	if parting() < MET:
@@ -79,9 +122,7 @@ func length_share(hilt: Vector3) -> float:
 	if parting() > 1.24:
 		return 1.0
 
-	hand = skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(LEFT[2]))
-	palm = hand.origin + hand.basis.orthonormalized() * WeaponHands.OFF_GRIP_OFFSET
-	amount = hilt.distance_to(palm) / EclipseBlade.TIP
+	amount = hilt.distance_to(free_palm()) / EclipseBlade.TIP
 
 	return lerpf(amount * smoothstep(MET, 0.54, parting()), 1.0, smoothstep(1.06, 1.24, parting()))
 
@@ -98,6 +139,11 @@ func pose() -> void:
 	twist = 0.0
 	lean = 0.0
 	joined = 0.0
+	turned = 1.0
+	bowed = 0.0
+	proud = 1.0
+	fist = 1.0
+	free_fist = 1.0
 
 	if age < DRAW_TIME:
 		_draw_sword()
@@ -133,21 +179,87 @@ func pose() -> void:
 	free_hand = FREE.lerp(free_hand, power)
 	lean *= power
 	twist *= power
+	turned = 1.0 - smoothstep(0.0, 0.55, power)
+	proud = 1.0 - power
 
 
 func _draw_sword() -> void:
 	var apart: float = smoothstep(0.49, 1.13, parting())
 	var lower: float = smoothstep(1.12, DRAW_TIME - GATHER, parting())
-	var distance: float = 0.034 + 0.64 * apart
-	var middle: Vector3 = MEET + Vector3(0.0, 0.13, -0.24) * apart
+	var distance: float = 0.012 + 0.66 * apart
+	var middle: Vector3 = MEET + Vector3(0.0, 0.04, -0.27) * apart
+	# The fire between them fights the hands that hold it in, and then the ones that pull it out.
+	var strain: float = smoothstep(MET, TOUCHED, age) * (1.0 - apart)
 
-	joined = 1.0 - lower
+	middle += (
+		Vector3(sin(age * 97.0), sin(age * 83.0 + 1.0), sin(age * 71.0 + 2.0)) * 0.005 * strain
+	)
+	joined = 1.0 - smoothstep(0.49, 0.68, parting())
 	grip = (middle + Vector3.LEFT * distance).lerp(LOW, lower)
 	free_hand = (middle + Vector3.RIGHT * distance).lerp(FREE, lower)
-	# Pass through the front instead of flipping back through the body.
-	axis = Vector3.RIGHT.slerp(Vector3.BACK, smoothstep(0.0, 0.56, lower))
-	axis = axis.slerp(LOW_EDGE.normalized(), smoothstep(0.56, 1.0, lower))
-	lean = 0.09 * sin(PI * apart)
+	grip += Vector3(-0.2, 0.16, 0.12) * sin(PI * lower)
+	axis = _through(SETTLING, lower)
+	turned = smoothstep(0.45, 1.0, lower)
+	bowed = smoothstep(0.05, 0.42, age) * (1.0 - smoothstep(0.62, 1.12, parting()))
+	# The chest goes out with the sword, past where it stays.
+	proud = 1.0 + 0.75 * sin(PI * smoothstep(0.75, DRAW_TIME - GATHER, parting()))
+	fist = 1.0 - joined
+	free_fist = smoothstep(0.35, 0.9, lower)
+
+
+## The way through each of the points, eased by who calls it.
+static func _through(points: Array[Vector3], share: float) -> Vector3:
+	var at: float = clampf(share, 0.0, 1.0) * (points.size() - 1)
+	var index: int = mini(int(at), points.size() - 2)
+
+	return points[index].normalized().slerp(points[index + 1].normalized(), at - index)
+
+
+## The arms go with the legs of the clip, and running the sword trails.
+func _walk(skeleton: Skeleton3D) -> void:
+	var stride: float = (
+		skeleton.get_bone_global_pose(skeleton.find_bone(&"foot_l")).origin.z
+		- skeleton.get_bone_global_pose(skeleton.find_bone(&"foot_r")).origin.z
+	)
+	var swing_share: float = clampf(stride / STEP_METRES, -1.2, 1.2) * clampf(pace, 0.0, 1.0)
+	var rush: float = clampf(pace - 1.0, 0.0, 1.0)
+	var free: float = 1.0 - wind
+
+	if age < DRAW_TIME:
+		return
+
+	grip = grip.lerp(TRAILING, rush * free) + Vector3.BACK * STRIDE.x * swing_share * free
+	axis = axis.normalized().slerp(TRAILING_EDGE.normalized(), rush * free)
+	free_hand += Vector3.FORWARD * STRIDE.y * swing_share * free
+
+
+## The fist round the blade, over or under it; before, the palm down against the other.
+func _right_hand(forearm: Vector3) -> Basis:
+	var hold: Basis = (
+		LeftArmGrip.grip_hand_basis(axis.normalized(), forearm, Vector3.DOWN)
+		* Basis(Vector3.UP, -turned * PI)
+	)
+
+	return hold.slerp(_palm(PALM_RIGHT), joined) if joined > 0.0 else hold
+
+
+## The palm that lets go of the blade stays open towards it, and hangs closed in the end.
+func _left_hand(forearm: Vector3) -> Basis:
+	var hanging: Basis = LeftArmGrip.grip_hand_basis(Vector3(-0.35, 0.0, 1.0), forearm)
+	var share: float = 1.0 - free_fist if age < DRAW_TIME else 0.0
+
+	if wind > 0.0:
+		hanging = hanging.slerp(LeftArmGrip.grip_hand_basis(Vector3.UP, forearm), wind)
+
+	return hanging.slerp(_palm(PALM_LEFT), share) if share > 0.0 else hanging
+
+
+## A hand whose palm faces the other one, with the fingers that way.
+static func _palm(fingers: Vector3) -> Basis:
+	var along: Vector3 = fingers.normalized()
+	var back: Vector3 = (Vector3.LEFT - along * along.dot(Vector3.LEFT)).normalized()
+
+	return Basis(back, along, back.cross(along))
 
 
 func _drive(backhand: bool) -> void:
@@ -203,17 +315,45 @@ static func _root(skeleton: Skeleton3D, bones: Array[StringName]) -> Vector3:
 	return skeleton.get_bone_global_pose(skeleton.find_bone(bones[0])).origin
 
 
-static func _reach(
-	skeleton: Skeleton3D, bones: Array[StringName], palm: Vector3, blade: Vector3, pole: Vector3
+static func _rotations(skeleton: Skeleton3D, bones: Array[StringName]) -> Array[Quaternion]:
+	var turns: Array[Quaternion] = []
+
+	for bone in bones:
+		turns.append(skeleton.get_bone_pose_rotation(skeleton.find_bone(bone)))
+
+	return turns
+
+
+static func _give_back(
+	skeleton: Skeleton3D, bones: Array[StringName], turns: Array[Quaternion], share: float
+) -> void:
+	if share <= 0.0:
+		return
+
+	for index in bones.size():
+		var bone: int = skeleton.find_bone(bones[index])
+
+		skeleton.set_bone_pose_rotation(
+			bone, skeleton.get_bone_pose_rotation(bone).slerp(turns[index], share)
+		)
+
+
+## The palm (its heel, while the hands are joined) at that point, turned as hand_for says for the
+## way of the forearm.
+func _reach(
+	skeleton: Skeleton3D, bones: Array[StringName], palm: Vector3, hand_for: Callable, pole: Vector3
 ) -> void:
 	var upper: int = skeleton.find_bone(bones[0])
 	var lower: int = skeleton.find_bone(bones[1])
 	var wrist: int = skeleton.find_bone(bones[2])
-	var first: float = skeleton.get_bone_rest(lower).origin.length()
-	var second: float = skeleton.get_bone_rest(wrist).origin.length()
+	var size: float = skeleton.get_bone_global_pose(upper).basis.get_scale().x
+	var first: float = skeleton.get_bone_rest(lower).origin.length() * size
+	var second: float = skeleton.get_bone_rest(wrist).origin.length() * size
 	var root: Vector3 = _root(skeleton, bones)
+	var is_right: bool = bones == RIGHT
 	var offset: Vector3 = (
-		WeaponHands.MAIN_GRIP_OFFSET if bones == RIGHT else WeaponHands.OFF_GRIP_OFFSET
+		(WeaponHands.MAIN_GRIP_OFFSET if is_right else WeaponHands.OFF_GRIP_OFFSET)
+		. lerp(HEEL * Vector3(1.0 if is_right else -1.0, 1.0, 1.0), joined)
 	)
 	var forearm: Vector3 = root.direction_to(palm)
 	var hand: Basis
@@ -221,7 +361,7 @@ static func _reach(
 	var hinge: Vector3
 
 	for iteration in 4:
-		hand = LeftArmGrip.grip_hand_basis(blade, forearm, Vector3.DOWN)
+		hand = hand_for.call(forearm)
 		joints = LeftArmGrip.solve_two_bone(root, palm - hand * offset, first, second, pole)
 		forearm = joints[0].direction_to(joints[1])
 

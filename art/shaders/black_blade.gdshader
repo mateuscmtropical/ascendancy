@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_premul_alpha, unshaded, cull_disabled, shadows_disabled, fog_disabled, depth_draw_never, world_vertex_coords;
 
 // The sword of Eclipse (EclipseBlade): a katana, but straight, and with nothing solid in it. Fire
-// holds the shape: a grip, a small round guard, a thin blade of one width and its slanted point, all
+// holds the shape: a grip, a crown of fire round the fist for a guard, a thin blade of one width and its slanted point, all
 // of them tongues that run from the fist to the point, torn between them and alive on both sides,
 // and more fire rises off its back (black_flames). What is drawn is
 // one sheet that turns round the blade to face the eye. In metres: y from the fist to the point, x
@@ -20,7 +20,7 @@ instance uniform vec3 blown = vec3(0.0, 1.0, 0.0);
 const float BELOW = 0.45;
 const float ABOVE = 0.6;
 const float ASIDE = 0.8;
-const float BROAD = 0.021;
+const float BROAD = 0.027;
 const float GUARD = 0.085;
 const float POMMEL = -0.19;
 const float POINT = 0.13;
@@ -62,10 +62,9 @@ float sword(vec2 p) {
 	float slant = clamp((p.y - drawn + POINT) / POINT, 0.0, 1.0);
 	float right = BROAD - 2.0 * BROAD * slant * (0.7 + 0.3 * slant);
 	float blade = max(abs(p.x - (right - BROAD) * 0.5) - (right + BROAD) * 0.5, max(GUARD - p.y, p.y - drawn));
-	float guard = box(p - vec2(0.0, GUARD), vec2(0.037, 0.007), 0.007);
 	float grip = box(p - vec2(0.0, (POMMEL + GUARD) * 0.5), vec2(0.0145, (GUARD - POMMEL) * 0.5), 0.008);
 
-	return min(blade, min(guard, grip));
+	return min(blade, grip);
 }
 
 
@@ -98,17 +97,24 @@ void fragment() {
 	float light = flames_round(fire, spot, length_of, BROAD * 0.8, along, 0.17, 0.3, 0.77, TIME * 1.9 + 0.7);
 	// They draw in as they near the point: the shape is a sword's, straight and sharp at its end.
 	float room = mix(0.085, 0.014, smoothstep(0.35, 1.02, spot.y / drawn));
+	// The fist burns: from it the fire leaps along the blade and out to both sides.
+	float crown = flames_round(fire, bent, vec2(POMMEL * 0.6, GUARD * 0.7), 0.05, along, 0.34, 0.42, 0.19, TIME * 1.3 + 0.2);
+	float ember = flames_round(fire, spot, vec2(POMMEL * 0.4, GUARD), 0.034, along, 0.24, 0.3, 0.61, TIME * 1.7);
 	float held = smoothstep(room * 0.55, room * 1.35, abs(spot.x)) * 0.5;
 	float run = texture(noise, vec2(spot.x * 5.0 + 0.2, spot.y * 0.7 - TIME * 1.5)).r * 0.55
 		+ texture(noise, vec2(spot.x * 13.0, spot.y * 1.9 - TIME * 2.6)).r * 0.45;
 	float body = smoothstep(0.004, -0.007, away + (run - 0.5) * 0.034);
+	// Whole where the fist holds it.
+	float root = smoothstep(GUARD + 0.3, GUARD + 0.05, spot.y) * 0.4;
 	// Torn where the tongues part, and each with a breath of ash light on its border.
-	float dense = body * smoothstep(0.3, 0.42, run + smoothstep(0.0, -0.014, away) * 0.16);
-	float rim = body * smoothstep(0.07, 0.0, abs(run - 0.4));
+	float dense = body * smoothstep(0.3, 0.42, run + smoothstep(0.0, -0.014, away) * 0.16 + root);
+	float rim = body * smoothstep(0.07, 0.0, abs(run - 0.4)) * (1.0 - root * 2.0);
 
 	burn = laid_over(burn, inked(licks - held, 0.0));
 	burn = laid_over(burn, inked(quick - held, 0.0));
 	burn = laid_over(burn, inked(light - held, 0.0));
+	burn = laid_over(burn, inked(crown, 0.0));
+	burn = laid_over(burn, inked(ember, 0.0));
 	burn = laid_over(burn, vec4(ASH * rim * (0.16 + 0.5 * heat), dense * 0.95));
 	burn *= off_border(UV);
 	ALBEDO = burn.rgb;

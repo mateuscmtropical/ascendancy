@@ -15,6 +15,8 @@ const HELD: Array[float] = [0.0, 0.16, 0.16, 0.42]
 ## The light the sword throws: at rest, what the charge adds, and how far (m).
 const LIGHT: Vector2 = Vector2(0.9, 1.7)
 const LIGHT_REACH: float = 6.5
+## How fast his bearing follows his speed (1/s).
+const PACE_FOLLOW: float = 9.0
 ## How much of him is seen through the fire that stands between him and the eye.
 const WINDOW: float = 0.95
 ## What is left of the fire round him while the end of a blow is held: the blow is what is seen.
@@ -180,6 +182,7 @@ func _process(delta: float) -> void:
 
 	_bent = move_toward(_bent, float(gives_way), delta * 9.0)
 	pose.influence = smoothstep(0.0, 0.37, pose.age) * _presence * (1.0 - _bent)
+	pose.pace = lerpf(pose.pace, _pace(), 1.0 - exp(-PACE_FOLLOW * delta))
 	_burn(delta)
 	_turn()
 
@@ -190,6 +193,20 @@ func _process(delta: float) -> void:
 		set_process(false)
 		pose.queue_free()
 		pose = null
+
+
+## 0 standing, 1 walking, 2 running and 3 flat out.
+func _pace() -> float:
+	var way: Vector3 = (_model.get_parent() as CharacterBody3D).velocity
+	var speed: float = Vector2(way.x, way.z).length()
+
+	if speed <= RunLean.WALK_SPEED:
+		return speed / RunLean.WALK_SPEED
+
+	if speed <= RunLean.RUN_SPEED:
+		return 1.0 + inverse_lerp(RunLean.WALK_SPEED, RunLean.RUN_SPEED, speed)
+
+	return minf(2.0 + inverse_lerp(RunLean.RUN_SPEED, RunLean.SPRINT_SPEED, speed), 3.0)
 
 
 ## The fire that comes out of him and the light of the blade, both growing with the charge.
@@ -226,6 +243,7 @@ func _turn() -> void:
 		smoothstep(INK.x, INK.y, pose.age) * smoothstep(0.0, 1.0, _presence),
 		_model.to_global(_heart)
 	)
+	pose.grown = smoothstep(INK.y, BORN + 0.3, pose.age)
 	sun.global_position = _model.global_position + Vector3.UP * SUN_AT
 	sun.open(
 		opened * _presence * (SUN.x + SUN.y * _strength + _flare * 0.55),
@@ -265,6 +283,7 @@ func _in_hand() -> void:
 
 	blade.global_transform = hilt
 	mantle.follow(_model.skeleton())
+	skin.grip(hilt.origin, pose.free_palm())
 	blade.form(pose.length_share(hilt.origin) * _presence, _strength)
 
 
