@@ -159,8 +159,11 @@ func test_a_projector_evicted_during_a_charge_can_be_replaced_safely() -> void:
 
 
 func test_the_real_hero_does_not_stack_the_burn_under_his_held_ball() -> void:
-	var player: PlayerController = load("res://features/player/player.tscn").instantiate()
-	add_child_autofree(player)
+	var player: PlayerController = _hero()
+	# The original two-second charge now belongs to level III.
+	var combat: PlayerCombat = player.get_node("PlayerCombat")
+	var intelligence: int = FireballLevels.table().intelligence[FireballLevels.CLASSIC - 1]
+	combat.attributes.set_level(HeroAttributes.Stat.INTELLIGENCE, intelligence, combat.vitals)
 	await wait_physics_frames(30)
 	var spell: FireballSpell = (player.get_node("SpellCaster") as SpellCaster).fireball_spell
 	var start: Vector3 = player.global_position
@@ -176,3 +179,28 @@ func test_the_real_hero_does_not_stack_the_burn_under_his_held_ball() -> void:
 	)
 	spell.cancel()
 	await wait_process_frames(1)
+
+
+func test_a_starting_hero_also_leaves_a_single_burn_at_his_limit() -> void:
+	var player: PlayerController = _hero()
+	await wait_physics_frames(30)
+	var spell: FireballSpell = player.get_node("FireballSpell")
+	var start: Vector3 = player.global_position
+	spell.begin_charge()
+	await wait_physics_frames(150)
+
+	var pieces: Array[Node] = get_tree().get_nodes_in_group(ScorchTrail.GROUP)
+	assert_eq(spell.level_now(), 1)
+	assert_almost_eq(spell.charge_ratio(), 0.4, 0.0001)
+	assert_eq(player.global_position, start)
+	assert_eq(pieces.size(), 1)
+	assert_almost_eq(
+		(pieces[-1] as ScorchTrail).size.x, FireballChargeBurn.ground_radius_for(0.4) * 2.0, 0.001
+	)
+	spell.cancel()
+	await wait_process_frames(1)
+
+
+func _hero() -> PlayerController:
+	var scene: PackedScene = load("res://features/player/player.tscn")
+	return add_child_autofree(scene.instantiate())
