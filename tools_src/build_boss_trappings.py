@@ -2,7 +2,7 @@
 art/bosses/trappings_<boss>.glb. Every piece is made here, in the space of the creature's resting skeleton, and is
 named "<bone>__<piece>": BossTrappings (features/floor) hangs it on that bone.
 
-  goblin_king   iron crown with red stones, fur mantle and torn cape, spiked pauldrons, butcher's cleaver, shield boss
+  goblin_king   iron crown with red stones, fur mantle and pleated cape, spiked pauldrons, butcher's cleaver, shield boss
   mine_foreman  miner's helmet with a burning lamp, mine-prop pickaxe, basket of glowing ore
   alpha_wolf    ice grown along the back, the mane and the tail
   elder_boar    riveted plates strapped to the back, broken spears still in it, capped tusks
@@ -311,19 +311,10 @@ def goblin_king() -> None:
     mantle.finish()
 
     cape = Piece("chest", "cape")
-    rows = []
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import cape_panels
 
-    for r in range(9):
-        down = r / 8
-        rows.append([
-            Vector((
-                (c / 10 - 0.5) * (0.30 + 0.22 * down),
-                0.115 + 0.13 * down - 0.10 * (abs(c / 10 - 0.5) * 2) ** 2 + 0.014 * math.sin(c * 1.9 + r * 0.5),
-                0.86 - 0.62 * down - (0.07 * ((c * 37 + 11) % 5) / 4 if r == 8 else 0.0),
-            )) for c in range(11)
-        ])
-
-    cape.sheet(rows, "cloth")
+    cape.sheet([[Vector(point) for point in row] for row in cape_panels.king()], "cloth")
     cape.finish()
 
     for side, bone in ((1, "arm.L"), (-1, "arm.R")):

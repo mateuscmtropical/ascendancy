@@ -31,7 +31,7 @@ const HIDES_HAIR: Dictionary[StringName, bool] = {
 }
 const HAIR_PREFIX: String = "Hair_"
 const FEMALE_PREFIX: String = "Female_"
-## Capas feitas para cair sobre placas: as cápsulas do balanço crescem isto.
+## Capas feitas para cair sobre placas: folga para a arma guardada.
 const CLOTH_PADDING: Dictionary[StringName, float] = {
 	&"capa_cavaleiro": ApparelSway.KNIGHT_PADDING,
 }
@@ -186,7 +186,7 @@ static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshI
 	var loose: Skeleton3D = mesh.get_parent()
 	var padding: float = CLOTH_PADDING.get(item, 0.0)
 	var sways: Array = [ApparelSway.BONE_PREFIX, ApparelSway.PLUME_PREFIX].map(
-		func(prefix: String) -> ApparelSway:
+		func(prefix: String) -> SkeletonModifier3D:
 			return ApparelSway.attach(loose, skeleton, padding, prefix)
 	)
 
@@ -197,7 +197,7 @@ static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshI
 	mesh.skeleton = NodePath("..")
 	mesh.layers = CharacterModel.BODY_LAYER
 
-	for sway: ApparelSway in sways.filter(is_instance_valid):
+	for sway: SkeletonModifier3D in sways.filter(is_instance_valid):
 		mesh.tree_exited.connect(sway.queue_free)
 
 	return mesh
