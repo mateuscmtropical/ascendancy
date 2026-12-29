@@ -41,9 +41,14 @@ const LIGHT_RANGE: float = 17.0
 const LIGHT_ENERGY: float = 5.0
 const FLASH_ENERGY: float = 13.0
 const LIGHT_HEIGHT: float = 2.4
-## O prêmio: até onde sobe, o maior lado dele, e as outras coisas em volta.
-const PRIZE_HEIGHT: float = 1.75
-const PRIZE_METRES: float = 1.45
+## O prêmio: até onde sobe (por cima do corpo do chefe e da cabeça do herói), quanto fica do lado de
+## cá do facho, para se recortar na luz em vez de sumir nela, o maior lado dele, e as outras coisas
+## em volta.
+const PRIZE_HEIGHT: float = 2.9
+const PRIZE_NEAR: float = 1.2
+const PRIZE_METRES: float = 1.9
+## Quanto sobra do facho enquanto o prêmio está à vista.
+const BEAM_BEHIND: float = 0.6
 const PRIZE_TURN: float = 1.5
 const PRIZE_TILT: float = 0.32
 const APPEAR_SECONDS: float = 0.55
@@ -202,11 +207,12 @@ func _show_prize() -> void:
 		return
 
 	_play(PRIZE_SOUND, 1.0)
+	create_tween().tween_method(_set_beam.bind(&"strength"), 1.0, BEAM_BEHIND, APPEAR_SECONDS)
 	_things.append(_prize_of(prizes[0]))
 	_things.append_array(around.map(_spark_of))
 	ShotBloom.burst(
 		self,
-		global_position + Vector3.UP * PRIZE_HEIGHT,
+		global_position + Vector3.UP * PRIZE_HEIGHT + _nearer() * PRIZE_NEAR,
 		Vector3.UP,
 		color_of(prizes[0]),
 		1.3,
@@ -230,10 +236,20 @@ func _spin(thing: Node3D, index: int, delta: float) -> void:
 		return
 
 	thing.rotate_y(PRIZE_TURN * delta)
-	thing.position = Vector3.UP * (PRIZE_HEIGHT + bob)
+	thing.position = Vector3.UP * (PRIZE_HEIGHT + bob) + _nearer() * PRIZE_NEAR
 
 	if index > 0:
 		thing.position += Vector3(cos(angle), 0.35 * sin(angle * 2.0), sin(angle)) * RING_METRES
+
+
+## Do facho para o lado de quem olha.
+func _nearer() -> Vector3:
+	var lens: Camera3D = get_viewport().get_camera_3d()
+
+	if lens == null:
+		return Vector3.ZERO
+
+	return ((lens.global_position - global_position) * Vector3(1.0, 0.0, 1.0)).normalized()
 
 
 ## Uma coisa de cada vez vai para o herói.
@@ -280,10 +296,11 @@ func _arrive(thing: Node3D, index: int) -> void:
 func _burn_out() -> void:
 	var run: Tween = create_tween().set_parallel()
 	var seconds: float = LIFE_SECONDS - FADE_AFTER - 0.1
+	var left: float = 1.0 if prizes.is_empty() else BEAM_BEHIND
 
 	_things.clear()
 	run.tween_method(_set_beam.bind(&"thin"), 0.0, 1.0, seconds * 0.8).set_trans(Tween.TRANS_SINE)
-	run.tween_method(_set_beam.bind(&"strength"), 1.0, 0.0, seconds).set_ease(Tween.EASE_IN)
+	run.tween_method(_set_beam.bind(&"strength"), left, 0.0, seconds).set_ease(Tween.EASE_IN)
 	run.tween_method(_set_halo.bind(&"strength"), 1.0, 0.0, seconds)
 	run.tween_property(_light, "light_energy", 0.0, seconds)
 
