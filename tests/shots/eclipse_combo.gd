@@ -2,7 +2,8 @@ extends "res://tests/shots/eclipse_reel.gd"
 ## The chain of taps of the sword of black fire on one enemy, as by a player who does not stop.
 ## --from=side, three, front or player says where it is seen from, --only=1 to 3 is a held blow and
 ## --empty leaves nobody there, --hits=N stops the chain after N taps.
-## --only=7 is him jumping. With --only=0, --review=first repeats a tap from three angles
+## --only=7 is him jumping. With --only=0, --review=first repeats a tap from three angles,
+## --review=chain the four taps from three angles
 ## and --review=all shows the chain followed by the three charges in the same recording.
 
 const FROM: Dictionary[String, Array] = {
@@ -50,6 +51,10 @@ func _part(level: int) -> void:
 		await _take(0, "side", true, 1)
 		await _reset_stage(start)
 		await _take(0, "player", false, 1)
+	elif review == "chain":
+		for from: String in ["side", "three", "player"]:
+			await _take(0, from, false, 4)
+			await _reset_stage(start)
 	elif review == "all":
 		for tier in 4:
 			if tier > 0:
@@ -76,10 +81,12 @@ func _take(level: int, eye: String, empty: bool, taps: int) -> void:
 
 	await _wait(0.5)
 	print("combo starts at frame ", Engine.get_frames_drawn())
+	var first: int = Engine.get_frames_drawn()
 
 	if level > 0:
 		await _hold_attack(level)
 		await _wait(2.4)
+		print("CUES %s_%d %d %d" % [eye, level, first, Engine.get_frames_drawn()])
 
 		return
 
@@ -91,6 +98,7 @@ func _take(level: int, eye: String, empty: bool, taps: int) -> void:
 		await _wait(EclipseBlows.TIMES[blow].y - TAP_SECONDS + 0.1)
 
 	await _wait(1.2)
+	print("CUES %s_%d %d %d" % [eye, level, first, Engine.get_frames_drawn()])
 
 
 ## A jump on the spot and one on the run, with the sword and then without it.

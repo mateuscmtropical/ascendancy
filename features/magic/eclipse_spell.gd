@@ -33,9 +33,11 @@ const CLOSE: float = 1.2
 ## Of his pace while a blow is held.
 const HELD_PACE: float = 0.4
 ## The last tap throws them this much farther.
-const FINISHER_SHOVE: float = 1.4
+const FINISHER_SHOVE: float = 4.0
+## The blows with a leap in them stop both bodies this long (ms) on who they come down on.
+const CRUSHING_STOP: int = 190
 ## Where its point goes into the ground (m ahead), and how much the camera feels it (0 to 1).
-const CRUSH_AHEAD: float = 1.55
+const CRUSH_AHEAD: float = 1.67
 const CRUSH_JOLT: float = 0.75
 ## How much the camera feels the foot of a tap, and one that meets a body.
 const STEP_JOLT: float = 0.18
@@ -244,6 +246,11 @@ func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
 		_landed = true
 
 	super(creature, impact, point)
+
+	if is_finisher() or hit.stroke == BlackFireHit.Stroke.SUNDER:
+		for body: Node in [creature, caster()]:
+			HitFreeze.hold(body, body.call(&"pose_player"), CRUSHING_STOP)
+
 	BlackFire.burst(self, point, 1.05)
 	BlackBurn.kindle(creature, caster(), hit.stroke)
 	SpellTouch.shove(

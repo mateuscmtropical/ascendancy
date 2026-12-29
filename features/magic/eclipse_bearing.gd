@@ -155,8 +155,11 @@ func arrive(skeleton: Skeleton3D, there: EclipseBlows.Moment) -> void:
 
 ## Back under him as the clip stands, the one behind first.
 func step_back(skeleton: Skeleton3D, share: float) -> void:
+	var home: Transform3D = skeleton.global_transform.affine_inverse()
+	var behind: int = int((home * _left_from[1]).origin.z < (home * _left_from[0]).origin.z)
+
 	for index in 2:
-		var part: float = clampf(share * 2.0 - (1.0 - index), 0.0, 1.0)
+		var part: float = clampf(share * 2.0 - float(index != behind), 0.0, 1.0)
 		var goal: Transform3D = skeleton.global_transform * _clip_feet[index]
 
 		_stands[index] = _between(_left_from[index], goal, smoothstep(0.0, 1.0, part))

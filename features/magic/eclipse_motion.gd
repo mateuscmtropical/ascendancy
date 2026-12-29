@@ -42,6 +42,9 @@ const DUSK_LIFTS: Vector2 = Vector2(2.46, 1.6)
 const SUN: Vector2 = Vector2(0.66, 0.5)
 ## A coil breathes: this long between one burst of the ground and the next, loose and tight (s).
 const GASPS: Vector2 = Vector2(0.34, 0.12)
+## Lower than this over the ground (m) the point tears it, and a burst of fire every so often (s).
+const SCRAPES: float = 0.16
+const SCRAPE_EVERY: float = 0.05
 
 static var _ink: ShaderMaterial
 
@@ -72,6 +75,7 @@ var _heart: Vector3 = Vector3.ZERO
 ## What is left of the last leap of the fire (0 to 1).
 var _flare: float = 0.0
 var _gasp: float = 0.0
+var _scrape: float = 0.0
 
 
 func setup(model: CharacterModel) -> void:
@@ -227,6 +231,8 @@ func _process(delta: float) -> void:
 
 	if pose.is_striking and (_coiled > 0 or pose.clock >= 0.0):
 		_follow_through(delta)
+	elif pose.is_striking:
+		_tear_ground(delta)
 
 	if _fading and (not _is_following() or pose.clock > EclipseBlows.held_until(pose.blow)):
 		_presence = move_toward(_presence, 0.0, delta / FADE)
@@ -267,6 +273,17 @@ func _gather(delta: float) -> void:
 		0.35 + 0.5 * tight,
 		_model
 	)
+
+
+## A blade dragged over the ground before it goes up tears fire out of it.
+func _tear_ground(delta: float) -> void:
+	_scrape -= delta
+
+	if _scrape > 0.0 or _tip.global_position.y - _model.global_position.y > SCRAPES:
+		return
+
+	_scrape = SCRAPE_EVERY
+	BlackFire.burst(self, _tip.global_position, 0.32, _model)
 
 
 func _chest() -> Vector3:

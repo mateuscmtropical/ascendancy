@@ -24,7 +24,7 @@ const RISE_ARC: Array[float] = [118.0, 132.0, 120.0, 52.0, 4.0, -2.0, -84.0, -11
 const CRUSH_PLANE: Array[Vector3] = [
 	Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(0.0, -1.0, 0.0)
 ]
-const CRUSH_ARC: Array[float] = [118.0, 150.0, 172.0, 128.0, 48.0, -30.0, -32.0, -33.0, -32.0, 14.0]
+const CRUSH_ARC: Array[float] = [118.0, 150.0, 172.0, 128.0, 48.0, -37.0, -39.0, -40.0, -36.0, 14.0]
 
 
 static func write(moments: Dictionary[EclipseBlows.Blow, Array], rig: Skeleton3D) -> void:
@@ -75,7 +75,7 @@ static func _cleave(rig: Skeleton3D) -> Array:
 	_weigh(moments[4], Vector3(0.0, -0.11, 0.04), 0.2, 0.1)
 	_weigh(moments[7], Vector3(0.02, -0.14, 0.08), 0.34, 0.16)
 
-	_draw(moments, CLEAVE_ARC, CLEAVE_PLANE)
+	Swing.draw(moments, CLEAVE_ARC, CLEAVE_PLANE)
 
 	return moments
 
@@ -102,20 +102,20 @@ static func _reap(rig: Skeleton3D) -> Array:
 		swing.sample(16, 12, WAY.CREEP),
 	]
 
-	_step(moments[0], Vector4.ZERO, Vector4.ZERO)
-	_step(moments[1], Vector4.ZERO, Vector4.ZERO)
-	_step(moments[4], Vector4(0.27, -0.62, 0.75, 1.0), Vector4(-0.17, 0.5, -0.3, 1.0))
+	Swing.step(moments[0], Vector4.ZERO, Vector4.ZERO)
+	Swing.step(moments[1], Vector4.ZERO, Vector4.ZERO)
+	Swing.step(moments[4], Vector4(0.27, -0.62, 0.75, 1.0), Vector4(-0.17, 0.5, -0.3, 1.0))
 	moments[4].grip = moments[4].grip.normalized() * 0.53
-	_stand(moments[0], Vector3(0.06, -0.42, 0.08), Vector4(0.6, 0.55, 0.6, 0.12))
-	_stand(moments[1], Vector3(0.08, -0.47, 0.04), Vector4(0.78, 0.7, 0.68, 0.16))
-	_stand(moments[2], Vector3(0.04, -0.36, 0.14), Vector4(0.25, 0.68, 0.5, 0.06))
-	_stand(moments[3], Vector3(0.0, -0.33, 0.14), Vector4(-0.1, 0.38, 0.42, -0.04))
-	_stand(moments[4], Vector3(-0.02, -0.37, 0.12), Vector4(-0.3, 0.12, 0.44, -0.1))
-	_stand(moments[5], Vector3(-0.05, -0.4, 0.14), Vector4(-0.55, -0.35, 0.5, -0.14))
-	_stand(moments[6], Vector3(-0.07, -0.43, 0.12), Vector4(-0.68, -0.62, 0.55, -0.18))
-	_stand(moments[7], Vector3(-0.07, -0.44, 0.1), Vector4(-0.72, -0.7, 0.58, -0.18))
+	Swing.stand(moments[0], Vector3(0.06, -0.42, 0.08), Vector4(0.6, 0.55, 0.6, 0.12))
+	Swing.stand(moments[1], Vector3(0.08, -0.47, 0.04), Vector4(0.78, 0.7, 0.68, 0.16))
+	Swing.stand(moments[2], Vector3(0.04, -0.36, 0.14), Vector4(0.25, 0.68, 0.5, 0.06))
+	Swing.stand(moments[3], Vector3(0.0, -0.33, 0.14), Vector4(-0.1, 0.38, 0.42, -0.04))
+	Swing.stand(moments[4], Vector3(-0.02, -0.37, 0.12), Vector4(-0.3, 0.12, 0.44, -0.1))
+	Swing.stand(moments[5], Vector3(-0.05, -0.4, 0.14), Vector4(-0.55, -0.35, 0.5, -0.14))
+	Swing.stand(moments[6], Vector3(-0.07, -0.43, 0.12), Vector4(-0.68, -0.62, 0.55, -0.18))
+	Swing.stand(moments[7], Vector3(-0.07, -0.44, 0.1), Vector4(-0.72, -0.7, 0.58, -0.18))
 	moments.insert(5, Swing.brace(moments[4]))
-	_draw(moments, REAP_ARC, REAP_PLANE)
+	Swing.draw(moments, REAP_ARC, REAP_PLANE)
 
 	return moments
 
@@ -135,20 +135,20 @@ static func _rise(rig: Skeleton3D) -> Array:
 		swing.sample(20, 10, WAY.CREEP),
 	]
 
-	_step(moments[0], Vector4.ZERO, Vector4.ZERO)
-	_step(moments[1], Vector4.ZERO, Vector4.ZERO)
-	_step(moments[4], Vector4(0.18, 0.44, 0.2, 1.0), Vector4(-0.26, -0.56, -0.7, 1.0))
+	Swing.step(moments[0], Vector4.ZERO, Vector4.ZERO)
+	Swing.step(moments[1], Vector4.ZERO, Vector4.ZERO)
+	Swing.step(moments[4], Vector4(0.25, 0.46, 0.25, 1.0), Vector4(-0.32, -0.56, -0.75, 1.0))
 	moments[4].grip = moments[4].grip.normalized() * 0.52
-	_stand(moments[0], Vector3(-0.07, -0.42, 0.02), Vector4(-0.74, -0.62, 0.62, -0.17))
-	_stand(moments[1], Vector3(-0.07, -0.46, -0.02), Vector4(-0.82, -0.68, 0.7, -0.18))
-	_stand(moments[2], Vector3(-0.03, -0.3, 0.08), Vector4(-0.45, -0.6, 0.44, -0.12))
-	_stand(moments[3], Vector3(0.0, -0.2, 0.14), Vector4(-0.2, -0.3, 0.2, -0.04))
-	_stand(moments[4], Vector3(0.0, -0.13, 0.16), Vector4(-0.02, -0.05, 0.06, 0.02))
-	_stand(moments[5], Vector3(0.02, -0.05, 0.16), Vector4(0.25, 0.25, -0.12, 0.08))
-	_stand(moments[6], Vector3(0.03, -0.02, 0.14), Vector4(0.35, 0.4, -0.22, 0.12))
-	_stand(moments[7], Vector3(0.03, -0.04, 0.12), Vector4(0.36, 0.42, -0.26, 0.12))
+	Swing.stand(moments[0], Vector3(-0.07, -0.42, 0.02), Vector4(-0.74, -0.62, 0.62, -0.17))
+	Swing.stand(moments[1], Vector3(-0.07, -0.46, -0.02), Vector4(-0.82, -0.68, 0.7, -0.18))
+	Swing.stand(moments[2], Vector3(-0.03, -0.3, 0.08), Vector4(-0.45, -0.6, 0.44, -0.12))
+	Swing.stand(moments[3], Vector3(0.0, -0.2, 0.14), Vector4(-0.2, -0.3, 0.2, -0.04))
+	Swing.stand(moments[4], Vector3(0.0, -0.13, 0.16), Vector4(-0.02, -0.05, 0.06, 0.02))
+	Swing.stand(moments[5], Vector3(0.02, -0.05, 0.16), Vector4(0.25, 0.25, -0.12, 0.08))
+	Swing.stand(moments[6], Vector3(0.03, -0.02, 0.14), Vector4(0.35, 0.4, -0.22, 0.12))
+	Swing.stand(moments[7], Vector3(0.03, -0.04, 0.12), Vector4(0.36, 0.42, -0.26, 0.12))
 	moments.insert(5, Swing.brace(moments[4]))
-	_draw(moments, RISE_ARC, RISE_PLANE)
+	Swing.draw(moments, RISE_ARC, RISE_PLANE)
 
 	return moments
 
@@ -170,46 +170,22 @@ static func _crush(rig: Skeleton3D) -> Array:
 		swing.sample(24, 19, WAY.SETTLE),
 	]
 
-	_step(moments[0], Vector4.ZERO, Vector4.ZERO)
-	_step(moments[1], Vector4(0.15, 0.3, 0.1, 1.0), Vector4(-0.17, -0.34, -0.3, 1.0))
+	Swing.step(moments[0], Vector4.ZERO, Vector4.ZERO)
+	Swing.step(moments[1], Vector4(0.22, 0.32, 0.2, 1.0), Vector4(-0.24, -0.4, -0.4, 1.0))
 	moments[1].leap = 0.3
-	_step(moments[2], Vector4(0.16, 0.36, 0.1, 1.0), Vector4(-0.18, -0.36, -0.3, 1.0))
+	Swing.step(moments[2], Vector4(0.24, 0.4, 0.2, 1.0), Vector4(-0.26, -0.48, -0.4, 1.0))
 	moments[2].leap = 0.42
-	_step(moments[5], Vector4(0.2, 0.42, 0.15, 1.0), Vector4(-0.2, -0.5, -0.35, 1.0))
-	_stand(moments[0], Vector3(0.0, -0.3, 0.02), Vector4(0.1, 0.15, 0.1, 0.0))
-	_stand(moments[1], Vector3(0.0, 0.24, 0.02), Vector4(-0.06, -0.1, -0.24, 0.0))
-	_stand(moments[2], Vector3(0.0, 0.34, 0.0), Vector4(-0.1, -0.16, -0.4, 0.0))
-	_stand(moments[3], Vector3(0.0, 0.16, 0.06), Vector4(-0.04, -0.08, 0.1, 0.0))
-	_stand(moments[4], Vector3(0.0, -0.18, 0.1), Vector4(0.0, 0.0, 0.5, 0.0))
-	_stand(moments[5], Vector3(0.0, -0.44, 0.08), Vector4(0.04, 0.05, 0.78, 0.0))
-	_stand(moments[6], Vector3(0.0, -0.47, 0.06), Vector4(0.04, 0.05, 0.84, 0.0))
-	_stand(moments[7], Vector3(0.0, -0.45, 0.0), Vector4(0.0, 0.05, 0.7, 0.0))
-	_stand(moments[8], Vector3(0.0, -0.2, -0.02), Vector4(-0.2, -0.1, 0.2, 0.0))
+	Swing.step(moments[5], Vector4(0.27, 0.44, 0.25, 1.0), Vector4(-0.27, -0.5, -0.45, 1.0))
+	Swing.stand(moments[0], Vector3(0.0, -0.3, 0.02), Vector4(0.1, 0.15, 0.1, 0.0))
+	Swing.stand(moments[1], Vector3(0.0, 0.24, 0.02), Vector4(-0.06, -0.1, -0.24, 0.0))
+	Swing.stand(moments[2], Vector3(0.0, 0.34, 0.0), Vector4(-0.1, -0.16, -0.4, 0.0))
+	Swing.stand(moments[3], Vector3(0.0, 0.16, 0.06), Vector4(-0.04, -0.08, 0.1, 0.0))
+	Swing.stand(moments[4], Vector3(0.0, -0.18, 0.1), Vector4(0.0, 0.0, 0.5, 0.0))
+	Swing.stand(moments[5], Vector3(0.0, -0.44, 0.08), Vector4(0.04, 0.05, 0.78, 0.0))
+	Swing.stand(moments[6], Vector3(0.0, -0.47, 0.06), Vector4(0.04, 0.05, 0.84, 0.0))
+	Swing.stand(moments[7], Vector3(0.0, -0.45, 0.0), Vector4(0.0, 0.05, 0.7, 0.0))
+	Swing.stand(moments[8], Vector3(0.0, -0.2, -0.02), Vector4(-0.2, -0.1, 0.2, 0.0))
 	moments.insert(6, Swing.brace(moments[5], 3))
-	_draw(moments, CRUSH_ARC, CRUSH_PLANE)
+	Swing.draw(moments, CRUSH_ARC, CRUSH_PLANE)
 
 	return moments
-
-
-## Hips (m), and turn, twist, lean and side of the trunk, whatever the clip has.
-static func _stand(moment: EclipseBlows.Moment, hips: Vector3, body: Vector4) -> void:
-	moment.hips = hips
-	moment.yaw = body.x
-	moment.twist = body.y
-	moment.lean = body.z
-	moment.side = body.w
-
-
-## Where each foot goes (EclipseBlows.Moment.feet); nothing, and it stands where it stood.
-static func _step(moment: EclipseBlows.Moment, left: Vector4, right: Vector4) -> void:
-	moment.feet = [left, right]
-
-
-## The point goes round that plane (from, ahead, to), that far at each moment.
-static func _draw(moments: Array, arc: Array[float], plane: Array[Vector3]) -> void:
-	for index in moments.size():
-		var angle: float = deg_to_rad(arc[index])
-		var side: Vector3 = plane[0] if arc[index] > 0.0 else -plane[2]
-		var way: Vector3 = plane[1] * cos(angle) + side * sin(angle)
-
-		moments[index].edge = moments[index].chest().inverse() * way.normalized()

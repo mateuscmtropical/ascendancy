@@ -83,6 +83,30 @@ static func brace(hit: EclipseBlows.Moment, frames: int = 2) -> EclipseBlows.Mom
 	return held
 
 
+## Hips (m), and turn, twist, lean and side of the trunk, whatever the clip has.
+static func stand(moment: EclipseBlows.Moment, hips: Vector3, body: Vector4) -> void:
+	moment.hips = hips
+	moment.yaw = body.x
+	moment.twist = body.y
+	moment.lean = body.z
+	moment.side = body.w
+
+
+## Where each foot goes (EclipseBlows.Moment.feet); nothing, and it stands where it stood.
+static func step(moment: EclipseBlows.Moment, left: Vector4, right: Vector4) -> void:
+	moment.feet = [left, right]
+
+
+## The point goes round that plane (from, ahead, to), that far at each moment.
+static func draw(moments: Array, arc: Array[float], plane: Array[Vector3]) -> void:
+	for index in moments.size():
+		var angle: float = deg_to_rad(arc[index])
+		var side: Vector3 = plane[0] if arc[index] > 0.0 else -plane[2]
+		var way: Vector3 = plane[1] * cos(angle) + side * sin(angle)
+
+		moments[index].edge = moments[index].chest().inverse() * way.normalized()
+
+
 func _turn(bone: StringName, pose: Transform3D) -> Basis:
 	return (
 		(pose.basis * _rig.get_bone_global_rest(_rig.find_bone(bone)).basis.inverse())

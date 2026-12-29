@@ -33,9 +33,9 @@ const TIMES: Dictionary[Blow, Vector3] = {
 ## there, and from which share of the winding up.
 const STRIDES: Dictionary[Blow, float] = {
 	Blow.CLEAVE: 1.05,
-	Blow.REAP: 1.65,
-	Blow.RISE: 1.65,
-	Blow.CRUSH: 1.95,
+	Blow.REAP: 2.2,
+	Blow.RISE: 2.2,
+	Blow.CRUSH: 2.5,
 	Blow.THRUST: 1.15,
 	Blow.CRESCENT: 0.6,
 	Blow.SUNDER: 0.7,
@@ -173,8 +173,8 @@ static func tight(moment: Moment, hips: Vector3, lean: float, pull: Vector3) -> 
 	last.way = Way.CREEP
 	last.hips += hips
 	last.lean += lean
-	last.yaw *= 1.16
-	last.twist *= 1.22
+	last.yaw *= 1.2
+	last.twist *= 1.5
 	last.grip += pull
 
 	return last
