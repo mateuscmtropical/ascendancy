@@ -201,8 +201,8 @@ static func _sunder(rig: Skeleton3D) -> Array:
 	for index in range(4, 7):
 		moments[index].grip = Vector3(-0.02, -0.42, 0.42)
 
-	Swing.clear(moments[2], Vector3(0.0, 0.05, -0.02))
-	Swing.clear(moments[3], Vector3(-0.02, 0.2, 0.16))
+	Swing.clear(moments[2], Vector3(-0.01, 0.09, 0.0))
+	Swing.clear(moments[3], Vector3(-0.03, 0.23, 0.19))
 	moments.insert(5, Swing.brace(moments[4], 3))
 	Swing.draw(moments, SUNDER_ARC, SUNDER_PLANE)
 

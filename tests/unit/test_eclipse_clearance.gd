@@ -3,6 +3,7 @@ extends GutTest
 ## other as they are played, the whole blade is kept off head, trunk, arms and legs.
 
 const MODEL: PackedScene = preload("res://features/player/character_model.tscn")
+const BODY_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const STEP: float = 1.0 / 60.0
 ## Where the blade leaves the fists (m from the grip) and how thick it is round its middle (m).
 const FISTS: float = 0.16
@@ -31,6 +32,7 @@ var _pose: EclipsePose
 func before_each() -> void:
 	var model: CharacterModel = MODEL.instantiate()
 
+	model.body_scene = BODY_SCENE
 	add_child_autofree(model)
 	await wait_physics_frames(2)
 	_rig = model.skeleton()
@@ -86,6 +88,7 @@ func _follow(blow: EclipseBlows.Blow, until: float) -> void:
 			closest = _gap(from, to, skull, skull + Vector3.UP * 0.01) - HEAD.y
 			where = "head at %.2f s" % _pose.clock
 
+	assert_true(is_finite(closest), "%s was played" % EclipseBlows.Blow.find_key(blow))
 	assert_gt(closest, BLADE, "%s: %s" % [EclipseBlows.Blow.find_key(blow), where])
 
 
