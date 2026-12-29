@@ -1,5 +1,5 @@
-// The vertical bolt has no unique azimuth when the viewer is on its axis. Use the camera's
-// horizontal right in that case (or world X if the right vector is vertical).
+// No eixo do raio não existe um azimute único. Usa a direita da câmera no chão,
+// ou o eixo X do mundo quando a própria direita aponta na vertical.
 vec3 bolt_side(vec3 to_camera, vec3 camera_right) {
 	vec3 side = vec3(to_camera.z, 0.0, -to_camera.x);
 

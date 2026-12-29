@@ -189,7 +189,6 @@ process_material = SubResource("ember_process")
 draw_pass_1 = SubResource("streak_quad")
 
 [node name="Strike" type="MeshInstance3D" parent="."]
-; Rotating lava_bolt: halo + kink_size * (1 + 0.3) = 6.9 local units per side.
 custom_aabb = AABB(-7, -0.5, -7, 14, 1, 14)
 visible = false
 cast_shadow = 0

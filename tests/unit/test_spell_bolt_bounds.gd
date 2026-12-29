@@ -1,5 +1,5 @@
 extends GutTest
-## Bounds used for frustum culling must contain shader-moved vertices, not just the source XY quad.
+## O culling precisa conter os vértices que o shader move, e não só o quad XY original.
 
 const SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
 const ARC_MATERIAL: Material = preload("res://art/vfx/arc_bolt.tres")
@@ -46,7 +46,7 @@ func test_strike_box_contains_halo_and_noise_bend_at_both_energies() -> void:
 		effect.play_strike(energy, 1.0)
 		var half_width: float = strike.global_basis.x.length()
 		var box: AABB = _visible_box(strike)
-		# Max displacement at the top: halo=3 plus (0.5+0.3*0.5)*2*kink_size=3.9.
+		# No topo: halo=3 + (0.5 + 0.3*0.5)*2*kink_size=3.9.
 		for angle in range(0, 360, 15):
 			var across := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(angle))
 			var top := strike.global_position + strike.global_basis.y * 0.5
@@ -55,3 +55,43 @@ func test_strike_box_contains_halo_and_noise_bend_at_both_energies() -> void:
 					escapes += 1
 
 	assert_eq(escapes, 0, "the strike mesh must cover the expanded halo in every azimuth")
+
+
+func test_an_offscreen_strike_center_does_not_cull_a_visible_side_of_the_bolt() -> void:
+	var effect: ExplosionEffect = add_child_autofree(SCENE.instantiate())
+	effect.play_strike(ExplosionEffect.STRONG_ENERGY, 1.0)
+	var strike: MeshInstance3D = effect.get_node("Strike")
+	var camera := Camera3D.new()
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(960, 540)
+	add_child_autofree(viewport)
+	viewport.add_child(camera)
+	camera.global_position = strike.global_position + Vector3.RIGHT * 100.0
+	var halo_point := strike.global_position + Vector3.BACK * strike.global_basis.x.length() * 2.0
+	var offcenter: int = 0
+	var discarded: int = 0
+
+	for yaw in range(20, 85):
+		var forward := Vector3.LEFT.rotated(Vector3.UP, deg_to_rad(yaw))
+		camera.look_at(camera.global_position + forward, Vector3.UP)
+		if camera.is_position_in_frustum(strike.global_position):
+			continue
+		if camera.is_position_in_frustum(halo_point):
+			offcenter += 1
+			if _outside_frustum(_visible_box(strike), camera.get_frustum()):
+				discarded += 1
+
+	assert_gt(offcenter, 0, "the camera sweep must include views of the edge alone")
+	assert_eq(discarded, 0, "frustum culling must retain a bolt whose side is on screen")
+
+
+func _outside_frustum(box: AABB, planes: Array[Plane]) -> bool:
+	for plane in planes:
+		var all_outside := true
+		for corner in range(8):
+			if not plane.is_point_over(box.get_endpoint(corner)):
+				all_outside = false
+				break
+		if all_outside:
+			return true
+	return false
