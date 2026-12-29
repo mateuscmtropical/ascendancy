@@ -28,6 +28,35 @@ func test_the_wake_of_the_rush_keeps_the_time_of_the_move() -> void:
 	assert_false(_model.keeps_feet(&"twin_fangs"))
 
 
+## The same for the four blows of the daggers that leave the ground.
+func test_the_marks_of_the_leaps_keep_the_time_of_the_moves() -> void:
+	for blow: StringName in KnightWake.LEAPS_BY_BLOW:
+		var move: Dictionary = KnightMoves.MOVES[blow]
+		var wake: Dictionary = KnightWake.LEAPS_BY_BLOW[blow]
+		var marks: Array = ["slam", "ring", "cross", "lance"].filter(
+			func(mark: String) -> bool: return wake.has(mark)
+		)
+
+		assert_almost_eq(wake["leaps"] as float, move["steps"][0].x as float, 0.001, blow)
+		assert_eq(marks.size(), 1, "%s has a mark of its own" % blow)
+		assert_eq(
+			wake[marks[0]],
+			move["strikes"].map(func(strike: Vector4) -> float: return snappedf(strike.x, 0.0001)),
+			blow
+		)
+		assert_true(_model.keeps_feet(blow))
+
+
+func test_a_mark_burns_out_by_itself() -> void:
+	var mark: KnightMark = KnightMark.leave(
+		_model, Transform3D.IDENTITY, Vector2.ONE, 0.05, Vector3.ONE
+	)
+
+	assert_eq(mark.get_parent(), _model)
+	await wait_seconds(0.2)
+	assert_false(is_instance_valid(mark))
+
+
 ## Where the body does not travel, the soles do not either (owner's brief, 28/12: up to 3 cm).
 func test_the_feet_of_the_rush_stay_where_they_bear_his_weight() -> void:
 	var skeleton: Skeleton3D = _model._body.get_node(CharacterModel.SKELETON_PATH)

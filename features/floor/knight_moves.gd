@@ -70,7 +70,8 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	&"whirling_fangs":
 	{
 		"strikes": [Vector4(0.85, 43.0, 2.8, 360.0), Vector4(1.15, 49.0, 2.8, 360.0)],
-		"steps": [Vector3(0.7, 1.15, 1.0)],
+		"steps": [Vector3(0.65, 1.28, 1.9)],
+		"hop": 0.4,
 		"recover": 1.1,
 		"range": Vector2(0.0, 2.8),
 		"weight": 1.5,
@@ -131,8 +132,8 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	&"parting_cut":
 	{
 		"strikes": [Vector4(0.7, 49.0, 2.6, 110.0)],
-		"steps": [Vector3(0.78, 1.1, -2.6)],
-		"hop": 0.35,
+		"steps": [Vector3(0.78, 1.1, -4.0)],
+		"hop": 0.6,
 		"recover": 0.9,
 		"range": Vector2(0.0, 2.6),
 		"weight": 1.5,
@@ -151,7 +152,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes": [Vector4(1.0, 84.0, 2.7, 100.0)],
 		"steps": [Vector3(0.5, 1.0, 4.5)],
-		"hop": 1.3,
+		"hop": 1.5,
 		"recover": 1.4,
 		"range": Vector2(2.2, 6.0),
 		"weight": 2.0,
