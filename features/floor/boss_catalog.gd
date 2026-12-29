@@ -95,7 +95,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Dono, 28/12: a corrida como a da luta que ele mandou, baixa e veloz.
 		"speed": Vector2(1.8, 7.4),
 		# His lunges go this far ahead of him: nearer than that he was inside the hero.
-		"stance": 0.6,
+		"stance": 0.7,
 		# O Cavaleiro do Crisol segura 40% da magia.
 		"magic_share": 0.6,
 		"phases": 3,

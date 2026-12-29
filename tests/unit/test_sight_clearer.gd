@@ -61,3 +61,20 @@ func test_the_one_that_dies_see_through_is_seen_again() -> void:
 
 	assert_false(clearer.is_faded(_creature))
 	assert_eq(mesh.transparency, 0.0)
+
+
+## In a corner of the knight's hall one of his empty armours hid the whole fight (29/12).
+func test_an_ornamental_armour_in_the_way_turns_see_through_too() -> void:
+	var clearer: SightClearer = SightClearer.new()
+	var statue: LivingArmorModel = DungeonExtras._statue([Vector3(0.0, 0.0, 3.0), 0.0])
+
+	add_child_autofree(clearer)
+	add_child_autofree(statue)
+	clearer.look(1.0, EYE, CHEST)
+
+	assert_true(clearer.is_faded(statue))
+
+	statue.global_position = Vector3(0.0, 0.0, -9.0)
+	clearer.look(1.0, EYE, CHEST)
+
+	assert_false(clearer.is_faded(statue))

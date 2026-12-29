@@ -47,6 +47,7 @@ static func _statue(spot: Array) -> LivingArmorModel:
 	statue.is_statue = true
 	statue.position = spot[0]
 	statue.rotation_degrees.y = spot[1]
+	SightClearer.watch(statue, DungeonKeep.STATUE_SIGHT)
 
 	return statue
 
