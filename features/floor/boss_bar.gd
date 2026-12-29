@@ -2,11 +2,12 @@ class_name BossBar
 extends CanvasLayer
 ## A barra do chefe, embaixo da tela como no Elden Ring: o nome em cima do começo, a vida em
 ## vermelho, o que acabou de sair num rastro claro que encolhe, e um risco na metade de quem tem
-## segunda fase. Só lê os números do Boss. Vencido o chefe, o nome vira a notícia e embaixo da barra
-## aparece o que ele deu, como a caixa do item ganho depois do "ENEMY FELLED" do Elden Ring (o aviso
+## segunda fase. O de três fases (o cavaleiro) tem três barras iguais a essa, uma por fase, e a de
+## cima esvazia primeiro (dono, 29/12: "3 barras mas no mesmo estilo dos outros bosses"). Só lê os
+## números do Boss. Vencido o chefe, o nome vira a notícia e embaixo da barra aparece o que ele
+## deu, como a caixa do item ganho depois do "ENEMY FELLED" do Elden Ring (o aviso
 ## de coleta do canto passava despercebido, dono em 21/12). Medidas em pixels de uma tela de 1080 de
-## altura; números do Claude, dono não escolheu. O chefe que tem a vida em cima da cabeça (BossBody)
-## só usa daqui a notícia da vitória e o prêmio, sem a barra.
+## altura; números do Claude, dono não escolheu.
 
 const REFERENCE_HEIGHT: float = 1080.0
 const FONT: FontFile = preload("res://art/fonts/IMFellEnglishSC.ttf")
@@ -19,6 +20,8 @@ const HEIGHT: float = 13.0
 ## Da borda de baixo da tela até a barra.
 const BOTTOM_MARGIN: float = 116.0
 const NAME_LIFT: float = 12.0
+## O vão entre as barras de quem tem uma por fase.
+const ROW_GAP: float = 9.0
 const FRAME: float = 2.0
 const FRAME_COLOR: Color = Color(0.62, 0.52, 0.34, 0.9)
 const TRACK_COLOR: Color = Color(0.07, 0.05, 0.07, 0.78)
@@ -54,8 +57,8 @@ var _hold: float = 0.0
 var _opening: float = 1.0
 ## Onde fica o risco da segunda fase (parte da vida); 0, sem risco.
 var _notch: float = 0.0
-## A vida está em cima do chefe: aqui só o texto da vitória.
-var _is_text_only: bool = false
+## O pedaço da vida que cada barra mostra (de, até), da de cima para a de baixo.
+var _rows: Array[Vector2] = [Vector2(0.0, 1.0)]
 var _tween: Tween
 
 
@@ -80,16 +83,23 @@ func _process(delta: float) -> void:
 	_bar.queue_redraw()
 
 
-## A luta começou: o nome, e o risco na vida em que ele jura de novo (0, sem segunda fase).
-func open(boss_name: String, notch: float, is_text_only: bool = false) -> void:
+## A luta começou: o nome, e a vida em que ele muda de fase (turns, da maior para a menor). Uma
+## troca é um risco na barra; duas ou mais, uma barra por fase.
+func open(boss_name: String, turns: Array = []) -> void:
+	var ends: Array = [1.0] + turns + [0.0] if turns.size() > 1 else [1.0, 0.0]
+
 	shown_text = boss_name
 	prize_text = ""
-	_notch = notch
+	_notch = turns[0] if turns.size() == 1 else 0.0
+	_rows.assign(
+		range(ends.size() - 1).map(
+			func(row: int) -> Vector2: return Vector2(ends[row + 1], ends[row])
+		)
+	)
 	_share = 1.0
 	_trail = 1.0
 	_opening = 0.0
-	_is_text_only = is_text_only
-	_fade_to(0.0 if is_text_only else 1.0)
+	_fade_to(1.0)
 	_tween.parallel().tween_property(self, "_opening", 1.0, FILL_SECONDS)
 
 
@@ -145,6 +155,15 @@ func _linger() -> void:
 	_tween.tween_property(_bar, "modulate:a", 0.0, FADE_SECONDS)
 
 
+func rows() -> Array[Vector2]:
+	return _rows
+
+
+## Quanto da barra desta linha está cheio com esta vida.
+static func fill_of(row: Vector2, share: float) -> float:
+	return clampf(inverse_lerp(row.x, row.y, share), 0.0, 1.0)
+
+
 func is_shown() -> bool:
 	return _bar.modulate.a > 0.0
 
@@ -165,10 +184,13 @@ func _draw_bar() -> void:
 		(screen.x - size.x) * 0.5, screen.y - BOTTOM_MARGIN * scale_by - size.y
 	)
 	var text_size: int = roundi(NAME_SIZE * scale_by)
-	var text_at: Vector2 = corner - Vector2(0.0, NAME_LIFT * scale_by)
+	var step: float = size.y + ROW_GAP * scale_by
+	var text_at: Vector2 = corner - Vector2(0.0, NAME_LIFT * scale_by + step * (_rows.size() - 1))
 
-	if not _is_text_only:
-		_draw_health(Rect2(corner, size), scale_by)
+	for row in _rows.size():
+		var lift: float = step * (_rows.size() - 1 - row)
+
+		_draw_health(Rect2(corner - Vector2(0.0, lift), size), _rows[row], scale_by)
 
 	if not prize_text.is_empty() and _is_prize_told:
 		_draw_prizes(corner + Vector2(0.0, size.y + PRIZE_DROP * scale_by), size.x, scale_by)
@@ -188,14 +210,15 @@ func _draw_bar() -> void:
 	)
 
 
-func _draw_health(bar: Rect2, scale_by: float) -> void:
+func _draw_health(bar: Rect2, row: Vector2, scale_by: float) -> void:
 	var corner: Vector2 = bar.position
 	var size: Vector2 = bar.size
-	var filled: float = size.x * _share * _opening
+	var filled: float = size.x * fill_of(row, _share * _opening)
+	var trailed: float = size.x * fill_of(row, _trail * _opening)
 
 	_bar.draw_rect(bar.grow(FRAME * scale_by), FRAME_COLOR)
 	_bar.draw_rect(Rect2(corner, size), TRACK_COLOR.lerp(Color.BLACK, 0.4))
-	_bar.draw_rect(Rect2(corner, Vector2(size.x * _trail * _opening, size.y)), TRAIL_COLOR)
+	_bar.draw_rect(Rect2(corner, Vector2(trailed, size.y)), TRAIL_COLOR)
 	_bar.draw_rect(Rect2(corner, Vector2(filled, size.y)), FILL_COLOR)
 	_bar.draw_rect(Rect2(corner, Vector2(filled, size.y * 0.35)), SHINE_COLOR)
 
