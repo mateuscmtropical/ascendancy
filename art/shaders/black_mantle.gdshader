@@ -23,6 +23,8 @@ varying vec2 spot;
 varying vec2 wind;
 varying float limb;
 varying vec3 place;
+// How much of the sheet is seen: a limb that points at the eye has it edge on, and its fire is a line.
+varying float shown;
 
 
 void vertex() {
@@ -36,6 +38,7 @@ void vertex() {
 	vec3 to_eye = normalize(CAMERA_POSITION_WORLD - from - axis * limb * 0.5);
 	vec3 side = cross(axis, to_eye);
 
+	shown = smoothstep(0.22, 0.6, length(side));
 	side /= max(length(side), 0.0001);
 	spot = vec2((UV.x * 2.0 - 1.0) * around, mix(-around, limb + around, 1.0 - UV.y));
 	wind = vec2(dot(blown, side), dot(blown, axis));
@@ -73,7 +76,7 @@ void fragment() {
 		burn *= smoothstep(0.13, 0.27, length(cross(normalize(place - CAMERA_POSITION_WORLD), face - CAMERA_POSITION_WORLD)));
 	}
 
-	burn *= off_border(UV) * smoothstep(0.0, 0.3, min(heat, 1.0));
+	burn *= shown * off_border(UV) * smoothstep(0.0, 0.3, min(heat, 1.0));
 	ALBEDO = burn.rgb;
 	ALPHA = burn.a;
 }
