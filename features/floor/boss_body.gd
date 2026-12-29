@@ -22,6 +22,9 @@ const WEAPONS: Array[String] = ["cleaver", "pickaxe", "trident"]
 const TIP_SHARE: float = 0.88
 const CROWN_SHARE: float = 0.8
 const KING_RECOIL: float = 0.065
+## Drawn frames between the clock of a blow and the pose on screen (measured), and at most this (s).
+const FRAMES_BEHIND: float = 2.0
+const MOST_BEHIND: float = 0.05
 
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
@@ -201,6 +204,7 @@ func perform(clip: StringName, windup: float, from: float = 0.0, before: StringN
 
 	if _animation_player != null and _animation_player.has_animation(link):
 		_play_once(link)
+		_animation_player.seek(_behind())
 		_next_clip = clip
 		_next_seconds = from + _animation_player.get_animation(link).length
 
@@ -208,13 +212,17 @@ func perform(clip: StringName, windup: float, from: float = 0.0, before: StringN
 
 	if _animation_player != null and _animation_player.has_animation(clip):
 		_play_once(clip)
-
-		if from > 0.0:
-			_animation_player.seek(from)
+		_animation_player.seek(from + _behind())
 
 		return
 
 	_play_once(ATTACK_CLIP, CreatureStats.WINDUP_BY_SPECIES[_species] / windup)
+
+
+## The clip shows its first pose two frames after the clock of the blow started: without this the
+## damage came with the blade still on its way.
+func _behind() -> float:
+	return minf(get_process_delta_time() * FRAMES_BEHIND, MOST_BEHIND)
 
 
 ## O clipe de ligação acabou na pose armada do golpe: o golpe segue dali.
