@@ -79,6 +79,7 @@ func test_only_the_wheel_summons_it_and_one_returns_the_previous_weapon() -> voi
 ## Black and white is of the third charge alone: with the sword in hand the world has its colours.
 func test_the_world_keeps_its_colours_while_he_holds_the_sword() -> void:
 	await _equip()
+	assert_true(_spell._motion.sun.visible)
 
 	for screen: ColorRect in _spell.find_children("*", "ColorRect", true, false):
 		var look: ShaderMaterial = screen.material as ShaderMaterial
