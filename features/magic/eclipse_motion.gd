@@ -3,6 +3,9 @@ extends Node3D
 ## The invocation, the two coils and the follow-through of the hand. The last stroke
 ## may spend the last drop of mana at impact. Its blade still finishes the arc.
 
+## The blade comes forward: from here it cuts the air.
+signal cut_began
+
 ## The whole calling in one piece: the toll, what gathers, the tear and the blow at BORN.
 const CALL: AudioStream = preload("res://art/audio/eclipse_call.wav")
 const CALL_DB: float = -2.0
@@ -193,6 +196,7 @@ func _open_slash() -> void:
 	if is_instance_valid(_slash):
 		_slash.queue_free()
 
+	cut_began.emit()
 	_slash = EclipseSlash.new(pose.blow, pose.count)
 	# Not on the skeleton: what hangs from it is dyed (BlackSkin).
 	_model.add_child(_slash)

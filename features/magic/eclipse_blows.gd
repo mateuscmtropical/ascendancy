@@ -21,7 +21,7 @@ const CHARGED: Array[Blow] = [Blow.CLEAVE, Blow.THRUST, Blow.CRESCENT, Blow.SUND
 const COILS: Array[Blow] = [Blow.COIL_THRUST, Blow.COIL_CRESCENT, Blow.COIL_SUNDER]
 ## From the press (or the letting go) to the strike, to the next blow and to the end (s).
 const TIMES: Dictionary[Blow, Vector3] = {
-	Blow.CLEAVE: Vector3(0.4, 0.68, 1.15),
+	Blow.CLEAVE: Vector3(0.46, 0.8, 1.3),
 	Blow.REAP: Vector3(0.44, 0.72, 1.2),
 	Blow.RISE: Vector3(0.38, 0.66, 1.15),
 	Blow.CRUSH: Vector3(0.62, 1.12, 1.6),

@@ -11,6 +11,10 @@ const GROUND_BREAKS: AudioStream = preload("res://art/audio/explosion_boom.tres"
 const BLOW_DB: float = -6.0
 const CUT_DB: float = -4.0
 const GROUND_DB: float = -8.0
+## The foot that lands under a tap, and the depth of one that meets a body.
+const FOOTFALL: AudioStream = preload("res://art/audio/land_dirt.tres")
+const FOOT_DB: float = -3.0
+const DEPTH_DB: float = -13.0
 const STROKES: Array[BlackFireHit.Stroke] = [
 	BlackFireHit.Stroke.SWING,
 	BlackFireHit.Stroke.THRUST,
@@ -33,6 +37,11 @@ const FINISHER_SHOVE: float = 1.4
 ## Where its point goes into the ground (m ahead), and how much the camera feels it (0 to 1).
 const CRUSH_AHEAD: float = 1.55
 const CRUSH_JOLT: float = 0.75
+## How much the camera feels the foot of a tap, and one that meets a body.
+const STEP_JOLT: float = 0.18
+const BITE_JOLT: float = 0.45
+## The dust his foot raises, as of a fallen body this tall (m).
+const STAMP_DUST: float = 0.9
 
 var _motion: EclipseMotion
 var _landed: bool = false
@@ -64,6 +73,7 @@ func _come_out() -> void:
 		_motion = EclipseMotion.new()
 		add_child(_motion)
 		_motion.setup(model)
+		_motion.cut_began.connect(_cut_the_air)
 
 	_motion.summon()
 	get_tree().call_group(Soundscape.GROUP, &"spell_theme", THEME, true)
@@ -177,13 +187,32 @@ func _strike(from: Vector3, _way: Vector3) -> void:
 
 	_motion.land()
 	_landed = false
-	_play(SOUND[kind], from, BLOW_DB + kind, 0.83)
+	if level == 1:
+		_stamp()
+	else:
+		_play(SOUND[kind], from, BLOW_DB + kind, 0.83)
+
 	BlackFire.burst(self, from, 0.8 + kind * 0.3, caster())
 
 	if is_finisher():
 		_crush(way)
 
 	BlackFireHit.launch(self, kind, way)
+
+
+## The air is heard as the blade comes, before it meets anything.
+func _cut_the_air() -> void:
+	if level == 1:
+		_play(SOUND[0], hand_point(), BLOW_DB, 0.72)
+
+
+## All his weight comes down on the front foot.
+func _stamp() -> void:
+	var foot: Vector3 = caster().global_position + flat_way_from(caster().global_position) * 0.5
+
+	_play(FOOTFALL, foot, FOOT_DB, 0.62)
+	_cast.caster.jolt(STEP_JOLT)
+	FallDust.burst(self, foot, STAMP_DUST)
 
 
 ## The last tap ends in the ground, and the ground breaks.
@@ -207,6 +236,11 @@ func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
 
 	if not _landed:
 		_play(BlowSounds.CUT_HEAVY, point, CUT_DB, 0.78)
+
+		if level == 1:
+			_play(GROUND_BREAKS, point, DEPTH_DB, 0.72)
+			_cast.caster.jolt(BITE_JOLT)
+
 		_landed = true
 
 	super(creature, impact, point)
