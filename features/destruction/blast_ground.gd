@@ -28,7 +28,6 @@ const HEAL_COLLISION_SECONDS: float = 0.25
 const MASK_CHANNELS: int = 2
 const BURN_CHANNEL: int = 0
 const HEAT_CHANNEL: int = 1
-const CULL_HEIGHT: float = 70.0
 ## Fatia que é o estrago inteiro (dig_crater e scorch).
 const WHOLE: Vector2i = Vector2i(0, 1)
 
@@ -63,6 +62,7 @@ var _height_texture: ImageTexture
 var _mask_texture: ImageTexture
 var _body: BlastGroundBody
 var _surface_mesh: PlaneMesh
+var _bounds: BlastGroundBounds = BlastGroundBounds.new()
 var _is_mask_dirty: bool = false
 var _seconds_since_upload: float = 0.0
 var _heal_state: HealState = HealState.CLEAN
@@ -160,6 +160,8 @@ func dig_crater(
 			dug + minf(_heights[index], radius * CraterProfile.cliff_share(along) - uphill)
 		)
 
+		_bounds.include(_heights[index])
+
 		if not _is_clear(sample, clear):
 			_burn_sample(index, CraterProfile.burn(along))
 
@@ -167,7 +169,7 @@ func dig_crater(
 	_record_damage(area)
 
 	if slice.x == slice.y - 1 and is_inside_tree():
-		_height_texture.update(_height_image())
+		_bounds.upload(_height_texture, _height_image())
 		_body.follow(_heights)
 
 
@@ -260,8 +262,6 @@ func restore() -> void:
 func _add_mesh() -> void:
 	var material: ShaderMaterial = surface_material
 	var instance: MeshInstance3D = MeshInstance3D.new()
-	var half: float = size / 2.0
-	var span: Vector2 = relief.span()
 
 	if material.shader == null:
 		material.shader = GROUND_SHADER
@@ -277,10 +277,7 @@ func _add_mesh() -> void:
 	instance.name = "Surface"
 	instance.mesh = _surface_mesh
 	instance.material_override = material
-	instance.custom_aabb = AABB(
-		Vector3(-half, span.x - CULL_HEIGHT / 2.0, -half),
-		Vector3(size, span.y - span.x + CULL_HEIGHT, size)
-	)
+	_bounds.bind_surface(instance, size, relief.span())
 	add_child(instance)
 
 
@@ -438,6 +435,7 @@ func _begin_heal() -> void:
 	_heal_elapsed = 0.0
 	_seconds_since_heal_step = 0.0
 	_seconds_since_collision_sync = 0.0
+	_bounds.at_heal = _bounds.damage
 	_heal_start_heights = _height_image()
 	_heal_start_mask = _mask_image()
 	_is_mask_dirty = false
@@ -476,7 +474,8 @@ func _apply_heal_step(remaining: float) -> void:
 	_heights = heights.get_data().to_float32_array()
 	_mask = mask.get_data()
 	mask_version += 1
-	_height_texture.update(heights)
+	_bounds.damage = _bounds.at_heal * remaining
+	_bounds.upload(_height_texture, heights)
 	_mask_texture.update(mask)
 
 	if _seconds_since_collision_sync >= HEAL_COLLISION_SECONDS:
@@ -485,6 +484,7 @@ func _apply_heal_step(remaining: float) -> void:
 
 
 func _finish_heal() -> void:
+	_bounds.damage = Vector2.ZERO
 	_heights.fill(0.0)
 	_mask.fill(0)
 	mask_version += 1
@@ -493,7 +493,7 @@ func _finish_heal() -> void:
 	_heal_state = HealState.CLEAN
 	_is_mask_dirty = false
 	_seconds_since_upload = 0.0
-	_height_texture.update(_height_image())
+	_bounds.upload(_height_texture, _height_image())
 	_mask_texture.update(_mask_image())
 	_body.follow(_heights)
 	set_process(false)

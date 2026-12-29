@@ -60,6 +60,7 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 			continue
 
 		_heights[index] = dug - base
+		_bounds.include(_heights[index])
 		_burn_sample(index, TRENCH_BURN)
 		_is_trench_dirty = true
 
@@ -69,7 +70,7 @@ func cut_trench(impact: Impact, whole: Impact, slice: Vector2i = WHOLE) -> void:
 	_is_trench_dirty = false
 	_mark_mask_dirty()
 	_record_damage(area)
-	_height_texture.update(_height_image())
+	_bounds.upload(_height_texture, _height_image())
 	_body.follow(_heights)
 
 
@@ -117,6 +118,7 @@ func dig_groove(
 			continue
 
 		_heights[index] = dug
+		_bounds.include(_heights[index])
 		# Chamuscado só: carvão de uma vez deixava o fogo vivo do rastro sem o que queimar.
 		_burn_sample(index, FireCells.FRESH_SCORCH)
 		_is_groove_dirty = true
@@ -132,7 +134,7 @@ func settle_groove() -> void:
 
 	_is_groove_dirty = false
 	_mark_mask_dirty()
-	_height_texture.update(_height_image())
+	_bounds.upload(_height_texture, _height_image())
 	_body.follow(_heights)
 
 
@@ -191,6 +193,8 @@ func foresee_blast(draft: WildsScarDraft) -> void:
 	dig_crater(draft.center, draft.crater.x, draft.crater.y)
 	scorch(draft.center, draft.scorch_radius(), 1.0)
 	draft.heights = _heights
+	draft.damage_span = _bounds.damage
+	_bounds.damage = Vector2.ZERO
 	draft.cells = BlastGroundBody.cells_over(relief, _heights, vertices_per_meter)
 	draft.mask = _mask_image()
 	draft.base_mask = base_mask
@@ -227,8 +231,9 @@ func is_dug_as(seen: WildsForeseenGround) -> bool:
 func show_blast(draft: WildsScarDraft) -> void:
 	_mask = _mask_with(draft)
 	_heights = draft.heights
+	_bounds.damage = draft.damage_span
 	mask_version += 1
-	_height_texture.update(_height_image())
+	_bounds.upload(_height_texture, _height_image())
 	_body.settle(draft.cells)
 	_mark_mask_dirty()
 	_record_damage(draft.mask_area)
@@ -278,7 +283,11 @@ func _damage_copy_of(other: BlastGround) -> Callable:
 	var corner: Vector3 = other.to_global(Vector3(-other.size, 0.0, -other.size) / 2.0)
 
 	return _lay_damage.bind(
-		other._height_image(), other._mask_image(), corner, other.vertices_per_meter
+		other._height_image(),
+		other._mask_image(),
+		corner,
+		other.vertices_per_meter,
+		other._bounds.damage
 	)
 
 
@@ -289,7 +298,7 @@ func _adopt(grounds: Array) -> void:
 	if grounds.is_empty():
 		return
 
-	_height_texture.update(_height_image())
+	_bounds.upload(_height_texture, _height_image())
 	_body.settle(
 		(
 			_ahead_cells
@@ -328,7 +337,9 @@ func _lay_heights(heights: Image, old_heights: Image, corner: Vector3, density: 
 
 
 ## Põe o estrago de outro chão (alturas, máscara, canto no mundo e amostras por metro) neste.
-func _lay_damage(old_heights: Image, old_mask: Image, corner: Vector3, density: float) -> void:
+func _lay_damage(
+	old_heights: Image, old_mask: Image, corner: Vector3, density: float, old_span: Vector2
+) -> void:
 	var offset: Vector2i = Vector2i(_sample_position(corner).round())
 	var thin_mask: Image = _thinned(old_mask, roundi(density / vertices_per_meter))
 	var source: Rect2i = Rect2i(Vector2i.ZERO, thin_mask.get_size())
@@ -336,6 +347,9 @@ func _lay_damage(old_heights: Image, old_mask: Image, corner: Vector3, density: 
 	var heights: Image = _height_image()
 	var mask: Image = _mask_image()
 
+	if everywhere.intersects(Rect2i(offset, source.size)):
+		_bounds.include(old_span.x)
+		_bounds.include(old_span.y)
 	_lay_heights(heights, old_heights, corner, density)
 	mask.blit_rect(thin_mask, source, offset)
 	_heights = heights.get_data().to_float32_array()
