@@ -28,6 +28,7 @@ from mathutils.bvhtree import BVHTree
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
 import flood_armor
+import coalward
 
 CHARACTER_DIR = PROJECT_DIR / "art" / "characters"
 OUTPUT_DIR = PROJECT_DIR / "art" / "apparel"
@@ -458,6 +459,7 @@ def build_hood(sex: str) -> None:
 
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.export_scene.gltf(filepath=str(OUTPUT_DIR / f"capuz_{sex.lower()}.glb"), export_format="GLB", use_selection=True, export_skins=True, export_animations=False, export_yup=True, export_image_format="JPEG")
+    coalward.dress(OUTPUT_DIR / f"capuz_{sex.lower()}.glb", "capuz", sex)
     print(f"BUILT capuz_{sex.lower()}.glb")
 
 
@@ -475,6 +477,8 @@ def main() -> None:
             export_piece(armature, built, path)
             if piece_name in flood_armor.PIECES:
                 flood_armor.plate(path, piece_name, sex)
+            if piece_name in coalward.PARTS:
+                coalward.dress(path, piece_name, sex)
             armature, meshes = load_body(sex)
             recipes = piece_recipes(armature, meshes, sex)
 

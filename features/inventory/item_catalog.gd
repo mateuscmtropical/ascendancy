@@ -179,7 +179,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 	},
 	&"capuz":
 	{
-		"name": "Ranger's Hood",
+		"name": "Coalward Hood",
 		"type": "Hood",
 		"tab": Tab.APPAREL,
 		"slot": Slot.HEAD,
@@ -187,7 +187,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 40,
 		"model": "res://art/apparel/capuz_male.glb",
 		"stats": {Stat.DEFENSE: 3.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 1.0},
-		"text": "Green wool that keeps the rain out of your eyes.",
+		"text": "Three stitches at the brow. One for each child who carried a coal out.",
 	},
 	&"gibao":
 	{
@@ -204,7 +204,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 	},
 	&"luvas_couro":
 	{
-		"name": "Leather Gloves",
+		"name": "Coalward Gloves",
 		"type": "Gloves",
 		"tab": Tab.APPAREL,
 		"slot": Slot.HANDS,
@@ -212,11 +212,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 30,
 		"model": "res://art/apparel/luvas_couro_male.glb",
 		"stats": {Stat.DEFENSE: 3.0, Stat.STAMINA: 5.0, Stat.WEIGHT: 1.0},
-		"text": "Supple gloves for a sure grip.",
+		"text": "The leather smells of pine. The burns are all on the left.",
 	},
 	&"botas_couro":
 	{
-		"name": "Leather Boots",
+		"name": "Coalward Boots",
 		"type": "Boots",
 		"tab": Tab.APPAREL,
 		"slot": Slot.LEGS,
@@ -224,11 +224,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 40,
 		"model": "res://art/apparel/botas_couro_male.glb",
 		"stats": {Stat.DEFENSE: 4.0, Stat.STAMINA: 10.0, Stat.WEIGHT: 2.0},
-		"text": "Broken-in boots for long roads.",
+		"text": "Double soles for a road that can still be hot at dawn.",
 	},
 	&"sobretudo_couro":
 	{
-		"name": "Leather Long Coat",
+		"name": "Coalward Lamellar",
 		"type": "Overcoat",
 		"tab": Tab.APPAREL,
 		"slot": Slot.BODY,
@@ -236,7 +236,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 70,
 		"model": "res://art/apparel/sobretudo_couro_male.glb",
 		"stats": {Stat.DEFENSE: 6.0, Stat.HEALTH: 10.0, Stat.WEIGHT: 4.0},
-		"text": "Thick brown leather down to the knees. It turns a claw like armor would.",
+		"text": "Each scale was cut from an apron left behind when the hill stood up.",
 	},
 	&"sobretudo_preto":
 	{
