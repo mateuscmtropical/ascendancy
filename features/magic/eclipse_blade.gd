@@ -27,7 +27,7 @@ func _init() -> void:
 	_flame.mesh = _sheet
 	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# The sheet is laid by the shader round the blade, whatever way the eye is.
-	_flame.custom_aabb = AABB(Vector3(-0.8, -0.6, -0.8), Vector3(1.6, 2.6, 1.6))
+	_flame.custom_aabb = AABB(Vector3(-1.0, -0.6, -1.0), Vector3(2.0, 2.6, 2.0))
 	add_child(_flame)
 	add_child(fire)
 
