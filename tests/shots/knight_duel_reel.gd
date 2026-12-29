@@ -1,15 +1,20 @@
-extends "res://tests/shots/place_bench.gd"
+extends Node3D
 ## One blow of the forsworn knight filmed in his own hall with sound (Movie Maker): he runs from
 ## RUN_FROM metres at a hero who stands still and gives the blow asked for, once for each camera.
 ## The same run in any version of him: what a change did to the blow is seen side by side.
 ## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss],
 ## [--from=2.8: metres at which the blow starts], [--phase=2: that phase, the sword in his hands].
+## Only his keep is raised, under the sky and the graphics of the game: it fits in a machine without
+## a video card, and nothing is drawn between the takes.
 ## Prints "CUES take first_frame last_frame" and "MARK what frame" for every blow that lands.
 
+const OWNER_GRAPHICS: Dictionary = preload("res://tests/shots/action_bench.gd").OWNER_GRAPHICS
+const TIME_OF_DAY: float = 0.18
 const RUN_FROM: float = 13.0
 const TAKE_SECONDS: float = 5.5
 ## Seconds of standing before he comes, and the pause that keeps him from choosing a blow himself.
 const STILL_SECONDS: float = 0.4
+const LIGHT_SETTLES_SECONDS: float = 0.5
 const NEVER: int = 1000
 const HERO_SPOT: Vector3 = Vector3(156, 0, 298)
 ## The eye beside the way of the run: metres to the side and up, and how fast it goes after him.
@@ -20,6 +25,8 @@ const EYES_BY_TAKE: Dictionary[String, Vector3] = {
 }
 const EYE_EASE: float = 7.0
 
+var _arguments: Dictionary[String, String] = {}
+var _keep: Dungeon
 var _boss: Boss
 var _lens: Camera3D = Camera3D.new()
 var _take: String = ""
@@ -28,31 +35,56 @@ var _blow: StringName
 var _next: PackedStringArray = []
 var _is_coming: bool = false
 
+@onready var _player: PlayerController = $Player
 
-func _run_route() -> void:
-	var takes: PackedStringArray = _arguments.get("--takes", "side,close,hero").split(",")
 
-	(_player.find_children("*", "Vitals", true, false)[0] as Vitals).god_mode = true
-	add_child(_lens)
+func _ready() -> void:
+	for argument in OS.get_cmdline_user_args():
+		_arguments[argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
+
+	for setting: GameSettings.Setting in OWNER_GRAPHICS:
+		GameSettings.choose(setting, OWNER_GRAPHICS[setting])
+
+	get_viewport().disable_3d = true
 	AudioServer.set_bus_mute(AudioServer.get_bus_index(&"Music"), true)
+	(_player.find_children("*", "Vitals", true, false)[0] as Vitals).god_mode = true
+	_player.is_input_enabled = false
+	add_child(_lens)
+	_raise_keep()
+	_run.call_deferred()
 
-	for layer: CanvasLayer in _hub.find_children("*", "CanvasLayer", true, false):
-		layer.visible = false
 
+## His place alone, at its spot of the world, with the day of the game standing still.
+func _raise_keep() -> void:
+	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
+	var day: DayNightCycle = $DayNight
+
+	_keep = Dungeon.make(
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == &"boss_2")]
+	)
+	add_child(_keep)
+	_keep.follow_sky(day)
+	day.time_scale = 0.0
+	day.set_time_of_day(TIME_OF_DAY)
+	add_child(WorldCompositor.new($WorldEnvironment, $Sun))
+
+
+func _run() -> void:
 	await _wake_him()
 
-	for take in takes:
+	for layer: CanvasLayer in find_children("*", "CanvasLayer", true, false):
+		layer.visible = false
+
+	for take in _arguments.get("--takes", "side,close,hero").split(","):
 		await _film(take)
+
+	get_tree().quit()
 
 
 ## He sits until the hero is inside; then he rises, and from then on he only does what he is told.
 func _wake_him() -> void:
-	var keep: Node3D = _keep()
-
-	_player.is_input_enabled = false
-	await _stand(keep.to_global(HERO_SPOT))
-	_player.set_physics_process(true)
-	_boss = (keep.get_node("BossFight") as BossFight).boss
+	_player.global_position = _keep.to_global(HERO_SPOT)
+	_boss = _keep.station_boss(_player).boss
 	_way = (_boss.arena_center - _player.global_position).normalized() * Vector3(1.0, 0.0, 1.0)
 	_boss.landed.connect(_mark)
 
@@ -89,13 +121,16 @@ func _film(take: String) -> void:
 		_place_eye(1.0)
 		_lens.make_current()
 
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2 - LIGHT_SETTLES_SECONDS).timeout
+	get_viewport().disable_3d = false
+	await get_tree().create_timer(LIGHT_SETTLES_SECONDS).timeout
 	first = Engine.get_process_frames()
 	await get_tree().create_timer(STILL_SECONDS).timeout
 	_boss.set_physics_process(true)
 	_is_coming = true
-	await get_tree().create_timer(TAKE_SECONDS).timeout
+	await get_tree().create_timer(_arguments.get("--seconds", str(TAKE_SECONDS)).to_float()).timeout
 	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])
+	get_viewport().disable_3d = true
 
 
 func _physics_process(_delta: float) -> void:
@@ -156,3 +191,7 @@ func _gap() -> float:
 
 func _mark(_strike: Vector4) -> void:
 	print("MARK lands %d" % Engine.get_process_frames())
+
+
+func _camera() -> PlayerCamera:
+	return _player.get_node("CameraYaw")
