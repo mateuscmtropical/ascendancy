@@ -47,6 +47,12 @@ void fragment() {
 	burn.rgb += vec3(1.0, 0.99, 1.0) * (rim * 2.2 + glow) * (1.0 - gone);
 	burn.a = max(burn.a, rim * (1.0 - gone));
 	burn *= seen * smoothstep(0.0, 0.03, depth) * smoothstep(1.0, 0.8, gone);
+
+	// What is left of a crescent seen edge on would hang in the air as a wire: that part goes out first.
+	vec3 face = normalize(cross(dFdx(VERTEX), dFdy(VERTEX)) + vec3(0.0, 0.0, 1e-9));
+	float facing = abs(dot(face, normalize(VERTEX)));
+
+	burn *= mix(1.0, smoothstep(0.1, 0.3, facing), smoothstep(0.02, 0.2, gone));
 	ALBEDO = burn.rgb;
 	ALPHA = burn.a;
 }
