@@ -83,6 +83,7 @@ func station_boss(hero: Node3D) -> BossFight:
 	fight.setup(boss_id, arena_center(), arena_radius, hero)
 	ArmorSoul.warm(hero)
 	ArmorStrikes.warm(hero)
+	BossTriumph.warm(hero)
 
 	return fight
 

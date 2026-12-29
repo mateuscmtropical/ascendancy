@@ -91,10 +91,17 @@ static func raise(world: Node, at: Vector3, who: Node3D, given: Array) -> BossTr
 	return triumph
 
 
-## Desenhado uma vez na carga do lugar (EffectPrewarm): sem isto a vitória engasgava.
+## Desenhado uma vez na carga (EffectPrewarm): sem isto a vitória engasgava. Um só por herói, que
+## o mundo tem oito chefes.
 static func warm(host: Node3D) -> void:
 	var sample: BossTriumph = BossTriumph.new()
 
+	if host.has_node(^"TriumphSample"):
+		sample.free()
+
+		return
+
+	sample.name = "TriumphSample"
 	sample._is_sample = true
 	EffectPrewarm.keep(sample, host)
 

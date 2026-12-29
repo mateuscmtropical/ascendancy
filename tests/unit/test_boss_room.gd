@@ -92,8 +92,7 @@ func test_every_door_is_shut_from_rock_to_rock(id: StringName = use_parameters(C
 			0.7,
 			0.01
 		)
-		assert_true(is_nan(_floor_at(door.from)), "%s: one end is in the rock" % id)
-		assert_true(is_nan(_floor_at(door.to)), "%s: and the other" % id)
+		_try_to_slip_out(room, door, out)
 
 
 func test_the_fight_starts_past_the_door_and_not_before() -> void:
@@ -121,6 +120,23 @@ func test_the_fight_starts_past_the_door_and_not_before() -> void:
 	await leave(fight)
 
 
+## Contra a névoa em toda a largura do vão, com o corpo de verdade: por canto nenhum se sai.
+func _try_to_slip_out(room: BossRoom, door: BossRoom.Doorway, out: Vector2) -> void:
+	for share: float in [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9]:
+		var start: Vector2 = door.from.lerp(door.to, share) - out * 2.0
+
+		if is_nan(_floor_at(start)):
+			continue
+
+		put(start)
+
+		for tick in 90:
+			_step(Vector3(out.x, 0.0, out.y))
+			_hero.global_position = room.barred(_hero.global_position, BossFight.EDGE)
+
+		assert_gt(door.depth(_spot(), room.center()), BossFight.EDGE - 0.05, "held at %s" % share)
+
+
 func _push(way: Vector2, room: BossRoom) -> void:
 	var best: float = 0.0
 	var stalled: int = 0
@@ -142,15 +158,13 @@ func _is_stopped_by_rock(way: Vector2) -> bool:
 
 
 func _is_at_a_door(room: BossRoom) -> bool:
-	return room.doors.any(
-		func(door: BossRoom.Doorway) -> bool:
-			return (
-				Geometry2D.get_closest_point_to_segment(_spot(), door.from, door.to).distance_to(
-					_spot()
-				)
-				< DOOR_NEAR
-			)
-	)
+	for door in room.doors:
+		var near: Vector2 = Geometry2D.get_closest_point_to_segment(_spot(), door.from, door.to)
+
+		if near.distance_to(_spot()) < DOOR_NEAR:
+			return true
+
+	return false
 
 
 func _spot() -> Vector2:

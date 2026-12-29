@@ -96,7 +96,7 @@ func _draw_line_at(y: float, alpha: float) -> void:
 
 func _draw_word(middle: float, scale_by: float, alpha: float) -> void:
 	var grown: float = lerpf(1.0, 1.07, clampf(_age / SECONDS, 0.0, 1.0))
-	var letter_size: int = roundi(TEXT_SIZE * scale_by * grown)
+	var letter_size: int = maxi(roundi(TEXT_SIZE * scale_by * grown), 1)
 	var gap: float = lerpf(SPREAD.x, SPREAD.y, 1.0 - exp(-_age * 0.9)) * scale_by
 	var widths: Array[float] = []
 	var whole: float = 0.0
@@ -120,7 +120,7 @@ func _draw_word(middle: float, scale_by: float, alpha: float) -> void:
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
 				letter_size,
-				roundi(halo * scale_by),
+				maxi(roundi(halo * scale_by), 1),
 				Color(GLOW, GLOW.a * alpha)
 			)
 

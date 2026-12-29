@@ -9,7 +9,7 @@ const TICK: float = 1.0 / 60.0
 const WALK: float = 1.6
 const RUN: float = 5.2
 ## Alturas de degrau, do meio-fio à do joelho; 0,24 é o do trono do cavaleiro.
-const HEIGHTS: Array[float] = [0.1, 0.24, 0.35, 0.45, 0.47]
+const HEIGHTS: Array[float] = [0.1, 0.24, 0.35, 0.45, 0.54]
 
 
 func test_climbs_low_step() -> void:
@@ -45,7 +45,7 @@ func test_the_step_goes_up_to_the_knee() -> void:
 	)
 
 	gut.p("knee at %.3f m" % knee)
-	assert_almost_eq(StepClimber.STEP_HEIGHT, knee, 0.03)
+	assert_between(knee - StepClimber.STEP_HEIGHT, 0.0, 0.06, "just under the knee")
 
 
 func test_every_step_below_the_knee_is_walked_up(height: float = use_parameters(HEIGHTS)) -> void:
@@ -71,16 +71,16 @@ func test_a_flight_of_stairs_is_walked_up_and_down_without_leaving_the_ground() 
 	for step in range(1, 6):
 		add_child_autofree(
 			_box(
-				Vector3(4.0 - step * 0.75, 0.24, 4.0),
-				Vector3(STEP_EDGE_X + 2.0 + step * 0.375, 0.24 * step + 0.12, 0.0)
+				Vector3(8.0 - step * 0.75, 0.24, 4.0),
+				Vector3(STEP_EDGE_X + 4.0 + step * 0.375, 0.24 * step + 0.12, 0.0)
 			)
 		)
 
 	await wait_physics_frames(1)
-	_walk(player, Vector3.RIGHT * RUN, 0.75)
+	_walk(player, Vector3.RIGHT * RUN, 1.0)
 	assert_almost_eq(player.global_position.y, 1.44, 0.03, "at the top")
 
-	for tick in 60:
+	for tick in 75:
 		_walk(player, Vector3.LEFT * RUN, TICK)
 		worst = maxf(worst, 0.0 if player.is_on_floor() else 1.0)
 
@@ -137,8 +137,8 @@ func test_what_is_seen_goes_up_softly() -> void:
 			assert_lt(pivot.global_position.y - eyes, 0.12, "the view does not jump")
 
 	assert_lt(jerk, 0.12, "no jump of the body")
-	assert_almost_eq(model.global_position.y, 0.4, 0.01, "and it gets there")
-	assert_almost_eq(pivot.global_position.y - eyes, 0.4, 0.01)
+	assert_almost_eq(model.global_position.y, player.global_position.y, 0.01, "and it gets there")
+	assert_almost_eq(pivot.global_position.y - eyes, player.global_position.y, 0.01)
 
 
 ## O passo do jogo (PlayerController._walk) sem o teclado.

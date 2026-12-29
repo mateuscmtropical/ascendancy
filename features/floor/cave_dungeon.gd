@@ -35,6 +35,7 @@ func station_boss(hero: Node3D) -> BossFight:
 		anchor.released.connect(fight.tell.bind(KingAnchor.NEWS))
 
 	fight.setup(boss_id, arena_center(), arena_radius, hero)
+	BossTriumph.warm(hero)
 
 	for post: ErrandPost in drums + chutes:
 		post.prey = hero

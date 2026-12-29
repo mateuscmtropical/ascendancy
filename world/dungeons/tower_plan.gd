@@ -20,7 +20,7 @@ const FOG_DOOR_SPOT: Vector3 = Vector3(-14.0, 16.1, 75.4)
 const FOG_DOOR_SIZE: Vector2 = Vector2(7.4, 6.4)
 ## O vão da sala do chefe, por onde a névoa fecha (BossRoom): de uma rocha à outra, no estreito
 ## onde o túnel encontra a sala.
-const ROOM_DOORS: Array = [[Vector2(-20.0, 74.4), Vector2(-8.0, 74.4)]]
+const ROOM_DOORS: Array = [[Vector2(-20.0, 74.4), Vector2(-6.5, 74.4)]]
 const GATE_SPOT: Vector3 = Vector3(-12.6, 0.9, 27.8)
 const GATE_TURN: float = 110.0
 const GATE_RISE: float = 3.3

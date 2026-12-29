@@ -6,14 +6,15 @@ extends RefCounted
 ## que fica abaixo do joelho se passa andando. O corpo encosta, sobe e entra o bastante para o pé
 ## dele, que é redondo, ficar em cima da quina; quem alisa o salto para o olho é o StepGlide.
 
-## O joelho do herói (medido no esqueleto dele, 1,8 m de altura: 0,48 m). Até 28/12 eram 0,2 m, e
-## o degrau do trono do cavaleiro tem 0,24.
-const STEP_HEIGHT: float = 0.48
+## Um dedo abaixo da junta do joelho do herói (0,59 m no esqueleto dele). Até 28/12 eram 0,2 m, e o
+## degrau do trono do cavaleiro tem 0,24.
+const STEP_HEIGHT: float = 0.55
 ## Abaixo disto a normal do obstáculo é parede (degrau); acima, rampa que o move_and_slide já sobe.
 const STEP_WALL_MAX_NORMAL_Y: float = 0.7
 ## A menos disto (m) da quina ele já conta como encostado: quem parte do lugar mal anda num quadro.
 const TOUCH: float = 0.05
-## Quanto o corpo entra no degrau, tentando o menos primeiro: na quina o pé redondo escorrega.
+## Quanto o corpo entra no degrau, tentando o menos primeiro: na quina o pé redondo escorrega. O que
+## falta do deslocamento conta, até o maior destes.
 const TREADS: Array[float] = [0.12, 0.2, 0.3]
 ## O passo precisa ir contra o degrau, e não ao longo dele.
 const LEAST_PUSH: float = 0.2
@@ -28,6 +29,7 @@ static func over(
 	var hit: KinematicCollision3D = KinematicCollision3D.new()
 	var touching: Transform3D
 	var inward: Vector3
+	var left: float
 
 	if flat.length_squared() <= 0.000001:
 		return Vector3.ZERO
@@ -48,9 +50,11 @@ static func over(
 		return Vector3.ZERO
 
 	touching = body.global_transform.translated(hit.get_travel())
+	left = flat.length() - hit.get_travel().length()
 
 	for tread in TREADS:
-		var landing: Vector3 = _landing(body, touching, inward * tread, step_height)
+		var deep: float = clampf(left, tread, TREADS[-1])
+		var landing: Vector3 = _landing(body, touching, inward * deep, step_height)
 
 		if landing != Vector3.ZERO:
 			return hit.get_travel() + landing

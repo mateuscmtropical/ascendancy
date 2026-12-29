@@ -131,13 +131,11 @@ func is_well_inside(point: Vector3, margin: float) -> bool:
 	if is_open:
 		return _is_in(spot, margin)
 
-	return (
-		Geometry2D.is_point_in_polygon(spot, outline)
-		and doors.all(
-			func(door: Doorway) -> bool:
-				return door.depth(spot, center()) > margin or not door.faces(spot)
-		)
-	)
+	for door in doors:
+		if door.faces(spot) and door.depth(spot, center()) <= margin:
+			return false
+
+	return Geometry2D.is_point_in_polygon(spot, outline)
 
 
 ## O ponto da sala mais perto de point que guarda margin metros da beira: até onde o chefe vai.
@@ -272,10 +270,11 @@ static func _is_barred(ground: CaveFloor, one: Vector2i, other: Vector2i, gaps: 
 	var from: Vector2 = ground.corner + Vector2(one) * ground.step
 	var to: Vector2 = ground.corner + Vector2(other) * ground.step
 
-	return gaps.any(
-		func(gap: Array) -> bool:
-			return Geometry2D.segment_intersects_segment(from, to, gap[0], gap[1]) != null
-	)
+	for gap: Array in gaps:
+		if Geometry2D.segment_intersects_segment(from, to, gap[0], gap[1]) != null:
+			return true
+
+	return false
 
 
 static func _flat(point: Vector3) -> Vector2:
