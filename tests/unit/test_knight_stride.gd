@@ -131,9 +131,12 @@ func test_he_runs_low_with_both_arms_trailing(
 
 			assert_lt(hand.z, _point("upperarm_" + side).z - 0.3, side + " hand behind")
 			assert_gt(absf(hand.x), 0.25, side + " wrist outside the greave")
+			# the blade leaves the fist along the z of the hand
+			assert_lt(_way("hand_" + side).z, -0.5, side + " blade streams behind")
 
-		for tip: Node3D in _model.arms().tips():
-			assert_lt(tip.global_position.z, 0.0, "the point behind him")
+
+func _way(bone: String) -> Vector3:
+	return _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).basis.z.normalized()
 
 
 func test_sheathed_sword_clears_ground_through_the_dagger_combo() -> void:

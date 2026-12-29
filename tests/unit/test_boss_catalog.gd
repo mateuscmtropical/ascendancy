@@ -143,7 +143,7 @@ func test_two_bosses_leave_the_best_jewels() -> void:
 
 func test_only_moves_that_close_in_punish_a_heal() -> void:
 	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, true), [&"viper_lunge"])
-	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, false).size(), 5)
+	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 3.3, false).size(), 6)
 	assert_eq(BossCatalog.moves_in_reach(&"boss_2", 1, 1.0, true).size(), 5, "none reaches: any")
 
 

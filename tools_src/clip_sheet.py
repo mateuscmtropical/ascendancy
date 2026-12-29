@@ -1,10 +1,10 @@
 """Contact sheets of any clip on any body of the shared skeleton, straight from the .glb files: numpy alone, no Blender,
-no engine and no GPU, a few hundredths of a second a frame. What an attack is judged by before it goes into the game.
+no engine and no GPU, about a second a frame. What an attack is judged by before it goes into the game.
 
 Usage:
   python tools_src/clip_sheet.py <library.glb> <out.jpg> <clip> [--body art/bosses/forsworn_knight.glb]
       [--holds adaga|espada_renegada] [--view side|quarter|game|front] [--every 2] [--from 0] [--to 999] [--columns 6]
-      [--silhouette] [--trail]
+      [--silhouette]
 Frames are counted at 30 a second. The character faces +Z, as in the game.
 """
 
@@ -118,7 +118,7 @@ def posed(body: Glb, tracks: dict, seconds: float) -> list:
     return [solve(index) for index in range(len(body.nodes))]
 
 
-def spread(corners: np.ndarray, weights: list) -> tuple:
+def spread(corners: np.ndarray) -> tuple:
     """Points all over the triangles, no more than SPACING apart: (corner numbers of each, share of each corner)."""
     first, second, third = corners[:, 0], corners[:, 1], corners[:, 2]
     longest = np.maximum(np.linalg.norm(second - first, axis=1), np.linalg.norm(third - first, axis=1))
@@ -149,7 +149,7 @@ def cloud(source: Glb) -> list:
             places = source.read(held["POSITION"]).astype(float)
             faces = source.read(piece["indices"])[:, 0].reshape(-1, 3)
             corners = places[faces]
-            owners, shares = spread(corners, [])
+            owners, shares = spread(corners)
             normals = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
             normals /= np.linalg.norm(normals, axis=1, keepdims=True) + 1e-12
             material = source.json.get("materials", [{}])[piece.get("material", 0)] if source.json.get("materials") else {}

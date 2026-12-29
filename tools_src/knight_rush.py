@@ -22,7 +22,7 @@ FPS = 30.0
 RUSH = "forsworn_rush"
 # the run: seconds of a whole cycle, share of it each foot bears, metres the ground goes by under a foot that bears
 RUN_SECONDS = 0.5333
-SUPPORT = 1.0 / 3.0
+SUPPORT = 11.0 / 32.0
 RUN_GROUND = 0.98
 # frames (30 a second) of the rush
 LEAVES, LANDS, SWEEP, GATHERS, JUMPS, SLAM, RISES, ENDS = 6.0, 16.0, 18.0, 25.0, 29.5, 41.0, 59.0, 78.0
@@ -134,7 +134,7 @@ def run_pose(sources: Sources, phase: float, weapon: str) -> Pose:
             start, end = -0.55 * RUN_GROUND, 0.45 * RUN_GROUND
             s, c = share, 1.0 - share
             z = start * (1 + 2 * s) * c * c + end * s * s * (3 - 2 * s) - pace * s * c * c + pace * s * s * c
-            high = 0.25 * np.sin(np.pi * share ** 0.75) ** 1.5
+            high = 0.225 * np.sin(np.pi * share ** 0.75) ** 1.5
             roll = 0.75 * (1.0 - ease(share, 0.25, 0.8)) + 0.45 * np.sin(np.pi * min(share / 0.6, 1.0)) - 0.25 * ease(share, 0.5, 0.8) * (1.0 - ease(share, 0.85, 1.0))
             place = np.array((side_way, rest_places[ball][1] + high, z))
 
@@ -175,8 +175,8 @@ def arms_at(sources: Sources, pose: Pose, t: float) -> Pose:
     """Both daggers in the second cut, where the clip has one sword: up over the head in the leap, crossed in the slam,
     flung back and left there while he is down."""
     risen = key(t, JUMPS - 2.5, 35.5)
-    crossed = key(t, SLAM - 3.0, SLAM - 0.9)
-    flung = key(t, SLAM + 0.3, SLAM + 5.0)
+    crossed = key(t, SLAM - 3.7, SLAM - 0.7)
+    opened, flung = key(t, SLAM + 0.3, SLAM + 3.4), key(t, SLAM + 2.0, SLAM + 6.0)
     left = 1.0 - key(t, RISES - 1.0, RISES + 10.0)
 
     if risen == 0.0 or left == 0.0:
@@ -188,8 +188,9 @@ def arms_at(sources: Sources, pose: Pose, t: float) -> Pose:
         sway = 0.035 * np.sin((t - SLAM) * 0.24)
         over = pose.copy().hand(side, shoulder + np.array((-way * 0.05, 0.47, -0.02)), (way * 0.9, 0.1, 0.25), (way * 0.12, 0.35, -0.9))
         cut = pose.copy().hand(side, shoulder + np.array((-way * 0.3, -0.24, 0.42)), (way * 0.9, 0.0, 0.05), (-way * 0.6, -0.4, 0.65))
+        wide = pose.copy().hand(side, shoulder + np.array((way * 0.42, -0.2, 0.16)), (way * 0.4, 0.2, -0.5), (way * 0.9, 0.0, 0.42))
         thrown = pose.copy().hand(side, shoulder + np.array((way * 0.34, -0.14 + sway, -0.33)), (way * 0.6, 0.35, -0.3), (way * 0.55, 0.1, -0.8))
-        pose = pose.mixed(over.mixed(cut, crossed, arm).mixed(thrown, flung, arm), risen * left, arm)
+        pose = pose.mixed(over.mixed(cut, crossed, arm).mixed(wide, opened, arm).mixed(thrown, flung, arm), risen * left, arm)
 
     return pose
 
@@ -376,8 +377,8 @@ def measured(rig: Rig, name: str, poses: list, blows: tuple = ()) -> None:
             slides = [np.ptp(balls[round(a * 2) : round(b * 2) + 1, SIDES.index(side)], axis=0).max() * 100 for a, b, _ in own]
             print(f"  foot {side}: slides {np.round(slides, 1)} cm while it bears weight")
 
-    for bone in ("lowerarm_l", "lowerarm_r", "upperarm_l", "upperarm_r"):
-        turns = np.array([pose.turns[rig.at[bone]] for pose in poses])
+    for bone in ("lowerarm_l", "lowerarm_r", "hand_l", "hand_r"):
+        turns = np.array([pose.turn(bone) if "hand" in bone else pose.turns[rig.at[bone]] for pose in poses])
         fastest = np.degrees(2 * np.arccos(np.clip(np.abs((turns[1:] * turns[:-1]).sum(1)), 0, 1)))
         print(f"  {bone}: fastest {fastest.max():.0f} degrees in a sixtieth, at frame {fastest.argmax() / 2:g}")
 
