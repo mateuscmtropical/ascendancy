@@ -33,6 +33,12 @@ var _time: float
 var _swing: Vector2
 var _speed: Vector2
 var _lift: float
+## No meio da cambalhota o clipe põe a bacia quase no chão. O pano preso
+## à coluna desce além da barra, mesmo quando os cinco cantos já estão altos.
+var _back: PackedInt32Array
+var _lining: PackedInt32Array
+var _bounds: Array[AABB] = []
+var _binds: Array[Transform3D] = []
 
 
 static func hang(body: Skeleton3D, king: bool = false) -> CapeDrape:
@@ -54,6 +60,52 @@ static func hang(body: Skeleton3D, king: bool = false) -> CapeDrape:
 		drape._rows.append(bones)
 	body.add_child(drape)
 	return drape
+
+
+## Só a capa vestida usa cópias dos ossos da coluna. O ajuste de altura
+## preserva a pose do corpo e a pele original compartilhada pelos outros heróis.
+func line_back(cloth: MeshInstance3D, body: Skeleton3D) -> void:
+	var skin: Skin = cloth.skin.duplicate() as Skin
+	var arrays: Array = cloth.mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var slots: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	for index in skin.get_bind_count():
+		var source: StringName = skin.get_bind_name(index)
+		if source not in [&"spine_01", &"spine_02", &"spine_03"]:
+			continue
+		var bound: AABB
+		var found: bool = false
+		for slot in slots.size():
+			if slots[slot] == index and weights[slot] > 0.0:
+				var p: Vector3 = points[slot >> 2]
+				bound = bound.expand(p) if found else AABB(p, Vector3.ZERO)
+				found = true
+		if not found:
+			continue
+		var parent: int = body.find_bone(source)
+		var cloth_name: StringName = StringName("lining_" + String(source))
+		var bone: int = body.find_bone(cloth_name)
+		if bone < 0:
+			bone = body.add_bone(cloth_name)
+			body.set_bone_parent(bone, parent)
+			body.set_bone_rest(bone, Transform3D.IDENTITY)
+			body.reset_bone_pose(bone)
+		_back.append(parent)
+		_lining.append(bone)
+		_bounds.append(bound)
+		_binds.append(skin.get_bind_pose(index))
+		skin.set_bind_name(index, cloth_name)
+	cloth.skin = skin
+
+
+func _lift_back(body: Skeleton3D) -> void:
+	for i in _back.size():
+		var pose: Transform3D = body.get_bone_global_pose(_back[i])
+		var cover: AABB = (pose * _binds[i]) * _bounds[i]
+		if cover.position.y < 0.009:
+			pose.origin.y += 0.009 - cover.position.y
+			body.set_bone_global_pose(_lining[i], pose)
 
 
 ## O manto do rei vinha rígido com as outras peças. Só o pano vermelho passa a seguir
@@ -107,6 +159,7 @@ static func _king_row(height: float) -> float:
 
 func _process_modification_with_delta(delta: float) -> void:
 	var body: Skeleton3D = get_skeleton()
+	_lift_back(body)
 	var hip: Transform3D = body.get_bone_global_pose(_hips)
 	var turn: Transform3D = hip * body.get_bone_global_rest(_hips).affine_inverse()
 	var belt: Vector3 = turn * _waist

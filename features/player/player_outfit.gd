@@ -190,6 +190,9 @@ static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshI
 			return ApparelSway.attach(loose, skeleton, padding, prefix)
 	)
 
+	for sway: SkeletonModifier3D in sways:
+		if sway is CapeDrape:
+			(sway as CapeDrape).line_back(mesh, skeleton)
 	mesh.get_parent().remove_child(mesh)
 	scene.free()
 	mesh.owner = null

@@ -58,6 +58,32 @@ func _assert_connected(mesh: Mesh) -> void:
 	assert_true(neighbours.is_empty(), "sem farrapos soltos")
 
 
+## Perto de 0,67 s a parte presa à coluna fica mais baixa que a barra.
+func test_the_whole_panel_clears_the_roll_on_both_bodies() -> void:
+	for sex in ["male", "female"]:
+		var hero: CharacterModel = (
+			preload("res://features/player/character_model.tscn").instantiate()
+		)
+		hero.body_scene = load("res://art/characters/adventurer_%s.gltf" % sex)
+		add_child_autofree(hero)
+		var rig: Skeleton3D = hero.skeleton()
+		var cloth: MeshInstance3D = PlayerOutfit.put_on(&"capa_cavaleiro", rig, sex)
+		_cloth = SkinnedPoints.new(cloth, rig, 1, false)
+		var player: AnimationPlayer = hero.get_node(^"AnimationPlayer")
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		player.play(&"melee/Roll_Armed", 0.0)
+		for frame in range(30, 53):
+			player.seek(frame / 60.0, true)
+			rig.skeleton_updated.connect(_measure, CONNECT_ONE_SHOT)
+			await rig.skeleton_updated
+			assert_gt(_lowest, 0.0, "%s no quadro %d" % [sex, frame])
+		var count: int = rig.get_bone_count()
+		cloth.queue_free()
+		await wait_frames(2)
+		PlayerOutfit.put_on(&"capa_cavaleiro", rig, sex)
+		assert_eq(rig.get_bone_count(), count)
+
+
 func test_the_kings_skirt_and_legs_do_not_cut_the_panel() -> void:
 	var boss: Boss = Boss.new(&"floor_boss")
 	boss.ground = func(_x: float, _z: float) -> float: return 0.0
