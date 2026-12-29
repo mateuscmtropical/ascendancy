@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 
 from clip_poses import RATE, SIDES, Pose, back, ease, times, write
-from knight_rush import BLADES, CLIPS, FPS, LEGS, Sources, cleared, mapped, measured, overlapped, short_of
+from clip_sheet import Glb
+from knight_rush import BLADES, CLIPS, FPS, LEGS, RUSH, STOPS, Sources, cleared, joined, mapped, measured, overlapped, short_of
 
 REGULAR, HEAVY = "Sword_Regular_Combo", "Sword_Heavy_Combo"
 ARM_L = "clavicle_l"
@@ -39,6 +40,26 @@ BLOWS = {
         (HEAVY, False, ((41, 73.0), (45, 75.6), (46.5, 76.8), (48, 78.8), (50, 80.5), (59, 88), (66, 101)), 1.0, 0.7),
         (None, False, ((80, 0), (87, 0)), 0.0, 0.0),
     )),
+}
+
+# from tools_src/knight_chains.py and knight_rush.py: the frame each blow stops at to run into another, the frame of its
+# wound-up pose and how many of its frames it skips when it is run into, and what runs into what
+STOP = {
+    "twin_fangs": 36.5, "low_rake": 26.0, "fang_flurry": 54.0, "viper_lunge": 30.0, "whirling_fangs": 42.0, "falling_scissors": 36.0,
+    "drawn_fangs": 42.0, RUSH: STOPS,
+}
+WOUND = {
+    "twin_fangs": (11, 6), "low_rake": (10, 5), "fang_flurry": (11, 6), "whirling_fangs": (11, 6), "parting_cut": (10, 5),
+    "falling_scissors": (8, 3), "drawn_judgement": (7, 0), "Dagger_Winded": (8, 0),
+}
+CHAINS = {
+    "twin_fangs": ("low_rake", "whirling_fangs", "parting_cut", "drawn_judgement", "Dagger_Winded"),
+    "low_rake": ("fang_flurry", "falling_scissors", "drawn_judgement", "Dagger_Winded"),
+    "fang_flurry": ("parting_cut", "drawn_judgement", "Dagger_Winded"),
+    "viper_lunge": ("twin_fangs", "low_rake"),
+    "falling_scissors": ("twin_fangs",),
+    "drawn_fangs": ("fang_flurry",),
+    RUSH: ("low_rake",),
 }
 
 
@@ -181,6 +202,25 @@ def footed(poses: list) -> list:
     return poses
 
 
+def linked(sources: Sources, clips: dict) -> dict:
+    """The way from where one blow stops to where the next is wound up, wherever one of these blows is at either end."""
+    sources.libraries[RUSH] = Glb(CLIPS / "knight_rush.glb")
+    made = {}
+
+    def posed(name: str, frame: float) -> Pose:
+        if name in clips:
+            return clips[name][round(frame * RATE / FPS)]
+
+        return sources.at(RUSH if name == RUSH else "boss_knight", name, frame)
+
+    for before, followers in CHAINS.items():
+        for name in followers:
+            wound, skipped = WOUND[name]
+            made[f"{name}_from_{before}"] = joined(posed(before, STOP[before]), posed(name, wound), (wound - skipped) / FPS)
+
+    return made
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else CLIPS / "knight_fangs.glb"
     sources = Sources()
@@ -191,6 +231,7 @@ def main() -> None:
         clips[name] = cleared(footed(overlapped(raw)), BLADES["daggers"])
         measured(sources.rig, name, clips[name], cuts)
 
+    clips |= linked(sources, clips)
     write(out, sources.rig, clips)
     print(out, f"{out.stat().st_size / 1e6:.2f} MB", len(LEGS))
 

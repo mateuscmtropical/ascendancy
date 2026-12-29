@@ -30,11 +30,18 @@ const TRAIL_GLOW: float = 2.4
 ## new, with thin arcs that outlive it (owner, 2026-12-28, after the knight's fight he sent). The
 ## colour it ages to, and each arc as from, to and strength across the blade.
 const TRAIL_AGED: Color = Color(0.07, 0.16, 0.85, 1.0)
-const TRAIL_OVERREACH: Dictionary[StringName, float] = {SWORD: 0.2, DAGGERS: 0.75}
+const TRAIL_OVERREACH: Dictionary[StringName, float] = {SWORD: 0.2, DAGGERS: 1.35}
 const TRAIL_TAPER: float = 0.55
 const TRAIL_ECHOES: Array[Vector3] = [Vector3(0.55, 0.575, 0.3)]
 ## See-through and combed: as a plain ribbon of light the cut was a white plate (seen in the film).
 const CUT_GLASS: Shader = preload("res://features/combat/cut_glass.gdshader")
+## Each dagger cuts in its own colour, fresh and aged, so two crescents that cross are told apart
+## (Rellana, Elden Ring; owner, 2026-12-29: a blow without effect will not do): ice in the right
+## hand, deep blue in the left.
+const FANG_COLORS: Array[Color] = [Color(0.5, 0.9, 1.0), Color(0.42, 0.5, 1.0)]
+const FANG_AGED: Array[Color] = [Color(0.06, 0.38, 0.95), Color(0.2, 0.12, 0.85)]
+const FANG_THICKNESS: float = 0.62
+const FANG_LINE: float = 5.2
 ## The line the point draws in the air while he runs or flies at the prey.
 const STREAM_COLOR: Color = Color(0.25, 0.6, 1.0, 0.5)
 const STREAM_INNER_SHARE: float = 0.88
@@ -144,6 +151,17 @@ func _run_trail(trail: BladeTrail, is_on: bool) -> void:
 		trail.stop_cut()
 
 
+## The points of the two daggers, right and left; empty with the sword in his hands.
+func fangs() -> PackedVector3Array:
+	var points: PackedVector3Array = []
+
+	if in_hand == DAGGERS:
+		for tip: Node3D in tips():
+			points.append(tip.global_position)
+
+	return points
+
+
 func _add(
 	kind: StringName, node: Node3D, hand: Dictionary, stow: Dictionary, trails_in: Node3D
 ) -> void:
@@ -155,7 +173,7 @@ func _add(
 	trail.overreach = TRAIL_OVERREACH[kind]
 	trail.taper = TRAIL_TAPER
 	trail.echoes = TRAIL_ECHOES
-	trail.look(_glass(), true)
+	trail.look(_glass() if kind == SWORD else _fang_glass(_pieces[kind].size()), true)
 	line.life_seconds = STREAM_SECONDS
 	_pieces[kind].append({"node": node, "hand": hand, "stow": stow, "trail": trail, "stream": line})
 
@@ -166,6 +184,18 @@ static func _glass() -> ShaderMaterial:
 		_cut_look.shader = CUT_GLASS
 
 	return _cut_look
+
+
+static func _fang_glass(hand: int) -> ShaderMaterial:
+	var look: ShaderMaterial = ShaderMaterial.new()
+
+	look.shader = CUT_GLASS
+	look.set_shader_parameter(&"fresh", FANG_COLORS[hand])
+	look.set_shader_parameter(&"aged", FANG_AGED[hand])
+	look.set_shader_parameter(&"thickness", FANG_THICKNESS)
+	look.set_shader_parameter(&"line_glow", FANG_LINE)
+
+	return look
 
 
 func _trail_of(node: Node3D, trails_in: Node3D, color: Color, inner_share: float) -> BladeTrail:
