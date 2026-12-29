@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/shots/arsenal_review.gd" id="script"]
+
+[node name="ArsenalReview" type="Node3D"]
+script = ExtResource("script")
