@@ -2,8 +2,8 @@ extends GutTest
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const HOLD_BUFFER_SECONDS: float = 0.08
-## Para o meio da segunda fatia de nove (o corte), a partir do topo.
-const CLEAVE_WAY: Vector2 = Vector2(0.707, -0.707)
+## Para o meio da segunda fatia de dez (o corte), a partir do topo.
+const CLEAVE_WAY: Vector2 = Vector2(0.588, -0.809)
 
 var _player: PlayerController
 var _wheel: SpellWheel
@@ -75,7 +75,7 @@ func test_mouse_motion_while_open_lights_slice_without_turning_camera() -> void:
 	await _open_wheel_with_input()
 	rotation_before = _camera_yaw.global_rotation
 
-	_send_mouse_motion(Vector2(40.0, -120.0))
+	_send_mouse_motion(Vector2(30.0, -120.0))
 	await get_tree().process_frame
 
 	assert_eq(_wheel.selected_index, 0, "pointing up lights the first slice")

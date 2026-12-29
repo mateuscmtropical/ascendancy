@@ -16,10 +16,13 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 ## Turns the light of that stage (creature_fight.tscn) to dusk and plants the clearing in it.
-static func plant(stage: Node3D) -> void:
+## In daylight for what is black: it is against the sky that it shows.
+static func plant(stage: Node3D, is_day: bool = false) -> void:
 	var grove: DuskGrove = DuskGrove.new()
 
-	_dim(stage)
+	if not is_day:
+		_dim(stage)
+
 	grove._random.seed = SEED
 	grove._fill()
 	stage.add_child(grove)

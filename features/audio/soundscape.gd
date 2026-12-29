@@ -22,6 +22,8 @@ const MOOD_PRIORITY: Array[Mood] = [Mood.BATTLE, Mood.NIGHT, Mood.TOWN]
 const NIGHT_BELOW_DAY_AMOUNT: float = 0.3
 const MUSIC_FADE_OUT_SECONDS: float = 1.2
 const MUSIC_FADE_IN_SECONDS: float = 2.0
+## How fast what plays gives way to a theme that breaks in.
+const SUDDEN_FADE_SECONDS: float = 0.5
 const MUSIC_DB: float = -12.0
 const SILENT_DB: float = -60.0
 ## Quanto o volume das camadas de ambiente anda por segundo rumo ao alvo (0 a 1 da camada).
@@ -68,6 +70,7 @@ var street_duck_db: float = 0.0
 var is_music_held: bool = false
 var mood: Mood = Mood.TOWN
 
+var _spell_theme: AudioStream
 var _music_players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
 var _playing_index: int = 0
 var _music_tween: Tween
@@ -128,7 +131,9 @@ func _process(delta: float) -> void:
 
 	if wanted != mood:
 		mood = wanted
-		_play_music(music_by_mood.get(mood))
+
+		if _spell_theme == null:
+			_play_music(music_by_mood.get(mood))
 
 	_fill_layer_targets(is_in_town, day_amount)
 	_fade_layers(_layer_targets, delta)
@@ -168,6 +173,21 @@ static func layer_weights_for(is_in_town: bool, day_amount: float) -> Dictionary
 ## Só a explosão de carga quase cheia (a do estrondo gigante) ganha o acorde orquestral.
 static func plays_stinger_for(energy: float) -> bool:
 	return energy >= ExplosionSpell.MAX_BOOM_ENERGY
+
+
+## A legendary spell borrows the same two players. The mood still follows the fight,
+## so putting the weapon away returns to the right track even inside a boss arena.
+## is_sudden: it comes in at once and from its beginning, for a theme that goes with the gesture.
+func spell_theme(theme: AudioStream, is_sudden: bool = false) -> void:
+	if _spell_theme == theme:
+		return
+
+	_spell_theme = theme
+
+	if is_sudden and theme != null:
+		_break_in(theme)
+	else:
+		_play_music(theme if theme != null else music_by_mood.get(mood))
 
 
 ## Segura a música do mundo parada no ponto (a loja toca a dela) e a solta de onde parou.
@@ -285,9 +305,31 @@ func _play_music(stream: AudioStream) -> void:
 	)
 
 
+func _break_in(stream: AudioStream) -> void:
+	var leaving_index: int = _playing_index
+
+	if _music_tween != null:
+		_music_tween.kill()
+
+	_playing_index = 1 - leaving_index
+	_silence(_playing_index)
+	_resume_by_stream.erase(stream)
+	_enter_music(_music_players[_playing_index], stream)
+	_set_music_fade(MUSIC_DB, _playing_index)
+	_music_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_music_tween.tween_method(
+		_set_music_fade.bind(leaving_index),
+		_music_fade_db[leaving_index],
+		SILENT_DB,
+		SUDDEN_FADE_SECONDS
+	)
+	_music_tween.tween_callback(_silence.bind(leaving_index))
+
+
 func _enter_music(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.stream = stream
 	player.play(_resume_by_stream.get(stream, 0.0))
+	player.stream_paused = is_music_held
 
 
 ## Para o tocador guardando onde a música dele parou.

@@ -94,7 +94,7 @@ func _build_floor() -> void:
 	grass.albedo_color = Color(0.2, 0.33, 0.13)
 	ground.material_override = grass
 	ground.scale = Vector3.ONE * 4.0
-	DuskGrove.plant(stage)
+	DuskGrove.plant(stage, _arguments.has("--day"))
 	add_child(stage)
 	_player = stage.get_node("Player")
 

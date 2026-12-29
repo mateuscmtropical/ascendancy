@@ -290,3 +290,21 @@ func _height_over_ramp(bone: StringName) -> float:
 	var point: Vector3 = _probes[bone].global_position
 
 	return point.y + tan(RAMP) * point.z
+
+
+func test_put_somewhere_else_his_feet_do_not_stay_behind() -> void:
+	var feet: Footwork
+
+	await _spawn(0.0)
+	await wait_physics_frames(20)
+	feet = HeroFeet.of(_model)
+	assert_true(feet.is_held())
+
+	for away: float in [5.0, 0.9]:
+		_player.global_position += Vector3(away, 0.0, 0.0)
+		await wait_physics_frames(3)
+
+		for side in 2:
+			assert_lt(feet.planted_at(side).distance_to(_player.global_position), 0.6)
+
+		await wait_physics_frames(20)

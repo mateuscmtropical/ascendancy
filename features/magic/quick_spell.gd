@@ -25,10 +25,14 @@ var level: int = 1
 var top: int = 1
 ## The place of this cast in the chain, from 0.
 var step: int = 0
+## How many casts its chain has.
+var chain_length: int = CHAIN
 ## The sight is the player's alone: the cast turns to nobody and follows nobody (BowSpell).
 var is_free_aimed: bool = false
 ## The hands are its own and hold what it says: the clips have no "_Free" version.
 var has_own_hands: bool = false
+## The hand shines while it casts; the black fire gives no light.
+var lights_hand: bool = true
 ## How much of his pace the hero keeps while he casts it.
 var walk_pace: float = 1.0
 ## How long it has been held (s).
@@ -53,7 +57,7 @@ func strike() -> void:
 
 ## The last cast of a chain of taps.
 func is_finisher() -> bool:
-	return level == 1 and step == CHAIN - 1
+	return level == 1 and step == chain_length - 1
 
 
 ## A cast of the whole body: charged past the first level, or the last of a chain.

@@ -40,9 +40,12 @@ func after_each() -> void:
 
 
 func test_a_new_hero_knows_the_five_and_can_pay_for_them() -> void:
-	assert_eq(_cast.spells.size(), 5)
+	assert_eq(_cast.spells.size(), 6)
+	assert_false(
+		_wheel.can_use(_player.get_node("EclipseSpell")), "the legendary one is not his yet"
+	)
 
-	for spell in _cast.spells:
+	for spell in _cast.spells.slice(0, 5):
 		assert_true(_wheel.can_use(spell), "%s at level 1" % spell.name)
 		assert_true(_wheel.spells.has(spell), "%s is in the wheel" % spell.name)
 		assert_false(spell.numbers.title.is_empty())

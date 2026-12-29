@@ -155,7 +155,7 @@ func _add(
 	trail.overreach = TRAIL_OVERREACH[kind]
 	trail.taper = TRAIL_TAPER
 	trail.echoes = TRAIL_ECHOES
-	trail.wear(_glass())
+	trail.look(_glass(), true)
 	line.life_seconds = STREAM_SECONDS
 	_pieces[kind].append({"node": node, "hand": hand, "stow": stow, "trail": trail, "stream": line})
 

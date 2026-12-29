@@ -20,6 +20,8 @@ const CURVE_STEPS: int = 4
 ## Metres of the point's way a curved piece is good for: with many frames per second the samples lie
 ## close and need no pieces between them, so the ribbon costs the same at any frame rate.
 const CURVE_PIECE: float = 0.12
+## Over this much of its way (m) a ribbon with a look of its own comes to nothing at its end.
+const END_FADE: float = 0.5
 ## A fita corre deste tempo antes do acerto até este depois (tempo do clipe).
 const LEAD_SECONDS: float = 0.16
 const TAIL_SECONDS: float = 0.08
@@ -52,10 +54,12 @@ var _ages: PackedFloat32Array = []
 var _place_bases: PackedVector3Array = []
 var _place_tips: PackedVector3Array = []
 var _place_freshness: PackedFloat32Array = []
-## What the ribbon is drawn with; its arcs keep the plain light.
-var _dress: Material
+## How far behind the blade each is, along the way of the point (m). Only for a look of its own.
+var _place_ways: PackedFloat32Array = []
 var _strip: ImmediateMesh = ImmediateMesh.new()
 var _material: StandardMaterial3D = StandardMaterial3D.new()
+var _skin: Material
+var _narrows: bool = false
 
 
 ## O golpe de agora é um corte de espada perto do acerto: a lâmina risca o ar.
@@ -119,10 +123,14 @@ func shine(glow: float) -> void:
 	_material.albedo_color = Color(glow, glow, glow)
 
 
-## Draws the ribbon with this instead: UV.x is how fresh the place is, UV.y goes from the inner
-## edge to the outer one.
-func wear(look: Material) -> void:
-	_dress = look
+## Its own look instead of the flat colour. UV is where it is on the ribbon: how far behind the
+## blade (m, along the way of the point) and from its inner edge (0) to the point (1). UV2 is how
+## fresh it is there (1 at the blade, 0 where the ribbon ends) and how wide it is (m).
+## When it narrows it keeps the shape of the plain ribbon, closing on the point as it ages, and UV.x is
+## how fresh it is there.
+func look(material: Material, narrows: bool = false) -> void:
+	_skin = material
+	_narrows = narrows
 
 
 func start_cut() -> void:
@@ -206,7 +214,7 @@ func _draw_strip() -> void:
 		return
 
 	_lay_places()
-	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _dress if _dress != null else _material)
+	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material if _skin == null else _skin)
 
 	for place in _place_tips.size():
 		_add_edge(place)
@@ -242,6 +250,27 @@ func _lay_places() -> void:
 
 	_lay_place(last, 0.0)
 
+	if _skin != null and not _narrows:
+		_measure()
+
+
+## From the blade back to the oldest place. The ribbon ends in nothing even where it stood still.
+func _measure() -> void:
+	var last: int = _place_tips.size() - 1
+
+	_place_ways.resize(last + 1)
+	_place_ways[last] = 0.0
+
+	for place in range(last - 1, -1, -1):
+		_place_ways[place] = (
+			_place_ways[place + 1] + _place_tips[place].distance_to(_place_tips[place + 1])
+		)
+
+	for place in last + 1:
+		_place_freshness[place] = minf(
+			_place_freshness[place], (_place_ways[0] - _place_ways[place]) / END_FADE
+		)
+
 
 ## Um corte da fita, a share do caminho entre a amostra index e a seguinte, em curva.
 func _lay_place(index: int, share: float) -> void:
@@ -259,12 +288,17 @@ func _add_edge(place: int) -> void:
 	var faded: Color = Color(_aged(freshness), color.a * freshness * freshness)
 	var base: Vector3 = _place_bases[place]
 	var tip: Vector3 = _place_tips[place] + (_place_tips[place] - base) * overreach
+	var is_whole: bool = _skin != null and not _narrows
+	var way: float = _place_ways[place] if is_whole else freshness
+
+	if _skin != null:
+		_strip.surface_set_uv2(Vector2(freshness, base.distance_to(tip)))
 
 	_strip.surface_set_color(Color(faded, 0.0) if is_soft_inside else faded)
-	_strip.surface_set_uv(Vector2(freshness, 0.0))
-	_strip.surface_add_vertex(tip.lerp(base, freshness))
+	_strip.surface_set_uv(Vector2(way, 0.0))
+	_strip.surface_add_vertex(tip.lerp(base, 1.0 if is_whole else freshness))
 	_strip.surface_set_color(faded)
-	_strip.surface_set_uv(Vector2(freshness, 1.0))
+	_strip.surface_set_uv(Vector2(way, 1.0))
 	_strip.surface_add_vertex(tip)
 
 

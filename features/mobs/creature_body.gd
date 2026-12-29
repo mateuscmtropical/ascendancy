@@ -183,7 +183,7 @@ func show_hit(is_blocked: bool = false, mark: BlowMark = null) -> void:
 
 	flash_seconds = TUNING.block_flash_seconds if is_blocked else flash_seconds
 	_show_flash(false)
-	_flash_look = CreatureFlinch.flash_look(is_blocked)
+	_flash_look = CreatureFlinch.flash_look(is_blocked, has_meta(CreatureVanish.BLACK_FIRE))
 	_flash_tween = CreatureFlinch.whiten(self, _flash_tween, flash_seconds, _show_flash)
 
 	if _windup_seconds <= 0.0 and CreatureFlinch.react(_animation_player, is_blocked):
@@ -309,7 +309,7 @@ func die(pick: int, done: Callable, burned: bool = false) -> void:
 		CreatureVanish.show_in_fire(self, _meshes)
 
 	_animation_player.speed_scale = 1.0
-	_animation_player.play(clip, BLEND_SECONDS)
+	CreatureFlinch.fall(_animation_player, clip, BLEND_SECONDS)
 	_raise_dust_at(FallDust.thud_seconds(_animation_player.get_animation(clip)))
 	_animation_player.animation_finished.connect(
 		func(_clip: StringName) -> void: _lie_then_vanish(done, burned), CONNECT_ONE_SHOT

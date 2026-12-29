@@ -97,11 +97,12 @@ func _draw() -> void:
 
 
 func _draw_pips(middle: Vector2) -> void:
-	var count: int = leveled.call(&"level_count")
+	var first: int = 2 if leveled is EclipseSpell else 1
+	var count: int = leveled.call(&"level_count") - first + 1
 	var top: int = leveled.call(&"top_level")
 
 	for index in count:
-		var level: int = index + 1
+		var level: int = index + first
 		var spot: Vector2 = middle + Vector2.RIGHT * PIP_GAP * (index - (count - 1) / 2.0)
 		var color: Color = leveled.call(&"level_color", level)
 		var pop: float = _pop_left / PIP_POP_SECONDS if level == _level else 0.0

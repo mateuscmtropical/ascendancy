@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="QuickSpellNumbers" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://features/magic/quick_spell_numbers.gd" id="1_script"]
+
+[sub_resource type="Gradient" id="coal"]
+offsets = PackedFloat32Array(0, 0.25, 0.55, 0.8, 1)
+colors = PackedColorArray(0, 0, 0, 1, 0.01, 0.01, 0.012, 1, 0.09, 0.09, 0.11, 1, 0.42, 0.41, 0.48, 1, 0.9, 0.89, 1, 1)
+
+[sub_resource type="GradientTexture1D" id="ramp"]
+gradient = SubResource("coal")
+width = 128
+use_hdr = true
+
+[sub_resource type="Resource" id="thrust"]
+script = ExtResource("1_script")
+intelligence = 17
+charge_seconds = 0.55
+mana = 14.0
+color = Color(0.55, 0.54, 0.62, 1)
+kick = 0.28
+energy = 146.0
+reach = 13.0
+radius = 0.54
+shove = 0.55
+
+[sub_resource type="Resource" id="crescent"]
+script = ExtResource("1_script")
+intelligence = 19
+charge_seconds = 1.3
+mana = 32.0
+color = Color(0.74, 0.73, 0.82, 1)
+kick = 0.43
+energy = 560.0
+reach = 15.0
+radius = 0.58
+shove = 1.0
+
+[sub_resource type="Resource" id="sunder"]
+script = ExtResource("1_script")
+intelligence = 21
+charge_seconds = 2.35
+mana = 55.0
+color = Color(0.96, 0.95, 1, 1)
+kick = 0.8
+energy = 4100.0
+reach = 25.0
+radius = 0.86
+shove = 2.5
+
+[resource]
+script = ExtResource("1_script")
+title = "Eclipse"
+color = Color(0.62, 0.61, 0.7, 1)
+ramp = SubResource("ramp")
+higher = Array[ExtResource("1_script")]([SubResource("thrust"), SubResource("crescent"), SubResource("sunder")])
+intelligence = 16
+mana = 5.0
+strike_seconds = 0.33
+chain_seconds = 0.64
+gesture_seconds = 0.91
+clips = Array[StringName]([&"quick/Dart_Charge"])
+heavy_clip = &"quick/Dart_Charge"
+charge_clip = &"quick/Dart_Charge"
+heavy_strike_seconds = 0.29
+heavy_chain_seconds = 0.76
+heavy_gesture_seconds = 0.93
+step_metres = 0.32
+kick = 0.18
+air_lift = 0.45
+energy = 67.0
+reach = 1.7
+radius = 0.95
+shove = 0.35

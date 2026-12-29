@@ -65,6 +65,8 @@ const NEAR_ERROR: float = 0.06
 ## and goes to the clip's place this fast (per second).
 const LIFTED: float = 0.12
 const LIFTED_FOLLOW: float = 22.0
+## Gone further than this in one frame (m, and m/s) he was put there: no step goes so far.
+const PUT: Vector2 = Vector2(0.6, 30.0)
 ## How fast (m/s, in the world or on ground) the body goes and whether it spins.
 var velocity: Vector3 = Vector3.ZERO
 ## Moving surface the feet stand on (e.g. a platform or Old Barrow's hull); null for world space.
@@ -120,6 +122,8 @@ var _own_size: float = 1.0
 ## Up in the skeleton's space (some skeletons lie down inside their model).
 var _up: Vector3 = Vector3.UP
 var _sink: float = 0.0
+## Where the body was, on the ground it stands on.
+var _was_at: Vector3 = Vector3.INF
 
 
 func _ready() -> void:
@@ -235,6 +239,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	surface = _sync_ground()
 	to_surface = surface.affine_inverse()
 
+	if _was_put(to_surface * to_world.origin, delta):
+		_take_feet()
+
 	for side in 2:
 		_planted[side] = (surface * _planted_local[side]).orthonormalized()
 		_from[side] = (surface * _from_local[side]).orthonormalized()
@@ -275,6 +282,16 @@ func _process_modification_with_delta(delta: float) -> void:
 
 	for side in 2:
 		_reach(skeleton, side, rooted.flatten(skeleton, _legs[side], wanted[side], _up))
+
+
+## The body is all at once somewhere else (it came back to life, it changed place): its feet are
+## there too, and do not reach for where it was.
+func _was_put(at: Vector3, delta: float) -> bool:
+	var gone: float = at.distance_to(_was_at)
+
+	_was_at = at
+
+	return is_finite(gone) and gone > maxf(PUT.x, PUT.y * delta)
 
 
 func _measure() -> void:
