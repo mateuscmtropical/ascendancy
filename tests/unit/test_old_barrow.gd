@@ -59,7 +59,7 @@ func test_settled_deck_stays_clean_until_the_ground_or_pose_moves() -> void:
 	mark.force_update_transform()
 	mark.updates = 0
 
-	for frame in 20:
+	for _frame in 20:
 		_clock += TICK
 		_barrow.settle()
 		mark.force_update_transform()
@@ -158,6 +158,35 @@ func test_the_legs_reach_the_ground() -> void:
 
 
 ## Em pé no convés com ela andando: o corpo do herói vai junto sem ninguém segurar.
+func test_rider_settles_with_the_hull_and_travels_again_on_departure() -> void:
+	var arrival: float = BarrowTimetable.HOME_TIME * DAY_SECONDS
+	_clock = arrival - 3.0
+	_barrow.settle()
+	await wait_physics_frames(2)
+	_rider.global_position = _barrow.body.hull.global_transform * Vector3(2.5, 17.3, 2.0)
+	await _ride(13 * 60)
+	assert_true(_rider.is_on_floor())
+	assert_eq(_barrow.moment.sit, 1.0)
+
+	var settled: Vector3 = _rider.global_position
+	var worst_speed: float = 0.0
+	var worst_drift: float = 0.0
+	for _tick in 60:
+		await _ride(1)
+		worst_speed = maxf(worst_speed, _rider.get_platform_velocity().length())
+		worst_drift = maxf(worst_drift, settled.distance_to(_rider.global_position))
+
+	assert_lt(worst_speed, 0.01, "sem velocidade residual da plataforma")
+	assert_lt(worst_drift, 0.02, "não escorrega no convés imóvel")
+	# Salta só o meio da longa parada, enquanto o casco continua na mesma pose.
+	_clock = arrival + BarrowTimetable.HOME_REST_SECONDS - BarrowTimetable.SIT_SECONDS - 0.5
+	var deck: Vector3 = _on_her(_rider.global_position)
+	await _ride(14 * 60)
+	assert_eq(_barrow.moment.halt, -1, "voltou a andar")
+	assert_true(_rider.is_on_floor())
+	assert_lt(_on_her(_rider.global_position).distance_to(deck), 0.6, "levou o passageiro")
+
+
 func test_whoever_stands_on_her_back_is_carried() -> void:
 	var start: Vector3
 

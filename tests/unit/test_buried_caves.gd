@@ -58,3 +58,42 @@ func test_nothing_grows_around_the_mouth_of_a_cave() -> void:
 			assert_almost_eq(BossGround.path_share(side.x, side.y), 1.0, 0.01, str(site.origin))
 			assert_true(BossGround.is_kept(side.x, side.y, 0.0), "no bush either")
 			assert_true(BossGround.is_kept(inside.x, inside.y, 0.0))
+
+
+## A grade pula os lugares distantes, sem mudar quem atende o ponto nas bordas do
+## alcance nem nas divisas da grade (inclusive nas coordenadas negativas).
+func test_ground_sample_index_keeps_the_same_sites_in_catalog_order() -> void:
+	var missed: Array[Vector2] = []
+	var covered: int = 0
+	var offsets: Array[float] = [-1.0, -0.99999, -0.5, 0.0, 0.5, 0.99999, 1.0]
+
+	for site in BossGround.sites():
+		for step_x in offsets:
+			for step_z in offsets:
+				var point: Vector2 = site.origin + site.reach * Vector2(step_x, step_z)
+
+				if not _ground_index_matches(point):
+					missed.append(point)
+
+				covered += 1
+
+		var edge: Vector2 = (site.origin / BossGround.CELL_SIZE).round() * BossGround.CELL_SIZE
+
+		for delta in [Vector2.ZERO, Vector2.ONE * 0.001, -Vector2.ONE * 0.001]:
+			var point: Vector2 = edge + delta
+
+			if not _ground_index_matches(point):
+				missed.append(point)
+
+	assert_gt(covered, 0)
+	assert_eq(missed, [])
+	assert_true(BossGround._candidates(0.0, -13.0).is_empty(), "a vila não varre o catálogo")
+
+
+func _ground_index_matches(point: Vector2) -> bool:
+	var matches := func(site: BossGround.Site) -> bool: return site.has(point - site.origin)
+
+	return (
+		BossGround._candidates(point.x, point.y).filter(matches)
+		== BossGround.sites().filter(matches)
+	)
