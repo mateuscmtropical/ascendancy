@@ -53,10 +53,18 @@ func _settings_of(path: String) -> ConfigFile:
 	return settings
 
 
+## De uma folha de quadros (Texture2DArray), o lado de um quadro.
 func _side(path: String) -> int:
-	var texture: Texture2D = load(path)
+	var texture: Texture = load(path)
 
-	return maxi(texture.get_width(), texture.get_height())
+	if texture is TextureLayered:
+		var frames: TextureLayered = texture
+
+		return maxi(frames.get_width(), frames.get_height())
+
+	var whole: Texture2D = texture
+
+	return maxi(whole.get_width(), whole.get_height())
 
 
 func _textures_in(folder: String) -> PackedStringArray:
