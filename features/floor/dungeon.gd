@@ -210,15 +210,14 @@ func _add_arena() -> void:
 ## O piso da sala um passo para dentro, em (x, z) da planta.
 func _arena_outline() -> PackedVector2Array:
 	var to_plan: Transform3D = transform.affine_inverse()
+	var found: PackedVector2Array = PackedVector2Array()
 
-	return PackedVector2Array(
-		Array(room().inner(ARENA_STEP_IN)).map(
-			func(corner: Vector2) -> Vector2:
-				var spot: Vector3 = to_plan * Vector3(corner.x, 0.0, corner.y)
+	for corner in room().inner(ARENA_STEP_IN):
+		var spot: Vector3 = to_plan * Vector3(corner.x, 0.0, corner.y)
 
-				return Vector2(spot.x, spot.z)
-		)
-	)
+		found.append(Vector2(spot.x, spot.z))
+
+	return found
 
 
 func _mark(called: String, spot: Vector3) -> void:

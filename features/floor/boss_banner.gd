@@ -98,13 +98,15 @@ func _draw_word(middle: float, scale_by: float, alpha: float) -> void:
 	var grown: float = lerpf(1.0, 1.07, clampf(_age / SECONDS, 0.0, 1.0))
 	var letter_size: int = roundi(TEXT_SIZE * scale_by * grown)
 	var gap: float = lerpf(SPREAD.x, SPREAD.y, 1.0 - exp(-_age * 0.9)) * scale_by
-	var widths: Array = Array(TEXT.split("")).map(
-		func(letter: String) -> float:
-			return (
-				BossBar.FONT.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, letter_size).x
-			)
-	)
-	var whole: float = widths.reduce(func(sum: float, wide: float) -> float: return sum + wide)
+	var widths: Array[float] = []
+	var whole: float = 0.0
+
+	for letter in TEXT:
+		widths.append(
+			BossBar.FONT.get_string_size(letter, HORIZONTAL_ALIGNMENT_LEFT, -1, letter_size).x
+		)
+		whole += widths[-1]
+
 	var pen: Vector2 = Vector2(
 		(size.x - whole - gap * (TEXT.length() - 1)) * 0.5, middle + letter_size * 0.3
 	)

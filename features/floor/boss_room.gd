@@ -81,14 +81,11 @@ static func of_cave(
 
 	room.middle = place * center
 	room.ceiling = INF
-	room.outline = PackedVector2Array(
-		Array(_largest(pieces)).map(
-			func(corner: Vector2) -> Vector2:
-				return _flat(
-					place * _raised(ground.corner + (corner - Vector2.ONE * 0.5) * ground.step)
-				)
-		)
-	)
+
+	for corner in _largest(pieces):
+		var spot: Vector2 = ground.corner + (corner - Vector2.ONE * 0.5) * ground.step
+
+		room.outline.append(_flat(place * _raised(spot)))
 
 	for gap: Array in gaps:
 		var half_way: Vector2 = (gap[0] + gap[1]) * 0.5
