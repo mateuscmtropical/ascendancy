@@ -126,8 +126,8 @@ func shine(glow: float) -> void:
 ## Its own look instead of the flat colour. UV is where it is on the ribbon: how far behind the
 ## blade (m, along the way of the point) and from its inner edge (0) to the point (1). UV2 is how
 ## fresh it is there (1 at the blade, 0 where the ribbon ends) and how wide it is (m).
-## When it narrows it keeps the shape of the plain ribbon, closing on the point as it ages, and UV.x is
-## how fresh it is there.
+## When it narrows it keeps the shape of the plain ribbon, closing on the point as it ages, and
+## UV.x is how fresh it is there.
 func look(material: Material, narrows: bool = false) -> void:
 	_skin = material
 	_narrows = narrows
