@@ -93,14 +93,15 @@ func _init() -> void:
 			_claw_bases.append(base)
 			_claw_tips.append(tip)
 
-	_init_feet(homes)
+	_planted = PlantedLegs.new(homes, 4, FOOT_CLEAR, STEP_CFG)
+	_planted.set_bones(THIGH_VEC, SHIN_VEC, SHIN_TIP)
 
 
 func _ready() -> void:
 	_creature = CreatureShape.creature_above(self)
 	_tactics = _creature.tactics as ShelltickTactics if _creature != null else null
 	_last_spot = global_position
-	_reset_feet()
+	_planted.reset(_creature_transform())
 	pose(0.0)
 
 
@@ -298,9 +299,11 @@ func _pose_sac_and_head(step: ShelltickTactics.Step) -> void:
 	_skin.emission_enabled = _swell > 0.05
 	_skin.emission_energy_multiplier = _swell * (0.3 + 0.18 * sin(_seconds * 7.0))
 	_head.rotation = Vector3(
-		0.12 * sin(_seconds * 5.0)
-		+ (0.5 if step == ShelltickTactics.Step.LATCH else 0.0)
-		+ bite_pitch,
+		(
+			0.12 * sin(_seconds * 5.0)
+			+ (0.5 if step == ShelltickTactics.Step.LATCH else 0.0)
+			+ bite_pitch
+		),
 		bite_yaw,
 		0.0
 	)
@@ -332,12 +335,12 @@ func _pose_legs(step: ShelltickTactics.Step, is_loose: bool, delta: float) -> vo
 	var spin_active: bool = (
 		move == &"spin_legs" and _artist()._clock > 0.18 and _artist()._clock < 0.7
 	)
-	var body_inv: Transform3D = _body_in_creature.affine_inverse()
 	var xform: Transform3D = _creature_transform()
 	var inv: Transform3D = xform.affine_inverse()
 
-	if not _foot_ready:
-		_reset_feet()
+	if not _planted.is_ready():
+		_planted.reset(xform)
+	_planted.begin_pose(_body_in_creature)
 
 	for index in LEGS:
 		if is_tactic_air or is_loose or _dead > 0.0:
@@ -346,46 +349,37 @@ func _pose_legs(step: ShelltickTactics.Step, is_loose: bool, delta: float) -> vo
 
 		var side: float = 1.0 if index < 4 else -1.0
 		var is_front: bool = index % 4 == 0
-		var home: Vector3 = _foot_home[index]
+		var home: Vector3 = _planted.homes[index]
 		var is_ground: bool = false
 		var wanted: Vector3
 
 		if move == &"leg_rake" and is_front:
 			wanted = _rake_claw(side)
-			_sync_foot(index, xform)
+			_planted.sync(index, xform)
 		elif spin_active:
 			wanted = _spin_blade(index, side)
-			_sync_foot(index, xform)
+			_planted.sync(index, xform)
 		elif airborne:
 			wanted = Vector3(
 				home.x * 0.95,
 				maxf(curr_lift.origin.y + (0.14 if is_front else 0.2), 0.1),
 				home.z + (0.28 if is_front else -0.14)
 			)
-			_sync_foot(index, xform)
+			_planted.sync(index, xform)
 		elif move == &"nip" and is_front and (_coil > 0.2 or _strike > 0.2):
 			wanted = Vector3(
 				home.x * (1.12 - 0.24 * _strike),
 				FOOT_CLEAR + 0.18 * _coil + 0.12 * _strike,
 				home.z + 0.22 * _strike - 0.06 * _coil
 			)
-			_sync_foot(index, xform)
+			_planted.sync(index, xform)
 		else:
-			wanted = _step_foot(index, 4, xform, inv, delta, FOOT_CLEAR, STEP_CFG)
+			wanted = _planted.step(index, xform, inv, _vel, delta)
 			is_ground = true
 
-		var foot_c: Vector3 = _blend_foot(index, wanted, is_ground, FOOT_CLEAR, delta)
+		var foot_c: Vector3 = _planted.blend(index, wanted, is_ground, delta)
 
-		_apply_leg_ik(
-			_thighs[index],
-			_shins[index],
-			foot_c,
-			body_inv,
-			THIGH_VEC,
-			SHIN_VEC,
-			SHIN_TIP,
-			FOOT_CLEAR
-		)
+		_planted.apply(_thighs[index], _shins[index], foot_c)
 
 	var can_cut: bool = not is_tactic_air and not is_loose and _dead <= 0.0 and _move_cutting
 	var cut_r: bool = (

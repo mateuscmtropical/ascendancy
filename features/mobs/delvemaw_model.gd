@@ -294,40 +294,43 @@ func _bend(delta: float, alarm: float) -> void:
 
 
 func _link_pitch(move: StringName, link: int) -> float:
+	var pitch: float = GUARD[link]
+
 	if _dead > 0.0:
-		return LIMP[link]
+		pitch = LIMP[link]
+	elif is_buried():
+		pitch = TALL[link]
+	else:
+		match move:
+			&"spew":
+				pitch = LUNGE[link] if _fires(SPEW_SECONDS) else COCK[link]
+			&"erupt":
+				var since: float = _since()
+				var blend_g: float = smoothstep(0.2, 0.6, since)
 
-	if is_buried():
-		return TALL[link]
+				pitch = lerpf(TALL[link], GUARD[link], blend_g) if since < INF else TALL[link]
+			&"snap":
+				var c_val: float = lerpf(GUARD[link], COCK[link], _coil)
+				var heavy: float = 1.08 if _hit_index == 2 else 1.0
 
-	match move:
-		&"spew":
-			return LUNGE[link] if _fires(SPEW_SECONDS) else COCK[link]
-		&"erupt":
-			var since: float = _since()
-			var blend_g: float = smoothstep(0.2, 0.6, since)
+				pitch = lerpf(
+					c_val, LUNGE[link] * heavy, clampf(_strike + _through * 0.35, 0.0, 1.0)
+				)
+			&"scythe":
+				var active: float = clampf(_coil * 0.65 + _strike + _through * 0.5, 0.0, 1.0)
 
-			return lerpf(TALL[link], GUARD[link], blend_g) if since < INF else TALL[link]
-		&"snap":
-			var c_val: float = lerpf(GUARD[link], COCK[link], _coil)
-			var heavy: float = 1.08 if _hit_index == 2 else 1.0
+				pitch = lerpf(GUARD[link], SWEEP[link], active)
+			&"flail":
+				if is_stuck():
+					pitch = SLAM[link]
+				else:
+					var rear_p: float = lerpf(GUARD[link], REAR[link], _coil)
 
-			return lerpf(c_val, LUNGE[link] * heavy, clampf(_strike + _through * 0.35, 0.0, 1.0))
-		&"scythe":
-			var active: float = clampf(_coil * 0.65 + _strike + _through * 0.5, 0.0, 1.0)
+					pitch = lerpf(rear_p, SLAM[link], clampf(_strike, 0.0, 1.0))
+			&"delve":
+				pitch = lerpf(GUARD[link], TALL[link], smoothstep(0.0, 0.3, _move_progress))
 
-			return lerpf(GUARD[link], SWEEP[link], active)
-		&"flail":
-			if is_stuck():
-				return SLAM[link]
-
-			var rear_p: float = lerpf(GUARD[link], REAR[link], _coil)
-
-			return lerpf(rear_p, SLAM[link], clampf(_strike, 0.0, 1.0))
-		&"delve":
-			return lerpf(GUARD[link], TALL[link], smoothstep(0.0, 0.3, _move_progress))
-
-	return GUARD[link]
+	return pitch
 
 
 func _lateral_turn(move: StringName) -> float:
@@ -414,7 +417,10 @@ func _update_ribbon() -> void:
 	var move: StringName = _move_name()
 	var is_cut_move: bool = move == &"scythe" or move == &"gyre" or move == &"snap"
 	var ok: bool = (
-		is_cut_move and _move_cutting and not is_buried() and _dead <= 0.0
+		is_cut_move
+		and _move_cutting
+		and not is_buried()
+		and _dead <= 0.0
 		and (_creature == null or _creature._stun <= 0.0)
 	)
 

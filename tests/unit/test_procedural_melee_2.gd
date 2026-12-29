@@ -74,8 +74,10 @@ func test_linkmite_chains_alternation_and_ribbons() -> void:
 
 	assert_true(saw_tail, "linkmite tail_lash draws tail arc ribbon")
 	gut.p(
-		"Linkmite chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f tail_ribbon=%s"
-		% [worst_pos, worst_rot, lowest, saw_tail]
+		(
+			"Linkmite chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f tail_ribbon=%s"
+			% [worst_pos, worst_rot, lowest, saw_tail]
+		)
 	)
 
 
@@ -91,9 +93,7 @@ func test_gloamwing_every_move_clears_floor_and_moves_whole_body() -> void:
 		lowest_all = minf(lowest_all, stats["lowest_y"])
 		peak_speed_all = maxf(peak_speed_all, stats["max_speed"])
 		assert_gte(
-			stats["lowest_y"],
-			FLOOR_LIMIT,
-			"gloamwing %s floor (%s)" % [move, stats["lowest_part"]]
+			stats["lowest_y"], FLOOR_LIMIT, "gloamwing %s floor (%s)" % [move, stats["lowest_part"]]
 		)
 		assert_lt(stats["max_speed"], MAX_BODY_SPEED, "gloamwing %s body speed" % move)
 		assert_gt(stats["rot_span"] + stats["pos_span"], 0.35, "gloamwing %s moves body" % move)
@@ -148,8 +148,10 @@ func test_gloamwing_chains_alternation_and_ribbons() -> void:
 
 	assert_true(saw_claw, "gloamwing rake draws claw arc ribbons")
 	gut.p(
-		"Gloamwing chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f wing=%s claw=%s"
-		% [worst_pos, worst_rot, lowest, saw_wing, saw_claw]
+		(
+			"Gloamwing chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f wing=%s claw=%s"
+			% [worst_pos, worst_rot, lowest, saw_wing, saw_claw]
+		)
 	)
 
 
@@ -212,8 +214,7 @@ func _sweep_move(
 		min_p = min_p.min(xform.origin)
 		max_p = max_p.max(xform.origin)
 		max_rot = maxf(
-			max_rot,
-			rest_q.angle_to(xform.basis.orthonormalized().get_rotation_quaternion())
+			max_rot, rest_q.angle_to(xform.basis.orthonormalized().get_rotation_quaternion())
 		)
 
 		var low: Array = _lowest_mesh_info(creature, model)
@@ -232,11 +233,7 @@ func _sweep_move(
 
 
 func _sweep_chain(
-	creature: Creature,
-	model: ArtModel,
-	body_node: Node3D,
-	first: StringName,
-	next: StringName
+	creature: Creature, model: ArtModel, body_node: Node3D, first: StringName, next: StringName
 ) -> Dictionary:
 	creature.global_position = Vector3.ZERO
 	creature.global_rotation = Vector3.ZERO

@@ -95,9 +95,7 @@ func test_hoarskull_every_melee_move_clears_floor_and_moves_whole_body() -> void
 		lowest_all = minf(lowest_all, stats["lowest_y"])
 		peak_speed_all = maxf(peak_speed_all, stats["max_speed"])
 		assert_gte(
-			stats["lowest_y"],
-			FLOOR_LIMIT,
-			"hoarskull %s floor (%s)" % [move, stats["lowest_part"]]
+			stats["lowest_y"], FLOOR_LIMIT, "hoarskull %s floor (%s)" % [move, stats["lowest_part"]]
 		)
 		assert_lt(stats["max_speed"], MAX_BODY_SPEED, "hoarskull %s body speed" % move)
 		assert_gt(stats["rot_span"] + stats["pos_span"], 0.35, "hoarskull %s moves body" % move)
@@ -158,8 +156,10 @@ func test_hoarskull_chains_alternation_and_ribbons() -> void:
 
 	assert_true(saw_halo, "hoarskull halo draws frost ring ribbons")
 	gut.p(
-		"Hoarskull chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f blade=%s halo=%s"
-		% [worst_pos, worst_rot, lowest, saw_blade, saw_halo]
+		(
+			"Hoarskull chains: worst_pos=%.4f m worst_rot=%.3f rad lowest_y=%.4f blade=%s halo=%s"
+			% [worst_pos, worst_rot, lowest, saw_blade, saw_halo]
+		)
 	)
 
 
@@ -178,9 +178,7 @@ func _spawn(species: Creature.Species) -> Creature:
 	return creature
 
 
-func _sweep_delvemaw_move(
-	creature: Creature, model: DelvemawModel, move: StringName
-) -> Dictionary:
+func _sweep_delvemaw_move(creature: Creature, model: DelvemawModel, move: StringName) -> Dictionary:
 	creature.global_position = Vector3.ZERO
 	creature.global_rotation = Vector3.ZERO
 	creature._artist.drop()
@@ -255,9 +253,7 @@ func _sweep_delvemaw_chain(
 	return before.distance_to(_head_in_creature(creature, model))
 
 
-func _sample_delvemaw_head(
-	creature: Creature, model: DelvemawModel, move: StringName
-) -> Vector3:
+func _sample_delvemaw_head(creature: Creature, model: DelvemawModel, move: StringName) -> Vector3:
 	creature._artist.drop()
 	for _idle in 12:
 		model.pose(STEP)
@@ -322,8 +318,7 @@ func _sweep_hoarskull_move(
 		min_p = min_p.min(xform.origin)
 		max_p = max_p.max(xform.origin)
 		max_rot = maxf(
-			max_rot,
-			rest_q.angle_to(model._skull.basis.orthonormalized().get_rotation_quaternion())
+			max_rot, rest_q.angle_to(model._skull.basis.orthonormalized().get_rotation_quaternion())
 		)
 
 		var low: Array = _lowest_mesh_info(creature, model)
@@ -401,9 +396,7 @@ func _sweep_hoarskull_chain(
 	return {"seam_pos": seam_pos, "seam_rot": seam_rot, "lowest_y": lowest_y}
 
 
-func _sample_hoarskull_yaw(
-	creature: Creature, model: HoarskullModel, move: StringName
-) -> float:
+func _sample_hoarskull_yaw(creature: Creature, model: HoarskullModel, move: StringName) -> float:
 	creature._artist.drop()
 	creature._body._lift.transform = Transform3D.IDENTITY
 	for _idle in 8:

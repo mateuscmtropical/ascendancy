@@ -27,6 +27,8 @@ extends Resource
 ## Estado pré-alocado por bicho (evita referência circular com ArtModel e alocação por quadro).
 class Phase:
 	extends RefCounted
+	var base_side: float = 1.0
+	var base_height: float = 1.0
 	var coil: float = 0.0
 	var strike: float = 0.0
 	var through: float = 0.0
@@ -43,26 +45,18 @@ class Phase:
 
 
 ## Preenche as fases do golpe em curso em out sem alocar por quadro.
-func sample(
-	out: Phase,
-	move: Dictionary,
-	strikes: Array,
-	clock: float,
-	is_holding: bool,
-	base_side: float,
-	base_height: float
-) -> void:
+func sample(out: Phase, move: Dictionary, strikes: Array, clock: float, is_holding: bool) -> void:
 	out.hold = 1.0 if is_holding else 0.0
 	out.hit_count = strikes.size()
 
 	if strikes.is_empty():
-		_sample_evade(out, move, clock, base_side, base_height)
+		_sample_evade(out, move, clock)
 		return
 
-	_sample_strikes(out, move, strikes, clock, base_side, base_height)
+	_sample_strikes(out, move, strikes, clock)
 
 
-func clear(out: Phase, base_side: float, base_height: float) -> void:
+func clear(out: Phase) -> void:
 	out.coil = 0.0
 	out.strike = 0.0
 	out.through = 0.0
@@ -71,39 +65,30 @@ func clear(out: Phase, base_side: float, base_height: float) -> void:
 	out.arc = 0.0
 	out.hit_index = 0
 	out.hit_count = 0
-	out.hit_side = base_side
-	out.hit_height = base_height
+	out.hit_side = out.base_side
+	out.hit_height = out.base_height
 	out.hold = 0.0
 	out.progress = 0.0
 	out.cutting = false
 
 
-func _sample_evade(
-	out: Phase, move: Dictionary, clock: float, base_side: float, base_height: float
-) -> void:
+func _sample_evade(out: Phase, move: Dictionary, clock: float) -> void:
 	var total: float = maxf(move.get("recover", 0.5), 0.05)
 	var share: float = clampf(clock / total, 0.0, 1.0)
 
 	out.hit_index = 0
-	out.hit_side = base_side
-	out.hit_height = base_height
+	out.hit_side = out.base_side
+	out.hit_height = out.base_height
 	out.progress = share
 	out.coil = sin(clampf(share / 0.25, 0.0, 1.0) * PI)
 	out.strike = 0.0
 	out.through = 0.0
 	out.recover = smoothstep(0.65, 1.0, share)
 	out.swing = -sin(share * PI)
-	out.arc = base_side * sin(share * PI) * 0.5
+	out.arc = out.base_side * sin(share * PI) * 0.5
 
 
-func _sample_strikes(
-	out: Phase,
-	move: Dictionary,
-	strikes: Array,
-	clock: float,
-	base_side: float,
-	base_height: float
-) -> void:
+func _sample_strikes(out: Phase, move: Dictionary, strikes: Array, clock: float) -> void:
 	var count: int = strikes.size()
 	var recover_len: float = maxf(move.get("recover", 0.5), 0.1)
 	var move_end: float = strikes[count - 1].x + recover_len
@@ -130,8 +115,8 @@ func _sample_strikes(
 	var is_last: bool = idx == count - 1
 	var snap_len: float = minf(snap_seconds, maxf((hit - win_start) * 0.52, 0.04))
 	var snap_start: float = hit - snap_len
-	var side: float = base_side * (1.0 if idx % 2 == 0 else -1.0)
-	var high: float = base_height * (1.0 if idx % 2 == 0 else -1.0)
+	var side: float = out.base_side * (1.0 if idx % 2 == 0 else -1.0)
+	var high: float = out.base_height * (1.0 if idx % 2 == 0 else -1.0)
 
 	out.hit_index = idx
 	out.hit_side = side
@@ -179,47 +164,3 @@ func _sample_strikes(
 		out.recover = rec
 		out.swing = overshoot * (1.0 - rec) - 0.08 * sin(rec * PI)
 		out.arc = side * overshoot * (1.0 - rec)
-
-
-## Resolve uma perna de dois gomos (coxa + canela no plano local da junta) para alcançar foot_local
-## a partir de hip_local com o joelho sempre para cima. Devolve Vector3(yaw, coxa_z, canela_z).
-static func solve_leg_ik(
-	hip_local: Vector3, foot_local: Vector3, thigh_vec: Vector2, shin_vec: Vector2
-) -> Vector3:
-	var delta: Vector3 = foot_local - hip_local
-	var yaw: float = atan2(-delta.z, delta.x)
-	var reach: float = sqrt(delta.x * delta.x + delta.z * delta.z)
-	var height: float = delta.y
-	var len1: float = thigh_vec.length()
-	var len2: float = shin_vec.length()
-	var phi1: float = atan2(thigh_vec.y, thigh_vec.x)
-	var phi2: float = atan2(shin_vec.y, shin_vec.x)
-	var min_d: float = absf(len2 - len1) + 0.04
-	var max_d: float = len1 + len2 - 0.015
-	var raw_d: float = sqrt(reach * reach + height * height)
-	var tr: float = reach
-	var th: float = height
-
-	# Garante (tr, th) no anel alcançável sem empurrar o pé para baixo do piso.
-	if raw_d < min_d:
-		th = clampf(height, -min_d * 0.9, min_d * 0.9)
-		tr = sqrt(maxf(min_d * min_d - th * th, 0.001))
-	elif raw_d > max_d:
-		var k: float = max_d / raw_d
-
-		tr *= k
-		th *= k
-
-	var dist: float = sqrt(tr * tr + th * th)
-	var theta: float = atan2(th, maxf(tr, 0.001))
-	var cos_a: float = clampf(
-		(len1 * len1 + dist * dist - len2 * len2) / maxf(2.0 * len1 * dist, 0.0001), -1.0, 1.0
-	)
-	var ang1: float = theta + acos(cos_a)
-	var a1: float = ang1 - phi1
-	var knee_r: float = len1 * cos(ang1)
-	var knee_h: float = len1 * sin(ang1)
-	var ang2: float = atan2(th - knee_h, tr - knee_r)
-	var a2: float = wrapf(ang2 - a1 - phi2, -PI, PI)
-
-	return Vector3(yaw, a1, a2)

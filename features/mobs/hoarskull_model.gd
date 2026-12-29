@@ -285,23 +285,32 @@ func _size_of(index: int) -> float:
 
 
 func _place(index: int) -> Transform3D:
+	var place: Transform3D = _in_guard(index)
+
 	if _dead > 0.0:
-		return _strewn(index, 0.5 + 0.09 * index, -_body_in_creature.origin.y + 0.22)
+		place = _strewn(index, 0.5 + 0.09 * index, -_body_in_creature.origin.y + 0.22)
+	else:
+		match _move_name():
+			&"cleave":
+				place = _in_blade(index)
+			&"halo":
+				place = _in_halo(index)
+			&"lance":
+				place = _in_lance(index)
+			&"volley" when index < LONGS:
+				place = _in_fan(index)
+			&"volley" when index < LONGS + MIDS:
+				place = _in_wing(index)
+			&"thorns" when index < LONGS + MIDS and _since() < 0.7:
+				place = _in_ground(index)
+			&"thorns" when index < LONGS + MIDS and _left() < INF:
+				place = _in_claw(index)
+			&"shatter":
+				var r: float = SHATTER_REACH * (0.6 + 0.4 * fmod(index * 0.37, 1.0))
 
-	match _move_name():
-		&"cleave": return _in_blade(index)
-		&"halo": return _in_halo(index)
-		&"lance": return _in_lance(index)
-		&"volley" when index < LONGS: return _in_fan(index)
-		&"volley" when index < LONGS + MIDS: return _in_wing(index)
-		&"thorns" when index < LONGS + MIDS and _since() < 0.7: return _in_ground(index)
-		&"thorns" when index < LONGS + MIDS and _left() < INF: return _in_claw(index)
-		&"shatter":
-			var r: float = SHATTER_REACH * (0.6 + 0.4 * fmod(index * 0.37, 1.0))
+				place = _strewn(index, r, -0.62) if is_bare() else _clenched(index)
 
-			return _strewn(index, r, -0.62) if is_bare() else _clenched(index)
-
-	return _in_guard(index)
+	return place
 
 
 func _in_guard(index: int) -> Transform3D:
@@ -446,9 +455,8 @@ func _in_ground(index: int) -> Transform3D:
 func _clenched(index: int) -> Transform3D:
 	var angle: float = index * 2.399
 	var up: float = 1.0 - 2.0 * (index + 0.5) / _shards.size()
-	var way: Vector3 = Vector3(
-		sin(angle) * sqrt(1.0 - up * up), up, cos(angle) * sqrt(1.0 - up * up)
-	)
+	var rad: float = sqrt(1.0 - up * up)
+	var way: Vector3 = Vector3(sin(angle) * rad, up, cos(angle) * rad)
 	var tremble: float = 1.0 + 0.14 * sin(_seconds * 64.0 + index) * _coil
 
 	return _at(way * lerpf(0.56, 0.38, _coil) * tremble, way)
@@ -474,10 +482,11 @@ func _update_ribbons() -> void:
 
 static func _at(spot: Vector3, way: Vector3) -> Transform3D:
 	var up: Vector3 = way.normalized()
-
-	return Transform3D(
-		Basis(Quaternion(Vector3.UP, up) if up.y > -0.999 else Quaternion(Vector3.RIGHT, PI)), spot
+	var q: Quaternion = (
+		Quaternion(Vector3.UP, up) if up.y > -0.999 else Quaternion(Vector3.RIGHT, PI)
 	)
+
+	return Transform3D(Basis(q), spot)
 
 
 static func _put(piece: StringName, parent: Node3D, spot: Vector3) -> MeshInstance3D:

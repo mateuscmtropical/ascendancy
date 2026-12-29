@@ -174,8 +174,12 @@ func _fill_move_wheel(move: StringName) -> void:
 func _pose_chain(is_balled: bool, is_flipped: bool, is_dead: bool, delta: float) -> void:
 	var move: StringName = _move_name()
 	var can_act: bool = (
-		move != &"" and not is_balled and not is_flipped and not is_dead
-		and _curl < 0.15 and _flip < 0.15
+		move != &""
+		and not is_balled
+		and not is_flipped
+		and not is_dead
+		and _curl < 0.15
+		and _flip < 0.15
 	)
 	var w_pitch: float = 0.0
 	var w_yaw: float = 0.0
@@ -246,9 +250,7 @@ func _pose_chain(is_balled: bool, is_flipped: bool, is_dead: bool, delta: float)
 		var ripple: float = sin(_seconds * 7.0 - index * 0.9) * (1.0 - _curl)
 		var scurry: float = sin(_seconds * 19.0 - index * 1.1) * _bend_wave
 		var tail_anchor: float = maxf(share - 0.35, 0.0) * sin(rear_angle) * 0.85 * free
-		var yaw_off: float = (
-			(_bend_yaw * (0.5 - share) + _bend_tail * tail_w + scurry * 0.9) * free
-		)
+		var yaw_off: float = (_bend_yaw * (0.5 - share) + _bend_tail * tail_w + scurry * 0.9) * free
 		var pitch_off: float = (
 			(_bend_pitch * front_w - _bend_arch * (0.45 - share) + tail_w * rear_angle * 0.7) * free
 		)
