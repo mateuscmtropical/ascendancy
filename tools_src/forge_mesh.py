@@ -24,6 +24,8 @@ def material(name):
         baseColorFactor=[*rgb, 1], metallicFactor=metal, roughnessFactor=rough))
     if name == "glass":
         m["emissiveFactor"] = [.04, .75, .6]
+    elif name == "coals":
+        m["emissiveFactor"] = [.86, .117, .008]
     return m
 
 

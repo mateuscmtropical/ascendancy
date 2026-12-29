@@ -18,6 +18,7 @@ var weight: float = 3.0
 var moveset: FighterMoves.Moveset = FighterMoves.Moveset.CUT
 var is_blunt: bool = false
 var is_tidewake: bool = false
+var is_kilnfall: bool = false
 
 
 static func of(item: StringName) -> WieldedWeapon:
@@ -31,6 +32,7 @@ static func of(item: StringName) -> WieldedWeapon:
 	weapon.moveset = ItemCatalog.moveset_of(item)
 	weapon.is_blunt = BLUNT_ITEMS.has(item)
 	weapon.is_tidewake = GearRoll.kind_of(item) == &"tidewake"
+	weapon.is_kilnfall = GearRoll.kind_of(item) == &"machado"
 
 	return weapon
 

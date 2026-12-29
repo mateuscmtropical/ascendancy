@@ -20,6 +20,7 @@ from mathutils import Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import kilnfall
 import build_starter_weapons as base  # noqa: E402
 import build_town_houses as town  # noqa: E402
 from shop_props_arms import gem  # noqa: E402
@@ -150,6 +151,9 @@ if __name__ == "__main__":
 
     with tempfile.TemporaryDirectory(prefix="armas_") as texture_dir:
         for weapon_name, build in base.requested(WEAPONS).items():
+            if weapon_name == "machado":
+                kilnfall.build(base.OUTPUT_DIR / "machado.glb")
+                continue
             bpy.ops.wm.read_factory_settings(use_empty=True)
             builder = town.Builder(weapon_name)
             builder.materials["madeira"] = town.textured_material("M_WeaponWood", base.painted_texture(Path(texture_dir)), roughness=0.85)

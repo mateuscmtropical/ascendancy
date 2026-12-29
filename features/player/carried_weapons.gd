@@ -146,6 +146,10 @@ func place(
 
 	if has_tide and main != null:
 		TidewakeSpray.mount(main, _model)
+	elif is_main_in_hand and main_weapon == "machado" and main != null:
+		main_trail.color = Color(1.34, 0.79, 0.38, 0.52)
+		main_trail.aged_color = Color(0.64, 0.10, 0.025, 0.14)
+		Kilnfall.mount(main, _model)
 
 	_draw_ribbon_of(main_trail, main if is_main_in_hand else null)
 	_draw_ribbon_of(off_trail, off if is_off_in_hand and not is_off_a_shield else null)

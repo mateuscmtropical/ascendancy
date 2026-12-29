@@ -78,6 +78,8 @@ func follow(fighter: UnarmedFighter) -> void:
 
 		if TidewakeMove.applies(fighter):
 			_wanted += TidewakeMove.coil(move, fighter.move_seconds() / strike)
+		elif Kilnfall.applies(fighter):
+			_wanted += Kilnfall.coil(move, fighter.move_seconds() / strike)
 
 	_last_seconds = fighter.move_seconds() if is_cut else INF
 	active = active or not _wanted.is_zero_approx()

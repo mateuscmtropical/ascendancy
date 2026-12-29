@@ -93,7 +93,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 	},
 	&"machado":
 	{
-		"name": "Woodsman's Axe",
+		"name": "Kilnfall",
 		"type": "One-handed axe",
 		"tab": Tab.WEAPONS,
 		"slot": Slot.MAIN_HAND,
@@ -102,7 +102,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"model": "res://art/weapons/machado.glb",
 		"moveset": FighterMoves.Moveset.SMASH,
 		"stats": {Stat.POWER: 1.3, Stat.REACH: 0.0, Stat.SPEED: 0.85, Stat.WEIGHT: 5.0},
-		"text": "A bearded iron head on a hickory haft. Slower than a sword, and it bites deeper.",
+		"text": "Old Barrow moved. The kiln broke. Its last coal still glows in the axe.",
 	},
 	&"maca":
 	{
