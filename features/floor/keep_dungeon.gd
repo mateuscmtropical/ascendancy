@@ -54,7 +54,10 @@ func room() -> BossRoom:
 	]:
 		found.outline.append(_to_world(corner * tile))
 
-	for edge: Vector3i in keep.plan.exits_of(hall).keys().filter(keep.plan.open_edges.has):
+	for edge in keep.plan.exits_of(hall):
+		if not keep.plan.open_edges.has(edge):
+			continue
+
 		var middle: Vector2 = Vector2(edge.x + 1, edge.z + 1) * 0.5 * tile
 		var aside: Vector2 = (Vector2.UP if edge.x % 2 != 0 else Vector2.RIGHT) * tile * 0.5
 
