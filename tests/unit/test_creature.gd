@@ -401,8 +401,8 @@ func _is_arrow(node: Node) -> bool:
 	return node is CreatureArrow
 
 
-## From the hero outwards, as every blow of his: aimed at a fixed side it threw one wolf in sixty into
-## him, and what set the two bodies apart again counted as the wolf having walked.
+## From the hero outwards, as every blow of his: aimed at a fixed side it threw one wolf in sixty
+## into him, and what set the two bodies apart again counted as the wolf having walked.
 func _blow_at(creature: Creature, energy: float) -> Impact:
 	var lift: float = CreatureStats.BODY_BY_SPECIES[creature.species].x
 	var center: Vector3 = creature.global_position + Vector3.UP * lift
