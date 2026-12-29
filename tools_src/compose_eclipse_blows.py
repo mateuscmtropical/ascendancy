@@ -42,13 +42,18 @@ class Mix:
 
         return self
 
-    def done(self, peak=0.94, drive=1.4, fade=0.5, room=0.8):
-        """Pressed against its ceiling: what is under the loudest instant is heard as loud as it."""
+    def done(self, peak=0.94, drive=1.4, fade=0.5, room=0.8, falls=None):
+        """Pressed against its ceiling: what is under the loudest instant is heard as loud as it.
+        falls = (from, to, share): then the tail drops out of the way, so the next blow has something to rise from."""
         song = self.dry + cave(self.wet) * room
         song = band(song, 27.0)
         song = np.tanh(song / np.percentile(np.abs(song), 99.7) * drive)
         end = len(song) / RATE
         song = shape(song, [(0, 1), (end - fade, 1), (end - 0.01, 0)])
+        if falls:
+            start, stop, share = falls
+            way = np.clip((np.arange(len(song)) / RATE - start) / (stop - start), 0.0, 1.0)
+            song = song * (share ** (np.sin(way * np.pi / 2) ** 1.5))[:, None]
 
         return song / np.abs(song).max() * peak
 
@@ -88,7 +93,7 @@ def cut(kit, seconds, pitch, length, roar, bark, high):
     mix.put(shape(torn(band(bark, 60.0, 1500.0), 4.0), [(0, 0), (0.03, 1), (0.5, 0)]), 0.05, 0.36, 0.4)
     mix.put(blaze(seconds - ARRIVES, 90.0, 4200.0, 0.3), ARRIVES, 0.5, 0.2)
 
-    return mix.done(0.88, 1.5)
+    return mix.done(0.88, 1.5, falls=(ARRIVES + 0.12, 0.6, 0.3))
 
 
 def tear():
@@ -186,7 +191,7 @@ def level(kit, reached):
         mix.put(shape(kit.crash, [(0, 1), (1.6, 0.3), (3.0, 0)]), 0.0, 0.5, 0.5)
         mix.put(band(source("thunder_crash_close", 1.3), 40.0, 2400.0), 0.0, 0.5, 0.4)
 
-    return mix.done(0.86 + 0.03 * reached, 1.5, 0.9)
+    return mix.done(0.86 + 0.03 * reached, 1.5, 0.9, falls=(0.3, 1.6, (0.6, 0.5, 0.4)[reached - 1]))
 
 
 def thrust(kit):
@@ -201,7 +206,7 @@ def thrust(kit):
     mix.put(kit.war[1], 0.0, 0.5, 0.5)
     mix.put(blaze(2.6), 0.03, 0.8)
 
-    return mix.done(0.94, 1.8, 0.8)
+    return mix.done(0.94, 1.8, 0.8, falls=(0.3, 1.2, 0.32))
 
 
 def crescent(kit):
@@ -219,7 +224,7 @@ def crescent(kit):
     mix.put(torn(band(kit.war[0], 45.0), 2.0), 0.0, 0.55, 0.5)
     mix.put(blaze(3.0, 70.0, 5600.0, 0.45), 0.05, 0.9)
 
-    return mix.done(0.95, 1.8, 1.0)
+    return mix.done(0.95, 1.8, 1.0, falls=(0.4, 1.4, 0.34))
 
 
 def sunder(kit):
@@ -243,7 +248,7 @@ def sunder(kit):
     mix.put(band(source("earthquake_rumble", 1.2), 28.0, 500.0), late + 0.2, 0.7, 0.2)
     mix.put(blaze(5.8, 60.0, 4800.0, 0.5), late, 1.0, 0.3)
 
-    return mix.done(0.97, 1.9, 1.8)
+    return mix.done(0.97, 1.9, 1.8, falls=(0.6, 2.4, 0.36))
 
 
 def main():
