@@ -2,7 +2,8 @@ extends Node3D
 ## One blow of the forsworn knight filmed in his own hall with sound (Movie Maker): he runs from
 ## RUN_FROM metres at a hero who stands still and gives the blow asked for, once for each camera.
 ## The same run in any version of him: what a change did to the blow is seen side by side.
-## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss],
+## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss] (
+## hero: over the shoulder of the hero, both in the picture, as with the aim locked on him),
 ## [--from=2.8: metres at which the blow starts], [--phase=2: that phase, the sword in his hands].
 ## Only his keep is raised, under the sky and the graphics of the game: it fits in a machine without
 ## a video card, and nothing is drawn between the takes.
@@ -24,6 +25,10 @@ const EYES_BY_TAKE: Dictionary[String, Vector3] = {
 	"close": Vector3(3.6, 1.3, 52.0),
 }
 const EYE_EASE: float = 7.0
+## Over the hero's shoulder: metres behind him, up and to the side, and how much of the way to the
+## boss the eye looks at.
+const SHOULDER: Vector4 = Vector4(3.6, 2.5, 1.5, 0.55)
+const SHOULDER_VIEW: float = 62.0
 
 var _arguments: Dictionary[String, String] = {}
 var _keep: Dungeon
@@ -114,12 +119,8 @@ func _film(take: String) -> void:
 	_take = take
 	_boss.set_physics_process(false)
 
-	if take == "hero":
-		_camera().look_toward(_boss.global_position + Vector3.UP * 1.4)
-		_camera().make_current()
-	else:
-		_place_eye(1.0)
-		_lens.make_current()
+	_place_eye(1.0)
+	_lens.make_current()
 
 	await get_tree().create_timer(1.2 - LIGHT_SETTLES_SECONDS).timeout
 	get_viewport().disable_3d = false
@@ -171,11 +172,16 @@ func _go_on() -> void:
 
 
 func _process(delta: float) -> void:
-	if _take in EYES_BY_TAKE:
+	if _take != "":
 		_place_eye(minf(EYE_EASE * delta, 1.0))
 
 
 func _place_eye(share: float) -> void:
+	if _take == "hero":
+		_look_over_shoulder(share)
+
+		return
+
 	var eye: Vector3 = EYES_BY_TAKE[_take]
 	var seen: Vector3 = _boss.global_position - _way * 0.7
 	var spot: Vector3 = seen + _way.cross(Vector3.UP) * eye.x + Vector3.UP * eye.y
@@ -193,5 +199,13 @@ func _mark(_strike: Vector4) -> void:
 	print("MARK lands %d" % Engine.get_process_frames())
 
 
-func _camera() -> PlayerCamera:
-	return _player.get_node("CameraYaw")
+func _look_over_shoulder(share: float) -> void:
+	var hero: Vector3 = _player.global_position
+	var spot: Vector3 = (
+		hero - _way * SHOULDER.x + Vector3.UP * SHOULDER.y + _way.cross(Vector3.UP) * SHOULDER.z
+	)
+	var seen: Vector3 = hero.lerp(_boss.global_position, SHOULDER.w) + Vector3.UP * 1.1
+
+	_lens.fov = SHOULDER_VIEW
+	_lens.global_position = _lens.global_position.lerp(spot, share)
+	_lens.look_at(seen)

@@ -18,11 +18,14 @@ const LEAVES: float = 6.0 / 30.0
 const LANDS: float = 16.0 / 30.0
 const LEAPS: float = 29.5 / 30.0
 const SLAMS: float = 41.0 / 30.0
-## The height of the body whose fall raises as much dust (FallDust).
-const PUFFS: Dictionary[float, float] = {LEAVES: 1.0, LANDS: 0.8, LEAPS: 1.2}
+## The dust of each, in metres (KnightDust), and which way it is thrown: 1 before him, -1 behind.
+const PUFFS: Dictionary[float, Vector2] = {
+	LEAVES: Vector2(1.2, -1.0), LANDS: Vector2(1.1, 1.0), LEAPS: Vector2(1.4, -1.0)
+}
+const SLAM_PUFF: float = 2.0
 ## A foot comes down at these shares of the run.
 const FOOTFALLS: Array[float] = [0.03, 0.53]
-const STEP_PUFF: float = 0.5
+const STEP_PUFF: float = 0.62
 const SCAR: Shader = preload("res://features/floor/knight_wake.gdshader")
 const SCAR_SIZE: float = 5.2
 const SCAR_SECONDS: float = 0.75
@@ -97,14 +100,14 @@ func is_streaming() -> bool:
 func _tread(before: float, now: float) -> void:
 	for footfall in FOOTFALLS:
 		if passes(footfall, before, now):
-			FallDust.burst(self, global_position - _ahead() * 0.2, STEP_PUFF)
+			KnightDust.raise(self, global_position - _ahead() * 0.2, STEP_PUFF, -_ahead())
 			trod.emit()
 
 
 func _rush(before: float, now: float) -> void:
 	for moment in PUFFS:
 		if passes(moment, before, now):
-			FallDust.burst(self, global_position, PUFFS[moment])
+			KnightDust.raise(self, global_position, PUFFS[moment].x, _ahead() * PUFFS[moment].y)
 
 	if passes(LEAVES * 0.5, before, now) or passes(LEAPS, before, now):
 		leapt.emit()
@@ -128,6 +131,7 @@ func _burn(spot: Vector3) -> void:
 	_light.light_energy = LIGHT_ENERGY
 	_shards.global_position = spot + Vector3.UP * 0.15
 	_shards.restart()
+	KnightDust.raise(self, spot, SLAM_PUFF)
 	Destruction.shake_cameras(spot, SHAKE, self)
 
 	if _fading != null:

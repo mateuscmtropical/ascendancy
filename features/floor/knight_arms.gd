@@ -32,7 +32,9 @@ const TRAIL_GLOW: float = 2.4
 const TRAIL_AGED: Color = Color(0.07, 0.16, 0.85, 1.0)
 const TRAIL_OVERREACH: Dictionary[StringName, float] = {SWORD: 0.2, DAGGERS: 0.75}
 const TRAIL_TAPER: float = 0.55
-const TRAIL_ECHOES: Array[Vector3] = [Vector3(0.98, 1.04, 0.9), Vector3(0.5, 0.54, 0.4)]
+const TRAIL_ECHOES: Array[Vector3] = [Vector3(0.55, 0.575, 0.3)]
+## See-through and combed: as a plain ribbon of light the cut was a white plate (seen in the film).
+const CUT_GLASS: Shader = preload("res://features/combat/cut_glass.gdshader")
 ## The line the point draws in the air while he runs or flies at the prey.
 const STREAM_COLOR: Color = Color(0.25, 0.6, 1.0, 0.5)
 const STREAM_INNER_SHARE: float = 0.88
@@ -43,6 +45,8 @@ const DAGGER_SIZE: float = 1.6
 const TONGUES_PER_EDGE: int = 7
 const TONGUE: Vector3 = Vector3(0.035, 0.05, 0.0)
 const EDGE: float = 0.016
+
+static var _cut_look: ShaderMaterial
 
 var in_hand: StringName = &""
 
@@ -151,8 +155,17 @@ func _add(
 	trail.overreach = TRAIL_OVERREACH[kind]
 	trail.taper = TRAIL_TAPER
 	trail.echoes = TRAIL_ECHOES
+	trail.wear(_glass())
 	line.life_seconds = STREAM_SECONDS
 	_pieces[kind].append({"node": node, "hand": hand, "stow": stow, "trail": trail, "stream": line})
+
+
+static func _glass() -> ShaderMaterial:
+	if _cut_look == null:
+		_cut_look = ShaderMaterial.new()
+		_cut_look.shader = CUT_GLASS
+
+	return _cut_look
 
 
 func _trail_of(node: Node3D, trails_in: Node3D, color: Color, inner_share: float) -> BladeTrail:

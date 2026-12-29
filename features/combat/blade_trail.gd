@@ -52,6 +52,8 @@ var _ages: PackedFloat32Array = []
 var _place_bases: PackedVector3Array = []
 var _place_tips: PackedVector3Array = []
 var _place_freshness: PackedFloat32Array = []
+## What the ribbon is drawn with; its arcs keep the plain light.
+var _dress: Material
 var _strip: ImmediateMesh = ImmediateMesh.new()
 var _material: StandardMaterial3D = StandardMaterial3D.new()
 
@@ -115,6 +117,12 @@ func follow(base: Node3D, tip: Node3D) -> void:
 ## A ribbon of light: `glow` times brighter than white.
 func shine(glow: float) -> void:
 	_material.albedo_color = Color(glow, glow, glow)
+
+
+## Draws the ribbon with this instead: UV.x is how fresh the place is, UV.y goes from the inner
+## edge to the outer one.
+func wear(look: Material) -> void:
+	_dress = look
 
 
 func start_cut() -> void:
@@ -198,7 +206,7 @@ func _draw_strip() -> void:
 		return
 
 	_lay_places()
-	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
+	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _dress if _dress != null else _material)
 
 	for place in _place_tips.size():
 		_add_edge(place)
@@ -253,8 +261,10 @@ func _add_edge(place: int) -> void:
 	var tip: Vector3 = _place_tips[place] + (_place_tips[place] - base) * overreach
 
 	_strip.surface_set_color(Color(faded, 0.0) if is_soft_inside else faded)
+	_strip.surface_set_uv(Vector2(freshness, 0.0))
 	_strip.surface_add_vertex(tip.lerp(base, freshness))
 	_strip.surface_set_color(faded)
+	_strip.surface_set_uv(Vector2(freshness, 1.0))
 	_strip.surface_add_vertex(tip)
 
 

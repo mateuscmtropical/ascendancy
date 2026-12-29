@@ -12,8 +12,10 @@ const SLAM_REACH: float = 2.4
 
 
 ## Pega o herói se ele está no alcance e dentro do arco de strike (BossCatalog); is_slam levanta
-## poeira.
-static func land(boss: Node3D, prey: Node3D, strike: Vector4, is_slam: bool) -> void:
+## poeira. has_dust: false for a body that raises dust of its own (KnightWake).
+static func land(
+	boss: Node3D, prey: Node3D, strike: Vector4, is_slam: bool, has_dust: bool = true
+) -> void:
 	var offset: Vector3 = prey.global_position - boss.global_position
 	var to_prey: Vector3 = Vector3(offset.x, 0.0, offset.z)
 	var forward: Vector3 = boss.global_basis.z
@@ -23,8 +25,10 @@ static func land(boss: Node3D, prey: Node3D, strike: Vector4, is_slam: bool) -> 
 	var chest: Vector3 = prey.global_position + Vector3.UP * STRIKE_HEIGHT
 	var ahead: Vector3 = Vector3.ZERO if is_ring else forward * strike.z * 0.7
 
-	if is_slam:
+	if is_slam and has_dust:
 		FallDust.burst(boss.get_parent(), boss.global_position + ahead, SLAM_DUST_HEIGHT)
+
+	if is_slam:
 		boss.get_tree().call_group(
 			FallingLoad.GROUP, &"feel_slam", boss.global_position + ahead, SLAM_REACH
 		)

@@ -65,6 +65,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		},
 		"stop": 1.7,
 		"slams": true,
+		"own_dust": true,
 	},
 	&"whirling_fangs":
 	{

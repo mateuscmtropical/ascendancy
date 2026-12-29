@@ -88,6 +88,7 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	_species = species
 	_model_name = scene_path.get_file().get_basename()
 	_top_off(_build_model(load(scene_path) as PackedScene, species), true)
+	BossSheen.edge(_meshes, sheen)
 	_capsule.visible = false
 	add_child(_capsule)
 
