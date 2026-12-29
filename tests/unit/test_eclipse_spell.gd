@@ -137,6 +137,33 @@ func test_the_first_cut_leads_with_the_hips_and_sets_the_blade_before_the_follow
 	assert_lt((through.chest() * through.edge).y, -0.3)
 
 
+func test_all_seven_cuts_reach_the_contact_on_ordered_keys_and_keep_it_readable() -> void:
+	for cut in EclipseBlows.TIMES:
+		var keys := EclipseBlows.moments(cut)
+		var previous := -EclipseBlows.TIMES[cut].x
+		for key: EclipseBlows.Moment in keys:
+			assert_gt(key.at, previous)
+			assert_true(key.edge.is_normalized())
+			previous = key.at
+
+		var hit := EclipseBlows.now(cut, 0.0)
+		var hold := EclipseBlows.now(cut, 2.0 / 30.0)
+		assert_gt((hit.chest() * hit.edge).dot(hold.chest() * hold.edge), 0.98)
+		assert_lt(hit.hips.distance_to(hold.hips), 0.02)
+		assert_lte(EclipseBlows.CUTS[cut].y, EclipseBlows.held_until(cut))
+
+
+func test_the_next_tap_starts_on_the_side_where_the_last_one_finished() -> void:
+	var chain := EclipseBlows.CHAIN
+	for index in range(1, chain.size()):
+		var before := chain[index - 1]
+		var link := EclipseBlows.TIMES[before]
+		var from := EclipseBlows.now(before, link.y - link.x)
+		var to: EclipseBlows.Moment = EclipseBlows.moments(chain[index])[0]
+		assert_gt((from.chest() * from.edge).dot(to.chest() * to.edge), 0.0)
+		assert_lt((from.chest() * from.grip).distance_to(to.chest() * to.grip), 0.55)
+
+
 func test_a_tap_is_a_heavy_melee_hit_that_ignites_its_victim() -> void:
 	var target: Creature
 	var before: float

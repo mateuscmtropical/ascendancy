@@ -4,9 +4,10 @@ extends RefCounted
 
 const WAY = EclipseBlows.Way
 const BLOW = EclipseBlows.Blow
+const Swing = preload("res://features/magic/eclipse_swing.gd")
 
 
-static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
+static func write(moments: Dictionary[EclipseBlows.Blow, Array], rig: Skeleton3D) -> void:
 	# The point at whoever is ahead and the arm drawn back as a bow; then all of him behind the point.
 	var draw: EclipseBlows.Moment = EclipseBlows.at(
 		0.22,
@@ -24,33 +25,8 @@ static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
 			9.0
 		)
 	]
-	moments[BLOW.THRUST] = [
-		EclipseBlows.later(draw, -0.1),
-		EclipseBlows.at(
-			-0.06,
-			WAY.CREEP,
-			Vector3(-0.05, -0.29, -0.22),
-			Vector4(-0.85, -0.55, 0.06, 0.0),
-			[Vector3(-0.28, -0.02, -0.32), Vector3(0.98, 0.02, 0.17), Vector3(0.54, -0.03, 0.16)],
-			[Vector4(0.13, 0.34, 0.1, 0), Vector4(-0.18, -0.34, -1.1, 0)]
-		),
-		EclipseBlows.at(
-			0.0,
-			WAY.THROW,
-			Vector3(0.0, -0.33, 0.3),
-			Vector4(0.45, 0.4, 0.3, 0.0),
-			[Vector3(-0.6, 0.0, 0.42), Vector3(-0.751, 0.0, 0.66), Vector3(0.45, -0.18, -0.42)],
-			[Vector4(0.13, 0.74, 0.1, 1), Vector4(-0.2, -0.5, -0.7, 0)]
-		),
-		EclipseBlows.at(
-			0.42,
-			WAY.CREEP,
-			Vector3(0.0, -0.36, 0.32),
-			Vector4(0.47, 0.42, 0.34, 0.0),
-			[Vector3(-0.6, 0.0, 0.42), Vector3(-0.77, 0.0, 0.63), Vector3(0.45, -0.18, -0.42)],
-			[Vector4(0.13, 0.74, 0.1, 0), Vector4(-0.2, -0.5, -0.7, 0)]
-		),
-	]
+	moments[BLOW.THRUST] = _thrust(rig)
+
 	# The blade behind him, low, the back to the enemy; then level through all that is before him.
 	var wound: EclipseBlows.Moment = EclipseBlows.at(
 		0.25,
@@ -68,41 +44,8 @@ static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
 			9.0
 		)
 	]
-	moments[BLOW.CRESCENT] = [
-		EclipseBlows.later(wound, -0.14),
-		EclipseBlows.at(
-			-0.09,
-			WAY.CREEP,
-			Vector3(-0.08, -0.38, -0.1),
-			Vector4(-1.2, -0.88, 0.36, -0.14),
-			[Vector3(-0.42, -0.2, -0.12), Vector3(-0.36, 0.0, -0.93), Vector3(0.28, -0.12, 0.42)],
-			[Vector4(0.22, 0.3, 0.1, 0), Vector4(-0.24, -0.26, -1.2, 0)]
-		),
-		EclipseBlows.at(
-			0.0,
-			WAY.THROW,
-			Vector3(0.0, -0.36, 0.2),
-			Vector4(0.05, 0.0, 0.34, 0.0),
-			[Vector3(-0.08, -0.17, 0.64), Vector3(-0.05, 0.0, 1.0), Vector3(0.46, -0.15, -0.1)],
-			[Vector4(0.2, 0.52, 0.2, 1), Vector4(-0.24, -0.36, -0.7, 0)]
-		),
-		EclipseBlows.at(
-			0.09,
-			WAY.SETTLE,
-			Vector3(0.08, -0.4, 0.24),
-			Vector4(0.95, 0.75, 0.36, 0.12),
-			[Vector3(0.38, -0.16, 0.34), Vector3(0.9, 0.0, -0.44), Vector3(0.42, -0.2, -0.38)],
-			[Vector4(0.2, 0.52, 0.2, 0), Vector4(-0.24, -0.36, -0.4, 0)]
-		),
-		EclipseBlows.at(
-			0.46,
-			WAY.CREEP,
-			Vector3(0.08, -0.41, 0.24),
-			Vector4(1.0, 0.8, 0.4, 0.13),
-			[Vector3(0.38, -0.18, 0.3), Vector3(0.86, -0.04, -0.52), Vector3(0.42, -0.22, -0.38)],
-			[Vector4(0.2, 0.52, 0.2, 0), Vector4(-0.24, -0.36, -0.4, 0)]
-		),
-	]
+	moments[BLOW.CRESCENT] = _crescent(rig)
+
 	# The arm straight up, the point to the sky, tall; and straight down until it points to the ground.
 	var raised: EclipseBlows.Moment = EclipseBlows.at(
 		0.3,
@@ -120,38 +63,82 @@ static func write(moments: Dictionary[EclipseBlows.Blow, Array]) -> void:
 			9.0
 		)
 	]
-	moments[BLOW.SUNDER] = [
-		EclipseBlows.later(raised, -0.16),
-		EclipseBlows.at(
-			-0.08,
-			WAY.CREEP,
-			Vector3(0.0, 0.02, -0.12),
-			Vector4(-0.12, -0.14, -0.3, 0.0),
-			[Vector3(-0.08, 0.62, -0.06), Vector3(0.0, 0.93, -0.36)],
-			[Vector4(0.2, 0.16, 0.2, 0), Vector4(-0.22, -0.2, -0.5, 0)]
-		),
-		EclipseBlows.at(
-			-0.03,
-			WAY.THROW,
-			Vector3(0.0, -0.1, 0.1),
-			Vector4(0.0, 0.0, 0.2, 0.0),
-			[Vector3(-0.02, 0.3, 0.52), Vector3(0.0, 0.5, 0.86)],
-			[Vector4(0.18, 0.62, 0.1, 1), Vector4(-0.22, -0.34, -0.3, 0)]
-		),
-		EclipseBlows.at(
-			0.0,
-			WAY.THROUGH,
-			Vector3(0.0, -0.34, 0.26),
-			Vector4(0.0, 0.0, 0.62, 0.0),
-			[Vector3(0.0, -0.46, 0.44), Vector3(0.0, -0.93, 0.36)],
-			[Vector4(0.18, 0.62, 0.1, 1), Vector4(-0.22, -0.34, -0.2, 0)]
-		),
-		EclipseBlows.at(
-			0.6,
-			WAY.SETTLE,
-			Vector3(0.0, -0.4, 0.27),
-			Vector4(0.0, 0.0, 0.7, 0.0),
-			[Vector3(0.0, -0.48, 0.42), Vector3(0.0, -0.94, 0.33)],
-			[Vector4(0.18, 0.62, 0.1, 0), Vector4(-0.22, -0.34, -0.2, 0)]
-		),
+	moments[BLOW.SUNDER] = _sunder(rig)
+
+
+## As the thrust launches, let go with the left hand and drive the right arm straight out.
+static func _thrust(rig: Skeleton3D) -> Array:
+	var swing := Swing.new(rig, &"Great_Thrust")
+	var draw := swing.sample(6, -4, WAY.GATHER, 1)
+	var hit := swing.sample(11, 0, WAY.THROUGH, 0)
+	var push := swing.sample(14, 8, WAY.SETTLE)
+	draw.feet[1].y = 0.09
+	for moment: EclipseBlows.Moment in [hit, push]:
+		moment.both = 0.0
+		moment.grip = moment.chest().inverse() * Vector3(-0.11, -0.04, 0.72)
+		moment.edge = moment.chest().inverse() * Vector3.BACK
+		moment.free = Vector3(0.41, -0.23, -0.27)
+	return [
+		draw,
+		swing.sample(7, -3, WAY.THROW),
+		swing.sample(8, -2, WAY.THROUGH),
+		swing.sample(9, -1, WAY.THROUGH),
+		hit,
+		Swing.brace(hit),
+		push,
+		swing.sample(16, 13, WAY.THROW),
+	]
+
+
+## Mirror the two-handed sweep to leave the coil on the right. The flame cuts horizontally,
+## so the edge passes through the belt instead of tilting up across the face.
+static func _crescent(rig: Skeleton3D) -> Array:
+	var swing := Swing.new(rig, &"Great_Horizontal")
+	var hit := swing.sample(10, 0, WAY.THROUGH, 0)
+	var arc := [
+		swing.sample(6, -4, WAY.GATHER, 1),
+		swing.sample(7, -3, WAY.THROW),
+		swing.sample(8, -2, WAY.THROUGH),
+		swing.sample(9, -1, WAY.THROUGH),
+		hit,
+		swing.sample(11, 3.5, WAY.THROUGH),
+		swing.sample(13, 6, WAY.SETTLE),
+		swing.sample(16, 12, WAY.CREEP),
+	]
+	for moment: EclipseBlows.Moment in arc:
+		moment.hips.x *= -1.0
+		moment.yaw *= -1.0
+		moment.twist *= -1.0
+		moment.side *= -1.0
+		moment.grip.x *= -1.0
+		moment.edge = Vector3(-moment.edge.x, 0.0, moment.edge.z).normalized()
+	arc[0].feet[1].y = 0.03
+	hit.grip = hit.grip.normalized() * 0.55
+	arc.insert(5, Swing.brace(hit))
+	return arc
+
+
+## From the upright charge to a two-handed blow. The last turn of the wrists drives the
+## point into the earth and holds it there as the wave travels away.
+static func _sunder(rig: Skeleton3D) -> Array:
+	var swing := Swing.new(rig, &"Great_Chop")
+	var back := swing.sample(13, -4, WAY.GATHER, 1)
+	var hit := swing.sample(17, 0, WAY.THROUGH, 0)
+	var deep := swing.sample(20, 8, WAY.SETTLE)
+	var end := swing.sample(23, 17, WAY.CREEP)
+	back.feet[1].y = 0.05
+	back.grip.y += 0.14
+	for moment: EclipseBlows.Moment in [hit, deep, end]:
+		moment.hips.y -= 0.11
+		moment.grip.y -= 0.22
+		moment.edge = moment.chest().inverse() * Vector3(0.0, -0.94, 0.34).normalized()
+	return [
+		back,
+		swing.sample(14, -3, WAY.THROW),
+		swing.sample(15, -2, WAY.THROUGH),
+		swing.sample(16, -1, WAY.THROUGH),
+		hit,
+		Swing.brace(hit, 3),
+		deep,
+		end,
 	]

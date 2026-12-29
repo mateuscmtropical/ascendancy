@@ -47,12 +47,12 @@ const TIGHT: float = 0.95
 ## From when to when the blade cuts the air (s).
 const CUTS: Dictionary[Blow, Vector2] = {
 	Blow.CLEAVE: Vector2(-0.10, 0.15),
-	Blow.REAP: Vector2(-0.09, 0.08),
-	Blow.RISE: Vector2(-0.07, 0.07),
-	Blow.CRUSH: Vector2(-0.075, 0.0),
+	Blow.REAP: Vector2(-0.10, 0.15),
+	Blow.RISE: Vector2(-0.10, 0.15),
+	Blow.CRUSH: Vector2(-0.10, 0.0),
 	Blow.THRUST: Vector2(-0.06, 0.0),
-	Blow.CRESCENT: Vector2(-0.09, 0.09),
-	Blow.SUNDER: Vector2(-0.08, 0.0),
+	Blow.CRESCENT: Vector2(-0.10, 0.15),
+	Blow.SUNDER: Vector2(-0.10, 0.0),
 }
 
 static var _moments: Dictionary[Blow, Array] = {}
@@ -101,7 +101,7 @@ class Moment:
 static func prepare(rig: Skeleton3D) -> void:
 	if _moments.is_empty():
 		EclipseTaps.write(_moments, rig)
-		EclipseCharges.write(_moments)
+		EclipseCharges.write(_moments, rig)
 
 
 static func moments(blow: Blow) -> Array:

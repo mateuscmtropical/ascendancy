@@ -74,6 +74,15 @@ func sample(frame: float, at: float, way: EclipseBlows.Way, step: int = -1) -> E
 	)
 
 
+## The sword bears on the contact for a couple of frames even on a miss. HitFreeze adds
+## the pause only on impact. Holding the arm does not repeat the landing of the foot.
+static func brace(hit: EclipseBlows.Moment, frames: int = 2) -> EclipseBlows.Moment:
+	var held := EclipseBlows.later(hit, frames / FPS)
+	held.feet = []
+	held.way = EclipseBlows.Way.CREEP
+	return held
+
+
 func _turn(bone: StringName, pose: Transform3D) -> Basis:
 	return (
 		(pose.basis * _rig.get_bone_global_rest(_rig.find_bone(bone)).basis.inverse())

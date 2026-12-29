@@ -74,6 +74,7 @@ var count: int = 0
 var is_striking: bool = false
 var _from: EclipseBlows.Moment
 var _from_at: float = 0.0
+var _step_from: float = 0.0
 ## The moment of the blow he is going to: one past the last, he goes back to rest.
 var _next: int = 0
 var _bearing: EclipseBearing = EclipseBearing.new()
@@ -124,6 +125,7 @@ func strike_up(of_blow: EclipseBlows.Blow, seconds: float) -> void:
 	_from = now.to(now, 0.0)
 	_from.yaw = wrapf(now.yaw, -PI, PI)
 	_from_at = -seconds
+	_step_from = -seconds
 	_next = 0
 	blow = of_blow
 	clock = -seconds
@@ -234,6 +236,7 @@ func _strike() -> void:
 		_next += 1
 		if not _from.feet.is_empty():
 			_bearing.arrive(get_skeleton(), _from)
+			_step_from = _from.at
 
 		if _next == all.size():
 			_from = _from.to(_from, 0.0)
@@ -282,11 +285,7 @@ func _step(skeleton: Skeleton3D) -> void:
 	while next < all.size() and all[next].feet.is_empty():
 		next += 1
 	if next < all.size():
-		var last: int = _next - 1
-		while last >= 0 and all[last].feet.is_empty():
-			last -= 1
-		var start: float = all[last].at if last >= 0 else _from_at
-		_bearing.step_to(skeleton, all[next], inverse_lerp(start, all[next].at, clock))
+		_bearing.step_to(skeleton, all[next], inverse_lerp(_step_from, all[next].at, clock))
 	elif _next >= all.size():
 		_bearing.step_back(skeleton, _share_to(_from_at + RETURN))
 
