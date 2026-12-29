@@ -43,7 +43,7 @@ func _run() -> void:
 
 	for moment in moments:
 		hero.global_position = _dungeon().to_global(Vector3(spot[0], spot[1], spot[2]))
-		fight.boss.global_position = fight.boss.arena_center
+		fight.boss.global_position = fight.room.middle
 		hero._turn_model_toward(fight.boss.global_position - hero.global_position, 1.0, 1.0)
 		await _play_out(moment, fight.boss, views[0].get_slice(":", 0))
 
@@ -54,7 +54,7 @@ func _run() -> void:
 
 ## O ponto da arena a ahead metros do meio (na planta, para o sul) e aside para o lado.
 func _beside(fight: BossFight, ahead: float, aside: float) -> PackedFloat64Array:
-	var middle: Vector3 = _dungeon().to_local(fight.boss.arena_center)
+	var middle: Vector3 = _dungeon().to_local(fight.room.middle)
 
 	return [middle.x + aside, middle.y, middle.z + ahead]
 

@@ -190,8 +190,7 @@ func _move_mount(move_direction: Vector3, climb: float, speed: float, delta: flo
 
 	if _body.is_on_floor():
 		_body.climb_step(
-			Vector3(_body.velocity.x, 0.0, _body.velocity.z) * PlayerController.STEP_PROBE_SECONDS,
-			RideTuning.STEP_HEIGHT
+			Vector3(_body.velocity.x, 0.0, _body.velocity.z) * delta, RideTuning.STEP_HEIGHT
 		)
 
 	_body.move_and_slide()

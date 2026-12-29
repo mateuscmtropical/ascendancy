@@ -26,6 +26,7 @@ func station_boss(hero: Node3D) -> BossFight:
 
 	fight.name = "BossFight"
 	fight.ground = _ground_at
+	fight.room = room()
 	add_child(fight)
 
 	if anchor != null:
@@ -45,6 +46,13 @@ func station_boss(hero: Node3D) -> BossFight:
 		anchor.show_loose()
 
 	return fight
+
+
+## O salão inteiro, com a forma que a rocha tem, fechado nos vãos da planta (ROOM_DOORS).
+func room() -> BossRoom:
+	return BossRoom.of_cave(
+		cave_floor, _plan.ARENA_CENTER, _plan.ROOM_DOORS, _plan.FOG_DOOR_SIZE.y, transform
+	)
 
 
 func _build() -> void:

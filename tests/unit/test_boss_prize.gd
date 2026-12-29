@@ -197,6 +197,8 @@ func test_a_second_key_is_neither_given_nor_announced() -> void:
 	assert_eq(_inventory.count_of(BossCatalog.FLOOR_KEY), 1)
 	assert_false(king._bar.prize_text.contains("First Floor Key"), king._bar.prize_text)
 	assert_string_contains(king._bar.prize_text, "Crownsplitter")
+	assert_signal_emit_count(_inventory, "item_picked_up", 0, "not before the prize is seen")
+	await wait_seconds(BossTriumph.PRIZE_AFTER + 0.5)
 	assert_signal_emit_count(_inventory, "item_picked_up", 2, "the axe and the ring in the corner")
 
 

@@ -81,6 +81,11 @@ var hunter_focus: Vector3 = Vector3.INF
 var shot_frame: Vector3 = Vector3.ZERO
 ## The throw of a landed blow (impulse.strike).
 var impulse: CameraImpulse = CameraImpulse.new()
+## O pivô ainda atrás do corpo que venceu um degrau (StepGlide), nos eixos do mundo.
+var glide: Vector3 = Vector3.ZERO:
+	set(value):
+		glide = value
+		_pitch.position = global_basis.inverse() * value
 
 var _fight: float = 0.0
 var _shot: Vector3 = Vector3.ZERO

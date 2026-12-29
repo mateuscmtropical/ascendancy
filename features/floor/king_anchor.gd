@@ -17,8 +17,9 @@ const LINK_STEP: float = 1.02
 const LINKS_UP: int = 14
 ## Onde a corrente começa em cima dela, na escala da peça.
 const SHACKLE: float = 9.9
-## Espera depois da queda dele, e cada tranco: [metros até ali, segundos dele, espera depois].
-const AFTER_FALL: float = 2.6
+## Espera depois da queda dele (o facho e o prêmio primeiro, BossTriumph), e cada tranco: [metros
+## até ali, segundos dele, espera depois].
+const AFTER_FALL: float = 5.6
 const JERKS: Array[Vector3] = [
 	Vector3(0.35, 0.16, 0.9), Vector3(0.9, 0.2, 0.75), Vector3(2.0, 0.55, 0.0)
 ]

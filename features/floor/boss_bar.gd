@@ -45,6 +45,9 @@ var shown_text: String = ""
 var prize_text: String = ""
 
 var _bar: Control = Control.new()
+var _banner: BossBanner = BossBanner.new()
+## O prêmio já pode ser lido (reveal_prize).
+var _is_prize_told: bool = true
 var _share: float = 1.0
 var _trail: float = 1.0
 var _hold: float = 0.0
@@ -62,6 +65,7 @@ func _ready() -> void:
 	_bar.modulate.a = 0.0
 	_bar.draw.connect(_draw_bar)
 	add_child(_bar)
+	add_child(_banner)
 
 
 func _process(delta: float) -> void:
@@ -101,7 +105,8 @@ func close() -> void:
 	_fade_to(0.0)
 
 
-## O chefe caiu: o nome vira a notícia, o que ele deu aparece embaixo, e tudo some depois.
+## O chefe caiu: o nome vira a notícia, o que ele deu fica pronto para aparecer embaixo quando se
+## vê o prêmio (reveal_prize), e tudo some depois.
 func announce_defeat(prizes: Array[StringName] = []) -> void:
 	var names: PackedStringArray = PackedStringArray()
 
@@ -110,7 +115,21 @@ func announce_defeat(prizes: Array[StringName] = []) -> void:
 
 	shown_text = DEFEATED_TEXT % shown_text
 	prize_text = PRIZE_TEXT % ", ".join(names) if not names.is_empty() else ""
+	_is_prize_told = false
 	_linger()
+
+
+## A palavra da vitória no alto da tela, com o facho.
+func cheer() -> void:
+	_banner.open()
+
+
+## O prêmio apareceu no facho: a linha dele também, com o tempo inteiro de ler.
+func reveal_prize() -> void:
+	_is_prize_told = true
+
+	if not prize_text.is_empty():
+		_linger()
 
 
 ## O que a queda dele mudou no mundo, no lugar do nome.
@@ -151,7 +170,7 @@ func _draw_bar() -> void:
 	if not _is_text_only:
 		_draw_health(Rect2(corner, size), scale_by)
 
-	if not prize_text.is_empty():
+	if not prize_text.is_empty() and _is_prize_told:
 		_draw_prizes(corner + Vector2(0.0, size.y + PRIZE_DROP * scale_by), size.x, scale_by)
 
 	_bar.draw_string_outline(

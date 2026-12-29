@@ -22,6 +22,9 @@ const GUARD_LIFT: float = 0.02
 const GLOOM_MARGIN: float = 10.0
 const GLOOM_HEIGHT: Vector2 = Vector2(-6.0, 44.0)
 const LYING_ROOM: String = "Bone loop"
+## O cômodo da luta, na planta, e até onde a névoa sobe no vão dele.
+const ARENA_ROOM: String = "Arena"
+const DOOR_HEIGHT: float = 6.0
 
 var keep: DungeonKeep
 var gloom: GloomZone = GloomZone.new()
@@ -30,7 +33,43 @@ var _armor_pens: Array[CreaturePen] = []
 
 
 func arena_center() -> Vector3:
-	return to_global(ArmorKeepPlan.ARENA_CENTER)
+	return transform * ArmorKeepPlan.ARENA_CENTER
+
+
+## O salão do trono inteiro, da porta ao fundo, fechado em cada divisa por onde se passa.
+func room() -> BossRoom:
+	var hall: Dictionary = keep.plan.room_named(ARENA_ROOM)
+	var walls: Rect2 = Rect2(hall["at"][0])
+	var found: BossRoom = BossRoom.new()
+	var tile: float = KeepPlan.TILE
+
+	found.middle = arena_center()
+	found.ceiling = INF
+
+	for corner: Vector2 in [
+		walls.position,
+		Vector2(walls.end.x, walls.position.y),
+		walls.end,
+		Vector2(walls.position.x, walls.end.y),
+	]:
+		found.outline.append(_to_world(corner * tile))
+
+	for edge: Vector3i in keep.plan.exits_of(hall):
+		var middle: Vector2 = Vector2(edge.x + 1, edge.z + 1) * 0.5 * tile
+		var aside: Vector2 = (Vector2.UP if edge.x % 2 != 0 else Vector2.RIGHT) * tile * 0.5
+
+		found.add_door(
+			_to_world(middle - aside), _to_world(middle + aside), found.middle.y, DOOR_HEIGHT
+		)
+
+	return found
+
+
+## De (x, z) da planta para (x, z) do mundo.
+func _to_world(spot: Vector2) -> Vector2:
+	var found: Vector3 = transform * Vector3(spot.x, 0.0, spot.y)
+
+	return Vector2(found.x, found.z)
 
 
 func station_boss(hero: Node3D) -> BossFight:
@@ -38,6 +77,7 @@ func station_boss(hero: Node3D) -> BossFight:
 
 	fight.name = "BossFight"
 	fight.ground = _arena_ground
+	fight.room = room()
 	fight.placed.connect(_seat)
 	add_child(fight)
 	fight.setup(boss_id, arena_center(), arena_radius, hero)

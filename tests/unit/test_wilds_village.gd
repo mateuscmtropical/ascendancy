@@ -3,6 +3,8 @@ extends GutTest
 ## frente para a rua e sem pisar em nada, quintal com relva, cenário na densidade da referência, e a
 ## massa de longe com telhado e cor em vez de caixa branca.
 
+## O que um morador sobe andando.
+const CURB: float = 0.2
 const SEED: int = Wilds.DEFAULT_SEED
 ## Peças de cenário por prédio em Hateno (Zelda Breath of the Wild): 536 para 24.
 const PIECES_PER_HOUSE: float = 22.0
@@ -210,7 +212,7 @@ func _stands_on(piece: Array, spot: Vector2) -> bool:
 	var local: Vector2 = (spot - piece[1]).rotated(piece[2])
 
 	return (
-		box[0].y > StepClimber.STEP_HEIGHT
+		box[0].y > CURB
 		and absf(local.x - box[1].x) < box[0].x * piece[3].x * 0.5 + BODY
 		and absf(local.y - box[1].z) < box[0].z * piece[3].z * 0.5 + BODY
 	)

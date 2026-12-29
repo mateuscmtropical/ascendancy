@@ -7,7 +7,7 @@ extends RefCounted
 ## planta (KeepDungeon gira o nó).
 
 const TILE: float = KeepPlan.TILE
-## O círculo da luta: cabe entre as paredes da arena e alcança o trono, onde o chefe espera.
+## O meio da luta e o quanto dali já é perto do trono; a sala inteira é a arena (KeepDungeon.room).
 const ARENA_CENTER: Vector3 = Vector3(156.0, 0.0, 322.0)
 const ARENA_RADIUS: float = 15.0
 const FOG_DOOR_SPOT: Vector3 = Vector3(154.0, 0.0, 284.0)

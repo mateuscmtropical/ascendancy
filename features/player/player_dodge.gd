@@ -163,6 +163,10 @@ func _roll(delta: float) -> void:
 	player.velocity = (
 		_direction * maxf(speed, carry) + Vector3.UP * (0.0 if player.is_on_floor() else fall)
 	)
+
+	if player.is_on_floor():
+		player.climb_step(player.velocity * delta)
+
 	player.move_and_slide()
 
 	var is_released: bool = carry > 0.0 and _seconds_left <= ROLL_SECONDS * (1.0 - RELEASE_SHARE)

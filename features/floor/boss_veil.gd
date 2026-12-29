@@ -91,7 +91,7 @@ func _end_distance(way: float) -> float:
 	var angle: float = atan2(offset.x, offset.z) + deg_to_rad(_span.w) * way
 	var spot: Vector3 = _boss.prey.global_position + Vector3(sin(angle), 0, cos(angle)) * _span.z
 
-	return spot.distance_to(_boss.arena_center)
+	return spot.distance_to(_boss.room.middle if _boss.room != null else Vector3.ZERO)
 
 
 func _circle(share: float) -> void:
@@ -102,7 +102,7 @@ func _circle(share: float) -> void:
 	var step: Vector3 = (goal - before) * Vector3(1, 0, 1)
 
 	_boss.global_position += CreatureShape.slide_past_walls(_boss, step)
-	BossSteps.hold_in(_boss, _boss.arena_center, _boss.arena_radius)
+	BossSteps.hold_in(_boss, _boss.room)
 	step = (_boss.global_position - before) * Vector3(1, 0, 1)
 
 	if share < 0.86 and step.length() > 0.01:

@@ -266,7 +266,10 @@ func _haul(lashes: Vector4) -> void:
 		return
 
 	var anchor: Node3D = get_tree().get_first_node_in_group(KingAnchor.GROUP) as Node3D
-	var from: Vector3 = _boss.arena_center + Vector3.BACK * _boss.arena_radius
+	var from: Vector3 = _boss.global_position
+
+	if _boss.room != null:
+		from = _boss.room.middle + Vector3.BACK * _boss.room.reach(Vector2.DOWN)
 
 	_spat += 1
 	ChainLash.draw(self, anchor.global_position if anchor != null else from, lashes.w, _boss)

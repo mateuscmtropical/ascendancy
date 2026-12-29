@@ -19,6 +19,12 @@ const ARENA_CENTER: Vector3 = Vector3(10.0, -5.0, 66.0)
 const ARENA_RADIUS: float = 14.8
 const FOG_DOOR_SPOT: Vector3 = Vector3(10.0, -4.9, 50.2)
 const FOG_DOOR_SIZE: Vector2 = Vector2(7.6, 6.6)
+## Os vãos da sala do chefe, por onde a névoa fecha (BossRoom): de uma rocha à outra, no
+## estreito onde o túnel encontra a sala. O do oeste é o ladrão, que volta ao pomar.
+const ROOM_DOORS: Array = [
+	[Vector2(4.0, 50.4), Vector2(16.0, 50.4)],
+	[Vector2(-10.6, 64.7), Vector2(-6.6, 56.7)],
+]
 const GATE_SPOT: Vector3 = Vector3(-10.4, -2.3, 43.4)
 const GATE_TURN: float = -27.0
 const GATE_RISE: float = 3.3

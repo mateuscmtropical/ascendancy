@@ -168,7 +168,7 @@ func test_the_boss_sits_on_the_throne_until_the_hero_comes() -> void:
 	assert_lt(seat.distance_to(throne.global_position), 1.5, "on the throne")
 	assert_gt(fight.boss.global_basis.z.dot(throne.global_basis.z.normalized()), 0.99)
 	assert_false(fight.is_fighting())
-	assert_lt(seat.distance_to(_dungeon.arena_center()), _dungeon.arena_radius, "inside the circle")
+	assert_lt(seat.distance_to(_dungeon.arena_center()), _dungeon.arena_radius, "near the middle")
 
 	var skeleton: Skeleton3D = fight.boss.find_child("*Skeleton*", true, false)
 	var hips: int = skeleton.find_bone("pelvis")
@@ -288,3 +288,63 @@ func _has_floor(pen: CreaturePen, spot: Vector2) -> bool:
 	)
 
 	return not _dungeon.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
+# Dono, 28/12: "deveria ser a sala da dungeon que o boss está, não um círculo fixo".
+func test_the_fight_takes_the_whole_throne_hall_and_only_the_door_is_shut() -> void:
+	var usual_ledger: String = BossLedger.path
+	var hall: Rect2 = Rect2(140.0, 284.0, 32.0, 56.0)
+	var fight: BossFight
+
+	BossLedger.path = LEDGER
+	DirAccess.remove_absolute(LEDGER)
+	fight = _dungeon.station_boss(_hero)
+	assert_eq(fight.room.doors.size(), 1, "the short hall is the only way in")
+	_hero.global_position = _dungeon.to_global(Vector3(154.0, 0.1, 285.5))
+	await wait_physics_frames(3)
+	assert_false(fight.is_fighting(), "still in the doorway")
+	_hero.global_position = _dungeon.to_global(Vector3(154.0, 0.1, 288.0))
+	await wait_physics_frames(3)
+	assert_true(fight.is_fighting(), "past the door it is the fight")
+
+	for corner: Vector2 in [
+		hall.position, Vector2(hall.end.x, hall.position.y), Vector2(hall.position.x, hall.end.y)
+	]:
+		var spot: Vector2 = corner.move_toward(hall.get_center(), 3.0)
+		var stood: Vector3 = _dungeon.to_global(Vector3(spot.x, 0.1, spot.y))
+
+		_hero.global_position = stood
+		await wait_physics_frames(3)
+		assert_true(fight.is_fighting(), "still the fight at %s" % spot)
+		assert_almost_eq(_hero.global_position, stood, Vector3.ONE * 0.2, "nobody drags him back")
+
+	_hero.global_position = _dungeon.to_global(Vector3(154.0, 0.1, 283.0))
+	await wait_physics_frames(3)
+	assert_almost_eq(
+		_dungeon.to_local(_hero.global_position).z,
+		284.0 + BossFight.EDGE,
+		0.05,
+		"the fog holds him"
+	)
+	fight.free()
+	DirAccess.remove_absolute(LEDGER)
+	BossLedger.path = usual_ledger
+
+
+# Dono, 28/12: a escadaria do cavaleiro pedia pulo; os degraus são de 0,24 m.
+func test_the_hero_walks_up_the_stairs_of_the_throne() -> void:
+	_hero.global_position = _dungeon.to_global(Vector3(152.0, 0.05, 327.0))
+	await wait_physics_frames(2)
+
+	for tick in 120:
+		var way: Vector3 = _dungeon.global_basis * Vector3.BACK * 5.2
+
+		_hero.velocity = way + Vector3.DOWN * (0.0 if _hero.is_on_floor() else 2.0)
+		_hero.climb_step(way / 60.0)
+		_hero.move_and_slide()
+
+	assert_almost_eq(
+		_hero.global_position.y - _dungeon.global_position.y,
+		ArmorKeepPlan.DAIS_RISE * ArmorKeepPlan.DAIS_STEPS,
+		0.06
+	)

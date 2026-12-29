@@ -41,13 +41,10 @@ func advance(
 			body.hop(sin(share * PI) * move["hop"])
 
 
-## Ele não sai da arena (radius 0, sem limite).
-static func hold_in(boss: Creature, center: Vector3, radius: float) -> void:
-	var offset: Vector3 = (boss.global_position - center) * Vector3(1.0, 0.0, 1.0)
-	var edge: float = radius - boss.body_size().x
-
-	if radius > 0.0 and offset.length() > edge:
-		boss.global_position -= offset.normalized() * (offset.length() - edge)
+## Ele não sai da sala dele (sem sala, sem limite).
+static func hold_in(boss: Creature, room: BossRoom) -> void:
+	if room != null:
+		boss.global_position = room.held(boss.global_position, boss.body_size().x)
 
 
 ## Quanto o avanço anda; negativo, ele recua isso inteiro.

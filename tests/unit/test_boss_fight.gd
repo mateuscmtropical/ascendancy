@@ -148,7 +148,7 @@ func test_a_blow_does_not_reach_the_hero_high_above() -> void:
 
 func test_flying_over_the_fog_leaves_the_fight() -> void:
 	_enter_arena()
-	_player.position = Vector3(0.0, BossFight.CEILING + 1.0, 0.0)
+	_player.position = Vector3(0.0, _fight.room.ceiling + 1.0, 0.0)
 	_fight._physics_process(0.016)
 
 	assert_false(_fight.is_fighting())

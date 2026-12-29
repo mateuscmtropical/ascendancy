@@ -147,7 +147,7 @@ func _step_toward(direction: Vector3, delta: float) -> void:
 	_player.velocity.y -= GRAVITY * delta
 
 	if _player.is_on_floor():
-		_player.climb_step(horizontal * PlayerController.STEP_PROBE_SECONDS)
+		_player.climb_step(horizontal * delta)
 
 	_player.move_and_slide()
 

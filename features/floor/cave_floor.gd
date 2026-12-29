@@ -24,7 +24,7 @@ func height_at(x: float, z: float) -> float:
 
 	for index in 4:
 		var offset: Vector2i = Vector2i(index & 1, index >> 1)
-		var height: float = _height_of(cell + offset)
+		var height: float = height_of(cell + offset)
 		var part: float = absf(1.0 - offset.x - share.x) * absf(1.0 - offset.y - share.y)
 
 		if height > NO_FLOOR:
@@ -34,7 +34,8 @@ func height_at(x: float, z: float) -> float:
 	return total / weight if weight > 0.001 else NAN
 
 
-func _height_of(cell: Vector2i) -> float:
+## A altura de um quadrado da grade.
+func height_of(cell: Vector2i) -> float:
 	var index: int = cell.y * columns + cell.x
 
 	if cell.x < 0 or cell.x >= columns or cell.y < 0 or index >= heights.size():

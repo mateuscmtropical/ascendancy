@@ -38,7 +38,7 @@ const SMALL_PIECES: Array[String] = [
 	"ore_pile",
 ]
 const PLAYER_LAYER: int = 2
-## A entrada da arena conta um passo para dentro, com folga de altura para cima.
+## A entrada da arena conta um passo para dentro das portas, com folga de altura para cima.
 const ARENA_STEP_IN: float = 1.0
 const ARENA_HEIGHT: float = 8.0
 ## O piso fica um dedo acima do chão do mundo, para os dois não brigarem de longe.
@@ -80,9 +80,14 @@ static func _kind_of(layout: GDScript) -> Dungeon:
 	return CaveDungeon.new() if layout.get_script_constant_map().has("CAVE") else Dungeon.new()
 
 
-## O meio da arena no mundo (chame com o lugar já na cena).
+## O meio da arena no mundo.
 func arena_center() -> Vector3:
-	return to_global(_plan.ARENA_CENTER)
+	return transform * _plan.ARENA_CENTER
+
+
+## A sala da luta no mundo: aqui, sem saber das paredes, o círculo em volta do meio.
+func room() -> BossRoom:
+	return BossRoom.round_of(arena_center(), arena_radius)
 
 
 ## Põe o chefe do lugar à espera no meio da arena (chame com o lugar já na cena).
@@ -90,6 +95,7 @@ func station_boss(hero: Node3D) -> BossFight:
 	var fight: BossFight = BossFight.new()
 
 	fight.name = "BossFight"
+	fight.room = room()
 	add_child(fight)
 	fight.setup(boss_id, arena_center(), arena_radius, hero)
 
@@ -187,19 +193,32 @@ func _is_floor(piece: String) -> bool:
 
 func _add_arena() -> void:
 	var arena: Area3D = Area3D.new()
-	var solid: CollisionShape3D = CollisionShape3D.new()
-	var round_room: CylinderShape3D = CylinderShape3D.new()
+	var solid: CollisionPolygon3D = CollisionPolygon3D.new()
 
-	round_room.radius = arena_radius - ARENA_STEP_IN
-	round_room.height = ARENA_HEIGHT
-	solid.shape = round_room
+	solid.polygon = _arena_outline()
+	solid.depth = ARENA_HEIGHT
+	solid.rotation.x = PI * 0.5
 	arena.name = "Arena"
 	arena.collision_layer = 0
 	arena.collision_mask = PLAYER_LAYER
-	arena.position = _plan.ARENA_CENTER + Vector3.UP * ARENA_HEIGHT * 0.5
+	arena.position.y = _plan.ARENA_CENTER.y + ARENA_HEIGHT * 0.5
 	arena.add_child(solid)
 	arena.body_entered.connect(func(_hero: Node3D) -> void: arena_entered.emit())
 	add_child(arena)
+
+
+## O piso da sala um passo para dentro, em (x, z) da planta.
+func _arena_outline() -> PackedVector2Array:
+	var to_plan: Transform3D = transform.affine_inverse()
+
+	return PackedVector2Array(
+		Array(room().inner(ARENA_STEP_IN)).map(
+			func(corner: Vector2) -> Vector2:
+				var spot: Vector3 = to_plan * Vector3(corner.x, 0.0, corner.y)
+
+				return Vector2(spot.x, spot.z)
+		)
+	)
 
 
 func _mark(called: String, spot: Vector3) -> void:

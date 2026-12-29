@@ -47,9 +47,8 @@ var boss_id: StringName
 var phase: int = 1
 ## O nível em que ele luta: o do BossCatalog ou o do herói que passou dele (HeroLevel.met_by).
 var level: int = 1
-## A arena: ele não sai deste círculo (raio 0, sem limite).
-var arena_center: Vector3
-var arena_radius: float = 0.0
+## A sala onde ele luta e de onde não sai (nenhuma, sem limite).
+var room: BossRoom
 ## O acerto de agora sai da mão dele e se apara com o escudo na hora (TimelyDefence); o que pega em
 ## volta inteira, não.
 var is_deflectable: bool = false
@@ -152,7 +151,7 @@ func _physics_process(delta: float) -> void:
 	if not is_sunk:
 		_keep_apart()
 
-	BossSteps.hold_in(self, arena_center, arena_radius)
+	BossSteps.hold_in(self, room)
 	_stick_to_ground()
 
 

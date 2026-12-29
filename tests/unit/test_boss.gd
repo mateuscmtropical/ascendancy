@@ -139,7 +139,7 @@ func test_no_single_blow_ends_the_fight_and_magic_is_held_in_part() -> void:
 
 
 func test_he_stays_inside_the_arena() -> void:
-	_boss.arena_radius = 5.0
+	_boss.room = BossRoom.round_of(Vector3.ZERO, 5.0)
 	_wake()
 	_target.position = Vector3(0.0, 0.0, 30.0)
 	_step(5.0)

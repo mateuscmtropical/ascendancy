@@ -1,9 +1,9 @@
 class_name BossFight
 extends Node3D
-## A luta de um chefe numa arena, no encaixe combinado com as masmorras (Dungeon dá boss_id, centro
-## e raio): setup(boss_id, center, radius, prey) e os sinais started, won e reset. O chefe espera
-## no meio; quando o herói entra, a névoa fecha o círculo, a barra com o nome sobe e a música dele
-## entra. O herói caiu (ou saiu do lugar por teleporte): tudo volta ao começo e a luta recomeça
+## A luta de um chefe na sala dele (BossRoom, que a masmorra dá em room; sem ela, o círculo de
+## center e radius): setup(boss_id, center, radius, prey) e os sinais started, won e reset. O chefe
+## espera no meio; quando o herói entra, a névoa fecha as portas, a barra com o nome sobe e a música
+## dele entra. O herói caiu (ou saiu do lugar por teleporte): tudo volta ao começo e a luta recomeça
 ## inteira. Vencido, o chefe é anotado (BossLedger), não volta mais e paga o prêmio uma vez só, com
 ## a lista do que deu na barra. Herói que se cura no meio da luta é punido (Boss.punish).
 ## "Restaurar mundo" (restore) tira o chefe da lista dos vencidos e o põe de pé de novo: vencido
@@ -17,27 +17,26 @@ signal placed(boss: Boss)
 
 enum Stage { EMPTY, WAITING, FIGHTING, LOST, OVER }
 
-## A luta começa com o herói bem dentro do círculo, para a névoa não fechar em cima dele.
-const START_SHARE: float = 0.82
+## A luta começa com a porta a isto (m) nas costas do herói, para a névoa não fechar em cima dele.
+const START_IN: float = 2.5
 const START_HEIGHT: float = 4.0
 ## Até onde o herói vai: o corpo dele não entra na névoa.
 const EDGE: float = 0.7
-## Longe assim do círculo o herói não andou, foi levado (teleporte): a luta recomeça.
+## Longe assim da sala o herói não andou, foi levado (teleporte): a luta recomeça.
 const TAKEN_AWAY: float = 4.0
-## Mais alto que isto sobre a arena o herói saiu dela.
-const CEILING: float = 9.0
 ## Segundos mínimos entre duas punições de cura (dois goles seguidos não são duas punições).
 ## Número do Claude.
 const PUNISH_GAP: float = 4.0
 ## A notícia do catálogo (news) depois do prêmio na tela.
-const NEWS_AFTER: float = 4.5
+const NEWS_AFTER: float = 8.0
 ## Esperando, o chefe dorme com o herói além disto (m) e acorda com ele aquém: os oito do andar, na
 ## pose de espera a quilômetros dali, custavam 2 dos 10 ms de cada quadro na vila.
 const SLEEPS: Vector2 = Vector2(130.0, 120.0)
 const MUSIC: AudioStream = preload("res://art/audio/music/temas/sword_of_the_sky_empire.ogg")
 
 var boss_id: StringName
-var arena_radius: float = 0.0
+## Onde se luta; quem tem sala a põe aqui antes do setup.
+var room: BossRoom
 var prey: Node3D
 var boss: Boss
 ## (x, z) -> altura do chão da arena; sem ele, plano na altura do centro.
@@ -72,9 +71,12 @@ func _exit_tree() -> void:
 ## Põe o chefe esperando no meio da arena; se ele já foi vencido, não põe ninguém.
 func setup(id: StringName, center: Vector3, radius: float, hero: Node3D) -> void:
 	boss_id = id
-	arena_radius = radius
 	prey = hero
 	global_position = center
+
+	if room == null:
+		room = BossRoom.round_of(center, radius)
+
 	_listen_to_the_bag()
 
 	if BossLedger.is_defeated(id):
@@ -116,11 +118,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _await_hero(offset: Vector3) -> void:
-	var is_inside: bool = Vector2(offset.x, offset.z).length() <= arena_radius * START_SHARE
-
 	_rest_from_afar(offset.length())
 
-	if not is_inside or absf(offset.y) > START_HEIGHT or PlayerCombat.is_fallen(prey):
+	if absf(offset.y) > START_HEIGHT or not room.is_well_inside(prey.global_position, START_IN):
+		return
+
+	if PlayerCombat.is_fallen(prey):
 		return
 
 	_stage = Stage.FIGHTING
@@ -128,7 +131,7 @@ func _await_hero(offset: Vector3) -> void:
 	_bar.open(BossCatalog.of(boss_id)["name"], _notch(), BossCatalog.has_stacked_bar(boss_id))
 	_take_music()
 	boss.rouse()
-	_guards.call_in(boss_id, 1, arena_radius, prey, boss.ground)
+	_guards.call_in(boss_id, 1, room, prey, boss.ground)
 	started.emit()
 
 
@@ -149,21 +152,19 @@ func _let_run(mode: ProcessMode) -> void:
 
 ## Durante a luta: a barra segue a vida, o herói não passa da névoa, e a queda dele acaba a luta.
 func _referee(offset: Vector3) -> void:
-	var flat: Vector3 = Vector3(offset.x, 0.0, offset.z)
-	var outside: float = flat.length() - (arena_radius - EDGE)
+	var is_gone: bool = room.outside(prey.global_position) > TAKEN_AWAY or offset.y > room.ceiling
 
 	_bar.show_share(boss.vitals.share(Vitals.Pool.HEALTH))
 
 	# Voando acima da névoa (montaria, modo GM) também sai da luta.
-	if PlayerCombat.is_fallen(prey) or outside > TAKEN_AWAY or offset.y > CEILING:
+	if PlayerCombat.is_fallen(prey) or is_gone:
 		_stage = Stage.LOST
 		boss.stand_down()
 		_close_arena()
 
 		return
 
-	if outside > 0.0:
-		prey.global_position -= flat.normalized() * outside
+	prey.global_position = room.barred(prey.global_position, EDGE)
 
 
 ## O herói acordou noutro lugar: o chefe volta inteiro ao meio.
@@ -179,14 +180,13 @@ func _start_over(_offset: Vector3) -> void:
 
 func _place_boss() -> void:
 	if _fog == null:
-		_fog = BossFog.new(arena_radius)
+		_fog = BossFog.new(room)
 		add_child(_fog)
 
 	boss = Boss.new(boss_id)
 	boss.prey = prey
 	boss.rotation.y = BossCatalog.of(boss_id).get("faces", 0.0)
-	boss.arena_center = global_position
-	boss.arena_radius = arena_radius
+	boss.room = room
 	boss.ground = ground if ground.is_valid() else _flat_ground
 	boss.died.connect(_on_boss_died)
 	boss.phase_changed.connect(_on_phase_changed)
@@ -242,10 +242,10 @@ func _on_boss_died(_boss: Creature) -> void:
 
 	if is_first_time:
 		given = BossLedger.pay(boss_id, inventory)
-		_show_rewards(inventory, given)
 		given.append_array(_leave_spoils(inventory))
 
 	_bar.announce_defeat(given)
+	_celebrate(given, inventory)
 
 	if BossCatalog.of(boss_id).has("news"):
 		get_tree().create_timer(NEWS_AFTER).timeout.connect(
@@ -253,6 +253,18 @@ func _on_boss_died(_boss: Creature) -> void:
 		)
 
 	won.emit()
+
+
+## O facho, o prêmio à vista e os sons (BossTriumph); o nome do que se ganhou espera a coisa
+## aparecer.
+func _celebrate(given: Array[StringName], inventory: Inventory) -> void:
+	var triumph: BossTriumph = BossTriumph.raise(self, boss.global_position, prey, given)
+
+	triumph.lit.connect(_bar.cheer)
+	triumph.prized.connect(_bar.reveal_prize)
+
+	if inventory != null:
+		triumph.prized.connect(_show_rewards.bind(inventory, given))
 
 
 ## Uma notícia no lugar do nome dele (a âncora que se soltou).
@@ -266,19 +278,20 @@ func _leave_spoils(inventory: Inventory) -> Array:
 
 	for item: StringName in spoils:
 		inventory.add_item(item, spoils[item])
-		inventory.item_picked_up.emit(item, spoils[item])
 
 	return spoils.keys()
 
 
 ## O aviso de coleta na tela, um por prêmio que entrou de fato.
 func _show_rewards(inventory: Inventory, given: Array[StringName]) -> void:
+	var spoils: Dictionary = BossCatalog.of(boss_id).get("spoils", {})
+
 	for item in given:
-		inventory.item_picked_up.emit(item, 1)
+		inventory.item_picked_up.emit(item, spoils.get(item, 1))
 
 
 func _on_phase_changed(phase: int) -> void:
-	_guards.call_in(boss_id, phase, arena_radius, prey, boss.ground)
+	_guards.call_in(boss_id, phase, room, prey, boss.ground)
 
 
 func _close_arena() -> void:

@@ -56,8 +56,6 @@ const JUMP_VELOCITY: float = 7.0
 const DOUBLE_TAP_SECONDS: float = 0.3
 ## Câmera mais perto que isso do pivô esconde o corpo.
 const HIDE_MODEL_DISTANCE: float = 0.7
-## Antecipação do teste do degrau, para o corpo encostar na borda já levantando.
-const STEP_PROBE_SECONDS: float = 0.08
 ## O mergulho da espada desce depressa: o golpe é para baixo, não um pulo comprido.
 const PLUNGE_FALL_SPEED: float = 12.0
 ## Fora do chão menos que isso (degrau, meio-fio) ainda é chão: o golpe segue e a pose não cai.
@@ -85,6 +83,7 @@ var _travel: BlowTravel = BlowTravel.new()
 var _soft_aim: SoftAim = SoftAim.new()
 var _finish: ComboFinish = ComboFinish.new()
 var _feet: HeroFeet = HeroFeet.new()
+var _glide: StepGlide = StepGlide.new()
 var _floor_body: Node3D = null
 var _motion: HeroMotion = HeroMotion.new()
 var _tuning: MotionTuning = HeroMotion.TUNING
@@ -143,12 +142,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_camera_yaw.rotate_by_mouse(_caster.take_mouse(event.relative))
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# Câmera colada no pivô (parede atrás, olhar para cima): o corpo só taparia a tela por dentro.
 	_model.visible = _camera_yaw.distance_to_pivot() > HIDE_MODEL_DISTANCE
 
 	if is_riding():
+		_glide.reset()
 		_rider.seat_rider()
+
+	_glide.show(delta, self, _model, _camera_yaw)
 
 
 func _physics_process(delta: float) -> void:
@@ -316,9 +318,12 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 		_fighter.cancel()
 
 	if is_grounded:
-		climb_step(Vector3(velocity.x, 0.0, velocity.z) * STEP_PROBE_SECONDS)
+		climb_step(velocity * delta)
 
 	move_and_slide()
+
+	if is_grounded and velocity.y <= 0.0:
+		_glide.step_down(self)
 
 	if is_on_floor() and _fighter.is_plunging():
 		_fighter.land()
@@ -386,15 +391,16 @@ func _aim_spells() -> Vector3:
 	return to_aim
 
 
-## Sobe o corpo até o topo do degrau à frente, se o deslocamento horizontal motion bate numa
-## parede baixa (até STEP_HEIGHT) com chão firme em cima. Devolve se subiu.
+## Põe o corpo em cima do degrau à frente, se o deslocamento horizontal motion (o deste quadro)
+## bate numa parede baixa (até step_height) com chão firme em cima. Devolve se subiu.
 func climb_step(motion: Vector3, step_height: float = StepClimber.STEP_HEIGHT) -> bool:
-	var step_top: float = StepClimber.step_top_ahead(self, motion, step_height)
+	var way_up: Vector3 = StepClimber.over(self, motion, step_height)
 
-	if step_top <= safe_margin:
+	if way_up == Vector3.ZERO:
 		return false
 
-	global_position.y += step_top
+	global_position += way_up
+	_glide.jump(way_up)
 
 	return true
 

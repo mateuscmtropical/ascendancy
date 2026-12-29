@@ -9,8 +9,10 @@ extends Node3D
 ## golpe dele é o jeito esperto de se livrar deles.
 
 const GROUP: StringName = &"boss_guards"
-## Onde nascem, em parte do raio da arena, espalhados em volta do chefe.
+## Onde nascem, espalhados em volta do chefe: a isto do caminho até a parede, e nunca mais longe
+## que RING_METRES, que numa sala comprida eles chegavam depois da luta.
 const RING_SHARE: float = 0.55
+const RING_METRES: float = 8.8
 ## Com o acerto do chefe a menos disto, guarda não começa golpe. Número do Claude.
 const BOSS_FIRST_SECONDS: float = 1.3
 const WAIT_SECONDS: float = 0.3
@@ -56,12 +58,12 @@ func _physics_process(_delta: float) -> void:
 
 
 ## Os guardas da fase phase do chefe id, já caçando prey.
-func call_in(id: StringName, phase: int, radius: float, prey: Node3D, ground: Callable) -> void:
+func call_in(id: StringName, phase: int, room: BossRoom, prey: Node3D, ground: Callable) -> void:
 	var info: Dictionary = BossCatalog.of(id)
 	var count: int = info.get("guards", {}).get(phase, 0)
 
 	for index in count:
-		_add(info.get("guard_species", info["species"]), TAU * (index + 0.5) / count, radius)
+		_add(info.get("guard_species", info["species"]), TAU * (index + 0.5) / count, room)
 
 	for guard in _members.slice(_members.size() - count):
 		guard.prey = prey
@@ -110,11 +112,13 @@ func _knock(guard: Creature, push: Vector3) -> void:
 	guard.vitals.take_damage(guard.vitals.maximum(Vitals.Pool.HEALTH) * FRIENDLY_SHARE)
 
 
-func _add(species: Creature.Species, angle: float, radius: float) -> void:
+func _add(species: Creature.Species, angle: float, room: BossRoom) -> void:
 	var guard: Creature = Creature.new()
+	var way: Vector3 = Vector3(sin(angle), 0.0, cos(angle))
+	var metres: float = minf(room.reach(Vector2(way.x, way.z)) * RING_SHARE, RING_METRES)
 
 	guard.species = species
-	guard.position = Vector3(sin(angle), 0.0, cos(angle)) * radius * RING_SHARE
+	guard.position = to_local(room.middle + way * metres)
 	guard.group = _members
 	_members.append(guard)
 	add_child(guard)

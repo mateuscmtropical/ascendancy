@@ -172,6 +172,10 @@ func _slide(delta: float) -> void:
 	_seconds_left -= delta
 	speed = (covered_at(1.0 - _seconds_left / _seconds) - before) * _recoil / delta
 	player.velocity = _direction * speed + Vector3.UP * (0.0 if player.is_on_floor() else fall)
+
+	if player.is_on_floor():
+		player.climb_step(player.velocity * delta)
+
 	player.move_and_slide()
 
 	if _seconds_left <= 0.0:
