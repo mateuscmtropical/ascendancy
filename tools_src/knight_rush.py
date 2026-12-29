@@ -374,13 +374,15 @@ def measured(rig: Rig, name: str, poses: list, blows: tuple = ()) -> None:
 
     if name == RUSH:
         for side, own in PLANTED.items():
-            slides = [np.ptp(balls[round(a * 2) : round(b * 2) + 1, SIDES.index(side)], axis=0).max() * 100 for a, b, _ in own]
+            slides = [np.ptp(balls[round(a * RATE / FPS) : round(b * RATE / FPS) + 1, SIDES.index(side)], axis=0).max() * 100 for a, b, _ in own]
             print(f"  foot {side}: slides {np.round(slides, 1)} cm while it bears weight")
+
+    sixtieth = round(RATE / 60.0)
 
     for bone in ("lowerarm_l", "lowerarm_r", "hand_l", "hand_r"):
         turns = np.array([pose.turn(bone) if "hand" in bone else pose.turns[rig.at[bone]] for pose in poses])
-        fastest = np.degrees(2 * np.arccos(np.clip(np.abs((turns[1:] * turns[:-1]).sum(1)), 0, 1)))
-        print(f"  {bone}: fastest {fastest.max():.0f} degrees in a sixtieth, at frame {fastest.argmax() / 2:g}")
+        fastest = np.degrees(2 * np.arccos(np.clip(np.abs((turns[sixtieth:] * turns[:-sixtieth]).sum(1)), 0, 1)))
+        print(f"  {bone}: fastest {fastest.max():.0f} degrees in a sixtieth, at frame {fastest.argmax() * FPS / RATE:g}")
 
 
 def linked(sources: Sources, rush: list) -> dict:

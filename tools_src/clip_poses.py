@@ -12,7 +12,8 @@ import numpy as np
 
 from clip_sheet import Glb, sampled
 
-RATE = 60.0
+# keys in a second: at 60 a knee that snaps straight between two of them moves the boot by a centimetre
+RATE = 120.0
 SIDES = ("l", "r")
 
 
