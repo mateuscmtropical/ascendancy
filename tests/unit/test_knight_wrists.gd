@@ -20,15 +20,25 @@ func before_each() -> void:
 
 
 func test_no_hand_snaps_round_in_a_dagger_blow() -> void:
-	for clip: StringName in [&"fang_flurry", &"twin_fangs", &"low_rake", &"falling_scissors"]:
+	for clip: StringName in [
+		&"fang_flurry", &"twin_fangs", &"low_rake", &"falling_scissors", &"forsworn_rush"
+	]:
 		for hand in HANDS:
-			var turns: Array[float] = _turns_of(KnightModel.MOVES.get_animation(clip), hand)
+			var turns: Array[float] = _turns_of(_clip_of(clip), hand)
 
 			assert_lt(
 				turns.max(),
 				MAX_TURN_DEGREES,
 				"%s, %s at sample %d" % [clip, hand, turns.find(turns.max())]
 			)
+
+
+func _clip_of(clip: StringName) -> Animation:
+	var library: AnimationLibrary = (
+		KnightModel.RUSH if KnightModel.RUSH.has_animation(clip) else KnightModel.MOVES
+	)
+
+	return library.get_animation(clip)
 
 
 func _turns_of(clip: Animation, hand: StringName) -> Array[float]:

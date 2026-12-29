@@ -327,6 +327,10 @@ func cut(is_cutting: bool) -> void:
 
 ## Um quadro do golpe, depois de ele andar: o avanço é feito de passos (CreatureFeet).
 func tread(delta: float, until_strike: float) -> void:
+	# O golpe que traz os pés no clipe (KnightModel.keeps_feet) não ganha passo por cima deles.
+	if _model is KnightModel and (_model as KnightModel).keeps_feet(_performed):
+		return
+
 	if _feet == null:
 		_feet = CreatureFeet.new(get_parent() as Creature)
 

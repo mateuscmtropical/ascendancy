@@ -43,6 +43,29 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"punishes": true,
 		"stop": 1.5,
 	},
+	# De longe, sobre clipes prontos (tools_src/knight_rush.py; dono, 28/12: o cavaleiro "não é
+	# dinâmico", com a luta que ele mandou de modelo): junta-se, voa baixo até o herói, abre as duas
+	# adagas, salta com elas no alto e desce em cruz. Depois fica no chão um instante: a abertura.
+	&"forsworn_rush":
+	{
+		"strikes": [Vector4(0.6, 36.0, 2.9, 170.0), Vector4(1.3667, 62.0, 2.8, 110.0)],
+		"steps": [Vector3(0.2, 0.5333, 5.0), Vector3(0.9833, 1.3667, 3.2)],
+		"hops": [0.12, 0.8],
+		"recover": 1.2,
+		"range": Vector2(2.6, 7.0),
+		"weight": 5.0,
+		"phases": [1, 3],
+		"with": KnightArms.DAGGERS,
+		"carry": 0.2,
+		"link": 0.0,
+		"then":
+		{
+			1: [&"low_rake", &"whirling_fangs"],
+			3: [&"low_rake", &"whirling_fangs", &"drawn_judgement"],
+		},
+		"stop": 1.7,
+		"slams": true,
+	},
 	&"whirling_fangs":
 	{
 		"strikes": [Vector4(0.85, 43.0, 2.8, 360.0), Vector4(1.15, 49.0, 2.8, 360.0)],
@@ -118,8 +141,8 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"link": 0.1667,
 		"then":
 		{
-			1: [&"viper_lunge"],
-			3: [&"viper_lunge", &"drawn_judgement"],
+			1: [&"viper_lunge", &"forsworn_rush"],
+			3: [&"viper_lunge", &"forsworn_rush", &"drawn_judgement"],
 		},
 		"stop": 1.5,
 	},

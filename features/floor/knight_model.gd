@@ -4,7 +4,7 @@ extends Node3D
 ## esqueleto do herói, com as armas dele (KnightArms) e a capa rasgada em ossos soltos
 ## (ApparelSway). Começa com duas adagas e, no clipe da troca (DRAW_CLIP), guarda as duas e puxa a
 ## espada grande das costas (dono, 21/12). Os golpes têm o nome do BossCatalog e são clipes só dele
-## (tools_src/boss_knight_moves.py); guarda, passo e corrida mudam com a arma: os seis clipes
+## (tools_src/boss_knight_moves.py); guarda e passo mudam com a arma: os quatro clipes
 ## vêm de tools_src/bake_knight_stride.gd. Os olhos brilham azul e o
 ## poder que corre nas fendas das placas e na lâmina vem nos .glb (PowerWisps); na última fase
 ## (kindle) tudo acende na força da fúria, o azul vira roxo e o corpo solta fogo (KnightRage).
@@ -14,6 +14,9 @@ signal drew(weapon: StringName)
 
 const STRIDE: AnimationLibrary = preload("res://art/animations/knight_stride.res")
 const MOVES: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
+## A corrida das duas armas, a investida e o que emenda nela, feitas de clipes prontos
+## (tools_src/knight_rush.py; dono, 28/12: a corrida e os golpes seguem a luta que ele mandou).
+const RUSH: AnimationLibrary = preload("res://art/animations/knight_rush.glb")
 ## Por arma, o clipe que o CreatureBody e o Boss pedem -> o que toca; os que faltam são os do nome.
 const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 	KnightArms.SWORD:
@@ -70,6 +73,7 @@ var _light: OmniLight3D = OmniLight3D.new()
 var _sparks: CPUParticles3D = CPUParticles3D.new()
 var _rage: KnightRage = KnightRage.new()
 var _arms: KnightArms
+var _wake: KnightWake
 ## A arma que a troca de agora põe nas mãos.
 var _drawing: StringName = KnightArms.DAGGERS
 
@@ -90,6 +94,8 @@ func _ready() -> void:
 	_glow(_eyes, GLOW_COLOR, CALM_GLOW)
 	_add_sparks(sword)
 	add_child(_rage)
+	_wake = KnightWake.new(_animation_player)
+	add_child(_wake)
 	_animation_player.play(&"Idle")
 
 
@@ -100,6 +106,7 @@ func _process(_delta: float) -> void:
 	var seconds: float = _animation_player.current_animation_position if clip != &"" else 0.0
 	var spin: Vector2 = SPIN_SECONDS.get(clip, Vector2.ZERO)
 
+	_arms.stream(_wake.is_streaming())
 	_body.rotation.y = TAU * smoothstep(spin.x, spin.y, seconds) if spin != Vector2.ZERO else 0.0
 
 	if SWAP_WEAPONS.has(clip):
@@ -131,6 +138,10 @@ func arms() -> KnightArms:
 	return _arms
 
 
+func wake() -> KnightWake:
+	return _wake
+
+
 ## A lâmina risca o ar.
 func cut(is_cutting: bool) -> void:
 	_arms.cut(is_cutting)
@@ -151,6 +162,11 @@ func kindle() -> void:
 		energy.enrage()
 
 
+## Os pés deste golpe são do clipe: no voo da investida não há chão para o passo de Footwork.
+func keeps_feet(move: StringName) -> bool:
+	return move == KnightWake.RUSH
+
+
 func is_kindled() -> bool:
 	return _sparks.emitting
 
@@ -158,14 +174,19 @@ func is_kindled() -> bool:
 func _add_clips() -> void:
 	var library: AnimationLibrary = AnimationLibrary.new()
 
-	for clip in MOVES.get_animation_list():
-		library.add_animation(clip, MOVES.get_animation(clip))
+	for source: AnimationLibrary in [MOVES, RUSH]:
+		for clip in source.get_animation_list():
+			library.add_animation(clip, source.get_animation(clip))
 
 	_animation_player.add_animation_library(&"", library)
 
 
 func _source_of(clip: StringName) -> Animation:
-	return STRIDE.get_animation(clip) if STRIDE.has_animation(clip) else MOVES.get_animation(clip)
+	for source: AnimationLibrary in [RUSH, STRIDE]:
+		if source.has_animation(clip):
+			return source.get_animation(clip)
+
+	return MOVES.get_animation(clip)
 
 
 func _change_arms(weapon: StringName, times: Vector2, seconds: float) -> void:
