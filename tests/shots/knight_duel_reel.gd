@@ -17,6 +17,7 @@ const TAKE_SECONDS: float = 5.5
 const STILL_SECONDS: float = 0.4
 const LIGHT_SETTLES_SECONDS: float = 0.5
 const NEVER: int = 1000
+const MISSES_BY: float = 6.0
 const HERO_SPOT: Vector3 = Vector3(156, 0, 298)
 ## The eye beside the way of the run: metres to the side and up, and how fast it goes after him.
 const EYES_BY_TAKE: Dictionary[String, Vector3] = {
@@ -146,9 +147,9 @@ func _physics_process(_delta: float) -> void:
 			_boss._start_move(_blow)
 			_blow = &""
 
-			# he strikes the air: the hero is no longer there
+			# he strikes the air: the hero is ahead of him still, out of reach
 			if _take == "miss":
-				_player.global_position += _way.cross(Vector3.UP) * 4.0
+				_player.global_position -= _way * MISSES_BY
 
 		return
 
