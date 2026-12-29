@@ -401,11 +401,14 @@ func _is_arrow(node: Node) -> bool:
 	return node is CreatureArrow
 
 
+## From the hero outwards, as every blow of his: aimed at a fixed side it threw one wolf in sixty into
+## him, and what set the two bodies apart again counted as the wolf having walked.
 func _blow_at(creature: Creature, energy: float) -> Impact:
 	var lift: float = CreatureStats.BODY_BY_SPECIES[creature.species].x
 	var center: Vector3 = creature.global_position + Vector3.UP * lift
+	var away: Vector3 = creature.global_position - _prey.global_position
 
-	return Impact.new(center, Vector3.FORWARD, 1.0, energy)
+	return Impact.new(center, Vector3(away.x, 0.0, away.z).normalized(), 1.0, energy)
 
 
 func _fake_model() -> PackedScene:
