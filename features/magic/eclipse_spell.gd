@@ -6,15 +6,25 @@ extends ConjuredWeapon
 const THEME: AudioStream = preload("res://art/audio/music/temas/black_requiem.ogg")
 const HUM: AudioStream = preload("res://art/audio/cleave_charge.wav")
 const BELL: AudioStream = preload("res://art/audio/fireball_level_3.wav")
-const GROUND_BREAKS: AudioStream = preload("res://art/audio/explosion_boom.tres")
+## Of each tap (tools_src/compose_eclipse_blows.py): the air it moves, what it bites and, under the
+## last one, the ground.
+const AIR: Array[AudioStream] = [
+	preload("res://art/audio/eclipse/cut_cleave.wav"),
+	preload("res://art/audio/eclipse/cut_reap.wav"),
+	preload("res://art/audio/eclipse/cut_rise.wav"),
+	preload("res://art/audio/eclipse/cut_crush.wav"),
+]
+const BITE: AudioStream = preload("res://art/audio/eclipse/bite.wav")
+const GROUND_BREAKS: AudioStream = preload("res://art/audio/eclipse/ground.wav")
 ## Under the theme (Soundscape.THEME_DB), which is in front of every blow.
 const BLOW_DB: float = -6.0
 const CUT_DB: float = -4.0
-const GROUND_DB: float = -8.0
+const AIR_DB: float = -4.0
+const GROUND_DB: float = -3.0
 ## The foot that lands under a tap, and the depth of one that meets a body.
 const FOOTFALL: AudioStream = preload("res://art/audio/land_dirt.tres")
 const FOOT_DB: float = -3.0
-const DEPTH_DB: float = -13.0
+const DEPTH_DB: float = -5.0
 const STROKES: Array[BlackFireHit.Stroke] = [
 	BlackFireHit.Stroke.SWING,
 	BlackFireHit.Stroke.THRUST,
@@ -205,7 +215,7 @@ func _strike(from: Vector3, _way: Vector3) -> void:
 ## The air is heard as the blade comes, before it meets anything.
 func _cut_the_air() -> void:
 	if level == 1:
-		_play(SOUND[0], hand_point(), BLOW_DB, 0.72)
+		_play(AIR[step], hand_point(), AIR_DB)
 
 
 ## All his weight comes down on the front foot.
@@ -224,7 +234,7 @@ func _crush(way: Vector3) -> void:
 	)
 
 	_cast.caster.jolt(CRUSH_JOLT)
-	_play(GROUND_BREAKS, spot if spot.is_finite() else global_position, GROUND_DB, 0.72)
+	_play(GROUND_BREAKS, spot if spot.is_finite() else global_position, GROUND_DB)
 
 	if spot.is_finite():
 		EclipseCrush.open(self, spot, caster())
@@ -238,9 +248,9 @@ func land_on(creature: Creature, impact: Impact, point: Vector3) -> void:
 
 	if not _landed:
 		_play(BlowSounds.CUT_HEAVY, point, CUT_DB, 0.78)
+		_play(BITE, point, DEPTH_DB)
 
 		if level == 1:
-			_play(GROUND_BREAKS, point, DEPTH_DB, 0.72)
 			_cast.caster.jolt(BITE_JOLT)
 
 		_landed = true

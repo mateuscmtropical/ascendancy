@@ -3,7 +3,7 @@ extends Node3D
 ## The invocation, the two coils and the follow-through of the hand. The last stroke
 ## may spend the last drop of mana at impact. Its blade still finishes the arc.
 
-## The blade comes forward: from here it cuts the air.
+## The blade is about to come forward: the air it moves is heard from here.
 signal cut_began
 
 ## The whole calling in one piece: the toll, what gathers, the tear and the blow at BORN.
@@ -26,6 +26,10 @@ const PACE_FOLLOW: float = 9.0
 const WINDOW: float = 0.95
 ## Draw the mantle in as the shoulders wind up. Keep the steel bright against his silhouette.
 const CALM: float = 0.26
+## The air swells this long before the strike (s): it is loudest as the blade passes.
+const HEARD: float = 0.2
+const TEAR: AudioStream = preload("res://art/audio/eclipse/tear.wav")
+const TEAR_DB: float = -9.0
 ## How long the fire stays high after it leaps (s).
 const FLARE_SECONDS: float = 0.45
 ## The turning, on the clock of the pose (s): the day falls, the ink runs from his hands, the sun
@@ -76,6 +80,9 @@ var _heart: Vector3 = Vector3.ZERO
 var _flare: float = 0.0
 var _gasp: float = 0.0
 var _scrape: float = 0.0
+## The last blow whose air was heard, and the last whose point tore the ground (EclipsePose.count).
+var _heard: int = 0
+var _torn: int = 0
 
 
 func setup(model: CharacterModel) -> void:
@@ -147,8 +154,13 @@ func wind(share: float, waits: bool, delta: float) -> void:
 
 	if waits:
 		pose.clock = minf(pose.clock, from)
-	elif pose.clock >= from:
-		_open_slash()
+	else:
+		if pose.clock >= -HEARD and _heard != pose.count:
+			_heard = pose.count
+			cut_began.emit()
+
+		if pose.clock >= from:
+			_open_slash()
 
 
 ## Held: into the coil of the level reached, and on to the next.
@@ -200,7 +212,6 @@ func _open_slash() -> void:
 	if is_instance_valid(_slash):
 		_slash.queue_free()
 
-	cut_began.emit()
 	_slash = EclipseSlash.new(pose.blow, pose.count)
 	# Not on the skeleton: what hangs from it is dyed (BlackSkin).
 	_model.add_child(_slash)
@@ -283,6 +294,10 @@ func _tear_ground(delta: float) -> void:
 		return
 
 	_scrape = SCRAPE_EVERY
+	if _torn != pose.count:
+		_torn = pose.count
+		SpellTouch.play(TEAR, _tip.global_position, TEAR_DB, self)
+
 	BlackFire.burst(self, _tip.global_position, 0.32, _model)
 
 
