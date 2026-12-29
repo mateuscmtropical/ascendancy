@@ -57,6 +57,8 @@ const BALL: Vector3 = Vector3(0.0, -0.089, 0.149)
 ## How high a foot goes in a step (m), and how far its heel can come up (rad).
 const LIFT: float = 0.09
 const MAX_HEEL: float = 1.15
+## How much the toes hang in a leap (rad for each metre off the ground).
+const HANGING: float = 1.9
 ## Of a slow breath, on the chest (rad) and how long it takes (s).
 const BREATH: Vector2 = Vector2(0.022, 4.2)
 
@@ -134,7 +136,8 @@ func step_to(skeleton: Skeleton3D, next: EclipseBlows.Moment, share: float) -> v
 		var goal: Transform3D = (
 			skeleton.global_transform
 			* Transform3D(
-				Basis(Vector3.UP, spot.z) * _flat(skeleton, index), Vector3(spot.x, _sole, spot.y)
+				Basis(Vector3.UP, spot.z) * _flat(skeleton, index),
+				Vector3(spot.x, _sole + next.leap, spot.y)
 			)
 		)
 
@@ -250,6 +253,8 @@ func _plant(skeleton: Skeleton3D, index: int, foot: Transform3D, yaw: float, sha
 
 		heel += 0.06
 		at = ball - Basis(toes.cross(Vector3.DOWN), heel) * (turned * BALL)
+
+	heel = maxf(heel, minf((foot.origin.y - _sole) * HANGING * rooted, MAX_HEEL))
 
 	var way: Vector3 = hip.direction_to(at)
 	var knee: Vector3 = clip_knee.slide(way).normalized().slerp(

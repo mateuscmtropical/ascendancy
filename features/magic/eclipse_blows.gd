@@ -76,6 +76,8 @@ class Moment:
 	var both: float = 0.0
 	## Of each foot: to his left, ahead, how far it is turned, and 1 if it steps there.
 	var feet: Array[Vector4] = [Vector4.ZERO, Vector4.ZERO]
+	## How far off the ground the feet that step are (m).
+	var leap: float = 0.0
 
 	func chest() -> Basis:
 		return Basis(Vector3.UP, yaw + twist)
@@ -94,6 +96,7 @@ class Moment:
 		now.free = free.lerp(next.free, share)
 		now.both = lerpf(both, next.both, share)
 		now.feet = next.feet
+		now.leap = next.leap
 
 		return now
 

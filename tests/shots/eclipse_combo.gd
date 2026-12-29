@@ -12,10 +12,14 @@ const FROM: Dictionary[String, Array] = {
 }
 
 var _eye: String = "side"
+## --log=file writes every bone of both, frame by frame, for a drawing without a GPU.
+var _log: FileAccess
 
 
 func _run() -> void:
 	_eye = _arguments.get("--from", "side")
+	if _arguments.has("--log"):
+		_log = FileAccess.open(_arguments["--log"], FileAccess.WRITE)
 	await super()
 
 
@@ -139,4 +143,35 @@ func _measure() -> void:
 	var health: float = -1.0
 	if not _creatures.is_empty() and is_instance_valid(_creatures[0]):
 		health = _creatures[0].vitals.value(Vitals.Pool.HEALTH)
+	if _log != null:
+		_write_bodies(hilt, motion.pose, health)
 	print("EDGE ", Engine.get_frames_drawn(), " ", motion.pose.clock, " ", health, " ", points)
+
+
+func _write_bodies(hilt: Transform3D, pose: EclipsePose, health: float) -> void:
+	var line: Dictionary = {
+		"frame": Engine.get_frames_drawn(),
+		"clock": pose.clock,
+		"blow": pose.blow if pose.is_striking else -1,
+		"health": health,
+		"blade": var_to_str(hilt),
+		"him": _bones_of(_player._model.skeleton()),
+	}
+
+	if not _creatures.is_empty() and is_instance_valid(_creatures[0]):
+		var rigs: Array[Node] = _creatures[0].find_children("*", "Skeleton3D", true, false)
+		line["foe"] = _bones_of(rigs[0])
+
+	_log.store_line(JSON.stringify(line))
+	_log.flush()
+
+
+static func _bones_of(rig: Skeleton3D) -> Dictionary:
+	var found: Dictionary = {}
+
+	for bone in rig.get_bone_count():
+		found[rig.get_bone_name(bone)] = var_to_str(
+			rig.global_transform * rig.get_bone_global_pose(bone)
+		)
+
+	return found
