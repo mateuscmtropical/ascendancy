@@ -14,6 +14,8 @@ func before_each() -> void:
 	_body = Node3D.new()
 	add_child_autofree(_body)
 	_fighter = UnarmedFighter.new()
+	# TidewakeSpray looks for him by the name he has in player.tscn.
+	_fighter.name = "UnarmedFighter"
 	_body.add_child(_fighter)
 	_fighter.weapon = WieldedWeapon.of(&"tidewake")
 
