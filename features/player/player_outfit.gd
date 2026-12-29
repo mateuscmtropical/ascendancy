@@ -205,6 +205,12 @@ static func put_on(item: StringName, skeleton: Skeleton3D, sex: String) -> MeshI
 
 ## Se as peças vestidas cobrem inteira a malha da roupa do herói com este nome.
 static func is_covered(cloth: String, items: Array[StringName]) -> bool:
+	if items.has(&"elmo_ferro") and ["Head_Skin", "Eyes", "Eyebrows"].any(cloth.contains):
+		return true
+
+	if items.has(&"manoplas_ferro") and cloth.contains("_Ranger_Arms_Bracer"):
+		return true
+
 	return COVERED_BY.keys().any(
 		func(part: String) -> bool: return cloth.contains(part) and COVERED_BY[part].all(items.has)
 	)

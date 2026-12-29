@@ -90,4 +90,11 @@ static func of(
 	# Só a lâmina derruba árvore aos poucos (WildsChopping); a marca tinha se perdido numa junção.
 	strike.is_edged = is_slash
 
+	# Mesmo golpe, mesmo custo e uma só aplicação por alvo, inclusive no centro do leque.
+	if TidewakeMove.applies(fighter):
+		if is_plunge:
+			strike.radius = TidewakeMove.PLUNGE_RADIUS
+		elif TidewakeMove.HEAVY.has(move):
+			strike.half_width = TidewakeMove.FAN_HALF_WIDTH
+
 	return strike

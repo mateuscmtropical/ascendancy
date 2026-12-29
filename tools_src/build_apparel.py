@@ -7,7 +7,7 @@ cortada pela região dos ossos e empurrada para fora pela normal, e herda os pes
 igual a ele. O que não existe no corpo é feito aqui: a saia do sobretudo (abas que seguem as coxas, como o
 casaco do caçador do Bloodborne), a capa (mantelete nos ombros e, por cima dele, o pano das costas, que cai a
 prumo do ponto mais saliente e tem ossos soltos sway_* para o jogo balançar: a única peça com osso novo), o
-elmo de aba larga (casco de revolução preso na cabeça) e a gola. O capuz é o do pacote CC0 do Quaternius
+elmo fechado (placas em flood_armor.py) e a gola. O capuz é o do pacote CC0 do Quaternius
 (Male/Female_Ranger_Head_Hood), já skinado.
 
 Cores lineares (o Blender trabalha em linear). Materiais simples e opacos; a capa tem as duas faces.
@@ -26,6 +26,9 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 PROJECT_DIR = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_DIR / "tools_src"))
+import flood_armor
+
 CHARACTER_DIR = PROJECT_DIR / "art" / "characters"
 OUTPUT_DIR = PROJECT_DIR / "art" / "apparel"
 HOOD_DIR = PROJECT_DIR / "tools" / "vendor" / "outfits" / "Modular Character Outfits - Fantasy[Standard]" / "Exports" / "glTF (Godot-Unreal)" / "Modular Parts"
@@ -358,25 +361,10 @@ def collar(armature, body, name: str, cloth: str, front: float):
     return add_weighted_mesh(armature, name, vertices, grid_faces(rows, columns, False), weights, cloth, True)
 
 
-def kettle_helm(armature, meshes: dict, name: str):
-    """Chapéu de ferro (kettle hat): casco redondo sobre a cabeça e aba larga, preso no osso Head."""
-    head_points = [obj.matrix_world @ vertex.co for key, obj in meshes.items() if key.startswith("Head") for vertex in obj.data.vertices]
-    top = max(point.z for point in head_points)
-    xs = [point.x for point in head_points]
-    ys = [point.y for point in head_points]
-    center = Vector(((max(xs) + min(xs)) / 2.0, (max(ys) + min(ys)) / 2.0))
-    radius = max(max(xs) - min(xs), max(ys) - min(ys)) / 2.0 + 0.02
-    # perfil (raio, altura a partir do topo), de dentro da aba para o cume: assim as faces olham
-    # para fora. A aba fica na testa, acima dos olhos.
-    profile = [
-        (radius * 0.94, -0.055), (radius * 0.98, -0.075), (radius * 1.5, -0.1), (radius * 1.6, -0.105), (radius * 1.55, -0.09),
-        (radius * 1.02, -0.065), (radius, -0.055), (radius * 0.9, 0.005), (radius * 0.55, 0.045), (0.0, 0.06),
-    ]
-    columns = 24
-    vertices = [(center.x + r * math.cos(2.0 * math.pi * c / columns), center.y + r * math.sin(2.0 * math.pi * c / columns), top + z) for r, z in profile for c in range(columns)]
-    weights = [{"Head": 1.0}] * len(vertices)
-
-    return add_weighted_mesh(armature, name, vertices, grid_faces(len(profile), columns, True), weights, "iron")
+def helm_bind(armature, name):
+    """Suporte temporário de exportação do vínculo com a cabeça. A forja substitui a malha."""
+    return add_weighted_mesh(armature, name, [(0, 0, 1.6), (.01, 0, 1.6), (0, .01, 1.6)],
+                             [(0, 1, 2)], [{"Head": 1.0}]*3, "iron")
 
 
 # ---------- cada peça ----------
@@ -404,7 +392,7 @@ def piece_recipes(armature, meshes: dict, sex: str) -> dict:
         "sobretudo_couro": coat(armature, body, arms, legs, "brown_leather", knee, front),
         "sobretudo_preto": coat(armature, body, arms, legs, "black_leather", knee - 0.12, front),
         "capa_viagem": mantle(armature, body, arms, "capa_mantelete", "red_wool", front) + [lambda: cape(armature, torso + [arms], "capa", "red_wool", knee - 0.1, front)],
-        "elmo_ferro": [lambda: kettle_helm(armature, meshes, "elmo")],
+        "elmo_ferro": [lambda: helm_bind(armature, "elmo")],
         "manoplas_ferro": [lambda: shell(armature, arms, "manoplas", 0.008, lambda g, p, s: is_hand(g) or g.startswith("lowerarm"), "iron")],
         "luvas_couro": [lambda: shell(armature, arms, "luvas", 0.004, lambda g, p, s: s == 1 and is_hand(g), "glove_leather")],
         "grevas_ferro": [
@@ -483,7 +471,10 @@ def main() -> None:
 
         for piece_name in [name for name in recipes if not chosen or name in chosen]:
             built = [make() for make in recipes[piece_name]]
-            export_piece(armature, built, OUTPUT_DIR / f"{piece_name}_{sex.lower()}.glb")
+            path = OUTPUT_DIR / f"{piece_name}_{sex.lower()}.glb"
+            export_piece(armature, built, path)
+            if piece_name in flood_armor.PIECES:
+                flood_armor.plate(path, piece_name, sex)
             armature, meshes = load_body(sex)
             recipes = piece_recipes(armature, meshes, sex)
 

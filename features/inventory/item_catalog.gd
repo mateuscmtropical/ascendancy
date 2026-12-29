@@ -1,18 +1,11 @@
 class_name ItemCatalog
+extends "res://features/inventory/item_labels.gd"
 ## Os itens do andar 1: nome, aba, raridade (1 a 5 estrelas, a cor do cartão como no Genshin), o
 ## modelo que vira o ícone, o texto (em inglês) e o preço em moedas (a loja paga SELL_SHARE dele,
 ## como o NPC do Ragnarok). Os consumíveis dizem o que devolvem de cada barra; o que se veste ou
 ## empunha traz os status (stats). Na roupa, a defesa vem das estrelas, não do tipo: a da loja é a
 ## do tipo comprado (alfaiate 1 estrela, armeiro 3), e a que cai de bicho sai sorteada (GearRoll).
 ## Porquês em docs/review/economia_referencias.md e equipamento_referencias.md.
-
-enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL }
-## Onde o item se equipa: a espada na mão principal, o escudo na outra e uma peça de roupa em
-## cada lugar do corpo (NONE: não se equipa).
-enum Slot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, HANDS, LEGS, NECKLACE, RING }
-## Status de uma peça. Roupa: defesa, vida e estamina a mais e peso. Arma: força do corte (1 =
-## espada curta), alcance a mais em metros, velocidade do golpe (1 = a dos clipes) e peso.
-enum Stat { DEFENSE, HEALTH, STAMINA, WEIGHT, POWER, REACH, SPEED }
 
 ## A loja paga esta parte do valor (arredondada para baixo) por um item vendido.
 const SELL_SHARE: float = 0.5
@@ -66,6 +59,23 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"moveset": FighterMoves.Moveset.THRUST,
 		"stats": {Stat.POWER: 0.95, Stat.REACH: 0.6, Stat.SPEED: 0.95, Stat.WEIGHT: 4.0},
 		"text": "A long ash shaft with a plain iron point. Keeps teeth and claws at bay.",
+	},
+	&"tidewake":
+	{
+		"name": "Tidewake",
+		"type": "Spear",
+		"tab": Tab.WEAPONS,
+		"slot": Slot.MAIN_HAND,
+		"rarity": 4,
+		"value": 320,
+		"model": "res://art/weapons/tidewake.glb",
+		"moveset": FighterMoves.Moveset.THRUST,
+		"stats": {Stat.POWER: 1.08, Stat.REACH: 0.65, Stat.SPEED: 1.1, Stat.WEIGHT: 4.0},
+		"text":
+		(
+			"A binder lost her sounding pole under the Chain. It came back warm. "
+			+ "Hold attack or plunge to raise a wall of iron."
+		),
 	},
 	&"adaga":
 	{
@@ -121,7 +131,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 	},
 	&"elmo_ferro":
 	{
-		"name": "Iron Kettle Helm",
+		"name": "Floodwatch Sallet",
 		"type": "Helm",
 		"tab": Tab.APPAREL,
 		"slot": Slot.HEAD,
@@ -129,11 +139,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 150,
 		"model": "res://art/apparel/elmo_ferro_male.glb",
 		"stats": {Stat.DEFENSE: 16.0, Stat.WEIGHT: 5.0},
-		"text": "A wide-brimmed iron helm. Rain and blows run off the brim.",
+		"text": "The slit is cut at the height of the old tide mark. They used to stand here.",
 	},
 	&"peitoral_ferro":
 	{
-		"name": "Iron Breastplate",
+		"name": "Floodwatch Cuirass",
 		"type": "Chest armor",
 		"tab": Tab.APPAREL,
 		"slot": Slot.BODY,
@@ -141,11 +151,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 240,
 		"model": "res://art/apparel/peitoral_ferro_male.glb",
 		"stats": {Stat.DEFENSE: 20.0, Stat.WEIGHT: 10.0},
-		"text": "Hammered iron over a padded shirt. Heavy, and worth it.",
+		"text": "Each rib marks a flood the binders held. The last one is still bare.",
 	},
 	&"manoplas_ferro":
 	{
-		"name": "Iron Gauntlets",
+		"name": "Floodwatch Gauntlets",
 		"type": "Gauntlets",
 		"tab": Tab.APPAREL,
 		"slot": Slot.HANDS,
@@ -153,11 +163,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 130,
 		"model": "res://art/apparel/manoplas_ferro_male.glb",
 		"stats": {Stat.DEFENSE: 14.0, Stat.WEIGHT: 3.0},
-		"text": "Riveted plates over leather gloves.",
+		"text": "The palms are stitched with mooring line. Wet iron slips.",
 	},
 	&"grevas_ferro":
 	{
-		"name": "Iron Greaves",
+		"name": "Floodwatch Greaves",
 		"type": "Greaves",
 		"tab": Tab.APPAREL,
 		"slot": Slot.LEGS,
@@ -165,7 +175,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 150,
 		"model": "res://art/apparel/grevas_ferro_male.glb",
 		"stats": {Stat.DEFENSE: 16.0, Stat.WEIGHT: 5.0},
-		"text": "Iron shin plates strapped over tall boots.",
+		"text": "The left knee is worn thin from kneeling to read the water.",
 	},
 	&"capuz":
 	{
@@ -406,39 +416,6 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"text":
 		"Crush it in your fist and the power flows back. Restores 100 mana, more at higher levels.",
 	},
-}
-## As abas na ordem do trilho.
-const TAB_NAMES: Dictionary[Tab, String] = {
-	Tab.WEAPONS: "Weapons",
-	Tab.APPAREL: "Apparel",
-	Tab.MATERIALS: "Materials",
-	Tab.CONSUMABLES: "Consumables",
-}
-## Os lugares do corpo, com o nome escrito no boneco da mochila.
-const SLOT_NAMES: Dictionary[Slot, String] = {
-	Slot.MAIN_HAND: "Right hand",
-	Slot.OFF_HAND: "Left hand",
-	Slot.HEAD: "Head",
-	Slot.BODY: "Body",
-	Slot.HANDS: "Hands",
-	Slot.LEGS: "Legs",
-	Slot.NECKLACE: "Necklace",
-	Slot.RING: "Ring",
-}
-## The word for each number of stars, as Diablo 4 writes it beside the colour.
-const RARITY_NAMES: Dictionary[int, String] = {
-	1: "Common", 2: "Uncommon", 3: "Rare", 4: "Epic", 5: "Legendary"
-}
-## How each stat reads in the panel, in real values (shown_value): the damage of the weapon's
-## first blow, the seconds until it lands and how far from the body it reaches.
-const STAT_FORMATS: Dictionary[Stat, String] = {
-	Stat.DEFENSE: "Defense  +%d",
-	Stat.HEALTH: "Max Health  +%d",
-	Stat.STAMINA: "Max Stamina  +%d",
-	Stat.POWER: "Damage  %d",
-	Stat.SPEED: "Strikes in  %.2f s",
-	Stat.REACH: "Reach  %.1f m",
-	Stat.WEIGHT: "Weight  %d",
 }
 
 
