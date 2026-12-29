@@ -101,10 +101,6 @@ func _run() -> void:
 			_start_over()
 			await _on_another(level, other)
 
-	# The last one took all his mana: the sword is gone, and the theme dies away.
-	_say("Sem mana, a espada se desfaz")
-	_view(0.6, 4.2, 1.4, 0.0, 40.0)
-	await _wait(2.0)
 	await _go_dark(1.6)
 	print("Eclipse video memory peak reported by Godot (MiB) ", _peak / 1048576.0)
 	get_tree().quit()
@@ -152,7 +148,7 @@ func _snap(called: String) -> void:
 
 
 ## One blow alone, for a close look: 0 the heavy ones, 1 to 3 the held ones, 4 the walk,
-## 5 nothing more than the calling and 6 the sword let go.
+## 5 nothing more than the calling, 6 the sword let go and 7 its end when the mana is gone.
 func _part(level: int) -> void:
 	if level == 0:
 		await _blows()
@@ -162,6 +158,8 @@ func _part(level: int) -> void:
 		await _wait(0.3)
 	elif level == 6:
 		await _let_go()
+	elif level == 7:
+		await _run_dry()
 	else:
 		await _charged(level)
 
@@ -258,6 +256,20 @@ func _start_over() -> void:
 	(_player.get_node("Vitals") as Vitals).refill()
 
 
+## The last drop goes with him facing the lens: the sword is seen and heard coming apart, and the
+## theme dies away with it.
+func _run_dry() -> void:
+	var vitals: Vitals = _player.get_node("Vitals")
+
+	await _clear()
+	_say("Sem mana, a espada se desfaz")
+	_view(0.55, 3.7, 1.4, 0.0, 40.0)
+	await _wait(1.3)
+	vitals.spend(Vitals.Pool.MANA, vitals.value(Vitals.Pool.MANA))
+	await _wait(2.6)
+	await _go_dark(1.6)
+
+
 func _let_go() -> void:
 	_say("Tecla 1    ·    A espada se desfaz")
 	_view(0.45, 3.4, 1.35, 0.0, 38)
@@ -320,6 +332,7 @@ func _charged(level: int) -> void:
 		await _wait(2.3)
 	else:
 		await _wait(1.0 if level == 3 else 0.72)
+
 		# What was cut.
 		_view(-1.95, 6.4 if level == 2 else 5.4, 1.75, 2.2, 40, 0.85)
 		await _wait(1.9)
@@ -362,7 +375,7 @@ func _on_another(level: int, other: Array) -> void:
 	if level == 1:
 		_through_him(other[1])
 	else:
-		_view(-2.2, 4.6, 1.6, (other[1] as float) * 0.8, 36, 1.0)
+		_view(-2.2, 6.0, 1.7, (other[1] as float) * 0.7, 40, 1.35)
 
 	await _wait(1.9)
 
