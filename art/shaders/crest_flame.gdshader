@@ -10,17 +10,20 @@ render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shado
 // Soma e cobre ao mesmo tempo (premultiplicado): de dia não some contra o céu e de noite não estoura.
 
 uniform sampler2D noise_texture : repeat_enable, filter_linear_mipmap;
-uniform vec3 core_color : source_color = vec3(1.0, 0.2, 0.1);
-uniform vec3 arch_color : source_color = vec3(1.0, 0.075, 0.06);
-uniform vec3 fall_color : source_color = vec3(0.55, 0.03, 0.2);
-uniform float energy = 1.35;
+uniform vec3 core_color : source_color = vec3(1.0, 0.26, 0.13);
+uniform vec3 arch_color : source_color = vec3(0.78, 0.05, 0.05);
+uniform vec3 fall_color : source_color = vec3(0.5, 0.022, 0.09);
+// O fundo entre as mechas.
+uniform vec3 shade_color : source_color = vec3(0.17, 0.012, 0.03);
+// Acima de 1 a curva de tons do jogo (branco em 1,8) chapava o vermelho e o penacho virava uma mancha.
+uniform float energy = 0.95;
 uniform float scroll_speed = 0.75;
 uniform float wave_reach = 0.028;
 uniform float release_rate = 0.8;
 uniform float release_reach = 0.16;
 // Quanto as labaredas descolam do arco, em metros na ponta.
 uniform float peel_reach = 0.3;
-uniform float opacity = 0.8;
+uniform float opacity = 0.93;
 // Quanto o ruído abre buracos no meio do arco, onde as línguas se empilham.
 uniform float hollow = 0.9;
 // As línguas abrem mais que a fita da malha: largas e macias parecem fogo, finas parecem pelo.
@@ -35,6 +38,10 @@ varying float seed;
 varying float is_loose;
 varying float peel_start;
 varying float cycle;
+// Quanto da luz do salão pega ali: em cima clara, por baixo escura. É o que dá volume ao arco.
+varying float lit;
+// Fita vista de ponta não tem lado para mostrar: virava um toco de bordas retas.
+varying float broadside;
 
 
 void vertex() {
@@ -54,6 +61,8 @@ void vertex() {
 	cycle = fract(TIME * release_rate * reach + seed * 5.31);
 	VERTEX -= across * (UV.x - 0.5) * UV2.y;
 
+	lit = smoothstep(-0.75, 0.95, normalize(outward + along * 0.25).y);
+
 	float wave = sin(tip_share * 7.0 - TIME * 5.0 * reach + seed * TAU);
 	wave += 0.5 * sin(tip_share * 16.0 - TIME * 9.0 * reach + seed * 40.0);
 
@@ -70,6 +79,7 @@ void vertex() {
 	vec3 toward_camera = normalize(camera_position - VERTEX);
 	vec3 side = cross(along, toward_camera);
 
+	broadside = smoothstep(0.35, 0.85, length(side) / max(length(along), 0.001));
 	VERTEX += side / max(length(side), 0.001) * (UV.x - 0.5) * UV2.y * swell;
 	NORMAL = toward_camera;
 }
@@ -91,13 +101,20 @@ void fragment() {
 	// as soltas: só o trecho por onde o clarão passa, que se apaga ao sair da ponta
 	heat -= is_loose * (smoothstep(0.05, 0.3, abs(tip_share - mix(0.15, 1.05, cycle))) * 1.5 + smoothstep(0.65, 1.0, cycle));
 	heat -= gone * 1.8;
-	heat *= smoothstep(0.0, 0.05, tip_share);
+	heat *= smoothstep(0.0, 0.05, tip_share) * broadside;
 
-	float cover = smoothstep(0.03, 0.55, heat);
+	float cover = smoothstep(0.03, 0.4, heat);
 	float hot = clamp(heat, 0.0, 1.0);
-	vec3 color = mix(arch_color, fall_color, smoothstep(0.4, 0.95, tip_share)) * mix(0.06, 1.0, hot * hot);
+	// Cada mecha tem o tom dela, escurece para a beira e deixa sombra na de trás: empilhadas, contam-se uma a uma.
+	float strand = mix(0.3, 1.0, fract(seed * 17.31));
+	float ridge = smoothstep(0.05, 0.85, edge);
+	float vein = smoothstep(0.35, 0.75, fine) * ridge;
+	float tone = mix(0.25, 1.0, lit) * strand * mix(0.25, 1.0, ridge) * mix(0.45, 1.0, hot);
+	vec3 body = mix(arch_color, fall_color, smoothstep(0.4, 0.95, tip_share));
+	vec3 color = mix(shade_color, body, smoothstep(0.08, 0.75, tone));
 
-	color = mix(color, core_color, hot * hot * hot * mix(0.35, 0.1, tip_share));
+	// O calor só nas veias e no alto das mechas de cima.
+	color = mix(color, core_color, smoothstep(0.42, 0.95, tone + vein * 0.35) * mix(0.75, 0.2, tip_share));
 	ALBEDO = color * energy * (0.8 + 0.4 * power);
 	// e não na conta da cor: assim a névoa também some onde não há poder (sobrava um halo claro de dia)
 	PREMUL_ALPHA_FACTOR = cover;
