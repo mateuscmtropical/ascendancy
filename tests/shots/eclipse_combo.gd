@@ -4,12 +4,15 @@ extends "res://tests/shots/eclipse_reel.gd"
 ## --empty leaves nobody there, --hits=N stops the chain after N taps.
 ## --only=7 is him jumping. With --only=0, --review=first repeats a tap from three angles,
 ## --review=chain the four taps from three angles
+## --review=final shows the calling, a run, the chain from two places and the three charges,
 ## and --review=all shows the chain followed by the three charges in the same recording.
 
 const FROM: Dictionary[String, Array] = {
 	"side": [-PI * 0.5, 7.0, 1.5, 2.95, 42.0, 0.98],
 	"three": [-2.25, 5.2, 1.75, 1.35, 43.0, 0.95],
 	"front": [-0.7, 5.6, 1.5, 1.2, 40.0, 1.0],
+	"call": [0.42, 3.3, 1.2, 0.0, 38.0, 1.12],
+	"run": [-2.0, 4.0, 1.5, 0.4, 44.0, 0.95],
 }
 
 var _eye: String = "side"
@@ -28,6 +31,15 @@ func _summon(_angle: float) -> void:
 	var wheel: SpellWheel = _player.get_node("SpellWheel")
 
 	_caption.get_parent().hide()
+
+	if _arguments.get("--review", "") == "final":
+		_eye = "call"
+		_set_eye()
+		await _click_slice(wheel.spells.find(_sword))
+		await _shown("call", 4.4)
+
+		return
+
 	await _click_slice(wheel.spells.find(_sword))
 	await _wait(2.6)
 	_set_eye()
@@ -55,6 +67,20 @@ func _part(level: int) -> void:
 		for from: String in ["side", "three", "player"]:
 			await _take(0, from, false, 4)
 			await _reset_stage(start)
+	elif review == "final":
+		_eye = "run"
+		_send_action(&"move_forward", true)
+		_send_action(&"sprint", true)
+		await _wait(0.3)
+		await _shown("run", 1.6)
+		_send_action(&"move_forward", false)
+		_send_action(&"sprint", false)
+		await _reset_stage(start)
+		await _take(0, "player", false, 4)
+
+		for tier in 4:
+			await _reset_stage(start)
+			await _take(tier, "three", false, 4)
 	elif review == "all":
 		for tier in 4:
 			if tier > 0:
@@ -64,6 +90,13 @@ func _part(level: int) -> void:
 		await _take(level, _eye, _arguments.has("--empty"), _arguments.get("--hits", "4").to_int())
 
 	print("Eclipse end frame ", Engine.get_frames_drawn(), " peak MiB ", _peak / 1048576.0)
+
+
+func _shown(called: String, seconds: float) -> void:
+	var first: int = Engine.get_frames_drawn()
+
+	await _wait(seconds)
+	print("CUES %s %d %d" % [called, first, Engine.get_frames_drawn()])
 
 
 func _reset_stage(start: Vector3) -> void:

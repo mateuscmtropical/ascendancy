@@ -13,6 +13,36 @@ instance uniform float run = 0.0;
 instance uniform float gone : hint_range(0.0, 1.0) = 0.0;
 
 
+float chance(float of) {
+	return fract(sin(of * 91.7 + 3.1) * 4375.85);
+}
+
+
+// count cracks round the middle, none longer than reach, wide at their root (all in reaches of it);
+// grain is the size of a pixel there: thinner than that a crack pales instead of breaking up in dots.
+float cracks(float far, float round_it, float count, float seed, float wide, float reach, float grain) {
+	float best = 0.0;
+
+	for (float beside = -1.0; beside < 2.0; beside += 1.0) {
+		float one = mod(floor(round_it * count) + beside + count, count) + seed;
+		float way = (one - seed + 0.5 + (chance(one) - 0.5) * 0.7) / count;
+		float aside = fract(round_it - way + 0.5) - 0.5;
+		float end = reach * mix(0.45, 1.0, chance(one + 0.37));
+		// It breaks one way and the other, a straight piece at a time.
+		float step_of = far * 13.0 + one * 7.0;
+		float bend = mix(chance(floor(step_of)), chance(floor(step_of) + 1.0), fract(step_of)) - 0.5;
+		float across = abs(far * sin(aside * TAU) + bend * 0.09 * smoothstep(0.0, 0.25, far));
+		float half_wide = wide * (1.0 - far / max(end, 0.001)) * mix(0.55, 1.3, chance(floor(step_of) + 0.5));
+
+		float drawn = max(half_wide, grain);
+
+		best = max(best, smoothstep(drawn, drawn * 0.3, across) * step(far, end) * clamp(half_wide / drawn, 0.0, 1.0));
+	}
+
+	return best;
+}
+
+
 void fragment() {
 	vec2 at = UV * 2.0 - 1.0;
 	float far = length(at);
@@ -26,13 +56,14 @@ void fragment() {
 	float rough = texture(noise, at * 0.9).r;
 	float scorched = smoothstep(0.6, 0.1, far + (rough - 0.5) * 0.7) * smoothstep(0.0, 0.2, run) * (1.0 - smoothstep(0.5, 1.0, gone));
 	vec4 burn = vec4(vec3(0.0), scorched * 0.88);
-	// Cracks run out from where it fell, bending, and split on the way.
-	float long_one = abs(texture(noise, vec2(round_it * 3.0, far * 0.22 + 0.1)).r - 0.5);
-	float short_one = abs(texture(noise, vec2(round_it * 7.0 + 0.4, far * 0.5 + 0.6)).r - 0.5);
-	float open = 0.05 * smoothstep(front * 0.95, 0.05, far) + 0.0001;
-	float crack = max(smoothstep(open, open * 0.35, long_one), smoothstep(open * 0.7, open * 0.2, short_one) * smoothstep(0.55, 0.3, far));
+	// Cracks run out from where it fell, broken at every step, and close to a hair at their end.
+	float grain = length(fwidth(at)) * 0.7;
+	float crack = max(
+		cracks(far, round_it, 9.0, 0.0, 0.019, front, grain),
+		cracks(far, round_it, 14.0, 5.3, 0.011, front * 0.55, grain)
+	);
 
-	crack *= smoothstep(front * 0.95, front * 0.8, far) * smoothstep(0.02, 0.09, far);
+	crack *= smoothstep(0.015, 0.05, far);
 	burn.rgb = mix(burn.rgb, vec3(0.0), crack);
 	burn.a = max(burn.a, crack * (1.0 - smoothstep(0.7, 1.0, gone)));
 	burn.rgb += vec3(1.0, 0.99, 1.0) * smoothstep(0.35, 1.0, crack) * 2.2 * cooled;
