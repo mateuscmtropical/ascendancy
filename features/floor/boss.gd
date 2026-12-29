@@ -162,7 +162,6 @@ func rouse() -> void:
 
 	level = HeroLevel.met_by(prey, _info["level"])
 	_enter(State.RISING)
-	_boss_body().keep_bar(true)
 	_boss_body().perform(RISE_CLIP, RISE_SECONDS)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 
@@ -177,7 +176,6 @@ func punish() -> void:
 ## O herói caiu: para onde está, sem bater em mais ninguém.
 func stand_down() -> void:
 	_enter(State.WAITING)
-	_boss_body().keep_bar(false)
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)
 	_boss_body().settle()
