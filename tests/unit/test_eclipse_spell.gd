@@ -76,6 +76,16 @@ func test_only_the_wheel_summons_it_and_one_returns_the_previous_weapon() -> voi
 	assert_false(_spell._motion.visible)
 
 
+## Black and white is of the third charge alone: with the sword in hand the world has its colours.
+func test_the_world_keeps_its_colours_while_he_holds_the_sword() -> void:
+	await _equip()
+
+	for screen: ColorRect in _spell.find_children("*", "ColorRect", true, false):
+		var look: ShaderMaterial = screen.material as ShaderMaterial
+
+		assert_true(look == null or look.shader != SpellGrade.SHADER, screen.name)
+
+
 func test_who_calls_it_is_turned_to_ink_and_given_back_himself() -> void:
 	var bag: Inventory = _player.get_node("Inventory")
 

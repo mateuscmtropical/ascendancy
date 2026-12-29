@@ -32,16 +32,12 @@ const TEAR: AudioStream = preload("res://art/audio/eclipse/tear.wav")
 const TEAR_DB: float = -9.0
 ## How long the fire stays high after it leaps (s).
 const FLARE_SECONDS: float = 0.45
-## The turning, on the clock of the pose (s): the day falls, the ink runs from his hands, the sun
+## The turning, on the clock of the pose (s): the ink runs from his hands, the sun
 ## opens behind him, and at BORN the blade is whole and all of it breaks out at once.
-const DUSK: Vector2 = Vector2(0.15, 0.9)
 const INK: Vector2 = Vector2(0.5, 1.66)
 const SUNRISE: Vector2 = Vector2(1.16, BORN)
 ## The great blow of the theme (tools_src/cut_eclipse_theme.py) falls here.
 const BORN: float = 1.78
-## The day comes back this far, from which moment and in how long (s).
-const DUSK_LEFT: float = 0.9
-const DUSK_LIFTS: Vector2 = Vector2(2.46, 1.6)
 ## How open the sun stays, and how much more with a full charge.
 const SUN: Vector2 = Vector2(0.66, 0.5)
 ## A coil breathes: this long between one burst of the ground and the next, loose and tight (s).
@@ -261,7 +257,7 @@ func _process(delta: float) -> void:
 	if _presence <= 0.0:
 		hide()
 		skin.take_off()
-		sun.open(0.0, 0.0)
+		sun.open(0.0)
 		set_process(false)
 		pose.queue_free()
 		pose = null
@@ -344,10 +340,9 @@ func _burn(delta: float) -> void:
 	)
 
 
-## He is turned: the ink on him, the sun behind him and what is left of the day.
+## He is turned: the ink on him and the sun behind him.
 func _turn() -> void:
 	var opened: float = smoothstep(SUNRISE.x, SUNRISE.y, pose.age)
-	var lifted: float = smoothstep(DUSK_LIFTS.x, DUSK_LIFTS.x + DUSK_LIFTS.y, pose.age)
 
 	if pose.age < INK.x or _fading:
 		_heart = _model.to_local(_model.hand_point(WeaponHands.MAIN_BONE))
@@ -357,10 +352,7 @@ func _turn() -> void:
 		_model.to_global(_heart)
 	)
 	pose.grown = smoothstep(INK.y, BORN + 0.3, pose.age)
-	sun.open(
-		opened * _presence * (SUN.x + SUN.y * _strength + _flare * 0.55),
-		smoothstep(DUSK.x, DUSK.y, pose.age) * lerpf(1.0, DUSK_LEFT, lifted) * _presence
-	)
+	sun.open(opened * _presence * (SUN.x + SUN.y * _strength + _flare * 0.55))
 
 
 func _exit_tree() -> void:
