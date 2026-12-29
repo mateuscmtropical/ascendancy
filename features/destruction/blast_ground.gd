@@ -55,7 +55,6 @@ var mask_version: int = 0
 
 var _samples_per_side: int
 var _grass: GrassCover = GrassCover.new()
-var _bounds: BlastGroundBounds = BlastGroundBounds.new()
 var _heights: PackedFloat32Array
 var _mask: PackedByteArray
 ## Raio (em amostras) e força -> pincelada pronta.
@@ -64,6 +63,7 @@ var _height_texture: ImageTexture
 var _mask_texture: ImageTexture
 var _body: BlastGroundBody
 var _surface_mesh: PlaneMesh
+var _bounds: BlastGroundBounds = BlastGroundBounds.new()
 var _is_mask_dirty: bool = false
 var _seconds_since_upload: float = 0.0
 var _heal_state: HealState = HealState.CLEAN
