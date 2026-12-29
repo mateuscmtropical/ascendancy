@@ -119,6 +119,12 @@ static func _hang(piece: MeshInstance3D, skeleton: Skeleton3D, inside: Transform
 	var bone: String = bone_of(piece)
 	var rest: Transform3D
 
+	if piece.name == &"chest__cape":
+		piece.owner = null
+		piece.reparent(skeleton, false)
+		CapeDrape.fit_king(piece, skeleton)
+		return
+
 	# Sem osso desse nome (a ponta da arma, BossOutfit): fica no esqueleto até achar onde ir.
 	if skeleton.find_bone(bone) < 0:
 		piece.owner = null

@@ -1,8 +1,8 @@
 class_name KnightModel
 extends Node3D
 ## Corpo do Cavaleiro renegado (boss_2): a armadura de art/bosses/forsworn_knight.glb sobre o
-## esqueleto do herói, com as armas dele (KnightArms) e a capa rasgada em ossos soltos
-## (ApparelSway). Começa com duas adagas e, no clipe da troca (DRAW_CLIP), guarda as duas e puxa a
+## esqueleto do herói, com as armas dele (KnightArms) e a capa de pregas
+## (CapeDrape). Começa com duas adagas e, no clipe da troca (DRAW_CLIP), guarda as duas e puxa a
 ## espada grande das costas (dono, 21/12). Os golpes têm o nome do BossCatalog e são clipes só dele
 ## (tools_src/boss_knight_moves.py); guarda e passo mudam com a arma: os quatro clipes
 ## vêm de tools_src/bake_knight_stride.gd. Os olhos brilham azul e o

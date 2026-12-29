@@ -14,6 +14,12 @@ func test_every_piece_hangs_on_its_bone(id: StringName = use_parameters(DRESSED)
 	assert_gt(pieces.size(), 3, id)
 
 	for piece: Node in pieces:
+		if piece.name == &"chest__cape":
+			assert_true(piece.get_parent() is Skeleton3D)
+			assert_eq(piece.get_node(piece.skeleton), piece.get_parent())
+			assert_eq(piece.skin.get_bind_count(), 7)
+			continue
+
 		var attachment: BoneAttachment3D = piece.get_parent()
 
 		assert_eq(attachment.bone_name, BossTrappings.bone_of(piece))
