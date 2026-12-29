@@ -279,6 +279,8 @@ func _add_bolts(quad: QuadMesh, gap: int) -> void:
 		var angle: float = TAU * (slot + gap * 0.41) / BOLTS_PER_GAP
 
 		bolt.mesh = quad
+		# O shader gira o quad ao redor de Y. O eixo X já tem escala BOLT_WIDTH; o Z tem 1.
+		bolt.custom_aabb = AABB(Vector3(-0.5, -0.5, -BOLT_WIDTH * 0.5), Vector3(1, 1, BOLT_WIDTH))
 		bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		bolt.position = Vector3(cos(angle) * reach, (below.x + above.x) * 0.5, sin(angle) * reach)
 		bolt.scale = Vector3(BOLT_WIDTH, above.x - below.x, 1.0)

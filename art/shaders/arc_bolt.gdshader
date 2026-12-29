@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+#include "res://art/shaders/bolt_facing.gdshaderinc"
+
 // Raio elétrico num quad em pé (UV.y de baixo para cima), virado para a câmera só em volta do eixo
 // vertical. A cada strike_rate por segundo o raio sorteia novo traçado e se acende ou não (chance
 // por charge), então nunca dois quadros iguais em sequência. Tronco quente quase branco, galho fino
@@ -33,8 +35,8 @@ float path(float height, float strike) {
 }
 
 void vertex() {
-	vec3 to_camera = normalize(INV_VIEW_MATRIX[3].xyz - NODE_POSITION_WORLD);
-	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), to_camera));
+	vec3 to_camera = INV_VIEW_MATRIX[3].xyz - NODE_POSITION_WORLD;
+	vec3 side = bolt_side(to_camera, INV_VIEW_MATRIX[0].xyz);
 	vec3 scale = vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), 1.0);
 	vec3 world = NODE_POSITION_WORLD + side * VERTEX.x * scale.x + vec3(0.0, VERTEX.y * scale.y, 0.0);
 
