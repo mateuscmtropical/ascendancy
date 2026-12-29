@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
+#include "res://art/shaders/bolt_facing.gdshaderinc"
+
 // Raio de lava da explosão: uma faixa vertical (QuadMesh 1x1 dividido na altura; a escala x dá a
 // meia largura, a y a altura) que gira no próprio eixo para encarar a câmera e desce do céu até o
 // alvo como um relâmpago. Dobra em zigue-zague só para o lado (um tubo torcido virava fita vista de
@@ -37,7 +39,7 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	vec3 up = MODEL_MATRIX[1].xyz;
 	vec3 toward_camera = CAMERA_POSITION_WORLD - origin;
-	vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), toward_camera)) * length(MODEL_MATRIX[0].xyz);
+	vec3 side = bolt_side(toward_camera, INV_VIEW_MATRIX[0].xyz) * length(MODEL_MATRIX[0].xyz);
 	float across;
 	vec3 world;
 
@@ -46,7 +48,9 @@ void vertex() {
 	across = VERTEX.x * 2.0 * halo + (bend + jitter * 0.3) * kink_size * 2.0 * smoothstep(0.0, 0.12, height) * (1.0 - white_hot * 0.6);
 	world = origin + side * across + up * VERTEX.y;
 	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
-	NORMAL = normalize((VIEW_MATRIX * vec4(toward_camera, 0.0)).xyz);
+	// At camera == origin, the view normal is undefined; this unlit bolt can use +Z.
+	NORMAL = dot(toward_camera, toward_camera) > 1e-8
+		? normalize((VIEW_MATRIX * vec4(toward_camera, 0.0)).xyz) : vec3(0.0, 0.0, 1.0);
 }
 
 void fragment() {
