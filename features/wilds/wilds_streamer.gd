@@ -29,6 +29,9 @@ const RAISE_BUDGET_USEC: int = 1000
 ## o mesmo pedaço quando o foco anda na divisa).
 @export var unload_margin: int = 1
 
+## O chão dos pedaços e o horizonte deste mundo recortam as mesmas crateras.
+var ground_cutouts: WildsGroundCutouts = WildsGroundCutouts.new()
+
 var terrain: WildsTerrain
 var focus: Node3D
 ## Plantas e pedras que quebram (e o estrago delas, que dura enquanto o mundo existir).
