@@ -2,12 +2,13 @@ extends Node3D
 ## As três coisas que o dono pediu em 28/12, para gravar (Movie Maker), com o herói, a câmera e o
 ## lugar do jogo: "sala", a luta vai até a parede da sala do chefe; "degraus", tudo o que fica
 ## abaixo do joelho se passa andando; "vitoria", a queda do chefe. O herói anda pelas teclas e não
-## morre. Roda também na versão antiga, para o antes. [--cave=chefe] [--takes=nome,...]
+## morre. "luta": o cavaleiro luta como no jogo, e o herói leva a luta aos cantos do salão dele.
+## Roda também na versão antiga, para o antes. [--cave=chefe] [--takes=nome,...]
 ## [--boss-asleep] o chefe não luta em "sala". Imprime "CUES nome primeiro_quadro último_quadro".
 
 const LEDGER_PATH: String = "user://boss_room_film.cfg"
 const SWORD: StringName = &"espada_longa"
-const KEYS: Array[StringName] = [&"move_forward", &"sprint", &"attack_punch"]
+const KEYS: Array[StringName] = [&"move_forward", &"move_right", &"sprint", &"attack_punch"]
 const ARRIVES: float = 0.8
 const GIVES_UP: float = 2.6
 ## Os blocos da fila de "degraus": a altura de cada um; o último passa do joelho.
@@ -17,6 +18,13 @@ const BLOCK_GAP: float = 2.2
 const KEEP_WAY: Array[Vector2] = [
 	Vector2(155, 315), Vector2(144.5, 296), Vector2(145, 288.5), Vector2(166, 288.5)
 ]
+
+## "luta": os cantos do salão aonde o herói leva o chefe, quanto dura cada parada e os golpes dele.
+const FIGHT_WAY: Array[Vector2] = [Vector2(156, 312), Vector2(143, 293), Vector2(168, 291)]
+const STAND_SECONDS: float = 6.5
+const HERO_REACH: float = 2.3
+const HERO_COMBO: int = 3
+const HERO_RESTS: float = 1.3
 
 var _arguments: Dictionary[String, String] = {}
 var _boss_id: StringName = &"boss_2"
@@ -116,6 +124,63 @@ func _until_boss_is_up(fight: BossFight, asleep: bool) -> void:
 
 	if asleep and fight.boss != null:
 		fight.boss.set_physics_process(false)
+
+
+func _film_luta() -> void:
+	var fight: BossFight = _station()
+
+	_put(Vector2(154, 291), FIGHT_WAY[0])
+	await _seconds(0.8)
+	await _go(FIGHT_WAY[0])
+	await _until_boss_is_up(fight, false)
+
+	for spot in FIGHT_WAY:
+		if spot != FIGHT_WAY[0]:
+			await _go(spot, 1.0)
+
+		await _trade_blows(fight.boss, STAND_SECONDS)
+
+	_release()
+	await _seconds(0.6)
+	fight.free()
+
+
+## O herói encara o chefe com a mira presa nele: chega, dá uma sequência, sai de lado e espera.
+func _trade_blows(boss: Boss, seconds: float) -> void:
+	var clock: float = 0.0
+	var next_blow: float = 0.5
+	var given: int = 0
+
+	while clock < seconds and is_instance_valid(boss):
+		var away: Vector3 = (boss.global_position - _player.global_position) * Vector3(1, 0, 1)
+
+		_camera.look_toward(
+			_player.global_position + away.normalized() * 8.0 + Vector3.UP * 0.9,
+			PlayerCamera.PITCH_MAX,
+			PlayerCamera.PITCH_MIN,
+			0.12
+		)
+
+		if clock > next_blow and away.length() > HERO_REACH and away.length() < HERO_REACH * 2.5:
+			Input.action_press(&"move_forward")
+		else:
+			Input.action_release(&"move_forward")
+
+		if clock > next_blow and away.length() <= HERO_REACH:
+			_tap(&"attack_punch")
+			given += 1
+			next_blow = clock + 0.45
+
+			if given % HERO_COMBO == 0:
+				next_blow = clock + HERO_RESTS
+				Input.action_press(&"move_right")
+				_tap.call_deferred(&"dodge")
+
+		if clock > next_blow - HERO_RESTS * 0.5:
+			Input.action_release(&"move_right")
+
+		await get_tree().physics_frame
+		clock += get_physics_process_delta_time()
 
 
 func _film_degraus() -> void:
