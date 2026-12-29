@@ -96,7 +96,12 @@ func pose(
 	var sway: Basis = Basis(Vector3.BACK, ROLL * pace * sin(turn))
 	var lift: float = BOB * pace * cos(turn * 2.0) - drop
 
-	hull.global_transform = Transform3D(stand.basis * sway, stand.origin + Vector3.UP * lift)
+	var placed: Transform3D = Transform3D(stand.basis * sway, stand.origin + Vector3.UP * lift)
+
+	# Reassentar o casco imóvel também sujaria a transformação de toda a feira.
+	# Igualdade exata: se o chão ceder enquanto ela repousa, o convés desce com ele.
+	if pace != 0.0 or hull.global_transform != placed:
+		hull.global_transform = placed
 	_ramp.disabled = moment.sit < 0.98
 
 	for leg: BarrowGait.Leg in BarrowGait.HIPS:

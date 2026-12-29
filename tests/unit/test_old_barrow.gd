@@ -12,6 +12,16 @@ var _barrow: OldBarrow
 var _rider: CharacterBody3D
 
 
+class DeckMarker:
+	extends Node3D
+
+	var updates: int = 0
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_TRANSFORM_CHANGED:
+			updates += 1
+
+
 func before_each() -> void:
 	_clock = START
 	_rider = CharacterBody3D.new()
@@ -35,6 +45,37 @@ func test_she_reaches_home_shortly_after_a_new_game_starts() -> void:
 	assert_eq(home.halt, 0)
 	assert_eq(_barrow.road.halts[0]["name"], "Home Halt")
 	assert_almost_eq(home.sit, 1.0, 0.01, "deitada para embarcar")
+
+
+## A feira inteira não deve receber um novo lugar a cada quadro de uma parada.
+func test_settled_deck_stays_clean_until_the_ground_or_pose_moves() -> void:
+	var mark: DeckMarker = DeckMarker.new()
+	var hull: BarrowHide = _barrow.body.hull
+
+	_clock = START + 60.0
+	_barrow.settle()
+	mark.set_notify_transform(true)
+	hull.add_child(mark)
+	mark.force_update_transform()
+	mark.updates = 0
+
+	for frame in 20:
+		_clock += TICK
+		_barrow.settle()
+		mark.force_update_transform()
+
+	assert_eq(mark.updates, 0, "a feira imóvel não é reenviada")
+
+	var height: float = hull.global_position.y
+	_barrow.ground = func(_x: float, _z: float) -> float: return -0.01
+	_barrow.settle()
+	mark.force_update_transform()
+	assert_gt(mark.updates, 0, "o terreno mudou durante a parada")
+	assert_almost_eq(hull.global_position.y, height - 0.01, 0.00001)
+	_clock = START + 300.0
+	var asleep: Transform3D = hull.global_transform
+	_barrow.settle()
+	assert_ne(hull.global_transform, asleep, "saiu da parada")
 
 
 func test_the_lap_has_no_jump_and_she_outruns_a_run_but_not_a_sprint() -> void:
