@@ -10,6 +10,8 @@ uniform float hole_radius = 0.0;
 // Furos (x mínimo, z mínimo, x máximo, z máximo); só os cutout_count primeiros valem.
 uniform vec4 cutout_rects[8];
 uniform int cutout_count = 0;
+// O horizonte cobre quilômetros: fora do retângulo total, não examine os furos um a um.
+uniform vec4 cutout_bounds = vec4(0.0);
 // Pegada das cenas fixas: lá dentro o chão dos pedaços nunca fura (o chão de cratera não aparece).
 uniform vec4 town_rects[4];
 uniform int town_rect_count = 0;
@@ -25,6 +27,10 @@ void vertex() {
 
 
 bool is_cut_out(vec2 point) {
+	if (cutout_count == 0 || any(lessThanEqual(point, cutout_bounds.xy)) ||
+			any(greaterThanEqual(point, cutout_bounds.zw))) {
+		return false;
+	}
 	for (int index = 0; index < cutout_count; index++) {
 		vec4 rect = cutout_rects[index];
 

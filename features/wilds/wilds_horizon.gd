@@ -22,7 +22,16 @@ const SINK: float = 2.5
 ## Folga do furo para dentro dos anéis de pedaços já carregados.
 const HOLE_MARGIN: float = 10.0
 
-var streamer: WildsStreamer
+var streamer: WildsStreamer:
+	set(value):
+		if streamer == value:
+			return
+		if is_instance_valid(streamer):
+			streamer.ground_cutouts.changed.disconnect(_follow_cutouts)
+		streamer = value
+		if streamer != null:
+			streamer.ground_cutouts.changed.connect(_follow_cutouts)
+			_follow_cutouts()
 
 var _material: ShaderMaterial
 var _center: Vector2i = Vector2i.MAX
@@ -34,8 +43,14 @@ var _arrays: Array = []
 func _ready() -> void:
 	_material = GROUND_MATERIAL.duplicate()
 	_material.set_shader_parameter(&"bare_patch_share", 0.0)
+	_follow_cutouts()
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = CELL * CELLS_PER_SIDE
+
+
+func _follow_cutouts() -> void:
+	if _material != null and is_instance_valid(streamer):
+		streamer.ground_cutouts.apply_to(_material)
 
 
 func _process(_delta: float) -> void:

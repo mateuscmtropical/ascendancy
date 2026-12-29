@@ -1,7 +1,6 @@
 class_name WildsScars
 extends Node3D
-## Troca o chão sob crateras: recorte, colisão, água e plantas; o restante continua opaco.
-## Chões vizinhos se juntam; sarado sai; respeita WildsClearing.
+## Troca o chão sob crateras: recorte, colisão, água e plantas. Junta vizinhos; sarado sai.
 
 ## O fogo de todos os chões de cratera apagou (o som do fogo da magia para).
 signal fire_died
@@ -34,6 +33,7 @@ var _pending_fires: int = 0
 var _drafts: WildsScarDrafts = WildsScarDrafts.new(self)
 var _is_warm: bool = false
 var _marks: WildsSpellMarks = WildsSpellMarks.new()
+@onready var _ground_cutouts: WildsGroundCutouts = streamer.ground_cutouts
 
 
 func _ready() -> void:
@@ -46,7 +46,7 @@ func _ready() -> void:
 	_marks.scars = self
 	add_child(_marks)
 	_update_cutouts()
-	WildsGroundCutouts.show_town(town())
+	_ground_cutouts.show_town(town())
 	set_process(false)
 
 
@@ -63,7 +63,7 @@ func _exit_tree() -> void:
 	_drafts.clear()
 	_jobs.clear()
 	_free_closed()
-	WildsGroundCutouts.clear()
+	_ground_cutouts.clear()
 	WildsCraterWater.clear()
 
 
@@ -445,7 +445,7 @@ func _is_fixed_ground_at(world_point: Vector3) -> bool:
 
 
 func _update_cutouts() -> void:
-	WildsGroundCutouts.show(_placed_scars())
+	_ground_cutouts.show(_placed_scars())
 
 
 func _placed_scars() -> Array[WildsScar]:
