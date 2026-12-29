@@ -1,23 +1,27 @@
 """The calling of the sword of black fire: a gong and a war drum when he raises his hands, a beast
 that growls under the ground while the fire gathers between them, metal torn open when they part,
-and the great blow when the blade is whole, with a tail of dark stone.
+and the great blow when the blade is whole: brass and a choir on one black chord, over a note that
+sinks out of hearing, with a tail of dark stone.
 
     python3 tools_src/compose_eclipse_call.py SAMPLES OUT.wav
 
-SAMPLES holds the clones vsco/ (VSCO 2 CE, CC0) and vcsl/ (VCSL, CC0). The times are those of
-EclipsePose and EclipseMotion.
+SAMPLES holds the clones vsco/ (VSCO 2 CE, CC0) and vcsl/ (VCSL, CC0), and choir.sf3 (MuseScore
+General, MIT), sung through fluidsynth. The times are those of EclipsePose and EclipseMotion.
 """
 
 import glob
+import os
+import struct
 import subprocess
 import sys
+import tempfile
 
 import numpy as np
 
 RATE = 48000
 # The hands meet, part, and the blade is whole (s).
 MET, PARTED, BORN = 0.46, 1.0, 1.78
-WHOLE = 6.2
+WHOLE = 7.4
 PEAK = 0.93
 NOISE = np.random.default_rng(66)
 
@@ -98,12 +102,63 @@ def cave(sound, seconds=3.4, dark=2600.0):
     ]
 
 
+class Samples:
+    """The instruments, all slower than they were played."""
+
+    def __init__(self, samples):
+        metal = f"{samples}/vsco/VSCO 1 Percussion/varMetal"
+        giant = f"{samples}/vsco/VSCO 1 Percussion/drums/other/ethnic/giant"
+        drum = f"{samples}/vcsl/Membranophones/Struck Membranophones/Bass Drum 2"
+        horn = f"{samples}/vcsl/Aerophones/Lip Aerophones/Didgeridoo"
+        brass = f"{samples}/vsco/Brass"
+        self.choir = f"{samples}/choir.sf3"
+        self.war = [read(path, 1.5) for path in sorted(glob.glob(giant + "/mallet/*hit_ff_*.wav"))[:2]]
+        self.boom = read(drum + "/bassdrum_hit_ff.wav", 1.25)
+        self.gong = read(metal + "/Gong/gong_hit_fff.wav", 1.7)
+        self.hard = read(metal + "/Gong/gong_hit_ff_hard.wav", 1.25)
+        self.crash = read(metal + "/Cymbals/clash/crash_hit_fff_loose.wav", 1.6)
+        self.scrape = read(metal + "/Gong/gong_scrape_1.wav", 2.0)
+        self.tear = read(metal + "/Cymbals/susp/susp_FX_scrape_rapid.wav", 1.7)
+        self.bark = read(horn + "/Didgeridoo1_BarkDown2_Main.wav", 1.9)
+        self.beast = read(horn + "/Didgeridoo1_Sus3_Main.wav", 1.7)
+        self.rub = read(drum + "/bassdrum_rub10.wav", 1.6)
+        self.low = [
+            read(f"{brass}/Tenor Trombone/sus/tenortbn_sus_{note}_v{n}_1.wav", 2.0)
+            for note, n in (("A#0", 2), ("F1", 3), ("A#1", 3))
+        ]
+
+    def sing(self, notes, seconds, soft=False):
+        """A choir on one chord. Loud, it is torn a little, as men who shout it."""
+        beats = round(seconds * 960)
+        on = b"".join(bytes([0, 0x90, note, 70 if soft else 127]) for note in notes)
+        long = bytes([0x80 | beats >> 7 & 127, beats & 127])
+        off = long + b"".join((b"" if i == 0 else b"\0") + bytes([0x80, n, 0]) for i, n in enumerate(notes))
+        track = bytes([0, 0xC0, 52]) + on + off + bytes([0x8F, 0, 0xFF, 0x2F, 0])
+        score = b"MThd" + struct.pack(">IHHH", 6, 0, 1, 480) + b"MTrk" + struct.pack(">I", len(track))
+
+        with tempfile.TemporaryDirectory() as folder:
+            tune, song = os.path.join(folder, "a.mid"), os.path.join(folder, "a.wav")
+
+            with open(tune, "wb") as file:
+                file.write(score + track)
+
+            subprocess.run(
+                ["fluidsynth", "-ni", "-g", "0.6", "-r", str(RATE), "-F", song, self.choir, tune],
+                capture_output=True,
+                check=True,
+            )
+            voices = read(song)
+
+        if soft:
+            return band(voices, 40.0, 900.0)
+
+        return band(torn(voices, 2.2), 60.0, 5200.0)
+
+
 def main(samples, out):
-    metal = f"{samples}/vsco/VSCO 1 Percussion/varMetal"
-    giant = f"{samples}/vsco/VSCO 1 Percussion/drums/other/ethnic/giant"
-    drum = f"{samples}/vcsl/Membranophones/Struck Membranophones/Bass Drum 2"
-    horn = f"{samples}/vcsl/Aerophones/Lip Aerophones/Didgeridoo"
-    tuba = f"{samples}/vsco/Brass"
+    kit = Samples(samples)
+    war, boom, gong, hard, crash = kit.war, kit.boom, kit.gong, kit.hard, kit.crash
+    scrape, tear, bark, beast, rub, low = kit.scrape, kit.tear, kit.bark, kit.beast, kit.rub, kit.low
     song = np.zeros((int(WHOLE * RATE), 2))
     wet = np.zeros_like(song)
 
@@ -114,21 +169,6 @@ def main(samples, out):
         sound = sound[: len(song) - start] * size
         song[start : start + len(sound)] += sound
         wet[start : start + len(sound)] += sound * echo
-
-    war = [read(path, 1.5) for path in sorted(glob.glob(giant + "/mallet/*hit_ff_*.wav"))[:2]]
-    boom = read(drum + "/bassdrum_hit_ff.wav", 1.25)
-    gong = read(metal + "/Gong/gong_hit_fff.wav", 1.7)
-    hard = read(metal + "/Gong/gong_hit_ff_hard.wav", 1.25)
-    crash = read(metal + "/Cymbals/clash/crash_hit_fff_loose.wav", 1.6)
-    scrape = read(metal + "/Gong/gong_scrape_1.wav", 2.0)
-    tear = read(metal + "/Cymbals/susp/susp_FX_scrape_rapid.wav", 1.7)
-    bark = read(horn + "/Didgeridoo1_BarkDown2_Main.wav", 1.9)
-    beast = read(horn + "/Didgeridoo1_Sus3_Main.wav", 1.7)
-    rub = read(drum + "/bassdrum_rub10.wav", 1.6)
-    low = [
-        read(f"{tuba}/Tenor Trombone/sus/tenortbn_sus_{note}_v{n}_1.wav", 2.0)
-        for note, n in (("A#0", 2), ("F1", 3), ("A#1", 3))
-    ]
 
     # He raises his hands: the first toll.
     put(shape(band(gong, 60.0, 3200.0), [(0, 1), (1.2, 0.6), (1.8, 0)]), 0.0, 0.75, 0.6)
@@ -141,7 +181,8 @@ def main(samples, out):
     put(shape(torn(band(rub, 70.0, 2400.0), 5.0), growing), 0.42, 0.34, 0.4)
     drawn = crash[: int(1.55 * RATE)][::-1]
     put(shape(band(drawn, 160.0, 5200.0), [(0, 0), (1.0, 0.35), (1.55, 1)]), 0, 0.7, 0.3, 1.76)
-    put(shape(flames(1.36, 140.0, 3200.0), growing), 0.42, 0.75, 0.2)
+    put(shape(flames(1.36, 90.0, 3200.0), growing), 0.42, 0.95, 0.2)
+    put(shape(kit.sing((26, 38, 39), 1.36), growing), 0.42, 0.5, 0.6)
 
     # The hands part and the fire is torn out of them.
     put(shape(torn(bark, 3.5), [(0, 0), (0.02, 1), (0.6, 0.7), (0.8, 0)]), PARTED, 0.34, 0.5)
@@ -155,7 +196,7 @@ def main(samples, out):
     hush[first:last] = np.linspace(0.5, 0.05, last - first)
     song *= hush[:, None]
     wet *= hush[:, None]
-    put(fall(3.0, 150.0, 36.0, 7.0, 0.6), BORN, 0.6, 0.12)
+    put(fall(4.4, 170.0, 29.0, 5.0, 1.0), BORN, 1.3, 0.12)
     put(torn(band(boom, 40.0), 2.6), BORN, 0.7, 0.5)
     put(torn(band(war[0], 50.0), 2.4), BORN, 0.7, 0.5)
     put(war[1], BORN + 0.012, 0.5, 0.5)
@@ -165,10 +206,12 @@ def main(samples, out):
     blaze = [(0, 0), (0.03, 1), (0.5, 0.5), (1.6, 0.16), (3.0, 0)]
     put(shape(flames(3.0, 110.0, 6500.0), blaze), BORN, 1.5, 0.4)
 
-    # Its voice: the lowest brass, played until it tears.
-    for part, size in zip(low, (0.4, 0.4, 0.3)):
-        voice = shape(torn(part, 4.0), [(0, 0), (0.05, 1), (0.9, 0.75), (2.6, 0)])
-        put(band(voice, 55.0, 2600.0), BORN, size, 0.6)
+    # Its voice: the lowest brass, played until it tears, and a choir that will not resolve.
+    for part, size in zip(low, (0.7, 0.7, 0.5)):
+        voice = shape(torn(part, 4.0), [(0, 0), (0.05, 1), (1.2, 0.8), (3.6, 0)])
+        put(band(voice, 45.0, 3000.0), BORN, size, 0.6)
+
+    put(kit.sing((38, 45, 50, 51, 56, 62, 63), 4.2), BORN, 1.1, 0.8)
 
     song += cave(wet) * 0.8
     song = band(song, 32.0)

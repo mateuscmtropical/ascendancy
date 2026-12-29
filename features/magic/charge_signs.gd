@@ -23,8 +23,6 @@ const LIGHT_RANGE: float = 5.5
 ## How wide the grains come from, and from how high up the body.
 const DUST_METRES: Vector2 = Vector2(0.55, 1.35)
 const DUST_FROM: float = 0.5
-const HUM_DB: Vector2 = Vector2(-26.0, -8.0)
-const HUM_PITCH: Vector2 = Vector2(0.9, 1.3)
 const LEVEL_DB: Vector2 = Vector2(-9.0, -3.0)
 ## The note of each level past the first, over the sound of the spell: a fifth and an octave up.
 const LEVEL_PITCH: PackedFloat32Array = [1.0, 1.0, 1.335, 1.682, 2.0]
@@ -106,7 +104,7 @@ func begin(spell: QuickSpell) -> void:
 		_fade.kill()
 
 	_hum.stream = _look.hum
-	_hum.volume_db = HUM_DB.x
+	_hum.volume_db = _look.hum_db.x
 	_hum.play()
 	reach(1)
 
@@ -124,9 +122,19 @@ func reach(level: int) -> void:
 		return
 
 	_open_left = RING_SECONDS
-	_bell.stream = _look.level_sound
-	_bell.pitch_scale = LEVEL_PITCH[mini(level, LEVEL_PITCH.size() - 1)]
-	_bell.volume_db = lerpf(LEVEL_DB.x, LEVEL_DB.y, _share())
+	_ring(level)
+
+
+func _ring(level: int) -> void:
+	if _look.level_sounds.is_empty():
+		_bell.stream = _look.level_sound
+		_bell.pitch_scale = LEVEL_PITCH[mini(level, LEVEL_PITCH.size() - 1)]
+		_bell.volume_db = lerpf(LEVEL_DB.x, LEVEL_DB.y, _share())
+	else:
+		_bell.stream = _look.level_sounds[mini(level - 2, _look.level_sounds.size() - 1)]
+		_bell.pitch_scale = 1.0
+		_bell.volume_db = _look.level_sounds_db
+
 	_bell.play()
 
 
@@ -158,8 +166,8 @@ func follow(hand: Vector3, feet: Vector3, delta: float) -> void:
 	_light.light_energy = lerpf(LIGHT.x, LIGHT.y, share) + _open_left / RING_SECONDS * 2.0
 	_hum.global_position = hand
 	_bell.global_position = hand
-	_hum.volume_db = lerpf(HUM_DB.x, HUM_DB.y, sqrt(share))
-	_hum.pitch_scale = lerpf(HUM_PITCH.x, HUM_PITCH.y, share)
+	_hum.volume_db = lerpf(_look.hum_db.x, _look.hum_db.y, sqrt(share))
+	_hum.pitch_scale = lerpf(_look.hum_pitch.x, _look.hum_pitch.y, share)
 	_draw_dust(hand, feet, share)
 	_turn_motes(hand, share, delta)
 	_turn_wind(feet, share)

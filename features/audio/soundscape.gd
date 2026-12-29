@@ -25,6 +25,10 @@ const MUSIC_FADE_IN_SECONDS: float = 2.0
 ## How fast what plays gives way to a theme that breaks in.
 const SUDDEN_FADE_SECONDS: float = 0.5
 const MUSIC_DB: float = -12.0
+## The theme of a legendary spell stands in front of everything, in battle too (dB over MUSIC_DB),
+## and dies away slowly when the weapon goes.
+const THEME_DB: float = 12.0
+const THEME_OUT_SECONDS: float = 1.5
 const SILENT_DB: float = -60.0
 ## Quanto o volume das camadas de ambiente anda por segundo rumo ao alvo (0 a 1 da camada).
 const LAYER_FADE_PER_SECOND: float = 0.4
@@ -71,6 +75,8 @@ var is_music_held: bool = false
 var mood: Mood = Mood.TOWN
 
 var _spell_theme: AudioStream
+## The last one there was: it is still loud while it dies away.
+var _last_theme: AudioStream
 var _music_players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
 var _playing_index: int = 0
 var _music_tween: Tween
@@ -184,6 +190,9 @@ func spell_theme(theme: AudioStream, is_sudden: bool = false) -> void:
 
 	_spell_theme = theme
 
+	if theme != null:
+		_last_theme = theme
+
 	if is_sudden and theme != null:
 		_break_in(theme)
 	else:
@@ -280,6 +289,7 @@ func _is_in_town() -> bool:
 func _play_music(stream: AudioStream) -> void:
 	var leaving_index: int = _playing_index
 	var entering: AudioStreamPlayer = _music_players[1 - leaving_index]
+	var seconds: float = THEME_OUT_SECONDS if _is_theme(leaving_index) else MUSIC_FADE_OUT_SECONDS
 
 	if _music_tween != null:
 		_music_tween.kill()
@@ -291,7 +301,7 @@ func _play_music(stream: AudioStream) -> void:
 		_set_music_fade.bind(leaving_index),
 		_music_fade_db[leaving_index],
 		SILENT_DB,
-		MUSIC_FADE_OUT_SECONDS * inverse_lerp(SILENT_DB, MUSIC_DB, _music_fade_db[leaving_index])
+		seconds * inverse_lerp(SILENT_DB, MUSIC_DB, _music_fade_db[leaving_index])
 	)
 	_music_tween.tween_callback(_silence.bind(leaving_index))
 
@@ -343,13 +353,21 @@ func _silence(index: int) -> void:
 	_set_music_fade(SILENT_DB, index)
 
 
-func _music_offset() -> float:
-	var combat_db: float = combat_music_db if mood == Mood.BATTLE else 0.0
-	return _hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db + combat_db
+func _is_theme(index: int) -> bool:
+	return _last_theme != null and _music_players[index].stream == _last_theme
+
+
+func _music_offset(index: int) -> float:
+	var own_db: float = combat_music_db if mood == Mood.BATTLE else 0.0
+
+	if _is_theme(index):
+		own_db = THEME_DB
+
+	return _hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db + own_db
 
 
 func _set_music_fade(volume_db: float, index: int) -> void:
-	var ducked_db: float = maxf(volume_db + _music_offset(), SILENT_DB)
+	var ducked_db: float = maxf(volume_db + _music_offset(index), SILENT_DB)
 
 	_music_fade_db[index] = volume_db
 
@@ -360,10 +378,8 @@ func _set_music_fade(volume_db: float, index: int) -> void:
 
 ## A música segue o abaixar da explosão a cada quadro (o cruzamento só mexe no próprio volume).
 func _duck_music() -> void:
-	var duck_db: float = _music_offset()
-
 	for index in _music_players.size():
-		var ducked_db: float = maxf(_music_fade_db[index] + duck_db, SILENT_DB)
+		var ducked_db: float = maxf(_music_fade_db[index] + _music_offset(index), SILENT_DB)
 
 		if ducked_db != _music_sent_db[index]:
 			_music_sent_db[index] = ducked_db

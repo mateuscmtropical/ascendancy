@@ -3,10 +3,21 @@ extends ConjuredWeapon
 ## Legendary sword of black fire. QuickCast counts a tap as the first step, so the
 ## three charged blows are entries 2, 3 and 4 of the table. Each has its own plane.
 
+## The theme of the sword. The song its owner chose is his alone and is not in the repository: where
+## the file is (tools_src/cut_eclipse_theme.py) it plays, and everywhere else the one of the game.
 const THEME: AudioStream = preload("res://art/audio/music/temas/black_requiem.ogg")
-const HUM: AudioStream = preload("res://art/audio/cleave_charge.wav")
-const BELL: AudioStream = preload("res://art/audio/fireball_level_3.wav")
-## Of each tap (tools_src/compose_eclipse_blows.py): the air it moves, what it bites and, under the
+const OWNERS_THEME: String = "res://art/audio/music/temas/godfall.ogg"
+## All of these are of tools_src/compose_eclipse_blows.py. What breathes under him while he holds
+## the blade back, and the toll of each level.
+const HUM: AudioStream = preload("res://art/audio/eclipse/charge_hold.wav")
+const TOLLS: Array[AudioStream] = [
+	preload("res://art/audio/eclipse/charge_1.wav"),
+	preload("res://art/audio/eclipse/charge_2.wav"),
+	preload("res://art/audio/eclipse/charge_3.wav"),
+]
+const HUM_DB: Vector2 = Vector2(-12.0, 0.0)
+const TOLL_DB: float = 1.0
+## Of each tap: the air it moves, what it bites and, under the
 ## last one, the ground.
 const AIR: Array[AudioStream] = [
 	preload("res://art/audio/eclipse/cut_cleave.wav"),
@@ -17,14 +28,14 @@ const AIR: Array[AudioStream] = [
 const BITE: AudioStream = preload("res://art/audio/eclipse/bite.wav")
 const GROUND_BREAKS: AudioStream = preload("res://art/audio/eclipse/ground.wav")
 ## Under the theme (Soundscape.THEME_DB), which is in front of every blow.
-const BLOW_DB: float = -6.0
-const CUT_DB: float = -4.0
-const AIR_DB: float = -4.0
-const GROUND_DB: float = -3.0
+const BLOW_DB: float = 2.0
+const CUT_DB: float = -6.0
+const AIR_DB: float = -1.0
+const GROUND_DB: float = 2.0
 ## The foot that lands under a tap, and the depth of one that meets a body.
 const FOOTFALL: AudioStream = preload("res://art/audio/land_dirt.tres")
 const FOOT_DB: float = -3.0
-const DEPTH_DB: float = -5.0
+const DEPTH_DB: float = 0.0
 const STROKES: Array[BlackFireHit.Stroke] = [
 	BlackFireHit.Stroke.SWING,
 	BlackFireHit.Stroke.THRUST,
@@ -33,9 +44,9 @@ const STROKES: Array[BlackFireHit.Stroke] = [
 ]
 const SOUND: Array[AudioStream] = [
 	BlowSounds.SWING_HEAVY,
-	preload("res://art/audio/fireball_throw_medium.tres"),
-	preload("res://art/audio/cleave_slash.tres"),
-	preload("res://art/audio/explosion_strike_full.wav")
+	preload("res://art/audio/eclipse/thrust.wav"),
+	preload("res://art/audio/eclipse/crescent.wav"),
+	preload("res://art/audio/eclipse/sunder.wav"),
 ]
 
 ## How near (m) his stride takes him to who he strikes, middle to middle.
@@ -88,7 +99,11 @@ func _come_out() -> void:
 		_motion.cut_began.connect(_cut_the_air)
 
 	_motion.summon()
-	get_tree().call_group(Soundscape.GROUP, &"spell_theme", THEME, true)
+	get_tree().call_group(Soundscape.GROUP, &"spell_theme", theme(), true)
+
+
+static func theme() -> AudioStream:
+	return load(OWNERS_THEME) if ResourceLoader.exists(OWNERS_THEME) else THEME
 
 
 func _go_away() -> void:
@@ -118,7 +133,10 @@ func charge_look() -> ChargeLook:
 	var look: ChargeLook = ChargeLook.new()
 
 	look.hum = HUM
-	look.level_sound = BELL
+	look.hum_db = HUM_DB
+	look.hum_pitch = Vector2(0.92, 1.12)
+	look.level_sounds = TOLLS
+	look.level_sounds_db = TOLL_DB
 	look.has_dust = false
 	look.has_light = false
 
@@ -202,7 +220,7 @@ func _strike(from: Vector3, _way: Vector3) -> void:
 	if level == 1:
 		_stamp()
 	else:
-		_play(SOUND[kind], from, BLOW_DB + kind, 0.83)
+		_play(SOUND[kind], from, BLOW_DB)
 
 	BlackFire.burst(self, from, 0.8 + kind * 0.3, caster())
 

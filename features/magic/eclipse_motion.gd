@@ -8,7 +8,7 @@ signal cut_began
 
 ## The whole calling in one piece: the toll, what gathers, the tear and the blow at BORN.
 const CALL: AudioStream = preload("res://art/audio/eclipse_call.wav")
-const CALL_DB: float = -2.0
+const CALL_DB: float = 3.0
 const BRUSH: Shader = preload("res://art/shaders/black_trail.gdshader")
 const FADE: float = 0.55
 ## A step of the clock of the cast (s).
