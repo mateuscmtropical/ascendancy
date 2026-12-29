@@ -134,6 +134,7 @@ func _brightest(piece: MeshInstance3D) -> float:
 	return glows.max()
 
 
+# O clipe parte adiantado do que a tela leva para mostrá-lo (BossBody._behind).
 func test_the_guardian_is_stone_with_a_lance_and_swings_the_hero_clips() -> void:
 	var body: BossBody = _body_of(&"mini_island")
 	var player: AnimationPlayer = body._animation_player
@@ -145,13 +146,13 @@ func test_the_guardian_is_stone_with_a_lance_and_swings_the_hero_clips() -> void
 	assert_true(player.has_animation(&"spear_rush"))
 	body.perform(&"spear_rush", 0.75, 0.3)
 	assert_eq(player.current_animation, "spear_rush")
-	assert_almost_eq(player.current_animation_position, 0.3, 0.001)
+	assert_almost_eq(player.current_animation_position, 0.3 + body._behind(), 0.001)
 	assert_almost_eq(player.get_playing_speed(), 1.0, 0.01)
 	body.perform(&"stone_sweep", 0.95)
 	player.advance(0.95)
 	body.warn_again(&"stone_sweep", 0.9, 1)
 	assert_eq(player.current_animation, "stone_sweep")
-	assert_almost_eq(player.current_animation_position, 0.95, 0.001)
+	assert_almost_eq(player.current_animation_position, 0.95 + body._behind(), 0.001)
 
 
 func test_the_captain_wears_the_long_coat_and_cuts_twice() -> void:
@@ -163,7 +164,7 @@ func test_the_captain_wears_the_long_coat_and_cuts_twice() -> void:
 	player.advance(0.7)
 	body.warn_again(&"quick_cuts", 0.45, 1)
 	assert_eq(player.current_animation, "quick_cuts")
-	assert_almost_eq(player.current_animation_position, 0.7, 0.001)
+	assert_almost_eq(player.current_animation_position, 0.7 + body._behind(), 0.001)
 	assert_gt(player.current_animation_length, 2.1, "a recuperação vem depois do terceiro")
 
 
