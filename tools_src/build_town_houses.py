@@ -771,7 +771,14 @@ def draw_window(b: Builder, house: House, opening: Opening, shutters: bool = Fal
     tint = frame_tint or house.trim_tint
     sill_half = opening.width / 2.0 + 0.12
 
-    b.prism(opening.outline(0.1), front - FRAME_DEPTH, front, "trim", tint, uv=("band", *TRIM_SMOOTH_BAND, 1.0))
+    frame = b.prism(opening.outline(0.1), front - FRAME_DEPTH, front, "trim", tint, uv=("band", *TRIM_SMOOTH_BAND, 1.0))
+    # The sill owns the exposed underside. The frame ends inside it.
+    # Inline upper rows sit over other sills; only the tower's wider first-floor
+    # windows expose a second underside above the street-level apertures.
+    street_sill = 0.1 < opening.bottom < house.levels[1]
+    tower_sill = b.name.startswith("torre_") and opening.bottom < house.levels[2]
+    if opening.top != "circle" and (street_sill or tower_sill):
+        b.relieve(frame, (2, opening.bottom - 0.1, FINISH_RELIEF))
     b.prism(opening.outline(), front - GLASS_DEPTH, front - FRAME_DEPTH, "glass")
     b.box((opening.u - sill_half, front - 0.16, opening.bottom - 0.1), (opening.u + sill_half, front, opening.bottom - 0.02), "trim", tint)
 
@@ -793,7 +800,10 @@ def draw_door(b: Builder, house: House, u: float, width: float, height: float, t
     front = house.setback if front is None else front
     door = Opening(u, width, 0.0, height, top, kind="door")
 
-    b.prism(door.outline(0.14), front - FRAME_DEPTH, front, "trim", house.trim_tint, uv=("band", *TRIM_BLOCK_BAND, 1.0))
+    casing = b.prism(door.outline(0.14), front - FRAME_DEPTH, front, "trim", house.trim_tint, uv=("band", *TRIM_BLOCK_BAND, 1.0))
+    if b.name == "artdeco_w8_1":
+        # The narrow lot brings the wide window surround under this casing.
+        b.relieve(casing, (1, front - FRAME_DEPTH, -FINISH_RELIEF))
     b.prism(door.outline(), front - 0.1, front - FRAME_DEPTH, "paint", house.accent)
     b.box((u - width / 2.0 - 0.1, front - 0.3, 0.0), (u + width / 2.0 + 0.1, front, 0.04), "trim", house.trim_tint)
 
@@ -825,6 +835,9 @@ def draw_quoins(b: Builder, house: House, bottom: float, top: float, material: s
 
         if over_plinth:
             b.relieve(block, (0, side_sign * house.half, side_sign * FINISH_RELIEF), (1, house.setback - 0.05, -FINISH_RELIEF))
+        elif b.name.startswith("sobrado_") and z + course - 0.02 > house.top - 0.3:
+            # The cornice end cap covers the last course of these corner blocks.
+            b.relieve(block, (0, side_sign * house.half, -side_sign * FINISH_RELIEF))
 
 
 def draw_base_band(b: Builder, house: House, height: float, material: str = "stone", tint: tuple = None) -> None:
@@ -1117,7 +1130,13 @@ def half_timber(b: Builder, house: House, first_storey: int = 1) -> None:
         post = b.box((left, front - 0.05, bottom), (left + 0.16, front, top), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
         if b.name.startswith("tudor_"):
             b.relieve(post, (1, front - 0.05, -FINISH_RELIEF))  # timber is proud of the glass
-        b.box((left, front - 0.05, bottom), (right, front, bottom + 0.16), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
+        rail = b.box((left, front - 0.05, bottom), (right, front, bottom + 0.16), "wood", house.wood_tint, uv=("band", *WOOD_DARK_BAND, 1.5))
+        if b.name.startswith("tudor_"):
+            # Butt the rail into the posts instead of drawing their common underside twice.
+            ends = [(0, left, 0.16)]
+            if panel == len(panel_edges) - 2:
+                ends.append((0, right, -0.16))
+            b.relieve(rail, *ends)
         b.beam((left + 0.1, front - 0.06, bottom + 0.16), (left + 0.45, front - 0.06, top - 0.1), 0.12, 0.05, "wood", house.wood_tint)
         b.beam((right - 0.1, front - 0.06, bottom + 0.16), (right - 0.45, front - 0.06, top - 0.1), 0.12, 0.05, "wood", house.wood_tint)
 

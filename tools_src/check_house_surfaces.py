@@ -1,17 +1,19 @@
 """Regression check for *exposed*, coplanar, differently shaded house polygons.
 
 Run from any directory: python tools_src/check_house_surfaces.py [house_dir]
-Requires numpy (also used by the Blender modeling scripts). This is a geometry
-check, not a GPU render: it finds material/tint conflicts exposed along either
+Requires NumPy and Pillow. This is a geometry / texture-domain
+check, not a GPU render: it finds material/tint or texture-sample conflicts exposed along either
 plane normal and ignores internal solid contacts, collider-only objects, mere
 shared edges, and downward-facing ground-contact surfaces. Angled occlusion,
-same-material UV conflicts and depth-buffer behavior need a visual test too.
+mip/lighting effects and the GPU depth buffer still need a visual test.
 """
+from functools import lru_cache
 from pathlib import Path
 import json
 import sys
 
 import numpy as np
+from PIL import Image
 
 PLANE_EPS = 4e-6  # metres; excludes intentional physically separated layers
 AREA_EPS = 1e-6  # square metres; excludes point and edge contacts
@@ -53,7 +55,7 @@ def node_transform(node):
 def load_geometry(path):
     document = json.loads(path.read_text(encoding="utf-8"))
     buffers = [(path.parent / b["uri"]).read_bytes() for b in document["buffers"]]
-    triangles, colors, materials = [], [], []
+    triangles, colors, materials, uvs = [], [], [], []
 
     def read(index):
         return accessor(document, buffers, index)
@@ -81,6 +83,8 @@ def load_geometry(path):
                 else:
                     tint = np.tile(factor, (len(positions), 1))
                 triangles.extend(positions[indices])
+                uv = read(attributes["TEXCOORD_0"]) if "TEXCOORD_0" in attributes else None
+                uvs.extend(uv[indices] if uv is not None else np.zeros((len(indices), 3, 2)))
                 colors.extend(tint[indices].mean(axis=1))
                 materials.extend([material] * len(indices))
         for child in node.get("children", []):
@@ -88,7 +92,51 @@ def load_geometry(path):
 
     for root in document["scenes"][document.get("scene", 0)]["nodes"]:
         visit(root, np.eye(4))
-    return np.array(triangles), np.array(colors), np.array(materials)
+    # Shipped catalog: all mapped inputs use TEXCOORD_0 and repeating samplers.
+    maps = {}
+    for k, mat in enumerate(document.get("materials", [])):
+        base = mat.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+        inputs = [tex for tex in (base, mat.get("normalTexture")) if tex is not None]
+        if not inputs:
+            continue
+        paths = []
+        for info in inputs:
+            texture = document["textures"][info["index"]]
+            sampler = document.get("samplers", [{}])[texture.get("sampler", 0)]
+            assert info.get("texCoord", 0) == 0 and not info.get("extensions"), path
+            assert all(sampler.get(key, 10497) == 10497 for key in ("wrapS", "wrapT")), path
+            paths.append((path.parent / document["images"][texture["source"]]["uri"]).resolve())
+        maps[k] = paths
+    return np.array(triangles), np.array(colors), np.array(materials), np.array(uvs), maps
+
+
+@lru_cache(maxsize=20)
+def pixels(path):
+    with Image.open(path) as image:
+        return np.asarray(image.convert("RGB"))
+
+
+def sample_repeat(image, uv):
+    """Bilinear level-zero samples in stored 8-bit channel units; not a raster capture."""
+    xy = (uv % 1.0) * image.shape[1::-1] - 0.5
+    lo = np.floor(xy).astype(int)
+    fx, fy = (xy - lo).T
+    return sum(image[(lo[:, 1] + dy) % image.shape[0], (lo[:, 0] + dx) % image.shape[1]]
+               * (wx * wy)[:, None]
+               for dx, wx in ((0, 1-fx), (1, fx)) for dy, wy in ((0, 1-fy), (1, fy)))
+
+
+def uv_witness(uv_a, uv_b, images):
+    """Do the two interpolated UVs actually sample different albedo or normal data?"""
+    diff = uv_a - uv_b
+    distinct = np.max(abs(diff - np.round(diff)), axis=1) > 1e-5
+    if not np.any(distinct):
+        return distinct
+    witness = np.zeros(len(diff), dtype=bool)
+    for image in images:
+        a, b = sample_repeat(image, uv_a[distinct]), sample_repeat(image, uv_b[distinct])
+        witness[distinct] |= np.max(abs(a-b), axis=1) >= 1.0
+    return witness
 
 
 def cross2(a, b):
@@ -121,7 +169,7 @@ def intersect_triangles(subject, clip):
     return polygon
 
 
-def conflicts(triangles, colors, materials):
+def conflicts(triangles, colors, materials, uvs=None, maps=None):
     edge1, edge2 = triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]
     normals = np.cross(edge1, edge2)
     magnitude = np.linalg.norm(normals, axis=1)
@@ -162,7 +210,7 @@ def conflicts(triangles, colors, materials):
             continue
         different = ((materials != materials[i]) | (np.max(abs(colors-colors[i]), axis=1) > TINT_EPS))
         candidates = np.where(
-            valid & different & (order > i) & (normals @ normal > 1-1e-8)
+            valid & (different | (maps is not None and materials[i] in maps)) & (order > i) & (normals @ normal > 1-1e-8)
             & np.all(high[i]+PLANE_EPS >= low, axis=1)
             & np.all(high+PLANE_EPS >= low[i], axis=1)
         )[0]
@@ -183,6 +231,23 @@ def conflicts(triangles, colors, materials):
             points = np.zeros((len(samples), 3))
             points[:, keep] = samples
             points[:, drop] = triangle[0, drop] - ((samples-triangle[0, keep]) @ normal[keep])/normal[drop]
+            if not different[j]:
+                # Require the disagreeing *and* visible witness to be the very same
+                # point. Buried trim behind the pavement is not visible from town.
+                query = points[:, 1] > PLANE_EPS
+                points, samples = points[query], samples[query]
+                if not len(points):
+                    continue
+
+                def interp(k):
+                    projected = triangles[k][:, keep]
+                    weights = (samples-projected[0]) @ np.linalg.inv(projected[1:]-projected[0])
+                    return uvs[k, 0] + weights @ (uvs[k, 1:]-uvs[k, 0])
+
+                witness = uv_witness(interp(i), interp(j), (pixels(p) for p in maps[materials[i]]))
+                points = points[witness]
+                if not len(points):
+                    continue
             if ray_clear(points, normal) or ray_clear(points, -normal):
                 found.append((i, int(j), float(area), points[0]))
     return found
@@ -197,6 +262,11 @@ def self_test():
     assert count(a + (0., 0., 0.01)) == 0
     assert count(a + (1., 0., 0.)) == 0  # edge-only contact
     assert count(a[::-1]) == 0  # reversed normal / internal boundary
+    grid = np.arange(16*16*3, dtype=np.uint8).reshape(16, 16, 3)
+    uv = np.array(((0.25, 0.1), (0.2, 0.3)))
+    assert not uv_witness(uv, uv+np.array((1, -2)), [grid]).any()  # repeat-equivalent
+    assert not uv_witness(uv, uv+0.1, [grid*0]).any()  # texture constant here
+    assert uv_witness(uv, uv+0.1, [grid*0, grid]).all()  # normal map alone differs
 
 
 def main():
@@ -207,8 +277,9 @@ def main():
     assert paths, f"No house models in {directory}"
     total, triangle_count, area = 0, 0, 0.
     for path in paths:
-        triangles, colors, materials = load_geometry(path)
-        conflict = conflicts(triangles, colors, materials)
+        geometry = load_geometry(path)
+        triangles = geometry[0]
+        conflict = conflicts(*geometry)
         total += len(conflict)
         triangle_count += len(triangles)
         area += sum(item[2] for item in conflict)
