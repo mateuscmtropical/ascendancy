@@ -232,10 +232,17 @@ func test_player_walks_up_the_curb_from_the_street() -> void:
 	player.velocity = Vector3.ZERO
 	player.is_input_enabled = true
 	Input.action_press(&"move_forward")
-	await wait_physics_frames(110)
+
+	# Só até passar o meio-fio: mais adiante ele agora sobe no que houver abaixo do joelho.
+	for frame in 110:
+		await wait_physics_frames(1)
+		travelled = absf(player.global_position.x - STREET_START.x)
+
+		if travelled > CURB_DISTANCE + 1.0:
+			break
+
 	Input.action_release(&"move_forward")
 	player.is_input_enabled = false
-	travelled = absf(player.global_position.x - STREET_START.x)
 
 	assert_gt(travelled, CURB_DISTANCE + 1.0, "player crossed the curb instead of stopping at it")
 	assert_almost_eq(player.global_position.y, 0.0, 0.06, "player stands on the pavement")

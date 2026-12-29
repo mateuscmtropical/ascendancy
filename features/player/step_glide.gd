@@ -41,7 +41,9 @@ func show(delta: float, body: PlayerController, model: Node3D, camera: PlayerCam
 
 ## Quem vinha no chão e passou da beira de um degrau desce pisando, em vez de cair.
 func step_down(body: PlayerController) -> void:
-	var way_down: Vector3 = Vector3.ZERO if body.is_on_floor() else StepClimber.down(body)
+	var way_down: Vector3 = (
+		Vector3.ZERO if body.is_on_floor() else StepClimber.down(body, body.velocity)
+	)
 
 	if way_down == Vector3.ZERO:
 		return

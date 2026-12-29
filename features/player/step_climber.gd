@@ -16,6 +16,8 @@ const TOUCH: float = 0.05
 ## Quanto o corpo entra no degrau, tentando o menos primeiro: na quina o pé redondo escorrega. O que
 ## falta do deslocamento conta, até o maior destes.
 const TREADS: Array[float] = [0.12, 0.2, 0.3]
+## Quanto mais ele anda (m) para o pé largar a quina do degrau que desce.
+const CLEARS: Array[float] = [0.0, 0.04, 0.08, 0.13]
 ## O passo precisa ir contra o degrau, e não ao longo dele.
 const LEAST_PUSH: float = 0.2
 
@@ -63,13 +65,31 @@ static func over(
 
 
 ## Do degrau que acabou até o chão logo abaixo (até step_height); zero no ar ou diante de um vão.
-static func down(body: CharacterBody3D, step_height: float = STEP_HEIGHT) -> Vector3:
+## Se o pé, que é redondo, ainda pega na quina de onde saiu, anda mais um dedo no rumo way e desce
+## dali: sem isto ele escorregava da quina, um ou dois quadros no ar a cada degrau.
+static func down(
+	body: CharacterBody3D, way: Vector3 = Vector3.ZERO, step_height: float = STEP_HEIGHT
+) -> Vector3:
 	var hit: KinematicCollision3D = KinematicCollision3D.new()
+	var ahead: Vector3 = Vector3(way.x, 0.0, way.z).normalized()
 
-	if not body.test_move(body.global_transform, Vector3.DOWN * step_height, hit):
-		return Vector3.ZERO
+	for past in CLEARS:
+		var aside: Vector3 = ahead * past
+		var from: Transform3D = body.global_transform.translated(aside)
 
-	return hit.get_travel() if _is_floor(body, hit) else Vector3.ZERO
+		if past > 0.0 and body.test_move(body.global_transform, aside):
+			break
+
+		if not body.test_move(from, Vector3.DOWN * step_height, hit):
+			return Vector3.ZERO
+
+		if _is_floor(body, hit):
+			return aside + hit.get_travel()
+
+		if ahead == Vector3.ZERO:
+			break
+
+	return Vector3.ZERO
 
 
 static func _landing(
