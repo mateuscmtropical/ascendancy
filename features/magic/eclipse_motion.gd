@@ -30,6 +30,9 @@ const CALM: float = 0.26
 const HEARD: float = 0.2
 const TEAR: AudioStream = preload("res://art/audio/eclipse/tear.wav")
 const TEAR_DB: float = -9.0
+## The fire is drawn back into the steel and put out, FADE after it begins, and its note sinks.
+const ENDING: AudioStream = preload("res://art/audio/eclipse/ending.wav")
+const ENDING_DB: float = 3.0
 ## How long the fire stays high after it leaps (s).
 const FLARE_SECONDS: float = 0.45
 ## The turning, on the clock of the pose (s): the ink runs from his hands, the sun
@@ -242,6 +245,9 @@ func _process(delta: float) -> void:
 		_tear_ground(delta)
 
 	if _fading and (not _is_following() or pose.clock > EclipseBlows.held_until(pose.blow)):
+		if _presence >= 1.0:
+			SpellTouch.play(ENDING, _model.global_position + Vector3.UP, ENDING_DB, self)
+
 		_presence = move_toward(_presence, 0.0, delta / FADE)
 
 	if is_instance_valid(_slash) and not _slash.follow(pose.clock if _is_cutting() else INF, delta):
@@ -255,12 +261,22 @@ func _process(delta: float) -> void:
 	_turn()
 
 	if _presence <= 0.0:
+		_put_out()
 		hide()
 		skin.take_off()
 		sun.open(0.0)
 		set_process(false)
 		pose.queue_free()
 		pose = null
+
+
+## The last of it goes out where the blade was and round his feet.
+func _put_out() -> void:
+	for spot: Vector3 in [
+		blade.global_transform * (Vector3.UP * EclipseBlade.TIP * 0.5),
+		_model.global_position + Vector3.UP * 0.2
+	]:
+		BlackFire.burst(_model, spot, 1.1, _model)
 
 
 ## Held, the ground round him bursts into it faster and faster.

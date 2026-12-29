@@ -102,6 +102,45 @@ def cave(sound, seconds=3.4, dark=2600.0):
     ]
 
 
+def ring(pitch, life, seconds, bright=1.0):
+    """The steel of the blade, struck: the notes of a bar that hangs free, the high ones gone first, each a hair apart
+    in the two ears."""
+    at = np.arange(int(seconds * RATE)) / RATE
+    song = np.zeros((len(at), 2))
+
+    for step, size in ((1.0, 0.7), (2.756, 1.0), (5.404, 0.8 * bright), (8.933, 0.55 * bright), (13.34, 0.3 * bright)):
+        for side, off in enumerate((0.9985, 1.0015)):
+            if pitch * step < 15000.0:
+                song[:, side] += (
+                    size * np.sin(2 * np.pi * pitch * step * off * at + step) * np.exp(-at / life * step**0.6)
+                )
+
+    tick = band(NOISE.standard_normal((len(at), 2)), 2600.0, 13000.0) * np.exp(-at / 0.004)[:, None]
+    song += tick / np.abs(tick).max() * 1.6 * bright
+
+    return song / np.abs(song).max()
+
+
+def held(song, lift):
+    """Made louder with nothing torn: where it would go over the ceiling it is turned down ahead of time."""
+    block = 16
+    loud = np.abs(song).max(1) * lift
+    count = -(-len(loud) // block)
+    tops = np.pad(loud, (0, count * block - len(loud))).reshape(count, block).max(1)
+    wide = np.lib.stride_tricks.sliding_window_view(np.pad(tops, 12, mode="edge"), 25).max(1)
+    want = 1.0 / np.maximum(wide, 1.0)
+    gain, now, back = np.empty(count), 1.0, 1.0 - np.exp(-block / RATE / 0.09)
+
+    for index, most in enumerate(want):
+        now = min(most, now + (1.0 - now) * back)
+        gain[index] = now
+
+    soft = np.hanning(15)[1:-1]
+    gain = np.convolve(np.pad(gain, 6, mode="edge"), soft / soft.sum(), "valid")
+
+    return song * lift * np.interp(np.arange(len(song)) / block, np.arange(count), gain)[:, None]
+
+
 class Samples:
     """The instruments, all slower than they were played."""
 
@@ -190,32 +229,37 @@ def main(samples, out):
     put(shape(band(tear, 250.0, 6500.0), [(0, 0.2), (0.7, 1), (0.77, 0)]), PARTED, 0.36)
     put(war[1], PARTED, 0.4, 0.4)
 
-    # A breath of nothing, and the blow: all that came before is well under it.
-    hush = np.full(len(song), 0.5)
+    # The steel shows between his hands.
+    put(ring(587.3, 0.5, 0.9), PARTED, 0.3, 0.5)
+
+    # A breath of nothing, and the blow: all that came before is under it.
+    hush = np.full(len(song), 0.62)
     first, last = round((BORN - 0.05) * RATE), round(BORN * RATE)
-    hush[first:last] = np.linspace(0.5, 0.05, last - first)
+    hush[first:last] = np.linspace(0.62, 0.04, last - first)
     song *= hush[:, None]
     wet *= hush[:, None]
-    put(fall(4.4, 170.0, 29.0, 5.0, 1.0), BORN, 1.3, 0.12)
-    put(torn(band(boom, 40.0), 2.6), BORN, 0.7, 0.5)
-    put(torn(band(war[0], 50.0), 2.4), BORN, 0.7, 0.5)
+    put(ring(293.7, 2.0, 4.0), BORN, 0.95, 0.5)
+    put(ring(440.0, 1.4, 3.0), BORN + 0.09, 0.5, 0.5)
+    put(fall(4.4, 170.0, 32.0, 5.0, 0.8), BORN, 0.85, 0.12)
+    put(torn(band(boom, 45.0), 1.4), BORN, 0.6, 0.5)
+    put(torn(band(war[0], 60.0), 1.5), BORN, 0.7, 0.4)
     put(war[1], BORN + 0.012, 0.5, 0.5)
-    put(band(gong, 70.0), BORN, 0.95, 0.6)
+    put(band(gong, 90.0), BORN, 0.6, 0.5)
     put(band(hard, 110.0, 7000.0), BORN, 0.85, 0.5)
-    put(shape(crash, [(0, 1), (2.0, 0.3), (3.0, 0)]), BORN, 0.62, 0.5)
+    put(shape(crash, [(0, 1), (2.0, 0.3), (3.0, 0)]), BORN, 0.85, 0.4)
     blaze = [(0, 0), (0.03, 1), (0.5, 0.5), (1.6, 0.16), (3.0, 0)]
-    put(shape(flames(3.0, 110.0, 6500.0), blaze), BORN, 1.5, 0.4)
+    put(shape(flames(3.0, 160.0, 4200.0), blaze), BORN, 0.7, 0.3)
 
     # Its voice: the lowest brass, played until it tears, and a choir that will not resolve.
     for part, size in zip(low, (0.7, 0.7, 0.5)):
-        voice = shape(torn(part, 4.0), [(0, 0), (0.05, 1), (1.2, 0.8), (3.6, 0)])
-        put(band(voice, 45.0, 3000.0), BORN, size, 0.6)
+        voice = shape(torn(part, 2.2), [(0, 0), (0.05, 1), (1.2, 0.8), (3.6, 0)])
+        put(band(voice, 60.0, 4200.0), BORN, size, 0.5)
 
     put(kit.sing((38, 45, 50, 51, 56, 62, 63), 4.2), BORN, 1.1, 0.8)
 
     song += cave(wet) * 0.8
     song = band(song, 32.0)
-    song = np.tanh(song / np.percentile(np.abs(song), 99.9) * 1.25)
+    song = held(song / np.percentile(np.abs(song), 99.9), 1.08)
     song = shape(song, [(0, 1), (WHOLE - 1.6, 1), (WHOLE - 0.02, 0)])
     song *= PEAK / np.abs(song).max()
     subprocess.run(

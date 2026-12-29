@@ -2,19 +2,27 @@ extends SpellStage
 ## Eclipse demonstration. Real wheel and input events. --world uses the full hub.
 ## Otherwise the clearing at nightfall of the spell bench (DuskGrove).
 ## --only=N shows the call and one blow (0 to 3).
+## --short leaves out the walk and shows the chain of taps from one side only.
 ## --no-music leaves the theme out.
 ## --stills and --step use SpellStage's frame sampler.
 
 const TAGS: PackedStringArray = [
 	"Golpes pesados", "I    Estocada de fogo", "II    Corte lateral", "III    Ruptura"
 ]
-const HOLD: Array[float] = [0.07, 0.84, 1.58, 2.62]
+const HOLD: Array[float] = [0.07, 1.0, 1.9, 3.7]
 ## The chain of taps, seen from the side, from behind to one side and as who plays sees it.
 const CHAIN_FROM: Array[Array] = [
 	[-PI * 0.5, 7.0, 1.5, 2.95, 42.0, 0.98], [-2.25, 5.2, 1.75, 1.35, 43.0, 0.95], []
 ]
 const CHAIN_TAGS: PackedStringArray = [
 	"Golpes ligados    ·    De lado", "Golpes ligados    ·    De três quartos", "Golpes ligados"
+]
+## Who else takes the first two held blows, and from how far: every body is opened, whatever it is.
+const OTHERS: Array[Array] = [
+	[],
+	[[Creature.Species.WOLF, 2.7, "Lobo"], [&"mini_island", 3.6, "Chefe"]],
+	[[Creature.Species.SLIME_BRUTE, 3.6, "Limo"], [&"boss_2", 3.4, "Chefe"]],
+	[],
 ]
 const MUSIC: PackedScene = preload("res://features/audio/world_audio.tscn")
 
@@ -78,7 +86,9 @@ func _run() -> void:
 
 		return
 
-	await _stroll()
+	if not _arguments.has("--short"):
+		await _stroll()
+
 	await _blows()
 
 	for level in range(1, 4):
@@ -86,9 +96,16 @@ func _run() -> void:
 		_start_over()
 		await _charged(level)
 
+		for other: Array in OTHERS[level]:
+			await _clear()
+			_start_over()
+			await _on_another(level, other)
+
 	# The last one took all his mana: the sword is gone, and the theme dies away.
 	_say("Sem mana, a espada se desfaz")
-	await _wait(1.6)
+	_view(0.6, 4.2, 1.4, 0.0, 40.0)
+	await _wait(2.0)
+	await _go_dark(1.6)
 	print("Eclipse video memory peak reported by Godot (MiB) ", _peak / 1048576.0)
 	get_tree().quit()
 
@@ -201,7 +218,7 @@ func _show_sight(is_shown: bool) -> void:
 
 ## The same chain three times without a stop, from three places.
 func _blows() -> void:
-	for index in CHAIN_FROM.size():
+	for index in 1 if _arguments.has("--short") else CHAIN_FROM.size():
 		_follows = CHAIN_FROM[index]
 
 		if _follows.is_empty():
@@ -301,6 +318,59 @@ func _charged(level: int) -> void:
 	_view(-1.95, 6.4 if level == 2 else 5.4, 1.75, 2.2, 40, 0.85)
 	await _wait(1.9)
 	print("Eclipse stroke ", level, " actual table entry ", _sword.level, " at ", _seconds)
+
+
+## The same blow on a body that lives through it: it opens and the fire closes it.
+func _on_another(level: int, other: Array) -> void:
+	var creature: Creature
+
+	_say("%s    ·    %s" % [TAGS[level], other[2]])
+
+	if other[0] is StringName:
+		var boss: Boss = Boss.new(other[0])
+
+		boss.ground = _height_at
+		boss.prey = _player
+		boss.position = _player.global_position + _ahead * (other[1] as float)
+		boss.position.y = _height_at(boss.position.x, boss.position.z)
+		_creatures.append(boss)
+		add_child(boss)
+		boss.set_physics_process(false)
+		boss.look_at(_player.global_position, Vector3.UP, true)
+		boss._body.rest(&"Idle")
+		# Awake: who sits waiting takes nothing.
+		boss._state = Boss.State.OPEN
+		creature = boss
+	else:
+		_targets(other[0], 1, other[1])
+		creature = _creatures[0]
+		creature.vitals.set_base_maximum(Vitals.Pool.HEALTH, 4000.0)
+		creature.vitals.refill()
+
+	_view(-1.0 if level == 1 else -2.2, 5.6, 1.7, 2.2, 38, 1.0)
+	await _wait(0.35)
+	await _hold_attack(level)
+	await _wait(EclipseBlows.TIMES[EclipseBlows.CHARGED[level]].x + 0.1)
+	_view(-1.0 if level == 1 else -2.2, 4.6, 1.6, (other[1] as float) * 0.8, 36, 1.0)
+	await _wait(1.9)
+
+
+## Picture and sound go together, and nothing is cut short.
+func _go_dark(seconds: float) -> void:
+	var dark: ColorRect = ColorRect.new()
+	var canvas: CanvasLayer = CanvasLayer.new()
+	var fall: AudioEffectAmplify = AudioEffectAmplify.new()
+	var fade: Tween = create_tween().set_parallel()
+
+	canvas.layer = 120
+	dark.color = Color(0, 0, 0, 0)
+	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	canvas.add_child(dark)
+	add_child(canvas)
+	AudioServer.add_bus_effect(0, fall)
+	fade.tween_property(dark, ^"color:a", 1.0, seconds)
+	fade.tween_property(fall, ^"volume_db", -50.0, seconds).set_ease(Tween.EASE_IN)
+	await fade.finished
 
 
 func _hold_attack(level: int) -> void:

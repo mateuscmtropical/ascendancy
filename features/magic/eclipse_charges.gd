@@ -48,7 +48,7 @@ static func write(moments: Dictionary[EclipseBlows.Blow, Array], rig: Skeleton3D
 		0.3,
 		[Vector3(0.0, -0.05, 0.0), Vector3(0.0, -0.12, 0.0)],
 		[Vector4(-0.12, -0.08, -0.04, 0.0), Vector4(-0.14, -0.1, -0.1, 0.0)],
-		[Vector3(-0.03, 0.46, 0.18), Vector3(-0.03, 0.52, 0.14)],
+		[Vector3(-0.03, 0.49, 0.18), Vector3(-0.03, 0.52, 0.14)],
 		[Vector3(0.0, 1.0, 0.04), Vector3(0.0, 1.0, -0.04)],
 		[Vector4(0.36, 0.14, 0.45, 1), Vector4(-0.36, -0.14, -0.6, 1)]
 	)

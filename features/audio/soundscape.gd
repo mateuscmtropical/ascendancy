@@ -27,8 +27,8 @@ const SUDDEN_FADE_SECONDS: float = 0.5
 const MUSIC_DB: float = -12.0
 ## The theme of a legendary spell stands in front of everything, in battle too (dB over MUSIC_DB),
 ## and dies away slowly when the weapon goes.
-const THEME_DB: float = 12.0
-const THEME_OUT_SECONDS: float = 1.5
+const THEME_DB: float = 9.5
+const THEME_OUT_SECONDS: float = 2.8
 const SILENT_DB: float = -60.0
 ## Quanto o volume das camadas de ambiente anda por segundo rumo ao alvo (0 a 1 da camada).
 const LAYER_FADE_PER_SECOND: float = 0.4

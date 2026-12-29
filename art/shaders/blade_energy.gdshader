@@ -9,6 +9,8 @@ render_mode unshaded, shadows_disabled, cull_disabled;
 // a raiz do fio se mistura ao aço e a borda ondula e se desfaz (recorte, no passe opaco). As línguas que se soltam são
 // flame_ribbon.gdshader (PowerWisps).
 
+#include "res://art/shaders/black_wound.gdshaderinc"
+
 uniform sampler2D noise_texture : repeat_enable, filter_linear_mipmap;
 uniform sampler2D heat_ramp : repeat_disable, source_color;
 uniform float energy = 1.7;
@@ -35,10 +37,16 @@ void vertex() {
 	float wave = sin(UV.x * 46.0 - TIME * 8.0) + 0.6 * sin(UV.x * 97.0 - TIME * 13.0 + is_dim * 2.0);
 
 	VERTEX.x += sign(VERTEX.x) * across * wave * ripple_reach * (0.35 + power);
+	wound_place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX = wound_part(VERTEX, MODEL_MATRIX, wound_place);
 }
 
 
 void fragment() {
+	if (wound_kind != 0 && wound_away(wound_place) < 0.0) {
+		discard;
+	}
+
 	// na armadura cada fenda é pequena: o ruído aperta e estica em fios, para o brilho se ver correr dentro dela
 	float is_armor = step(1.0001, UV.x);
 	float tight = mix(1.0, 2.6, is_armor);
@@ -64,4 +72,8 @@ void fragment() {
 	ALPHA = is_drawing > 0.5 ? 1.0 : step(across, 0.80 + ragged * 0.6);
 	ALPHA *= step(gone * 1.01, coarse);
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
+
+	vec2 wound = wound_edge(wound_place, true, false, TIME);
+
+	ALBEDO = ALBEDO * wound.x + vec3(0.86, 0.83, 1.0) * 3.6 * wound.y;
 }

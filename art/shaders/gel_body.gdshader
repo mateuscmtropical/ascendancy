@@ -5,6 +5,8 @@ shader_type spatial;
 // painted in their texture; this one is ten times their size and needed it alive.
 render_mode blend_mix, depth_prepass_alpha, cull_back, diffuse_burley, specular_schlick_ggx;
 
+#include "res://art/shaders/black_wound.gdshaderinc"
+
 uniform sampler2D skin : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D noise : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform vec3 deep : source_color = vec3(0.015, 0.2, 0.05);
@@ -17,6 +19,8 @@ varying vec3 spot;
 
 void vertex() {
 	spot = VERTEX;
+	wound_place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX = wound_part(VERTEX, MODEL_MATRIX, wound_place);
 }
 
 // Seams never show: the picture is projected from the side the surface faces.
@@ -34,6 +38,10 @@ float shine(vec3 mirrored, vec3 lamp, float width) {
 }
 
 void fragment() {
+	if (wound_kind != 0 && wound_away(wound_place) < 0.0) {
+		discard;
+	}
+
 	vec3 way = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	vec3 place = spot / body_height;
 	// Slime runs down the body.
@@ -52,5 +60,12 @@ void fragment() {
 	SPECULAR = 0.8 * mirror;
 	// Light that went in and comes out at the thin parts.
 	EMISSION = thin * (edge * 0.28 + bubble * 0.1) + flesh * 0.1 + vec3(0.9, 1.0, 0.85) * wet * 0.4;
+#ifndef WOUND_SOLID
 	ALPHA = clamp(mix(0.97, 0.76, edge) + wet * 0.2, 0.0, 1.0);
+#endif
+
+	vec2 wound = wound_edge(wound_place, FRONT_FACING, false, TIME);
+
+	ALBEDO *= wound.x;
+	EMISSION = EMISSION * wound.x + vec3(0.86, 0.83, 1.0) * 3.6 * wound.y;
 }

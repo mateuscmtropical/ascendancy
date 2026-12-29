@@ -37,8 +37,8 @@ const POISE_CHAIN_SECONDS: float = 2.5
 const POISE_BREAK_SECONDS: float = 0.4
 
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
-var _fatal_plane: Plane
-var _fatal_way: Vector3
+## The held blow that is taking the last of him: it opens him, any other only kills him.
+var _fatal_blade: BlackFireHit
 var _blow: Impact
 var _blow_damage: float = 0.0
 var _is_new_blow: bool = false
@@ -178,13 +178,12 @@ func wound(
 	CreatureVanish.blacken(body, blade != null)
 
 	if blade != null and blade.stroke != BlackFireHit.Stroke.SWING:
-		_fatal_plane = blade.through(creature)
-		_fatal_way = blade.direction
+		_fatal_blade = blade
 
 	body.show_hit(is_blocked, BlowMark.of(creature, impact, context))
 	creature.global_position += body.slid(push * CreatureBody.TUNING.push_of(damage), is_blocked)
 	creature.vitals.take_damage(damage)
-	_fatal_plane = Plane()
+	_fatal_blade = null
 
 
 ## The black fire on it hurts without reapplying stagger, knockback or the hit pause.
@@ -196,9 +195,29 @@ func burn(creature: Creature, author: Node, damage: float) -> void:
 
 
 func show_death(creature: Creature, pick: int, burned: bool) -> void:
-	if _fatal_plane.normal.is_zero_approx():
+	var wound: BlackWound = BlackWound.of(creature)
+	var is_run_through: bool = (
+		_fatal_blade != null and _fatal_blade.stroke == BlackFireHit.Stroke.THRUST
+	)
+
+	# With the hole of the thrust still open in him he dies of it, whatever took the last of him.
+	if is_run_through or (wound != null and wound.kind == BlackWound.Kind.HOLE):
+		BlackWound.consume(
+			creature, _fatal_blade if is_run_through else null, pick, creature.queue_free
+		)
+
+		return
+
+	if wound != null:
+		wound.close()
+
+	if _fatal_blade == null:
 		creature._body.die(pick, creature.queue_free, burned)
 	else:
 		EmberSplit.play(
-			creature._body, _fatal_plane, creature.queue_free, creature.body_size(), _fatal_way
+			creature._body,
+			_fatal_blade.through(creature),
+			creature.queue_free,
+			creature.body_size(),
+			_fatal_blade.direction
 		)
