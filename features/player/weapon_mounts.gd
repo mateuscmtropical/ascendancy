@@ -39,7 +39,7 @@ const BACK_GRIP_OFFSET: Vector3 = Vector3(0.0, 0.0, -0.122)
 const BACK_FACE_DIRECTION: Vector3 = Vector3(0.0, 0.0, -1.0)
 ## Great swords too long and broad for the belt: slung across the back over the cape, the grip
 ## behind the right shoulder, the point low on the left; past the buckler when it hangs there too.
-const BACK_WEAPONS: Array[String] = ["espada_renegada"]
+const BACK_WEAPONS: Array[String] = ["espada_renegada", "tidewake"]
 ## From the joint of the right shoulder, not from the back's bone: the shoulders of the two bodies
 ## are not equally wide, and the hand that comes over them has to find the grip on both.
 const BACK_SWORD_FROM_SHOULDER: Vector3 = Vector3(-0.078, 0.122, -0.081)

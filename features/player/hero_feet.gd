@@ -223,3 +223,6 @@ func _show_flourish(fighter: UnarmedFighter, model: CharacterModel) -> void:
 	model.flourish_yaw = (
 		BlowFlourish.yaw(fighter.flourish, seconds, strike, is_rightward) if is_shown else 0.0
 	)
+
+	if is_shown and TidewakeMove.applies(fighter) and TidewakeMove.HEAVY.has(move):
+		model.flourish_yaw = TidewakeMove.spin(seconds / strike)

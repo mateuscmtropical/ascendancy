@@ -140,6 +140,13 @@ func place(
 		null if is_off_in_hand or is_off_a_shield else off,
 		true
 	)
+	var has_tide: bool = is_main_in_hand and main_weapon == "tidewake"
+	main_trail.color = TidewakeSpray.SURF if has_tide else TRAIL_COLOR
+	main_trail.aged_color = TidewakeSpray.DEEP if has_tide else TRAIL_AGED_COLOR
+
+	if has_tide and main != null:
+		TidewakeSpray.mount(main, _model)
+
 	_draw_ribbon_of(main_trail, main if is_main_in_hand else null)
 	_draw_ribbon_of(off_trail, off if is_off_in_hand and not is_off_a_shield else null)
 	(
@@ -188,6 +195,11 @@ func cut(fighter: UnarmedFighter, is_cutting: bool) -> void:
 
 	if is_cutting and not (main_trail.is_cutting_now() or off_trail.is_cutting_now()):
 		_shape_ribbons(ribbon_of(fighter))
+
+	if is_cutting and TidewakeMove.applies(fighter):
+		main_trail.inner_share = 0.21
+		main_trail.life_seconds = 0.18
+		main_trail.shine(1.75)
 
 	_run_ribbon(main_trail, is_cutting and blades.has(ItemCatalog.Slot.MAIN_HAND))
 	_run_ribbon(off_trail, is_cutting and blades.has(ItemCatalog.Slot.OFF_HAND))
