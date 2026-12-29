@@ -997,7 +997,11 @@ def bell_gable_wall(b: Builder, house: House, base: float, rise: float) -> None:
     right = shoulder + [(neck, gable_top - 0.5), (neck * 0.6, gable_top)]
     outline = right + [(-u, z) for u, z in reversed(right)]
 
-    b.prism(outline, front, front + 0.35, house.wall_material, house.wall_tint)
+    scroll_face = b.prism(outline, front, front + 0.35, house.wall_material, house.wall_tint)
+    if b.name.startswith("hanseatica_"):
+        # The bell begins 12 cm below the wall top. Keep this lap, but recess
+        # its face: quantization breaks exact UV agreement after Godot import.
+        b.relieve(scroll_face, (1, front, FINISH_RELIEF))
     b.prism([(-neck - 0.15, gable_top - 0.05), (neck + 0.15, gable_top - 0.05), (0.0, gable_top + 0.45)], front - 0.05, front + 0.4, "trim", house.trim_tint)
 
     for side_sign in (-1, 1):
@@ -1298,7 +1302,11 @@ def front_garden(b: Builder, house: House) -> None:
 
 
 def stone_porch(b: Builder, house: House) -> None:
-    b.box((-0.9, house.setback - 1.0, 0.0), (0.9, house.setback, 0.12), "stone", srgb(STONE["dourada"]))
+    step = b.box((-0.9, house.setback - 1.0, 0.0), (0.9, house.setback, 0.12), "stone", srgb(STONE["dourada"]))
+    if b.name.startswith("pedra_"):
+        # The garden wall keeps its street face; the step laps its back instead
+        # of competing with it on either side of the gate.
+        b.relieve(step, (1, house.setback - 1.0, FINISH_RELIEF))
     porch_roof = b.prism([(-1.0, 2.5), (1.0, 2.5), (0.0, 3.3)], house.setback - 1.0, house.setback, house.roof_material, house.roof_tint)
     b.camera_stop(porch_roof)
 
