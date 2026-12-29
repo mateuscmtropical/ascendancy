@@ -1,17 +1,18 @@
 class_name EclipseSlash
 extends MeshInstance3D
 ## What a blow of the sword of black fire opens in the air: a great crescent of it, far longer than
-## the blade, along the very way the point goes (EclipseBlows), white at its edge. It is there as
+## the blade, along the very way the point goes (EclipseBlows), white at its edge, with the fire
+## bursting out of that edge (CROWN in the shader). It is there as
 ## soon as the blade passes, stands still while the blow is stopped on who it hit, thins to its edge
 ## and is gone.
 
 const LOOK: Shader = preload("res://art/shaders/eclipse_slash.gdshader")
 ## From where to where on the blade, in lengths of it.
 const FROM: float = 0.2
-const TO: float = 1.5
+const TO: float = 1.95
 const PIECES: int = 44
 ## How long it takes to be gone (s).
-const FADE: float = 0.34
+const FADE: float = 0.46
 ## From the hips to the middle of the shoulders (m), and from the ground to the hips.
 const TRUNK: Vector3 = Vector3(0.0, 0.5, -0.03)
 const HIPS: float = 0.93
