@@ -343,7 +343,7 @@ func _start_move(move: StringName, is_chained: bool = false) -> void:
 	_strikes_done = 0
 	_cuts_heard = 0
 	_glints_shown = 0
-	_steps.restart()
+	_steps.restart(_info.get("stance", 0.0))
 	_enter(State.MOVE)
 	_clock = _move.get("link", 0.0) if is_chained else 0.0
 	_tempo.start(_info, phase, _move, _random)

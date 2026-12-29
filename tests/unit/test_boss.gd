@@ -71,6 +71,26 @@ func test_who_leaves_the_line_after_he_commits_is_not_hit() -> void:
 	assert_eq(_target.blows.size(), 0)
 
 
+## His lunge threw his own body inside the hero who pressed in (owner, 29/12).
+func test_his_blows_never_carry_him_into_who_presses_in() -> void:
+	var least: float = CreatureShape.prey_gap(_boss) + BossCatalog.of(&"boss_2")["stance"]
+
+	for move: StringName in [&"forsworn_rush", &"viper_lunge", &"falling_scissors"]:
+		var last: Vector4 = BossCatalog.of(&"boss_2")["moves"][move]["strikes"][-1]
+
+		_boss.position = Vector3.ZERO
+		_target.position = Vector3(0.0, 0.0, 5.0)
+		_boss._start_move(move)
+		_boss._tempo.rest()
+
+		for frame in ceili(last.x / STEP):
+			_target.position.z -= 3.0 * STEP
+			_boss._physics_process(STEP)
+			assert_gt(
+				_boss.global_position.distance_to(_target.global_position) + 0.06, least, move
+			)
+
+
 func test_the_opening_comes_after_the_blow_and_lasts() -> void:
 	var move: Dictionary = BossCatalog.of(&"boss_2")["moves"][&"held_overhead"]
 

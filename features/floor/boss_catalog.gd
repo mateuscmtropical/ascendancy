@@ -40,7 +40,8 @@ extends RefCounted
 ## enquanto troca; arms, a arma de cada fase, e vows, como ele entra na fase (clip, seconds,
 ## is_quiet: sem estouro); rage, o berserk (dano vezes damage até most, chance de seguir, espera, e
 ## a abertura sem fôlego no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por
-## segundo e quanto antes do acerto para de virar (Boss); voice, os sons próprios. No golpe, with é
+## segundo e quanto antes do acerto para de virar (Boss); stance, quanto o corpo dos golpes vai
+## à frente dele, para não entrar no herói (BossSteps); voice, os sons próprios. No golpe, with é
 ## a arma que ele pede e draws a que fica nas mãos. level é o menor nível em que ele luta
 ## (HeroLevel.met_by).
 
@@ -93,6 +94,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"size": 1.35,
 		# Dono, 28/12: a corrida como a da luta que ele mandou, baixa e veloz.
 		"speed": Vector2(1.8, 7.4),
+		# His lunges go this far ahead of him: nearer than that he was inside the hero.
+		"stance": 0.6,
 		# O Cavaleiro do Crisol segura 40% da magia.
 		"magic_share": 0.6,
 		"phases": 3,
