@@ -15,16 +15,18 @@ const PORCHES: Array[PackedScene] = [
 func test_brick_gable_laps_behind_the_wall_without_an_open_seam() -> void:
 	for model: PackedScene in GABLES:
 		_check_skin(
-			model, "M_TownBrick", Vector2(-2.055, 9.70),
-			Vector2(-2.055, 9.58), Vector2(-2.055, 9.96)
+			model,
+			"M_TownBrick",
+			Vector2(-2.055, 9.70),
+			Vector2(-2.055, 9.58),
+			Vector2(-2.055, 9.96)
 		)
 
 
 func test_front_step_laps_behind_the_garden_wall_without_an_open_seam() -> void:
 	for model: PackedScene in PORCHES:
 		_check_skin(
-			model, "M_TownStone", Vector2(-0.825, 0.053),
-			Vector2(-1.1, 0.25), Vector2(0.05, 0.06)
+			model, "M_TownStone", Vector2(-0.825, 0.053), Vector2(-1.1, 0.25), Vector2(0.05, 0.06)
 		)
 
 
