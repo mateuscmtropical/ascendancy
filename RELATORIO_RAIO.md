@@ -1,6 +1,15 @@
-# Volt Snap · revisão de combate e carga
+# Volt Snap · efeitos, combate e carga
 
-27/12/2026 · `feat/magia-raio`, a partir de `5f2333ad`, revisão de `bf82f69c`.
+27/12/2026 · `feat/magia-raio`, a partir de `5f2333ad`, revisão visual de `057be59c` com a paleta de `bf82f69c`.
+
+## Efeitos desta revisão
+
+O miolo branco passa por ciano e termina em azul. A cor da roda e da mira volta a (0,45, 0,73, 1). A referência orientou a sequência de concentração, clarão e dissipação. Não há material extraído dela.
+
+- Na carga, a luz da mão pulsa sobre o herói. Partículas espiralam do corpo para a palma e outras orbitam o núcleo. As cargas II e III aplicam um véu azul-escuro de 8% e 16% atrás da interface. Ele pertence ao preparo e desaparece no cancelamento ou disparo, sem modificar a iluminação global.
+- No disparo, uma luz na origem decai em 160 ms. A luz do contato acompanha a descarga. O brilho emissivo usa o bloom do Hub quando ativado nas opções. Os filamentos desenham ramificações, e o terceiro nível traz uma coluna visual de 14 m. A finalização por três toques mantém os 2,5 m.
+- A trilha se desfaz em faíscas e fragmentos. A onda e as fissuras apagam em até 1,65 s. O plano acompanha a normal da superfície sob o impacto e pode ficar parcialmente oculto em terreno irregular. Não se aplica a paredes ou impactos altos.
+- `volt_field.gd` compartilha uma malha de 192 partículas por emissor. `volt_dust.gdshader` calcula o movimento na GPU e `volt_echo.gdshader` desenha a onda e as fissuras. O pré-aquecimento inclui ambos. Nenhuma partícula aplica dano.
 
 ## Como jogar
 
@@ -59,18 +68,34 @@ As linhas de arquivos compartilhados se referem à cópia integrada. “Feito”
 | 7 · SFX acima da música | Configurado, comparação em jogo não medida | Estalo na palma a −1 dB e camada de impacto a +1 dB no barramento Effects. Soundscape usa −12 dB com ajuste de batalha de −6 dB. A prévia foi gravada sem música a pedido. |
 | 8 · chuva | Não alterada | Fora desta magia. A cena não usa chuva. |
 | 8 · destroços | Não alterados | Nenhum modelo de destroço novo. Impact usa o sistema de destruição compartilhado. |
-| 8 · SSAO e sombras | Mantidos | A cena creature_fight.tscn já usa SSAO e sombra direcional. Sem ajuste global. |
+| 8 · SSAO e sombras | Mantidos | A gravação usa a iluminação do Hub e luzes locais sem sombras. Sem ajuste global. |
 | R1 · antecipação | Feito | 0,15 s com recuo do corpo, eletricidade e extensão. O tempo de segurar é adicional. |
-| R2 · arco | Feito | volt_arc.gd:69–122. Canal ramificado de núcleo branco que afina e desaparece em 0,24 s. Faíscas e arcos residuais até 0,52 s. |
+| R2 · arco | Feito | volt_arc.gd, _draw_arc e _channel. Canal ramificado de núcleo branco que afina e desaparece em 0,24 s. Arcos residuais até 0,52 s e faíscas até 1,26 s. |
 | R3 · corpo e direção | Feito | Snap, Return e Break com rotação, mudança de altura e apoio. Em corrida usa o tronco sobre a passada. test_volt_snap.gd:99 verifica as versões livres e com broquel. |
 | R4 · finalização | Feito | Terceiro gesto com largura adicional de 82%, raio de cima, som grave e pausa pesada. test_volt_snap.gd:241 e vídeo. |
 | R5 · recuperação | Feito | O golpe descendente sustenta a pose, recolhe o braço e volta à guarda até 0,70 s. A espada permanece na outra mão. Recuperação cancelável. |
 
-## Prova em jogo
+## Gravação dos efeitos
 
-A prévia desta revisão é `../fotos/magia-raio/Volt_Snap_Combate.mp4`. O arquivo antigo Volt_Snap.mp4 é da primeira versão. A nova gravação tem 17 s, 1280 × 720, 60 fps, H.264 e AAC. A trilha veio da captura do jogo com Music silenciado, sem montagem de áudio. Pico medido de −1,9 dBFS. Imagens na mesma pasta em Roda.jpg, Finalizador.jpg, Preparo.jpg, Carga_I.jpg, Carga_II.jpg e Carga_III.jpg.
+`../fotos/magia-raio/Volt_Snap_Efeitos.mp4` usa o Hub do jogo na estrada em (−110, −57), com horário 0,73 e câmera do jogador. O áudio vem do próprio jogo com o canal de música silenciado. O contador no canto mede o processo de captura quadro a quadro, que inclui a escrita do filme. O desempenho em tempo real foi medido separadamente.
 
-Usei a cena `tests/shots/volt_reel.tscn`, derivada de SpellReel. Ela automatiza as ações do jogo, aponta a fatia com SpellWheel.point e segue os inimigos pelo yaw e pitch da câmera normal do herói. Não seleciona a magia por atribuição direta. Durante a descarga, a haste de ombro passa suavemente de 0,35 a 1,55 m e retorna. Bancada plana com piso do jogo e inimigos ativos, sem câmera lateral ou corte de cena. O roteiro altera Inteligência e repõe recursos entre demonstrações. A barra de vida ampliada é da bancada. O começo do traço pode se sobrepor à própria mão. Nos recortes conferidos, a trajetória fica visível acima ou ao lado do herói.
+Na primeira passagem, a luz perto do herói deixava partes da estrada quase brancas e o anel de partículas ficava de perfil. Após comparar o preparo, a descarga e os rastros com a referência, reduzi a contribuição branca, ampliei a faixa azul, orientei a órbita de partículas para a câmera e alonguei os filamentos que puxam energia para a mão. A coluna é concentrada no alvo e a câmera continua livre durante o golpe.
+
+## Desempenho
+
+Godot 4.7.2, Vulkan Forward+, Tesla T4 compartilhada, 1280 × 720, VSync desligado, sem gravador nem FPS fixo. A cena `tests/shots/volt_reel.tscn` aceita `-- --time-of-day=0.73 --bench`. O modo de medição seleciona Volt Snap via QuickCast.pick e carrega por C, para evitar perda do clique em quadros demorados. O filme usa a roda. O intervalo de parede entre eventos frame_post_draw inclui o mundo e a simulação. A contagem cobre carga, disparo e resíduos. O tempo de GPU cobre a viewport inteira, com atraso de leitura do renderizador. O pico de memória corresponde ao contador de vídeo do Godot durante esses quadros.
+
+| Rodada | Quadros ativos | FPS | Pior quadro | GPU mediana / máxima | Pico de vídeo |
+|---|---:|---:|---:|---:|---:|
+| Hub com outra gravação na T4 | 97 | 3,26 | 570,36 ms | 13,95 / 77,94 ms | 2.950 MiB |
+
+A medição preliminar com a magia antiga registrou 2,67 FPS em 47 quadros, pior intervalo de 4.545 ms e 4.328 MiB. Ela teve conversões de ASTC para RGBA8. A nova cópia usou texturas BC7 do projeto. Como também mudaram o aquecimento e a carga da máquina, não atribuo a diferença ao raio. Uma execução que lançou StarDart foi descartada. A T4 tem mais de 6 GB. A medição de memória não certifica a taxa de quadros de uma placa de 6 GB.
+
+## Prova de combate anterior
+
+A prévia de combate anterior é `../fotos/magia-raio/Volt_Snap_Combate.mp4`. O arquivo antigo Volt_Snap.mp4 é da primeira versão. Essa gravação anterior tem 17 s, 1280 × 720, 60 fps, H.264 e AAC. A trilha veio da captura do jogo com Music silenciado, sem montagem de áudio. Pico medido de −1,9 dBFS. Imagens na mesma pasta em Roda.jpg, Finalizador.jpg, Preparo.jpg, Carga_I.jpg, Carga_II.jpg e Carga_III.jpg.
+
+Usei a cena `tests/shots/volt_reel.tscn`, derivada de SpellReel. Ela automatiza as ações do jogo, aponta a fatia com SpellWheel.point e segue os inimigos pelo yaw e pitch da câmera normal do herói. Não seleciona a magia por atribuição direta. Durante a descarga, a haste de ombro passa suavemente de 0,35 a 1,55 m e retorna. Na prévia anterior, bancada plana com piso do jogo e inimigos ativos, sem câmera lateral ou corte de cena. O roteiro altera Inteligência e repõe recursos entre demonstrações. A barra de vida ampliada é da bancada. O começo do traço pode se sobrepor à própria mão. Nos recortes conferidos, a trajetória fica visível acima ou ao lado do herói.
 
 | Instante aproximado | O que conferir |
 |---|---|
@@ -86,6 +111,6 @@ Usei a cena `tests/shots/volt_reel.tscn`, derivada de SpellReel. Ela automatiza 
 
 Godot 4.7.2 apenas no Colab. Cópias próprias em `/content/raio/game`. Testes na CPU. Renderização Forward+ na T4 via `/content/gpu.sh`. Sem criar ou apagar máquinas. A primeira filmagem mostrou interrupções por inimigos e perda precoce dos filamentos. A versão final mantém a interrupção por dano, inicia o combo a maior distância e usa slimes na demonstração de carga. O efeito preso à mão não executa o temporizador do raio disparado. O teste de segurar confere essa diferença.
 
-- GUT na integração final — **91/91**, 390 verificações em oito arquivos. test_volt_snap 16, test_quick_cast 16, test_starter_spells 13, test_spell_wheel 11, test_spell_wheel_input 9, test_camera_impulse 6, test_blow_feel 17 e test_creature_flinch 3.
+- GUT na integração final — **92/92**, 395 verificações em oito arquivos. test_volt_snap 17, test_quick_cast 16, test_starter_spells 13, test_spell_wheel 11, test_spell_wheel_input 9, test_camera_impulse 6, test_blow_feel 17 e test_creature_flinch 3.
 - Sem erro de script ou compilação de shader nos registros finais. Houve avisos de filhos não liberados em starter_spells, blow_feel e creature_flinch e um órfão no resumo. Na T4 houve conversões ASTC e avisos de recursos, shaders e RIDs ainda ativos ao fechar a bancada. A suíte completa e sessões longas não foram medidas.
 - gdformat e gdlint conferidos nos scripts da entrega e nos scripts compartilhados alterados. O patch usa espaço de contexto antes de linhas GDScript indentadas por tabulação. O diff externo do arquivo .patch pode apontar esse prefixo. O conteúdo aplicado foi comparado byte a byte com os arquivos da cópia usada nos testes.
