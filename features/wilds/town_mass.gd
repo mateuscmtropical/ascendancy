@@ -20,6 +20,7 @@ var points: PackedVector3Array = PackedVector3Array()
 var normals: PackedVector3Array = PackedVector3Array()
 var colors: PackedColorArray = PackedColorArray()
 var uvs: PackedVector2Array = PackedVector2Array()
+var indices: PackedInt32Array = PackedInt32Array()
 
 ## A copy of the real mesh: its lowest corners still have to go down FOOT.
 var is_whole: bool = false
@@ -57,7 +58,7 @@ static func of(part: int, count: int) -> TownMass:
 
 func triangle_count() -> int:
 	@warning_ignore("integer_division")
-	return points.size() / 3
+	return (points.size() if indices.is_empty() else indices.size()) / 3
 
 
 ## One more copy of `mass`, placed; `house` slides its windows so that neighbours differ.
@@ -71,14 +72,68 @@ func add(mass: TownMass, placed: Transform3D, house: int) -> void:
 			if mass.points[index].y < mass._box.position.y + mass._box.size.y * 0.02:
 				standing[index].y -= FOOT
 
+	if not indices.is_empty() or not mass.indices.is_empty():
+		_append_indices(mass, points.size())
+
 	points.append_array(standing)
 	normals.append_array(turned * mass.normals)
 	colors.append_array(mass.colors)
 	uvs.append_array(slide * mass.uvs)
 
 
+## Preserve triangle order when combining indexed and unindexed source pieces.
+func _append_indices(mass: TownMass, offset: int) -> void:
+	if indices.is_empty() and offset > 0:
+		indices = PackedInt32Array(range(offset))
+
+	if mass.indices.is_empty():
+		indices.append_array(PackedInt32Array(range(offset, offset + mass.points.size())))
+	elif offset == 0:
+		indices.append_array(mass.indices)
+	else:
+		var shifted: PackedInt32Array = mass.indices.duplicate()
+
+		for index in shifted.size():
+			shifted[index] += offset
+
+		indices.append_array(shifted)
+
+
+## Run on the joining worker before repeating a prototype. Index complete vertex records, not
+## just positions: normals, window UVs and tints can differ on a shared edge. Keep triangle order.
+func index_for_render() -> void:
+	if points.is_empty() or not indices.is_empty():
+		return
+
+	var tool: SurfaceTool = SurfaceTool.new()
+
+	tool.create_from_arrays(_arrays())
+	tool.index()
+
+	var packed: Array = tool.commit_to_arrays()
+	var unique: PackedVector3Array = packed[Mesh.ARRAY_VERTEX]
+
+	# Conservative storage check: at least 28 bytes for position, normal, colour and UV,
+	# at most 4 per index. Leave a mesh alone if it is not guaranteed to shrink.
+	if (points.size() - unique.size()) * 28 <= points.size() * 4:
+		return
+
+	points = unique
+	normals = packed[Mesh.ARRAY_NORMAL]
+	colors = packed[Mesh.ARRAY_COLOR]
+	uvs = packed[Mesh.ARRAY_TEX_UV]
+	indices = packed[Mesh.ARRAY_INDEX]
+
+
 func commit() -> ArrayMesh:
 	var mesh: ArrayMesh = ArrayMesh.new()
+
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _arrays())
+
+	return mesh
+
+
+func _arrays() -> Array:
 	var arrays: Array = []
 
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -86,9 +141,11 @@ func commit() -> ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
-	return mesh
+	if not indices.is_empty():
+		arrays[Mesh.ARRAY_INDEX] = indices
+
+	return arrays
 
 
 func _read(part: int) -> void:
@@ -150,13 +207,15 @@ func _append(arrays: Array, placed: Transform3D, plain: Color) -> void:
 	var facing: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var turned: Basis = placed.basis.inverse().transposed()
 	var has_colors: bool = arrays[Mesh.ARRAY_COLOR] != null
-	var order: PackedInt32Array = PackedInt32Array(range(corners.size()))
-
-	if arrays[Mesh.ARRAY_INDEX] != null:
-		order = arrays[Mesh.ARRAY_INDEX]
+	var tint: Color = plain.srgb_to_linear()
+	var order: PackedInt32Array = (
+		arrays[Mesh.ARRAY_INDEX]
+		if arrays[Mesh.ARRAY_INDEX] != null
+		else PackedInt32Array(range(corners.size()))
+	)
 
 	for corner in order:
-		var color: Color = plain.srgb_to_linear()
+		var color: Color = tint
 
 		if has_colors:
 			color *= arrays[Mesh.ARRAY_COLOR][corner]

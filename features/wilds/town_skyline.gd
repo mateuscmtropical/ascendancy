@@ -27,7 +27,9 @@ var _count_by_part: Dictionary[int, int] = {}
 var _mass_by_part: Dictionary[int, TownMass] = {}
 var _joined: Dictionary[Vector2i, TownMass] = {}
 var _joined_groups: Dictionary[Vector2i, TownMass] = {}
-var _chunks: Dictionary[Vector2i, Node3D] = {}
+var _chunks: Dictionary[Vector2i, MeshInstance3D] = {}
+## The actual landmark nodes for each group, so a chunk signal never scans the whole floor.
+var _landmarks: Dictionary[Vector2i, Array] = {}
 var _groups: Dictionary[Vector2i, Node3D] = {}
 var _loaded: Dictionary[Vector2i, bool] = {}
 
@@ -142,6 +144,10 @@ func _make_next_mass() -> void:
 
 ## On the thread: the masses of each chunk (chunk space) and of each group (group space).
 func _join() -> void:
+	# Compact each prototype only once, before the hundreds of placed copies and the groups.
+	for mass: TownMass in _mass_by_part.values():
+		mass.index_for_render()
+
 	for coords in _placed:
 		var group: Vector2i = group_of(coords)
 		var whole: TownMass = _joined_groups.get_or_add(group, TownMass.new())
@@ -155,8 +161,8 @@ func _join() -> void:
 		if one.points.is_empty():
 			continue
 
-		_joined[coords] = one
 		whole.add(one, Transform3D(Basis.IDENTITY, Vector3(shift.x, 0.0, shift.y)), 0)
+		_joined[coords] = one
 
 
 static func _add_copies(to: TownMass, mass: TownMass, transforms: PackedFloat32Array) -> void:
@@ -228,6 +234,8 @@ func _raise(part: int, coords: Vector2i, placed: Transform3D) -> void:
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	add_child(model)
+	var models: Array = _landmarks.get_or_add(group_of(coords), [])
+	models.append(model)
 	_set_near(model, _loaded.has(coords))
 
 
@@ -258,11 +266,10 @@ func _refresh(group: Vector2i) -> void:
 
 		if _chunks.has(coords):
 			_chunks[coords].visible = is_split
-			_set_near(_chunks[coords], _loaded.has(coords))
+			_chunks[coords].visibility_range_begin = NEAR if _loaded.has(coords) else 0.0
 
-	for model in get_children():
-		if model.has_meta(&"chunk") and group_of(model.get_meta(&"chunk")) == group:
-			_set_near(model, _loaded.has(model.get_meta(&"chunk")))
+	for model: Node3D in _landmarks.get(group, []):
+		_set_near(model, _loaded.has(model.get_meta(&"chunk")))
 
 
 static func _chunk_in(group: Vector2i, index: int) -> Vector2i:
