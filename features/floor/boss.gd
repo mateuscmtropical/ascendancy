@@ -427,7 +427,7 @@ func _warn_again(strikes: Array) -> void:
 func _land(strike: Vector4, is_slam: bool) -> void:
 	_voice.sound(CreatureVoice.Phase.STRIKE)
 	is_deflectable = strike.w < 360.0
-	BossStrike.land(self, prey, strike, is_slam)
+	BossStrike.land(self, prey, strike, is_slam, not _move.get("own_dust", false))
 	is_deflectable = false
 	landed.emit(strike)
 

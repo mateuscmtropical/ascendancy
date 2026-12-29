@@ -1,0 +1,70 @@
+extends GutTest
+## The rush of the forsworn knight (tools_src/knight_rush.py) and what it leaves behind him
+## (KnightWake).
+
+const MODEL: PackedScene = preload("res://features/floor/knight_model.tscn")
+
+var _model: KnightModel
+var _player: AnimationPlayer
+
+
+func before_each() -> void:
+	_model = MODEL.instantiate()
+	add_child_autofree(_model)
+	_player = _model.get_node(^"AnimationPlayer")
+
+
+## The effects and the feet of the rush are read off its clip: the seconds are those of the move.
+func test_the_wake_of_the_rush_keeps_the_time_of_the_move() -> void:
+	var move: Dictionary = KnightMoves.MOVES[KnightWake.RUSH]
+
+	assert_almost_eq(KnightWake.LEAVES, move["steps"][0].x, 0.001)
+	assert_almost_eq(KnightWake.LANDS, move["steps"][0].y, 0.001)
+	assert_almost_eq(KnightWake.LEAPS, move["steps"][1].x, 0.001)
+	assert_almost_eq(KnightWake.SLAMS, move["strikes"][-1].x, 0.001)
+	assert_eq(move["hops"].size(), move["steps"].size(), "each step rises its own height")
+	assert_eq(BossSteps.hop_of(move, 1), move["hops"][1])
+	assert_true(_model.keeps_feet(KnightWake.RUSH))
+	assert_false(_model.keeps_feet(&"twin_fangs"))
+
+
+## Where the body does not travel, the soles do not either (owner's brief, 28/12: up to 3 cm).
+func test_the_feet_of_the_rush_stay_where_they_bear_his_weight() -> void:
+	var skeleton: Skeleton3D = _model._body.get_node(CharacterModel.SKELETON_PATH)
+
+	_player.play(KnightWake.RUSH)
+
+	for held: Array in [["ball_r", 0.55, 0.78], ["ball_l", 1.37, 2.1], ["ball_r", 1.37, 2.3]]:
+		var places: Array[Vector3] = []
+
+		for sample in 24:
+			_player.seek(lerpf(held[1], held[2], sample / 23.0), true)
+			skeleton.force_update_all_bone_transforms()
+			places.append(skeleton.get_bone_global_pose(skeleton.find_bone(held[0])).origin)
+
+		for place in places:
+			assert_lt(place.distance_to(places[0]), 0.03, "%s from %.2f s" % [held[0], held[1]])
+
+
+func test_the_slam_of_the_rush_burns_the_floor_once() -> void:
+	watch_signals(_model.wake())
+	_player.play(KnightWake.RUSH)
+
+	for second: float in [0.05, 0.12, 0.3, 1.0, 1.3]:
+		_player.seek(second, true)
+		_model.wake()._process(0.0)
+
+	assert_false(_model.wake()._scar.visible, "before it")
+	assert_signal_emit_count(_model.wake(), "leapt", 2, "at the prey and up")
+	_player.seek(1.4, true)
+	_model.wake()._process(0.0)
+
+	assert_true(_model.wake()._scar.visible)
+	assert_true(_model.wake()._light.visible)
+
+
+func test_a_moment_of_a_clip_passes_once_each_time_round() -> void:
+	assert_true(KnightWake.passes(0.5, 0.4, 0.5))
+	assert_false(KnightWake.passes(0.5, 0.5, 0.6))
+	assert_true(KnightWake.passes(0.03, 0.9, 0.05), "the clip came round")
+	assert_false(KnightWake.passes(0.5, 0.9, 0.05))

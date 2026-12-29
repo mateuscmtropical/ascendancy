@@ -3,8 +3,9 @@ extends CreatureVoice
 ## O som do Cavaleiro renegado (Boss): a armadura a cada passo, o corte de cada arma, o saque, o
 ## aço quando o golpe do herói não entra, o baque no chão, o brado do berserk, o fôlego perdido e a
 ## queda. Gravações CC0 do repo, misturadas em tools_src/compose_knight_sounds.py. No lugar do
-## grito de bandido a cada golpe (dono, 21/12: "efeito sonoro é estranho e pouco"), só o esforço
-## do começo do golpe. Volumes e passada são números do Claude.
+## grito de bandido a cada golpe (dono, 21/12: "efeito sonoro é estranho e pouco"), só o fôlego
+## do começo do golpe. Correndo, cada pé soa quando toca o chão (KnightWake). Dono, 28/12: os sons
+## dele seguem os da luta que ele mandou. Volumes e passada são números do Claude.
 
 const SET_PATH: String = "res://art/audio/knight/knight_%s.tres"
 ## Metros andados entre um passo e outro, no tamanho dele, e o quadro que anda mais que JUMP não é
@@ -13,9 +14,11 @@ const STRIDE: float = 1.3
 const JUMP: float = 1.0
 ## Som -> volume (dB) sobre o das vozes.
 const VOLUMES: Dictionary[StringName, float] = {
-	&"step": -9.0,
-	&"effort": -4.0,
-	&"cut_daggers": -4.0,
+	&"step": -8.0,
+	&"stride": -6.0,
+	&"rush": -1.0,
+	&"effort": -7.0,
+	&"cut_daggers": 0.0,
 	&"cut_sword": 1.0,
 	&"draw_daggers": -2.0,
 	&"draw_sword": 1.0,
@@ -48,7 +51,9 @@ func _process(_delta: float) -> void:
 	_last_place = global_position
 	_walked += moved if moved < JUMP else 0.0
 
-	if _walked >= STRIDE:
+	if _model != null and _model.wake().is_streaming():
+		_walked = 0.0
+	elif _walked >= STRIDE:
 		_walked = 0.0
 		cue(&"step")
 
@@ -94,3 +99,5 @@ func _find_model() -> void:
 	if not found.is_empty():
 		_model = found[0]
 		_model.drew.connect(func(weapon: StringName) -> void: cue(StringName("draw_%s" % weapon)))
+		_model.wake().trod.connect(cue.bind(&"stride"))
+		_model.wake().leapt.connect(cue.bind(&"rush"))

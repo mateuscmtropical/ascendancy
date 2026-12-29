@@ -1,6 +1,8 @@
-"""Sounds of the forsworn knight (features/floor/knight_voice.gd): plate steps, the cut of the daggers and of the great
-sword, each weapon drawn, a blow turned away by the steel, the slam, his effort, the war cry of the last phase, the lost
-breath and the fall. Writes the wavs and an AudioStreamRandomizer .tres per set into art/audio/knight.
+"""Sounds of the forsworn knight (features/floor/knight_voice.gd): his steps and his run, the rush at the prey, the cut of
+the daggers and of the great sword, each weapon drawn, a blow turned away by the steel, the slam, his effort, the war cry
+of the last phase, the lost breath and the fall. The balance follows the fight the owner sent (28/12), only measured and
+never sampled: blades are air with a body (100 to 700 Hz) that swells for a sixth of a second, armour is soft and low, the
+weight comes after the blade as a push under 120 Hz, and he hardly uses his voice. Writes the wavs and an AudioStreamRandomizer .tres per set into art/audio/knight.
 
 Every layer is a CC0 recording already in art/audio/src (credited in CREDITS.md). Two variants of a set never start from
 the same stretch of the same recording: played at another pace, one recording is still heard as one sound (owner, 21/12).
@@ -29,80 +31,120 @@ HELMET = ((410.0, 0.030, 0.10), (980.0, 0.022, 0.12), (1730.0, 0.016, 0.08), (26
 # set: (peak, drive, variants); a variant: (seconds, layers)
 # a layer: (recording, start s, seconds taken (0: to the end), pace (negative: backwards), gain, delay s, lowest and highest Hz)
 SETS = {
-    # heel, toe, heel, toe, dragged heel: the heel has the weight under it, the toe only knocks and rattles
-    "step": (0.55, 1.2, [
-        (0.46, [("rpg_item_stone_02", 0, 0, 0.62, 1.0, 0.0, 40, 3000), ("cannon_blast", 0, 0.14, 1.5, 0.6, 0.0, 35, 260), ("rpg_chain_02", 0, 0, 1.1, 0.45, 0.03, 500, 9000)]),
-        (0.28, [("rock_falling", 0.18, 0.12, 1.0, 0.8, 0.0, 150, 6000), ("rpg_item_misc_03", 0, 0, 0.8, 0.7, 0.025, 400, 9000)]),
-        (0.52, [("rock_breaking", 0, 0.12, 0.55, 1.0, 0.0, 50, 2200), ("rpg_metal_02", 0.32, 0.2, 0.75, 0.5, 0.06, 250, 6000), ("rpg_chain_01", 0.05, 0.3, 0.9, 0.35, 0.09, 600, 9000)]),
-        (0.32, [("rpg_metal_03", 0.08, 0.16, 0.7, 0.7, 0.0, 300, 5000), ("rpg_item_coins_01", 0, 0.2, 0.65, 0.5, 0.05, 500, 7000)]),
-        (0.6, [("rpg_chain_03", 0.18, 0.4, 0.95, 0.6, 0.0, 400, 8000), ("cannon_blast", 0.2, 0.15, 1.6, 0.8, 0.12, 35, 300), ("rpg_item_stone_02", 0, 0, 0.45, 0.8, 0.12, 60, 2500)]),
+    # a heavy man in plate who treads softly: the sole has the weight under it, cloth and one plate answer
+    "step": (0.42, 1.1, [
+        (0.34, [("punch_heavy_3", 0, 0, 0.8, 0.8, 0.0, 40, 500), ("gust", 21, 0.16, 1.0, 0.2, 0.0, 250, 1600)]),
+        (0.36, [("punch_heavy_2", 0, 0, 1.1, 0.6, 0.0, 60, 900), ("punch_heavy_3", 0, 0, 1.2, 0.45, 0.11, 70, 600), ("rpg_chain_02", 0, 0.14, 0.7, 0.22, 0.12, 500, 6000)]),
+        (0.42, [("gust", 22, 0.3, 1.0, 0.7, 0.0, 600, 3600), ("punch_heavy_1", 0, 0, 0.72, 0.8, 0.08, 40, 500)]),
+        (0.26, [("cannon_blast", 0, 0.1, 1.7, 0.6, 0.0, 45, 420), ("rock_breaking", 0, 0.07, 0.6, 0.6, 0.0, 120, 2600), ("rpg_item_misc_03", 0, 0, 0.6, 0.25, 0.03, 400, 6000)]),
+        (0.5, [("punch_heavy_3", 0, 0, 0.68, 0.8, 0.0, 40, 420), ("rpg_metal_02", 0.05, 0.24, 0.6, 0.3, 0.1, 250, 5000), ("gust", 23, 0.2, 1.0, 0.35, 0.18, 200, 1500)]),
     ]),
-    "effort": (0.6, 1.3, [
-        (0.5, [("bandit_grunt_haeldb_2", 0.33, 0, 0.97, 1.0, 0.0, 80, 6000), ("rpg_chain_01", 0, 0, 1.0, 0.22, 0.06, 600, 9000)]),
-        (0.42, [("bandit_yell_haeldb_1", 0.36, 0.34, 0.93, 1.0, 0.0, 80, 6000), ("rpg_item_misc_03", 0, 0, 0.7, 0.2, 0.0, 400, 8000)]),
-        (0.3, [("bandit_yell_haeldb_2", 0.27, 0.2, 0.95, 1.0, 0.02, 80, 6000), ("rpg_metal_02", 0.32, 0.2, 0.9, 0.2, 0.0, 300, 7000)]),
-        (0.36, [("bandit_yell_haeldb_1", 0.05, 0.18, 0.92, 1.0, 0.0, 80, 6000), ("rpg_chain_02", 0, 0, 0.9, 0.25, 0.1, 500, 9000)]),
-        (0.55, [("breath_out", 0, 0.3, 1.0, 0.9, 0.0, 200, 6000), ("bandit_yell_haeldb_2", 0.5, 0.2, 0.92, 0.7, 0.12, 80, 5000), ("rpg_chain_03", 0, 0.3, 1.0, 0.2, 0.1, 500, 8000)]),
+    # at the run the feet are quick and low, and the torn cape beats behind
+    "stride": (0.38, 1.1, [
+        (0.2, [("punch_heavy_3", 0, 0, 1.1, 0.9, 0.0, 50, 500), ("gust", 31, 0.14, 1.0, 0.35, 0.05, 160, 1200)]),
+        (0.3, [("punch_heavy_2", 0, 0, 1.4, 0.5, 0.0, 90, 1200), ("gust", 32, 0.26, 1.0, 0.9, 0.04, 500, 3800), ("rpg_chain_02", 0, 0.14, 0.8, 0.12, 0.05, 500, 6000)]),
+        (0.32, [("punch_heavy_1", 0, 0, 0.75, 0.9, 0.0, 40, 300), ("punch_heavy_3", 0, 0, 1.3, 0.35, 0.09, 80, 700), ("gust", 33, 0.16, 1.0, 0.5, 0.14, 120, 700)]),
+        (0.22, [("rock_breaking", 0, 0.05, 0.7, 0.5, 0.0, 150, 2600), ("cannon_blast", 0, 0.08, 2.0, 0.6, 0.0, 60, 420), ("rpg_metal_02", 0.32, 0.12, 0.85, 0.16, 0.03, 400, 6000)]),
+        (0.34, [("gust", 34, 0.3, 1.0, 1.0, 0.0, 180, 900), ("punch_heavy_3", 0, 0, 0.9, 0.8, 0.07, 45, 420)]),
     ]),
-    # a dry flick, a low wide pull, one blade after the other, a long rip, one that leaves the steel ringing
-    "cut_daggers": (0.6, 1.1, [
-        (0.16, [("swish_5", 0, 0, 1.7, 1.0, 0.0, 1800, 15000)]),
-        (0.42, [("swish_1", 0, 0, 0.42, 1.0, 0.0, 90, 1500), ("rpg_chain_02", 0, 0, 0.9, 0.12, 0.16, 500, 5000)]),
-        (0.36, [("swish_5", 0, 0, 1.1, 0.8, 0.0, 400, 7000), ("swish_1", 0, 0, -1.3, 1.0, 0.17, 900, 14000), ("rpg_item_misc_03", 0, 0, 1.5, 0.3, 0.19, 2500, 14000)]),
-        (0.55, [("fireball_whoosh", 0.45, 1.1, 2.0, 1.0, 0.0, 300, 4500), ("rpg_metal_02", 0.12, 0.2, 1.0, 0.25, 0.3, 700, 6000)]),
-        (0.5, [("bow_release_saturdaysoundguy", 0.08, 0.1, 1.0, 0.7, 0.0, 300, 9000), ("rpg_metal_03", 0.08, 0, 0.9, 0.6, 0.05, 3000, 14000), ("rpg_item_coins_04", 0.04, 0.4, 1.4, 0.4, 0.09, 3500, 15000)]),
+    # he throws himself at the prey: cloth and air gather and tear away, no cry
+    "rush": (0.55, 1.2, [
+        (0.6, [("gust", 41, 0.5, 1.0, 1.0, 0.0, 90, 700), ("spell_wind_5", 0.18, 0.7, 1.7, 0.7, 0.02, 60, 1600), ("gust", 42, 0.34, 1.0, 0.16, 0.12, 2200, 8000)]),
+        (0.42, [("punch_heavy_1", 0, 0, 0.8, 0.9, 0.0, 40, 300), ("gust", 43, 0.3, 1.0, 0.8, 0.06, 300, 2600), ("rpg_chain_03", 0.05, 0.2, 0.7, 0.07, 0.04, 500, 5000)]),
+        (0.75, [("fireball_whoosh", 0.3, 0.9, 1.3, 0.9, 0.0, 40, 500), ("gust", 44, 0.22, 1.0, 0.6, 0.0, 600, 4000), ("gust", 45, 0.3, 1.0, 0.5, 0.3, 400, 2400)]),
     ]),
-    # a level sweep, the long way back, one that rises, one dragged from behind, a short chop
-    "cut_sword": (0.75, 1.5, [
-        (0.7, [("swish_1", 0, 0, 0.36, 1.0, 0.0, 60, 5000), ("swish_5", 0, 0, 0.5, 0.6, 0.05, 200, 7000), ("rpg_metal_03", 0.08, 0, 0.62, 0.2, 0.12, 500, 8000)]),
-        (0.95, [("fireball_whoosh", 0.3, 1.1, 1.45, 1.0, 0.0, 70, 4200), ("rpg_chain_02", 0, 0, 0.8, 0.18, 0.3, 500, 7000)]),
-        (0.6, [("swish_5", 0, 0, -0.3, 1.0, 0.0, 90, 6500), ("rpg_metal_02", 0.12, 0.2, 0.9, 0.18, 0.3, 700, 9000)]),
-        (0.85, [("fireball_whoosh", 0.6, 0.9, -1.7, 0.8, 0.0, 60, 2600), ("swish_1", 0, 0, 0.6, 1.0, 0.36, 150, 8000)]),
-        (0.45, [("swish_1", 0, 0, 0.62, 1.0, 0.0, 120, 8000), ("cannon_blast", 0, 0.2, 1.3, 0.5, 0.1, 35, 350)]),
+    # the breath he lets go of, or only the plates shifting: he is nearly silent
+    "effort": (0.34, 1.1, [
+        (0.34, [("breath_out", 0, 0.24, 1.0, 1.0, 0.03, 160, 3200), ("gust", 51, 0.26, 1.0, 0.4, 0.0, 150, 1200)]),
+        (0.3, [("gust", 52, 0.26, 1.0, 1.0, 0.0, 140, 1000), ("rpg_metal_02", 0, 0.24, 0.55, 0.14, 0.02, 250, 3500)]),
+        (0.36, [("bandit_grunt_haeldb_2", 0.36, 0.2, 0.92, 0.5, 0.05, 90, 2200), ("gust", 53, 0.3, 1.0, 0.7, 0.0, 180, 1500)]),
+        (0.28, [("gust", 54, 0.24, 1.0, 1.0, 0.0, 110, 800), ("rpg_chain_01", 0, 0.2, 0.6, 0.08, 0.04, 500, 4500)]),
+        (0.4, [("breath_in", 0, 0.26, 1.0, 0.9, 0.0, 200, 3600), ("rpg_item_misc_03", 0, 0, 0.5, 0.08, 0.16, 300, 4000)]),
     ]),
-    # one blade after the other, both dragged out long, shaken out of the belt, both at once and ringing
-    "draw_daggers": (0.6, 1.2, [
-        (0.5, [("rpg_metal_03", 0.08, 0.14, 1.5, 0.8, 0.0, 1800, 14000), ("rpg_metal_02", 0.1, 0.14, 1.7, 0.9, 0.24, 2200, 15000)]),
-        (0.85, [("rpg_metal_02", 0, 0.42, -0.55, 1.0, 0.0, 250, 4500), ("rpg_item_stone_02", 0, 0, 0.8, 0.5, 0.62, 100, 3000)]),
-        (0.6, [("rpg_chain_01", 0, 0, 0.75, 0.6, 0.0, 400, 5000), ("rock_breaking", 0, 0.05, 1.2, 0.5, 0.0, 80, 1500), ("rpg_item_misc_03", 0, 0, 0.8, 1.0, 0.36, 300, 8000)]),
-        (0.38, [("swish_5", 0, 0, 0.8, 0.9, 0.0, 300, 9000), ("rpg_item_coins_02", 0, 0.1, 1.3, 0.8, 0.03, 2500, 15000)]),
+    # a wide body of air that swells for a sixth of a second and opens on top where the blade is fastest (measured on the
+    # fight the owner sent): one blade, both, a deep one, a long one, one that leaves the steel ringing
+    "cut_daggers": (0.62, 1.3, [
+        (0.3, [("gust", 1, 0.24, 1.0, 1.0, 0.02, 240, 1100), ("whoosh_punch", 0.12, 0.16, 1.9, 0.6, 0.08, 300, 9000), ("gust", 2, 0.12, 1.0, 0.35, 0.09, 3000, 11000)]),
+        (0.44, [("gust", 3, 0.16, 1.0, 1.0, 0.0, 130, 700), ("whoosh_punch", 0.12, 0.14, 1.8, 0.4, 0.04, 200, 7000), ("gust", 4, 0.2, 1.0, 1.0, 0.19, 100, 480), ("swish_5", 0, 0, 0.7, 0.6, 0.23, 180, 6000)]),
+        (0.6, [("fireball_whoosh", 0.3, 1.0, 1.5, 0.6, 0.0, 60, 420), ("gust", 5, 0.56, 1.0, 1.0, 0.0, 60, 300)]),
+        (0.5, [("air_slash", 0, 0, 0.5, 0.7, 0.06, 200, 4000), ("gust", 7, 0.22, 1.0, 0.8, 0.03, 100, 420), ("gust", 6, 0.4, 1.0, 0.7, 0.1, 1800, 9000)]),
+        (0.5, [("gust", 8, 0.2, 1.0, 0.9, 0.05, 160, 760), ("whoosh_punch", 0, 0.3, 1.3, 0.5, 0.05, 120, 5000), ("steel", 1, 0.36, 1.0, 0.2, 0.15, 900, 13000)]),
     ]),
-    "draw_sword": (0.72, 1.3, [
-        (1.1, [("rpg_chain_03", 0, 0, 0.8, 0.45, 0.0, 400, 8000), ("rpg_metal_02", 0, 0, 0.72, 0.9, 0.1, 300, 9000), ("swish_1", 0, 0, 0.4, 0.5, 0.3, 100, 6000)]),
-        (0.85, [("rpg_metal_03", 0, 0, -0.45, 0.9, 0.0, 500, 10000), ("rpg_metal_03", 0.08, 0, 0.6, 0.8, 0.45, 500, 11000)]),
-        (1.25, [("rpg_item_coins_02", 0.2, 0.35, 0.5, 0.6, 0.0, 400, 8000), ("rpg_chain_01", 0, 0, 0.6, 0.6, 0.25, 500, 9000), ("rpg_metal_02", 0.3, 0.25, 0.5, 0.9, 0.55, 250, 9000)]),
+    # the same air under a blade as long as a man: lower, wider, and slow to leave
+    "cut_sword": (0.78, 1.5, [
+        (0.62, [("gust", 11, 0.42, 1.0, 1.0, 0.0, 70, 360), ("whoosh_punch", 0, 0, 0.8, 0.8, 0.04, 80, 5000)]),
+        (0.8, [("fireball_whoosh", 0.3, 1.0, 1.25, 1.0, 0.0, 45, 900), ("gust", 12, 0.3, 1.0, 0.7, 0.04, 90, 420), ("gust", 13, 0.4, 1.0, 0.3, 0.16, 1600, 8000)]),
+        (0.6, [("gust", 16, 0.28, 1.0, 1.0, 0.02, 160, 900), ("whoosh_punch", 0.05, 0.4, 1.1, 0.7, 0.05, 140, 9000), ("steel", 2, 0.45, 1.0, 0.2, 0.17, 500, 10000)]),
+        (0.85, [("gust", 14, 0.3, 1.0, 0.7, 0.0, 60, 300), ("gust", 17, 0.44, 1.0, 1.0, 0.16, 70, 420), ("air_slash", 0, 0, 0.4, 0.6, 0.2, 100, 3600)]),
+        (0.5, [("whoosh_punch", 0.08, 0.24, 0.8, 0.9, 0.04, 100, 7000), ("cannon_blast", 0, 0.2, 1.3, 0.7, 0.15, 35, 300)]),
     ]),
-    # dry, scraped, dry and deep, scraped long, a glancing knock
+    # both at once out of the belt, one after the other, dragged out long: steel along leather, then a short clear ring
+    "draw_daggers": (0.5, 1.2, [
+        (0.5, [("gust", 61, 0.22, 1.0, 0.5, 0.0, 700, 5000), ("rpg_metal_02", 0.1, 0.24, 0.8, 0.6, 0.02, 400, 9000), ("steel", 3, 0.36, 1.35, 0.4, 0.12, 900, 12000)]),
+        (0.7, [("rpg_metal_03", 0.08, 0.16, 0.8, 0.5, 0.0, 500, 9000), ("steel", 4, 0.3, 1.5, 0.35, 0.1, 900, 13000), ("rpg_metal_02", 0.1, 0.2, 0.95, 0.5, 0.26, 500, 10000), ("steel", 5, 0.32, 1.25, 0.4, 0.36, 900, 13000)]),
+        (0.85, [("rpg_metal_02", 0, 0.42, -0.5, 0.8, 0.0, 250, 6000), ("gust", 62, 0.5, 1.0, 0.4, 0.05, 300, 2500), ("steel", 6, 0.4, 1.1, 0.35, 0.42, 700, 11000)]),
+        (0.42, [("gust", 63, 0.26, 1.0, 1.0, 0.0, 150, 900), ("rpg_metal_03", 0.08, 0, 0.7, 0.4, 0.06, 400, 8000), ("punch_heavy_2", 0, 0, 1.1, 0.4, 0.2, 60, 700)]),
+    ]),
+    "draw_sword": (0.7, 1.3, [
+        (1.15, [("rpg_metal_02", 0, 0, 0.5, 0.8, 0.0, 180, 7000), ("gust", 71, 0.6, 1.0, 0.7, 0.2, 80, 600), ("steel", 7, 0.8, 0.62, 0.55, 0.32, 300, 10000)]),
+        (1.0, [("rpg_metal_03", 0, 0, -0.42, 0.7, 0.0, 250, 7000), ("steel", 8, 0.7, 0.7, 0.5, 0.36, 350, 11000), ("spell_wind_5", 0.18, 0.8, 1.5, 0.6, 0.3, 50, 1200)]),
+        (1.3, [("gust", 72, 0.7, 1.0, 0.6, 0.0, 200, 1800), ("rpg_metal_02", 0.05, 0.4, -0.42, 0.7, 0.12, 200, 6000), ("steel", 9, 0.8, 0.55, 0.6, 0.5, 280, 9000)]),
+    ]),
+    # his plates turn the blade away: a hard dead knock with weight, and the steel answers after it
     "ward": (0.75, 1.6, [
-        (0.35, [("rpg_metal_03", 0.08, 0.15, 0.95, 1.0, 0.0, 500, 14000), ("rpg_item_stone_02", 0, 0, 0.8, 0.5, 0.0, 60, 2500)]),
-        (0.7, [("rpg_metal_02", 0, 0.3, -0.6, 1.0, 0.0, 500, 11000), ("rpg_chain_03", 0, 0, 0.9, 0.5, 0.1, 600, 10000)]),
-        (0.45, [("rpg_metal_02", 0.12, 0.2, 0.5, 1.0, 0.0, 150, 6000), ("rock_breaking", 0, 0.12, 0.7, 0.7, 0.0, 60, 3000)]),
-        (0.8, [("rpg_chain_01", 0, 0, 0.55, 0.7, 0.0, 900, 11000), ("rpg_item_coins_02", 0, 0.5, 0.6, 0.8, 0.04, 400, 9000)]),
-        (0.4, [("rpg_item_misc_03", 0, 0, 0.55, 1.0, 0.0, 250, 9000), ("rpg_metal_03", 0.08, 0.2, 1.4, 0.4, 0.07, 1500, 14000)]),
+        (0.5, [("punch_heavy_2", 0, 0, 1.0, 0.9, 0.0, 60, 1800), ("rpg_metal_03", 0.08, 0.15, 0.7, 0.7, 0.0, 400, 9000), ("steel", 10, 0.4, 0.9, 0.4, 0.004, 400, 9000)]),
+        (0.65, [("punch_heavy_1", 0, 0, 0.9, 0.8, 0.0, 50, 1500), ("rpg_metal_02", 0, 0.3, -0.5, 0.6, 0.02, 250, 8000), ("steel", 11, 0.5, 0.75, 0.4, 0.01, 300, 8000)]),
+        (0.45, [("rock_breaking", 0, 0.1, 0.6, 0.8, 0.0, 60, 2600), ("rpg_metal_02", 0.12, 0.2, 0.5, 0.8, 0.0, 200, 7000)]),
+        (0.6, [("wham_shatter", 0, 0.12, 0.6, 0.5, 0.0, 200, 5000), ("punch_heavy_3", 0, 0, 0.9, 0.9, 0.0, 50, 900), ("steel", 12, 0.5, 1.1, 0.35, 0.006, 500, 10000)]),
+        (0.5, [("cannon_blast", 0, 0.16, 1.4, 0.7, 0.0, 45, 600), ("rpg_metal_03", 0.08, 0.2, 0.55, 0.8, 0.0, 300, 7000), ("steel", 13, 0.4, 0.65, 0.3, 0.02, 300, 7000)]),
     ]),
-    "slam": (0.8, 1.7, [
-        (1.1, [("cannon_blast", 0, 0, 0.9, 0.9, 0.0, 30, 900), ("rock_breaking", 0, 0, 0.85, 0.8, 0.01, 80, 7000), ("rpg_metal_02", 0, 0, 0.6, 0.35, 0.0, 200, 6000)]),
-        (0.9, [("distant_explosion", 0, 0.9, 1.3, 0.8, 0.0, 30, 700), ("rock_falling", 0.15, 0, 0.7, 0.9, 0.0, 80, 6000), ("rpg_metal_03", 0.08, 0, 0.6, 0.5, 0.02, 300, 8000)]),
-        (1.35, [("cannon_blast", 0.18, 0.9, 1.1, 0.9, 0.0, 30, 800), ("tree_fall", 0.04, 0.3, 0.8, 0.5, 0.0, 60, 2500), ("rock_breaking", 0.2, 0.3, 0.6, 0.6, 0.12, 100, 6000), ("rpg_chain_03", 0, 0, 0.7, 0.3, 0.2, 400, 7000)]),
+    # the weight comes down after the air: a deep push that goes on under the stone, blades into the floor on top
+    "slam": (0.85, 1.8, [
+        (1.2, [("boom_low_short", 0.06, 0, 0.9, 1.0, 0.0, 28, 300), ("cannon_blast", 0, 0, 0.9, 0.7, 0.0, 30, 1200), ("rock_breaking", 0, 0, 0.8, 0.45, 0.01, 90, 6000), ("steel", 14, 0.5, 0.8, 0.12, 0.01, 400, 9000)]),
+        (1.1, [("distant_explosion", 0, 0.9, 1.3, 0.8, 0.0, 30, 700), ("punch_heavy_1", 0, 0, 0.7, 0.9, 0.0, 35, 900), ("rock_falling", 0.15, 0, 0.7, 0.55, 0.02, 80, 6000), ("rpg_metal_03", 0.08, 0, 0.5, 0.25, 0.0, 300, 7000)]),
+        (1.4, [("boom_low_long", 0.08, 1.1, 1.0, 1.0, 0.0, 28, 260), ("cannon_blast", 0.0, 0.5, 1.1, 0.7, 0.0, 35, 1500), ("wham_shatter", 0, 0.4, 0.7, 0.3, 0.0, 200, 7000), ("rock_breaking", 0.2, 0.3, 0.6, 0.4, 0.14, 100, 5000)]),
     ]),
-    # a knight's war cry: the shout, and the plates and the sword struck with it
+    # the last oath: one long shout from the bottom of the chest, the air of his power rising under it
     "roar": (0.85, 1.6, [
-        (1.5, [("bandit_yell_haeldb_1", 0, 0, 0.92, 1.0, 0.0, 80, 7000), ("rpg_metal_02", 0, 0, 0.6, 0.35, 0.05, 200, 7000), ("cannon_blast", 0, 0.7, 0.9, 0.35, 0.0, 30, 300)]),
-        (1.5, [("rpg_metal_03", 0.08, 0, 0.5, 0.5, 0.0, 200, 8000), ("bandit_yell_haeldb_2", 0.25, 0, 0.93, 1.0, 0.16, 80, 7000), ("rpg_chain_03", 0, 0, 0.8, 0.3, 0.5, 400, 8000)]),
-        (1.9, [("breath_in", 0, 0.3, 1.0, 0.35, 0.0, 300, 6000), ("bandit_yell_haeldb_2", 0.27, 0.22, 0.97, 0.8, 0.34, 80, 7000), ("bandit_yell_haeldb_1", 0.05, 0, 0.95, 1.0, 0.68, 80, 7000), ("rock_breaking", 0, 0.3, 0.6, 0.4, 0.68, 60, 4000)]),
+        (1.7, [("spell_wind_1", 0.3, 1.2, 0.9, 0.8, 0.0, 40, 900), ("bandit_yell_haeldb_1", 0, 0, 0.92, 1.0, 0.12, 80, 5000), ("boom_low_short", 0.06, 0, 0.8, 0.7, 0.12, 28, 260), ("steel", 15, 0.9, 0.5, 0.12, 0.14, 250, 6000)]),
+        (1.6, [("fireball_whoosh", 0.2, 1.4, 1.1, 0.7, 0.0, 40, 1100), ("bandit_yell_haeldb_2", 0.25, 0, 0.92, 1.0, 0.16, 80, 5000), ("cannon_blast", 0, 0.7, 0.9, 0.6, 0.16, 30, 400)]),
+        (2.0, [("breath_in", 0, 0.34, 1.0, 0.45, 0.0, 250, 5000), ("bandit_yell_haeldb_2", 0.27, 0.22, 0.94, 0.6, 0.36, 80, 4500), ("bandit_yell_haeldb_1", 0.05, 0, 0.92, 1.0, 0.7, 80, 5000), ("spell_wind_5", 0.1, 1.2, 0.9, 0.8, 0.6, 40, 800)]),
     ]),
-    "winded": (0.5, 1.1, [
-        (1.7, [("breath_out", 0, 0.42, 1.0, 1.0, 0.0, 200, 6000), ("breath_in", 0, 0.34, 1.0, 0.6, 0.5, 300, 6500), ("breath_out", 1, 0.5, 1.0, 0.9, 0.92, 200, 6000), ("rpg_chain_02", 0, 0, 0.8, 0.2, 0.1, 500, 8000)]),
-        (1.45, [("bandit_grunt_haeldb_2", 0.38, 0, 0.95, 0.7, 0.0, 80, 5000), ("breath_in", 1, 0.3, 1.0, 0.7, 0.38, 300, 6500), ("breath_out", 2, 0.6, 1.0, 1.0, 0.74, 200, 6000), ("rpg_item_misc_03", 0, 0, 0.6, 0.2, 0.7, 300, 7000)]),
-        (1.8, [("breath_in", 2, 0.45, 1.0, 0.7, 0.0, 300, 6500), ("breath_out", 3, 0.28, 1.0, 1.0, 0.5, 200, 6000), ("breath_in", 3, 0.24, 1.0, 0.6, 0.86, 300, 6500), ("breath_out", 4, 0.5, 1.0, 0.9, 1.16, 200, 6000), ("rpg_chain_01", 0, 0, 0.7, 0.18, 0.5, 500, 8000)]),
+    "winded": (0.42, 1.1, [
+        (1.7, [("breath_out", 0, 0.42, 1.0, 1.0, 0.0, 160, 4500), ("breath_in", 0, 0.34, 1.0, 0.6, 0.5, 250, 5000), ("breath_out", 1, 0.5, 1.0, 0.9, 0.92, 160, 4500), ("gust", 81, 0.4, 1.0, 0.2, 0.05, 150, 1200)]),
+        (1.45, [("bandit_grunt_haeldb_2", 0.38, 0, 0.92, 0.6, 0.0, 80, 3500), ("breath_in", 1, 0.3, 1.0, 0.7, 0.38, 250, 5000), ("breath_out", 2, 0.6, 1.0, 1.0, 0.74, 160, 4500), ("punch_heavy_3", 0, 0, 0.7, 0.5, 0.04, 40, 400)]),
+        (1.8, [("breath_in", 2, 0.45, 1.0, 0.7, 0.0, 250, 5000), ("breath_out", 3, 0.28, 1.0, 1.0, 0.5, 160, 4500), ("breath_in", 3, 0.24, 1.0, 0.6, 0.86, 250, 5000), ("breath_out", 4, 0.5, 1.0, 0.9, 1.16, 160, 4500)]),
     ]),
-    # the last breath, then the plates: knees first, all at once, or the sword before him
+    # the last breath, then the weight of him: knees first, all at once, or the sword before him
     "fall": (0.8, 1.4, [
-        (2.4, [("bandit_grunt_haeldb_2", 0.33, 0, 0.92, 0.6, 0.0, 80, 5000), ("breath_out", 5, 0.7, 1.0, 0.4, 0.3, 200, 5500), ("rpg_item_stone_02", 0, 0, 0.5, 0.9, 0.75, 40, 2500), ("rpg_chain_03", 0, 0, 0.8, 0.6, 0.78, 300, 8000), ("rpg_metal_02", 0, 0, 0.6, 0.8, 1.05, 200, 7000), ("rpg_metal_03", 0, 0, 0.7, 0.5, 1.55, 400, 9000)]),
-        (1.9, [("bandit_yell_haeldb_1", 0.4, 0.4, 0.92, 0.55, 0.0, 80, 4500), ("breath_out", 6, 0.5, 1.0, 0.35, 0.35, 200, 5500), ("cannon_blast", 0, 0.5, 1.1, 0.8, 0.6, 30, 500), ("rock_falling", 0.15, 0, 0.7, 0.7, 0.6, 60, 5000), ("rpg_metal_02", 0.12, 0, 0.5, 0.9, 0.62, 150, 7000), ("rpg_chain_01", 0, 0, 0.6, 0.6, 0.8, 400, 8000)]),
-        (2.7, [("rpg_metal_03", 0.08, 0, 0.55, 0.8, 0.0, 400, 10000), ("rpg_item_coins_04", 0.04, 0.6, 0.6, 0.4, 0.15, 400, 9000), ("breath_out", 7, 0.9, 1.0, 0.5, 0.5, 200, 5500), ("rock_breaking", 0, 0.3, 0.55, 0.9, 1.45, 50, 4000), ("rpg_chain_02", 0, 0, 0.6, 0.6, 1.5, 300, 8000), ("rpg_item_coins_02", 0.2, 0.3, 0.5, 0.5, 1.8, 300, 7000)]),
+        (2.4, [("bandit_grunt_haeldb_2", 0.33, 0, 0.92, 0.6, 0.0, 80, 4000), ("breath_out", 5, 0.7, 1.0, 0.4, 0.3, 160, 4500), ("punch_heavy_1", 0, 0, 0.6, 0.9, 0.75, 35, 700), ("rpg_metal_02", 0, 0, 0.5, 0.4, 0.78, 200, 6000), ("cannon_blast", 0, 0.4, 0.9, 0.9, 1.1, 30, 800), ("steel", 16, 0.7, 0.55, 0.3, 1.14, 250, 7000)]),
+        (1.9, [("bandit_yell_haeldb_1", 0.4, 0.4, 0.92, 0.5, 0.0, 80, 3800), ("breath_out", 6, 0.5, 1.0, 0.35, 0.35, 160, 4500), ("boom_low_short", 0.06, 0, 0.9, 0.9, 0.6, 28, 300), ("rock_falling", 0.15, 0, 0.7, 0.5, 0.6, 60, 4000), ("rpg_metal_02", 0.12, 0, 0.45, 0.6, 0.62, 150, 6000), ("steel", 17, 0.6, 0.7, 0.2, 0.9, 300, 8000)]),
+        (2.7, [("steel", 18, 1.0, 0.6, 0.6, 0.0, 300, 9000), ("punch_heavy_2", 0, 0, 0.8, 0.6, 0.0, 50, 900), ("breath_out", 7, 0.9, 1.0, 0.5, 0.5, 160, 4500), ("cannon_blast", 0, 0.5, 0.8, 1.0, 1.45, 30, 700), ("rock_breaking", 0, 0.3, 0.55, 0.5, 1.45, 50, 3500), ("rpg_metal_03", 0.08, 0, 0.45, 0.4, 1.5, 200, 6000)]),
     ]),
 }
+
+
+def gust(take: int, seconds: float) -> np.ndarray:
+    """Air pushed aside by something big and quick: noise that swells to its fastest a little before the middle and goes
+    as fast as it came, never quite even."""
+    generator = np.random.default_rng(7400 + take)
+    way = np.linspace(0.0, 1.0, int(seconds * RATE))
+    swell = np.exp(-0.5 * ((way - 0.45) / np.where(way < 0.45, 0.17, 0.2)) ** 2) * np.minimum(1.0, (1.0 - way) / 0.12)
+    uneven = np.interp(way, np.linspace(0.0, 1.0, 9), generator.uniform(0.72, 1.0, 9))
+
+    return generator.normal(size=len(way)) * swell * uneven
+
+
+def steel(take: int, seconds: float, pitch: float) -> np.ndarray:
+    """A blade that rings: the notes of a bar held at one end, never in tune with one another, the high ones gone first."""
+    generator = np.random.default_rng(7600 + take)
+    moment = np.arange(int(seconds * RATE)) / RATE
+    notes = np.array((1.0, 1.71, 2.76, 3.9, 5.4, 7.1, 8.93)) * 1120.0 * pitch * generator.uniform(0.97, 1.03, 7)
+    lasts = seconds * 0.42 / (1.0 + np.arange(7) * 0.55)
+    ring = sum(np.sin(2.0 * np.pi * note * moment + generator.uniform(0.0, 6.0)) * np.exp(-moment / last) / (1.0 + index * 0.45) for index, (note, last) in enumerate(zip(notes, lasts)))
+    beat = 1.0 + 0.25 * np.sin(2.0 * np.pi * generator.uniform(17.0, 29.0) * moment)
+
+    return ring * beat * np.minimum(1.0, moment / 0.004)
 
 
 def attacked(sound: np.ndarray) -> np.ndarray:
@@ -143,6 +185,12 @@ def layered(source: str, start: float, seconds: float, pace: float, low: float, 
     is_voice = source.startswith(VOICES)
 
     assert "creature" not in source and (not is_voice or VOICE_PACES[0] <= pace <= VOICE_PACES[1]), f"not a man's voice: {source} at {pace}"
+
+    if source == "gust":
+        return fade_edges(filtered(gust(int(start), seconds), low, high), 0.004, 0.02)
+
+    if source == "steel":
+        return fade_edges(filtered(steel(int(start), seconds, pace), low, high), 0.001, 0.05)
 
     if source in MOUTHS:
         return helmeted(fade_edges(filtered(breathed(source, int(start), seconds), low, high), 0.01, 0.04))

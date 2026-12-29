@@ -24,8 +24,21 @@ const HIP_FACE: Vector3 = Vector3(1.0, 0.0, 0.0)
 ## Com o rastro de todos, o da adaga tinha 5 cm e ninguém via o golpe (dono, 22/12). Do Claude.
 const TRAIL_COLOR: Color = Color(0.2, 0.55, 1.0, 0.75)
 const TRAIL_INNER_SHARE: float = 0.15
-const TRAIL_SECONDS: float = 0.2
+const TRAIL_SECONDS: float = 0.27
 const TRAIL_GLOW: float = 2.4
+## The cut goes past the point of the blade and starts from a hair: a crescent, wide where it is
+## new, with thin arcs that outlive it (owner, 2026-12-28, after the knight's fight he sent). The
+## colour it ages to, and each arc as from, to and strength across the blade.
+const TRAIL_AGED: Color = Color(0.07, 0.16, 0.85, 1.0)
+const TRAIL_OVERREACH: Dictionary[StringName, float] = {SWORD: 0.2, DAGGERS: 0.75}
+const TRAIL_TAPER: float = 0.55
+const TRAIL_ECHOES: Array[Vector3] = [Vector3(0.55, 0.575, 0.3)]
+## See-through and combed: as a plain ribbon of light the cut was a white plate (seen in the film).
+const CUT_GLASS: Shader = preload("res://features/combat/cut_glass.gdshader")
+## The line the point draws in the air while he runs or flies at the prey.
+const STREAM_COLOR: Color = Color(0.25, 0.6, 1.0, 0.5)
+const STREAM_INNER_SHARE: float = 0.88
+const STREAM_SECONDS: float = 0.34
 ## As adagas dele são maiores que a do herói: a lâmina passa de 27 para 43 cm.
 const DAGGER_SIZE: float = 1.6
 ## As línguas de poder de cada fio da adaga, e o tamanho e a inclinação delas para a ponta.
@@ -33,10 +46,13 @@ const TONGUES_PER_EDGE: int = 7
 const TONGUE: Vector3 = Vector3(0.035, 0.05, 0.0)
 const EDGE: float = 0.016
 
+static var _cut_look: ShaderMaterial
+
 var in_hand: StringName = &""
 
 var _skeleton: Skeleton3D
-## Por arma, cada peça: o nó, onde fica na mão, onde fica guardada e o rastro.
+## Por arma, cada peça: o nó, onde fica na mão, onde fica guardada, o rastro do corte e o da
+## corrida.
 var _pieces: Dictionary[StringName, Array] = {SWORD: [], DAGGERS: []}
 
 
@@ -89,6 +105,13 @@ func cut(is_cutting: bool) -> void:
 		_cut_with(kind, is_cutting and kind == in_hand)
 
 
+## The points of the blades in his hands draw a line behind him.
+func stream(is_fast: bool) -> void:
+	for kind in _pieces:
+		for piece: Dictionary in _pieces[kind]:
+			_run_trail(piece["stream"], is_fast and kind == in_hand)
+
+
 ## As pontas das lâminas que estão nas mãos.
 func tips() -> Array:
 	return _pieces.get(in_hand, []).map(
@@ -111,31 +134,54 @@ func _carry(kind: StringName, is_held: bool) -> void:
 
 func _cut_with(kind: StringName, is_cutting: bool) -> void:
 	for piece: Dictionary in _pieces[kind]:
-		var trail: BladeTrail = piece["trail"]
+		_run_trail(piece["trail"], is_cutting)
 
-		if is_cutting:
-			trail.start_cut()
-		else:
-			trail.stop_cut()
+
+func _run_trail(trail: BladeTrail, is_on: bool) -> void:
+	if is_on:
+		trail.start_cut()
+	else:
+		trail.stop_cut()
 
 
 func _add(
 	kind: StringName, node: Node3D, hand: Dictionary, stow: Dictionary, trails_in: Node3D
 ) -> void:
+	var trail: BladeTrail = _trail_of(node, trails_in, TRAIL_COLOR, TRAIL_INNER_SHARE)
+	var line: BladeTrail = _trail_of(node, trails_in, STREAM_COLOR, STREAM_INNER_SHARE)
+
+	trail.life_seconds = TRAIL_SECONDS
+	trail.aged_color = TRAIL_AGED
+	trail.overreach = TRAIL_OVERREACH[kind]
+	trail.taper = TRAIL_TAPER
+	trail.echoes = TRAIL_ECHOES
+	trail.wear(_glass())
+	line.life_seconds = STREAM_SECONDS
+	_pieces[kind].append({"node": node, "hand": hand, "stow": stow, "trail": trail, "stream": line})
+
+
+static func _glass() -> ShaderMaterial:
+	if _cut_look == null:
+		_cut_look = ShaderMaterial.new()
+		_cut_look.shader = CUT_GLASS
+
+	return _cut_look
+
+
+func _trail_of(node: Node3D, trails_in: Node3D, color: Color, inner_share: float) -> BladeTrail:
 	var trail: BladeTrail = BladeTrail.new()
 
-	trail.color = TRAIL_COLOR
-	trail.inner_share = TRAIL_INNER_SHARE
-	trail.life_seconds = TRAIL_SECONDS
+	trail.color = color
+	trail.inner_share = inner_share
 	trail.is_soft_inside = true
 	trail.shine(TRAIL_GLOW)
-
-	_pieces[kind].append({"node": node, "hand": hand, "stow": stow, "trail": trail})
 	trails_in.add_child(trail)
 	trail.follow(
 		node.find_child(WeaponHands.BLADE_BASE_MARKER, true, false),
 		node.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
 	)
+
+	return trail
 
 
 func _in_right_hand(weapon: Node3D) -> Dictionary:

@@ -30,7 +30,7 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"pig": {&"Walk": 0.6},
 	"zebra": {&"WalkSlow": 0.58, &"Run": 4.7},
 	# O armature do chefe tem 94% da profundidade do esqueleto (build_boss_knight.SLIM).
-	"knight_model": {&"Walk": 1.3 * 0.94, &"Run": 4.0 * 0.94},
+	"knight_model": {&"Walk": 1.3 * 0.94, &"Run": 5.3454 * 0.94},
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 	"bandit_chief_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 	"living_armor_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},

@@ -35,10 +35,15 @@ func advance(
 			boss, boss.global_basis.z * _speeds[index] * delta
 		)
 
-		if move.has("hop") and body != null:
+		if body != null and (move.has("hop") or move.has("hops")):
 			var share: float = clampf(inverse_lerp(step.x, step.y, clock), 0.0, 1.0)
 
-			body.hop(sin(share * PI) * move["hop"])
+			body.hop(sin(share * PI) * hop_of(move, index))
+
+
+## Quanto o avanço index do golpe sobe: hops, um por avanço, ou o mesmo hop em todos.
+static func hop_of(move: Dictionary, index: int) -> float:
+	return move["hops"][index] if move.has("hops") else move.get("hop", 0.0)
 
 
 ## Ele não sai da sala dele (sem sala, sem limite).

@@ -75,6 +75,29 @@ static func light(meshes: Array[GeometryInstance3D], sheen: Dictionary) -> void:
 				body.set_surface_override_material(surface, _lit(own, rim, sheen, body))
 
 
+## The lit edge alone, on the plain solid skins of a body with a scene of its own: what already
+## burns there (crest, power, eyes) stays as its artist left it.
+static func edge(meshes: Array[GeometryInstance3D], sheen: Dictionary) -> void:
+	var plain: Array[GeometryInstance3D] = []
+
+	for piece in meshes:
+		var body: MeshInstance3D = piece as MeshInstance3D
+
+		if body == null or body.mesh == null:
+			continue
+
+		if range(body.mesh.get_surface_count()).all(_is_plain.bind(body)):
+			plain.append(body)
+
+	light(plain, sheen)
+
+
+static func _is_plain(surface: int, body: MeshInstance3D) -> bool:
+	var own: Material = body.get_active_material(surface)
+
+	return own == null or (own is StandardMaterial3D and not own.emission_enabled)
+
+
 static func _lit(
 	own: Material, rim: ShaderMaterial, sheen: Dictionary, body: MeshInstance3D
 ) -> Material:

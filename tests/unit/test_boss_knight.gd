@@ -135,8 +135,8 @@ func test_every_chain_starts_in_the_pose_the_blow_before_stopped_in() -> void:
 
 
 func test_the_forearms_never_snap() -> void:
-	for clip in KnightModel.MOVES.get_animation_list():
-		var animation: Animation = KnightModel.MOVES.get_animation(clip)
+	for clip in _library().get_animation_list():
+		var animation: Animation = _library().get_animation(clip)
 
 		assert_lt(_fastest_turn(animation, "lowerarm_r"), MAX_TURN_DEGREES, "%s, right" % clip)
 		assert_lt(_fastest_turn(animation, "lowerarm_l"), MAX_TURN_DEGREES, "%s, left" % clip)
@@ -145,7 +145,7 @@ func test_the_forearms_never_snap() -> void:
 ## Na estocada antiga o antebraço esquerdo entrava 18 cm na barriga para seguir o cabo.
 func test_the_left_forearm_stays_out_of_the_belly_in_the_thrust() -> void:
 	var skeleton: Skeleton3D = _model._body.get_node(CharacterModel.SKELETON_PATH)
-	var clips: Array = Array(KnightModel.MOVES.get_animation_list()).filter(
+	var clips: Array = Array(_library().get_animation_list()).filter(
 		func(clip: StringName) -> bool: return clip.begins_with("lunging_thrust")
 	)
 
@@ -247,6 +247,11 @@ func test_the_prize_is_the_sword_he_fights_with() -> void:
 	assert_eq(ItemCatalog.info(&"oathbreaker")["model"], KnightModel.SWORD.resource_path)
 
 
+## Every clip he can play, whichever file it came from.
+func _library() -> AnimationLibrary:
+	return _player.get_animation_library(&"")
+
+
 func _reach_of(tip: Node3D) -> float:
 	return Vector2(tip.global_position.x, tip.global_position.z).length()
 
@@ -306,7 +311,7 @@ func _followers_of(move: StringName) -> Array:
 
 ## O clipe de ligação sai de onde before parou e chega aonde next segue.
 func _assert_joined(before: StringName, next: StringName) -> void:
-	var library: AnimationLibrary = KnightModel.MOVES
+	var library: AnimationLibrary = _library()
 	var link: StringName = StringName("%s_from_%s" % [next, before])
 	var info: Dictionary = KnightMoves.MOVES[before]
 	var skipped: float = KnightMoves.MOVES.get(next, {}).get("link", 0.0)
@@ -333,7 +338,7 @@ func _angle_of(bone: String, one: Array, other: Array) -> float:
 
 
 func _turn_at(when: Array, bone: String) -> Quaternion:
-	var animation: Animation = KnightModel.MOVES.get_animation(when[0])
+	var animation: Animation = _library().get_animation(when[0])
 
 	return animation.rotation_track_interpolate(_track_of(animation, bone), when[1])
 
@@ -368,9 +373,13 @@ func _wisps() -> Array[Node]:
 
 ## The trail of a dagger was 5 cm long and white: nobody saw the blow (owner, 2026-12-22).
 func test_every_blade_leaves_a_wide_ribbon_of_his_power() -> void:
-	var trails: Array[Node] = _model.find_children("*", "BladeTrail", true, false)
+	var all: Array[Node] = _model.find_children("*", "BladeTrail", true, false)
+	var trails: Array = all.filter(
+		func(trail: BladeTrail) -> bool: return trail.inner_share == KnightArms.TRAIL_INNER_SHARE
+	)
 
 	assert_eq(trails.size(), 3, "the sword and the two daggers")
+	assert_eq(all.size(), 6, "and the line each of them draws on the run")
 
 	for trail: BladeTrail in trails:
 		var blade: float = trail._base.global_position.distance_to(trail._tip.global_position)

@@ -23,7 +23,7 @@ const PLANTED_CLIPS: Array[StringName] = [
 	&"drawn_judgement",
 ]
 const KNIGHT_POSES: Array[StringName] = [
-	&"Waiting", &"Rise", &"Vow", &"Broken", &"Winded", &"Death", &"Idle", &"Walk"
+	&"Waiting", &"Rise", &"Vow", &"Broken", &"Winded", &"Death", &"Idle", &"Walk", &"Run"
 ]
 const KNIGHT_SCENE: PackedScene = preload("res://features/floor/knight_model.tscn")
 const HOLDS: Dictionary[WeaponPoses.Hold, MovesetBlows.Grip] = {
@@ -51,11 +51,13 @@ func test_the_knights_blade_stays_above_the_floor() -> void:
 	var clips: Array = KNIGHT_POSES.duplicate()
 
 	add_child_autofree(model)
-	clips.append_array(
-		Array(KnightModel.MOVES.get_animation_list()).filter(
-			func(clip: StringName) -> bool: return KnightMoves.MOVES.has(_move_of(clip))
+
+	for library: AnimationLibrary in [KnightModel.MOVES, KnightModel.RUSH]:
+		clips.append_array(
+			Array(library.get_animation_list()).filter(
+				func(clip: StringName) -> bool: return KnightMoves.MOVES.has(_move_of(clip))
+			)
 		)
-	)
 
 	for clip: StringName in clips:
 		_assert_above(clip, _knight_lowest(model, clip), _is_planted(clip))

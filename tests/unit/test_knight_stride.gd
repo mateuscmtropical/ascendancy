@@ -112,21 +112,31 @@ func _point(bone: String) -> Vector3:
 	return _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).origin
 
 
-func test_dagger_guard_drives_against_the_leading_knee() -> void:
-	_model.arm(KnightArms.DAGGERS)
+## Owner, 2026-12-28: his run follows the fight he sent. Low, thrown forward, the arms flung back
+## and the blades streaming after them.
+func test_he_runs_low_with_both_arms_trailing(
+	weapon: StringName = use_parameters([KnightArms.DAGGERS, KnightArms.SWORD])
+) -> void:
+	_model.arm(weapon)
 	_player.play(&"Run", 0.0)
-	for side in 2:
-		var lead: String = "l" if side == 0 else "r"
-		var other: String = "r" if side == 0 else "l"
-		var duration: float = _player.get_animation(&"Run").length
-		_player.seek(duration * side * 0.5, true)
-		var front: Vector3 = _point("hand_" + other)
-		var rear: Vector3 = _point("hand_" + lead)
 
-		assert_gt(_point("ball_" + lead).z, _point("ball_" + other).z)
-		assert_gt(front.z - rear.z, 0.31, lead + " lead, opposite arm drives")
-		assert_gt(front.y - rear.y, 0.07, lead + " lead, front elbow folds")
-		assert_gt(absf(rear.x), 0.25, lead + " wrist outside the greave")
+	for sample in 8:
+		_player.seek(_player.get_animation(&"Run").length * sample / 8.0, true)
+		_skeleton.force_update_all_bone_transforms()
+		assert_gt(_point("neck_01").z - _point("pelvis").z, 0.25, "the trunk ahead of the hips")
+		assert_lt(_point("Head").y, 1.45, "lower than he walks")
+
+		for side: String in ["l", "r"]:
+			var hand: Vector3 = _point("hand_" + side)
+
+			assert_lt(hand.z, _point("upperarm_" + side).z - 0.3, side + " hand behind")
+			assert_gt(absf(hand.x), 0.25, side + " wrist outside the greave")
+			# the blade leaves the fist along the z of the hand
+			assert_lt(_way("hand_" + side).z, -0.5, side + " blade streams behind")
+
+
+func _way(bone: String) -> Vector3:
+	return _skeleton.get_bone_global_pose(_skeleton.find_bone(bone)).basis.z.normalized()
 
 
 func test_sheathed_sword_clears_ground_through_the_dagger_combo() -> void:

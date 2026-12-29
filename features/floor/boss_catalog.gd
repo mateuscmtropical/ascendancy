@@ -89,8 +89,10 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"xp": 2200.0,
 		"species": Creature.Species.BANDIT,
 		"scene": "res://features/floor/knight_model.tscn",
+		"sheen": {"rim": Color(0.55, 0.74, 1.0), "strength": 0.5},
 		"size": 1.35,
-		"speed": Vector2(1.8, 5.2),
+		# Dono, 28/12: a corrida como a da luta que ele mandou, baixa e veloz.
+		"speed": Vector2(1.8, 7.4),
 		# O Cavaleiro do Crisol segura 40% da magia.
 		"magic_share": 0.6,
 		"phases": 3,
