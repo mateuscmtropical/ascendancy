@@ -185,6 +185,7 @@ static func _crush(rig: Skeleton3D) -> Array:
 	Swing.stand(moments[6], Vector3(0.0, -0.47, 0.06), Vector4(0.04, 0.05, 0.84, 0.0))
 	Swing.stand(moments[7], Vector3(0.0, -0.45, 0.0), Vector4(0.0, 0.05, 0.7, 0.0))
 	Swing.stand(moments[8], Vector3(0.0, -0.2, -0.02), Vector4(-0.2, -0.1, 0.2, 0.0))
+	Swing.clear(moments[3], Vector3(-0.02, 0.14, 0.12))
 	moments.insert(6, Swing.brace(moments[5], 3))
 	Swing.draw(moments, CRUSH_ARC, CRUSH_PLANE)
 

@@ -166,20 +166,6 @@ static func at(
 	return moment
 
 
-## The coil drawn on from there until TIGHT: turned further, bent further, the sword farther back.
-static func tight(moment: Moment, hips: Vector3, lean: float, pull: Vector3) -> Moment:
-	var last: Moment = later(moment, TIGHT)
-
-	last.way = Way.CREEP
-	last.hips += hips
-	last.lean += lean
-	last.yaw *= 1.2
-	last.twist *= 1.5
-	last.grip += pull
-
-	return last
-
-
 ## The same moment at another time.
 static func later(moment: Moment, when: float) -> Moment:
 	var copy: Moment = moment.to(moment, 0.0)
