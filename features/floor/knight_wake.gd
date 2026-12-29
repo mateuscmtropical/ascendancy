@@ -29,9 +29,9 @@ const STEP_PUFF: float = 0.62
 const SCAR: Shader = preload("res://features/floor/knight_wake.gdshader")
 const SCAR_SIZE: float = 5.2
 const SCAR_SECONDS: float = 0.75
-## In front of him, where the blades cross, and above the unevenness of the floor.
+## In front of him, where the blades cross, and above the folds of the carpet of his hall.
 const SCAR_AHEAD: float = 1.25
-const SCAR_HEIGHT: float = 0.05
+const SCAR_HEIGHT: float = 0.13
 const LIGHT_COLOR: Color = Color(0.3, 0.6, 1.0)
 const LIGHT_ENERGY: float = 7.0
 const LIGHT_SECONDS: float = 0.35
