@@ -20,9 +20,10 @@ def there(t: float, start: float, full: float, leaves: float, gone: float) -> fl
     return ease(t, start, full) * (1.0 - ease(t, leaves, gone))
 
 
-def armed(pose: Pose, spots: dict, share: float) -> Pose:
-    """Both arms at spots[side] = (hand from its shoulder, elbow, blade), written for the left one; the right in the mirror."""
-    for side, way in (("l", 1.0), ("r", -1.0)):
+def armed(pose: Pose, spots: dict, share: float, sides: str = "lr") -> Pose:
+    """The arms of these sides at spots[side] = (hand from its shoulder, elbow, blade), written for the left one; the right in the mirror."""
+    for side in sides:
+        way = 1.0 if side == "l" else -1.0
         place, pole, blade = (np.array(value, float) * (way, 1.0, 1.0) for value in spots.get(side, spots["l"]))
         arm = pose.rig.children(f"clavicle_{side}")
         pose = pose.mixed(pose.copy().hand(side, pose.place(f"upperarm_{side}") + place, pole, blade), share, arm)
@@ -40,6 +41,23 @@ def drawn(pose: Pose, share: float, spots: dict) -> Pose:
     for side, (ankle, tip) in spots.items():
         rest = pose.rig.rest_world[1][pose.rig.at[f"foot_{side}"]]
         held.foot(side, pose.place(f"thigh_{side}") + np.array(ankle), times(about((1, 0, 0), tip), rest))
+
+    return pose.mixed(held, share, LEGS)
+
+
+def stood(pose: Pose, share: float) -> Pose:
+    """Both soles flat on the floor right under where they are."""
+    if share <= 0.0:
+        return pose
+
+    held = pose.copy()
+    places, turns = pose.rig.rest_world
+
+    for side in "lr":
+        ankle = pose.rig.at[f"foot_{side}"]
+        spot = pose.place(f"foot_{side}")
+        held.foot(side, np.array((spot[0], places[ankle][1], spot[2])), turns[ankle])
+        held.lay(f"ball_{side}", turns[pose.rig.at[f"ball_{side}"]])
 
     return pose.mixed(held, share, LEGS)
 
@@ -63,7 +81,6 @@ def falling_scissors(sources: Sources, t: float) -> Pose:
     """Down, up with both blades over his head, right over himself, and the two of them shut on the prey like scissors."""
     way = mapped(t, (0, 24.0), (9, 26.6), (15, 29.5), (24, 36.5), (28, 39.3), (30, 41.0), (36, 47.0), (56, 59.0), (72, 78.0))
     pose = sources.guard.mixed(rush.composed(sources, way), ease(t, 0.0, 7.0))
-    pose = armed(pose, WOUND_BACK, there(t, 3.0, 10.0, 13.0, 18.0))
     pose = armed(pose, WIDE, there(t, 23.0, 27.0, 27.6, 30.0) * 0.8)
 
     return drawn(pose, there(t, 16.0, 19.0, 25.0, 29.0), BALL)
@@ -107,10 +124,12 @@ def viper_lunge(sources: Sources, t: float) -> Pose:
     """Coiled over the left hip, shot flat over the floor, and both points driven through the prey, one hand after the other."""
     way = mapped(t, (0, 0.0), (12, 5.0), (16.5, 6.6), (21, 13.0), (24, 17.0), (57, 17.6))
     pose = sources.guard.mixed(rush.composed(sources, way), there(t, 0.0, 6.0, 36.0, 50.0))
+    pose = stood(pose, there(t, 3.0, 8.0, 15.0, 18.0))
     driven = there(t, 20.5, 24.0, 35.0, 46.0)
     pose.sink((0.0, -0.1 * driven, 0.1 * driven))
     pose = squared(pose, driven, 0.5, 0.85)
-    pose = armed(pose, WOUND_BACK, there(t, 13.0, 18.0, 21.0, 24.0))
+    # the right one stays wound over the left hip, as in the rush: flung back too, it would go all the way round
+    pose = armed(pose, WOUND_BACK, there(t, 13.0, 18.0, 21.0, 24.0), "l")
 
     return armed(pose, THRUST, driven)
 

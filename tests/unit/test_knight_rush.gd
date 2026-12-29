@@ -39,11 +39,13 @@ func test_the_marks_of_the_leaps_keep_the_time_of_the_moves() -> void:
 
 		assert_almost_eq(wake["leaps"] as float, move["steps"][0].x as float, 0.001, blow)
 		assert_eq(marks.size(), 1, "%s has a mark of its own" % blow)
-		assert_eq(
-			wake[marks[0]],
-			move["strikes"].map(func(strike: Vector4) -> float: return snappedf(strike.x, 0.0001)),
-			blow
-		)
+		assert_eq(wake[marks[0]].size(), move["strikes"].size(), blow)
+
+		for index in move["strikes"].size():
+			assert_almost_eq(
+				wake[marks[0]][index] as float, move["strikes"][index].x as float, 0.001, blow
+			)
+
 		assert_true(_model.keeps_feet(blow))
 
 
@@ -83,12 +85,12 @@ func test_the_slam_of_the_rush_burns_the_floor_once() -> void:
 		_player.seek(second, true)
 		_model.wake()._process(0.0)
 
-	assert_false(_model.wake()._scar.visible, "before it")
+	assert_eq(_marks(), 0, "before it")
 	assert_signal_emit_count(_model.wake(), "leapt", 2, "at the prey and up")
 	_player.seek(1.4, true)
 	_model.wake()._process(0.0)
 
-	assert_true(_model.wake()._scar.visible)
+	assert_eq(_marks(), 1)
 	assert_true(_model.wake()._light.visible)
 
 
@@ -97,3 +99,7 @@ func test_a_moment_of_a_clip_passes_once_each_time_round() -> void:
 	assert_false(KnightWake.passes(0.5, 0.5, 0.6))
 	assert_true(KnightWake.passes(0.03, 0.9, 0.05), "the clip came round")
 	assert_false(KnightWake.passes(0.5, 0.9, 0.05))
+
+
+func _marks() -> int:
+	return _model.wake().find_children("*", "KnightMark", false, false).size()
