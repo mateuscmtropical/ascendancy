@@ -19,6 +19,7 @@ var task: int
 ## O chão cavado que a thread deixa (WildsScarGround.foresee_blast): altura por amostra, altura por
 ## célula da colisão, máscara e a parte dela que a explosão muda.
 var heights: PackedFloat32Array
+var damage_span: Vector2
 var cells: PackedFloat32Array
 var mask: Image
 var mask_area: Rect2i
