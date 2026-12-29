@@ -20,6 +20,7 @@ static func dress(dungeon: Dungeon, kit: DungeonKit, constants: Dictionary) -> v
 
 	for spot: Array in constants.get("STATUES", []):
 		dungeon.add_child(_statue(spot), true)
+		dungeon.add_child(_statue_body(spot), true)
 
 
 static func _chest(kit: DungeonKit, spot: Array) -> DungeonChest:
@@ -48,3 +49,17 @@ static func _statue(spot: Array) -> LivingArmorModel:
 	statue.rotation_degrees.y = spot[1]
 
 	return statue
+
+
+## Ao lado, porque ela vem encolhida e corpo não se escala. Sem ele a câmera parava dentro dela.
+static func _statue_body(spot: Array) -> StaticBody3D:
+	var body: StaticBody3D = StaticBody3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	box.size = DungeonKeep.STATUE_SIZE
+	body.name = "StatueBody"
+	body.position = spot[0]
+	body.rotation_degrees.y = spot[1]
+	DungeonGate.add_solids(body, [[box, Transform3D(Basis(), Vector3.UP * box.size.y * 0.5)]])
+
+	return body
