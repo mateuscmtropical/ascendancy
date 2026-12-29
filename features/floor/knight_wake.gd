@@ -27,17 +27,25 @@ const SLAM_PUFF: float = 2.0
 ## The blows of the daggers in which he leaves the ground, by the seconds of the clip: the dust of
 ## each moment, when he throws himself, when the points draw a line, and when each mark is left.
 const LEAPS_BY_BLOW: Dictionary[StringName, Dictionary] = {
-	&"falling_scissors": {"puffs": {0.5: Vector2(1.4, -1.0)}, "leaps": 0.5, "slam": [1.0]},
+	&"falling_scissors":
+	{
+		"puffs": {0.5: Vector2(1.4, -1.0)},
+		"leaps": 0.5,
+		"line": Vector2(0.52, 1.0),
+		"slam": [1.0],
+	},
 	&"whirling_fangs":
 	{
 		"puffs": {0.65: Vector2(1.2, -1.0), 1.28: Vector2(1.3, 1.0)},
 		"leaps": 0.65,
+		"line": Vector2(0.65, 1.3),
 		"ring": [0.85, 1.15],
 	},
 	&"parting_cut":
 	{
 		"puffs": {0.78: Vector2(1.4, 1.0), 1.1: Vector2(1.5, 1.0)},
 		"leaps": 0.78,
+		"line": Vector2(0.78, 1.1),
 		"cross": [0.7],
 	},
 	&"viper_lunge":
