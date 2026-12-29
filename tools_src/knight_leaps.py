@@ -128,9 +128,9 @@ def parting_cut(sources: Sources, t: float) -> Pose:
 
 def viper_lunge(sources: Sources, t: float) -> Pose:
     """Coiled over the left hip, shot flat over the floor, and both points driven through the prey, one hand after the other."""
-    way = mapped(t, (0, 0.0), (12, 5.0), (16.5, 6.6), (21, 13.0), (24, 17.0), (57, 17.6))
+    way = mapped(t, (0, 0.0), (12, 5.0), (17.4, 5.4), (21, 13.0), (24, 17.0), (57, 17.6))
     pose = sources.guard.mixed(rush.composed(sources, way), there(t, 0.0, 6.0, 36.0, 50.0))
-    pose = stood(pose, there(t, 3.0, 8.0, 16.6, 19.0))
+    pose = stood(pose, there(t, 3.0, 8.0, 17.4, 19.5))
     driven = there(t, 20.5, 24.0, 35.0, 46.0)
     pose.sink((0.0, -0.1 * driven, 0.1 * driven))
     pose = squared(pose, driven, 0.5, 0.85)
