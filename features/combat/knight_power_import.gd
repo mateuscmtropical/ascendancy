@@ -16,6 +16,8 @@ const BLADE_ENERGY: PackedScene = preload("res://features/combat/blade_energy.ts
 ## Por caminho: no --import headless a classe nova ainda não está no cache de class_name.
 const WISPS: GDScript = preload("res://features/combat/power_wisps.gd")
 const BLADE_MARKER: String = "blade_tip"
+## As línguas da BladeEnergy são do tamanho da espada; as das adagas são de KnightArms.
+const SMALL_BLADE: String = "adaga"
 ## Pedaço do nome do arquivo -> ossos de onde saem fiapos. O corpo do chefe tem todos.
 const BONES_BY_PIECE: Dictionary[String, Array] = {
 	"elmo_cavaleiro": ["Head"],
@@ -45,7 +47,10 @@ func _post_import(scene: Node) -> Object:
 	for body: MeshInstance3D in meshes:
 		_dye(body.mesh)
 
-	if scene.find_child(BLADE_MARKER, true, false) != null:
+	if (
+		scene.find_child(BLADE_MARKER, true, false) != null
+		and not get_source_file().contains(SMALL_BLADE)
+	):
 		_hang(BLADE_ENERGY.instantiate(), scene, scene)
 
 	for piece in BONES_BY_PIECE:

@@ -42,7 +42,9 @@ const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 	},
 }
 const SWORD: PackedScene = preload("res://art/weapons/espada_renegada.glb")
-const DAGGER: PackedScene = preload("res://art/weapons/adaga.glb")
+## His own, off the forge of the great sword (owner, 2026-12-29: "a adaga do cavaleiro poderia ser
+## no mesmo estilo dele"); made at his size.
+const DAGGER: PackedScene = preload("res://art/weapons/adaga_renegada.glb")
 ## O corpo dá a volta inteira entre estes segundos dos clipes de giro.
 const SPIN_SECONDS: Dictionary[StringName, Vector2] = {
 	&"wide_spin": Vector2(0.7, 1.1),

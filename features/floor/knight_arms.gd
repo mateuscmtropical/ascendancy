@@ -46,12 +46,11 @@ const FANG_LINE: float = 5.2
 const STREAM_COLOR: Color = Color(0.25, 0.6, 1.0, 0.5)
 const STREAM_INNER_SHARE: float = 0.88
 const STREAM_SECONDS: float = 0.34
-## As adagas dele são maiores que a do herói: a lâmina passa de 27 para 43 cm.
-const DAGGER_SIZE: float = 1.6
-## As línguas de poder de cada fio da adaga, e o tamanho e a inclinação delas para a ponta.
-const TONGUES_PER_EDGE: int = 7
-const TONGUE: Vector3 = Vector3(0.035, 0.05, 0.0)
-const EDGE: float = 0.016
+## As línguas de poder de cada fio da adaga, e o tamanho e a inclinação delas: nas asas abrem para
+## fora, na ponta correm com a lâmina.
+const TONGUES_PER_EDGE: int = 9
+const WING_TONGUE: Vector3 = Vector3(0.075, 0.035, 0.0)
+const TIP_TONGUE: Vector3 = Vector3(0.03, 0.065, 0.0)
 
 static var _cut_look: ShaderMaterial
 
@@ -67,7 +66,6 @@ func _init(skeleton: Skeleton3D, trails_in: Node3D, sword: Node3D, daggers: Arra
 	_skeleton = skeleton
 
 	for dagger in daggers:
-		dagger.scale = Vector3.ONE * DAGGER_SIZE
 		dagger.add_child(_dagger_power(dagger))
 
 	_add(
@@ -90,7 +88,8 @@ func _init(skeleton: Skeleton3D, trails_in: Node3D, sword: Node3D, daggers: Arra
 		_place(
 			daggers[1],
 			WeaponHands.OFF_BONE,
-			WeaponHands.OFF_GRIP_BASIS,
+			# the blade is curved: turned over, the left one hooks the same way as the right
+			WeaponHands.OFF_GRIP_BASIS * Basis(Vector3.UP, PI),
 			WeaponHands.OFF_GRIP_OFFSET
 		),
 		_stowed(daggers[1], HIP_BONE, HIP_GRIP, HIP_BLADE, HIP_FACE),
@@ -251,21 +250,26 @@ func _stowed(
 ## O mesmo poder da espada grande, solto dos dois fios da adaga.
 func _dagger_power(dagger: Node3D) -> PowerWisps:
 	var wisps: PowerWisps = PowerWisps.new()
-	var base: Node3D = dagger.find_child(WeaponHands.BLADE_BASE_MARKER, true, false)
-	var tip: Node3D = dagger.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
+	var blade: MeshInstance3D = BladeEnergy.blade_of(dagger)
 	var roots: Array[Array] = []
 
-	for index in TONGUES_PER_EDGE * 2:
-		var side: float = -1.0 if index % 2 == 0 else 1.0
-		var share: float = (index + 0.5) / (TONGUES_PER_EDGE * 2.0)
-		var root: Vector3 = base.position.lerp(tip.position, share)
+	for side: float in [-1.0, 1.0]:
+		var edge: Array[Vector3] = BladeEnergy.edge_of(blade.mesh, side)
 
-		root.x += side * EDGE * (1.0 - share)
-		roots.append([root, TONGUE * Vector3(side, 1.0, 1.0)])
+		for index in TONGUES_PER_EDGE:
+			var share: float = (index + 0.25 + side * 0.25) / TONGUES_PER_EDGE
+
+			roots.append(
+				[
+					edge[roundi(share * (edge.size() - 1))],
+					WING_TONGUE.lerp(TIP_TONGUE, share) * Vector3(side, 1.0, 1.0)
+				]
+			)
 
 	wisps.mesh = PowerWisps.build(roots, 7)
 	wisps.custom_aabb = wisps.mesh.get_aabb().grow(PowerWisps.REACH)
-	wisps.tracked = tip
+	wisps.lit = blade
+	wisps.tracked = dagger.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
 
 	return wisps
 

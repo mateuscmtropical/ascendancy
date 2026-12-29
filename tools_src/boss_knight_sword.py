@@ -42,9 +42,8 @@ def along(profile: tuple, share: float) -> float:
     return one + (two - one) * (share - low) / (high - low)
 
 
-def edge(side: float, share: float) -> float:
+def edge(teeth: tuple, share: float) -> float:
     """Meia largura do fio: arcos fundos entre as pontas dos dentes e, passado o último, o fio liso."""
-    teeth = TEETH[side]
 
     if share > teeth[-1][0]:
         return min(along(SMOOTH, max(share, SMOOTH[0][0])), 1.0)
@@ -59,8 +58,8 @@ def edge(side: float, share: float) -> float:
     return along(teeth, share) - 0.22 * (end - start) * math.sin(math.pi * ((share - start) / (end - start)) ** 0.6)
 
 
-def stations() -> list:
-    teeth = [spot for side in TEETH.values() for spot, _ in side]
+def stations(both: dict) -> list:
+    teeth = [spot for side in both.values() for spot, _ in side]
     after = [spot + 0.006 for spot in teeth]
     even = [step * 0.0165 for step in range(1, 21) if min(abs(step * 0.0165 - spot) for spot in teeth + after) > 0.005]
 
@@ -68,10 +67,17 @@ def stations() -> list:
 
 
 class Blade:
-    """A lâmina de comprimento `length` a partir de `base`: pontos dela em metros."""
+    """A lâmina de comprimento `length` a partir de `base`: pontos dela em metros. `width` engorda a lâmina e `bend`
+    a curva para +X na ponta, em partes do comprimento (as adagas dele; a espada é reta)."""
 
-    def __init__(self, base: float, length: float) -> None:
-        self.base, self.length = base, length
+    def __init__(self, base: float, length: float, width: float = 1.0, bend: float = 0.0, teeth: dict | None = None) -> None:
+        self.base, self.length, self.width, self.bend = base, length, width, bend
+        self.teeth = teeth or TEETH
+        self.spots = stations(self.teeth)
+
+    def aside(self, share: float) -> float:
+        """Quanto o meio da lâmina já saiu da reta: volta um pouco antes de curvar, como uma presa."""
+        return self.bend * self.length * (share**1.9 - 0.32 * math.sin(math.pi * min(share / 0.62, 1.0)))
 
     def height(self, x: float, share: float) -> float:
         """A altura do ponto a `x` do meio: perto da base as laterais descem, em V."""
@@ -80,10 +86,10 @@ class Blade:
         return self.base + (share - fall * abs(x) / 0.126 / self.length) * self.length
 
     def core(self, share: float) -> float:
-        return along(CORE, share) * self.length
+        return along(CORE, share) * self.length * self.width
 
     def thick(self, share: float) -> float:
-        return along(THICK, share) * self.length
+        return along(THICK, share) * self.length * self.width
 
     def face(self, x: float, share: float, side: float) -> Vector:
         """O ponto da face `side` (-1 ou 1) logo acima do aço."""
@@ -91,17 +97,17 @@ class Blade:
         x = max(-0.86 * half, min(0.86 * half, x))
         deep = self.thick(share) * (RIDGE + (1.0 - RIDGE) * abs(x) / half)
 
-        return Vector((x, side * (deep + 0.0011), self.height(x, share)))
+        return Vector((self.aside(share) + x, side * (deep + 0.0011), self.height(x, share)))
 
     def rings(self) -> tuple:
         """Os anéis do miolo e dos dois fios, da base à ponta."""
         core, edges = [], {1.0: [], -1.0: []}
 
-        for share in stations():
-            half, thick = self.core(share), self.thick(share)
+        for share in self.spots:
+            half, thick, aside = self.core(share), self.thick(share), self.aside(share)
 
             if half <= 0.0:
-                tip = [(0.0, 0.0, self.base + self.length)]
+                tip = [(aside, 0.0, self.base + self.length)]
                 core.append(tip)
                 edges[1.0].append(tip)
                 edges[-1.0].append(tip)
@@ -109,13 +115,14 @@ class Blade:
 
             level = self.height(half, share)
             core.append([
-                (half, -thick, level), (0.0, -thick * RIDGE, self.height(0.0, share)), (-half, -thick, level),
-                (-half, thick, level), (0.0, thick * RIDGE, self.height(0.0, share)), (half, thick, level),
+                (aside + half, -thick, level), (aside, -thick * RIDGE, self.height(0.0, share)), (aside - half, -thick, level),
+                (aside - half, thick, level), (aside, thick * RIDGE, self.height(0.0, share)), (aside + half, thick, level),
             ])
 
             for side, rows in edges.items():
-                reach = edge(side, share) * self.length
-                rows.append([(side * half, -side * thick, level), (side * reach, 0.0, self.height(reach, share)), (side * half, side * thick, level)])
+                reach = edge(self.teeth[side], share) * self.length * self.width
+                root = aside + side * half
+                rows.append([(root, -side * thick, level), (aside + side * reach, 0.0, self.height(reach, share)), (root, side * thick, level)])
 
         return core, edges
 
@@ -183,12 +190,17 @@ def branch(b: town.Builder, blade: Blade, curls: int) -> None:
 
 def build_sword(b: town.Builder, base: float, length: float, grip_top: float, grip_bottom: float, curls: int = 9) -> None:
     """A espada: lâmina a partir de `base`, cabo enrolado de `grip_bottom` a `grip_top`."""
-    blade = Blade(base, length)
+    build_blade(b, Blade(base, length), grip_top, grip_bottom, curls)
+
+
+def build_blade(b: town.Builder, blade: Blade, grip_top: float, grip_bottom: float, curls: int) -> None:
+    """A lâmina, o desenho dela e o cabo: o mesmo ferreiro faz a espada e as adagas."""
+    base = blade.base
     core, edges = blade.rings()
     arms.loft(b, core, "metal", STEEL_FLAT)
 
     for side, rows in edges.items():
-        places = [(share, POWER_V[side] + float(point[1] == 0.0)) for share, row in zip(stations(), rows) for point in row]
+        places = [(share, POWER_V[side] + float(point[1] == 0.0)) for share, row in zip(blade.spots, rows) for point in row]
         mark(arms.loft(b, rows, POWER, "FFFFFF"), places)
 
     branch(b, blade, curls)
