@@ -95,3 +95,36 @@ func _outside_frustum(box: AABB, planes: Array[Plane]) -> bool:
 		if all_outside:
 			return true
 	return false
+
+
+func test_the_flash_core_remains_visible_when_a_side_on_camera_turns_past_it() -> void:
+	var effect: ExplosionEffect = add_child_autofree(SCENE.instantiate())
+	effect.play_blast(ExplosionEffect.WEAK_ENERGY)
+	var flash: MeshInstance3D = effect.get_node("Blast/Flash")
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(960, 540)
+	add_child_autofree(viewport)
+	var camera := Camera3D.new()
+	viewport.add_child(camera)
+	var radius: float = flash.mesh.get_aabb().size.x * flash.global_basis.x.length() * 0.5
+	camera.global_position = flash.global_position + Vector3.RIGHT * (4.0 * radius)
+	var offcenter: int = 0
+	var discarded: int = 0
+
+	for yaw in range(30, 86):
+		camera.look_at(camera.global_position + Vector3.LEFT.rotated(Vector3.UP, deg_to_rad(yaw)))
+		if camera.is_position_in_frustum(flash.global_position):
+			continue
+		# Raio normalizado 0,25 está no miolo claro (o core só zera em 0,45).
+		var lateral := camera.global_basis.x * (0.25 * radius)
+		if not (
+			camera.is_position_in_frustum(flash.global_position + lateral)
+			or camera.is_position_in_frustum(flash.global_position - lateral)
+		):
+			continue
+		offcenter += 1
+		if _outside_frustum(_visible_box(flash), camera.get_frustum()):
+			discarded += 1
+
+	assert_gt(offcenter, 0, "sweep crossed the visible core with its center offscreen")
+	assert_eq(discarded, 0, "the lit core of the flash cannot be discarded")

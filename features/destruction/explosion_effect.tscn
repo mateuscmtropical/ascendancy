@@ -11,6 +11,7 @@
 code = "shader_type spatial;
 render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
 // Clarão da explosão: disco quente virado para a câmera com raios curtos, por cima de tudo.
+// Fora do disco (raio UV = 1) o alpha zera. A caixa do Flash contém esse disco em qualquer giro.
 
 uniform float ray_count = 7.0;
 instance uniform float strength = 0.0;
@@ -172,6 +173,7 @@ omni_range = 110.0
 [node name="Blast" type="Node3D" parent="."]
 
 [node name="Flash" type="MeshInstance3D" parent="Blast"]
+custom_aabb = AABB(-2.2, -2.2, -2.2, 4.4, 4.4, 4.4)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 visible = false
 cast_shadow = 0
