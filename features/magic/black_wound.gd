@@ -24,6 +24,10 @@ const SHARES: Array[Vector3] = [
 ]
 ## Who is mostly wings: a hole of his whole width would leave nothing of him (m, for size 1).
 const LESS_HOLE: Dictionary[Creature.Species, float] = {Creature.Species.GLOAMWING: 0.17}
+## On four legs: how far the hole turns to come out of his flank (rad), and how much of its size it
+## keeps.
+const FLANK_TURN: float = 1.25
+const FLANK_SHARE: float = 0.8
 ## Whose shell is two skins back to back, one of them seen from inside.
 const DOUBLED: Array[Creature.Species] = [Creature.Species.LINKMITE, Creature.Species.SHELLTICK]
 ## How far a gash goes from where it was cut, of his height.
@@ -172,6 +176,10 @@ func _take(hit: BlackFireHit, blow: EclipseBlows.Blow) -> void:
 	share = SHARES[kind]
 	_most = clampf(size.x * share.x, share.y, share.z)
 
+	if kind == Kind.HOLE and _creature.species in CreatureShape.LYING_SPECIES:
+		way = _through_the_flank(way)
+		_most *= FLANK_SHARE
+
 	if kind == Kind.HOLE and _creature.species in LESS_HOLE:
 		_most = LESS_HOLE[_creature.species] * _creature.size
 
@@ -183,6 +191,20 @@ func _take(hit: BlackFireHit, blow: EclipseBlows.Blow) -> void:
 
 	_hang_on(spot, way)
 	_put_on(size.y * GASH_REACH if kind == Kind.GASH else 100.0)
+
+
+## Out of the side of his that is seen: from head to tail it would hollow him out and nobody would
+## see a hole.
+func _through_the_flank(way: Vector3) -> Vector3:
+	var lens: Camera3D = _creature.get_viewport().get_camera_3d()
+	var side: float = 1.0
+
+	if lens != null:
+		var seen_from: Vector3 = lens.global_position - _creature.global_position
+
+		side = signf(way.signed_angle_to(seen_from, Vector3.UP))
+
+	return way.rotated(Vector3.UP, FLANK_TURN * (side if side != 0.0 else 1.0))
 
 
 ## The bone nearest to it carries it, or the piece of who is made of pieces.
@@ -326,6 +348,9 @@ func _put_on(reach: float) -> void:
 	for skin in _skins:
 		if _creature.species in DOUBLED:
 			skin.set_shader_parameter(&"is_sheet", true)
+		elif _creature.species in CreatureShape.LYING_SPECIES:
+			# Nothing hangs from a beast: the back of its skin is its inside.
+			skin.set_shader_parameter(&"is_sheet", false)
 
 		skin.set_shader_parameter(&"wound_kind", 1 if kind == Kind.HOLE else 2)
 		skin.set_shader_parameter(&"wound_reach", reach)

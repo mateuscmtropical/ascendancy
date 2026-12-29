@@ -313,10 +313,17 @@ func _charged(level: int) -> void:
 
 	await _wait(0.43)
 	await _hold_attack(level)
-	await _wait(1.0 if level == 3 else 0.72)
-	# What was cut.
-	_view(-1.95, 6.4 if level == 2 else 5.4, 1.75, 2.2, 40, 0.85)
-	await _wait(1.9)
+
+	if level == 1:
+		await _wait(EclipseBlows.TIMES[EclipseBlows.CHARGED[1]].x + 0.16)
+		_through_him(3.0)
+		await _wait(2.3)
+	else:
+		await _wait(1.0 if level == 3 else 0.72)
+		# What was cut.
+		_view(-1.95, 6.4 if level == 2 else 5.4, 1.75, 2.2, 40, 0.85)
+		await _wait(1.9)
+
 	print("Eclipse stroke ", level, " actual table entry ", _sword.level, " at ", _seconds)
 
 
@@ -351,8 +358,19 @@ func _on_another(level: int, other: Array) -> void:
 	await _wait(0.35)
 	await _hold_attack(level)
 	await _wait(EclipseBlows.TIMES[EclipseBlows.CHARGED[level]].x + 0.1)
-	_view(-1.0 if level == 1 else -2.2, 4.6, 1.6, (other[1] as float) * 0.8, 36, 1.0)
+
+	if level == 1:
+		_through_him(other[1])
+	else:
+		_view(-2.2, 4.6, 1.6, (other[1] as float) * 0.8, 36, 1.0)
+
 	await _wait(1.9)
+
+
+## From behind who took the thrust: the hole goes from his chest to his back, and through it is
+## seen who made it.
+func _through_him(away: float) -> void:
+	_view(0.5, 3.6, 1.35, away + 0.5, 40, 0.95)
 
 
 ## Picture and sound go together, and nothing is cut short.
