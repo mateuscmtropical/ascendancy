@@ -10,7 +10,7 @@ import numpy as np
 
 import knight_rush as rush
 from clip_poses import Pose, about, ease, times
-from knight_rush import LEGS, Sources, mapped, squared
+from knight_rush import LEGS, Sources, mapped, short_of, squared
 
 HEAVY = "Sword_Heavy_Combo"
 
@@ -52,14 +52,20 @@ def stood(pose: Pose, share: float) -> Pose:
 
     held = pose.copy()
     places, turns = pose.rig.rest_world
+    spots = {}
 
     for side in "lr":
-        ankle = pose.rig.at[f"foot_{side}"]
         spot = pose.place(f"foot_{side}")
-        held.foot(side, np.array((spot[0], places[ankle][1], spot[2])), turns[ankle])
+        spots[side] = np.array((spot[0], places[pose.rig.at[f"foot_{side}"]][1], spot[2]))
+
+    # a leg is as long as it is: the hips come down until both reach
+    held.shift((0.0, -max(short_of(pose.place(f"thigh_{side}"), spots[side], pose.rig) for side in "lr"), 0.0))
+
+    for side in "lr":
+        held.foot(side, spots[side], turns[pose.rig.at[f"foot_{side}"]])
         held.lay(f"ball_{side}", turns[pose.rig.at[f"ball_{side}"]])
 
-    return pose.mixed(held, share, LEGS)
+    return pose.mixed(held, share, [*LEGS, "pelvis"])
 
 
 # hand from the shoulder, elbow, blade
@@ -124,7 +130,7 @@ def viper_lunge(sources: Sources, t: float) -> Pose:
     """Coiled over the left hip, shot flat over the floor, and both points driven through the prey, one hand after the other."""
     way = mapped(t, (0, 0.0), (12, 5.0), (16.5, 6.6), (21, 13.0), (24, 17.0), (57, 17.6))
     pose = sources.guard.mixed(rush.composed(sources, way), there(t, 0.0, 6.0, 36.0, 50.0))
-    pose = stood(pose, there(t, 3.0, 8.0, 15.0, 18.0))
+    pose = stood(pose, there(t, 3.0, 8.0, 16.6, 19.0))
     driven = there(t, 20.5, 24.0, 35.0, 46.0)
     pose.sink((0.0, -0.1 * driven, 0.1 * driven))
     pose = squared(pose, driven, 0.5, 0.85)
