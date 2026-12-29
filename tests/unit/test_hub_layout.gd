@@ -226,25 +226,18 @@ func test_streets_sit_below_pavement_and_lawns_above() -> void:
 
 func test_player_walks_up_the_curb_from_the_street() -> void:
 	var player: PlayerController = _hub.get_node("Player")
-	var travelled: float
+	var crossed: Callable = func() -> bool:
+		return absf(player.global_position.x - STREET_START.x) > CURB_DISTANCE + 1.0
 
 	player.global_position = STREET_START
 	player.velocity = Vector3.ZERO
 	player.is_input_enabled = true
 	Input.action_press(&"move_forward")
-
-	# Só até passar o meio-fio: mais adiante ele agora sobe no que houver abaixo do joelho.
-	for frame in 110:
-		await wait_physics_frames(1)
-		travelled = absf(player.global_position.x - STREET_START.x)
-
-		if travelled > CURB_DISTANCE + 1.0:
-			break
-
+	# Só até o meio-fio ficar para trás: adiante ele já sobe no que houver abaixo do joelho.
+	await wait_until(crossed, 2.0)
 	Input.action_release(&"move_forward")
 	player.is_input_enabled = false
-
-	assert_gt(travelled, CURB_DISTANCE + 1.0, "player crossed the curb instead of stopping at it")
+	assert_true(crossed.call(), "player crossed the curb instead of stopping at it")
 	assert_almost_eq(player.global_position.y, 0.0, 0.06, "player stands on the pavement")
 
 
