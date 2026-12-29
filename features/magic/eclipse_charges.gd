@@ -8,13 +8,13 @@ const Swing = preload("res://features/magic/eclipse_swing.gd")
 
 ## How far round its plane the blade is at each moment (degrees, + before the strike).
 const CRESCENT_PLANE: Array[Vector3] = [
-	Vector3(-1.0, -0.06, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.1, 0.0)
+	Vector3(-1.0, 0.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.1, 0.0)
 ]
 const CRESCENT_ARC: Array[float] = [146.0, 156.0, 136.0, 70.0, 2.0, -4.0, -94.0, -142.0, -154.0]
 const SUNDER_PLANE: Array[Vector3] = [
 	Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(0.0, -1.0, 0.0)
 ]
-const SUNDER_ARC: Array[float] = [112.0, 150.0, 176.0, 84.0, -50.0, -52.0, -54.0, -53.0]
+const SUNDER_ARC: Array[float] = [112.0, 150.0, 176.0, 84.0, -64.0, -65.0, -66.0, -65.0]
 
 
 static func write(moments: Dictionary[EclipseBlows.Blow, Array], rig: Skeleton3D) -> void:
