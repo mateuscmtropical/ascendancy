@@ -5,9 +5,11 @@ extends Node3D
 ## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss] (
 ## hero: over the shoulder of the hero, both in the picture, as with the aim locked on him),
 ## [--from=2.8: metres at which the blow starts], [--phase=2: that phase, the sword in his hands].
+## [--press=1.2: once he strikes, the hero walks up to that far from him, as who fights close].
 ## Only his keep is raised, under the sky and the graphics of the game: it fits in a machine without
 ## a video card, and nothing is drawn between the takes.
-## Prints "CUES take first_frame last_frame" and "MARK what frame" for every blow that lands.
+## Prints "CUES take first_frame last_frame", "MARK what frame" for every blow that lands and "NEAR
+## metres frame" for the closest the bones of the two came: less than two limbs is one in the other.
 
 const OWNER_GRAPHICS: Dictionary = preload("res://tests/shots/action_bench.gd").OWNER_GRAPHICS
 const TIME_OF_DAY: float = 0.18
@@ -18,6 +20,9 @@ const STILL_SECONDS: float = 0.4
 const LIGHT_SETTLES_SECONDS: float = 0.5
 const NEVER: int = 1000
 const MISSES_BY: float = 6.0
+const PRESS_SPEED: float = 3.0
+## Farther than this (m) from bone to bone they do not touch.
+const CLOSE: float = 0.6
 const HERO_SPOT: Vector3 = Vector3(156, 0, 298)
 ## The eye beside the way of the run: metres to the side and up, and how fast it goes after him.
 const EYES_BY_TAKE: Dictionary[String, Vector3] = {
@@ -40,6 +45,7 @@ var _way: Vector3
 var _blow: StringName
 var _next: PackedStringArray = []
 var _is_coming: bool = false
+var _nearest: float = CLOSE
 
 @onready var _player: PlayerController = $Player
 
@@ -91,11 +97,11 @@ func _run() -> void:
 func _wake_him() -> void:
 	_player.global_position = _keep.to_global(HERO_SPOT)
 	_boss = _keep.station_boss(_player).boss
-	_way = (_boss.arena_center - _player.global_position).normalized() * Vector3(1.0, 0.0, 1.0)
+	_way = (_boss.room.middle - _player.global_position).normalized() * Vector3(1.0, 0.0, 1.0)
 	_boss.landed.connect(_mark)
 
 	while _boss.state() != Boss.State.CHASE:
-		_player.global_position = _boss.arena_center - _way * RUN_FROM * 0.5
+		_player.global_position = _boss.room.middle - _way * RUN_FROM * 0.5
 		await get_tree().physics_frame
 
 	if _arguments.get("--phase", "1") != "1":
@@ -111,9 +117,9 @@ func _film(take: String) -> void:
 	_boss._enter(Boss.State.CHASE)
 	_boss._boss_body().settle()
 	_boss._pause = NEVER
-	_boss.global_position = _boss.arena_center + _way * RUN_FROM * 0.5
+	_boss.global_position = _boss.room.middle + _way * RUN_FROM * 0.5
 	_boss.global_rotation.y = atan2(-_way.x, -_way.z)
-	_player.global_position = _boss.arena_center - _way * RUN_FROM * 0.5
+	_player.global_position = _boss.room.middle - _way * RUN_FROM * 0.5
 	_player.get_node("CharacterModel").global_rotation.y = atan2(_way.x, _way.z)
 	_blow = StringName(_arguments["--blow"])
 	_next = _arguments.get("--then", "").split(",", false)
@@ -132,12 +138,20 @@ func _film(take: String) -> void:
 	_is_coming = true
 	await get_tree().create_timer(_arguments.get("--seconds", str(TAKE_SECONDS)).to_float()).timeout
 	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])
+	_nearest = CLOSE
 	get_viewport().disable_3d = true
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if not _is_coming:
 		return
+
+	_measure()
+
+	if _boss.state() == Boss.State.MOVE and _arguments.has("--press"):
+		var short: float = maxf(_gap() - _arguments["--press"].to_float(), 0.0)
+
+		_player.global_position += _way * minf(short, PRESS_SPEED * delta)
 
 	if _boss.state() == Boss.State.CHASE:
 		_boss._pause = NEVER
@@ -194,6 +208,31 @@ func _place_eye(share: float) -> void:
 
 func _gap() -> float:
 	return _boss.global_position.distance_to(_player.global_position)
+
+
+## The closest any bone of the trunk, the head and the legs of one comes to those of the other.
+func _measure() -> void:
+	for one in _joints(_player.get_node(^"CharacterModel")):
+		for other in _joints(_boss):
+			if one.distance_to(other) < _nearest:
+				_nearest = one.distance_to(other)
+				print("NEAR %.2f %d" % [_nearest, Engine.get_process_frames()])
+
+
+func _joints(root: Node) -> PackedVector3Array:
+	var spots: PackedVector3Array = []
+
+	for skeleton: Skeleton3D in root.find_children("*", "Skeleton3D", true, false):
+		for bone in ["pelvis", "spine_03", "Head", "calf_l", "calf_r", "foot_l", "foot_r"]:
+			if skeleton.find_bone(bone) >= 0:
+				spots.append(
+					(
+						skeleton.global_transform
+						* skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
+					)
+				)
+
+	return spots
 
 
 func _mark(_strike: Vector4) -> void:
