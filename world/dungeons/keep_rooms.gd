@@ -87,9 +87,6 @@ func raise_room(room: Dictionary) -> Dictionary:
 	):
 		range(_floor_below(cell), cell.y).map(_mass.bind(cell))
 
-	if room.has("inlay"):
-		_draw_inlay(room)
-
 	return {"pieces": _pieces, "solids": _solids}
 
 
@@ -426,15 +423,6 @@ static func _ramp(width: float, length: float, rise: float) -> ConvexPolygonShap
 	)
 
 	return ramp
-
-
-func _draw_inlay(room: Dictionary) -> void:
-	var at: Array = room["inlay"]
-	var middle: Vector3 = Vector3(at[0] + at[2] * 0.5, 0.0, at[1] + at[3] * 0.5) * TILE
-
-	_pieces.append(
-		["keep_inlay", Transform3D(Basis(), middle + Vector3.UP * room["level"] * LEVEL)]
-	)
 
 
 func _edge_place(cell: Vector3i, side: Vector2i) -> Transform3D:

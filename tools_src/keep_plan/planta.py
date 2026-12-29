@@ -113,7 +113,6 @@ Drop tower foot>Wall walk"""
 DROPS=[("Store shed","Shed cellar",(35,12)),("Muster square","Shed cellar",(38,15)),("Tarred roofs","Cliff street",(21,28)),("Smith loft","Tarred roofs",None),("Roof ledge","Drop tower",(17,78)),("Drop tower","Drop tower foot",(17,79)),("Wall walk","Hidden tower",(33,64))]
 DROPS=[d for d in DROPS if d[2]]
 CUT=["Gate wall","Lift ring","Tower top","Drop tower","Hidden tower"]
-INLAY=(36,73,6,10)
 LIFT=dict(cell=(19.6,51.0),stops=["Lift foot","Lift hall","Lift ledge","Lift ring","Tower top"])
 UP=[]
 LOCKED=[("Grate passage","Drain","abre por dentro do canal"),("Cell door","Drain cells","abre pelo canal"),("Lift hall","Chained lane","abre pela viela")]

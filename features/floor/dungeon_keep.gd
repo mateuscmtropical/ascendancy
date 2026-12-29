@@ -52,7 +52,7 @@ const FLOOR_RANGE: float = 220.0
 const SMALL_RANGE: float = 90.0
 const FADE: float = 10.0
 ## Piso e o que só se vê de dentro; e o enfeite miúdo.
-const FLOORS: Array[String] = ["keep_floor", "keep_plank", "keep_inlay", "keep_carpet"]
+const FLOORS: Array[String] = ["keep_floor", "keep_plank", "keep_carpet"]
 const SMALL_PIECES: Array[String] = [
 	"bones",
 	"candles",
@@ -69,7 +69,7 @@ const SMALL_PIECES: Array[String] = [
 ]
 ## A luz do trono (com sombra) apaga a esta distância: a porta da arena fica a 50 m.
 const THRONE_LIGHT_RANGE: Vector2 = Vector2(75.0, 15.0)
-const NO_SHADOW: Array[String] = ["keep_floor", "keep_plank", "keep_slate", "keep_inlay"]
+const NO_SHADOW: Array[String] = ["keep_floor", "keep_plank", "keep_slate"]
 ## Fogo grande, que manda na luz: onde nasce na peça, altura da labareda, alcance da luz em m.
 const FIRES: Dictionary[String, Array] = {
 	"torch": [Vector3(0.0, 0.5, 0.36), 0.42, 11.0],
