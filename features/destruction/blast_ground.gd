@@ -55,7 +55,6 @@ var surface_material: ShaderMaterial = ShaderMaterial.new()
 var mask_version: int = 0
 
 var _samples_per_side: int
-var _grass: GrassCover = GrassCover.new()
 var _heights: PackedFloat32Array
 var _mask: PackedByteArray
 ## Raio (em amostras) e força -> pincelada pronta.
@@ -96,9 +95,10 @@ func _ready() -> void:
 	add_child(_body)
 
 	if has_grass:
-		_grass.name = "Grass"
-		add_child(_grass)
-		_grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
+		var grass: GrassCover = GrassCover.new()
+		grass.name = "Grass"
+		add_child(grass)
+		grass.cover(size, _height_texture, _mask_texture, _samples_per_side)
 
 	set_process(false)
 
