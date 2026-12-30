@@ -16,3 +16,16 @@ Tamanho 1024×1188; zero pixels diferentes nas duas plantas, SHA-256 PNG `25e6f3
 |Terreno, 12 vistas|[Controle e candidato](A25-mundo.md)|[Mesma geometria, triangulação e Z-buffer](A25-mundo.md)|
 
 Não houve comparação real do frame final com Forward+ e pós-processamento, nem medição de GPU/VRAM. O display local não abriu; não se substituiu esse resultado por imagem sintética de qualidade visual pretendida.
+
+## Nove vistas 3D da arquitetura realmente construída
+
+Também instanciamos a fábrica `Dungeon.make` do próprio jogo separadamente no controle desta rodada e no candidato. Não usamos concept art. A sonda exportou para a CPU as malhas trianguladas montadas, cores/resumos de material, transformações estáticas e luzes pontuais. Os dados geométricos binários **e** os manifestos JSON foram idênticos nas duas versões das três masmorras. Projeção em perspectiva com teste de profundidade, 65° vertical, 960×540 por câmera. Resultado: **0 de 4.665.600 pixels diferentes** nas nove comparações (estão anotadas as câmeras, hashes RGB e pixels cobertos em [dados das nove vistas](A26-perspectivas.json)).
+
+![Três pares para ver no celular](A26-arquitetura-comparativo.png)
+
+- **Templo afogado:** 46 malhas distintas, 113 instâncias e 9 luzes pontuais. **Cidadela goblin:** 51 malhas, 123 instâncias e 41 luzes. **Fortaleza:** 103 malhas, 7.222 instâncias e 118 luzes.
+- O backend Dummy não tem leitura confiável das transformações de MultiMesh. Na fortaleza, foram usados os arrays reais que a fábrica passa a `set_instance_transform`, conferindo o nome e tamanho de cada lote estrutural no destino. Itens sem fonte CPU identificável não foram substituídos por objetos na origem. Ficaram de fora 678 instâncias de MultiMesh sem leitura na fortaleza, 53 na cidadela, 116 malhas com skin e seis subárvores ocultas da fortaleza.
+- É uma vista técnica opaca, com iluminação de inspeção fixa e as posições das luzes pontuais. Não renderiza os shaders do jogo, as texturas, as sombras, o céu, a neblina, a dinâmica, as partículas ou o pós-processamento; não prova equivalência do framebuffer final. [Todos os nove pares: controle](A26-arquitetura-antes.png) e [candidato](A26-arquitetura-depois.png).
+- Para reproduzir no Linux em dois checkouts descartáveis importados com Godot 4.7.2, NumPy, Pillow e um compilador C: `python3 docs/desempenho-cpu/perspectivas/capturar.py /checkout/controle /checkout/candidato /saida_nova --godot /bin/godot`. Não usa GPU, não lê os dados de áudio nem modifica os checkouts.
+
+**Integridade do conteúdo da main:** 5.073 blobs da pasta `art/` idênticos até o SHA do arquivo, zero adições ou remoções. Nos recursos de runtime: 1.783 malhas/buffers, 192 imagens/texturas, 1.700 receitas de importação, 182 shaders/includes, 42 cenas, 254 recursos .tres, 102 JSON e `project.godot` iguais. São classes que se sobrepõem, não devem ser somadas. [Relatório por classe](integridade-dos-recursos.json). Igualdade da fonte não substitui a comparação de pixels e não garante todas as sequências dinâmicas.
