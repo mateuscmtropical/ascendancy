@@ -6,7 +6,7 @@ extends SkeletonModifier3D
 
 ## Fração da inclinação para a frente por osso; pescoço e cabeça devolvem quase tudo.
 const LEAN_SHARES: Dictionary[StringName, float] = {
-	&"pelvis": 0.42, &"spine_01": 0.34, &"spine_02": 0.24, &"neck_01": -0.42, &"Head": -0.46
+	&"pelvis": 0.42, &"spine_01": 0.34, &"spine_02": 0.24, &"neck_01": -0.45, &"Head": -0.48
 }
 ## Torção do tronco para liderar com o ombro esquerdo, afinando a silhueta no arranco.
 const TWIST_SHARES: Dictionary[StringName, float] = {
@@ -14,17 +14,19 @@ const TWIST_SHARES: Dictionary[StringName, float] = {
 }
 const ARMS: Array[StringName] = [&"upperarm_l", &"upperarm_r"]
 
-## Inclinação aerodinâmica máxima (rad) e torção de ombro líder (rad).
-const FORWARD_LEAN: float = 0.38
-const SHOULDER_TWIST: float = 0.19
-## Afundamento extra do quadril (m): menor no Dodge_Forward (já baixa 27 cm) e fundo nos armados.
-const UNARMED_DROP: float = 0.06
-const ARMED_DROP: float = 0.18
+## Inclinação aerodinâmica máxima (rad) e torção de ombro líder (rad), calibradas na ref Genshin
+## (genshin-run-and-dash-comparison.mp4: mergulho fundo em 0,05-0,15 s, subindo já em 0,20 s).
+const FORWARD_LEAN: float = 0.5
+const SHOULDER_TWIST: float = 0.2
+## Afundamento extra do quadril (m): fundo na arrancada (0,05-0,10 s), como o agacho de largada.
+const UNARMED_DROP: float = 0.1
+const ARMED_DROP: float = 0.24
 ## Recolhimento dos braços abertos no Dodge_Forward desarmado (rad).
-const ARM_TUCK: float = 0.22
-## Entrada imediata e saída limpa para emendar corrida ou golpe sem tranco.
-const RAMP_IN_SECONDS: float = 0.04
-const RAMP_OUT_SECONDS: float = 0.11
+const ARM_TUCK: float = 0.25
+## Entrada quase instantânea (pico em ~0,03-0,05 s) e saída suave para emendar corrida/golpe.
+const RAMP_IN_SECONDS: float = 0.025
+const RAMP_OUT_SECONDS: float = 0.1
+const RISE_START_SHARE: float = 0.45
 const RELEASE_GRACE: float = 0.18
 const LONGEST_STEP: float = 1.0 / 30.0
 const REST_THRESHOLD: float = 0.004
@@ -56,9 +58,10 @@ func _bind_bones(skeleton: Skeleton3D) -> void:
 	_arm_bones = _find_bones(skeleton, ARMS)
 
 
-## Chamado a cada passo do dash (share de 0 no início a 1 no fim).
+## Chamado a cada passo do dash (share de 0 no início a 1 no fim): segura fundo até 0,45 e sobe
+## suave já preparando a passada de corrida, como no dash do Genshin Impact.
 func drive(share: float, is_armed: bool) -> void:
-	var tail: float = clampf(inverse_lerp(1.0, 0.65, share), 0.0, 1.0)
+	var tail: float = clampf(inverse_lerp(1.0, RISE_START_SHARE, share), 0.0, 1.0)
 
 	_untold_seconds = 0.0
 	_drop_depth = ARMED_DROP if is_armed else UNARMED_DROP

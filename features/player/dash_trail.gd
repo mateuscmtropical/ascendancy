@@ -6,19 +6,21 @@ extends Node3D
 ## do dash, sem custo no FPS.
 
 const GHOST_SHADER: Shader = preload("res://art/shaders/dash_ghost.gdshader")
-const RIBBON_LIFE: float = 0.22
-const MAX_SAMPLES: int = 26
+const RIBBON_LIFE: float = 0.2
+const MAX_SAMPLES: int = 24
 const GHOST_COUNT: int = 2
-const GHOST_LIFE: float = 0.24
-const GHOST_MARKS: Array[float] = [0.035, 0.135]
-## Deslocamentos locais das 3 fitas de vento (ombro esq., ombro dir., cintura) e meia largura.
+const GHOST_LIFE: float = 0.22
+## Instantes da arrancada em que os ecos congelam a pose (pico do agacho baixo e meio do arranco).
+const GHOST_MARKS: Array[float] = [0.025, 0.105]
+## Deslocamentos locais das 4 fitas finas de vento (ombros, cintura e calcanhar de impulsão).
 const STREAM_OFFSETS: Array[Vector3] = [
-	Vector3(-0.28, 1.18, -0.06),
-	Vector3(0.28, 1.08, -0.06),
-	Vector3(0.0, 0.62, -0.1),
+	Vector3(-0.26, 1.12, -0.06),
+	Vector3(0.26, 1.02, -0.06),
+	Vector3(0.0, 0.58, -0.1),
+	Vector3(0.0, 0.18, -0.08),
 ]
-const STREAM_WIDTHS: Array[float] = [0.075, 0.075, 0.105]
-const STREAM_COLOR: Color = Color(0.84, 0.94, 1.0, 0.58)
+const STREAM_WIDTHS: Array[float] = [0.055, 0.055, 0.08, 0.065]
+const STREAM_COLOR: Color = Color(0.88, 0.96, 1.0, 0.54)
 const DUST_PUFFS: int = 10
 const DUST_LIFETIME: float = 0.36
 const DUST_SIZE: float = 0.32

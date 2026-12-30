@@ -11,17 +11,20 @@ extends Node
 signal rolled
 
 const ACTION: StringName = &"dodge"
-## 4,8 m em 0,42 s: arranco explosivo (~22,8 m/s no instante inicial, desacelerando até ~6,4 m/s na
-## saída) que cruza um golpe largo num piscar, como o dash do Genshin Impact e o Trickster de DMC5.
-const ROLL_DISTANCE: float = 4.8
-const ROLL_SECONDS: float = 0.42
-## 0,30 s (18 quadros a 60 Hz) intocável: cobre todo o trecho ativo até a saída antecipada em
-## corrida (RELEASE_SHARE = 0,72 -> 0,302 s) e mantém a folga acima de TimelyDefence.SLIP_WINDOW.
-const INVULNERABLE_SECONDS: float = 0.30
+## 4,6 m em 0,38 s com curva frontal (expoente 2,5, estudada quadro a quadro em
+## genshin-run-and-dash-comparison.mp4 a 20 fps): ~82% do deslocamento sai nos primeiros 0,19 s
+## (arranco inicial ~30 m/s) e desacelera suave até a velocidade da corrida na saída antecipada.
+const ROLL_DISTANCE: float = 4.6
+const ROLL_SECONDS: float = 0.38
+## 0,28 s (~17 quadros a 60 Hz) intocável: janela do dash do Genshin (~16-18 quadros), cobre toda a
+## arrancada até a saída em corrida (0,266 s) e mantém folga sobre SLIP_WINDOW (0,24 s).
+const INVULNERABLE_SECONDS: float = 0.28
 const STAMINA_COST: float = 20.0
 ## Com o direcional apertado o dash nunca fica abaixo do passo pedido e entrega essa velocidade na
-## saída; passada esta parte dele, o direcional devolve o corpo direto na corrida/disparada.
-const RELEASE_SHARE: float = 0.72
+## saída; passada esta parte dele (0,266 s), o direcional devolve o corpo direto na corrida/sprint.
+const RELEASE_SHARE: float = 0.7
+## Expoente da curva de arrancada (1 - (1 - share)^p): explosão concentrada no início, como Genshin.
+const BURST_POWER: float = 2.5
 ## Sem direcional, o corpo freia firme ao assentar.
 const SETTLE_SPEED_SHARE: float = 0.25
 const FALL_GRAVITY: float = 20.0
@@ -276,11 +279,11 @@ func _carry_speed() -> float:
 	return PlayerController.SPEED_BY_STANCE[GroundGait.asked_by(input_vector)]
 
 
-## Parte do caminho feita na parte share do tempo: arranco forte que freia (1 - (1 - share)²).
+## Parte do caminho feita na parte share do tempo: arranco frontal forte (1 - (1 - share)^2,5).
 static func _covered_at(share: float) -> float:
 	var left: float = 1.0 - clampf(share, 0.0, 1.0)
 
-	return 1.0 - left * left
+	return 1.0 - pow(left, BURST_POWER)
 
 
 func _asked_direction() -> Vector3:
