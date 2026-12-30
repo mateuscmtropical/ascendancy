@@ -15,9 +15,9 @@ const FALLEN: float = 0.16
 const BOB: float = 0.12
 ## A barra e o cristal ficam em cima disto.
 const TOP: float = 1.75
-## Batidas por segundo: pousada no ar, correndo e no aviso.
-const BEATS: Vector3 = Vector3(5.0, 7.5, 11.0)
-const BEAT_ANGLE: float = 0.72
+## Batidas por segundo e amplitude funda de asa (ref: moth-gloamwing-example em câmera lenta).
+const BEATS: Vector3 = Vector3(5.0, 7.8, 11.5)
+const BEAT_ANGLE: float = 0.94
 const WING_ROOT: Vector3 = Vector3(0.09, 0.05, 0.02)
 const HIND_ROOT: Vector3 = Vector3(0.08, 0.02, -0.1)
 const LEGS: int = 6
@@ -148,7 +148,7 @@ func pose(delta: float) -> void:
 
 func _pose_torso(delta: float, speed: float, is_loose: bool) -> void:
 	var move: StringName = _move_name()
-	var hover_y: float = HOVER + sin(_seconds * 2.3) * BOB + sin(_phase) * 0.03
+	var hover_y: float = HOVER + sin(_seconds * 2.3) * BOB + sin(_phase) * 0.055
 	var walk_lean: float = LEAN * clampf(speed / 4.0, 0.2, 1.0)
 
 	_pose_pos = Vector3(0.0, hover_y, 0.0)
@@ -243,7 +243,7 @@ func _pose_wings(delta: float, is_loose: bool) -> void:
 	for index in 4:
 		var side: float = 1.0 if index < 2 else -1.0
 		var is_hind: bool = index % 2 == 1
-		var ang: float = sin(_phase - (0.7 if is_hind else 0.0)) * BEAT_ANGLE + 0.18
+		var ang: float = sin(_phase - (0.42 if is_hind else 0.0)) * BEAT_ANGLE + 0.22
 		var swp: float = 0.0
 
 		if move != &"" and not is_loose and _dead <= 0.0:
@@ -294,7 +294,7 @@ func _pose_wings(delta: float, is_loose: bool) -> void:
 
 		_wings[index].basis = yaw_b * roll_b
 
-	_belly.rotation.x = 0.12 * sin(_phase * 0.5) - _body.rotation.x * 0.35
+	_belly.rotation.x = -0.18 * sin(_phase) - _body.rotation.x * 0.35
 
 
 func _pose_legs(delta: float, is_loose: bool) -> void:
@@ -303,7 +303,7 @@ func _pose_legs(delta: float, is_loose: bool) -> void:
 
 	for index in LEGS:
 		var side: float = 1.0 if index < 3 else -1.0
-		var rx: float = 0.15 * sin(_seconds * 3.0 + index)
+		var rx: float = 0.32 + 0.14 * sin(_seconds * 3.0 + index)
 		var rz: float = side * 0.5 * _dead
 
 		if move == &"rake" and not is_loose and _dead <= 0.0:
