@@ -35,7 +35,7 @@ const THROW_GUARD: Dictionary = {
 }
 
 const BLOWS: Dictionary[StringName, Dictionary] = {
-	# O braço abre lá atrás e varre a frente inteira, esticando.
+	# O braço abre lá atrás e varre a frente inteira, esticando (ref: Swamp Monster 0:44).
 	&"wide_slap":
 	{
 		"seconds": 1.3,
@@ -46,50 +46,52 @@ const BLOWS: Dictionary[StringName, Dictionary] = {
 				0.3,
 				"out",
 				{
-					"hips": Vector3(4, -26, 0),
-					"hips_at": Vector3(-0.05, -0.05, -0.03),
-					"chest": Vector3(-4, -40, 0),
-					"head": Vector3(0, 40, 0),
-					"hand.R": Vector3(-0.95, 0.74, -0.3),
-					"hand.L": Vector3(0.36, 0.5, 0.26),
+					"swell": Vector3(1.08, 0.92, 1.08),
+					"hips": Vector3(4, -32, 0),
+					"hips_at": Vector3(-0.07, -0.07, -0.05),
+					"chest": Vector3(-6, -48, -6),
+					"head": Vector3(0, 44, 0),
+					"hand.R": Vector3(-1.08, 0.84, -0.38),
+					"hand.L": Vector3(0.42, 0.56, 0.28),
 				}
 			],
 			[
 				0.42,
 				"in",
 				{
-					"hips": Vector3(8, 2, 0),
-					"chest": Vector3(8, -4, 0),
+					"hips": Vector3(10, 4, 0),
+					"chest": Vector3(10, -4, -6),
 					"head": Vector3(-6, 6, 0),
-					"hand.R": Vector3(-1.0, 0.62, 0.6),
+					"hand.R": Vector3(-1.12, 0.66, 0.66),
 				}
 			],
 			[
 				0.5,
 				"line",
 				{
-					"hips": Vector3(8, 20, 0),
-					"hips_at": Vector3(0.03, -0.07, 0.05),
-					"chest": Vector3(10, 30, 0),
-					"head": Vector3(-8, -22, 0),
-					"hand.R": Vector3(-0.2, 0.58, 1.05),
+					"swell": Vector3(0.92, 1.04, 1.16),
+					"hips": Vector3(10, 26, 0),
+					"hips_at": Vector3(0.05, -0.09, 0.08),
+					"chest": Vector3(12, 38, 6),
+					"head": Vector3(-8, -26, 0),
+					"hand.R": Vector3(-0.18, 0.6, 1.22),
 				}
 			],
 			[
 				0.68,
 				"out",
 				{
-					"hips": Vector3(6, 32, 0),
-					"chest": Vector3(8, 50, 0),
-					"head": Vector3(-4, -44, 0),
-					"hand.R": Vector3(0.3, 0.52, 0.7),
-					"hand.L": Vector3(0.5, 0.42, -0.2),
+					"hips": Vector3(8, 38, 0),
+					"chest": Vector3(10, 56, 8),
+					"head": Vector3(-4, -48, 0),
+					"hand.R": Vector3(0.36, 0.54, 0.78),
+					"hand.L": Vector3(0.56, 0.44, -0.24),
 				}
 			],
 			[1.3, "ease", MireClips.READY],
 		],
 	},
-	# Os dois punhos juntos no alto e o corpo inteiro em cima deles, sem sair do chão.
+	# Os dois punhos juntos no alto e o corpo inteiro em cima deles (ref: Swamp Monster 0:41).
 	&"double_fist":
 	{
 		"seconds": 1.9,
@@ -100,30 +102,39 @@ const BLOWS: Dictionary[StringName, Dictionary] = {
 				0.4,
 				"out",
 				{
-					"swell": Vector3(0.9, 1.16, 0.9),
-					"hips": Vector3(-8, 0, 0),
-					"hips_at": Vector3(0, 0.03, -0.05),
-					"chest": Vector3(-14, 0, 0),
-					"head": Vector3(-10, 0, 0),
-					"hand.L": Vector3(0.14, 1.16, -0.04),
-					"hand.R": Vector3(-0.14, 1.16, -0.04),
+					"swell": Vector3(0.86, 1.22, 0.86),
+					"hips": Vector3(-12, 0, 0),
+					"hips_at": Vector3(0, 0.05, -0.06),
+					"chest": Vector3(-18, 0, 0),
+					"head": Vector3(-12, 0, 0),
+					"hand.L": Vector3(0.18, 1.22, -0.06),
+					"hand.R": Vector3(-0.18, 1.22, -0.06),
 				}
 			],
-			[0.62, "ease", {"chest": Vector3(-20, 0, 0), "hand.L": Vector3(0.12, 1.24, -0.16)}],
+			[
+				0.62,
+				"ease",
+				{
+					"swell": Vector3(0.82, 1.28, 0.82),
+					"chest": Vector3(-24, 0, 0),
+					"hand.L": Vector3(0.14, 1.32, -0.18),
+					"hand.R": Vector3(-0.14, 1.32, -0.18)
+				}
+			],
 			[
 				0.8,
 				"in",
 				{
-					"swell": Vector3(1.16, 0.82, 1.18),
-					"hips": Vector3(20, 0, 0),
-					"hips_at": Vector3(0, -0.1, 0.1),
-					"chest": Vector3(26, 0, 0),
+					"swell": Vector3(1.24, 0.74, 1.24),
+					"hips": Vector3(24, 0, 0),
+					"hips_at": Vector3(0, -0.13, 0.12),
+					"chest": Vector3(30, 0, 0),
 					"head": Vector3(-20, 0, 0),
-					"hand.L": Vector3(0.12, 0.72, 0.84),
-					"hand.R": Vector3(-0.12, 0.72, 0.84),
+					"hand.L": Vector3(0.12, 0.72, 0.92),
+					"hand.R": Vector3(-0.12, 0.72, 0.92),
 				}
 			],
-			[0.96, "out", {"swell": Vector3(1.22, 0.76, 1.22), "hips_at": Vector3(0, -0.12, 0.08)}],
+			[0.96, "out", {"swell": Vector3(1.3, 0.7, 1.28), "hips_at": Vector3(0, -0.15, 0.1)}],
 			[1.25, "ease", {"swell": Vector3(1.1, 0.88, 1.1)}],
 			[1.9, "ease", MireClips.READY],
 		],
@@ -429,16 +440,16 @@ static func _walk(share: float) -> Dictionary:
 	}
 
 
-## Rodeando: o mesmo passo, mais baixo, com os braços abertos e altos como quem vai agarrar.
+## Rodeando: baixo e largo, com os braços abertos e altos como emboscada (ref: Swamp Monster 0:03).
 static func _stalk(share: float) -> Dictionary:
 	var pose: Dictionary = _walk(share)
 	var sway: float = sin(share * TAU)
 
-	pose["hips_at"] += Vector3(0, -0.03, 0)
-	pose["chest"] = Vector3(18, 7.0 * sway, -5.0 * sway)
-	pose["head"] = Vector3(-24, -5.0 * sway, 4.0 * sway)
-	pose["hand.L"] = Vector3(0.58, 0.66 + 0.07 * sway, 0.34)
-	pose["hand.R"] = Vector3(-0.58, 0.66 - 0.07 * sway, 0.34)
+	pose["hips_at"] += Vector3(0, -0.05, 0)
+	pose["chest"] = Vector3(22, 10.0 * sway, -6.0 * sway)
+	pose["head"] = Vector3(-26, -6.0 * sway, 5.0 * sway)
+	pose["hand.L"] = Vector3(0.68, 0.74 + 0.08 * sway, 0.36)
+	pose["hand.R"] = Vector3(-0.68, 0.74 - 0.08 * sway, 0.36)
 
 	return pose
 
