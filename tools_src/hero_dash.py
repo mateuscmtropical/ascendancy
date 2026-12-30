@@ -74,21 +74,23 @@ def between_keys(t: float) -> list:
     )
 
 
-def flung(pose: Pose, side: str, far: float, share: float) -> Pose:
-    """The arm behind him, long, close to the body, the palm in: the blade, if there is one, streams after it."""
+def flung(pose: Pose, side: str, far: float, share: float, has_sword: bool = False) -> Pose:
+    """The arm behind him, long, close to the body, the palm in: the blade, if there is one, streams after it, and comes back
+    ahead around his side (straight down its point went into the floor)."""
     way = 1.0 if side == "l" else -1.0
     near = 1.0 - far
     spot = np.array(((0.2 - 0.04 * near) * way, -0.2 - 0.24 * near, -0.47 * far + 0.12 * near))
+    out = 0.06 + (2.6 * max(far * near, 0.0) if has_sword else 0.0)
     held = pose.copy()
     # the shoulders of the sprint are up by the ears
     held.turns[held.rig.at[f"clavicle_{side}"]] = held.rig.turns[held.rig.at[f"clavicle_{side}"]]
     held.touch()
-    held.hand(side, held.place(f"upperarm_{side}") + spot, (0.6 * way, 0.2, -0.5), (0.06 * way, -0.16 - 0.4 * near, -far + 0.5 * near))
+    held.hand(side, held.place(f"upperarm_{side}") + spot, (0.6 * way, 0.2, -0.5), (out * way, -0.16 - 0.4 * near, -far + 0.5 * near))
 
     return pose.mixed(held, share, pose.rig.children(f"clavicle_{side}"))
 
 
-def posed(rig: Rig, stride: Pose, kept: tuple, t: float) -> Pose:
+def posed(rig: Rig, stride: Pose, kept: tuple, t: float, has_sword: bool = False) -> Pose:
     up, ahead, over, tilt, turn, *left, left_tip, right_side, right_up, right_ahead, right_tip, far = between_keys(t)
     rest_places, rest = rig.rest_world
     hips = rig.at["pelvis"]
@@ -110,7 +112,7 @@ def posed(rig: Rig, stride: Pose, kept: tuple, t: float) -> Pose:
         pose.lay(f"ball_{side}", slerp(hung, rest[ball], flat))
 
     for side, share in zip(("r", "l"), kept):
-        pose = flung(pose, side, far, 1.0 - share)
+        pose = flung(pose, side, far, 1.0 - share, has_sword and side == "r")
 
     return pose
 
@@ -122,7 +124,7 @@ def built(libraries: dict, rig: Rig, name: str) -> list:
     poses = []
 
     for index in range(round(SECONDS * RATE) + 1):
-        poses.append(posed(rig, stride, kept, index / RATE))
+        poses.append(posed(rig, stride, kept, index / RATE, name != "Dash"))
 
     return poses
 
