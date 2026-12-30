@@ -44,6 +44,8 @@ const CHAIN_SWAY_BY_ANIMATION: Dictionary[StringName, float] = {
 }
 const CHAIN_SWAY_SPEED: Vector2 = Vector2(2.3, 1.7)
 const CHAIN_PHASE_STEP: float = 1.9
+const CHAIN_SWAY_FOLLOW: float = 6.0
+const TURBO_CHAIN_BOOST: float = 1.35
 const LIGHT_FLICKER_SPEED: float = 9.0
 const LIGHT_FLICKER_SHARE: float = 0.3
 ## As fitas de fogo abrem no shader para além da caixa da malha (metros).
@@ -92,6 +94,8 @@ var is_airborne: bool = false
 var has_rider: bool = false
 
 var _chain_sway: float = 0.0
+var _shown_chain_sway: float = 0.0
+var _chain_phase: float = 0.0
 var _burn: float = 1.0
 var _burn_tween: Tween
 var _fire_emitters: Array[GPUParticles3D] = []
@@ -151,7 +155,7 @@ func _process(delta: float) -> void:
 
 	_show_fire(should_show_fire(distance, is_on_screen))
 	_step_animation(0.0 if has_rider else animation_step_for(distance, is_on_screen))
-	_sway_chains()
+	_sway_chains(delta)
 	_flicker_lights()
 
 	if _burn > MIN_BURN_TO_MARK and not is_airborne:
@@ -333,12 +337,21 @@ func _collect_chain_bones() -> void:
 			)
 
 
-func _sway_chains() -> void:
+func _sway_chains(delta: float) -> void:
+	var pace: float = maxf(absf(_animation_player.speed_scale), 0.35)
+	var boost: float = TURBO_CHAIN_BOOST if is_turbo_on() else 1.0
+	var target_sway: float = _chain_sway * boost
+
+	_chain_phase += delta * pace * boost
+	_shown_chain_sway = lerpf(_shown_chain_sway, target_sway, 1.0 - exp(-CHAIN_SWAY_FOLLOW * delta))
+
 	for chain_index in _chain_bone_indices.size():
 		var phase: float = chain_index * CHAIN_PHASE_STEP
-		var sideways_angle: float = sin(_seconds_alive * CHAIN_SWAY_SPEED.x + phase) * _chain_sway
+		var sideways_angle: float = (
+			sin(_chain_phase * CHAIN_SWAY_SPEED.x + phase) * _shown_chain_sway
+		)
 		var lengthwise_angle: float = (
-			sin(_seconds_alive * CHAIN_SWAY_SPEED.y + phase * 1.3) * _chain_sway
+			sin(_chain_phase * CHAIN_SWAY_SPEED.y + phase * 1.3) * _shown_chain_sway
 		)
 		var sway: Quaternion = (
 			Quaternion(Vector3.RIGHT, sideways_angle) * Quaternion(Vector3.BACK, lengthwise_angle)

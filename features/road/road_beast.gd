@@ -9,8 +9,9 @@ const RUN: StringName = &"Run"
 const IDLE: StringName = &"Idle"
 ## Metros por segundo do passo de cada clipe, no tamanho do modelo (CreatureStride).
 const CLIP_SPEEDS: Dictionary[StringName, float] = {WALK: 0.65, RUN: 5.2}
-## Daqui para cima ele galopa.
-const GALLOP: float = 4.0
+## Daqui para cima entra no galope (ref: horse-gait-hologram.mp4), sem acelerar WalkSlow demais.
+const GALLOP: float = 2.6
+const PACE_RANGE: Vector2 = Vector2(0.55, 2.4)
 const HURRY: float = 1.5
 const LAG: float = 2.0
 const SNAP: float = 30.0
@@ -100,8 +101,9 @@ func saddle() -> Transform3D:
 
 func _play_gait(pace: float) -> void:
 	var clip: StringName = RUN if pace > GALLOP and _player.has_animation(RUN) else WALK
+	var rhythm: float = clampf(pace / (CLIP_SPEEDS[clip] * size), PACE_RANGE.x, PACE_RANGE.y)
 
-	_play(clip, pace / (CLIP_SPEEDS[clip] * size))
+	_play(clip, rhythm)
 
 
 func _play(clip: StringName, rhythm: float) -> void:

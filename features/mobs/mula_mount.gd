@@ -15,6 +15,7 @@ const SUMMON_ARC_LIMITS: Vector2 = Vector2(6.0, 40.0)
 ## Pousa a este tanto de quem chamou, ao lado e um pouco à frente.
 const SUMMON_LANDING_OFFSET: Vector3 = Vector3(1.8, 0.0, 1.2)
 const SUMMON_TURN_SPEED: float = 6.0
+const SUMMON_MAX_PITCH: float = 0.32
 ## Até onde ela procura o chão para descer quando o cavaleiro apeia no ar.
 const GROUND_PROBE: float = 400.0
 ## Chamada, ela procura o chão do pouso a partir desta altura acima dos pés de quem chamou: numa
@@ -132,14 +133,21 @@ func _physics_process(delta: float) -> void:
 	heading = next_position - previous
 	_mula.global_position = next_position
 
-	if Vector2(heading.x, heading.z).length() > 0.001:
+	var flat_speed: float = Vector2(heading.x, heading.z).length()
+
+	if flat_speed > 0.001:
 		_mula.global_rotation.y = lerp_angle(
 			_mula.global_rotation.y, atan2(heading.x, heading.z), SUMMON_TURN_SPEED * delta
 		)
+		var pitch: float = clampf(
+			-atan2(heading.y, flat_speed), -SUMMON_MAX_PITCH, SUMMON_MAX_PITCH
+		)
+		_mula.rotation.x = lerp_angle(_mula.rotation.x, pitch, SUMMON_TURN_SPEED * delta)
 
 	if _flight_progress < 1.0:
 		return
 
+	_mula.rotation.x = 0.0
 	_mula.is_airborne = false
 	_mula.play_animation(MulaSemCabeca.IDLE_ANIMATION)
 	set_physics_process(false)
