@@ -1,0 +1,153 @@
+extends "res://tests/shots/forest_control.gd"
+## Somente QA. No mesmo mundo da mata deste checkout, substitui o sorteio da população por 45 atores
+## com poses, espécies, escala, grupo e semente fixos. Não é uma medição do jogo livre.
+const COUNTS := [16, 5, 1, 9, 0, 6, 3, 3, 2]
+const TICKS := 480
+var _roster: Array[Creature] = []
+var _packs: Dictionary = {}
+var _anchor := Vector3.ZERO
+var _pin := false
+var _travel_squared := 0.0
+
+func _hold_player() -> void:
+	if _pin:
+		_travel_squared = maxf(_travel_squared, _player.global_position.distance_squared_to(_anchor))
+		_player.global_position = _anchor
+		_player.velocity = Vector3.ZERO
+
+func _packed_state() -> Dictionary:
+	var stat := _state()
+	var actors := []
+	for i in _roster.size():
+		var c := _roster[i]
+		var pos := c.global_position
+		var contact := 0
+		for other in _roster:
+			if c != other and c.global_position.distance_squared_to(other.global_position) <= 15.0 * 15.0:
+				contact += 1
+		actors.append([int(c.species),c.size,c.is_archer,pos.x,pos.y,pos.z,c.rotation.y,int(c.mood()),c.vitals.value(Vitals.Pool.HEALTH),contact,c._feud._look_left,c._random.state])
+	stat["actors"] = actors
+	stat["max_pin_adjust_m"] = sqrt(_travel_squared)
+	return stat
+
+func _calibration(tag: String) -> void:
+	var t := Time.get_ticks_usec()
+	var point := Vector2(0.33,-0.13)
+	for index in 50000:
+		point = (point + Vector2(0.1,-0.03)).rotated(0.03).normalized()
+	print("CONTROL calibration ",tag," us=", Time.get_ticks_usec()-t," result=",point)
+
+func _install_roster() -> void:
+	var rings: CreatureRings = _hub.get_node("OpenWorld/Creatures")
+	var n := 0
+	seed(7987701)
+	for sp in COUNTS.size():
+		var pack: Array[Creature] = []
+		_packs[sp] = pack
+		for j in int(COUNTS[sp]):
+			var c := Creature.new()
+			c.set_meta(&"qa_cpu_actor_key", n+10)
+			c.species = sp as Creature.Species
+			# Mesmo censo da referência (inclusive gado), sem empilhar atores nem apoiar no vazio.
+			var length := 23.0 + 10.0 * float(n % 6)
+			var a := float(n) * 2.399963229728653
+			var xy := CONTROL_SPOT + Vector2(cos(a),sin(a)) * length
+			var h: float = rings.ground.call(xy.x,xy.y)
+			c.size = 1.0
+			c.is_archer = sp == Creature.Species.GOBLIN and j < 2
+			c.position = Vector3(xy.x, h, xy.y)
+			c.rotation.y = a
+			c.prey = _player
+			c.ground = rings.ground
+			c.is_water = rings.is_water
+			c.group = pack
+			c.seed_random(281023+n)
+			# CreatureFeud sampled the unseeded RNG inside Creature.new(), before seed_random.
+			# Set this one precall state from the prescribed seed, preserving downstream RNG exactly.
+			var rng_state := c._random.state
+			c._feud = CreatureFeud.new(c)
+			c._random.state = rng_state
+			c.vitals.god_mode = true # Mantém a população fixa; IA, modelos, colisão e animação rodam.
+			pack.append(c)
+			_roster.append(c)
+			rings.add_child(c)
+			n += 1
+
+func _clear_roster() -> void:
+	for c in _roster:
+		c.queue_free()
+	_roster.clear()
+	_packs.clear()
+	for i in 3:
+		await get_tree().physics_frame
+
+func _run_route() -> void:
+	_life = _player.find_children("*","Vitals",true,false)[0] as Vitals
+	_life.god_mode = true
+	var rings: CreatureRings = _hub.get_node("OpenWorld/Creatures")
+	var closed: Array[CreatureRings.Site] = []
+	# Este é o mesmo ponto de injeção que os testes de bandos usam: não altera o código do spawner.
+	rings.use_sites(closed)
+	get_tree().physics_frame.connect(_watch_jump)
+	get_tree().physics_frame.connect(_hold_player)
+	await _settle_forest()
+	if invalid: return
+	var now := Engine.get_physics_frames()
+	var file_path: String = _arguments.get("--age-file","")
+	var goal: int
+	if FileAccess.file_exists(file_path):
+		goal = FileAccess.get_file_as_string(file_path).to_int()
+	else:
+		goal = ceili((now + maxi(2048,ceili(now*0.45))) / 1024.0)*1024
+		var h := FileAccess.open(file_path,FileAccess.WRITE)
+		h.store_string(str(goal))
+		h.close()
+	print("CONTROL common_age ready=",now," target=",goal)
+	if now > goal:
+		print("CONTROL common_age overshoot")
+		return
+	while Engine.get_physics_frames() < goal:
+		await get_tree().physics_frame
+	_place_player(CONTROL_SPOT)
+	_anchor = _player.global_position
+	_pin = true
+	for pass_i in 2:
+		_hub.set_time_of_day(TIME_OF_DAY)
+		_player.global_position = _anchor
+		_player.velocity = Vector3.ZERO
+		_travel_squared = 0
+		_install_roster()
+		var label := "mata_45_fixos_" + str(pass_i+1)
+		var s := _packed_state()
+		print("CONTROL sample_tick ",label," ",Engine.get_physics_frames())
+		print("CONTROL census ",JSON.stringify({"step":label,"phase":"before","state":s}))
+		_calibration(label+"_before")
+		_before(label)
+		await _record(label, float(TICKS)/60)
+		_after(label)
+		_calibration(label+"_after")
+		print("CONTROL census ",JSON.stringify({"step":label,"phase":"after","state":_packed_state()}))
+		await _clear_roster()
+
+var _think_start: int = 0
+
+func _brain_hist() -> Dictionary:
+	var table := {}
+	var moods := {}
+	for c in _roster:
+		var val := "%s/%s/%s" % [c._ease._stride,c._ease._wait,c._ease._pose_every]
+		table[val] = int(table.get(val,0))+1
+		var key := str(c.mood())
+		moods[key] = int(moods.get(key,0))+1
+	return {"stride_wait_pose_every":table, "mood":moods}
+
+func _before(stage: String) -> void:
+	var hist := _brain_hist()
+	_think_start = CreatureEase.thoughts()
+	print("CONTROL decisions ", JSON.stringify({"step":stage,"phase":"before","absolute":_think_start,"hist":hist}))
+	super._before(stage)
+
+func _after(stage: String) -> void:
+	super._after(stage)
+	var dt := CreatureEase.thoughts()-_think_start
+	print("CONTROL decisions ", JSON.stringify({"step":stage,"phase":"after","brains_delta":dt,"hist":_brain_hist()}))
