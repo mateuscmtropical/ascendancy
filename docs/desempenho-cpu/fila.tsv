@@ -1,0 +1,28 @@
+id	owner	subsystem	status	hypothesis	proof
+B01	B	core	MAPEADO	Medir eventos reais evitando polling	boot, consultar e alterar opções, salvar ao sair
+B02	B	features/audio	MAPEADO	Medir dispatch/seleção/pool sem mudar número/prioridade de vozes	ordem, tempo e parâmetros; silêncio não mede decodificação original
+A03	A	features/barrow	MAPEADO	Separar parado/movendo; não duplicar fix de transformações do #316	transforms, deslocamentos e mola equivalentes
+B04	B	features/boot	MAPEADO	Perfilar Boot→Hub fria/quente, I/O, deserialize e spawn	mesma sequência e restore do save
+B05	B	features/combat	MAPEADO	Custo por golpe/alvo vs ocioso; eventos repetidos e queries	replay hit/parry/dash/recuperação e tempos
+A06	A	features/destruction	MAPEADO	Listas de atividade, pincéis e projeção duplicada	vértices/colisão, máscaras, dano e reparação
+A07	A	features/floor	MAPEADO	Construção e simulação, procura de nós estáticos	ciclo por sala, gates, dano, luz e animação
+A08	A	features/hub	MAPEADO	Atualizações das lojas fechadas e eventos NPC	mesma oferta, horários, rotas e transforms
+B09	B	features/inventory	MAPEADO	Reabertura, montagem, invalidação de grid	mesmos slots, ordem e peso; equipamentos reservados
+A10	A	features/life	MAPEADO	Alocação, busca por grupo e tarefas constantes	snapshots nos mesmos instantes e mesma densidade
+B11	B	features/magic	MAPEADO	Medir alocações/queries redundantes sem tocar armas/roleta	timings, contagem, transform e trajetórias por tick
+B12	B	features/map	MAPEADO	Custo mesma célula/atravessar várias e diferença de bytes	máscara bit a bit em bordas, raios e save/reload
+B13	B	features/mobs	MAPEADO	Busca de vizinhos e caches conservadores, respeitar seed e ordem	replay de alvo, ataque, dano e posição; reservados sem edição
+B14	B	features/player	MAPEADO	Transformações duplicadas em repouso e movimento	poses/inputs por tick em rampa, salto e combo
+B15	B	features/progress	MAPEADO	Comparação de snapshots sem atrasar gravação	mesmo payload, round-trip inclusive corrupção e saída
+B16	B	features/quests	MAPEADO	Rebuild por evento com janela aberta/fechada	ordem, estado e texto de cada missão
+A17	A	features/road	MAPEADO	Após buscas já otimizadas, rever spawns e varredura em teleporte	mesmos IDs, ordem, orientação e horários
+A18	A	features/roc	MAPEADO	Separar atualizações de estado no chão e no ar	trajetória, transições e eventos por tick
+A19	A	features/sky	MAPEADO	Eliminar setters idênticos sem alterar curva do entardecer	cores, luz, estado e frame software A/B
+A20	A	features/town	MAPEADO	Construção/ordenação e pequenos callbacks; preservar ganho anterior	mesmas malhas, cores, colisores e alcance
+B21	B	features/ui	MAPEADO	Medir estado inalterado versus redraw e mudança de layout	mesmos controles, valores e pixels 720p/1080p
+A22	A	features/water	MAPEADO	Consultas de corrente/nível redundantes e upload de parâmetros	mesmos níveis, partículas e transforms por frame
+A23	A	features/westfold	MAPEADO	Custos na entrada vs durante permanência	mesmos eventos, colisão e visibilidade
+A24	A	features/wilds	MAPEADO	Rever consultas duplicadas/transferências; sem reduzir distância nem cadência	mesma ordem de streaming, buffers e teleporte
+A25	A	world	MAPEADO	Reutilizar projeções nas passagens de carve, não refazer RNG em regiões presentes	alturas, vértices, ordem e colisões por seed
+A26	A	world/dungeons	MAPEADO	Rever reconstrução de tabelas por sala e transição	gerar oito masmorras, igualdade de topologia e transforms
+A27	A	world/floors	MAPEADO	Separar parse frio e leitura quente	mesmos mapas, coordenadas e seed
