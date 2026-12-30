@@ -71,7 +71,9 @@
      "attributes": {
       "POSITION": 13,
       "NORMAL": 14,
-      "COLOR_0": 15
+      "COLOR_0": 15,
+      "TEXCOORD_0": 43,
+      "TEXCOORD_1": 43
      },
      "indices": 16,
      "material": 3
@@ -582,6 +584,12 @@
    "componentType": 5123,
    "count": 12,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 43,
+   "componentType": 5126,
+   "count": 65,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -851,12 +859,23 @@
    "byteOffset": 1284472,
    "byteLength": 24,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 520,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "house_long.bin",
    "byteLength": 1284496
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 520,
+   "uri": "data:application/octet-stream;base64,ZmZmPzMz40BmZmY/Zmb2QPWaXj9k2fhAY2hIP+3s+kDSLyc/FlD8QAQAAD/NzPxAXaCxPhZQ/ECCXl4+7ez6QEqUBT5k2fhAzczMPWZm9kDNzMw9MzPjQGZmZj8zM8NAZmZmP2Zm1kDzml4/ZNnYQGFoSD/t7NpA0S8nPxZQ3ED+//8+zczcQF6gsT4WUNxAeF5ePu3s2kA1lAU+ZNnYQM3MzD1mZtZAzczMPTMzw0DNzJxAMzODQM3MnEBmZpZAX9ObQGTZmEANDZlA7eyaQPrllEAWUJxAAACQQM3MnEAGGotAFlCcQPTyhkDt7JpAoiyEQGTZmEAzM4NAZmaWQDMzg0AzM4NAzcycQDMzo0DNzJxAzcy8QDMzg0DNzLxAMzODQDMzo0CamTlAZmYGQJqZOUCamTlAZmYGQJqZOUBmZgZAZmYGQM3MnEDNzMw9zcycQGZmZj8zM4NAZmZmPzMzg0DNzMw9mpk5QDMzo0CamTlAzcy8QGZmBkDNzLxAZmYGQDMzo0DNzPxAMzPDQM3M/EDNzNxAMzPjQM3M3EAzM+NAMzPDQJqZOUDNzIw/mpk5QDMz8z9mZgZAMzPzP2ZmBkDNzIw/mpl5QDMzw0CamXlAzczcQGZmRkDNzNxAZmZGQDMzw0BmZmY/ZmZGQGZmZj+amXlAzczMPZqZeUDNzMw9ZmZGQA=="
   }
  ]
 }

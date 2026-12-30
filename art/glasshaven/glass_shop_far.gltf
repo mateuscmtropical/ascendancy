@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 9,
       "NORMAL": 10,
-      "COLOR_0": 11
+      "COLOR_0": 11,
+      "TEXCOORD_0": 37,
+      "TEXCOORD_1": 37
      },
      "indices": 12,
      "material": 2
@@ -468,6 +470,12 @@
    "componentType": 5123,
    "count": 264,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 37,
+   "componentType": 5126,
+   "count": 120,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -701,12 +709,23 @@
    "byteOffset": 262768,
    "byteLength": 528,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 960,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "glass_shop_far.bin",
    "byteLength": 263296
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 960,
+   "uri": "data:application/octet-stream;base64,zcycQM3MjD/NzJxA33rUP17Tm0BnPOA/DA2ZQMUz6j/65ZRAkdzwPwAAkEAzM/M/BhqLQJHc8D/08oZAxTPqP6IshEBnPOA/MzODQN961D8zM4NAzcyMP83M/EDNzIw/zcz8QN961D9e0/tAZzzgPwwN+UDFM+o/+uX0QJHc8D8AAPBAMzPzPwYa60CR3PA/9PLmQMUz6j+iLORAZzzgPzMz40DfetQ/MzPjQM3MjD/NzNxAMzODQM3M3EC4HpVAXtPbQBoPmEAMDdlA8YyaQPrl1EAkN5xAAADQQM3MnEAGGstAJDecQPTyxkDxjJpAoizEQBoPmEAzM8NAuB6VQDMzw0AzM4NAMzPzPzMzo0AzM/M/uB61QHlN7z8aD7hAMTTkP/GMukDol9M/JDe8QAAAwD/NzLxAF2isPyQ3vEDPy5s/8Yy6QIeykD8aD7hAzcyMP7getUDNzIw/MzOjQJqZeUAzM4NAmpl5QM3MnEBmZkZAzcycQGZmRkAzM4NAzcy8QDMzg0DNzLxAzcycQDMzo0DNzJxAMzOjQDMzg0CamXlAMzPDQJqZeUDNzNxAZmZGQM3M3EBmZkZAMzPDQM3MvEAzM8NAzcy8QM3M3EAzM6NAzczcQDMzo0AzM8NAzczcQGZmRkDNzNxAmpl5QDMzw0CamXlAMzPDQGZmRkBmZmY/MzOjQGZmZj/NzLxAzczMPc3MvEDNzMw9MzOjQDMz8z8zM6NAMzPzP83MvEDNzIw/zcy8QM3MjD8zM6NAmpl5QDMzw0CamXlAzczcQGZmRkDNzNxAZmZGQDMzw0AzM/M/zczMPTMz8z9mZmY/zcyMP2ZmZj/NzIw/zczMPc3M3EAzM4NAzczcQM3MnEAzM8NAzcycQDMzw0AzM4NAmpl5QM3MjD+amXlAMzPzP2ZmRkAzM/M/ZmZGQM3MjD8zM/M/MzPjQDMz8z/NzPxAzcyMP83M/EDNzIw/MzPjQM3M3EBmZkZAzczcQJqZeUAzM8NAmpl5QDMzw0BmZkZAmpk5QDMzo0CamTlAzcy8QGZmBkDNzLxAZmYGQDMzo0CamXlAZmZGQJqZeUCamXlAZmZGQJqZeUBmZkZAZmZGQM3M/EBmZgZAzcz8QJqZOUAzM+NAmpk5QDMz40BmZgZAzcycQGZmBkDNzJxAmpk5QDMzg0CamTlAMzODQGZmBkDNzNxAMzPjQM3M3EDNzPxAMzPDQM3M/EAzM8NAMzPjQM3MvEDNzIw/zcy8QDMz8z8zM6NAMzPzPzMzo0DNzIw/"
   }
  ]
 }
