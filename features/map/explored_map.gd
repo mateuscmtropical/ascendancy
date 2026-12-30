@@ -147,7 +147,27 @@ func share_at(point: Vector2) -> float:
 
 
 static func _brightest(one: PackedByteArray, other: PackedByteArray) -> PackedByteArray:
-	for index in one.size():
+	# Áreas nunca vistas são sequências de zeros; áreas já abertas costumam coincidir.
+	# Processe oito células de uma vez só quando o máximo byte a byte já é conhecido.
+	var end: int = one.size() - one.size() % 8
+	for offset in range(0, end, 8):
+		var a: int = one.decode_s64(offset)
+		var b: int = other.decode_s64(offset)
+		if a == b or b == 0 or a == -1:
+			continue
+		if a == 0 or b == -1:
+			one.encode_s64(offset, b)
+			continue
+		# Em cada byte, o oitavo bit evita empréstimo entre vizinhos na subtração dos 7 menores.
+		# O oitavo decide primeiro; se empatar, o carry dos 7 menores escolhe o maior.
+		const LOW: int = 0x7f7f7f7f7f7f7f7f
+		const FIRST: int = 0x0101010101010101
+		var differ: int = a ^ b
+		var carry: int = ((a & LOW) | ~LOW) - (b & LOW)
+		var choose_a: int = (((differ & a) | (~differ & carry)) >> 7) & FIRST
+		var mask: int = choose_a * 255
+		one.encode_s64(offset, (a & mask) | (b & ~mask))
+	for index in range(end, one.size()):
 		one[index] = maxi(one[index], other[index])
 
 	return one
