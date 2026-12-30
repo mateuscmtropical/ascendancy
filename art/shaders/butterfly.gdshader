@@ -33,10 +33,12 @@ void vertex() {
 	vec3 here = wander_offset(time, pick) * vec3(wander_radius, 1.0, wander_radius);
 	vec3 ahead = wander_offset(time + 0.1, pick) * vec3(wander_radius, 1.0, wander_radius);
 	vec2 heading = normalize((ahead - here).xz + vec2(0.0001));
-	float flap = 0.15 + 1.2 * (0.5 + 0.5 * sin(time * flap_rate * (0.85 + pick * 0.3)));
+	float beat_phase = time * flap_rate * (0.85 + pick * 0.3);
+	// Batimento completo em V descendo abaixo do plano do corpo (ref: moth-gloamwing-example).
+	float flap = -0.45 + 1.75 * (0.5 + 0.5 * sin(beat_phase));
 	float side = sign(VERTEX.x);
 	float span = abs(VERTEX.x);
-	vec3 wing = vec3(side * span * cos(flap), span * sin(flap), VERTEX.z);
+	vec3 wing = vec3(side * span * cos(flap), span * sin(flap) - 0.03 * sin(beat_phase), VERTEX.z);
 	mat2 turn = mat2(vec2(heading.y, -heading.x), vec2(heading.x, heading.y));
 
 	wing.xz = turn * wing.xz;
