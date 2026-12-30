@@ -262,7 +262,12 @@ func _kindle_next() -> bool:
 
 ## Acende a próxima célula herdada; devolve se pegou.
 func _kindle_adopted() -> bool:
-	var cell: Vector2i = adopted.keys()[0]
+	# Uma transferência pode carregar milhares de células. A iteração do
+	# dicionário tem a mesma ordem de inserção de keys(), sem copiar o resto.
+	var cell: Vector2i
+	for first: Vector2i in adopted:
+		cell = first
+		break
 	var left: Vector2 = adopted[cell]
 	var is_lit: bool
 
