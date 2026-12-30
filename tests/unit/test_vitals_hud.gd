@@ -167,3 +167,11 @@ func test_health_damage_and_xp_redraw_bars_until_settled() -> void:
 	_hud._process(1.0 / 60.0)
 
 	assert_gt(_hud.bars_redraw_requests(), bars_after_settle, "XP novo redesenha a barra")
+
+
+## With the bar nearly empty the capsule is narrower than it is high.
+func test_a_nearly_empty_bar_is_still_a_shape_the_engine_can_draw() -> void:
+	for width: float in [1.0, 2.5, 7.0, 13.9, 14.0, 14.2, 80.0]:
+		var outline: PackedVector2Array = _hud._capsule_outline(Rect2(20.0, 30.0, width, 14.0))
+
+		assert_gt(Geometry2D.triangulate_polygon(outline).size(), 0, "%.1f px wide" % width)

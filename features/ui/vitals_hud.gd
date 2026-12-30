@@ -333,7 +333,8 @@ func _draw_capsule(rect: Rect2, color: Color, border_color: Color, scale: float)
 	var edge_color: Color = border_color if border_color.a > 0.0 else color
 	var edge_width: float = FRAME_BORDER * scale if border_color.a > 0.0 else 1.0
 
-	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+	# Less than a pixel is nothing to draw.
+	if rect.size.x < 1.0 or rect.size.y < 1.0:
 		return
 
 	outline = _capsule_outline(rect)
@@ -343,7 +344,9 @@ func _draw_capsule(rect: Rect2, color: Color, border_color: Color, scale: float)
 
 
 func _capsule_outline(rect: Rect2) -> PackedVector2Array:
-	var radius: float = minf(rect.size.y, rect.size.x) * 0.5
+	# Never quite half the width: with the two ends on one spot their points fall on each other and
+	# the engine refuses the polygon (a nearly empty bar).
+	var radius: float = minf(rect.size.y * 0.5, rect.size.x * 0.49)
 	var right: Vector2 = Vector2(rect.end.x - radius, rect.get_center().y)
 	var left: Vector2 = Vector2(rect.position.x + radius, rect.get_center().y)
 	var points: PackedVector2Array = PackedVector2Array()
