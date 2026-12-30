@@ -14,6 +14,8 @@ Se **R3 vs R2 >10%**, completar R4 e R5 e então parar; caso contrário, parar a
 
 ## Estado
 
+[Quadro de ganhos por rodada, efeito local e cumulativo](GANHOS.md).
+
 - R1: iniciada. A: mundo/arquitetura e seus serviços. B: core/sistemas de jogo. O checkout e o ambiente de regressão estão sendo recuperados.
 - R2/R3: aguardam revisão, evidência e testes da rodada anterior.
 - R4/R5: ainda não autorizadas pelo critério quantitativo.
