@@ -4,12 +4,12 @@
 
 [resource]
 script = ExtResource("cadence")
-snap_seconds = 0.11
-through_seconds = 0.13
-through_share = 0.38
-multi_through_share = 0.36
+snap_seconds = 0.095
+through_seconds = 0.15
+through_share = 0.4
+multi_through_share = 0.38
 link_blend_seconds = 0.14
 entry_blend_seconds = 0.1
-overshoot = 1.12
-height_shift = 0.22
+overshoot = 1.16
+height_shift = 0.24
 hold_tremble = 0.035
