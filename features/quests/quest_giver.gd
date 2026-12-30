@@ -49,6 +49,7 @@ func _init(given: QuestCatalog.Quest, log_of_quests: QuestLog, quest_dialog: Que
 
 
 func _ready() -> void:
+	set_process_unhandled_input(_players_near > 0)
 	_prompt.text = (
 		"%s\n%s" % [QuestCatalog.QUESTS[quest]["giver"], InputHints.prompt(PROMPT_ACTION, "Talk")]
 	)
@@ -97,10 +98,12 @@ func _on_quest_changed(changed_quest: QuestCatalog.Quest) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body is PlayerController:
 		_players_near += 1
+		set_process_unhandled_input(true)
 		_prompt.visible = true
 
 
 func _on_body_exited(body: Node3D) -> void:
 	if body is PlayerController:
 		_players_near = maxi(_players_near - 1, 0)
+		set_process_unhandled_input(_players_near > 0)
 		_prompt.visible = _players_near > 0
