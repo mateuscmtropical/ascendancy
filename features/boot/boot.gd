@@ -33,7 +33,7 @@ var _screen: LoadingScreen = LoadingScreen.new()
 
 func _ready() -> void:
 	add_child(_screen)
-	# Adiado: GameSettings (autoload anterior) aplica as opções salvas antes do RenderPrimer ler MSAA/TAA.
+	# GameSettings aplica as opções salvas antes de o RenderPrimer ler MSAA/TAA.
 	_open.call_deferred(world_scene)
 
 
@@ -76,11 +76,19 @@ func _open(path: String) -> void:
 	queue_free()
 
 
-## Numa thread, com a barra andando. Uma só: com as dependências divididas (use_sub_threads) as
-## threads do motor ficavam todas à espera umas das outras e o jogo nunca abria (Godot 4.7.2, com a
-## thread de desenho separada).
+## Uma só thread. Com as dependências divididas (use_sub_threads) as threads do motor
+## ficavam todas à espera umas das outras e o jogo nunca abria.
 func _load_world(path: String) -> PackedScene:
 	var progress: Array = []
+
+	# Mesmo em modo safe, o renderer dummy do Godot 4.7.2 não protege os RIDs de malha
+	# entre threads. Sem tela, a própria thread principal carrega o mundo.
+	if DisplayServer.get_name() == "headless":
+		var world: PackedScene = load(path)
+
+		_screen.show_progress(LOADING_SHARE)
+		await _frames(1)
+		return world
 
 	ResourceLoader.load_threaded_request(path, "PackedScene")
 

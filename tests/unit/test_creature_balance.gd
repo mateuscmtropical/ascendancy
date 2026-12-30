@@ -204,6 +204,8 @@ func _fight(
 ) -> FightSummary:
 	var arguments: PackedStringArray = [
 		"--headless",
+		"--render-thread",
+		"safe",
 		"--audio-driver",
 		"Dummy",
 		"--fixed-fps",

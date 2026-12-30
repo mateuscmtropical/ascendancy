@@ -85,11 +85,15 @@ static func _shared_owner(host: Node) -> Node:
 
 
 func _process(_delta: float) -> void:
-	if not OwnThreads.is_done(_task):
-		return
+	if _task != 0:
+		if not OwnThreads.is_done(_task):
+			return
 
-	OwnThreads.wait_for(_task)
-	_task = 0
+		_finish_load()
+	elif _model == null:
+		# Sem tela, o carregamento também fica para o quadro que vai montar o ícone.
+		_load(_next_path())
+
 	_take_picture(_waiting.pop_front(), _model)
 	_model = null
 	_load_next()
@@ -138,11 +142,15 @@ func is_busy() -> bool:
 func _load_next() -> void:
 	set_process(is_busy())
 
-	if is_busy():
-		_task = OwnThreads.start(_load.bind(ItemCatalog.info(_waiting[0])["model"]))
+	# O renderer dummy do Godot 4.7.2 não protege os RIDs de malha entre threads.
+	if is_busy() and DisplayServer.get_name() != "headless":
+		_task = OwnThreads.start(_load.bind(_next_path()))
 
 
-## Na thread.
+func _next_path() -> String:
+	return ItemCatalog.info(_waiting[0])["model"]
+
+
 func _load(path: String) -> void:
 	_model = load(path)
 

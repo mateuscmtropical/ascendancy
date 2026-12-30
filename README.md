@@ -128,7 +128,14 @@ Options:
 | `tests/unit/` | automated tests ([GUT](https://github.com/bitwes/Gut)) |
 | `docs/` | research, plans and images |
 
-Run the tests without opening a window:
+Run the suite or one test file after importing the project. The Bash launcher accepts GUT arguments and uses `godot` from the path or the executable specified by `GODOT`.
+
+```sh
+bash tools_src/gut_headless.sh
+bash tools_src/gut_headless.sh -gtest=res://tests/unit/test_saved_hero.gd
+```
+
+When invoking Godot directly, keep `--render-thread safe`. Godot 4.7.2's headless renderer can lose track of mesh handles when rendering runs on a separate thread.
 
 ```
 godot --headless --render-thread safe --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
