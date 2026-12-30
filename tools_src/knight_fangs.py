@@ -1,18 +1,21 @@
 """The blows of the two daggers of the forsworn knight, made out of the sword combos of Quaternius (CC0,
 art/animations/ual2.glb): the whole body goes into each cut, turns with it, sinks and steps. What is ours: when each cut
 comes (features/floor/knight_moves.gd says it), the second dagger, the cuts of the left hand (the same body in the
-mirror), feet nailed where they bear weight, and the hips ahead of the chest, the chest ahead of the arms.
+mirror), feet nailed where they bear weight, and the hips ahead of the chest, the chest ahead of the arms. The four in
+which he leaves the ground are in knight_leaps.py.
 
 Usage: python tools_src/knight_fangs.py [out.glb]   (default art/animations/knight_fangs.glb)
 """
 
 import sys
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
 
 from clip_poses import RATE, SIDES, Pose, back, ease, times, write
 from clip_sheet import Glb
+from knight_leaps import LEAPS, pitch
 from knight_rush import BLADES, CLIPS, FPS, LEGS, RUSH, STOPS, Sources, cleared, joined, mapped, measured, overlapped, short_of
 
 REGULAR, HEAVY = "Sword_Regular_Combo", "Sword_Heavy_Combo"
@@ -46,20 +49,22 @@ BLOWS = {
 # wound-up pose and how many of its frames it skips when it is run into, and what runs into what
 STOP = {
     "twin_fangs": 36.5, "low_rake": 26.0, "fang_flurry": 54.0, "viper_lunge": 30.0, "whirling_fangs": 42.0, "falling_scissors": 36.0,
-    "drawn_fangs": 42.0, RUSH: STOPS,
+    "parting_cut": 33.0, "drawn_fangs": 42.0, RUSH: STOPS,
 }
 WOUND = {
     "twin_fangs": (11, 6), "low_rake": (10, 5), "fang_flurry": (11, 6), "whirling_fangs": (11, 6), "parting_cut": (10, 5),
-    "falling_scissors": (8, 3), "drawn_judgement": (7, 0), "Dagger_Winded": (8, 0),
+    "falling_scissors": (8, 3), "viper_lunge": (10, 5), RUSH: (6, 0), "drawn_judgement": (7, 0), "Dagger_Winded": (8, 0),
 }
 CHAINS = {
     "twin_fangs": ("low_rake", "whirling_fangs", "parting_cut", "drawn_judgement", "Dagger_Winded"),
     "low_rake": ("fang_flurry", "falling_scissors", "drawn_judgement", "Dagger_Winded"),
     "fang_flurry": ("parting_cut", "drawn_judgement", "Dagger_Winded"),
-    "viper_lunge": ("twin_fangs", "low_rake"),
-    "falling_scissors": ("twin_fangs",),
-    "drawn_fangs": ("fang_flurry",),
-    RUSH: ("low_rake",),
+    "whirling_fangs": ("falling_scissors", "parting_cut", "drawn_judgement", "Dagger_Winded"),
+    "parting_cut": ("viper_lunge", RUSH, "drawn_judgement", "Dagger_Winded"),
+    "falling_scissors": ("twin_fangs", "drawn_judgement", "Dagger_Winded"),
+    "viper_lunge": ("twin_fangs", "low_rake", "drawn_judgement", "Dagger_Winded"),
+    "drawn_fangs": ("whirling_fangs", "fang_flurry", "parting_cut", "viper_lunge"),
+    RUSH: ("low_rake", "whirling_fangs"),
 }
 
 
@@ -202,6 +207,20 @@ def footed(poses: list) -> list:
     return poses
 
 
+def thrown(name: str, poses: list) -> list:
+    """What the feet do not see: the body over itself in the air, and no blade through the floor while he is on it."""
+    leaves, lands = LEAPS[name][2]
+
+    for index, pose in enumerate(poses):
+        t = index * FPS / RATE
+        pose.bend("pelvis", (1, 0, 0), pitch(name, t))
+
+        if not leaves < t < lands:
+            cleared([pose], BLADES["daggers"])
+
+    return poses
+
+
 def linked(sources: Sources, clips: dict) -> dict:
     """The way from where one blow stops to where the next is wound up, wherever one of these blows is at either end."""
     sources.libraries[RUSH] = Glb(CLIPS / "knight_rush.glb")
@@ -221,15 +240,29 @@ def linked(sources: Sources, clips: dict) -> dict:
     return made
 
 
+def built(name: str) -> tuple:
+    """One blow, from its poses to the feet; and what it measures."""
+    sources = Sources()
+    seconds, cuts = (BLOWS if name in BLOWS else LEAPS)[name][:2]
+    frames = [index * FPS / RATE for index in range(round(seconds * RATE / FPS) + 1)]
+
+    if name in BLOWS:
+        poses = cleared(footed(overlapped([composed(sources, name, t) for t in frames])), BLADES["daggers"])
+    else:
+        pose_at = LEAPS[name][3]
+        poses = thrown(name, footed(overlapped([sources.grips(pose_at(sources, t)) for t in frames])))
+
+    measured(sources.rig, name, poses, cuts)
+
+    return name, [(pose.turns, pose.hips) for pose in poses]
+
+
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else CLIPS / "knight_fangs.glb"
     sources = Sources()
-    clips = {}
 
-    for name, (seconds, cuts, _) in BLOWS.items():
-        raw = [composed(sources, name, index * FPS / RATE) for index in range(round(seconds * RATE / FPS) + 1)]
-        clips[name] = cleared(footed(overlapped(raw)), BLADES["daggers"])
-        measured(sources.rig, name, clips[name], cuts)
+    with Pool() as pool:
+        clips = {name: [Pose(sources.rig, *kept) for kept in poses] for name, poses in pool.map(built, [*BLOWS, *LEAPS], 1)}
 
     clips |= linked(sources, clips)
     write(out, sources.rig, clips)
