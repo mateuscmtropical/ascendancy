@@ -30,6 +30,7 @@ var _felt_weight: int = -1
 func _ready() -> void:
 	HandToHand.dress(model._animation_player)
 	var arc := LimbArc.new()
+	arc.name = &"LimbArc"
 	add_child(arc)
 	arc.setup(fighter, model, get_parent().get_node_or_null(^"Inventory") as Inventory)
 	fighter.strike_reached.connect(_on_strike_reached)
@@ -95,7 +96,7 @@ func _feel(weight: CombatFeel.Weight, direction: Vector3, is_blocked: bool = fal
 	blow_felt.emit(stop_seconds, metres)
 
 
-## Where the blow goes: a cut carries the view to the side it sweeps, a thrust or a fist ahead.
+## O impulso no contato acompanha o sentido do golpe. A intensidade continua em CombatFeel.
 func _way_of(direction: Vector3) -> Vector3:
 	var sweep: PackedVector3Array = (
 		get_parent().blade_sweep() if get_parent().has_method(&"blade_sweep") else []
@@ -106,6 +107,8 @@ func _way_of(direction: Vector3) -> Vector3:
 		fighter.is_attacking()
 		and fighter.animation_of(move) == FighterMoves.ANIMATION_BY_MOVE[move]
 	):
+		if move in [FighterMoves.Move.ROUNDHOUSE_KICK, FighterMoves.Move.FLYING_ROUNDHOUSE_KICK]:
+			return direction.normalized().lerp(model.global_basis.x.normalized(), 0.4)
 		if move == FighterMoves.Move.UPPERCUT:
 			return direction.normalized().lerp(Vector3.UP, 0.46)
 		if move == FighterMoves.Move.HOOK:

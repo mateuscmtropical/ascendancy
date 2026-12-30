@@ -82,7 +82,10 @@ func follow(fighter: UnarmedFighter) -> void:
 		if TidewakeMove.applies(fighter):
 			_wanted += TidewakeMove.coil(move, fighter.move_seconds() / strike)
 
-	elif fighter.is_attacking() and fighter.current_attack() == UnarmedFighter.Attack.PUNCH:
+	elif (
+		fighter.is_attacking()
+		and fighter.current_attack() in [UnarmedFighter.Attack.PUNCH, UnarmedFighter.Attack.KICK]
+	):
 		if fighter.animation_of(move) == FighterMoves.ANIMATION_BY_MOVE[move]:
 			var after := (fighter.move_seconds() - strike) / pace
 			var coil := smoothstep(-0.21, -0.09, after)

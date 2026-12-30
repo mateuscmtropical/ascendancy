@@ -1,6 +1,7 @@
 extends GutTest
 ## Sobre os dados importados de verdade, sem fabricar poses no teste.
 const HandToHand = preload("res://features/player/hand_to_hand.gd")
+const PLAYER: PackedScene = preload("res://features/player/player.tscn")
 const SOURCE: AnimationLibrary = preload("res://art/animations/combat.glb")
 
 var _hero: AnimationLibrary
@@ -54,7 +55,7 @@ func _check_link(first: StringName, second: StringName, at: float, bone: String)
 
 
 func test_gauntlets_load_the_shoulder_and_leave_the_same_jab_window() -> void:
-	var player: PlayerController = load("res://features/player/player.tscn").instantiate()
+	var player: PlayerController = PLAYER.instantiate()
 	add_child_autofree(player)
 	var inventory: Inventory = player.get_node("Inventory")
 	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
@@ -74,3 +75,35 @@ func test_gauntlets_load_the_shoulder_and_leave_the_same_jab_window() -> void:
 	assert_false(fighter.windows.can_cancel_into_dash(fighter))
 	fighter.advance(0.05)
 	assert_true(fighter.windows.can_cancel_into_dash(fighter))
+
+
+func test_boot_follows_the_kicking_foot_and_stops_on_cancel() -> void:
+	var player: PlayerController = PLAYER.instantiate()
+	add_child_autofree(player)
+	var inventory: Inventory = player.get_node("Inventory")
+	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
+	var body := HeroFeet.of(player._model).strike
+	fighter.request_attack(UnarmedFighter.Attack.KICK)
+	var bare := body.unarmed_turn
+	assert_gt(bare.length(), 0.01)
+	fighter.cancel()
+	fighter.advance(ComboRhythm.COMBO_SECONDS + 0.1)
+	inventory.add_item(&"botas_couro", 1)
+	inventory.equip(&"botas_couro")
+	fighter.request_attack(UnarmedFighter.Attack.KICK)
+	assert_gt(body.unarmed_turn.length(), bare.length() * 1.5)
+	var arc := player.get_node("BlowFeel/LimbArc")
+	for move in UnarmedFighter.CHAIN_BY_ATTACK[UnarmedFighter.Attack.KICK]:
+		assert_eq(fighter.current_move(), move)
+		var foot := "foot_l" if move == FighterMoves.Move.SIDE_KICK else "foot_r"
+		assert_eq(String(arc._anchor.bone_name), foot)
+		var hit: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
+		fighter.advance(hit - 0.04)
+		arc._physics_process(0.01)
+		assert_true(arc._trail.is_cutting_now())
+		if move != FighterMoves.Move.SIDE_KICK:
+			fighter.advance(MoveTimes.CHAIN_SECONDS_BY_MOVE[move] - hit)
+			fighter.request_attack(UnarmedFighter.Attack.KICK)
+			fighter.advance(0.05)
+	fighter.cancel()
+	assert_false(arc._trail.is_cutting_now())
