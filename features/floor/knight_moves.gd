@@ -71,7 +71,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes": [Vector4(0.85, 43.0, 2.8, 360.0), Vector4(1.15, 49.0, 2.8, 360.0)],
 		"steps": [Vector3(0.65, 1.28, 1.9)],
-		"hop": 0.4,
+		"hop": 0.12,
 		"recover": 1.1,
 		"range": Vector2(0.0, 2.8),
 		"weight": 1.5,
