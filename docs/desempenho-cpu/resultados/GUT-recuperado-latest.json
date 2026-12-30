@@ -1,12 +1,21 @@
 {
-  "state": "preparing_import",
-  "source_files_verified": 1382,
-  "source_manifest_sha256": "5851e4a98fbb4a8e5efb3502e2e1da19731b085f0a7857734d2e88fc2b15fba1",
-  "suite_started": false,
-  "previous_interrupted": {
-    "scripts": 250,
-    "passing": 1794,
-    "tests": 1794
-  },
-  "note": "Importação em andamento; não há ainda novo resultado funcional."
+ "revision": "88082862969f3c2acbdade9549beae806e8d6286",
+ "gameplay_revision": "7deb5a7f",
+ "test_revision": "a1f1df6f",
+ "manifest": "5851e4a98fbb4a8e5efb3502e2e1da19731b085f0a7857734d2e88fc2b15fba1",
+ "engine": "4.7.2.stable.official.ed1daf0bf",
+ "started_utc": "2026-12-30T05:51:55.866467+00:00",
+ "observed_utc": "2026-12-30T05:51:55.866537+00:00",
+ "state": "running",
+ "exit_code": null,
+ "elapsed_s": 0,
+ "completed": 0,
+ "passed": 0,
+ "total": 0,
+ "failed_assertions": [],
+ "script_errors": 0,
+ "renderer_nulls": 0,
+ "current_file": "",
+ "current_test": "",
+ "files": []
 }
