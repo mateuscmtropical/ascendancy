@@ -5,7 +5,7 @@ O número que decide R4/R5 é **tempo de CPU do processo por quadro**, com pesos
 | Rodada | Base | Candidato de execução | Tempo global antes → depois | Redução global da rodada | Cumulativo vs R0 | Situação |
 |---|---|---|---|---|---|---|
 | R0 | — | `6ca11d9d` | Referência, não um novo ganho | — | 0% por definição | [Auditoria anterior](../resultados/main-a-pr/Roteiros-CPU-main-original.md) |
-| R1 | R0 | `5737280d` com correção do cache | Ainda sem par válido | Não medido | Não medido | Regressão e painel em validação |
+| R1 | R0 | `91d8a35e` com correção final do cache (mesmos scripts de `39039375`) | Ainda sem par válido | Não medido | Não medido | Regressão e painel em validação |
 | R2 | R1 final | — | — | — | — | Não iniciada |
 | R3 | R2 final | — | — | — | — | Não iniciada; após a comparação decide-se se haverá R4 e R5 |
 
