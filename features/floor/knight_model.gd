@@ -12,6 +12,7 @@ extends Node3D
 ## Uma arma chegou às mãos no meio de um golpe ou da troca de fase.
 signal drew(weapon: StringName)
 
+const SwordMotion = preload("res://features/floor/knight_sword_motion.gd")
 const STRIDE: AnimationLibrary = preload("res://art/animations/knight_stride.res")
 const MOVES: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
 ## A corrida das duas armas, a investida e o que emenda nela, feitas de clipes prontos
@@ -72,6 +73,9 @@ const KINDLED_GLOW: float = 7.0
 const KINDLE_SECONDS: float = 0.6
 const LIGHT_ENERGY: float = 1.6
 const SPARKS: int = 28
+
+## Quanto os ombros acompanham a espada na preparação e na saída do golpe.
+@export_range(0.0, 1.0, 0.05) var sword_accent: float = 1.0
 
 var _eyes: StandardMaterial3D
 var _light: OmniLight3D = OmniLight3D.new()
@@ -202,7 +206,10 @@ func _add_clips() -> void:
 
 	for source: AnimationLibrary in [MOVES, RUSH, FANGS]:
 		for clip in source.get_animation_list():
-			library.add_animation(clip, source.get_animation(clip))
+			var motion := source.get_animation(clip)
+			if source == MOVES:
+				motion = SwordMotion.shape(clip, motion, sword_accent)
+			library.add_animation(clip, motion)
 
 	_animation_player.add_animation_library(&"", library)
 

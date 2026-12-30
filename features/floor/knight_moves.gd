@@ -169,6 +169,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# A espada grande: o corpo entra antes da lâmina e é arrastado depois dela.
 	&"cross_cuts":
 	{
+		"pace": 1.18,
 		"strikes": [Vector4(0.9, 67.0, 3.3, 150.0), Vector4(1.65, 76.0, 3.3, 150.0)],
 		"steps": [Vector3(0.65, 0.9, 1.0), Vector3(1.35, 1.65, 1.0)],
 		"recover": 1.0,
@@ -187,6 +188,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# O golpe que espera no alto (Margit): quem rola cedo leva.
 	&"held_overhead":
 	{
+		"pace": 1.04,
 		"strikes": [Vector4(1.35, 99.0, 3.4, 50.0)],
 		"steps": [Vector3(1.1, 1.35, 1.2)],
 		"recover": 1.3,
@@ -205,6 +207,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"lunging_thrust":
 	{
+		"pace": 1.12,
 		"strikes": [Vector4(0.95, 90.0, 3.2, 40.0)],
 		"steps": [Vector3(0.7, 0.95, 4.5)],
 		"recover": 1.0,
@@ -223,6 +226,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"wide_spin":
 	{
+		"pace": 1.10,
 		"strikes": [Vector4(0.9, 83.0, 3.4, 360.0)],
 		"steps": [Vector3(0.7, 0.9, 0.8)],
 		"recover": 1.0,
@@ -238,6 +242,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Ceifada baixa, da esquerda: acaba onde o corte de baixo para cima começa.
 	&"low_reap":
 	{
+		"pace": 1.21,
 		"strikes": [Vector4(0.85, 71.0, 3.4, 170.0)],
 		"steps": [Vector3(0.6, 0.85, 1.0)],
 		"recover": 1.0,
@@ -256,6 +261,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# De baixo para cima, o corpo levantando junto; a lâmina fica no alto, pronta para cair.
 	&"rising_cleave":
 	{
+		"pace": 1.14,
 		"strikes": [Vector4(0.85, 78.0, 3.4, 80.0)],
 		"steps": [Vector3(0.6, 0.85, 1.4)],
 		"recover": 1.0,
@@ -274,6 +280,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# O terceiro corte atrasa de propósito, depois de dois no compasso (Artorias).
 	&"broken_vow":
 	{
+		"pace": 1.16,
 		"strikes":
 		[
 			Vector4(0.9, 67.0, 3.3, 150.0),
@@ -297,6 +304,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"falling_judgement":
 	{
+		"pace": 1.06,
 		"strikes": [Vector4(1.15, 99.0, 3.2, 360.0)],
 		"steps": [Vector3(0.6, 1.15, 8.0)],
 		"recover": 1.2,
