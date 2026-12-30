@@ -63,7 +63,7 @@ func _pane_spots(model: PackedScene) -> PackedVector2Array:
 				continue
 
 			for spot: Vector2 in instance.mesh.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV2]:
-				if spot != Vector2.ZERO:
+				if spot.x > PANE_EDGE * 0.5:
 					spots.append(spot)
 
 	scene.free()

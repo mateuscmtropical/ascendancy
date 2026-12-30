@@ -185,7 +185,8 @@ vec3 room(vec2 at, vec2 size, vec3 ray, float draw, float glow, float dimness, f
 
 
 void fragment() {
-	bool has_room = fract(UV2.x) > EDGE * 0.5;
+	// A compressão da malha devolve o zero do vidro sem quarto como um quase zero, até negativo.
+	bool has_room = UV2.x > EDGE * 0.5;
 	vec3 cell = has_room ? vec3(floor(UV2), house_draw * 64.0) : floor(world_position / pane_cell);
 	float chance = pane_hash(cell);
 	float is_lit = step(chance, lit_share);
