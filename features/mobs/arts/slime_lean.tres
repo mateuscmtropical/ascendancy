@@ -4,11 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-back_degrees = 7.0
-forward_degrees = 30.0
-side_degrees = 12.0
-landing_share = 0.3
-peak_share = 0.55
-gather_seconds = 0.26
-settle_seconds = 0.36
-swings = 1.25
+back_degrees = 11.0
+forward_degrees = 36.0
+side_degrees = 15.0
+landing_share = 0.35
+peak_share = 0.52
+gather_seconds = 0.24
+settle_seconds = 0.42
+swings = 1.75
