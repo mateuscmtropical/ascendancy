@@ -31,41 +31,41 @@ const REACH: Dictionary = {
 	"left": Vector3(0.46, 0.7, 0.32),
 	"foot.L": Vector3(0.0, 0.1, 0.14),
 }
-## De lado, a mão da corda já no arco, o pé da frente cravado.
+## De lado, a mão da corda já no arco, o pé da frente cravado (ref: bow-fighting-example).
 const GRAB: Dictionary = {
-	"hips": Vector3(4, -46, -4),
-	"chest": Vector3(2, -28, -4),
+	"hips": Vector3(6, -48, -5),
+	"chest": Vector3(4, -30, -5),
 	"@head": Vector3(0, 0, 0),
-	"hips_at": Vector3(0, -0.11, 0.05),
+	"hips_at": Vector3(0, -0.15, 0.06),
 	"hand": Vector3(0.26, 0.88, 0.16),
 	"blade": Vector3(0.966, 0.0, 0.26),
 	"plane": Vector3(-0.26, 0.0, 0.966),
 	"left": Vector3(0.56, 0.92, 0.12),
-	"foot.L": Vector3(0.0, 0, 0.26),
-	"foot.R": Vector3(-0.06, 0, -0.14),
+	"foot.L": Vector3(0.0, 0, 0.3),
+	"foot.R": Vector3(-0.07, 0, -0.18),
 }
 ## A corda na bochecha, o corpo aberto e tombado para trás, longe do alvo. Tombado (z), a linha
 ## da flecha sobe: a mão do arco desce o mesmo tanto.
 const DRAWN: Dictionary = {
-	"hips": Vector3(-2, -50, 5),
-	"chest": Vector3(-6, -34, 5),
-	"hips_at": Vector3(0, -0.12, -0.1),
+	"hips": Vector3(-2, -52, 6),
+	"chest": Vector3(-6, -36, 6),
+	"hips_at": Vector3(0, -0.16, -0.11),
 	"hand": Vector3(-0.1, 0.96, 0.1),
 	"left": Vector3(0.6, 0.85, 0.12),
 }
 ## O fim da puxada: treme mais um dedo para trás.
 const FULL: Dictionary = {
-	"hips_at": Vector3(0, -0.14, -0.14),
+	"hips_at": Vector3(0, -0.18, -0.15),
 	"hand": Vector3(-0.17, 0.97, 0.08),
-	"chest": Vector3(-8, -38, 6),
+	"chest": Vector3(-8, -40, 7),
 }
-## O solavanco de soltar: a mão da corda voa para trás e o peso cai no pé da frente.
+## O solavanco de soltar: a mão da corda voa atrás e o peso cai à frente (ref: bow 0:03/0:13).
 const LOOSED: Dictionary = {
-	"hips": Vector3(2, -44, -6),
-	"chest": Vector3(2, -48, -8),
-	"hand": Vector3(-0.33, 0.99, 0.0),
-	"left": Vector3(0.62, 0.98, 0.14),
-	"hips_at": Vector3(0, -0.07, 0.07),
+	"hips": Vector3(4, -44, -8),
+	"chest": Vector3(4, -54, -10),
+	"hand": Vector3(-0.38, 1.0, -0.04),
+	"left": Vector3(0.62, 1.0, 0.14),
+	"hips_at": Vector3(0, -0.08, 0.1),
 }
 ## O arco tomba na mão, a da corda desce aberta ao lado do corpo e o corpo assenta.
 const SPENT: Dictionary = {
@@ -83,19 +83,19 @@ const LOW_DRAWN: Dictionary = {
 	"hand": Vector3(-0.1, 0.97, 0.1),
 	"left": Vector3(0.6, 0.78, 0.12),
 }
-## No ar, já de lado, puxando.
+## No ar, já de lado, puxando (salto atlético, ref: bow-fighting-example 0:01/0:14).
 const AIRBORNE: Dictionary = {
-	"hips": Vector3(-8, -46, 12),
-	"chest": Vector3(-4, -28, 6),
+	"hips": Vector3(-12, -48, 16),
+	"chest": Vector3(-6, -30, 8),
 	"@head": Vector3(0, 0, 0),
-	"root_at": Vector3(0, 0.34, 0),
+	"root_at": Vector3(0, 0.42, 0),
 	"hips_at": Vector3(0, -0.02, -0.06),
 	"hand": Vector3(0.26, 0.9, 0.16),
 	"blade": Vector3(0.966, 0.0, 0.26),
 	"plane": Vector3(-0.26, 0.0, 0.966),
 	"left": Vector3(0.58, 0.8, 0.12),
-	"foot.L": Vector3(0.0, 0.08, 0.32),
-	"foot.R": Vector3(-0.06, 0.26, 0.08),
+	"foot.L": Vector3(0.0, 0.14, 0.36),
+	"foot.R": Vector3(-0.08, 0.34, 0.1),
 }
 const LANDED: Dictionary = {
 	"hips": Vector3(2, -48, 0),
