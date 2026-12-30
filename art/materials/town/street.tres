@@ -18,3 +18,4 @@ shader_parameter/tone_amount = 0.75
 shader_parameter/moss_amount = 0.85
 shader_parameter/joint_by_warmth = true
 shader_parameter/joint_range = Vector2(0.15, 0.4)
+shader_parameter/mean_light = 0.083

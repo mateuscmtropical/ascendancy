@@ -21,6 +21,10 @@ uniform float foot_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float foot_height = 1.1;
 uniform float streak_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.0;
+// Quanto mais (ou menos) lugares o limo toma.
+uniform float moss_reach : hint_range(-0.2, 0.2) = 0.0;
+// Claro médio da textura: o limo guarda o claro e escuro da pedra de baixo.
+uniform float mean_light = 0.5;
 uniform vec3 moss_color : source_color = vec3(0.42, 0.52, 0.2);
 uniform vec3 moss_shade_color : source_color = vec3(0.23, 0.34, 0.17);
 // Onde o rejunte está na textura: de x (nada) a y (rejunte cheio), pelo claro e escuro dela ou, com
@@ -99,7 +103,7 @@ void fragment() {
 
 	// O limo sai do rejunte e só cobre a pedra onde a mancha é forte; no muro, só no pé
 	// e, pouco, nos beirais.
-	float reach = fine * 0.65 + broad * 0.35;
+	float reach = fine * 0.65 + broad * 0.35 + moss_reach;
 
 	if (foot_amount > 0.0) {
 		reach += foot * foot_amount * 0.12 - (1.0 - foot) * mix(0.1, 0.6, side);
@@ -108,7 +112,7 @@ void fragment() {
 	float moss = smoothstep(0.52, 0.6, reach) * joint;
 
 	moss = max(moss, smoothstep(0.66, 0.72, reach + joint * 0.03)) * moss_amount;
-	color = mix(color, mix(moss_shade_color, moss_color, fine) * (0.7 + 0.6 * light), moss);
+	color = mix(color, mix(moss_shade_color, moss_color, fine) * clamp(0.4 + 0.6 * light / mean_light, 0.4, 1.2), moss);
 
 	ALBEDO = color;
 	NORMAL_MAP = texture(normal_texture, UV).rgb;
