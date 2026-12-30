@@ -49,6 +49,29 @@ func test_the_marks_of_the_leaps_keep_the_time_of_the_moves() -> void:
 		assert_true(_model.keeps_feet(blow))
 
 
+## Turning in the air he cuts at the chest of the hero, not over his head: hands at 0.95 to 1.45 m.
+func test_the_lying_turn_passes_at_the_chest_of_the_hero() -> void:
+	var skeleton: Skeleton3D = _model._body.get_node(CharacterModel.SKELETON_PATH)
+	var move: Dictionary = KnightMoves.MOVES[&"whirling_fangs"]
+	var size: float = BossCatalog.of(&"boss_2")["size"]
+
+	_player.play(&"whirling_fangs")
+
+	for strike: Vector4 in move["strikes"]:
+		_player.seek(strike.x, true)
+		skeleton.force_update_all_bone_transforms()
+
+		for hand: String in ["hand_l", "hand_r"]:
+			var bone: int = skeleton.find_bone(hand)
+			var place: Vector3 = (
+				skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+			)
+			var above: float = place.y * size
+
+			assert_gt(above, 0.95, "%s at %.2f s" % [hand, strike.x])
+			assert_lt(above + move["hop"], 1.45, "%s at %.2f s" % [hand, strike.x])
+
+
 func test_a_mark_burns_out_by_itself() -> void:
 	var mark: KnightMark = KnightMark.leave(
 		_model, Transform3D.IDENTITY, Vector2.ONE, 0.05, Vector3.ONE

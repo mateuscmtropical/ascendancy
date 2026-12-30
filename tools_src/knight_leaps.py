@@ -102,6 +102,8 @@ def whirling_fangs(sources: Sources, t: float) -> Pose:
     pose = squared(pose, flight, 0.0, 0.8)
     pose = armed(pose, WIDE, there(t, 18.0, 23.0, 38.0, 46.0))
     pose = drawn(pose, flight, SPLIT)
+    # thrown over like this he is as high as his hips: they come down until the blades go by at the neck of the prey
+    pose.sink((0.0, -0.18 * flight, 0.0))
     low = there(t, 37.0, 40.5, 48.0, 60.0)
     pose.sink((0.0, -0.24 * low, 0.0))
     pose = squared(pose, low * 0.8, 0.5, 0.75)
@@ -146,7 +148,7 @@ def pitch(name: str, t: float) -> float:
         return 2.0 * np.pi * ease(t, 15.5, 28.5)
 
     if name == "whirling_fangs":
-        return 1.12 * there(t, 19.0, 23.5, 34.0, 38.5)
+        return 1.38 * there(t, 19.0, 23.5, 34.0, 38.5)
 
     if name == "parting_cut":
         return -0.42 * there(t, 23.0, 26.5, 28.5, 33.0)
