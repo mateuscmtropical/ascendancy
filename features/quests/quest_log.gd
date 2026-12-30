@@ -197,4 +197,3 @@ func _keep() -> void:
 		book[quest] = QuestLedger.Entry.new(_state[quest], progress_of(quest))
 
 	QuestLedger.save(book)
-
