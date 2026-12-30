@@ -26,13 +26,16 @@ func test_dash_is_short_burst_without_somersault_and_has_iframes() -> void:
 	var model: CharacterModel = player.get_node(^"CharacterModel")
 
 	assert_lte(PlayerDodge.ROLL_SECONDS, 0.45, "dash curto estilo DMC/Genshin")
-	assert_eq(PlayerDodge.ROLL_ANIMATION, &"melee/Dodge_Forward", "avanço baixo, não cambalhota")
+	assert_ne(PlayerDodge.ROLL_ANIMATION, &"ual1/Roll", "arrancada baixa, não cambalhota")
+	assert_eq(PlayerDodge.ROLL_ANIMATION, &"ual1/Sprint", "arrancada com pé de apoio sob o quadril")
 
 	dodge.start(Vector3.RIGHT)
 
 	assert_true(dodge.is_rolling())
 	assert_true(dodge.is_invulnerable())
-	assert_eq(model.current_animation(), &"melee/Dodge_Forward")
+	assert_eq(model.current_animation(), &"ual1/Sprint")
+	assert_false(HeroFeet.of(model).is_held(), "solta Footwork para não arrastar os pés atrás")
+	assert_false(HeroFeet.of(model).active, "Footwork desliga imediatamente no arranque do dash")
 
 	await wait_physics_frames(2)
 

@@ -1,29 +1,27 @@
 class_name DashPose
 extends SkeletonModifier3D
-## Postura baixa e aerodinâmica do dash estilo DMC/Genshin por cima do clipe da esquiva: afunda o
-## quadril no arranco, projeta o peito para a frente mantendo a cabeça nivelada no rumo do salto e
-## dá uma leve torção de ombro líder. Fica desligado (active = false) fora do dash, com custo zero.
+## Postura baixa de arrancada do dash estilo DMC/Genshin por cima do clipe: aprofunda o agacho
+## mantendo o quadril sempre acima dos joelhos e inclina apenas a coluna acima do quadril (nunca o
+## próprio pelvis, para não levantar nem jogar as pernas para trás), levando o tronco a ~40-43° com
+## a cabeça nivelada no rumo do salto. Fica desligado (active = false) fora do dash, custo zero.
 
-## Fração da inclinação para a frente por osso; pescoço e cabeça devolvem quase tudo.
+const HIPS_BONE: StringName = &"pelvis"
+## Inclinação só da coluna para cima (sem pelvis, preservando o pé de apoio plantado sob o quadril).
 const LEAN_SHARES: Dictionary[StringName, float] = {
-	&"pelvis": 0.42, &"spine_01": 0.34, &"spine_02": 0.24, &"neck_01": -0.45, &"Head": -0.48
+	&"spine_01": 0.55, &"spine_02": 0.45, &"neck_01": -0.45, &"Head": -0.5
 }
-## Torção do tronco para liderar com o ombro esquerdo, afinando a silhueta no arranco.
+## Torção leve do tronco para liderar com o ombro esquerdo, afinando a silhueta no arranco.
 const TWIST_SHARES: Dictionary[StringName, float] = {
-	&"pelvis": -0.35, &"spine_01": 0.55, &"spine_02": 0.45, &"neck_01": -0.45
+	&"spine_01": 0.55, &"spine_02": 0.45, &"neck_01": -0.45
 }
-const ARMS: Array[StringName] = [&"upperarm_l", &"upperarm_r"]
 
-## Inclinação aerodinâmica máxima (rad) e torção de ombro líder (rad), calibradas na ref Genshin
-## (genshin-run-and-dash-comparison.mp4: mergulho fundo em 0,05-0,15 s, subindo já em 0,20 s).
-const FORWARD_LEAN: float = 0.5
-const SHOULDER_TWIST: float = 0.2
-## Afundamento extra do quadril (m): fundo na arrancada (0,05-0,10 s), como o agacho de largada.
-const UNARMED_DROP: float = 0.1
-const ARMED_DROP: float = 0.24
-## Recolhimento dos braços abertos no Dodge_Forward desarmado (rad).
-const ARM_TUCK: float = 0.25
-## Entrada quase instantânea (pico em ~0,03-0,05 s) e saída suave para emendar corrida/golpe.
+## Inclinação extra sobre os ~33,7° do clipe de sprint -> ~42,9° total (faixa 35-45°).
+const FORWARD_LEAN: float = 0.16
+const SHOULDER_TWIST: float = 0.16
+## Afundamento contido do quadril (m): 0,87 -> 0,79 m, mantendo quadril bem acima dos joelhos.
+const UNARMED_DROP: float = 0.08
+const ARMED_DROP: float = 0.08
+## Entrada imediata e saída suave preparando a continuação da passada de corrida/golpe.
 const RAMP_IN_SECONDS: float = 0.025
 const RAMP_OUT_SECONDS: float = 0.1
 const RISE_START_SHARE: float = 0.45
@@ -35,11 +33,10 @@ var weight: float = 0.0
 
 var _target_weight: float = 0.0
 var _drop_depth: float = UNARMED_DROP
-var _tuck_arms: bool = true
 var _untold_seconds: float = 0.0
+var _hips_bone: int = -1
 var _lean_bones: PackedInt32Array = PackedInt32Array()
 var _twist_bones: PackedInt32Array = PackedInt32Array()
-var _arm_bones: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
@@ -53,9 +50,9 @@ func _skeleton_changed(_old_skeleton: Skeleton3D, new_skeleton: Skeleton3D) -> v
 
 
 func _bind_bones(skeleton: Skeleton3D) -> void:
+	_hips_bone = skeleton.find_bone(HIPS_BONE)
 	_lean_bones = _find_bones(skeleton, LEAN_SHARES.keys())
 	_twist_bones = _find_bones(skeleton, TWIST_SHARES.keys())
-	_arm_bones = _find_bones(skeleton, ARMS)
 
 
 ## Chamado a cada passo do dash (share de 0 no início a 1 no fim): segura fundo até 0,45 e sobe
@@ -65,7 +62,6 @@ func drive(share: float, is_armed: bool) -> void:
 
 	_untold_seconds = 0.0
 	_drop_depth = ARMED_DROP if is_armed else UNARMED_DROP
-	_tuck_arms = not is_armed
 	_target_weight = tail
 	active = true
 
@@ -112,34 +108,23 @@ func _process_modification_with_delta(delta: float) -> void:
 
 
 func _apply_pose(skeleton: Skeleton3D) -> void:
-	var hips: int = _lean_bones[0]
 	var lean_angle: float = FORWARD_LEAN * weight
 	var twist_angle: float = SHOULDER_TWIST * weight
 
-	if hips >= 0:
+	if _hips_bone >= 0:
 		skeleton.set_bone_pose_position(
-			hips,
+			_hips_bone,
 			(
-				skeleton.get_bone_pose_position(hips)
+				skeleton.get_bone_pose_position(_hips_bone)
 				+ (
-					BattleBreath.above(skeleton, hips)
-					* Vector3(0.0, -_drop_depth * weight, 0.08 * weight)
+					BattleBreath.above(skeleton, _hips_bone)
+					* Vector3(0.0, -_drop_depth * weight, 0.04 * weight)
 				)
 			)
 		)
 
 	_turn_group(skeleton, _lean_bones, LEAN_SHARES.values(), Vector3.RIGHT, lean_angle)
 	_turn_group(skeleton, _twist_bones, TWIST_SHARES.values(), Vector3.UP, twist_angle)
-
-	if _tuck_arms and _arm_bones.size() == 2:
-		if _arm_bones[0] >= 0:
-			CastTension.turn_bone_in_body(
-				skeleton, _arm_bones[0], Vector3(0.35, -0.94, 0.0).normalized(), ARM_TUCK * weight
-			)
-		if _arm_bones[1] >= 0:
-			CastTension.turn_bone_in_body(
-				skeleton, _arm_bones[1], Vector3(0.35, 0.94, 0.0).normalized(), ARM_TUCK * weight
-			)
 
 
 static func _turn_group(

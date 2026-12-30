@@ -30,9 +30,9 @@ const SETTLE_SPEED_SHARE: float = 0.25
 const FALL_GRAVITY: float = 20.0
 ## Giro rápido para a direção apertada (imediato sem estalar no primeiro quadro).
 const DASH_TURN_RATE: float = 48.0
-## Clipe desarmado de avanço baixo (0,40 s em melee.glb); armado usa a arrancada da pegada com
-## DashPose rebaixando e inclinando o tronco para manter as armas firmes no cabo.
-const ROLL_ANIMATION: StringName = &"melee/Dodge_Forward"
+## Clipe desarmado de arrancada baixa (ual1/Sprint com pé de apoio à frente); armado usa a
+## arrancada da pegada com DashPose aprofundando o agacho mantendo quadril acima dos joelhos.
+const ROLL_ANIMATION: StringName = &"ual1/Sprint"
 const ARMED_DASH_PACE: float = 1.35
 const DASH_BLEND_SECONDS: float = 0.05
 const DASH_SOUND: AudioStream = preload("res://art/audio/hero_dash.tres")
@@ -171,7 +171,7 @@ func start(direction: Vector3) -> void:
 	fighter.cancel()
 	fighter.is_rolling = true
 	player.set_physics_process(false)
-	model.play_animation(clip, _roll_pace(), DASH_BLEND_SECONDS)
+	model.play_animation(clip, _roll_pace(), DASH_BLEND_SECONDS, 0.0)
 	_release_motion_layers()
 	_ensure_pose().drive(0.0, _is_armed_dash)
 	_trail.begin(flat)
@@ -227,14 +227,33 @@ func _roll(delta: float) -> void:
 		fighter.is_rolling = false
 
 
-## Solta RunLean e SlopeFeet na entrada do dash para a postura aerodinâmica não disputar com o
-## passo ou a inclinação de rampa nos primeiros quadros.
+## Solta Footwork, StrideTree, RunLean e SlopeFeet na entrada do dash: sem soltar o Footwork
+## imediatamente (stand_again) os pés ficavam pregados no ponto de partida durante os primeiros
+## quadros da arrancada ao dar dash saindo do parado ou de um golpe.
 func _release_motion_layers() -> void:
 	var character: CharacterModel = model as CharacterModel
-	var skeleton: Skeleton3D = character.skeleton() if character != null else null
+
+	if character == null:
+		return
+
+	character.flourish_yaw = 0.0
+
+	var stride_tree: StrideTree = character.get_node_or_null(^"StrideTree") as StrideTree
+
+	if stride_tree != null:
+		stride_tree.stop()
+
+	var skeleton: Skeleton3D = character.skeleton()
 
 	if skeleton == null:
 		return
+
+	var feet: Footwork = skeleton.get_node_or_null(HeroFeet.NODE) as Footwork
+
+	if feet != null:
+		feet.stand_again()
+		if feet.stride != null:
+			feet.stride.travel(0.0)
 
 	var lean: RunLean = skeleton.get_node_or_null(^"RunLean") as RunLean
 	var slopes: SlopeFeet = skeleton.get_node_or_null(^"SlopeFeet") as SlopeFeet
@@ -256,8 +275,12 @@ func _ensure_pose() -> DashPose:
 	if skeleton != null and (_pose_skeleton != skeleton or not is_instance_valid(_pose)):
 		_pose_skeleton = skeleton
 		_pose = DashPose.new()
-		skeleton.add_child(_pose)
-		skeleton.move_child(_pose, 0)
+		var fade: Node = skeleton.get_node_or_null(^"PoseFade")
+		if fade != null:
+			fade.add_sibling(_pose)
+		else:
+			skeleton.add_child(_pose)
+			skeleton.move_child(_pose, 0)
 
 	return _pose
 
@@ -312,11 +335,6 @@ func _roll_animation() -> StringName:
 	return WeaponPoses.dash_clip(hands.hold(), weapon_name)
 
 
-## Desarmado encaixa o Dodge_Forward no tempo do dash; armado corre na cadência viva da arrancada.
+## Uma passada explosiva completa dentro do tempo curto do dash (0,38 s -> ~0,51 s do ciclo).
 func _roll_pace() -> float:
-	var clip: StringName = _roll_animation()
-
-	if clip == ROLL_ANIMATION:
-		return (model as CharacterModel).animation_length(clip) / ROLL_SECONDS
-
 	return ARMED_DASH_PACE

@@ -6,21 +6,22 @@ extends Node3D
 ## do dash, sem custo no FPS.
 
 const GHOST_SHADER: Shader = preload("res://art/shaders/dash_ghost.gdshader")
-const RIBBON_LIFE: float = 0.2
-const MAX_SAMPLES: int = 24
+const RIBBON_LIFE: float = 0.24
+const MAX_SAMPLES: int = 28
 const GHOST_COUNT: int = 2
-const GHOST_LIFE: float = 0.22
-## Instantes da arrancada em que os ecos congelam a pose (pico do agacho baixo e meio do arranco).
-const GHOST_MARKS: Array[float] = [0.025, 0.105]
+const GHOST_LIFE: float = 0.28
+## Instantes da arrancada em que os ecos congelam a pose (largada separada do corpo e meio do dash).
+const GHOST_MARKS: Array[float] = [0.015, 0.095]
 ## Deslocamentos locais das 4 fitas finas de vento (ombros, cintura e calcanhar de impulsão).
 const STREAM_OFFSETS: Array[Vector3] = [
-	Vector3(-0.26, 1.12, -0.06),
-	Vector3(0.26, 1.02, -0.06),
-	Vector3(0.0, 0.58, -0.1),
+	Vector3(-0.28, 1.15, -0.06),
+	Vector3(0.28, 1.05, -0.06),
+	Vector3(0.0, 0.62, -0.1),
 	Vector3(0.0, 0.18, -0.08),
 ]
-const STREAM_WIDTHS: Array[float] = [0.055, 0.055, 0.08, 0.065]
-const STREAM_COLOR: Color = Color(0.88, 0.96, 1.0, 0.54)
+const STREAM_WIDTHS: Array[float] = [0.085, 0.085, 0.115, 0.09]
+## Azul-aço legível contra céu claro e areia sem virar neon.
+const STREAM_COLOR: Color = Color(0.2, 0.54, 0.86, 0.78)
 const DUST_PUFFS: int = 10
 const DUST_LIFETIME: float = 0.36
 const DUST_SIZE: float = 0.32
@@ -147,8 +148,8 @@ func _build_dust() -> CPUParticles3D:
 	grows.max_value = 1.8
 	grows.add_point(Vector2(0.0, 0.45))
 	grows.add_point(Vector2(1.0, 1.8))
-	thins.set_color(0, Color(0.92, 0.96, 1.0, 0.65))
-	thins.set_color(1, Color(0.85, 0.92, 1.0, 0.0))
+	thins.set_color(0, Color(0.72, 0.68, 0.62, 0.74))
+	thins.set_color(1, Color(0.76, 0.74, 0.7, 0.0))
 	burst.top_level = true
 	burst.emitting = false
 	burst.one_shot = true
@@ -235,7 +236,7 @@ func _draw_ribbons() -> void:
 
 		for sample in stream.size():
 			var freshness: float = clampf(1.0 - _ages[sample] / RIBBON_LIFE, 0.0, 1.0)
-			var alpha: float = STREAM_COLOR.a * freshness * freshness
+			var alpha: float = STREAM_COLOR.a * pow(freshness, 1.3)
 			var edge: Color = Color(STREAM_COLOR.r, STREAM_COLOR.g, STREAM_COLOR.b, alpha)
 			var offset: Vector3 = _side_axes[sample] * (half_width * freshness)
 
@@ -330,7 +331,7 @@ func _age_ghosts(delta: float) -> void:
 		else:
 			var left: float = 1.0 - _ghost_ages[index] / GHOST_LIFE
 
-			_ghosts[index].set_instance_shader_parameter(&"fade", left * left)
+			_ghosts[index].set_instance_shader_parameter(&"fade", pow(left, 1.35))
 
 
 func _has_live_ghosts() -> bool:
