@@ -172,3 +172,23 @@ func test_reveal_matches_l8_reference_along_overlapping_steps_and_world_edge() -
 				if light > expected.get_pixel(x, y).r:
 					expected.set_pixel(x, y, Color(light, light, light))
 		assert_true(explored.image.get_data() == expected.get_data())
+
+
+## Every 8-bit pair, in mixed words (including the sign bit) and unaligned tails.
+func test_merging_old_fog_keeps_the_brightest_byte_at_every_cell() -> void:
+	var local := PackedByteArray()
+	var saved := PackedByteArray()
+	var expected := PackedByteArray()
+	local.resize(65536)
+	saved.resize(65536)
+	expected.resize(65536)
+	for index in 65536:
+		# Bijective mixing: adjacent lanes do not all make the same choice.
+		var key: int = (index * 40503 + 17) & 65535
+		local[index] = key >> 8
+		saved[index] = key & 255
+		expected[index] = maxi(local[index], saved[index])
+	assert_true(ExploredMap._brightest(local.duplicate(), saved) == expected)
+	for tail in 16:
+		var merged := ExploredMap._brightest(local.slice(0, tail), saved.slice(0, tail))
+		assert_true(merged == expected.slice(0, tail))
