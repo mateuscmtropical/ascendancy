@@ -1,0 +1,30 @@
+extends SceneTree
+func _initialize() -> void: call_deferred("_sample")
+
+func _sample() -> void:
+	var terrain := WildsTerrain.new(7,0)
+	var buf := PackedFloat64Array()
+	var points := PackedVector2Array()
+	for i in 512:
+		points.append(Vector2(-512.0 + (i*31)%1024, 114.0 + (i*41)%512))
+	for p in points:
+		buf.append(terrain.rivers.detail_share(p))
+		buf.append(terrain.rivers.carve(p,23.0))
+		buf.append(terrain.rivers.water_level(p))
+		var f:=terrain.rivers.flow_at(p)
+		buf.append(f.x); buf.append(f.y)
+	var ctx:=HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256);ctx.update(buf.to_byte_array())
+	var elapsed: Array[int]=[]
+	for rep in 7:
+		var t:=Time.get_ticks_usec()
+		var n:=0.0
+		for k in 18:
+			for p in points:
+				n+=terrain.rivers.detail_share(p)
+				n+=terrain.rivers.carve(p,23.0)
+				n+=terrain.rivers.flow_at(p).x
+				if is_finite(terrain.rivers.water_level(p)): n+=1.0
+		elapsed.append(Time.get_ticks_usec()-t)
+	print("RIVER ",JSON.stringify({"dur_us":elapsed,"hash":ctx.finish().hex_encode(),"values":buf.size()}))
+	quit()
