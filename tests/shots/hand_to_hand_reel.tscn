@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/shots/hand_to_hand_reel.gd" id="1_reel"]
+
+[node name="HandToHandReel" type="Node3D"]
+script = ExtResource("1_reel")
