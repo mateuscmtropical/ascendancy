@@ -39,6 +39,15 @@ const DRIVE_SPEED: float = 5.0
 const RECOVERY_SECONDS: float = 0.22
 const RECOVERY_HASTE: float = 1.6
 const RECOVERY_LIFT: float = 0.6
+## The clips that make their own steps (SwordFlow) stand on the ground, not where a foot rests in
+## the skeleton: this high (m) over it a foot has left it, and goes with the clip this fast (per
+## second).
+const STEPS_FROM: float = 0.015 - CharacterModel.SOLE_LIFT
+const STEPS_FOLLOW: float = 20.0
+## Their lunges are deep and their trunk leans by itself: the hips sink no more than this (m) for a
+## foot out of reach, and the body leans this part of what it would into a blow on the move.
+const STEPS_SINK: float = 0.08
+const STEPS_DRIVE: float = 0.35
 
 var _last_stance: PlayerController.Stance = PlayerController.Stance.IDLE
 var _is_arriving: bool = false
@@ -102,15 +111,21 @@ func follow(
 
 	_last_stance = stance
 	_show_flourish(fighter, model)
+	feet.clip_steps.is_on = SwordFlow.has(model.current_animation())
+	feet.clip_steps.lifted = STEPS_FROM
+	feet.clip_steps.follow = STEPS_FOLLOW
+	feet.deepest = STEPS_SINK if feet.clip_steps.is_on else Footwork.MAX_SINK
 	feet.ground = ground
 	feet.velocity = velocity
-	feet.is_spinning = absf(model.flourish_yaw) > 0.0
+	feet.is_spinning = absf(model.flourish_yaw) > 0.0 or _is_turning(fighter)
 
 	feet.breath.tire(delta, fighter.is_attacking())
 	feet.breath.is_resting = stance in RESTING and not fighter.is_attacking()
 	feet.strike.follow(fighter)
 	sway.drive = _drive(fighter, model, velocity)
+	sway.drive *= STEPS_DRIVE if feet.clip_steps.is_on else 1.0
 	_arrive(fighter, feet)
+	_plan_lunge(fighter, model, feet)
 
 	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
 		feet.hold()
@@ -192,16 +207,46 @@ func _arrive(fighter: UnarmedFighter, feet: Footwork) -> void:
 		and not is_recovering
 		and feet.velocity.length() < MIN_SPEED
 		and not feet.is_spinning
+		and not feet.clip_steps.is_on
 	)
 
 	feet.rooted.is_striking = (
 		feet.rooted.is_on and left < ARRIVAL_SECONDS and left > -STRIKING_SECONDS
 	)
 
+	# Who steps by the clip lands by it too; only the way the body goes takes another step.
 	if left > 0.0 and left < ARRIVAL_SECONDS and not _is_arriving:
-		feet.arrive(left, feet.velocity.length() > MIN_SPEED)
+		if feet.velocity.length() > MIN_SPEED or not feet.clip_steps.is_on:
+			feet.arrive(left, feet.velocity.length() > MIN_SPEED)
 
 	_is_arriving = left > 0.0 and left < ARRIVAL_SECONDS
+
+
+## Where the lunge of the blow of now takes the body, for the feet to be there when it lands.
+func _plan_lunge(fighter: UnarmedFighter, model: CharacterModel, feet: Footwork) -> void:
+	var move: UnarmedFighter.Move = fighter.current_move()
+	var pace: float = maxf(fighter.animation_speed_of(move), 0.01)
+	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
+	var forward: Vector3 = model.global_basis.z.normalized()
+
+	feet.lunge.seconds = (strike - fighter.move_seconds()) / pace
+	feet.lunge.whole = strike / pace
+	feet.lunge.ahead = forward * BlowStep.left(fighter)
+	feet.lunge.own = SwordFlow.steps_of(fighter.animation_of(move))
+	feet.lunge.is_on = (
+		feet.clip_steps.is_on and fighter.is_attacking() and not fighter.is_on_the_move
+	)
+
+
+## The clip itself takes the body round before it strikes.
+static func _is_turning(fighter: UnarmedFighter) -> bool:
+	var move: UnarmedFighter.Move = fighter.current_move()
+
+	return (
+		fighter.is_attacking()
+		and SwordFlow.turns_by_itself(fighter.animation_of(move))
+		and fighter.move_seconds() < UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
+	)
 
 
 static func _is_past_strike(
@@ -219,6 +264,11 @@ func _show_flourish(fighter: UnarmedFighter, model: CharacterModel) -> void:
 	var seconds: float = fighter.move_seconds() / pace if is_shown else 0.0
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] / pace if is_shown else 0.0
 	var is_rightward: bool = BlowFlourish.is_rightward(fighter)
+
+	if SwordFlow.turns_by_itself(fighter.animation_of(move)):
+		model.flourish_yaw = 0.0
+
+		return
 
 	model.flourish_yaw = (
 		BlowFlourish.yaw(fighter.flourish, seconds, strike, is_rightward) if is_shown else 0.0

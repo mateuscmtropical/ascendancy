@@ -1,0 +1,678 @@
+"""The three combos of the one-handed sword (features/combat/fighter_moves.gd, CUT_ROUTES), made out of the sword clips of
+hand animators (Quaternius, CC0: art/animations/ual1.glb and ual2.glb), as the forsworn knight's daggers are. They have
+what the reference asks for and poses set by hand lack: the hips go first and the chest after them, he sinks into a wide
+lunge, the free arm is flung out against the blade, and the end of each cut is held.
+
+What is ours: when each cut comes (features/combat/move_times.gd says it: the fight does not change), each one starting
+where the one before is held, the body of the hero (longer legs than theirs), his eyes on the enemy, the feet of two cuts,
+the low sweep, the thrust, the buckler at the chest and the second weapon at the ribs.
+
+Usage: python tools_src/sword_flow.py [out.glb]   (default art/animations/sword_flow.glb)
+Prints what the clips measure (points under the ground, blade through the body, how far each cut turns).
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from clip_poses import RATE, SIDES, Pose, Rig, about, back, between, carried, ease, slerp, times, unit, write
+from clip_sheet import ROOT, Glb
+
+CLIPS = ROOT / "art/animations"
+FPS = 30.0
+REGULAR, HEAVY, DASH, SINGLE = "Sword_Regular_Combo", "Sword_Heavy_Combo", "Sword_Dash", "Sword_Attack"
+LIBRARY = {REGULAR: "ual2", HEAVY: "ual2", DASH: "ual2", SINGLE: "ual1"}
+TRUNK = ("spine_01", "spine_02", "spine_03")
+GUARDS = {"": "Sword_Idle_Loop", "_Free": "Sword_Idle_Free_Loop", "_Dual": "Dual_Idle_Loop"}
+# metres from the grip to the point: the short sword, and the longest one that hangs on the back (features/player/back_poses.gd)
+LENGTHS = {"": 0.7, "_Long": 1.415}
+# the point stays at least this far (m) over the ground: he leans to a side in the game (StrikeShape)
+LEAST_CLEAR = 0.08
+# keys in a second of the file: the engine reads it at the same 60
+FILE_RATE = 60.0
+# the game holds every body this much (m) higher, for the clips of the pack (CharacterModel.SOLE_LIFT): here he comes down by it
+SOLE_LIFT = 0.05
+
+# Each cut, in frames (30 a second): when it lands, when the next may start and how long it is (MoveTimes); how long it
+# takes to leave the pose of the cut before; and which frame of which clip is seen at each of its own.
+CUTS = {
+    "Slash_Diagonal": (8.1, 18, 27, 3.5, SINGLE, ((0, 6), (3, 8.7), (5.4, 10.2), (6.6, 11.4), (8.1, 12.9), (9.6, 14.3), (11.2, 15.5), (13.5, 17), (18, 20), (27, 23))),
+    "Slash_Horizontal": (6.9, 17, 26, 3.5, REGULAR, ((0, 17), (3, 18.6), (4.7, 19.8), (5.6, 20.7), (6.9, 21.7), (8.3, 22.8), (9.8, 24), (12.5, 26), (17, 29), (26, 31))),
+    "Slash_Rising": (12, 22, 32, 4.5, REGULAR, ((0, 2.4), (4, 3.8), (8, 5.2), (10.4, 6.2), (12, 7.55), (13.2, 8.7), (14.6, 9.6), (17, 10.2), (22, 11), (32, 12))),
+    "Chop_High": (10, 25, 36, 4.5, HEAVY, ((0, 74.6), (4, 75.3), (6.6, 76.1), (8.5, 77.3), (10, 78.72), (11, 79.6), (12.5, 80.6), (15, 82), (25, 90), (36, 94))),
+    "Backhand_Fall": (8, 18, 27, 2.5, DASH, ((0, 3.2), (2.2, 4.2), (4.0, 5.6), (6.1, 8.2), (8, 9.8), (9.5, 11), (11.2, 12.3), (13.5, 13.5), (18, 16), (27, 18))),
+    "Low_Sweep": (9, 20, 31, 4, HEAVY, ((0, 9.6), (4, 10.4), (5.7, 11.2), (6.7, 12.3), (7.8, 13.6), (9, 14.7), (10.2, 15.6), (12, 16.4), (15, 17), (20, 18), (31, 19))),
+    "Turning_Cut": (13, 24, 34, 3.5, REGULAR, ((0, 35.6), (3, 38.0), (6, 40.6), (9, 43.6), (11, 45), (12.2, 46.1), (13, 46.95), (14.1, 47.9), (15.5, 49), (18.5, 51), (24, 55), (34, 58))),
+    "Snap_Down": (6.5, 12, 22, 2.5, SINGLE, ((0, 8), (2.6, 9.4), (4.2, 10.9), (5.4, 12), (6.5, 12.9), (7.6, 14), (9, 14.9), (12, 16), (22, 18))),
+    "Snap_Up": (6, 12, 22, 2.5, HEAVY, ((0, 30), (2.5, 31.4), (4.4, 32.9), (6, 34.15), (7.2, 35.2), (8.6, 36.1), (12, 37.2), (22, 38))),
+    "Round_Cut": (10, 21, 32, 4, HEAVY, ((0, 9), (4.4, 10.3), (6.5, 11.2), (7.6, 12.3), (8.8, 13.6), (10, 14.7), (11.2, 15.6), (13, 16.4), (16, 17), (21, 18), (32, 19))),
+    "Falling_Backhand": (11, 26, 37, 4, HEAVY, ((0, 47), (4, 49.4), (7, 51.3), (9.2, 52.6), (11, 53.85), (12, 54.7), (13.2, 55.05), (15, 55.25), (18, 55.4), (26, 55.6), (37, 55.7))),
+}
+# Where he stands: the ball of each foot (to his left, ahead) and how it turns (rad, to his left).
+RIGHT_AHEAD = {"l": ((0.25, -0.6), 0.75), "r": ((-0.17, 0.44), 0.12)}
+LEFT_AHEAD = {"l": ((0.04, 0.5), 0.1), "r": ((-0.3, -0.6), -0.8)}
+FALLEN = {"l": ((0.02, 0.58), 0.0), "r": ((-0.42, -0.38), -0.85)}
+# How each cut ends standing, and the foot that leaves the ground for it: (from this frame, to that one, how high, m). In
+# the game each foot keeps its ground (features/player/footwork.gd), so nothing slides here either: a foot that is not
+# told to step stays where the cut before left it, and they go one at a time, or it would be a hop.
+STEPS = {
+    "Slash_Diagonal": (RIGHT_AHEAD, {"l": (1.0, 4.8, 0.07), "r": (4.2, 8.0, 0.1)}),
+    "Slash_Horizontal": (RIGHT_AHEAD, {}),
+    "Slash_Rising": (RIGHT_AHEAD, {}),
+    "Chop_High": (RIGHT_AHEAD, {"r": (0.8, 9.8, 0.42)}),
+    "Backhand_Fall": (RIGHT_AHEAD, {}),
+    "Low_Sweep": (RIGHT_AHEAD, {}),
+    "Turning_Cut": (LEFT_AHEAD, {}),
+    "Driving_Thrust": (RIGHT_AHEAD, {"l": (3.2, 7.4, 0.07), "r": (6.8, 10.8, 0.1)}),
+    "Snap_Down": (RIGHT_AHEAD, {}),
+    "Snap_Up": (RIGHT_AHEAD, {}),
+    "Round_Cut": (RIGHT_AHEAD, {"r": (3.5, 9.4, 0.2)}),
+    "Falling_Backhand": (FALLEN, {"r": (2.2, 6.4, 0.07), "l": (5.8, 10.7, 0.12)}),
+}
+# Cuts whose hips are ours too, under the trunk of the clip: at these frames, where they are (to his left, up, ahead) and
+# their turn.
+HIPS = {
+    "Low_Sweep": ((0, (-0.05, 0.53, -0.08), -0.55), (5.5, (-0.06, 0.5, -0.12), -0.7), (9, (0.03, 0.44, 0.08), 0.75), (11.5, (0.05, 0.47, 0.11), 1.2), (20, (0.04, 0.5, 0.08), 1.3), (31, (0.04, 0.52, 0.06), 1.3)),
+    "Snap_Down": ((0, (0.02, 0.66, 0.06), 0.3), (3, (0.0, 0.76, -0.1), -0.4), (6.5, (0.02, 0.59, 0.1), 0.7), (9, (0.03, 0.54, 0.13), 0.95), (12, (0.03, 0.56, 0.11), 1.0), (22, (0.03, 0.6, 0.1), 1.0)),
+    "Snap_Up": ((0, (0.03, 0.55, 0.1), 0.95), (2.4, (0.02, 0.53, 0.08), 0.7), (6, (0.0, 0.67, 0.02), -0.45), (8, (-0.01, 0.73, -0.02), -0.7), (12, (-0.01, 0.71, -0.03), -0.75), (22, (-0.01, 0.7, -0.03), -0.75)),
+    "Round_Cut": ((0, (-0.01, 0.69, -0.04), -0.75), (3.5, (-0.05, 0.58, -0.12), -0.85), (6, (-0.06, 0.52, -0.15), -0.8), (8, (-0.02, 0.5, -0.06), -0.2), (10, (0.04, 0.53, 0.09), 0.8), (12, (0.05, 0.58, 0.12), 1.15), (21, (0.05, 0.61, 0.08), 1.25), (32, (0.05, 0.62, 0.06), 1.25)),
+}
+# How far (m) the hips of the clip are moved at these frames: theirs go to a side, and the body of the game is moved by the game.
+SHIFTS = {
+    "Chop_High": ((0, (0.0, 0.0, 0.0)), (5, (0.1, -0.08, -0.2)), (8.5, (0.2, -0.06, -0.04)), (10, (0.24, -0.09, 0.07)), (25, (0.24, -0.06, 0.06)), (36, (0.24, -0.06, 0.06))),
+    "Slash_Rising": ((0, (0.0, 0.0, 0.0)), (6, (0.0, -0.07, -0.13)), (12, (0.0, 0.03, -0.04)), (17, (0.0, 0.06, 0.0)), (32, (0.0, 0.07, 0.0))),
+    "Turning_Cut": ((0, (0.0, 0.0, 0.0)), (8, (0.0, 0.0, 0.0)), (11, (0.0, 0.0, -0.16)), (13, (0.0, 0.0, -0.08)), (18.5, (0.0, 0.0, 0.03)), (34, (0.0, 0.0, 0.03))),
+    "Falling_Backhand": ((0, (-0.04, 0.0, 0.0)), (5.5, (0.24, 0.0, -0.1)), (11, (0.18, 0.02, -0.1)), (15, (0.0, 0.0, -0.12)), (37, (0.0, 0.0, -0.12))),
+}
+# the hips turn no further than this from where he looks (rad, to his right and to his left); the trunk does the rest
+HIP_TURN = (0.8, 1.35)
+# Cuts whose plane is moved: from this frame to that one, leaned by this angle (rad; above 0, high on his left) and up (m).
+PLANES = {"Backhand_Fall": (0.0, 3.0, 0.42, 0.0), "Low_Sweep": (4.0, 9.0, 0.0, -0.24), "Falling_Backhand": (3.0, 8.0, 0.4, 0.0)}
+ROUTES = (
+    ("Slash_Diagonal", "Slash_Horizontal", "Slash_Rising", "Chop_High"),
+    ("Backhand_Fall", "Low_Sweep", "Turning_Cut", "Driving_Thrust"),
+    ("Snap_Down", "Snap_Up", "Round_Cut", "Falling_Backhand"),
+)
+
+
+def smooth(points: tuple) -> "Callable":
+    """The way through the points without going past any of them (monotone cubic): no jerk where two meet."""
+    x, y = (np.array(axis, float) for axis in zip(*points))
+    step = np.diff(x)
+    rise = np.diff(y) / step
+    slope = np.zeros(len(x))
+    slope[0], slope[-1] = rise[0], rise[-1]
+
+    for at in range(1, len(x) - 1):
+        if rise[at - 1] * rise[at] > 0.0:
+            one, two = 2 * step[at] + step[at - 1], step[at] + 2 * step[at - 1]
+            slope[at] = (one + two) / (one / rise[at - 1] + two / rise[at])
+
+    def value(t: float) -> float:
+        at = int(np.clip(np.searchsorted(x, t, "right") - 1, 0, len(x) - 2))
+        s = float(np.clip((t - x[at]) / step[at], 0.0, 1.0))
+        c = 1.0 - s
+
+        return (1 + 2 * s) * c * c * y[at] + s * c * c * step[at] * slope[at] + s * s * (3 - 2 * s) * y[at + 1] - s * s * c * step[at] * slope[at + 1]
+
+    return value
+
+
+class Sources:
+    """The poses of their clips on the body of the hero."""
+
+    def __init__(self) -> None:
+        self.rig = Rig(Glb(CLIPS / "melee.glb"))
+        self.theirs = {name: Rig(Glb(CLIPS / f"{name}.glb")) for name in ("ual1", "ual2")}
+        self.tracks = {clip: self.theirs[library].source.clip(clip)[0] for clip, library in LIBRARY.items()}
+        melee = self.rig.source
+        self.guards = {hold: grounded(self.rig.pose(melee.clip(clip)[0], 0.0)) for hold, clip in GUARDS.items()}
+        flicks = Glb(CLIPS / "sword_finish.glb")
+        self.flick = {hold: flicks.clip(f"Finish_Chop{hold}")[0] for hold in GUARDS}
+        rest, other = self.rig.rest_world[0], self.theirs["ual2"].rest_world[0]
+        self.size = (rest[self.rig.at["thigh_l"]][1] - rest[self.rig.at["foot_l"]][1]) / (other[self.theirs["ual2"].at["thigh_l"]][1] - other[self.theirs["ual2"].at["foot_l"]][1])
+        self.known = {}
+
+    def at(self, clip: str, frame: float) -> Pose:
+        """Every bone turned as theirs is in the world; the hips and the feet as far as his longer legs take them."""
+        key = (clip, round(frame, 3))
+
+        if key not in self.known:
+            self.known[key] = self.fitted(self.theirs[LIBRARY[clip]], self.tracks[clip], frame)
+
+        return self.known[key].copy()
+
+    def fitted(self, body: Rig, tracks: dict, frame: float) -> Pose:
+        rig, source = self.rig, body.pose(tracks, frame)
+        places, turns = source.world()
+        made, world = Pose(rig, rig.turns.copy(), rig.places[rig.at["pelvis"]].copy()), {}
+
+        for index in rig.order:
+            name, above = rig.names[index], rig.parent[index]
+
+            if name in body.at:
+                told = times(turns[body.at[name]], back(body.rest_world[1][body.at[name]]))
+                world[index] = times(told, rig.rest_world[1][index])
+            else:
+                world[index] = rig.turns[index] if above < 0 else times(world[above], rig.turns[index])
+
+            made.turns[index] = world[index] if above < 0 else times(back(world[above]), world[index])
+
+        made.touch()
+
+        def placed(name: str) -> np.ndarray:
+            own, rest, other = places[body.at[name]], rig.rest_world[0][rig.at[name]], body.rest_world[0][body.at[name]]
+
+            return np.array((own[0] * self.size, rest[1] + (own[1] - other[1]) * self.size, own[2] * self.size))
+
+        made.shift(tuple(placed("pelvis") - made.place("pelvis")))
+
+        for side in SIDES:
+            ball, foot = placed(f"ball_{side}"), made.turn(f"foot_{side}")
+            made.foot(side, ball - carried(foot, rig.places[rig.at[f"ball_{side}"]]), foot)
+
+        return self.grip(made)
+
+    def grip(self, pose: Pose) -> Pose:
+        """The fingers of the sword hand closed on the handle, as in his guard."""
+        for name in self.rig.children("hand_r")[1:]:
+            pose.turns[self.rig.at[name]] = self.guards[""].turns[self.rig.at[name]]
+
+        pose.touch()
+
+        return pose
+
+
+def heading(pose: Pose, bone: str) -> tuple:
+    """Where the front of the bone looks: (to his left, up), in radians, against how it rests."""
+    ahead = carried(times(pose.turn(bone), back(pose.rig.rest_world[1][pose.rig.at[bone]])), np.array((0.0, 0.0, 1.0)))
+
+    return float(np.arctan2(ahead[0], ahead[2])), float(np.arcsin(np.clip(ahead[1], -1.0, 1.0)))
+
+
+def turned(pose: Pose, angle: float) -> Pose:
+    """The chest turned by angle to his left, each joint of the trunk with its part; arms and head go with it."""
+    for bone, part in zip(TRUNK, (0.3, 0.35, 0.35)):
+        pose.bend(bone, (0, 1, 0), angle * part)
+
+    return pose
+
+
+def held_chest(pose: Pose, free: float = 1.6, limit: float = 2.2) -> Pose:
+    """The chest never turns its back to the enemy: past free (rad) it goes less and less far, to limit at most."""
+    yaw = heading(pose, "spine_03")[0]
+    hips = heading(pose, "pelvis")[0]
+    # a chest that went round behind him counts from the side its hips turned to
+    yaw += 2 * np.pi * np.round((hips - yaw) / (2 * np.pi))
+
+    if abs(yaw) <= free:
+        return pose
+
+    kept = free + (limit - free) * np.tanh((abs(yaw) - free) / (limit - free))
+
+    return turned(pose, np.sign(yaw) * kept - yaw)
+
+
+def watching(pose: Pose, share: float = 0.85) -> Pose:
+    """His eyes on the enemy, as far as a neck turns: their clips look at the ground with the trunk."""
+    rest = pose.rig.rest_world[1]
+    chest, up = heading(pose, "spine_03")[0], heading(pose, "Head")[1]
+    wanted = chest + np.clip(np.clip(chest * 0.3, -0.6, 0.6) - chest, -1.25, 1.25)
+    level = np.clip(up, -0.22, 0.1)
+    # up is against the turn about his own side
+    look = times(about((0, 1, 0), wanted), about((1, 0, 0), -level))
+    head = times(look, rest[pose.rig.at["Head"]])
+    neck = times(look, rest[pose.rig.at["neck_01"]])
+    pose.lay("neck_01", slerp(pose.turn("neck_01"), neck, share * 0.5))
+
+    return pose.lay("Head", slerp(pose.turn("Head"), head, share))
+
+
+def tilted(pose: Pose, angle: float, lift: float) -> Pose:
+    """The plane of the cut leaned and lifted: the hand and the blade turned about the way he faces, from the chest."""
+    turn, middle = about((0, 0, 1), angle), np.array((0.0, 1.15, 0.15))
+    places = pose.world()[0]
+    hand, elbow = (places[pose.rig.at[bone]] for bone in ("hand_r", "lowerarm_r"))
+    blade = carried(pose.turn("hand_r"), np.array((0.0, 0.0, 1.0)))
+    to = middle + carried(turn, hand - middle) + np.array((0.0, lift, 0.0))
+    shoulder = places[pose.rig.at["upperarm_r"]]
+
+    return pose.hand("r", to, elbow - (shoulder + hand) * 0.5 + np.array((0.0, -0.02, 0.0)), carried(turn, blade))
+
+
+def between_keys(keys: tuple, g: float) -> np.ndarray:
+    """The values at g of a table of (frame, values)."""
+    return np.array([smooth(tuple((key[0], value) for key, value in zip(keys, axis)))(g) for axis in zip(*(key[1] for key in keys))])
+
+
+def grounded(pose: Pose) -> Pose:
+    """No hop in a combo: the lower foot is on the ground."""
+    rest = pose.rig.rest_world[0]
+    over = min(pose.place(f"ball_{side}")[1] - rest[pose.rig.at[f"ball_{side}"]][1] for side in SIDES)
+
+    return pose.shift((0.0, -over, 0.0))
+
+
+def bent(pose: Pose, side: str, ankle: np.ndarray, foot: np.ndarray, yaw: float) -> Pose:
+    """The leg with its ankle there, the foot so turned and the knee toward yaw. It starts from how a leg rests, so there
+    is no twist left of the pose it had."""
+    rig = pose.rig
+
+    for bone in ("thigh", "calf"):
+        pose.turns[rig.at[f"{bone}_{side}"]] = rig.turns[rig.at[f"{bone}_{side}"]]
+
+    pose.touch()
+    pose.reach((f"thigh_{side}", f"calf_{side}", f"foot_{side}"), ankle, np.array((np.sin(yaw), 0.0, np.cos(yaw))))
+
+    return pose.lay(f"foot_{side}", foot)
+
+
+def heel_for(lacking: "Callable") -> float:
+    """How far (rad) the heel comes up: no more than it takes for nothing to be lacking of the leg, or as far as it helps."""
+    heels = np.linspace(0.0, 1.0, 21)
+    left = np.array([lacking(heel) for heel in heels])
+    reached = np.flatnonzero(left <= 0.0)
+
+    if len(reached) == 0:
+        return float(heels[left.argmin()])
+
+    at = reached[0]
+
+    return 0.0 if at == 0 else float(np.interp(0.0, (left[at], left[at - 1]), (heels[at], heels[at - 1])))
+
+
+def on_feet(pose: Pose, hips: np.ndarray, turn: np.ndarray, feet: dict, left_hold: float = 1.0) -> Pose:
+    """The hips there and so turned, and the balls of the feet at their places: feet says, by side, the place and the turn
+    to his left. A heel comes up when the leg is short, and the hips go down when that is not enough; for the left foot
+    only by left_hold of it, when it is leaving the ground."""
+    rig = pose.rig
+    rest = rig.rest_world
+    pose.lay("pelvis", turn)
+    pose.shift(tuple(hips - pose.place("pelvis")))
+    legs = {}
+
+    for side, (place, yaw) in feet.items():
+        longest = 0.985 * sum(np.linalg.norm(rig.places[rig.at[f"{bone}_{side}"]]) for bone in ("calf", "foot"))
+        thigh = pose.place(f"thigh_{side}")
+
+        def stood(heel: float) -> tuple:
+            flat = times(about((0, 1, 0), yaw), times(about((1, 0, 0), heel), rest[1][rig.at[f"foot_{side}"]]))
+
+            return flat, place - carried(flat, rig.places[rig.at[f"ball_{side}"]])
+
+        flat, ankle = stood(heel_for(lambda heel: np.linalg.norm(thigh - stood(heel)[1]) - longest))
+        away = thigh - ankle
+        legs[side] = (ankle, flat, yaw, away[1] - np.sqrt(max(longest * longest - away[0] ** 2 - away[2] ** 2, 0.0)))
+
+    pose.shift((0.0, -max(0.0, legs["r"][3], legs["l"][3] * left_hold), 0.0))
+
+    for side, (ankle, flat, yaw, _) in legs.items():
+        bent(pose, side, ankle, flat, yaw)
+        pose.lay(f"ball_{side}", times(about((0, 1, 0), yaw), rest[1][rig.at[f"ball_{side}"]]))
+
+    return pose
+
+
+def feet_at(rig: Rig, start: dict, end: dict, moves: dict, g: float) -> dict:
+    """Where the feet are at frame g on the way from the stance start to the stance end (on_feet)."""
+    feet = {}
+
+    for side, (goal, yaw) in end.items():
+        (from_place, from_yaw), high = start[side], 0.0
+        first, last, lift = moves.get(side, (0.0, 4.0, 0.0))
+        # it is up before it goes and there before it is down, or it would skim the ground
+        share = ease(g, first + 0.1 * (last - first), last - 0.15 * (last - first))
+        high = lift * np.sin(np.pi * np.clip((g - first) / (last - first), 0.0, 1.0)) ** 1.2
+        left, ahead = np.array(from_place) + (np.array(goal) - from_place) * share
+        ground = rig.rest_world[0][rig.at[f"ball_{side}"]][1]
+        feet[side] = (np.array((left, ground + high, ahead)), from_yaw + (yaw - from_yaw) * share)
+
+    return feet
+
+
+def standing(pose: Pose, name: str, g: float, start: dict) -> Pose:
+    """The hips and the feet of this cut under the trunk of the clip, whose chest goes on looking where it did."""
+    rig = pose.rig
+    chest = pose.turn("spine_03").copy()
+    end, moves = STEPS[name]
+
+    if name in HIPS:
+        hips, turn = np.split(between_keys(tuple((key[0], (*key[1], key[2])) for key in HIPS[name]), g), [3])
+        turned_to = times(about((0, 1, 0), turn[0]), rig.rest_world[1][rig.at["pelvis"]])
+    else:
+        yaw = heading(pose, "pelvis")[0]
+        limit = HIP_TURN[1] if yaw > 0.0 else HIP_TURN[0]
+        kept = np.sign(yaw) * limit * np.tanh(abs(yaw) / limit)
+        turned_to = times(about((0, 1, 0), kept - yaw), pose.turn("pelvis"))
+        hips = pose.place("pelvis") + (between_keys(SHIFTS[name], g) if name in SHIFTS else 0.0)
+
+    on_feet(pose, hips, turned_to, feet_at(rig, start, end, moves, g))
+
+    for bone, part in zip(TRUNK, (0.35, 0.55, 1.0)):
+        apart = times(chest, back(pose.turn("spine_03")))
+        pose.lay(bone, times(slerp(np.array((0.0, 0.0, 0.0, 1.0)), apart, part), pose.turn(bone)))
+
+    return pose
+
+
+def put_foot(pose: Pose, side: str, ball: np.ndarray, turn: np.ndarray) -> Pose:
+    """The foot so turned with the root of its toes there: that is what stands on the ground when the heel is up."""
+    return pose.foot(side, ball - carried(turn, pose.rig.places[pose.rig.at[f"ball_{side}"]]), turn)
+
+
+def joined(start: Pose, end: Pose, share: float) -> Pose:
+    """From one pose to the other, the feet straight from where they are to where they go."""
+    if share <= 0.0 or share >= 1.0:
+        return (end if share >= 1.0 else start).copy()
+
+    pose = start.mixed(end, share)
+
+    for side in SIDES:
+        foot, ball = f"foot_{side}", f"ball_{side}"
+        put_foot(pose, side, start.place(ball) + (end.place(ball) - start.place(ball)) * share, slerp(start.turn(foot), end.turn(foot), share))
+
+    return pose
+
+
+def stepped(start: Pose, end: Pose, share: float, lift: float = 0.1) -> Pose:
+    """From one pose to the other; the feet that change place are lifted there one after the other, not dragged."""
+    if share <= 0.0 or share >= 1.0:
+        return (end if share >= 1.0 else start).copy()
+
+    pose = start.mixed(end, share)
+    ways = {side: end.place(f"ball_{side}") - start.place(f"ball_{side}") for side in SIDES}
+    # the one that has further to go leaves first
+    first = max(SIDES, key=lambda side: np.linalg.norm(ways[side]))
+
+    for side, way in ways.items():
+        own = ease(share, 0.0, 0.6) if side == first else ease(share, 0.4, 1.0)
+        high = min(lift, np.linalg.norm(way[[0, 2]]) * 0.35) * np.sin(np.pi * own)
+        put_foot(pose, side, start.place(f"ball_{side}") + way * own + np.array((0.0, high, 0.0)), slerp(start.turn(f"foot_{side}"), end.turn(f"foot_{side}"), own))
+
+    return pose
+
+
+def with_left_arm(sources: Sources, pose: Pose, hold: str) -> Pose:
+    """The buckler stays at the chest and the second weapon at the ribs, and only give a little to the swing; an empty
+    hand is flung out against the blade, as in the clip."""
+    if hold == "":
+        share = 0.86
+    elif hold == "_Dual":
+        share = 0.9
+    else:
+        return pose
+
+    for name in pose.rig.children("clavicle_l"):
+        index = pose.rig.at[name]
+        pose.turns[index] = slerp(pose.turns[index], sources.guards[hold].turns[index], share if "hand" not in name and "_0" not in name else 1.0)
+
+    pose.touch()
+
+    return pose
+
+
+# the pivot of the turning cut: under the hips the right foot turns with them, between these frames
+PIVOT, PIVOTS = (-0.1, -0.1), (3.4, 9.6)
+
+
+def turning(pose: Pose, g: float, start: dict) -> Pose:
+    """The body goes round on its right foot, put under it, with the left knee up; the left foot lands ahead and the right
+    one goes back into the lunge. Three steps, one at a time: the clip has him hop."""
+    grounded(pose)
+    rig, end = pose.rig, STEPS["Turning_Cut"][0]
+    pose.shift(tuple(between_keys(SHIFTS["Turning_Cut"], g)))
+    yaw, swung = heading(pose, "pelvis")[0], pose.place("ball_l")
+    yaw += 2.0 * np.pi if g > 2.0 and yaw < 1.2 else 0.0
+    pivot = (np.array(PIVOT), yaw - 0.35)
+    landed = {"l": (end["l"][0], end["l"][1] + 2.0 * np.pi), "r": (end["r"][0], end["r"][1] + 2.0 * np.pi)}
+
+    if g < PIVOTS[1]:
+        feet = feet_at(rig, start, {"l": start["l"], "r": pivot}, {"r": (0.4, PIVOTS[0], 0.05)}, g)
+    else:
+        feet = feet_at(rig, {"l": landed["l"], "r": pivot}, landed, {"r": (PIVOTS[1], 12.9, 0.06)}, g)
+
+    on_feet(pose, pose.place("pelvis"), pose.turn("pelvis"), feet, 1.0 - ease(g, 1.0, 3.2) if g < PIVOTS[1] else 1.0)
+    away, down = ease(g, 1.2, 4.6), ease(g, 7.2, PIVOTS[1])
+
+    if away > 0.0 and g < PIVOTS[1]:
+        # the free foot goes where the one of the clip goes, the toes hanging, and comes down ahead
+        (stood, knee), (goal, facing) = feet["l"], landed["l"]
+        goal = np.array((goal[0], stood[1], goal[1]))
+        knee += (yaw + 0.3 - knee) * away
+        knee += (facing - knee) * down
+        place = stood + (swung - stood) * away
+        place += (goal - place) * down
+        hang = 0.7 * away * (1.0 - down)
+        foot = times(about((0, 1, 0), knee), times(about((1, 0, 0), hang), rig.rest_world[1][rig.at["foot_l"]]))
+        bent(pose, "l", place - carried(foot, rig.places[rig.at["ball_l"]]), foot, knee)
+        pose.lay("ball_l", times(about((0, 1, 0), knee), times(about((1, 0, 0), hang * 0.8), rig.rest_world[1][rig.at["ball_l"]])))
+
+    return pose
+
+
+def cut_at(sources: Sources, name: str, g: float, start: dict) -> Pose:
+    """The cut by itself at its frame g, before it is joined to the ones around it; start is how he stood before it."""
+    clip, way = CUTS[name][4], WAYS[name]
+    pose = sources.at(clip, way(g))
+
+    if name == "Turning_Cut":
+        # going round, the head leads the chest as theirs does; only before and after it his eyes are on the enemy
+        return watching(turning(pose, g, start), 0.85 * (1.0 - ease(g, 0.0, 2.5) + ease(g, 9.0, 12.0)))
+
+    held_chest(pose)
+    standing(pose, name, g, start)
+
+    if name in PLANES:
+        start, end, angle, up = PLANES[name]
+        share = ease(g, start, end)
+        tilted(pose, angle * share, up * share)
+
+    return watching(pose)
+
+
+WAYS = {name: smooth(cut[5]) for name, cut in CUTS.items()}
+
+
+def frames_of(length: float) -> np.ndarray:
+    return np.arange(round(length * RATE / FPS) + 1) * FPS / RATE
+
+
+def made_cut(sources: Sources, name: str, start: Pose, hold: str) -> list:
+    _, chain, length, blend = CUTS[name][:4]
+    stood = {side: ((start.place(f"ball_{side}")[[0, 2]]), heading(start, f"foot_{side}")[0]) for side in SIDES}
+    poses = []
+
+    for g in frames_of(length):
+        pose = with_left_arm(sources, cut_at(sources, name, g, stood), hold)
+
+        if g < blend:
+            pose = joined(start, pose, ease(g, 0.0, blend))
+
+        if g > chain:
+            pose = stepped(pose, sources.guards[hold], ease(g, chain, length))
+
+        poses.append(pose)
+
+    return poses
+
+
+# the thrust has no clip of theirs: drawn back to the right hip and driven through with the right foot (when, hips (his
+# left, up, ahead) and their turn, turn and lean of the chest, sword hand, elbow, blade, stance, other hand)
+THRUST = (11, 25, 36, 3.5)
+
+
+def posed(sources: Sources, hold: str, hips: tuple, hips_turn: float, chest: tuple, hand: tuple, elbow: tuple, blade: tuple, stance: dict, free: tuple) -> Pose:
+    rig = sources.rig
+    rest = rig.rest_world[1]
+    turn = times(about((0, 1, 0), hips_turn), times(about((1, 0, 0), chest[1] * 0.35), rest[rig.at["pelvis"]]))
+    pose = on_feet(sources.guards[hold].copy(), np.array(hips), turn, feet_at(rig, stance, stance, {}, 0.0))
+
+    for bone, part in zip(TRUNK, (0.33, 0.66, 1.0)):
+        turn = hips_turn + (chest[0] - hips_turn) * part
+        pose.lay(bone, times(about((0, 1, 0), turn), times(about((1, 0, 0), chest[1] * (0.35 + 0.65 * part)), times(about((0, 0, 1), chest[2] * part), rest[rig.at[bone]]))))
+
+    pose.hand("r", hand, elbow, blade)
+
+    if hold == "_Free":
+        pose.hand("l", free, (0.6, -0.3, -0.4), (0.5, 0.2, 0.6))
+
+    return sources.grip(pose)
+
+
+def thrust(sources: Sources, start: Pose, hold: str) -> list:
+    _, chain, length, _ = THRUST
+    drawn = posed(sources, hold, (-0.06, 0.7, -0.2), -0.35, (-0.6, 0.1, 0.0), (-0.42, 1.02, -0.36), (-0.4, 0.1, -1.0), (0.18, 0.06, 1.0), LEFT_AHEAD, (0.3, 1.2, 0.35))
+    drive = posed(sources, hold, (0.02, 0.58, 0.12), 0.75, (1.3, 0.22, 0.0), (-0.04, 1.2, 0.98), (-0.3, -1.0, 0.0), (0.03, 0.02, 1.0), RIGHT_AHEAD, (0.35, 1.2, -0.55))
+    after = posed(sources, hold, (0.02, 0.63, 0.09), 0.7, (1.2, 0.16, 0.0), (-0.05, 1.2, 0.94), (-0.3, -1.0, 0.0), (0.03, 0.03, 1.0), RIGHT_AHEAD, (0.4, 1.12, -0.5))
+    keys = ((0.0, start, 1.0), (5.0, drawn, 0.0), (11.0, drive, 1.9), (13.0, drive, 1.0), (chain, after, 0.0), (length, sources.guards[hold], 0.0))
+    moves = STEPS["Driving_Thrust"][1]
+    poses = []
+
+    for g in frames_of(length):
+        at = max(index for index, key in enumerate(keys[:-1]) if key[0] <= g + 1e-6)
+        (one, before, _), (two, then, power) = keys[at], keys[at + 1]
+        share = (g - one) / (two - one)
+        pose = stepped(before, then, ease(share) if power == 0.0 else share ** power)
+
+        if keys[0][0] < g < keys[2][0]:
+            on_feet(pose, pose.place("pelvis"), pose.turn("pelvis"), feet_at(sources.rig, LEFT_AHEAD, RIGHT_AHEAD, moves, g))
+
+        poses.append(watching(pose))
+
+    return poses
+
+
+# the last cut of each combo and the way back after it (features/player/combo_finish.gd): from this frame of the cut its
+# held end goes on for HELD frames, then he gathers the blade, flicks it clean and settles in the guard, as the finish of
+# every sword does (tools_src/sword_finish.py; from its frame GATHERED on it is that clip)
+FINISHES = {"Chop_High": ("Finish_Chop", 15.0), "Driving_Thrust": ("Finish_Thrust", 15.0), "Falling_Backhand": ("Finish_Backhand", 17.0)}
+HELD, GATHERED, SETTLED = 10.0, 17.0, 36.0
+
+
+def finish(sources: Sources, name: str, blow: list, hold: str) -> list:
+    held_at = FINISHES[name][1]
+    theirs = sources.flick[hold]
+    poses = []
+
+    for g in frames_of(SETTLED):
+        if g < HELD:
+            poses.append(blow[round((held_at + g) * RATE / FPS)].copy())
+        elif g < GATHERED:
+            poses.append(stepped(blow[round((held_at + HELD) * RATE / FPS)], sources.rig.pose(theirs, GATHERED), ease(g, HELD, GATHERED)))
+        else:
+            poses.append(sources.rig.pose(theirs, g))
+
+    return poses
+
+
+def off_the_floor(poses: list, length: float) -> list:
+    """No point goes through the floor: the wrist lifts the blade as much as it takes."""
+    made = [pose.copy() for pose in poses]
+
+    for pose in made:
+        place, turn = pose.place("hand_r"), pose.turn("hand_r")
+        grip, way = place + carried(turn, np.array((0.0, 0.08, 0.0))), carried(turn, np.array((0.0, 0.0, 1.0)))
+        least = (LEAST_CLEAR - grip[1]) / length
+
+        if way[1] < least < 1.0:
+            level = unit(way * (1.0, 0.0, 1.0)) * np.sqrt(1.0 - least * least)
+            pose.lay("hand_r", times(between(way, level + np.array((0.0, least, 0.0))), turn))
+
+    return made
+
+
+def build(sources: Sources) -> dict:
+    """{name: poses}; the end of a name says the hold and then the length of the blade."""
+    clips = {}
+
+    for hold, guard in sources.guards.items():
+        held = guard
+
+        for route in ROUTES:
+            for name in route:
+                poses = thrust(sources, held, hold) if name == "Driving_Thrust" else made_cut(sources, name, held, hold)
+                chain = THRUST[1] if name == "Driving_Thrust" else CUTS[name][1]
+                clips[name + hold] = poses
+                held = poses[round(chain * RATE / FPS)]
+
+                if name in FINISHES:
+                    clips[FINISHES[name][0] + hold] = finish(sources, name, poses, hold)
+
+    return {name + end: off_the_floor(poses, length) for end, length in LENGTHS.items() for name, poses in clips.items()}
+
+
+# the blade must not go through these (from bone, to bone, how thick, m)
+BODY = {
+    "head": (("Head", (0.0, 0.03, 0.03)), ("Head", (0.0, 0.17, 0.02)), 0.1), "trunk": (("spine_01", None), ("neck_01", None), 0.14),
+    "thigh_l": (("thigh_l", None), ("calf_l", None), 0.075), "thigh_r": (("thigh_r", None), ("calf_r", None), 0.075),
+    "calf_l": (("calf_l", None), ("foot_l", None), 0.055), "calf_r": (("calf_r", None), ("foot_r", None), 0.055),
+    "arm_l": (("lowerarm_l", None), ("hand_l", None), 0.045),
+}
+
+
+def point_of(pose: Pose, end: tuple) -> np.ndarray:
+    bone, offset = end
+
+    return pose.place(bone) if offset is None else pose.place(bone) + carried(pose.turn(bone), np.array(offset))
+
+
+def nearest(pose: Pose, length: float) -> dict:
+    """How far (m) the blade is from each part of the body; below 0 it goes through it."""
+    turn, hand = pose.turn("hand_r"), pose.place("hand_r")
+    share = np.linspace(0.12, 1.0, 30)[:, None]
+    blade = hand + carried(turn, np.array((0.0, 0.08, 0.0))) + carried(turn, np.array((0.0, 0.0, 1.0))) * length * share
+    found = {}
+
+    for part, (one, two, thick) in BODY.items():
+        a, b = point_of(pose, one), point_of(pose, two)
+        bone = a + (b - a) * np.linspace(0.0, 1.0, 20)[:, None]
+        found[part] = np.sqrt(((blade[:, None] - bone[None]) ** 2).sum(-1)).min() - thick
+
+    return found
+
+
+def measured(name: str, poses: list, strike: float, chain: float, length: float) -> None:
+    tips, turns, hips, feet, touched = [], [], [], [], {}
+
+    for index, pose in enumerate(poses):
+        turn = pose.turn("hand_r")
+        tips.append(pose.place("hand_r") + carried(turn, np.array((0.0, 0.08, length))))
+        side = pose.place("upperarm_l") - pose.place("upperarm_r")
+        turns.append(np.degrees(np.arctan2(side[0], side[2])))
+        hips.append(pose.place("pelvis")[1])
+        feet.append(min(pose.place(f"ball_{side}")[1] for side in SIDES))
+
+        if index % 4 == 0:
+            for part, far in nearest(pose, length).items():
+                if far < 0.0 and far < touched.get(part, (0.0, 0))[0]:
+                    touched[part] = (far, index * FPS / RATE)
+
+    tips, at = np.array(tips), round(strike * RATE / FPS)
+    pace = np.linalg.norm(np.diff(tips, axis=0), axis=1)[:at]
+    slow = np.flatnonzero(pace < 0.3 * pace.max())
+    lead = (at - (slow[-1] if len(slow) else 0)) / RATE
+    turn = np.unwrap(np.radians(turns))[: round(chain * RATE / FPS)]
+    blade = carried(poses[at].turn("hand_r"), np.array((0.0, 0.0, 1.0)))
+    speed = np.linalg.norm(np.diff(tips, axis=0), axis=1) * RATE
+    print(f"{name:24s} shoulders {np.degrees(np.ptp(turn)):4.0f}  hips {min(hips):.2f}  point: lowest {tips[:, 1].min():5.2f}, at the strike {tips[at].round(2)} way {blade.round(2)}, fastest {speed.max():3.0f} m/s at {speed.argmax() * FPS / RATE:g}, cuts from {lead:.3f} s before"
+        f"  lower foot {max(feet) - 0.0152:.2f}" + "".join(f"  THROUGH {part} {far:.2f} at {when:g}" for part, (far, when) in touched.items()))
+
+
+def main() -> None:
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else CLIPS / "sword_flow.glb"
+    sources = Sources()
+    clips = build(sources)
+
+    for name, poses in clips.items():
+        plain = name.removesuffix("_Long").removesuffix("_Free").removesuffix("_Dual")
+        strike, chain = THRUST[:2] if plain == "Driving_Thrust" else CUTS.get(plain, (GATHERED + 3.0, SETTLED))[:2]
+        measured(name, poses, strike, chain, LENGTHS["_Long" if name.endswith("_Long") else ""])
+
+    every = round(RATE / FILE_RATE)
+    write(out, sources.rig, {name: [pose.shift((0.0, -SOLE_LIFT, 0.0)) for pose in poses[::every]] for name, poses in clips.items()}, FILE_RATE)
+    print(f"{out} {out.stat().st_size / 1e6:.2f} MB")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,141 @@
+class_name SwordFlow
+extends RefCounted
+## The three combos of the one-handed sword (FighterMoves.CUT_ROUTES) on clips that move as hand
+## animators do: the hips lead and the chest follows, he sinks into a wide lunge, the free arm goes
+## against the blade and the end of each cut is held. Written by tools_src/sword_flow.py out of the
+## CC0 sword clips of Quaternius. Only what the body shows: times, reach and damage are the blow's.
+## The other weapons and the creatures that strike with the same moves keep their own clips.
+
+const PREFIX: String = "flow/"
+const CLIP_BY_MOVE: Dictionary[FighterMoves.Move, String] = {
+	FighterMoves.Move.SLASH_DIAGONAL: "Slash_Diagonal",
+	FighterMoves.Move.SLASH_HORIZONTAL: "Slash_Horizontal",
+	FighterMoves.Move.SLASH_RISING: "Slash_Rising",
+	FighterMoves.Move.SLASH_CHOP_HIGH: "Chop_High",
+	FighterMoves.Move.BACKHAND_FALL: "Backhand_Fall",
+	FighterMoves.Move.LOW_SWEEP: "Low_Sweep",
+	FighterMoves.Move.TURNING_CUT: "Turning_Cut",
+	FighterMoves.Move.DRIVING_THRUST: "Driving_Thrust",
+	FighterMoves.Move.SNAP_DOWN: "Snap_Down",
+	FighterMoves.Move.SNAP_UP: "Snap_Up",
+	FighterMoves.Move.ROUND_CUT: "Round_Cut",
+	FighterMoves.Move.FALLING_BACKHAND: "Falling_Backhand",
+}
+const END_BY_HOLD: Dictionary[WeaponPoses.Hold, String] = {
+	WeaponPoses.Hold.SHIELD: "", WeaponPoses.Hold.FREE: "_Free", WeaponPoses.Hold.DUAL: "_Dual"
+}
+## The swords worn on the back are twice as long: the wrist keeps their point off the ground.
+const LONG_END: String = "_Long"
+## The last cut of each combo: when its end is held (s of the clip; FINISHES of the script that
+## writes them) and the clip that goes on from there to the guard (ComboFinish).
+const FINISHES: Dictionary[String, Array] = {
+	"Chop_High": [15.0 / 30.0, "Finish_Chop"],
+	"Driving_Thrust": [15.0 / 30.0, "Finish_Thrust"],
+	"Falling_Backhand": [17.0 / 30.0, "Finish_Backhand"],
+}
+## The blade is on its way this long (s) before each cut lands: the ribbon starts there, and not in
+## the end of the wind-up, where the point turns back and folded it (the script prints them).
+const LEADS: Dictionary[String, float] = {
+	"Slash_Diagonal": 0.08,
+	"Slash_Horizontal": 0.09,
+	"Slash_Rising": 0.08,
+	"Chop_High": 0.08,
+	"Backhand_Fall": 0.09,
+	"Low_Sweep": 0.13,
+	"Turning_Cut": 0.09,
+	"Driving_Thrust": 0.13,
+	"Snap_Down": 0.09,
+	"Snap_Up": 0.07,
+	"Round_Cut": 0.13,
+	"Falling_Backhand": 0.11,
+}
+## The feet (0 left, 1 right) that leave the ground in the clip of each cut (STEPS of the script);
+## the other cuts stand on both, and what the body lunges is for LungeSteps.
+const STEPS: Dictionary[String, Array] = {
+	"Slash_Diagonal": [0, 1],
+	"Chop_High": [1],
+	"Turning_Cut": [0, 1],
+	"Driving_Thrust": [0, 1],
+	"Round_Cut": [1],
+	"Falling_Backhand": [0, 1],
+}
+## The body goes round by itself in this cut: nobody spins it again (BlowFlourish).
+const TURNING: String = "Turning_Cut"
+
+
+## The clips of the cuts with that weapon, by move; none when it does not cut as a sword.
+static func move_clips(
+	hold: WeaponPoses.Hold, weapon_name: String
+) -> Dictionary[FighterMoves.Move, StringName]:
+	var clips: Dictionary[FighterMoves.Move, StringName] = {}
+	var is_sword: bool = (
+		weapon_name != "" and ItemCatalog.moveset_of(weapon_name) == FighterMoves.Moveset.CUT
+	)
+	var end: String
+
+	if not is_sword or not END_BY_HOLD.has(hold):
+		return clips
+
+	end = END_BY_HOLD[hold]
+	end += LONG_END if WeaponMounts.BACK_WEAPONS.has(weapon_name) else ""
+
+	for move in CLIP_BY_MOVE:
+		clips[move] = StringName(PREFIX + CLIP_BY_MOVE[move] + end)
+
+	return clips
+
+
+## The clip of a blow is one of these.
+static func has(blow: StringName) -> bool:
+	return blow.begins_with(PREFIX)
+
+
+## When the end of that blow is held and the clip that follows it; empty for any other clip.
+static func finish_of(blow: StringName) -> Array:
+	var cut: String = _cut_of(blow)
+	var end: String = String(blow).trim_prefix(PREFIX + cut)
+
+	if not FINISHES.has(cut):
+		return []
+
+	return [FINISHES[cut][0], StringName(PREFIX + FINISHES[cut][1] + end)]
+
+
+## How long before the strike the ribbon of that blow starts (s).
+static func lead_of(blow: StringName) -> float:
+	return LEADS.get(_cut_of(blow), BladeTrail.LEAD_SECONDS)
+
+
+## The feet that blow lifts by itself.
+static func steps_of(blow: StringName) -> Array:
+	return STEPS.get(_cut_of(blow), [])
+
+
+static func turns_by_itself(blow: StringName) -> bool:
+	return blow.begins_with(PREFIX + TURNING)
+
+
+## The name of the cut without the end that says hold and length; empty for any other clip.
+static func _cut_of(blow: StringName) -> String:
+	if has(blow):
+		for cut: String in CLIP_BY_MOVE.values():
+			if blow.begins_with(PREFIX + cut):
+				return cut
+
+	return ""
+
+
+## Every clip a sword can ask for here (the tests look for them in the library).
+static func every_clip() -> Array[StringName]:
+	var clips: Array[StringName] = []
+
+	for hold in END_BY_HOLD:
+		for length: String in ["", LONG_END]:
+			for cut: String in CLIP_BY_MOVE.values():
+				clips.append(StringName(PREFIX + cut + END_BY_HOLD[hold] + length))
+
+	for clip: StringName in clips.duplicate():
+		if not finish_of(clip).is_empty():
+			clips.append(finish_of(clip)[1])
+
+	return clips
