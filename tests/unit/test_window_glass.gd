@@ -3,6 +3,7 @@ extends GutTest
 const HOUSE_MODEL: PackedScene = preload("res://art/town/houses/sobrado_w10_0.gltf")
 const SHOP_MODEL: PackedScene = preload("res://art/town/shops/shop_library.gltf")
 const SHOP_INTERIOR_MODEL: PackedScene = preload("res://art/town/shops/shop_magic_interior.gltf")
+const ROAD_LANTERN: ShaderMaterial = preload("res://art/materials/road_lantern.tres")
 const FURNITURE_GLASS_NAME: String = "M_TownVitrine"
 ## frame_window_panes.py: the fraction of UV2 runs from this at one side of the pane to the rest
 ## of one at the other; zero is glass with no room behind it.
@@ -32,6 +33,14 @@ func test_every_street_pane_knows_where_it_begins_and_ends() -> void:
 
 	assert_almost_eq(lowest, Vector2.ONE * PANE_EDGE, Vector2.ONE * 0.01)
 	assert_almost_eq(highest, Vector2.ONE * (1.0 - PANE_EDGE), Vector2.ONE * 0.01)
+
+
+func test_the_edge_of_a_pane_stays_dark_but_the_lanterns_burn_in_full() -> void:
+	for windows: ShaderMaterial in [WindowGlass.NIGHT_GLASS, WindowGlass.FARM_GLASS]:
+		assert_lt(windows.get_shader_parameter(&"bare_glow"), 0.2)
+
+	for lantern: ShaderMaterial in [WindowGlass.LANTERN_GLASS, ROAD_LANTERN]:
+		assert_null(lantern.get_shader_parameter(&"bare_glow"), "the shader's own value, 1")
 
 
 func test_shop_windows_use_the_shopfront_glass_that_lights_up_at_night() -> void:

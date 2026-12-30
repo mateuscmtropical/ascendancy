@@ -6,8 +6,8 @@ render_mode world_vertex_coords;
 // Atrás do vidro há um quarto de mentira: a linha do olho segue para dentro de uma caixa do tamanho
 // da janela e pinta o que encontra (cortina, gente, lampião, estante, parede), então ele anda com a
 // câmera e não custa malha nenhuma. UV2 (tools_src/frame_window_panes.py) diz onde a vidraça começa
-// e acaba e qual é o sorteio dela; a beira da vidraça e o lado de dentro, sem UV2, mal acendem. Longe, onde o quarto
-// ficaria menor que um pixel, sobra só a cor média dele.
+// e acaba e qual é o sorteio dela; a beira da vidraça e o lado de dentro, sem UV2,
+// mal acendem (bare_glow). Longe, onde o quarto ficaria menor que um pixel, sobra a cor média dele.
 
 global uniform float night_glow;
 
@@ -16,6 +16,8 @@ uniform vec3 candle_color : source_color = vec3(1.0, 0.72, 0.38);
 uniform float candle_energy : hint_range(0.0, 4.0) = 1.4;
 uniform float lit_share : hint_range(0.0, 1.0) = 0.62;
 uniform float pane_cell = 1.4;
+// Quanto acende o vidro sem quarto: tudo na lanterna; na janela ele é só a beira da vidraça.
+uniform float bare_glow : hint_range(0.0, 1.0) = 1.0;
 // De dia o quarto é uma sombra atrás do reflexo; de noite, com a vela apagada, menos ainda.
 uniform float day_room_energy : hint_range(0.0, 1.0) = 0.1;
 uniform float dark_room_energy : hint_range(0.0, 1.0) = 0.03;
@@ -27,8 +29,6 @@ const float EDGE = 0.1;
 const float ROOM_SIDE = 0.75;
 const float SILL_HEIGHT = 0.9;
 const float CURTAIN_DEPTH = 0.1;
-// Brilho da beira do vidro ao lado do quarto aceso.
-const float BARE_GLASS = 0.08;
 const vec3 WOOD = vec3(0.2, 0.095, 0.045);
 const vec3 AVERAGE_ROOM = vec3(0.42, 0.29, 0.17);
 
@@ -198,7 +198,7 @@ void fragment() {
 	ALBEDO = glass_color;
 	ROUGHNESS = 0.12;
 	METALLIC = 0.4;
-	EMISSION = candle_color * candle_energy * burning * BARE_GLASS;
+	EMISSION = candle_color * candle_energy * burning * bare_glow;
 
 	if (has_room) {
 		vec3 outward = normalize(world_normal);
