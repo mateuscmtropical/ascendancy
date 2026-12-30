@@ -32,6 +32,10 @@ static func uv_of(point: Vector2) -> Vector2:
 ## Abre o mapa em volta de point. Só trabalha quando ele muda de casa; devolve se trabalhou.
 func reveal_around(point: Vector2, radius: float = REVEAL_RADIUS) -> bool:
 	var cell: Vector2i = Vector2i(uv_of(point) * SIDE)
+
+	if cell == _last_cell:
+		return false
+
 	var reach: int = ceili(radius / CELL)
 	var min_x: int = maxi(cell.x - reach, 0)
 	var max_x: int = mini(cell.x + reach, SIDE - 1)
@@ -42,9 +46,6 @@ func reveal_around(point: Vector2, radius: float = REVEAL_RADIUS) -> bool:
 	var edge_start: float = 1.0 - EDGE_SHARE
 	var inv_radius: float = 1.0 / radius
 	var changed: bool = false
-
-	if cell == _last_cell:
-		return false
 
 	_last_cell = cell
 
@@ -62,13 +63,18 @@ func reveal_around(point: Vector2, radius: float = REVEAL_RADIUS) -> bool:
 			if dist_sq >= radius_sq:
 				continue
 
-			var light: float = 1.0 - smoothstep(edge_start, 1.0, sqrt(dist_sq) * inv_radius)
 			var before: float = image.get_pixel(x, y).r
+
+			# Casas já brancas não podem ficar mais claras (rota percorrida outra vez).
+			if before >= 1.0:
+				continue
+
+			var light: float = 1.0 - smoothstep(edge_start, 1.0, sqrt(dist_sq) * inv_radius)
 
 			if light > before:
 				image.set_pixel(x, y, Color(light, light, light))
 
-				if image.get_pixel(x, y).r > before:
+				if light == 1.0 or image.get_pixel(x, y).r > before:
 					changed = true
 
 	if changed:
