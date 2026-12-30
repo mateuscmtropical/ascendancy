@@ -203,7 +203,8 @@ const BOAR: Dictionary = {
 	},
 }
 const GOBLIN: Dictionary = {
-	# A estocada baixa, por baixo do escudo dele.
+	# Estocada baixa feral, corcunda rente ao chão (ref: goblin-movement-example Synty
+	# Shuffling/Sprinting: quadril baixo, tronco bem inclinado e torção nervosa de ombro).
 	&"low_poke":
 	{
 		"seconds": 1.3,
@@ -214,34 +215,38 @@ const GOBLIN: Dictionary = {
 				0.26,
 				"out",
 				{
-					"hips": Vector3(10, -30, 0),
-					"chest": Vector3(10, -34, 0),
-					"hips_at": Vector3(-0.03, -0.12, -0.12),
-					"hand": Vector3(-0.44, 0.56, -0.1),
-					"blade": Vector3(0.05, 0.1, 1.0),
+					"hips": Vector3(16, -38, -4),
+					"chest": Vector3(18, -44, -6),
+					"@head": Vector3(-8, 12, 0),
+					"hips_at": Vector3(-0.04, -0.18, -0.15),
+					"hand": Vector3(-0.48, 0.52, -0.14),
+					"blade": Vector3(0.05, 0.12, 1.0),
 					"plane": KingClips.OVER,
-					"left": Vector3(0.24, 0.74, 0.36),
+					"left": Vector3(0.28, 0.72, 0.4),
+					"foot.L": Vector3(0.07, 0, 0.14),
+					"foot.R": Vector3(-0.06, 0, -0.14),
 				}
 			],
 			[
 				0.42,
 				"in",
 				{
-					"hips": Vector3(16, 14, 0),
-					"chest": Vector3(16, 26, 0),
-					"@head": Vector3(-4, 0, 0),
-					"hips_at": Vector3(0, -0.14, 0.2),
-					"hand": Vector3(-0.12, 0.6, 0.6),
-					"blade": Vector3(-0.1, 0.52, 0.86),
-					"left": Vector3(0.42, 0.52, -0.04),
-					"foot.R": Vector3(-0.03, 0, 0.3),
+					"hips": Vector3(22, 20, 4),
+					"chest": Vector3(26, 36, 6),
+					"@head": Vector3(-12, -8, 0),
+					"hips_at": Vector3(0.02, -0.2, 0.24),
+					"hand": Vector3(-0.1, 0.56, 0.64),
+					"blade": Vector3(-0.08, 0.46, 0.88),
+					"left": Vector3(0.48, 0.5, -0.14),
+					"foot.L": Vector3(0.06, 0, -0.12),
+					"foot.R": Vector3(-0.04, 0, 0.34),
 				}
 			],
-			[0.6, "out", {"chest": Vector3(18, 30, 0)}],
+			[0.6, "out", {"chest": Vector3(28, 40, 6), "hips_at": Vector3(0.02, -0.22, 0.22)}],
 			[1.3, "ease", KingClips.READY],
 		],
 	},
-	# Salta e desce a cimitarra com o corpo todo.
+	# Salto predatório com joelhos encolhidos no ar e queda funda (ref: Synty Jumping/Falling).
 	&"hop_chop":
 	{
 		"seconds": 1.7,
@@ -252,48 +257,51 @@ const GOBLIN: Dictionary = {
 				0.3,
 				"out",
 				{
-					"hips": Vector3(16, 0, 0),
-					"chest": Vector3(14, -8, 0),
-					"hips_at": Vector3(0, -0.2, -0.04),
-					"hand": Vector3(-0.42, 0.7, -0.06),
-					"blade": Vector3(-0.2, 0.6, -0.7),
+					"hips": Vector3(22, -6, 0),
+					"chest": Vector3(22, -14, -4),
+					"@head": Vector3(-10, 0, 0),
+					"hips_at": Vector3(0, -0.24, -0.06),
+					"hand": Vector3(-0.46, 0.66, -0.1),
+					"blade": Vector3(-0.24, 0.62, -0.72),
 					"plane": KingClips.OVER,
+					"left": Vector3(0.36, 0.62, 0.28),
 				}
 			],
 			[
 				0.5,
 				"ease",
 				{
-					"hips": Vector3(-14, 0, 0),
-					"chest": Vector3(-26, 0, 0),
-					"hips_at": Vector3(0, 0.02, 0),
-					"hand": Vector3(-0.24, 1.18, -0.02),
-					"blade": Vector3(0, 0.6, -0.8),
-					"left": Vector3(0.44, 0.9, 0.1),
-					"foot.L": Vector3(0.06, 0.12, -0.1),
-					"foot.R": Vector3(-0.06, 0.18, 0.06),
+					"hips": Vector3(-16, -8, 0),
+					"chest": Vector3(-32, -10, -4),
+					"@head": Vector3(12, 0, 0),
+					"hips_at": Vector3(0, 0.05, 0.02),
+					"hand": Vector3(-0.24, 1.24, -0.04),
+					"blade": Vector3(0.0, 0.56, -0.82),
+					"left": Vector3(0.5, 0.94, 0.14),
+					"foot.L": Vector3(0.08, 0.24, -0.12),
+					"foot.R": Vector3(-0.08, 0.3, 0.1),
 				}
 			],
 			[
 				0.72,
 				"in",
 				{
-					"hips": Vector3(20, 0, 0),
-					"chest": Vector3(34, 0, 0),
-					"@head": Vector3(16, 0, 0),
-					"hips_at": Vector3(0, -0.18, 0.14),
-					"hand": Vector3(-0.12, 0.66, 0.42),
-					"blade": Vector3(0.02, -0.3, 0.95),
-					"left": Vector3(0.46, 0.56, -0.08),
-					"foot.L": Vector3(0.05, 0, 0.24),
-					"foot.R": Vector3(-0.05, 0, -0.1),
+					"hips": Vector3(26, 8, 4),
+					"chest": Vector3(42, 12, 4),
+					"@head": Vector3(18, 0, 0),
+					"hips_at": Vector3(0, -0.24, 0.18),
+					"hand": Vector3(-0.12, 0.62, 0.46),
+					"blade": Vector3(0.04, -0.26, 0.96),
+					"left": Vector3(0.52, 0.54, -0.16),
+					"foot.L": Vector3(0.07, 0, 0.28),
+					"foot.R": Vector3(-0.07, 0, -0.14),
 				}
 			],
-			[0.95, "out", {"chest": Vector3(28, 0, 0), "hips_at": Vector3(0, -0.2, 0.08)}],
+			[0.95, "out", {"chest": Vector3(34, 8, 2), "hips_at": Vector3(0, -0.26, 0.1)}],
 			[1.7, "ease", KingClips.READY],
 		],
 	},
-	# Corta de baixo para cima, saindo da estocada ou da pancada de escudo.
+	# Gancho rasgante de baixo para cima saindo da espreita baixa (ref: Synty Shuffling).
 	&"rip_up":
 	{
 		"seconds": 1.3,
@@ -304,60 +312,79 @@ const GOBLIN: Dictionary = {
 				0.24,
 				"out",
 				{
-					"hips": Vector3(12, -28, 0),
-					"chest": Vector3(20, -40, -4),
-					"hips_at": Vector3(-0.04, -0.13, -0.06),
-					"hand": Vector3(-0.5, 0.44, 0.02),
-					"blade": Vector3(-0.5, -0.6, -0.4),
+					"hips": Vector3(18, -36, -6),
+					"chest": Vector3(28, -48, -8),
+					"@head": Vector3(-12, 12, 0),
+					"hips_at": Vector3(-0.05, -0.2, -0.08),
+					"hand": Vector3(-0.52, 0.44, 0.04),
+					"blade": Vector3(-0.48, -0.58, -0.44),
 					"plane": KingClips.OVER,
+					"left": Vector3(0.26, 0.58, 0.34),
 				}
 			],
 			[
 				0.4,
 				"in",
 				{
-					"hips": Vector3(-4, 18, 0),
-					"chest": Vector3(-12, 30, 4),
-					"@head": Vector3(-6, 0, 0),
-					"hips_at": Vector3(0.02, 0.0, 0.14),
-					"hand": Vector3(-0.26, 0.85, 0.48),
-					"blade": Vector3(0.2, 0.7, 0.7),
-					"left": Vector3(0.44, 0.6, 0.0),
-					"foot.R": Vector3(-0.03, 0, 0.18),
+					"hips": Vector3(-8, 24, 4),
+					"chest": Vector3(-18, 38, 6),
+					"@head": Vector3(-8, -8, 0),
+					"hips_at": Vector3(0.03, 0.03, 0.18),
+					"hand": Vector3(-0.24, 0.9, 0.5),
+					"blade": Vector3(0.22, 0.72, 0.66),
+					"left": Vector3(0.5, 0.62, -0.12),
+					"foot.R": Vector3(-0.04, 0, 0.24),
 				}
 			],
-			[0.55, "out", {"hand": Vector3(-0.34, 1.05, 0.34), "blade": Vector3(-0.32, 0.9, 0.22)}],
+			[
+				0.55,
+				"out",
+				{
+					"chest": Vector3(-22, 42, 6),
+					"hand": Vector3(-0.34, 1.1, 0.34),
+					"blade": Vector3(-0.32, 0.92, 0.2),
+				}
+			],
 			[1.3, "ease", KingClips.READY],
 		],
 	},
-	# Pula para trás, atrás do escudo.
+	# Pulo ágil para trás com joelhos altos e aterrissagem agachada (ref: Synty Jumping/Strafing).
 	&"back_hop":
 	{
 		"seconds": 0.8,
 		"keys":
 		[
 			[0.0, "ease", KingClips.READY],
-			[0.12, "out", {"hips": Vector3(14, 0, 0), "hips_at": Vector3(0, -0.16, 0.04)}],
+			[
+				0.12,
+				"out",
+				{
+					"hips": Vector3(20, 0, 0),
+					"chest": Vector3(16, 0, 0),
+					"hips_at": Vector3(0, -0.2, 0.06),
+				}
+			],
 			[
 				0.28,
 				"ease",
 				{
-					"hips": Vector3(-6, 16, 0),
-					"chest": Vector3(4, 20, 0),
-					"hips_at": Vector3(0, 0.02, -0.06),
-					"left": Vector3(0.12, 0.82, 0.44),
-					"foot.L": Vector3(0.05, 0.14, 0.14),
-					"foot.R": Vector3(-0.05, 0.08, 0.04),
+					"hips": Vector3(-10, 20, 0),
+					"chest": Vector3(8, 24, 4),
+					"hips_at": Vector3(0, 0.05, -0.08),
+					"left": Vector3(0.14, 0.84, 0.46),
+					"foot.L": Vector3(0.08, 0.24, 0.18),
+					"foot.R": Vector3(-0.08, 0.18, 0.08),
 				}
 			],
 			[
 				0.46,
 				"in",
 				{
-					"hips": Vector3(12, 14, 0),
-					"hips_at": Vector3(0, -0.15, -0.04),
-					"foot.L": Vector3(0.06, 0, 0.12),
-					"foot.R": Vector3(-0.06, 0, -0.12),
+					"hips": Vector3(18, 16, 0),
+					"chest": Vector3(18, 14, 0),
+					"hips_at": Vector3(0, -0.2, -0.04),
+					"foot.L": Vector3(0.08, 0, 0.16),
+					"foot.R": Vector3(-0.08, 0, -0.14),
 				}
 			],
 			[0.8, "ease", KingClips.READY],
