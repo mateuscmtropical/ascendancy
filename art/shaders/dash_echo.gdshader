@@ -39,7 +39,9 @@ void vertex() {
 	vec3 across = normalize(cross(vec3(0.0, 1.0, 0.0), way));
 
 	// strands run along the way: the grain only changes up and across
-	aside = 1.0 - smoothstep(0.62, 0.86, abs(dot(normalize(CAMERA_POSITION_WORLD - MODEL_MATRIX[3].xyz), way)));
+	// by where the lens looks, flat: one answer for all the bodies, however high or near it is
+	vec2 look = INV_VIEW_MATRIX[2].xz;
+	aside = 1.0 - smoothstep(0.55, 0.85, abs(dot(look, way.xz)) / max(length(look), 0.001));
 	strand = grain(vec2(place.y * 13.0, dot(place, across) * 9.0));
 	place -= way * drawn_out * age * age * (0.15 + strand * strand);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(place, 1.0)).xyz;

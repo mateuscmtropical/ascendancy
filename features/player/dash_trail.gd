@@ -19,6 +19,8 @@ const THREAD_WIDTH: Vector2 = Vector2(0.008, 0.022)
 const THREAD_LIGHT: Vector2 = Vector2(0.18, 0.5)
 ## Around him: how far from the line of the dash (m), and how high its middle.
 const THREAD_AROUND: Vector2 = Vector2(0.3, 0.78)
+## Never nearer than this (m) to his sides: the back of the hero stays clean.
+const THREAD_ASIDE: float = 0.42
 const THREAD_HEIGHT: float = 0.85
 const LEAST_HEIGHT: float = 0.06
 const BURST_SECONDS: float = 0.26
@@ -26,8 +28,10 @@ const BURST_SIZE: float = 2.6
 const BURST_HEIGHT: float = 0.07
 const KICK_PUFFS: int = 16
 const STOP_PUFFS: int = 12
-## Paler and thinner than the dust of a fall: on a stone floor a brown ball stood out.
-const DUST_TINT: Color = Color(0.82, 0.84, 0.9, 0.45)
+## Pale, thin and wide: the dust of a fall glows brown by itself, and in a dark hall it was a ball.
+const DUST_TINT: Color = Color(0.62, 0.66, 0.74)
+const DUST_ALPHA: float = 0.28
+const DUST_WIDE: Vector3 = Vector3(0.4, 0.04, 0.4)
 const WAY_BOX: Vector3 = Vector3(20.0, 6.0, 20.0)
 
 var _model: CharacterModel
@@ -138,7 +142,10 @@ func _draw_thread(at: Vector3) -> void:
 	var around: float = lerpf(THREAD_AROUND.x, THREAD_AROUND.y, sqrt(_dice.randf()))
 	var length: float = _dice.randf_range(THREAD_LENGTH.x, THREAD_LENGTH.y)
 	var seconds: float = _dice.randf_range(THREAD_SECONDS.x, THREAD_SECONDS.y)
-	var side: Vector3 = _way.cross(Vector3.UP) * cos(turn) * around * 0.8
+	var beside: float = cos(turn) * around * 0.8
+	var side: Vector3 = (
+		_way.cross(Vector3.UP) * (signf(beside) * THREAD_ASIDE + beside * (1.0 - THREAD_ASIDE))
+	)
 	var height: float = maxf(THREAD_HEIGHT + sin(turn) * around, LEAST_HEIGHT)
 	var lies: Basis = Basis.looking_at(-_way) * Basis.from_scale(Vector3(1.0, 1.0, length))
 
@@ -198,10 +205,16 @@ func _build_burst() -> void:
 
 func _dust(puffs: int) -> CPUParticles3D:
 	var dust: CPUParticles3D = StepDust._burst()
+	var look: StandardMaterial3D = FallDust.look().duplicate()
 
 	dust.amount = puffs
 	dust.spread = 48.0
-	dust.color = DUST_TINT
+	look.albedo_color = DUST_TINT
+	look.emission_enabled = false
+	dust.material_override = look
+	dust.color = Color(1.0, 1.0, 1.0, DUST_ALPHA)
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = DUST_WIDE
 	dust.scale_amount_min = 0.5
 	dust.scale_amount_max = 1.1
 	dust.initial_velocity_min *= 1.4

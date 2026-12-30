@@ -161,6 +161,8 @@ func _read_keys(line: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	_seconds += delta
+	# one that wakes by itself (they sleep by distance) would hit him in the middle of a take
+	_clear_the_hall()
 
 	while not _keys.is_empty() and _seconds >= _keys[0][0]:
 		var key: Array = _keys.pop_front()

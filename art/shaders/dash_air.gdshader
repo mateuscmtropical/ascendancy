@@ -6,6 +6,8 @@ render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 // INSTANCE_CUSTOM: the second it was born (of now), the seconds it lives, its half width (m), light.
 
 uniform float now = 0.0;
+// What is left of the threads for who looks along them: from behind they would be drawn over him.
+uniform float from_behind = 0.45;
 uniform vec3 tint : source_color = vec3(0.78, 0.92, 1.0);
 
 varying float light;
@@ -20,7 +22,11 @@ void vertex() {
 	vec3 across = normalize(cross(normalize(along), CAMERA_POSITION_WORLD - center));
 	vec3 world = center + across * VERTEX.x * INSTANCE_CUSTOM.z;
 
-	light = INSTANCE_CUSTOM.w * (1.0 - share) * step(0.0005, INSTANCE_CUSTOM.y);
+	vec2 look = INV_VIEW_MATRIX[2].xz;
+	float in_line = abs(dot(look, normalize(along.xz))) / max(length(look), 0.001);
+
+	light = mix(1.0, from_behind, smoothstep(0.55, 0.85, in_line));
+	light *= INSTANCE_CUSTOM.w * (1.0 - share) * step(0.0005, INSTANCE_CUSTOM.y);
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
 }
 
