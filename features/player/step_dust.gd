@@ -7,11 +7,17 @@ extends Node3D
 const PUFFS: int = 5
 const PUFF_SECONDS: float = 0.5
 const PUFF_SIZE: float = 0.34
+const SKID_PUFFS: int = 22
+const SKID_SECONDS: float = 0.6
 ## Slower than this (m/s) a step raises nothing.
 const MIN_SPEED: float = 4.0
 const DUSTY: Array[GroundSurface.Kind] = [GroundSurface.Kind.DIRT, GroundSurface.Kind.GRASS]
 
 var _bursts: Array[CPUParticles3D] = []
+## What a foot that skids drags out of the ground, for as long as it does.
+var _trail: CPUParticles3D
+var _footsteps: FootstepPlayer
+var _was_scraping: bool = false
 var _next: int = 0
 var _hero: CharacterBody3D
 var _model: CharacterModel
@@ -31,6 +37,10 @@ func _ready() -> void:
 		_bursts.append(_burst())
 		add_child(_bursts[index])
 
+	_trail = _skid()
+	add_child(_trail)
+	_footsteps = footsteps
+
 	if footsteps != null:
 		footsteps.stepped.connect(func() -> void: raise_at(_hero.global_position))
 
@@ -45,26 +55,65 @@ func _bind_feet() -> void:
 		_feet.landed.connect(raise_at)
 
 
+## The front foot of a brake or of a turn back digs into the ground (MoveShift): a step is heard and
+## the dust runs ahead of it.
+func scrape(shift: MoveShift) -> void:
+	var is_scraping: bool = shift.is_scraping() and _hero.is_on_floor()
+	var is_new: bool = is_scraping and not _was_scraping
+	var speed: Vector3 = Vector3(_hero.velocity.x, 0.0, _hero.velocity.z)
+
+	_was_scraping = is_scraping
+
+	if is_new and _footsteps != null:
+		_footsteps.step()
+
+	if not is_scraping or not _is_dusty():
+		_trail.emitting = false
+
+		return
+
+	var foot: Vector3 = shift.front_foot()
+
+	_trail.global_position = Vector3(foot.x, _hero.global_position.y + PUFF_SIZE * 0.2, foot.z)
+	_trail.direction = (speed.normalized() + Vector3.UP * 0.7).normalized()
+	_trail.emitting = true
+
+
 ## Dust at point (world), thrown behind the way of the run.
 func raise_at(point: Vector3) -> void:
-	var probe: RayCast3D = _probe
 	var speed: Vector3 = Vector3(_hero.velocity.x, 0.0, _hero.velocity.z)
 	var burst: CPUParticles3D = _bursts[_next]
 
-	if probe == null:
-		probe = _hero.get_node_or_null(^"Footsteps/GroundProbe") as RayCast3D
-		_probe = probe
-
-	if speed.length() < MIN_SPEED or probe == null:
-		return
-
-	if not DUSTY.has(GroundSurface.of(probe.get_collider())):
+	if speed.length() < MIN_SPEED or not _is_dusty():
 		return
 
 	_next = 1 - _next
 	burst.global_position = Vector3(point.x, _hero.global_position.y + PUFF_SIZE * 0.2, point.z)
 	burst.direction = (Vector3.UP * 0.7 - speed.normalized()).normalized()
 	burst.restart()
+
+
+func _is_dusty() -> bool:
+	if _probe == null:
+		_probe = _hero.get_node_or_null(^"Footsteps/GroundProbe") as RayCast3D
+
+	return _probe != null and DUSTY.has(GroundSurface.of(_probe.get_collider()))
+
+
+static func _skid() -> CPUParticles3D:
+	var trail: CPUParticles3D = _burst()
+
+	trail.name = &"Skid"
+	trail.one_shot = false
+	trail.explosiveness = 0.0
+	trail.amount = SKID_PUFFS
+	trail.lifetime = SKID_SECONDS
+	trail.spread = 50.0
+	trail.initial_velocity_max = 2.4
+	trail.scale_amount_min = 0.8
+	trail.scale_amount_max = 1.7
+
+	return trail
 
 
 static func _burst() -> CPUParticles3D:

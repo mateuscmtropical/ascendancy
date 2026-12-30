@@ -40,6 +40,9 @@ const RECOVERY_SECONDS: float = 0.22
 const RECOVERY_HASTE: float = 1.6
 const RECOVERY_LIFT: float = 0.6
 
+## The moves between two steps, that nail and drag the feet themselves.
+var shift: MoveShift = MoveShift.new()
+
 var _last_stance: PlayerController.Stance = PlayerController.Stance.IDLE
 var _is_arriving: bool = false
 var _cached_skeleton: Skeleton3D
@@ -97,6 +100,7 @@ func follow(
 	if (
 		FAST.has(_last_stance)
 		and stance in [PlayerController.Stance.IDLE, PlayerController.Stance.GUARD]
+		and not shift.is_on()
 	):
 		sway.brake(FAST[_last_stance])
 
@@ -112,7 +116,9 @@ func follow(
 	sway.drive = _drive(fighter, model, velocity)
 	_arrive(fighter, feet)
 
-	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
+	if shift.has_feet():
+		feet.release()
+	elif HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
 		feet.hold()
 	else:
 		feet.release()
@@ -140,7 +146,7 @@ func pace_stride(
 	var pace: float = GroundGait.stride_pace(stance, speed)
 	var is_backward: bool = _feet_of(model).stride.is_backward
 
-	if pace == 0.0:
+	if pace == 0.0 or not MoveShift.is_passing(model, model.current_animation()):
 		footsteps.stride_phase = FootstepPlayer.NO_STRIDE
 
 		return

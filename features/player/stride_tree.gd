@@ -101,6 +101,9 @@ func follow(
 	_fade = fade
 	_speed = speed
 
+	# Between two steps (MoveShift) the body is in a clip that is played once.
+	is_step = is_step and MoveShift.is_passing(_model, clip)
+
 	if not is_step or clip != hands.clip_for(PlayerController.ANIMATION_BY_STANCE[stance]):
 		stop()
 
@@ -170,13 +173,13 @@ static func carried_seconds(
 	if not POINT_BY_STANCE.has(previous) or not POINT_BY_STANCE.has(stance):
 		return 0.0
 
-	return _seconds_at(
+	return seconds_at(
 		POINT_BY_STANCE[stance], model.animation_phase() - PHASES[POINT_BY_STANCE[previous]]
 	)
 
 
 ## Seconds into the clip of point with the stride at stride_phase (0 = left foot furthest ahead).
-static func _seconds_at(point: Point, stride_phase: float) -> float:
+static func seconds_at(point: Point, stride_phase: float) -> float:
 	return fposmod(stride_phase + PHASES[point], 1.0) * CYCLES[point]
 
 
@@ -194,7 +197,7 @@ func _start(clip: StringName, point: Point, hands: WeaponHands, fade_seconds: fl
 		if index != Point.REST:
 			set(
 				PARAMETER % [POINT_NAMES[index], "seek/seek_request"],
-				_seconds_at(index as Point, stride_phase)
+				seconds_at(index as Point, stride_phase)
 			)
 
 	active = true

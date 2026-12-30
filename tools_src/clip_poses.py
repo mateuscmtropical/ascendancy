@@ -238,8 +238,8 @@ class Pose:
         return self
 
 
-def write(path: Path, rig: Rig, clips: dict) -> None:
-    """An animation library with the skeleton of the rig: {name: poses at RATE}."""
+def write(path: Path, rig: Rig, clips: dict, rate: float = RATE) -> None:
+    """An animation library with the skeleton of the rig: {name: poses at rate}."""
     skin = rig.source.json["skins"][0]
     keep = {key: rig.source.json[key] for key in ("asset", "scene", "scenes", "nodes")}
     chunks, views, accessors, animations = [], [], [], []
@@ -260,7 +260,7 @@ def write(path: Path, rig: Rig, clips: dict) -> None:
     inverse = stored(rig.source.read(skin["inverseBindMatrices"]), "MAT4")
 
     for name, poses in clips.items():
-        seconds = stored(np.arange(len(poses)) / RATE, "SCALAR")
+        seconds = stored(np.arange(len(poses)) / rate, "SCALAR")
         samplers, channels = [], []
 
         for bone in [rig.names[index] for index in rig.order]:
