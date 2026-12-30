@@ -184,3 +184,48 @@ func test_the_roundhouse_reaches_the_recoiling_target_without_widening_the_kick(
 	_seek(Move.ROUNDHOUSE_KICK)
 	assert_gt(_position("foot_r").z, 0.93)
 	assert_lt(_position("foot_l").z, 0.12)
+
+
+func test_neither_side_kick_dips_in_the_last_five_frames() -> void:
+	for move: Move in [Move.SIDE_KICK, Move.FLYING_SIDE_KICK]:
+		var previous := 0.0
+		for frame in range(-5, 1):
+			_seek(move, frame / 60.0)
+			var height := _position("foot_l").y
+			assert_gt(height, previous)
+			previous = height
+
+
+func test_ribbon_reaches_the_knuckles_and_discards_the_part_inside_the_body() -> void:
+	var ribbon := preload("res://features/player/limb_ribbon.gd").new()
+	ribbon.model = _model
+	ribbon.width = 0.16
+	ribbon.taper = 0.65
+	ribbon.clearance = 0.31
+	add_child_autofree(ribbon)
+	var marker := Node3D.new()
+	add_child_autofree(marker)
+	ribbon.follow(marker, marker)
+	for move: Move in [Move.CROSS, Move.ROUNDHOUSE_KICK, Move.SIDE_KICK, Move.FLYING_SIDE_KICK]:
+		var bone := (
+			"hand_r"
+			if move == Move.CROSS
+			else ("foot_r" if move == Move.ROUNDHOUSE_KICK else "foot_l")
+		)
+		var rig := _model.skeleton()
+		var rate: float = FighterMoves.ANIMATION_SPEED_BY_MOVE.get(move, 1.0)
+		ribbon.start_cut()
+		for frame in range(-6, 1):
+			_seek(move, frame / 60.0 * rate)
+			var limb := rig.global_transform * rig.get_bone_global_pose(rig.find_bone(bone))
+			ribbon._process(1.0 / 60.0)
+			marker.global_position = limb * (Vector3.UP * (0.074 if move == Move.CROSS else 0.10))
+			ribbon._catch_up()
+		var tips := ribbon._place_tips
+		var bases := ribbon._place_bases
+		assert_gt(tips.size(), 10)
+		assert_lt(marker.global_position.distance_to((tips[-1] + bases[-1]) * 0.5), 0.001)
+		for i in range(1, tips.size()):
+			assert_gt(_model.to_local(tips[i].lerp(bases[i], 0.5)).z, 0.29)
+			assert_lt((tips[i] - bases[i]).angle_to(tips[i - 1] - bases[i - 1]), deg_to_rad(12.0))
+		ribbon.stop_cut()

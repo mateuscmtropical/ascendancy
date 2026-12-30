@@ -1,20 +1,21 @@
 extends Node
-## Ar deslocado pela mão ou pelo pé. As duas bordas acompanham o mesmo osso até depois do contato.
+## Ar deslocado pela mão ou pelo pé. Um marcador no extremo de cada membro.
 ## Os eixos abaixo são locais do esqueleto do herói. Um único rastro por atacante.
 
 # gdlint: disable=constant-name
 const Move = FighterMoves.Move
 # gdlint: enable=constant-name
 const HandToHand = preload("res://features/player/hand_to_hand.gd")
-## Osso, eixo transversal e gesto do peito no fim do golpe (frente, giro, inclinação).
+const LimbRibbon = preload("res://features/player/limb_ribbon.gd")
+## Osso e gesto do peito no fim do golpe (frente, giro, inclinação).
 const GESTURES: Dictionary[Move, Array] = {
-	Move.JAB: [&"hand_l", Vector3(0, 1, 1), Vector3(0.06, -0.08, -0.04)],
-	Move.CROSS: [&"hand_r", Vector3(0, 1, 1), Vector3(0.09, 0.13, 0.07)],
-	Move.HOOK: [&"hand_l", Vector3.LEFT, Vector3(0.03, -0.18, -0.08)],
-	Move.UPPERCUT: [&"hand_r", Vector3.RIGHT, Vector3(-0.15, 0.11, 0.04)],
-	Move.FRONT_KICK: [&"foot_r", Vector3.FORWARD, Vector3(-0.12, 0.04, 0.035)],
-	Move.ROUNDHOUSE_KICK: [&"foot_r", Vector3.LEFT, Vector3(-0.04, 0.17, 0.11)],
-	Move.SIDE_KICK: [&"foot_l", Vector3.RIGHT, Vector3(-0.08, -0.08, -0.16)],
+	Move.JAB: [&"hand_l", Vector3(0.06, -0.08, -0.04)],
+	Move.CROSS: [&"hand_r", Vector3(0.09, 0.13, 0.07)],
+	Move.HOOK: [&"hand_l", Vector3(0.03, -0.18, -0.08)],
+	Move.UPPERCUT: [&"hand_r", Vector3(-0.15, 0.11, 0.04)],
+	Move.FRONT_KICK: [&"foot_r", Vector3(-0.12, 0.04, 0.035)],
+	Move.ROUNDHOUSE_KICK: [&"foot_r", Vector3(-0.04, 0.17, 0.11)],
+	Move.SIDE_KICK: [&"foot_l", Vector3(-0.08, -0.08, -0.16)],
 }
 const GAUNTLETS: Array[StringName] = [&"manoplas_ferro", &"manoplas_cavaleiro"]
 const BOOTS: Array[StringName] = [&"botas_couro", &"grevas_ferro", &"grevas_cavaleiro"]
@@ -23,9 +24,8 @@ var _fighter: UnarmedFighter
 var _model: CharacterModel
 var _inventory: Inventory
 var _anchor: BoneAttachment3D
-var _inner: Node3D
-var _outer: Node3D
-var _trail: BladeTrail
+var _markers: Dictionary[StringName,BoneAttachment3D] = {}
+var _trail: LimbRibbon
 var _lead: float
 
 
@@ -42,8 +42,7 @@ func setup(fighter: UnarmedFighter, model: CharacterModel, inventory: Inventory)
 func _on_body_built() -> void:
 	_stop()
 	_anchor = null
-	_inner = null
-	_outer = null
+	_markers.clear()
 
 
 func _stop() -> void:
@@ -63,12 +62,10 @@ func _begin(move: Move) -> void:
 	var gesture: Array = GESTURES[base]
 	var kick := _fighter.current_attack() == UnarmedFighter.Attack.KICK
 	var equipped := _has_gear(kick)
-	var chest: Vector3 = gesture[2]
+	var chest: Vector3 = gesture[1]
 	HeroFeet.of(_model).strike.unarmed_turn = chest * (1.0 if equipped else 0.52)
-	if not is_instance_valid(_anchor):
-		_attach()
-	_anchor.bone_name = gesture[0]
-	_lead = 0.092 if equipped else 0.073
+	_attach(gesture[0], kick)
+	_lead = 0.108 if equipped else 0.09
 	_trail.life_seconds = 0.104 if equipped else 0.074
 	_trail.color = Color(0.94, 0.97, 1.0, 0.19)
 	_trail.echoes.clear()
@@ -78,11 +75,9 @@ func _begin(move: Move) -> void:
 	if kick:
 		_lead += 0.04 if base == Move.ROUNDHOUSE_KICK else 0.016
 		_trail.life_seconds += 0.025
-	var axis: Vector3 = gesture[1]
-	var half := axis.normalized() * (0.097 if equipped else 0.068) * (1.5 if kick else 1.0)
-	var center := Vector3.UP * (0.105 if kick else 0.058)
-	_inner.position = center - half
-	_outer.position = center + half
+	_trail.width = (0.16 if equipped else 0.105) * (1.3 if kick else 1.0)
+	# O pé só risca o ar ao sair da silhueta do corpo, nunca ao armar atrás dele.
+	_trail.clearance = 0.31 if base == Move.ROUNDHOUSE_KICK else (0.16 if kick else 0.28)
 	set_physics_process(true)
 
 
@@ -94,27 +89,32 @@ func _has_gear(kick: bool) -> bool:
 	return _inventory.equipped_in(ItemCatalog.Slot.HANDS) in GAUNTLETS
 
 
-func _attach() -> void:
-	_anchor = BoneAttachment3D.new()
-	_model.skeleton().add_child(_anchor)
-	_inner = Node3D.new()
-	_outer = Node3D.new()
-	_anchor.add_child(_inner)
-	_anchor.add_child(_outer)
+func _attach(bone: StringName, kick: bool) -> void:
 	if _trail == null:
-		_trail = BladeTrail.new()
-		_trail.inner_share = 0.0
+		_trail = LimbRibbon.new()
+		_trail.model = _model
 		_trail.taper = 0.65
 		_trail.is_soft_inside = true
 		add_child(_trail)
-	_trail.follow(_inner, _outer)
+	# O vínculo nasce no osso certo e continua lá quando o combo muda de lado.
+	if not _markers.has(bone):
+		var anchor := BoneAttachment3D.new()
+		anchor.bone_name = bone
+		_model.skeleton().add_child(anchor)
+		var point := Node3D.new()
+		point.position = Vector3.UP * (0.10 if kick else 0.074)
+		anchor.add_child(point)
+		_markers[bone] = anchor
+	_anchor = _markers[bone]
+	var marker := _anchor.get_child(0) as Node3D
+	_trail.follow(marker, marker)
 
 
 func _physics_process(_delta: float) -> void:
 	var move := _fighter.current_move()
 	var hit: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
 	var after := (_fighter.move_seconds() - hit) / _fighter.animation_speed_of(move)
-	if after > 0.045 or not _fighter.is_attacking():
+	if after > 0.058 or not _fighter.is_attacking():
 		_stop()
 	elif after >= -_lead and not _trail.is_cutting_now():
 		_trail.start_cut()

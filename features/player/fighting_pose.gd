@@ -61,17 +61,17 @@ func apply(source: Animation, move: int, base: int) -> Animation:
 	if move >= 0:
 		_pose(source, result, move, base, hit, hit)
 	if base == Move.ROUNDHOUSE_KICK:
-		_fold_leg(result, hit)
+		_swing(result, "_r", hit + 0.05, hit + 0.20)
+	elif base == Move.SIDE_KICK:
+		_swing(result, "_l", hit - 5.0 / FPS, hit)
 	return result
 
 
-## Na saída do circular, o joelho do original inverte o lado da dobra num quadro.
-## Levar a perna de volta dobrando sobre o mesmo eixo até recolher o pé.
-func _fold_leg(clip: Animation, hit: float) -> void:
-	var first := hit + 0.05
-	var last := hit + 0.20
-	for bone in ["thigh_r", "calf_r", "foot_r"]:
-		var track := _tracks[bone]
+## A dobra do joelho importado inverte em um quadro ao sair do circular
+## e ao esticar o lateral. Ligar as duas poses pelo arco curto da articulação.
+func _swing(clip: Animation, side: String, first: float, last: float) -> void:
+	for part in ["thigh", "calf", "foot"]:
+		var track := _tracks[part + side]
 		var start := clip.rotation_track_interpolate(track, first)
 		var end := clip.rotation_track_interpolate(track, last)
 		for key in clip.track_get_key_count(track):
