@@ -9,6 +9,8 @@ extends Node
 
 signal blow_felt(stop_seconds: float, throw_metres: float)
 
+const HandToHand = preload("res://features/player/hand_to_hand.gd")
+
 ## How much of the way the camera is thrown comes from where the blade went, and not only from where
 ## the blow points.
 const SWING_SHARE: float = 0.6
@@ -25,6 +27,7 @@ var _felt_weight: int = -1
 ## Connected before whoever breaks the scenery at the strike (the player's own _ready comes after
 ## its children's): the check sees the pieces before they fall.
 func _ready() -> void:
+	HandToHand.dress(model._animation_player)
 	fighter.strike_reached.connect(_on_strike_reached)
 	# The first burst would stall on compiling its materials: one goes off under the ground at load
 	# (after the body is ready: it cannot take children while it sets up its own).
