@@ -6,7 +6,7 @@ render_mode world_vertex_coords;
 // Atrás do vidro há um quarto de mentira: a linha do olho segue para dentro de uma caixa do tamanho
 // da janela e pinta o que encontra (cortina, gente, lampião, estante, parede), então ele anda com a
 // câmera e não custa malha nenhuma. UV2 (tools_src/frame_window_panes.py) diz onde a vidraça começa
-// e acaba e qual é o sorteio dela; vidro sem UV2 acende liso, como antes. Longe, onde o quarto
+// e acaba e qual é o sorteio dela; a beira da vidraça e o lado de dentro, sem UV2, mal acendem. Longe, onde o quarto
 // ficaria menor que um pixel, sobra só a cor média dele.
 
 global uniform float night_glow;
@@ -14,10 +14,10 @@ global uniform float night_glow;
 uniform vec3 glass_color : source_color = vec3(0.227, 0.306, 0.4);
 uniform vec3 candle_color : source_color = vec3(1.0, 0.72, 0.38);
 uniform float candle_energy : hint_range(0.0, 4.0) = 1.4;
-uniform float lit_share : hint_range(0.0, 1.0) = 0.55;
+uniform float lit_share : hint_range(0.0, 1.0) = 0.62;
 uniform float pane_cell = 1.4;
 // De dia o quarto é uma sombra atrás do reflexo; de noite, com a vela apagada, menos ainda.
-uniform float day_room_energy : hint_range(0.0, 1.0) = 0.16;
+uniform float day_room_energy : hint_range(0.0, 1.0) = 0.1;
 uniform float dark_room_energy : hint_range(0.0, 1.0) = 0.03;
 // Metros por pixel em que o quarto começa a se desfazer na cor média e em que já é só ela.
 uniform vec2 room_fade = vec2(0.035, 0.11);
@@ -27,6 +27,8 @@ const float EDGE = 0.1;
 const float ROOM_SIDE = 0.75;
 const float SILL_HEIGHT = 0.9;
 const float CURTAIN_DEPTH = 0.1;
+// Brilho da beira do vidro ao lado do quarto aceso.
+const float BARE_GLASS = 0.08;
 const vec3 WOOD = vec3(0.2, 0.095, 0.045);
 const vec3 AVERAGE_ROOM = vec3(0.42, 0.29, 0.17);
 
@@ -143,7 +145,7 @@ vec3 room(vec2 at, vec2 size, vec3 ray, float draw, float glow, float dimness, f
 	vec3 to_corner = vec3(wide - abs(hit.x), min(hit.y - floor_y, ceiling_y - hit.y), deep - hit.z);
 	float middle = to_corner.x + to_corner.y + to_corner.z - max(to_corner.x, max(to_corner.y, to_corner.z));
 	vec3 warm = candle_color * candle_energy * glow;
-	vec3 light = warm * lit * 2.6 + vec3(0.75, 0.88, 1.0) * dimness;
+	vec3 light = warm * lit * 3.5 + vec3(0.75, 0.88, 1.0) * dimness;
 
 	color *= light * mix(0.5, 1.0, smoothstep(0.0, 0.55, middle));
 
@@ -172,13 +174,13 @@ vec3 room(vec2 at, vec2 size, vec3 ray, float draw, float glow, float dimness, f
 	// janelas a têm fechada, com a luz do quarto atravessando o pano.
 	vec2 cloth_at = at + ray.xy * (CURTAIN_DEPTH / ray.z);
 	float drop = (cloth_at.y + half_size.y) / size.y;
-	float open_share = mix(0.16, 0.3, fourth) * mix(0.55, 1.15, smoothstep(0.0, 0.62, abs(drop - 0.38)));
-	float is_closed = step(0.86, second);
+	float open_share = mix(0.1, 0.24, fourth) * mix(0.55, 1.15, smoothstep(0.0, 0.62, abs(drop - 0.38)));
+	float is_closed = step(0.93, second);
 	float inside = max(size.x * open_share - (half_size.x - abs(cloth_at.x)), is_closed);
 	float pleat = 0.5 + 0.5 * sin(cloth_at.x * 46.0 + 1.4 * sin(cloth_at.y * 2.3 + draw * 20.0));
 	vec3 cloth = cloth_paint(fract(draw * 71.3)) * mix(0.55, 1.1, pleat);
 
-	cloth *= warm * mix(0.34, 0.85, is_closed) * (0.65 + 0.35 * drop) + vec3(0.8, 0.9, 1.0) * dimness * 1.6;
+	cloth *= warm * mix(0.42, 1.15, is_closed) * (0.65 + 0.35 * drop) + vec3(0.8, 0.9, 1.0) * dimness * 0.8;
 
 	return mix(color, cloth, shape(inside, pixel));
 }
@@ -196,7 +198,7 @@ void fragment() {
 	ALBEDO = glass_color;
 	ROUGHNESS = 0.12;
 	METALLIC = 0.4;
-	EMISSION = candle_color * candle_energy * burning;
+	EMISSION = candle_color * candle_energy * burning * BARE_GLASS;
 
 	if (has_room) {
 		vec3 outward = normalize(world_normal);
@@ -216,7 +218,7 @@ void fragment() {
 				vec2(0.2), vec2(6.0));
 		float pixel = max(length(dFdx(world_position)), length(dFdy(world_position)));
 		float dimness = mix(day_room_energy, dark_room_energy, night_glow);
-		vec3 average = AVERAGE_ROOM * (candle_color * candle_energy * burning * 2.2 + dimness);
+		vec3 average = AVERAGE_ROOM * (candle_color * candle_energy * burning * 2.9 + dimness);
 		float far_share = smoothstep(room_fade.x, room_fade.y, pixel);
 
 		EMISSION = average;
