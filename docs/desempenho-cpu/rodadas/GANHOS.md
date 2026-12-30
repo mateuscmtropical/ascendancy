@@ -1,0 +1,24 @@
+# Ganhos por rodada de CPU
+
+O número que decide R4/R5 é **tempo de CPU do processo por quadro**, com pesos iguais para mundo, cidade e masmorra, no [protocolo fixado](PLANO.md). O resultado de cada rodada compara a versão imediatamente anterior; a coluna cumulativa só vai receber um valor se a mesma carga também tiver uma comparação válida com R0. Uma redução do tempo em um lote específico não é ganho percentual no jogo inteiro.
+
+| Rodada | Base | Candidato de execução | Tempo global antes → depois | Redução global da rodada | Cumulativo vs R0 | Situação |
+|---|---|---|---|---|---|---|
+| R0 | — | `6ca11d9d` | Referência, não um novo ganho | — | 0% por definição | [Auditoria anterior](../resultados/main-a-pr/Roteiros-CPU-main-original.md) |
+| R1 | R0 | `5737280d` com correção do cache | Ainda sem par válido | Não medido | Não medido | Regressão e painel em validação |
+| R2 | R1 final | — | — | — | — | Não iniciada |
+| R3 | R2 final | — | — | — | — | Não iniciada; após a comparação decide-se se haverá R4 e R5 |
+
+## R1: ganhos isolados já medidos
+
+| Carga e unidade | R0 | R1 | Redução | Evidência |
+|---|---:|---:|---:|---|
+| Enumerar um lote de frentes de fogo, ms | 58,315 | 23,451 | 59,8% | Mesma ordem de 18.370 células, [dados](R1/A/README.md) |
+| Consultar rios, ms/lote | 55,303 | 47,048 | 14,9% | 2.560 valores idênticos, [dados](R1/A/README.md) |
+| Ordenar abas de inventário, ms/50 ciclos | 190,43 | 116,89 | 38,6% | 16 tabelas com os mesmos itens e desempates, [demais sistemas e protótipos rejeitados](R1/B/R1-B.md) |
+| Primeira explosão no limite de chunks, ms até drenar a fila | 82,31 | 67,65 | 17,8% | Mesmo terreno e mesmo fogo, [replays](R1/magias/README.md) |
+| Segunda explosão sobreposta, ms até drenar a fila | 85,26 | 69,78 | 18,2% | CPU acumulada 105 → 75 ms; alturas, colisões e máscaras idênticas |
+| Explosão larga (136 m), ms até drenar a fila | 419,14 | 375,23 | 10,5% | CPU acumulada 705 → 595 ms; duas sessões por revisão |
+| Bola sobre o terreno já danificado, ms até drenar a fila | 4,36 | 4,16 | 4,6% | CPU acumulada 5 → 5 ms, sem ganho resolvível na CPU quantizada |
+
+O replay no Hub inteiro executou as magias e os impactos, mas teve censos diferentes de criaturas entre versões: **não é prova de ganho global**. Não foram medidos FPS ou VRAM da RTX 3060 nesta série. Nem a média acima de 10% em um subsistema nem qualquer resultado antigo isolado satisfaz a regra para continuar até R5.
