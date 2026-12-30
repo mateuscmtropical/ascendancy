@@ -1,0 +1,42 @@
+extends SceneTree
+
+func _initialize() -> void:
+	measure.call_deferred()
+
+func measure() -> void:
+	var catalog = load("res://world/dungeons/dungeon_catalog.gd")
+	var layout = load("res://world/floor_layout.gd").of_floor(1)
+	var found: Dictionary = catalog.spots(layout)
+	var all: Array = []
+	for id in catalog.BOSS_IDS:
+		var place: Dictionary = catalog.BY_BOSS[id]
+		var plan = place.plan
+		var pieces: Array = []
+		var topology: Variant
+		if id == &"boss_2":
+			var keep = load("res://world/dungeons/keep_plan.gd").read()
+			for cell: Vector3i in keep.room_by_cell:
+				var spot: Vector3 = keep.spot_of(cell)
+				pieces.append([str(keep.room_by_cell[cell]),spot,0.0])
+			topology=[keep.room_by_cell,keep.open_edges,keep.gates,keep.holes,keep.cuts]
+		else:
+			pieces=plan.pieces()
+			topology=[pieces,plan.ARENA_CENTER,plan.FOG_DOOR_SPOT,plan.ROOM_DOORS]
+		var digest:=HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		digest.update(var_to_bytes(topology))
+		var view: Array = []
+		for piece in pieces:
+			if piece.size() < 2 or not piece[1] is Vector3: continue
+			var p: Vector3 = piece[1]
+			view.append([str(piece[0]),p.x,p.y,p.z])
+		var radius: float=float(place.get("keep_out",catalog.KEEP_OUT))
+		var flags:=PackedByteArray()
+		for x in [-1.001,-1.0,-0.999,-0.5,0.0,0.5,0.999,1.0,1.001]:
+			for z in [-1.001,-1.0,-0.999,-0.5,0.0,0.5,0.999,1.0,1.001]:
+				flags.append(int(catalog.is_near_one(layout,found[id]+Vector2(x,z)*radius)))
+		all.append({"id":String(id),"sha256_topology":digest.finish().hex_encode(),"pieces":pieces.size(),"positions":view,"flags":flags.hex_encode()})
+	var f:=FileAccess.open(OS.get_environment("DUNGEON_QA_OUT"),FileAccess.WRITE)
+	f.store_string(JSON.stringify(all))
+	print("DUNGEON_FOOTPRINT_OK ",all.size())
+	quit()
