@@ -24,6 +24,8 @@ const SCENES: Dictionary[String, Array] = {
 	"9_salto": [3, &"drawn_judgement", 0.95, 6.0, Vector3(-4.2, 1.5, 3.4)],
 	"10_folego": [3, &"winded", 0.7, 3.0, Vector3(-2.8, 1.4, 2.6)],
 	"11_estocada": [2, &"lunging_thrust", 0.75, 5.0, Vector3(3.4, 1.5, 1.6)],
+	"12_twin_costas": [1, &"twin_fangs", 1.0, 2.2, Vector3(1.9, 1.35, -3.0)],
+	"13_flurry_costas": [1, &"fang_flurry", 1.55, 2.2, Vector3(2.2, 1.3, -2.8)],
 }
 const SHARES: Dictionary[int, float] = {1: 0.86, 2: 0.6, 3: 0.33}
 
