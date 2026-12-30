@@ -22,6 +22,8 @@ const STREAM_COLOR: Color = Color(0.84, 0.94, 1.0, 0.58)
 const DUST_PUFFS: int = 10
 const DUST_LIFETIME: float = 0.36
 const DUST_SIZE: float = 0.32
+## Detalhes faciais pequenos que não contribuem para a silhueta do eco translúcido.
+const SKIP_GHOST_PARTS: Array[StringName] = [&"Eyes", &"Eyebrows"]
 
 var _hero: Node3D
 var _model: CharacterModel
@@ -43,6 +45,7 @@ var _ghost_material: ShaderMaterial = ShaderMaterial.new()
 var _ghosts: Array[MeshInstance3D] = []
 var _ghost_meshes: Array[ArrayMesh] = []
 var _ghost_ages: PackedFloat32Array = PackedFloat32Array()
+var _bake_scratch: ArrayMesh = ArrayMesh.new()
 
 ## Sopro de poeira da arrancada no pé de apoio.
 var _dust: CPUParticles3D
@@ -249,31 +252,47 @@ func _capture_due_ghosts() -> void:
 
 
 func _spawn_ghost(slot_index: int) -> void:
-	var source: MeshInstance3D = _find_body_mesh()
+	var parts: Array[MeshInstance3D] = _find_body_meshes()
 
-	if source == null:
+	if parts.is_empty():
 		return
 
+	var skeleton: Skeleton3D = _model.skeleton()
 	var baked: ArrayMesh = _ghost_meshes[slot_index]
 	var slot: MeshInstance3D = _ghosts[slot_index]
 
-	source.bake_mesh_from_current_skeleton_pose(baked)
+	baked.clear_surfaces()
+
+	for part in parts:
+		_bake_scratch.clear_surfaces()
+
+		var result: ArrayMesh = part.bake_mesh_from_current_skeleton_pose(_bake_scratch)
+
+		if result == null:
+			continue
+
+		for surface in result.get_surface_count():
+			baked.add_surface_from_arrays(
+				result.surface_get_primitive_type(surface), result.surface_get_arrays(surface)
+			)
 
 	if baked.get_surface_count() == 0:
 		return
 
-	slot.global_transform = source.global_transform
+	slot.global_transform = skeleton.global_transform
 	slot.visible = true
 	slot.set_instance_shader_parameter(&"fade", 1.0)
 	_ghost_ages[slot_index] = 0.0
 
 
-func _find_body_mesh() -> MeshInstance3D:
-	if not is_instance_valid(_model) or _model.skeleton() == null:
-		return null
+## Coleta todas as malhas visíveis de silhueta com pele registrada num esqueleto válido no
+## renderizador (em headless o RendererDummy devolve RID inválido e o bake não é chamado; na GPU
+## monta a silhueta inteira — cabeça, cabelo, tronco, braços, pernas, botas e armadura vestida).
+func _find_body_meshes() -> Array[MeshInstance3D]:
+	var parts: Array[MeshInstance3D] = []
 
-	var best: MeshInstance3D = null
-	var best_surfaces: int = 0
+	if not is_instance_valid(_model) or _model.skeleton() == null:
+		return parts
 
 	for child in _model.skeleton().get_children():
 		var mesh_node: MeshInstance3D = child as MeshInstance3D
@@ -281,16 +300,20 @@ func _find_body_mesh() -> MeshInstance3D:
 		if mesh_node == null or not mesh_node.visible or mesh_node.mesh == null:
 			continue
 
-		if mesh_node.skin == null:
+		if mesh_node.skin == null or SKIP_GHOST_PARTS.has(mesh_node.name):
 			continue
 
-		var count: int = mesh_node.mesh.get_surface_count()
+		if not mesh_node.transform.is_equal_approx(Transform3D.IDENTITY):
+			continue
 
-		if count > best_surfaces:
-			best = mesh_node
-			best_surfaces = count
+		var skin_ref: SkinReference = mesh_node.get_skin_reference()
 
-	return best
+		if skin_ref == null or not skin_ref.get_skeleton().is_valid():
+			continue
+
+		parts.append(mesh_node)
+
+	return parts
 
 
 func _age_ghosts(delta: float) -> void:
