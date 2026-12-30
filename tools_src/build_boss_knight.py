@@ -1,5 +1,6 @@
 """The forsworn knight of the south-west castle (BossCatalog boss_2) and what the bosses leave: his great sword
-(art/weapons/espada_renegada.glb, his weapon and the prize), his body (art/bosses/forsworn_knight.glb) and the
+(art/weapons/espada_renegada.glb, his weapon and the prize), the two daggers he starts with
+(art/weapons/adaga_renegada.glb), his body (art/bosses/forsworn_knight.glb) and the
 floor key (art/bosses/floor_key.glb). The armour itself is in boss_knight_armor.py.
 
 The body is the adventurer's, on the same 65-bone skeleton, so every two-handed clip of the hero fits him; nothing
@@ -10,7 +11,7 @@ edges and drawing of the blade (M_KnightPower) are power, not paint: knight_powe
 material and hangs the wisps (PowerWisps, BladeEnergy).
 
 Usage:
-  blender -b --factory-startup -P tools_src/build_boss_knight.py [-- espada chave corpo]
+  blender -b --factory-startup -P tools_src/build_boss_knight.py [-- espada adaga chave corpo]
 """
 
 import math
@@ -29,7 +30,7 @@ import build_knight_set as knight_set  # noqa: E402
 import build_starter_weapons as arms  # noqa: E402
 import build_town_houses as town  # noqa: E402
 from boss_knight_shapes import charge  # noqa: E402
-from boss_knight_sword import build_sword  # noqa: E402
+from boss_knight_sword import Blade, build_blade, build_sword  # noqa: E402
 from shop_props_common import lathe, ring  # noqa: E402
 
 BOSS_DIR = town.PROJECT_DIR / "art" / "bosses"
@@ -57,6 +58,34 @@ def great_sword(b: town.Builder) -> dict:
     return {
         "grip_main": (0.0, 0.0, 0.0), "grip_off": (0.0, 0.0, OFF_HAND_Z), "blade_base": (0.0, 0.0, SWORD_BASE),
         "blade_tip": (0.0, 0.0, SWORD_BASE + SWORD_BLADE),
+    }
+
+
+# ---------- the daggers ----------
+
+DAGGER = "adaga_renegada"
+DAGGER_BASE = 0.082
+DAGGER_BLADE = 0.46
+DAGGER_WIDTH = 1.4
+DAGGER_BEND = 0.26
+# fewer and longer teeth than the great sword: at this size nine of them read as a saw
+DAGGER_TEETH = {
+    1.0: ((0.0, 0.112), (0.19, 0.074), (0.33, 0.056)),
+    -1.0: ((0.0, 0.136), (0.15, 0.094), (0.29, 0.068), (0.42, 0.053)),
+}
+
+
+def dagger(b: town.Builder) -> dict:
+    """A fang off the same forge as the great sword: the two wings, the teeth, the dark flat with the branch of
+    light, on a blade that hooks forward like a claw. Made at its own size, for a hand and a half of knight."""
+    blade = Blade(DAGGER_BASE, DAGGER_BLADE, DAGGER_WIDTH, DAGGER_BEND, DAGGER_TEETH)
+    build_blade(b, blade, 0.052, -0.066, 5)
+    spike = [(0.0, -0.150), (0.0045, -0.128), (0.010, -0.106), (0.0215, -0.094), (0.0145, -0.080), (0.0, -0.078)]
+    arms.SMOOTH_PIECES.append(lathe(b, spike, 10, "metal", STEEL_FLAT, Matrix.Identity(4)))
+
+    return {
+        "grip_main": (0.0, 0.0, 0.0), "blade_base": (0.0, 0.0, DAGGER_BASE),
+        "blade_tip": (blade.aside(1.0), 0.0, DAGGER_BASE + DAGGER_BLADE),
     }
 
 
@@ -139,9 +168,10 @@ def export_body(armature, pieces: list) -> None:
 
 
 if __name__ == "__main__":
-    chosen = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else ["espada", "chave", "corpo"]
+    chosen = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else ["espada", "adaga", "chave", "corpo"]
     recipes = {
         "espada": lambda: build_prop(SWORD, great_sword, town.PROJECT_DIR / "art" / "weapons"),
+        "adaga": lambda: build_prop(DAGGER, dagger, town.PROJECT_DIR / "art" / "weapons"),
         "chave": lambda: build_prop("floor_key", floor_key, BOSS_DIR),
         "corpo": build_body,
     }

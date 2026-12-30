@@ -7,12 +7,17 @@ extends RefCounted
 ## O avanço do golpe para a isto do herói, para a lâmina e não o corpo chegar nele (stop no
 ## BossCatalog troca).
 const STOP_SHORT: float = 1.9
+## Metres a second he gives up to who walks into his blow.
+const GIVES_GROUND: float = 6.0
 
 var _speeds: Array[float] = []
+var _stance: float = 0.0
 
 
-func restart() -> void:
+## stance: how far ahead of where he stands his blows throw his own body (m, BossCatalog).
+func restart(stance: float = 0.0) -> void:
 	_speeds.clear()
+	_stance = stance
 
 
 ## Anda o que o golpe move pede em delta segundos, com clock segundos dele; distance é a do herói.
@@ -21,6 +26,12 @@ func advance(
 	boss: Node3D, body: BossBody, move: Dictionary, clock: float, delta: float, distance: float
 ) -> void:
 	var steps: Array = move.get("steps", [])
+	var room: float = _room_ahead(boss as Creature, distance)
+
+	if room < 0.0:
+		boss.global_position += CreatureShape.slide_past_walls(
+			boss, -boss.global_basis.z * minf(-room, GIVES_GROUND * delta)
+		)
 
 	for index in steps.size():
 		var step: Vector3 = steps[index]
@@ -32,7 +43,7 @@ func advance(
 			_speeds.append(_gap_to(step.z, move, distance) / (step.y - step.x))
 
 		boss.global_position += CreatureShape.slide_past_walls(
-			boss, boss.global_basis.z * _speeds[index] * delta
+			boss, boss.global_basis.z * minf(_speeds[index] * delta, maxf(room, 0.0))
 		)
 
 		if body != null and (move.has("hop") or move.has("hops")):
@@ -50,6 +61,15 @@ static func hop_of(move: Dictionary, index: int) -> float:
 static func hold_in(boss: Creature, room: BossRoom) -> void:
 	if room != null:
 		boss.global_position = room.held(boss.global_position, boss.body_size().x)
+
+
+## Metres he may still go before the body of his blow is inside the hero's; below zero, how much he
+## is in it already. Whoever has no stance goes as far as the blow says.
+func _room_ahead(boss: Creature, distance: float) -> float:
+	if _stance <= 0.0 or boss == null or boss.prey == null:
+		return INF
+
+	return distance - CreatureShape.prey_gap(boss) - _stance
 
 
 ## Quanto o avanço anda; negativo, ele recua isso inteiro.
