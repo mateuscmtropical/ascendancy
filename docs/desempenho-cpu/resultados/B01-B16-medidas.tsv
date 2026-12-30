@@ -1,0 +1,7 @@
+id	workload	samples_per_variant	original_us_total_workload	candidate_us_total_workload	median_reduction_pct	result_value	path
+B01	8k lists of settings, alternating tabs	6	21041.5	15253.0	27.5	72000	core/game_settings.gd
+B02	20k physics updates, stride-driven grounded player	6	10103.0	7515.0	25.6	1.0	features/audio/footstep_player.gd
+B04	30k compilation monitor totals	6	13687.5	7391.5	46.0	0	features/boot/boot.gd
+B05	300 sweeps, 300 noncreature group members; real populated/excluded target covered by GUT	6	16114.0	7489.0	53.5	0	features/combat/fireball_path.gd
+B11	300 line/cone target searches, 300 members both inside and outside reach	6	20059.5	16973.5	15.4	2400	features/magic/spell_touch.gd
+B16	8k active-quest list queries across real QuestCatalog	6	35882.0	20933.0	41.7	16000	features/quests/quest_log.gd
