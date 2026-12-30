@@ -18,7 +18,8 @@ const THIGH_VEC: Vector2 = Vector2(0.3, 0.1)
 const SHIN_VEC: Vector2 = Vector2(0.21, -0.33)
 const FOOT_REACH: float = 0.44
 const FOOT_CLEAR: float = 0.016
-const STEP_CFG: Vector4 = Vector4(0.22, 0.36, 0.11, 0.15)
+## Passo alto e rápido de aranha nas 8 pernas (ref: insect-shelltick-linkmite-example tarântula).
+const STEP_CFG: Vector4 = Vector4(0.22, 0.36, 0.145, 0.125)
 const RESET_STEP_GAP: float = 0.8
 const SWELLS: float = 1.1
 ## Cheio, o saco sobe por cima da casca e para trás, em vez de atravessar o chão.
@@ -179,8 +180,8 @@ func _place(step: ShelltickTactics.Step, is_loose: bool, delta: float) -> void:
 		_fill_move_torso(_move_name())
 		rot_basis = Basis.from_euler(_pose_rot)
 	else:
-		_pose_pos.y += sin(_seconds * 3.8) * 0.012
-		rot_basis = Basis.from_euler(Vector3(0.0, 0.0, sin(_seconds * 2.2) * 0.025))
+		_pose_pos.y += sin(_seconds * 4.4) * 0.018
+		rot_basis = Basis.from_euler(Vector3(0.0, 0.0, sin(_seconds * 2.6) * 0.04))
 
 	if _hold > 0.0 and guard and not is_loose and _dead <= 0.0:
 		_pose_pos.x += sin(_seconds * 60.0) * CADENCE.hold_tremble * _hold
@@ -213,13 +214,13 @@ func _fill_move_torso(move: StringName) -> void:
 		&"leg_rake":
 			var finish: float = 1.35 if _hit_index == 2 else 1.0
 
-			_pose_pos.y += 0.14 * _coil * finish + 0.08 * _strike + 0.04 * h_off
-			_pose_pos.z += -0.12 * _coil + 0.16 * _swing * finish
+			_pose_pos.y += 0.18 * _coil * finish + 0.09 * _strike + 0.04 * h_off
+			_pose_pos.z += -0.14 * _coil + 0.18 * _swing * finish
 			_pose_pos.x += 0.09 * _arc * (0.25 if _hit_index == 2 else 1.0)
 			_pose_rot = Vector3(
-				(-0.22 * finish - 0.08 * h_off) * _coil + 0.18 * _strike * finish,
-				0.44 * _arc * (0.2 if _hit_index == 2 else 1.0),
-				-0.24 * _arc * (0.3 if _hit_index == 2 else 1.0)
+				(-0.28 * finish - 0.08 * h_off) * _coil + 0.2 * _strike * finish,
+				0.48 * _arc * (0.2 if _hit_index == 2 else 1.0),
+				-0.26 * _arc * (0.3 if _hit_index == 2 else 1.0)
 			)
 			_pose_scl = _squash_vec(1.0 + 0.08 * _coil - 0.12 * _through * finish, 0.75, 1.24)
 		&"hop_nip":
