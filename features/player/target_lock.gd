@@ -232,6 +232,8 @@ func _nearest_toward(direction: Vector2) -> CreatureBody:
 
 	for candidate in get_tree().get_nodes_in_group(GROUP):
 		var body: CreatureBody = candidate as CreatureBody
+		var aim: Vector3
+		var distance: float
 		var offset: Vector2
 		var along: float
 		var score: float
@@ -239,14 +241,20 @@ func _nearest_toward(direction: Vector2) -> CreatureBody:
 		if body == null or body == _target or not _is_lockable(body, LOCK_RANGE):
 			continue
 
-		if lens.is_position_behind(_aim_of(body)):
+		aim = _aim_of(body)
+
+		if lens.is_position_behind(aim):
 			continue
 
-		offset = lens.unproject_position(_aim_of(body)) - from
+		offset = lens.unproject_position(aim) - from
 		along = offset.dot(direction)
-		score = offset.length() * (2.0 - along / maxf(offset.length(), 1.0))
+		if along <= 0.0:
+			continue
 
-		if along > 0.0 and score < best_score:
+		distance = offset.length()
+		score = distance * (2.0 - along / maxf(distance, 1.0))
+
+		if score < best_score:
 			best = body
 			best_score = score
 

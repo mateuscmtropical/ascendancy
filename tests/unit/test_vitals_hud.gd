@@ -167,3 +167,21 @@ func test_health_damage_and_xp_redraw_bars_until_settled() -> void:
 	_hud._process(1.0 / 60.0)
 
 	assert_gt(_hud.bars_redraw_requests(), bars_after_settle, "XP novo redesenha a barra")
+
+
+func test_capsule_points_match_the_reference_at_all_aspect_ratios() -> void:
+	for width: float in [0.0, 0.5, 16.0, 79.25, 140.0, 500.0]:
+		for height: float in [1.0, 12.0, 32.75]:
+			var rect := Rect2(-7.5, 89.4, width, height)
+			var radius := minf(width, height) * 0.5
+			var reference := PackedVector2Array()
+
+			for is_left in [false, true]:
+				var x: float = rect.position.x + radius if is_left else rect.end.x - radius
+				var center := Vector2(x, rect.get_center().y)
+				var start: float = PI * 0.5 if is_left else -PI * 0.5
+				for index in VitalsHud.CAP_POINTS + 1:
+					var angle := start + PI * index / VitalsHud.CAP_POINTS
+					reference.append(center + Vector2(cos(angle), sin(angle)) * radius)
+
+			assert_eq(_hud._capsule_outline(rect).to_byte_array(), reference.to_byte_array())

@@ -78,6 +78,9 @@ const CAP_POINTS: int = 10
 @export var vitals: Vitals
 @export var combat: PlayerCombat
 
+static var _right_cap: PackedVector2Array = _cap_directions(-PI * 0.5)
+static var _left_cap: PackedVector2Array = _cap_directions(PI * 0.5)
+
 var _bars: Control = Control.new()
 ## O anel de estamina fica num controle à parte: gastar estamina não redesenha barras nem textos.
 var _ring: Control = Control.new()
@@ -342,21 +345,30 @@ func _draw_capsule(rect: Rect2, color: Color, border_color: Color, scale: float)
 	_bars.draw_polyline(outline, edge_color, edge_width, true)
 
 
+static func _cap_directions(start: float) -> PackedVector2Array:
+	var directions: PackedVector2Array = PackedVector2Array()
+
+	for index in CAP_POINTS + 1:
+		var angle: float = start + PI * index / CAP_POINTS
+
+		directions.append(Vector2(cos(angle), sin(angle)))
+
+	return directions
+
+
 func _capsule_outline(rect: Rect2) -> PackedVector2Array:
 	var radius: float = minf(rect.size.y, rect.size.x) * 0.5
 	var right: Vector2 = Vector2(rect.end.x - radius, rect.get_center().y)
 	var left: Vector2 = Vector2(rect.position.x + radius, rect.get_center().y)
 	var points: PackedVector2Array = PackedVector2Array()
 
-	for index in CAP_POINTS + 1:
-		var angle: float = -PI * 0.5 + PI * index / CAP_POINTS
+	points.resize(_right_cap.size() + _left_cap.size())
 
-		points.append(right + Vector2(cos(angle), sin(angle)) * radius)
+	for index in _right_cap.size():
+		points[index] = right + _right_cap[index] * radius
 
-	for index in CAP_POINTS + 1:
-		var angle: float = PI * 0.5 + PI * index / CAP_POINTS
-
-		points.append(left + Vector2(cos(angle), sin(angle)) * radius)
+	for index in _left_cap.size():
+		points[_right_cap.size() + index] = left + _left_cap[index] * radius
 
 	return points
 

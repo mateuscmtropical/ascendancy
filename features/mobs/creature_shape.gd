@@ -60,8 +60,8 @@ static func creature_above(part: Node) -> Creature:
 ## Uma esfera de raio radius varrida de from a to encosta na cápsula do bicho? {position (na pele
 ## dele), normal, collider} ou vazio (FireballPath: o bicho não tem corpo de física).
 static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: float) -> Dictionary:
-	var axis: PackedVector3Array = _axis(creature)
 	var size: Vector2 = creature.body_size()
+	var axis: PackedVector3Array = _axis(creature, size)
 	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
 		axis[0], axis[1], from, to
 	)
@@ -76,8 +76,7 @@ static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: fl
 
 
 ## As duas pontas do eixo da cápsula (deitada ao longo da frente nos de quatro patas).
-static func _axis(creature: Creature) -> PackedVector3Array:
-	var size: Vector2 = creature.body_size()
+static func _axis(creature: Creature, size: Vector2) -> PackedVector3Array:
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
 	var belly: float = CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size
@@ -119,7 +118,7 @@ static func ground_y_for(creature: Creature, height: float, seconds: float) -> f
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
 static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 	var size: Vector2 = creature.body_size()
-	var axis: PackedVector3Array = _axis(creature)
+	var axis: PackedVector3Array = _axis(creature, size)
 	var impact_end: Vector3 = impact.origin + impact.direction * impact.length
 	var closest: PackedVector3Array
 
