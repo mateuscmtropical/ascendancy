@@ -1,0 +1,12 @@
+{
+  "inicio_utc": "2026-12-30T23:29:35+00:00",
+  "checado_utc": "2026-12-30T23:33:55.278596+00:00",
+  "scripts": 63,
+  "passaram": 458,
+  "total": 458,
+  "falhas": [],
+  "erro_script": 0,
+  "atual": "test_boss_triumph.gd",
+  "rc": null,
+  "resultado": null
+}
