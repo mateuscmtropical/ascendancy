@@ -5,18 +5,18 @@
  "manifest": "5851e4a98fbb4a8e5efb3502e2e1da19731b085f0a7857734d2e88fc2b15fba1",
  "engine": "4.7.2.stable.official.ed1daf0bf",
  "started_utc": "2026-12-30T05:51:55.866467+00:00",
- "observed_utc": "2026-12-30T06:05:02.507372+00:00",
+ "observed_utc": "2026-12-30T06:08:33.912929+00:00",
  "state": "running",
  "exit_code": null,
- "elapsed_s": 786.641,
- "completed": 110,
- "passed": 773,
- "total": 773,
+ "elapsed_s": 998.046,
+ "completed": 150,
+ "passed": 1097,
+ "total": 1097,
  "failed_assertions": [],
  "script_errors": 0,
- "renderer_nulls": 2,
- "current_file": "res://tests/unit/test_creature_push.gd",
- "current_test": "test_a_second_push_starts_from_where_the_body_is",
+ "renderer_nulls": 188,
+ "current_file": "res://tests/unit/test_fighter_moves.gd",
+ "current_test": "test_the_grip_swaps_the_clip_of_a_move_and_nothing_else",
  "files": [
   [
    "res://tests/unit/test_admin_panel.gd",
@@ -567,6 +567,206 @@
    "res://tests/unit/test_creature_push.gd",
    3,
    3
+  ],
+  [
+   "res://tests/unit/test_creature_shots.gd",
+   6,
+   6
+  ],
+  [
+   "res://tests/unit/test_creature_steps.gd",
+   8,
+   8
+  ],
+  [
+   "res://tests/unit/test_creature_stride.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_creature_tiers.gd",
+   7,
+   7
+  ],
+  [
+   "res://tests/unit/test_creature_vanish.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_creature_voice.gd",
+   5,
+   5
+  ],
+  [
+   "res://tests/unit/test_creature_world.gd",
+   5,
+   5
+  ],
+  [
+   "res://tests/unit/test_cut_trench.gd",
+   18,
+   18
+  ],
+  [
+   "res://tests/unit/test_day_night_cycle.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_delvemaw.gd",
+   5,
+   5
+  ],
+  [
+   "res://tests/unit/test_destruction.gd",
+   18,
+   18
+  ],
+  [
+   "res://tests/unit/test_disney_motion.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_distance_fade.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_dragon_clock.gd",
+   7,
+   7
+  ],
+  [
+   "res://tests/unit/test_dragon_path.gd",
+   14,
+   14
+  ],
+  [
+   "res://tests/unit/test_dragon_spell.gd",
+   14,
+   14
+  ],
+  [
+   "res://tests/unit/test_dragon_view.gd",
+   6,
+   6
+  ],
+  [
+   "res://tests/unit/test_draw_attack.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_drowned_link.gd",
+   9,
+   9
+  ],
+  [
+   "res://tests/unit/test_dual_clips.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_dual_pairs.gd",
+   6,
+   6
+  ],
+  [
+   "res://tests/unit/test_dual_wield.gd",
+   13,
+   13
+  ],
+  [
+   "res://tests/unit/test_dungeon.gd",
+   13,
+   13
+  ],
+  [
+   "res://tests/unit/test_eclipse_spell.gd",
+   11,
+   11
+  ],
+  [
+   "res://tests/unit/test_economy.gd",
+   12,
+   12
+  ],
+  [
+   "res://tests/unit/test_effect_prewarm.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_equipment.gd",
+   18,
+   18
+  ],
+  [
+   "res://tests/unit/test_every_test_loads.gd",
+   1,
+   1
+  ],
+  [
+   "res://tests/unit/test_explosion_hearing.gd",
+   20,
+   20
+  ],
+  [
+   "res://tests/unit/test_explosion_reach.gd",
+   2,
+   2
+  ],
+  [
+   "res://tests/unit/test_explosion_spell.gd",
+   19,
+   19
+  ],
+  [
+   "res://tests/unit/test_face_animator.gd",
+   7,
+   7
+  ],
+  [
+   "res://tests/unit/test_fall_dust.gd",
+   7,
+   7
+  ],
+  [
+   "res://tests/unit/test_fall_rescue.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_farm_belts.gd",
+   10,
+   10
+  ],
+  [
+   "res://tests/unit/test_farm_finds.gd",
+   8,
+   8
+  ],
+  [
+   "res://tests/unit/test_farm_machines.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_fight_camera.gd",
+   7,
+   7
+  ],
+  [
+   "res://tests/unit/test_fight_summary.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_fighter_moves.gd",
+   10,
+   10
   ]
  ]
 }
