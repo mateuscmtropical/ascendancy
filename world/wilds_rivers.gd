@@ -72,6 +72,7 @@ var _side_to: PackedVector2Array = PackedVector2Array()
 ## 1 no primeiro trecho de cada rio (a nascente), 0 nos outros.
 var _is_source: PackedByteArray = PackedByteArray()
 var _buckets: Dictionary[Vector2i, PackedInt32Array] = {}
+var _bank_spots: PackedVector3Array = PackedVector3Array()
 var _no_segments: PackedInt32Array = PackedInt32Array()
 
 
@@ -134,13 +135,23 @@ func carve(point: Vector2, ground: float) -> float:
 	var bank: float = ground
 	var height: float
 
-	for segment in segments:
-		bank = maxf(bank, _levee_of(segment, point, ground))
+	# As margens dependem do chão original; o leito só pode ser calculado
+	# depois do maior barranco. As projeções das duas passagens são iguais.
+	# O vetor temporário é privado enquanto a trava do rio estiver presa.
+	if _bank_spots.size() < segments.size():
+		_bank_spots.resize(segments.size())
+
+	for offset in segments.size():
+		var segment: int = segments[offset]
+		var spot: Vector3 = _spot_on_segment(point, segment)
+
+		_bank_spots[offset] = spot
+		bank = maxf(bank, _levee_of(segment, spot, ground))
 
 	height = bank
 
-	for segment in segments:
-		height = minf(height, _carved_by(segment, point, bank))
+	for offset in segments.size():
+		height = minf(height, _carved_by(segments[offset], _bank_spots[offset], bank))
 
 	_lock.unlock()
 
@@ -259,8 +270,7 @@ func _spot_on_segment(point: Vector2, segment: int) -> Vector3:
 
 ## Altura mínima da margem deste trecho no ponto: um pouco acima da água junto ao canal, caindo até
 ## o chão no fim do vale (sem esse encontro a margem seguia como represa, com paredão no fim).
-func _levee_of(segment: int, point: Vector2, ground: float) -> float:
-	var spot: Vector3 = _spot_on_segment(point, segment)
+func _levee_of(segment: int, spot: Vector3, ground: float) -> float:
 	var water: float = lerpf(_water_from[segment], _water_to[segment], spot.y)
 	var beyond_bank: float = maxf(spot.x - spot.z * BANK_REACH, 0.0)
 	var levee: float = water + LEVEE_HEIGHT - beyond_bank * LEVEE_SLOPE
@@ -268,8 +278,7 @@ func _levee_of(segment: int, point: Vector2, ground: float) -> float:
 	return lerpf(levee, ground, smoothstep(0.0, VALLEY_REACH, beyond_bank))
 
 
-func _carved_by(segment: int, point: Vector2, bank: float) -> float:
-	var spot: Vector3 = _spot_on_segment(point, segment)
+func _carved_by(segment: int, spot: Vector3, bank: float) -> float:
 	var bed: float = lerpf(_bed_from[segment], _bed_to[segment], spot.y)
 	var rise: float = smoothstep(spot.z * BED_REACH, spot.z * BANK_REACH, spot.x)
 
@@ -304,12 +313,12 @@ func _is_known(regions: Dictionary[Vector2i, bool], region: Vector2i) -> bool:
 
 
 func _trace_region(region: Vector2i) -> void:
+	if _is_known(_traced_regions, region):
+		return
+
 	var generator: RandomNumberGenerator = RandomNumberGenerator.new()
 	var rivers: Array = []
 	var lake_shares: PackedFloat32Array = PackedFloat32Array()
-
-	if _is_known(_traced_regions, region):
-		return
 
 	generator.seed = WildsSeed.sub_seed(
 		_world_seed, _floor_index, region.x, region.y, WildsSeed.Layer.RIVERS

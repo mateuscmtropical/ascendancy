@@ -138,6 +138,19 @@ static func is_open(x: float, z: float) -> bool:
 	return false
 
 
+## Teste conservador uma vez por pedaço. A regra exata de abertura e a ordem dos
+## lugares continuam em is_open; inclusive nas quatro bordas de colisão do pedaço.
+static func may_have_open_ground(area: Rect2) -> bool:
+	for site: Site in sites():
+		for hole: Rect2 in site.list("holes"):
+			var rect: Rect2 = Rect2(hole.position + site.origin, hole.size)
+
+			if area.intersects(rect, true):
+				return true
+
+	return false
+
+
 ## Onde a superfície do lago não passa (dry): o corredor do templo desce por dentro da ilha, abaixo
 ## do nível da água. Um retângulo do mundo que toca area, ou vazio.
 static func dry_in(area: Rect2) -> Rect2:
