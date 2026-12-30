@@ -121,10 +121,13 @@ func back_to_wall(cell: Vector3i) -> Vector2i:
 
 func _build() -> void:
 	var rooms: KeepRooms = KeepRooms.new(plan)
+	# Cada região conserva o seu MultiMesh, transformações, sombras, LOD e alcance.
+	# A geometria fria da mesma peça é imutável e pode ser dividida entre elas.
+	var cold_pieces: Dictionary[String, Mesh] = {}
 
 	plan.rooms.map(_raise_room.bind(rooms))
 	plan.data["dressing"].map(_dress)
-	_pieces_by_region.keys().map(_show_region)
+	_pieces_by_region.keys().map(_show_region.bind(cold_pieces))
 
 	plan.data["props"].map(_add_prop)
 	plan.data["statues"].map(_add_statue)
@@ -152,7 +155,7 @@ func _region(letter: String) -> Node3D:
 
 
 ## Um desenho por peça no trecho inteiro: poucas chamadas valem mais que esconder por cômodo.
-func _show_region(letter: String) -> void:
+func _show_region(letter: String, cold_pieces: Dictionary[String, Mesh]) -> void:
 	var region: Node3D = _region(letter)
 	var pieces: Array = _pieces_by_region[letter]
 	var places: Dictionary[String, Array] = {}
@@ -161,7 +164,10 @@ func _show_region(letter: String) -> void:
 		places.get_or_add(piece[0], []).append(piece[1])
 
 	for piece in places:
-		region.add_child(_drawing(piece, places[piece]))
+		if not cold_pieces.has(piece):
+			cold_pieces[piece] = chilled(_kit.mesh_of(piece))
+
+		region.add_child(_drawing(piece, places[piece], cold_pieces[piece]))
 
 	region.add_child(_flames(pieces.filter(func(one: Array) -> bool: return one[0] in FIRES)))
 
@@ -173,13 +179,13 @@ func _raise_room(room: Dictionary, rooms: KeepRooms) -> void:
 	DungeonGate.add_solids(_region(room["region"]).get_node(^"Solid"), raised["solids"])
 
 
-func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
+func _drawing(piece: String, places: Array, geometry: Mesh) -> MultiMeshInstance3D:
 	var shown: MultiMeshInstance3D = MultiMeshInstance3D.new()
 
 	shown.name = piece.to_pascal_case()
 	shown.multimesh = MultiMesh.new()
 	shown.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	shown.multimesh.mesh = chilled(_kit.mesh_of(piece))
+	shown.multimesh.mesh = geometry
 	shown.multimesh.instance_count = places.size()
 
 	for index in places.size():

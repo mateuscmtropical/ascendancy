@@ -30,25 +30,32 @@ var _kind: String
 func _init(run: RoadsidePlan.Run, ground: Callable, seen: float) -> void:
 	var placed: Dictionary[String, Array] = {}
 	var body: StaticBody3D = StaticBody3D.new()
+	var next_foot: Vector3
+	var span: Transform3D
 
 	_ground = ground
 	_kind = String(run.kind)
 	name = "Run%d" % run.number
 	position = _foot(run.feet[0])
+	next_foot = position
 	body.collision_layer = RoadGoods.WORLD_LAYER
 	body.collision_mask = 0
 	body.add_to_group(CreatureShape.LOW_FENCE)
 
 	for index in run.feet.size() - 1:
 		var piece: String = piece_at(_kind, run.number, index, run.feet.size() - 1)
-		var span: Transform3D = _span(run.feet[index], run.feet[index + 1])
+		var start: Vector3 = next_foot
+
+		# O fim deste vão já é o começo do seguinte. O relevo só precisa ser lido uma vez por pé.
+		next_foot = _foot(run.feet[index + 1])
+		span = _span(start, next_foot)
 
 		placed.get_or_add(piece, []).append(span)
 
 		if SOLIDS.has(piece):
 			body.add_child(_box(span, SOLIDS[piece]))
 
-	placed[END % _kind] = [_last_post(run.feet)]
+	placed[END % _kind] = [_last_post(span, next_foot)]
 	add_child(body)
 
 	for piece in placed:
@@ -87,20 +94,17 @@ func _foot(spot: Vector2) -> Vector3:
 
 
 ## De um pé ao outro: o x vai com o chão, o prumo fica.
-func _span(from: Vector2, to: Vector2) -> Transform3D:
-	var start: Vector3 = _foot(from)
-	var along: Vector3 = (_foot(to) - start) / RoadsidePlan.SPAN
+func _span(from: Vector3, to: Vector3) -> Transform3D:
+	var along: Vector3 = (to - from) / RoadsidePlan.SPAN
 	var front: Vector3 = Vector3(along.x, 0.0, along.z).normalized().cross(Vector3.UP)
 
-	return Transform3D(Basis(along, Vector3.UP, front), start - position)
+	return Transform3D(Basis(along, Vector3.UP, front), from - position)
 
 
-func _last_post(feet: PackedVector2Array) -> Transform3D:
-	var before: Transform3D = _span(feet[-2], feet[-1])
-
+func _last_post(before: Transform3D, end: Vector3) -> Transform3D:
 	return Transform3D(
 		Basis(Vector3.UP.cross(before.basis.z), Vector3.UP, before.basis.z),
-		_foot(feet[-1]) - position
+		end - position
 	)
 
 

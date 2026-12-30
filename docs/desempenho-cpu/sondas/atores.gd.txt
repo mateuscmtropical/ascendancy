@@ -1,0 +1,54 @@
+extends Node
+var clock: float = 259.2
+func _ready() -> void: run.call_deferred()
+func run() -> void:
+	var res: Dictionary = {}
+	var marks: Array = []
+	var listener: Node3D = Node3D.new()
+	add_child(listener)
+	var town: TavernCrowd = TavernCrowd.new()
+	town.listener = listener
+	add_child(town)
+	town.real_seconds_per_day = 1440.0
+	var barrow: OldBarrow = OldBarrow.new(WildsTrails.of_floor(1,Wilds.DEFAULT_SEED),1440.0)
+	barrow.clock = func() -> float: return clock
+	barrow.ground = func(_x:float,_z:float) -> float: return 0.0
+	barrow.listener=listener
+	add_child(barrow)
+	for rep in 5:
+		for wet in [0,1,16]:
+			var hits: WaterHits = WaterHits.new()
+			for i in wet: hits.add(Vector2(1,i),0.0,i*0.21)
+			var t: int = Time.get_ticks_usec()
+			for i in 40000: hits.expire(1.0)
+			res.get_or_add("water_%d"%wet,[]).append((Time.get_ticks_usec()-t)/1000.0)
+			marks.append(hits.padded().to_byte_array().hex_encode())
+			for i in 12:
+				marks.append(hits.expire(i*0.5))
+				marks.append(hits.padded().to_byte_array().hex_encode())
+		listener.position=Vector3.ZERO
+		for hour in [0.25,0.54,0.75]:
+			town.time_of_day=hour
+			town.advance(1.0,-1)
+			var t: int = Time.get_ticks_usec()
+			for i in 600: town.advance(1.0/60.0,-1)
+			res.get_or_add("tavern_"+str(hour),[]).append((Time.get_ticks_usec()-t)/1000.0)
+			marks.append(town.guests_inside())
+			for g in town.guests(): marks.append([g.position,g.rotation,g.visible,g.along,g.has_model()])
+		for target in [Vector2.ZERO,Vector2(180,100),Vector2(1500,1500)]:
+			listener.position=Vector3(target.x,0,target.y)
+			clock=259.2
+			var t: int = Time.get_ticks_usec()
+			for i in 600:
+				clock+=1.0/60.0
+				barrow._physics_process(1.0/60.0)
+			res.get_or_add("barrow_"+str(target),[]).append((Time.get_ticks_usec()-t)/1000.0)
+			marks.append([barrow.body.hull.global_transform,barrow.moment.travelled,barrow.door.is_asleep,barrow.fair.visible,barrow.stowaway.visible])
+	var sum: HashingContext = HashingContext.new()
+	sum.start(HashingContext.HASH_SHA256)
+	sum.update(var_to_bytes(marks))
+	res["digest"]=sum.finish().hex_encode()
+	var f: FileAccess = FileAccess.open(OS.get_environment("CPU_A_OUT")+"/"+OS.get_environment("CPU_A_LABEL")+".json",FileAccess.WRITE)
+	f.store_string(JSON.stringify(res))
+	print("CPU_A ",JSON.stringify(res))
+	get_tree().quit()

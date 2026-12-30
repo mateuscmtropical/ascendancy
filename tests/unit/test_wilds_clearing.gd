@@ -428,3 +428,47 @@ func _count_cutout_triangles(chunk: WildsChunk) -> int:
 
 func _is_in_town(site: CreatureRings.Site) -> bool:
 	return _clearing.distance_to_footprint(site.spot.x, site.spot.z) < CreatureRings.GROUP_SPREAD
+
+
+## Confronta a grade inteira usada na física com o interpolador escalar do jogo,
+## inclusive o limite compartilhado, o chão fixo urbano e a abertura sem colisão.
+func test_collision_grid_matches_surface_at_every_meter_including_cutouts() -> void:
+	var chunk_ids: Array[Vector2i] = [Vector2i(18, 6), Vector2i(-2, -1)]
+	var with_mouth: bool = false
+
+	for site: BossGround.Site in BossGround.sites():
+		for hole: Rect2 in site.list("holes"):
+			var center: Vector2 = site.origin + hole.get_center()
+
+			if BossGround.is_open(center.x, center.y):
+				chunk_ids.append(WildsChunk.coords_of(center.x, center.y))
+				with_mouth = true
+				break
+		if with_mouth:
+			break
+
+	assert_true(with_mouth, "o controle inclui uma boca real do catálogo")
+	for coords in chunk_ids:
+		var terrain: WildsTerrain = WildsTerrain.new(SEED, 0, WildsClearing.hub_default())
+		var chunk: WildsChunk = WildsChunkBuilder.build(terrain, coords)
+		var expected: PackedFloat32Array = PackedFloat32Array()
+		var side: int = WildsChunk.COLLISION_SAMPLES
+		var origin: Vector3 = chunk.origin()
+
+		expected.resize(side * side)
+		for z in side:
+			for x in side:
+				var wx: float = origin.x + x
+				var wz: float = origin.z + z
+				var height: float = chunk.height_at(wx, wz)
+
+				if terrain.clearing.is_strictly_in_cutout(wx, wz):
+					height -= WildsChunkBuilder.CUTOUT_COLLISION_DROP
+				elif terrain.has_arches and BossGround.is_open(wx, wz):
+					height = NAN
+				expected[z * side + x] = height
+
+		assert_eq(
+			chunk.collision_heights.to_byte_array(), expected.to_byte_array(),
+			"4.225 alturas idênticas em %s, inclusive NaNs" % coords
+		)

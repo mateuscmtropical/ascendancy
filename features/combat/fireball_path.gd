@@ -27,20 +27,23 @@ static func first_hit(
 	radius: float,
 	exclude: Node3D
 ) -> Dictionary:
-	var hits: Array[Dictionary] = [
-		_ray_hit(space, from, to),
-		_sphere_hit(space, from, to, radius, BODY_MASK, exclude, false),
-		_sphere_hit(space, from, to, radius, Fireball.HIT_MASK, exclude, true),
-	]
 	var found: Array[Dictionary] = []
+	var hit := _ray_hit(space, from, to)
 
-	hits.append_array(_creature_hits(tree, from, to, radius, exclude))
-	found.assign(hits.filter(func(hit: Dictionary) -> bool: return not hit.is_empty()))
+	if not hit.is_empty():
+		found.append(hit)
+	hit = _sphere_hit(space, from, to, radius, BODY_MASK, exclude, false)
+	if not hit.is_empty():
+		found.append(hit)
+	hit = _sphere_hit(space, from, to, radius, Fireball.HIT_MASK, exclude, true)
+	if not hit.is_empty():
+		found.append(hit)
+	found.append_array(_creature_hits(tree, from, to, radius, exclude))
 
 	if found.is_empty():
 		return {}
-
-	found.sort_custom(_nearer_to.bind(from))
+	if found.size() > 1:
+		found.sort_custom(_nearer_to.bind(from))
 
 	return found[0]
 
@@ -94,29 +97,19 @@ static func _creature_hits(
 ) -> Array[Dictionary]:
 	var hits: Array[Dictionary] = []
 
-	for creature: Creature in _creatures(tree, exclude):
-		hits.append(CreatureShape.swept_hit(creature, from, to, radius))
+	for node: Node in tree.get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+		var creature := node as Creature
+		if creature != null and creature != exclude and not creature.vitals.is_dead():
+			var hit := CreatureShape.swept_hit(creature, from, to, radius)
+			if not hit.is_empty():
+				hits.append(hit)
 
 	return hits
-
-
-static func _creatures(tree: SceneTree, exclude: Node3D) -> Array[Creature]:
-	var alive: Array[Creature] = []
-
-	alive.assign(
-		tree.get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP).filter(_is_living.bind(exclude))
-	)
-
-	return alive
 
 
 ## Ordem do sort_custom: o toque mais perto de from primeiro.
 static func _nearer_to(a: Dictionary, b: Dictionary, from: Vector3) -> bool:
 	return from.distance_squared_to(a.position) < from.distance_squared_to(b.position)
-
-
-static func _is_living(node: Node, exclude: Node3D) -> bool:
-	return node is Creature and node != exclude and not (node as Creature).vitals.is_dead()
 
 
 static func _excluded(exclude: Node3D) -> Array[RID]:

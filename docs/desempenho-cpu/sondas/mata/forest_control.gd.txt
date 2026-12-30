@@ -1,0 +1,133 @@
+extends "res://tests/shots/headless_bench.gd"
+## QA externo: mesmo Hub/jogador, terreno, atributos e entrada do roteiro de produção.
+## Nenhuma opção visual, entidade, taxa da IA ou distância de desenho é alterada.
+const CONTROL_WAIT_MS := 180000
+# A coordenada original é um vértice de quatro chunks. A sonda usa 12 m de margem nos dois eixos.
+const CONTROL_SPOT := FOREST + Vector2(12.0, 12.0)
+var invalid := false
+var phase_start := {}
+var tracked_step := ""
+var tracked_tick := 0
+var previous_position := Vector3.ZERO
+var _life: Vitals
+
+func _watch_jump() -> void:
+	if tracked_step == "":
+		return
+	tracked_tick += 1
+	var here := _player.global_position
+	if here.distance_squared_to(previous_position) > 100.0 * 100.0:
+		print("CONTROL relocation ", JSON.stringify({"step":tracked_step, "tick":tracked_tick,
+			"from":str(previous_position), "to":str(here), "health":_life.value(Vitals.Pool.HEALTH)}))
+	previous_position = here
+
+func _available_kib() -> int:
+	var f := FileAccess.open("/proc/meminfo", FileAccess.READ)
+	for line_num in 100:
+		var line := f.get_line()
+		if line.begins_with("MemAvailable:"):
+			return line.split(" ",false)[1].to_int()
+	return -1
+
+func _run() -> void:
+	var mem := _available_kib()
+	var announced := false
+	while mem < 4 * 1024 * 1024:
+		if not announced:
+			print("CONTROL mem-guard waits for 4 GiB before instancing Hub; available KiB=",mem)
+			announced = true
+		await get_tree().create_timer(0.25).timeout
+		OS.delay_msec(100)
+		mem = _available_kib()
+	print("CONTROL prehub mem_kib=",mem)
+	await super._run()
+
+func _thread_clocks() -> Dictionary:
+	var line := FileAccess.open("/proc/self/stat", FileAccess.READ).get_line()
+	var fields := line.substr(line.rfind(")") + 2).split(" ", false)
+	var sched := FileAccess.open("/proc/self/schedstat", FileAccess.READ).get_line().strip_edges().split(" ", false)
+	return {"user_ticks": fields[11].to_int(), "sys_ticks": fields[12].to_int(),
+		"main_run_ns": sched[0].to_int() if sched.size() >= 2 else -1,
+		"main_runqueue_ns": sched[1].to_int() if sched.size() >= 2 else -1,
+		"wall_us":Time.get_ticks_usec()}
+
+func _wait_until_settled() -> void:
+	var t := Time.get_ticks_msec()
+	await get_tree().create_timer(1.0).timeout
+	while not _hub.is_settled() and Time.get_ticks_msec() - t < CONTROL_WAIT_MS:
+		await get_tree().process_frame
+	if not _hub.is_settled():
+		invalid = true
+	print("CONTROL wait ", JSON.stringify({"ok": _hub.is_settled(), "ms":Time.get_ticks_msec()-t}))
+
+func _state() -> Dictionary:
+	var by_species := {}
+	for member in get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+		if member is Creature:
+			var key := str((member as Creature).species)
+			by_species[key] = int(by_species.get(key,0)) + 1
+	var keys: Array = _hub._streamer._views.keys()
+	keys.sort()
+	return {"settled": _hub.is_settled(), "loaded": _hub._streamer.loaded_chunk_count(),
+		"rings": _hub._streamer.complete_rings(), "chunk_keys":str(keys), "far_tiles": _hub._world.far_trees._tiles.size(),
+		"nodes":get_tree().get_node_count(), "creatures":by_species, "loose": Destruction.loose_piece_count(), "player": str(_player.global_position),
+		"pending_stream":_hub._streamer._pending.size(), "far_task": _hub._world.far_trees._task >= 0,
+		"target_group_count":get_tree().get_node_count_in_group(TargetLock.GROUP), "health": _life.value(Vitals.Pool.HEALTH)}
+
+func _before(stage: String) -> void:
+	print("CONTROL state ", JSON.stringify({"phase":"before","step":stage,"state":_state()}))
+
+	tracked_step = stage
+	tracked_tick = 0
+	previous_position = _player.global_position
+	phase_start = _thread_clocks()
+
+func _after(stage: String) -> void:
+	var end := _thread_clocks()
+	tracked_step = ""
+	var difference := {}
+	for key in end:
+		difference[key] = end[key] - phase_start[key]
+	print("CONTROL clocks ", JSON.stringify({"step":stage,"delta":difference}))
+	print("CONTROL state ", JSON.stringify({"phase":"after","step":stage,"state":_state()}))
+
+func _settle_forest() -> void:
+	await _arrive(CONTROL_SPOT, 0.0)
+	# Não adia de acordo com a versão: ambos recebem 480 ticks de acomodação + 60 após estabilizar.
+	for i in 480:
+		await get_tree().physics_frame
+	await _wait_until_settled()
+	for i in 60:
+		await get_tree().physics_frame
+	_place_player(CONTROL_SPOT)
+	for i in 2:
+		await get_tree().physics_frame
+	_face(0.0)
+	_hub.set_time_of_day(TIME_OF_DAY)
+
+func _run_route() -> void:
+	# Mesmo dispositivo diagnóstico de place_bench.gd: não sair da mata por morte/retorno ao hub.
+	# Não desativa inimigos, AI, colisão, renderizadores, animações nem o ato de golpear.
+	_life = _player.find_children("*", "Vitals", true, false)[0] as Vitals
+	_life.god_mode = true
+	get_tree().physics_frame.connect(_watch_jump)
+	print("CONTROL protocol 2: 12m each axis inside; prevent respawn; no enemies removed")
+	await _settle_forest()
+	if invalid: return
+	_before("mata_parado")
+	await _record("mata_parado", 8.0)
+	_after("mata_parado")
+
+	_before("mata_correndo")
+	_press_run()
+	await _record("mata_correndo", 15.0, _sweep_running)
+	Input.action_release(&"move_forward")
+	Input.action_release(&"sprint")
+	_after("mata_correndo")
+
+	await _settle_forest()
+	if invalid: return
+	_before("soco_e_chute")
+	_throw_blows(5.0)
+	await _record("soco_e_chute", 5.0)
+	_after("soco_e_chute")

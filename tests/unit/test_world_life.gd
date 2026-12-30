@@ -249,3 +249,21 @@ func test_butterflies_never_cross_the_lens_and_stay_small() -> void:
 
 	assert_gte(clearance, 3.0, "gone within 3 m of the camera")
 	assert_lte(ButterflySwarm.WING_SPAN, 0.15, "a real butterfly, not a sheet of paper")
+
+
+func test_stationary_crown_queries_refresh_on_streaming_and_range_changes() -> void:
+	var crowns: TreeCrowns = TreeCrowns.new()
+	var chunk: WildsChunk = _chunk_with(WildsFlora.Kind.BROADLEAF_ROUND, TREE_FOOT, 1.0)
+	var here: Vector3 = TREE_FOOT + Vector3.RIGHT * 5.0
+
+	assert_eq(crowns.nearest(here, 4, 10.0), 0)
+	crowns.add_chunk(chunk)
+	assert_eq(crowns.nearest(here, 4, 10.0), 1)
+	var shown: Vector4 = crowns.found_crown(0)
+	assert_eq(crowns.nearest(here, 4, 10.0), 1)
+	assert_eq(crowns.found_crown(0), shown)
+	assert_eq(crowns.nearest(here, 4, 2.0), 0)
+	assert_eq(crowns.nearest(here, 0, 10.0), 0)
+	assert_eq(crowns.nearest(here, 2, 10.0), 1)
+	crowns.remove_chunk(chunk.coords)
+	assert_eq(crowns.nearest(here, 2, 10.0), 0)

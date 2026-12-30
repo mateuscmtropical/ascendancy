@@ -60,8 +60,8 @@ static func creature_above(part: Node) -> Creature:
 ## Uma esfera de raio radius varrida de from a to encosta na cápsula do bicho? {position (na pele
 ## dele), normal, collider} ou vazio (FireballPath: o bicho não tem corpo de física).
 static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: float) -> Dictionary:
-	var axis: PackedVector3Array = _axis(creature)
 	var size: Vector2 = creature.body_size()
+	var axis: PackedVector3Array = _axis(creature, size)
 	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
 		axis[0], axis[1], from, to
 	)
@@ -76,8 +76,7 @@ static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: fl
 
 
 ## As duas pontas do eixo da cápsula (deitada ao longo da frente nos de quatro patas).
-static func _axis(creature: Creature) -> PackedVector3Array:
-	var size: Vector2 = creature.body_size()
+static func _axis(creature: Creature, size: Vector2) -> PackedVector3Array:
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
 	var belly: float = CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size
@@ -119,7 +118,7 @@ static func ground_y_for(creature: Creature, height: float, seconds: float) -> f
 ## Ponto da cápsula mais perto da linha do golpe: é ali que a energia dele chega.
 static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 	var size: Vector2 = creature.body_size()
-	var axis: PackedVector3Array = _axis(creature)
+	var axis: PackedVector3Array = _axis(creature, size)
 	var impact_end: Vector3 = impact.origin + impact.direction * impact.length
 	var closest: PackedVector3Array
 
@@ -134,7 +133,9 @@ static func point_toward(creature: Creature, impact: Impact) -> Vector3:
 ## Quanto o bicho anda (no chão) para sair de dentro dos vivos do bando (cada um sai metade) e de
 ## dentro do jogador (sai tudo).
 static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D) -> Vector3:
-	var size: float = creature.body_size().x
+	var body_size: Vector2 = creature.body_size()
+	var size: float = body_size.x
+	var far_axis: float = size + WIDEST
 	var push: Vector3 = Vector3.ZERO
 	var here: Vector3 = creature.global_position
 
@@ -145,14 +146,14 @@ static func push_apart(creature: Creature, group: Array[Creature], prey: Node3D)
 		var there: Vector3 = member.global_position
 
 		# Longe demais para se tocarem, sem medir o corpo de cada um.
-		if absf(there.x - here.x) > size + WIDEST or absf(there.z - here.z) > size + WIDEST:
+		if absf(there.x - here.x) > far_axis or absf(there.z - here.z) > far_axis:
 			continue
 
 		if not member.vitals.is_dead():
-			push += _out_of(creature, there, size + member.body_size().x) * 0.5
+			push += _out_of(creature, here - there, size + member.body_size().x) * 0.5
 
 	if prey != null:
-		push += _out_of(creature, prey.global_position, prey_gap(creature))
+		push += _out_of(creature, here - prey.global_position, _prey_gap_with_size(creature, body_size))
 
 	return push
 
@@ -169,7 +170,10 @@ static func distance_to_prey(creature: Creature) -> float:
 ## A menor distância do centro do bicho ao do jogador: o corpo dele (ao comprido nos de quatro
 ## patas, que ficam de frente para a presa) mais o do jogador, ou o do bicho que ele caça.
 static func prey_gap(creature: Creature) -> float:
-	var size: Vector2 = creature.body_size()
+	return _prey_gap_with_size(creature, creature.body_size())
+
+
+static func _prey_gap_with_size(creature: Creature, size: Vector2) -> float:
 	var front: float = size.y * 0.5 if creature.species in LYING_SPECIES else size.x
 	var other: Creature = creature.prey as Creature
 
@@ -293,16 +297,16 @@ static func _wall_ahead(creature: Creature, step: Vector3) -> Dictionary:
 
 ## Quanto sair de perto de point para ficar a distance dele (zero se já está); no mesmo ponto, sai
 ## para um lado que depende de quem é (dois empilhados não saem juntos para o mesmo lado).
-static func _out_of(creature: Creature, point: Vector3, distance: float) -> Vector3:
-	var offset: Vector3 = creature.global_position - point
+static func _out_of(creature: Creature, offset: Vector3, distance: float) -> Vector3:
 	var away: Vector3 = Vector3(offset.x, 0.0, offset.z)
 	var overlap: float = distance - away.length()
-	var side: float = float(creature.get_instance_id() % 628) / 100.0
 
 	if overlap <= 0.0:
 		return Vector3.ZERO
 
 	if away.length_squared() < 0.0001:
+		var side: float = float(creature.get_instance_id() % 628) / 100.0
+
 		away = Vector3(sin(side), 0.0, cos(side))
 
 	return away.normalized() * overlap

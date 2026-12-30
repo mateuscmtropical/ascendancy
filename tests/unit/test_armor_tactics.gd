@@ -125,6 +125,9 @@ func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
 	hurt.vitals.take_damage(most * 0.6)
 	await wait_physics_frames(2)
 	mage.alert()
+	# This test isolates healing: no ordinary attack can be in flight at the retry deadline.
+	# Do not change the heal's own cooldown, its channel time or the checks below.
+	mage._cooldown = ArmorTactics.MEND_EVERY + 2.0 * ArmorTactics.MEND_SECONDS + 1.0
 	_run(mage, 0.3)
 	assert_true(mage.tactics.is_mending())
 	assert_eq(
@@ -138,6 +141,67 @@ func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
 	_run(mage, ArmorTactics.MEND_EVERY + ArmorTactics.MEND_SECONDS)
 	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.65, 0.01, "mended a quarter")
 	assert_almost_eq(scratched.vitals.share(Vitals.Pool.HEALTH), 0.8, 0.01, "not the scratched one")
+
+
+func test_the_mage_finishes_her_orb_then_mends_on_time_seed_11() -> void:
+	await _orb_then_mend(11)
+
+
+func test_the_mage_finishes_her_orb_then_mends_on_time_seed_29() -> void:
+	await _orb_then_mend(29)
+
+
+func _orb_then_mend(trial_seed: int) -> void:
+	var mage := _spawn(ArmorTactics.MAGE, Vector3(0, 0, 12), 0, trial_seed)
+	var scratched := _spawn(ArmorTactics.WARRIOR, Vector3(4, 0, 12), 0, trial_seed + 100)
+	var hurt := _spawn(ArmorTactics.WARRIOR, Vector3(-4, 0, 12), 0, trial_seed + 200)
+	var health := Vitals.Pool.HEALTH
+	var maximum := hurt.vitals.maximum(health)
+
+	mage.group.assign([mage, scratched, hurt])
+	scratched.vitals.take_damage(maximum * 0.2)
+	hurt.vitals.take_damage(maximum * 0.6)
+	await wait_physics_frames(2)
+	mage.alert()
+	_run(mage, 0.3)
+	assert_true(mage.tactics.is_mending())
+	mage.vitals.take_damage(5.0)
+	mage._physics_process(STEP)
+	assert_false(mage.tactics.is_mending(), "a hit interrupts this first channel")
+
+	# These seeds take an orb_fan through the cooldown boundary. Its pending cast must not
+	# be preempted to make the heal happen sooner. Once the cast ends, resume immediately.
+	var waited_for_orb := false
+	var orb_done := -1
+	var began := -1
+	var ready_tick := ceili(ArmorTactics.MEND_EVERY / STEP)
+	for tick in range(1, ready_tick + ceili(3.0 / STEP)):
+		var orb_before := mage._artist.current() == &"orb_fan"
+		var pending := orb_before and mage._artist._clock + STEP * mage._artist._pace < mage._artist._end()
+		mage._physics_process(STEP)
+		if tick < ready_tick:
+			assert_false(mage.tactics.is_mending(), "no early restart during cooldown")
+		elif orb_before:
+			waited_for_orb = true
+			assert_false(mage.tactics.is_mending(), "a cast in progress owns this tick")
+			if pending:
+				assert_eq(mage._artist.current(), &"orb_fan", "the heal did not cancel the orb")
+			if not mage._artist.is_busy():
+				orb_done = tick
+		if mage.tactics.is_mending():
+			began = tick
+			break
+
+	assert_true(waited_for_orb, "exercise the contention, not merely a free caster")
+	assert_gt(orb_done, ready_tick, "orb occupied the mage past the heal deadline")
+	assert_eq(began, orb_done + 1, "heal starts on the first available tick")
+	assert_almost_eq(hurt.vitals.share(health), 0.4, 0.01)
+	# At 60 Hz 1.6s is 96 steps. No early heal; grant at most one floating-point tick.
+	_run(mage, ArmorTactics.MEND_SECONDS - STEP)
+	assert_almost_eq(hurt.vitals.share(health), 0.4, 0.01)
+	_run(mage, 2.0 * STEP)
+	assert_almost_eq(hurt.vitals.share(health), 0.65, 0.01, "same channel duration and heal")
+	assert_almost_eq(scratched.vitals.share(health), 0.8, 0.01)
 
 
 func test_a_wall_or_another_floor_hides_the_hero() -> void:
@@ -205,7 +269,9 @@ func test_a_blow_wakes_the_near_ones_of_the_room() -> void:
 	assert_eq(far.mood(), Creature.Mood.WANDER)
 
 
-func _spawn(role: String, spot: Vector3, floor_height: float = 0.0) -> Creature:
+func _spawn(
+	role: String, spot: Vector3, floor_height: float = 0.0, trial_seed: int = -1
+) -> Creature:
 	var creature: Creature = Creature.new()
 
 	creature.species = ARMOR
@@ -215,6 +281,8 @@ func _spawn(role: String, spot: Vector3, floor_height: float = 0.0) -> Creature:
 	creature.ground = func(_x: float, _z: float) -> float: return floor_height
 	creature.position = spot
 	creature.group = [creature]
+	if trial_seed >= 0:
+		creature._random.seed = trial_seed
 	add_child_autofree(creature)
 	creature.set_physics_process(false)
 

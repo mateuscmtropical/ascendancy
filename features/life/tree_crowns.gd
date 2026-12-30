@@ -59,6 +59,7 @@ var _town_leaves: Dictionary[Vector2i, PackedByteArray] = {}
 var _best_crowns: PackedVector4Array = PackedVector4Array()
 var _best_leaves: PackedByteArray = PackedByteArray()
 var _best_distances: PackedFloat32Array = PackedFloat32Array()
+var _last_found: int = -1
 var _search_from: Vector3 = Vector3.ZERO
 var _search_reach_sq: float = 0.0
 var _worst_slot_index: int = 0
@@ -80,17 +81,20 @@ func add_chunk(chunk: WildsChunk) -> void:
 	if crowns.is_empty():
 		return
 
+	_last_found = -1
 	_wild_crowns[chunk.coords] = crowns
 	_wild_leaves[chunk.coords] = leaves
 
 
 func remove_chunk(coords: Vector2i) -> void:
+	_last_found = -1
 	_wild_crowns.erase(coords)
 	_wild_leaves.erase(coords)
 
 
 ## Árvores da vila: filhos de `trees` instanciados de um modelo de CROWN_BY_TOWN_MODEL.
 func add_town_trees(trees: Node3D) -> void:
+	_last_found = -1
 	for tree in trees.get_children():
 		_add_town_tree(tree as Node3D)
 
@@ -110,6 +114,15 @@ func crown_count() -> int:
 ## As `wanted` copas mais perto de `point` (até `reach` metros), sem ordem; o resultado vale até a
 ## próxima busca: leia com found_crown e found_leaf.
 func nearest(point: Vector3, wanted: int, reach: float) -> int:
+	var reach_sq: float = reach * reach
+
+	# Nem o ponto nem o conjunto de copas mudaram desde a consulta anterior.
+	if (
+		_last_found >= 0 and _search_from == point and _best_crowns.size() == wanted
+		and _search_reach_sq == reach_sq
+	):
+		return _last_found
+
 	var center: Vector2i = cell_of(point)
 
 	_best_crowns.resize(wanted)
@@ -117,18 +130,20 @@ func nearest(point: Vector3, wanted: int, reach: float) -> int:
 	_best_distances.resize(wanted)
 	_best_distances.fill(INF)
 	_search_from = point
-	_search_reach_sq = reach * reach
+	_search_reach_sq = reach_sq
 	_worst_slot_index = 0
 	_worst_dist_sq = INF
 
 	if wanted <= 0:
+		_last_found = 0
 		return 0
 
 	for offset in NEIGHBOR_CELLS:
 		_offer_cell(_wild_crowns, _wild_leaves, center + offset)
 		_offer_cell(_town_crowns, _town_leaves, center + offset)
 
-	return _count_found()
+	_last_found = _count_found()
+	return _last_found
 
 
 func found_crown(index: int) -> Vector4:
@@ -202,23 +217,21 @@ func _offer_cell(
 	var crowns: PackedVector4Array = crowns_by_cell[cell]
 	var leaves: PackedByteArray = leaves_by_cell[cell]
 
+	# A maioria fica fora das melhores. Leia a folha e atualize o pior slot
+	# só para as que realmente entram no resultado, na mesma ordem de antes.
 	for index in crowns.size():
-		_offer(crowns[index], leaves[index])
+		var crown: Vector4 = crowns[index]
+		var dx: float = crown.x - _search_from.x
+		var dz: float = crown.z - _search_from.z
+		var dist_sq: float = dx * dx + dz * dz
 
+		if dist_sq > _search_reach_sq or dist_sq >= _worst_dist_sq:
+			continue
 
-## Fica com a copa se ela estiver mais perto que a pior guardada.
-func _offer(crown: Vector4, leaf: int) -> void:
-	var dx: float = crown.x - _search_from.x
-	var dz: float = crown.z - _search_from.z
-	var dist_sq: float = dx * dx + dz * dz
-
-	if dist_sq > _search_reach_sq or dist_sq >= _worst_dist_sq:
-		return
-
-	_best_distances[_worst_slot_index] = dist_sq
-	_best_crowns[_worst_slot_index] = crown
-	_best_leaves[_worst_slot_index] = leaf
-	_refresh_worst()
+		_best_distances[_worst_slot_index] = dist_sq
+		_best_crowns[_worst_slot_index] = crown
+		_best_leaves[_worst_slot_index] = leaves[index]
+		_refresh_worst()
 
 
 func _refresh_worst() -> void:

@@ -45,6 +45,9 @@ var far_groves: WildsFarGroves = WildsFarGroves.new()
 
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
+## Mínimo do anel em cada prefixo da fila. Os pedidos saem apenas pelo fim.
+var _pending_rings: PackedInt32Array = PackedInt32Array()
+var _pending_rings_focus: Vector2i = Vector2i.MAX
 var _crown_jobs: FrameJobs = FrameJobs.new()
 var _ground_jobs: FrameJobs = FrameJobs.new()
 ## Pedaços que saíram do alcance: são uma fileira inteira de uma vez, com dezenas de nós cada um.
@@ -153,8 +156,12 @@ func is_settled() -> bool:
 func complete_rings() -> int:
 	var rings: int = view_radius
 
-	for coords in _pending:
-		rings = mini(rings, _rings_from_focus(coords) - 1)
+	if not _pending.is_empty():
+		if _pending_rings_focus == _focus_coords and _pending.size() <= _pending_rings.size():
+			rings = mini(rings, _pending_rings[_pending.size() - 1] - 1)
+		else:
+			for coords in _pending:
+				rings = mini(rings, _rings_from_focus(coords) - 1)
 
 	if _task >= 0:
 		rings = mini(rings, _rings_from_focus(_building_coords) - 1)
@@ -264,6 +271,12 @@ func _plan_around(center: Vector2i) -> void:
 			_pending.append(coords)
 
 	_pending.sort_custom(_is_nearer_focus)
+	_pending_rings_focus = center
+	_pending_rings.resize(_pending.size())
+	var nearest: int = 2147483647
+	for index in _pending.size():
+		nearest = mini(nearest, _rings_between(_pending[index], center))
+		_pending_rings[index] = nearest
 
 	for coords: Vector2i in _views.keys():
 		_keep_or_drop(coords, center)

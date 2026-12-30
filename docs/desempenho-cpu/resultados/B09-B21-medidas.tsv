@@ -1,0 +1,6 @@
+id	workload	samples_per_variant	original_us_total_workload	candidate_us_total_workload	median_reduction_pct	result_value	path
+B09	8k selections over 32 distinct pooled item cards	4	58432.0	11022.5	81.1	8000	features/inventory/bag_grid.gd
+B13	30k swept spheres against a real boar capsule, hit and miss	4	50930.0	46344.5	9.0	12000	features/mobs/creature_shape.gd
+B14	500 right/left screen-relative target picks in a tree of 33 targets	4	18339.0	15492.5	15.5	7250	features/player/target_lock.gd
+B15	10k nonempty chest events; baseline computes a fresh taken-list twice	4	18678.5	11754.5	37.1	30000	features/progress/hero_keeper.gd
+B21	15k rounded HUD bar outlines drawn at differing widths/heights	4	42246.0	26445.0	37.4	32127709567044	features/ui/vitals_hud.gd

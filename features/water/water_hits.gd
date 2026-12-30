@@ -10,10 +10,16 @@ const LIFE_PER_STRENGTH: float = 1.6
 const MAX_STRENGTH: float = 4.0
 
 var _hits: PackedVector4Array = PackedVector4Array()
+var _oldest_start: float = INF
+var _shortest_life: float = INF
 
 
 func add(spot: Vector2, clock: float, strength: float) -> void:
-	_hits.append(Vector4(spot.x, spot.y, clock, clampf(strength, 0.0, MAX_STRENGTH)))
+	var hit: Vector4 = Vector4(spot.x, spot.y, clock, clampf(strength, 0.0, MAX_STRENGTH))
+
+	_hits.append(hit)
+	_oldest_start = minf(_oldest_start, hit.z)
+	_shortest_life = minf(_shortest_life, life_of(hit.w))
 
 	if _hits.size() > MAX_HITS:
 		_hits.remove_at(0)
@@ -21,17 +27,36 @@ func add(spot: Vector2, clock: float, strength: float) -> void:
 
 ## Tira as batidas que já acabaram; devolve verdadeiro se tirou alguma.
 func expire(clock: float) -> bool:
-	var kept: PackedVector4Array = PackedVector4Array()
+	# Se até a idade máxima for menor que a vida mínima, todas as batidas
+	# continuam. Mantém a subtração e a borda exata do teste abaixo.
+	if _hits.is_empty() or clock - _oldest_start < _shortest_life:
+		return false
 
-	for hit in _hits:
-		if clock - hit.z < life_of(hit.w):
-			kept.append(hit)
+	var used: int = 0
+	var size: int = _hits.size()
+	var oldest: float = INF
+	var shortest: float = INF
 
-	var removed: bool = kept.size() != _hits.size()
+	for index in size:
+		var hit: Vector4 = _hits[index]
 
-	_hits = kept
+		var life: float = life_of(hit.w)
 
-	return removed
+		if clock - hit.z < life:
+			oldest = minf(oldest, hit.z)
+			shortest = minf(shortest, life)
+			if used != index:
+				_hits[used] = hit
+			used += 1
+
+	_oldest_start = oldest
+	_shortest_life = shortest
+	if used == size:
+		return false
+
+	_hits.resize(used)
+	return true
+
 
 
 static func life_of(strength: float) -> float:
@@ -57,3 +82,5 @@ func padded() -> PackedVector4Array:
 
 func clear() -> void:
 	_hits.clear()
+	_oldest_start = INF
+	_shortest_life = INF
