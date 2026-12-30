@@ -1,0 +1,1 @@
+[{"name": "vila_oeste", "look": [-2510, 1880, 5, -2510, 1640, 8], "tod": 0.18}, {"name": "cidade_grande", "look": [3000, -2900, 12, 3650, -3650, 30], "tod": 0.18}, {"name": "forte", "look": [4060, 900, 4, 4250, 700, 10], "tod": 0.18}, {"name": "vila_noite", "look": [-2510, 1880, 5, -2510, 1640, 8], "tod": 0.75}, {"name": "campo_noite", "view": "spawn", "tod": 0.75}]

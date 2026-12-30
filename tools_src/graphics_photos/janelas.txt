@@ -1,0 +1,5 @@
+sobrado_noite haven_shots --art=town/houses --models=sobrado_w10_0 --time-of-day=0.75 "--eyes=frente:0,-7,1.7,0,0,3.4;lado:-6,-5,1.7,1,0,3.2;perto:-1.5,-3,1.7,0,0,2"
+tudor_noite haven_shots --art=town/houses --models=tudor_w12_0 --time-of-day=0.75 "--eyes=frente:0,-8,1.7,0,0,3.4;lado:6,-5,1.7,-1,0,3.2"
+wick_noite haven_shots --art=spirewick --models=wick_tall --time-of-day=0.75 "--eyes=frente:0,-7,1.7,0,0,3.6"
+rua_noite haven_shots --time-of-day=0.75 "--eyes=rua:0,20,1.7,0,60,5;rua2:3,45,1.7,-6,70,5"
+sobrado_dia haven_shots --art=town/houses --models=sobrado_w10_0 --time-of-day=0.18 "--eyes=frente:0,-7,1.7,0,0,3.4;perto:-1.5,-3,1.7,0,0,2"

@@ -1,0 +1,7 @@
+[{"name":"campo_dia","view":"spawn","tod":0.18},{"name":"flores_dia","view":"closeup","tod":0.18},
+{"name":"rio_dia","view":"river","tod":0.18},{"name":"corredeira_dia","view":"rapids","tod":0.18},{"name":"lago_dia","view":"lake","tod":0.18},
+{"name":"mata_dia","view":"forest","tod":0.18},{"name":"horizonte_dia","view":"horizon","tod":0.18},{"name":"serra_dia","view":"highland","tod":0.18},
+{"name":"grande_lago","look":[-500,3500,3,170,4090,8],"tod":0.18},{"name":"vila_oeste","look":[-2510,1880,5,-2510,1640,8],"tod":0.18},
+{"name":"forte","look":[4060,900,4,4250,700,10],"tod":0.18},{"name":"cidade_grande","look":[3000,-2900,12,3650,-3650,30],"tod":0.18},
+{"name":"ceu_ouro","view":"sky","tod":0.45},{"name":"campo_ouro","view":"spawn","tod":0.45},{"name":"horizonte_ouro","view":"horizon","tod":0.45},{"name":"lago_ouro","view":"lake","tod":0.45},
+{"name":"campo_noite","view":"spawn","tod":0.75},{"name":"vila_noite","look":[-2510,1880,5,-2510,1640,8],"tod":0.75},{"name":"lago_noite","view":"lake","tod":0.75}]
