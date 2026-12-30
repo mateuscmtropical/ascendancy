@@ -6,6 +6,7 @@ extends Node3D
 const MELEE_LIBRARY: AnimationLibrary = preload("res://art/animations/melee.glb")
 const GREAT_LIBRARY: AnimationLibrary = preload("res://art/animations/greatsword.glb")
 const LINKS_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_links.glb")
+const DASH_LIBRARY: AnimationLibrary = preload("res://art/animations/hero_dash.glb")
 const FINISH_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_finish.glb")
 const UAL1_LIBRARY: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
@@ -26,6 +27,7 @@ func _init() -> void:
 	_player.add_animation_library(&"melee", MELEE_LIBRARY)
 	_player.add_animation_library(&"great", GREAT_LIBRARY)
 	_player.add_animation_library(&"links", LINKS_LIBRARY)
+	_player.add_animation_library(&"dash", DASH_LIBRARY)
 	_player.add_animation_library(&"finish", FINISH_LIBRARY)
 	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]

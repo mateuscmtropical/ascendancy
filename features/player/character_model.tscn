@@ -12,6 +12,7 @@
 [ext_resource type="AnimationLibrary" path="res://art/animations/quick_cast.glb" id="10_quick"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/volt_snap.glb" id="11_volt"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/bow.glb" id="12_bow"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/hero_dash.glb" id="13_dash"]
 
 [node name="CharacterModel" type="Node3D"]
 script = ExtResource("1_script")
@@ -21,6 +22,7 @@ root_node = NodePath("../Body")
 libraries = {
 &"bow": ExtResource("12_bow"),
 &"combat": ExtResource("5_combat"),
+&"dash": ExtResource("13_dash"),
 &"finish": ExtResource("9_finish"),
 &"great": ExtResource("7_great"),
 &"links": ExtResource("8_links"),
