@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-30T22:30:13+00:00",
-  "checado_utc": "2026-12-30T23:21:15.626706+00:00",
-  "scripts": 412,
-  "passaram": 3040,
-  "total": 3041,
+  "checado_utc": "2026-12-30T23:29:00.443554+00:00",
+  "scripts": 463,
+  "passaram": 3412,
+  "total": 3413,
   "falhas": [
     [
       "test_explosion_hearing.gd",
@@ -12,7 +12,7 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_wilds_camp_breakables.gd",
+  "atual": "test_wilds_tree_falls.gd",
   "rc": null,
   "resultado": null
 }
