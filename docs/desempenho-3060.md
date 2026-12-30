@@ -63,4 +63,40 @@ Comparar os dois commits no mesmo dispositivo, driver, resolução **interna** 1
 
 ## Limites desta etapa
 
-O pico de VRAM, os FPS, a distribuição dos **quadros renderizados** e as imagens não foram validados no momento deste checkpoint. O Kaggle recusou o primeiro lote porque os dois slots de GPU já estavam em uso. Nenhuma configuração foi reduzida para produzir um ganho aparente. Não há aprovação de merge.
+O pico de VRAM, os FPS, a distribuição dos **quadros renderizados** e as imagens ainda não foram validados. Depois de encontrar vaga, a primeira execução real na GPU apresentou erros do renderizador Vulkan; não são aceitos números ou imagens dessa execução como prova de paridade. Uma rodada equivalente de base e candidato, com o mesmo renderer e qualidade, segue necessária. Nenhuma configuração foi reduzida para produzir um ganho aparente. Não há aprovação de merge.
+
+## Suíte integrada — 30/12/2026 UTC
+
+O código executável testado foi `a9a1d088478da5748780bed309bb8e6955d65bb7`; a base de controle permanece `88ebe2fe28b1f1f4fc85153c85dffa993a10cea8`. Este relatório não altera esses scripts, cenas nem modelos. O projeto foi importado com o motor oficial 4.7.2 (`ed1daf0bf`), GUT 9.7.1, Linux, CPU 0–4, HOME/XDG de teste isolados; foram verificadas as identidades dos arquivos de execução com o commit publicado. Executou-se a pasta inteira de GUT (não uma lista de testes selecionados) com `--headless --render-thread safe --audio-driver Dummy -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit`. Na cópia de execução, 633 WAV e 89 OGG foram substituídos por silêncio local de ≈0,25 s, igualmente na base e no candidato. A importação reescreveu 103 metadados `.import` locais e houve normalização CRLF do launcher Windows; nenhuma substituição ou alteração desses arquivos foi publicada.
+
+| Resultado GUT do candidato completo | Valor |
+|---|---:|
+| Arquivos de teste | 473 |
+| Testes aprovados / total | 3.466 / 3.478 (99,65%) |
+| Testes com falha | 12 |
+| Asserções aprovadas / total | 203.024 / 203.065 |
+| Testes nos 10 arquivos de teste modificados/adicionados | 65 / 65 |
+| Duração reportada por GUT | 3.409,422 s |
+| Tempo total de execução | 3.426,318 s |
+| Pico de RSS do processo de teste | 5.221.176 KiB (≈4,98 GiB; RAM, não VRAM) |
+| Código de saída | 1 |
+| Linhas SCRIPT ERROR | 0 |
+| Avisos / chamadas obsoletas / órfãos informados pelo GUT | 54 / 58 / 2.396 |
+
+A abertura da cena principal (`Boot → Hub/OpenWorld`) também ficou verificável nos dois commits: sinal de abertura concluída e 120 quadros de processamento sem erros de script, no modo de renderização nulo; **não** é o teste de imagem nem um benchmark de FPS.
+
+### Falhas e controles
+
+Os 12 testes que falharam foram reproduzidos na base original sob as mesmas condições. Nenhum limiar ou asserção foi afrouxado neste PR.
+
+- 1 intermitente de cura da armadura, em `test_armor_tactics.gd` (`test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending`). O valor obtido foi 0,40, contra 0,65 ± 0,01 esperados. O mesmo teste passou na primeira repetição isolada da base e falhou com exatamente o mesmo valor na segunda. Não modificamos a cura ou armaduras; não concluímos que o defeito deixou de existir.
+- 11 testes ligados a áudio e comportamento que depende dele. São `test_boss_triumph.gd` (1), `test_charge_circles.gd` (1), `test_explosion_hearing.gd` (3), `test_fireball_spell.gd` (1), `test_fireball_tiers.gd` (1), `test_knight_sounds.gd` (1), `test_spell_mix.gd` (2) e `test_tavern_voices.gd` (1). Os arquivos silenciosos artificiais têm duração de aproximadamente 0,25 s, não contêm os efeitos reais e podem provocar asserções de duração, presença, laços e intensidade. Os resultados não certificam o áudio real do jogo.
+
+O controle focado inicial da base registrou 95/104, com oito das falhas de áudio acima e uma falha em `test_creature_feud.gd` que não ocorreu na execução completa final do candidato. O controle de áudio tardio da base deu 13/16, reproduzindo os outros três testes de áudio. O prefixo de 17 suítes (incluindo armadura) passou 114/114 na base; a repetição isolada demonstrou a intermitência de cura descrita acima.
+
+### Diagnósticos brutos do motor
+
+A execução completa não foi limpa: foram registradas 23.376 linhas `ERROR:` e 163 `WARNING:`, embora não haja `SCRIPT ERROR`. Dessas linhas de erro, 23.151 são leituras de offset em WAV silencioso curto durante `test_spell_mix`, e o controle da base reproduziu exatamente as mesmas 23.151. Houve também 198 mensagens de material nulo, incluindo 188 reproduzidas nos controles da base de ataques/pares de armaduras; mensagens de impacto de projétil e controles de arquivos de save corrompidos foram analisados separadamente. Ao encerrar, o motor informou 373.675 instâncias ObjectDB e 6.238 recursos remanescentes. As categorias foram observadas em controles da base, mas não comparamos a contagem total com outra suíte de 473 arquivos na base; não se deve alegar que todos os vazamentos são herdados nem que a sua contagem não mudou. Não os escondemos, nem alteramos o código de armadura, magia ou áudio para forçar aprovação.
+
+A suíte completa **não** está verde. Os avisos, chamadas obsoletas, diagnósticos internos do motor e recursos/nós indicados na saída continuam visíveis no log. A reprodução das falhas na base não é uma comparação de todas as contagens da suíte inteira da base: foram feitos controles focados nos testes afetados. Não é uma certificação de que o motor não tem avisos ou vazamentos, nem autorização para merge.
+
