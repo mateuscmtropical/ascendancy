@@ -17,15 +17,15 @@ from PIL import Image
 NATURE = Path(__file__).resolve().parent.parent / "art/nature"
 BARK = "Bark_NormalTree"
 MARK = "mossy"
-MOSS = np.array([0.15, 0.27, 0.05])
-MOSS_SHADE = np.array([0.05, 0.13, 0.05])
+MOSS = np.array([0.2, 0.4, 0.07])
+MOSS_SHADE = np.array([0.1, 0.23, 0.07])
 # O pé do tronco na sombra da relva: um verde-escuro que o prende ao chão.
-FOOT_TINT = np.array([0.5, 0.58, 0.55])
-FOOT_HEIGHT = 0.7
+FOOT_TINT = np.array([0.72, 0.76, 0.72])
+FOOT_HEIGHT = 0.5
 # Até onde o musgo sobe, em metros, do lado do sol e do lado da sombra.
-CLIMB = (0.5, 2.3)
+CLIMB = (0.3, 1.15)
 SHADED_SIDE = np.array([-0.55, -0.83])
-MOST = 0.82
+MOST = 0.72
 
 
 def column(document: dict, blob: bytearray, index: int, kind: str, width: int) -> np.ndarray:
@@ -65,7 +65,7 @@ def paint(points: np.ndarray, normals: np.ndarray, light: np.ndarray, average: n
     foot = (1.0 - step(0.0, FOOT_HEIGHT, height))[:, None]
     bark = light[:, None] * (1.0 + (FOOT_TINT - 1.0) * foot)
 
-    return np.clip(bark * (1.0 - moss) + green * np.maximum(light, 0.35)[:, None] * (1.0 - 0.3 * foot) * moss, 0.0, 1.0)
+    return np.clip(bark * (1.0 - moss) + green * np.maximum(light, 0.35)[:, None] * (1.0 - 0.15 * foot) * moss, 0.0, 1.0)
 
 
 def moss(path: Path, average: np.ndarray) -> int:
