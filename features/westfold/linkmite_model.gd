@@ -204,15 +204,15 @@ func _pose_chain(is_balled: bool, is_flipped: bool, is_dead: bool, delta: float)
 				var r_in: float = smoothstep(0.08, 0.22, clock)
 				var rush: float = r_in * (1.0 - smoothstep(0.5, 0.62, clock))
 
-				w_wave = 0.22 * rush
+				w_wave = 0.3 * rush
 				w_pitch = 0.18 * _strike - 0.12 * _coil
-				w_yaw = 0.36 * _arc
+				w_yaw = 0.42 * _arc
 			&"tail_lash":
 				var sw_in: float = smoothstep(0.22, 0.32, clock)
 				var sw: float = sw_in * (1.0 - smoothstep(0.68, 0.86, clock))
 
-				w_tail = -0.68 * sw + 0.4 * _coil
-				w_arch = 0.14 * sw
+				w_tail = -0.84 * sw + 0.52 * _coil
+				w_arch = 0.2 * sw
 			&"shell_drop":
 				w_arch = 0.34 * _coil * (1.0 - _strike)
 				w_pitch = -0.26 * _coil + 0.22 * _strike
@@ -258,12 +258,13 @@ func _pose_chain(is_balled: bool, is_flipped: bool, is_dead: bool, delta: float)
 		var sway_lat: float = (
 			_bend_yaw * (0.42 - share) * 0.34 + _bend_tail * tail_w * 0.42 + scurry * 0.12
 		)
-		var lat_x: float = ripple * 0.012 + sway_lat * free
-		var seg_y: float = _line[index].y - sum.y + 0.02 * ripple * (1.0 - _bend_slam) + arch_y
+		## Ondulação lateral propagada placa por placa (ref: centopeia/escorpião).
+		var lat_x: float = ripple * 0.028 + sway_lat * free
+		var seg_y: float = _line[index].y - sum.y + 0.024 * ripple * (1.0 - _bend_slam) + arch_y
 		var seg_z: float = _line[index].x - sum.x
 
 		_rings[index].position = Vector3(lat_x, seg_y, seg_z)
-		_rings[index].rotation = Vector3(_line[index].z + pitch_off, yaw_off, ripple * 0.06)
+		_rings[index].rotation = Vector3(_line[index].z + pitch_off, yaw_off, ripple * 0.11)
 
 
 ## Nenhuma placa, cabeça, cauda ou perninha entra no chão. Em pé, a cauda fica nele e a espinha
