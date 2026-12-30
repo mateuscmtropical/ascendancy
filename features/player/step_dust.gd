@@ -7,8 +7,11 @@ extends Node3D
 const PUFFS: int = 5
 const PUFF_SECONDS: float = 0.5
 const PUFF_SIZE: float = 0.34
-const SKID_PUFFS: int = 22
+const SKID_PUFFS: int = 60
 const SKID_SECONDS: float = 0.6
+## Metres over which its puffs thin where they meet the ground: born under the sole, over the length
+## of the other dusts there was nothing of them to see.
+const SKID_MELT: float = 0.12
 ## Slower than this (m/s) a step raises nothing.
 const MIN_SPEED: float = 4.0
 const DUSTY: Array[GroundSurface.Kind] = [GroundSurface.Kind.DIRT, GroundSurface.Kind.GRASS]
@@ -107,6 +110,7 @@ static func _skid() -> CPUParticles3D:
 	# a puff not born yet, or already gone, has no size: without this the billboard gives it back the
 	# whole one, black, under the foot
 	look.billboard_keep_scale = true
+	look.proximity_fade_distance = SKID_MELT
 	trail.material_override = look
 	trail.name = &"Skid"
 	trail.one_shot = false
@@ -115,8 +119,8 @@ static func _skid() -> CPUParticles3D:
 	trail.lifetime = SKID_SECONDS
 	trail.spread = 50.0
 	trail.initial_velocity_max = 2.4
-	trail.scale_amount_min = 0.7
-	trail.scale_amount_max = 1.4
+	trail.scale_amount_min = 0.9
+	trail.scale_amount_max = 1.7
 
 	return trail
 

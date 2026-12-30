@@ -12,10 +12,13 @@ Built into art/animations/hero_moves.glb by tools_src/hero_moves.py.
 
 import numpy as np
 
-from clip_poses import SIDES, Pose, Rig, about, back, carried, slerp, times
+from clip_poses import SIDES, Pose, Rig, about, between, carried, slerp, times, unit
 
 RATE = 60.0
 SOLE = -0.01
+# where the sword of one hand points with that hand ahead (to his right, up, ahead): straight up, as the old clips had
+# it, its point went into his mouth at every step
+BLADE_AHEAD = (-0.42, 0.5, 0.75)
 # of the stride: the foot comes down this long after it is furthest ahead (STRIDE_AFTER of move_shift.gd counts on it)
 COMES_DOWN = 0.1
 
@@ -47,11 +50,23 @@ STRIDES = {
     "Block_Run_Loop": ("melee", RUN), "Block_Run_Shield_2H_Loop": ("melee", RUN),
 }
 
+SWORD_IN_ONE_HAND = ("Run_Armed_Loop", "Sprint_Armed_Loop", "Run_Armed_Free_Loop", "Sprint_Armed_Free_Loop")
+
 
 def smooth(share: float) -> float:
     share = float(np.clip(share, 0.0, 1.0))
 
     return share * share * (3.0 - 2.0 * share)
+
+
+def clear_of_the_face(pose: Pose) -> Pose:
+    """The sword in the right hand, the more it stands up the more it is laid ahead and out by the wrist."""
+    hand = pose.turn("hand_r")
+    blade = carried(hand, np.array((0.0, 0.0, 1.0)))
+    share = 0.85 * smooth((blade[1] - 0.1) / 0.6)
+    wanted = unit(blade + (unit(np.array(BLADE_AHEAD)) - blade) * share)
+
+    return pose.lay("hand_r", times(between(blade, wanted), hand))
 
 
 def stepped(gait: Gait, at: float) -> tuple:
@@ -88,7 +103,7 @@ def stepped(gait: Gait, at: float) -> tuple:
     return ahead, max(up, SOLE), heel
 
 
-def posed(rig: Rig, source: Pose, gait: Gait, stride: float) -> Pose:
+def posed(rig: Rig, source: Pose, gait: Gait, stride: float, has_sword: bool = False) -> Pose:
     """source: the old clip at the same moment; stride: 0 = left foot furthest ahead."""
     rest_places, rest = rig.rest_world
     pose = source.copy()
@@ -115,7 +130,7 @@ def posed(rig: Rig, source: Pose, gait: Gait, stride: float) -> Pose:
         flat = 1.0 - smooth((high - 0.02) / 0.1)
         pose.lay(f"ball_{side}", slerp(times(stands, rest[ball]), rest[ball], flat if heel > 0.0 else 0.0))
 
-    return pose
+    return clear_of_the_face(pose) if has_sword else pose
 
 
 def strides(libraries: dict, rig: Rig) -> dict:
@@ -124,8 +139,9 @@ def strides(libraries: dict, rig: Rig) -> dict:
     for name, (library, gait) in STRIDES.items():
         tracks = libraries[library].clip(name)[0]
         frames = round(gait.seconds * RATE)
+        has_sword = name in SWORD_IN_ONE_HAND
         made[name] = [
-            posed(rig, rig.pose(tracks, index % frames / RATE * 30.0), gait, index % frames / frames - gait.phase)
+            posed(rig, rig.pose(tracks, index % frames / RATE * 30.0), gait, index % frames / frames - gait.phase, has_sword)
             for index in range(frames + 1)
         ]
 

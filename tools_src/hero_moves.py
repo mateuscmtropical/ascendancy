@@ -19,7 +19,7 @@ import numpy as np
 import clip_poses
 from clip_poses import SIDES, Pose, Rig, about, carried, slerp, times, write
 from clip_sheet import ROOT, Glb
-from hero_strides import strides
+from hero_strides import SWORD_IN_ONE_HAND, clear_of_the_face, strides
 
 CLIPS = ROOT / "art/animations"
 RATE = 60.0
@@ -32,6 +32,8 @@ PUSHES = 0.22
 HEAD_AHEAD = {RUN: 0.3, SPRINT: 0.45}
 # the sole of a foot that stands, at the root of the toes
 SOLE = -0.01
+# how far (rad) the sword of one hand is turned out in a move
+BLADE_OUT = 0.35
 # suffix: library, rest, run, how much each arm (left, right) may leave the grip
 GRIPS = {
     "": ("ual1", "Idle_Loop", "Jog_Fwd_Loop", (1.0, 1.0)),
@@ -340,9 +342,13 @@ class Grip:
 
     def __init__(self, libraries: dict, rig: Rig, name: str) -> None:
         library, rest, run, self.free = GRIPS[name]
+        self.has_sword = run in SWORD_IN_ONE_HAND
         run, rest = (libraries[library].clip(clip)[0] for clip in (run, rest))
         self.rest = rig.pose(rest, 0.0)
         self.ahead = {side: rig.pose(run, ARM_AHEAD[side]) for side in SIDES}
+
+        if self.has_sword:
+            self.ahead = {side: clear_of_the_face(pose) for side, pose in self.ahead.items()}
 
 
 def armed(pose: Pose, grip: Grip, swing: dict, wide: dict) -> None:
@@ -393,6 +399,10 @@ def posed(rig: Rig, grip: Grip, values: np.ndarray, gone: float, yaw: float, off
         pose.lay(f"ball_{name}", slerp(times(stands, rest[ball]), level, flat if heel > 0.0 else 0.0))
 
     armed(pose, grip, dict(zip(SIDES, values[19:21])), dict(zip(SIDES, values[21:23])))
+
+    # the sword of the rest lies along the thigh, that here is lifted
+    if grip.has_sword:
+        pose.bend("hand_r", (0.0, 1.0, 0.0), -BLADE_OUT)
 
     return pose.mixed(grip.rest, smooth(values[23]))
 

@@ -8,6 +8,7 @@ const TUNING: MotionTuning = HeroMotion.TUNING
 const STEP_SECONDS: float = 1.0 / 60.0
 ## Lower than this (m) the ball of the foot is on the ground.
 const ON_THE_GROUND: float = 0.055
+const SWORD_METRES: float = 0.95
 const FEET: Array[StringName] = [&"ball_l", &"ball_r"]
 
 var _player: PlayerController
@@ -58,6 +59,35 @@ func test_he_runs_and_sprints_near_the_ground() -> void:
 
 	assert_between(StrideTree.cycle_at(_speed()), 0.5, 0.65, "and of the sprint")
 	await _stays_low("the sprint", 0.32)
+
+
+## The sword stood straight up with that hand ahead and its point went into his mouth.
+func test_the_sword_keeps_off_the_face() -> void:
+	var skeleton: Skeleton3D
+	var nearest: float = INF
+
+	await _spawn()
+	skeleton = _model.skeleton()
+	_player.get_node("WeaponHands").toggle_drawn()
+	await wait_physics_frames(100)
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(60)
+
+	assert_eq(_model.current_animation(), &"melee/Run_Armed")
+
+	for frame in 50:
+		await skeleton.skeleton_updated
+
+		var hand: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone("hand_r"))
+		var head: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone("Head"))
+		var middle: Vector3 = head * (Vector3.UP * 0.1)
+		var on_blade: Vector3 = Geometry3D.get_closest_point_to_segment(
+			middle, hand.origin, hand * (Vector3.BACK * SWORD_METRES)
+		)
+
+		nearest = minf(nearest, middle.distance_to(on_blade))
+
+	assert_gt(nearest, 0.2, "metres from the middle of the head to the blade")
 
 
 func test_the_steps_blend_by_the_ground_speed_not_the_fall() -> void:
