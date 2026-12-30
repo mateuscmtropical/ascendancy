@@ -102,7 +102,12 @@ func _is_dusty() -> bool:
 
 static func _skid() -> CPUParticles3D:
 	var trail: CPUParticles3D = _burst()
+	var look: StandardMaterial3D = FallDust.look().duplicate()
 
+	# a puff not born yet, or already gone, has no size: without this the billboard gives it back the
+	# whole one, black, under the foot
+	look.billboard_keep_scale = true
+	trail.material_override = look
 	trail.name = &"Skid"
 	trail.one_shot = false
 	trail.explosiveness = 0.0
@@ -110,8 +115,8 @@ static func _skid() -> CPUParticles3D:
 	trail.lifetime = SKID_SECONDS
 	trail.spread = 50.0
 	trail.initial_velocity_max = 2.4
-	trail.scale_amount_min = 0.8
-	trail.scale_amount_max = 1.7
+	trail.scale_amount_min = 0.7
+	trail.scale_amount_max = 1.4
 
 	return trail
 

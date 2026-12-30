@@ -201,6 +201,13 @@ func test_standing_he_jumps_from_both_feet_and_lands_on_his_knees() -> void:
 	assert_eq(_animation.current_animation, "ual1/Idle")
 
 
+## A puff that is not born yet has no size: drawn whole it was a black ball under the foot.
+func test_the_dust_of_the_skid_hides_what_is_not_born() -> void:
+	var trail: CPUParticles3D = _player.find_child("Skid", true, false)
+
+	assert_true((trail.material_override as BaseMaterial3D).billboard_keep_scale)
+
+
 func _run(is_sprint: bool) -> void:
 	if is_sprint:
 		Input.action_press(&"sprint")

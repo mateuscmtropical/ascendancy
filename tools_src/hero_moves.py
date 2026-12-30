@@ -5,7 +5,7 @@ of motion_tuning), so a foot that stands really stands, and one that skids skids
 rest and of the run of each grip (Quaternius, CC0).
 
 Every move has two clips, the left foot in front (_L) and its mirror (_R), in each grip. The moments the game asks for
-are the constants of features/player/move_shift.gd.
+are the constants of features/player/move_shift.gd. The run and the sprint themselves are in hero_strides.py.
 
 Usage: python tools_src/hero_moves.py [out.glb]   (default art/animations/hero_moves.glb)
 """
@@ -19,6 +19,7 @@ import numpy as np
 import clip_poses
 from clip_poses import SIDES, Pose, Rig, about, carried, slerp, times, write
 from clip_sheet import ROOT, Glb
+from hero_strides import strides
 
 CLIPS = ROOT / "art/animations"
 RATE = 60.0
@@ -451,6 +452,7 @@ def main() -> None:
                 name_of = f"{name}{side}{suffix}{'_Loop' if name == 'Fall' else ''}"
                 clips[name_of] = built(rig, grip, move, foot == "R")
 
+    clips |= strides(libraries, rig)
     write(out, rig, clips, RATE)
     print(out, len(clips), "clips", f"{out.stat().st_size / 1e6:.2f} MB")
 

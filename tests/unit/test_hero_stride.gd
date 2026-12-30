@@ -44,6 +44,22 @@ func test_the_foot_on_the_ground_does_not_slide_in_the_run() -> void:
 	assert_lt(await _slide_share(3), 0.09, "of the speed of the body")
 
 
+## The old clips leapt: a quarter of a second in the air at every step, the head 18 cm up and down.
+func test_he_runs_and_sprints_near_the_ground() -> void:
+	await _spawn()
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(70)
+
+	assert_between(StrideTree.cycle_at(_speed()), 0.62, 0.78, "seconds of a stride of the run")
+	await _stays_low("the run", 0.42)
+
+	Input.action_press(&"sprint")
+	await wait_physics_frames(60)
+
+	assert_between(StrideTree.cycle_at(_speed()), 0.5, 0.65, "and of the sprint")
+	await _stays_low("the sprint", 0.32)
+
+
 func test_the_steps_blend_by_the_ground_speed_not_the_fall() -> void:
 	await _spawn()
 	Input.action_press(&"walk")
@@ -264,6 +280,31 @@ func _spawn() -> void:
 func _walk_off_the_ground(frames: int) -> void:
 	_player.global_position.y += 3.0
 	await wait_physics_frames(frames)
+
+
+## Over two strides a foot is down at least that share of the time, and the head keeps its height.
+func _stays_low(gait: String, least_share: float) -> void:
+	var head: int = _model.skeleton().find_bone("Head")
+	var lowest: float = INF
+	var highest: float = 0.0
+	var down: int = 0
+	var frames: int = roundi(StrideTree.cycle_at(_speed()) * 2.0 / STEP_SECONDS)
+
+	for frame in frames:
+		await _model.skeleton().skeleton_updated
+
+		var height: float = _model.skeleton().get_bone_global_pose(head).origin.y
+
+		lowest = minf(lowest, height)
+		highest = maxf(highest, height)
+
+		if FEET.any(
+			func(foot: StringName) -> bool: return _feet[foot].global_position.y < ON_THE_GROUND
+		):
+			down += 1
+
+	assert_gt(float(down) / frames, least_share, "%s: a foot on the ground" % gait)
+	assert_lt(highest - lowest, 0.1, "%s: the head up and down (m)" % gait)
 
 
 func _speed() -> float:

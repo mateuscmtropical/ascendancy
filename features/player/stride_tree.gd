@@ -26,14 +26,16 @@ const STANCE_BY_POINT: Array[PlayerController.Stance] = [
 	PlayerController.Stance.RUN,
 	PlayerController.Stance.SPRINT,
 ]
-## The speed (m/s) where each clip shows alone: the walk and the sprint at the hero's, played faster
-## and a little slower than their own (with a shield in hand a mix of run and sprint puts the knee
-## in it); the run at its own, so his 5.2 m/s are a run a little shorter and not one in slow motion.
-const SPEEDS: Array[float] = [0.0, 1.6, 6.2, 8.2]
-## Cycle (s) of each clip and the ground (m) its feet cover in it, the same in every grip (the run
-## alone covers 5.8; blended with the walk its feet reach a little more than the sum of the parts).
+## The speed (m/s) where each clip shows alone: the hero's in each gait.
+const SPEEDS: Array[float] = [0.0, 1.6, 5.2, 8.2]
+## Where the run and the sprint of the same name are, with the steps of a runner
+## (tools_src/hero_strides.py): as long as the old ones and in the same step, so the player goes on
+## with those and only the legs shown are these.
+const OWN: String = "moves/"
+## Cycle (s) of each clip and the ground (m) its feet cover in it, the same in every grip: at his
+## speeds a stride takes 0.7 s in the run and 0.58 s in the sprint.
 const CYCLES: Array[float] = [0.0, 4.0 / 3.0, 14.0 / 15.0, 2.0 / 3.0]
-const GROUNDS: Array[float] = [0.0, 1.373, 6.05, 6.387]
+const GROUNDS: Array[float] = [0.0, 1.373, 3.64, 4.76]
 ## Where in its cycle each clip has the left foot furthest ahead.
 const PHASES: Array[float] = [0.0, 0.053, 0.89, 0.913]
 ## Against a wall the body stands with the keys down: the cycle is that of the slowest step.
@@ -190,8 +192,8 @@ func _start(clip: StringName, point: Point, hands: WeaponHands, fade_seconds: fl
 	_fade.start(fade_seconds)
 
 	for index in POINT_NAMES.size():
-		_clips[index].animation = hands.clip_for(
-			PlayerController.ANIMATION_BY_STANCE[STANCE_BY_POINT[index]]
+		_clips[index].animation = _shown(
+			hands.clip_for(PlayerController.ANIMATION_BY_STANCE[STANCE_BY_POINT[index]])
 		)
 
 		if index != Point.REST:
@@ -201,6 +203,12 @@ func _start(clip: StringName, point: Point, hands: WeaponHands, fade_seconds: fl
 			)
 
 	active = true
+
+
+func _shown(clip: StringName) -> StringName:
+	var own: StringName = StringName(OWN + clip.get_file())
+
+	return own if _player.has_animation(own) else clip
 
 
 func _pace(point: Point) -> void:
