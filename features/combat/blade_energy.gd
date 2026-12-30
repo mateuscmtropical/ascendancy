@@ -82,7 +82,7 @@ static func _build_tongues(blade: Mesh) -> ArrayMesh:
 	generator.seed = 7
 
 	for side: float in [-1.0, 1.0]:
-		var edge: Array[Vector3] = _edge_of(blade, side)
+		var edge: Array[Vector3] = edge_of(blade, side)
 
 		for index in TONGUES_PER_SIDE:
 			var share: float = pow((index + generator.randf()) / TONGUES_PER_SIDE, 1.6) * 0.97
@@ -92,21 +92,18 @@ static func _build_tongues(blade: Mesh) -> ArrayMesh:
 	return PowerWisps.build(roots, 7)
 
 
-## Os pontos da borda de um lado (os vértices sem espessura, V = 1), do cabo à ponta, a passos
-## iguais.
-static func _edge_of(blade: Mesh, side: float) -> Array[Vector3]:
+## Os pontos da borda de um lado (os vértices sem espessura: V = 1 no fio forte, 3 no fraco), do
+## cabo à ponta, a passos iguais. Pela UV e não pelo x: a adaga é curva e a ponta passa do meio.
+static func edge_of(blade: Mesh, side: float) -> Array[Vector3]:
 	var arrays: Array = blade.surface_get_arrays(PowerWisps.surface_of(blade))
 	var places: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var rim_place: float = 1.0 if side > 0.0 else 3.0
 	var rim: Array[Vector3] = []
 	var even: Array[Vector3] = []
 
 	for index in points.size():
-		var is_rim: bool = (
-			places[index].y > 0.0 and absf(fposmod(places[index].y, 2.0) - 1.0) < 0.01
-		)
-
-		if is_rim and points[index].x * side > 0.001:
+		if absf(places[index].y - rim_place) < 0.01:
 			rim.append(points[index])
 
 	rim.sort_custom(func(one: Vector3, two: Vector3) -> bool: return one.y < two.y)

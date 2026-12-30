@@ -43,6 +43,8 @@ const HALO_REACH: float = 9.0
 const HALO_ENERGY: float = 5.0
 ## O corpo de quem está de pé, sentado ou de joelhos; por cima do caído se passa.
 const STATUE_SIZE: Vector3 = Vector3(0.7, 1.7, 0.7)
+## A meia largura, com os ombros e a arma, e a altura dela para quem olha por trás (SightClearer).
+const STATUE_SIGHT: Vector2 = Vector2(0.45, 2.2)
 const LYING_POSE: String = "fallen"
 ## De mais longe que isto não se desenham as estátuas (10 mil triângulos cada) nem os objetos.
 const STATUE_RANGE: float = 70.0
@@ -295,6 +297,7 @@ func _add_statue(listed: Array) -> void:
 	if listed[1] != LYING_POSE:
 		var body: BoxShape3D = BoxShape3D.new()
 
+		SightClearer.watch(statue, STATUE_SIGHT * listed[4])
 		body.size = STATUE_SIZE * listed[4]
 		DungeonGate.add_solids(
 			regions[listed[0]].get_node(^"Solid"),

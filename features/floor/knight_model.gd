@@ -17,6 +17,9 @@ const MOVES: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
 ## A corrida das duas armas, a investida e o que emenda nela, feitas de clipes prontos
 ## (tools_src/knight_rush.py; dono, 28/12: a corrida e os golpes seguem a luta que ele mandou).
 const RUSH: AnimationLibrary = preload("res://art/animations/knight_rush.glb")
+## The blows of the daggers made out of the sword combos of Quaternius (tools_src/knight_fangs.py):
+## they take the place of the ones of the same name, with what runs into them.
+const FANGS: AnimationLibrary = preload("res://art/animations/knight_fangs.glb")
 ## Por arma, o clipe que o CreatureBody e o Boss pedem -> o que toca; os que faltam são os do nome.
 const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 	KnightArms.SWORD:
@@ -39,7 +42,9 @@ const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 	},
 }
 const SWORD: PackedScene = preload("res://art/weapons/espada_renegada.glb")
-const DAGGER: PackedScene = preload("res://art/weapons/adaga.glb")
+## His own, off the forge of the great sword (owner, 2026-12-29: "a adaga do cavaleiro poderia ser
+## no mesmo estilo dele"); made at his size.
+const DAGGER: PackedScene = preload("res://art/weapons/adaga_renegada.glb")
 ## O corpo dá a volta inteira entre estes segundos dos clipes de giro.
 const SPIN_SECONDS: Dictionary[StringName, Vector2] = {
 	&"wide_spin": Vector2(0.7, 1.1),
@@ -74,6 +79,10 @@ var _sparks: CPUParticles3D = CPUParticles3D.new()
 var _rage: KnightRage = KnightRage.new()
 var _arms: KnightArms
 var _wake: KnightWake
+var _flash: KnightFangFlash = KnightFangFlash.new(KnightArms.FANG_COLORS)
+## The clip and where it was on the last frame.
+var _clip: StringName = &""
+var _seconds: float = 0.0
 ## A arma que a troca de agora põe nas mãos.
 var _drawing: StringName = KnightArms.DAGGERS
 
@@ -96,6 +105,7 @@ func _ready() -> void:
 	add_child(_rage)
 	_wake = KnightWake.new(_animation_player)
 	add_child(_wake)
+	add_child(_flash)
 	_animation_player.play(&"Idle")
 
 
@@ -107,6 +117,7 @@ func _process(_delta: float) -> void:
 	var spin: Vector2 = SPIN_SECONDS.get(clip, Vector2.ZERO)
 
 	_arms.stream(_wake.is_streaming())
+	_flash_fangs(clip, seconds)
 	_body.rotation.y = TAU * smoothstep(spin.x, spin.y, seconds) if spin != Vector2.ZERO else 0.0
 
 	if SWAP_WEAPONS.has(clip):
@@ -115,6 +126,21 @@ func _process(_delta: float) -> void:
 	elif _arms.in_hand == &"":
 		# a luta acabou no meio da troca: ele não espera de mãos vazias
 		arm(_drawing)
+
+
+## The daggers bite the air at each strike of the blow he is in.
+func _flash_fangs(clip: StringName, seconds: float) -> void:
+	var fangs: PackedVector3Array = _arms.fangs()
+	var before: float = _seconds if clip == _clip else 0.0
+
+	if not fangs.is_empty() and KnightMoves.MOVES.has(clip):
+		for strike: Vector4 in KnightMoves.MOVES[clip]["strikes"]:
+			if before < strike.x and strike.x <= seconds:
+				_flash.strike(fangs)
+
+	_flash.watch(fangs)
+	_clip = clip
+	_seconds = seconds
 
 
 ## Põe a arma nas mãos (KnightArms), com a guarda, o passo e as quedas dela.
@@ -174,7 +200,7 @@ func is_kindled() -> bool:
 func _add_clips() -> void:
 	var library: AnimationLibrary = AnimationLibrary.new()
 
-	for source: AnimationLibrary in [MOVES, RUSH]:
+	for source: AnimationLibrary in [MOVES, RUSH, FANGS]:
 		for clip in source.get_animation_list():
 			library.add_animation(clip, source.get_animation(clip))
 

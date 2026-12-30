@@ -229,12 +229,22 @@ func test_no_armor_stands_in_a_wall_or_faces_one() -> void:
 
 
 func test_the_statues_stand_clear_too() -> void:
+	var bodies: Array[Node] = _dungeon.find_children("StatueBody*", "StaticBody3D", true, false)
+	var own: Array[RID] = []
+
+	own.assign(bodies.map(func(body: StaticBody3D) -> RID: return body.get_rid()))
+
 	var stuck: Array = ArmorVaultPlan.STATUES.filter(
 		func(statue: Array) -> bool:
-			return _is_blocked(statue[0] + Vector3.UP * (Dungeon.LIFT + 1.1))
+			return _is_blocked(statue[0] + Vector3.UP * (Dungeon.LIFT + 1.1), own)
 	)
 
 	assert_eq(stuck, [])
+
+
+func test_a_statue_is_solid_to_who_walks_and_to_the_camera() -> void:
+	for statue: Array in ArmorVaultPlan.STATUES:
+		assert_true(_is_blocked(statue[0] + Vector3.UP * (Dungeon.LIFT + 1.1)), str(statue))
 
 
 func test_the_armors_are_posted_as_the_owner_asked() -> void:
@@ -308,7 +318,7 @@ func _armor_of(index: int, post: Dictionary) -> Dictionary:
 	}
 
 
-func _is_blocked(chest: Vector3) -> bool:
+func _is_blocked(chest: Vector3, ignored: Array[RID] = []) -> bool:
 	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	var ball: SphereShape3D = SphereShape3D.new()
 
@@ -316,6 +326,7 @@ func _is_blocked(chest: Vector3) -> bool:
 	query.shape = ball
 	query.transform.origin = chest
 	query.collision_mask = 1
+	query.exclude = ignored
 
 	return not _dungeon.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
