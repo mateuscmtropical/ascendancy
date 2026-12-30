@@ -28,7 +28,13 @@ static func night_progress(time_of_day: float) -> float:
 static func along(
 	time_of_day: float, seated_at: float, leaves_at: float, walk_span: float
 ) -> float:
-	var progress: float = night_progress(time_of_day)
+	return along_at_progress(night_progress(time_of_day), seated_at, leaves_at, walk_span)
+
+
+## O mesmo horário, para quem já consultou a fração da noite neste quadro.
+static func along_at_progress(
+	progress: float, seated_at: float, leaves_at: float, walk_span: float
+) -> float:
 	var arriving: float = clampf((progress - (seated_at - walk_span)) / walk_span, 0.0, 1.0)
 	var leaving: float = clampf(1.0 - (progress - leaves_at) / walk_span, 0.0, 1.0)
 
@@ -38,9 +44,13 @@ static func along(
 static func phase_at(
 	time_of_day: float, seated_at: float, leaves_at: float, walk_span: float
 ) -> Phase:
-	var walked: float = along(time_of_day, seated_at, leaves_at, walk_span)
-	var is_late: bool = night_progress(time_of_day) > leaves_at
+	var progress: float = night_progress(time_of_day)
+	var walked: float = along_at_progress(progress, seated_at, leaves_at, walk_span)
 
+	return phase_of(walked, progress > leaves_at)
+
+
+static func phase_of(walked: float, is_late: bool) -> Phase:
 	if walked <= 0.0:
 		return Phase.AWAY
 

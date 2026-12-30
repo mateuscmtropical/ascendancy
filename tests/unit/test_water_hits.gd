@@ -46,3 +46,27 @@ func test_padded_always_has_the_uniform_size() -> void:
 
 func test_bigger_hits_live_longer() -> void:
 	assert_gt(WaterHits.life_of(3.0), WaterHits.life_of(1.0))
+
+
+func test_expiry_matches_direct_predicate_for_mixed_starts_and_strengths() -> void:
+	var hits: WaterHits = WaterHits.new()
+	var reference: Array[Vector4] = []
+
+	for i in 27:
+		var hit: Vector4 = Vector4(i, -i, i * 0.13, float((i * 7) % 5))
+		hits.add(Vector2(hit.x, hit.y), hit.z, hit.w)
+		reference.append(hit)
+		if reference.size() > WaterHits.MAX_HITS:
+			reference.pop_front()
+
+	for tick in 250:
+		var t: float = tick * 0.05
+		var kept: Array[Vector4] = []
+		for hit in reference:
+			if t - hit.z < WaterHits.life_of(hit.w):
+				kept.append(hit)
+		assert_eq(hits.expire(t), kept.size() != reference.size())
+		assert_eq(hits.count(), kept.size())
+		for i in kept.size():
+			assert_eq(hits.hit_at(i), kept[i])
+		reference = kept
