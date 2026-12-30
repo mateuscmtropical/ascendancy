@@ -6,6 +6,8 @@ extends Node3D
 ## hero: over the shoulder of the hero, both in the picture, as with the aim locked on him),
 ## [--from=2.8: metres at which the blow starts], [--phase=2: that phase, the sword in his hands].
 ## [--press=1.2: once he strikes, the hero walks up to that far from him, as who fights close].
+## --duel começa à distância de --from e repete a semente do ritmo a cada tomada.
+## --vow mostra a passagem da fase inicial para a seguinte antes da sequência (uma tomada).
 ## Only his keep is raised, under the sky and the graphics of the game: it fits in a machine without
 ## a video card, and nothing is drawn between the takes.
 ## Prints "CUES take first_frame last_frame", "MARK what frame" for every blow that lands and "NEAR
@@ -44,6 +46,7 @@ var _take: String = ""
 var _way: Vector3
 var _blow: StringName
 var _next: PackedStringArray = []
+var _vow_pending: bool
 var _is_coming: bool = false
 var _nearest: float = CLOSE
 
@@ -117,9 +120,15 @@ func _film(take: String) -> void:
 	_boss._enter(Boss.State.CHASE)
 	_boss._boss_body().settle()
 	_boss._pause = NEVER
-	_boss.global_position = _boss.room.middle + _way * RUN_FROM * 0.5
+	_vow_pending = _arguments.has("--vow")
+	var distance := RUN_FROM
+	if _arguments.has("--duel"):
+		# De perto, o chefe rodearia o herói sem nunca atingir a distância pedida.
+		distance = _arguments.get("--from", "2.8").to_float() - 0.05
+		_boss._random.seed = 3012
+	_boss.global_position = _boss.room.middle + _way * distance * 0.5
 	_boss.global_rotation.y = atan2(-_way.x, -_way.z)
-	_player.global_position = _boss.room.middle - _way * RUN_FROM * 0.5
+	_player.global_position = _boss.room.middle - _way * distance * 0.5
 	_player.get_node("CharacterModel").global_rotation.y = atan2(_way.x, _way.z)
 	_blow = StringName(_arguments["--blow"])
 	_next = _arguments.get("--then", "").split(",", false)
@@ -156,7 +165,16 @@ func _physics_process(delta: float) -> void:
 	if _boss.state() == Boss.State.CHASE:
 		_boss._pause = NEVER
 
-		if _blow != &"" and _gap() <= _arguments.get("--from", "2.8").to_float():
+		var ready_to_strike: bool = (
+			_arguments.has("--duel") or _gap() <= _arguments.get("--from", "2.8").to_float()
+		)
+		if _blow != &"" and ready_to_strike:
+			if _vow_pending:
+				_vow_pending = false
+				BossVow.start(_boss)
+				print("MARK phase %d %d" % [_boss.phase, Engine.get_process_frames()])
+				return
+
 			print("MARK %s starts %d" % [_blow, Engine.get_process_frames()])
 			_boss._start_move(_blow)
 			_blow = &""
@@ -182,6 +200,7 @@ func _go_on() -> void:
 		not _next.is_empty()
 		and _boss.move_seconds() >= stop - 1.5 / Engine.physics_ticks_per_second
 	):
+		print("MARK %s chained %d" % [_next[0], Engine.get_process_frames()])
 		_boss._start_move(StringName(_next[0]), true)
 		_next.remove_at(0)
 
