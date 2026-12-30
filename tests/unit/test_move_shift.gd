@@ -4,7 +4,9 @@ extends GutTest
 ## never late for the keys and the stride goes on from the foot on the ground.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
-const KEYS: Array[StringName] = [&"move_forward", &"move_back", &"sprint", &"jump", &"walk"]
+const KEYS: Array[StringName] = [
+	&"move_forward", &"move_right", &"move_back", &"sprint", &"jump", &"walk"
+]
 const MOVES: Array[String] = [
 	"Stop_L",
 	"Stop_R",
@@ -14,6 +16,10 @@ const MOVES: Array[String] = [
 	"Pivot_R",
 	"Pivot_Sprint_L",
 	"Pivot_Sprint_R",
+	"Cut_L",
+	"Cut_R",
+	"Cut_Sprint_L",
+	"Cut_Sprint_R",
 	"Start",
 	"Start_Sprint",
 	"Jump",
@@ -136,6 +142,22 @@ func test_asked_back_he_turns_over_a_planted_foot() -> void:
 	assert_lt(_player.velocity.dot(way), -5.0, "and he is off the other way")
 	assert_almost_eq(absf(angle_difference(yaw, _model.global_rotation.y)), PI, 0.05)
 	assert_false(_shift.is_turning())
+
+
+func test_square_to_the_side_he_throws_the_outer_foot_and_leaves_by_it() -> void:
+	await _run(false)
+	Input.action_release(&"move_forward")
+	Input.action_press(&"move_right")
+	await wait_physics_frames(5)
+
+	assert_eq(_shift.kind, MoveShift.Kind.CUT)
+	assert_true(_shift.is_left, "to the right, over the left foot")
+	assert_string_starts_with(_animation.current_animation, "moves/Cut_L")
+
+	await wait_physics_frames(25)
+
+	assert_false(_shift.is_on())
+	assert_eq(_animation.current_animation, "ual1/Jog_Fwd")
 
 
 func test_a_jump_takes_him_out_of_the_turn() -> void:

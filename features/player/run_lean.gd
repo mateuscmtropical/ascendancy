@@ -23,6 +23,8 @@ const LEGS: Array[Array] = [[&"thigh_l", &"calf_l", &"foot_l"], [&"thigh_r", &"c
 const BACKWARD_SHARE: float = 0.3
 ## The hips go this far (m) to the side of the lean per radian of it.
 const HIP_LEAD: float = 0.25
+## and sink this far (m) per radian of the lean into a curve: the weight goes down into the turn.
+const CURVE_SINK: float = 0.22
 ## From one foot to the other (m) at the widest of the clips of the walk and of the run.
 const WALK_STRIDE: float = 0.64
 const RUN_STRIDE: float = 1.24
@@ -160,7 +162,7 @@ func _process_modification_with_delta(delta: float) -> void:
 				BattleBreath.above(skeleton, hips)
 				* Vector3(
 					shown.y * HIP_LEAD,
-					_bob * weight * (2.0 * stride * stride - 1.0),
+					_bob * weight * (2.0 * stride * stride - 1.0) - absf(shown.y) * CURVE_SINK,
 					shown.x * HIP_LEAD
 				)
 			)

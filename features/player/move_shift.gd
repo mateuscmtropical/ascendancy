@@ -6,7 +6,7 @@ extends RefCounted
 ## asks for the body (blow, dash, spell, another key) has it in the same frame, and the numbers of
 ## his speed stay in GroundGait; only the turn back waits TURN_PUSHES for the way back.
 
-enum Kind { NONE, STOP, PIVOT, START }
+enum Kind { NONE, STOP, PIVOT, START, CUT }
 
 const LIBRARY: String = "moves/"
 const SUFFIX_BY_HOLD: Dictionary[WeaponPoses.Hold, String] = {
@@ -29,6 +29,8 @@ const TURN_FROM: float = 0.15
 const TURN_TO: float = 0.4
 ## Asked to go further than this (cosine) from where the turn goes, the turn is off.
 const TURN_COSINE: float = 0.5
+## Asked this far (cosine) from the way he runs, or further, he throws the outer foot and cuts.
+const CUT_COSINE: float = 0.64
 ## Closer than this (rad) to straight back he turns over the leg that comes, whichever it is.
 const EITHER_WAY: float = 0.35
 const BLEND_SECONDS: float = 0.08
@@ -37,7 +39,7 @@ const LAND_BLEND: float = 0.05
 const LAST_SECONDS: float = 0.04
 ## Where the stride goes on (0 = left foot furthest ahead) after each move with the left foot in
 ## front, or whose step is the right one's (the push off).
-const STRIDE_AFTER: Dictionary[Kind, float] = {Kind.START: 0.6, Kind.PIVOT: 0.73}
+const STRIDE_AFTER: Dictionary[Kind, float] = {Kind.START: 0.6, Kind.PIVOT: 0.73, Kind.CUT: 0.6}
 const STRIDE_AFTER_JUMP: float = 0.1
 ## The foot that comes down next is the left one from the first to the second of these (stride).
 const LEFT_COMES: Vector2 = Vector2(0.6, 1.1)
@@ -89,7 +91,7 @@ func is_turning() -> bool:
 
 ## It ends in a step: the keys may go from the run to the sprint without taking the body from it.
 func is_leaving() -> bool:
-	return kind == Kind.PIVOT or kind == Kind.START
+	return kind in STRIDE_AFTER
 
 
 ## The turn back still brakes: nobody pushes him the other way yet.
@@ -104,7 +106,7 @@ func has_feet() -> bool:
 
 ## The clip has all the lean of the body. In the push off the start leans it as always (RunLean).
 func has_lean() -> bool:
-	return kind == Kind.STOP or kind == Kind.PIVOT
+	return kind == Kind.STOP or kind == Kind.PIVOT or kind == Kind.CUT
 
 
 ## The front foot scrapes the ground now, and where (world).
@@ -154,10 +156,15 @@ func turn_back(stance: PlayerController.Stance, velocity: Vector3, asked: Vector
 
 		return kind == Kind.PIVOT
 
-	if speed < MOVING_SPEED or not HeroFeet.brakes_to_turn(velocity, asked):
+	if speed < MOVING_SPEED or not StrideTree.POINT_BY_STANCE.has(stance):
 		return false
 
-	if not StrideTree.POINT_BY_STANCE.has(stance) or stance == PlayerController.Stance.WALK:
+	if stance == PlayerController.Stance.WALK or asked.is_zero_approx():
+		return false
+
+	if not HeroFeet.brakes_to_turn(velocity, asked):
+		_cut(stance, velocity, asked)
+
 		return false
 
 	_way = Vector3(asked.x, 0.0, asked.z).normalized()
@@ -234,6 +241,18 @@ func _go_on(stance: PlayerController.Stance, at_stride: float) -> void:
 ## Running on from a jump, the foot that was in front is the one on the ground.
 func run_on(stance: PlayerController.Stance) -> void:
 	_go_on(stance, STRIDE_AFTER_JUMP + (0.0 if is_left else 0.5))
+
+
+## Square to a side he throws the outer foot out and leaves by it; the body turns as always.
+func _cut(stance: PlayerController.Stance, velocity: Vector3, asked: Vector3) -> void:
+	var way: Vector3 = Vector3(velocity.x, 0.0, velocity.z).normalized()
+
+	if kind == Kind.CUT or way.dot(asked.normalized()) > CUT_COSINE:
+		return
+
+	is_left = way.cross(asked).y < 0.0
+	is_fast = velocity.length() > FAST_SPEED
+	_play(Kind.CUT, "Cut_Sprint" if is_fast else "Cut", _side(), _step_clip(stance), BLEND_SECONDS)
 
 
 func _brake(rest: StringName, speed: float, blend_seconds: float) -> void:
