@@ -14,45 +14,45 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 		"keys":
 		[
 			[0.0, "ease", READY],
-			# Olha por cima do ombro e arma a volta.
+			# Olha por cima do ombro e arma a volta inteira (ref: Godfrey giro amplo).
 			[
 				0.42,
 				"out",
 				{
-					"spin": -30.0,
-					"hips": Vector3(8, -14, 0),
-					"chest": Vector3(10, -40, -6),
-					"@head": Vector3(4, 20, 0),
-					"hips_at": Vector3(-0.03, -0.1, -0.06),
-					"hand": Vector3(-0.56, 0.66, -0.16),
+					"spin": -36.0,
+					"hips": Vector3(10, -18, 0),
+					"chest": Vector3(12, -48, -8),
+					"@head": Vector3(4, 22, 0),
+					"hips_at": Vector3(-0.04, -0.13, -0.08),
+					"hand": Vector3(-0.6, 0.66, -0.18),
 					"blade": Vector3(-0.7, 0.05, -0.7),
 					"plane": FLAT,
-					"left": Vector3(0.24, 0.72, 0.34),
-					"foot.R": Vector3(-0.06, 0, -0.14)
+					"left": Vector3(0.24, 0.74, 0.36),
+					"foot.R": Vector3(-0.07, 0, -0.16)
 				}
 			],
 			[
 				0.66,
 				"ease",
 				{
-					"spin": -44.0,
-					"hips_at": Vector3(-0.04, -0.14, -0.07),
-					"chest": Vector3(12, -50, -6)
+					"spin": -52.0,
+					"hips_at": Vector3(-0.05, -0.17, -0.09),
+					"chest": Vector3(14, -58, -8)
 				}
 			],
 			[
 				0.8,
 				"line",
 				{
-					"spin": 102.0,
-					"chest": Vector3(8, 14, 4),
-					"@head": Vector3(4, -10, 0),
-					"hips_at": Vector3(0, -0.09, 0.04),
-					"hand": Vector3(-0.62, 0.62, 0.22),
+					"spin": 106.0,
+					"chest": Vector3(10, 20, 6),
+					"@head": Vector3(4, -12, 0),
+					"hips_at": Vector3(0, -0.1, 0.06),
+					"hand": Vector3(-0.66, 0.62, 0.24),
 					"blade": Vector3(-0.96, -0.06, 0.26),
-					"left": Vector3(0.52, 0.74, 0),
-					"foot.L": Vector3(0.09, 0.02, 0.12),
-					"foot.R": Vector3(-0.09, 0, -0.1)
+					"left": Vector3(0.54, 0.76, 0),
+					"foot.L": Vector3(0.1, 0.03, 0.14),
+					"foot.R": Vector3(-0.1, 0, -0.12)
 				}
 			],
 			[0.96, "line", {"spin": 300.0}],

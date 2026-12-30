@@ -32,58 +32,66 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 		"keys":
 		[
 			[0.0, "ease", READY],
-			# Abre o corpo todo antes do primeiro.
+			# Abre o corpo todo antes do primeiro (torção ampla, ref: Godfrey 0:06/0:12).
 			[
 				0.37,
 				"out",
 				{
-					"hips": Vector3(4, -36, 0),
-					"chest": Vector3(0, -48, -6),
+					"hips": Vector3(6, -42, 0),
+					"chest": Vector3(2, -56, -8),
 					"@head": Vector3(4, -6, 0),
-					"hips_at": Vector3(-0.06, -0.05, -0.08),
-					"hand": Vector3(-0.52, 0.86, -0.02),
-					"blade": Vector3(-0.72, 0.4, -0.56),
+					"hips_at": Vector3(-0.08, -0.07, -0.1),
+					"hand": Vector3(-0.56, 0.88, -0.05),
+					"blade": Vector3(-0.74, 0.38, -0.55),
 					"plane": FLAT,
-					"left": Vector3(0.24, 0.7, 0.36),
-					"foot.R": Vector3(-0.06, 0, -0.14)
+					"left": Vector3(0.24, 0.72, 0.38),
+					"foot.R": Vector3(-0.07, 0, -0.18)
 				}
 			],
 			# O quadril larga primeiro, a lâmina vem atrasada.
-			[0.61, "ease", {"chest": Vector3(0, -60, -8), "hips_at": Vector3(-0.08, -0.07, -0.1)}],
+			[
+				0.61,
+				"ease",
+				{
+					"hips": Vector3(8, -46, -4),
+					"chest": Vector3(2, -66, -10),
+					"hips_at": Vector3(-0.1, -0.1, -0.12)
+				}
+			],
 			[
 				0.7,
 				"in",
 				{
-					"hips": Vector3(8, -12, -4),
-					"chest": Vector3(2, -50, -6),
-					"hips_at": Vector3(-0.05, -0.14, -0.02),
-					"hand": Vector3(-0.57, 0.78, 0.06),
+					"hips": Vector3(10, -10, -6),
+					"chest": Vector3(4, -56, -8),
+					"hips_at": Vector3(-0.06, -0.16, -0.02),
+					"hand": Vector3(-0.6, 0.78, 0.06),
 					"blade": Vector3(-0.95, 0.18, -0.25),
-					"foot.R": Vector3(-0.04, 0.09, 0.02)
+					"foot.R": Vector3(-0.05, 0.11, 0.04)
 				}
 			],
 			[
 				0.8,
 				"line",
 				{
-					"hips": Vector3(10, 16, 0),
-					"chest": Vector3(12, 28, 6),
+					"hips": Vector3(12, 22, 0),
+					"chest": Vector3(14, 36, 8),
 					"@head": Vector3(8, 0, 0),
-					"hips_at": Vector3(0.03, -0.09, 0.14),
-					"hand": Vector3(-0.14, 0.64, 0.46),
+					"hips_at": Vector3(0.05, -0.12, 0.18),
+					"hand": Vector3(-0.14, 0.64, 0.48),
 					"blade": Vector3(0.1, -0.12, 0.98),
-					"left": Vector3(0.5, 0.48, -0.32),
-					"foot.R": Vector3(-0.03, 0, 0.16)
+					"left": Vector3(0.52, 0.5, -0.34),
+					"foot.R": Vector3(-0.04, 0, 0.2)
 				}
 			],
 			[
 				0.93,
 				"out",
 				{
-					"hips": Vector3(8, 36, 0),
-					"chest": Vector3(8, 60, 8),
-					"@head": Vector3(4, 14, 0),
-					"hand": Vector3(0.03, 0.86, 0.43),
+					"hips": Vector3(10, 42, 0),
+					"chest": Vector3(10, 68, 10),
+					"@head": Vector3(4, 16, 0),
+					"hand": Vector3(0.04, 0.88, 0.44),
 					"blade": Vector3(0.95, 0.25, 0.25)
 				}
 			],
@@ -91,9 +99,9 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				1.22,
 				"ease",
 				{
-					"chest": Vector3(0, 74, 6),
-					"hips_at": Vector3(0.06, -0.05, -0.03),
-					"hand": Vector3(0.08, 0.92, 0.38),
+					"chest": Vector3(0, 78, 8),
+					"hips_at": Vector3(0.08, -0.07, -0.04),
+					"hand": Vector3(0.1, 0.94, 0.38),
 					"blade": Vector3(0.8, 0.5, -0.3)
 				}
 			],
@@ -101,36 +109,36 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				1.39,
 				"ease",
 				{
-					"hips": Vector3(12, 8, 4),
-					"chest": Vector3(6, 58, 8),
-					"hips_at": Vector3(0.05, -0.15, 0.01),
-					"hand": Vector3(0.06, 0.8, 0.44),
+					"hips": Vector3(14, 10, 6),
+					"chest": Vector3(8, 62, 10),
+					"hips_at": Vector3(0.06, -0.18, 0.01),
+					"hand": Vector3(0.07, 0.82, 0.45),
 					"blade": Vector3(0.95, 0.24, 0.16),
-					"foot.L": Vector3(0.05, 0.08, 0.14)
+					"foot.L": Vector3(0.06, 0.1, 0.16)
 				}
 			],
 			[
 				1.5,
 				"line",
 				{
-					"hips": Vector3(10, -10, 0),
-					"chest": Vector3(14, -20, -6),
+					"hips": Vector3(12, -16, 0),
+					"chest": Vector3(16, -28, -8),
 					"@head": Vector3(8, 0, 0),
-					"hips_at": Vector3(-0.03, -0.11, 0.16),
-					"hand": Vector3(-0.26, 0.62, 0.44),
+					"hips_at": Vector3(-0.05, -0.13, 0.19),
+					"hand": Vector3(-0.26, 0.62, 0.46),
 					"blade": Vector3(-0.16, -0.14, 0.97),
-					"left": Vector3(0.34, 0.5, 0.2),
-					"foot.L": Vector3(0.04, 0, 0.24)
+					"left": Vector3(0.36, 0.52, 0.22),
+					"foot.L": Vector3(0.05, 0, 0.28)
 				}
 			],
 			[
 				1.64,
 				"out",
 				{
-					"hips": Vector3(12, -32, 0),
-					"chest": Vector3(16, -52, -8),
-					"@head": Vector3(10, -20, 0),
-					"hand": Vector3(-0.46, 0.58, 0.16),
+					"hips": Vector3(14, -38, 0),
+					"chest": Vector3(18, -58, -10),
+					"@head": Vector3(10, -22, 0),
+					"hand": Vector3(-0.48, 0.58, 0.16),
 					"blade": Vector3(-0.95, -0.16, 0.1)
 				}
 			],
@@ -203,22 +211,22 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 		"keys":
 		[
 			[0.0, "ease", READY],
-			# Lá no alto, à espera de quem rola cedo.
+			# Lá no alto, à espera de quem rola cedo — ergue o joelho como o pisão do Godfrey (0:10).
 			[
 				0.55,
 				"out",
 				{
-					"hips": Vector3(-10, 0, 0),
-					"chest": Vector3(-24, -8, 0),
-					"@head": Vector3(-8, 0, 0),
-					"hips_at": Vector3(0, 0.01, -0.1),
-					"hand": Vector3(-0.3, 1.16, -0.02),
+					"hips": Vector3(-12, 0, 0),
+					"chest": Vector3(-28, -10, 0),
+					"@head": Vector3(-10, 0, 0),
+					"hips_at": Vector3(0, 0.02, -0.12),
+					"hand": Vector3(-0.3, 1.18, -0.04),
 					"blade": Vector3(0, 0.75, -0.66),
-					"left": Vector3(0.36, 0.86, 0.34),
-					"foot.R": Vector3(-0.05, 0, -0.18)
+					"left": Vector3(0.38, 0.9, 0.36),
+					"foot.R": Vector3(-0.06, 0, -0.2)
 				}
 			],
-			[0.95, "ease", {"chest": Vector3(-27, -8, 0), "hand": Vector3(-0.3, 1.18, -0.05)}],
+			[0.95, "ease", {"chest": Vector3(-32, -10, 0), "hand": Vector3(-0.3, 1.2, -0.06)}],
 			# Finge que desce.
 			[
 				1.05,
@@ -226,33 +234,35 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				{
 					"chest": Vector3(-14, -6, 0),
 					"hand": Vector3(-0.3, 1.14, 0.06),
-					"blade": Vector3(0, 0.9, -0.4)
+					"blade": Vector3(0, 0.9, -0.4),
+					"foot.L": Vector3(0.06, 0.14, 0.12)
 				}
 			],
 			[
 				1.38,
 				"ease",
 				{
-					"hips": Vector3(-14, 0, 0),
-					"chest": Vector3(-34, -8, 0),
-					"hand": Vector3(-0.35, 1.18, -0.1),
+					"hips": Vector3(-16, 0, 0),
+					"chest": Vector3(-38, -10, 0),
+					"hand": Vector3(-0.36, 1.2, -0.12),
 					"blade": Vector3(0, 0.4, -0.92),
-					"hips_at": Vector3(0, 0.03, -0.13)
+					"hips_at": Vector3(0, 0.04, -0.14),
+					"foot.L": Vector3(0.06, 0.2, 0.16)
 				}
 			],
 			[
 				1.6,
 				"in",
 				{
-					"hips": Vector3(18, 0, 0),
-					"spine": Vector3(14, 0, 0),
-					"chest": Vector3(36, 0, 0),
+					"hips": Vector3(20, 0, 0),
+					"spine": Vector3(16, 0, 0),
+					"chest": Vector3(40, 0, 0),
 					"@head": Vector3(24, 0, 0),
-					"hips_at": Vector3(0, -0.17, 0.18),
-					"hand": Vector3(-0.28, 0.8, 0.35),
+					"hips_at": Vector3(0, -0.21, 0.22),
+					"hand": Vector3(-0.28, 0.8, 0.36),
 					"blade": Vector3(0.04, 0.8, 0.6),
-					"left": Vector3(0.44, 0.6, -0.06),
-					"foot.L": Vector3(0.05, 0, 0.28)
+					"left": Vector3(0.46, 0.64, -0.06),
+					"foot.L": Vector3(0.06, 0, 0.32)
 				}
 			],
 			# A lâmina fica no chão: a abertura.
