@@ -64,7 +64,10 @@ static func shared_in(host: Node) -> ItemIcons:
 		owner.tree_exiting.connect(
 			func() -> void:
 				if is_instance_valid(icons) and not icons.is_inside_tree():
-					icons.free(),
+					# The deferred child can still be executing its loader on an OwnThreads worker.
+					# PREDELETE cannot join that job if Object.free() rejects a locked object.
+					icons._finish_load()
+					icons.queue_free(),
 			CONNECT_ONE_SHOT
 		)
 

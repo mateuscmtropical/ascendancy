@@ -1,0 +1,51 @@
+extends "res://tests/qa_cpu_series/painel.gd"
+## QA only: same real Hero, spells, effects and terrain as official place/actions benches.
+var events: Array = []
+var step_name := "setup"
+var predicted := -1
+var launched := -1
+
+func _released(energy: float, what: String) -> void:
+	launched = Time.get_ticks_usec()
+	events.append({"kind":"soltou","spell":what,"step":step_name,"energy":energy,"frame":Engine.get_physics_frames()})
+
+func _arrived_event(impact: Impact, what: String) -> void:
+	var now := Time.get_ticks_usec()
+	events.append({"kind":"impacto","spell":what,"step":step_name,"frame":Engine.get_physics_frames(),
+		"apos_soltura_us":now-launched if launched >= 0 else -1,"position":str(impact.origin),"radius":impact.radius,"energy":impact.energy})
+
+func _fizzled(what: String) -> void:
+	events.append({"kind":"falhou","spell":what,"step":step_name})
+
+func _run_route() -> void:
+	var player_vitals := _player.find_children("*","Vitals",true,false)[0] as Vitals
+	player_vitals.god_mode=true
+	var fire := _player.get_node("FireballSpell") as FireballSpell
+	var cleave := _player.get_node("CleaveSpell") as CleaveSpell
+	var blast := _player.get_node("ExplosionSpell") as ExplosionSpell
+	for pair in [["fogo",fire],["corte",cleave],["explosao",blast]]:
+		pair[1].released.connect(_released.bind(pair[0]))
+		pair[1].fizzled.connect(_fizzled.bind(pair[0]))
+	fire.exploded.connect(_arrived_event.bind("fogo"))
+	cleave.cut.connect(_arrived_event.bind("corte"))
+	blast.blasted.connect(_arrived_event.bind("explosao"))
+	var field := _find_field()
+	await _arrive(field,0.0)
+	await _record("piso_intacto",2.0)
+	step_name="corte"
+	await _cast_near("corte","CleaveSpell",CLEAVE_CHARGE)
+	step_name="bola_rasante"
+	_camera().look_toward(_player.global_position+Vector3(0.0,0.0,-60.0))
+	await _cast_and_record("bola_rasante",fire,FIREBALL_CHARGE)
+	step_name="primeira_explosao"
+	await _cast_far("primeira_explosao","ExplosionSpell",ExplosionSpell.FULL_CHARGE_SECONDS,EAST)
+	step_name="segunda_explosao"
+	await _cast_far("segunda_explosao","ExplosionSpell",ExplosionSpell.FULL_CHARGE_SECONDS,EAST)
+	await _record("fila_depois_das_explosoes",6.0)
+	var ground := _hub._world.scars
+	var work_visible = not ground._jobs.is_empty() or ground._jobs.is_held()
+	var t:=Time.get_ticks_usec()
+	ground.flush_jobs()
+	print("SPELL_CAST_END ",JSON.stringify({"events":events,"pending_after_six_seconds":work_visible,
+		"remaining_flush_us":Time.get_ticks_usec()-t,"scars":ground.scars().size(),
+		"burning":ground.burning_cell_count(),"loose":Destruction.loose_piece_count()}))
