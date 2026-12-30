@@ -7,7 +7,7 @@ const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const HEAD_STANDING: float = 1.57
 const STEP: float = 1.0 / 60.0
 ## The held stride (s of the clip).
-const HELD: Vector2 = Vector2(0.15, 0.27)
+const HELD: Vector2 = Vector2(0.165, 0.28)
 
 var _player: PlayerController
 var _dodge: PlayerDodge

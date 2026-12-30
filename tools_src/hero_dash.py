@@ -22,7 +22,7 @@ CLIPS = ROOT / "art/animations"
 SECONDS = 0.6
 RELEASES = 0.36
 # the seconds of the poses between which he moves
-DOWN, KICKS, STRETCHED, HOLDS, LANDS = 0.055, 0.085, 0.15, 0.27, RELEASES
+DOWN, KICKS, STRETCHED, HOLDS, LANDS = 0.06, 0.105, 0.165, 0.28, RELEASES
 # the frame (30 a second) of the sprint with the left foot furthest ahead: PHASES of features/player/stride_tree.gd
 STRIDE = 0.913 * 20.0
 ARMS = ["clavicle", "upperarm", "lowerarm", "hand"]
@@ -40,8 +40,8 @@ GRIPS = {
 # back the hands are. The two poses of the held stride differ a little: he is never a statue.
 KEYS = (
     (0.0, (0.72, 0.0), 0.75, 0.25, 0.1, (0.13, 0.09, 0.2), 0.0, (-0.14, 0.14, -0.3), 0.5, 0.6),
-    (DOWN, (0.54, 0.06), 1.12, 0.45, 0.18, (0.14, 0.09, 0.26), 0.0, (-0.16, 0.17, -0.42), 0.75, 1.0),
-    (KICKS, (0.58, 0.12), 1.05, 0.5, 0.1, (0.13, 0.12, 0.1), 0.2, (-0.14, 0.18, -0.6), 0.95, 1.0),
+    (DOWN, (0.52, 0.06), 1.15, 0.45, 0.18, (0.14, 0.09, 0.26), 0.0, (-0.16, 0.17, -0.42), 0.75, 1.0),
+    (KICKS, (0.53, 0.12), 1.12, 0.52, 0.1, (0.13, 0.12, 0.1), 0.2, (-0.14, 0.18, -0.6), 0.95, 1.0),
     (STRETCHED, (0.74, 0.1), 0.86, 0.5, -0.22, (0.1, 0.4, -0.02), 0.75, (-0.09, 0.3, -0.74), 1.35, 1.0),
     (HOLDS, (0.76, 0.06), 0.74, 0.42, -0.26, (0.1, 0.36, 0.1), 0.5, (-0.09, 0.34, -0.72), 1.4, 0.85),
     (LANDS, (0.8, 0.03), 0.52, 0.26, -0.2, (0.09, 0.16, 0.4), -0.2, (-0.09, 0.36, -0.6), 1.3, 0.3),

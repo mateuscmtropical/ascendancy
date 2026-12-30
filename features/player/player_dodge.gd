@@ -15,9 +15,9 @@ const ACTION: StringName = &"dodge"
 ## stride (the roll: 5 m in 1 s) and the rest sliding to a stop when nothing is asked.
 const ROLL_DISTANCE: float = 5.8
 const ROLL_SECONDS: float = 0.6
-## Gathering himself he barely moves (Genshin: three frames of thirty); then he bursts at 25 m/s
+## Gathering himself he barely moves (Genshin: a tenth of a second); then he bursts at 25 m/s
 ## and slows down until STILL_SHARE, where the slide is over and he stands up.
-const GATHER_SHARE: float = 0.08
+const GATHER_SHARE: float = 0.14
 const GATHER_WAY: float = 0.03
 const STILL_SHARE: float = 0.84
 ## The whole stride: until he is out of it nothing touches him.
