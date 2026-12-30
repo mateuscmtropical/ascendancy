@@ -431,12 +431,31 @@ func _fly(input_vector: Vector2, delta: float) -> void:
 		* boost
 	)
 
+	var previous_yaw: float = _model.global_rotation.y
+
 	velocity = velocity.move_toward(target_velocity, FLY_ACCELERATION * boost * delta)
 	move_and_slide()
 
 	_avoidance_obstacle.velocity = Vector3.ZERO
 	_turn_model_toward(Vector3(look_direction.x, 0.0, look_direction.z), delta)
 	_apply_stance(stance)
+	_lean_flight(previous_yaw, delta)
+
+
+## Inclina o corpo no voo e pende nas curvas aéreas, voltando ereto ao pairar.
+func _lean_flight(previous_yaw: float, delta: float) -> void:
+	var flat_speed: float = Vector2(velocity.x, velocity.z).length()
+	var yaw_rate: float = (
+		angle_difference(previous_yaw, _model.global_rotation.y) / maxf(delta, 0.001)
+	)
+	var target: Vector2 = Vector2(
+		clampf(flat_speed / SPEED_BY_STANCE[Stance.FLY], 0.0, 1.5) * 0.16,
+		clampf(yaw_rate * 0.06, -0.22, 0.22)
+	)
+
+	_sway.body_share = 1.0
+	_sway.lean = _sway.lean.lerp(target, 1.0 - exp(-8.0 * delta))
+	_model.set_sway(_sway)
 
 
 func _read_move_input() -> Vector2:
