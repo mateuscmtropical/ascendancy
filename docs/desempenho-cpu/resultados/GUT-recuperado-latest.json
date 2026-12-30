@@ -5,18 +5,18 @@
  "manifest": "5851e4a98fbb4a8e5efb3502e2e1da19731b085f0a7857734d2e88fc2b15fba1",
  "engine": "4.7.2.stable.official.ed1daf0bf",
  "started_utc": "2026-12-30T05:51:55.866467+00:00",
- "observed_utc": "2026-12-30T06:45:38.187219+00:00",
- "state": "running",
- "exit_code": null,
- "elapsed_s": 3222.321,
- "completed": 450,
- "passed": 3333,
- "total": 3333,
+ "observed_utc": "2026-12-30T06:47:20.940124+00:00",
+ "state": "finished",
+ "exit_code": 0,
+ "elapsed_s": 3325.074,
+ "completed": 473,
+ "passed": 3487,
+ "total": 3487,
  "failed_assertions": [],
  "script_errors": 0,
  "renderer_nulls": 198,
- "current_file": "res://tests/unit/test_wilds_scar_fire.gd",
- "current_test": "test_a_scar_that_leaves_the_scene_waits_for_the_plant_count",
+ "current_file": "res://tests/unit/test_town_gates.gd",
+ "current_test": "test_the_forearm_never_snaps<parameterized>",
  "files": [
   [
    "res://tests/unit/test_admin_panel.gd",
@@ -2267,6 +2267,122 @@
    "res://tests/unit/test_wilds_scar_fire.gd",
    5,
    5
+  ],
+  [
+   "res://tests/unit/test_wilds_scar_joined_plants.gd",
+   2,
+   2
+  ],
+  [
+   "res://tests/unit/test_wilds_scar_joins.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_wilds_scar_late_draft.gd",
+   2,
+   2
+  ],
+  [
+   "res://tests/unit/test_wilds_scar_off_thread.gd",
+   1,
+   1
+  ],
+  [
+   "res://tests/unit/test_wilds_scars.gd",
+   19,
+   19
+  ],
+  [
+   "res://tests/unit/test_wilds_scene.gd",
+   2,
+   2
+  ],
+  [
+   "res://tests/unit/test_wilds_spell_marks.gd",
+   8,
+   8
+  ],
+  [
+   "res://tests/unit/test_wilds_streamer.gd",
+   11,
+   11
+  ],
+  [
+   "res://tests/unit/test_wilds_thin_crown.gd",
+   14,
+   14
+  ],
+  [
+   "res://tests/unit/test_wilds_tile_cut_masks.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_wilds_trails.gd",
+   7,
+   7
+  ],
+  [
+   "res://tests/unit/test_wilds_tree_cut.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_wilds_tree_falls.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_wilds_village.gd",
+   16,
+   16
+  ],
+  [
+   "res://tests/unit/test_wilds_world.gd",
+   8,
+   8
+  ],
+  [
+   "res://tests/unit/test_window_glass.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_wolf_grey.gd",
+   3,
+   3
+  ],
+  [
+   "res://tests/unit/test_wolf_motion.gd",
+   12,
+   12
+  ],
+  [
+   "res://tests/unit/test_world_edge.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_world_life.gd",
+   13,
+   13
+  ],
+  [
+   "res://tests/unit/test_world_look.gd",
+   4,
+   4
+  ],
+  [
+   "res://tests/unit/test_world_map.gd",
+   10,
+   10
+  ],
+  [
+   "res://tests/unit/test_wrist_snap.gd",
+   1,
+   1
   ]
- ]
+ ],
+ "peak_rss_kib": 4098148
 }
