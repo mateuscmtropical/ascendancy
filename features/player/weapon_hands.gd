@@ -50,25 +50,6 @@ const ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 const ARMED_ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 	&"attack_punch": UnarmedFighter.Attack.SLASH,
 }
-## Animações que mudam com a espada na mão.
-const ARMED_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
-	&"combat/Fight_Idle": &"melee/Sword_Idle",
-	&"ual1/Idle": &"melee/Idle_Armed",
-	&"ual1/Walk": &"melee/Walk_Armed",
-	&"ual1/Jog_Fwd": &"melee/Run_Armed",
-	&"ual1/Sprint": &"melee/Sprint_Armed",
-}
-## Com as duas mãos no cabo, parado o corpo fica na guarda (espada à frente, onde a mão esquerda
-## alcança o cabo); na pose de descanso armada a espada pende do lado, longe dela.
-const TWO_HAND_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
-	&"ual1/Idle": &"melee/Sword_Idle",
-}
-## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
-## só o tronco segura a guarda.
-const BLOCK_ANIMATION_BY_ANIMATION: Dictionary[StringName, StringName] = {
-	&"ual1/Walk": &"melee/Block_Walk",
-	&"ual1/Jog_Fwd": &"melee/Block_Run",
-}
 ## Escudo erguido cobrindo peito e queixo, cotovelo colado, espada recolhida e joelhos dobrados.
 ## Andando ou correndo, o tronco segura a guarda por cima das pernas do passo de sempre.
 const BLOCK_ANIMATION: StringName = &"melee/Blocking"
@@ -82,6 +63,9 @@ const SWITCH_SECONDS_BY_ANIMATION: Dictionary[StringName, float] = {
 }
 const SWITCH_BLEND_SECONDS: float = 0.08
 const BLOCK_BLEND_SECONDS: float = 0.1
+## Trocar de pegada (uma mão, duas mãos, escudo posto ou tirado) no meio de uma postura: as mãos
+## vão ao lugar novo neste tempo (o dono achou a troca seca "muito bruta").
+const HOLD_BLEND_SECONDS: float = 0.3
 ## Quanto o escudo erguido freia o passo: o broquel é leve e não freia (pedido do dono); um escudo
 ## grande, quando houver, é que pesa.
 const BLOCK_SPEED_SCALE: float = 1.0
@@ -198,12 +182,34 @@ func ground_speed_scale() -> float:
 	return BLOCK_SPEED_SCALE if _fighter.is_blocking() else 1.0
 
 
+## A pegada de agora: as duas mãos no cabo, espada e broquel, ou a espada só numa mão.
+func hold() -> WeaponPoses.Hold:
+	if _grip.is_two_handed:
+		return WeaponPoses.Hold.TWO_HANDS
+
+	return WeaponPoses.Hold.SHIELD if _has_shield() else WeaponPoses.Hold.FREE
+
+
+## A rolagem da esquiva e o tranco do golpe levado, com a espada na mão, na pegada de agora.
+func roll_animation() -> StringName:
+	return WeaponPoses.ROLL_BY_HOLD[hold()]
+
+
+func hit_animation() -> StringName:
+	return WeaponPoses.HIT_BY_HOLD[hold()]
+
+
 ## A animação do corpo para a postura, trocada pela da espada quando armado.
 func animation_for(animation: StringName) -> StringName:
 	_asked_animation = animation
 	_shown_animation = _armed_animation_for(animation)
 
 	return _shown_animation
+
+
+## Quem pousou toca o pouso e segue no descanso, os dois da pegada de agora.
+func land_on(landing: StringName, rest: StringName) -> void:
+	_model.play_animation_then(_armed_animation_for(landing), animation_for(rest))
 
 
 ## Quem parou de andar assenta no descanso (o das armas, se armado), já no meio do respiro.
@@ -308,21 +314,16 @@ func _block(should_block: bool) -> void:
 
 
 func _armed_animation_for(animation: StringName) -> StringName:
-	var armed: StringName = ARMED_ANIMATION_BY_ANIMATION.get(animation, animation)
-
 	if not _is_armed:
 		return animation
 
-	if _grip.is_two_handed:
-		return TWO_HAND_ANIMATION_BY_ANIMATION.get(animation, armed)
-
-	return BLOCK_ANIMATION_BY_ANIMATION.get(animation, armed) if _fighter.is_blocking() else armed
+	return WeaponPoses.stance_of(hold(), animation, _fighter.is_blocking())
 
 
 ## O escudo subiu ou desceu no meio do passo: a postura não mudou, então ninguém pediria as pernas
 ## novas. Só troca se o corpo ainda mostra o passo que estas mãos deram por último.
 func _swap_step_under_shield() -> void:
-	var is_in_step: bool = BLOCK_ANIMATION_BY_ANIMATION.has(_asked_animation)
+	var is_in_step: bool = WeaponPoses.BLOCK_STANCE.has(_asked_animation)
 
 	if not is_in_step or _model.current_animation() != _shown_animation:
 		return
@@ -343,20 +344,20 @@ func _place_weapons() -> void:
 	var off_weapon: String = _weapon_in(ItemCatalog.Slot.OFF_HAND)
 	var sword: Node3D
 
-	# Guardou a espada ou pegou escudo: volta à pegada de uma mão.
-	_set_two_handed(_grip.is_two_handed and _is_armed and off_weapon == "")
+	# Guardou a espada ou pegou escudo: volta à pegada de uma mão. A pegada pode ter mudado de
+	# qualquer jeito (sacou, pôs ou tirou o escudo): os clipes dela valem daqui em diante.
+	_grip.is_two_handed = _grip.is_two_handed and _is_armed and off_weapon == ""
+	_refresh_hold()
 
 	if not _is_armed:
-		if main_weapon != "":
-			_stow(
-				main_weapon,
-				SHEATH_BONE,
-				_facing(SHEATH_BLADE_DIRECTION, SHEATH_FLAT_DIRECTION),
-				SHEATH_GRIP_OFFSET
-			)
-
-		if off_weapon != "":
-			_stow(off_weapon, BACK_BONE, _facing(Vector3.UP, BACK_FACE_DIRECTION), BACK_GRIP_OFFSET)
+		_stow(
+			main_weapon,
+			SHEATH_BONE,
+			SHEATH_GRIP_OFFSET,
+			SHEATH_BLADE_DIRECTION,
+			SHEATH_FLAT_DIRECTION
+		)
+		_stow(off_weapon, BACK_BONE, BACK_GRIP_OFFSET, Vector3.UP, BACK_FACE_DIRECTION)
 
 		return
 
@@ -374,22 +375,57 @@ func _place_weapons() -> void:
 	)
 
 
+## Guarda a arma (se houver) no osso, a pegada a `offset` dele, +Y da arma para `up` e +Z para
+## `face`, no quadro do corpo.
+func _stow(
+	weapon_name: String, bone: StringName, offset: Vector3, up: Vector3, face: Vector3
+) -> void:
+	if weapon_name == "":
+		return
+
+	_held.append(
+		(
+			WeaponMount
+			. stow(_model, weapon_name, bone, WeaponMount.facing(up, face), offset)
+			. get_parent()
+		)
+	)
+
+
+func _hold(weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vector3) -> Node3D:
+	var weapon: Node3D = WeaponMount.hold(_model, weapon_name, bone, grip_basis, offset)
+
+	_held.append(weapon.get_parent())
+
+	return weapon
+
+
 func is_two_handed() -> bool:
 	return _grip.is_two_handed
 
 
 func _set_two_handed(should_hold: bool) -> void:
-	var was_holding: bool = _grip.is_two_handed
+	_grip.is_two_handed = should_hold
+	_refresh_hold()
+
+
+## A pegada mudou (ou pode ter mudado): o lutador passa a bater com os golpes e os clipes dela e,
+## se o corpo está numa postura (parado, andando, correndo), ela troca na hora pela da pegada
+## nova, com mistura longa para as mãos irem ao lugar sem tranco; no meio de um golpe, não.
+func _refresh_hold() -> void:
 	var shown: StringName = _model.current_animation() if _model else &""
 	# Postura ainda não pedida (corpo recém-nascido): a que o corpo toca é a pedida.
 	var asked: StringName = _asked_animation if _asked_animation != &"" else shown
+	var was_shown: StringName = _shown_animation
 
-	_grip.is_two_handed = should_hold
 	_fighter.grip_power = _grip.power()
+	_fighter.is_two_handed = _grip.is_two_handed
+	_fighter.animation_by_move = WeaponPoses.MOVE_BY_HOLD[hold()] if _is_armed else {}
 
-	# Parado, a postura muda na hora (descanso armado <-> guarda); no meio de um golpe, não.
-	if was_holding != should_hold and [_shown_animation, asked].has(shown) and shown != &"":
-		_model.play_animation(animation_for(asked))
+	if shown == &"" or not [was_shown, asked].has(shown) or animation_for(asked) == shown:
+		return
+
+	_model.swap_animation(_shown_animation, HOLD_BLEND_SECONDS)
 
 
 ## O nome do glb da arma equipada no lugar, ou vazio se não há.
@@ -422,45 +458,6 @@ func _on_equipment_changed() -> void:
 		set_armed(false)
 	else:
 		_place_weapons()
-
-
-## Eixos da arma no quadro do corpo: +Y para `up` e +Z o mais perto de `face` em ângulo reto.
-func _facing(up: Vector3, face: Vector3) -> Basis:
-	var y: Vector3 = up.normalized()
-	var z: Vector3 = (face - y * y.dot(face)).normalized()
-
-	return Basis(y.cross(z), y, z)
-
-
-## Guarda a arma no osso: a pegada a `offset` do osso e os eixos `basis`, ambos no quadro do corpo
-## parado (o osso de descanso leva ao quadro dele; daí a arma segue o osso que a animação mexe).
-func _stow(weapon_name: String, bone: StringName, basis: Basis, offset: Vector3) -> void:
-	var skeleton: Skeleton3D = _model.skeleton()
-	var rest: Transform3D = skeleton.get_bone_global_rest(skeleton.find_bone(bone))
-	var to_body: Transform3D = _model.global_transform.affine_inverse() * skeleton.global_transform
-	var weapon: Node3D = _hold(weapon_name, bone, Basis.IDENTITY, Vector3.ZERO)
-	var grip: Vector3 = weapon.find_child(GRIP_MARKER, true, false).position
-	var at: Vector3 = to_body * rest.origin + offset
-
-	weapon.transform = (
-		rest.affine_inverse() * to_body.affine_inverse() * Transform3D(basis, at - basis * grip)
-	)
-
-
-## Prende a arma no osso pela pegada: o marcador de pegada cai no ponto da mão.
-func _hold(weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vector3) -> Node3D:
-	var attachment: BoneAttachment3D = BoneAttachment3D.new()
-	var weapon: Node3D = (load(WEAPON_PATH % weapon_name) as PackedScene).instantiate()
-	var grip: Node3D = weapon.find_child(GRIP_MARKER, true, false)
-
-	attachment.bone_name = bone
-	_model.skeleton().add_child(attachment)
-	weapon.basis = grip_basis
-	weapon.position = offset - weapon.basis * grip.position
-	attachment.add_child(weapon)
-	_held.append(attachment)
-
-	return weapon
 
 
 ## Só o corte que encontra alguma coisa para o mundo e treme a câmera: golpe no ar não.

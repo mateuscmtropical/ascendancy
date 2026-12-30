@@ -31,6 +31,9 @@ enum Move {
 	SLASH_HORIZONTAL,
 	SLASH_CHOP,
 	SLASH_PLUNGE,
+	GREAT_DIAGONAL,
+	GREAT_HORIZONTAL,
+	GREAT_CHOP,
 }
 
 const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
@@ -38,6 +41,9 @@ const CHAIN_BY_ATTACK: Dictionary[Attack, Array] = {
 	Attack.KICK: [Move.FRONT_KICK, Move.ROUNDHOUSE_KICK, Move.SIDE_KICK],
 	Attack.SLASH: [Move.SLASH_DIAGONAL, Move.SLASH_HORIZONTAL, Move.SLASH_CHOP],
 }
+## Com as duas mãos no cabo (is_two_handed) o combo é outro: três golpes mais pesados e lentos,
+## as duas mãos na espada do começo ao fim (tools_src/sword_holds.py, Great_*).
+const TWO_HAND_CHAIN: Array[Move] = [Move.GREAT_DIAGONAL, Move.GREAT_HORIZONTAL, Move.GREAT_CHOP]
 ## O chute de quem vem andando: o corpo todo sai do chão, então não há pé de apoio para escorregar.
 ## Os golpes da lâmina: só eles mudam com a arma (weapon_speed).
 const SLASH_MOVES: Dictionary[Move, bool] = {
@@ -45,6 +51,9 @@ const SLASH_MOVES: Dictionary[Move, bool] = {
 	Move.SLASH_HORIZONTAL: true,
 	Move.SLASH_CHOP: true,
 	Move.SLASH_PLUNGE: true,
+	Move.GREAT_DIAGONAL: true,
+	Move.GREAT_HORIZONTAL: true,
+	Move.GREAT_CHOP: true,
 }
 const FLYING_BY_KICK: Dictionary[Move, Move] = {
 	Move.FRONT_KICK: Move.FLYING_FRONT_KICK,
@@ -66,6 +75,9 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal",
 	Move.SLASH_CHOP: &"melee/Chop",
 	Move.SLASH_PLUNGE: &"melee/Jump_Chop",
+	Move.GREAT_DIAGONAL: &"melee/Great_Diagonal",
+	Move.GREAT_HORIZONTAL: &"melee/Great_Horizontal",
+	Move.GREAT_CHOP: &"melee/Great_Chop",
 }
 ## Os socos da biblioteca são lentos para um combo; os clipes próprios já saem no tempo certo.
 const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {
@@ -94,6 +106,10 @@ const STRIKE_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_HORIZONTAL: 0.23,
 	Move.SLASH_CHOP: 0.4,
 	Move.SLASH_PLUNGE: 0.73,
+	# Duas mãos: quadros 12, 10 e 16 de STRIKE_FRAMES em tools_src/sword_holds.py.
+	Move.GREAT_DIAGONAL: 0.4,
+	Move.GREAT_HORIZONTAL: 0.33,
+	Move.GREAT_CHOP: 0.53,
 }
 const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.36,
@@ -113,6 +129,9 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_HORIZONTAL: 0.57,
 	Move.SLASH_CHOP: 0.9,
 	Move.SLASH_PLUNGE: 0.95,
+	Move.GREAT_DIAGONAL: 0.77,
+	Move.GREAT_HORIZONTAL: 0.7,
+	Move.GREAT_CHOP: 1.03,
 }
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.JAB: 0.87,
@@ -129,6 +148,9 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_HORIZONTAL: 0.87,
 	Move.SLASH_CHOP: 1.27,
 	Move.SLASH_PLUNGE: 1.33,
+	Move.GREAT_DIAGONAL: 1.13,
+	Move.GREAT_HORIZONTAL: 1.0,
+	Move.GREAT_CHOP: 1.47,
 }
 ## Energia que cada golpe leva ao cenário (Destruction): soco e chute quebram madeira, nunca pedra;
 ## o chute voador leva o peso do corpo todo e arrebenta até porta de tábua grossa.
@@ -149,6 +171,10 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_HORIZONTAL: 55.0,
 	Move.SLASH_CHOP: 75.0,
 	Move.SLASH_PLUNGE: 100.0,
+	# A força a mais das duas mãos vem de grip_power, não daqui.
+	Move.GREAT_DIAGONAL: 50.0,
+	Move.GREAT_HORIZONTAL: 55.0,
+	Move.GREAT_CHOP: 75.0,
 }
 ## Estamina de cada golpe (o voador leva o corpo todo e cansa mais).
 const STAMINA_BY_MOVE: Dictionary[Move, float] = {
@@ -166,6 +192,9 @@ const STAMINA_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_HORIZONTAL: 9.0,
 	Move.SLASH_CHOP: 12.0,
 	Move.SLASH_PLUNGE: 16.0,
+	Move.GREAT_DIAGONAL: 10.0,
+	Move.GREAT_HORIZONTAL: 11.0,
+	Move.GREAT_CHOP: 14.0,
 }
 ## O mergulho entra no clipe com a espada já erguida no alto (o pulo do clipe é o do corpo), fica
 ## parado ali até o pouso e acerta o chão à frente dos pés, para baixo.
@@ -220,6 +249,10 @@ var weapon_speed: float = 1.0
 var weapon_weight: float = 3.0
 ## Pegada: 1 com uma mão, TWO_HAND_POWER com as duas (WeaponHands); multiplica a força do corte.
 var grip_power: float = 1.0
+## As duas mãos no cabo: o combo da lâmina é o TWO_HAND_CHAIN (WeaponHands liga e desliga).
+var is_two_handed: bool = false
+## Clipe de um golpe no lugar do de ANIMATION_BY_MOVE: o da pegada de agora (WeaponPoses).
+var animation_by_move: Dictionary = {}
 
 var _is_attacking: bool = false
 var _attack: Attack = Attack.PUNCH
@@ -361,7 +394,7 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 
 
 func animation_of(move: Move) -> StringName:
-	return ANIMATION_BY_MOVE[move]
+	return animation_by_move.get(move, ANIMATION_BY_MOVE[move])
 
 
 func animation_speed_of(move: Move) -> float:
@@ -450,6 +483,7 @@ func _start_move(attack: Attack, move: Move) -> bool:
 
 
 func _next_in_chain(attack: Attack) -> Move:
-	var chain: Array = CHAIN_BY_ATTACK[attack]
+	var is_great: bool = attack == Attack.SLASH and is_two_handed
+	var chain: Array = TWO_HAND_CHAIN if is_great else CHAIN_BY_ATTACK[attack]
 
 	return chain[_chain_step % chain.size()]

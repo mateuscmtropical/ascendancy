@@ -425,6 +425,7 @@ func _apply_stance(stance: Stance) -> void:
 	var was_guard_up: bool = _stance == Stance.GUARD or _stance == Stance.ATTACK
 	var is_new_blow: bool = stance == Stance.ATTACK and _is_blow_fresh
 	var previous_stance: Stance = _stance
+	var animation: StringName = ANIMATION_BY_STANCE.get(stance, &"")
 
 	_is_blow_fresh = false
 
@@ -442,21 +443,21 @@ func _apply_stance(stance: Stance) -> void:
 		return
 
 	if stance == Stance.AIRBORNE and velocity.y > 0.0:
-		_model.play_animation(ANIMATION_BY_STANCE[stance], 1.0, JUMP_BLEND_SECONDS)
+		_model.play_animation(_hands.animation_for(animation), 1.0, JUMP_BLEND_SECONDS)
 
 		return
 
 	if was_airborne and stance == Stance.IDLE:
-		_model.play_animation_then(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance])
+		_hands.land_on(JUMP_LAND_ANIMATION, animation)
 
 		return
 
 	if stance == Stance.IDLE and ANIMATION_SPEED_BY_STANCE.has(previous_stance):
-		_hands.rest_on(ANIMATION_BY_STANCE[stance], STOP_BLEND_SECONDS, IDLE_SETTLE_SECONDS)
+		_hands.rest_on(animation, STOP_BLEND_SECONDS, IDLE_SETTLE_SECONDS)
 
 		return
 
-	_model.play_animation(_hands.animation_for(ANIMATION_BY_STANCE[stance]))
+	_model.play_animation(_hands.animation_for(animation))
 
 
 ## Põe o corpo todo no clipe do golpe, do ponto em que o golpe já está (o jogador pode ter parado

@@ -148,6 +148,20 @@ func play_animation(
 		_animation_player.seek(from_seconds)
 
 
+## Troca para animation_name no mesmo instante e no mesmo ritmo do clipe que toca: o mesmo passo
+## com outros braços (a pegada da espada mudou no meio da corrida) não volta ao começo do ciclo.
+func swap_animation(animation_name: StringName, blend_seconds: float) -> void:
+	var seconds: float = _animation_player.current_animation_position
+	var pace: float = maxf(_animation_player.speed_scale, 0.01)
+	var speed: float = _animation_player.get_playing_speed() / pace
+	var length: float = animation_length(animation_name)
+
+	_current_animation = animation_name
+	_stop_fidgets_off_rest()
+	_animation_player.play(animation_name, blend_seconds * pace, speed)
+	_animation_player.seek(fmod(seconds, length))
+
+
 ## Entra em animation_name sem mexer no ritmo do clipe que sai: o passo que vinha freando não
 ## acelera durante a mistura (balançaria a cabeça para trás no fim da freada). A nova toca no
 ## próprio ritmo, a partir de from_seconds, e a mistura dura blend_seconds de verdade (o
