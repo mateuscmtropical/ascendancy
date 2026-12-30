@@ -77,6 +77,22 @@ func test_dash_drives_pose_trail_and_own_sound_then_sleeps() -> void:
 	assert_true(pose.active, "postura baixa do dash ativa durante o arranco")
 	assert_gt(pose.weight, 0.5)
 
+	# Passada contínua em 4 fases (sem pose congelada): pernas invertem entre fase 1 e fase 2.
+	var p1: Dictionary = pose._sample_phase(DashPose.PHASE_1_END, false)
+	var p2: Dictionary = pose._sample_phase(DashPose.PHASE_2_END, false)
+	var p3: Dictionary = pose._sample_phase(DashPose.PHASE_3_END, false)
+	var p4_run: Dictionary = pose._sample_phase(1.0, false)
+	var p4_brake: Dictionary = pose._sample_phase(1.0, true)
+
+	assert_lt(float(p1["thigh_l"]), 0.0, "fase 1 avanca perna esquerda")
+	assert_gt(float(p2["thigh_l"]), 0.0, "fase 2 troca e empurra perna esquerda atras")
+	assert_lt(float(p2["thigh_r"]), 0.0, "fase 2 avanca perna direita")
+	assert_lt(float(p3["thigh_l"]), 0.0, "fase 3 retoma passada esquerda subindo")
+	assert_lt(float(p4_brake["lean"]), float(p1["lean"]) * 0.4, "freada ergue o tronco ao parar")
+	assert_gt(
+		float(p4_run["lean"]), float(p4_brake["lean"]), "saida em corrida mantem inclinacao ativa"
+	)
+
 	await wait_seconds(PlayerDodge.ROLL_SECONDS + DashTrail.GHOST_LIFE + 0.2)
 
 	assert_false(trail.is_emitting())

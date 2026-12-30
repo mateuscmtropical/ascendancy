@@ -1,10 +1,11 @@
 class_name PlayerDodge
 extends Node
 ## Esquiva (Alt): dash estilo Devil May Cry 5 (Trickster) / Genshin Impact na direção apertada (ou
-## para a frente do corpo se nada), com animação própria de 4 fases (antecipação, estilingue baixo,
-## freada atlética e assentamento — nunca ciclo de corrida), rastro em billboard + 3 ecos + anel
-## de choque (DashTrail) e som próprio. Intocável nos primeiros INVULNERABLE_SECONDS, pagando
-## estamina em combate, cancelando recuperação de golpe e emendando ataque ao sair.
+## para a frente do corpo se nada), com animação própria de 4 fases contínuas de passada rápida
+## (arrancada baixa, troca explosiva de perna, subida e saída contínua ou freada curta — nunca
+## pose congelada nem ciclo comum), riscos finos de vento afilados + 3 ecos (DashTrail) e som
+## próprio. Intocável nos primeiros INVULNERABLE_SECONDS, pagando estamina em combate, cancelando
+## recuperação de golpe e emendando ataque ao sair.
 ## Roda antes do PlayerController (prioridade de física menor) e, no dash, segura o passo dele e
 ## move o corpo sozinho; no fim devolve.
 
@@ -13,23 +14,24 @@ signal rolled
 const ACTION: StringName = &"dodge"
 const DASH_LIBRARY: StringName = &"dash"
 const DASH_CLIP_NAME: StringName = &"Hero_Dash"
-## 5,0 m em 0,40 s com curva explosiva frontal (expoente 2,8, calibrada no dash do Genshin Impact
-## em genshin-run-and-dash-comparison.mp4): ~86% da distância sai na primeira metade (estilingue),
-## deixando a segunda metade para a freada atlética visível (ou saída imediata em corrida).
-const ROLL_DISTANCE: float = 5.0
-const ROLL_SECONDS: float = 0.4
+## 4,8 m em 0,38 s com curva explosiva frontal (expoente 2,6, calibrada a 60 fps em
+## genshin-run-and-dash-comparison.mp4): as pernas mantêm passada rápida contínua sem congelar;
+## se continuar andando, libera em RELEASE_SHARE (0,28 s) direto na corrida sem pulo de pose;
+## se soltar o direcional, completa a freada curta com poeira no pé dianteiro.
+const ROLL_DISTANCE: float = 4.8
+const ROLL_SECONDS: float = 0.38
 ## 0,28 s (~17 quadros a 60 Hz) intocável: janela do dash do Genshin (~16-18 quadros), cobre toda a
 ## arrancada até a saída em corrida e mantém folga sobre SLIP_WINDOW (0,24 s).
 const INVULNERABLE_SECONDS: float = 0.28
 const STAMINA_COST: float = 20.0
-## Com o direcional apertado o dash entrega a corrida na saída; passada esta parte dele (0,27 s),
-## o direcional devolve o corpo direto na corrida/sprint.
-const RELEASE_SHARE: float = 0.68
+## Com o direcional apertado o dash entrega a corrida na saída; passada esta parte dele (0,30 s),
+## o direcional devolve o corpo direto na corrida/sprint em continuidade com a fase 3/4 da passada.
+const RELEASE_SHARE: float = 0.78
 ## Expoente da curva de arrancada (1 - (1 - share)^p): explosão concentrada no início.
-const BURST_POWER: float = 2.8
-## Sem direcional, o corpo freia firme ao assentar (pose de freada com poeira no pé dianteiro).
+const BURST_POWER: float = 2.6
+## Sem direcional, o corpo freia firme ao assentar (pose de freada curta com poeira no pé).
 const SETTLE_SPEED_SHARE: float = 0.12
-const BRAKE_DUST_SHARE: float = 0.58
+const BRAKE_DUST_SHARE: float = 0.74
 const FALL_GRAVITY: float = 20.0
 ## Giro rápido para a direção apertada (imediato sem estalar no primeiro quadro).
 const DASH_TURN_RATE: float = 48.0
