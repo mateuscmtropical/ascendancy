@@ -18,13 +18,13 @@ const AIMED: Dictionary = {
 	"on_shaft": 0.2,
 	"left": Vector3(0.05, 1.32, 0.4),
 }
-## O coice: a ponta sobe e o ombro vai para trás.
+## O coice: a ponta sobe e o ombro vai firme para trás (ref: bow-fighting-example).
 const KICKED: Dictionary = {
-	"hips": Vector3(-10, -30, 0),
-	"chest": Vector3(-16, -28, 0),
-	"hips_at": Vector3(0, -0.03, -0.15),
-	"hand": Vector3(-0.15, 1.46, 0.06),
-	"blade": Vector3(0.68, 0.24, 0.62),
+	"hips": Vector3(-14, -32, 0),
+	"chest": Vector3(-22, -32, 0),
+	"hips_at": Vector3(0, -0.02, -0.19),
+	"hand": Vector3(-0.17, 1.5, 0.03),
+	"blade": Vector3(0.68, 0.3, 0.6),
 }
 ## A besta baixa, na barriga, para armar de novo.
 const LOWERED: Dictionary = {
@@ -222,14 +222,14 @@ const CLIPS: Dictionary = {
 				0.2,
 				"out",
 				{
-					"hips": Vector3(-16, -28, 0),
-					"chest": Vector3(-4, -20, 0),
-					"hips_at": Vector3(0, -0.05, -0.06),
-					"root_at": Vector3(0, 0.34, 0),
+					"hips": Vector3(-20, -30, 0),
+					"chest": Vector3(-8, -22, 0),
+					"hips_at": Vector3(0, -0.04, -0.08),
+					"root_at": Vector3(0, 0.42, 0),
 					"hand": Vector3(-0.1, 1.38, 0.2),
 					"blade": Vector3(0.74, 0.0, 0.67),
-					"foot_l": Vector3(0.0, 0.12, 0.3),
-					"foot_r": Vector3(0.0, 0.26, 0.1),
+					"foot_l": Vector3(0.0, 0.16, 0.34),
+					"foot_r": Vector3(0.0, 0.32, 0.12),
 				}
 			],
 			[
