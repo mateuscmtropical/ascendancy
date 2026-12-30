@@ -20,9 +20,9 @@ const ARMS: int = 4
 const ARM_LINKS: int = 2
 ## Pulsos por segundo: parada, nadando e no aviso.
 const BEATS: Vector3 = Vector3(0.55, 1.1, 2.4)
-## O que o pulso faz ao sino: a boca fecha, o alto estica.
-const SQUEEZE: float = 0.2
-const STRETCH: float = 0.12
+## O que o pulso faz ao sino: a boca fecha fundo e o alto estica (ref: jellyfish-brinebell-example).
+const SQUEEZE: float = 0.28
+const STRETCH: float = 0.18
 const SHINE: Vector2 = Vector2(1.0, 6.0)
 const SHINES_BEFORE: float = 0.5
 const LIGHT_COLOR: Color = Color(0.35, 0.95, 0.85)
@@ -31,10 +31,10 @@ const LIGHT_RANGE: float = 5.0
 const FLASH: float = 9.0
 const FLASH_SECONDS: float = 0.3
 const SHOCK_REACH: float = 3.1
-## Rapidez do primeiro elo e o que cada elo seguinte perde.
+## Rapidez do primeiro elo e o que cada elo seguinte perde (atraso fluido em S da ref real).
 const SWIFT: float = 9.0
-const LAG: float = 0.55
-const LEAN: float = 0.35
+const LAG: float = 0.58
+const LEAN: float = 0.46
 ## Na cuspida: deitada, com a boca para o herói; no tiro deita mais e recua, por este tempo.
 const AIMED: float = -0.75
 const FIRED: float = -1.2
@@ -251,9 +251,9 @@ func _height_in_blow() -> float:
 	return high
 
 
-## O pulso de agora (0 aberta, 1 fechada): fecha depressa, abre devagar.
+## O pulso de agora (0 aberta, 1 fechada): fecha depressa e abre longo, como água-viva real.
 func _pulse() -> float:
-	return smoothstep(0.0, 0.28, _phase) * (1.0 - smoothstep(0.34, 1.0, _phase))
+	return smoothstep(0.0, 0.24, _phase) * (1.0 - smoothstep(0.32, 1.0, _phase))
 
 
 func _squeeze(alarm: float) -> void:
@@ -313,7 +313,7 @@ func _wish(index: int, out: Vector3, link: int, alarm: float) -> Vector3:
 		cos(_seconds * 1.4 + index * 2.1 - link * 0.8)
 	)
 	var hanging: Vector3 = (
-		Vector3.DOWN + out * (0.16 - 0.3 * _pulse() * tip) + sway * (0.1 + 0.16 * tip)
+		Vector3.DOWN + out * (0.18 - 0.36 * _pulse() * tip) + sway * (0.14 + 0.22 * tip)
 	)
 
 	if _dead > 0.0:
