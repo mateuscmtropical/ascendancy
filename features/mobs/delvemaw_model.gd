@@ -23,10 +23,13 @@ const BURSTS_BEFORE: float = 0.045
 const SINKS: float = 13.0
 const HIDDEN: float = -2.6
 ## A curva do corpo: a inclinação de cada elo (rad), de 0 (em pé) a PI/2 (deitado à frente).
+## Calibrada na ref Carthus Sandworm (worm-delvemaw-example.mp4): arco alto em U na erupção e no
+## empino do flail, recuo fundo em S no bote e ondulação propagada ao longo dos 10 elos.
 const GUARD: Array[float] = [0.0, 0.0, -0.1, -0.35, -0.5, -0.3, 0.15, 0.7, 1.2, 1.55]
-const COCK: Array[float] = [0.0, -0.1, -0.35, -0.65, -0.9, -0.95, -0.5, 0.2, 0.9, 1.35]
+const COCK: Array[float] = [0.0, -0.12, -0.4, -0.74, -1.04, -1.08, -0.56, 0.18, 0.88, 1.36]
 const LUNGE: Array[float] = [0.0, 0.1, 0.4, 0.95, 1.3, 1.45, 1.5, 1.55, 1.57, 1.6]
-const REAR: Array[float] = [0.0, 0.0, -0.05, -0.12, -0.25, -0.35, -0.4, -0.35, -0.2, 0.1]
+const REAR: Array[float] = [0.0, -0.06, -0.18, -0.36, -0.58, -0.76, -0.82, -0.68, -0.36, 0.05]
+const ERUPT_ARC: Array[float] = [0.0, -0.06, -0.18, -0.32, -0.36, -0.22, 0.14, 0.62, 1.08, 1.42]
 const SLAM: Array[float] = [0.05, 0.5, 1.08, 1.4, 1.52, 1.55, 1.55, 1.54, 1.55, 1.58]
 const SWEEP: Array[float] = [0.22, 0.75, 1.18, 1.38, 1.48, 1.52, 1.54, 1.55, 1.55, 1.55]
 const TALL: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
@@ -70,6 +73,7 @@ var _open: float = 0.0
 var _speed: float = 0.0
 var _last_spot: Vector3
 var _is_warned: bool = false
+var _did_slam_dust: bool = false
 ## Onde está o bolo de terra que sobe pela goela, em elos (negativo: não tem).
 var _gulp: float = -1.0
 var _dead: float = 0.0
@@ -163,7 +167,13 @@ func pose(delta: float) -> void:
 	_apply_body(_body, Vector3(0.0, _root, 0.0), Basis.IDENTITY, delta)
 
 	if was_buried != is_buried() and is_inside_tree() and delta > 0.0:
-		FallDust.burst(_world(), global_position, 0.9)
+		FallDust.burst(_world(), global_position, 1.15)
+
+	if is_stuck() and not _did_slam_dust and is_inside_tree() and delta > 0.0:
+		_did_slam_dust = true
+		FallDust.burst(_world(), muzzle(), 1.35)
+	elif not is_stuck():
+		_did_slam_dust = false
 
 	_warn_of_the_burst()
 	_show_earth(delta)
@@ -252,14 +262,16 @@ func _bend(delta: float, alarm: float) -> void:
 		if move == &"snap" or move == &"scythe"
 		else 0.0
 	)
-	var stuck_wiggle: float = sin(_seconds * 26.0) * 0.28 if is_stuck() else 0.0
+	var is_writhing: bool = is_stuck()
 	var hold_q: float = sin(_seconds * 56.0) * CADENCE.hold_tremble * 2.5 * _hold
 
 	for link in LINKS:
 		var tip: float = float(link) / (LINKS - 1)
-		var pitch: float = _link_pitch(move, link) + 0.05 * sin(_seconds * 2.1 - link * 0.6)
+		var pitch: float = _link_pitch(move, link) + 0.06 * sin(_seconds * 2.3 - link * 0.65)
 		var side: float = (
-			turn * (0.3 + 0.7 * tip) + 0.09 * sin(_seconds * 1.3 - link * 0.5) * tip + hold_q * tip
+			turn * (0.28 + 0.72 * tip)
+			+ 0.11 * sin(_seconds * 1.5 - link * 0.55) * tip
+			+ hold_q * tip
 		)
 
 		pitch += pitch_shift * tip
@@ -268,10 +280,12 @@ func _bend(delta: float, alarm: float) -> void:
 
 			pitch = flare * smoothstep(0.0, 0.3, tip)
 			side = link * 0.72 - _artist()._clock * (18.0 + 4.0 * _strike) * _base_side
-		elif stuck_wiggle != 0.0:
-			side += stuck_wiggle * sin(tip * PI)
+		elif is_writhing:
+			side += sin(_seconds * 24.0 - link * 0.65) * 0.32 * sin(tip * PI)
 		elif move == &"erupt" and not is_buried():
-			side += 0.35 * _hit_side * sin(tip * PI) * _through
+			side += 0.45 * _hit_side * sin(tip * PI) * (0.4 + 0.6 * _through)
+		elif move == &"scythe" and not is_buried():
+			side += 0.16 * sin(tip * PI * 1.5 - _seconds * 7.0) * (_strike + _through * 0.5)
 
 		if _creature != null and _creature._stun > 0.0:
 			side += sin(_seconds * 17.0 - link) * 0.35
@@ -308,9 +322,11 @@ func _link_pitch(move: StringName, link: int) -> float:
 				pitch = LUNGE[link] if _fires(SPEW_SECONDS) else COCK[link]
 			&"erupt":
 				var since: float = _since()
-				var blend_g: float = smoothstep(0.2, 0.6, since)
+				var blend_g: float = smoothstep(0.18, 0.62, since)
 
-				pitch = lerpf(TALL[link], GUARD[link], blend_g) if since < INF else TALL[link]
+				pitch = (
+					lerpf(ERUPT_ARC[link], GUARD[link], blend_g) if since < INF else ERUPT_ARC[link]
+				)
 			&"snap":
 				var c_val: float = lerpf(GUARD[link], COCK[link], _coil)
 				var heavy: float = 1.08 if _hit_index == 2 else 1.0
@@ -353,9 +369,9 @@ func _lateral_turn(move: StringName) -> float:
 
 			return wide * _arc
 		&"scythe":
-			return 1.85 * _arc
+			return 2.1 * _arc
 		&"flail":
-			return 0.22 * _hit_side * _coil
+			return 0.28 * _hit_side * _coil
 
 	return 0.0
 
