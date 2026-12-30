@@ -135,12 +135,11 @@ func _film(take: String) -> void:
 	get_viewport().disable_3d = true
 
 
-## The guard of the keep comes for him otherwise.
+## The guard of the keep and its master, that wakes by himself, come for him otherwise.
 func _clear_the_hall() -> void:
 	for creature: Creature in find_children("*", "Creature", true, false):
-		if not creature is Boss:
-			creature.process_mode = Node.PROCESS_MODE_DISABLED
-			creature.visible = false
+		creature.process_mode = Node.PROCESS_MODE_DISABLED
+		creature.visible = false
 
 
 func _read_keys(line: String) -> void:
