@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-30T22:30:13+00:00",
-  "checado_utc": "2026-12-30T23:03:39.148193+00:00",
-  "scripts": 297,
-  "passaram": 2165,
-  "total": 2166,
+  "checado_utc": "2026-12-30T23:12:00.960809+00:00",
+  "scripts": 360,
+  "passaram": 2645,
+  "total": 2646,
   "falhas": [
     [
       "test_explosion_hearing.gd",
@@ -12,7 +12,7 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_road_getaway.gd",
+  "atual": "test_target_lock.gd",
   "rc": null,
   "resultado": null
 }
