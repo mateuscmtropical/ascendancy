@@ -56,6 +56,7 @@ var _seconds_since_ground: float = INF
 var _queued_direction: Vector3 = Vector3.ZERO
 var _is_armed_dash: bool = false
 var _trail: DashTrail
+var _slide: PlayerSlide
 var _pose: DashPose
 var _pose_skeleton: Skeleton3D
 var _sound: AudioStreamPlayer3D
@@ -66,6 +67,9 @@ func _ready() -> void:
 	_trail = DashTrail.new()
 	_trail.setup(player, model as CharacterModel)
 	add_child(_trail)
+	_slide = PlayerSlide.new()
+	_slide.setup(player, model as CharacterModel, fighter)
+	add_child(_slide)
 	_sound = AudioStreamPlayer3D.new()
 	_sound.name = &"DashSound"
 	_sound.stream = DASH_SOUND
@@ -170,6 +174,8 @@ func start(direction: Vector3) -> void:
 	_is_armed_dash = hands != null and hands.is_armed()
 	fighter.cancel()
 	fighter.is_rolling = true
+	if _slide != null:
+		_slide.cancel()
 	player.set_physics_process(false)
 	model.play_animation(clip, _roll_pace(), DASH_BLEND_SECONDS, 0.0)
 	_release_motion_layers()
