@@ -28,9 +28,9 @@ const HIDDEN: float = -2.6
 const GUARD: Array[float] = [0.0, 0.0, -0.1, -0.35, -0.5, -0.3, 0.15, 0.7, 1.2, 1.55]
 const COCK: Array[float] = [0.0, -0.12, -0.4, -0.74, -1.04, -1.08, -0.56, 0.18, 0.88, 1.36]
 const LUNGE: Array[float] = [0.0, 0.1, 0.4, 0.95, 1.3, 1.45, 1.5, 1.55, 1.57, 1.6]
-const REAR: Array[float] = [0.0, -0.06, -0.18, -0.36, -0.58, -0.76, -0.82, -0.68, -0.36, 0.05]
+const REAR: Array[float] = [0.0, -0.05, -0.15, -0.3, -0.46, -0.6, -0.64, -0.54, -0.28, 0.08]
 const ERUPT_ARC: Array[float] = [0.0, -0.06, -0.18, -0.32, -0.36, -0.22, 0.14, 0.62, 1.08, 1.42]
-const SLAM: Array[float] = [0.05, 0.5, 1.08, 1.4, 1.52, 1.55, 1.55, 1.54, 1.55, 1.58]
+const SLAM: Array[float] = [0.14, 0.6, 1.16, 1.46, 1.54, 1.56, 1.56, 1.56, 1.57, 1.6]
 const SWEEP: Array[float] = [0.22, 0.75, 1.18, 1.38, 1.48, 1.52, 1.54, 1.55, 1.55, 1.55]
 const TALL: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const LIMP: Array[float] = [0.4, 1.0, 1.4, 1.55, 1.6, 1.6, 1.58, 1.57, 1.57, 1.57]
@@ -263,11 +263,12 @@ func _bend(delta: float, alarm: float) -> void:
 		else 0.0
 	)
 	var is_writhing: bool = is_stuck()
+	var pitch_wave: float = 0.015 if is_writhing else 0.055
 	var hold_q: float = sin(_seconds * 56.0) * CADENCE.hold_tremble * 2.5 * _hold
 
 	for link in LINKS:
 		var tip: float = float(link) / (LINKS - 1)
-		var pitch: float = _link_pitch(move, link) + 0.06 * sin(_seconds * 2.3 - link * 0.65)
+		var pitch: float = _link_pitch(move, link) + pitch_wave * sin(_seconds * 2.3 - link * 0.65)
 		var side: float = (
 			turn * (0.28 + 0.72 * tip)
 			+ 0.11 * sin(_seconds * 1.5 - link * 0.55) * tip
