@@ -29,7 +29,7 @@ const KEYS: Dictionary[String, String] = {
 		+ " 2.95:-move_forward 2.95:-move_left"
 	),
 }
-const SECONDS: Dictionary[String, float] = {"back": 3.1, "side": 1.9, "stop": 1.7, "fight": 3.9}
+const SECONDS: Dictionary[String, float] = {"back": 3.1, "side": 1.9, "stop": 1.7, "fight": 3.65}
 ## Of the lens beside him: to the side, up, field of view; and how fast it goes after him.
 const BESIDE: Vector3 = Vector3(6.2, 1.25, 50.0)
 const BESIDE_PACE: float = 3.4
@@ -84,8 +84,6 @@ func _raise_keep() -> void:
 	_way = (_middle - keep.to_global(HERO_SPOT)).normalized() * Vector3(1.0, 0.0, 1.0)
 	boss.process_mode = Node.PROCESS_MODE_DISABLED
 	boss.visible = false
-	boss.collision_layer = 0
-	boss.collision_mask = 0
 
 
 func _run() -> void:
@@ -103,6 +101,7 @@ func _film(take: String) -> void:
 	var hands: WeaponHands = _player.get_node(^"WeaponHands")
 	var first: int
 
+	_clear_the_hall()
 	_seconds = -INF
 	_is_beside = take == "side" or take == "stop"
 	_player.velocity = Vector3.ZERO
@@ -127,12 +126,21 @@ func _film(take: String) -> void:
 	await get_tree().create_timer(SETTLE_SECONDS - LIGHT_SETTLES_SECONDS).timeout
 	get_viewport().disable_3d = false
 	await get_tree().create_timer(LIGHT_SETTLES_SECONDS).timeout
+	_clear_the_hall()
 	first = Engine.get_process_frames()
 	_read_keys(KEYS[take])
 	_seconds = 0.0
 	await get_tree().create_timer(SECONDS[take]).timeout
 	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])
 	get_viewport().disable_3d = true
+
+
+## The guard of the keep comes for him otherwise.
+func _clear_the_hall() -> void:
+	for creature: Creature in find_children("*", "Creature", true, false):
+		if not creature is Boss:
+			creature.process_mode = Node.PROCESS_MODE_DISABLED
+			creature.visible = false
 
 
 func _read_keys(line: String) -> void:
