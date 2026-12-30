@@ -27,20 +27,23 @@ static func first_hit(
 	radius: float,
 	exclude: Node3D
 ) -> Dictionary:
-	var hits: Array[Dictionary] = [
-		_ray_hit(space, from, to),
-		_sphere_hit(space, from, to, radius, BODY_MASK, exclude, false),
-		_sphere_hit(space, from, to, radius, Fireball.HIT_MASK, exclude, true),
-	]
 	var found: Array[Dictionary] = []
+	var hit := _ray_hit(space, from, to)
 
-	hits.append_array(_creature_hits(tree, from, to, radius, exclude))
-	found.assign(hits.filter(func(hit: Dictionary) -> bool: return not hit.is_empty()))
+	if not hit.is_empty():
+		found.append(hit)
+	hit = _sphere_hit(space, from, to, radius, BODY_MASK, exclude, false)
+	if not hit.is_empty():
+		found.append(hit)
+	hit = _sphere_hit(space, from, to, radius, Fireball.HIT_MASK, exclude, true)
+	if not hit.is_empty():
+		found.append(hit)
+	found.append_array(_creature_hits(tree, from, to, radius, exclude))
 
 	if found.is_empty():
 		return {}
-
-	found.sort_custom(_nearer_to.bind(from))
+	if found.size() > 1:
+		found.sort_custom(_nearer_to.bind(from))
 
 	return found[0]
 
