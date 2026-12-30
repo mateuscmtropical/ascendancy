@@ -9,6 +9,7 @@ extends Node
 
 signal blow_felt(stop_seconds: float, throw_metres: float)
 
+const LimbArc = preload("res://features/player/limb_arc.gd")
 const HandToHand = preload("res://features/player/hand_to_hand.gd")
 
 ## How much of the way the camera is thrown comes from where the blade went, and not only from where
@@ -28,6 +29,9 @@ var _felt_weight: int = -1
 ## its children's): the check sees the pieces before they fall.
 func _ready() -> void:
 	HandToHand.dress(model._animation_player)
+	var arc := LimbArc.new()
+	add_child(arc)
+	arc.setup(fighter, model, get_parent().get_node_or_null(^"Inventory") as Inventory)
 	fighter.strike_reached.connect(_on_strike_reached)
 	# The first burst would stall on compiling its materials: one goes off under the ground at load
 	# (after the body is ready: it cannot take children while it sets up its own).
@@ -96,6 +100,16 @@ func _way_of(direction: Vector3) -> Vector3:
 	var sweep: PackedVector3Array = (
 		get_parent().blade_sweep() if get_parent().has_method(&"blade_sweep") else []
 	)
+
+	var move := fighter.current_move()
+	if (
+		fighter.is_attacking()
+		and fighter.animation_of(move) == FighterMoves.ANIMATION_BY_MOVE[move]
+	):
+		if move == FighterMoves.Move.UPPERCUT:
+			return direction.normalized().lerp(Vector3.UP, 0.46)
+		if move == FighterMoves.Move.HOOK:
+			return direction.normalized().lerp(-model.global_basis.x.normalized(), 0.42)
 
 	if sweep.size() < 4:
 		return direction.normalized()

@@ -51,3 +51,26 @@ func _check_link(first: StringName, second: StringName, at: float, bone: String)
 	var guard := SOURCE.get_animation(second).rotation_track_interpolate(track, 0.0)
 	assert_lt(start.angle_to(pose), 0.06, second)
 	assert_gt(guard.angle_to(pose), 0.1, first)
+
+
+func test_gauntlets_load_the_shoulder_and_leave_the_same_jab_window() -> void:
+	var player: PlayerController = load("res://features/player/player.tscn").instantiate()
+	add_child_autofree(player)
+	var inventory: Inventory = player.get_node("Inventory")
+	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
+	var body := HeroFeet.of(player._model).strike
+	fighter.request_attack(UnarmedFighter.Attack.PUNCH)
+	var bare := body.unarmed_turn
+	assert_gt(bare.length(), 0.01)
+	fighter.cancel()
+	fighter.advance(ComboRhythm.COMBO_SECONDS + 0.1)
+	inventory.add_item(&"manoplas_ferro", 1)
+	inventory.equip(&"manoplas_ferro")
+	fighter.request_attack(UnarmedFighter.Attack.PUNCH)
+	assert_eq(fighter.current_move(), FighterMoves.Move.JAB)
+	assert_gt(body.unarmed_turn.length(), bare.length() * 1.5)
+	assert_true(fighter.windows.can_cancel_into_dash(fighter))
+	fighter.advance(0.18 / fighter.animation_speed_of(fighter.current_move()))
+	assert_false(fighter.windows.can_cancel_into_dash(fighter))
+	fighter.advance(0.05)
+	assert_true(fighter.windows.can_cancel_into_dash(fighter))
