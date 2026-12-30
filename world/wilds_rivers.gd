@@ -108,8 +108,14 @@ func region_of(point: Vector2) -> Vector2i:
 ## Índices dos trechos que podem alcançar o ponto (rios de todas as regiões em volta já traçados).
 ## Volta com `_lock` preso: quem chama lê os trechos e solta.
 func _lock_segments_near(point: Vector2) -> PackedInt32Array:
-	_ensure_rivers_around(region_of(point))
+	var region: Vector2i = region_of(point)
+
 	_lock.lock()
+	if not _ready_regions.has(region):
+		# O traçado é caro: só a leitura quente mantém a mesma trava até o fim.
+		_lock.unlock()
+		_ensure_rivers_around(region)
+		_lock.lock()
 
 	return _buckets.get(Vector2i((point / BUCKET_SIZE).floor()), _no_segments)
 

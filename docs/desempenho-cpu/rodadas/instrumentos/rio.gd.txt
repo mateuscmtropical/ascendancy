@@ -1,5 +1,5 @@
-extends SceneTree
-func _initialize() -> void: call_deferred("_sample")
+extends Node
+func _ready() -> void: call_deferred("_sample")
 
 func _sample() -> void:
 	var terrain := WildsTerrain.new(7,0)
@@ -27,4 +27,4 @@ func _sample() -> void:
 				if is_finite(terrain.rivers.water_level(p)): n+=1.0
 		elapsed.append(Time.get_ticks_usec()-t)
 	print("RIVER ",JSON.stringify({"dur_us":elapsed,"hash":ctx.finish().hex_encode(),"values":buf.size()}))
-	quit()
+	get_tree().quit()

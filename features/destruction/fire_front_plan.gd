@@ -114,27 +114,44 @@ func finish() -> void:
 
 ## Roda na thread: só lê o que é da lista.
 func _list() -> void:
-	var last: int = orders_of(front.z)
+	if front.z < 0.0:
+		orders.append(orders_of(front.z))
+		return
+	var center := Vector2(front.x, front.y)
+	var origin := Vector2i(center.floor())
+	var grid := Rect2i(0, 0, _columns, _columns)
+	var samples := Rect2i(0, 0, _samples_per_side, _samples_per_side)
+	var order := 1
 
-	for order in last:
-		if _can_light(order):
-			orders.append(order)
+	if _can_light_cell(origin, center, grid, samples):
+		orders.append(0)
+	# orders_of(r) cobre exatamente o centro e ceil(r) + 1 anéis completos.
+	# O percurso é o mesmo de cell_at; não recalcular raiz e lado a cada célula.
+	for ring in range(1, ceili(front.z) + 2):
+		for side in 4:
+			var cell: Vector2i = origin + RING_CORNERS[side] * ring
+			var along: Vector2i = RING_DIRECTIONS[side]
 
-	orders.append(last)
+			for _offset in 2 * ring:
+				if _can_light_cell(cell, center, grid, samples):
+					orders.append(order)
+				cell += along
+				order += 1
+
+	orders.append(order)
 
 
-func _can_light(order: int) -> bool:
-	var center: Vector2 = Vector2(front.x, front.y)
-	var cell: Vector2i = cell_at(center, order)
+func _can_light_cell(cell: Vector2i, center: Vector2, grid: Rect2i, samples: Rect2i) -> bool:
+	if not grid.has_point(cell):
+		return false
 	var middle: Vector2 = Vector2(cell) + Vector2(0.5, 0.5)
-	var sample: Vector2i = Vector2i((middle * _samples_per_cell).round())
-	var index: int = (sample.y * _samples_per_side + sample.x) * BlastGround.MASK_CHANNELS
-
-	if not Rect2i(0, 0, _columns, _columns).has_point(cell) or middle.distance_to(center) > front.z:
+	if middle.distance_to(center) > front.z:
 		return false
 
 	# Fora do chão, quem decide é a célula na hora.
-	if not Rect2i(0, 0, _samples_per_side, _samples_per_side).has_point(sample):
+	var sample := Vector2i((middle * _samples_per_cell).round())
+	if not samples.has_point(sample):
 		return true
+	var index: int = (sample.y * _samples_per_side + sample.x) * BlastGround.MASK_CHANNELS
 
 	return _mask[index + BlastGround.BURN_CHANNEL] / 255.0 <= FireGrid.FUEL_BURN_LIMIT
