@@ -1,0 +1,12 @@
+{
+  "state": "preparing_import",
+  "source_files_verified": 1382,
+  "source_manifest_sha256": "5851e4a98fbb4a8e5efb3502e2e1da19731b085f0a7857734d2e88fc2b15fba1",
+  "suite_started": false,
+  "previous_interrupted": {
+    "scripts": 250,
+    "passing": 1794,
+    "tests": 1794
+  },
+  "note": "Importação em andamento; não há ainda novo resultado funcional."
+}
