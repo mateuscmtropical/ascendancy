@@ -135,8 +135,16 @@ func _kick(move: int, t: float, hit: float, flying: bool) -> float:
 	var neck := _at("neck_01")
 	var lift := Basis(Vector3.RIGHT, -deg_to_rad(shape.x + (1.0 if flying else 0.0)) * reach)
 	var lean := Basis(Vector3.RIGHT, -deg_to_rad(shape.y) * reach)
-	_hips(pivot.origin + lift * (_at("pelvis").origin - pivot.origin), lift)
+	var support := _at("foot_l")
+	var hip := pivot.origin + lift * (_at("pelvis").origin - pivot.origin)
+	var roundhouse := move == Move.ROUNDHOUSE_KICK and not flying
+	if roundhouse:
+		# O quadril passa sobre o apoio e leva o peito do pé até o adversário que recuou.
+		hip += Vector3(0.0, -0.035, 0.24) * reach
+	_hips(hip, lift)
 	_set_turn(leg, pivot.basis)
+	if roundhouse and reach > 0.0:
+		_plant("_l", support)
 	_set_turn("spine_01", lean * spine.basis)
 	_set_turn("neck_01", neck.basis)
 	return 1.0 - reach

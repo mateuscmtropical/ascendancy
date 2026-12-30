@@ -191,6 +191,8 @@ const TWIN_CHAIN_BY_MOVESET: Dictionary[Moveset, Array] = {
 ## Metres a thrust or a running cut reaches past the weapon's own reach (the body stretches into
 ## it): the long thrust of the spear gets to 3 m.
 const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
+	# O peito do pé termina o arco à frente do tornozelo, inclusive depois do jab.
+	Move.ROUNDHOUSE_KICK: 0.18,
 	Move.THRUST: 0.3,
 	Move.THRUST_LONG: 0.6,
 	Move.GREAT_THRUST: 0.3,

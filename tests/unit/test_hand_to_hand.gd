@@ -167,3 +167,20 @@ func test_boot_follows_the_kicking_foot_and_stops_on_cancel() -> void:
 			fighter.advance(0.05)
 	fighter.cancel()
 	assert_false(arc._trail.is_cutting_now())
+
+
+func test_the_roundhouse_reaches_the_recoiling_target_without_widening_the_kick() -> void:
+	var fighter := UnarmedFighter.new()
+	add_child_autofree(fighter)
+	fighter.request_attack(UnarmedFighter.Attack.KICK)
+	var way := Vector3(0.45132, 0.0, 0.89236)
+	var target := Vector3(0.69153, 0.95, 1.22986)
+	var kick := fighter.impact_of(Move.ROUNDHOUSE_KICK, Vector3.ZERO, way)
+	var front := fighter.impact_of(Move.FRONT_KICK, Vector3.ZERO, way)
+	assert_eq(front.energy_at(target), 0.0)
+	assert_gt(kick.energy_at(target), 0.0)
+	assert_eq(kick.radius, front.radius)
+	assert_eq(kick.energy_at(target + way * 0.14), 0.0)
+	_seek(Move.ROUNDHOUSE_KICK)
+	assert_gt(_position("foot_r").z, 0.93)
+	assert_lt(_position("foot_l").z, 0.12)
