@@ -35,13 +35,44 @@ varying vec3 side_place;
 varying vec3 side_weight;
 
 
-vec4 painted(sampler2D sheet, vec2 uv, vec3 place, vec3 weight) {
+vec4 painted_albedo(vec2 uv, vec3 place, vec3 weight) {
+	if (sides == 0) {
+		return texture(albedo_texture, uv);
+	}
+
+	return texture(albedo_texture, place.xy) * weight.z + texture(albedo_texture, place.xz) * weight.y
+		+ texture(albedo_texture, place.zy * vec2(-1.0, 1.0)) * weight.x;
+}
+
+
+vec4 painted_emission(vec2 uv, vec3 place, vec3 weight) {
+	if (sides == 0) {
+		return texture(emission_texture, uv);
+	}
+
+	return texture(emission_texture, place.xy) * weight.z
+		+ texture(emission_texture, place.xz) * weight.y
+		+ texture(emission_texture, place.zy * vec2(-1.0, 1.0)) * weight.x;
+}
+
+
+vec4 painted_data(sampler2D sheet, vec2 uv, vec3 place, vec3 weight) {
 	if (sides == 0) {
 		return texture(sheet, uv);
 	}
 
 	return texture(sheet, place.xy) * weight.z + texture(sheet, place.xz) * weight.y
 		+ texture(sheet, place.zy * vec2(-1.0, 1.0)) * weight.x;
+}
+
+
+vec4 painted_normal(vec2 uv, vec3 place, vec3 weight) {
+	if (sides == 0) {
+		return texture(normal_texture, uv);
+	}
+
+	return texture(normal_texture, place.xy) * weight.z + texture(normal_texture, place.xz) * weight.y
+		+ texture(normal_texture, place.zy * vec2(-1.0, 1.0)) * weight.x;
 }
 
 
@@ -69,7 +100,7 @@ void vertex() {
 
 
 void fragment() {
-	vec4 skin = painted(albedo_texture, UV, side_place, side_weight) * albedo;
+	vec4 skin = painted_albedo(UV, side_place, side_weight) * albedo;
 
 	if (is_painted) {
 		skin *= COLOR;
@@ -94,17 +125,17 @@ void fragment() {
 #endif
 
 	vec2 edge = wound_edge(wound_place, is_outside, is_sheet, TIME);
-	vec3 glow = painted(emission_texture, UV, side_place, side_weight).rgb;
+	vec3 glow = painted_emission(UV, side_place, side_weight).rgb;
 
 	glow = (is_emission_product ? emission.rgb * glow : emission.rgb + glow) * emission_energy;
 	ALBEDO = skin.rgb * edge.x;
-	ROUGHNESS = mix(1.0, dot(painted(roughness_texture, UV, side_place, side_weight), roughness_channel) * roughness, edge.x);
-	METALLIC = dot(painted(metallic_texture, UV, side_place, side_weight), metallic_channel) * metallic * edge.x;
+	ROUGHNESS = mix(1.0, dot(painted_data(roughness_texture, UV, side_place, side_weight), roughness_channel) * roughness, edge.x);
+	METALLIC = dot(painted_data(metallic_texture, UV, side_place, side_weight), metallic_channel) * metallic * edge.x;
 	SPECULAR = specular * edge.x;
 	EMISSION = glow * edge.x + WOUND_LIGHT * edge.y;
 
 	if (normal_scale > 0.0) {
-		NORMAL_MAP = painted(normal_texture, UV, side_place, side_weight).rgb;
+		NORMAL_MAP = painted_normal(UV, side_place, side_weight).rgb;
 		NORMAL_MAP_DEPTH = normal_scale;
 	}
 
