@@ -4,3 +4,17 @@
 
 [resource]
 script = ExtResource("1_tuning")
+run_lean = 7.6
+sprint_lean = 10.0
+run_curve_lean = 10.2
+sprint_curve_lean = 14.5
+full_curve_rate = 2.6
+curve_seconds = 0.09
+lean_seconds = 0.06
+walk_twist = 2.8
+run_twist = 4.6
+sprint_twist = 6.4
+hip_bob = 0.018
+landing_depth = 1.18
+head_influence = 0.4
+head_seconds = 0.14

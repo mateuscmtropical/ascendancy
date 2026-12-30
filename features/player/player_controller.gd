@@ -84,6 +84,8 @@ var _soft_aim: SoftAim = SoftAim.new()
 var _finish: ComboFinish = ComboFinish.new()
 var _feet: HeroFeet = HeroFeet.new()
 var _glide: StepGlide = StepGlide.new()
+var _dust: StepDust
+var _was_braking: bool = false
 var _floor_body: Node3D = null
 var _motion: HeroMotion = HeroMotion.new()
 var _tuning: MotionTuning = HeroMotion.TUNING
@@ -113,7 +115,8 @@ func _ready() -> void:
 	_fighter.swing_started.connect(_on_swing_started)
 	_fighter.move_finished.connect(_model.stop_upper_body)
 	_footsteps.follows_stride = true
-	add_child(StepDust.new())
+	_dust = StepDust.new()
+	add_child(_dust)
 	add_child(_finish)
 	_finish.setup(_model, _fighter, _hands)
 
@@ -300,10 +303,17 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if stance == travel_stance:
 		stance = _gait.choose(travel_stance, ground_velocity.length())
 
+	var is_braking_turn: bool = false
+
 	if stance == travel_stance and lock_facing.is_zero_approx() and not _fighter.is_blocking():
 		if HeroFeet.brakes_to_turn(ground_velocity, move_direction):
 			stance = Stance.IDLE
 			facing = Vector3.ZERO
+			is_braking_turn = true
+			if not _was_braking and _dust != null:
+				_dust.skid_at(global_position, ground_velocity)
+
+	_was_braking = is_braking_turn
 
 	if is_grounded:
 		_takeoff_speed = maxf(SPEED_BY_STANCE[travel_stance], SPEED_BY_STANCE[Stance.RUN])
@@ -328,6 +338,9 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if is_on_floor() and _fighter.is_plunging():
 		_fighter.land()
 		_play_blow_on_body(true)
+
+	if is_on_floor() and not is_grounded and start_velocity.y < -3.5 and _dust != null:
+		_dust.land_at(global_position, -start_velocity.y)
 
 	_seconds_off_floor = 0.0 if is_on_floor() else _seconds_off_floor + delta
 	_update_floor_body()

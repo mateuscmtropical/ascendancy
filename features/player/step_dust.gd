@@ -67,6 +67,40 @@ func raise_at(point: Vector3) -> void:
 	burst.restart()
 
 
+## Poeira de pouso (mesmo de um pulo parado) em terra ou grama, pela velocidade de queda.
+func land_at(point: Vector3, fall_speed: float) -> void:
+	if fall_speed < 3.5 or _probe == null:
+		return
+
+	if not DUSTY.has(GroundSurface.of(_probe.get_collider())):
+		return
+
+	var burst: CPUParticles3D = _bursts[_next]
+
+	_next = 1 - _next
+	burst.global_position = Vector3(point.x, _hero.global_position.y + PUFF_SIZE * 0.16, point.z)
+	burst.direction = Vector3.UP
+	burst.restart()
+
+
+## Poeira de freada / pivô de 180° jogada à frente do escorregão em terra ou grama.
+func skid_at(point: Vector3, travel: Vector3) -> void:
+	var flat: Vector3 = Vector3(travel.x, 0.0, travel.z)
+
+	if flat.length() < MIN_SPEED or _probe == null:
+		return
+
+	if not DUSTY.has(GroundSurface.of(_probe.get_collider())):
+		return
+
+	var burst: CPUParticles3D = _bursts[_next]
+
+	_next = 1 - _next
+	burst.global_position = Vector3(point.x, _hero.global_position.y + PUFF_SIZE * 0.18, point.z)
+	burst.direction = (Vector3.UP * 0.55 + flat.normalized()).normalized()
+	burst.restart()
+
+
 static func _burst() -> CPUParticles3D:
 	var burst: CPUParticles3D = CPUParticles3D.new()
 	var mesh: QuadMesh = QuadMesh.new()

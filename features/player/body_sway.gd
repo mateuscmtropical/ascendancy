@@ -16,8 +16,8 @@ const LEAN_STIFFNESS: float = 320.0
 const LEAN_DAMPING: float = 35.8
 const STRETCH_STIFFNESS: float = 900.0
 const STRETCH_DAMPING: float = 26.0
-## Empurrão na mola da altura (por segundo): pulo estica ~4%, pouso de pulo cheio amassa ~7%.
-const JUMP_STRETCH_KICK: float = 3.0
+## Empurrão na mola da altura (por segundo): pulo estica firme na decolagem, pouso cheio amassa ~7%.
+const JUMP_STRETCH_KICK: float = 3.6
 const LAND_SQUASH_KICK: float = 5.6
 ## Queda mais lenta que a primeira (degrau, meio-fio) não amassa; da segunda em diante amassa tudo.
 const SOFT_LANDING_SPEED: float = 2.5

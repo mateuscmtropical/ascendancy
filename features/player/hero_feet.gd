@@ -18,9 +18,10 @@ const RESTING: Array[PlayerController.Stance] = [
 const WALKING: Array[PlayerController.Stance] = [
 	PlayerController.Stance.WALK, PlayerController.Stance.RUN
 ]
-## How much the knees sink when the body stops from each step (BodySway.brake).
+## How much the knees sink when the body stops from each step (BodySway.brake), calibrated on
+## unreal-motion-matching-run-jump.mp4 (deep athletic knee absorption on hard stops and pivots).
 const FAST: Dictionary[PlayerController.Stance, float] = {
-	PlayerController.Stance.RUN: 0.45, PlayerController.Stance.SPRINT: 0.8
+	PlayerController.Stance.RUN: 0.58, PlayerController.Stance.SPRINT: 1.0
 }
 ## Turning back at more than this (m/s), further than this from the way he goes (cosine).
 const BRAKE_SPEED: float = 1.4
