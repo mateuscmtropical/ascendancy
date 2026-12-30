@@ -10,10 +10,10 @@ const SWORD: StringName = &"sword"
 ## frente): a pegada a partir do osso, para onde aponta a lâmina e para onde olha o chato dela.
 ## Provisório até as bainhas da arte; números do Claude.
 const BACK_BONE: StringName = &"spine_03"
-const BACK_GRIP: Vector3 = Vector3(-0.17, 0.26, -0.19)
+const BACK_GRIP: Vector3 = Vector3(-0.17, 0.36, -0.19)
 ## Open the diagonal past the left hip. A vertical carry drove the tip into the
-## ground as the chest folded over the last cut of fang_flurry.
-const BACK_BLADE: Vector3 = Vector3(0.57, -0.9, -0.08)
+## ground as the chest folded over twin_fangs and the last cut of fang_flurry.
+const BACK_BLADE: Vector3 = Vector3(0.57, -0.9, -0.18)
 const BACK_FACE: Vector3 = Vector3(0.0, 0.0, -1.0)
 const HIP_BONE: StringName = &"pelvis"
 const HIP_GRIP: Vector3 = Vector3(0.19, 0.06, 0.02)
