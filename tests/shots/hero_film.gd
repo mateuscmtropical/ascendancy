@@ -12,7 +12,8 @@ extends Node3D
 ## [--foe-kind=<name of Creature.Species>] [--boss=<id>] [--far=<times the view>]
 ## [--hits="1.0:0:20 ..."] (a blow taken: when, from how many degrees to his left, damage)
 ## [--fight] [--seed=<n>] (it fights him and is the one
-## filmed; it never kills him) [--phase=<n>] (a boss that has already come that far).
+## filmed; it never kills him) [--phase=<n>] (a boss that has already come that far)
+## [--wear=<item,item>] (apparel for an unarmed combo, e.g. gauntlets and boots).
 ## Run with --fixed-fps 60 --resolution 420x420.
 
 const OFFSCREEN_POSITION: Vector2i = Vector2i(-20000, -20000)
@@ -122,6 +123,12 @@ func _get_ready() -> void:
 
 	if _arguments.has("--without"):
 		inventory.unequip(StringName(_arguments["--without"]))
+
+	for item_name: String in _arguments.get("--wear", "").split(",", false):
+		var item: StringName = StringName(item_name)
+
+		inventory.add_item(item, 1)
+		inventory.equip(item)
 
 	for hand: Array in [
 		["--right", ItemCatalog.Slot.MAIN_HAND], ["--off", ItemCatalog.Slot.OFF_HAND]
