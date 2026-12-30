@@ -1,9 +1,9 @@
 class_name PlayerDodge
 extends Node
-## Esquiva (Alt): um dash curto e imediato estilo Devil May Cry / Genshin Impact na direção
-## apertada (ou para a frente do corpo se nada), sem cambalhota lenta: arranco explosivo e baixo,
-## rastro de fitas de vento + ecos translúcidos da silhueta (DashTrail), postura baixa inclinada
-## (DashPose) e som próprio de corte de ar. Intocável nos primeiros INVULNERABLE_SECONDS, pagando
+## Esquiva (Alt): dash estilo Devil May Cry 5 (Trickster) / Genshin Impact na direção apertada (ou
+## para a frente do corpo se nada), com animação própria de 4 fases (antecipação, estilingue baixo,
+## freada atlética e assentamento — nunca ciclo de corrida), rastro em billboard + 3 ecos + anel
+## de choque (DashTrail) e som próprio. Intocável nos primeiros INVULNERABLE_SECONDS, pagando
 ## estamina em combate, cancelando recuperação de golpe e emendando ataque ao sair.
 ## Roda antes do PlayerController (prioridade de física menor) e, no dash, segura o passo dele e
 ## move o corpo sozinho; no fim devolve.
@@ -11,30 +11,32 @@ extends Node
 signal rolled
 
 const ACTION: StringName = &"dodge"
-## 4,6 m em 0,38 s com curva frontal (expoente 2,5, estudada quadro a quadro em
-## genshin-run-and-dash-comparison.mp4 a 20 fps): ~82% do deslocamento sai nos primeiros 0,19 s
-## (arranco inicial ~30 m/s) e desacelera suave até a velocidade da corrida na saída antecipada.
-const ROLL_DISTANCE: float = 4.6
-const ROLL_SECONDS: float = 0.38
+const DASH_LIBRARY: StringName = &"dash"
+const DASH_CLIP_NAME: StringName = &"Hero_Dash"
+## 5,0 m em 0,40 s com curva explosiva frontal (expoente 2,8, calibrada no dash do Genshin Impact
+## em genshin-run-and-dash-comparison.mp4): ~86% da distância sai na primeira metade (estilingue),
+## deixando a segunda metade para a freada atlética visível (ou saída imediata em corrida).
+const ROLL_DISTANCE: float = 5.0
+const ROLL_SECONDS: float = 0.4
 ## 0,28 s (~17 quadros a 60 Hz) intocável: janela do dash do Genshin (~16-18 quadros), cobre toda a
-## arrancada até a saída em corrida (0,266 s) e mantém folga sobre SLIP_WINDOW (0,24 s).
+## arrancada até a saída em corrida e mantém folga sobre SLIP_WINDOW (0,24 s).
 const INVULNERABLE_SECONDS: float = 0.28
 const STAMINA_COST: float = 20.0
-## Com o direcional apertado o dash nunca fica abaixo do passo pedido e entrega essa velocidade na
-## saída; passada esta parte dele (0,266 s), o direcional devolve o corpo direto na corrida/sprint.
-const RELEASE_SHARE: float = 0.7
-## Expoente da curva de arrancada (1 - (1 - share)^p): explosão concentrada no início, como Genshin.
-const BURST_POWER: float = 2.5
-## Sem direcional, o corpo freia firme ao assentar.
-const SETTLE_SPEED_SHARE: float = 0.25
+## Com o direcional apertado o dash entrega a corrida na saída; passada esta parte dele (0,27 s),
+## o direcional devolve o corpo direto na corrida/sprint.
+const RELEASE_SHARE: float = 0.68
+## Expoente da curva de arrancada (1 - (1 - share)^p): explosão concentrada no início.
+const BURST_POWER: float = 2.8
+## Sem direcional, o corpo freia firme ao assentar (pose de freada com poeira no pé dianteiro).
+const SETTLE_SPEED_SHARE: float = 0.12
+const BRAKE_DUST_SHARE: float = 0.58
 const FALL_GRAVITY: float = 20.0
 ## Giro rápido para a direção apertada (imediato sem estalar no primeiro quadro).
 const DASH_TURN_RATE: float = 48.0
-## Clipe desarmado de arrancada baixa (ual1/Sprint com pé de apoio à frente); armado usa a
-## arrancada da pegada com DashPose aprofundando o agacho mantendo quadril acima dos joelhos.
-const ROLL_ANIMATION: StringName = &"ual1/Sprint"
-const ARMED_DASH_PACE: float = 1.35
-const DASH_BLEND_SECONDS: float = 0.05
+## Clipe próprio do dash desarmado (criado na biblioteca &"dash" sobre a pose neutra limpa,
+## nunca ual1/Roll nem ual1/Sprint; DashPose dirige as 4 fases de corpo inteiro por cima).
+const ROLL_ANIMATION: StringName = &"dash/Hero_Dash"
+const DASH_BLEND_SECONDS: float = 0.04
 const DASH_SOUND: AudioStream = preload("res://art/audio/hero_dash.tres")
 const DASH_SOUND_DB: float = -2.5
 const DASH_SOUND_PITCH: float = 1.32
@@ -54,7 +56,8 @@ var _jump_left: float = 0.0
 ## O relógio do pulo acompanha a física mesmo enquanto o dash toma o corpo do jogador.
 var _seconds_since_ground: float = INF
 var _queued_direction: Vector3 = Vector3.ZERO
-var _is_armed_dash: bool = false
+var _grip: DashPose.Grip = DashPose.Grip.UNARMED
+var _did_brake_dust: bool = false
 var _trail: DashTrail
 var _slide: PlayerSlide
 var _pose: DashPose
@@ -78,6 +81,7 @@ func _ready() -> void:
 	_sound.pitch_scale = DASH_SOUND_PITCH
 	_sound.max_polyphony = 2
 	add_child(_sound)
+	_ensure_dash_library()
 
 
 func _physics_process(delta: float) -> void:
@@ -165,21 +169,22 @@ func start(direction: Vector3) -> void:
 	if not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
 		return
 
-	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+	_ensure_dash_library()
 	var clip: StringName = _roll_animation()
 
 	_dash_left = 0.0
 	_direction = flat
 	_seconds_left = ROLL_SECONDS
-	_is_armed_dash = hands != null and hands.is_armed()
+	_grip = _current_grip()
+	_did_brake_dust = false
 	fighter.cancel()
 	fighter.is_rolling = true
 	if _slide != null:
 		_slide.cancel()
 	player.set_physics_process(false)
-	model.play_animation(clip, _roll_pace(), DASH_BLEND_SECONDS, 0.0)
+	model.play_animation(clip, 1.0, DASH_BLEND_SECONDS, 0.0)
 	_release_motion_layers()
-	_ensure_pose().drive(0.0, _is_armed_dash)
+	_ensure_pose().drive(0.0, _grip, _carry_speed() <= 0.0)
 	_trail.begin(flat)
 	_play_dash_sound()
 	rolled.emit()
@@ -209,7 +214,11 @@ func _roll(delta: float) -> void:
 		player.climb_step(player.velocity * delta)
 
 	player.move_and_slide()
-	_ensure_pose().drive(share_now, _is_armed_dash)
+	_ensure_pose().drive(share_now, _grip, carry <= 0.0)
+
+	if carry <= 0.0 and not _did_brake_dust and share_now >= BRAKE_DUST_SHARE:
+		_did_brake_dust = true
+		_trail.brake_dust()
 
 	var is_released: bool = carry > 0.0 and _seconds_left <= ROLL_SECONDS * (1.0 - RELEASE_SHARE)
 
@@ -231,6 +240,30 @@ func _roll(delta: float) -> void:
 
 		fighter.is_on_the_move = carry > 0.0
 		fighter.is_rolling = false
+
+
+## Cria a biblioteca própria &"dash" no AnimationPlayer do modelo com o clipe &"dash/Hero_Dash"
+## (base limpa de postura sem ciclo de corrida, sobre a qual DashPose aplica as 4 fases do dash).
+func _ensure_dash_library() -> void:
+	var character: CharacterModel = model as CharacterModel
+
+	if character == null:
+		return
+
+	var anim_player: AnimationPlayer = (
+		character.get_node_or_null(^"AnimationPlayer") as AnimationPlayer
+	)
+
+	if anim_player == null or anim_player.has_animation_library(DASH_LIBRARY):
+		return
+
+	var lib: AnimationLibrary = AnimationLibrary.new()
+	var base: Animation = anim_player.get_animation(&"ual1/Idle").duplicate()
+
+	base.loop_mode = Animation.LOOP_NONE
+	base.length = ROLL_SECONDS
+	lib.add_animation(DASH_CLIP_NAME, base)
+	anim_player.add_animation_library(DASH_LIBRARY, lib)
 
 
 ## Solta Footwork, StrideTree, RunLean e SlopeFeet na entrada do dash: sem soltar o Footwork
@@ -308,7 +341,7 @@ func _carry_speed() -> float:
 	return PlayerController.SPEED_BY_STANCE[GroundGait.asked_by(input_vector)]
 
 
-## Parte do caminho feita na parte share do tempo: arranco frontal forte (1 - (1 - share)^2,5).
+## Parte do caminho feita na parte share do tempo: arranco frontal forte (1 - (1 - share)^2,8).
 static func _covered_at(share: float) -> float:
 	var left: float = 1.0 - clampf(share, 0.0, 1.0)
 
@@ -322,6 +355,18 @@ func _asked_direction() -> Vector3:
 	var asked: Vector3 = camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
 
 	return asked if not asked.is_zero_approx() else model.global_basis.z
+
+
+func _current_grip() -> DashPose.Grip:
+	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+
+	if hands == null or not hands.is_armed():
+		return DashPose.Grip.UNARMED
+
+	if hands.hold() in [WeaponPoses.Hold.TWO_HAND, WeaponPoses.Hold.SHIELD_TWO_HAND]:
+		return DashPose.Grip.TWO_HAND
+
+	return DashPose.Grip.ONE_HAND
 
 
 func _roll_animation() -> StringName:
@@ -339,8 +384,3 @@ func _roll_animation() -> StringName:
 		weapon_name = String(equipped) if not equipped.is_empty() else ""
 
 	return WeaponPoses.dash_clip(hands.hold(), weapon_name)
-
-
-## Uma passada explosiva completa dentro do tempo curto do dash (0,38 s -> ~0,51 s do ciclo).
-func _roll_pace() -> float:
-	return ARMED_DASH_PACE

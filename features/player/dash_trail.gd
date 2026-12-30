@@ -1,31 +1,47 @@
 class_name DashTrail
 extends Node3D
-## Rastro visual próprio do dash estilo DMC/Genshin: três fitas finas de vento num único
-## ImmediateMesh, dois ecos translúcidos da silhueta do herói (ArrayMesh reutilizados, sem
-## alocar por quadro) e um sopro de poeira na arrancada. Fica dormindo (set_process(false)) fora
-## do dash, sem custo no FPS.
+## Rastro visual completo do dash estilo DMC5 Trickster / Genshin Impact:
+## - 5 fitas de velocidade em billboard voltado para a câmera (nunca somem de perfil) num único
+##   ImmediateMesh (1 draw call);
+## - 3 ecos translúcidos (afterimages) congelados na pose própria do dash (ArrayMesh reutilizados);
+## - Anel de choque/vento (BurstRing) que explode na largada;
+## - Sopro de poeira e faíscas na largada + poeira de derrapagem na freada.
+## Tudo pré-alocado em _ready(); dorme (set_process(false)) fora do dash, sem custo no FPS.
 
 const GHOST_SHADER: Shader = preload("res://art/shaders/dash_ghost.gdshader")
-const RIBBON_LIFE: float = 0.24
-const MAX_SAMPLES: int = 28
-const GHOST_COUNT: int = 2
-const GHOST_LIFE: float = 0.28
-## Instantes da arrancada em que os ecos congelam a pose (largada separada do corpo e meio do dash).
-const GHOST_MARKS: Array[float] = [0.015, 0.095]
-## Deslocamentos locais das 4 fitas finas de vento (ombros, cintura e calcanhar de impulsão).
+const BURST_SHADER: Shader = preload("res://art/shaders/dash_burst.gdshader")
+
+const RIBBON_LIFE: float = 0.28
+const MAX_SAMPLES: int = 32
+const GHOST_COUNT: int = 3
+const GHOST_LIFE: float = 0.34
+## Captura os 3 ecos já na pose própria de arrancada (nunca em pé no quadro 0!).
+const GHOST_MARKS: Array[float] = [0.045, 0.105, 0.175]
+## 5 linhas de velocidade (ombros, peito central largo, quadril e calcanhar rente ao chão).
 const STREAM_OFFSETS: Array[Vector3] = [
-	Vector3(-0.28, 1.15, -0.06),
-	Vector3(0.28, 1.05, -0.06),
-	Vector3(0.0, 0.62, -0.1),
+	Vector3(-0.34, 1.05, -0.04),
+	Vector3(0.34, 0.98, -0.04),
+	Vector3(0.0, 0.86, -0.08),
+	Vector3(0.0, 0.52, -0.1),
 	Vector3(0.0, 0.18, -0.08),
 ]
-const STREAM_WIDTHS: Array[float] = [0.085, 0.085, 0.115, 0.09]
-## Azul-aço legível contra céu claro e areia sem virar neon.
-const STREAM_COLOR: Color = Color(0.2, 0.54, 0.86, 0.78)
-const DUST_PUFFS: int = 10
-const DUST_LIFETIME: float = 0.36
-const DUST_SIZE: float = 0.32
-## Detalhes faciais pequenos que não contribuem para a silhueta do eco translúcido.
+const STREAM_WIDTHS: Array[float] = [0.11, 0.11, 0.18, 0.13, 0.12]
+## Cores por fita: núcleo mais claro/ciano e bordas azul-safira legíveis no céu claro e masmorra.
+const STREAM_COLORS: Array[Color] = [
+	Color(0.16, 0.56, 0.94, 0.88),
+	Color(0.16, 0.56, 0.94, 0.88),
+	Color(0.42, 0.88, 1.0, 0.92),
+	Color(0.12, 0.44, 0.86, 0.84),
+	Color(0.24, 0.68, 0.96, 0.82),
+]
+const BURST_LIFE: float = 0.24
+const BURST_START_SCALE: float = 0.42
+const BURST_END_SCALE: float = 1.85
+const DUST_PUFFS: int = 14
+const DUST_LIFETIME: float = 0.42
+const DUST_SIZE: float = 0.38
+const SPARK_COUNT: int = 14
+const SPARK_LIFETIME: float = 0.34
 const SKIP_GHOST_PARTS: Array[StringName] = [&"Eyes", &"Eyebrows"]
 
 var _hero: Node3D
@@ -35,12 +51,11 @@ var _elapsed: float = 0.0
 var _ghost_index: int = 0
 var _direction: Vector3 = Vector3.FORWARD
 
-## Fitas de vento num único ImmediateMesh (um único draw call para as 3 fitas).
+## Fitas de vento em billboard num único ImmediateMesh.
 var _ribbon_node: MeshInstance3D = MeshInstance3D.new()
 var _ribbon_mesh: ImmediateMesh = ImmediateMesh.new()
 var _ribbon_material: StandardMaterial3D = StandardMaterial3D.new()
 var _points: Array[PackedVector3Array] = []
-var _side_axes: PackedVector3Array = PackedVector3Array()
 var _ages: PackedFloat32Array = PackedFloat32Array()
 
 ## Ecos translúcidos pré-alocados da silhueta do herói.
@@ -50,8 +65,14 @@ var _ghost_meshes: Array[ArrayMesh] = []
 var _ghost_ages: PackedFloat32Array = PackedFloat32Array()
 var _bake_scratch: ArrayMesh = ArrayMesh.new()
 
-## Sopro de poeira da arrancada no pé de apoio.
+## Anel de choque/vento na largada.
+var _burst_ring: MeshInstance3D = MeshInstance3D.new()
+var _burst_material: ShaderMaterial = ShaderMaterial.new()
+var _burst_age: float = BURST_LIFE
+
+## Poeira e faíscas na largada / freada.
 var _dust: CPUParticles3D
+var _sparks: CPUParticles3D
 
 
 func setup(hero: Node3D, model: CharacterModel) -> void:
@@ -64,8 +85,11 @@ func _ready() -> void:
 	top_level = true
 	_build_ribbons()
 	_build_ghosts()
+	_build_burst_ring()
 	_dust = _build_dust()
 	add_child(_dust)
+	_sparks = _build_sparks()
+	add_child(_sparks)
 	set_process(false)
 
 
@@ -77,8 +101,20 @@ func begin(direction: Vector3) -> void:
 	_ghost_index = 0
 	_clear_ribbons()
 	_sample_ribbons()
-	_kick_dust()
+	_fire_burst_ring()
+	_kick_dust(1.0)
+	_kick_sparks()
 	set_process(true)
+
+
+## Poeira de derrapagem no pé dianteiro ao frear no final do dash sem direcional.
+func brake_dust() -> void:
+	if not is_instance_valid(_hero) or _dust == null:
+		return
+
+	_dust.global_position = _hero.global_position + _direction * 0.35 + Vector3.UP * 0.12
+	_dust.direction = (_direction * 0.75 + Vector3.UP * 0.55).normalized()
+	_dust.restart()
 
 
 ## Encerra a emissão das fitas e ecos; o que já saiu termina de esmaecer sozinho.
@@ -93,6 +129,7 @@ func is_emitting() -> bool:
 func _process(delta: float) -> void:
 	_age_ribbons(delta)
 	_age_ghosts(delta)
+	_age_burst_ring(delta)
 
 	if _active and is_instance_valid(_hero):
 		_elapsed += delta
@@ -101,7 +138,7 @@ func _process(delta: float) -> void:
 
 	_draw_ribbons()
 
-	if not _active and _ages.is_empty() and not _has_live_ghosts():
+	if not _active and _ages.is_empty() and not _has_live_ghosts() and _burst_age >= BURST_LIFE:
 		set_process(false)
 
 
@@ -138,6 +175,47 @@ func _build_ghosts() -> void:
 		_ghost_meshes.append(baked)
 
 
+func _build_burst_ring() -> void:
+	var quad: QuadMesh = QuadMesh.new()
+
+	quad.size = Vector2.ONE
+	_burst_material.shader = BURST_SHADER
+	_burst_ring.top_level = true
+	_burst_ring.visible = false
+	_burst_ring.mesh = quad
+	_burst_ring.material_override = _burst_material
+	_burst_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_burst_ring)
+
+
+func _fire_burst_ring() -> void:
+	if not is_instance_valid(_hero):
+		return
+
+	_burst_age = 0.0
+	_burst_ring.visible = true
+	_burst_ring.global_position = _hero.global_position + Vector3.UP * 0.85 - _direction * 0.1
+	_burst_ring.global_basis = Basis.looking_at(_direction, Vector3.UP)
+	_burst_ring.scale = Vector3.ONE * BURST_START_SCALE
+	_burst_ring.set_instance_shader_parameter(&"fade", 1.0)
+
+
+func _age_burst_ring(delta: float) -> void:
+	if not _burst_ring.visible:
+		return
+
+	_burst_age += delta
+	if _burst_age >= BURST_LIFE:
+		_burst_ring.visible = false
+		return
+
+	var share: float = clampf(_burst_age / BURST_LIFE, 0.0, 1.0)
+	var ease_out: float = 1.0 - pow(1.0 - share, 2.2)
+
+	_burst_ring.scale = Vector3.ONE * lerpf(BURST_START_SCALE, BURST_END_SCALE, ease_out)
+	_burst_ring.set_instance_shader_parameter(&"fade", pow(1.0 - share, 1.35))
+
+
 func _build_dust() -> CPUParticles3D:
 	var burst: CPUParticles3D = CPUParticles3D.new()
 	var quad: QuadMesh = QuadMesh.new()
@@ -145,10 +223,10 @@ func _build_dust() -> CPUParticles3D:
 	var thins: Gradient = Gradient.new()
 
 	quad.size = Vector2.ONE * DUST_SIZE
-	grows.max_value = 1.8
-	grows.add_point(Vector2(0.0, 0.45))
-	grows.add_point(Vector2(1.0, 1.8))
-	thins.set_color(0, Color(0.72, 0.68, 0.62, 0.74))
+	grows.max_value = 2.0
+	grows.add_point(Vector2(0.0, 0.5))
+	grows.add_point(Vector2(1.0, 2.0))
+	thins.set_color(0, Color(0.68, 0.64, 0.58, 0.82))
 	thins.set_color(1, Color(0.76, 0.74, 0.7, 0.0))
 	burst.top_level = true
 	burst.emitting = false
@@ -160,12 +238,12 @@ func _build_dust() -> CPUParticles3D:
 	burst.mesh = quad
 	burst.material_override = FallDust.look()
 	burst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	burst.spread = 38.0
-	burst.initial_velocity_min = 1.6
-	burst.initial_velocity_max = 3.6
-	burst.gravity = Vector3.UP * 0.4
-	burst.damping_min = 2.5
-	burst.damping_max = 4.0
+	burst.spread = 42.0
+	burst.initial_velocity_min = 2.2
+	burst.initial_velocity_max = 4.6
+	burst.gravity = Vector3.UP * 0.5
+	burst.damping_min = 2.8
+	burst.damping_max = 4.2
 	burst.angle_min = -180.0
 	burst.angle_max = 180.0
 	burst.scale_amount_curve = grows
@@ -174,18 +252,61 @@ func _build_dust() -> CPUParticles3D:
 	return burst
 
 
-func _kick_dust() -> void:
+func _build_sparks() -> CPUParticles3D:
+	var sparks: CPUParticles3D = CPUParticles3D.new()
+	var quad: QuadMesh = QuadMesh.new()
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	var thins: Gradient = Gradient.new()
+
+	quad.size = Vector2(0.11, 0.11)
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	thins.set_color(0, Color(0.32, 0.88, 1.0, 0.95))
+	thins.set_color(1, Color(0.12, 0.44, 0.9, 0.0))
+	sparks.top_level = true
+	sparks.emitting = false
+	sparks.one_shot = true
+	sparks.explosiveness = 0.92
+	sparks.amount = SPARK_COUNT
+	sparks.lifetime = SPARK_LIFETIME
+	sparks.local_coords = false
+	sparks.mesh = quad
+	sparks.material_override = mat
+	sparks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sparks.spread = 52.0
+	sparks.initial_velocity_min = 3.0
+	sparks.initial_velocity_max = 6.2
+	sparks.gravity = Vector3.UP * 0.4
+	sparks.damping_min = 3.5
+	sparks.damping_max = 5.0
+	sparks.color_ramp = thins
+
+	return sparks
+
+
+func _kick_dust(power: float) -> void:
 	if not is_instance_valid(_hero) or _dust == null:
 		return
 
-	_dust.global_position = _hero.global_position + Vector3.UP * 0.14
-	_dust.direction = (Vector3.UP * 0.45 - _direction).normalized()
+	_dust.global_position = _hero.global_position + Vector3.UP * 0.15
+	_dust.direction = (Vector3.UP * 0.4 - _direction).normalized()
+	_dust.initial_velocity_max = 4.6 * power
 	_dust.restart()
+
+
+func _kick_sparks() -> void:
+	if not is_instance_valid(_hero) or _sparks == null:
+		return
+
+	_sparks.global_position = _hero.global_position + Vector3.UP * 0.72
+	_sparks.direction = (Vector3.UP * 0.25 - _direction).normalized()
+	_sparks.restart()
 
 
 func _clear_ribbons() -> void:
 	_ages.clear()
-	_side_axes.clear()
 
 	for stream in _points:
 		stream.clear()
@@ -197,12 +318,10 @@ func _sample_ribbons() -> void:
 
 	var basis_ref: Basis = Basis.looking_at(-_direction, Vector3.UP)
 	var origin: Vector3 = _hero.global_position
-	var side: Vector3 = basis_ref.x.normalized()
 
 	for index in STREAM_OFFSETS.size():
 		_points[index].append(origin + basis_ref * STREAM_OFFSETS[index])
 
-	_side_axes.append(side)
 	_ages.append(0.0)
 
 
@@ -214,7 +333,6 @@ func _age_ribbons(delta: float) -> void:
 
 	while not _ages.is_empty() and (_ages[0] >= RIBBON_LIFE or excess > 0):
 		_ages.remove_at(0)
-		_side_axes.remove_at(0)
 
 		for stream in _points:
 			stream.remove_at(0)
@@ -222,28 +340,48 @@ func _age_ribbons(delta: float) -> void:
 		excess -= 1
 
 
+## Fitas em billboard voltado para a câmera: largura cheia tanto de lado quanto de três-quartos
+## ou por trás (nunca vira fio de 1 pixel de perfil).
 func _draw_ribbons() -> void:
 	_ribbon_mesh.clear_surfaces()
 
 	if _ages.size() < 2:
 		return
 
+	var camera: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	var cam_pos: Vector3 = camera.global_position if camera != null else Vector3(0.0, 2.0, 5.0)
+
 	for stream_index in STREAM_OFFSETS.size():
 		var stream: PackedVector3Array = _points[stream_index]
 		var half_width: float = STREAM_WIDTHS[stream_index]
+		var base_color: Color = STREAM_COLORS[stream_index]
 
 		_ribbon_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _ribbon_material)
 
 		for sample in stream.size():
+			var pt: Vector3 = stream[sample]
+			var tangent: Vector3 = (
+				stream[sample] - stream[sample - 1]
+				if sample > 0
+				else stream[sample + 1] - stream[sample]
+			)
+			if tangent.length_squared() < 0.00001:
+				tangent = _direction
+
+			var to_cam: Vector3 = (cam_pos - pt).normalized()
+			var side: Vector3 = to_cam.cross(tangent).normalized()
+			if side.length_squared() < 0.01:
+				side = Vector3.UP
+
 			var freshness: float = clampf(1.0 - _ages[sample] / RIBBON_LIFE, 0.0, 1.0)
-			var alpha: float = STREAM_COLOR.a * pow(freshness, 1.3)
-			var edge: Color = Color(STREAM_COLOR.r, STREAM_COLOR.g, STREAM_COLOR.b, alpha)
-			var offset: Vector3 = _side_axes[sample] * (half_width * freshness)
+			var alpha: float = base_color.a * pow(freshness, 1.15)
+			var edge: Color = Color(base_color.r, base_color.g, base_color.b, alpha)
+			var offset: Vector3 = side * (half_width * (0.25 + 0.75 * freshness))
 
 			_ribbon_mesh.surface_set_color(edge)
-			_ribbon_mesh.surface_add_vertex(stream[sample] - offset)
+			_ribbon_mesh.surface_add_vertex(pt - offset)
 			_ribbon_mesh.surface_set_color(edge)
-			_ribbon_mesh.surface_add_vertex(stream[sample] + offset)
+			_ribbon_mesh.surface_add_vertex(pt + offset)
 
 		_ribbon_mesh.surface_end()
 
@@ -288,9 +426,6 @@ func _spawn_ghost(slot_index: int) -> void:
 	_ghost_ages[slot_index] = 0.0
 
 
-## Coleta todas as malhas visíveis de silhueta com pele registrada num esqueleto válido no
-## renderizador (em headless o RendererDummy devolve RID inválido e o bake não é chamado; na GPU
-## monta a silhueta inteira — cabeça, cabelo, tronco, braços, pernas, botas e armadura vestida).
 func _find_body_meshes() -> Array[MeshInstance3D]:
 	var parts: Array[MeshInstance3D] = []
 
@@ -331,7 +466,7 @@ func _age_ghosts(delta: float) -> void:
 		else:
 			var left: float = 1.0 - _ghost_ages[index] / GHOST_LIFE
 
-			_ghosts[index].set_instance_shader_parameter(&"fade", pow(left, 1.35))
+			_ghosts[index].set_instance_shader_parameter(&"fade", pow(left, 1.25))
 
 
 func _has_live_ghosts() -> bool:

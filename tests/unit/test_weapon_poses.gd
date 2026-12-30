@@ -249,15 +249,15 @@ func test_the_roll_follows_the_hold() -> void:
 	var dodge: PlayerDodge = player.find_children("*", "PlayerDodge", true, false)[0]
 	var inventory: Inventory = player.get_node("Inventory")
 
-	assert_eq(dodge._roll_animation(), &"melee/Sprint_Armed_Free")
+	assert_eq(dodge._roll_animation(), &"melee/Sword_Idle_Free")
 
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 
-	assert_eq(dodge._roll_animation(), &"melee/Sprint_Armed_2H")
+	assert_eq(dodge._roll_animation(), &"melee/Sword_Idle_2H")
 
 	inventory.equip(&"broquel")
 
-	assert_eq(dodge._roll_animation(), &"melee/Sprint_Armed")
+	assert_eq(dodge._roll_animation(), &"melee/Sword_Idle")
 
 	hands.set_armed(false)
 
