@@ -26,6 +26,7 @@ const MAX_REACH_FROM_CLIP: float = 0.3
 
 var _weapon: Node3D
 var _modifier: LeftArmGrip
+var _hands: WeaponHands
 
 
 ## Verdadeiro quando a segunda pegada da arma não cai onde os clipes de duas mãos põem a mão,
@@ -95,10 +96,12 @@ func _process(_delta: float) -> void:
 ## A arma na mão direita enquanto a pegada é de duas mãos (fora da troca de saque/guarda); null
 ## fora disso.
 func _weapon_in_two_hands() -> Node3D:
-	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+	if _hands == null:
+		_hands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+
 	var attachments: Array[Node]
 
-	if hands == null or not hands.is_two_handed() or hands.is_switching():
+	if _hands == null or not _hands.is_two_handed() or _hands.is_switching():
 		return null
 
 	if is_instance_valid(_weapon) and not _weapon.get_parent().is_queued_for_deletion():

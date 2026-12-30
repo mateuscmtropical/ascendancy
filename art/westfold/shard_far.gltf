@@ -1,0 +1,188 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "a423ae8cf9cd124fe2a9e17b4e4b4a54"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "shard_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "shard_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_westfold_iron"
+  },
+  {
+   "name": "M_haven_leaf"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 364,
+   "type": "VEC3",
+   "min": [
+    -11.150785446166992,
+    -4.835482120513916,
+    -4.493893146514893
+   ],
+   "max": [
+    11.17052936553955,
+    6.676355838775635,
+    6.2663798332214355
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 364,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 364,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 1584,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 864,
+   "type": "VEC3",
+   "min": [
+    -10.408103942871094,
+    2.8782732486724854,
+    -4.141193389892578
+   ],
+   "max": [
+    11.705110549926758,
+    7.072093963623047,
+    6.205004692077637
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 864,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 864,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 1296,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 4368,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4368,
+   "byteLength": 1456,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5824,
+   "byteLength": 1456,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 7280,
+   "byteLength": 3168,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10448,
+   "byteLength": 10368,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20816,
+   "byteLength": 3456,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 24272,
+   "byteLength": 3456,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 27728,
+   "byteLength": 2592,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "shard_far.bin",
+   "byteLength": 30320
+  }
+ ]
+}

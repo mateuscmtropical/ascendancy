@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "6478ba438a3dae978f388803eb1845b7"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "tree_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "tree_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_holdfast_bark"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 10345,
+   "type": "VEC3",
+   "min": [
+    -74.8086929321289,
+    -8.346855163574219,
+    -45.05397033691406
+   ],
+   "max": [
+    61.06124496459961,
+    112.41121673583984,
+    68.8121337890625
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 10345,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 10345,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 48894,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 124140,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 124140,
+   "byteLength": 41380,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 165520,
+   "byteLength": 41380,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 206900,
+   "byteLength": 97788,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "tree_far.bin",
+   "byteLength": 304688
+  }
+ ]
+}

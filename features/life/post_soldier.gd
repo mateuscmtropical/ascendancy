@@ -1,5 +1,5 @@
 class_name PostSoldier
-extends BeatWalker
+extends RoadWalker
 ## Soldado da guarnição de um posto (PostGarrison): um morador de armadura de ferro, capa na cor da
 ## bandeira do posto e arma, de sentinela ou de ronda.
 

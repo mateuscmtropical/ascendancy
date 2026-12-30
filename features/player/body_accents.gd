@@ -171,8 +171,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_pose_knee_dip(skeleton)
 
 	if moves_hips:
-		_plant_foot(skeleton, LEFT_LEG, _left_foot)
-		_plant_foot(skeleton, RIGHT_LEG, _right_foot)
+		LegReach.plant(skeleton, LEFT_LEG, _left_foot)
+		LegReach.plant(skeleton, RIGHT_LEG, _right_foot)
 
 	if not is_still and is_at_rest():
 		active = false
@@ -240,7 +240,7 @@ func _pose_head_lead(skeleton: Skeleton3D) -> void:
 	CastTension.turn_in_body(skeleton, &"Head", Vector3.UP, head_lead * (1.0 - LEAD_NECK_SHARE))
 
 
-## O quadril desce e o tronco dobra junto; os joelhos dobram depois, em _plant_foot.
+## O quadril desce e o tronco dobra junto; os joelhos dobram depois, em LegReach.plant.
 func _pose_knee_dip(skeleton: Skeleton3D) -> void:
 	var drop: float = knee_dip * DIP_SHARE * 2.0 * _leg_segment
 	var fold: float = drop / _leg_segment
@@ -256,55 +256,6 @@ func _lift_heel(foot: Transform3D, hold: float) -> Transform3D:
 	var lift: Vector3 = SHIFT_HEEL_LIFT * hold * 2.0 * _leg_segment
 
 	return Transform3D(toes_down * foot.basis, foot.origin + lift)
-
-
-## IK de dois ossos: o joelho dobra (ou estica) até a distância do quadril ao pé ser a de
-## target, a coxa gira até o pé chegar lá e o pé volta à rotação de target.
-func _plant_foot(skeleton: Skeleton3D, leg: Array[StringName], target: Transform3D) -> void:
-	var thigh: int = skeleton.find_bone(leg[0])
-	var calf: int = skeleton.find_bone(leg[1])
-	var foot: int = skeleton.find_bone(leg[2])
-	var hip: Vector3 = skeleton.get_bone_global_pose(thigh).origin
-	var knee: Vector3 = skeleton.get_bone_global_pose(calf).origin
-	var ankle: Vector3 = skeleton.get_bone_global_pose(foot).origin
-	var thigh_length: float = hip.distance_to(knee)
-	var shin_length: float = knee.distance_to(ankle)
-	var reach: float = clampf(
-		hip.distance_to(target.origin),
-		absf(thigh_length - shin_length) + 0.001,
-		thigh_length + shin_length - 0.001
-	)
-	var bend: float = (
-		_knee_angle(thigh_length, shin_length, hip.distance_to(ankle))
-		- _knee_angle(thigh_length, shin_length, reach)
-	)
-	var hinge: Vector3 = (knee - hip).cross(ankle - knee)
-	var swing: Quaternion
-	var calf_turn: Quaternion
-
-	# Perna esticada não tem plano: o joelho dobra para a frente.
-	hinge = hinge.normalized() if hinge.length_squared() > 1e-8 else Vector3.RIGHT
-	CastTension.turn_in_body(skeleton, leg[1], hinge, bend)
-	ankle = skeleton.get_bone_global_pose(foot).origin
-	swing = Quaternion((ankle - hip).normalized(), (target.origin - hip).normalized())
-
-	if swing.get_angle() > 1e-5:
-		CastTension.turn_in_body(skeleton, leg[0], swing.get_axis().normalized(), swing.get_angle())
-
-	calf_turn = skeleton.get_bone_global_pose(calf).basis.get_rotation_quaternion()
-	skeleton.set_bone_pose_rotation(
-		foot, calf_turn.inverse() * target.basis.get_rotation_quaternion()
-	)
-
-
-## Ângulo de dentro do joelho com o quadril a reach do pé (lei dos cossenos).
-func _knee_angle(thigh_length: float, shin_length: float, reach: float) -> float:
-	var cosine: float = (
-		(thigh_length * thigh_length + shin_length * shin_length - reach * reach)
-		/ (2.0 * thigh_length * shin_length)
-	)
-
-	return acos(clampf(cosine, -1.0, 1.0))
 
 
 ## Move o osso offset no espaço do esqueleto (Y para cima, o rosto para +Z).

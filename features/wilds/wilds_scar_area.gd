@@ -76,8 +76,10 @@ static func touching(scars: Array[WildsScar], area: Rect2) -> Array[WildsScar]:
 
 ## O quadrado do chão novo que a explosão abre, juntando os de scars que ela encosta; vazio se ela
 ## cabe num deles ou se passaria de MAX_SIDE.
-static func to_open(scars: Array[WildsScar], center: Vector3, fireball: float) -> Rect2:
-	var needed: Rect2 = covering(center, fireball)
+static func to_open(
+	scars: Array[WildsScar], center: Vector3, fireball: float, town: WildsClearing = null
+) -> Rect2:
+	var needed: Rect2 = _over_the_straw(scars, center, covering(center, fireball), town)
 	var touched: Array[WildsScar] = touching(scars, needed)
 	var merged: Rect2 = joining(touched, needed)
 	var is_covered: bool = (
@@ -85,6 +87,21 @@ static func to_open(scars: Array[WildsScar], center: Vector3, fireball: float) -
 	)
 
 	return Rect2() if is_covered or merged.size.x > MAX_SIDE else merged
+
+
+## No trigo o fogo corre o talhão inteiro: o chão novo já nasce do maior tamanho que ainda é fino.
+## ponytail: com outro chão perto fica o tamanho de sempre, e o fogo para na borda dele.
+static func _over_the_straw(
+	scars: Array[WildsScar], center: Vector3, needed: Rect2, town: WildsClearing
+) -> Rect2:
+	var side: float = WildsScar.FINE_SIDE
+	var corner: Vector2 = (needed.get_center() / CELL).round() * CELL - Vector2.ONE * side / 2.0
+	var field: Rect2 = Rect2(corner, Vector2.ONE * side)
+
+	if not field.encloses(needed) or not touching(scars, field).is_empty():
+		return needed
+
+	return field if WheatFire.straw_at(center, field, town) > 0.0 else needed
 
 
 ## Quadrado que contém needed e os chões que ele encosta.

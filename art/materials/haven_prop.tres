@@ -1,0 +1,15 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/haven_prop.gdshader" id="0"]
+[ext_resource type="Texture2D" path="res://art/town/textures/T_WoodTrim_BaseColor.png" id="1"]
+[ext_resource type="Texture2D" path="res://art/town/textures/T_WoodTrim_Normal.png" id="2"]
+[ext_resource type="Texture2D" path="res://art/materials/wares/T_Weave_Normal.png" id="3"]
+[ext_resource type="Texture2D" path="res://art/materials/wares/T_Skin_Normal.png" id="4"]
+
+[resource]
+resource_name = "M_haven_prop"
+shader = ExtResource("0")
+shader_parameter/wood_albedo = ExtResource("1")
+shader_parameter/wood_normal = ExtResource("2")
+shader_parameter/weave_normal = ExtResource("3")
+shader_parameter/skin_normal = ExtResource("4")

@@ -15,6 +15,7 @@ const FLAT_NORMAL: float = 0.85
 const HIGHEST_STEP: float = 1.2
 ## Folga acima do chão para o corpo não nascer preso nele.
 const CLEARANCE: float = 0.3
+const FLOOR_STEPS: int = 20
 
 
 ## O lugar livre mais perto de spot (x, z); ground dá a altura do chão em (x, z). Sem nenhum à
@@ -28,6 +29,22 @@ static func near(space: PhysicsDirectSpaceState3D, spot: Vector2, ground: Callab
 			return place
 
 	return Vector3(spot.x, ground.call(spot.x, spot.y) + CLEARANCE, spot.y)
+
+
+## Há chão logo abaixo de here, dentro de casa e de masmorra também? Espera uns passos de física: a
+## colisão de um pedaço novo só vale depois dele.
+static func finds_floor(world: World3D, here: Vector3) -> bool:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		here + Vector3.UP * CLEARANCE, here + Vector3.DOWN * HIGHEST_STEP, PlayerCamera.AIM_MASK
+	)
+
+	for _step in FLOOR_STEPS:
+		await (Engine.get_main_loop() as SceneTree).physics_frame
+
+		if not world.direct_space_state.intersect_ray(ray).is_empty():
+			return true
+
+	return false
 
 
 ## Onde se fica de pé em spot; Vector3.INF em cima de construção, encosta ou sem chão.

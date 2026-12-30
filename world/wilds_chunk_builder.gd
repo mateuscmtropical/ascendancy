@@ -4,13 +4,13 @@ extends RefCounted
 ## cores que casam com os vizinhos na emenda), fita de água dos rios e lagos, plantas e bichos.
 ## Puro: só lê o WildsTerrain e devolve um WildsChunk; pode rodar fora da thread principal.
 
-const MEADOW_GRASS: Color = Color(0.36, 0.66, 0.2)
+const MEADOW_GRASS: Color = Color(0.37, 0.6, 0.25)
 const FOREST_GRASS: Color = Color(0.17, 0.42, 0.17)
-const HIGHLAND_GRASS: Color = Color(0.5, 0.57, 0.34)
+const HIGHLAND_GRASS: Color = Color(0.42, 0.58, 0.3)
 ## Cor média do gramado da vila (T_Lawn_BaseColor.png): emenda sem costura com fazenda e ruínas.
 const TOWN_LAWN_GRASS: Color = Color(0.46, 0.63, 0.39)
 ## A relva fica mais amarelada no calor e mais azulada no frio.
-const WARM_TINT: Color = Color(1.1, 1.04, 0.78)
+const WARM_TINT: Color = Color(1.07, 1.03, 0.9)
 const COLD_TINT: Color = Color(0.86, 1.0, 1.06)
 const SHORE_SAND: Color = Color(0.72, 0.64, 0.46)
 ## Terra batida do miolo dos lugares do plano (cidades, postos, acampamentos): sem calçamento por
@@ -20,13 +20,16 @@ const PACKED_EARTH: Color = Color(0.52, 0.42, 0.29)
 const PACKED_EARTH_ALPHA: float = 0.9
 ## A margem vira areia até esta altura acima da água.
 const SHORE_HEIGHT: float = 0.7
-const LAKE_SIDES: int = 20
+const LAKE_SIDES: int = 40
 ## Lados da meia-lua de água na nascente.
 const SOURCE_CAP_STEPS: int = 8
 const PADDED_SAMPLES: int = WildsChunk.SAMPLES_PER_SIDE + 2
 ## Quanto a colisão do pedaço afunda num recorte (abaixo de qualquer cratera do BlastGround).
 const CUTOUT_COLLISION_DROP: float = 12.0
 ## Sombra de contato sob copas e moitas: escurece e puxa levemente para húmus sem virar estrada.
+## Em chão manso a diagonal da célula é sempre a mesma: só muda com esta folga (m).
+const SAME_HEIGHT: float = 0.3
+
 const CANOPY_SHADE_COLOR: Color = Color(0.14, 0.23, 0.1)
 const CANOPY_MAX_SHADE: float = 0.48
 const CANOPY_SHORE_LIMIT: float = 0.3
@@ -42,6 +45,8 @@ const CANOPY_SHADE_BY_KIND: Dictionary[WildsFlora.Kind, Vector2] = {
 	WildsFlora.Kind.APPLE_TREE: Vector2(4.4, 0.34),
 	WildsFlora.Kind.ORANGE_TREE: Vector2(4.4, 0.34),
 	WildsFlora.Kind.BLOOM_TREE: Vector2(4.8, 0.36),
+	WildsFlora.Kind.TIER_TREE_WIDE: Vector2(5.0, 0.38),
+	WildsFlora.Kind.TIER_TREE_BENT: Vector2(4.4, 0.34),
 	WildsFlora.Kind.PINE_FULL: Vector2(4.2, 0.34),
 	WildsFlora.Kind.PINE_MEDIUM: Vector2(4.2, 0.34),
 	WildsFlora.Kind.PINE_SLIM: Vector2(3.8, 0.32),
@@ -221,8 +226,16 @@ static func ground_color(terrain: WildsTerrain, x: float, z: float, height: floa
 	var color: Color = grass_color(terrain, x, z).lerp(SHORE_SAND, shore)
 	var earth: float = 0.0 if terrain.clearing == null else terrain.clearing.pads.earth_share(x, z)
 
+	if terrain.clearing != null and terrain.clearing.outskirts != null:
+		earth = maxf(earth, terrain.clearing.outskirts.earth_share(x, z))
+
+	if terrain.has_arches:
+		earth = maxf(earth, AnchorGround.trodden_share(x, z))
+
+	var bare: float = maxf(color.a, earth * PACKED_EARTH_ALPHA)
+
 	color = color.lerp(PACKED_EARTH, earth)
-	color.a = maxf(shore, earth * PACKED_EARTH_ALPHA)
+	color.a = bare
 
 	return color
 
@@ -233,13 +246,22 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 	var grass: Color = lowland.lerp(HIGHLAND_GRASS, terrain.highland_share(x, z))
 	var temperature: float = terrain.temperature_at(x, z)
 	var tint: Color = WARM_TINT if temperature > 0.0 else COLD_TINT
-	var natural: Color = grass * Color.WHITE.lerp(tint, absf(temperature))
+	var worn: float = WornGround.share(x, z) * (1.0 - terrain.forest_share(x, z))
+	var natural: Color = (grass * Color.WHITE.lerp(tint, absf(temperature))).lerp(
+		WornGround.EARTH, worn
+	)
 	var share: float = 1.0 if terrain.clearing == null else terrain.clearing.share_beyond_town(x, z)
 	var color: Color = TOWN_LAWN_GRASS.lerp(natural, share)
 
-	color.a = 0.0
+	color.a = worn * share * PACKED_EARTH_ALPHA
 
-	return color
+	if terrain.clearing != null and terrain.clearing.outskirts != null:
+		color = terrain.clearing.outskirts.painted(x, z, color)
+
+	if WestfoldSite.is_near(x, z) and WestfoldSite.is_on(terrain.floor_index, terrain.clearing):
+		return WestfoldSite.painted(x, z, color)
+
+	return FarmBelts.painted(x, z, color) if terrain.has_arches else color
 
 
 ## Alturas da colisão, de metro em metro, tiradas da própria malha (o pé pisa no que se vê).
@@ -247,6 +269,7 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 static func _fill_collision(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var corner: Vector3 = chunk.origin()
 	var clearing: WildsClearing = terrain.clearing
+	var has_mouths: bool = terrain.has_arches
 
 	chunk.collision_heights.resize(WildsChunk.COLLISION_SAMPLES * WildsChunk.COLLISION_SAMPLES)
 
@@ -261,6 +284,8 @@ static func _fill_collision(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 
 		if clearing != null and clearing.is_strictly_in_cutout(world_x, world_z):
 			height -= CUTOUT_COLLISION_DROP
+		elif has_mouths and BossGround.is_open(world_x, world_z):
+			height = NAN
 
 		chunk.collision_heights[sample] = height
 
@@ -270,6 +295,7 @@ static func _fill_triangles(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 	var samples: int = WildsChunk.SAMPLES_PER_SIDE
 	var clearing: WildsClearing = terrain.clearing
 	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
+	var has_mouths: bool = terrain.has_arches
 
 	if clearing == null:
 		_fill_full_triangles(chunk, cells, samples)
@@ -288,35 +314,32 @@ static func _fill_triangles(chunk: WildsChunk, terrain: WildsTerrain) -> void:
 		if clearing.is_in_cutout(cell_center.x, cell_center.y):
 			continue
 
-		(
-			chunk
-			. indices
-			. append_array(
-				[
-					vertex_corner,
-					vertex_corner + 1,
-					vertex_corner + samples,
-					vertex_corner + 1,
-					vertex_corner + samples + 1,
-					vertex_corner + samples,
-				]
-			)
-		)
+		if has_mouths and BossGround.is_open(cell_center.x, cell_center.y):
+			continue
+
+		chunk.indices.append_array(_cell_corners(chunk.heights, vertex_corner))
 
 
 static func _fill_full_triangles(chunk: WildsChunk, cells: int, samples: int) -> void:
-	chunk.indices.resize(cells * cells * 6)
-
 	for cell in cells * cells:
 		@warning_ignore("integer_division")
 		var corner: int = (cell / cells) * samples + cell % cells
 
-		chunk.indices[cell * 6] = corner
-		chunk.indices[cell * 6 + 1] = corner + 1
-		chunk.indices[cell * 6 + 2] = corner + samples
-		chunk.indices[cell * 6 + 3] = corner + 1
-		chunk.indices[cell * 6 + 4] = corner + samples + 1
-		chunk.indices[cell * 6 + 5] = corner + samples
+		chunk.indices.append_array(_cell_corners(chunk.heights, corner))
+
+
+## Os dois triângulos de uma célula. A diagonal liga os cantos de altura mais parecida: numa beira
+## de falésia que corta a grade de viés, a outra fazia uma fileira de dentes de serra.
+static func _cell_corners(heights: PackedFloat32Array, corner: int) -> PackedInt32Array:
+	var right: int = corner + 1
+	var below: int = corner + WildsChunk.SAMPLES_PER_SIDE
+	var far: int = below + 1
+	var usual: float = absf(heights[right] - heights[below])
+
+	if absf(heights[corner] - heights[far]) + SAME_HEIGHT < usual:
+		return [corner, right, far, corner, far, below]
+
+	return [corner, right, below, right, far, below]
 
 
 ## Fita de água de cada trecho de rio e disco de cada lago, mais largos que o espelho d'água: o
@@ -403,17 +426,21 @@ static func _fill_great_lake(chunk: WildsChunk, lake: WildsGreatLake) -> void:
 	for point in triangles:
 		chunk.water_indices.append(chunk.water_vertices.size())
 		chunk.water_vertices.append(Vector3(point.x - corner.x, lake.water, point.y - corner.y))
-		chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
+		chunk.water_colors.append(
+			WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0, WildsRiverFlow.OPEN_WATER)
+		)
 
 
 static func _add_lake(chunk: WildsChunk, center: Vector2, radius: float, water: float) -> void:
 	var first: int = chunk.water_vertices.size()
+	var in_world: Vector2 = center + Vector2(chunk.coords) * WildsChunk.SIZE
 
 	chunk.water_vertices.append(Vector3(center.x, water, center.y))
 	chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))
 
 	for side in LAKE_SIDES:
-		var rim: Vector2 = center + Vector2.from_angle(TAU * side / LAKE_SIDES) * radius
+		var toward: Vector2 = Vector2.from_angle(TAU * side / LAKE_SIDES)
+		var rim: Vector2 = center + toward * radius * WildsRiverFlow.pond_reach(toward, in_world)
 
 		chunk.water_vertices.append(Vector3(rim.x, water, rim.y))
 		chunk.water_colors.append(WildsRiverFlow.vertex_color(Vector2.ZERO, 0.0))

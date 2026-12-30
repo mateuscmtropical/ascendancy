@@ -29,6 +29,7 @@ func _ready() -> void:
 	for halt in barrow.road.halts:
 		_stops.append(_stop(float(halt["travelled"]) - BEHIND))
 		add_child(_stops.back())
+		barrow.rhyme.add_to(_stops.back(), _stops.size() - 1)
 
 
 func _process(delta: float) -> void:

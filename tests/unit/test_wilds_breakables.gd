@@ -257,7 +257,7 @@ func test_a_blast_breaks_from_its_center_outward() -> void:
 
 
 func test_a_reloaded_chunk_keeps_its_stumps_and_holes() -> void:
-	var plant: Dictionary = _plant_of(WildsFloraBreaker.Sort.TREE)
+	var plant: Dictionary = _plant_of(WildsFloraBreaker.Sort.TREE, WildsFlora.Kind.size())
 	var view: WildsChunkView = plant["view"]
 	var coords: Vector2i = view.chunk.coords
 	var fresh: WildsChunkView
@@ -349,9 +349,12 @@ func _strike(impact: Impact) -> void:
 
 
 ## Primeira planta do tipo nos pedaços carregados: view, key (chave de chunk.flora) e index.
-func _plant_of(sort: WildsFloraBreaker.Sort) -> Dictionary:
+## least_key: a chave a partir da qual procurar (Kind.size(): só as espécies repartidas em grupos).
+func _plant_of(sort: WildsFloraBreaker.Sort, least_key: int = 0) -> Dictionary:
 	for view: WildsChunkView in _streamer.views_in(Rect2(-1.0e4, -1.0e4, 2.0e4, 2.0e4)):
-		var found: Dictionary = _first_in(view, sort, func(_spot: Vector3) -> bool: return true)
+		var found: Dictionary = _first_in(
+			view, sort, func(_spot: Vector3) -> bool: return true, least_key
+		)
 
 		if not found.is_empty():
 			return found
@@ -359,13 +362,15 @@ func _plant_of(sort: WildsFloraBreaker.Sort) -> Dictionary:
 	return {}
 
 
-func _first_in(view: WildsChunkView, sort: WildsFloraBreaker.Sort, accepts: Callable) -> Dictionary:
+func _first_in(
+	view: WildsChunkView, sort: WildsFloraBreaker.Sort, accepts: Callable, least_key: int = 0
+) -> Dictionary:
 	var chunk: WildsChunk = view.chunk
 
 	for key: int in chunk.flora:
 		var count: int = chunk.flora[key].size() / WildsChunk.TRANSFORM_FLOATS
 
-		if WildsFloraBreaker.sort_of(WildsFlora.kind_of(key)) != sort:
+		if key < least_key or WildsFloraBreaker.sort_of(WildsFlora.kind_of(key)) != sort:
 			continue
 
 		for index in count:

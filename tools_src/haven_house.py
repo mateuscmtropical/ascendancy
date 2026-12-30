@@ -20,6 +20,7 @@ TILES = {
     "rust": [srgb(tone) for tone in ("A9503A", "9A4636", "BA6242")],
     "honey": [srgb(tone) for tone in ("D18A4C", "C27B45", "DB9A5B")],
     "teal": [srgb(tone) for tone in ("4E8A8C", "437A80", "5F9C98", "528292")],
+    "thatch": [srgb(tone) for tone in ("C9A862", "B8965A", "D8BB78", "A88550")],
 }
 SHUTTER = {name: srgb(tone) for name, tone in {"green": "5F8F6B", "blue": "4C7AA0", "red": "B24A3C", "ochre": "D79A3E", "plum": "7D5A80"}.items()}
 GREENS = [srgb(tone) for tone in ("6FA84F", "4F8A45", "8CBF5C", "3F7440")]
@@ -34,13 +35,14 @@ def stable(number: int, seed: int) -> float:
 
 class Wall:
     """One upright face: `origin` at its lower left seen from outside, `along` to the right, `out` to the viewer.
-    top: height, or [(u, height)] for a gable. openings: dicts with at (middle), z, w, h and arch (rise of a round head)."""
+    top: height, or [(u, height)] for a gable. openings: dicts with at (middle), z, w, h, arch (rise of a round head) and
+    steps (straight pieces of that head)."""
 
     def __init__(self, mesh: Mesh, origin, along, length: float, top, openings=(), bottom: float = 0.0) -> None:
         self.mesh, self.origin, self.along, self.length = mesh, np.asarray(origin, dtype=float), unit(along), length
         self.out = np.cross(self.along, UP)
         self.top = [(0.0, top), (length, top)] if np.isscalar(top) else top
-        self.openings = [{"z": 0.0, "arch": 0.0, **opening} for opening in openings]
+        self.openings = [{"z": 0.0, "arch": 0.0, "steps": 8, **opening} for opening in openings]
         self.bottom = bottom
 
     def at(self, u: float, z: float, away: float = 0.0) -> np.ndarray:
@@ -59,7 +61,7 @@ class Wall:
         cuts = {0.0, self.length, *(spot for spot, _height in self.top)}
 
         for opening in self.openings:
-            count = 8 if opening["arch"] else 1
+            count = opening["steps"] if opening["arch"] else 1
             cuts |= {opening["at"] + opening["w"] * (step / count - 0.5) for step in range(count + 1)}
 
         ordered = sorted(cut for cut in cuts if -1e-6 <= cut <= self.length + 1e-6)
@@ -173,7 +175,8 @@ class Wall:
 
         if opening["arch"]:
             rise = opening["arch"] + grow
-            points += [(opening["at"] - half * math.cos(math.pi * step / 8), high + rise * math.sin(math.pi * step / 8)) for step in range(1, 8)]
+            steps = opening["steps"]
+            points += [(opening["at"] - half * math.cos(math.pi * step / steps), high + rise * math.sin(math.pi * step / steps)) for step in range(1, steps)]
         else:
             points = [points[0], (points[1][0], high + grow), (opening["at"] + half, high + grow)]
 
@@ -381,6 +384,11 @@ class Slope:
         mesh.sheet("wood", grid - self.out * 0.09, under, flip=True, uv_scale=3.0)
 
     def tiles(self, mesh: Mesh, colors: list, wide: float = 0.31, step: float = 0.27) -> None:
+        if colors is TILES["thatch"]:
+            self._thatch(mesh, colors)
+
+            return
+
         if not mesh.detail:
             return
 
@@ -397,6 +405,36 @@ class Slope:
             for number in range(count + (row % 2)):
                 low, high = max(0.0, number - shift), min(count, number + 1 - shift)
                 self._tile(mesh, colors, share, left + width * low, left + width * high, steep)
+
+    def _thatch(self, mesh: Mesh, colors: list) -> None:
+        """Four courses of straw a hand thick, each with a combed, ragged foot over the one below."""
+        courses, columns = (4, 22) if mesh.detail else (2, 5)
+        random = mesh.random
+
+        for course in range(courses):
+            low, high = course / courses, min(1.0, (course + 1.25) / courses)
+            rows = [(low + 0.012, 0.03), (low, 0.2), (low + 0.03, 0.31), ((low + high) * 0.5, 0.25), (high, 0.13)]
+            ragged = [random.uniform(-0.018, 0.018) if mesh.detail else 0.0 for _ in range(columns + 1)]
+            grid, shades = [], []
+
+            for number, (share, away) in enumerate(rows):
+                left, right = self.left(share) - 0.06, self.right(share) + 0.06
+                line = [self.at(left + (right - left) * column / columns, share + (ragged[column] if number < 3 else 0.0), away + random.uniform(-0.02, 0.03)) for column in range(columns + 1)]
+                grid.append(line)
+                shades.append([mesh.tone(random.choice(colors), 0.1) * (0.6, 0.8, 1.1, 1.0, 0.86)[number] for _ in line])
+
+            mesh.sheet("straw", np.array(grid), np.array(shades).reshape(-1, 3))
+
+            if not mesh.detail:
+                continue
+
+            for _ in range(int((self.right(low) - self.left(low)) * self.length / courses * 26)):
+                share = random.uniform(low - 0.02, min(high, 1.0) - 0.05)
+                s = random.uniform(self.left(max(share, 0.0)), self.right(max(share, 0.0)))
+                away = 0.33 - 0.2 * max(0.0, (share - low) / (high - low))
+                length, slant = random.uniform(0.3, 0.6) / self.length, random.uniform(-0.07, 0.07)
+                points = [self.at(s - 0.014, share + length, away), self.at(s + 0.014, share + length, away), self.at(s + slant, share, away + 0.02)]
+                mesh.add("straw", points, np.tile(self.out, (3, 1)), [[0, 2, 1]], mesh.tone(random.choice(colors), 0.22) * 1.05)
 
     def _tile(self, mesh: Mesh, colors: list, share: float, left: float, right: float, steep: np.ndarray) -> None:
         """A flat clay tile with a rounded foot, its foot resting on the tile below."""
@@ -447,6 +485,9 @@ class Slope:
 def ridge_tiles(mesh: Mesh, start, end, colors: list, sag: float = 0.0, radius: float = 0.15) -> None:
     start, end = np.asarray(start, dtype=float), np.asarray(end, dtype=float)
     length = np.linalg.norm(end - start)
+    is_thatch = colors is TILES["thatch"]
+    radius *= 2.6 if is_thatch else 1.0
+    wrap = 1.5 if is_thatch else 1.1  # straw is bent over the ridge and down both sides of it
     count = max(1, round(length / 0.42)) if mesh.detail else 1
     along = unit(end - start)
     side = unit(np.cross(along, UP))
@@ -457,16 +498,16 @@ def ridge_tiles(mesh: Mesh, start, end, colors: list, sag: float = 0.0, radius: 
         points, normals = [], []
 
         for share, grown in ((first, 1.12), (second, 0.95)):
-            middle = start + (end - start) * share - UP * sag * (1.0 - (share * 2 - 1) ** 2)
+            middle = start + (end - start) * share - UP * (sag * (1.0 - (share * 2 - 1) ** 2) + (0.14 if is_thatch else 0.0))
 
             for part in range(6):
-                angle = math.pi * (part / 5.0) * 1.1 - 0.157
+                angle = math.pi * ((part / 5.0) * wrap - (wrap - 1.0) * 0.5)
                 out = side * math.cos(angle) + up * math.sin(angle)
                 points.append(middle + out * radius * grown)
                 normals.append(out)
 
         triangles = [triangle for part in range(5) for triangle in ((part, part + 7, part + 1), (part, part + 6, part + 7))]
-        mesh.add("tile", points, normals, triangles, mesh.tone(mesh.random.choice(colors) * 0.92, 0.1))
+        mesh.add("straw" if is_thatch else "tile", points, normals, triangles, mesh.tone(mesh.random.choice(colors) * 0.92, 0.1))
 
 
 def gable_roof(mesh: Mesh, middle, along, length: float, span: float, eave: float, rise: float, colors: list, over: float = 0.5, end: float = 0.45, sag: float = 0.1, hip: float = 0.0, flare: float = 0.16, timber=TIMBER) -> None:

@@ -21,6 +21,7 @@ var towns: Array[TownZone] = []
 var grass: WildsGrass = WildsGrass.new()
 var clutter: WildsNearClutter = WildsNearClutter.new()
 var far_trees: WildsFarTrees = WildsFarTrees.new()
+var skyline: TownSkyline = TownSkyline.new()
 ## Todos os bichos do andar; pens são os cercados da vila, dados antes de open.
 var creatures: CreatureRings = CreatureRings.new()
 var pens: Array[CreaturePen] = []
@@ -43,12 +44,42 @@ var villagers: VillageFolk = VillageFolk.new()
 
 ## A colina que anda pelo laço do sul, onde o andar tem a estrada dela.
 var barrow: OldBarrow
+var road_life: RoadLife
 
 ## A rua de Glasshaven, onde o andar tem a cidade dela.
+var glasshouse: GreatGlasshouse
+var glassworks: Glassworks
 var glasshaven: Glasshaven
+var siege: HavenSiege
+
+## O elo partido, o moinho e a fazenda no trigal, onde o andar tem o campo dele.
+var westfold: Westfold
+var waysides: Waysides
+var roadsides: Roadsides
+## As aldeias dos slimes grandes, na mata longe das cidades.
+var almosteads: Almosteads
+## Anchorfoot e a muralha da Corrente; também só no andar 1.
+var anchorfoot: Anchorfoot
+## A vila nas raízes da árvore que segura um elo, ao sul da estrada do norte.
+var holdfast: Holdfast
+var spirewick: Spirewick
+## O Grande Lago, com a barca e a ilha; também só no andar 1.
+var drowned_link: DrownedLink
+var roc_country: RocCountry
+## As garças que levam a um segredo, de noite.
+var heron_trails: HeronTrails
+## Os postos de vigia; o do norte é o do capitão da missão dos três fogos.
+var posts: Array[WatchPost] = []
+var north_post: WatchPost
 
 ## O aqueduto dela pelo campo, até a nascente na serra.
 var arches: ArchesView
+
+## O chafariz do largo da vila do leste, que a água deles enche.
+var eastwater: EastwaterWell
+
+## O carreteiro que os pedágios pararam, fora da porta de Eastwater.
+var carter: StuckCarter
 
 ## Os lugares dos chefes do andar, inteiros na cena desde o começo (o marco se vê de longe).
 var dungeons: Array[Dungeon] = []
@@ -99,16 +130,24 @@ func open(world_seed: int, floor_index: int = 0, clearing: WildsClearing = null)
 		streamer.terrain.rivers, floor_index, player, scars.height_at, _caster().explosion_spell
 	)
 	_add(water, "Water")
+	_open_far_lake(streamer.terrain.great_lake)
 	_caster().dragon_spell.blasted.connect(water.shock_at)
 	storm.listen_to(_caster().explosion_spell)
 	storm.listen_to(_caster().dragon_spell)
 	storm.warm_under(player)
 	_open_dungeons()
+	_open_westfold(floor_index)
+	_open_glasshaven()
+	_open_spirewick()
+	_open_holdfast(floor_index)
+	_open_lake()
+	_open_link_towers()
+	_open_posts()
 	_open_creatures(world_seed)
+	_open_camps()
 	_open_crew(garrison, WildsPlace.Kind.POST)
 	_open_crew(villagers, WildsPlace.Kind.VILLAGE)
 	_open_barrow()
-	_open_glasshaven()
 	see_far(player)
 	_listen_to_map()
 
@@ -133,6 +172,19 @@ func travel_to(spot: Vector2) -> void:
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 
 
+## Devolve o jogador ao ponto exato em que estava quando o jogo fechou; se o chão de lá não existe
+## mais (em cima da Old Barrow, na barca, voando), ao lugar livre mais perto.
+func return_to(here: Vector3) -> void:
+	player.process_mode = Node.PROCESS_MODE_DISABLED
+	start_at(here)
+	_put_player(here)
+
+	if await TravelLanding.finds_floor(player.get_world_3d(), here):
+		player.process_mode = Node.PROCESS_MODE_INHERIT
+	else:
+		await travel_to(Vector2(here.x, here.z))
+
+
 ## A vila murada da clareira e cada cidade ou vila do plano, pela área construída (WildsPlace.core).
 static func _safe_towns(floor_index: int, clearing: WildsClearing) -> Array[TownZone]:
 	var safe: Array[TownZone] = []
@@ -143,6 +195,9 @@ static func _safe_towns(floor_index: int, clearing: WildsClearing) -> Array[Town
 	for place in WildsPlace.all_of(FloorLayout.of_floor(floor_index + 1)):
 		if place.kind in WildsPlace.KIND_BY_TOWN.values():
 			safe.append(TownZone.new(place.core()))
+
+	if Holdfast.is_on(floor_index, clearing):
+		safe.append(TownZone.new(HoldfastGround.village()))
 
 	return safe
 
@@ -223,7 +278,8 @@ func _open_creatures(world_seed: int) -> void:
 	creatures.ground = ground_at
 	# No sorteio nenhum pedaço carregou ainda: quem sabe da água é o terreno inteiro.
 	creatures.is_water = streamer.terrain.is_water_at
-	creatures.clearing = _clearing
+	# A do relevo, com as estradas: sem elas o sorteio não sabe onde mora gente.
+	creatures.clearing = _ground_clearing
 	creatures.prey = player
 	creatures.day_night = day_night
 	creatures.pens = pens
@@ -232,6 +288,19 @@ func _open_creatures(world_seed: int) -> void:
 	creatures.is_water = streamer.is_water_at
 	_add(creatures, "Creatures")
 	CreatureVanish.warm(creatures)
+
+
+## The leader's house and the loot of every bandit camp.
+func _open_camps() -> void:
+	for place in CampBands.camps_among(_ground_clearing.pads.places):
+		var house: CampHouse = CampHouse.make(place, streamer.terrain.height_at)
+
+		CampLoot.all_of(place, streamer.terrain.height_at).map(add_child)
+
+		if house != null:
+			add_child(house)
+			creatures.chief_fell.connect(house.take_the_key)
+			streamer.camp_breakables.felled.connect(house.fall)
 
 
 func _open_crew(crew: PlaceCrew, kind: WildsPlace.Kind) -> void:
@@ -255,30 +324,141 @@ func _open_barrow() -> void:
 	barrow.listener = player
 	add_child(barrow)
 
+	if drowned_link != null:
+		drowned_link.answer = barrow.answer
+		drowned_link.sleeper.mate = func() -> Vector3: return barrow.body.head().global_position
 
+	road_life = RoadLife.new(trails, _ground_clearing.pads.places, barrow)
+	road_life.day_seconds = day_night.cycle_seconds()
+	road_life.listener = player
+	road_life.ground.height = RoadBridges.footing.bind(streamer.terrain.height_at)
+	road_life.ground.obstacles = streamer.obstacles_near
+	road_life.ground.is_water = streamer.terrain.is_water_at
+	add_child(road_life)
+
+
+## Antes dos bichos: os espantalhos e os Linkmites são cercados dele.
+func _open_westfold(floor_index: int) -> void:
+	if not WestfoldSite.is_on(floor_index, _ground_clearing):
+		return
+
+	westfold = Westfold.new(streamer.terrain.height_at, day_night, player)
+	add_child(westfold)
+	pens.append_array(westfold.beast_pens(ground_at))
+	anchorfoot = Anchorfoot.new(streamer.terrain.height_at, day_night, player)
+	add_child(anchorfoot)
+	add_child(OathRow.new(streamer.terrain.height_at, day_night, player))
+	waysides = Waysides.new(streamer.terrain.height_at, day_night, player)
+	add_child(waysides)
+	roadsides = Roadsides.new(streamer.terrain.height_at, day_night, player)
+	add_child(roadsides)
+	pens.append_array(waysides.beast_pens(ground_at))
+	pens.append_array(roadsides.beast_pens(ground_at))
+	almosteads = Almosteads.new(streamer.terrain.height_at, day_night, player)
+	add_child(almosteads)
+	pens.append_array(almosteads.beast_pens(ground_at))
+
+
+## Também antes dos bichos: há bandidos e Linkmites nos Arcos Longos.
 func _open_glasshaven() -> void:
 	var place: WildsPlace = GlasshavenSite.place_among(_ground_clearing.pads.places)
 
 	if place != null:
 		glasshaven = Glasshaven.new(place, day_night, player)
+		glasshaven.gutters.storm = storm
 		add_child(glasshaven)
+		glasshouse = GreatGlasshouse.new(place, day_night, player)
+		add_child(glasshouse)
+		glassworks = Glassworks.new(place, day_night, player)
+		add_child(glassworks)
+		siege = HavenSiege.new(
+			glasshaven.position,
+			streamer.terrain.height_at,
+			streamer.terrain.is_water_at,
+			day_night,
+			player
+		)
+		add_child(siege)
 
 	if place != null and _ground_clearing.trails != null:
-		arches = ArchesView.new(streamer.terrain.height_at, glasshaven.position.y)
+		arches = ArchesView.new(streamer.terrain.height_at, day_night, player)
 		add_child(arches)
+		pens.append_array(ArchesFinds.pens(arches.beacon, ground_at))
+		_open_eastwater()
+
+
+func _open_eastwater() -> void:
+	var place: WildsPlace = EastwaterWell.place_among(_ground_clearing.pads.places)
+
+	if place == null:
+		return
+
+	eastwater = EastwaterWell.new(place, streamer.terrain.height_at, day_night, player)
+	add_child(eastwater)
+	carter = StuckCarter.new(place, streamer.terrain.height_at, player)
+	add_child(carter)
+	arches.water.arrived.connect(eastwater.fill)
+
+	if arches.water.has_arrived():
+		eastwater.fill(true)
+
+
+func _open_lake() -> void:
+	if DrownedLink.is_on(streamer.terrain):
+		drowned_link = DrownedLink.new(streamer.terrain, day_night, player)
+		add_child(drowned_link)
+		heron_trails = HeronTrails.new(streamer.terrain.height_at, day_night, player)
+		add_child(heron_trails)
+
+
+## As elo-torres e a Tower Roc, só no andar do Grande Lago.
+func _open_link_towers() -> void:
+	if DrownedLink.is_on(streamer.terrain):
+		roc_country = RocCountry.new(day_night, player)
+		add_child(roc_country)
+		add_child(ForemanDig.new())
+
+
+func _open_holdfast(floor_index: int) -> void:
+	if Holdfast.is_on(floor_index, _ground_clearing):
+		holdfast = Holdfast.new(streamer.terrain.height_at, day_night, player)
+		add_child(holdfast)
+
+
+func _open_spirewick() -> void:
+	var place: WildsPlace = WildsSpirePlan.place_among(_ground_clearing.pads.places)
+
+	if place != null:
+		spirewick = Spirewick.new(place, day_night, player)
+		add_child(spirewick)
+
+
+func _open_posts() -> void:
+	for place in WatchPost.posts_among(_ground_clearing.pads.places):
+		var post: WatchPost = WatchPost.new(place, day_night)
+
+		posts.append(post)
+		add_child(post)
+
+		if north_post == null and not post.is_taken():
+			north_post = post
+			post.post_captain(player)
 
 
 ## Bando sorteado em cima de pedra, barraca ou muro de acampamento e forte vai para o chão livre
-## mais perto (WildsPads.free_spot): ali dentro ele nascia preso.
+## mais perto (WildsPads.free_spot): ali dentro ele nascia preso. Nos acampamentos os bandos são os
+## das barracas (CampBands).
 func _free_bandit_sites() -> void:
-	for site: CreatureRings.Site in creatures.sites():
-		var spot: Vector2 = streamer.terrain.clearing.pads.free_spot(
-			Vector2(site.spot.x, site.spot.z), CreatureRings.GROUP_SPREAD
-		)
+	var pads: WildsPads = _ground_clearing.pads
+	var camps: Array[WildsPlace] = CampBands.camps_among(pads.places)
+	var sites: Array[CreatureRings.Site] = CampBands.settle(creatures.sites(), camps)
+
+	for site in sites:
+		var spot: Vector2 = pads.free_spot(Vector2(site.spot.x, site.spot.z), site.spread)
 
 		site.spot = Vector3(spot.x, site.spot.y, spot.y)
 
-	creatures.use_sites(creatures.sites())
+	creatures.use_sites(sites)
 
 
 func _open_plants(world_seed: int) -> void:
@@ -293,6 +473,18 @@ func _open_plants(world_seed: int) -> void:
 	_add(grass, "Grass")
 	_add(clutter, "NearClutter")
 	_add(far_trees, "FarTrees")
+	skyline.streamer = streamer
+	_add(skyline, "TownSkyline")
+
+
+func _open_far_lake(lake: WildsGreatLake) -> void:
+	if lake == null:
+		return
+
+	var far_lake: FarLake = FarLake.new(lake)
+
+	far_lake.horizon = horizon
+	_add(far_lake, "FarLake")
 
 
 func _add(part: Node, part_name: String) -> void:

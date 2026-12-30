@@ -40,6 +40,8 @@ var keep_clear_radius: float = 0.0
 ## Diz se o ponto do mundo tem o que queimar (o mundo gerado tira água e areia de margem); sem
 ## ela, todo chão que ainda é grama queima. É chamada da thread do fogo: não pode tocar em nó.
 var has_fuel_at: Callable
+## Quanto do ponto do mundo é palha seca, de 0 a 1 (FireCells.TINDER): o trigal. Também da thread.
+var tinder_at: Callable
 
 var _cells: FireCells
 var _thread: SteadyThread = SteadyThread.new()
@@ -203,6 +205,7 @@ func _begin_step() -> void:
 	_cells.spread_seconds = spread_seconds
 	_cells.spread_fade = spread_fade
 	_cells.has_fuel_at = has_fuel_at
+	_cells.tinder_at = tinder_at
 	_cells.plan = _plan if _plan != null and _plan.is_ready() else null
 
 

@@ -67,6 +67,8 @@ static var _warm_materials: Array[BaseMaterial3D] = []
 var is_silent: bool = false
 ## Set before play: the fire variant (charred body, red embers).
 var is_burned: bool = false
+## A cor em que acende o corpo pintado por vértice.
+var painted_glow: Color = Color.WHITE
 
 var _materials: Array[BaseMaterial3D] = []
 var _base_colors: Array[Color] = []
@@ -138,11 +140,11 @@ static func _in_fire() -> ShaderMaterial:
 	return _in_fire_material
 
 
-## Aquece o sumiço de todas as espécies antes da primeira morte: cada uma desfaz um corpo dela,
-## minúsculo e enterrado sob host, para o renderizador compilar os shaders do material que se desfaz
-## (transparência em pontinhos com brilho, outro para cada tipo de malha) e o das faíscas já na
-## carga da fase. Sem isto a primeira morte do jogo engasgava (vários quadros de compilação no
-## meio do golpe que acabou de matar).
+## Aquece todas as espécies na carga, antes da primeira luta. Lê os clipes de golpe e as vozes, e
+## cada uma desfaz um corpo dela, minúsculo e enterrado sob host, para o renderizador compilar os
+## shaders do material que se desfaz (transparência em pontinhos com brilho, outro para cada tipo de
+## malha) e o das faíscas. Sem isto a primeira morte do jogo engasgava (vários quadros de compilação
+## no meio do golpe que acabou de matar).
 static func warm(host: Node3D) -> void:
 	for species in Creature.Species.values():
 		_warm_species(species, host)
@@ -153,6 +155,12 @@ static func _warm_species(species: Creature.Species, host: Node3D) -> void:
 
 	host.add_child(body)
 	body.build(species, false)
+	ArtBody.library_of(ArtBook.BOOK_BY_SPECIES.get(species, {}))
+	CreatureVoice.warm(species)
+
+	for clip in body.death_clips():
+		FallDust.thud_seconds(body._animation_player.get_animation(clip))
+
 	_warm_body(body)
 
 
@@ -184,6 +192,10 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 		var source: BaseMaterial3D = instance.get_active_material(surface) as BaseMaterial3D
 		var copy: BaseMaterial3D
 
+		# A geleia do slime é um shader: quem se desfaz é a pele que veio no modelo.
+		if source == null:
+			source = instance.mesh.surface_get_material(surface) as BaseMaterial3D
+
 		if source == null:
 			continue
 
@@ -195,7 +207,10 @@ func _take_materials(mesh: GeometryInstance3D) -> void:
 		if is_burned:
 			copy.emission = BURN_GLOW_COLOR
 		else:
-			copy.emission = Color(copy.albedo_color, 1.0)
+			# Pintado por vértice, o branco do material não é a cor dele: acendia uma nuvem branca.
+			copy.emission = (
+				painted_glow if copy.vertex_color_use_as_albedo else Color(copy.albedo_color, 1.0)
+			)
 			copy.emission_texture = copy.albedo_texture
 		copy.emission_energy_multiplier = 0.0
 		instance.set_surface_override_material(surface, copy)

@@ -24,10 +24,11 @@ Para apagar: **primeiro** desfazer a junction (`[System.IO.Directory]::Delete("<
 
 ## Testes de lógica (sem janela nenhuma)
 ```
-timeout 300 $G --headless --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
+timeout 300 $G --headless --render-thread safe --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit
 ```
 `--headless` = renderer dummy: não gera imagem. Serve para rede, seed, combate, NPC.
 - Um arquivo só: somar `-gselect=test_x.gd`. A suíte inteira passa de 4 min: segundo plano.
+- `--render-thread safe` é obrigatório no `--headless`: o projeto desenha em thread separada (`thread_model=2`), e o renderizador falso do Godot 4.7.2 não protege as listas de textura e malha. Criar uma enquanto outra é apagada dava, por acaso, `Parameter "texture" is null` ou `Parameter "m" is null` num teste qualquer.
 - O GUT **pula calado** o arquivo de teste que não compila. `tests/unit/test_every_test_loads.gd` reprova nesse caso; rodando um arquivo só, conferir que a contagem de testes não veio zerada.
 - "Passou" não basta: procurar também `SCRIPT ERROR` na saída.
 - O `--headless` **não compila shader**: shader quebrado passa calado na suíte inteira. Mexeu em `.gdshader`/`.gdshaderinc`: compilar com `scripts/compile_shaders.gd` (no PC com a placa, ou na nuvem pelo Vulkan por software com `xvfb-run`, comando no começo do script) e procurar `SHADER ERROR`.

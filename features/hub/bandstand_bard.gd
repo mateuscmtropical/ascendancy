@@ -18,6 +18,7 @@ const TUNE_DB: float = -8.0
 const TUNE_CEILING_DB: float = -4.0
 const TUNE_UNIT_SIZE: float = 8.0
 const HEARING_DISTANCE: float = 45.0
+const HEARING_DISTANCE_SQ: float = HEARING_DISTANCE * HEARING_DISTANCE
 const LUTE_HEIGHT: float = 1.1
 const FADE_SECONDS: float = 2.0
 ## A trilha da vila está calada até a primeira distância e inteira a partir da segunda (metros).
@@ -31,6 +32,8 @@ var soundscape: Soundscape
 var _lute: TavernLute
 var _tune: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _level: float = 0.0
+var _last_tune_db: float = INF
+var _last_paused: bool = false
 
 
 func _ready() -> void:
@@ -51,21 +54,37 @@ func _process(delta: float) -> void:
 
 ## Um passo: de dia ela toca; a trilha da vila abaixa conforme quem ouve chega perto.
 func advance(delta: float, is_day: bool) -> void:
-	var distance: float = listener.global_position.distance_to(global_position)
-	var is_heard: bool = is_day and distance < HEARING_DISTANCE
+	var dist_sq: float = listener.global_position.distance_squared_to(global_position)
+	var is_heard: bool = is_day and dist_sq < HEARING_DISTANCE_SQ
 	var was_heard: bool = _level > 0.0
 
 	_lute.set_playing(is_day)
+
+	if not is_heard and not was_heard:
+		if _tune.playing:
+			_tune.stop()
+
+		return
+
+	var distance: float = sqrt(dist_sq)
+	var target_db: float
+	var paused: bool = soundscape.is_music_held
+
 	_level = move_toward(_level, float(is_heard), delta / FADE_SECONDS)
-	_tune.volume_db = TUNE_DB + linear_to_db(maxf(_level, 0.0001))
+	target_db = TUNE_DB + linear_to_db(maxf(_level, 0.0001))
 
-	if was_heard or is_heard:
-		soundscape.street_duck_db = duck_db_at(distance) * _level
+	if target_db != _last_tune_db:
+		_last_tune_db = target_db
+		_tune.volume_db = target_db
 
-	_tune.stream_paused = soundscape.is_music_held
+	soundscape.street_duck_db = duck_db_at(distance) * _level
+
+	if paused != _last_paused:
+		_last_paused = paused
+		_tune.stream_paused = paused
 
 	# Um player pausado diz que não está tocando: play() aqui recomeçaria a música do zero.
-	if _level > 0.0 and not _tune.playing and not _tune.stream_paused:
+	if _level > 0.0 and not _tune.playing and not paused:
 		_tune.play()
 
 	if _level <= 0.0 and _tune.playing:

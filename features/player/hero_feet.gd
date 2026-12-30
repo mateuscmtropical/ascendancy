@@ -1,0 +1,219 @@
+class_name HeroFeet
+extends RefCounted
+## When the hero's feet hold the ground (Footwork) and when they are the clip's: standing, on guard
+## and in a blow they hold it, so a run that ends brakes on its feet and a turn in place is made of
+## steps; walking, running and in the air the clip has them. Also shows the turn of the
+## blow of now (BlowFlourish) on the body.
+
+const NODE: NodePath = ^"Footwork"
+const HOLDING: Dictionary[PlayerController.Stance, bool] = {
+	PlayerController.Stance.IDLE: true,
+	PlayerController.Stance.GUARD: true,
+	PlayerController.Stance.ATTACK: true,
+	PlayerController.Stance.BLOCK: true,
+}
+const RESTING: Array[PlayerController.Stance] = [
+	PlayerController.Stance.IDLE, PlayerController.Stance.GUARD
+]
+const WALKING: Array[PlayerController.Stance] = [
+	PlayerController.Stance.WALK, PlayerController.Stance.RUN
+]
+## How much the knees sink when the body stops from each step (BodySway.brake).
+const FAST: Dictionary[PlayerController.Stance, float] = {
+	PlayerController.Stance.RUN: 0.45, PlayerController.Stance.SPRINT: 0.8
+}
+## Turning back at more than this (m/s), further than this from the way he goes (cosine).
+const BRAKE_SPEED: float = 1.4
+const BRAKE_COSINE: float = -0.6
+## Slower than this (m/s) the way of the travel says nothing.
+const MIN_SPEED: float = 0.4
+## In a blow, a foot leaves for the stance of the strike this long (s) before it, standing too: the
+## weight comes down with the blade.
+const ARRIVAL_SECONDS: float = 0.12
+## Once they left for the strike, no other step starts until this long (s) after it.
+const STRIKING_SECONDS: float = 0.1
+## The body leans into a blow in full at this speed (m/s).
+const DRIVE_SPEED: float = 5.0
+## Coming back from a blow that nothing follows, this long (s) after its strike, the steps are
+## slower and lower: one step from the lunge to the guard instead of two hurried ones.
+const RECOVERY_SECONDS: float = 0.22
+const RECOVERY_HASTE: float = 1.6
+const RECOVERY_LIFT: float = 0.6
+
+var _last_stance: PlayerController.Stance = PlayerController.Stance.IDLE
+var _is_arriving: bool = false
+var _cached_skeleton: Skeleton3D
+var _cached_feet: Footwork
+
+
+## The feet of that body, under every other layer of its skeleton; made on the first use (a new
+## body is another skeleton).
+static func of(model: CharacterModel) -> Footwork:
+	var skeleton: Skeleton3D = model.skeleton()
+	var feet: Footwork = skeleton.get_node_or_null(NODE) as Footwork
+
+	if feet == null:
+		feet = Footwork.new()
+		feet.name = String(NODE)
+		feet.strides = true
+		feet.stride = StrideTurn.new()
+		feet.breath = BattleBreath.new()
+		feet.strike = StrikeShape.new()
+		feet.hit = HitBend.new()
+
+		# The feet come last: whatever the trunk and the hips do, they stay on the ground.
+		for layer: Node in [feet, feet.hit, feet.strike, feet.stride, feet.breath]:
+			skeleton.add_child(layer)
+			skeleton.move_child(layer, 0)
+
+	return feet
+
+
+## Asked to run back the way he came, the hero brakes on his feet before he turns.
+static func brakes_to_turn(velocity: Vector3, asked: Vector3) -> bool:
+	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+
+	return (
+		flat.length() > BRAKE_SPEED
+		and not asked.is_zero_approx()
+		and flat.normalized().dot(asked.normalized()) < BRAKE_COSINE
+	)
+
+
+func follow(
+	stance: PlayerController.Stance,
+	fighter: UnarmedFighter,
+	model: CharacterModel,
+	sway: BodySway,
+	velocity: Vector3,
+	delta: float
+) -> void:
+	var feet: Footwork = _feet_of(model)
+	var is_flying_kick: bool = (
+		fighter.is_attacking() and fighter.current_attack() == UnarmedFighter.Attack.KICK
+	)
+
+	if (
+		FAST.has(_last_stance)
+		and stance in [PlayerController.Stance.IDLE, PlayerController.Stance.GUARD]
+	):
+		sway.brake(FAST[_last_stance])
+
+	_last_stance = stance
+	_show_flourish(fighter, model)
+	feet.velocity = velocity
+	feet.is_spinning = absf(model.flourish_yaw) > 0.0
+
+	feet.breath.tire(delta, fighter.is_attacking())
+	feet.breath.is_resting = stance in RESTING and not fighter.is_attacking()
+	feet.strike.follow(fighter)
+	sway.drive = _drive(fighter, model, velocity)
+	_arrive(fighter, feet)
+
+	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
+		feet.hold()
+	else:
+		feet.release()
+
+
+## The hips go where the body goes while the chest keeps the locked enemy in front (StrideTurn).
+func turn_stride(
+	stance: PlayerController.Stance, model: CharacterModel, velocity: Vector3, is_locked: bool
+) -> void:
+	var is_circling: bool = stance in WALKING and is_locked and velocity.length() > MIN_SPEED
+	var way: float = StrideTurn.angle_from(model.global_basis.z, velocity) if is_circling else 0.0
+
+	_feet_of(model).stride.travel(way)
+
+
+## A passada do ciclo de andar segue a velocidade do corpo (sem pé patinando na arrancada) e
+## avisa o som dos passos de onde o ciclo está, para o passo soar quando o pé pisa.
+func pace_stride(
+	stance: PlayerController.Stance,
+	model: CharacterModel,
+	velocity: Vector3,
+	footsteps: FootstepPlayer
+) -> void:
+	var pace: float = GroundGait.stride_pace(stance, Vector2(velocity.x, velocity.z).length())
+	var is_backward: bool = _feet_of(model).stride.is_backward
+
+	if pace == 0.0:
+		footsteps.stride_phase = FootstepPlayer.NO_STRIDE
+
+		return
+
+	model.pace_animation(-pace if is_backward else pace)
+	footsteps.stride_phase = model.animation_phase()
+
+	if is_backward:
+		footsteps.stride_phase = 1.0 - footsteps.stride_phase
+
+
+func _feet_of(model: CharacterModel) -> Footwork:
+	var skeleton: Skeleton3D = model.skeleton()
+
+	if skeleton == _cached_skeleton and is_instance_valid(_cached_feet):
+		return _cached_feet
+
+	_cached_skeleton = skeleton
+	_cached_feet = of(model)
+
+	return _cached_feet
+
+
+## How much the travel of the blow of now asks the body to lean forward.
+func _drive(fighter: UnarmedFighter, model: CharacterModel, velocity: Vector3) -> float:
+	if not fighter.is_attacking() or fighter.is_plunging():
+		return 0.0
+
+	return clampf(velocity.dot(model.global_basis.z.normalized()) / DRIVE_SPEED, 0.0, 1.0)
+
+
+func _arrive(fighter: UnarmedFighter, feet: Footwork) -> void:
+	var move: UnarmedFighter.Move = fighter.current_move()
+	var pace: float = fighter.animation_speed_of(move)
+	var left: float = INF
+	var is_recovering: bool
+
+	if fighter.is_attacking() and pace > 0.0:
+		left = (UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] - fighter.move_seconds()) / pace
+
+	is_recovering = fighter.is_attacking() and _is_past_strike(fighter, move, pace)
+	feet.haste = RECOVERY_HASTE if is_recovering else 1.0
+	feet.lift = RECOVERY_LIFT if is_recovering else 1.0
+	feet.rooted.is_on = (
+		fighter.is_attacking()
+		and not is_recovering
+		and feet.velocity.length() < MIN_SPEED
+		and not feet.is_spinning
+	)
+
+	feet.rooted.is_striking = (
+		feet.rooted.is_on and left < ARRIVAL_SECONDS and left > -STRIKING_SECONDS
+	)
+
+	if left > 0.0 and left < ARRIVAL_SECONDS and not _is_arriving:
+		feet.arrive(left, feet.velocity.length() > MIN_SPEED)
+
+	_is_arriving = left > 0.0 and left < ARRIVAL_SECONDS
+
+
+static func _is_past_strike(
+	fighter: UnarmedFighter, move: UnarmedFighter.Move, pace: float
+) -> bool:
+	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
+
+	return pace > 0.0 and (fighter.move_seconds() - strike) / pace > RECOVERY_SECONDS
+
+
+func _show_flourish(fighter: UnarmedFighter, model: CharacterModel) -> void:
+	var move: UnarmedFighter.Move = fighter.current_move()
+	var pace: float = fighter.animation_speed_of(move)
+	var is_shown: bool = fighter.is_attacking() and pace > 0.0
+	var seconds: float = fighter.move_seconds() / pace if is_shown else 0.0
+	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] / pace if is_shown else 0.0
+	var is_rightward: bool = BlowFlourish.is_rightward(fighter)
+
+	model.flourish_yaw = (
+		BlowFlourish.yaw(fighter.flourish, seconds, strike, is_rightward) if is_shown else 0.0
+	)

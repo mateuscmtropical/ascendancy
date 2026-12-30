@@ -1,0 +1,188 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "4940ecc190ffc8bde964ffb2e5d11ffa"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "arches_wall_end",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "arches_wall_end",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_haven_leaf"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 2376,
+   "type": "VEC3",
+   "min": [
+    -0.05561329051852226,
+    -7.110000133514404,
+    -1.690000057220459
+   ],
+   "max": [
+    8.90308952331543,
+    -0.08449768275022507,
+    1.690000057220459
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 2376,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 2376,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 13068,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 576,
+   "type": "VEC3",
+   "min": [
+    0.5961481928825378,
+    -5.707846164703369,
+    -1.5293846130371094
+   ],
+   "max": [
+    8.964303970336914,
+    -0.16615717113018036,
+    1.2908222675323486
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 576,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 576,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 864,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 28512,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28512,
+   "byteLength": 9504,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 38016,
+   "byteLength": 9504,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 47520,
+   "byteLength": 26136,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 73656,
+   "byteLength": 6912,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 80568,
+   "byteLength": 2304,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 82872,
+   "byteLength": 2304,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 85176,
+   "byteLength": 1728,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "arches_wall_end.bin",
+   "byteLength": 86904
+  }
+ ]
+}

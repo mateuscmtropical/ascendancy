@@ -1,0 +1,274 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "28bf693f4ed734fda44fa7784c1e591e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "savings",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "savings",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10,
+      "TEXCOORD_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_tile"
+  },
+  {
+   "name": "M_haven_fabric"
+  },
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 85,
+   "type": "VEC3",
+   "min": [
+    -0.30000001192092896,
+    0.0,
+    -0.30000001192092896
+   ],
+   "max": [
+    0.30000001192092896,
+    0.5400000214576721,
+    0.30000001192092896
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 85,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 85,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 384,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 68,
+   "type": "VEC3",
+   "min": [
+    -0.25,
+    0.4699999988079071,
+    -0.25
+   ],
+   "max": [
+    0.25,
+    0.6000000238418579,
+    0.25
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 68,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 68,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 288,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 78,
+   "type": "VEC3",
+   "min": [
+    -0.21400000154972076,
+    0.5166851878166199,
+    -0.21400000154972076
+   ],
+   "max": [
+    0.21352295577526093,
+    0.5433148145675659,
+    0.21400000154972076
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 78,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 78,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 78,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 360,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 1020,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1020,
+   "byteLength": 340,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1360,
+   "byteLength": 340,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1700,
+   "byteLength": 768,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2468,
+   "byteLength": 816,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3284,
+   "byteLength": 272,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3556,
+   "byteLength": 272,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3828,
+   "byteLength": 576,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4404,
+   "byteLength": 936,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5340,
+   "byteLength": 312,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5652,
+   "byteLength": 312,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5964,
+   "byteLength": 624,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6588,
+   "byteLength": 720,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "savings.bin",
+   "byteLength": 7308
+  }
+ ]
+}

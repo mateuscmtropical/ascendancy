@@ -1,0 +1,201 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "1c00a2f4b8ed2a7fb9e971a6edf0dccd"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "giant_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "giant_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6,
+      "TEXCOORD_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1278,
+   "type": "VEC3",
+   "min": [
+    -4.654659271240234,
+    -4.190000057220459,
+    -3.200000047683716
+   ],
+   "max": [
+    5.379916191101074,
+    6.058000087738037,
+    2.44476318359375
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1278,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1278,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 6174,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 508,
+   "type": "VEC3",
+   "min": [
+    -3.799999952316284,
+    -0.20000000298023224,
+    0.7900000214576721
+   ],
+   "max": [
+    -1.4500000476837158,
+    4.5,
+    2.982931137084961
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 508,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 508,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 508,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 2076,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 15336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15336,
+   "byteLength": 5112,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20448,
+   "byteLength": 5112,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 25560,
+   "byteLength": 12348,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 37908,
+   "byteLength": 6096,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 44004,
+   "byteLength": 2032,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 46036,
+   "byteLength": 2032,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 48068,
+   "byteLength": 4064,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 52132,
+   "byteLength": 4152,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "giant_far.bin",
+   "byteLength": 56284
+  }
+ ]
+}

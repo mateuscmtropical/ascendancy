@@ -1,0 +1,324 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "78bc41f56c60e52011d6de7797c3858d"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "siege_brazier",
+   "mesh": 0
+  },
+  {
+   "name": "Body0-convcolonly",
+   "mesh": 1
+  }
+ ],
+ "meshes": [
+  {
+   "name": "siege_brazier",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10,
+      "TEXCOORD_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "Body0-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 13
+     },
+     "indices": 14
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_iron"
+  },
+  {
+   "name": "M_camp_ember"
+  },
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 678,
+   "type": "VEC3",
+   "min": [
+    -0.3499999940395355,
+    -0.007998600602149963,
+    -0.3580353558063507
+   ],
+   "max": [
+    0.3881947994232178,
+    1.204261302947998,
+    0.41958102583885193
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 678,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 678,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 2970,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 65,
+   "type": "VEC3",
+   "min": [
+    -0.25,
+    0.800000011920929,
+    -0.25
+   ],
+   "max": [
+    0.25,
+    1.090000033378601,
+    0.25
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 65,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 65,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 288,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 64,
+   "type": "VEC3",
+   "min": [
+    -0.257462739944458,
+    0.9407598972320557,
+    -0.2588501274585724
+   ],
+   "max": [
+    0.2596200406551361,
+    1.3258644342422485,
+    0.25156065821647644
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 64,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 64,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 64,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 168,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 13,
+   "componentType": 5126,
+   "count": 8,
+   "type": "VEC3",
+   "min": [
+    -0.3199999928474426,
+    0.0,
+    -0.3199999928474426
+   ],
+   "max": [
+    0.3199999928474426,
+    1.2000000476837158,
+    0.3199999928474426
+   ]
+  },
+  {
+   "bufferView": 14,
+   "componentType": 5123,
+   "count": 18,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 8136,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8136,
+   "byteLength": 2712,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10848,
+   "byteLength": 2712,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 13560,
+   "byteLength": 5940,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 19500,
+   "byteLength": 780,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20280,
+   "byteLength": 260,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20540,
+   "byteLength": 260,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20800,
+   "byteLength": 576,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 21376,
+   "byteLength": 768,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22144,
+   "byteLength": 256,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22400,
+   "byteLength": 256,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22656,
+   "byteLength": 512,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 23168,
+   "byteLength": 336,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 23504,
+   "byteLength": 96,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 23600,
+   "byteLength": 36,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "siege_brazier.bin",
+   "byteLength": 23636
+  }
+ ]
+}

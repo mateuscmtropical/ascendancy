@@ -5,6 +5,7 @@ extends "res://tests/shots/standard_bench.gd"
 ## A primeira rodada numa máquina nova só aquece os shaders; valem as três seguintes.
 ## [--only=ação,...] só essas ações (ACTIONS); [--why] mostra os quadros mais lentos de cada etapa e
 ## onde o tempo foi (FrameProbe; com os scripts de profile_all.py, também as funções);
+## [--graphics=NOME:opção,...] troca opções do menu (GameSettings.Setting) por cima das do dono;
 ## [--shots=pasta] salva um print no meio de cada etapa (trava um quadro: não vale como medida).
 
 const OWNER_GRAPHICS: Dictionary[GameSettings.Setting, int] = {
@@ -61,6 +62,11 @@ func _start_game() -> void:
 
 	for setting in OWNER_GRAPHICS:
 		GameSettings.choose(setting, OWNER_GRAPHICS[setting])
+
+	for choice in String(_arguments.get("--graphics", "")).split(",", false):
+		var parts: PackedStringArray = choice.split(":")
+
+		GameSettings.choose(GameSettings.Setting[parts[0]], parts[1].to_int())
 
 	if _arguments.has("--why"):
 		_probe = FrameProbe.new()

@@ -6,27 +6,27 @@ extends RefCounted
 
 ## Reboco quase branco: dá a pincelada dos materiais da vila por cima da cor do vértice.
 const GRAIN_TEXTURE: Texture2D = preload("res://art/town/textures/T_TownPlaster_BaseColor.png")
-const GRAIN_SCALE: float = 0.35
 ## Cor média dela (sRGB), tirada da cor pedida para o resultado sair na cor pedida.
 const GRAIN_AVERAGE: Color = Color(0.9, 0.89, 0.87)
+const PAINTED_SHADER: Shader = preload("res://art/shaders/painted_mass.gdshader")
+## A vidraça leva no alfa do vértice o sorteio dela (de 0 a PANE_DRAW), que diz se acende à noite;
+## o resto da massa tem alfa 1. Duas vidraças no mesmo cubo de PANE_CELL metros acendem juntas.
+const PANE_DRAW: float = 0.9
+const PANE_CELL: float = 1.4
 const ARRAYS_META: StringName = &"arrays"
 
-static var _material: StandardMaterial3D
+static var _material: ShaderMaterial
 
 var _vertices: PackedVector3Array = PackedVector3Array()
 var _normals: PackedVector3Array = PackedVector3Array()
 var _colors: PackedColorArray = PackedColorArray()
 
 
-static func material() -> StandardMaterial3D:
+static func material() -> ShaderMaterial:
 	if _material == null:
-		_material = StandardMaterial3D.new()
-		_material.vertex_color_use_as_albedo = true
-		_material.albedo_texture = GRAIN_TEXTURE
-		_material.uv1_triplanar = true
-		_material.uv1_scale = Vector3.ONE * GRAIN_SCALE
-		_material.roughness = 0.95
-		_material.metallic_specular = 0.2
+		_material = ShaderMaterial.new()
+		_material.shader = PAINTED_SHADER
+		_material.set_shader_parameter(&"grain", GRAIN_TEXTURE)
 
 	return _material
 
@@ -36,7 +36,12 @@ static func tint_of(color: Color) -> Color:
 	var wanted: Color = color.srgb_to_linear()
 	var grain: Color = GRAIN_AVERAGE.srgb_to_linear()
 
-	return Color(wanted.r / grain.r, wanted.g / grain.g, wanted.b / grain.b)
+	return Color(wanted.r / grain.r, wanted.g / grain.g, wanted.b / grain.b, color.a)
+
+
+## O alfa da vidraça que está em `spot`, sempre o mesmo para o mesmo lugar da peça.
+static func pane_draw(spot: Vector3) -> float:
+	return posmod(hash(Vector3i((spot / PANE_CELL).floor())), 100) * 0.01 * PANE_DRAW
 
 
 func triangle_count() -> int:
@@ -55,6 +60,20 @@ func add_surface(arrays: Array, placed: Transform3D, tint: Color) -> void:
 		_vertices.append(placed * points[vertex])
 		_normals.append((upright * normals[vertex]).normalized())
 		_colors.append(tint * arrays[Mesh.ARRAY_COLOR][vertex] if has_colors else tint)
+
+
+## As vidraças de um modelo: como add_surface, e cada triângulo com o sorteio da vidraça dele.
+func add_panes(arrays: Array, placed: Transform3D, tint: Color) -> void:
+	var first: int = _colors.size()
+
+	add_surface(arrays, placed, tint)
+
+	for corner in range(first, _colors.size(), 3):
+		var middle: Vector3 = _vertices[corner] + _vertices[corner + 1] + _vertices[corner + 2]
+		var draw: float = pane_draw(middle / 3.0)
+
+		for index in 3:
+			_colors[corner + index].a = draw
 
 
 ## Mais uma cópia de uma malha pintada inteira (as arrays dela, sem índice), posta em `placed`. Tudo

@@ -2,7 +2,8 @@ class_name CreatureRingSites
 extends RefCounted
 ## Sorteia os lugares dos bandos em volta da vila: cada espécie no seu anel
 ## (CreatureRings.RING_BY_SPECIES), os rebanhos e os lugares extras da noite. O resto do andar é do
-## CreatureWildSites.
+## CreatureWildSites. Nenhum bando de slime daqui leva o slime grande: ele mora longe das cidades
+## (AlmosteadGround), pedido do dono de 24/12.
 
 const HERDS_PER_SPECIES: int = 4
 ## Lugares a mais só da noite: a roda ao redor da vila é a mesma da espécie. Sem bandido: o
@@ -47,8 +48,6 @@ func place(has_nights: bool) -> Array[CreatureRings.Site]:
 	for species in CreatureRings.HERD_RING_BY_SPECIES:
 		_place_species(species, HERDS_PER_SPECIES, _random.randf() * TAU)
 
-	_assign_leaders()
-
 	return _sites
 
 
@@ -84,7 +83,7 @@ func _place_site(species: Creature.Species, base_angle: float) -> void:
 		var spot: Vector3 = Vector3(sin(angle), 0.0, cos(angle)) * radius
 		var distance: float = (
 			_clearing.distance_to_footprint(spot.x, spot.z)
-			if _clearing
+			if _clearing != null and not _clearing.footprint_rects.is_empty()
 			else radius - TOWN_HALF_SIDE
 		)
 		var is_dry: bool = not _is_water.is_valid() or not _is_water.call(spot.x, spot.z)
@@ -93,35 +92,3 @@ func _place_site(species: Creature.Species, base_angle: float) -> void:
 			_sites.append(CreatureRings.Site.new(species, spot))
 
 			return
-
-
-## Todo lugar de espécie com líder leva um forte, exceto o mais perto da vila (primeiro contato).
-func _assign_leaders() -> void:
-	var nearest_by_species: Dictionary[Creature.Species, CreatureRings.Site] = {}
-	var nearest_distance: Dictionary[Creature.Species, float] = {}
-
-	for site in _sites:
-		var distance: float
-
-		if not CreatureRings.LEADER_BY_SPECIES.has(site.species):
-			continue
-
-		distance = _distance_to_village(site.spot)
-
-		if distance < nearest_distance.get(site.species, INF):
-			nearest_distance[site.species] = distance
-			nearest_by_species[site.species] = site
-
-	for site in _sites:
-		if (
-			CreatureRings.LEADER_BY_SPECIES.has(site.species)
-			and site != nearest_by_species.get(site.species)
-		):
-			site.has_leader = true
-
-
-func _distance_to_village(spot: Vector3) -> float:
-	if _clearing != null:
-		return _clearing.distance_to_footprint(spot.x, spot.z)
-
-	return Vector2(spot.x, spot.z).length()

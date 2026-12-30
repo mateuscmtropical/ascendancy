@@ -1,12 +1,28 @@
 # Uma arma em cada mão (P50): bastão da nuvem
 
-Ramo `combate/duas-armas`, com a `origin/main` até `abe68f7a` (#220). Pedido do dono: "usar uma arma em cada mão, tipo o power stance do Elden Ring".
+Ramo `combate/duas-armas`, com a `origin/integra/22-12` até `390817f4`. Pedido do dono: "usar uma arma em cada mão, tipo o power stance do Elden Ring".
 Referência de tudo aqui: **Elden Ring** (power stance). Duas armas do mesmo tipo batem juntas no botão da mão esquerda; de tipos diferentes, esse botão bate só com a esquerda; não há defesa.
 
 ## Estado
 - **Jogo (etapa 1, aprovada):** equipar arma na esquerda, trocar com as armas na mão, clique direito bate com as duas ou só com a esquerda, segurado vira golpe forte.
 - **Clipes (etapa 2):** os 35 de `tools_src/dual_moves.py` estão assados em `art/animations/melee.glb` (165 clipes; o arquivo foi de 25,6 para cerca de 34 MB).
-- **O jogo ainda NÃO toca esses 35 clipes.** Os golpes das duas armas e da esquerda usam os clipes e os tempos de uma mão (`Grip.TWIN` em `moveset_blows.gd`, linha `DUAL` em `weapon_poses.gd`). Ligar é a etapa 3, que este bastão deixa para depois do sim do coordenador; a rodada 1 não ligou porque isso muda o ritmo dos golpes, ou seja, a dificuldade.
+- **Golpes ligados (etapa 3, turno 1, 22/12):** as duas juntas tocam os `Twin_*` (`Grip.TWIN`), a esquerda sozinha toca os `*_Off` (`FighterMoves.OFF_ANIMATION_BY_MOVE`, mesmos tempos da direita) e parado é `Dual_Idle`, em guarda ou não. Passo, rolagem, tranco, saque e o corte só da direita ainda são os clipes do broquel.
+
+## Etapa 3, turno 1
+- **Arquivos:** 19 `Move` novos em `fighter_moves.gd`; as três tabelas de tempo de todos os golpes foram para `move_times.gd` (limite de 500 linhas), com os mesmos nomes em `FighterMoves`. Tabelas por pegada em `moveset_blows.gd`.
+- **Força (números do Claude, o dono não escolheu):** o combo das duas dá por segundo o que dá o de uma mão (diferença até 6%, `test_twin_moves.gd`). Estamina na mesma conta: mais por golpe, igual por segundo.
+- **Luta contra dois javalis, espada só atacando, 12 sementes, vida perdida em média:**
+
+| arma | uma | duas |
+|---|---|---|
+| espada curta | 34% | 20% |
+| adaga | 36% | 34% |
+| machado | 8% | 13% |
+| lança | 20% | 37% |
+
+  Vitória em todas. Espada curta e adaga na esquerda, só a esquerda batendo: 36%. Mais 24 sementes da espada: uma 28%, duas 28%.
+- **Armadilha:** o javali quebra quando a soma dos golpes chega a 96. Com 60 e 58 nos dois primeiros, as duas espadas o quebravam um golpe antes e a luta custava 5%. A força foi para o golpe que fecha (52, 53, 98; mesma soma).
+- **Repetir a luta:** `creature_fight.tscn -- --creature=boar --pack=2 --tactic=sword --right=espada_curta --left=espada_curta --seed=N`, com `--fixed-fps 60`.
 
 ## O que a rodada 1 mudou
 1. **`Slice_Off` (corte da adaga esquerda):** preparava com a mão cruzada na frente do peito e a lâmina sumia atrás das costas. Agora arma por cima do próprio ombro, com o cotovelo aberto, e termina para fora do corpo (`OFF_SLICE_COCK`; número do Claude, dono não escolheu). Lâmina fora da silhueta, visto de costas: 97% ou mais do quadro 0 ao 18 (antes 0% nos quadros 2 e 6). Do 20 em diante ela some porque o corpo já voltou à guarda.
@@ -24,18 +40,27 @@ Por arquivo (sem o `test_`; o número é quantos testes passaram, todos sem falh
 
 admin_panel 18, admin_panel_all 2, aim_drone 6, ambient_audio 6, animal_sounds 2, bandit 7, bandstand_bard 7, blade_edge 1, blade_grip 2, blade_trail 1, blast_ground 5, blast_wind 4, blow_damage_floor 5, blow_feel 14, blow_mark 8, blow_step 5, body_accents 4, body_sway 14, boitata 11, boitata_body 14, boitata_brain 11, boitata_gait 4, boitata_lair 9, boitata_model 3, boss 15, boss_catalog 8, boss_fight 16, boss_knight 5, boss_prize 8, boss_trappings 6, camera_ceilings 6, camera_overhangs 5, carriage 10, charge_circles 11, chimney_smoke 2, cleave_drawing 16, cleave_effect_stock 8, cleave_ribbon 2, cleave_spell 6, cloak_clear_of_back 2, combat_poses 4, combat_state 3, creature 18, creature_balance 17, creature_body_draws 4, creature_death 7, creature_feel 15, creature_flinch 3, creature_herd 16, creature_leap 6, creature_map 8, creature_models 13, creature_night 9, creature_pack 1, creature_perf 3, creature_push 3, creature_stride 3, creature_tiers 7, creature_vanish 3, creature_voice 5, creature_world 3, cut_trench 18, day_night_cycle 4, destruction 18, disney_motion 3, distance_fade 4, dragon_clock 7, dragon_path 14, dragon_spell 14, dragon_view 6, draw_attack 4, dual_clips 3, dual_pairs 6, dual_wield 12, dungeon 10, economy 12, effect_prewarm 3, equipment 18, every_test_loads 1, explosion_hearing 20, explosion_reach 2, explosion_spell 19, face_animator 7, fall_dust 7, fall_rescue 3, farm_machines 4, fight_camera 6, fight_summary 3, fighter_moves 10, fire_grid 15, fire_look 2, fireball_burst_look 9, fireball_charge_look 6, fireball_ground 5, fireball_over_old_ground 10, fireball_path 2, fireball_spell 17, fireball_tiers 6, fireball_trail 15, fireball_wilds_trail 6, floor_plan 6, flower_detail 3, frame_jobs 4, game_settings 4, gathered_items 4, gear_roll 7, grass_cover 3, grass_fire_ring 8, grass_pusher 3, ground_blast 4, ground_relief 7, ground_surface 3, guard_blow 2, heavy_clips 4, heavy_cut 9, heavy_in_game 3, heavy_two_hand 7, hero_attributes 12, hero_level 8, hit_sparks 4, hub_layout 18, idle_gestures 5, impact_frame 13, input_hints 3, interior_ambience 2, inventory 15, inventory_bag 8, inventory_in_game 1, inventory_sounds 8, item_icons 2, karma_crystal 4, lava_mark_pool 5, level_point_rows 8, level_up_notice 15, lightning_strikes 8, loot_toast 10, magic_circle_stack 5, map_travel 3, mask_brush 2, melee_clips 1, mesh_reads 3, mula_mount 17, mula_mount_terrain 2, mula_sem_cabeca 14, mushroom_cloud 20, outfit_in_game 10, own_threads 5, perf_explosion 6, perf_open_world 11, plane_slicer 6, player_combat 18, player_controller 16, player_death 15, player_fidgets 2, player_stagger 15, player_step 3, plunge_legs 3, post_garrison 9, quests 8, quick_use_wheel 17, radial_dial 7, regrowth 5, render_waits 5, render_waits_ahead 3, restore_wilds 2, roll_armed 1, roll_commitment 9, roll_cut 7, scabbard_clearance 3, scar_flora_areas 4, scorch_prewarm 4, secret_passage 4, shader_edges 1, shadowless_group 2, sheath_swing 1, shield_arc 3, shield_grips 5, shield_guard_clearance 1, shield_holds 5, shield_on_back 2, shop_screen 10, shop_trade 6, sight_clearer 3, sim_logic 17, single_shadow 6, sky_and_flowers 3, sky_clock 7, sky_events 9, sliced_hill 5, sooty_materials 14, soundscape 17, spell_aim 4, spell_caster 9, spell_detail 8, spell_feel 11, spell_grade 14, spell_mix 4, spell_wheel 10, spell_wheel_input 9, starter_weapons 3, storm 17, sun_through_glass 4, sunless_zone 2, sword_and_shield 13, sword_moves 17, sword_reach 6, target_lock 12, tavern_lute 8, tavern_night 16, tavern_seating 4, tavern_voices 12, thrust_level 1, town_gates 5, trailer4_shots 7, trench_sweep 5, two_hand_clips 9, two_hand_grip 4, two_hand_weapons 13, two_weapons 6, unarmed_fighter 18, village_folk 6, vitals 7, vitals_hud 10, voice_budget 3, walking_npc 14, water_buoyancy 7, water_crossing 6, water_distance 4, water_hits 5, water_pools 6, water_splashes 2, water_style 6, water_world 11, weapon_hand_over 2, weapon_movesets 16, weapon_poses 15, weapon_swap 2, wilds_big_scar 2, wilds_breakables 19, wilds_burn_cells 2, wilds_burnt_plants 3, wilds_camp_breakables 11, wilds_camp_layout 9, wilds_chopping 11, wilds_clearing 8, wilds_content 11, wilds_cut_strips 4, wilds_debris_ground 5, wilds_falling_group 10, wilds_far_grass 8, wilds_far_groves 11, wilds_flora_blanks 9, wilds_flora_cells 2, wilds_flora_index 3, wilds_flora_sweep 14, wilds_flower_picker 6, wilds_foliage 4, wilds_fort_layout 5, wilds_grass 7, wilds_grass_cuts 7, wilds_hull_forge 11, wilds_impostors 6, wilds_loose_piece 8, wilds_near_detail 5, wilds_place_walls 11, wilds_places 16, wilds_places_world 8, wilds_plant_fade 8, wilds_remnants 6, wilds_river_flow 6, wilds_roads 6, wilds_scar_draft_fire 3, wilds_scar_drafts 17, wilds_scar_fire 5, wilds_scar_joined_plants 2, wilds_scar_joins 3, wilds_scar_late_draft 2, wilds_scar_off_thread 1, wilds_scars 19, wilds_scene 2, wilds_spell_marks 8, wilds_streamer 11, wilds_thin_crown 14, wilds_tile_cut_masks 4, wilds_tree_cut 3, wilds_tree_falls 4, wilds_village 14, wilds_world 8, window_glass 3, wolf_grey 3, world_edge 4, world_life 12, world_map 8, wrist_snap 1.
 
-## Falta
-1. **Etapa 3, com o sim do coordenador:** criar os `Move` e ligar `Grip.TWIN`, a mão esquerda sozinha e a guarda `melee/Dual_Idle`. Tempos em `STRIKE_FRAMES`, `THRUST_FRAMES`, `CHAIN_FRAMES` e alcance em `EXTRA_REACH`, todos em `dual_moves.py`. Depois, a luta de 12 sementes contra dois javalis, comparada com a espada de uma mão (34% da vida perdida em média). Os números são do Claude, o dono não escolheu. Terceiro golpe, em quadros desde o começo do combo: espada 54,5 (uma mão 47), lança 46 (39), machado 67,5 (64), adaga 37 (36).
-2. **Ver no PC:** vídeo do jogo com duas armas. Aqui só houve folhas do Blender, de costas.
-3. **`Twin_Run_Cut`, quadro do impacto (12):** as duas espadas quase somem (0% e 7%), só nesse quadro. Não mexido. Abrir mais a esquerda em `SWEEP_AHEAD` passa do limite da mão (52°, limite 30°).
-4. **`Slash_Rising_Off` tem `FAILED` herdado:** a mão desvia 64° no quadro 9, igual ao `Slash_Rising` da direita que já está na main. `Heavy_Slash_Off` e `Run_Slash_Off` põem a lâmina 4 cm na coxa.
-5. **Abrir o PR** (não aberto, por ordem da rodada).
+## Etapa 3, turno 2 (parado em 22/12, 20:40, no meio)
+Junta-22 está no ramo. **As poses novas estão só em `tools_src/dual_moves.py`: o `melee.glb` do ramo ainda é o antigo**, o cozimento completo não terminou.
 
-## Quando juntar com o inventário (`ui/boneco-na-bolsa`)
-Ensaiado numa cópia descartável, com a constante ligada: `test_two_weapons`, `test_dual_wield`, `test_dual_pairs`, `test_inventory_places`, `test_inventory_bag`, `test_hero_stage`, `test_outfit_in_game` e `test_shown_damage` passaram.
-- Trocar `LEFT_HAND_TAKES_WEAPONS` para `true` em `features/inventory/worn_gear.gd`. Com `false`, os testes de duas armas deste ramo falham, porque a esquerda recusa a arma.
-- O único conflito de texto é em `docs/auditoria/2026-12-09_comparacao.md` (P50 e P51).
-- `hero_stage.gd`, `_hold`: chama `WeaponPoses.hold_of` sem dizer que a esquerda é uma arma, então o boneco usa a pegada de escudo. Hoje os clipes são os mesmos e não se vê; com a etapa 3 ligada, passar o quinto argumento (`has_off_blade`). A bainha da arma esquerda também não aparece no boneco.
+Medido em revisão (`--review`, só os clipes pedidos), antes e depois:
+
+| clipe | antes | depois |
+|---|---|---|
+| `Twin_Run_Cut`, lâminas à vista no impacto | 0% e 7% | 72% e 95% |
+| `Heavy_Slash_Off`, `Run_Slash_Off`, lâmina na coxa | 4,0 e 4,3 cm | 0 |
+| `Stab_Quick_Off`, giro do antebraço em meio quadro | 80 graus | 15 graus |
+| `Slash_Rising_Off`, mão desviada (limite 30) | 64 graus | 27 graus |
+
+Novos: 16 clipes `*_Dual` (a direita bate sozinha, a esquerda espera ao lado das costelas). **Não medidos na forma final:** `Heavy_Slash_Dual` e `Run_Slash_Dual` (a última chave subiu, para tirar 5,0 e 4,5 cm de lâmina na coxa).
+
+## Falta, nesta ordem
+1. Assar `melee.glb` inteiro. Clipes que mudam: `Twin_Run_Cut`, `Heavy_Slash_Off`, `Run_Slash_Off`, `Stab_Quick_Off`, `Slice_Off` (começa na pose nova da estocada), `Slash_Rising_Off`. Clipes novos: os 16 `*_Dual`. Comparar com o antigo: só esses 6 podem diferir, e nenhum `ARMS ... FAILED` nem lâmina na coxa nos `*_Off`, `*_Dual` e `Twin_*`.
+2. `git apply docs/nuvem/duas_armas_ligar_dual.patch` e apagar o arquivo: liga os `*_Dual` em `WeaponPoses.MOVE_CLIPS_BY_HOLD[Hold.DUAL]`, volta o limite do teste para 80 e testa os clipes novos. **Só depois do passo 1**, senão o jogo pede clipes que não existem. Os testes do patch nunca rodaram.
+3. Testes: `test_twin_moves`, `test_dual_clips`, `test_dual_pairs`, `test_dual_wield`, `test_weapon_poses`, `test_weapon_movesets`, `test_wrist_snap`, `test_thrust_level`; `test_creature_balance` em partes (`-gunit_test_name=`), porque inteiro passa de 1200 s.
+4. Vídeo de até 40 s contra bandidos (duas espadas, duas adagas, esquerda sozinha), `creature_fight.tscn`, câmera do jogador. Nada gravado.
+5. Pulo com duas armas (as duas batem no Elden Ring): sem clipe, fica para depois.
+6. Abrir o PR.
 
 ## Assar e conferir
 O site do Blender e o itch.io (KayKit) são bloqueados na nuvem. O Blender 5.2.3 vem do PyPI, com Python 3.13; sem o KayKit, as esquivas e a morte são reaproveitadas do `melee.glb` (`REUSED`).

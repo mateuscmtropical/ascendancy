@@ -88,7 +88,7 @@ func prepare_blast(world_center: Vector3, fireball: float) -> void:
 ## A explosão cava aqui: acha ou abre o chão de cratera do tamanho dela e põe a cratera na fila.
 func dig_crater(world_center: Vector3, radius: float, depth: float) -> void:
 	var scar: WildsScar = _scar_for(world_center, radius / ExplosionSpell.CRATER_SHARE)
-	var fitted: float = WildsTownEdge.fit_crater(town(), world_center, radius)
+	var fitted: float = WildsTownEdge.fit_crater(self, world_center, radius)
 
 	if scar == null or fitted == 0.0:
 		return
@@ -220,7 +220,7 @@ func area_to_open(center: Vector3, fireball: float) -> Rect2:
 	if _is_fixed_ground_at(center):
 		return Rect2()
 
-	return WildsScarArea.to_open(_scars, center, fireball)
+	return WildsScarArea.to_open(_scars, center, fireball, town())
 
 
 ## Um chão de cratera em area, ainda fora da cena; null sem pedaço embaixo dele todo.

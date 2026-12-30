@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "4a4dc1542b67ec14a9cec8e17be52e4b"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "ring_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "ring_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 246,
+   "type": "VEC3",
+   "min": [
+    -5.514873504638672,
+    -0.6391893625259399,
+    -5.788788795471191
+   ],
+   "max": [
+    5.487629413604736,
+    4.690000057220459,
+    5.261303901672363
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 246,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 246,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 1296,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 2952,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2952,
+   "byteLength": 984,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3936,
+   "byteLength": 984,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4920,
+   "byteLength": 2592,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "ring_far.bin",
+   "byteLength": 7512
+  }
+ ]
+}

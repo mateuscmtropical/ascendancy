@@ -36,7 +36,7 @@ func before_each() -> void:
 	_boss.rouse()
 	_step(Boss.RISE_SECONDS + 0.05)
 	_boss.phase = 3
-	_boss._end_vow()
+	BossVow.finish(_boss)
 
 
 func test_his_blows_hit_harder_and_none_kills_from_full_health() -> void:
@@ -48,6 +48,7 @@ func test_his_blows_hit_harder_and_none_kills_from_full_health() -> void:
 
 	assert_eq(BossCatalog.rage_of(&"boss_2", 2), {})
 	_boss._start_move(&"wide_spin")
+	_boss._tempo.rest()
 	_step(1.0)
 	assert_almost_eq(_target.blows[0].energy, 99.0, 0.01)
 

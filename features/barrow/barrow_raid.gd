@@ -5,6 +5,8 @@ extends Node3D
 ## por trecho entre paradas; quem sobrou some se o jogador desce e vai embora. São os bichos de
 ## sempre (Creature), com o convés no lugar do chão. Números do Claude, dono não escolheu.
 
+## O grupo de quem subiu nela: só estes contam para a missão (QuestCatalog).
+const BAND: StringName = &"stowaway"
 const RAIDERS: int = 3
 ## Um de cada vez: é herói de primeiro andar.
 const GAP_SECONDS: float = 6.0
@@ -80,6 +82,7 @@ func _send_next(delta: float) -> void:
 	raider.prey = prey
 	raider.group = _raiders
 	raider.position = CLIMB_AT + Vector3.UP * BarrowHull.walk_height(CLIMB_AT.z)
+	raider.add_to_group(BAND)
 	raider.died.connect(_raiders.erase)
 	_raiders.append(raider)
 	hull.add_child(raider)

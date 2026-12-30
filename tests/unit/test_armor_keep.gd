@@ -118,6 +118,27 @@ func test_the_lift_carries_the_hero_to_every_stop() -> void:
 	assert_almost_eq(lift.height(), lift.stops[1], 0.01)
 
 
+## Alavanca puxada de fora e o herói entra no poço: o estrado não o esmaga nem o enterra.
+func test_the_lift_stops_over_a_hero_at_the_foot_of_the_shaft() -> void:
+	var lift: DungeonLift = _keep.lift
+	var hero: PlayerController = await _hero_at(_start())
+
+	lift.restore()
+	hero.global_position = lift.global_position + Vector3(1.0, lift.stops[0] + 0.05, 1.0)
+	lift.go_to(0)
+	await _ride(hero, lift)
+	assert_eq(lift.at_stop, 1, "back where it came from")
+	assert_almost_eq(lift.height(), lift.stops[1], 0.01)
+	assert_almost_eq(hero.global_position.y, lift.stops[0], 0.2, "still on his feet below")
+
+	hero.global_position = _walk.foot_of(_start())
+	await wait_physics_frames(2)
+	lift.go_to(0)
+	await _ride(hero, lift)
+	assert_eq(lift.at_stop, 0, "and with nobody there it comes down")
+	lift.restore()
+
+
 func _ride(hero: PlayerController, lift: DungeonLift) -> void:
 	while lift.is_moving():
 		await get_tree().physics_frame
@@ -185,6 +206,73 @@ func test_chests_and_armors_have_room_to_stand() -> void:
 
 	assert_true(stuck.is_empty(), str(stuck))
 	assert_eq(_keep.chests.size(), 20)
+
+
+## Os 20 davam a mesma coisa (revisão de 22/12).
+func test_the_chests_hold_different_things_and_the_deep_ones_better() -> void:
+	var loots: Dictionary = {}
+	var worth: Dictionary[String, int] = {}
+
+	for index in _keep.chests.size():
+		var chest: DungeonChest = _keep.chests[index]
+
+		loots[str(chest.loot, chest.coins)] = true
+		assert_false(chest.loot.is_empty())
+		worth[_keep.plan.data["chests"][index][0]] = _worth(chest)
+
+	assert_eq(loots.size(), 20)
+	assert_gt(worth["Hidden tower"], worth["Gate wall"] * 5)
+	assert_gt(worth["Champion hall"], worth["Muster square"])
+
+
+## O preço de tudo o que o baú dá; o item tem de existir.
+func _worth(chest: DungeonChest) -> int:
+	var total: int = chest.coins
+
+	for item in chest.loot:
+		var info: Dictionary = GearRoll.info_of(item)
+
+		assert_false(info.is_empty(), item)
+		total += int(info["value"]) * chest.loot[item]
+
+	return total
+
+
+## A estátua era menor que a viva, e as armas dela flutuavam de longe (revisão de 22/12).
+func test_a_statue_is_as_tall_as_the_living_and_fades_whole() -> void:
+	var statues: Array = _keep.find_children("*", "LivingArmorModel", true, false)
+	var living: Creature = Creature.new()
+	var model: LivingArmorModel
+
+	living.species = Creature.Species.LIVING_ARMOR
+	add_child_autofree(living)
+	model = living.find_children("*", "LivingArmorModel", true, false)[0]
+	statues = statues.filter(func(one: LivingArmorModel) -> bool: return one.is_statue)
+	assert_gt(statues.size(), 40)
+
+	var sizes: Array = statues.map(
+		func(one: LivingArmorModel) -> float: return one.global_basis.get_scale().y
+	)
+
+	assert_almost_eq(sizes.min(), model.global_basis.get_scale().y, 0.12)
+
+	for statue: LivingArmorModel in statues:
+		var endless: Array = statue.find_children("*", "GeometryInstance3D", true, false).filter(
+			func(shown: GeometryInstance3D) -> bool: return shown.visibility_range_end <= 0.0
+		)
+
+		assert_eq(endless, [])
+
+
+func test_floors_trifles_and_lights_are_not_drawn_from_afar() -> void:
+	for light: Light3D in _keep.find_children("*", "Light3D", true, false):
+		assert_true(light.distance_fade_enabled, str(light.get_path()))
+
+	for region: Node3D in _keep.regions.values():
+		var floors: Node = region.get_node_or_null(^"KeepFloorA")
+
+		if floors != null:
+			assert_gt((floors as GeometryInstance3D).visibility_range_end, 0.0)
 
 
 func test_the_throne_faces_the_arena_door() -> void:

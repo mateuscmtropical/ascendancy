@@ -2,7 +2,8 @@ class_name DungeonLift
 extends Node3D
 ## O elevador no meio da masmorra: um estrado de tábuas que ocupa o poço inteiro e para em todos os
 ## andares ligados a ele. A alavanca do estrado o leva à parada seguinte (sobe até a última e volta
-## descendo, como o elevador de Stormveil); a que fica ao lado do poço, em cada andar, o chama.
+## descendo, como o elevador de Stormveil); a que fica ao lado do poço, em cada andar, o chama. Se
+## desce em cima do herói que entrou no poço, para e volta para a parada de onde saiu.
 ## Números do Claude, o dono não escolheu. "Restore world" o devolve à parada em que nasceu.
 
 signal arrived(stop: int)
@@ -13,6 +14,9 @@ const THICK: float = 0.4
 ## Folga entre o estrado e as paredes do poço.
 const GAP: float = 0.06
 const LEVER_REACH: float = 1.7
+const PLAYER_LAYER: int = 1 << 1
+## A camada de ar debaixo do estrado em que o herói conta como embaixo dele.
+const UNDER: float = 0.25
 const RIDE_PROMPT: String = "Pull the lever"
 const CALL_PROMPT: String = "Call the lift"
 const ARM_HEIGHT: float = 0.62
@@ -27,7 +31,10 @@ var call_levers: Array[DungeonSwitch] = []
 var _platform: AnimatableBody3D = AnimatableBody3D.new()
 var _first_stop: int = 0
 var _heading: int = 1
+var _left_stop: int = 0
 var _motion: Tween
+## O que há logo abaixo do estrado.
+var _under: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 
 
 ## width: o lado do poço; heights: as paradas; call_spot: onde fica a alavanca de chamar, no piso
@@ -74,6 +81,7 @@ func go_to(stop: int) -> void:
 		return
 
 	_levers().map(func(lever: DungeonSwitch) -> void: lever.is_used = true)
+	_left_stop = at_stop
 	at_stop = stop
 	_motion = create_tween()
 	_motion.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -94,6 +102,19 @@ func restore() -> void:
 	_heading = 1
 	_platform.position.y = stops[at_stop]
 	_rearm()
+
+
+func _physics_process(_delta: float) -> void:
+	if not is_moving() or stops[at_stop] >= height():
+		return
+
+	_under.transform = _platform.global_transform.translated(Vector3.DOWN * (THICK + UNDER * 0.5))
+
+	if get_world_3d().direct_space_state.intersect_shape(_under, 1).is_empty():
+		return
+
+	_motion.kill()
+	go_to(_left_stop)
 
 
 func _ride_on() -> void:
@@ -123,6 +144,9 @@ func _build_platform(kit: DungeonKit, width: float) -> void:
 	var share: float = side / width
 
 	box.size = Vector3(side, THICK, side)
+	_under.shape = BoxShape3D.new()
+	(_under.shape as BoxShape3D).size = Vector3(side, UNDER, side)
+	_under.collision_mask = PLAYER_LAYER
 	_platform.name = "Platform"
 	_platform.position.y = stops[at_stop]
 	DungeonGate.add_solids(_platform, [[box, Transform3D(Basis(), Vector3.DOWN * THICK * 0.5)]])

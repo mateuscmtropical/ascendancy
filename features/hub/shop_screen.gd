@@ -7,11 +7,12 @@ extends CanvasLayer
 ## o que o jogador pode vender (o equipado fica). O jogo pausa como no inventário; Esc, a tecla
 ## de interagir ou o X fecham, Tab/Shift+Tab trocam de aba e E não abre o inventário por cima. O
 ## lojista fala ao abrir, ao fechar, a cada compra e venda e quando as moedas não pagam
-## (Valheim, Genshin). As contas são do Inventory; aqui só se pede.
+## (Valheim, Genshin). Na do ferreiro que sabe temperar (Temper), a aba Temper troca ferro da
+## Corrente e moedas por arma mais forte. As contas são do Inventory; aqui só se pede.
 
 signal closed
 
-enum Mode { BUY, SELL }
+enum Mode { BUY, SELL, TEMPER }
 
 const GROUP: StringName = &"shop_screen"
 const CLOSE_ACTIONS: Array[StringName] = [&"toggle_menu", &"interact"]
@@ -20,10 +21,13 @@ const CLOSE_ACTIONS: Array[StringName] = [&"toggle_menu", &"interact"]
 const SWALLOWED_ACTIONS: Array[StringName] = [&"inventory", &"level_up"]
 const NEXT_TAB_ACTION: StringName = &"ui_focus_next"
 const PREVIOUS_TAB_ACTION: StringName = &"ui_focus_prev"
-const MODE_NAMES: Dictionary[Mode, String] = {Mode.BUY: "Buy", Mode.SELL: "Sell"}
+const MODE_NAMES: Dictionary[Mode, String] = {
+	Mode.BUY: "Buy", Mode.SELL: "Sell", Mode.TEMPER: "Temper"
+}
 const EMPTY_TEXT_BY_MODE: Dictionary[Mode, String] = {
 	Mode.BUY: "Sold out.",
 	Mode.SELL: "Nothing this shop will buy.\nEach shop only buys goods of its own trade.",
+	Mode.TEMPER: "No weapon of yours can take more chain iron.",
 }
 const REFERENCE_SIZE: Vector2 = Vector2(1920.0, 1080.0)
 const RAIL_RECT: Rect2 = Rect2(46.0, 0.0, 100.0, 1080.0)
@@ -37,6 +41,7 @@ const OPEN_SOUND: AudioStream = preload("res://art/audio/shop_open.wav")
 const CLOSE_SOUND: AudioStream = preload("res://art/audio/shop_close.wav")
 const BUY_SOUND: AudioStream = preload("res://art/audio/shop_buy.wav")
 const SELL_SOUND: AudioStream = preload("res://art/audio/shop_sell.wav")
+const TEMPER_SOUND: AudioStream = preload("res://art/audio/knight/knight_ward.tres")
 const POOR_SOUND: AudioStream = preload("res://art/audio/ui_click.wav")
 ## Trilha das lojas (Google Flow, CREDITS.md) no lugar da música do mundo, que fica parada.
 const SHOP_MUSIC: AudioStream = preload("res://art/audio/music/shop.ogg")
@@ -64,7 +69,7 @@ var _mouse_mode_before: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _voice: AudioStreamPlayer = AudioStreamPlayer.new()
 var _music: AudioStreamPlayer = AudioStreamPlayer.new()
-var _act_by_mode: Dictionary[Mode, Callable] = {Mode.BUY: buy, Mode.SELL: sell}
+var _act_by_mode: Dictionary[Mode, Callable] = {Mode.BUY: buy, Mode.SELL: sell, Mode.TEMPER: temper}
 
 
 func _ready() -> void:
@@ -116,7 +121,7 @@ func _input(event: InputEvent) -> void:
 
 	if event.is_action_pressed(NEXT_TAB_ACTION) or event.is_action_pressed(PREVIOUS_TAB_ACTION):
 		get_viewport().set_input_as_handled()
-		show_mode(Mode.SELL if mode == Mode.BUY else Mode.BUY)
+		_turn_tab(1 if event.is_action_pressed(NEXT_TAB_ACTION) else -1)
 
 
 ## Abre a loja na aba Buy: o jogo pausa, o mouse se solta e o lojista cumprimenta.
@@ -136,6 +141,7 @@ func open_shop(opened_shop: ShopCatalog.Shop) -> void:
 	get_tree().call_group(Soundscape.GROUP, &"hold_music", true)
 	_music.play()
 	chosen_item = &""
+	_tab_buttons[Mode.TEMPER].visible = _open_modes().has(Mode.TEMPER)
 	show_mode(Mode.BUY)
 
 
@@ -151,6 +157,22 @@ func close() -> void:
 	_music.stop()
 	get_tree().call_group(Soundscape.GROUP, &"hold_music", false)
 	closed.emit()
+
+
+## As abas desta loja: temperar é só com o ferreiro, e só depois que ele aprendeu.
+func _open_modes() -> Array[Mode]:
+	var modes: Array[Mode] = [Mode.BUY, Mode.SELL]
+
+	if shop == ShopCatalog.Shop.SMITH and Temper.is_known():
+		modes.append(Mode.TEMPER)
+
+	return modes
+
+
+func _turn_tab(step: int) -> void:
+	var modes: Array[Mode] = _open_modes()
+
+	show_mode(modes[posmod(modes.find(mode) + step, modes.size())])
 
 
 func show_mode(shown_mode: Mode) -> void:
@@ -181,6 +203,9 @@ func shown_items_for(shown_mode: Mode) -> Array[StringName]:
 	if shown_mode == Mode.BUY:
 		return ShopCatalog.stock_of(shop)
 
+	if shown_mode == Mode.TEMPER:
+		return TemperPanel.workable(_inventory)
+
 	for tab in ItemCatalog.TAB_NAMES:
 		items.append_array(_inventory.items_in(tab).filter(_is_sellable))
 
@@ -208,7 +233,10 @@ func choose(item: StringName) -> void:
 	for card_item in _cards:
 		_cards[card_item].set_chosen(card_item == item)
 
-	if item:
+	if item and mode == Mode.TEMPER:
+		_quantity.visible = false
+		TemperPanel.show_on(_detail, item, _inventory, _icons)
+	elif item:
 		_detail.set_amount_text("Owned: %d   Price: %d coins%s" % [count, price, shortage])
 		_quantity.reset(max_quantity(item))
 
@@ -237,7 +265,8 @@ func quantity() -> int:
 func act_on(item: StringName) -> void:
 	var act: Callable = _act_by_mode[mode]
 
-	act.call(item)
+	# Em Temper o painel mostra a arma como vai ficar; quem vai à forja é a escolhida.
+	act.call(chosen_item if mode == Mode.TEMPER else item)
 
 
 ## Compra a quantidade escolhida pelo preço da loja; sem moedas, o lojista avisa.
@@ -264,7 +293,22 @@ func sell(item: StringName) -> bool:
 	return was_sold
 
 
-## O texto do saldo no topo.
+## Reforça a arma escolhida; ela fica escolhida, para seguir subindo.
+func temper(item: StringName) -> bool:
+	var better: StringName = Temper.next(item)
+	var was_done: bool = Temper.work(_inventory, item)
+
+	_play(TEMPER_SOUND if was_done else POOR_SOUND)
+	_say(ShopCatalog.Line.BUY if was_done else ShopCatalog.Line.POOR)
+
+	if was_done:
+		chosen_item = better
+
+	show_mode(mode)
+
+	return was_done
+
+
 ## O texto da faixa do canto do cartão do item ("Owned x2", "Equipped" ou vazio).
 func card_tag_of(item: StringName) -> String:
 	return _cards[item].tag_text
@@ -283,7 +327,7 @@ func _show_price(count: int) -> void:
 	var price: int = _price_of(chosen_item)
 	var can_act: bool = mode == Mode.BUY or _inventory.sellable_count(chosen_item) >= count
 
-	if chosen_item.is_empty():
+	if chosen_item.is_empty() or mode == Mode.TEMPER:
 		return
 
 	_detail.set_action(
@@ -334,14 +378,16 @@ func _fill_grid(items: Array[StringName]) -> void:
 
 
 func _add_card(item: StringName) -> void:
-	var footer: String = "%d coins" % _price_of(item)
+	var footer: String = (
+		"%d iron" % Temper.cost_of(item).x if mode == Mode.TEMPER else "%d coins" % _price_of(item)
+	)
 	var card: ItemCard = (
 		ItemCard
 		. new(
 			item,
 			_inventory.count_of(item),
 			_icons.icon_for(item),
-			_inventory.is_equipped(item) and mode == Mode.SELL,
+			_inventory.is_equipped(item) and mode != Mode.BUY,
 			footer,
 			_inventory.count_of(item) if mode == Mode.BUY else 0,
 		)

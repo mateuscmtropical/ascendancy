@@ -33,7 +33,7 @@ func after_each() -> void:
 func test_a_full_ball_skimming_the_wilds_leaves_a_trail() -> void:
 	var ball: Fireball = BALL_SCENE.instantiate()
 	var ground: float = _streamer.height_at(_spawn.x, _spawn.z)
-	var aim: Vector3 = _spawn + Vector3.BACK * AIM_DISTANCE
+	var aim: Vector3 = _spawn + _clear_way() * AIM_DISTANCE
 	var direction: Vector3
 
 	add_child_autoqfree(ball)
@@ -171,3 +171,28 @@ func test_charge_burn_ignite_does_not_block_a_busy_fire_thread() -> void:
 
 	await wait_until(func() -> bool: return scar.fire._cells.burning.size() > 0, 5.0)
 	assert_gt(scar.fire._cells.burning.size(), 0, "o fogo enfileirado acende de verdade")
+
+
+## Um rumo sem tronco nem pedra na frente da bola: onde ela nasce o mundo pode ter plantado algo.
+func _clear_way() -> Vector3:
+	var from: Vector2 = Vector2(_spawn.x, _spawn.z)
+
+	for turn in 16:
+		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, TAU * turn / 16.0)
+		var to: Vector2 = from + Vector2(way.x, way.z) * AIM_DISTANCE
+		var blockers: Array = Array(_streamer.obstacles_near(from.x, from.y, AIM_DISTANCE + 4.0)).filter(
+			func(circle: Vector3) -> bool:
+				var middle: Vector2 = Vector2(circle.x, circle.y)
+
+				return (
+					Geometry2D.get_closest_point_to_segment(middle, from, to).distance_to(middle)
+					< circle.z + 1.5
+				)
+		)
+
+		gut.p("rumo %d: %d no caminho" % [turn, blockers.size()])
+
+		if blockers.is_empty():
+			return way
+
+	return Vector3.BACK

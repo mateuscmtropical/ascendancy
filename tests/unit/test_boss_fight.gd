@@ -108,15 +108,35 @@ func test_the_king_calls_his_guards_and_again_in_the_second_phase() -> void:
 	_fight = _new_fight(&"floor_boss")
 	_enter_arena()
 
-	assert_eq(_fight._guards.members().size(), 2)
+	assert_eq(_fight._guards.members().size(), 1)
 	assert_true(_fight._guards.members().all(_is_goblin))
 
-	_fight.boss._start_vow()
-	assert_eq(_fight._guards.members().size(), 4)
+	BossVow.start(_fight.boss)
+	assert_eq(_fight._guards.members().size(), 3)
 
 	_beat(_fight.boss)
 	await wait_physics_frames(2)
 	assert_eq(_fight._guards.members().size(), 0, "they go with the fight")
+
+
+func test_the_king_hits_his_own_guard_who_stands_in_the_way() -> void:
+	var guard: Creature
+
+	_fight = _new_fight(&"floor_boss")
+	_enter_arena()
+	guard = _fight._guards.members()[0]
+	guard.global_position = _fight.boss.global_position - _fight.boss.global_basis.z * 2.0
+	_fight.boss.landed.emit(Vector4(0.5, 30.0, 4.0, 120.0))
+	assert_eq(guard.vitals.share(Vitals.Pool.HEALTH), 1.0, "behind him it is safe")
+	guard.global_position = _fight.boss.global_position + _fight.boss.global_basis.z * 2.0
+	_fight.boss.landed.emit(Vector4(0.5, 30.0, 4.0, 120.0))
+	assert_almost_eq(guard.vitals.share(Vitals.Pool.HEALTH), 1.0 - BossGuards.FRIENDLY_SHARE, 0.01)
+	assert_true(guard.is_stunned(), "and his blow is lost")
+	_player.position = Vector3(0.0, 0.0, 8.0)
+	guard.vitals.refill()
+	guard.global_position = _fight.boss.global_position + Vector3(0.0, 0.0, 4.0)
+	autofree(ChainLash.draw(self, _fight.boss.global_position, 0.1, _fight.boss))._snap()
+	assert_lt(guard.vitals.share(Vitals.Pool.HEALTH), 1.0, "the chain catches him too")
 
 
 func test_a_blow_does_not_reach_the_hero_high_above() -> void:
@@ -190,8 +210,9 @@ func test_a_blow_of_each_phase_counts_the_level_of_the_boss(
 	_player.position = Vector3(0.0, 0.0, 2.0)
 	boss.rouse()
 	boss.phase = case[0]
-	boss._end_vow()
+	BossVow.finish(boss)
 	boss._start_move(case[1])
+	boss._tempo.rest()
 
 	for tick in ceili((strike.x + 0.05) * 60.0):
 		boss._physics_process(1.0 / 60.0)
@@ -299,7 +320,7 @@ func _beat(boss: Boss) -> void:
 		boss.vitals.take_damage(9999.0)
 
 		if boss.state() == Boss.State.VOW:
-			boss._end_vow()
+			BossVow.finish(boss)
 
 
 func _lost() -> float:

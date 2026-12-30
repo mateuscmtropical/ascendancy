@@ -1,0 +1,274 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "f87c5bba19d84d064c272b857ed1ea85"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "easel_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "easel_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "COLOR_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 9,
+      "NORMAL": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  },
+  {
+   "name": "M_haven_fabric"
+  },
+  {
+   "name": "M_haven_ware"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 286,
+   "type": "VEC3",
+   "min": [
+    -0.5600000023841858,
+    -0.002480502473190427,
+    -0.9740305542945862
+   ],
+   "max": [
+    1.2046467065811157,
+    1.9517648220062256,
+    0.7626436948776245
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 286,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 286,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 286,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 1500,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 63,
+   "type": "VEC3",
+   "min": [
+    -0.550000011920929,
+    0.874314546585083,
+    -0.29157277941703796
+   ],
+   "max": [
+    0.550000011920929,
+    1.6587791442871094,
+    -0.1346798688173294
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5120,
+   "count": 63,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5121,
+   "count": 63,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 288,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 160,
+   "type": "VEC3",
+   "min": [
+    0.806574821472168,
+    0.5849999785423279,
+    -0.7953481078147888
+   ],
+   "max": [
+    1.0959999561309814,
+    0.6200000047683716,
+    -0.6946519017219543
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5120,
+   "count": 160,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5121,
+   "count": 160,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 630,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 3432,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3432,
+   "byteLength": 1144,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4576,
+   "byteLength": 1144,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5720,
+   "byteLength": 2288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8008,
+   "byteLength": 3000,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11008,
+   "byteLength": 756,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11764,
+   "byteLength": 252,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12016,
+   "byteLength": 252,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12268,
+   "byteLength": 576,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12844,
+   "byteLength": 1920,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14764,
+   "byteLength": 640,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15404,
+   "byteLength": 640,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 16044,
+   "byteLength": 1260,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "easel_far.bin",
+   "byteLength": 17304
+  }
+ ]
+}

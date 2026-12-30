@@ -17,6 +17,8 @@ const INSPECTED_KINDS: Array[WildsFlora.Kind] = [
 	WildsFlora.Kind.OLD_TREE_WIDE,
 	WildsFlora.Kind.OLD_TREE_TALL,
 	WildsFlora.Kind.BLOOM_TREE,
+	WildsFlora.Kind.TIER_TREE_WIDE,
+	WildsFlora.Kind.TIER_TREE_BENT,
 	WildsFlora.Kind.PINE_FULL,
 	WildsFlora.Kind.PINE_MEDIUM,
 	WildsFlora.Kind.PINE_SLIM,

@@ -94,7 +94,11 @@ func show_inventory(inventory: Inventory, lit_place: ItemCatalog.Slot) -> void:
 
 	_light(lit_place)
 	_totals.show_inventory(inventory)
-	_stage.mirror(inventory, inventory.get_parent().get_node_or_null(^"CharacterModel"))
+	_stage.mirror(
+		inventory,
+		inventory.get_parent().get_node_or_null(^"CharacterModel"),
+		inventory.get_parent().get_node_or_null(^"WeaponHands")
+	)
 
 
 ## The place lit (NONE if none is), for the tests.

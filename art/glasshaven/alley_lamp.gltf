@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "8dacc34999855735df48e3a6f33e7d39"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "alley_lamp",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "alley_lamp",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 513,
+   "type": "VEC3",
+   "min": [
+    -0.20000000298023224,
+    2.1600000858306885,
+    -0.0032503847032785416
+   ],
+   "max": [
+    0.20000000298023224,
+    2.8565738201141357,
+    0.6932050585746765
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 513,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 513,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 513,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 1962,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 6156,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6156,
+   "byteLength": 2052,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8208,
+   "byteLength": 2052,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10260,
+   "byteLength": 4104,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 14364,
+   "byteLength": 3924,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "alley_lamp.bin",
+   "byteLength": 18288
+  }
+ ]
+}

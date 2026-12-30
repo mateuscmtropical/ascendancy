@@ -28,10 +28,11 @@ func add(chunk: WildsChunk, obstacle: Vector3) -> void:
 	var owner_id: int = create_shape_owner(self)
 	var spot: Vector3 = Vector3(obstacle.x, 0.0, obstacle.z)
 	var world: Vector3 = chunk.origin() + spot
+	var tall: float = chunk.low_obstacles.get(Vector2(obstacle.x, obstacle.z), HEIGHT - SUNK)
 
-	spot.y = chunk.height_at(world.x, world.z) + HEIGHT * 0.5 - SUNK
+	spot.y = chunk.height_at(world.x, world.z) + (tall - SUNK) * 0.5
 	shape.radius = obstacle.y
-	shape.height = HEIGHT
+	shape.height = tall + SUNK
 	shape_owner_set_transform(owner_id, Transform3D(Basis.IDENTITY, spot))
 	shape_owner_add_shape(owner_id, shape)
 	_owners.append(owner_id)

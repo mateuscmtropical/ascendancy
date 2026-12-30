@@ -138,7 +138,19 @@ func test_every_quest_has_its_giver_title_and_lines() -> void:
 		assert_eq((data["lines"] as Dictionary).size(), QuestCatalog.Line.size())
 
 
+func test_a_deed_done_before_anyone_asks_counts_when_they_do() -> void:
+	_log.achieve(QuestCatalog.Quest.WICK)
+	assert_eq(_log.state_of(QuestCatalog.Quest.WICK), QuestLog.State.OPEN)
+	_log.accept(QuestCatalog.Quest.WICK)
+	assert_eq(_log.state_of(QuestCatalog.Quest.WICK), QuestLog.State.READY)
+
+
 func _finish(quest: QuestCatalog.Quest) -> void:
+	if (QuestCatalog.QUESTS[quest]["species"] as Array).is_empty():
+		_log.achieve(quest)
+
+		return
+
 	var species: Creature.Species = QuestCatalog.QUESTS[quest]["species"][0]
 
 	while _log.state_of(quest) == QuestLog.State.ACTIVE:
@@ -149,3 +161,94 @@ func _blow_at(creature: Creature) -> Impact:
 	var center: Vector3 = creature.global_position + Vector3.UP * 0.5
 
 	return Impact.new(center, Vector3.FORWARD, 1.0, 100000.0)
+
+
+func test_only_goblins_who_climbed_the_barrow_count_as_stowaways() -> void:
+	var raider: Node = autofree(Node.new())
+
+	_log.accept(QuestCatalog.Quest.STOWAWAYS)
+	_log.count_kill(Creature.Species.GOBLIN_RAGGED, autofree(Node.new()))
+	assert_eq(_log.progress_of(QuestCatalog.Quest.STOWAWAYS), 0, "goblin do campo não conta")
+	raider.add_to_group(BarrowRaid.BAND)
+	_log.count_kill(Creature.Species.GOBLIN_RAGGED, raider)
+	assert_eq(_log.progress_of(QuestCatalog.Quest.STOWAWAYS), 1)
+
+
+## Dois faróis acesos antes de o capitão pedir contam; o terceiro fecha a missão.
+func test_the_three_fires_count_one_by_one() -> void:
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	_log.accept(QuestCatalog.Quest.FIRES)
+	assert_eq(_log.progress_of(QuestCatalog.Quest.FIRES), 2)
+	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.ACTIVE)
+	_log.achieve(QuestCatalog.Quest.FIRES)
+	assert_eq(_log.state_of(QuestCatalog.Quest.FIRES), QuestLog.State.READY)
+
+
+func test_the_kite_girl_sews_a_bird_once_her_quest_is_handed_in() -> void:
+	var egg: QuestCatalog.Quest = QuestCatalog.Quest.EGG
+	var kept_path: String = BossLedger.path
+
+	BossLedger.path = "user://test_kite.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+
+	var kite: GlasshavenKite = add_child_autofree(GlasshavenKite.new())
+
+	kite.follow(_log)
+	_log.achieve(egg)
+	_log.accept(egg)
+	assert_eq(_log.progress_of(egg), 1, "fed before being asked")
+	_log.achieve(egg)
+	_log.achieve(egg)
+	assert_false(kite.is_bird)
+	_log.turn_in(egg)
+	assert_true(kite.is_bird)
+	assert_true((autofree(GlasshavenKite.new()) as GlasshavenKite).is_bird, "still flying later")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+	BossLedger.path = kept_path
+
+
+func test_the_iron_quest_counts_the_bag_takes_the_iron_and_teaches_the_smith() -> void:
+	var iron: QuestCatalog.Quest = QuestCatalog.Quest.IRON
+	var bag: Inventory = _player.get_node(^"Inventory")
+	var kept_path: String = BossLedger.path
+
+	BossLedger.path = "user://test_iron_quest.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+	_log.watch(bag)
+	bag.add_item(Temper.IRON, 1)
+	_log.accept(iron)
+	assert_eq(_log.progress_of(iron), 1, "what is already in the bag counts")
+	bag.add_item(Temper.IRON, 3)
+	assert_eq(_log.state_of(iron), QuestLog.State.READY)
+	bag.remove_item(Temper.IRON, 2)
+	assert_eq(_log.state_of(iron), QuestLog.State.ACTIVE, "sold in the meantime")
+	bag.add_item(Temper.IRON, 2)
+	assert_false(Temper.is_known())
+	_log.turn_in(iron)
+	assert_eq(bag.count_of(Temper.IRON), 1, "three stay with the smith")
+	assert_true(Temper.is_known())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(BossLedger.path))
+	BossLedger.path = kept_path
+
+
+func test_the_floor_key_is_shown_and_stays_with_the_hero() -> void:
+	var key: QuestCatalog.Quest = QuestCatalog.Quest.KEY
+	var bag: Inventory = add_child_autofree(Inventory.new())
+
+	assert_eq(QuestCatalog.QUESTS[key]["item"], BossCatalog.FLOOR_KEY)
+	_log.watch(bag)
+	_log.accept(key)
+	assert_eq(_log.state_of(key), QuestLog.State.ACTIVE)
+	bag.add_item(BossCatalog.FLOOR_KEY, 1)
+	assert_eq(_log.state_of(key), QuestLog.State.READY)
+	_log.turn_in(key)
+	assert_eq(_log.state_of(key), QuestLog.State.DONE)
+	assert_eq(bag.count_of(BossCatalog.FLOOR_KEY), 1)
+
+
+func test_the_reeve_of_anchorfoot_stands_in_her_square() -> void:
+	var ground: Callable = func(_x: float, _z: float) -> float: return 90.0
+	var town: Anchorfoot = add_child_autofree(Anchorfoot.new(ground, null, null))
+
+	assert_not_null(town.get_node_or_null(QuestCatalog.QUESTS[QuestCatalog.Quest.KEY]["npc"]))

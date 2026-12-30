@@ -2,11 +2,18 @@ extends GutTest
 ## A planta dos acampamentos de bandidos (world/wilds_camp_layout.gd): cinco diferentes, cada um com
 ## a fogueira, o rancho, a vigia, a carroça tombada e a carga; nada em cima de nada; o portal
 ## aberto; de qualquer ponto onde um bando pode nascer se chega à fogueira andando; o terreiro tem
-## miudeza; e o bando nunca nasce dentro de pedra ou barraca.
+## miudeza; o bando nunca nasce dentro de pedra ou barraca; a roda é fechada fora o portal, e só há
+## pedra onde um morro encosta no acampamento.
 
 ## Corpo de um bandido (m) e o passo da grade em que se procura caminho.
 const BODY: float = 0.5
 const STEP: float = 1.0
+## Chão que sobe menos do que isto (m) atrás de uma pedra é planície.
+const HILL_RISE: float = 8.0
+## Quantos metros atrás do meio de um paredão se mede o pé do morro (rente às costas dele), e o
+## mínimo que ele sobe ali.
+const BEHIND: float = 5.0
+const BANK: float = 4.0
 ## Até onde os bandos do acampamento nascem (CreatureWildSites: 60% do raio de 110 m).
 const BAND_REACH: float = 66.0
 const NEIGHBORS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
@@ -26,10 +33,9 @@ func test_every_camp_has_its_whole_story() -> void:
 	var wanted: Array[int] = [
 		WildsOutlawParts.Part.FIRE,
 		WildsOutlawParts.Part.GATE,
-		WildsOutlawParts.Part.RANCHO,
+		WildsOutlawParts.Part.LODGE,
 		WildsOutlawParts.Part.WATCH_TOWER,
 		WildsOutlawParts.Part.WAGON_WRECK,
-		WildsOutlawParts.Part.ROCK_GOBLET,
 	]
 
 	assert_eq(_camps.size(), 5)
@@ -91,6 +97,80 @@ func test_whoever_is_born_at_the_camp_walks_to_the_fire() -> void:
 
 		assert_true(reached.has(_gate_cell(camp)), "%s: the gate is open" % camp.name)
 		assert_lt(stuck.size(), 12, "%s: pockets with no way out (m²)" % camp.name)
+
+
+func test_the_ring_is_closed_but_for_the_gate() -> void:
+	for camp in _camps:
+		var gate: Vector2 = WildsPlacePlan.side_toward(camp, Vector2.ZERO)
+		var out: float = _pieces(camp, WildsOutlawParts.Part.GATE)[0][1].distance_to(camp.center)
+		var doorway: Dictionary[Vector2i, bool] = {}
+		var reached: Dictionary[Vector2i, bool]
+
+		for index in 11 * 5:
+			@warning_ignore("integer_division")
+			var spot: Vector2 = (
+				gate * (out + index / 11 - 2.0) + gate.orthogonal() * (index % 11 - 5.0)
+			)
+
+			doorway[Vector2i(spot.round())] = true
+
+		reached = _walk_from_road(camp, doorway)
+		assert_false(reached.has(_gate_cell(camp)), "%s: no way in but the gate" % camp.name)
+
+
+func test_rock_stands_only_where_a_hill_leans_on_the_camp() -> void:
+	for camp in _camps:
+		for part in WildsPlaceProbe.ROCKS:
+			for rock: Array in _pieces(camp, part):
+				assert_gt(
+					WildsPlaceProbe.rise_behind(_terrain, camp, rock[1]), HILL_RISE, camp.name
+				)
+
+
+## The rock holds back the foot of the hill: it is not a wall standing loose on a meadow.
+func test_the_foot_of_the_hill_comes_down_to_the_rock() -> void:
+	for camp in _camps:
+		var levels: Array[float] = []
+
+		for rock: Array in _ring_rocks(camp):
+			var out: Vector2 = (rock[1] - camp.center).normalized()
+
+			levels.append(_rise_at(camp, rock[1] + out * BEHIND))
+			assert_almost_eq(_rise_at(camp, rock[1]), 0.0, 0.5, "%s: its front is flat" % camp.name)
+
+		if not levels.is_empty():
+			levels.sort()
+			@warning_ignore("integer_division")
+			assert_gt(levels[levels.size() / 2], BANK, "%s: earth behind the rock" % camp.name)
+
+
+func test_the_road_stays_low_and_groves_stand_outside() -> void:
+	for camp in _camps:
+		var trees: Array = camp.layout.plants.filter(
+			func(plant: Array) -> bool: return plant[0] in WildsOutlawLayout.GROVE
+		)
+
+		assert_gt(trees.size(), 12, "%s: groves around it" % camp.name)
+
+		for meters in range(20, 60, 2):
+			var spot: Vector2 = camp.center + _gate_way(camp) * meters
+
+			assert_almost_eq(camp.layout.relief(spot), 0.0, 0.05, camp.name)
+
+
+func test_a_camp_on_the_plain_is_fenced_all_around_and_one_by_a_hill_leans_on_its_rock() -> void:
+	var kinds: Dictionary[bool, bool] = {}
+
+	for camp in _camps:
+		var is_hilly: bool = range(WildsPlace.HILL_WAYS).any(
+			func(index: int) -> bool:
+				return camp.is_hill_toward(Vector2.from_angle(TAU * index / WildsPlace.HILL_WAYS))
+		)
+
+		kinds[is_hilly] = true
+		assert_eq(_count(camp, WildsPlaceProbe.ROCKS) > 0, is_hilly, camp.name)
+
+	assert_eq(kinds.size(), 2, "the floor has camps of both kinds")
 
 
 func test_the_ground_is_worn_at_the_fire_and_grassy_by_the_palisade() -> void:
@@ -168,18 +248,43 @@ func _is_free(camp: WildsPlace, cell: Vector2i) -> bool:
 	)
 
 
+func _gate_way(camp: WildsPlace) -> Vector2:
+	return WildsPlacePlan.side_toward(camp, Vector2.ZERO)
+
+
+## Os paredões da roda, sem a pedra solta da encosta.
+func _ring_rocks(camp: WildsPlace) -> Array:
+	var rocks: Array = []
+
+	for part in WildsPlaceProbe.ROCKS:
+		for rock: Array in _pieces(camp, part):
+			if rock[1].distance_to(camp.center) < camp.core_half * 1.08:
+				rocks.append(rock)
+
+	return rocks
+
+
+## Quanto o chão desenhado fica acima do chão do acampamento.
+func _rise_at(camp: WildsPlace, spot: Vector2) -> float:
+	return _terrain.height_at(spot.x, spot.y) - camp.floor_at(spot.x, spot.y)
+
+
 func _gate_cell(camp: WildsPlace) -> Vector2i:
 	var gate: Vector2 = WildsPlacePlan.side_toward(camp, Vector2.ZERO)
 
 	return Vector2i((gate * camp.core_half * 0.5).round())
 
 
-## Toda célula aonde se chega andando a partir da estrada, 60 m fora do portal.
-func _walk_from_road(camp: WildsPlace) -> Dictionary[Vector2i, bool]:
+## Toda célula aonde se chega andando a partir da estrada, 60 m fora do portal, sem pisar em `shut`.
+func _walk_from_road(
+	camp: WildsPlace, shut: Dictionary[Vector2i, bool] = {}
+) -> Dictionary[Vector2i, bool]:
 	var gate: Vector2 = WildsPlacePlan.side_toward(camp, Vector2.ZERO)
 	var start: Vector2i = Vector2i((gate * 60.0).round())
-	var reached: Dictionary[Vector2i, bool] = {start: true}
+	var reached: Dictionary[Vector2i, bool] = shut.duplicate()
 	var waiting: Array[Vector2i] = [start]
+
+	reached[start] = true
 
 	while not waiting.is_empty():
 		var cell: Vector2i = waiting.pop_back()

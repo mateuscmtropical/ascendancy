@@ -79,7 +79,12 @@ func _process_modification_with_delta(delta: float) -> void:
 static func turn_in_body(
 	skeleton: Skeleton3D, bone_name: StringName, axis: Vector3, angle: float
 ) -> void:
-	var bone: int = skeleton.find_bone(bone_name)
+	turn_bone_in_body(skeleton, skeleton.find_bone(bone_name), axis, angle)
+
+
+static func turn_bone_in_body(
+	skeleton: Skeleton3D, bone: int, axis: Vector3, angle: float
+) -> void:
 	var parent_turn: Quaternion = Quaternion.IDENTITY
 	var bone_turn: Quaternion = skeleton.get_bone_global_pose(bone).basis.get_rotation_quaternion()
 	var parent: int = skeleton.get_bone_parent(bone)

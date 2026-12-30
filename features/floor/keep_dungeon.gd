@@ -7,6 +7,14 @@ extends Dungeon
 const SITTING: AnimationLibrary = preload("res://art/animations/ual1.glb")
 ## O chefe sentado: à frente do meio do trono e o quanto o assento o ergue (o mesmo da foto).
 const SEAT: Vector3 = Vector3(0.0, 0.23, 0.86)
+## Do trono ele se levanta (o clipe de sair da cadeira) e aos RISE_FROM segundos entra no clipe de
+## levantar dele, já de pé; o vão entre um e outro é a emenda. Números do Claude.
+const RISE_FROM: float = 1.45
+const VALUE_BY_TRACK: Dictionary[Animation.TrackType, StringName] = {
+	Animation.TYPE_POSITION_3D: &"position_track_interpolate",
+	Animation.TYPE_ROTATION_3D: &"rotation_track_interpolate",
+	Animation.TYPE_SCALE_3D: &"scale_track_interpolate",
+}
 ## Até onde a armadura anda antes da borda do piso dela.
 const PEN_MARGIN: float = 0.8
 const GUARD_LIFT: float = 0.02
@@ -91,6 +99,7 @@ func _pen_for(room: Dictionary, area: Rect2i, guards: Array) -> CreaturePen:
 	pen.area.position += Vector2(position.x, position.z)
 	pen.floor_height = position.y + room["level"] * KeepPlan.LEVEL + GUARD_LIFT
 	pen.name = "Armors"
+	pen.band = "%s of %s" % [room["name"], name]
 
 	for who: Array in guards:
 		var spot: Vector3 = KeepPlan.spot_of(KeepPlan.to_cell(who[0], room["level"]))
@@ -115,11 +124,47 @@ func _seat(boss: Boss) -> void:
 	if player == null:
 		return
 
-	player.get_animation_library(&"").remove_animation(Boss.WAITING_CLIP)
-	player.get_animation_library(&"").add_animation(
-		Boss.WAITING_CLIP, SITTING.get_animation(&"Sitting_Idle")
-	)
+	_swap_clip(player, Boss.WAITING_CLIP, SITTING.get_animation(&"Sitting_Idle"))
+	_swap_clip(player, Boss.RISE_CLIP, _rise_from_seat(player.get_animation(Boss.RISE_CLIP)))
 	player.play(Boss.WAITING_CLIP)
+
+
+static func _swap_clip(player: AnimationPlayer, title: StringName, clip: Animation) -> void:
+	var library: AnimationLibrary = player.get_animation_library(&"")
+
+	library.remove_animation(title)
+	library.add_animation(title, clip)
+
+
+## O clipe de levantar do chefe supõe que ele espera ajoelhado: sentado, o corpo pulava de uma pose
+## para a outra. O começo dele dá lugar ao de quem sai da cadeira.
+static func _rise_from_seat(rise: Animation) -> Animation:
+	var seated: Animation = rise.duplicate()
+
+	range(seated.get_track_count()).map(_graft.bind(seated, SITTING.get_animation(&"Sitting_Exit")))
+
+	return seated
+
+
+static func _graft(track: int, rise: Animation, leaving: Animation) -> void:
+	var kind: Animation.TrackType = rise.track_get_type(track)
+	var source: int = leaving.find_track(rise.track_get_path(track), kind)
+	var joint: Variant
+
+	if source < 0 or not VALUE_BY_TRACK.has(kind):
+		return
+
+	joint = rise.call(VALUE_BY_TRACK[kind], track, RISE_FROM)
+
+	while rise.track_get_key_count(track) > 0 and rise.track_get_key_time(track, 0) <= RISE_FROM:
+		rise.track_remove_key(track, 0)
+
+	rise.track_insert_key(track, RISE_FROM, joint)
+
+	for key in leaving.track_get_key_count(source):
+		rise.track_insert_key(
+			track, leaving.track_get_key_time(source, key), leaving.track_get_key_value(source, key)
+		)
 
 
 ## O chão da arena em (x, z) do mundo, com os degraus do trono.

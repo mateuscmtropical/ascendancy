@@ -13,6 +13,7 @@ const NODE_NAME: String = "BladeEnergy"
 const TONGUES_PER_SIDE: int = 26
 const TONGUE_LENGTH: Vector2 = Vector2(0.17, 0.055)
 const EDGE_STEPS: int = 64
+const FURY_SPARKS: GradientTexture1D = preload("res://art/vfx/knight_fury_sparks.tres")
 
 static var _tongues_by_mesh: Dictionary[Mesh, ArrayMesh] = {}
 
@@ -54,6 +55,14 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	_sparks.amount_ratio = _tongues.shown_power()
+
+
+## As fagulhas da lâmina também ficam roxas, só nesta espada.
+func enrage() -> void:
+	var sparks: ParticleProcessMaterial = _sparks.process_material.duplicate()
+
+	sparks.color_ramp = FURY_SPARKS
+	_sparks.process_material = sparks
 
 
 ## A malha da arma que tem a superfície de poder.

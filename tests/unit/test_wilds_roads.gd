@@ -49,7 +49,7 @@ func test_hub_roads_start_at_openings_at_street_level_and_extend_far() -> void:
 	var east_spread: float = _z_spread(WildsRoads.EAST_AVENUE_POINTS)
 	var farm_spread: float = _z_spread(WildsRoads.FARM_GATE_POINTS)
 
-	assert_eq(road_total, 3, "três estradas saindo das aberturas da vila")
+	assert_eq(road_total, 5, "três estradas saindo das aberturas da vila e a volta por fora")
 	assert_gt(west_length, 150.0, "estrada oeste passa de 150 m")
 	assert_gt(east_length, 150.0, "estrada leste da avenida passa de 150 m")
 	assert_gt(farm_length, 150.0, "estrada da fazenda passa de 150 m")
@@ -173,7 +173,7 @@ func _count_transforms_on_road(chunk: WildsChunk, transforms: PackedFloat32Array
 		var world_x: float = corner.x + transforms[base + WildsFlora.ORIGIN_X]
 		var world_z: float = corner.z + transforms[base + WildsFlora.ORIGIN_Z]
 
-		hits += int(_terrain.is_road_at(world_x, world_z))
+		hits += int(_terrain.clearing.is_road(world_x, world_z))
 
 	return hits
 
@@ -186,7 +186,7 @@ func _count_obstacles_on_road(chunk: WildsChunk) -> int:
 		var world_x: float = corner.x + obstacle.x
 		var world_z: float = corner.z + obstacle.z
 
-		hits += int(_terrain.is_road_at(world_x, world_z))
+		hits += int(_terrain.clearing.is_road(world_x, world_z))
 
 	return hits
 

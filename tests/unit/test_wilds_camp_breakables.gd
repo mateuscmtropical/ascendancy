@@ -4,7 +4,6 @@ extends GutTest
 
 const TENT: int = WildsOutlawParts.Part.TENT_RIDGE
 const PALISADE: int = WildsOutlawParts.Part.PALISADE
-const ROCK: int = WildsOutlawParts.Part.ROCK_LONG
 const VIEW_RADIUS: int = 2
 const SETTLE_SECONDS: float = 40.0
 
@@ -106,39 +105,28 @@ func test_a_blow_that_brings_down_a_lot_throws_fewer_shards_of_each() -> void:
 	assert_eq(blow.shards_each(), WildsCampBreakables.MIN_SHARDS)
 
 
-## The post the bandits took is made of the parts every place uses, and nothing there fell.
-func test_the_tents_of_the_taken_post_fall_with_their_collision() -> void:
+## The post the bandits took also has parts every place uses, and nothing there fell.
+func test_the_banner_of_the_taken_post_falls_with_its_pole() -> void:
 	var view: WildsChunkView
-	var boxes: int
-	var tent: int
+	var pole: Vector2i = Vector2i(WildsPlaceParts.Part.LOG, 0)
+	var banner: Vector2i
 
 	await _go_to(WildsPlace.Kind.POST_TAKEN)
-	view = _view_with(WildsPlaceParts.Part.TENT_A)
-	boxes = view.places().box_count()
-	tent = (
+	view = _view_with(WildsPlaceParts.Part.LOG)
+	banner = (
 		view
 		. places()
 		. copies_at(
-			WildsPlaceParts.Part.COLLIDER,
-			view.places().place_of(WildsPlaceParts.Part.TENT_A, 0).origin,
+			WildsPlaceParts.Part.BANNER_BANDIT,
+			view.places().place_of(pole.x, pole.y).origin,
 			WildsCampBreakables.SAME_SPOT
 		)[0]
-		. y
 	)
 
-	_strike(view, WildsPlaceParts.Part.TENT_A, 200.0)
+	_strike(view, WildsPlaceParts.Part.LOG, 600.0)
 
-	assert_true(
-		_streamer.camp_breakables.is_gone(
-			view.chunk.coords, Vector2i(WildsPlaceParts.Part.TENT_A, 0)
-		)
-	)
-	assert_true(
-		_streamer.camp_breakables.is_gone(
-			view.chunk.coords, Vector2i(WildsPlaceParts.Part.COLLIDER, tent)
-		)
-	)
-	assert_lt(view.places().box_count(), boxes, "nothing invisible is left in the way")
+	assert_true(_streamer.camp_breakables.is_gone(view.chunk.coords, pole))
+	assert_true(_streamer.camp_breakables.is_gone(view.chunk.coords, banner))
 
 
 ## The barrels of a city are not the bandits'.

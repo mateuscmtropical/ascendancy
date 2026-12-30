@@ -8,8 +8,9 @@ room("Guard house",4,"wood",(4,13,3,4)); room("Guard terrace",5,"roof",(4,13,3,4
 room("Woodshed",4,"wood",(3,16,1,2)); room("Gravedigger hut",4,"wood",(0,0,2,3))
 for n,l,r in (("Tannery",4,(1,9,2,3)),("Tannery loft",5,(1,9,2,3)),("Bell cottage",4,(5,18,2,3)),("Bell cottage loft",5,(5,18,2,3)),("Tithe store",4,(4,0,3,2)),("Tithe loft",5,(4,0,3,2))): room(n,l,"wood",r,sealed=True)
 d["paths"]+=[["Rampart walk","Yard crossing","Guard terrace"],["Long yard","Guard house"],["Long yard","Woodshed"],["Long yard","Gravedigger hut"]]
-P={"Long yard":[[[[3,9],"warrior",[-1,0],"slump"]],[[[3,15],"warrior",[0,-1],"attention"]],[[[4,20],"warrior",[0,-1],"attention"]]]}
-d["posts"]=[p for p in d["posts"] if p["room"]!="Long yard"]; d["posts"]=[{"room":r,"elite":False,"who":w} for r,l in P.items() for w in l]+d["posts"]
+P={"Long yard":[[[[3,9],"warrior",[-1,0],"slump"]],[[[4,20],"warrior",[0,-1],"attention"]]]}
+d["posts"]=[p for p in d["posts"] if p["room"]!="Long yard"]; d["posts"]=[{**p,"who":p["who"]+[[[14,66],"warrior",[0,1]]]} if p["room"]=="Feast loft" else p for p in d["posts"]] # a maga de lá estava só
+d["posts"]=[{"room":r,"elite":False,"who":w} for r,l in P.items() for w in l]+d["posts"]
 Y=12.8; O="res://art/outlaw_camp/%s.gltf"; R="res://art/props/%s.gltf"
 D=[("A","campfire",[-1.5,22.4,21.8],0,1),("A","brazier",[31.5,22.4,28],0,1),
  *[("A","tomb",[x,Y,z],t,1) for x,z,t in ((12.1,5,8),(11.9,9.5,-8),(16,9.5,190),(14.2,12.6,8))],("A","tomb_open",[12,Y,14],5,1),("A","keep_dead_tree",[23,Y,13.5],40,1.1),("A","gibbet",[8,Y,15.6],120,1),
@@ -36,6 +37,14 @@ d["dressing"]+=[["A","brazier",[8.7,G,31.1],0,1],["A","brazier",[19.3,G,31.1],0,
 d["dressing"]+=[["A","keep_crow",q,t,1.25] for q,t in (([10.5,G+1.36,32],200),([11.1,G+1.36,31.9],150),([17.2,G+1.36,24.1],20),([1.2,G+1.36,36],170),([19.4,G+4.25,24.9],60),([-4,L+1.36,66],90),([-4,L+1.36,74.5],60),([18.1,Y+4.55,41.5],30),([13.2,Y+1.6,49],100),([19.6,Y+4.4,77.6],240))]
 d["props"]+=[["A",O%"loot_cart",[14.6,G+1.15,25.6],[0,80,96],1],["A",W%"espada_longa",[24.6,G+.95,27.4],[168,30,8],1.05],["A",W%"espada_longa",[11.9,G+.93,29.2],[190,80,-14],1.05],["A",W%"lanca",[27.2,G+1.2,29],[160,10,20],1],["A",W%"espada_longa",[-3,L+.93,76.6],[172,60,12],1.05],["A",W%"machado",[21,Y+.7,16],[190,0,20],1]]
 d["statues"]+=[["A","fallen",[11.6,G,27.6],140,1],["A","fallen",[25.8,G,24.4],250,1],["A","fallen",[-2.6,L,74],180,1],["A","sit",[-3.3,L-.15,62.4],90,1],["A","kneel",[23.6,G,27.6],100,1]]
+# O que cada baú guarda: mais fundo e mais fora do caminho, melhor (Dark Souls 3). "tipo~estrelas~sorteio" é roupa (GearRoll). Números do Claude, o dono não escolheu.
+d["loot"]={
+ "Gate wall":{"health_potion":1,"bread":2},"Long yard":{"stamina_potion":1,"bandage":2},"Lower house":{"stew":1,"coins":30},"Upper house":{"health_potion":2,"coins":40},
+ "Barrack":{"grevas_ferro~2~50":1,"stamina_potion":1},"Muster square":{"health_potion":2,"stamina_potion":2},"Store shed":{"roast_meat":3,"bandage":3},
+ "Armourer house":{"manoplas_ferro~3~40":1,"coins":60},"West dead end":{"mana_crystal":2,"coins":50},"Fletcher hut":{"stamina_potion":3,"coins":60},"Stair foot":{"health_potion":2,"mana_potion":1},
+ "Cistern":{"mana_potion":3},"Guard hut":{"elmo_ferro~3~60":1},"Drain cells":{"health_potion":3,"mana_crystal":2},"Ore vault":{"coins":250,"mana_crystal":2},
+ "Champion hall":{"peitoral_ferro~4~60":1,"coins":150},"Quiet cell":{"mana_crystal":4,"health_potion":2},"Hollow yard":{"machado":1,"health_potion":3},
+ "Side balcony":{"grevas_ferro~4~70":1,"mana_potion":2},"Hidden tower":{"elmo_ferro~5~50":1,"coins":300,"health_potion":3}}
 veste_bg.dress(d)
 def J(x): return json.dumps(x,ensure_ascii=False)
 out="{\n"+",\n".join(f'"{k}": '+("[\n"+",\n".join("  "+J(e) for e in v)+"\n]" if isinstance(v,list) and v and isinstance(v[0],(list,dict)) else J(v)) for k,v in d.items())+"\n}\n"

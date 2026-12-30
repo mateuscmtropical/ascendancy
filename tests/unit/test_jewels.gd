@@ -140,7 +140,7 @@ func test_every_jewel_can_be_found() -> void:
 	)
 
 
-func test_the_chests_of_the_keep_hold_the_rare_ones_with_the_potions() -> void:
+func test_the_chests_of_the_keep_hold_the_rare_ones_with_their_own_loot() -> void:
 	var keep: DungeonKeep = autofree(DungeonKeep.make())
 	var jewels: Array = Jewels.ITEMS.keys()
 	var with_jewel: Array = keep.chests.filter(
@@ -148,7 +148,7 @@ func test_the_chests_of_the_keep_hold_the_rare_ones_with_the_potions() -> void:
 	)
 
 	assert_eq(with_jewel.size(), 2)
-	assert_true(with_jewel.all(func(chest: DungeonChest) -> bool: return chest.loot.size() == 3))
+	assert_true(with_jewel.all(func(chest: DungeonChest) -> bool: return chest.loot.size() > 1))
 
 
 func test_no_cloak_is_left_to_wear_buy_or_find() -> void:

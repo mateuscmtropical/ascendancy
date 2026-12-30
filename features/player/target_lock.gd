@@ -48,6 +48,7 @@ var _push: Vector2 = Vector2.ZERO
 var _look_point: Vector3
 var _sound: AudioStreamPlayer = AudioStreamPlayer.new()
 var _dot: LockDot = LockDot.new()
+var _cached_fighter: UnarmedFighter
 
 
 func _ready() -> void:
@@ -69,12 +70,16 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var weight: float = 1.0 - exp(-TURN_RATE * delta)
-	var to_target: Vector3
+	if _push != Vector2.ZERO:
+		_push = _push.move_toward(Vector2.ZERO, SWITCH_PIXELS * PUSH_FADE_PER_SECOND * delta)
 
-	_push = _push.move_toward(Vector2.ZERO, SWITCH_PIXELS * PUSH_FADE_PER_SECOND * delta)
+	if _target == null:
+		if camera.lock_focus != Vector3.INF:
+			camera.lock_focus = Vector3.INF
 
-	if _target != null and not _is_lockable(_target, RELEASE_RANGE):
+		return
+
+	if not _is_lockable(_target, RELEASE_RANGE):
 		_lose_target()
 
 	_dot.follow(_target)
@@ -83,7 +88,9 @@ func _process(delta: float) -> void:
 	if _target == null:
 		return
 
-	to_target = _flat(_target.global_position - player.global_position)
+	var weight: float = 1.0 - exp(-TURN_RATE * delta)
+	var to_target: Vector3 = _flat(_target.global_position - player.global_position)
+
 	_look_point = _look_point.lerp(_aim_of(_target), weight)
 	camera.look_toward(
 		_steady_pitch_point(_look_point),
@@ -267,4 +274,7 @@ func _play(sound: AudioStream) -> void:
 
 
 func _fighter() -> UnarmedFighter:
-	return player.get_node("UnarmedFighter") as UnarmedFighter
+	if _cached_fighter == null:
+		_cached_fighter = player.get_node("UnarmedFighter") as UnarmedFighter
+
+	return _cached_fighter

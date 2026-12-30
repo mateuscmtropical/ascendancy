@@ -87,6 +87,12 @@ var _amplifiers: Dictionary[StringName, AudioEffectAmplify] = {}
 var _filters: Dictionary[StringName, AudioEffectLowPassFilter] = {}
 ## Efeitos que estão num barramento agora (sem procurar no AudioServer a cada quadro).
 var _attached: Dictionary[AudioEffect, bool] = {}
+var _bus_indices: Dictionary[StringName, int] = {}
+var _blast_bus_index: int = -1
+var _effects_bus_index: int = -1
+var _last_effects_db: float = INF
+var _last_effects_muted: bool = false
+var _has_synced_effects: bool = false
 var _levels_by_phase: Dictionary[Phase, Callable] = {
 	Phase.IDLE: _idle_levels,
 	Phase.CHARGING: _charging_levels,
@@ -98,18 +104,30 @@ var _levels_by_phase: Dictionary[Phase, Callable] = {
 
 func _ready() -> void:
 	_ensure_blast_bus()
+	_blast_bus_index = AudioServer.get_bus_index(BLAST_BUS)
+	_effects_bus_index = AudioServer.get_bus_index(EFFECTS_BUS)
 
 	for bus in HEARD_BUSES:
 		_amplifiers[bus] = AudioEffectAmplify.new()
 		_filters[bus] = _new_muffle_filter()
+		_bus_indices[bus] = AudioServer.get_bus_index(bus)
 
 	_tinnitus_player.stream = TINNITUS_SOUND
 	_tinnitus_player.bus = boom_bus()
 	_tinnitus_player.volume_db = TINNITUS_VOLUME_DB
 	add_child(_tinnitus_player)
+	GameSettings.setting_changed.connect(_on_setting_changed)
+	_follow_effects_volume()
+	set_process(false)
 
 
 func _process(delta: float) -> void:
+	if _is_quiet():
+		_follow_effects_volume()
+		set_process(false)
+
+		return
+
 	var real_delta: float = delta / maxf(Engine.time_scale, MIN_TIME_SCALE)
 	var levels: Callable = _levels_by_phase[phase]
 
@@ -119,6 +137,9 @@ func _process(delta: float) -> void:
 	_advance_tinnitus(real_delta)
 	_apply_to_buses()
 	_follow_effects_volume()
+
+	if _is_quiet():
+		set_process(false)
 
 
 func _exit_tree() -> void:
@@ -274,6 +295,18 @@ func _enter(next: Phase) -> void:
 	phase = next
 	_clock = 0.0
 
+	if next != Phase.IDLE:
+		set_process(true)
+
+
+func _is_quiet() -> bool:
+	return phase == Phase.IDLE and not _is_muffling and _tinnitus_left < 0.0 and _attached.is_empty()
+
+
+func _on_setting_changed(setting: GameSettings.Setting) -> void:
+	if setting == GameSettings.Setting.EFFECTS_VOLUME:
+		_follow_effects_volume()
+
 
 func _idle_levels() -> void:
 	_ambient_duck_db = 0.0
@@ -379,9 +412,14 @@ func _set_filter(bus: StringName) -> void:
 
 
 func _attach(bus: StringName, effect: AudioEffect) -> void:
-	var bus_index: int = AudioServer.get_bus_index(bus)
+	var bus_index: int
 
-	if bus_index < 0 or _attached.has(effect):
+	if _attached.has(effect):
+		return
+
+	bus_index = _bus_indices.get(bus, AudioServer.get_bus_index(bus))
+
+	if bus_index < 0:
 		return
 
 	AudioServer.add_bus_effect(bus_index, effect)
@@ -389,10 +427,15 @@ func _attach(bus: StringName, effect: AudioEffect) -> void:
 
 
 func _detach(bus: StringName, effect: AudioEffect) -> void:
-	var bus_index: int = AudioServer.get_bus_index(bus)
+	var bus_index: int
 	var effect_index: int
 
-	if bus_index < 0 or not _attached.has(effect):
+	if not _attached.has(effect):
+		return
+
+	bus_index = _bus_indices.get(bus, AudioServer.get_bus_index(bus))
+
+	if bus_index < 0:
 		return
 
 	_attached.erase(effect)
@@ -412,14 +455,27 @@ func _effect_index(bus_index: int, effect: AudioEffect) -> int:
 
 ## O barramento do estrondo segue o volume e o mudo de Efeitos (aba Audio do Esc).
 func _follow_effects_volume() -> void:
-	var blast_index: int = AudioServer.get_bus_index(BLAST_BUS)
-	var effects_index: int = AudioServer.get_bus_index(EFFECTS_BUS)
+	var effects_db: float
+	var effects_muted: bool
 
-	if blast_index < 0 or effects_index < 0:
+	if _blast_bus_index < 0 or _effects_bus_index < 0:
 		return
 
-	AudioServer.set_bus_volume_db(blast_index, AudioServer.get_bus_volume_db(effects_index))
-	AudioServer.set_bus_mute(blast_index, AudioServer.is_bus_mute(effects_index))
+	effects_db = AudioServer.get_bus_volume_db(_effects_bus_index)
+	effects_muted = AudioServer.is_bus_mute(_effects_bus_index)
+
+	if (
+		_has_synced_effects
+		and effects_db == _last_effects_db
+		and effects_muted == _last_effects_muted
+	):
+		return
+
+	_has_synced_effects = true
+	_last_effects_db = effects_db
+	_last_effects_muted = effects_muted
+	AudioServer.set_bus_volume_db(_blast_bus_index, effects_db)
+	AudioServer.set_bus_mute(_blast_bus_index, effects_muted)
 
 
 func _ensure_blast_bus() -> void:

@@ -1,0 +1,261 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "9861d210be5ee8856e12d17f06e8d020"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "heron",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "heron",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10
+     },
+     "indices": 11,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_fabric"
+  },
+  {
+   "name": "M_haven_ware"
+  },
+  {
+   "name": "M_FarmLantern"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 403,
+   "type": "VEC3",
+   "min": [
+    -0.16424784064292908,
+    0.9197947382926941,
+    -0.5199999809265137
+   ],
+   "max": [
+    0.16424784064292908,
+    1.8650000095367432,
+    0.5199999809265137
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 403,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 403,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 1386,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 58,
+   "type": "VEC3",
+   "min": [
+    -0.08236373215913773,
+    -0.40101543068885803,
+    -0.11051462590694427
+   ],
+   "max": [
+    0.07236373424530029,
+    1.818938136100769,
+    0.8012728095054626
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 58,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 58,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 174,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 36,
+   "type": "VEC3",
+   "min": [
+    -0.054999999701976776,
+    1.649999976158142,
+    0.4950000047683716
+   ],
+   "max": [
+    0.054999999701976776,
+    1.7599999904632568,
+    0.6050000190734863
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 36,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 36,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 144,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 4836,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4836,
+   "byteLength": 1612,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6448,
+   "byteLength": 1612,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8060,
+   "byteLength": 2772,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10832,
+   "byteLength": 696,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11528,
+   "byteLength": 232,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11760,
+   "byteLength": 232,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11992,
+   "byteLength": 348,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12340,
+   "byteLength": 432,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12772,
+   "byteLength": 144,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12916,
+   "byteLength": 144,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 13060,
+   "byteLength": 288,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "heron.bin",
+   "byteLength": 13348
+  }
+ ]
+}

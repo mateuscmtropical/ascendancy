@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "b59b223d6c4b98040900b9dad2d3a10d"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "arches_road_pier",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "arches_road_pier",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 9234,
+   "type": "VEC3",
+   "min": [
+    -1.5,
+    -26.0,
+    -5.810070991516113
+   ],
+   "max": [
+    1.5,
+    -8.850000381469727,
+    5.811373710632324
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 9234,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 9234,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 33774,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 110808,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 110808,
+   "byteLength": 36936,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 147744,
+   "byteLength": 36936,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 184680,
+   "byteLength": 67548,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "arches_road_pier.bin",
+   "byteLength": 252228
+  }
+ ]
+}

@@ -26,6 +26,7 @@ const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 }
 const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 	&"ual1": preload("res://art/animations/ual1.glb"),
+	&"ual2": preload("res://art/animations/ual2.glb"),
 	&"melee": preload("res://art/animations/melee.glb"),
 }
 ## A roupa de camponês escurecida para vermelho-terra: de longe o bando não se confunde com os
@@ -33,14 +34,20 @@ const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 const CLOTH_MATERIAL_PREFIX: String = "MI_Peasant"
 const CLOTH_TINT: Color = Color(0.5, 0.24, 0.2)
 
-static var _cloth_material: StandardMaterial3D
+## A biblioteca de clipes de cada lista de clip_sources, montada uma vez para todos os iguais.
+static var _library_by_sources: Dictionary[int, AnimationLibrary] = {}
+static var _cloth_by_tint: Dictionary[Color, StandardMaterial3D] = {}
 
 ## A arma da direita (art/weapons/<nome>.glb); dada antes de entrar na árvore.
 var main_weapon: String = WeaponHands.MAIN_WEAPON
 ## O que a esquerda segura; vazio, nada.
 var off_weapon: String = WeaponHands.OFF_WEAPON
+var cloth_tint: Color = CLOTH_TINT
 ## Os clipes deste corpo: os do bandido, com os que quem estende trocar.
 var clip_sources: Dictionary[StringName, StringName] = CLIP_SOURCES.duplicate()
+
+## Troca clipes depois de montado: a biblioteca é só dele, não a de todos os iguais.
+var has_own_clips: bool = false
 
 @onready var _body: Node3D = $Body
 @onready var _animation_player: AnimationPlayer = $AnimationPlayer
@@ -49,12 +56,14 @@ var clip_sources: Dictionary[StringName, StringName] = CLIP_SOURCES.duplicate()
 func _ready() -> void:
 	_add_clips()
 	_dye_cloth()
-	_hold(
-		main_weapon,
-		WeaponHands.MAIN_BONE,
-		WeaponHands.MAIN_GRIP_BASIS,
-		WeaponHands.MAIN_GRIP_OFFSET
-	)
+
+	if not main_weapon.is_empty():
+		_hold(
+			main_weapon,
+			WeaponHands.MAIN_BONE,
+			WeaponHands.MAIN_GRIP_BASIS,
+			WeaponHands.MAIN_GRIP_OFFSET
+		)
 
 	if not off_weapon.is_empty():
 		_hold(
@@ -68,6 +77,20 @@ func _ready() -> void:
 
 
 func _add_clips() -> void:
+	var key: int = clip_sources.hash()
+
+	if has_own_clips:
+		_animation_player.add_animation_library(&"", _make_library())
+
+		return
+
+	if not _library_by_sources.has(key):
+		_library_by_sources[key] = _make_library()
+
+	_animation_player.add_animation_library(&"", _library_by_sources[key])
+
+
+func _make_library() -> AnimationLibrary:
 	var library: AnimationLibrary = AnimationLibrary.new()
 
 	for clip in clip_sources:
@@ -77,7 +100,7 @@ func _add_clips() -> void:
 
 		library.add_animation(clip, source_library.get_animation(parts[1]))
 
-	_animation_player.add_animation_library(&"", library)
+	return library
 
 
 func _dye_cloth() -> void:
@@ -92,11 +115,11 @@ func _dye_surfaces(mesh: MeshInstance3D) -> void:
 		if material == null or not material.resource_name.begins_with(CLOTH_MATERIAL_PREFIX):
 			continue
 
-		if _cloth_material == null:
-			_cloth_material = material.duplicate()
-			_cloth_material.albedo_color = CLOTH_TINT
+		if not _cloth_by_tint.has(cloth_tint):
+			_cloth_by_tint[cloth_tint] = material.duplicate()
+			_cloth_by_tint[cloth_tint].albedo_color = cloth_tint
 
-		mesh.set_surface_override_material(surface, _cloth_material)
+		mesh.set_surface_override_material(surface, _cloth_by_tint[cloth_tint])
 
 
 ## Prende a arma no osso pela pegada: o marcador de pegada cai no ponto da mão.

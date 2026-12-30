@@ -9,7 +9,6 @@ extends RefCounted
 enum Part {
 	ROCK_LONG = 1000,
 	ROCK_SHORT,
-	ROCK_GOBLET,
 	ROCK_TOWER,
 	ROCK_SLAB,
 	RANCHO,
@@ -42,6 +41,7 @@ enum Part {
 	FORT_CORRAL,
 	FORT_FORGE,
 	FORT_HALL,
+	LODGE,
 }
 
 const DIR: String = "res://art/outlaw_camp/"
@@ -49,7 +49,6 @@ const FAR: float = 420.0
 const SPECS: Dictionary[Part, Dictionary] = {
 	Part.ROCK_LONG: {"model": DIR + "rock_wall_long.gltf", "range": FAR, "scene": true},
 	Part.ROCK_SHORT: {"model": DIR + "rock_wall_short.gltf", "range": FAR, "scene": true},
-	Part.ROCK_GOBLET: {"model": DIR + "rock_goblet.gltf", "range": FAR, "scene": true},
 	Part.ROCK_TOWER: {"model": DIR + "rock_tower.gltf", "range": FAR, "scene": true},
 	Part.ROCK_SLAB: {"model": DIR + "rock_slab.gltf", "range": 380.0, "scene": true},
 	Part.RANCHO: {"model": DIR + "rancho.gltf", "range": 380.0, "scene": true},
@@ -98,4 +97,5 @@ const SPECS: Dictionary[Part, Dictionary] = {
 	Part.FORT_CORRAL: {"model": DIR + "fort_corral.gltf", "range": 260.0, "scene": true},
 	Part.FORT_FORGE: {"model": DIR + "fort_forge.gltf", "range": 380.0, "scene": true},
 	Part.FORT_HALL: {"model": DIR + "fort_hall.gltf", "range": FAR, "scene": true},
+	Part.LODGE: {"model": DIR + "lodge.gltf", "range": 380.0, "scene": true},
 }

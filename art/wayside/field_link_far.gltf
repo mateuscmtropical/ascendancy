@@ -1,0 +1,188 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "acbeec8102f6e1d168f61ab230f034ae"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "field_link_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "field_link_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_westfold_iron"
+  },
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 182,
+   "type": "VEC3",
+   "min": [
+    -0.7449511885643005,
+    -0.6947581768035889,
+    -0.2271239161491394
+   ],
+   "max": [
+    0.7550488114356995,
+    1.2852418422698975,
+    0.22275149822235107
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 182,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 182,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 864,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 528,
+   "type": "VEC3",
+   "min": [
+    -1.3597242832183838,
+    0.0,
+    -4.216250896453857
+   ],
+   "max": [
+    1.2970693111419678,
+    0.261213093996048,
+    0.8389225602149963
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 528,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 528,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 1980,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 2184,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2184,
+   "byteLength": 728,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2912,
+   "byteLength": 728,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 3640,
+   "byteLength": 1728,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 5368,
+   "byteLength": 6336,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 11704,
+   "byteLength": 2112,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 13816,
+   "byteLength": 2112,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15928,
+   "byteLength": 3960,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "field_link_far.bin",
+   "byteLength": 19888
+  }
+ ]
+}

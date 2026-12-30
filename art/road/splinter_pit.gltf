@@ -1,0 +1,188 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "ba71a0678cb30dfa959c0e7e6f140e34"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "splinter_pit",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "splinter_pit",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_westfold_straw"
+  },
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 406,
+   "type": "VEC3",
+   "min": [
+    -2.659912109375,
+    -0.4320000112056732,
+    -2.677051305770874
+   ],
+   "max": [
+    2.7619643211364746,
+    0.3782990574836731,
+    2.677051305770874
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 406,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 406,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 2016,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 816,
+   "type": "VEC3",
+   "min": [
+    -3.3574025630950928,
+    -0.026946859434247017,
+    -2.5970823764801025
+   ],
+   "max": [
+    2.6235079765319824,
+    0.37978652119636536,
+    3.326814889907837
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 816,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 816,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 4488,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 4872,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 4872,
+   "byteLength": 1624,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6496,
+   "byteLength": 1624,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8120,
+   "byteLength": 4032,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12152,
+   "byteLength": 9792,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 21944,
+   "byteLength": 3264,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 25208,
+   "byteLength": 3264,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28472,
+   "byteLength": 8976,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "splinter_pit.bin",
+   "byteLength": 37448
+  }
+ ]
+}

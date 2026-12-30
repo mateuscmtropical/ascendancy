@@ -117,7 +117,7 @@ func _fresh_boss(fight: BossFight, how: Array) -> Boss:
 
 	if how[1] != &"vow" and how[0] > 1:
 		boss.phase = how[0]
-		boss._end_vow()
+		BossVow.finish(boss)
 
 		if how[0] == 3:
 			boss._boss_body().kindle()
@@ -138,7 +138,7 @@ func _begin(boss: Boss, how: Array) -> void:
 			boss.phase = how[0] - 1
 			boss._weapon = BossCatalog.of(BOSS_ID)["arms"][boss.phase]
 			boss._boss_body().arm(boss._weapon)
-			boss._start_vow()
+			BossVow.start(boss)
 		&"winded":
 			boss._lose_breath(BossCatalog.rage_of(BOSS_ID, how[0]))
 		_:

@@ -1,0 +1,138 @@
+extends GutTest
+## The towns seen from outside the loaded chunks: every house of the city stands in the skyline, in
+## its place and at its height; a loaded chunk hides its masses near by; the masses stay cheap.
+
+const SETTLE_SECONDS: float = 120.0
+const HOUSE: int = WildsPlaceParts.Part.HOUSE_SOBRADO_8
+const TALLEST_ROOF: float = 60.0
+
+var _streamer: WildsStreamer
+var _skyline: TownSkyline
+
+
+func before_all() -> void:
+	var focus: Node3D = Node3D.new()
+
+	_streamer = WildsStreamer.new()
+	_streamer.view_radius = 1
+	_streamer.focus = focus
+	_streamer.add_child(focus)
+	add_child(_streamer)
+	_streamer.open_world(Wilds.DEFAULT_SEED, 0, WildsClearing.hub_default())
+	_skyline = TownSkyline.new()
+	_skyline.streamer = _streamer
+	add_child(_skyline)
+	await wait_until(_skyline.is_settled, SETTLE_SECONDS)
+
+
+func after_all() -> void:
+	_skyline.free()
+	_streamer.free()
+
+
+func test_a_house_becomes_a_box_with_a_roof_of_the_same_size() -> void:
+	var mass: TownMass = TownMass.of(HOUSE, 500)
+	var size: Vector3 = WildsPlaceParts.size_of(HOUSE)
+	var top: float = 0.0
+
+	for point in mass.points:
+		top = maxf(top, point.y)
+
+	assert_between(mass.triangle_count(), 10, 14)
+	assert_almost_eq(top, size.y, size.y * 0.2, "as tall as the real one")
+	assert_eq(mass.points.size(), mass.uvs.size())
+
+
+func test_a_landmark_with_a_far_model_is_seen_from_afar_in_its_own_colours() -> void:
+	for part: int in [
+		WildsWaterParts.Part.WATER_HOUSE,
+		WildsWaterParts.Part.RAIN_GATE,
+		WildsPlaceParts.Part.GLASS_TOWER,
+		WildsPlaceParts.Part.GLASS_GATE,
+	]:
+		var mass: TownMass = TownMass.of(WildsPlaceParts.distant_of(part), 1)
+		var brightest: float = 0.0
+
+		for color in mass.colors:
+			brightest = maxf(brightest, color.get_luminance())
+
+		assert_true(TownSkyline.is_seen_far(part), WildsPlaceParts.name_of(part))
+		assert_gt(brightest, 0.4, "%s is not a dark block" % WildsPlaceParts.name_of(part))
+
+
+func test_every_town_stands_in_the_skyline() -> void:
+	assert_true(_skyline.is_settled(), "ready in time")
+
+	for place in _streamer.terrain.clearing.pads.places:
+		if place.kind in [WildsPlace.Kind.CITY_BIG, WildsPlace.Kind.CITY_MEDIUM]:
+			assert_gt(_triangles_near(place), 3000, "%s has its houses" % place.name)
+		elif place.kind == WildsPlace.Kind.VILLAGE:
+			assert_gt(_triangles_near(place), 60, "%s has its houses" % place.name)
+
+
+func test_the_masses_stand_on_the_ground_of_the_city() -> void:
+	for place in _streamer.terrain.clearing.pads.places:
+		if place.kind != WildsPlace.Kind.CITY_BIG:
+			continue
+
+		for shown: MeshInstance3D in _chunks_near(place):
+			var box: AABB = shown.global_transform * shown.get_aabb()
+			var middle: Vector3 = box.get_center()
+
+			assert_between(
+				_streamer.terrain.height_at(middle.x, middle.z),
+				box.position.y - TALLEST_ROOF,
+				box.end.y + TALLEST_ROOF
+			)
+
+
+func test_a_loaded_chunk_shows_its_masses_only_far_away() -> void:
+	var coords: Vector2i = _skyline._chunks.keys()[0]
+	var group: Vector2i = TownSkyline.group_of(coords)
+
+	assert_true(_skyline._groups[group].visible, "nothing loaded: one draw for the group")
+	assert_false(_skyline._chunks[coords].visible)
+
+	_skyline._on_chunk_loaded(WildsChunk.new(coords), null)
+
+	assert_false(_skyline._groups[group].visible)
+	assert_true(_skyline._chunks[coords].visible)
+	assert_eq(_skyline._chunks[coords].visibility_range_begin, TownSkyline.NEAR)
+
+	_skyline._on_chunk_unloaded(coords)
+
+	assert_true(_skyline._groups[group].visible, "gone: the group again")
+
+
+func test_the_skyline_of_the_whole_floor_is_cheap() -> void:
+	var triangles: int = 0
+
+	for group: MeshInstance3D in _skyline._groups.values():
+		triangles += _count(group)
+
+	gut.p("%d triangles, %d groups" % [triangles, _skyline._groups.size()])
+	assert_lt(triangles, 220000)
+
+
+func _triangles_near(place: WildsPlace) -> int:
+	var sum: int = 0
+
+	for shown in _chunks_near(place):
+		sum += _count(shown)
+
+	return sum
+
+
+func _chunks_near(place: WildsPlace) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+
+	for coords in _skyline._chunks:
+		if place.core().intersects(Rect2(Vector2(coords) * WildsChunk.SIZE, Vector2.ONE * 64.0)):
+			found.append(_skyline._chunks[coords])
+
+	return found
+
+
+static func _count(shown: MeshInstance3D) -> int:
+	@warning_ignore("integer_division")
+	return shown.mesh.surface_get_array_len(0) / 3

@@ -9,29 +9,40 @@ extends WildsRoads
 ## fim das lajes e do começo do fio de capim (WildsRoadside.STRIP_FROM).
 const PAVED_ALONG: float = 0.0
 const LANE_ALONG: float = 60.0
+## Trilha de gente a pé: terra, mas antes do começo do fio de capim e longe dos sulcos de roda.
+const PATH_ALONG: float = 30.0
+const PATH_ASIDE: float = 9.0
 
-var _is_paved: Array[bool] = []
+## De cada trecho, os metros corridos que dizem o piso dele.
+var _along: PackedFloat32Array = PackedFloat32Array()
 
 
 ## Rua de `points` (x, z do mundo), com `half_width` metros para cada lado do meio.
 func add_street(points: PackedVector2Array, half_width: float, is_paved: bool) -> void:
 	for index in points.size() - 1:
-		_add_stretch(points[index], points[index + 1], half_width, is_paved)
+		_add_stretch(
+			points[index], points[index + 1], half_width, PAVED_ALONG if is_paved else LANE_ALONG
+		)
 
 
 ## Largo redondo calçado.
 func add_square(center: Vector2, radius: float) -> void:
-	_add_stretch(center, center, radius, true)
+	_add_stretch(center, center, radius, PAVED_ALONG)
+
+
+## Trilha de terra pisada; from e to iguais fazem uma roda.
+func add_path(from: Vector2, to: Vector2, half_width: float) -> void:
+	_add_stretch(from, to, half_width, PATH_ALONG)
 
 
 ## Como a da estrada, mas o que correu desde a boca diz só o piso: pedra ou terra.
 func measure(point: Vector2, segment: int) -> Vector3:
 	var spot: Vector3 = super.measure(point, segment)
 
-	return Vector3(spot.x, spot.y, PAVED_ALONG if _is_paved[segment] else LANE_ALONG)
+	return Vector3(spot.x, PATH_ASIDE if _along[segment] == PATH_ALONG else spot.y, _along[segment])
 
 
-func _add_stretch(from: Vector2, to: Vector2, half_width: float, is_paved: bool) -> void:
+func _add_stretch(from: Vector2, to: Vector2, half_width: float, along: float) -> void:
 	var box: Rect2
 
 	_from.append(from)
@@ -41,7 +52,7 @@ func _add_stretch(from: Vector2, to: Vector2, half_width: float, is_paved: bool)
 	_fade_from.append(1.0)
 	_fade_to.append(1.0)
 	_along_from.append(0.0)
-	_is_paved.append(is_paved)
+	_along.append(along)
 	box = segment_bounds(_from.size() - 1)
 	_road_ranges.append(Vector2i(_from.size() - 1, 1))
 	_road_bounds.append(box)

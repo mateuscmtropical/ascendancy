@@ -26,13 +26,40 @@ func test_whoever_kills_gets_the_kill() -> void:
 	assert_eq(KarmaCrystal.of(killer), crystal)
 
 
-func test_every_creature_wears_one_and_bandits_start_red() -> void:
-	var boar: CreatureBody = _body(Creature.Species.BOAR)
-	var bandit: CreatureBody = _body(Creature.Species.BANDIT)
+## O dono, 24/12: "Os mobs hostis o cristal em cima da cabeça deles tem que ficar vermelho".
+func test_every_hostile_creature_wears_a_red_one_and_the_herd_a_green_one() -> void:
+	for species: Creature.Species in Creature.Species.values():
+		var crystal: KarmaCrystal = KarmaCrystal.of(_body(species))
+		var expected: Color = (
+			KarmaCrystal.PEACEFUL_COLOR if CreatureHerd.has(species) else KarmaCrystal.KILLER_COLOR
+		)
 
-	assert_eq(KarmaCrystal.of(boar).kills, 0)
-	assert_eq(KarmaCrystal.of(bandit).kills, CreatureBody.BANDIT_KILLS)
-	assert_gt(KarmaCrystal.of(boar).position.y, 0.3, "above the head")
+		assert_eq(
+			crystal.get_instance_shader_parameter(&"crystal_color"),
+			expected,
+			Creature.Species.find_key(species)
+		)
+		assert_gt(crystal.position.y, 0.3, "above the head")
+
+
+func test_every_boss_wears_a_red_one() -> void:
+	for boss_id in BossCatalog.BOSSES:
+		var boss: Boss = add_child_autofree(Boss.new(boss_id))
+
+		assert_eq(
+			KarmaCrystal.of(boss).get_instance_shader_parameter(&"crystal_color"),
+			KarmaCrystal.KILLER_COLOR,
+			boss_id
+		)
+
+
+func test_a_hostile_one_stays_red_after_many_kills() -> void:
+	var crystal: KarmaCrystal = KarmaCrystal.of(_body(Creature.Species.WOLF))
+
+	for kill in KarmaCrystal.BLACK_KILLS:
+		crystal.add_kill()
+
+	assert_eq(crystal.color(), KarmaCrystal.KILLER_COLOR)
 
 
 func test_the_locked_target_keeps_its_crystal_as_it_was() -> void:

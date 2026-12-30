@@ -91,6 +91,32 @@ func test_no_bolt_on_the_player_nor_outside_the_loaded_world() -> void:
 	assert_false(_strikes.aim_near(nowhere, _spawn).is_finite())
 
 
+## A árvore partida ficava atravessada na pista e o herói parava nela (a volta a pé na chuva).
+func test_no_bolt_by_the_road() -> void:
+	var streamer: WildsStreamer = add_child_autoqfree(WildsStreamer.new())
+	var strikes: LightningStrikes = add_child_autoqfree(LightningStrikes.new())
+	var spots: Array[Vector3] = []
+
+	streamer.open_world(Wilds.DEFAULT_SEED, 0, WildsClearing.hub_default())
+	strikes.streamer = streamer
+
+	for line in RoadLine.all_of(streamer.terrain.clearing.trails):
+		var middle: Vector2 = line.point_at(line.length * 0.5)
+		var beside: Vector2 = line.beside(
+			line.length * 0.5, line.half + LightningStrikes.ROAD_ROOM - 3.0
+		)
+
+		spots.append(Vector3(middle.x, 0.0, middle.y))
+		spots.append(Vector3(beside.x, 0.0, beside.y))
+
+	for spot in spots:
+		assert_true(strikes._is_by_the_road(spot), str(spot))
+
+	assert_false(
+		strikes._is_by_the_road(Vector3(-3000.0, 0.0, 3400.0)), "o mato segue levando raio"
+	)
+
+
 func test_bolts_leave_room_for_the_craters_of_the_spells() -> void:
 	for index in LightningStrikes.MAX_HOLES + 2:
 		_strikes.land(_ground(_spawn + Vector3(index * 30.0 - 60.0, 0.0, 0.0)))

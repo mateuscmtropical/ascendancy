@@ -1,0 +1,274 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "0e0d620cd48f08ec53ad20de9c579f6a"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "hut_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "hut_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "COLOR_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 9,
+      "NORMAL": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  },
+  {
+   "name": "M_westfold_forged"
+  },
+  {
+   "name": "M_road_lantern"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1508,
+   "type": "VEC3",
+   "min": [
+    -1.875,
+    -0.046767886728048325,
+    -1.2599999904632568
+   ],
+   "max": [
+    1.875,
+    3.1700000762939453,
+    1.9304049015045166
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1508,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1508,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1508,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 7836,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 666,
+   "type": "VEC3",
+   "min": [
+    -2.069999933242798,
+    -0.026406314224004745,
+    -1.1969939470291138
+   ],
+   "max": [
+    2.069999933242798,
+    4.019999980926514,
+    1.2599999904632568
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5120,
+   "count": 666,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5121,
+   "count": 666,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 2220,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 60,
+   "type": "VEC3",
+   "min": [
+    -1.1299999952316284,
+    1.4700000286102295,
+    0.9850000143051147
+   ],
+   "max": [
+    1.7860000133514404,
+    2.430000066757202,
+    1.2309999465942383
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5120,
+   "count": 60,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5121,
+   "count": 60,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 276,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 18096,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 18096,
+   "byteLength": 6032,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 24128,
+   "byteLength": 6032,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 30160,
+   "byteLength": 12064,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 42224,
+   "byteLength": 15672,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 57896,
+   "byteLength": 7992,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 65888,
+   "byteLength": 2664,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 68552,
+   "byteLength": 2664,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 71216,
+   "byteLength": 4440,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 75656,
+   "byteLength": 720,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 76376,
+   "byteLength": 240,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 76616,
+   "byteLength": 240,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 76856,
+   "byteLength": 552,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "hut_far.bin",
+   "byteLength": 77408
+  }
+ ]
+}

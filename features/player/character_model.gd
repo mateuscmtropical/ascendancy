@@ -9,6 +9,8 @@ signal posed
 ## O corpo (esqueleto e malhas) acabou de ser montado, no começo ou na troca de personagem: quem
 ## prende coisas no esqueleto (PlayerOutfit) prende de novo.
 signal body_built
+## O clipe tocado até o fim (ou até to_seconds) e que não é ciclo.
+signal clip_ended(clip: StringName)
 
 ## Camada de desenho do corpo: fora da 1, que os decalques do chão (queimado, cratera) pintam.
 const BODY_LAYER: int = 2
@@ -25,9 +27,11 @@ const UPPER_BODY_RELEASE_SECONDS: float = 0.18
 const SOLE_LIFT: float = 0.05
 ## Detalhe pela distância à câmera (só moradores): até aqui o rosto anima.
 const FACE_DETAIL_DISTANCE: float = 12.0
+const FACE_DETAIL_DISTANCE_SQ: float = FACE_DETAIL_DISTANCE * FACE_DETAIL_DISTANCE
 ## Daqui em diante o corpo some (corte do próprio renderizador, com esmaecer) e a animação para.
 const HIDE_DISTANCE: float = 80.0
 const HIDE_FADE_MARGIN: float = 8.0
+const HIDE_TOTAL_SQ: float = (HIDE_DISTANCE + HIDE_FADE_MARGIN) * (HIDE_DISTANCE + HIDE_FADE_MARGIN)
 ## Até a distância x (m) a animação avança a cada y segundos (0 = todo quadro). Esqueleto parado
 ## também poupa o skinning na GPU.
 const ANIMATION_STEP_BY_DISTANCE: Array[Vector2] = [
@@ -63,9 +67,13 @@ var is_held: bool = false
 ## BodyAccents.knee_dip.
 var gesture_dip: float = 0.0
 
+## Turn (rad) of the body in a blow (BlowFlourish).
+var flourish_yaw: float = 0.0
+
 var _current_animation: StringName
 var _pending_animation_seconds: float = 0.0
 var _body: Node3D
+var _skeleton: Skeleton3D
 ## Só existe em quem já deu golpe andando (o jogador); nasce no primeiro uso.
 var _upper_body: UpperBodyOverlay
 ## Força das magias por cima de tudo (o jogador); nasce no primeiro uso.
@@ -84,6 +92,7 @@ var _hand_anchors: Dictionary[StringName, BoneAttachment3D] = {}
 
 func _ready() -> void:
 	_current_animation = start_animation
+	_animation_player.animation_finished.connect(clip_ended.emit)
 	set_process(uses_distance_detail)
 
 	if uses_distance_detail:
@@ -98,10 +107,19 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var distance: float = _distance_to_camera()
-	var step_seconds: float = animation_step_for(distance)
+	var distance_sq: float = _distance_squared_to_camera()
+	var step_seconds: float
 
-	_face.set_detailed(distance < FACE_DETAIL_DISTANCE)
+	_face.set_detailed(distance_sq < FACE_DETAIL_DISTANCE_SQ)
+
+	if distance_sq >= HIDE_TOTAL_SQ:
+		if _accents != null:
+			_accents.queue_free()
+			_accents = null
+
+		return
+
+	step_seconds = animation_step_for(sqrt(distance_sq))
 	_update_idle_accents(step_seconds == 0.0)
 	_pending_animation_seconds += delta
 
@@ -128,6 +146,7 @@ func set_body(new_body_scene: PackedScene, new_hair_color: Color) -> void:
 	hair_color = new_hair_color
 
 	# As camadas e as âncoras das mãos moram no esqueleto antigo e vão embora com ele.
+	_skeleton = null
 	_upper_body = null
 	_tension = null
 	_accents = null
@@ -141,12 +160,14 @@ func set_body(new_body_scene: PackedScene, new_hair_color: Color) -> void:
 
 
 ## blend_seconds menor que o padrão serve para golpes, que não podem amolecer na entrada.
-## from_seconds entra no meio do clipe (golpe que já vinha tocando só no tronco).
+## from_seconds entra no meio do clipe (golpe que já vinha tocando); to_seconds acaba antes
+## do fim dele (o ajoelhado que não se levanta).
 func play_animation(
 	animation_name: StringName,
 	speed: float = 1.0,
 	blend_seconds: float = ANIMATION_BLEND_SECONDS,
-	from_seconds: float = 0.0
+	from_seconds: float = 0.0,
+	to_seconds: float = 0.0
 ) -> void:
 	if is_held:
 		return
@@ -154,6 +175,14 @@ func play_animation(
 	_current_animation = animation_name
 	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
+
+	if to_seconds > 0.0:
+		_animation_player.play_section(
+			animation_name, from_seconds, to_seconds, blend_seconds, speed
+		)
+
+		return
+
 	_animation_player.play(animation_name, blend_seconds, speed)
 
 	if from_seconds > 0.0:
@@ -237,7 +266,9 @@ func set_sway(sway: BodySway) -> void:
 	var tilt: Basis = Basis.from_euler(Vector3(sway.lean.x, 0.0, -sway.lean.y))
 	var accents: BodyAccents = body_accents()
 
-	_body.basis = tilt * Basis.from_scale(Vector3(width, height, width))
+	_body.basis = (
+		tilt * Basis(Vector3.UP, flourish_yaw) * Basis.from_scale(Vector3(width, height, width))
+	)
 	accents.knee_dip = sway.dip + gesture_dip
 	accents.head_lead = sway.head_turn
 	accents.is_still = _is_resting() and sway.is_settled()
@@ -245,7 +276,7 @@ func set_sway(sway: BodySway) -> void:
 
 ## O esqueleto do corpo atual (troca junto com o corpo em set_body).
 func skeleton() -> Skeleton3D:
-	return _body.get_node(SKELETON_PATH) as Skeleton3D
+	return _skeleton if _skeleton != null else _body.get_node(SKELETON_PATH) as Skeleton3D
 
 
 ## Os trejeitos por cima das camadas de golpe, antes da força das magias.
@@ -335,23 +366,24 @@ func _build_body() -> void:
 	body.position.y = SOLE_LIFT
 	add_child(body)
 	_body = body
+	_skeleton = body.get_node(SKELETON_PATH) as Skeleton3D
 
 	for part: VisualInstance3D in body.find_children("*", "VisualInstance3D", true, false):
 		part.layers = BODY_LAYER
 
-	_tint_hair(body.get_node(SKELETON_PATH))
+	_tint_hair(_skeleton)
 
 	if uses_distance_detail:
 		_hide_from_afar(body)
 
-	_face.bind(body.get_node(SKELETON_PATH))
+	_face.bind(_skeleton)
 
 	if not uses_distance_detail:
 		for hand_bone in HAND_BONES:
 			_add_hand_anchor(hand_bone)
 
 		# Depois das âncoras: elas se movem no mesmo sinal e chegam primeiro.
-		body.get_node(SKELETON_PATH).skeleton_updated.connect(posed.emit)
+		_skeleton.skeleton_updated.connect(posed.emit)
 
 	_animation_player.clear_caches()
 	_animation_player.play(_current_animation)
@@ -374,7 +406,7 @@ func _add_hand_anchor(hand_bone: StringName) -> BoneAttachment3D:
 
 
 ## Os modificadores do esqueleto rodam na ordem dos filhos: tronco em camada, trejeitos e por
-## último a força.
+## último a força; as pernas (HeroFeet) vêm antes de todos.
 func _keep_layers_in_order() -> void:
 	if _tension != null:
 		_tension.get_parent().move_child(_tension, -1)
@@ -438,13 +470,13 @@ func _tint_hair(skeleton: Skeleton3D) -> void:
 
 
 ## Sem câmera (testes) conta como perto: detalhe cheio.
-func _distance_to_camera() -> float:
+func _distance_squared_to_camera() -> float:
 	var camera: Camera3D = get_viewport().get_camera_3d()
 
 	if camera == null:
 		return 0.0
 
-	return camera.global_position.distance_to(global_position)
+	return camera.global_position.distance_squared_to(global_position)
 
 
 func _hide_from_afar(body: Node) -> void:

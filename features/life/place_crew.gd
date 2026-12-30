@@ -81,9 +81,14 @@ func _muster(_place: WildsPlace, _crew: Node3D) -> void:
 	pass
 
 
-## Põe walker em crew, no ponto (x, z) do mundo here, virado para facing.
+## Põe walker em crew, no ponto (x, z) do mundo here, virado para facing, a lift metros do chão.
 func _enlist(
-	crew: Node3D, walker: BeatWalker, place: WildsPlace, here: Vector2, facing: Vector2
+	crew: Node3D,
+	walker: BeatWalker,
+	place: WildsPlace,
+	here: Vector2,
+	facing: Vector2,
+	lift: float = 0.0
 ) -> BeatWalker:
 	var number: int = crew.get_child_count()
 	var height: float = ground.call(here.x, here.y)
@@ -94,7 +99,7 @@ func _enlist(
 	walker.ground = ground
 	walker.gives_way_to = listener
 	walker.position = Vector3(
-		here.x, place.floor_at(here.x, here.y) if is_nan(height) else height, here.y
+		here.x, lift + (place.floor_at(here.x, here.y) if is_nan(height) else height), here.y
 	)
 	walker.rotation.y = atan2(facing.x - here.x, facing.y - here.y)
 	crew.add_child(walker)

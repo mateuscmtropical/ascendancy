@@ -6,6 +6,7 @@ extends Node3D
 ## o bicho chama logo depois de o jogador chegar perto, não no meio do caminho.
 
 const HEARING_DISTANCE: float = 50.0
+const HEARING_DISTANCE_SQ: float = HEARING_DISTANCE * HEARING_DISTANCE
 const CALL_BUS: StringName = &"Ambient"
 const STEP_BUS: StringName = &"Effects"
 ## Um teletransporte (o dono reposicionado) não vira uma rajada de passos.
@@ -41,14 +42,17 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var moved: float = global_position.distance_to(_last_position)
-
-	_last_position = global_position
+	var here: Vector3 = global_position
 
 	if not is_heard():
+		_last_position = here
+
 		return
 
-	_count_steps(moved)
+	if steps_per_meter > 0.0 and here != _last_position:
+		_count_steps(here.distance_to(_last_position))
+
+	_last_position = here
 	_seconds_to_call -= delta
 
 	if _seconds_to_call <= 0.0:
@@ -78,7 +82,7 @@ func is_heard() -> bool:
 	if camera == null:
 		return false
 
-	return camera.global_position.distance_to(global_position) < HEARING_DISTANCE
+	return camera.global_position.distance_squared_to(global_position) < HEARING_DISTANCE_SQ
 
 
 ## Troca o som dos cascos (o piso mudou) sem cortar a batida que está soando.

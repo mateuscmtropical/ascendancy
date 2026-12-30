@@ -394,8 +394,64 @@ def fort_forge(m: Model) -> None:
         m.box("iron", (4.72, y, 0.85), (0.06, 0.16, 0.1), IRON)
 
 
+def hall_room(m: Model, floor: float) -> None:
+    """What is inside the longhouse: the chief's table and high seat on the right, his bed on the left, stores at the back."""
+    for step in range(20):
+        for start, end in ((-7.4, -2.6), (-2.58, 2.58), (2.6, 7.4)):
+            m.plank((start, -3.8 + step * 0.4, floor + 0.02), (end, -3.8 + step * 0.4, floor + 0.02), 0.39, 0.05, m.tone(GREY_WOOD, 0.16))
+
+    m.sheet("hide", lambda u, v: (-1.3 + u * 2.6 + 0.2 * math.sin(v * 9.0), -2.2 + v * 3.4 + 0.15 * math.sin(u * 8.0), floor + 0.065), 10, 12, srgb("B98A5E"), 0.02)
+
+    for x in (-5.2, 5.2):
+        m.log((x, 0.0, floor), (x, 0.0, floor + 6.4), 0.2, m.tone(BROWN_WOOD), 0.95, 9, bend=0.004)
+
+    m.box("wood", (4.2, 1.5, floor + 0.78), (3.8, 1.1, 0.09), GREY_WOOD, 0.0, 0.02)
+
+    for x in (2.7, 5.7):
+        m.box("wood", (x, 1.5, floor + 0.38), (0.14, 0.9, 0.74), BROWN_WOOD)
+
+    for y in (0.55, 2.45):
+        m.box("wood", (4.0, y, floor + 0.44), (3.0, 0.34, 0.07), m.tone(BROWN_WOOD))
+
+        for x in (2.8, 5.2):
+            m.box("wood", (x, y, floor + 0.21), (0.1, 0.28, 0.42), m.tone(DARK_WOOD))
+
+    m.box("wood", (6.7, 1.5, floor + 0.28), (0.8, 0.9, 0.56), DARK_WOOD, 0.0, 0.02)  # o assento do chefe
+    m.box("wood", (7.05, 1.5, floor + 1.1), (0.12, 0.95, 1.7), DARK_WOOD, 0.0, 0.02)
+    m.sheet("hide", lambda u, v: (6.96 - v * 0.72 - max(0.0, v - 0.45) * 0.1, 1.1 + u * 0.8, floor + (1.75 - v * 2.4 if v < 0.48 else 0.6)), 6, 10, LEATHER, 0.05)
+
+    for x, y, height in ((3.1, 1.35, 0.14), (3.5, 1.75, 0.1), (4.9, 1.3, 0.14)):
+        m.lathe("iron", (x, y, floor + 0.83), [(0.05, 0.0), (0.03, 0.04), (0.06, height), (0.05, height), (0.02, 0.05)], 10, srgb("D9A441"))
+
+    for x, y in ((4.2, 1.5), (-6.7, 2.9)):
+        m.lathe("iron", (x, y, floor + 0.83), [(0.12, 0.0), (0.12, 0.02), (0.02, 0.03), (0.02, 0.16)], 10, IRON)
+        m.lathe("ember", (x, y, floor + 0.99), [(0.035, 0.0), (0.03, 0.07), (0.005, 0.14)], 7, srgb("FFC46A"))
+
+    m.box("wood", (-6.7, 2.9, floor + 0.4), (0.7, 0.7, 0.86), BROWN_WOOD, 0.0, 0.02)
+    m.box("wood", (-6.1, 1.2, floor + 0.22), (2.3, 1.7, 0.36), BROWN_WOOD, 0.0, 0.02)  # a cama
+    m.sheet("hide", lambda u, v: (-7.22 + v * 2.3, 0.35 + u * 1.7, floor + 0.47 + 0.05 * math.sin(u * 7.0 + v * 6.0)), 10, 10, LEATHER, 0.1)
+    m.blob("hide", (-6.95, 1.2, floor + 0.6), (0.22, 0.6, 0.14), CLOTHS[0], 0.1)
+
+    crate(m, -1.6, 3.3, floor, (0.9, 0.8, 0.75), 6.0)
+    crate(m, -2.6, 3.35, floor, (0.9, 0.8, 0.75), -4.0)
+    crate(m, -2.1, 3.3, floor + 0.76, (0.8, 0.6, 0.5), 14.0)
+    barrel(m, 6.9, -3.2, floor, 0.4)
+    barrel(m, 6.0, -3.3, floor, 0.36)
+    pannier(m, -6.6, -2.9, floor, 20.0)
+    sack(m, -5.7, -3.2, floor)
+
+    for x in (-4.3, -3.7, -3.1):  # lanças na parede dos fundos
+        m.log((x, 3.78, floor), (x + 0.12, 3.86, floor + 2.3), 0.022, PALE_WOOD, 0.95, 6, bend=0.0)
+        m.lathe("iron", (x + 0.12, 3.86, floor + 2.3), [(0.03, 0.0), (0.05, 0.08), (0.004, 0.3)], 6, STEEL)
+
+    for low, high in (((2.3, 0.95, floor), (6.1, 2.05, floor + 0.83)), ((6.3, 1.0, floor), (7.2, 2.0, floor + 1.9)), ((-7.3, 0.35, floor), (-4.95, 2.05, floor + 0.5)),
+                      ((-3.1, 2.9, floor), (-1.1, 3.8, floor + 1.2)), ((5.6, -3.7, floor), (7.3, -2.8, floor + 0.95))):
+        m.box_collider(low, high)
+
+
 def fort_hall(m: Model) -> None:
-    """The chief's longhouse, 15 x 8 m on a stone footing: board walls, a steep board roof with crossed horns, a porch."""
+    """The chief's longhouse, 15 x 8 m on a stone footing: board walls, a steep board roof with crossed horns, a porch, a
+    doorway for two leaves of camp_door and one long room inside."""
     floor, wall, eave, ridge = 1.0, 3.8, 3.5, 8.2
 
     for x, y in ((x, y) for x in (-7.0, -3.5, 0.0, 3.5, 7.0) for y in (-3.7, 0.0, 3.7)):
@@ -407,7 +463,7 @@ def fort_hall(m: Model) -> None:
         for y in (-4.0, 4.0):
             m.log((x, y, floor - 0.3), (x, y, wall + 0.3), 0.24, m.tone(GREY_WOOD), 0.9, 9, bend=0.004)
 
-    plank_wall(m, (-7.5, -4.0), (7.5, -4.0), floor, wall, GREY_WOOD, 0.4, ((0.44, 0.56), (0.18, 0.25), (0.75, 0.82)))
+    plank_wall(m, (-7.5, -4.0), (7.5, -4.0), floor, wall, GREY_WOOD, 0.4, ((0.43, 0.57), (0.18, 0.25), (0.75, 0.82)))
     plank_wall(m, (7.5, 4.0), (-7.5, 4.0), floor, wall, GREY_WOOD, 0.4)
     plank_wall(m, (-7.5, 4.0), (-7.5, -4.0), floor, wall, GREY_WOOD, 0.4)
     plank_wall(m, (7.5, -4.0), (7.5, 4.0), floor, wall, GREY_WOOD, 0.4)
@@ -424,10 +480,10 @@ def fort_hall(m: Model) -> None:
 
     m.log((-8.6, 0.0, ridge + 0.1), (8.6, 0.0, ridge + 0.1), 0.15, DARK_WOOD, 0.95, 8, bend=0.003)
 
-    for x in (-0.9, -0.45, 0.0, 0.45, 0.9):
-        m.plank((x, -4.12, floor), (x, -4.12, floor + 2.3), 0.44, 0.1, m.tone(DARK_WOOD, 0.1), (0.0, 1.0, 0.0))
+    for side in SIDES:
+        m.log((side * 1.22, -4.1, floor - 0.1), (side * 1.22, -4.1, wall), 0.13, DARK_WOOD, 0.95, 8, bend=0.003)
 
-    m.box("iron", (0.0, -4.2, floor + 1.2), (1.8, 0.04, 0.12), IRON)
+    m.box("wood", (0.0, -4.08, floor + 2.56), (2.6, 0.16, 0.5), DARK_WOOD, 0.0, 0.02)
     skull(m, 0.0, -4.35, floor + 2.75, 1.5)
 
     for step in range(int(15.0 / 0.32)):
@@ -455,9 +511,14 @@ def fort_hall(m: Model) -> None:
             m.lathe("wood", (0.0, 0.0, 0.0), [(0.5, 0.0), (0.52, 0.03), (0.36, 0.08), (0.14, 0.12)], 16, CLOTHS[4] if side > 0 else CLOTHS[3])
             m.lathe("iron", (0.0, 0.0, 0.1), [(0.15, 0.0), (0.12, 0.07), (0.05, 0.11)], 10, STEEL)
 
-    chest(m, 6.4, -5.2, floor, -10.0)
     barrel(m, -6.6, -5.3, floor, 0.36)
-    m.box_collider((-7.6, -4.1, 0.0), (7.6, 4.1, wall))
+    hall_room(m, floor)
+    m.box_collider((-7.6, -4.1, 0.0), (7.6, 4.1, floor))
+
+    for low, high in (((-7.6, -4.15, floor), (-1.1, -3.9, wall)), ((1.1, -4.15, floor), (7.6, -3.9, wall)), ((-1.1, -4.15, floor + 2.3), (1.1, -3.9, wall)),
+                      ((-7.6, 3.9, floor), (7.6, 4.15, wall)), ((-7.65, -4.1, floor), (-7.4, 4.1, wall)), ((7.4, -4.1, floor), (7.65, 4.1, wall))):
+        m.box_collider(low, high)
+
     m.box_collider((-7.6, -6.1, 0.0), (7.6, -4.0, floor))
     m.collider([(x, y, z) for x in (-1.3, 1.3) for y, z in ((-7.6, 0.0), (-6.0, floor), (-6.0, 0.0))], "Steps")
     m.collider([(x, y, z) for x in (-8.5, 8.5) for y, z in ((-5.2, eave), (0.0, ridge + 0.2), (5.2, eave), (0.0, wall))], "Roof")

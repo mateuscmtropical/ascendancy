@@ -1,0 +1,274 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "582d62c9c42004a446f07ae02d433d7c"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "bridge_log_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "bridge_log_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 5,
+      "NORMAL": 6,
+      "COLOR_0": 7
+     },
+     "indices": 8,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 9,
+      "NORMAL": 10,
+      "COLOR_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  },
+  {
+   "name": "M_haven_leaf"
+  },
+  {
+   "name": "M_haven_lawn"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1914,
+   "type": "VEC3",
+   "min": [
+    -10.362140655517578,
+    -1.993610143661499,
+    -4.503082275390625
+   ],
+   "max": [
+    8.600000381469727,
+    5.737232685089111,
+    4.8609232902526855
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1914,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1914,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1914,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 7452,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 960,
+   "type": "VEC3",
+   "min": [
+    -7.699165344238281,
+    0.7509195804595947,
+    -2.681727647781372
+   ],
+   "max": [
+    7.680813789367676,
+    1.7385681867599487,
+    2.7137160301208496
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5120,
+   "count": 960,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5121,
+   "count": 960,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 1440,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 240,
+   "type": "VEC3",
+   "min": [
+    -10.025805473327637,
+    -0.7414640188217163,
+    -4.6013617515563965
+   ],
+   "max": [
+    -8.57419490814209,
+    4.960778713226318,
+    4.275737762451172
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5120,
+   "count": 240,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5121,
+   "count": 240,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 1008,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 22968,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 22968,
+   "byteLength": 7656,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 30624,
+   "byteLength": 7656,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 38280,
+   "byteLength": 15312,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 53592,
+   "byteLength": 14904,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 68496,
+   "byteLength": 11520,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 80016,
+   "byteLength": 3840,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 83856,
+   "byteLength": 3840,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 87696,
+   "byteLength": 2880,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 90576,
+   "byteLength": 2880,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 93456,
+   "byteLength": 960,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 94416,
+   "byteLength": 960,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 95376,
+   "byteLength": 2016,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "bridge_log_far.bin",
+   "byteLength": 97392
+  }
+ ]
+}

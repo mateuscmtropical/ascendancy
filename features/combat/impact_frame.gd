@@ -194,7 +194,7 @@ func _prewarm() -> void:
 	_material.set_shader_parameter(&"cover", 0.0)
 	warm.visible = true
 	add_child(warm)
-	get_tree().create_timer(EffectPrewarm.SECONDS).timeout.connect(warm.queue_free)
+	EffectPrewarm.pass_by(warm)
 
 
 func _on_blasted(impact: Impact) -> void:

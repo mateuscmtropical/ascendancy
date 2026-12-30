@@ -21,9 +21,9 @@ OUTPUT_DIR = PROJECT_DIR / "art" / "dungeons"
 # metres per texture repeat; a (low, high, metres) entry keeps V inside a band of a trim sheet
 UV_SIZES = {
     "rubble": 2.0, "ashlar": 2.0, "trim": 3.0, "flag": 2.6, "soil": 3.0, "rock": 4.0, "slate": 3.0, "iron": 1.0, "cloth": 1.0,
-    "bone": 1.0, "canvas": 1.5, "grass": 1.0, "ember": 1.0, "gold": 1.0, "crystal": 1.0, "dark": 1.0, "wood": (0.44, 0.66, 1.5), "plank": (0.74, 0.96, 1.5), "leaf": None,
+    "bone": 1.0, "canvas": 1.5, "grass": 1.0, "ember": 1.0, "gold": 1.0, "crystal": 1.0, "dark": 1.0, "rust": 2.0, "root": 1.6, "ice": 1.0, "frost": 1.0, "goo": 1.0, "fungus": 1.0, "sliver": 1.0, "lamp": 1.0, "wood": (0.44, 0.66, 1.5), "plank": (0.74, 0.96, 1.5), "leaf": None,
 }
-STONE_SLOTS = ("rubble", "ashlar", "trim", "flag", "soil", "rock", "slate")
+STONE_SLOTS = ("rubble", "ashlar", "trim", "flag", "soil", "rock", "slate", "root")
 COLLIDER_SUFFIX = "-convcolonly"
 MESH_COLLIDER_SUFFIX = "-colonly"
 SINK = -0.6  # walls go on under the ground: the relief never opens a gap

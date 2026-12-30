@@ -198,9 +198,11 @@ static func _ring_the_square(layout: WildsPlaceLayout) -> void:
 			_block(layout, ring[degrees], layout.houses.back())
 
 
-## As caixas de colisão de um marco.
+## As caixas de colisão de um marco ou da casa que não é caixa.
 static func _block(layout: WildsPlaceLayout, part: int, lot: WildsPlaceLot) -> void:
-	for block: Array in WildsVillageTheme.BLOCKS.get(part, []):
+	var own: Array = WildsPlaceParts.spec_of(part).get("blocks", [])
+
+	for block: Array in WildsVillageTheme.BLOCKS.get(part, own):
 		layout.put(
 			WildsPlaceParts.Part.COLLIDER,
 			lot.at(block[0].x, block[0].y),
@@ -238,6 +240,7 @@ static func _row_of_houses(
 		var front: Vector2 = start + along * (cursor + width * 0.5) + out * setback
 
 		if layout.put_house(part, front, -out, gaps.x * 0.8):
+			_block(layout, part, layout.houses.back())
 			cursor += width + layout.random.randf_range(gaps.x, gaps.y)
 			pick += 1
 		else:

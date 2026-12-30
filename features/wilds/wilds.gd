@@ -46,6 +46,8 @@ func _ready() -> void:
 	var seed_text: String = _read_argument(arguments, SEED_ARGUMENT, str(DEFAULT_SEED))
 	var spawn: Vector3
 
+	add_child(WorldCompositor.new($WorldEnvironment, _day_night.sun))
+
 	if not BODY_BY_NAME.has(character):
 		character = DEFAULT_CHARACTER
 

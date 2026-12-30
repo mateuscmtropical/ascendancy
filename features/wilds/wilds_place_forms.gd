@@ -29,47 +29,6 @@ const LAMP: Color = Color(1.0, 0.82, 0.45)
 ## Cada forma: [Form, tamanho, meio, cor, giro em graus (opcional)]. Fileira de horta tem
 ## comprimento 1 em X e a escala da peça a estica.
 const FORMS: Dictionary[StringName, Array] = {
-	&"village_gate":
-	[
-		[Form.BOX, Vector3(1.5, 0.5, 1.5), Vector3(-4.5, 0.2, 0.0), DARK_STONE],
-		[Form.BOX, Vector3(1.5, 0.5, 1.5), Vector3(4.5, 0.2, 0.0), DARK_STONE],
-		[Form.BOX, Vector3(1.15, 2.9, 1.15), Vector3(-4.5, 1.6, 0.0), STONE],
-		[Form.BOX, Vector3(1.15, 2.9, 1.15), Vector3(4.5, 1.6, 0.0), STONE],
-		[Form.BOX, Vector3(1.45, 0.25, 1.45), Vector3(-4.5, 3.1, 0.0), DARK_STONE],
-		[Form.BOX, Vector3(1.45, 0.25, 1.45), Vector3(4.5, 3.1, 0.0), DARK_STONE],
-		[Form.BOX, Vector3(0.45, 2.0, 0.45), Vector3(-4.5, 4.1, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(0.45, 2.0, 0.45), Vector3(4.5, 4.1, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(10.6, 0.42, 0.42), Vector3(0.0, 4.5, 0.0), WOOD],
-		[Form.BOX, Vector3(10.0, 0.28, 0.32), Vector3(0.0, 5.15, 0.0), WOOD],
-		[
-			Form.BOX,
-			Vector3(0.22, 1.6, 0.22),
-			Vector3(-3.6, 3.95, 0.0),
-			WOOD,
-			Vector3(0.0, 0.0, -45.0)
-		],
-		[
-			Form.BOX,
-			Vector3(0.22, 1.6, 0.22),
-			Vector3(3.6, 3.95, 0.0),
-			WOOD,
-			Vector3(0.0, 0.0, 45.0)
-		],
-		[
-			Form.PRISM,
-			Vector3(2.7, 1.25, 11.6),
-			Vector3(0.0, 5.95, 0.0),
-			ROOF,
-			Vector3(0.0, 90.0, 0.0)
-		],
-		[Form.BOX, Vector3(3.4, 0.95, 0.14), Vector3(0.0, 3.62, 0.0), PALE_WOOD],
-		[Form.BOX, Vector3(3.6, 0.12, 0.2), Vector3(0.0, 4.12, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(3.6, 0.12, 0.2), Vector3(0.0, 3.12, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(0.34, 0.5, 0.34), Vector3(-2.75, 3.85, 0.0), LAMP],
-		[Form.BOX, Vector3(0.34, 0.5, 0.34), Vector3(2.75, 3.85, 0.0), LAMP],
-		[Form.BOX, Vector3(0.46, 0.1, 0.46), Vector3(-2.75, 4.15, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(0.46, 0.1, 0.46), Vector3(2.75, 4.15, 0.0), DARK_WOOD],
-	],
 	&"crop_row":
 	[
 		[
@@ -204,24 +163,6 @@ const FORMS: Dictionary[StringName, Array] = {
 			PALE_WOOD,
 			Vector3(0.0, 0.0, 2.0)
 		],
-	],
-	&"side_window":
-	[
-		[Form.BOX, Vector3(1.16, 1.36, 0.12), Vector3(0.0, 1.8, 0.0), LINEN],
-		[Form.BOX, Vector3(0.96, 1.16, 0.14), Vector3(0.0, 1.8, 0.0), GLASS],
-		[Form.BOX, Vector3(0.06, 1.16, 0.18), Vector3(0.0, 1.8, 0.0), LINEN],
-		[Form.BOX, Vector3(0.96, 0.06, 0.18), Vector3(0.0, 1.95, 0.0), LINEN],
-		[Form.BOX, Vector3(1.4, 0.12, 0.3), Vector3(0.0, 2.54, 0.0), DARK_WOOD],
-		[Form.BOX, Vector3(0.5, 1.3, 0.16), Vector3(-0.86, 1.8, 0.0), SHUTTER],
-		[Form.BOX, Vector3(0.5, 1.3, 0.16), Vector3(0.86, 1.8, 0.0), SHUTTER],
-		[Form.BOX, Vector3(1.3, 0.24, 0.34), Vector3(0.0, 1.0, 0.14), WOOD],
-		[Form.BALL, Vector3(0.74, 0.34, 0.36), Vector3(-0.3, 1.14, 0.15), DARK_LEAF],
-		[Form.BALL, Vector3(0.74, 0.3, 0.36), Vector3(0.32, 1.14, 0.16), LEAF],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.5, 1.27, 0.15), FLOWER],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.26, 1.32, 0.27), LINEN],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(-0.02, 1.27, 0.15), PALE_FLOWER],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(0.24, 1.32, 0.27), FLOWER],
-		[Form.BALL, Vector3(0.14, 0.14, 0.14), Vector3(0.48, 1.27, 0.15), LINEN],
 	],
 	&"scarecrow":
 	[

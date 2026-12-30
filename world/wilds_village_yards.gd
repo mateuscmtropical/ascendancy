@@ -12,12 +12,6 @@ const ROW_STEPS: Dictionary[int, float] = {
 	WildsPlaceParts.Part.CROP_ROW: 1.35,
 	WildsPlaceParts.Part.WHEAT: 1.15,
 }
-## Janela nas paredes lisas do modelo (as dos lados e a de trás), que sem ela viram empena cega:
-## metros da fachada; quanto a parede recua do tamanho da casa (lado, fundo); altura do andar.
-const WINDOW_DEPTHS: Array[float] = [2.7, 6.1]
-const WALL_RECESS: Vector2 = Vector2(0.15, 0.6)
-const STOREY: float = 3.1
-const TWO_STOREY: Array[int] = [WildsPlaceParts.Part.HOUSE_CHALE, WildsPlaceParts.Part.HOUSE_TUDOR]
 ## O que fica na soleira das casas da rua de pedra, uma coisa por casa.
 const DOORSTEP: Array[int] = [
 	WildsPlaceParts.Part.FLOWER_TUB,
@@ -57,9 +51,6 @@ static func _dress_house(layout: WildsPlaceLayout, lot: WildsPlaceLot, index: in
 	if not WildsPlaceParts.is_house(layout.house_parts[index]):
 		return
 
-	if WildsVillageTheme.of(layout.place)[&"has_blank_walls"]:
-		_windows(layout, lot, layout.house_parts[index])
-
 	for side: float in [-1.0, 1.0]:
 		layout.put_on_street(part, lot.at((lot.half.x - 1.1) * side, -0.5), yaw, 0.45)
 		_flowers(layout, lot.at((lot.half.x + 0.75) * side, 1.6))
@@ -67,33 +58,6 @@ static func _dress_house(layout: WildsPlaceLayout, lot: WildsPlaceLot, index: in
 	for depth in YARD_DEPTHS:
 		if _make_yard(layout, lot, depth, index):
 			return
-
-
-static func _windows(layout: WildsPlaceLayout, lot: WildsPlaceLot, house_part: int) -> void:
-	var wall: float = lot.half.x - WALL_RECESS.x
-	var back: float = lot.half.y * 2.0 - WALL_RECESS.y
-	var side: Vector2 = lot.facing.orthogonal()
-	var lifts: Array[float] = [0.0]
-
-	if house_part == WildsPlaceParts.Part.TOWER_STONE:
-		return
-
-	if TWO_STOREY.has(house_part):
-		lifts.append(STOREY)
-
-	for lift in lifts:
-		_window(layout, lot.at(wall, WINDOW_DEPTHS[0]), side, lift)
-		_window(layout, lot.at(wall, WINDOW_DEPTHS[1]), side, lift)
-		_window(layout, lot.at(-wall, WINDOW_DEPTHS[0]), -side, lift)
-		_window(layout, lot.at(-wall, WINDOW_DEPTHS[1]), -side, lift)
-		_window(layout, lot.at(-lot.half.x * 0.45, back), -lot.facing, lift)
-		_window(layout, lot.at(lot.half.x * 0.45, back), -lot.facing, lift)
-
-
-static func _window(layout: WildsPlaceLayout, spot: Vector2, out: Vector2, lift: float) -> void:
-	var yaw: float = WildsPlaceSink.yaw_toward(out)
-
-	layout.put(WildsPlaceParts.Part.SIDE_WINDOW, spot, yaw, Vector3.ONE, lift)
 
 
 static func _flowers(layout: WildsPlaceLayout, spot: Vector2) -> void:

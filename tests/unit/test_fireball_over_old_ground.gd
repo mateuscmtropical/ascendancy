@@ -62,6 +62,10 @@ func test_wide_fire_stays_wide_when_craters_join() -> void:
 	var old: WildsScarFires
 	var joined: WildsScarFires
 
+	# No canto do pedaço dele: dali o quadrado dos dois chões cabe nos pedaços carregados em volta.
+	start.x = floorf(start.x / WildsChunk.SIZE) * WildsChunk.SIZE
+	start.z = floorf(start.z / WildsChunk.SIZE) * WildsChunk.SIZE
+	start.y = _streamer.height_at(start.x, start.z)
 	_scars.prepare_blast(start, ExplosionEffect.STRONG_RADIUS)
 	_scars.flush_jobs()
 	old = _scars.scars()[0].fires

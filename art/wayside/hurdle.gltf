@@ -1,0 +1,178 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "ea61f72f898aed1d9b4d70da50644212"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0,
+    1
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "hurdle",
+   "mesh": 0
+  },
+  {
+   "name": "Body0-convcolonly",
+   "mesh": 1
+  }
+ ],
+ "meshes": [
+  {
+   "name": "hurdle",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "Body0-convcolonly",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 5
+     },
+     "indices": 6
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 758,
+   "type": "VEC3",
+   "min": [
+    -1.0294722318649292,
+    -0.25045573711395264,
+    -0.08140576630830765
+   ],
+   "max": [
+    1.0294722318649292,
+    1.0804557800292969,
+    0.09000000357627869
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 758,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 758,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 758,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 3384,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5126,
+   "count": 8,
+   "type": "VEC3",
+   "min": [
+    -1.0,
+    0.0,
+    -0.05999999865889549
+   ],
+   "max": [
+    1.0,
+    1.100000023841858,
+    0.05999999865889549
+   ]
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5123,
+   "count": 18,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 9096,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 9096,
+   "byteLength": 3032,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 12128,
+   "byteLength": 3032,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 15160,
+   "byteLength": 6064,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 21224,
+   "byteLength": 6768,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 27992,
+   "byteLength": 96,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28088,
+   "byteLength": 36,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "hurdle.bin",
+   "byteLength": 28124
+  }
+ ]
+}

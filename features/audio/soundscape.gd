@@ -72,6 +72,7 @@ var _playing_index: int = 0
 var _music_tween: Tween
 var _layer_players: Dictionary[Layer, AudioStreamPlayer] = {}
 var _layer_weights: Dictionary[Layer, float] = {}
+var _layer_targets: Dictionary[Layer, float] = {}
 ## Onde cada música parou (s), para voltar dali e não do começo.
 var _resume_by_stream: Dictionary[AudioStream, float] = {}
 var _birds: AmbientCalls = AmbientCalls.new()
@@ -79,6 +80,7 @@ var _owls: AmbientCalls = AmbientCalls.new()
 var _stinger_player: AudioStreamPlayer = AudioStreamPlayer.new()
 ## Volume de cada tocador de música no cruzamento (dB), antes do abaixar da explosão.
 var _music_fade_db: Array[float] = [SILENT_DB, SILENT_DB]
+var _music_sent_db: Array[float] = [SILENT_DB, SILENT_DB]
 ## Segundos até o acorde (entra junto com a volta da música depois do estrondo); negativo, nenhum.
 var _stinger_left: float = -1.0
 var _hearing: ExplosionHearing = ExplosionHearing.new()
@@ -127,7 +129,8 @@ func _process(delta: float) -> void:
 		mood = wanted
 		_play_music(music_by_mood.get(mood))
 
-	_fade_layers(layer_weights_for(is_in_town, day_amount), delta)
+	_fill_layer_targets(is_in_town, day_amount)
+	_fade_layers(_layer_targets, delta)
 	_duck_music()
 	_count_down_stinger(delta / maxf(Engine.time_scale, ExplosionHearing.MIN_TIME_SCALE))
 	_birds.advance(delta, day_amount * outside)
@@ -136,15 +139,14 @@ func _process(delta: float) -> void:
 
 ## Clima da música: combate, noite, vila ou, se nada disso, mundo aberto.
 static func mood_for(is_in_town: bool, day_amount: float, is_fighting: bool) -> Mood:
-	var wanted: Dictionary[Mood, bool] = {
-		Mood.BATTLE: is_fighting,
-		Mood.NIGHT: day_amount < NIGHT_BELOW_DAY_AMOUNT,
-		Mood.TOWN: is_in_town,
-	}
+	if is_fighting:
+		return Mood.BATTLE
 
-	for candidate in MOOD_PRIORITY:
-		if wanted[candidate]:
-			return candidate
+	if day_amount < NIGHT_BELOW_DAY_AMOUNT:
+		return Mood.NIGHT
+
+	if is_in_town:
+		return Mood.TOWN
 
 	return Mood.WILDS
 
@@ -300,17 +302,30 @@ func _silence(index: int) -> void:
 
 
 func _set_music_fade(volume_db: float, index: int) -> void:
-	_music_fade_db[index] = volume_db
-	_music_players[index].volume_db = maxf(
+	var ducked_db: float = maxf(
 		volume_db + _hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db,
 		SILENT_DB
 	)
 
+	_music_fade_db[index] = volume_db
+
+	if ducked_db != _music_sent_db[index]:
+		_music_sent_db[index] = ducked_db
+		_music_players[index].volume_db = ducked_db
+
 
 ## A música segue o abaixar da explosão a cada quadro (o cruzamento só mexe no próprio volume).
 func _duck_music() -> void:
+	var duck_db: float = (
+		_hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db
+	)
+
 	for index in _music_players.size():
-		_set_music_fade(_music_fade_db[index], index)
+		var ducked_db: float = maxf(_music_fade_db[index] + duck_db, SILENT_DB)
+
+		if ducked_db != _music_sent_db[index]:
+			_music_sent_db[index] = ducked_db
+			_music_players[index].volume_db = ducked_db
 
 
 func _count_down_stinger(real_delta: float) -> void:
@@ -335,11 +350,22 @@ func _add_layer(layer: Layer, stream: AudioStream) -> void:
 	_layer_weights[layer] = 0.0
 
 
+func _fill_layer_targets(is_in_town: bool, day_amount: float) -> void:
+	var outside: float = float(not is_in_town)
+
+	_layer_targets[Layer.TOWN] = float(is_in_town)
+	_layer_targets[Layer.MEADOW] = outside * day_amount
+	_layer_targets[Layer.NIGHT] = outside * (1.0 - day_amount)
+	_layer_targets[Layer.WIND] = lerpf(TOWN_WIND_SHARE, 1.0, outside)
+
+
 func _fade_layers(targets: Dictionary[Layer, float], delta: float) -> void:
 	for layer: Layer in _layer_players:
-		var weight: float = move_toward(
-			_layer_weights[layer], targets[layer], LAYER_FADE_PER_SECOND * delta
-		)
+		var current: float = _layer_weights[layer]
+		var weight: float = move_toward(current, targets[layer], LAYER_FADE_PER_SECOND * delta)
+
+		if weight == current:
+			continue
 
 		_layer_weights[layer] = weight
 		_layer_players[layer].volume_db = lerpf(SILENT_DB, LAYER_DB, sqrt(weight))

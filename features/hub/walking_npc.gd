@@ -32,6 +32,11 @@ const PAUSE_SPREAD: float = 0.3
 ## Morador parado começa o primeiro trejeito logo e espera pouco entre um e outro.
 const FIRST_FIDGET_SECONDS: float = 0.6
 const FIDGET_GAP_SECONDS: Vector2 = Vector2(2.5, 6.0)
+## Gestos que acabam (colher, plantar) recomeçam depois de tantos segundos de pé.
+const BREATHER: Vector2 = Vector2(0.5, 2.2)
+## Quem se ajoelha fica: o trecho do clipe em que já está no chão, que se repete.
+const HELD_PARTS: Dictionary[StringName, Vector2] = {&"ual1/Fixing_Kneeling": Vector2(0.95, 4.15)}
+const HELD_BLEND_SECONDS: float = 0.45
 
 @export var body_scene: PackedScene
 @export var hair_color: Color = Color("4a3426")
@@ -90,10 +95,13 @@ func _ready() -> void:
 	_model.scale = Vector3.ONE * body_scale
 	add_child(_model)
 	_model.rest_expression(resting_mood)
+	_model.clip_ended.connect(_repeat_idle)
 	KarmaCrystal.attach(self, CRYSTAL_HEIGHT * body_scale)
 
 	if is_walking:
 		_pace_walk()
+	elif HELD_PARTS.has(idle_animation):
+		_kneel_on(0.0)
 	_stop_animating_off_screen()
 
 	if smile_every_seconds > 0.0:
@@ -171,6 +179,30 @@ func _stop_animating_off_screen() -> void:
 
 	animation_culling.aabb = ANIMATION_CULLING_BOUNDS
 	_model.add_child(animation_culling)
+
+
+## Sem isto quem colhe, planta ou reza fazia o gesto uma vez e ficava de pé para sempre.
+func _repeat_idle(clip: StringName) -> void:
+	if clip != idle_animation:
+		return
+
+	if HELD_PARTS.has(clip):
+		_kneel_on(HELD_BLEND_SECONDS)
+
+		return
+
+	get_tree().create_timer(_rng.randf_range(BREATHER.x, BREATHER.y)).timeout.connect(_start_again)
+
+
+func _start_again() -> void:
+	if _model.current_animation() == idle_animation:
+		_model.play_animation(idle_animation)
+
+
+func _kneel_on(blend_seconds: float) -> void:
+	var held: Vector2 = HELD_PARTS[idle_animation]
+
+	_model.play_animation(idle_animation, 1.0, blend_seconds, held.x, held.y)
 
 
 func _start_smiling() -> void:

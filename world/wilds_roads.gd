@@ -12,6 +12,8 @@ const FARM_GATE_HALF_WIDTH: float = 2.4
 const GATE_TAPER_LENGTH: float = 24.0
 const END_FADE_LENGTH: float = 20.0
 const EDGE_BLEND_WIDTH: float = 2.0
+## O caminho começa a contar daqui: passa das lajes da boca (paving_until no shader do chão).
+const FOOTPATH_ALONG: float = 40.0
 ## Participação mínima de estrada no vértice para o WildsGrass não plantar grama ali.
 const GRASS_THRESHOLD: float = 0.25
 const SMOOTH_PASSES: int = 2
@@ -66,13 +68,15 @@ var _bounds: Rect2 = Rect2()
 var _has_roads: bool = false
 
 
-## As três estradas que saem das aberturas da vila inicial (avenida oeste, avenida leste, fazenda).
+## As três estradas que saem das aberturas da vila inicial (avenida oeste, avenida leste, fazenda) e
+## os caminhos que dão a volta nela por fora do muro.
 static func hub_default() -> WildsRoads:
 	var roads: WildsRoads = WildsRoads.new()
 
 	roads.add_road(WEST_AVENUE_POINTS, AVENUE_GATE_HALF_WIDTH)
 	roads.add_road(EAST_AVENUE_POINTS, AVENUE_GATE_HALF_WIDTH)
 	roads.add_road(FARM_GATE_POINTS, FARM_GATE_HALF_WIDTH)
+	TownOutskirts.add_paths(roads)
 
 	return roads
 
@@ -105,6 +109,20 @@ func add_road(
 	_road_bounds.append(road_box)
 	_bounds = road_box if not _has_roads else _bounds.merge(road_box)
 	_has_roads = true
+
+
+## Caminho a pé: a mesma largura do começo ao fim, de terra desde o primeiro passo.
+func add_footpath(control_points: PackedVector2Array, half_width: float) -> void:
+	var first: int = _from.size()
+
+	add_road(control_points, half_width)
+
+	for segment in range(first, _from.size()):
+		_half_from[segment] = half_width
+		_half_to[segment] = half_width
+		_fade_to[segment] = 1.0
+		_fade_from[segment] = 1.0
+		_along_from[segment] += FOOTPATH_ALONG
 
 
 ## 0 fora da estrada, 1 no miolo da pista, transição suave nas bordas e na ponta final.

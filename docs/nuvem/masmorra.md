@@ -71,6 +71,29 @@ Todas são do Claude. Todo número abaixo é "número do Claude, dono não escol
 - `gdlint` sem aviso nos arquivos tocados. Já existiam: `creature_body.gd` e `wilds_clearing.gd` (métodos públicos demais) e `wilds_impostors.gd` (variável sem uso).
 - Parou em: nada pela metade. O próximo passo é o item 1 de "Falta".
 
+### Rodada de 22/12, noite (Colab; parada no meio, o dono saiu às 20:50)
+- **Pronto e testado** (`e02c063e`): os achados 2 a 10 da revisão cega e o elevador que desce em cima do herói (agora volta). `test_armor_keep` 13, `test_keep_dungeon` 9, `test_armor_tactics` 11, `test_keep_plan` 4, `test_living_armor` 15, todos passando. `GENERATOR_VERSION` 13: a masmorra andou meio metro ao norte.
+- **Pela metade** (commit WIP): regra AAA (P63) nas peças. `surface_grain.gd` (normal, aspereza e cor por ruído nas lisas), aspereza no `ruin_stone`, `keep_probes.gd` (16 `ReflectionProbe`). **Sem teste concluído, sem foto e sem fps.** Se atrapalhar, basta reverter esse commit.
+- **fps, T4 com 2 núcleos, não é o PC do dono, ANTES das correções** (mediana; o limite é o processador):
+
+| Lugar | andando | parado | rodadas |
+|---|---|---|---|
+| Entrada | 26,5 | 55,5 | 2 |
+| Praça das armas | 32,5 | 34 | 2 |
+| Viaduto | 29 | 52,5 | 2 |
+| Sala do trono | 27 | 23,5 | 2 |
+| Luta do trono | 33 | | 2 |
+| Glasshaven, rua (main: 61 / 71) | 45 | 48 | 3 |
+| Glasshaven, largo (main: 77 / 76) | 55 | 53 | 3 |
+| Glasshaven, canal (main: 60 / 64) | 45 | 54 | 3 |
+| Vila / mata, régua (main: 31 / 27) | | 32 / 27 | 3 |
+
+- A sala do trono é a mais lenta: uns 2.450 desenhos por quadro, contra 350 a 860 no resto. Falta saber de quem são (`place_bench.tscn -- --costs`).
+- **Queda do motor:** uma rodada em quatro caiu com `double free or corruption` ao ir de Glasshaven para a entrada da masmorra. Causa não achada.
+- `test_bandit` (sorteio de golpe) e `test_wilds_big_scar` (tempo) falharam na máquina carregada, também sozinhos; não comparados com a main.
+- **Vídeo gravado antes do acabamento, só em folha de quadros, e não serve para o dono:** na tomada do cavaleiro ele já aparece de pé (não se vê levantar) e repete ir e voltar no tapete sem acertar o herói; na da maga a cura não aparece no quadro. Defeitos vistos: o nome do chefe aparece através das paredes, da Estrada longa; e pelas janelas do salão se vê mata verde e clara. As tomadas do assassino e do arqueiro não foram olhadas.
+- **Falta, em ordem:** 1. `test_keep_finish` e `test_armor_keep` no estado WIP; 2. fotos do antes e depois do acabamento; 3. fps depois das correções e depois do acabamento, e `--costs`; 4. repetir `--routes=canal,entrada` para achar a queda; 5. olhar o vídeo (`keep_fight_reel.tscn`) quadro a quadro e regravar o cavaleiro com a fita azul nova; 6. listar o que ainda é chapado (o teste imprime `CHAPADO`): estátuas, objetos e chefe.
+
 ## Comandos
 
 ```

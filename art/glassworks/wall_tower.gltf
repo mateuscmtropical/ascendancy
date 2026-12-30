@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "b5d9371995cbdf1719be9ef538169c78"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "wall_tower",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "wall_tower",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1716,
+   "type": "VEC3",
+   "min": [
+    -5.0,
+    -2.0,
+    -5.0
+   ],
+   "max": [
+    5.0,
+    23.0,
+    5.0
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1716,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1716,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1716,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 8400,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 20592,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 20592,
+   "byteLength": 6864,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 27456,
+   "byteLength": 6864,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 34320,
+   "byteLength": 13728,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 48048,
+   "byteLength": 16800,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "wall_tower.bin",
+   "byteLength": 64848
+  }
+ ]
+}

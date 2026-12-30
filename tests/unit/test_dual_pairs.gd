@@ -76,7 +76,12 @@ func test_three_presses_are_the_three_blows_of_the_combo() -> void:
 	for pair: Array in PAIRS:
 		var seen: Array[UnarmedFighter.Move] = []
 		var keep: Callable = func(move: UnarmedFighter.Move) -> void: seen.append(move)
-		var chain: Array = FighterMoves.CHAIN_BY_MOVESET[ItemCatalog.moveset_of(pair[1])]
+		var moveset: FighterMoves.Moveset = ItemCatalog.moveset_of(pair[1])
+		var chain: Array = (
+			FighterMoves.TWIN_CHAIN_BY_MOVESET[moveset]
+			if ItemCatalog.moveset_of(pair[0]) == moveset
+			else FighterMoves.CHAIN_BY_MOVESET[moveset]
+		)
 
 		await _arm(pair)
 		_fighter.move_started.connect(keep)

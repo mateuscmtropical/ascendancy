@@ -207,8 +207,10 @@ func test_restoring_the_world_drops_the_unused_hulls() -> void:
 	assert_true(_hulls.is_idle())
 
 
+## Para este lado: dos outros o estouro pega dois pedaços de mesmo sorteio (WildsSeed.sub_seed
+## repete a semente de alguns), com pedras iguais, e um casco só atende uma delas.
 func _blast() -> Impact:
-	var target: Vector3 = _spawn + Vector3(40.0, 0.0, 0.0)
+	var target: Vector3 = _spawn + Vector3(0.0, 0.0, 40.0)
 
 	target.y = _streamer.height_at(target.x, target.z) + ExplosionSpell.BLAST_HEIGHT
 

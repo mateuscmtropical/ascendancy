@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "c85b87f694d95411a630d9ccdf375cdf"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "arches_sky",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "arches_sky",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 92,
+   "type": "VEC3",
+   "min": [
+    -0.949999988079071,
+    -34.0,
+    -1.5499999523162842
+   ],
+   "max": [
+    11.0,
+    0.949999988079071,
+    1.5499999523162842
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 92,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 92,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 138,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 1104,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1104,
+   "byteLength": 368,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1472,
+   "byteLength": 368,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1840,
+   "byteLength": 276,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "arches_sky.bin",
+   "byteLength": 2116
+  }
+ ]
+}

@@ -37,6 +37,11 @@ func toggle_lock(item: StringName) -> void:
 	changed.emit()
 
 
+func clear() -> void:
+	_new.clear()
+	_locked.clear()
+
+
 ## The last of the item left the bag.
 func forget(item: StringName) -> void:
 	_new.erase(item)

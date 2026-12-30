@@ -4,6 +4,14 @@ extends RefCounted
 ## dele em coordenadas do mundo.
 
 const FLOATS: int = WildsChunk.TRANSFORM_FLOATS
+const ROCKS: Array[int] = [
+	WildsOutlawParts.Part.ROCK_LONG,
+	WildsOutlawParts.Part.ROCK_SHORT,
+	WildsOutlawParts.Part.ROCK_TOWER,
+	WildsOutlawParts.Part.ROCK_SLAB,
+]
+## De quantos em quantos graus se olha o morro atrás de uma pedra, para cada lado dela.
+const HILL_SWEEP: Array[float] = [-15.0, 0.0, 15.0]
 
 var terrain: WildsTerrain
 var chunks: Array[WildsChunk] = []
@@ -30,6 +38,22 @@ static func place_of(terrain: WildsTerrain, kind: WildsPlace.Kind) -> WildsPlace
 			return place
 
 	return null
+
+
+## Quanto o chão desenhado sobe atrás de `spot`, na direção que vai do meio do lugar a ele.
+static func rise_behind(terrain: WildsTerrain, place: WildsPlace, spot: Vector2) -> float:
+	var way: Vector2 = (spot - place.center).normalized()
+	var rise: float = -INF
+
+	for degrees in HILL_SWEEP:
+		var far: Vector2 = (
+			place.center
+			+ way.rotated(deg_to_rad(degrees)) * (place.core_half + WildsPlace.HILL_REACH)
+		)
+
+		rise = maxf(rise, terrain.height_at(far.x, far.y) - place.floor_at(far.x, far.y))
+
+	return rise
 
 
 ## As peças `part` do lugar: Transform3D no mundo de cada uma.

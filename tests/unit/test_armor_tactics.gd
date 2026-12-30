@@ -44,6 +44,7 @@ func test_only_the_warrior_stops_a_blow() -> void:
 func test_the_assassin_walks_round_to_the_back_before_it_strikes() -> void:
 	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.5, 0.0, 6.0))
 	var steps: int = 0
+	var farthest: float = 0.0
 
 	await wait_physics_frames(2)
 	assassin.alert()
@@ -55,10 +56,12 @@ func test_the_assassin_walks_round_to_the_back_before_it_strikes() -> void:
 	assert_lt(steps, 600, "it does strike")
 	assert_lt(assassin.global_position.z, 0.0, "from behind")
 
-	for step in 180:
+	# A cadeia inteira, e depois ela some de volta para longe.
+	for step in 480:
 		assassin._physics_process(STEP)
+		farthest = maxf(farthest, assassin.global_position.length())
 
-	assert_gt(assassin.global_position.length(), 3.0, "and slips away again")
+	assert_gt(farthest, 3.0, "and slips away again")
 
 
 func test_the_assassin_tires_of_waiting_for_a_back_it_never_sees() -> void:
@@ -122,6 +125,9 @@ func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
 	mage.alert()
 	_run(mage, 0.3)
 	assert_true(mage.tactics.is_mending())
+	assert_eq(
+		mage.find_children("*", "CPUParticles3D", false, false).size(), 1, "motes show the mending"
+	)
 
 	mage.vitals.take_damage(5.0)
 	_run(mage, ArmorTactics.MEND_SECONDS)
@@ -147,6 +153,54 @@ func test_a_wall_or_another_floor_hides_the_hero() -> void:
 	await wait_physics_frames(2)
 	_run(near, 0.1)
 	assert_ne(near.mood(), Creature.Mood.WANDER, "now it sees")
+
+
+## Revisão de 22/12: só largava a caça a 45 m do posto, e o herói seguia "em combate" salas depois.
+func test_out_of_sight_the_hunt_ends_and_the_armor_goes_back_to_its_post() -> void:
+	var hunter: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 8.0))
+
+	await wait_physics_frames(2)
+	hunter.alert()
+	_run(hunter, 1.0)
+	assert_eq(hunter.mood(), Creature.Mood.HUNT, "it sees the hero")
+
+	_prey.global_position = Vector3(0.0, 0.0, -20.0)
+	_wall(Vector3(0.0, 1.5, -10.0))
+	await wait_physics_frames(2)
+	_run(hunter, 1.0)
+	assert_eq(hunter.mood(), Creature.Mood.HUNT, "a pillar in the way is not enough")
+	_run(hunter, ArmorTactics.LOSE_SECONDS)
+	assert_ne(hunter.mood(), Creature.Mood.HUNT)
+	_run(hunter, 8.0)
+	assert_eq(hunter.mood(), Creature.Mood.WANDER, "a statue again")
+	assert_almost_eq(hunter.global_position, hunter.home, Vector3.ONE * 0.05)
+
+
+func test_a_hero_on_another_floor_is_soon_let_go_but_only_by_armors() -> void:
+	var hunter: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 4.0))
+	var wolf: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(3.0, 0.0, 4.0))
+
+	wolf.tactics = null
+	await wait_physics_frames(2)
+	hunter.alert()
+	wolf.alert()
+	_prey.global_position.y = 3.2
+	_run(hunter, ArmorTactics.STOREY_SECONDS + 0.1)
+	_run(wolf, ArmorTactics.STOREY_SECONDS + 0.1)
+	assert_ne(hunter.mood(), Creature.Mood.HUNT)
+	assert_eq(wolf.mood(), Creature.Mood.HUNT, "the other beasts hunt as before")
+
+
+## O bando é da sala inteira, mas o golpe só acorda quem está perto.
+func test_a_blow_wakes_the_near_ones_of_the_room() -> void:
+	var struck: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 30.0))
+	var near: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(8.0, 0.0, 30.0))
+	var far: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(30.0, 0.0, 30.0))
+
+	struck.group.assign([struck, near, far])
+	struck._alert_group()
+	assert_eq(near.mood(), Creature.Mood.HUNT)
+	assert_eq(far.mood(), Creature.Mood.WANDER)
 
 
 func _spawn(role: String, spot: Vector3, floor_height: float = 0.0) -> Creature:

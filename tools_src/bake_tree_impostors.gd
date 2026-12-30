@@ -114,6 +114,7 @@ func _bake_tree(stage: Dictionary, kind: WildsFlora.Kind) -> Dictionary:
 
 	viewport.add_child(tree_node)
 	WildsFoliage.apply_to_node(tree_node, true)
+	_clear_grove(tree_node)
 	bounds = _tree_bounds(tree_node)
 	span = _framing_span(bounds)
 	base_offset = bounds.position.y - span * BOTTOM_MARGIN
@@ -139,6 +140,20 @@ func _bake_tree(stage: Dictionary, kind: WildsFlora.Kind) -> Dictionary:
 		"span": span,
 		"base_offset": base_offset,
 	}
+
+
+## Sem a cor do bosque: o impostor a põe depois, conforme o lugar em que a árvore está.
+func _clear_grove(tree_node: Node3D) -> void:
+	for node: Node in tree_node.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance: MeshInstance3D = node as MeshInstance3D
+
+		for surface in mesh_instance.mesh.get_surface_count():
+			var material: ShaderMaterial = (
+				mesh_instance.get_active_material(surface) as ShaderMaterial
+			)
+
+			if material != null:
+				material.set_shader_parameter(&"autumn_share", 0.0)
 
 
 func _tree_bounds(tree_node: Node3D) -> AABB:

@@ -16,17 +16,8 @@ var _prompt: Label3D = Label3D.new()
 
 static func make(what: String, reach: float, prompt_height: float) -> DungeonSwitch:
 	var switch: DungeonSwitch = DungeonSwitch.new()
-	var solid: CollisionShape3D = CollisionShape3D.new()
-	var ball: SphereShape3D = SphereShape3D.new()
 
-	ball.radius = reach
-	solid.shape = ball
-	solid.position.y = 1.0
-	switch._what = what
-	switch._prompt.position.y = prompt_height
-	switch.collision_layer = 0
-	switch.collision_mask = PLAYER_LAYER
-	switch.add_child(solid)
+	switch._set_up(what, reach, prompt_height)
 
 	return switch
 
@@ -38,7 +29,7 @@ func _ready() -> void:
 	_prompt.outline_size = 10
 	_prompt.pixel_size = 0.003
 	_prompt.visible = false
-	_prompt.text = InputHints.prompt(&"interact", _what)
+	_say_what()
 	add_child(_prompt)
 	body_entered.connect(_count.bind(1))
 	body_exited.connect(_count.bind(-1))
@@ -65,9 +56,44 @@ func use() -> void:
 
 
 ## Pronto para usar de novo (o "Restore world" do painel admin).
+func say(what: String) -> void:
+	_prompt.text = what
+
+
+## Cala por enquanto, sem ter sido usado (reset volta a oferecer).
+func hush() -> void:
+	is_used = true
+	_prompt.visible = false
+
+
 func reset() -> void:
 	is_used = false
 	_prompt.visible = is_in_reach()
+
+
+## It did not work yet: the prompt says why for `seconds`, and it can be tried again.
+func refuse(why: String, seconds: float) -> void:
+	reset()
+	_prompt.text = why
+	get_tree().create_timer(seconds).timeout.connect(_say_what)
+
+
+func _set_up(what: String, reach: float, prompt_height: float) -> void:
+	var solid: CollisionShape3D = CollisionShape3D.new()
+	var ball: SphereShape3D = SphereShape3D.new()
+
+	ball.radius = reach
+	solid.shape = ball
+	solid.position.y = 1.0
+	_what = what
+	_prompt.position.y = prompt_height
+	collision_layer = 0
+	collision_mask = PLAYER_LAYER
+	add_child(solid)
+
+
+func _say_what() -> void:
+	_prompt.text = InputHints.prompt(&"interact", _what)
 
 
 func _count(_hero: Node3D, change: int) -> void:

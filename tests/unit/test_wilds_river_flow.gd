@@ -90,7 +90,7 @@ func test_chunk_water_colors_match_vertices_and_encode_flow() -> void:
 	assert_eq(chunk.water_colors.size(), chunk.water_vertices.size())
 
 	for color in chunk.water_colors:
-		assert_eq(color.a, 1.0, "água de rio e lago é cortada pelas crateras")
+		assert_eq(color.a, WildsRiverFlow.SHELTERED, "água de rio e lago é cortada pelas crateras")
 		best_speed = maxf(best_speed, color.b)
 
 	assert_gt(best_speed, 0.0, "algum vértice corre")

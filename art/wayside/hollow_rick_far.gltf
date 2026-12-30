@@ -1,0 +1,115 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "40c4742df871dca66477f05331614f6e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "hollow_rick_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "hollow_rick_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_westfold_straw"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 544,
+   "type": "VEC3",
+   "min": [
+    -1.9454421997070312,
+    0.0,
+    -2.008787155151367
+   ],
+   "max": [
+    2.0545578002929688,
+    3.4000000953674316,
+    1.980444312095642
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 544,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 544,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 816,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 6528,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 6528,
+   "byteLength": 2176,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 8704,
+   "byteLength": 2176,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 10880,
+   "byteLength": 1632,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "hollow_rick_far.bin",
+   "byteLength": 12512
+  }
+ ]
+}

@@ -11,6 +11,8 @@ const RING: Vector2 = Vector2(3.6, 8.5)
 const SCARE_RADIUS: float = 5.5
 const SCARE_SPEED: float = 3.2
 const FLIGHT_SECONDS: float = 9.0
+## Parte do voo em que ainda dá para arremeter.
+const LAST_LAP: float = 0.78
 const FLIGHT_RADIUS: float = 17.0
 const FLIGHT_HEIGHT: float = 15.0
 const SEEN_FROM: float = 130.0
@@ -73,10 +75,14 @@ func _process(delta: float) -> void:
 
 	if _flight >= 0.0:
 		_flight += delta
+
+		# Com gente no meio do pouso elas dão mais uma volta, em vez de descer em cima dela.
+		if _is_near_any(here):
+			_flight = minf(_flight, FLIGHT_SECONDS * LAST_LAP)
 	elif is_scared_by(here, (here - _last_seen).length() / maxf(delta, 0.001)):
 		scare()
 
-	if _flight > FLIGHT_SECONDS and not _is_near_any(here):
+	if _flight > FLIGHT_SECONDS:
 		_flight = -1.0
 
 	_last_seen = here

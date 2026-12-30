@@ -277,14 +277,14 @@ def _pier(mesh: Mesh, along: float, low: float, high: float, scale: float = 1.0)
     mesh.solid(_box_on_line(along - half, along + half, low, high + 0.2, wide))
 
 
-def _arch(mesh: Mesh, first: float, second: float, spring: float, deck: float, rise: float) -> None:
+def _arch(mesh: Mesh, first: float, second: float, spring: float, deck: float, rise: float, steps: int = 8) -> None:
     """The two faces between piers, from the spring of the arch to the deck, and its underside."""
     clear, back = second - first, PIER
     rise = min(rise, clear * 0.5)
 
     for side in (-1.0, 1.0):
         origin = on_line(first - back if side > 0 else second + back, side * OUTER, spring + 0.15)
-        face = Wall(mesh, origin, WAY * side, clear + back * 2, deck - spring - 0.15, [{"at": back + clear * 0.5, "z": -0.01, "w": clear, "h": 0.02, "arch": rise}], 0.0)
+        face = Wall(mesh, origin, WAY * side, clear + back * 2, deck - spring - 0.15, [{"at": back + clear * 0.5, "z": -0.01, "w": clear, "h": 0.02, "arch": rise, "steps": steps}], 0.0)
         face.stones(OLD, 0.4, (0.5, 1.0), 0.05)
         face.head(face.openings[0], [OLD[2], OLD[0]], 0.55, 0.12)
         _soffit(mesh, face, {**face.openings[0]}, OUTER, OLD)

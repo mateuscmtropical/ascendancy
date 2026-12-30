@@ -51,13 +51,15 @@ static func is_bud_code(packed_size: float) -> bool:
 	return packed_size < -0.01
 
 
-## Separa o buffer de tufos em [sem flor, com flor] (16 floats por instância; código da flor no 15).
+## Separa o buffer de tufos em [sem flor, com flor, trigo] (16 floats por instância; código da flor
+## no 15, negativo no trigo).
 static func split_by_flower(buffer: PackedFloat32Array) -> Array[PackedFloat32Array]:
 	var stride: int = GrassCover.FLOATS_PER_INSTANCE
 	@warning_ignore("integer_division")
 	var count: int = buffer.size() / stride
 	var plain: PackedFloat32Array = PackedFloat32Array()
 	var flowered: PackedFloat32Array = PackedFloat32Array()
+	var wheat: PackedFloat32Array = PackedFloat32Array()
 
 	for index in count:
 		var start: int = index * stride
@@ -65,10 +67,12 @@ static func split_by_flower(buffer: PackedFloat32Array) -> Array[PackedFloat32Ar
 
 		if buffer[start + stride - 1] > 0.0:
 			flowered.append_array(entry)
+		elif buffer[start + stride - 1] < 0.0:
+			wheat.append_array(entry)
 		else:
 			plain.append_array(entry)
 
-	return [plain, flowered]
+	return [plain, flowered, wheat]
 
 
 ## Monta um MultiMeshInstance3D de tufos com o buffer dado, sem sombra e com a caixa de corte.
@@ -278,3 +282,18 @@ static func _add_cupped_flower_head(surface: SurfaceTool, first: int) -> void:
 		surface.add_index(first)
 		surface.add_index(first + 1 + step)
 		surface.add_index(first + 1 + (step + 1) % HEAD_SEGMENTS)
+
+
+## Altura do chão num ponto do ladrilho, da mistura dos quatro vértices em volta.
+static func height_in_tile(heights: PackedFloat32Array, grid: Vector2) -> float:
+	var cell: Vector2i = Vector2i(grid.floor()).clampi(0, WildsGrass.CELLS_PER_TILE - 1)
+	var share: Vector2 = (grid - Vector2(cell)).clampf(0.0, 1.0)
+	var first: int = cell.y * WildsGrass.SAMPLES_PER_TILE + cell.x
+	var near_row: float = lerpf(heights[first], heights[first + 1], share.x)
+	var far_row: float = lerpf(
+		heights[first + WildsGrass.SAMPLES_PER_TILE],
+		heights[first + WildsGrass.SAMPLES_PER_TILE + 1],
+		share.x
+	)
+
+	return lerpf(near_row, far_row, share.y)

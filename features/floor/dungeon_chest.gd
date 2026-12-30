@@ -8,6 +8,7 @@ extends StaticBody3D
 
 signal opened
 
+const GROUP: StringName = &"dungeon_chests"
 const PROMPT: String = "Open the chest"
 const REACH: float = 1.6
 const LID_SPOT: Vector3 = Vector3(0.0, 0.5, -0.36)
@@ -15,11 +16,14 @@ const LID_ANGLE: float = -105.0
 const OPEN_SECONDS: float = 0.9
 ## How long it stays open before it shuts on what did not fit. Number of Claude.
 const REFUSED_SECONDS: float = 0.6
+const COINS: String = "coins"
 const LOOT: Dictionary[StringName, int] = {&"health_potion": 3, &"stamina_potion": 2}
 
 var switch: DungeonSwitch
 var loot: Dictionary[StringName, int] = LOOT
 var coins: int = 0
+## Which chest this is on the disk (HeroKeeper); empty: where it stands in the world.
+var key: String = ""
 
 var _lid: MeshInstance3D = MeshInstance3D.new()
 var _motion: Tween
@@ -47,8 +51,44 @@ static func make(kit: DungeonKit) -> DungeonChest:
 	return chest
 
 
+func _ready() -> void:
+	add_to_group(GROUP)
+	# Whoever raised it may still be putting it in its place.
+	ask_keeper.call_deferred()
+
+
 func is_open() -> bool:
 	return switch.is_used
+
+
+## What was already taken out of it, by name.
+func taken() -> Array:
+	var names: Array = _taken.keys().map(func(item: StringName) -> String: return String(item))
+
+	return names + ([COINS] if _are_coins_taken else [])
+
+
+## Emptied in another session.
+func recall(names: Array) -> void:
+	for item: StringName in loot:
+		if String(item) in names:
+			_taken[item] = true
+
+	_are_coins_taken = COINS in names
+
+	if _taken.has_all(loot.keys()):
+		switch.hush()
+		_lid.rotation_degrees.x = LID_ANGLE
+
+
+func ask_keeper() -> void:
+	if not is_inside_tree():
+		return
+
+	if key.is_empty():
+		key = "%d_%d" % [roundi(global_position.x), roundi(global_position.z)]
+
+	get_tree().call_group(HeroKeeper.GROUP, &"tell_chest", self)
 
 
 func restore() -> void:
@@ -59,6 +99,7 @@ func restore() -> void:
 	_taken.clear()
 	_are_coins_taken = false
 	switch.reset()
+	_tell_keeper()
 
 
 func _open() -> void:
@@ -95,3 +136,10 @@ func _give_to(bag: Inventory) -> void:
 	if coins > 0 and not _are_coins_taken:
 		_are_coins_taken = true
 		bag.add_coins(coins)
+
+	_tell_keeper()
+
+
+func _tell_keeper() -> void:
+	if is_inside_tree():
+		get_tree().call_group(HeroKeeper.GROUP, &"note_chest", self)

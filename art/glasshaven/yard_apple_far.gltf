@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "46c903c890f0ff11cca7b794692f6967"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "yard_apple_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "yard_apple_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1443,
+   "type": "VEC3",
+   "min": [
+    -1.6806219816207886,
+    -0.1120404377579689,
+    -2.1163322925567627
+   ],
+   "max": [
+    2.092057704925537,
+    4.176253795623779,
+    1.9449201822280884
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1443,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1443,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1443,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 3066,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 17316,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 17316,
+   "byteLength": 5772,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 23088,
+   "byteLength": 5772,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28860,
+   "byteLength": 11544,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 40404,
+   "byteLength": 6132,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "yard_apple_far.bin",
+   "byteLength": 46536
+  }
+ ]
+}

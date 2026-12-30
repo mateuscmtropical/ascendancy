@@ -572,7 +572,9 @@ def deck() -> None:
 
     rail(model, [(low_x, LANDING_Y, high_z), (low_x, LANDING_Y, low_z), (-1.3, LANDING_Y, low_z)])
     rail(model, [(1.3, LANDING_Y, low_z), (3.9, LANDING_Y, low_z)])
-    rail(model, [(high_x, LANDING_Y, low_z), (high_x, LANDING_Y, high_z), (1.3, LANDING_Y, high_z)])
+    # Open before the stone door in the shell (barrow_door.gd).
+    rail(model, [(high_x, LANDING_Y, low_z), (high_x, LANDING_Y, high_z), (4.75, LANDING_Y, high_z)])
+    rail(model, [(2.45, LANDING_Y, high_z), (1.3, LANDING_Y, high_z)])
     flight(model, (0.0, LANDING_Y - 0.1, low_z + 0.1), (0.0, TAIL_TOP[0] + 0.1, TAIL_TOP[1]), 2.1)
 
     # Perch of the keeper: two steps down, a rail, the bell.

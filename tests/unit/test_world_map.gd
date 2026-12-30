@@ -55,10 +55,10 @@ func test_a_place_is_named_only_after_the_hero_gets_there() -> void:
 	assert_eq(_map.found_places().size(), 0)
 
 	_map.explored.reveal_around(BIG_CITY)
-	assert_eq(_names(), ["Big city"])
+	assert_eq(_names(), ["Glasshaven"])
 
 	_map.explored.reveal_around(FIRST_CAMP)
-	assert_eq(_names(), ["Big city", "Bandit camp"])
+	assert_eq(_names(), ["Glasshaven", "Bandit camp"])
 
 
 func test_the_key_opens_it_paused_on_the_hero_and_closes_it() -> void:
@@ -135,3 +135,17 @@ func _press_map() -> void:
 	press.pressed = false
 	Input.parse_input_event(press)
 	Input.flush_buffered_events()
+
+
+## O nome de rascunho do plano do dono nunca aparece, e Anchorfoot, que não está nele, aparece.
+func test_every_place_has_the_name_the_game_gives_it() -> void:
+	var names: Array = WorldMapScreen._places_of(FloorLayout.of_floor(1)).map(
+		func(place: Dictionary) -> String: return place["name"]
+	)
+
+	for draft: String in WorldMapScreen.SHOWN_NAMES:
+		assert_does_not_have(names, draft)
+		assert_has(names, WorldMapScreen.SHOWN_NAMES[draft])
+
+	assert_has(names, WorldMapScreen.ANCHOR_NAME)
+	assert_has(names, WorldMapScreen.HOLDFAST_NAME)

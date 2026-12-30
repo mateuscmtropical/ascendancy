@@ -40,6 +40,22 @@ const LAST_FRAME_BY_CLIP: Dictionary[StringName, float] = {
 	&"Heavy_Smash_Off": 60.0,
 	&"Run_Slash_Off": 38.0,
 	&"Roll_Slash_Off": 30.0,
+	&"Slash_Diagonal_Dual": 27.0,
+	&"Slash_Horizontal_Dual": 26.0,
+	&"Slash_Rising_Dual": 32.0,
+	&"Chop_Dual": 38.0,
+	&"Chop_High_Dual": 36.0,
+	&"Smash_Dual": 39.0,
+	&"Smash_Side_Dual": 36.0,
+	&"Thrust_Dual": 26.0,
+	&"Stab_Quick_Dual": 23.0,
+	&"Thrust_Long_Dual": 32.0,
+	&"Slice_Dual": 24.0,
+	&"Heavy_Slash_Dual": 60.0,
+	&"Heavy_Thrust_Dual": 60.0,
+	&"Heavy_Smash_Dual": 60.0,
+	&"Run_Slash_Dual": 38.0,
+	&"Roll_Slash_Dual": 30.0,
 }
 const FRAMES_PER_SECOND: float = 30.0
 const GUARD: StringName = &"melee/Dual_Idle"

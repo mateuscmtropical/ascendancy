@@ -22,12 +22,14 @@ var _grab_seconds_left: float = -1.0
 var _clip_seconds_left: float = -1.0
 var _clip_seconds: float = 1.0
 var _grab_seconds: float = 0.0
+var _has_grabbed: bool = true
 
 
 func start(model: CharacterModel, clip: StringName, grab_seconds: float) -> void:
 	_model = model
 	_grab_seconds = grab_seconds
 	_grab_seconds_left = grab_seconds
+	_has_grabbed = false
 	_clip_seconds_left = _model.animation_length(clip)
 	_clip_seconds = maxf(_clip_seconds_left, 0.001)
 	_model.play_upper_body(clip, 1.0, BLEND_SECONDS, 0.0, true)
@@ -38,7 +40,7 @@ func is_running() -> bool:
 
 
 func is_reaching() -> bool:
-	return _grab_seconds_left > 0.0
+	return not _has_grabbed
 
 
 ## The rest of the clip is dropped (a blow cuts into it).
@@ -48,15 +50,14 @@ func stop() -> void:
 
 
 func advance(delta: float, ground_speed: float) -> void:
-	var was_reaching: bool = is_reaching()
-
 	_grab_seconds_left -= delta
 	_clip_seconds_left -= delta
 
-	# Within half a frame: the countdown and the clip take the same steps, but their sum lands a hair
-	# above the grab second and the hand-over fell a frame late, the hand already pulling away (sword
-	# 4.4 cm off, measured).
-	if was_reaching and _grab_seconds_left <= 0.5 * delta:
+	# The body shows the pose of the frame before, so the hand is seen on the hilt one frame after the
+	# grab second. Taken at that second, give or take a rounding hair, the hand was 5 to 15 cm short on
+	# some days and right on others (test_back_draw, 24/12); half a frame past it, it is there always.
+	if not _has_grabbed and _grab_seconds_left <= -0.5 * delta:
+		_has_grabbed = true
 		grabbed.emit()
 	elif not is_running():
 		_model.stop_upper_body()

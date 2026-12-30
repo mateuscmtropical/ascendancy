@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://features/player/character_model.gd" id="1_script"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/ual1.glb" id="2_ual1"]
@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://features/player/face_animator.gd" id="4_face"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/combat.glb" id="5_combat"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/melee.glb" id="6_melee"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/greatsword.glb" id="7_great"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/sword_links.glb" id="8_links"]
 
 [node name="CharacterModel" type="Node3D"]
 script = ExtResource("1_script")
@@ -14,6 +16,8 @@ script = ExtResource("1_script")
 root_node = NodePath("../Body")
 libraries = {
 &"combat": ExtResource("5_combat"),
+&"great": ExtResource("7_great"),
+&"links": ExtResource("8_links"),
 &"melee": ExtResource("6_melee"),
 &"ual1": ExtResource("2_ual1"),
 &"ual2": ExtResource("3_ual2")

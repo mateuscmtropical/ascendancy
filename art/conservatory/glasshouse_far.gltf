@@ -1,0 +1,274 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "b6d9980a8d872df852ce0dac4cb2366e"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "glasshouse_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "glasshouse_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    },
+    {
+     "attributes": {
+      "POSITION": 8,
+      "NORMAL": 9,
+      "COLOR_0": 10,
+      "TEXCOORD_0": 11
+     },
+     "indices": 12,
+     "material": 2
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_ware"
+  },
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_camp_wood"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 27800,
+   "type": "VEC3",
+   "min": [
+    -35.599998474121094,
+    5.372399806976318,
+    -41.150001525878906
+   ],
+   "max": [
+    35.150001525878906,
+    54.04021072387695,
+    15.59000015258789
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 27800,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 27800,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 151944,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 896,
+   "type": "VEC3",
+   "min": [
+    -35.369998931884766,
+    5.400000095367432,
+    -41.369998931884766
+   ],
+   "max": [
+    35.369998931884766,
+    6.579999923706055,
+    13.343718528747559
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 896,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 896,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 4032,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5126,
+   "count": 1852,
+   "type": "VEC3",
+   "min": [
+    -36.77000045776367,
+    5.904545307159424,
+    -24.771841049194336
+   ],
+   "max": [
+    18.771841049194336,
+    17.604000091552734,
+    12.77184009552002
+   ]
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5120,
+   "count": 1852,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5121,
+   "count": 1852,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5126,
+   "count": 1852,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 12,
+   "componentType": 5123,
+   "count": 9414,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 333600,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 333600,
+   "byteLength": 111200,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 444800,
+   "byteLength": 111200,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 556000,
+   "byteLength": 303888,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 859888,
+   "byteLength": 10752,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 870640,
+   "byteLength": 3584,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 874224,
+   "byteLength": 3584,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 877808,
+   "byteLength": 8064,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 885872,
+   "byteLength": 22224,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 908096,
+   "byteLength": 7408,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 915504,
+   "byteLength": 7408,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 922912,
+   "byteLength": 14816,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 937728,
+   "byteLength": 18828,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "glasshouse_far.bin",
+   "byteLength": 956556
+  }
+ ]
+}

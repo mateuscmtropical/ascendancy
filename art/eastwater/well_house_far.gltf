@@ -1,0 +1,188 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "b5dfe8d9eb99f53fcb3b9ade79a8144f"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "well_house_far",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "well_house_far",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2
+     },
+     "indices": 3,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 4,
+      "NORMAL": 5,
+      "COLOR_0": 6
+     },
+     "indices": 7,
+     "material": 1
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_stone"
+  },
+  {
+   "name": "M_haven_plaster"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1341,
+   "type": "VEC3",
+   "min": [
+    -2.1500000953674316,
+    -0.30000001192092896,
+    -2.1500000953674316
+   ],
+   "max": [
+    2.1500000953674316,
+    6.685999870300293,
+    2.1500000953674316
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1341,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1341,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5123,
+   "count": 4098,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 616,
+   "type": "VEC3",
+   "min": [
+    -2.369999885559082,
+    2.200000047683716,
+    -2.369999885559082
+   ],
+   "max": [
+    2.369999885559082,
+    7.802000045776367,
+    2.369999885559082
+   ]
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5120,
+   "count": 616,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5121,
+   "count": 616,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5123,
+   "count": 1014,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 16092,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 16092,
+   "byteLength": 5364,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 21456,
+   "byteLength": 5364,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 26820,
+   "byteLength": 8196,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 35016,
+   "byteLength": 7392,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 42408,
+   "byteLength": 2464,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 44872,
+   "byteLength": 2464,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 47336,
+   "byteLength": 2028,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "well_house_far.bin",
+   "byteLength": 49364
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "909751bdc16b21338f4976ded9878b25"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "street_line",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "street_line",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 1751,
+   "type": "VEC3",
+   "min": [
+    -5.801829814910889,
+    3.3247647285461426,
+    -0.20538128912448883
+   ],
+   "max": [
+    5.801647186279297,
+    5.160846710205078,
+    0.11809483170509338
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 1751,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 1751,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 1751,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 7962,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 21012,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 21012,
+   "byteLength": 7004,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 28016,
+   "byteLength": 7004,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 35020,
+   "byteLength": 14008,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 49028,
+   "byteLength": 15924,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "street_line.bin",
+   "byteLength": 64952
+  }
+ ]
+}

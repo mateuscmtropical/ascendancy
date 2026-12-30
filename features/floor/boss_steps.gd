@@ -16,6 +16,7 @@ func restart() -> void:
 
 
 ## Anda o que o golpe move pede em delta segundos, com clock segundos dele; distance é a do herói.
+## Sem body, o salto fica com quem chamou (ArtBody).
 func advance(
 	boss: Node3D, body: BossBody, move: Dictionary, clock: float, delta: float, distance: float
 ) -> void:
@@ -34,7 +35,7 @@ func advance(
 			boss, boss.global_basis.z * _speeds[index] * delta
 		)
 
-		if move.has("hop"):
+		if move.has("hop") and body != null:
 			var share: float = clampf(inverse_lerp(step.x, step.y, clock), 0.0, 1.0)
 
 			body.hop(sin(share * PI) * move["hop"])

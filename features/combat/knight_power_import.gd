@@ -6,7 +6,7 @@ extends EditorScenePostImport
 ## ombreiras, filhos da malha, para irem com ela a quem a vestir.
 
 ## O material que vem do Blender -> o do jogo: o poder que corre, o pano que escurece do corpo
-## para a barra e a crina acesa.
+## para a barra e o penacho, que é poder vermelho no formato da crina.
 const MATERIALS: Dictionary[String, Material] = {
 	"M_KnightPower": preload("res://art/vfx/knight_power.tres"),
 	"M_KnightCloth": preload("res://art/vfx/knight_cloth.tres"),

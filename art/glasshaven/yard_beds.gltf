@@ -1,0 +1,128 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "haven_mesh.py",
+  "extras": {
+   "buffer_md5": "f16b7086548543f4819a2852b5721b91"
+  }
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "yard_beds",
+   "mesh": 0
+  }
+ ],
+ "meshes": [
+  {
+   "name": "yard_beds",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1,
+      "COLOR_0": 2,
+      "TEXCOORD_0": 3
+     },
+     "indices": 4,
+     "material": 0
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "M_haven_prop"
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 9869,
+   "type": "VEC3",
+   "min": [
+    -2.6082491874694824,
+    -0.10000000149011612,
+    -1.4850598573684692
+   ],
+   "max": [
+    2.2459237575531006,
+    1.408128261566162,
+    1.2463973760604858
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5120,
+   "count": 9869,
+   "type": "VEC3",
+   "normalized": true
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5121,
+   "count": 9869,
+   "type": "VEC4",
+   "normalized": true
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 9869,
+   "type": "VEC2"
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5123,
+   "count": 32952,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 118428,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 118428,
+   "byteLength": 39476,
+   "target": 34962,
+   "byteStride": 4
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 157904,
+   "byteLength": 39476,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 197380,
+   "byteLength": 78952,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 276332,
+   "byteLength": 65904,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "uri": "yard_beds.bin",
+   "byteLength": 342236
+  }
+ ]
+}

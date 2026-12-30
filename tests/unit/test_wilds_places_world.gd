@@ -59,11 +59,12 @@ func test_pieces_two_rings_away_draw_without_collision_or_shadow() -> void:
 	for draw: GeometryInstance3D in views[0].places().find_children(
 		"*", "GeometryInstance3D", true, false
 	):
-		assert_eq(
-			draw.cast_shadow,
-			GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
-			"past shadow_radius: no shadow"
+		# A tree's shadow is a shape of its own, taken out of the scene when far.
+		var throws_shadow: bool = (
+			draw.visible and draw.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		)
+
+		assert_false(throws_shadow, "past shadow_radius: no shadow from %s" % draw.name)
 
 
 func test_a_crater_opens_on_a_flattened_core_like_anywhere_else() -> void:
@@ -97,10 +98,12 @@ func test_grass_and_clutter_stay_out_of_the_cores_only() -> void:
 	var clearing: WildsClearing = _terrain.clearing
 	var post: WildsPlace = WildsPlaceProbe.place_of(_terrain, WildsPlace.Kind.POST)
 	var inside: Vector2 = post.center - Vector2.ONE * WildsGrass.TILE_SIZE * 0.5
+	var wall_foot: Vector2 = (post.layout as WildsPostLayout).spot(20.0, WildsPostLayout.WALL)
 	var outside: Vector2 = _camp.center + Vector2(_camp.core_half + 20.0, 0.0)
 
 	grass.clearing = clearing
-	assert_true(grass._is_town_tile(inside), "no grass tile inside the post's wall")
+	assert_true(grass._is_town_ground(wall_foot), "no grass through the wall of a post")
+	assert_false(grass._is_town_tile(inside), "but its yard is green")
 	assert_true(grass._is_town_ground(_camp.center), "nor on the worn ground by the fire")
 	assert_false(grass._is_town_tile(outside), "grass on the cleared ground around")
 	assert_false(grass._is_town_ground(outside))

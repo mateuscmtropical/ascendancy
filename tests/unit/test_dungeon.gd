@@ -225,7 +225,7 @@ func test_the_knight_beaten_in_the_castle_pays_into_the_bag() -> void:
 		fight.boss.vitals.take_damage(99999.0)
 
 		if fight.boss.state() == Boss.State.VOW:
-			fight.boss._end_vow()
+			BossVow.finish(fight.boss)
 
 	for item in BossCatalog.rewards_of(&"boss_2"):
 		assert_eq(bag.count_of(item), 1, item)

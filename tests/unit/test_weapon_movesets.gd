@@ -93,7 +93,11 @@ func test_each_moveset_holds_its_own_heavy_blow(
 ## new one stays within 4 of that.
 func test_every_combo_stays_near_the_old_energy_per_second(
 	chain: Array = use_parameters(
-		FighterMoves.CHAIN_BY_MOVESET.values() + FighterMoves.GREAT_CHAIN_BY_MOVESET.values()
+		(
+			FighterMoves.CHAIN_BY_MOVESET.values()
+			+ FighterMoves.GREAT_CHAIN_BY_MOVESET.values()
+			+ FighterMoves.TWIN_CHAIN_BY_MOVESET.values()
+		)
 	)
 ) -> void:
 	var energy: float = 0.0
@@ -107,7 +111,9 @@ func test_every_combo_stays_near_the_old_energy_per_second(
 
 
 func test_a_running_thrust_gives_what_a_combo_gives_per_second(
-	move: FighterMoves.Move = use_parameters([Move.THRUST_RUNNING, Move.GREAT_THRUST_RUNNING])
+	move: FighterMoves.Move = use_parameters(
+		[Move.THRUST_RUNNING, Move.GREAT_THRUST_RUNNING, Move.TWIN_RUNNING_THRUST]
+	)
 ) -> void:
 	var seconds: float = FighterMoves.CHAIN_SECONDS_BY_MOVE[move]
 

@@ -110,6 +110,17 @@ func announce_defeat(prizes: Array[StringName] = []) -> void:
 
 	shown_text = DEFEATED_TEXT % shown_text
 	prize_text = PRIZE_TEXT % ", ".join(names) if not names.is_empty() else ""
+	_linger()
+
+
+## O que a queda dele mudou no mundo, no lugar do nome.
+func tell(news: String) -> void:
+	shown_text = news
+	prize_text = ""
+	_linger()
+
+
+func _linger() -> void:
 	_fade_to(1.0)
 	_tween.tween_interval(DEFEATED_SECONDS)
 	_tween.tween_property(_bar, "modulate:a", 0.0, FADE_SECONDS)

@@ -134,6 +134,7 @@ const TRADE_BY_ITEM: Dictionary[StringName, StringName] = {
 	&"sobretudo_couro": &"cloth",
 	&"sobretudo_preto": &"cloth",
 	&"boar_tusk": &"bone",
+	&"chain_iron": &"metal",
 	&"slime_jelly": &"reagent",
 	&"wolf_pelt": &"hide",
 	&"goblin_charm": &"magic",

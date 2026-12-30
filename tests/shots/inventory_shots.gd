@@ -7,7 +7,8 @@ extends Node3D
 ## [--loot=0] (sem o que os bichos deixam: aba vazia) [--shot-delay=s]
 ## map: o mapa do andar com os pontos de --walk já andados; admin: o painel depois do Unlock all.
 ## loot: quatro coletas seguidas e uma recusada, a pilha do aviso no canto de baixo à direita;
-## bag: a aba de armas com todas as armas do catálogo e a espada longa travada e escolhida.
+## bag: a aba de armas com todas as armas do catálogo (ou as de --bag=item,item) e a espada longa
+## travada e escolhida.
 ## [--wear=item,item] veste (com a bolsa já aberta: o boneco se troca na hora); [--off=item] põe a
 ## arma na mão esquerda; [--body=female]; [--turn=graus] gira o boneco.
 ## [--place=HEAD] clica nesse lugar do corpo (nomes de ItemCatalog.Slot); [--choose=item] escolhe;
@@ -176,7 +177,7 @@ func _open_full_bag() -> void:
 	var inventory: Inventory = _player.get_node("Inventory")
 	var screen: InventoryScreen = _player.get_node("InventoryScreen")
 
-	for weapon in MORE_WEAPONS:
+	for weapon: StringName in _arguments.get("--bag", ",".join(MORE_WEAPONS)).split(",", false):
 		inventory.add_item(weapon, 1)
 
 	inventory.marks.toggle_lock(&"espada_longa")

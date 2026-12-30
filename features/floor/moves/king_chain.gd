@@ -1,0 +1,224 @@
+class_name KingChain
+extends RefCounted
+## O que o rei goblin faz quando o cercam e quando a âncora entra na luta (PoseClips): a volta
+## inteira do cutelo e os três puxões da corrente. Poses do Claude.
+
+const READY: Dictionary = KingClips.READY
+const FLAT: Vector3 = PoseClips.UPRIGHT
+const OVER: Vector3 = PoseClips.ACROSS
+
+const CLIPS: Dictionary[StringName, Dictionary] = {
+	&"back_sweep":
+	{
+		"seconds": 2.4,
+		"keys":
+		[
+			[0.0, "ease", READY],
+			# Olha por cima do ombro e arma a volta.
+			[
+				0.42,
+				"out",
+				{
+					"spin": -30.0,
+					"hips": Vector3(8, -14, 0),
+					"chest": Vector3(10, -40, -6),
+					"@head": Vector3(4, 20, 0),
+					"hips_at": Vector3(-0.03, -0.1, -0.06),
+					"hand": Vector3(-0.56, 0.66, -0.16),
+					"blade": Vector3(-0.7, 0.05, -0.7),
+					"plane": FLAT,
+					"left": Vector3(0.24, 0.72, 0.34),
+					"foot.R": Vector3(-0.06, 0, -0.14)
+				}
+			],
+			[
+				0.66,
+				"ease",
+				{
+					"spin": -44.0,
+					"hips_at": Vector3(-0.04, -0.14, -0.07),
+					"chest": Vector3(12, -50, -6)
+				}
+			],
+			[
+				0.8,
+				"in",
+				{
+					"spin": 130.0,
+					"chest": Vector3(8, 14, 4),
+					"@head": Vector3(4, -10, 0),
+					"hips_at": Vector3(0, -0.09, 0.04),
+					"hand": Vector3(-0.62, 0.62, 0.22),
+					"blade": Vector3(-0.96, -0.06, 0.26),
+					"left": Vector3(0.52, 0.74, 0),
+					"foot.L": Vector3(0.09, 0.02, 0.12),
+					"foot.R": Vector3(-0.09, 0, -0.1)
+				}
+			],
+			[0.98, "line", {"spin": 300.0}],
+			[
+				1.16,
+				"out",
+				{
+					"spin": 360.0,
+					"chest": Vector3(16, 34, 8),
+					"hand": Vector3(-0.24, 0.56, 0.4),
+					"blade": Vector3(0.3, -0.3, 0.9),
+					"hips_at": Vector3(0.03, -0.13, 0.06)
+				}
+			],
+			# A volta o deixou tonto.
+			[
+				1.6,
+				"ease",
+				{
+					"hips": Vector3(12, 4, 6),
+					"chest": Vector3(24, 6, 8),
+					"@head": Vector3(20, -8, 8),
+					"hips_at": Vector3(0.05, -0.13, 0),
+					"hand": Vector3(-0.38, 0.5, 0.28),
+					"blade": Vector3(-0.3, -0.75, 0.55),
+					"plane": OVER
+				}
+			],
+			[2.4, "ease", READY],
+		],
+	},
+	&"chain_haul":
+	{
+		"seconds": 5.45,
+		"keys":
+		[
+			[0.0, "ease", READY],
+			# Finca o cutelo no chão e mete a mão no elo.
+			[
+				0.3,
+				"out",
+				{
+					"hips": Vector3(-4, 0, 0),
+					"chest": Vector3(-14, -10, 0),
+					"@head": Vector3(-10, 0, 0),
+					"hand": Vector3(-0.4, 1, 0.12),
+					"blade": Vector3(0, -0.95, 0.2),
+					"left": Vector3(0.34, 0.8, 0.3)
+				}
+			],
+			[
+				0.5,
+				"in",
+				{
+					"hips": Vector3(12, 0, 0),
+					"chest": Vector3(24, -6, 0),
+					"@head": Vector3(6, 0, 0),
+					"hips_at": Vector3(0, -0.14, 0.04),
+					"hand": Vector3(-0.42, 0.62, 0.26),
+					"blade": Vector3(0, -0.98, 0.12),
+					"foot.R": Vector3(-0.09, 0, -0.18)
+				}
+			],
+			[
+				0.8,
+				"ease",
+				{
+					"hips": Vector3(16, 0, 0),
+					"chest": Vector3(38, 10, 0),
+					"@head": Vector3(-4, 0, 0),
+					"hips_at": Vector3(0, -0.2, 0.08),
+					"left": Vector3(0.2, 0.3, 0.5),
+					"foot.L": Vector3(0.07, 0, 0.2)
+				}
+			],
+			[1.55, "ease", {"chest": Vector3(34, 6, 0), "hips_at": Vector3(0, -0.22, 0.05)}],
+			# Um puxão por faixa: o elo salta do chão quando o braço chega atrás.
+			[
+				1.75,
+				"in",
+				{
+					"hips": Vector3(-10, 0, 0),
+					"chest": Vector3(-26, 24, 0),
+					"@head": Vector3(-16, -10, 0),
+					"hips_at": Vector3(0, -0.07, -0.17),
+					"left": Vector3(0.42, 0.92, -0.16),
+					"foot.L": Vector3(0.07, 0, 0.22)
+				}
+			],
+			[
+				2.1,
+				"ease",
+				{
+					"hips": Vector3(16, 0, 0),
+					"chest": Vector3(38, 10, 0),
+					"@head": Vector3(-4, 0, 0),
+					"hips_at": Vector3(0, -0.2, 0.08),
+					"left": Vector3(0.2, 0.3, 0.5),
+					"foot.L": Vector3(0.07, 0, 0.2)
+				}
+			],
+			[2.24, "ease", {"hips_at": Vector3(0, -0.22, 0.06)}],
+			[
+				2.4,
+				"in",
+				{
+					"hips": Vector3(-10, 0, 0),
+					"chest": Vector3(-26, 24, 0),
+					"@head": Vector3(-16, -10, 0),
+					"hips_at": Vector3(0, -0.07, -0.17),
+					"left": Vector3(0.42, 0.92, -0.16),
+					"foot.L": Vector3(0.07, 0, 0.22)
+				}
+			],
+			[
+				2.72,
+				"ease",
+				{
+					"hips": Vector3(16, 0, 0),
+					"chest": Vector3(38, 10, 0),
+					"@head": Vector3(-4, 0, 0),
+					"hips_at": Vector3(0, -0.2, 0.08),
+					"left": Vector3(0.2, 0.3, 0.5),
+					"foot.L": Vector3(0.07, 0, 0.2)
+				}
+			],
+			[2.86, "ease", {"hips_at": Vector3(0, -0.24, 0.05), "chest": Vector3(42, 12, 0)}],
+			[
+				3.05,
+				"in",
+				{
+					"hips": Vector3(-10, 0, 0),
+					"chest": Vector3(-34, 34, 0),
+					"@head": Vector3(-16, -10, 0),
+					"hips_at": Vector3(0, -0.03, -0.24),
+					"left": Vector3(0.5, 1.02, -0.24),
+					"foot.L": Vector3(0.07, 0, 0.22)
+				}
+			],
+			# O último o deixa sentado no próprio peso, sem fôlego.
+			[
+				3.4,
+				"out",
+				{
+					"hips": Vector3(-14, 6, 0),
+					"chest": Vector3(-22, 20, 8),
+					"@head": Vector3(-24, 10, 10),
+					"hips_at": Vector3(0.03, -0.1, -0.28),
+					"left": Vector3(0.54, 0.7, -0.1),
+					"foot.R": Vector3(-0.09, 0, -0.3)
+				}
+			],
+			[
+				3.85,
+				"in",
+				{
+					"hips": Vector3(10, 0, 0),
+					"chest": Vector3(32, 0, 0),
+					"@head": Vector3(30, 0, -10),
+					"hips_at": Vector3(0, -0.26, -0.04),
+					"left": Vector3(0.34, 0.42, 0.4),
+					"foot.R": Vector3(-0.07, 0, -0.16)
+				}
+			],
+			[4.5, "ease", {"chest": Vector3(26, 6, 0), "@head": Vector3(24, 8, 8)}],
+			[5.45, "ease", READY],
+		],
+	},
+}

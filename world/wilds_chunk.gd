@@ -45,6 +45,8 @@ var street_map: WildsRoadMap
 var obstacles: PackedVector3Array = PackedVector3Array()
 ## O pé (x, z) de cada um de obstacles, na mesma ordem: o mesmo, até a última casa, da planta dele.
 var obstacle_feet: PackedVector2Array = PackedVector2Array()
+## Pé -> altura acima do chão das pedras baixas, em que se sobe; os outros barram como um tronco.
+var low_obstacles: Dictionary[Vector2, float] = {}
 ## O que o capim de longe lê na placa de vídeo, feito na thread que montou o pedaço
 ## (WildsFarGrass.prepare): relevo e flores por amostra, e a menor e a maior altura.
 var grass_relief: Image

@@ -4,7 +4,8 @@ extends MeshInstance3D
 ## Fiapos de poder azul que se soltam de uma peça do cavaleiro renegado (do fio da espada, da
 ## viseira e das ombreiras): línguas finas que nascem na raiz, sobem, ficam para trás do movimento e
 ## somem (art/vfx/knight_wisps.tres, a fita de fogo da mula sem cabeça). Também acende a peça de que
-## saem: a força vai para o material de poder da malha dona (art/vfx/knight_power.tres).
+## saem: a força vai para o material de poder da malha dona (art/vfx/knight_power.tres), e a da
+## cabeça leva também o arrasto do movimento ao penacho dela (art/vfx/knight_crest.tres).
 ## Nascem na importação dos .glb (knight_power_import.gd), então seguem a peça na mão ou no corpo de
 ## quem for. Quem usa só diz a força: PowerWisps.ignite(raiz, 0 a 1), ou a de um nó em power.
 
@@ -15,6 +16,9 @@ const CUTTING: float = 0.85
 const FURY: float = 1.0
 
 const MATERIAL: ShaderMaterial = preload("res://art/vfx/knight_wisps.tres")
+## O mesmo poder em fúria (dono, 23/12: "berserk deixe os efeitos azuis da armadura roxos").
+const FURY_MATERIAL: ShaderMaterial = preload("res://art/vfx/knight_fury_wisps.tres")
+const FURY_POWER: ShaderMaterial = preload("res://art/vfx/knight_fury_power.tres")
 const POWER_MATERIAL: String = "M_KnightPower"
 const POWER_PARAMETER: StringName = &"power"
 const BURN_PARAMETER: StringName = &"burn"
@@ -40,6 +44,8 @@ const CORNERS: Array[Vector2] = [
 	Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)
 ]
 const WIDTH_SHARE: float = 0.3
+## O osso cujos fiapos arrastam o penacho.
+const CREST_BONE: String = "Head"
 ## Quanto da língua nasce para dentro da peça.
 const ROOTED: float = 0.12
 const REACH: float = 0.7
@@ -104,6 +110,17 @@ static func ignite(root: Node, strength: float) -> void:
 		wisps.power = strength
 
 
+## Tudo que é do cavaleiro sob este nó troca o azul pelo roxo da fúria, só neste corpo.
+static func enrage(root: Node) -> void:
+	for wisps: PowerWisps in root.find_children("*", "PowerWisps", true, false):
+		var surface: int = surface_of(wisps.lit.mesh) if wisps.lit != null else -1
+
+		wisps.material_override = FURY_MATERIAL
+
+		if surface >= 0:
+			wisps.lit.set_surface_override_material(surface, FURY_POWER)
+
+
 ## A força que se vê agora: a pedida mais a do movimento.
 func shown_power() -> float:
 	return _shown * (1.0 - gone)
@@ -147,6 +164,9 @@ func _show_power() -> void:
 	if lit != null:
 		lit.set_instance_shader_parameter(POWER_PARAMETER, _shown)
 		lit.set_instance_shader_parameter(GONE_PARAMETER, gone)
+
+	if lit != null and bone_name == CREST_BONE and lit.is_inside_tree():
+		lit.set_instance_shader_parameter(DRIFT_PARAMETER, lit.global_basis.inverse() * drift)
 
 
 ## A superfície de poder da malha, ou -1.
