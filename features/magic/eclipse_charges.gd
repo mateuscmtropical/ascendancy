@@ -18,61 +18,80 @@ const SUNDER_ARC: Array[float] = [112.0, 150.0, 176.0, 84.0, -64.0, -65.0, -66.0
 
 
 static func write(moments: Dictionary[EclipseBlows.Blow, Array], rig: Skeleton3D) -> void:
-	# The point at whoever is ahead, the arm drawn back as a bow and the other hand along the blade.
-	# All his weight goes onto the leg behind.
+	# The point at whoever is ahead, drawn back beside his cheek as an arrow on its string; the other
+	# arm goes out before him, below the blade, and shows it the way. All his weight sits behind.
 	moments[BLOW.COIL_THRUST] = _coil(
-		EclipseBlows.at(
-			0.2,
-			WAY.GATHER,
-			Vector3(-0.04, -0.26, -0.1),
-			Vector4(-0.7, -0.4, 0.12, 0.0),
-			[Vector3(-0.3, -0.04, -0.2), Vector3(0.93, 0.0, 0.36), Vector3(0.5, -0.02, 0.3)],
-			[Vector4(0.16, 0.42, 0.1, 1), Vector4(-0.22, -0.46, -1.1, 1)]
-		),
-		Vector3(-0.02, -0.25, -0.16),
-		0.4,
-		Vector3(0.0, -0.05, -0.2)
+		0.24,
+		[Vector3(0.0, -0.2, -0.12), Vector3(0.0, -0.32, -0.2)],
+		[Vector4(-0.7, -0.35, 0.02, 0.0), Vector4(-0.82, -0.42, 0.06, 0.0)],
+		[Vector3(-0.31, 0.12, -0.2), Vector3(-0.32, 0.14, -0.3)],
+		[Vector3(0.02, -0.02, 1.0), Vector3(0.02, -0.05, 1.0)],
+		[Vector4(0.16, 0.46, 0.1, 1), Vector4(-0.2, -0.5, -1.1, 1)]
 	)
+	_reach_out(moments[BLOW.COIL_THRUST], Vector3(0.0, -0.08, 0.78))
 	moments[BLOW.THRUST] = _thrust(rig)
 
 	# The blade behind him, low, the back to the enemy; then level through all that is before him.
 	moments[BLOW.COIL_CRESCENT] = _coil(
-		EclipseBlows.at(
-			0.22,
-			WAY.GATHER,
-			Vector3(-0.06, -0.34, -0.04),
-			Vector4(-0.95, -0.6, 0.36, -0.12),
-			[Vector3(-0.44, -0.2, -0.06), Vector3(-0.5, 0.0, -0.87), Vector3(0.3, -0.12, 0.42)],
-			[Vector4(0.28, 0.36, 0.1, 1), Vector4(-0.3, -0.38, -1.2, 1)]
-		),
-		Vector3(-0.02, -0.22, -0.04),
-		0.42,
-		Vector3(0.04, -0.12, -0.18)
+		0.26,
+		[Vector3(0.0, -0.22, 0.0), Vector3(0.0, -0.34, -0.03)],
+		[Vector4(-0.7, -0.45, 0.16, 0.0), Vector4(-0.82, -0.55, 0.2, 0.0)],
+		[Vector3(-0.36, -0.36, -0.16), Vector3(-0.38, -0.36, -0.22)],
+		[Vector3(-0.72, 0.02, -0.7), Vector3(-0.62, 0.1, -0.78)],
+		[Vector4(0.24, 0.42, 0.1, 1), Vector4(-0.28, -0.44, -1.2, 1)]
 	)
 	moments[BLOW.CRESCENT] = _crescent(rig)
 
-	# The arm straight up, the point to the sky, tall; bent back like a bow by what it holds up.
+	# Both fists over his head and the blade straight up to the sky, the feet planted wide, the chest
+	# open: a pillar, that sinks as it takes in all it is about to bring down.
 	moments[BLOW.COIL_SUNDER] = _coil(
-		EclipseBlows.at(
-			0.26,
-			WAY.GATHER,
-			Vector3(0.0, -0.05, 0.0),
-			Vector4(-0.1, -0.12, -0.12, 0.0),
-			[Vector3(-0.12, 0.62, 0.02), Vector3(0.0, 1.0, 0.0), Vector3(0.42, -0.42, 0.12)],
-			[Vector4(0.28, 0.24, 0.3, 1), Vector4(-0.3, -0.34, -0.6, 1)]
-		),
-		Vector3(0.0, -0.26, -0.1),
-		-0.34,
-		Vector3(0.0, 0.02, -0.22)
+		0.3,
+		[Vector3(0.0, -0.05, 0.0), Vector3(0.0, -0.12, 0.0)],
+		[Vector4(-0.12, -0.08, -0.04, 0.0), Vector4(-0.14, -0.1, -0.1, 0.0)],
+		[Vector3(-0.03, 0.49, 0.18), Vector3(-0.03, 0.52, 0.14)],
+		[Vector3(0.0, 1.0, 0.04), Vector3(0.0, 1.0, -0.04)],
+		[Vector4(0.36, 0.14, 0.45, 1), Vector4(-0.36, -0.14, -0.6, 1)]
 	)
 	moments[BLOW.SUNDER] = _sunder(rig)
 
 
-## Taken up, drawn to the very end by TIGHT and held there, trembling (EclipsePose).
-static func _coil(from: EclipseBlows.Moment, hips: Vector3, lean: float, pull: Vector3) -> Array:
-	var last: EclipseBlows.Moment = EclipseBlows.tight(from, hips, lean, pull)
+## Taken up by when, drawn to the very end by TIGHT and held there, trembling (EclipsePose). Hips,
+## trunk, fist and blade of the two moments; the hands stay together. The fist and the way of the
+## blade are his own, not of the chest: ahead is whoever he strikes, however he is turned.
+static func _coil(
+	when: float,
+	hips: Array[Vector3],
+	trunk: Array[Vector4],
+	fist: Array[Vector3],
+	blade: Array[Vector3],
+	feet: Array[Vector4]
+) -> Array:
+	var made: Array = []
 
-	return [from, last, EclipseBlows.later(last, 9.0)]
+	for index in 2:
+		var moment := EclipseBlows.at(
+			when if index == 0 else EclipseBlows.TIGHT,
+			WAY.GATHER if index == 0 else WAY.CREEP,
+			hips[index],
+			trunk[index],
+			[Vector3.ZERO, Vector3.UP],
+			feet
+		)
+
+		moment.grip = moment.chest().inverse() * fist[index]
+		moment.edge = moment.chest().inverse() * blade[index].normalized()
+		made.append(moment)
+
+	made.append(EclipseBlows.later(made[1], 9.0))
+
+	return made
+
+
+## The left hand lets go and points there.
+static func _reach_out(coil: Array, hand: Vector3) -> void:
+	for moment: EclipseBlows.Moment in coil:
+		moment.both = 0.0
+		moment.free = moment.chest().inverse() * hand
 
 
 ## He lets go with the left hand and all of him goes in one line behind the point: the leg he sat on
@@ -96,9 +115,9 @@ static func _thrust(rig: Skeleton3D) -> Array:
 	Swing.stand(moments[3], Vector3(0.0, -0.4, 0.2), Vector4(0.55, 0.4, 0.46, 0.0))
 	Swing.stand(moments[4], Vector3(0.0, -0.45, 0.25), Vector4(0.6, 0.46, 0.54, 0.0))
 	Swing.stand(moments[5], Vector3(0.0, -0.46, 0.24), Vector4(0.58, 0.44, 0.56, 0.0))
-	_aim(moments[0], Vector3(-0.2, -0.1, -0.24), 0.4)
-	_aim(moments[1], Vector3(-0.22, -0.1, -0.04), 0.0)
-	_aim(moments[2], Vector3(-0.16, -0.06, 0.42), 0.0)
+	_aim(moments[0], Vector3(-0.32, 0.08, -0.32), 0.0)
+	_aim(moments[1], Vector3(-0.3, 0.02, -0.06), 0.0)
+	_aim(moments[2], Vector3(-0.2, -0.02, 0.42), 0.0)
 	_aim(moments[3], Vector3(-0.09, -0.02, 0.74), 0.0)
 	_aim(moments[4], Vector3(-0.09, -0.04, 0.75), 0.0)
 	_aim(moments[5], Vector3(-0.09, -0.06, 0.73), 0.0)
@@ -182,6 +201,8 @@ static func _sunder(rig: Skeleton3D) -> Array:
 	for index in range(4, 7):
 		moments[index].grip = Vector3(-0.02, -0.42, 0.42)
 
+	Swing.clear(moments[2], Vector3(-0.01, 0.09, 0.0))
+	Swing.clear(moments[3], Vector3(-0.03, 0.23, 0.19))
 	moments.insert(5, Swing.brace(moments[4], 3))
 	Swing.draw(moments, SUNDER_ARC, SUNDER_PLANE)
 

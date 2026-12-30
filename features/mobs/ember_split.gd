@@ -6,6 +6,8 @@ extends RefCounted
 ## to both sides. The halves share the Skin and the geometry: nothing is baked for a victim, it is
 ## the shader that moves them (ember_split.gdshader).
 
+## What is power and not skin is dark in who is dead.
+const SPENT: Color = Color(0.03, 0.03, 0.045)
 const SHADER: Shader = preload("res://art/shaders/ember_split.gdshader")
 const DURATION: float = 3.3
 ## The halves hold this long with only the black line between them, a hand apart (s, m).
@@ -168,9 +170,15 @@ static func _dress(part: MeshInstance3D, fall: Fall) -> void:
 
 	for surface in part.mesh.get_surface_count():
 		var source: Material = override if override != null else part.get_active_material(surface)
-		var front: ShaderMaterial = _side(source as BaseMaterial3D, 1.0)
+		var skin: BaseMaterial3D = source as BaseMaterial3D
 
-		front.next_pass = _side(source as BaseMaterial3D, -1.0)
+		# The jelly of the slime is a shader: the skin that came with the model is under it.
+		if skin == null:
+			skin = part.mesh.surface_get_material(surface) as BaseMaterial3D
+
+		var front: ShaderMaterial = _side(skin, 1.0)
+
+		front.next_pass = _side(skin, -1.0)
 		part.set_surface_override_material(surface, front)
 
 
@@ -184,6 +192,8 @@ static func _side(source: BaseMaterial3D, sign_of_side: float) -> ShaderMaterial
 		material.set_shader_parameter(&"paint", source.albedo_texture)
 		material.set_shader_parameter(&"tint", source.albedo_color)
 		material.set_shader_parameter(&"painted", source.vertex_color_use_as_albedo)
+	else:
+		material.set_shader_parameter(&"tint", SPENT)
 
 	return material
 

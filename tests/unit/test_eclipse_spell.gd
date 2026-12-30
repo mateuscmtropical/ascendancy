@@ -56,7 +56,7 @@ func test_only_the_wheel_summons_it_and_one_returns_the_previous_weapon() -> voi
 	assert_same(_hands.conjured, _spell)
 	assert_false(_hands.is_armed())
 	assert_false(_spell.is_whole())
-	assert_eq(sound._spell_theme, EclipseSpell.THEME)
+	assert_eq(sound._spell_theme, EclipseSpell.theme())
 	assert_eq(_wheel.spell_notes()[_wheel.spells.find(_spell)], "Legendary")
 	await wait_physics_frames(128)
 	assert_true(_spell.is_whole())

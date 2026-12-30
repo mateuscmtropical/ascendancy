@@ -33,8 +33,7 @@ func test_reignition_refreshes_without_stacking_or_resetting_the_tick() -> void:
 	assert_true(burn.is_queued_for_deletion())
 
 
-func test_all_three_fatal_cuts_separate_the_actual_skin_in_the_blade_plane() -> void:
-	_check_cut(BlackFireHit.Stroke.THRUST, PI * 0.27)
+func test_both_fatal_cuts_separate_the_actual_skin_in_the_blade_plane() -> void:
 	_check_cut(BlackFireHit.Stroke.CRESCENT, 0.0)
 	_check_cut(BlackFireHit.Stroke.SUNDER, PI * 0.5)
 

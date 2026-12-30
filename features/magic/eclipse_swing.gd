@@ -92,6 +92,11 @@ static func stand(moment: EclipseBlows.Moment, hips: Vector3, body: Vector4) -> 
 	moment.side = body.w
 
 
+## The fists carried that much farther (m): the blade goes round his head, not through it.
+static func clear(moment: EclipseBlows.Moment, farther: Vector3) -> void:
+	moment.grip += farther
+
+
 ## Where each foot goes (EclipseBlows.Moment.feet); nothing, and it stands where it stood.
 static func step(moment: EclipseBlows.Moment, left: Vector4, right: Vector4) -> void:
 	moment.feet = [left, right]

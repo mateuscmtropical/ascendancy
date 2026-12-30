@@ -239,3 +239,21 @@ func test_battle_leaves_six_db_more_room_for_impacts_without_changing_the_fade()
 	soundscape.mood = Soundscape.Mood.TOWN
 	soundscape._duck_music()
 	assert_eq(soundscape._music_players[0].volume_db, Soundscape.MUSIC_DB)
+
+
+func test_the_theme_of_a_spell_stands_in_front_in_battle_too_and_dies_away_loud() -> void:
+	var soundscape: Soundscape = Soundscape.new()
+	var theme: AudioStream = EclipseSpell.theme()
+
+	add_child_autofree(soundscape)
+	soundscape.mood = Soundscape.Mood.BATTLE
+	soundscape.spell_theme(theme, true)
+
+	var player: AudioStreamPlayer = soundscape._music_players[soundscape._playing_index]
+	var loud_db: float = Soundscape.MUSIC_DB + Soundscape.THEME_DB
+
+	assert_same(player.stream, theme)
+	assert_almost_eq(player.volume_db, loud_db, 0.01)
+	assert_true((theme as AudioStreamOggVorbis).loop)
+	soundscape.spell_theme(null)
+	assert_almost_eq(player.volume_db, loud_db, 0.01)

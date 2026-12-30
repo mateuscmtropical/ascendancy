@@ -17,8 +17,8 @@ const TIMES: Array[Vector4] = [
 const ASH_SECONDS: float = 2.6
 ## How thick the crescent is and how high it burns out of the plane of the cut (m), lying and
 ## standing.
-const LYING: Vector2 = Vector2(0.62, 0.95)
-const STANDING: Vector2 = Vector2(0.8, 0.8)
+const LYING: Vector2 = Vector2(0.95, 1.45)
+const STANDING: Vector2 = Vector2(1.2, 1.2)
 
 static var _sheet: PlaneMesh
 
