@@ -32,52 +32,56 @@ const CROUCH: Dictionary = {
 	"hindfoot.R": Vector3(-0.05, 0, -0.03),
 }
 const LAUNCHED: Dictionary = {
-	"hips": Vector3(-24, 0, 0),
-	"chest": Vector3(-6, 0, 0),
-	"neck": Vector3(10, 0, 0),
-	"head": Vector3(4, 0, 0),
-	"tail": Vector3(29, 0, 0),
-	"jaw": Vector3(27, 0, 0),
-	"hips_at": Vector3(0, 0.03, 0.06),
-	"forefoot.L": Vector3(0.03, 0.26, 0.24),
-	"forefoot.R": Vector3(-0.03, 0.2, 0.3),
-	"hindfoot.L": Vector3(0, 0.02, -0.2),
-	"hindfoot.R": Vector3(0, 0.05, -0.16),
+	"hips": Vector3(-34, 0, 0),
+	"chest": Vector3(-14, 0, 0),
+	"neck": Vector3(14, 0, 0),
+	"head": Vector3(6, 0, 0),
+	"tail": Vector3(36, 0, 0),
+	"jaw": Vector3(34, 0, 0),
+	"hips_at": Vector3(0, 0.06, 0.08),
+	"forefoot.L": Vector3(0.05, 0.34, 0.26),
+	"forefoot.R": Vector3(-0.05, 0.28, 0.32),
+	"hindfoot.L": Vector3(0, 0.04, -0.26),
+	"hindfoot.R": Vector3(0, 0.08, -0.22),
 }
 const STRETCHED: Dictionary = {
-	"hips": Vector3(2, 0, 0),
-	"forefoot.L": Vector3(0.05, 0.12, 0.34),
-	"forefoot.R": Vector3(-0.05, 0.08, 0.36),
-	"hindfoot.L": Vector3(0, 0.16, -0.3),
-	"hindfoot.R": Vector3(0, 0.12, -0.32),
+	"hips": Vector3(12, 0, 0),
+	"chest": Vector3(10, 0, 0),
+	"neck": Vector3(6, 0, 0),
+	"tail": Vector3(24, 0, 0),
+	"forefoot.L": Vector3(0.07, 0.08, 0.42),
+	"forefoot.R": Vector3(-0.07, 0.05, 0.44),
+	"hindfoot.L": Vector3(0, 0.2, -0.36),
+	"hindfoot.R": Vector3(0, 0.16, -0.38),
 }
 
-## Depois de cair de um salto: o peso todo na frente, e ela sacode a cabeça.
+## Depois de cair de um salto: o peso todo na frente freando largo (ref: Sif & Red Wolf).
 const LANDED: Array = [
 	[
 		0.0,
 		"in",
 		{
 			"jaw": Vector3.ZERO,
-			"hips": Vector3(12, 0, 0),
-			"chest": Vector3(8, 0, 0),
+			"hips": Vector3(14, 0, 0),
+			"chest": Vector3(10, 0, 0),
 			"neck": Vector3(10, 0, 0),
-			"hips_at": Vector3(0, -0.12, 0.05),
-			"forefoot.L": Vector3(0.06, 0, 0.18),
-			"forefoot.R": Vector3(-0.06, 0, 0.12),
-			"hindfoot.L": Vector3(0.03, 0.05, 0.08),
-			"hindfoot.R": Vector3(-0.03, 0.02, 0.14),
+			"hips_at": Vector3(0, -0.14, 0.08),
+			"forefoot.L": Vector3(0.09, 0, 0.22),
+			"forefoot.R": Vector3(-0.09, 0, 0.16),
+			"hindfoot.L": Vector3(0.04, 0.06, 0.08),
+			"hindfoot.R": Vector3(-0.04, 0.03, 0.14),
 		}
 	],
 	[
 		0.2,
 		"out",
 		{
-			"hips": Vector3(9, 0, 0),
-			"neck": Vector3(13, 0, 0),
-			"hips_at": Vector3(0, -0.21, 0.03),
-			"hindfoot.L": Vector3(0.03, 0, 0.08),
-			"hindfoot.R": Vector3(-0.03, 0, 0.12),
+			"hips": Vector3(10, 0, 0),
+			"chest": Vector3(8, 0, 0),
+			"neck": Vector3(12, 0, 0),
+			"hips_at": Vector3(0, -0.22, 0.05),
+			"hindfoot.L": Vector3(0.04, 0, 0.08),
+			"hindfoot.R": Vector3(-0.04, 0, 0.12),
 		}
 	],
 	# The forelegs catch the landing. Release the shoulders before shaking

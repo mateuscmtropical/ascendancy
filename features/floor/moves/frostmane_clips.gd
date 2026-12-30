@@ -68,7 +68,7 @@ const FANGS: Dictionary = {
 }
 
 const STRIKES: Dictionary[StringName, Dictionary] = {
-	# Duas mordidas, uma de cada lado, com um passo em cada.
+	# Duas mordidas, uma de cada lado, com um passo em cada (ref: Red Wolf of Radagon).
 	&"twin_bite":
 	{
 		"seconds": 2.6,
@@ -79,23 +79,25 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				0.45,
 				"out",
 				{
-					"jaw": Vector3(16, 0, 0),
-					"tail": Vector3(4, -18, 0),
-					"chest": Vector3(-8, 8, 0),
-					"neck": Vector3(-20, 18, 0),
-					"head": Vector3(-8, 8, 16),
-					"hips_at": Vector3(0, -0.08, -0.13),
+					"jaw": Vector3(20, 0, 0),
+					"tail": Vector3(6, -26, 0),
+					"hips": Vector3(6, -8, -4),
+					"chest": Vector3(-12, 16, 4),
+					"neck": Vector3(-24, 28, 0),
+					"head": Vector3(-10, 12, 22),
+					"hips_at": Vector3(-0.02, -0.13, -0.18),
 				}
 			],
 			[
 				0.62,
 				"ease",
 				{
-					"jaw": Vector3(33, 0, 0),
-					"forefoot.R": Vector3(-0.04, 0.086, 0.05),
-					"tail_tip": Vector3(9, 14, 0),
-					"neck": Vector3(-26, 22, 0),
-					"hips_at": Vector3(0, -0.1, -0.16)
+					"jaw": Vector3(36, 0, 0),
+					"forefoot.R": Vector3(-0.05, 0.11, 0.04),
+					"tail_tip": Vector3(12, 22, 0),
+					"chest": Vector3(-14, 20, 6),
+					"neck": Vector3(-30, 32, 0),
+					"hips_at": Vector3(-0.03, -0.15, -0.21)
 				}
 			],
 			[
@@ -103,11 +105,12 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				"in",
 				{
 					"jaw": Vector3.ZERO,
-					"chest": Vector3(9, -6, 0),
-					"neck": Vector3(16, -10, 0),
-					"head": Vector3(-1, -4, -20),
-					"hips_at": Vector3(0, -0.07, 0.17),
-					"forefoot.R": Vector3(-0.03, 0, 0.2),
+					"hips": Vector3(4, 10, 4),
+					"chest": Vector3(14, -14, -6),
+					"neck": Vector3(20, -22, 0),
+					"head": Vector3(-4, -8, -26),
+					"hips_at": Vector3(0.02, -0.09, 0.25),
+					"forefoot.R": Vector3(-0.04, 0, 0.26),
 				}
 			],
 			# O peito amortece o primeiro bote. A cauda ainda vem do lado oposto.
@@ -115,25 +118,27 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				0.86,
 				"out",
 				{
-					"hips_at": Vector3(0, -0.115, 0.18),
-					"neck": Vector3(18, -22, 0),
-					"head": Vector3(7, -8, -25),
-					"tail": Vector3(19, 18, 0),
+					"hips_at": Vector3(0.03, -0.14, 0.26),
+					"chest": Vector3(16, -20, -8),
+					"neck": Vector3(20, -30, 0),
+					"head": Vector3(6, -12, -28),
+					"tail": Vector3(22, 28, 0),
 				}
 			],
-			[0.97, "ease", {"neck": Vector3(17, -26, 0), "head": Vector3(8, -9, -21)}],
+			[0.97, "ease", {"neck": Vector3(18, -32, 0), "head": Vector3(8, -12, -24)}],
 			[
 				1.2,
 				"ease",
 				{
-					"jaw": Vector3(32, 0, 0),
-					"forefoot.L": Vector3(0.04, 0.09, 0.08),
-					"tail_tip": Vector3(13, -18, 0),
-					"tail": Vector3(6, 14, 0),
-					"chest": Vector3(-4, -10, 0),
-					"neck": Vector3(-20, -24, 0),
-					"head": Vector3(-6, -8, -16),
-					"hips_at": Vector3(0, -0.09, -0.02),
+					"jaw": Vector3(36, 0, 0),
+					"forefoot.L": Vector3(0.05, 0.11, 0.07),
+					"tail_tip": Vector3(16, -24, 0),
+					"tail": Vector3(8, 22, 0),
+					"hips": Vector3(6, 10, 4),
+					"chest": Vector3(-10, -18, -6),
+					"neck": Vector3(-24, -32, 0),
+					"head": Vector3(-8, -12, -22),
+					"hips_at": Vector3(0.03, -0.14, -0.06),
 				}
 			],
 			[
@@ -141,28 +146,32 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				"in",
 				{
 					"jaw": Vector3.ZERO,
-					"chest": Vector3(10, 6, 0),
-					"neck": Vector3(20, 12, 0),
-					"head": Vector3(-3, 4, 20),
-					"hips_at": Vector3(0, -0.09, 0.25),
-					"forefoot.L": Vector3(0.03, 0, 0.24),
+					"hips": Vector3(6, -10, -4),
+					"chest": Vector3(16, 14, 6),
+					"neck": Vector3(22, 24, 0),
+					"head": Vector3(-4, 8, 26),
+					"hips_at": Vector3(-0.02, -0.11, 0.32),
+					"forefoot.L": Vector3(0.04, 0, 0.3),
 				}
 			],
 			[
 				1.48,
 				"out",
 				{
-					"neck": Vector3(16, 28, 0),
-					"head": Vector3(3, 10, 22),
-					"tail": Vector3(17, -19, 0),
-					"hips_at": Vector3(0, -0.13, 0.24),
-					"tail_end": Vector3(14, 16, 0)
+					"chest": Vector3(16, 22, 8),
+					"neck": Vector3(18, 34, 0),
+					"head": Vector3(4, 14, 26),
+					"tail": Vector3(22, -28, 0),
+					"hips_at": Vector3(-0.03, -0.15, 0.3),
+					"tail_end": Vector3(18, 22, 0)
 				}
 			],
 			[
 				2.0,
 				"ease",
 				{
+					"hips": Vector3(2, 0, 0),
+					"chest": Vector3(6, 4, 0),
 					"neck": Vector3(22, 4, 0),
 					"head": Vector3(6, 0, 0),
 					"hips_at": Vector3(0, -0.1, 0.1)
@@ -175,7 +184,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 			[2.6, "line", READY],
 		],
 	},
-	# A pata direita; a esquerda fica no ar mais do que se espera.
+	# A pata direita; a esquerda fica no ar mais do que se espera (empinada alta, ref: Red Wolf).
 	&"rake":
 	{
 		"seconds": 3.0,
@@ -186,83 +195,115 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				0.5,
 				"out",
 				{
-					"jaw": Vector3(16, 0, 0),
-					"tail_tip": Vector3(8, -21, 0),
-					"hips": Vector3(-15, 12, 0),
-					"chest": Vector3(-4, 14, 0),
-					"neck": Vector3(6, -8, 0),
-					"hips_at": Vector3(0, -0.06, -0.08),
-					"tail": Vector3(9, -22, 0),
-					"forefoot.R": Vector3(-0.2, 0.52, 0.06),
-					"@forefoot.R": Vector3(-46, 0, 0),
+					"jaw": Vector3(24, 0, 0),
+					"tail_tip": Vector3(12, -26, 0),
+					"hips": Vector3(-26, 16, 6),
+					"chest": Vector3(-12, 20, 4),
+					"neck": Vector3(10, -14, 0),
+					"head": Vector3(-6, -6, 10),
+					"hips_at": Vector3(-0.02, 0.02, -0.1),
+					"tail": Vector3(20, -28, 0),
+					"forefoot.R": Vector3(-0.24, 0.6, 0.08),
+					"@forefoot.R": Vector3(-52, 0, 0),
 				}
 			],
-			[0.66, "ease", {"chest": Vector3(-6, 18, 0), "forefoot.R": Vector3(-0.24, 0.57, 0.02)}],
+			[
+				0.66,
+				"ease",
+				{
+					"jaw": Vector3(32, 0, 0),
+					"hips": Vector3(-30, 18, 8),
+					"chest": Vector3(-16, 26, 6),
+					"hips_at": Vector3(-0.03, 0.04, -0.13),
+					"forefoot.R": Vector3(-0.28, 0.66, 0.03)
+				}
+			],
 			[
 				0.8,
 				"in",
 				{
-					"hips": Vector3(4, -14, 0),
-					"chest": Vector3(8, -16, 0),
-					"neck": Vector3(10, 0, 0),
-					"hips_at": Vector3(0, -0.07, 0.14),
-					"forefoot.R": Vector3(0.12, 0.1, 0.42),
-					"@forefoot.R": Vector3(24, 30, 0),
+					"jaw": Vector3(6, 0, 0),
+					"hips": Vector3(10, -18, -6),
+					"chest": Vector3(14, -24, -8),
+					"neck": Vector3(12, 4, 0),
+					"head": Vector3(-4, 0, -14),
+					"hips_at": Vector3(0.03, -0.12, 0.2),
+					"forefoot.R": Vector3(0.16, 0.08, 0.46),
+					"@forefoot.R": Vector3(28, 36, 0),
 				}
 			],
 			[
 				0.98,
 				"out",
 				{
-					"chest": Vector3(6, -24, 0),
-					"tail": Vector3(15, 21, 0),
-					"forefoot.R": Vector3(0.12, 0, 0.26),
-					"@forefoot.R": Vector3(0, 10, 0),
+					"hips": Vector3(8, -22, -4),
+					"chest": Vector3(10, -32, -6),
+					"tail": Vector3(18, 28, 0),
+					"hips_at": Vector3(0.04, -0.14, 0.18),
+					"forefoot.R": Vector3(0.15, 0, 0.28),
+					"@forefoot.R": Vector3(0, 12, 0),
 				}
 			],
 			[
 				1.25,
 				"ease",
 				{
-					"tail_tip": Vector3(12, 26, 0),
-					"tail": Vector3(5, 12, 0),
-					"hips": Vector3(-16, -12, 0),
-					"chest": Vector3(-4, -14, 0),
-					"neck": Vector3(6, 8, 0),
-					"hips_at": Vector3(0, -0.06, 0.0),
-					"forefoot.L": Vector3(0.22, 0.55, 0.08),
-					"@forefoot.L": Vector3(-46, 0, 0),
+					"jaw": Vector3(28, 0, 0),
+					"tail_tip": Vector3(16, 30, 0),
+					"tail": Vector3(18, 24, 0),
+					"hips": Vector3(-28, -16, -6),
+					"chest": Vector3(-14, -22, -4),
+					"neck": Vector3(10, 14, 0),
+					"head": Vector3(-6, 6, -10),
+					"hips_at": Vector3(0.02, 0.03, -0.02),
+					"forefoot.L": Vector3(0.26, 0.62, 0.08),
+					"@forefoot.L": Vector3(-52, 0, 0),
 				}
 			],
-			[1.5, "ease", {"chest": Vector3(-7, -20, 0), "forefoot.L": Vector3(0.27, 0.6, 0.03)}],
+			[
+				1.5,
+				"ease",
+				{
+					"jaw": Vector3(34, 0, 0),
+					"hips": Vector3(-32, -20, -8),
+					"chest": Vector3(-18, -28, -6),
+					"hips_at": Vector3(0.03, 0.05, -0.05),
+					"forefoot.L": Vector3(0.3, 0.7, 0.02)
+				}
+			],
 			[
 				1.65,
 				"in",
 				{
 					"jaw": Vector3.ZERO,
-					"hips": Vector3(6, 14, 0),
-					"chest": Vector3(10, 18, 0),
-					"neck": Vector3(12, 0, 0),
-					"hips_at": Vector3(0, -0.1, 0.2),
-					"forefoot.L": Vector3(-0.1, 0.08, 0.46),
-					"@forefoot.L": Vector3(24, -30, 0),
+					"hips": Vector3(12, 20, 6),
+					"chest": Vector3(16, 26, 8),
+					"neck": Vector3(14, -4, 0),
+					"head": Vector3(-4, 0, 14),
+					"hips_at": Vector3(-0.03, -0.14, 0.25),
+					"forefoot.L": Vector3(-0.14, 0.07, 0.5),
+					"@forefoot.L": Vector3(28, -36, 0),
 				}
 			],
 			[
 				1.85,
 				"out",
 				{
-					"chest": Vector3(10, 28, 0),
-					"forefoot.L": Vector3(-0.08, 0, 0.3),
-					"@forefoot.L": Vector3(0, -10, 0),
+					"hips": Vector3(10, 24, 4),
+					"chest": Vector3(12, 34, 6),
+					"tail": Vector3(18, -28, 0),
+					"forefoot.L": Vector3(-0.12, 0, 0.32),
+					"@forefoot.L": Vector3(0, -12, 0),
 				}
 			],
 			[
 				2.3,
 				"ease",
 				{
+					"hips": Vector3(4, 4, 0),
 					"chest": Vector3(8, 6, 0),
 					"neck": Vector3(18, 0, 0),
+					"head": Vector3(-4, 0, 0),
 					"hips_at": Vector3(0, -0.11, 0.08)
 				}
 			],
@@ -273,7 +314,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 			[3.0, "line", READY],
 		],
 	},
-	# A cauda e a garupa varrem tudo em volta: não é lugar de ficar colado.
+	# A cauda e a garupa varrem tudo em volta: baixo, enrolado em C forte (ref: Red Wolf 0:31).
 	&"tail_whirl":
 	{
 		"seconds": 2.3,
@@ -284,34 +325,61 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				0.45,
 				"out",
 				{
-					"spin": -34.0,
-					"chest": Vector3(6, -22, 0),
-					"neck": Vector3(10, -26, 0),
-					"tail": Vector3(23, -25, 0),
-					"tail_tip": Vector3(12, -22, 0),
-					"hips_at": Vector3(0, -0.13, 0),
+					"spin": -42.0,
+					"hips": Vector3(10, -12, -10),
+					"chest": Vector3(10, -30, -8),
+					"neck": Vector3(12, -32, 0),
+					"tail": Vector3(26, -34, 0),
+					"tail_tip": Vector3(16, -30, 0),
+					"hips_at": Vector3(0, -0.17, -0.04),
 				}
 			],
-			[0.68, "ease", {"spin": -46.0, "hips_at": Vector3(0, -0.16, 0)}],
+			[
+				0.68,
+				"ease",
+				{
+					"spin": -56.0,
+					"hips": Vector3(12, -16, -12),
+					"chest": Vector3(12, -34, -10),
+					"hips_at": Vector3(0, -0.21, -0.06)
+				}
+			],
 			[
 				0.85,
 				"in",
 				{
-					"spin": 150.0,
-					"chest": Vector3(4, 24, 0),
-					"neck": Vector3(6, 26, 0),
-					"tail": Vector3(34, 24, 0),
-					"tail_tip": Vector3(14, -9, 0),
-					"tail_end": Vector3(8, -26, 0),
-					"hips_at": Vector3(0, -0.05, 0),
+					"spin": 160.0,
+					"hips": Vector3(6, 14, 14),
+					"chest": Vector3(6, 32, 10),
+					"neck": Vector3(8, 36, 0),
+					"tail": Vector3(20, 38, 0),
+					"tail_tip": Vector3(12, -14, 0),
+					"tail_end": Vector3(10, -32, 0),
+					"hips_at": Vector3(0, -0.08, 0),
 				}
 			],
 			[
 				1.05,
 				"line",
-				{"spin": 330.0, "tail_tip": Vector3(5, 29, 0), "tail_end": Vector3(12, 22, 0)}
+				{
+					"spin": 335.0,
+					"hips": Vector3(4, 10, 10),
+					"tail": Vector3(16, 42, 0),
+					"tail_tip": Vector3(8, 36, 0),
+					"tail_end": Vector3(14, 28, 0)
+				}
 			],
-			[1.3, "out", {"spin": 360.0, "chest": Vector3(8, 0, 0), "neck": Vector3(12, 0, 0)}],
+			[
+				1.3,
+				"out",
+				{
+					"spin": 360.0,
+					"hips": Vector3(8, 0, 0),
+					"chest": Vector3(10, 0, 0),
+					"neck": Vector3(14, 0, 0),
+					"hips_at": Vector3(0, -0.16, 0),
+				}
+			],
 			[1.6, "ease", {"tail": Vector3(4, 0, 0), "hips_at": Vector3(0, -0.12, 0)}],
 			[2.3, "ease", READY],
 		],
