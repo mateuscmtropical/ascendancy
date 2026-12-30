@@ -7,14 +7,15 @@ extends RefCounted
 # gdlint: disable=constant-name
 const Move = FighterMoves.Move
 # gdlint: enable=constant-name
+const FightingPose = preload("res://features/player/fighting_pose.gd")
 const BEATS: Dictionary[Move, Array] = {
-	Move.JAB: [Vector2(0.085, 0.08), Vector2(0.30, 0.272), Vector2(0.36, 0.36)],
-	Move.CROSS: [Vector2(0.15, 0.12), Vector2(0.35, 0.36), Vector2(0.46, 0.67)],
-	Move.HOOK: [Vector2(0.105, 0.09), Vector2(0.245, 0.25), Vector2(0.34, 0.385)],
-	Move.UPPERCUT: [Vector2(0.135, 0.11), Vector2(0.29, 0.275), Vector2(0.43, 0.415)],
-	Move.FRONT_KICK: [Vector2(0.27, 0.24), Vector2(0.405, 0.4), Vector2(0.56, 0.54)],
-	Move.ROUNDHOUSE_KICK: [Vector2(0.25, 0.24), Vector2(0.41, 0.405), Vector2(0.6, 0.745)],
-	Move.SIDE_KICK: [Vector2(0.31, 0.28), Vector2(0.48, 0.45), Vector2(0.66, 0.79)],
+	Move.JAB: [Vector2(0.085, 0.08), Vector2(0.30, 0.237), Vector2(0.36, 0.36)],
+	Move.CROSS: [Vector2(0.15, 0.12), Vector2(0.40, 0.316), Vector2(0.54, 0.56)],
+	Move.HOOK: [Vector2(0.105, 0.09), Vector2(0.27, 0.228), Vector2(0.34, 0.385)],
+	Move.UPPERCUT: [Vector2(0.135, 0.11), Vector2(0.31, 0.259), Vector2(0.43, 0.415)],
+	Move.FRONT_KICK: [Vector2(0.27, 0.24), Vector2(0.424, 0.381), Vector2(0.56, 0.54)],
+	Move.ROUNDHOUSE_KICK: [Vector2(0.25, 0.24), Vector2(0.403, 0.375), Vector2(0.6, 0.745)],
+	Move.SIDE_KICK: [Vector2(0.31, 0.28), Vector2(0.473, 0.422), Vector2(0.66, 0.79)],
 }
 const ARM: Dictionary[Move, String] = {
 	Move.JAB: "_l", Move.CROSS: "_r", Move.HOOK: "_l", Move.UPPERCUT: "_r"
@@ -28,23 +29,26 @@ const FLYING: Dictionary[Move, Move] = {
 static var _cached: WeakRef
 
 
-static func dress(player: AnimationPlayer) -> void:
+static func dress(player: AnimationPlayer, body: Skeleton3D) -> void:
 	var library: AnimationLibrary = _cached.get_ref() if _cached else null
 	if library == null:
-		library = build(player.get_animation_library(&"combat"))
+		library = build(player.get_animation_library(&"combat"), body)
 		_cached = weakref(library)
 	player.remove_animation_library(&"combat")
 	player.add_animation_library(&"combat", library)
 
 
-static func build(source: AnimationLibrary) -> AnimationLibrary:
+static func build(source: AnimationLibrary, body: Skeleton3D) -> AnimationLibrary:
 	var library := AnimationLibrary.new()
+	var poses := FightingPose.new(body)
 	for clip in source.get_animation_list():
 		var animation := source.get_animation(clip)
 		var path := StringName("combat/" + clip)
 		var move: Variant = FighterMoves.ANIMATION_BY_MOVE.find_key(path)
 		if move != null and (BEATS.has(move) or FLYING.has(move)):
-			animation = _compose(source, move, animation)
+			animation = poses.apply(_compose(source, move, animation), move, FLYING.get(move, move))
+		elif clip == &"Fight_Idle":
+			animation = poses.apply(animation, -1, -1)
 		library.add_animation(clip, animation)
 	return library
 

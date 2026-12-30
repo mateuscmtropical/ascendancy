@@ -1,17 +1,29 @@
 extends GutTest
 ## Sobre os dados importados de verdade, sem fabricar poses no teste.
+# gdlint: disable=constant-name
+const Move = FighterMoves.Move
+# gdlint: enable=constant-name
 const HandToHand = preload("res://features/player/hand_to_hand.gd")
 const PLAYER: PackedScene = preload("res://features/player/player.tscn")
 const SOURCE: AnimationLibrary = preload("res://art/animations/combat.glb")
 
 var _hero: AnimationLibrary
+var _model: CharacterModel
 
 
 func before_all() -> void:
-	_hero = HandToHand.build(SOURCE)
+	_model = preload("res://features/player/character_model.tscn").instantiate()
+	_model.body_scene = preload("res://art/characters/adventurer_male.gltf")
+	add_child(_model)
+	HandToHand.dress(_model._animation_player, _model.skeleton())
+	_hero = _model._animation_player.get_animation_library(&"combat")
 
 
-func test_only_the_ten_hero_attacks_change_and_keep_contact() -> void:
+func after_all() -> void:
+	_model.free()
+
+
+func test_only_the_ten_hero_attacks_and_guard_change_and_keep_their_timing() -> void:
 	var changed := 0
 	for key in SOURCE.get_animation_list():
 		var clip := _hero.get_animation(key)
@@ -19,21 +31,69 @@ func test_only_the_ten_hero_attacks_change_and_keep_contact() -> void:
 		if old == clip:
 			continue
 		changed += 1
-		var move: FighterMoves.Move = FighterMoves.ANIMATION_BY_MOVE.find_key(
-			StringName("combat/" + key)
-		)
-		var hit: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
 		assert_eq(clip.length, old.length)
 		assert_eq(clip.get_track_count(), old.get_track_count())
-		for i in clip.get_track_count():
-			if clip.track_get_type(i) == Animation.TYPE_ROTATION_3D:
-				var turn := old.rotation_track_interpolate(i, hit)
-				assert_gt(absf(turn.dot(clip.rotation_track_interpolate(i, hit))), 0.99999, key)
-			elif clip.track_get_type(i) == Animation.TYPE_POSITION_3D:
-				var pos := old.position_track_interpolate(i, hit)
-				assert_lt(pos.distance_to(clip.position_track_interpolate(i, hit)), 0.0001, key)
-	assert_eq(changed, 10)
-	assert_eq(_hero.get_animation(&"Fight_Idle"), SOURCE.get_animation(&"Fight_Idle"))
+		if key == &"Fight_Idle":
+			continue
+		var move: Move = FighterMoves.ANIMATION_BY_MOVE.find_key(StringName("combat/" + key))
+		var hit: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
+		var hips := clip.find_track(^"Armature/Skeleton3D:pelvis", Animation.TYPE_ROTATION_3D)
+		var turn := old.rotation_track_interpolate(hips, hit)
+		assert_gt(turn.angle_to(clip.rotation_track_interpolate(hips, hit)), deg_to_rad(10.0), key)
+		assert_gte(clip.track_find_key(hips, hit, Animation.FIND_MODE_EXACT), 0, key)
+	assert_eq(changed, 11)
+
+
+func _seek(move: Move, offset: float = 0.0) -> void:
+	var player := _model._animation_player
+	player.play(FighterMoves.ANIMATION_BY_MOVE[move], 0.0)
+	player.seek(MoveTimes.STRIKE_SECONDS_BY_MOVE[move] + offset, true)
+
+
+func _position(bone: String) -> Vector3:
+	var rig := _model.skeleton()
+	return _model.to_local(
+		rig.global_transform * rig.get_bone_global_pose(rig.find_bone(bone)).origin
+	)
+
+
+func test_ground_and_air_kicks_reach_the_head_with_the_body_leaning_back() -> void:
+	for move in FighterMoves.FLYING_BY_KICK:
+		var side := "_l" if move == Move.SIDE_KICK else "_r"
+		for blow: Move in [move, FighterMoves.FLYING_BY_KICK[move]]:
+			_seek(blow)
+			assert_gt(_position("foot" + side).y, 1.52)
+			assert_gt(_position("pelvis").z - _position("Head").z, 0.32)
+		_seek(move)
+		var support := "foot_r" if side == "_l" else "foot_l"
+		assert_between(_position(support).y, 0.07, 0.11)
+
+
+func test_the_cross_stays_out_for_six_frames_and_the_uppercut_drives_up() -> void:
+	for frame in 6:
+		_seek(Move.CROSS, frame * FighterMoves.ANIMATION_SPEED_BY_MOVE[Move.CROSS] / 60.0)
+		assert_gt(_position("hand_r").z, 0.94)
+		assert_gt(_position("hand_r").distance_to(_position("upperarm_r")), 0.47)
+	for move: Move in [Move.JAB, Move.CROSS, Move.HOOK, Move.UPPERCUT]:
+		_seek(move, -0.115)
+		var start := _position("pelvis").y
+		var axis := _position("thigh_l") - _position("thigh_r")
+		_seek(move)
+		assert_lt(start, 0.83)
+		assert_gt(axis.angle_to(_position("thigh_l") - _position("thigh_r")), deg_to_rad(38.0))
+		if move == Move.UPPERCUT:
+			assert_gt(_position("pelvis").y - start, 0.24)
+
+
+func test_guard_makes_room_for_the_gauntlets_around_the_chin() -> void:
+	var player := _model._animation_player
+	player.play(&"combat/Fight_Idle", 0.0)
+	for frame in 42:
+		player.seek(frame / 30.0, true)
+		for bone in ["hand_l", "hand_r"]:
+			var away := _position(bone) - _position("Head")
+			assert_gt(away.length(), 0.30)
+			assert_gt(away.z, 0.20)
 
 
 func test_the_next_blow_carries_the_step_and_the_raised_knee() -> void:

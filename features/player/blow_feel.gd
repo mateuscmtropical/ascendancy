@@ -28,7 +28,7 @@ var _felt_weight: int = -1
 ## Connected before whoever breaks the scenery at the strike (the player's own _ready comes after
 ## its children's): the check sees the pieces before they fall.
 func _ready() -> void:
-	HandToHand.dress(model._animation_player)
+	HandToHand.dress(model._animation_player, model.skeleton())
 	var arc := LimbArc.new()
 	arc.name = &"LimbArc"
 	add_child(arc)
