@@ -1,5 +1,6 @@
 extends SceneTree
 ## Offscreen test only. Uses the game's build path; exports no sound, texture or file from an external service.
+var city: bool = false
 var seen: Dictionary = {}
 var meshes: Array = []
 var instances: Array = []
@@ -73,6 +74,9 @@ func walk(node: Node, p: Transform3D) -> void:
 			omitted['hidden_subtrees']=omitted.get('hidden_subtrees',0)+1
 			return
 		x = p*node.transform
+	if city and node is MeshInstance3D and (node.visibility_range_begin > 0.0 or node.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY):
+		omitted['distant_or_shadow_only_mesh']=omitted.get('distant_or_shadow_only_mesh',0)+1
+		return
 	if node is MeshInstance3D and node.mesh:
 		if node.skin!=null:
 			omitted["skinned_meshes"]=omitted.get("skinned_meshes",0)+1
@@ -100,6 +104,27 @@ func run() -> void:
 	var prefix:=OS.get_environment("SCENE_GEOMETRY_OUT")
 	if prefix.is_empty():quit(2);return
 	var id:=StringName(OS.get_environment("SCENE_BOSS"))
+	if id==&"glasshaven":
+		city=true
+		var terrain=load("res://world/wilds_terrain.gd").new(load("res://features/wilds/wilds.gd").DEFAULT_SEED,0,null)
+		var site=load("res://world/glasshaven_site.gd")
+		var at=site.place_among(terrain.clearing.pads.places)
+		var hero:=Node3D.new()
+		hero.position=Vector3(site.GATE.x,14,site.GATE.y)
+		var street=load("res://features/town/glasshaven.gd").new(at,null,hero)
+		file=FileAccess.open(prefix+".bin",FileAccess.WRITE)
+		var plan:Dictionary=site.document()["pieces"]
+		for key:String in plan:
+			var art=street.get_node_or_null(NodePath(key.to_pascal_case()))
+			if art==null:push_error("Missing built street piece: "+key);quit(3);return
+			walk(art,Transform3D.IDENTITY)
+		file.close()
+		file=FileAccess.open(prefix+".json",FileAccess.WRITE)
+		file.store_string(JSON.stringify({"meshes":meshes,"instances":instances,"point_lights":lamps,"omitted":omitted,"opaque_street_piece_ids":plan.keys()}))
+		file.close()
+		print("SCENE_GEOMETRY ",id," ",meshes.size()," meshes ",instances.size()," instances ",plan.size()," pieces ",omitted)
+		street.free();hero.free();quit()
+		return
 	var place=load("res://world/wilds_place.gd").new()
 	place.boss_id=id
 	var dungeon=load("res://features/floor/dungeon.gd").make(place)

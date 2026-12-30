@@ -11,6 +11,8 @@ def unit(v):return v/np.maximum(1e-12,np.linalg.norm(v,axis=-1,keepdims=True))
 shots={'mini_island':[('entrada',(0,3,-20),(0,1,5)),('colunas',(1,-6.5,28),(1,-8,48)),('santuario',(2,-18,99),(0,-17.5,119))],
        'floor_boss':[('muralha',(4,3,-26),(-1,1,10)),('forja',(-15,-5,49),(5,-5,64)),('trono',(14,0,88),(19,0,110))],
        'boss_2':[('entrada',(30,24.2,28),(-2,23,30)),('viaduto',(123,15,185),(165,15,188)),('sala',(156,3,302),(156,2,325))]}
+if len(sys.argv)>2 and sys.argv[2]=='glasshaven':
+ shots={'glasshaven':[('portao',(1,4,14),(0,4,-11)),('ladeiras',(8,11,-33),(4,15,-61)),('largo',(1.77,15.6,-66.23),(-5,15,-76))]}
 def render(which,place):
  p=root/f'{which}-{place}';data=json.loads(p.with_suffix('.json').read_text());buf=p.with_suffix('.bin').read_bytes()
  def arr(span,typ,n):return np.frombuffer(buf,dtype=typ,count=span[1]//4,offset=span[0]).reshape(-1,n)
