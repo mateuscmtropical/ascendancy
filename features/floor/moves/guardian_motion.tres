@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("motion")
-release_seconds = 0.15
-through_seconds = 0.12
-recover_share = 0.74
+release_seconds = 0.165
+through_seconds = 0.14
+recover_share = 0.78
