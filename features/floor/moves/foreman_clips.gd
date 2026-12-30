@@ -28,7 +28,7 @@ const READY: Dictionary = {
 }
 
 const STRIKES: Dictionary[StringName, Dictionary] = {
-	# Dois giros largos: o segundo volta do outro lado meio segundo depois.
+	# Dois giros largos: o segundo volta do outro lado meio segundo depois (ref: Misbegotten).
 	&"pick_swing":
 	{
 		"seconds": 3.0,
@@ -39,50 +39,50 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				0.34,
 				"out",
 				{
-					"hips": Vector3(6, -34, 0),
-					"chest": Vector3(4, -46, -6),
+					"hips": Vector3(8, -40, 0),
+					"chest": Vector3(6, -54, -8),
 					"@head": Vector3(4, -8, 0),
-					"hips_at": Vector3(-0.05, -0.06, -0.06),
-					"hand": Vector3(-0.42, 0.74, 0.02),
+					"hips_at": Vector3(-0.07, -0.08, -0.08),
+					"hand": Vector3(-0.46, 0.76, 0.0),
 					"blade": Vector3(-0.8, 0.22, -0.55),
 					"plane": FLAT,
 				}
 			],
-			[0.7, "ease", {"chest": Vector3(4, -56, -8), "hips_at": Vector3(-0.07, -0.08, -0.08)}],
+			[0.7, "ease", {"chest": Vector3(6, -64, -10), "hips_at": Vector3(-0.09, -0.1, -0.1)}],
 			# Puxa o cabo com a esquerda e entra com o ombro direito.
 			[
 				0.76,
 				"in",
 				{
-					"hips": Vector3(12, -8, -6),
-					"chest": Vector3(6, -42, -10),
-					"hips_at": Vector3(-0.03, -0.14, -0.02),
-					"hand": Vector3(-0.48, 0.86, 0.2),
+					"hips": Vector3(14, -8, -8),
+					"chest": Vector3(8, -48, -12),
+					"hips_at": Vector3(-0.04, -0.17, -0.02),
+					"hand": Vector3(-0.5, 0.88, 0.2),
 					"blade": Vector3(-0.92, 0.34, 0.18),
-					"foot.R": Vector3(-0.04, 0.07, 0.04)
+					"foot.R": Vector3(-0.05, 0.09, 0.05)
 				}
 			],
 			[
 				0.85,
 				"line",
 				{
-					"hips": Vector3(8, 16, 0),
-					"chest": Vector3(12, 30, 4),
+					"hips": Vector3(10, 20, 0),
+					"chest": Vector3(14, 36, 6),
 					"@head": Vector3(6, 0, 0),
-					"hips_at": Vector3(0.03, -0.09, 0.1),
-					"hand": Vector3(-0.16, 0.66, 0.44),
+					"hips_at": Vector3(0.04, -0.11, 0.13),
+					"hand": Vector3(-0.16, 0.66, 0.46),
 					"blade": Vector3(0.1, -0.08, 0.99),
-					"foot.R": Vector3(-0.02, 0, 0.12),
+					"foot.R": Vector3(-0.03, 0, 0.15),
 				}
 			],
 			[
 				0.99,
 				"out",
 				{
-					"hips": Vector3(6, 34, 0),
-					"chest": Vector3(6, 58, 6),
-					"@head": Vector3(4, 14, 0),
-					"hand": Vector3(0.1, 0.66, 0.34),
+					"hips": Vector3(8, 40, 0),
+					"chest": Vector3(8, 66, 8),
+					"@head": Vector3(4, 16, 0),
+					"hand": Vector3(0.12, 0.68, 0.36),
 					"blade": Vector3(0.96, 0.05, 0.1),
 				}
 			],
@@ -90,35 +90,35 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				1.36,
 				"ease",
 				{
-					"hips": Vector3(10, 22, 6),
-					"chest": Vector3(12, 54, 4),
-					"hips_at": Vector3(0.06, -0.16, -0.02),
-					"hand": Vector3(0.02, 0.57, 0.31),
+					"hips": Vector3(12, 24, 8),
+					"chest": Vector3(14, 60, 6),
+					"hips_at": Vector3(0.08, -0.18, -0.03),
+					"hand": Vector3(0.02, 0.58, 0.32),
 					"blade": Vector3(0.87, 0.26, 0.42),
-					"foot.L": Vector3(0.04, 0.08, 0.14)
+					"foot.L": Vector3(0.05, 0.1, 0.16)
 				}
 			],
 			[
 				1.5,
 				"in",
 				{
-					"hips": Vector3(8, -8, 0),
-					"chest": Vector3(12, -16, -4),
+					"hips": Vector3(10, -14, 0),
+					"chest": Vector3(14, -22, -6),
 					"@head": Vector3(6, 0, 0),
-					"hips_at": Vector3(-0.03, -0.1, 0.14),
-					"hand": Vector3(-0.24, 0.66, 0.42),
+					"hips_at": Vector3(-0.04, -0.12, 0.17),
+					"hand": Vector3(-0.24, 0.66, 0.44),
 					"blade": Vector3(-0.15, -0.08, 0.98),
-					"foot.L": Vector3(0.03, 0, 0.2),
+					"foot.L": Vector3(0.04, 0, 0.24),
 				}
 			],
 			[
 				1.64,
 				"out",
 				{
-					"hips": Vector3(10, -30, 0),
-					"chest": Vector3(16, -48, -6),
-					"@head": Vector3(12, -20, 0),
-					"hand": Vector3(-0.4, 0.62, 0.2),
+					"hips": Vector3(12, -36, 0),
+					"chest": Vector3(18, -56, -8),
+					"@head": Vector3(12, -22, 0),
+					"hand": Vector3(-0.42, 0.62, 0.2),
 					"blade": Vector3(-0.96, -0.1, 0.15),
 				}
 			],
@@ -140,7 +140,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 			[3.0, "ease", READY],
 		],
 	},
-	# Espera no alto, crava e fica preso.
+	# Espera no alto, crava e fica preso (arco fundo e esmagamento, ref: Stonedigger Troll).
 	&"pick_chop":
 	{
 		"seconds": 2.85,
@@ -151,38 +151,39 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				0.45,
 				"out",
 				{
-					"hips": Vector3(-8, 0, 0),
-					"chest": Vector3(-24, 0, 0),
-					"@head": Vector3(-12, 0, 0),
-					"hips_at": Vector3(0, 0.0, -0.08),
-					"hand": Vector3(-0.32, 1.12, 0.06),
+					"hips": Vector3(-12, 0, 0),
+					"chest": Vector3(-30, 0, 0),
+					"@head": Vector3(-14, 0, 0),
+					"hips_at": Vector3(0, 0.02, -0.1),
+					"hand": Vector3(-0.32, 1.16, 0.04),
 					"blade": Vector3(0.02, 0.72, -0.68),
-					"foot.R": Vector3(-0.04, 0, -0.14),
+					"foot.R": Vector3(-0.05, 0, -0.16),
 				}
 			],
 			[
 				1.0,
 				"ease",
 				{
-					"chest": Vector3(-32, 0, 0),
-					"@head": Vector3(-6, 0, 0),
-					"hand": Vector3(-0.32, 1.15, 0.02),
+					"hips": Vector3(-14, 0, 0),
+					"chest": Vector3(-38, 0, 0),
+					"@head": Vector3(-8, 0, 0),
+					"hand": Vector3(-0.32, 1.2, 0.0),
 					"blade": Vector3(0.0, 0.45, -0.9),
-					"hips_at": Vector3(0, 0.01, -0.11),
+					"hips_at": Vector3(0, 0.03, -0.13),
 				}
 			],
 			[
 				1.2,
 				"in",
 				{
-					"hips": Vector3(16, 0, 0),
-					"spine": Vector3(14, 0, 0),
-					"chest": Vector3(34, 0, 0),
-					"@head": Vector3(26, 0, 0),
-					"hips_at": Vector3(0, -0.17, 0.14),
+					"hips": Vector3(20, 0, 0),
+					"spine": Vector3(16, 0, 0),
+					"chest": Vector3(40, 0, 0),
+					"@head": Vector3(28, 0, 0),
+					"hips_at": Vector3(0, -0.21, 0.18),
 					"hand": Vector3(-0.33, 0.81, 0.36),
 					"blade": Vector3(0.05, 0.42, 0.9),
-					"foot.L": Vector3(0.04, 0, 0.22),
+					"foot.L": Vector3(0.05, 0, 0.26),
 				}
 			],
 			[1.34, "out", {"chest": Vector3(30, 0, 0), "hips_at": Vector3(0, -0.15, 0.12)}],
