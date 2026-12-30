@@ -12,8 +12,8 @@ extends CanvasLayer
 ## carregam na mão (QuickCast). Interagir (montar na Mula, passagem secreta) é o F e o inventário o
 ## E, separados da roda. Carregando uma magia mirada sem risco (bola de fogo) aparece uma mira
 ## pequena no meio da tela. Magia que pede mais inteligência do que o herói tem
-## (HeroAttributes.INTELLIGENCE_BY_SPELL) fica apagada na roda com a inteligência que falta escrita
-## embaixo, e não abre nem gasta mana.
+## (HeroAttributes.INTELLIGENCE_BY_SPELL) fica trancada na roda com a inteligência que ela pede, e
+## não abre nem gasta mana. O desenho é da SpellDial.
 
 signal opened
 signal closed
@@ -43,11 +43,6 @@ const QUICK_MANA_SHARE_BY_SPELL: Dictionary[StringName, float] = {
 ## RadialDial, que desenha a roda.
 const AIM_REACH: float = RadialDial.AIM_REACH
 
-const DIAL_SCALE: float = 1.25
-const ICON_SCALE: float = 0.86
-const ICON_LIFT: float = 18.0
-const NOTE_SIZE: int = 15
-
 ## Magias da roda, na ordem em volta do relógio a partir do topo.
 @export var spells: Array[Node3D] = []
 @export var spell_names: PackedStringArray = []
@@ -59,7 +54,7 @@ const NOTE_SIZE: int = 15
 @export var quick_cast: QuickCast
 
 var is_open: bool = false
-## A fatia acesa (-1 = nenhuma); vive na RadialDial.
+## A magia acesa (-1 = nenhuma); vive na SpellDial.
 var selected_index: int:
 	get:
 		return _dial.selected_index
@@ -74,7 +69,7 @@ var _skill_left: float = 0.0
 var _released_early: bool = false
 var _is_wheel_held: bool = false
 var _held_seconds: float = 0.0
-var _dial: RadialDial = RadialDial.new()
+var _dial: SpellDial = SpellDial.new()
 var _crosshair: SpellCrosshair = SpellCrosshair.new()
 
 
@@ -85,10 +80,7 @@ func _ready() -> void:
 	_dial.colors = spell_colors
 	_dial.icons = spell_icons
 	_dial.is_available = _can_afford_index
-	_dial.dial_scale = DIAL_SCALE
-	_dial.icon_scale = ICON_SCALE
-	_dial.icon_lift = ICON_LIFT
-	_dial.note_size = NOTE_SIZE
+	_dial.wheel = self
 	add_child(_dial)
 	_crosshair.player = player
 	add_child(_crosshair)
@@ -189,7 +181,7 @@ func draws_stroke() -> bool:
 
 
 ## Clique com a roda aberta: escolhe a magia acesa e fecha a roda. A desenhada fica armada; as
-## outras já começam a carregar. Sem mana para ela, a roda só fecha (a fatia já estava apagada).
+## outras já começam a carregar. Sem mana para ela, a roda só fecha (o medalhão já estava apagado).
 func press_cast() -> void:
 	var index: int = selected_index
 
@@ -253,21 +245,8 @@ static func _is_other_in_flight(other: Node3D, spell: Node3D) -> bool:
 	return other != spell and other is AreaSpell and (other as AreaSpell).is_in_flight()
 
 
-## A inteligência do herói chega à que spell pede; sem PlayerCombat, sabe todas.
 func knows(spell: Node3D) -> bool:
-	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
-
-	return (
-		combat == null
-		or combat.attributes.level_of(HeroAttributes.Stat.INTELLIGENCE) >= _intelligence_of(spell)
-	)
-
-
-static func _intelligence_of(spell: Node3D) -> int:
-	if spell is QuickSpell:
-		return (spell as QuickSpell).numbers.intelligence
-
-	return HeroAttributes.intelligence_for(spell.get_script().get_global_name())
+	return facts().knows(spell)
 
 
 ## A mana na barra paga esta magia (MANA_BY_SPELL; a bola de fogo, o primeiro nível dela); sem barra
@@ -278,7 +257,7 @@ func can_afford(spell: Node3D) -> bool:
 	if spell is FireballSpell:
 		return _payable_level() > 0
 
-	return vitals == null or vitals.value(Vitals.Pool.MANA) >= _mana_cost(spell)
+	return vitals == null or vitals.value(Vitals.Pool.MANA) >= mana_cost(spell)
 
 
 ## O nível mais alto da bola de fogo que a mana de agora paga (0 = nem o primeiro): a carga para
@@ -407,7 +386,6 @@ func _open() -> void:
 
 	is_open = true
 	armed_spell = null
-	_dial.notes = spell_notes()
 	_dial.reset()
 	_dial.visible = true
 	opened.emit()
@@ -433,40 +411,13 @@ func _name_quick_spells() -> void:
 			spell_colors[index] = quick.numbers.color
 
 
-## Embaixo do nome de cada magia, a inteligência que ela pede quando o herói ainda não tem; na bola
-## de fogo, o nível que ele alcança e o que o próximo pede.
 func spell_notes() -> PackedStringArray:
-	var notes: PackedStringArray = []
-
-	for spell in spells:
-		if not knows(spell):
-			notes.append("Needs Intelligence %d" % _intelligence_of(spell))
-		else:
-			notes.append(_level_note(spell))
-
-	return notes
+	return PackedStringArray(spells.map(facts().note_of))
 
 
-func _level_note(spell: Node3D) -> String:
-	var combat: PlayerCombat = player.get_node_or_null(^"PlayerCombat") as PlayerCombat
-	var levels: Resource = null
-
-	if spell is EclipseSpell:
-		return "Legendary"
-
-	if spell is FireballSpell:
-		levels = FireballLevels.table()
-	elif spell is QuickSpell and (spell as QuickSpell).level_count() > 1:
-		levels = (spell as QuickSpell).numbers
-
-	if combat == null or levels == null:
-		return ""
-
-	var points: int = combat.attributes.level_of(HeroAttributes.Stat.INTELLIGENCE)
-	var level: String = FireballLevels.NUMERALS[levels.call(&"unlocked_by", points)]
-	var next: String = levels.call(&"next_text", points)
-
-	return "Level %s" % level if next.is_empty() else "Level %s, %s" % [level, next]
+## O que a roda conta de cada magia para este herói.
+func facts() -> SpellFacts:
+	return SpellFacts.new(player)
 
 
 ## A mana que sai ao soltar spell com a carga que ela tem agora; solta cedo demais para disparar,
@@ -487,7 +438,8 @@ static func _cost_at(spell_name: StringName, charge: float) -> float:
 	return MANA_BY_SPELL.get(spell_name, 0.0) * lerpf(share, 1.0, charge)
 
 
-func _mana_cost(spell: Node3D) -> float:
+## A mana da magia inteira, no primeiro nível dela.
+func mana_cost(spell: Node3D) -> float:
 	if spell is QuickSpell:
 		return (spell as QuickSpell).numbers.mana
 
