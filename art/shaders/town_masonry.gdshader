@@ -23,6 +23,8 @@ uniform float streak_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.0;
 // Quanto mais (ou menos) lugares o limo toma.
 uniform float moss_reach : hint_range(-0.2, 0.2) = 0.0;
+// O limo que sai do rejunte e toma a pedra toda (0 no calçamento, que é pisado e varrido).
+uniform float moss_cover : hint_range(0.0, 1.0) = 1.0;
 // Claro médio da textura: o limo guarda o claro e escuro da pedra de baixo.
 uniform float mean_light = 0.5;
 uniform vec3 moss_color : source_color = vec3(0.42, 0.52, 0.2);
@@ -111,7 +113,7 @@ void fragment() {
 
 	float moss = smoothstep(0.52, 0.6, reach) * joint;
 
-	moss = max(moss, smoothstep(0.66, 0.72, reach + joint * 0.03)) * moss_amount;
+	moss = max(moss, smoothstep(0.66, 0.72, reach + joint * 0.03) * moss_cover) * moss_amount;
 	color = mix(color, mix(moss_shade_color, moss_color, fine) * clamp(0.4 + 0.6 * light / mean_light, 0.4, 1.2), moss);
 
 	ALBEDO = color;
