@@ -180,6 +180,8 @@ func test_the_roundhouse_reaches_the_recoiling_target_without_widening_the_kick(
 	assert_eq(front.energy_at(target), 0.0)
 	assert_gt(kick.energy_at(target), 0.0)
 	assert_eq(kick.radius, front.radius)
+	assert_false(kick.is_cut())
+	assert_false(kick.is_edged)
 	assert_eq(kick.energy_at(target + way * 0.14), 0.0)
 	_seek(Move.ROUNDHOUSE_KICK)
 	assert_gt(_position("foot_r").z, 0.93)
