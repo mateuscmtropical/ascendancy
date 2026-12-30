@@ -23,6 +23,31 @@ const MULA_ANIMATION_BY_STANCE: Dictionary[PlayerController.Stance, StringName] 
 }
 ## Pairando, ela galopa devagar sem sair do lugar, como quem pedala no ar.
 const HOVER_PACE: float = 0.5
+## Ritmo do ciclo da mula por postura (estudado em horse-gait-hologram.mp4: passo cadenciado,
+## galope esticado na disparada e ritmo acelerado no turbo de fogo).
+const PACE_BY_STANCE: Dictionary[PlayerController.Stance, float] = {
+	PlayerController.Stance.IDLE: 1.0,
+	PlayerController.Stance.WALK: 1.0,
+	PlayerController.Stance.RUN: 1.0,
+	PlayerController.Stance.SPRINT: 1.28,
+	PlayerController.Stance.AIRBORNE: 1.15,
+	PlayerController.Stance.HOVER: HOVER_PACE,
+	PlayerController.Stance.FLY: 1.22,
+}
+const TURBO_PACE: float = 1.55
+## Inclinação para a frente do cavaleiro na sela (rad) conforme a velocidade e o turbo.
+const RIDER_PITCH_BY_STANCE: Dictionary[PlayerController.Stance, float] = {
+	PlayerController.Stance.IDLE: 0.0,
+	PlayerController.Stance.WALK: 0.05,
+	PlayerController.Stance.RUN: 0.13,
+	PlayerController.Stance.SPRINT: 0.23,
+	PlayerController.Stance.AIRBORNE: 0.18,
+	PlayerController.Stance.HOVER: 0.04,
+	PlayerController.Stance.FLY: 0.22,
+}
+const TURBO_RIDER_PITCH: float = 0.31
+const MAX_BANK_RAD: float = 0.17
+const RIDER_LEAN_SMOOTH: float = 8.0
 const IDLE_ANIMATION: StringName = &"combat/Ride_Idle"
 const GALLOP_ANIMATION: StringName = &"combat/Ride_Gallop"
 const RIDER_ANIMATION_BY_STANCE: Dictionary[PlayerController.Stance, StringName] = {

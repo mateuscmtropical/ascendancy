@@ -9,6 +9,8 @@ var stance: PlayerController.Stance = PlayerController.Stance.IDLE
 
 var _turbo_seconds_left: float = 0.0
 var _heading: float = 0.0
+var _rider_pitch: float = 0.0
+var _rider_bank: float = 0.0
 var _last_tap_seconds: Dictionary[StringName, float] = {}
 var _body: PlayerController
 var _model: CharacterModel
@@ -48,6 +50,8 @@ func start(new_mount: MulaSemCabeca) -> void:
 	_body.velocity = Vector3.ZERO
 	_body.move_and_collide(to_mount)
 	_heading = new_mount.global_rotation.y
+	_rider_pitch = 0.0
+	_rider_bank = 0.0
 	_carry_mount()
 
 
@@ -65,6 +69,8 @@ func stop() -> void:
 	mount = null
 	is_flying = false
 	_turbo_seconds_left = 0.0
+	_rider_pitch = 0.0
+	_rider_bank = 0.0
 	_camera.settle_lift(0.0)
 	_model.transform = Transform3D(Basis(Vector3.UP, _heading), Vector3.ZERO)
 	_body.velocity = Vector3.ZERO
@@ -102,9 +108,13 @@ func advance(input_vector: Vector2, delta: float) -> void:
 	if is_flying and _body.is_on_floor() and climb <= 0.0:
 		is_flying = false
 
+	var previous_heading: float = _heading
+
 	_turn_model_toward(Vector3(move_direction.x, 0.0, move_direction.z), delta)
+	_update_rider_lean(new_stance, previous_heading, delta)
 	_carry_mount()
 	_apply_ride_stance(new_stance)
+	_sync_mount_pace(new_stance)
 
 
 func _read_ride_taps() -> void:
@@ -197,16 +207,46 @@ func _move_mount(move_direction: Vector3, climb: float, speed: float, delta: flo
 
 
 ## Senta o cavaleiro no lombo: vai com o assento (que sobe, desce e balança com o passo da mula) e
-## inclina junto com ele, mantendo o rumo. Chamado a cada quadro, porque a mula anima por quadro.
+## inclina junto com ele, somando o avanço de jóquei no galope/turbo e o pender nas curvas.
 func seat_rider() -> void:
 	var saddle: Transform3D = mount.get_saddle_transform()
 	var tilt: Vector3 = (mount.global_basis.inverse() * saddle.basis).get_euler()
 	var heading: Basis = Basis(Vector3.UP, mount.global_rotation.y)
-	var seat: Basis = heading * Basis.from_euler(Vector3(tilt.x, 0.0, tilt.z))
+	var seat: Basis = (
+		heading * Basis.from_euler(Vector3(tilt.x + _rider_pitch, 0.0, tilt.z - _rider_bank))
+	)
 
 	_model.global_transform = Transform3D(
 		seat, saddle.origin + seat * Vector3.DOWN * RideTuning.RIDER_SEAT_HEIGHT
 	)
+
+
+func _update_rider_lean(
+	current_stance: PlayerController.Stance, previous_heading: float, delta: float
+) -> void:
+	var target_pitch: float = (
+		RideTuning.TURBO_RIDER_PITCH
+		if _turbo_seconds_left > 0.0
+		else RideTuning.RIDER_PITCH_BY_STANCE.get(current_stance, 0.0)
+	)
+	var turn_rate: float = angle_difference(previous_heading, _heading) / maxf(delta, 0.001)
+	var target_bank: float = clampf(
+		turn_rate * 0.075, -RideTuning.MAX_BANK_RAD, RideTuning.MAX_BANK_RAD
+	)
+	var blend: float = 1.0 - exp(-RideTuning.RIDER_LEAN_SMOOTH * delta)
+
+	_rider_pitch = lerpf(_rider_pitch, target_pitch, blend)
+	_rider_bank = lerpf(_rider_bank, target_bank, blend)
+
+
+func _sync_mount_pace(current_stance: PlayerController.Stance) -> void:
+	var pace: float = (
+		RideTuning.TURBO_PACE
+		if _turbo_seconds_left > 0.0
+		else RideTuning.PACE_BY_STANCE.get(current_stance, 1.0)
+	)
+
+	mount.set_pace(pace)
 
 
 ## A mula vai junto com o corpo e o cavaleiro senta no lombo dela.
