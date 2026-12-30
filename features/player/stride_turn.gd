@@ -19,12 +19,12 @@ const REST: float = 0.005
 ## skeleton and the goblins'.
 const TRUNK: Dictionary[StringName, float] = {&"spine_01": 0.55, &"spine_02": 0.45}
 const SMALL_TRUNK: Dictionary[StringName, float] = {&"spine": 0.55, &"chest": 0.45}
-## On four legs the whole body turns to its way and the neck brings the eyes back to the prey, as a
-## wolf goes round it: side on, looking at it.
+## On four legs the whole body turns to its way and the spine, chest and neck curve in an S to
+## bring the eyes back to the prey (ref: wolf-movement-example.mp4 top/side views).
 const BEAST_BODY: StringName = &"root"
 const BEAST_PAW: StringName = &"forefoot.L"
 const BEAST_TRUNK: Dictionary[StringName, float] = {
-	&"spine": 0.1, &"chest": 0.15, &"neck": 0.35, &"head": 0.3
+	&"spine": 0.16, &"chest": 0.22, &"neck": 0.34, &"head": 0.28
 }
 
 ## A fighter who faces the enemy squarely can turn the legs through the full side step.

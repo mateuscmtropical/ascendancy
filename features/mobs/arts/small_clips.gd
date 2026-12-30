@@ -74,7 +74,8 @@ const WOLF: Dictionary = {
 			[0.8, "ease", FrostmaneClips.READY],
 		],
 	},
-	# Ameaça: avança, estala os dentes no ar e segura.
+	# Ameaça: abaixa os ombros em espreita, estala os dentes no ar com passo curto e segura
+	# (ref: wolf-movement-example.mp4 + Red Wolf).
 	&"snap_feint":
 	{
 		"seconds": 1.0,
@@ -85,19 +86,27 @@ const WOLF: Dictionary = {
 				0.18,
 				"out",
 				{
-					"jaw": Vector3(27, 0, 0),
-					"neck": Vector3(-20, 14, 0),
-					"hips_at": Vector3(0, -0.08, -0.08)
+					"hips": Vector3(-8, 0, 0),
+					"chest": Vector3(12, 6, 0),
+					"jaw": Vector3(32, 0, 0),
+					"neck": Vector3(-24, 16, 0),
+					"head": Vector3(-6, 8, -8),
+					"tail": Vector3(22, 0, 0),
+					"hips_at": Vector3(0, -0.11, -0.09),
 				}
 			],
 			[
 				0.3,
 				"in",
 				{
+					"hips": Vector3(4, 0, 0),
+					"chest": Vector3(10, -8, 0),
 					"jaw": Vector3.ZERO,
-					"neck": Vector3(14, -8, 0),
-					"head": Vector3(10, 0, -14),
-					"hips_at": Vector3(0, -0.05, 0.12),
+					"neck": Vector3(18, -10, 0),
+					"head": Vector3(12, 0, -18),
+					"tail": Vector3(28, 0, 0),
+					"hips_at": Vector3(0, -0.06, 0.15),
+					"forefoot.L": Vector3(0.04, 0.02, 0.14),
 				}
 			],
 			[0.5, "ease", FrostmaneClips.CROUCH],
@@ -165,7 +174,8 @@ const BOAR: Dictionary = {
 			[1.35, "ease", IronhideClips.READY],
 		],
 	},
-	# O coice em quem está atrás: a garupa sobe alto e as patas de trás batem.
+	# O coice em quem está atrás: mergulha os ombros baixos apoiando o peso na dianteira e
+	# dispara os cascos de trás (ref: boar-movement-example.mp4 ROG Boar).
 	&"back_kick":
 	{
 		"seconds": 1.2,
@@ -176,27 +186,29 @@ const BOAR: Dictionary = {
 				0.24,
 				"out",
 				{
-					"hips": Vector3(-12, 0, 0),
-					"chest": Vector3(6, 0, 0),
-					"neck": Vector3(20, 18, 0),
-					"hips_at": Vector3(0, -0.11, 0.04),
-					"hindfoot.L": Vector3(0.04, 0.02, 0.14),
-					"hindfoot.R": Vector3(-0.04, 0, 0.12),
+					"hips": Vector3(-16, 0, 0),
+					"chest": Vector3(14, 0, 0),
+					"neck": Vector3(28, 18, 0),
+					"head": Vector3(14, 8, 0),
+					"hips_at": Vector3(0, -0.14, 0.06),
+					"hindfoot.L": Vector3(0.05, 0.02, 0.16),
+					"hindfoot.R": Vector3(-0.05, 0, 0.14),
 				}
 			],
 			[
 				0.4,
 				"in",
 				{
-					"hips": Vector3(28, 0, 0),
-					"chest": Vector3(12, 0, 0),
-					"neck": Vector3(-28, 0, 0),
-					"hips_at": Vector3(0, 0.14, 0.1),
-					"hindfoot.L": Vector3(0.05, 0.5, -0.48),
-					"hindfoot.R": Vector3(-0.05, 0.42, -0.52),
+					"hips": Vector3(32, 0, 0),
+					"chest": Vector3(16, 0, 0),
+					"neck": Vector3(-30, 0, 0),
+					"head": Vector3(-10, 0, 0),
+					"hips_at": Vector3(0, 0.16, 0.12),
+					"hindfoot.L": Vector3(0.06, 0.54, -0.52),
+					"hindfoot.R": Vector3(-0.06, 0.46, -0.56),
 				}
 			],
-			[0.52, "out", {"hips": Vector3(30, 0, 0)}],
+			[0.52, "out", {"hips": Vector3(34, 0, 0)}],
 			[0.74, "in", IronhideClips.LOW],
 			[1.2, "ease", IronhideClips.READY],
 		],
