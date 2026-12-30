@@ -21,6 +21,8 @@ O verificador estrutural dos GLBs passou **10/10**. No comando adicional `python
 
 A arqueira reproduziu byte por byte. Na assassina as duas GLBs têm 51 buffer views e todos os mesmos dados exceto 10 floats de normal, 20 de posição e 20 de UV próximos a zero; maior diferença 7,434×10⁻¹⁷. Na maga, 46 views e somente dois floats de normal próximos a zero; pico 3,110×10⁻¹⁵. Texturas embutidas, índices, esquemas e as imagens decodificadas não diferiram. Isso **não satisfaz** a exigência byte a byte das duas subprovas. Mudar somente o backend matemático para OpenBLAS Nehalem com uma thread fez a maga passar por hash e não resolveu a assassina; desabilitar o despacho SIMD opcional não mudou esse resultado. A receita do projeto declara NumPy e Pillow sem fixar toolchain numérica. Sem modificar geradores, assets ou limiares: trata-se de uma diferença reproduzível de geração offline já existente na main, separada da GUT de runtime.
 
+**Atualização posterior**: com um único perfil Haswell em OpenBLAS e uma thread para todos os modelos, a suíte Python intacta passou **9/9**, incluindo os três GLBs byte por byte. [Comando, impressões digitais e limites](Python-reproducao.md). O resultado anterior dos kernels automáticos permanece acima.
+
 ## Inclinação do personagem a baixa cadência
 
 Na regressão geral com o relógio normal, `test_hero_motion.gd::test_the_whole_body_no_longer_tilts_like_a_board` observou **1,669493°**, acima do limite de **0,5°**. É uma falha do teste, não um aviso. O mesmo teste num processo isolado, em execução normal, não falhou nesta máquina. Para reproduzir sem depender de uma sequência de testes, as cadências simuladas foram fixadas no controle **main 88ebe2fe** e no candidato, sem modificar o personagem nem o teste original:

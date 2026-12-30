@@ -57,7 +57,7 @@ Os **27 domínios do projeto** foram revistos; [fila com a alteração, arquivo 
 - O A/B do jogo completo e a regressão integral estão separados dos microbenchmarks. A prévia não afirma FPS de GPU, uso de VRAM nem que cada caminho possível e cada máquina estão no ótimo. O escopo não permite retirar efeitos, alterar cadência de IA ou trocar feature por desempenho.
 - Para refazer o cruzamento entre perfil e inventário: gere os TSV do controle como acima e execute `python3 docs/desempenho-cpu/inventory/revisar_cpu.py CAMINHO_DO_CHECKOUT_DO_CONTROLE PASTA_DO_INVENTARIO docs/desempenho-cpu/resultados/perfil-callbacks.tsv PASTA_DE_SAIDA`. As linhas e os indicadores estáticos referem-se ao mesmo código-base; reservados são somente leitura.
 
-- [Qualidade da execução, áudios substituídos por silêncio, teste antigo do pé e verificações Python dos geradores](resultados/QA-ambiente.md). O último critério de geração byte a byte ainda falha igualmente na main neste computador; não foi contornado.
+- [Qualidade da execução, áudios substituídos por silêncio, teste antigo do pé e verificações Python dos geradores](resultados/QA-ambiente.md). [As três regenerações byte por byte passaram juntas](resultados/Python-reproducao.md) com a configuração reproduzível de OpenBLAS Haswell (9/9 em Python); a ocorrência original nos kernels automáticos permanece documentada.
 
 ## Resultados do jogo e do integral
 
@@ -66,3 +66,5 @@ Os **27 domínios do projeto** foram revistos; [fila com a alteração, arquivo 
 - [473 arquivos do GUT](resultados/GUT-por-arquivo.tsv), [comando e resumo](resultados/GUT-integral.json) e [diagnóstico das três falhas, da mídia local de teste e dos geradores](resultados/QA-ambiente.md). 3.484/3.487, exit 1; não está tudo verde.
 - [Controle da floresta: tempo de CPU real do processo, espera do thread principal, composição de chunks/fauna e resultados mistos](resultados/Controle-mata.md). O trecho parado não pode ser apresentado como ganho; o relatório preserva também os pares inválidos e por quê.
 - [Construção e simulação das oito masmorras diretamente desde a main](resultados/oito-masmorras.md), com [64 etapas](resultados/masmorras-64-etapas.tsv) e 23.040 quadros headless. A construção total diminuiu nas duas ordens; não há ganho uniforme nas lutas.
+
+- [Da main original até o PR: 108 observações nas 27 etapas oficiais](resultados/main-a-pr/Roteiros-CPU-main-original.md), separadas das medidas incrementais da segunda rodada. [Mata: comparação com 45 criaturas no mesmo estado inicial](resultados/Mata-populacao-fixa.md) e [como reproduzir](sondas/mata/COMO-RODAR.md).
