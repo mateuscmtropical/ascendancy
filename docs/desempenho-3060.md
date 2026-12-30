@@ -61,9 +61,28 @@ Comparar os dois commits no mesmo dispositivo, driver, resolução **interna** 1
 - Capturar o antes e depois em **passadas distintas das cronometradas**, com posição/orientação da câmera, lente, hora do mundo e opções iguais. Separar diferenças em animações/partículas e bordas de qualquer regressão real. Publicar imagens do jogo, não reconstruções.
 - Uma T4 não reproduz clocks, driver, TGP, CPU nem limite físico de 6 GB do notebook. A confirmação no alvo exige o notebook; não se projeta FPS por multiplicador.
 
-## Limites desta etapa
+## Resultado da validação GPU: sem comparação válida
 
-O pico de VRAM, os FPS, a distribuição dos **quadros renderizados** e as imagens ainda não foram validados. Depois de encontrar vaga, a primeira execução real na GPU apresentou erros do renderizador Vulkan; não são aceitos números ou imagens dessa execução como prova de paridade. Uma rodada equivalente de base e candidato, com o mesmo renderer e qualidade, segue necessária. Nenhuma configuração foi reduzida para produzir um ganho aparente. Não há aprovação de merge.
+| Execução no Kaggle (Tesla T4) | Evidência e decisão |
+|---|---|
+| Base `88ebe2fe`, primeira execução | O script coletou 113 observações brutas, mas rejeitou todas as etapas em decorrência de erros ao apresentar quadros pelo Vulkan. O processo terminou com erro. Nenhum valor foi usado como referência para o candidato. |
+| Segunda e última execução, planejada para comparar as duas versões na mesma placa | O Godot importou a base em 1.461 s e iniciou Vulkan Forward+ na Tesla T4. No teste da cidade em 1920×1080, o log registrou 3.308 ocorrências de `Couldn't get Vulkan surface present modes (VkResult error -13)`. O erro aparece desde o início, não apenas ao fechar. A cena chegou a registrar 235 quadros, mas atingiu o limite de 960 s (saída 124) e não passou na validação. |
+| Encerramento | O script interrompeu a execução **antes de iniciar o candidato** `a9a1d088`; não sobraram subprocessos do ensaio. A segunda execução durou cerca de 42 min de relógio, não três horas; esse tempo não mede a cobrança de cota. Não houve terceira tentativa. |
+
+O erro ocorreu na base sem as otimizações do PR. Isso não identifica a causa do erro do Vulkan nem demonstra que o candidato funcionaria. **Não há FPS, p95/p99 de quadro, 1% low, contagem de engasgos, VRAM ou imagens do jogo comparáveis antes/depois**, nem confirmação de 60 FPS no notebook. As únicas melhorias quantificadas acima são de CPU e de dados geométricos. Nenhum preset foi reduzido para produzir ganho aparente. Manter o PR em rascunho, sem merge.
+
+### Roteiro curto no notebook, sem usar Kaggle
+
+Para validar no hardware-alvo, criar duas cópias do repositório nos commits `88ebe2fe` e `a9a1d088`. Usar o mesmo Godot 4.7.2 e driver, notebook ligado à tomada, mesmo modo de energia, RTX 3060 dedicada e 3D a 100%. Rodar os comandos a partir da pasta de cada cópia (substituir `godot` pelo executável local):
+
+```text
+godot --headless --path . --import
+godot --path . --rendering-driver vulkan --rendering-method forward_plus --resolution 1920x1080 --disable-vsync res://tests/shots/scene_bench.tscn -- --only=cidade
+```
+
+1. Primeiro verificar **em cada versão** que o log identifica a RTX 3060, que a cidade aparece corretamente, que o processo sai sem erro de apresentação e que o viewport/escala são os pedidos. A importação headless não é uma medição de GPU. Se uma versão falhar, parar e guardar o log; não comparar quadros inválidos.
+2. Aquecer as duas versões e alternar a ordem (base/candidato/candidato/base). Na mesma linha de execução da cidade, retirar `-- --only=cidade` para as cinco rotas de mundo. Trocar a cena por `res://tests/shots/place_bench.tscn` para a fortaleza e Glasshaven; para Old Barrow usar `res://tests/shots/barrow_day.tscn -- --measure`. Medir tempos de apresentação com captura de *frametimes* por processo e registrar o pico de memória dedicada com o mesmo intervalo e medidor em ambas. Não contar importação, carga inicial nem captura de foto como quadro de uma rota já estabilizada; medir carregamento em separado.
+3. Fazer as fotos **fora da medição**. Na cena de mundo, acrescentar `-- --shots=CAMINHO_ABSOLUTO` com uma pasta existente distinta por versão. Para vistas das masmorras usar `res://tests/shots/dungeon_tour.tscn -- --out=CAMINHO_ABSOLUTO --time-of-day=0.4`: essa cena é um passeio fotográfico, não um cronômetro de FPS. Manter posição, luz e opções iguais; conferir vegetação, marcos no horizonte, sombras e geometria antes de aceitar paridade visual.
 
 ## Suíte integrada — 30/12/2026 UTC
 
