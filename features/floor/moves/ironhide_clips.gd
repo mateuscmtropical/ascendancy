@@ -32,26 +32,26 @@ const LOW: Dictionary = {
 	"hindfoot.R": Vector3(-0.04, 0, -0.02)
 }
 const HIT: Dictionary = {
-	"hips": Vector3(-6, 0, 0),
-	"chest": Vector3(-8, 0, 0),
-	"neck": Vector3(-24, 0, 0),
-	"head": Vector3(-14, 0, 0),
-	"hips_at": Vector3(0, 0.02, 0.12),
-	"forefoot.L": Vector3(0.03, 0.08, 0.26),
-	"forefoot.R": Vector3(-0.03, 0.02, 0.22),
-	"hindfoot.L": Vector3(0.02, 0, -0.16),
-	"hindfoot.R": Vector3(-0.02, 0.02, -0.1)
+	"hips": Vector3(-18, 0, 0),
+	"chest": Vector3(-22, 0, 0),
+	"neck": Vector3(-36, 0, 0),
+	"head": Vector3(-24, 0, 0),
+	"hips_at": Vector3(0, 0.06, 0.16),
+	"forefoot.L": Vector3(0.05, 0.22, 0.3),
+	"forefoot.R": Vector3(-0.05, 0.16, 0.26),
+	"hindfoot.L": Vector3(0.02, 0, -0.2),
+	"hindfoot.R": Vector3(-0.02, 0.02, -0.14)
 }
 const SKID: Dictionary = {
-	"hips": Vector3(14, 0, 0),
-	"chest": Vector3(4, 0, 0),
-	"neck": Vector3(-8, 0, 0),
-	"head": Vector3(-4, 0, 0),
-	"hips_at": Vector3(0, -0.0868, 0.02),
-	"forefoot.L": Vector3(0.07, 0, 0.26),
-	"forefoot.R": Vector3(-0.07, 0, 0.22),
-	"hindfoot.L": Vector3(0.05, 0, 0.14),
-	"hindfoot.R": Vector3(-0.05, 0, 0.18)
+	"hips": Vector3(20, 0, 0),
+	"chest": Vector3(6, 0, 0),
+	"neck": Vector3(-12, 0, 0),
+	"head": Vector3(-6, 0, 0),
+	"hips_at": Vector3(0, -0.11, 0.04),
+	"forefoot.L": Vector3(0.09, 0, 0.32),
+	"forefoot.R": Vector3(-0.09, 0, 0.28),
+	"hindfoot.L": Vector3(0.06, 0, 0.16),
+	"hindfoot.R": Vector3(-0.06, 0, 0.2)
 }
 
 const STRIKES: Dictionary[StringName, Dictionary] = {
@@ -61,77 +61,79 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 		"keys":
 		[
 			[0.0, "ease", READY],
-			# A cabeça vai ao chão, as presas por baixo.
+			# A cabeça vai ao chão, as presas raspam a lama (ref: Zhu Bajie javali fase 2).
 			[
 				0.31,
 				"out",
 				{
-					"hips": Vector3(4, 0, 0),
-					"chest": Vector3(9, -6, 0),
-					"neck": Vector3(13, -10, 0),
-					"head": Vector3(8, -6, -8),
-					"hips_at": Vector3(0, -0.0558, -0.13),
-					"forefoot.L": Vector3(0.04, 0, 0.05),
-					"forefoot.R": Vector3(-0.04, 0, 0.05)
+					"hips": Vector3(8, 0, 0),
+					"chest": Vector3(14, -8, 0),
+					"neck": Vector3(18, -14, 0),
+					"head": Vector3(14, -8, -10),
+					"hips_at": Vector3(0, -0.08, -0.16),
+					"forefoot.L": Vector3(0.05, 0, 0.06),
+					"forefoot.R": Vector3(-0.05, 0, 0.06)
 				}
 			],
 			[
 				0.68,
 				"ease",
 				{
-					"neck": Vector3(14, -12, 0),
-					"head": Vector3(9, -8, -12),
-					"hips_at": Vector3(0, -0.0744, -0.17)
+					"hips": Vector3(10, 0, 0),
+					"chest": Vector3(16, -10, 0),
+					"neck": Vector3(20, -16, 0),
+					"head": Vector3(16, -10, -14),
+					"hips_at": Vector3(0, -0.095, -0.21)
 				}
 			],
-			# Primeiro empurra com as patas de trás. O focinho sobe por último.
+			# Primeiro empurra com as patas de trás. O focinho arranca com força por último.
 			[
 				0.75,
 				"in",
 				{
-					"hips": Vector3(-6, 4, -4),
-					"chest": Vector3(4, 6, -4),
-					"hips_at": Vector3(-0.02, -0.06, -0.02),
-					"forefoot.R": Vector3(-0.05, 0.06, 0.12)
+					"hips": Vector3(-10, 6, -6),
+					"chest": Vector3(4, 8, -6),
+					"hips_at": Vector3(-0.02, -0.05, -0.02),
+					"forefoot.R": Vector3(-0.06, 0.08, 0.14)
 				}
 			],
 			[
 				0.82,
 				"line",
 				{
-					"hips": Vector3(-8, 0, 0),
-					"chest": Vector3(-14, 4, 0),
-					"neck": Vector3(-30, 10, 0),
-					"head": Vector3(-22, 6, 6),
-					"hips_at": Vector3(0, 0.03, 0.14),
-					"forefoot.L": Vector3(0.03, 0.1, 0.2),
-					"forefoot.R": Vector3(-0.03, 0.02, 0.16)
+					"hips": Vector3(-18, 0, 0),
+					"chest": Vector3(-22, 6, 0),
+					"neck": Vector3(-36, 12, 0),
+					"head": Vector3(-28, 8, 8),
+					"hips_at": Vector3(0, 0.06, 0.16),
+					"forefoot.L": Vector3(0.04, 0.2, 0.24),
+					"forefoot.R": Vector3(-0.04, 0.12, 0.2)
 				}
 			],
 			[
 				0.94,
 				"out",
 				{
-					"hips": Vector3(-14, 0, 0),
-					"chest": Vector3(-20, 6, 0),
-					"neck": Vector3(-36, 12, 0),
-					"head": Vector3(-26, 6, 8),
-					"hips_at": Vector3(0, 0.05, 0.12),
-					"forefoot.L": Vector3(0.03, 0.2, 0.22),
-					"forefoot.R": Vector3(-0.03, 0.12, 0.22)
+					"hips": Vector3(-24, 0, 0),
+					"chest": Vector3(-28, 8, 0),
+					"neck": Vector3(-42, 14, 0),
+					"head": Vector3(-32, 8, 10),
+					"hips_at": Vector3(0, 0.09, 0.15),
+					"forefoot.L": Vector3(0.05, 0.32, 0.26),
+					"forefoot.R": Vector3(-0.05, 0.24, 0.26)
 				}
 			],
 			[
 				1.3,
 				"in",
 				{
-					"hips": Vector3(6, 0, 0),
-					"chest": Vector3(10, 0, 0),
-					"neck": Vector3(9.92, 0, 0),
-					"head": Vector3(4.96, 0, 0),
-					"hips_at": Vector3(0, -0.062, 0.04),
-					"forefoot.L": Vector3(0.04, 0, 0.1),
-					"forefoot.R": Vector3(-0.04, 0, 0.06)
+					"hips": Vector3(8, 0, 0),
+					"chest": Vector3(12, 0, 0),
+					"neck": Vector3(11.0, 0, 0),
+					"head": Vector3(6.0, 0, 0),
+					"hips_at": Vector3(0, -0.09, 0.05),
+					"forefoot.L": Vector3(0.06, 0, 0.12),
+					"forefoot.R": Vector3(-0.06, 0, 0.08)
 				}
 			],
 			[
@@ -152,63 +154,65 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 		"keys":
 		[
 			[0.0, "ease", READY],
-			# Vira o focinho para um lado inteiro.
+			# Enrola o tronco e vira o focinho para um lado inteiro (ref: Zhu Bajie javali).
 			[
 				0.36,
 				"out",
 				{
-					"hips": Vector3(2, -8, 0),
-					"chest": Vector3(6, -14, 0),
-					"neck": Vector3(7.44, -34, 0),
-					"head": Vector3(4.96, -22, -10),
-					"hips_at": Vector3(-0.05, -0.0372, -0.08),
-					"forefoot.R": Vector3(-0.05, 0, -0.04)
+					"hips": Vector3(4, -14, -6),
+					"chest": Vector3(8, -22, -6),
+					"neck": Vector3(8.0, -38, 0),
+					"head": Vector3(5.0, -26, -14),
+					"hips_at": Vector3(-0.07, -0.05, -0.1),
+					"forefoot.R": Vector3(-0.07, 0, -0.05)
 				}
 			],
-			[0.64, "ease", {"neck": Vector3(7.44, -40, 0), "head": Vector3(4.96, -26, -14)}],
+			[0.64, "ease", {"neck": Vector3(8.0, -44, 0), "head": Vector3(5.0, -30, -18)}],
 			[
 				0.8,
 				"line",
 				{
-					"hips": Vector3(2, 8, 0),
-					"chest": Vector3(6, 12, -6),
-					"neck": Vector3(2, -10, 0),
-					"head": Vector3(-5, -6, 8),
-					"hips_at": Vector3(0.05, -0.031, 0.08),
-					"forefoot.L": Vector3(0.07, 0, 0.12)
+					"hips": Vector3(4, 14, 8),
+					"chest": Vector3(8, 20, -10),
+					"neck": Vector3(0, -12, 0),
+					"head": Vector3(-8, -8, 12),
+					"hips_at": Vector3(0.07, -0.035, 0.12),
+					"forefoot.L": Vector3(0.1, 0, 0.15)
 				}
 			],
 			[
 				0.93,
 				"out",
 				{
-					"chest": Vector3(6, 22, 0),
-					"neck": Vector3(6.2, 42, 0),
-					"head": Vector3(3.72, 26, 14),
-					"hips_at": Vector3(0.07, -0.0372, 0.02)
+					"hips": Vector3(2, 16, 6),
+					"chest": Vector3(6, 30, 6),
+					"neck": Vector3(6.2, 46, 0),
+					"head": Vector3(3.72, 30, 18),
+					"hips_at": Vector3(0.09, -0.045, 0.04)
 				}
 			],
-			[1.39, "ease", {"neck": Vector3(9, 43, 0), "hips_at": Vector3(0.07, -0.065, -0.09)}],
+			[1.39, "ease", {"neck": Vector3(9, 46, 0), "hips_at": Vector3(0.09, -0.075, -0.11)}],
 			[
 				1.55,
 				"line",
 				{
-					"hips": Vector3(2, -8, 0),
-					"chest": Vector3(10, -14, 6),
-					"neck": Vector3(5, 10, 0),
-					"head": Vector3(-2, 6, -12),
-					"hips_at": Vector3(-0.05, -0.031, 0.1),
-					"forefoot.R": Vector3(-0.07, 0, 0.14)
+					"hips": Vector3(4, -14, -8),
+					"chest": Vector3(12, -22, 10),
+					"neck": Vector3(4, 12, 0),
+					"head": Vector3(-6, 8, -16),
+					"hips_at": Vector3(-0.07, -0.035, 0.14),
+					"forefoot.R": Vector3(-0.1, 0, 0.17)
 				}
 			],
 			[
 				1.68,
 				"out",
 				{
-					"chest": Vector3(6, -20, 0),
-					"neck": Vector3(7, -37, 0),
-					"head": Vector3(3, -22, -14),
-					"hips_at": Vector3(-0.07, -0.045, 0.06)
+					"hips": Vector3(2, -16, -6),
+					"chest": Vector3(6, -28, -6),
+					"neck": Vector3(7, -42, 0),
+					"head": Vector3(3, -26, -18),
+					"hips_at": Vector3(-0.09, -0.055, 0.08)
 				}
 			],
 			[
@@ -342,42 +346,44 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"hindfoot.R": Vector3(-0.04, 0, 0.05)
 				}
 			],
-			# De pé nas patas de trás.
+			# De pé nas patas de trás (empinada alta e pesada, ref: Zhu Bajie javali fase 2).
 			[
 				0.8,
 				"out",
 				{
-					"hips": Vector3(-40, 0, 0),
-					"chest": Vector3(-12, 0, 0),
-					"neck": Vector3(-6, 0, 0),
+					"hips": Vector3(-48, 0, 0),
+					"chest": Vector3(-16, 0, 0),
+					"neck": Vector3(-10, 0, 0),
 					"head": Vector3(4.96, 0, 0),
-					"hips_at": Vector3(0, 0.08, -0.08),
-					"forefoot.L": Vector3(0.04, 0.52, 0.1),
-					"forefoot.R": Vector3(-0.04, 0.6, 0.16)
+					"hips_at": Vector3(0, 0.12, -0.1),
+					"forefoot.L": Vector3(0.05, 0.62, 0.12),
+					"forefoot.R": Vector3(-0.05, 0.7, 0.18)
 				}
 			],
 			[
 				1.0,
 				"ease",
 				{
-					"hips": Vector3(-44, 0, 0),
-					"forefoot.L": Vector3(0.04, 0.62, 0.14),
-					"forefoot.R": Vector3(-0.04, 0.54, 0.1)
+					"hips": Vector3(-54, 0, 0),
+					"chest": Vector3(-18, 0, 0),
+					"hips_at": Vector3(0, 0.13, -0.12),
+					"forefoot.L": Vector3(0.06, 0.72, 0.16),
+					"forefoot.R": Vector3(-0.06, 0.64, 0.12)
 				}
 			],
 			[
 				1.2,
 				"in",
 				{
-					"hips": Vector3(5, 0, 0),
-					"chest": Vector3(4, 0, 0),
-					"neck": Vector3(4, 0, 0),
-					"head": Vector3(4.96, 0, 0),
-					"hips_at": Vector3(0, -0.0992, 0.06),
-					"forefoot.L": Vector3(0.08, 0, 0.16),
-					"forefoot.R": Vector3(-0.08, 0, 0.14),
-					"hindfoot.L": Vector3(0.04, 0.06, 0),
-					"hindfoot.R": Vector3(-0.04, 0.03, 0.03)
+					"hips": Vector3(10, 0, 0),
+					"chest": Vector3(10, 0, 0),
+					"neck": Vector3(8, 0, 0),
+					"head": Vector3(6.0, 0, 0),
+					"hips_at": Vector3(0, -0.125, 0.08),
+					"forefoot.L": Vector3(0.11, 0, 0.2),
+					"forefoot.R": Vector3(-0.11, 0, 0.18),
+					"hindfoot.L": Vector3(0.05, 0.08, 0),
+					"hindfoot.R": Vector3(-0.05, 0.04, 0.04)
 				}
 			],
 			[
