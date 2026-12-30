@@ -237,6 +237,12 @@ static func stance_clip(hold: Hold, animation: StringName, weapon_name: String =
 	return fallback
 
 
+## O clipe do dash armado (estilo DMC/Genshin): usa a arrancada da pegada para manter espada,
+## broquel ou duas mãos firmes no cabo enquanto DashPose rebaixa e inclina o tronco.
+static func dash_clip(hold: Hold, weapon_name: String = "") -> StringName:
+	return stance_clip(hold, &"ual1/Sprint", weapon_name)
+
+
 ## Os clipes de golpe da pegada; em duas mãos, sobrepõe os do estilo da arma se existirem.
 static func move_clips(
 	hold: Hold, weapon_name: String = ""

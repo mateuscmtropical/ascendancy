@@ -143,7 +143,7 @@ func test_a_roll_lets_every_layer_go() -> void:
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(40)
 	dodge.start(Vector3.FORWARD)
-	await wait_physics_frames(35)
+	await wait_physics_frames(roundi(PlayerDodge.ROLL_SECONDS * 0.6 * 60.0))
 
 	assert_true(dodge.is_rolling())
 	assert_almost_eq((_layer(^"RunLean") as RunLean).weight, 0.0, 0.01)

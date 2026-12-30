@@ -1,35 +1,40 @@
 class_name PlayerDodge
 extends Node
-## Esquiva (Alt): uma cambalhota pelo ombro para onde o jogador aperta (para a frente do corpo se
-## nada), como a rolagem de Dark Souls 3 e Elden Ring (estudadas quadro a quadro: impulso inclinado,
-## mergulho no ombro de ponta-cabeça, por cima das costas, sai agachado; ~0,8-1 s; aqui 1 s, 5 m).
-## O corpo vira para o lado da rolagem e toca a rolagem da biblioteca (armado, a mesma com espada e
-## broquel colados ao corpo). Intocável nos primeiros INVULNERABLE_SECONDS e pagando a estamina.
-## Roda antes do PlayerController (prioridade de física menor) e, rolando, segura o passo dele e
+## Esquiva (Alt): um dash curto e imediato estilo Devil May Cry / Genshin Impact na direção
+## apertada (ou para a frente do corpo se nada), sem cambalhota lenta: arranco explosivo e baixo,
+## rastro de fitas de vento + ecos translúcidos da silhueta (DashTrail), postura baixa inclinada
+## (DashPose) e som próprio de corte de ar. Intocável nos primeiros INVULNERABLE_SECONDS, pagando
+## estamina em combate, cancelando recuperação de golpe e emendando ataque ao sair.
+## Roda antes do PlayerController (prioridade de física menor) e, no dash, segura o passo dele e
 ## move o corpo sozinho; no fim devolve.
 
 signal rolled
 
 const ACTION: StringName = &"dodge"
-## 5 m: a 3 m a velocidade média (4,3 m/s) ficava abaixo do trote (5,2) e a rolagem parecia curta e
-## presa (pedido do dono). Sai num arranco e freia até parar (ROLL_DISTANCE * _covered_at): começa
-## a 2 * 5 / 1,0 = 10 m/s, acima da corrida, e assenta no fim do clipe. 1,0 s: o clipe da
-## biblioteca tem 1,47 s e em 0,7 s tocava 2,1 vezes mais rápido, ligeiro demais (o dono: "a esquiva
-## está com animação muito rápida"); a 1,47x ainda é ágil, perto do rolar médio de Elden Ring.
-const ROLL_DISTANCE: float = 5.0
-const ROLL_SECONDS: float = 1.0
-## Os 14 quadros (a 30 por segundo) da rolagem média de Elden Ring: com 0,4 s, metade das rolagens
-## contra dois lobos levava mordida (relatório de 2026-12-09, F17).
-const INVULNERABLE_SECONDS: float = 0.47
+## 4,8 m em 0,42 s: arranco explosivo (~22,8 m/s no instante inicial, desacelerando até ~6,4 m/s na
+## saída) que cruza um golpe largo num piscar, como o dash do Genshin Impact e o Trickster de DMC5.
+const ROLL_DISTANCE: float = 4.8
+const ROLL_SECONDS: float = 0.42
+## 0,30 s (18 quadros a 60 Hz) intocável: cobre todo o trecho ativo até a saída antecipada em
+## corrida (RELEASE_SHARE = 0,72 -> 0,302 s) e mantém a folga acima de TimelyDefence.SLIP_WINDOW.
+const INVULNERABLE_SECONDS: float = 0.30
 const STAMINA_COST: float = 20.0
-## Com o direcional apertado a rolagem nunca fica abaixo do passo pedido (corrida, disparada) e
-## entrega essa velocidade no fim; passada esta parte dela, o direcional já devolve o corpo
-## (pedido do dono: sair da esquiva correndo, sem o tempo lento depois).
-const RELEASE_SHARE: float = 0.7
-## Sem direcional, o corpo assenta com esta parte da velocidade.
-const SETTLE_SPEED_SHARE: float = 0.3
+## Com o direcional apertado o dash nunca fica abaixo do passo pedido e entrega essa velocidade na
+## saída; passada esta parte dele, o direcional devolve o corpo direto na corrida/disparada.
+const RELEASE_SHARE: float = 0.72
+## Sem direcional, o corpo freia firme ao assentar.
+const SETTLE_SPEED_SHARE: float = 0.25
 const FALL_GRAVITY: float = 20.0
-const ROLL_ANIMATION: StringName = &"ual1/Roll"
+## Giro rápido para a direção apertada (imediato sem estalar no primeiro quadro).
+const DASH_TURN_RATE: float = 48.0
+## Clipe desarmado de avanço baixo (0,40 s em melee.glb); armado usa a arrancada da pegada com
+## DashPose rebaixando e inclinando o tronco para manter as armas firmes no cabo.
+const ROLL_ANIMATION: StringName = &"melee/Dodge_Forward"
+const ARMED_DASH_PACE: float = 1.35
+const DASH_BLEND_SECONDS: float = 0.05
+const DASH_SOUND: AudioStream = preload("res://art/audio/hero_dash.tres")
+const DASH_SOUND_DB: float = -2.5
+const DASH_SOUND_PITCH: float = 1.32
 ## The ground this near below (m) at the end of a roll is a slope or a step, not an edge.
 const EDGE_DROP: float = 0.6
 
@@ -43,13 +48,29 @@ var _seconds_left: float = 0.0
 var _direction: Vector3 = Vector3.ZERO
 var _dash_left: float = 0.0
 var _jump_left: float = 0.0
-## O relógio do pulo acompanha a física mesmo enquanto a esquiva toma o corpo do jogador.
+## O relógio do pulo acompanha a física mesmo enquanto o dash toma o corpo do jogador.
 var _seconds_since_ground: float = INF
 var _queued_direction: Vector3 = Vector3.ZERO
+var _is_armed_dash: bool = false
+var _trail: DashTrail
+var _pose: DashPose
+var _pose_skeleton: Skeleton3D
+var _sound: AudioStreamPlayer3D
 
 
 func _ready() -> void:
 	process_physics_priority = player.process_physics_priority - 1
+	_trail = DashTrail.new()
+	_trail.setup(player, model as CharacterModel)
+	add_child(_trail)
+	_sound = AudioStreamPlayer3D.new()
+	_sound.name = &"DashSound"
+	_sound.stream = DASH_SOUND
+	_sound.bus = &"Effects"
+	_sound.volume_db = DASH_SOUND_DB
+	_sound.pitch_scale = DASH_SOUND_PITCH
+	_sound.max_polyphony = 2
+	add_child(_sound)
 
 
 func _physics_process(delta: float) -> void:
@@ -118,12 +139,12 @@ func is_rolling() -> bool:
 	return _seconds_left > 0.0
 
 
-## Nos primeiros instantes da rolagem nada pega.
+## Nos primeiros instantes do dash nada pega.
 func is_invulnerable() -> bool:
 	return _seconds_left > ROLL_SECONDS - INVULNERABLE_SECONDS
 
 
-## Rola para direction (no chão, no mundo), se a estamina pagar.
+## Dispara o dash para direction (no chão, no mundo), se a estamina pagar.
 func start(direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
 
@@ -133,33 +154,44 @@ func start(direction: Vector3) -> void:
 		_queue(flat)
 		return
 
-	# Fora de combate rolar é de graça (Vitals.stamina_is_free).
+	# Fora de combate esquivar é de graça (Vitals.stamina_is_free).
 	if not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
 		return
+
+	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
+	var clip: StringName = _roll_animation()
 
 	_dash_left = 0.0
 	_direction = flat
 	_seconds_left = ROLL_SECONDS
+	_is_armed_dash = hands != null and hands.is_armed()
 	fighter.cancel()
 	fighter.is_rolling = true
 	player.set_physics_process(false)
-	model.play_animation(_roll_animation(), _roll_pace(), (model as CharacterModel).dash_blend)
+	model.play_animation(clip, _roll_pace(), DASH_BLEND_SECONDS)
+	_release_motion_layers()
+	_ensure_pose().drive(0.0, _is_armed_dash)
+	_trail.begin(flat)
+	_play_dash_sound()
 	rolled.emit()
 
 
 func _roll(delta: float) -> void:
-	var before: float = _covered_at(1.0 - _seconds_left / ROLL_SECONDS)
+	var share_before: float = 1.0 - _seconds_left / ROLL_SECONDS
+	var before: float = _covered_at(share_before)
 	var fall: float = player.velocity.y - FALL_GRAVITY * delta
 	var speed: float
 	var carry: float = _carry_speed()
 
 	_seconds_left -= delta
+	var share_now: float = clampf(1.0 - _seconds_left / ROLL_SECONDS, 0.0, 1.0)
+
 	model.global_rotation.y = lerp_angle(
 		model.global_rotation.y,
 		atan2(_direction.x, _direction.z),
-		1.0 - exp(-HeroMotion.TUNING.roll_turn_rate * delta)
+		1.0 - exp(-DASH_TURN_RATE * delta)
 	)
-	speed = (_covered_at(1.0 - _seconds_left / ROLL_SECONDS) - before) * ROLL_DISTANCE / delta
+	speed = (_covered_at(share_now) - before) * ROLL_DISTANCE / delta
 	player.velocity = (
 		_direction * maxf(speed, carry) + Vector3.UP * (0.0 if player.is_on_floor() else fall)
 	)
@@ -168,11 +200,14 @@ func _roll(delta: float) -> void:
 		player.climb_step(player.velocity * delta)
 
 	player.move_and_slide()
+	_ensure_pose().drive(share_now, _is_armed_dash)
 
 	var is_released: bool = carry > 0.0 and _seconds_left <= ROLL_SECONDS * (1.0 - RELEASE_SHARE)
 
 	if _seconds_left <= 0.0 or is_released:
 		_seconds_left = 0.0
+		_trail.finish()
+		_ensure_pose().release()
 		player.velocity = (
 			Vector3(player.velocity.x, 0.0, player.velocity.z)
 			* (1.0 if carry > 0.0 else SETTLE_SPEED_SHARE)
@@ -180,13 +215,56 @@ func _roll(delta: float) -> void:
 		player.set_physics_process(true)
 		player.replay_stance()
 
-		# Rolled off an edge: the blow asked on the ground does not come out in the air. A frame off
-		# the ground on the way down a slope is not an edge.
+		# Dashed off an edge: the blow asked on the ground does not come out in the air. A frame
+		# off the ground on the way down a slope is not an edge.
 		if not player.test_move(player.global_transform, Vector3.DOWN * EDGE_DROP):
 			fighter.cancel()
 
 		fighter.is_on_the_move = carry > 0.0
 		fighter.is_rolling = false
+
+
+## Solta RunLean e SlopeFeet na entrada do dash para a postura aerodinâmica não disputar com o
+## passo ou a inclinação de rampa nos primeiros quadros.
+func _release_motion_layers() -> void:
+	var character: CharacterModel = model as CharacterModel
+	var skeleton: Skeleton3D = character.skeleton() if character != null else null
+
+	if skeleton == null:
+		return
+
+	var lean: RunLean = skeleton.get_node_or_null(^"RunLean") as RunLean
+	var slopes: SlopeFeet = skeleton.get_node_or_null(^"SlopeFeet") as SlopeFeet
+
+	if lean != null:
+		lean._untold_seconds = RunLean.LOOSE_SECONDS + 1.0
+
+	if slopes != null:
+		slopes._found.fill(Vector3.ZERO)
+		slopes._shown.fill(Vector3.ZERO)
+		slopes._sink = 0.0
+		slopes._sleep()
+
+
+func _ensure_pose() -> DashPose:
+	var character: CharacterModel = model as CharacterModel
+	var skeleton: Skeleton3D = character.skeleton() if character != null else null
+
+	if skeleton != null and (_pose_skeleton != skeleton or not is_instance_valid(_pose)):
+		_pose_skeleton = skeleton
+		_pose = DashPose.new()
+		skeleton.add_child(_pose)
+		skeleton.move_child(_pose, 0)
+
+	return _pose
+
+
+func _play_dash_sound() -> void:
+	if _sound == null or not is_instance_valid(player):
+		return
+
+	_sound.global_position = player.global_position + Vector3.UP * 0.9
+	_sound.play()
 
 
 ## Velocidade do passo que o direcional pede agora (zero solto).
@@ -198,7 +276,7 @@ func _carry_speed() -> float:
 	return PlayerController.SPEED_BY_STANCE[GroundGait.asked_by(input_vector)]
 
 
-## Parte do caminho feita na parte share do tempo: arranco que freia (1 - (1 - share)²).
+## Parte do caminho feita na parte share do tempo: arranco forte que freia (1 - (1 - share)²).
 static func _covered_at(share: float) -> float:
 	var left: float = 1.0 - clampf(share, 0.0, 1.0)
 
@@ -220,9 +298,22 @@ func _roll_animation() -> StringName:
 	if hands == null or not hands.is_armed():
 		return ROLL_ANIMATION
 
-	return WeaponPoses.ROLL_BY_HOLD[hands.hold()]
+	var weapon_name: String = ""
+	var inventory: Inventory = player.get_node_or_null(^"Inventory") as Inventory
+
+	if inventory != null:
+		var equipped: StringName = inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND)
+
+		weapon_name = String(equipped) if not equipped.is_empty() else ""
+
+	return WeaponPoses.dash_clip(hands.hold(), weapon_name)
 
 
-## O clipe inteiro cabe no tempo da rolagem.
+## Desarmado encaixa o Dodge_Forward no tempo do dash; armado corre na cadência viva da arrancada.
 func _roll_pace() -> float:
-	return (model as CharacterModel).animation_length(_roll_animation()) / ROLL_SECONDS
+	var clip: StringName = _roll_animation()
+
+	if clip == ROLL_ANIMATION:
+		return (model as CharacterModel).animation_length(clip) / ROLL_SECONDS
+
+	return ARMED_DASH_PACE
