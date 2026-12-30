@@ -1,12 +1,12 @@
 {
   "inicio_utc": "2026-12-30T23:29:35+00:00",
-  "checado_utc": "2026-12-30T23:50:39.152177+00:00",
-  "scripts": 196,
-  "passaram": 1387,
-  "total": 1387,
+  "checado_utc": "2026-12-30T23:56:44.268561+00:00",
+  "scripts": 252,
+  "passaram": 1803,
+  "total": 1803,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_haven_alleys.gd",
+  "atual": "test_map_travel.gd",
   "rc": null,
   "resultado": null
 }
