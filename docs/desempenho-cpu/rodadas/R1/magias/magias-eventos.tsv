@@ -1,0 +1,49 @@
+processo	etapa	magia	evento_real	tick_de_física	desde_soltura_parede_us	ponto	raio	energia	drenar_fila_restante_us_depois_6s	fila_restante_antes_de_drenar
+r1-replay_magias-a1	corte	corte	soltou	15583				3000.0	11	False
+r1-replay_magias-a1	corte	corte	impacto	15598	32747	(260.048, 7.753847, -498.9333)	0.7	3000.0	11	False
+r1-replay_magias-a1	corte	corte	impacto	15605	58688	(260.3264, 7.753847, -504.0644)	0.7	3000.0	11	False
+r1-replay_magias-a1	corte	corte	impacto	15612	82209	(260.6048, 7.753847, -509.1955)	0.7	3000.0	11	False
+r1-replay_magias-a1	corte	corte	impacto	15619	107059	(260.8832, 7.753847, -514.3265)	0.7	3000.0	11	False
+r1-replay_magias-a1	corte	corte	impacto	15626	124037	(261.1617, 7.753847, -519.4576)	0.7	3000.0	11	False
+r1-replay_magias-a1	bola_rasante	fogo	soltou	16183				424.00000667572	11	False
+r1-replay_magias-a1	bola_rasante	fogo	impacto	16201	41728	(260.065, 7.831896, -504.1556)	3.91000010967255	424.00000667572	11	False
+r1-replay_magias-a1	primeira_explosao	explosao	soltou	17983				3000.0	11	False
+r1-replay_magias-a1	primeira_explosao	explosao	impacto	18024	365428	(370.0047, 16.99101, -498.1345)	176.8	3000.0	11	False
+r1-replay_magias-a1	segunda_explosao	explosao	soltou	19783				3000.0	11	False
+r1-replay_magias-a1	segunda_explosao	explosao	impacto	19824	111047	(370.0047, -7.453574, -498.1345)	176.8	3000.0	11	False
+r1-replay_magias-b1	corte	corte	soltou	15350				3000.0	7	False
+r1-replay_magias-b1	corte	corte	impacto	15365	39553	(260.048, 7.753847, -498.9333)	0.7	3000.0	7	False
+r1-replay_magias-b1	corte	corte	impacto	15372	69689	(260.3264, 7.753847, -504.0644)	0.7	3000.0	7	False
+r1-replay_magias-b1	corte	corte	impacto	15379	96622	(260.6048, 7.753847, -509.1955)	0.7	3000.0	7	False
+r1-replay_magias-b1	corte	corte	impacto	15386	122682	(260.8831, 7.753847, -514.3265)	0.7	3000.0	7	False
+r1-replay_magias-b1	corte	corte	impacto	15393	146763	(261.1615, 7.753847, -519.4576)	0.7	3000.0	7	False
+r1-replay_magias-b1	bola_rasante	fogo	soltou	15950				424.00000667572	7	False
+r1-replay_magias-b1	bola_rasante	fogo	impacto	15970	73372	(260.2397, 7.904999, -505.7998)	3.91000010967255	424.00000667572	7	False
+r1-replay_magias-b1	primeira_explosao	explosao	soltou	17750				3000.0	7	False
+r1-replay_magias-b1	primeira_explosao	explosao	impacto	17791	265224	(370.0047, 16.99101, -498.1345)	176.8	3000.0	7	False
+r1-replay_magias-b1	segunda_explosao	explosao	soltou	19550				3000.0	7	False
+r1-replay_magias-b1	segunda_explosao	explosao	impacto	19591	108107	(370.0047, -7.453574, -498.1345)	176.8	3000.0	7	False
+r1-replay_magias-b2	corte	corte	soltou	16357				3000.0	8	False
+r1-replay_magias-b2	corte	corte	impacto	16372	32970	(260.048, 7.753847, -498.9333)	0.7	3000.0	8	False
+r1-replay_magias-b2	corte	corte	impacto	16379	61156	(260.3264, 7.753847, -504.0644)	0.7	3000.0	8	False
+r1-replay_magias-b2	corte	corte	impacto	16386	86037	(260.6048, 7.753847, -509.1955)	0.7	3000.0	8	False
+r1-replay_magias-b2	corte	corte	impacto	16393	107442	(260.8832, 7.753847, -514.3265)	0.7	3000.0	8	False
+r1-replay_magias-b2	corte	corte	impacto	16400	130340	(261.1617, 7.753847, -519.4576)	0.7	3000.0	8	False
+r1-replay_magias-b2	bola_rasante	fogo	soltou	16957				424.00000667572	8	False
+r1-replay_magias-b2	bola_rasante	fogo	impacto	16974	42118	(260.0762, 7.87061, -503.8116)	3.91000010967255	424.00000667572	8	False
+r1-replay_magias-b2	primeira_explosao	explosao	soltou	18757				3000.0	8	False
+r1-replay_magias-b2	primeira_explosao	explosao	impacto	18798	283475	(370.0047, 16.99101, -498.1345)	176.8	3000.0	8	False
+r1-replay_magias-b2	segunda_explosao	explosao	soltou	20557				3000.0	8	False
+r1-replay_magias-b2	segunda_explosao	explosao	impacto	20598	122275	(370.0047, -7.453574, -498.1345)	176.8	3000.0	8	False
+r1-replay_magias-a2	corte	corte	soltou	15863				3000.0	7	False
+r1-replay_magias-a2	corte	corte	impacto	15878	35146	(260.048, 7.753847, -498.9333)	0.7	3000.0	7	False
+r1-replay_magias-a2	corte	corte	impacto	15885	70795	(260.3264, 7.753847, -504.0644)	0.7	3000.0	7	False
+r1-replay_magias-a2	corte	corte	impacto	15892	98891	(260.6048, 7.753847, -509.1955)	0.7	3000.0	7	False
+r1-replay_magias-a2	corte	corte	impacto	15899	135282	(260.8832, 7.753847, -514.3265)	0.7	3000.0	7	False
+r1-replay_magias-a2	corte	corte	impacto	15906	157841	(261.1617, 7.753847, -519.4576)	0.7	3000.0	7	False
+r1-replay_magias-a2	bola_rasante	fogo	soltou	16463				424.00000667572	7	False
+r1-replay_magias-a2	bola_rasante	fogo	impacto	16480	48771	(260.0765, 7.877304, -503.7605)	3.91000010967255	424.00000667572	7	False
+r1-replay_magias-a2	primeira_explosao	explosao	soltou	18263				3000.0	7	False
+r1-replay_magias-a2	primeira_explosao	explosao	impacto	18304	327741	(370.0047, 16.99101, -498.1345)	176.8	3000.0	7	False
+r1-replay_magias-a2	segunda_explosao	explosao	soltou	20063				3000.0	7	False
+r1-replay_magias-a2	segunda_explosao	explosao	impacto	20104	109021	(370.0047, -7.453574, -498.1345)	176.8	3000.0	7	False
