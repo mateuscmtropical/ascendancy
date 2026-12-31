@@ -51,6 +51,7 @@ var is_fast: bool = false
 
 var _model: CharacterModel
 var _hands: WeaponHands
+var _ease: Callable
 var _clip: StringName
 var _seconds: float = 0.0
 var _length: float = 0.0
@@ -59,9 +60,11 @@ var _turn: float = 0.0
 var _way: Vector3 = Vector3.ZERO
 
 
-func setup(model: CharacterModel, hands: WeaponHands) -> void:
+## ease_pose: eases the pose that shows into the one that comes, in so many seconds (HeroMotion).
+func setup(model: CharacterModel, hands: WeaponHands, ease_pose: Callable) -> void:
 	_model = model
 	_hands = hands
+	_ease = ease_pose
 
 
 ## Each physics step on foot. Its clip gone (another one has the body), the move is over; at its
@@ -199,22 +202,24 @@ func turn_model() -> void:
 
 
 ## Off the ground from stance at speed (m/s): on the run over the leg that comes, else from both.
-func leap(stance: PlayerController.Stance, speed: float, blend_seconds: float) -> void:
+## blends: how long (s) the jump takes to come in, and the fall after it.
+func leap(stance: PlayerController.Stance, speed: float, blends: Vector2) -> void:
 	var is_running: bool = speed > MOVING_SPEED
 
 	is_left = true if not is_running else _left_comes(stance)
 	kind = Kind.NONE
-	_model.play_animation_then(
+	_show(
 		_name("Bound" if is_running else "Jump", _side() if is_running else ""),
 		_name("Fall", ""),
-		1.0,
-		blend_seconds
+		blends.x,
+		blends.y
 	)
 
 
 func fall(blend_seconds: float) -> void:
 	is_left = true
-	_model.play_animation(_name("Fall", ""), 1.0, blend_seconds)
+	_model.play_animation(_name("Fall", ""), 1.0, 0.0)
+	_ease.call(blend_seconds)
 
 
 ## Down on the ground and nobody asks for a step: he takes the weight on his knees, or brakes.
@@ -226,7 +231,7 @@ func land(rest: StringName, speed: float) -> void:
 
 	kind = Kind.NONE
 	_hands.animation_for(rest)
-	_model.play_animation_then(_name("Land", ""), _hands.clip_for(rest), 1.0, LAND_BLEND)
+	_show(_name("Land", ""), _hands.clip_for(rest), LAND_BLEND)
 
 
 ## The stride of stance from at_stride of its cycle (0 = left foot furthest ahead).
@@ -267,7 +272,16 @@ func _play(what: Kind, move: String, side: String, next: StringName, blend_secon
 	_clip = _name(move, side)
 	_seconds = 0.0
 	_length = _model.animation_length(_clip)
-	_model.play_animation_then(_clip, next, 1.0, blend_seconds)
+	_show(_clip, next, blend_seconds)
+
+
+## The clip has the body whole and PoseFade eases it: under a blend of the player it does not see
+## how far each leg has to go.
+func _show(
+	clip: StringName, next: StringName, blend_seconds: float, next_blend: float = 0.0
+) -> void:
+	_model.play_animation_then(clip, next, 1.0, 0.0, 0.0, next_blend)
+	_ease.call(blend_seconds)
 
 
 func _name(move: String, side: String) -> StringName:

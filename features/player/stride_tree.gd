@@ -47,6 +47,8 @@ var _fade: PoseFade
 var _clip: StringName
 var _clips: Array[AnimationNodeAnimation] = []
 var _speed: float = 0.0
+## The physics step of the last follow.
+var _told_at: int = -1
 
 
 func _init() -> void:
@@ -55,6 +57,9 @@ func _init() -> void:
 
 	name = &"StrideTree"
 	active = false
+	# The last to pose the body in a frame: a clip asked in it (the hands put the sword away) has the
+	# player pose it on the spot.
+	process_priority = 1
 	callback_mode_process = ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	space.min_space = 0.0
 	space.max_space = SPEEDS[-1]
@@ -102,6 +107,7 @@ func follow(
 
 	_fade = fade
 	_speed = speed
+	_told_at = Engine.get_physics_frames()
 
 	# Between two steps (MoveShift) the body is in a clip that is played once.
 	is_step = is_step and MoveShift.is_passing(_model, clip)
@@ -122,7 +128,8 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 
-	if _model.current_animation() != _clip:
+	# Another clip between two physics steps may be another step: the next one says it (follow).
+	if _model.current_animation() != _clip and Engine.get_physics_frames() > _told_at:
 		stop()
 
 		return

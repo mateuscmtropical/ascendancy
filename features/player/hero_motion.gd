@@ -67,6 +67,13 @@ func follow(
 	sway.dip_depth = TUNING.landing_depth
 
 
+## The body takes these seconds from the pose it shows to the one that comes now, for a clip that is
+## held on one of its frames: the player blends nothing into it.
+func ease_pose(seconds: float) -> void:
+	if is_instance_valid(_fade):
+		_fade.start(seconds)
+
+
 func _build(player: PlayerController, model: CharacterModel) -> void:
 	var feet: Footwork = HeroFeet.of(model)
 

@@ -108,7 +108,7 @@ func _ready() -> void:
 	_rider = MountRider.new(self, _model, _camera_yaw, _avoidance_obstacle)
 	add_child(_hands)
 	_hands.setup(_model, _fighter)
-	_shift.setup(_model, _hands)
+	_shift.setup(_model, _hands, _motion.ease_pose)
 	_feet.shift = _shift
 	_motion.shift = _shift
 	_fighter.move_started.connect(_on_move_started)
@@ -599,7 +599,7 @@ func _pass_between(previous: Stance, stance: Stance) -> bool:
 
 	if stance == Stance.AIRBORNE:
 		if velocity.y > 0.0:
-			_shift.leap(previous, speed, _tuning.jump_blend)
+			_shift.leap(previous, speed, Vector2(_tuning.jump_blend, _tuning.fall_blend))
 		else:
 			_shift.fall(_tuning.fall_blend)
 
@@ -658,6 +658,10 @@ func _play_blow_on_body(was_guard_up: bool) -> void:
 	var blend_seconds: float = _model.attack_blend if was_guard_up else _model.first_attack_blend
 
 	_model.play_animation(animation, animation_speed, blend_seconds, _fighter.move_seconds())
+
+	# No mergulho PlungeLegs segura o clipe num quadro dele, sem mistura.
+	if _fighter.is_plunging():
+		_motion.ease_pose(blend_seconds)
 
 
 ## Voando ou montado o corpo não leva a inclinação do passo.
