@@ -33,7 +33,8 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"knight_model": {&"Walk": 1.3 * 0.94, &"Run": 5.3454 * 0.94},
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 	"bandit_chief_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
-	"living_armor_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
+	# As passadas próprias delas (tools_src/armor_gaits.py, SPEED).
+	"living_armor_model": {&"Walk": 1.25, &"Run": 3.5, &"Guard_Walk": 1.25, &"Guard_Run": 2.4},
 }
 ## O passo não fica mais lento nem mais rápido que isto: arrancando, perto do parado, o clipe
 ## quase congelado lia como travado. Número do Claude, dono não escolheu.

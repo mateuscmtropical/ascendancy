@@ -76,6 +76,8 @@ const BACK_SECONDS: float = 0.4
 ## along the ground on planted paws.
 const HOP: float = 0.22
 const KEPT_SECONDS: float = 0.25
+## Quanto (rad) o corpo empina ao ver o jogador.
+const NOTICE_REAR: float = -0.3
 const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshader")
 
@@ -117,6 +119,14 @@ static func pose_at(
 		tilt = Basis(axis.normalized(), lean * amount)
 
 	model.transform = Transform3D(tilt * flat, Vector3.ZERO) * rest
+
+
+## Viu o jogador: o corpo empina e volta, em seconds.
+static func rear_up(body: Node3D, seconds: float) -> void:
+	var tween: Tween = body.create_tween().set_trans(Tween.TRANS_QUAD)
+
+	tween.tween_property(body, "rotation:x", NOTICE_REAR, seconds * 0.25).set_ease(Tween.EASE_OUT)
+	tween.tween_property(body, "rotation:x", 0.0, seconds * 0.5).set_ease(Tween.EASE_IN_OUT)
 
 
 ## What the body is covered with for the moment of the blow.

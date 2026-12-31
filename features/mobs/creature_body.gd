@@ -36,7 +36,6 @@ const BAR_SECONDS: float = 6.0
 const HELD_SHARE: float = 0.45
 ## Folga de 2 m: o cristal já aparece no lugar.
 const CRYSTAL_FOLLOW_DISTANCE: float = KarmaCrystal.SHOWN_UP_TO + 2.0
-const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
 ## Seguram os modelos abertos: sem isto o próximo bando lia do disco de novo (bandido, mais de 1 s).
@@ -213,16 +212,16 @@ func wind_up(seconds: float, speed: float = 1.0, is_heavy: bool = speed < 1.0) -
 
 ## Viu o jogador: o "!" por seconds e o corpo empina e volta.
 func notice(seconds: float) -> void:
-	var rear: Tween = create_tween().set_trans(Tween.TRANS_QUAD)
-
 	if _notice_mark == null:
 		_notice_mark = CreatureBodyTables.make_notice_mark(_top)
 		add_child(_notice_mark)
 
 	_notice_seconds = seconds
 	_notice_mark.visible = true
-	rear.tween_property(self, "rotation:x", NOTICE_REAR, seconds * 0.25).set_ease(Tween.EASE_OUT)
-	rear.tween_property(self, "rotation:x", 0.0, seconds * 0.5).set_ease(Tween.EASE_IN_OUT)
+
+	# A armadura viva já desperta com o corpo inteiro.
+	if not _model is LivingArmorModel:
+		CreatureFlinch.rear_up(self, seconds)
 
 
 func is_notice_shown() -> bool:

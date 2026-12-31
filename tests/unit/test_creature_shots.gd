@@ -79,7 +79,7 @@ func test_the_armors_shoot_with_the_whole_body() -> void:
 			var hand: AABB = AABB()
 			var hips: AABB = AABB()
 			var bone: String = "hand_l" if move == &"palm_orb" else "hand_r"
-			var clip: String = "arts/" + armor._artist._moves[move]["clip"]
+			var clip: String = "arts/" + String(armor._artist._moves[move]["clip"]).get_file()
 
 			player.active = true
 			player.play(clip)

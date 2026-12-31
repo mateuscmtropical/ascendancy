@@ -2,7 +2,8 @@ class_name ArtBody
 extends RefCounted
 ## O corpo do bicho no golpe do repertório (CreatureArtist). Três jeitos de mostrar um golpe:
 ## - clip: um clipe de poses (PoseClips) do esqueleto dele, já assado em art/creatures/arts/
-##   (tools_src/bake_creature_arts.gd), com todos os acertos dentro;
+##   (tools_src/bake_creature_arts.gd), ou biblioteca/clipe de ArtBook.LIBRARIES (os das armaduras
+##   vivas, tools_src/armor_moves.py), com todos os acertos dentro;
 ## - clips: um clipe do herói por acerto, [nome, segundo em que acerta], para quem tem o esqueleto
 ##   dele. StrikeSequence costura todos no relógio do golpe, uma vez por repertório.
 ## - nada: o Attack da espécie (CreatureBody.wind_up), com heavy o Attack_Heavy; com still, nem
@@ -26,6 +27,8 @@ const SPRING_SECONDS: float = 0.3
 ## Quem empina desce a frente isto além do chão no acerto (parte do que subiu) e se endireita.
 const DIP: float = 0.45
 const DIP_SECONDS: float = 0.1
+## Metade do tempo que quem sai de lado (aside) leva para virar o corpo e para desvirar.
+const ASIDE_SECONDS: float = 0.08
 
 static var _worn: Dictionary[String, AnimationLibrary] = {}
 
@@ -62,16 +65,24 @@ static func library_of(book: Dictionary) -> AnimationLibrary:
 			library.add_animation(move_name, MOTION.build(move, move["clips"], ArtBook.LIBRARIES))
 
 		for clip: Array in move.get("clips", []):
-			var parts: PackedStringArray = String(clip[0]).split("/")
+			_lend(library, clip[0])
 
-			if not library.has_animation(parts[1]):
-				library.add_animation(
-					parts[1], ArtBook.LIBRARIES[StringName(parts[0])].get_animation(parts[1])
-				)
+		if String(move.get("clip", "")).contains("/"):
+			_lend(library, move["clip"])
 
 	_worn[key] = library if not library.get_animation_list().is_empty() else null
 
 	return _worn[key]
+
+
+## Põe na biblioteca do repertório um clipe das do herói (biblioteca/clipe).
+static func _lend(library: AnimationLibrary, path: String) -> void:
+	var clip: StringName = path.get_file()
+
+	if not library.has_animation(clip):
+		library.add_animation(
+			clip, ArtBook.LIBRARIES[StringName(path.get_base_dir())].get_animation(clip)
+		)
 
 
 static func begin(
@@ -89,7 +100,7 @@ static func begin(
 		_level(body)
 
 	if move.has("clip"):
-		_play(body, move["clip"], blend, pace, clock)
+		_play(body, String(move["clip"]).get_file(), blend, pace, clock)
 	elif move.has("clips") and not strikes.is_empty():
 		_play(body, move_name, blend, pace, clock)
 	elif move.has("clips"):
@@ -122,8 +133,8 @@ static func hold(body: CreatureBody, is_held: bool) -> void:
 		body._animation_player.speed_scale = HOLD_SPEED if is_held else 1.0
 
 
-## O salto, o giro e o achatar deste instante do golpe.
-static func shape(body: CreatureBody, move: Dictionary, clock: float) -> void:
+## O salto, o giro e o achatar deste instante do golpe; side, o lado para onde ele sai (aside).
+static func shape(body: CreatureBody, move: Dictionary, clock: float, side: float = 1.0) -> void:
 	var lift: Node3D = body._lift
 
 	if move.has("hop") or move.has("rear"):
@@ -133,6 +144,9 @@ static func shape(body: CreatureBody, move: Dictionary, clock: float) -> void:
 		var turn: Vector3 = move["spin"]
 
 		lift.rotation.y = deg_to_rad(turn.z) * smoothstep(turn.x, turn.y, clock)
+
+	if move.has("aside"):
+		lift.rotation.y = side * PI * 0.5 * _turned_aside(move["aside"], clock)
 
 	if move.has("rear"):
 		lift.rotation.x = -move["rear"] * _reared(move["strikes"], clock)
@@ -190,6 +204,14 @@ static func _hop_height(move: Dictionary, clock: float) -> float:
 			return sin(inverse_lerp(step.x, step.y, clock) * PI) * move.get("hop", 0.0)
 
 	return 0.0
+
+
+## Vira para o lado quando sai e volta a frente para o herói quando chega.
+static func _turned_aside(way: Vector3, clock: float) -> float:
+	return (
+		smoothstep(way.x - ASIDE_SECONDS, way.x + ASIDE_SECONDS, clock)
+		- smoothstep(way.y - ASIDE_SECONDS, way.y + ASIDE_SECONDS, clock)
+	)
 
 
 ## Quanto ele está empinado (1) ou de frente baixa (negativo) entre um acerto e outro.

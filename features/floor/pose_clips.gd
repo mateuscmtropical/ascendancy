@@ -61,8 +61,6 @@ var _posed: Array[Transform3D] = []
 var _track_path: String
 var _bulk: float = 1.0
 var _limits: GoblinGrip
-## O nome de cada osso na pose, de quem tem outro (HeroPose).
-var _words: Dictionary = {}
 
 
 ## Põe os clipes na biblioteca do player do modelo; bulk, quantas vezes o peito dele é maior.
@@ -91,7 +89,7 @@ func make(clip: Dictionary) -> Animation:
 	var made: Animation = Animation.new()
 	var frames: int = ceili(clip["seconds"] * FRAMES_PER_SECOND)
 	var keys: Array = _full_keys(clip["keys"])
-	var hips: int = _skeleton.find_bone(_words.find_key("hips") if _words else "hips")
+	var hips: int = _skeleton.find_bone("hips")
 	var tracks: Array = range(_skeleton.get_bone_count()).map(
 		func(bone: int) -> int: return _track(made, Animation.TYPE_ROTATION_3D, bone)
 	)
@@ -303,8 +301,7 @@ func _plant(arm: Array, goal: Vector3, bend: Vector3 = arm[3]) -> void:
 
 
 func _pose_bone(bone: int, pose: Dictionary) -> void:
-	var known: String = _skeleton.get_bone_name(bone)
-	var called: String = _words.get(known, known)
+	var called: String = _skeleton.get_bone_name(bone)
 	var above: int = _skeleton.get_bone_parent(bone)
 	var carried: Transform3D = _rest[bone]
 

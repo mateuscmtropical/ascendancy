@@ -23,6 +23,8 @@ extends RefCounted
 ## - then: os golpes que saem dele; carry: do último acerto até o ligado;
 ## - clip, clips, heavy: como se mostra (ArtBody); squash, spin, rear: o corpo que amassa, o que
 ##   gira e o que empina; still, sem clipe nenhum;
+## - aside: sai de lado, para um lado sorteado: de quando até quando (s) e quantos metros;
+## - with: com o que ela dá cada acerto (ArmorIron: main, off, both, foot), e é isso que acende;
 ## - rounds, breaks, chases: responde a quem está nas costas, de escudo erguido ou rolando;
 ## - holds: às vezes a arma espera no alto; slams: poeira onde bate; shoots: quantos tiros;
 ## - spits: joga uma bola de lodo (BogGlob) que fica isto no ar, em segundos, com o anel no chão;
@@ -39,6 +41,7 @@ const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 	&"melee": preload("res://art/animations/melee.glb"),
 	&"combat": preload("res://art/animations/combat.glb"),
 	&"links": preload("res://art/animations/sword_links.glb"),
+	&"armor": preload("res://art/animations/armor_moves.glb"),
 }
 const BOOK_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 	Creature.Species.WOLF: BeastArts.WOLF,
@@ -66,8 +69,8 @@ const BOOK_BY_ROLE: Dictionary[String, Dictionary] = {
 	ArmorTactics.MAGE: ArmorArts.MAGE,
 }
 
-static var _wolf_book: Dictionary = (
-	preload("res://features/mobs/arts/wolf_rhythm.tres").repertoire(BeastArts.WOLF)
+static var _wolf_book: Dictionary = preload("res://features/mobs/arts/wolf_rhythm.tres").repertoire(
+	BeastArts.WOLF
 )
 
 

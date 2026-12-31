@@ -44,6 +44,8 @@ var _chain: int = 0
 var _has_linked: bool = false
 var _hold_left: float = 0.0
 var _hold_at: float = INF
+## Para que lado (o esquerdo dele, 1) sai o golpe que sai de lado.
+var _side: float = 1.0
 var _leap_wait: float = 0.0
 var _steps: BossSteps = BossSteps.new()
 var _combat: PlayerCombat
@@ -134,7 +136,7 @@ func act(delta: float) -> void:
 	_track(delta)
 	_walk(step)
 	_feet.follow(delta, seconds_to_strike())
-	ArtBody.shape(_creature._body, _move, _clock)
+	ArtBody.shape(_creature._body, _move, _clock, _side)
 	_ribbons.cut(
 		not _move.has("shoots") and BossStrike.is_cutting(_strikes(), _clock, BlowRibbons.SPAN),
 		_name
@@ -179,6 +181,10 @@ func _begin(move: StringName) -> void:
 	_done = 0
 	_has_linked = false
 	_steps.restart()
+
+	if _move.has("aside"):
+		_side = -1.0 if _creature._random.randf() < 0.5 else 1.0
+
 	strikes = _strikes()
 	_hold_left = 0.0
 	_hold_at = INF
@@ -278,6 +284,7 @@ func _walk(step: float) -> void:
 	var after: Vector3
 
 	_steps.advance(_creature, null, _move, _clock, step, _creature._distance_to_prey())
+	_go_aside(step)
 	after = _creature.global_position
 
 	if after == before:
@@ -285,6 +292,19 @@ func _walk(step: float) -> void:
 
 	if _creature.is_water.is_valid() and _creature.is_water.call(after.x, after.z):
 		_creature.global_position = before
+
+
+## O golpe que sai de lado (aside), sem deixar de encarar o herói.
+func _go_aside(step: float) -> void:
+	var way: Vector3 = _move.get("aside", Vector3.ZERO)
+	var part: float = clampf(_clock, way.x, way.y) - clampf(_clock - step, way.x, way.y)
+
+	if part <= 0.0:
+		return
+
+	_creature.global_position += CreatureShape.slide_past_walls(
+		_creature, _creature.global_basis.x * _side * way.z * part / (way.y - way.x)
+	)
 
 
 ## O próximo golpe entre names, pelo peso e pelo que o herói faz; is_leaping deixa os que fecham
