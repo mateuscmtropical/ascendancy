@@ -1,8 +1,5 @@
 extends GutTest
-## Roupa sorteada (GearRoll): a proteção vem das estrelas e da origem, não do tipo da peça. A loja
-## do alfaiate só tem peça comum; o chefe garante 4 ou 5 estrelas; o mesmo tipo sai com estrelas
-## diferentes; a mesma semente sorteia a mesma peça; a defesa cai na faixa das estrelas.
-
+## A origem escolhe o tipo. A peça mantém as estrelas e os bônus do catálogo.
 const DRAWS: int = 400
 
 
@@ -24,7 +21,7 @@ func test_a_boss_always_leaves_a_high_tier_piece() -> void:
 		assert_gte(ItemCatalog.info(piece)["rarity"], 4, piece)
 
 
-func test_the_same_kind_rolls_different_tiers() -> void:
+func test_the_same_kind_always_keeps_the_catalog_tier() -> void:
 	var rng: RandomNumberGenerator = _seeded(11)
 	var tiers: Dictionary[int, bool] = {}
 
@@ -34,7 +31,7 @@ func test_the_same_kind_rolls_different_tiers() -> void:
 		if GearRoll.kind_of(piece) == &"sobretudo_couro":
 			tiers[ItemCatalog.info(piece)["rarity"]] = true
 
-	assert_gte(tiers.size(), 3, "o casaco de couro sai comum, raro, épico...")
+	assert_eq(tiers.keys(), [1] as Array[int])
 
 
 func test_the_same_seed_rolls_the_same_pieces() -> void:
@@ -56,11 +53,11 @@ func test_the_defense_falls_in_the_tier_range_whatever_the_kind() -> void:
 	var high: Dictionary = ItemCatalog.stats_of(GearRoll.rolled(&"capuz", 5, 1.0))
 	var plate: Dictionary = ItemCatalog.stats_of(&"peitoral_ferro")
 
-	assert_eq(low[ItemCatalog.Stat.DEFENSE], GearRoll.DEFENSE_BY_TIER[5].x)
-	assert_eq(high[ItemCatalog.Stat.DEFENSE], GearRoll.DEFENSE_BY_TIER[5].y)
-	assert_gt(low[ItemCatalog.Stat.DEFENSE], plate[ItemCatalog.Stat.DEFENSE], "luva lendária")
+	assert_eq(low[ItemCatalog.Stat.DEFENSE], GearRoll.DEFENSE_BY_TIER[1].x)
+	assert_eq(high[ItemCatalog.Stat.DEFENSE], GearRoll.DEFENSE_BY_TIER[1].y)
+	assert_lt(low[ItemCatalog.Stat.DEFENSE], plate[ItemCatalog.Stat.DEFENSE])
 	assert_eq(high[ItemCatalog.Stat.WEIGHT], 1.0, "o peso é do tipo: o capuz segue leve")
-	assert_eq(high[ItemCatalog.Stat.STAMINA], 40.0, "a estamina do capuz cresce com as estrelas")
+	assert_eq(high[ItemCatalog.Stat.STAMINA], 10.0, "a estamina do capuz não muda")
 
 
 func test_mobs_mostly_leave_common_pieces_and_thieves_better_ones() -> void:
@@ -76,8 +73,8 @@ func test_a_rolled_piece_is_worn_and_sold_like_any_item() -> void:
 	inventory.equip(piece)
 
 	assert_eq(inventory.equipped_in(ItemCatalog.Slot.BODY), piece)
-	assert_eq(inventory.total_stat(ItemCatalog.Stat.DEFENSE), 25.0)
-	assert_eq(ItemCatalog.sell_price(piece), GearRoll.VALUE_BY_TIER[4] / 2)
+	assert_eq(inventory.total_stat(ItemCatalog.Stat.DEFENSE), 4.0)
+	assert_eq(ItemCatalog.sell_price(piece), GearRoll.VALUE_BY_TIER[1] / 2)
 	assert_eq(inventory.items_in(ItemCatalog.Tab.APPAREL), [piece])
 	assert_eq(ItemCatalog.info(&"nao_existe~3~50"), {})
 
@@ -102,3 +99,22 @@ func _seeded(seed: int) -> RandomNumberGenerator:
 	rng.seed = seed
 
 	return rng
+
+
+func test_old_rolls_stack_without_losing_the_lock_or_the_equipped_piece() -> void:
+	var bag: Inventory = add_child_autofree(Inventory.new())
+	var old := {
+		"items": {"capuz~5~80": 1, "capuz~3~80": 2, "espada_curta+2": 1},
+		"locked": ["capuz~5~80", "capuz~3~80"],
+		"worn": {"HEAD": "capuz~5~80"}
+	}
+	KeptBag.bring_back(bag, old)
+	var hood := &"capuz~1~80"
+	assert_eq(bag.count_of(hood), 3)
+	assert_true(bag.marks.is_locked(hood))
+	assert_eq(bag.equipped_in(ItemCatalog.Slot.HEAD), hood)
+	assert_eq(bag.count_of(&"espada_curta+2"), 1)
+	assert_eq(ItemCatalog.info(&"capuz~5~80"), ItemCatalog.info(hood))
+	var saved := KeptBag.of(bag)
+	KeptBag.bring_back(bag, saved)
+	assert_eq(KeptBag.of(bag), saved)

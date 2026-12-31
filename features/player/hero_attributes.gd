@@ -56,6 +56,7 @@ const NAME_BY_STAT: Dictionary[Stat, String] = {
 	Stat.INTELLIGENCE: "Intelligence",
 }
 
+var worn_intelligence := 0
 var _levels: Dictionary[Stat, int] = {}
 
 
@@ -65,6 +66,11 @@ func _init() -> void:
 
 
 func level_of(stat: Stat) -> int:
+	return base_level(stat) + (worn_intelligence if stat == Stat.INTELLIGENCE else 0)
+
+
+## Só os pontos comprados vão para o save e para os ajustes permanentes.
+func base_level(stat: Stat) -> int:
 	return _levels[stat]
 
 

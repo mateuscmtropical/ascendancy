@@ -70,9 +70,12 @@ func taken() -> Array:
 
 ## Emptied in another session.
 func recall(names: Array) -> void:
-	for item: StringName in loot:
-		if String(item) in names:
-			_taken[item] = true
+	# Baús de acampamentos antigos anotavam a raridade sorteada no id.
+	for saved in names:
+		if saved is String or saved is StringName:
+			var item := GearRoll.canonical(saved)
+			if loot.has(item):
+				_taken[item] = true
 
 	_are_coins_taken = COINS in names
 

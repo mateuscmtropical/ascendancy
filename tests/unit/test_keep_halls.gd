@@ -2,7 +2,7 @@ extends GutTest
 ## A masmorra fechada das armaduras vivas (KeepHalls, HallsPlan): peças que existem, salões sem
 ## buraco, o caminho inteiro andável da porta ao trono e de volta pelo atalho, as grades que só
 ## sobem quando as armaduras caem, Aldric sentado até a porta dele, e quem cai lá dentro acordando
-## no fogo da entrada.
+## no degrau de fora.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const LEDGER: String = "user://test_keep_halls_progress.cfg"
@@ -61,6 +61,7 @@ func before_all() -> void:
 	_halls = KeepHalls.raise()
 	add_child(_halls)
 	_halls.global_position = Vector3(300.0, -400.0, -120.0)
+	_halls.doorstep = Vector3(300, 0.05, -117.4)
 	_halls.take_in(_hero, null)
 	await wait_physics_frames(2)
 
@@ -220,6 +221,14 @@ func test_each_hall_has_its_guards_and_the_gate_rises_when_they_fall() -> void:
 
 	await wait_physics_frames(2)
 	assert_eq(band.left(), 0)
+	_hero.global_position = Vector3.ZERO
+	_halls._physics_process(0.0)
+	_halls.let_in()
+	assert_eq(band.left(), 0)
+	assert_eq(_halls._combat().keep_fallen.size(), 3)
+	assert_true(_halls.gates[title].is_open)
+	_halls._muster()
+	assert_eq(band.left(), 0)
 	assert_true(_halls.gates[title].is_open)
 	assert_false(_halls.gates["Crypt"].is_open)
 
@@ -251,7 +260,10 @@ func test_the_chests_hold_the_jewels_of_the_keep_and_can_be_reached() -> void:
 	feet.height = 1.5
 	query.shape = feet
 	query.collision_mask = WORLD
-	assert_eq(held.size(), DungeonKeep.JEWEL_BY_ROOM.size())
+	assert_eq(held.size(), 1)
+	for weapon: StringName in [&"clava", &"adaga"]:
+		assert_has(held[0], weapon)
+		assert_between(int(ItemCatalog.info(weapon)["rarity"]), 1, 2)
 
 	for jewel: StringName in DungeonKeep.JEWEL_BY_ROOM.values():
 		assert_true(held.any(func(loot: Array) -> bool: return jewel in loot), jewel)
@@ -310,17 +322,16 @@ func test_aldric_waits_on_the_throne_and_the_fight_starts_at_his_door() -> void:
 	assert_false(fight.is_fighting())
 
 
-func test_a_fall_inside_wakes_by_the_fire_and_outside_at_home() -> void:
+func test_a_fall_inside_wakes_outside_the_door_and_outside_at_home() -> void:
 	var combat: PlayerCombat = _hero.get_node(^"PlayerCombat")
-	var fire: Vector3 = _halls.to_global(HallsDressing.OATH_FIRE)
 
 	_go_to(Vector2(60.0, 60.0))
-	assert_lt(combat.waking_place().origin.distance_to(fire), 4.0)
-	assert_string_contains(combat.woke_line(), PlayerCombat.WOKE_BY_FIRE)
+	assert_eq(combat.waking_place().origin, _halls.doorstep)
+	assert_string_contains(combat.woke_line(), PlayerCombat.WOKE_AT_KEEP)
 
 	_hero.global_position = Vector3.ZERO
 	assert_eq(combat.waking_place(), combat.home)
-	assert_does_not_have([combat.woke_line()], PlayerCombat.WOKE_BY_FIRE)
+	assert_does_not_have([combat.woke_line()], PlayerCombat.WOKE_AT_KEEP)
 
 
 ## Com a espada na bainha, o primeiro toque no ataque seria um soco.
@@ -448,3 +459,24 @@ func _hit(from: Vector3, to: Vector3) -> Dictionary:
 
 func _space() -> PhysicsDirectSpaceState3D:
 	return _halls.get_world_3d().direct_space_state
+
+
+func test_return_portal_waits_for_victory_then_for_a_new_crossing() -> void:
+	var at := _halls.portal_position()
+	_hero.global_position = at
+	watch_signals(_halls)
+	_halls._physics_process(0.0)
+	assert_signal_not_emitted(_halls, "wants_out")
+	_halls.fight.won.emit()
+	assert_signal_emitted_with_parameters(_halls, "portal_opened", [at])
+	_halls._physics_process(0.0)
+	assert_signal_not_emitted(_halls, "wants_out")
+	_hero.global_position += Vector3.RIGHT * 3.0
+	_halls._physics_process(0.0)
+	_hero.global_position = at
+	_halls._physics_process(0.0)
+	_halls._physics_process(0.0)
+	assert_signal_emit_count(_halls, "wants_out", 1)
+	assert_true(_halls._reset_on_entry)
+	_halls.let_in()
+	assert_false(_halls._reset_on_entry)

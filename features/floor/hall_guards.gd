@@ -2,11 +2,12 @@ class_name HallGuards
 extends Node3D
 ## As armaduras vivas de um salão da masmorra fechada (HallsDressing.GUARDS): nascem uma por quadro
 ## quando o herói entra na masmorra, esperam na pose delas, acordam ao vê-lo e, caídas, não voltam
-## enquanto ele não sair (cair e acordar no fogo da entrada não as traz de volta). Um bando só por
+## até a morte do herói ou a vitória. Um bando só por
 ## salão: o golpe numa chama as de perto.
 
 ## Todas caíram.
 signal fell
+signal vacated(post: String)
 
 var title: String = ""
 var prey: Node3D
@@ -39,9 +40,11 @@ func _process(_delta: float) -> void:
 
 
 ## Todas de volta aos postos, as mortas também.
-func call_up() -> void:
+func call_up(fallen: Dictionary = {}) -> void:
 	dismiss()
-	_unborn = HallsDressing.guards_of(title)
+	for listed: Array in HallsDressing.guards_of(title):
+		if not fallen.has(_post_key(listed)):
+			_unborn.append(listed)
 	_left = _unborn.size()
 	set_process(true)
 
@@ -84,13 +87,20 @@ func _raise_one(listed: Array) -> void:
 	guard.tactics.far_sight = listed[5]
 	guard.tactics.storey = HallsDressing.STOREY_BY_ROOM.get(title, ArmorTactics.STOREY)
 	guard.group = _band
-	guard.died.connect(_on_died)
+	guard.died.connect(_on_died.bind(_post_key(listed)))
 	_band.append(guard)
 	add_child(guard, true)
 
 
-func _on_died(guard: Creature) -> void:
+static func _post_key(listed: Array) -> String:
+	return "%s/%s/%s" % [listed[0], listed[1], listed[3]]
+
+
+func _on_died(guard: Creature, post: String) -> void:
+	if not _band.has(guard):
+		return
 	_band.erase(guard)
+	vacated.emit(post)
 	_left -= 1
 
 	if _left <= 0:

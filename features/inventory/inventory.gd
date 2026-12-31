@@ -81,12 +81,14 @@ func pick_up(item: StringName, count: int) -> void:
 ## O que o bicho da espécie deixa ao cair (CreatureLoot): o material, às vezes o extra raro e uma
 ## roupa sorteada. Os sorteios saem da semente que o bicho tira do gerador dele (a mesma semente,
 ## o mesmo saque); burned diz que o golpe final foi de fogo (a carne já sai assada).
-func pick_up_loot(species: Creature.Species, seed: int, burned: bool = false) -> void:
+func pick_up_loot(
+	species: Creature.Species, seed: int, burned: bool = false, role: String = ""
+) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 	rng.seed = seed
 
-	for item in CreatureLoot.drops_of(species, rng, burned):
+	for item in CreatureLoot.drops_of(species, rng, burned, role):
 		pick_up(item, 1)
 
 
@@ -303,6 +305,7 @@ static func _order_table() -> Dictionary[StringName, int]:
 	for item: StringName in (
 		ItemCatalog.ITEMS.keys()
 		+ GatheredItems.ITEMS.keys()
+		+ GearRoll.KeepSets.items.keys()
 		+ BossPrizes.ITEMS.keys()
 		+ Jewels.ITEMS.keys()
 	):

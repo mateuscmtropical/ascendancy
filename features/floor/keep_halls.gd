@@ -3,13 +3,15 @@ extends Node3D
 ## A masmorra fechada das armaduras vivas, por dentro (HallsPlan): seis salões de abóbada, cada um
 ## com a classe dele de guardas atrás de uma grade que só sobe quando eles caem, e Aldric no trono,
 ## que se vê da entrada pela grade curta. Quem traz o herói e o leva embora é a porta (KeepDoor);
-## aqui dentro, cair é acordar ao pé do fogo da entrada (PlayerCombat.refuge), com o que já se
-## venceu vencido, e o caminho curto até o trono aberto para quem já chegou lá.
+## cair aqui dentro devolve o herói ao degrau de fora. Sair vivo preserva as baixas e as grades.
 ##
 ## Este nó nunca gira: as armaduras andam em retângulos do mundo (CreaturePen).
 
 ## O herói quer sair pela porta da entrada.
 signal wants_out
+## O visual recebe o centro do portal no mundo. A travessia é controlada aqui.
+signal portal_opened(spot: Vector3)
+signal portal_closed
 ## Pisou um cômodo (HallsPlan.ROOMS).
 signal arrived(title: String)
 
@@ -31,6 +33,7 @@ const NAME_BY_ROOM: Dictionary[String, String] = {
 }
 const ARENA_ROOM: String = "Throne hall"
 const FIRE_ROOM: String = "Threshold"
+const PORTAL_RADIUS := 1.5
 const LEAVE: String = "Leave the keep"
 const LEAVE_REACH: float = 2.4
 const PROMPT_HEIGHT: float = 2.3
@@ -53,6 +56,11 @@ var way_out: DungeonSwitch
 var titles: PlaceTitle = PlaceTitle.new()
 var gloom: KeepGloom = KeepGloom.new()
 var hero: Node3D
+var doorstep := Vector3.INF
+var portal_open := false
+
+var _reset_on_entry := true
+var _in_portal := false
 
 var _kit: DungeonKit
 ## O cômodo em que o herói está; vazio, fora daqui.
@@ -78,14 +86,17 @@ func take_in(visitor: Node3D, day_night: DayNightCycle) -> void:
 	gloom.hero = visitor
 	gloom.day_night = day_night
 	_combat().refuge = refuge
+	_combat().waking.connect(_waking)
 	guards.values().map(_introduce)
 	_station_boss()
 	_show_from("")
 
 
-## Põe o herói na entrada, de costas para a porta e de arma na mão, com tudo de volta aos postos.
+## Põe o herói na entrada, de costas para a porta e de arma na mão.
 func let_in() -> void:
-	restore()
+	if _reset_on_entry:
+		_muster()
+	_in_portal = false
 	_stand(HallsDressing.ENTRY)
 	(hero.get_node(^"WeaponHands") as WeaponHands).set_armed(true)
 	_physics_process(0.0)
@@ -93,10 +104,29 @@ func let_in() -> void:
 
 ## As armaduras voltam aos postos e as grades descem; Aldric se cuida sozinho (BossFight).
 func restore() -> void:
+	_combat().keep_fallen.clear()
+	_muster()
+
+
+func _muster() -> void:
+	_reset_on_entry = false
 	_named.clear()
-	guards.values().map(func(band: HallGuards) -> void: band.call_up())
-	gates.values().map(func(gate: HallGate) -> void: gate.shut())
+	for title in guards:
+		var band := guards[title]
+		band.call_up(_combat().keep_fallen)
+		gates[title].shut()
+		if band.left() == 0:
+			gates[title].open()
 	short_cut.shut()
+
+
+func _waking(_spot: Vector3) -> void:
+	_reset_on_entry = true
+
+
+func _vacated(post: String) -> void:
+	if not _reset_on_entry and not PlayerCombat.is_fallen(hero):
+		_combat().keep_fallen[post] = true
 
 
 func is_inside(point: Vector3) -> bool:
@@ -113,7 +143,7 @@ func refuge() -> Variant:
 	if hero == null or not is_inside(hero.global_position):
 		return null
 
-	return Transform3D(Basis(), to_global(HallsDressing.WAKING))
+	return Transform3D(Basis(), doorstep) if doorstep.is_finite() else null
 
 
 ## (x, z) do mundo -> altura do piso; NAN fora dos cômodos.
@@ -151,6 +181,17 @@ func _physics_process(_delta: float) -> void:
 	var title: String = (
 		HallsPlan.room_at(to_local(hero.global_position)) if is_inside(hero.global_position) else ""
 	)
+
+	if portal_open:
+		var inside := (
+			title == ARENA_ROOM
+			and hero.global_position.distance_to(portal_position()) <= PORTAL_RADIUS
+		)
+		if inside and not _in_portal and not PlayerCombat.is_fallen(hero):
+			_in_portal = true
+			wants_out.emit()
+			return
+		_in_portal = inside
 
 	# No vão de uma porta não há cômodo: vale o de antes.
 	if title == _here or (title.is_empty() and is_inside(hero.global_position)):
@@ -264,6 +305,7 @@ func _open_way_out() -> void:
 
 
 func _introduce(band: HallGuards) -> void:
+	band.vacated.connect(_vacated)
 	band.prey = hero
 	band.ground = ground_at
 
@@ -274,15 +316,38 @@ func _station_boss() -> void:
 	fight.ground = ground_at
 	fight.room = arena()
 	fight.placed.connect(_seat)
+	fight.won.connect(_won)
 	add_child(fight)
 	fight.setup(BOSS, fight.room.middle, HallsDressing.ARENA.size.y * 0.5, hero)
+	if BossLedger.is_defeated(BOSS):
+		_open_portal()
 	ArmorSoul.warm(hero)
 	ArmorStrikes.warm(hero)
 	BossTriumph.warm(hero)
 
 
+func portal_position() -> Vector3:
+	return to_global(HallsDressing.ARENA_CENTER)
+
+
+func _won() -> void:
+	_combat().keep_fallen.clear()
+	_reset_on_entry = true
+	_open_portal()
+
+
+func _open_portal() -> void:
+	portal_open = true
+	# A vitória em cima do portal não deve pular a celebração.
+	_in_portal = hero.global_position.distance_to(portal_position()) <= PORTAL_RADIUS
+	portal_opened.emit(portal_position())
+
+
 ## O chefe espera sentado no trono (KeepDungeon.seat).
 func _seat(boss: Boss) -> void:
+	if portal_open:
+		portal_open = false
+		portal_closed.emit()
 	KeepDungeon.seat(
 		boss, global_transform * HallsPlan.placed(HallsDressing.THRONE, HallsDressing.THRONE_TURN)
 	)

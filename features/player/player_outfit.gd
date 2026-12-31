@@ -107,7 +107,17 @@ func _apply_stats() -> void:
 	vitals.defense = inventory.total_stat(ItemCatalog.Stat.DEFENSE)
 	vitals.set_bonus(Vitals.Pool.HEALTH, inventory.total_stat(ItemCatalog.Stat.HEALTH))
 	vitals.set_bonus(Vitals.Pool.STAMINA, inventory.total_stat(ItemCatalog.Stat.STAMINA))
-	vitals.regen_scale_by_pool[Vitals.Pool.STAMINA] = HEAVY_STAMINA_REGEN if is_heavy(load) else 1.0
+	var combat := inventory.get_parent().get_node_or_null(^"PlayerCombat") as PlayerCombat
+	if combat != null:
+		combat.attributes.worn_intelligence = int(
+			inventory.total_stat(ItemCatalog.Stat.INTELLIGENCE)
+		)
+		combat.poise = inventory.total_stat(ItemCatalog.Stat.POISE)
+	vitals.set_bonus(Vitals.Pool.MANA, inventory.total_stat(ItemCatalog.Stat.MANA))
+	var regen := 1.0 + 0.01 * inventory.total_stat(ItemCatalog.Stat.RECOVERY)
+	vitals.regen_scale_by_pool[Vitals.Pool.STAMINA] = (
+		regen * (HEAVY_STAMINA_REGEN if is_heavy(load) else 1.0)
+	)
 	fighter.weapon = right
 	fighter.weapon_by_attack = {
 		UnarmedFighter.Attack.OFF_SLASH: left,
@@ -156,7 +166,7 @@ static func pieces_of(gear: Inventory) -> Array[StringName]:
 	for slot in APPAREL_SLOTS:
 		var item: StringName = gear.equipped_in(slot)
 
-		pieces.append(GearRoll.kind_of(item))
+		pieces.append(ItemCatalog.info(item).get("worn", GearRoll.kind_of(item)))
 		pieces.append(ItemCatalog.info(item).get("cape", &""))
 
 	return pieces.filter(func(piece: StringName) -> bool: return piece != &"")

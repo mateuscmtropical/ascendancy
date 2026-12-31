@@ -329,16 +329,16 @@ const CHESTS: Array[Array] = [
 		Vector3(60.0, -3.2, 78.6),
 		180.0,
 		"sealed_keep_crypt",
-		{&"colar_lua": 1, &"health_potion": 3, &"mana_potion": 2},
-		180
-	],
-	[
-		"Long gallery",
-		Vector3(99.2, 0.0, 9.5),
-		0.0,
-		"sealed_keep_gallery",
-		{&"anel_vigia": 1, &"health_potion": 2, &"mana_crystal": 3},
-		220
+		{
+			&"clava": 1,
+			&"adaga": 1,
+			&"colar_lua": 1,
+			&"anel_vigia": 1,
+			&"health_potion": 3,
+			&"mana_potion": 2,
+			&"mana_crystal": 3
+		},
+		300
 	],
 ]
 

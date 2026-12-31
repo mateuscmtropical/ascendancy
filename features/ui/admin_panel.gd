@@ -223,7 +223,7 @@ func _step_coins(n: int) -> void:
 func _step_attribute(n: int, stat: HeroAttributes.Stat) -> void:
 	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
 
-	combat.attributes.set_level(stat, combat.attributes.level_of(stat) + n, vitals)
+	combat.attributes.set_level(stat, combat.attributes.base_level(stat) + n, vitals)
 
 	# A plan that now passes the top would leave the level panel's Confirm dead.
 	if notice != null and not combat.attributes.can_raise(stat, notice.point_rows().planned(stat)):

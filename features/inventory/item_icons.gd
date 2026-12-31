@@ -116,10 +116,15 @@ func _finish_load() -> void:
 
 ## Um ícone por tipo: a peça sorteada usa o do tipo dela (as estrelas vêm na cor do cartão).
 func icon_for(rolled_item: StringName) -> Texture2D:
-	var item: StringName = GearRoll.kind_of(rolled_item)
+	var item := GearRoll.kind_of(rolled_item)
 	var icon: AtlasTexture
 
 	if _textures.has(item):
+		return _textures[item]
+
+	# O conjunto usa a foto do modelo já vestido, sem pedir outra carga.
+	if GearRoll.KeepSets.items.has(item):
+		_textures[item] = icon_for(GearRoll.KeepSets.items[item]["worn"])
 		return _textures[item]
 
 	# Vazio até ter a imagem: montar o SubViewport já aqui esperava a thread de desenho.

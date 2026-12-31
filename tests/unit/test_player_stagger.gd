@@ -283,3 +283,19 @@ func _run(seconds: float, node: Node = _stagger) -> void:
 
 func _is_sparks(node: Node) -> bool:
 	return node is HitSparks
+
+
+func test_oathguard_resists_a_light_blow_while_still_taking_damage() -> void:
+	var bag: Inventory = _player.get_node(^"Inventory")
+	for i in 4:
+		var piece := GearRoll.KeepSets.piece("warrior", i)
+		bag.add_item(piece, 1)
+		bag.equip(piece)
+	var before := _vitals.value(Vitals.Pool.HEALTH)
+	_hit(LIGHT_ENERGY)
+	var lost := before - _vitals.value(Vitals.Pool.HEALTH)
+	assert_gt(lost, PlayerCombat.HIT_FLINCH_DAMAGE)
+	assert_false(_stagger.is_staggered())
+	_run(0.3)
+	_hit(HEAVY_ENERGY)
+	assert_true(_stagger.is_staggered())

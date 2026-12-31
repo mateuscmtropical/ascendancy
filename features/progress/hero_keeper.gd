@@ -81,7 +81,15 @@ func open(sections: Dictionary[String, Dictionary]) -> Vector3:
 		BossLedger.give_back(_bag)
 	else:
 		_chests = sections.get(HeroLedger.CHESTS, {})
+		# As duas joias agora estão na cripta. Não repetir a já retirada da galeria.
+		var old: Variant = _chests.get("sealed_keep_gallery")
+		if old is Array and "anel_vigia" in old:
+			var taken: Array = HeroLedger.pick(_chests, "sealed_keep_crypt", []).duplicate()
+			if "anel_vigia" not in taken:
+				taken.append("anel_vigia")
+			_chests["sealed_keep_crypt"] = taken
 		_chests_dirty = true
+		_combat.keep_fallen = HeroLedger.pick(hero, "keep_fallen", {}).duplicate()
 		_restore_strength(hero)
 		KeptBag.bring_back(_bag, sections.get(HeroLedger.BAG, {}))
 		BossLedger.give_key_back(_bag)
@@ -187,12 +195,15 @@ func _sections() -> Dictionary[String, Dictionary]:
 	var stain: Dictionary = {}
 
 	if is_down:
-		_place = _combat.home.origin
+		_place = _combat.waking_place().origin
+	elif _combat.waking_place() != _combat.home:
+		# Os salões só são montados depois de cruzar a porta.
+		_place = _combat.waking_place().origin
 	elif not _combat.is_fighting():
 		_place = _player.global_position
 
 	for stat: String in HeroAttributes.Stat:
-		attributes[stat] = _combat.attributes.level_of(HeroAttributes.Stat[stat])
+		attributes[stat] = _combat.attributes.base_level(HeroAttributes.Stat[stat])
 
 	for pool: String in Vitals.Pool:
 		var of: Vitals.Pool = Vitals.Pool[pool]
@@ -224,6 +235,7 @@ func _sections() -> Dictionary[String, Dictionary]:
 			"points": _combat.unspent_points,
 			"attributes": attributes,
 			"bars": bars,
+			"keep_fallen": _combat.keep_fallen.duplicate(),
 		},
 		HeroLedger.BAG: _bag_snapshot,
 		HeroLedger.STAIN: stain,
