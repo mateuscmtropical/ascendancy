@@ -1,0 +1,118 @@
+extends GutTest
+## O castelo das armaduras vivas no mundo (SealedKeep): fechado em toda a volta, sem a escada de
+## cerco, sem posto e sem luta do lado de fora. O herói escolhe entrar pelo portão das treze espadas
+## (KeepDoor); os salões só nascem aí, e sair o devolve ao mesmo degrau.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const BOSS: StringName = &"boss_2"
+const WORLD: int = 1
+## O tempo da tela escura, com folga (s).
+const CROSSING: float = 6.0
+
+var _castle: SealedKeep
+var _hero: PlayerController
+
+
+func before_all() -> void:
+	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
+	var index: int = places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == BOSS)
+
+	_castle = Dungeon.make(places[index]) as SealedKeep
+	add_child(_castle)
+	_hero = PLAYER_SCENE.instantiate()
+	add_child(_hero)
+	_hero.set_physics_process(false)
+	_hero.global_position = _front(12.0)
+	assert_null(_castle.station_boss(_hero), "the fight is inside")
+	await wait_physics_frames(3)
+
+
+func after_all() -> void:
+	_castle.free()
+	_hero.free()
+
+
+func test_nobody_stands_outside() -> void:
+	assert_eq(_castle.guard_pens(), [] as Array[CreaturePen])
+	assert_eq(_castle.find_children("*", "Creature", true, false), [])
+	assert_eq(_castle.find_children("*", "LivingArmorModel", true, false), [])
+	assert_null(_castle.door.halls, "and the halls are not there yet")
+
+
+## Nenhuma divisa aberta dá para o campo: a escada que pulava o muro sumiu, e o muro fechou.
+func test_the_castle_is_shut_all_round() -> void:
+	var plan: KeepPlan = _castle.keep.plan
+	var ways_in: Array = []
+
+	assert_true(plan.room_named("Siege stair").is_empty())
+	assert_false(plan.room_named("Gate wall").is_empty())
+
+	for room in plan.rooms:
+		var exits: Dictionary[Vector3i, Vector3i] = plan.exits_of(room)
+
+		ways_in.append_array(exits.keys().filter(_opens_outside.bind(exits)))
+
+	assert_eq(ways_in, [])
+	assert_false(_hit(_front(3.0) + Vector3.UP, _front(-3.0) + Vector3.UP).is_empty(), "the gate")
+
+
+func test_the_choice_is_offered_only_before_the_gate() -> void:
+	await _put_hero(_front(12.0))
+	assert_false(_castle.door.give.is_in_reach())
+	await _put_hero(_front(SealedKeep.DOORSTEP))
+	assert_true(_castle.door.give.is_in_reach())
+	assert_string_contains(_castle.door.give._prompt.text, KeepDoor.ENTER)
+	assert_true(_hit(_front(12.0) + Vector3.UP, _front(1.6) + Vector3.UP).is_empty(), "free way")
+
+
+func test_the_hero_goes_in_falls_inside_and_comes_out_where_he_was() -> void:
+	var combat: PlayerCombat = _hero.get_node(^"PlayerCombat")
+	var door: KeepDoor = _castle.door
+	var fire: Vector3
+
+	await _put_hero(_front(SealedKeep.DOORSTEP))
+	door.give.use()
+	await wait_until(_is_inside, CROSSING)
+	assert_true(_is_inside())
+	assert_eq(door.halls.here(), KeepHalls.FIRE_ROOM)
+	fire = door.halls.to_global(HallsDressing.OATH_FIRE)
+	assert_lt(combat.waking_place().origin.distance_to(fire), 4.0, "falls wake by the fire")
+
+	door.halls.wants_out.emit()
+	await wait_until(func() -> bool: return not _is_inside(), CROSSING)
+	assert_almost_eq(_hero.global_position, _front(SealedKeep.DOORSTEP), Vector3.ONE * 0.2)
+	assert_eq(combat.waking_place(), combat.home, "outside, home")
+	assert_true(door.give.is_used == false, "and he may go in again")
+
+
+## exits: a divisa e o quadrado do cômodo dela (KeepPlan.exits_of). Do outro lado não há cômodo, nem
+## embaixo: de uma beira aberta se cai para outro pátio do castelo.
+func _opens_outside(edge: Vector3i, exits: Dictionary[Vector3i, Vector3i]) -> bool:
+	var plan: KeepPlan = _castle.keep.plan
+	var cell: Vector3i = exits[edge]
+	var column: Array = range(cell.y + 1).map(
+		func(level: int) -> int:
+			return plan.room_at(Vector3i(edge.x - cell.x, level, edge.z - cell.z))
+	)
+
+	return plan.open_edges.has(edge) and column.count(KeepPlan.NOBODY) == column.size()
+
+
+## O ponto a metres do portão, do lado de fora.
+func _front(metres: float) -> Vector3:
+	return _castle.door.to_global(Vector3(0.0, 0.1, metres))
+
+
+func _is_inside() -> bool:
+	return _castle.door.halls != null and _castle.door.halls.is_inside(_hero.global_position)
+
+
+func _put_hero(at: Vector3) -> void:
+	_hero.global_position = at
+	await wait_physics_frames(4)
+
+
+func _hit(from: Vector3, to: Vector3) -> Dictionary:
+	return _castle.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(from, to, WORLD)
+	)

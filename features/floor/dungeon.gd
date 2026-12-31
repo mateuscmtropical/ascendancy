@@ -57,10 +57,12 @@ var _body: StaticBody3D = StaticBody3D.new()
 
 
 ## O lugar do chefe id no ponto `place` do mundo, com o zero da planta na altura do chão de lá.
-## plan: outra planta no lugar da do catálogo (testes de planta nova).
+## plan: outra planta no lugar da do catálogo (testes de planta nova), sempre aberta.
 static func make(place: WildsPlace, plan: GDScript = null) -> Dungeon:
-	var layout: GDScript = plan if plan != null else DungeonCatalog.BY_BOSS[place.boss_id]["plan"]
-	var dungeon: Dungeon = _kind_of(layout)
+	var listed: Dictionary = DungeonCatalog.BY_BOSS[place.boss_id]
+	var layout: GDScript = plan if plan != null else listed["plan"]
+	var is_closed: bool = plan == null and listed.get("closed", false)
+	var dungeon: Dungeon = SealedKeep.new() if is_closed else _kind_of(layout)
 	var origin: Vector2 = DungeonCatalog.origin_of(place.boss_id, place.center)
 
 	dungeon.boss_id = place.boss_id

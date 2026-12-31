@@ -163,10 +163,14 @@ func _pen_for(room: Dictionary, area: Rect2i, guards: Array) -> CreaturePen:
 
 ## O chefe à espera, sentado no trono de frente para a porta; levanta-se com o clipe dele.
 func _seat(boss: Boss) -> void:
-	var throne: Node3D = keep.regions["H"].get_node(^"Throne")
+	seat(boss, (keep.regions["H"].get_node(^"Throne") as Node3D).global_transform)
+
+
+## Senta boss no trono (keep_throne) posto em throne, no mundo.
+static func seat(boss: Boss, throne: Transform3D) -> void:
 	var player: AnimationPlayer = boss.find_child("AnimationPlayer", true, false)
 
-	boss.global_transform = throne.global_transform.orthonormalized().translated_local(SEAT)
+	boss.global_transform = throne.orthonormalized().translated_local(SEAT)
 
 	if player == null:
 		return

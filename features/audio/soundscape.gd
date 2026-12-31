@@ -35,6 +35,7 @@ const LAYER_FADE_PER_SECOND: float = 0.4
 const LAYER_DB: float = -14.0
 ## Quanto do vento passa por cima dos muros da vila.
 const TOWN_WIND_SHARE: float = 0.3
+const INDOOR_WIND: float = 0.12
 ## Cantos de pássaro (de dia, no campo) e de coruja (de noite, no campo): espera (s), anel (m) e
 ## altura (m).
 const BIRD_GAP_SECONDS: Vector2 = Vector2(3.0, 10.0)
@@ -72,6 +73,9 @@ var interior_duck_db: float = 0.0
 var street_duck_db: float = 0.0
 ## The world's music is held still (hold_music): whoever plays a tune in the street stops too.
 var is_music_held: bool = false
+## Debaixo de um teto fechado (KeepGloom): os pássaros, os grilos e o campo calam, do vento sobra
+## INDOOR_WIND, e a música é a da noite a qualquer hora.
+var is_indoors: bool = false
 var mood: Mood = Mood.TOWN
 
 var _spell_theme: AudioStream
@@ -128,9 +132,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var day_amount: float = _day_amount()
-	var is_in_town: bool = _is_in_town()
-	var outside: float = float(not is_in_town)
+	var day_amount: float = 0.0 if is_indoors else _day_amount()
+	var is_in_town: bool = _is_in_town() and not is_indoors
+	var outside: float = float(not is_in_town and not is_indoors)
 	var wanted: Mood
 
 	wanted = mood_for(is_in_town, day_amount, combat != null and combat.is_fighting())
@@ -409,12 +413,14 @@ func _add_layer(layer: Layer, stream: AudioStream) -> void:
 
 
 func _fill_layer_targets(is_in_town: bool, day_amount: float) -> void:
-	var outside: float = float(not is_in_town)
+	var outside: float = float(not is_in_town and not is_indoors)
 
 	_layer_targets[Layer.TOWN] = float(is_in_town)
 	_layer_targets[Layer.MEADOW] = outside * day_amount
 	_layer_targets[Layer.NIGHT] = outside * (1.0 - day_amount)
-	_layer_targets[Layer.WIND] = lerpf(TOWN_WIND_SHARE, 1.0, outside)
+	_layer_targets[Layer.WIND] = (
+		INDOOR_WIND if is_indoors else lerpf(TOWN_WIND_SHARE, 1.0, outside)
+	)
 
 
 func _fade_layers(targets: Dictionary[Layer, float], delta: float) -> void:

@@ -1,0 +1,54 @@
+extends GutTest
+## A demo da masmorra fechada (`jogar.bat --keep`, KeepVisit): o herói sai pronto para o Aldric, e o
+## progresso de quem joga fica como estava.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+
+var _usual_ledger: String
+
+
+func before_all() -> void:
+	_usual_ledger = BossLedger.path
+
+
+func after_all() -> void:
+	DirAccess.remove_absolute(KeepVisit.LEDGER)
+	BossLedger.path = _usual_ledger
+
+
+func test_it_opens_only_when_asked() -> void:
+	assert_true(KeepVisit.is_asked(["--seed=3", "--keep"]))
+	assert_false(KeepVisit.is_asked(["--wilds"]))
+	assert_eq(Boot.KEEP_ARGUMENT, KeepVisit.ARGUMENT)
+
+
+func test_the_hero_is_ready_for_the_keep() -> void:
+	var hero: PlayerController = PLAYER_SCENE.instantiate()
+	var combat: PlayerCombat = hero.get_node(^"PlayerCombat")
+	var bag: Inventory = hero.get_node(^"Inventory")
+	var wheel: SpellWheel = hero.get_node(^"SpellWheel")
+
+	add_child_autofree(hero)
+	hero.set_physics_process(false)
+	KeepVisit.outfit(combat, bag)
+	assert_eq(combat.level, BossCatalog.of(KeepHalls.BOSS)["level"], "o nível do Aldric")
+	assert_eq(combat.unspent_points, 0, "nada a escolher antes de jogar")
+	assert_true(wheel.knows(hero.get_node(^"ExplosionSpell")), "a explosão cabe nos salões")
+	assert_eq(bag.equipped_in(ItemCatalog.Slot.MAIN_HAND), KeepVisit.WEAPON)
+	assert_eq(bag.count_of(&"health_potion"), KeepVisit.BAG[&"health_potion"])
+	assert_almost_eq(
+		combat.vitals.value(Vitals.Pool.HEALTH), combat.vitals.maximum(Vitals.Pool.HEALTH), 0.1
+	)
+
+
+## Vencido na demo, ele volta na próxima, e continua por vencer no jogo de quem a abriu.
+func test_the_demo_never_touches_the_progress_of_who_plays() -> void:
+	var was_beaten: bool = BossLedger.is_defeated(KeepHalls.BOSS)
+
+	KeepVisit.start_over()
+	BossLedger.record(KeepHalls.BOSS)
+	assert_true(BossLedger.is_defeated(KeepHalls.BOSS))
+	KeepVisit.start_over()
+	assert_false(BossLedger.is_defeated(KeepHalls.BOSS), "a demo recomeça com ele no trono")
+	BossLedger.path = _usual_ledger
+	assert_eq(BossLedger.is_defeated(KeepHalls.BOSS), was_beaten)

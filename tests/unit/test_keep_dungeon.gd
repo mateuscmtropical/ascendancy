@@ -1,7 +1,7 @@
 extends GutTest
-## A masmorra das armaduras vivas no mundo (KeepDungeon, no DungeonCatalog): girada meia volta no
-## terreno em dois patamares, com as 60 armaduras nos postos, cada uma na classe dela e sem sair do
-## piso, o chefe sentado no trono até o herói chegar, e a penumbra só lá dentro.
+## O castelo das armaduras vivas aberto (KeepDungeon; no mundo ele vai fechado, SealedKeep): girado
+## meia volta no terreno em dois patamares, com as 60 armaduras nos postos, cada uma na classe dela
+## e sem sair do piso, o chefe sentado no trono até o herói chegar, e a penumbra só lá dentro.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const BOSS: StringName = &"boss_2"
@@ -15,7 +15,8 @@ func before_all() -> void:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
 
 	_dungeon = Dungeon.make(
-		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == BOSS)]
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == BOSS)],
+		ArmorKeepPlan
 	)
 	add_child(_dungeon)
 	await wait_physics_frames(2)

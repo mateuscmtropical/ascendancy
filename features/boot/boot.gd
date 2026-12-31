@@ -5,13 +5,16 @@ extends Node
 ## salvas valem (GameSettings: esta é a cena principal) e o motor vê os recursos que elas ligam
 ## (RenderPrimer); só então o mundo carrega, já com as pipelines certas. O mundo entra na cena por
 ## trás da tela, ela espera ele parar de compilar e sai.
-## --wilds (depois de --) abre o mundo gerado sem a vila; as outras opções são de cada cena.
+## --wilds (depois de --) abre o mundo gerado sem a vila, e --keep também, diante do portão da
+## masmorra fechada (KeepVisit); as outras opções são de cada cena.
 
 signal finished
 
 const HUB: String = "res://features/hub/hub.tscn"
 const WILDS: String = "res://features/wilds/wilds.tscn"
 const WILDS_ARGUMENT: String = "--wilds"
+## O de KeepVisit.ARGUMENT, sem citar a classe: ela traria a masmorra antes da tela de carregamento.
+const KEEP_ARGUMENT: String = "--keep"
 ## Quanto da barra é carregar o arquivo; depois vem a abertura em etapas e o aquecimento final.
 const LOADING_SHARE: float = 0.6
 const STAGED_END_SHARE: float = 0.94
@@ -38,7 +41,9 @@ func _ready() -> void:
 
 
 static func world_path(arguments: PackedStringArray) -> String:
-	return WILDS if WILDS_ARGUMENT in arguments else HUB
+	var has_no_town: bool = WILDS_ARGUMENT in arguments or KEEP_ARGUMENT in arguments
+
+	return WILDS if has_no_town else HUB
 
 
 func _open(path: String) -> void:

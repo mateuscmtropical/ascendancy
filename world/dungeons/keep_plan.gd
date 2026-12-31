@@ -30,12 +30,13 @@ var cuts: Dictionary[Vector3i, Vector2i] = {}
 var _index_by_name: Dictionary[String, int] = {}
 
 
-## regions: as letras dos trechos ("ABH"); vazio, a masmorra inteira.
-static func read(regions: String = "") -> KeepPlan:
+## regions: as letras dos trechos ("ABH"); vazio, a masmorra inteira. without: cômodos que ficam de
+## fora, com a parede fechada onde eles abriam.
+static func read(regions: String = "", without: Array[String] = []) -> KeepPlan:
 	var plan: KeepPlan = KeepPlan.new()
 
 	plan.data = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	plan._read_rooms(regions)
+	plan._read_rooms(regions, without)
 	plan._settle_shared_squares()
 	plan.data["paths"].map(plan._open_path)
 	plan.data["drops"].map(plan._open_drop)
@@ -154,9 +155,11 @@ func shared_edges(one: Dictionary, other: Dictionary) -> Array:
 	return shared
 
 
-func _read_rooms(regions: String) -> void:
+func _read_rooms(regions: String, without: Array[String]) -> void:
 	for listed: Dictionary in data["rooms"]:
-		if regions.is_empty() or listed["region"] in regions:
+		var is_wanted: bool = regions.is_empty() or listed["region"] in regions
+
+		if is_wanted and listed["name"] not in without:
 			_add_room(listed)
 
 

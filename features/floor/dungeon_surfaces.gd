@@ -8,6 +8,9 @@ extends RefCounted
 const STONE_SHADER: Shader = preload("res://art/shaders/ruin_stone.gdshader")
 const TEXTURES: String = "res://art/town/textures/"
 const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/leaf_card_plain.tres")
+## O vitral dos salões da masmorra fechada (HallsPlan).
+const GLASS_SHADER: Shader = preload("res://art/shaders/moon_glass.gdshader")
+const GLASS: String = "moonglass"
 ## A folha das árvores é clara e ganha cor no vértice; a hera ganha aqui.
 const IVY: Color = Color(0.3, 0.46, 0.16)
 
@@ -27,6 +30,17 @@ const STONES: Dictionary[String, Dictionary] = {
 		"rough": "T_Brick_Roughness.png",
 		"tint": Color(0.85, 0.56, 0.4),
 		"moss_amount": 0.5,
+	},
+	# O pano da abóbada: a mesma pedra lavrada, seca e lisa.
+	"vault":
+	{
+		"albedo": "T_TownBrick_BaseColor.png",
+		"normal": "T_Brick_Normal.png",
+		"rough": "T_Brick_Roughness.png",
+		"tint": Color(0.85, 0.62, 0.48),
+		"moss_amount": 0.0,
+		"damp_amount": 0.0,
+		"normal_strength": 0.5,
 	},
 	"trim":
 	{
@@ -106,6 +120,7 @@ const COLD: Dictionary = {
 const COLD_TINTS: Dictionary[String, Color] = {
 	"rubble": Color(0.42, 0.42, 0.44),
 	"ashlar": Color(0.42, 0.43, 0.47),
+	"vault": Color(0.4, 0.42, 0.48),
 	"trim": Color(0.42, 0.42, 0.44),
 	"flag": Color(0.36, 0.35, 0.36),
 	"soil": Color(0.27, 0.25, 0.23),
@@ -182,6 +197,9 @@ static func _build(slot: String) -> Material:
 	if slot == "leaf":
 		return _ivy()
 
+	if slot == GLASS:
+		return _glass()
+
 	if WOOD.has(slot):
 		return _wood(WOOD[slot])
 
@@ -201,6 +219,14 @@ static func _stone(look: Dictionary) -> ShaderMaterial:
 	for parameter: String in look:
 		if parameter not in ["albedo", "normal", "rough"]:
 			material.set_shader_parameter(parameter, look[parameter])
+
+	return material
+
+
+static func _glass() -> ShaderMaterial:
+	var material: ShaderMaterial = ShaderMaterial.new()
+
+	material.shader = GLASS_SHADER
 
 	return material
 

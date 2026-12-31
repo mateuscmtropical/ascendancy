@@ -1,0 +1,284 @@
+class_name KeepHalls
+extends Node3D
+## A masmorra fechada das armaduras vivas, por dentro (HallsPlan): seis salões de abóbada, cada um
+## com a classe dele de guardas atrás de uma grade que só sobe quando eles caem, e Aldric no trono,
+## que se vê da entrada pela grade curta. Quem traz o herói e o leva embora é a porta (KeepDoor);
+## aqui dentro, cair é acordar ao pé do fogo da entrada (PlayerCombat.refuge), com o que já se
+## venceu vencido, e o caminho curto até o trono aberto para quem já chegou lá.
+##
+## Este nó nunca gira: as armaduras andam em retângulos do mundo (CreaturePen).
+
+## O herói quer sair pela porta da entrada.
+signal wants_out
+## Pisou um cômodo (HallsPlan.ROOMS).
+signal arrived(title: String)
+
+const KITS: Array[String] = [
+	HallsPlan.KIT, DungeonKit.CASTLE, "res://art/dungeons/keep_kit.glb", KeepWorks.KIT
+]
+const BOSS: StringName = &"boss_2"
+const TITLE: String = "The Forsworn Keep"
+## O nome que aparece ao pisar cada salão pela primeira vez.
+const NAME_BY_ROOM: Dictionary[String, String] = {
+	"Hall of oaths": "The Hall of Oaths",
+	"Crypt": "The Thirteen Beds",
+	"Long gallery": "The Long Gallery",
+	"Star chamber": "The Stopped Stars",
+}
+const ARENA_ROOM: String = "Throne hall"
+const FIRE_ROOM: String = "Threshold"
+const LEAVE: String = "Leave the keep"
+const LEAVE_REACH: float = 2.4
+const PROMPT_HEIGHT: float = 2.3
+const DOOR_HEIGHT: float = 6.0
+## O teto da luta, sobre o piso dela.
+const ARENA_CEILING: float = 24.0
+const LOOK_AHEAD: Vector3 = Vector3(0.0, 1.6, -12.0)
+
+var rooms: Dictionary[String, HallRoom] = {}
+var guards: Dictionary[String, HallGuards] = {}
+var gates: Dictionary[String, HallGate] = {}
+## A grade da entrada, por onde se vê o trono.
+var short_cut: HallGate
+var fight: BossFight
+var chest: DungeonChest
+var way_out: DungeonSwitch
+var titles: PlaceTitle = PlaceTitle.new()
+var gloom: KeepGloom = KeepGloom.new()
+var hero: Node3D
+
+var _kit: DungeonKit
+## O cômodo em que o herói está; vazio, fora daqui.
+var _here: String = ""
+var _named: Array[String] = []
+
+
+static func raise() -> KeepHalls:
+	var halls: KeepHalls = KeepHalls.new()
+
+	halls.name = "KeepHalls"
+	halls._kit = DungeonKit.of_all(KITS)
+	LivingArmorModel.prepare_role_shells()
+	halls._build()
+
+	return halls
+
+
+## Quem anda aqui dentro e o céu do mundo lá fora (sem ele, a luz do lugar é a da cena). Chame com
+## este nó já na árvore, no lugar dele.
+func take_in(visitor: Node3D, day_night: DayNightCycle) -> void:
+	hero = visitor
+	gloom.day_night = day_night
+	_combat().refuge = refuge
+	guards.values().map(_introduce)
+	_station_boss()
+	_show_from("")
+
+
+## Põe o herói na entrada, de costas para a porta, com tudo de volta aos postos.
+func let_in() -> void:
+	restore()
+	_stand(HallsDressing.ENTRY)
+	_physics_process(0.0)
+
+
+## As armaduras voltam aos postos e as grades descem; Aldric se cuida sozinho (BossFight).
+func restore() -> void:
+	_named.clear()
+	guards.values().map(func(band: HallGuards) -> void: band.call_up())
+	gates.values().map(func(gate: HallGate) -> void: gate.shut())
+	short_cut.shut()
+
+
+func is_inside(point: Vector3) -> bool:
+	return gloom.box.has_point(to_local(point))
+
+
+## Onde o herói está agora; vazio, fora daqui.
+func here() -> String:
+	return _here
+
+
+## O lugar de acordar de quem cai aqui dentro; null para quem está fora.
+func refuge() -> Variant:
+	if hero == null or not is_inside(hero.global_position):
+		return null
+
+	return Transform3D(Basis(), to_global(HallsDressing.WAKING))
+
+
+## (x, z) do mundo -> altura do piso; NAN fora dos cômodos.
+func ground_at(x: float, z: float) -> float:
+	return global_position.y + HallsGround.height_at(x - global_position.x, z - global_position.z)
+
+
+## A sala da luta: do estrado à porta, com os dois vãos que a névoa fecha.
+func arena() -> BossRoom:
+	var found: BossRoom = BossRoom.new()
+	var floor_area: Rect2 = HallsDressing.ARENA
+
+	found.middle = to_global(HallsDressing.ARENA_CENTER)
+	found.ceiling = ARENA_CEILING
+
+	for corner: Vector2 in [
+		floor_area.position,
+		Vector2(floor_area.end.x, floor_area.position.y),
+		floor_area.end,
+		Vector2(floor_area.position.x, floor_area.end.y),
+	]:
+		found.outline.append(corner + _origin())
+
+	for door: Array in HallsPlan.doors_of(ARENA_ROOM):
+		found.add_door(door[0] + _origin(), door[1] + _origin(), found.middle.y, DOOR_HEIGHT)
+
+	return found
+
+
+func _physics_process(_delta: float) -> void:
+	if hero == null:
+		return
+
+	var title: String = (
+		HallsPlan.room_at(to_local(hero.global_position)) if is_inside(hero.global_position) else ""
+	)
+
+	# No vão de uma porta não há cômodo: vale o de antes.
+	if title == _here or (title.is_empty() and is_inside(hero.global_position)):
+		return
+
+	_here = title
+	_show_from(title)
+
+	if not title.is_empty():
+		_arrive(title)
+
+
+func _arrive(title: String) -> void:
+	if title == ARENA_ROOM:
+		short_cut.open()
+
+	if NAME_BY_ROOM.has(title) and title not in _named:
+		_named.append(title)
+		titles.show_name(NAME_BY_ROOM[title])
+
+	arrived.emit(title)
+
+
+## Só se desenha e só roda o que se vê de title; vazio, nada.
+func _show_from(title: String) -> void:
+	var seen: Array = [] if title.is_empty() else HallsPlan.seen_from(title)
+
+	for one in rooms:
+		rooms[one].show_while(one in seen)
+
+	if fight != null:
+		fight.visible = ARENA_ROOM in seen
+
+
+func _build() -> void:
+	var box: AABB = HallsPlan.box_of(FIRE_ROOM)
+
+	for title in HallsPlan.ROOMS:
+		rooms[title] = HallRoom.raise(title, _kit)
+		add_child(rooms[title])
+		box = box.merge(HallsPlan.box_of(title))
+
+	for gate: Array in HallsDressing.GATES:
+		var band: HallGuards = HallGuards.of_room(gate[0])
+
+		gates[gate[0]] = _hang_gate(gate[0], gate[1], gate[2])
+		guards[gate[0]] = band
+		band.fell.connect(gates[gate[0]].open)
+		rooms[gate[0]].add_child(band)
+
+	short_cut = _hang_gate(FIRE_ROOM, HallsDressing.SHORT_CUT, 0.0)
+	gloom.box = box
+	add_child(gloom)
+	add_child(titles)
+	HallsDressing.WORDS.map(_cut_words)
+	_leave_chest()
+	_open_way_out()
+
+
+func _hang_gate(title: String, spot: Vector3, turn: float) -> HallGate:
+	var gate: HallGate = HallGate.make(_kit, spot, turn)
+
+	rooms[title].add_child(gate, true)
+
+	return gate
+
+
+func _cut_words(listed: Array) -> void:
+	var stone: CarvedStone = CarvedStone.new(listed[2], listed[3], listed[4])
+
+	stone.position = listed[1]
+	rooms[listed[0]].add_child(stone, true)
+
+
+func _leave_chest() -> void:
+	chest = DungeonChest.make(_kit)
+	chest.position = HallsDressing.CHEST
+	chest.rotation_degrees.y = HallsDressing.CHEST_TURN
+	chest.key = HallsDressing.CHEST_KEY
+	chest.loot = HallsDressing.CHEST_LOOT
+	chest.coins = HallsDressing.CHEST_COINS
+	rooms[HallsDressing.CHEST_ROOM].add_child(chest)
+
+
+func _open_way_out() -> void:
+	way_out = DungeonSwitch.make(LEAVE, LEAVE_REACH, PROMPT_HEIGHT)
+	way_out.name = "WayOut"
+	way_out.position = HallsDressing.WAY_OUT
+	way_out.used.connect(
+		func() -> void:
+			way_out.reset()
+			wants_out.emit()
+	)
+	rooms[FIRE_ROOM].add_child(way_out)
+
+
+func _introduce(band: HallGuards) -> void:
+	band.prey = hero
+	band.ground = ground_at
+
+
+func _station_boss() -> void:
+	fight = BossFight.new()
+	fight.name = "BossFight"
+	fight.ground = ground_at
+	fight.room = arena()
+	fight.placed.connect(_seat)
+	add_child(fight)
+	fight.setup(BOSS, fight.room.middle, HallsDressing.ARENA.size.y * 0.5, hero)
+	ArmorSoul.warm(hero)
+	ArmorStrikes.warm(hero)
+	BossTriumph.warm(hero)
+
+
+## O chefe espera sentado no trono (KeepDungeon.seat).
+func _seat(boss: Boss) -> void:
+	KeepDungeon.seat(
+		boss, global_transform * HallsPlan.placed(HallsDressing.THRONE, HallsDressing.THRONE_TURN)
+	)
+
+
+## O herói de pé em spot (na planta), com o olhar para o fundo do salão.
+func _stand(spot: Vector3) -> void:
+	var walker: CharacterBody3D = hero as CharacterBody3D
+
+	hero.global_transform = Transform3D(Basis(), to_global(spot))
+	hero.reset_physics_interpolation()
+
+	if walker != null:
+		walker.velocity = Vector3.ZERO
+
+	_combat().camera.look_toward(to_global(spot + LOOK_AHEAD))
+	_combat().model.global_rotation.y = PI
+
+
+func _combat() -> PlayerCombat:
+	return hero.get_node(^"PlayerCombat") as PlayerCombat
+
+
+func _origin() -> Vector2:
+	return Vector2(global_position.x, global_position.z)
