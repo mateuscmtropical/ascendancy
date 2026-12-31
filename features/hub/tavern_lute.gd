@@ -73,10 +73,11 @@ func _process(delta: float) -> void:
 ## Deslocamento da mão direita sobre as cordas no instante t: batida forte e fraca, e o pulso
 ## sobe e desce um pouco fora do plano do tampo.
 static func strum_offset(seconds: float) -> Vector3:
-	var beat: float = sin(TAU * STRUM_HERTZ * seconds)
+	var phase := TAU * STRUM_HERTZ * seconds
+	var beat := sin(phase + 0.22 * sin(phase))
 	var accent: float = 0.7 + 0.3 * sin(TAU * STRUM_HERTZ * seconds / 4.0)
 
-	return Vector3(beat * accent * STRUM_SWING.x, 0.0, absf(beat) * STRUM_SWING.y)
+	return Vector3(beat * accent * STRUM_SWING.x, 0.0, (0.5 - 0.5 * cos(phase)) * STRUM_SWING.y)
 
 
 ## Tocando (na pose de tocar, braços nele, dedilhando) ou não (a pé: nas costas, braços soltos).

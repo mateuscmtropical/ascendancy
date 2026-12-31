@@ -179,6 +179,7 @@ func _ensure_model() -> void:
 	_model.start_offset_seconds = float(absi(hash(name)) % 100) / 10.0
 	_model.uses_distance_detail = true
 	add_child(_model)
+	WalkingNpc.Gesture.new().attach(_model, &"guest")
 	_stop_animating_off_screen()
 
 	if plays_lute:

@@ -51,10 +51,16 @@ static func pulse(t: float, start: float, top: float, release: float, end: float
 	return smoothstep(start, top, t) * (1.0 - smoothstep(release, end, t))
 
 
-static func pose(role: StringName, seconds: float, _phase: float, _clip: StringName) -> Vector3:
+static func pose(role: StringName, seconds: float, _phase: float, clip: StringName) -> Vector3:
 	var turn := Vector3.ZERO
 	match role:
 		&"street":
 			var t := fposmod(seconds, 5.6)
 			turn = Vector3(0, 0.18, -0.035) * pulse(t, 1.0, 1.4, 1.95, 2.55)
+		&"guest":
+			if clip != &"ual1/Walk":
+				var t := fposmod(seconds, 4.8)
+				var listen := pulse(t, 0.2, 0.68, 1.7, 2.2)
+				var nod := pulse(t, 1.0, 1.2, 1.22, 1.56)
+				turn = Vector3(0.11 * nod, -0.12 * listen, 0.06 * listen)
 	return turn
