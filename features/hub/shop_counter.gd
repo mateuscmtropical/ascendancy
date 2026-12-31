@@ -65,6 +65,8 @@ func is_prompt_shown() -> bool:
 func _on_body_entered(body: Node3D) -> void:
 	if body is PlayerController:
 		_players_near += 1
+		if _players_near == 1 and get_parent() is WalkingNpc:
+			(get_parent() as WalkingNpc).greet(&"welcome")
 		_prompt.visible = true
 
 

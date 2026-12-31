@@ -149,6 +149,13 @@ func _physics_process(delta: float) -> void:
 
 
 ## O corpo do morador (para prender nele o que ele carrega).
+func greet(kind: StringName) -> void:
+	if _gesture == null:
+		_gesture = Gesture.new()
+		_gesture.attach(_model, manner)
+	_gesture.greet(kind)
+
+
 func model() -> CharacterModel:
 	return _model
 

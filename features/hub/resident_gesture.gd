@@ -66,4 +66,7 @@ static func pose(role: StringName, seconds: float, _phase: float, clip: StringNa
 		&"bard":
 			var beat := TAU * TavernLute.STRUM_HERTZ * seconds / 4.0
 			turn = Vector3(0.052 * sin(beat * 2.0 - 0.45), 0.0, 0.076 * sin(beat))
+		&"welcome":
+			var bow := pulse(seconds, 0.0, 0.27, 0.34, 0.73)
+			turn = Vector3(0.19 * bow, 0.0, -0.04 * bow)
 	return turn
