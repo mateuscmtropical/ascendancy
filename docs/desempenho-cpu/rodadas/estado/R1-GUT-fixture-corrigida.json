@@ -1,12 +1,18 @@
 {
   "inicio_utc": "2026-12-30T23:29:35+00:00",
-  "checado_utc": "2026-12-30T23:56:44.268561+00:00",
-  "scripts": 252,
-  "passaram": 1803,
-  "total": 1803,
-  "falhas": [],
+  "checado_utc": "2026-12-31T00:04:22.776083+00:00",
+  "scripts": 305,
+  "passaram": 2224,
+  "total": 2225,
+  "falhas": [
+    [
+      "test_player_controller.gd",
+      15,
+      16
+    ]
+  ],
   "erro_script": 0,
-  "atual": "test_map_travel.gd",
+  "atual": "test_saved_hero.gd",
   "rc": null,
   "resultado": null
 }
