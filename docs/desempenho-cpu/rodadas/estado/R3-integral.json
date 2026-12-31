@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-31T05:22:49+00:00",
-  "checado_utc": "2026-12-31T06:10:38.992934+00:00",
-  "scripts": 375,
-  "passaram": 2746,
-  "total": 2748,
+  "checado_utc": "2026-12-31T06:19:49.875264+00:00",
+  "scripts": 456,
+  "passaram": 3350,
+  "total": 3352,
   "falhas": [
     [
       "test_creature_voice.gd",
@@ -17,7 +17,7 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_town_gates.gd",
+  "atual": "test_wilds_scars.gd",
   "rc": null,
   "resultado": null,
   "candidato": "3413e50d80ee2d6f9c710bc082151f10a624989c",
