@@ -1,12 +1,18 @@
 {
   "inicio_utc": "2026-12-31T05:22:49+00:00",
-  "checado_utc": "2026-12-31T05:28:52.283822+00:00",
-  "scripts": 78,
-  "passaram": 539,
-  "total": 539,
-  "falhas": [],
+  "checado_utc": "2026-12-31T05:41:48.369409+00:00",
+  "scripts": 157,
+  "passaram": 1148,
+  "total": 1149,
+  "falhas": [
+    [
+      "test_creature_voice.gd",
+      4,
+      5
+    ]
+  ],
   "erro_script": 0,
-  "atual": "test_citadel.gd",
+  "atual": "test_fireball_over_old_ground.gd",
   "rc": null,
   "resultado": null,
   "candidato": "3413e50d80ee2d6f9c710bc082151f10a624989c",
