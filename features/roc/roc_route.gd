@@ -46,17 +46,24 @@ func spot(offset: float = 0.0) -> Vector3:
 
 ## Onde ela está e como: o rumo de frente (+Z), deitada para dentro da volta.
 func frame() -> Transform3D:
-	var from: float = minf(travelled, length() - AHEAD)
-	var here: Vector3 = _curve.sample_baked(maxf(from, 0.0), true)
-	var next: Vector3 = _curve.sample_baked(maxf(from, 0.0) + AHEAD * 0.5, true) - here
-	var later: Vector3 = _curve.sample_baked(maxf(from, 0.0) + AHEAD * 1.5, true) - here - next
-	var flat: Vector3 = Vector3(next.x, 0.0, next.z)
-	var turn: float = flat.signed_angle_to(Vector3(later.x, 0.0, later.z), Vector3.UP)
-	var basis: Basis = Basis.looking_at(next.normalized(), Vector3.UP, true)
-
-	return Transform3D(
-		basis * Basis(Vector3.BACK, -clampf(turn * BANK, -MOST_BANK, MOST_BANK)), spot()
-	)
+	# O olhar continua à frente quando a ponta da asa já começa a
+	# baixar. Roc, 13–17 s. Distribuir a curva por duas janelas evita
+	# uma troca seca de borda na passagem entre dois arcos.
+	var ahead := spot(AHEAD * 0.5) - spot(-AHEAD * 0.25)
+	if ahead.is_zero_approx():
+		return Transform3D(Basis.IDENTITY, spot())
+	var flat := ahead.slide(Vector3.UP)
+	var turn := 0.0
+	if not flat.is_zero_approx():
+		var near := (spot(AHEAD * 1.5) - spot(AHEAD * 0.5)).slide(Vector3.UP)
+		var far := (spot(AHEAD * 2.5) - spot(AHEAD * 1.5)).slide(Vector3.UP)
+		turn = flat.signed_angle_to(near, Vector3.UP) * 0.68
+		turn += flat.signed_angle_to(far, Vector3.UP) * 0.19
+	var fade := smoothstep(0.0, AHEAD * 2.5, minf(travelled, left()))
+	var bank := -clampf(turn * BANK, -MOST_BANK, MOST_BANK) * fade
+	var up := Vector3.UP if flat.length_squared() > 0.0001 else Vector3.FORWARD
+	var basis := Basis.looking_at(ahead.normalized(), up, true)
+	return Transform3D(basis * Basis(Vector3.BACK, bank), spot())
 
 
 ## Sobe (positivo) ou desce, em metros por metro.

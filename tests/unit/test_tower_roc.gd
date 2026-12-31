@@ -151,3 +151,17 @@ func _step(direction: Vector3) -> void:
 	_hero.climb_step(direction * SPEED * STEP)
 	_hero.velocity = direction * SPEED + Vector3.UP * fall
 	_hero.move_and_slide()
+
+
+func test_roc_banks_inside_the_turn_and_levels_out_before_landing() -> void:
+	var route := RocRoute.new([Vector3.ZERO, Vector3(0, 0, 30), Vector3(32, 0, 46)])
+	var roll := 0.0
+	for tick in 121:
+		route.travelled = route.length() * tick / 120.0
+		var frame := route.frame()
+		assert_true(frame.basis.is_finite())
+		assert_true(frame.origin.is_equal_approx(route.spot()))
+		roll = maxf(roll, frame.basis.y.x)
+		if tick == 0 or tick == 120:
+			assert_almost_eq(frame.basis.y.y, 1.0, 0.001)
+	assert_gt(roll, 0.2)
