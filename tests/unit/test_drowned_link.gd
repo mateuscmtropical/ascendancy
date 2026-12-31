@@ -220,3 +220,19 @@ static func _ponds_among(strips: PackedFloat32Array) -> Array[Vector3]:
 
 static func _holds(pond: Vector3, spot: Vector2) -> bool:
 	return Vector2(pond.x, pond.y).distance_to(spot) < pond.z + 4.0
+
+
+func test_call_lifts_the_muzzle_and_releases_to_the_original_pose() -> void:
+	var sleeper := _lake.sleeper
+	sleeper.risen = 1.0
+	var quiet := sleeper.head.transform
+	sleeper._jaw.rotation.x = LakeSleeper.JAW_OPEN
+	sleeper._pose()
+	assert_gt(sleeper.head.position.y, quiet.origin.y)
+	assert_gt(sleeper.head.basis.z.y, quiet.basis.z.y)
+	sleeper._jaw.rotation.x = LakeSleeper.JAW_SHUT
+	sleeper._pose()
+	assert_true(sleeper.head.transform.is_equal_approx(quiet))
+	sleeper.risen = 0.0
+	for index in sleeper.rings.size():
+		assert_eq(sleeper.rings[index].position, LakeSleeper._laid_at(index))

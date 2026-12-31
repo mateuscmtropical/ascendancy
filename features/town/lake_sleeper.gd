@@ -191,6 +191,8 @@ func _live(delta: float, away: float) -> void:
 	_seconds += delta
 
 	if is_stirring:
+		if risen >= 1.0:
+			_pose()
 		return
 
 	if away < GAZES_FROM:
@@ -230,8 +232,13 @@ func _set_risen(value: float) -> void:
 ## Cabeça e pescoço entre dormindo (deitados na água, como sempre) e erguidos numa curva só.
 func _pose() -> void:
 	var breath: float = sin(_seconds * 0.7) * BREATH * risen
-	var turn: Basis = Basis.from_euler(Vector3(_gaze.y, _gaze.x, 0.0) * risen)
-	var up: Vector3 = RISEN + Vector3(0.0, breath, 0.0)
+	# Worm, 5–7,5 s. O arco se forma na base e a nuca sai da água
+	# por último. Ao chamar, ergue a boca junto com a abertura do maxilar.
+	var arch := sin(PI * risen)
+	var call := smoothstep(JAW_SHUT, JAW_OPEN, _jaw.rotation.x) * risen
+	var turn := Basis.from_euler(Vector3(_gaze.y * risen - 0.16 * call, _gaze.x * risen, 0))
+
+	var up := RISEN + Vector3(0.0, breath + 0.25 * call, -0.46 * arch - 0.12 * call)
 
 	head.transform = Transform3D(turn, Vector3.ZERO.lerp(up, risen))
 
@@ -239,11 +246,13 @@ func _pose() -> void:
 		var share: float = (index + 0.55) / RINGS
 		var laid: Vector3 = _laid_at(index)
 		var raised: Transform3D = _along(share, up, turn)
+		# Nenhum atraso residual nas duas poses de repouso.
+		var lift := risen + 0.14 * arch * share
 		var lean: Quaternion = Quaternion.IDENTITY.slerp(
-			raised.basis.get_rotation_quaternion(), risen
+			raised.basis.get_rotation_quaternion(), lift
 		)
 
-		rings[index].transform = Transform3D(Basis(lean), laid.lerp(raised.origin, risen))
+		rings[index].transform = Transform3D(Basis(lean), laid.lerp(raised.origin, lift))
 
 
 static func _ring_size(index: int) -> float:
