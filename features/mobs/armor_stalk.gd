@@ -32,6 +32,10 @@ const LEAVE_SPEED: float = 3.8
 const LEAVE_BACK: float = 0.9
 ## Outra do bando no meio da cadeia: espera a vez rodeando, no máximo isto além da volta.
 const TURN_SECONDS: float = 1.0
+## Quanto tempo antes do bote o véu se rasga para o herói reagir, e a espera depois de um golpe
+## rasgar o véu antes de sumir de novo.
+const REVEAL_SECONDS: float = 0.22
+const VEIL_COOLDOWN: float = 1.2
 
 var _pass_left: float = PASS_SECONDS.y
 var _leave_left: float = 0.0
@@ -40,12 +44,29 @@ var _radius: float = RADIUS.y
 var _side: float = 1.0
 var _is_pouncing: bool = false
 var _is_chasing: bool = false
+var _reveal_left: float = 0.0
+var _veil_wait: float = 0.0
+var _was_covering: bool = false
+var _veil_health: float = 0.0
 
 
 ## Um passo da caça (ArmorTactics.hunt_of); entre um golpe e outro, nunca no meio deles.
 func hunt(delta: float, creature: Creature) -> void:
 	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
+	var veil: ShadowVeil = ShadowVeil.of(creature)
 	var is_seen: bool
+
+	_reveal_left = maxf(_reveal_left - delta, 0.0)
+	_veil_wait = maxf(_veil_wait - delta, 0.0)
+
+	if (
+		_was_covering
+		and not veil.is_covering()
+		and creature.vitals.value(Vitals.Pool.HEALTH) < _veil_health - 0.01
+	):
+		_veil_wait = VEIL_COOLDOWN
+
+	_was_covering = veil.is_covering()
 
 	if _is_pouncing:
 		_is_pouncing = false
@@ -80,14 +101,33 @@ func hunt(delta: float, creature: Creature) -> void:
 	_prowl(delta, creature, to_prey, is_seen)
 
 
-## Já descansou da cadeia de antes, e lhe vê as costas ou a volta acabou.
+## Já descansou da cadeia de antes, e lhe vê as costas ou a volta acabou. Se ainda está no véu,
+## rasga-o um instante antes do bote para o jogador ter tempo de reagir.
 func _may_pounce(creature: Creature, to_prey: Vector3) -> bool:
 	var is_behind: bool = ArmorTactics.front_of(creature.prey).dot(-to_prey.normalized()) < BACK_COS
+	var veil: ShadowVeil = ShadowVeil.of(creature)
+
+	if _reveal_left > 0.0:
+		return false
 
 	if creature._cooldown > 0.0 or not (is_behind or _pass_left <= 0.0):
 		return false
 
-	return _pass_left <= -TURN_SECONDS or not _is_crowded(creature)
+	if _pass_left > -TURN_SECONDS and _is_crowded(creature):
+		return false
+
+	if veil.is_covering():
+		if to_prey.length() > minf(creature._artist.opens_from, POUNCE_FROM.y):
+			return false
+
+		veil.tear()
+		_was_covering = false
+		_reveal_left = REVEAL_SECONDS
+		_pass_left = minf(_pass_left, 0.0)
+
+		return false
+
+	return true
 
 
 ## Outra já está no meio da cadeia dela.
@@ -125,12 +165,19 @@ func _prowl(delta: float, creature: Creature, to_prey: Vector3, is_seen: bool) -
 	)
 
 
-## De lado em volta dele, away para fora da roda. Barrada por uma parede, vira para o outro lado.
+## De lado em volta dele, away para fora da roda. Some no véu ao dar a volta nas costas do herói
+## (fora do aviso de bote e da pausa após ser descoberta). Barrada por uma parede, vira.
 func _go_round(
 	delta: float, creature: Creature, to_prey: Vector3, away: float, speed: float
 ) -> void:
 	var out: Vector3 = -to_prey.normalized()
 	var way: Vector3 = Vector3.UP.cross(out) * -_side + out * away
+	var veil: ShadowVeil = ShadowVeil.of(creature)
+
+	if _reveal_left <= 0.0 and _veil_wait <= 0.0 and not veil.is_covering():
+		veil.cover()
+		_was_covering = veil.is_covering()
+		_veil_health = creature.vitals.value(Vitals.Pool.HEALTH)
 
 	creature._is_wary = true
 	creature._move_along(way, speed, delta, false)
