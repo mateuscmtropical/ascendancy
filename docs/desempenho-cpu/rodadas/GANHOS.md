@@ -6,8 +6,8 @@ O número que decide R4/R5 é **tempo de CPU do processo por quadro**, com pesos
 |---|---|---|---|---|---|---|
 | R0 | — | `6ca11d9d` | Referência, não um novo ganho | — | 0% por definição | [Auditoria anterior](../resultados/main-a-pr/Roteiros-CPU-main-original.md) |
 | R1 | R0 | `91d8a35e` com correção final do cache (mesmos scripts de `39039375`) | 10,069 → 10,668 ms/quadro **brutos, não comparáveis** | Inconclusivo | Inconclusivo | [92 etapas completas](R1/painel/retomada-resumo.json); GUT completo verde (3.492/3.492), ganho global não isolado |
-| R2 | `91d8a35e` | Em desenvolvimento | — | A medir | — | [Revisão dos 15 domínios de mundo](R2/A/revisao.tsv); sistemas e magias em avaliação |
-| R3 | R2 final | — | — | — | — | Não iniciada; após a comparação decide-se se haverá R4 e R5 |
+| R2 | `91d8a35e` | `9372723c` (corrigido após as reversões) | 10,3893 → 9,9312 ms/quadro brutos | +4,41% bruto, **inconclusivo** | Inconclusivo | [92 etapas/4 processos, R2](R2/painel/FECHAMENTO.md); GUT 3.496/3.496; Python 9/9 + 10/10 |
+| R3 | `9372723c` | investigação em CPU | — | A medir | — | Após as medidas de R3, decidir R4/R5 pelo limiar estrito de 10% |
 
 **[R1: tabela detalhada dos 27 domínios, 5 operações de magia/terreno e 23 etapas do jogo](R1/TEMPOS.md).**
 
@@ -37,3 +37,8 @@ Godot 4.7.2 oficial em CPU interna, física a 60 Hz e limite real de apresentaç
 **Reprodutibilidade do painel natural:** [a própria base contra a base e a candidata contra a candidata](R1/painel/auto-comparacao.json) só casaram em 10/23 e 9/23 etapas, respectivamente. Não foi descartada nenhuma etapa para fabricar uma média. [Controle A/A de preparo com a mesma base](R1/painel/preparo-amostras.json): o tempo da simulação só deixava de avançar enquanto três carregadores trabalhavam *antes* da coleta; os quadros medidos rodaram o jogo normal. Em dois processos, a mata começou na mesma posição, com os mesmos 43 atores por espécie e os mesmos 169 chunks; o acampamento também repetiu seu censo. Ainda assim, a reação física aos ataques deslocou o jogador diferentemente; a mata terminou com 190 e 179 chunks, respectivamente. O resultado não mede um ganho. [Sonda usada](R1/painel/preparo-sonda.gd.txt). Não desativamos física, inimigos, colisões nem streaming para obrigar a medida a passar.
 
 **Fechamento R1:** oito alterações de CPU retidas na varredura de 27 domínios, mais a correção de encerramento do cache de ícones, com testes. [Lista dos 474 arquivos verdes](R1/integral-120-por-arquivo.tsv). Demonstramos ganhos nos lotes e replays discriminados; não há percentual global atribuível a R1, nem justificativa para somar os ganhos. R1 final serve de base para R2. O limiar entre R2 e R3 exige evidência positiva; um novo resultado inconclusivo não libera R4/R5.
+
+
+## R2: resultados da rodada
+
+Fogo e terreno: a criação das listas de 60 frentes caiu de 45,260 para 15,564 ms (+65,61%), com as mesmas 18.370 posições. Projéteis em 45 criaturas dispersas, 3.000 varreduras: 264,06 → 214,61 ms (+18,73%). Trilhas: 24,33 → 14,36 ms no ensaio de 22 (+40,98%). Os valores são **locais**, não ganho no jogo inteiro. Resultados completos, inclusive piores valores, em [A](R2/A), [B](R2/B) e [painel por rota](R2/painel/FECHAMENTO.md). Foram restauradas as travessias da zona de missão, preservados os eixos de combate corpo a corpo, e removida a sobrecarga comprovada na lotação cheia e no encerramento do cache ocioso. Provas e tabela correspondente no corpo do PR. Série permanece sem merge.
