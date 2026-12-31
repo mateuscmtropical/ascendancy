@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-31T00:32:15+00:00",
-  "checado_utc": "2026-12-31T00:53:45.900983+00:00",
-  "scripts": 196,
-  "passaram": 1386,
-  "total": 1387,
+  "checado_utc": "2026-12-31T00:59:46.370375+00:00",
+  "scripts": 252,
+  "passaram": 1802,
+  "total": 1803,
   "falhas": [
     [
       "test_blow_travel.gd",
@@ -12,7 +12,7 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_haven_alleys.gd",
+  "atual": "test_map_travel.gd",
   "rc": null,
   "resultado": null
 }
