@@ -1,19 +1,7 @@
 class_name QuickCast
 extends Node
-## The hero casting the starter spells (QuickSpell), part of the fight and not a stop in it: he
-## casts walking, running and in the air; a blow that already struck gives way to a cast, and as
-## soon as the spell left the hand a blow, a roll or a jump gives way to the next thing. Pressed too
-## early, it waits the same short time a blow waits (AttackWindows). A roll or a hit before the
-## spell leaves the hand takes it away and no mana is spent; only a charged one already let go
-## leaves all the same, so that a blow in its last instant does not waste the whole charge.
-##
-## A tap on Q (SpellWheel.tapped) or quick_cast (the thumb button of the mouse, or C) casts the
-## spell picked last in the wheel. Kept down, quick_cast (or the click that picked it in the wheel)
-## holds the spell in the hand and charges it, up to the level the hero's Intelligence opened and
-## his mana pays (QuickSpellNumbers.higher); letting go casts it, the right button gives it up.
-## Three casts one after the other are a chain: each gesture is another one and the third is the
-## big one. With nobody locked, the body turns to the enemy in front of it (SoftAim's cone). The
-## gesture is SpellCaster's; here are the time, the mana and the light in the hand.
+## Magias iniciais (QuickSpell) e armas conjuradas em combate: lançam andando e no ar, encadeiam
+## em três golpes e carregam na mão só enquanto o mesmo aperto que iniciou o golpe seguir segurado.
 
 signal cast_started(spell: QuickSpell)
 signal level_reached(spell: QuickSpell, level: int)
@@ -70,6 +58,9 @@ var _is_charging: bool = false
 var _ask_left: float = 0.0
 ## The button that holds the spell of now, or the one asked for: none, a tap.
 var _held_action: StringName = &""
+var _queued_held_action: StringName = &""
+## Continua verdadeiro só enquanto o MESMO aperto que iniciou o golpe não foi solto.
+var _is_cast_held: bool = false
 var _casts: int = 0
 var _rest_seconds: float = INF
 var _air_hangs_left: int = AIR_HANGS
@@ -95,7 +86,12 @@ func _ready() -> void:
 
 
 ## Before the fighter: the right button of a held spell is not a kick.
+## Também ouve a soltura do botão do golpe atual para cliques rápidos no mesmo quadro não parecerem
+## segurados.
 func _input(event: InputEvent) -> void:
+	if _is_cast_held and not _held_action.is_empty() and event.is_action_released(_held_action):
+		_is_cast_held = false
+
 	if _is_charging and event.is_action_pressed(CANCEL_ACTION):
 		give_up()
 		get_viewport().set_input_as_handled()
@@ -148,12 +144,10 @@ func ask(held: StringName = &"") -> void:
 		return
 
 	_ask_left = fighter.windows.buffer_seconds()
+	_queued_held_action = held
 
 	if _can_begin():
-		_held_action = held
 		_begin()
-	elif not _is_charging:
-		_held_action = held
 
 
 func is_casting() -> bool:
@@ -178,9 +172,15 @@ func is_charging() -> bool:
 	return _is_charging
 
 
+## O botão que começou o golpe atual continua segurado sem ter sido solto.
+func is_hold_live() -> bool:
+	return _is_key_held()
+
+
 ## The cast ends here (a roll, a hit, a blow): what already left the hand goes on by itself.
 func drop() -> void:
 	_ask_left = 0.0
+	_is_cast_held = false
 	_stop_charge()
 
 	if _casting == null:
@@ -214,6 +214,9 @@ func _advance(delta: float) -> void:
 		return
 
 	if not _has_struck:
+		if _is_cast_held and not Input.is_action_pressed(_held_action):
+			_is_cast_held = false
+
 		_glow.set_charge(FULL_GLOW.x * _seconds / _strike_at)
 		_step_in(delta)
 
@@ -341,6 +344,8 @@ func _begin() -> void:
 
 	_casts = _casts + 1 if _rest_seconds <= CHAIN_MEMORY else 0
 	_ask_left = 0.0
+	_held_action = _queued_held_action
+	_is_cast_held = not _held_action.is_empty() and Input.is_action_pressed(_held_action)
 	_casting = picked
 	_casting.level = 1
 	_casting.held_seconds = 0.0
@@ -461,7 +466,7 @@ func _on_blow_started(_move: UnarmedFighter.Move) -> void:
 
 
 func _is_key_held() -> bool:
-	return not _held_action.is_empty() and Input.is_action_pressed(_held_action)
+	return _is_cast_held and not _held_action.is_empty() and Input.is_action_pressed(_held_action)
 
 
 func _follow_hand() -> void:

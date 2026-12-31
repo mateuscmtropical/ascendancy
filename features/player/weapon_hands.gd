@@ -1,23 +1,15 @@
 class_name WeaponHands
 extends Node
-## As armas do jogador nas mãos (pelo marcador de pegada de cada glb, art/weapons) e o que muda
-## com elas. Uma tecla saca e guarda; armado, o soco corta (três cortes no UnarmedFighter) e o
-## chute, segurado, ergue o escudo; postura e passo viram os da espada (clipes melee/). No ar o
-## corte vira o mergulho. O corte deixa rastro e, se acerta, o mundo para um instante e a câmera
-## treme. Só o equipado no Inventory irmão aparece e se saca; equipar reconstrói o corpo.
-## Como no Elden Ring: só com o escudo a direita soca; E + clique esquerdo ou direito põe a espada
-## ou o escudo nas duas mãos (a outra arma é guardada) e aí o soco bate com o escudo.
-## Uma arma em cada mão (P50, o power stance do Elden Ring): o botão do escudo bate com as duas
-## juntas se são do mesmo tipo, ou só com a da esquerda; não há defesa.
+## As armas do jogador nas mãos (art/weapons): saca/guarda, cortes, escudo, mergulho no ar e
+## pegadas de uma mão, duas mãos (E + clique) ou duas armas (power stance). Só o equipado no
+## Inventory irmão aparece e se saca.
 
 const WEAPON_PATH: String = "res://art/weapons/%s.glb"
 const MAIN_WEAPON: String = "espada_curta"
 const OFF_WEAPON: String = "broquel"
 const MAIN_BONE: StringName = &"hand_r"
 const OFF_BONE: StringName = &"hand_l"
-## Eixos da arma no quadro do osso da mão: a lâmina (+Y da arma) é o +Z do osso e a frente do
-## broquel (+Z da arma) o -X dele. Os clipes melee/ viram a mão para a arma apontar aonde a pose
-## manda (tools_src/sword_rig.py) e os do KayKit levam a mão pelo osso handslot, de mesmos eixos.
+## Eixos da arma no osso da mão (+Y -> +Z do osso; frente do broquel +Z -> -X).
 const MAIN_GRIP_BASIS: Basis = Basis(
 	Vector3(0.0, 1.0, 0.0), Vector3(0.0, 0.0, 1.0), Vector3(1.0, 0.0, 0.0)
 )
@@ -47,17 +39,11 @@ const ARMED_ATTACKS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
 }
 ## Os clipes de cada pegada ficam em WeaponPoses; estes nomes seguem aqui para quem já os usa.
 const BLOCK_ANIMATION: StringName = WeaponPoses.BLOCK_ANIMATION
-## Trocar de pegada (uma mão <-> duas, pegar ou largar o escudo): a postura nova entra devagar,
-## no mesmo ponto do passo, para a mão ir ao cabo em vez de pular; sacar e guardar, em draw_blend.
+## Trocar de pegada (1M <-> 2M): postura nova entra devagar no mesmo ponto do passo.
 const HOLD_BLEND_SECONDS: float = 0.28
 const BLOCK_BLEND_SECONDS: float = 0.1
-## Quanto o escudo erguido freia o passo: o broquel é leve e não freia (pedido do dono); um escudo
-## grande, quando houver, é que pesa.
 const BLOCK_SPEED_SCALE: float = 1.0
-## Cortando andando com arma pesada o corpo segue, mais devagar (o corte prende os pés antes);
-## com arma comum o passo não muda.
 const SLASH_WALK_SPEED_SCALE: float = 0.55
-## the weapons that hang in a scabbard (WeaponMounts.scabbard)
 const SCABBARD_WEAPONS: Array[String] = [
 	"espada_curta", "espada_longa", "adaga", "espada_do_brejo", "espada_do_capitao"
 ]
@@ -84,6 +70,7 @@ var _shown_animation: StringName = &""
 var _is_two_handed: bool = false
 var _is_shield_two_handed: bool = false
 var _is_guard_shown: bool = false
+var _slash_from_input: bool = false
 ## A pegada que vale a partir do instante da troca: [espada nas duas mãos, escudo nas duas mãos].
 var _grip_after_switch: Array[bool] = [false, false]
 var _carried: CarriedWeapons = CarriedWeapons.new()
@@ -231,7 +218,8 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		event.is_action(&"attack_punch")
 		or (event.is_action(BLOCK_ACTION) and _gear.has_off_blade())
 	):
-		_fighter.is_slash_held = event.is_pressed()
+		_slash_from_input = event.is_pressed()
+		_fighter.is_slash_held = _slash_from_input
 
 	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
 		return
@@ -289,6 +277,17 @@ func _process(delta: float) -> void:
 	# lugar do estado atual: nas mãos ou guardadas.
 	if _gear.has_any() and _carried.are_missing():
 		_place_weapons()
+
+	if _slash_from_input:
+		var ctrl: PlayerController = _body as PlayerController
+		var down: bool = (
+			Input.is_action_pressed(&"attack_punch")
+			or (_gear.has_off_blade() and Input.is_action_pressed(BLOCK_ACTION))
+		)
+
+		if not down or (ctrl != null and not ctrl.is_input_enabled):
+			_slash_from_input = false
+			_fighter.is_slash_held = false
 
 	_show_guard()
 
