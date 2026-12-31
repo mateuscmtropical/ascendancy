@@ -70,3 +70,14 @@ func _cat(pose: StreetCat.Pose) -> StreetCat:
 	cat.set_process(false)
 
 	return cat
+
+
+func test_rush_draws_the_head_back_and_settles_at_the_neck() -> void:
+	var cat := _cat(StreetCat.Pose.SIT)
+	var rest := cat._head.position
+	cat.notice(Vector3.BACK, 10.0)
+	cat.live(Vector3.BACK, 0.1)
+	assert_lt(cat._head.position.z, rest.z)
+	assert_gt(cat.eye_opening(), 0.9)
+	cat.live(Vector3.BACK, 1.0)
+	assert_true(cat._head.position.is_equal_approx(rest))

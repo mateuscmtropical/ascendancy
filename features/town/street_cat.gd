@@ -52,6 +52,7 @@ var _eye_paint: ShaderMaterial = ShaderMaterial.new()
 var _clock: float = 0.0
 var _purr_left: float = 0.0
 var _stare_left: float = 0.0
+var _smoothed_rush := 0.0
 var _last_seen: Vector3 = Vector3.INF
 
 
@@ -143,7 +144,14 @@ func live(here: Vector3, delta: float) -> void:
 	else:
 		nod = 0.22
 
-	var share: float = minf(TURN_SPEED * delta, 1.0)
+	# Sustinho curto ao ouvir a corrida, depois acompanha sem perder a
+	# direção. Não usar o tempo global para iniciar a reação.
+	var age := STARE_SECONDS - _stare_left
+	var recoil := smoothstep(0.0, 0.08, age) * (1.0 - smoothstep(0.08, 0.42, age))
+	_smoothed_rush = lerpf(_smoothed_rush, recoil, 1.0 - exp(-24.0 * delta))
+	_head.position = NECKS[pose] + Vector3(0.0, 0.028, -0.038) * _smoothed_rush
+	nod -= 0.17 * _smoothed_rush
+	var share := 1.0 - exp(-TURN_SPEED * (2.6 if is_staring() else 1.0) * delta)
 
 	_head.rotation = _head.rotation.lerp(Vector3(nod, turn, lean), share)
 	_open_eyes(is_awake)
@@ -158,8 +166,10 @@ func _open_eyes(is_awake: bool) -> void:
 
 	if is_purring():
 		opening = 0.08
-	elif fposmod(_clock, BLINK_EVERY) < BLINK_SECONDS:
-		opening = 0.08
+	elif not is_staring():
+		var blink := fposmod(_clock, BLINK_EVERY) / BLINK_SECONDS
+		var close := smoothstep(0.0, 0.38, blink) * (1.0 - smoothstep(0.46, 1.0, blink))
+		opening = lerpf(opening, 0.08, close)
 
 	for eye in _eyes:
 		eye.scale = Vector3(1.0, opening, 0.5)
