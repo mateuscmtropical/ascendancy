@@ -116,15 +116,14 @@ func _is_buried(listed: Array) -> bool:
 func test_the_hero_goes_in_falls_inside_and_comes_out_where_he_was() -> void:
 	var combat: PlayerCombat = _hero.get_node(^"PlayerCombat")
 	var door: KeepDoor = _castle.door
-	var fire: Vector3
 
 	await _put_hero(_front(SealedKeep.DOORSTEP))
 	door.give.use()
 	await wait_until(_is_inside, CROSSING)
 	assert_true(_is_inside())
 	assert_eq(door.halls.here(), KeepHalls.FIRE_ROOM)
-	fire = door.halls.to_global(HallsDressing.OATH_FIRE)
-	assert_lt(combat.waking_place().origin.distance_to(fire), 4.0, "falls wake by the fire")
+	assert_eq(combat.waking_place().origin, door.to_global(door._doorstep))
+	assert_false(door.halls.is_inside(combat.waking_place().origin))
 
 	door.halls.wants_out.emit()
 	await wait_until(func() -> bool: return not _is_inside(), CROSSING)
@@ -164,3 +163,29 @@ func _hit(from: Vector3, to: Vector3) -> Dictionary:
 	return _castle.get_world_3d().direct_space_state.intersect_ray(
 		PhysicsRayQueryParameters3D.create(from, to, WORLD)
 	)
+
+
+func test_death_on_a_second_visit_resets_the_fallen_and_wakes_on_the_real_step() -> void:
+	var combat: PlayerCombat = _hero.get_node(^"PlayerCombat")
+	var door := _castle.door
+	var home := combat.home
+	door._go_in()
+	var band: HallGuards = door.halls.guards["Hall of oaths"]
+	await wait_process_frames(8)
+	var count := band.left()
+	assert_gt(count, 0)
+	band.band()[0].vitals.take_damage(9999.0)
+	await wait_physics_frames(2)
+	door._go_out()
+	await wait_physics_frames(2)
+	door._go_in()
+	assert_eq(band.left(), count - 1)
+	combat.vitals.take_damage(9999.0)
+	await wait_seconds(PlayerCombat.RESPAWN_SECONDS + 0.4)
+	assert_almost_eq(_hero.global_position, door.to_global(door._doorstep), Vector3.ONE * 0.2)
+	assert_eq(combat.home, home)
+	assert_eq(combat.keep_fallen.size(), 0)
+	await wait_until(func() -> bool: return not PlayerCombat.is_fallen(_hero), 6.0)
+	door._go_in()
+	assert_eq(band.left(), count)
+	door._go_out()

@@ -74,6 +74,7 @@ func _go_in() -> void:
 		_raise_halls()
 
 	_combat().let_go_of_the_fight()
+	halls.doorstep = to_global(_doorstep)
 	halls.let_in()
 	give.reset()
 	entered.emit()
@@ -86,6 +87,12 @@ func _raise_halls() -> void:
 	halls.global_position = global_position + Vector3.DOWN * DEPTH
 	halls.take_in(hero, day_night)
 	halls.wants_out.connect(leave)
+	_combat().waking.connect(_on_waking)
+
+
+func _on_waking(spot: Vector3) -> void:
+	if halls.is_inside(hero.global_position) and spot.is_equal_approx(halls.doorstep):
+		left.emit.call_deferred()
 
 
 func _go_out() -> void:

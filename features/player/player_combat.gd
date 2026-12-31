@@ -72,7 +72,7 @@ const KILL_SLOW_SCALE: float = 0.3
 const WOKE_IN_TOWN: String = "You wake in the town square"
 const WOKE_OUTSIDE: String = "You wake where your journey began"
 const WOKE_AT_GATE: String = "You wake at the edge of the last town you reached"
-const WOKE_BY_FIRE: String = "You wake by the fire at the gate"
+const WOKE_AT_KEEP: String = "You wake outside the keep gates"
 const COINS_LEFT_LINE: String = "Your %d coins lie where you fell"
 ## Rules of the fall, as in Elden Ring (the owner's 13/12 decision: follow the references): the
 ## coins stay where the hero fell (CoinStain) and come back if he walks there before falling
@@ -141,6 +141,8 @@ var home: Transform3D
 ## A place that keeps those who fall inside it (the closed keep, KeepHalls.refuge): called without
 ## arguments, the Transform3D to wake at while the hero is in there, else null. home stays as it is.
 var refuge: Callable
+## Postos vencidos nesta tentativa, inclusive se sair e carregar a partida.
+var keep_fallen: Dictionary = {}
 ## The coins left where the hero last fell (Elden Ring's runes); null once taken back or lost.
 var stain: CoinStain
 var answer: Answer = Answer.NONE
@@ -462,6 +464,7 @@ func _fall() -> void:
 	var pitch_before: float = minf(camera.pitch(), 0.0)
 	var yaw_before: float = camera.rotation.y
 	var rest: Transform3D = waking_place()
+	keep_fallen.clear()
 
 	KarmaCrystal.credit_kill(_last_striker if is_instance_valid(_last_striker) else null)
 	stain = CoinStain.drop_at_fall(player, stain)
@@ -481,8 +484,10 @@ func _fall() -> void:
 	await get_tree().create_timer(DARKEN_SECONDS, true, true).timeout
 	_defeat.darken()
 	await get_tree().create_timer(RESPAWN_SECONDS - DARKEN_SECONDS, true, true).timeout
+	var message := woke_line()
 	waking.emit(rest.origin)
 	player.global_transform = rest
+	player.reset_physics_interpolation()
 	player.velocity = Vector3.ZERO
 	vitals.refill()
 	_hunters.clear()
@@ -490,7 +495,7 @@ func _fall() -> void:
 	camera.swing_to(pitch_before, 0.0, 0.0, yaw_before, 0.0)
 	_hold_body_in(RISE_ANIMATION, 1.0, 0.0)
 	_mark_the_fall(false)
-	_defeat.clear(woke_line())
+	_defeat.clear(message)
 	await get_tree().create_timer(model.animation_length(RISE_ANIMATION), true, true).timeout
 	model.is_held = false
 	player.is_input_enabled = true
@@ -498,7 +503,7 @@ func _fall() -> void:
 	_is_out = false
 
 
-## Where a hero who falls now wakes: the fire of the closed keep while he is in there, else home.
+## Where a hero who falls now wakes: the outer doorstep of the closed keep, else home.
 func waking_place() -> Transform3D:
 	var inside: Variant = refuge.call() if refuge.is_valid() else null
 
@@ -514,7 +519,7 @@ func woke_line() -> String:
 		place = WOKE_AT_GATE
 
 	if waking_place() != home:
-		place = WOKE_BY_FIRE
+		place = WOKE_AT_KEEP
 
 	if dropped_coins() <= 0:
 		return place
