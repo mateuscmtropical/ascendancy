@@ -12,12 +12,23 @@ const OUTS: Array[float] = [7.0, 10.0, 13.0, 17.0]
 const NUDGES: Array[float] = [0.0, 2.5, 5.0, 8.0]
 const SHIFTS: Array[float] = [0.0, 14.0, -14.0, 28.0, -28.0]
 
+## Vetores exatamente iguais aos do teste de oito pontos; não dependem do lugar.
+static var _ring: PackedVector2Array = _ring_directions()
+
+
 var height: Callable
 var is_water: Callable
 ## (leste, sul, raio) -> troncos e pedras de pé por ali, nos pedaços já carregados.
 var obstacles: Callable = Callable()
 var trails: WildsTrails
 var places: Array[WildsPlace] = []
+
+
+static func _ring_directions() -> PackedVector2Array:
+	var directions := PackedVector2Array()
+	for step in RING_STEPS:
+		directions.append(Vector2.from_angle(TAU * step / RING_STEPS))
+	return directions
 
 
 func at(spot: Vector2) -> Vector3:
@@ -32,7 +43,7 @@ func is_good(spot: Vector2, radius: float) -> bool:
 		return false
 
 	for step in RING_STEPS:
-		var edge: Vector2 = spot + Vector2.from_angle(TAU * step / RING_STEPS) * radius
+		var edge: Vector2 = spot + _ring[step] * radius
 
 		if is_water.call(edge.x, edge.y):
 			return false
@@ -48,7 +59,7 @@ func is_good(spot: Vector2, radius: float) -> bool:
 func clear_spot(spot: Vector2, radius: float) -> Vector2:
 	for away in NUDGES:
 		for step in RING_STEPS if away > 0.0 else 1:
-			var tried: Vector2 = spot + Vector2.from_angle(TAU * step / RING_STEPS) * away
+			var tried: Vector2 = spot + _ring[step] * away
 
 			if not is_wooded(tried, radius) and (away == 0.0 or _is_off_road(tried, radius)):
 				return tried
@@ -67,19 +78,19 @@ func _is_off_road(spot: Vector2, radius: float) -> bool:
 
 
 func is_near_place(spot: Vector2) -> bool:
-	return places.any(
-		func(place: WildsPlace) -> bool:
-			return place.distance_to_core(spot.x, spot.y) < CLEAR_OF_PLACES
-	)
+	for place in places:
+		if place.distance_to_core(spot.x, spot.y) < CLEAR_OF_PLACES:
+			return true
+	return false
 
 
 ## Um pedaço bom ao lado da estrada, perto de `travelled`: Vector3(leste, sul, metros da estrada),
 ## ou INF se não há.
 func beside_road(line: RoadLine, travelled: float, radius: float) -> Vector3:
 	for shift in SHIFTS:
+		var along: float = clampf(travelled + shift, 0.0, line.length)
 		for out in OUTS:
 			for side: float in [1.0, -1.0]:
-				var along: float = clampf(travelled + shift, 0.0, line.length)
 				var spot: Vector2 = line.beside(along, (line.half + out) * side)
 
 				if _is_off_road(spot, radius):

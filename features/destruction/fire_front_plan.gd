@@ -121,29 +121,52 @@ func _list() -> void:
 	var origin := Vector2i(center.floor())
 	var grid := Rect2i(0, 0, _columns, _columns)
 	var samples := Rect2i(0, 0, _samples_per_side, _samples_per_side)
-	var order := 1
+	var last := _columns - 1
+	var end := orders_of(front.z)
 
-	if _can_light_cell(origin, center, grid, samples):
+	if grid.has_point(origin) and _can_light_cell(origin, center, samples):
 		orders.append(0)
-	# orders_of(r) cobre exatamente o centro e ceil(r) + 1 anéis completos.
-	# O percurso é o mesmo de cell_at; não recalcular raiz e lado a cada célula.
-	for ring in range(1, ceili(front.z) + 2):
-		for side in 4:
-			var cell: Vector2i = origin + RING_CORNERS[side] * ring
-			var along: Vector2i = RING_DIRECTIONS[side]
+	# Só os anéis que chegam à grade; cada lado conserva o índice da espiral
+	# completa mesmo que o início ou o fim dele fiquem fora desta frente.
+	if last >= 0:
+		var first_ring := maxi(
+			1, maxi(maxi(-origin.x, origin.x - last), maxi(-origin.y, origin.y - last))
+		)
+		var far_ring := maxi(
+			maxi(absi(origin.x), absi(last - origin.x)), maxi(absi(origin.y), absi(last - origin.y))
+		)
+		for ring in range(first_ring, mini(ceili(front.z) + 1, far_ring) + 1):
+			var width := 2 * ring
+			var order := (width - 1) * (width - 1)
+			for side in 4:
+				_list_side(
+					origin + RING_CORNERS[side] * ring, RING_DIRECTIONS[side],
+					width, order, center, samples
+				)
+				order += width
+	orders.append(end)
 
-			for _offset in 2 * ring:
-				if _can_light_cell(cell, center, grid, samples):
-					orders.append(order)
-				cell += along
-				order += 1
 
-	orders.append(order)
+func _list_side(
+	start: Vector2i, along: Vector2i, width: int, order: int, center: Vector2, samples: Rect2i
+) -> void:
+	var horizontal := along.x != 0
+	var fixed_coord := start.y if horizontal else start.x
+	if fixed_coord < 0 or fixed_coord >= _columns:
+		return
+	var moving := start.x if horizontal else start.y
+	var positive := (along.x if horizontal else along.y) > 0
+	var first := maxi(0, -moving if positive else moving - (_columns - 1))
+	var limit := mini(width, _columns - moving if positive else moving + 1)
+	var cell := start + along * first
+
+	for offset in range(first, limit):
+		if _can_light_cell(cell, center, samples):
+			orders.append(order + offset)
+		cell += along
 
 
-func _can_light_cell(cell: Vector2i, center: Vector2, grid: Rect2i, samples: Rect2i) -> bool:
-	if not grid.has_point(cell):
-		return false
+func _can_light_cell(cell: Vector2i, center: Vector2, samples: Rect2i) -> bool:
 	var middle: Vector2 = Vector2(cell) + Vector2(0.5, 0.5)
 	if middle.distance_to(center) > front.z:
 		return false

@@ -13,8 +13,12 @@ func test_listed_fire_front_preserves_sparse_spiral_order_at_edges() -> void:
 	for i in SAMPLES * SAMPLES:
 		mask[i * BlastGround.MASK_CHANNELS + BlastGround.BURN_CHANNEL] = (i * 37 + 13) % 256
 
-	for at: Vector2 in [Vector2(-1.75, 0.5), Vector2(9.5, 7.25), Vector2(23.25, 23.5)]:
-		for radius: float in [-3.5, 0.0, 3.5, 14.0, 17.25]:
+	var origins: Array[Vector2] = [
+		Vector2(-1.75, 0.5), Vector2(9.5, 7.25), Vector2(23.25, 23.5), Vector2(-18, -19),
+		Vector2(40, 5), Vector2(41, 43), Vector2(0.5, 36)
+	]
+	for at in origins:
+		for radius: float in [-3.5, 0.0, 3.5, 14.0, 17.25, 42.0]:
 			var plan := FireFrontPlan.new()
 			plan.front = Vector3(at.x, at.y, radius)
 			plan._columns = COLUMNS
