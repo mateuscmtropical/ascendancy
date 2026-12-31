@@ -126,6 +126,18 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[0.97, "ease", {"neck": Vector3(18, -32, 0), "head": Vector3(8, -12, -24)}],
+			# Lobo, 23–24 s. Retira o focinho primeiro, prende a mandíbula mais um instante.
+			[
+				1.08,
+				"out",
+				{
+					"jaw": Vector3(2, 0, 0),
+					"head": Vector3(2, -3, -8),
+					"neck": Vector3(-4, -34, 0),
+					"hips_at": Vector3(0.05, -0.16, 0.13),
+					"tail_tip": Vector3(14, 36, 0)
+				}
+			],
 			[
 				1.2,
 				"ease",
@@ -426,7 +438,29 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"forefoot.R": Vector3(-0.07, 0, 0.12),
 				}
 			],
+			# As patas seguram o recuo do sopro, a cauda ainda sobe.
+			[
+				1.24,
+				"out",
+				{
+					"neck": Vector3(14, 0, 0),
+					"head": Vector3(-11, 0, 0),
+					"jaw": Vector3(39, 0, 0),
+					"hips_at": Vector3(0, -0.17, 0.05),
+					"tail": Vector3(24, 12, 0)
+				}
+			],
 			[1.75, "line", {"neck": Vector3(21, 0, 0), "hips_at": Vector3(0, -0.14, 0.12)}],
+			[
+				2.04,
+				"out",
+				{
+					"jaw": Vector3(9, 0, 0),
+					"neck": Vector3(9, 0, 0),
+					"head": Vector3(-7, 0, 0),
+					"tail": Vector3(11, -8, 0)
+				}
+			],
 			[2.8, "ease", READY],
 		],
 	},
