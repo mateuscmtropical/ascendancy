@@ -3,8 +3,8 @@ extends "res://features/inventory/item_labels.gd"
 ## Os itens do andar 1: nome, aba, raridade (1 a 5 estrelas, a cor do cartão como no Genshin), o
 ## modelo que vira o ícone, o texto (em inglês) e o preço em moedas (a loja paga SELL_SHARE dele,
 ## como o NPC do Ragnarok). Os consumíveis dizem o que devolvem de cada barra; o que se veste ou
-## empunha traz os status (stats). Na roupa, a defesa vem das estrelas, não do tipo: a da loja é a
-## do tipo comprado (alfaiate 1 estrela, armeiro 3), e a que cai de bicho sai sorteada (GearRoll).
+## empunha traz os status (stats). A raridade de cada peça é fixa em qualquer origem.
+## A defesa das roupas sorteadas varia só dentro da faixa dessa raridade (GearRoll).
 ## Porquês em docs/review/economia_referencias.md e equipamento_referencias.md.
 
 ## A loja paga esta parte do valor (arredondada para baixo) por um item vendido.

@@ -37,20 +37,26 @@ static func bring_back(bag: Inventory, kept: Dictionary) -> void:
 
 	for item: String in items:
 		if items[item] is int and items[item] > 0 and not ItemCatalog.info(item).is_empty():
-			bag._counts[StringName(item)] = items[item]
+			var piece := GearRoll.canonical(item)
+			bag._counts[piece] = bag.count_of(piece) + items[item]
 
 	for item: String in HeroLedger.pick(kept, "new", []):
-		if bag.count_of(item) > 0:
-			bag.marks.mark_new(item)
+		var piece := GearRoll.canonical(item)
+		if bag.count_of(piece) > 0:
+			bag.marks.mark_new(piece)
 
 	for item: String in HeroLedger.pick(kept, "locked", []):
-		if bag.count_of(item) > 0:
-			bag.marks.toggle_lock(item)
+		var piece := GearRoll.canonical(item)
+		if bag.count_of(piece) > 0 and not bag.marks.is_locked(piece):
+			bag.marks.toggle_lock(piece)
 
 	# equip apaga a marca de novo: quem ele veste já foi visto.
 	for slot: String in worn:
-		if ItemCatalog.Slot.has(slot) and bag.can_equip(worn[slot]):
-			bag.equip(worn[slot], ItemCatalog.Slot[slot])
+		if not ItemCatalog.Slot.has(slot) or not worn[slot] is String:
+			continue
+		var piece := GearRoll.canonical(worn[slot])
+		if bag.can_equip(piece) and WornGear.fits(piece, ItemCatalog.Slot[slot]):
+			bag.equip(piece, ItemCatalog.Slot[slot])
 
 	bag.changed.emit()
 	bag.equipment_changed.emit()
