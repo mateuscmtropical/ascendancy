@@ -12,6 +12,7 @@ enum PatrolState { WALKING, PAUSED }
 ## O cristal do carma (KarmaCrystal) acima da cabeça, na altura de um adulto.
 const CRYSTAL_HEIGHT: float = 2.25
 const CHARACTER_MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
+const Gesture = preload("res://features/hub/resident_gesture.gd")
 const WALK_ANIMATION: StringName = &"ual1/Walk"
 ## Velocidade que o passo da biblioteca cobre no ritmo 1 (medida no pé de apoio, corpo de adulto).
 const WALK_CLIP_SPEED: float = 1.03
@@ -59,6 +60,9 @@ const HELD_BLEND_SECONDS: float = 0.45
 ## Fala no primeiro turno do ciclo; o outro escuta.
 @export var talks_first: bool = true
 
+var manner: StringName
+var _gesture: Gesture
+var _stride: float
 var _model: CharacterModel
 var _patrol_state: PatrolState = PatrolState.WALKING
 var _target_index: int = 0
@@ -95,6 +99,11 @@ func _ready() -> void:
 	_model.uses_distance_detail = true
 	_model.scale = Vector3.ONE * body_scale
 	add_child(_model)
+	if manner == &"" and is_walking and walk_animation == WALK_ANIMATION:
+		manner = &"street"
+	if manner != &"":
+		_gesture = Gesture.new()
+		_gesture.attach(_model, manner)
 	_model.rest_expression(resting_mood)
 	_model.clip_ended.connect(_repeat_idle)
 	KarmaCrystal.attach(self, CRYSTAL_HEIGHT * body_scale)
@@ -249,6 +258,10 @@ func _move_with_safe_velocity(safe_velocity: Vector3) -> void:
 
 	velocity = Vector3(safe_velocity.x, horizontal_speed * _climb_per_meter, safe_velocity.z)
 	move_and_slide()
+	if walk_animation == WALK_ANIMATION and _model.current_animation() == WALK_ANIMATION:
+		var lateral := get_real_velocity().slide(Vector3.UP).length()
+		_stride = move_toward(_stride, lateral, 6.0 * delta)
+		_model.pace_animation(minf(_stride / (WALK_CLIP_SPEED * body_scale), MAX_WALK_PACE))
 
 	if velocity.length() < 0.05:
 		return
@@ -301,6 +314,7 @@ func _wait_at_target(delta: float) -> void:
 ## Quem anda mais rápido dá passos mais rápidos, em vez de patinar no ritmo do clipe. Só para o
 ## passo da biblioteca: clipe próprio (o pulo do Saci) já vem no ritmo dele.
 func _pace_walk() -> void:
+	_stride = walk_speed
 	var pace: float = walk_speed / (WALK_CLIP_SPEED * body_scale)
 
 	if walk_animation == WALK_ANIMATION:

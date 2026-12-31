@@ -1,0 +1,60 @@
+extends SkeletonModifier3D
+## Pequenos gestos depois do clipe. Só o pescoço gira, sem deslocar o apoio,
+## as mãos nem o objeto que elas seguram. Dorme junto com o esqueleto.
+
+var manner: StringName
+var _body: CharacterModel
+var _neck: int
+var _clock: float
+var _greeting: StringName
+var _since: float = 2.0
+
+
+func attach(body: CharacterModel, role: StringName) -> void:
+	var rig := body.skeleton()
+	_neck = rig.find_bone(&"neck_01")
+	_body = body
+	manner = role
+	_clock = float(body.fidget_seed % 401) * 0.01
+	rig.add_child(self)
+	active = _neck >= 0 and role != &""
+
+
+func greet(kind: StringName) -> void:
+	_greeting = kind
+	_since = 0.0
+	active = _neck >= 0
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	_clock += delta
+	_since += delta
+	var at := _body.animation_seconds() if manner == &"couple" else _clock
+	var turn := pose(manner, at, _body.animation_phase(), _body.current_animation())
+	if _since < 1.6:
+		turn += pose(_greeting, _since, 0.0, &"")
+	elif manner == &"":
+		active = false
+	if turn.length_squared() < 0.000001:
+		return
+	var rig := get_skeleton()
+	if absf(turn.x) > 0.0005:
+		CastTension.turn_bone_in_body(rig, _neck, Vector3.RIGHT, turn.x)
+	if absf(turn.y) > 0.0005:
+		CastTension.turn_bone_in_body(rig, _neck, Vector3.UP, turn.y)
+	if absf(turn.z) > 0.0005:
+		CastTension.turn_bone_in_body(rig, _neck, Vector3.BACK, turn.z)
+
+
+## Entrada, sustentação e volta. As pontas têm velocidade nula.
+static func pulse(t: float, start: float, top: float, release: float, end: float) -> float:
+	return smoothstep(start, top, t) * (1.0 - smoothstep(release, end, t))
+
+
+static func pose(role: StringName, seconds: float, _phase: float, _clip: StringName) -> Vector3:
+	var turn := Vector3.ZERO
+	match role:
+		&"street":
+			var t := fposmod(seconds, 5.6)
+			turn = Vector3(0, 0.18, -0.035) * pulse(t, 1.0, 1.4, 1.95, 2.55)
+	return turn

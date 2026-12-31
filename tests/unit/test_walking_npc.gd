@@ -273,3 +273,14 @@ func _still_npc(idle: StringName) -> WalkingNpc:
 	camera.make_current()
 
 	return npc
+
+
+func test_stationary_avoidance_stops_the_stride_then_allows_recovery() -> void:
+	var walker := _spawn_walker(PackedVector3Array([Vector3.ZERO, Vector3.RIGHT * 8.0]), 1.03)
+	var player: AnimationPlayer = walker.get_node("CharacterModel/AnimationPlayer")
+	for step in 30:
+		walker._move_with_safe_velocity(Vector3.ZERO)
+	assert_almost_eq(player.speed_scale, 0.0, 0.001)
+	for step in 30:
+		walker._move_with_safe_velocity(Vector3.RIGHT * 1.03)
+	assert_almost_eq(player.speed_scale, 1.0, 0.01)
