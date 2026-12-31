@@ -134,7 +134,7 @@ func _feet_in_the_air() -> Footwork:
 	_poser._skeleton.add_child(feet)
 	feet.leans_alone = true
 	feet.clip_steps.is_on = true
-	feet.clip_steps.lifted = HeroFeet.STEPS_FROM
+	feet.clip_steps.lifted = HeroFeet.STEPS_OVER - CharacterModel.SOLE_LIFT
 	feet.clip_steps.fastest = HeroFeet.STEPS_FASTEST
 	_poser.pose(&"flow/Run_Slash", IN_THE_AIR)
 	feet.hold()

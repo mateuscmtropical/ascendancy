@@ -1,8 +1,9 @@
 extends Node3D
-## The three combos of the one-handed sword, and its cuts on the run, out of a dodge and held,
-## filmed by the keys the player has, on the bare clearing of the creatures' fights, to be seen side
-## by side with another version of the game: every take starts from the same spot with the same
-## presses. Record with --write-movie and --fixed-fps 60; prints "CUES take first_frame last_frame".
+## The three combos of the one-handed sword, the one with both hands on the hilt, and the cuts of
+## both on the run, out of a dodge and held, filmed by the keys the player has, on the bare clearing
+## of the creatures' fights, to be seen side by side with another version of the game: every take
+## starts from the same spot with the same presses. Record with --write-movie and --fixed-fps 60;
+## prints "CUES take first_frame last_frame".
 ## Argument: --takes=<name,name>.
 
 const GROVE_GROUND: Color = Color(0.3, 0.4, 0.2)
@@ -20,18 +21,74 @@ const LOOK_HEIGHT: float = 0.95
 const VIEW: float = 32.0
 ## Of each take: seconds, last press of the combo (none, no combo), where the camera stands from him
 ## (to his left, up, ahead; none, the camera of the game), metres to a target that never strikes, a
-## key held, his two hands, and the other keys: when, which, and whether it goes down or up (a tap
-## when it does not say).
+## key held, his two hands (or both on one hilt), and the other keys: when, which, and whether it
+## goes down or up (a tap when it does not say).
 const TAKES: Dictionary[String, Dictionary] = {
 	"side": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5)},
 	"front": {"seconds": 7.6, "until": 6.4, "camera": Vector3(1.7, 1.2, 4.1)},
 	"target": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.5, 1.2, 0.8), "away": 1.5},
 	"run":
 	{"seconds": 6.4, "until": 4.6, "camera": Vector3(-4.8, 1.2, 0.6), "held": &"move_forward"},
+	"run_front":
+	{"seconds": 4.4, "until": 2.8, "camera": Vector3(-2.2, 1.2, 4.2), "held": &"move_forward"},
 	"game": {"seconds": 7.6, "until": 6.4, "away": 1.6},
 	"free": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5), "left": &""},
 	"dual": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5), "left": SWORD},
 	"long": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.8, 1.3, 0.6), "right": LONG_SWORD},
+	"taps":
+	{
+		"seconds": 6.4,
+		"camera": Vector3(-4.3, 1.15, 0.5),
+		"keys": [[0.3, &"attack_punch"], [2.4, &"attack_punch"], [4.5, &"attack_punch"]],
+	},
+	"both": {"seconds": 5.4, "until": 3.4, "camera": Vector3(-4.3, 1.15, 0.5), "both": true},
+	"both_front": {"seconds": 5.4, "until": 3.4, "camera": Vector3(1.7, 1.2, 4.1), "both": true},
+	"both_target":
+	{"seconds": 5.4, "until": 3.4, "camera": Vector3(-4.5, 1.2, 0.8), "away": 1.5, "both": true},
+	"both_long":
+	{
+		"seconds": 5.4,
+		"until": 3.4,
+		"camera": Vector3(-4.8, 1.3, 0.6),
+		"right": LONG_SWORD,
+		"both": true
+	},
+	"both_sprint":
+	{
+		"seconds": 3.6,
+		"camera": Vector3(-4.8, 1.2, 0.6),
+		"both": true,
+		"keys":
+		[
+			[0.2, &"sprint", true],
+			[0.2, &"move_forward", true],
+			[1.4, &"attack_punch"],
+			[1.7, &"move_forward", false],
+			[1.7, &"sprint", false],
+			[2.0, &"attack_punch"],
+		],
+	},
+	"both_dodge":
+	{
+		"seconds": 3.6,
+		"camera": Vector3(-4.8, 1.2, 0.6),
+		"both": true,
+		"keys":
+		[
+			[0.2, &"move_forward", true],
+			[0.8, &"dodge"],
+			[1.2, &"attack_punch"],
+			[1.5, &"move_forward", false],
+			[1.7, &"attack_punch"],
+		],
+	},
+	"both_held":
+	{
+		"seconds": 3.6,
+		"camera": Vector3(-4.5, 1.2, 0.6),
+		"both": true,
+		"keys": [[0.3, &"attack_punch", true], [1.8, &"attack_punch", false]],
+	},
 	"sprint":
 	{
 		"seconds": 7.0,
@@ -152,8 +209,9 @@ func _film(take: String) -> void:
 func _stand_ready(take: Dictionary) -> void:
 	var hands: WeaponHands = _player.get_node(^"WeaponHands")
 	var inventory: Inventory = _player.get_node(^"Inventory")
+	var is_both: bool = take.get("both", false)
 	var right: StringName = take.get("right", SWORD)
-	var left: StringName = take.get("left", BUCKLER)
+	var left: StringName = &"" if is_both else take.get("left", BUCKLER)
 
 	_player.velocity = Vector3.ZERO
 	_player.global_position = _home
@@ -171,6 +229,9 @@ func _stand_ready(take: Dictionary) -> void:
 
 	hands.set_armed(true)
 	await get_tree().create_timer(DRAW_SECONDS).timeout
+
+	if is_both:
+		_tap(WeaponHands.BLOCK_ACTION)
 
 	if take.has("away"):
 		_stand_a_target(take["away"])

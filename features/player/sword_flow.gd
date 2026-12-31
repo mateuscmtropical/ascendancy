@@ -1,10 +1,11 @@
 class_name SwordFlow
 extends RefCounted
-## The three combos of the one-handed sword (FighterMoves.CUT_ROUTES), and its cuts on the run, out
-## of a dodge and held, on clips that move as hand animators do: the hips lead and the chest
-## follows, he sinks into a wide lunge, the free arm goes against the blade and the end of each cut
-## is held. Written by tools_src/sword_flow.py out of the CC0 sword clips of Quaternius. Only what
-## the body shows: times, reach and damage are the blow's.
+## The three combos of the one-handed sword (FighterMoves.CUT_ROUTES), the one with both hands on
+## the hilt (GREAT_CHAIN_BY_MOVESET), and the cuts of both on the run, out of a dodge and held, on
+## clips that move as hand animators do: the hips lead and the chest follows, he sinks into a wide
+## lunge, the free arm goes against the blade and the end of each cut is held. Written by
+## tools_src/sword_flow.py out of the CC0 sword clips of Quaternius. Only what the body shows:
+## times, reach and damage are the blow's.
 ## The other weapons and the creatures that strike with the same moves keep their own clips.
 
 const PREFIX: String = "flow/"
@@ -25,17 +26,40 @@ const CLIP_BY_MOVE: Dictionary[FighterMoves.Move, String] = {
 	FighterMoves.Move.SLASH_ROLL: "Roll_Slash",
 	FighterMoves.Move.SLASH_HEAVY: "Heavy_Slash",
 }
+## With both hands on the hilt.
+const GREAT_CLIP_BY_MOVE: Dictionary[FighterMoves.Move, String] = {
+	FighterMoves.Move.GREAT_DIAGONAL: "Great_Diagonal",
+	FighterMoves.Move.GREAT_HORIZONTAL: "Great_Horizontal",
+	FighterMoves.Move.GREAT_RISING: "Great_Rising",
+	FighterMoves.Move.GREAT_CHOP_HIGH: "Great_Chop_High",
+	FighterMoves.Move.GREAT_RUNNING: "Great_Run_Slash",
+	FighterMoves.Move.GREAT_ROLL: "Great_Roll_Slash",
+	FighterMoves.Move.GREAT_HEAVY: "Great_Heavy",
+}
 const END_BY_HOLD: Dictionary[WeaponPoses.Hold, String] = {
-	WeaponPoses.Hold.SHIELD: "", WeaponPoses.Hold.FREE: "_Free", WeaponPoses.Hold.DUAL: "_Dual"
+	WeaponPoses.Hold.SHIELD: "",
+	WeaponPoses.Hold.FREE: "_Free",
+	WeaponPoses.Hold.DUAL: "_Dual",
+	WeaponPoses.Hold.TWO_HAND: "",
 }
 ## The swords worn on the back are twice as long: the wrist keeps their point off the ground.
 const LONG_END: String = "_Long"
+## The first cut of each combo starts in the guard; this is at the end of the name of the one that
+## goes on from the held end of the combo before it (UnarmedFighter.is_linked).
+const LINK_END: String = "_On"
+const FIRST_CUTS: Array[FighterMoves.Move] = [
+	FighterMoves.Move.SLASH_DIAGONAL,
+	FighterMoves.Move.BACKHAND_FALL,
+	FighterMoves.Move.SNAP_DOWN,
+	FighterMoves.Move.GREAT_DIAGONAL,
+]
 ## The last cut of each combo: when its end is held (s of the clip; FINISHES of the script that
 ## writes them) and the clip that goes on from there to the guard (ComboFinish).
 const FINISHES: Dictionary[String, Array] = {
 	"Chop_High": [15.0 / 30.0, "Finish_Chop"],
 	"Driving_Thrust": [15.0 / 30.0, "Finish_Thrust"],
 	"Falling_Backhand": [17.0 / 30.0, "Finish_Backhand"],
+	"Great_Chop_High": [19.0 / 30.0, "Finish_Great"],
 }
 ## The blade is on its way this long (s) before each cut lands: the ribbon starts there, and not in
 ## the end of the wind-up, where the point turns back and folded it (the script prints them).
@@ -43,7 +67,7 @@ const LEADS: Dictionary[String, float] = {
 	"Slash_Diagonal": 0.08,
 	"Slash_Horizontal": 0.09,
 	"Slash_Rising": 0.08,
-	"Chop_High": 0.08,
+	"Chop_High": 0.06,
 	"Backhand_Fall": 0.09,
 	"Low_Sweep": 0.13,
 	"Turning_Cut": 0.09,
@@ -55,18 +79,37 @@ const LEADS: Dictionary[String, float] = {
 	"Run_Slash": 0.1,
 	"Roll_Slash": 0.08,
 	"Heavy_Slash": 0.08,
+	"Great_Diagonal": 0.08,
+	"Great_Horizontal": 0.09,
+	"Great_Rising": 0.09,
+	"Great_Chop_High": 0.05,
+	"Great_Run_Slash": 0.08,
+	"Great_Roll_Slash": 0.1,
+	"Great_Heavy": 0.05,
 }
-## The feet (0 left, 1 right) that leave the ground in the clip of each cut (STEPS of the script);
-## the other cuts stand on both, and what the body lunges is for LungeSteps.
+## The feet (0 left, 1 right) that leave the ground in the clip of each cut before it lands (STEPS
+## of the script); the other cuts stand on both, and what the body lunges is for LungeSteps.
 const STEPS: Dictionary[String, Array] = {
 	"Slash_Diagonal": [0, 1],
+	"Slash_Diagonal_On": [0, 1],
 	"Chop_High": [1],
+	"Backhand_Fall": [0, 1],
+	"Backhand_Fall_On": [0],
 	"Turning_Cut": [0, 1],
 	"Driving_Thrust": [0, 1],
+	"Snap_Down": [0, 1],
+	"Snap_Up": [0, 1],
 	"Round_Cut": [1],
 	"Falling_Backhand": [0, 1],
 	"Run_Slash": [0, 1],
 	"Heavy_Slash": [0, 1],
+	"Great_Diagonal": [0, 1],
+	"Great_Diagonal_On": [0, 1],
+	"Great_Horizontal": [0, 1],
+	"Great_Rising": [0, 1],
+	"Great_Chop_High": [0, 1],
+	"Great_Run_Slash": [0, 1],
+	"Great_Heavy": [0, 1],
 }
 ## The body goes round by itself in this cut: nobody spins it again (BlowFlourish).
 const TURNING: String = "Turning_Cut"
@@ -90,10 +133,30 @@ static func move_clips(
 	end = END_BY_HOLD[hold]
 	end += LONG_END if WeaponMounts.BACK_WEAPONS.has(weapon_name) else ""
 
-	for move in CLIP_BY_MOVE:
-		clips[move] = StringName(PREFIX + CLIP_BY_MOVE[move] + end)
+	for move in cuts_of(hold):
+		clips[move] = StringName(PREFIX + cuts_of(hold)[move] + end)
 
 	return clips
+
+
+## Of these clips by move, those of a combo that goes on from another.
+static func links_of(
+	clips: Dictionary[FighterMoves.Move, StringName]
+) -> Dictionary[FighterMoves.Move, StringName]:
+	var links: Dictionary[FighterMoves.Move, StringName] = {}
+
+	for move in FIRST_CUTS:
+		var clip: String = clips.get(move, "")
+
+		if has(clip):
+			links[move] = StringName(clip.insert((PREFIX + _cut_of(clip)).length(), LINK_END))
+
+	return links
+
+
+## The name of each cut in that hold, by move, without the end that says hold and length.
+static func cuts_of(hold: WeaponPoses.Hold) -> Dictionary[FighterMoves.Move, String]:
+	return GREAT_CLIP_BY_MOVE if hold == WeaponPoses.Hold.TWO_HAND else CLIP_BY_MOVE
 
 
 ## The clip of a blow is one of these.
@@ -119,7 +182,10 @@ static func lead_of(blow: StringName) -> float:
 
 ## The feet that blow lifts by itself.
 static func steps_of(blow: StringName) -> Array:
-	return STEPS.get(_cut_of(blow), [])
+	var cut: String = _cut_of(blow)
+	var is_link: bool = cut != "" and blow.begins_with(PREFIX + cut + LINK_END)
+
+	return STEPS.get(cut + LINK_END if is_link else cut, [])
 
 
 static func turns_by_itself(blow: StringName) -> bool:
@@ -133,7 +199,7 @@ static func lean_of(blow: StringName) -> float:
 ## The name of the cut without the end that says hold and length; empty for any other clip.
 static func _cut_of(blow: StringName) -> String:
 	if has(blow):
-		for cut: String in CLIP_BY_MOVE.values():
+		for cut: String in CLIP_BY_MOVE.values() + GREAT_CLIP_BY_MOVE.values():
 			if blow.begins_with(PREFIX + cut):
 				return cut
 
@@ -146,8 +212,14 @@ static func every_clip() -> Array[StringName]:
 
 	for hold in END_BY_HOLD:
 		for length: String in ["", LONG_END]:
-			for cut: String in CLIP_BY_MOVE.values():
-				clips.append(StringName(PREFIX + cut + END_BY_HOLD[hold] + length))
+			for move in cuts_of(hold):
+				var cut: String = PREFIX + cuts_of(hold)[move]
+				var end: String = END_BY_HOLD[hold] + length
+
+				clips.append(StringName(cut + end))
+
+				if move in FIRST_CUTS:
+					clips.append(StringName(cut + LINK_END + end))
 
 	for clip: StringName in clips.duplicate():
 		if not finish_of(clip).is_empty():

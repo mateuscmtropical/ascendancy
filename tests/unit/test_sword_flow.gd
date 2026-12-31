@@ -1,17 +1,24 @@
 extends GutTest
-## The three combos of the one-handed sword, and its cuts on the run, out of a dodge and held, on
-## clips of their own (SwordFlow, written by tools_src/sword_flow.py): each cut of a combo starts on
-## the pose where the one before is held, the whole body cuts, a foot is always on the ground, and
-## the blade goes through neither the ground nor the hero. In the clips they had before he floated
-## five centimetres and cut his own left thigh. The feet of the last three in the game are in
-## test_running_cut.gd.
+## The three combos of the one-handed sword, the one with both hands on the hilt, and the cuts of
+## both on the run, out of a dodge and held, on clips of their own (SwordFlow, written by
+## tools_src/sword_flow.py): each combo starts in the guard or in the held end of the one before,
+## each cut of it on the pose where the one before is held, the whole body cuts, a foot is always
+## on the ground, and the blade goes through neither the ground nor the hero. In the clips they had
+## before he floated five centimetres and cut his own left thigh, and with both hands he stood
+## still and only his arms cut. In the game they are in test_sword_flow_in_game.gd and, those of no
+## combo, in test_running_cut.gd; the edge of the blade, in test_blade_edge.gd.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const BOTH_HANDS: WeaponPoses.Hold = WeaponPoses.Hold.TWO_HAND
 ## The cuts of no combo.
 const ALONE: Array[FighterMoves.Move] = [
 	FighterMoves.Move.SLASH_RUNNING, FighterMoves.Move.SLASH_ROLL, FighterMoves.Move.SLASH_HEAVY
 ]
+const GREAT_ALONE: Array[FighterMoves.Move] = [
+	FighterMoves.Move.GREAT_RUNNING, FighterMoves.Move.GREAT_ROLL, FighterMoves.Move.GREAT_HEAVY
+]
 const SWORD: String = "espada_curta"
+const GUARD: StringName = &"combat/Fight_Idle"
 ## Metres from the grip to the point of each length of blade.
 const BLADES: Dictionary[String, float] = {SWORD: 0.7, "espada_renegada": 1.415}
 const SAMPLE_SECONDS: float = 1.0 / 30.0
@@ -22,8 +29,10 @@ const SPINE_TOLERANCE_DEGREES: float = 3.0
 const GROUND: float = 0.015 - CharacterModel.SOLE_LIFT
 const GROUNDED_HEIGHT: float = 0.06
 const LEAST_POINT_HEIGHT: float = 0.05
-## The hips come this much (m) under where they rest in every cut.
+## The hips come this much (m) under where they rest in every cut, and never go faster than this
+## (m/s).
 const DEEP: float = 0.15
+const HIPS_SPEED: float = 4.0
 ## Body of the hero for the blade: from bone to bone, and how thick (m).
 const PARTS: Array[Array] = [
 	[&"Head", &"Head", 0.1],
@@ -37,27 +46,21 @@ const PARTS: Array[Array] = [
 const BLADE_POINTS: int = 14
 ## The buckler never leaves the chest further than this (m).
 const BUCKLER_REACH: float = 0.45
-## In the game: presses this many frames apart for the three combos, and what a foot that stands may
-## slide in one frame (m).
-const PRESS_FRAMES: int = 10
-const COMBO_FRAMES: int = 330
-const MAX_SLIP: float = 0.03
-const MAX_LOWER_FOOT: float = 0.1
-## Between two cuts, for a couple of frames, the pose is a mix of both and a toe dips this much (m).
-const MAX_BURIED: float = 0.06
-
+## With both hands on it: the left palm is this far down the hilt from the right one, and may be
+## this far from there (m), its blade line this far from that of the hilt (degrees).
+const HILT_SPACING: float = 0.0875
+const MAX_HILT_GAP: float = 0.03
+const MAX_HILT_DEGREES: float = 12.0
+## A hand of a person bends no further than this on its forearm, and an arm turns no faster than
+## this between two frames of 1/60 s (degrees).
+const MAX_WRIST_DEGREES: float = 120.0
+const MAX_ARM_TURN_DEGREES: float = 75.0
 var _poser: MeleePoser
-var _lower_foot: Array[float] = []
-var _slips: Array[float] = []
-var _last_toes: Array[Vector3] = [Vector3.INF, Vector3.INF]
 
 
 func before_each() -> void:
 	_poser = MeleePoser.new()
 	add_child_autofree(_poser)
-	_lower_foot.clear()
-	_slips.clear()
-	_last_toes = [Vector3.INF, Vector3.INF]
 
 
 func test_every_clip_is_in_the_library() -> void:
@@ -65,7 +68,7 @@ func test_every_clip_is_in_the_library() -> void:
 		assert_true(_poser.has_clip(clip), clip)
 
 
-func test_only_a_sword_in_one_hand_cuts_with_them() -> void:
+func test_only_a_sword_cuts_with_them() -> void:
 	var cut: FighterMoves.Moveset = FighterMoves.Moveset.CUT
 
 	for hold: WeaponPoses.Hold in WeaponPoses.Hold.values():
@@ -106,25 +109,33 @@ func test_the_times_are_the_ones_of_the_blows(cut: Array = use_parameters(_cuts(
 
 func test_each_cut_starts_where_the_one_before_is_held() -> void:
 	for ends: Array in _ends():
-		var held: Array = []
+		var routes: Array = _routes(ends[2])
+		var held: Array = _held_end_of(routes[-1], ends)
 
-		for move: FighterMoves.Move in _routes():
-			var clip: StringName = StringName(
-				SwordFlow.PREFIX + SwordFlow.CLIP_BY_MOVE[move] + ends[0]
-			)
+		for route: Array in routes:
+			_assert_starts_at(held, _link_of(route[0], ends))
+			held = _guard(ends[2])
 
-			if not held.is_empty():
-				_poser.pose(clip, 0.0)
-				assert_lt(
-					rad_to_deg(_turn(&"spine_03").angle_to(held[0])), SPINE_TOLERANCE_DEGREES, clip
-				)
-				assert_lt(_poser.bone_origin(&"pelvis").distance_to(held[1]), JOINT_METRES, clip)
-				assert_lt(_poser.bone_origin(&"hand_r").distance_to(held[2]), JOINT_METRES, clip)
+			for move: FighterMoves.Move in route:
+				_assert_starts_at(held, _clip_of(move, ends))
+				_poser.pose(_clip_of(move, ends), MoveTimes.CHAIN_SECONDS_BY_MOVE[move])
+				held = _marks()
 
-			_poser.pose(clip, MoveTimes.CHAIN_SECONDS_BY_MOVE[move])
-			held = [
-				_turn(&"spine_03"), _poser.bone_origin(&"pelvis"), _poser.bone_origin(&"hand_r")
-			]
+
+# From the chop into the turning cut, and at the end of the one that falls, they went 8 m/s.
+func test_the_hips_go_as_hips_do(cut: Array = use_parameters(_cuts())) -> void:
+	var fastest: float = 0.0
+	var before: Vector3 = Vector3.INF
+
+	for seconds in _poser.moments_of(cut[0]):
+		_poser.pose(cut[0], seconds)
+
+		if before.is_finite():
+			fastest = maxf(fastest, _poser.bone_origin(&"pelvis").distance_to(before) * 60.0)
+
+		before = _poser.bone_origin(&"pelvis")
+
+	assert_lt(fastest, HIPS_SPEED, "%s: m/s of the hips" % cut[0])
 
 
 func test_the_whole_body_cuts(cut: Array = use_parameters(_cuts())) -> void:
@@ -224,8 +235,8 @@ func test_the_blade_is_ahead_when_it_lands(cut: Array = use_parameters(_cuts()))
 
 
 func test_the_buckler_stays_at_the_chest() -> void:
-	for move: FighterMoves.Move in _moves():
-		var clip: StringName = StringName(SwordFlow.PREFIX + SwordFlow.CLIP_BY_MOVE[move])
+	for move: FighterMoves.Move in _moves(WeaponPoses.Hold.SHIELD):
+		var clip: StringName = _clip_of(move, ["", 0.0, WeaponPoses.Hold.SHIELD])
 		var furthest: float = 0.0
 
 		for seconds in _moments(_poser.length_of(clip)):
@@ -239,80 +250,61 @@ func test_the_buckler_stays_at_the_chest() -> void:
 
 ## Footwork steps for the lunge only with the feet the clip leaves on the ground.
 func test_the_table_has_the_feet_each_clip_lifts() -> void:
-	for move: FighterMoves.Move in _moves():
-		var clip: StringName = StringName(SwordFlow.PREFIX + SwordFlow.CLIP_BY_MOVE[move])
+	for cut: Array in _cuts().filter(func(cut: Array) -> bool: return cut[3] == ""):
 		var lifted: Array = []
 
 		for side: int in 2:
 			var ball: StringName = Footwork.LEGS[side][3]
 			var highest: float = 0.0
 
-			for seconds in _moments(MoveTimes.STRIKE_SECONDS_BY_MOVE[move]):
-				_poser.pose(clip, seconds)
+			for seconds in _moments(MoveTimes.STRIKE_SECONDS_BY_MOVE[cut[1]] + SAMPLE_SECONDS):
+				_poser.pose(cut[0], seconds)
 				highest = maxf(highest, _poser.bone_origin(ball).y - GROUND)
 
 			if highest > 0.03:
 				lifted.append(side)
 
-		assert_eq(lifted, SwordFlow.steps_of(clip), clip)
+		assert_eq(lifted, SwordFlow.steps_of(cut[0]), cut[0])
 
 
-func test_in_the_game_he_cuts_standing_on_the_ground() -> void:
-	var player: PlayerController = _spawn_player()
-	var fighter: UnarmedFighter = player.get_node(^"UnarmedFighter")
-	var model: CharacterModel = player.get_node(^"CharacterModel")
+# Both strike: neither hand leaves the hilt, no wrist breaks and no arm spins about itself.
+func test_both_hands_hold_and_strike(cut: Array = use_parameters(_cuts(BOTH_HANDS))) -> void:
+	var widest: float = 0.0
+	var tilted: float = 0.0
+	var bent: float = 0.0
+	var fastest: float = 0.0
+	var before: Array[Basis] = []
 
-	await wait_physics_frames(10)
-	(player.get_node(^"WeaponHands") as WeaponHands).set_armed(true)
-	await wait_physics_frames(40)
-	model.skeleton().skeleton_updated.connect(_measure_feet.bind(model, fighter))
+	for seconds in _poser.moments_of(cut[0]):
+		var arms: Array[Basis] = []
+		var left: Transform3D
 
-	for frame in COMBO_FRAMES:
-		if frame % PRESS_FRAMES == 0:
-			fighter.request_attack(UnarmedFighter.Attack.SLASH)
+		_poser.pose(cut[0], seconds)
+		left = _place(&"hand_l")
+		widest = maxf(
+			widest,
+			_poser.blade_point(-HILT_SPACING).distance_to(left * WeaponHands.OFF_GRIP_OFFSET)
+		)
+		tilted = maxf(tilted, left.basis.z.angle_to(_poser.blade_direction()))
 
-		await wait_physics_frames(1)
+		for side: String in ["l", "r"]:
+			var forearm: Transform3D = _place("lowerarm_" + side)
+			var hand: Transform3D = _place("hand_" + side)
 
-	assert_gt(_lower_foot.size(), 60, "frames of the cuts were measured")
-	assert_lt(_lower_foot.max(), MAX_LOWER_FOOT, "metres of the lower foot, at its highest")
-	assert_gt(_lower_foot.min(), -MAX_BURIED, "metres of the lower foot, at its lowest")
-	assert_lt(_middle(_lower_foot), 0.02, "metres of the lower foot, half of the time")
-	assert_lt(_slips.max(), MAX_SLIP, "metres a standing foot slid in a frame")
+			bent = maxf(bent, hand.basis.y.angle_to(hand.origin - forearm.origin))
+			arms.append_array([_place("upperarm_" + side).basis, forearm.basis, hand.basis])
 
+		for index in before.size():
+			var turn: Quaternion = (before[index].inverse() * arms[index]).get_rotation_quaternion()
 
-func _measure_feet(model: CharacterModel, fighter: UnarmedFighter) -> void:
-	var skeleton: Skeleton3D = model.skeleton()
-	var feet: Footwork = HeroFeet.of(model)
-	var heights: Array[float] = []
+			fastest = maxf(fastest, turn.get_angle())
 
-	if not fighter.is_attacking() or not SwordFlow.has(model.current_animation()):
-		_last_toes = [Vector3.INF, Vector3.INF]
+		before = arms
 
-		return
-
-	for side in 2:
-		var bone: int = skeleton.find_bone(Footwork.LEGS[side][3])
-		var toes: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
-		var height: float = toes.y - 0.015
-		var is_standing: bool = height < 0.012 and not feet.is_stepping(side)
-
-		heights.append(height)
-		toes.y = 0.0
-
-		if is_standing and _last_toes[side].is_finite():
-			_slips.append(toes.distance_to(_last_toes[side]))
-
-		_last_toes[side] = toes if is_standing else Vector3.INF
-
-	_lower_foot.append(heights.min())
-
-
-func _middle(values: Array[float]) -> float:
-	var sorted: Array[float] = values.duplicate()
-
-	sorted.sort()
-
-	return sorted[sorted.size() / 2]
+	assert_lt(widest, MAX_HILT_GAP, "%s: metres of the left palm off the hilt" % cut[0])
+	assert_lt(rad_to_deg(tilted), MAX_HILT_DEGREES, "%s: the left fist on the hilt" % cut[0])
+	assert_lt(rad_to_deg(bent), MAX_WRIST_DEGREES, "%s: a wrist" % cut[0])
+	assert_lt(rad_to_deg(fastest), MAX_ARM_TURN_DEGREES, "%s: an arm in a frame" % cut[0])
 
 
 ## How far (m) the blade is from the outside of that part of the body; below 0, inside.
@@ -341,36 +333,94 @@ func _point_height(length: float) -> float:
 	return _poser.blade_point(length).y + CharacterModel.SOLE_LIFT
 
 
-## Every cut with every hold and length: its clip, its blow, how long its blade is and its hold.
-func _cuts() -> Array:
+## Every cut with every length, in every hold or in that one: its clip, its blow, how long its blade
+## is and the end of its name that says the hold.
+func _cuts(only: int = -1) -> Array:
 	var cuts: Array = []
 
 	for ends: Array in _ends():
-		for move: FighterMoves.Move in _moves():
-			var clip: String = SwordFlow.PREFIX + SwordFlow.CLIP_BY_MOVE[move] + ends[0]
+		if only >= 0 and ends[2] != only:
+			continue
 
-			cuts.append([StringName(clip), move, ends[1], ends[0].trim_suffix(SwordFlow.LONG_END)])
+		for move: FighterMoves.Move in _moves(ends[2]):
+			var hold_end: String = ends[0].trim_suffix(SwordFlow.LONG_END)
+
+			cuts.append([_clip_of(move, ends), move, ends[1], hold_end])
+
+			if move in SwordFlow.FIRST_CUTS:
+				cuts.append([_link_of(move, ends), move, ends[1], hold_end])
 
 	return cuts
 
 
-## The end of the names of each hold and length, and that length.
+## The end of the names of each hold and length, that length and that hold.
 func _ends() -> Array:
 	var ends: Array = []
 
 	for hold in SwordFlow.END_BY_HOLD:
-		ends.append([SwordFlow.END_BY_HOLD[hold], BLADES[SWORD]])
-		ends.append([SwordFlow.END_BY_HOLD[hold] + SwordFlow.LONG_END, BLADES.values()[1]])
+		ends.append([SwordFlow.END_BY_HOLD[hold], BLADES[SWORD], hold])
+		ends.append([SwordFlow.END_BY_HOLD[hold] + SwordFlow.LONG_END, BLADES.values()[1], hold])
 
 	return ends
 
 
-func _routes() -> Array:
-	return FighterMoves.CUT_ROUTES[0] + FighterMoves.CUT_ROUTES[1] + FighterMoves.CUT_ROUTES[2]
+func _clip_of(move: FighterMoves.Move, ends: Array) -> StringName:
+	return StringName(SwordFlow.PREFIX + SwordFlow.cuts_of(ends[2])[move] + ends[0])
 
 
-func _moves() -> Array:
-	return _routes() + ALONE
+## The clip of that first cut when it goes on from the combo before.
+func _link_of(move: FighterMoves.Move, ends: Array) -> StringName:
+	var clips: Dictionary[FighterMoves.Move, StringName] = {move: _clip_of(move, ends)}
+
+	return SwordFlow.links_of(clips)[move]
+
+
+func _routes(hold: WeaponPoses.Hold) -> Array:
+	if hold == BOTH_HANDS:
+		return [FighterMoves.GREAT_CHAIN_BY_MOVESET[FighterMoves.Moveset.CUT]]
+
+	return FighterMoves.CUT_ROUTES
+
+
+func _moves(hold: WeaponPoses.Hold) -> Array:
+	var moves: Array = GREAT_ALONE if hold == BOTH_HANDS else ALONE
+
+	return _routes(hold).reduce(
+		func(all: Array, route: Array) -> Array: return all + route, moves.duplicate()
+	)
+
+
+## The pose where the last cut of that route is held.
+func _held_end_of(route: Array, ends: Array) -> Array:
+	_poser.pose(_clip_of(route[-1], ends), MoveTimes.CHAIN_SECONDS_BY_MOVE[route[-1]])
+
+	return _marks()
+
+
+## The pose of the guard in that hold; its clip stands higher in the skeleton (SoleLevel).
+func _guard(hold: WeaponPoses.Hold) -> Array:
+	var down: Vector3 = Vector3.DOWN * CharacterModel.SOLE_LIFT
+
+	_poser.pose(WeaponPoses.stance_clip(hold, GUARD), 0.0)
+
+	return [
+		_turn(&"spine_03"),
+		_poser.bone_origin(&"pelvis") + down,
+		_poser.bone_origin(&"hand_r") + down
+	]
+
+
+## The turn of the chest, and where the hips and the sword hand are.
+func _marks() -> Array:
+	return [_turn(&"spine_03"), _poser.bone_origin(&"pelvis"), _poser.bone_origin(&"hand_r")]
+
+
+func _assert_starts_at(marks: Array, clip: StringName) -> void:
+	_poser.pose(clip, 0.0)
+
+	assert_lt(rad_to_deg(_turn(&"spine_03").angle_to(marks[0])), SPINE_TOLERANCE_DEGREES, clip)
+	assert_lt(_poser.bone_origin(&"pelvis").distance_to(marks[1]), JOINT_METRES, clip)
+	assert_lt(_poser.bone_origin(&"hand_r").distance_to(marks[2]), JOINT_METRES, clip)
 
 
 func _moments(last: float) -> Array:
@@ -387,15 +437,5 @@ func _turn(bone: StringName) -> Quaternion:
 	return _poser.bone_basis(bone).get_rotation_quaternion()
 
 
-func _spawn_player() -> PlayerController:
-	var floor_body: StaticBody3D = StaticBody3D.new()
-	var floor_shape: CollisionShape3D = CollisionShape3D.new()
-	var player: PlayerController = PLAYER_SCENE.instantiate()
-
-	floor_shape.shape = WorldBoundaryShape3D.new()
-	floor_body.add_child(floor_shape)
-	add_child_autofree(floor_body)
-	# A final sample can still be inside Skeleton3D.skeleton_updated at teardown.
-	add_child_autoqfree(player)
-
-	return player
+func _place(bone: StringName) -> Transform3D:
+	return Transform3D(_poser.bone_basis(bone), _poser.bone_origin(bone))

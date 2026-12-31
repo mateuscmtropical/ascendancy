@@ -39,10 +39,9 @@ const DRIVE_SPEED: float = 5.0
 const RECOVERY_SECONDS: float = 0.22
 const RECOVERY_HASTE: float = 1.6
 const RECOVERY_LIFT: float = 0.6
-## The clips that make their own steps (SwordFlow) stand on the ground, not where a foot rests in
-## the skeleton: this high (m) over it a foot has left it, and goes with the clip this fast (per
-## second), at STEPS_FASTEST (m/s) at most.
-const STEPS_FROM: float = 0.015 - CharacterModel.SOLE_LIFT
+## In the clips that make their own steps (SwordFlow), a foot this high (m) over the ground has left
+## it, and goes with the clip this fast (per second), at STEPS_FASTEST (m/s) at most.
+const STEPS_OVER: float = 0.015
 const STEPS_FOLLOW: float = 26.0
 const STEPS_FASTEST: float = 17.0
 ## Their lunges are deep and their trunk leans by itself: the hips sink no more than this (m) for a
@@ -124,7 +123,11 @@ func follow(
 	_last_stance = stance
 	_show_flourish(fighter, model)
 	feet.clip_steps.is_on = SwordFlow.has(model.current_animation())
-	feet.clip_steps.lifted = STEPS_FROM
+	# the ground is as far under the skeleton as the body is held over it (SoleLevel), and that takes
+	# as long as the blend: by the level of the clip, the feet of the guard before it were in the air
+	feet.clip_steps.lifted = (
+		STEPS_OVER - model.skeleton().global_position.y + model.global_position.y
+	)
 	feet.clip_steps.follow = STEPS_FOLLOW
 	feet.clip_steps.fastest = STEPS_FASTEST if feet.clip_steps.is_on else INF
 	feet.deepest = STEPS_SINK if feet.clip_steps.is_on else Footwork.MAX_SINK

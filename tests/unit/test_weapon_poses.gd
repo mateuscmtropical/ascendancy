@@ -149,7 +149,7 @@ func test_two_hands_strike_with_the_great_cuts() -> void:
 	hands.take_input(_press(&"attack_punch"), true)
 
 	assert_eq(fighter.current_move(), UnarmedFighter.Move.GREAT_DIAGONAL)
-	assert_eq(fighter.animation_of(fighter.current_move()), &"melee/Great_Diagonal")
+	assert_eq(fighter.animation_of(fighter.current_move()), &"flow/Great_Diagonal")
 
 
 func test_the_body_shows_the_new_hold_at_once_when_the_grip_changes() -> void:
