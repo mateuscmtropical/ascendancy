@@ -38,6 +38,10 @@ const POISE_BREAK_SECONDS: float = 0.4
 ## Força necessária do herói (estritamente acima disto -> 18+, ou seja, mais de 7 pontos acima da
 ## base HeroAttributes.START_LEVEL = 10) para atordoar a armadura cavaleiro (dono, 31/12).
 const KNIGHT_STUN_STRENGTH: int = HeroAttributes.START_LEVEL + 7
+## Força mínima do herói (>= 25) para atordoar o chefe Aldric (boss_2) em qualquer fase (dono,
+## 31/12: "Entao o Aldic so pode ser atordoado com nível 25 de força pra cima").
+const ALDRIC_ID: StringName = &"boss_2"
+const ALDRIC_STUN_STRENGTH: int = 25
 
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
 ## The held blow that is taking the last of him: it opens him, any other only kills him.
@@ -158,6 +162,20 @@ static func can_stun_knight(author: Node) -> bool:
 	return (
 		combat == null
 		or combat.attributes.level_of(HeroAttributes.Stat.STRENGTH) > KNIGHT_STUN_STRENGTH
+	)
+
+
+## Aldric (boss_2) só pode ser atordoado pelo herói com Força >= 25, em qualquer fase; outros
+## chefes ou causas fora do herói continuam atordoando normalmente.
+static func can_stun_boss(boss_id: StringName, author: Node) -> bool:
+	if boss_id != ALDRIC_ID or not (author is PlayerController):
+		return true
+
+	var combat: PlayerCombat = author.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return (
+		combat == null
+		or combat.attributes.level_of(HeroAttributes.Stat.STRENGTH) >= ALDRIC_STUN_STRENGTH
 	)
 
 

@@ -259,17 +259,20 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 
 ## O golpe tira da postura o que tirou da vida; quebrada, ele fica aberto.
-func _stagger(_is_blocked: bool, _forced: float = 0.0, _author: Node = null) -> void:
-	_drain_poise(_health_before - vitals.value(Vitals.Pool.HEALTH))
+func _stagger(_is_blocked: bool, _forced: float = 0.0, author: Node = null) -> void:
+	_drain_poise(_health_before - vitals.value(Vitals.Pool.HEALTH), author)
 	_footing.take_blow(self)
 
 
 ## O herói se defendeu na hora: parte da postura cheia vai embora.
 func lose_poise(share: float) -> void:
-	_drain_poise(_full_poise() * share)
+	_drain_poise(_full_poise() * share, prey)
 
 
-func _drain_poise(amount: float) -> void:
+func _drain_poise(amount: float, author: Node = null) -> void:
+	if not CreatureBlows.can_stun_boss(boss_id, author if author != null else prey):
+		return
+
 	if vitals.is_dead() or _state in [State.BROKEN, State.VOW, State.RISING]:
 		return
 

@@ -1,9 +1,11 @@
 extends GutTest
-## IA das armaduras da masmorra (itens 7, 8, 13 e 14):
+## IA das armaduras da masmorra (itens 7, 8, 13, 14, 15 e 24):
 ## - item 7: só acorda quando o herói passa na linha de visão à frente dela;
 ## - item 8: sem cristal vermelho na cabeça enquanto dorme (igual à estátua), acende ao acordar;
 ## - item 13: armadura cavaleiro só atordoa com Força acima do corte (> 7 pontos sobre a base);
-## - item 14: mago foge correndo de quem chega perto e pede &"parting_orb" para atrasá-lo.
+## - item 14: mago foge correndo de quem chega perto e pede &"parting_orb" para atrasá-lo;
+## - item 15: assassina some no véu ao rodear o herói e rasga o véu antes do bote;
+## - item 24: Aldric só pode ser atordoado com Força >= 25, em qualquer fase.
 
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
@@ -186,6 +188,92 @@ func test_mage_requests_parting_orb_when_available_and_hero_is_near() -> void:
 		ArmorTactics.PARTING_ORB,
 		"far hero: mage uses normal ranged casting"
 	)
+
+
+func test_assassin_vanishes_while_circling_and_tears_veil_before_pouncing() -> void:
+	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(3.5, 0.0, 0.0), 0.0)
+	var veil: ShadowVeil
+	var saw_cover: bool = false
+	var tore_at: float = -1.0
+	var pounced_at: float = -1.0
+	var elapsed: float = 0.0
+
+	await wait_physics_frames(2)
+	assassin.alert()
+	veil = ShadowVeil.of(assassin)
+
+	while elapsed < 4.0 and pounced_at < 0.0:
+		assassin._physics_process(STEP)
+		elapsed += STEP
+
+		if veil.is_covering():
+			saw_cover = true
+
+		if saw_cover and not veil.is_covering() and tore_at < 0.0:
+			tore_at = elapsed
+			assert_false(assassin._artist.is_busy(), "tears veil before opening the pounce blow")
+
+		if assassin._artist.is_busy():
+			pounced_at = elapsed
+
+	assert_true(saw_cover, "vanishes into ShadowVeil while circling")
+	assert_gt(tore_at, 0.0, "tears veil before attacking")
+	assert_gt(pounced_at, tore_at, "attacks after tearing the veil")
+	assert_gte(
+		pounced_at - tore_at,
+		ArmorStalk.REVEAL_SECONDS - STEP,
+		"gives the hero a beat to react after the veil tears"
+	)
+	assert_false(veil.is_covering(), "visible during the pounce")
+
+
+func test_aldric_only_staggers_at_strength_25_or_above_in_any_phase() -> void:
+	var hero: PlayerController = PLAYER_SCENE.instantiate()
+	var combat: PlayerCombat
+	var aldric: Boss = Boss.new(&"boss_2")
+
+	add_child_autofree(hero)
+	hero.set_physics_process(false)
+	combat = hero.get_node(^"PlayerCombat") as PlayerCombat
+	aldric.prey = hero
+	aldric.ground = func(_x: float, _z: float) -> float: return 0.0
+	add_child_autofree(aldric)
+	aldric.set_physics_process(false)
+	await wait_physics_frames(2)
+
+	# Força 24: não atordoa Aldric em nenhuma fase (nem golpe nem defesa na hora).
+	combat.attributes.set_level(HeroAttributes.Stat.STRENGTH, 24, combat.vitals)
+
+	for phase_num: int in [1, 2, 3]:
+		aldric.phase = phase_num
+		aldric._enter(Boss.State.CHASE)
+		aldric._poise = 1.0
+		aldric._health_before = aldric.vitals.value(Vitals.Pool.HEALTH) + 50.0
+		aldric._stagger(false, 0.0, hero)
+		assert_ne(
+			aldric.state(),
+			Boss.State.BROKEN,
+			"strength 24 must not stagger Aldric in phase %d" % phase_num
+		)
+		aldric.lose_poise(2.0)
+		assert_ne(
+			aldric.state(),
+			Boss.State.BROKEN,
+			"strength 24 parry must not stagger Aldric in phase %d" % phase_num
+		)
+
+	# Força 25: atordoa Aldric em qualquer fase.
+	combat.attributes.set_level(HeroAttributes.Stat.STRENGTH, 25, combat.vitals)
+
+	for phase_num: int in [1, 2, 3]:
+		aldric.phase = phase_num
+		aldric._enter(Boss.State.CHASE)
+		aldric._poise = 1.0
+		aldric._health_before = aldric.vitals.value(Vitals.Pool.HEALTH) + 50.0
+		aldric._stagger(false, 0.0, hero)
+		assert_eq(
+			aldric.state(), Boss.State.BROKEN, "strength 25 staggers Aldric in phase %d" % phase_num
+		)
 
 
 func _spawn(role: String, spot: Vector3, yaw: float) -> Creature:
