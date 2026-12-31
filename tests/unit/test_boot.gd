@@ -25,6 +25,7 @@ func test_the_game_opens_through_the_loading_screen() -> void:
 func test_the_wilds_option_still_opens_the_world_without_the_town() -> void:
 	assert_eq(Boot.world_path(["--seed=3"]), Boot.HUB)
 	assert_eq(Boot.world_path(["--wilds", "--seed=3"]), Boot.WILDS)
+	assert_eq(Boot.world_path([KeepVisit.ARGUMENT]), Boot.WILDS, "a demo da masmorra fechada")
 
 
 func test_the_world_becomes_the_scene_of_the_game_and_the_screen_leaves() -> void:

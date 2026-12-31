@@ -4,6 +4,8 @@ extends RefCounted
 ## and his mana.
 
 const LEGENDARY: String = "Legendary"
+const IN_THE_AIR: String = "Already in the air"
+const NEEDS_THE_SKY: String = "Needs the open sky"
 
 var player: Node
 
@@ -27,6 +29,11 @@ static func intelligence_of(spell: Node3D) -> int:
 		return (spell as QuickSpell).numbers.intelligence
 
 	return HeroAttributes.intelligence_for(spell.get_script().get_global_name())
+
+
+## Por que spell não sai agora, com a mana e a inteligência dela em dia.
+static func refusal_of(spell: Node3D) -> String:
+	return NEEDS_THE_SKY if spell is DragonSpell and spell.is_indoors() else IN_THE_AIR
 
 
 ## A inteligência que spell pede quando o herói ainda não tem; nas que têm níveis, o que ele alcança

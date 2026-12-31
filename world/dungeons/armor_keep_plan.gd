@@ -18,8 +18,9 @@ const DAIS_RISE: float = 0.24
 const DAIS_STEPS: int = 6
 const DAIS_HALF: float = 9.0
 const DAIS_NARROWING: float = 0.55
-## A estrada que chega ao pé da escada de fora, na planta.
+## A estrada que chega ao portão das treze espadas e ao pé da escada de fora, na planta.
 const ROAD: Rect2 = Rect2(-68.0, 23.0, 48.0, 10.0)
+const FORECOURT: Rect2 = Rect2(-68.0, 10.0, 66.0, 13.0)
 const FOOT: float = 1.5
 
 # gdlint:ignore = class-variable-name
@@ -56,7 +57,7 @@ static func _paved() -> Array[Rect2]:
 
 
 static func _trodden() -> Array[Rect2]:
-	var trodden: Array[Rect2] = [turned(ROAD)]
+	var trodden: Array[Rect2] = [turned(ROAD), turned(FORECOURT)]
 
 	trodden.append_array(PAVED.map(func(rect: Rect2) -> Rect2: return rect.grow(FOOT)))
 

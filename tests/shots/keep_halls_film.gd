@@ -1,0 +1,369 @@
+extends Node3D
+## A masmorra fechada das armaduras vivas (KeepHalls) por dentro, sem o mundo em volta, para olhar e
+## gravar (Movie Maker, --fixed-fps 30). Tomadas ([--takes=nome,...]; sem isso, as de TAKES):
+##   fotos: uma foto por vista de VIEWS em --out=<pasta>, com o que ela custa em desenhos e memória;
+##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
+##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
+##   fall: cai na cripta e acorda no fogo da entrada;
+##   throne: chega ao Aldric pelo caminho do rei e luta (BossPilot) por THRONE_SECONDS ou
+##   [--throne=<segundos>], ou até ele cair.
+## Cada tomada imprime "CUES nome primeiro_quadro último_quadro", para cortar o resto fora.
+
+const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "fall", "throne"]
+const LEDGER: String = "user://keep_halls_film_progress.cfg"
+const READY_SECONDS: float = 1.5
+## [nome, de onde, para onde], em metros da planta.
+const VIEWS: Array[Array] = [
+	["entrada", Vector3(0.0, 5.3, 14.6), Vector3(0.0, 6.0, 0.0)],
+	["fogo", Vector3(5.4, 5.6, 3.4), Vector3(-3.6, 4.4, 10.0)],
+	["juramentos", Vector3(25.6, 2.6, 12.0), Vector3(60.0, 5.4, 12.0)],
+	["juramentos_volta", Vector3(58.6, 3.2, 19.8), Vector3(28.0, 5.4, 6.0)],
+	["cripta", Vector3(60.0, -0.6, 41.4), Vector3(60.0, 0.6, 78.0)],
+	["cripta_volta", Vector3(52.4, -0.4, 77.4), Vector3(66.0, 1.2, 46.0)],
+	["galeria", Vector3(92.0, -0.6, 70.6), Vector3(92.0, 2.4, 10.0)],
+	["galeria_alto", Vector3(92.0, 2.4, 10.4), Vector3(91.0, -1.0, 56.0)],
+	["patamar", Vector3(87.0, 1.7, 21.5), Vector3(92.4, 5.6, 8.0)],
+	["estrelas", Vector3(92.4, 5.8, -6.4), Vector3(70.0, 6.6, -28.0)],
+	["estrelas_volta", Vector3(57.4, 5.6, -20.0), Vector3(90.0, 7.0, -20.0)],
+	["trono", Vector3(42.6, 5.6, -20.0), Vector3(-9.0, 8.6, -20.0)],
+	["trono_perto", Vector3(12.0, 5.4, -10.0), Vector3(-9.0, 7.0, -20.6)],
+	["grade", Vector3(0.6, 5.2, 4.4), Vector3(-3.0, 5.6, -20.0)],
+]
+const PHOTO_FRAMES: int = 24
+## O passeio: [de onde, para onde, olha para (de), olha para (até), segundos].
+const TOUR: Array[Array] = [
+	[
+		Vector3(0.0, 5.0, 14.4),
+		Vector3(0.0, 5.4, 4.0),
+		Vector3(0.0, 6.4, -4.0),
+		Vector3(-4.0, 6.4, -20.0),
+		4.5
+	],
+	[
+		Vector3(27.0, 1.9, 13.5),
+		Vector3(44.0, 2.6, 15.0),
+		Vector3(60.0, 5.0, 12.0),
+		Vector3(60.0, 6.0, 11.0),
+		5.0
+	],
+	[
+		Vector3(60.0, -0.8, 42.6),
+		Vector3(60.0, -1.2, 62.0),
+		Vector3(60.0, 0.4, 78.0),
+		Vector3(60.0, -1.8, 74.4),
+		5.0
+	],
+	[
+		Vector3(89.0, -1.2, 69.0),
+		Vector3(94.0, 0.4, 40.0),
+		Vector3(92.0, 2.0, 12.0),
+		Vector3(92.0, 1.6, 10.0),
+		5.5
+	],
+	[
+		Vector3(91.0, 5.4, -7.0),
+		Vector3(66.0, 6.6, -10.0),
+		Vector3(76.0, 6.6, -20.0),
+		Vector3(76.0, 6.4, -21.0),
+		5.0
+	],
+	[
+		Vector3(43.0, 5.2, -21.5),
+		Vector3(12.0, 5.8, -20.0),
+		Vector3(-9.0, 8.4, -20.0),
+		Vector3(-9.0, 6.6, -20.0),
+		6.0
+	],
+]
+## A luta de cada salão: de onde o herói parte, para onde olha, por quantos segundos, as magias que
+## ele solta ([a partir de que segundo, índice na roda, segundos de carga]) e, onde há dois pisos, o
+## pé e o alto da escada.
+const FIGHTS: Dictionary[String, Dictionary] = {
+	"oaths":
+	{
+		"room": "Hall of oaths",
+		"from": Vector3(27.0, 0.05, 12.0),
+		"look": Vector3(60.0, 3.0, 12.0),
+		"seconds": 22.0,
+		"spells": [[9.0, 2, 1.1]],
+	},
+	"crypt":
+	{
+		"room": "Crypt",
+		"from": Vector3(60.0, -3.15, 45.0),
+		"look": Vector3(60.0, -1.0, 78.0),
+		"seconds": 22.0,
+		"spells": [[12.0, 6, 0.8]],
+	},
+	"gallery":
+	{
+		"room": "Long gallery",
+		"from": Vector3(84.0, -3.15, 66.0),
+		"look": Vector3(92.0, 0.0, 12.0),
+		"seconds": 34.0,
+		"spells": [[9.0, 2, 1.6]],
+		"stair": [Vector3(92.0, -3.15, 27.5), Vector3(92.0, 0.05, 17.0)],
+	},
+	"stars":
+	{
+		"room": "Star chamber",
+		"from": Vector3(91.0, 3.25, -9.0),
+		"look": Vector3(70.0, 5.0, -26.0),
+		"seconds": 30.0,
+		"spells": [[6.0, 0, 3.6], [18.0, 2, 1.0]],
+	},
+}
+const THRONE_FROM: Vector3 = Vector3(50.0, 3.25, -20.0)
+const THRONE_LOOK: Vector3 = Vector3(-9.0, 5.4, -20.0)
+const THRONE_SECONDS: float = 40.0
+## Vencido, o quanto ainda se vê dele e do prêmio.
+const TRIUMPH_SECONDS: float = 6.0
+const FALL_FROM: Vector3 = Vector3(58.0, -3.15, 50.0)
+const FALL_SECONDS: float = 13.0
+const HEALTH: Vitals.Pool = Vitals.Pool.HEALTH
+## Daqui para baixo ele não morre: o filme é da luta inteira.
+const SPARED_BELOW: float = 0.3
+
+var _arguments: Dictionary[String, String] = {}
+var _halls: KeepHalls
+var _pilot: HallPilot
+var _boss_pilot: BossPilot
+
+@onready var _player: PlayerController = $Player
+@onready var _combat: PlayerCombat = $Player/PlayerCombat
+@onready var _lens: Camera3D = $Lens
+
+
+func _ready() -> void:
+	for argument in OS.get_cmdline_user_args():
+		_arguments[argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
+
+	BossLedger.path = LEDGER
+	DirAccess.remove_absolute(LEDGER)
+	KeepVisit.outfit(_combat, _player.get_node(^"Inventory") as Inventory)
+	_raise_halls()
+	_run.call_deferred()
+
+
+func _raise_halls() -> void:
+	var began: int = Time.get_ticks_msec()
+
+	_halls = KeepHalls.raise()
+	print("HALLS montados em %d ms" % (Time.get_ticks_msec() - began))
+	add_child(_halls)
+	began = Time.get_ticks_msec()
+	_halls.take_in(_player, $DayNight)
+	_halls.let_in()
+	print("HALLS recebem o herói em %d ms" % (Time.get_ticks_msec() - began))
+
+
+func _run() -> void:
+	var chosen: PackedStringArray = _arguments.get("--takes", ",".join(TAKES)).split(",", false)
+
+	await get_tree().create_timer(READY_SECONDS).timeout
+
+	if "fotos" in chosen:
+		await _take_photos()
+
+	if "passeio" in chosen:
+		await _film_tour()
+
+	for take in FIGHTS:
+		if take in chosen:
+			await _film_fight(take, FIGHTS[take])
+
+	if "fall" in chosen:
+		await _film_fall()
+
+	if "throne" in chosen:
+		await _film_throne()
+
+	get_tree().quit()
+
+
+func _take_photos() -> void:
+	_show_words(false)
+	_lens.make_current()
+
+	for view in VIEWS:
+		_player.global_position = view[1] + Vector3.DOWN * 1.6
+		_player.hide()
+		_player.set_physics_process(false)
+		_lens.look_at_from_position(view[1], view[2])
+
+		for _frame in PHOTO_FRAMES:
+			await get_tree().process_frame
+
+		get_viewport().get_texture().get_image().save_jpg(
+			"%s/%s.jpg" % [_arguments["--out"], view[0]], 0.92
+		)
+		print("FOTO %s %s" % [view[0], _cost()])
+
+	_player.show()
+	_player.set_physics_process(true)
+	_show_words(true)
+
+
+static func _cost() -> String:
+	return (
+		"desenhos=%d triangulos=%d video=%d MB"
+		% [
+			RenderingServer.get_rendering_info(
+				RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME
+			),
+			RenderingServer.get_rendering_info(
+				RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME
+			),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20,
+		]
+	)
+
+
+func _film_tour() -> void:
+	var first: int
+
+	_show_words(false)
+	_lens.make_current()
+	_player.is_input_enabled = false
+	_player.hide()
+	_player.set_physics_process(false)
+	_aim_tour(TOUR[0], 0.0)
+	await get_tree().create_timer(READY_SECONDS).timeout
+	first = Engine.get_process_frames()
+
+	for leg in TOUR:
+		var gone: float = 0.0
+
+		while gone < leg[4]:
+			_aim_tour(leg, gone / float(leg[4]))
+			await get_tree().process_frame
+			gone += get_process_delta_time()
+
+	_cut("passeio", first)
+	_player.show()
+	_player.set_physics_process(true)
+	_show_words(true)
+
+
+func _aim_tour(leg: Array, share: float) -> void:
+	var eased: float = smoothstep(0.0, 1.0, share) * 0.4 + share * 0.6
+
+	_lens.look_at_from_position(leg[0].lerp(leg[1], eased), leg[2].lerp(leg[3], eased))
+	# Os guardas dormem: o herói acompanha a câmera só para os salões aparecerem.
+	_player.global_position = _lens.global_position + Vector3.UP * 3.0
+
+
+func _film_fight(take: String, fight: Dictionary) -> void:
+	var band: HallGuards = _halls.guards[fight["room"]]
+	var spells: Array = fight["spells"].duplicate()
+	var first: int
+	var gone: float = 0.0
+
+	await _begin(fight["from"], fight["look"])
+	_pilot = HallPilot.new(_player, hash(take))
+	_pilot.stair.assign(fight.get("stair", []).map(_halls.to_global))
+	first = Engine.get_process_frames()
+
+	while gone < fight["seconds"] and band.left() > 0:
+		var delta: float = get_physics_process_delta_time()
+
+		gone += delta
+		_spare_hero()
+
+		if not spells.is_empty() and gone >= spells[0][0] and _pilot.sees(band.band()):
+			var spell: Array = spells.pop_front()
+
+			print("MAGIA %d aos %.1f s, com %d de pé" % [spell[1], gone, band.left()])
+			_pilot.cast(spell[1], spell[2])
+
+		_pilot.play(band.band(), delta)
+		await get_tree().physics_frame
+
+	_pilot.let_go()
+	print("LUTA %s %.1f s, sobraram %d, vida %.2f" % [take, gone, band.left(), _health()])
+	await get_tree().create_timer(3.4 if band.left() == 0 else 0.4).timeout
+	_cut(take, first)
+
+
+func _film_fall() -> void:
+	var first: int
+
+	_halls.restore()
+	await _begin(FALL_FROM, HallsDressing.WAKING + Vector3(60.0, -6.0, 70.0))
+	_combat.vitals.god_mode = false
+	_combat.vitals.take_damage(_combat.vitals.value(HEALTH) - 1.0)
+	_halls.guards["Crypt"].band().map(func(guard: Creature) -> void: guard.alert())
+	first = Engine.get_process_frames()
+	await get_tree().create_timer(FALL_SECONDS).timeout
+	print("QUEDA acordou em %s (%s)" % [_halls.to_local(_player.global_position), _halls.here()])
+	_cut("fall", first)
+
+
+func _film_throne() -> void:
+	var most: float = float(_arguments.get("--throne", str(THRONE_SECONDS)))
+	var gone: float = 0.0
+	var first: int
+
+	await _begin(THRONE_FROM, THRONE_LOOK)
+	_boss_pilot = BossPilot.new(_player, BossArena.Tactic.ROLL, 5)
+	first = Engine.get_process_frames()
+
+	while gone < most and not _is_throne_won():
+		gone += get_physics_process_delta_time()
+		_spare_hero()
+
+		if _halls.fight.boss != null:
+			_boss_pilot.play(_halls.fight.boss, get_physics_process_delta_time())
+
+		await get_tree().physics_frame
+
+	_boss_pilot.let_go()
+	print(
+		(
+			"TRONO %.1f s, vida %.2f, Aldric %.2f"
+			% [gone, _health(), 0.0 if _is_throne_won() else _halls.fight.boss.vitals.share(HEALTH)]
+		)
+	)
+	await get_tree().create_timer(TRIUMPH_SECONDS if _is_throne_won() else 0.1).timeout
+	_cut("throne", first)
+
+
+func _is_throne_won() -> bool:
+	return _halls.fight.boss == null or _halls.fight.boss.vitals.is_dead()
+
+
+## O herói em pé ali, com a vida cheia e a câmera do jogo.
+func _begin(from: Vector3, look: Vector3) -> void:
+	_combat.let_go_of_the_fight()
+	_combat.vitals.refill()
+	_combat.vitals.god_mode = false
+	_player.velocity = Vector3.ZERO
+	_player.global_position = _halls.to_global(from)
+	_player.reset_physics_interpolation()
+	_player.is_input_enabled = true
+	_player.make_camera_current()
+	(_player.get_node(^"WeaponHands") as WeaponHands).set_armed(true)
+	_combat.model.global_rotation.y = atan2(look.x - from.x, look.z - from.z)
+	_combat.camera.look_toward(_halls.to_global(look), -0.1, -0.3)
+	await get_tree().create_timer(0.8).timeout
+
+
+func _spare_hero() -> void:
+	if _health() < SPARED_BELOW:
+		_combat.vitals.god_mode = true
+
+	_combat.vitals.restore(Vitals.Pool.STAMINA, 1.0)
+
+
+func _health() -> float:
+	return _combat.vitals.share(HEALTH)
+
+
+## As barras, os avisos e os nomes.
+func _show_words(is_shown: bool) -> void:
+	for layer: CanvasLayer in find_children("*", "CanvasLayer", true, false):
+		layer.offset = Vector2.ZERO if is_shown else Vector2.ONE * 9999.0
+
+
+func _cut(take: String, first: int) -> void:
+	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])

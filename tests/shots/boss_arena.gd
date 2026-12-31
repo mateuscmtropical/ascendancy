@@ -201,7 +201,8 @@ func _read_arguments() -> void:
 func _raise_place() -> void:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
 	var dungeon: Dungeon = Dungeon.make(
-		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == boss_id)]
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == boss_id)],
+		DungeonCatalog.BY_BOSS[boss_id]["plan"]
 	)
 
 	arena_radius = dungeon.arena_radius

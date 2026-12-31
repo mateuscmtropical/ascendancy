@@ -25,6 +25,7 @@ const MOTE_METRES: float = 0.09
 
 static var _wisps: NoiseTexture2D
 
+var _tint: Color = Color.WHITE
 var _materials: Array[ShaderMaterial] = []
 var _motes: Array[CPUParticles3D] = []
 var _tween: Tween
@@ -36,6 +37,8 @@ func _init(room: BossRoom = null) -> void:
 
 	if room == null:
 		return
+
+	_tint = room.mist
 
 	if room.is_open:
 		_add_ring(room.middle, room.reach(Vector2.RIGHT))
@@ -132,6 +135,7 @@ func _hang(cloth: Mesh, where: Vector3, around: float, near: Vector2, is_door: f
 	material.set_shader_parameter(&"around", around)
 	material.set_shader_parameter(&"near", near)
 	material.set_shader_parameter(&"door", is_door)
+	material.set_shader_parameter(&"tint", _tint)
 	material.set_shader_parameter(&"strength", 0.0)
 	_materials.append(material)
 	sheet.mesh = cloth

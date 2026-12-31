@@ -18,7 +18,8 @@ const BOSS_IDS: Array[StringName] = [
 ## plan: a planta; shift: do ponto do dono ao zero da planta (o meio do lugar cai no ponto dele);
 ## core_half: metade do lado do chão achatado (0 em quem molda o próprio chão, GROUND na planta,
 ## BossGround); step: quanto a metade sul dele fica acima da norte (a masmorra em dois patamares);
-## keep_out: até onde não mora bicho solto, quando não é KEEP_OUT.
+## keep_out: até onde não mora bicho solto, quando não é KEEP_OUT; closed: só a casca fica no mundo,
+## e a masmorra é outra, atrás da porta dela (SealedKeep).
 const BY_BOSS: Dictionary[StringName, Dictionary] = {
 	&"floor_boss":
 	{
@@ -35,6 +36,7 @@ const BY_BOSS: Dictionary[StringName, Dictionary] = {
 		"core_half": 212.0,
 		"step": 12.8,
 		"keep_out": 290.0,
+		"closed": true,
 	},
 	&"boss_3":
 	{

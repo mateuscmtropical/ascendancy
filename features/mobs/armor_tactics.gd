@@ -66,6 +66,8 @@ const MEND_CLIP: StringName = &"arts/mend"
 var role: String = WARRIOR
 ## Quanto de desnível ela ainda vê e persegue.
 var storey: float = STOREY
+## De quão longe ela vê o herói; 0, a distância da classe ou da espécie (sight).
+var far_sight: float = 0.0
 ## Vem sem o "!" de quem viu o herói.
 var is_silent: bool = false
 ## Em que pose ela espera (LivingArmorModel.REST_CLIPS).
@@ -110,6 +112,9 @@ func wound_scale() -> float:
 
 
 func sight(species: Creature.Species) -> float:
+	if far_sight > 0.0:
+		return far_sight
+
 	return SIGHT_BY_ROLE.get(role, CreatureStats.AGGRO_BY_SPECIES[species])
 
 

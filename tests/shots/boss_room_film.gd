@@ -71,7 +71,8 @@ func _raise_place() -> void:
 	var day: DayNightCycle = DayNightCycle.new()
 
 	_place = Dungeon.make(
-		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == _boss_id)]
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == _boss_id)],
+		DungeonCatalog.BY_BOSS[_boss_id]["plan"]
 	)
 
 	if _place is CaveDungeon:

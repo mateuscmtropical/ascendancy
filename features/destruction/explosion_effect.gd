@@ -161,10 +161,11 @@ func play_strike(energy: float, seconds: float, white_hot: bool = false) -> void
 		_whiten_strike(tween, width, fall, seconds - fall)
 
 
-## Clarão, faíscas e o cogumelo; o nó some quando o cogumelo acaba de se desfazer.
-func play_blast(energy: float) -> void:
-	var strength: float = strength_of(energy)
-	var radius: float = blast_radius_of(energy)
+## Clarão, faíscas e o cogumelo; o nó some quando o cogumelo acaba de se desfazer. is_indoors: num
+## salão, de qualquer energia, o estouro é o que cabe debaixo da abóbada (MushroomCloud.play).
+func play_blast(energy: float, is_indoors: bool = false) -> void:
+	var strength: float = 0.0 if is_indoors else strength_of(energy)
+	var radius: float = lerpf(WEAK_RADIUS, STRONG_RADIUS, strength)
 	var pace: float = lerpf(WEAK_PACE, STRONG_PACE, strength)
 	var lifetime: float = maxf(BLAST_SECONDS * pace, MushroomCloud.lifetime_for(strength))
 
@@ -185,7 +186,7 @@ func play_blast(energy: float) -> void:
 	_flash_white(strength)
 	_fade_strike()
 	_fade_strike_ring()
-	_mushroom.play(strength)
+	_mushroom.play(strength, is_indoors)
 	add_child(
 		BlastWind.new(
 			global_position,
