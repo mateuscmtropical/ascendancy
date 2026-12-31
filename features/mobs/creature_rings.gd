@@ -340,7 +340,8 @@ func _wake_site(site: Site) -> void:
 ## nascia e sumia a cada conferida).
 func _make_room(size: int, distance: float) -> bool:
 	# Se o grupo já cabe, ninguém será recolhido nem precisa ter a distância medida.
-	if _alive + size <= max_alive():
+	var capacity: int = max_alive()
+	if _alive + size <= capacity:
 		return true
 
 	var farther: Array[Site] = _awake.filter(
@@ -352,7 +353,7 @@ func _make_room(size: int, distance: float) -> bool:
 		func(sum: int, site: Site) -> int: return sum + site.members.size() + site.unborn, 0
 	)
 
-	if _alive - spare + size > max_alive():
+	if _alive - spare + size > capacity:
 		return false
 
 	farther.sort_custom(
