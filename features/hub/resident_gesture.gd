@@ -92,4 +92,8 @@ static func pose(role: StringName, seconds: float, phase: float, clip: StringNam
 		&"carter":
 			var t := fposmod(seconds, 5.1)
 			turn = Vector3(0.13, -0.26, -0.06) * pulse(t, 0.32, 1.1, 2.1, 2.94)
+		&"anchor":
+			var t := fposmod(seconds, 7.5)
+			var horizon := pulse(t, 1.2, 2.05, 3.3, 4.2)
+			turn = Vector3(-0.105 * horizon, 0.2 * pulse(t, 1.55, 2.44, 3.2, 4.7), 0)
 	return turn

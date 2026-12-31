@@ -64,5 +64,6 @@ const ROUNDS: Array[Array] = [
 
 func _init(place: Node3D, day_night: DayNightCycle, who: Node3D) -> void:
 	super(place, day_night, who)
+	local_manner = &"anchor"
 	standing = AT_WORK
 	walks = ROUNDS
