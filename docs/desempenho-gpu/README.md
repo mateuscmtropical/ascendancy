@@ -14,11 +14,11 @@ privado do Kaggle, sem cópia do jogo, credenciais ou dependências Python exter
 O arquivo exige o binário Linux oficial exato do Godot 4.7.2 (hash conferido); nada de
 instalar drivers da NVIDIA no contêiner. Se já houver um executável, `GODOT_BIN` é opcional.
 A sonda usa um display X11/Wayland disponível ou inicia um Xorg próprio **apenas se** o driver
-NVIDIA já estiver instalado. Caso contrário testa um compositor Weston headless, via seu
+NVIDIA já estiver instalado. Se o próprio ambiente já trouxer Xvfb, a sonda usa uma janela dentro da tela (ao contrário da janela em -20.000/-20.000 do medidor antigo). Caso contrário testa um compositor Weston headless, via seu
 renderizador GL, mas o **jogo** continua obrigatoriamente Forward+/Vulkan na NVIDIA.
 Só no contêiner Kaggle, se necessário, tenta instalar Weston/loader Vulkan em espaço de usuário
 com orçamento de tempo e valida o plano de pacotes antes: não aceita remover pacotes, atualizar
-pacotes existentes ou instalar driver NVIDIA. Não presume que Xvfb implica apresentação Vulkan.
+pacotes existentes ou instalar driver NVIDIA. Não presume que Xvfb implica apresentação Vulkan. Usa o manifesto existente da NVIDIA ou, se faltar e a biblioteca original existir, consulta nela a versão real de Vulkan para um manifesto temporário por processo. Não altera /etc, não instala driver. [Componentes Vulkan do driver NVIDIA](https://download.nvidia.com/XFree86/Linux-x86_64/575.64/README/installedcomponents.html).
 
 A entrada prepara dois cubos com coordenadas fixas nas metades esquerda/direita da tela.
 Inverte suas cores, espera 12 quadros desenhados por posição e lê os pixels de ambos os lados

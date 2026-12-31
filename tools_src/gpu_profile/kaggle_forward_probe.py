@@ -221,6 +221,83 @@ def wayland_probe(work, env, out):
         terminate_own(process)
         raise
 
+def existing_nvidia_icd(work, env):
+    """Seleção apenas de manifestos de driver já presentes; nunca modifica driver/host."""
+    if env.get('VK_DRIVER_FILES') or env.get('VK_ICD_FILENAMES'):
+        return
+    roots = ('/etc/vulkan/icd.d','/usr/share/vulkan/icd.d',
+             '/usr/local/nvidia/share/vulkan/icd.d','/usr/local/share/vulkan/icd.d')
+    for root in roots:
+        for path in sorted(Path(root).glob('*.json')):
+            try:
+                library = json.loads(path.read_text())['ICD']['library_path']
+                if 'nvidia' in str(library).lower():
+                    env['VK_DRIVER_FILES'] = str(path)
+                    env['VK_ICD_FILENAMES'] = str(path)
+                    return
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+    # Alguns contêineres expõem a biblioteca do driver mas não seu manifesto.
+    # Consultar a versão Vulkan REAL da biblioteca NVIDIA já instalada; gerar configuração
+    # exclusivamente para os subprocessos deste teste, nunca copiar em /etc nem instalar driver.
+    roots = ('/usr/local/nvidia/lib64','/usr/local/nvidia/lib','/usr/lib64-nvidia',
+             '/usr/lib/x86_64-linux-gnu','/usr/lib64')
+    name = 'libGLX_nvidia.so.0'
+    for directory in roots:
+        dll = Path(directory)/name
+        if not dll.is_file():
+            continue
+        local = dict(env)
+        local['LD_LIBRARY_PATH'] = directory + ':' + local.get('LD_LIBRARY_PATH','')
+        query = (
+            "import ctypes as C,sys;"
+            "d=C.CDLL(sys.argv[1]);g=d.vk_icdGetInstanceProcAddr;"
+            "g.argtypes=[C.c_void_p,C.c_char_p];g.restype=C.c_void_p;"
+            "p=g(None,b'vkEnumerateInstanceVersion');assert p;"
+            "v=C.c_uint32();assert C.CFUNCTYPE(C.c_int,C.POINTER(C.c_uint32))(p)(C.byref(v))==0;"
+            "print(f'{(v.value>>22)&127}.{(v.value>>12)&1023}.{v.value&4095}')"
+        )
+        try:
+            version = subprocess.run([sys.executable,'-c',query,str(dll)],capture_output=True,
+                                     text=True,env=local,timeout=4,check=True).stdout.strip()
+            if not re.fullmatch(r'\d+\.\d+\.\d+',version):
+                continue
+            icd = work/'nvidia-driver-manifest.json'
+            icd.write_text(json.dumps({'file_format_version':'1.0.0',
+                            'ICD':{'library_path':str(dll),'api_version':version}}))
+            for key in ('VK_DRIVER_FILES','VK_ICD_FILENAMES'):
+                env[key]=str(icd)
+            env['LD_LIBRARY_PATH']=local['LD_LIBRARY_PATH']
+            return
+        except (OSError,ValueError,subprocess.SubprocessError):
+            continue
+
+
+def existing_xvfb(work, env, out):
+    # Controle materialmente distinto do jogo antigo: janela visível, sem ângulo
+    # offscreen e só 24 frames. A presença do Xvfb não qualifica um driver por si.
+    chosen = next((i for i in range(81,98) if not Path(f'/tmp/.X11-unix/X{i}').exists()
+                   and not Path(f'/tmp/.X{i}-lock').exists()),None)
+    if chosen is None:
+        raise RuntimeError('sem display livre')
+    display = f':{chosen}'
+    with (out/'probe-xvfb.log').open('wb') as log:
+        server = subprocess.Popen(['Xvfb',display,'-noreset','-nolisten','tcp','-screen','0','1920x1080x24'],
+                                  stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+    try:
+        for _ in range(60):
+            if server.poll() is not None:
+                raise RuntimeError('Xvfb não abriu a superfície')
+            if Path(f'/tmp/.X11-unix/X{chosen}').exists():
+                env['DISPLAY']=display
+                return server
+            time.sleep(.1)
+        raise RuntimeError('sem X11 após 6 s')
+    except BaseException:
+        terminate_own(server)
+        raise
+
+
 def main():
     out = Path(os.environ.get('ASC_PROBE_OUTPUT','/kaggle/working'))
     out.mkdir(parents=True,exist_ok=True)
@@ -237,6 +314,7 @@ def main():
             (work/'probe.gd').write_text(SCENE)
             env = {**os.environ, 'XDG_DATA_HOME':str(work/'data'),
                    'XDG_CONFIG_HOME':str(work/'config'),'XDG_CACHE_HOME':str(work/'cache')}
+            existing_nvidia_icd(work, env)
             display = env.get('DISPLAY')
             # Imagens de contêiner podem herdar DISPLAY=:0 sem servidor associado.
             # Validar sem criar janela, para escolher a superfície correta já no primeiro ensaio.
@@ -258,6 +336,8 @@ def main():
                                               'Xorg_NVIDIA':bool(has_xorg),'Weston':bool(shutil.which('weston'))}
                 if not display and env.get('WAYLAND_DISPLAY'):
                     driver = 'wayland'
+                elif not display and not has_xorg and shutil.which('Xvfb'):
+                    xserver = existing_xvfb(work, env, out)
                 elif not display and not has_xorg:
                     xserver = wayland_probe(work, env, out)
                     driver = 'wayland'
