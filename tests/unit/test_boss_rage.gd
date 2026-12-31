@@ -109,16 +109,6 @@ func test_the_link_runs_on_into_the_blow() -> void:
 	assert_true(body._is_busy)
 
 
-func test_his_health_goes_up_with_him_in_the_leap() -> void:
-	var body: BossBody = _boss._boss_body()
-	var standing: float = body._bar.global_position.y
-
-	body.hop(2.0)
-	assert_almost_eq(body._bar.global_position.y, standing + 2.0, 0.01)
-	body.hop(0.0)
-	assert_almost_eq(body._bar.global_position.y, standing, 0.01)
-
-
 ## Dono, 21/12: "as variações de cada som parecem o mesmo som".
 func test_no_sound_of_his_is_always_the_same_one() -> void:
 	for sound: StringName in KnightVoice.VOLUMES:

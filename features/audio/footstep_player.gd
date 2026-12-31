@@ -106,6 +106,12 @@ func _physics_process(delta: float) -> void:
 		_play_from(STEP_SOUNDS)
 
 
+## Um pé que pisa fora do ciclo (freada, virada): soa na hora.
+func step() -> void:
+	if _seconds_since_step >= MIN_STEP_GAP_SECONDS:
+		_play_from(STEP_SOUNDS)
+
+
 ## O passo soa quando a fase dá a volta: é o instante em que um pé toca o chão no ciclo.
 func _step_with_stride() -> void:
 	var is_striding: bool = stride_phase >= 0.0

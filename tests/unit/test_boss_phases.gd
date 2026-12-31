@@ -149,53 +149,43 @@ func test_no_blow_skips_a_phase_and_nothing_enters_while_he_changes() -> void:
 	assert_signal_emit_count(_boss, "phase_changed", 2)
 
 
-func test_his_health_stays_over_his_head_for_the_whole_fight() -> void:
+## Owner, 2026-12-29: "3 barras mas no mesmo estilo dos outros bosses". Nothing over his head.
+func test_nothing_of_his_health_is_over_his_head() -> void:
 	var body: BossBody = _boss._boss_body()
 
-	assert_false(body.is_bar_shown(), "waiting, none")
 	_wake()
-	_step(CreatureBody.BAR_SECONDS + 1.0)
-	assert_true(body.is_bar_shown())
-	assert_eq(body._bar.layers, 1)
-	assert_true(body._name_tag.visible)
-	assert_eq(body._name_tag.text, "Aldric, the Forsworn Knight")
-	body.mark(true)
-	body.mark(false)
-	assert_true(body._name_tag.visible, "losing the lock keeps the name")
-	_boss.stand_down()
-	assert_false(body._name_tag.visible)
+	_step(0.2)
+	assert_eq(body._bar.layers, 0)
+	assert_eq(body._name_tag.layers, 0)
 
 
-## The bar is drawn over everything: from the long road one read his name through the walls.
-func test_a_wall_between_him_and_the_camera_hides_his_name() -> void:
-	var body: BossBody = _boss._boss_body()
-	var camera: Camera3D = Camera3D.new()
-	var wall: StaticBody3D = StaticBody3D.new()
-	var shape: CollisionShape3D = CollisionShape3D.new()
-	var box: BoxShape3D = BoxShape3D.new()
+func test_he_has_a_bar_for_each_phase_and_the_others_one() -> void:
+	var bar: BossBar = BossBar.new()
 
-	box.size = Vector3(20.0, 20.0, 0.5)
-	shape.shape = box
-	wall.add_child(shape)
-	add_child_autofree(wall)
-	add_child_autofree(camera)
-	camera.current = true
-	_wake()
-	camera.global_position = _boss.global_position + Vector3(0.0, 2.0, 12.0)
-	wall.global_position = _boss.global_position + Vector3(0.0, 0.0, -30.0)
-	await wait_physics_frames(3)
-	_step(BossBody.WALL_SECONDS + 0.2)
-	assert_true(body.is_bar_shown(), "nothing in the way")
+	add_child_autofree(bar)
 
-	wall.global_position = _boss.global_position + Vector3(0.0, 0.0, 8.0)
-	await wait_physics_frames(3)
-	_step(BossBody.WALL_SECONDS + 0.2)
-	assert_false(body.is_bar_shown(), "behind the wall")
-
-
-func test_the_other_bosses_keep_the_bar_at_the_bottom() -> void:
 	for id: StringName in BossCatalog.BOSSES:
-		assert_eq(BossCatalog.has_stacked_bar(id), id == &"boss_2", id)
+		var is_knight: bool = id == &"boss_2"
+		var fight: BossFight = autofree(BossFight.new())
+
+		fight.boss_id = id
+		bar.open("", fight._turns())
+		assert_eq(BossCatalog.has_stacked_bar(id), is_knight, id)
+		assert_eq(bar.rows().size(), 3 if is_knight else 1, id)
+		assert_eq(bar.rows()[0].y, 1.0, id)
+		assert_eq(bar.rows()[-1].x, 0.0, id)
+
+
+func test_the_bar_on_top_empties_first() -> void:
+	var bar: BossBar = BossBar.new()
+	var fills: Array
+
+	add_child_autofree(bar)
+	bar.open("Aldric", [0.7, 0.4])
+	fills = bar.rows().map(func(row: Vector2) -> float: return BossBar.fill_of(row, 0.55))
+	assert_eq(fills[0], 0.0)
+	assert_almost_eq(fills[1] as float, 0.5, 0.001)
+	assert_eq(fills[2], 1.0)
 
 
 func _wake() -> void:

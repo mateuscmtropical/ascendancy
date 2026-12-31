@@ -1,12 +1,8 @@
 class_name UnarmedFighter
 extends Node
-## Luta corpo a corpo: encadeia socos, chutes e (com espada) cortes em sequência, guarda o
-## pedido feito cedo demais e avisa o instante em que cada golpe acerta. Com escudo, segura a
-## defesa. Não toca animação nem lê teclado: quem usa pede o ataque, avança o tempo e ouve os
-## sinais.
-## Todo golpe é do corpo inteiro: andando, leva o corpo consigo (BlowTravel) e, passada a hora de
-## emendar, devolve as pernas ao passo. No ar o corte vira o mergulho, que acerta no pouso (land). A
-## sequência espera pelo próximo golpe, e o jeito dele (BlowFlourish) sai da pausa e da direção.
+## Luta corpo a corpo: encadeia socos, chutes e cortes, guarda pedido antecipado e avisa acerto.
+## Com escudo, segura a defesa. Não toca animação nem lê teclado. Todo golpe é do corpo inteiro;
+## no ar o corte vira mergulho. A sequência espera o próximo golpe (BlowFlourish).
 
 signal move_started(move: Move)
 signal strike_reached(move: Move)
@@ -86,16 +82,18 @@ var aim_point: Vector3 = Vector3.INF
 var lunge_metres: float = 0.0
 ## Quem paga a estamina dos golpes (o jogador liga as dele); sem nenhuma, golpe sai de graça.
 var vitals: Vitals
-## The right hand's weapon, and those behind the blows of the left hand and of both (PlayerOutfit,
-## from the ItemCatalog). A weapon changes only its own cuts: power, reach, pace and combo.
+## The right hand's weapon, and those of the left hand and both (PlayerOutfit, ItemCatalog).
 var weapon: WieldedWeapon = WieldedWeapon.new()
 var weapon_by_attack: Dictionary[Attack, WieldedWeapon] = {}
-## Pegada: 1 com uma mão, TWO_HAND_POWER com as duas (WeaponHands); multiplica a força do corte.
+## Pegada: 1 com uma mão, TWO_HAND_POWER com as duas (WeaponHands).
 var grip_power: float = 1.0
-## As duas mãos no cabo: o corte é outro combo (FighterMoves.GREAT_CHAIN_BY_MOVESET).
 var is_two_handed: bool = false
 ## The cut button is down (WeaponHands): held for HEAVY_HOLD_SECONDS, the cut (or bash) grows heavy.
-var is_slash_held: bool = false
+var is_slash_held: bool = false:
+	set(value):
+		is_slash_held = value
+		if not value:
+			_held_seconds = 0.0
 ## The body whose speed turns a cut into the running cut (PlayerCombat); null: never.
 var runner: CharacterBody3D
 ## The blow of now is the last one of its combo.
@@ -259,6 +257,7 @@ func animation_speed_of(move: Move) -> float:
 
 ## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra assim que der.
 func request_attack(attack: Attack) -> void:
+	_held_seconds = 0.0
 	if _is_attacking or _is_body_taken():
 		_next_attack = attack
 		_attack_left = windows.buffer_seconds()
@@ -413,6 +412,7 @@ func _start_move(
 	if asked == BlowFlourish.Kind.PLAIN:
 		flourish = ComboRhythm.flourish_of(combo, move, asked_flourish, is_answer)
 	_move_seconds = 0.0
+	_held_seconds = 0.0
 	was_blocked = false
 	_has_struck = false
 	_track.begin(_move)
