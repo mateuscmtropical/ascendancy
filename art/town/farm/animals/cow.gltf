@@ -4663,7 +4663,7 @@
 					"output":269
 				},
 				{
-					"input":249,
+					"input":250,
 					"interpolation":"LINEAR",
 					"output":270
 				},
@@ -5008,7 +5008,7 @@
 					"output":334
 				},
 				{
-					"input":249,
+					"input":250,
 					"interpolation":"LINEAR",
 					"output":335
 				},
@@ -5023,7 +5023,7 @@
 					"output":337
 				},
 				{
-					"input":249,
+					"input":250,
 					"interpolation":"LINEAR",
 					"output":338
 				},
@@ -7091,9 +7091,9 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":270,
+			"bufferView":350,
 			"componentType":5126,
-			"count":2,
+			"count":50,
 			"type":"VEC4"
 		},
 		{
@@ -7481,9 +7481,9 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":335,
+			"bufferView":351,
 			"componentType":5126,
-			"count":2,
+			"count":50,
 			"type":"VEC4"
 		},
 		{
@@ -7499,9 +7499,9 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":338,
+			"bufferView":352,
 			"componentType":5126,
-			"count":2,
+			"count":50,
 			"type":"VEC4"
 		},
 		{
@@ -9363,11 +9363,26 @@
 			"buffer":0,
 			"byteLength":24,
 			"byteOffset":143488
+		},
+		{
+			"buffer":0,
+			"byteLength":800,
+			"byteOffset":143512
+		},
+		{
+			"buffer":0,
+			"byteLength":800,
+			"byteOffset":144312
+		},
+		{
+			"buffer":0,
+			"byteLength":800,
+			"byteOffset":145112
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":143512,
+			"byteLength":145912,
 			"uri":"cow.bin"
 		}
 	]
