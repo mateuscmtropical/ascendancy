@@ -35,7 +35,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		turn += pose(_greeting, _since, 0.0, &"")
 	elif manner == &"":
 		active = false
-	if turn.length_squared() < 0.000001:
+	if _neck < 0 or turn.length_squared() < 0.000001:
 		return
 	var rig := get_skeleton()
 	if absf(turn.x) > 0.0005:
@@ -63,4 +63,7 @@ static func pose(role: StringName, seconds: float, _phase: float, clip: StringNa
 				var listen := pulse(t, 0.2, 0.68, 1.7, 2.2)
 				var nod := pulse(t, 1.0, 1.2, 1.22, 1.56)
 				turn = Vector3(0.11 * nod, -0.12 * listen, 0.06 * listen)
+		&"bard":
+			var beat := TAU * TavernLute.STRUM_HERTZ * seconds / 4.0
+			turn = Vector3(0.052 * sin(beat * 2.0 - 0.45), 0.0, 0.076 * sin(beat))
 	return turn

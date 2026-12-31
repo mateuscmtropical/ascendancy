@@ -29,6 +29,7 @@ var day_night: DayNightCycle
 var listener: Node3D
 var soundscape: Soundscape
 
+var _sway := WalkingNpc.Gesture.new()
 var _lute: TavernLute
 var _tune: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _level: float = 0.0
@@ -38,6 +39,8 @@ var _last_paused: bool = false
 
 func _ready() -> void:
 	_lute = TavernLute.equip((get_parent() as WalkingNpc).model(), STANDING_POSE)
+	_sway.attach((get_parent() as WalkingNpc).model(), &"bard")
+	_sway.active = false
 	(TUNE as AudioStreamOggVorbis).loop = true
 	_tune.stream = TUNE
 	_tune.bus = &"Music"
@@ -59,6 +62,7 @@ func advance(delta: float, is_day: bool) -> void:
 	var was_heard: bool = _level > 0.0
 
 	_lute.set_playing(is_day)
+	_sway.active = is_day
 
 	if not is_heard and not was_heard:
 		if _tune.playing:
