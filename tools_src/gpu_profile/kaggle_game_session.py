@@ -54,6 +54,55 @@ def run_game(exe, env, display_driver, out):
                 raise RuntimeError('patch fora do pacote')
             subprocess.run(['git','apply','--check',str(patch)],cwd=candidate,timeout=8,check=True)
             subprocess.run(['git','apply',str(patch)],cwd=candidate,timeout=8,check=True)
+        # Opcional, na MESMA sessão, antes do jogo: custo/igualdade de cada função
+        # GLSL isolada. Não é FPS Forward+; nenhuma segunda execução é criada.
+        if args.get('shader_compute'):
+            probe = base/'tools_src/gpu_profile/measure_shader_kernels.py'
+            gl_env = dict(env)
+            gl_env.pop('LIBGL_ALWAYS_SOFTWARE',None)
+            gl_env['EGL_PLATFORM'] = 'surfaceless'
+            setup_log = out/'shader-compute-setup.log'
+            data = None
+            try:
+                import importlib.util
+                if importlib.util.find_spec('moderngl') is None or importlib.util.find_spec('glcontext') is None:
+                    deps = work/'gl-deps'
+                    with setup_log.open('wb') as stream:
+                        subprocess.run([sys.executable,'-m','pip','install','-q','--disable-pip-version-check',
+                            '--no-deps','--only-binary=:all:','--target',str(deps),
+                            'moderngl==5.12.0','glcontext==3.3.0'],env=gl_env,
+                            stdout=stream,stderr=subprocess.STDOUT,timeout=25,check=True)
+                    gl_env['PYTHONPATH'] = str(deps)+os.pathsep+gl_env.get('PYTHONPATH','')
+                with (out/'shader-compute.json').open('wb') as report, (out/'shader-compute.log').open('wb') as stderr:
+                    timed = subprocess.run([sys.executable,str(probe),str(base),str(candidate)],env=gl_env,
+                            stdout=report,stderr=stderr,timeout=75)
+                if timed.returncode not in (0,2):
+                    raise RuntimeError('ensaio compute indisponível neste backend; sem valores')
+                data = json.loads((out/'shader-compute.json').read_text())
+                if data.get('kind') != 'gpu-compute-GLSL' or data.get('is_game_fps') is not False:
+                    raise RuntimeError('ensaio compute sem identidade de GPU comprovada')
+            except (RuntimeError,OSError,ValueError,subprocess.SubprocessError) as exc:
+                data = None
+                (out/'shader-compute-status.json').write_text(json.dumps({'reason':str(exc)},indent=2))
+                # Não converter um problema opcional de EGL em FPS de software.
+            if data is not None:
+                rejected = set(r['domain'] for r in data['rows'] if r['different_bits'])
+                mapping = {'cloud':'cloud_shadow.patch','haze':'distant_haze.patch',
+                           'blast':'blast_wind.patch','cut':'grass_cuts.patch'}
+                # Sem aceitar mudança numérica demonstrada no hardware. Falha ao
+                # reverter não é opcional e impede a entrada na comparação do jogo.
+                for domain in sorted(rejected):
+                    name = mapping[domain]
+                    if name in patches:
+                        patch = str(base/'bench_candidates'/name)
+                        subprocess.run(['git','apply','-R','--check',patch],cwd=candidate,timeout=8,check=True)
+                        subprocess.run(['git','apply','-R',patch],cwd=candidate,timeout=8,check=True)
+                        patches = [p for p in patches if p != name]
+                (out/'shader-compute-status.json').write_text(json.dumps(dict(rc=timed.returncode,
+                    rejected_numeric=sorted(rejected),remaining_patches=patches),indent=2))
+                if not patches:
+                    raise RuntimeError('nenhum patch passou o controle numérico na GPU')
+        (out/'patches-in-ABBA.json').write_text(json.dumps({'patches':patches},indent=2))
         profiler = base/'tools_src/gpu_profile/run_abba.py'
         # Rodar a família escolhida, usando a GPU do preflight, em ordem A/B/B/A.
         cmd = [sys.executable,str(profiler),'--engine',str(exe),'--base',str(base),

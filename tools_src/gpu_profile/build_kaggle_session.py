@@ -6,7 +6,7 @@ ap.add_argument('config',type=Path)
 ap.add_argument('output',type=Path)
 args=ap.parse_args()
 cfg=json.loads(args.config.read_text())
-assert set(cfg).issubset({'dataset','archive','sha256','patches','family','only','routes','per_run_timeout','max_seconds'})
+assert set(cfg).issubset({'dataset','archive','sha256','patches','family','only','routes','per_run_timeout','max_seconds','shader_compute'})
 assert cfg['family'] in ('world','places','magic')
 assert 1<=cfg['per_run_timeout']<=1200
 assert 1<=cfg['max_seconds']<=4800

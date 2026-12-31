@@ -154,3 +154,11 @@ nem substituto para imagens reais; há cenários ativos, inativos e de transiç�
 custos secundários. `--software-check` serviu apenas para validar entrada: 13 cenários,
 nenhuma divergência e nenhum tempo NVIDIA produzido. Se o backend EGL não oferecer T4,
 não gerar medida falsa e não instalar driver.
+
+Na sessão de jogo, opcionalmente o executor usa o ensaio de compute **na mesma T4** antes
+do piloto A/B, sem abrir outro notebook. Se necessário, instala somente ModernGL/glcontext
+em pasta temporária, com prazo curto e versões iguais ao controle local; não instala driver.
+Se o EGL não permitir NVIDIA real, registra indisponibilidade e segue com o teste Forward+
+válido. Qualquer diferença numérica demonstrada por uma hipótese no hardware exclui seu patch
+da cópia B (a reversão deve ser verificada). Ganhos do kernel computacional não se somam à
+taxa de quadros do jogo.
