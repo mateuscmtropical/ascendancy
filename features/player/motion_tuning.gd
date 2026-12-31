@@ -40,7 +40,7 @@ extends Resource
 @export_range(0.0, 8.0, 0.1, "suffix:°") var sprint_twist: float = 5.0
 ## The hips rise this much with the legs open and sink as much with them together (run and
 ## sprint). Claude's.
-@export_range(0.0, 0.05, 0.001, "suffix:m") var hip_bob: float = 0.012
+@export_range(0.0, 0.05, 0.001, "suffix:m") var hip_bob: float = 0.018
 
 @export_group("Ground")
 ## Seconds the speed on the ground takes to follow the keys, starting and stopping (it stops faster
