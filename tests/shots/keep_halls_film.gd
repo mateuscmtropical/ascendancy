@@ -5,7 +5,8 @@ extends Node3D
 ##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
 ##   fall: cai na cripta e acorda no fogo da entrada;
-##   throne: chega ao Aldric pelo caminho do rei e luta (BossPilot).
+##   throne: chega ao Aldric pelo caminho do rei e luta (BossPilot) por THRONE_SECONDS ou
+##   [--throne=<segundos>], ou até ele cair.
 ## Cada tomada imprime "CUES nome primeiro_quadro último_quadro", para cortar o resto fora.
 
 const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "fall", "throne"]
@@ -113,8 +114,11 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 const THRONE_FROM: Vector3 = Vector3(50.0, 3.25, -20.0)
 const THRONE_LOOK: Vector3 = Vector3(-9.0, 5.4, -20.0)
 const THRONE_SECONDS: float = 40.0
+## Vencido, o quanto ainda se vê dele e do prêmio.
+const TRIUMPH_SECONDS: float = 6.0
 const FALL_FROM: Vector3 = Vector3(58.0, -3.15, 50.0)
 const FALL_SECONDS: float = 13.0
+const HEALTH: Vitals.Pool = Vitals.Pool.HEALTH
 ## Daqui para baixo ele não morre: o filme é da luta inteira.
 const SPARED_BELOW: float = 0.3
 
@@ -283,7 +287,7 @@ func _film_fall() -> void:
 	_halls.restore()
 	await _begin(FALL_FROM, HallsDressing.WAKING + Vector3(60.0, -6.0, 70.0))
 	_combat.vitals.god_mode = false
-	_combat.vitals.take_damage(_combat.vitals.value(Vitals.Pool.HEALTH) - 1.0)
+	_combat.vitals.take_damage(_combat.vitals.value(HEALTH) - 1.0)
 	_halls.guards["Crypt"].band().map(func(guard: Creature) -> void: guard.alert())
 	first = Engine.get_process_frames()
 	await get_tree().create_timer(FALL_SECONDS).timeout
@@ -292,6 +296,7 @@ func _film_fall() -> void:
 
 
 func _film_throne() -> void:
+	var most: float = float(_arguments.get("--throne", str(THRONE_SECONDS)))
 	var gone: float = 0.0
 	var first: int
 
@@ -299,7 +304,7 @@ func _film_throne() -> void:
 	_boss_pilot = BossPilot.new(_player, BossArena.Tactic.ROLL, 5)
 	first = Engine.get_process_frames()
 
-	while gone < THRONE_SECONDS:
+	while gone < most and not _is_throne_won():
 		gone += get_physics_process_delta_time()
 		_spare_hero()
 
@@ -309,8 +314,18 @@ func _film_throne() -> void:
 		await get_tree().physics_frame
 
 	_boss_pilot.let_go()
-	print("TRONO %.1f s, vida %.2f" % [gone, _health()])
+	print(
+		(
+			"TRONO %.1f s, vida %.2f, Aldric %.2f"
+			% [gone, _health(), 0.0 if _is_throne_won() else _halls.fight.boss.vitals.share(HEALTH)]
+		)
+	)
+	await get_tree().create_timer(TRIUMPH_SECONDS if _is_throne_won() else 0.1).timeout
 	_cut("throne", first)
+
+
+func _is_throne_won() -> bool:
+	return _halls.fight.boss == null or _halls.fight.boss.vitals.is_dead()
 
 
 ## O herói em pé ali, com a vida cheia e a câmera do jogo.
@@ -336,7 +351,7 @@ func _spare_hero() -> void:
 
 
 func _health() -> float:
-	return _combat.vitals.value(Vitals.Pool.HEALTH) / _combat.vitals.maximum(Vitals.Pool.HEALTH)
+	return _combat.vitals.share(HEALTH)
 
 
 ## As barras, os avisos e os nomes.
