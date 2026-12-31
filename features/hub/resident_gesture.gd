@@ -113,4 +113,7 @@ static func pose(role: StringName, seconds: float, phase: float, clip: StringNam
 			var t := fposmod(seconds, 6.7)
 			var check := pulse(t, 0.7, 1.03, 1.85, 2.6)
 			turn = Vector3(-0.035, -0.23, 0.043) * check
+		&"spire":
+			var t := fposmod(seconds, 8.2)
+			turn = Vector3(-0.19, 0.13, 0.06) * pulse(t, 1.1, 2.1, 3.5, 4.7)
 	return turn

@@ -27,6 +27,7 @@ var _layout: WildsSpireLayout
 
 func _init(place: WildsPlace, who_looks: Node3D) -> void:
 	super(place, who_looks)
+	local_manner = &"spire"
 	name = "SpireFolk"
 	_layout = place.layout as WildsSpireLayout
 	lanes = LANES
