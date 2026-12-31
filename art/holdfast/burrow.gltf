@@ -84,7 +84,9 @@
      "attributes": {
       "POSITION": 21,
       "NORMAL": 22,
-      "COLOR_0": 23
+      "COLOR_0": 23,
+      "TEXCOORD_0": 45,
+      "TEXCOORD_1": 45
      },
      "indices": 24,
      "material": 5
@@ -592,6 +594,12 @@
    "componentType": 5123,
    "count": 9,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 45,
+   "componentType": 5126,
+   "count": 16,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -874,12 +882,23 @@
    "byteOffset": 182312,
    "byteLength": 18,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 128,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "burrow.bin",
    "byteLength": 182330
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 128,
+   "uri": "data:application/octet-stream;base64,ZmZmP/3//z7zml4/0S8nP2FoSD9haEg/0S8nP/OaXj/9//8+ZmZmP1ygsT7zml4/d15ePmFoSD82lAU+0S8nP83MzD39//8+NpQFPlygsT53Xl4+d15ePlygsT42lAU+/f//Ps3MzD3RLyc/NpQFPmFoSD93Xl4+85peP1ygsT4="
   }
  ]
 }

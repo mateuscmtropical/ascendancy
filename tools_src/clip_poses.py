@@ -28,14 +28,26 @@ def times(one: np.ndarray, other: np.ndarray) -> np.ndarray:
     return np.array([w * a + x * d + y * c - z * b, w * b - x * c + y * d + z * a, w * c + x * b - y * a + z * d, w * d - x * a - y * b - z * c])
 
 
+def times_each(one: np.ndarray, other: np.ndarray) -> np.ndarray:
+    """times() of two rows of turns, all at once."""
+    return times(one.T, other.T).T
+
+
 def back(turn: np.ndarray) -> np.ndarray:
     return turn * (-1.0, -1.0, -1.0, 1.0)
 
 
 def carried(turn: np.ndarray, place: np.ndarray) -> np.ndarray:
-    pure = 2.0 * np.cross(turn[:3], place)
+    x, y, z, w = turn
+    a, b, c = place
+    p, q, r = 2.0 * (y * c - z * b), 2.0 * (z * a - x * c), 2.0 * (x * b - y * a)
 
-    return place + turn[3] * pure + np.cross(turn[:3], pure)
+    return np.array([a + w * p + y * r - z * q, b + w * q + z * p - x * r, c + w * r + x * q - y * p])
+
+
+def carried_each(turns: np.ndarray, places: np.ndarray) -> np.ndarray:
+    """carried() of rows of turns and places, all at once."""
+    return carried(turns.T, places.T).T
 
 
 def about(axis: tuple, angle: float) -> np.ndarray:
@@ -82,6 +94,11 @@ class Rig:
         self.at = {name: index for index, name in enumerate(self.names)}
         self.parent = [source.parent.get(index, -1) for index in range(len(self.names))]
         self.order = sorted(range(len(self.names)), key=self.depth)
+        # the bones at each depth and what each hangs from, to find a whole depth at once
+        depths = [self.depth(index) for index in self.order]
+        self.levels = [np.array([index for index, deep in zip(self.order, depths) if deep == level]) for level in range(max(depths) + 1)]
+        self.above = np.array(self.parent)
+        self.hanging = {}
         self.places = np.array([rest[0] for rest in source.rest])
         self.turns = np.array([rest[1] for rest in source.rest])
         self.rest = Pose(self, self.turns.copy(), self.places[self.at["pelvis"]].copy())
@@ -128,17 +145,21 @@ class Pose:
             return self._known
 
         rig = self.rig
-        places, turns = np.zeros((len(rig.names), 3)), np.zeros((len(rig.names), 4))
+        places, turns = rig.places.copy(), self.turns.copy()
+        places[rig.at["pelvis"]] = self.hips
 
-        for index in rig.order:
-            above = rig.parent[index]
-            local = self.hips if index == rig.at["pelvis"] else rig.places[index]
-            places[index] = local if above < 0 else places[above] + carried(turns[above], local)
-            turns[index] = self.turns[index] if above < 0 else times(turns[above], self.turns[index])
+        for level in rig.levels[1:]:
+            self.hang(places, turns, level)
 
         self._known = (places, turns)
 
         return self._known
+
+    def hang(self, places: np.ndarray, turns: np.ndarray, level: np.ndarray) -> None:
+        """The places and turns of these bones (rows of both, still against what they hang from) in the axes of the body."""
+        above = self.rig.above[level]
+        places[level] = places[above] + carried_each(turns[above], places[level])
+        turns[level] = times_each(turns[above], turns[level])
 
     def place(self, name: str) -> np.ndarray:
         return self.world()[0][self.rig.at[name]]
@@ -161,9 +182,24 @@ class Pose:
 
     def lay(self, name: str, turn: np.ndarray) -> "Pose":
         """The bone turned to turn, in the axes of the body."""
-        index = self.rig.at[name]
-        self.turns[index] = unit(times(back(self.world()[1][self.rig.parent[index]]), turn))
-        self.touch()
+        rig = self.rig
+        index = rig.at[name]
+        places, turns = self.world()
+        self.turns[index] = unit(times(back(turns[rig.parent[index]]), turn))
+
+        # only what hangs from it moves: the rest is known already
+        if name not in rig.hanging:
+            below = {rig.at[bone] for bone in rig.children(name)}
+            rig.hanging[name] = [np.array(kept) for level in rig.levels if (kept := [bone for bone in level if bone in below])]
+
+        places, turns = places.copy(), turns.copy()
+
+        for level in rig.hanging[name]:
+            places[level] = self.hips if rig.at["pelvis"] in level else rig.places[level]
+            turns[level] = self.turns[level]
+            self.hang(places, turns, level)
+
+        self._known = (places, turns)
 
         return self
 
@@ -239,7 +275,7 @@ class Pose:
 
 
 def write(path: Path, rig: Rig, clips: dict, rate: float = RATE) -> None:
-    """An animation library with the skeleton of the rig: {name: poses at rate}."""
+    """An animation library with the skeleton of the rig: {name: poses, rate of them in a second}."""
     skin = rig.source.json["skins"][0]
     keep = {key: rig.source.json[key] for key in ("asset", "scene", "scenes", "nodes")}
     chunks, views, accessors, animations = [], [], [], []

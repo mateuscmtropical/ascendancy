@@ -8,6 +8,7 @@ const GREAT_LIBRARY: AnimationLibrary = preload("res://art/animations/greatsword
 const LINKS_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_links.glb")
 const DASH_LIBRARY: AnimationLibrary = preload("res://art/animations/hero_dash.glb")
 const FINISH_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_finish.glb")
+const FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_flow.glb")
 const UAL1_LIBRARY: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const SAMPLE_SECONDS: float = 1.0 / 60.0
@@ -29,6 +30,7 @@ func _init() -> void:
 	_player.add_animation_library(&"links", LINKS_LIBRARY)
 	_player.add_animation_library(&"dash", DASH_LIBRARY)
 	_player.add_animation_library(&"finish", FINISH_LIBRARY)
+	_player.add_animation_library(&"flow", FLOW_LIBRARY)
 	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 

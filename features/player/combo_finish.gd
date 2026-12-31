@@ -100,7 +100,7 @@ func _start_at_the_held_end() -> void:
 		return
 
 	blow = _fighter.animation_of(_fighter.current_move())
-	finish = FINISHES.get(blow, [])
+	finish = FINISHES.get(blow, SwordFlow.finish_of(blow))
 
 	if finish.is_empty() or _model.current_animation() != blow or _model.is_held:
 		return

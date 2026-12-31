@@ -74,7 +74,7 @@ func _init(creature: Creature) -> void:
 func _put_on_feet(skeleton: Skeleton3D) -> void:
 	_feet = Footwork.new()
 	_feet.name = "Footwork"
-	_feet.follows_lifted = true
+	_feet.clip_steps.is_on = true
 	# Perna comprida anda mais devagar, como um pêndulo.
 	_feet.haste = HASTE * maxf(sqrt(_creature.size), 1.0)
 	_feet.lift = LIFT

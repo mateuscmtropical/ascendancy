@@ -70,7 +70,9 @@ static func is_cutting(fighter: UnarmedFighter) -> bool:
 		fighter.is_attacking() and UnarmedFighter.BLADES_BY_ATTACK.has(fighter.current_attack())
 	)
 
-	return is_slashing and from_strike >= -LEAD_SECONDS and from_strike <= TAIL_SECONDS
+	var lead: float = SwordFlow.lead_of(fighter.animation_of(fighter.current_move()))
+
+	return is_slashing and from_strike >= -lead and from_strike <= TAIL_SECONDS
 
 
 func _init() -> void:

@@ -238,9 +238,10 @@ static func stance_clip(hold: Hold, animation: StringName, weapon_name: String =
 	return fallback
 
 
-## Os clipes de golpe da pegada; em duas mãos, sobrepõe os do estilo da arma se existirem.
+## Os clipes de golpe da pegada; em duas mãos, sobrepõe os do estilo da arma se existirem, e com a
+## espada numa mão só os dos três combos dela (SwordFlow).
 static func move_clips(
-	hold: Hold, weapon_name: String = ""
+	hold: Hold, weapon_name: String = "", moveset: FighterMoves.Moveset = FighterMoves.Moveset.CUT
 ) -> Dictionary[FighterMoves.Move, StringName]:
 	var clips: Dictionary[FighterMoves.Move, StringName] = {}
 
@@ -250,6 +251,7 @@ static func move_clips(
 		clips.merge(WeaponStyles.move_clips(weapon_name), true)
 
 	clips.merge(BackPoses.move_clips(hold, weapon_name), true)
+	clips.merge(SwordFlow.move_clips(hold, weapon_name, moveset), true)
 
 	return clips
 
@@ -275,6 +277,7 @@ static func every_clip() -> Array[StringName]:
 
 	clips.append_array(WeaponStyles.available_clips())
 	clips.append_array(BackPoses.every_clip())
+	clips.append_array(SwordFlow.every_clip())
 
 	return clips
 

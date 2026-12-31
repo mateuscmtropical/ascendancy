@@ -65,7 +65,9 @@
      "attributes": {
       "POSITION": 17,
       "NORMAL": 18,
-      "COLOR_0": 19
+      "COLOR_0": 19,
+      "TEXCOORD_0": 33,
+      "TEXCOORD_1": 33
      },
      "indices": 20,
      "material": 4
@@ -420,6 +422,12 @@
    "componentType": 5123,
    "count": 2832,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 33,
+   "componentType": 5126,
+   "count": 52,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -628,12 +636,23 @@
    "byteOffset": 537076,
    "byteLength": 5664,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 416,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "trullo_tall.bin",
    "byteLength": 542740
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 416,
+   "uri": "data:application/octet-stream;base64,MzPzP2ZmBkAzM/M/mpk5QM3MjD+amTlAzcyMP2ZmBkCamXlAMzOjQJqZeUDNzLxAZmZGQM3MvEBmZkZAMzOjQM3MvEBmZkZAzcy8QJqZeUAzM6NAmpl5QDMzo0BmZkZAZmZmPzMz40BmZmY/zcz8QM3MzD3NzPxAzczMPTMz40AzM/M/zczMPTMz8z9mZmY/zcyMP2ZmZj/NzIw/zczMPTMz8z8zM6NAMzPzP83MvEDNzIw/zcy8QM3MjD8zM6NAzcz8QDMzg0DNzPxAzcycQDMz40DNzJxAMzPjQDMzg0DNzNxAMzPjQM3M3EDNzPxAMzPDQM3M/EAzM8NAMzPjQM3M/EBmZkZAzcz8QJqZeUAzM+NAmpl5QDMz40BmZkZAmpk5QDMz40CamTlAzcz8QGZmBkDNzPxAZmYGQDMz40CamXlAzczMPZqZeUBmZmY/ZmZGQGZmZj9mZkZAzczMPZqZeUAzM6NAmpl5QM3MvEBmZkZAzcy8QGZmRkAzM6NAzcy8QDMzw0DNzLxAzczcQDMzo0DNzNxAMzOjQDMzw0A="
   }
  ]
 }
