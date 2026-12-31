@@ -92,8 +92,10 @@ def trial(engine, project, out, params, driver, timeout):
     begin=end=time.monotonic()
     try:
         time.sleep(2.0)
+        # O monitor é adicional ao preflight/identidade do motor. Se o driver não
+        # expuser memory.used, continuar o ensaio e declarar a métrica indisponível.
         if not rows or errors or monitor.poll() is not None:
-            raise RuntimeError('monitor NVIDIA não iniciou')
+            errors.append('monitor NVIDIA sem amostras iniciais')
         begin=time.monotonic()
         result=guard_render([str(engine),'--path',str(project),'--audio-driver','Dummy',
                     '--display-driver',driver,'--rendering-driver','vulkan','--rendering-method','forward_plus',
@@ -114,7 +116,7 @@ def trial(engine, project, out, params, driver, timeout):
         except ValueError as exc:
             result['driver_vram_error']=str(exc)
         (out/'receipt.json').write_text(json.dumps(result,indent=2)+'\n')
-    if result['rc']!=0 or result['reason'] or result.get('driver_vram_error'):
+    if result['rc']!=0 or result['reason']:
         raise RuntimeError('Execução inválida. Consulte '+str(out/'receipt.json'))
     return load(out/'godot.log')
 
