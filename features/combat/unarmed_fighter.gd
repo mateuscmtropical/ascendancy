@@ -110,6 +110,9 @@ var is_casting: bool = false:
 	set = _set_casting
 ## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD); a esquerda tem os dela.
 var clip_by_move: Dictionary[Move, StringName] = {}
+## Those of a first blow that goes on from the held end of another combo (SwordFlow), as is_linked.
+var clip_by_link: Dictionary[Move, StringName] = {}
+var is_linked: bool = false
 
 var _is_attacking: bool = false
 var _attack: Attack = Attack.PUNCH
@@ -168,9 +171,7 @@ func set_blocking(should_block: bool) -> void:
 
 ## O clipe do golpe é dono do corpo inteiro; do chute, só até a perna voltar.
 func is_committed() -> bool:
-	var is_leg_back: bool = _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]
-
-	return _is_attacking and (_attack != Attack.KICK or not is_leg_back)
+	return _is_attacking and (_attack != Attack.KICK or not _is_chain_open())
 
 
 ## Chute dado parado ou corte de espada no chão: andar agora arrastaria o pé de apoio.
@@ -241,8 +242,9 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 func animation_of(move: Move) -> StringName:
 	var is_left: bool = _attack == Attack.OFF_SLASH
 	var clips: Dictionary = FighterMoves.OFF_ANIMATION_BY_MOVE if is_left else clip_by_move
+	var links: Dictionary = clip_by_link if is_linked and move == _move and not is_left else {}
 
-	return clips.get(move, ANIMATION_BY_MOVE[move])
+	return links.get(move, clips.get(move, ANIMATION_BY_MOVE[move]))
 
 
 func animation_speed_of(move: Move) -> float:
@@ -347,17 +349,18 @@ func _go_on(attack: Attack, is_late: bool) -> bool:
 	return _start_move(attack, _next_in_chain(attack))
 
 
+## The next blow may start by itself; until then the end of this one is held.
+func _is_chain_open() -> bool:
+	return _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]
+
+
 ## With a direction held the legs go back to the step as soon as the next blow could start.
 func _lets_go() -> bool:
-	var is_free: bool = _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]
-
-	return is_free and is_on_the_move and not FighterMoves.HEAVY_MOVES.has(_move)
+	return _is_chain_open() and is_on_the_move and not FighterMoves.HEAVY_MOVES.has(_move)
 
 
 func _can_go_on() -> bool:
-	var is_open: bool = not _is_attacking or _move_seconds >= CHAIN_SECONDS_BY_MOVE[_move]
-
-	return is_open and not is_rolling
+	return (not _is_attacking or _is_chain_open()) and not is_rolling
 
 
 ## The end of a roll lets out what was asked during it.
@@ -382,7 +385,7 @@ func _take_next() -> bool:
 		return _is_attacking
 	if not windows.can_cancel_into_combo(self):
 		return false
-	var early: bool = _move_seconds < CHAIN_SECONDS_BY_MOVE[_move]
+	var early: bool = not _is_chain_open()
 	if not _go_on(_next_attack, _rhythm.is_press_late):
 		return false
 	linked_force = ComboRhythm.LINKED_FORCE if early else 1.0
@@ -395,24 +398,20 @@ func _start_move(
 ) -> bool:
 	var resolved_move: Move = FLYING_BY_KICK.get(move, move) if is_on_the_move else move
 	var stamina_cost: float = STAMINA_BY_MOVE[resolved_move]
+	var combo: Array = _chain_of(attack) if attack != Attack.KICK else []
+	var is_answer: bool = is_countering and _chain_step == 0
 
 	if vitals != null and not vitals.spend(Vitals.Pool.STAMINA, stamina_cost):
 		return false
 
+	is_linked = _is_attacking and is_combo_end and not _is_chain_open()
 	_attack = attack
 	_chain = _chain_of(attack)
 	_move = resolved_move
 	is_combo_end = _chain.size() > 1 and _chain.back() == _move
-	flourish = (
-		asked
-		if asked != BlowFlourish.Kind.PLAIN
-		else ComboRhythm.flourish_of(
-			_chain_of(attack) if attack != Attack.KICK else [],
-			move,
-			asked_flourish,
-			is_countering and _chain_step == 0
-		)
-	)
+	flourish = asked
+	if asked == BlowFlourish.Kind.PLAIN:
+		flourish = ComboRhythm.flourish_of(combo, move, asked_flourish, is_answer)
 	_move_seconds = 0.0
 	was_blocked = false
 	_has_struck = false
@@ -445,10 +444,9 @@ func _heavy_hold_seconds() -> float:
 
 
 func _heavy_move() -> Move:
-	if _attack == Attack.BASH:
-		return Move.BASH_HEAVY
+	var is_bash: bool = _attack == Attack.BASH
 
-	return _by_grip(_attack, MovesetBlows.HEAVY_BY_GRIP)
+	return Move.BASH_HEAVY if is_bash else _by_grip(_attack, MovesetBlows.HEAVY_BY_GRIP)
 
 
 func _weapon_of(attack: Attack) -> WieldedWeapon:

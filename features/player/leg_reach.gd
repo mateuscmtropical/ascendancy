@@ -4,6 +4,9 @@ extends RefCounted
 ## desce e Footwork os prende no mundo com o corpo que avança.
 
 const SKEW: float = 1.1
+## Highest the ankle turns up over the toes (rad) when the leg is short.
+const MAX_HEEL: float = 1.0
+const HEEL_TRIES: int = 8
 
 
 ## O joelho dobra (ou estica) até a distância do quadril ao pé ser a de target, a coxa gira até o
@@ -46,12 +49,45 @@ static func plant_bones(
 	swing = Quaternion((ankle - hip).normalized(), (target.origin - hip).normalized())
 
 	if swing.get_angle() > 1e-5:
-		CastTension.turn_bone_in_body(skeleton, thigh, swing.get_axis().normalized(), swing.get_angle())
+		CastTension.turn_bone_in_body(
+			skeleton, thigh, swing.get_axis().normalized(), swing.get_angle()
+		)
 
 	calf_turn = skeleton.get_bone_global_pose(calf).basis.get_rotation_quaternion()
 	skeleton.set_bone_pose_rotation(
 		foot, calf_turn.inverse() * target.basis.get_rotation_quaternion()
 	)
+
+
+## Bends the leg (thigh, knee, foot and toes, -1 without toes) so the toes stand at target (in the
+## skeleton's space, up there too); where the ankle would be further than longest from the hip, the
+## heel comes up over them. toes: from the ankle, in the foot's turn.
+static func stand(
+	skeleton: Skeleton3D,
+	leg: PackedInt32Array,
+	target: Transform3D,
+	toes: Vector3,
+	longest: float,
+	up: Vector3
+) -> void:
+	var hip: Vector3 = skeleton.get_bone_global_pose(leg[0]).origin
+	var ankle: Vector3 = target * -toes
+	var axis: Vector3 = up.cross((target.origin - ankle).slide(up)).normalized()
+	var raised: Transform3D = Transform3D(target.basis, ankle)
+	var angle: float = 0.0
+
+	for attempt in HEEL_TRIES:
+		if hip.distance_to(raised.origin) <= longest or axis.is_zero_approx():
+			break
+
+		angle = MAX_HEEL * (attempt + 1) / HEEL_TRIES
+		raised.basis = Basis(axis, angle) * target.basis
+		raised.origin = target.origin + Basis(axis, angle) * (ankle - target.origin)
+
+	plant_bones(skeleton, leg[0], leg[1], leg[2], raised)
+
+	if angle > 0.0 and leg[3] >= 0:
+		CastTension.turn_bone_in_body(skeleton, leg[3], axis, -angle)
 
 
 ## Comprimento da perna esticada, do quadril ao tornozelo.
@@ -60,6 +96,43 @@ static func length(skeleton: Skeleton3D, leg: Array[StringName]) -> float:
 		skeleton.get_bone_rest(skeleton.find_bone(leg[1])).origin.length()
 		+ skeleton.get_bone_rest(skeleton.find_bone(leg[2])).origin.length()
 	)
+
+
+## The bearing of a foot: its toes point along the bone's +Y.
+static func yaw(foot: Transform3D) -> float:
+	return atan2(foot.basis.y.x, foot.basis.y.z)
+
+
+## Which way is up in the skeleton's own space: from the foot to the hips as they rest (some
+## skeletons lie down inside their model).
+static func rest_up(skeleton: Skeleton3D, hips: int, foot: int) -> Vector3:
+	var rise: Vector3 = (
+		skeleton.get_bone_global_rest(hips).origin - skeleton.get_bone_global_rest(foot).origin
+	)
+	var axis: int = rise.abs().max_axis_index()
+	var up: Vector3 = Vector3.ZERO
+
+	up[axis] = signf(rise[axis])
+
+	return up
+
+
+## The body standing straight over the same spot, however it leans: the ground under its feet does
+## not lean with it. up is its own (rest_up).
+static func upright(body: Transform3D, up: Vector3) -> Transform3D:
+	var leaning: Vector3 = (body.basis * up).normalized()
+
+	return Transform3D(Basis(Quaternion(leaning, Vector3.UP)) * body.basis, body.origin)
+
+
+## Where toes that stay on the ground go when the hip leaves them further than reach (all in the
+## world): along it, as near as the leg takes them.
+static func dragged(toes: Vector3, hip: Vector3, reach: float) -> Vector3:
+	var under: Vector3 = Vector3(hip.x, toes.y, hip.z)
+	var height: float = hip.y - toes.y
+	var most: float = sqrt(maxf(reach * reach - height * height, 0.0))
+
+	return under + (toes - under).limit_length(most)
 
 
 ## Ângulo de dentro do joelho com o quadril a reach do pé (lei dos cossenos).

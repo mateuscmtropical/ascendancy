@@ -588,6 +588,7 @@ func _play_blow_on_body(was_guard_up: bool) -> void:
 	var animation_speed: float = _fighter.animation_speed_of(move)
 	var blend_seconds: float = _model.attack_blend if was_guard_up else _model.first_attack_blend
 
+	blend_seconds = BlowEntry.blend_into(_model, _fighter, blend_seconds)
 	_model.play_animation(animation, animation_speed, blend_seconds, _fighter.move_seconds())
 
 

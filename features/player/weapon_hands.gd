@@ -473,12 +473,12 @@ func _refresh_hold(blend_seconds: float) -> void:
 	var asked: StringName = _asked_animation if _asked_animation != &"" else shown
 	var is_showing_stance: bool = shown != &"" and [_shown_animation, asked].has(shown)
 	var held_now: WeaponPoses.Hold = hold()
-	var main_weapon: String = _gear.main_weapon()
 	var from_seconds: float
 
 	_fighter.is_two_handed = _is_armed and held_now == WeaponPoses.Hold.TWO_HAND
 	_fighter.grip_power = WeaponPoses.TWO_HAND_POWER if _fighter.is_two_handed else 1.0
-	_fighter.clip_by_move.assign(WeaponPoses.move_clips(held_now, main_weapon) if _is_armed else {})
+	_fighter.clip_by_move.assign(_gear.move_clips(held_now) if _is_armed else {})
+	_fighter.clip_by_link.assign(SwordFlow.links_of(_fighter.clip_by_move))
 
 	if not is_showing_stance or clip_for(asked) == shown:
 		return

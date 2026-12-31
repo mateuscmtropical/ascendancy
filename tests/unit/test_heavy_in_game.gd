@@ -40,7 +40,7 @@ func test_every_weapon_swap_picks_the_clips_of_the_weapon_in_hand() -> void:
 	await _equip(player, "espada_longa")
 	await _grip_two_hands(hands)
 	assert_eq(hands.clip_for(&"combat/Fight_Idle"), &"melee/Sword_Idle_2H")
-	assert_eq(fighter.animation_of(FighterMoves.Move.GREAT_DIAGONAL), &"melee/Great_Diagonal")
+	assert_eq(fighter.animation_of(FighterMoves.Move.GREAT_DIAGONAL), &"flow/Great_Diagonal")
 
 	await _equip(player, "maca")
 	assert_false(hands.is_two_handed(), "swapping goes back to one hand")

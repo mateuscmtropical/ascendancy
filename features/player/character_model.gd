@@ -92,6 +92,7 @@ var _tension: CastTension
 ## câmera e enquanto há trejeito).
 var _accents: BodyAccents
 var _gestures: IdleGestures
+var _soles: SoleLevel = SoleLevel.new()
 ## Onde cada mão está depois de todas as camadas de animação (a pose lida por script é a de antes
 ## dos modificadores: andando, o gesto no tronco não aparece nela).
 var _hand_anchors: Dictionary[StringName, BoneAttachment3D] = {}
@@ -103,6 +104,7 @@ var _hand_anchors: Dictionary[StringName, BoneAttachment3D] = {}
 func _ready() -> void:
 	_current_animation = start_animation
 	_animation_player.animation_finished.connect(clip_ended.emit)
+	_animation_player.animation_started.connect(_stand_on_the_ground)
 	set_process(uses_distance_detail)
 
 	if uses_distance_detail:
@@ -379,7 +381,7 @@ func _build_body() -> void:
 	var body: Node3D = body_scene.instantiate()
 
 	body.name = BODY_NODE_NAME
-	body.position.y = SOLE_LIFT
+	body.position.y = _soles.lift
 	add_child(body)
 	_body = body
 	_skeleton = body.get_node(SKELETON_PATH) as Skeleton3D
@@ -405,6 +407,10 @@ func _build_body() -> void:
 	_animation_player.play(_current_animation)
 	_animation_player.seek(start_offset_seconds, true)
 	body_built.emit()
+
+
+func _stand_on_the_ground(clip: StringName) -> void:
+	_soles.follow(_body, skeleton(), clip, _animation_player.get_animation(clip))
 
 
 func _add_hand_anchor(hand_bone: StringName) -> BoneAttachment3D:

@@ -39,6 +39,22 @@ const DRIVE_SPEED: float = 5.0
 const RECOVERY_SECONDS: float = 0.22
 const RECOVERY_HASTE: float = 1.6
 const RECOVERY_LIFT: float = 0.6
+## In the clips that make their own steps (SwordFlow), a foot this high (m) over the ground has left
+## it, and goes with the clip this fast (per second), at STEPS_FASTEST (m/s) at most.
+const STEPS_OVER: float = 0.015
+const STEPS_FOLLOW: float = 26.0
+const STEPS_FASTEST: float = 17.0
+## Their lunges are deep and their trunk leans by itself: the hips sink no more than this (m) for a
+## foot out of reach, and the body leans this part of what it would into a blow on the move.
+const STEPS_SINK: float = 0.08
+const STEPS_DRIVE: float = 0.35
+## On the run he comes up this much (m) between two of their lunges, or he would run on bent knees;
+## at the strike, and this long (s) around it (from, to), he is all the way down.
+const RIDE: float = 0.14
+const RIDE_SPEED: float = 3.0
+const DOWN_SECONDS: Vector2 = Vector2(0.03, 0.17)
+## The foot that ends a run comes down this long (s) before the blow lands, and slides from then on.
+const SKID_SECONDS: float = 0.05
 
 var _last_stance: PlayerController.Stance = PlayerController.Stance.IDLE
 var _is_arriving: bool = false
@@ -56,13 +72,17 @@ static func of(model: CharacterModel) -> Footwork:
 		feet = Footwork.new()
 		feet.name = String(NODE)
 		feet.strides = true
+		feet.leans_alone = true
 		feet.stride = StrideTurn.new()
 		feet.breath = BattleBreath.new()
 		feet.strike = StrikeShape.new()
 		feet.hit = HitBend.new()
+		feet.points = PointGuard.new()
+		feet.points.body = model
 
-		# The feet come last: whatever the trunk and the hips do, they stay on the ground.
-		for layer: Node in [feet, feet.hit, feet.strike, feet.stride, feet.breath]:
+		# The feet come last: whatever the trunk and the hips do, they stay on the ground. After them
+		# only the points of the blades, that go down with the hips.
+		for layer: Node in [feet.points, feet, feet.hit, feet.strike, feet.stride, feet.breath]:
 			skeleton.add_child(layer)
 			skeleton.move_child(layer, 0)
 
@@ -102,15 +122,29 @@ func follow(
 
 	_last_stance = stance
 	_show_flourish(fighter, model)
+	feet.clip_steps.is_on = SwordFlow.has(model.current_animation())
+	# the ground is as far under the skeleton as the body is held over it (SoleLevel), and that takes
+	# as long as the blend: by the level of the clip, the feet of the guard before it were in the air
+	feet.clip_steps.lifted = (
+		STEPS_OVER - model.skeleton().global_position.y + model.global_position.y
+	)
+	feet.clip_steps.follow = STEPS_FOLLOW
+	feet.clip_steps.fastest = STEPS_FASTEST if feet.clip_steps.is_on else INF
+	feet.deepest = STEPS_SINK if feet.clip_steps.is_on else Footwork.MAX_SINK
 	feet.ground = ground
+	feet.lowest = model.global_position.y + SoleLevel.HOUSE_BALL
 	feet.velocity = velocity
-	feet.is_spinning = absf(model.flourish_yaw) > 0.0
+	feet.is_spinning = absf(model.flourish_yaw) > 0.0 or _is_turning(fighter)
+	feet.skids = _is_skidding(fighter, model, velocity)
 
+	feet.points.is_on_ground = fighter.runner == null or fighter.runner.is_on_floor()
 	feet.breath.tire(delta, fighter.is_attacking())
 	feet.breath.is_resting = stance in RESTING and not fighter.is_attacking()
 	feet.strike.follow(fighter)
 	sway.drive = _drive(fighter, model, velocity)
+	sway.drive *= STEPS_DRIVE if feet.clip_steps.is_on else 1.0
 	_arrive(fighter, feet)
+	_plan_lunge(fighter, model, feet, delta)
 
 	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
 		feet.hold()
@@ -192,16 +226,74 @@ func _arrive(fighter: UnarmedFighter, feet: Footwork) -> void:
 		and not is_recovering
 		and feet.velocity.length() < MIN_SPEED
 		and not feet.is_spinning
+		and not feet.clip_steps.is_on
 	)
 
 	feet.rooted.is_striking = (
 		feet.rooted.is_on and left < ARRIVAL_SECONDS and left > -STRIKING_SECONDS
 	)
 
+	# Who steps by the clip lands by it too; only the way the body goes takes another step.
 	if left > 0.0 and left < ARRIVAL_SECONDS and not _is_arriving:
-		feet.arrive(left, feet.velocity.length() > MIN_SPEED)
+		if feet.velocity.length() > MIN_SPEED or not feet.clip_steps.is_on:
+			feet.arrive(left, feet.velocity.length() > MIN_SPEED)
 
 	_is_arriving = left > 0.0 and left < ARRIVAL_SECONDS
+
+
+## Where the lunge of the blow of now takes the body, for the feet to be there when it lands.
+func _plan_lunge(
+	fighter: UnarmedFighter, model: CharacterModel, feet: Footwork, delta: float
+) -> void:
+	var move: UnarmedFighter.Move = fighter.current_move()
+	var pace: float = maxf(fighter.animation_speed_of(move), 0.01)
+	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
+	var forward: Vector3 = model.global_basis.z.normalized()
+	# with the direction let go in the middle of a cut he runs on for a while, and so do his feet
+	var is_running_on: bool = (
+		feet.velocity.length() - BlowStep.speed(fighter, delta) > Footwork.STRIDE_SPEED
+	)
+
+	feet.lunge.seconds = (strike - fighter.move_seconds()) / pace
+	feet.lunge.whole = strike / pace
+	feet.lunge.ahead = forward * BlowStep.left(fighter)
+	feet.lunge.own = SwordFlow.steps_of(fighter.animation_of(move))
+	feet.lunge.is_on = (
+		feet.clip_steps.is_on
+		and fighter.is_attacking()
+		and not fighter.is_on_the_move
+		and not is_running_on
+	)
+	feet.ride = 0.0
+
+	if feet.clip_steps.is_on and fighter.is_attacking():
+		feet.ride = RIDE * minf(feet.velocity.length() / RIDE_SPEED, 1.0)
+		feet.ride *= smoothstep(DOWN_SECONDS.x, DOWN_SECONDS.y, absf(feet.lunge.seconds))
+
+
+## The body still goes with what it had of a run or of a dodge, in the lunge that ends it.
+static func _is_skidding(fighter: UnarmedFighter, model: CharacterModel, velocity: Vector3) -> bool:
+	var move: UnarmedFighter.Move = fighter.current_move()
+	var left: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] - fighter.move_seconds()
+	var is_out_of_a_run: bool = FighterMoves.RUNNING_MOVES.has(move) and left < SKID_SECONDS
+
+	return (
+		fighter.is_attacking()
+		and SwordFlow.has(model.current_animation())
+		and velocity.length() > MIN_SPEED
+		and (is_out_of_a_run or FighterMoves.ROLL_MOVES.has(move))
+	)
+
+
+## The clip itself takes the body round before it strikes.
+static func _is_turning(fighter: UnarmedFighter) -> bool:
+	var move: UnarmedFighter.Move = fighter.current_move()
+
+	return (
+		fighter.is_attacking()
+		and SwordFlow.turns_by_itself(fighter.animation_of(move))
+		and fighter.move_seconds() < UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
+	)
 
 
 static func _is_past_strike(
@@ -219,6 +311,11 @@ func _show_flourish(fighter: UnarmedFighter, model: CharacterModel) -> void:
 	var seconds: float = fighter.move_seconds() / pace if is_shown else 0.0
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] / pace if is_shown else 0.0
 	var is_rightward: bool = BlowFlourish.is_rightward(fighter)
+
+	if SwordFlow.turns_by_itself(fighter.animation_of(move)):
+		model.flourish_yaw = 0.0
+
+		return
 
 	model.flourish_yaw = (
 		BlowFlourish.yaw(fighter.flourish, seconds, strike, is_rightward) if is_shown else 0.0
