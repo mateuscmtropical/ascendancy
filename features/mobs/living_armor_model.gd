@@ -107,6 +107,8 @@ var role: String = ""
 var strikes: ArmorStrikes
 
 var _is_awake: bool = false
+## No escuro do véu.
+var _is_dim: bool = false
 var _eyes: StandardMaterial3D
 var _creature: Creature
 var _glow: Tween
@@ -234,8 +236,9 @@ func _process(_delta: float) -> void:
 	is_called = _creature.mood() != Creature.Mood.WANDER
 
 	if is_called != _is_awake:
+		_shed_veil()
 		_rouse(is_called)
-	elif _is_awake and not _glow.is_running():
+	elif _is_awake and not _is_dim and not _glow.is_running():
 		_eyes.emission_energy_multiplier = lerpf(EYES_GLOW, EYES_FERVOR, _soul.fervor())
 
 	# Acordada por um golpe, ela não espera acabar de se levantar para ir: as pernas são do passo.
@@ -288,6 +291,16 @@ func _rouse(is_up: bool) -> void:
 		_glow.tween_callback(func() -> void: _animation_player.active = false)
 
 
+## Ao voltar a ser estátua ninguém fica sumida no posto.
+func _shed_veil() -> void:
+	var veil: ShadowVeil = (
+		_creature._body.get_node_or_null(NodePath(ShadowVeil.NODE_NAME)) as ShadowVeil
+	)
+
+	if veil != null:
+		veil.tear()
+
+
 ## Da pose de espera à guarda. Quem foi acordada por um golpe já está no tranco dele.
 func _rise() -> void:
 	_post = global_position if _creature == null else _creature.global_position
@@ -316,6 +329,23 @@ func _stir_soul(is_up: bool) -> void:
 		_soul.wake()
 	else:
 		_soul.sleep()
+
+
+## Sumida no véu (ShadowVeil), os olhos e a luz de dentro apagam; de volta, acendem num clarão.
+func dim(is_dark: bool) -> void:
+	if _soul == null:
+		return
+
+	if _glow != null:
+		_glow.kill()
+
+	_eyes.emission_energy_multiplier = 0.0 if is_dark else EYES_FERVOR
+	_is_dim = is_dark
+
+	if is_dark:
+		_soul.leave()
+	else:
+		_soul.wake()
 
 
 ## Dormindo, não é alvo da trava.
