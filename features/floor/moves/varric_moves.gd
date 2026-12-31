@@ -5,9 +5,11 @@ extends RefCounted
 ## tarde de propósito, o chute emenda na estocada, os barris vêm do depósito dele, e na segunda fase
 ## ele some na fumaça e reaparece pelas costas (BossVeil). Números do Claude.
 
+## Darriwil, 69–73 e 110–114 s. Passa raspando depois do giro e recolhe rápido na sequência.
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"quick_cuts":
 	{
+		"motion_timing": Vector3(0.075, 0.095, 0.67),
 		"strikes":
 		[
 			Vector4(0.7, 28.0, 2.7, 130.0),
@@ -36,6 +38,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"long_lunge":
 	{
+		"motion_timing": Vector3(0.115, 0.125, 0.71),
 		"strikes": [Vector4(1.0, 44.0, 3.0, 36.0)],
 		"steps": [Vector3(0.78, 1.0, 6.5)],
 		"recover": 1.6,
@@ -81,6 +84,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"roll_cut":
 	{
+		"motion_timing": Vector3(0.08, 0.135, 0.69),
 		"strikes": [Vector4(0.95, 34.0, 2.8, 120.0), Vector4(1.7, 38.0, 2.8, 120.0)],
 		"steps": [Vector3(0.5, 0.95, 4.5), Vector3(1.45, 1.7, 2.0)],
 		"recover": 1.4,
@@ -92,6 +96,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Três estocadas de punho, a última mais funda.
 	&"stab_flurry":
 	{
+		"motion_timing": Vector3(0.065, 0.06, 0.54),
 		"strikes":
 		[
 			Vector4(0.6, 22.0, 2.7, 60.0),
