@@ -111,6 +111,8 @@ func _make_library() -> AnimationLibrary:
 
 		library.add_animation(clip, source_library.get_animation(parts[1]))
 
+	WholeClips.complete(library, _body.get_node(CharacterModel.SKELETON_PATH))
+
 	return library
 
 
