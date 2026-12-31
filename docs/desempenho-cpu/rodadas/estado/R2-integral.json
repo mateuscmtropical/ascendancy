@@ -25,13 +25,13 @@
     }
   ],
   "inicio_utc": "2026-12-31T03:37:42+00:00",
-  "checado_utc": "2026-12-31T03:37:58.170332+00:00",
-  "scripts": 0,
-  "passaram": 0,
-  "total": 0,
+  "checado_utc": "2026-12-31T03:43:31.723679+00:00",
+  "scripts": 78,
+  "passaram": 539,
+  "total": 539,
   "falhas": [],
   "erro_script": 0,
-  "atual": null,
+  "atual": "test_citadel.gd",
   "rc": null,
   "resultado": null
 }
