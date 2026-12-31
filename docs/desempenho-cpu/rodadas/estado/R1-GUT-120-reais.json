@@ -1,12 +1,12 @@
 {
   "inicio_utc": "2026-12-31T02:02:26+00:00",
-  "checado_utc": "2026-12-31T02:27:01.934564+00:00",
-  "scripts": 237,
-  "passaram": 1690,
-  "total": 1690,
+  "checado_utc": "2026-12-31T02:34:37.396107+00:00",
+  "scripts": 290,
+  "passaram": 2136,
+  "total": 2136,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_knight_set_clearance.gd",
+  "atual": "test_ravine.gd",
   "rc": null,
   "resultado": null
 }
