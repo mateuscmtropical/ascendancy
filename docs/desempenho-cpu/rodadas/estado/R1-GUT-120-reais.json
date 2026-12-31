@@ -1,12 +1,12 @@
 {
   "inicio_utc": "2026-12-31T02:02:26+00:00",
-  "checado_utc": "2026-12-31T02:42:34.616918+00:00",
-  "scripts": 341,
-  "passaram": 2477,
-  "total": 2477,
+  "checado_utc": "2026-12-31T02:51:49.799510+00:00",
+  "scripts": 402,
+  "passaram": 2960,
+  "total": 2960,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_spell_overlap.gd",
+  "atual": "test_weapon_hand_over.gd",
   "rc": null,
   "resultado": null
 }
