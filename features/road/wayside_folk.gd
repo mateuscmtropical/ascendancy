@@ -7,6 +7,11 @@ var stays_at_night: bool = false
 var says: Array = []
 
 
+func _init(farm: Node3D, day_night: DayNightCycle, who: Node3D) -> void:
+	super(farm, day_night, who)
+	local_manner = &"road"
+
+
 func _away_from(place: WildsPlace) -> float:
 	if stays_at_night:
 		return listener.global_position.distance_to(_farm.global_position)

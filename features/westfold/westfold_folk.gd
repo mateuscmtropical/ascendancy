@@ -48,6 +48,7 @@ const WALKS: Array[Array] = [
 ]
 
 ## Outro povoado põe aqui os seus (AnchorFolk).
+var local_manner: StringName
 var standing: Array[Dictionary] = STANDING
 var walks: Array[Array] = WALKS
 
@@ -115,11 +116,13 @@ func _stand_as(crew: Node3D, index: int, person: Dictionary) -> void:
 		farmer.talk_turn_seconds = TALK_TURN_SECONDS
 		farmer.talks_first = person["turn"] == 0
 
+	farmer.manner = local_manner
 	crew.add_child(farmer)
 
 
 func _walk(crew: Node3D, index: int) -> void:
 	var farmer: BeatWalker = new_farmer(MAN if index == 0 else WOMAN, index + 7)
+	farmer.manner = local_manner
 	var way: Array = walks[index].map(_on_map)
 	var back: Array = way.slice(1, -1)
 

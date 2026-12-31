@@ -48,6 +48,7 @@ func _init(place: WildsPlace, ground: Callable, listener: Node3D) -> void:
 
 	person = WestfoldFolk.new_farmer(BODY, 4)
 	person.name = "Carter"
+	person.manner = &"carter"
 	person.idle_animation = &"ual2/Idle_FoldArms"
 	person.gives_way_to = listener
 	person.transform = _at(STANDS_AT, atan2(out.x, out.y) - 0.5)

@@ -20,6 +20,12 @@ var is_moving: bool = false
 var _pose: StringName = &""
 
 
+func _ready() -> void:
+	if manner == &"":
+		manner = &"road"
+	super()
+
+
 ## Um passo até target; parado lá, olha para face e fica na pose. Verdade se já chegou.
 func go(target: Vector2, face: Vector2, pose: StringName, pace: float, delta: float) -> bool:
 	var here: Vector2 = Vector2(global_position.x, global_position.z)
