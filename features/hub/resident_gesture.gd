@@ -109,4 +109,8 @@ static func pose(role: StringName, seconds: float, phase: float, clip: StringNam
 			if clip != &"ual1/Idle":
 				return Vector3(0.12, 0, 0) * pulse(phase, 0.14, 0.48, 0.7, 1.0)
 			turn = Vector3(-0.06, 0.09, 0) * pulse(phase, 0.0, 0.27, 0.46, 0.86)
+		&"holdfast":
+			var t := fposmod(seconds, 6.7)
+			var check := pulse(t, 0.7, 1.03, 1.85, 2.6)
+			turn = Vector3(-0.035, -0.23, 0.043) * check
 	return turn

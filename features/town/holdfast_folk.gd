@@ -92,6 +92,7 @@ var _marks: Dictionary
 ## marks: as varandas e o mirante da escada, no espaço do lugar.
 func _init(place: Node3D, marks: Dictionary, day_night: DayNightCycle, who: Node3D) -> void:
 	super(place, day_night, who)
+	local_manner = &"holdfast"
 	_marks = marks
 	standing = AT_WORK
 	walks = ROUNDS
