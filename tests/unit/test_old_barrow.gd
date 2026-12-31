@@ -363,3 +363,11 @@ func test_ticks_hang_from_her_belly_while_she_walks_and_drop_on_who_goes_under()
 	_rider.global_position = tick.global_position + Vector3(0.8, 0.0, 0.0)
 	await wait_seconds(0.3)
 	assert_eq(mind.step, ShelltickTactics.Step.DROP)
+
+
+func test_toes_level_while_clear_and_do_not_snap_off_the_ground() -> void:
+	assert_eq(BarrowGait.swing(0.0), Vector2.ZERO)
+	assert_eq(BarrowGait.swing(1.0), Vector2.ZERO)
+	assert_lt(BarrowGait.swing(0.01).x, 0.004)
+	assert_gt(BarrowGait.swing(0.89).x, 0.2)
+	assert_eq(BarrowGait.swing(0.89).y, 0.0)

@@ -148,6 +148,7 @@ func head() -> Node3D:
 
 func _pose_leg(leg: BarrowGait.Leg, travelled: float, pace: float, foot_of: Callable) -> void:
 	var step: Vector2 = BarrowGait.step_at(leg, travelled, stride)
+	var swing := BarrowGait.swing(step.y) * pace
 	var sole: Transform3D = foot_of.call(leg, step.x)
 	var ahead: Vector3 = hull.global_basis.z
 	var ankle: Vector3
@@ -156,7 +157,7 @@ func _pose_leg(leg: BarrowGait.Leg, travelled: float, pace: float, foot_of: Call
 
 	if step.y > 0.0:
 		sole = sole.interpolate_with(foot_of.call(leg, step.x + 1.0), smoothstep(0.0, 1.0, step.y))
-		sole.origin.y += BarrowGait.LIFT * pace * sin(step.y * PI)
+		sole.origin.y += swing.x
 
 	soles[leg] = sole.origin
 	ankle = sole.origin + Vector3.UP * BarrowGait.ANKLE_HEIGHT
@@ -168,9 +169,7 @@ func _pose_leg(leg: BarrowGait.Leg, travelled: float, pace: float, foot_of: Call
 	)
 	_uppers[leg].global_transform = BarrowGait.bone(hip, knee, ahead)
 	_lowers[leg].global_transform = BarrowGait.bone(knee, ankle, ahead)
-	_feet[leg].global_transform = Transform3D(
-		sole.basis * Basis(Vector3.RIGHT, 0.45 * pace * sin(step.y * PI)), ankle
-	)
+	_feet[leg].global_transform = Transform3D(sole.basis * Basis(Vector3.RIGHT, swing.y), ankle)
 
 
 ## De pé a cauda pende e balança com o passo; deitada, os anéis fazem uma linha só até o chão.
@@ -253,7 +252,9 @@ static func carved_shell_y(point: Vector3) -> float:
 
 	if stair_dist < SHELL_CARVE_FEATHER:
 		var share: float = clampf((point.z - (-6.75)) / (-11.9 - (-6.75)), 0.0, 1.0)
-		var ceil_y: float = lerpf(BarrowHull.DECK_Y - 0.1, BarrowHull.LANDING_Y, share) - SHELL_STAIR_CLEARANCE
+		var ceil_y: float = (
+			lerpf(BarrowHull.DECK_Y - 0.1, BarrowHull.LANDING_Y, share) - SHELL_STAIR_CLEARANCE
+		)
 		var blend: float = 1.0 - smoothstep(0.0, SHELL_CARVE_FEATHER, stair_dist)
 
 		y = lerpf(y, minf(y, ceil_y), blend)

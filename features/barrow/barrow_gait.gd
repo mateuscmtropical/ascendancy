@@ -83,3 +83,12 @@ static func bone(top: Vector3, bottom: Vector3, ahead: Vector3) -> Transform3D:
 	var aside: Vector3 = up.cross(ahead).normalized()
 
 	return Transform3D(Basis(aside, up, aside.cross(up)), top)
+
+
+## Colosso, 40–42,5 s. Descola do solo, passa alta e desce mais rápido.
+## A ponta fica atrás no começo e volta a nivelar antes de receber o peso.
+static func swing(phase: float) -> Vector2:
+	var up := smoothstep(0.0, 0.54, phase)
+	var down := smoothstep(0.6, 1.0, phase)
+	var tip := smoothstep(0.0, 0.36, phase) * (1.0 - smoothstep(0.36, 0.87, phase))
+	return Vector2(LIFT * up * (1.0 - down), 0.43 * tip)
