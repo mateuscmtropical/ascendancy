@@ -152,3 +152,15 @@ func _strike() -> void:
 func _run(ticks: int) -> void:
 	for _index in ticks:
 		CombatStep.tick(_jaw, STEP)
+
+
+func test_each_snap_closes_and_the_final_hold_outlasts_the_other_two() -> void:
+	var artist := _jaw._artist
+	artist._begin(&"triple_snap")
+	for i in 3:
+		artist._done = i
+		artist._clock = artist._strikes()[i].x
+		assert_eq(JawArts.bite(artist, 1, INF, i, 0.2, 1), 0.0)
+		artist._done += 1
+		artist._clock += 0.09
+		assert_eq(JawArts.bite(artist, 1, 0.09, i, 0.2, 1) == 0.0, i == 2)

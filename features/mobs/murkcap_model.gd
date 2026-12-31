@@ -160,11 +160,7 @@ func _wanted_height() -> float:
 	match _move_name():
 		&"stomp":
 			# A raiz já empurra enquanto a borda do chapéu ainda fecha.
-			var lift := smoothstep(0.32, 0.57, _artist()._clock)
-			var drop := smoothstep(0.88, 1.06, _artist()._clock)
-			high = lerpf(CROUCH, TOP_HEIGHT, lift * (1.0 - drop))
-			if _since() < INF:
-				high = lerpf(CROUCH, STAND, smoothstep(0.08, 0.52, _since()))
+			high = stomp_height(_artist()._clock, _artist()._strikes()[0].x)
 		&"hop_back":
 			high = CROUCH if _artist()._clock < 0.12 else STAND
 		&"butt":
@@ -343,3 +339,10 @@ func _rim_mark(spot: Vector3) -> Node3D:
 	point.position = _bones.get_bone_global_rest(bone).basis.orthonormalized().inverse() * spot
 
 	return point
+
+
+static func stomp_height(clock: float, hit: float) -> float:
+	var lift := smoothstep(0.32, 0.57, clock)
+	var drop := smoothstep(hit - 0.18, hit, clock)
+	var height := lerpf(CROUCH, TOP_HEIGHT, lift * (1.0 - drop))
+	return lerpf(height, STAND, smoothstep(0.08, 0.52, clock - hit))
