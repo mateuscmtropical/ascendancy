@@ -6,7 +6,7 @@ extends GloomZone
 ## Cores e forças são do Claude.
 
 const AMBIENT: Color = Color(0.44, 0.52, 0.72)
-const AMBIENT_FORCE: float = 0.42
+const AMBIENT_FORCE: float = 0.52
 const HAZE: Color = Color(0.055, 0.07, 0.105)
 const HAZE_DENSITY: float = 0.011
 const CAMERA_FAR: float = 170.0

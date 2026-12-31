@@ -58,6 +58,8 @@ const ROOMS: Dictionary[String, Dictionary] = {
 		"south": "door",
 		"west": ["window", "window"],
 		"east": ["plain", "door"],
+		# A porta de fora não tem corredor atrás: sem este piso, pelo vão dela via-se o céu.
+		"floors": [[Rect2(-8.0, 0.0, 16.0, 16.0), 3.2], [Rect2(-4.0, 16.0, 8.0, 4.0), 3.2]],
 	},
 	"Grate passage":
 	{"area": Rect2(-4.0, -4.0, 8.0, 4.0), "level": 3.2, "runs": "z", "walls": ["lit"]},
@@ -286,7 +288,7 @@ static func turn_to(out: Vector2) -> float:
 	return rad_to_deg(atan2(out.x, out.y))
 
 
-## Os vidros de um salão, janelas e rosáceas: [meio do vidro, para dentro do salão, raio dele].
+## Os vidros de um salão: [meio do vidro, para dentro do salão, raio dele, se é rosácea].
 static func openings_of(title: String) -> Array:
 	var room: Dictionary = ROOMS[title]
 	var found: Array = []
@@ -297,7 +299,7 @@ static func openings_of(title: String) -> Array:
 		elif room.get(side, "") in GLAZED_ENDS:
 			var rose: Vector2 = ROSE_BY_SPAN[span_of(room)]
 
-			found.append([_end_on(room, side) + Vector3.UP * rose.x, -SIDES[side], rose.y])
+			found.append([_end_on(room, side) + Vector3.UP * rose.x, -SIDES[side], rose.y, true])
 
 	return found
 
@@ -335,7 +337,9 @@ static func _windows_on(room: Dictionary, side: String) -> Array:
 
 	return glazed.map(
 		func(index: int) -> Array:
-			return [_bay_on(room, side, index) + Vector3.UP * WINDOW.x, -SIDES[side], WINDOW.y]
+			return [
+				_bay_on(room, side, index) + Vector3.UP * WINDOW.x, -SIDES[side], WINDOW.y, false
+			]
 	)
 
 

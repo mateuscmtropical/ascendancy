@@ -133,7 +133,7 @@ func _ready() -> void:
 
 	BossLedger.path = LEDGER
 	DirAccess.remove_absolute(LEDGER)
-	_grow_hero()
+	KeepVisit.outfit(_combat, _player.get_node(^"Inventory") as Inventory)
 	_raise_halls()
 	_run.call_deferred()
 
@@ -148,29 +148,6 @@ func _raise_halls() -> void:
 	_halls.take_in(_player, $DayNight)
 	_halls.let_in()
 	print("HALLS recebem o herói em %d ms" % (Time.get_ticks_msec() - began))
-
-
-## No nível do Aldric, com a espada longa: como quem joga a demo.
-func _grow_hero() -> void:
-	var level: int = BossCatalog.of(KeepHalls.BOSS)["level"]
-	var points: int = (level - 1) * PlayerCombat.POINTS_PER_LEVEL
-	var bag: Inventory = _player.get_node(^"Inventory") as Inventory
-
-	for past in range(1, level):
-		_combat.earn_xp(PlayerCombat.XP_PER_LEVEL * past)
-
-	(
-		_combat
-		. spend_points(
-			{
-				HeroAttributes.Stat.HEALTH: ceili(points * 0.5),
-				HeroAttributes.Stat.STRENGTH: floori(points * 0.5),
-			}
-		)
-	)
-	bag.add_item(&"espada_longa", 1)
-	bag.equip(&"espada_longa")
-	_combat.vitals.refill()
 
 
 func _run() -> void:

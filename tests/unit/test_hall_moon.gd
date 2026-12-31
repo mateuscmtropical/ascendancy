@@ -1,0 +1,56 @@
+extends GutTest
+## O luar da masmorra fechada (HallMoon): cada vitral virado para a lua desenha o dele no piso do
+## próprio salão, e a cripta, sem nenhum virado para ela, recebe a claridade da rosácea do fundo.
+
+const NEAR: float = 0.01
+
+
+func test_every_glass_that_sees_the_moon_is_drawn_on_the_floor_of_its_own_hall() -> void:
+	var astray: Array = []
+
+	for title in HallsPlan.ROOMS:
+		astray.append_array(_panes_of(title).filter(_is_astray.bind(title)))
+
+	assert_eq(astray, [])
+	assert_eq(_panes_of("Hall of oaths").size(), 6, "five windows and the wheel")
+	assert_eq(_panes_of("Throne hall").size(), 8)
+	assert_eq(_panes_of("Low way").size(), 0)
+
+
+func test_the_crypt_gets_the_light_of_its_wheel() -> void:
+	var panes: Array = _panes_of("Crypt")
+	var beams: MultiMeshInstance3D = _moon_of("Crypt").get_node(^"Beams")
+	var foot: Vector3 = Vector3.DOWN * HallMoon.LONG * 0.5
+	var end: Vector3 = beams.multimesh.get_instance_transform(0) * foot
+
+	assert_eq(panes.size(), 1)
+	assert_eq((panes[0] as Decal).texture_emission, HallMoon.ROSE_PANES)
+	assert_lt(end.y, HallsPlan.ROOMS["Crypt"]["level"], "the shaft reaches the floor")
+
+
+## O pé da janela cai mais perto da parede que a ponta dela.
+func test_the_glass_lies_the_way_the_light_runs() -> void:
+	var panes: Decal = _panes_of("Hall of oaths")[0]
+	var top: Vector3 = panes.transform * Vector3(0.0, 0.0, -0.5)
+	var sill: Vector3 = panes.transform * Vector3(0.0, 0.0, 0.5)
+
+	assert_gt(top.z, sill.z + 3.0, "away from the north wall")
+	assert_lt(top.x, sill.x, "and to the west, where the moon shines")
+	assert_gt(panes.transform.basis.determinant(), 0.0)
+
+
+func _moon_of(title: String) -> HallMoon:
+	return autofree(HallMoon.over(title, []))
+
+
+func _panes_of(title: String) -> Array:
+	return _moon_of(title).find_children("*", "Decal", true, false)
+
+
+## A janela do canto acerta a parede: fora do próprio salão só vale onde não há outro.
+static func _is_astray(panes: Decal, title: String) -> bool:
+	var at: Vector3 = panes.position
+	var ground: float = HallsGround.height_at(at.x, at.z)
+	var is_level: bool = is_nan(ground) or absf(at.y - HallMoon.PANES_LIFT - ground) < NEAR
+
+	return HallsPlan.room_at(at) not in [title, ""] or not at.is_finite() or not is_level

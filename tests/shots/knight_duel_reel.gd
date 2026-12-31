@@ -72,7 +72,8 @@ func _raise_keep() -> void:
 	var day: DayNightCycle = $DayNight
 
 	_keep = Dungeon.make(
-		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == &"boss_2")]
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == &"boss_2")],
+		ArmorKeepPlan
 	)
 	add_child(_keep)
 	_keep.follow_sky(day)

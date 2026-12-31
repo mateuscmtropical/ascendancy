@@ -41,6 +41,8 @@ const STRIDE: float = 0.5
 const LOOKS: int = 400
 ## Fora da emenda entre duas lajes, onde um raio sem grossura passa.
 const OFF_THE_SEAM: Vector2 = Vector2(0.013, 0.017)
+## Quanto para dentro da parede se olha o piso das portas.
+const IN_THE_WALL: float = 0.3
 ## O encosto e os braços do trono ficam a menos disto (m) de quem senta nele.
 const THRONE_WIDE: float = 2.2
 
@@ -107,6 +109,23 @@ func test_no_room_has_a_hole() -> void:
 		leaks.append_array(open.map(func(way: Vector3) -> Array: return [title, way]))
 
 	assert_eq(leaks, [])
+
+
+## A porta de fora não tem corredor atrás: faltava laje no vão dela, e por baixo via-se o céu.
+func test_every_doorway_has_a_floor() -> void:
+	var doorways: Array = []
+	var tiles: Array = []
+
+	for title in HallsPlan.ROOMS:
+		tiles.append_array(HallsPlan.pieces_of(title).filter(_is_tile))
+
+		if not HallsPlan.ROOMS[title].has("walls"):
+			doorways.append_array(_doorways(title))
+
+	assert_gt(doorways.size(), 10)
+	assert_eq(
+		doorways.filter(func(at: Vector3) -> bool: return not tiles.any(_covers.bind(at))), []
+	)
 
 
 func test_the_sum_of_the_floor_is_the_stone_underfoot() -> void:
@@ -317,6 +336,36 @@ func _steps() -> Array:
 
 static func _step_at(step: int, count: int, from: Vector2, to: Vector2) -> Vector2:
 	return from.lerp(to, float(step) / count) + OFF_THE_SEAM
+
+
+## Um ponto do piso em cada porta do salão, já dentro da grossura da parede.
+func _doorways(title: String) -> Array:
+	var room: Dictionary = HallsPlan.ROOMS[title]
+	var found: Array = []
+
+	for side in HallsPlan.SIDES:
+		found.append_array(
+			HallsPlan._door_spots(room, side).map(_inside_wall.bind(side, room["level"]))
+		)
+
+	return found
+
+
+static func _inside_wall(door: Vector2, side: String, level: float) -> Vector3:
+	var at: Vector2 = door + HallsPlan.SIDES[side] * IN_THE_WALL
+	var height: float = HallsGround.height_at(at.x, at.y)
+
+	return Vector3(at.x, level if is_nan(height) else height, at.y)
+
+
+static func _is_tile(piece: Array) -> bool:
+	return piece[0] in HallsPlan.FLOORS
+
+
+static func _covers(tile: Array, at: Vector3) -> bool:
+	var away: Vector3 = (at - (tile[1] as Transform3D).origin).abs()
+
+	return maxf(away.x, away.z) <= HallsPlan.TILE * 0.5 and away.y < 0.1
 
 
 func _is_open(way: Vector3, eye: Vector3) -> bool:

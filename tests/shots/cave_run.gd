@@ -82,7 +82,8 @@ func _raise_place() -> void:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
 
 	_cave = Dungeon.make(
-		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == boss_id)]
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == boss_id)],
+		DungeonCatalog.BY_BOSS[boss_id]["plan"]
 	)
 
 	if _cave is CaveDungeon:
