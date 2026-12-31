@@ -103,9 +103,12 @@ func is_flying() -> bool:
 
 
 func pose(clock: float) -> void:
+	var spread := 0.0
+	if is_flying():
+		spread = smoothstep(0.0, 0.16, _flight) * smoothstep(0.0, 0.28, FLIGHT_SECONDS - _flight)
 	for index in COUNT:
 		multimesh.set_instance_transform(index, _stand_of(index, clock))
-		multimesh.set_instance_custom_data(index, Color(1.0 if is_flying() else 0.0, 0.0, 0.0))
+		multimesh.set_instance_custom_data(index, Color(spread, 0.0, 0.0))
 
 
 func _is_near_any(here: Vector3) -> bool:
@@ -133,9 +136,19 @@ func _stand_of(index: int, clock: float) -> Transform3D:
 	var ahead: Vector3 = _flight_point(index, minf(share + 0.01, 1.0))
 
 	if here.is_equal_approx(ahead):
-		return Transform3D(Basis(Vector3.UP, phase), spot)
+		return Transform3D(
+			Basis(Vector3.UP, phase + floorf(clock * 0.2 + phase)) * Basis(Vector3.RIGHT, peck),
+			spot
+		)
 
-	return Transform3D(Basis.looking_at(ahead - here, Vector3.UP, true), here)
+	var forward := ahead - here
+	var stand := Basis(Vector3.UP, phase + floorf(clock * 0.2 + phase)) * Basis(Vector3.RIGHT, peck)
+	var arc := smoothstep(0.0, 0.14, share) * smoothstep(0.0, 0.14, 1.0 - share)
+	if forward.slide(Vector3.UP).length_squared() < 0.00000001:
+		return Transform3D(stand, here)
+	var flying := Basis.looking_at(forward, Vector3.UP, true)
+	var bank := 0.36 * smoothstep(0.18, 0.32, share) * smoothstep(0.18, 0.32, 1.0 - share)
+	return Transform3D(stand.slerp(flying * Basis(Vector3.BACK, bank), arc), here)
 
 
 ## Sai do chão, abre até a roda por cima dos telhados e volta ao mesmo ponto.
