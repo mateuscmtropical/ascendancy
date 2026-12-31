@@ -145,9 +145,13 @@ func start(stance: PlayerController.Stance, speed: float) -> bool:
 
 
 ## Asked at asked (m, world) while he runs the other way at velocity: starts the turn back, or keeps
-## the one under way. Returns whether he is in it.
-func turn_back(stance: PlayerController.Stance, velocity: Vector3, asked: Vector3) -> bool:
+## the one under way. Returns whether he is in it. Hunted, he does not start it: its brake keeps his
+## back 0.2 s longer to who comes for him, and the shield goes up late.
+func turn_back(
+	stance: PlayerController.Stance, velocity: Vector3, asked: Vector3, is_hunted: bool
+) -> bool:
 	var speed: float = Vector2(velocity.x, velocity.z).length()
+	var is_back: bool = HeroFeet.brakes_to_turn(velocity, asked)
 
 	if kind == Kind.PIVOT:
 		if asked.is_zero_approx():
@@ -165,9 +169,10 @@ func turn_back(stance: PlayerController.Stance, velocity: Vector3, asked: Vector
 	if stance == PlayerController.Stance.WALK or asked.is_zero_approx():
 		return false
 
-	if not HeroFeet.brakes_to_turn(velocity, asked):
+	if not is_back:
 		_cut(stance, velocity, asked)
 
+	if not is_back or is_hunted:
 		return false
 
 	_way = Vector3(asked.x, 0.0, asked.z).normalized()

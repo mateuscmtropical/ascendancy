@@ -17,9 +17,10 @@ from pathlib import Path
 import numpy as np
 
 import clip_poses
+from buckler_arm import over_the_knees
 from clip_poses import SIDES, Pose, Rig, about, carried, slerp, times, write
 from clip_sheet import ROOT, Glb
-from hero_strides import SWORD_IN_ONE_HAND, clear_of_the_face, strides
+from hero_strides import BUCKLER_ON_THE_ARM, SWORD_IN_ONE_HAND, clear_of_the_face, strides
 
 CLIPS = ROOT / "art/animations"
 RATE = 60.0
@@ -342,7 +343,7 @@ class Grip:
 
     def __init__(self, libraries: dict, rig: Rig, name: str) -> None:
         library, rest, run, self.free = GRIPS[name]
-        self.has_sword = run in SWORD_IN_ONE_HAND
+        self.has_sword, self.has_buckler = run in SWORD_IN_ONE_HAND, run in BUCKLER_ON_THE_ARM
         run, rest = (libraries[library].clip(clip)[0] for clip in (run, rest))
         self.rest = rig.pose(rest, 0.0)
         self.ahead = {side: rig.pose(run, ARM_AHEAD[side]) for side in SIDES}
@@ -419,7 +420,12 @@ def built(rig: Rig, grip: Grip, move: Move, is_mirrored: bool) -> list:
         off = move.aside[index] * (-1.0 if is_mirrored else 1.0)
         poses.append(posed(rig, grip, values, move.metres[index], yaw, off))
 
-    return settled(rig, grip, move, keys, poses) if move.is_brake else poses
+    poses = settled(rig, grip, move, keys, poses) if move.is_brake else poses
+
+    if not grip.has_buckler:
+        return poses
+
+    return over_the_knees(poses, False, [1.0 - smooth(through(keys, index / RATE)[23]) for index in range(len(poses))])
 
 
 def settled(rig: Rig, grip: Grip, move: Move, keys: tuple, poses: list) -> list:
