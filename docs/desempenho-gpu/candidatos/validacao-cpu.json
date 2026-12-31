@@ -77,5 +77,49 @@
     "normalized_histogram_equal": true,
     "added": 0,
     "removed": 0
+  },
+  "full_H1_H2_H3_H4_corrected": {
+    "Scripts": "475",
+    "Tests": "3503",
+    "Passing Tests": "3503",
+    "Asserts": "207892",
+    "Warnings": "52",
+    "Deprecated": "58",
+    "Orphans": "2404",
+    "Time": "3603.204s",
+    "rc": 0,
+    "script_errors": 0,
+    "engine_errors_in_log": 225,
+    "corrected_fixture_layout_verified": "4 buses originais / carga 23s",
+    "python_tests": {
+      "tools_src/tests": {
+        "passed": 9,
+        "total": 9,
+        "rc": 0
+      },
+      "test_living_armor_design_check.py": {
+        "passed": 10,
+        "total": 10,
+        "rc": 0
+      }
+    },
+    "engine_error_control": {
+      "base": 225,
+      "candidate": 225,
+      "categories_base": 27,
+      "categories_candidate": 27,
+      "normalized_histogram_equal": true,
+      "added": 0,
+      "removed": 0
+    },
+    "assertions_base": 207895,
+    "assertions_note": "Contagem variável entre execuções; nenhum teste/asserção falhou.",
+    "variant_file_sha256": {
+      "default_bus_layout.tres": "d87594831a50084239554744d491dd8911e3d9cc9f462c0092b9ccec5c9a9a06",
+      "cloud_shadow.gdshaderinc": "ca0a4670a458c6e63d4eff3a6b0d0af68f627424e49774dfc497cb13b6344999",
+      "distant_haze.gdshaderinc": "2c266bfc7c86c8322c08974074ff8f45b917328de1931be475e2adf024aece71",
+      "blast_wind.gdshaderinc": "6a3300dabc635b041c10df5a4d15530e07546aadecf3466f74a424b7c9cf8626",
+      "grass_cuts.gdshaderinc": "6e8403ec5fe2759f62588b352013c4aaffff7e910256c7f2c13b43984e16faa9"
+    }
   }
 }

@@ -103,3 +103,16 @@ nas duas árvores e na cópia empacotada. Em seguida, os dois arquivos de testes
 afetados passaram 22/22, 109 asserções, código 0 e zero SCRIPT ERROR.
 O executor Kaggle agora exige o layout original e essa verificação **antes de**
 iniciar a comparação do jogo. [Recibo de composição](composicao-corrigida.json).
+
+### Integral corrigida H1–H4 concluída
+
+Todos os quatro protótipos, juntos na cópia de teste com o layout original (fora do
+runtime do PR): **3.503/3.503 testes** em 475 scripts, **207.892 asserções aprovadas**,
+código 0, 3.603,204 s (60min03s), zero SCRIPT ERROR. Testes Python: 9/9 e 10/10,
+ambos código 0. Os testes anteriormente instáveis também passaram.
+A execução base já validada tinha 207.895 asserções; a contagem exercitada pode variar,
+e não houve falha/afrouxamento. 52 avisos, 58 usos deprecatórios e diagnósticos Dummy
+de encerramento permanecem. O histograma das mensagens ERROR continua igual ao da
+base: 225 mensagens, 27 categorias, nenhuma categoria/contagem adicionada ou removida.
+Conferir hashes e números no recibo. Isto é aprovação da suíte **CPU** local, não
+aprovação de FPS/VRAM/pixels T4; os patches permanecem em ensaio.
