@@ -187,6 +187,7 @@ func _new_villager(crew: Node3D) -> BeatWalker:
 	var number: int = crew.get_child_count()
 
 	villager.body_scene = BODIES[number % BODIES.size()]
+	villager.manner = &"village"
 	villager.ready.connect(_dress.bind(villager, DYES[number % DYES.size()]))
 
 	return villager
