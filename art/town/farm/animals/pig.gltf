@@ -4475,7 +4475,7 @@
 					"output":292
 				},
 				{
-					"input":220,
+					"input":221,
 					"interpolation":"LINEAR",
 					"output":293
 				},
@@ -4490,7 +4490,7 @@
 					"output":295
 				},
 				{
-					"input":220,
+					"input":221,
 					"interpolation":"LINEAR",
 					"output":296
 				},
@@ -6656,9 +6656,9 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":293,
+			"bufferView":308,
 			"componentType":5126,
-			"count":2,
+			"count":28,
 			"type":"VEC4"
 		},
 		{
@@ -6674,9 +6674,9 @@
 			"type":"VEC3"
 		},
 		{
-			"bufferView":296,
+			"bufferView":309,
 			"componentType":5126,
-			"count":2,
+			"count":28,
 			"type":"VEC4"
 		},
 		{
@@ -8322,11 +8322,21 @@
 			"buffer":0,
 			"byteLength":24,
 			"byteOffset":251856
+		},
+		{
+			"buffer":0,
+			"byteLength":448,
+			"byteOffset":251880
+		},
+		{
+			"buffer":0,
+			"byteLength":448,
+			"byteOffset":252328
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":251880,
+			"byteLength":252776,
 			"uri":"pig.bin"
 		}
 	]
