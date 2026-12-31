@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-31T00:32:15+00:00",
-  "checado_utc": "2026-12-31T00:36:51.601077+00:00",
-  "scripts": 66,
-  "passaram": 470,
-  "total": 471,
+  "checado_utc": "2026-12-31T00:48:38.370260+00:00",
+  "scripts": 125,
+  "passaram": 882,
+  "total": 883,
   "falhas": [
     [
       "test_blow_travel.gd",
@@ -12,7 +12,7 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_buried_caves.gd",
+  "atual": "test_dragon_spell.gd",
   "rc": null,
   "resultado": null
 }
