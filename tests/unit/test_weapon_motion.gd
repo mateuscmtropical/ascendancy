@@ -1,5 +1,6 @@
 extends GutTest
 
+const PLAYER := preload("res://features/player/player.tscn")
 const Motion = preload("res://features/player/weapon_motion.gd")
 # gdlint: disable=constant-name
 const Move = FighterMoves.Move
@@ -100,7 +101,7 @@ func test_prizes_use_the_item_and_not_the_name_of_the_model() -> void:
 
 
 func test_two_colours_and_a_visible_tip_even_on_a_straight_thrust() -> void:
-	var player: PlayerController = preload("res://features/player/player.tscn").instantiate()
+	var player: PlayerController = PLAYER.instantiate()
 	add_child_autofree(player)
 	var hands: WeaponHands = player.get_node("WeaponHands")
 	var carried := hands._carried
@@ -172,3 +173,105 @@ func test_free_thrusts_guide_the_tip_to_the_center_without_bending_the_wrist() -
 			assert_lt(absf(tip.x), 0.18, label)
 			assert_gt(tip.z, 1.6 if item == &"lanca" else 0.8, label)
 			assert_almost_eq(poser.blade_along_forearm(), wrist, 0.001)
+
+
+func test_spear_returns_high_and_finishes_low() -> void:
+	var poser := MeleePoser.new()
+	add_child_autofree(poser)
+	var shape := StrikeShape.new()
+	poser._skeleton.add_child(shape)
+	_fighter.weapon = WieldedWeapon.of(&"lanca")
+	var heights: Array[float] = []
+	for move: Move in [Move.THRUST, Move.STAB_QUICK, Move.THRUST_LONG]:
+		_fighter._start_move(Attack.SLASH, move)
+		_fighter._move_seconds = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
+		poser.pose(WeaponPoses.move_clips(WeaponPoses.Hold.FREE)[move], _fighter.move_seconds())
+		shape.follow(_fighter)
+		shape._process_modification_with_delta(1.0)
+		heights.append(poser.blade_point(Motion.SPEAR_LENGTH).y)
+	assert_gt(heights[1], heights[0] + 0.12)
+	assert_lt(heights[2], heights[0] - 0.08)
+
+
+func test_axe_changes_lead_while_mace_stays_low() -> void:
+	var pose := Motion.new()
+	_fighter.weapon = WieldedWeapon.of(&"machado")
+	for move: Move in [Move.SLASH_SMASH, Move.SLASH_CHOP_HIGH]:
+		_fighter._start_move(Attack.SLASH, move)
+		_fighter._move_seconds = MoveTimes.STRIKE_SECONDS_BY_MOVE[move] * 0.5
+		pose.follow(_fighter, true)
+		var lead := 1.0 if move == Move.SLASH_SMASH else -1.0
+		assert_lt(pose.trunk.y * lead, -0.25)
+	_fighter._move_seconds = lerpf(
+		MoveTimes.STRIKE_SECONDS_BY_MOVE[Move.SLASH_CHOP_HIGH],
+		ComboRhythm.link_seconds(Move.SLASH_CHOP_HIGH),
+		0.55
+	)
+	pose.follow(_fighter, true)
+	var axe := pose.hips.y
+	_fighter.weapon = WieldedWeapon.of(&"maca")
+	pose.follow(_fighter, true)
+	assert_lt(pose.hips.y, axe - 0.035)
+
+
+func test_charge_lifts_the_maul_and_turns_the_axe_while_both_hands_keep_the_grip() -> void:
+	_fighter.is_two_handed = true
+	for item in [&"foremans_maul", &"crownsplitter"]:
+		_fighter.weapon = WieldedWeapon.of(item)
+		_fighter._start_move(Attack.SLASH, Move.GREAT_HEAVY)
+		var pose := Motion.new()
+		_fighter._move_seconds = 0.3
+		pose.follow(_fighter, true)
+		var before := pose.trunk
+		_fighter._move_seconds = 0.75
+		pose.follow(_fighter, true)
+		assert_eq(pose.right, Vector3.ZERO)
+		assert_eq(pose.left, Vector3.ZERO)
+		if item == &"foremans_maul":
+			assert_lt(pose.trunk.x, before.x - 0.3)
+		else:
+			assert_lt(pose.trunk.y, before.y - 0.3)
+
+
+func test_dagger_sparks_follow_travel_and_clear_when_the_tap_becomes_a_charge() -> void:
+	var player: PlayerController = PLAYER.instantiate()
+	add_child_autofree(player)
+	var inventory: Inventory = player.get_node("Inventory")
+	inventory.add_item(&"adaga", 2)
+	inventory.equip(&"adaga")
+	inventory.equip(&"adaga", ItemCatalog.Slot.OFF_HAND)
+	var hands: WeaponHands = player.get_node("WeaponHands")
+	hands.set_armed(true)
+	var fighter: UnarmedFighter = player.get_node("UnarmedFighter")
+	var carried := hands._carried
+	var base := Node3D.new()
+	var point := Node3D.new()
+	player._model.add_child(base)
+	player._model.add_child(point)
+	var counts: Array[int] = []
+	for fps: int in [30, 60, 120]:
+		fighter._start_move(Attack.TWIN, Move.TWIN_SCISSOR)
+		carried.main_trail.follow(base, point)
+		carried.cut(fighter, true)
+		var trail := carried.main_trail
+		var dt := 1.0 / fps
+		for step in roundi(fps / 10.0) + 1:
+			base.position = Vector3(4.0 * step * dt, 1.0, 0.6)
+			point.position = base.position + Vector3.UP * 0.25
+			trail._process(dt)
+			trail._catch_up()
+			trail.glint._process(dt)
+			trail.glint._catch_up()
+		assert_eq(trail.mesh.get_surface_count(), 3)
+		var flakes: PackedVector3Array = trail.mesh.surface_get_arrays(2)[Mesh.ARRAY_VERTEX]
+		counts.append(flakes.size())
+		for vertex in flakes:
+			assert_true(vertex.is_finite())
+		fighter._start_move(Attack.TWIN, Move.TWIN_HEAVY_THRUST)
+		assert_false(trail.is_fading())
+		assert_false(trail.glint.is_fading())
+		assert_false(carried.off_trail.is_cutting_now())
+		assert_eq(trail.mesh.get_surface_count(), 0)
+		assert_eq(trail.glint.mesh.get_surface_count(), 0)
+	assert_eq(counts[1], counts[2])
+	assert_eq(counts[0], counts[1])

@@ -204,6 +204,14 @@ func advance(delta: float, is_switching: bool) -> void:
 func cut(fighter: UnarmedFighter, is_cutting: bool) -> void:
 	var blades: Array = UnarmedFighter.BLADES_BY_ATTACK.get(fighter.current_attack(), [])
 
+	if (
+		not is_cutting
+		and fighter.move_seconds() == 0.0
+		and FighterMoves.HEAVY_MOVES.has(fighter.current_move())
+	):
+		main_trail.interrupt()
+		off_trail.interrupt()
+
 	if is_cutting and not (main_trail.is_cutting_now() or off_trail.is_cutting_now()):
 		var look := ribbon_of(fighter)
 		var strong := look == TRAIL_LAST or look == TRAIL_HEAVY

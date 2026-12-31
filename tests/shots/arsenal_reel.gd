@@ -25,22 +25,34 @@ func _run() -> void:
 	_arm(&"adaga", &"alphas_fang")
 	await _combo("scissors", WeaponHands.BLOCK_ACTION, 3)
 	await _combo("contact", WeaponHands.BLOCK_ACTION, 3, true)
+	await _charge("dagger_charge", WeaponHands.BLOCK_ACTION)
 	_arm(&"alphas_fang")
 	await _combo("dagger", PUNCH, 4)
 	_arm(&"machado", &"adaga")
 	await _combo("left", WeaponHands.BLOCK_ACTION, 4)
 	_arm(&"lanca")
 	await _combo("spear", PUNCH, 3)
+	await _charge("spear_charge", PUNCH)
 	_arm(&"tidewarden")
 	_hands._set_grip(true, false)
 	await _combo("pike", PUNCH, 3)
+	_arm(&"tidewarden", &"lanca")
+	await _combo("spears", WeaponHands.BLOCK_ACTION, 3)
 	_arm(&"crownsplitter")
 	await _combo("axe", PUNCH, 4)
+	_hands._set_grip(true, false)
+	await _combo("greataxe", PUNCH, 4)
+	await _charge("axe_charge", PUNCH)
+	_arm(&"machado", &"crownsplitter")
+	await _combo("axes", WeaponHands.BLOCK_ACTION, 3)
+	_arm(&"maca")
+	await _combo("mace", PUNCH, 4)
 	_arm(&"maca", &"foremans_maul")
 	await _combo("maces", WeaponHands.BLOCK_ACTION, 3)
 	_arm(&"foremans_maul")
 	_hands._set_grip(true, false)
 	await _combo("maul", PUNCH, 4)
+	await _charge("maul_charge", PUNCH)
 	_arm(&"tuskbreaker")
 	await _combo("club", PUNCH, 4)
 	await _clear()
@@ -68,12 +80,33 @@ func _combo(label: String, action: StringName, size: int, contact := false) -> v
 	await _sequence(label, actions, contact)
 
 
+func _charge(label: String, action: StringName) -> void:
+	_take = label
+	_count = 0
+	await _clear()
+	_player.global_position = _home
+	_player.velocity = Vector3.ZERO
+	_player._model.rotation.y = 0.0
+	_side.make_current()
+	await _wait(0.55)
+	_first = _frame()
+	await _wait(0.32)
+	_send_action(action, true)
+	await _wait(0.75)
+	_send_action(action, false)
+	await _wait(1.85)
+	if _count != 1 or not FighterMoves.HEAVY_MOVES.has(_fighter.current_move()):
+		_failed = true
+		push_error("Missing charged strike in %s" % label)
+	print("CUES %s %d %d" % [label, _first, _frame()])
+
+
 func _process(_delta: float) -> void:
 	if _player == null or not _side.current:
 		return
 	var center := _player.global_position + AHEAD * 0.5 + Vector3.UP * 1.08
 	var eye := Vector3(-3.8, 0.62, -1.8)
-	if _take in ["scissors", "maces", "left"]:
+	if _take in ["scissors", "maces", "left", "axes", "spears", "dagger_charge"]:
 		eye = Vector3(2.15, 0.48, 3.1)
 	_side.look_at_from_position(center + eye, center)
 	_side.fov = 44.0
