@@ -26,6 +26,23 @@ func test_circling_goes_around_and_comes_to_the_ring() -> void:
 	assert_gt(spot.distance_to(start), 0.5)
 
 
+## Owner's film, 2026-12-31: the knight went round the hero running, bent over and backwards, for he
+## runs four times as fast as he walks.
+func test_the_knight_walks_round_the_hero() -> void:
+	var info: Dictionary = BossCatalog.of(&"boss_2")
+
+	for way: BossFooting.Way in BossFooting.Way.values():
+		_footing.way = way
+		var pace: float = _footing.pace(Vector3(0.0, 0.0, 3.0), info["stalk"]).length()
+
+		assert_between(
+			pace,
+			info["speed"].x * 0.8,
+			info["speed"].x * CreatureBody.RUN_SHARE * 0.9,
+			BossFooting.Way.find_key(way)
+		)
+
+
 func test_backing_off_opens_distance_and_pressing_stops_short() -> void:
 	_footing.way = BossFooting.Way.BACK
 	assert_lt(_footing.pace(Vector3(0.0, 0.0, 2.0), SPEED).z, 0.0)
