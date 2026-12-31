@@ -49,8 +49,10 @@ const DAGGER: PackedScene = preload("res://art/weapons/adaga_renegada.glb")
 ## O corpo dá a volta inteira entre estes segundos dos clipes de giro.
 const SPIN_SECONDS: Dictionary[StringName, Vector2] = {
 	&"wide_spin": Vector2(0.7, 1.1),
-	&"whirling_fangs": Vector2(0.7, 1.25),
+	&"whirling_fangs": Vector2(0.65, 1.28),
 }
+## Lying in the air he goes round twice, a turn for each cut.
+const TURNS: Dictionary[StringName, float] = {&"whirling_fangs": 2.0}
 const DRAW_CLIP: StringName = &"Draw_Sword"
 ## Clipes em que ele troca de arma: a que entra, e quando uma sai das mãos e a outra entra (os
 ## quadros em tools_src/knight_dagger_moves.py e knight_sword_moves.py).
@@ -122,7 +124,10 @@ func _process(_delta: float) -> void:
 
 	_arms.stream(_wake.is_streaming())
 	_flash_fangs(clip, seconds)
-	_body.rotation.y = TAU * smoothstep(spin.x, spin.y, seconds) if spin != Vector2.ZERO else 0.0
+	_body.rotation.y = 0.0
+
+	if spin != Vector2.ZERO:
+		_body.rotation.y = TAU * TURNS.get(clip, 1.0) * smoothstep(spin.x, spin.y, seconds)
 
 	if SWAP_WEAPONS.has(clip):
 		_drawing = SWAP_WEAPONS[clip]
@@ -192,9 +197,9 @@ func kindle() -> void:
 		energy.enrage()
 
 
-## Os pés deste golpe são do clipe: no voo da investida não há chão para o passo de Footwork.
+## Os pés deste golpe são do clipe: no ar não há chão para o passo de Footwork.
 func keeps_feet(move: StringName) -> bool:
-	return move == KnightWake.RUSH
+	return move == KnightWake.RUSH or KnightWake.LEAPS_BY_BLOW.has(move)
 
 
 func is_kindled() -> bool:
