@@ -6,8 +6,10 @@ O número que decide R4/R5 é **tempo de CPU do processo por quadro**, com pesos
 |---|---|---|---|---|---|---|
 | R0 | — | `6ca11d9d` | Referência, não um novo ganho | — | 0% por definição | [Auditoria anterior](../resultados/main-a-pr/Roteiros-CPU-main-original.md) |
 | R1 | R0 | `91d8a35e` com correção final do cache (mesmos scripts de `39039375`) | 10,069 → 10,668 ms/quadro **brutos, não comparáveis** | Inconclusivo | Inconclusivo | [92 etapas completas](R1/painel/retomada-resumo.json); GUT completo verde (3.492/3.492), ganho global não isolado |
-| R2 | R1 final | — | — | — | — | Não iniciada |
+| R2 | `91d8a35e` | Em desenvolvimento | — | A medir | — | [Revisão dos 15 domínios de mundo](R2/A/revisao.tsv); sistemas e magias em avaliação |
 | R3 | R2 final | — | — | — | — | Não iniciada; após a comparação decide-se se haverá R4 e R5 |
+
+**[R1: tabela detalhada dos 27 domínios, 5 operações de magia/terreno e 23 etapas do jogo](R1/TEMPOS.md).**
 
 ## R1: ganhos isolados já medidos
 
