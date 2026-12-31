@@ -645,7 +645,7 @@ func _turns_back(
 	return (
 		_is_free_to_turn(stance, travel_stance)
 		and not _caster.is_casting()
-		and _shift.turn_back(stance, ground_velocity, asked)
+		and _shift.turn_back(stance, ground_velocity, asked, _combat.is_fighting())
 	)
 
 

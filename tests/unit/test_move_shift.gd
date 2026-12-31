@@ -144,6 +144,27 @@ func test_asked_back_he_turns_over_a_planted_foot() -> void:
 	assert_false(_shift.is_turning())
 
 
+## Hunted, the brake of that turn kept his back longer to who came for him and the shield went up
+## late: a camp of three bandits took 70 % of his life and not 54 % (test_creature_balance).
+func test_hunted_he_turns_back_with_no_flourish() -> void:
+	var way: Vector3
+	var asked_at: int
+
+	await _run(true)
+	way = _player.velocity.normalized()
+	PlayerCombat.feel_hunted(_player, _player)
+	Input.action_release(&"move_forward")
+	Input.action_press(&"move_back")
+	asked_at = Engine.get_physics_frames()
+	await wait_physics_frames(4)
+
+	assert_false(_shift.is_turning())
+
+	await wait_until(func() -> bool: return _model.global_basis.z.dot(way) < -0.9, 1.0)
+
+	assert_lt(Engine.get_physics_frames() - asked_at, 19, "he faces them within 0.3 s")
+
+
 func test_square_to_the_side_he_throws_the_outer_foot_and_leaves_by_it() -> void:
 	await _run(false)
 	Input.action_release(&"move_forward")

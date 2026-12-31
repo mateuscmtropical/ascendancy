@@ -1,8 +1,9 @@
 """The run and the sprint of the hero with the steps of a runner. The clips the game had (Quaternius, CC0) leap: the hips
 go up and down 22 cm and each foot is on the ground for a seventh of the stride, so at the hero's speed he floated a
-quarter of a second at every step. Here the trunk and the arms of each grip stay as they were and the legs are written
-again after motion capture seen frame by frame (Unreal's sample) and the sprint of Genshin Impact: a foot comes down just
-ahead of the hips, stays where it is while the body goes over it, and folds under him on the way back.
+quarter of a second at every step. Here the trunk and the arms of each grip stay as they were (the one of the buckler
+rides over the knees: buckler_arm.py) and the legs are written again after motion capture seen frame by frame (Unreal's
+sample) and the sprint of Genshin Impact: a foot comes down just ahead of the hips, stays where it is while the body goes
+over it, and folds under him on the way back.
 
 The clips last what those they replace last and have the left foot furthest ahead at the same moment, so the clock of the
 game (AnimationPlayer) goes on with the old ones; StrideTree shows these, played at the metres of METRES.
@@ -12,6 +13,7 @@ Built into art/animations/hero_moves.glb by tools_src/hero_moves.py.
 
 import numpy as np
 
+from buckler_arm import over_the_knees
 from clip_poses import SIDES, Pose, Rig, about, between, carried, slerp, times, unit
 
 RATE = 60.0
@@ -51,6 +53,7 @@ STRIDES = {
 }
 
 SWORD_IN_ONE_HAND = ("Run_Armed_Loop", "Sprint_Armed_Loop", "Run_Armed_Free_Loop", "Sprint_Armed_Free_Loop")
+BUCKLER_ON_THE_ARM = ("Run_Armed_Loop", "Sprint_Armed_Loop")
 
 
 def smooth(share: float) -> float:
@@ -140,9 +143,11 @@ def strides(libraries: dict, rig: Rig) -> dict:
         tracks = libraries[library].clip(name)[0]
         frames = round(gait.seconds * RATE)
         has_sword = name in SWORD_IN_ONE_HAND
-        made[name] = [
-            posed(rig, rig.pose(tracks, index % frames / RATE * 30.0), gait, index % frames / frames - gait.phase, has_sword)
-            for index in range(frames + 1)
+        poses = [
+            posed(rig, rig.pose(tracks, index / RATE * 30.0), gait, index / frames - gait.phase, has_sword)
+            for index in range(frames)
         ]
+        poses = over_the_knees(poses, True) if name in BUCKLER_ON_THE_ARM else poses
+        made[name] = poses + poses[:1]
 
     return made
