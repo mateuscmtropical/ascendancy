@@ -35,7 +35,7 @@ BAY, SPRING = 8.0, 8.0
 PASSAGE, LOW_BAY, LOW_SPRING, LOW_RISE = 8.0, 4.0, 4.2, 3.0
 DOOR = (4.2, 2.9, 0.8)  # wide, spring, point of the arch: the portcullis (4.2 x 5.4) fills it
 DOOR_TOP = 6.02
-NICHE = (2.7, 2.35, 0.75)
+NICHE = (2.7, 2.33, 0.75)  # the point of it stays under NICHE_TOP, where its wall ends
 NICHE_DEEP, NICHE_TOP = 0.42, 4.25
 WINDOW = (3.5, 4.95, 9.3, 0.9)  # wide, sill, spring, point
 LANDING = 3.2  # a storey: how high the door over the archers' landing is, and how deep a stair goes
@@ -370,9 +370,10 @@ def wheel(piece: Piece, middle: float, radius: float, petals: int, front: float,
 
 def end(piece: Piece, span: int, kind: str) -> None:
     """The end of a hall under the arch of its vault: a door or an arcade below, a wheel of glass above. The wheel is
-    blind over a door at the foot of a stair: the vault of that passage reaches above the sill of the glass."""
+    blind over a door at the foot of a stair: the vault of that passage reaches above the sill of the glass. Over a
+    door a storey up there is only room for a small one, right under the vault."""
     half, rise = span / 2.0, HALLS[span]
-    radius, middle, petals = {16: (2.0, 9.6, 8), 24: (3.0, 11.0, 10), 32: (4.3, 12.2, 12)}[span]
+    radius, middle, petals = (2.2, 12.6, 8) if kind == "high" else {16: (2.0, 9.6, 8), 24: (3.0, 11.0, 10), 32: (4.3, 12.2, 12)}[span]
     outline = [(x, z + 0.3) for x, z in crown(half + 0.02, SPRING, rise, 14)]
     share = next(step / 1000.0 for step in range(1000, -1, -1) if SPRING + 0.3 + swell(step / 1000.0, rise) >= middle)
     edge = (half + 0.02) * share
@@ -407,7 +408,10 @@ def end(piece: Piece, span: int, kind: str) -> None:
         piece.solid((-half, -THICK, FOOT), (half, 0.0, SPRING + rise))
 
     piece.prism("ashlar", high + [(-x, middle + z) for x, z in arc], -THICK, 0.0)
-    piece.span("trim", (-half, -0.1, SPRING - 0.14), (half, 0.14, SPRING + 0.08), 0.05)
+
+    for left, right in ((-half, -1.8), (1.8, half)) if kind == "high" else ((-half, half),):  # into the stones of the arch
+        piece.span("trim", (left, -0.1, SPRING - 0.14), (right, 0.14, SPRING + 0.08), 0.05)
+
     wheel(piece, middle, radius, petals, -0.36, 0.12, kind in ("blind", "high"))
 
 
