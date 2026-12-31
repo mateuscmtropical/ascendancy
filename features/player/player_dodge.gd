@@ -63,7 +63,7 @@ func _ready() -> void:
 	_sound.volume_db = SOUND_DB
 	_sound.bus = &"Effects"
 	_sound.max_polyphony = 2
-	player.add_child.call_deferred(_sound)
+	model.add_child(_sound)
 
 
 func _physics_process(delta: float) -> void:
