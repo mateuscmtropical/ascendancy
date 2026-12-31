@@ -25,13 +25,13 @@
     }
   ],
   "inicio_utc": "2026-12-31T03:37:42+00:00",
-  "checado_utc": "2026-12-31T04:12:28.755910+00:00",
-  "scripts": 306,
-  "passaram": 2229,
-  "total": 2229,
+  "checado_utc": "2026-12-31T04:26:50.587537+00:00",
+  "scripts": 383,
+  "passaram": 2800,
+  "total": 2800,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_saved_hero.gd",
+  "atual": "test_two_hand_weapons.gd",
   "rc": null,
   "resultado": null
 }
