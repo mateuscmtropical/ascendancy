@@ -17,6 +17,9 @@ const MAX_BURIED: float = 0.06
 ## The hips go no faster than this in the body (m/s), read over this long (s) at least.
 const HIPS_SPEED: float = 5.2
 const READING: float = 1.0 / 60.0
+## A frame that took longer than this (s), and the one after it, are no reading: the clip and the
+## step of the blow run on two clocks, and there they part.
+const LATE: float = 1.25 / 60.0
 
 var _lower_foot: Array[float] = []
 var _slips: Array[float] = []
@@ -25,7 +28,22 @@ var _last_toes: Array[Vector3] = [Vector3.INF, Vector3.INF]
 var _hips_speeds: Array[float] = []
 var _last_hips: Vector3 = Vector3.INF
 var _since: float = 0.0
+var _read_tick: int = 0
+var _last_delta: float = 0.0
+var _is_late: bool = false
+var _steps_before: int
 var _last_frame: int = 0
+
+
+## A slow machine plays the game slower and skips none of it: a frame that caught up with several
+## steps of the blow at once read as hips twice as fast.
+func before_all() -> void:
+	_steps_before = Engine.max_physics_steps_per_frame
+	Engine.max_physics_steps_per_frame = 1
+
+
+func after_all() -> void:
+	Engine.max_physics_steps_per_frame = _steps_before
 
 
 func before_each() -> void:
@@ -72,6 +90,7 @@ func test_in_the_game_he_cuts_standing_on_the_ground(
 	assert_gt(_lower_foot.min(), -MAX_BURIED, "metres of the lower foot, at its lowest")
 	assert_lt(_middle(_lower_foot), 0.02, "metres of the lower foot, half of the time")
 	assert_lt(_slips.max(), MAX_SLIP, "metres a standing foot slid in a frame")
+	assert_gt(_hips_speeds.size(), 20, "readings of the hips")
 	assert_lt(_hips_speeds.max(), HIPS_SPEED, "m/s of the hips")
 
 
@@ -115,16 +134,23 @@ func _measure_hips(model: CharacterModel) -> void:
 
 	if Engine.get_process_frames() != _last_frame:
 		_since += get_process_delta_time()
+		_is_late = _is_late or maxf(get_process_delta_time(), _last_delta) > LATE
+		_last_delta = get_process_delta_time()
 		_last_frame = Engine.get_process_frames()
 
 	if _last_hips.is_finite() and _since < READING:
 		return
 
-	if _last_hips.is_finite():
+	if _last_hips.is_finite() and not _is_late:
+		var steps: int = Engine.get_physics_frames() - _read_tick
+
+		_since = maxf(_since, float(steps) / Engine.physics_ticks_per_second)
 		_hips_speeds.append(hips.distance_to(_last_hips) / _since)
 
 	_last_hips = hips
 	_since = 0.0
+	_read_tick = Engine.get_physics_frames()
+	_is_late = false
 
 
 func _middle(values: Array[float]) -> float:
