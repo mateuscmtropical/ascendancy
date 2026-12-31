@@ -4,13 +4,15 @@ extends GutTest
 
 const HERO: PackedScene = preload("res://features/player/player.tscn")
 const BANDIT: PackedScene = preload("res://features/mobs/bandit_model.tscn")
+const KNIGHT: PackedScene = preload("res://features/floor/knight_model.tscn")
 const CUT: StringName = &"flow/Slash_Horizontal"
-const DASH: StringName = &"dash/Dash_Armed"
+## What may come after it, in which the collar bones do not move.
+const STILL: StringName = &"bow/Bow_Away"
 const COLLAR: StringName = &"clavicle_r"
 
 
 func test_every_clip_turns_the_bones_another_one_turns(
-	scene: PackedScene = use_parameters([HERO, BANDIT])
+	scene: PackedScene = use_parameters([HERO, BANDIT, KNIGHT])
 ) -> void:
 	var body: Node = add_child_autofree(scene.instantiate())
 	var player: AnimationPlayer = body.find_children("*", "AnimationPlayer", true, false)[0]
@@ -34,7 +36,7 @@ func test_every_clip_turns_the_bones_another_one_turns(
 	assert_eq(lacking, {}, "bones that stay where another clip left them")
 
 
-func test_a_dash_out_of_a_cut_has_its_own_collar_bone() -> void:
+func test_what_comes_after_a_cut_has_its_own_collar_bone() -> void:
 	var hero: Node = add_child_autofree(HERO.instantiate())
 	var model: CharacterModel = hero.find_children("*", "CharacterModel", true, false)[0]
 	var player: AnimationPlayer = model._animation_player
@@ -46,9 +48,9 @@ func test_a_dash_out_of_a_cut_has_its_own_collar_bone() -> void:
 	player.advance(player.current_animation_length * 0.5)
 	assert_gt(rad_to_deg(rest.angle_to(skeleton.get_bone_pose_rotation(bone))), 5.0, "in the cut")
 
-	player.play(DASH, 0.0)
+	player.play(STILL, 0.0)
 	player.advance(0.1)
-	assert_lt(rad_to_deg(rest.angle_to(skeleton.get_bone_pose_rotation(bone))), 0.5, "in the dash")
+	assert_lt(rad_to_deg(rest.angle_to(skeleton.get_bone_pose_rotation(bone))), 0.5, "after it")
 
 
 ## The tips of the fingers are left out: no clip needs them.
