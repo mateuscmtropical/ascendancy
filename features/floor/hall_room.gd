@@ -19,7 +19,7 @@ const OWN_FIRES: Dictionary[String, Array] = {
 const LIGHT_GAP: float = 5.5
 ## Peças que não fazem sombra: o chão, o que deita nele e o que fica acima de toda luz.
 const NO_SHADOW: Array[String] = [
-	"halls_vault", "keep_floor", "keep_carpet", "keep_inlay", "floor_rosette", "candles", "bones"
+	"halls_vault", "keep_floor", "keep_carpet", "floor_rosette", "candles", "bones"
 ]
 const EYES: float = 1.7
 const STATUE_SIGHT: Vector2 = Vector2(0.45, 2.2)

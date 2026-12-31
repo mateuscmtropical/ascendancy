@@ -38,7 +38,7 @@ const PANES_ENERGY: float = 0.34
 const PANES_DEEP: float = 2.6
 const PANES_LIFT: float = 0.8
 const PANES_NORMAL: float = 0.35
-## Debaixo do lustre: quanto abaixo do gancho, abertura, alcance, cor e força.
+## Debaixo do lustre: quanto abaixo do gancho (no tamanho 1), abertura, alcance, cor e força.
 const CORONA: String = "halls_corona"
 const LAMP_DROP: float = 5.9
 const LAMP_ANGLE: float = 67.0
@@ -68,16 +68,22 @@ static func over(title: String, pieces: Array) -> HallMoon:
 		openings.map(func(opening: Array) -> void: moon.add_child(_panes(opening, way, level)))
 
 	for piece: Array in pieces.filter(func(one: Array) -> bool: return one[0] == CORONA):
-		var ring: Vector3 = piece[1].origin + Vector3.DOWN * LAMP_DROP
+		var lamp: Vector3 = lamp_under(piece[1])
 
 		moon.add_child(
-			_lamp(ring, ring + Vector3.DOWN, LAMP_ANGLE, LAMP_REACH, LAMP_COLOR, LAMP_ENERGY)
+			_lamp(lamp, lamp + Vector3.DOWN, LAMP_ANGLE, LAMP_REACH, LAMP_COLOR, LAMP_ENERGY)
 		)
 
 	for key: Array in HallsDressing.KEYS.filter(func(one: Array) -> bool: return one[0] == title):
 		moon.add_child(_lamp(key[1], key[2], key[3], key[4], key[5], key[6]))
 
 	return moon
+
+
+## Onde fica a luz do lustre pendurado em hook: abaixo do aro, por maior que ele seja. Dentro dele,
+## os braços cobriam o salão de sombra.
+static func lamp_under(hook: Transform3D) -> Vector3:
+	return hook * (Vector3.DOWN * LAMP_DROP)
 
 
 ## opening: [meio do vidro, para dentro (x, z), raio dele, se é rosácea].

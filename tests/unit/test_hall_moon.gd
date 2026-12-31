@@ -3,6 +3,7 @@ extends GutTest
 ## próprio salão, e a cripta, sem nenhum virado para ela, recebe a claridade da rosácea do fundo.
 
 const NEAR: float = 0.01
+const BELOW_RING: float = 0.2
 
 
 func test_every_glass_that_sees_the_moon_is_drawn_on_the_floor_of_its_own_hall() -> void:
@@ -37,6 +38,28 @@ func test_the_glass_lies_the_way_the_light_runs() -> void:
 	assert_gt(top.z, sill.z + 3.0, "away from the north wall")
 	assert_lt(top.x, sill.x, "and to the west, where the moon shines")
 	assert_gt(panes.transform.basis.determinant(), 0.0)
+
+
+## Dentro do aro, a luz fazia dos braços dele uma sombra do tamanho do salão (era assim no trono).
+func test_every_chandelier_lights_from_below_its_own_ring() -> void:
+	var ring: AABB = DungeonKit.of(HallsPlan.KIT).mesh_of(HallMoon.CORONA).get_aabb()
+	var hooks: Array = []
+
+	for title in HallsPlan.ROOMS:
+		hooks.append_array(HallsDressing.pieces_of(title).filter(_is_corona))
+
+	assert_eq(hooks.size(), 11)
+	assert_eq(hooks.filter(_is_lit_from_inside.bind(ring)), [])
+
+
+static func _is_corona(piece: Array) -> bool:
+	return piece[0] == HallMoon.CORONA
+
+
+static func _is_lit_from_inside(hook: Array, ring: AABB) -> bool:
+	return (
+		HallMoon.lamp_under(hook[1]).y > ((hook[1] as Transform3D) * ring).position.y - BELOW_RING
+	)
 
 
 func _moon_of(title: String) -> HallMoon:

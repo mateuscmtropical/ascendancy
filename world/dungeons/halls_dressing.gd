@@ -155,7 +155,6 @@ const PROPS: Dictionary[String, Array] = {
 	"Throne hall":
 	[
 		["keep_dais", HallsGround.DAIS, HallsGround.DAIS_TURN, 1.0],
-		["keep_inlay", Vector3(20.0, 3.2, -20.0), 90.0, 1.0],
 		["halls_corona", Vector3(0.0, 20.8, -20.0), 0.0, 1.15],
 		["halls_corona", Vector3(16.0, 20.8, -20.0), 20.0, 1.15],
 		["halls_corona", Vector3(32.0, 20.8, -20.0), 40.0, 1.15],
@@ -180,7 +179,7 @@ const PROPS: Dictionary[String, Array] = {
 ## Os tapetes, tramos de 4 m em fila: [cômodo, primeiro, passo, quantos, giro].
 const CARPETS: Array[Array] = [
 	["Hall of oaths", Vector3(26.0, 0.0, 12.0), Vector3(4.0, 0.0, 0.0), 8, 90.0],
-	["Throne hall", Vector3(2.0, 3.23, -20.0), Vector3(4.0, 0.0, 0.0), 11, 90.0],
+	["Throne hall", Vector3(2.0, 3.2, -20.0), Vector3(4.0, 0.0, 0.0), 11, 90.0],
 ]
 const CARPET: String = "keep_carpet"
 ## Os treze do juramento, de pé ao longo do salão do trono, com o dobro do tamanho; o pedestal do
