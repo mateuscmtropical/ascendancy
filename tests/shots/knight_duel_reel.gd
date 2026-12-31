@@ -4,10 +4,13 @@ extends Node3D
 ## The same run in any version of him: what a change did to the blow is seen side by side.
 ## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss] (
 ## hero: over the shoulder of the hero, both in the picture, as with the aim locked on him),
-## [--from=2.8: metres at which the blow starts], [--phase=2: that phase, the sword in his hands].
+## [--from=2.8: metres at which the blow starts, if not up close or in the middle of its reach],
+## [--phase=2: that phase, the sword in his hands].
 ## [--press=1.2: once he strikes, the hero walks up to that far from him, as who fights close].
 ## --duel começa à distância de --from e repete a semente do ritmo a cada tomada.
 ## --vow mostra a passagem da fase inicial para a seguinte antes da sequência (uma tomada).
+## --phrases=cross_cuts,low_reap+wide_spin: several in one go instead of --blow and --then, each one
+## for every camera and for as long as it takes ("CUES low_reap+wide_spin-side ...").
 ## Only his keep is raised, under the sky and the graphics of the game: it fits in a machine without
 ## a video card, and nothing is drawn between the takes.
 ## Prints "CUES take first_frame last_frame", "MARK what frame" for every blow that lands and "NEAR
@@ -17,10 +20,13 @@ const OWNER_GRAPHICS: Dictionary = preload("res://tests/shots/action_bench.gd").
 const TIME_OF_DAY: float = 0.18
 const RUN_FROM: float = 13.0
 const TAKE_SECONDS: float = 5.5
+## How long he is still watched once the last blow of a phrase is over.
+const AFTER_SECONDS: float = 0.7
 ## Seconds of standing before he comes, and the pause that keeps him from choosing a blow himself.
 const STILL_SECONDS: float = 0.4
 const LIGHT_SETTLES_SECONDS: float = 0.5
 const NEVER: int = 1000
+const CLOSE_BY: float = 2.8
 const MISSES_BY: float = 6.0
 const PRESS_SPEED: float = 3.0
 ## Farther than this (m) from bone to bone they do not touch.
@@ -90,10 +96,19 @@ func _run() -> void:
 	for layer: CanvasLayer in find_children("*", "CanvasLayer", true, false):
 		layer.visible = false
 
-	for take in _arguments.get("--takes", "side,close,hero").split(","):
-		await _film(take)
+	for phrase in _arguments.get("--phrases", _one_phrase()).split(","):
+		for take in _arguments.get("--takes", "side,close,hero").split(","):
+			await _film(take, phrase.split("+"))
 
 	get_tree().quit()
+
+
+func _one_phrase() -> String:
+	return "+".join([_arguments.get("--blow", "")] + Array(_thens()))
+
+
+func _thens() -> PackedStringArray:
+	return _arguments.get("--then", "").split(",", false)
 
 
 ## He sits until the hero is inside; then he rises, and from then on he only does what he is told.
@@ -113,8 +128,12 @@ func _wake_him() -> void:
 		_boss._boss_body().arm(KnightArms.SWORD)
 
 
-func _film(take: String) -> void:
+func _film(take: String, blows: PackedStringArray) -> void:
+	var name_of_it: String = take
 	var first: int
+
+	if _arguments.has("--phrases"):
+		name_of_it = "%s-%s" % ["+".join(blows), take]
 
 	_is_coming = false
 	_boss._enter(Boss.State.CHASE)
@@ -124,14 +143,14 @@ func _film(take: String) -> void:
 	var distance := RUN_FROM
 	if _arguments.has("--duel"):
 		# De perto, o chefe rodearia o herói sem nunca atingir a distância pedida.
-		distance = _arguments.get("--from", "2.8").to_float() - 0.05
+		distance = _starts_from(StringName(blows[0])) - 0.05
 		_boss._random.seed = 3012
 	_boss.global_position = _boss.room.middle + _way * distance * 0.5
 	_boss.global_rotation.y = atan2(-_way.x, -_way.z)
 	_player.global_position = _boss.room.middle - _way * distance * 0.5
 	_player.get_node("CharacterModel").global_rotation.y = atan2(_way.x, _way.z)
-	_blow = StringName(_arguments["--blow"])
-	_next = _arguments.get("--then", "").split(",", false)
+	_blow = StringName(blows[0])
+	_next = blows.slice(1)
 	_take = take
 	_boss.set_physics_process(false)
 
@@ -145,10 +164,25 @@ func _film(take: String) -> void:
 	await get_tree().create_timer(STILL_SECONDS).timeout
 	_boss.set_physics_process(true)
 	_is_coming = true
-	await get_tree().create_timer(_arguments.get("--seconds", str(TAKE_SECONDS)).to_float()).timeout
-	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])
+	await _played()
+	print("CUES %s %d %d" % [name_of_it, first, Engine.get_process_frames()])
 	_nearest = CLOSE
 	get_viewport().disable_3d = true
+
+
+## The seconds asked for, or until the last blow of the phrase is over and he stands again.
+func _played() -> void:
+	if _arguments.has("--seconds") or not _arguments.has("--phrases"):
+		var seconds: String = _arguments.get("--seconds", str(TAKE_SECONDS))
+
+		await get_tree().create_timer(seconds.to_float()).timeout
+
+		return
+
+	while _blow != &"" or not _next.is_empty() or _boss.state() != Boss.State.CHASE:
+		await get_tree().physics_frame
+
+	await get_tree().create_timer(AFTER_SECONDS).timeout
 
 
 func _physics_process(delta: float) -> void:
@@ -165,9 +199,7 @@ func _physics_process(delta: float) -> void:
 	if _boss.state() == Boss.State.CHASE:
 		_boss._pause = NEVER
 
-		var ready_to_strike: bool = (
-			_arguments.has("--duel") or _gap() <= _arguments.get("--from", "2.8").to_float()
-		)
+		var ready_to_strike: bool = _arguments.has("--duel") or _gap() <= _starts_from(_blow)
 		if _blow != &"" and ready_to_strike:
 			if _vow_pending:
 				_vow_pending = false
@@ -187,6 +219,15 @@ func _physics_process(delta: float) -> void:
 
 	if _boss.state() == Boss.State.MOVE and _boss._strikes_done >= _boss._move["strikes"].size():
 		_go_on()
+
+
+## How far from the hero (m) he gives that blow: up close, or in the middle of the reach of one that
+## is thrown from afar.
+func _starts_from(blow: StringName) -> float:
+	var reach: Vector2 = KnightMoves.MOVES[blow]["range"] if blow != &"" else Vector2.ZERO
+	var usual: float = CLOSE_BY if reach.x == 0.0 else (reach.x + reach.y) * 0.5
+
+	return _arguments.get("--from", str(usual)).to_float()
 
 
 ## Out of the blow into the next one asked for, when its own time comes; with none, he stops.
