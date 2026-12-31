@@ -33,6 +33,7 @@ func after_each() -> void:
 	_send_key(KEY_SHIFT, false, false)
 	_send_key(KEY_CTRL, false, false)
 	_send_key(KEY_W, false, false)
+	_send_key(KEY_UP, false, false)
 	for action: StringName in [&"sprint", &"walk", &"move_forward", &"dodge"]:
 		Input.action_release(action)
 
@@ -120,6 +121,60 @@ func test_focus_loss_and_pause_release_held_sprint() -> void:
 	get_tree().paused = false
 	await wait_physics_frames(2)
 	assert_false(Input.is_action_pressed(&"sprint"), "pausar (tela/inventário/mapa) solta sprint")
+
+
+## Se a janela perder o foco, soltar apenas o modificador deixa W correndo a 5,2 m/s.
+func test_focus_loss_also_ends_forward_travel_until_a_new_press() -> void:
+	_send_key(KEY_SHIFT, true, true)
+	_send_key(KEY_W, true, true)
+	await wait_physics_frames(35)
+	assert_gt(_ground_speed(), PlayerCombat.SPRINT_SPEED)
+
+	_player.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await wait_physics_frames(60)
+
+	assert_false(Input.is_action_pressed(&"sprint"))
+	assert_false(Input.is_action_pressed(&"move_forward"))
+	assert_lt(_ground_speed(), 0.05)
+	assert_eq(_player._stance, PlayerController.Stance.IDLE)
+
+	_send_key(KEY_W, true, false)
+	await wait_physics_frames(30)
+	assert_almost_eq(_ground_speed(), RUN_SPEED, 0.3)
+
+
+func test_pause_clears_both_bindings_of_the_same_direction() -> void:
+	_send_key(KEY_W, true, false)
+	_send_key(KEY_UP, true, false)
+	await wait_physics_frames(30)
+	assert_almost_eq(_ground_speed(), RUN_SPEED, 0.3)
+	get_tree().paused = true
+	await wait_process_frames(2)
+	get_tree().paused = false
+	await wait_physics_frames(40)
+
+	assert_false(Input.is_action_pressed(&"move_forward"))
+	assert_false(Input.is_physical_key_pressed(KEY_UP))
+	assert_false(Input.is_physical_key_pressed(KEY_W))
+	assert_lt(_ground_speed(), 0.05)
+
+
+## O clique pode chegar entre a soltura real e a primeira freada da física.
+func test_released_sprint_does_not_turn_a_fresh_click_into_a_running_cut() -> void:
+	var fighter: UnarmedFighter = _player.get_node(^"UnarmedFighter")
+	(_player.get_node(^"WeaponHands") as WeaponHands).set_armed(true)
+	_send_key(KEY_SHIFT, true, true)
+	_send_key(KEY_W, true, true)
+	await wait_physics_frames(45)
+	_send_key(KEY_SHIFT, false, false)
+	_send_key(KEY_W, false, false)
+
+	assert_false(Input.is_action_pressed(&"sprint"))
+	assert_false(Input.is_action_pressed(&"move_forward"))
+	assert_gt(_ground_speed(), UnarmedFighter.RUNNING_CUT_SPEED)
+	fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	assert_true(fighter.is_attacking())
+	assert_false(FighterMoves.RUNNING_MOVES.has(fighter.current_move()))
 
 
 func _send_key(code: Key, pressed: bool, shift: bool, echo: bool = false) -> void:
