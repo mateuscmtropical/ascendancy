@@ -28,6 +28,7 @@ var middle: Vector2
 
 func _init(city: WildsPlace, who_looks: Node3D) -> void:
 	super(city, who_looks)
+	local_manner = &"glass"
 	name = "GlassworksFolk"
 	middle = GlassworksSite.middle_of(city) + GlassworksSite.CONE
 	stretches = []

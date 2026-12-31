@@ -256,6 +256,7 @@ func _new_villager(crew: Node3D, body: PackedScene) -> BeatWalker:
 	var number: int = crew.get_child_count()
 
 	villager.name = "Haven%d" % number
+	villager.manner = &"glass"
 	villager.body_scene = body
 	villager.hair_color = HAIR_COLORS[number % HAIR_COLORS.size()]
 	villager.animation_offset_seconds = number * 0.7

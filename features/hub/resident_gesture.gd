@@ -96,4 +96,9 @@ static func pose(role: StringName, seconds: float, phase: float, clip: StringNam
 			var t := fposmod(seconds, 7.5)
 			var horizon := pulse(t, 1.2, 2.05, 3.3, 4.2)
 			turn = Vector3(-0.105 * horizon, 0.2 * pulse(t, 1.55, 2.44, 3.2, 4.7), 0)
+		&"glass":
+			var t := fposmod(seconds, 5.8)
+			var study := pulse(t, 0.35, 0.9, 1.8, 2.56)
+			var tilt := pulse(t, 0.75, 1.2, 1.6, 2.2)
+			turn = Vector3(0.14 * study, -0.085 * study, 0.095 * tilt)
 	return turn

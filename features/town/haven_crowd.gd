@@ -23,6 +23,7 @@ const LOOKING: Array[StringName] = [&"ual2/Idle_FoldArms", &"ual1/Idle"]
 var stretches: Array[WildsHavenStreets.Street] = []
 var lanes: Array[float] = LANES
 var gather_distance: float = GATHER_DISTANCE
+var local_manner: StringName
 var part_distance: float = PART_DISTANCE
 
 var _place: WildsPlace
@@ -206,6 +207,7 @@ func _new_walker(index: int, script: GDScript = BeatWalker) -> BeatWalker:
 	var dyes: Array[Color] = VillageFolk.DYES
 
 	walker.body_scene = VillageFolk.BODIES[number % VillageFolk.BODIES.size()]
+	walker.manner = local_manner
 	walker.ready.connect(VillageFolk._dress.bind(walker, dyes[number % dyes.size()]))
 
 	return walker
