@@ -35,9 +35,12 @@ const LEAVE: String = "Leave the keep"
 const LEAVE_REACH: float = 2.4
 const PROMPT_HEIGHT: float = 2.3
 const DOOR_HEIGHT: float = 6.0
-## O teto da luta, sobre o piso dela.
+## O teto da luta, sobre o piso dela, e a névoa dos vãos: da cor do luar das janelas, e fraca.
 const ARENA_CEILING: float = 24.0
+const ARENA_MIST: Color = Color(0.44, 0.54, 0.8)
 const LOOK_AHEAD: Vector3 = Vector3(0.0, 1.6, -12.0)
+## As magias que caem numa área escolhida do mapa: aqui dentro, no salão em que ele está.
+const AREA_SPELLS: Array[NodePath] = [^"ExplosionSpell", ^"DragonSpell"]
 
 var rooms: Dictionary[String, HallRoom] = {}
 var guards: Dictionary[String, HallGuards] = {}
@@ -72,6 +75,7 @@ static func raise() -> KeepHalls:
 ## este nó já na árvore, no lugar dele.
 func take_in(visitor: Node3D, day_night: DayNightCycle) -> void:
 	hero = visitor
+	gloom.hero = visitor
 	gloom.day_night = day_night
 	_combat().refuge = refuge
 	guards.values().map(_introduce)
@@ -124,6 +128,7 @@ func arena() -> BossRoom:
 
 	found.middle = to_global(HallsDressing.ARENA_CENTER)
 	found.ceiling = ARENA_CEILING
+	found.mist = ARENA_MIST
 
 	for corner: Vector2 in [
 		floor_area.position,
@@ -153,6 +158,7 @@ func _physics_process(_delta: float) -> void:
 
 	_here = title
 	_show_from(title)
+	AREA_SPELLS.map(_roof_over.bind(title))
 
 	if not title.is_empty():
 		_arrive(title)
@@ -167,6 +173,17 @@ func _arrive(title: String) -> void:
 		titles.show_name(NAME_BY_ROOM[title])
 
 	arrived.emit(title)
+
+
+## A magia de área cabe no cômodo title; vazio, volta a ter o céu inteiro.
+func _roof_over(spell: NodePath, title: String) -> void:
+	var room: AABB = AABB()
+
+	if not title.is_empty():
+		room = HallsPlan.box_of(title)
+		room.position = to_global(room.position)
+
+	(hero.get_node(spell) as AreaSpell).room = room
 
 
 ## Só se desenha e só roda o que se vê de title; vazio, nada.

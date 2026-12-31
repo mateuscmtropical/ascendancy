@@ -10,11 +10,19 @@ const AMBIENT_FORCE: float = 0.52
 const HAZE: Color = Color(0.055, 0.07, 0.105)
 const HAZE_DENSITY: float = 0.011
 const CAMERA_FAR: float = 170.0
+## Uma claridade fraca que anda com o herói: longe do fogo e das janelas, ele e quem ele enfrenta
+## eram dois vultos.
+const COMPANY: Color = Color(0.82, 0.87, 1.0)
+const COMPANY_ENERGY: float = 0.55
+const COMPANY_REACH: float = 9.0
+const COMPANY_HEIGHT: float = 2.4
 ## Quem passou pela porta já está no escuro: a tela clareia com a luz de dentro posta.
 const CROSSING_SECONDS: float = 0.05
 
 ## Lá dentro o vento, os pássaros e os grilos do mundo calam.
 var soundscape: Soundscape
+var hero: Node3D
+var company: OmniLight3D = OmniLight3D.new()
 
 var _outer_far: float = 0.0
 
@@ -28,12 +36,22 @@ func _init() -> void:
 	ambient_from_sky = 0.0
 	fog_color = HAZE
 	fog_density = HAZE_DENSITY
+	company.light_color = COMPANY
+	company.light_energy = COMPANY_ENERGY
+	company.light_specular = 0.2
+	company.omni_range = COMPANY_REACH
+	company.visible = false
+	add_child(company)
 
 
 func _process(delta: float) -> void:
 	var was_inside: bool = amount > 0.0
 
 	super(delta)
+	company.visible = amount > 0.0 and hero != null
+
+	if company.visible:
+		company.global_position = hero.global_position + Vector3.UP * COMPANY_HEIGHT
 
 	if day_night != null and day_night.sun != null and amount > 0.0:
 		day_night.sun.visible = false

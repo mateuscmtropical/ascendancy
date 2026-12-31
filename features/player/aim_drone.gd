@@ -47,6 +47,22 @@ const DRAGON_LOOK: Dictionary[StringName, Variant] = {
 	&"back_pitch": 0.44,
 	&"held_up_seconds": DragonClock.GONE_AT + 1.0,
 }
+## Num salão fechado (AreaSpell.room) a vista sobe até debaixo da abóbada e não passa das paredes,
+## a ROOM_MARGIN delas, e o alvo anda ROOM_PACE do que anda no mapa aberto.
+const ROOM_LOOK: Dictionary[StringName, Variant] = {
+	&"target_radius": 8.0,
+	&"distance": 17.0,
+	&"look_height": 2.0,
+	&"wait_seconds": 0.0,
+	&"has_bar": true,
+	&"back_look_height": 3.0,
+	&"back_pitch": 0.0,
+	&"held_up_seconds": 0.0,
+}
+const ROOM_MARGIN: Vector3 = Vector3(2.0, 3.5, 2.0)
+const ROOM_PACE: float = 0.1
+const ROOM_LINE_METERS: float = 0.3
+const ROOM_RING_HEIGHT: float = 6.0
 ## Anéis pintados no chão: o limite do alcance e o lugar do alvo (do tamanho do primeiro círculo).
 const RANGE_COLOR: Color = Color(0.45, 0.75, 1.0)
 const TARGET_COLOR: Color = Color(1.0, 0.45, 0.15)
@@ -78,6 +94,7 @@ var _ears: AudioListener3D = AudioListener3D.new()
 ## Os anéis de cada magia: até onde ela vai e o lugar do alvo.
 var _range_by_spell: Dictionary[AreaSpell, Decal] = {}
 var _mark_by_spell: Dictionary[AreaSpell, Decal] = {}
+var _room_mark: Decal = _ring(ROOM_LOOK.target_radius, ROOM_LINE_METERS, TARGET_COLOR)
 var _look_tween: Tween
 ## Quantas cargas já começaram: a câmera segura pela anterior não mexe mais.
 var _charge_count: int = 0
@@ -93,6 +110,8 @@ func _ready() -> void:
 	top_level = true
 	set_process(false)
 	_build_bar()
+	_room_mark.size.y = ROOM_RING_HEIGHT
+	add_child(_room_mark)
 	player_camera.lens().add_child(_ears)
 	_listen_to(explosion_spell, EXPLOSION_LOOK)
 	_listen_to(dragon_spell, DRAGON_LOOK)
@@ -118,13 +137,20 @@ func _process(delta: float) -> void:
 
 ## O mouse andou motion (pixels): o alvo anda igual na tela.
 func drag(motion: Vector2) -> void:
-	_spell.move_aim(_on_map(motion * METERS_PER_PIXEL))
+	_spell.move_aim(_on_map(motion * METERS_PER_PIXEL * _pace()))
 
 
-## De onde a vista de cima olha para focus, acima de qualquer morro que esteja ali.
+## De onde a vista de cima olha para focus, acima de qualquer morro que esteja ali; num salão, de
+## dentro dele.
 func view_of(focus: Vector3) -> Transform3D:
 	var look: Vector3 = focus + Vector3.UP * _look.look_height
 	var spot: Vector3 = look + Basis.from_euler(Vector3(PITCH, _yaw, 0.0)).z * _look.distance
+
+	if _is_indoors():
+		spot = spot.clamp(_spell.room.position + ROOM_MARGIN, _spell.room.end - ROOM_MARGIN)
+
+		return Transform3D(Basis.looking_at(look - spot), spot)
+
 	var ground: Vector3 = Destruction.ground_under(spot, PROBE_HEIGHT, self)
 
 	if ground.is_finite():
@@ -137,9 +163,22 @@ func _steer(delta: float) -> void:
 	var keys: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	var reached: float = 1.0 - exp(-FOLLOW_SPEED * delta)
 
-	_spell.move_aim(_on_map(keys * METERS_PER_SECOND * delta))
+	_spell.move_aim(_on_map(keys * METERS_PER_SECOND * _pace() * delta))
 	_focus = _focus.lerp(_spell.target_now(), reached)
-	_mark_by_spell[_spell].global_position = _spell.target_now()
+	_mark().global_position = _spell.target_now()
+
+
+func _is_indoors() -> bool:
+	return _spell != null and _spell.is_indoors()
+
+
+func _pace() -> float:
+	return ROOM_PACE if _is_indoors() else 1.0
+
+
+## O anel do lugar do alvo que vale agora.
+func _mark() -> Decal:
+	return _room_mark if _is_indoors() else _mark_by_spell[_spell]
 
 
 ## Um passo na tela (x para a direita, y para baixo) em metros no mapa (x, z).
@@ -160,11 +199,11 @@ func _listen_to(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void
 
 func _on_charge_started(spell: AreaSpell, look: Dictionary[StringName, Variant]) -> void:
 	_spell = spell
-	_look = look
+	_look = ROOM_LOOK if spell.is_indoors() else look
 	_charge_count += 1
 
-	if look.wait_seconds > 0.0:
-		await get_tree().create_timer(look.wait_seconds, false).timeout
+	if _look.wait_seconds > 0.0:
+		await get_tree().create_timer(_look.wait_seconds, false).timeout
 
 	if spell == _spell and spell.is_charging and not _is_out:
 		_take_off()
@@ -182,9 +221,10 @@ func _take_off() -> void:
 	fov = lens.fov
 	global_transform = lens.global_transform
 	_range_by_spell[_spell].global_position = _spell.global_position
-	_mark_by_spell[_spell].global_position = _focus
-	_range_by_spell[_spell].visible = true
-	_mark_by_spell[_spell].visible = true
+	_mark().global_position = _focus
+	# No salão o limite são as paredes.
+	_range_by_spell[_spell].visible = not _is_indoors()
+	_mark().visible = true
 	_layer.visible = _look.has_bar
 	_ears.make_current()
 	make_current()
@@ -271,6 +311,7 @@ func _go_back(seconds: float, lift: float) -> void:
 	_flight_seconds = seconds
 	_range_by_spell[_spell].visible = false
 	_mark_by_spell[_spell].visible = false
+	_room_mark.visible = false
 	player_camera.look_toward(_back_point(), _look.back_pitch)
 	_held_pitch = _camera_pitch()
 	_held_lift = player_camera.rise(lift)

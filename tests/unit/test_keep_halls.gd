@@ -335,6 +335,41 @@ func test_the_hero_steps_in_with_his_weapon_in_hand() -> void:
 	assert_true(hands.is_armed())
 
 
+## A explosão procurava o chão do alto e a câmera de mira ia parar em cima do telhado: em cada
+## salão o alvo fica no piso dele e a vista, debaixo da abóbada, sem nada entre os dois.
+func test_the_explosion_and_its_aiming_view_fit_in_every_hall() -> void:
+	var spell: ExplosionSpell = _hero.get_node(^"ExplosionSpell")
+	var drone: AimDrone = _hero.get_node(^"AimDrone")
+
+	for title: String in KeepHalls.NAME_BY_ROOM.keys() + [KeepHalls.ARENA_ROOM]:
+		var middle: Vector2 = (HallsPlan.ROOMS[title]["area"] as Rect2).get_center()
+		var target: Vector3
+		var eye: Vector3
+
+		_go_to(middle + Vector2(3.0, 5.0))
+		await wait_physics_frames(2)
+		spell.begin_charge()
+		target = spell.target_now()
+		eye = drone.view_of(target).origin
+		spell.cancel()
+
+		assert_eq(HallsPlan.room_at(_halls.to_local(target)), title)
+		assert_almost_eq(target.y, _halls.ground_at(target.x, target.z), 0.2, title)
+		assert_true(spell.room.has_point(eye), "%s: the view stays in" % title)
+		assert_gt(eye.y - target.y, 6.0, "%s: and looks from above" % title)
+		assert_true(_sees(eye, target + Vector3.UP), "%s: and nothing hides the spot" % title)
+
+	_hero.global_position = Vector3.ZERO
+	await wait_physics_frames(2)
+	assert_false(spell.is_indoors(), "out of the keep the whole sky is back")
+
+
+func _sees(from: Vector3, to: Vector3) -> bool:
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from, to, WORLD)
+
+	return _halls.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
 static func _shader_of(surface: int, mesh: Mesh) -> Shader:
 	return (mesh.surface_get_material(surface) as ShaderMaterial).shader
 

@@ -295,7 +295,7 @@ func _write_state(spell: Node3D) -> void:
 	if not wheel.knows(spell):
 		_write(note, Vector2.DOWN * 8.0, 21, Color(1.0, 0.71, 0.61), _soft)
 	elif wheel.can_afford(spell) and not wheel.can_use(spell):
-		_write("Already in the air", Vector2.DOWN * 8.0, 21, Color(1.0, 0.71, 0.61), _soft)
+		_write(SpellFacts.refusal_of(spell), Vector2.DOWN * 8.0, 21, Color(1.0, 0.71, 0.61), _soft)
 	elif wheel.facts().levels_of(spell).y > 1:
 		var parts: PackedStringArray = note.split(", ")
 

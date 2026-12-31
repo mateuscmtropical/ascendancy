@@ -19,25 +19,37 @@ func test_every_glass_that_sees_the_moon_is_drawn_on_the_floor_of_its_own_hall()
 
 
 func test_the_crypt_gets_the_light_of_its_wheel() -> void:
-	var panes: Array = _panes_of("Crypt")
-	var beams: MultiMeshInstance3D = _moon_of("Crypt").get_node(^"Beams")
+	var moon: HallMoon = _moon_of("Crypt")
 	var foot: Vector3 = Vector3.DOWN * HallMoon.LONG * 0.5
-	var end: Vector3 = beams.multimesh.get_instance_transform(0) * foot
+	var end: Vector3 = (moon.beams[0] as Transform3D) * foot
 
-	assert_eq(panes.size(), 1)
-	assert_eq((panes[0] as Decal).texture_emission, HallMoon.ROSE_PANES)
+	assert_eq(moon.panes[HallMoon.ROSE_PANES].size(), 1)
+	assert_eq(moon.panes[HallMoon.WINDOW_PANES].size(), 0)
 	assert_lt(end.y, HallsPlan.ROOMS["Crypt"]["level"], "the shaft reaches the floor")
 
 
 ## O pé da janela cai mais perto da parede que a ponta dela.
 func test_the_glass_lies_the_way_the_light_runs() -> void:
-	var panes: Decal = _panes_of("Hall of oaths")[0]
-	var top: Vector3 = panes.transform * Vector3(0.0, 0.0, -0.5)
-	var sill: Vector3 = panes.transform * Vector3(0.0, 0.0, 0.5)
+	var panes: Transform3D = _panes_of("Hall of oaths")[0]
+	var top: Vector3 = panes * Vector3(0.0, 0.0, -0.5)
+	var sill: Vector3 = panes * Vector3(0.0, 0.0, 0.5)
 
 	assert_gt(top.z, sill.z + 3.0, "away from the north wall")
 	assert_lt(top.x, sill.x, "and to the west, where the moon shines")
-	assert_gt(panes.transform.basis.determinant(), 0.0)
+	assert_gt(panes.basis.determinant(), 0.0)
+
+
+## O Decal do motor só desenha certo de caixa reta: com os do luar, tortos, o vitral saía no chão
+## cortado em quadrados.
+func test_no_decal_of_the_keep_lies_askew() -> void:
+	var askew: Array = []
+
+	for title in HallsPlan.ROOMS:
+		askew.append_array(
+			_moon_of(title).find_children("*", "Decal", true, false).filter(_is_askew)
+		)
+
+	assert_eq(askew, [])
 
 
 ## Dentro do aro, a luz fazia dos braços dele uma sombra do tamanho do salão (era assim no trono).
@@ -66,13 +78,24 @@ func _moon_of(title: String) -> HallMoon:
 	return autofree(HallMoon.over(title, []))
 
 
+## Onde cai cada vidro desenhado no chão do cômodo.
 func _panes_of(title: String) -> Array:
-	return _moon_of(title).find_children("*", "Decal", true, false)
+	var found: Array = []
+
+	_moon_of(title).panes.values().map(found.append_array)
+
+	return found
+
+
+static func _is_askew(decal: Decal) -> bool:
+	return not decal.transform.basis.orthonormalized().is_equal_approx(
+		decal.transform.basis.scaled_local(decal.transform.basis.get_scale().inverse())
+	)
 
 
 ## A janela do canto acerta a parede: fora do próprio salão só vale onde não há outro.
-static func _is_astray(panes: Decal, title: String) -> bool:
-	var at: Vector3 = panes.position
+static func _is_astray(panes: Transform3D, title: String) -> bool:
+	var at: Vector3 = panes.origin
 	var ground: float = HallsGround.height_at(at.x, at.z)
 	var is_level: bool = is_nan(ground) or absf(at.y - HallMoon.PANES_LIFT - ground) < NEAR
 

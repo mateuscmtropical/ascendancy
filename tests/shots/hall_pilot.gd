@@ -1,7 +1,8 @@
 class_name HallPilot
 extends RefCounted
 ## Quem joga pelo herói contra um bando de armaduras (KeepHallsFilm): trava na mais perto, corre até
-## ela, corta em sequência, rola de lado quando um golpe vai chegar e solta as magias que lhe pedem.
+## ela (pela escada, se ela está num piso mais alto), corta em sequência, rola de lado quando um
+## golpe vai chegar e solta as magias que lhe pedem, levando a mira das de área até o inimigo.
 
 const SLASH: StringName = &"attack_punch"
 const SLASH_EVERY_SECONDS: float = 0.3
@@ -15,7 +16,20 @@ const THREAT_REACH: float = 4.4
 const ROLL_EVERY_SECONDS: float = 1.1
 const AIM_HEIGHT: float = 1.1
 const TURN_SPEED: float = 4.5
-const HELD: Array[StringName] = [&"move_forward", &"sprint", SLASH]
+const HELD: Array[StringName] = [&"move_forward", &"move_left", &"move_right", &"sprint", SLASH]
+## Mais alto que isto (m) acima dele, o inimigo está em outro piso; a que distância do pé da escada
+## ele começa a subir.
+const CLIMB: float = 1.4
+const FOOT_REACH: float = 1.8
+## Preso atrás de uma pilastra (devagar por STUCK_SECONDS), anda de lado por DETOUR_SECONDS.
+const STUCK_SPEED: float = 0.8
+const STUCK_SECONDS: float = 0.3
+const DETOUR_SECONDS: float = 0.7
+## Quanto por segundo (m) a mira de uma magia de área anda até o inimigo.
+const AIM_SPEED: float = 14.0
+
+## O pé e o alto da escada para o piso de cima; vazio, não há outro piso.
+var stair: Array[Vector3] = []
 
 var _player: PlayerController
 var _model: Node3D
@@ -28,6 +42,10 @@ var _roll_wait: float = 0.0
 var _charge_left: float = -1.0
 var _reaction: float = 0.2
 var _side: float = 1.0
+var _is_climbing: bool = false
+var _still_seconds: float = 0.0
+var _detour_left: float = 0.0
+var _detour_side: StringName = &"move_left"
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -58,7 +76,7 @@ func play(band: Array, delta: float) -> void:
 	_look_at(foe, delta)
 
 	if _charge_left >= 0.0:
-		_keep_charging(delta)
+		_keep_charging(foe, delta)
 
 		return
 
@@ -67,7 +85,24 @@ func play(band: Array, delta: float) -> void:
 
 		return
 
-	_close_in(foe)
+	_close_in(foe, delta)
+
+
+## Dá para acertar com uma magia: sem parede entre ele e o inimigo mais perto.
+func sees(band: Array) -> bool:
+	var alive: Array = band.filter(_stands)
+	var query: PhysicsRayQueryParameters3D
+
+	if alive.is_empty():
+		return false
+
+	query = PhysicsRayQueryParameters3D.create(
+		_player.global_position + Vector3.UP * AIM_HEIGHT,
+		(alive.reduce(_nearer) as Creature).global_position + Vector3.UP * AIM_HEIGHT,
+		Destruction.WORLD_LAYER
+	)
+
+	return _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 ## Carrega a magia index por seconds e a solta em quem está na mira.
@@ -87,30 +122,79 @@ func let_go() -> void:
 	HELD.map(func(action: StringName) -> void: Input.action_release(action))
 
 
-func _keep_charging(delta: float) -> void:
+func _keep_charging(foe: Creature, delta: float) -> void:
+	var spell: AreaSpell = _wheel.charging_spell as AreaSpell
+
 	_charge_left -= delta
+
+	if spell != null:
+		var way: Vector3 = foe.global_position - spell.target_now()
+
+		spell.move_aim(Vector2(way.x, way.z).limit_length(AIM_SPEED * delta))
 
 	if _charge_left <= 0.0:
 		_wheel.release_cast()
 		_charge_left = -1.0
 
 
-func _close_in(foe: Creature) -> void:
-	var way: Vector3 = foe.global_position - _player.global_position
+func _close_in(foe: Creature, delta: float) -> void:
+	var stop: Vector3 = _next_stop(foe)
+	var way: Vector3 = stop - _player.global_position
 	var away: float = Vector2(way.x, way.z).length()
 	var is_facing: bool = _model.global_basis.z.dot(way.normalized()) >= FACING_COSINE
+	var is_walking: bool = away > CUT_REACH * 0.8 or not is_facing or stop != foe.global_position
 
-	_hold(&"move_forward", away > CUT_REACH * 0.8 or not is_facing)
+	_hold(&"move_forward", is_walking)
 	_hold(&"sprint", away > SPRINT_FROM)
+	_go_around(is_walking, delta)
 
-	if away <= CUT_REACH and is_facing and _slash_wait <= 0.0:
+	if away <= CUT_REACH and is_facing and not _is_upstairs(foe) and _slash_wait <= 0.0:
 		_slash_wait = SLASH_EVERY_SECONDS
 		_press(SLASH, true)
 		_press(SLASH, false)
 
 
+## Para onde ele corre: até foe ou, com foe no piso de cima, ao pé da escada e por ela.
+func _next_stop(foe: Creature) -> Vector3:
+	if not _is_upstairs(foe):
+		_is_climbing = false
+
+		return foe.global_position
+
+	if _flat_away(stair[0]) < FOOT_REACH:
+		_is_climbing = true
+
+	return stair[1] if _is_climbing else stair[0]
+
+
+func _is_upstairs(foe: Creature) -> bool:
+	return not stair.is_empty() and foe.global_position.y - _player.global_position.y > CLIMB
+
+
+## Encostado numa pilastra ou num muro baixo, passa pelo lado dele.
+func _go_around(is_walking: bool, delta: float) -> void:
+	var is_still: bool = is_walking and _player.velocity.slide(Vector3.UP).length() < STUCK_SPEED
+
+	_still_seconds = _still_seconds + delta if is_still else 0.0
+	_detour_left = maxf(_detour_left - delta, 0.0)
+
+	if _still_seconds > STUCK_SECONDS and _detour_left <= 0.0:
+		_detour_left = DETOUR_SECONDS
+		_detour_side = &"move_right" if _detour_side == &"move_left" else &"move_left"
+
+	_hold(&"move_left", _detour_left > 0.0 and _detour_side == &"move_left")
+	_hold(&"move_right", _detour_left > 0.0 and _detour_side == &"move_right")
+
+
 func _look_at(foe: Creature, delta: float) -> void:
 	var is_near: bool = _away(foe) < LOCK_REACH
+	var stop: Vector3 = _next_stop(foe)
+
+	if _is_upstairs(foe) and _charge_left < 0.0:
+		_lock.release()
+		_camera.look_toward(stop + Vector3.UP * AIM_HEIGHT, -0.12, -0.35, TURN_SPEED * delta)
+
+		return
 
 	if _lock.target() == null and is_near and _slash_wait <= 0.0:
 		_press(TargetLock.ACTION, true)
@@ -144,6 +228,12 @@ func _nearer(one: Creature, other: Creature) -> Creature:
 
 func _away(foe: Creature) -> float:
 	return foe.global_position.distance_to(_player.global_position)
+
+
+func _flat_away(spot: Vector3) -> float:
+	var way: Vector3 = spot - _player.global_position
+
+	return Vector2(way.x, way.z).length()
 
 
 static func _stands(foe: Variant) -> bool:

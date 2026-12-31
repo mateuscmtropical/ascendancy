@@ -13,6 +13,10 @@ signal released(energy: float)
 signal fizzled
 
 const AIM_PROBE_HEIGHT: float = 120.0
+## Num salão o chão se procura de perto: do alto, o raio parava no telhado.
+const ROOM_PROBE_HEIGHT: float = 5.0
+## Quanto antes das paredes do salão a mira para.
+const ROOM_MARGIN: float = 4.0
 ## A full charge: from here up the blast stops the poses for an instant (HitFreeze).
 const DECISIVE_ENERGY: float = 2400.0
 
@@ -26,6 +30,9 @@ var charge_seconds: float = 0.0
 var locked_target: Vector3 = Vector3.INF
 ## Onde a mira está, em metros (x, z) a partir de quem conjura.
 var aim_offset: Vector2 = Vector2.ZERO
+## O salão fechado em que ela tem de caber, no mundo (quem põe é o lugar: KeepHalls); sem volume,
+## é a céu aberto.
+var room: AABB = AABB()
 var ground_blast: GroundBlast
 
 
@@ -69,10 +76,15 @@ func target_now() -> Vector3:
 	return locked_target
 
 
-## Leva a mira por step metros (x, z). Travada, fica.
+func is_indoors() -> bool:
+	return room.has_volume()
+
+
+## Leva a mira por step metros (x, z), até o alcance dela e, num salão, até as paredes. Travada,
+## fica.
 func move_aim(step: Vector2) -> void:
 	if can_move_target():
-		aim_offset = (aim_offset + step).limit_length(farthest_cast())
+		aim_offset = _between_walls((aim_offset + step).limit_length(farthest_cast()))
 
 
 func can_move_target() -> bool:
@@ -88,14 +100,39 @@ func _ahead() -> Vector2:
 	return Vector2(forward.x, forward.z).normalized()
 
 
-## O chão na mira, nunca mais perto que nearest metros.
+## O chão na mira, nunca mais perto que nearest metros. Num salão, quem tem a parede na frente a
+## leva para o meio dele.
 func _ground_at_aim(nearest: float) -> Vector3:
 	var away: Vector2 = aim_offset if aim_offset.length() > 1.0 else _ahead()
-	var reach: Vector2 = away.normalized() * maxf(away.length(), nearest)
+	var reach: Vector2 = _between_walls(away.normalized() * maxf(away.length(), nearest))
+	var probe: float = ROOM_PROBE_HEIGHT if is_indoors() else AIM_PROBE_HEIGHT
+
+	if is_indoors() and reach.length() < nearest:
+		reach = _between_walls(_to_the_middle() * nearest)
+
 	var spot: Vector3 = global_position + Vector3(reach.x, 0.0, reach.y)
-	var ground: Vector3 = Destruction.ground_under(spot, AIM_PROBE_HEIGHT, self)
+	var ground: Vector3 = Destruction.ground_under(spot, probe, self)
 
 	return ground if ground.is_finite() else spot
+
+
+## offset (x, z a partir de quem conjura) sem passar das paredes do salão.
+func _between_walls(offset: Vector2) -> Vector2:
+	var here: Vector2 = _flat(global_position)
+	var corner: Vector2 = _flat(room.position) + Vector2.ONE * ROOM_MARGIN
+	var far_corner: Vector2 = _flat(room.end) - Vector2.ONE * ROOM_MARGIN
+
+	return (here + offset).clamp(corner, far_corner) - here if is_indoors() else offset
+
+
+func _to_the_middle() -> Vector2:
+	var way: Vector2 = _flat(room.get_center()) - _flat(global_position)
+
+	return way.normalized() if way.length() > 1.0 else _ahead()
+
+
+static func _flat(point: Vector3) -> Vector2:
+	return Vector2(point.x, point.z)
 
 
 func is_decisive(energy: float) -> bool:

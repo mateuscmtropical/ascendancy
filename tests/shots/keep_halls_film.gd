@@ -75,8 +75,9 @@ const TOUR: Array[Array] = [
 		6.0
 	],
 ]
-## A luta de cada salão: de onde o herói parte, para onde olha, por quantos segundos e as magias
-## que ele solta: [segundo, índice na roda, segundos de carga].
+## A luta de cada salão: de onde o herói parte, para onde olha, por quantos segundos, as magias que
+## ele solta ([a partir de que segundo, índice na roda, segundos de carga]) e, onde há dois pisos, o
+## pé e o alto da escada.
 const FIGHTS: Dictionary[String, Dictionary] = {
 	"oaths":
 	{
@@ -99,16 +100,17 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Long gallery",
 		"from": Vector3(84.0, -3.15, 66.0),
 		"look": Vector3(92.0, 0.0, 12.0),
-		"seconds": 26.0,
-		"spells": [[14.0, 2, 1.6]],
+		"seconds": 34.0,
+		"spells": [[9.0, 2, 1.6]],
+		"stair": [Vector3(92.0, -3.15, 27.5), Vector3(92.0, 0.05, 17.0)],
 	},
 	"stars":
 	{
 		"room": "Star chamber",
 		"from": Vector3(91.0, 3.25, -9.0),
 		"look": Vector3(70.0, 5.0, -26.0),
-		"seconds": 28.0,
-		"spells": [[3.0, 2, 1.0], [15.0, 0, 2.2]],
+		"seconds": 30.0,
+		"spells": [[6.0, 0, 3.6], [18.0, 2, 1.0]],
 	},
 }
 const THRONE_FROM: Vector3 = Vector3(50.0, 3.25, -20.0)
@@ -259,6 +261,7 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 
 	await _begin(fight["from"], fight["look"])
 	_pilot = HallPilot.new(_player, hash(take))
+	_pilot.stair.assign(fight.get("stair", []).map(_halls.to_global))
 	first = Engine.get_process_frames()
 
 	while gone < fight["seconds"] and band.left() > 0:
@@ -267,9 +270,10 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 		gone += delta
 		_spare_hero()
 
-		if not spells.is_empty() and gone >= spells[0][0]:
+		if not spells.is_empty() and gone >= spells[0][0] and _pilot.sees(band.band()):
 			var spell: Array = spells.pop_front()
 
+			print("MAGIA %d aos %.1f s, com %d de pé" % [spell[1], gone, band.left()])
 			_pilot.cast(spell[1], spell[2])
 
 		_pilot.play(band.band(), delta)
@@ -338,6 +342,7 @@ func _begin(from: Vector3, look: Vector3) -> void:
 	_player.reset_physics_interpolation()
 	_player.is_input_enabled = true
 	_player.make_camera_current()
+	(_player.get_node(^"WeaponHands") as WeaponHands).set_armed(true)
 	_combat.model.global_rotation.y = atan2(look.x - from.x, look.z - from.z)
 	_combat.camera.look_toward(_halls.to_global(look), -0.1, -0.3)
 	await get_tree().create_timer(0.8).timeout

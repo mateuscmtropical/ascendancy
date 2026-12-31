@@ -121,9 +121,9 @@ func world_dip_db() -> float:
 	return FLIGHT_DIP_DB if is_dragon_out() else CAST_DIP_DB * charge_ratio()
 
 
-## Dá para conjurar agora? (SpellWheel.can_use)
+## Dá para conjurar agora? (SpellWheel.can_use) Debaixo de um teto não: ele desce do céu.
 func is_ready() -> bool:
-	return not is_dragon_out()
+	return not is_dragon_out() and not is_indoors()
 
 
 func is_dragon_out() -> bool:

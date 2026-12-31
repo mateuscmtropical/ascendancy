@@ -33,11 +33,10 @@ const ROSE_PANES: Texture2D = preload("res://art/dungeons/moon_rose.png")
 const WINDOW_PICTURE: Vector2 = Vector2(4.0, 8.0)
 const WINDOW_ABOVE: float = 0.5
 const ROSE_PICTURE: float = 2.96
-const PANES_ENERGY: float = 0.34
 ## Pinta do chão a esta altura (m) de quem passa, só no que olha para cima.
 const PANES_DEEP: float = 2.6
 const PANES_LIFT: float = 0.8
-const PANES_NORMAL: float = 0.35
+const PANES: Shader = preload("res://art/shaders/moon_panes.gdshader")
 ## Debaixo do lustre: quanto abaixo do gancho (no tamanho 1), abertura, alcance, cor e força.
 const CORONA: String = "halls_corona"
 const LAMP_DROP: float = 5.9
@@ -48,6 +47,11 @@ const LAMP_ENERGY: float = 11.0
 const FADE: Vector2 = Vector2(58.0, 14.0)
 
 static var _beam_mesh: CylinderMesh
+static var _pane_boxes: Dictionary[Texture2D, BoxMesh] = {}
+
+## Onde caem os feixes e, por desenho de vitral, a caixa de cada um deles no chão.
+var beams: Array = []
+var panes: Dictionary[Texture2D, Array] = {}
 
 
 ## O luar do cômodo title, com pieces já postas ([peça, lugar]).
@@ -63,9 +67,15 @@ static func over(title: String, pieces: Array) -> HallMoon:
 	moon.name = "Moon"
 
 	if not openings.is_empty():
-		moon.add_child(_beams(openings, way, level))
+		moon.beams = openings.map(_beam_of.bind(way, level))
+		moon.add_child(_drawing("Beams", _beam(), moon.beams))
 		openings.map(func(opening: Array) -> void: moon.add_child(_pool(opening, way)))
-		openings.map(func(opening: Array) -> void: moon.add_child(_panes(opening, way, level)))
+
+		for picture: Texture2D in [WINDOW_PANES, ROSE_PANES]:
+			moon.panes[picture] = openings.filter(_is_drawn_as.bind(picture)).map(
+				_pane_of.bind(way, level)
+			)
+			moon.add_child(_drawing("Panes", _pane_box(picture), moon.panes[picture]))
 
 	for piece: Array in pieces.filter(func(one: Array) -> bool: return one[0] == CORONA):
 		var lamp: Vector3 = lamp_under(piece[1])
@@ -86,31 +96,32 @@ static func lamp_under(hook: Transform3D) -> Vector3:
 	return hook * (Vector3.DOWN * LAMP_DROP)
 
 
-## opening: [meio do vidro, para dentro (x, z), raio dele, se é rosácea].
-static func _beams(openings: Array, way: Vector3, level: float) -> MultiMeshInstance3D:
+static func _drawing(shown_as: String, mesh: Mesh, places: Array) -> MultiMeshInstance3D:
 	var shown: MultiMeshInstance3D = MultiMeshInstance3D.new()
-	var tilt: Basis = Basis(Quaternion(Vector3.DOWN, way))
 
-	shown.name = "Beams"
+	shown.name = shown_as
 	shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shown.multimesh = MultiMesh.new()
 	shown.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	shown.multimesh.mesh = _beam()
-	shown.multimesh.instance_count = openings.size()
+	shown.multimesh.mesh = mesh
+	shown.multimesh.instance_count = places.size()
 
-	for index in openings.size():
-		var from: Vector3 = openings[index][0]
-		var wide: float = openings[index][2]
-		var long: float = (from.y - level) / -way.y * PAST_THE_FLOOR
-
-		shown.multimesh.set_instance_transform(
-			index,
-			Transform3D(
-				tilt * Basis.from_scale(Vector3(wide, long / LONG, wide)), from + way * long * 0.5
-			)
-		)
+	for index in places.size():
+		shown.multimesh.set_instance_transform(index, places[index])
 
 	return shown
+
+
+## opening: [meio do vidro, para dentro (x, z), raio dele, se é rosácea].
+static func _beam_of(opening: Array, way: Vector3, level: float) -> Transform3D:
+	var from: Vector3 = opening[0]
+	var wide: float = opening[2]
+	var long: float = (from.y - level) / -way.y * PAST_THE_FLOOR
+	var tilt: Basis = Basis(Quaternion(Vector3.DOWN, way))
+
+	return Transform3D(
+		tilt * Basis.from_scale(Vector3(wide, long / LONG, wide)), from + way * long * 0.5
+	)
 
 
 static func _beam() -> CylinderMesh:
@@ -145,16 +156,19 @@ static func _pool(opening: Array, way: Vector3) -> SpotLight3D:
 	return light
 
 
-## O vidro desenhado no chão, deitado para onde a luz corre: o pé da janela cai mais perto dela.
-static func _panes(opening: Array, way: Vector3, level: float) -> Decal:
+static func _is_drawn_as(opening: Array, picture: Texture2D) -> bool:
+	return opening[3] == (picture == ROSE_PANES)
+
+
+## A caixa do desenho de um vidro, deitada para onde a luz corre: o pé da janela cai mais perto
+## dela.
+static func _pane_of(opening: Array, way: Vector3, level: float) -> Transform3D:
 	var is_rose: bool = opening[3]
 	var inward: Vector3 = Vector3(opening[1].x, 0.0, opening[1].y)
 	var size: Vector2 = Vector2.ONE * opening[2] * ROSE_PICTURE if is_rose else WINDOW_PICTURE
 	var middle: Vector3 = opening[0] + Vector3.UP * (0.0 if is_rose else WINDOW_ABOVE)
-	var panes: Decal = Decal.new()
 
-	panes.size = Vector3.ONE
-	panes.transform = Transform3D(
+	return Transform3D(
 		Basis(
 			inward.cross(Vector3.UP) * size.x,
 			Vector3.UP * PANES_DEEP,
@@ -162,14 +176,18 @@ static func _panes(opening: Array, way: Vector3, level: float) -> Decal:
 		),
 		landing_of(middle, way, level) + Vector3.UP * PANES_LIFT
 	)
-	panes.texture_emission = ROSE_PANES if is_rose else WINDOW_PANES
-	panes.emission_energy = PANES_ENERGY
-	panes.normal_fade = PANES_NORMAL
-	panes.distance_fade_enabled = true
-	panes.distance_fade_begin = FADE.x
-	panes.distance_fade_length = FADE.y
 
-	return panes
+
+static func _pane_box(picture: Texture2D) -> BoxMesh:
+	if not _pane_boxes.has(picture):
+		var look: ShaderMaterial = ShaderMaterial.new()
+
+		look.shader = PANES
+		look.set_shader_parameter(&"panes", picture)
+		_pane_boxes[picture] = BoxMesh.new()
+		_pane_boxes[picture].material = look
+
+	return _pane_boxes[picture]
 
 
 ## Onde bate no chão a luz que desce de from por way, com o piso do salão em level. O da galeria tem
