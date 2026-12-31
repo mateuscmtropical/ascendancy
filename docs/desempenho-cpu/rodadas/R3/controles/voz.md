@@ -1,0 +1,9 @@
+# R3: a voz da Hoarskull em duas situações distintas
+
+O teste anterior colocava a criatura a 1 m e exigia um aviso antes de um golpe STRIKE em 4 segundos. Naquela distância ela também pode recuar e disparar cacos, que sinalizam BOWSTRING, não STRIKE. Não há motivo para mudar o som, a IA ou o tempo. Na primeira integral da R3 apareceu o aviso, mas não o golpe esperado.
+
+A sonda usou a criatura e o jogador-alvo reais com 240 passos físicos de 1/60 s. As primeiras 96 sementes reproduziram exatamente as mesmas sequências de evento, ações e tiques em R2 e R3. Na busca focada nas escolhas iniciadas com recuo, das sementes 96 a 1.371, foram avaliadas 145 dessas escolhas até encontrar três casos (291, 869 e 1.371): ambos os runtimes reproduziram o antigo falso negativo, com três sons de tiro. Na 1.371 o aviso da salva ocorreu no tique 33 e os disparos nos 77, 90 e 103, sem golpe de contato naqueles 4 s. Ver [dados](controle-voz.json).
+
+O cenário de STRIKE agora começa **somente para esta espécie** a 2,4 m: fora do recuo de até 2 m, abaixo da salva de pelo menos 3,6 m, dentro de alcance de golpes de contato. Não há alteração de alcance, chance, velocidade, ataques, volume, arquivo de áudio nem material usado pelo jogo. Na prova de 99 sementes (96 iniciais mais as três que reproduziam a falha), todos os golpes foram ouvidos nas duas revisões. Uma nova prova começa de novo a 1 m, usa a semente 1.371 e exige que a salva de gelo real toque o aviso e depois a soltura. As asserções anteriores e a duração de 4 s foram preservadas.
+
+**Controles:** o cenário corrigido passou 6/6 e 136 asserções tanto na R2 quanto na R3. No contraprova que impede o observador de perceber STRIKE e BOWSTRING somente em Hoarskull, os dois testes ficavam vermelhos (4/6, 131/136). Nome do golpe e ordem dos eventos são verificados, não só um conjunto genérico de sons. O driver de áudio era Dummy; isto valida o evento e o barramento, não a qualidade audível da gravação.
