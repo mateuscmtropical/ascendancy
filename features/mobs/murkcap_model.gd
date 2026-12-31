@@ -159,7 +159,12 @@ func _wanted_height() -> float:
 
 	match _move_name():
 		&"stomp":
-			high = CROUCH if _artist()._clock < 0.42 or _since() < 0.4 else TOP_HEIGHT
+			# A raiz já empurra enquanto a borda do chapéu ainda fecha.
+			var lift := smoothstep(0.32, 0.57, _artist()._clock)
+			var drop := smoothstep(0.88, 1.06, _artist()._clock)
+			high = lerpf(CROUCH, TOP_HEIGHT, lift * (1.0 - drop))
+			if _since() < INF:
+				high = lerpf(CROUCH, STAND, smoothstep(0.08, 0.52, _since()))
 		&"hop_back":
 			high = CROUCH if _artist()._clock < 0.12 else STAND
 		&"butt":
@@ -189,7 +194,12 @@ func _close(delta: float, alarm: float) -> void:
 		&"puff":
 			shut = 1.0 if _artist().is_striking() else -0.55
 		&"stomp":
-			shut = -0.5 if _since() < 0.25 else 0.35 * alarm
+			# Slime, 3,5–5,5 s. A borda espalha no contato e volta
+			# depois do talo. A segunda oscilação já é bem menor.
+			var age := _since()
+			shut = 0.35 * alarm
+			if age < 0.65:
+				shut = -0.62 * exp(-age * 5.8) * cos(age * 17.0)
 		&"butt":
 			shut = 0.3 * _coil - 0.35 * _strike
 		&"top":
@@ -251,6 +261,9 @@ func _stalk_wish(tip: float, alarm: float) -> Vector3:
 			side = 0.32 + 0.12 * _hit_height * _strike
 		&"stomp":
 			lean = (-0.45 * _coil + 0.4 * _strike) * tip
+			if _since() < 0.65:
+				var lag := maxf(0.0, _since() - tip * 0.09)
+				lean -= 0.36 * tip * sin(lag * 16.0) * exp(-lag * 5.0)
 		&"lob":
 			lean = 1.05 * tip if _fires(LOB_SECONDS) else -1.05 * tip * alarm
 			# Arma um pouco de lado, cada vez de um.
