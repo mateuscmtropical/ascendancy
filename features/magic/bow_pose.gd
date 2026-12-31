@@ -45,6 +45,7 @@ var flung: float = 0.0
 ## How far (rad) the body has turned round itself and over backwards.
 var spin: float = 0.0
 var flip: float = 0.0
+var tilt: Vector2
 ## Where it shoots, in the world.
 var way: Vector3 = Vector3.FORWARD
 
@@ -138,6 +139,7 @@ func _lean(skeleton: Skeleton3D, ahead: Vector3) -> void:
 	var missing: float = clampf(TWIST - absf(asin(clampf(-chest.z, -1.0, 1.0))), 0.0, TWIST)
 
 	for bone in CHEST_BONES:
+		CastTension.turn_in_body(skeleton, bone, ahead, tilt.y * aim / CHEST_BONES.size())
 		CastTension.turn_in_body(skeleton, bone, side, pitch * 0.55 / CHEST_BONES.size() * aim)
 		CastTension.turn_in_body(skeleton, bone, Vector3.UP, -missing / CHEST_BONES.size() * aim)
 
@@ -171,7 +173,7 @@ func _face(skeleton: Skeleton3D) -> Vector3:
 func _up_of(ahead: Vector3) -> Vector3:
 	var side: Vector3 = ahead.cross(Vector3.UP).normalized()
 
-	return side.cross(ahead).normalized().rotated(ahead, CANT)
+	return side.cross(ahead).normalized().rotated(ahead, CANT + tilt.x)
 
 
 ## Where the string is now, behind the grip.

@@ -66,6 +66,34 @@ static func turned(turn: Vector3, seconds: float) -> float:
 	return turn.x * smoothstep(turn.y, turn.z, seconds)
 
 
+## Arco baixo, giro e salto do vídeo bow-fighting. Inclinação do arco em torno da
+## flecha e do peito em torno da mira (rad). A corda solta antes do recuo do corpo.
+func tilt(seconds: float) -> Vector2:
+	var after := seconds - gesture.strike_seconds
+	var draw := smoothstep(0.0, gesture.strike_seconds, seconds)
+	var recoil := smoothstep(0.0, 0.08, after)
+	var settle := (
+		1.0 - smoothstep(0.08, minf(0.34, gesture.chain_seconds - gesture.strike_seconds), after)
+	)
+	var pose: Vector2
+	match gesture.clip:
+		&"bow/Bow_Low":
+			pose = Vector2(0.35, 0.16)
+		&"bow/Bow_Turn":
+			pose = Vector2(-0.23, -0.13)
+		&"bow/Bow_Leap":
+			pose = Vector2(0.18, -0.16)
+		&"bow/Bow_Loose":
+			pose = Vector2(0.21, 0.09) * recoil
+		&"bow/Bow_Over":
+			pose = Vector2(-0.25, -0.13) * recoil
+		&"bow/Bow_Sky":
+			pose = Vector2(0.31, 0.19)
+		_:
+			return Vector2.ZERO
+	return pose * Vector2(1.0 - recoil * 0.55, 1.0 - recoil * 1.45) * draw * settle
+
+
 ## The arms can be on the bow: not while the body is turning under them.
 func can_aim(seconds: float) -> bool:
 	return not (_is_in(spin, seconds, 0.07) or _is_in(flip, seconds, 0.0))

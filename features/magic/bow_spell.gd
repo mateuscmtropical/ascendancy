@@ -384,6 +384,7 @@ func _turn_body() -> void:
 	var stands: bool = Vector2(_player.velocity.x, _player.velocity.z).length() < 0.4
 	var is_free: bool = is_out and not _cast.dodge.is_rolling()
 
+	_pose.tilt = _dance.tilt(_dance_for) if is_free else Vector2.ZERO
 	_pose.spin = BowDance.turned(_dance.spin, _dance_for) if is_free else 0.0
 	_pose.flip = BowDance.turned(_dance.flip, _dance_for) if is_free and stands else 0.0
 

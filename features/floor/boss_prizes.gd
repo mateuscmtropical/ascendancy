@@ -142,6 +142,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"rarity": 3,
 		"value": 280,
 		"model": "res://art/weapons/clava_da_presa.glb",
+		"moveset": FighterMoves.Moveset.CLUB,
 		"stats":
 		{
 			ItemCatalog.Stat.POWER: 1.35,

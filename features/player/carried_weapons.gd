@@ -60,10 +60,17 @@ const THRUSTS: Array[FighterMoves.Move] = [
 	FighterMoves.Move.TWIN_LUNGE,
 	FighterMoves.Move.TWIN_STAB,
 	FighterMoves.Move.DRIVING_THRUST,
+	FighterMoves.Move.THRUST_HEAVY,
+	FighterMoves.Move.GREAT_THRUST_HEAVY,
+	FighterMoves.Move.TWIN_HEAVY_THRUST,
+	FighterMoves.Move.TWIN_RUNNING_THRUST,
+	FighterMoves.Move.TWIN_ROLL_THRUST,
 ]
 
-var main_trail: BladeTrail = BladeTrail.new()
-var off_trail: BladeTrail = BladeTrail.new()
+const WeaponRibbon = preload("res://features/player/weapon_ribbon.gd")
+
+var main_trail := WeaponRibbon.new()
+var off_trail := WeaponRibbon.new()
 
 var _model: CharacterModel
 var _held: Array[Node3D] = []
@@ -141,6 +148,10 @@ func place(
 		true
 	)
 	var has_tide: bool = is_main_in_hand and main_weapon == "tidewake"
+	off_trail.color = TRAIL_COLOR
+	off_trail.aged_color = TRAIL_AGED_COLOR
+	main_trail.taper = TRAIL_TAPER
+	off_trail.taper = TRAIL_TAPER
 	main_trail.color = TidewakeSpray.SURF if has_tide else TRAIL_COLOR
 	main_trail.aged_color = TidewakeSpray.DEEP if has_tide else TRAIL_AGED_COLOR
 
@@ -194,7 +205,15 @@ func cut(fighter: UnarmedFighter, is_cutting: bool) -> void:
 	var blades: Array = UnarmedFighter.BLADES_BY_ATTACK.get(fighter.current_attack(), [])
 
 	if is_cutting and not (main_trail.is_cutting_now() or off_trail.is_cutting_now()):
-		_shape_ribbons(ribbon_of(fighter))
+		var look := ribbon_of(fighter)
+		var strong := look == TRAIL_LAST or look == TRAIL_HEAVY
+		var thrust := THRUSTS.has(fighter.current_move())
+		_shape_ribbons(look)
+		if blades.has(ItemCatalog.Slot.MAIN_HAND):
+			main_trail.prepare(_model, fighter.weapon, false, strong, thrust)
+		if blades.has(ItemCatalog.Slot.OFF_HAND):
+			var off := fighter._weapon_of(UnarmedFighter.Attack.OFF_SLASH)
+			off_trail.prepare(_model, off, true, strong, thrust)
 
 	if is_cutting and TidewakeMove.applies(fighter):
 		main_trail.inner_share = 0.21

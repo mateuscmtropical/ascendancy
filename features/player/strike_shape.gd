@@ -46,6 +46,7 @@ var unarmed_turn: Vector3
 ## x = down to the front, y = turn to the left, z = lean to the left (rad).
 var _wanted: Vector3 = Vector3.ZERO
 var _shown: Vector3 = Vector3.ZERO
+var _motion := preload("res://features/player/weapon_motion.gd").new()
 var _cuts: int = 0
 var _last_seconds: float = INF
 
@@ -93,6 +94,9 @@ func follow(fighter: UnarmedFighter) -> void:
 			var settle := 1.0 - smoothstep(0.045, 0.21, after)
 			_wanted = unarmed_turn * lerpf(-0.86, 1.0, release) * coil * settle
 
+	if _motion.follow(fighter, is_cut):
+		_wanted = _motion.trunk
+
 	_last_seconds = fighter.move_seconds() if is_cut else INF
 	active = active or not _wanted.is_zero_approx()
 
@@ -117,13 +121,15 @@ static func shape(after: float, slant: float, is_from_above: bool, is_rightward:
 func _process_modification_with_delta(delta: float) -> void:
 	_shown = _shown.lerp(_wanted, 1.0 - exp(-FOLLOW * delta))
 
-	if _wanted.is_zero_approx() and _shown.length() < REST:
+	var moving := _motion.apply(get_skeleton(), 1.0 - exp(-48.0 * delta))
+	if not moving and _wanted.is_zero_approx() and _shown.length() < REST:
 		_shown = Vector3.ZERO
 		active = false
 
 		return
 
 	bend(get_skeleton(), _shown, HEAD_SHARE)
+	_motion.guide(get_skeleton())
 
 
 ## Bends the trunk (x down to the front, y turn to the left, z lean to the left, rad), the head

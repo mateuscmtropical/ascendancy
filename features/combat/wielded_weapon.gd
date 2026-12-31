@@ -29,7 +29,7 @@ static func of(item: StringName) -> WieldedWeapon:
 	weapon.speed = stats.get(ItemCatalog.Stat.SPEED, weapon.speed)
 	weapon.weight = stats.get(ItemCatalog.Stat.WEIGHT, weapon.weight)
 	weapon.moveset = ItemCatalog.moveset_of(item)
-	weapon.is_blunt = BLUNT_ITEMS.has(item)
+	weapon.is_blunt = BLUNT_ITEMS.has(GearRoll.kind_of(item))
 	weapon.is_tidewake = GearRoll.kind_of(item) == &"tidewake"
 
 	return weapon
