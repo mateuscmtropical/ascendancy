@@ -10,10 +10,10 @@ const LEAST_STEP: float = 0.04
 ## A step longer than this (m) is another furrow.
 const MOST_STEP: float = 2.4
 const SECONDS: float = 1.1
-const WIDTH: float = 0.11
+const WIDTH: float = 0.09
 ## Above the folds of the carpet of his hall.
 const LIFT: float = 0.14
-const GLOW: float = 3.2
+const GLOW: float = 2.2
 const SPARKS: int = 34
 const SPARK_SECONDS: float = 0.45
 const MOST_POINTS: int = 90
@@ -58,8 +58,7 @@ func follow(point: Vector3, ground: float, delta: float) -> void:
 	var step: float = _points[-1].distance_to(on_floor) if not _points.is_empty() else INF
 	var is_near: bool = point.y - ground < NEAR
 
-	for index in _ages.size():
-		_ages[index] += delta
+	_cool(delta)
 
 	if is_near and step > LEAST_STEP:
 		_points.append(on_floor)
@@ -69,7 +68,14 @@ func follow(point: Vector3, ground: float, delta: float) -> void:
 	_is_scoring = is_near and not _points.is_empty() and _ages[-1] == 0.0
 	_sparks.global_position = on_floor
 	_sparks.emitting = _is_scoring and step < MOST_STEP
-	_forget()
+	_draw()
+
+
+## A frame in which nothing scores the floor any more: what there is goes on going out.
+func leave(delta: float) -> void:
+	_is_scoring = false
+	_sparks.emitting = false
+	_cool(delta)
 	_draw()
 
 
@@ -77,7 +83,10 @@ func is_scoring() -> bool:
 	return _is_scoring
 
 
-func _forget() -> void:
+func _cool(delta: float) -> void:
+	for index in _ages.size():
+		_ages[index] += delta
+
 	while not _ages.is_empty() and (_ages[0] >= SECONDS or _ages.size() > MOST_POINTS):
 		_points.remove_at(0)
 		_ages.remove_at(0)
@@ -109,9 +118,9 @@ func _draw_line(first: int, after: int) -> void:
 		var side: Vector3 = way.normalized().cross(Vector3.UP) * WIDTH * 0.5 * fresh * open
 		var tone: Color = color.lerp(Color.WHITE, pow(fresh, 6.0))
 
-		_strip.surface_set_color(Color(tone, pow(fresh, 1.5)))
+		_strip.surface_set_color(Color(tone, pow(fresh, 2.0)))
 		_strip.surface_add_vertex(_points[index] - side)
-		_strip.surface_set_color(Color(tone, pow(fresh, 1.5)))
+		_strip.surface_set_color(Color(tone, pow(fresh, 2.0)))
 		_strip.surface_add_vertex(_points[index] + side)
 
 	_strip.surface_end()

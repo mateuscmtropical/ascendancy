@@ -5,7 +5,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform float glow = 1.7;
-uniform float line_glow = 4.6;
+uniform float line_glow = 3.8;
 instance uniform vec4 power : source_color = vec4(0.2, 0.55, 1.0, 1.0);
 instance uniform float fade = 1.0;
 
@@ -27,6 +27,6 @@ void fragment() {
 	float runs = 0.8 + 0.2 * sin(ahead * 22.0 + TIME * 40.0);
 	float light = (body * 0.6 * runs + edge) * fade;
 
-	ALBEDO = mix(power.rgb, vec3(1.0), clamp(edge * 0.9 + body * ahead * 0.35, 0.0, 0.95)) * (body * glow + edge * line_glow + 0.3);
+	ALBEDO = mix(power.rgb, vec3(1.0), clamp(edge * 0.75 + body * ahead * 0.2, 0.0, 0.85)) * (body * glow + edge * line_glow + 0.3);
 	ALPHA = clamp(light, 0.0, 1.0);
 }

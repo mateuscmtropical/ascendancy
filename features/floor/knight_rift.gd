@@ -17,6 +17,8 @@ const BEYOND: float = 2.6
 const LEAST: float = 9.0
 ## The columns stand to one side and the other of the straight way (m).
 const SWAY: float = 0.4
+## How far (m) the crack wanders off the line between two columns.
+const WANDERS: float = 0.17
 const SOUND: AudioStream = preload("res://art/audio/break_stone.tres")
 
 var author: Boss
@@ -93,9 +95,13 @@ func _where_it_runs() -> Vector3:
 	if _next >= _spots.size():
 		return _spots[-1] + Vector3.UP
 
-	return _spots[_next - 1].lerp(
-		_spots[_next], inverse_lerp(_seconds[_next - 1], _seconds[_next], _clock)
-	)
+	var before: Vector3 = _spots[_next - 1]
+	var share: float = inverse_lerp(_seconds[_next - 1], _seconds[_next], _clock)
+	var aside: Vector3 = (_spots[_next] - before).normalized().cross(Vector3.UP)
+	# straight at both ends, and no two stretches of it alike
+	var wander: float = sin(share * 17.0 + _next * 2.0) + 0.6 * sin(share * 31.0 + _next)
+
+	return before.lerp(_spots[_next], share) + aside * wander * sin(share * PI) * WANDERS
 
 
 func _break_out(index: int) -> void:

@@ -23,8 +23,11 @@ const PROFILE: Array[Vector2] = [
 	Vector2(1.02, 0.5),
 	Vector2(1.03, 0.0)
 ]
+## And of a wave of light: a wall.
+const WALL: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(1.02, 1.0)]
 
 static var _crest: ArrayMesh
+static var _wall: ArrayMesh
 static var _light: ShaderMaterial
 
 var author: Creature
@@ -39,7 +42,7 @@ static func spread(world: Node, spot: Vector3, boss: Creature, hero: Node3D) -> 
 	var wave: WaveRing = WaveRing.new()
 
 	if _crest == null:
-		_crest = _make_crest()
+		_crest = _make_crest(PROFILE)
 
 	wave.mesh = _crest
 	wave.author = boss
@@ -72,7 +75,9 @@ func shine(color: Color) -> void:
 	if _light == null:
 		_light = ShaderMaterial.new()
 		_light.shader = LIGHT
+		_wall = _make_crest(WALL)
 
+	mesh = _wall
 	material_override = _light
 	set_instance_shader_parameter(&"power", color)
 
@@ -121,7 +126,7 @@ func _try_hit() -> void:
 	)
 
 
-static func _make_crest() -> ArrayMesh:
+static func _make_crest(profile: Array[Vector2]) -> ArrayMesh:
 	var tool: SurfaceTool = SurfaceTool.new()
 	var look: ShaderMaterial = ShaderMaterial.new()
 
@@ -132,15 +137,15 @@ static func _make_crest() -> ArrayMesh:
 	for side in SIDES + 1:
 		var angle: float = TAU * side / SIDES
 
-		for point in PROFILE:
+		for point in profile:
 			tool.set_uv(Vector2(side / float(SIDES), point.y))
 			tool.add_vertex(Vector3(cos(angle) * point.x, point.y, sin(angle) * point.x))
 
 	for side in SIDES:
-		for row in PROFILE.size() - 1:
-			var corner: int = side * PROFILE.size() + row
+		for row in profile.size() - 1:
+			var corner: int = side * profile.size() + row
 
-			for step: int in [0, PROFILE.size(), 1, 1, PROFILE.size(), PROFILE.size() + 1]:
+			for step: int in [0, profile.size(), 1, 1, profile.size(), profile.size() + 1]:
 				tool.add_index(corner + step)
 
 	tool.generate_normals()

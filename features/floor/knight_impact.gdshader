@@ -13,7 +13,7 @@ instance uniform float split = 1.0;
 
 const float BLAST = 0.3;
 const float NEEDLES = 46.0;
-const int JOINTS = 7;
+const int JOINTS = 10;
 
 float chance(float at) {
 	return fract(sin(at * 91.7 + variety * 17.3) * 43758.5453);
@@ -26,21 +26,31 @@ float away(vec2 at, vec2 from, vec2 to) {
 	return length(at - from - way * clamp(dot(at - from, way) / dot(way, way), 0.0, 1.0));
 }
 
-// The crack: a broken line from just behind the point to as far ahead as it goes, with a twig at each joint.
+// The crack: a broken line from just behind the point to as far ahead as it goes, thinner and thinner, and here and there
+// a branch that leaves it, bends once and dies.
 float crack(vec2 at, float opened) {
-	vec2 joint = vec2(0.0, -0.16);
+	vec2 joint = vec2(0.0, -0.14);
 	float near = 1.0;
 
 	for (int index = 0; index < JOINTS; index++) {
-		float side = index % 2 == 0 ? 1.0 : -1.0;
-		float bent = chance(float(index));
-		vec2 next = joint + vec2(side * (0.02 + 0.055 * bent), 0.1 + 0.06 * chance(float(index) + 9.0));
-		vec2 twig = next + vec2(side * (0.07 + 0.12 * bent), 0.05 + 0.08 * chance(float(index) + 21.0)) * opened;
-		float left = 1.0 - float(index) / float(JOINTS);
+		float gone = float(index) / float(JOINTS);
+		float left = 1.0 - gone;
+		float leans = chance(float(index)) - 0.5;
+		float spans = chance(float(index) + 9.0);
+		vec2 next = joint + vec2(leans * 0.17, 0.06 + 0.07 * spans);
 
-		if (float(index) / float(JOINTS) < opened) {
-			near = min(near, away(at, joint, next) - 0.011 * left);
-			near = min(near, away(at, next, twig) - 0.0045 * left);
+		if (gone < opened) {
+			near = min(near, away(at, joint, next) - 0.007 * left);
+
+			if (index == 0 || spans > 0.3) {
+				float side = leans > 0.0 ? -1.0 : 1.0;
+				float far = (0.5 + 1.3 * chance(float(index) + 31.0)) * left;
+				vec2 bend = joint + vec2(side * (0.05 + 0.07 * spans), 0.02 + 0.09 * abs(leans)) * far;
+				vec2 end = bend + vec2(side * (0.03 + 0.09 * abs(leans)), 0.09 * spans - 0.01) * far;
+
+				near = min(near, away(at, joint, bend) - 0.004 * left);
+				near = min(near, away(at, bend, end) - 0.0016);
+			}
 		}
 
 		joint = next;

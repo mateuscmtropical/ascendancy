@@ -99,6 +99,8 @@ func _physics_process(delta: float) -> void:
 	var step: float = SPEED * delta
 
 	if _is_over:
+		_furrow.leave(delta)
+
 		return
 
 	global_position += global_basis.z.normalized() * step

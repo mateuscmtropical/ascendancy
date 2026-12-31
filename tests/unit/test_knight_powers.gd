@@ -113,6 +113,13 @@ func test_the_cut_dies_at_the_end_of_its_way() -> void:
 
 	assert_true(cut._is_over)
 	assert_almost_eq(cut.global_position.distance_to(from), KnightCrescent.FARTHEST, 0.6)
+	assert_gt(cut._furrow._points.size(), 0, "it scored the floor")
+
+	for tick in ceili(KnightFurrow.SECONDS / STEP) + 1:
+		cut._physics_process(STEP)
+
+	assert_eq(cut._furrow._points.size(), 0, "and that goes out after it")
+	assert_false(cut._furrow._sparks.emitting)
 
 
 func test_the_berserk_throws_two_and_they_hurt_more() -> void:
