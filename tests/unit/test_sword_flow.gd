@@ -193,6 +193,26 @@ func test_the_point_stays_over_the_ground(cut: Array = use_parameters(_cuts())) 
 	assert_gt(lowest, LEAST_POINT_HEIGHT, "%s: metres of the point" % cut[0])
 
 
+# The ribbon of six of them starts with their sound, and of two keys at the same moment the track of
+# the blow kept the last one: those cuts went through the air without it.
+func test_every_cut_leaves_its_ribbon() -> void:
+	var fighter: UnarmedFighter = UnarmedFighter.new()
+	var arcs: Array[bool] = []
+
+	add_child_autofree(fighter)
+	fighter.arc_changed.connect(arcs.append)
+
+	for cut: Array in _cuts():
+		arcs.clear()
+		fighter.clip_by_move.assign({cut[1]: cut[0]})
+		fighter._start_move(UnarmedFighter.Attack.SLASH, cut[1])
+		fighter.advance(MoveTimes.STRIKE_SECONDS_BY_MOVE[cut[1]])
+
+		assert_eq(arcs, [true] as Array[bool], cut[0])
+
+		fighter.cancel()
+
+
 # Each cut in a row leans to a side of its own (StrikeShape), and any of them may fall on any cut.
 func test_no_lean_puts_the_point_in_the_ground() -> void:
 	for cut: Array in _cuts().filter(func(cut: Array) -> bool: return cut[3] == ""):
