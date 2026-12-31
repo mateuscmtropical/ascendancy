@@ -29,6 +29,7 @@ const STRAW_CLIPS: Dictionary[StringName, StringName] = {
 static var _lit_eyes: StandardMaterial3D
 
 var _creature: Creature
+var _last_clip: StringName
 var _since_step: float = 0.0
 var _is_awake: bool = false
 var _eyes: Array[Array] = []
@@ -62,16 +63,27 @@ func _process(delta: float) -> void:
 		else:
 			_wake()
 
+	# O último tranco da caminhada não pertence à primeira foice. Sem
+	# descartar o saldo aqui, ela podia começar até 110 ms à frente.
+	var clip := _animation_player.current_animation
+	var frozen := not _moves() or not _animation_player.is_playing()
+	if clip != _last_clip or frozen:
+		_last_clip = clip
+		_since_step = 0.0
+		if frozen:
+			return
 	_since_step += delta
-
-	if _since_step < 1.0 / (STRIKE_STEPS if _is_striking() else STEPS):
-		return
-
-	# Clipe acabado: avançar não muda a pose e custa caro (CharacterModel._process).
-	if _moves() and _animation_player.is_playing():
-		_animation_player.advance(_since_step)
-
-	_since_step = 0.0
+	var quantum := 1.0 / STEPS
+	if _is_striking():
+		# Tesoura (weapons-combat-effects, 8,0–8,5 s). Abrir o segundo
+		# arco sem perder amostras da ponta na passagem pelo alvo.
+		quantum = 1.0 / STRIKE_STEPS
+		if _creature._artist.seconds_to_strike() <= 0.14:
+			quantum = 0.0
+	if _since_step >= quantum:
+		var advance := _since_step if quantum == 0.0 else floorf(_since_step / quantum) * quantum
+		_animation_player.advance(advance)
+		_since_step -= advance
 
 
 func is_awake() -> bool:
