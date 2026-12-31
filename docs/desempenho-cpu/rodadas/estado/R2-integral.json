@@ -25,13 +25,13 @@
     }
   ],
   "inicio_utc": "2026-12-31T03:37:42+00:00",
-  "checado_utc": "2026-12-31T04:35:11.283927+00:00",
-  "scripts": 450,
-  "passaram": 3319,
-  "total": 3319,
+  "checado_utc": "2026-12-31T04:37:41.780918+00:00",
+  "scripts": 475,
+  "passaram": 3496,
+  "total": 3496,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_wilds_scar_drafts.gd",
-  "rc": null,
-  "resultado": null
+  "atual": "test_town_gates.gd",
+  "rc": 0,
+  "resultado": "Totals\n------\nWarnings             54\nDeprecated           58\n\nScripts             475\nTests              3496\nPassing Tests      3496\nAsserts           207776\nOrphans            2358\nTime              3561.593s\n\n\n---- All tests passed! ----\n\nWARNING: 44 RIDs of type \"Canvas\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nWARNING: 680 RIDs of type \"CanvasItem\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneD"
 }
