@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-30T23:29:35+00:00",
-  "checado_utc": "2026-12-31T00:12:45.159313+00:00",
-  "scripts": 370,
-  "passaram": 2716,
-  "total": 2717,
+  "checado_utc": "2026-12-31T00:23:22.918181+00:00",
+  "scripts": 422,
+  "passaram": 3134,
+  "total": 3135,
   "falhas": [
     [
       "test_player_controller.gd",
@@ -12,7 +12,7 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_timely_defence.gd",
+  "atual": "test_wilds_far_groves.gd",
   "rc": null,
   "resultado": null
 }
