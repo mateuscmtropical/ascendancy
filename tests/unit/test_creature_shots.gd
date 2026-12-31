@@ -100,7 +100,7 @@ func test_the_armors_shoot_with_the_whole_body() -> void:
 func _throwers() -> Array:
 	return [
 		[_spawn(Creature.Species.GOBLIN, "", true), &"shot", "goblin archer"],
-		[_spawn(Creature.Species.LIVING_ARMOR, ArmorTactics.ARCHER), &"bolt", "armor archer"],
+		[_spawn(Creature.Species.LIVING_ARMOR, ArmorTactics.ARCHER, true), &"bolt", "armor archer"],
 		[_spawn(Creature.Species.LIVING_ARMOR, ArmorTactics.MAGE), &"orb", "armor mage"],
 		[_spawn(Creature.Species.LIVING_ARMOR, ArmorTactics.MAGE), &"palm_orb", "armor palm"],
 		[_spawn(Creature.Species.HOARSKULL), &"volley", "hoarskull"],
