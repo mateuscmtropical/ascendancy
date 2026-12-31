@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 4,
       "NORMAL": 5,
-      "COLOR_0": 6
+      "COLOR_0": 6,
+      "TEXCOORD_0": 25,
+      "TEXCOORD_1": 25
      },
      "indices": 7,
      "material": 1
@@ -352,6 +354,12 @@
    "componentType": 5123,
    "count": 21,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 25,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -509,12 +517,23 @@
    "byteOffset": 771240,
    "byteLength": 42,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 384,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "wall_tower.bin",
    "byteLength": 771282
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 384,
+   "uri": "data:application/octet-stream;base64,zcy8QGZmRkDNzLxANtBsQP1aukBIt3RAlvSzQJqZeUBqC6xAmpl5QAOlpUBIt3RAMzOjQDbQbEAzM6NAZmZGQJqZOUAzM4NAmpk5QBtolkD5tTRApFuaQC3pJ0DNzJxA1BYYQM3MnEAHSgtApFuaQGZmBkAbaJZAZmYGQDMzg0DNzPxAMzODQM3M/EAbaJZA/Vr6QKRbmkCW9PNAzcycQGoL7EDNzJxAA6XlQKRbmkAzM+NAG2iWQDMz40AzM4NAzcycQDMzo0DNzJxAG2i2QP1amkCkW7pAlvSTQM3MvEBqC4xAzcy8QAOlhUCkW7pAMzODQBtotkAzM4NAMzOjQDMz8z8zM8NAMzPzPxto1kDza+k/pFvaQFrSzz/NzNxAqC2wP83M3EANlJY/pFvaQM3MjD8baNZAzcyMPzMzw0DNzNxAMzPDQM3M3EAbaNZA/VraQKRb2kCW9NNAzczcQGoLzEDNzNxAA6XFQKRb2kAzM8NAG2jWQDMzw0AzM8NA"
   }
  ]
 }

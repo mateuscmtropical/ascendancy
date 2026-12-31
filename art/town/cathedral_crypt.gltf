@@ -1524,8 +1524,8 @@
       "POSITION": 42,
       "NORMAL": 43,
       "TEXCOORD_0": 44,
-      "TEXCOORD_1": 45,
-      "COLOR_0": 46
+      "COLOR_0": 46,
+      "TEXCOORD_1": 552
      },
      "indices": 47,
      "material": 7
@@ -10319,6 +10319,12 @@
    "componentType": 5126,
    "count": 24,
    "type": "VEC3"
+  },
+  {
+   "bufferView": 552,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -13633,6 +13639,12 @@
    "byteLength": 288,
    "byteOffset": 45057888,
    "target": 34962
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 192,
+   "target": 34962
   }
  ],
  "samplers": [
@@ -13645,6 +13657,11 @@
   {
    "byteLength": 45058176,
    "uri": "cathedral_crypt.bin"
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 192,
+   "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMzPzPzMzo0AAAAAAAAAAAAAAAAAAAAAAMzPzP83MvEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzcyMPzMzo0AAAAAAAAAAAAAAAAAAAAAAzcyMP83MvEAAAAAAAAAAAAAAAAAAAAAA"
   }
  ]
 }

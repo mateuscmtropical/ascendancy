@@ -7,13 +7,13 @@ const HOUSE: String = "res://art/town/casarao.gltf"
 
 func test_the_flat_paint_and_metal_of_a_house_got_relief() -> void:
 	var house: Node = autofree((load(HOUSE) as PackedScene).instantiate())
-	var seen: Dictionary[String, BaseMaterial3D] = {}
+	var seen: Dictionary[String, Material] = {}
 
 	for node in house.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (node as MeshInstance3D).mesh
 
 		for surface in mesh.get_surface_count():
-			var material: BaseMaterial3D = mesh.surface_get_material(surface) as BaseMaterial3D
+			var material: Material = mesh.surface_get_material(surface)
 
 			if material != null:
 				seen[material.resource_name] = material
@@ -22,9 +22,13 @@ func test_the_flat_paint_and_metal_of_a_house_got_relief() -> void:
 		assert_not_null(seen[flat].normal_texture, flat)
 		assert_not_null(seen[flat].roughness_texture, flat)
 
-	for painted in ["M_TownWood", "M_TownStone", "M_TownTiles", "M_TownPlaster"]:
-		assert_not_null(seen[painted].roughness_texture, "%s tem o brilho da cor dela" % painted)
-		assert_false(seen[painted].uv1_triplanar, "%s no UV dele" % painted)
+	assert_not_null(seen["M_TownWood"].roughness_texture, "a madeira tem o brilho da cor dela")
+	assert_false(seen["M_TownWood"].uv1_triplanar, "a madeira no UV dela")
+
+	for painted: String in ["M_TownStone", "M_TownTiles", "M_TownPlaster"]:
+		var rough: Texture2D = seen[painted].get_shader_parameter(&"roughness_texture")
+
+		assert_not_null(rough, "%s tem o brilho da cor dela" % painted)
 
 
 func test_glasshaven_has_a_roughness_map() -> void:

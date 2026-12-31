@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 9,
       "NORMAL": 10,
-      "COLOR_0": 11
+      "COLOR_0": 11,
+      "TEXCOORD_0": 29,
+      "TEXCOORD_1": 29
      },
      "indices": 12,
      "material": 2
@@ -372,6 +374,12 @@
    "componentType": 5123,
    "count": 828,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 29,
+   "componentType": 5126,
+   "count": 127,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -555,12 +563,23 @@
    "byteOffset": 318872,
    "byteLength": 1656,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 1016,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "house_tall_far.bin",
    "byteLength": 320528
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 1016,
+   "uri": "data:application/octet-stream;base64,zczcQDMzo0DNzNxAZma2QF7T20Bk2bhADA3ZQO3sukD65dRAFlC8QAAA0EDNzLxABhrLQBZQvED08sZA7ey6QKIsxEBk2bhAMzPDQGZmtkAzM8NAMzOjQJqZeUBmZkZAmpl5QJqZeUBmZkZAmpl5QGZmRkBmZkZAmpk5QDMz40CamTlAzcz8QGZmBkDNzPxAZmYGQDMz40AzM/M/zczMPTMz8z9mZmY/zcyMP2ZmZj/NzIw/zczMPWZmZj8zM4NAZmZmP83MnEDNzMw9zcycQM3MzD0zM4NAzcycQDMzw0DNzJxAzczcQDMzg0DNzNxAMzODQDMzw0DNzLxAMzPjQM3MvEDNzPxAMzOjQM3M/EAzM6NAMzPjQM3M/EBmZgZAzcz8QJqZOUAzM+NAmpk5QDMz40BmZgZAmpl5QM3MjD+amXlAMzPzP2ZmRkAzM/M/ZmZGQM3MjD+amTlAMzOjQJqZOUDNzLxAZmYGQM3MvEBmZgZAMzOjQM3M/EBmZgZAzcz8QJqZOUAzM+NAmpk5QDMz40BmZgZAmpk5QGZmBkCamTlAmpk5QGZmBkCamTlAZmYGQGZmBkDNzJxAZmZGQM3MnECamXlAMzODQJqZeUAzM4NAZmZGQM3MvEAzM4NAzcy8QM3MnEAzM6NAzcycQDMzo0AzM4NAmpk5QDMzo0CamTlAzcy8QGZmBkDNzLxAZmYGQDMzo0DNzJxAMzOjQM3MnEDNzLxAMzODQM3MvEAzM4NAMzOjQJqZOUBmZgZAmpk5QJqZOUBmZgZAmpk5QGZmBkBmZgZAzczcQM3MzD3NzNxAZmZmPzMzw0BmZmY/MzPDQM3MzD3NzPxAzcyMP83M/EAzM/M/MzPjQDMz8z8zM+NAzcyMPzMz8z9mZkZAMzPzP5qZeUDNzIw/mpl5QM3MjD9mZkZAmpk5QDMzg0CamTlAzcycQGZmBkDNzJxAZmYGQDMzg0BmZmY/MzPDQGZmZj/NzNxAzczMPc3M3EDNzMw9MzPDQGZmZj/NzMw9ZmZmP2ZmZj/NzMw9ZmZmP83MzD3NzMw9zcy8QDMzo0DNzLxAzcy8QDMzo0DNzLxAMzOjQDMzo0DNzPxAMzOjQM3M/EDNzLxAMzPjQM3MvEAzM+NAMzOjQM3M/EAzM+NAzcz8QM3M/EAzM+NAzcz8QDMz40AzM+NAZmZmPzMzw0BmZmY/zczcQM3MzD3NzNxAzczMPTMzw0DNzLxAMzOjQM3MvEDNzLxAMzOjQM3MvEAzM6NAMzOjQM3M3EBmZkZAzczcQJqZeUAzM8NAmpl5QDMzw0BmZkZAmpl5QGZmBkCamXlAmpk5QGZmRkCamTlAZmZGQGZmBkA="
   }
  ]
 }

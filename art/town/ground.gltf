@@ -1,5 +1,6 @@
 {
  "asset": {
+  "extras":{"worn":true},
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0"
  },

@@ -98,7 +98,8 @@
       "POSITION": 0,
       "NORMAL": 1,
       "TEXCOORD_0": 2,
-      "COLOR_0": 3
+      "COLOR_0": 3,
+      "TEXCOORD_1": 28
      },
      "indices": 4,
      "material": 0
@@ -448,6 +449,12 @@
    "componentType": 5123,
    "count": 390,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 28,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -618,6 +625,12 @@
    "byteLength": 780,
    "byteOffset": 61328,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 192,
+   "target": 34962
   }
  ],
  "samplers": [
@@ -630,6 +643,11 @@
   {
    "byteLength": 62108,
    "uri": "dome_bell_tower.bin"
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 192,
+   "uri": "data:application/octet-stream;base64,MzOjQM3MzD0AAAAAAAAAAAAAAAAAAAAAMzOjQGZmZj8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzcy8QM3MzD0AAAAAAAAAAAAAAAAAAAAAzcy8QGZmZj8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   }
  ]
 }

@@ -3,7 +3,8 @@
   "generator": "Khronos glTF Blender I/O v5.2.41",
   "version": "2.0",
   "extras": {
-   "buffer_md5": "9e516c5e89b5baac6ed8fa03bd23e2c0"
+   "buffer_md5": "9e516c5e89b5baac6ed8fa03bd23e2c0",
+   "worn": true
   }
  },
  "scene": 0,
