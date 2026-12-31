@@ -103,6 +103,33 @@ func test_bodies_of_light_stay_behind_and_go_away() -> void:
 	assert_true(trail._echoes.all(func(echo: DashEcho) -> bool: return not echo.visible))
 
 
+## On the diagonal the threads of air crossed his waist: the shader keeps them off the body it is
+## told about, so it has to know where he is until the last of them is gone.
+func test_the_air_knows_where_he_is() -> void:
+	var trail: DashTrail = _dodge._trail
+	var skeleton: Skeleton3D = _model.skeleton()
+	var hips: int = skeleton.find_bone(&"pelvis")
+	var from: Vector3 = _player.global_position
+	var frames: int = 0
+
+	_dodge.start(Vector3(1.0, 0.0, 1.0).normalized())
+
+	while trail.is_processing():
+		# now, and not at the step before: at first he goes 40 cm in each
+		trail._process(0.0)
+
+		var told: Vector3 = trail._air_paint.get_shader_parameter(&"hero")
+
+		assert_almost_eq(
+			told, skeleton.to_global(skeleton.get_bone_global_pose(hips).origin), Vector3.ONE * 0.02
+		)
+		frames += 1
+		await wait_process_frames(1)
+
+	assert_gt(frames, 20)
+	assert_gt(_player.global_position.distance_to(from), PlayerDodge.ROLL_DISTANCE * 0.9)
+
+
 func test_the_camera_falls_behind_and_comes_back() -> void:
 	var camera: PlayerCamera = _player.get_node(^"CameraYaw")
 	var fov: float = camera.lens().fov

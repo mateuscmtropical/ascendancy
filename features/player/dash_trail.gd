@@ -109,6 +109,7 @@ func _process(delta: float) -> void:
 
 	_clock += delta
 	_air_paint.set_shader_parameter(&"now", _clock)
+	_air_paint.set_shader_parameter(&"hero", _middle_of_him())
 
 	for echo in _echoes:
 		is_seen = echo.fade(delta) or is_seen
@@ -120,6 +121,15 @@ func _process(delta: float) -> void:
 
 	if not is_seen and _clock > _last_thread_ends and _left == _echoes.size():
 		set_process(false)
+
+
+## The hips in the world, now: an anchor on them is a frame late, 40 cm at the start of the dash.
+func _middle_of_him() -> Vector3:
+	var skeleton: Skeleton3D = _model.skeleton()
+
+	return skeleton.to_global(
+		skeleton.get_bone_global_pose(skeleton.find_bone(Footwork.HIPS[0])).origin
+	)
 
 
 func _kick_off(at: Vector3) -> void:

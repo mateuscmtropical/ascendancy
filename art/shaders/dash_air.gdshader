@@ -9,8 +9,13 @@ uniform float now = 0.0;
 // What is left of the threads for who looks along them: from behind they would be drawn over him.
 uniform float from_behind = 0.45;
 uniform vec3 tint : source_color = vec3(0.78, 0.92, 1.0);
+// The middle of his body in the world: no thread is drawn over him, whichever way he goes.
+uniform vec3 hero = vec3(0.0);
+// How far from it (m, aside and up) a thread in front of him shows again.
+uniform vec2 hero_size = vec2(0.8, 1.15);
 
 varying float light;
+varying vec3 place_at;
 
 
 void vertex() {
@@ -27,7 +32,21 @@ void vertex() {
 
 	light = mix(1.0, from_behind, smoothstep(0.55, 0.85, in_line));
 	light *= INSTANCE_CUSTOM.w * (1.0 - share) * step(0.0005, INSTANCE_CUSTOM.y);
+	place_at = world;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(world, 1.0)).xyz;
+}
+
+
+// 0 where the thread at that place stands between the eye and his body, 1 clear of him.
+float clear_of_hero(vec3 place, vec3 eye) {
+	vec3 ray = place - eye;
+	vec3 to_hero = hero - eye;
+	float reach = dot(to_hero.xz, ray.xz) / max(dot(ray.xz, ray.xz), 0.0001);
+	vec3 miss = ray * reach - to_hero;
+	float away = length(vec2(length(miss.xz), miss.y) / hero_size);
+
+	// behind him his own body hides it
+	return mix(1.0, smoothstep(0.65, 1.0, away), smoothstep(0.9, 1.05, reach));
 }
 
 
@@ -37,5 +56,5 @@ void fragment() {
 	float needle = max(1.0 - side / max(body, 0.001), 0.0);
 
 	ALBEDO = tint;
-	ALPHA = needle * needle * body * light;
+	ALPHA = needle * needle * body * light * clear_of_hero(place_at, CAMERA_POSITION_WORLD);
 }
