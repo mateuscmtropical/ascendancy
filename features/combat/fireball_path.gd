@@ -32,13 +32,17 @@ static func first_hit(
 
 	if not hit.is_empty():
 		found.append(hit)
-	hit = _sphere_hit(space, from, to, radius, BODY_MASK, exclude, false)
+	var query := PhysicsShapeQueryParameters3D.new()
+	_sphere.radius = radius
+	query.shape = _sphere
+	query.exclude = _excluded(exclude)
+	hit = _sphere_hit(space, from, to, query, BODY_MASK, false)
 	if not hit.is_empty():
 		found.append(hit)
-	hit = _sphere_hit(space, from, to, radius, Fireball.HIT_MASK, exclude, true)
+	hit = _sphere_hit(space, from, to, query, Fireball.HIT_MASK, true)
 	if not hit.is_empty():
 		found.append(hit)
-	found.append_array(_creature_hits(tree, from, to, radius, exclude))
+	_append_creature_hits(found, tree, from, to, radius, exclude)
 
 	if found.is_empty():
 		return {}
@@ -57,20 +61,15 @@ static func _sphere_hit(
 	space: PhysicsDirectSpaceState3D,
 	from: Vector3,
 	to: Vector3,
-	radius: float,
+	query: PhysicsShapeQueryParameters3D,
 	mask: int,
-	exclude: Node3D,
 	walls_only: bool
 ) -> Dictionary:
-	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
 	var fractions: PackedFloat32Array
 
-	_sphere.radius = radius
-	query.shape = _sphere
 	query.transform = Transform3D(Basis.IDENTITY, from)
 	query.motion = to - from
 	query.collision_mask = mask
-	query.exclude = _excluded(exclude)
 	fractions = space.cast_motion(query)
 
 	if fractions.is_empty() or fractions[1] >= 1.0:
@@ -92,19 +91,20 @@ static func _sphere_hit(
 
 
 ## Os bichos vivos cuja cápsula a bola encosta no passo (vazio onde não encosta).
-static func _creature_hits(
-	tree: SceneTree, from: Vector3, to: Vector3, radius: float, exclude: Node3D
-) -> Array[Dictionary]:
-	var hits: Array[Dictionary] = []
-
+static func _append_creature_hits(
+	hits: Array[Dictionary],
+	tree: SceneTree,
+	from: Vector3,
+	to: Vector3,
+	radius: float,
+	exclude: Node3D
+) -> void:
 	for node: Node in tree.get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
 		var creature := node as Creature
 		if creature != null and creature != exclude and not creature.vitals.is_dead():
 			var hit := CreatureShape.swept_hit(creature, from, to, radius)
 			if not hit.is_empty():
 				hits.append(hit)
-
-	return hits
 
 
 ## Ordem do sort_custom: o toque mais perto de from primeiro.

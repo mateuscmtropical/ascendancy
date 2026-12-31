@@ -1,0 +1,16 @@
+extends RefCounted
+var _trace:PackedVector3Array
+var width:float
+var mesh_test:=Sink.new()
+class Sink:
+	var events:Array
+	var normal:Vector3
+	var uv:Vector2
+	var uv2:Vector2
+	func clear_surfaces():events.clear()
+	func surface_begin(kind):events.append(kind)
+	func surface_end():events.append("end")
+	func surface_set_normal(v):normal=v
+	func surface_set_uv(v):uv=v
+	func surface_set_uv2(v):uv2=v
+	func surface_add_vertex(v):events.append([v,normal,uv,uv2])

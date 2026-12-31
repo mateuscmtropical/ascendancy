@@ -61,9 +61,29 @@ static func creature_above(part: Node) -> Creature:
 ## dele), normal, collider} ou vazio (FireballPath: o bicho não tem corpo de física).
 static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: float) -> Dictionary:
 	var size: Vector2 = creature.body_size()
-	var axis: PackedVector3Array = _axis(creature, size)
+	# Um candidato longe não precisa do par de pontos mais próximos. A margem é
+	# conservadora; para quadrúpedes usa a projeção real do eixo girado/escalado.
+	var lying: bool = creature.species in LYING_SPECIES
+	var transform: Transform3D = creature.global_transform
+	var half_axis: float = maxf(size.y * 0.5 - size.x, 0.0)
+	var offset: Vector3 = (transform.basis.z if lying else Vector3.UP) * half_axis
+	var here: Vector3 = transform.origin
+	var reach: float = size.x + radius + 1.0
+	var reach_x: float = reach + absf(offset.x)
+	var reach_z: float = reach + absf(offset.z)
+	if (
+		here.x < minf(from.x, to.x) - reach_x or here.x > maxf(from.x, to.x) + reach_x
+		or here.z < minf(from.z, to.z) - reach_z or here.z > maxf(from.z, to.z) + reach_z
+	):
+		return {}
+
+	var belly: float = (
+		CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size if lying else 0.0
+	)
+	var lift: float = maxf(belly, size.x) if lying else size.y * 0.5
+	var center: Vector3 = here + Vector3.UP * lift
 	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
-		axis[0], axis[1], from, to
+		center - offset, center + offset, from, to
 	)
 	var outward: Vector3 = closest[1] - closest[0]
 
