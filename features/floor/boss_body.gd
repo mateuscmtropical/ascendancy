@@ -2,16 +2,7 @@ class_name BossBody
 extends CreatureBody
 ## O corpo do chefe (Boss). Com cena própria no BossCatalog (o cavaleiro), veste a cena; sem ela, o
 ## corpo da espécie ampliado. A vida fica na barra grande embaixo da tela (BossBar), então a
-## barrinha e o nome em cima da cabeça não aparecem; menos no chefe de fases contadas
-## (phase_shares), que a tem em cima da cabeça, uma linha por fase (dono, 21/12). O golpe que ele
-## leva não corta o golpe dele.
-
-## Um pilar que passa na frente não pisca a barra.
-const WALL_SECONDS: float = 0.4
-const STACK_SHADER: Shader = preload("res://features/floor/boss_stack_bar.gdshader")
-## Largura e altura das três linhas juntas (m) e quanto o nome fica acima delas. Números do Claude.
-const STACK_SIZE: Vector2 = Vector2(1.7, 0.36)
-const NAME_ABOVE_STACK: float = 0.24
+## barrinha e o nome em cima da cabeça não aparecem. O golpe que ele leva não corta o golpe dele.
 
 ## A mão livre de quem tem o corpo do herói.
 const MAN_HAND: String = "hand_l"
@@ -36,18 +27,12 @@ var sheds_shield: bool = false
 var poses: String = ""
 ## Gente de corpo de bandido (BossOutfit): arma, pele, roupa e os clipes do herói por golpe.
 var outfit: Dictionary = {}
-## A vida em que começa cada fase depois da primeira; com ela, a barra de três linhas e o nome.
-var phase_shares: Array = []
-var shown_name: String = ""
 ## A luz no corpo dele (BossSheen).
 var sheen: Dictionary = {}
 ## A cor do risco dos golpes dele (BlowRibbons).
 var ribbon: Color = Color.TRANSPARENT
 
 var _trappings: Array[MeshInstance3D] = []
-## Lutando, a barra de três linhas não some, a não ser com uma parede entre ela e a câmera.
-var _keeps_bar: bool = false
-var _hidden_seconds: float = 0.0
 ## O golpe que segue quando o clipe de ligação acaba, e em que segundo dele.
 var _next_clip: StringName = &""
 var _next_seconds: float = 0.0
@@ -66,16 +51,13 @@ func wear(info: Dictionary) -> void:
 	sheds_shield = info.get("sheds_shield", false)
 	outfit = info.get("outfit", {})
 	poses = info.get("poses", "")
-	phase_shares = info.get("phase_shares", [])
-	shown_name = info["name"]
 	sheen = info.get("sheen", {})
 	ribbon = info.get("ribbon", Color.TRANSPARENT)
 
 
 func build(species: Creature.Species, is_archer: bool) -> void:
-	if phase_shares.is_empty():
-		_bar.layers = 0
-		_name_tag.layers = 0
+	_bar.layers = 0
+	_name_tag.layers = 0
 
 	if scene_path.is_empty():
 		super(species, is_archer)
@@ -92,22 +74,10 @@ func build(species: Creature.Species, is_archer: bool) -> void:
 	_capsule.visible = false
 	add_child(_capsule)
 
-	if not phase_shares.is_empty():
-		_stack_bar()
-
-
-## A luta começou ou parou: a barra de três linhas e o nome ficam à mostra ou somem.
-func keep_bar(is_kept: bool) -> void:
-	_keeps_bar = is_kept and not phase_shares.is_empty()
-	_name_tag.visible = _keeps_bar or _is_marked
-
 
 func follow(
 	delta: float, health_share: float, ground_speed: float, walk_speed: float, is_wary: bool = false
 ) -> void:
-	if _keeps_bar:
-		_bar_seconds = BAR_SECONDS
-
 	if _feet == null:
 		_feet = CreatureFeet.new(get_parent() as Creature)
 
@@ -118,33 +88,6 @@ func follow(
 		_was_treading = false
 
 	_has_trodden = false
-	_hidden_seconds = _hidden_seconds + delta if _is_behind_a_wall() else 0.0
-	_bar.visible = _bar.visible and _hidden_seconds < WALL_SECONDS
-
-
-## Barra e nome são desenhados por cima de tudo: de outro salão, liam-se através da pedra.
-func _is_behind_a_wall() -> bool:
-	var camera: Camera3D = get_viewport().get_camera_3d()
-
-	if camera == null or not _bar.visible:
-		return false
-
-	return not (
-		get_world_3d()
-		. direct_space_state
-		. intersect_ray(
-			PhysicsRayQueryParameters3D.create(
-				camera.global_position, _bar.global_position, Destruction.WORLD_LAYER
-			)
-		)
-		. is_empty()
-	)
-
-
-## O alvo solto no meio da luta não apaga o nome.
-func mark(is_target: bool) -> void:
-	super(is_target)
-	_name_tag.visible = _keeps_bar or is_target
 
 
 ## Apanhou: o branco e a marca do golpe, sem o clipe do tranco (ele não larga o golpe que está
@@ -432,17 +375,3 @@ func _learn_moves() -> void:
 
 	for bone: String in moves.BULK:
 		skeleton.set_bone_pose_scale(skeleton.find_bone(bone), Vector3.ONE * moves.BULK[bone])
-
-
-## A barra dos bichos vira a de três linhas, com o nome dele em cima.
-func _stack_bar() -> void:
-	var material: ShaderMaterial = ShaderMaterial.new()
-	var quad: QuadMesh = QuadMesh.new()
-
-	material.shader = STACK_SHADER
-	material.set_shader_parameter(&"cuts", Vector2(phase_shares[0], phase_shares[1]))
-	quad.size = STACK_SIZE
-	quad.material = material
-	_bar.mesh = quad
-	_name_tag.text = shown_name
-	_name_tag.position.y = NAME_ABOVE_STACK
