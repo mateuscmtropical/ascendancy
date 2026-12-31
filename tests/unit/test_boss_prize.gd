@@ -122,16 +122,16 @@ func test_restoring_in_the_last_phase_brings_him_back_to_the_first() -> void:
 	assert_eq(_fight.boss._boss_body()._model.arms().in_hand, KnightArms.DAGGERS)
 
 
-# Dono, 21/12: a vida fica em cima do cavaleiro; embaixo da tela, só a notícia e o prêmio.
-func test_the_bottom_bar_only_tells_the_win() -> void:
+# Dono, 29/12: a vida do cavaleiro embaixo da tela, como a dos outros, e depois o prêmio.
+func test_his_bars_open_with_the_fight_and_tell_the_win() -> void:
 	_enter_arena()
 	await wait_seconds(BossBar.FADE_SECONDS + 0.2)
-	assert_false(_fight._bar.is_shown())
+	assert_true(_fight._bar.is_shown())
+	assert_eq(_fight._bar.rows().size(), 3)
 	_beat(_fight.boss)
 	await wait_seconds(BossBar.FADE_SECONDS + 0.2)
 
 	assert_true(_fight._bar.is_shown())
-	assert_true(_fight._bar._is_text_only)
 	assert_string_contains(_fight._bar.prize_text, "Oathbreaker")
 
 

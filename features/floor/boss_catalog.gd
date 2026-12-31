@@ -351,7 +351,7 @@ static func rage_of(id: StringName, phase: int) -> Dictionary:
 	return rage if rage.get("phase", 0) == phase else {}
 
 
-## Se a vida dele fica em cima da cabeça, uma linha por fase (senão, na barra embaixo da tela).
+## Se a barra dele, embaixo da tela, tem uma linha por fase (senão, uma só com um risco).
 static func has_stacked_bar(id: StringName) -> bool:
 	return of(id).has("phase_shares")
 

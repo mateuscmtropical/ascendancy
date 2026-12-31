@@ -22,6 +22,9 @@ const VERTEX_STRIDE: int = 7
 const TOLERANCE: float = 0.015
 ## the gait's modifier (none: trot)
 const GAITS: Array = [[&"sprint"], [&""], [&"walk"]]
+## the clips of what he does between one step and another (MoveShift) with the buckler on the arm
+const PASSING_CLIPS: String = "moves/*_Armed"
+const CLIP_FPS: float = 30.0
 
 var _player: PlayerController
 var _hands: WeaponHands
@@ -47,6 +50,8 @@ func before_each() -> void:
 	for capsule in ApparelSway.BODY_CAPSULES:
 		_anchor(capsule[0])
 		_anchor(capsule[1])
+
+	_anchor(WeaponHands.OFF_BONE)
 
 	Engine.max_fps = GAME_FPS
 	await wait_physics_frames(5)
@@ -102,6 +107,53 @@ func test_running_and_raising_the_shield_keep_the_buckler_out_of_the_body(
 			% [gait if gait else &"trot", running * 100.0, stepping * 100.0, standing * 100.0]
 		)
 	)
+
+
+## Braking, turning back, throwing a foot to the side and landing bring the knees up as much as the
+## run: they went 7 to 10 cm into the buckler (31/12). At rest it already sits against the hip.
+func test_no_knee_goes_through_the_buckler_between_two_steps() -> void:
+	var animation: AnimationPlayer = _model.get_node("AnimationPlayer")
+	var hand: Transform3D = (_anchors[WeaponHands.OFF_BONE] as Node3D).global_transform
+	var held: PackedVector3Array = hand.affine_inverse() * _buckler_points()
+	var clips: Array = Array(animation.get_animation_list()).filter(
+		func(clip: String) -> bool: return clip.match(PASSING_CLIPS)
+	)
+	var resting: float = _deepest_in(animation, "melee/Idle_Armed", held)
+
+	assert_gt(clips.size(), 15)
+	assert_gt(held.size(), 100)
+
+	for clip: String in clips:
+		var deepest: float = _deepest_in(animation, clip, held)
+
+		assert_lt(
+			deepest, resting + TOLERANCE, "%s: %.1f cm into the buckler" % [clip, deepest * 100.0]
+		)
+
+
+## The most the buckler (held: its points from the hand) sits inside the body in that clip.
+func _deepest_in(animation: AnimationPlayer, clip: String, held: PackedVector3Array) -> float:
+	var skeleton: Skeleton3D = _model.skeleton()
+	var deepest: float = -INF
+
+	animation.play(clip)
+
+	for frame in ceili(animation.get_animation(clip).length * CLIP_FPS):
+		animation.seek(frame / CLIP_FPS, true)
+
+		for bone: StringName in _anchors:
+			(_anchors[bone] as Node3D).global_transform = (
+				skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone))
+			)
+
+		var points: PackedVector3Array = (
+			(_anchors[WeaponHands.OFF_BONE] as Node3D).global_transform * held
+		)
+
+		for capsule in ApparelSway.BODY_CAPSULES:
+			deepest = maxf(deepest, _depth_into(capsule, points))
+
+	return deepest
 
 
 func _deepest_over(seconds: float) -> float:

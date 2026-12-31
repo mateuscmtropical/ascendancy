@@ -35,6 +35,8 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	for action: StringName in [&"move_forward", PlayerDodge.ACTION, &"jump"]:
+		Input.action_release(action)
 	HitStop.release()
 	Engine.time_scale = 1.0
 
@@ -263,3 +265,51 @@ func test_a_tap_before_heavy_recovery_is_delivered_by_the_live_physics_tree(
 	else:
 		assert_gt(_player.velocity.y, 0.0, "a real takeoff on the opening frame")
 		assert_false(_dodge.take_jump(), "the same tap cannot jump twice")
+
+
+## Esquivas seguidas com direcional apertado (emendadas no buffer antes do fim do clipe): a nova
+## rolagem reinicia o clipe do começo em vez de continuar do fim e travar parada.
+func test_chained_rolls_while_moving_restart_the_roll_clip_from_the_start() -> void:
+	var model: CharacterModel = _player._model
+	var anim: AnimationPlayer = model._animation_player
+
+	_player.set_physics_process(true)
+	Input.action_press(&"move_forward")
+	_dodge.start(Vector3.FORWARD)
+	await wait_seconds(PlayerDodge.ROLL_SECONDS * PlayerDodge.RELEASE_SHARE - 0.06)
+	# Pede a segunda esquiva dentro do buffer antes da primeira liberar em RELEASE_SHARE.
+	Input.action_press(PlayerDodge.ACTION)
+	await wait_physics_frames(2)
+	Input.action_release(PlayerDodge.ACTION)
+	await wait_physics_frames(6)
+
+	assert_true(_dodge.is_rolling(), "segunda esquiva emendada começou")
+	assert_lt(
+		model.animation_seconds(),
+		0.35,
+		"a segunda rolagem reiniciou do começo do clipe, sem ficar presa perto do fim"
+	)
+
+	await wait_seconds(PlayerDodge.ROLL_SECONDS * PlayerDodge.RELEASE_SHARE * 0.4)
+
+	assert_true(_dodge.is_rolling(), "ainda no meio da segunda esquiva")
+	assert_true(anim.is_playing(), "clipe da rolagem continua tocando sem congelar")
+
+
+## Ao esquivar a partir de parado ou de um golpe, o Footwork solta os pés e o flourish_yaw zera
+## para o esqueleto não brigar com a cambalhota em esquivas seguidas.
+func test_repeated_rolls_from_idle_release_footwork_and_clear_flourish() -> void:
+	var model: CharacterModel = _player._model
+	var feet: Footwork = HeroFeet.of(model)
+
+	_player.set_physics_process(true)
+	await wait_physics_frames(5)
+	model.flourish_yaw = 0.6
+	assert_true(feet.is_held(), "parado no chão o Footwork segura os pés")
+
+	_dodge.start(Vector3.RIGHT)
+	await wait_physics_frames(2)
+
+	assert_false(feet.is_held(), "Footwork solta ao entrar na esquiva")
+	assert_false(feet.active, "Footwork desliga na esquiva para não puxar os pés atrás")
+	assert_almost_eq(model.flourish_yaw, 0.0, 0.001, "giro de golpe não fica preso na rolagem")
