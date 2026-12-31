@@ -127,4 +127,11 @@ static func pose(role: StringName, seconds: float, phase: float, clip: StringNam
 				var land := pulse(phase, 0.59, 0.83, 0.85, 1.0)
 				return Vector3(-0.105 * push + 0.12 * land, 0, -0.058 * push)
 			turn = Vector3(0, 0.18, 0.12) * pulse(fposmod(seconds, 3.6), 0.2, 0.6, 1.1, 1.68)
+		&"couple":
+			var embraces := clip == &"combat/Couple_Embrace"
+			var side := 1.0 if embraces else -1.0
+			var t := fposmod(seconds + (0.0 if embraces else 4.0), 8.0)
+			var listen := pulse(t, 0.3, 0.98, 2.54, 3.6)
+			var answer := pulse(t, 2.3, 2.61, 2.68, 3.12)
+			turn = Vector3(0.065 * answer, side * 0.105 * listen, -side * 0.033 * listen)
 	return turn

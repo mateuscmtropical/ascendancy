@@ -99,6 +99,8 @@ func _ready() -> void:
 	_model.uses_distance_detail = true
 	_model.scale = Vector3.ONE * body_scale
 	add_child(_model)
+	if idle_animation == &"combat/Couple_Embrace" or idle_animation == &"combat/Couple_Lean":
+		manner = &"couple"
 	if walk_animation == &"combat/Saci_Hop":
 		manner = &"hop"
 	if manner == &"" and is_walking and walk_animation == WALK_ANIMATION:
