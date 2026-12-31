@@ -246,17 +246,15 @@ func _fill_move_torso(move: StringName, up: float, is_shut: bool) -> void:
 		&"box_drop":
 			var pre: float = smoothstep(0.05, 0.4, clock) * (1.0 - smoothstep(0.42, 0.5, clock))
 			var air: float = smoothstep(0.44, 0.56, clock) * (1.0 - smoothstep(0.92, 0.99, clock))
-			var slam: float = exp(-maxf(clock - 0.98, 0.0) * 8.0) if clock >= 0.98 else 0.0
+			var slam := JawArts.rebound(_since())
 			var dive: float = smoothstep(0.68, 0.96, clock) * air
-			var roll: float = 0.18 * _hit_side * air + sin(clock * 52.0) * 0.06 * slam
-
+			var roll: float = 0.18 * _hit_side * air + 0.09 * _hit_side * slam
 			_pose_pos.y = lerpf(_pose_pos.y, -STAND, 1.0 - up)
 			_pose_rot = Vector3(-0.32 * air * (1.0 - dive) + 0.42 * dive, 0.0, roll)
 			_pose_scl = _squash_vec(1.0 - 0.2 * pre + 0.16 * air - 0.26 * slam)
 		&"clam":
 			var sh: float = smoothstep(0.65, 1.08, clock) * (1.0 if is_shut else 0.0)
 			var sw: float = smoothstep(1.08, 1.2, clock) * (1.0 - smoothstep(1.56, 1.72, clock))
-
 			_pose_pos += Vector3(sin(clock * 68.0) * 0.025 * sh, 0.1 * sw, 0.0)
 			_pose_rot = Vector3(0.22 * sw, 0.0, cos(clock * 74.0) * 0.04 * sh - 0.26 * sw)
 			_pose_scl = _squash_vec(1.0 - 0.12 * sh + 0.14 * sw)
@@ -303,17 +301,18 @@ func _open(is_asleep: bool, is_shut: bool, delta: float) -> void:
 		wanted = GAPE * 0.78 + sin(_seconds * 17.0) * 6.0 * (1.0 - _dead)
 	elif move != &"":
 		var info: Dictionary = _artist()._move
-
 		swift = 52.0
 		if info.has("tongue"):
 			wanted = lerpf(AJAR, GAPE * 0.88, maxf(_coil, _tongue_share(info, _artist()._clock)))
 		elif move == &"hop_back":
 			wanted = lerpf(AJAR, GAPE * 0.55, sin(_move_progress * PI))
+		elif move in [&"gulp", &"chomp", &"triple_snap"]:
+			swift = 65.0
+			wanted = JawArts.bite(_artist(), _coil, _since(), _hit_index, AJAR, GAPE)
 		elif _strike > 0.65 or _through > 0.2:
 			wanted = 2.0 * (1.0 - _strike)
 		else:
 			wanted = lerpf(AJAR, GAPE, _coil)
-
 	_jaw = lerpf(_jaw, wanted, minf(delta * swift, 1.0)) if delta > 0.0 else wanted
 	_lid.rotation_degrees.x = -_jaw
 

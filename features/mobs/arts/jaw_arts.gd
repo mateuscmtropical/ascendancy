@@ -142,3 +142,20 @@ const LOCKJAW: Dictionary = {
 		},
 	},
 }
+
+
+## A caixa se comprime, rebate e assenta. Antes do acerto, age vale INF.
+static func rebound(age: float) -> float:
+	return exp(-age * 8.5) * cos(age * 22.0) if age < 0.55 else 0.0
+
+
+## A dobradiça bate no acerto. A terceira mordida abre inteira e segura o fecho.
+static func bite(
+	artist: CreatureArtist, coil: float, age: float, index: int, rest: float, gape: float
+) -> float:
+	var final := artist.current() == &"triple_snap" and index == 2
+	var peak := gape if final or artist.current() == &"gulp" else gape * 0.82
+	var angle := lerpf(rest, peak, smoothstep(0.0, 0.12, coil))
+	var close := smoothstep(0.012, 0.095, artist.seconds_to_strike())
+	var pause := 0.11 if final else 0.055
+	return angle * close * smoothstep(pause, pause + 0.105, age)
