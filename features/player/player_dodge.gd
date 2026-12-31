@@ -143,8 +143,74 @@ func start(direction: Vector3) -> void:
 	fighter.cancel()
 	fighter.is_rolling = true
 	player.set_physics_process(false)
-	model.play_animation(_roll_animation(), _roll_pace(), (model as CharacterModel).dash_blend)
+	_play_roll_animation()
 	rolled.emit()
+
+
+## Solta as camadas de passo/postura (Footwork, StrideTree, RunLean, SlopeFeet, flourish_yaw) e
+## garante que o clipe da rolagem reinicie de 0,0 mesmo quando uma nova esquiva emenda na anterior
+## antes de PlayerController trocar a animação (evitando clipe congelado no fim).
+func _play_roll_animation() -> void:
+	var character: CharacterModel = model as CharacterModel
+	var clip: StringName = _roll_animation()
+	var pace: float = _roll_pace()
+	var blend: float = character.dash_blend if character != null else 0.08
+
+	_release_motion_layers(character)
+
+	if character != null:
+		var anim_player: AnimationPlayer = character._animation_player
+		var skeleton: Skeleton3D = character.skeleton()
+
+		if anim_player != null and anim_player.current_animation == clip:
+			var fade: PoseFade = (
+				skeleton.get_node_or_null(^"PoseFade") as PoseFade if skeleton != null else null
+			)
+
+			if fade != null:
+				fade.start(blend)
+
+			anim_player.stop()
+			blend = 0.0
+
+	model.play_animation(clip, pace, blend)
+
+
+func _release_motion_layers(character: CharacterModel) -> void:
+	if character == null:
+		return
+
+	character.flourish_yaw = 0.0
+	player._stand_straight()
+
+	var stride_tree: StrideTree = character.get_node_or_null(^"StrideTree") as StrideTree
+
+	if stride_tree != null:
+		stride_tree.stop()
+
+	var skeleton: Skeleton3D = character.skeleton()
+
+	if skeleton == null:
+		return
+
+	var feet: Footwork = skeleton.get_node_or_null(HeroFeet.NODE) as Footwork
+
+	if feet != null:
+		feet.stand_again()
+		if feet.stride != null:
+			feet.stride.travel(0.0)
+
+	var lean: RunLean = skeleton.get_node_or_null(^"RunLean") as RunLean
+	var slopes: SlopeFeet = skeleton.get_node_or_null(^"SlopeFeet") as SlopeFeet
+
+	if lean != null:
+		lean._untold_seconds = RunLean.LOOSE_SECONDS + 1.0
+
+	if slopes != null:
+		slopes._found.fill(Vector3.ZERO)
+		slopes._shown.fill(Vector3.ZERO)
+		slopes._sink = 0.0
+		slopes._sleep()
 
 
 func _roll(delta: float) -> void:

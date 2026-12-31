@@ -263,6 +263,30 @@ func test_with_no_mana_nothing_starts() -> void:
 	assert_signal_not_emitted(_cast, "cast_started")
 
 
+## Dois cliques rápidos seguidos: o primeiro já foi solto antes do disparo, e o segundo chega perto
+## do fim do preparo — o primeiro nunca pode virar carga segurada por causa do segundo clique.
+func test_rapid_clicks_during_windup_do_not_turn_a_tap_into_a_held_charge() -> void:
+	var strike_frames: int = _steps(_cast.picked.numbers.strike_seconds)
+
+	watch_signals(_cast)
+	Input.action_press(QuickCast.ACTION)
+	_cast.ask(QuickCast.ACTION)
+	await wait_physics_frames(2)
+	Input.action_release(QuickCast.ACTION)
+	await wait_physics_frames(maxi(strike_frames - 4, 1))
+	# Segundo clique rápido chega enquanto o primeiro ainda termina o preparo.
+	Input.action_press(QuickCast.ACTION)
+	_cast.ask(QuickCast.ACTION)
+	await wait_physics_frames(4)
+	Input.action_release(QuickCast.ACTION)
+
+	assert_false(
+		_cast.is_charging(),
+		"primeiro clique já solto não entra em carga segurada só porque o segundo chegou"
+	)
+	assert_signal_emitted(_cast, "cast_struck")
+
+
 func _flat_speed() -> float:
 	return Vector2(_player.velocity.x, _player.velocity.z).length()
 
