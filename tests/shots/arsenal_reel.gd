@@ -22,6 +22,12 @@ func _run() -> void:
 	_hands = _player.get_node("WeaponHands")
 	_inventory = _player.get_node("Inventory")
 	await _wait(0.7)
+	await _demonstrate()
+	print("REEL ", "FAILED" if _failed else "COMPLETE")
+	get_tree().quit(1 if _failed else 0)
+
+
+func _demonstrate() -> void:
 	_arm(&"adaga", &"alphas_fang")
 	await _combo("scissors", WeaponHands.BLOCK_ACTION, 3)
 	await _combo("contact", WeaponHands.BLOCK_ACTION, 3, true)
@@ -57,8 +63,6 @@ func _run() -> void:
 	await _combo("club", PUNCH, 4)
 	await _clear()
 	await _arrows()
-	print("REEL ", "FAILED" if _failed else "COMPLETE")
-	get_tree().quit(1 if _failed else 0)
 
 
 func _arm(main: StringName, off: StringName = &"") -> void:

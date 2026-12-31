@@ -33,6 +33,9 @@ func follow(fighter: UnarmedFighter, is_cut: bool) -> bool:
 	right = Vector3.ZERO
 	left = Vector3.ZERO
 	trunk = Vector3.ZERO
+	if fighter.is_attacking() and fighter.current_attack() == Attack.BASH:
+		_buckler(fighter.current_move(), fighter.move_seconds())
+		return true
 	if not is_cut or TidewakeMove.applies(fighter):
 		return false
 
@@ -99,6 +102,31 @@ func follow(fighter: UnarmedFighter, is_cut: bool) -> bool:
 		left = right * Vector3(1, -1, -1)
 		right = Vector3.ZERO
 	return true
+
+
+## Crucible, 40,8–42,6 s. Encolhe atrás do escudo, empurra com a perna de
+## trás e estende. As duas mãos permanecem solidárias ao escudo do clipe.
+func _buckler(move: Move, now: float) -> void:
+	var strike: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
+	var heavy := move == Move.BASH_HEAVY
+	var side := -1.0 if move == Move.BASH_2 else 1.0
+	var settle := ComboRhythm.link_seconds(move) - strike
+	var release := smoothstep(-minf(0.18, strike * 0.55), 0.0, now - strike)
+	var brace := smoothstep(0.0, strike * 0.44, now) * (1.0 - release)
+	var drive := release * (1.0 - smoothstep(0.15 * settle, settle, now - strike))
+	var lift := smoothstep(0.0, settle * 0.58, now - strike) * drive
+	hips = Vector3(-0.038 * side, -0.055, -0.04) * brace
+	hips += Vector3(0.026 * side, -0.018, 0.046) * drive
+	trunk = Vector3(0.13, -0.15 * side, -0.1 * side) * brace
+	trunk += Vector3(0.065, 0.08 * side, 0.04 * side) * drive
+	if heavy:
+		# A carga espera baixa. O clipe já faz a descida da borda no contato.
+		hips.y -= 0.052 * smoothstep(0.28, 0.8, now) * brace
+		hips.z += 0.048 * drive
+		trunk.x -= 0.21 * lift
+	else:
+		hips.y += lift * (0.065 if move == Move.BASH_2 else 0.032)
+		trunk.x -= 0.18 * lift
 
 
 ## Antes do golpe segurado, a arma troca de apoio. O braço direito prepara

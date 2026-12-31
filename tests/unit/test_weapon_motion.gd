@@ -275,3 +275,22 @@ func test_dagger_sparks_follow_travel_and_clear_when_the_tap_becomes_a_charge() 
 		assert_eq(trail.glint.mesh.get_surface_count(), 0)
 	assert_eq(counts[1], counts[2])
 	assert_eq(counts[0], counts[1])
+
+
+func test_buckler_crosses_on_return_and_drives_with_both_hands() -> void:
+	var pose := Motion.new()
+	for move in [Move.BASH_1, Move.BASH_2, Move.BASH_HEAVY]:
+		_fighter._start_move(Attack.BASH, move)
+		_fighter._move_seconds = MoveTimes.STRIKE_SECONDS_BY_MOVE[move] * 0.44
+		assert_true(pose.follow(_fighter, false))
+		assert_lt(pose.hips.y, 0.0)
+		assert_eq(pose.trunk.y > 0.0, move == Move.BASH_2)
+		_fighter._move_seconds = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
+		pose.follow(_fighter, false)
+		assert_gt(pose.hips.z, 0.0)
+		assert_eq(pose.right.length() + pose.left.length(), 0.0)
+		_fighter._move_seconds = ComboRhythm.link_seconds(move)
+		pose.follow(_fighter, false)
+		assert_almost_eq(pose.hips.length() + pose.trunk.length(), 0.0, 0.0001)
+		_fighter.cancel()
+		assert_false(pose.follow(_fighter, false))
