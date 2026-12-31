@@ -1,0 +1,169 @@
+extends GutTest
+## The cuts of the sword (SwordFlow) as he gives them in the game, with one hand and with both on
+## the hilt, by the pace of the presses: one after the other, each after the end of the one before,
+## and each from rest. He stands on the ground, a foot that stands stays, and the hips go from one
+## cut into the next as hips do.
+
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const BOTH_HANDS: WeaponPoses.Hold = WeaponPoses.Hold.TWO_HAND
+## Presses this many frames apart, as who mashes the button, who waits for the end of each cut and
+## who gives one from rest at a time; and what a foot that stands may slide in one frame (m).
+const PRESS_FRAMES: Array[int] = [10, 50, 130]
+const COMBO_FRAMES: int = 330
+const MAX_SLIP: float = 0.03
+const MAX_LOWER_FOOT: float = 0.1
+## Between two cuts, for a couple of frames, the pose is a mix of both and a toe dips this much (m).
+const MAX_BURIED: float = 0.06
+## The hips go no faster than this in the body (m/s), read over this long (s) at least.
+const HIPS_SPEED: float = 5.2
+const READING: float = 1.0 / 60.0
+
+var _lower_foot: Array[float] = []
+var _slips: Array[float] = []
+var _last_toes: Array[Vector3] = [Vector3.INF, Vector3.INF]
+## How fast the hips went, where they were in the reading before and how long ago that was.
+var _hips_speeds: Array[float] = []
+var _last_hips: Vector3 = Vector3.INF
+var _since: float = 0.0
+var _last_frame: int = 0
+
+
+func before_each() -> void:
+	_lower_foot.clear()
+	_slips.clear()
+	_last_toes = [Vector3.INF, Vector3.INF]
+	_hips_speeds.clear()
+	_last_hips = Vector3.INF
+
+
+# With the first cut of a combo out of the guard, or out of the end of the one before it, always on
+# the same clip, a foot jumped 28 cm along the ground and the hips went 6 m/s.
+func test_in_the_game_he_cuts_standing_on_the_ground(
+	play: Array = use_parameters(_plays())
+) -> void:
+	var hold: WeaponPoses.Hold = play[0]
+	var player: PlayerController = _spawn_player()
+	var fighter: UnarmedFighter = player.get_node(^"UnarmedFighter")
+	var model: CharacterModel = player.get_node(^"CharacterModel")
+	var hands: WeaponHands = player.get_node(^"WeaponHands")
+
+	await wait_physics_frames(10)
+
+	if hold == BOTH_HANDS:
+		(player.get_node(^"Inventory") as Inventory).unequip(&"broquel")
+
+	hands.set_armed(true)
+
+	if hold == BOTH_HANDS:
+		hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
+
+	assert_eq(hands.is_two_handed(), hold == BOTH_HANDS)
+	await wait_physics_frames(40)
+	model.skeleton().skeleton_updated.connect(_measure_feet.bind(model, fighter))
+
+	for frame in COMBO_FRAMES:
+		if frame % play[1] == 0:
+			fighter.request_attack(UnarmedFighter.Attack.SLASH)
+
+		await wait_physics_frames(1)
+
+	assert_gt(_lower_foot.size(), 60, "frames of the cuts were measured")
+	assert_lt(_lower_foot.max(), MAX_LOWER_FOOT, "metres of the lower foot, at its highest")
+	assert_gt(_lower_foot.min(), -MAX_BURIED, "metres of the lower foot, at its lowest")
+	assert_lt(_middle(_lower_foot), 0.02, "metres of the lower foot, half of the time")
+	assert_lt(_slips.max(), MAX_SLIP, "metres a standing foot slid in a frame")
+	assert_lt(_hips_speeds.max(), HIPS_SPEED, "m/s of the hips")
+
+
+func _measure_feet(model: CharacterModel, fighter: UnarmedFighter) -> void:
+	var skeleton: Skeleton3D = model.skeleton()
+	var feet: Footwork = HeroFeet.of(model)
+	var heights: Array[float] = []
+
+	if not fighter.is_attacking() or not SwordFlow.has(model.current_animation()):
+		_last_toes = [Vector3.INF, Vector3.INF]
+		_last_hips = Vector3.INF
+
+		return
+
+	_measure_hips(model)
+
+	for side in 2:
+		var bone: int = skeleton.find_bone(Footwork.LEGS[side][3])
+		var toes: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		var height: float = toes.y - 0.015
+		var is_standing: bool = height < 0.012 and not feet.is_stepping(side)
+
+		heights.append(height)
+		toes.y = 0.0
+
+		if is_standing and _last_toes[side].is_finite():
+			_slips.append(toes.distance_to(_last_toes[side]))
+
+		_last_toes[side] = toes if is_standing else Vector3.INF
+
+	_lower_foot.append(heights.min())
+
+
+## The pose goes on once in each frame, and the blow that lands asks for it again.
+func _measure_hips(model: CharacterModel) -> void:
+	var skeleton: Skeleton3D = model.skeleton()
+	var bone: int = skeleton.find_bone(Footwork.HIPS[0])
+	var hips: Vector3 = model.to_local(
+		skeleton.to_global(skeleton.get_bone_global_pose(bone).origin)
+	)
+
+	if Engine.get_process_frames() != _last_frame:
+		_since += get_process_delta_time()
+		_last_frame = Engine.get_process_frames()
+
+	if _last_hips.is_finite() and _since < READING:
+		return
+
+	if _last_hips.is_finite():
+		_hips_speeds.append(hips.distance_to(_last_hips) / _since)
+
+	_last_hips = hips
+	_since = 0.0
+
+
+func _middle(values: Array[float]) -> float:
+	var sorted: Array[float] = values.duplicate()
+
+	sorted.sort()
+
+	return sorted[sorted.size() / 2]
+
+
+## Each hold with each pace of the presses.
+func _plays() -> Array:
+	var plays: Array = []
+
+	for hold: WeaponPoses.Hold in [WeaponPoses.Hold.SHIELD, BOTH_HANDS]:
+		for frames in PRESS_FRAMES:
+			plays.append([hold, frames])
+
+	return plays
+
+
+func _press(action: StringName) -> InputEventAction:
+	var press: InputEventAction = InputEventAction.new()
+
+	press.action = action
+	press.pressed = true
+
+	return press
+
+
+func _spawn_player() -> PlayerController:
+	var floor_body: StaticBody3D = StaticBody3D.new()
+	var floor_shape: CollisionShape3D = CollisionShape3D.new()
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	floor_body.add_child(floor_shape)
+	add_child_autofree(floor_body)
+	# A final sample can still be inside Skeleton3D.skeleton_updated at teardown.
+	add_child_autoqfree(player)
+
+	return player

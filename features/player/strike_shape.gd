@@ -59,6 +59,7 @@ func follow(fighter: UnarmedFighter) -> void:
 	var move: Move = fighter.current_move()
 	var pace: float = fighter.animation_speed_of(move)
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
+	var clip: StringName = fighter.animation_of(move)
 	var is_cut: bool = (
 		fighter.is_attacking()
 		and FighterMoves.SLASH_MOVES.has(move)
@@ -78,6 +79,10 @@ func follow(fighter: UnarmedFighter) -> void:
 			FROM_ABOVE.has(move),
 			BlowFlourish.is_rightward(fighter)
 		)
+
+		# The clip coils and folds by itself (SwordFlow): only the side it leans to is added.
+		if SwordFlow.has(clip):
+			_wanted = Vector3(0.0, 0.0, _wanted.z * SwordFlow.lean_of(clip))
 
 		if TidewakeMove.applies(fighter):
 			_wanted += TidewakeMove.coil(move, fighter.move_seconds() / strike)

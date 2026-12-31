@@ -51,8 +51,8 @@ func test_each_clip_joins_its_blow_and_ends_in_a_guard() -> void:
 		poser.pose(guard, 0.0)
 		guards.append(poser.blade_point(0.5))
 
-	for blow in ComboFinish.FINISHES:
-		var finish: Array = ComboFinish.FINISHES[blow]
+	for blow: StringName in ComboFinish.FINISHES.keys() + _flow_ends():
+		var finish: Array = ComboFinish.FINISHES.get(blow, SwordFlow.finish_of(blow))
 		var held: Array[Vector3]
 		var ended: Vector3
 
@@ -131,7 +131,14 @@ func test_who_goes_on_walking_does_not_stop_for_it() -> void:
 
 
 func _is_finishing() -> bool:
-	return _model.current_animation().begins_with("finish/")
+	return _model.current_animation().contains("/Finish_")
+
+
+## The last cut of each combo of the one-handed sword (SwordFlow).
+func _flow_ends() -> Array:
+	return SwordFlow.every_clip().filter(
+		func(clip: StringName) -> bool: return not SwordFlow.finish_of(clip).is_empty()
+	)
 
 
 ## Presses until the last blow of the combo starts.
