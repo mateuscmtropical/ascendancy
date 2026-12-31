@@ -298,7 +298,8 @@ def existing_xvfb(work, env, out):
         raise
 
 
-def main():
+def main(after=None):
+    """Optional callback runs only after proof and while the same display remains alive."""
     out = Path(os.environ.get('ASC_PROBE_OUTPUT','/kaggle/working'))
     out.mkdir(parents=True,exist_ok=True)
     verdict = {'valid':False,'kind':'renderer-preflight','full_game':False}
@@ -373,6 +374,14 @@ def main():
                         raise RuntimeError('captura não recuperável')
                     shutil.copyfile(files[0],out/f'probe-{phase}.png')
                 verdict['valid'] = True
+                if after is not None:
+                    (out/'preflight.json').write_text(json.dumps(verdict,indent=2)+'\n')
+                    try:
+                        after(exe, env, driver, out)
+                        verdict['followup_rc'] = 0
+                    except (OSError, RuntimeError, subprocess.SubprocessError, ValueError) as exc:
+                        verdict['followup_rc'] = 2
+                        verdict['followup_reason'] = str(exc)
             finally:
                 if xserver:
                     terminate_own(xserver)
@@ -380,7 +389,7 @@ def main():
         verdict['reason'] = str(exc)
     (out/'preflight.json').write_text(json.dumps(verdict,indent=2)+'\n')
     print(json.dumps(verdict),flush=True)
-    return 0 if verdict['valid'] else 2
+    return 0 if verdict['valid'] and verdict.get('followup_rc',0)==0 else 2
 
 if __name__ == '__main__':
     sys.exit(main())

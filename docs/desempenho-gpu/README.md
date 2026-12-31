@@ -127,3 +127,29 @@ O comparador usa os PNGs reais, informa pixels distintos, desvio absoluto e PSNR
 e produz pranchas verticais com antes/depois e diferença amplificada. Se A/A variar,
 a atribuição fica pendente; se A/A for pixel-idêntico e A/B divergir, não aprovar sem
 investigar. Imagens de prévia em CPU/Mesa não são imagens do jogo Forward+ na T4.
+
+## Sessão privada empacotada
+
+`build_kaggle_session.py` integra o preflight e `kaggle_game_session.py` num script único,
+com configuração explícita de família, patches, limites de tempo e hash da entrada.
+O módulo de jogo **só** roda após a prova de pixels/Forward+ na T4 e enquanto o mesmo display
+permanece vivo. Em seguida valida o pacote por SHA-256, rejeita caminhos externos ou links no
+arquivo e prepara duas árvores isoladas antes de aplicar os patches indicados. A saída conserva
+comparações/recibos/logs; o pacote e as árvores efêmeras não fazem parte dos resultados.
+No controle local sem NVIDIA, a entrada combinada terminou sem extrair pacote ou tentar o jogo.
+
+A cópia de ensaio foi preparada em CPU, da árvore congelada do #316, para evitar importações
+demoradas em uma sessão paga em tempo de GPU. 6.154 arquivos de runtime não-áudio conferidos
+por hash, 7.882 com metadados de importação; 722 fixtures silenciosas de teste derivadas somente
+de parâmetros das fixtures locais, jamais áudio musical original. A importação local com Godot
+4.7.2 saiu com código 0, sem erros. O pacote local contém os recursos e cache importado, não
+credenciais, .git, editor ou dados pessoais. O áudio de produção não é alterado; o teste
+usa driver Dummy. O cache não deve ser confundido com a VRAM nem com um ganho do jogo.
+
+Para isolamento do custo de cada hipótese, `measure_shader_kernels.py` traduz as mesmas
+funções para GLSL em compute (ModernGL/EGL), exige marca/modelo NVIDIA T4 e usa consultas de
+tempo GPU em A/B/B/A. Cada combinação também compara os buffers. Não é FPS de Godot
+nem substituto para imagens reais; há cenários ativos, inativos e de transição para detectar
+custos secundários. `--software-check` serviu apenas para validar entrada: 13 cenários,
+nenhuma divergência e nenhum tempo NVIDIA produzido. Se o backend EGL não oferecer T4,
+não gerar medida falsa e não instalar driver.
