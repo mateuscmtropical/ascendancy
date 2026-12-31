@@ -25,13 +25,13 @@
     }
   ],
   "inicio_utc": "2026-12-31T03:37:42+00:00",
-  "checado_utc": "2026-12-31T03:57:05.526544+00:00",
-  "scripts": 157,
-  "passaram": 1147,
-  "total": 1147,
+  "checado_utc": "2026-12-31T04:02:26.200041+00:00",
+  "scripts": 233,
+  "passaram": 1668,
+  "total": 1668,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_fireball_over_old_ground.gd",
+  "atual": "test_keep_works.gd",
   "rc": null,
   "resultado": null
 }
