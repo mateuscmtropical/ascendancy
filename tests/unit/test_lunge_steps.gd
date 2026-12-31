@@ -3,6 +3,7 @@ extends GutTest
 ## front one landing with the blade; the foot the clip lifts comes down where the clip puts it, and
 ## neither jerks nor falls short.
 
+const PLAYER: PackedScene = preload("res://features/player/player.tscn")
 const TICK: float = 1.0 / 60.0
 const STRIKE_SECONDS: float = 0.3
 ## How far (m) from its place a foot is in these tests.
@@ -86,6 +87,30 @@ func test_the_ground_does_not_lean_with_the_body() -> void:
 
 	assert_gt(absf((leaning * foot).y - 2.0), 0.1, "leaning with him it is in the ground")
 	assert_almost_eq((LegReach.upright(leaning, Vector3.UP) * foot).y, 2.0, 0.001)
+
+
+# He leans into the sprint attack: its feet asked where they would be with him standing straight,
+# the legs crossed under him in two frames.
+func test_only_a_clip_that_steps_by_itself_stands_on_level_ground() -> void:
+	var player: PlayerController = PLAYER.instantiate()
+
+	add_child_autoqfree(player)
+
+	var model: CharacterModel = player.get_node(^"CharacterModel")
+
+	model.rotation.x = LEAN
+
+	var feet: Footwork = HeroFeet.of(model)
+	var skeleton: Skeleton3D = model.skeleton()
+	var leaning: Vector3 = skeleton.global_transform * feet._foot(skeleton, 0).origin
+
+	feet.hold()
+	assert_almost_eq(feet.planted_at(0), leaning, Vector3.ONE * 0.001, "it leans with him")
+
+	feet.stand_again()
+	feet.clip_steps.is_on = true
+	feet.hold()
+	assert_gt(feet.planted_at(0).distance_to(leaning), 0.02, "the ground does not")
 
 
 func test_a_foot_left_out_of_reach_drags_along_the_ground() -> void:

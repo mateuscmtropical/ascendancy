@@ -214,7 +214,7 @@ func planted_at(side: int) -> Vector3:
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var to_world: Transform3D = skeleton.global_transform
-	var upright: Transform3D = LegReach.upright(to_world, _own_up)
+	var upright: Transform3D = _standing(to_world)
 	var leaning: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
 	var wanted: Array[Transform3D] = leaning.duplicate()
 	var is_skewed: bool = LegReach.is_skewed_bones(skeleton, _foot_bones)
@@ -324,6 +324,12 @@ func _measure() -> void:
 	_up = (to_world.inverse() * Vector3.UP).normalized()
 
 
+## The body as its feet have it: a clip that steps by itself steps on the ground, that does not lean
+## with him. Under the others the feet lean with the body, or their lunges would throw the legs.
+func _standing(body: Transform3D) -> Transform3D:
+	return LegReach.upright(body, _own_up) if clip_steps.is_on else body
+
+
 ## The clip holds that foot off the ground: it is this high over where it rests (ClipSteps).
 func _is_lifted(skeleton: Skeleton3D, side: int) -> bool:
 	var foot: int = _foot_bones[side]
@@ -357,7 +363,7 @@ func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) ->
 
 func _take_feet() -> void:
 	var skeleton: Skeleton3D = get_skeleton()
-	var upright: Transform3D = LegReach.upright(skeleton.global_transform, _own_up)
+	var upright: Transform3D = _standing(skeleton.global_transform)
 
 	_ground.stand_on(ground)
 
@@ -527,8 +533,6 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float, pace
 	var landing: Transform3D = wanted.orthonormalized()
 	var lead: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	var before: float = _step[side]
-	var most: float = clip_steps.fastest * delta
-	var share: float
 	var left: float
 	var ahead: float
 	var room: float
@@ -545,14 +549,11 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float, pace
 	if not lunge.is_on and (not _arriving[side] or _arrives_on_one_foot):
 		landing.origin += (lead * LEAD_SECONDS).limit_length(room)
 
-	share = _share_of_what_is_left(before, _step[side])
-	left = _planted[side].origin.distance_to(landing.origin) * share
+	if clip_steps.is_on:
+		_go_on(side, landing, before, clip_steps.fastest * delta)
+	else:
+		_planted[side] = _from[side].interpolate_with(landing, smoothstep(0.0, 1.0, _step[side]))
 
-	if left > most:
-		_step[side] = lerpf(before, _step[side], most / left)
-		share = _share_of_what_is_left(before, _step[side])
-
-	_planted[side] = _planted[side].interpolate_with(landing, share)
 	_keep(side)
 
 	if not is_stepping(side):
@@ -560,8 +561,20 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float, pace
 		landed.emit(_planted[side].origin)
 
 
-## The part of the way still ahead that a step goes between these two moments of it (0-1). Of what
-## is left, and not of the whole way: a landing that changes under it does not throw the foot.
+## The step goes on from where the foot is, no further than most (m), later if it has to: a landing
+## that changes under it, as the clip moves it, does not throw the foot.
+func _go_on(side: int, landing: Transform3D, before: float, most: float) -> void:
+	var share: float = _share_of_what_is_left(before, _step[side])
+	var way: float = _planted[side].origin.distance_to(landing.origin) * share
+
+	if way > most:
+		_step[side] = lerpf(before, _step[side], most / way)
+		share = _share_of_what_is_left(before, _step[side])
+
+	_planted[side] = _planted[side].interpolate_with(landing, share)
+
+
+## The part of the way still ahead that a step goes between these two moments of it (0-1).
 static func _share_of_what_is_left(before: float, now: float) -> float:
 	var done: float = smoothstep(0.0, 1.0, before)
 
