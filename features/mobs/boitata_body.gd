@@ -203,3 +203,26 @@ func _orient_bones(head_forward: Vector3) -> void:
 			side = (side - forward * side.dot(forward)).normalized()
 
 		bases[bone] = Basis(side, forward.cross(side), forward)
+
+
+## Fechar antes de escrever a pose, já no quadro de contato. Só afrouxa
+## no recuo. Não altera a mira do focinho nem a posição que recebe o dano.
+static func gape(brain: BoitataBrain, wanted: float, contact: float) -> float:
+	if brain.state != BoitataBrain.State.STRIKE:
+		return wanted
+	return wanted * (1.0 - smoothstep(contact - 0.055, contact, brain.seconds_in_state))
+
+
+## Worm, 9,5–12,5 s. O impulso sobe pela curva, do peito para a boca.
+## A garganta enche na inspiração e esvazia quando o fogo sai.
+func throat(brain: BoitataBrain, behind: float) -> float:
+	if behind >= neck_length or behind <= 0.0:
+		return 0.0
+	var share := behind / neck_length
+	var wave := 0.0
+	match brain.state:
+		BoitataBrain.State.INHALE:
+			wave = smoothstep(0.38 * (1.0 - share), 0.82, brain.seconds_in_state)
+		BoitataBrain.State.BREATH:
+			wave = 1.0 - smoothstep(0.24 * share, 0.64, brain.seconds_in_state)
+	return 0.105 * wave * sin(PI * share)

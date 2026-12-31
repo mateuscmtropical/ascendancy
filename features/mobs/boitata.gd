@@ -353,7 +353,8 @@ func _aim_head(delta: float, prey_position: Vector3) -> void:
 		. lerp((_gaze - _head).normalized() + _roar_shake(), 1.0 - exp(-pose.w * delta))
 		. normalized()
 	)
-	_jaw = lerpf(_jaw, pose.z, 1.0 - exp(-JAW_RESPONSE * delta))
+	var gape := lerpf(_jaw, pose.z, 1.0 - exp(-JAW_RESPONSE * delta))
+	_jaw = BoitataBody.gape(brain, gape, BITE_SECONDS)
 
 
 ## Resolve a espinha e escreve os ossos (posição no espaço do nó, que não gira).
@@ -370,6 +371,7 @@ func _pose(elapsed: float) -> void:
 		var swell: float = (
 			1.0 + BREATH_SWELL * sin(breath_phase - body.distances[bone] * BREATH_WAVE_PER_METER)
 		)
+		swell += body.throat(brain, body.distances[bone])
 		var bone_basis: Basis = body.bases[bone]
 		var swollen: Basis = Basis(bone_basis.x * swell, bone_basis.y * swell, bone_basis.z)
 		var posed: Basis = swollen * _rest_bases[bone]
@@ -424,7 +426,6 @@ func _close_bite() -> void:
 		return
 
 	_has_bitten = true
-	_jaw = 0.0
 	has_caught_prey = prey != null and prey.global_position.distance_to(mouth_point()) < BITE_REACH
 	_pending_bite = true
 	bit.emit(mouth_point(), has_caught_prey)

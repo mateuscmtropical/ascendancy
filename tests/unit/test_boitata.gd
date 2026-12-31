@@ -170,3 +170,22 @@ func test_lying_straight_ahead_it_keeps_the_shape_it_was_modelled_in() -> void:
 
 	assert_gt(posed.y.dot(rest.y), 0.99, "back of the bone where the model has it")
 	assert_gt(posed.z.dot(rest.z), 0.99, "length of the bone where the model has it")
+
+
+func test_bite_stays_closed_and_the_throat_releases_after_inhaling() -> void:
+	var brain := _boitata.brain
+	brain.state = BoitataBrain.State.STRIKE
+	for time in [0.0, Boitata.BITE_SECONDS, 0.23]:
+		brain.seconds_in_state = time
+		assert_eq(BoitataBody.gape(brain, 1.0, Boitata.BITE_SECONDS), 1.0 if time == 0.0 else 0.0)
+	var body := _boitata.body
+	brain.state = BoitataBrain.State.INHALE
+	brain.seconds_in_state = 0.85
+	var full := body.throat(brain, body.neck_length * 0.5)
+	assert_gt(full, 0.1)
+	assert_eq(body.throat(brain, 0.0), 0.0)
+	brain.state = BoitataBrain.State.BREATH
+	brain.seconds_in_state = 0.0
+	assert_eq(body.throat(brain, body.neck_length * 0.5), full)
+	brain.seconds_in_state = 0.7
+	assert_eq(body.throat(brain, body.neck_length * 0.5), 0.0)
