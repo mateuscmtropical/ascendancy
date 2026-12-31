@@ -10,11 +10,11 @@ import statistics as stats
 MARK = 'ASC_STAGE '
 LOWER = {
     'FPS médio': False, 'p50 de quadro (ms)': True, 'p95 de quadro (ms)': True,
-    'p99 de quadro (ms)': True, 'quadros >33,3 ms/1.000': True, 'quadros >50 ms/1.000': True,
+    'p99 de quadro (ms)': True, 'quadros >16,67 ms/1.000': True, 'quadros >33,3 ms/1.000': True, 'quadros >50 ms/1.000': True,
     'GPU de desenho p50 (ms)': True, 'CPU de desenho p50 (ms)': True,
     'pico amostrado Godot (MiB)': True,
 }
-MATCH = ('v','stage','seed','adapter','vendor','method','driver','size','scale_3d','msaa_3d','ssaa','taa')
+MATCH = ('v','stage','seed','adapter','vendor','method','driver','size','scale_3d','msaa_3d','ssaa','taa','max_fps','vsync')
 def quantile(s,q):
     # nearest rank: não impõe uma distribuição normal; p99 utiliza o quadro observado.
     return sorted(s)[math.ceil(q*len(s))-1]
@@ -27,10 +27,11 @@ def metrics(r):
         raise ValueError('tempo ou memória inválidos')
     if not (r['v']==1 and r['method']=='forward_plus' and r['driver']=='vulkan' and
             'nvidia' in (r['vendor']+r['adapter']).lower() and 't4' in r['adapter'].lower() and
-            r['size']==[1920,1080] and r['end_primitives']>0 and r['end_draws']>0):
+            r['size']==[1920,1080] and r['max_fps']==0 and r['vsync']==0 and r['end_primitives']>0 and r['end_draws']>0):
         raise ValueError('renderizador, resolução ou desenho inválido')
     return dict(zip(LOWER,[1e6*len(us)/sum(us),quantile(us,.50)/1000,quantile(us,.95)/1000,
-                           quantile(us,.99)/1000,1000*sum(x>1e6/30 for x in us)/len(us),
+                           quantile(us,.99)/1000,1000*sum(x>1e6/60 for x in us)/len(us),
+                           1000*sum(x>1e6/30 for x in us)/len(us),
                            1000*sum(x>50000 for x in us)/len(us),
                            stats.median(gp) or None, stats.median(cp) or None,
                            max(mem)/1048576 or None],strict=True))

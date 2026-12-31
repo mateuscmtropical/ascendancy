@@ -7,13 +7,13 @@ static func sample(node: Node, player: Node3D, stage: String, seconds: float, tu
 	var gpu := PackedFloat64Array()
 	var cpu := PackedFloat64Array()
 	var vram := PackedInt64Array()
-	var start_pos := player.global_position
-	var start_camera := view.get_camera_3d().global_transform
-	var first_tick := Engine.get_physics_frames()
 	# Ignorar preenchimento inicial dos contadores de GPU e o tempo desde o carregamento.
 	for frame in 4:
 		clock.tick()
 		await RenderingServer.frame_post_draw
+	var start_pos := player.global_position
+	var start_camera := view.get_camera_3d().global_transform
+	var first_tick := Engine.get_physics_frames()
 	var first := Time.get_ticks_usec()
 	var previous := first
 	var next_memory := first
@@ -40,6 +40,7 @@ static func sample(node: Node, player: Node3D, stage: String, seconds: float, tu
 		"driver": RenderingServer.get_current_rendering_driver_name(),
 		"size": [view.size.x, view.size.y],
 		"scale_3d": view.scaling_3d_scale, "msaa_3d": view.msaa_3d,
+		"max_fps": Engine.max_fps, "vsync": DisplayServer.window_get_vsync_mode(),
 		"ssaa": view.screen_space_aa, "taa": view.use_taa,
 		"start_pos": [start_pos.x, start_pos.y, start_pos.z],
 		"stop_pos": [player.global_position.x, player.global_position.y, player.global_position.z],

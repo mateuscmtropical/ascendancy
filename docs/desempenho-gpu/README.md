@@ -84,3 +84,29 @@ Zero no contador do driver = indisponível, **não** 0 ms. Sua saída é **bruta
 as trajetórias, as mesmas ações/populações (incluindo os efeitos após a magia), carga de fundo e
 as imagens de controle. Um benchmark de janela virtual pode ter taxa de apresentação limitada
 pelo compositor: não afirmar ganho de FPS além dela. Medir tempo de GPU e notar a limitação.
+
+## Recibos e VRAM do dispositivo (antes da rodada do jogo)
+
+`run_abba.py` recebe duas árvores importadas, a sonda válida e o mesmo binário oficial.
+Lança A1/B1/B2/A2 separadamente, interrompe no primeiro erro, define timeout por processo,
+e salva o **código de saída real** e a causa de interrupção em `receipt.json` de cada instância.
+Não força modelo de thread de renderização, resolução de render 3D ou opção de qualidade.
+Registra os cap de FPS/VSync para que um limite aplicado pelo ambiente não seja confundido com ganho.
+
+Além do pico do Godot, coleta `nvidia-smi memory.used` e `memory.total` a cada 500 ms, por UUID,
+com dois segundos de repouso antes de cada instância. Os arquivos `nvidia-smi.json` guardam as
+amostras; o recibo separa ocupação total máxima, mediana em repouso e diferença. São números
+do dispositivo inteiro, inclusive do compositor/contêiner, não memória atribuída exclusivamente
+ao jogo. A capacidade nominal (`total`) jamais é o consumo (`used`). Na comparação também há
+quadros acima de 16,67 ms por 1.000 (limiar aproximado de 60 FPS), além dos limiares de 33,3 e 50 ms.
+
+```sh
+python tools_src/gpu_profile/run_abba.py --engine /caminho/godot --base /caminho/A \\
+  --candidate /caminho/B --preflight /caminho/preflight.json \\
+  --family world --only cidade,campo,chuva --out pares-cidade-mundo --timeout 300
+```
+
+O diretório de saída precisa ser novo para não misturar medições de sessões diferentes. A sonda
+também precisa ter sido gerada no mesmo display e dispositivo que continuam disponíveis; a
+mera existência de um JSON de outro notebook não garante isso, e cada instância exige novamente
+NVIDIA T4, Forward+, Vulkan e 1080p. Não executar em paralelo A e B.
