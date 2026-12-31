@@ -114,99 +114,99 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 		"keys":
 		[
 			[0.0, "ease", READY],
-			# O braço estica para trás.
+			# O braço estica alto e largo para trás (ref: Green Monster of the Swamp 0:41/0:44).
 			[
 				0.5,
 				"out",
 				{
-					"swell": Vector3(1.05, 0.95, 1.05),
-					"hips": Vector3(4, -16, 0),
-					"hips_at": Vector3(-0.03, -0.05, -0.05),
-					"chest": Vector3(2, -34, 0),
-					"head": Vector3(0, 24, 0),
-					"hand.L": Vector3(0.34, 0.5, 0.2),
-					"hand.R": Vector3(-0.66, 0.76, -0.24)
+					"swell": Vector3(1.08, 0.92, 1.08),
+					"hips": Vector3(4, -22, 0),
+					"hips_at": Vector3(-0.05, -0.07, -0.07),
+					"chest": Vector3(-4, -42, -6),
+					"head": Vector3(0, 30, 0),
+					"hand.L": Vector3(0.46, 0.58, 0.24),
+					"hand.R": Vector3(-0.82, 0.86, -0.32)
 				}
 			],
 			[
 				0.76,
 				"ease",
 				{
-					"swell": Vector3(1.08, 0.92, 1.08),
-					"chest": Vector3(0, -42, 0),
-					"hand.R": Vector3(-0.86, 0.86, -0.4)
+					"swell": Vector3(1.12, 0.88, 1.12),
+					"chest": Vector3(-6, -50, -8),
+					"hand.R": Vector3(-1.02, 0.96, -0.48)
 				}
 			],
 			[
 				0.83,
 				"in",
 				{
-					"hips": Vector3(6, 8, 0),
-					"chest": Vector3(0, -24, -6),
-					"hand.R": Vector3(-0.88, 0.8, 0.42)
+					"hips": Vector3(8, 12, 0),
+					"chest": Vector3(2, -26, -8),
+					"hand.R": Vector3(-0.98, 0.84, 0.48)
 				}
 			],
 			[
 				0.9,
 				"line",
 				{
-					"swell": Vector3(0.96, 1.02, 1.1),
-					"hips": Vector3(8, 10, 0),
-					"hips_at": Vector3(0.02, -0.06, 0.1),
-					"chest": Vector3(8, 14, 0),
+					"swell": Vector3(0.92, 1.04, 1.18),
+					"hips": Vector3(10, 16, 0),
+					"hips_at": Vector3(0.04, -0.08, 0.14),
+					"chest": Vector3(10, 22, 4),
 					"head": Vector3(0, 0, 0),
-					"hand.L": Vector3(0.4, 0.5, 0),
-					"hand.R": Vector3(-0.41, 0.78, 1.05),
-					"foot.L": Vector3(0.03, 0, 0.14)
+					"hand.L": Vector3(0.48, 0.52, -0.08),
+					"hand.R": Vector3(-0.36, 0.78, 1.24),
+					"foot.L": Vector3(0.04, 0, 0.18)
 				}
 			],
-			[1.0, "out", {"chest": Vector3(6, 46, 6), "hand.R": Vector3(-0.1, 0.62, 0.95)}],
+			[1.0, "out", {"chest": Vector3(8, 54, 8), "hand.R": Vector3(-0.04, 0.62, 1.06)}],
 			[
 				1.35,
 				"ease",
 				{
-					"swell": Vector3(1.06, 0.94, 1.06),
-					"hips": Vector3(4, 18, 0),
-					"hips_at": Vector3(0.03, -0.05, -0.02),
-					"chest": Vector3(2, 36, 0),
-					"head": Vector3(0, -24, 0),
-					"hand.L": Vector3(0.7, 0.78, -0.24),
-					"hand.R": Vector3(-0.36, 0.46, 0.14)
+					"swell": Vector3(1.08, 0.92, 1.08),
+					"hips": Vector3(4, 24, 0),
+					"hips_at": Vector3(0.05, -0.07, -0.03),
+					"chest": Vector3(-4, 44, 6),
+					"head": Vector3(0, -30, 0),
+					"hand.L": Vector3(0.84, 0.88, -0.32),
+					"hand.R": Vector3(-0.44, 0.52, 0.18)
 				}
 			],
 			[
 				1.62,
 				"ease",
 				{
-					"swell": Vector3(1.09, 0.91, 1.09),
-					"chest": Vector3(0, 44, 0),
-					"hand.L": Vector3(0.9, 0.88, -0.42)
+					"swell": Vector3(1.13, 0.87, 1.13),
+					"chest": Vector3(-6, 52, 8),
+					"hand.L": Vector3(1.04, 0.98, -0.5)
 				}
 			],
 			[
 				1.7,
 				"in",
 				{
-					"hips": Vector3(6, -8, 0),
-					"chest": Vector3(0, 24, 6),
-					"hand.L": Vector3(0.88, 0.8, 0.42)
+					"hips": Vector3(8, -12, 0),
+					"chest": Vector3(2, 26, 8),
+					"hand.L": Vector3(0.98, 0.84, 0.48)
 				}
 			],
 			[
 				1.78,
 				"line",
 				{
-					"swell": Vector3(0.95, 1.02, 1.12),
-					"hips": Vector3(10, -10, 0),
-					"hips_at": Vector3(-0.02, -0.07, 0.16),
-					"chest": Vector3(10, -14, 0),
+					"swell": Vector3(0.91, 1.04, 1.2),
+					"hips": Vector3(12, -16, 0),
+					"hips_at": Vector3(-0.04, -0.09, 0.2),
+					"chest": Vector3(12, -22, -4),
 					"head": Vector3(0, 0, 0),
-					"hand.L": Vector3(0.41, 0.78, 1.12),
-					"hand.R": Vector3(-0.4, 0.5, 0),
-					"foot.R": Vector3(-0.03, 0, 0.16)
+					"hand.L": Vector3(0.36, 0.78, 1.28),
+					"hand.R": Vector3(-0.48, 0.52, -0.08),
+					"foot.R": Vector3(-0.04, 0, 0.2)
 				}
 			],
-			[1.88, "out", {"chest": Vector3(8, -48, -6), "hand.L": Vector3(0.1, 0.68, 1)}],
+			[1.88, "out", {"chest": Vector3(10, -56, -8), "hand.L": Vector3(0.04, 0.68, 1.1)}],
 			[
 				2.4,
 				"ease",
@@ -229,59 +229,59 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 		"keys":
 		[
 			[0.0, "ease", READY],
-			# Os dois braços viram um martelo no alto.
+			# Os dois braços viram um martelo no alto (empina alto, ref: Swamp Monster 0:41).
 			[
 				0.55,
 				"out",
 				{
-					"swell": Vector3(0.92, 1.14, 0.92),
-					"hips": Vector3(-8, 0, 0),
-					"hips_at": Vector3(0, 0.03, -0.05),
-					"chest": Vector3(-12, 0, 0),
-					"head": Vector3(-14, 0, 0),
-					"hand.L": Vector3(0.16, 1.1, -0.02),
-					"hand.R": Vector3(-0.16, 1.1, -0.02)
+					"swell": Vector3(0.88, 1.22, 0.88),
+					"hips": Vector3(-12, 0, 0),
+					"hips_at": Vector3(0, 0.05, -0.06),
+					"chest": Vector3(-18, 0, 0),
+					"head": Vector3(-16, 0, 0),
+					"hand.L": Vector3(0.24, 1.2, -0.04),
+					"hand.R": Vector3(-0.24, 1.2, -0.04)
 				}
 			],
 			[
 				1.08,
 				"ease",
 				{
-					"swell": Vector3(0.88, 1.2, 0.88),
-					"hips": Vector3(-12, 0, 0),
-					"hips_at": Vector3(0, 0.04, -0.08),
-					"chest": Vector3(-18, 0, 0),
-					"hand.L": Vector3(0.12, 1.24, -0.12),
-					"hand.R": Vector3(-0.12, 1.24, -0.12)
+					"swell": Vector3(0.82, 1.32, 0.82),
+					"hips": Vector3(-16, 0, 0),
+					"hips_at": Vector3(0, 0.07, -0.1),
+					"chest": Vector3(-24, 0, 0),
+					"hand.L": Vector3(0.18, 1.34, -0.16),
+					"hand.R": Vector3(-0.18, 1.34, -0.16)
 				}
 			],
 			[
 				1.2,
 				"in",
 				{
-					"hips": Vector3(9, 0, 0),
-					"hips_at": Vector3(0, -0.03, 0.06),
-					"chest": Vector3(-9, 0, 0),
-					"hand.L": Vector3(0.18, 1.26, 0.42),
-					"hand.R": Vector3(-0.18, 1.26, 0.42)
+					"hips": Vector3(12, 0, 0),
+					"hips_at": Vector3(0, -0.04, 0.08),
+					"chest": Vector3(-8, 0, 0),
+					"hand.L": Vector3(0.18, 1.3, 0.48),
+					"hand.R": Vector3(-0.18, 1.3, 0.48)
 				}
 			],
 			[
 				1.3,
 				"line",
 				{
-					"swell": Vector3(1.16, 0.82, 1.2),
-					"hips": Vector3(20, 0, 0),
-					"hips_at": Vector3(0, -0.1, 0.14),
-					"chest": Vector3(24, 0, 0),
+					"swell": Vector3(1.24, 0.74, 1.26),
+					"hips": Vector3(24, 0, 0),
+					"hips_at": Vector3(0, -0.13, 0.16),
+					"chest": Vector3(28, 0, 0),
 					"head": Vector3(-14, 0, 0),
-					"hand.L": Vector3(0.14, 0.9, 0.9),
-					"hand.R": Vector3(-0.14, 0.9, 0.9),
-					"foot.L": Vector3(0.04, 0, 0.16),
-					"foot.R": Vector3(-0.04, 0, 0.1)
+					"hand.L": Vector3(0.14, 0.9, 0.98),
+					"hand.R": Vector3(-0.14, 0.9, 0.98),
+					"foot.L": Vector3(0.05, 0, 0.2),
+					"foot.R": Vector3(-0.05, 0, 0.12)
 				}
 			],
-			[1.4, "out", {"swell": Vector3(1.2, 0.76, 1.24), "hips_at": Vector3(0, -0.13, 0.12)}],
+			[1.4, "out", {"swell": Vector3(1.3, 0.68, 1.32), "hips_at": Vector3(0, -0.16, 0.14)}],
 			# Puxa os punhos do lodo.
 			[
 				1.95,

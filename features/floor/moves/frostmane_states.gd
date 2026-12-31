@@ -112,42 +112,46 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 				0.55,
 				"out",
 				{
-					"hips": Vector3(-20, 0, 0),
-					"chest": Vector3(-4, 0, 0),
-					"neck": Vector3(26, 0, 0),
+					"hips": Vector3(-24, 0, 0),
+					"chest": Vector3(-6, 0, 0),
+					"neck": Vector3(28, 0, 0),
 					"head": Vector3(10, 0, 0),
-					"tail": Vector3(20, 0, 0),
-					"hips_at": Vector3(0, -0.17, -0.06),
-					"hindfoot.L": Vector3(0.04, 0, 0.1),
-					"hindfoot.R": Vector3(-0.04, 0, 0.1),
+					"tail": Vector3(22, 0, 0),
+					"hips_at": Vector3(0, -0.21, -0.08),
+					"hindfoot.L": Vector3(0.05, 0, 0.12),
+					"hindfoot.R": Vector3(-0.05, 0, 0.12),
 				}
 			],
 			[
 				0.98,
 				"ease",
 				{
-					"neck": Vector3(-24, 0, 0),
-					"head": Vector3(-13, 0, 0),
-					"hips": Vector3(-4, 0, 0),
-					"hips_at": Vector3(0, -0.045, 0),
-					"jaw": Vector3(15, 0, 0)
+					"hips": Vector3(-10, 0, 0),
+					"chest": Vector3(-8, 0, 0),
+					"neck": Vector3(-30, 0, 0),
+					"head": Vector3(-18, 0, 0),
+					"hips_at": Vector3(0, -0.02, 0),
+					"jaw": Vector3(18, 0, 0)
 				}
 			],
 			[
 				1.4,
 				"out",
 				{
-					"neck": Vector3(-33, 0, 0),
-					"head": Vector3(-23, 0, 0),
-					"jaw": Vector3(29, 0, 0),
-					"tail_tip": Vector3(10, 14, 0)
+					"hips": Vector3(-12, 0, 0),
+					"chest": Vector3(-10, 0, 0),
+					"neck": Vector3(-40, 0, 0),
+					"head": Vector3(-28, 0, 0),
+					"jaw": Vector3(34, 0, 0),
+					"tail": Vector3(-10, 0, 0),
+					"tail_tip": Vector3(12, 16, 0)
 				}
 			],
-			[1.75, "ease", {"jaw": Vector3(21, 0, 0)}],
+			[1.75, "ease", {"jaw": Vector3(24, 0, 0)}],
 			[
 				2.1,
 				"line",
-				{"neck": Vector3(-31, 4, 0), "head": Vector3(-22, 0, 4), "jaw": Vector3(25, 0, 0)}
+				{"neck": Vector3(-38, 5, 0), "head": Vector3(-26, 0, 5), "jaw": Vector3(28, 0, 0)}
 			],
 			[2.6, "ease", READY],
 		],
