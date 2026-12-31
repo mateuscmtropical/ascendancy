@@ -110,3 +110,20 @@ O diretório de saída precisa ser novo para não misturar medições de sessõe
 também precisa ter sido gerada no mesmo display e dispositivo que continuam disponíveis; a
 mera existência de um JSON de outro notebook não garante isso, e cada instância exige novamente
 NVIDIA T4, Forward+, Vulkan e 1080p. Não executar em paralelo A e B.
+
+## Capturas independentes de FPS
+
+Use `--visual-dir=/caminho/absoluto` **junto de** `--fixed-fps 60`, reproduzindo a
+família/rota escolhida. Nesse modo não se emite `ASC_STAGE`: o passo fixo serve apenas
+para chegar ao mesmo quadro da simulação, jamais para medir o FPS.
+Cada etapa guarda o PNG real do viewport 1920×1080 e câmera/estado do quadro.
+Faça A, B e uma repetição A/A antes de atribuir uma diferença:
+```sh
+godot --path JOGO --audio-driver Dummy --resolution 1920x1080 --fixed-fps 60 \\
+  res://tools_src/gpu_profile/route_profile.tscn -- --family=world --only=cidade --visual-dir=/tmp/A
+python tools_src/gpu_profile/compare_images.py /tmp/A /tmp/B /tmp/AA /tmp/comparacao
+```
+O comparador usa os PNGs reais, informa pixels distintos, desvio absoluto e PSNR,
+e produz pranchas verticais com antes/depois e diferença amplificada. Se A/A variar,
+a atribuição fica pendente; se A/A for pixel-idêntico e A/B divergir, não aprovar sem
+investigar. Imagens de prévia em CPU/Mesa não são imagens do jogo Forward+ na T4.

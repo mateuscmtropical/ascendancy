@@ -66,7 +66,8 @@ def compare(logs):
             raise ValueError(f'{stage}: driver, qualidade, resolução ou semente mudou')
         checks = [{'início':r['start_pos'],'fim':r['stop_pos'],'câmera inicial':r['start_camera'],
                    'câmera final':r['stop_camera'],'ticks':r['ticks'],'primitivas finais':r['end_primitives'],
-                   'draws finais':r['end_draws'],'nós finais':r['end_node_count']} for r in rows]
+                   'draws finais':r['end_draws'],'nós finais':r['end_node_count'],
+                   'estado inicial':r.get('state_start'),'estado final':r.get('state_stop')} for r in rows]
         vals=[metrics(row) for row in rows]
         data={}
         for k,lower in LOWER.items():

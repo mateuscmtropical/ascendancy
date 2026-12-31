@@ -238,6 +238,17 @@ def main():
             env = {**os.environ, 'XDG_DATA_HOME':str(work/'data'),
                    'XDG_CONFIG_HOME':str(work/'config'),'XDG_CACHE_HOME':str(work/'cache')}
             display = env.get('DISPLAY')
+            # Imagens de contêiner podem herdar DISPLAY=:0 sem servidor associado.
+            # Validar sem criar janela, para escolher a superfície correta já no primeiro ensaio.
+            if display and shutil.which('xdpyinfo'):
+                try:
+                    if subprocess.run(['xdpyinfo','-display',display],env=env,stdout=subprocess.DEVNULL,
+                                      stderr=subprocess.DEVNULL,timeout=3).returncode != 0:
+                        display = None
+                except subprocess.TimeoutExpired:
+                    display = None
+            if not display:
+                env.pop('DISPLAY',None)
             xserver = None
             try:
                 driver = 'x11'

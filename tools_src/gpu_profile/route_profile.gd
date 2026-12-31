@@ -15,15 +15,23 @@ func _begin() -> void:
 	var cmd := OS.get_cmdline_args()
 	var args := OS.get_cmdline_user_args()
 	var family := ""
+	var visual := false
 	for index in args:
 		if index.begins_with("--family="):
 			family = index.trim_prefix("--family=")
+		elif index.begins_with("--visual-dir="):
+			visual = true
 		elif not index.begins_with("--only=") and not index.begins_with("--routes="):
 			push_error("Parâmetro não permitido no ensaio pareado: " + index)
 			get_tree().quit(2)
 			return
-	if cmd.has("--fixed-fps") or cmd.has("--write-movie") or cmd.has("--headless"):
-		push_error("Gravação e passo de tempo fixo não medem FPS real.")
+	if cmd.has("--write-movie") or cmd.has("--headless"):
+		push_error("Gravação e headless não medem FPS real nem geram as capturas de controle.")
+		get_tree().quit(2)
+		return
+	var fixed_index := cmd.find("--fixed-fps")
+	if (visual and (fixed_index < 0 or cmd.size() <= fixed_index + 1 or cmd[fixed_index + 1] != "60")) or (not visual and fixed_index >= 0):
+		push_error("Passo fixo de 60 permitido apenas na execução de captura; nunca no benchmark.")
 		get_tree().quit(2)
 		return
 	var adapter := RenderingServer.get_video_adapter_name()

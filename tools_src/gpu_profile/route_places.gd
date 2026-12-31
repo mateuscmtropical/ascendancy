@@ -9,4 +9,7 @@ func _ready() -> void:
 
 
 func _record(step: String, seconds: float, turn: Callable = Callable()) -> void:
-	await GPU_RECORDER.sample(self, _player, step, seconds, turn)
+	if _arguments.has("--visual-dir"):
+		await GPU_RECORDER.capture(self, step, seconds, turn)
+	else:
+		await GPU_RECORDER.sample(self, _player, step, seconds, turn)
