@@ -309,10 +309,11 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 			3: [&"held_overhead", &"low_reap", &"falling_judgement", &"oath_rift", &"drawn_fangs"],
 		},
 	},
-	# O terceiro corte atrasa de propósito, depois de dois no compasso (Artorias).
+	# O terceiro corte atrasa de propósito, depois de dois no compasso (Artorias). Mais rápido que
+	# isto, o segundo pegava 3 de cada 4 vezes quem rolou o primeiro (BossArena, 31/12).
 	&"broken_vow":
 	{
-		"pace": 1.16,
+		"pace": 1.0,
 		"strikes":
 		[
 			Vector4(0.9, 67.0, 3.3, 150.0),
@@ -367,7 +368,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"steps": [Vector3(0.6, 0.85, 0.8)],
 		"crescents": [Vector2(0.85, 1.2)],
 		"recover": 1.0,
-		"range": Vector2(5.0, 12.0),
+		"range": Vector2(4.0, 12.0),
 		"weight": 3.0,
 		"phases": [2, 3],
 		"with": KnightArms.SWORD,
@@ -395,7 +396,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"steps": [Vector3(0.65, 0.9, 0.8), Vector3(1.35, 1.65, 0.8)],
 		"crescents": [Vector2(0.9, -0.5), Vector2(1.65, -0.2)],
 		"recover": 1.0,
-		"range": Vector2(4.5, 12.0),
+		"range": Vector2(4.0, 12.0),
 		"weight": 3.0,
 		"phases": [3],
 		"with": KnightArms.SWORD,

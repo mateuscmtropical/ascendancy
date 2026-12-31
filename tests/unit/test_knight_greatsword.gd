@@ -111,7 +111,8 @@ func test_each_link_starts_where_the_blow_before_is_held() -> void:
 		assert_lt(_marks()[2].distance_to(held[2]), JOINT_METRES, "%s: sword hand" % link)
 
 
-## Two quick cuts and one that is waited for.
+## Two quick cuts and one that is waited for. The second gives who rolled the first the time to get
+## out of its reach: 0.56 s after it, it took the pilot of BossArena three times in four.
 func test_quick_replies_leave_a_longer_warning_for_the_heavy_finish() -> void:
 	var moves: Dictionary = KnightMoves.MOVES
 	var combo: Dictionary = moves[&"broken_vow"]
@@ -119,7 +120,7 @@ func test_quick_replies_leave_a_longer_warning_for_the_heavy_finish() -> void:
 	var fast: float = (hits[1].x - hits[0].x) / combo["pace"]
 	var slow: float = (hits[2].x - hits[1].x) / combo["pace"]
 
-	assert_lt(fast, 0.6)
+	assert_between(fast, 0.62, 0.7)
 	assert_gt(slow, fast + 0.25)
 	assert_gt(moves[&"low_reap"]["pace"], moves[&"held_overhead"]["pace"])
 
