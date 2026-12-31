@@ -97,6 +97,8 @@ func _on_quest_changed(changed_quest: QuestCatalog.Quest) -> void:
 func _on_body_entered(body: Node3D) -> void:
 	if body is PlayerController:
 		_players_near += 1
+		if _players_near == 1 and get_parent() is WalkingNpc:
+			(get_parent() as WalkingNpc).greet(&"offer")
 		_prompt.visible = true
 
 

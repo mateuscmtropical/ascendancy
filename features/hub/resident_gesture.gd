@@ -69,4 +69,9 @@ static func pose(role: StringName, seconds: float, _phase: float, clip: StringNa
 		&"welcome":
 			var bow := pulse(seconds, 0.0, 0.27, 0.34, 0.73)
 			turn = Vector3(0.19 * bow, 0.0, -0.04 * bow)
+		&"offer":
+			var tilt := pulse(seconds, 0.0, 0.32, 0.91, 1.55)
+			turn = Vector3(
+				-0.06 * tilt + 0.13 * pulse(seconds, 0.68, 0.88, 0.9, 1.3), 0, 0.11 * tilt
+			)
 	return turn
