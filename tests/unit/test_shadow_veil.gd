@@ -80,6 +80,7 @@ func test_she_does_not_die_unseen() -> void:
 	_assassin.vitals.take_damage(99999.0)
 	assert_false(_veil.is_covering())
 	assert_eq(_solid().size(), solid)
+	assert_false(_assassin._body._crystal.visible, "no crystal over the dead")
 	_veil.cover()
 	assert_false(_veil.is_covering(), "the dead do not hide")
 
