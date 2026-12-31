@@ -186,6 +186,17 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"foot.L": Vector3(0.05, 0, 0.26),
 				}
 			],
+			# Troll, 25,5–27 s. A mão segura o cabo e o ombro cede depois da pancada.
+			[
+				1.27,
+				"out",
+				{
+					"chest": Vector3(44, -4, -6),
+					"@head": Vector3(32, 0, 0),
+					"hips_at": Vector3(-0.03, -0.23, 0.19),
+					"hand": Vector3(-0.33, 0.81, 0.36)
+				}
+			],
 			[1.34, "out", {"chest": Vector3(30, 0, 0), "hips_at": Vector3(0, -0.15, 0.12)}],
 			# Puxa, puxa, e sai de uma vez.
 			[
@@ -196,6 +207,15 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"hips_at": Vector3(0.02, -0.16, 0.02),
 					"hand": Vector3(-0.29, 0.81, 0.36),
 					"blade": Vector3(0.05, 0.26, 0.96),
+				}
+			],
+			[
+				1.64,
+				"out",
+				{
+					"hand": Vector3(-0.31, 0.84, 0.33),
+					"chest": Vector3(26, -1, -5),
+					"@head": Vector3(16, 6, 0)
 				}
 			],
 			[1.7, "in", {"chest": Vector3(33, -4, 0), "hips_at": Vector3(-0.02, -0.15, 0.1)}],
@@ -281,6 +301,18 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"hand": Vector3(-0.34, 1.05, 0.36),
 					"blade": Vector3(-0.32, 0.9, 0.24),
 					"hips_at": Vector3(0, 0.01, 0.12),
+				}
+			],
+			# Misbegotten, 24–26 s. O ferro passa do ombro antes de puxar o corpo de volta.
+			[
+				1.46,
+				"out",
+				{
+					"chest": Vector3(-11, 42, 8),
+					"hips_at": Vector3(0.04, -0.045, 0.1),
+					"@head": Vector3(-3, 9, 0),
+					"hand": Vector3(-0.24, 0.99, 0.38),
+					"blade": Vector3(-0.78, 0.54, 0.26)
 				}
 			],
 			# Desequilibrado pelo peso.
