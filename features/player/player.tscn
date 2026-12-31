@@ -1,4 +1,4 @@
-[gd_scene load_steps=47 format=3]
+[gd_scene load_steps=48 format=3]
 
 [ext_resource type="Script" path="res://features/magic/eclipse_spell.gd" id="blade_spell"]
 [ext_resource type="Resource" path="res://features/magic/eclipse.tres" id="blade_stats"]
@@ -60,6 +60,7 @@
 [ext_resource type="Script" path="res://features/magic/bow_spell.gd" id="63_bow"]
 [ext_resource type="Resource" path="res://features/magic/spirit_bow.tres" id="64_bow_numbers"]
 [ext_resource type="Texture2D" path="res://art/ui/spells/spirit_bow.png" id="65_icon_bow"]
+[ext_resource type="Script" path="res://features/player/sprint_guard.gd" id="66_sprint_guard"]
 
 [sub_resource type="SphereShape3D" id="camera_probe"]
 radius = 0.22
@@ -355,3 +356,6 @@ wheel = NodePath("../SpellWheel")
 dodge = NodePath("../PlayerDodge")
 stagger = NodePath("../PlayerStagger")
 spells = [NodePath("../StarDartSpell"), NodePath("../GustSpell"), NodePath("../FrostSpell"), NodePath("../VoltSnapSpell"), NodePath("../BowSpell"), NodePath("../EclipseSpell")]
+
+[node name="SprintGuard" type="Node" parent="."]
+script = ExtResource("66_sprint_guard")
