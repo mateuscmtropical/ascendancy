@@ -131,11 +131,21 @@ func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
 func _flames() -> DungeonFlames:
 	var fires: Dictionary[String, Array] = DungeonKeep.FIRES.merged(OWN_FIRES)
 	var listed: Array = _pieces.map(
-		func(piece: Array) -> Array:
-			return [piece[0], piece[1].origin, rad_to_deg(piece[1].basis.get_euler().y)]
+		func(piece: Array) -> Array: return lit(piece[0], piece[1], fires)
 	)
 
 	return DungeonFlames.make(listed, fires, DungeonKeep.LIGHT_GAP)
+
+
+## A linha desta peça para o DungeonFlames, que não sabe do tamanho dela: num braseiro maior a chama
+## nascia abaixo da borda.
+static func lit(piece: String, where: Transform3D, fires: Dictionary[String, Array]) -> Array:
+	var mouth: Vector3 = fires[piece][0] if fires.has(piece) else Vector3.ZERO
+	var more: float = where.basis.get_scale().y - 1.0
+
+	return [
+		piece, where.origin + Vector3.UP * mouth.y * more, rad_to_deg(where.basis.get_euler().y)
+	]
 
 
 ## [classe, pose, lugar, tamanho]: do tamanho da que acorda, para uma não se distinguir da outra.

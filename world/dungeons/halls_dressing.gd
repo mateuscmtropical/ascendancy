@@ -1,7 +1,7 @@
 class_name HallsDressing
 extends RefCounted
 ## O que há dentro dos salões da masmorra fechada (HallsPlan), em metros da planta: enfeites, fogos,
-## estátuas, guardas, grades, pedras que se leem e o baú. História: catorze cavaleiros juraram
+## estátuas, guardas, grades, pedras que se leem e baús. História: catorze cavaleiros juraram
 ## segurar o portão; treze foram enterrados e Aldric, o último, fechou-o por dentro e sentou-se no
 ## trono. Por isso treze estátuas e um pedestal vazio no salão dele, e um túmulo nunca usado na
 ## cripta. O meio fica livre: é nele que se luta e se solta magia. Escolhas do Claude.
@@ -321,14 +321,27 @@ const WORDS: Array[Array] = [
 		"Read the plinth"
 	],
 ]
-const CHEST_ROOM: String = "Crypt"
-const CHEST: Vector3 = Vector3(60.0, -3.2, 78.6)
-const CHEST_TURN: float = 180.0
-const CHEST_KEY: String = "sealed_keep_crypt"
-const CHEST_LOOT: Dictionary[StringName, int] = {
-	&"health_potion": 3, &"mana_potion": 2, &"mana_crystal": 3
-}
-const CHEST_COINS: int = 180
+## Os baús: [cômodo, lugar, giro, nome no disco, o que guarda, moedas]. As duas joias são as que
+## ficavam nos baús do castelo aberto (DungeonKeep.JEWEL_BY_ROOM): o colar da água debaixo da
+## fortaleza, na cripta, e o anel do vigia, no patamar dos arqueiros.
+const CHESTS: Array[Array] = [
+	[
+		"Crypt",
+		Vector3(60.0, -3.2, 78.6),
+		180.0,
+		"sealed_keep_crypt",
+		{&"colar_lua": 1, &"health_potion": 3, &"mana_potion": 2},
+		180
+	],
+	[
+		"Long gallery",
+		Vector3(99.2, 0.0, 9.5),
+		0.0,
+		"sealed_keep_gallery",
+		{&"anel_vigia": 1, &"health_potion": 2, &"mana_crystal": 3},
+		220
+	],
+]
 
 
 ## O que tem lugar próprio na planta e a luta usa: o trono, o fogo do juramento.

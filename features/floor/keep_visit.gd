@@ -9,8 +9,8 @@ extends RefCounted
 const ARGUMENT: String = "--keep"
 const LEDGER: String = "user://keep_visit_progress.cfg"
 ## A quantos metros do portão ele nasce, de frente para ele.
-const ARRIVAL: float = 19.0
-const GATE_LOOK: float = 5.0
+const ARRIVAL: float = 34.0
+const GATE_LOOK: float = 9.0
 ## Os pontos dos níveis que ele já tem: o 14 de inteligência abre a explosão.
 const SPENT: Dictionary[HeroAttributes.Stat, int] = {
 	HeroAttributes.Stat.HEALTH: 3,
@@ -38,11 +38,11 @@ static func castle_of(world: OpenWorld) -> SealedKeep:
 	return world.dungeons.filter(func(one: Dungeon) -> bool: return one is SealedKeep).front()
 
 
-## Onde ele nasce, no chão do mundo.
-static func arrival(world: OpenWorld) -> Vector3:
-	var spot: Vector3 = castle_of(world).door.to_global(Vector3(0.0, 0.0, ARRIVAL))
+## Onde ele nasce, no chão do mundo: o do relevo, que os pedaços de lá ainda não carregaram.
+static func arrival(castle: SealedKeep, terrain: WildsTerrain) -> Vector3:
+	var spot: Vector3 = castle.door.to_global(Vector3(0.0, 0.0, ARRIVAL))
 
-	return Vector3(spot.x, world.ground_at(spot.x, spot.z), spot.z)
+	return Vector3(spot.x, terrain.height_at(spot.x, spot.z), spot.z)
 
 
 ## O herói pronto para a masmorra, de pé onde já está, olhando para o portão.

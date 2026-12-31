@@ -41,7 +41,7 @@ var gates: Dictionary[String, HallGate] = {}
 ## A grade da entrada, por onde se vê o trono.
 var short_cut: HallGate
 var fight: BossFight
-var chest: DungeonChest
+var chests: Array[DungeonChest] = []
 var way_out: DungeonSwitch
 var titles: PlaceTitle = PlaceTitle.new()
 var gloom: KeepGloom = KeepGloom.new()
@@ -196,7 +196,7 @@ func _build() -> void:
 	add_child(gloom)
 	add_child(titles)
 	HallsDressing.WORDS.map(_cut_words)
-	_leave_chest()
+	HallsDressing.CHESTS.map(_leave_chest)
 	_open_way_out()
 
 
@@ -215,14 +215,18 @@ func _cut_words(listed: Array) -> void:
 	rooms[listed[0]].add_child(stone, true)
 
 
-func _leave_chest() -> void:
-	chest = DungeonChest.make(_kit)
-	chest.position = HallsDressing.CHEST
-	chest.rotation_degrees.y = HallsDressing.CHEST_TURN
-	chest.key = HallsDressing.CHEST_KEY
-	chest.loot = HallsDressing.CHEST_LOOT
-	chest.coins = HallsDressing.CHEST_COINS
-	rooms[HallsDressing.CHEST_ROOM].add_child(chest)
+## listed: uma linha de HallsDressing.CHESTS.
+func _leave_chest(listed: Array) -> void:
+	var chest: DungeonChest = DungeonChest.make(_kit)
+
+	chest.position = listed[1]
+	chest.rotation_degrees.y = listed[2]
+	chest.key = listed[3]
+	chest.loot = {}
+	chest.loot.merge(listed[4])
+	chest.coins = listed[5]
+	chests.append(chest)
+	rooms[listed[0]].add_child(chest, true)
 
 
 func _open_way_out() -> void:

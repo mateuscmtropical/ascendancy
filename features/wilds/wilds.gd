@@ -68,7 +68,11 @@ func _ready() -> void:
 	_world.open(world_seed)
 	_lair.settle(streamer.terrain)
 	_world.add_lair(_lair, "BoitataLair")
-	spawn = KeepVisit.arrival(_world) if is_keep_visit else find_spawn(streamer.terrain)
+	spawn = (
+		KeepVisit.arrival(KeepVisit.castle_of(_world), streamer.terrain)
+		if is_keep_visit
+		else find_spawn(streamer.terrain)
+	)
 	_world.start_at(spawn)
 	_player.global_position = spawn + Vector3.UP * SPAWN_LIFT
 	_player.set_appearance(BODY_BY_NAME[character], HAIR_BY_NAME[character])

@@ -11,10 +11,13 @@ const CROSSING: float = 6.0
 
 var _castle: SealedKeep
 var _hero: PlayerController
+var _terrain: WildsTerrain
 
 
 func before_all() -> void:
-	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
+	_terrain = WildsTerrain.new(Wilds.DEFAULT_SEED, 0, null)
+
+	var places: Array[WildsPlace] = _terrain.clearing.pads.places
 	var index: int = places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == BOSS)
 
 	_castle = Dungeon.make(places[index]) as SealedKeep
@@ -62,7 +65,52 @@ func test_the_choice_is_offered_only_before_the_gate() -> void:
 	await _put_hero(_front(SealedKeep.DOORSTEP))
 	assert_true(_castle.door.give.is_in_reach())
 	assert_string_contains(_castle.door.give._prompt.text, KeepDoor.ENTER)
-	assert_true(_hit(_front(12.0) + Vector3.UP, _front(1.6) + Vector3.UP).is_empty(), "free way")
+	assert_true(
+		_hit(_front(KeepVisit.ARRIVAL) + Vector3.UP, _front(1.6) + Vector3.UP).is_empty(),
+		"a free way to the gate"
+	)
+
+
+## A demo pedia a altura do chão antes de o pedaço de lá carregar: o herói nascia em lugar nenhum.
+func test_the_visit_starts_on_the_ground_and_walks_level_to_the_gate() -> void:
+	var start: Vector3 = KeepVisit.arrival(_castle, _terrain)
+	var rises: Array = range(roundi(KeepVisit.ARRIVAL)).map(_rise_at)
+
+	assert_true(start.is_finite(), str(start))
+	assert_almost_eq(start.y, _castle.door.global_position.y, 0.4)
+	assert_lt(rises.max(), 0.4)
+	assert_gt(rises.min(), -0.4)
+
+
+func _rise_at(metres: int) -> float:
+	var spot: Vector3 = _front(metres)
+
+	return _terrain.height_at(spot.x, spot.z) - _castle.door.global_position.y
+
+
+func test_every_piece_of_the_front_is_in_a_kit() -> void:
+	var kit: DungeonKit = DungeonKit.of_all(SealedKeep.KITS)
+
+	assert_eq(
+		SealedKeep.FRONT.filter(func(one: Array) -> bool: return not kit.has_piece(one[0])), []
+	)
+
+
+## O braseiro e o estandarte da direita nasceram dentro da torre redonda, que avança ali.
+func test_nothing_of_the_front_is_buried_in_a_wall() -> void:
+	var standing: Array = SealedKeep.FRONT.filter(
+		func(one: Array) -> bool: return one[0] in ["brazier", "keep_standard"]
+	)
+
+	assert_eq(standing.size(), 6)
+	assert_eq(standing.filter(_is_buried), [])
+
+
+func _is_buried(listed: Array) -> bool:
+	var spot: Vector3 = _castle.door.to_global(listed[1] + Vector3.UP)
+	var hit: Dictionary = _hit(_front(40.0) + Vector3.UP, spot)
+
+	return not hit.is_empty() and hit["position"].distance_to(spot) > 1.2
 
 
 func test_the_hero_goes_in_falls_inside_and_comes_out_where_he_was() -> void:

@@ -2,9 +2,11 @@ class_name SealedKeep
 extends Dungeon
 ## O castelo das armaduras vivas no mundo (chefe boss_2), fechado: a casca dele (KeepShell), sem a
 ## escada de cerco que pulava o muro, e o portão das treze espadas, diante do qual o herói escolhe
-## se entra (KeepDoor). A masmorra de dentro é a KeepHalls, com o chefe, as armaduras e o baú; aqui
-## fora não há posto nem luta.
+## se entra (KeepDoor), entre a torre e o torreão da casa de portão
+## (tools_src/build_dungeon_kit_gatehouse.py). A masmorra de dentro é a KeepHalls, com o chefe, as
+## armaduras e o baú; aqui fora não há posto nem luta.
 
+const KITS: Array[String] = DungeonKeep.KITS + ["res://art/dungeons/gatehouse_kit.glb"]
 const GONE: Array[String] = ["Siege stair"]
 ## O portão (oath_gate) na planta do castelo, e para onde olha a frente dele.
 const GATE: Vector3 = Vector3(0.0, 12.8, 16.0)
@@ -13,12 +15,18 @@ const GATE_TURN: float = -90.0
 ## depois.
 const REACH: float = 4.6
 const DOORSTEP: float = 6.4
-## O que ladeia o portão, no espaço dele (a frente é +z): [peça, lugar, giro, tamanho].
+## O que cerca o portão, no espaço dele (a frente é +z): [peça, lugar, giro, tamanho].
 const FRONT: Array[Array] = [
-	["brazier", Vector3(-5.6, 0.0, 3.4), 0.0, 1.5],
-	["brazier", Vector3(5.6, 0.0, 3.4), 0.0, 1.5],
-	["keep_standard", Vector3(-6.4, 0.0, 6.4), 20.0, 1.4],
-	["keep_standard", Vector3(6.4, 0.0, 6.4), -20.0, 1.4],
+	["gate_bridge", Vector3.ZERO, 0.0, 1.0],
+	["gate_tower", Vector3(-8.5, 0.0, 3.4), 0.0, 1.0],
+	["gate_turret", Vector3(6.0, 0.0, 2.5), 0.0, 1.0],
+	["banner", Vector3(-8.5, 13.0, 7.62), 0.0, 2.6],
+	["brazier", Vector3(-5.2, 0.0, 9.4), 0.0, 1.6],
+	["brazier", Vector3(5.6, 0.0, 9.4), 0.0, 1.6],
+	["keep_standard", Vector3(-6.8, 0.0, 15.0), 12.0, 1.5],
+	["keep_standard", Vector3(6.8, 0.0, 15.0), -12.0, 1.5],
+	["keep_standard", Vector3(-7.2, 0.0, 25.0), 8.0, 1.5],
+	["keep_standard", Vector3(7.2, 0.0, 25.0), -8.0, 1.5],
 ]
 
 var keep: KeepShell
@@ -48,7 +56,7 @@ func _build() -> void:
 	var front: Transform3D = HallsPlan.placed(GATE, GATE_TURN)
 
 	rotation.y = PI
-	_kit = DungeonKit.of_all(DungeonKeep.KITS)
+	_kit = DungeonKit.of_all(KITS)
 	keep = KeepShell.raise(GONE)
 	add_child(keep)
 	door = KeepDoor.make(null, REACH, DOORSTEP)
@@ -60,11 +68,18 @@ func _build() -> void:
 	add_child(DungeonFlames.make(FRONT.map(_burning.bind(front)), DungeonKeep.FIRES))
 
 
+## Com a pedra fria do resto do castelo.
 func _dress_front(listed: Array, front: Transform3D) -> void:
-	_place(
-		listed[0], front * HallsPlan.placed(listed[1], listed[2], Vector3.ONE * float(listed[3]))
-	)
+	_place(listed[0], _front_place(listed, front))
+
+	var shown: MeshInstance3D = get_child(-1) as MeshInstance3D
+
+	shown.mesh = DungeonKeep.chilled(shown.mesh)
+
+
+static func _front_place(listed: Array, front: Transform3D) -> Transform3D:
+	return front * HallsPlan.placed(listed[1], listed[2], Vector3.ONE * float(listed[3]))
 
 
 static func _burning(listed: Array, front: Transform3D) -> Array:
-	return [listed[0], front * (listed[1] as Vector3), GATE_TURN + float(listed[2])]
+	return HallRoom.lit(listed[0], _front_place(listed, front), DungeonKeep.FIRES)

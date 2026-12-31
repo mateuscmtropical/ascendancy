@@ -222,6 +222,30 @@ func test_the_four_classes_are_on_the_way() -> void:
 		assert_eq(HallsPlan.room_at(Vector3(spot.x, 0.0, spot.y)), listed[0])
 
 
+## As joias do castelo aberto ficaram sem baú quando ele fechou: estão nos daqui, e se chega a eles.
+func test_the_chests_hold_the_jewels_of_the_keep_and_can_be_reached() -> void:
+	var held: Array = _halls.chests.map(func(one: DungeonChest) -> Array: return one.loot.keys())
+	var feet: CapsuleShape3D = CapsuleShape3D.new()
+	var query: PhysicsShapeQueryParameters3D = PhysicsShapeQueryParameters3D.new()
+
+	feet.radius = 0.42
+	feet.height = 1.5
+	query.shape = feet
+	query.collision_mask = WORLD
+	assert_eq(held.size(), DungeonKeep.JEWEL_BY_ROOM.size())
+
+	for jewel: StringName in DungeonKeep.JEWEL_BY_ROOM.values():
+		assert_true(held.any(func(loot: Array) -> bool: return jewel in loot), jewel)
+
+	for chest in _halls.chests:
+		var before: Vector3 = chest.to_global(Vector3(0.0, 1.3, 1.5))
+
+		query.transform = Transform3D(Basis(), before)
+		assert_eq(_space().intersect_shape(query, 1), [], chest.key)
+		assert_false(_hit(before, before + Vector3.DOWN * 1.6).is_empty(), "floor before it")
+		assert_lt(before.distance_to(chest.switch.global_position), DungeonChest.REACH + 1.3)
+
+
 func test_only_what_the_hero_can_see_is_drawn() -> void:
 	_halls.let_in()
 	assert_eq(_halls.here(), "Threshold")
