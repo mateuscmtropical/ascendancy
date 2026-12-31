@@ -136,12 +136,32 @@ func test_a_hunt_that_leads_nowhere_ends() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3.ZERO)
 	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(12.0, 0.0, 0.0))
 
+	slime._feud._look_left = 0.0
 	_run([slime, wolf], 2.0)
 	assert_true(slime._feud.is_on())
+	# O estado GO_HOME só é observável se ainda falta chão até casa.
+	slime.global_position = slime.home + Vector3.RIGHT * (CreatureRoam.HOME_REACHED + 1.0)
+	assert_gt(slime.global_position.distance_to(slime.home), CreatureRoam.HOME_REACHED)
 	slime._feud._since = CreatureFeud.PATIENCE
 	slime._physics_process(STEP)
 	assert_false(slime._feud.is_on())
 	assert_eq(slime.mood(), Creature.Mood.GO_HOME)
+
+
+func test_a_timed_out_hunt_already_home_resumes_wandering() -> void:
+	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3.ZERO)
+	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(12.0, 0.0, 0.0))
+
+	slime._feud._look_left = 0.0
+	_run([slime, wolf], 2.0)
+	assert_true(slime._feud.is_on())
+	slime.global_position = slime.home + Vector3.RIGHT * (CreatureRoam.HOME_REACHED * 0.5)
+	assert_lt(slime.global_position.distance_to(slime.home), CreatureRoam.HOME_REACHED)
+	slime._feud._since = CreatureFeud.PATIENCE
+	slime._physics_process(STEP)
+	assert_false(slime._feud.is_on())
+	assert_eq(slime.mood(), Creature.Mood.WANDER)
+	assert_same(slime.prey, _hero)
 
 
 func _spawn(species: Creature.Species, spot: Vector3) -> Creature:
