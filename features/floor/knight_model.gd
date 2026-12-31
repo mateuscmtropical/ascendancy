@@ -4,14 +4,14 @@ extends Node3D
 ## esqueleto do herói, com as armas dele (KnightArms) e a capa de pregas
 ## (CapeDrape). Começa com duas adagas e, no clipe da troca (DRAW_CLIP), guarda as duas e puxa a
 ## espada grande das costas (dono, 21/12). Os golpes têm o nome do BossCatalog e são clipes só dele
-## (tools_src/boss_knight_moves.py); guarda e passo mudam com a arma: os quatro clipes
-## vêm de tools_src/bake_knight_stride.gd. Os olhos brilham azul e o
+## (tools_src/boss_knight_moves.py); guarda e passo mudam com a arma. Os olhos brilham azul e o
 ## poder que corre nas fendas das placas e na lâmina vem nos .glb (PowerWisps); na última fase
 ## (kindle) tudo acende na força da fúria, o azul vira roxo e o corpo solta fogo (KnightRage).
 
 ## Uma arma chegou às mãos no meio de um golpe ou da troca de fase.
 signal drew(weapon: StringName)
 
+## Guard and walk with the daggers (tools_src/bake_knight_stride.gd).
 const STRIDE: AnimationLibrary = preload("res://art/animations/knight_stride.res")
 const MOVES: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
 ## A corrida das duas armas, a investida e o que emenda nela, feitas de clipes prontos
@@ -20,6 +20,17 @@ const RUSH: AnimationLibrary = preload("res://art/animations/knight_rush.glb")
 ## The blows of the daggers made out of the sword combos of Quaternius (tools_src/knight_fangs.py):
 ## they take the place of the ones of the same name, with what runs into them.
 const FANGS: AnimationLibrary = preload("res://art/animations/knight_fangs.glb")
+## All he does with the great sword, out of the sword clips of Quaternius
+## (tools_src/knight_greatsword.py): deep, tall and never two alike, as the knights the owner gave
+## for models. The feet of its blows take their own steps.
+const GREAT_SWORD: AnimationLibrary = preload("res://art/animations/knight_greatsword.glb")
+## Of two clips with the same name, the one that plays is of the first of these.
+const SOURCES: Array[AnimationLibrary] = [GREAT_SWORD, FANGS, RUSH, STRIDE, MOVES]
+## The one in which he goes all the way round on his feet.
+const TURNING_CLIP: StringName = &"wide_spin"
+## What the Boss asks for while he waits and when he is woken.
+const WAITING: StringName = &"Waiting"
+const RISE: StringName = &"Rise"
 ## Por arma, o clipe que o CreatureBody e o Boss pedem -> o que toca; os que faltam são os do nome.
 const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 	KnightArms.SWORD:
@@ -27,8 +38,8 @@ const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 		&"Idle": &"Sword_Idle",
 		&"Walk": &"Sword_Walk",
 		&"Run": &"Sword_Run",
-		&"Waiting": &"Waiting",
-		&"Rise": &"Rise",
+		WAITING: &"Waiting",
+		RISE: &"Rise",
 		&"Broken": &"Broken",
 	},
 	KnightArms.DAGGERS:
@@ -36,8 +47,8 @@ const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 		&"Idle": &"Dagger_Idle",
 		&"Walk": &"Dagger_Walk",
 		&"Run": &"Dagger_Run",
-		&"Waiting": &"Dagger_Waiting",
-		&"Rise": &"Dagger_Rise",
+		WAITING: &"Dagger_Waiting",
+		RISE: &"Dagger_Rise",
 		&"Broken": &"Dagger_Broken",
 	},
 }
@@ -47,19 +58,26 @@ const SWORD: PackedScene = preload("res://art/weapons/espada_renegada.glb")
 const DAGGER: PackedScene = preload("res://art/weapons/adaga_renegada.glb")
 ## O corpo dá a volta inteira entre estes segundos dos clipes de giro.
 const SPIN_SECONDS: Dictionary[StringName, Vector2] = {
-	&"wide_spin": Vector2(0.7, 1.1),
-	&"whirling_fangs": Vector2(0.7, 1.25),
+	&"whirling_fangs": Vector2(0.65, 1.28),
 }
+## Lying in the air he goes round twice, a turn for each cut.
+const TURNS: Dictionary[StringName, float] = {&"whirling_fangs": 2.0}
 const DRAW_CLIP: StringName = &"Draw_Sword"
+## Seated on his throne with the great sword across his knees, and how he leaves it: the sword goes
+## to his back and the daggers come out (tools_src/knight_throne.py).
+const SEATED_CLIP: StringName = &"Throne"
+const LEAVING_CLIP: StringName = &"Throne_Rise"
 ## Clipes em que ele troca de arma: a que entra, e quando uma sai das mãos e a outra entra (os
 ## quadros em tools_src/knight_dagger_moves.py e knight_sword_moves.py).
 const SWAP_WEAPONS: Dictionary[StringName, StringName] = {
 	DRAW_CLIP: KnightArms.SWORD,
+	LEAVING_CLIP: KnightArms.DAGGERS,
 	&"drawn_judgement": KnightArms.SWORD,
 	&"drawn_fangs": KnightArms.DAGGERS,
 }
 const SWAP_SECONDS: Dictionary[StringName, Vector2] = {
 	DRAW_CLIP: Vector2(0.9, 1.4),
+	LEAVING_CLIP: Vector2(37.0 / 30.0, 49.0 / 30.0),
 	&"drawn_judgement": Vector2(8.0 / 30.0, 0.5),
 	&"drawn_fangs": Vector2(8.0 / 30.0, 0.5),
 }
@@ -72,6 +90,11 @@ const KINDLED_GLOW: float = 7.0
 const KINDLE_SECONDS: float = 0.6
 const LIGHT_ENERGY: float = 1.6
 const SPARKS: int = 28
+## He holds the great sword up for this long before it is let fall, and there it gleams.
+const GLEAM_AHEAD: float = 0.42
+
+## How high the leap of now has him (m).
+var risen: float = 0.0
 
 var _eyes: StandardMaterial3D
 var _light: OmniLight3D = OmniLight3D.new()
@@ -80,6 +103,10 @@ var _rage: KnightRage = KnightRage.new()
 var _arms: KnightArms
 var _wake: KnightWake
 var _flash: KnightFangFlash = KnightFangFlash.new(KnightArms.FANG_COLORS)
+var _flare: KnightSwordFlare
+var _is_cutting: bool = false
+## He waits on a throne: his clip of rising is the one that leaves it.
+var _has_throne: bool = false
 ## The clip and where it was on the last frame.
 var _clip: StringName = &""
 var _seconds: float = 0.0
@@ -104,21 +131,37 @@ func _ready() -> void:
 	_add_sparks(sword)
 	add_child(_rage)
 	_wake = KnightWake.new(_animation_player)
+	_wake.falls_on = _under.bind(sword.find_child(WeaponHands.BLADE_TIP_MARKER, true, false))
 	add_child(_wake)
 	add_child(_flash)
+	_flare = KnightSwordFlare.new(sword, KnightWake.MARK_COLOR)
+	add_child(_flare)
 	_animation_player.play(&"Idle")
 
 
 ## O giro: o clipe guarda a pose com as lâminas esticadas e o corpo todo roda por cima dela. Na
 ## troca, cada arma muda de lugar quando a mão chega nela.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var clip: StringName = _animation_player.current_animation
 	var seconds: float = _animation_player.current_animation_position if clip != &"" else 0.0
 	var spin: Vector2 = SPIN_SECONDS.get(clip, Vector2.ZERO)
 
 	_arms.stream(_wake.is_streaming())
-	_flash_fangs(clip, seconds)
-	_body.rotation.y = TAU * smoothstep(spin.x, spin.y, seconds) if spin != Vector2.ZERO else 0.0
+	_arms.cut(_is_cutting or _wake.is_wheeling())
+	_flash_blades(clip, seconds)
+	_flare.follow(
+		_arms.in_hand == KnightArms.SWORD,
+		_is_cutting or _wake.is_wheeling(),
+		global_position.y - risen,
+		delta
+	)
+	_body.rotation.y = 0.0
+
+	if spin != Vector2.ZERO:
+		_body.rotation.y = TAU * TURNS.get(clip, 1.0) * smoothstep(spin.x, spin.y, seconds)
+
+	if _has_throne and clip == RISE:
+		clip = LEAVING_CLIP
 
 	if SWAP_WEAPONS.has(clip):
 		_drawing = SWAP_WEAPONS[clip]
@@ -128,35 +171,66 @@ func _process(_delta: float) -> void:
 		arm(_drawing)
 
 
-## The daggers bite the air at each strike of the blow he is in.
-func _flash_fangs(clip: StringName, seconds: float) -> void:
+## The blades bite the air at each strike of the blow he is in; the great sword gleams over his
+## head before it is let fall.
+func _flash_blades(clip: StringName, seconds: float) -> void:
 	var fangs: PackedVector3Array = _arms.fangs()
 	var before: float = _seconds if clip == _clip else 0.0
+	var move: Dictionary = KnightMoves.MOVES.get(clip, {})
 
-	if not fangs.is_empty() and KnightMoves.MOVES.has(clip):
-		for strike: Vector4 in KnightMoves.MOVES[clip]["strikes"]:
-			if before < strike.x and strike.x <= seconds:
+	for strike: Vector4 in move.get("strikes", []):
+		var is_last: bool = strike == move["strikes"][-1]
+
+		if KnightWake.passes(strike.x, before, seconds):
+			if fangs.is_empty():
+				_flare.bite()
+			else:
 				_flash.strike(fangs)
+
+		if is_last and move.get("slams", false) and _arms.in_hand == KnightArms.SWORD:
+			if KnightWake.passes(strike.x - GLEAM_AHEAD, before, seconds):
+				_flare.gleam()
 
 	_flash.watch(fangs)
 	_clip = clip
 	_seconds = seconds
 
 
+## The floor under the point of the great sword.
+func _under(tip: Node3D) -> Vector3:
+	return Vector3(tip.global_position.x, global_position.y - risen, tip.global_position.z)
+
+
 ## Põe a arma nas mãos (KnightArms), com a guarda, o passo e as quedas dela.
 func arm(weapon: StringName) -> void:
-	var library: AnimationLibrary = _animation_player.get_animation_library(&"")
-
 	if _arms.in_hand == weapon:
 		return
 
 	_arms.take(weapon)
 
 	for clip: StringName in CLIPS_BY_WEAPON[weapon]:
-		if library.has_animation(clip):
-			library.remove_animation(clip)
+		# the daggers come out before he is done with leaving the throne
+		if not (_has_throne and clip == RISE):
+			_put_clip(clip, CLIPS_BY_WEAPON[weapon][clip])
 
-		library.add_animation(clip, _source_of(CLIPS_BY_WEAPON[weapon][clip]))
+
+## On his throne until he is woken.
+func sit() -> void:
+	_has_throne = true
+	_arms.take(KnightArms.SWORD)
+	_put_clip(WAITING, SEATED_CLIP)
+	_put_clip(RISE, LEAVING_CLIP)
+	_animation_player.play(WAITING)
+
+
+## The clip that plays when he is asked for title.
+func _put_clip(title: StringName, clip: StringName) -> void:
+	var library: AnimationLibrary = _animation_player.get_animation_library(&"")
+
+	if library.has_animation(title):
+		library.remove_animation(title)
+
+	library.add_animation(title, _source_of(clip))
 
 
 ## O que ele tem nas mãos.
@@ -170,7 +244,8 @@ func wake() -> KnightWake:
 
 ## A lâmina risca o ar.
 func cut(is_cutting: bool) -> void:
-	_arms.cut(is_cutting)
+	_is_cutting = is_cutting
+	_arms.cut(is_cutting or _wake.is_wheeling())
 
 
 func kindle() -> void:
@@ -183,14 +258,28 @@ func kindle() -> void:
 	_glow(_eyes, FURY_COLOR, KINDLED_GLOW)
 	PowerWisps.enrage(self)
 	PowerWisps.ignite(self, PowerWisps.FURY)
+	_arms.enrage()
+	_flash.tint(KnightArms.FURY_COLORS)
+	_flare.tint(FURY_COLOR)
+	_wake.tint(FURY_COLOR)
 
 	for energy: BladeEnergy in find_children("*", "BladeEnergy", true, false):
 		energy.enrage()
 
 
-## Os pés deste golpe são do clipe: no voo da investida não há chão para o passo de Footwork.
+## Os pés deste golpe são do clipe: no ar não há chão para o passo de Footwork.
 func keeps_feet(move: StringName) -> bool:
-	return move == KnightWake.RUSH
+	return move == KnightWake.RUSH or KnightWake.LEAPS_BY_BLOW.has(move)
+
+
+## The clip of now says where his feet step.
+func steps_by_clip() -> bool:
+	return GREAT_SWORD.has_animation(_animation_player.current_animation)
+
+
+## Its feet turn on the ground under him.
+func turns_by_clip() -> bool:
+	return _animation_player.current_animation == TURNING_CLIP
 
 
 func is_kindled() -> bool:
@@ -200,19 +289,20 @@ func is_kindled() -> bool:
 func _add_clips() -> void:
 	var library: AnimationLibrary = AnimationLibrary.new()
 
-	for source: AnimationLibrary in [MOVES, RUSH, FANGS]:
+	for source in SOURCES:
 		for clip in source.get_animation_list():
-			library.add_animation(clip, source.get_animation(clip))
+			if not library.has_animation(clip):
+				library.add_animation(clip, source.get_animation(clip))
 
 	_animation_player.add_animation_library(&"", library)
 
 
 func _source_of(clip: StringName) -> Animation:
-	for source: AnimationLibrary in [RUSH, STRIDE]:
+	for source in SOURCES:
 		if source.has_animation(clip):
 			return source.get_animation(clip)
 
-	return MOVES.get_animation(clip)
+	return null
 
 
 func _change_arms(weapon: StringName, times: Vector2, seconds: float) -> void:
@@ -222,6 +312,9 @@ func _change_arms(weapon: StringName, times: Vector2, seconds: float) -> void:
 	if seconds >= times.y:
 		arm(weapon)
 		drew.emit(weapon)
+
+		if weapon == KnightArms.SWORD:
+			_flare.gleam()
 	elif seconds >= times.x and _arms.in_hand != &"":
 		_arms.take(&"")
 

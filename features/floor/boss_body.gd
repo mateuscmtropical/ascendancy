@@ -37,6 +37,11 @@ var _trappings: Array[MeshInstance3D] = []
 var _next_clip: StringName = &""
 var _next_seconds: float = 0.0
 var _performed: StringName = &""
+## The clip that was playing when the clock of the blow was last seen, how far ahead of it (s) and
+## on which physics frame.
+var _timed_clip: StringName = &""
+var _lead: float = 0.0
+var _timed_frame: int = 0
 var _ribbons: BlowRibbons
 ## Golpeou neste quadro: os pés são dele, não do clipe.
 var _has_trodden: bool = false
@@ -142,6 +147,7 @@ func perform(clip: StringName, windup: float, from: float = 0.0, before: StringN
 
 	_next_clip = &""
 	_performed = clip
+	_timed_clip = &""
 
 	if BossOutfit.strike(self, _animation_player, clip, 0, windup):
 		return
@@ -241,6 +247,26 @@ func _weapon_spot() -> Vector3:
 	return to_global(Vector3(0.0, height() * CROWN_SHARE, 0.3))
 
 
+## The stop of a hit (HitFreeze) holds the pose for one drawn frame more than the blow: after it
+## the clip goes back to where the clock says, or each cut of a blow that lands is seen later than
+## the one before.
+func keep_time(clock: float) -> void:
+	var clip: StringName = &""
+	var frame: int = Engine.get_physics_frames()
+
+	if _animation_player != null:
+		clip = _animation_player.current_animation
+
+	if clip != &"":
+		if clip == _timed_clip and frame > _timed_frame + 1:
+			_animation_player.seek(clock + _lead)
+
+		_lead = _animation_player.current_animation_position - clock
+
+	_timed_clip = clip
+	_timed_frame = frame
+
+
 ## O clipe corre nesta parte do ritmo escrito (BossTempo).
 func keep_pace(pace: float) -> void:
 	if _animation_player != null:
@@ -259,6 +285,9 @@ func hop(height: float) -> void:
 
 	_lift.position.y += risen
 	_bar.position.y += risen
+
+	if _model is KnightModel:
+		(_model as KnightModel).risen = height
 
 	if _crystal != null:
 		_crystal.position.y += risen

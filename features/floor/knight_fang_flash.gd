@@ -39,7 +39,7 @@ func _ready() -> void:
 	_light.shadow_enabled = false
 	_light.visible = false
 	add_child(_light)
-	_star.mesh = _star_mesh()
+	_star.mesh = star_mesh()
 	_star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_star.visible = false
 	add_child(_star)
@@ -49,6 +49,14 @@ func _ready() -> void:
 
 		_splinters.append(burst)
 		add_child(burst)
+
+
+## Other colours, by hand (the berserk).
+func tint(tints: Array[Color]) -> void:
+	colors = tints
+
+	for hand in _splinters.size():
+		_splinters[hand].color_ramp = _cooling(tints[hand])
 
 
 ## Where the points are, each frame: the way of each cut is read off it.
@@ -115,7 +123,7 @@ func _open_star(at: Vector3) -> void:
 
 
 ## Four long thin rays, turned to who looks.
-static func _star_mesh() -> ArrayMesh:
+static func star_mesh() -> ArrayMesh:
 	var tool: SurfaceTool = SurfaceTool.new()
 	var look: StandardMaterial3D = _bright()
 
@@ -157,15 +165,12 @@ static func _splinters_of(tint: Color) -> CPUParticles3D:
 	var burst: CPUParticles3D = CPUParticles3D.new()
 	var streak: QuadMesh = QuadMesh.new()
 	var look: StandardMaterial3D = _bright()
-	var cools: Gradient = Gradient.new()
 	var thins: Curve = Curve.new()
 
 	streak.size = SPLINTER_SIZE
 	look.albedo_color = Color(2.2, 2.4, 2.8)
 	look.albedo_texture = HitSparks.round_spot()
 	streak.material = look
-	cools.set_color(0, tint.lightened(0.6))
-	cools.set_color(1, Color(tint, 0.0))
 	thins.add_point(Vector2(0.0, 1.0))
 	thins.add_point(Vector2(1.0, 0.1))
 	burst.mesh = streak
@@ -188,6 +193,15 @@ static func _splinters_of(tint: Color) -> CPUParticles3D:
 	burst.scale_amount_min = 0.5
 	burst.scale_amount_max = 1.3
 	burst.scale_amount_curve = thins
-	burst.color_ramp = cools
+	burst.color_ramp = _cooling(tint)
 
 	return burst
+
+
+static func _cooling(tint: Color) -> Gradient:
+	var cools: Gradient = Gradient.new()
+
+	cools.set_color(0, tint.lightened(0.6))
+	cools.set_color(1, Color(tint, 0.0))
+
+	return cools

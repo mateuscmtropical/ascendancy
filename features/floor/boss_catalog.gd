@@ -105,6 +105,8 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Dono, 22/12: "muito fácil no nível 20" e "atacando ao contrário do lado que eu estava".
 		"turn": 8.0,
 		"commit": 0.18,
+		# He comes down from his throne before he turns: until then his body is behind him.
+		"rise_turns": 1.6,
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
 		"chain": {1: 3, 2: 4, 3: 5},

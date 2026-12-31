@@ -273,6 +273,11 @@ func _process_modification_with_delta(delta: float) -> void:
 
 		_is_up[side] = _is_lifted(skeleton, side)
 
+		# it turns on the ground with the body, and is so turned when that one stops
+		if is_spinning:
+			_planted[side].basis = wanted[side].basis
+			_keep(side)
+
 		if _is_up[side] or skids:
 			_planted[side] = clip_steps.go(side, _planted[side], wanted[side], surface, delta)
 			_step[side] = 1.0

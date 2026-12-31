@@ -2,7 +2,8 @@ class_name KnightMoves
 extends RefCounted
 ## Os golpes do Cavaleiro renegado (boss_2), no formato do BossCatalog: na primeira fase duas
 ## adagas, leves, rápidas e que emendam em quase tudo (a Rellana do Elden Ring: o mesmo começo com
-## fins diferentes); depois a espada grande, lenta e pesada. Números do Claude, dono não escolheu.
+## fins diferentes); depois a espada grande, lenta e pesada, e os poderes que ele lança com ela.
+## Números do Claude, dono não escolheu.
 
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"twin_fangs":
@@ -70,7 +71,8 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	&"whirling_fangs":
 	{
 		"strikes": [Vector4(0.85, 43.0, 2.8, 360.0), Vector4(1.15, 49.0, 2.8, 360.0)],
-		"steps": [Vector3(0.7, 1.15, 1.0)],
+		"steps": [Vector3(0.65, 1.28, 1.9)],
+		"hop": 0.12,
 		"recover": 1.1,
 		"range": Vector2(0.0, 2.8),
 		"weight": 1.5,
@@ -131,8 +133,8 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	&"parting_cut":
 	{
 		"strikes": [Vector4(0.7, 49.0, 2.6, 110.0)],
-		"steps": [Vector3(0.78, 1.1, -2.6)],
-		"hop": 0.35,
+		"steps": [Vector3(0.78, 1.1, -4.0)],
+		"hop": 0.6,
 		"recover": 0.9,
 		"range": Vector2(0.0, 2.6),
 		"weight": 1.5,
@@ -151,7 +153,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	{
 		"strikes": [Vector4(1.0, 84.0, 2.7, 100.0)],
 		"steps": [Vector3(0.5, 1.0, 4.5)],
-		"hop": 1.3,
+		"hop": 1.5,
 		"recover": 1.4,
 		"range": Vector2(2.2, 6.0),
 		"weight": 2.0,
@@ -169,6 +171,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# A espada grande: o corpo entra antes da lâmina e é arrastado depois dela.
 	&"cross_cuts":
 	{
+		"pace": 1.18,
 		"strikes": [Vector4(0.9, 67.0, 3.3, 150.0), Vector4(1.65, 76.0, 3.3, 150.0)],
 		"steps": [Vector3(0.65, 0.9, 1.0), Vector3(1.35, 1.65, 1.0)],
 		"recover": 1.0,
@@ -180,13 +183,22 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"link": 0.1333,
 		"then":
 		{
-			2: [&"held_overhead", &"wide_spin", &"rising_cleave"],
-			3: [&"held_overhead", &"wide_spin", &"rising_cleave", &"lunging_thrust", &"drawn_fangs"]
+			2: [&"held_overhead", &"wide_spin", &"rising_cleave", &"oath_rift"],
+			3:
+			[
+				&"held_overhead",
+				&"wide_spin",
+				&"rising_cleave",
+				&"lunging_thrust",
+				&"oath_rift",
+				&"drawn_fangs",
+			],
 		},
 	},
 	# O golpe que espera no alto (Margit): quem rola cedo leva.
 	&"held_overhead":
 	{
+		"pace": 1.04,
 		"strikes": [Vector4(1.35, 99.0, 3.4, 50.0)],
 		"steps": [Vector3(1.1, 1.35, 1.2)],
 		"recover": 1.3,
@@ -197,14 +209,23 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"carry": 0.3000,
 		"link": 0.2000,
 		"slams": true,
+		"own_dust": true,
 		"then":
 		{
-			2: [&"rising_cleave", &"low_reap"],
-			3: [&"rising_cleave", &"low_reap", &"lunging_thrust", &"drawn_fangs"]
+			2: [&"rising_cleave", &"low_reap", &"flying_crescent"],
+			3:
+			[
+				&"rising_cleave",
+				&"low_reap",
+				&"lunging_thrust",
+				&"flying_crescent",
+				&"drawn_fangs",
+			],
 		},
 	},
 	&"lunging_thrust":
 	{
+		"pace": 1.12,
 		"strikes": [Vector4(0.95, 90.0, 3.2, 40.0)],
 		"steps": [Vector3(0.7, 0.95, 4.5)],
 		"recover": 1.0,
@@ -217,12 +238,20 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"punishes": true,
 		"then":
 		{
-			2: [&"rising_cleave", &"low_reap"],
-			3: [&"rising_cleave", &"low_reap", &"falling_judgement", &"drawn_fangs"]
+			2: [&"rising_cleave", &"low_reap", &"flying_crescent"],
+			3:
+			[
+				&"rising_cleave",
+				&"low_reap",
+				&"falling_judgement",
+				&"flying_crescent",
+				&"drawn_fangs",
+			],
 		},
 	},
 	&"wide_spin":
 	{
+		"pace": 1.10,
 		"strikes": [Vector4(0.9, 83.0, 3.4, 360.0)],
 		"steps": [Vector3(0.7, 0.9, 0.8)],
 		"recover": 1.0,
@@ -238,6 +267,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Ceifada baixa, da esquerda: acaba onde o corte de baixo para cima começa.
 	&"low_reap":
 	{
+		"pace": 1.21,
 		"strikes": [Vector4(0.85, 71.0, 3.4, 170.0)],
 		"steps": [Vector3(0.6, 0.85, 1.0)],
 		"recover": 1.0,
@@ -249,13 +279,21 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"link": 0.1333,
 		"then":
 		{
-			2: [&"rising_cleave", &"wide_spin"],
-			3: [&"rising_cleave", &"wide_spin", &"falling_judgement", &"drawn_fangs"]
+			2: [&"rising_cleave", &"wide_spin", &"flying_crescent"],
+			3:
+			[
+				&"rising_cleave",
+				&"wide_spin",
+				&"falling_judgement",
+				&"flying_crescent",
+				&"drawn_fangs",
+			],
 		},
 	},
 	# De baixo para cima, o corpo levantando junto; a lâmina fica no alto, pronta para cair.
 	&"rising_cleave":
 	{
+		"pace": 1.14,
 		"strikes": [Vector4(0.85, 78.0, 3.4, 80.0)],
 		"steps": [Vector3(0.6, 0.85, 1.4)],
 		"recover": 1.0,
@@ -267,13 +305,15 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"link": 0.1333,
 		"then":
 		{
-			2: [&"held_overhead", &"low_reap", &"falling_judgement"],
-			3: [&"held_overhead", &"low_reap", &"falling_judgement", &"drawn_fangs"]
+			2: [&"held_overhead", &"low_reap", &"falling_judgement", &"oath_rift"],
+			3: [&"held_overhead", &"low_reap", &"falling_judgement", &"oath_rift", &"drawn_fangs"],
 		},
 	},
-	# O terceiro corte atrasa de propósito, depois de dois no compasso (Artorias).
+	# O terceiro corte atrasa de propósito, depois de dois no compasso (Artorias). Mais rápido que
+	# isto, o segundo pegava 3 de cada 4 vezes quem rolou o primeiro (BossArena, 31/12).
 	&"broken_vow":
 	{
+		"pace": 1.0,
 		"strikes":
 		[
 			Vector4(0.9, 67.0, 3.3, 150.0),
@@ -289,14 +329,16 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"carry": 0.3000,
 		"link": 0.0000,
 		"slams": true,
+		"own_dust": true,
 		"then":
 		{
-			2: [&"falling_judgement", &"rising_cleave"],
-			3: [&"falling_judgement", &"rising_cleave", &"drawn_fangs"]
+			2: [&"falling_judgement", &"rising_cleave", &"flying_crescent"],
+			3: [&"falling_judgement", &"rising_cleave", &"flying_crescent", &"drawn_fangs"],
 		},
 	},
 	&"falling_judgement":
 	{
+		"pace": 1.06,
 		"strikes": [Vector4(1.15, 99.0, 3.2, 360.0)],
 		"steps": [Vector3(0.6, 1.15, 8.0)],
 		"recover": 1.2,
@@ -308,8 +350,82 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"link": 0.0000,
 		"hop": 2.4,
 		"slams": true,
+		"own_dust": true,
+		"waves": [1.15],
+		"waves_anywhere": true,
+		"is_light": true,
 		"punishes": true,
 		"then": {3: [&"wide_spin", &"lunging_thrust", &"drawn_fangs"]},
+	},
+	# Os poderes que ele lança de longe (dono, 31/12: "falta o cavaleiro lançar poder"), cada um no
+	# clipe de um golpe que ele já tem. O corte de baixo para cima sai da lâmina e corre em pé até o
+	# herói: um passo para o lado o deixa passar.
+	&"flying_crescent":
+	{
+		"clip": &"rising_cleave",
+		"pace": 1.14,
+		"strikes": [Vector4(0.85, 40.0, 3.4, 80.0)],
+		"steps": [Vector3(0.6, 0.85, 0.8)],
+		"crescents": [Vector2(0.85, 1.2)],
+		"recover": 1.0,
+		"range": Vector2(4.0, 12.0),
+		"weight": 3.0,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.1333,
+		"then":
+		{
+			2: [&"falling_judgement", &"oath_rift"],
+			3:
+			[
+				&"twin_crescents",
+				&"falling_judgement",
+				&"lunging_thrust",
+				&"oath_rift",
+				&"drawn_fangs",
+			],
+		},
+	},
+	# Berserk: dois cortes deitados, um atrás do outro; rola-se por dentro de cada um.
+	&"twin_crescents":
+	{
+		"clip": &"cross_cuts",
+		"pace": 1.18,
+		"strikes": [Vector4(0.9, 40.0, 3.3, 150.0), Vector4(1.65, 40.0, 3.3, 150.0)],
+		"steps": [Vector3(0.65, 0.9, 0.8), Vector3(1.35, 1.65, 0.8)],
+		"crescents": [Vector2(0.9, -0.5), Vector2(1.65, -0.2)],
+		"recover": 1.0,
+		"range": Vector2(4.0, 12.0),
+		"weight": 3.0,
+		"phases": [3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.1333,
+		"then": {3: [&"lunging_thrust", &"oath_rift", &"drawn_fangs"]},
+	},
+	# A espada cai e o chão racha até o herói; da fenda sobem colunas de luz, cada uma com seu aviso.
+	&"oath_rift":
+	{
+		"clip": &"held_overhead",
+		"pace": 1.04,
+		"strikes": [Vector4(1.35, 40.0, 3.4, 50.0)],
+		"steps": [Vector3(1.1, 1.35, 0.8)],
+		"rift": Vector4(1.35, 5.0, 0.45, 0.13),
+		"recover": 1.3,
+		"range": Vector2(4.0, 10.0),
+		"weight": 2.5,
+		"phases": [2, 3],
+		"with": KnightArms.SWORD,
+		"carry": 0.3000,
+		"link": 0.2000,
+		"slams": true,
+		"own_dust": true,
+		"then":
+		{
+			2: [&"flying_crescent", &"rising_cleave", &"low_reap"],
+			3: [&"flying_crescent", &"lunging_thrust", &"low_reap", &"drawn_fangs"],
+		},
 	},
 	# Berserk, de perto: a espada vai para as costas e as adagas saem da cintura já cortando.
 	&"drawn_fangs":
@@ -342,7 +458,13 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"draws": KnightArms.SWORD,
 		"hop": 2.0,
 		"slams": true,
+		"own_dust": true,
 		"punishes": true,
 		"then": {3: [&"cross_cuts", &"wide_spin", &"low_reap", &"lunging_thrust"]},
 	},
 }
+
+
+## The clip a blow is played on: its own, or the one of another that it borrows ("clip").
+static func clip_of(blow: StringName) -> StringName:
+	return MOVES.get(blow, {}).get("clip", blow)

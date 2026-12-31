@@ -12,8 +12,10 @@ extends Node3D
 ## segundo, metros por segundo]; "lashes", os puxões da corrente (ChainLash), [segundo do primeiro
 ## aviso, quantos, espera entre eles, segundos de cada aviso]; "dives", o chefe de lodo que corre
 ## por baixo do herói (BogDive), [do segundo, ao segundo, metros por segundo]; "wave_tint", a
-## cor da onda fora da água (poeira). Filho da luta, não do chefe: o que ele soltou segue mesmo se
-## ele cair.
+## cor da onda fora da água (poeira). Do cavaleiro renegado: "crescents", os cortes que saem da
+## lâmina (KnightCrescent), [segundo, inclinação em radianos]; "rift", a fenda de onde sobem colunas
+## de luz até o herói (KnightRift), como "spikes"; e a onda dele é de luz ("is_light"). Filho da
+## luta, não do chefe: o que ele soltou segue mesmo se ele cair.
 
 const KIT: String = "res://art/dungeons/mine_kit.glb"
 const ROCK: String = "falling_rock"
@@ -32,7 +34,12 @@ const KINDS: Array[String] = [
 	"pulls",
 	"lashes",
 	"dives",
+	"crescents",
+	"rift",
 ]
+## What each cut and each column of light of the knight takes. Number of Claude, the owner chose
+## none.
+const LIGHT_ENERGY: float = 40.0
 ## De que altura do corpo o lodo sai, em parte dela, e o quanto os outros abrem em volta do herói.
 const MOUTH_SHARE: float = 0.75
 const MOUTH_AHEAD: float = 0.16
@@ -90,6 +97,11 @@ func _physics_process(_delta: float) -> void:
 		_freeze_ground(_info["spikes"])
 
 	_raise_waves(_info.get("waves", []))
+	_throw_cuts(_info.get("crescents", []))
+
+	if _info.has("rift") and not _has_dropped and _boss.move_seconds() >= _info["rift"].x:
+		_has_dropped = true
+		KnightRift.open(self, _boss, _info["rift"], _light_energy(), _light_color())
 
 	if _info.has("spits"):
 		_spit(_info["spits"])
@@ -191,7 +203,32 @@ func _raise_waves(beats: Array) -> void:
 	_waves_done += 1
 
 	if _info.get("waves_anywhere", false) or is_in_pool(spot):
-		WaveRing.spread(self, spot, _boss, _boss.prey).tint(_info.get("wave_tint", Color.BLACK))
+		var wave: WaveRing = WaveRing.spread(self, spot, _boss, _boss.prey)
+
+		wave.tint(_info.get("wave_tint", Color.BLACK))
+
+		if _info.get("is_light", false):
+			wave.shine(_light_color())
+
+
+## The cuts that leave the blade, each at its own second.
+func _throw_cuts(cuts: Array) -> void:
+	if _spat < cuts.size() and _boss.move_seconds() >= cuts[_spat].x:
+		KnightCrescent.throw(self, _boss, cuts[_spat].y, _light_energy(), _light_color())
+		_spat += 1
+
+
+## In the berserk his light hurts more, as his blows do.
+func _light_energy() -> float:
+	var strike: Vector4 = Vector4(0.0, LIGHT_ENERGY, 0.0, 0.0)
+
+	return BossStrike.angered(strike, BossCatalog.rage_of(_boss.boss_id, _boss.phase)).y
+
+
+func _light_color() -> Color:
+	var is_raging: bool = not BossCatalog.rage_of(_boss.boss_id, _boss.phase).is_empty()
+
+	return KnightModel.FURY_COLOR if is_raging else KnightWake.MARK_COLOR
 
 
 ## A água corre para ele e leva o herói junto, mais fraca longe dele; rolar ou correr vence.

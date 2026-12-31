@@ -1,0 +1,278 @@
+extends GutTest
+## What the forsworn knight throws from afar (KnightCrescent, KnightRift and the wave of light of
+## his leap) and the light of his great sword (KnightSwordFlare, KnightImpact); owner, 2026-12-31:
+## "falta o cavaleiro lançar poder e ter mais efeito nas armas dele".
+
+const STEP: float = 1.0 / 60.0
+const POWERS: Array[StringName] = [&"flying_crescent", &"twin_crescents", &"oath_rift"]
+const AFAR: Vector3 = Vector3(0.0, 0.0, 8.0)
+
+
+class Target:
+	extends Node3D
+	var blows: Array[Impact] = []
+
+	func _ready() -> void:
+		add_to_group(Destruction.WORLD_IMPACT_GROUP)
+
+	func take_world_impact(impact: Impact, _context: Node3D) -> void:
+		if impact.energy_at(global_position + Vector3.UP * BossStrike.STRIKE_HEIGHT) > 0.0:
+			blows.append(impact)
+
+
+var _boss: Boss
+var _target: Target
+var _hazards: BossHazards
+
+
+func before_each() -> void:
+	_target = Target.new()
+	add_child_autofree(_target)
+	_target.position = AFAR
+	_boss = Boss.new(&"boss_2")
+	_boss.prey = _target
+	_boss.ground = func(_x: float, _z: float) -> float: return 0.0
+	_boss.seed_random(7)
+	add_child_autofree(_boss)
+	_boss.set_physics_process(false)
+	_hazards = BossHazards.new()
+	add_child_autofree(_hazards)
+	_hazards.set_physics_process(false)
+	_hazards.watch(_boss)
+	_boss.rouse()
+	_step(Boss.RISE_SECONDS + 0.05)
+	_boss.phase = 2
+	_boss._boss_body().arm(KnightArms.SWORD)
+	_boss._weapon = KnightArms.SWORD
+
+
+## The links into a blow and out of it are cut for the blow whose clip it is.
+func test_a_borrowed_clip_is_played_as_its_own_blow_plays_it() -> void:
+	for power in POWERS:
+		var move: Dictionary = KnightMoves.MOVES[power]
+		var own: Dictionary = KnightMoves.MOVES[KnightMoves.clip_of(power)]
+
+		assert_eq(_beats(move), _beats(own), "%s lands when it does" % power)
+
+		for part: String in ["pace", "with", "carry", "link"]:
+			assert_eq(move[part], own[part], "%s: %s" % [power, part])
+
+
+func test_he_throws_from_afar_in_the_second_phase_and_more_in_the_last() -> void:
+	for power in POWERS:
+		assert_false(BossCatalog.moves_in_phase(&"boss_2", 1).has(power), "no sword, no power")
+		assert_true(BossCatalog.moves_in_phase(&"boss_2", 3).has(power), power)
+		assert_gte(KnightMoves.MOVES[power]["range"].x, 4.0, "%s is no blow for near" % power)
+
+	assert_true(BossCatalog.moves_in_reach(&"boss_2", 2, 8.0, false).has(&"flying_crescent"))
+	assert_true(BossCatalog.moves_in_reach(&"boss_2", 2, 8.0, false).has(&"oath_rift"))
+
+
+func test_the_cut_leaves_the_blade_and_hurts_once_who_stands_in_its_way() -> void:
+	_perform(&"flying_crescent", 0.8)
+	assert_eq(_thrown("KnightCrescent").size(), 0, "not before the blade cuts")
+	_step(0.1)
+	assert_eq(_thrown("KnightCrescent").size(), 1)
+	assert_eq(_target.blows.size(), 0, "it has to get there")
+	_step(1.0)
+
+	assert_eq(_target.blows.size(), 1)
+	assert_almost_eq(_target.blows[0].energy, BossHazards.LIGHT_ENERGY, 0.01)
+	assert_gt(_target.blows[0].direction.z, 0.9, "from where he threw it")
+
+
+func test_one_step_aside_lets_the_upright_cut_go_by() -> void:
+	_perform(&"flying_crescent", 0.9)
+	_target.position.x = 1.6
+	_step(1.0)
+
+	assert_eq(_target.blows.size(), 0)
+
+
+func test_a_lying_cut_is_wide_and_does_not_take_who_is_over_it() -> void:
+	var cut: KnightCrescent = KnightCrescent.throw(_hazards, _boss, -0.2, 40.0, Color.CYAN)
+
+	cut.set_physics_process(false)
+	_target.global_position = cut.global_position + Vector3(1.6, -KnightCrescent.HEIGHT, 0.0)
+	assert_true(cut.is_through(_target), "a step aside is not enough")
+	_target.global_position = cut.global_position + Vector3.UP * 1.2
+	assert_false(cut.is_through(_target))
+	_target.global_position = cut.global_position + Vector3(0.0, -KnightCrescent.HEIGHT, 2.0)
+	assert_false(cut.is_through(_target), "it is not there yet")
+
+
+func test_the_cut_dies_at_the_end_of_its_way() -> void:
+	var cut: KnightCrescent = KnightCrescent.throw(_hazards, _boss, PI / 2.0, 40.0, Color.CYAN)
+	var from: Vector3 = _boss.global_position
+
+	cut.set_physics_process(false)
+	_target.position = Vector3(30.0, 0.0, 0.0)
+
+	for tick in 90:
+		cut._physics_process(STEP)
+
+	assert_true(cut._is_over)
+	assert_almost_eq(cut.global_position.distance_to(from), KnightCrescent.FARTHEST, 0.6)
+	assert_gt(cut._furrow._points.size(), 0, "it scored the floor")
+
+	for tick in ceili(KnightFurrow.SECONDS / STEP) + 1:
+		cut._physics_process(STEP)
+
+	assert_eq(cut._furrow._points.size(), 0, "and that goes out after it")
+	assert_false(cut._furrow._sparks.emitting)
+
+
+func test_the_berserk_throws_two_and_they_hurt_more() -> void:
+	_enrage()
+	_perform(&"twin_crescents", 2.4)
+
+	assert_eq(_target.blows.size(), 2, "one for each cut")
+	assert_almost_eq(_target.blows[0].energy, BossHazards.LIGHT_ENERGY * 1.25, 0.01)
+
+
+func test_the_rift_warns_before_each_column_and_runs_past_the_hero() -> void:
+	var rings: Array
+	var last: float
+
+	_perform(&"oath_rift", 1.4)
+	rings = _thrown("WarnRing")
+	last = rings.map(func(ring: Node3D) -> float: return ring.global_position.z).max()
+
+	assert_eq(_thrown("KnightRift").size(), 1)
+	assert_eq(rings.size(), int(KnightMoves.MOVES[&"oath_rift"]["rift"].y))
+	assert_eq(_target.blows.size(), 0, "the ring comes first")
+	assert_gt(last, _target.global_position.z, "to run back in a line is no way out")
+	_boss.stand_down()
+	_step(1.6)
+
+	assert_between(_target.blows.size(), 1, 2, "standing still he is taken")
+	assert_almost_eq(_target.blows[0].energy, BossHazards.LIGHT_ENERGY, 0.01)
+
+
+func test_out_of_the_line_the_rift_takes_nobody() -> void:
+	_perform(&"oath_rift", 1.4)
+	_target.position.x = 2.4
+	_boss.stand_down()
+	_step(1.6)
+
+	assert_eq(_target.blows.size(), 0)
+
+
+func test_his_leap_sends_a_wave_of_light() -> void:
+	var waves: Array
+
+	_perform(&"falling_judgement", 1.3)
+	waves = _thrown("WaveRing")
+
+	assert_eq(waves.size(), 1)
+	assert_eq((waves[0].material_override as ShaderMaterial).shader, WaveRing.LIGHT)
+
+
+func test_a_slam_of_the_great_sword_breaks_the_floor_once() -> void:
+	var model: KnightModel = _boss._boss_body()._model
+	var before: int
+	var impacts: Array
+
+	_boss._start_move(&"held_overhead")
+	_play(model, 1.3)
+	before = _impacts(model).size()
+	_play(model, 0.1)
+	impacts = _impacts(model)
+
+	assert_eq(before, 0, "not before it lands")
+	assert_eq(impacts.size(), 1)
+	assert_almost_eq(impacts[0].global_position.y, model.global_position.y, 0.05, "on the floor")
+	assert_gt(impacts[0].global_position.z, 1.5, "where the blade fell, not under him")
+
+
+func test_the_great_sword_sheds_light_only_in_his_hands() -> void:
+	var model: KnightModel = _boss._boss_body()._model
+
+	model._process(STEP)
+	assert_true(model._flare._falling.emitting)
+	assert_false(model._flare._pouring.emitting, "it does not cut")
+	model.cut(true)
+	model._process(STEP)
+	assert_true(model._flare._pouring.emitting)
+	model.arm(KnightArms.DAGGERS)
+	model._process(STEP)
+	assert_false(model._flare._falling.emitting)
+	assert_false(model._flare._pouring.emitting)
+
+
+func test_in_the_berserk_all_his_light_is_purple() -> void:
+	var model: KnightModel = _boss._boss_body()._model
+
+	assert_eq(_hazards._light_color(), KnightWake.MARK_COLOR)
+	_enrage()
+
+	assert_eq(_hazards._light_color(), KnightModel.FURY_COLOR)
+	assert_eq(model.wake()._mark_color, KnightModel.FURY_COLOR)
+	assert_eq(model._flare._color, KnightModel.FURY_COLOR)
+	assert_eq(model._flare.furrow.color, KnightModel.FURY_COLOR)
+
+
+## The point of the blade near the floor scores it, and leaves two lines when it was lifted between.
+func test_the_point_scores_the_floor_only_where_it_touches_it() -> void:
+	var furrow: KnightFurrow = KnightFurrow.new(Color.CYAN)
+
+	add_child_autofree(furrow)
+
+	for tick in 5:
+		furrow.follow(Vector3(tick * 0.2, 0.05, 0.0), 0.0, STEP)
+
+	assert_true(furrow.is_scoring())
+	furrow.follow(Vector3(1.2, 0.9, 0.0), 0.0, STEP)
+	assert_false(furrow.is_scoring(), "in the air")
+	assert_eq(furrow._points.size(), 5)
+	furrow.follow(Vector3(2.0, 0.05, 0.0), 0.0, STEP)
+	assert_eq(furrow._starts.count(1), 2)
+
+	for tick in ceili(KnightFurrow.SECONDS / STEP) + 1:
+		furrow.follow(Vector3(3.0, 0.9, 0.0), 0.0, STEP)
+
+	assert_eq(furrow._points.size(), 0, "it goes out")
+
+
+func _enrage() -> void:
+	_boss.phase = 3
+	_boss._boss_body()._model.kindle()
+
+
+func _beats(move: Dictionary) -> Array:
+	return move["strikes"].map(func(strike: Vector4) -> float: return strike.x)
+
+
+## Starts the blow at its own pace and stays with it for so many seconds.
+func _perform(move: StringName, seconds: float) -> void:
+	_boss._start_move(move)
+	_boss._tempo.rest()
+	_step(seconds)
+
+
+func _step(seconds: float) -> void:
+	for tick in ceili(seconds / STEP):
+		_boss._physics_process(STEP)
+
+		if _hazards != null:
+			_hazards._physics_process(STEP)
+
+			for thrown in _hazards.get_children():
+				if thrown is KnightCrescent or thrown is KnightRift or thrown is WaveRing:
+					thrown.set_physics_process(false)
+					thrown._physics_process(STEP)
+
+
+func _play(model: KnightModel, seconds: float) -> void:
+	for tick in ceili(seconds / STEP):
+		model._animation_player.advance(STEP)
+		model._process(STEP)
+		model.wake()._process(STEP)
+
+
+func _thrown(kind: String) -> Array:
+	return _hazards.find_children("*", kind, false, false)
+
+
+func _impacts(model: KnightModel) -> Array:
+	return model.wake().find_children("*", "KnightImpact", false, false)

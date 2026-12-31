@@ -29,6 +29,8 @@ const EFFORT: float = 0.55
 ## parte: trocar de lado leva um tempo dos pés, e correndo nele o corpo patinava.
 const UNSETTLED: Vector2 = Vector2(0.3, 1.5)
 const UNSETTLED_SHARE: float = 0.6
+## The clips that take their own steps (KnightModel.steps_by_clip) say where both feet go.
+const BOTH_FEET: Array[int] = [0, 1]
 
 var _is_knight: bool = false
 var _creature: Creature
@@ -137,8 +139,12 @@ func follow(delta: float, to_strike: float) -> void:
 		_creature.species == Creature.Species.BANDIT and _creature._artist.current() == &"lunge"
 	)
 	_feet.is_spinning = absf(lift.rotation.y) > 0.0
+	_go_by_clip()
 	_feet.rooted.is_on = (
-		is_finite(to_strike) and _feet.velocity.length() < MIN_SPEED and not _feet.is_spinning
+		is_finite(to_strike)
+		and _feet.velocity.length() < MIN_SPEED
+		and not _feet.is_spinning
+		and not _feet.lunge.is_on
 	)
 	_feet.rooted.is_striking = _feet.rooted.is_on and to_strike < ARRIVAL_SECONDS
 
@@ -151,11 +157,26 @@ func follow(delta: float, to_strike: float) -> void:
 		if to_strike > LET_GO_SECONDS and is_finite(to_strike):
 			_breath.keep(BREATH_KEPT, 1.0)
 
-	if to_strike < ARRIVAL_SECONDS and not _is_arriving:
+	if to_strike < ARRIVAL_SECONDS and not _is_arriving and not _feet.lunge.is_on:
 		# Na troca de apoio do cavaleiro, um pé segura o peso até o outro chegar.
 		_feet.arrive(to_strike, _is_knight)
 
 	_is_arriving = to_strike < ARRIVAL_SECONDS
+
+
+## In the clips of the great sword his feet are the clip's while they are off the ground and stay
+## where they came down, as the hero's in his sword combos (HeroFeet).
+func _go_by_clip() -> void:
+	var knight: KnightModel = _creature._body._model as KnightModel
+	var is_on: bool = _is_knight and knight.steps_by_clip()
+
+	_feet.lunge.is_on = is_on
+	_feet.lunge.own = BOTH_FEET
+	_feet.clip_steps.lifted = HeroFeet.STEPS_OVER if is_on else ClipSteps.LIFTED
+	_feet.clip_steps.follow = HeroFeet.STEPS_FOLLOW if is_on else ClipSteps.FOLLOW
+	_feet.clip_steps.fastest = HeroFeet.STEPS_FASTEST * _creature.size if is_on else INF
+	_feet.deepest = HeroFeet.STEPS_SINK if is_on else Footwork.MAX_SINK
+	_feet.is_spinning = _feet.is_spinning or is_on and knight.turns_by_clip()
 
 
 ## Andando entre os golpes: rodeando ou recuando de frente para a presa, o quadril vira para onde

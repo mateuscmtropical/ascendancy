@@ -48,11 +48,12 @@ func test_every_move_has_its_own_clip_as_long_as_the_move() -> void:
 
 	for move: StringName in moves:
 		var last_strike: float = moves[move]["strikes"][-1].x
+		var clip: StringName = KnightMoves.clip_of(move)
 
-		assert_true(_player.has_animation(move), move)
-		assert_gt(_player.get_animation(move).length, last_strike + 0.3, "%s lands inside" % move)
+		assert_true(_player.has_animation(clip), move)
+		assert_gt(_player.get_animation(clip).length, last_strike + 0.3, "%s lands inside" % move)
 		assert_lte(
-			_player.get_animation(move).length,
+			_player.get_animation(clip).length,
 			last_strike + moves[move]["recover"] + 0.5,
 			"%s is back in guard when the opening ends" % move
 		)
@@ -74,7 +75,7 @@ func test_the_blade_reaches_out_when_each_blow_lands() -> void:
 		var weapon: StringName = moves[move].get("draws", moves[move]["with"])
 
 		_model.arm(weapon)
-		_player.play(move)
+		_player.play(KnightMoves.clip_of(move))
 
 		for strike: Vector4 in moves[move]["strikes"]:
 			_player.seek(strike.x, true)
@@ -125,7 +126,7 @@ func test_he_puts_the_daggers_away_and_draws_the_sword() -> void:
 	assert_eq(_model.arms().in_hand, KnightArms.SWORD)
 	assert_eq(_model.arms().tips().size(), 1)
 	assert_eq(_player.current_animation, String(KnightModel.DRAW_CLIP), "the gesture goes on")
-	assert_eq(_player.get_animation(&"Idle"), KnightModel.STRIDE.get_animation(&"Sword_Idle"))
+	assert_eq(_player.get_animation(&"Idle"), KnightModel.GREAT_SWORD.get_animation(&"Sword_Idle"))
 
 
 func test_every_chain_starts_in_the_pose_the_blow_before_stopped_in() -> void:
@@ -312,7 +313,9 @@ func _followers_of(move: StringName) -> Array:
 ## O clipe de ligação sai de onde before parou e chega aonde next segue.
 func _assert_joined(before: StringName, next: StringName) -> void:
 	var library: AnimationLibrary = _library()
-	var link: StringName = StringName("%s_from_%s" % [next, before])
+	var into: StringName = KnightMoves.clip_of(next)
+	var out_of: StringName = KnightMoves.clip_of(before)
+	var link: StringName = StringName("%s_from_%s" % [into, out_of])
 	var info: Dictionary = KnightMoves.MOVES[before]
 	var skipped: float = KnightMoves.MOVES.get(next, {}).get("link", 0.0)
 
@@ -324,8 +327,8 @@ func _assert_joined(before: StringName, next: StringName) -> void:
 	var length: float = library.get_animation(link).length
 	var stop: float = info["strikes"][-1].x + info["carry"]
 
-	assert_lt(_apart([before, stop], [link, 0.0]), SEAM_DEGREES, "%s starts" % link)
-	assert_lt(_apart([link, length], [next, skipped + length]), SEAM_DEGREES, "%s ends" % link)
+	assert_lt(_apart([out_of, stop], [link, 0.0]), SEAM_DEGREES, "%s starts" % link)
+	assert_lt(_apart([link, length], [into, skipped + length]), SEAM_DEGREES, "%s ends" % link)
 
 
 ## O maior ângulo entre os ossos dos braços e do tronco em dois instantes ([clipe, segundos]).

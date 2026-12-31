@@ -1,12 +1,14 @@
 shader_type spatial;
-// What the slam of the forsworn knight leaves on the floor (KnightWake): the two cuts crossed, burning
+// What the blows of the forsworn knight leave (KnightMark), first of all his slam: the two cuts crossed, burning
 // in his blue, and a wave of light that runs out of them and dies. progress goes from 0 to 1.
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform vec4 power : source_color = vec4(0.2, 0.55, 1.0, 1.0);
 uniform float glow = 3.0;
-uniform float half_angle = 0.62;
 instance uniform float progress = 0.0;
+instance uniform float cuts = 1.0;
+instance uniform float wave_glow = 1.0;
+instance uniform float half_angle = 0.62;
 
 float grain(vec2 at) {
 	return fract(sin(dot(floor(at), vec2(127.1, 311.7))) * 43758.5453);
@@ -41,7 +43,9 @@ void fragment() {
 	float crossed = cut(at, vec2(sin(half_angle), cos(half_angle)), torn)
 		+ cut(at, vec2(-sin(half_angle), cos(half_angle)), torn);
 	float fades = 1.0 - progress;
-	float light = crossed * pow(fades, 0.7) + wave * torn * 0.75 * pow(max(1.0 - progress * 1.9, 0.0), 1.4);
+	crossed *= cuts;
+
+	float light = crossed * pow(fades, 0.7) + wave * wave_glow * torn * 0.75 * pow(max(1.0 - progress * 1.9, 0.0), 1.4);
 
 	light *= 1.0 - smoothstep(0.86, 1.0, far);
 	ALBEDO = mix(power.rgb, vec3(1.0), clamp(crossed - 0.55, 0.0, 0.6)) * glow;

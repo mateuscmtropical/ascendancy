@@ -140,10 +140,10 @@ def brought(pose: Pose, before: np.ndarray) -> np.ndarray:
     return move
 
 
-def joined(key: int, end: int, is_first: bool) -> float:
+def joined(key: int, end: int, is_first: bool, is_last: bool) -> float:
     """How far a pose is from the ones before and after the cut: 1 when it is of the cut alone, as from its first key on when
-    nothing comes before it."""
-    return (1.0 if is_first else ease(key, 0.0, JOINED)) * (1.0 - ease(key, end - JOINED, end))
+    nothing comes before it, and to its last one when nothing comes after it."""
+    return (1.0 if is_first else ease(key, 0.0, JOINED)) * (1.0 if is_last else 1.0 - ease(key, end - JOINED, end))
 
 
 def within(pose: Pose, move: np.ndarray) -> np.ndarray:
@@ -255,9 +255,9 @@ def forearm_roll(pose: Pose, side: str) -> float:
     return rolled(pose.turn(f"lowerarm_{side}"), hinged(pose, side, elbow, wrist)[f"lowerarm_{side}"], unit(wrist - elbow))
 
 
-def arms_laid(made: list, side: str, ends: list, angles: np.ndarray, first: Pose | None, last: Pose) -> None:
+def arms_laid(made: list, side: str, ends: list, angles: np.ndarray, first: Pose | None, last: Pose | None) -> None:
     """The arm of each pose with its wrist and its elbow there. The forearm takes half of the roll of the hand, as a forearm
-    does, on the way from how it is in the pose first (if any) to how it is in last."""
+    does, on the way from how it is in the pose first (if any) to how it is in last (if any)."""
     hand, forearm = f"hand_{side}", f"lowerarm_{side}"
     bones, rolls = [], []
 
@@ -274,7 +274,7 @@ def arms_laid(made: list, side: str, ends: list, angles: np.ndarray, first: Pose
     rolls = even(np.unwrap(rolls)) * 0.5
     count = np.arange(len(rolls))
     came = np.array([1.0 - ease(key, 0.0, JOINED) for key in count]) * (forearm_roll(first, side) - rolls[0] if first else 0.0)
-    goes = np.array([ease(key, count[-1] - JOINED, count[-1]) for key in count]) * (forearm_roll(last, side) - rolls[-1])
+    goes = np.array([ease(key, count[-1] - JOINED, count[-1]) for key in count]) * (forearm_roll(last, side) - rolls[-1] if last else 0.0)
 
     for pose, (turns, way, turn), roll in zip(made, bones, rolls + came + goes):
         pose.lay(f"upperarm_{side}", turns[f"upperarm_{side}"])
@@ -282,12 +282,12 @@ def arms_laid(made: list, side: str, ends: list, angles: np.ndarray, first: Pose
         pose.lay(hand, turn)
 
 
-def on_hilt(poses: list, fingers: Pose, first: Pose | None, last: Pose) -> list:
+def on_hilt(poses: list, fingers: Pose, first: Pose | None, last: Pose | None) -> list:
     """The poses with the left hand closed on the hilt under the right one, its fingers as in fingers, and the hilt where both
-    arms reach it. The arms start as in the pose first (none: as the cut has them) and end as in last, that have both hands
-    on it already."""
+    arms reach it. The arms start as in the pose first and end as in last, that have both hands on it already (none: as the
+    cut has them)."""
     made = [pose.copy() for pose in poses]
-    shares = [joined(key, len(made) - 1, first is None) for key in range(len(made))]
+    shares = [joined(key, len(made) - 1, first is None, last is None) for key in range(len(made))]
     moves = [np.zeros(3)]
 
     for pose, share in zip(made, shares):
@@ -304,7 +304,7 @@ def again(poses: list, fingers: Pose) -> list:
     return with_arms(made, np.array([within(pose, np.zeros(3)) for pose in made]), fingers, poses[0], poses[-1])
 
 
-def with_arms(made: list, moves: np.ndarray, fingers: Pose, first: Pose | None, last: Pose) -> list:
+def with_arms(made: list, moves: np.ndarray, fingers: Pose, first: Pose | None, last: Pose | None) -> list:
     """These poses with the hilt so moved and both arms to it (on_hilt)."""
     ends = []
 
@@ -316,7 +316,7 @@ def with_arms(made: list, moves: np.ndarray, fingers: Pose, first: Pose | None, 
     for side in SIDES:
         price = np.array([costs(pose, side, *end[side]) for pose, end in zip(made, ends)])
         price[0] += kept(first, side) if first else 0.0
-        price[-1] += kept(last, side)
+        price[-1] += kept(last, side) if last else 0.0
         arms_laid(made, side, ends, least(price), first, last)
 
     for pose in made:
