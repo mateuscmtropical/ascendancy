@@ -1,12 +1,12 @@
 {
   "inicio_utc": "2026-12-31T02:02:26+00:00",
-  "checado_utc": "2026-12-31T02:17:00.797279+00:00",
-  "scripts": 125,
-  "passaram": 883,
-  "total": 883,
+  "checado_utc": "2026-12-31T02:22:21.788276+00:00",
+  "scripts": 186,
+  "passaram": 1343,
+  "total": 1343,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_dragon_spell.gd",
+  "atual": "test_grass_fire_ring.gd",
   "rc": null,
   "resultado": null
 }
