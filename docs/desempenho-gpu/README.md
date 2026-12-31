@@ -13,8 +13,12 @@ superfície Vulkan. O nome da placa sozinho não comprova que o jogo desenhou um
 privado do Kaggle, sem cópia do jogo, credenciais ou dependências Python externas.
 O arquivo exige o binário Linux oficial exato do Godot 4.7.2 (hash conferido); nada de
 instalar drivers da NVIDIA no contêiner. Se já houver um executável, `GODOT_BIN` é opcional.
-A sonda usa um display X11 disponível ou inicia um Xorg próprio **apenas se** o driver da
-NVIDIA já estiver instalado. Não presume que Xvfb implica apresentação Vulkan na Nvidia.
+A sonda usa um display X11/Wayland disponível ou inicia um Xorg próprio **apenas se** o driver
+NVIDIA já estiver instalado. Caso contrário testa um compositor Weston headless, via seu
+renderizador GL, mas o **jogo** continua obrigatoriamente Forward+/Vulkan na NVIDIA.
+Só no contêiner Kaggle, se necessário, tenta instalar Weston/loader Vulkan em espaço de usuário
+com orçamento de tempo e valida o plano de pacotes antes: não aceita remover pacotes, atualizar
+pacotes existentes ou instalar driver NVIDIA. Não presume que Xvfb implica apresentação Vulkan.
 
 A entrada prepara dois cubos com coordenadas fixas nas metades esquerda/direita da tela.
 Inverte suas cores, espera 12 quadros desenhados por posição e lê os pixels de ambos os lados
@@ -23,7 +27,7 @@ janela real no display virtual, duas imagens com amostras distintas e código de
 Não é benchmark de velocidade: a leitura de volta sincroniza os quadros. Incompatibilidade de
 WSI, `VkResult`, primeiro erro do motor, imagem preta/estática, adapter incorreto ou timeout
 tornam a execução inválida. A sonda cessa no primeiro erro, não após importar o projeto.
-Limites: consulta GPU 5 s; inicialização do display 5 s; transferência do motor 80 s;
+Limites: consulta GPU 5 s; dependências opcionais do compositor 25+8+55 s; display 5–8 s; transferência do motor 80 s;
 desenho + leitura 25 s. Encerra só os processos que ela abriu. `preflight.json` guarda a
 razão; `probe-godot.log` e os PNGs só existem quando a etapa os produziu. Falha não autoriza
 repetição longa nem troca para Compatibility, redução da resolução ou supressão de erros.
@@ -52,3 +56,31 @@ Nenhum desses testes representa FPS/VRAM ou uma captura da T4.
   (depois − antes) / antes. Não somar porcentagens independentes, não inferir FPS de VRAM.
   Não aceitar degradação comprovada de imagem/jogabilidade/FPS. Se a medição faltar,
   declarar **não medido**; hipótese ou instrumentação não é ganho.
+
+
+## Entradas de medição no jogo
+
+Copie a pasta de instrumentação idêntica para as duas árvores de teste (não é necessário alterar
+a base no Git). Execute a cena normal, **não** `godot --script`: as cenas do jogo precisam
+de seus autoloads. Os dois lados devem usar binário, argumentos e roteiros idênticos.
+A sonda de renderização standalone e a importação devem ter passado antes.
+
+```sh
+godot --path JOGO --audio-driver Dummy --resolution 1920x1080 --disable-vsync \
+  res://tools_src/gpu_profile/route_profile.tscn -- --family=world --only=cidade,campo,chuva
+godot --path JOGO --audio-driver Dummy --resolution 1920x1080 --disable-vsync \
+  res://tools_src/gpu_profile/route_profile.tscn -- --family=places --routes=praca_das_armas,sala_do_trono
+godot --path JOGO --audio-driver Dummy --resolution 1920x1080 --disable-vsync \
+  res://tools_src/gpu_profile/route_profile.tscn -- --family=magic
+python tools_src/gpu_profile/compare_routes.py A1.log B1.log B2.log A2.log
+```
+
+`ASC_STAGE` guarda os tempos brutos dos quadros, desenho CPU/GPU, pico de memória do motor
+amostrado a 4 Hz, posição/câmera inicial e final, número de ticks e desenhos. A impressão
+ocorre após o intervalo observado. O CLI do comparador calcula p50/95/99 por posto observado,
+FPS a partir do tempo total e engasgos por 1.000 quadros; aceita apenas A1/B1/B2/A2,
+mesma semente, configurações de tela iguais, placa T4 e mínimo de 120 quadros válidos por etapa.
+Zero no contador do driver = indisponível, **não** 0 ms. Sua saída é **bruta** até verificar
+as trajetórias, as mesmas ações/populações (incluindo os efeitos após a magia), carga de fundo e
+as imagens de controle. Um benchmark de janela virtual pode ter taxa de apresentação limitada
+pelo compositor: não afirmar ganho de FPS além dela. Medir tempo de GPU e notar a limitação.

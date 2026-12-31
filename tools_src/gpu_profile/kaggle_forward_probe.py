@@ -175,6 +175,52 @@ def engine(work):
         raise RuntimeError('binário do Godot incorreto')
     return exe
 
+def wayland_probe(work, env, out):
+    """Compositor de teste do próprio kernel. Não instala/muda driver ou serviço do host."""
+    weston = shutil.which('weston')
+    if not weston and os.getenv('KAGGLE_KERNEL_RUN_TYPE') and os.geteuid() == 0:
+        # A imagem do Kaggle pode não trazer um servidor gráfico. Só utilitários em userspace,
+        # no contêiner efêmero; nunca aceitar troca/atualização de driver.
+        apt = shutil.which('apt-get')
+        if apt:
+            with (out/'probe-packages.log').open('wb') as pkglog:
+                opts = ['-o','Acquire::Retries=0','-o','DPkg::Lock::Timeout=3']
+                subprocess.run([apt,*opts,'update','-qq'],stdout=pkglog,stderr=subprocess.STDOUT,
+                               timeout=25,check=True)
+                args = [*opts,'--no-install-recommends','--no-upgrade','install','weston','libvulkan1']
+                plan = subprocess.run([apt,'-s',*args],capture_output=True,text=True,timeout=8,check=True)
+                for line in plan.stdout.splitlines():
+                    if line.startswith('Remv ') or (line.startswith('Inst ') and
+                       ('nvidia' in line.lower() or re.match(r'^Inst \S+ \[',line))):
+                        raise RuntimeError('instalação de compositor exigiria alterar driver ou pacote existente; recusado')
+                subprocess.run([apt,'-y',*args],stdout=pkglog,stderr=subprocess.STDOUT,timeout=55,check=True)
+            weston = shutil.which('weston')
+    if not weston:
+        raise RuntimeError('sem DISPLAY, Xorg NVIDIA ou Weston disponível; sem importação')
+    rd = work/'xdg-weston'
+    rd.mkdir(mode=0o700)
+    env['XDG_RUNTIME_DIR'] = str(rd)
+    env['WAYLAND_DISPLAY'] = 'ascendancy-preflight'
+    opts = subprocess.run([weston,'--backend=headless-backend.so','--help'],env=env,
+                          text=True,capture_output=True,timeout=4)
+    help_text = opts.stdout + opts.stderr
+    renderer = '--renderer=gl' if '--renderer' in help_text else '--use-gl'
+    cmd = [weston,'--no-config','--backend=headless-backend.so',renderer,
+           '--idle-time=0','--width=1920','--height=1080','--socket='+env['WAYLAND_DISPLAY']]
+    with (out/'probe-weston.log').open('wb') as log:
+        process = subprocess.Popen(cmd,env=env,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
+    try:
+        for _ in range(80):
+            if process.poll() is not None:
+                raise RuntimeError('compositor Weston não iniciou; sem importação')
+            if (rd/env['WAYLAND_DISPLAY']).exists():
+                return process
+            time.sleep(.1)
+        raise RuntimeError('compositor não abriu a superfície Wayland em 8 s')
+    except BaseException:
+        terminate_own(process)
+        raise
+
 def main():
     out = Path(os.environ.get('ASC_PROBE_OUTPUT','/kaggle/working'))
     out.mkdir(parents=True,exist_ok=True)
@@ -194,12 +240,19 @@ def main():
             display = env.get('DISPLAY')
             xserver = None
             try:
-                if not display:
+                driver = 'x11'
+                driver_dirs = [Path('/usr/lib/xorg/modules/drivers'),Path('/usr/lib64/xorg/modules/drivers')]
+                has_xorg = shutil.which('Xorg') and any((d/'nvidia_drv.so').is_file() for d in driver_dirs)
+                verdict['surface_options'] = {'DISPLAY':bool(display),'WAYLAND_DISPLAY':bool(env.get('WAYLAND_DISPLAY')),
+                                              'Xorg_NVIDIA':bool(has_xorg),'Weston':bool(shutil.which('weston'))}
+                if not display and env.get('WAYLAND_DISPLAY'):
+                    driver = 'wayland'
+                elif not display and not has_xorg:
+                    xserver = wayland_probe(work, env, out)
+                    driver = 'wayland'
+                elif not display:
                     # Só inicia um servidor próprio se o contêiner já tiver Xorg e o driver NVIDIA.
                     # Xvfb/llvmpipe ou a renderização Compatibility não qualificam para este ensaio.
-                    driver_dirs = [Path('/usr/lib/xorg/modules/drivers'),Path('/usr/lib64/xorg/modules/drivers')]
-                    if not shutil.which('Xorg') or not any((d/'nvidia_drv.so').is_file() for d in driver_dirs):
-                        raise RuntimeError('sem DISPLAY nem Xorg NVIDIA instalado; sem importação')
                     chosen = next((i for i in range(81,98) if not Path(f'/tmp/.X11-unix/X{i}').exists() and not Path(f'/tmp/.X{i}-lock').exists()),None)
                     if chosen is None:
                         raise RuntimeError('sem display livre')
@@ -217,8 +270,9 @@ def main():
                         time.sleep(.1)
                     else:
                         raise RuntimeError('Xorg NVIDIA não abriu o display em 5 s')
+                verdict['display_driver'] = driver
                 exe = engine(work)
-                cmd = [str(exe),'--path',str(work),'--audio-driver','Dummy','--display-driver','x11',
+                cmd = [str(exe),'--path',str(work),'--audio-driver','Dummy','--display-driver',driver,
                        '--rendering-method','forward_plus','--rendering-driver','vulkan','--resolution',
                        '1920x1080','--script','res://probe.gd']
                 verdict['proof'] = run_guarded(cmd,env,out/'probe-godot.log')
