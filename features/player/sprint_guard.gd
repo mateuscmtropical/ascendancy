@@ -9,6 +9,7 @@ extends Node
 
 const SPRINT_ACTION: StringName = &"sprint"
 const WALK_ACTION: StringName = &"walk"
+const DIRECTIONS: Array[StringName] = [&"move_forward", &"move_back", &"move_left", &"move_right"]
 
 var _sprint_from_key: bool = false
 var _walk_from_key: bool = false
@@ -27,6 +28,23 @@ func _notification(what: int) -> void:
 	):
 		_release_if_pressed(SPRINT_ACTION, KEY_SHIFT)
 		_release_if_pressed(WALK_ACTION, KEY_CTRL)
+		for action in DIRECTIONS:
+			_release_direction(action)
+
+
+## Limpa também as teclas físicas. Uma direção pode estar em W e na seta ao mesmo tempo.
+func _release_direction(action: StringName) -> void:
+	if not Input.is_action_pressed(action):
+		return
+
+	for binding in InputMap.action_get_events(action):
+		var key := binding as InputEventKey
+
+		if key != null:
+			var code: Key = (
+				key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode
+			)
+			_release_if_pressed(action, code)
 
 
 func _input(event: InputEvent) -> void:

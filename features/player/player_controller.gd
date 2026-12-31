@@ -111,6 +111,7 @@ func _ready() -> void:
 	_shift.setup(_model, _hands, _motion.ease_pose)
 	_feet.shift = _shift
 	_motion.shift = _shift
+	_fighter.sprint_requested = wants_sprint
 	_fighter.move_started.connect(_on_move_started)
 	_fighter.strike_reached.connect(_on_strike_reached)
 	_fighter.swing_started.connect(_on_swing_started)
@@ -443,6 +444,13 @@ func _fly(input_vector: Vector2, delta: float) -> void:
 	_avoidance_obstacle.velocity = Vector3.ZERO
 	_turn_model_toward(Vector3(look_direction.x, 0.0, look_direction.z), delta)
 	_apply_stance(stance)
+
+
+## Entre dois passos da física a velocidade ainda é a do anterior. Um clique já vê a soltura.
+func wants_sprint() -> bool:
+	var allowed: bool = _combat.can_sprint() and not _caster.is_flicking()
+
+	return GroundGait.asked_by(_read_move_input(), allowed) == Stance.SPRINT
 
 
 func _read_move_input() -> Vector2:

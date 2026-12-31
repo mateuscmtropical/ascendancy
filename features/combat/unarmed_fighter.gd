@@ -96,6 +96,7 @@ var is_slash_held: bool = false:
 			_held_seconds = 0.0
 ## The body whose speed turns a cut into the running cut (PlayerCombat); null: never.
 var runner: CharacterBody3D
+var sprint_requested: Callable
 ## The blow of now is the last one of its combo.
 var is_combo_end: bool = false
 ## Taking a blow (PlayerStagger): no strike starts until the body recovers.
@@ -465,6 +466,7 @@ func _is_running() -> bool:
 		runner != null
 		and runner.is_on_floor()
 		and Vector2(runner.velocity.x, runner.velocity.z).length() >= RUNNING_CUT_SPEED
+		and (not sprint_requested.is_valid() or sprint_requested.call())
 	)
 
 
