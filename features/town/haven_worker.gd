@@ -14,6 +14,8 @@ var _task: StringName = &""
 
 
 func _ready() -> void:
+	if manner == &"market":
+		manner = &"worker"
 	super()
 	_rest_left = _rng.randf_range(0.0, BREATHER_SECONDS.y)
 	set_physics_process(not tasks.is_empty())

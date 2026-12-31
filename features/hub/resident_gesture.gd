@@ -101,4 +101,12 @@ static func pose(role: StringName, seconds: float, phase: float, clip: StringNam
 			var study := pulse(t, 0.35, 0.9, 1.8, 2.56)
 			var tilt := pulse(t, 0.75, 1.2, 1.6, 2.2)
 			turn = Vector3(0.14 * study, -0.085 * study, 0.095 * tilt)
+		&"market":
+			var t := fposmod(seconds, 5.3)
+			var browse := pulse(t, 0.25, 0.73, 1.2, 1.8) - 0.65 * pulse(t, 2.0, 2.4, 3.0, 3.7)
+			turn = Vector3(0.08 * absf(browse), 0.21 * browse, 0)
+		&"worker":
+			if clip != &"ual1/Idle":
+				return Vector3(0.12, 0, 0) * pulse(phase, 0.14, 0.48, 0.7, 1.0)
+			turn = Vector3(-0.06, 0.09, 0) * pulse(phase, 0.0, 0.27, 0.46, 0.86)
 	return turn

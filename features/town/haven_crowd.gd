@@ -23,7 +23,7 @@ const LOOKING: Array[StringName] = [&"ual2/Idle_FoldArms", &"ual1/Idle"]
 var stretches: Array[WildsHavenStreets.Street] = []
 var lanes: Array[float] = LANES
 var gather_distance: float = GATHER_DISTANCE
-var local_manner: StringName
+var local_manner: StringName = &"market"
 var part_distance: float = PART_DISTANCE
 
 var _place: WildsPlace
