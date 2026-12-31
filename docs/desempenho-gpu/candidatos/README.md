@@ -60,3 +60,30 @@ O patch aqui é a segunda versão, que mantém a aritmética original nas mistur
 `controle-destruicao-mesa.json` registra a paridade da segunda abordagem;
 `controle-destruicao-rejeitado.json` preserva o controle negativo.
 Nada disso substitui o A/B de tempo e imagem do jogo na T4.
+
+## Resultado de suíte integral e investigação
+
+Execução local, Godot oficial 4.7.2, driver Dummy, H1+H2 numa cópia (nenhum patch aplicado
+ao PR). **3.501/3.503 testes** em 475 scripts, 207.893/207.895 asserções, código 1,
+3.666,089 segundos, sem SCRIPT ERROR. Houve os avisos e diagnósticos do motor no
+encerramento; não é uma suíte verde.
+
+| Teste que falhou | esperado | observado |
+|---|---:|---:|
+| Javalis no pomar: focinho no chão (`test_apple_tree.gd:49`) | ângulo > 0,1 | 0,0 |
+| Pés depois de mover o herói (`test_hero_motion.gd:308`) | erro < 0,6 | 0,83279740810394 |
+
+Não houve alterações nos testes, fauna, personagem ou animações. Controle focal A/B/B/A
+dos dois arquivos, A = base #316 e B = todos os quatro protótipos, deu 15/15 em cada
+lançamento (60/60 no total), zero SCRIPT ERROR, portanto não reproduziu nenhuma falha.
+Isso não prova a causa nem permite considerar o teste integral aprovado. Nova integral
+com H1–H4 em andamento, sem importação em paralelo.
+Veja os números e códigos de saída no [recibo](validacao-cpu.json).
+
+O histograma de mensagens `ERROR:` do motor, normalizando IDs/contagens numéricas,
+foi comparado com o log integral da base validada #316: 225 mensagens, 27 categorias
+em **cada** lado; nenhum tipo/contagem novo ou removido. Dentre elas, 198 materiais
+nulos do Dummy, diagnósticos de entradas inválidas testadas propositalmente e de
+liberação do motor. As duas mensagens de ciclo de vida dos testes de capa também já
+constavam na base; não foram alteradas (área reservada). Isso não apaga as mensagens
+nem transforma o ensaio em uma verificação gráfica.

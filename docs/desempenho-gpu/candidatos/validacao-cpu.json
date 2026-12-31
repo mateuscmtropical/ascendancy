@@ -1,0 +1,81 @@
+{
+  "base": "835a78938043295f97c89277cfc229bf96333f12",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "full_H1_H2": {
+    "Scripts": "475",
+    "Tests": "3503",
+    "Passing Tests": "3501",
+    "Failing Tests": "2",
+    "Asserts": "207893/207895",
+    "Warnings": "55",
+    "Deprecated": "58",
+    "Orphans": "2403",
+    "Time": "3666.089s",
+    "rc": 1,
+    "script_errors": 0,
+    "engine_errors_in_log": 225
+  },
+  "focal_ABBA_H1_H2_H3_H4": {
+    "A1": {
+      "Scripts": "2",
+      "Tests": "15",
+      "Passing Tests": "15",
+      "Asserts": "46",
+      "Time": "45.758s",
+      "rc": 0,
+      "script_errors": 0,
+      "engine_errors_in_log": 1
+    },
+    "B1": {
+      "Scripts": "2",
+      "Tests": "15",
+      "Passing Tests": "15",
+      "Asserts": "46",
+      "Time": "44.692s",
+      "rc": 0,
+      "script_errors": 0,
+      "engine_errors_in_log": 1
+    },
+    "B2": {
+      "Scripts": "2",
+      "Tests": "15",
+      "Passing Tests": "15",
+      "Asserts": "46",
+      "Time": "44.109s",
+      "rc": 0,
+      "script_errors": 0,
+      "engine_errors_in_log": 1
+    },
+    "A2": {
+      "Scripts": "2",
+      "Tests": "15",
+      "Passing Tests": "15",
+      "Asserts": "46",
+      "Time": "44.891s",
+      "rc": 0,
+      "script_errors": 0,
+      "engine_errors_in_log": 1
+    }
+  },
+  "two_failures": [
+    {
+      "test": "test_apple_tree.gd::test_a_blow_drops_apples_and_a_boar_eats_them",
+      "expected": "ângulo > 0,1 rad",
+      "observed": "0,0 rad"
+    },
+    {
+      "test": "test_hero_motion.gd::test_put_somewhere_else_his_feet_do_not_stay_behind",
+      "expected": "erro < 0,6",
+      "observed": "0,83279740810394"
+    }
+  ],
+  "engine_error_control": {
+    "base": 225,
+    "candidate": 225,
+    "categories_base": 27,
+    "categories_candidate": 27,
+    "normalized_histogram_equal": true,
+    "added": 0,
+    "removed": 0
+  }
+}
