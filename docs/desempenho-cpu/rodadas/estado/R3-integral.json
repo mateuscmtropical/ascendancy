@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-31T05:22:49+00:00",
-  "checado_utc": "2026-12-31T06:19:49.875264+00:00",
-  "scripts": 456,
-  "passaram": 3350,
-  "total": 3352,
+  "checado_utc": "2026-12-31T06:21:35.464964+00:00",
+  "scripts": 475,
+  "passaram": 3497,
+  "total": 3499,
   "falhas": [
     [
       "test_creature_voice.gd",
@@ -17,9 +17,9 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_wilds_scars.gd",
-  "rc": null,
-  "resultado": null,
+  "atual": "test_fireball_over_old_ground.gd",
+  "rc": 1,
+  "resultado": "Totals\n------\nWarnings             54\nDeprecated           58\n\nScripts             475\nTests              3499\nPassing Tests      3497\nFailing Tests         2\nAsserts           207853/207856\nOrphans            2359\nTime              3494.413s\n\n\n---- 2 failing tests ----\n\nWARNING: 44 RIDs of type \"Canvas\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nWARNING: 680 RIDs of type \"CanvasItem\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nERROR: Pages in use exist at exit in PagedA",
   "candidato": "3413e50d80ee2d6f9c710bc082151f10a624989c",
   "aviso": "CPU interna; nenhum FPS/VRAM medidos"
 }
