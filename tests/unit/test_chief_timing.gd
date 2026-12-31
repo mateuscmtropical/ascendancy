@@ -3,7 +3,7 @@ extends GutTest
 
 func test_each_choreographed_contact_retains_an_exact_animation_key() -> void:
 	var checked := 0
-	for id: StringName in [&"mini_island"]:
+	for id: StringName in [&"mini_island", &"mini_east"]:
 		var outfit: Dictionary = BossCatalog.of(id)["outfit"]
 		var base: StrikeSequence = outfit["motion"]
 		for name_key: StringName in outfit["moves"]:
@@ -20,4 +20,4 @@ func test_each_choreographed_contact_retains_an_exact_animation_key() -> void:
 			for hit: Vector4 in hits:
 				assert_gte(clip.track_find_key(0, hit.x, Animation.FIND_MODE_APPROX), 0)
 			checked += 1
-	assert_eq(checked, 4)
+	assert_eq(checked, 8)
