@@ -21,3 +21,23 @@ func test_each_choreographed_contact_retains_an_exact_animation_key() -> void:
 				assert_gte(clip.track_find_key(0, hit.x, Animation.FIND_MODE_APPROX), 0)
 			checked += 1
 	assert_eq(checked, 8)
+
+
+func test_pose_tracks_are_strictly_ordered_and_stay_within_the_clip() -> void:
+	var sets := [
+		KingClips.STRIKES,
+		MireClips.STRIKES,
+		FrostmaneClips.STRIKES,
+		IronhideClips.STRIKES,
+		ForemanClips.STRIKES
+	]
+	for moves: Dictionary in sets:
+		for move: StringName in moves:
+			var spec: Dictionary = moves[move]
+			var keys: Array = spec["keys"]
+			var previous := -1.0
+			for key: Array in keys:
+				var t: float = key[0]
+				assert_gt(t, previous, "%s at %s" % [move, t])
+				assert_between(t, 0.0, float(spec["seconds"]), move)
+				previous = t
