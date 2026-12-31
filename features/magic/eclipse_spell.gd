@@ -209,9 +209,7 @@ func _show_out(delta: float) -> void:
 		_motion.coil(level_now(), charge_ratio())
 	else:
 		# With the button still down it may be a blow to hold: the blade does not come forward yet.
-		_motion.wind(
-			_cast.wind_up_share(), level == 1 and Input.is_action_pressed(CAST_ACTION), delta
-		)
+		_motion.wind(_cast.wind_up_share(), level == 1 and _cast.is_hold_live(), delta)
 
 
 func _flash_hand(_from: Vector3, _way: Vector3) -> void:
