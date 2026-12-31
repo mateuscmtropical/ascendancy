@@ -16,10 +16,15 @@ float hash_of(float value) {
 void vertex() {
 	float phase = hash_of(float(INSTANCE_ID) + 1.3) * 6.2832;
 	float glide = smoothstep(-0.2, 0.4, sin(TIME * 0.45 + phase));
-	float beat = sin(TIME * flap_rate + phase) * mix(0.15, 0.85, glide);
+	// Águia, 28–38 s. A ponta dobra na subida e abre ao descer.
+	float stroke = TIME * flap_rate + phase;
+	float beat = sin(stroke) * mix(0.04, 0.84, glide) + 0.09;
 	float span = abs(VERTEX.x);
 
-	VERTEX.y += span * beat + 0.4 * sin(TIME * 0.8 + phase);
+	float reach = max(span - 0.05, 0.0);
+	VERTEX.x -= sign(VERTEX.x) * reach * (1.0 - cos(beat));
+	VERTEX.z += reach * glide * (0.09 + 0.09 * cos(stroke));
+	VERTEX.y += reach * sin(beat) + 0.4 * sin(TIME * 0.8 + phase);
 	VERTEX.x += 0.6 * sin(TIME * 0.33 + phase * 2.0);
 }
 
