@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://features/player/character_model.gd" id="1_script"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/ual1.glb" id="2_ual1"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/hero_moves.glb" id="14_moves"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/ual2.glb" id="3_ual2"]
 [ext_resource type="Script" path="res://features/player/face_animator.gd" id="4_face"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/combat.glb" id="5_combat"]
@@ -27,6 +28,7 @@ libraries = {
 &"great": ExtResource("7_great"),
 &"links": ExtResource("8_links"),
 &"melee": ExtResource("6_melee"),
+&"moves": ExtResource("14_moves"),
 &"quick": ExtResource("10_quick"),
 &"volt": ExtResource("11_volt"),
 &"ual1": ExtResource("2_ual1"),

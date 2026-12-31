@@ -38,8 +38,6 @@ const ANIMATION_SPEED_BY_STANCE: Dictionary[Stance, float] = {
 	Stance.RUN: 0.92,
 	Stance.SPRINT: 0.86,
 }
-## Decolagem vai direto ao salto (combat/Jump_Air); um agachar aqui comeria o tempo de ar todo.
-const JUMP_LAND_ANIMATION: StringName = &"ual1/Jump_Land"
 const FACE_BY_STANCE: Dictionary[Stance, FaceAnimator.Mood] = {
 	Stance.GUARD: FaceAnimator.Mood.FOCUSED,
 	Stance.ATTACK: FaceAnimator.Mood.FOCUSED,
@@ -84,6 +82,8 @@ var _soft_aim: SoftAim = SoftAim.new()
 var _finish: ComboFinish = ComboFinish.new()
 var _feet: HeroFeet = HeroFeet.new()
 var _glide: StepGlide = StepGlide.new()
+var _shift: MoveShift = MoveShift.new()
+var _dust: StepDust
 var _floor_body: Node3D = null
 var _motion: HeroMotion = HeroMotion.new()
 var _tuning: MotionTuning = HeroMotion.TUNING
@@ -108,12 +108,16 @@ func _ready() -> void:
 	_rider = MountRider.new(self, _model, _camera_yaw, _avoidance_obstacle)
 	add_child(_hands)
 	_hands.setup(_model, _fighter)
+	_shift.setup(_model, _hands, _motion.ease_pose)
+	_feet.shift = _shift
+	_motion.shift = _shift
 	_fighter.move_started.connect(_on_move_started)
 	_fighter.strike_reached.connect(_on_strike_reached)
 	_fighter.swing_started.connect(_on_swing_started)
 	_fighter.move_finished.connect(_model.stop_upper_body)
 	_footsteps.follows_stride = true
-	add_child(StepDust.new())
+	_dust = StepDust.new()
+	add_child(_dust)
 	add_child(_finish)
 	_finish.setup(_model, _fighter, _hands)
 
@@ -283,6 +287,11 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var start_velocity: Vector3 = velocity
 	var ground_velocity: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 
+	_shift.advance(stance, delta)
+
+	if is_grounded and _turns_back(stance, travel_stance, ground_velocity, move_direction):
+		target_velocity *= 0.0 if _shift.is_braking() else 1.0
+
 	if is_grounded:
 		ground_velocity = _gait.smooth_velocity(ground_velocity, target_velocity, delta)
 	else:
@@ -300,7 +309,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if stance == travel_stance:
 		stance = _gait.choose(travel_stance, ground_velocity.length())
 
-	if stance == travel_stance and lock_facing.is_zero_approx() and not _fighter.is_blocking():
+	if _is_free_to_turn(stance, travel_stance) and not _shift.is_turning():
 		if HeroFeet.brakes_to_turn(ground_velocity, move_direction):
 			stance = Stance.IDLE
 			facing = Vector3.ZERO
@@ -333,11 +342,14 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_update_floor_body()
 	# NPCs desviam do jogador prevendo para onde ele vai.
 	_avoidance_obstacle.velocity = Vector3(velocity.x, 0.0, velocity.z)
-	_turn_model_toward(
-		facing if facing.length_squared() > 0.01 else lock_facing,
-		delta,
-		_turn_rate(is_flicking, not foe_way.is_zero_approx())
-	)
+	if _shift.is_turning():
+		_shift.turn_model()
+	else:
+		_turn_model_toward(
+			facing if facing.length_squared() > 0.01 else lock_facing,
+			delta,
+			_turn_rate(is_flicking, not foe_way.is_zero_approx())
+		)
 	_apply_stance(stance)
 	_finish.advance(input_vector.is_zero_approx())
 	if _fighter.is_plunging():
@@ -345,8 +357,15 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_feet.follow(stance, _fighter, _model, _sway, velocity, delta, _floor_body)
 	_feet.turn_stride(stance, _model, velocity, is_flicking or not lock_facing.is_zero_approx())
 	_feet.pace_stride(stance, _model, GroundGait.travelled_velocity(self), _footsteps)
+	_dust.scrape(_shift)
+	# Nas passagens o clipe já inclina o corpo.
 	_sway.follow(
-		velocity - start_velocity, start_velocity.y, is_grounded, is_on_floor(), _model, delta
+		Vector3.ZERO if _shift.has_lean() else velocity - start_velocity,
+		start_velocity.y,
+		is_grounded,
+		is_on_floor(),
+		_model,
+		delta
 	)
 	_motion.follow(self, _model, _sway, SPEED_BY_STANCE[travel_stance], stance, delta)
 
@@ -534,7 +553,6 @@ func _can_leave_ground() -> bool:
 
 
 func _apply_stance(stance: Stance) -> void:
-	var was_airborne: bool = _stance == Stance.AIRBORNE
 	var was_guard_up: bool = _stance == Stance.GUARD or _stance == Stance.ATTACK
 	var is_new_blow: bool = stance == Stance.ATTACK and _is_blow_fresh
 	var previous_stance: Stance = _stance
@@ -554,14 +572,7 @@ func _apply_stance(stance: Stance) -> void:
 
 		return
 
-	if stance == Stance.AIRBORNE and velocity.y > 0.0:
-		_model.play_animation(_hands.clip_for(ANIMATION_BY_STANCE[stance]), 1.0, _tuning.jump_blend)
-
-		return
-
-	if was_airborne and stance == Stance.IDLE:
-		_hands.land_on(JUMP_LAND_ANIMATION, ANIMATION_BY_STANCE[stance], _tuning.landing_blend)
-
+	if _pass_between(previous_stance, stance):
 		return
 
 	if stance == Stance.IDLE and ANIMATION_SPEED_BY_STANCE.has(previous_stance):
@@ -575,8 +586,66 @@ func _apply_stance(stance: Stance) -> void:
 	_model.play_animation(
 		_hands.animation_for(ANIMATION_BY_STANCE[stance]),
 		1.0,
-		_tuning.fall_blend if stance == Stance.AIRBORNE else _model.stance_blend,
+		_model.stance_blend,
 		StrideTree.carried_seconds(_model, previous_stance, stance)
+	)
+
+
+## A passagem de uma postura à outra que tem movimento próprio (MoveShift): pulo, queda, pouso,
+## freada e arrancada. Devolve se tomou o corpo.
+func _pass_between(previous: Stance, stance: Stance) -> bool:
+	var speed: float = Vector2(velocity.x, velocity.z).length()
+	var is_step: bool = stance in [Stance.RUN, Stance.SPRINT]
+
+	if stance == Stance.AIRBORNE:
+		if velocity.y > 0.0:
+			_shift.leap(previous, speed, Vector2(_tuning.jump_blend, _tuning.fall_blend))
+		else:
+			_shift.fall(_tuning.fall_blend)
+
+		return true
+
+	if previous == Stance.AIRBORNE:
+		if stance == Stance.IDLE:
+			_shift.land(ANIMATION_BY_STANCE[stance], speed)
+		elif is_step:
+			_shift.run_on(stance)
+
+		return stance == Stance.IDLE or is_step
+
+	if stance == Stance.IDLE:
+		return _shift.stop(previous, ANIMATION_BY_STANCE[stance], speed)
+
+	# Virando de volta ou arrancando, trocar de passo não tira o corpo do clipe.
+	if is_step and _shift.is_leaving():
+		return true
+
+	return (
+		is_step
+		and previous in [Stance.IDLE, Stance.GUARD]
+		and lock_facing.is_zero_approx()
+		and not _fighter.is_blocking()
+		and _shift.start(stance, speed)
+	)
+
+
+func _is_free_to_turn(stance: Stance, travel_stance: Stance) -> bool:
+	return (
+		stance == travel_stance
+		and lock_facing.is_zero_approx()
+		and not _fighter.is_blocking()
+		and not _fighter.is_attacking()
+	)
+
+
+## Pedido para trás na corrida: vira por cima do pé plantado (MoveShift).
+func _turns_back(
+	stance: Stance, travel_stance: Stance, ground_velocity: Vector3, asked: Vector3
+) -> bool:
+	return (
+		_is_free_to_turn(stance, travel_stance)
+		and not _caster.is_casting()
+		and _shift.turn_back(stance, ground_velocity, asked, _combat.is_fighting())
 	)
 
 
@@ -590,6 +659,10 @@ func _play_blow_on_body(was_guard_up: bool) -> void:
 
 	blend_seconds = BlowEntry.blend_into(_model, _fighter, blend_seconds)
 	_model.play_animation(animation, animation_speed, blend_seconds, _fighter.move_seconds())
+
+	# No mergulho PlungeLegs segura o clipe num quadro dele, sem mistura.
+	if _fighter.is_plunging():
+		_motion.ease_pose(blend_seconds)
 
 
 ## Voando ou montado o corpo não leva a inclinação do passo.

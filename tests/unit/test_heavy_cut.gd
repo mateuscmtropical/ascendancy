@@ -128,3 +128,46 @@ func test_a_tapped_bash_stays_the_light_one() -> void:
 
 	assert_eq(_started, [Move.BASH_1] as Array[UnarmedFighter.Move])
 	assert_eq(_struck, [Move.BASH_1] as Array[UnarmedFighter.Move])
+
+
+## Cliques rápidos em sequência (soltar e apertar no mesmo quadro antes de advance() rodar) nunca
+## somam tempo de segurar entre um clique e outro.
+func test_rapid_clicks_with_same_frame_release_and_press_never_turn_heavy() -> void:
+	_fighter.is_slash_held = true
+	_fighter.request_attack(SLASH)
+	_advance(0.1)
+	# Solta o primeiro clique e aperta o segundo no mesmo quadro (sem advance no meio).
+	_fighter.is_slash_held = false
+	_fighter.is_slash_held = true
+	_fighter.request_attack(SLASH)
+	_advance(0.1)
+	_fighter.is_slash_held = false
+	_advance(0.4)
+
+	assert_does_not_have(
+		_started, Move.SLASH_HEAVY, "dois cliques curtos em sequência não viram golpe segurado"
+	)
+
+
+## Um clique rápido guardado (buffer) durante o fim de um golpe não carrega tempo de segurar para
+## dentro do golpe seguinte (ex.: adaga / combo rápido).
+func test_rapid_click_buffered_during_blow_does_not_turn_next_blow_heavy() -> void:
+	_fighter.weapon.moveset = FighterMoves.Moveset.STAB
+	_fighter.weapon.speed = 1.25
+	_fighter.request_attack(SLASH)
+	# Avança até 90 ms antes de abrir o cancelamento para o 2º golpe (dentro da janela de 120 ms).
+	var open_at: float = (
+		UnarmedFighter.STRIKE_SECONDS_BY_MOVE[Move.THRUST] / _fighter.weapon.speed
+		+ _fighter.windows.combo_recovery_seconds
+	)
+	_advance(open_at - 0.09)
+	# Clique rápido de 130 ms (90 ms antes + 40 ms depois de começar o 2º golpe).
+	_fighter.is_slash_held = true
+	_fighter.request_attack(SLASH)
+	_advance(0.13)
+	_fighter.is_slash_held = false
+	_advance(0.4)
+
+	assert_does_not_have(
+		_started, Move.THRUST_HEAVY, "clique rápido no buffer do combo não vira golpe segurado"
+	)

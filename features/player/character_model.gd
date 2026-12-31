@@ -358,13 +358,15 @@ func cast_tension() -> CastTension:
 	return _tension
 
 
-## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte.
+## Toca um trecho único (impulso, aterrissagem) e emenda no ciclo seguinte; next_blend_seconds,
+## quando o trecho não acaba na pose em que o ciclo começa.
 func play_animation_then(
 	first_animation: StringName,
 	next_animation: StringName,
 	first_speed: float = 1.0,
 	blend_seconds: float = ANIMATION_BLEND_SECONDS,
-	from_seconds: float = 0.0
+	from_seconds: float = 0.0,
+	next_blend_seconds: float = 0.0
 ) -> void:
 	if is_held:
 		return
@@ -372,6 +374,7 @@ func play_animation_then(
 	_current_animation = next_animation
 	_stop_fidgets_off_rest()
 	_animation_player.speed_scale = 1.0
+	_animation_player.set_blend_time(first_animation, next_animation, next_blend_seconds)
 	_animation_player.play(first_animation, blend_seconds, first_speed)
 	_animation_player.seek(from_seconds)
 	_animation_player.queue(next_animation)
