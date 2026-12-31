@@ -23,8 +23,13 @@ void vertex() {
 	arm = vec2(arm.x * cos(bow) - arm.y * sin(bow), arm.x * sin(bow) + arm.y * cos(bow));
 	VERTEX.yz = mix(VERTEX.yz, arm + vec2(0.22, 0.07), step(0.001, neck));
 	VERTEX.z += sin(INSTANCE_CUSTOM.g + UV.x * 1.5708) * 0.06 * abs(UV.x) * (0.16 - VERTEX.y) / 0.16;
-	VERTEX.x += sign(VERTEX.x) * UV.y * INSTANCE_CUSTOM.a * 0.12;
-	VERTEX.y += UV.y * INSTANCE_CUSTOM.a * (0.06 + 0.1 * sin(TIME * 34.0 + float(INSTANCE_ID)));
+	// A asa vem para cima recolhida e se abre ao empurrar o ar.
+	float phase = TIME * 34.0 + float(INSTANCE_ID);
+	float lift = sin(phase);
+	float wing = UV.y * INSTANCE_CUSTOM.a;
+	VERTEX.x += sign(VERTEX.x) * wing * (0.105 - 0.036 * cos(phase));
+	VERTEX.y += wing * (0.078 + 0.105 * lift);
+	VERTEX.z -= wing * (0.035 + 0.024 * cos(phase));
 
 	body = mix(WHITE, RUSSET, smoothstep(0.1, 0.5, kind));
 	body = mix(body, SPECKLED, smoothstep(0.6, 0.9, kind));

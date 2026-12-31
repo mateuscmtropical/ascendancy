@@ -60,6 +60,7 @@ class Hen:
 	var turn: float = 0.0
 	var peck_left: float = 0.0
 	var fright: float = 0.0
+	var wings := 0.0
 	var stride: float = 0.0
 	var size: float = 1.0
 	var kind: float = 0.0
@@ -169,6 +170,10 @@ func _live(delta: float) -> void:
 			_startle(index, hero)
 
 		_step(index, delta)
+		var hen := _hens[index]
+		var target := 1.0 if hen.fright > 0.0 else 0.0
+		var rate := 19.0 if target > 0.0 else 7.0
+		hen.wings = lerpf(hen.wings, target, 1.0 - exp(-rate * delta))
 		_show(index)
 
 
@@ -221,7 +226,6 @@ func _show(index: int) -> void:
 	var spot: Vector2 = spot_of(index)
 	var basis: Basis = Basis(Vector3.UP, coops[coop].z + hen.turn).scaled(Vector3.ONE * hen.size)
 	var peck: float = 0.0
-	var is_running: bool = hen.fright > 0.0
 
 	if hen.peck_left > 0.0:
 		# Bica duas ou três vezes e levanta a cabeça para olhar.
@@ -231,9 +235,7 @@ func _show(index: int) -> void:
 	multimesh.set_instance_transform(
 		index, Transform3D(basis, Vector3(spot.x, _floor_at(spot), spot.y))
 	)
-	multimesh.set_instance_custom_data(
-		index, Color(peck, hen.stride, hen.kind, 1.0 if is_running else 0.0)
-	)
+	multimesh.set_instance_custom_data(index, Color(peck, hen.stride, hen.kind, hen.wings))
 
 
 static func step_up(wave: float) -> float:
