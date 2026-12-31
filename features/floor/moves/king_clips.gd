@@ -178,6 +178,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"foot.L": Vector3(0.05, 0, -0.08)
 				}
 			],
+			# Crucible, 41 s. Encosta no escudo e fecha o cotovelo antes do avanço.
+			[0.54, "ease", {"left": Vector3(0.24, 0.76, 0.02), "@head": Vector3(12, 2, 0)}],
 			[0.6, "ease", {"hips_at": Vector3(0.02, -0.12, -0.13), "chest": Vector3(8, 40, 0)}],
 			[
 				0.75,
@@ -189,6 +191,16 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"hips_at": Vector3(0, -0.07, 0.18),
 					"left": Vector3(0.12, 0.78, 0.56),
 					"foot.L": Vector3(0.04, 0, 0.3)
+				}
+			],
+			# O escudo sobe enquanto a perna ainda sustenta o peso.
+			[
+				0.84,
+				"out",
+				{
+					"hips_at": Vector3(0.03, -0.04, 0.2),
+					"chest": Vector3(6, -40, -5),
+					"left": Vector3(0.09, 0.91, 0.56)
 				}
 			],
 			[0.95, "out", {"chest": Vector3(16, -42, 0), "left": Vector3(0.06, 0.72, 0.54)}],
@@ -248,6 +260,19 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"blade": Vector3(0, 0.4, -0.92),
 					"hips_at": Vector3(0, 0.04, -0.14),
 					"foot.L": Vector3(0.06, 0.2, 0.16)
+				}
+			],
+			# Godfrey, 31–33 s. Planta o pé antes de despencar o cutelo.
+			[
+				1.51,
+				"in",
+				{
+					"foot.L": Vector3(0.06, 0, 0.32),
+					"hips_at": Vector3(0, -0.08, 0.06),
+					"hips": Vector3(8, 0, 0),
+					"chest": Vector3(-18, -6, 0),
+					"hand": Vector3(-0.32, 1.19, 0.04),
+					"blade": Vector3(0.02, 0.87, -0.48)
 				}
 			],
 			[
