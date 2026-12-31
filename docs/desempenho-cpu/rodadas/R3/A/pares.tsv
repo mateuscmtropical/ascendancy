@@ -1,0 +1,21 @@
+sonda	n	A1	B1	B2	A2	R2	R3	ganho	par_1	par_2	escopo_da_medicao
+propagar_1000000.0	55	31.391	21.947	19.93	32.047	31.719	20.9385	33.9875	30.0851	37.8101	candidato
+propagar_0.75	55	91.94	78.725	71.418	93.543	92.7415	75.0715	19.053	14.3735	23.6522	candidato
+propagar_0.001	55	144.615	138.023	131.478	142.67	143.6425	134.7505	6.1904	4.5583	7.8447	candidato
+ignicao_fora	80000	35.558	33.52	32.847	34.747	35.1525	33.1835	5.6013	5.7315	5.4681	candidato
+ignicao_sem_vigor	80000	38.677	35.394	35.33	37.937	38.307	35.362	7.6879	8.4882	6.8719	candidato
+ignicao_valida	2304	42.215	45.488	41.511	44.431	43.323	43.4995	-0.4074	-7.7532	6.572	candidato
+agua_cratera_rio_lago_seco	2250	220.171	212.503	207.652	212.609	216.39	210.0775	2.9172	3.4827	2.3315	somente protótipo fora do PR
+coordenadas_nove_sondas	25	0.0	0.0	0.0	0.0	0.0	0.0	0.0	0.0	0.0	somente protótipo fora do PR
+consultas_cratera_sem_discos	90000	28.267	18.854	18.41	30.023	29.145	18.632	36.0714	33.3003	38.6803	somente protótipo fora do PR
+consultas_cratera_com_disco	24000	14.64	16.496	16.232	14.002	14.321	16.364	-14.2658	-12.6776	-15.9263	somente protótipo fora do PR
+arvores_primeira_preparacao	1200	80.525	0.279	0.288	79.397	79.961	0.2835	99.6455	99.6535	99.6373	somente protótipo fora do PR
+arvores_prontas_foco_parado	1200	84.948	0.573	0.587	76.177	80.5625	0.58	99.2801	99.3255	99.2294	somente protótipo fora do PR
+arvores_prontas_foco_movendo	1200	78.966	80.135	77.489	76.358	77.662	78.812	-1.4808	-1.4804	-1.4812	somente protótipo fora do PR
+arvores_anel_faltando	1200	82.633	78.923	78.195	77.398	80.0155	78.559	1.8203	4.4897	-1.0297	somente protótipo fora do PR
+luzes_masmorra_vazia	6000	3.894	3.066	3.003	3.88	3.887	3.0345	21.9321	21.2635	22.6031	somente protótipo fora do PR
+luzes_masmorra_uma	6000	11.005	6.805	6.541	10.782	10.8935	6.673	38.7433	38.1645	39.3341	somente protótipo fora do PR
+luzes_masmorra_cidadela_sem_folga	360	64.95	11.441	11.255	73.781	69.3655	11.348	83.6403	82.3849	84.7454	somente protótipo fora do PR
+luzes_masmorra_cidadela_folga	360	42.78	36.717	36.017	49.724	46.252	36.367	21.372	14.1725	27.5662	somente protótipo fora do PR
+luzes_masmorra_densas_sem_folga	360	131.844	19.659	19.202	137.622	134.733	19.4305	85.5785	85.0892	86.0473	somente protótipo fora do PR
+luzes_masmorra_densas_folga	360	33.576	26.498	26.492	32.972	33.274	26.495	20.3733	21.0805	19.653	somente protótipo fora do PR
