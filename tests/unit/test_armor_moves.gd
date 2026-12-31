@@ -13,8 +13,12 @@ const MAX_SLIP: float = 0.012
 ## Quanto (rad) um osso pode mudar de um clipe para o que continua dele: um joelho a mais de um dedo
 ## do lugar já se veria pular, e o que sobra some na emenda.
 const SAME_POSE: float = 0.12
-## O rosto no máximo a isto (rad) do herói na hora do acerto.
+## O rosto (ou, deitada no ar, o alto da cabeça) no máximo a isto (rad) do herói na hora do acerto.
 const FACING: float = 1.2
+## De quando até quando (s) a maga está pendurada no cajado, e o guerreiro corre com a ponta no
+## chão.
+const HUNG: Vector2 = Vector2(0.56, 1.1)
+const DRAGGED: Vector2 = Vector2(0.2, 0.46)
 
 var _prey: Node3D
 
@@ -79,7 +83,7 @@ func test_no_foot_slides_in_the_gaits() -> void:
 func test_the_staff_stands_up_in_the_fist() -> void:
 	var statue: LivingArmorModel = _statue(ArmorTactics.MAGE)
 	var skeleton: Skeleton3D = statue._body.get_node(CharacterModel.SKELETON_PATH)
-	var hand: int = skeleton.find_bone(ArmorArts.ORB_LEAVES[0])
+	var hand: int = skeleton.find_bone(ArmorShotArts.ORB_LEAVES[0])
 
 	# Correndo, ela o leva deitado ao lado.
 	for clip: StringName in [&"Rest", &"Idle", &"Walk"]:
@@ -87,34 +91,102 @@ func test_the_staff_stands_up_in_the_fist() -> void:
 
 		var fist: Transform3D = skeleton.get_bone_global_pose(hand)
 
-		assert_gt((fist * (ArmorArts.ORB_LEAVES[1] as Vector3)).y, fist.origin.y + 0.4, clip)
+		assert_gt((fist * (ArmorShotArts.ORB_LEAVES[1] as Vector3)).y, fist.origin.y + 0.4, clip)
 
 
-## Uma versão do revés da assassina acabava de costas para ele.
+## Ela dá duas voltas deitada em redor do cajado: ele fica em pé no mesmo lugar, e o pé que bate
+## passa à frente dela na altura do peito.
+func test_the_planted_staff_stands_still_while_she_goes_round_it() -> void:
+	var statue: LivingArmorModel = _statue(ArmorTactics.MAGE)
+	var skeleton: Skeleton3D = statue._body.get_node(CharacterModel.SKELETON_PATH)
+	var hand: int = skeleton.find_bone(WeaponHands.MAIN_BONE)
+	var foot: int = skeleton.find_bone(ArmorIron.KICKING_FOOT)
+	var vault: Dictionary = ArmorShotArts.MAGE["moves"][&"staff_vault"]
+	var clip: StringName = _worn(statue, vault)
+	var stands: Vector3
+
+	_pose(statue, clip, HUNG.x)
+	stands = skeleton.get_bone_global_pose(hand) * WeaponHands.MAIN_GRIP_OFFSET
+
+	for frame in int((HUNG.y - HUNG.x) / STEP):
+		var fist: Transform3D
+
+		_pose(statue, clip, HUNG.x + frame * STEP)
+		fist = skeleton.get_bone_global_pose(hand)
+		assert_lt((fist * WeaponHands.MAIN_GRIP_OFFSET).distance_to(stands), 0.03, "it stays")
+		assert_lt(fist.basis.z.angle_to(Vector3.UP), 0.05, "and stands")
+
+	for strike: Vector4 in vault["strikes"].slice(1):
+		var kick: Vector3
+
+		_pose(statue, clip, strike.x)
+		kick = skeleton.get_bone_global_pose(foot).origin
+		assert_gt(kick.z, 1.0, "ahead of her at %.2f" % strike.x)
+		assert_between(kick.y, 0.8, 1.4)
+
+
+func test_the_warrior_drags_the_point_on_the_ground_behind_him() -> void:
+	var statue: LivingArmorModel = _statue(ArmorTactics.WARRIOR)
+	var blade: ArmorIron = ArmorIron.all_of(statue)[0]
+	var clip: StringName = _worn(statue, ArmorArts.WARRIOR["moves"][&"dragged_edge"])
+
+	for frame in int((DRAGGED.y - DRAGGED.x) / STEP):
+		var tip: Vector3
+
+		_pose(statue, clip, DRAGGED.x + frame * STEP)
+		tip = statue.to_local(blade.ends()[1])
+		assert_between(tip.y, 0.0, 0.2, "on the ground")
+		assert_lt(tip.z, -0.4, "behind him")
+
+
+func test_each_step_rises_by_its_own_height_and_any_blow_can_hit_the_ground() -> void:
+	var move: Dictionary = {
+		"steps": [Vector3(0.0, 1.0, 1.0), Vector3(2.0, 3.0, 1.0)],
+		"hops": [0.5, 0.2],
+		"strikes": [Vector4(1.0, 1.0, 1.0, 90.0), Vector4(3.0, 1.0, 1.0, 90.0)],
+	}
+
+	assert_almost_eq(ArtBody._hop_height(move, 0.5), 0.5, 0.001)
+	assert_almost_eq(ArtBody._hop_height(move, 1.5), 0.0, 0.001)
+	assert_almost_eq(ArtBody._hop_height(move, 2.5), 0.2, 0.001)
+	assert_false(ArtStrike.hits_ground(move, 1) or ArtStrike.hits_ground(move, 2))
+	move["slams"] = true
+	assert_true(ArtStrike.hits_ground(move, 2) and not ArtStrike.hits_ground(move, 1))
+	move["slams"] = 1
+	assert_true(ArtStrike.hits_ground(move, 1) and not ArtStrike.hits_ground(move, 2))
+
+
+## Uma versão do revés da assassina acabava de costas para ele. Quem dá a volta inteira pega em todo
+## lado, olhe para onde olhar.
 func test_whoever_strikes_looks_at_the_hero() -> void:
 	for role: String in LivingArmorModel.BODY_BY_ROLE:
 		var statue: LivingArmorModel = _statue(role)
 		var player: AnimationPlayer = statue._animation_player
 		var skeleton: Skeleton3D = statue._body.get_node(CharacterModel.SKELETON_PATH)
 		var head: int = skeleton.find_bone("Head")
-		var ahead: Vector3 = (
-			skeleton.get_bone_global_rest(head).basis.inverse() * Vector3(0.0, 0.0, 1.0)
-		)
+		var straight: Basis = skeleton.get_bone_global_rest(head).basis.inverse()
+		var ahead: Vector3 = straight * Vector3.BACK
+		var crown: Vector3 = straight * Vector3.UP
 
 		player.add_animation_library(ArtBody.LIBRARY, ArtBody.library_of(_book(role)))
 
 		for name: StringName in _book(role)["moves"]:
 			var move: Dictionary = _book(role)["moves"][name]
 
-			for strike: Vector4 in move["strikes"]:
+			for strike: Vector4 in move["strikes"].filter(_has_a_front):
+				var neck: Basis
 				var look: Vector3
 
 				_pose(
 					statue, "%s/%s" % [ArtBody.LIBRARY, String(move["clip"]).get_file()], strike.x
 				)
-				look = skeleton.get_bone_global_pose(head).basis * ahead
-				look.y = 0.0
-				assert_lt(look.angle_to(Vector3.BACK), FACING, "%s at %.2f" % [name, strike.x])
+				neck = skeleton.get_bone_global_pose(head).basis
+				look = (neck * ahead) * Vector3(1.0, 0.0, 1.0)
+				assert_lt(
+					minf(look.angle_to(Vector3.BACK), (neck * crown).angle_to(Vector3.BACK)),
+					FACING,
+					"%s at %.2f" % [name, strike.x]
+				)
 
 
 func test_the_roll_goes_aside_head_first_and_ends_aiming() -> void:
@@ -124,14 +196,14 @@ func test_the_roll_goes_aside_head_first_and_ends_aiming() -> void:
 		var archer: Creature = _spawn(ArmorTactics.ARCHER, Vector3(0.0, 0.0, 12.0), draw)
 		var artist: CreatureArtist = archer._artist
 		var start: Vector3 = archer.global_position
-		var way: Vector3 = ArmorArts.CROSSBOW["moves"][&"roll_bolt"]["aside"]
+		var way: Vector3 = ArmorShotArts.CROSSBOW["moves"][&"roll_bolt"]["aside"]
 		var gone: Vector3
 
 		artist._begin(&"roll_bolt")
 		sides[artist._side] = true
 		_act_until(archer, (way.x + way.y) * 0.5)
 		assert_almost_eq(archer._body._lift.rotation.y, artist._side * PI * 0.5, 0.01, "head first")
-		_act_until(archer, ArmorArts.CROSSBOW["moves"][&"roll_bolt"]["strikes"][0].x)
+		_act_until(archer, ArmorShotArts.CROSSBOW["moves"][&"roll_bolt"]["strikes"][0].x)
 		gone = archer.global_position - start
 		assert_almost_eq(gone.length(), way.z, 0.15)
 		assert_gt(gone.dot(archer.global_basis.x * artist._side), way.z * 0.9)
@@ -148,6 +220,19 @@ func test_the_side_is_drawn_only_for_who_goes_aside() -> void:
 	first._artist._begin(&"windup_cut")
 	other._random.randf_range(0.0, 1.0)
 	assert_eq(first._random.randi(), other._random.randi())
+
+
+## O clipe do golpe, já na biblioteca de quem o dá.
+func _worn(statue: LivingArmorModel, move: Dictionary) -> StringName:
+	statue._animation_player.add_animation_library(
+		ArtBody.LIBRARY, ArtBody.library_of(_book(statue.role))
+	)
+
+	return StringName("%s/%s" % [ArtBody.LIBRARY, String(move["clip"]).get_file()])
+
+
+func _has_a_front(strike: Vector4) -> bool:
+	return strike.w < 360.0
 
 
 func _book(role: String) -> Dictionary:

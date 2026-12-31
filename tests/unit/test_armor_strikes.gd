@@ -16,7 +16,9 @@ const WITH: Array = [
 	[ArmorTactics.WARRIOR, &"iron_rush", [1, 0]],
 	[ArmorTactics.WARRIOR, &"windup_cut", [0]],
 	[ArmorTactics.ASSASSIN, &"twin_stab", [0, 1]],
+	[ArmorTactics.ASSASSIN, &"heel_wheel", [0, 2]],
 	[ArmorTactics.ARCHER, &"stock_kick", [2]],
+	[ArmorTactics.MAGE, &"staff_vault", [0, 2, 2]],
 ]
 const SHOTS: Dictionary[String, StringName] = {
 	ArmorTactics.ARCHER: &"bolt",

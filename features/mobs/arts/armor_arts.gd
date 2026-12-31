@@ -1,14 +1,13 @@
 class_name ArmorArts
 extends RefCounted
-## O repertório da armadura viva, por classe (ArmorTactics; ArtBook diz o formato). Os clipes são
-## delas (tools_src/armor_moves.py), com todos os acertos dentro: os segundos daqui são os quadros
-## de lá. Cada golpe termina onde o ligado começa (then). Referências, para o ritmo: os cavaleiros
-## de Lothric e do Crisol, a Lâmina Negra, os dodges atirando de Devil May Cry, os catalisadores de
-## Genshin Impact.
+## O repertório das armaduras vivas de lâmina na mão, por classe (ArmorTactics; ArtBook diz o
+## formato; quem atira está em ArmorShotArts). Os clipes são delas (tools_src/armor_moves.py), com
+## todos os acertos dentro: os segundos daqui são os quadros de lá. Cada golpe termina onde o ligado
+## começa (then). Referências, para o ritmo: os cavaleiros de Lothric e do Crisol, a Lâmina Negra e
+## o vídeo do dono com espada, adagas e lança (oath_chain, dragged_edge, heel_wheel, grave_spiral).
 ##
 ## O guerreiro abre caminho com o escudo, gira e bate com o peso todo; a assassina não para entre
-## um golpe e outro e some num mortal; o arqueiro nunca atira duas vezes do mesmo lugar; a maga
-## alterna o cajado e a palma. Números do Claude, dono não escolheu.
+## um golpe e outro e some num mortal. Números do Claude, dono não escolheu.
 
 const WARRIOR: Dictionary = {
 	"name": "living_armor",
@@ -28,7 +27,7 @@ const WARRIOR: Dictionary = {
 			"stop": 1.5,
 			"recover": 0.7,
 			"range": Vector2(0.0, 2.9),
-			"then": [&"rise_and_fall", &"rim_punch", &"return_cut"],
+			"then": [&"rise_and_fall", &"rim_punch", &"oath_chain"],
 		},
 		&"measured_cuts":
 		{
@@ -69,7 +68,7 @@ const WARRIOR: Dictionary = {
 			"range": Vector2(0.0, 2.6),
 			"weight": 0.9,
 			"breaks": true,
-			"then": [&"windup_cut", &"long_thrust", &"measured_cuts"],
+			"then": [&"windup_cut", &"oath_chain", &"measured_cuts"],
 		},
 		# Um salto baixo e comprido atrás do escudo, e a ponta entra quando ele pousa.
 		&"long_thrust":
@@ -112,6 +111,46 @@ const WARRIOR: Dictionary = {
 			"range": Vector2(0.0, 2.8),
 			"then": [&"rim_punch", &"statue_blow", &"long_thrust"],
 		},
+		# Sobe do quadril, desce em passada comprida, dá a volta rente e sobe de novo: uma frase só.
+		&"oath_chain":
+		{
+			"clip": &"armor/Warrior_Chain",
+			"strikes":
+			[
+				Vector4(0.42, 0.4, 2.8, 120.0),
+				Vector4(0.833, 0.5, 2.8, 140.0),
+				Vector4(1.4, 0.5, 2.9, 360.0),
+				Vector4(1.813, 0.6, 2.8, 120.0),
+			],
+			"steps":
+			[
+				Vector3(0.24, 0.42, 0.9),
+				Vector3(0.62, 0.833, 0.9),
+				Vector3(1.15, 1.4, 1.0),
+				Vector3(1.64, 1.813, 0.8),
+			],
+			"link": 0.12,
+			"stop": 1.5,
+			"recover": 0.75,
+			"range": Vector2(0.0, 3.0),
+			"weight": 0.8,
+			"rounds": true,
+			"then": [&"rim_punch", &"long_thrust"],
+		},
+		# Corre curvado com a ponta riscando o chão, rasga de baixo e cai de cima depois da volta.
+		&"dragged_edge":
+		{
+			"clip": &"armor/Warrior_Drag",
+			"strikes": [Vector4(0.62, 0.55, 2.8, 110.0), Vector4(1.133, 0.85, 2.9, 100.0)],
+			"steps": [Vector3(0.08, 0.6, 5.6), Vector3(0.65, 1.083, 1.2)],
+			"hops": [0.0, 0.6],
+			"stop": 1.4,
+			"recover": 0.87,
+			"range": Vector2(3.4, 7.2),
+			"chases": true,
+			"slams": true,
+			"then": [&"return_cut", &"rise_and_fall"],
+		},
 		&"statue_blow":
 		{
 			"heavy": true,
@@ -148,7 +187,7 @@ const ASSASSIN: Dictionary = {
 			"recover": 0.45,
 			"range": Vector2(0.0, 2.4),
 			"weight": 1.3,
-			"then": [&"slice", &"spin_cut", &"closing_cut"],
+			"then": [&"slice", &"heel_wheel", &"closing_cut"],
 		},
 		# O revés que deixa os dois braços abertos...
 		&"slice":
@@ -160,7 +199,7 @@ const ASSASSIN: Dictionary = {
 			"stop": 1.1,
 			"recover": 0.45,
 			"range": Vector2(0.0, 2.3),
-			"then": [&"closing_cut", &"twin_stab", &"spin_cut"],
+			"then": [&"closing_cut", &"heel_wheel", &"spin_cut"],
 		},
 		# ...e os dois se fecham nele.
 		&"closing_cut":
@@ -174,7 +213,7 @@ const ASSASSIN: Dictionary = {
 			"recover": 0.5,
 			"range": Vector2(0.0, 2.3),
 			"weight": 0.8,
-			"then": [&"spin_cut", &"slip_away", &"flurry"],
+			"then": [&"spin_cut", &"slip_away", &"grave_spiral"],
 		},
 		# Quase deitada na volta, uma lâmina depois da outra.
 		&"spin_cut":
@@ -190,6 +229,22 @@ const ASSASSIN: Dictionary = {
 			"weight": 0.7,
 			"rounds": true,
 			"then": [&"slip_away", &"twin_stab"],
+		},
+		# As duas de cima para o lado, a mão no chão, e o calcanhar dá a volta rente por cima dela.
+		&"heel_wheel":
+		{
+			"clip": &"armor/Assassin_Wheel",
+			"with": [&"both", &"foot"],
+			"strikes": [Vector4(0.32, 0.45, 2.2, 110.0), Vector4(0.647, 0.5, 2.3, 360.0)],
+			"steps": [Vector3(0.16, 0.32, 0.8), Vector3(0.4, 0.6, 0.5)],
+			"link": 0.06,
+			"stop": 1.0,
+			"recover": 0.55,
+			"range": Vector2(0.0, 2.4),
+			"weight": 0.9,
+			"rounds": true,
+			"breaks": true,
+			"then": [&"slip_away", &"twin_stab", &"flurry"],
 		},
 		&"dash_stab":
 		{
@@ -228,7 +283,32 @@ const ASSASSIN: Dictionary = {
 			"weight": 0.7,
 			"then": [&"slip_away"],
 		},
-		# Sai do chão com os joelhos dobrados e a lâmina no alto, e desce em cima dele.
+		# As duas cravadas no chão, e de lá ela se arranca deitada no ar, rodando no próprio corpo;
+		# cai em pé e as duas se cruzam.
+		&"grave_spiral":
+		{
+			"heavy": true,
+			"clip": &"armor/Assassin_Screw",
+			"with": [&"both"],
+			"strikes":
+			[
+				Vector4(0.52, 0.5, 2.1, 90.0),
+				Vector4(1.067, 0.25, 2.0, 90.0),
+				Vector4(1.333, 0.25, 2.0, 90.0),
+				Vector4(1.767, 0.7, 2.3, 120.0),
+			],
+			"steps": [Vector3(0.133, 0.487, 1.6), Vector3(0.867, 1.567, 5.0)],
+			"hops": [0.5, 0.5],
+			"link": 0.1,
+			"stop": 1.2,
+			"recover": 0.83,
+			"range": Vector2(0.0, 4.6),
+			"weight": 0.6,
+			"chases": true,
+			"slams": 1,
+			"then": [&"slip_away"],
+		},
+		# Sai do chão de braços cruzados, abre no alto, e as duas descem com o peso todo.
 		&"heart_seeker":
 		{
 			"heavy": true,
@@ -258,178 +338,6 @@ const ASSASSIN: Dictionary = {
 			"weight": 0.25,
 			"carry": 0.0,
 			"then": [&"dash_stab", &"heart_seeker"],
-		},
-	},
-}
-## De onde sai o tiro, no osso da mão: a ponta da besta, a cabeça do cajado e a palma esquerda.
-const BOLT_LEAVES: Array = ["hand_r", Vector3(-0.02, 0.68, 0.14)]
-const ORB_LEAVES: Array = ["hand_r", Vector3(-0.02, 0.08, 1.16)]
-const PALM_LEAVES: Array = ["hand_l", Vector3(0.0, 0.16, 0.0)]
-const CROSSBOW: Dictionary = {
-	"name": "armor_archer",
-	"power": 0.7,
-	"rest": 1.6,
-	"chain": 3,
-	"moves":
-	{
-		&"bolt":
-		{
-			"clip": &"armor/Archer_Bolt",
-			"leaves": BOLT_LEAVES,
-			"strikes": [Vector4(0.4, 1.0, 0.0, 0.0)],
-			"recover": 0.9,
-			"range": Vector2(5.0, 25.0),
-			"weight": 1.2,
-			"shoots": 1,
-			"then": [&"quick_bolt", &"roll_bolt", &"three_bolts"],
-		},
-		# Um passo largo para o lado, baixo, e do quadril com uma mão só.
-		&"quick_bolt":
-		{
-			"clip": &"armor/Archer_Hip",
-			"leaves": BOLT_LEAVES,
-			"strikes": [Vector4(0.28, 0.7, 0.0, 0.0)],
-			"recover": 0.6,
-			"range": Vector2(4.0, 25.0),
-			"weight": 0.6,
-			"shoots": 1,
-			"then": [&"roll_bolt", &"three_bolts", &"bolt"],
-		},
-		# Escorrega para um joelho, e três de uma vez.
-		&"three_bolts":
-		{
-			"clip": &"armor/Archer_Kneel",
-			"leaves": BOLT_LEAVES,
-			"strikes": [Vector4(0.65, 0.6, 0.0, 0.0)],
-			"recover": 0.95,
-			"range": Vector2(4.0, 16.0),
-			"weight": 0.8,
-			"shoots": 3,
-		},
-		# Salta para longe dele e atira do alto.
-		&"step_bolt":
-		{
-			"clip": &"armor/Archer_Leap",
-			"leaves": BOLT_LEAVES,
-			"strikes": [Vector4(0.45, 0.8, 0.0, 0.0)],
-			"steps": [Vector3(0.1, 0.6, -4.2)],
-			"hop": 0.75,
-			"recover": 0.75,
-			"range": Vector2(0.0, 9.0),
-			"weight": 0.9,
-			"shoots": 1,
-			"then": [&"roll_bolt", &"quick_bolt"],
-		},
-		# Rola para o lado e já levanta mirando.
-		&"roll_bolt":
-		{
-			"clip": &"armor/Archer_Roll",
-			"leaves": BOLT_LEAVES,
-			"strikes": [Vector4(0.733, 0.8, 0.0, 0.0)],
-			"aside": Vector3(0.05, 0.46, 3.2),
-			"recover": 0.8,
-			"range": Vector2(3.0, 20.0),
-			"weight": 0.8,
-			"shoots": 1,
-			"then": [&"bolt", &"three_bolts"],
-		},
-		&"stock_kick":
-		{
-			"clip": &"armor/Archer_Kick",
-			"with": [&"foot"],
-			"strikes": [Vector4(0.38, 0.6, 2.3, 80.0)],
-			"steps": [Vector3(0.2, 0.38, 0.5)],
-			"stop": 1.2,
-			"recover": 0.6,
-			"range": Vector2(0.0, 2.4),
-			"weight": 1.6,
-			"breaks": true,
-			"then": [&"step_bolt"],
-		},
-	},
-}
-const MAGE: Dictionary = {
-	"name": "armor_mage",
-	"power": 0.7,
-	"rest": 1.7,
-	"chain": 4,
-	"moves":
-	{
-		# O cajado dá a volta por trás e por cima da cabeça, e aponta.
-		&"orb":
-		{
-			"clip": &"armor/Mage_Orb",
-			"leaves": ORB_LEAVES,
-			"strikes": [Vector4(0.5, 1.0, 0.0, 0.0)],
-			"recover": 0.7,
-			"range": Vector2(3.0, 20.0),
-			"weight": 1.2,
-			"shoots": 1,
-			"then": [&"second_orb", &"palm_orb", &"orb_fan"],
-		},
-		&"second_orb":
-		{
-			"clip": &"armor/Mage_Back_Orb",
-			"leaves": ORB_LEAVES,
-			"strikes": [Vector4(0.34, 0.7, 0.0, 0.0)],
-			"link": 0.02,
-			"recover": 0.6,
-			"range": Vector2(3.0, 20.0),
-			"weight": 0.3,
-			"shoots": 1,
-			"then": [&"palm_orb", &"orb_fan"],
-		},
-		# A mesma, com a outra mão: as duas se alternam.
-		&"palm_orb":
-		{
-			"clip": &"armor/Mage_Palm_Orb",
-			"with": [&"off"],
-			"leaves": PALM_LEAVES,
-			"strikes": [Vector4(0.34, 0.7, 0.0, 0.0)],
-			"link": 0.02,
-			"recover": 0.6,
-			"range": Vector2(3.0, 20.0),
-			"weight": 0.3,
-			"shoots": 1,
-			"then": [&"second_orb", &"orb_fan"],
-		},
-		# Ergue-se do chão com os braços abertos, e o pé do cajado desce nele.
-		&"orb_fan":
-		{
-			"clip": &"armor/Mage_Fan",
-			"leaves": ORB_LEAVES,
-			"strikes": [Vector4(0.85, 0.65, 0.0, 0.0)],
-			"steps": [Vector3(0.3, 0.84, -0.01)],
-			"hop": 0.45,
-			"recover": 0.75,
-			"range": Vector2(3.0, 16.0),
-			"weight": 0.8,
-			"shoots": 3,
-		},
-		&"staff_sweep":
-		{
-			"clip": &"armor/Mage_Sweep",
-			"strikes": [Vector4(0.45, 0.5, 2.8, 200.0), Vector4(0.95, 0.65, 2.8, 100.0)],
-			"steps": [Vector3(0.26, 0.45, 0.7), Vector3(0.72, 0.95, 0.9)],
-			"stop": 1.5,
-			"recover": 0.58,
-			"range": Vector2(0.0, 2.8),
-			"weight": 1.6,
-			"rounds": true,
-			"then": [&"blink_back"],
-		},
-		# Gira no ar para longe, o cajado entre os dois.
-		&"blink_back":
-		{
-			"clip": &"armor/Mage_Blink",
-			"strikes": [],
-			"steps": [Vector3(0.1, 0.46, -4.6)],
-			"hop": 0.6,
-			"recover": 0.54,
-			"range": Vector2(0.0, 5.0),
-			"weight": 0.5,
-			"carry": 0.0,
-			"then": [&"second_orb", &"palm_orb", &"orb_fan"],
 		},
 	},
 }

@@ -4,11 +4,14 @@ and ual2.glb) wherever one of them has it: the hips go first, he sinks into a lu
 ours: when each blow lands, how one runs into the next, the shield, the second dagger, the crossbow and the staff in both
 hands, and what no clip has (the thrust, the flip away, the shots).
 
-A move is a table (tools_src/armor_blade_moves.py, armor_shot_moves.py, armor_gaits.py), in frames, 30 a second:
+A move is a table (tools_src/armor_blade_moves.py, armor_long_moves.py, armor_shot_moves.py, armor_gaits.py), in frames,
+30 a second:
 - length; cuts: the frames its blows land on, the ones of the repertoire;
 - parts: the clips under it, one after the other: (library/clip, is it in the mirror, ((frame here, frame there), ...));
   between the end of one and the start of the next they run into each other. Without any, it is the guard of the class;
 - leaves, home: frames it takes to leave the guard, and from which to which it goes back to it;
+- scrapes: from which frame to which the point of the weapon runs along the ground: ((from, to), ...);
+- aloft: when the game has him off the ground (its steps and hops): ((leaves it, comes down, metres), ...);
 - words: what is laid over the clip, by hand: {word: ((frame, values), ...)}, each one gone through without a jerk. Places
   in metres (to its left, up, ahead), angles in radians.
     sway   the hips moved with the feet where they are     hips, turn   where they are; (to its left, ahead) they turn
@@ -19,7 +22,9 @@ A move is a table (tools_src/armor_blade_moves.py, armor_shot_moves.py, armor_ga
     right_by, left_by, chest_by, feet_by, body_by (hips and turn)    how much of it is laid by hand (1 when not told)
     right_elbow, left_elbow    where the elbow points, axes of the chest
     grasp    how much the left hand holds the weapon of the right one, how far along it (m), how far round it
-    flip, about    the whole body rolled ahead about its hips, and turned to its left where it stands
+    roll, flip, about    the whole body turned about its own length, then rolled ahead about its hips, then turned to its left
+    pole     the body lying in the air, hung by both hands on its weapon planted there: how much, where its feet are round it
+    planted  how much both hands stay on the weapon planted there, whatever the body does
     look     how much the eyes stay on the prey
 
 Usage: python tools_src/armor_moves.py [out.glb] [--only name,name] (default art/animations/armor_moves.glb)
@@ -110,11 +115,11 @@ def balled(pose: Bent, side: str, ball: np.ndarray, turn: np.ndarray) -> Bent:
     return pose.foot(side, ball - carried(turn, pose.rig.places[pose.rig.at[f"ball_{side}"]]), turn)
 
 
-def soled(poses: list) -> list:
+def soled(poses: list, lifts: list) -> list:
     """No foot under the floor."""
-    for pose in poses:
+    for pose, lift in zip(poses, lifts):
         for side in SIDES:
-            ball, floor = pose.place(f"ball_{side}"), pose.rig.rest_world[0][pose.rig.at[f"ball_{side}"]][1]
+            ball, floor = pose.place(f"ball_{side}"), pose.rig.rest_world[0][pose.rig.at[f"ball_{side}"]][1] - lift
 
             if ball[1] < floor - 0.002:
                 balled(pose, side, np.array((ball[0], floor, ball[2])), pose.turn(f"foot_{side}").copy())
@@ -162,12 +167,25 @@ def worded(sources: Sources, pose: Bent, words: dict, t: float) -> Bent:
     armed(pose, said)
     watching(pose, float(said["look"][0]) if "look" in said else 0.85)
 
+    if "roll" in said:
+        pose.bend("pelvis", (0, 1, 0), float(said["roll"][0]))
+
     if "flip" in said:
         pose.bend("pelvis", (1, 0, 0), float(said["flip"][0]))
 
     if "about" in said:
         yaw, hips = about((0, 1, 0), float(said["about"][0])), pose.place("pelvis")
         pose.lay("pelvis", times(yaw, pose.turn("pelvis"))).shift(tuple(carried(yaw, hips) - hips))
+
+    if "pole" in said and said["pole"][0] > 0.0:
+        pose = pose.mixed(hung(pose.rig, float(said["pole"][1])), float(said["pole"][0]))
+
+    if "planted" in said and said["planted"][0] > 0.0:
+        front = carried(chest_of(pose), np.array((0.0, 0.0, 1.0))) * (1.0, 0.0, 1.0)
+        side = np.cross((0.0, 1.0, 0.0), front)
+        on_it = gripping(pose.copy(), unit(front), -unit(side), -0.5)
+        arms = pose.rig.children("clavicle_r") + pose.rig.children("clavicle_l")
+        pose = pose.mixed(on_it, float(said["planted"][0]), arms)
 
     return pose
 
@@ -198,6 +216,43 @@ def armed(pose: Bent, said: dict) -> Bent:
 
     if "grasp" in said and said["grasp"][0] > 0.0:
         grasped(pose, *said["grasp"], said.get("left_elbow", ELBOW["l"]))
+
+    return pose
+
+
+# where the weapon is planted, to its left and ahead; how high each hand holds it, how far off it and how far down it the
+# hips hang, and how far each leg is opened and each knee bent
+POLE = {"at": (-0.04, 0.0, 0.6), "low": 0.95, "high": 1.42, "off": 0.36, "down": 0.4, "legs": {"l": (0.2, 0.62), "r": (-0.06, 0.12)}}
+
+
+def hung(rig: "Body", angle: float) -> Bent:
+    """The body lying on its right side in the air, both hands on the weapon planted before it, its feet away from it at
+    that angle round it (0 is ahead): what turns that way kicks with its shins."""
+    feet = np.array((np.sin(angle), 0.0, np.cos(angle)))
+    front = np.array((-feet[2], 0.0, feet[0]))
+    lying, pole, pose = turn_of(tuple(front), tuple(-feet)), np.array(POLE["at"]), rig.rest.copy()
+    hips = pole - front * POLE["off"] + feet * POLE["down"] + (0.0, (POLE["low"] + POLE["high"]) * 0.5, 0.0)
+    pose.lay("pelvis", times(lying, rig.rest_world[1][rig.at["pelvis"]]))
+    pose.shift(tuple(hips - pose.place("pelvis")))
+
+    for side, (opened, bent) in POLE["legs"].items():
+        pose.bend(f"thigh_{side}", tuple(front), opened - 0.1)
+        pose.bend(f"thigh_{side}", (0, 1, 0), -bent * 0.4)
+        pose.bend(f"calf_{side}", (0, 1, 0), bent)
+        pose.bend(f"foot_{side}", (0, 1, 0), 0.5)
+
+    return gripping(pose, front, feet, 1.0)
+
+
+def gripping(pose: Bent, front: np.ndarray, aside: np.ndarray, spread: float) -> Bent:
+    """Both hands on the weapon planted in the ground: front is where the chest looks, aside where the right elbow does not."""
+    up, grip = np.array((0.0, 1.0, 0.0)), np.array(POLE["at"]) + (0.0, POLE["low"], 0.0)
+
+    for side, high, sign in (("r", 0.0, -1.0), ("l", POLE["high"] - POLE["low"], 1.0)):
+        place = grip + up * high
+        elbow = -front * 0.4 - aside * 0.2 + up * sign if spread > 0.0 else -front * 0.3 + aside * sign - up * 0.7
+        shrugged(pose, side, place)
+        held(pose, side, place, elbow, turn_of(tuple(up), tuple(front + aside * 0.6 * sign * spread)))
 
     return pose
 
@@ -241,13 +296,36 @@ AXES = {"y": np.array((0.0, 1.0, 0.0)), "z": np.array((0.0, 0.0, 1.0))}
 HAFT = ["z"]
 
 
-def cleared(poses: list, reach: tuple) -> list:
+def aloft(move: dict, t: float) -> float:
+    """How high the game has the whole body then (ArtBody._hop_height)."""
+    return max((float(np.sin(np.pi * (t - start) / (end - start)) * high) for start, end, high in move.get("aloft", ()) if start < t < end), default=0.0)
+
+
+def scraped(poses: list, reach: tuple, move: dict) -> list:
+    """The point of the weapon kept on the ground, whatever the arm does over it: the wrist gives what is missing."""
+    side, length, axis = reach[0]
+
+    for index, pose in enumerate(poses):
+        t = index * FPS / RATE
+        share = max((min(ease(t, start, start + 2.0), 1.0 - ease(t, end - 2.0, end)) for start, end in move.get("scrapes", ())), default=0.0)
+
+        if share > 0.0:
+            turn = pose.turn(f"hand_{side}").copy()
+            grip, way = pose.place(f"hand_{side}") + carried(turn, PALM[side]), carried(turn, AXES[axis])
+            low = float(np.clip((LEAST_CLEAR - grip[1]) / length, -0.95, 0.95))
+            aimed = unit(way * (1.0, 0.0, 1.0)) * np.sqrt(1.0 - low * low) + np.array((0.0, low, 0.0))
+            pose.lay(f"hand_{side}", slerp(turn, times(between(way, aimed), turn), share))
+
+    return poses
+
+
+def cleared(poses: list, reach: tuple, lifts: list) -> list:
     """No end of a weapon goes through the floor: the wrist lifts it as much as it takes."""
-    for pose in poses:
+    for pose, lift in zip(poses, lifts):
         for side, length, axis in reach:
             place, turn = pose.place(f"hand_{side}"), pose.turn(f"hand_{side}")
             grip, way = place + carried(turn, PALM[side]), carried(turn, AXES[axis]) * np.sign(length)
-            least = (LEAST_CLEAR - grip[1]) / abs(length)
+            least = (LEAST_CLEAR - lift - grip[1]) / abs(length)
 
             if way[1] < least < 1.0:
                 level = unit(way * (1.0, 0.0, 1.0)) * np.sqrt(1.0 - least * least)
@@ -259,11 +337,12 @@ def cleared(poses: list, reach: tuple) -> list:
 def made(one: Class, move: dict) -> list:
     count = round(move["length"] * RATE / FPS)
     poses = [one.at(move, index * FPS / RATE) for index in range(count + 1)]
+    lifts = [aloft(move, index * FPS / RATE) for index in range(count + 1)]
 
     if move.get("loops"):
         poses[-1] = poses[0].copy()
 
-    return cleared(soled(poses), one.reach)
+    return cleared(scraped(soled(poses, lifts), one.reach, move), one.reach, lifts)
 
 
 BODY = {
@@ -312,6 +391,7 @@ def measured(name: str, one: Class, move: dict, poses: list) -> None:
 def main() -> None:
     import armor_blade_moves
     import armor_gaits
+    import armor_long_moves
     import armor_rests
     import armor_shot_moves
 
@@ -320,7 +400,7 @@ def main() -> None:
     sources, clips = Sources(), {}
 
     for name, table in (armor_blade_moves.CLASSES | armor_shot_moves.CLASSES).items():
-        moves = table["moves"] | armor_gaits.of(name) | armor_rests.of(name)
+        moves = table["moves"] | armor_long_moves.of(name) | armor_gaits.of(name) | armor_rests.of(name)
         wanted = {move: told for move, told in moves.items() if not only or any(f"{name}_{move}".startswith(each) for each in only)}
 
         if not wanted:

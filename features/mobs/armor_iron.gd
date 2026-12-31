@@ -123,5 +123,5 @@ static func _mark_staff(skeleton: Skeleton3D) -> void:
 		var pin: Node3D = Node3D.new()
 
 		pin.name = mark[0]
-		pin.position = WeaponHands.MAIN_GRIP_OFFSET.lerp(ArmorArts.ORB_LEAVES[1], mark[1])
+		pin.position = WeaponHands.MAIN_GRIP_OFFSET.lerp(ArmorShotArts.ORB_LEAVES[1], mark[1])
 		held.add_child(pin)

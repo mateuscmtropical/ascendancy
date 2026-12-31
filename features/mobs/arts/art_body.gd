@@ -137,7 +137,7 @@ static func hold(body: CreatureBody, is_held: bool) -> void:
 static func shape(body: CreatureBody, move: Dictionary, clock: float, side: float = 1.0) -> void:
 	var lift: Node3D = body._lift
 
-	if move.has("hop") or move.has("rear"):
+	if move.has("hop") or move.has("hops") or move.has("rear"):
 		lift.position.y = _hop_height(move, clock) / body.scale.y
 
 	if move.has("spin"):
@@ -199,9 +199,13 @@ static func _level(body: CreatureBody) -> void:
 
 
 static func _hop_height(move: Dictionary, clock: float) -> float:
-	for step: Vector3 in move.get("steps", []):
+	var steps: Array = move.get("steps", [])
+
+	for index in steps.size():
+		var step: Vector3 = steps[index]
+
 		if clock >= step.x and clock < step.y:
-			return sin(inverse_lerp(step.x, step.y, clock) * PI) * move.get("hop", 0.0)
+			return sin(inverse_lerp(step.x, step.y, clock) * PI) * BossSteps.hop_of(move, index)
 
 	return 0.0
 

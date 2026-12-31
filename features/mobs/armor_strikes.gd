@@ -158,9 +158,9 @@ func landed(move: Dictionary, count: int, combat: PlayerCombat) -> void:
 	var is_heavy: bool = move.get("heavy", false)
 	var ground: Vector3 = _creature.global_position + _creature.global_basis.z * 0.9
 
-	if role == ArmorTactics.WARRIOR and not move.get("slams", false):
+	if role == ArmorTactics.WARRIOR and not move.has("slams"):
 		FallDust.burst(_creature.get_parent(), ground, DUST_HEIGHT)
-	elif move.get("slams", false) and count == (move["strikes"] as Array).size():
+	elif ArtStrike.hits_ground(move, count):
 		# A pancada no chão abre a onda deitada e joga as brasas para cima.
 		ShotContact.bloom(
 			_creature.get_parent(),
