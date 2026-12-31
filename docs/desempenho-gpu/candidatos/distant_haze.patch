@@ -1,0 +1,15 @@
+--- a/art/shaders/distant_haze.gdshaderinc
++++ b/art/shaders/distant_haze.gdshaderinc
+@@ -50,6 +50,12 @@
+ 
+ 
+ vec3 apply_distant_haze(vec3 base_color, vec3 point, float camera_distance) {
++	// Antes dos dois inícios, tanto a mistura de distância quanto a névoa de vale valem zero.
++	// Manter o caminho original se um material inverter os limites de distância.
++	if (haze_start < haze_full && camera_distance <= min(haze_start, 260.0)) {
++		return base_color;
++	}
++
+ 	vec4 haze = distant_haze(point, camera_distance);
+ 
+ 	return mix(base_color, haze.rgb, haze.a);

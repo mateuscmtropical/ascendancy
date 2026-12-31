@@ -1,0 +1,12 @@
+{
+  "checked_non_audio": 6155,
+  "base_mismatch": [],
+  "candidate_expected_changes": [
+    "art/shaders/blast_wind.gdshaderinc",
+    "art/shaders/cloud_shadow.gdshaderinc",
+    "art/shaders/distant_haze.gdshaderinc",
+    "art/shaders/grass_cuts.gdshaderinc"
+  ],
+  "same_local_audio_fixtures": 722,
+  "root_layout_sha256": "d87594831a50084239554744d491dd8911e3d9cc9f462c0092b9ccec5c9a9a06"
+}

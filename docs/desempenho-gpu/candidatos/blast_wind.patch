@@ -1,0 +1,21 @@
+--- a/art/shaders/blast_wind.gdshaderinc
++++ b/art/shaders/blast_wind.gdshaderinc
+@@ -15,11 +15,16 @@
+ 
+ // Para onde (x e z do mundo) e quanto o vento deita o que está em world_xz: 1 = deitado para fora.
+ vec2 blast_push(vec2 world_xz) {
++	float reach = blast_wind.w;
++
++	if (reach <= 0.0) {
++		return vec2(0.0);
++	}
++
+ 	vec2 away = world_xz - blast_wind.xz;
+-	float reach = blast_wind.w;
+ 	float from_center = length(away);
+ 
+-	if (reach <= 0.0 || from_center >= reach) {
++	if (from_center >= reach) {
+ 		return vec2(0.0);
+ 	}
+ 

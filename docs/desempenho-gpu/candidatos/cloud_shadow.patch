@@ -1,0 +1,14 @@
+--- a/art/shaders/cloud_shadow.gdshaderinc
++++ b/art/shaders/cloud_shadow.gdshaderinc
+@@ -7,6 +7,11 @@
+ 
+ // Por quanto multiplicar a cor do que está em at (x e z do mundo).
+ vec3 cloud_shade(vec2 at) {
++	// A máscara original tem peso exatamente zero: nem a posição nem o tempo alteram a cor.
++	if (night_glow == 1.0 || storm_amount == 1.0) {
++		return vec3(1.0);
++	}
++
+ 	vec2 spot = at * 0.0062 + TIME * vec2(0.007, 0.0045);
+ 	float cloud = sin(spot.x * 1.9 + 1.7 * sin(spot.y * 1.6)) * cos(spot.y * 2.1 + 1.4 * sin(spot.x * 1.1));
+ 
