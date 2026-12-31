@@ -406,6 +406,9 @@ func _build_body() -> void:
 		# Depois das âncoras: elas se movem no mesmo sinal e chegam primeiro.
 		_skeleton.skeleton_updated.connect(posed.emit)
 
+	for library in _animation_player.get_animation_library_list():
+		WholeClips.complete(_animation_player.get_animation_library(library), _skeleton)
+
 	_animation_player.clear_caches()
 	_animation_player.play(_current_animation)
 	_animation_player.seek(start_offset_seconds, true)
