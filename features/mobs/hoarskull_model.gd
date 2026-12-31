@@ -227,12 +227,11 @@ func _fill_move_torso(move: StringName, alarm: float) -> float:
 				-0.38 * c + 0.44 * s - 0.16 * _through, 0.18 * a, -0.2 * _hit_side * c
 			)
 		&"thorns":
-			var sl: bool = _since() < 0.6
-			var ty: float = HOVER - 0.34 if sl else HOVER + 0.36 * c - 0.28 * s
-			var tz: float = 0.22 if sl else -0.2 * c + 0.22 * s
-
-			_pose_pos = Vector3(0.0, ty, tz)
-			_pose_rot = Vector3(0.55 if sl else -0.54 * c + 0.56 * s, 0.14 * _hit_side * c, 0.0)
+			var hold := HoarArts.thorn_hold(_since())
+			var lift := lerpf(0.36 * c - 0.28 * s, -0.34, hold)
+			var reach := lerpf(-0.2 * c + 0.22 * s, 0.22, hold)
+			_pose_pos = Vector3(0.0, HOVER + lift, reach)
+			_pose_rot = Vector3(lerpf(-0.54 * c + 0.56 * s, 0.55, hold), 0.14 * _hit_side * c, 0)
 		&"shatter":
 			var bare: bool = is_bare()
 			var rz: float = 0.14 * sin(_seconds * 12.0) if bare else 0.0
@@ -241,9 +240,10 @@ func _fill_move_torso(move: StringName, alarm: float) -> float:
 			_pose_pos = Vector3(0.0, HOVER + (0.22 if bare else -0.18 * c), -0.2 * _through)
 			_pose_rot = Vector3(-0.62 if bare else 0.28 * c, 0.0, rz)
 		&"drift":
-			var glide: float = sin(_move_progress * PI)
+			var glide := sin(_move_progress * PI)
+			var lift := HoarArts.drift_lift(_move_progress)
 
-			_pose_pos = Vector3(0.1 * _hit_side * glide, HOVER + 0.14 * glide, 0.0)
+			_pose_pos = Vector3(0.1 * _hit_side * glide, HOVER + lift, 0.0)
 			_pose_rot = Vector3(-0.46 * glide, 0.22 * _hit_side * glide, -0.24 * _hit_side * glide)
 
 	return shake

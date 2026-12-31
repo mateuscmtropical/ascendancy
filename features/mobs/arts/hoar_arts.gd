@@ -94,3 +94,16 @@ const HOARSKULL: Dictionary = {
 		},
 	},
 }
+
+
+## A cabeça permanece baixa até os espinhos saírem e sobe sem saltar
+## 34 cm num único quadro ao acabar a espera.
+static func thorn_hold(age: float) -> float:
+	return 1.0 - smoothstep(0.4, 0.74, age)
+
+
+## Brinebell, 2,5–4,5 s. A contração precede o impulso e a volta é longa.
+static func drift_lift(phase: float) -> float:
+	var dip := smoothstep(0.0, 0.14, phase) * (1.0 - smoothstep(0.14, 0.32, phase))
+	var lift := smoothstep(0.16, 0.45, phase) * (1.0 - smoothstep(0.45, 1.0, phase))
+	return 0.23 * lift - 0.085 * dip
