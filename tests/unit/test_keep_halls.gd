@@ -323,6 +323,18 @@ func test_a_fall_inside_wakes_by_the_fire_and_outside_at_home() -> void:
 	assert_does_not_have([combat.woke_line()], PlayerCombat.WOKE_BY_FIRE)
 
 
+## Com a espada na bainha, o primeiro toque no ataque seria um soco.
+func test_the_hero_steps_in_with_his_weapon_in_hand() -> void:
+	var hands: WeaponHands = _hero.get_node(^"WeaponHands")
+	var bag: Inventory = _hero.get_node(^"Inventory")
+
+	bag.add_item(KeepVisit.WEAPON, 1)
+	bag.equip(KeepVisit.WEAPON)
+	hands.set_armed(false)
+	_halls.let_in()
+	assert_true(hands.is_armed())
+
+
 static func _shader_of(surface: int, mesh: Mesh) -> Shader:
 	return (mesh.surface_get_material(surface) as ShaderMaterial).shader
 

@@ -79,10 +79,11 @@ func take_in(visitor: Node3D, day_night: DayNightCycle) -> void:
 	_show_from("")
 
 
-## Põe o herói na entrada, de costas para a porta, com tudo de volta aos postos.
+## Põe o herói na entrada, de costas para a porta e de arma na mão, com tudo de volta aos postos.
 func let_in() -> void:
 	restore()
 	_stand(HallsDressing.ENTRY)
+	(hero.get_node(^"WeaponHands") as WeaponHands).set_armed(true)
 	_physics_process(0.0)
 
 
