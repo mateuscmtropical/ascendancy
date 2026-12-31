@@ -1,12 +1,12 @@
 extends SceneTree
-## Run after importing boss_knight.glb and melee.glb:
+## Run after importing boss_knight.glb:
 ## godot --headless -s tools_src/bake_knight_stride.gd
-## The guard and the walk. The run is a ready clip (tools_src/knight_rush.py).
+## The guard and the walk with the daggers. The run is a ready clip (tools_src/knight_rush.py), and
+## those of the great sword come with its blows (tools_src/knight_stance.py).
 ## Reuse the guard grips. Solve the entire leg here so walking costs only clip playback.
 
 const BODY: PackedScene = preload("res://art/bosses/forsworn_knight.glb")
 const DAGGERS: AnimationLibrary = preload("res://art/animations/boss_knight.glb")
-const SWORD: AnimationLibrary = preload("res://art/animations/melee.glb")
 const OUTPUT: String = "res://art/animations/knight_stride.res"
 const RATE: int = 60
 const WALK_SECONDS: float = 1.0
@@ -16,7 +16,6 @@ const HIPS: StringName = &"pelvis"
 var _skeleton: Skeleton3D
 var _library: AnimationLibrary = AnimationLibrary.new()
 var _guard: Animation
-var _dual: bool
 var _still: bool
 var _distance: float
 var _reach_error: float = 0.0
@@ -37,15 +36,9 @@ func _build() -> void:
 	_tension = load("res://features/player/cast_tension.gd")
 	root.add_child(body)
 	_skeleton = body.get_node(^"Armature/Skeleton3D")
-	for dual: bool in [true, false]:
-		_dual = dual
-		_guard = (
-			DAGGERS.get_animation(&"Dagger_Idle")
-			if dual
-			else SWORD.get_animation(&"Guard_Heavy_2H")
-		)
-		_bake(&"Idle", _guard.length)
-		_bake(&"Walk", WALK_SECONDS)
+	_guard = DAGGERS.get_animation(&"Dagger_Idle")
+	_bake(&"Idle", _guard.length)
+	_bake(&"Walk", WALK_SECONDS)
 
 	body.free()
 	if _reach_error > 0.001:
@@ -61,7 +54,7 @@ func _build() -> void:
 func _bake(gait: StringName, seconds: float) -> void:
 	var clip := Animation.new()
 	var frames: int = roundi(seconds * RATE)
-	var name: String = ("Dagger_" if _dual else "Sword_") + gait
+	var name: String = "Dagger_" + gait
 	var pelvis: int = _skeleton.find_bone(HIPS)
 	var path: String = str(^"Armature/Skeleton3D") + ":"
 	var tracks: Dictionary[int, int] = {}
@@ -129,9 +122,7 @@ func _pose(phase: float) -> void:
 			_skeleton.set_bone_pose_rotation(bone, _guard.rotation_track_interpolate(track, time))
 
 	if _still:
-		point = Vector3(
-			-0.022 + weight * 0.009, (0.888 if _dual else 0.851) + 0.005 * cos(angle), -0.055
-		)
+		point = Vector3(-0.022 + weight * 0.009, 0.888 + 0.005 * cos(angle), -0.055)
 	else:
 		point = Vector3(weight * 0.044, height, -0.042)
 		# Pelvis follows the leading foot. Shoulders lag in opposition, gaze stays ahead.
@@ -142,7 +133,7 @@ func _pose(phase: float) -> void:
 			* Basis(Vector3.RIGHT, tip)
 			* _skeleton.get_bone_global_rest(hip).basis
 		)
-		var chest: float = (0.14 if _dual else 0.073) * cos(angle - 0.38)
+		var chest: float = 0.14 * cos(angle - 0.38)
 		var pitch: float = 0.07 + compression * 0.027
 		var counter: Basis = (
 			Basis(Vector3.RIGHT, pitch) * Basis(Vector3.UP, chest) * Basis(Vector3.FORWARD, sink)
@@ -154,8 +145,7 @@ func _pose(phase: float) -> void:
 		_set_turn(spine, counter * spine_turn)
 		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.UP, -chest)
 		_tension.turn_in_body(_skeleton, &"neck_01", Vector3.RIGHT, -(pitch + tip) * 0.85)
-		if _dual:
-			_carry_daggers(angle)
+		_carry_daggers(angle)
 
 	_skeleton.set_bone_pose_position(hip, parent.affine_inverse() * point)
 	_leg("l", 1.0, phase)
@@ -214,8 +204,8 @@ func _leg(side: String, sign_side: float, phase: float) -> void:
 
 	if _still:
 		yaw = 0.1 if side == "l" else -0.42
-		across = 0.202 if _dual else 0.244
-		forward = 0.105 + sign_side * (0.176 if _dual else 0.221)
+		across = 0.202
+		forward = 0.105 + sign_side * 0.176
 		rise = 0.0
 		roll = 0.0
 	flat = Basis(Vector3.UP, yaw)

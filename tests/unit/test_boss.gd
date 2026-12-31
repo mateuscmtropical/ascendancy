@@ -47,9 +47,12 @@ func test_every_move_warns_for_its_time_before_it_lands() -> void:
 	for move: StringName in BossCatalog.of(&"boss_2")["moves"]:
 		var info: Dictionary = BossCatalog.of(&"boss_2")["moves"][move]
 		var first: Vector4 = info["strikes"][0]
+		# from afar it is what he throws that hurts (test_knight_powers.gd): near him, the blade
+		var is_thrown: bool = info.has("crescents") or info.has("rift")
+		var usual: float = clampf(2.5, info["range"].x, info["range"].y)
 
 		_boss.position = Vector3.ZERO
-		_target.position = Vector3(0.0, 0.0, clampf(2.5, info["range"].x, info["range"].y))
+		_target.position = Vector3(0.0, 0.0, 2.5 if is_thrown else usual)
 		_target.blows.clear()
 		_boss._start_move(move)
 		_boss._tempo.rest()

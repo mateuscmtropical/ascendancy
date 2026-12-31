@@ -5,6 +5,7 @@ extends MeshInstance3D
 ## enfraquecendo até sumir. Números do Claude.
 
 const SHADER: Shader = preload("res://art/shaders/bog_wave.gdshader")
+const LIGHT: Shader = preload("res://features/floor/knight_wave.gdshader")
 const SPEED: float = 9.0
 const START_RADIUS: float = 1.6
 const REACH: float = 11.0
@@ -24,6 +25,7 @@ const PROFILE: Array[Vector2] = [
 ]
 
 static var _crest: ArrayMesh
+static var _light: ShaderMaterial
 
 var author: Creature
 var prey: Node3D
@@ -63,6 +65,16 @@ static func draw_in(world: Node, spot: Vector3) -> void:
 ## A cor dela fora da água: a poeira que um baque levanta. Preto, a da água.
 func tint(color: Color) -> void:
 	set_instance_shader_parameter(&"dust", color)
+
+
+## No water nor dust: a wall of light of that colour (the forsworn knight).
+func shine(color: Color) -> void:
+	if _light == null:
+		_light = ShaderMaterial.new()
+		_light.shader = LIGHT
+
+	material_override = _light
+	set_instance_shader_parameter(&"power", color)
 
 
 func _physics_process(delta: float) -> void:

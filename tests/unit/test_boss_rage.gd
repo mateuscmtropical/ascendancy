@@ -98,14 +98,16 @@ func test_broken_in_the_middle_of_a_change_he_keeps_the_new_weapon() -> void:
 func test_the_link_runs_on_into_the_blow() -> void:
 	var body: BossBody = _boss._boss_body()
 	var player: AnimationPlayer = body._animation_player
+	var goes_in: float = KnightMoves.MOVES[&"wide_spin"]["link"]
 
 	_boss._start_move(&"cross_cuts")
 	_boss._start_move(&"wide_spin", true)
 	assert_eq(player.current_animation, "wide_spin_from_cross_cuts")
+	goes_in += player.current_animation_length
 	player.advance(player.current_animation_length + 0.01)
 
 	assert_eq(player.current_animation, "wide_spin")
-	assert_almost_eq(player.current_animation_position, 14.0 / 30.0, 0.05)
+	assert_almost_eq(player.current_animation_position, goes_in, 0.05)
 	assert_true(body._is_busy)
 
 

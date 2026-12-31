@@ -4,8 +4,9 @@ extends Node3D
 ## effects that catch the eye): the dust of his soles while he runs, where he leaves the ground and
 ## where he comes down; in the slam of the rush the two cuts burn crossed on the floor, sparks of
 ## his power leap out of them and their light flares on what is around. The four blows of the
-## daggers that leave the ground have each their own mark (KnightMark). Read off the clip he plays,
-## so a stop of the blow stops it too. Drawing only. Numbers of Claude, the owner chose none.
+## daggers that leave the ground have each their own mark (KnightMark), and the great sword breaks
+## the floor where it is let fall (KnightImpact; owner, 2026-12-31). Read off the clip he plays, so
+## a stop of the blow stops it too. Drawing only. Numbers of Claude, the owner chose none.
 
 ## A foot came down on the run.
 signal trod
@@ -56,6 +57,29 @@ const LEAPS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 		"lance": [0.8],
 	},
 }
+## The blows of the great sword that end in the floor, in the same way: "breaks", the second it
+## does and how wide (m) the mark is; "wheels", between which seconds the blade goes round in the
+## air with him and leaves its light all the way.
+const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
+	&"held_overhead": {"breaks": Vector2(1.35, 5.4)},
+	&"broken_vow": {"breaks": Vector2(2.6, 5.4)},
+	&"falling_judgement":
+	{
+		"breaks": Vector2(1.15, 7.2),
+		"puffs": {0.6: Vector2(1.7, -1.0)},
+		"leaps": 0.6,
+		"wheels": Vector2(0.62, 1.15),
+	},
+	&"drawn_judgement":
+	{
+		"breaks": Vector2(1.2, 7.2),
+		"puffs": {0.65: Vector2(1.7, -1.0)},
+		"leaps": 0.65,
+		"wheels": Vector2(0.95, 1.2),
+	},
+	&"Vow": {"breaks": Vector2(1.5, 9.0)},
+}
+const FALL_PUFF: float = 2.2
 const MARK_SECONDS: float = 0.5
 ## Cuts, wave and how open the cross is, of each mark (KnightMark).
 const SLAM_PARTS: Vector3 = Vector3(1.0, 1.0, 0.62)
@@ -76,13 +100,18 @@ const SCAR_SECONDS: float = 0.75
 const SCAR_AHEAD: float = 1.25
 const SCAR_HEIGHT: float = 0.13
 const LIGHT_COLOR: Color = Color(0.3, 0.6, 1.0)
+const MARK_COLOR: Color = Color(0.2, 0.55, 1.0)
 const LIGHT_ENERGY: float = 7.0
 const LIGHT_SECONDS: float = 0.35
 const SHARDS: int = 46
 const SHARD_SECONDS: float = 0.6
 const SHAKE: float = 200.0
 
+## Where the great sword falls on the floor.
+var falls_on: Callable
+
 var _player: AnimationPlayer
+var _mark_color: Color = MARK_COLOR
 var _clip: StringName = &""
 var _seconds: float = 0.0
 var _light: OmniLight3D = OmniLight3D.new()
@@ -123,6 +152,22 @@ func _process(_delta: float) -> void:
 		_rush(before, seconds)
 	elif LEAPS_BY_BLOW.has(clip):
 		_leap(LEAPS_BY_BLOW[clip], before, seconds)
+	elif FALLS_BY_BLOW.has(clip):
+		_leap(FALLS_BY_BLOW[clip], before, seconds)
+
+
+## The berserk: all he leaves is of that colour.
+func tint(color: Color) -> void:
+	_mark_color = color
+	_light.light_color = color
+	(_shards.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = _bright(color)
+
+
+## The great sword goes round with him and leaves its light all the way.
+func is_wheeling() -> bool:
+	var wheel: Vector2 = FALLS_BY_BLOW.get(_clip, {}).get("wheels", Vector2.ZERO)
+
+	return _seconds > wheel.x and _seconds < wheel.y
 
 
 ## The blades leave a thin line in the air: he runs, or flies at the prey.
@@ -155,14 +200,17 @@ func _rush(before: float, now: float) -> void:
 
 
 func _leap(blow: Dictionary, before: float, now: float) -> void:
-	for moment: float in blow["puffs"]:
+	for moment: float in blow.get("puffs", {}):
 		if passes(moment, before, now):
 			var puff: Vector2 = blow["puffs"][moment]
 
 			KnightDust.raise(self, global_position, puff.x, _ahead() * puff.y)
 
-	if passes(blow["leaps"], before, now):
+	if passes(blow.get("leaps", INF), before, now):
 		leapt.emit()
+
+	if blow.has("breaks") and passes(blow["breaks"].x, before, now):
+		_break_floor(blow["breaks"].y)
 
 	for mark: String in ["slam", "ring", "cross", "lance"]:
 		for moment: float in blow.get(mark, []):
@@ -182,15 +230,12 @@ func _leave(mark: String) -> void:
 		"ring":
 			var under: Vector3 = global_position + Vector3.UP * SCAR_HEIGHT
 
-			KnightMark.leave(
-				self, Transform3D(facing, under), Vector2.ONE * RING_SIZE, MARK_SECONDS, WAVE
-			)
+			_mark(Transform3D(facing, under), Vector2.ONE * RING_SIZE, MARK_SECONDS, WAVE)
 			_flare(chest)
 		"cross":
 			var at: Vector3 = chest + ahead * SCAR_AHEAD
 
-			KnightMark.leave(
-				self,
+			_mark(
 				Transform3D(upright, at),
 				Vector2.ONE * CROSS_SIZE,
 				SCAR_SECONDS,
@@ -203,16 +248,14 @@ func _leave(mark: String) -> void:
 			for turn: float in [0.0, PI * 0.5]:
 				var laid: Basis = facing * Basis(Vector3.BACK, turn)
 
-				KnightMark.leave(self, Transform3D(laid, through), LANCE_SIZE, MARK_SECONDS, THREAD)
+				_mark(Transform3D(laid, through), LANCE_SIZE, MARK_SECONDS, THREAD)
 
-			KnightMark.leave(
-				self,
-				Transform3D(upright, through),
-				Vector2.ONE * CROSS_SIZE * 0.7,
-				MARK_SECONDS,
-				WAVE
-			)
+			_mark(Transform3D(upright, through), Vector2.ONE * CROSS_SIZE * 0.7, MARK_SECONDS, WAVE)
 			_scatter(through)
+
+
+static func _bright(color: Color) -> Color:
+	return Color(color.r * 3.0, color.g * 3.0, color.b * 3.0)
 
 
 ## moment lies between before and now; a clip that came round again starts from zero.
@@ -225,10 +268,23 @@ func _burn(spot: Vector3) -> void:
 		Basis(Vector3.UP, global_rotation.y), spot + Vector3.UP * SCAR_HEIGHT
 	)
 
-	KnightMark.leave(self, on_floor, Vector2.ONE * SCAR_SIZE, SCAR_SECONDS, SLAM_PARTS)
+	_mark(on_floor, Vector2.ONE * SCAR_SIZE, SCAR_SECONDS, SLAM_PARTS)
 	_scatter(spot + Vector3.UP * 0.15)
 	KnightDust.raise(self, spot, SLAM_PUFF)
 	Destruction.shake_cameras(spot, SHAKE, self)
+
+
+## The great sword comes down: the floor breaks under its point, `size` metres wide.
+func _break_floor(size: float) -> void:
+	var spot: Vector3 = falls_on.call()
+
+	KnightImpact.strike(self, spot, _ahead(), size, _mark_color)
+	KnightDust.raise(self, spot, FALL_PUFF)
+	Destruction.shake_cameras(spot, SHAKE, self)
+
+
+func _mark(place: Transform3D, size: Vector2, seconds: float, parts: Vector3) -> void:
+	KnightMark.leave(self, place, size, seconds, parts, _mark_color)
 
 
 ## Splinters of his power out of `spot`, and its light on what is around.
@@ -268,7 +324,7 @@ func _add_shards() -> void:
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	look.cull_mode = BaseMaterial3D.CULL_DISABLED
 	look.vertex_color_use_as_albedo = true
-	look.albedo_color = Color(LIGHT_COLOR.r * 3.0, LIGHT_COLOR.g * 3.0, LIGHT_COLOR.b * 3.0)
+	look.albedo_color = _bright(LIGHT_COLOR)
 	look.albedo_texture = HitSparks.round_spot()
 	thins.set_color(0, Color.WHITE)
 	thins.set_color(1, Color(0.4, 0.5, 1.0, 0.0))

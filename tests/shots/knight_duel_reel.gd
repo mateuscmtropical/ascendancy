@@ -2,8 +2,9 @@ extends Node3D
 ## One blow of the forsworn knight filmed in his own hall with sound (Movie Maker): he runs from
 ## RUN_FROM metres at a hero who stands still and gives the blow asked for, once for each camera.
 ## The same run in any version of him: what a change did to the blow is seen side by side.
-## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss] (
-## hero: over the shoulder of the hero, both in the picture, as with the aim locked on him),
+## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss,
+## wide] (hero: over the shoulder of the hero, both in the picture, as with the aim locked on him;
+## wide: from the side of what is between the two, for what he throws),
 ## [--from=2.8: metres at which the blow starts, if not up close or in the middle of its reach],
 ## [--phase=2: that phase, the sword in his hands].
 ## [--press=1.2: once he strikes, the hero walks up to that far from him, as who fights close].
@@ -37,6 +38,7 @@ const EYES_BY_TAKE: Dictionary[String, Vector3] = {
 	"side": Vector3(6.6, 1.5, 48.0),
 	"miss": Vector3(6.6, 1.5, 48.0),
 	"close": Vector3(3.6, 1.3, 52.0),
+	"wide": Vector3(9.5, 2.3, 68.0),
 }
 const EYE_EASE: float = 7.0
 ## Over the hero's shoulder: metres behind him, up and to the side, and how much of the way to the
@@ -258,7 +260,8 @@ func _place_eye(share: float) -> void:
 		return
 
 	var eye: Vector3 = EYES_BY_TAKE[_take]
-	var seen: Vector3 = _boss.global_position - _way * 0.7
+	var ahead: float = 0.7 if _take != "wide" else _gap() * 0.5
+	var seen: Vector3 = _boss.global_position - _way * ahead
 	var spot: Vector3 = seen + _way.cross(Vector3.UP) * eye.x + Vector3.UP * eye.y
 
 	_lens.fov = eye.z

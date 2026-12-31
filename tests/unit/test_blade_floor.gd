@@ -26,6 +26,7 @@ const KNIGHT_POSES: Array[StringName] = [
 	&"Waiting", &"Rise", &"Vow", &"Broken", &"Winded", &"Death", &"Idle", &"Walk", &"Run"
 ]
 const KNIGHT_SCENE: PackedScene = preload("res://features/floor/knight_model.tscn")
+const KNIGHT: StringName = &"boss_2"
 const HOLDS: Dictionary[WeaponPoses.Hold, MovesetBlows.Grip] = {
 	WeaponPoses.Hold.SHIELD: MovesetBlows.Grip.ONE_HAND,
 	WeaponPoses.Hold.FREE: MovesetBlows.Grip.ONE_HAND,
@@ -52,7 +53,7 @@ func test_the_knights_blade_stays_above_the_floor() -> void:
 
 	add_child_autofree(model)
 
-	for library: AnimationLibrary in [KnightModel.MOVES, KnightModel.RUSH]:
+	for library in KnightModel.SOURCES:
 		clips.append_array(
 			Array(library.get_animation_list()).filter(
 				func(clip: StringName) -> bool: return KnightMoves.MOVES.has(_move_of(clip))
@@ -110,8 +111,27 @@ func _knight_lowest(model: KnightModel, clip: StringName) -> Vector2:
 			model._process(0.0)
 			skeleton.force_update_all_bone_transforms()
 
-			return _tip_of(skeleton) if model.arms().in_hand == KnightArms.SWORD else INF
+			return (
+				_tip_of(skeleton) + _risen(clip, seconds)
+				if model.arms().in_hand == KnightArms.SWORD
+				else INF
+			)
 	)
+
+
+## How high the leap of the blow has him by then (m, at the size of the hero): in it he goes head
+## over heels with the blade in his hands.
+func _risen(clip: StringName, seconds: float) -> float:
+	var move: Dictionary = KnightMoves.MOVES.get(clip, {})
+	var steps: Array = move.get("steps", [])
+
+	for index in steps.size():
+		var share: float = inverse_lerp(steps[index].x, steps[index].y, seconds)
+
+		if share > 0.0 and share < 1.0:
+			return sin(share * PI) * BossSteps.hop_of(move, index) / BossCatalog.of(KNIGHT)["size"]
+
+	return 0.0
 
 
 ## A altura da ponta tirada do osso da mão: a arma presa a ele só o segue no quadro seguinte.

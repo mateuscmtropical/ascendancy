@@ -49,8 +49,7 @@ var phase: int = 1
 var level: int = 1
 ## A sala onde ele luta e de onde não sai (nenhuma, sem limite).
 var room: BossRoom
-## O acerto de agora sai da mão dele e se apara com o escudo na hora (TimelyDefence); o que pega em
-## volta inteira, não.
+## O acerto de agora se apara com o escudo na hora (TimelyDefence); o que pega em volta toda, não.
 var is_deflectable: bool = false
 ## Correndo por baixo do herói (BogDive): os corpos não se empurram.
 var is_sunk: bool = false
@@ -61,6 +60,8 @@ var _state: State = State.WAITING
 var _clock: float = 0.0
 var _move: Dictionary = {}
 var _last_move: StringName = &""
+## O clipe do golpe de agora: o do nome dele, ou o de outro que ele usa ("clip").
+var _clip: StringName = &""
 var _strikes_done: int = 0
 var _open_seconds: float = 0.0
 var _pause: float = 0.0
@@ -331,9 +332,10 @@ func _in_reach(distance: float) -> Array:
 
 
 func _start_move(move: StringName, is_chained: bool = false) -> void:
-	var before: StringName = _last_move if is_chained else &""
+	var before: StringName = _clip if is_chained else &""
 
 	_move = _info["moves"][move]
+	_clip = _move.get("clip", move)
 	_last_move = move
 	_weapon = _move.get("draws", _weapon)
 	_chain = _chain + 1 if is_chained else 1
@@ -345,7 +347,7 @@ func _start_move(move: StringName, is_chained: bool = false) -> void:
 	_enter(State.MOVE)
 	_clock = _move.get("link", 0.0) if is_chained else 0.0
 	_tempo.start(_info, phase, _move, _random)
-	_boss_body().perform(_move.get("clip", move), _next_strike().x - _clock, _clock, before)
+	_boss_body().perform(_clip, _next_strike().x - _clock, _clock, before)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 	move_started.emit(move)
 
@@ -414,7 +416,7 @@ func _follow_up() -> void:
 ## O fim da corrente no berserk: ele perde o fôlego e fica aberto.
 func _lose_breath(rage: Dictionary) -> void:
 	_open_for(State.OPEN, rage["opening"])
-	_boss_body().perform(rage["winded"][_weapon], rage["opening"], 0.0, _last_move)
+	_boss_body().perform(rage["winded"][_weapon], rage["opening"], 0.0, _clip)
 	_voice.cue(&"winded")
 
 

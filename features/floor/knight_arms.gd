@@ -33,6 +33,14 @@ const TRAIL_AGED: Color = Color(0.07, 0.16, 0.85, 1.0)
 const TRAIL_OVERREACH: Dictionary[StringName, float] = {SWORD: 0.2, DAGGERS: 1.35}
 const TRAIL_TAPER: float = 0.55
 const TRAIL_ECHOES: Array[Vector3] = [Vector3(0.55, 0.575, 0.3)]
+## The great sword leaves more of itself in the air (owner, 2026-12-31, on the film he sent): it
+## lasts longer, and an arc runs outside the crescent and another near the hilt.
+const SWORD_TRAIL_SECONDS: float = 0.36
+const SWORD_ECHOES: Array[Vector3] = [
+	Vector3(0.55, 0.572, 0.32), Vector3(0.32, 0.332, 0.22), Vector3(1.3, 1.316, 0.42)
+]
+const SWORD_THICKNESS: float = 0.6
+const SWORD_LINE: float = 4.6
 ## See-through and combed: as a plain ribbon of light the cut was a white plate (seen in the film).
 const CUT_GLASS: Shader = preload("res://features/combat/cut_glass.gdshader")
 ## Each dagger cuts in its own colour, fresh and aged, so two crescents that cross are told apart
@@ -40,6 +48,10 @@ const CUT_GLASS: Shader = preload("res://features/combat/cut_glass.gdshader")
 ## hand, deep blue in the left.
 const FANG_COLORS: Array[Color] = [Color(0.5, 0.9, 1.0), Color(0.42, 0.5, 1.0)]
 const FANG_AGED: Array[Color] = [Color(0.06, 0.38, 0.95), Color(0.2, 0.12, 0.85)]
+## The same in the berserk (owner, 2026-12-23: the blue turns purple): the great sword or the dagger
+## of the right hand, and the one of the left.
+const FURY_COLORS: Array[Color] = [Color(0.8, 0.5, 1.0), Color(0.62, 0.3, 1.0)]
+const FURY_AGED: Array[Color] = [Color(0.4, 0.05, 0.95), Color(0.28, 0.04, 0.75)]
 const FANG_THICKNESS: float = 0.62
 const FANG_LINE: float = 5.2
 ## The line the point draws in the air while he runs or flies at the prey.
@@ -51,8 +63,6 @@ const STREAM_SECONDS: float = 0.34
 const TONGUES_PER_EDGE: int = 9
 const WING_TONGUE: Vector3 = Vector3(0.075, 0.035, 0.0)
 const TIP_TONGUE: Vector3 = Vector3(0.03, 0.065, 0.0)
-
-static var _cut_look: ShaderMaterial
 
 var in_hand: StringName = &""
 
@@ -103,6 +113,19 @@ func take(weapon: StringName) -> void:
 
 	for kind in _pieces:
 		_carry(kind, kind == weapon)
+
+
+## The berserk: what the blades leave in the air is of the colour of his fury.
+func enrage() -> void:
+	for kind in _pieces:
+		for hand in _pieces[kind].size():
+			var piece: Dictionary = _pieces[kind][hand]
+
+			piece["look"].set_shader_parameter(&"fresh", FURY_COLORS[hand])
+			piece["look"].set_shader_parameter(&"aged", FURY_AGED[hand])
+			piece["trail"].color = Color(FURY_COLORS[hand], TRAIL_COLOR.a)
+			piece["trail"].aged_color = FURY_AGED[hand]
+			piece["stream"].color = Color(FURY_COLORS[hand], STREAM_COLOR.a)
 
 
 ## A lâmina que está nas mãos risca o ar.
@@ -166,23 +189,28 @@ func _add(
 ) -> void:
 	var trail: BladeTrail = _trail_of(node, trails_in, TRAIL_COLOR, TRAIL_INNER_SHARE)
 	var line: BladeTrail = _trail_of(node, trails_in, STREAM_COLOR, STREAM_INNER_SHARE)
+	var look: ShaderMaterial = _glass() if kind == SWORD else _fang_glass(_pieces[kind].size())
+	var piece: Dictionary = {"node": node, "hand": hand, "stow": stow}
 
-	trail.life_seconds = TRAIL_SECONDS
+	trail.life_seconds = SWORD_TRAIL_SECONDS if kind == SWORD else TRAIL_SECONDS
 	trail.aged_color = TRAIL_AGED
 	trail.overreach = TRAIL_OVERREACH[kind]
 	trail.taper = TRAIL_TAPER
-	trail.echoes = TRAIL_ECHOES
-	trail.look(_glass() if kind == SWORD else _fang_glass(_pieces[kind].size()), true)
+	trail.echoes = SWORD_ECHOES if kind == SWORD else TRAIL_ECHOES
+	trail.look(look, true)
 	line.life_seconds = STREAM_SECONDS
-	_pieces[kind].append({"node": node, "hand": hand, "stow": stow, "trail": trail, "stream": line})
+	piece.merge({"trail": trail, "stream": line, "look": look})
+	_pieces[kind].append(piece)
 
 
 static func _glass() -> ShaderMaterial:
-	if _cut_look == null:
-		_cut_look = ShaderMaterial.new()
-		_cut_look.shader = CUT_GLASS
+	var look: ShaderMaterial = ShaderMaterial.new()
 
-	return _cut_look
+	look.shader = CUT_GLASS
+	look.set_shader_parameter(&"thickness", SWORD_THICKNESS)
+	look.set_shader_parameter(&"line_glow", SWORD_LINE)
+
+	return look
 
 
 static func _fang_glass(hand: int) -> ShaderMaterial:

@@ -198,6 +198,7 @@ SHIFTS = {
 # With both hands on the hilt the chest turns to his right and to his left and leans ahead no further than about this (rad):
 # with a blade swung with one theirs goes round past the enemy and down flat, and here the hips are the ones that go low. A cut
 # straight down ends with the chest nearly square to the enemy.
+OPEN = (1.25, 1.25)
 SQUARE, UPRIGHT, SIDEWAYS = {"Great_Chop_High": (1.25, 0.55), "Great_Heavy": (1.25, 0.55)}, 0.7, 0.65
 # Cuts wound up further than their clip: at these frames, how far (rad) more the chest is turned to his left.
 COILS = {"Great_Horizontal": ((0, (0.6,)), (5.5, (0.6,)), (8, (0.35,)), (10, (0.0,)), (30, (0.0,)))}
@@ -373,14 +374,15 @@ def held_chest(pose: Pose, free: float = 1.6, limit: float = 2.2) -> Pose:
     return turned(pose, np.sign(yaw) * kept - yaw)
 
 
-def for_two_hands(pose: Pose, name: str) -> Pose:
-    """The chest as both arms let it: it turns and leans less far than with a sword in one hand. Turned to his right the
-    sword comes with it; turned to his left the sword is where it was, and the chest is the one that is behind it."""
+def for_two_hands(pose: Pose, square: tuple) -> Pose:
+    """The chest as both arms let it: it turns (to his right and to his left, square) and leans less far than with a sword
+    in one hand. Turned to his right the sword comes with it; turned to his left the sword is where it was, and the chest
+    is the one that is behind it."""
     yaw, hips = heading(pose, "spine_03")[0], heading(pose, "pelvis")[0]
     yaw += 2 * np.pi * np.round((hips - yaw) / (2 * np.pi))
     shoulder, elbow, hand = (pose.place(bone) for bone in ("upperarm_r", "lowerarm_r", "hand_r"))
     blade = carried(pose.turn("hand_r"), np.array((0.0, 0.0, 1.0)))
-    most = SQUARE.get(name, (1.25, 1.25))[int(yaw > 0.0)]
+    most = square[int(yaw > 0.0)]
     less = most * np.tanh(yaw / most) - yaw
     turned(pose, less)
 
@@ -675,16 +677,19 @@ def turning(pose: Pose, g: float, start: dict) -> Pose:
 
 
 def walked(pose: Pose, name: str, g: float) -> Pose:
-    """The hips of this cut and the ways of its feet (FEET) under the trunk of the clip, whose chest goes on looking where
-    it did."""
+    """The hips of this cut and the ways of its feet (FEET) under the trunk of the clip."""
+    return stepping(pose, *hips_at(pose.rig, name, g), {side: between_keys(FEET[name][side], g) for side in SIDES})
+
+
+def stepping(pose: Pose, hips: np.ndarray, turn: np.ndarray, feet: dict) -> Pose:
+    """The hips there and so turned and each foot where it is told (as in FEET), under the trunk of the clip, whose chest
+    goes on looking where it did."""
     rig, rest = pose.rig, pose.rig.rest_world
     chest = pose.turn("spine_03").copy()
-    hips, turn = hips_at(rig, name, g)
     pose.lay("pelvis", turn)
     pose.shift(tuple(hips - pose.place("pelvis")))
 
-    for side in SIDES:
-        left, high, ahead, yaw, heel = between_keys(FEET[name][side], g)
+    for side, (left, high, ahead, yaw, heel) in feet.items():
         place = np.array((left, rest[0][rig.at[f"ball_{side}"]][1] + high, ahead))
         longest, thigh = leg_of(rig, side), pose.place(f"thigh_{side}")
         needed = heel_for(lambda up: np.linalg.norm(thigh - sole(rig, side, place, yaw, up)[1]) - longest)
@@ -725,7 +730,7 @@ def cut_at(sources: Sources, name: str, g: float, start: dict) -> Pose:
         turned(pose, between_keys(COILS[name], g)[0])
 
     if name.startswith("Great"):
-        for_two_hands(pose, name)
+        for_two_hands(pose, SQUARE.get(name, OPEN))
     else:
         held_chest(pose)
 
@@ -748,8 +753,9 @@ def cut_at(sources: Sources, name: str, g: float, start: dict) -> Pose:
     return watching(pose)
 
 
-def edge_rolls(poses: list, strike: float) -> np.ndarray:
-    """How far (rad) the sword hand of each pose has to be rolled about the blade for an edge to go ahead in the cut."""
+def edge_rolls(poses: list, strike: float, let: float) -> np.ndarray:
+    """How far (rad) the sword hand of each pose has to be rolled about the blade for an edge to go ahead in the cut; at the
+    ends of it, let be this far off."""
     hands = [(pose.place("hand_r"), pose.turn("hand_r")) for pose in poses]
     blades = np.array([carried(turn, np.array((0.0, 0.0, 1.0))) for _, turn in hands])
     knuckles = np.array([carried(turn, np.array((0.0, 1.0, 0.0))) for _, turn in hands])
@@ -769,7 +775,7 @@ def edge_rolls(poses: list, strike: float) -> np.ndarray:
     rolls = np.unwrap(rolls)
     # the edge behind the knuckles, when that is the one that is nearer
     rolls -= np.pi * np.round(rolls.mean() / np.pi)
-    late = LATE * np.array([1.0 - ease(key, first, max(at, first + 1)) + ease(key, at, max(last, at + 1)) for key in range(first, last + 1)])
+    late = let * np.array([1.0 - ease(key, first, max(at, first + 1)) + ease(key, at, max(last, at + 1)) for key in range(first, last + 1)])
     rolls -= np.clip(rolls, -late, late)
     keys, per = np.arange(len(poses)), RATE / FPS
     share = np.array([ease(key, max(first - ROLLED * per, 0.0), first) * (1.0 - ease(key, last, last + LET_GO * per)) for key in keys])
@@ -777,22 +783,24 @@ def edge_rolls(poses: list, strike: float) -> np.ndarray:
     return np.interp(keys, np.arange(first, last + 1), rolls) * share
 
 
-def edged(poses: list, strike: float) -> list:
-    """The poses with an edge of the blade ahead of it in the cut. The blade stays where it is and the hand goes round the
-    hilt; the forearm turns with it by half."""
-    for pose, roll in zip(poses, edge_rolls(poses, strike)):
-        if abs(roll) < 1e-4:
-            continue
+def rolled(pose: Pose, roll: float) -> Pose:
+    """The blade stays where it is and the hand goes round the hilt; the forearm turns with it by half."""
+    if abs(roll) < 1e-4:
+        return pose
 
-        shoulder, elbow, hand, turn = pose.place("upperarm_r"), pose.place("lowerarm_r"), pose.place("hand_r"), pose.turn("hand_r")
-        grip = np.array((0.0, 0.08, 0.0))
-        goal = times(about(carried(turn, np.array((0.0, 0.0, 1.0))), roll), turn)
-        pose.reach(("upperarm_r", "lowerarm_r", "hand_r"), hand + carried(turn, grip) - carried(goal, grip), elbow - (shoulder + hand) * 0.5)
-        way = unit(pose.place("hand_r") - pose.place("lowerarm_r"))
-        pose.bend("lowerarm_r", way, two_hands.rolled(goal, pose.turn("hand_r"), way) * 0.5)
-        pose.lay("hand_r", goal)
+    shoulder, elbow, hand, turn = pose.place("upperarm_r"), pose.place("lowerarm_r"), pose.place("hand_r"), pose.turn("hand_r")
+    grip = np.array((0.0, 0.08, 0.0))
+    goal = times(about(carried(turn, np.array((0.0, 0.0, 1.0))), roll), turn)
+    pose.reach(("upperarm_r", "lowerarm_r", "hand_r"), hand + carried(turn, grip) - carried(goal, grip), elbow - (shoulder + hand) * 0.5)
+    way = unit(pose.place("hand_r") - pose.place("lowerarm_r"))
+    pose.bend("lowerarm_r", way, two_hands.rolled(goal, pose.turn("hand_r"), way) * 0.5)
 
-    return poses
+    return pose.lay("hand_r", goal)
+
+
+def edged(poses: list, strike: float, let: float = LATE) -> list:
+    """The poses with an edge of the blade ahead of it in the cut."""
+    return [rolled(pose, roll) for pose, roll in zip(poses, edge_rolls(poses, strike, let))]
 
 
 WAYS = {name: smooth(cut[5]) for name, cut in CUTS.items()}

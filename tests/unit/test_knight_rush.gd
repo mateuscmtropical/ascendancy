@@ -74,7 +74,7 @@ func test_the_lying_turn_passes_at_the_chest_of_the_hero() -> void:
 
 func test_a_mark_burns_out_by_itself() -> void:
 	var mark: KnightMark = KnightMark.leave(
-		_model, Transform3D.IDENTITY, Vector2.ONE, 0.05, Vector3.ONE
+		_model, Transform3D.IDENTITY, Vector2.ONE, 0.05, Vector3.ONE, KnightWake.MARK_COLOR
 	)
 
 	assert_eq(mark.get_parent(), _model)

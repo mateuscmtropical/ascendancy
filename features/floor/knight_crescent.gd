@@ -1,0 +1,208 @@
+class_name KnightCrescent
+extends Node3D
+## A cut of the forsworn knight that leaves the blade (owner, 2026-12-31: "falta o cavaleiro lançar
+## poder"): a crescent of light that flies ahead of him, tilted as the cut was, and hurts once
+## whoever it goes through. One rolls through it or gets out of its way: an upright one is narrow, a
+## lying one passes under who is high up. Numbers of Claude, the owner chose none.
+
+const LOOK: Shader = preload("res://features/floor/knight_crescent.gdshader")
+const SOUND: AudioStream = preload("res://art/audio/cleave_slash.tres")
+const SPEED: float = 16.0
+const FARTHEST: float = 13.0
+## It is let go this far (m) ahead of him: nearer than that it is the blade that hurts.
+const AHEAD: float = 2.4
+const HEIGHT: float = 1.15
+## From the middle to a horn, and how far back the glass goes behind the edge (m).
+const RADIUS: float = 1.75
+const DEPTH: float = 1.0
+## The two sheets part this much at the back: seen from ahead it is no line.
+const PARTED: float = 0.24
+const HORN: float = 1.32
+const SEGMENTS: int = 26
+## How far along its way it hurts, and how much of a body beside it.
+const BITE: float = 0.75
+const BODY: float = 0.35
+const THICKNESS: float = 0.35
+const FADE_SECONDS: float = 0.2
+const LIGHT_ENERGY: float = 4.5
+const SHARDS: int = 46
+
+static var _shape: ArrayMesh
+
+var author: Boss
+var energy: float = 40.0
+
+var _tilt: float = 0.0
+var _flown: float = 0.0
+var _has_hit: bool = false
+var _is_over: bool = false
+var _blade: MeshInstance3D = MeshInstance3D.new()
+var _light: OmniLight3D = OmniLight3D.new()
+var _shards: KnightShards
+var _furrow: KnightFurrow
+
+
+## Lets one go where `boss` looks, `tilt` radians from lying (PI / 2: upright), with this strength.
+static func throw(
+	world: Node, boss: Boss, tilt: float, strength: float, color: Color
+) -> KnightCrescent:
+	var crescent: KnightCrescent = KnightCrescent.new()
+	var ahead: Vector3 = boss.global_basis.z.normalized()
+
+	crescent.author = boss
+	crescent.energy = strength
+	crescent._tilt = tilt
+	crescent.top_level = true
+	crescent.position = boss.global_position + ahead * AHEAD + Vector3.UP * HEIGHT
+	crescent.rotation.y = atan2(ahead.x, ahead.z)
+	crescent._dress(color)
+	world.add_child(crescent)
+
+	return crescent
+
+
+func _dress(color: Color) -> void:
+	if _shape == null:
+		_shape = _build()
+
+	_blade.mesh = _shape
+	_blade.rotation.z = _tilt
+	_blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_blade.set_instance_shader_parameter(&"power", color)
+	add_child(_blade)
+	_light.light_color = color
+	_light.light_energy = LIGHT_ENERGY
+	_light.omni_range = 5.0
+	_light.shadow_enabled = false
+	add_child(_light)
+	_shards = KnightShards.new(SHARDS, 0.55, color)
+	_shards.along(Vector3.BACK * -DEPTH * 0.5, Vector3(RADIUS * 0.8, 0.05, 0.1))
+	_shards.thrown(Vector3.FORWARD, 40.0, Vector2(0.5, 3.0), 2.5, 1.0)
+	_blade.add_child(_shards)
+	_furrow = KnightFurrow.new(color)
+	add_child(_furrow)
+
+
+func _ready() -> void:
+	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+
+	sound.stream = SOUND
+	sound.bus = Destruction.SOUND_BUS
+	sound.unit_size = 9.0
+	sound.pitch_scale = 0.8
+	add_child(sound)
+	sound.play()
+	_shards.emitting = true
+
+
+func _physics_process(delta: float) -> void:
+	var step: float = SPEED * delta
+
+	if _is_over:
+		return
+
+	global_position += global_basis.z.normalized() * step
+	_flown += step
+	_score_floor(delta)
+
+	if not _has_hit:
+		_try_hit()
+
+	if _flown >= FARTHEST - AHEAD or not is_instance_valid(author) or _is_outside():
+		_go_out()
+
+
+## The horn that hangs down scores the floor.
+func _score_floor(delta: float) -> void:
+	var low: float = HEIGHT - sin(absf(_tilt)) * RADIUS
+	var side: Vector3 = global_basis.x.normalized() * cos(_tilt) * RADIUS * -signf(_tilt)
+
+	if absf(_tilt) > 0.0:
+		_furrow.follow(
+			global_position + side * 0.8 + Vector3.UP * maxf(low, 0.0) - Vector3.UP * HEIGHT,
+			global_position.y - HEIGHT,
+			delta
+		)
+
+
+func _is_outside() -> bool:
+	var room: BossRoom = author.room
+
+	return room != null and room.outside(global_position) > 0.5
+
+
+func _try_hit() -> void:
+	var hero: Node3D = author.prey if is_instance_valid(author) else null
+
+	if not is_instance_valid(hero) or PlayerCombat.is_fallen(hero) or not is_through(hero):
+		return
+
+	_has_hit = true
+	Destruction.strike(
+		Impact.new(
+			hero.global_position + Vector3.UP * BossStrike.STRIKE_HEIGHT,
+			global_basis.z.normalized(),
+			BossStrike.HIT_RADIUS,
+			energy
+		),
+		author
+	)
+
+
+## Whether it is going through the body of someone standing where `body` is.
+func is_through(body: Node3D) -> bool:
+	var offset: Vector3 = body.global_position - global_position
+	var along: float = offset.dot(global_basis.z.normalized())
+	var across: float = offset.dot(global_basis.x.normalized())
+	var feet: float = offset.y
+	var half_width: float = RADIUS * absf(cos(_tilt)) + BODY
+	var half_height: float = RADIUS * absf(sin(_tilt)) + THICKNESS
+
+	return absf(along) < BITE and absf(across) < half_width and feet < half_height
+
+
+func _go_out() -> void:
+	var fading: Tween = create_tween()
+
+	_is_over = true
+	_shards.emitting = false
+	fading.tween_method(
+		func(fade: float) -> void: _blade.set_instance_shader_parameter(&"fade", fade),
+		1.0,
+		0.0,
+		FADE_SECONDS
+	)
+	fading.parallel().tween_property(_light, ^"light_energy", 0.0, FADE_SECONDS)
+	fading.tween_interval(KnightFurrow.SECONDS)
+	fading.tween_callback(queue_free)
+
+
+## Two sheets that part from the edge back, wide in the middle and closed at the horns.
+static func _build() -> ArrayMesh:
+	var tool: SurfaceTool = SurfaceTool.new()
+	var look: ShaderMaterial = ShaderMaterial.new()
+
+	look.shader = LOOK
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_material(look)
+
+	for side: float in [-1.0, 1.0]:
+		for segment in SEGMENTS:
+			var one: Array = _rib(float(segment) / SEGMENTS, side)
+			var two: Array = _rib(float(segment + 1) / SEGMENTS, side)
+
+			for corner: Array in [one[0], one[1], two[1], one[0], two[1], two[0]]:
+				tool.set_uv(corner[1])
+				tool.add_vertex(corner[0])
+
+	return tool.commit()
+
+
+## The back and the edge of the crescent at that share of the way from one horn to the other.
+static func _rib(share: float, side: float) -> Array:
+	var angle: float = lerpf(-HORN, HORN, share)
+	var open: float = pow(cos(angle * PI * 0.5 / HORN), 0.8)
+	var edge: Vector3 = Vector3(sin(angle), 0.0, cos(angle) - 0.6) * RADIUS
+	var back: Vector3 = edge * Vector3(0.9, 1.0, 1.0) + Vector3(0.0, side * PARTED, -DEPTH) * open
+
+	return [[back, Vector2(share, 0.0)], [edge, Vector2(share, 1.0)]]

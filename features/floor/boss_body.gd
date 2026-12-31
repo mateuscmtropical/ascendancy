@@ -260,6 +260,9 @@ func hop(height: float) -> void:
 	_lift.position.y += risen
 	_bar.position.y += risen
 
+	if _model is KnightModel:
+		(_model as KnightModel).risen = height
+
 	if _crystal != null:
 		_crystal.position.y += risen
 

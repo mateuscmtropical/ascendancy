@@ -37,12 +37,14 @@ const MAX_WORST_DEGREES: float = 35.0
 const STRIKE_SAMPLES: int = 4
 ## A estocada não corta com o fio.
 const THRUST: FighterMoves.Move = FighterMoves.Move.DRIVING_THRUST
+const KNIGHT_THRUST: StringName = &"lunging_thrust"
 
 var _poser: MeleePoser
 
 
 func before_each() -> void:
 	_poser = MeleePoser.new()
+	_poser._player.add_animation_library(&"knight", KnightModel.GREAT_SWORD)
 	add_child_autofree(_poser)
 
 
@@ -56,6 +58,23 @@ func test_the_edge_leads_the_cuts_of_the_sword(cut: Array = use_parameters(_swor
 	_assert_the_edge_leads(
 		cut[0], _edge_off_the_cut(cut[0], roundi(strike / MeleePoser.SAMPLE_SECONDS))
 	)
+
+
+func test_the_edge_leads_the_cuts_of_the_knight() -> void:
+	for blow: StringName in KnightMoves.MOVES:
+		var clip: StringName = StringName("knight/" + blow)
+
+		if not _poser.has_clip(clip) or blow == KNIGHT_THRUST:
+			continue
+
+		for strike: Vector4 in KnightMoves.MOVES[blow]["strikes"]:
+			var off: Array[float] = _edge_off_the_cut(
+				clip, roundi(strike.x / MeleePoser.SAMPLE_SECONDS)
+			)
+
+			# his great sword has two edges: either of them may go ahead
+			off.assign(off.map(func(angle: float) -> float: return minf(angle, 180.0 - angle)))
+			_assert_the_edge_leads(clip, off)
 
 
 func _assert_the_edge_leads(clip: StringName, off: Array[float]) -> void:
