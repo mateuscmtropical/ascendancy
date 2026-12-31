@@ -58,6 +58,7 @@ static func new_soldier() -> PostSoldier:
 
 func _ready() -> void:
 	body_scene = BODIES[sex]
+	manner = &"guard"
 	super()
 	_put_armor_on()
 	_arming[arm].call()

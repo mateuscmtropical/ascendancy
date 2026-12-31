@@ -51,7 +51,7 @@ static func pulse(t: float, start: float, top: float, release: float, end: float
 	return smoothstep(start, top, t) * (1.0 - smoothstep(release, end, t))
 
 
-static func pose(role: StringName, seconds: float, _phase: float, clip: StringName) -> Vector3:
+static func pose(role: StringName, seconds: float, phase: float, clip: StringName) -> Vector3:
 	var turn := Vector3.ZERO
 	match role:
 		&"street":
@@ -74,4 +74,12 @@ static func pose(role: StringName, seconds: float, _phase: float, clip: StringNa
 			turn = Vector3(
 				-0.06 * tilt + 0.13 * pulse(seconds, 0.68, 0.88, 0.9, 1.3), 0, 0.11 * tilt
 			)
+		&"guard":
+			if clip == &"melee/Shield_Hit":
+				return Vector3(-0.1, 0.04, 0) * pulse(phase, 0.0, 0.17, 0.24, 0.75)
+			if clip == &"melee/Slash_Diagonal":
+				return Vector3(0.064, -0.064, 0) * pulse(phase, 0.0, 0.25, 0.32, 0.82)
+			var t := fposmod(seconds, 7.4)
+			var scan := pulse(t, 0.3, 0.9, 1.7, 2.5) - pulse(t, 2.8, 3.4, 4.3, 5.1)
+			turn = Vector3(-0.027 * absf(scan), 0.24 * scan, 0)
 	return turn
