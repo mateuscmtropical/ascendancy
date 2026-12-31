@@ -343,3 +343,32 @@ func test_lance_flash_only_forms_on_outbound_stroke() -> void:
 	assert_eq(trail.mesh.get_surface_count(), 1)
 	trail.interrupt()
 	assert_eq(trail.mesh.get_surface_count(), 0)
+
+
+func test_spear_flash_stops_when_the_swing_ends_while_the_strip_fades() -> void:
+	var player: PlayerController = PLAYER.instantiate()
+	add_child_autofree(player)
+	var trail := preload("res://features/player/weapon_ribbon.gd").new()
+	player._model.add_child(trail)
+	var base := Node3D.new()
+	var point := Node3D.new()
+	player._model.add_child(base)
+	player._model.add_child(point)
+	for hz in [30, 60, 120]:
+		trail.follow(base, point)
+		trail.prepare(player._model, WieldedWeapon.of(&"lanca"), false, true, true)
+		trail.start_cut()
+		var dt: float = 1.0 / hz
+		for step in 4:
+			base.position = Vector3(0, 1, 0.2 + step * dt * 6)
+			point.position = base.position + Vector3.BACK
+			trail._process(dt)
+			trail._catch_up()
+		assert_eq(trail.mesh.get_surface_count(), 2)
+		trail.stop_cut()
+		trail._process(dt)
+		assert_eq(trail.mesh.get_surface_count(), 1)
+		assert_true(trail.is_fading())
+		trail._process(0.2)
+		assert_eq(trail.mesh.get_surface_count(), 0)
+		assert_false(trail.is_processing())

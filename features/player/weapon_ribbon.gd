@@ -111,7 +111,9 @@ func _process(delta: float) -> void:
 ## Amostrar por tempo mantém a quantidade e a origem no mundo a 30 e 60 Hz.
 func _draw_strip() -> void:
 	super()
-	if _lance and _tips.size() >= 2:
+	# Ao apagar o rastro, as duas últimas amostras ainda simulam avanço.
+	# O clarão só existe enquanto entra uma amostra nova da ponta.
+	if _lance and is_cutting_now() and _tips.size() >= 2:
 		_spear_flash()
 	if not _dagger or _tips.size() < 2:
 		return
@@ -156,8 +158,13 @@ func _flake(at: Vector3, along: Vector3, across: Vector3, fresh: float) -> void:
 	var tip := along * 0.037 * fresh
 	var edge := across * 0.012 * fresh
 	_strip.surface_set_color(Color(_aged(fresh), 0.83 * fresh * fresh))
-	for offset in [tip, edge, -edge, -tip, -edge, edge]:
-		_strip.surface_add_vertex(at + offset)
+	# Seis vértices por lasca, sem criar uma lista temporária por triângulo.
+	_strip.surface_add_vertex(at + tip)
+	_strip.surface_add_vertex(at + edge)
+	_strip.surface_add_vertex(at - edge)
+	_strip.surface_add_vertex(at - tip)
+	_strip.surface_add_vertex(at - edge)
+	_strip.surface_add_vertex(at + edge)
 
 
 ## Lança, 14–15,5 s. A faceta clara se alonga somente quando a ponta
