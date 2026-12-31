@@ -5,7 +5,7 @@ O número que decide R4/R5 é **tempo de CPU do processo por quadro**, com pesos
 | Rodada | Base | Candidato de execução | Tempo global antes → depois | Redução global da rodada | Cumulativo vs R0 | Situação |
 |---|---|---|---|---|---|---|
 | R0 | — | `6ca11d9d` | Referência, não um novo ganho | — | 0% por definição | [Auditoria anterior](../resultados/main-a-pr/Roteiros-CPU-main-original.md) |
-| R1 | R0 | `91d8a35e` com correção final do cache (mesmos scripts de `39039375`) | 10,069 → 10,668 ms/quadro **brutos, não comparáveis** | Inconclusivo | Inconclusivo | [92 etapas completas](R1/painel/retomada-resumo.json); regressão em validação |
+| R1 | R0 | `91d8a35e` com correção final do cache (mesmos scripts de `39039375`) | 10,069 → 10,668 ms/quadro **brutos, não comparáveis** | Inconclusivo | Inconclusivo | [92 etapas completas](R1/painel/retomada-resumo.json); GUT completo verde (3.492/3.492), ganho global não isolado |
 | R2 | R1 final | — | — | — | — | Não iniciada |
 | R3 | R2 final | — | — | — | — | Não iniciada; após a comparação decide-se se haverá R4 e R5 |
 
@@ -26,3 +26,10 @@ O replay no Hub inteiro executou as magias e os impactos, mas teve censos difere
 ### Painel global R1 (CPU por quadro)
 
 A–B–B–A, 23 etapas em cada processo: **11,0772 / 11,3821 / 9,9533 / 9,0614 ms**. O candidato gastou 5,94% mais tempo no agregado bruto; **não é uma regressão causal nem um ganho confirmado**. Contrastes individuais +2,75% e +9,84% de tempo; houve 47 e 33 diferenças de condições no comparador fixado, entre assinaturas de posição, população e carregamento. A1 teve um timeout de estabilização de 240 s. Só 6 das 23 etapas casaram em todos os campos nos dois pares, por isso calcular a média apenas dessas seis não representaria o jogo. Os controles isolados de magia/destruição acima permanecem válidos para suas cargas exatas. Python: **9/9**; verificador estrutural: **10/10**.
+
+
+### Validação integrada do candidato R1
+
+Godot 4.7.2 oficial em CPU interna, física a 60 Hz e limite real de apresentação de 120 por segundo: **474/474 arquivos, 3.492/3.492 testes, 207.715 asserções, 0 SCRIPT ERROR e saída 0** em 3.476,511 s de GUT. Python 9/9 + estrutura 10/10. Restam **53 avisos GUT, 58 usos obsoletos, 2.357 órfãos** e diagnósticos de encerramento do renderer Dummy/recursos; não se afirma “zero avisos”. [Resultado registrado](estado/R1-GUT-120-reais.json), [controle da cabeça](R1/controles-recuo.md) e [amostragem de contato dos pés](R1/controles-combo.md). Não houve edição do herói, animação ou relaxamento de teste para essa execução. A validação não escutou música, não mediu GPU e não representa imagem do renderizador real.
+
+**Reprodutibilidade do painel natural:** [a própria base contra a base e a candidata contra a candidata](R1/painel/auto-comparacao.json) só casaram em 10/23 e 9/23 etapas, respectivamente. Não foi descartada nenhuma etapa para fabricar uma média. Controle de preparo idêntico em avaliação separada.
