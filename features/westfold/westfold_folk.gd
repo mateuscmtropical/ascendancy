@@ -48,7 +48,7 @@ const WALKS: Array[Array] = [
 ]
 
 ## Outro povoado põe aqui os seus (AnchorFolk).
-var local_manner: StringName
+var local_manner: StringName = &"field"
 var standing: Array[Dictionary] = STANDING
 var walks: Array[Array] = WALKS
 

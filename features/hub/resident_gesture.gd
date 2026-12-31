@@ -116,4 +116,9 @@ static func pose(role: StringName, seconds: float, phase: float, clip: StringNam
 		&"spire":
 			var t := fposmod(seconds, 8.2)
 			turn = Vector3(-0.19, 0.13, 0.06) * pulse(t, 1.1, 2.1, 3.5, 4.7)
+		&"field":
+			if clip == &"ual2/TreeChopping":
+				return Vector3(0.12, 0.04, 0) * pulse(phase, 0.2, 0.48, 0.6, 0.94)
+			var t := fposmod(seconds, 6.2)
+			turn = Vector3(0.13, -0.11, 0) * pulse(t, 1.2, 1.86, 2.5, 3.4)
 	return turn
