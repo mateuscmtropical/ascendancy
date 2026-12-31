@@ -59,12 +59,26 @@ func hunt(delta: float) -> void:
 	way.y = 0.0
 	# No ponto da roda ele o acompanha, sem passar dele e voltar.
 	_velocity = _velocity.lerp(
-		way.limit_length(CreatureStats.circle_speed(_creature.species) * delta) / delta,
-		1.0 - exp(-STEER * delta)
+		way.limit_length(_speed(way.length()) * delta) / delta, 1.0 - exp(-STEER * delta)
 	)
+
+	if _is_running():
+		_creature._move_along(_velocity, _velocity.length(), delta)
+
+		return
 
 	_creature._move_along(_velocity, _velocity.length(), delta, false)
 	_creature._face(_front(_creature._flat(prey_at - _creature.global_position)), delta)
+
+
+## A velocidade (m/s) até o lugar dele na roda, a gap metros.
+func _speed(_gap: float) -> float:
+	return CreatureStats.circle_speed(_creature.species)
+
+
+## Correndo ele vira para onde vai; rodeando, encara a presa.
+func _is_running() -> bool:
+	return false
 
 
 ## Para onde o corpo olha na roda: a presa, com o passo de lado.

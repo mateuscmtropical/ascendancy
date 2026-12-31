@@ -1,7 +1,7 @@
 extends GutTest
-## As classes da armadura viva (ArmorTactics): cada uma com a arma dela; o assassino só golpeia
-## pelas costas, ou quando cansa de esperar por elas; o arqueiro e o mago lutam de longe e só atiram
-## em quem veem; o mago cura a mais ferida e o golpe corta a cura; parede e andar escondem o herói.
+## As classes da armadura viva (ArmorTactics): cada uma com a arma dela; o arqueiro e o mago lutam
+## de longe e só atiram em quem veem; o mago cura a mais ferida e o golpe corta a cura; parede e
+## andar escondem o herói. Como cada uma anda e ataca está em test_armor_hunting.
 ## Vida, dano e ritmo são os da espécie em todas: a dificuldade é do dono.
 
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
@@ -43,45 +43,6 @@ func test_only_the_warrior_stops_a_blow() -> void:
 		)
 
 		assert_eq(CreatureBlows.is_guarded(armor, blow), role == ArmorTactics.WARRIOR, role)
-
-
-## O herói olha para +z e nunca se vira: ela sai da frente dele e o golpe vem das costas.
-func test_the_assassin_walks_round_to_the_back_before_it_strikes() -> void:
-	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.5, 0.0, 6.0))
-	var steps: int = 0
-	var farthest: float = 0.0
-
-	await wait_physics_frames(2)
-	assassin.alert()
-
-	while not assassin.is_winding_up() and steps < 600:
-		assassin._physics_process(STEP)
-		steps += 1
-
-	assert_lt(steps, 600, "it does strike")
-	assert_lt(assassin.global_position.z, 0.0, "from behind")
-
-	# A cadeia inteira, e depois ela some de volta para longe.
-	for step in 480:
-		assassin._physics_process(STEP)
-		farthest = maxf(farthest, assassin.global_position.length())
-
-	assert_gt(farthest, 3.0, "and slips away again")
-
-
-func test_the_assassin_tires_of_waiting_for_a_back_it_never_sees() -> void:
-	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.0, 0.0, 6.0))
-	var seconds: float = 0.0
-
-	await wait_physics_frames(2)
-	assassin.alert()
-
-	while not assassin.is_winding_up() and seconds < 12.0:
-		_prey.look_at(assassin.global_position, Vector3.UP, true)
-		assassin._physics_process(STEP)
-		seconds += STEP
-
-	assert_between(seconds, ArmorTactics.PATIENCE_SECONDS, ArmorTactics.PATIENCE_SECONDS + 3.0)
 
 
 func test_the_archer_and_the_mage_shoot_from_afar_and_never_at_a_wall() -> void:

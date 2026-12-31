@@ -26,11 +26,15 @@ const ANSWER: float = 3.0
 const BEHIND: float = 100.0
 ## Quem acabou uma cadeia espera até isto para voltar a fechar distância de longe com um golpe.
 const LEAP_PATIENCE: float = 1.8
+const WAITS_LESS: float = 2.4
 
 ## Quantos golpes ele liga no máximo, seja qual for o livro (o guarda de um chefe liga menos).
 var longest: int = 99
 ## A parte da força do livro que vale para ele (o guarda de um chefe bate mais leve).
 var share: float = 1.0
+## De mais longe que isto (m) ele ainda não abre a cadeia: quem persegue sorteia a cada investida,
+## senão abria sempre com o golpe de maior alcance. Afrouxa WAITS_LESS a cada segundo de espera.
+var opens_from: float = INF
 
 var _creature: Creature
 var _book: Dictionary
@@ -98,6 +102,11 @@ func opens(delta: float) -> bool:
 	var move: StringName
 
 	_leap_wait -= delta
+	opens_from += WAITS_LESS * delta
+
+	if _creature._distance_to_prey() > opens_from:
+		return false
+
 	move = _pick(_moves.keys(), _leap_wait <= 0.0)
 
 	if move == &"":

@@ -11,6 +11,9 @@ const HOME_REACHED: float = 2.0
 ## A estátua volta ao ponto exato e só congela virada como nasceu (radianos de folga).
 const STATUE_REACHED: float = 0.1
 const STATUE_TURNED: float = 0.02
+## A armadura chega ao posto freando: a velocidade (m/s) no lugar, e quanta a mais por metro que
+## falta.
+const ARRIVING: Vector2 = Vector2(0.5, 2.5)
 const WANDER_RADIUS: float = 8.0
 const WANDER_PAUSE: Vector2 = Vector2(2.0, 6.0)
 
@@ -154,7 +157,13 @@ static func go_home(delta: float, creature: Creature) -> void:
 
 		return
 
-	creature._move_along(to_home, speeds.y * _homing_share(creature), delta)
+	speeds.y *= _homing_share(creature)
+
+	# Quem tem peso chega freando.
+	if creature.drive != null:
+		speeds.y = minf(speeds.y, ARRIVING.x + to_home.length() * ARRIVING.y)
+
+	creature._move_along(to_home, speeds.y, delta)
 
 	# Água ou parede no caminho: a casa passa a ser ali, senão parava de frente para ela para sempre
 	# (e, com a casa longe, desistia de toda briga e sarava a cada golpe).
@@ -168,6 +177,10 @@ static func _is_back_in_place(delta: float, creature: Creature) -> bool:
 
 	creature.global_position.x = creature.home.x
 	creature.global_position.z = creature.home.z
+
+	if creature.drive != null:
+		creature.drive.velocity = Vector3.ZERO
+
 	creature._face(Vector3(sin(yaw), 0.0, cos(yaw)), delta)
 
 	if absf(angle_difference(creature.rotation.y, yaw)) > STATUE_TURNED:

@@ -4,12 +4,13 @@ extends RefCounted
 ## intervalo são os da espécie; o que muda é a arma, os golpes (ArmorArts), a distância e o que ela
 ## procura:
 ## - guerreiro: espada e broquel, vai para o combate com o bando (PackHunt), como os
-##   cavaleiros de Lothric;
-## - assassino: adaga, sem escudo; anda agachado em volta do herói até as costas dele e só então
-##   corre e golpeia, e depois recua (os ladrões de Dark Souls, a Lâmina Negra de Elden Ring);
-## - arqueiro: besta, de longe, e recua de quem chega perto (CreatureArcher, o do goblin);
-## - mago: cajado; o orbe lento que dá para ver chegar e a cura da companheira mais ferida, uma
-##   conjuração parada que o golpe interrompe (os diáconos de Dark Souls 3).
+##   cavaleiros de Lothric, e corre atrás de quem foge (ArmorPress);
+## - assassino: duas adagas, sem escudo; voltas curtas e agachadas em redor do herói que sempre
+##   acabam em bote, pelas costas se der (ArmorStalk);
+## - arqueiro: besta, de longe, andando de lado; foge correndo de quem chega perto (ArmorSkirmish);
+## - mago: cajado; o orbe lento que dá para ver chegar, andando de lado entre um e outro, e a cura
+##   da companheira mais ferida, uma conjuração parada que o golpe interrompe (os diáconos de Dark
+##   Souls 3).
 ## Todas só acordam e só atiram em quem veem: a masmorra tem paredes e andares.
 
 const WARRIOR: String = "warrior"
@@ -45,19 +46,8 @@ const LOSE_SECONDS: float = 5.0
 const STOREY_SECONDS: float = 1.0
 const ALARM_RANGE: float = 14.0
 
-## O assassino: raio e velocidade da volta agachada; o quanto as costas do herói contam como costas
-## (cosseno); o máximo que espera por elas; e o recuo depois do golpe. Números do Claude.
-const STALK_RADIUS: float = 4.5
-const STALK_SPEED: float = 2.6
-const BACK_COS: float = -0.35
-const PATIENCE_SECONDS: float = 5.0
-const RETREAT_SECONDS: float = 1.2
-
-## O mago: a distância que ele guarda; o orbe (energia e intervalo da flecha do goblin); e a cura:
-## de que parte da vida para baixo, a que distância, quanto devolve (parte do máximo), em quanto
-## tempo de conjuração e de quanto em quanto tempo. Números do Claude.
-const MAGE_KEEP: float = 9.0
-const MAGE_RANGE: float = 20.0
+## A cura do mago: de que parte da vida para baixo, a que distância, quanto devolve (parte do
+## máximo), em quanto tempo de conjuração e de quanto em quanto tempo. Números do Claude.
 const MEND_BELOW: float = 0.65
 const MEND_RANGE: float = 14.0
 const MEND_SHARE: float = 0.25
@@ -67,6 +57,10 @@ const MEND_CLIP: StringName = &"Mend"
 ## Golpe do mago ao recuar de quem chega perto (ArmorShotArts.MAGE); antes de existir no
 ## repertório, solta o orbe correndo no mesmo ritmo.
 const PARTING_ORB: StringName = &"parting_orb"
+## De quem está a menos que isto (m) ela foge, por este tempo de cada vez; colado nela, o cajado.
+const MAGE_KEEP: float = 9.0
+const FLEE_SECONDS: float = 0.8
+const CORNERED: float = 2.6
 const FLEE_CAST_COOLDOWN: float = 1.7
 const FLEE_ORB_SHARE: float = 0.7
 
@@ -79,12 +73,11 @@ var far_sight: float = 0.0
 var is_silent: bool = false
 ## Em que pose ela espera (LivingArmorModel.REST_CLIPS).
 var rest_pose: String = ""
+## O peso dela no passo; quem não é armadura arranca e para na hora.
+var drive: ArmorDrive
 
 ## Quanto da espera por quem ela não vê já correu (0 a 1).
 var _lost_share: float = 0.0
-var _patience: float = PATIENCE_SECONDS
-var _retreat: float = 0.0
-var _is_dashing: bool = false
 var _channel: float = 0.0
 var _mend_wait: float = 0.0
 ## O relógio dela da última vez que pensou: no meio de um golpe (CreatureArtist) ela não pensa.
@@ -92,10 +85,9 @@ var _thought_at: float = 0.0
 var _patient: Creature
 ## A vida da maga ao começar a cura: caiu, foi golpeada, e a cura se perde.
 var _health: float = 0.0
-var _hunts: Dictionary[String, Callable] = {
-	ASSASSIN: _stalk,
-	MAGE: _cast,
-}
+## A caça da classe dela, guardada aqui: um Callable não segura o objeto dele.
+var _stalk: ArmorStalk
+var _skirmish: ArmorSkirmish
 
 
 static func of_role(asked: String, pose: String = "") -> ArmorTactics:
@@ -105,12 +97,29 @@ static func of_role(asked: String, pose: String = "") -> ArmorTactics:
 	tactics.role = asked
 	tactics.rest_pose = pose
 
+	if not OWN_BY_ROLE.has(asked):
+		tactics.drive = ArmorDrive.of_role(asked)
+
 	return tactics
 
 
 ## A caça da classe, ou a da espécie quando ela não tem uma própria.
 func hunt_of(creature: Creature, usual: Callable) -> Callable:
-	return _hunts[role].bind(creature) if _hunts.has(role) else usual
+	match role:
+		WARRIOR:
+			creature._pack = ArmorPress.new(creature)
+
+			return creature._pack.hunt
+		ASSASSIN:
+			_stalk = ArmorStalk.new()
+
+			return _stalk.hunt.bind(creature)
+		ARCHER, MAGE:
+			_skirmish = ArmorSkirmish.of_role(role)
+
+			return (_skirmish.hunt if role == ARCHER else _cast).bind(creature)
+
+	return usual
 
 
 ## Quanto o golpe que entra dói mais agora.
@@ -196,58 +205,12 @@ static func front_of(prey: Node3D) -> Vector3:
 	return (model if model != null else prey).global_basis.z
 
 
-## Agachado, dá a volta até as costas do herói; de costas (ou cansado de esperar), corre e golpeia.
-func _stalk(delta: float, creature: Creature) -> void:
-	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
-	var is_behind: bool = front_of(creature.prey).dot(-to_prey.normalized()) < BACK_COS
-	var around: Vector3
-	var way: Vector3
-
-	if creature._cooldown > 0.0 and _is_dashing:
-		_is_dashing = false
-		_retreat = RETREAT_SECONDS
-		_patience = PATIENCE_SECONDS
-
-	if _retreat > 0.0:
-		_retreat -= delta
-		creature._move_along(-to_prey, STALK_SPEED, delta, false)
-		creature._face(to_prey, delta)
-
-		return
-
-	_patience -= delta
-	_is_dashing = _is_dashing or is_behind or _patience <= 0.0
-
-	if _is_dashing and creature._cooldown <= 0.0:
-		creature._is_closing = true
-		creature._hunt_close(delta)
-
-		return
-
-	# Pelo lado mais curto até as costas.
-	around = -front_of(creature.prey) * STALK_RADIUS
-	around = around.rotated(Vector3.UP, clampf(_angle_to_back(creature), -0.9, 0.9))
-	way = creature._flat(creature.prey.global_position + around - creature.global_position)
-	creature._is_wary = true
-	creature._move_along(way, minf(STALK_SPEED, way.length() / delta), delta, false)
-	creature._face(StrideTurn.facing(to_prey, way), delta)
-
-
-## Do rumo das costas do herói ao rumo em que ela está, com sinal.
-static func _angle_to_back(creature: Creature) -> float:
-	var back: Vector3 = -front_of(creature.prey)
-	var from_prey: Vector3 = creature._flat(
-		creature.global_position - creature.prey.global_position
-	)
-
-	return back.signed_angle_to(from_prey, Vector3.UP)
-
-
-## Cura quem precisa; se o herói chega perto foge correndo e lança magia para atrasá-lo;
-## senão guarda a distância e solta o orbe em quem vê.
+## Cura quem precisa; de quem chega perto foge correndo e lança magia para atrasá-lo; senão solta o
+## orbe em quem vê, e entre um e outro não para (ArmorSkirmish).
 func _cast(delta: float, creature: Creature) -> void:
-	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
-	var distance: float = to_prey.length()
+	var distance: float = (
+		creature._flat(creature.prey.global_position - creature.global_position).length()
+	)
 
 	_mend_wait = maxf(_mend_wait - (creature._seconds - _thought_at), 0.0)
 	_thought_at = creature._seconds
@@ -265,33 +228,34 @@ func _cast(delta: float, creature: Creature) -> void:
 
 		return
 
-	if distance < MAGE_KEEP:
-		_flee_cast(delta, creature, to_prey, distance)
+	if distance < MAGE_KEEP or _skirmish.is_fleeing():
+		_flee_cast(delta, creature, distance)
 
 		return
 
 	if creature._cooldown <= 0.0 and creature._artist.opens(delta):
 		return
 
-	if distance > MAGE_RANGE or not sees(creature):
-		creature._move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[creature.species].y, delta)
-	else:
-		creature._face(to_prey, delta)
+	_skirmish.move(delta, creature)
 
 
-## Herói perto: pede &"parting_orb" (quando existir no repertório) ou corre para longe lançando
-## orbes para atrasá-lo.
-func _flee_cast(delta: float, creature: Creature, to_prey: Vector3, distance: float) -> void:
-	if creature._cooldown <= 0.0 and _cast_parting(creature, distance):
+## Herói perto: colado nela, o cajado; senão pede &"parting_orb" (quando existir no repertório), ou
+## corre para onde há mais chão lançando orbes para atrasá-lo.
+func _flee_cast(delta: float, creature: Creature, distance: float) -> void:
+	var is_ready: bool = creature._cooldown <= 0.0
+
+	if is_ready and distance < CORNERED and creature._artist.opens(delta):
 		return
 
-	_flee_from(delta, creature, to_prey)
+	if is_ready and _cast_parting(creature, distance):
+		return
 
-	if (
-		creature._cooldown <= 0.0
-		and not creature._artist._moves.has(PARTING_ORB)
-		and sees(creature)
-	):
+	if not _skirmish.is_fleeing():
+		_skirmish.flee(creature, FLEE_SECONDS)
+
+	_skirmish.move(delta, creature)
+
+	if is_ready and not creature._artist._moves.has(PARTING_ORB) and sees(creature):
 		_cast_flee_orb(creature)
 
 
@@ -310,25 +274,6 @@ func _cast_parting(creature: Creature, distance: float) -> bool:
 	artist._begin(PARTING_ORB)
 
 	return true
-
-
-## Corre para longe do herói; se bater de frente numa parede ou canto, contorna de lado.
-func _flee_from(delta: float, creature: Creature, to_prey: Vector3) -> void:
-	var run: float = CreatureStats.SPEED_BY_SPECIES[creature.species].y
-	var away: Vector3 = -to_prey if to_prey.length_squared() > 0.0001 else -creature.global_basis.z
-
-	creature._move_along(away, run, delta)
-
-	if creature._ground_speed >= run * 0.25:
-		return
-
-	var side: Vector3 = away.cross(Vector3.UP).normalized() * creature._strafe_side
-
-	creature._move_along(side, run, delta)
-
-	if creature._ground_speed < run * 0.25:
-		creature._strafe_side = -creature._strafe_side
-		creature._move_along(-side, run, delta)
 
 
 func _cast_flee_orb(creature: Creature) -> void:
