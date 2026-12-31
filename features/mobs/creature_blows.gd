@@ -35,6 +35,9 @@ const HITS_TO_BREAK: Dictionary[Creature.Species, int] = {
 }
 const POISE_CHAIN_SECONDS: float = 2.5
 const POISE_BREAK_SECONDS: float = 0.4
+## Força necessária do herói (estritamente acima disto -> 18+, ou seja, mais de 7 pontos acima da
+## base HeroAttributes.START_LEVEL = 10) para atordoar a armadura cavaleiro (dono, 31/12).
+const KNIGHT_STUN_STRENGTH: int = HeroAttributes.START_LEVEL + 7
 
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
 ## The held blow that is taking the last of him: it opens him, any other only kills him.
@@ -136,18 +139,46 @@ func damage_through(creature: Creature, impact: Impact, damage: float, is_blocke
 	return (damage - taken) * share
 
 
+## Armadura cavaleiro: guerreiro de espada e escudo (sem tática também conta como guerreiro).
+static func is_knight_armor(creature: Creature) -> bool:
+	return (
+		creature.species == Creature.Species.LIVING_ARMOR
+		and (creature.tactics == null or creature.tactics.role == ArmorTactics.WARRIOR)
+	)
+
+
+## O herói só atordoa a armadura cavaleiro com Força acima de KNIGHT_STUN_STRENGTH; causas fora do
+## herói (ex.: sino da caverna) continuam atordoando.
+static func can_stun_knight(author: Node) -> bool:
+	if not (author is PlayerController):
+		return true
+
+	var combat: PlayerCombat = author.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return (
+		combat == null
+		or combat.attributes.level_of(HeroAttributes.Stat.STRENGTH) > KNIGHT_STUN_STRENGTH
+	)
+
+
+## Morto ou armadura cavaleiro diante de herói sem Força suficiente não atordoa.
+static func resists_stun(creature: Creature, author: Node = null) -> bool:
+	return creature.vitals.is_dead() or (is_knight_armor(creature) and not can_stun_knight(author))
+
+
 ## O atordoamento que passa por cima da imunidade, para o golpe que acabou de passar por
 ## damage_through em seconds (o relógio do bicho): o do javali quebrado (is_breaking) ou o da
 ## postura quebrada; 0 se nenhum.
-func forced_stun(
-	species: Creature.Species, seconds: float, is_breaking: bool, is_blocked: bool
-) -> float:
-	var needed: int = HITS_TO_BREAK.get(species, 0)
+func forced_stun(creature: Creature, seconds: float, is_breaking: bool, is_blocked: bool) -> float:
+	var needed: int = HITS_TO_BREAK.get(creature.species, 0)
 
 	if is_breaking:
 		return Creature.BREAK_STUN_SECONDS
 
 	if needed <= 0 or is_blocked or not _is_new_blow:
+		return 0.0
+
+	if is_knight_armor(creature) and not can_stun_knight(creature._last_striker):
 		return 0.0
 
 	_poise_hits = _poise_hits + 1 if seconds - _last_poise_hit <= POISE_CHAIN_SECONDS else 1

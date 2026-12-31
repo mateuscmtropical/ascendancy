@@ -259,7 +259,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 
 ## O golpe tira da postura o que tirou da vida; quebrada, ele fica aberto.
-func _stagger(_is_blocked: bool, _forced: float = 0.0) -> void:
+func _stagger(_is_blocked: bool, _forced: float = 0.0, _author: Node = null) -> void:
 	_drain_poise(_health_before - vitals.value(Vitals.Pool.HEALTH))
 	_footing.take_blow(self)
 

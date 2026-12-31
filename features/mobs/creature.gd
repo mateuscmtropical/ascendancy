@@ -287,7 +287,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	var is_breaking: bool = CreatureBlows.is_breaking_boar(self)
 
-	_stagger(is_blocked, _blows.forced_stun(species, _seconds, is_breaking, is_blocked))
+	_stagger(is_blocked, _blows.forced_stun(self, _seconds, is_breaking, is_blocked), author)
 
 	if is_breaking:
 		_mood = Mood.FLEE
@@ -311,11 +311,11 @@ func is_stunned() -> bool:
 
 
 ## forced: atordoa por isto mesmo dentro da imunidade (o golpe que quebra o javali).
-func _stagger(is_blocked: bool, forced: float = 0.0) -> void:
+func _stagger(is_blocked: bool, forced: float = 0.0, author: Node = null) -> void:
 	var stun: float = maxf(CreatureStats.STUN_BY_SPECIES[species], forced)
 	var is_guarded: bool = forced <= 0.0 and (_stun > 0.0 or _stun_guard > 0.0)
 
-	if is_blocked or stun <= 0.0 or is_guarded or vitals.is_dead():
+	if is_blocked or stun <= 0.0 or is_guarded or CreatureBlows.resists_stun(self, author):
 		return
 
 	_stun = stun

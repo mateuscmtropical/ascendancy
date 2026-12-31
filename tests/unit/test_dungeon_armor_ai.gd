@@ -1,0 +1,245 @@
+extends GutTest
+## IA das armaduras da masmorra (itens 7, 8, 13 e 14):
+## - item 7: só acorda quando o herói passa na linha de visão à frente dela;
+## - item 8: sem cristal vermelho na cabeça enquanto dorme (igual à estátua), acende ao acordar;
+## - item 13: armadura cavaleiro só atordoa com Força acima do corte (> 7 pontos sobre a base);
+## - item 14: mago foge correndo de quem chega perto e pede &"parting_orb" para atrasá-lo.
+
+const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
+const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+const STEP: float = 1.0 / 60.0
+
+var _prey: Node3D
+
+
+func before_each() -> void:
+	_prey = Node3D.new()
+	add_child_autofree(_prey)
+
+
+func test_armor_only_wakes_inside_its_forward_line_of_sight() -> void:
+	var guard: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 5.0), 0.0)
+	var wall: StaticBody3D
+
+	await wait_physics_frames(2)
+
+	# Herói atrás da armadura (ela olha para +Z; herói está em -Z).
+	_prey.global_position = Vector3(0.0, 0.0, 1.0)
+	_run(guard, 0.4)
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "behind its back: stays asleep")
+
+	# Herói muito de lado (90 graus do olhar).
+	_prey.global_position = Vector3(4.0, 0.0, 5.0)
+	_run(guard, 0.4)
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "off to the side: stays asleep")
+
+	# Herói na frente, mas com parede no meio.
+	_prey.global_position = Vector3(0.0, 0.0, 10.0)
+	wall = _wall(Vector3(0.0, 1.5, 7.5))
+	await wait_physics_frames(2)
+	_run(guard, 0.4)
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "behind a wall: stays asleep")
+
+	# Sem parede, cruzando a linha de visão à frente.
+	wall.free()
+	await wait_physics_frames(2)
+	_run(guard, 0.2)
+	assert_ne(guard.mood(), Creature.Mood.WANDER, "in front and clear: wakes up")
+
+
+func test_living_armor_without_tactics_also_needs_line_of_sight_to_wake() -> void:
+	var guard: Creature = _spawn("", Vector3(0.0, 0.0, 5.0), 0.0)
+
+	guard.tactics = null
+	await wait_physics_frames(2)
+	_prey.global_position = Vector3(0.0, 0.0, 1.0)
+	_run(guard, 0.4)
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "behind it without tactics: stays asleep")
+
+	_prey.global_position = Vector3(0.0, 0.0, 9.0)
+	_run(guard, 0.2)
+	assert_ne(guard.mood(), Creature.Mood.WANDER, "ahead of it without tactics: wakes up")
+
+
+func test_sleeping_armor_hides_karma_crystal_until_awakened() -> void:
+	var guard: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 20.0), 0.0)
+	var crystal: KarmaCrystal
+
+	await wait_process_frames(2)
+	crystal = KarmaCrystal.of(guard)
+	assert_not_null(crystal)
+	assert_false(crystal.visible, "asleep: no red crystal above the head")
+	assert_false(guard._body.is_in_group(TargetLock.GROUP), "asleep: not lockable")
+
+	# Passa na linha de visão à frente -> acorda e mostra o cristal vermelho.
+	_prey.global_position = Vector3(0.0, 0.0, 24.0)
+	_run(guard, 0.2)
+	await wait_process_frames(2)
+	assert_true(crystal.visible, "awake: red crystal appears")
+	assert_eq(crystal.color(), KarmaCrystal.KILLER_COLOR)
+
+	# Volta ao posto como estátua -> esconde o cristal de novo.
+	_prey.global_position = Vector3(500.0, 0.0, 0.0)
+	guard._mood = Creature.Mood.GO_HOME
+	_run(guard, 4.0)
+	await wait_process_frames(2)
+	assert_eq(guard.mood(), Creature.Mood.WANDER)
+	assert_false(crystal.visible, "back at post: crystal hidden again")
+
+	# Acorda e morre -> cristal continua escondido.
+	guard.alert()
+	await wait_process_frames(2)
+	assert_true(crystal.visible, "re-awakened")
+	guard.vitals.take_damage(99999.0)
+	await wait_process_frames(2)
+	assert_false(crystal.visible, "dead: crystal hidden")
+
+
+func test_knight_armor_only_staggers_above_strength_threshold() -> void:
+	var hero: PlayerController = PLAYER_SCENE.instantiate()
+	var combat: PlayerCombat
+	var knight: Creature
+	var assassin: Creature
+
+	add_child_autofree(hero)
+	hero.set_physics_process(false)
+	combat = hero.get_node(^"PlayerCombat") as PlayerCombat
+	knight = _spawn(ArmorTactics.WARRIOR, Vector3(3.0, 0.0, 0.0), 0.0)
+	assassin = _spawn(ArmorTactics.ASSASSIN, Vector3(-3.0, 0.0, 0.0), 0.0)
+	knight.prey = hero
+	assassin.prey = hero
+	await wait_physics_frames(2)
+
+	# Força base (10): não atordoa a armadura cavaleiro, mas atordoa o assassino.
+	_strike_times(knight, hero, CreatureBlows.HITS_TO_BREAK[ARMOR])
+	assert_false(knight.is_stunned(), "base strength cannot stagger the knight armor")
+	knight._stagger(false, Creature.BREAK_STUN_SECONDS, hero)
+	assert_false(knight.is_stunned(), "base strength cannot stagger via parry either")
+	_strike_times(assassin, hero, CreatureBlows.HITS_TO_BREAK[ARMOR])
+	assert_true(assassin.is_stunned(), "non-knight armor still staggers at base strength")
+
+	# Exatamente no corte (KNIGHT_STUN_STRENGTH = 17, 7 pontos acima da base): ainda não atordoa.
+	combat.attributes.set_level(
+		HeroAttributes.Stat.STRENGTH, CreatureBlows.KNIGHT_STUN_STRENGTH, combat.vitals
+	)
+	_strike_times(knight, hero, CreatureBlows.HITS_TO_BREAK[ARMOR])
+	assert_false(knight.is_stunned(), "at threshold (not strictly above): still resists stagger")
+
+	# Acima do corte (18, > 7 pontos acima da base): agora atordoa.
+	combat.attributes.set_level(
+		HeroAttributes.Stat.STRENGTH, CreatureBlows.KNIGHT_STUN_STRENGTH + 1, combat.vitals
+	)
+	_strike_times(knight, hero, CreatureBlows.HITS_TO_BREAK[ARMOR])
+	assert_true(knight.is_stunned(), "above strength threshold: knight armor staggers")
+
+
+func test_mage_flees_at_run_speed_and_casts_delaying_orb_when_hero_nears() -> void:
+	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 5.0), PI)
+	var before: float = mage.global_position.distance_to(_prey.global_position)
+	var orbs_seen: int = 0
+
+	await wait_physics_frames(2)
+	mage.alert()
+
+	for step in ceili(1.5 / STEP):
+		mage._physics_process(STEP)
+		orbs_seen = maxi(orbs_seen, _orbs().size())
+
+	assert_gt(
+		mage.global_position.distance_to(_prey.global_position),
+		before + 3.0,
+		"mage runs away from a close hero"
+	)
+	assert_gt(orbs_seen, 0, "mage casts delaying orb while fleeing")
+
+
+func test_mage_requests_parting_orb_when_available_and_hero_is_near() -> void:
+	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 5.0), PI)
+	var far_mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 14.0), PI)
+	var parting: Dictionary = {
+		"clip": &"armor/Mage_Palm_Orb",
+		"leaves": ArmorShotArts.PALM_LEAVES,
+		"strikes": [Vector4(0.34, 0.7, 0.0, 0.0)],
+		"recover": 0.6,
+		"range": Vector2(0.0, ArmorTactics.MAGE_KEEP),
+		"weight": 0.1,
+		"shoots": 1,
+	}
+
+	await wait_physics_frames(2)
+	mage._artist._moves = mage._artist._moves.duplicate()
+	mage._artist._moves[ArmorTactics.PARTING_ORB] = parting
+	far_mage._artist._moves = far_mage._artist._moves.duplicate()
+	far_mage._artist._moves[ArmorTactics.PARTING_ORB] = parting
+	mage.alert()
+	far_mage.alert()
+	_run(mage, 0.1)
+	_run(far_mage, 0.1)
+
+	assert_eq(
+		mage._artist.current(),
+		ArmorTactics.PARTING_ORB,
+		"near hero: mage explicitly requests parting_orb"
+	)
+	assert_ne(
+		far_mage._artist.current(),
+		ArmorTactics.PARTING_ORB,
+		"far hero: mage uses normal ranged casting"
+	)
+
+
+func _spawn(role: String, spot: Vector3, yaw: float) -> Creature:
+	var creature: Creature = Creature.new()
+
+	creature.species = ARMOR
+
+	if not role.is_empty():
+		creature.tactics = ArmorTactics.of_role(role)
+
+	creature.is_archer = role == ArmorTactics.ARCHER
+	creature.prey = _prey
+	creature.ground = func(_x: float, _z: float) -> float: return 0.0
+	creature.position = spot
+	creature.rotation.y = yaw
+	creature.group = [creature]
+	add_child_autofree(creature)
+	creature.set_physics_process(false)
+
+	return creature
+
+
+func _run(creature: Creature, seconds: float) -> void:
+	for step in ceili(seconds / STEP):
+		creature._physics_process(STEP)
+
+
+func _strike_times(target: Creature, hero: PlayerController, count: int) -> void:
+	target.vitals.refill()
+
+	for hit in count:
+		var blow: Impact = Impact.new(
+			target.global_position + Vector3.UP * 0.9, target.global_basis.z, 1.0, 20.0
+		)
+
+		target.take_world_impact(blow, hero)
+
+		if hit + 1 < count:
+			_run(target, 0.2)
+
+
+func _wall(spot: Vector3) -> StaticBody3D:
+	var wall: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	box.size = Vector3(12.0, 3.0, 0.5)
+	shape.shape = box
+	wall.add_child(shape)
+	wall.position = spot
+	add_child_autofree(wall)
+
+	return wall
+
+
+func _orbs() -> Array:
+	return get_children().filter(func(node: Node) -> bool: return node is ArmorSpells)
