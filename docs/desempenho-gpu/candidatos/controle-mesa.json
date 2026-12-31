@@ -1,0 +1,19 @@
+{
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "positions_per_domain": 3145728,
+  "domains": [
+    "cloud_shade",
+    "apply_distant_haze"
+  ],
+  "combinations": 96,
+  "bitwise_different": [
+    0,
+    0
+  ],
+  "max_abs": [
+    0.0,
+    0.0
+  ],
+  "before_sha256": "6405cf193b579b37e547fed3b466e5d42e8fd3c5112a363728e196b384c625ae",
+  "after_sha256": "6405cf193b579b37e547fed3b466e5d42e8fd3c5112a363728e196b384c625ae"
+}
