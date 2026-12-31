@@ -135,19 +135,25 @@ func test_a_buckler_in_the_hand_keeps_him_more_upright() -> void:
 	assert_almost_eq(rad_to_deg(lean.lean.x), TUNING.shield_max_lean, 0.2)
 
 
-func test_a_roll_lets_every_layer_go() -> void:
+func test_a_dash_lets_every_layer_go() -> void:
 	var dodge: PlayerDodge
+	var lean_left: float = 1.0
+	var is_on_the_slope: bool = true
 
 	await _spawn(RAMP)
 	dodge = _player.get_node("PlayerDodge")
 	Input.action_press(&"move_forward")
 	await wait_physics_frames(40)
+	Input.action_release(&"move_forward")
 	dodge.start(Vector3.FORWARD)
-	await wait_physics_frames(35)
 
-	assert_true(dodge.is_rolling())
-	assert_almost_eq((_layer(^"RunLean") as RunLean).weight, 0.0, 0.01)
-	assert_false((_layer(^"SlopeFeet") as SlopeFeet).active)
+	while dodge.is_rolling():
+		lean_left = (_layer(^"RunLean") as RunLean).weight
+		is_on_the_slope = (_layer(^"SlopeFeet") as SlopeFeet).active
+		await get_tree().physics_frame
+
+	assert_almost_eq(lean_left, 0.0, 0.01, "at the end of the dash")
+	assert_false(is_on_the_slope, "at the end of the dash")
 
 
 func test_the_knees_reach_the_bottom_of_a_landing_in_time() -> void:
