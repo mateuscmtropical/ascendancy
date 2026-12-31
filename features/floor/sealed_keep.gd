@@ -6,7 +6,8 @@ extends Dungeon
 ## (tools_src/build_dungeon_kit_gatehouse.py). A masmorra de dentro é a KeepHalls, com o chefe, as
 ## armaduras e o baú; aqui fora não há posto nem luta.
 
-const KITS: Array[String] = DungeonKeep.KITS + ["res://art/dungeons/gatehouse_kit.glb"]
+const GATEHOUSE: String = "res://art/dungeons/gatehouse_kit.glb"
+const KITS: Array[String] = DungeonKeep.KITS + [GATEHOUSE]
 const GONE: Array[String] = ["Siege stair"]
 ## O portão (oath_gate) na planta do castelo, e para onde olha a frente dele.
 const GATE: Vector3 = Vector3(0.0, 12.8, 16.0)
@@ -20,7 +21,7 @@ const FRONT: Array[Array] = [
 	["gate_bridge", Vector3.ZERO, 0.0, 1.0],
 	["gate_tower", Vector3(-8.5, 0.0, 3.4), 0.0, 1.0],
 	["gate_turret", Vector3(6.0, 0.0, 2.5), 0.0, 1.0],
-	["banner", Vector3(-8.5, 13.0, 7.62), 0.0, 2.6],
+	["oath_banner_a", Vector3(-8.5, 13.0, 7.62), 0.0, 2.6],
 	["brazier", Vector3(-5.2, 0.0, 9.4), 0.0, 1.6],
 	["brazier", Vector3(5.6, 0.0, 9.4), 0.0, 1.6],
 	["keep_standard", Vector3(-6.8, 0.0, 15.0), 12.0, 1.5],

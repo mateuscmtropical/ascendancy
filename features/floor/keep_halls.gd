@@ -14,7 +14,11 @@ signal wants_out
 signal arrived(title: String)
 
 const KITS: Array[String] = [
-	HallsPlan.KIT, DungeonKit.CASTLE, "res://art/dungeons/keep_kit.glb", KeepWorks.KIT
+	HallsPlan.KIT,
+	DungeonKit.CASTLE,
+	"res://art/dungeons/keep_kit.glb",
+	KeepWorks.KIT,
+	SealedKeep.GATEHOUSE,
 ]
 const BOSS: StringName = &"boss_2"
 const TITLE: String = "The Forsworn Keep"

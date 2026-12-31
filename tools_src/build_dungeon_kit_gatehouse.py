@@ -2,7 +2,8 @@
 
 The gate of the thirteen swords stood low between a stable and a round tower. Here are a tall tower for its left side, a
 turret that grows out of the corner of the round one, and the bridge between them: a deep pointed arch over the gate, with
-the fourteen shields of the oath above it, one of them torn off. SealedKeep puts them round the gate (FRONT).
+the fourteen shields of the oath above it, one of them torn off. SealedKeep puts them round the gate (FRONT). The
+banners of the oath (dungeon_banner.py) hang from the turret and along the halls inside.
 
 Same rules as build_dungeon_kit.py: one node per piece, slots by name, -Y (Godot +Z) is the outer side. The towers have
 their origin at their middle, on the ground; the bridge has the origin of the gate. References: the gatehouses of
@@ -22,6 +23,7 @@ from mathutils import Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_dungeon_kit_halls import crest, join, pierced, ring  # noqa: E402
+from dungeon_banner import oath_banner  # noqa: E402
 from dungeon_masonry import Piece, export_kit, shield  # noqa: E402
 
 FOOT = -3.8  # towers go this far down: the ground before the gate is not all flat
@@ -212,7 +214,13 @@ def bridge(piece: Piece) -> None:
     piece.solid((LEFT, -0.92, 6.7), (RIGHT, 0.4, ARCH_TOP))
 
 
-PIECES = {"gate_tower": tower, "gate_turret": turret, "gate_bridge": bridge}
+PIECES = {
+    "gate_tower": tower,
+    "gate_turret": turret,
+    "gate_bridge": bridge,
+    "oath_banner_a": lambda p: oath_banner(p, "a"),
+    "oath_banner_b": lambda p: oath_banner(p, "b"),
+}
 
 
 if __name__ == "__main__":

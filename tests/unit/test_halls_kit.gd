@@ -3,7 +3,7 @@ extends GutTest
 ## cruzavam na mesma parede (a rosácea e o arco da porta alta, sobre o patamar dos arqueiros)
 ## deixavam ali uma lente de pedra virada para trás.
 
-const KITS: Array[String] = [HallsPlan.KIT, KeepWorks.KIT]
+const KITS: Array[String] = [HallsPlan.KIT, KeepWorks.KIT, SealedKeep.GATEHOUSE]
 ## Os cantos de uma pedra redonda olham um pouco de lado; daqui para trás ela está do avesso.
 const BACKWARDS: float = -0.2
 const SPECK: float = 0.00001
