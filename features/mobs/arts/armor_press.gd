@@ -37,3 +37,8 @@ func _speed(gap: float) -> float:
 
 func _is_running() -> bool:
 	return _velocity.length() > FACES_WAY
+
+
+## De lado o peito dele fica no herói: o clipe do passo é que abre o quadril (ArmorGait).
+func _front(to_prey: Vector3) -> Vector3:
+	return to_prey

@@ -93,6 +93,8 @@ var _flinch_tween: Tween
 ## Carrega o modelo: o bote com salto (CreatureLeap) o levanta do chão.
 var _lift: Node3D = Node3D.new()
 var _feet: CreatureFeet
+## Os clipes de passo por rumo, de quem os tem (armadura viva).
+var _gait: ArmorGait
 ## O passo de agora corre para trás (-1) ou para a frente (1).
 var _stride_way: float = 1.0
 var _leap_tween: Tween
@@ -251,7 +253,7 @@ func follow(
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
 	_stride_way = _feet.walk(delta, ground_speed) if _feet != null else 1.0
-	_pace(ground_speed, walk_speed, is_wary)
+	CreatureStride.show_step(self, ground_speed, walk_speed, is_wary)
 	_hold_over_head()
 
 	if is_shaking or _capsule.position.z != 0.0:
@@ -375,30 +377,6 @@ func _leave_fight() -> void:
 
 	if _crystal != null:
 		_crystal.visible = false
-
-
-func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
-	var clip: StringName
-
-	if _animation_player == null:
-		return
-
-	if _is_busy and not CreatureFlinch.gives_way(_animation_player, ground_speed):
-		return
-
-	_is_busy = false
-
-	if _species == Creature.Species.WOLF:
-		clip = CreatureStride.wolf_gait(ground_speed, _model_scale * scale.x)
-	else:
-		clip = CreatureBodyTables.gait_clip(_animation_player, ground_speed, walk_speed, is_wary)
-	_animation_player.speed_scale = (
-		_stride_way
-		* CreatureStride.playback_speed(_model_name, clip, ground_speed, _model_scale * scale.x)
-	)
-
-	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
-		_animation_player.play(clip, BLEND_SECONDS)
 
 
 func _play_once(clip: StringName, speed: float = 1.0) -> void:

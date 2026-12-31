@@ -141,15 +141,16 @@ func test_the_common_cut_plays_at_the_pace_of_its_warning() -> void:
 ## Achado da revisão: com passeio 0, qualquer passo virava corrida, e rodeando os pés patinavam.
 func test_its_steps_match_the_ground_circling_and_hunting() -> void:
 	var armor: Creature = _spawn(Vector3(30.0, 0.0, 0.0))
-	var walk: float = CreatureStats.SPEED_BY_SPECIES[ARMOR].x
 	var circling: float = CreatureStats.circle_speed(ARMOR)
 	var hunting: float = CreatureStats.SPEED_BY_SPECIES[ARMOR].y
 
 	await wait_physics_frames(2)
-	assert_eq(_gait(armor, circling, walk, true), &"Guard_Walk")
-	assert_eq(_gait(armor, hunting, walk, false), &"Run")
-	assert_true(_is_planted(armor, &"Guard_Walk", circling), "circling")
-	assert_true(_is_planted(armor, &"Run", hunting), "hunting")
+	armor.set_physics_process(false)
+	armor._body._is_busy = false
+	assert_eq(_gait(armor, Vector3.RIGHT * circling), &"Side_L")
+	assert_true(_is_planted(armor), "circling")
+	assert_eq(_gait(armor, Vector3.BACK * hunting), &"Run")
+	assert_true(_is_planted(armor), "hunting")
 
 
 ## Achado da revisão: quem desistia da caça parava a até 2 m do lugar, virado errado e aceso.
@@ -269,17 +270,20 @@ func test_a_wild_pack_of_them_has_a_size() -> void:
 	assert_true(CreatureRings.GROUP_BY_SPECIES.has(ARMOR))
 
 
-func _gait(armor: Creature, speed: float, walk: float, is_wary: bool) -> StringName:
-	return CreatureBodyTables.gait_clip(armor._body._animation_player, speed, walk, is_wary)
+## O clipe do passo de quem anda a velocity (m/s, nos eixos do corpo) há meio segundo.
+func _gait(armor: Creature, velocity: Vector3) -> StringName:
+	for tick in 30:
+		armor.global_position += armor.global_basis * velocity / 60.0
+		armor._body.follow(1.0 / 60.0, 1.0, velocity.length(), 0.0, true)
+
+	return armor._body._animation_player.current_animation
 
 
 ## O clipe toca na razão exata entre o chão e o passo dele, sem bater nos limites (patinar).
-func _is_planted(armor: Creature, clip: StringName, speed: float) -> bool:
-	var pace: float = CreatureStride.playback_speed(
-		armor._body._model_name, clip, speed, armor._body._model_scale
-	)
+func _is_planted(armor: Creature) -> bool:
+	var pace: float = armor._body._animation_player.speed_scale
 
-	return pace > CreatureStride.SCALE_RANGE.x and pace < CreatureStride.SCALE_RANGE.y
+	return pace > ArmorGait.RATE.x and pace < ArmorGait.RATE.y
 
 
 func _spawn(spot: Vector3, yaw: float = 0.0) -> Creature:

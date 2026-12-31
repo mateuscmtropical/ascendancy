@@ -5,7 +5,6 @@ extends GutTest
 
 const SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const STEP: float = 1.0 / 60.0
-const GAITS: Array[StringName] = [&"Walk", &"Run", &"Guard_Run"]
 ## O pé a menos disto (m) do ponto mais baixo dele está no chão, e ali anda no máximo isto (m) por
 ## quadro.
 const PLANTED: float = 0.006
@@ -69,17 +68,21 @@ func test_the_clips_go_on_from_one_another() -> void:
 
 
 ## A corrida tocava a 61% do passo do clipe, e a espreita da assassina, com o andar agachado do
-## herói, patinava.
+## herói, patinava. De lado e de costas o chão passa para o outro lado.
 func test_no_foot_slides_in_the_gaits() -> void:
 	for role: String in LivingArmorModel.BODY_BY_ROLE:
 		var statue: LivingArmorModel = _statue(role)
+		var steps: Dictionary = ArmorGait.STEPS[role]
 
-		for clip: StringName in GAITS.filter(statue._animation_player.has_animation):
-			var speed: float = CreatureStride.CLIP_SPEED_BY_MODEL["living_armor_model"][clip]
+		for clip: StringName in steps:
+			var way: float = ArmorGait.ANGLES[ArmorGait._way_of(clip)]
+			var ground: Vector3 = Vector3.BACK.rotated(Vector3.UP, way) * steps[clip].x
+
+			assert_true(statue._animation_player.has_animation(clip), "%s %s" % [role, clip])
 
 			for foot: String in ["ball_l", "ball_r"]:
 				assert_lt(
-					_slip(statue, clip, foot, speed), MAX_SLIP, "%s %s %s" % [role, clip, foot]
+					_slip(statue, clip, foot, ground), MAX_SLIP, "%s %s %s" % [role, clip, foot]
 				)
 
 
@@ -287,7 +290,7 @@ func _book(role: String) -> Dictionary:
 
 
 ## O maior passo (m) do pé enquanto está no chão, com o corpo andando a speed.
-func _slip(statue: LivingArmorModel, clip: StringName, foot: String, speed: float) -> float:
+func _slip(statue: LivingArmorModel, clip: StringName, foot: String, ground: Vector3) -> float:
 	var skeleton: Skeleton3D = statue._body.get_node(CharacterModel.SKELETON_PATH)
 	var bone: int = skeleton.find_bone(foot)
 	var seconds: float = statue._animation_player.get_animation(clip).length
@@ -300,7 +303,7 @@ func _slip(statue: LivingArmorModel, clip: StringName, foot: String, speed: floa
 
 		_pose(statue, clip, frame * STEP)
 		at = skeleton.get_bone_global_pose(bone).origin
-		spots.append(at + Vector3.BACK * speed * frame * STEP)
+		spots.append(at + ground * frame * STEP)
 		lowest = minf(lowest, at.y)
 
 	for frame in range(1, spots.size()):

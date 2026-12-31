@@ -2,11 +2,13 @@ extends "res://tests/shots/armor_wake_film.gd"
 ## O repertório inteiro de cada classe de armadura viva na praça das armas, para gravar e comparar
 ## duas versões (Movie Maker, --fixed-fps 30): "warrior_moves" dá um golpe de cada vez, com o nome e
 ## o segundo dele na tela, e "warrior_fight" luta de verdade com o herói andando em volta; o mesmo
-## para as outras três. [--takes=nome,...] só essas. Imprime CUES como o armor_wake_film, e "MOVE
-## classe golpe quadro" no começo de cada golpe.
+## para as outras três. [--takes=nome,...] só essas. "warrior_hunt" (só se pedida; melhor com
+## --bare) é a caça solta em campo aberto, com o passo dela na tela. Imprime CUES como o
+## armor_wake_film, e "MOVE classe golpe quadro" no começo de cada golpe.
 
 const MOVES_TAKE: String = "_moves"
 const FIGHT_TAKE: String = "_fight"
+const HUNT_TAKE: String = "_hunt"
 ## Parada na guarda antes e depois de cada golpe.
 const BEFORE_SECONDS: float = 0.3
 const AFTER_SECONDS: float = 0.25
@@ -38,6 +40,22 @@ const WALK: Array = [
 	[1.2, [&"move_right"]],
 	[3.0, []],
 ]
+## O mesmo na caça solta: parado, correndo para cada lado, fugindo dela e indo a ela.
+const HUNT: Array = [
+	[3.4, []],
+	[1.2, [&"move_left"]],
+	[2.8, []],
+	[1.5, [&"move_back"]],
+	[2.6, []],
+	[1.8, [&"move_right"]],
+	[0.9, [&"move_forward"]],
+	[3.2, []],
+	[1.3, [&"move_back", &"move_left"]],
+	[2.6, []],
+]
+const HUNT_PEN: Rect2 = Rect2(-16.0, -16.0, 32.0, 32.0)
+const HUNT_FROM: Vector3 = Vector3(5.6, 2.2, -2.4)
+const HUNT_APART: float = 9.0
 
 var _label: Label = Label.new()
 var _shown: String = ""
@@ -69,6 +87,9 @@ func _run() -> void:
 		if chosen.is_empty() or role + FIGHT_TAKE in chosen:
 			await _film_fight(role)
 
+		if role + HUNT_TAKE in chosen:
+			await _film_hunt(role)
+
 	get_tree().quit()
 
 
@@ -87,6 +108,8 @@ func _process(delta: float) -> void:
 
 	if artist.is_busy():
 		now = "%s  %s  %.2f" % [_shown, artist.current(), artist._clock]
+	elif _is_going_round:
+		now = "%s  %s" % [_shown, (alive[0] as Creature)._body._animation_player.current_animation]
 
 	_label.text = now
 
@@ -214,16 +237,31 @@ func _furthest(creature: Creature, art: Dictionary) -> float:
 
 func _film_fight(role: String) -> void:
 	var creature: Creature = _station(role, Vector3(0.0, 0.0, 6.0))
+
+	creature.pen = creature.pen.grow(3.0)
+	_from = FIGHT_FROM
+	await _film_loose(role, role + FIGHT_TAKE, creature, WALK)
+
+
+func _film_hunt(role: String) -> void:
+	var creature: Creature = _station(role, Vector3(0.0, 0.0, HUNT_APART))
+	var middle: Vector3 = _on_plan(Vector3.ZERO)
+
+	creature.pen = Rect2(HUNT_PEN.position + Vector2(middle.x, middle.z), HUNT_PEN.size)
+	_from = HUNT_FROM
+	await _film_loose(role, role + HUNT_TAKE, creature, HUNT)
+
+
+## Ela acorda e caça por conta dela enquanto o herói faz o que steps diz.
+func _film_loose(role: String, take: String, creature: Creature, steps: Array) -> void:
 	var first: int
 
 	_awake.append(creature)
-	_from = FIGHT_FROM
 	_share = 0.5
 	_shown = role
 	_will_be_apart = 0.0
 	_is_going_round = true
 	_side = 0.0
-	creature.pen = creature.pen.grow(3.0)
 	_aim_at_fight()
 	_settle_lens()
 	first = Engine.get_process_frames()
@@ -232,15 +270,15 @@ func _film_fight(role: String) -> void:
 	creature.set_physics_process(true)
 	_is_fight = true
 	_player.is_input_enabled = true
-	await _walk_about()
+	await _walk_about(steps)
 	_player.is_input_enabled = false
 	_shown = ""
 	_is_going_round = false
-	await _cut(role + FIGHT_TAKE, first)
+	await _cut(take, first)
 
 
-func _walk_about() -> void:
-	for step: Array in WALK:
+func _walk_about(steps: Array) -> void:
+	for step: Array in steps:
 		step[1].map(func(key: StringName) -> void: Input.action_press(key))
 		await get_tree().create_timer(step[0]).timeout
 		step[1].map(func(key: StringName) -> void: Input.action_release(key))
