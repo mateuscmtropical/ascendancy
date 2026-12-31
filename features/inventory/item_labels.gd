@@ -7,7 +7,9 @@ enum Tab { WEAPONS, MATERIALS, CONSUMABLES, APPAREL }
 enum Slot { NONE, MAIN_HAND, OFF_HAND, HEAD, BODY, HANDS, LEGS, NECKLACE, RING }
 ## Status de uma peça. Roupa: defesa, vida e estamina a mais e peso. Arma: força do corte (1 =
 ## espada curta), alcance a mais em metros, velocidade do golpe (1 = a dos clipes) e peso.
-enum Stat { DEFENSE, HEALTH, STAMINA, WEIGHT, POWER, REACH, SPEED }
+enum Stat {
+	DEFENSE, HEALTH, STAMINA, WEIGHT, POWER, REACH, SPEED, MANA, INTELLIGENCE, POISE, RECOVERY
+}
 
 ## As abas na ordem do trilho.
 const TAB_NAMES: Dictionary[Tab, String] = {
@@ -40,5 +42,9 @@ const STAT_FORMATS: Dictionary[Stat, String] = {
 	Stat.POWER: "Damage  %d",
 	Stat.SPEED: "Strikes in  %.2f s",
 	Stat.REACH: "Reach  %.1f m",
+	Stat.MANA: "Max Mana  +%d",
+	Stat.INTELLIGENCE: "Intelligence  +%d",
+	Stat.POISE: "Stagger threshold  +%d",
+	Stat.RECOVERY: "Stamina regen  +%d%%",
 	Stat.WEIGHT: "Weight  %d",
 }

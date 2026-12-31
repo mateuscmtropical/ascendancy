@@ -60,7 +60,8 @@ static func credit_kill(
 		return
 
 	tree.call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
-	tree.call_group(Inventory.GROUP, &"pick_up_loot", creature.species, loot_seed, was_burned)
+	var role := creature.tactics.role if creature.tactics is ArmorTactics else ""
+	tree.call_group(Inventory.GROUP, &"pick_up_loot", creature.species, loot_seed, was_burned, role)
 	tree.call_group(QuestLog.GROUP, &"count_kill", creature.species, creature)
 
 

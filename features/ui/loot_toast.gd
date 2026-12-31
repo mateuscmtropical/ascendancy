@@ -66,6 +66,7 @@ static func _stack_size() -> Vector2:
 func prepare_icons() -> void:
 	var kinds: Array = CreatureLoot.every_material() + GearRoll.wearable_kinds()
 
+	kinds.append_array(GearRoll.KeepSets.items.keys())
 	(kinds + WildsHarvest.ITEM_BY_SORT.values()).map(_icons.icon_for)
 
 

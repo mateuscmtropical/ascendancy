@@ -6,6 +6,7 @@ class_name GearRoll
 ## De onde a peça cai: bicho comum, ladrão (goblin, bandido) ou chefe.
 enum Source { MOB, THIEF, BOSS }
 
+const KeepSets = preload("res://features/inventory/keep_sets.gd")
 const SEPARATOR: String = "~"
 ## Faixa da defesa sorteada para cada número de estrelas, igual em qualquer lugar do corpo.
 const DEFENSE_BY_TIER: Dictionary[int, Vector2] = {
@@ -137,6 +138,9 @@ static func info_of(item: StringName) -> Dictionary:
 
 	if Jewels.ITEMS.has(item):
 		return Jewels.ITEMS[item]
+
+	if KeepSets.items.has(item):
+		return KeepSets.items[item]
 
 	if BossPrizes.ITEMS.has(item):
 		return BossPrizes.ITEMS[item]

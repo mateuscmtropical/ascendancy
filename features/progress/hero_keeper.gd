@@ -203,7 +203,7 @@ func _sections() -> Dictionary[String, Dictionary]:
 		_place = _player.global_position
 
 	for stat: String in HeroAttributes.Stat:
-		attributes[stat] = _combat.attributes.level_of(HeroAttributes.Stat[stat])
+		attributes[stat] = _combat.attributes.base_level(HeroAttributes.Stat[stat])
 
 	for pool: String in Vitals.Pool:
 		var of: Vitals.Pool = Vitals.Pool[pool]

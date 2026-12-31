@@ -132,6 +132,7 @@ var level: int = 1
 var unspent_points: int = 0
 ## The attribute levels the points went to (strength for blows, intelligence for spells).
 var attributes: HeroAttributes = HeroAttributes.new()
+var poise := 0.0
 var xp: float = 0.0
 
 ## O escudo e a rolada na hora certa.
@@ -415,7 +416,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		or damage >= vitals.maximum(Vitals.Pool.HEALTH) * PlayerStagger.HEAVY_HEALTH_SHARE
 	):
 		tier = HitFreeze.Tier.HEAVY
-	elif damage < HIT_FLINCH_DAMAGE:
+	elif damage < HIT_FLINCH_DAMAGE + poise:
 		tier = HitFreeze.Tier.LIGHT
 	fighter.freeze.incoming(player, context, tier)
 	vitals.take_damage(damage)
@@ -427,7 +428,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if is_held:
 		stagger.hold(impact.direction)
 		_flinch()
-	elif damage >= HIT_FLINCH_DAMAGE:
+	elif damage >= HIT_FLINCH_DAMAGE + poise:
 		stagger.start(damage, impact.direction)
 	else:
 		stagger.graze(impact.direction)

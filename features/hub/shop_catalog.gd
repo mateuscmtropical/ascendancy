@@ -171,7 +171,9 @@ static func stock_of(shop: Shop) -> Array[StringName]:
 
 ## A loja compra o item? Só o da categoria dela (a peça sorteada pela categoria do tipo).
 static func buys(shop: Shop, item: StringName) -> bool:
-	return SHOPS[shop]["buys"].has(TRADE_BY_ITEM.get(GearRoll.kind_of(item), &""))
+	var kind := GearRoll.kind_of(item)
+	var piece: StringName = GearRoll.KeepSets.items.get(kind, {}).get("worn", kind)
+	return SHOPS[shop]["buys"].has(TRADE_BY_ITEM.get(piece, &""))
 
 
 ## O clipe da fala do lojista, ou nulo se ainda não foi gerado.
