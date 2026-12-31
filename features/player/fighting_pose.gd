@@ -17,12 +17,7 @@ const PUNCH: Dictionary[Move, Vector4] = {
 	Move.HOOK: Vector4(0.115, 0.097, 22, -14),
 	Move.UPPERCUT: Vector4(0.143, 0.0, -18, 18),
 }
-## Abertura no quadril, contrapeso do peito e instante da dobra do joelho.
-const KICK: Dictionary[Move, Vector3] = {
-	Move.FRONT_KICK: Vector3(41, 29, 0.18),
-	Move.ROUNDHOUSE_KICK: Vector3(34, 33, 0.17),
-	Move.SIDE_KICK: Vector3(39, 18, 0.21),
-}
+const KickMotion = preload("res://features/player/kick_motion.gd")
 const FPS := 60.0
 
 var _bones: Dictionary[String,Transform3D] = {}
@@ -45,8 +40,15 @@ func _init(body: Skeleton3D) -> void:
 			_parents[bone] = body.get_bone_name(parent)
 
 
-func apply(source: Animation, move: int, base: int) -> Animation:
+func apply(source: Animation, move: int, base: int, duration: float = 0.0) -> Animation:
 	var result := source.duplicate() as Animation
+	if duration > 0.0:
+		# Do chute importado só usamos a duração. A mão fechada vem da guarda.
+		result.loop_mode = Animation.LOOP_NONE
+		result.length = duration
+		for track in result.get_track_count():
+			for key in range(result.track_get_key_count(track) - 1, 0, -1):
+				result.track_remove_key(track, key)
 	_tracks.clear()
 	_bones = _rest.duplicate()
 	for bone in _bones:
@@ -56,54 +58,34 @@ func apply(source: Animation, move: int, base: int) -> Animation:
 			_tracks[bone] = track
 	_position = source.find_track(^"Armature/Skeleton3D:pelvis", Animation.TYPE_POSITION_3D)
 	var hit: float = MoveTimes.STRIKE_SECONDS_BY_MOVE.get(move, 0.0)
-	for frame in range(ceili(source.length * FPS) + 1):
-		_pose(source, result, move, base, minf(frame / FPS, source.length), hit)
+	for frame in range(ceili(result.length * FPS) + 1):
+		_pose(source, result, move, base, minf(frame / FPS, result.length), hit)
 	if move >= 0:
 		_pose(source, result, move, base, hit, hit)
-	if base == Move.ROUNDHOUSE_KICK:
-		_swing(result, "_r", hit + 0.05, hit + 0.20)
-	elif base == Move.SIDE_KICK:
-		_swing(result, "_l", hit - 5.0 / FPS, hit)
+	if move in [Move.FRONT_KICK, Move.ROUNDHOUSE_KICK]:
+		_pose(source, result, move, base, MoveTimes.CHAIN_SECONDS_BY_MOVE[move], hit)
 	return result
-
-
-## A dobra do joelho importado inverte em um quadro ao sair do circular
-## e ao esticar o lateral. Ligar as duas poses pelo arco curto da articulação.
-func _swing(clip: Animation, side: String, first: float, last: float) -> void:
-	for part in ["thigh", "calf", "foot"]:
-		var track := _tracks[part + side]
-		var start := clip.rotation_track_interpolate(track, first)
-		var end := clip.rotation_track_interpolate(track, last)
-		for key in clip.track_get_key_count(track):
-			var t := clip.track_get_key_time(track, key)
-			if t > first and t < last:
-				clip.track_set_key_value(track, key, start.slerp(end, smoothstep(first, last, t)))
 
 
 func _pose(
 	source: Animation, result: Animation, move: int, base: int, t: float, hit: float
 ) -> void:
-	_bones["pelvis"].origin = source.position_track_interpolate(_position, t)
+	var kick := FighterMoves.FLYING_BY_KICK.has(base)
+	var sample := 0.0 if kick else t
+	_bones["pelvis"].origin = source.position_track_interpolate(_position, sample)
 	for bone in _tracks:
-		_bones[bone].basis = Basis(source.rotation_track_interpolate(_tracks[bone], t))
-	var guard := 1.0
-	if PUNCH.has(base):
-		guard = _punch(base, t, hit)
-	elif KICK.has(base):
-		guard = _kick(base, t, hit, move != base)
-	for side in SIDES:
-		_guard(side, guard if _strikes(base, side) else 1.0)
+		_bones[bone].basis = Basis(source.rotation_track_interpolate(_tracks[bone], sample))
+	if kick:
+		_kick(KickMotion.new(move, t, hit), base)
+	elif PUNCH.has(base):
+		_punch(base, t, hit)
+	else:
+		for side in SIDES:
+			_guard(side)
 	for bone in _tracks:
 		var turn := _bones[bone].basis.get_rotation_quaternion()
 		result.rotation_track_insert_key(_tracks[bone], t, turn.normalized())
 	result.position_track_insert_key(_position, t, _bones["pelvis"].origin)
-
-
-func _strikes(move: int, side: String) -> bool:
-	if KICK.has(move):
-		# Esquerda alta, direita livre para o contrapeso.
-		return side == "_r"
-	return move in [Move.JAB, Move.HOOK] if side == "_l" else move in [Move.CROSS, Move.UPPERCUT]
 
 
 func _at(bone: String) -> Transform3D:
@@ -124,35 +106,72 @@ func _hips(at: Vector3, turn: Basis) -> void:
 	_set_turn("pelvis", turn * _at("pelvis").basis)
 
 
-## Na perna de apoio a coxa gira no sentido contrário. Assim a sola conserva
-## o lugar e a orientação enquanto a bacia leva a outra perna até a altura da cabeça.
-func _kick(move: int, t: float, hit: float, flying: bool) -> float:
-	var shape := KICK[move]
-	var reach := smoothstep(shape.z, hit - 0.012, t) * (1.0 - smoothstep(hit + 0.06, hit + 0.20, t))
-	var leg := "thigh_r" if move == Move.SIDE_KICK else "thigh_l"
-	var pivot := _at(leg)
+func _kick(motion: KickMotion, base: int) -> void:
+	var active := "_l" if base == Move.SIDE_KICK else "_r"
+	var other := "_r" if active == "_l" else "_l"
+	var sign_x := 1.0 if active == "_l" else -1.0
+	var foot := _at("foot" + active)
+	var planted := _at("foot" + other)
 	var spine := _at("spine_01")
 	var neck := _at("neck_01")
-	var lift := Basis(Vector3.RIGHT, -deg_to_rad(shape.x + (1.0 if flying else 0.0)) * reach)
-	var lean := Basis(Vector3.RIGHT, -deg_to_rad(shape.y) * reach)
-	var support := _at("foot_l")
-	var hip := pivot.origin + lift * (_at("pelvis").origin - pivot.origin)
-	var roundhouse := move == Move.ROUNDHOUSE_KICK and not flying
-	if roundhouse:
-		# O quadril passa sobre o apoio e leva o peito do pé até o adversário que recuou.
-		hip += Vector3(0.0, -0.035, 0.24) * reach
-	_hips(hip, lift)
-	_set_turn(leg, pivot.basis)
-	if roundhouse and reach > 0.0:
-		_plant("_l", support)
-	_set_turn("spine_01", lean * spine.basis)
-	_set_turn("neck_01", neck.basis)
-	return 1.0 - reach
+	var lift := motion.lift
+	var lean := deg_to_rad(-motion.lean * lift)
+	var turn := Basis(Vector3.UP, deg_to_rad(motion.yaw * lift))
+	var hip := _at("pelvis").origin.lerp(motion.hip, lift)
+	hip.y += 0.31 * motion.air - 0.092 * sin(lift * PI) * (1.0 - motion.air)
+	_hips(hip, Basis(Vector3.RIGHT, lean * 0.72) * turn)
+	_set_turn(
+		"spine_01",
+		(
+			Basis(Vector3.RIGHT, lean * 1.16)
+			* Basis(Vector3.UP, deg_to_rad(motion.twist * lift))
+			* spine.basis
+		)
+	)
+	_set_turn("neck_01", Basis(Vector3.RIGHT, lean * 0.25) * neck.basis)
+	var pivot := Basis(Vector3.UP, deg_to_rad(motion.pivot * lift))
+	var knee := pivot * Vector3(-sign_x * 0.35, 0.0, 1.0)
+	_leg(other, planted.origin + motion.support, knee, pivot * planted.basis)
+	var target := (foot.origin + motion.step).lerp(motion.ankle, lift)
+	# O plano de dobra acompanha a linha quadril–tornozelo. Com um polo fixo
+	# o joelho vira para trás quando o pé recolhido passa sob o quadril.
+	var axis := target - _at("thigh" + active).origin
+	var pole := Vector3(sign_x * 0.16, maxf(0.0, axis.z), -axis.y)
+	if base == Move.ROUNDHOUSE_KICK:
+		var wind := motion.wind * lift
+		pole.z = maxf(pole.z, 0.34 * (1.0 - motion.extension) * wind)
+		pole.y += 0.28 * wind
+	pole = Vector3(sign_x * 0.35, 0.0, 1.0).lerp(pole, lift)
+	var align := Quaternion(foot.basis.y.normalized(), motion.toes.normalized())
+	_leg(active, target, pole, Basis(Quaternion.IDENTITY.slerp(align, lift)) * foot.basis)
+	_guard(other)
+	_counterweight(active, sign_x, motion.opening)
+
+
+## Girar o braço pela lateral. Interpolar a mão em linha reta atravessava
+## o ombro no chute de perfil, invertendo a dobra do cotovelo.
+func _counterweight(side: String, sign_x: float, weight: float) -> void:
+	var upper := "upperarm" + side
+	var fore := "lowerarm" + side
+	var hand := "hand" + side
+	var shoulder := _at(upper).origin
+	var away := Vector3(sign_x * 0.34, -0.18, -0.29)
+	var target := _guard_point(sign_x).lerp(shoulder + away, weight)
+	target.x += sign_x * 0.22 * sin(PI * weight)
+	var pole := Vector3(sign_x * 0.65, -1, -0.25).lerp(Vector3(sign_x, -1, 0), weight)
+	_solve(upper, fore, hand, target, pole)
+	var direction := Vector3(sign_x * 0.7, -0.1, -0.7).normalized()
+	_align_hand(side, _guard_axis(sign_x).slerp(direction, weight))
+
+
+func _leg(side: String, target: Vector3, pole: Vector3, foot: Basis) -> void:
+	_solve("thigh" + side, "calf" + side, "foot" + side, target, pole)
+	_set_turn("foot" + side, foot)
 
 
 ## O pé traseiro continua no chão na carga. A extensão da mão começa depois
 ## do giro do quadril. No uppercut o impulso sobe do joelho até o ombro.
-func _punch(move: int, t: float, hit: float) -> float:
+func _punch(move: int, t: float, hit: float) -> void:
 	var shape := PUNCH[move]
 	var up := move == Move.UPPERCUT
 	var cross := move == Move.CROSS
@@ -161,9 +180,6 @@ func _punch(move: int, t: float, hit: float) -> float:
 	var load := smoothstep(0.0, hit - 0.11, t) * (1.0 - release)
 	var drive := (
 		release * (1.0 - smoothstep(hit + 0.085, hit + (0.15 if move == Move.JAB else 0.27), t))
-	)
-	var reach := (
-		smoothstep(hit - 0.115, hit - 0.01, t) * (1.0 - smoothstep(hit + 0.095, hit + 0.22, t))
 	)
 	var turn := Basis(Vector3.UP, deg_to_rad(shape.z * load + shape.w * drive))
 	var lean := Basis(Vector3.RIGHT, deg_to_rad(12 * load + (-6 if up else 8) * drive))
@@ -174,76 +190,98 @@ func _punch(move: int, t: float, hit: float) -> float:
 	var hip := _at("pelvis").origin
 	hip.y -= shape.x * load + shape.y * drive
 	hip.x += (0.062 if cross or up else -0.065) * (drive - load)
-	hip.z += (0.10 if hook else 0.035) * drive
+	hip.z += (0.13 if hook or up else 0.035) * drive
 	_hips(hip, turn)
 	_set_turn("spine_01", lean * spine.basis)
 	_set_turn("neck_01", neck.basis)
 	_plant("_l", left)
 	_plant("_r", right)
 	var side := "_r" if cross or up else "_l"
-	var shoulder := _at("upperarm" + side).origin
-	var aim := Vector3(-0.02, 1.43, 1.14)
-	if up:
-		aim = Vector3(0.02, 1.65, 0.48)
-	elif hook:
-		aim = Vector3(-0.14, 1.38, 0.63)
-	var direction := (aim - shoulder).normalized()
-	var hand := _at("hand" + side)
-	# A mão encontra o limite do braço aos poucos, sem travar o cotovelo no arranque.
-	var length := (
-		(_at("lowerarm" + side).origin - shoulder).length()
-		+ (_at("hand" + side).origin - _at("lowerarm" + side).origin).length()
-	)
-	var target := hand.origin.lerp(
-		shoulder.direction_to(aim) * minf(length - 0.002, shoulder.distance_to(aim)) + shoulder,
-		reach
-	)
-	if up:
-		# A mão passa à frente do queixo a caminho da subida.
-		target.z += 0.12 * sin(reach * PI)
-	var elbow := Vector3.LEFT if side == "_r" else Vector3.RIGHT
-	var pole := elbow * 0.45 + Vector3.DOWN
-	if hook:
-		pole = Vector3.RIGHT + Vector3.DOWN * 0.15
-	_solve("upperarm" + side, "lowerarm" + side, "hand" + side, target, pole, reach)
-	var wrist := _at("hand" + side).basis
-	var correction := Quaternion(wrist.y.normalized(), direction)
-	_set_turn("hand" + side, Basis(Quaternion.IDENTITY.slerp(correction, reach)) * wrist)
-	return 1.0 - smoothstep(0.0, hit - 0.11, t) * (1.0 - smoothstep(hit + 0.11, hit + 0.28, t))
+	_guard("_l" if side == "_r" else "_r")
+	_strike(move, side, t - hit, load)
+
+
+## O jab já recolhe quando o direto começa. O gancho passa pela linha do
+## alvo e o uppercut continua subindo, mesmo depois do instante de acerto.
+func _strike(move: int, side: String, dt: float, load: float) -> void:
+	var upper := "upperarm" + side
+	var fore := "lowerarm" + side
+	var hand := "hand" + side
+	var sign_x := 1.0 if side == "_l" else -1.0
+	var pole := Vector3(sign_x * 0.65, -1, -0.25)
+	var start := _guard_point(sign_x)
+	var shoulder := _at(upper).origin
+	var aim := Vector3(-0.02, 1.40, 1.15)
+	var reach := smoothstep(-0.105, -0.004, dt)
+	var back := smoothstep(0.105, 0.235, dt)
+	match move:
+		Move.JAB:
+			back = smoothstep(0.052, 0.155, dt)
+		Move.CROSS:
+			start += Vector3(-0.045, -0.07, -0.07) * load
+		Move.HOOK:
+			var sweep := smoothstep(-0.055, 0.087, dt)
+			start += Vector3(0.13, -0.06, -0.065) * load
+			aim = Vector3(0.23 - 0.58 * sweep, 1.42 - 0.14 * sweep, 0.80 - 0.35 * sweep * sweep)
+			pole = pole.lerp(Vector3(1.0, -0.14, 0.0), reach)
+			back = smoothstep(0.064, 0.235, dt)
+		Move.UPPERCUT:
+			var rise := smoothstep(-0.043, 0.085, dt)
+			start = start.lerp(shoulder + Vector3(-0.09, -0.19, 0.25), load)
+			aim = Vector3(0.005, 1.55 + 0.31 * rise, 0.52 - 0.235 * rise)
+			back = smoothstep(0.135, 0.315, dt)
+	reach *= 1.0 - back
+	var length := _bones[fore].origin.length() + _bones[hand].origin.length()
+	var limit := shoulder + (aim - shoulder).limit_length(length - 0.002)
+	var target := start.lerp(limit, reach)
+	if move == Move.UPPERCUT:
+		target.z += 0.104 * sin(PI * reach)
+	if move == Move.HOOK:
+		target.x += 0.10 * sin(PI * reach)
+		pole = pole.lerp(Vector3(0.65, -1, -0.25), back)
+	_solve(upper, fore, hand, target, pole)
+	var axis := _at(fore).basis.y.normalized()
+	_align_hand(side, _guard_axis(sign_x).slerp(axis, reach))
 
 
 func _plant(side: String, foot: Transform3D) -> void:
-	var knee := Vector3(0.5 if side == "_l" else -0.5, 0.0, 1.0)
-	_solve("thigh" + side, "calf" + side, "foot" + side, foot.origin, knee, 0.0)
+	_solve("thigh" + side, "calf" + side, "foot" + side, foot.origin)
 	_set_turn("foot" + side, foot.basis)
 
 
 ## A manopla tem volume para além do punho. Abrir também o cotovelo evita
 ## que o antebraço atravesse o queixo ao proteger a face.
-func _guard(side: String, weight: float) -> void:
-	if weight <= 0.0:
-		return
+func _guard(side: String) -> void:
 	var sign_x := 1.0 if side == "_l" else -1.0
-	var bone := "hand" + side
-	var head := _at("Head").origin
-	var pad := Vector3(sign_x * 0.215, -0.12, 0.245)
-	var upper := "upperarm" + side
-	var fore := "lowerarm" + side
-	var start := _bones[upper].basis
-	var bent := _bones[fore].basis
-	_solve(upper, fore, bone, head + pad, Vector3(sign_x * 0.65, -1, -0.25), 1.0)
-	_bones[upper].basis = start.slerp(_bones[upper].basis, weight)
-	_bones[fore].basis = bent.slerp(_bones[fore].basis, weight)
-	var wrist := _at(bone).basis
-	var up := Vector3(-sign_x * 0.12, 0.93, 0.35).normalized()
-	_set_turn(
-		bone, Basis(Quaternion.IDENTITY.slerp(Quaternion(wrist.y.normalized(), up), weight)) * wrist
+	_solve(
+		"upperarm" + side,
+		"lowerarm" + side,
+		"hand" + side,
+		_guard_point(sign_x),
+		Vector3(sign_x * 0.65, -1, -0.25)
 	)
+	_align_hand(side, _guard_axis(sign_x))
 
 
-## Duas articulações com comprimentos reais. Conserva a torção do membro original.
+func _guard_point(sign_x: float) -> Vector3:
+	return _at("Head").origin + Vector3(sign_x * 0.215, -0.12, 0.245)
+
+
+func _guard_axis(sign_x: float) -> Vector3:
+	return Vector3(-sign_x * 0.12, 0.93, 0.35).normalized()
+
+
+func _align_hand(side: String, axis: Vector3) -> void:
+	var bone := "hand" + side
+	var wrist := _at("lowerarm" + side).basis
+	var tilt := Quaternion(wrist.y.normalized(), axis.normalized())
+	var limit := minf(1.0, deg_to_rad(32.0) / maxf(tilt.get_angle(), 0.001))
+	_set_turn(bone, Basis(Quaternion.IDENTITY.slerp(tilt, limit)) * wrist)
+
+
+## Duas articulações com comprimentos reais. Sem polo, conserva a dobra original.
 func _solve(
-	first: String, mid: String, end: String, target: Vector3, pole: Vector3, share: float
+	first: String, mid: String, end: String, target: Vector3, pole: Vector3 = Vector3.ZERO
 ) -> void:
 	var a := _at(first)
 	var b := _at(mid)
@@ -259,8 +297,17 @@ func _solve(
 	)
 	var along := (upper.length_squared() - lower.length_squared() + length * length) / (2 * length)
 	var bend := sqrt(maxf(0.0, upper.length_squared() - along * along))
-	var side := upper.slide(axis).normalized().slerp(pole.slide(axis).normalized(), share)
-	var joint := axis * along + side.normalized() * bend
-	_set_turn(first, Basis(Quaternion(upper.normalized(), joint.normalized())) * a.basis)
+	var side := (upper if pole.is_zero_approx() else pole).slide(axis).normalized()
+	var joint := axis * along + side * bend
 	var shin := axis * length - joint
+	if first.begins_with("upperarm"):
+		# No rig do aventureiro o cotovelo dobra em torno do eixo X local.
+		# Usar o mesmo eixo nos dois segmentos evita torcer o antebraço.
+		var hinge := side.cross(axis).normalized()
+		var arm := joint.normalized()
+		var fore := shin.normalized()
+		_set_turn(first, Basis(hinge, arm, hinge.cross(arm)))
+		_set_turn(mid, Basis(hinge, fore, hinge.cross(fore)))
+		return
+	_set_turn(first, Basis(Quaternion(upper.normalized(), joint.normalized())) * a.basis)
 	_set_turn(mid, Basis(Quaternion(lower.normalized(), shin.normalized())) * b.basis)

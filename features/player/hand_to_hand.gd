@@ -1,8 +1,6 @@
 extends RefCounted
-## Monta os dez golpes do herói a partir de combat.glb. A mesma biblioteca de origem
-## serve a Varric e outros inimigos. Só o AnimationPlayer do herói recebe as novas poses.
-## Cada par é (tempo do jogo no clipe, pose lida no original), em segundos.
-## A bacia sai primeiro. O punho espera um pouco mais e chega junto com o corpo.
+## Biblioteca privada do herói. Inimigos continuam lendo combat.glb sem alterações.
+## Nos socos cada par é (tempo no clipe, tempo lido no original), em segundos.
 
 # gdlint: disable=constant-name
 const Move = FighterMoves.Move
@@ -13,12 +11,6 @@ const BEATS: Dictionary[Move, Array] = {
 	Move.CROSS: [Vector2(0.15, 0.12), Vector2(0.40, 0.316), Vector2(0.54, 0.56)],
 	Move.HOOK: [Vector2(0.105, 0.09), Vector2(0.27, 0.228), Vector2(0.34, 0.385)],
 	Move.UPPERCUT: [Vector2(0.135, 0.11), Vector2(0.31, 0.259), Vector2(0.43, 0.415)],
-	Move.FRONT_KICK: [Vector2(0.27, 0.24), Vector2(0.424, 0.381), Vector2(0.56, 0.54)],
-	Move.ROUNDHOUSE_KICK: [Vector2(0.25, 0.24), Vector2(0.403, 0.375), Vector2(0.6, 0.745)],
-	Move.SIDE_KICK: [Vector2(0.31, 0.28), Vector2(0.473, 0.422), Vector2(0.66, 0.79)],
-}
-const ARM: Dictionary[Move, String] = {
-	Move.JAB: "_l", Move.CROSS: "_r", Move.HOOK: "_l", Move.UPPERCUT: "_r"
 }
 const FLYING: Dictionary[Move, Move] = {
 	Move.FLYING_FRONT_KICK: Move.FRONT_KICK,
@@ -45,8 +37,12 @@ static func build(source: AnimationLibrary, body: Skeleton3D) -> AnimationLibrar
 		var animation := source.get_animation(clip)
 		var path := StringName("combat/" + clip)
 		var move: Variant = FighterMoves.ANIMATION_BY_MOVE.find_key(path)
-		if move != null and (BEATS.has(move) or FLYING.has(move)):
-			animation = poses.apply(_compose(source, move, animation), move, FLYING.get(move, move))
+		if move != null and BEATS.has(move):
+			animation = poses.apply(_compose(source, move, animation), move, move)
+		elif move != null and (FighterMoves.FLYING_BY_KICK.has(move) or FLYING.has(move)):
+			animation = poses.apply(
+				source.get_animation(&"Fight_Idle"), move, FLYING.get(move, move), animation.length
+			)
 		elif clip == &"Fight_Idle":
 			animation = poses.apply(animation, -1, -1)
 		library.add_animation(clip, animation)
@@ -55,8 +51,7 @@ static func build(source: AnimationLibrary, body: Skeleton3D) -> AnimationLibrar
 
 static func _compose(source: AnimationLibrary, move: Move, clip: Animation) -> Animation:
 	var result := clip.duplicate() as Animation
-	var base: Move = FLYING.get(move, move)
-	var beats: Array = BEATS[base]
+	var beats: Array = BEATS[move]
 	var hit: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
 	for track in clip.get_track_count():
 		if clip.track_get_key_count(track) < 2:
@@ -72,11 +67,6 @@ static func _compose(source: AnimationLibrary, move: Move, clip: Animation) -> A
 			beats[2],
 			Vector2(clip.length, clip.length)
 		]
-		if move != base:
-			# No ar se conserva o tempo de queda do quadril e da perna de apoio.
-			knots.remove_at(4)
-		elif ARM.has(move) and bone.ends_with(ARM[move]) and "arm" in bone:
-			knots[1].x += 0.018
 		# A transferência começa exatamente na postura em que o golpe anterior liga.
 		var link := _link(source, move, bone)
 		var previous := link.find_track(path, kind) if link else -1
@@ -84,7 +74,7 @@ static func _compose(source: AnimationLibrary, move: Move, clip: Animation) -> A
 			var t := clip.track_get_key_time(track, key)
 			var sample := _time(knots, t)
 			var mix := 1.0 - smoothstep(0.04, hit - 0.025, t) if previous >= 0 else 0.0
-			var start := 0.36 if move == Move.CROSS else 0.54
+			var start := MoveTimes.CHAIN_SECONDS_BY_MOVE[Move.JAB]
 			if kind == Animation.TYPE_ROTATION_3D:
 				var turn := clip.rotation_track_interpolate(track, sample)
 				if mix > 0.0:
@@ -107,8 +97,7 @@ static func _compose(source: AnimationLibrary, move: Move, clip: Animation) -> A
 	return result
 
 
-## O direto roda sobre o passo que o jab já deu. Do chute frontal para o circular
-## o joelho recolhido abre para fora sem descer à guarda entre os dois.
+## O direto roda sobre o passo que o jab já deu.
 static func _link(source: AnimationLibrary, move: Move, bone: String) -> Animation:
 	if (
 		bone == "pelvis"
@@ -118,8 +107,6 @@ static func _link(source: AnimationLibrary, move: Move, bone: String) -> Animati
 	):
 		if move == Move.CROSS:
 			return source.get_animation(&"Punch_Jab")
-		if move == Move.ROUNDHOUSE_KICK:
-			return source.get_animation(&"Kick_Front")
 	return null
 
 

@@ -85,6 +85,85 @@ func test_the_cross_stays_out_for_six_frames_and_the_uppercut_drives_up() -> voi
 			assert_gt(_position("pelvis").y - start, 0.24)
 
 
+func test_jab_retracts_first_and_the_two_finishers_follow_through() -> void:
+	_seek(Move.JAB)
+	var out := _position("hand_l").z
+	_seek(Move.JAB, 0.12)
+	assert_gt(out - _position("hand_l").z, 0.24)
+	_seek(Move.CROSS, 0.12)
+	assert_gt(_position("hand_r").z, 0.94)
+	_seek(Move.HOOK)
+	var hook := _position("hand_l")
+	assert_gt(hook.z, 0.70)
+	_seek(Move.HOOK, 0.08)
+	assert_gt(hook.x - _position("hand_l").x, 0.30)
+	_seek(Move.UPPERCUT)
+	var upper := _position("hand_r")
+	_seek(Move.UPPERCUT, 0.085)
+	assert_gt(_position("hand_r").y - upper.y, 0.14)
+	assert_gt(_position("hand_r").y - _position("Head").y, 0.25)
+
+
+func test_kick_load_and_support_distinguish_the_six_attacks() -> void:
+	_seek(Move.FRONT_KICK, -0.10)
+	assert_gt(_position("calf_r").y - _position("foot_r").y, 0.35)
+	_seek(Move.FLYING_FRONT_KICK, -0.14)
+	var lead := _position("foot_l")
+	_seek(Move.FLYING_FRONT_KICK)
+	assert_gt(lead.z - _position("foot_l").z, 0.45)
+	for move: Move in [Move.ROUNDHOUSE_KICK, Move.FLYING_ROUNDHOUSE_KICK]:
+		_seek(move, -0.08)
+		assert_lt(_position("foot_r").x, -0.35)
+		_seek(move, 0.08)
+		assert_gt(_position("foot_r").x, 0.30)
+	_seek(Move.FLYING_ROUNDHOUSE_KICK)
+	assert_gt(_position("foot_l").y, 0.75)
+	_seek(Move.SIDE_KICK)
+	assert_lt(_position("foot_r").y, 0.10)
+	_seek(Move.FLYING_SIDE_KICK)
+	assert_gt(_position("foot_r").y, 0.90)
+	assert_lt(_position("foot_r").z, -0.45)
+
+
+func test_kicks_transfer_weight_without_resetting_the_pose_between_clips() -> void:
+	for move: Move in [Move.FRONT_KICK, Move.ROUNDHOUSE_KICK]:
+		var next := Move.ROUNDHOUSE_KICK if move == Move.FRONT_KICK else Move.SIDE_KICK
+		_seek(move, MoveTimes.CHAIN_SECONDS_BY_MOVE[move] - MoveTimes.STRIKE_SECONDS_BY_MOVE[move])
+		var at_link: Dictionary[String, Vector3] = {}
+		for bone in ["pelvis", "Head", "hand_l", "hand_r", "calf_l", "calf_r", "foot_l", "foot_r"]:
+			at_link[bone] = _position(bone)
+		_seek(next, -MoveTimes.STRIKE_SECONDS_BY_MOVE[next])
+		for bone in at_link:
+			assert_lt(_position(bone).distance_to(at_link[bone]), 0.002, bone)
+
+
+func test_side_kick_shifts_weight_as_soon_as_the_right_foot_lands() -> void:
+	var start := -MoveTimes.STRIKE_SECONDS_BY_MOVE[Move.SIDE_KICK]
+	_seek(Move.SIDE_KICK, start)
+	var planted := _position("foot_r")
+	var ankle := _position("foot_l")
+	_seek(Move.SIDE_KICK, start + 4.0 / 60.0)
+	assert_lt(_position("foot_r").distance_to(planted), 0.002)
+	assert_gt(_position("foot_l").y - ankle.y, 0.06)
+
+
+func test_counterweight_does_not_flip_the_wrist_or_elbow() -> void:
+	for key in _hero.get_animation_list():
+		if not String(key).begins_with("Kick_"):
+			continue
+		var clip := _hero.get_animation(key)
+		for bone in ["lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]:
+			var path := NodePath("Armature/Skeleton3D:" + bone)
+			var track := clip.find_track(path, Animation.TYPE_ROTATION_3D)
+			var last := clip.rotation_track_interpolate(track, 0.0)
+			var worst := 0.0
+			for frame in range(1, ceili(clip.length * 60.0) + 1):
+				var pose := clip.rotation_track_interpolate(track, frame / 60.0)
+				worst = maxf(worst, pose.angle_to(last))
+				last = pose
+			assert_lt(worst, deg_to_rad(52.0), "%s %s" % [key, bone])
+
+
 func test_guard_makes_room_for_the_gauntlets_around_the_chin() -> void:
 	var player := _model._animation_player
 	player.play(&"combat/Fight_Idle", 0.0)
