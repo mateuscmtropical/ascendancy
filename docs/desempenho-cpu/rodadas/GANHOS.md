@@ -7,7 +7,7 @@ O número que decide R4/R5 é **tempo de CPU do processo por quadro**, com pesos
 | R0 | — | `6ca11d9d` | Referência, não um novo ganho | — | 0% por definição | [Auditoria anterior](../resultados/main-a-pr/Roteiros-CPU-main-original.md) |
 | R1 | R0 | `91d8a35e` com correção final do cache (mesmos scripts de `39039375`) | 10,069 → 10,668 ms/quadro **brutos, não comparáveis** | Inconclusivo | Inconclusivo | [92 etapas completas](R1/painel/retomada-resumo.json); GUT completo verde (3.492/3.492), ganho global não isolado |
 | R2 | `91d8a35e` | `9372723c` (corrigido após as reversões) | 10,3893 → 9,9312 ms/quadro brutos | +4,41% bruto, **inconclusivo** | Inconclusivo | [92 etapas/4 processos, R2](R2/painel/FECHAMENTO.md); GUT 3.496/3.496; Python 9/9 + 10/10 |
-| R3 | `9372723c` | investigação em CPU | — | A medir | — | Após as medidas de R3, decidir R4/R5 pelo limiar estrito de 10% |
+| R3 | `9372723c` | runtime `3413e50d`, testes `31a5d984` | 10,8235 → 12,3011 ms/quadro brutos | −13,65% bruto, **não comparável** | Inconclusivo | 92 etapas e 49.704 quadros; apenas 7/23 etapas equivalentes em todos os campos. Aguardando integral final e controle de atribuição. |
 
 **[R1: tabela detalhada dos 27 domínios, 5 operações de magia/terreno e 23 etapas do jogo](R1/TEMPOS.md).**
 
