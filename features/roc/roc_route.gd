@@ -61,8 +61,9 @@ func frame() -> Transform3D:
 		turn += flat.signed_angle_to(far, Vector3.UP) * 0.19
 	var fade := smoothstep(0.0, AHEAD * 2.5, minf(travelled, left()))
 	var bank := -clampf(turn * BANK, -MOST_BANK, MOST_BANK) * fade
-	var up := Vector3.UP if flat.length_squared() > 0.0001 else Vector3.FORWARD
-	var basis := Basis.looking_at(ahead.normalized(), up, true)
+	var direction := ahead.normalized()
+	var up := Vector3.UP if absf(direction.y) < 0.99999 else Vector3.FORWARD
+	var basis := Basis.looking_at(direction, up, true)
 	return Transform3D(basis * Basis(Vector3.BACK, bank), spot())
 
 

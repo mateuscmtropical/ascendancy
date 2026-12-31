@@ -165,3 +165,14 @@ func test_roc_banks_inside_the_turn_and_levels_out_before_landing() -> void:
 		if tick == 0 or tick == 120:
 			assert_almost_eq(frame.basis.y.y, 1.0, 0.001)
 	assert_gt(roll, 0.2)
+
+
+func test_short_final_approach_and_vertical_lift_keep_an_orthonormal_frame() -> void:
+	for way: Vector3 in [Vector3.BACK * 0.005, Vector3.UP * 20, Vector3.DOWN * 20]:
+		var route := RocRoute.new([Vector3.ZERO, way])
+		for at in [0.0, 0.5, 1.0]:
+			route.travelled = route.length() * at
+			var basis := route.frame().basis
+			assert_true(basis.is_finite())
+			assert_almost_eq(basis.determinant(), 1.0, 0.001)
+			assert_true(basis.z.is_equal_approx(way.normalized()))
