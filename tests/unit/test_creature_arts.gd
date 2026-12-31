@@ -208,12 +208,14 @@ func _check_clips(creature: Creature) -> void:
 
 	for move: Dictionary in book["moves"].values():
 		if move.has("clip"):
+			var clip: String = String(move["clip"]).get_file()
+
 			assert_true(
 				(
-					player.has_animation("%s/%s" % [ArtBody.LIBRARY, move["clip"]])
-					or player.has_animation(move["clip"])
+					player.has_animation("%s/%s" % [ArtBody.LIBRARY, clip])
+					or player.has_animation(clip)
 				),
-				"%s: %s" % [book["name"], move["clip"]]
+				"%s: %s" % [book["name"], clip]
 			)
 
 		for clip: Array in move.get("clips", []):

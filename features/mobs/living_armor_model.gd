@@ -2,11 +2,11 @@ class_name LivingArmorModel
 extends BanditModel
 ## Corpo da armadura viva (Creature.Species.LIVING_ARMOR): a casca oca de
 ## art/creatures/living_armor/, uma por classe (BODY_BY_ROLE), no esqueleto do herói e com os clipes
-## do bandido. Nasce congelada na guarda e de olhos apagados, como estátua (o Armos do Zelda, a
-## Animated Armor do D&D), e fora dos alvos da trava de mira, que a entregaria de longe: acorda
-## quando o Creature dela sai do passeio, e então anima, os olhos acendem em azul-frio e a névoa de
-## dentro escapa (ArmorSoul). De volta ao lugar, congela de novo. Estátua de enfeite
-## (is_statue) nunca acorda: o jogador não sabe qual vai se mexer.
+## da classe (tools_src/armor_moves.py). Nasce congelada como estátua, de olhos apagados (o Armos do
+## Zelda, a Animated Armor do D&D), e fora dos alvos da trava de mira, que a entregaria de longe:
+## acorda quando o Creature dela sai do passeio, e então a cabeça se ergue, os braços se armam, os
+## olhos acendem em azul-frio e a névoa de dentro escapa (ArmorSoul). De volta ao lugar, congela de
+## novo. Estátua de enfeite (is_statue) nunca acorda: o jogador não sabe qual vai se mexer.
 
 const EYES_MATERIAL: String = "M_ArmorEyes"
 const VOID_MATERIAL: String = "M_ArmorVoid"
@@ -15,7 +15,7 @@ const METALS: Array[String] = ["M_ArmorPlate", "M_ArmorRim"]
 const DENTS: Texture2D = preload("res://art/town/textures/T_Plaster_Normal.png")
 const MOVES_1: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const MOVES_2: AnimationLibrary = preload("res://art/animations/ual2.glb")
-## Em que pose ela espera, além da guarda ("").
+## Em que pose ela espera; sem nenhuma, em pé, na pose de estátua da classe (Stand).
 const REST_CLIPS: Dictionary[String, Array] = {
 	"sit": [MOVES_1, &"Sitting_Idle"],
 	"kneel": [MOVES_1, &"Fixing_Kneeling"],
@@ -27,6 +27,10 @@ const REST_CLIPS: Dictionary[String, Array] = {
 	"lean": [MOVES_2, &"Idle_Rail"],
 }
 const MEND_CLIP: StringName = &"Mend"
+const REST_CLIP: StringName = &"Rest"
+const ROUSE_CLIP: StringName = &"Rouse"
+## Acordada, até aqui (m) do lugar ela ainda está se levantando; dali, já anda.
+const STILL_WAKING: float = 0.15
 ## Com que cada classe luta (ArmorTactics) e os clipes dela no lugar dos da espada com broquel. A
 ## besta e o cajado são de tools_src/build_armor_arms.py, feitos para os clipes de mira e de magia.
 const MAIN_BY_ROLE: Dictionary[String, String] = {
@@ -42,26 +46,32 @@ const BODY_BY_ROLE: Dictionary[String, String] = {
 	ArmorTactics.ARCHER: "res://art/creatures/living_armor/living_armor_archer.glb",
 	ArmorTactics.MAGE: "res://art/creatures/living_armor/living_armor_mage.glb",
 }
-const FREE_CLIPS: Dictionary[StringName, StringName] = {
-	&"Idle": &"melee/Sword_Idle_Free",
-	&"Walk": &"melee/Walk_Armed_Free",
-	&"Run": &"melee/Run_Armed_Free",
-	&"Hit": &"melee/Hit_Free",
+## O que a outra mão leva: a assassina, a segunda adaga.
+const OFF_BY_ROLE: Dictionary[String, String] = {
+	ArmorTactics.WARRIOR: WARRIOR_SHIELD,
+	ArmorTactics.ASSASSIN: "adaga",
 }
-const CLIPS_BY_ROLE: Dictionary[String, Dictionary] = {
-	ArmorTactics.ASSASSIN:
-	{
-		&"Guard_Walk": &"ual1/Crouch_Fwd",
-		&"Guard_Run": &"ual1/Crouch_Fwd",
-		&"Attack_Heavy": &"melee/Heavy_Thrust_Free",
-	},
-	ArmorTactics.ARCHER: {&"Idle": &"ual1/Pistol_Idle", &"Shoot": &"ual1/Pistol_Shoot"},
-	ArmorTactics.MAGE:
-	{
-		&"Idle": &"melee/Idle_Armed_Free",
-		&"Shoot": &"ual1/Spell_Simple_Shoot",
-		MEND_CLIP: &"ual1/Spell_Simple_Idle",
-	},
+## A adaga do arquivo tem um palmo: na mão de quem tem 2 m ela sumia.
+const DAGGER_SIZE: float = 1.3
+## O cajado fica em pé no punho, a cabeça do lado do polegar: ao longo do antebraço, como o arquivo
+## pede para as outras armas, ele saía pelo cotovelo com a cabeça para trás.
+const STAFF_GRIP: Basis = Basis(
+	Vector3(0.0, 0.0, -1.0), Vector3(0.0, 1.0, 0.0), Vector3(1.0, 0.0, 0.0)
+)
+## Clipe do CreatureBody -> clipe da classe em armor_moves.glb (Warrior_Idle, Mage_Idle...).
+const OWN_CLIPS: Dictionary[StringName, String] = {
+	&"Idle": "Idle",
+	&"Walk": "Walk",
+	&"Guard_Walk": "Walk",
+	&"Run": "Run",
+	&"Hit": "Hit",
+	ROUSE_CLIP: "Rouse",
+}
+## Os que só uma classe tem.
+const MORE_CLIPS: Dictionary[String, Dictionary] = {
+	ArmorTactics.WARRIOR: {&"Block": "Block"},
+	ArmorTactics.ASSASSIN: {&"Guard_Run": "Prowl"},
+	ArmorTactics.MAGE: {MEND_CLIP: "Mend"},
 }
 ## O escudo da ordem, no lugar do broquel de madeira do bandido.
 const WARRIOR_SHIELD: String = "escudo_do_juramento"
@@ -101,6 +111,8 @@ var _eyes: StandardMaterial3D
 var _creature: Creature
 var _glow: Tween
 var _soul: ArmorSoul
+## Onde ela acordou.
+var _post: Vector3
 
 
 func _init() -> void:
@@ -117,15 +129,9 @@ func _ready() -> void:
 	_body.find_children("*", "MeshInstance3D", true, false).filter(_is_shell).map(_weather)
 	_eyes = _own_eyes()
 	_eyes.emission = EYES_COLOR
-
-	if role == ArmorTactics.MAGE:
-		_play_mending_once()
-
 	_eyes.emission_energy_multiplier = 0.0
-
-	if REST_CLIPS.has(rest_pose):
-		_take_rest_pose(REST_CLIPS[rest_pose])
-
+	_animation_player.get_animation_library(&"").add_animation(REST_CLIP, _rest_clip())
+	_take_rest_pose(0.0)
 	_animation_player.advance(0.0)
 	_animation_player.active = false
 	_offer_to_lock(false)
@@ -139,22 +145,35 @@ func _arm_for_role() -> void:
 		rest_pose = _creature.tactics.rest_pose
 
 	main_weapon = MAIN_BY_ROLE.get(role, main_weapon)
+	off_weapon = OFF_BY_ROLE.get(_worn_role(), "")
+	weapon_size = DAGGER_SIZE if role == ArmorTactics.ASSASSIN else 1.0
+	main_grip = STAFF_GRIP if role == ArmorTactics.MAGE else main_grip
+	# O passo de broquel erguido do bandido não é de nenhuma delas.
+	clip_sources.erase(&"Guard_Run")
 
-	if CLIPS_BY_ROLE.has(role):
-		off_weapon = ""
-		clip_sources.merge(FREE_CLIPS, true)
-		clip_sources.merge(CLIPS_BY_ROLE[role], true)
+	for clips: Dictionary in [OWN_CLIPS, MORE_CLIPS.get(_worn_role(), {})]:
+		for clip: StringName in clips:
+			clip_sources[clip] = &"armor/" + _own_clip(clips[clip])
+
+
+## A classe de que ela se veste: sem nenhuma, a do guerreiro.
+func _worn_role() -> String:
+	return role if BODY_BY_ROLE.has(role) else ArmorTactics.WARRIOR
+
+
+## O nome de um clipe desta classe em armor_moves.glb.
+func _own_clip(clip: String) -> StringName:
+	return StringName("%s_%s" % [_worn_role().capitalize(), clip])
 
 
 ## CreatureBody guarda os nós de desenho e cabeça e prepara a sombra antes de entrar na árvore.
 ## Troca só o recurso da casca: esses nós, a pele, o esqueleto e as pegadas continuam os mesmos.
 func _dress_for_role() -> void:
-	var worn: String = role if BODY_BY_ROLE.has(role) else ArmorTactics.WARRIOR
 	var shell: MeshInstance3D = _shell_of(_body)
 	var caster_path: NodePath = NodePath(str(shell.name) + SingleShadow.SHADOW_NAME_SUFFIX)
 	var caster: MeshInstance3D = shell.get_parent().get_node_or_null(caster_path)
 
-	shell.mesh = _mesh_for_role(worn)
+	shell.mesh = _mesh_for_role(_worn_role())
 
 	if caster != null:
 		caster.mesh = SingleShadow.joined_mesh_of(shell.mesh)
@@ -206,16 +225,6 @@ static func _shell_of(body: Node3D) -> MeshInstance3D:
 	return null
 
 
-## A conjuração da cura toca uma vez só: em laço, o corpo ficava ocupado para sempre.
-func _play_mending_once() -> void:
-	var library: AnimationLibrary = _animation_player.get_animation_library(&"")
-	var mending: Animation = library.get_animation(MEND_CLIP).duplicate()
-
-	mending.loop_mode = Animation.LOOP_NONE
-	library.remove_animation(MEND_CLIP)
-	library.add_animation(MEND_CLIP, mending)
-
-
 func _process(_delta: float) -> void:
 	var is_called: bool
 
@@ -229,28 +238,43 @@ func _process(_delta: float) -> void:
 	elif _is_awake and not _glow.is_running():
 		_eyes.emission_energy_multiplier = lerpf(EYES_GLOW, EYES_FERVOR, _soul.fervor())
 
+	# Acordada por um golpe, ela não espera acabar de se levantar para ir: as pernas são do passo.
+	if (
+		_animation_player.current_animation == ROUSE_CLIP
+		and _creature.global_position.distance_to(_post) > STILL_WAKING
+	):
+		_creature._body._is_busy = false
 
-func _take_rest_pose(clip: Array) -> void:
-	_animation_player.get_animation_library(&"").add_animation(
-		&"Rest", (clip[0] as AnimationLibrary).get_animation(clip[1])
-	)
-	_animation_player.play(&"Rest")
 
-	if clip.size() > 2:
+func _rest_clip() -> Animation:
+	var clip: Array = REST_CLIPS.get(rest_pose, [LIBRARIES[&"armor"], _own_clip("Stand")])
+
+	return (clip[0] as AnimationLibrary).get_animation(clip[1])
+
+
+## A pose de espera, em blend segundos. O passo do CreatureBody não toca por cima dela.
+func _take_rest_pose(blend: float) -> void:
+	_animation_player.play(REST_CLIP, blend)
+
+	# Caída: o fim do clipe.
+	if REST_CLIPS.get(rest_pose, []).size() > 2:
 		_animation_player.seek(_animation_player.current_animation_length - 0.02, true)
+
+	if _creature != null:
+		_creature._body._is_busy = true
 
 
 ## Acorda (is_up) ou volta a ser estátua.
 func _rouse(is_up: bool) -> void:
 	_is_awake = is_up
-	_animation_player.active = is_up
-
+	_animation_player.active = true
 	_stir_soul(is_up)
-
-	if is_up and _animation_player.current_animation == "Rest":
-		_animation_player.play(&"Idle", WAKE_SECONDS)
-
 	_offer_to_lock(is_up)
+
+	if is_up:
+		_rise()
+	else:
+		_take_rest_pose(WAKE_SECONDS)
 
 	if _glow != null:
 		_glow.kill()
@@ -259,6 +283,20 @@ func _rouse(is_up: bool) -> void:
 	_glow.tween_property(
 		_eyes, "emission_energy_multiplier", EYES_GLOW if is_up else 0.0, WAKE_SECONDS
 	)
+
+	if not is_up:
+		_glow.tween_callback(func() -> void: _animation_player.active = false)
+
+
+## Da pose de espera à guarda. Quem foi acordada por um golpe já está no tranco dele.
+func _rise() -> void:
+	_post = global_position if _creature == null else _creature.global_position
+
+	if CreatureFlinch.is_reacting(_animation_player):
+		return
+
+	_animation_player.speed_scale = 1.0
+	_animation_player.play(ROUSE_CLIP, 0.0 if rest_pose.is_empty() else WAKE_SECONDS)
 
 
 ## A luz e a névoa de dentro nascem no primeiro despertar: dormindo, a armadura não custa nada.

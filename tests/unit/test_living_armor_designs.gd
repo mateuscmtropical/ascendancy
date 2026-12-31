@@ -7,10 +7,11 @@ const WARRIOR_BODY: String = "res://art/creatures/living_armor/living_armor_warr
 const MOST_TRIANGLES: int = 32000
 const MOST_SHIELD_TRIANGLES: int = 2500
 const ROLES: Array[String] = [ArmorTactics.ASSASSIN, ArmorTactics.ARCHER, ArmorTactics.MAGE]
-const WEAPON: Dictionary[String, String] = {
-	ArmorTactics.ASSASSIN: "adaga",
-	ArmorTactics.ARCHER: "besta",
-	ArmorTactics.MAGE: "cajado",
+## O que cada uma leva nas mãos.
+const HELD: Dictionary[String, Array] = {
+	ArmorTactics.ASSASSIN: ["adaga.glb", "adaga.glb"],
+	ArmorTactics.ARCHER: ["besta.glb"],
+	ArmorTactics.MAGE: ["cajado.glb"],
 }
 
 const MAP_KIND: Dictionary[StringName, StringName] = {
@@ -125,7 +126,7 @@ func test_each_specialist_uses_its_own_body_with_the_same_slot_rig_and_weapon() 
 			model._animation_player.get_node(model._animation_player.root_node), model._body
 		)
 		assert_eq(_rig(model), _rig(warrior), "mesmos nomes, pais e repousos: " + role)
-		assert_eq(attach_paths, [WEAPON[role] + ".glb"], "arma original na mão: " + role)
+		assert_eq(attach_paths, HELD[role], "arma original na mão: " + role)
 		assert_eq(model._eyes.resource_name, "M_ArmorEyes")
 		assert_eq(model._eyes.emission_energy_multiplier, 0.0)
 		assert_false(model._animation_player.active)

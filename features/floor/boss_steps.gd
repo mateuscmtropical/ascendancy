@@ -5,7 +5,7 @@ extends RefCounted
 ## quando o avanço começa.
 
 ## O avanço do golpe para a isto do herói, para a lâmina e não o corpo chegar nele (stop no
-## BossCatalog troca).
+## BossCatalog troca; stops, um por avanço).
 const STOP_SHORT: float = 1.9
 ## Metres a second he gives up to who walks into his blow.
 const GIVES_GROUND: float = 6.0
@@ -40,7 +40,7 @@ func advance(
 			continue
 
 		if index >= _speeds.size():
-			_speeds.append(_gap_to(step.z, move, distance) / (step.y - step.x))
+			_speeds.append(_gap_to(step.z, stop_of(move, index), distance) / (step.y - step.x))
 
 		boss.global_position += CreatureShape.slide_past_walls(
 			boss, boss.global_basis.z * minf(_speeds[index] * delta, maxf(room, 0.0))
@@ -55,6 +55,11 @@ func advance(
 ## Quanto o avanço index do golpe sobe: hops, um por avanço, ou o mesmo hop em todos.
 static func hop_of(move: Dictionary, index: int) -> float:
 	return move["hops"][index] if move.has("hops") else move.get("hop", 0.0)
+
+
+## A quanto do herói o avanço index para: stops, um por avanço, ou o mesmo stop em todos.
+static func stop_of(move: Dictionary, index: int) -> float:
+	return move["stops"][index] if move.has("stops") else move.get("stop", STOP_SHORT)
 
 
 ## Ele não sai da sala dele (sem sala, sem limite).
@@ -73,7 +78,5 @@ func _room_ahead(boss: Creature, distance: float) -> float:
 
 
 ## Quanto o avanço anda; negativo, ele recua isso inteiro.
-func _gap_to(furthest: float, move: Dictionary, distance: float) -> float:
-	var stop: float = move.get("stop", STOP_SHORT)
-
+func _gap_to(furthest: float, stop: float, distance: float) -> float:
 	return clampf(distance - stop, 0.0, furthest) if furthest > 0.0 else furthest

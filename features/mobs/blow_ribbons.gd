@@ -51,6 +51,12 @@ const EDGE_BY_MOVE: Dictionary[StringName, StringName] = {
 	&"bow_whack": NONE,
 	&"arrow_stab": NONE,
 }
+## E o que a armadura viva usa em cada acerto (ArmorIron, a chave with do repertório): o pé que
+## chuta risca, a face do escudo não. A arma segue o golpe.
+const EDGE_BY_IRON: Dictionary[StringName, StringName] = {
+	ArmorIron.FOOT: FEET,
+	ArmorIron.FACE: NONE,
+}
 const COLORS: Dictionary[StringName, Color] = {
 	WEAPON: Color(0.9, 0.94, 1.0, 0.45),
 	ARMS: Color(0.5, 0.95, 0.4, 0.35),
@@ -107,9 +113,12 @@ func _init(body: CreatureBody, tint: Color = Color.TRANSPARENT) -> void:
 	_color = tint
 
 
-## O golpe move corta o ar agora (is_cutting) ou não.
-func cut(is_cutting: bool, move: StringName) -> void:
-	var edge: StringName = EDGE_BY_MOVE.get(move, WEAPON) if is_cutting else NONE
+## O golpe move corta o ar agora (is_cutting) ou não; iron, com o que é este acerto dele.
+func cut(is_cutting: bool, move: StringName, iron: StringName = ArmorIron.MAIN) -> void:
+	var edge: StringName = NONE
+
+	if is_cutting:
+		edge = EDGE_BY_IRON.get(iron, EDGE_BY_MOVE.get(move, WEAPON))
 
 	if edge == _running:
 		return

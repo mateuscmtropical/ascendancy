@@ -7,6 +7,9 @@ extends GutTest
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const MODEL: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const STEP: float = 1.0 / 60.0
+## A cura espera acabar o golpe que ela já começou, e o golpe é sorteado: sem esta folga a conta
+## falhava uma vez em cada quinze.
+const LAST_BLOW_SECONDS: float = 3.0
 
 var _prey: Node3D
 
@@ -135,7 +138,7 @@ func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
 	_run(mage, ArmorTactics.MEND_SECONDS)
 	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.4, 0.01, "the blow broke it")
 
-	_run(mage, ArmorTactics.MEND_EVERY + ArmorTactics.MEND_SECONDS)
+	_run(mage, ArmorTactics.MEND_EVERY + LAST_BLOW_SECONDS + ArmorTactics.MEND_SECONDS)
 	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.65, 0.01, "mended a quarter")
 	assert_almost_eq(scratched.vitals.share(Vitals.Pool.HEALTH), 0.8, 0.01, "not the scratched one")
 

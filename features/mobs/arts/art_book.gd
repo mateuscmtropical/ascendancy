@@ -2,10 +2,9 @@ class_name ArtBook
 extends RefCounted
 ## O repertório de cada bicho comum que luta (CreatureArtist): os golpes, quantos ele liga numa
 ## cadeia e a chance de seguir. As tabelas ficam por família: BeastArts (lobo e javali),
-## GoblinArts, SlimeArts, BladeArts (quem tem o corpo do herói), ArmorArts (a armadura viva por
-## classe), ShellArts (Linkmite, Shelltick), JawArts (Lockjaw), WingArts (Gloamwing)
-## BellArts (Brinebell), WormArts (Delvemaw), HoarArts (Hoarskull)
-## e CapArts (Murkcap).
+## GoblinArts, SlimeArts, BladeArts (quem tem o corpo do herói), ArmorArts e ArmorShotArts (a
+## armadura viva por classe), ShellArts (Linkmite, Shelltick), JawArts (Lockjaw), WingArts
+## (Gloamwing), BellArts (Brinebell), WormArts (Delvemaw), HoarArts (Hoarskull) e CapArts (Murkcap).
 ## Números do Claude; a dificuldade do conjunto é medida em test_creature_balance.
 ##
 ## Do livro: chain, quantos golpes ele liga; go_on, a chance de seguir; rest, a espera até a próxima
@@ -19,12 +18,17 @@ extends RefCounted
 ## - recover: do último acerto até ele voltar à guarda; range: de que distância sai;
 ## - pace: quantas vezes mais rápido ele corre que os tempos escritos (os das poses do chefe);
 ## - from, link: em que segundo começa quando abre, e quando sai ligado de outro golpe;
-## - steps, stop, hop: avanços, a quanto do herói param e o salto, como no BossCatalog;
+## - steps, stop, hop: avanços, a quanto do herói param e o salto, como no BossCatalog; stops e
+##   hops, um por avanço;
 ## - then: os golpes que saem dele; carry: do último acerto até o ligado;
 ## - clip, clips, heavy: como se mostra (ArtBody); squash, spin, rear: o corpo que amassa, o que
 ##   gira e o que empina; still, sem clipe nenhum;
+## - aside: sai de lado, para um lado sorteado: de quando até quando (s) e quantos metros;
+## - with: com o que ela dá cada acerto (ArmorIron: main, off, both, face do escudo, foot), e é isso
+##   que acende e que risca o ar;
 ## - rounds, breaks, chases: responde a quem está nas costas, de escudo erguido ou rolando;
-## - holds: às vezes a arma espera no alto; slams: poeira onde bate; shoots: quantos tiros;
+## - holds: às vezes a arma espera no alto; slams: poeira onde bate o último acerto (ou o de número
+##   slams); shoots: quantos tiros;
 ## - spits: joga uma bola de lodo (BogGlob) que fica isto no ar, em segundos, com o anel no chão;
 ##   tint, a cor dela;
 ## - spikes: puxa uma fila de espinhos de gelo até o herói (IceSpike.line);
@@ -39,6 +43,7 @@ const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 	&"melee": preload("res://art/animations/melee.glb"),
 	&"combat": preload("res://art/animations/combat.glb"),
 	&"links": preload("res://art/animations/sword_links.glb"),
+	&"armor": preload("res://art/animations/armor_moves.glb"),
 }
 const BOOK_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 	Creature.Species.WOLF: BeastArts.WOLF,
@@ -62,12 +67,12 @@ const BOOK_BY_SPECIES: Dictionary[Creature.Species, Dictionary] = {
 }
 const BOOK_BY_ROLE: Dictionary[String, Dictionary] = {
 	ArmorTactics.ASSASSIN: ArmorArts.ASSASSIN,
-	ArmorTactics.ARCHER: ArmorArts.CROSSBOW,
-	ArmorTactics.MAGE: ArmorArts.MAGE,
+	ArmorTactics.ARCHER: ArmorShotArts.CROSSBOW,
+	ArmorTactics.MAGE: ArmorShotArts.MAGE,
 }
 
-static var _wolf_book: Dictionary = (
-	preload("res://features/mobs/arts/wolf_rhythm.tres").repertoire(BeastArts.WOLF)
+static var _wolf_book: Dictionary = preload("res://features/mobs/arts/wolf_rhythm.tres").repertoire(
+	BeastArts.WOLF
 )
 
 

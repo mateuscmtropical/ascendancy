@@ -44,7 +44,7 @@ static func land(
 	if move.has("clouds"):
 		SporeCloud.lay(creature, creature.global_position)
 
-	if move.get("slams", false) and count == (move["strikes"] as Array).size():
+	if hits_ground(move, count):
 		FallDust.burst(
 			creature.get_parent(),
 			creature.global_position + creature.global_basis.z * reach * move.get("dust_at", 0.5),
@@ -53,6 +53,13 @@ static func land(
 
 	_strike_body(creature, move, Vector4(strike.x, energy, reach, strike.w), count)
 	creature._feud.bite(Vector4(strike.x, energy, reach, strike.w))
+
+
+## O acerto de número count (de 1) bate no chão: o último (slams), ou o que slams diz.
+static func hits_ground(move: Dictionary, count: int) -> bool:
+	var which: Variant = move.get("slams", false)
+
+	return count == (which if which is int else (move["strikes"] as Array).size() if which else 0)
 
 
 ## A armadura viva mostra o golpe dela (ArmorStrikes) pelo que o herói fez dele.

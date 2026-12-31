@@ -41,10 +41,13 @@ static func muzzle_of(creature: Creature, move: Dictionary, otherwise: Vector3) 
 	var leaves: Array = move.get("leaves", [])
 	var skeleton: Skeleton3D
 	var spot: Vector3 = otherwise
+	# A armadura da besta também é arqueira (is_archer), e não tem arco: o dela sai pelo leaves.
+	var bows: Array = (
+		creature.find_children("*", "GoblinBow", true, false) if creature.is_archer else []
+	)
 
-	if creature.is_archer and model != null:
-		for bow: GoblinBow in creature.find_children("*", "GoblinBow", true, false):
-			spot = bow.tip()
+	if not bows.is_empty():
+		spot = (bows[0] as GoblinBow).tip()
 	elif model != null and model.has_method(&"muzzle"):
 		spot = model.call(&"muzzle")
 	elif model != null and not leaves.is_empty():

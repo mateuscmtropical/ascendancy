@@ -61,7 +61,7 @@ const MEND_RANGE: float = 14.0
 const MEND_SHARE: float = 0.25
 const MEND_SECONDS: float = 1.6
 const MEND_EVERY: float = 9.0
-const MEND_CLIP: StringName = &"arts/mend"
+const MEND_CLIP: StringName = &"Mend"
 
 var role: String = WARRIOR
 ## Quanto de desnível ela ainda vê e persegue.

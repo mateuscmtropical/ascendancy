@@ -255,7 +255,8 @@ func _strike_on_his_feet(
 			)
 
 	assert_gt(start.distance_to(foe.global_position), 0.15, "o corpo avançou")
-	assert_gt(_slips.size(), 5, "pés parados medidos")
+	# A estocada da armadura é um salto: só há pé parado até ela sair do chão.
+	assert_gt(_slips.size(), 4, "pés parados medidos")
 	_slips.append(0.0)
 	assert_lt(_slips.max(), MAX_SLIP, "metros num quadro")
 	assert_lt(stance_error, MAX_STANCE_ERROR, "metros da posição do clipe no acerto")

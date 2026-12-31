@@ -10,10 +10,32 @@ const MELEE: Dictionary[String, StringName] = {
 	ArmorTactics.ASSASSIN: &"slice",
 	ArmorTactics.MAGE: &"staff_sweep",
 }
+## Classe, golpe e com o que é cada acerto (ArmorIron.all_of: a direita, a esquerda e o pé).
+const WITH: Array = [
+	[ArmorTactics.WARRIOR, &"rim_punch", [1]],
+	[ArmorTactics.WARRIOR, &"iron_rush", [1, 0]],
+	[ArmorTactics.WARRIOR, &"windup_cut", [0]],
+	[ArmorTactics.ASSASSIN, &"twin_stab", [0, 1]],
+	[ArmorTactics.ASSASSIN, &"heel_wheel", [0, 2]],
+	[ArmorTactics.ARCHER, &"stock_kick", [2]],
+	[ArmorTactics.MAGE, &"staff_vault", [0, 2, 2]],
+]
 const SHOTS: Dictionary[String, StringName] = {
 	ArmorTactics.ARCHER: &"bolt",
 	ArmorTactics.MAGE: &"orb",
 }
+## Classe, golpe e o que risca o ar em cada acerto.
+const DRAWN: Array = [
+	[ArmorTactics.WARRIOR, &"rim_punch", [BlowRibbons.NONE]],
+	[ArmorTactics.WARRIOR, &"iron_rush", [BlowRibbons.NONE, BlowRibbons.WEAPON]],
+	[ArmorTactics.WARRIOR, &"measured_cuts", [BlowRibbons.WEAPON, BlowRibbons.WEAPON]],
+	[ArmorTactics.ASSASSIN, &"twin_stab", [BlowRibbons.WEAPON, BlowRibbons.WEAPON]],
+	[ArmorTactics.ASSASSIN, &"heel_wheel", [BlowRibbons.WEAPON, BlowRibbons.FEET]],
+	[ArmorTactics.ARCHER, &"stock_kick", [BlowRibbons.FEET]],
+	[ArmorTactics.MAGE, &"staff_vault", [BlowRibbons.WEAPON, BlowRibbons.FEET, BlowRibbons.FEET]],
+]
+## Quanto (s) o clipe pode estar fora do segundo do acerto.
+const ON_TIME: float = 0.004
 
 var _world: Node3D
 var _hero: PlayerController
@@ -50,22 +72,48 @@ func test_the_weapon_lights_up_before_the_blow_and_goes_out_after() -> void:
 
 		strikes._process(STEP)
 		assert_false(strikes._star.visible, role)
-		assert_eq(strikes._blade.size(), 2, role)
-		assert_gt(strikes._iron.size(), 0, role)
+		assert_true(strikes._irons[0].has_edge, role)
+		assert_gt(strikes._irons[0].parts.size(), 0, role)
 		creature._artist._begin(MELEE[role])
 		_advance(creature, creature._artist._strikes()[0].x / creature._artist._pace - 0.08)
 		assert_gt(strikes.heat, 0.6, role + ": acende antes")
 		assert_true(strikes._gather.emitting, role)
 		assert_true(strikes._light.visible, role)
-		assert_not_null(strikes._iron[0].material_overlay, role)
+		assert_not_null(strikes._irons[0].parts[0].material_overlay, role)
 		creature._artist.drop()
 
 		for step in 60:
 			strikes._process(STEP)
 
 		assert_false(strikes._light.visible, role + ": apaga depois")
-		assert_null(strikes._iron[0].material_overlay, role)
+		assert_null(strikes._irons[0].parts[0].material_overlay, role)
 		assert_false(strikes._flames.emitting, role)
+		creature.free()
+
+
+## Na pancada de escudo quem acendia era a espada parada, e na adaga da esquerda, a da direita.
+func test_what_strikes_is_what_lights_up() -> void:
+	for case: Array in WITH:
+		var creature: Creature = _spawn(case[0], 1.6)
+		var strikes: ArmorStrikes = _model(creature).strikes
+		var struck: Array = []
+
+		creature._artist._begin(case[1])
+
+		while struck.size() < (case[2] as Array).size():
+			var before: int = creature._artist._done
+
+			_advance(creature, creature._artist.seconds_to_strike() - 0.04)
+			struck.append(strikes._irons.find(strikes._next))
+			assert_true(
+				strikes._star.global_position.is_equal_approx(strikes._next.ends()[1]), case[1]
+			)
+			assert_gt(strikes.heat, 0.5, case[1])
+
+			while creature._artist._done == before:
+				_advance(creature, STEP)
+
+		assert_eq(struck, case[2], case[1])
 		creature.free()
 
 
@@ -79,10 +127,83 @@ func test_the_blade_draws_a_moon_of_its_own_and_not_the_plain_ribbon() -> void:
 		trails = creature._body.get_children().filter(
 			func(node: Node) -> bool: return node is BladeTrail
 		)
-		assert_eq(trails.size(), 1, role)
-		assert_true(trails[0] is SoulEdge, role)
-		assert_true(trails[0].is_cutting_now(), role)
+		assert_eq(trails.size(), 2 if role == ArmorTactics.ASSASSIN else 1, role)
+
+		for trail: BladeTrail in trails:
+			assert_true(trail is SoulEdge, role)
+			assert_true(trail.is_cutting_now(), role)
+
 		creature.free()
+
+
+## Um golpe com o nome de um golpe de garra (o do lobo) riscava com as garras que ela não tem.
+func test_every_blow_with_the_weapon_draws_its_moon() -> void:
+	for role: String in LivingArmorModel.BODY_BY_ROLE:
+		var creature: Creature = _spawn(role, 1.6)
+
+		for move: StringName in creature._artist._moves:
+			var blow: Dictionary = creature._artist._moves[move]
+			var trails: Array
+
+			if blow["strikes"].is_empty() or blow.has("shoots") or move == &"rim_punch":
+				continue
+
+			trails = creature._artist._ribbons._trails(
+				BlowRibbons.EDGE_BY_MOVE.get(move, &"weapon")
+			)
+			assert_gt(trails.size(), 0, "%s: %s" % [role, move])
+
+		creature.free()
+
+
+## Com o calcanhar batendo, quem riscava eram as adagas; com o escudo, a espada que vinha atrás.
+func test_what_strikes_is_what_draws_in_the_air() -> void:
+	for case: Array in DRAWN:
+		var creature: Creature = _spawn(case[0], 1.6)
+		var artist: CreatureArtist = creature._artist
+		var drawn: Array = []
+
+		artist._begin(case[1])
+
+		while artist.is_striking():
+			var before: int = artist._done
+
+			artist.act(STEP)
+
+			if artist._done > before:
+				drawn.append(artist._ribbons._running)
+
+		assert_eq(drawn, case[2], case[1])
+		creature.free()
+
+
+## A pausa do acerto (HitFreeze) solta o corpo um quadro depois do relógio do golpe. Com os quatro
+## acertos num clipe só, o clarão do terceiro abria com a lâmina ainda atrás dela.
+func test_every_hit_of_a_phrase_finds_the_blade_where_it_strikes() -> void:
+	var creature: Creature = _spawn(ArmorTactics.WARRIOR, 1.6)
+	var artist: CreatureArtist = creature._artist
+	var player: AnimationPlayer = creature.pose_player()
+	var strikes: Array = artist._moves[&"oath_chain"]["strikes"]
+
+	artist._begin(&"oath_chain")
+
+	while artist.is_striking():
+		var before: int = artist._done
+
+		artist.act(STEP)
+
+		if artist._done == before:
+			assert_almost_eq(player.current_animation_position, artist._clock, STEP * 1.2)
+			player.advance(STEP)
+
+			continue
+
+		assert_almost_eq(
+			player.current_animation_position, strikes[before].x, ON_TIME, "blow %d" % artist._done
+		)
+		# O quadro do acerto e os da pausa não andam; ela acaba no fim de um quadro desenhado.
+		HitFreeze.hold(creature, player, 60)
+		HitFreeze._release(weakref(creature), weakref(player))
 
 
 func test_a_blow_that_lands_opens_on_the_hero_and_hurts_the_same() -> void:
