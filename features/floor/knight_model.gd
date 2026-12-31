@@ -294,6 +294,7 @@ func _add_clips() -> void:
 			if not library.has_animation(clip):
 				library.add_animation(clip, source.get_animation(clip))
 
+	WholeClips.complete(library, _body.get_node(CharacterModel.SKELETON_PATH))
 	_animation_player.add_animation_library(&"", library)
 
 

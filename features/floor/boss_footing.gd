@@ -12,7 +12,8 @@ enum Way { CIRCLE, BACK, PRESS }
 ## Quanto pesa cada jeito.
 const WEIGHTS: Dictionary[Way, float] = {Way.CIRCLE: 1.0, Way.BACK: 0.45, Way.PRESS: 0.35}
 ## Parte do passo e da corrida dele (speed no BossCatalog) que cada jeito toma: do passo, x; do que
-## falta até a corrida, y.
+## falta até a corrida, y. Quem corre muito mais do que anda tem outro par para isto (stalk): com a
+## corrida dele, rodeando ele passava do passo e tocava a corrida, de lado e de costas.
 const PACES: Dictionary[Way, Vector2] = {
 	Way.CIRCLE: Vector2(1.0, 0.22), Way.BACK: Vector2(1.0, 0.12), Way.PRESS: Vector2(0.9, 0.0)
 }
@@ -66,7 +67,7 @@ func steps() -> bool:
 ## Um passo do chefe sem dar as costas ao herói.
 func shift(boss: Boss, delta: float) -> void:
 	var to_prey: Vector3 = boss._flat(boss.prey.global_position - boss.global_position)
-	var step: Vector3 = pace(to_prey, boss._info["speed"])
+	var step: Vector3 = pace(to_prey, boss._info.get("stalk", boss._info["speed"]))
 
 	boss._track(delta)
 	_is_stepping = true
