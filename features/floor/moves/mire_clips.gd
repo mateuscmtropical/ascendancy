@@ -86,8 +86,28 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 			],
 			# Esparramado: a abertura.
 			[1.4, "out", {"swell": Vector3(1.64, 0.34, 1.52)}],
+			# Onda até a borda. O rosto sobe antes dos braços (slime, 4–5,5 s).
+			[
+				1.54,
+				"out",
+				{
+					"swell": Vector3(1.46, 0.5, 1.43),
+					"head": Vector3(-32, 0, 0),
+					"hand.L": Vector3(0.61, 0.75, 0.14),
+					"hand.R": Vector3(-0.61, 0.75, 0.14)
+				}
+			],
 			[1.7, "ease", {"swell": Vector3(1.5, 0.42, 1.4)}],
 			[2.0, "ease", {"swell": Vector3(1.6, 0.37, 1.48)}],
+			[
+				2.19,
+				"ease",
+				{
+					"head": Vector3(-21, 0, 0),
+					"hand.L": Vector3(0.45, 0.8, 0.1),
+					"hand.R": Vector3(-0.45, 0.8, 0.1)
+				}
+			],
 			[2.5, "ease", {"swell": Vector3(1.5, 0.42, 1.4)}],
 			[2.85, "ease", {"swell": Vector3(1.5, 0.42, 1.4)}],
 			[
@@ -282,6 +302,18 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[1.4, "out", {"swell": Vector3(1.3, 0.68, 1.32), "hips_at": Vector3(0, -0.16, 0.14)}],
+			# Pântano, 65–67 s. Um lado solta antes de o outro sair da lama.
+			[
+				1.58,
+				"out",
+				{
+					"chest": Vector3(19, 9, -7),
+					"head": Vector3(-22, -7, 0),
+					"swell": Vector3(1.08, 0.92, 1.14),
+					"hand.L": Vector3(0.32, 1.04, 0.75),
+					"hand.R": Vector3(-0.18, 0.89, 0.94)
+				}
+			],
 			# Puxa os punhos do lodo.
 			[
 				1.95,
