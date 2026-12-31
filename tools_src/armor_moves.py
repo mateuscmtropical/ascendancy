@@ -32,14 +32,12 @@ Prints what each one measures: when the weapon is fastest, how low it goes, what
 """
 
 import sys
-from inspect import signature
 from pathlib import Path
 
 import numpy as np
 
 from armor_body import CLIPS, FPS, LEGS, PALM, Bent, Sources, chest_of, faced, fist, flipped, held, smooth, keyed, stood, turn_of, turned, watching
 from clip_poses import SIDES, about, between, carried, ease, slerp, times, unit, write
-import clip_poses
 
 # poses made in a second and written in one: the engine reads the file at 60
 RATE = 60.0
@@ -415,9 +413,7 @@ def main() -> None:
             clips[clip] = made(one, told)
             measured(clip, one, told, clips[clip])
 
-    # the writer takes the rate as an argument or has it as its own
-    clip_poses.RATE = RATE
-    write(out, sources.rig, clips, **({"rate": RATE} if "rate" in signature(write).parameters else {}))
+    write(out, sources.rig, clips, RATE)
     print(f"{out} {out.stat().st_size / 1e6:.2f} MB, {len(clips)} clips")
 
 
