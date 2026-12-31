@@ -95,14 +95,13 @@ static func begin(
 ) -> void:
 	var strikes: Array = move.get("strikes", [])
 	var blend: float = LINK_BLEND_SECONDS if is_linked else BLEND_SECONDS
+	var clip: StringName = _timed_clip(move_name, move)
 
 	if is_linked:
 		_level(body)
 
-	if move.has("clip"):
-		_play(body, String(move["clip"]).get_file(), blend, pace, clock)
-	elif move.has("clips") and not strikes.is_empty():
-		_play(body, move_name, blend, pace, clock)
+	if clip != &"":
+		_play(body, clip, blend, pace, clock)
 	elif move.has("clips"):
 		# O recuo só tem um clipe e não tem contato.
 		var dodge: Array = move["clips"][0]
@@ -112,6 +111,19 @@ static func begin(
 
 	# O tranco de um golpe leve não corta o clipe.
 	body._windup_seconds = (strikes[-1].x - clock) / pace if not strikes.is_empty() else 0.0
+
+
+## O clipe do golpe neste segundo dele; is_now, já neste quadro: a pose do contato, que a pausa do
+## acerto (HitFreeze) segura.
+static func show_at(
+	body: CreatureBody, move_name: StringName, move: Dictionary, second: float, is_now: bool = false
+) -> void:
+	var player: AnimationPlayer = body._animation_player
+	var clip: StringName = _timed_clip(move_name, move)
+
+	# Num tranco ou no ataque da espécie, o relógio do golpe não é o do clipe.
+	if player != null and clip != &"" and player.current_animation == _path_of(player, clip):
+		player.seek(second, is_now)
 
 
 ## Só reinicia o ataque padrão da espécie. As sequências já incluem a volta.
@@ -260,18 +272,31 @@ static func _play_own(body: CreatureBody, move: Dictionary, left: float) -> void
 	body.wind_up(left, usual / left, move.get("heavy", false))
 
 
+## O clipe que traz o golpe inteiro, no relógio dele; vazio, nenhum.
+static func _timed_clip(move_name: StringName, move: Dictionary) -> StringName:
+	if move.has("clip"):
+		return StringName(String(move["clip"]).get_file())
+
+	return move_name if move.has("clips") and not move.get("strikes", []).is_empty() else &""
+
+
+## Onde o clipe está: no repertório dele ou, senão, no próprio modelo (o tiro do goblin).
+static func _path_of(player: AnimationPlayer, clip: StringName) -> StringName:
+	var path: StringName = StringName("%s/%s" % [LIBRARY, clip])
+
+	return path if player.has_animation(path) else clip
+
+
 static func _play(
 	body: CreatureBody, clip: StringName, blend: float, speed: float, from: float
 ) -> void:
 	var player: AnimationPlayer = body._animation_player
-	var path: String = "%s/%s" % [LIBRARY, clip]
+	var path: StringName
 
 	if player == null:
 		return
 
-	# Clipe do próprio modelo (o tiro do goblin).
-	if not player.has_animation(path):
-		path = clip
+	path = _path_of(player, clip)
 
 	if not player.has_animation(path):
 		return

@@ -9,8 +9,11 @@ extends RefCounted
 const MAIN: StringName = &"main"
 const OFF: StringName = &"off"
 const BOTH: StringName = &"both"
+const FACE: StringName = &"face"
 const FOOT: StringName = &"foot"
-const IRONS: Dictionary[StringName, Array] = {MAIN: [0], OFF: [1], BOTH: [0, 1], FOOT: [2]}
+const IRONS: Dictionary[StringName, Array] = {
+	MAIN: [0], OFF: [1], BOTH: [0, 1], FACE: [1], FOOT: [2]
+}
 const SHIELD_FACE: String = "face_center"
 const KICKING_FOOT: String = "foot_r"
 ## Metade da largura do que solta fogo: um fio, e a face do escudo.

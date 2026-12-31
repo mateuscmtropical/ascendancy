@@ -19,6 +19,9 @@ const FACING: float = 1.2
 ## chão.
 const HUNG: Vector2 = Vector2(0.56, 1.1)
 const DRAGGED: Vector2 = Vector2(0.2, 0.46)
+## O herói é um tronco desta grossura (m), e a cabeça de quem bate, uma bola desta.
+const HERO_RADIUS: float = 0.2
+const HEAD_RADIUS: float = 0.12
 
 var _prey: Node3D
 
@@ -156,6 +159,41 @@ func test_each_step_rises_by_its_own_height_and_any_blow_can_hit_the_ground() ->
 	assert_true(ArtStrike.hits_ground(move, 1) and not ArtStrike.hits_ground(move, 2))
 
 
+func test_each_step_can_stop_at_its_own_distance() -> void:
+	var move: Dictionary = {"stops": [1.4, 1.0]}
+
+	assert_eq(BossSteps.stop_of(move, 0), 1.4)
+	assert_eq(BossSteps.stop_of(move, 1), 1.0)
+	assert_eq(BossSteps.stop_of({"stop": 1.2}, 1), 1.2)
+	assert_eq(BossSteps.stop_of({}, 0), BossSteps.STOP_SHORT)
+
+
+## A assassina dava as estocadas de perto demais, com a cabeça dentro do peito dele.
+func test_nobody_puts_the_head_through_the_hero() -> void:
+	for role: String in LivingArmorModel.BODY_BY_ROLE:
+		var statue: LivingArmorModel = _statue(role)
+		var skeleton: Skeleton3D = statue._body.get_node(CharacterModel.SKELETON_PATH)
+		var head: int = skeleton.find_bone("Head")
+
+		for name: StringName in _book(role)["moves"]:
+			var move: Dictionary = _book(role)["moves"][name]
+
+			if move.has("shoots"):
+				continue
+
+			for strike: Vector4 in move["strikes"]:
+				var at: Vector3
+
+				_pose(statue, _worn(statue, move), strike.x)
+				at = skeleton.get_bone_global_pose(head).origin
+				at.z -= _stands_at(move, strike.x)
+				assert_gt(
+					Vector2(at.x, at.z).length(),
+					HERO_RADIUS + HEAD_RADIUS,
+					"%s at %.2f" % [name, strike.x]
+				)
+
+
 ## Uma versão do revés da assassina acabava de costas para ele. Quem dá a volta inteira pega em todo
 ## lado, olhe para onde olhar.
 func test_whoever_strikes_looks_at_the_hero() -> void:
@@ -224,15 +262,24 @@ func test_the_side_is_drawn_only_for_who_goes_aside() -> void:
 
 ## O clipe do golpe, já na biblioteca de quem o dá.
 func _worn(statue: LivingArmorModel, move: Dictionary) -> StringName:
-	statue._animation_player.add_animation_library(
-		ArtBody.LIBRARY, ArtBody.library_of(_book(statue.role))
-	)
+	if not statue._animation_player.has_animation_library(ArtBody.LIBRARY):
+		statue._animation_player.add_animation_library(
+			ArtBody.LIBRARY, ArtBody.library_of(_book(statue.role))
+		)
 
 	return StringName("%s/%s" % [ArtBody.LIBRARY, String(move["clip"]).get_file()])
 
 
 func _has_a_front(strike: Vector4) -> bool:
 	return strike.w < 360.0
+
+
+## A que distância do herói o último passo antes deste segundo a deixou.
+func _stands_at(move: Dictionary, second: float) -> float:
+	var steps: Array = move["steps"]
+	var last: int = steps.filter(func(step: Vector3) -> bool: return step.x < second).size() - 1
+
+	return BossSteps.stop_of(move, last)
 
 
 func _book(role: String) -> Dictionary:

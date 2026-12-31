@@ -40,6 +40,8 @@ var _name: StringName = &""
 var _clock: float = 0.0
 var _pace: float = 1.0
 var _done: int = 0
+## O corpo está parado na pose do último acerto: no próximo passo volta ao relógio.
+var _is_at_contact: bool = false
 var _chain: int = 0
 var _has_linked: bool = false
 var _hold_left: float = 0.0
@@ -133,14 +135,18 @@ func act(delta: float) -> void:
 		ArtBody.hold(_creature._body, _hold_left > 0.0)
 
 	_clock += step
+
+	# A pausa do acerto (HitFreeze) solta o corpo um quadro depois do relógio: num clipe de quatro
+	# acertos, o clarão do terceiro abria com a lâmina ainda atrás.
+	if _is_at_contact:
+		_is_at_contact = false
+		ArtBody.show_at(_creature._body, _name, _move, _clock)
+
 	_track(delta)
 	_walk(step)
 	_feet.follow(delta, seconds_to_strike())
 	ArtBody.shape(_creature._body, _move, _clock, _side)
-	_ribbons.cut(
-		not _move.has("shoots") and BossStrike.is_cutting(_strikes(), _clock, BlowRibbons.SPAN),
-		_name
-	)
+	_draw_cut()
 
 	while _done < _strikes().size() and _clock >= _strikes()[_done].x:
 		_land(_strikes()[_done])
@@ -157,6 +163,13 @@ func act(delta: float) -> void:
 
 	if _clock >= _end():
 		_finish()
+
+
+## Com o que ele dá o acerto de número index (a chave with do golpe); sem dizer, com a arma.
+func iron_of(index: int) -> StringName:
+	var ways: Array = _move.get("with", [ArmorIron.MAIN])
+
+	return ways[mini(index, ways.size() - 1)]
 
 
 ## Quanto falta para o próximo acerto, em segundos de verdade; INF sem nenhum a caminho.
@@ -179,6 +192,7 @@ func _begin(move: StringName) -> void:
 		_move.get("pace", 1.0) * _creature._random.randf_range(1.0 - PACE_SPREAD, 1.0 + PACE_SPREAD)
 	)
 	_done = 0
+	_is_at_contact = false
 	_has_linked = false
 	_steps.restart()
 
@@ -202,12 +216,25 @@ func _begin(move: StringName) -> void:
 
 func _land(strike: Vector4) -> void:
 	_done += 1
+	_is_at_contact = true
+	ArtBody.show_at(_creature._body, _name, _move, strike.x, true)
 	ArtStrike.land(_creature, _move, strike, _done, _book.get("power", 1.0) * share)
 
 	if not is_busy():
 		return
 
 	ArtBody.struck(_creature._body, _move, _done, _clock, _pace)
+
+
+## O risco no ar do acerto que está passando, do que bate nele: a arma, o pé.
+func _draw_cut() -> void:
+	var strikes: Array = [] if _move.has("shoots") else _strikes()
+	var passing: int = strikes.find_custom(
+		func(strike: Vector4) -> bool: return _clock <= strike.x + BlowRibbons.SPAN.y
+	)
+	var is_cutting: bool = passing >= 0 and _clock >= strikes[passing].x - BlowRibbons.SPAN.x
+
+	_ribbons.cut(is_cutting, _name, iron_of(maxi(passing, 0)))
 
 
 ## O golpe ligado sai na hora, se a cadeia segue e algum alcança.

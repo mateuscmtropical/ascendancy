@@ -6,7 +6,7 @@ const STEP: float = 1.0 / 60.0
 const AWAY: float = 8.0
 
 var _prey: Node3D
-## A boca do tiro no instante de cada passo, antes de o corpo seguir.
+## A boca do tiro depois de cada passo do golpe, antes de o corpo seguir.
 var _muzzle: Vector3
 
 
@@ -146,8 +146,8 @@ func _run(creature: Creature, second: float) -> void:
 	while creature._artist.is_busy() and creature._artist._clock < second:
 		# Os ossos chegam às peças presas neles; e quem acabou de sair ainda não voou.
 		await get_tree().process_frame
-		_muzzle = ShotCharge.muzzle_of(creature, creature._artist._move, _chest_of(creature))
 		creature._artist.act(STEP)
+		_muzzle = ShotCharge.muzzle_of(creature, creature._artist._move, _chest_of(creature))
 
 		if player != null:
 			player.advance(STEP)

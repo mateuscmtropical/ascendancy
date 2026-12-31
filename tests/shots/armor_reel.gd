@@ -19,6 +19,15 @@ const LIGHT: float = 1.1
 const AMBIENT: float = 1.15
 const MOVES_FROM: Vector3 = Vector3(4.4, 1.0, 0.6)
 const FIGHT_FROM: Vector3 = Vector3(5.2, 1.6, -1.6)
+## Na luta a câmera dá a volta: destas direções fica com a que vê os dois sem nada na frente, mais
+## de lado para eles e mais perto de onde ela já está. Quanto pesa cada coisa, e quão depressa gira.
+const WAYS_ROUND: int = 24
+const HIDDEN_COSTS: float = 6.0
+const END_ON_COSTS: float = 1.6
+const ROUND_EASE: float = 2.4
+const FIGHT_SPARE: float = 3.4
+## As alturas (m) em que ela precisa ver cada um.
+const SEEN_AT: Array[float] = [0.6, 1.6]
 ## O que o herói faz na luta livre: [segundos, teclas].
 const WALK: Array = [
 	[3.0, []],
@@ -32,6 +41,11 @@ const WALK: Array = [
 
 var _label: Label = Label.new()
 var _shown: String = ""
+## Até que distância do herói o golpe de agora a leva: já cabe no quadro antes de ela saltar.
+var _will_be_apart: float = 0.0
+var _is_going_round: bool = false
+## De que lado (rad) a câmera olha a luta.
+var _side: float = 0.0
 
 
 func _run() -> void:
@@ -77,6 +91,67 @@ func _process(delta: float) -> void:
 	_label.text = now
 
 
+func _aim_at_fight() -> void:
+	var hero: Vector3 = _player.global_position
+	var way: Vector3 = _awake[0].global_position - hero
+	var apart: float = maxf(way.length(), _will_be_apart)
+	var look: Vector3 = hero + way.normalized() * apart * _share + Vector3.UP * 1.05
+	var from: Vector3 = _from
+	var spare: float = FIGHT_SPARE if _is_going_round else SPARE
+
+	from *= maxf((apart + spare) / WIDE_PER_METRE / from.length(), 1.0)
+	from = from.rotated(Vector3.UP, TURN)
+
+	if _is_going_round:
+		var delta: float = get_process_delta_time()
+
+		_side = lerp_angle(_side, _best_side(look, from, way), 1.0 - exp(-ROUND_EASE * delta))
+		from = from.rotated(Vector3.UP, _side)
+
+	_aim(look + from, look)
+
+
+## A direção de menor custo entre as em volta da luta.
+func _best_side(look: Vector3, from: Vector3, way: Vector3) -> float:
+	var best: float = _side
+	var least: float = INF
+
+	for index in WAYS_ROUND:
+		var side: float = _side + TAU * index / WAYS_ROUND
+		var eye: Vector3 = look + from.rotated(Vector3.UP, side)
+		var off: Vector3 = (eye - look) * Vector3(1.0, 0.0, 1.0)
+		var cost: float = absf(angle_difference(_side, side))
+
+		cost += END_ON_COSTS * absf(off.normalized().dot(way.normalized()))
+		cost += HIDDEN_COSTS * _hidden_from(eye)
+
+		if cost < least:
+			least = cost
+			best = side
+
+	return best
+
+
+## A parte dos dois que tem alguma coisa na frente, vista de eye.
+func _hidden_from(eye: Vector3) -> float:
+	var spots: Array[Vector3] = []
+
+	for height in SEEN_AT:
+		spots.append(_player.global_position + Vector3.UP * height)
+		spots.append(_awake[0].global_position + Vector3.UP * height)
+
+	return spots.filter(_is_hidden.bind(eye)).size() / float(spots.size())
+
+
+func _is_hidden(spot: Vector3, eye: Vector3) -> bool:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(eye, spot)
+
+	ray.exclude = [_player.get_rid()]
+	ray.hit_from_inside = true
+
+	return not get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
 func _film_moves(role: String) -> void:
 	var book: Dictionary = ArtBook.BOOK_BY_ROLE.get(role, ArmorArts.WARRIOR)
 	var first: int
@@ -102,6 +177,7 @@ func _show_move(role: String, move: StringName, art: Dictionary) -> void:
 	)
 
 	_awake.assign([creature])
+	_will_be_apart = _furthest(creature, art)
 	creature.alert()
 	_aim_at_fight()
 	_settle_lens()
@@ -126,6 +202,16 @@ func _show_move(role: String, move: StringName, art: Dictionary) -> void:
 	_player.global_position = _on_plan(Vector3.ZERO)
 
 
+## A quanto do herói ela vai parar se o golpe a leva para longe dele.
+func _furthest(creature: Creature, art: Dictionary) -> float:
+	var apart: float = _player.global_position.distance_to(creature.global_position)
+
+	for step: Vector3 in art.get("steps", []):
+		apart -= minf(step.z, 0.0)
+
+	return apart + art.get("aside", Vector3.ZERO).z * 0.5
+
+
 func _film_fight(role: String) -> void:
 	var creature: Creature = _station(role, Vector3(0.0, 0.0, 6.0))
 	var first: int
@@ -134,6 +220,9 @@ func _film_fight(role: String) -> void:
 	_from = FIGHT_FROM
 	_share = 0.5
 	_shown = role
+	_will_be_apart = 0.0
+	_is_going_round = true
+	_side = 0.0
 	creature.pen = creature.pen.grow(3.0)
 	_aim_at_fight()
 	_settle_lens()
@@ -146,6 +235,7 @@ func _film_fight(role: String) -> void:
 	await _walk_about()
 	_player.is_input_enabled = false
 	_shown = ""
+	_is_going_round = false
 	await _cut(role + FIGHT_TAKE, first)
 
 

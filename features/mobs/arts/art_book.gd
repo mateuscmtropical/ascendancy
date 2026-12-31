@@ -18,13 +18,14 @@ extends RefCounted
 ## - recover: do último acerto até ele voltar à guarda; range: de que distância sai;
 ## - pace: quantas vezes mais rápido ele corre que os tempos escritos (os das poses do chefe);
 ## - from, link: em que segundo começa quando abre, e quando sai ligado de outro golpe;
-## - steps, stop, hop, hops: avanços, a quanto do herói param e o salto (hops, um por avanço), como
-##   no BossCatalog;
+## - steps, stop, hop: avanços, a quanto do herói param e o salto, como no BossCatalog; stops e
+##   hops, um por avanço;
 ## - then: os golpes que saem dele; carry: do último acerto até o ligado;
 ## - clip, clips, heavy: como se mostra (ArtBody); squash, spin, rear: o corpo que amassa, o que
 ##   gira e o que empina; still, sem clipe nenhum;
 ## - aside: sai de lado, para um lado sorteado: de quando até quando (s) e quantos metros;
-## - with: com o que ela dá cada acerto (ArmorIron: main, off, both, foot), e é isso que acende;
+## - with: com o que ela dá cada acerto (ArmorIron: main, off, both, face do escudo, foot), e é isso
+##   que acende e que risca o ar;
 ## - rounds, breaks, chases: responde a quem está nas costas, de escudo erguido ou rolando;
 ## - holds: às vezes a arma espera no alto; slams: poeira onde bate o último acerto (ou o de número
 ##   slams); shoots: quantos tiros;

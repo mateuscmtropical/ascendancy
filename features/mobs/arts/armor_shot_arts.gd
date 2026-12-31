@@ -158,7 +158,7 @@ const MAGE: Dictionary = {
 			"clip": &"armor/Mage_Sweep",
 			"strikes": [Vector4(0.45, 0.5, 2.8, 200.0), Vector4(0.95, 0.65, 2.8, 100.0)],
 			"steps": [Vector3(0.26, 0.45, 0.7), Vector3(0.72, 0.95, 0.9)],
-			"stop": 1.5,
+			"stop": 1.4,
 			"recover": 0.58,
 			"range": Vector2(0.0, 2.8),
 			"weight": 1.6,

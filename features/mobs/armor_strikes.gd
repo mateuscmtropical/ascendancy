@@ -233,11 +233,7 @@ func _open_wound(combat: PlayerCombat, size: float) -> void:
 
 ## Com que ela dá o acerto de número index (a chave with do golpe); sem dizer, com a da direita.
 func _irons_of(artist: CreatureArtist, index: int) -> Array:
-	var ways: Array = artist._move.get("with", [ArmorIron.MAIN])
-
-	return ArmorIron.IRONS[ways[mini(index, ways.size() - 1)]].map(
-		func(at: int) -> ArmorIron: return _irons[at]
-	)
+	return ArmorIron.IRONS[artist.iron_of(index)].map(func(at: int) -> ArmorIron: return _irons[at])
 
 
 ## O acerto de antes ainda está passando: o risco e as fagulhas são da arma dele.

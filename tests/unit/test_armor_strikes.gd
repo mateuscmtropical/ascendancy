@@ -24,6 +24,18 @@ const SHOTS: Dictionary[String, StringName] = {
 	ArmorTactics.ARCHER: &"bolt",
 	ArmorTactics.MAGE: &"orb",
 }
+## Classe, golpe e o que risca o ar em cada acerto.
+const DRAWN: Array = [
+	[ArmorTactics.WARRIOR, &"rim_punch", [BlowRibbons.NONE]],
+	[ArmorTactics.WARRIOR, &"iron_rush", [BlowRibbons.NONE, BlowRibbons.WEAPON]],
+	[ArmorTactics.WARRIOR, &"measured_cuts", [BlowRibbons.WEAPON, BlowRibbons.WEAPON]],
+	[ArmorTactics.ASSASSIN, &"twin_stab", [BlowRibbons.WEAPON, BlowRibbons.WEAPON]],
+	[ArmorTactics.ASSASSIN, &"heel_wheel", [BlowRibbons.WEAPON, BlowRibbons.FEET]],
+	[ArmorTactics.ARCHER, &"stock_kick", [BlowRibbons.FEET]],
+	[ArmorTactics.MAGE, &"staff_vault", [BlowRibbons.WEAPON, BlowRibbons.FEET, BlowRibbons.FEET]],
+]
+## Quanto (s) o clipe pode estar fora do segundo do acerto.
+const ON_TIME: float = 0.004
 
 var _world: Node3D
 var _hero: PlayerController
@@ -142,6 +154,56 @@ func test_every_blow_with_the_weapon_draws_its_moon() -> void:
 			assert_gt(trails.size(), 0, "%s: %s" % [role, move])
 
 		creature.free()
+
+
+## Com o calcanhar batendo, quem riscava eram as adagas; com o escudo, a espada que vinha atrás.
+func test_what_strikes_is_what_draws_in_the_air() -> void:
+	for case: Array in DRAWN:
+		var creature: Creature = _spawn(case[0], 1.6)
+		var artist: CreatureArtist = creature._artist
+		var drawn: Array = []
+
+		artist._begin(case[1])
+
+		while artist.is_striking():
+			var before: int = artist._done
+
+			artist.act(STEP)
+
+			if artist._done > before:
+				drawn.append(artist._ribbons._running)
+
+		assert_eq(drawn, case[2], case[1])
+		creature.free()
+
+
+## A pausa do acerto (HitFreeze) solta o corpo um quadro depois do relógio do golpe. Com os quatro
+## acertos num clipe só, o clarão do terceiro abria com a lâmina ainda atrás dela.
+func test_every_hit_of_a_phrase_finds_the_blade_where_it_strikes() -> void:
+	var creature: Creature = _spawn(ArmorTactics.WARRIOR, 1.6)
+	var artist: CreatureArtist = creature._artist
+	var player: AnimationPlayer = creature.pose_player()
+	var strikes: Array = artist._moves[&"oath_chain"]["strikes"]
+
+	artist._begin(&"oath_chain")
+
+	while artist.is_striking():
+		var before: int = artist._done
+
+		artist.act(STEP)
+
+		if artist._done == before:
+			assert_almost_eq(player.current_animation_position, artist._clock, STEP * 1.2)
+			player.advance(STEP)
+
+			continue
+
+		assert_almost_eq(
+			player.current_animation_position, strikes[before].x, ON_TIME, "blow %d" % artist._done
+		)
+		# O quadro do acerto e os da pausa não andam; ela acaba no fim de um quadro desenhado.
+		HitFreeze.hold(creature, player, 60)
+		HitFreeze._release(weakref(creature), weakref(player))
 
 
 func test_a_blow_that_lands_opens_on_the_hero_and_hurts_the_same() -> void:

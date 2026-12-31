@@ -60,7 +60,7 @@ WARRIOR = {
     },
     # right round on one foot, and down from over the head with all of it
     "Round_Cut": {
-        "length": 42, "cuts": (15,), "home": (29, 42), "leaves": 4,
+        "length": 42, "cuts": (16,), "home": (29, 42), "leaves": 4,
         "parts": ((REGULAR, False, ((0, 31.5), (3, 34.5), (7, 38.8), (11, 43.2), (13.2, 45.4), (15, 46.95), (17, 49), (20, 52), (30, 57))),),
         "words": {**COVER, "left_by": ((0, 0.8), (6, 0.5), (15, 0.35), (24, 0.5), (31, 0.9))},
     },
