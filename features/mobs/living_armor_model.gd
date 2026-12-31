@@ -62,15 +62,17 @@ const STAFF_GRIP: Basis = Basis(
 const OWN_CLIPS: Dictionary[StringName, String] = {
 	&"Idle": "Idle",
 	&"Walk": "Walk",
-	&"Guard_Walk": "Walk",
 	&"Run": "Run",
+	&"Side_L": "Side_L",
+	&"Side_R": "Side_R",
+	&"Back": "Back",
 	&"Hit": "Hit",
 	ROUSE_CLIP: "Rouse",
 }
 ## Os que só uma classe tem.
 const MORE_CLIPS: Dictionary[String, Dictionary] = {
 	ArmorTactics.WARRIOR: {&"Block": "Block"},
-	ArmorTactics.ASSASSIN: {&"Guard_Run": "Prowl"},
+	ArmorTactics.ASSASSIN: {&"Prowl": "Prowl"},
 	ArmorTactics.MAGE: {MEND_CLIP: "Mend"},
 }
 ## O escudo da ordem, no lugar do broquel de madeira do bandido.
@@ -139,6 +141,9 @@ func _ready() -> void:
 	_offer_to_lock(false)
 	set_process(not is_statue)
 
+	if _creature != null:
+		_creature._body._gait = ArmorGait.of_role(role, _creature._body)
+
 
 ## A arma, a mão esquerda e os clipes da classe.
 func _arm_for_role() -> void:
@@ -150,7 +155,8 @@ func _arm_for_role() -> void:
 	off_weapon = OFF_BY_ROLE.get(_worn_role(), "")
 	weapon_size = DAGGER_SIZE if role == ArmorTactics.ASSASSIN else 1.0
 	main_grip = STAFF_GRIP if role == ArmorTactics.MAGE else main_grip
-	# O passo de broquel erguido do bandido não é de nenhuma delas.
+	# O passo de broquel erguido do bandido não é de nenhuma delas (ArmorGait).
+	clip_sources.erase(&"Guard_Walk")
 	clip_sources.erase(&"Guard_Run")
 
 	for clips: Dictionary in [OWN_CLIPS, MORE_CLIPS.get(_worn_role(), {})]:

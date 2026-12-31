@@ -33,8 +33,6 @@ const CLIP_SPEED_BY_MODEL: Dictionary[String, Dictionary] = {
 	"knight_model": {&"Walk": 1.3 * 0.94, &"Run": 5.3454 * 0.94},
 	"bandit_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
 	"bandit_chief_model": {&"Walk": 1.03, &"Run": 6.2, &"Guard_Walk": 1.03, &"Guard_Run": 6.2},
-	# As passadas próprias delas (tools_src/armor_gaits.py, SPEED).
-	"living_armor_model": {&"Walk": 1.25, &"Run": 3.5, &"Guard_Walk": 1.25, &"Guard_Run": 2.4},
 }
 ## O passo não fica mais lento nem mais rápido que isto: arrancando, perto do parado, o clipe
 ## quase congelado lia como travado. Número do Claude, dono não escolheu.
@@ -125,6 +123,41 @@ static func pace_of(creature: Creature, stood: Vector3, delta: float) -> float:
 		return speed
 
 	return creature._shoved if creature._shoved > SHOVED_SPEED else 0.0
+
+
+## O clipe do passo de body a ground_speed (m/s), no ritmo do chão; is_wary: em guarda. O golpe e o
+## tranco tocam até o fim deles.
+static func show_step(
+	body: CreatureBody, ground_speed: float, walk_speed: float, is_wary: bool
+) -> void:
+	var player: AnimationPlayer = body._animation_player
+	var size: float = body._model_scale * body.scale.x
+	var clip: StringName
+
+	if player == null:
+		return
+
+	if body._is_busy and not CreatureFlinch.gives_way(player, ground_speed):
+		return
+
+	body._is_busy = false
+
+	if body._gait != null:
+		body._gait.pace(ground_speed / size)
+
+		return
+
+	if body._species == Creature.Species.WOLF:
+		clip = wolf_gait(ground_speed, size)
+	else:
+		clip = CreatureBodyTables.gait_clip(player, ground_speed, walk_speed, is_wary)
+
+	player.speed_scale = (
+		body._stride_way * playback_speed(body._model_name, clip, ground_speed, size)
+	)
+
+	if player.current_animation != clip and player.has_animation(clip):
+		player.play(clip, CreatureBody.BLEND_SECONDS)
 
 
 ## Ritmo do clipe para o corpo a ground_speed (m/s) com o modelo model_name em model_scale do

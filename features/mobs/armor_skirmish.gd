@@ -143,7 +143,7 @@ func _strafe(delta: float, creature: Creature, to_prey: Vector3) -> void:
 	)
 	creature._is_wary = true
 	creature._move_along(way, STRAFE_SPEED[_role], delta, false)
-	creature._face(StrideTurn.facing(to_prey, way), delta)
+	creature._face(to_prey, delta)
 
 	if creature.drive != null and creature.drive.is_blocked:
 		_side = -_side

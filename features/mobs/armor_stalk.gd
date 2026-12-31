@@ -134,7 +134,7 @@ func _go_round(
 
 	creature._is_wary = true
 	creature._move_along(way, speed, delta, false)
-	creature._face(StrideTurn.facing(to_prey, way), delta)
+	creature._face(to_prey, delta)
 
 	if creature.drive != null and creature.drive.is_blocked:
 		_side = -_side
