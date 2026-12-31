@@ -5,6 +5,8 @@ extends GutTest
 const TREES: Array[String] = ["CommonTree_1", "CommonTree_3", "CommonTree_5", "Pine_1", "Pine_3"]
 const WOOD_BARK: StandardMaterial3D = preload("res://art/materials/wood_bark.tres")
 const BARK: String = "Bark_NormalTree"
+# Abaixo disto o pé do tronco na sombra vira uma mancha preta.
+const LEAST_FOOT_GREEN: float = 0.65
 
 
 func test_the_foot_of_a_trunk_is_green_and_its_top_is_bark() -> void:
@@ -16,6 +18,7 @@ func test_the_foot_of_a_trunk_is_green_and_its_top_is_bark() -> void:
 		var top: Color = _average_tint(model, 3.0, 5.0)
 
 		assert_gt(foot.g, foot.r * 1.2, "%s: o pé" % tree)
+		assert_gt(foot.g, LEAST_FOOT_GREEN, "%s: o pé claro" % tree)
 		assert_lt(top.g, top.r * 1.2, "%s: o alto" % tree)
 
 

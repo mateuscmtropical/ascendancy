@@ -9,6 +9,7 @@ mesmo arquivo. A textura da casca é laranja: a cor do musgo já vem dividida pe
 
 import json
 import sys
+import zlib
 from pathlib import Path
 
 import numpy as np
@@ -17,15 +18,17 @@ from PIL import Image
 NATURE = Path(__file__).resolve().parent.parent / "art/nature"
 BARK = "Bark_NormalTree"
 MARK = "mossy"
-MOSS = np.array([0.2, 0.4, 0.07])
-MOSS_SHADE = np.array([0.1, 0.23, 0.07])
+MOSS = np.array([0.088, 0.21, 0.035])
+MOSS_SHADE = np.array([0.045, 0.125, 0.035])
 # O pé do tronco na sombra da relva: um verde-escuro que o prende ao chão.
-FOOT_TINT = np.array([0.72, 0.76, 0.72])
+FOOT_TINT = np.array([0.82, 0.86, 0.82])
 FOOT_HEIGHT = 0.5
 # Até onde o musgo sobe, em metros, do lado do sol e do lado da sombra.
 CLIMB = (0.3, 1.15)
 SHADED_SIDE = np.array([-0.55, -0.83])
-MOST = 0.72
+MOST = 0.8
+# A luz gravada no modelo desce a um quarto no pé: somada à sombra do jogo, o tronco ficava preto.
+LEAST_LIGHT = 0.55
 
 
 def column(document: dict, blob: bytearray, index: int, kind: str, width: int) -> np.ndarray:
@@ -54,6 +57,7 @@ def step(low: float, high: float, value: np.ndarray) -> np.ndarray:
 
 
 def paint(points: np.ndarray, normals: np.ndarray, light: np.ndarray, average: np.ndarray) -> np.ndarray:
+    light = LEAST_LIGHT + (1.0 - LEAST_LIGHT) * light
     height = np.maximum(points[:, 1], 0.0)
     shaded = step(-0.5, 0.8, normals[:, [0, 2]] @ SHADED_SIDE)
     rough = ripple(points, 2.6) * 0.6 + ripple(points, 7.0) * 0.4
@@ -65,7 +69,7 @@ def paint(points: np.ndarray, normals: np.ndarray, light: np.ndarray, average: n
     foot = (1.0 - step(0.0, FOOT_HEIGHT, height))[:, None]
     bark = light[:, None] * (1.0 + (FOOT_TINT - 1.0) * foot)
 
-    return np.clip(bark * (1.0 - moss) + green * np.maximum(light, 0.35)[:, None] * (1.0 - 0.15 * foot) * moss, 0.0, 1.0)
+    return np.clip(bark * (1.0 - moss) + green * light[:, None] * (1.0 - 0.15 * foot) * moss, 0.0, 1.0)
 
 
 def moss(path: Path, average: np.ndarray) -> int:
@@ -89,7 +93,8 @@ def moss(path: Path, average: np.ndarray) -> int:
         )
         colors[:, :3] = np.round(painted * 65535.0)
         colors[:, 3] = np.round(light * 65535.0)
-        material.setdefault("extras", {})[MARK] = True
+        # A soma da pintura fica no .gltf: o Godot não olha o .bin, e sem isto não importa de novo.
+        material.setdefault("extras", {})[MARK] = zlib.crc32(colors.tobytes())
         count += len(colors)
 
     store.write_bytes(bytes(blob))
