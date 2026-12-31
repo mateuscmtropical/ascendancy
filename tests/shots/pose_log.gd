@@ -1,7 +1,8 @@
 extends Node3D
 ## The poses the game really shows, written to a file without drawing anything: the player on a bare
 ## floor, by the keys he has, and every bone after the last modifier (trunk, hips, feet on the
-## ground) at each frame. tools_src/pose_sheet.py draws them. Runs headless, in seconds.
+## ground) at each frame, for a script to measure (a jump of the pose, the blade against the body,
+## the feet against the ground). Runs headless, in seconds.
 ## Arguments: --out=<file without extension> --seconds=4 --keys="0.5:*attack_punch ..."
 ## --weapon=espada_curta --shield=broquel (empty: none) --second=<weapon of the left hand>
 ## --target=<metres ahead of a bandit chief who never strikes, locked>

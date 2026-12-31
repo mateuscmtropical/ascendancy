@@ -1,9 +1,11 @@
 extends GutTest
-## The two other combos of the one-handed sword (tools_src/sword_links.py) and how the fighter goes
-## round the three: each cut starts on the pose the one before holds, the feet stay down, the blade
-## stays off the ground, and pressing on never repeats a combo right away.
+## The two other combos of the one-handed sword and how the fighter goes round the three: pressing
+## on never repeats a combo right away. Their clips of before (tools_src/sword_links.py), which the
+## bodies that are not the hero still ask for: each cut starts on the pose the one before holds, the
+## feet stay down and the blade stays off the ground. The hero's are in test_sword_flow.gd.
 
 const LINKS_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_links.glb")
+const FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_flow.glb")
 const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const STEP_SECONDS: float = 1.0 / 60.0
 const SAMPLE_SECONDS: float = 1.0 / 30.0
@@ -35,6 +37,7 @@ func before_each() -> void:
 	add_child_autofree(holder)
 	_player.root_node = NodePath("../Body")
 	_player.add_animation_library(&"links", LINKS_LIBRARY)
+	_player.add_animation_library(&"flow", FLOW_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 
 

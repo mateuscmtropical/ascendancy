@@ -2,7 +2,8 @@ extends GutTest
 ## A pegada escolhe os clipes (WeaponPoses) e é conferida em toda troca: sacar, guardar, pegar ou
 ## largar o escudo, uma mão ou duas. Reclamações do dono: "ao correr ele está correndo como se
 ## estivesse segurando o escudo, mesmo desequipado" e "na corrida e anda ele tem que segurar com
-## as duas mãos". Os clipes de quem leva escudo ficam os mesmos de sempre.
+## as duas mãos". Os passos de quem leva escudo ficam os mesmos de sempre; os cortes dos três
+## combos da espada numa mão só são os de SwordFlow em toda pegada.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const STANCES: Array[StringName] = [
@@ -20,8 +21,8 @@ const SUFFIX_BY_HOLD: Dictionary[WeaponPoses.Hold, String] = {
 	WeaponPoses.Hold.TWO_HAND: "_2H",
 }
 const FREE_CUTS: Dictionary[UnarmedFighter.Move, StringName] = {
-	UnarmedFighter.Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal_Free",
-	UnarmedFighter.Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal_Free",
+	UnarmedFighter.Move.SLASH_DIAGONAL: &"flow/Slash_Diagonal_Free",
+	UnarmedFighter.Move.SLASH_HORIZONTAL: &"flow/Slash_Horizontal_Free",
 	UnarmedFighter.Move.SLASH_CHOP: &"melee/Chop_Free",
 	UnarmedFighter.Move.SLASH_PLUNGE: &"melee/Jump_Chop_Free",
 	UnarmedFighter.Move.SLASH_HEAVY: &"melee/Heavy_Slash_Free",
@@ -29,8 +30,8 @@ const FREE_CUTS: Dictionary[UnarmedFighter.Move, StringName] = {
 	UnarmedFighter.Move.THRUST: &"melee/Thrust_Free",
 	UnarmedFighter.Move.THRUST_LONG: &"melee/Thrust_Long_Free",
 	UnarmedFighter.Move.SLASH_RUNNING: &"melee/Run_Slash_Free",
-	UnarmedFighter.Move.SLASH_RISING: &"melee/Slash_Rising_Free",
-	UnarmedFighter.Move.SLASH_CHOP_HIGH: &"melee/Chop_High_Free",
+	UnarmedFighter.Move.SLASH_RISING: &"flow/Slash_Rising_Free",
+	UnarmedFighter.Move.SLASH_CHOP_HIGH: &"flow/Chop_High_Free",
 	UnarmedFighter.Move.STAB_QUICK: &"melee/Stab_Quick_Free",
 	UnarmedFighter.Move.SLICE: &"melee/Slice_Free",
 	UnarmedFighter.Move.SMASH_SIDE: &"melee/Smash_Side_Free",
@@ -38,14 +39,14 @@ const FREE_CUTS: Dictionary[UnarmedFighter.Move, StringName] = {
 	UnarmedFighter.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Free",
 	UnarmedFighter.Move.SLASH_ROLL: &"melee/Roll_Slash_Free",
 	UnarmedFighter.Move.THRUST_RUNNING: &"melee/Thrust_Long_Free",
-	UnarmedFighter.Move.BACKHAND_FALL: &"links/Backhand_Fall_Free",
-	UnarmedFighter.Move.LOW_SWEEP: &"links/Low_Sweep_Free",
-	UnarmedFighter.Move.TURNING_CUT: &"links/Turning_Cut_Free",
-	UnarmedFighter.Move.DRIVING_THRUST: &"links/Driving_Thrust_Free",
-	UnarmedFighter.Move.SNAP_DOWN: &"links/Snap_Down_Free",
-	UnarmedFighter.Move.SNAP_UP: &"links/Snap_Up_Free",
-	UnarmedFighter.Move.ROUND_CUT: &"links/Round_Cut_Free",
-	UnarmedFighter.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Free",
+	UnarmedFighter.Move.BACKHAND_FALL: &"flow/Backhand_Fall_Free",
+	UnarmedFighter.Move.LOW_SWEEP: &"flow/Low_Sweep_Free",
+	UnarmedFighter.Move.TURNING_CUT: &"flow/Turning_Cut_Free",
+	UnarmedFighter.Move.DRIVING_THRUST: &"flow/Driving_Thrust_Free",
+	UnarmedFighter.Move.SNAP_DOWN: &"flow/Snap_Down_Free",
+	UnarmedFighter.Move.SNAP_UP: &"flow/Snap_Up_Free",
+	UnarmedFighter.Move.ROUND_CUT: &"flow/Round_Cut_Free",
+	UnarmedFighter.Move.FALLING_BACKHAND: &"flow/Falling_Backhand_Free",
 }
 
 
@@ -104,7 +105,7 @@ func test_with_the_shield_the_body_steps_as_before() -> void:
 		assert_eq(hands.animation_for(stance), SHIELD_CLIPS[stance])
 
 	assert_eq(hands.clip_for(&"combat/Jump_Air"), &"combat/Jump_Air")
-	assert_eq((player.get_node("UnarmedFighter") as UnarmedFighter).clip_by_move, {})
+	assert_eq((player.get_node("UnarmedFighter") as UnarmedFighter).clip_by_move, _shield_cuts())
 
 
 func test_without_a_shield_the_left_arm_runs_free() -> void:
@@ -202,7 +203,7 @@ func test_taking_and_dropping_the_shield_changes_the_clips_at_once() -> void:
 
 	assert_eq(hands.hold(), WeaponPoses.Hold.SHIELD)
 	assert_eq(model.current_animation(), &"melee/Idle_Armed")
-	assert_eq(fighter.clip_by_move, {})
+	assert_eq(fighter.clip_by_move, _shield_cuts())
 	assert_false(fighter.is_two_handed)
 	assert_almost_eq(fighter.grip_power, 1.0, 0.001)
 
@@ -305,6 +306,11 @@ func _armed_player(has_shield: bool) -> PlayerController:
 	await wait_physics_frames(1)
 
 	return player
+
+
+## With the buckler only the three combos of the sword change clips.
+func _shield_cuts() -> Dictionary:
+	return SwordFlow.move_clips(WeaponPoses.Hold.SHIELD, "espada_curta", FighterMoves.Moveset.CUT)
 
 
 func _press(action: StringName) -> InputEventAction:

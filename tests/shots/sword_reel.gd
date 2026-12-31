@@ -1,0 +1,187 @@
+extends Node3D
+## The three combos of the one-handed sword filmed by the keys the player has, on the bare clearing
+## of the creatures' fights, to be seen side by side with another version of the game: every take
+## starts from the same spot with the same presses. Record with --write-movie and --fixed-fps 60;
+## prints "CUES take first_frame last_frame". Argument: --takes=<name,name>.
+
+const GROVE_GROUND: Color = Color(0.3, 0.4, 0.2)
+const SWORD: StringName = &"espada_curta"
+const BUCKLER: StringName = &"broquel"
+const LONG_SWORD: StringName = &"oathbreaker"
+## One press each so many seconds asks for the twelve cuts of the three combos.
+const PRESS_SECONDS: float = 0.2
+const TAP_SECONDS: float = 0.05
+const FIRST_PRESS: float = 0.3
+const DRAW_SECONDS: float = 1.6
+const REST_SECONDS: float = 1.0
+const CAMERA_FOLLOW: float = 6.0
+const LOOK_HEIGHT: float = 0.95
+const VIEW: float = 32.0
+## Of each take: seconds, last press, where the camera stands from him (to his left, up, ahead;
+## none, the camera of the game), metres to a target that never strikes, a key held, his two hands.
+const TAKES: Dictionary[String, Dictionary] = {
+	"side": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5)},
+	"front": {"seconds": 7.6, "until": 6.4, "camera": Vector3(1.7, 1.2, 4.1)},
+	"target": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.5, 1.2, 0.8), "away": 1.5},
+	"run":
+	{"seconds": 6.4, "until": 4.6, "camera": Vector3(-4.8, 1.2, 0.6), "held": &"move_forward"},
+	"game": {"seconds": 7.6, "until": 6.4, "away": 1.6},
+	"free": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5), "left": &""},
+	"dual": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5), "left": SWORD},
+	"long": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.8, 1.3, 0.6), "right": LONG_SWORD},
+}
+
+var _take: Dictionary = {}
+var _focus: Vector3
+var _seconds: float = 0.0
+var _next_press: float = 0.0
+var _target: Creature
+var _lens: Camera3D = Camera3D.new()
+var _home: Vector3
+var _player: PlayerController
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var stage: Node3D = preload("res://tests/shots/creature_fight.tscn").instantiate()
+	var ground: StandardMaterial3D = StandardMaterial3D.new()
+	var asked: PackedStringArray = []
+
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--takes="):
+			asked = argument.trim_prefix("--takes=").split(",")
+
+	stage.set_script(null)
+	ground.albedo_color = GROVE_GROUND
+	(stage.get_node(^"Ground") as MeshInstance3D).material_override = ground
+	DuskGrove.plant(stage, true)
+	add_child(stage)
+	add_child(_lens)
+	_lens.fov = VIEW
+	_player = stage.get_node(^"Player")
+	_home = _player.global_position
+	(_player.find_children("*", "Vitals", true, false)[0] as Vitals).god_mode = true
+
+	for take in TAKES if asked.is_empty() else asked:
+		await _film(take)
+
+	get_tree().quit()
+
+
+func _film(take: String) -> void:
+	var asked: Dictionary = TAKES[take]
+	var first: int
+
+	await _stand_ready(asked)
+	first = Engine.get_process_frames()
+	_seconds = 0.0
+	_next_press = FIRST_PRESS
+	_take = asked
+
+	if asked.has("held"):
+		_press(asked["held"], true)
+
+	await get_tree().create_timer(asked["seconds"]).timeout
+	print("CUES %s %d %d" % [take, first, Engine.get_process_frames()])
+	_take = {}
+
+	if _target != null:
+		(_player.get_node(^"TargetLock") as TargetLock).release()
+		_target.queue_free()
+		_target = null
+
+
+## On his spot, facing the same way, with those hands, the guard up and the camera in its place.
+func _stand_ready(take: Dictionary) -> void:
+	var hands: WeaponHands = _player.get_node(^"WeaponHands")
+	var inventory: Inventory = _player.get_node(^"Inventory")
+	var right: StringName = take.get("right", SWORD)
+	var left: StringName = take.get("left", BUCKLER)
+
+	_player.velocity = Vector3.ZERO
+	_player.global_position = _home
+	(_player.get_node(^"CharacterModel") as Node3D).rotation.y = 0.0
+	(_player.get_node(^"CameraYaw") as Node3D).rotation.y = PI
+	hands.set_armed(false)
+
+	for slot: ItemCatalog.Slot in [ItemCatalog.Slot.MAIN_HAND, ItemCatalog.Slot.OFF_HAND]:
+		inventory.unequip(inventory.equipped_in(slot))
+
+	for hand: Array in [[right, ItemCatalog.Slot.MAIN_HAND], [left, ItemCatalog.Slot.OFF_HAND]]:
+		if hand[0] != &"":
+			inventory.add_item(hand[0], 1)
+			inventory.equip(hand[0], hand[1])
+
+	hands.set_armed(true)
+	await get_tree().create_timer(DRAW_SECONDS).timeout
+
+	if take.has("away"):
+		_stand_a_target(take["away"])
+
+	if take.has("camera"):
+		_place_camera(take["camera"], 1.0)
+		_lens.make_current()
+	else:
+		_player.make_camera_current()
+
+	await get_tree().create_timer(REST_SECONDS).timeout
+
+
+func _stand_a_target(away: float) -> void:
+	_target = Creature.new()
+	_target.species = Creature.Species.BANDIT_CHIEF
+	_target.position = _home + Vector3.BACK * away
+	_target.group = [_target]
+	_target.ground = func(_x: float, _z: float) -> float: return 0.0
+	_target.seed_random(5)
+	add_child(_target)
+	_target.look_at(_home, Vector3.UP, true)
+	_target._cooldown = 99.0
+	_player.get_node(^"TargetLock").call(
+		&"_lock_on", _target.find_children("*", "CreatureBody", true, false)[0]
+	)
+
+
+func _process(delta: float) -> void:
+	if not _take.is_empty() and _take.has("camera"):
+		_place_camera(_take["camera"], 1.0 - exp(-CAMERA_FOLLOW * delta))
+
+
+func _physics_process(delta: float) -> void:
+	if _take.is_empty():
+		return
+
+	_seconds += delta
+
+	if _target != null:
+		_target.vitals.refill()
+
+	if _seconds >= _next_press:
+		var is_over: bool = _next_press > float(_take["until"])
+
+		_next_press = INF if is_over else _next_press + PRESS_SECONDS
+
+		if is_over and _take.has("held"):
+			_press(_take["held"], false)
+		elif not is_over:
+			_press(&"attack_punch", true)
+			get_tree().create_timer(TAP_SECONDS).timeout.connect(
+				_press.bind(&"attack_punch", false)
+			)
+
+
+func _place_camera(offset: Vector3, share: float) -> void:
+	_focus = _focus.lerp(_player.global_position, share)
+	_lens.global_position = _focus + offset
+	_lens.look_at(_focus + Vector3(0.0, LOOK_HEIGHT, offset.z if offset.z < 1.0 else 0.3))
+
+
+func _press(action: StringName, is_pressed: bool) -> void:
+	var event: InputEventAction = InputEventAction.new()
+
+	event.action = action
+	event.pressed = is_pressed
+	Input.parse_input_event(event)

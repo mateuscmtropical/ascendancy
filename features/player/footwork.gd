@@ -43,8 +43,6 @@ const LEAD_SECONDS: float = 0.09
 const MAX_LEAD: float = 0.42
 const OVERLAP_SHARE: float = 0.6
 const HURRY: float = 2.0
-## No foot goes faster than this (m/s), however late it is: it lands later.
-const TOP_SPEED: float = 16.0
 ## Slower than this (m/s) no foot is behind.
 const STRIDE_SPEED: float = 2.0
 ## How high the foot goes over the ground: at least, and per metre of the step.
@@ -71,8 +69,9 @@ var is_spinning: bool = false
 ## and the ones that go out in a lunge.
 var clip_steps: ClipSteps = ClipSteps.new()
 var lunge: LungeSteps = LungeSteps.new()
-## The hips sink no more than this (m) for a foot out of reach.
+## The hips sink no more than this (m) for a foot out of reach, and are held this much higher.
 var deepest: float = MAX_SINK
+var ride: float = 0.0
 ## Seconds of a step and height of its arc against the hero's.
 var haste: float = 1.0
 var lift: float = 1.0
@@ -127,6 +126,7 @@ var _was_at: Vector3 = Vector3.INF
 
 func _ready() -> void:
 	var skeleton: Skeleton3D = get_skeleton()
+	var leg: Array[StringName] = []
 
 	active = false
 
@@ -135,7 +135,8 @@ func _ready() -> void:
 
 	_legs = LEGS if skeleton.find_bone(LEGS[0][0]) >= 0 else SMALL_LEGS
 	_cache_bones(skeleton)
-	_leg_length = LegReach.length(skeleton, _leg(0))
+	leg.assign(_legs[0].slice(0, 3))
+	_leg_length = LegReach.length(skeleton, leg)
 	_own_size = _leg_length / HERO_LEG
 
 	for bone in HIPS:
@@ -253,7 +254,7 @@ func _process_modification_with_delta(delta: float) -> void:
 		_from[side] = (surface * _from_local[side]).orthonormalized()
 		leaning[side] = (to_world * leaning[side]).orthonormalized()
 		wanted[side] = (upright * wanted[side]).orthonormalized()
-		_is_up[side] = clip_steps.is_up(_height(skeleton, side), _own_size)
+		_is_up[side] = _is_lifted(skeleton, side)
 
 		if _is_up[side]:
 			_planted[side] = clip_steps.go(side, _planted[side], wanted[side], surface, delta)
@@ -323,12 +324,12 @@ func _measure() -> void:
 	_up = (to_world.inverse() * Vector3.UP).normalized()
 
 
-## How high the clip holds that foot over where it rests.
-func _height(skeleton: Skeleton3D, side: int) -> float:
+## The clip holds that foot off the ground: it is this high over where it rests (ClipSteps).
+func _is_lifted(skeleton: Skeleton3D, side: int) -> bool:
 	var foot: int = _foot_bones[side]
 	var rest: Vector3 = skeleton.get_bone_global_rest(foot) * _toes(skeleton, side)
 
-	return (_foot(skeleton, side).origin - rest).dot(_own_up)
+	return clip_steps.is_up(side, (_foot(skeleton, side).origin - rest).dot(_own_up), _own_size)
 
 
 ## Lowers the hips until the feet on the ground are within reach (feet: where they show, skeleton
@@ -347,9 +348,8 @@ func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) ->
 		if not is_stepping(side):
 			asked = maxf(asked, leg.dot(_up) - highest)
 
-	_sink = lerpf(
-		_sink, minf(asked, deepest * _own_size) * _weight, 1.0 - exp(-SINK_FOLLOW * delta)
-	)
+	asked = minf(asked, deepest * _own_size) - ride * _own_size
+	_sink = lerpf(_sink, asked * _weight, 1.0 - exp(-SINK_FOLLOW * delta))
 	skeleton.set_bone_pose_position(
 		_hips, skeleton.get_bone_pose_position(_hips) - above.inverse() * (_up * _sink)
 	)
@@ -372,14 +372,6 @@ func _take_feet() -> void:
 ## The place of that foot now is kept on the surface it stands on.
 func _keep(side: int) -> void:
 	_planted_local[side] = (_ground.place().affine_inverse() * _planted[side]).orthonormalized()
-
-
-func _leg(side: int) -> Array[StringName]:
-	var bones: Array[StringName] = []
-
-	bones.assign(_legs[side].slice(0, 3))
-
-	return bones
 
 
 ## The foot's turn at the root of its toes: the point that stands (the heel rolls over it).
@@ -535,6 +527,7 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float, pace
 	var landing: Transform3D = wanted.orthonormalized()
 	var lead: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
 	var before: float = _step[side]
+	var most: float = clip_steps.fastest * delta
 	var share: float
 	var left: float
 	var ahead: float
@@ -555,8 +548,8 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float, pace
 	share = _share_of_what_is_left(before, _step[side])
 	left = _planted[side].origin.distance_to(landing.origin) * share
 
-	if left > TOP_SPEED * _size * delta:
-		_step[side] = lerpf(before, _step[side], TOP_SPEED * _size * delta / left)
+	if left > most:
+		_step[side] = lerpf(before, _step[side], most / left)
 		share = _share_of_what_is_left(before, _step[side])
 
 	_planted[side] = _planted[side].interpolate_with(landing, share)
@@ -571,6 +564,9 @@ func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float, pace
 ## is left, and not of the whole way: a landing that changes under it does not throw the foot.
 static func _share_of_what_is_left(before: float, now: float) -> float:
 	var done: float = smoothstep(0.0, 1.0, before)
+
+	if now >= 1.0:
+		return 1.0
 
 	return (smoothstep(0.0, 1.0, now) - done) / maxf(1.0 - done, 0.0001)
 

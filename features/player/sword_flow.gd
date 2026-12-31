@@ -61,16 +61,18 @@ const STEPS: Dictionary[String, Array] = {
 }
 ## The body goes round by itself in this cut: nobody spins it again (BlowFlourish).
 const TURNING: String = "Turning_Cut"
+## The part of the lean of each cut in a row (StrikeShape) that these take, by whether the blade is
+## a long one: he is so low in them that all of it put the point in the ground.
+const LEAN: Dictionary[bool, float] = {false: 0.6, true: 0.4}
 
 
-## The clips of the cuts with that weapon, by move; none when it does not cut as a sword.
+## The clips of the cuts with that weapon, by move; none when it does not cut as a sword (an axe has
+## two of these cuts in its own combo).
 static func move_clips(
-	hold: WeaponPoses.Hold, weapon_name: String
+	hold: WeaponPoses.Hold, weapon_name: String, moveset: FighterMoves.Moveset
 ) -> Dictionary[FighterMoves.Move, StringName]:
 	var clips: Dictionary[FighterMoves.Move, StringName] = {}
-	var is_sword: bool = (
-		weapon_name != "" and ItemCatalog.moveset_of(weapon_name) == FighterMoves.Moveset.CUT
-	)
+	var is_sword: bool = weapon_name != "" and moveset == FighterMoves.Moveset.CUT
 	var end: String
 
 	if not is_sword or not END_BY_HOLD.has(hold):
@@ -113,6 +115,10 @@ static func steps_of(blow: StringName) -> Array:
 
 static func turns_by_itself(blow: StringName) -> bool:
 	return blow.begins_with(PREFIX + TURNING)
+
+
+static func lean_of(blow: StringName) -> float:
+	return LEAN[blow.ends_with(LONG_END)]
 
 
 ## The name of the cut without the end that says hold and length; empty for any other clip.

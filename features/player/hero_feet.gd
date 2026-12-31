@@ -41,13 +41,19 @@ const RECOVERY_HASTE: float = 1.6
 const RECOVERY_LIFT: float = 0.6
 ## The clips that make their own steps (SwordFlow) stand on the ground, not where a foot rests in
 ## the skeleton: this high (m) over it a foot has left it, and goes with the clip this fast (per
-## second).
+## second), at STEPS_FASTEST (m/s) at most.
 const STEPS_FROM: float = 0.015 - CharacterModel.SOLE_LIFT
-const STEPS_FOLLOW: float = 20.0
+const STEPS_FOLLOW: float = 26.0
+const STEPS_FASTEST: float = 17.0
 ## Their lunges are deep and their trunk leans by itself: the hips sink no more than this (m) for a
 ## foot out of reach, and the body leans this part of what it would into a blow on the move.
 const STEPS_SINK: float = 0.08
 const STEPS_DRIVE: float = 0.35
+## On the run he comes up this much (m) between two of their lunges, or he would run on bent knees;
+## at the strike, and this long (s) around it (from, to), he is all the way down.
+const RIDE: float = 0.14
+const RIDE_SPEED: float = 3.0
+const DOWN_SECONDS: Vector2 = Vector2(0.03, 0.17)
 
 var _last_stance: PlayerController.Stance = PlayerController.Stance.IDLE
 var _is_arriving: bool = false
@@ -114,6 +120,7 @@ func follow(
 	feet.clip_steps.is_on = SwordFlow.has(model.current_animation())
 	feet.clip_steps.lifted = STEPS_FROM
 	feet.clip_steps.follow = STEPS_FOLLOW
+	feet.clip_steps.fastest = STEPS_FASTEST if feet.clip_steps.is_on else INF
 	feet.deepest = STEPS_SINK if feet.clip_steps.is_on else Footwork.MAX_SINK
 	feet.ground = ground
 	feet.velocity = velocity
@@ -236,6 +243,11 @@ func _plan_lunge(fighter: UnarmedFighter, model: CharacterModel, feet: Footwork)
 	feet.lunge.is_on = (
 		feet.clip_steps.is_on and fighter.is_attacking() and not fighter.is_on_the_move
 	)
+	feet.ride = 0.0
+
+	if feet.clip_steps.is_on and fighter.is_attacking():
+		feet.ride = RIDE * minf(feet.velocity.length() / RIDE_SPEED, 1.0)
+		feet.ride *= smoothstep(DOWN_SECONDS.x, DOWN_SECONDS.y, absf(feet.lunge.seconds))
 
 
 ## The clip itself takes the body round before it strikes.
