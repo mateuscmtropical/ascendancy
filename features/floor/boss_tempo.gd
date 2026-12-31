@@ -41,13 +41,16 @@ func rest() -> void:
 	_hold_left = 0.0
 
 
-## Quanto o relógio anda em delta, com until_first segundos até o primeiro acerto.
-func advance(delta: float, until_first: float, body: BossBody) -> float:
+## Quanto o relógio do golpe de boss anda em delta; a espera no alto é antes do primeiro acerto.
+func advance(boss: Boss, delta: float) -> float:
+	var body: BossBody = boss._boss_body()
+	var until_first: float = boss.seconds_to_strike() if boss._strikes_done == 0 else INF
 	var is_holding: bool = _hold_left > 0.0 and until_first <= HOLD_AHEAD
 
 	if is_holding:
 		_hold_left -= delta
 
+	body.keep_time(boss._clock)
 	body.keep_pace(HOLD_SPEED if is_holding else pace)
 	step = 0.0 if is_holding else delta * pace
 

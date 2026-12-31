@@ -139,7 +139,7 @@ func _physics_process(delta: float) -> void:
 	var walk: float = _info["speed"].x
 
 	_seconds += delta
-	_clock += _beat(delta) if _state == State.MOVE else delta
+	_clock += _tempo.advance(self, delta) if _state == State.MOVE else delta
 	_pause = maxf(_pause - delta, 0.0)
 
 	if is_fighting() and prey != null:
@@ -387,11 +387,6 @@ func _perform(delta: float) -> void:
 	if _strikes_done >= strikes.size() and _clock >= strikes[-1].x + carry:
 		_boss_body().cut(false)
 		_follow_up()
-
-
-## Quanto o relógio do golpe anda em delta.
-func _beat(delta: float) -> float:
-	return _tempo.advance(delta, seconds_to_strike() if _strikes_done == 0 else INF, _boss_body())
 
 
 ## Depois do último acerto: o golpe emendado (then) sai na hora; sem ele, a abertura.
