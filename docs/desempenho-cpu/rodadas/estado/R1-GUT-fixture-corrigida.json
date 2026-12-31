@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-30T23:29:35+00:00",
-  "checado_utc": "2026-12-31T00:04:22.776083+00:00",
-  "scripts": 305,
-  "passaram": 2224,
-  "total": 2225,
+  "checado_utc": "2026-12-31T00:12:45.159313+00:00",
+  "scripts": 370,
+  "passaram": 2716,
+  "total": 2717,
   "falhas": [
     [
       "test_player_controller.gd",
@@ -12,7 +12,7 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_saved_hero.gd",
+  "atual": "test_timely_defence.gd",
   "rc": null,
   "resultado": null
 }
