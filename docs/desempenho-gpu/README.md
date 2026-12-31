@@ -139,12 +139,13 @@ comparações/recibos/logs; o pacote e as árvores efêmeras não fazem parte do
 No controle local sem NVIDIA, a entrada combinada terminou sem extrair pacote ou tentar o jogo.
 
 A cópia de ensaio foi preparada em CPU, da árvore congelada do #316, para evitar importações
-demoradas em uma sessão paga em tempo de GPU. 6.154 arquivos de runtime não-áudio conferidos
-por hash, 7.882 com metadados de importação; 722 fixtures silenciosas de teste derivadas somente
+demoradas em uma sessão paga em tempo de GPU. 6.155 arquivos de runtime não-áudio conferidos
+por hash, 7.883 com metadados de importação; 722 fixtures silenciosas de teste derivadas somente
 de parâmetros das fixtures locais, jamais áudio musical original. A importação local com Godot
 4.7.2 saiu com código 0, sem erros. O pacote local contém os recursos e cache importado, não
 credenciais, .git, editor ou dados pessoais. O áudio de produção não é alterado; o teste
-usa driver Dummy. O cache não deve ser confundido com a VRAM nem com um ganho do jogo.
+usa driver Dummy. O guardião check_fixture_layout.gd e o SHA-256 do layout original
+impedem usar pacote sem os quatro buses ou com a fixture de carga divergente. O cache não deve ser confundido com a VRAM nem com um ganho do jogo.
 
 Para isolamento do custo de cada hipótese, `measure_shader_kernels.py` traduz as mesmas
 funções para GLSL em compute (ModernGL/EGL), exige marca/modelo NVIDIA T4 e usa consultas de

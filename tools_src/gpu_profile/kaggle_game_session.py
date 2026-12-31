@@ -32,6 +32,18 @@ def run_game(exe, env, display_driver, out):
                 if any(part in ('.git','.kaggle','credentials.json','access_token') for part in Path(member.name).parts):
                     raise RuntimeError('arquivo fora do escopo')
             archive.extractall(base,filter='data')
+        # A árvore pré-importada precisa ter o layout original (sem este .tres os
+        # testes de áudio cairiam em Master). Nunca trocar buses nem mascarar erros.
+        layout = base/'default_bus_layout.tres'
+        if not layout.is_file() or sha(layout) != 'd87594831a50084239554744d491dd8911e3d9cc9f462c0092b9ccec5c9a9a06':
+            raise RuntimeError('layout de áudio original ausente/diferente')
+        fixture_log = out/'fixture-layout.log'
+        with fixture_log.open('wb') as log:
+            subprocess.run([str(exe),'--headless','--render-thread','safe','--audio-driver','Dummy',
+                 '--path',str(base),'--script','res://tools_src/gpu_profile/check_fixture_layout.gd'],
+                 env=env,stdout=log,stderr=subprocess.STDOUT,timeout=45,check=True)
+        if 'ASC_FIXTURE_LAYOUT_OK' not in fixture_log.read_text(errors='replace'):
+            raise RuntimeError('fixture/layout não confirmado')
         # Candidato separado; Godot não deve compartilhar caches editáveis entre A e B.
         candidate = work/'B'
         subprocess.run(['cp','-a','--reflink=auto',str(base),str(candidate)],timeout=120,check=True)

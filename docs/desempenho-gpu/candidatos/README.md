@@ -87,3 +87,19 @@ nulos do Dummy, diagnósticos de entradas inválidas testadas propositalmente e 
 liberação do motor. As duas mensagens de ciclo de vida dos testes de capa também já
 constavam na base; não foram alteradas (área reservada). Isso não apaga as mensagens
 nem transforma o ensaio em uma verificação gráfica.
+
+### Correção da composição do ensaio H1–H4 (não do jogo)
+
+A primeira repetição H1–H4 foi interrompida, sem resultado integral: faltava na
+cópia **default_bus_layout.tres**, um recurso da raiz. Isso fazia os testes de
+áudio lerem Master onde esperavam Effects/Music. A ausência era do pacote
+de ensaio, não dos quatro patches. Preservamos o log interrompido; não alteramos o jogo
+nem testes. Incluímos o recurso de hash Git `6ac5ab4fbe36271f74e03ab22275a9c52371cd2c`
+nas cópias. As baselines locais passaram a verificar 6.155 arquivos não-áudio,
+com zero diferença, e o candidato diverge **somente** nos quatro includes de pesquisa.
+As 722 fixtures locais de áudio são iguais entre base e candidato. Verificações
+preliminares no Godot (4 buses originais e duração 23 s da carga da explosão) passaram
+nas duas árvores e na cópia empacotada. Em seguida, os dois arquivos de testes
+afetados passaram 22/22, 109 asserções, código 0 e zero SCRIPT ERROR.
+O executor Kaggle agora exige o layout original e essa verificação **antes de**
+iniciar a comparação do jogo. [Recibo de composição](composicao-corrigida.json).
