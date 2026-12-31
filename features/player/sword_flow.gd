@@ -1,9 +1,10 @@
 class_name SwordFlow
 extends RefCounted
-## The three combos of the one-handed sword (FighterMoves.CUT_ROUTES) on clips that move as hand
-## animators do: the hips lead and the chest follows, he sinks into a wide lunge, the free arm goes
-## against the blade and the end of each cut is held. Written by tools_src/sword_flow.py out of the
-## CC0 sword clips of Quaternius. Only what the body shows: times, reach and damage are the blow's.
+## The three combos of the one-handed sword (FighterMoves.CUT_ROUTES), and its cuts on the run, out
+## of a dodge and held, on clips that move as hand animators do: the hips lead and the chest
+## follows, he sinks into a wide lunge, the free arm goes against the blade and the end of each cut
+## is held. Written by tools_src/sword_flow.py out of the CC0 sword clips of Quaternius. Only what
+## the body shows: times, reach and damage are the blow's.
 ## The other weapons and the creatures that strike with the same moves keep their own clips.
 
 const PREFIX: String = "flow/"
@@ -20,6 +21,9 @@ const CLIP_BY_MOVE: Dictionary[FighterMoves.Move, String] = {
 	FighterMoves.Move.SNAP_UP: "Snap_Up",
 	FighterMoves.Move.ROUND_CUT: "Round_Cut",
 	FighterMoves.Move.FALLING_BACKHAND: "Falling_Backhand",
+	FighterMoves.Move.SLASH_RUNNING: "Run_Slash",
+	FighterMoves.Move.SLASH_ROLL: "Roll_Slash",
+	FighterMoves.Move.SLASH_HEAVY: "Heavy_Slash",
 }
 const END_BY_HOLD: Dictionary[WeaponPoses.Hold, String] = {
 	WeaponPoses.Hold.SHIELD: "", WeaponPoses.Hold.FREE: "_Free", WeaponPoses.Hold.DUAL: "_Dual"
@@ -48,6 +52,9 @@ const LEADS: Dictionary[String, float] = {
 	"Snap_Up": 0.07,
 	"Round_Cut": 0.13,
 	"Falling_Backhand": 0.11,
+	"Run_Slash": 0.1,
+	"Roll_Slash": 0.08,
+	"Heavy_Slash": 0.08,
 }
 ## The feet (0 left, 1 right) that leave the ground in the clip of each cut (STEPS of the script);
 ## the other cuts stand on both, and what the body lunges is for LungeSteps.
@@ -58,6 +65,8 @@ const STEPS: Dictionary[String, Array] = {
 	"Driving_Thrust": [0, 1],
 	"Round_Cut": [1],
 	"Falling_Backhand": [0, 1],
+	"Run_Slash": [0, 1],
+	"Heavy_Slash": [0, 1],
 }
 ## The body goes round by itself in this cut: nobody spins it again (BlowFlourish).
 const TURNING: String = "Turning_Cut"
@@ -67,7 +76,7 @@ const LEAN: Dictionary[bool, float] = {false: 0.6, true: 0.4}
 
 
 ## The clips of the cuts with that weapon, by move; none when it does not cut as a sword (an axe has
-## two of these cuts in its own combo).
+## two of these cuts in its own combo, and all but the held one outside it).
 static func move_clips(
 	hold: WeaponPoses.Hold, weapon_name: String, moveset: FighterMoves.Moveset
 ) -> Dictionary[FighterMoves.Move, StringName]:

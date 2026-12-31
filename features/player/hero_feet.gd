@@ -54,6 +54,8 @@ const STEPS_DRIVE: float = 0.35
 const RIDE: float = 0.14
 const RIDE_SPEED: float = 3.0
 const DOWN_SECONDS: Vector2 = Vector2(0.03, 0.17)
+## The foot that ends a run comes down this long (s) before the blow lands, and slides from then on.
+const SKID_SECONDS: float = 0.05
 
 var _last_stance: PlayerController.Stance = PlayerController.Stance.IDLE
 var _is_arriving: bool = false
@@ -130,6 +132,7 @@ func follow(
 	feet.lowest = model.global_position.y + SoleLevel.HOUSE_BALL
 	feet.velocity = velocity
 	feet.is_spinning = absf(model.flourish_yaw) > 0.0 or _is_turning(fighter)
+	feet.skids = _is_skidding(fighter, model, velocity)
 
 	feet.points.is_on_ground = fighter.runner == null or fighter.runner.is_on_floor()
 	feet.breath.tire(delta, fighter.is_attacking())
@@ -138,7 +141,7 @@ func follow(
 	sway.drive = _drive(fighter, model, velocity)
 	sway.drive *= STEPS_DRIVE if feet.clip_steps.is_on else 1.0
 	_arrive(fighter, feet)
-	_plan_lunge(fighter, model, feet)
+	_plan_lunge(fighter, model, feet, delta)
 
 	if HOLDING.has(stance) and not fighter.is_plunging() and not is_flying_kick:
 		feet.hold()
@@ -236,24 +239,47 @@ func _arrive(fighter: UnarmedFighter, feet: Footwork) -> void:
 
 
 ## Where the lunge of the blow of now takes the body, for the feet to be there when it lands.
-func _plan_lunge(fighter: UnarmedFighter, model: CharacterModel, feet: Footwork) -> void:
+func _plan_lunge(
+	fighter: UnarmedFighter, model: CharacterModel, feet: Footwork, delta: float
+) -> void:
 	var move: UnarmedFighter.Move = fighter.current_move()
 	var pace: float = maxf(fighter.animation_speed_of(move), 0.01)
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
 	var forward: Vector3 = model.global_basis.z.normalized()
+	# with the direction let go in the middle of a cut he runs on for a while, and so do his feet
+	var is_running_on: bool = (
+		feet.velocity.length() - BlowStep.speed(fighter, delta) > Footwork.STRIDE_SPEED
+	)
 
 	feet.lunge.seconds = (strike - fighter.move_seconds()) / pace
 	feet.lunge.whole = strike / pace
 	feet.lunge.ahead = forward * BlowStep.left(fighter)
 	feet.lunge.own = SwordFlow.steps_of(fighter.animation_of(move))
 	feet.lunge.is_on = (
-		feet.clip_steps.is_on and fighter.is_attacking() and not fighter.is_on_the_move
+		feet.clip_steps.is_on
+		and fighter.is_attacking()
+		and not fighter.is_on_the_move
+		and not is_running_on
 	)
 	feet.ride = 0.0
 
 	if feet.clip_steps.is_on and fighter.is_attacking():
 		feet.ride = RIDE * minf(feet.velocity.length() / RIDE_SPEED, 1.0)
 		feet.ride *= smoothstep(DOWN_SECONDS.x, DOWN_SECONDS.y, absf(feet.lunge.seconds))
+
+
+## The body still goes with what it had of a run or of a dodge, in the lunge that ends it.
+static func _is_skidding(fighter: UnarmedFighter, model: CharacterModel, velocity: Vector3) -> bool:
+	var move: UnarmedFighter.Move = fighter.current_move()
+	var left: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] - fighter.move_seconds()
+	var is_out_of_a_run: bool = FighterMoves.RUNNING_MOVES.has(move) and left < SKID_SECONDS
+
+	return (
+		fighter.is_attacking()
+		and SwordFlow.has(model.current_animation())
+		and velocity.length() > MIN_SPEED
+		and (is_out_of_a_run or FighterMoves.ROLL_MOVES.has(move))
+	)
 
 
 ## The clip itself takes the body round before it strikes.

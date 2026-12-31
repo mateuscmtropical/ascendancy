@@ -2,8 +2,9 @@ extends GutTest
 ## A pegada escolhe os clipes (WeaponPoses) e é conferida em toda troca: sacar, guardar, pegar ou
 ## largar o escudo, uma mão ou duas. Reclamações do dono: "ao correr ele está correndo como se
 ## estivesse segurando o escudo, mesmo desequipado" e "na corrida e anda ele tem que segurar com
-## as duas mãos". Os passos de quem leva escudo ficam os mesmos de sempre; os cortes dos três
-## combos da espada numa mão só são os de SwordFlow em toda pegada.
+## as duas mãos". Os passos de quem leva escudo ficam os mesmos de sempre; os cortes da espada numa
+## mão só (os três combos, correndo, saindo da esquiva e segurado) são os de SwordFlow em toda
+## pegada.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const STANCES: Array[StringName] = [
@@ -25,11 +26,11 @@ const FREE_CUTS: Dictionary[UnarmedFighter.Move, StringName] = {
 	UnarmedFighter.Move.SLASH_HORIZONTAL: &"flow/Slash_Horizontal_Free",
 	UnarmedFighter.Move.SLASH_CHOP: &"melee/Chop_Free",
 	UnarmedFighter.Move.SLASH_PLUNGE: &"melee/Jump_Chop_Free",
-	UnarmedFighter.Move.SLASH_HEAVY: &"melee/Heavy_Slash_Free",
+	UnarmedFighter.Move.SLASH_HEAVY: &"flow/Heavy_Slash_Free",
 	UnarmedFighter.Move.SLASH_SMASH: &"melee/Smash_Free",
 	UnarmedFighter.Move.THRUST: &"melee/Thrust_Free",
 	UnarmedFighter.Move.THRUST_LONG: &"melee/Thrust_Long_Free",
-	UnarmedFighter.Move.SLASH_RUNNING: &"melee/Run_Slash_Free",
+	UnarmedFighter.Move.SLASH_RUNNING: &"flow/Run_Slash_Free",
 	UnarmedFighter.Move.SLASH_RISING: &"flow/Slash_Rising_Free",
 	UnarmedFighter.Move.SLASH_CHOP_HIGH: &"flow/Chop_High_Free",
 	UnarmedFighter.Move.STAB_QUICK: &"melee/Stab_Quick_Free",
@@ -37,7 +38,7 @@ const FREE_CUTS: Dictionary[UnarmedFighter.Move, StringName] = {
 	UnarmedFighter.Move.SMASH_SIDE: &"melee/Smash_Side_Free",
 	UnarmedFighter.Move.THRUST_HEAVY: &"melee/Heavy_Thrust_Free",
 	UnarmedFighter.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Free",
-	UnarmedFighter.Move.SLASH_ROLL: &"melee/Roll_Slash_Free",
+	UnarmedFighter.Move.SLASH_ROLL: &"flow/Roll_Slash_Free",
 	UnarmedFighter.Move.THRUST_RUNNING: &"melee/Thrust_Long_Free",
 	UnarmedFighter.Move.BACKHAND_FALL: &"flow/Backhand_Fall_Free",
 	UnarmedFighter.Move.LOW_SWEEP: &"flow/Low_Sweep_Free",

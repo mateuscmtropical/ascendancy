@@ -1,11 +1,12 @@
-"""The three combos of the one-handed sword (features/combat/fighter_moves.gd, CUT_ROUTES), made out of the sword clips of
-hand animators (Quaternius, CC0: art/animations/ual1.glb and ual2.glb), as the forsworn knight's daggers are. They have
-what the reference asks for and poses set by hand lack: the hips go first and the chest after them, he sinks into a wide
-lunge, the free arm is flung out against the blade, and the end of each cut is held.
+"""The three combos of the one-handed sword (features/combat/fighter_moves.gd, CUT_ROUTES) and its blows outside them (on
+the run, out of a dodge and held), made out of the sword clips of hand animators (Quaternius, CC0: art/animations/ual1.glb
+and ual2.glb), as the forsworn knight's daggers are. They have what the reference asks for and poses set by hand lack: the
+hips go first and the chest after them, he sinks into a wide lunge, the free arm is flung out against the blade, and the end
+of each cut is held.
 
 What is ours: when each cut comes (features/combat/move_times.gd says it: the fight does not change), each one starting
 where the one before is held, the body of the hero (longer legs than theirs), his eyes on the enemy, the feet of two cuts,
-the low sweep, the thrust, the buckler at the chest and the second weapon at the ribs.
+the low sweep, the thrust, the run into the running cut, the buckler at the chest and the second weapon at the ribs.
 
 Usage: python tools_src/sword_flow.py [out.glb]   (default art/animations/sword_flow.glb)
 Prints what the clips measure (points under the ground, blade through the body, how far each cut turns).
@@ -49,11 +50,18 @@ CUTS = {
     "Snap_Up": (6, 12, 22, 2.5, HEAVY, ((0, 30), (2.5, 31.4), (4.4, 32.9), (6, 34.15), (7.2, 35.2), (8.6, 36.1), (12, 37.2), (22, 38))),
     "Round_Cut": (10, 21, 32, 4, HEAVY, ((0, 9), (4.4, 10.3), (6.5, 11.2), (7.6, 12.3), (8.8, 13.6), (10, 14.7), (11.2, 15.6), (13, 16.4), (16, 17), (21, 18), (32, 19))),
     "Falling_Backhand": (11, 26, 37, 4, HEAVY, ((0, 47), (4, 49.4), (7, 51.3), (9.2, 52.6), (11, 53.85), (12, 54.7), (13.2, 55.05), (15, 55.25), (18, 55.4), (26, 55.6), (37, 55.7))),
+    # outside the combos: he runs into the first, rises out of a crouch in the second and holds the third at his left hip
+    "Run_Slash": (12, 27, 38, 0, REGULAR, ((0, 44.6), (6.5, 44.9), (9, 45.4), (10.8, 46.1), (12, 46.95), (13.2, 47.9), (14.8, 49), (18, 51), (27, 55), (38, 58))),
+    "Roll_Slash": (8, 19, 30, 0, REGULAR, ((0, 3.8), (3.4, 5), (6.2, 6.2), (8, 7.55), (9.3, 8.7), (10.8, 9.6), (13, 10.2), (19, 11), (30, 12))),
+    "Heavy_Slash": (30, 46, 60, 5, DASH, ((0, 1.6), (6, 3.2), (12, 4.4), (22, 5.4), (25.5, 6.2), (28, 8), (30, 9.8), (31.6, 11), (33.4, 12.3), (36, 13.5), (46, 18), (60, 22))),
 }
 # Where he stands: the ball of each foot (to his left, ahead) and how it turns (rad, to his left).
 RIGHT_AHEAD = {"l": ((0.25, -0.6), 0.75), "r": ((-0.17, 0.44), 0.12)}
 LEFT_AHEAD = {"l": ((0.04, 0.5), 0.1), "r": ((-0.3, -0.6), -0.8)}
 FALLEN = {"l": ((0.02, 0.58), 0.0), "r": ((-0.42, -0.38), -0.85)}
+LUNGED = {"l": ((0.24, -0.76), 0.8), "r": ((-0.15, 0.6), 0.1)}
+# as the dodge leaves him: he slides out of it on both feet
+SLID = {"l": ((0.1, 0.46), 0.15), "r": ((-0.22, -0.5), -0.75)}
 # How each cut ends standing, and the foot that leaves the ground for it: (from this frame, to that one, how high, m). In
 # the game each foot keeps its ground (features/player/footwork.gd), so nothing slides here either: a foot that is not
 # told to step stays where the cut before left it, and they go one at a time, or it would be a hop.
@@ -70,6 +78,35 @@ STEPS = {
     "Snap_Up": (RIGHT_AHEAD, {}),
     "Round_Cut": (RIGHT_AHEAD, {"r": (3.5, 9.4, 0.2)}),
     "Falling_Backhand": (FALLEN, {"r": (2.2, 6.4, 0.07), "l": (5.8, 10.7, 0.12)}),
+    "Roll_Slash": (SLID, {}),
+}
+# The run into the running cut, one stride and a half. The body goes PACE metres in a frame until the blade lands
+# (UnarmedFighter.runner), so a foot on the ground goes back by as much.
+PACE, LANDED = 0.278, (4, 5, 6, 7, 8, 8.6)
+# Cuts whose feet go more than once: of each, at these frames, how far to his left, over the ground and ahead (m), its turn to
+# his left and how far the heel is up (rad; more when the leg is short).
+FEET = {
+    "Run_Slash": {
+        "l": (
+            (0, (0.1, 0.2, 0.12, 0, 0.5)), (2.2, (0.09, 0.14, 0.6, 0, 0)),
+            *((g, (0.08, 0, 0.62 - PACE * (g - LANDED[0]), 0, 0.34 * max(0, g - 6.4))) for g in LANDED),
+            (10, (0.14, 0.05, -0.86, 0.35, 1)), (12, (0.24, 0, -0.76, 0.8, 0.85)), (27, (0.24, 0, -0.76, 0.8, 0.6)),
+        ),
+        "r": (
+            (0, (-0.1, 0, -0.4, 0, 0.6)), (1.6, (-0.1, 0.02, -0.82, 0, 1)), (3.4, (-0.1, 0.2, -0.9, 0, 1.45)), (6, (-0.1, 0.34, -0.42, 0, 1.25)),
+            (8.4, (-0.11, 0.24, 0.2, 0, 0.5)), (10.4, (-0.14, 0.12, 0.58, 0.05, -0.1)), (12, (-0.15, 0, 0.62, 0.1, 0)), (13, (-0.15, 0, 0.6, 0.1, 0)),
+        ),
+    },
+    # one foot goes back, the front one after the hips; this one goes out with the blade and the other is dragged after it
+    "Heavy_Slash": {
+        "l": (
+            (0, (0.24, 0, -0.4, 0.7, 0)), (1, (0.24, 0, -0.4, 0.7, 0)), (3.6, (0.25, 0.07, -0.52, 0.75, 0.2)), (6, (0.25, 0, -0.6, 0.75, 0)), (29.6, (0.25, 0, -0.6, 0.75, 0.3)), (31.8, (0.24, 0.025, -0.54, 0.6, 0.6)), (34, (0.22, 0, -0.48, 0.45, 0.5)), (46, (0.22, 0, -0.48, 0.45, 0.5)),
+        ),
+        "r": (
+            (0, (-0.17, 0, 0.44, 0.12, 0)), (6.5, (-0.17, 0, 0.44, 0.12, 0)), (9, (-0.17, 0.05, 0.31, 0.1, 0.1)), (11.5, (-0.17, 0, 0.18, 0.08, 0)),
+            (24.5, (-0.17, 0, 0.18, 0.08, 0.1)), (27.2, (-0.17, 0.13, 0.42, 0.0, 0.1)), (29.7, (-0.16, 0, 0.6, -0.1, 0)), (46, (-0.16, 0, 0.6, -0.1, 0)),
+        ),
+    },
 }
 # Cuts whose hips are ours too, under the trunk of the clip: at these frames, where they are (to his left, up, ahead) and
 # their turn.
@@ -78,6 +115,9 @@ HIPS = {
     "Snap_Down": ((0, (0.02, 0.66, 0.06), 0.3), (3, (0.0, 0.76, -0.1), -0.4), (6.5, (0.02, 0.59, 0.1), 0.7), (9, (0.03, 0.54, 0.13), 0.95), (12, (0.03, 0.56, 0.11), 1.0), (22, (0.03, 0.6, 0.1), 1.0)),
     "Snap_Up": ((0, (0.03, 0.55, 0.1), 0.95), (2.4, (0.02, 0.53, 0.08), 0.7), (6, (0.0, 0.67, 0.02), -0.45), (8, (-0.01, 0.73, -0.02), -0.7), (12, (-0.01, 0.71, -0.03), -0.75), (22, (-0.01, 0.7, -0.03), -0.75)),
     "Round_Cut": ((0, (-0.01, 0.69, -0.04), -0.75), (3.5, (-0.05, 0.58, -0.12), -0.85), (6, (-0.06, 0.52, -0.15), -0.8), (8, (-0.02, 0.5, -0.06), -0.2), (10, (0.04, 0.53, 0.09), 0.8), (12, (0.05, 0.58, 0.12), 1.15), (21, (0.05, 0.61, 0.08), 1.25), (32, (0.05, 0.62, 0.06), 1.25)),
+    "Run_Slash": ((0, (0.0, 0.86, 0.0), -0.25), (4.5, (0.0, 0.74, 0.0), -0.5), (8, (-0.02, 0.66, 0.0), -0.45), (10, (0.0, 0.6, 0.04), 0.0), (12, (0.04, 0.5, 0.1), 0.6), (14.5, (0.05, 0.44, 0.13), 0.95), (20, (0.05, 0.43, 0.13), 1.0), (27, (0.05, 0.47, 0.11), 0.95), (38, (0.05, 0.6, 0.08), 0.6)),
+    "Roll_Slash": ((0, (-0.02, 0.5, -0.04), -0.5), (4.5, (-0.03, 0.47, -0.05), -0.65), (8, (0.0, 0.62, 0.04), 0.1), (10.5, (0.02, 0.74, 0.07), 0.36), (13, (0.02, 0.76, 0.06), 0.42), (19, (0.02, 0.73, 0.06), 0.4), (30, (0.02, 0.72, 0.05), 0.36)),
+    "Heavy_Slash": ((0, (0.0, 0.7, 0.0), 0.2), (8, (0.05, 0.58, -0.16), 0.75), (22, (0.06, 0.5, -0.22), 0.9), (25.5, (0.05, 0.5, -0.19), 0.85), (30, (0.0, 0.54, 0.04), -0.35), (33, (-0.02, 0.48, 0.12), -0.7), (38, (-0.02, 0.5, 0.12), -0.74), (46, (-0.02, 0.53, 0.1), -0.72), (60, (-0.02, 0.6, 0.06), -0.5)),
 }
 # How far (m) the hips of the clip are moved at these frames: theirs go to a side, and the body of the game is moved by the game.
 SHIFTS = {
@@ -95,6 +135,7 @@ PLANES = {"Backhand_Fall": (0.0, 3.0, 0.42, 0.0), "Low_Sweep": (4.0, 9.0, 0.0, -
 ASIDE = {
     "Slash_Horizontal": {"": (((0, 1, 0), 0.6, (0.8, 3.3), (4.7, 7.0)),), "_Free": (((1, 0, 0), -0.5, (0.8, 3.3), (4.7, 7.0)),), "_Dual": (((0, 1, 0), 0.9, (0.8, 3.3), (4.7, 7.0)),)},
     "Backhand_Fall": {"": (((1, 0, 0), -0.3, (1.6, 4.0), (5.6, 7.6)),), "_Dual": (((1, 0, 0), -0.8, (1.2, 4.0), (6.0, 8.4)),)},
+    "Heavy_Slash": {"": (((1, 0, 0), -0.3, (3.0, 10.0), (26.0, 29.5)),), "_Dual": (((1, 0, 0), -0.8, (3.0, 10.0), (27.0, 31.0)),)},
     "Snap_Up": {
         "": (((0, 0, 1), -0.3, (0.4, 2.6), (3.6, 6.0)), ((0, 1, 0), 0.3, (0.4, 2.6), (3.6, 6.0))),
         "_Free": (((1, 0, 0), 0.95, (0.0, 2.8), (3.8, 6.6)), ((0, 1, 0), 0.9, (0.0, 2.2), (2.8, 5.4))),
@@ -106,6 +147,8 @@ ROUTES = (
     ("Backhand_Fall", "Low_Sweep", "Turning_Cut", "Driving_Thrust"),
     ("Snap_Down", "Snap_Up", "Round_Cut", "Falling_Backhand"),
 )
+# The blows outside them. No cut comes before: they start as in the guard, on these feet.
+ALONE = {"Run_Slash": RIGHT_AHEAD, "Roll_Slash": SLID, "Heavy_Slash": RIGHT_AHEAD}
 
 
 def smooth(points: tuple) -> "Callable":
@@ -294,6 +337,18 @@ def heel_for(lacking: "Callable") -> float:
     return 0.0 if at == 0 else float(np.interp(0.0, (left[at], left[at - 1]), (heels[at], heels[at - 1])))
 
 
+def sole(rig: Rig, side: str, place: np.ndarray, yaw: float, heel: float) -> tuple:
+    """The turn of a foot on the root of its toes, with them there and the heel so far up, and where its ankle is then."""
+    turn = times(about((0, 1, 0), yaw), times(about((1, 0, 0), heel), rig.rest_world[1][rig.at[f"foot_{side}"]]))
+
+    return turn, place - carried(turn, rig.places[rig.at[f"ball_{side}"]])
+
+
+def leg_of(rig: Rig, side: str) -> float:
+    """The leg nearly straight, from the hip to the ankle (m)."""
+    return 0.985 * sum(np.linalg.norm(rig.places[rig.at[f"{bone}_{side}"]]) for bone in ("calf", "foot"))
+
+
 def on_feet(pose: Pose, hips: np.ndarray, turn: np.ndarray, feet: dict, left_hold: float = 1.0) -> Pose:
     """The hips there and so turned, and the balls of the feet at their places: feet says, by side, the place and the turn
     to his left. A heel comes up when the leg is short, and the hips go down when that is not enough; for the left foot
@@ -305,15 +360,8 @@ def on_feet(pose: Pose, hips: np.ndarray, turn: np.ndarray, feet: dict, left_hol
     legs = {}
 
     for side, (place, yaw) in feet.items():
-        longest = 0.985 * sum(np.linalg.norm(rig.places[rig.at[f"{bone}_{side}"]]) for bone in ("calf", "foot"))
-        thigh = pose.place(f"thigh_{side}")
-
-        def stood(heel: float) -> tuple:
-            flat = times(about((0, 1, 0), yaw), times(about((1, 0, 0), heel), rest[1][rig.at[f"foot_{side}"]]))
-
-            return flat, place - carried(flat, rig.places[rig.at[f"ball_{side}"]])
-
-        flat, ankle = stood(heel_for(lambda heel: np.linalg.norm(thigh - stood(heel)[1]) - longest))
+        longest, thigh = leg_of(rig, side), pose.place(f"thigh_{side}")
+        flat, ankle = sole(rig, side, place, yaw, heel_for(lambda heel: np.linalg.norm(thigh - sole(rig, side, place, yaw, heel)[1]) - longest))
         away = thigh - ankle
         legs[side] = (ankle, flat, yaw, away[1] - np.sqrt(max(longest * longest - away[0] ** 2 - away[2] ** 2, 0.0)))
 
@@ -343,6 +391,22 @@ def feet_at(rig: Rig, start: dict, end: dict, moves: dict, g: float) -> dict:
     return feet
 
 
+def hips_at(rig: Rig, name: str, g: float) -> tuple:
+    """Where the hips of this cut are at its frame g and how they are turned (HIPS)."""
+    place, turn = np.split(between_keys(tuple((key[0], (*key[1], key[2])) for key in HIPS[name]), g), [3])
+
+    return place, times(about((0, 1, 0), turn[0]), rig.rest_world[1][rig.at["pelvis"]])
+
+
+def facing(pose: Pose, chest: np.ndarray) -> Pose:
+    """The trunk over other hips, with the chest turned to chest."""
+    for bone, part in zip(TRUNK, (0.35, 0.55, 1.0)):
+        apart = times(chest, back(pose.turn("spine_03")))
+        pose.lay(bone, times(slerp(np.array((0.0, 0.0, 0.0, 1.0)), apart, part), pose.turn(bone)))
+
+    return pose
+
+
 def standing(pose: Pose, name: str, g: float, start: dict) -> Pose:
     """The hips and the feet of this cut under the trunk of the clip, whose chest goes on looking where it did."""
     rig = pose.rig
@@ -350,8 +414,7 @@ def standing(pose: Pose, name: str, g: float, start: dict) -> Pose:
     end, moves = STEPS[name]
 
     if name in HIPS:
-        hips, turn = np.split(between_keys(tuple((key[0], (*key[1], key[2])) for key in HIPS[name]), g), [3])
-        turned_to = times(about((0, 1, 0), turn[0]), rig.rest_world[1][rig.at["pelvis"]])
+        hips, turned_to = hips_at(rig, name, g)
     else:
         yaw = heading(pose, "pelvis")[0]
         limit = HIP_TURN[1] if yaw > 0.0 else HIP_TURN[0]
@@ -361,11 +424,7 @@ def standing(pose: Pose, name: str, g: float, start: dict) -> Pose:
 
     on_feet(pose, hips, turned_to, feet_at(rig, start, end, moves, g))
 
-    for bone, part in zip(TRUNK, (0.35, 0.55, 1.0)):
-        apart = times(chest, back(pose.turn("spine_03")))
-        pose.lay(bone, times(slerp(np.array((0.0, 0.0, 0.0, 1.0)), apart, part), pose.turn(bone)))
-
-    return pose
+    return facing(pose, chest)
 
 
 def put_foot(pose: Pose, side: str, ball: np.ndarray, turn: np.ndarray) -> Pose:
@@ -467,6 +526,37 @@ def turning(pose: Pose, g: float, start: dict) -> Pose:
     return pose
 
 
+def walked(pose: Pose, name: str, g: float) -> Pose:
+    """The hips of this cut and the ways of its feet (FEET) under the trunk of the clip, whose chest goes on looking where
+    it did."""
+    rig, rest = pose.rig, pose.rig.rest_world
+    chest = pose.turn("spine_03").copy()
+    hips, turn = hips_at(rig, name, g)
+    pose.lay("pelvis", turn)
+    pose.shift(tuple(hips - pose.place("pelvis")))
+
+    for side in SIDES:
+        left, high, ahead, yaw, heel = between_keys(FEET[name][side], g)
+        place = np.array((left, rest[0][rig.at[f"ball_{side}"]][1] + high, ahead))
+        longest, thigh = leg_of(rig, side), pose.place(f"thigh_{side}")
+        needed = heel_for(lambda up: np.linalg.norm(thigh - sole(rig, side, place, yaw, up)[1]) - longest)
+        foot, ankle = sole(rig, side, place, yaw, max(heel, needed) if needed > 0.0 else heel)
+        bent(pose, side, ankle, foot, yaw)
+        # in the air the toes hang from the foot; on the ground they lie on it
+        hang = 0.6 * heel * ease(high, 0.02, 0.1)
+        pose.lay(f"ball_{side}", times(about((0, 1, 0), yaw), times(about((1, 0, 0), hang), rest[1][rig.at[f"ball_{side}"]])))
+
+    return facing(pose, chest)
+
+
+def held_back(sources: Sources, g: float) -> Pose:
+    """He runs in with the sword straight behind him at the height of the shoulder and the other hand ahead."""
+    far = ease(g, 0.0, 5.5)
+    hand = (-0.45 - 0.17 * far, 1.12 + 0.06 * far, -0.22 - 0.22 * far)
+
+    return posed(sources, "_Free", (0.0, 0.8, 0.0), -0.45, (-0.6 - 0.55 * far, 0.3, 0.0), hand, (-0.6, -0.3, -0.5), (-0.3, 0.12, -1.0), LUNGED, (0.1, 1.2, 0.95))
+
+
 def cut_at(sources: Sources, name: str, g: float, start: dict) -> Pose:
     """The cut by itself at its frame g, before it is joined to the ones around it; start is how he stood before it."""
     clip, way = CUTS[name][4], WAYS[name]
@@ -477,7 +567,14 @@ def cut_at(sources: Sources, name: str, g: float, start: dict) -> Pose:
         return watching(turning(pose, g, start), 0.85 * (1.0 - ease(g, 0.0, 2.5) + ease(g, 9.0, 12.0)))
 
     held_chest(pose)
-    standing(pose, name, g, start)
+
+    if name == "Run_Slash" and g < 10.0:
+        pose = held_back(sources, g).mixed(pose, ease(g, 6.0, 10.0))
+
+    if name in FEET:
+        walked(pose, name, g)
+    else:
+        standing(pose, name, g, start)
 
     if name in PLANES:
         start, end, angle, up = PLANES[name]
@@ -624,6 +721,11 @@ def build(sources: Sources) -> dict:
 
                 if name in FINISHES:
                     clips[FINISHES[name][0] + hold] = finish(sources, name, poses, hold)
+
+        for name, feet in ALONE.items():
+            stood = on_feet(guard.copy(), guard.place("pelvis"), guard.turn("pelvis"), feet_at(sources.rig, feet, feet, {}, 0.0))
+            poses = made_cut(sources, name, stood, hold)
+            clips[name + hold] = off_the_floor(poses, *SECOND, "hand_l") if hold == "_Dual" else poses
 
     return {name + end: off_the_floor(poses, *blade) for end, blade in LENGTHS.items() for name, poses in clips.items()}
 

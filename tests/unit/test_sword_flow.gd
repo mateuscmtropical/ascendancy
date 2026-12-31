@@ -1,10 +1,16 @@
 extends GutTest
-## The three combos of the one-handed sword on clips of their own (SwordFlow, written by
-## tools_src/sword_flow.py): each cut starts on the pose where the one before is held, the whole
-## body cuts, a foot is always on the ground, and the blade goes through neither the ground nor the
-## hero. In the clips they had before he floated five centimetres and cut his own left thigh.
+## The three combos of the one-handed sword, and its cuts on the run, out of a dodge and held, on
+## clips of their own (SwordFlow, written by tools_src/sword_flow.py): each cut of a combo starts on
+## the pose where the one before is held, the whole body cuts, a foot is always on the ground, and
+## the blade goes through neither the ground nor the hero. In the clips they had before he floated
+## five centimetres and cut his own left thigh. The feet of the last three in the game are in
+## test_running_cut.gd.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
+## The cuts of no combo.
+const ALONE: Array[FighterMoves.Move] = [
+	FighterMoves.Move.SLASH_RUNNING, FighterMoves.Move.SLASH_ROLL, FighterMoves.Move.SLASH_HEAVY
+]
 const SWORD: String = "espada_curta"
 ## Metres from the grip to the point of each length of blade.
 const BLADES: Dictionary[String, float] = {SWORD: 0.7, "espada_renegada": 1.415}
@@ -102,7 +108,7 @@ func test_each_cut_starts_where_the_one_before_is_held() -> void:
 	for ends: Array in _ends():
 		var held: Array = []
 
-		for move: FighterMoves.Move in _moves():
+		for move: FighterMoves.Move in _routes():
 			var clip: StringName = StringName(
 				SwordFlow.PREFIX + SwordFlow.CLIP_BY_MOVE[move] + ends[0]
 			)
@@ -142,9 +148,16 @@ func test_the_whole_body_cuts(cut: Array = use_parameters(_cuts())) -> void:
 	assert_lt(hips.min(), rest - DEEP, "%s: metres of the hips" % cut[0])
 
 
+# On the run both leave it between two strides, until the blow lands.
 func test_a_foot_is_always_on_the_ground(cut: Array = use_parameters(_cuts())) -> void:
+	var is_running: bool = FighterMoves.RUNNING_MOVES.has(cut[1])
+	var from: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[cut[1]] if is_running else 0.0
+
 	for seconds in _moments(_poser.length_of(cut[0])):
 		var lower: float
+
+		if seconds < from:
+			continue
 
 		_poser.pose(cut[0], seconds)
 		lower = minf(_poser.bone_origin(&"ball_l").y, _poser.bone_origin(&"ball_r").y) - GROUND
@@ -352,8 +365,12 @@ func _ends() -> Array:
 	return ends
 
 
-func _moves() -> Array:
+func _routes() -> Array:
 	return FighterMoves.CUT_ROUTES[0] + FighterMoves.CUT_ROUTES[1] + FighterMoves.CUT_ROUTES[2]
+
+
+func _moves() -> Array:
+	return _routes() + ALONE
 
 
 func _moments(last: float) -> Array:

@@ -72,6 +72,9 @@ var lunge: LungeSteps = LungeSteps.new()
 ## The hips sink no more than this (m) for a foot out of reach, and are held this much higher.
 var deepest: float = MAX_SINK
 var ride: float = 0.0
+## The feet slide under the body until it stops, where the clip has them (HeroFeet): out of a run or
+## of a dodge he brakes in the lunge of the blow, and does not trot to its end.
+var skids: bool = false
 ## Seconds of a step and height of its arc against the hero's.
 var haste: float = 1.0
 var lift: float = 1.0
@@ -257,6 +260,8 @@ func _process_modification_with_delta(delta: float) -> void:
 		_take_feet()
 
 	for side in 2:
+		var was_up: bool = _is_up[side] and clip_steps.is_on
+
 		_planted[side] = (surface * _planted_local[side]).orthonormalized()
 		_from[side] = (surface * _from_local[side]).orthonormalized()
 		leaning[side] = (to_world * leaning[side]).orthonormalized()
@@ -264,19 +269,28 @@ func _process_modification_with_delta(delta: float) -> void:
 
 		if leans_alone:
 			wanted[side].origin.y = maxf((upright * _foot(skeleton, side)).origin.y, lowest)
+			leaning[side].origin.y = maxf(leaning[side].origin.y, lowest)
 
 		_is_up[side] = _is_lifted(skeleton, side)
 
-		if _is_up[side]:
+		if _is_up[side] or skids:
 			_planted[side] = clip_steps.go(side, _planted[side], wanted[side], surface, delta)
 			_step[side] = 1.0
 			_keep(side)
 
-		clip_steps.note(side, to_surface * wanted[side])
+		if was_up and not _is_up[side]:
+			landed.emit(_planted[side].origin)
+
+		# In a pass of no time (the blow that lands asks for the pose again) no foot goes anywhere:
+		# what the body went until then is still ahead of it.
+		if delta > 0.0:
+			clip_steps.note(side, to_surface * wanted[side])
 
 	left_behind = [_is_left_behind(skeleton, 0), _is_left_behind(skeleton, 1)]
 
-	if lunge.is_on:
+	if skids:
+		_arrival = 0.0
+	elif lunge.is_on:
 		_lunge(skeleton, wanted)
 	else:
 		_choose_steps(wanted, left_behind)
@@ -385,6 +399,8 @@ func _take_feet() -> void:
 		_keep(side)
 		_from_local[side] = _planted_local[side]
 		_step[side] = 1.0
+		# one already in the air goes on with the clip from here, not from where it last saw it
+		clip_steps.note(side, _planted_local[side])
 
 
 ## The place of that foot now is kept on the surface it stands on.

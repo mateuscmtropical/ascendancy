@@ -1,8 +1,9 @@
 extends Node3D
-## The three combos of the one-handed sword filmed by the keys the player has, on the bare clearing
-## of the creatures' fights, to be seen side by side with another version of the game: every take
-## starts from the same spot with the same presses. Record with --write-movie and --fixed-fps 60;
-## prints "CUES take first_frame last_frame". Argument: --takes=<name,name>.
+## The three combos of the one-handed sword, and its cuts on the run, out of a dodge and held,
+## filmed by the keys the player has, on the bare clearing of the creatures' fights, to be seen side
+## by side with another version of the game: every take starts from the same spot with the same
+## presses. Record with --write-movie and --fixed-fps 60; prints "CUES take first_frame last_frame".
+## Argument: --takes=<name,name>.
 
 const GROVE_GROUND: Color = Color(0.3, 0.4, 0.2)
 const SWORD: StringName = &"espada_curta"
@@ -17,8 +18,10 @@ const REST_SECONDS: float = 1.0
 const CAMERA_FOLLOW: float = 6.0
 const LOOK_HEIGHT: float = 0.95
 const VIEW: float = 32.0
-## Of each take: seconds, last press, where the camera stands from him (to his left, up, ahead;
-## none, the camera of the game), metres to a target that never strikes, a key held, his two hands.
+## Of each take: seconds, last press of the combo (none, no combo), where the camera stands from him
+## (to his left, up, ahead; none, the camera of the game), metres to a target that never strikes, a
+## key held, his two hands, and the other keys: when, which, and whether it goes down or up (a tap
+## when it does not say).
 const TAKES: Dictionary[String, Dictionary] = {
 	"side": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5)},
 	"front": {"seconds": 7.6, "until": 6.4, "camera": Vector3(1.7, 1.2, 4.1)},
@@ -29,6 +32,57 @@ const TAKES: Dictionary[String, Dictionary] = {
 	"free": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5), "left": &""},
 	"dual": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.3, 1.15, 0.5), "left": SWORD},
 	"long": {"seconds": 7.6, "until": 6.4, "camera": Vector3(-4.8, 1.3, 0.6), "right": LONG_SWORD},
+	"sprint":
+	{
+		"seconds": 7.0,
+		"camera": Vector3(-4.8, 1.2, 0.6),
+		"keys":
+		[
+			[0.2, &"sprint", true],
+			[0.2, &"move_forward", true],
+			[1.4, &"attack_punch"],
+			[1.7, &"move_forward", false],
+			[3.4, &"move_forward", true],
+			[4.6, &"attack_punch"],
+			[4.9, &"move_forward", false],
+			[5.0, &"attack_punch"],
+			[5.3, &"attack_punch"],
+			[5.6, &"attack_punch"],
+			[6.0, &"sprint", false],
+		],
+	},
+	"dodge":
+	{
+		"seconds": 5.6,
+		"camera": Vector3(-4.8, 1.2, 0.6),
+		"keys":
+		[
+			[0.2, &"move_forward", true],
+			[0.8, &"dodge"],
+			[1.2, &"attack_punch"],
+			[1.5, &"move_forward", false],
+			[3.0, &"move_forward", true],
+			[3.6, &"dodge"],
+			[4.0, &"attack_punch"],
+			[4.2, &"move_forward", false],
+			[4.4, &"attack_punch"],
+			[4.7, &"attack_punch"],
+		],
+	},
+	"held":
+	{
+		"seconds": 6.4,
+		"camera": Vector3(-4.5, 1.2, 0.6),
+		"keys":
+		[
+			[0.3, &"attack_punch", true],
+			[1.8, &"attack_punch", false],
+			[3.4, &"move_forward", true],
+			[3.8, &"attack_punch", true],
+			[4.4, &"move_forward", false],
+			[5.2, &"attack_punch", false],
+		],
+	},
 }
 
 var _take: Dictionary = {}
@@ -78,7 +132,7 @@ func _film(take: String) -> void:
 	await _stand_ready(asked)
 	first = Engine.get_process_frames()
 	_seconds = 0.0
-	_next_press = FIRST_PRESS
+	_next_press = FIRST_PRESS if asked.has("until") else INF
 	_take = asked
 
 	if asked.has("held"):
@@ -159,6 +213,13 @@ func _physics_process(delta: float) -> void:
 	if _target != null:
 		_target.vitals.refill()
 
+	for key: Array in _take.get("keys", []):
+		if key[0] <= _seconds and key[0] > _seconds - delta:
+			if key.size() > 2:
+				_press(key[1], key[2])
+			else:
+				_tap(key[1])
+
 	if _seconds >= _next_press:
 		var is_over: bool = _next_press > float(_take["until"])
 
@@ -167,16 +228,18 @@ func _physics_process(delta: float) -> void:
 		if is_over and _take.has("held"):
 			_press(_take["held"], false)
 		elif not is_over:
-			_press(&"attack_punch", true)
-			get_tree().create_timer(TAP_SECONDS).timeout.connect(
-				_press.bind(&"attack_punch", false)
-			)
+			_tap(&"attack_punch")
 
 
 func _place_camera(offset: Vector3, share: float) -> void:
 	_focus = _focus.lerp(_player.global_position, share)
 	_lens.global_position = _focus + offset
 	_lens.look_at(_focus + Vector3(0.0, LOOK_HEIGHT, offset.z if offset.z < 1.0 else 0.3))
+
+
+func _tap(action: StringName) -> void:
+	_press(action, true)
+	get_tree().create_timer(TAP_SECONDS).timeout.connect(_press.bind(action, false))
 
 
 func _press(action: StringName, is_pressed: bool) -> void:
