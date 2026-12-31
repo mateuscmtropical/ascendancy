@@ -294,3 +294,28 @@ func test_buckler_crosses_on_return_and_drives_with_both_hands() -> void:
 		assert_almost_eq(pose.hips.length() + pose.trunk.length(), 0.0, 0.0001)
 		_fighter.cancel()
 		assert_false(pose.follow(_fighter, false))
+
+
+func test_club_opens_on_the_last_swing_and_rebounds_before_the_mace() -> void:
+	var pose := Motion.new()
+	_fighter.weapon = WieldedWeapon.of(&"clava")
+	_fighter._start_move(Attack.SLASH, Move.SLASH_HORIZONTAL)
+	_fighter._move_seconds = MoveTimes.STRIKE_SECONDS_BY_MOVE[Move.SLASH_HORIZONTAL]
+	pose.follow(_fighter, true)
+	var narrow := absf(pose.trunk.y)
+	_fighter._start_move(Attack.SLASH, Move.SMASH_SIDE)
+	_fighter._move_seconds = MoveTimes.STRIKE_SECONDS_BY_MOVE[Move.SMASH_SIDE]
+	pose.follow(_fighter, true)
+	assert_gt(absf(pose.trunk.y), narrow)
+	_fighter._start_move(Attack.SLASH, Move.SLASH_CHOP)
+	_fighter._move_seconds = lerpf(
+		MoveTimes.STRIKE_SECONDS_BY_MOVE[Move.SLASH_CHOP],
+		ComboRhythm.link_seconds(Move.SLASH_CHOP),
+		0.45
+	)
+	pose.follow(_fighter, true)
+	assert_lt(pose.right.x, 0.0)
+	var depth := pose.hips.y
+	_fighter.weapon = WieldedWeapon.of(&"maca")
+	pose.follow(_fighter, true)
+	assert_lt(pose.hips.y, depth)

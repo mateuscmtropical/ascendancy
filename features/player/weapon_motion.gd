@@ -54,7 +54,7 @@ func follow(fighter: UnarmedFighter, is_cut: bool) -> bool:
 	var load := wind * (1.0 - release)
 	var rest := minf(ComboRhythm.link_seconds(move) - strike, 0.32)
 	# A maça permanece baixa antes de voltar. O machado já começa a subir pelo lado.
-	var dwell := 0.28
+	var dwell := 0.12 if weapon.moveset == Moveset.CLUB else 0.28
 	if weapon.moveset == Moveset.SMASH:
 		dwell = 0.54 if weapon.is_blunt else 0.16
 	var hit := release * (1.0 - smoothstep(rest * dwell, rest, after))
@@ -220,7 +220,6 @@ func _spear(move: Move, load: float, hit: float, through: float, twin: bool) -> 
 func _swing(
 	move: Move, load: float, hit: float, through: float, weapon: WieldedWeapon, twin: bool
 ) -> void:
-	var club := weapon.moveset == Moveset.CLUB
 	var rise := move in [Move.SLASH_RISING, Move.GREAT_RISING]
 	var side := -1.0 if BlowFlourish.RIGHTWARD.has(move) else 1.0
 	var drop := (
@@ -238,6 +237,9 @@ func _swing(
 			Move.TWIN_HEAVY_SMASH
 		]
 	)
+	if weapon.moveset == Moveset.CLUB:
+		_club(move, load, hit, through, drop, twin)
+		return
 	var sink := 0.085 if weapon.is_blunt else 0.045
 	var axe := not weapon.is_blunt
 	var finish := move in [Move.SLASH_CHOP_HIGH, Move.GREAT_CHOP_HIGH]
@@ -254,14 +256,12 @@ func _swing(
 			trunk.z = lead * (-0.16 * load + 0.11 * hit)
 			hips.x = lead * (0.05 * through - 0.045 * load)
 			right.y = lead * (0.20 * through - 0.16 * load)
-		elif not club:
+		else:
 			trunk.y *= 0.4
 			right.x += 0.06 * through
 			if finish:
 				trunk.x -= 0.12 * load
 				hips.z -= 0.045 * load
-		else:
-			right.x -= 0.14 * through
 	elif rise:
 		trunk = Vector3(0.24, -0.27, -0.17) * load + Vector3(-0.11, 0.18, 0.1) * hit
 		hips = Vector3(-0.05, -sink, 0) * load + Vector3(0.025, 0, 0.025) * hit
@@ -274,13 +274,13 @@ func _swing(
 			hips.z -= 0.055 * load
 	else:
 		trunk = Vector3(0.09, -0.35 * side, -0.13 * side) * load
-		trunk += Vector3(0.14 if club else 0.05, 0.2 * side, 0.12 * side) * hit
+		trunk += Vector3(0.05, 0.2 * side, 0.12 * side) * hit
 		hips = Vector3(0.065 * side * (hit - load), -sink * hit, 0.025 * hit)
-		right = Vector3(0.14 if club else -0.1, -0.16 * side, 0) * (load - through)
+		right = Vector3(-0.1, -0.16 * side, 0) * (load - through)
 		if axe:
 			trunk.y += 0.20 * side * (through - load)
 			trunk.z -= 0.10 * side * load
-		elif not club:
+		else:
 			trunk.x += 0.12 * through
 			hips.z -= 0.065 * load
 	if twin:
@@ -289,6 +289,30 @@ func _swing(
 			# Duas maças, knight-boss 22–23 e 27–28 s. A segunda cabeça
 			# sobe do lado oposto e demora mais a rebater.
 			left += Vector3(-0.09, 0.14, 0) * load + Vector3(0.11, -0.08, 0) * through
+
+
+## Great Mace, 8,1–10,7 s. Encurtar o arco para a clava. A mão já volta
+## no rebote enquanto o peso ainda vai para a frente. O último abre pelo lado.
+func _club(move: Move, load: float, hit: float, rebound: float, drop: bool, twin: bool) -> void:
+	var side := -1.0 if BlowFlourish.RIGHTWARD.has(move) else 1.0
+	var wide := move in [Move.SMASH_SIDE, Move.GREAT_SMASH_SIDE, Move.TWIN_SMASH_RETURN]
+	var diagonal := move in [Move.SLASH_DIAGONAL, Move.GREAT_DIAGONAL]
+	if drop:
+		trunk = Vector3(-0.18, -0.17, -0.09) * load + Vector3(0.24, 0.09, 0.05) * hit
+		hips = Vector3(-0.03, 0, -0.038) * load + Vector3(0.012, -0.065, 0.05) * hit
+		right.x = -0.21 * load - 0.28 * rebound
+		trunk.x -= 0.10 * rebound
+	else:
+		var arc := 0.46 if wide else 0.28
+		trunk = Vector3(-0.09 if diagonal else 0.12, -arc * side, -0.12 * side) * load
+		trunk += Vector3(0.16 if diagonal else 0.06, arc * side * 0.78, 0.09 * side) * hit
+		hips = Vector3(0.048 * side * (hit - load), -0.042 * hit, 0.043 * hit)
+		right = Vector3(-0.23 if diagonal else 0.11, -0.13 * side, 0) * load
+		right += Vector3(-0.14, -0.17 * side, 0) * rebound
+		trunk.y += 0.12 * side * rebound
+	if twin:
+		left = Vector3(0.15, 0.19 * side, 0) * load
+		left += Vector3(-0.08, 0.24 * side, 0) * rebound
 
 
 func apply(rig: Skeleton3D, blend: float) -> bool:
