@@ -5,9 +5,11 @@ extends RefCounted
 ## ou correr vence o puxão) e varre em seguida; o baque dele levanta onda dentro das poças e, na
 ## segunda fase, em qualquer chão. Números do Claude.
 
+## Siluria, 49–56 s. O cabo atravessa o alvo devagar na varrida, mas recua logo nas pontas.
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"stone_sweep":
 	{
+		"motion_timing": Vector3(0.175, 0.17, 0.8),
 		"strikes": [Vector4(0.95, 36.0, 3.7, 170.0), Vector4(1.85, 40.0, 3.7, 150.0)],
 		"steps": [Vector3(1.6, 1.85, 1.6)],
 		"recover": 1.6,
@@ -21,6 +23,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"spear_rush":
 	{
+		"motion_timing": Vector3(0.105, 0.145, 0.72),
 		"strikes": [Vector4(1.05, 50.0, 3.2, 36.0)],
 		"steps": [Vector3(0.8, 1.05, 6.5)],
 		"recover": 1.7,
@@ -33,6 +36,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"tide_stomp":
 	{
+		"motion_timing": Vector3(0.19, 0.195, 0.9),
 		"strikes": [Vector4(1.25, 52.0, 3.8, 360.0)],
 		"recover": 1.9,
 		"range": Vector2(0.0, 3.8),
@@ -66,6 +70,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Duas estocadas curtas, quase juntas.
 	&"stone_stab":
 	{
+		"motion_timing": Vector3(0.095, 0.08, 0.69),
 		"strikes": [Vector4(0.7, 28.0, 3.6, 40.0), Vector4(1.1, 32.0, 3.7, 40.0)],
 		"steps": [Vector3(0.55, 0.7, 1.0), Vector3(0.98, 1.1, 1.0)],
 		"link": 0.1,
