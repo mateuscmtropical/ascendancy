@@ -123,6 +123,18 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"forefoot.R": Vector3(-0.05, 0.24, 0.26)
 				}
 			],
+			# Javali, 365–366 s. Uma pata já apoia enquanto o pescoço ainda volta.
+			[
+				1.21,
+				"in",
+				{
+					"forefoot.L": Vector3(0.05, 0.09, 0.17),
+					"forefoot.R": Vector3(-0.06, 0, 0.08),
+					"neck": Vector3(-9, 6, 0),
+					"head": Vector3(-17, 0, 5),
+					"hips_at": Vector3(0.025, -0.065, 0.09)
+				}
+			],
 			[
 				1.3,
 				"in",
@@ -299,8 +311,30 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[1.6, "in", HIT],
+			# Freia na dianteira. A garupa continua vindo (javali, 282–283,5 s).
+			[
+				1.73,
+				"out",
+				{
+					"forefoot.L": Vector3(0.09, 0, 0.32),
+					"forefoot.R": Vector3(-0.07, 0.045, 0.29),
+					"hips": Vector3(17, 0, 3),
+					"hips_at": Vector3(0.025, -0.08, 0.13),
+					"neck": Vector3(-19, 0, 0),
+					"head": Vector3(-12, 0, 0)
+				}
+			],
 			# Freia nas quatro patas, ofegante: a abertura.
 			[1.85, "out", SKID],
+			[
+				2.02,
+				"out",
+				{
+					"neck": Vector3(15, 4, 0),
+					"head": Vector3(5, 0, 6),
+					"hips_at": Vector3(0, -0.13, 0.03)
+				}
+			],
 			[
 				2.3,
 				"ease",
