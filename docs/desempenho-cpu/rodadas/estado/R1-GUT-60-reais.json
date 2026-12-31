@@ -1,9 +1,9 @@
 {
   "inicio_utc": "2026-12-31T00:32:15+00:00",
-  "checado_utc": "2026-12-31T01:26:02.341223+00:00",
-  "scripts": 415,
-  "passaram": 3076,
-  "total": 3077,
+  "checado_utc": "2026-12-31T01:33:38.037420+00:00",
+  "scripts": 474,
+  "passaram": 3491,
+  "total": 3492,
   "falhas": [
     [
       "test_blow_travel.gd",
@@ -12,7 +12,7 @@
     ]
   ],
   "erro_script": 0,
-  "atual": "test_wilds_clearing.gd",
-  "rc": null,
-  "resultado": null
+  "atual": "test_blow_travel.gd",
+  "rc": 1,
+  "resultado": "Totals\n------\nWarnings             55\nDeprecated           58\n\nScripts             474\nTests              3492\nPassing Tests      3491\nFailing Tests         1\nAsserts           207714/207715\nOrphans            2358\nTime              3647.054s\n\n\n---- 1 failing tests ----\n\nWARNING: 44 RIDs of type \"Canvas\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nWARNING: 680 RIDs of type \"CanvasItem\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nERROR: Pages in use exist at exit in PagedA"
 }
