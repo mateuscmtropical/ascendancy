@@ -101,11 +101,25 @@ static func _add_clips(player: AnimationPlayer, outfit: Dictionary) -> void:
 
 	for move: StringName in clips:
 		if motion != null and moves.has(move) and moves[move]["strikes"][0].y > 0.0:
-			library.add_animation(move, motion.build(moves[move], clips[move], LIBRARIES))
+			var timing := _timing(motion, moves[move])
+			library.add_animation(move, timing.build(moves[move], clips[move], LIBRARIES))
 			continue
 
 		for index in clips[move].size():
 			library.add_animation(clip_name(move, index), _clip(clips[move][index]))
+
+
+static func _timing(base: StrikeSequence, move: Dictionary) -> StrikeSequence:
+	# Somente o clipe. O relógio de acertos continua sendo o do golpe.
+	# Segundos de disparo e extensão, fração da recuperação até a guarda.
+	if not move.has("motion_timing"):
+		return base
+	var times: Vector3 = move["motion_timing"]
+	var rhythm := StrikeSequence.new()
+	rhythm.release_seconds = times.x
+	rhythm.through_seconds = times.y
+	rhythm.recover_share = times.z
+	return rhythm
 
 
 ## O clipe do herói com o segundo do acerto anotado.
