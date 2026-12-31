@@ -67,7 +67,8 @@ func test_the_assassin_walks_round_to_the_back_before_it_strikes() -> void:
 
 
 func test_the_assassin_tires_of_waiting_for_a_back_it_never_sees() -> void:
-	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.0, 0.0, 6.0))
+	# Seed 0 selects a damaging opener. Keep measuring actual wind-up, not any action.
+	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.0, 0.0, 6.0), 0.0, 0)
 	var seconds: float = 0.0
 
 	await wait_physics_frames(2)
@@ -79,6 +80,55 @@ func test_the_assassin_tires_of_waiting_for_a_back_it_never_sees() -> void:
 		seconds += STEP
 
 	assert_between(seconds, ArmorTactics.PATIENCE_SECONDS, ArmorTactics.PATIENCE_SECONDS + 3.0)
+
+
+func test_assassin_patience_dodge_chains_into_dash_stab() -> void:
+	await _check_patience_dodge(64, &"dash_stab", false)
+
+
+func test_assassin_patience_dodge_can_end_before_the_next_attack() -> void:
+	await _check_patience_dodge(76, &"twin_stab", true)
+
+
+func _check_patience_dodge(trial_seed: int, next_attack: StringName, expect_gap: bool) -> void:
+	var assassin := _spawn(ArmorTactics.ASSASSIN, Vector3(0, 0, 6), 0.0, trial_seed)
+	var expired := -1
+	var first_action := -1
+	var first_move: StringName = &""
+	var idle_after_dodge := false
+	var wound_up_during_dodge := false
+	var attack_tick := -1
+	var attack: StringName = &""
+
+	await wait_physics_frames(2)
+	assassin.alert()
+	for tick in range(1, ceili(12.0 / STEP) + 1):
+		_prey.look_at(assassin.global_position, Vector3.UP, true)
+		assassin._physics_process(STEP)
+		var move := assassin._artist.current()
+		if expired < 0 and assassin.tactics._patience <= 0.0:
+			expired = tick
+		if first_action < 0 and assassin._artist.is_busy():
+			first_action = tick
+			first_move = move
+		if move == &"slip_away" and assassin.is_winding_up():
+			wound_up_during_dodge = true
+		if first_action > 0 and move == &"":
+			idle_after_dodge = true
+		if assassin.is_winding_up():
+			attack_tick = tick
+			attack = move
+			break
+
+	# The target faces the assassin throughout; no rear opening ends the wait early.
+	var patience_ticks := ceili(ArmorTactics.PATIENCE_SECONDS / STEP)
+	assert_between(expired, patience_ticks, patience_ticks + 1, "patience expires on time")
+	assert_eq(first_action, expired, "act on expiry, without waiting for a damaging move")
+	assert_eq(first_move, &"slip_away")
+	assert_false(wound_up_during_dodge, "the dodge itself never prepares a hit")
+	assert_eq(idle_after_dodge, expect_gap, "chain immediately or finish the dodge and stalk again")
+	assert_gt(attack_tick, first_action, "a later move actually prepares damage")
+	assert_eq(attack, next_attack)
 
 
 func test_the_archer_and_the_mage_shoot_from_afar_and_never_at_a_wall() -> void:
