@@ -23,10 +23,13 @@ from knight_blows import BLADE, BLOWS, DAGGER, FOLLOWS, OWN, TURN, UNDER, Blow, 
 from knight_fangs import CHAINS, STOP, WOUND
 from knight_links import Held, link, standing
 from knight_stance import on_guard, stood
+from knight_throne import ON_THE_THRONE, SEATED
 from sword_flow import CLIPS, FPS, LIBRARY, TRUNK, Sources, edged, for_two_hands, frames_of, held_chest, measured, off_the_floor, posed, rehilted, rolled, smooth, stepping, turned, watching
 
 # the libraries of his other clips, the last one first: it is the one that plays when two have the same name
 HIS = ("knight_fangs", "knight_rush", "boss_knight")
+OWN |= SEATED
+BLOWS |= ON_THE_THRONE
 # How many keys before it lands a cut may be at its fastest, and how far (rad) from its way the edge may be at the ends of it.
 NEAR, OFF = 8, 0.12
 # The blade is in the ground with its point nearer to it than this (m), and out of it on its flat again after so many keys.
@@ -258,7 +261,7 @@ def main() -> None:
         clips = {name: [Pose(sources.rig, *pose) for pose in poses] for name, poses in pool.map(built, names, 1)}
 
         for name, poses in clips.items():
-            for index, strike in enumerate(BLOWS[name].strikes or (BLOWS[name].wound,)):
+            for index, strike in enumerate(BLOWS[name].strikes or (BLOWS[name].wound or BLOWS[name].stops,)):
                 measured(f"{name} {index + 1}", poses, strike, BLOWS[name].stops, BLADE)
 
         at = {(name, is_start): kept([clips[name][round((BLOWS[name].stops if is_start else BLOWS[name].wound) * RATE / FPS)]])[0] for name in names for is_start in (True, False)}

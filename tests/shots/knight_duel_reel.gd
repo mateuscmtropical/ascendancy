@@ -12,6 +12,8 @@ extends Node3D
 ## --vow mostra a passagem da fase inicial para a seguinte antes da sequência (uma tomada).
 ## --phrases=cross_cuts,low_reap+wide_spin: several in one go instead of --blow and --then, each one
 ## for every camera and for as long as it takes ("CUES low_reap+wide_spin-side ...").
+## --also: what comes after it is filmed next, in the same run, with arguments of its own; --name=x
+## goes before the name of each of its takes ("CUES x_low_reap+wide_spin-side ...").
 ## Only his keep is raised, under the sky and the graphics of the game: it fits in a machine without
 ## a video card, and nothing is drawn between the takes.
 ## Prints "CUES take first_frame last_frame", "MARK what frame" for every blow that lands and "NEAR
@@ -46,7 +48,9 @@ const EYE_EASE: float = 7.0
 const SHOULDER: Vector4 = Vector4(3.6, 2.5, 1.5, 0.55)
 const SHOULDER_VIEW: float = 62.0
 
-var _arguments: Dictionary[String, String] = {}
+## The arguments of each round of takes, and of the one that is being filmed.
+var _rounds: Array[Dictionary] = [{}]
+var _arguments: Dictionary = {}
 var _keep: Dungeon
 var _boss: Boss
 var _lens: Camera3D = Camera3D.new()
@@ -63,7 +67,10 @@ var _nearest: float = CLOSE
 
 func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
-		_arguments[argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
+		if argument == "--also":
+			_rounds.append({})
+		else:
+			_rounds[-1][argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
 
 	for setting: GameSettings.Setting in OWNER_GRAPHICS:
 		GameSettings.choose(setting, OWNER_GRAPHICS[setting])
@@ -98,19 +105,23 @@ func _run() -> void:
 	for layer: CanvasLayer in find_children("*", "CanvasLayer", true, false):
 		layer.visible = false
 
-	for phrase in _arguments.get("--phrases", _one_phrase()).split(","):
-		for take in _arguments.get("--takes", "side,close,hero").split(","):
-			await _film(take, phrase.split("+"))
+	for one in _rounds:
+		_arguments = one
+		_enter_phase(_asked("--phase", "1").to_int())
+
+		for phrase in _asked("--phrases", _one_phrase()).split(","):
+			for take in _asked("--takes", "side,close,hero").split(","):
+				await _film(take, phrase.split("+"))
 
 	get_tree().quit()
 
 
+func _asked(argument: String, usual: String) -> String:
+	return _arguments.get(argument, usual)
+
+
 func _one_phrase() -> String:
-	return "+".join([_arguments.get("--blow", "")] + Array(_thens()))
-
-
-func _thens() -> PackedStringArray:
-	return _arguments.get("--then", "").split(",", false)
+	return "+".join([_asked("--blow", "")] + Array(_asked("--then", "").split(",", false)))
 
 
 ## He sits until the hero is inside; then he rises, and from then on he only does what he is told.
@@ -124,10 +135,11 @@ func _wake_him() -> void:
 		_player.global_position = _boss.room.middle - _way * RUN_FROM * 0.5
 		await get_tree().physics_frame
 
-	if _arguments.get("--phase", "1") != "1":
-		_boss.phase = int(_arguments["--phase"])
-		_boss._weapon = KnightArms.SWORD
-		_boss._boss_body().arm(KnightArms.SWORD)
+
+func _enter_phase(phase: int) -> void:
+	_boss.phase = phase
+	_boss._weapon = KnightArms.DAGGERS if phase == 1 else KnightArms.SWORD
+	_boss._boss_body().arm(_boss._weapon)
 
 
 func _film(take: String, blows: PackedStringArray) -> void:
@@ -137,10 +149,15 @@ func _film(take: String, blows: PackedStringArray) -> void:
 	if _arguments.has("--phrases"):
 		name_of_it = "%s-%s" % ["+".join(blows), take]
 
+	if _arguments.has("--name"):
+		name_of_it = "%s_%s" % [_arguments["--name"], name_of_it]
+
 	_is_coming = false
 	_boss._enter(Boss.State.CHASE)
 	_boss._boss_body().settle()
 	_boss._pause = NEVER
+	# straight at the hero: going round him, as he does while he waits, he never gets near enough
+	_boss._footing.way = BossFooting.Way.PRESS
 	_vow_pending = _arguments.has("--vow")
 	var distance := RUN_FROM
 	if _arguments.has("--duel"):
@@ -175,9 +192,7 @@ func _film(take: String, blows: PackedStringArray) -> void:
 ## The seconds asked for, or until the last blow of the phrase is over and he stands again.
 func _played() -> void:
 	if _arguments.has("--seconds") or not _arguments.has("--phrases"):
-		var seconds: String = _arguments.get("--seconds", str(TAKE_SECONDS))
-
-		await get_tree().create_timer(seconds.to_float()).timeout
+		await (get_tree().create_timer(_asked("--seconds", str(TAKE_SECONDS)).to_float()).timeout)
 
 		return
 
@@ -194,7 +209,7 @@ func _physics_process(delta: float) -> void:
 	_measure()
 
 	if _boss.state() == Boss.State.MOVE and _arguments.has("--press"):
-		var short: float = maxf(_gap() - _arguments["--press"].to_float(), 0.0)
+		var short: float = maxf(_gap() - _asked("--press", "0").to_float(), 0.0)
 
 		_player.global_position += _way * minf(short, PRESS_SPEED * delta)
 
@@ -229,7 +244,7 @@ func _starts_from(blow: StringName) -> float:
 	var reach: Vector2 = KnightMoves.MOVES[blow]["range"] if blow != &"" else Vector2.ZERO
 	var usual: float = CLOSE_BY if reach.x == 0.0 else (reach.x + reach.y) * 0.5
 
-	return _arguments.get("--from", str(usual)).to_float()
+	return _asked("--from", str(usual)).to_float()
 
 
 ## Out of the blow into the next one asked for, when its own time comes; with none, he stops.

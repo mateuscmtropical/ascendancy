@@ -4,17 +4,9 @@ extends Dungeon
 ## postos das armaduras com a classe e a pose de cada uma, o chefe à espera sentado no trono e a
 ## penumbra própria do lugar (GloomZone): lá dentro é sempre noite nublada, a qualquer hora.
 
-const SITTING: AnimationLibrary = preload("res://art/animations/ual1.glb")
-## O chefe sentado: à frente do meio do trono e o quanto o assento o ergue (o mesmo da foto).
-const SEAT: Vector3 = Vector3(0.0, 0.23, 0.86)
-## Do trono ele se levanta (o clipe de sair da cadeira) e aos RISE_FROM segundos entra no clipe de
-## levantar dele, já de pé; o vão entre um e outro é a emenda. Números do Claude.
-const RISE_FROM: float = 1.45
-const VALUE_BY_TRACK: Dictionary[Animation.TrackType, StringName] = {
-	Animation.TYPE_POSITION_3D: &"position_track_interpolate",
-	Animation.TYPE_ROTATION_3D: &"rotation_track_interpolate",
-	Animation.TYPE_SCALE_3D: &"scale_track_interpolate",
-}
+## Onde o chefe luta quando se levanta, no piso à frente do trono; sentado, o corpo fica atrás disso
+## (tools_src/knight_throne.py). Número do Claude.
+const SEAT: Vector3 = Vector3(0.0, 0.0, 2.3)
 ## Até onde a armadura anda antes da borda do piso dela.
 const PEN_MARGIN: float = 0.8
 const GUARD_LIFT: float = 0.02
@@ -163,55 +155,15 @@ func _pen_for(room: Dictionary, area: Rect2i, guards: Array) -> CreaturePen:
 
 ## O chefe à espera, sentado no trono de frente para a porta; levanta-se com o clipe dele.
 func _seat(boss: Boss) -> void:
-	var throne: Node3D = keep.regions["H"].get_node(^"Throne")
-	var player: AnimationPlayer = boss.find_child("AnimationPlayer", true, false)
-
-	boss.global_transform = throne.global_transform.orthonormalized().translated_local(SEAT)
-
-	if player == null:
-		return
-
-	_swap_clip(player, Boss.WAITING_CLIP, SITTING.get_animation(&"Sitting_Idle"))
-	_swap_clip(player, Boss.RISE_CLIP, _rise_from_seat(player.get_animation(Boss.RISE_CLIP)))
-	player.play(Boss.WAITING_CLIP)
+	seat(boss, (keep.regions["H"].get_node(^"Throne") as Node3D).global_transform)
 
 
-static func _swap_clip(player: AnimationPlayer, title: StringName, clip: Animation) -> void:
-	var library: AnimationLibrary = player.get_animation_library(&"")
+## Senta boss no trono (keep_throne) posto em throne, no mundo.
+static func seat(boss: Boss, throne: Transform3D) -> void:
+	boss.global_transform = throne.orthonormalized().translated_local(SEAT)
 
-	library.remove_animation(title)
-	library.add_animation(title, clip)
-
-
-## O clipe de levantar do chefe supõe que ele espera ajoelhado: sentado, o corpo pulava de uma pose
-## para a outra. O começo dele dá lugar ao de quem sai da cadeira.
-static func _rise_from_seat(rise: Animation) -> Animation:
-	var seated: Animation = rise.duplicate()
-
-	range(seated.get_track_count()).map(_graft.bind(seated, SITTING.get_animation(&"Sitting_Exit")))
-
-	return seated
-
-
-static func _graft(track: int, rise: Animation, leaving: Animation) -> void:
-	var kind: Animation.TrackType = rise.track_get_type(track)
-	var source: int = leaving.find_track(rise.track_get_path(track), kind)
-	var joint: Variant
-
-	if source < 0 or not VALUE_BY_TRACK.has(kind):
-		return
-
-	joint = rise.call(VALUE_BY_TRACK[kind], track, RISE_FROM)
-
-	while rise.track_get_key_count(track) > 0 and rise.track_get_key_time(track, 0) <= RISE_FROM:
-		rise.track_remove_key(track, 0)
-
-	rise.track_insert_key(track, RISE_FROM, joint)
-
-	for key in leaving.track_get_key_count(source):
-		rise.track_insert_key(
-			track, leaving.track_get_key_time(source, key), leaving.track_get_key_value(source, key)
-		)
+	for knight: KnightModel in boss.find_children("*", "KnightModel", true, false):
+		knight.sit()
 
 
 ## O chão da arena em (x, z) do mundo, com os degraus do trono.

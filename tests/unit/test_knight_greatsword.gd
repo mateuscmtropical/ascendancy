@@ -13,6 +13,8 @@ const SAMPLE_SECONDS: float = 1.0 / 30.0
 const SHOULDER_SWEEP_DEGREES: float = 70.0
 const DEEP: float = 0.15
 const JOINT_METRES: float = 0.03
+## From the end of a clip to a guard that breathes, which is mixed into it.
+const GUARD_METRES: float = 0.05
 const SPINE_TOLERANCE_DEGREES: float = 3.0
 const GROUNDED_HEIGHT: float = 0.06
 const SUNK_HEIGHT: float = -0.03
@@ -92,7 +94,7 @@ func test_the_blade_goes_through_no_part_of_him() -> void:
 		if clip.get_slice("_from_", 0) in DRAWS:
 			continue
 
-		_assert_clear(clip)
+		_assert_clear(clip, _poser.length_of(CLIPS + clip))
 
 
 func test_each_link_starts_where_the_blow_before_is_held() -> void:
@@ -103,12 +105,31 @@ func test_each_link_starts_where_the_blow_before_is_held() -> void:
 		_poser.pose(CLIPS + before, _held_at(before))
 		held = _marks()
 		_poser.pose(CLIPS + link, 0.0)
+		_assert_as(held, link)
 
-		assert_lt(
-			rad_to_deg((_marks()[0] as Quaternion).angle_to(held[0])), SPINE_TOLERANCE_DEGREES, link
-		)
-		assert_lt(_marks()[1].distance_to(held[1]), JOINT_METRES, "%s: hips" % link)
-		assert_lt(_marks()[2].distance_to(held[2]), JOINT_METRES, "%s: sword hand" % link)
+
+## From the throne, with the great sword that lies across his knees, to the floor before it, with
+## the daggers he fights with first.
+func test_he_rises_from_where_he_sits_into_his_guard() -> void:
+	var seat: String = CLIPS + KnightModel.SEATED_CLIP
+	var rise: String = CLIPS + KnightModel.LEAVING_CLIP
+	var held: Array
+
+	_poser._player.add_animation_library("stride", KnightModel.STRIDE)
+	assert_almost_eq(_poser.length_of(rise), Boss.RISE_SECONDS, SAMPLE_SECONDS)
+	_poser.pose(seat, 0.0)
+	held = _marks()
+	_poser.pose(rise, 0.0)
+	_assert_as(held, "seated")
+	_poser.pose("stride/Dagger_Idle", 0.0)
+	held = _marks()
+	_poser.pose(rise, Boss.RISE_SECONDS)
+	_assert_as(held, "on guard", GUARD_METRES)
+	_assert_clear(KnightModel.SEATED_CLIP, _poser.length_of(seat))
+	# the last of it is the blade going down behind his shoulder
+	_assert_clear(
+		KnightModel.LEAVING_CLIP, KnightModel.SWAP_SECONDS[KnightModel.LEAVING_CLIP].x - 0.1
+	)
 
 
 ## Two quick cuts and one that is waited for. The second gives who rolled the first the time to get
@@ -125,8 +146,17 @@ func test_quick_replies_leave_a_longer_warning_for_the_heavy_finish() -> void:
 	assert_gt(moves[&"low_reap"]["pace"], moves[&"held_overhead"]["pace"])
 
 
-func _assert_clear(clip: String) -> void:
-	for seconds in _moments(_poser.length_of(CLIPS + clip)):
+## He is as he was when these _marks() were taken.
+func _assert_as(held: Array, title: String, metres: float = JOINT_METRES) -> void:
+	var now: Array = _marks()
+
+	assert_lt(rad_to_deg((now[0] as Quaternion).angle_to(held[0])), SPINE_TOLERANCE_DEGREES, title)
+	assert_lt(now[1].distance_to(held[1]), metres, "%s: hips" % title)
+	assert_lt(now[2].distance_to(held[2]), metres, "%s: sword hand" % title)
+
+
+func _assert_clear(clip: String, until: float) -> void:
+	for seconds in _moments(until):
 		_poser.pose(CLIPS + clip, seconds)
 
 		for part in MeleePoser.PARTS:

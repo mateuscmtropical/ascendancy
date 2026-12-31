@@ -28,6 +28,9 @@ const GREAT_SWORD: AnimationLibrary = preload("res://art/animations/knight_great
 const SOURCES: Array[AnimationLibrary] = [GREAT_SWORD, FANGS, RUSH, STRIDE, MOVES]
 ## The one in which he goes all the way round on his feet.
 const TURNING_CLIP: StringName = &"wide_spin"
+## What the Boss asks for while he waits and when he is woken.
+const WAITING: StringName = &"Waiting"
+const RISE: StringName = &"Rise"
 ## Por arma, o clipe que o CreatureBody e o Boss pedem -> o que toca; os que faltam são os do nome.
 const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 	KnightArms.SWORD:
@@ -35,8 +38,8 @@ const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 		&"Idle": &"Sword_Idle",
 		&"Walk": &"Sword_Walk",
 		&"Run": &"Sword_Run",
-		&"Waiting": &"Waiting",
-		&"Rise": &"Rise",
+		WAITING: &"Waiting",
+		RISE: &"Rise",
 		&"Broken": &"Broken",
 	},
 	KnightArms.DAGGERS:
@@ -44,8 +47,8 @@ const CLIPS_BY_WEAPON: Dictionary[StringName, Dictionary] = {
 		&"Idle": &"Dagger_Idle",
 		&"Walk": &"Dagger_Walk",
 		&"Run": &"Dagger_Run",
-		&"Waiting": &"Dagger_Waiting",
-		&"Rise": &"Dagger_Rise",
+		WAITING: &"Dagger_Waiting",
+		RISE: &"Dagger_Rise",
 		&"Broken": &"Dagger_Broken",
 	},
 }
@@ -60,15 +63,21 @@ const SPIN_SECONDS: Dictionary[StringName, Vector2] = {
 ## Lying in the air he goes round twice, a turn for each cut.
 const TURNS: Dictionary[StringName, float] = {&"whirling_fangs": 2.0}
 const DRAW_CLIP: StringName = &"Draw_Sword"
+## Seated on his throne with the great sword across his knees, and how he leaves it: the sword goes
+## to his back and the daggers come out (tools_src/knight_throne.py).
+const SEATED_CLIP: StringName = &"Throne"
+const LEAVING_CLIP: StringName = &"Throne_Rise"
 ## Clipes em que ele troca de arma: a que entra, e quando uma sai das mãos e a outra entra (os
 ## quadros em tools_src/knight_dagger_moves.py e knight_sword_moves.py).
 const SWAP_WEAPONS: Dictionary[StringName, StringName] = {
 	DRAW_CLIP: KnightArms.SWORD,
+	LEAVING_CLIP: KnightArms.DAGGERS,
 	&"drawn_judgement": KnightArms.SWORD,
 	&"drawn_fangs": KnightArms.DAGGERS,
 }
 const SWAP_SECONDS: Dictionary[StringName, Vector2] = {
 	DRAW_CLIP: Vector2(0.9, 1.4),
+	LEAVING_CLIP: Vector2(37.0 / 30.0, 49.0 / 30.0),
 	&"drawn_judgement": Vector2(8.0 / 30.0, 0.5),
 	&"drawn_fangs": Vector2(8.0 / 30.0, 0.5),
 }
@@ -96,6 +105,8 @@ var _wake: KnightWake
 var _flash: KnightFangFlash = KnightFangFlash.new(KnightArms.FANG_COLORS)
 var _flare: KnightSwordFlare
 var _is_cutting: bool = false
+## He waits on a throne: his clip of rising is the one that leaves it.
+var _has_throne: bool = false
 ## The clip and where it was on the last frame.
 var _clip: StringName = &""
 var _seconds: float = 0.0
@@ -149,6 +160,9 @@ func _process(delta: float) -> void:
 	if spin != Vector2.ZERO:
 		_body.rotation.y = TAU * TURNS.get(clip, 1.0) * smoothstep(spin.x, spin.y, seconds)
 
+	if _has_throne and clip == RISE:
+		clip = LEAVING_CLIP
+
 	if SWAP_WEAPONS.has(clip):
 		_drawing = SWAP_WEAPONS[clip]
 		_change_arms(_drawing, SWAP_SECONDS[clip], seconds)
@@ -189,18 +203,34 @@ func _under(tip: Node3D) -> Vector3:
 
 ## Põe a arma nas mãos (KnightArms), com a guarda, o passo e as quedas dela.
 func arm(weapon: StringName) -> void:
-	var library: AnimationLibrary = _animation_player.get_animation_library(&"")
-
 	if _arms.in_hand == weapon:
 		return
 
 	_arms.take(weapon)
 
 	for clip: StringName in CLIPS_BY_WEAPON[weapon]:
-		if library.has_animation(clip):
-			library.remove_animation(clip)
+		# the daggers come out before he is done with leaving the throne
+		if not (_has_throne and clip == RISE):
+			_put_clip(clip, CLIPS_BY_WEAPON[weapon][clip])
 
-		library.add_animation(clip, _source_of(CLIPS_BY_WEAPON[weapon][clip]))
+
+## On his throne until he is woken.
+func sit() -> void:
+	_has_throne = true
+	_arms.take(KnightArms.SWORD)
+	_put_clip(WAITING, SEATED_CLIP)
+	_put_clip(RISE, LEAVING_CLIP)
+	_animation_player.play(WAITING)
+
+
+## The clip that plays when he is asked for title.
+func _put_clip(title: StringName, clip: StringName) -> void:
+	var library: AnimationLibrary = _animation_player.get_animation_library(&"")
+
+	if library.has_animation(title):
+		library.remove_animation(title)
+
+	library.add_animation(title, _source_of(clip))
 
 
 ## O que ele tem nas mãos.
