@@ -25,13 +25,13 @@
     }
   ],
   "inicio_utc": "2026-12-31T03:37:42+00:00",
-  "checado_utc": "2026-12-31T04:26:50.587537+00:00",
-  "scripts": 383,
-  "passaram": 2800,
-  "total": 2800,
+  "checado_utc": "2026-12-31T04:35:11.283927+00:00",
+  "scripts": 450,
+  "passaram": 3319,
+  "total": 3319,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_two_hand_weapons.gd",
+  "atual": "test_wilds_scar_drafts.gd",
   "rc": null,
   "resultado": null
 }
