@@ -9,7 +9,6 @@ const SHY: float = 8.0
 const BACK_AT: float = 60.0
 const FLIGHT: Vector3 = Vector3(0.0, 24.0, 90.0)
 const FLIGHT_SECONDS: float = 7.0
-const FLAP: Vector2 = Vector2(0.35, 7.0)
 const SEEN: float = 170.0
 const GLOW_COLOR: Color = Color(1.0, 0.82, 0.5)
 const GLOW: Vector2 = Vector2(1.1, 5.0)
@@ -33,6 +32,7 @@ func _init(home: Transform3D, glow_at: Vector3, day_night: DayNightCycle, who: N
 	_day_night = day_night
 	_standing = BuiltPiece.raise(MODELS, "heron", true, SEEN)
 	_flying = BuiltPiece.raise(MODELS, "heron_flying", false, SEEN)
+	dress_wings(_flying)
 	_flying.visible = false
 	_light = BuiltPiece.lamp(glow_at, GLOW_COLOR, GLOW.x, GLOW.y)
 	_clock = home.origin.x
@@ -54,9 +54,7 @@ func _process(delta: float) -> void:
 	elif is_away and away > BACK_AT and not visible:
 		_come_home()
 
-	if _flying.visible:
-		_flying.scale.y = 1.0 + FLAP.x * sin(_clock * FLAP.y)
-	else:
+	if not _flying.visible:
 		# De vez em quando ela vira a cabeça e o corpo vai junto, devagar.
 		_standing.rotation.y = 0.35 * sin(_clock * 0.21) * sin(_clock * 0.13)
 
@@ -91,3 +89,13 @@ func _come_home() -> void:
 ## Onde ela pesca, no mundo.
 func _spot() -> Vector3:
 	return (get_parent() as Node3D).to_global(_home.origin)
+
+
+## Malhas próxima e distante têm o tecido na superfície zero. Bico e
+## lanterna conservam os materiais de origem.
+static func dress_wings(bird: Node3D) -> void:
+	var feathers := ShaderMaterial.new()
+	feathers.shader = preload("res://art/shaders/heron_flight.gdshader")
+	for mesh: MeshInstance3D in bird.find_children("*", "MeshInstance3D", true, false):
+		mesh.set_surface_override_material(0, feathers)
+		mesh.extra_cull_margin = 0.9

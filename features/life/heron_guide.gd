@@ -40,7 +40,6 @@ const FLEE_SECONDS: float = 5.0
 ## Espantada, volta depois disto, e só com ele longe do começo.
 const SULKS: float = 45.0
 const FORGIVES: float = 22.0
-const FLAP: Vector2 = Vector2(0.35, 8.0)
 const RISE_SECONDS: float = 2.6
 const BURIED: float = 1.3
 
@@ -83,6 +82,7 @@ func _init(
 	_light = BuiltPiece.lamp(GLOW_AT, GLOW_COLOR, GLOW.x, GLOW.y)
 	_light.distance_fade_begin = SEEN
 	_bird.add_child(_standing)
+	LanternHeron.dress_wings(_flying)
 	_bird.add_child(_flying)
 	_bird.add_child(_light)
 	_bird.add_child(_halo())
@@ -145,8 +145,6 @@ func _process(delta: float) -> void:
 			_wait_for_night(at)
 		State.WAITING:
 			_watch(at, delta)
-		State.FLYING:
-			_flying.scale.y = 1.0 + FLAP.x * sin(_clock * FLAP.y)
 
 
 func start() -> void:
