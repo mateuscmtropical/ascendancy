@@ -31,3 +31,32 @@ git -C "$CANDIDATO" apply "$RELATORIO/candidatos/cloud_shadow.patch" "$RELATORIO
 EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 \
   python tools_src/gpu_profile/verify_shader_math.py "$BASE" "$CANDIDATO"
 ```
+
+## Hipóteses H3 e H4: magia/terreno
+
+Dois caminhos extras, também **não aplicados ao runtime**:
+
+- `blast_wind.patch`: quando o alcance da onda da explosão é zero (o estado normal),
+  `blast_push` já devolve vento zero. Verificar o alcance antes da distância até o centro.
+  O cálculo inteiro durante uma onda ativa permanece igual.
+- `grass_cuts.patch`: no trecho de corte reto (largura positiva), o termo senoidal da borda
+  queimada vale zero e a distância arredondada da ponta é descartada pelo peso 0 da mistura.
+  Fazer essas duas operações apenas quando o trecho é queimado, mantendo as fórmulas
+  de mistura e o cálculo da beira. Máscaras, posições, larguras e índices continuam iguais.
+
+Controle GLSL/Mesa: 4.128.768 entradas por domínio, 126 combinações (alcance e tempo,
+até 32 cortes, máscaras com 0/1/32 bits e aleatórias, cortes retos e queimaduras combinados);
+buffers idênticos bit a bit. Reproduzir:
+
+```sh
+git -C "$CANDIDATO" apply "$RELATORIO/candidatos/blast_wind.patch" "$RELATORIO/candidatos/grass_cuts.patch"
+EGL_PLATFORM=surfaceless LIBGL_ALWAYS_SOFTWARE=1 \
+  python tools_src/gpu_profile/verify_destruction_math.py "$BASE" "$CANDIDATO"
+```
+
+Importante: outro protótipo de H4, reordenando todo o bloco de misturas e bordas, produziu 732
+amostras distintas e desvio máximo 0,000003219. Ele foi **rejeitado**, ainda que pequeno.
+O patch aqui é a segunda versão, que mantém a aritmética original nas misturas.
+`controle-destruicao-mesa.json` registra a paridade da segunda abordagem;
+`controle-destruicao-rejeitado.json` preserva o controle negativo.
+Nada disso substitui o A/B de tempo e imagem do jogo na T4.

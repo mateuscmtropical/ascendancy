@@ -1,0 +1,19 @@
+{
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "domains": [
+    "blast_push",
+    "cut_share_masked"
+  ],
+  "points_per_domain": 4128768,
+  "combinations": 126,
+  "bitwise_different": [
+    0,
+    0
+  ],
+  "max_abs": [
+    0.0,
+    0.0
+  ],
+  "before_sha256": "5f3bf1c00e30a314a944762af692917f8bc86f667693aa8dee0630bd37de53c8",
+  "after_sha256": "5f3bf1c00e30a314a944762af692917f8bc86f667693aa8dee0630bd37de53c8"
+}
