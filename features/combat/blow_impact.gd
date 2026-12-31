@@ -2,6 +2,9 @@ class_name BlowImpact
 extends RefCounted
 ## Where a blow of the hand lands and how wide it catches (UnarmedFighter.impact_of).
 
+## O circular no chão leva o quadril além do apoio. O centro vai com o pé.
+## Dar comprimento ao impacto faria o chute cortar objetos como uma espada.
+const ROUNDHOUSE_REACH: float = 0.18
 const PLUNGE_STRIKE_HEIGHT: float = 0.1
 const PLUNGE_STRIKE_RADIUS: float = 1.2
 ## Onde o golpe chega, à frente do corpo: altura do punho ou do pé e raio do alcance.
@@ -52,6 +55,8 @@ static func of(
 	var blade: WieldedWeapon = fighter.weapon_by_attack.get(attack, fighter.weapon)
 	var radius: float = PLUNGE_STRIKE_RADIUS if is_plunge else STRIKE_RADIUS_BY_ATTACK[attack]
 	var reach: float = STRIKE_REACH_BY_ATTACK[attack] + (blade.reach if is_slash else 0.0)
+	if move == FighterMoves.Move.ROUNDHOUSE_KICK:
+		reach += ROUNDHOUSE_REACH
 	var origin: Vector3 = body_position + Vector3.UP * height
 	var direction: Vector3 = Vector3.DOWN if is_plunge else flat_forward
 	var toward_aim: Vector3 = (
