@@ -318,7 +318,8 @@ func _stir_soul(is_up: bool) -> void:
 		_soul.sleep()
 
 
-## Dormindo, não é alvo da trava.
+## Dormindo, não é alvo da trava nem mostra o cristal vermelho sobre a cabeça (indistinguível de
+## uma estátua de enfeite até acordar).
 func _offer_to_lock(is_offered: bool) -> void:
 	if _creature == null:
 		return
@@ -327,6 +328,9 @@ func _offer_to_lock(is_offered: bool) -> void:
 		_creature._body.add_to_group(TargetLock.GROUP)
 	else:
 		_creature._body.remove_from_group(TargetLock.GROUP)
+
+	if _creature._body._crystal != null:
+		_creature._body._crystal.visible = is_offered and not _creature.vitals.is_dead()
 
 
 func is_awake() -> bool:

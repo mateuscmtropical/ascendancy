@@ -68,12 +68,16 @@ static func _sight_of(creature: Creature) -> float:
 	return CreatureStats.AGGRO_BY_SPECIES[creature.species]
 
 
-## A armadura da masmorra só percebe quem vê: há paredes e andares entre ela e o herói.
+## A armadura viva só acorda quando o herói passa na linha de visão à frente dela; os outros
+## bichos com tática (Westfold, etc.) continuam precisando só de visão livre de paredes.
 static func _notices(creature: Creature, aggro: float) -> bool:
-	return (
-		creature._distance_to_prey() <= aggro
-		and (creature.tactics == null or ArmorTactics.sees(creature))
-	)
+	if creature._distance_to_prey() > aggro:
+		return false
+
+	if creature.species == Creature.Species.LIVING_ARMOR:
+		return ArmorTactics.in_sight(creature)
+
+	return creature.tactics == null or ArmorTactics.sees(creature)
 
 
 ## O susto de quem percebeu o jogador (viu, ou ouviu um estrondo): o "!" e o tempo de encarar.

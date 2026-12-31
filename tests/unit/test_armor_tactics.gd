@@ -148,6 +148,8 @@ func test_a_wall_or_another_floor_hides_the_hero() -> void:
 	var above: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(5.0, 3.2, 0.0), 3.2)
 	var wall: StaticBody3D = _wall(Vector3(0.0, 1.5, 2.5))
 
+	near.rotation.y = PI
+	above.rotation.y = -PI * 0.5
 	await wait_physics_frames(2)
 	_run(near, 0.2)
 	_run(above, 0.2)

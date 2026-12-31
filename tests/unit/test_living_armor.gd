@@ -30,14 +30,21 @@ func test_far_from_the_hero_it_stands_like_a_statue() -> void:
 
 
 func test_it_wakes_only_when_the_hero_comes_close() -> void:
-	var near: Creature = _spawn(Vector3(CreatureStats.AGGRO_BY_SPECIES[ARMOR] - 1.0, 0.0, 0.0))
-	var far: Creature = _spawn(Vector3(0.0, 0.0, CreatureStats.AGGRO_BY_SPECIES[ARMOR] + 2.0))
+	var near: Creature = _spawn(
+		Vector3(CreatureStats.AGGRO_BY_SPECIES[ARMOR] - 1.0, 0.0, 0.0), -PI * 0.5
+	)
+	var behind: Creature = _spawn(
+		Vector3(CreatureStats.AGGRO_BY_SPECIES[ARMOR] - 1.0, 0.0, 0.0), PI * 0.5
+	)
+	var far: Creature = _spawn(Vector3(0.0, 0.0, CreatureStats.AGGRO_BY_SPECIES[ARMOR] + 2.0), PI)
 
 	await wait_physics_frames(2)
 	_step(near, 0.1)
+	_step(behind, 1.0)
 	_step(far, 1.0)
 
 	assert_eq(near.mood(), Creature.Mood.NOTICE)
+	assert_eq(behind.mood(), Creature.Mood.WANDER, "hero behind its back does not wake it")
 	assert_eq(far.mood(), Creature.Mood.WANDER)
 
 
@@ -90,7 +97,7 @@ func test_the_statue_stands_frozen_with_its_eyes_out_until_it_wakes() -> void:
 	assert_false(model._animation_player.active, "frozen in its guard")
 	assert_eq(model._eyes.emission_energy_multiplier, 0.0, "eyes out")
 
-	_prey.global_position = armor.global_position + Vector3(2.0, 0.0, 0.0)
+	_prey.global_position = armor.global_position + Vector3(0.0, 0.0, 2.0)
 	_step(armor, 0.1)
 	await wait_process_frames(2)
 	assert_true(model.is_awake(), "it wakes with the creature")
@@ -147,7 +154,7 @@ func test_its_steps_match_the_ground_circling_and_hunting() -> void:
 
 ## Achado da revisão: quem desistia da caça parava a até 2 m do lugar, virado errado e aceso.
 func test_giving_up_it_goes_back_to_its_very_spot_and_freezes_again() -> void:
-	var armor: Creature = _spawn(Vector3(5.0, 0.0, 0.0), 1.2)
+	var armor: Creature = _spawn(Vector3(-5.0, 0.0, 0.0), 1.2)
 	var home: Vector3 = armor.global_position
 	var model: LivingArmorModel
 

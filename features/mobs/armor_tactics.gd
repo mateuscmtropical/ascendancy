@@ -35,6 +35,8 @@ const SHIELDED: Array[String] = ["", WARRIOR]
 const STOREY: float = 2.4
 const EYE_HEIGHT: float = 1.6
 const CHEST_HEIGHT: float = 1.1
+## Meio ângulo do cone de visão à frente da armadura dormindo (60° para cada lado = 120°).
+const VIEW_COS: float = 0.5
 
 ## Sem ver o herói por LOSE_SECONDS (STOREY_SECONDS se ele mudou de andar), larga a caça e volta ao
 ## posto, como em Dark Souls 3. Um golpe acorda quem do bando estiver a ALARM_RANGE. Números do
@@ -62,6 +64,11 @@ const MEND_SHARE: float = 0.25
 const MEND_SECONDS: float = 1.6
 const MEND_EVERY: float = 9.0
 const MEND_CLIP: StringName = &"Mend"
+## Golpe do mago ao recuar de quem chega perto (ArmorShotArts.MAGE); antes de existir no
+## repertório, solta o orbe correndo no mesmo ritmo.
+const PARTING_ORB: StringName = &"parting_orb"
+const FLEE_CAST_COOLDOWN: float = 1.7
+const FLEE_ORB_SHARE: float = 0.7
 
 var role: String = WARRIOR
 ## Quanto de desnível ela ainda vê e persegue.
@@ -147,6 +154,21 @@ static func sees(creature: Creature) -> bool:
 	return creature.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
+## Na linha de visão à frente da armadura: sem parede nem outro andar, e dentro do cone de visão.
+static func in_sight(creature: Creature) -> bool:
+	var to_prey: Vector3
+
+	if not sees(creature):
+		return false
+
+	to_prey = creature._flat(creature.prey.global_position - creature.global_position)
+
+	if to_prey.length_squared() < 0.0001:
+		return true
+
+	return creature.global_basis.z.dot(to_prey.normalized()) >= VIEW_COS
+
+
 ## Correu o tempo sem ver a presa: a caça acaba, e a cura dela também.
 func has_lost(delta: float, creature: Creature) -> bool:
 	var rise: float = absf(creature.prey.global_position.y - creature.global_position.y)
@@ -221,9 +243,11 @@ static func _angle_to_back(creature: Creature) -> float:
 	return back.signed_angle_to(from_prey, Vector3.UP)
 
 
-## Cura quem precisa; senão guarda a distância e solta o orbe em quem vê.
+## Cura quem precisa; se o herói chega perto foge correndo e lança magia para atrasá-lo;
+## senão guarda a distância e solta o orbe em quem vê.
 func _cast(delta: float, creature: Creature) -> void:
 	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
+	var distance: float = to_prey.length()
 
 	_mend_wait = maxf(_mend_wait - (creature._seconds - _thought_at), 0.0)
 	_thought_at = creature._seconds
@@ -241,20 +265,87 @@ func _cast(delta: float, creature: Creature) -> void:
 
 		return
 
+	if distance < MAGE_KEEP:
+		_flee_cast(delta, creature, to_prey, distance)
+
+		return
+
 	if creature._cooldown <= 0.0 and creature._artist.opens(delta):
 		return
 
-	if to_prey.length() < CreatureArcher.ARCHER_CORNERED:
-		creature._hunt_close(delta)
-	elif to_prey.length() < MAGE_KEEP:
-		creature._move_along(
-			-to_prey, CreatureStats.SPEED_BY_SPECIES[creature.species].x, delta, false
-		)
-		creature._face(to_prey, delta)
-	elif to_prey.length() > MAGE_RANGE or not sees(creature):
+	if distance > MAGE_RANGE or not sees(creature):
 		creature._move_along(to_prey, CreatureStats.SPEED_BY_SPECIES[creature.species].y, delta)
 	else:
 		creature._face(to_prey, delta)
+
+
+## Herói perto: pede &"parting_orb" (quando existir no repertório) ou corre para longe lançando
+## orbes para atrasá-lo.
+func _flee_cast(delta: float, creature: Creature, to_prey: Vector3, distance: float) -> void:
+	if creature._cooldown <= 0.0 and _cast_parting(creature, distance):
+		return
+
+	_flee_from(delta, creature, to_prey)
+
+	if (
+		creature._cooldown <= 0.0
+		and not creature._artist._moves.has(PARTING_ORB)
+		and sees(creature)
+	):
+		_cast_flee_orb(creature)
+
+
+func _cast_parting(creature: Creature, distance: float) -> bool:
+	var artist: CreatureArtist = creature._artist
+
+	if not artist._moves.has(PARTING_ORB) or not sees(creature):
+		return false
+
+	var reach: Vector2 = artist._moves[PARTING_ORB].get("range", Vector2(0.0, MAGE_KEEP))
+
+	if distance < reach.x or distance > reach.y:
+		return false
+
+	artist._chain = 0
+	artist._begin(PARTING_ORB)
+
+	return true
+
+
+## Corre para longe do herói; se bater de frente numa parede ou canto, contorna de lado.
+func _flee_from(delta: float, creature: Creature, to_prey: Vector3) -> void:
+	var run: float = CreatureStats.SPEED_BY_SPECIES[creature.species].y
+	var away: Vector3 = -to_prey if to_prey.length_squared() > 0.0001 else -creature.global_basis.z
+
+	creature._move_along(away, run, delta)
+
+	if creature._ground_speed >= run * 0.25:
+		return
+
+	var side: Vector3 = away.cross(Vector3.UP).normalized() * creature._strafe_side
+
+	creature._move_along(side, run, delta)
+
+	if creature._ground_speed < run * 0.25:
+		creature._strafe_side = -creature._strafe_side
+		creature._move_along(-side, run, delta)
+
+
+func _cast_flee_orb(creature: Creature) -> void:
+	var energy: float = CreatureArcher.ARROW_ENERGY * FLEE_ORB_SHARE
+	var chest: Vector3 = CreatureArcher.aim_at(creature)
+	var flat_aim: Vector3 = creature._flat(chest - creature.global_position).normalized()
+	var from: Vector3 = (
+		creature.global_position + Vector3.UP * ArmorSpells.HAND_HEIGHT + flat_aim * 0.5
+	)
+	var worn: LivingArmorModel = creature._body._model as LivingArmorModel
+
+	if worn != null and worn.strikes != null:
+		worn.strikes.loosed(from, chest)
+
+	ArmorSpells.loose(creature, energy, chest, from)
+	creature._voice.sound(CreatureVoice.Phase.STRIKE)
+	creature._cooldown = FLEE_CAST_COOLDOWN
 
 
 func _go_on_mending(delta: float, creature: Creature) -> void:
