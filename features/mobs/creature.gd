@@ -68,6 +68,8 @@ const SLIME_HOPS_PER_SECOND: float = 2.5
 @export var is_archer: bool = false
 ## O jeito de lutar da classe dele (a armadura viva); null, o da espécie.
 var tactics: ArmorTactics
+## O peso dele no passo (a armadura viva); null, arranca e para na hora.
+var drive: ArmorDrive
 ## Tamanho deste bicho sobre o da espécie (corpo, cápsula de acerto e alcance do golpe); quem
 ## põe os bichos no mundo sorteia (CreatureRings.SIZE_SPREAD).
 var size: float = 1.0
@@ -153,6 +155,7 @@ func _ready() -> void:
 
 	if tactics != null:
 		_hunting = tactics.hunt_of(self, _hunting)
+		drive = tactics.drive
 
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
@@ -206,6 +209,9 @@ func _physics_process(delta: float) -> void:
 
 	if _stun <= 0.0:
 		act.call(delta)
+
+	if drive != null:
+		drive.coast(self, delta)
 
 	_keep_apart()
 	_body.follow(
@@ -382,7 +388,7 @@ func _hunt(delta: float) -> void:
 
 		return
 
-	if is_archer:
+	if is_archer and tactics == null:
 		CreatureArcher.hunt(self, delta)
 
 		return
@@ -398,9 +404,7 @@ func _hunt_close(delta: float) -> void:
 		return
 
 	if to_prey.length() > CreatureStats.REACH_BY_SPECIES[species] * size:
-		_move_along(
-			PackSpread.way_in(self, to_prey), CreatureStats.SPEED_BY_SPECIES[species].y, delta
-		)
+		_move_along(PackSpread.way_in(self, to_prey), _run_speed(to_prey.length()), delta)
 
 		return
 
@@ -408,6 +412,12 @@ func _hunt_close(delta: float) -> void:
 		_strafe(to_prey, delta)
 	else:
 		_face(to_prey, delta)
+
+
+func _run_speed(distance: float) -> float:
+	var run: float = CreatureStats.SPEED_BY_SPECIES[species].y
+
+	return run if drive == null else ArmorPress.speed_to(distance, run)
 
 
 ## Esperando o próximo golpe: passos de lado em volta do jogador, de frente para ele.
@@ -419,33 +429,8 @@ func _strafe(to_prey: Vector3, delta: float) -> void:
 	_face(StrideTurn.facing(to_prey, side), delta)
 
 
-## is_facing: vira para onde anda e só ganha velocidade já virado (de lado em volta do jogador,
-## não: aí o quadril vira, StrideTurn).
 func _move_along(direction: Vector3, speed: float, delta: float, is_facing: bool = true) -> void:
-	var step: Vector3 = direction.normalized() * speed * delta
-	var ahead: Vector3 = global_position + direction.normalized() * 1.0
-
-	if is_water.is_valid() and is_water.call(ahead.x, ahead.z):
-		_wander_target = global_position
-
-		return
-
-	step = CreatureShape.slide_past_walls(self, step)
-	step = CreatureHerd.keep_in_pen(global_position + step, pen) - global_position
-
-	if is_facing:
-		_face(direction if step.is_zero_approx() else step, delta)
-		step *= CreatureStride.turned_share(global_basis.z, step)
-	else:
-		step *= CreatureFeet.settled_share(_artist._feet)
-
-	if step.is_zero_approx():
-		_wander_target = global_position
-
-		return
-
-	global_position += step
-	_ground_speed = step.length() / delta
+	CreatureStride.move(self, direction, speed, delta, is_facing)
 
 
 func _face(direction: Vector3, delta: float) -> void:

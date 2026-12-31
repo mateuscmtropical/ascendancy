@@ -61,6 +61,59 @@ static func turned_share(front: Vector3, way: Vector3) -> float:
 	return lerpf(1.0, TURNING_SHARE, smoothstep(TURNED.x, TURNED.y, front.angle_to(way)))
 
 
+## Um passo de creature para direction a speed (m/s). is_facing: vira para onde anda e só ganha
+## velocidade já virado (de lado em volta do jogador, não: aí o quadril vira, StrideTurn). Quem tem
+## peso (ArmorDrive) chega à velocidade aos poucos.
+static func move(
+	creature: Creature, direction: Vector3, speed: float, delta: float, is_facing: bool
+) -> void:
+	var way: Vector3 = direction.normalized()
+	var ahead: Vector3 = creature.global_position + way
+	var drive: ArmorDrive = creature.drive
+	var asked: Vector3 = way * speed * delta
+	var step: Vector3
+	var is_free: bool
+
+	if creature.is_water.is_valid() and creature.is_water.call(ahead.x, ahead.z):
+		creature._wander_target = creature.global_position
+
+		return
+
+	if drive != null:
+		asked = drive.toward(way * speed * _legs_share(creature, way, is_facing), delta)
+
+	step = CreatureShape.slide_past_walls(creature, asked)
+	step = (
+		CreatureHerd.keep_in_pen(creature.global_position + step, creature.pen)
+		- creature.global_position
+	)
+
+	if is_facing:
+		is_free = step.is_zero_approx() or (drive != null and step.is_equal_approx(asked))
+		creature._face(direction if is_free else step, delta)
+
+	if drive != null:
+		drive.took(step, asked, delta)
+	else:
+		step *= _legs_share(creature, step, is_facing)
+
+	if step.is_zero_approx():
+		creature._wander_target = creature.global_position
+
+		return
+
+	creature.global_position += step
+	creature._ground_speed = step.length() / delta
+
+
+## A parte da velocidade que o corpo, ou o quadril, já pode dar para way.
+static func _legs_share(creature: Creature, way: Vector3, is_facing: bool) -> float:
+	if is_facing:
+		return turned_share(creature.global_basis.z, way)
+
+	return CreatureFeet.settled_share(creature._artist._feet)
+
+
 ## A velocidade que as pernas mostram: a do chão de verdade desde stood, com o que os outros o
 ## empurraram.
 static func pace_of(creature: Creature, stood: Vector3, delta: float) -> float:
