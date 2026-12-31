@@ -5,7 +5,7 @@ O número que decide R4/R5 é **tempo de CPU do processo por quadro**, com pesos
 | Rodada | Base | Candidato de execução | Tempo global antes → depois | Redução global da rodada | Cumulativo vs R0 | Situação |
 |---|---|---|---|---|---|---|
 | R0 | — | `6ca11d9d` | Referência, não um novo ganho | — | 0% por definição | [Auditoria anterior](../resultados/main-a-pr/Roteiros-CPU-main-original.md) |
-| R1 | R0 | `91d8a35e` com correção final do cache (mesmos scripts de `39039375`) | Ainda sem par válido | Não medido | Não medido | Regressão e painel em validação |
+| R1 | R0 | `91d8a35e` com correção final do cache (mesmos scripts de `39039375`) | 10,069 → 10,668 ms/quadro **brutos, não comparáveis** | Inconclusivo | Inconclusivo | [92 etapas completas](R1/painel/retomada-resumo.json); regressão em validação |
 | R2 | R1 final | — | — | — | — | Não iniciada |
 | R3 | R2 final | — | — | — | — | Não iniciada; após a comparação decide-se se haverá R4 e R5 |
 
@@ -22,3 +22,7 @@ O número que decide R4/R5 é **tempo de CPU do processo por quadro**, com pesos
 | Bola sobre o terreno já danificado, ms até drenar a fila | 4,36 | 4,16 | 4,6% | CPU acumulada 5 → 5 ms, sem ganho resolvível na CPU quantizada |
 
 O replay no Hub inteiro executou as magias e os impactos, mas teve censos diferentes de criaturas entre versões: **não é prova de ganho global**. Não foram medidos FPS ou VRAM da RTX 3060 nesta série. Nem a média acima de 10% em um subsistema nem qualquer resultado antigo isolado satisfaz a regra para continuar até R5.
+
+### Painel global R1 (CPU por quadro)
+
+A–B–B–A, 23 etapas em cada processo: **11,0772 / 11,3821 / 9,9533 / 9,0614 ms**. O candidato gastou 5,94% mais tempo no agregado bruto; **não é uma regressão causal nem um ganho confirmado**. Contrastes individuais +2,75% e +9,84% de tempo; houve 47 e 33 diferenças de condições no comparador fixado, entre assinaturas de posição, população e carregamento. A1 teve um timeout de estabilização de 240 s. Só 6 das 23 etapas casaram em todos os campos nos dois pares, por isso calcular a média apenas dessas seis não representaria o jogo. Os controles isolados de magia/destruição acima permanecem válidos para suas cargas exatas. Python: **9/9**; verificador estrutural: **10/10**.
