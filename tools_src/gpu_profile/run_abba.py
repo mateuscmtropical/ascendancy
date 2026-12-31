@@ -103,6 +103,7 @@ def trial(engine, project, out, params, driver, timeout):
                     'res://tools_src/gpu_profile/route_profile.tscn','--',*params],
                    env,out/'godot.log',timeout)
         end=time.monotonic()
+        result['engine_mode']='uncapped-real-time-not-movie'
     except (RuntimeError,OSError,ValueError) as exc:
         end=time.monotonic()
         result['reason']=str(exc)

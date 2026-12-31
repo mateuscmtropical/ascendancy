@@ -12,26 +12,25 @@ func _ready() -> void:
 
 func _begin() -> void:
 	var root := get_tree().root
-	var cmd := OS.get_cmdline_args()
 	var args := OS.get_cmdline_user_args()
 	var family := ""
 	var visual := false
+	var declared_capture_step := false
 	for index in args:
 		if index.begins_with("--family="):
 			family = index.trim_prefix("--family=")
 		elif index.begins_with("--visual-dir="):
 			visual = true
+		elif index == "--capture-fixed=60":
+			declared_capture_step = true
 		elif not index.begins_with("--only=") and not index.begins_with("--routes="):
 			push_error("Parâmetro não permitido no ensaio pareado: " + index)
 			get_tree().quit(2)
 			return
-	if cmd.has("--write-movie") or cmd.has("--headless"):
-		push_error("Gravação e headless não medem FPS real nem geram as capturas de controle.")
-		get_tree().quit(2)
-		return
-	var fixed_index := cmd.find("--fixed-fps")
-	if (visual and (fixed_index < 0 or cmd.size() <= fixed_index + 1 or cmd[fixed_index + 1] != "60")) or (not visual and fixed_index >= 0):
-		push_error("Passo fixo de 60 permitido apenas na execução de captura; nunca no benchmark.")
+	# OS.get_cmdline_args() omite flags internas do motor, incluindo --fixed-fps.
+	# O coletor Python invoca o modo correto; a captura verifica o delta REAL por quadro.
+	if visual != declared_capture_step:
+		push_error("Captura exige --capture-fixed=60 e passo fixo real, só fora do benchmark.")
 		get_tree().quit(2)
 		return
 	var adapter := RenderingServer.get_video_adapter_name()

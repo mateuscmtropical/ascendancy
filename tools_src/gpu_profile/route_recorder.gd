@@ -37,19 +37,31 @@ static func capture(node: Node, stage: String, seconds: float, turn: Callable) -
 		node.get_tree().quit(2)
 		return
 	var count := maxi(roundi(seconds * 60.0), 1)
+	var shots: Array[int] = [floori(float(count) * 0.5)]
+	# A primeira janela da explosão começa assim que a magia é solta no roteiro
+	# padrão. Não perder o FX inicial, o meio e os rastros/terreno pós-impacto.
+	if stage in ["corte", "bola_de_fogo", "explosao_carga", "explosao_estouro", "explosao_depois"]:
+		for offset in [0, 14, 59, 119]:
+			if offset < count and not offset in shots:
+				shots.append(offset)
 	for i in count:
 		if turn.is_valid():
 			turn.call(float(i) / count)
 		await RenderingServer.frame_post_draw
-		if i == floori(float(count) * 0.5):
+		if absf(node.get_process_delta_time() - 1.0 / 60.0) > 0.0001:
+			push_error("Captura rejeitada: delta não corresponde a passo fixo de 60.")
+			node.get_tree().quit(2)
+			return
+		if i in shots:
 			var view := node.get_viewport()
 			var image := view.get_texture().get_image()
-			if image == null or image.get_size() != Vector2i(1920, 1080) or image.save_png(folder.path_join(stage + ".png")) != OK:
-				push_error("Captura não produzida na resolução original: " + stage)
+			var suffix := "%s_f%04d.png" % [stage, i + 1]
+			if image == null or image.get_size() != Vector2i(1920, 1080) or image.save_png(folder.path_join(suffix)) != OK:
+				push_error("Captura não produzida na resolução original: " + suffix)
 				node.get_tree().quit(2)
 				return
-			print("ASC_VISUAL " + JSON.stringify({"stage": stage, "state": state_at(node), "frame": i,
-				"camera": str(view.get_camera_3d().global_transform)}))
+			print("ASC_VISUAL " + JSON.stringify({"stage": stage, "state": state_at(node), "frame": i + 1,
+				"camera": str(view.get_camera_3d().global_transform), "delta": node.get_process_delta_time()}))
 
 static func sample(node: Node, player: Node3D, stage: String, seconds: float, turn: Callable) -> void:
 	var view := node.get_viewport()
@@ -58,6 +70,7 @@ static func sample(node: Node, player: Node3D, stage: String, seconds: float, tu
 	memory.request()
 	var frames := PackedInt64Array()
 	var gpu := PackedFloat64Array()
+	var simulation_us := PackedFloat64Array()
 	var cpu := PackedFloat64Array()
 	var vram := PackedInt64Array()
 	# Ignorar preenchimento inicial dos contadores de GPU e o tempo desde o carregamento.
@@ -78,6 +91,7 @@ static func sample(node: Node, player: Node3D, stage: String, seconds: float, tu
 		await RenderingServer.frame_post_draw
 		var now := Time.get_ticks_usec()
 		frames.append(now - previous)
+		simulation_us.append(node.get_process_delta_time() * 1000000.0)
 		previous = now
 		elapsed = float(now - first) / 1000000.0
 		gpu.append(clock.gpu_ms)
@@ -102,7 +116,7 @@ static func sample(node: Node, player: Node3D, stage: String, seconds: float, tu
 		"start_camera": str(start_camera), "stop_camera": str(view.get_camera_3d().global_transform),
 		"ticks": Engine.get_physics_frames() - first_tick,
 		"state_start": state_start, "state_stop": state_at(node),
-		"wall_us": frames, "gpu_ms": gpu, "draw_cpu_ms": cpu,
+		"wall_us": frames, "simulation_us": simulation_us, "gpu_ms": gpu, "draw_cpu_ms": cpu,
 		"engine_vram_bytes": vram,
 		"end_draws": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		"end_primitives": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),

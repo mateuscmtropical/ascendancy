@@ -2,6 +2,7 @@
 """Fase de jogo: só prossegue depois da função de preflight compartilhada."""
 from pathlib import Path
 import json
+import hashlib
 import os
 import shutil
 import subprocess
@@ -32,6 +33,24 @@ def run_game(exe, env, display_driver, out):
                 if any(part in ('.git','.kaggle','credentials.json','access_token') for part in Path(member.name).parts):
                     raise RuntimeError('arquivo fora do escopo')
             archive.extractall(base,filter='data')
+        # Sobrepor SOMENTE os coletores versionados que acompanham o script único,
+        # sem recomprimir/reenviar 1,4 GB de assets quando a instrumentação melhora.
+        allowed = {'route_profile.gd','route_profile.tscn','route_recorder.gd','route_world.gd',
+                   'route_places.gd','route_magic.gd','compare_routes.py','run_abba.py',
+                   'compare_images.py','check_fixture_layout.gd','kaggle_forward_probe.py',
+                   'measure_shader_kernels.py'}
+        if set(INSTRUMENTATION) != allowed:
+            raise RuntimeError('lista de coletores não corresponde ao protocolo')
+        applied = {}
+        for name, record in INSTRUMENTATION.items():
+            target = base/'tools_src/gpu_profile'/name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            raw = record['content'].encode('utf-8')
+            if hashlib.sha256(raw).hexdigest() != record['sha256']:
+                raise RuntimeError('coletor com hash divergente: '+name)
+            target.write_bytes(raw)
+            applied[name] = sha(target)
+        (out/'instrumentation-manifest.json').write_text(json.dumps(applied,indent=2))
         # A árvore pré-importada precisa ter o layout original (sem este .tres os
         # testes de áudio cairiam em Master). Nunca trocar buses nem mascarar erros.
         layout = base/'default_bus_layout.tres'
@@ -114,6 +133,37 @@ def run_game(exe, env, display_driver, out):
         with (out/'comparison-launch.log').open('wb') as f:
             completed=subprocess.run(cmd,env=env,stdout=f,stderr=subprocess.STDOUT,
                                      timeout=args['max_seconds'],check=True)
+        if args.get('visual'):
+            # Cópias A, B e A/A independentes dos tempos medidos. Passo fixo só aqui.
+            shots = out/'visual'
+            shots.mkdir()
+            parameters = ['--family='+args['family']]
+            if args.get('only'):parameters.append('--only='+args['only'])
+            if args.get('routes'):parameters.append('--routes='+args['routes'])
+            import sys as _sys
+            _sys.path.insert(0,str(base/'tools_src/gpu_profile'))
+            from run_abba import guard_render
+            for tag,project in (('A',base),('B',candidate),('AA',base)):
+                dest = shots/tag
+                dest.mkdir()
+                local = dict(env)
+                home = work/'visual-homes'/tag
+                home.mkdir(parents=True)
+                local.update(HOME=str(home),XDG_DATA_HOME=str(home/'data'),
+                             XDG_CONFIG_HOME=str(home/'config'),XDG_CACHE_HOME=str(home/'cache'))
+                command = [str(exe),'--path',str(project),'--audio-driver','Dummy',
+                    '--display-driver',display_driver,'--rendering-driver','vulkan',
+                    '--rendering-method','forward_plus','--disable-vsync','--resolution','1920x1080',
+                    '--fixed-fps','60','res://tools_src/gpu_profile/route_profile.tscn','--',
+                    *parameters,'--visual-dir='+str(dest),'--capture-fixed=60']
+                receipt=guard_render(command,local,shots/(tag+'.log'),args.get('visual_timeout',150))
+                (shots/(tag+'.receipt.json')).write_text(json.dumps(receipt,indent=2))
+                if receipt['rc']!=0 or receipt['reason']:
+                    raise RuntimeError('Captura inválida: '+tag)
+            with (shots/'compare.log').open('wb') as log:
+                subprocess.run([sys.executable,str(base/'tools_src/gpu_profile/compare_images.py'),
+                    str(shots/'A'),str(shots/'B'),str(shots/'AA'),str(shots/'boards')],
+                    env=env,stdout=log,stderr=subprocess.STDOUT,timeout=30,check=True)
         # A saída contém recibos/logs, não o pacote de 1 GB ou dados persistentes do usuário.
     finally:
         shutil.rmtree(work,ignore_errors=True)

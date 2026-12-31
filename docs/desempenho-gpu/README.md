@@ -113,14 +113,21 @@ NVIDIA T4, Forward+, Vulkan e 1080p. Não executar em paralelo A e B.
 
 ## Capturas independentes de FPS
 
-Use `--visual-dir=/caminho/absoluto` **junto de** `--fixed-fps 60`, reproduzindo a
+Use `--visual-dir=/caminho/absoluto` **junto de** `--fixed-fps 60` e argumento de usuário `--capture-fixed=60`, reproduzindo a
 família/rota escolhida. Nesse modo não se emite `ASC_STAGE`: o passo fixo serve apenas
 para chegar ao mesmo quadro da simulação, jamais para medir o FPS.
 Cada etapa guarda o PNG real do viewport 1920×1080 e câmera/estado do quadro.
+Corte, bola de fogo e explosão guardam adicionalmente os quadros 1, 15, 60 e 120
+quando pertinentes, além do meio da etapa. Na rota original, a etapa chamada
+"explosao_carga" começa imediatamente após soltar a magia; os primeiros quadros nessa
+etapa registram o início do efeito. O pós-impacto também tem capturas. O Godot omite
+flags internas de OS.get_cmdline_args(); por isso o coletor de imagem confirma o
+delta efetivo de 1/60. A entrada de FPS é invocada separadamente e registra o delta
+de simulação além do tempo de parede, recusando medições de passo fixo disfarçadas.
 Faça A, B e uma repetição A/A antes de atribuir uma diferença:
 ```sh
 godot --path JOGO --audio-driver Dummy --resolution 1920x1080 --fixed-fps 60 \\
-  res://tools_src/gpu_profile/route_profile.tscn -- --family=world --only=cidade --visual-dir=/tmp/A
+  res://tools_src/gpu_profile/route_profile.tscn -- --family=world --only=cidade --visual-dir=/tmp/A --capture-fixed=60
 python tools_src/gpu_profile/compare_images.py /tmp/A /tmp/B /tmp/AA /tmp/comparacao
 ```
 O comparador usa os PNGs reais, informa pixels distintos, desvio absoluto e PSNR,
@@ -162,3 +169,10 @@ Se o EGL não permitir NVIDIA real, registra indisponibilidade e segue com o tes
 válido. Qualquer diferença numérica demonstrada por uma hipótese no hardware exclui seu patch
 da cópia B (a reversão deve ser verificada). Ganhos do kernel computacional não se somam à
 taxa de quadros do jogo.
+
+
+O script único também incorpora somente a lista explícita de coletores de benchmark/visual,
+com SHA-256 individual. Ao extrair o pacote privado, sobrepõe apenas esses arquivos versionados,
+antes de copiar A/B; não altera uma cena ou asset e evita reempacotar o grande conjunto de
+recursos quando o coletor recebe correção. O recibo `instrumentation-manifest.json`
+identifica as versões realmente executadas.

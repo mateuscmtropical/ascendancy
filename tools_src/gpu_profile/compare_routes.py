@@ -25,6 +25,13 @@ def metrics(r):
         raise ValueError('amostra insuficiente; exigidos >=120 quadros e telemetria')
     if not all(math.isfinite(x) and x>0 for x in us) or not all(math.isfinite(x) and x>=0 for xs in (gp,cp,mem) for x in xs):
         raise ValueError('tempo ou memória inválidos')
+    sim = r.get('simulation_us')
+    if sim is None or len(sim)!=len(us) or not all(math.isfinite(x) and x>0 for x in sim):
+        raise ValueError('delta real da simulação ausente')
+    # Passo fixo 60 disfarçado de FPS: delta idêntico e tempo de parede variável.
+    # A invocação de medição controlada não passa --fixed-fps.
+    if max(sim)-min(sim)<.05 and quantile(us,.95)-quantile(us,.50)>500:
+        raise ValueError('delta constante com tempo de parede variável; FPS não qualificado')
     if not (r['v']==1 and r['method']=='forward_plus' and r['driver']=='vulkan' and
             'nvidia' in (r['vendor']+r['adapter']).lower() and 't4' in r['adapter'].lower() and
             r['size']==[1920,1080] and r['max_fps']==0 and r['vsync']==0 and r['end_primitives']>0 and r['end_draws']>0):
