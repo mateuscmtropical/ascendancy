@@ -1,0 +1,14 @@
+{
+  "inicio_utc": "2026-12-31T05:22:49+00:00",
+  "checado_utc": "2026-12-31T05:28:52.283822+00:00",
+  "scripts": 78,
+  "passaram": 539,
+  "total": 539,
+  "falhas": [],
+  "erro_script": 0,
+  "atual": "test_citadel.gd",
+  "rc": null,
+  "resultado": null,
+  "candidato": "3413e50d80ee2d6f9c710bc082151f10a624989c",
+  "aviso": "CPU interna; nenhum FPS/VRAM medidos"
+}
