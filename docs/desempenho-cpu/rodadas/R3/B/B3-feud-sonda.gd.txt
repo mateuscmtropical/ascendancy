@@ -1,0 +1,36 @@
+extends Node
+const STEP=1.0/60.0
+var hero:Node3D
+func _ready():
+	call_deferred("_run")
+func _spawn(species:Creature.Species,spot:Vector3)->Creature:
+	var c:=Creature.new()
+	c.species=species
+	c.prey=hero
+	c.position=spot
+	c.seed_random(int(spot.x)+species)
+	add_child(c)
+	c.set_physics_process(false)
+	return c
+func _run():
+	hero=Node3D.new()
+	add_child(hero)
+	hero.global_position=Vector3(200,0,0)
+	var rows=[]
+	for j in 29:
+		var slime:=_spawn(Creature.Species.SLIME_BRUTE,Vector3.ZERO)
+		var wolf:=_spawn(Creature.Species.WOLF,Vector3(12,0,0))
+		slime._feud._look_left=j*0.05
+		for tick in roundi(2.0/STEP):
+			for c:Creature in [slime,wolf]:
+				if not c.vitals.is_dead():c._physics_process(STEP)
+		var seen:=slime._feud.is_on()
+		var gap:=slime.global_position.distance_to(slime.home)
+		slime._feud._since=CreatureFeud.PATIENCE
+		slime._physics_process(STEP)
+		rows.append([j,seen,gap,slime._feud.is_on(),slime.mood(),slime.global_position.distance_to(slime.home)])
+		slime.free()
+		wolf.free()
+	print("FEUD_REPLAY ",JSON.stringify(rows,"",true,true))
+	hero.free()
+	get_tree().quit()
