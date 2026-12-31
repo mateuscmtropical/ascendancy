@@ -78,6 +78,12 @@ var lift: float = 1.0
 ## Blows on the move keep the rhythm of a run (the hero's): the foot furthest behind goes first, and
 ## one out of reach waits until the other is OVERLAP_SHARE into its step, HURRY times as fast.
 var strides: bool = false
+## He leans over his feet and the ground does not (the hero's): they stay as high as the clip has
+## them, or the one ahead went 12 cm under it. A creature leans because the ground does.
+var leans_alone: bool = false
+## Then the ball of a foot is never lower than this (m, in the world): between two clips the pose is
+## a mix of both, and a toe dipped in the ground.
+var lowest: float = -INF
 ## Between two blows on the spot the feet keep their ground (HeroFeet).
 var rooted: RootedStance = RootedStance.new()
 ## Some clips already carry the hips over the front foot (e.g. the bandit's lunge).
@@ -88,6 +94,7 @@ var stride: StrideTurn
 var breath: BattleBreath
 var strike: StrikeShape
 var hit: HitBend
+var points: PointGuard
 
 var _is_held: bool = false
 var _weight: float = 0.0
@@ -214,7 +221,7 @@ func planted_at(side: int) -> Vector3:
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var to_world: Transform3D = skeleton.global_transform
-	var upright: Transform3D = _standing(to_world)
+	var upright: Transform3D = LegReach.upright(to_world, _own_up)
 	var leaning: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
 	var wanted: Array[Transform3D] = leaning.duplicate()
 	var is_skewed: bool = LegReach.is_skewed_bones(skeleton, _foot_bones)
@@ -253,7 +260,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		_planted[side] = (surface * _planted_local[side]).orthonormalized()
 		_from[side] = (surface * _from_local[side]).orthonormalized()
 		leaning[side] = (to_world * leaning[side]).orthonormalized()
-		wanted[side] = (upright * wanted[side]).orthonormalized()
+		wanted[side] = (_standing(to_world, upright) * wanted[side]).orthonormalized()
+
+		if leans_alone:
+			wanted[side].origin.y = maxf((upright * _foot(skeleton, side)).origin.y, lowest)
+
 		_is_up[side] = _is_lifted(skeleton, side)
 
 		if _is_up[side]:
@@ -326,8 +337,8 @@ func _measure() -> void:
 
 ## The body as its feet have it: a clip that steps by itself steps on the ground, that does not lean
 ## with him. Under the others the feet lean with the body, or their lunges would throw the legs.
-func _standing(body: Transform3D) -> Transform3D:
-	return LegReach.upright(body, _own_up) if clip_steps.is_on else body
+func _standing(body: Transform3D, upright: Transform3D) -> Transform3D:
+	return upright if clip_steps.is_on else body
 
 
 ## The clip holds that foot off the ground: it is this high over where it rests (ClipSteps).
@@ -363,12 +374,13 @@ func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) ->
 
 func _take_feet() -> void:
 	var skeleton: Skeleton3D = get_skeleton()
-	var upright: Transform3D = _standing(skeleton.global_transform)
+	var body: Transform3D = skeleton.global_transform
+	var standing: Transform3D = _standing(body, LegReach.upright(body, _own_up))
 
 	_ground.stand_on(ground)
 
 	for side in 2:
-		_planted[side] = (upright * _foot(skeleton, side)).orthonormalized()
+		_planted[side] = (standing * _foot(skeleton, side)).orthonormalized()
 		_from[side] = _planted[side]
 		_keep(side)
 		_from_local[side] = _planted_local[side]

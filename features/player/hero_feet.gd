@@ -71,13 +71,17 @@ static func of(model: CharacterModel) -> Footwork:
 		feet = Footwork.new()
 		feet.name = String(NODE)
 		feet.strides = true
+		feet.leans_alone = true
 		feet.stride = StrideTurn.new()
 		feet.breath = BattleBreath.new()
 		feet.strike = StrikeShape.new()
 		feet.hit = HitBend.new()
+		feet.points = PointGuard.new()
+		feet.points.body = model
 
-		# The feet come last: whatever the trunk and the hips do, they stay on the ground.
-		for layer: Node in [feet, feet.hit, feet.strike, feet.stride, feet.breath]:
+		# The feet come last: whatever the trunk and the hips do, they stay on the ground. After them
+		# only the points of the blades, that go down with the hips.
+		for layer: Node in [feet.points, feet, feet.hit, feet.strike, feet.stride, feet.breath]:
 			skeleton.add_child(layer)
 			skeleton.move_child(layer, 0)
 
@@ -123,9 +127,11 @@ func follow(
 	feet.clip_steps.fastest = STEPS_FASTEST if feet.clip_steps.is_on else INF
 	feet.deepest = STEPS_SINK if feet.clip_steps.is_on else Footwork.MAX_SINK
 	feet.ground = ground
+	feet.lowest = model.global_position.y + SoleLevel.HOUSE_BALL
 	feet.velocity = velocity
 	feet.is_spinning = absf(model.flourish_yaw) > 0.0 or _is_turning(fighter)
 
+	feet.points.is_on_ground = fighter.runner == null or fighter.runner.is_on_floor()
 	feet.breath.tire(delta, fighter.is_attacking())
 	feet.breath.is_resting = stance in RESTING and not fighter.is_attacking()
 	feet.strike.follow(fighter)
