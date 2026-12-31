@@ -289,7 +289,12 @@ func test_aldric_waits_on_the_throne_and_the_fight_starts_at_his_door() -> void:
 
 	_halls.let_in()
 	await wait_physics_frames(6)
-	assert_lt(fight.boss.global_position.distance_to(throne), 1.6, "on the throne")
+	assert_almost_eq(
+		fight.boss.global_position.distance_to(throne),
+		KeepDungeon.SEAT.length(),
+		0.1,
+		"on the throne"
+	)
 	assert_gt(fight.boss.global_basis.z.x, 0.99, "facing the door")
 	assert_eq(fight.room.doors.size(), 2)
 	assert_false(fight.is_fighting())
