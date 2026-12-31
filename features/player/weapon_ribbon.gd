@@ -9,6 +9,7 @@ const EDGE: Array[Vector3] = [Vector3(1.22, 1.27, 0.62)]
 var glint: LimbRibbon
 var _special := false
 var _dagger := false
+var _lance := false
 var _elapsed := 0.0
 var _side := 1.0
 
@@ -36,6 +37,7 @@ func prepare(
 	_elapsed = 0.0
 	_side = -1.0 if off else 1.0
 	var spear := weapon.moveset == FighterMoves.Moveset.THRUST
+	_lance = spear and thrust
 	var cold := spear or (_dagger and off)
 	aged_color = ICE if cold else GOLD
 	color = Color(0.78, 0.95, 1, 0.57) if cold else Color(1, 0.93, 0.73, 0.57)
@@ -91,6 +93,7 @@ func interrupt() -> void:
 	glint._strip.clear_surfaces()
 	_special = false
 	_dagger = false
+	_lance = false
 
 
 func follow(base: Node3D, tip: Node3D) -> void:
@@ -108,14 +111,16 @@ func _process(delta: float) -> void:
 ## Amostrar por tempo mantém a quantidade e a origem no mundo a 30 e 60 Hz.
 func _draw_strip() -> void:
 	super()
+	if _lance and _tips.size() >= 2:
+		_spear_flash()
 	if not _dagger or _tips.size() < 2:
 		return
 	var camera := get_viewport().get_camera_3d()
 	var view := camera.global_basis.z if camera else glint.model.global_basis.x
 	var opened := false
 	var index := 1
-	for flash in 6:
-		var age := _elapsed - (0.027 + flash * 0.031)
+	for flash in 8:
+		var age := _elapsed - (0.018 + flash * 0.024)
 		if age > _ages[0]:
 			continue
 		if age < _ages[-1]:
@@ -137,7 +142,12 @@ func _draw_strip() -> void:
 			opened = true
 		var across := view.cross(along) * (_side if flash % 2 == 0 else -_side)
 		var center := at + across * (0.015 + age * 0.83) + step.normalized() * age * 0.38
-		_flake(center, along, across, 1.0 - age / life_seconds)
+		var fresh := 1.0 - age / life_seconds
+		_flake(center, along, across, fresh)
+		# Segundo fio, mais fino, perto da lâmina. As duas mãos cruzam
+		# e deixam dois pares de pontos (weapons-combat-effects, 8,5 s).
+		if flash % 2 == 0:
+			_flake(at - across * (0.025 + age * 0.3), along, across, fresh * 0.7)
 	if opened:
 		_strip.surface_end()
 
@@ -148,3 +158,32 @@ func _flake(at: Vector3, along: Vector3, across: Vector3, fresh: float) -> void:
 	_strip.surface_set_color(Color(_aged(fresh), 0.83 * fresh * fresh))
 	for offset in [tip, edge, -edge, -tip, -edge, edge]:
 		_strip.surface_add_vertex(at + offset)
+
+
+## Lança, 14–15,5 s. A faceta clara se alonga somente quando a ponta
+## avança. A cauda permanece dentro do trecho já percorrido pela arma.
+func _spear_flash() -> void:
+	var tip := _tips[-1]
+	var shaft := (tip - _bases[-1]).normalized()
+	var dt := _ages[-2] - _ages[-1]
+	var stroke := (tip - _tips[-2]).dot(shaft)
+	if dt <= 0.0 or stroke <= dt or glint.model.to_local(tip).z < glint.clearance:
+		return
+	var camera := get_viewport().get_camera_3d()
+	var view := camera.global_basis.z if camera else glint.model.global_basis.x
+	var across := view.cross(shaft).normalized()
+	var span := clampf((tip - _tips[0]).dot(shaft), 0.0, 0.66)
+	if across.is_zero_approx() or span < 0.055:
+		return
+	var fresh := (1.0 - _ages[-1] / life_seconds) * smoothstep(1.0, 5.0, stroke / dt)
+	var wing := across * minf(0.082, span * 0.26) * fresh
+	var shoulder := tip - shaft * span * 0.31
+	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _material)
+	_strip.surface_set_color(Color(aged_color, 0.0))
+	_strip.surface_add_vertex(tip - shaft * span)
+	_strip.surface_set_color(Color(aged_color, 0.6 * fresh))
+	_strip.surface_add_vertex(shoulder + wing)
+	_strip.surface_add_vertex(shoulder - wing)
+	_strip.surface_set_color(Color(Color.WHITE, fresh))
+	_strip.surface_add_vertex(tip)
+	_strip.surface_end()

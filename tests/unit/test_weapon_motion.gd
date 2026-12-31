@@ -319,3 +319,27 @@ func test_club_opens_on_the_last_swing_and_rebounds_before_the_mace() -> void:
 	_fighter.weapon = WieldedWeapon.of(&"maca")
 	pose.follow(_fighter, true)
 	assert_lt(pose.hips.y, depth)
+
+
+func test_lance_flash_only_forms_on_outbound_stroke() -> void:
+	var player: PlayerController = PLAYER.instantiate()
+	add_child_autofree(player)
+	var trail := preload("res://features/player/weapon_ribbon.gd").new()
+	player._model.add_child(trail)
+	var base := Node3D.new()
+	var point := Node3D.new()
+	player._model.add_child(base)
+	player._model.add_child(point)
+	trail.follow(base, point)
+	trail.prepare(player._model, WieldedWeapon.of(&"lanca"), false, true, true)
+	trail.start_cut()
+	for z: float in [0.2, 0.4, 0.6, 0.4]:
+		base.position = Vector3(0, 1, z)
+		point.position = base.position + Vector3.BACK
+		trail._process(1.0 / 60.0)
+		trail._catch_up()
+		if z == 0.6:
+			assert_eq(trail.mesh.get_surface_count(), 2)
+	assert_eq(trail.mesh.get_surface_count(), 1)
+	trail.interrupt()
+	assert_eq(trail.mesh.get_surface_count(), 0)
