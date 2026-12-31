@@ -17,6 +17,9 @@ const BUCKLER_HOLDS: Array[WeaponPoses.Hold] = [
 	WeaponPoses.Hold.SHIELD, WeaponPoses.Hold.SHIELD_ONLY
 ]
 
+## The moves between two steps lean the body themselves.
+var shift: MoveShift = MoveShift.new()
+
 var _skeleton: Skeleton3D
 var _lean: RunLean
 var _head: HeadLook
@@ -42,7 +45,7 @@ func follow(
 	if _skeleton != model.skeleton() or not is_instance_valid(_lean):
 		_build(player, model)
 
-	var is_acting: bool = _fighter.is_attacking() or _caster.is_casting()
+	var is_acting: bool = _fighter.is_attacking() or _caster.is_casting() or shift.has_lean()
 	var is_grounded: bool = player.is_on_floor()
 	var front: Basis = model.global_basis
 	var speed: float = Vector2(player.velocity.x, player.velocity.z).length()
@@ -62,6 +65,13 @@ func follow(
 	sway.body_share = 1.0 - _lean.weight
 	sway.dip_seconds = TUNING.landing_seconds
 	sway.dip_depth = TUNING.landing_depth
+
+
+## The body takes these seconds from the pose it shows to the one that comes now, for a clip that is
+## held on one of its frames: the player blends nothing into it.
+func ease_pose(seconds: float) -> void:
+	if is_instance_valid(_fade):
+		_fade.start(seconds)
 
 
 func _build(player: PlayerController, model: CharacterModel) -> void:
