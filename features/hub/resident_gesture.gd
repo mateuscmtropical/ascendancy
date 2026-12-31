@@ -121,4 +121,10 @@ static func pose(role: StringName, seconds: float, phase: float, clip: StringNam
 				return Vector3(0.12, 0.04, 0) * pulse(phase, 0.2, 0.48, 0.6, 0.94)
 			var t := fposmod(seconds, 6.2)
 			turn = Vector3(0.13, -0.11, 0) * pulse(t, 1.2, 1.86, 2.5, 3.4)
+		&"hop":
+			if clip == &"combat/Saci_Hop":
+				var push := pulse(phase, 0.0, 0.19, 0.21, 0.48)
+				var land := pulse(phase, 0.59, 0.83, 0.85, 1.0)
+				return Vector3(-0.105 * push + 0.12 * land, 0, -0.058 * push)
+			turn = Vector3(0, 0.18, 0.12) * pulse(fposmod(seconds, 3.6), 0.2, 0.6, 1.1, 1.68)
 	return turn
