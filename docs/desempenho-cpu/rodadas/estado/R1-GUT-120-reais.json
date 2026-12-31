@@ -1,12 +1,12 @@
 {
   "inicio_utc": "2026-12-31T02:02:26+00:00",
-  "checado_utc": "2026-12-31T02:51:49.799510+00:00",
-  "scripts": 402,
-  "passaram": 2960,
-  "total": 2960,
+  "checado_utc": "2026-12-31T02:59:27.081398+00:00",
+  "scripts": 456,
+  "passaram": 3364,
+  "total": 3364,
   "falhas": [],
   "erro_script": 0,
-  "atual": "test_weapon_hand_over.gd",
+  "atual": "test_wilds_scene.gd",
   "rc": null,
   "resultado": null
 }
