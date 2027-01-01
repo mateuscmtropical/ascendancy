@@ -234,9 +234,9 @@ func _sections() -> Dictionary[String, Dictionary]:
 func _restore_strength(hero: Dictionary) -> void:
 	var attributes: Dictionary = HeroLedger.pick(hero, "attributes", {})
 
-	_combat.set_level(maxi(HeroLedger.pick(hero, "level", 1), 1))
-	_combat.xp = clampf(HeroLedger.pick(hero, "xp", 0.0), 0.0, _combat.xp_needed() - 1.0)
-	_combat.unspent_points = maxi(HeroLedger.pick(hero, "points", 0), 0)
+	_combat.set_level(HeroLedger.pick(hero, "level", 1))
+	var last_xp: float = maxf(0.0, _combat.xp_needed() - 1.0)
+	_combat.xp = clampf(HeroLedger.pick(hero, "xp", 0.0), 0.0, last_xp)
 
 	for stat: String in attributes:
 		if HeroAttributes.Stat.has(stat) and attributes[stat] is int:
@@ -244,6 +244,10 @@ func _restore_strength(hero: Dictionary) -> void:
 				HeroAttributes.Stat[stat], attributes[stat], _combat.vitals
 			)
 
+	# Before the cap, XP could award more levels and points than the hero could use.
+	_combat.unspent_points = clampi(
+		HeroLedger.pick(hero, "points", 0), 0, _combat.attributes.points_left_to_max()
+	)
 	_combat.points_changed.emit()
 
 

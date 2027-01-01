@@ -175,3 +175,13 @@ func test_a_nearly_empty_bar_is_still_a_shape_the_engine_can_draw() -> void:
 		var outline: PackedVector2Array = _hud._capsule_outline(Rect2(20.0, 30.0, width, 14.0))
 
 		assert_gt(Geometry2D.triangulate_polygon(outline).size(), 0, "%.1f px wide" % width)
+
+
+func test_xp_bar_at_the_last_level() -> void:
+	_hud.combat.set_level(450)
+	_hud.combat.earn_xp(44999.0)
+	assert_eq(_hud.xp_text(), "44999 / 45000 XP")
+	assert_lte(_hud._text_width(_hud.xp_text(), VitalsHud.XP_TEXT_SIZE), VitalsHud.XP_WIDTH)
+	_hud.combat.earn_xp(1.0)
+	assert_eq(_hud.xp_text(), "Max level")
+	assert_eq(_hud.combat.xp_share(), 1.0)

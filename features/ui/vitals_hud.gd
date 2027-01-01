@@ -18,9 +18,8 @@ const TEXT_COLOR: Color = Color(1.0, 1.0, 1.0)
 const TEXT_OUTLINE_COLOR: Color = Color(0.1, 0.09, 0.14, 0.85)
 const LEVEL_COLOR: Color = Color(0.97, 0.9, 0.74)
 ## Largura de cada barra no começo do jogo. Ela se alonga com o máximo da própria barra, como no
-## Elden Ring, até o meio da tela com o atributo no topo (dono, 20/12: a mana crescia com a vida, e
-## as duas passavam da tela; começar curta dá mais sensação de progresso). Larguras: número do
-## Claude.
+## Elden Ring, até o meio da tela com nível e atributo no topo. Pedido do dono em 20/12, pois a
+## mana crescia com a vida e as duas passavam da tela. Larguras escolhidas pelo Claude.
 const START_WIDTH_BY_POOL: Dictionary[Vitals.Pool, float] = {
 	Vitals.Pool.HEALTH: 200.0,
 	Vitals.Pool.MANA: 130.0,
@@ -152,11 +151,13 @@ func mana_bar_rect(screen: Vector2) -> Rect2:
 func _width_of(pool: Vitals.Pool, screen: Vector2) -> float:
 	var scale: float = screen.y / REFERENCE_HEIGHT
 	var widest: float = screen.x * MOST_OF_SCREEN - CORNER_MARGIN.x * scale
-	var top: int = HeroAttributes.MAX_LEVEL
-	var most: float = HeroAttributes.gained(STAT_BY_POOL[pool], top) + HeroLevel.gained(pool, top)
+	var most: float = (
+		HeroAttributes.gained(STAT_BY_POOL[pool], HeroAttributes.MAX_LEVEL)
+		+ HeroLevel.gained(pool, PlayerCombat.MAX_LEVEL)
+	)
 	var grown: float = (vitals.maximum(pool) - PlayerCombat.MAX_BY_POOL[pool]) / most
 
-	# The square root: the first points are seen, though the top is ten times the start.
+	# The square root: the first points are seen, even with a high level cap.
 	return lerpf(START_WIDTH_BY_POOL[pool] * scale, widest, sqrt(clampf(grown, 0.0, 1.0)))
 
 
@@ -169,7 +170,15 @@ func health_text() -> String:
 
 ## "current / needed XP", as it shows under the XP thread.
 func xp_text() -> String:
-	return "%d / %d XP" % [floori(combat.xp), roundi(combat.xp_needed())]
+	return xp_line(combat)
+
+
+## The HUD and level panel show the same progress. At the cap there is no next level.
+static func xp_line(source: PlayerCombat, prefix: String = "") -> String:
+	if source.level == PlayerCombat.MAX_LEVEL:
+		return "Max level"
+
+	return prefix + "%d / %d XP" % [floori(source.xp), roundi(source.xp_needed())]
 
 
 ## Quanto o anel da estamina aparece agora (0 some, 1 inteiro).
