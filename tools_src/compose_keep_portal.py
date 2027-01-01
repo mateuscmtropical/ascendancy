@@ -5,6 +5,8 @@
   dark is torn (KeepPortal.DRAW_SECONDS) and the open chord of the victory comes through from the other side.
 - portal_hum.wav: a loop, the door standing open: the low fifth of that chord, breathing, with the wind of outside in it.
 - portal_cross.wav: whoever walks in is drawn through.
+- portal_arrive.wav: at the gate (features/floor/light_passage.gd): the seal burns itself on the ground and the beam comes
+  down on it, the threads of light run in, at WHOLE_AT he is himself again, at LAND_AT his feet are on the ground.
 
 In D, as compose_boss_triumph: they sound over its tail. CC0 recordings of art/audio/src (sources in CREDITS.md) under
 the synthesised bells and voices.
@@ -25,6 +27,8 @@ SEED = 3112
 # KeepPortal.DRAW_SECONDS: the seal takes this long, then the door is torn.
 TEAR_AT = 1.5
 HUM_SECONDS = 8.0
+# LightPassage.BEAM_AFTER, THREADS_AFTER + THREADS_SECONDS, and that plus HANG_SECONDS and the fall from HOVER.
+BEAM_AT, WHOLE_AT, LAND_AT = 0.12, 1.12, 1.56
 
 
 def portal_open(generator: np.random.Generator) -> np.ndarray:
@@ -88,7 +92,32 @@ def portal_cross(generator: np.random.Generator) -> np.ndarray:
     return finished(wet, 1.4, -12.0, 0.9)
 
 
-SOUNDS = (portal_open, portal_hum, portal_cross)
+def portal_arrive(generator: np.random.Generator) -> np.ndarray:
+    seconds = 4.2
+    chord = normalized(sum(share * voices(note, seconds, generator) for note, share in ((D3, 0.7), (D4, 1.0), (A4, 0.8), (FS5, 0.6))), 1.0)
+    chord *= ramp(seconds, ((0.0, 0.0), (BEAM_AT, 0.25), (WHOLE_AT - 0.06, 0.45), (WHOLE_AT + 0.05, 1.0), (2.2, 0.5), (seconds, 0.0)))
+    air = normalized(np.resize(filtered(recording("air_suck", 0.0, 0.8), 260.0, 8000.0), int(WHOLE_AT * RATE)), 1.0)
+    air = air * np.linspace(0.05, 1.0, len(air)) ** 1.8
+    rings = tuple((-11.0 + index, 0.03 + 0.15 * index, bell(note, 2.0, 0.6)) for index, note in enumerate((D4, A4, D5)))
+    dry = mixed(
+        seconds,
+        *rings,
+        (-2.0, BEAM_AT, cut("thunder_whip", 0.0, 0.0, 0.8, (200.0, 5200.0), 0.95, 0.2)),
+        (-2.0, BEAM_AT, cut("boom_low_short", 0.10, 0.03, 1.1, (30.0, 380.0), 0.88, 0.45)),
+        (-7.0, 0.0, air),
+        (-4.0, WHOLE_AT - 0.02, cut("magic_whoosh", 0.25, 0.1, 0.9, (300.0, 8000.0), 1.12, 0.3)),
+        (-7.0, WHOLE_AT, bell(D6, 2.2, 0.8)),
+        (-9.0, WHOLE_AT + 0.07, bell(FS6, 2.0, 0.8)),
+        (-12.0, WHOLE_AT + 0.02, glitter(2.4, (D5, FS5, A5), 30, generator)),
+        (-3.0, LAND_AT, cut("boom_low_short", 0.10, 0.02, 0.9, (26.0, 260.0), 1.05, 0.4)),
+        (-5.0, 0.0, chord),
+    )
+    wet = outdoor_reverb(dry, 2.2, 5200.0, 0.24, generator)[: int(seconds * RATE)]
+
+    return finished(wet, 1.4, -11.0, 1.1)
+
+
+SOUNDS = (portal_open, portal_hum, portal_cross, portal_arrive)
 
 
 def main() -> None:

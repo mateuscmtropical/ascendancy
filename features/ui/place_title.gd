@@ -66,12 +66,20 @@ func words() -> String:
 	return _name.text if _name.modulate.a > 0.0 else ""
 
 
-## Escurece, faz move() no escuro e clareia com o nome de onde se chegou.
-func pass_through(place: String, move: Callable) -> void:
+## Escurece, faz move() no escuro e clareia com o nome de onde se chegou. veil: a cor que enche a
+## tela; after: quanto espera antes de começar.
+func pass_through(
+	place: String, move: Callable, veil: Color = Color.BLACK, after: float = 0.0
+) -> void:
 	if _fade != null:
 		_fade.kill()
 
+	_shade.color = veil
 	_fade = _physics_tween()
+
+	if after > 0.0:
+		_fade.tween_interval(after)
+
 	_fade.tween_property(_shade, "modulate:a", 1.0, DARKEN_SECONDS)
 	_fade.tween_callback(move)
 	_fade.tween_interval(DARK_SECONDS)

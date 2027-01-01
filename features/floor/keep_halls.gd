@@ -335,6 +335,12 @@ func _station_boss() -> void:
 	ArmorStrikes.warm(hero)
 	BossTriumph.warm(hero)
 	KeepPortal.warm(hero)
+	LightPassage.warm(hero)
+
+
+## Quem está de saída vai pela porta de luz, e não pela de carvalho.
+func is_crossing_the_light() -> bool:
+	return _in_portal
 
 
 func portal_position() -> Vector3:

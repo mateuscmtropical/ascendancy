@@ -136,10 +136,46 @@ func test_the_hero_goes_in_falls_inside_and_comes_out_where_he_was() -> void:
 	assert_false(door.halls.is_inside(combat.waking_place().origin))
 
 	door.halls.wants_out.emit()
+	assert_false(door.passage.is_running(), "pela porta de carvalho não há magia")
+	assert_eq(door.titles._shade.color, Color.BLACK)
 	await wait_until(func() -> bool: return not _is_inside(), CROSSING)
 	assert_almost_eq(_hero.global_position, _front(SealedKeep.DOORSTEP), Vector3.ONE * 0.2)
 	assert_eq(combat.waking_place(), combat.home, "outside, home")
 	assert_true(door.give.is_used == false, "and he may go in again")
+
+
+## O dono, 01/01: pela porta de luz "parece que ele só deu spawn, e não que teve uma magia que levou
+## ele ali". A tela se enche de luz, e ele é refeito no degrau.
+func test_the_door_of_light_takes_him_to_the_gate_by_magic() -> void:
+	var combat: PlayerCombat = _hero.get_node(^"PlayerCombat")
+	var door: KeepDoor = _castle.door
+	var middle: Vector3
+
+	# Aqui o castelo está sem o terreno do mundo, e ele cai de pé no degrau.
+	add_child_autofree(_ground_at(_front(SealedKeep.DOORSTEP)))
+	await _put_hero(_front(SealedKeep.DOORSTEP))
+	door.give.use()
+	await wait_until(_is_inside, CROSSING)
+	middle = door.halls.portal_position()
+	door.halls.portal.open(middle, false)
+	door.halls.portal_open = true
+	_hero.global_position = middle + Vector3.RIGHT * 4.0
+	await wait_physics_frames(3)
+	_hero.global_position = middle + Vector3.RIGHT
+	await wait_physics_frames(3)
+	assert_true(door.passage.is_running())
+	assert_eq(door.titles._shade.color, LightPassage.GLARE)
+	await wait_until(func() -> bool: return not _is_inside(), CROSSING)
+	assert_eq(door.passage.step, LightPassage.Step.COMING)
+	assert_false(combat.model.skeleton().visible, "ele não aparece de uma vez")
+	await wait_until(func() -> bool: return not door.passage.is_running(), CROSSING)
+	assert_false(door.passage.is_running())
+	assert_true(combat.model.skeleton().visible)
+	assert_true(_hero.is_input_enabled)
+	assert_almost_eq(_hero.global_position, _front(SealedKeep.DOORSTEP), Vector3.ONE * 0.25)
+	_hero.set_physics_process(false)
+	door.halls.portal_open = false
+	door.halls.portal.close()
 
 
 ## exits: a divisa e o quadrado do cômodo dela (KeepPlan.exits_of). Do outro lado não há cômodo, nem
@@ -158,6 +194,20 @@ func _opens_outside(edge: Vector3i, exits: Dictionary[Vector3i, Vector3i]) -> bo
 ## O ponto a metres do portão, do lado de fora.
 func _front(metres: float) -> Vector3:
 	return _castle.door.to_global(Vector3(0.0, 0.1, metres))
+
+
+## Um piso com o topo na altura do pé de quem está em spot.
+func _ground_at(spot: Vector3) -> StaticBody3D:
+	var ground: StaticBody3D = StaticBody3D.new()
+	var shape: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+
+	box.size = Vector3(8.0, 1.0, 8.0)
+	shape.shape = box
+	ground.add_child(shape)
+	ground.position = spot + Vector3.DOWN * 0.6
+
+	return ground
 
 
 func _is_inside() -> bool:

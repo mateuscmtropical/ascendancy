@@ -59,7 +59,7 @@ var is_standing: bool = false
 var is_open: bool = false
 
 var _door: Node3D = Node3D.new()
-var _seal: Node3D = Node3D.new()
+var _seal: Node3D = seal_of(SEAL_METRES)
 var _veil: MeshInstance3D
 var _rim: MeshInstance3D
 var _aura: MeshInstance3D
@@ -97,7 +97,6 @@ func _ready() -> void:
 	add_child(_seal)
 	add_child(_door)
 	_door.position.y = MIDDLE
-	_lay_seal()
 	_hang_door()
 	_scatter_stones()
 	_light.light_color = GOLD
@@ -181,14 +180,57 @@ func close() -> void:
 	_run.tween_callback(_vanish_unless_seen)
 
 
-## Alguém entrou nela: o clarão, e o som de quem passa.
+## Alguém entrou nela: ela se acende, com o som de quem passa.
 func swallow() -> void:
+	if not is_standing:
+		return
+
+	_flare = 0.35
+	_flash_light()
+	_play(CROSS_SOUND)
+
+
+## O que restava de quem entrou chegou ao fundo dela (LightPassage): o clarão.
+func drink() -> void:
 	if not is_standing:
 		return
 
 	_flare = 1.0
 	_flash_light()
-	_play(CROSS_SOUND)
+	ShotBloom.burst(self, mouth(), _door.global_basis.z, GOLD, 1.5)
+	get_tree().call_group(Destruction.SHAKE_GROUP, &"shake", 0.2)
+
+
+## O meio do vão, no mundo.
+func mouth() -> Vector3:
+	return global_position + Vector3.UP * MIDDLE
+
+
+## O selo que se desenha no chão: aqui e onde a porta deixa quem a atravessa (LightPassage).
+static func seal_of(metres: float) -> Node3D:
+	var seal: Node3D = Node3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	var ink: ShaderMaterial = MagicCircles.material_of(MagicCircles.Kind.SEAL).duplicate()
+
+	ink.set_shader_parameter(&"energy", SEAL_ENERGY)
+	ink.set_shader_parameter(&"ground_bias", 0.12)
+	seal.position.y = 0.05
+	seal.scale = Vector3.ONE * metres
+
+	for index in MagicCircleStack.LAYER_LIFTS.size():
+		var layer: MeshInstance3D = _part(plane, ink, seal)
+
+		layer.position.y = MagicCircleStack.LAYER_LIFTS[index] * 0.2
+		layer.set_instance_shader_parameter(&"layer", float(index))
+
+	return seal
+
+
+## share: quanto dele já se desenhou.
+static func draw_seal(share: float, seal: Node3D) -> void:
+	for layer: MeshInstance3D in seal.get_children():
+		layer.set_instance_shader_parameter(&"progress", share)
+		layer.set_instance_shader_parameter(&"fade", minf(share * 4.0, 1.0))
 
 
 ## O salão do trono está à vista.
@@ -245,9 +287,7 @@ func _open_to(share: Vector2) -> void:
 
 
 func _draw_seal(share: float) -> void:
-	for layer: MeshInstance3D in _seal.get_children():
-		layer.set_instance_shader_parameter(&"progress", share)
-		layer.set_instance_shader_parameter(&"fade", minf(share * 4.0, 1.0))
+	draw_seal(share, _seal)
 
 
 func _face_hero(delta: float) -> void:
@@ -274,22 +314,6 @@ func _nearest_side(yaw: float) -> float:
 	return yaw if absf(angle_difference(now, yaw)) <= absf(angle_difference(now, back)) else back
 
 
-func _lay_seal() -> void:
-	var plane: PlaneMesh = PlaneMesh.new()
-	var ink: ShaderMaterial = MagicCircles.material_of(MagicCircles.Kind.SEAL).duplicate()
-
-	ink.set_shader_parameter(&"energy", SEAL_ENERGY)
-	ink.set_shader_parameter(&"ground_bias", 0.12)
-	_seal.position.y = 0.05
-	_seal.scale = Vector3.ONE * SEAL_METRES
-
-	for index in MagicCircleStack.LAYER_LIFTS.size():
-		var layer: MeshInstance3D = _part(plane, ink, _seal)
-
-		layer.position.y = MagicCircleStack.LAYER_LIFTS[index] * 0.2
-		layer.set_instance_shader_parameter(&"layer", float(index))
-
-
 func _hang_door() -> void:
 	var lens: SphereMesh = SphereMesh.new()
 	var ring: TorusMesh = TorusMesh.new()
@@ -312,7 +336,7 @@ func _hang_door() -> void:
 	(_aura.mesh as QuadMesh).size = Vector2.ONE * 2.0
 
 
-func _part(mesh: Mesh, look: Material, on: Node3D) -> MeshInstance3D:
+static func _part(mesh: Mesh, look: Material, on: Node3D) -> MeshInstance3D:
 	var part: MeshInstance3D = MeshInstance3D.new()
 
 	part.mesh = mesh

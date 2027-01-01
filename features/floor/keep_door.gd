@@ -25,6 +25,8 @@ var day_night: DayNightCycle
 var halls: KeepHalls
 var give: DungeonSwitch
 var titles: PlaceTitle = PlaceTitle.new()
+## A magia de quem volta pela porta de luz do salão do trono.
+var passage: LightPassage = LightPassage.new()
 
 var _doorstep: Vector3
 
@@ -46,8 +48,15 @@ func enter() -> void:
 	titles.pass_through(KeepHalls.TITLE, _go_in)
 
 
+## Pela porta de carvalho a tela escurece; pela de luz, a magia o leva e a tela se enche dela.
 func leave() -> void:
-	titles.pass_through("", _go_out)
+	if not halls.is_crossing_the_light():
+		titles.pass_through("", _go_out)
+
+		return
+
+	passage.depart(hero as PlayerController, halls.portal)
+	titles.pass_through("", _go_out_by_light, LightPassage.GLARE, LightPassage.FILL_AFTER)
 
 
 func _build(kit: DungeonKit, reach: float) -> void:
@@ -57,6 +66,7 @@ func _build(kit: DungeonKit, reach: float) -> void:
 	give.used.connect(enter)
 	add_child(give)
 	add_child(titles)
+	add_child(passage)
 
 	if kit == null:
 		return
@@ -110,6 +120,11 @@ func _go_out() -> void:
 	_combat().camera.look_toward(to_global(_doorstep + LOOK_AWAY))
 	_combat().model.global_rotation.y = global_rotation.y
 	left.emit()
+
+
+func _go_out_by_light() -> void:
+	_go_out()
+	passage.arrive(to_global(_doorstep))
 
 
 func _combat() -> PlayerCombat:

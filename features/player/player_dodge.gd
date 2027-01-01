@@ -165,6 +165,20 @@ func start(direction: Vector3) -> void:
 	rolled.emit()
 
 
+## Something else takes his body in the middle of the stride (LightPassage): it ends here, and what
+## was left of it does not come out somewhere else.
+func cut_short() -> void:
+	_dash_left = 0.0
+	_jump_left = 0.0
+
+	if not is_rolling():
+		return
+
+	_seconds_left = 0.0
+	fighter.is_rolling = false
+	player.set_physics_process(true)
+
+
 ## Solta as camadas de passo/postura (Footwork, StrideTree, RunLean, SlopeFeet, flourish_yaw) e
 ## garante que o clipe da rolagem reinicie de 0,0 mesmo quando uma nova esquiva emenda na anterior
 ## antes de PlayerController trocar a animação (evitando clipe congelado no fim).
