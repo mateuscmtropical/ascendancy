@@ -155,38 +155,23 @@ func test_mage_flees_at_run_speed_and_casts_delaying_orb_when_hero_nears() -> vo
 	assert_gt(orbs_seen, 0, "mage casts delaying orb while fleeing")
 
 
-func test_mage_requests_parting_orb_when_available_and_hero_is_near() -> void:
+func test_mage_requests_parting_orb_when_hero_is_near() -> void:
 	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 5.0), PI)
 	var far_mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 14.0), PI)
-	var parting: Dictionary = {
-		"clip": &"armor/Mage_Palm_Orb",
-		"leaves": ArmorShotArts.PALM_LEAVES,
-		"strikes": [Vector4(0.34, 0.7, 0.0, 0.0)],
-		"recover": 0.6,
-		"range": Vector2(0.0, ArmorTactics.MAGE_KEEP),
-		"weight": 0.1,
-		"shoots": 1,
-	}
+	# A palma ou o cajado, conforme o lado para que ela vira.
+	var partings: Array[StringName] = [ArmorTactics.PARTING_ORB, ArmorTactics.PARTING_STAFF]
 
 	await wait_physics_frames(2)
-	mage._artist._moves = mage._artist._moves.duplicate()
-	mage._artist._moves[ArmorTactics.PARTING_ORB] = parting
-	far_mage._artist._moves = far_mage._artist._moves.duplicate()
-	far_mage._artist._moves[ArmorTactics.PARTING_ORB] = parting
 	mage.alert()
 	far_mage.alert()
 	_run(mage, 0.1)
 	_run(far_mage, 0.1)
 
-	assert_eq(
-		mage._artist.current(),
-		ArmorTactics.PARTING_ORB,
-		"near hero: mage explicitly requests parting_orb"
+	assert_true(
+		mage._artist.current() in partings, "near hero: mage explicitly requests parting_orb"
 	)
-	assert_ne(
-		far_mage._artist.current(),
-		ArmorTactics.PARTING_ORB,
-		"far hero: mage uses normal ranged casting"
+	assert_false(
+		far_mage._artist.current() in partings, "far hero: mage uses normal ranged casting"
 	)
 
 

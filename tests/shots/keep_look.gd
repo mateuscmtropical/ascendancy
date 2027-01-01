@@ -1,8 +1,9 @@
 extends "res://tests/shots/keep_halls_film.gd"
 ## De perto, e na luz de dentro dela, a magia da masmorra das armaduras: para acertar o desenho sem
 ## gravar uma luta inteira (Movie Maker, --fixed-fps 60). Tomadas ([--takes=nome,...]; sem isso,
-## todas): as de BLOWS e SPOTS são tiros da maga, e onde eles estouram; as de DOORS, a porta de luz
-## que se abre quando Aldric cai. Imprime CUES como a de sempre.
+## todas): as de BLOWS e SPOTS são tiros da maga, e onde eles estouram; as de CHASES, o herói
+## correndo atrás dela; as de DOORS, a porta de luz que se abre quando Aldric cai. Imprime CUES como
+## a de sempre.
 
 const HERO_AT: Vector3 = Vector3(35.0, 0.05, 12.0)
 const MAGE_AT: Vector3 = Vector3(43.5, 0.02, 12.0)
@@ -24,6 +25,18 @@ const SPOTS: Dictionary[String, Array] = {
 	"parede": [Vector3(40.0, 1.9, 24.6), Vector3(37.2, 1.8, 18.9), Vector3(40.0, 1.9, 24.0)],
 	"ar": [Vector3(38.0, 1.1, 14.0), Vector3(35.6, 1.7, 9.8), Vector3(38.0, 0.9, 14.0)],
 }
+
+## Ela foge e ele corre atrás (HallPilot): de onde a câmera os acompanha, do meio dos dois (MIDDLE)
+## ou dela; infinito, a câmera do jogo.
+const CHASES: Dictionary[String, Array] = {
+	"fuga": [0.0, Vector3.INF],
+	"fuga_lado": [0.5, Vector3(0.0, 1.9, -7.6)],
+	"fuga_perto": [1.0, Vector3(-2.4, 1.75, -2.9)],
+}
+const CHASE_FROM: Vector3 = Vector3(29.5, 0.05, 12.0)
+const CHASED_FROM: Vector3 = Vector3(35.5, 0.02, 12.6)
+const CHASE_SECONDS: float = 7.0
+const CHASE_FOLLOW: float = 7.0
 
 ## A porta de luz: [de onde o herói a vê, de onde se olha, para onde, ele entra nela]. As medidas
 ## contam do centro da sala da luta; de onde infinito, a câmera do jogo.
@@ -55,6 +68,10 @@ func _run() -> void:
 	for take in SPOTS:
 		if chosen.is_empty() or take in chosen:
 			await _show_spot(take, SPOTS[take])
+
+	for take in CHASES:
+		if chosen.is_empty() or take in chosen:
+			await _show_chase(take, CHASES[take])
 
 	for take in DOORS:
 		if chosen.is_empty() or take in chosen:
@@ -94,6 +111,46 @@ func _show_door(take: String, door: Array) -> void:
 		Input.action_release(&"move_forward")
 
 	_cut(take, first)
+
+
+func _show_chase(take: String, view: Array) -> void:
+	var pilot: HallPilot = HallPilot.new(_player, 5)
+	var left: float = CHASE_SECONDS
+	var delta: float = get_physics_process_delta_time()
+	var first: int
+
+	await _set_stage(Vector3.INF, Vector3.INF)
+	_player.global_position = _halls.to_global(CHASE_FROM)
+	_player.reset_physics_interpolation()
+	_player.is_input_enabled = true
+	_mage.global_position = _halls.to_global(CHASED_FROM)
+	_mage.vitals.god_mode = true
+	_mage.set_physics_process(true)
+	_follow_chase(view, 1.0)
+	first = Engine.get_process_frames()
+
+	while left > 0.0:
+		await get_tree().physics_frame
+		left -= delta
+		pilot.play([_mage], delta)
+		_spare_hero()
+		_follow_chase(view, 1.0 - exp(-CHASE_FOLLOW * delta))
+
+	pilot.let_go()
+	_strike_stage(take, first)
+
+
+func _follow_chase(view: Array, share: float) -> void:
+	var spot: Vector3 = _player.global_position.lerp(_mage.global_position, view[0])
+
+	if not view[1].is_finite():
+		return
+
+	_lens.make_current()
+	_lens.global_position = _lens.global_position.lerp(
+		spot + _halls.global_basis * (view[1] as Vector3), share
+	)
+	_lens.look_at(spot + AIM)
 
 
 func _show_blow(take: String, blow: Array) -> void:

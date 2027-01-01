@@ -29,6 +29,10 @@ const LOOKS_EVERY: float = 0.3
 const LOOK_HEIGHT: float = 1.0
 ## Depois de fugir, não foge de novo antes disto: ali ela briga ou atira.
 const FLEE_AGAIN: float = 1.6
+## Atirando na fuga, ela corre ainda isto (s) depois de soltar; e a menos disto (rad) do rumo ela já
+## está de costas para ele.
+const STILL_FLEEING: float = 0.25
+const TURNED_AWAY: float = 0.6
 
 var _role: String
 var _side: float = 1.0
@@ -78,12 +82,33 @@ func is_fleeing() -> bool:
 	return _flee_left > 0.0
 
 
+## No meio de um golpe que sai correndo ela não para nem se vira antes do fim dele.
+func keep_fleeing() -> void:
+	if is_fleeing():
+		_flee_left = maxf(_flee_left, STILL_FLEEING)
+
+
+## Por que ombro ela verá o herói ao lhe dar as costas: o esquerdo (1) ou o direito (-1).
+func shoulder(creature: Creature) -> float:
+	var front: Vector3 = creature.global_basis.z
+	var turn: float = StrideTurn.angle_from(front, _way_out)
+	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
+
+	# Já de costas, é o lado em que ele está; virando-se, o contrário do lado para que ela vira.
+	if absf(turn) < TURNED_AWAY:
+		return 1.0 if StrideTurn.angle_from(front, to_prey) >= 0.0 else -1.0
+
+	return 1.0 if turn < 0.0 else -1.0
+
+
 ## Vira as costas e corre para onde há mais chão, por seconds.
 func flee(creature: Creature, seconds: float) -> void:
+	var away: Vector3 = creature._flat(creature.global_position - creature.prey.global_position)
+
 	_flee_left = seconds
 	_flee_wait = seconds + FLEE_AGAIN
-	_look_left = 0.0
-	_way_out = creature._flat(creature.global_position - creature.prey.global_position)
+	_look_left = LOOKS_EVERY
+	_way_out = _widest(creature, away.normalized())
 
 
 func _run_off(delta: float, creature: Creature, away: Vector3) -> void:

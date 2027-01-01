@@ -57,6 +57,8 @@ const MEND_CLIP: StringName = &"Mend"
 ## Golpe do mago ao recuar de quem chega perto (ArmorShotArts.MAGE); antes de existir no
 ## repertório, solta o orbe correndo no mesmo ritmo.
 const PARTING_ORB: StringName = &"parting_orb"
+## O mesmo com o cajado, para quem fica do outro lado dela.
+const PARTING_STAFF: StringName = &"parting_staff"
 ## De quem está a menos que isto (m) ela foge, por este tempo de cada vez; colado nela, o cajado.
 const MAGE_KEEP: float = 9.0
 const FLEE_SECONDS: float = 0.8
@@ -270,10 +272,20 @@ func _cast_parting(creature: Creature, distance: float) -> bool:
 	if distance < reach.x or distance > reach.y:
 		return false
 
+	# As costas para ele primeiro: a mão que solta é a do lado por onde ele fica.
+	if not _skirmish.is_fleeing():
+		_skirmish.flee(creature, FLEE_SECONDS)
+
 	artist._chain = 0
-	artist._begin(PARTING_ORB)
+	artist._begin(PARTING_ORB if _skirmish.shoulder(creature) > 0.0 else PARTING_STAFF)
 
 	return true
+
+
+## O passo dela no meio de um golpe que sai andando (roams).
+func roam(delta: float, creature: Creature) -> void:
+	_skirmish.keep_fleeing()
+	_skirmish.move(delta, creature)
 
 
 func _cast_flee_orb(creature: Creature) -> void:

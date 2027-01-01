@@ -123,10 +123,14 @@ static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
 	var arrow: CreatureArrow
 	var energy: float = CreatureArcher.ARROW_ENERGY * share
 	var chest: Vector3 = CreatureArcher.aim_at(creature)
+	var ahead: Vector3 = creature.global_basis.z
+
+	# Quem atira correndo pode estar de costas para ele.
+	if move.has("roams"):
+		ahead = creature._flat(chest - creature.global_position).normalized()
+
 	var from: Vector3 = (
-		creature.global_position
-		+ Vector3.UP * CreatureArcher.ARROW_HEIGHT
-		+ creature.global_basis.z * 0.5
+		creature.global_position + Vector3.UP * CreatureArcher.ARROW_HEIGHT + ahead * 0.5
 	)
 
 	from = ShotCharge.muzzle_of(creature, move, from)
@@ -139,7 +143,7 @@ static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
 		var target: Vector3 = from + (chest - from).rotated(Vector3.UP, angle)
 
 		if creature.tactics != null and creature.tactics.role == ArmorTactics.MAGE:
-			ArmorSpells.loose(creature, energy, target, from)
+			ArmorSpells.loose(creature, energy, target, from).binds = move.get("binds", 0.0)
 		else:
 			arrow = CreatureArrow.loose(creature, from, target, energy, _missile_of(creature))
 

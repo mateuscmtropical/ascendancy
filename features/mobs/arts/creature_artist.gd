@@ -157,9 +157,13 @@ func act(delta: float) -> void:
 		_is_at_contact = false
 		ArtBody.show_at(_creature._body, _name, _move, _clock)
 
-	_track(delta)
-	_walk(step)
-	_feet.follow(delta, seconds_to_strike())
+	if _move.has("roams"):
+		_roam(delta)
+	else:
+		_track(delta)
+		_walk(step)
+		_feet.follow(delta, seconds_to_strike())
+
 	ArtBody.shape(_creature._body, _move, _clock, _side)
 	_draw_cut()
 
@@ -196,7 +200,7 @@ func _begin(move: StringName) -> void:
 	var is_linked: bool = _chain > 0
 	var strikes: Array
 
-	if not is_busy():
+	if not is_busy() and not _moves[move].has("roams"):
 		_feet.plant()
 
 	_move = _moves[move]
@@ -264,7 +268,7 @@ func _links() -> bool:
 	_has_linked = true
 
 	if (
-		_chain < mini(_book.get("chain", 1), longest)
+		_chain < mini(_move.get("chain", _book.get("chain", 1)), longest)
 		and _creature._random.randf() < _book.get("go_on", GO_ON)
 	):
 		next = _pick(_move.get("then", []), true)
@@ -322,6 +326,16 @@ func _track(delta: float) -> void:
 		)
 
 
+## No golpe que sai andando quem leva o corpo é a tática, e o tronco é que procura o herói.
+func _roam(delta: float) -> void:
+	var arms: ArmorArms = ArmorArms.of(_creature._body)
+
+	_creature.tactics.roam(delta, _creature)
+
+	if arms != null:
+		arms.seek(_creature, _move.get("prey_at", 0.0), delta)
+
+
 ## Os avanços e recuos do golpe; água e cerca seguram o bicho como no passo.
 func _walk(step: float) -> void:
 	var before: Vector3 = _creature.global_position
@@ -374,8 +388,11 @@ func _pick(names: Array, is_leaping: bool) -> StringName:
 	return choices[_creature._random.rand_weighted(weights)] if not choices.is_empty() else &""
 
 
-## Quem atira precisa ver.
+## Quem atira precisa ver; o que só a tática pede (asked) não abre cadeia por sorteio.
 func _can(move: Dictionary) -> bool:
+	if move.get("asked", false) and not is_busy():
+		return false
+
 	return not move.has("shoots") or _creature.tactics == null or ArmorTactics.sees(_creature)
 
 

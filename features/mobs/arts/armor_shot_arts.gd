@@ -12,6 +12,8 @@ extends RefCounted
 const BOLT_LEAVES: Array = ["hand_r", Vector3(-0.02, 0.68, 0.14)]
 const ORB_LEAVES: Array = ["hand_r", Vector3(-0.02, 0.08, 1.16)]
 const PALM_LEAVES: Array = ["hand_l", Vector3(0.0, 0.16, 0.0)]
+## O orbe solto na fuga prende os pés do herói por isto (s).
+const PARTING_BINDS: float = 1.3
 const CROSSBOW: Dictionary = {
 	"name": "armor_archer",
 	"power": 0.7,
@@ -184,6 +186,41 @@ const MAGE: Dictionary = {
 			"weight": 1.3,
 			"rounds": true,
 			"then": [&"blink_back"],
+		},
+		# Correndo dele, de costas (ArmorTactics): a palma para trás por cima do ombro esquerdo, ou o
+		# cajado do outro lado; quem corre atrás leva os dois.
+		&"parting_orb":
+		{
+			"clip": &"armor/Mage_Parting",
+			"with": [&"off"],
+			"leaves": PALM_LEAVES,
+			"roams": true,
+			"asked": true,
+			"prey_at": PI,
+			"binds": PARTING_BINDS,
+			"strikes": [Vector4(0.45, 0.6, 0.0, 0.0)],
+			"recover": 0.42,
+			"range": Vector2(0.0, 11.0),
+			"carry": 0.2,
+			"chain": 2,
+			"shoots": 1,
+			"then": [&"parting_staff"],
+		},
+		&"parting_staff":
+		{
+			"clip": &"armor/Mage_Parting_Staff",
+			"leaves": ORB_LEAVES,
+			"roams": true,
+			"asked": true,
+			"prey_at": -PI,
+			"binds": PARTING_BINDS,
+			"strikes": [Vector4(0.45, 0.6, 0.0, 0.0)],
+			"recover": 0.42,
+			"range": Vector2(0.0, 11.0),
+			"carry": 0.2,
+			"chain": 2,
+			"shoots": 1,
+			"then": [&"parting_orb"],
 		},
 		# Gira no ar para longe, o cajado entre os dois.
 		&"blink_back":

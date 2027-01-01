@@ -214,6 +214,10 @@ func test_whoever_strikes_looks_at_the_hero() -> void:
 		for name: StringName in _book(role)["moves"]:
 			var move: Dictionary = _book(role)["moves"][name]
 
+			# Quem atira fugindo o tem nas costas, e olha por cima do ombro (test_parting_orb).
+			if move.has("roams"):
+				continue
+
 			for strike: Vector4 in move["strikes"].filter(_has_a_front):
 				var neck: Basis
 				var look: Vector3

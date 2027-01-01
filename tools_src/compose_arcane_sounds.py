@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mixes the sounds of the living mage's magic (ArmorSpells, ArcaneBurst) into art/audio.
+"""Mixes the sounds of the living mage's magic (ArmorSpells, ArcaneBurst, ArcaneSnare) into art/audio.
 
 As those of the starter spells: every layer is a CC0 recording of art/audio/src (sources in CREDITS.md), cut on its own
 hit, filtered to its place and glued by a soft saturation (compose_starter_spells). The burst of the hero's fireball
@@ -57,6 +57,20 @@ def arcane_burst(variant: int) -> np.ndarray:
     )
 
 
+def arcane_bind() -> np.ndarray:
+    """The light shuts round the shins (ArcaneSnare): it catches low, and two rings of it settle."""
+    return finished(
+        mixed(
+            1.3,
+            (0.0, 0.0, cut("boom_low_short", 0.10, 0.02, 0.5, (55.0, 450.0), 1.3, 0.14)),
+            (-4.0, 0.0, cut("spell_light_7", 0.39, 0.03, 1.1, (260.0, 8000.0), 0.7, 0.34)),
+            (-7.0, 0.11, cut("spell_light_4", 0.42, 0.03, 0.9, (420.0, 8500.0), 1.12, 0.26)),
+            (-13.0, 0.05, cut("crystal_swell", 1.25, 0.05, 1.1, (1000.0, 8500.0), 0.8, 0.4)),
+        ),
+        1.6, -14.0,
+    )
+
+
 # name: how it is made, its spread of pitch and of volume (dB) when played
 SOUNDS = {
     "arcane_throw": (arcane_throw, 1.08, 1.5),
@@ -73,6 +87,8 @@ def main() -> None:
             write_wav(output_dir / f"{name}_{variant + 1}.wav", make(variant))
 
         write_randomizer(output_dir / f"{name}.tres", name, VARIANTS, pitch_spread, volume_spread)
+
+    write_wav(output_dir / "arcane_bind.wav", arcane_bind())
 
 
 if __name__ == "__main__":

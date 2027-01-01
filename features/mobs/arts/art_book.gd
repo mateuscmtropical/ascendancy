@@ -29,6 +29,10 @@ extends RefCounted
 ## - rounds, breaks, chases: responde a quem está nas costas, de escudo erguido ou rolando;
 ## - holds: às vezes a arma espera no alto; slams: poeira onde bate o último acerto (ou o de número
 ##   slams); shoots: quantos tiros;
+## - chain: quantos golpes, no máximo, na cadeia que passa por ele (no lugar do chain do livro);
+## - roams: sai andando: as pernas são do passo e o clipe é só dos braços (ArmorArms); prey_at, onde
+##   ele espera o herói (rad, da frente para a esquerda); asked: só sai quando a tática pede;
+## - binds: o tiro que pega prende os pés do herói por isto (s);
 ## - spits: joga uma bola de lodo (BogGlob) que fica isto no ar, em segundos, com o anel no chão;
 ##   tint, a cor dela;
 ## - spikes: puxa uma fila de espinhos de gelo até o herói (IceSpike.line);

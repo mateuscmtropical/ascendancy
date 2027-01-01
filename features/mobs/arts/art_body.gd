@@ -41,6 +41,8 @@ static func learn(body: CreatureBody, book: Dictionary) -> void:
 	if player != null and library != null and not player.has_animation_library(LIBRARY):
 		player.add_animation_library(LIBRARY, library)
 
+	ArmorArms.give(body, book["moves"])
+
 
 ## Os clipes de book numa biblioteca só; null sem nenhum.
 static func library_of(book: Dictionary) -> AnimationLibrary:
@@ -96,11 +98,17 @@ static func begin(
 	var strikes: Array = move.get("strikes", [])
 	var blend: float = LINK_BLEND_SECONDS if is_linked else BLEND_SECONDS
 	var clip: StringName = _timed_clip(move_name, move)
+	var arms: ArmorArms = ArmorArms.of(body)
 
 	if is_linked:
 		_level(body)
 
-	if clip != &"":
+	if arms != null and not move.has("roams"):
+		arms.stop(blend)
+
+	if arms != null and move.has("roams"):
+		_play_above(body, arms, clip, Vector2(clock, pace), is_linked)
+	elif clip != &"":
 		_play(body, clip, blend, pace, clock)
 	elif move.has("clips"):
 		# O recuo só tem um clipe e não tem contato.
@@ -182,9 +190,13 @@ static func shape(body: CreatureBody, move: Dictionary, clock: float, side: floa
 ## O golpe acabou ou foi largado: o corpo volta ao passo e ao chão.
 static func settle(body: CreatureBody) -> void:
 	var player: AnimationPlayer = body._animation_player
+	var arms: ArmorArms = ArmorArms.of(body)
 
 	body._windup_seconds = 0.0
 	body._leap_tween = CreatureLeap.drop(body._lift, body._leap_tween)
+
+	if arms != null:
+		arms.stop(ArmorArms.OUT_SECONDS)
 
 	if player != null:
 		player.speed_scale = 1.0
@@ -285,6 +297,22 @@ static func _path_of(player: AnimationPlayer, clip: StringName) -> StringName:
 	var path: StringName = StringName("%s/%s" % [LIBRARY, clip])
 
 	return path if player.has_animation(path) else clip
+
+
+## O golpe que sai andando: só da cintura para cima, e as pernas continuam no passo. when: de que
+## segundo do clipe, e em que ritmo.
+static func _play_above(
+	body: CreatureBody, arms: ArmorArms, clip: StringName, when: Vector2, is_linked: bool
+) -> void:
+	var player: AnimationPlayer = body._animation_player
+
+	body._is_busy = false
+	arms.play(
+		player.get_animation(_path_of(player, clip)),
+		when.y,
+		ArmorArms.LINK_SECONDS if is_linked else ArmorArms.IN_SECONDS,
+		when.x
+	)
 
 
 static func _play(

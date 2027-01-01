@@ -43,6 +43,8 @@ const ORB_RADIUS: float = 0.13
 const FIRE_SHADER: Shader = preload("res://art/shaders/fireball_orb.gdshader")
 const DROP_SHADER: Shader = preload("res://art/shaders/arcane_comet.gdshader")
 const WAKE_SHADER: Shader = preload("res://art/shaders/fireball_wind.gdshader")
+## Preso pelo orbe da fuga, o herói anda a esta parte da velocidade dele.
+const BOUND_SHARE: float = 0.55
 const HAND_HEIGHT: float = 1.35
 const CHEST_HEIGHT: float = 1.0
 const COLOR: Color = Color(0.35, 0.62, 1.0)
@@ -67,6 +69,8 @@ var caster: Node3D
 var energy: float = 0.0
 var target: Vector3
 var size: float = 1.0
+## Pegando no herói, prende os pés dele por isto (s): o orbe de quem foge dele (ArmorShotArts).
+var binds: float = 0.0
 
 var _hero: PlayerCombat
 var _flare: MeshInstance3D = ShotBloom.flare(COLOR, FLARE_METRES, FLARE_RAYS)
@@ -182,6 +186,7 @@ static func warm(host: Node3D) -> void:
 		sample.add_child(_part(mesh, 1.0))
 
 	sample.add_child(ArcaneBurst.sample())
+	sample.add_child(ArcaneSnare.sample())
 	EffectPrewarm.keep(sample, host)
 
 
@@ -401,7 +406,24 @@ func _land(impact: Impact, at: Vector3) -> void:
 		else:
 			Destruction.strike(impact, caster)
 
+	if _has_opened and binds > 0.0:
+		_bind()
+
 	_burst(at, impact.direction)
+
+
+## Só quem se feriu fica preso: o escudo e a esquiva valem contra ele como contra qualquer orbe.
+func _bind() -> void:
+	var walker: PlayerController = _hero.get_parent() as PlayerController
+
+	if walker == null:
+		return
+
+	# PlayerController.slow vem do ramo bot/dungeon-revisao; sem ele, só o laço aparece.
+	if walker.has_method(&"slow"):
+		walker.call(&"slow", BOUND_SHARE, binds)
+
+	ArcaneSnare.bind(walker, binds)
 
 
 ## Estoura em at; stone, para fora da pedra em que bateu, ou nada: um corpo, ou o ar.

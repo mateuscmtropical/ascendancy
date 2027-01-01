@@ -78,7 +78,7 @@ func test_the_armors_shoot_with_the_whole_body() -> void:
 
 			var hand: AABB = AABB()
 			var hips: AABB = AABB()
-			var bone: String = "hand_l" if move == &"palm_orb" else "hand_r"
+			var bone: String = armor._artist._moves[move]["leaves"][0]
 			var clip: String = "arts/" + String(armor._artist._moves[move]["clip"]).get_file()
 
 			player.active = true
@@ -94,7 +94,10 @@ func test_the_armors_shoot_with_the_whole_body() -> void:
 				hips = AABB(low, Vector3.ZERO) if frame == 0 else hips.expand(low)
 
 			assert_gt(hand.size.length(), 0.35, "%s %s: the hand" % [role, move])
-			assert_gt(hips.size.length(), 0.1, "%s %s: the hips" % [role, move])
+
+			# O quadril de quem atira correndo é o do passo.
+			if not armor._artist._moves[move].has("roams"):
+				assert_gt(hips.size.length(), 0.1, "%s %s: the hips" % [role, move])
 
 
 func _throwers() -> Array:
