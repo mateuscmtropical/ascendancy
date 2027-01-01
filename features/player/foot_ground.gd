@@ -15,9 +15,10 @@ func place() -> Transform3D:
 	return _was_at if _surface != null else Transform3D.IDENTITY
 
 
-## Stands on surface from now on (null, the world). Gives what turns a place on the one of before
-## into the same place on this one.
-func stand_on(surface: Node3D) -> Transform3D:
+## Stands on surface from now on (null, the world; untyped, because one that was freed in this frame
+## is no Node3D any more). Gives what turns a place on the one of before into the same place on this
+## one.
+func stand_on(surface: Variant) -> Transform3D:
 	var live: Node3D = surface if is_instance_valid(surface) and surface.is_inside_tree() else null
 	var before: Transform3D = place()
 
