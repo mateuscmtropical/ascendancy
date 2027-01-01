@@ -30,21 +30,18 @@ func test_far_from_the_hero_it_stands_like_a_statue() -> void:
 
 
 func test_it_wakes_only_when_the_hero_comes_close() -> void:
-	var near: Creature = _spawn(
-		Vector3(CreatureStats.AGGRO_BY_SPECIES[ARMOR] - 1.0, 0.0, 0.0), -PI * 0.5
-	)
-	var behind: Creature = _spawn(
-		Vector3(CreatureStats.AGGRO_BY_SPECIES[ARMOR] - 1.0, 0.0, 0.0), PI * 0.5
-	)
+	var close: float = CreatureStats.AGGRO_BY_SPECIES[ARMOR] - 1.0
+	var near: Creature = _spawn(Vector3(close, 0.0, 0.0), -PI * 0.5)
+	var behind: Creature = _spawn(Vector3(-close, 0.0, 0.0), -PI * 0.5)
 	var far: Creature = _spawn(Vector3(0.0, 0.0, CreatureStats.AGGRO_BY_SPECIES[ARMOR] + 2.0), PI)
 
 	await wait_physics_frames(2)
 	_step(near, 0.1)
-	_step(behind, 1.0)
+	_step(behind, 0.1)
 	_step(far, 1.0)
 
 	assert_eq(near.mood(), Creature.Mood.NOTICE)
-	assert_eq(behind.mood(), Creature.Mood.WANDER, "hero behind its back does not wake it")
+	assert_eq(behind.mood(), Creature.Mood.NOTICE, "it feels him behind its back too")
 	assert_eq(far.mood(), Creature.Mood.WANDER)
 
 

@@ -11,7 +11,8 @@ extends RefCounted
 ## - mago: cajado; o orbe lento que dá para ver chegar, andando de lado entre um e outro, e a cura
 ##   da companheira mais ferida, uma conjuração parada que o golpe interrompe (os diáconos de Dark
 ##   Souls 3).
-## Todas só acordam e só atiram em quem veem: a masmorra tem paredes e andares.
+## Todas só acordam por quem veem à frente ou sentem chegar perto, e só atiram em quem veem: a
+## masmorra tem paredes e andares.
 
 const WARRIOR: String = "warrior"
 const ASSASSIN: String = "assassin"
@@ -38,6 +39,10 @@ const EYE_HEIGHT: float = 1.6
 const CHEST_HEIGHT: float = 1.1
 ## Meio ângulo do cone de visão à frente da armadura dormindo (60° para cada lado = 120°).
 const VIEW_COS: float = 0.5
+## De tão perto (m) ela sente o herói chegar por qualquer lado, pelas costas também: só com o cone
+## dava para contorná-la e dar o primeiro golpe (dono, 01/01). Com ele em disparada (8,2 m/s) sobra
+## tempo de ela se virar antes de a espada alcançar.
+const PRESENCE: float = 8.0
 
 ## Sem ver o herói por LOSE_SECONDS (STOREY_SECONDS se ele mudou de andar), larga a caça e volta ao
 ## posto, como em Dark Souls 3. Um golpe acorda quem do bando estiver a ALARM_RANGE e o
@@ -165,19 +170,36 @@ static func sees(creature: Creature) -> bool:
 	return creature.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 
-## Na linha de visão à frente da armadura: sem parede nem outro andar, e dentro do cone de visão.
+## O que acorda a armadura dormindo: o herói a PRESENCE dela, de qualquer lado, ou mais longe no
+## cone de visão à frente; nunca com parede ou outro andar no meio.
 static func in_sight(creature: Creature) -> bool:
 	var to_prey: Vector3
 
 	if not sees(creature):
-		return false
+		return _hears_steps(creature)
 
 	to_prey = creature._flat(creature.prey.global_position - creature.global_position)
 
-	if to_prey.length_squared() < 0.0001:
+	if to_prey.length() <= PRESENCE:
 		return true
 
 	return creature.global_basis.z.dot(to_prey.normalized()) >= VIEW_COS
+
+
+## Atrás de uma coluna ou de um móvel ela não o vê, mas ouve os passos dele no salão que guarda.
+static func _hears_steps(creature: Creature) -> bool:
+	if creature.prey == null or not creature.is_inside_tree():
+		return false
+
+	var spot: Vector3 = creature.prey.global_position
+	var apart: Vector3 = spot - creature.global_position
+	var limit: float = STOREY if creature.tactics == null else creature.tactics.storey
+
+	return (
+		creature.pen.has_point(Vector2(spot.x, spot.z))
+		and absf(apart.y) <= limit
+		and creature._flat(apart).length() <= PRESENCE
+	)
 
 
 ## Correu o tempo sem ver a presa: a caça acaba, e a cura dela também.

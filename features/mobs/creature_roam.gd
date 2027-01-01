@@ -71,8 +71,9 @@ static func _sight_of(creature: Creature) -> float:
 	return CreatureStats.AGGRO_BY_SPECIES[creature.species]
 
 
-## A armadura viva só acorda quando o herói passa na linha de visão à frente dela; os outros
-## bichos com tática (Westfold, etc.) continuam precisando só de visão livre de paredes.
+## A armadura viva só acorda com o herói à vista na frente dela ou perto, de qualquer lado
+## (ArmorTactics.in_sight); os outros bichos com tática (Westfold, etc.) continuam precisando só de
+## visão livre de paredes.
 static func _notices(creature: Creature, aggro: float) -> bool:
 	if creature._distance_to_prey() > aggro:
 		return false
@@ -111,8 +112,8 @@ static func gives_up(delta: float, creature: Creature) -> bool:
 
 ## Quem do bando sai atrás do herói com o golpe em struck, ou quando é ela que o vê: todos; na
 ## masmorra o bando é da sala inteira, e só os de perto (ArmorTactics.ALARM_RANGE). A armadura que
-## dorme nem assim acorda sem que ele passe na linha de visão dela (dono, 31/12). member pode já ter
-## saído do jogo.
+## dorme nem assim acorda sem ela mesma perceber o herói (dono, 31/12). member pode já ter saído do
+## jogo.
 static func hears(member: Variant, struck: Creature) -> bool:
 	if not is_instance_valid(member) or member.vitals.is_dead():
 		return false
@@ -218,7 +219,7 @@ static func scare(creature: Creature, impact: Impact, context: Node3D) -> void:
 	if creature.mood() != Creature.Mood.WANDER:
 		return
 
-	# A armadura dormindo só desperta quando o herói passa na linha de visão dela (ou a acerta).
+	# A armadura dormindo só desperta quando ela mesma percebe o herói (ou ele a acerta).
 	if creature.species == Creature.Species.LIVING_ARMOR and not ArmorTactics.in_sight(creature):
 		return
 
