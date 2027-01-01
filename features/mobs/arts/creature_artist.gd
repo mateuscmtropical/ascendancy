@@ -20,21 +20,13 @@ const HOLD_SECONDS: Vector2 = Vector2(0.14, 0.3)
 const HOLD_AHEAD: float = 0.2
 ## Do último acerto até o golpe ligado, no tempo do golpe (carry troca).
 const CARRY: float = 0.14
-## Quanto o golpe que responde ao herói pesa a mais na escolha.
-const ANSWER: float = 3.0
-## O herói mais longe que isto (graus) da frente dele está nas costas.
-const BEHIND: float = 100.0
-## Um golpe cansa: cada vez que saiu entre os últimos LATELY, pesa isto a menos na escolha. Sem isso
-## a sorte abria seis das nove cadeias da assassina com o mesmo salto.
-const STALE: float = 0.3
-const LATELY: int = 6
 ## Quem acabou uma cadeia espera até isto para voltar a fechar distância de longe com um golpe.
 const LEAP_PATIENCE: float = 1.8
 const WAITS_LESS: float = 2.4
-## Do último acerto da cadeia até ele se largar no descanso dela (ends, no livro), e de até onde (m)
-## o herói o aproveita: mais longe, nem para.
-const ENDS_AFTER: float = 0.3
-const ENDS_WITHIN: float = 6.5
+## Do último acerto da cadeia até ela sair de perto com o golpe ending, se ainda está a menos de
+## ENDS_NEAR (m) dele: de mais longe o salto parecia fuga.
+const ENDS_AFTER: float = 0.34
+const ENDS_NEAR: float = 2.3
 
 ## Quantos golpes ele liga no máximo, seja qual for o livro (o guarda de um chefe liga menos).
 var longest: int = 99
@@ -48,15 +40,16 @@ var opens_from: float = INF
 
 ## Quando (segundos do bicho) saiu o último acerto dele, pegasse ou não.
 var struck_at: float = -INF
-## A última coisa que ela fez foi um descanso, até o fim.
-var is_rested: bool = false
+## Com o que ela sai de perto dele, acabada a cadeia (a assassina que reveza, ArmorStalk); vazio, só
+## volta à guarda.
+var ending: StringName = &""
 
 var _creature: Creature
 var _book: Dictionary
 var _moves: Dictionary
 var _move: Dictionary = {}
 var _name: StringName = &""
-## Os últimos golpes, do mais novo ao mais velho.
+## Os últimos golpes (ArtChoice.LATELY), do mais novo ao mais velho.
 var _lately: Array[StringName] = []
 var _clock: float = 0.0
 var _pace: float = 1.0
@@ -144,7 +137,7 @@ func opens(delta: float) -> bool:
 	if _creature._distance_to_prey() > opens_from:
 		return false
 
-	move = _pick(_moves.keys(), _leap_wait <= 0.0)
+	move = ArtChoice.of(self, _moves.keys(), _leap_wait <= 0.0)
 
 	if move == &"":
 		return false
@@ -164,9 +157,6 @@ func drop() -> void:
 	_move = {}
 	_feet.release()
 	_creature._windup = 0.0
-	# De um descanso cortado não fica devendo o resto.
-	_creature._recover = 0.0 if is_rested else _creature._recover
-	is_rested = false
 	_ribbons.cut(false, _name)
 	ArtBody.settle(_creature._body)
 
@@ -213,8 +203,8 @@ func act(delta: float) -> void:
 		if _links():
 			return
 
-		if _may_rest():
-			rest(_book["ends"])
+		if _may_leave():
+			_leave()
 
 	_show_times()
 
@@ -229,17 +219,38 @@ func iron_of(index: int) -> StringName:
 	return ways[mini(index, ways.size() - 1)]
 
 
-## Larga-se em move, um descanso do livro, que não liga a golpe nenhum.
-func rest(move: StringName) -> void:
-	_begin(move)
-	_has_linked = true
-	is_rested = true
-	_lately.pop_front()
+## A vez é dela: entra já, do golpe que alcançar, sem esperar para fechar distância de longe.
+func be_eager() -> void:
+	_leap_wait = 0.0
+	opens_from = INF
 
 
 ## Quanto falta para o próximo acerto, em segundos de verdade; INF sem nenhum a caminho.
 func seconds_to_strike() -> float:
 	return (_strikes()[_done].x - _clock) / _pace if is_striking() else INF
+
+
+## Daqui a quantos segundos cai cada acerto do golpe de agora; o que acabou de cair também conta, e
+## é negativo.
+func landings() -> Array:
+	var left: Array = _strikes().slice(maxi(_done - 1, 0))
+
+	return left.map(func(strike: Vector4) -> float: return _seconds_to(strike.x))
+
+
+## Depois do primeiro acerto a cadeia aperta (rush).
+func _seconds_to(second: float) -> float:
+	var first: float = _strikes()[0].x
+	var rush: float = 1.0 if _is_rushing else _book.get("rush", 1.0)
+	var slow: float = minf(second, first) - minf(_clock, first)
+	var fast: float = maxf(second, first) - maxf(_clock, first)
+
+	return slow / _pace + fast / (_pace * rush) + maxf(_hold_left, 0.0)
+
+
+## Já deu o primeiro golpe desta cadeia.
+func is_engaged() -> bool:
+	return is_busy() and (_done > 0 or _chain > 1)
 
 
 func _begin(move: StringName) -> void:
@@ -252,9 +263,8 @@ func _begin(move: StringName) -> void:
 	_move = _moves[move]
 	_name = move
 	_lately.push_front(move)
-	_lately.resize(mini(_lately.size(), LATELY))
+	_lately.resize(mini(_lately.size(), ArtChoice.LATELY))
 	_chain += 1
-	is_rested = false
 	_clock = _move.get("link" if is_linked else "from", _move.get("from", 0.0))
 	_pace = (
 		_move.get("pace", 1.0)
@@ -272,11 +282,8 @@ func _begin(move: StringName) -> void:
 
 	strikes = _strikes()
 	_hold_left = 0.0
-	_hold_at = INF
-
-	if _move.get("holds", false) and _creature._random.randf() < HOLD_CHANCE:
-		_hold_left = _creature._random.randf_range(HOLD_SECONDS.x, HOLD_SECONDS.y)
-		_hold_at = strikes[0].x - HOLD_AHEAD * _pace
+	_hold_left = _seconds_held(strikes)
+	_hold_at = strikes[0].x - HOLD_AHEAD * _pace if _hold_left > 0.0 else INF
 
 	ArtBody.begin(_creature._body, move, _move, _clock, _pace, is_linked)
 	_show_times()
@@ -336,7 +343,7 @@ func _links() -> bool:
 		_chain < mini(_move.get("chain", _book.get("chain", 1)), longest)
 		and _creature._random.randf() < _book.get("go_on", GO_ON)
 	):
-		next = _pick(_move.get("then", []), true)
+		next = ArtChoice.of(self, _move.get("then", []), true)
 
 	if next == &"":
 		_creature._is_closing = false
@@ -349,14 +356,43 @@ func _links() -> bool:
 	return true
 
 
-## A cadeia acabou com o herói perto: a vez é dele, e quem tem um descanso no livro o mostra.
-func _may_rest() -> bool:
+## Quanto a arma espera no alto antes do primeiro acerto: às vezes por gosto (holds), e na caça em
+## conjunto para não bater junto com outra (ArmorBand).
+func _seconds_held(strikes: Array) -> float:
+	var wait: float = 0.0
+
+	if strikes.is_empty():
+		return wait
+
+	if ArmorGuard.held_by(_creature) != null:
+		wait = ArmorBand.wait_for(_creature, landings())
+
+	if _move.get("holds", false) and _creature._random.randf() < HOLD_CHANCE:
+		wait = maxf(wait, _creature._random.randf_range(HOLD_SECONDS.x, HOLD_SECONDS.y))
+
+	return wait
+
+
+## Acabou a cadeia e ainda está diante dele: sai daqui a pouco.
+func is_yet_to_leave() -> bool:
 	return (
-		_book.has("ends")
-		and _name != _book["ends"]
-		and _clock >= minf(_last_second() + ENDS_AFTER, _end())
-		and _creature._distance_to_prey() < ENDS_WITHIN
+		_moves.has(ending)
+		and _name != ending
+		and is_busy()
+		and _has_linked
+		and _creature._distance_to_prey() < ENDS_NEAR
 	)
+
+
+func _may_leave() -> bool:
+	return is_yet_to_leave() and _clock >= minf(_last_second() + ENDS_AFTER, _end())
+
+
+## Sai de perto dele sem segurar a vez nem ligar golpe.
+func _leave() -> void:
+	_begin(ending)
+	_has_linked = true
+	_lately.pop_front()
 
 
 func _finish() -> void:
@@ -441,59 +477,3 @@ func _go_aside(step: float) -> void:
 	_creature.global_position += CreatureShape.slide_past_walls(
 		_creature, _creature.global_basis.x * _side * way.z * part / (way.y - way.x)
 	)
-
-
-## O próximo golpe entre names, pelo peso e pelo que o herói faz; is_leaping deixa os que fecham
-## distância de longe entrarem.
-func _pick(names: Array, is_leaping: bool) -> StringName:
-	var weights: PackedFloat32Array = PackedFloat32Array()
-	var choices: Array = []
-	var distance: float = _creature._distance_to_prey() / _creature.size
-
-	for move: StringName in names:
-		var reach: Vector2 = _moves[move]["range"]
-		var is_far: bool = reach.x >= ArtBook.FAR and not is_leaping
-
-		# O tiro comprido vai até onde o posto dela alcança.
-		if reach.y >= CreatureArcher.ARROW_RANGE:
-			reach.y = ArmorPost.reach_of(_creature, reach.y)
-
-		if distance < reach.x or distance > reach.y or is_far or not _can(_moves[move]):
-			continue
-
-		choices.append(move)
-		weights.append(_weight_of(move))
-
-	if choices.size() > 1 and choices.has(_name):
-		weights[choices.find(_name)] = 0.0
-
-	return choices[_creature._random.rand_weighted(weights)] if not choices.is_empty() else &""
-
-
-## Quem atira precisa ver; o que só a tática pede (asked) não abre cadeia por sorteio.
-func _can(move: Dictionary) -> bool:
-	if move.get("asked", false) and not is_busy():
-		return false
-
-	return not move.has("shoots") or _creature.tactics == null or ArmorTactics.sees(_creature)
-
-
-func _weight_of(move: StringName) -> float:
-	var info: Dictionary = _moves[move]
-	var weight: float = info.get("weight", 1.0) * STALE ** _lately.count(move)
-	var way: Vector3 = _creature._flat(_creature.prey.global_position - _creature.global_position)
-	var is_behind: bool = _creature.global_basis.z.angle_to(way) > deg_to_rad(BEHIND)
-
-	if _combat == null:
-		_combat = _creature.prey.get_node_or_null(^"PlayerCombat") as PlayerCombat
-
-	if is_behind and info.get("rounds", false):
-		weight *= ANSWER
-
-	if _combat != null and _combat.fighter.is_blocking() and info.get("breaks", false):
-		weight *= ANSWER
-
-	if _combat != null and _combat.dodge.is_rolling() and info.get("chases", false):
-		weight *= ANSWER
-
-	return weight

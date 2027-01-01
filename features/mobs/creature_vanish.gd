@@ -301,10 +301,10 @@ static func _is_only_shadow(mesh: MeshInstance3D) -> bool:
 
 
 func _play_sound() -> void:
-	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-
 	if is_silent:
 		return
+
+	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 	sound.stream = SOUND
 	sound.volume_db = SOUND_VOLUME_DB

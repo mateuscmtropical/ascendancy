@@ -120,7 +120,7 @@ func test_only_the_flight_asks_for_it_and_no_more_than_two() -> void:
 	mage.alert()
 
 	for draw in 60:
-		assert_false(mage._artist._pick(mage._artist._moves.keys(), true) in PARTINGS)
+		assert_false(ArtChoice.of(mage._artist, mage._artist._moves.keys(), true) in PARTINGS)
 
 	for step in ceili(6.0 / STEP):
 		mage._physics_process(STEP)

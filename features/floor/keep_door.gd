@@ -118,6 +118,10 @@ func _go_in_at_last(on_progress: Callable) -> void:
 	_combat().let_go_of_the_fight()
 	walker.is_input_enabled = false
 	walker.set_physics_process(false)
+	# Já se pode salvar durante a obra. Até take_in instalar o refúgio dos salões,
+	# o único lugar seguro para retomar a partida é o degrau lá fora.
+	below.doorstep = to_global(_doorstep)
+	_combat().refuge = func() -> Transform3D: return Transform3D(Basis(), below.doorstep)
 	walker.global_position = below.to_global(HallsDressing.ENTRY)
 	await _open(below, on_progress)
 	walker.set_physics_process(was_walking)

@@ -3,10 +3,10 @@ extends RefCounted
 ## O jeito de lutar de cada classe de armadura viva (pedido do dono, 21/12). Vida, força e
 ## intervalo são os da espécie; o que muda é a arma, os golpes (ArmorArts), a distância e o que ela
 ## procura:
-## - guerreiro: espada e broquel, vai para o combate com o bando (PackHunt), como os
-##   cavaleiros de Lothric, e corre atrás de quem foge (ArmorPress);
+## - guerreiro: espada e broquel; com os outros cerca o herói e entram juntos, como os cavaleiros
+##   de Lothric, e corre atrás de quem foge (ArmorPress, ArmorBand);
 ## - assassino: duas adagas, sem escudo; voltas curtas e agachadas em redor do herói que sempre
-##   acabam em bote, pelas costas se der (ArmorStalk);
+##   acabam em bote, pelas costas se der, e havendo mais de um se revezam sem folga (ArmorStalk);
 ## - arqueiro: besta, de longe, andando de lado; foge correndo de quem chega perto (ArmorSkirmish);
 ## - mago: cajado; o orbe lento que dá para ver chegar, andando de lado entre um e outro, e a cura
 ##   da companheira mais ferida, uma conjuração parada que o golpe interrompe (os diáconos de Dark
@@ -72,8 +72,6 @@ const FLEE_SECONDS: float = 0.8
 const CORNERED: float = 2.6
 const FLEE_CAST_COOLDOWN: float = 1.7
 const FLEE_ORB_SHARE: float = 0.7
-## O descanso dela quando acaba o fôlego de correr (ArmorSkirmish.BREATH).
-const WINDED: StringName = &"catch_breath"
 
 var role: String = WARRIOR
 ## Quanto de desnível ela ainda vê e persegue.
@@ -92,6 +90,10 @@ var rank: ArmorRank
 var guard: ArmorGuard
 ## O posto dela num salão de dois pisos; null nos outros.
 var post: ArmorPost
+## Com quem ela divide o herói, a sua vez de entrar e quando entrou, no relógio dela (ArmorBand).
+var band: ArmorBand
+var entered: int = 0
+var entered_at: float = -INF
 ## Uma maga já a remendou nesta luta.
 var was_mended: bool = false
 
@@ -105,6 +107,7 @@ var _patient: Creature
 ## A vida da maga ao começar a cura: caiu, foi golpeada, e a cura se perde.
 var _health: float = 0.0
 ## A caça da classe dela, guardada aqui: um Callable não segura o objeto dele.
+var _press: ArmorPress
 var _stalk: ArmorStalk
 var _skirmish: ArmorSkirmish
 
@@ -127,9 +130,9 @@ func hunt_of(creature: Creature, usual: Callable) -> Callable:
 	match role:
 		WARRIOR:
 			guard = ArmorGuard.of(creature, true)
-			creature._pack = ArmorPress.new(creature)
+			_press = ArmorPress.new(creature)
 
-			return creature._pack.hunt
+			return _press.hunt
 		ASSASSIN:
 			guard = ArmorGuard.of(creature, false)
 			_stalk = ArmorStalk.new()
@@ -161,6 +164,14 @@ func has_shield() -> bool:
 
 func is_mending() -> bool:
 	return _channel > 0.0
+
+
+## Sem atacar nem se proteger, ela anda em volta do herói e o estuda: é a hora de bater nela.
+func is_studying(creature: Creature) -> bool:
+	if creature._artist.is_busy() or creature.is_stunned():
+		return false
+
+	return guard.is_open() if guard != null else _skirmish != null and _skirmish.is_facing_him()
 
 
 ## Do olho dela ao peito da presa, no mesmo andar e sem parede no meio.
@@ -244,8 +255,8 @@ static func front_of(prey: Node3D) -> Vector3:
 	return (model if model != null else prey).global_basis.z
 
 
-## Cura quem precisa; de quem chega perto foge correndo e lança magia para atrasá-lo, até perder o
-## fôlego; senão solta o orbe em quem vê, e entre um e outro não para (ArmorSkirmish).
+## Cura quem precisa; de quem chega perto foge correndo e lança magia para atrasá-lo, até ter de o
+## encarar; senão solta o orbe em quem vê, e entre um e outro não para (ArmorSkirmish).
 func _cast(delta: float, creature: Creature) -> void:
 	var distance: float = (
 		creature._flat(creature.prey.global_position - creature.global_position).length()
@@ -259,7 +270,7 @@ func _cast(delta: float, creature: Creature) -> void:
 
 		return
 
-	if _skirmish.is_spent() and _catch_breath(creature):
+	if _skirmish.faces_him(delta, creature):
 		return
 
 	if _mend_wait <= 0.0 and _find_patient(creature):
@@ -279,20 +290,6 @@ func _cast(delta: float, creature: Creature) -> void:
 		return
 
 	_skirmish.move(delta, creature)
-
-
-## Correu dele até não poder mais: pendura-se no cajado e respira, e é a vez do herói. O golpe que a
-## interrompe não lhe devolve o fôlego: ela para de novo.
-func _catch_breath(creature: Creature) -> bool:
-	if creature._artist.is_rested:
-		creature._artist.is_rested = false
-		_skirmish.recover()
-
-		return false
-
-	creature._artist.rest(WINDED)
-
-	return true
 
 
 ## Herói perto: colado nela, o cajado; senão pede &"parting_orb" (quando existir no repertório), ou

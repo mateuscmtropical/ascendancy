@@ -4,14 +4,16 @@ extends RefCounted
 ## e morrem" e "estou conseguindo atacar no meio dos combos; deveria dar tempo de esquivar, mas não
 ## de atacar"). A luta com ela tem três tempos:
 ## - no meio da cadeia dela, do aviso do primeiro golpe ao último acerto, o ferro em movimento
-##   desvia o golpe do herói: quase nada passa e a espada dele volta. É a hora de esquivar;
-## - depois do último acerto, por open segundos, nada a protege: é a hora de bater;
+##   desvia o golpe do herói: quase nada passa e a espada dele volta. É a hora de esquivar. O da
+##   assassina só desvia do primeiro acerto em diante: dá para pegá-la entrando (item 46);
+## - depois do último acerto, por open segundos, nada a protege, e ela anda em volta dele sem
+##   atacar: é a hora de bater;
 ## - no resto, o guerreiro anda atrás do escudo erguido, que cobre a frente dele. Cada golpe que ele
 ##   segura gasta a guarda pelo que pesa; gasta toda, ela quebra, o escudo voa de lado e ele fica
 ##   aberto.
 ## O escudo de antes só segurava golpe de até 100 de dano: no nível 7 o do herói já passava disso e
 ## não havia escudo nenhum. Magia passa por cima de tudo. A assassina não tem escudo: fora da cadeia
-## ela se esquiva (ArmorStalk). Referências: os cavaleiros de Lothric (Dark Souls 3) e a postura de
+## o golpe dele entra inteiro. Referências: os cavaleiros de Lothric (Dark Souls 3) e a postura de
 ## Sekiro. Números do Claude, o dono não escolheu.
 
 ## Um golpe do herói chegou a ela em point, e o que o segurou (ArmorWard).
@@ -48,7 +50,9 @@ const KNOCK_CHAIN_SECONDS: float = 1.4
 const REPLY: StringName = &"rim_punch"
 ## De uma armadura sem grau: quantos golpes leves a guarda aguenta, quanto ela fica aberta depois da
 ## cadeia e a chance de responder.
-const PLAIN: Vector3 = Vector3(2.5, 1.6, 0.3)
+const PLAIN: Vector3 = Vector3(2.5, 2.0, 0.3)
+## A assassina, sem escudo, fica aberta esta parte do tempo do grau.
+const NIMBLE: float = 0.7
 
 var has_shield: bool = false
 var endures: float = PLAIN.x * LIGHT
@@ -74,7 +78,7 @@ static func of(creature: Creature, is_shielded: bool) -> ArmorGuard:
 
 	if rank != null:
 		guard.endures = rank.guard * LIGHT
-		guard.open = rank.open
+		guard.open = rank.open * (1.0 if is_shielded else NIMBLE)
 		guard.nerve = rank.nerve
 
 	guard._left = guard.endures
@@ -85,6 +89,12 @@ static func of(creature: Creature, is_shielded: bool) -> ArmorGuard:
 ## A guarda de creature; null para quem não luta com aço na mão.
 static func held_by(creature: Creature) -> ArmorGuard:
 	return creature.tactics.guard if creature.tactics != null else null
+
+
+## Magia e golpes nas costas ainda ferem, mas não interrompem a cadeia de aço.
+## A defesa na hora tem seu próprio caminho (TimelyDefence).
+static func keeps_turn(creature: Creature) -> bool:
+	return held_by(creature) != null and creature._artist.holds_turn()
 
 
 ## O que segura este golpe de mão agora.
@@ -154,7 +164,7 @@ func _judge(impact: Impact) -> Hold:
 	if impact.is_spell or _creature.is_stunned():
 		return Hold.NONE
 
-	if _creature._artist.holds_turn():
+	if _creature._artist.holds_turn() and (has_shield or _creature._artist.is_engaged()):
 		hold = Hold.STEEL
 	elif is_raised():
 		hold = Hold.SHIELD

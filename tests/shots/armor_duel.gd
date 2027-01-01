@@ -1,11 +1,12 @@
 class_name ArmorDuel
 extends Node3D
-## Duelo do herói de verdade com uma armadura viva, num chão plano, para medir a luta dela (itens
-## 33, 35 e 38 do dono, 01/01): em que momento dela entra cada golpe, quantos ela leva até cair e
-## quantos devolve. Um piloto joga pelo herói com uma das táticas de Tactic; no fim o placar sai
-## numa linha em JSON (DATA_PREFIX). Argumentos depois de --:
+## Duelo do herói de verdade com uma armadura viva, ou várias, num chão plano, para medir a luta
+## delas (itens 33, 35, 38, 45 e 46 do dono, 01/01): em que momento dela entra cada golpe, quantos
+## ela leva até cair, quantos devolve e quantos desses pegam. Um piloto joga pelo herói com uma das
+## táticas de Tactic; no fim o placar sai numa linha em JSON (DATA_PREFIX). Argumentos depois de --:
 ## --tactic=<nome de TACTIC_BY_NAME>, --role=<classe de ArmorTactics>, --grade=<ArmorRank.Grade>,
-## --level=N, --strength=N (Força), --weapon=<item>, --seed=N (outra luta com os mesmos números).
+## --count=N (quantas lutam juntas), --level=N, --strength=N (Força), --weapon=<item>, --seed=N
+## (outra luta com os mesmos números).
 ## Rode com --fixed-fps 60: o passo fixo e a semente dão o mesmo placar em toda corrida. O teste
 ## (tests/unit/test_armor_duel.gd) roda esta cena num processo à parte; grava com --write-movie.
 
@@ -29,8 +30,11 @@ const HEALTH: Vitals.Pool = Vitals.Pool.HEALTH
 const SLASH: StringName = &"attack_punch"
 const HELD: Array[StringName] = [&"move_forward", &"sprint", SLASH]
 const SETTLE_SECONDS: float = 0.4
+## Por armadura.
 const MAX_SECONDS: float = 60.0
 const START_DISTANCE: float = 4.5
+## O ângulo entre uma e a seguinte, em volta dele.
+const BESIDE: float = 1.2
 ## De até onde o piloto corta, de onde foge do acerto que vem e onde espera a abertura.
 const CUT_REACH: float = 2.3
 const THREAT_REACH: float = 4.6
@@ -42,22 +46,29 @@ const PRESS_EVERY: float = 0.1
 const REACTION: Vector2 = Vector2(0.1, 0.22)
 const DASH_EVERY: float = 0.3
 const DASH_LEAN: float = 0.2
+## De que distância (m) ele rola até a que já pode ferir.
+const ROLL_REACH: Vector2 = Vector2(2.6, 8.0)
 ## O piloto não cai nem cansa: a conta é dos golpes que levou.
 const HEALS: float = 5.0
 const BREATHES: float = 2.0
 
 var _arguments: Dictionary[String, String] = {}
 var _tactic: Tactic = Tactic.MASH
+var _band: Array[Creature] = []
+## A que ele enfrenta agora.
 var _armor: Creature
 var _seconds: float = 0.0
 var _press_wait: float = 0.0
 var _dash_wait: float = 0.0
 var _reaction: float = REACTION.y
 var _side: float = 1.0
-var _life: float = 0.0
+var _lives: Dictionary[Creature, float] = {}
 var _blows: Dictionary[Phase, int] = {}
 var _damage: Dictionary[Phase, float] = {}
 var _hurts: int = 0
+## Quantos acertos elas soltaram, pegassem ou não, e quando saiu o último de cada uma.
+var _throws: int = 0
+var _struck_at: Dictionary[Creature, float] = {}
 var _hurt_damage: float = 0.0
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -82,7 +93,7 @@ func _ready() -> void:
 	_combat.hurt.connect(_on_hero_hurt)
 	set_physics_process(false)
 	await get_tree().create_timer(SETTLE_SECONDS).timeout
-	_raise_armor()
+	_raise_band(int(_arguments.get("count", "1")))
 	set_physics_process(true)
 
 
@@ -93,7 +104,10 @@ func _physics_process(delta: float) -> void:
 	_vitals.restore(HEALTH, HEALS)
 	_vitals.restore(Vitals.Pool.STAMINA, BREATHES)
 
-	if not is_instance_valid(_armor) or _armor.vitals.is_dead() or _seconds > MAX_SECONDS:
+	_count_throws()
+	_armor = _next_foe()
+
+	if _armor == null or _seconds > MAX_SECONDS * _band.size():
 		_finish()
 
 		return
@@ -119,29 +133,67 @@ func _arm_hero() -> void:
 	(_player.get_node(^"WeaponHands") as WeaponHands).set_armed(true)
 
 
-func _raise_armor() -> void:
+func _raise_band(count: int) -> void:
+	for index in count:
+		_band.append(_raise_armor(index))
+
+	for armor in _band:
+		armor.group = _band
+		armor.alert()
+
+		if _tactic in [Tactic.FRONT, Tactic.BACK]:
+			armor.set_physics_process(false)
+			armor.rotation.y = PI if _tactic == Tactic.BACK else 0.0
+
+
+func _raise_armor(index: int) -> Creature:
+	var armor: Creature = Creature.new()
 	var grade: ArmorRank.Grade = (
 		int(_arguments.get("grade", str(ArmorRank.Grade.SWORN))) as ArmorRank.Grade
 	)
 
-	_armor = Creature.new()
-	_armor.species = Creature.Species.LIVING_ARMOR
-	_armor.tactics = ArmorTactics.of_role(_arguments.get("role", ArmorTactics.WARRIOR))
-	_armor.tactics.rank = ArmorRank.of(grade)
-	_armor.is_archer = _armor.tactics.role == ArmorTactics.ARCHER
-	_armor.prey = _player
-	_armor.ground = func(_x: float, _z: float) -> float: return 0.0
-	_armor.position = Vector3(0.0, 0.0, -START_DISTANCE)
-	_armor.group = [_armor]
-	_armor.seed_random(_seed())
-	add_child(_armor)
-	_life = _armor.vitals.value(HEALTH)
-	_armor.vitals.changed.connect(_on_armor_hurt)
-	_armor.alert()
+	armor.species = Creature.Species.LIVING_ARMOR
+	armor.tactics = ArmorTactics.of_role(_arguments.get("role", ArmorTactics.WARRIOR))
+	armor.tactics.rank = ArmorRank.of(grade)
+	armor.is_archer = armor.tactics.role == ArmorTactics.ARCHER
+	armor.prey = _player
+	armor.ground = func(_x: float, _z: float) -> float: return 0.0
+	armor.position = Vector3.FORWARD.rotated(Vector3.UP, index * BESIDE) * START_DISTANCE
+	armor.seed_random(_seed() + index)
+	add_child(armor)
+	_lives[armor] = armor.vitals.value(HEALTH)
+	armor.vitals.changed.connect(_on_armor_hurt.bind(armor))
 
-	if _tactic in [Tactic.FRONT, Tactic.BACK]:
-		_armor.set_physics_process(false)
-		_armor.rotation.y = PI if _tactic == Tactic.BACK else 0.0
+	return armor
+
+
+func _count_throws() -> void:
+	for armor: Creature in _band.filter(_stands):
+		_throws += int(armor._artist.struck_at > _struck_at.get(armor, -INF))
+		_struck_at[armor] = armor._artist.struck_at
+
+
+## A mais perto, de preferência uma que ele já pode ferir; null, caíram todas.
+func _next_foe() -> Creature:
+	var alive: Array = _band.filter(_stands)
+	var bare: Array = alive.filter(
+		func(armor: Creature) -> bool: return _phase(armor) in [Phase.OPEN, Phase.BROKEN]
+	)
+	var choices: Array = bare if _tactic == Tactic.PATIENT and not bare.is_empty() else alive
+
+	return choices.reduce(_nearer) if not choices.is_empty() else null
+
+
+func _nearer(one: Creature, other: Creature) -> Creature:
+	return one if _away(one) <= _away(other) else other
+
+
+func _away(armor: Creature) -> float:
+	return armor.global_position.distance_to(_player.global_position)
+
+
+static func _stands(armor: Variant) -> bool:
+	return is_instance_valid(armor) and not armor.vitals.is_dead()
 
 
 func _fight(to_armor: Vector3) -> void:
@@ -150,10 +202,14 @@ func _fight(to_armor: Vector3) -> void:
 
 	_camera_yaw.global_rotation.y = atan2(-to_armor.x, -to_armor.z)
 
-	if _tactic in [Tactic.GREEDY, Tactic.PATIENT] and _rolls_away(to_armor, away):
+	if _tactic in [Tactic.GREEDY, Tactic.PATIENT] and _rolls_away():
 		return
 
-	if _tactic == Tactic.PATIENT and away < WAIT_REACH and _phase() in [Phase.CHAIN, Phase.SHIELD]:
+	if (
+		_tactic == Tactic.PATIENT
+		and away < WAIT_REACH
+		and _phase(_armor) in [Phase.CHAIN, Phase.SHIELD]
+	):
 		_hold(&"move_forward", false)
 
 		return
@@ -167,37 +223,51 @@ func _fight(to_armor: Vector3) -> void:
 		_press(SLASH, false)
 
 
-## Sai de lado do acerto que está para chegar.
-func _rolls_away(to_armor: Vector3, away: float) -> bool:
-	var artist: CreatureArtist = _armor._artist
-	var flat: Vector3 = to_armor.slide(Vector3.UP).normalized()
+## Sai de lado do acerto que está para chegar, seja de quem for; quem espera a abertura rola até
+## outra que já pode ferir, se há uma ao alcance do rolamento.
+func _rolls_away() -> bool:
+	var threats: Array = _band.filter(_stands).filter(_is_threat)
+	var flat: Vector3
+	var is_going: bool = (
+		_tactic == Tactic.PATIENT
+		and _phase(_armor) in [Phase.OPEN, Phase.BROKEN]
+		and _away(_armor) > ROLL_REACH.x
+		and _away(_armor) < ROLL_REACH.y
+	)
 
-	if (
-		not artist.is_striking()
-		or artist.seconds_to_strike() > _reaction
-		or away > THREAT_REACH
-		or _dodge.is_rolling()
-		or _dash_wait > 0.0
-	):
+	if threats.is_empty() or _dodge.is_rolling() or _dash_wait > 0.0:
 		return false
 
+	flat = (threats[0].global_position - _player.global_position).slide(Vector3.UP).normalized()
 	_side = -_side
 	_dash_wait = DASH_EVERY
 	_reaction = _random.randf_range(REACTION.x, REACTION.y)
 	_hold(&"move_forward", false)
-	_dodge._queue((Vector3.UP.cross(flat) * _side + flat * DASH_LEAN).normalized())
+	_dodge._queue(
+		(
+			(_armor.global_position - _player.global_position).slide(Vector3.UP).normalized()
+			if is_going
+			else (Vector3.UP.cross(flat) * _side + flat * DASH_LEAN).normalized()
+		)
+	)
 
 	return true
 
 
-func _phase() -> Phase:
-	if _armor._artist.holds_turn():
+func _is_threat(armor: Creature) -> bool:
+	var left: float = armor._artist.seconds_to_strike()
+
+	return left <= _reaction and _away(armor) <= THREAT_REACH
+
+
+func _phase(armor: Creature) -> Phase:
+	if armor._artist.holds_turn():
 		return Phase.CHAIN
 
-	if _armor.is_stunned():
+	if armor.is_stunned():
 		return Phase.BROKEN
 
-	return Phase.SHIELD if _armor.tactics.guard.is_raised() else Phase.OPEN
+	return Phase.SHIELD if armor.tactics.guard.is_raised() else Phase.OPEN
 
 
 func _is_facing(way: Vector3) -> bool:
@@ -225,16 +295,16 @@ func _press(action: StringName, is_pressed: bool) -> void:
 
 
 ## O momento ainda é o de quando o golpe chegou: ela só reage a ele depois.
-func _on_armor_hurt() -> void:
-	var left: float = _armor.vitals.value(HEALTH)
-	var phase: Phase = _phase()
+func _on_armor_hurt(armor: Creature) -> void:
+	var left: float = armor.vitals.value(HEALTH)
+	var phase: Phase = _phase(armor)
 
-	if left >= _life:
+	if left >= _lives[armor]:
 		return
 
 	_blows[phase] = _blows.get(phase, 0) + 1
-	_damage[phase] = _damage.get(phase, 0.0) + _life - left
-	_life = left
+	_damage[phase] = _damage.get(phase, 0.0) + _lives[armor] - left
+	_lives[armor] = left
 
 
 func _on_hero_hurt(damage: float, _from: Vector3) -> void:
@@ -245,10 +315,11 @@ func _on_hero_hurt(damage: float, _from: Vector3) -> void:
 func _finish() -> void:
 	var total: float = maxf(_damage.values().reduce(_sum, 0.0), 0.01)
 	var score: Dictionary = {
-		"won": _seconds <= MAX_SECONDS,
+		"won": _seconds <= MAX_SECONDS * _band.size(),
 		"seconds": snappedf(_seconds, 0.1),
 		"blows": _blows.values().reduce(_sum, 0),
 		"hurts": _hurts,
+		"throws": _throws,
 		"hurt_damage": snappedf(_hurt_damage, 0.1),
 	}
 

@@ -9,10 +9,8 @@ const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const STEP: float = 1.0 / 60.0
 ## A corrida do herói (PlayerController.SPEED_BY_STANCE).
 const HERO_RUN: float = 5.2
-const BREATH: StringName = &"catch_breath"
 ## O que o herói precisa (s) para chegar e dar dois golpes.
 const TWO_CUTS: float = 0.95
-const MOST: float = 0.7
 
 var _prey: Node3D
 var _seconds: float
@@ -30,43 +28,47 @@ func test_the_assassin_keeps_attacking_a_hero_who_never_shows_his_back() -> void
 	var waits: Array[float] = await _waits_between_chains(assassin, 30.0, _face_it)
 
 	assert_gt(waits.size(), 6, "chains in half a minute: " + str(waits))
-	assert_lt(waits.max(), 2.2, "it never crouches for long")
+	assert_lt(waits.max(), 2.6, "it never circles for long: " + str(waits))
 
 
-## Acabada a cadeia ela para, sem fôlego, diante de quem se esquivou, e o ferro dela já não desvia
-## golpe nenhum. Antes saía de lado na hora e não havia quando bater nela (item 38 do dono, 01/01).
-func test_the_assassin_ends_each_chain_out_of_breath_and_open() -> void:
-	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.5, 0.0, 6.0))
-	var rests: Array[float] = []
-	var chains: int = 0
-	var was_busy: bool = false
+## Acabada a cadeia ela não recua nem para: anda em volta dele, de olhos nele e sem atacar, e o aço
+## dela já não desvia golpe nenhum (itens 38 e 44 do dono, 01/01: a abertura é "ele sem atacar,
+## andando, analisando o oponente", nunca cansaço).
+func test_after_each_chain_the_blades_walk_round_him_open_and_watching() -> void:
+	for role: String in [ArmorTactics.WARRIOR, ArmorTactics.ASSASSIN]:
+		var armor: Creature = _spawn(role, Vector3(0.5, 0.0, 6.0))
+		var studies: Array[float] = []
+		var walked: float = 0.0
+		var was_studying: bool = false
 
-	await wait_physics_frames(2)
-	assassin.alert()
+		_seconds = 0.0
+		await wait_physics_frames(2)
+		armor.alert()
 
-	while _seconds < 30.0:
-		var was_resting: bool = assassin._artist.current() == BREATH
-		var spot: Vector3 = assassin.global_position
+		while _seconds < 30.0:
+			var stood: Vector3 = armor.global_position
+			var is_studying: bool = armor.tactics.is_studying(armor)
 
-		_tick(assassin, _face_it)
-		chains += int(was_busy and not assassin._artist.is_busy())
-		was_busy = assassin._artist.is_busy()
+			_tick(armor, _face_it)
 
-		if assassin._artist.current() != BREATH:
-			continue
+			if is_studying and not was_studying:
+				studies.append(0.0)
 
-		if not was_resting:
-			rests.append(0.0)
+			was_studying = is_studying
 
-		rests[-1] += STEP
-		assert_false(assassin._artist.holds_turn())
-		assert_lt(assassin.global_position.distance_to(spot), 0.01)
+			if not is_studying or armor._artist.is_busy():
+				continue
 
-	assert_gt(chains, 5)
-	# A que acaba no mortal para trás já está longe dele.
-	assert_gt(float(rests.size()), chains * MOST, "most chains end so")
-	# O último pode estar no meio.
-	assert_gt(rests.slice(0, -1).min(), TWO_CUTS)
+			studies[-1] += STEP
+			walked += armor.global_position.distance_to(stood)
+			assert_lt(armor.global_position.length(), 3.2, role + " stays by him")
+			assert_gt(-armor.global_basis.z.dot(armor.global_position.normalized()), 0.7, role)
+
+		assert_gt(studies.size(), 4, role + " ends every chain so")
+		# O último pode estar no meio.
+		assert_gt(studies.slice(0, -1).min(), TWO_CUTS, role + ": " + str(studies))
+		assert_gt(walked / studies.reduce(_sum, 0.0), 0.8, role + " never stands still")
+		armor.free()
 
 
 ## Ele olha para o outro lado: ela corre para as costas dele antes de golpear.
@@ -251,6 +253,10 @@ func _tick(armor: Creature, hero: Callable) -> void:
 	_seconds += STEP
 	hero.call(armor)
 	armor._physics_process(STEP)
+
+
+func _sum(one: float, other: float) -> float:
+	return one + other
 
 
 func _stand(_armor: Creature) -> void:

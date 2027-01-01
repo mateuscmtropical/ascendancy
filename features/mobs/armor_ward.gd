@@ -3,20 +3,18 @@ extends UpperBodyOverlay
 ## O que se vê da guarda do guerreiro vivo (ArmorGuard), da cintura para cima, com as pernas no
 ## passo. Entre uma cadeia e outra o escudo sobe até os olhos dele, aceso no fogo frio da alma; cada
 ## golpe que segura o empurra para trás e o clareia; gasta a guarda, o fogo estilhaça, o escudo voa
-## de lado e o guerreiro cai num joelho, apoiado na espada. Acabada a cadeia, ele fica curvado, sem
-## fôlego, o escudo caído: é a hora de bater, e de longe se vê. Só desenho e som: quem decide é a
-## guarda. Os clipes são de tools_src/armor_shield_moves.py. Números do Claude, o dono não escolheu.
+## de lado e o guerreiro cai num joelho, apoiado na espada. Acabada a cadeia o fogo se apaga e o
+## escudo fica baixo enquanto ele anda em volta do herói: é a hora de bater, e de longe se vê. Só
+## desenho e som: quem decide é a guarda. Os clipes são de tools_src/armor_shield_moves.py. Números
+## do Claude, o dono não escolheu.
 
 const NODE: StringName = &"ArmorWard"
 const RAISED: StringName = &"Warrior_Shield"
 const STRUCK: StringName = &"Warrior_Shield_Hit"
-const SPENT: StringName = &"Warrior_Winded"
 const NOTHING: StringName = &""
 ## Em quanto tempo (s) o tronco chega a cada um; para um golpe ou um tranco ele sai depressa.
-const BLENDS: Dictionary[StringName, float] = {RAISED: 0.2, STRUCK: 0.04, SPENT: 0.34}
+const BLENDS: Dictionary[StringName, float] = {RAISED: 0.2, STRUCK: 0.04}
 const LEAVES: float = 0.1
-## A espada acaba de passar antes de ele se curvar.
-const SPENT_AFTER: float = 0.4
 ## De joelho, cada golpe só sacode o tronco, por isto.
 const JOLT_SECONDS: float = 0.18
 const JOLT_LEAVES: float = 0.22
@@ -117,22 +115,10 @@ func _wear_pose(delta: float) -> void:
 
 
 func _pose_of_now() -> StringName:
-	if _creature.vitals.is_dead():
+	if _creature.vitals.is_dead() or not _guard.is_raised():
 		return NOTHING
 
-	if _guard.is_raised():
-		return STRUCK if _struck_left > 0.0 else RAISED
-
-	return SPENT if _is_spent() else NOTHING
-
-
-func _is_spent() -> bool:
-	return (
-		_guard.is_open()
-		and _creature._seconds - _creature._artist.struck_at > SPENT_AFTER
-		and not _creature.is_stunned()
-		and not CreatureFlinch.is_reacting(_creature.pose_player())
-	)
+	return STRUCK if _struck_left > 0.0 else RAISED
 
 
 ## O fogo do escudo: acende com ele erguido, mais quanto menos guarda resta, e num clarão a cada

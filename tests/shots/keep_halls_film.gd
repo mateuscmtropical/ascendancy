@@ -5,7 +5,8 @@ extends Node3D
 ##   o que ela custa em desenhos e memória;
 ##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
-##   [--seed=N]: outra luta, com outras esquivas;
+##   [--seed=N]: outra luta, com outras esquivas; [--care=0.8]: só se esquiva desta parte dos
+##   golpes, e leva o resto;
 ##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal, à queima-roupa e com o herói
 ##   dentro dela (só se pedida), com o que o pior quadro dela custa à placa;
 ##   cinza: uma armadura de cada classe, mortas no fogo e depois a ferro (só se pedida);
@@ -88,6 +89,10 @@ var _arguments: Dictionary[String, String] = {}
 var _halls: KeepHalls
 var _step_ticks: int = 0
 var _pilot: HallPilot
+## Os golpes que ele levou na luta de agora, o dano deles e a menor parte da vida a que chegou.
+var _hurts: int = 0
+var _hurt_damage: float = 0.0
+var _least: float = 1.0
 var _boss_pilot: BossPilot
 
 @onready var _player: PlayerController = $Player
@@ -274,6 +279,11 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 	await _begin(fight["from"], fight["look"])
 	_pilot = HallPilot.new(_player, hash(take) + int(_arguments.get("--seed", "0")))
 	_pilot.stair.assign(fight.get("stair", []).map(_halls.to_global))
+	_pilot.care = float(_arguments.get("--care", "1"))
+	_hurts = 0
+	_hurt_damage = 0.0
+	_least = 1.0
+	_combat.hurt.connect(_on_hero_hurt)
 	first = Engine.get_process_frames()
 
 	while gone < fight["seconds"] and band.left() > 0:
@@ -297,7 +307,9 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 		await get_tree().physics_frame
 
 	_pilot.let_go()
+	_combat.hurt.disconnect(_on_hero_hurt)
 	print("LUTA %s %.1f s, sobraram %d, vida %.2f" % [take, gone, band.left(), _health()])
+	print("LEVOU %d golpes, %.0f de dano, menor vida %.2f" % [_hurts, _hurt_damage, _least])
 	await get_tree().create_timer(3.4 if band.left() == 0 else 0.4).timeout
 	_cut(take, first)
 
@@ -434,6 +446,12 @@ func _begin(from: Vector3, look: Vector3) -> void:
 	_combat.model.global_rotation.y = atan2(look.x - from.x, look.z - from.z)
 	_combat.camera.look_toward(_halls.to_global(look), -0.1, -0.3)
 	await get_tree().create_timer(0.8).timeout
+
+
+func _on_hero_hurt(damage: float, _from: Vector3) -> void:
+	_hurts += 1
+	_hurt_damage += damage
+	_least = minf(_least, _health())
 
 
 func _spare_hero() -> void:

@@ -1,10 +1,10 @@
 class_name HallPilot
 extends RefCounted
 ## Quem joga pelo herói contra um bando de armaduras (KeepHallsFilm), como a guarda delas pede
-## (ArmorGuard): trava na mais perto e corre até ela (pela escada, se ela está num piso mais alto);
-## no meio da cadeia dela não bate, anda em volta e rola do golpe que vai chegar; acabada a cadeia,
-## corta em sequência. Atrás de quem foge, dispara. Solta as magias que lhe pedem, levando a mira
-## das de área até o inimigo.
+## (ArmorGuard): trava na mais perto, de preferência uma que nada protege, e corre até ela (pela
+## escada, se ela está num piso mais alto); no meio da cadeia dela não bate, anda em volta e rola do
+## golpe que vai chegar; acabada a cadeia, corta em sequência. Atrás de quem foge, dispara. Solta as
+## magias que lhe pedem, levando a mira das de área até o inimigo.
 
 const SLASH: StringName = &"attack_punch"
 const SLASH_EVERY_SECONDS: float = 0.3
@@ -16,6 +16,7 @@ const FACING_COSINE: float = 0.8
 const REACTION: Vector2 = Vector2(0.1, 0.26)
 const THREAT_REACH: float = 4.4
 const ROLL_EVERY_SECONDS: float = 0.5
+const ROLL_REACH: Vector2 = Vector2(2.6, 8.0)
 ## De que distância (m) ele espera, andando em volta, a cadeia dela acabar.
 const WAIT_REACH: float = 3.6
 ## Uma aberta vale a corrida: é como se estivesse isto (m) mais perto. A que ele já enfrentava
@@ -38,6 +39,8 @@ const AIM_SPEED: float = 14.0
 
 ## O pé e o alto da escada para o piso de cima; vazio, não há outro piso.
 var stair: Array[Vector3] = []
+## De que parte dos golpes ele se esquiva a tempo; os outros ele leva, como quem joga de verdade.
+var care: float = 1.0
 
 var _player: PlayerController
 var _model: Node3D
@@ -91,8 +94,8 @@ func play(band: Array, delta: float) -> void:
 
 		return
 
-	if _roll_wait <= 0.0 and alive.any(_is_threat):
-		_roll_from(foe)
+	if _roll_wait <= 0.0 and alive.any(_is_threat) and not _is_caught():
+		_roll_from(foe, alive)
 
 		return
 
@@ -243,13 +246,38 @@ func _look_at(foe: Creature, delta: float) -> void:
 		)
 
 
-func _roll_from(foe: Creature) -> void:
+## Este ele não viu chegar.
+func _is_caught() -> bool:
+	if care >= 1.0 or _random.randf() < care:
+		return false
+
+	_roll_wait = ROLL_EVERY_SECONDS
+
+	return true
+
+
+## Rola de lado; havendo outra que nada protege ao alcance do rolamento, rola até ela.
+func _roll_from(foe: Creature, alive: Array) -> void:
 	var way: Vector3 = (foe.global_position - _player.global_position).slide(Vector3.UP)
+	var bare: Array = alive.filter(_is_bare).filter(_is_a_roll_away)
 
 	_roll_wait = ROLL_EVERY_SECONDS
 	_reaction = _random.randf_range(REACTION.x, REACTION.y)
 	_side = -_side
+
+	if not bare.is_empty():
+		_foe = bare.reduce(_nearer)
+		_dodge.start(
+			(_foe.global_position - _player.global_position).slide(Vector3.UP).normalized()
+		)
+
+		return
+
 	_dodge.start((Vector3.UP.cross(way).normalized() * _side + way.normalized() * 0.2).normalized())
+
+
+func _is_a_roll_away(foe: Creature) -> bool:
+	return _away(foe) > ROLL_REACH.x and _away(foe) < ROLL_REACH.y
 
 
 func _is_threat(foe: Creature) -> bool:
@@ -264,10 +292,20 @@ func _nearer(one: Creature, other: Creature) -> Creature:
 
 
 func _cost(foe: Creature) -> float:
-	var guard: ArmorGuard = ArmorGuard.held_by(foe)
-	var is_open: bool = guard != null and (guard.is_open() or foe.is_stunned())
+	return (
+		_away(foe) - (OPEN_WORTH if _is_bare(foe) else 0.0) - (KEEP_WORTH if foe == _foe else 0.0)
+	)
 
-	return _away(foe) - (OPEN_WORTH if is_open else 0.0) - (KEEP_WORTH if foe == _foe else 0.0)
+
+## Nada segura o golpe dele agora: ela está atordoada ou estudando-o, ou é a assassina que espera a
+## vez dela.
+static func _is_bare(foe: Creature) -> bool:
+	var guard: ArmorGuard = ArmorGuard.held_by(foe)
+
+	if foe.is_stunned() or foe.tactics.is_studying(foe):
+		return true
+
+	return guard != null and (guard.is_open() or not (guard.has_shield or foe._artist.is_busy()))
 
 
 func _away(foe: Creature) -> float:

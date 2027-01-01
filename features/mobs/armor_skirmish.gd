@@ -33,11 +33,16 @@ const FLEE_AGAIN: float = 1.6
 ## está de costas para ele.
 const STILL_FLEEING: float = 0.25
 const TURNED_AWAY: float = 0.6
-## O fôlego de quem foge: quantos segundos ela corre ao todo, e quanto volta por segundo andando de
-## lado. Gasto, a maga para e respira (ArmorTactics.WINDED): antes o herói, preso e atrasado pelos
-## orbes dela, dava voltas no salão por mais de um minuto sem a alcançar.
-const BREATH: float = 4.5
-const BREATH_BACK: float = 0.6
+## Quantos segundos ela corre dele ao todo, e quanto disso volta por segundo andando de lado. Gasto,
+## a maga para de fugir e o encara (faces_him): antes o herói, preso e atrasado pelos orbes dela,
+## dava voltas no salão por mais de um minuto sem a alcançar.
+const RUNS: float = 4.5
+const RUNS_BACK: float = 0.6
+## Por quanto tempo, e a que passo (m/s): anda de lado em volta dele, de cajado na mão e de olhos
+## nele, sem conjurar nem correr. É a hora de ele a alcançar (item 44 do dono, 01/01: nada de
+## cansaço, "o boss para e se movimenta").
+const FACES_SECONDS: float = 2.8
+const FACES_SPEED: float = 1.3
 
 var _role: String
 var _side: float = 1.0
@@ -45,7 +50,8 @@ var _range: float = 0.0
 var _leg_left: float = 0.0
 var _flee_left: float = 0.0
 var _flee_wait: float = 0.0
-var _breath: float = BREATH
+var _run_left: float = RUNS
+var _face_left: float = 0.0
 var _look_left: float = 0.0
 var _way_out: Vector3
 
@@ -96,15 +102,27 @@ func is_fleeing() -> bool:
 	return _flee_left > 0.0
 
 
-## Correu tudo o que podia.
-func is_spent() -> bool:
-	return _breath <= 0.0
+## Correu dele tudo o que corria: agora o encara. Falso, ainda foge ou já acabou. O golpe que a
+## atordoa no meio não a livra do resto.
+func faces_him(delta: float, creature: Creature) -> bool:
+	if _run_left <= 0.0 and _face_left <= 0.0:
+		_face_left = FACES_SECONDS
+		_flee_left = 0.0
+
+	if _face_left <= 0.0:
+		return false
+
+	_face_left -= delta
+	ArmorBand.go_round(creature, INF, FACES_SPEED, delta)
+
+	if _face_left <= 0.0:
+		_run_left = RUNS
+
+	return true
 
 
-## Respirou até o fim: pode correr de novo.
-func recover() -> void:
-	_breath = BREATH
-	_flee_left = 0.0
+func is_facing_him() -> bool:
+	return _face_left > 0.0
 
 
 ## No meio de um golpe que sai correndo ela não para nem se vira antes do fim dele.
@@ -137,7 +155,7 @@ func flee(creature: Creature, seconds: float) -> void:
 
 
 func _run_off(delta: float, creature: Creature, away: Vector3) -> void:
-	_breath -= delta
+	_run_left -= delta
 	_flee_left -= delta
 	_look_left -= delta
 
@@ -184,7 +202,7 @@ func _strafe(delta: float, creature: Creature, to_prey: Vector3) -> void:
 	var out: Vector3 = -to_prey.normalized()
 	var way: Vector3
 
-	_breath = minf(_breath + delta * BREATH_BACK, BREATH)
+	_run_left = minf(_run_left + delta * RUNS_BACK, RUNS)
 	_leg_left -= delta
 
 	if _leg_left <= 0.0:

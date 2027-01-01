@@ -14,8 +14,8 @@ enum Grade { RUSTED, SWORN, GRAVEBOUND, GILDED, STARBOUND }
 
 ## Vezes o da espécie: health, a vida; blow, a força de golpe e tiro; rest, a pausa entre cadeias;
 ## worth, a experiência; size, o corpo. Da guarda (ArmorGuard): guard, quantos golpes leves o escudo
-## aguenta; open, por quantos segundos ela fica aberta depois da cadeia; nerve, a chance de ela
-## responder a quem martela o escudo e de se esquivar de quem a ataca.
+## aguenta; open, por quantos segundos depois da cadeia ela o estuda, aberta; nerve, a chance de ela
+## responder a quem martela o escudo e de entrar no golpe de quem a ataca.
 const TABLE: Dictionary[Grade, Dictionary] = {
 	Grade.RUSTED:
 	{
@@ -24,7 +24,7 @@ const TABLE: Dictionary[Grade, Dictionary] = {
 		"blow": 0.5,
 		"rest": 1.6,
 		"guard": 1.0,
-		"open": 2.2,
+		"open": 2.6,
 		"nerve": 0.0,
 		"worth": 0.5,
 		"size": 0.97,
@@ -36,7 +36,7 @@ const TABLE: Dictionary[Grade, Dictionary] = {
 		"blow": 0.85,
 		"rest": 1.1,
 		"guard": 3.0,
-		"open": 1.7,
+		"open": 2.2,
 		"nerve": 0.3,
 		"worth": 1.0,
 		"size": 1.0,
@@ -48,7 +48,7 @@ const TABLE: Dictionary[Grade, Dictionary] = {
 		"blow": 1.05,
 		"rest": 1.0,
 		"guard": 3.0,
-		"open": 1.6,
+		"open": 2.1,
 		"nerve": 0.4,
 		"worth": 1.2,
 		"size": 1.0,
@@ -60,7 +60,7 @@ const TABLE: Dictionary[Grade, Dictionary] = {
 		"blow": 1.15,
 		"rest": 0.95,
 		"guard": 3.5,
-		"open": 1.5,
+		"open": 2.0,
 		"nerve": 0.5,
 		"worth": 1.4,
 		"size": 1.02,
@@ -72,15 +72,16 @@ const TABLE: Dictionary[Grade, Dictionary] = {
 		"blow": 1.35,
 		"rest": 0.8,
 		"guard": 4.0,
-		"open": 1.3,
+		"open": 1.8,
 		"nerve": 0.6,
 		"worth": 1.7,
 		"size": 1.05,
 	},
 }
-## Quem luta de longe ou sem escudo tem o corpo mais leve: esta parte da vida do grau.
+## Esta parte da vida do grau: quem luta de longe tem o corpo mais leve; a assassina, sem escudo e
+## sempre ao alcance dele, aguenta mais, senão caía em quatro golpes.
 const FRAME_BY_ROLE: Dictionary[String, float] = {
-	ArmorTactics.ASSASSIN: 0.75,
+	ArmorTactics.ASSASSIN: 1.2,
 	ArmorTactics.ARCHER: 0.65,
 	ArmorTactics.MAGE: 0.65,
 }

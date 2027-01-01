@@ -72,7 +72,8 @@ static func daze(creature: Creature, seconds: float) -> void:
 	if creature is Boss or seconds <= 0.0 or creature.vitals.is_dead():
 		return
 
-	creature._stagger(false, seconds)
+	if not ArmorGuard.keeps_turn(creature):
+		creature._stagger(false, seconds)
 
 
 static func play(

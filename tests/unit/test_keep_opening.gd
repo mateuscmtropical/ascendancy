@@ -52,6 +52,7 @@ func after_all() -> void:
 
 
 func test_the_demo_has_them_ready_before_anyone_comes_in() -> void:
+	var before := Node.get_orphan_node_ids()
 	var here: Vector3 = _hero.global_position
 	var eye: Camera3D = get_viewport().get_camera_3d()
 
@@ -69,6 +70,11 @@ func test_the_demo_has_them_ready_before_anyone_comes_in() -> void:
 	assert_true(await wait_for_signal(_door.entered, 3.0), "sem espera")
 	assert_false(_door.titles.is_waiting())
 	assert_true(_is_shown(_door.halls.rooms[KeepHalls.FIRE_ROOM]))
+	var orphan_sounds := 0
+	for id in Node.get_orphan_node_ids():
+		if id not in before and instance_from_id(id) is AudioStreamPlayer3D:
+			orphan_sounds += 1
+	assert_eq(orphan_sounds, 0, "sons órfãos no ensaio")
 	Screenless.forgive(get_errors())
 
 
@@ -97,11 +103,9 @@ func test_every_hall_is_first_seen_in_its_own_gloom() -> void:
 
 
 func test_the_eye_of_the_works_stands_inside_every_hall() -> void:
-	var opening: KeepOpening = autofree(KeepOpening.new())
-
 	for title in HallsPlan.ROOMS:
 		for way: float in [1.0, -1.0]:
-			var ends: Array = opening.ends_of(title, way)
+			var ends: Array = KeepOpening.ends_of(title, way)
 
 			assert_eq(HallsPlan.room_at(ends[0]), title)
 			assert_gt((ends[0] as Vector3).distance_to(ends[1]), 4.0, title)
@@ -143,7 +147,13 @@ func test_who_comes_in_first_waits_out_of_the_world() -> void:
 	assert_false(_hero.is_input_enabled)
 	assert_almost_eq(_hero.global_position, feet + HallsDressing.ENTRY, Vector3.ONE * 0.01)
 
+	# Sair do jogo aqui também salva. Na volta os salões ainda não vão existir.
+	var keeper := HeroKeeper.new(_hero, _door.day_night)
+	add_child_autofree(keeper)
+	var outside := _door.to_global(_door._doorstep).snappedf(0.01)
+	assert_eq(keeper._sections()[HeroLedger.HERO]["place"], outside)
 	assert_true(await wait_for_signal(_door.entered, LIMIT))
+	assert_eq(keeper._sections()[HeroLedger.HERO]["place"], outside)
 	assert_eq(_door.halls.here(), KeepHalls.FIRE_ROOM)
 	assert_true(_is_shown(_door.halls.rooms[KeepHalls.FIRE_ROOM]), "o cômodo em que ele está")
 	assert_true(_hero.is_physics_processing())
@@ -177,3 +187,45 @@ func _kinds_in(room: Node) -> Dictionary[String, int]:
 	kinds.sort()
 
 	return kinds
+
+
+func test_a_saved_visit_keeps_the_fallen_until_the_hero_dies() -> void:
+	var combat: PlayerCombat = _hero.get_node(^"PlayerCombat")
+	var keeper := HeroKeeper.new(_hero, _door.day_night)
+	add_child_autofree(keeper)
+	combat.set_level(451)
+	var home := combat.home
+	var outside := _door.to_global(_door._doorstep).snappedf(0.01)
+	_door._go_in()
+	var band: HallGuards = _door.halls.guards["Hall of oaths"]
+	await wait_process_frames(8)
+	assert_eq(band.left(), 6)
+	var first := band.band()[0]
+	first.vitals.take_damage(first.vitals.maximum(Vitals.Pool.HEALTH))
+	var saved := keeper._sections()
+	assert_eq(saved[HeroLedger.HERO]["place"], outside)
+	_door._go_out()
+	assert_eq(combat.waking_place(), home)
+	combat.keep_fallen.clear()
+	combat.set_level(1)
+	HeroLedger.write(HeroLedger.text_of(saved), HeroLedger.file_path())
+	var place := keeper.open(HeroLedger.read())
+	keeper._is_open = false
+	DirAccess.remove_absolute(HeroLedger.file_path())
+	assert_eq(place, outside)
+	assert_eq(combat.level, 451)
+	assert_eq(combat.keep_fallen.size(), 1)
+	_door.halls._reset_on_entry = true
+	_door._go_in()
+	assert_eq(band.left(), 5)
+	combat.vitals.take_damage(combat.vitals.maximum(Vitals.Pool.HEALTH))
+	var fallen: Dictionary = keeper._sections()[HeroLedger.HERO]
+	assert_eq(fallen["place"], outside)
+	assert_eq(fallen["keep_fallen"], {})
+	await wait_until(func() -> bool: return not PlayerCombat.is_fallen(_hero), 7.0)
+	assert_almost_eq(_hero.global_position, outside, Vector3.ONE * 0.01)
+	assert_eq(combat.home, home)
+	_door._go_in()
+	assert_eq(band.left(), 6)
+	_door._go_out()
+	Screenless.forgive(get_errors())

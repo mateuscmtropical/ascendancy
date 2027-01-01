@@ -1,19 +1,23 @@
 class_name ArmorStalk
 extends RefCounted
-## A caça da assassina (ArmorTactics): agachada ela nunca está à espera. Cada volta em redor do
-## herói é curta e acaba em bote: pelas costas assim que as vê, ou de onde estiver quando a volta
-## acaba. Depois da cadeia recobra o fôlego diante dele, é a hora de bater nela, e já entra na
-## próxima volta; se ele corre, ela corre mais. Antes, com o herói de frente, passava 6,2 s
-## agachada entre um ataque e outro (o dono, 31/12: "ele agacha mas não ataca muitas vezes").
-## Referências, para o ritmo: a Lâmina Negra de Elden Ring e as lutas de Devil May Cry. Números do
-## Claude.
+## A caça da assassina (ArmorTactics): agachada, ela nunca está à espera.
+## - Sozinha (ou no meio de guerreiros, ArmorBand), dá voltas curtas em redor do herói que acabam
+##   em bote: pelas costas assim que as vê, ou de onde estiver quando a volta acaba. Depois da
+##   cadeia fica perto, anda em volta dele e o estuda, de lâminas na mão: é a hora de bater nela.
+##   Não recua.
+## - Com outra assassina na caça, revezam (item 46 do dono, 01/01: "não dar folga, 1 ataca, recua,
+##   na mesma hora que recuou o outro ataca"): uma entra, golpeia e sai num mortal curto, e no
+##   instante em que ela sai entra a que esperava, de outro lado. A hora do herói é quando uma
+##   entra, antes do primeiro golpe, e quando ela sai (ArmorGuard).
+## Se ele corre, ela corre mais. Referências, para o ritmo: a Lâmina Negra de Elden Ring e as lutas
+## de Devil May Cry. Números do Claude.
 
 ## O quanto as costas do herói contam como costas (cosseno).
 const BACK_COS: float = -0.35
 ## Cada volta: quanto dura, a que distância dele e a que velocidade. A distância muda no meio dela:
 ## ela entra e sai do alcance dele.
-const PASS_SECONDS: Vector2 = Vector2(0.35, 1.0)
-const RADIUS: Vector2 = Vector2(2.7, 4.4)
+const PASS_SECONDS: Vector2 = Vector2(0.25, 0.7)
+const RADIUS: Vector2 = Vector2(2.6, 3.8)
 ## De que distância sai o bote, sorteada a cada volta: perseguindo, abria sempre com o salto.
 const POUNCE_FROM: Vector2 = Vector2(4.0, 6.2)
 const WEAVE_SECONDS: Vector2 = Vector2(0.25, 0.55)
@@ -25,84 +29,133 @@ const UNSEEN_SPEED: float = 4.4
 const UNSEEN_SHARE: float = 0.35
 ## Mais longe que CHASE_FROM.y ela corre em pé, mais depressa que o herói (5,2 m/s), até
 ## CHASE_FROM.x dele: parando logo na beira, quem corria escapava sempre.
-const CHASE_FROM: Vector2 = Vector2(3.4, 6.0)
+const CHASE_FROM: Vector2 = Vector2(3.2, 5.0)
 const CHASE_SPEED: float = 5.9
-## A saída depois da cadeia: quanto dura, a que velocidade e quanto dela é para trás.
-const LEAVE_SECONDS: Vector2 = Vector2(0.22, 0.45)
-const LEAVE_SPEED: float = 3.8
-const LEAVE_BACK: float = 0.9
-## Outra do bando no meio da cadeia: espera a vez rodeando, no máximo isto além da volta.
-const TURN_SECONDS: float = 1.0
+## Sozinha, depois da cadeia: a que distância dele fica, e o passo.
+const STUDY: float = 2.3
+const STUDY_SPEED: float = 1.6
+## No revezamento: quantos golpes liga, sorteado a cada vez, com o que sai, e de que distância
+## espera a vez (m). Com dois sempre, o herói só tinha tempo de rolar.
+const RELAY_CHAIN: Vector2i = Vector2i(1, 2)
+const ALONE_CHAIN: int = 5
+const AWAY: StringName = &"slip_away"
+const WAITS_AT: Vector2 = Vector2(2.7, 3.5)
 ## Quanto tempo antes do bote o véu se rasga para o herói reagir, e a espera depois de um golpe
 ## rasgar o véu antes de sumir de novo.
 const REVEAL_SECONDS: float = 0.22
 const VEIL_COOLDOWN: float = 1.2
-## O herói arma um golpe a menos disto (m), de frente para ela: às vezes (nerve, ArmorGuard) ela já
-## não está lá, e de onde o mortal acaba volta em bote. De quanto em quanto tempo, no máximo.
-const SLIP_FROM: float = 3.0
-const SLIP_EVERY: float = 2.6
-const SLIP: StringName = &"slip_away"
+## O herói arma um golpe a menos disto (m), de frente para ela: às vezes (nerve, ArmorGuard) ela
+## entra na mesma hora. De quanto em quanto tempo, no máximo.
+const MEETS_FROM: float = 3.0
+const MEETS_EVERY: float = 2.6
 
 var _pass_left: float = PASS_SECONDS.y
-var _leave_left: float = 0.0
 var _weave_left: float = 0.0
 var _radius: float = RADIUS.y
 var _side: float = 1.0
+var _ready_for: float = 0.0
 var _is_pouncing: bool = false
 var _is_chasing: bool = false
 var _reveal_left: float = 0.0
 var _veil_wait: float = 0.0
 var _was_covering: bool = false
 var _veil_health: float = 0.0
-## O golpe do herói que ela já viu armar (-1, nenhum), e desde quando pode se esquivar de novo.
+## O golpe do herói que ela já viu armar (-1, nenhum), e desde quando pode ir ao encontro de outro.
 var _seen_blow: int = -1
-var _slips_from: float = 0.0
+var _meets_from: float = 0.0
 
 
 ## Um passo da caça (ArmorTactics.hunt_of); entre um golpe e outro, nunca no meio deles.
 func hunt(delta: float, creature: Creature) -> void:
 	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
-	var veil: ShadowVeil = ShadowVeil.of(creature)
-	var is_seen: bool
+	var band: ArmorBand = ArmorBand.of(creature)
+	var is_relaying: bool = band.relays(creature)
 
-	_reveal_left = maxf(_reveal_left - delta, 0.0)
-	_veil_wait = maxf(_veil_wait - delta, 0.0)
-
-	if (
-		_was_covering
-		and not veil.is_covering()
-		and creature.vitals.value(Vitals.Pool.HEALTH) < _veil_health - 0.01
-	):
-		_veil_wait = VEIL_COOLDOWN
-
-	_was_covering = veil.is_covering()
-
-	if _slips(creature, to_prey):
-		return
+	creature._artist.ending = AWAY if is_relaying else &""
+	_keep_veil(delta, creature)
 
 	if _is_pouncing:
 		_is_pouncing = false
-		# Acabou a cadeia, e com ela a vez do herói (catch_breath): ela ainda fica à vista. Quem
-		# não parou para respirar sai em diagonal.
 		_veil_wait = maxf(_veil_wait, VEIL_COOLDOWN)
-		_leave_left = 0.0 if creature._artist.is_rested else _between(creature, LEAVE_SECONDS)
 		_start_pass(creature)
 
-	if _leave_left > 0.0:
-		_leave_left -= delta
-		_go_round(delta, creature, to_prey, LEAVE_BACK, LEAVE_SPEED)
+	if is_relaying:
+		_take_turns(delta, creature, to_prey, band)
+	elif not creature.tactics.guard.is_open():
+		_stalk(delta, creature, to_prey, band)
+	elif not _keeps_up(delta, creature, to_prey):
+		ArmorBand.go_round(creature, STUDY, STUDY_SPEED, delta)
 
-		return
 
-	is_seen = ArmorTactics.front_of(creature.prey).dot(-to_prey.normalized()) > SEEN_COS
+## Sozinha: a volta, e o bote.
+func _stalk(delta: float, creature: Creature, to_prey: Vector3, band: ArmorBand) -> void:
+	var is_seen: bool = _is_seen(creature, to_prey)
+
 	_pass_left -= delta * (1.0 if is_seen or _pass_left < 0.0 else UNSEEN_SHARE)
+	_ready_for += delta if creature._cooldown <= 0.0 else 0.0
 
-	if _may_pounce(creature, to_prey) and creature._artist.opens(delta):
+	if (
+		(_meets_his_blow(creature, to_prey) or _may_pounce(creature, to_prey))
+		and band.lets_in(creature, _ready_for)
+		and creature._artist.opens(delta)
+	):
+		_ready_for = 0.0
 		_is_pouncing = true
-		creature._is_closing = true
+		creature._artist.longest = ALONE_CHAIN
+		band.join(creature)
 
 		return
 
+	if _keeps_up(delta, creature, to_prey):
+		return
+
+	_prowl(delta, creature, to_prey, is_seen)
+
+
+## No revezamento: é a vez dela, entra já; senão espera perto, pronta, do lado que ele não vê.
+func _take_turns(delta: float, creature: Creature, to_prey: Vector3, band: ArmorBand) -> void:
+	if creature._is_closing and ArmorBand.has_missed_turn(creature):
+		creature._is_closing = false
+
+	if not creature._is_closing and band.is_turn_of(creature):
+		band.take_turn(creature)
+		creature._artist.longest = creature._random.randi_range(RELAY_CHAIN.x, RELAY_CHAIN.y)
+		creature._artist.be_eager()
+
+	if creature._is_closing:
+		ShadowVeil.of(creature).tear()
+		creature._cooldown = 0.0
+		_is_pouncing = creature._artist.opens(delta)
+
+		if not _is_pouncing:
+			_chase(delta, creature)
+
+		return
+
+	if not _keeps_up(delta, creature, to_prey):
+		_wait_her_turn(delta, creature, to_prey)
+
+
+## Em volta dele, para as costas dele pelo lado vazio; só some no véu quem ele não está vendo.
+func _wait_her_turn(delta: float, creature: Creature, to_prey: Vector3) -> void:
+	var is_seen: bool = _is_seen(creature, to_prey)
+
+	_weave_left -= delta
+
+	if _weave_left <= 0.0:
+		_weave_left = _between(creature, WEAVE_SECONDS)
+		_radius = _between(creature, WAITS_AT)
+
+	if is_seen:
+		ShadowVeil.of(creature).tear()
+	else:
+		_hide(creature)
+
+	ArmorBand.go_round(creature, _radius, PROWL_SPEED if is_seen else UNSEEN_SPEED, delta)
+
+
+## Ele se afastou: ela corre atrás. Falso se já está perto.
+func _keeps_up(delta: float, creature: Creature, to_prey: Vector3) -> bool:
 	_is_chasing = (
 		to_prey.length() > (CHASE_FROM.x if _is_chasing else CHASE_FROM.y)
 		or not ArmorTactics.sees(creature)
@@ -110,26 +163,28 @@ func hunt(delta: float, creature: Creature) -> void:
 	)
 
 	if _is_chasing:
-		creature._move_along(
-			ArmorPost.way_to(creature, creature.prey.global_position), CHASE_SPEED, delta
-		)
+		_chase(delta, creature)
 
-		return
+	return _is_chasing
 
-	_prowl(delta, creature, to_prey, is_seen)
+
+static func _chase(delta: float, creature: Creature) -> void:
+	creature._move_along(
+		ArmorPost.way_to(creature, creature.prey.global_position), CHASE_SPEED, delta
+	)
+
+
+static func _is_seen(creature: Creature, to_prey: Vector3) -> bool:
+	return ArmorTactics.front_of(creature.prey).dot(-to_prey.normalized()) > SEEN_COS
 
 
 ## Um sorteio por golpe dele.
-func _slips(creature: Creature, to_prey: Vector3) -> bool:
+func _meets_his_blow(creature: Creature, to_prey: Vector3) -> bool:
 	var combat: PlayerCombat = creature.prey.get_node_or_null(^"PlayerCombat") as PlayerCombat
-	var guard: ArmorGuard = ArmorGuard.held_by(creature)
 	var blow: int = -1
 	var is_new: bool
 
-	if combat == null or guard == null:
-		return false
-
-	if combat.fighter.is_attacking():
+	if combat != null and combat.fighter.is_attacking():
 		blow = combat.fighter.current_move()
 
 	is_new = blow >= 0 and blow != _seen_blow
@@ -137,22 +192,20 @@ func _slips(creature: Creature, to_prey: Vector3) -> bool:
 
 	if (
 		not is_new
-		or creature._seconds < _slips_from
-		or to_prey.length() > SLIP_FROM
-		or ArmorTactics.front_of(creature.prey).dot(-to_prey.normalized()) < SEEN_COS
-		or creature._random.randf() >= guard.nerve
+		or creature._seconds < _meets_from
+		or to_prey.length() > MEETS_FROM
+		or not _is_seen(creature, to_prey)
+		or creature._random.randf() >= creature.tactics.guard.nerve
 	):
 		return false
 
-	_slips_from = creature._seconds + SLIP_EVERY
-	_is_pouncing = true
-	creature._artist.answer(SLIP)
+	_meets_from = creature._seconds + MEETS_EVERY
 
 	return true
 
 
-## Já descansou da cadeia de antes, e lhe vê as costas ou a volta acabou. Se ainda está no véu,
-## rasga-o um instante antes do bote para o jogador ter tempo de reagir.
+## Já o estudou, e lhe vê as costas ou a volta acabou. Se ainda está no véu, rasga-o um instante
+## antes do bote para o jogador ter tempo de reagir.
 func _may_pounce(creature: Creature, to_prey: Vector3) -> bool:
 	var is_behind: bool = ArmorTactics.front_of(creature.prey).dot(-to_prey.normalized()) < BACK_COS
 	var veil: ShadowVeil = ShadowVeil.of(creature)
@@ -161,9 +214,6 @@ func _may_pounce(creature: Creature, to_prey: Vector3) -> bool:
 		return false
 
 	if creature._cooldown > 0.0 or not (is_behind or _pass_left <= 0.0):
-		return false
-
-	if _pass_left > -TURN_SECONDS and _is_crowded(creature):
 		return false
 
 	if veil.is_covering():
@@ -180,23 +230,18 @@ func _may_pounce(creature: Creature, to_prey: Vector3) -> bool:
 	return true
 
 
-## Outra já está no meio da cadeia dela.
-static func _is_crowded(creature: Creature) -> bool:
-	for member in creature.group:
-		if member != creature and is_instance_valid(member) and member.has_lunge_turn():
-			return true
-
-	return false
-
-
 func _start_pass(creature: Creature) -> void:
 	creature._artist.opens_from = _between(creature, POUNCE_FROM)
 	_pass_left = _between(creature, PASS_SECONDS)
 	_side = -_side if creature._random.randf() < 0.5 else _side
 
 
-## Agachada em redor dele, de frente para ele, para as costas pelo lado mais curto.
+## Agachada em redor dele, de frente para ele, para as costas pelo lado mais curto. Some no véu ao
+## dar a volta (fora do aviso de bote e da pausa após ser descoberta); barrada por parede, vira.
 func _prowl(delta: float, creature: Creature, to_prey: Vector3, is_seen: bool) -> void:
+	var out: Vector3 = -to_prey.normalized()
+	var way: Vector3
+
 	_weave_left -= delta
 
 	if _weave_left <= 0.0:
@@ -206,35 +251,39 @@ func _prowl(delta: float, creature: Creature, to_prey: Vector3, is_seen: bool) -
 	if not is_seen:
 		_side = signf(_angle_to_back(creature))
 
-	_go_round(
-		delta,
-		creature,
-		to_prey,
-		clampf(_radius - to_prey.length(), -1.2, 1.2),
-		PROWL_SPEED if is_seen else UNSEEN_SPEED
-	)
-
-
-## De lado em volta dele, away para fora da roda. Some no véu ao dar a volta nas costas do herói
-## (fora do aviso de bote e da pausa após ser descoberta). Barrada por uma parede, vira.
-func _go_round(
-	delta: float, creature: Creature, to_prey: Vector3, away: float, speed: float
-) -> void:
-	var out: Vector3 = -to_prey.normalized()
-	var way: Vector3 = Vector3.UP.cross(out) * -_side + out * away
-	var veil: ShadowVeil = ShadowVeil.of(creature)
-
-	if _reveal_left <= 0.0 and _veil_wait <= 0.0 and not veil.is_covering():
-		veil.cover()
-		_was_covering = veil.is_covering()
-		_veil_health = creature.vitals.value(Vitals.Pool.HEALTH)
-
+	_hide(creature)
+	way = (Vector3.UP.cross(out) * -_side - out * ArmorBand.closing(to_prey.length(), _radius))
 	creature._is_wary = true
-	creature._move_along(way, speed, delta, false)
+	creature._move_along(way, PROWL_SPEED if is_seen else UNSEEN_SPEED, delta, false)
 	creature._face(to_prey, delta)
 
 	if creature.drive != null and creature.drive.is_blocked:
 		_side = -_side
+
+
+func _hide(creature: Creature) -> void:
+	var veil: ShadowVeil = ShadowVeil.of(creature)
+
+	if _reveal_left > 0.0 or _veil_wait > 0.0 or veil.is_covering():
+		return
+
+	veil.cover()
+	_was_covering = veil.is_covering()
+	_veil_health = creature.vitals.value(Vitals.Pool.HEALTH)
+
+
+## Um golpe do herói rasgou o véu: ela não some de novo tão cedo.
+func _keep_veil(delta: float, creature: Creature) -> void:
+	var is_covering: bool = ShadowVeil.of(creature).is_covering()
+	var is_hurt: bool = creature.vitals.value(Vitals.Pool.HEALTH) < _veil_health - 0.01
+
+	_reveal_left = maxf(_reveal_left - delta, 0.0)
+	_veil_wait = maxf(_veil_wait - delta, 0.0)
+
+	if _was_covering and not is_covering and is_hurt:
+		_veil_wait = VEIL_COOLDOWN
+
+	_was_covering = is_covering
 
 
 ## Do rumo das costas do herói ao rumo em que ela está, com sinal.

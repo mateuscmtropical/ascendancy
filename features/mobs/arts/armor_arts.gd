@@ -178,7 +178,6 @@ const ASSASSIN: Dictionary = {
 	"go_on": 0.85,
 	"rush": 1.1,
 	"rest": 0.9,
-	"ends": &"catch_breath",
 	"moves":
 	{
 		&"twin_stab":
@@ -218,7 +217,7 @@ const ASSASSIN: Dictionary = {
 			"recover": 0.5,
 			"range": Vector2(0.0, 2.3),
 			"weight": 0.8,
-			"then": [&"spin_cut", &"slip_away", &"grave_spiral"],
+			"then": [&"spin_cut", &"grave_spiral"],
 		},
 		# Quase deitada na volta, uma lâmina depois da outra.
 		&"spin_cut":
@@ -233,7 +232,7 @@ const ASSASSIN: Dictionary = {
 			"range": Vector2(0.0, 2.2),
 			"weight": 0.7,
 			"rounds": true,
-			"then": [&"slip_away", &"twin_stab"],
+			"then": [&"twin_stab", &"slice"],
 		},
 		# As duas de cima para o lado, a mão no chão, e o calcanhar dá a volta rente por cima dela.
 		&"heel_wheel":
@@ -249,7 +248,7 @@ const ASSASSIN: Dictionary = {
 			"weight": 0.9,
 			"rounds": true,
 			"breaks": true,
-			"then": [&"slip_away", &"twin_stab", &"flurry"],
+			"then": [&"twin_stab", &"flurry"],
 		},
 		&"dash_stab":
 		{
@@ -286,7 +285,7 @@ const ASSASSIN: Dictionary = {
 			"recover": 0.55,
 			"range": Vector2(0.0, 2.4),
 			"weight": 0.7,
-			"then": [&"slip_away"],
+			"then": [&"spin_cut"],
 		},
 		# As duas cravadas no chão, e de lá ela se arranca deitada no ar, rodando no próprio corpo;
 		# cai em pé e as duas se cruzam.
@@ -311,7 +310,7 @@ const ASSASSIN: Dictionary = {
 			"weight": 0.6,
 			"chases": true,
 			"slams": 1,
-			"then": [&"slip_away"],
+			"then": [&"twin_stab"],
 		},
 		# Sai do chão de braços cruzados, abre no alto, e as duas descem com o peso todo.
 		&"heart_seeker":
@@ -329,30 +328,18 @@ const ASSASSIN: Dictionary = {
 			"weight": 0.9,
 			"chases": true,
 			"slams": true,
-			"then": [&"spin_cut", &"slip_away"],
+			"then": [&"spin_cut", &"slice"],
 		},
-		# Um mortal para trás; de lá ela volta voando.
+		# Um mortal curto para trás: no revezamento (ArmorStalk) ela sai com ele, e a outra já entrou.
 		&"slip_away":
 		{
 			"clip": &"armor/Assassin_Away",
 			"strikes": [],
-			"steps": [Vector3(0.1, 0.44, -4.2)],
-			"hop": 1.0,
+			"steps": [Vector3(0.1, 0.44, -2.8)],
+			"hop": 0.9,
 			"recover": 0.52,
-			"range": Vector2(0.0, 3.0),
-			"weight": 0.25,
-			"carry": 0.0,
-			"then": [&"dash_stab", &"heart_seeker"],
-		},
-		# O fim de toda cadeia: um punho no chão, a cabeça pendurada, o peito arfando. É a vez do herói
-		# (ends): sem isto ela saía de lado na hora, e não havia quando bater nela.
-		&"catch_breath":
-		{
-			"clip": &"armor/Assassin_Winded",
-			"strikes": [],
-			"recover": 1.05,
-			"blend": 0.2,
 			"range": NEVER,
+			"carry": 0.0,
 		},
 	},
 }

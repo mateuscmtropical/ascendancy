@@ -64,6 +64,13 @@ func test_every_shot_leaves_the_hand_of_who_shoots() -> void:
 					AT_HAND,
 					"%s %s" % [listed[1], name]
 				)
+				var toward := shot.global_position.direction_to(_hero.global_position)
+				var way: Vector3 = (
+					shot._velocity.normalized()
+					if shot is CreatureArrow
+					else shot.global_position.direction_to(shot.target)
+				)
+				assert_gt(way.dot(toward), 0.0, "%s %s" % [listed[1], name])
 				shot.free()
 
 		guard.free()

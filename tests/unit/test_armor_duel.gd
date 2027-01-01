@@ -30,6 +30,17 @@ func test_dodging_gets_away_from_every_blow_and_finds_the_opening_at_the_end() -
 		)
 
 
+## Itens 45 e 46: os três guerreiros juntos e as três assassinas em revezamento, sem folga; e ainda
+## assim ele se esquiva de quase todo golpe, e vence.
+func test_dodging_gets_away_from_three_at_once() -> void:
+	for role: String in [ArmorTactics.WARRIOR, ArmorTactics.ASSASSIN]:
+		var duel: Dictionary = _duel({"tactic": "patient", "role": role, "count": 3})
+
+		assert_true(duel["won"], role)
+		assert_gt(duel["throws"], 12.0, role + ": elas não lhe dão folga")
+		assert_lt(duel["hurts"], duel["throws"] * 0.1, role + ": quase nenhum golpe pega")
+
+
 ## Eram 2 golpes pelas costas e 3 de frente.
 func test_a_strong_hero_of_level_seven_needs_more_than_three_blows() -> void:
 	assert_between(int(_duel({"tactic": "back"})["blows"]), 5, 6)
