@@ -235,5 +235,17 @@ const MAGE: Dictionary = {
 			"carry": 0.0,
 			"then": [&"second_orb", &"palm_orb", &"orb_fan"],
 		},
+		# Correu dele até não poder mais (ArmorSkirmish): o cajado no chão, e ela pendurada nele,
+		# arfando. É a vez do herói.
+		&"catch_breath":
+		{
+			"clip": &"armor/Mage_Winded",
+			"strikes": [],
+			"asked": true,
+			"recover": 2.0,
+			"blend": 0.16,
+			"range": Vector2(0.0, 11.0),
+			"carry": 0.0,
+		},
 	},
 }

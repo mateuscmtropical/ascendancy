@@ -72,6 +72,8 @@ const FLEE_SECONDS: float = 0.8
 const CORNERED: float = 2.6
 const FLEE_CAST_COOLDOWN: float = 1.7
 const FLEE_ORB_SHARE: float = 0.7
+## O descanso dela quando acaba o fôlego de correr (ArmorSkirmish.BREATH).
+const WINDED: StringName = &"catch_breath"
 
 var role: String = WARRIOR
 ## Quanto de desnível ela ainda vê e persegue.
@@ -242,8 +244,8 @@ static func front_of(prey: Node3D) -> Vector3:
 	return (model if model != null else prey).global_basis.z
 
 
-## Cura quem precisa; de quem chega perto foge correndo e lança magia para atrasá-lo; senão solta o
-## orbe em quem vê, e entre um e outro não para (ArmorSkirmish).
+## Cura quem precisa; de quem chega perto foge correndo e lança magia para atrasá-lo, até perder o
+## fôlego; senão solta o orbe em quem vê, e entre um e outro não para (ArmorSkirmish).
 func _cast(delta: float, creature: Creature) -> void:
 	var distance: float = (
 		creature._flat(creature.prey.global_position - creature.global_position).length()
@@ -255,6 +257,9 @@ func _cast(delta: float, creature: Creature) -> void:
 	if _channel > 0.0:
 		_go_on_mending(delta, creature)
 
+		return
+
+	if _skirmish.is_spent() and _catch_breath(creature):
 		return
 
 	if _mend_wait <= 0.0 and _find_patient(creature):
@@ -274,6 +279,20 @@ func _cast(delta: float, creature: Creature) -> void:
 		return
 
 	_skirmish.move(delta, creature)
+
+
+## Correu dele até não poder mais: pendura-se no cajado e respira, e é a vez do herói. O golpe que a
+## interrompe não lhe devolve o fôlego: ela para de novo.
+func _catch_breath(creature: Creature) -> bool:
+	if creature._artist.is_rested:
+		creature._artist.is_rested = false
+		_skirmish.recover()
+
+		return false
+
+	creature._artist.rest(WINDED)
+
+	return true
 
 
 ## Herói perto: colado nela, o cajado; senão pede &"parting_orb" (quando existir no repertório), ou

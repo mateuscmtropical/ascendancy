@@ -33,6 +33,11 @@ const FLEE_AGAIN: float = 1.6
 ## está de costas para ele.
 const STILL_FLEEING: float = 0.25
 const TURNED_AWAY: float = 0.6
+## O fôlego de quem foge: quantos segundos ela corre ao todo, e quanto volta por segundo andando de
+## lado. Gasto, a maga para e respira (ArmorTactics.WINDED): antes o herói, preso e atrasado pelos
+## orbes dela, dava voltas no salão por mais de um minuto sem a alcançar.
+const BREATH: float = 4.5
+const BREATH_BACK: float = 0.6
 
 var _role: String
 var _side: float = 1.0
@@ -40,6 +45,7 @@ var _range: float = 0.0
 var _leg_left: float = 0.0
 var _flee_left: float = 0.0
 var _flee_wait: float = 0.0
+var _breath: float = BREATH
 var _look_left: float = 0.0
 var _way_out: Vector3
 
@@ -90,6 +96,17 @@ func is_fleeing() -> bool:
 	return _flee_left > 0.0
 
 
+## Correu tudo o que podia.
+func is_spent() -> bool:
+	return _breath <= 0.0
+
+
+## Respirou até o fim: pode correr de novo.
+func recover() -> void:
+	_breath = BREATH
+	_flee_left = 0.0
+
+
 ## No meio de um golpe que sai correndo ela não para nem se vira antes do fim dele.
 func keep_fleeing() -> void:
 	if is_fleeing():
@@ -120,6 +137,7 @@ func flee(creature: Creature, seconds: float) -> void:
 
 
 func _run_off(delta: float, creature: Creature, away: Vector3) -> void:
+	_breath -= delta
 	_flee_left -= delta
 	_look_left -= delta
 
@@ -166,6 +184,7 @@ func _strafe(delta: float, creature: Creature, to_prey: Vector3) -> void:
 	var out: Vector3 = -to_prey.normalized()
 	var way: Vector3
 
+	_breath = minf(_breath + delta * BREATH_BACK, BREATH)
 	_leg_left -= delta
 
 	if _leg_left <= 0.0:
