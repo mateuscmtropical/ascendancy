@@ -35,10 +35,10 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 	"oaths":
 	{
 		"room": "Hall of oaths",
-		"from": Vector3(27.0, 0.05, 12.0),
+		"from": Vector3(22.8, 0.05, 12.0),
 		"look": Vector3(60.0, 3.0, 12.0),
-		"seconds": 40.0,
-		"spells": [[9.0, 2, 1.1]],
+		"seconds": 90.0,
+		"spells": [[14.0, 2, 1.1], [34.0, 2, 1.1]],
 	},
 	"crypt":
 	{

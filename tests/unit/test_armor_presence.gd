@@ -22,6 +22,11 @@ const ELBOW: float = 0.5
 const RISER: float = 0.3
 ## De quantos lados, pelo menos, se chega a qualquer uma.
 const FEWEST_WAYS: int = 5
+const FIRST_HALL: String = "Hall of oaths"
+## [até onde ele veio pelo tapete (x da planta), quantas estão acordadas].
+const AWAKE_BY_STEP: Array[Array] = [[24.4, 0], [28.0, 2], [36.0, 4], [46.5, 6]]
+## Passos que bastam para a que o vê dar por ele.
+const NOTICING: int = 4
 
 var _halls: KeepHalls
 var _hero: PlayerController
@@ -53,6 +58,41 @@ func after_all() -> void:
 func test_no_armor_of_the_halls_lets_the_hero_strike_first() -> void:
 	for listed: Array in HallsDressing.GUARDS:
 		await _run_at_it_from_every_side(listed)
+
+
+## Item 33 (o dono: "só 3 armaduras no começo, poderia ter mais"): são seis, e chegam aos pares,
+## conforme ele avança pelo tapete; quem está na porta ainda escolhe se entra.
+func test_the_first_hall_wakes_its_six_pair_by_pair() -> void:
+	var band: HallGuards = _halls.guards[FIRST_HALL]
+
+	_hero.global_position = _halls.global_position + Vector3(0.0, 90.0, 0.0)
+	band.dismiss()
+	HallsDressing.guards_of(FIRST_HALL).map(band._raise_one)
+	assert_eq(band.band().size(), 6)
+
+	for guard in band.band():
+		guard.set_physics_process(false)
+
+	await wait_physics_frames(1)
+
+	for listed: Array in AWAKE_BY_STEP:
+		assert_eq(_awake_with_hero_at(band, listed[0]), listed[1], "hero at x %.1f" % listed[0])
+
+	band.dismiss()
+
+
+func _awake_with_hero_at(band: HallGuards, along: float) -> int:
+	_hero.global_position = _halls.to_global(Vector3(along, 0.05, 12.0))
+
+	for guard in band.band():
+		range(NOTICING).map(func(_step: int) -> void: guard._physics_process(STEP))
+
+	return (
+		band
+		. band()
+		. filter(func(guard: Creature) -> bool: return guard.mood() != Creature.Mood.WANDER)
+		. size()
+	)
 
 
 func _run_at_it_from_every_side(listed: Array) -> void:
