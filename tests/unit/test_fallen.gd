@@ -43,12 +43,12 @@ func test_who_sits_has_something_behind_him() -> void:
 		if seats.is_empty():
 			continue
 
-		var room: HallRoom = HallRoom.raise(title, DungeonKit.of_all(KITS))
+		var stones: StaticBody3D = _stones_of(title)
 
-		add_child(room)
+		add_child(stones)
 		await wait_physics_frames(2)
 		assert_eq(seats.filter(_has_his_back_free), [], title)
-		room.free()
+		stones.free()
 
 
 func test_nobody_wakes_on_top_of_them() -> void:
@@ -74,6 +74,22 @@ static func _placed(piece: String) -> Array:
 	return HallsPlan.ROOMS.keys().reduce(
 		func(found: Array, title: String) -> Array: return found + _pieces(title, piece), []
 	)
+
+
+## Só o que é sólido no cômodo, sem nada que se desenhe.
+static func _stones_of(title: String) -> StaticBody3D:
+	var kit: DungeonKit = DungeonKit.of_all(KITS)
+	var body: StaticBody3D = StaticBody3D.new()
+
+	for piece: Array in HallsPlan.pieces_of(title) + HallsDressing.pieces_of(title):
+		DungeonGate.add_solids(
+			body,
+			kit.shapes_of(piece[0]).map(
+				func(solid: Array) -> Array: return [solid[0], piece[1] * (solid[1] as Transform3D)]
+			)
+		)
+
+	return body
 
 
 static func _triangles(mesh: Mesh) -> int:
