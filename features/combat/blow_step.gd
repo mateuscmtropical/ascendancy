@@ -45,6 +45,16 @@ static func speed(fighter: UnarmedFighter, advanced: float) -> float:
 	return fighter.lunge_metres * (_covered_at(now) - _covered_at(before)) / advanced
 
 
+## How far (m) the blow of `fighter` still has to lunge until its strike, for the feet to go there.
+static func left(fighter: UnarmedFighter) -> float:
+	var pace: float = maxf(fighter.animation_speed_of(fighter.current_move()), 0.01)
+	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[fighter.current_move()]
+	var window: float = minf(strike / pace, TUNING.lunge_seconds)
+	var now: float = 1.0 - (strike - fighter.move_seconds()) / pace / window
+
+	return fighter.lunge_metres * (1.0 - _covered_at(now))
+
+
 ## The ground velocity with the lunge in it: at least as fast along `forward` as the lunge. A body
 ## backing away is left alone, and so is one already walking faster.
 static func stepped(

@@ -133,6 +133,9 @@ func place(
 		WeaponHands.MAIN_BONE,
 		WeaponHands.MAIN_GRIP_BASIS
 	)
+	_watch_points(
+		main if is_main_in_hand else null, off if is_off_in_hand and not is_off_a_shield else null
+	)
 	_hang(_main_swing, main_weapon, null if is_main_in_hand else main, false)
 	_hang(
 		_off_swing,
@@ -251,6 +254,14 @@ func _mount(
 		mounted.get_parent().set_meta(HAND_META, bone)
 
 	return mounted
+
+
+## The blades in the hands stay over the ground (PointGuard).
+func _watch_points(main: Node3D, off: Node3D) -> void:
+	var points: PointGuard = HeroFeet.of(_model).points
+
+	points.watch(WeaponHands.MAIN_BONE, main)
+	points.watch(WeaponHands.OFF_BONE, off)
 
 
 ## The scabbard on the belt for a sword, in the hand or sheathed; the swing moves both.

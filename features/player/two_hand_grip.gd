@@ -64,7 +64,7 @@ func attach(weapon: Node3D) -> void:
 	skeleton = model.skeleton()
 	_modifier = LeftArmGrip.new()
 	_modifier.weapon = weapon
-	_modifier.off_grip_local = _local_position_in(weapon, off_grip)
+	_modifier.off_grip_local = local_position_in(weapon, off_grip)
 	_modifier.active = true
 	skeleton.add_child(_modifier)
 	_keep_last()
@@ -133,7 +133,7 @@ func _keep_last() -> void:
 
 
 ## Posição de `marker` no espaço local de `weapon`, mesmo que haja nós intermediários no glb.
-static func _local_position_in(weapon: Node3D, marker: Node3D) -> Vector3:
+static func local_position_in(weapon: Node3D, marker: Node3D) -> Vector3:
 	var point: Vector3 = Vector3.ZERO
 	var cursor: Node3D = marker
 
