@@ -177,6 +177,20 @@ func test_released_sprint_does_not_turn_a_fresh_click_into_a_running_cut() -> vo
 	assert_false(FighterMoves.RUNNING_MOVES.has(fighter.current_move()))
 
 
+func test_focus_loss_during_pause_clears_keys_pressed_inside_the_menu() -> void:
+	get_tree().paused = true
+	_send_key(KEY_SHIFT, true, true)
+	_send_key(KEY_UP, true, true)
+	_player.propagate_notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	get_tree().paused = false
+	await wait_physics_frames(30)
+
+	assert_false(Input.is_action_pressed(&"sprint"))
+	assert_false(Input.is_action_pressed(&"move_forward"))
+	assert_lt(_ground_speed(), 0.05)
+	assert_eq(_player._stance, PlayerController.Stance.IDLE)
+
+
 func _send_key(code: Key, pressed: bool, shift: bool, echo: bool = false) -> void:
 	var ev: InputEventKey = InputEventKey.new()
 	ev.physical_keycode = code

@@ -13,7 +13,7 @@ signal move_started(move: StringName)
 ## Um acerto dele chegou, pegue alguém ou não (BossCatalog: segundo, força, alcance, arco).
 signal landed(strike: Vector4)
 
-enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW }
+enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW, DEAD }
 
 const WAITING_CLIP: StringName = &"Waiting"
 const RISE_CLIP: StringName = &"Rise"
@@ -133,7 +133,7 @@ func _arts() -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
-	if HitFreeze.is_held(self):
+	if _state == State.DEAD or HitFreeze.is_held(self):
 		return
 	var act: Callable = _act_by_state[_state]
 	var walk: float = _info["speed"].x
@@ -269,19 +269,26 @@ func lose_poise(share: float) -> void:
 	_drain_poise(_full_poise() * share)
 
 
+## A falling load takes all remaining poise in one blow.
+func break_posture() -> void:
+	_drain_poise(_poise)
+
+
 func _drain_poise(amount: float) -> void:
-	if vitals.is_dead() or _state in [State.BROKEN, State.VOW, State.RISING]:
+	if not is_fighting() or _state in [State.BROKEN, State.VOW, State.RISING]:
 		return
+
+	# Below the threshold even timely defences must leave his posture intact.
+	if _info.has("stun_strength") and prey is PlayerController:
+		var combat: PlayerCombat = prey.get_node_or_null(^"PlayerCombat")
+		var needed: int = _info["stun_strength"]
+
+		if combat == null or combat.attributes.level_of(HeroAttributes.Stat.STRENGTH) < needed:
+			return
 
 	_poise -= amount
 
-	if _poise <= 0.0:
-		break_posture()
-
-
-## Fica aberto agora, seja qual for a postura (a pilha de pedras que caiu nele, FallingLoad).
-func break_posture() -> void:
-	if not is_fighting() or _state in [State.BROKEN, State.VOW, State.RISING]:
+	if _poise > 0.0:
 		return
 
 	_poise = _full_poise()
@@ -478,6 +485,9 @@ func _boss_body() -> BossBody:
 
 
 func _die() -> void:
+	# End the move for BossHazards and clear the queued clip before Death finishes.
+	_enter(State.DEAD)
+	_boss_body().settle()
 	_voice.cue(&"fall")
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)
