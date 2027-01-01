@@ -320,11 +320,12 @@ def faced(pose: Pose, yaw: float, lean: float, side: float = 0.0, share: float =
     return pose
 
 
-def watching(pose: Pose, share: float = 0.85, most: float = 1.15) -> Pose:
-    """The eyes on the prey, as far as a neck turns: the clips look at the ground with the trunk."""
+def watching(pose: Pose, share: float = 0.85, most: float = 1.15, prey: float = 0.0) -> Pose:
+    """The eyes on the prey, as far as a neck turns: the clips look at the ground with the trunk. prey: how far to its left
+    it is (radians), past half a turn when it is looked at over the other shoulder."""
     rest = pose.rig.rest_world[1]
     chest, up = heading(pose, "spine_03")[0], heading(pose, "Head")[1]
-    look = times(about((0, 1, 0), chest + np.clip(-chest, -most, most)), about((1, 0, 0), -np.clip(up, -0.25, 0.1)))
+    look = times(about((0, 1, 0), chest + np.clip(prey - chest, -most, most)), about((1, 0, 0), -np.clip(up, -0.25, 0.1)))
 
     for bone, part in (("neck_01", 0.5), ("Head", 1.0)):
         pose.lay(bone, slerp(pose.turn(bone), times(look, rest[pose.rig.at[bone]]), share * part))
