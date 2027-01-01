@@ -22,6 +22,8 @@ CAPTAINS = "espada_do_capitao"
 GRIP = (-0.07, 0.07)  # of that sword, along its blade
 NOT_CARVED = ("M_ArmorEyes",)
 CLOTH = "M_ArmorCloth"
+NECK = 1.535  # how high the rim of the helm is on a knight who stands
+HELM_SLOTS = {"M_ArmorPlate": "M_ArmorPlate", "M_ArmorRim": "M_ArmorRim", "M_ArmorVoid": "dark", CLOTH: "cloth"}
 
 
 def welded(points: np.ndarray, normals: np.ndarray, faces: np.ndarray) -> tuple:
@@ -275,6 +277,30 @@ class Arms:
         return found
 
 
+def helm() -> list:
+    """The helm of the knights who walk the keep, in parts like those of Arms.of(): its rim about the origin, its crown to
+    +Y, looking to +Z. Nobody is in it, so its eyes are out; the plume is the part in "cloth"."""
+    source = Glb(ARMOUR)
+    head = [source.nodes[joint]["name"] for joint in source.json["skins"][0]["joints"]].index("Head")
+    found = []
+
+    for piece in source.json["meshes"][0]["primitives"]:
+        slot = HELM_SLOTS.get(source.json["materials"][piece["material"]]["name"])
+        if slot is None:
+            continue
+        held_ = {key: source.read(index) for key, index in piece["attributes"].items()}
+        faces = source.read(piece["indices"])[:, 0].astype(int).reshape(-1, 3)
+        of_head = (held_["WEIGHTS_0"] * (held_["JOINTS_0"] == head)).sum(1) > 0.5
+        faces = faces[of_head[faces].all(1)]
+        used = np.unique(faces)
+        places, drawing = held_["POSITION"][used].astype(float), held_["TEXCOORD_0"][used].astype(float)
+        kept, faces = welded(np.hstack([places, drawing * 0.1]), held_["NORMAL"][used], np.searchsorted(used, faces))
+        colours = held_["COLOR_0"][used][kept][:, :3].astype(float)
+        found.append((slot, places[kept] - (0.0, NECK, 0.0), faces, drawing[kept], colours))
+
+    return found
+
+
 def stone_sword(long_grip: float = 2.0) -> tuple:
     """The captain's sword, all of one stuff, its grip made for two hands; the blade along +Y from the middle of it."""
     parts, points, faces = Arms.of(CAPTAINS), [], []
@@ -357,11 +383,18 @@ def lowest(name: str, turn: np.ndarray, size: float = 1.0, cut=None) -> float:
 
 def hang(piece, name: str, turn: np.ndarray, place, size: float = 1.0, tint: float = 1.0, cut=None) -> None:
     """A weapon of the game in the piece, in its own materials. cut: what breaks it, a function of a shape."""
-    for material, points, faces, drawing, colours in Arms.of(name):
+    lay(piece, Arms.of(name), turn, place, size, tint, cut)
+
+
+def lay(piece, parts: list, turn: np.ndarray, place, size: float = 1.0, tint=1.0, cut=None) -> None:
+    """Parts like those of Arms.of() and helm() in the piece. tint: how much of their colour is left, or a function that
+    says so of the points where they are."""
+    for material, points, faces, drawing, colours in parts:
         shape = (points, faces, np.zeros(len(points)))
         if cut is not None:
             shape = cut(shape)
         placed, faces, _ = moved(shape, turn, place, size)
+        hues = np.clip(colours * (tint(placed) if callable(tint) else tint), 0.0, 1.0)
         verts = [piece.mesh.verts.new(tuple(float(one) for one in point)) for point in placed]
         slot = piece.slot(material)
 
@@ -370,5 +403,5 @@ def hang(piece, name: str, turn: np.ndarray, place, size: float = 1.0, tint: flo
             face.material_index, face.smooth = slot, True
             face.normal_update()
             for loop, index in zip(face.loops, side):
-                loop[piece.color] = (*(float(one * tint) for one in colours[index]), 1.0)
+                loop[piece.color] = (*(float(one) for one in hues[index]), 1.0)
                 loop[piece.uv].uv = (float(drawing[index][0]), 1.0 - float(drawing[index][1]))

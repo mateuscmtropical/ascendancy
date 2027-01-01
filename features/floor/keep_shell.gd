@@ -2,7 +2,8 @@ class_name KeepShell
 extends DungeonKeep
 ## O castelo das armaduras vivas visto do mundo quando ninguém entra por ele (SealedKeep): os muros
 ## e os telhados do mapa do dono, com os sólidos deles e um desenho por peça. Piso, objeto, estátua,
-## baú, água e luz ficam de fora: são o que só se via lá dentro.
+## baú, água e luz ficam de fora: são o que só se via lá dentro. Do portão antigo (oath_gate) fica
+## só o sólido: as folhas e as espadas de hoje são da SealedKeep.
 
 const OUTER: Array[String] = [
 	"curtain_stub",
@@ -16,7 +17,6 @@ const OUTER: Array[String] = [
 	"keep_standard",
 	"keep_timber",
 	"keep_wall",
-	"oath_gate",
 	"oath_headframe",
 ]
 

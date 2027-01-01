@@ -8,8 +8,11 @@ const BOSS: StringName = &"boss_2"
 const WORLD: int = 1
 ## O tempo da tela escura, com folga (s).
 const CROSSING: float = 6.0
-## Até onde vão as espadas fincadas diante do portão (m).
-const SWORDS: float = 4.7
+## Até onde vão as espadas fincadas diante do portão (m), e quantas são.
+const SWORDS: float = 5.6
+const THIRTEEN: int = 13
+## Até onde a quina do muro do castelo avança entre as jambas do portão (m).
+const WALL_CORNER: float = 0.57
 
 var _castle: SealedKeep
 var _hero: PlayerController
@@ -71,6 +74,59 @@ func test_the_choice_is_offered_only_before_the_gate() -> void:
 		_hit(_front(KeepVisit.ARRIVAL) + Vector3.UP, _front(1.6) + Vector3.UP).is_empty(),
 		"a free way to the gate"
 	)
+
+
+## O cristal do carma do herói tapava o meio do convite.
+func test_the_choice_is_read_over_the_crystal_of_the_hero() -> void:
+	var prompt: Label3D = _castle.door.give._prompt
+	var letters: float = prompt.font_size * prompt.pixel_size
+
+	assert_gt(
+		_castle.door.to_local(prompt.global_position).y - letters, PlayerCombat.CRYSTAL_HEIGHT + 0.5
+	)
+	assert_gt(letters, 0.2)
+
+
+## O portão antigo era de caixas, com a quina do muro do castelo atravessada no meio das folhas. Só
+## o sólido dele ficou, e as folhas de hoje passam inteiras à frente da quina.
+func test_the_leaves_stand_clear_of_the_corner_of_the_wall() -> void:
+	var leaves: AABB = _piece("gate_doors").mesh.get_aabb()
+
+	assert_null(_castle.keep.find_child("OathGate*", true, false), "the old one is not drawn")
+	assert_gt(leaves.end.z, WALL_CORNER + 0.1)
+	assert_gt(leaves.size.x, 7.0, "jamb to jamb")
+	assert_almost_eq(leaves.end.y, 6.5, 1.0)
+
+
+## Treze espadas, todas com sólido, em duas alas: quem vai até a porta não esbarra em nenhuma, e a
+## câmera atrás dele não vê o convite por trás de um elmo.
+func test_thirteen_swords_line_the_way_and_none_stands_in_it() -> void:
+	var kit: DungeonKit = DungeonKit.of_all(SealedKeep.KITS)
+	var feet: Array = kit.shapes_of("gate_vigil").map(
+		func(solid: Array) -> Vector3:
+			return solid[1] * (solid[0] as Shape3D).get_debug_mesh().get_aabb().get_center()
+	)
+
+	assert_eq(feet.size(), THIRTEEN)
+
+	for foot: Vector3 in feet:
+		assert_gt(absf(foot.x), 1.6, str(foot))
+		assert_between(foot.z, 1.5, SWORDS)
+
+
+func _piece(piece: String) -> MeshInstance3D:
+	var kit: DungeonKit = DungeonKit.of_all(SealedKeep.KITS)
+	var shown: Array = _castle.get_children().filter(
+		func(one: Node) -> bool:
+			return (
+				one is MeshInstance3D
+				and one.mesh.get_aabb().is_equal_approx(kit.mesh_of(piece).get_aabb())
+			)
+	)
+
+	assert_eq(shown.size(), 1, piece)
+
+	return shown[0]
 
 
 ## Na saída a câmera ficava entre as espadas, e via o mundo por trás dos elmos.
