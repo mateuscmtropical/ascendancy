@@ -53,16 +53,16 @@ STOP = {
 }
 WOUND = {
     "twin_fangs": (11, 6), "low_rake": (10, 5), "fang_flurry": (11, 6), "whirling_fangs": (11, 6), "parting_cut": (10, 5),
-    "falling_scissors": (8, 3), "viper_lunge": (10, 5), RUSH: (6, 0), "drawn_judgement": (7, 0), "Dagger_Winded": (8, 0),
+    "falling_scissors": (8, 3), "viper_lunge": (10, 5), RUSH: (6, 0), "drawn_judgement": (7, 0),
 }
 CHAINS = {
-    "twin_fangs": ("low_rake", "whirling_fangs", "parting_cut", "drawn_judgement", "Dagger_Winded"),
-    "low_rake": ("fang_flurry", "falling_scissors", "drawn_judgement", "Dagger_Winded"),
-    "fang_flurry": ("parting_cut", "drawn_judgement", "Dagger_Winded"),
-    "whirling_fangs": ("falling_scissors", "parting_cut", "drawn_judgement", "Dagger_Winded"),
-    "parting_cut": ("viper_lunge", RUSH, "drawn_judgement", "Dagger_Winded"),
-    "falling_scissors": ("twin_fangs", "drawn_judgement", "Dagger_Winded"),
-    "viper_lunge": ("twin_fangs", "low_rake", "drawn_judgement", "Dagger_Winded"),
+    "twin_fangs": ("low_rake", "whirling_fangs", "parting_cut", "drawn_judgement"),
+    "low_rake": ("fang_flurry", "falling_scissors", "drawn_judgement"),
+    "fang_flurry": ("parting_cut", "drawn_judgement"),
+    "whirling_fangs": ("falling_scissors", "parting_cut", "drawn_judgement"),
+    "parting_cut": ("viper_lunge", RUSH, "drawn_judgement"),
+    "falling_scissors": ("twin_fangs", "drawn_judgement"),
+    "viper_lunge": ("twin_fangs", "low_rake", "drawn_judgement"),
     "drawn_fangs": ("whirling_fangs", "fang_flurry", "parting_cut", "viper_lunge"),
     RUSH: ("low_rake", "whirling_fangs"),
 }

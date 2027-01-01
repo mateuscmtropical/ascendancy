@@ -15,7 +15,6 @@ const PLANTED_CLIPS: Array[StringName] = [
 	&"Rise",
 	&"Vow",
 	&"Broken",
-	&"Winded",
 	&"Death",
 	&"held_overhead",
 	&"broken_vow",
@@ -28,7 +27,7 @@ const PLANTED_CLIPS: Array[StringName] = [
 ## Onde ele a enterra: até quanto (m).
 const DRIVEN: Dictionary[StringName, float] = {&"storm_snare": -0.45, &"storm_verdict": -0.33}
 const KNIGHT_POSES: Array[StringName] = [
-	&"Waiting", &"Rise", &"Vow", &"Broken", &"Winded", &"Death", &"Idle", &"Walk", &"Run"
+	&"Waiting", &"Rise", &"Vow", &"Broken", &"Death", &"Idle", &"Walk", &"Run"
 ]
 const KNIGHT_SCENE: PackedScene = preload("res://features/floor/knight_model.tscn")
 const KNIGHT: StringName = &"boss_2"

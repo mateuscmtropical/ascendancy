@@ -126,9 +126,13 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 			"most": 99.0,
 			"go_on": 1.0,
 			"pause": Vector2(0.0, 0.1),
+			# Dono, 01/01: no fim da corrente ele não cansa, anda em volta e estuda o herói.
 			"opening": 1.9,
-			"winded": {KnightArms.DAGGERS: &"Dagger_Winded", KnightArms.SWORD: &"Winded"},
 		},
+		# Dono, 01/01: o golpe "sai lento" e ele "fica muito tempo parado depois".
+		"hold_chance": 0.0,
+		"hurry": 1.7,
+		"returns": KnightReturns.BY_CLIP,
 		"voice": "res://features/floor/knight_voice.gd",
 		"prize": &"oathbreaker",
 		"set": BossPrizes.KNIGHT_SET,

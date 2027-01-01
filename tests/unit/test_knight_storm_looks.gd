@@ -21,8 +21,10 @@ func before_each() -> void:
 ## The sword is lit by the sky and the light breaks where he falls; whatever cuts it short puts it
 ## out too.
 func test_the_blade_of_light_lives_from_the_sky_to_the_floor() -> void:
+	var lit: float = KnightStormWake.LANCE[VERDICT].x
+
 	_model._animation_player.play(VERDICT)
-	_play(1.4)
+	_play(lit - 0.1)
 	assert_null(_model._storm._lance)
 	_play(0.2)
 	assert_not_null(_model._storm._lance)
@@ -31,17 +33,15 @@ func test_the_blade_of_light_lives_from_the_sky_to_the_floor() -> void:
 		KnightStormWake.FEET.size() * KnightStormWake.LEG_WIDTHS.size(),
 		"he stands on two legs of light"
 	)
-	_model._animation_player.play(&"Winded")
+	_model._animation_player.play(&"Broken")
 	_play(0.05)
 	assert_null(_model._storm._lance)
 	assert_eq(_model._storm._legs.size(), 0)
 
 
 func test_each_dash_leaves_his_shape_behind() -> void:
-	var echoes: Array = KnightStormWake.ECHOES[DASHES]
-
 	_model._animation_player.play(DASHES)
-	_play(echoes[0] - 0.05)
+	_play(KnightMoves.MOVES[DASHES]["steps"][0].x - 0.05)
 	assert_eq(_shapes().size(), 0)
 	_play(0.1)
 	assert_eq(_shapes().size(), 1)

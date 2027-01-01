@@ -7,7 +7,7 @@ const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const STEP: float = 1.0 / 60.0
 const VERDICT: StringName = &"storm_verdict"
 ## He hangs at the top of his last leap in this second of it.
-const HANGS: float = 2.3
+const HANGS: float = 1.5
 const ENERGY: float = 90.0
 const CHEST: float = 1.2
 
