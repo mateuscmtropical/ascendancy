@@ -170,3 +170,22 @@ func _turned_from_hero(guard: Creature) -> float:
 	var to_hero: Vector3 = guard._flat(_hero.global_position - guard.global_position)
 
 	return rad_to_deg(guard.global_basis.z.angle_to(to_hero))
+
+
+## Quem passa a galope pela retaguarda ainda acorda as ajoelhadas, mesmo sem entrar no cone.
+func test_riding_past_the_statue_and_tomb_wakes_the_kneeling_guards() -> void:
+	var speed: float = RideTuning.SPEED_BY_STANCE[PlayerController.Stance.SPRINT]
+	for listed: Array in HallsDressing.GUARDS:
+		if listed[2] != "kneel":
+			continue
+		var guard := await _raise(listed)
+		var back := -guard.global_basis.z
+		var stood := guard.global_position
+		var far := _free_way(guard, back)
+		assert_gt(far, BLADE)
+		while far > BLADE:
+			_hero.global_position = stood + back * far + Vector3.UP * _floor(guard, back, far)
+			guard._physics_process(STEP)
+			far -= speed * RideTuning.TURBO_SPEED_SCALE * STEP
+		assert_ne(guard.mood(), Creature.Mood.WANDER, str(listed))
+		guard.free()

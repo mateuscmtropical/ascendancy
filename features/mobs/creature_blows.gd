@@ -222,7 +222,7 @@ func forced_stun(creature: Creature, seconds: float, is_breaking: bool, is_block
 	if is_breaking:
 		return Creature.BREAK_STUN_SECONDS
 
-	if needed <= 0 or is_blocked or not _is_new_blow:
+	if needed <= 0 or is_blocked or not _is_new_blow or ArmorGuard.keeps_turn(creature):
 		return 0.0
 
 	if is_knight_armor(creature) and not can_stun_knight(creature._last_striker):

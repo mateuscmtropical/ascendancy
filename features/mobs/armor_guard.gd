@@ -87,6 +87,12 @@ static func held_by(creature: Creature) -> ArmorGuard:
 	return creature.tactics.guard if creature.tactics != null else null
 
 
+## Magia e golpes nas costas ainda ferem, mas não interrompem a cadeia de aço.
+## A defesa na hora tem seu próprio caminho (TimelyDefence).
+static func keeps_turn(creature: Creature) -> bool:
+	return held_by(creature) != null and creature._artist.holds_turn()
+
+
 ## O que segura este golpe de mão agora.
 func hold_of(impact: Impact) -> Hold:
 	var blow: Impact = impact.whole if impact.whole != null else impact

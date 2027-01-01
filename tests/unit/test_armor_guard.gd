@@ -275,3 +275,155 @@ func _seen_armor() -> Creature:
 	await wait_seconds(0.9)
 
 	return armor
+
+
+## A magia e as costas deixam passar o dano, mas o terceiro acerto não rouba a vez dela.
+func test_unblocked_hits_cannot_break_poise_in_the_middle_of_a_chain() -> void:
+	var hero := _hero()
+	var combat: PlayerCombat = hero.get_node(^"PlayerCombat")
+	combat.attributes.set_level(HeroAttributes.Stat.STRENGTH, 18, combat.vitals)
+
+	for role: String in [WARRIOR, ArmorTactics.ASSASSIN]:
+		for spell: bool in [true, false]:
+			var armor := _armor(role)
+			var move := &"measured_cuts" if role == WARRIOR else &"twin_stab"
+			var author: Node3D = hero.get_node(^"FireballSpell") if spell else hero
+			var before := armor.vitals.value(HEALTH)
+			armor._artist.answer(move)
+			for hit in CreatureBlows.HITS_TO_BREAK[ARMOR]:
+				var way := armor.global_basis.z * (-1.0 if spell else 1.0)
+				var impact := _blow(way, 8.0, spell)
+				impact.origin = armor.global_position + Vector3.UP
+				armor.take_world_impact(impact, author)
+			var case := "%s magia=%s" % [role, spell]
+			assert_lt(armor.vitals.value(HEALTH), before, case)
+			assert_false(armor.is_stunned(), case)
+			assert_eq(armor._artist.current(), move, case)
+			armor._artist.drop()
+			for hit in CreatureBlows.HITS_TO_BREAK[ARMOR]:
+				var impact := _blow(armor.global_basis.z, 8.0, spell)
+				impact.origin = armor.global_position + Vector3.UP
+				armor.take_world_impact(impact, author)
+				assert_eq(armor.is_stunned(), hit + 1 == CreatureBlows.HITS_TO_BREAK[ARMOR], case)
+
+
+func test_wind_and_eclipse_do_not_cancel_a_chain_or_play_a_fall_over_it() -> void:
+	for role: String in [WARRIOR, ArmorTactics.ASSASSIN]:
+		var armor := _armor(role)
+		var move := &"measured_cuts" if role == WARRIOR else &"twin_stab"
+		armor._artist.answer(move)
+		SpellTouch.daze(armor, GustSpell.DAZE_SECONDS)
+		assert_eq(armor._artist.current(), move, role)
+		HeavyFall.take(armor, Vector3.FORWARD, true)
+		assert_false(CreatureFlinch.is_down(armor.pose_player()), role)
+		assert_eq(armor._artist.current(), move, role)
+		assert_false(armor.is_stunned(), role)
+
+
+func test_running_charged_and_twin_blows_at_high_level_keep_the_turn() -> void:
+	var hero := _hero()
+	var combat: PlayerCombat = hero.get_node(^"PlayerCombat")
+	var fighter: UnarmedFighter = hero.get_node(^"UnarmedFighter")
+	var sword := WieldedWeapon.of(&"espada_longa")
+	fighter.weapon_by_attack[UnarmedFighter.Attack.SLASH] = sword
+	fighter.weapon_by_attack[UnarmedFighter.Attack.TWIN] = WieldedWeapon.pair(sword, sword)
+	_prey = hero
+	for level in [7, 100, 451]:
+		combat.set_level(level)
+		combat.attributes.set_level(
+			HeroAttributes.Stat.STRENGTH, mini(9 + level, 100), combat.vitals
+		)
+		for move in [
+			FighterMoves.Move.SLASH_RUNNING,
+			FighterMoves.Move.SLASH_HEAVY,
+			FighterMoves.Move.TWIN_SWEEP,
+			FighterMoves.Move.TWIN_HEAVY_CUT
+		]:
+			var armor := _armor()
+			var front := -armor.global_basis.z
+			var before := armor.vitals.value(HEALTH)
+			var twin: bool = (
+				move in [FighterMoves.Move.TWIN_SWEEP, FighterMoves.Move.TWIN_HEAVY_CUT]
+			)
+			fighter._attack = UnarmedFighter.Attack.TWIN if twin else UnarmedFighter.Attack.SLASH
+			var feet := armor.global_position - front * (1.0 + sword.reach)
+			var blow := fighter.impact_of(move, feet, front)
+			var case := "nível %d, golpe %d" % [level, move]
+			assert_almost_eq(before, 380.0 * HeroLevel.damage_scale(level), 0.1, case)
+			armor._artist.answer(&"measured_cuts")
+			armor.take_world_impact(blow, hero)
+			assert_lt(armor.vitals.value(HEALTH), before, case)
+			assert_false(armor.is_stunned(), case)
+			assert_eq(armor._artist.current(), &"measured_cuts", case)
+
+
+func test_at_full_strength_the_guard_breaks_recovers_and_breaks_again() -> void:
+	var hero := _hero()
+	var combat: PlayerCombat = hero.get_node(^"PlayerCombat")
+	combat.set_level(451)
+	combat.attributes.set_level(HeroAttributes.Stat.STRENGTH, 100, combat.vitals)
+	_prey = hero
+	var armor := _armor()
+	armor._cooldown = 10.0
+	watch_signals(armor.tactics.guard)
+	for attempt in 2:
+		assert_true(armor.tactics.guard.is_raised())
+		var blow := _blow(-armor.global_basis.z, HEAVY)
+		blow.origin = armor.global_position + Vector3.UP
+		armor.take_world_impact(blow, hero)
+		assert_signal_emit_count(armor.tactics.guard, "broke", attempt + 1)
+		assert_true(armor.is_stunned())
+		await wait_until(func() -> bool: return not HitFreeze.is_held(armor), 1.0)
+		_step(armor, ArmorGuard.BROKEN_SECONDS + STEP)
+		assert_false(armor.is_stunned())
+		armor.vitals.refill()
+
+
+func test_mounting_cancels_the_pending_blow_and_blocks_a_new_one() -> void:
+	var hero := _hero()
+	var fighter: UnarmedFighter = hero.get_node(^"UnarmedFighter")
+	var mount: MulaSemCabeca = preload("res://features/mobs/mula_sem_cabeca.tscn").instantiate()
+	add_child_autofree(mount)
+	mount.position = Vector3.FORWARD
+	var attack := InputEventAction.new()
+	attack.action = &"attack_punch"
+	attack.pressed = true
+	fighter.request_attack(UnarmedFighter.Attack.PUNCH)
+	assert_true(fighter.is_attacking())
+	hero.ride(mount)
+	assert_true(hero.is_riding())
+	assert_false(fighter.is_attacking())
+	watch_signals(fighter)
+	hero._unhandled_input(attack)
+	fighter.advance(1.0)
+	assert_false(fighter.is_attacking())
+	assert_signal_not_emitted(fighter, "strike_reached")
+	hero.dismount()
+
+
+## A sequência leve de espada longa do herói do item 35, com os seis pontos em Força.
+func test_three_full_longsword_hits_at_level_seven_do_not_kill_a_sworn_guard() -> void:
+	var hero := _hero()
+	var combat: PlayerCombat = hero.get_node(^"PlayerCombat")
+	var fighter: UnarmedFighter = hero.get_node(^"UnarmedFighter")
+	var sword := WieldedWeapon.of(&"espada_longa")
+	fighter._attack = UnarmedFighter.Attack.SLASH
+	fighter.weapon_by_attack[fighter._attack] = sword
+	combat.set_level(7)
+	combat.attributes.set_level(HeroAttributes.Stat.STRENGTH, 16, combat.vitals)
+	_prey = hero
+	for from_front: bool in [true, false]:
+		var armor := _armor()
+		armor.tactics.guard.nerve = 0.0
+		var way := armor.global_basis.z * (-1.0 if from_front else 1.0)
+		for move in [
+			FighterMoves.Move.SLASH_DIAGONAL,
+			FighterMoves.Move.SLASH_HORIZONTAL,
+			FighterMoves.Move.SLASH_RISING
+		]:
+			var before := armor.vitals.value(HEALTH)
+			var feet := armor.global_position - way * (1.0 + sword.reach)
+			armor.take_world_impact(fighter.impact_of(move, feet, way), hero)
+			assert_lt(armor.vitals.value(HEALTH), before)
+		assert_false(armor.vitals.is_dead())
+		assert_eq(armor.is_stunned(), from_front, "só pela frente quebra o escudo")
