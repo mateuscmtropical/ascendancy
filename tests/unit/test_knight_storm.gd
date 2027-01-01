@@ -73,6 +73,22 @@ func test_only_the_first_is_ever_chosen() -> void:
 	assert_false(BossCatalog.moves_in_phase(&"boss_2", 2).has(STRING[0]), "it is of the berserk")
 
 
+## Whichever of the five he stopped at, the last one of all is not the one it began with, and he
+## went into it again at once: three times in a row in a fight of 2027-01-01.
+func test_after_it_he_does_something_else_first() -> void:
+	for blow in STRING:
+		_boss._last_move = blow
+
+		for draw in 40:
+			assert_ne(_boss.pick_move(3.0), STRING[0], "after %s" % blow)
+
+	_boss._last_move = &"cross_cuts"
+
+	var drawn: Array = range(40).map(func(_draw: int) -> StringName: return _boss.pick_move(3.0))
+
+	assert_has(drawn, STRING[0], "but it does come again")
+
+
 func test_he_opens_the_berserk_with_it_when_the_hero_is_in_reach() -> void:
 	BossVow.finish(_boss)
 	assert_eq(_boss.current_move(), STRING[0])
