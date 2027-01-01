@@ -87,6 +87,7 @@ shader = ExtResource("5_sphere")
 shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
 shader_parameter/smoke_ramp = ExtResource("9_smoke_ramp")
 shader_parameter/depth_fade_distance = 1.4
+shader_parameter/hall_fire_share = 0.62
 
 [sub_resource type="SphereMesh" id="sphere_mesh"]
 material = SubResource("sphere_material")
@@ -232,7 +233,7 @@ shader = ExtResource("12_puff")
 
 [sub_resource type="Gradient" id="hall_smoke_gradient"]
 offsets = PackedFloat32Array(0, 0.22, 0.6, 1)
-colors = PackedColorArray(0.2, 0.13, 0.1, 1, 0.16, 0.14, 0.145, 1, 0.23, 0.215, 0.235, 1, 0.34, 0.325, 0.35, 1)
+colors = PackedColorArray(0.24, 0.18, 0.155, 1, 0.27, 0.24, 0.24, 1, 0.36, 0.345, 0.36, 1, 0.46, 0.44, 0.46, 1)
 
 [sub_resource type="GradientTexture1D" id="hall_smoke_ramp"]
 gradient = SubResource("hall_smoke_gradient")
@@ -246,17 +247,18 @@ shader_parameter/smoke_ramp = SubResource("hall_smoke_ramp")
 shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
 shader_parameter/is_looping = true
 shader_parameter/fire_energy = 1.6
-shader_parameter/heat_gain = 0.55
+shader_parameter/heat_gain = 0.15
 shader_parameter/fire_bands = 0.0
-shader_parameter/most_lamp = 0.6
+shader_parameter/light_bands = 0.0
+shader_parameter/most_lamp = 0.8
 shader_parameter/shadow_tint = Color(0.5, 0.44, 0.5, 1)
 shader_parameter/cool_from = 0.02
 shader_parameter/cool_to = 0.2
 shader_parameter/dissolve_from = 0.35
 shader_parameter/dissolve_softness = 0.4
-shader_parameter/density = 0.85
+shader_parameter/density = 0.78
 shader_parameter/light_gain = 1.6
-shader_parameter/relief_depth = 0.85
+shader_parameter/relief_depth = 1.0
 shader_parameter/back_light = 0.5
 shader_parameter/sky_light_share = 0.6
 shader_parameter/depth_fade_distance = 1.2
@@ -286,11 +288,12 @@ shader_parameter/smoke_ramp = SubResource("stone_dust_ramp")
 shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
 shader_parameter/is_looping = true
 shader_parameter/heat_gain = 0.0
+shader_parameter/light_bands = 0.0
 shader_parameter/most_lamp = 0.6
 shader_parameter/shadow_tint = Color(0.5, 0.44, 0.5, 1)
 shader_parameter/dissolve_from = 0.25
 shader_parameter/dissolve_softness = 0.4
-shader_parameter/density = 0.7
+shader_parameter/density = 0.34
 shader_parameter/relief_depth = 0.7
 shader_parameter/back_light = 0.5
 shader_parameter/sky_light_share = 0.6

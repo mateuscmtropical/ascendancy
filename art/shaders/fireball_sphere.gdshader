@@ -73,6 +73,11 @@ uniform float depth_fade_distance = 0.8;
 uniform vec2 near_fade = vec2(3.5, 7.0);
 uniform float soft_limb : hint_range(0.0, 0.5) = 0.18;
 uniform float back_holes = 0.9;
+// In a closed hall (instance `indoors`): the eye is opened wider there (KeepGloom.BRIGHTNESS), so the
+// fire gives this share of its light, or it burns out to a flat yellow; and what it has gone out of
+// keeps smoke only this far (in heat) from the flames.
+uniform float hall_fire_share : hint_range(0.0, 1.0) = 0.62;
+uniform float hall_soot_band : hint_range(0.01, 1.0) = 0.3;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 // 0 = just burst, 1 = gone (Fireball drives it).
@@ -80,6 +85,10 @@ instance uniform float age = 0.0;
 // Extra heat on top (the white-hot first instant).
 instance uniform float heat_boost = 0.0;
 instance uniform float blue_heat = 0.0;
+// 1 in a closed hall: the shell opens where its fire goes out and shows the far wall still burning.
+// Out in the open the cooled shell reads as smoke against the sky; against a wall it was a smooth
+// wine-red bubble.
+instance uniform float indoors = 0.0;
 
 varying vec3 sphere_point;
 varying float seed;
@@ -164,7 +173,7 @@ void fragment() {
 	if (!FRONT_FACING) {
 		float centre_depth = -(VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).z;
 
-		if (centre_depth - length(MODEL_MATRIX[0].xyz) > near_fade.y) {
+		if (centre_depth - length(MODEL_MATRIX[0].xyz) > near_fade.y && indoors < 0.5) {
 			discard;
 		}
 	}
@@ -209,6 +218,9 @@ void fragment() {
 	float hard_cover = smoothstep(-cover_pixel, cover_pixel, cover_value);
 	float soft_cover = smoothstep(-0.2, 0.3, cover_value)
 			* mix(smoke_density * smoothstep(0.0, smoke_limb, facing), 1.0, solid);
+	float soot = smoothstep(fire_cut - hall_soot_band, fire_cut, heat)
+			* (1.0 - smoothstep(fire_out_age.x, ember_out_age.y, age));
+	soft_cover *= mix(1.0, soot, indoors);
 	// The far half (only drawn up close) shows fire alone: its smoke would be a grey sheet over all.
 	float cover = FRONT_FACING ? mix(soft_cover, hard_cover, fire) : hard_cover * fire;
 	float centre_distance = length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz);
@@ -232,8 +244,8 @@ void fragment() {
 	}
 
 	ALBEDO = smoke * smoke_darkness * (1.0 - fire);
-	EMISSION = bluer(flame, blue_heat) * fire * fire_energy + crack_glow * crack * crack_energy
-			+ crack_glow * haze * (1.0 - fire) * fire_energy
+	EMISSION = (bluer(flame, blue_heat) * fire * fire_energy + crack_glow * crack * crack_energy
+			+ crack_glow * haze * (1.0 - fire) * fire_energy) * mix(1.0, hall_fire_share, indoors)
 			+ ALBEDO * own_glow * (1.0 - smoothstep(0.1, 0.7, age));
 	AO = sky_light_share;
 	ALPHA = alpha;
