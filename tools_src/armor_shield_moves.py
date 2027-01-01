@@ -1,9 +1,9 @@
 """The shield of the warrior armour as part of how he fights (features/mobs/armor_guard.gd says when; tools_src/armor_moves.py
 says what a table is): raised to the eyes between two chains, the sword drawn back by the ear (Shield); driven into him by a
-blow it holds (Shield_Hit); hanging at his side once his chain is over, his chest heaving (Winded); and thrown wide when it
-has held too much (Guard_Break): two steps back, one knee on the stones and the sword planted to hold him up.
+blow it holds (Shield_Hit); and thrown wide when it has held too much (Guard_Break): two steps back, one knee on the stones
+and the sword planted to hold him up.
 
-The first three are only seen from the waist up (features/mobs/armor_ward.gd): the legs are of his steps.
+The first two are only seen from the waist up (features/mobs/armor_ward.gd): the legs are of his steps.
 """
 
 from armor_blade_moves import W_CHEST, W_FACE, W_FEET, W_GUARD, W_POINT, W_SHIELD, W_SWORD, seen
@@ -12,10 +12,6 @@ from armor_blade_moves import W_CHEST, W_FACE, W_FEET, W_GUARD, W_POINT, W_SHIEL
 S_CHEST = (-0.92, 0.2, 0.0)
 S_SHIELD, S_FACE = (0.03, 0.1, 0.45), ((0.06, 0.97, -0.2), (-1.0, 0.05, 0.05))
 S_SWORD, S_POINT = (-0.33, 0.17, -0.12), ((0.1, -0.06, 1.0), (-0.45, 0.88, 0.05))
-# bent over himself, both arms let go
-T_CHEST = (-0.2, 0.46, 0.05)
-T_SHIELD, T_FACE = (0.36, -0.42, 0.2), ((0.1, 0.25, 0.95), (0.12, -0.95, 0.28))
-T_SWORD, T_POINT = (-0.36, -0.4, 0.24), ((-0.12, -0.5, 0.85), (0.05, -0.86, -0.5))
 STANCE = {word: W_GUARD["words"][word] for word in ("hips", "turn", "feet_l", "feet_r")}
 NEVER = (900, 901)
 
@@ -43,11 +39,6 @@ def raised(frame: float, back: float = 0.0, up: float = 0.0, lean: float = 0.0) 
     return arms(frame, near(S_CHEST, back * 1.1, lean, 0.0), near(S_SHIELD, 0.0, up, -back), face, near(S_SWORD, -back * 0.2, up * 0.5, -back * 0.5), S_POINT)
 
 
-def spent(frame: float, deep: float = 0.0) -> dict:
-    """Let go of everything, at that point of a breath."""
-    return arms(frame, near(T_CHEST, 0.0, -deep, 0.0), near(T_SHIELD, 0.01 * deep, 0.25 * deep, 0.0), T_FACE, near(T_SWORD, 0.0, 0.25 * deep, 0.0), T_POINT)
-
-
 SHIELD = {
     "length": 48, "loops": True, "guarded": True,
     "words": {**STANCE, **told(raised(0), raised(24, 0.012, -0.008, 0.02), raised(48)), "look": ((0, (0.95,)),)},
@@ -58,10 +49,6 @@ SHIELD_HIT = {
         **STANCE, **told(raised(0), raised(1.6, 0.17, 0.05, -0.36), raised(4.5, 0.11, 0.03, -0.16), raised(8, -0.05, -0.02, 0.08), raised(13)),
         "look": ((0, (0.95,)), (1.6, (0.55,)), (6, (0.95,))),
     },
-}
-WINDED = {
-    "length": 44, "loops": True, "guarded": True,
-    "words": {**STANCE, **told(spent(0), spent(16, 0.13), spent(44)), "look": ((0, (0.7,)), (16, (0.9,)), (44, (0.7,)))},
 }
 BREAK = {
     "length": 57, "leaves": 1.0, "home": (43, 57), "scrapes": ((17, 38),),
@@ -104,7 +91,7 @@ BREAK = {
     },
 }
 
-WARRIOR = {"Shield": SHIELD, "Shield_Hit": SHIELD_HIT, "Winded": WINDED, "Guard_Break": BREAK}
+WARRIOR = {"Shield": SHIELD, "Shield_Hit": SHIELD_HIT, "Guard_Break": BREAK}
 
 
 def of(name: str) -> dict:

@@ -96,6 +96,10 @@ func test_in_the_middle_of_its_chain_a_blow_barely_lands_and_does_not_stop_it() 
 		move = move if armor._artist.knows(move) else armor._artist._moves.keys()[0]
 		armor._artist.answer(move)
 		_step(armor, 0.2)
+
+		while role == ArmorTactics.ASSASSIN and not armor._artist.is_engaged():
+			_step(armor, STEP)
+
 		assert_almost_eq(
 			_taken(armor, _blow(-armor.global_basis.z, LIGHT)),
 			LIGHT * ArmorGuard.SHARES[ArmorGuard.Hold.STEEL].x,
@@ -104,6 +108,22 @@ func test_in_the_middle_of_its_chain_a_blow_barely_lands_and_does_not_stop_it() 
 		)
 		assert_eq(armor._artist.current(), move, role + " não para por causa dele")
 		assert_false(armor.is_stunned())
+
+
+## Item 46: no revezamento a hora de bater é quando a assassina entra e quando ela sai. Até o
+## primeiro acerto dela não há aço no ar, e o golpe dele entra inteiro; mas ela não para por isso.
+func test_an_assassin_coming_in_can_be_struck_until_her_first_blow() -> void:
+	var armor: Creature = _armor(ArmorTactics.ASSASSIN)
+
+	armor._artist.answer(&"twin_stab")
+	assert_almost_eq(_taken(armor, _blow(-armor.global_basis.z, LIGHT)), LIGHT, 0.1)
+	assert_eq(armor._artist.current(), &"twin_stab")
+	armor._artist.ending = ArmorStalk.AWAY
+
+	while armor._artist.current() != ArmorStalk.AWAY:
+		_step(armor, STEP)
+
+	assert_almost_eq(_taken(armor, _blow(-armor.global_basis.z, LIGHT)), LIGHT, 0.1, "leaving")
 
 
 ## A abertura é só no fim: entre o último acerto e o escudo de novo erguido.
@@ -191,26 +211,13 @@ func test_the_shield_is_seen_going_up_taking_the_blow_and_giving_way() -> void:
 	)
 
 
-func test_spent_after_its_chain_it_hangs_over_its_lowered_shield() -> void:
-	var armor: Creature = await _seen_armor()
-	var ward: ArmorWard = ArmorWard.of(armor._body)
-
-	armor._artist.struck_at = armor._seconds - ArmorWard.SPENT_AFTER - 0.01
-	await wait_process_frames(3)
-	assert_eq(ward.shown(), ArmorWard.SPENT)
-	armor._body.show_hit()
-	await wait_process_frames(2)
-	assert_eq(ward.shown(), ArmorWard.NOTHING, "o tranco do golpe é do corpo todo")
-
-
 func test_every_clip_of_the_guard_exists() -> void:
 	var library: AnimationLibrary = ArtBook.LIBRARIES[&"armor"]
 
-	for clip: StringName in [ArmorWard.RAISED, ArmorWard.STRUCK, ArmorWard.SPENT]:
+	for clip: StringName in [ArmorWard.RAISED, ArmorWard.STRUCK]:
 		assert_true(library.has_animation(clip), clip)
 
 	assert_eq(library.get_animation(ArmorWard.RAISED).loop_mode, Animation.LOOP_LINEAR)
-	assert_eq(library.get_animation(ArmorWard.SPENT).loop_mode, Animation.LOOP_LINEAR)
 	assert_gt(
 		library.get_animation(&"Warrior_Guard_Break").length,
 		ArmorGuard.BROKEN_SECONDS,

@@ -174,13 +174,13 @@ func test_whoever_goes_round_it_meets_the_blow_that_goes_round() -> void:
 
 	wolf.rotation.y = PI * 0.5
 	assert_almost_eq(
-		wolf._artist._weight_of(&"tail_whirl"),
-		BeastArts.WOLF["moves"][&"tail_whirl"]["weight"] * CreatureArtist.ANSWER,
+		ArtChoice.weight_of(wolf._artist, &"tail_whirl"),
+		BeastArts.WOLF["moves"][&"tail_whirl"]["weight"] * ArtChoice.ANSWER,
 		0.001
 	)
 	wolf.rotation.y = -PI * 0.5
 	assert_almost_eq(
-		wolf._artist._weight_of(&"tail_whirl"),
+		ArtChoice.weight_of(wolf._artist, &"tail_whirl"),
 		BeastArts.WOLF["moves"][&"tail_whirl"]["weight"],
 		0.001
 	)

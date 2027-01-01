@@ -4,8 +4,8 @@ extends GutTest
 ##   perto, de qualquer lado;
 ## - item 8: sem cristal vermelho na cabeça enquanto dorme (igual à estátua), acende ao acordar;
 ## - item 13: armadura cavaleiro só atordoa com Força acima do corte (> 7 pontos sobre a base);
-## - item 14: mago foge correndo de quem chega perto e pede &"parting_orb" para atrasá-lo, até
-##   perder o fôlego: aí para, e é a vez do herói;
+## - item 14: mago foge correndo de quem chega perto e pede &"parting_orb" para atrasá-lo, até ter
+##   corrido o que corria: aí anda de lado, de olhos nele e sem conjurar, e é a vez do herói;
 ## - item 15: assassina some no véu ao rodear o herói e rasga o véu antes do bote;
 ## - item 24: Aldric só pode ser atordoado com Força >= 25, em qualquer fase.
 
@@ -250,45 +250,54 @@ func test_mage_requests_parting_orb_when_hero_is_near() -> void:
 	)
 
 
-## Preso e atrasado a cada orbe, o herói dava voltas no salão por mais de um minuto atrás dela.
-func test_a_mage_who_has_run_long_enough_hangs_on_her_staff_open_to_him() -> void:
+## Preso e atrasado a cada orbe, o herói dava voltas no salão por mais de um minuto atrás dela. Ela
+## para de correr e o encara, andando: nunca cansada (item 44).
+func test_a_mage_who_has_run_long_enough_walks_facing_him_without_casting() -> void:
 	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 5.0), PI)
 	var spot: Vector3
+	var walked: float = 0.0
 
 	await wait_physics_frames(2)
 	mage.alert()
-	assert_between(_chase_until_winded(mage), 3.5, 8.0, "she cannot run for ever")
+	assert_between(_chase_until_she_turns(mage), 3.5, 8.0, "she cannot run for ever")
+	_run(mage, 0.4)
+	assert_true(mage.tactics.is_studying(mage))
 
-	_run(mage, 0.5)
-	spot = mage.global_position
-	_run(mage, 1.0)
-	assert_eq(mage._artist.current(), ArmorTactics.WINDED, "panting")
-	assert_true(mage.is_recovering())
-	assert_lt(mage.global_position.distance_to(spot), 0.1, "where she stopped")
+	for step in ceili(1.5 / STEP):
+		spot = mage.global_position
+		mage._physics_process(STEP)
+		walked += mage.global_position.distance_to(spot)
+		assert_false(mage._artist.is_busy(), "no orb then")
 
-	_run(mage, 1.0)
-	assert_ne(mage._artist.current(), ArmorTactics.WINDED)
-	assert_gt(_chase_until_winded(mage), 3.5, "and she runs again with all her breath")
+	spot = (_prey.global_position - mage.global_position).normalized()
+	assert_gt(mage.global_basis.z.dot(spot), 0.8, "her eyes on him")
+	assert_gt(walked, 1.0, "walking")
+	assert_lt(mage.global_position.distance_to(_prey.global_position), 5.0, "not away from him")
+
+	while mage.tactics._skirmish.is_facing_him():
+		_run(mage, STEP)
+
+	assert_gt(_chase_until_she_turns(mage), 3.5, "and then she runs again")
 
 
-func test_a_blow_does_not_give_the_mage_her_breath_back() -> void:
+func test_a_blow_does_not_let_the_mage_run_again() -> void:
 	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 5.0), PI)
 
 	await wait_physics_frames(2)
 	mage.alert()
-	_chase_until_winded(mage)
+	_chase_until_she_turns(mage)
 	_run(mage, 0.5)
 	mage._stagger(false, Creature.BREAK_STUN_SECONDS)
-	assert_eq(mage._artist.current(), &"", "the blow that broke her cut it short")
+	assert_false(mage.tactics.is_studying(mage), "on her heels, not watching him")
 	_run(mage, mage._stun + 0.2)
-	assert_eq(mage._artist.current(), ArmorTactics.WINDED, "she still has to breathe")
+	assert_true(mage.tactics.is_studying(mage), "she still has to face him")
 
 
-## Segundos até ela parar sem fôlego, com o herói sempre a quatro metros; 20 se não para.
-func _chase_until_winded(mage: Creature) -> float:
+## Segundos até ela parar de correr e o encarar, com o herói sempre a quatro metros; 20 se não para.
+func _chase_until_she_turns(mage: Creature) -> float:
 	var seconds: float = 0.0
 
-	while seconds < 20.0 and mage._artist.current() != ArmorTactics.WINDED:
+	while seconds < 20.0 and not mage.tactics._skirmish.is_facing_him():
 		var back: Vector3 = mage._flat(_prey.global_position - mage.global_position)
 
 		_prey.global_position = mage.global_position + back.normalized() * 4.0

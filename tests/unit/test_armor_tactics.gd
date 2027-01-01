@@ -172,9 +172,15 @@ func test_out_of_sight_the_hunt_ends_and_the_armor_goes_back_to_its_post() -> vo
 
 func test_a_hero_on_another_floor_is_soon_let_go_but_only_by_armors() -> void:
 	var hunter: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 4.0))
-	var wolf: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(3.0, 0.0, 4.0))
+	var wolf: Creature = Creature.new()
 
-	wolf.tactics = null
+	wolf.species = Creature.Species.WOLF
+	wolf.prey = _prey
+	wolf.ground = func(_x: float, _z: float) -> float: return 0.0
+	wolf.position = Vector3(3.0, 0.0, 4.0)
+	wolf.group = [wolf]
+	add_child_autofree(wolf)
+	wolf.set_physics_process(false)
 	await wait_physics_frames(2)
 	hunter.alert()
 	wolf.alert()

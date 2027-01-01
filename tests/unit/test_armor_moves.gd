@@ -272,19 +272,23 @@ func test_the_side_is_drawn_only_for_who_goes_aside() -> void:
 func test_a_blow_just_used_gives_way_to_the_others() -> void:
 	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.0, 0.0, 5.0), 3)
 	var artist: CreatureArtist = assassin._artist
-	var fresh: float = artist._weight_of(&"heart_seeker")
+	var fresh: float = ArtChoice.weight_of(artist, &"heart_seeker")
 
 	artist._begin(&"heart_seeker")
-	assert_almost_eq(artist._weight_of(&"heart_seeker"), fresh * CreatureArtist.STALE, 0.001)
-	assert_almost_eq(artist._weight_of(&"dash_stab"), 1.0, 0.001, "os outros não perdem nada")
+	assert_almost_eq(ArtChoice.weight_of(artist, &"heart_seeker"), fresh * ArtChoice.STALE, 0.001)
+	assert_almost_eq(
+		ArtChoice.weight_of(artist, &"dash_stab"), 1.0, 0.001, "os outros não perdem nada"
+	)
 	artist._begin(&"spin_cut")
 	artist._begin(&"heart_seeker")
-	assert_lt(artist._weight_of(&"heart_seeker"), fresh * 0.1, "de novo, ainda menos")
+	assert_lt(ArtChoice.weight_of(artist, &"heart_seeker"), fresh * 0.1, "de novo, ainda menos")
 
-	for turn in CreatureArtist.LATELY:
+	for turn in ArtChoice.LATELY:
 		artist._begin(&"flurry")
 
-	assert_almost_eq(artist._weight_of(&"heart_seeker"), fresh, 0.001, "descansado, volta inteiro")
+	assert_almost_eq(
+		ArtChoice.weight_of(artist, &"heart_seeker"), fresh, 0.001, "descansado, volta inteiro"
+	)
 
 
 func _worn(statue: LivingArmorModel, move: Dictionary) -> StringName:
