@@ -325,7 +325,9 @@ func _chase(delta: float) -> void:
 
 ## Um golpe da fase que alcança a esta distância, sorteado pelo peso; o último só se for o único.
 func pick_move(distance: float) -> StringName:
-	return BossChain.pick(_in_reach(distance), _info["moves"], _last_move, _random, prey)
+	var last: StringName = BossChain.opener(_last_move, _info["moves"])
+
+	return BossChain.pick(_in_reach(distance), _info["moves"], last, _random, prey)
 
 
 func _in_reach(distance: float) -> Array:

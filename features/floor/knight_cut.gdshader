@@ -89,9 +89,14 @@ vec4 fire_of(vec2 at, float depth, float within, float beyond, float life) {
 }
 
 
-vec3 volt_of(vec2 at, float depth, float within, float beyond, float life) {
+// faces: how much of its face the sheet turns to the eye.
+vec3 volt_of(vec2 at, float depth, float within, float beyond, float life, float faces) {
 	vec3 light = vec3(0.0);
 	vec3 tone = mix(aged.rgb, fresh.rgb, 0.25 + 0.75 * life);
+	// Seen from its side it piles its lines up, and two daggers that whirl lay turn over turn of it: white, that was a plate that
+	// hid him. There only the edge keeps its line, and what is old of it is thin and of the colour round it.
+	float open = smoothstep(0.2, 0.85, faces);
+	vec3 cools = mix(tone / max(max(tone.r, tone.g), tone.b) * 0.28, vec3(1.0), max(open, smoothstep(0.35, 0.8, life)));
 	vec3 lasts = vec3(0.0, 0.25, 0.45);
 	vec3 wide = vec3(0.016, 0.01, 0.008);
 
@@ -101,10 +106,11 @@ vec3 volt_of(vec2 at, float depth, float within, float beyond, float life) {
 		vec2 away = volt_to(vec2(at.x, depth), runs, 0.16, line == 0 ? beyond * 1.1 : within * 0.4, seed);
 		float left = smoothstep(lasts[line], lasts[line] + 0.25, life) * (0.65 + 0.35 * volt_chance(floor(TIME * 30.0) + seed));
 
-		light += (volt_light(away.x, wide[line], tone) + volt_light(away.y, wide[line] * 0.55, tone) * 0.8) * left;
+		light += (volt_light(away.x, wide[line], tone) + volt_light(away.y, wide[line] * 0.55, tone) * 0.8) * left
+			* (line == 0 ? 1.0 : open);
 	}
 
-	return light;
+	return light * cools;
 }
 
 
@@ -132,8 +138,11 @@ void fragment() {
 	}
 
 	if (volt_share > 0.0) {
+		vec3 upright = cross(dFdx(VERTEX), dFdy(VERTEX));
+		float faces = abs(dot(upright, VERTEX)) / max(length(upright) * length(VERTEX), 1e-9);
+
 		// Its light does not whiten the fire under it.
-		cut.rgb += volt_of(UV, depth, within, beyond, life) * volt_share * (1.0 - 0.45 * fire_share);
+		cut.rgb += volt_of(UV, depth, within, beyond, life, faces) * volt_share * (1.0 - 0.45 * fire_share);
 	}
 
 	cut *= kept;

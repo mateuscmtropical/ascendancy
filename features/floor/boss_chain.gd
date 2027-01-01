@@ -25,6 +25,16 @@ static func against(names: Array, moves: Dictionary, boss: Node3D, prey: Node3D)
 	return around if is_behind and not around.is_empty() else names
 
 
+## O golpe que abriu a corrente em que last saiu, quando um leva sempre ao outro (leads): é esse
+## que não sai de novo logo depois dela.
+static func opener(last: StringName, moves: Dictionary) -> StringName:
+	for move: StringName in moves:
+		if last != &"" and moves[move].get("leads", &"") == last:
+			return opener(move, moves)
+
+	return last
+
+
 ## Um golpe de names (nomes em moves), sorteado pelo peso; last só se for o único.
 static func pick(
 	names: Array,

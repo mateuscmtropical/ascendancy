@@ -285,7 +285,7 @@ func _burst() -> void:
 	_snare = null
 	KnightPyre.burst(_world, middle, _boss.global_basis.z, SNARE_PYRE, true)
 	KnightBolt.flash(_world, middle, _color)
-	_shake(middle)
+	Destruction.shake_cameras(middle, KnightWake.SHAKE, _boss)
 	Destruction.play_sound_at(STRIKE, middle, BURST_LOUD, _boss)
 
 
@@ -342,7 +342,6 @@ func _land() -> void:
 	if offset.length() <= radius:
 		_hurt(_plan["mark"]["energy"], offset)
 
-	_shake(_spot)
 	Destruction.play_sound_at(STRIKE, _spot, BURST_LOUD, _boss)
 	Destruction.play_sound_at(THUNDER, _spot, BURST_LOUD, _boss)
 
@@ -366,7 +365,3 @@ func _hurt(energy: float, way: Vector3) -> void:
 		),
 		_boss
 	)
-
-
-func _shake(spot: Vector3) -> void:
-	Destruction.shake_cameras(spot, KnightWake.SHAKE, _boss)

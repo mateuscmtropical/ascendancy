@@ -39,6 +39,56 @@ func test_the_blade_of_light_lives_from_the_sky_to_the_floor() -> void:
 	assert_eq(_model._storm._legs.size(), 0)
 
 
+## The storm was made faster and the floor went on breaking where its blows had been: fire burst out
+## of it most of a second after he had fallen (seen in the film of 2027-01-01).
+func test_the_floor_breaks_as_the_great_sword_lands() -> void:
+	for clip: StringName in KnightWake.FALLS_BY_BLOW:
+		var blow: Dictionary = KnightWake.FALLS_BY_BLOW[clip]
+		var move: Dictionary = KnightMoves.MOVES.get(clip, {})
+
+		if blow.has("breaks") and not move.is_empty():
+			assert_almost_eq(float(blow["breaks"].x), move["strikes"][-1].x, 0.01, clip)
+
+
+func test_the_dust_of_his_leap_rises_as_he_leaves_the_ground() -> void:
+	for blows: Dictionary in [KnightWake.LEAPS_BY_BLOW, KnightWake.FALLS_BY_BLOW]:
+		for clip: StringName in blows:
+			var move: Dictionary = KnightMoves.MOVES.get(clip, {})
+			var leaves: Array = move.get("steps", []).map(
+				func(step: Vector3) -> float: return step.x
+			)
+
+			for point: Vector2 in move.get("flight", []):
+				leaves.append(point.x if point.y == 0.0 else INF)
+
+			if blows[clip].has("leaps"):
+				var late: Array = leaves.map(
+					func(moment: float) -> float: return absf(blows[clip]["leaps"] - moment)
+				)
+
+				assert_lt(late.min(), 0.06, clip)
+
+
+func test_each_cut_of_the_storm_sets_one_fire_as_it_lands(
+	clip: StringName = use_parameters([&"storm_onset", &"storm_fall", DASHES, VERDICT])
+) -> void:
+	var strikes: Array = KnightMoves.MOVES[clip]["strikes"]
+	var played: float = 0.0
+
+	_model.kindle()
+	_model._animation_player.play(clip)
+
+	for index in strikes.size():
+		_play(strikes[index].x - 0.04 - played)
+		assert_eq(_fires(), index, "before the cut %d" % index)
+		_play(0.08)
+		assert_eq(_fires(), index + 1, "after it")
+		played = strikes[index].x + 0.04
+
+	_play(_model._animation_player.get_animation(clip).length - played - STEP * 2.0)
+	assert_eq(_fires(), strikes.size(), "and none later")
+
+
 func test_each_dash_leaves_his_shape_behind() -> void:
 	_model._animation_player.play(DASHES)
 	_play(KnightMoves.MOVES[DASHES]["steps"][0].x - 0.05)
@@ -152,6 +202,14 @@ func _play(seconds: float) -> void:
 	for tick in roundi(seconds / STEP):
 		_model._animation_player.advance(STEP)
 		_model._process(STEP)
+		_model.wake()._process(STEP)
+
+
+func _fires() -> int:
+	return (
+		_model._storm.find_children("*", "KnightPyre", false, false).size()
+		+ _model.wake().find_children("*", "KnightPyre", false, false).size()
+	)
 
 
 func _shapes() -> Array:

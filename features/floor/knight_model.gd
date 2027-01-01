@@ -152,11 +152,13 @@ func _process(delta: float) -> void:
 	var seconds: float = _animation_player.current_animation_position if clip != &"" else 0.0
 	var before: float = _seconds if clip == _clip else 0.0
 	var spin: Vector2 = SPIN_SECONDS.get(clip, Vector2.ZERO)
+	# the stop of a blow (HitFreeze) is a stop for what his blades draw too
+	var drawn: float = delta if _animation_player.active else 0.0
 
-	_arms.stream(_wake.is_streaming(), delta)
+	_arms.stream(_wake.is_streaming(), drawn)
 	_arms.cut(_is_cutting or _wake.is_wheeling())
 	_flash_blades(clip, before, seconds)
-	_storm.follow(clip, before, seconds, delta)
+	_storm.follow(clip, before, seconds, drawn)
 
 	if clip != _clip and clip in CreatureBody.DEATH_CLIPS:
 		_arms.put_out()

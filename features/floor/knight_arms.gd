@@ -50,6 +50,10 @@ const STREAM_ALPHA: float = 0.5
 const STREAM_INNER_SHARE: float = 0.88
 const STREAM_SECONDS: float = 0.34
 const STREAM_GLOW: float = 2.4
+## Finer than the one of his storm, and gone before he has turned once: as he whirls lying in the
+## air each was a turn and a half long, and the two of them one white plate (film of 2027-01-01).
+const THREAD_WIDTH: float = 0.022
+const THREAD_SECONDS: float = 0.2
 ## As línguas de poder de cada fio da adaga, e o tamanho e a inclinação delas: nas asas abrem para
 ## fora, na ponta correm com a lâmina.
 const TONGUES_PER_EDGE: int = 9
@@ -136,16 +140,21 @@ func cut(is_cutting: bool) -> void:
 			piece["blaze"].stoke(is_cutting and kind == in_hand)
 
 
-## A frame in which the points of the blades in his hands draw a line behind him, or not.
+## A frame in which the points of the blades in his hands draw a line behind him, or not. In the
+## stop of a blow that landed (delta 0) all he left in the air waits with him: it went on growing
+## old, and a straight line cut the fire in two where the blade had stopped (film of 2027-01-01).
 func stream(is_fast: bool, delta: float) -> void:
 	for kind in _pieces:
 		for piece: Dictionary in _pieces[kind]:
 			var is_on: bool = is_fast and kind == in_hand
 
-			if piece["stream"] is KnightThread:
-				piece["stream"].follow(_tip_of(piece["node"]).global_position, is_on, delta)
-			else:
+			piece["trail"].waits = delta == 0.0
+
+			if piece["stream"] is BladeTrail:
+				piece["stream"].waits = delta == 0.0
 				_run_trail(piece["stream"], is_on)
+			elif delta > 0.0:
+				piece["stream"].follow(_tip_of(piece["node"]).global_position, is_on, delta)
 
 
 ## How much of what is in his hands is on fire now (0 to 1).
@@ -264,7 +273,7 @@ func _line_of(node: Node3D, trails_in: Node3D) -> BladeTrail:
 
 
 func _thread_of(node: Node3D, hand: int) -> KnightThread:
-	var thread: KnightThread = KnightThread.new(FANG_COLORS[hand])
+	var thread: KnightThread = KnightThread.new(FANG_COLORS[hand], THREAD_WIDTH, THREAD_SECONDS)
 
 	node.add_child(thread)
 
