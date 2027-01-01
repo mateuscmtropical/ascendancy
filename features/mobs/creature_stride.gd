@@ -81,13 +81,16 @@ static func move(
 		asked = drive.toward(way * speed * _legs_share(creature, way, is_facing), delta)
 
 	step = CreatureShape.slide_past_walls(creature, asked)
-	step = (
-		CreatureHerd.keep_in_pen(creature.global_position + step, creature.pen)
-		- creature.global_position
-	)
+	var destination := CreatureHerd.keep_in_pen(creature.global_position + step, creature.pen)
+	step = destination - creature.global_position
 
 	if is_facing:
-		is_free = step.is_zero_approx() or (drive != null and step.is_equal_approx(asked))
+		# Compare os destinos. Longe da origem, subtrair a posição arredonda o passo
+		# de arrancada e a armadura de costas nunca vira para ganhar velocidade.
+		is_free = (
+			step.is_zero_approx()
+			or (drive != null and destination == creature.global_position + asked)
+		)
 		creature._face(direction if is_free else step, delta)
 
 	if drive != null:

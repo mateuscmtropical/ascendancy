@@ -236,3 +236,50 @@ func _is_off_the_way(armor: Creature) -> bool:
 	var at: Vector2 = _on_plan(armor)
 
 	return absf(at.y - EDGE) < SIZE and (at.x < STAIR.x - SIZE or at.x > STAIR.y + SIZE)
+
+
+## Sem zerar o relógio de perda da presa. Depois de descer elas têm de voltar à posição original.
+func test_archers_come_down_then_go_home_by_the_stair_without_help() -> void:
+	# O tranco do teste anterior pode devolver a física ao herói e fazê-lo cair.
+	await wait_until(func() -> bool: return not _combat.stagger.is_staggered(), 2.0)
+	_hero.set_physics_process(false)
+	_hero.global_position = GATE
+	_combat.vitals.refill()
+	var archers: Array = await _raise(ArmorTactics.ARCHER)
+	var homes: Array = archers.map(func(a: Creature) -> Vector3: return a.home)
+	var lowest := 0.0
+	_stand(Vector2(92.0, 44.0))
+	_hide_him()
+	for tick in 60 * 5:
+		await get_tree().physics_frame
+		lowest = minf(lowest, archers.map(_height_of).min())
+	_show_him()
+	assert_lt(lowest, -2.5)
+	# Ainda na galeria (sair suspenderia a sala), alto demais para ser visto.
+	_hero.global_position.y += 10.0
+	await wait_physics_frames(60 * 10)
+	assert_false(ArmorTactics.sees(archers[0]))
+	for index in archers.size():
+		var archer: Creature = archers[index]
+		assert_eq(archer.mood(), Creature.Mood.WANDER)
+		assert_almost_eq(archer.global_position, homes[index], Vector3.ONE * 0.15)
+
+
+## A 5,8 km da origem, virar de costas para a escada não pode prender o passo na
+## velocidade de quem ainda está virando, nem na subida nem na descida.
+func test_a_free_first_step_turns_both_roles_toward_the_stair() -> void:
+	for role: String in [ArmorTactics.WARRIOR, ArmorTactics.ARCHER]:
+		var guard: Creature = (await _raise(role))[0]
+		var climbing := role == ArmorTactics.WARRIOR
+		var start := Vector2(92.0, 31.0 if climbing else 13.0)
+		var way := Vector3.FORWARD if climbing else Vector3.BACK
+		guard.global_position = _halls.to_global(
+			Vector3(start.x, HallsGround.height_at(start.x, start.y), start.y)
+		)
+		guard.rotation.y = 0.0 if climbing else PI
+		guard.drive.velocity = Vector3.ZERO
+		var stood := guard.global_position
+		for tick in 60:
+			guard._move_along(way, 3.8, STEP)
+		assert_gt(guard.global_basis.z.dot(way), 0.95, role)
+		assert_gt((guard.global_position - stood).dot(way), 2.0, role)
