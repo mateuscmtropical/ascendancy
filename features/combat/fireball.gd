@@ -103,8 +103,13 @@ const WHITE_HOT_LIGHT_BOOST: float = 1.5
 ## Dust thrown along the ground: ring it starts from and puff size, in sphere radii.
 const DUST_RING_SHARE: float = 0.4
 const DUST_SIZE_SHARE: float = 0.35
+## Over stone it is fine dust: as many puffs, this much wider and thin (stone_dust). Small and thick
+## they read as popcorn.
+const STONE_DUST_SPREAD: float = 2.4
 ## How far above and below a hit on a creature the ground is looked for.
 const GROUND_PROBE_METERS: float = 4.0
+## Off the surface that was hit, so the probe does not run down inside a wall.
+const GROUND_PROBE_LIFT: float = 0.3
 ## The smoke puffs start rising when the fire starts to break (share of the sphere's life); in a
 ## hall, where they come up soft, a little before, so the fire never leaves an empty room behind.
 const SMOKE_FROM_SHARE: float = 0.32
@@ -526,7 +531,15 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	var tween: Tween = create_tween().set_parallel(true)
 	var pace: float = burst_seconds_for(energy) / SPHERE_SECONDS
 	var snap: float = minf(pace, SLOWEST_OPENING)
+	var below: Dictionary = _floor_at(origin + normal * GROUND_PROBE_LIFT)
+	var along: Transform3D = Transform3D(Basis(Quaternion(Vector3.UP, normal)), origin)
+	var dust_size: float = radius * DUST_SIZE_SHARE
 	var smoke_delay: float
+
+	# In a hall the ring and the dust run along its floor, whatever the ball hit: upright, on a wall
+	# of niches and pillars, the ring showed as white panes.
+	if is_indoors:
+		along = Transform3D(Basis.IDENTITY, below.get("position", origin))
 
 	_sphere_radius = radius
 	_sphere_seconds = SPHERE_SECONDS * pace
@@ -542,15 +555,14 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	# Burst particles are already visible with nothing lit: a particle that becomes visible asks the
 	# render thread whether it is idle and waits for it (GPUParticles3D, 4.7).
 	_sphere.visible = true
-	_shock.visible = true
+	_shock.visible = not is_indoors or not below.is_empty()
 	_flash.visible = true
 	_light.visible = true
 	_burst.global_position = _burst_origin + normal * _sphere_radius * SPHERE_LIFT_SHARE
-	_shock.global_transform = Transform3D(
-		Basis(Quaternion(Vector3.UP, normal)), _burst_origin + normal * 0.05
-	)
+	_shock.global_transform = along.translated_local(Vector3.UP * 0.05)
 	_flash.scale = Vector3.ONE * _sphere_radius * SPHERE_FLASH_SHARE
 	_light.omni_range = _sphere_radius * SPHERE_LIGHT_RANGE_SHARE
+	_sphere.set_instance_shader_parameter(&"indoors", float(is_indoors))
 	# Before the first shape: it lights the burst with the charge's light share.
 	_set_charge_amounts(FireballSpell.charge_for(energy))
 	_shape_sphere(0.0)
@@ -563,12 +575,16 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	_smoke.global_position = _burst.global_position
 	_smoke.speed_scale = 1.0 / pace
 	_smoke.material_override = hall_smoke if is_indoors else null
-	_dust.material_override = _dust_over(_floor_at(origin).get("collider"))
-	_dust.global_position = _burst_origin + normal * 0.3
+	_dust.material_override = _dust_over(below.get("collider"))
+
+	if _dust.material_override != null:
+		dust_size *= STONE_DUST_SPREAD
+
+	_dust.global_position = along * (Vector3.UP * 0.3)
 	_dust.speed_scale = 1.0 / pace
 	dust_process.emission_ring_radius = _sphere_radius * DUST_RING_SHARE
-	dust_process.scale_min = _sphere_radius * DUST_SIZE_SHARE
-	dust_process.scale_max = _sphere_radius * DUST_SIZE_SHARE * 1.8
+	dust_process.scale_min = dust_size
+	dust_process.scale_max = dust_size * 1.8
 	_sparks.restart()
 	_burst_embers.restart()
 	_debris.global_position = _burst_origin + normal * 0.3

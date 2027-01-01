@@ -141,6 +141,7 @@ func test_the_dust_is_of_the_floor_it_bursts_on() -> void:
 	assert_ne(await _dust_on(GroundSurface.Kind.STONE), null, "pale over stone")
 	assert_eq(await _dust_on(GroundSurface.Kind.GRASS), null, "of earth in the open")
 	assert_eq(await _dust_on(GroundSurface.Kind.DIRT), null, "of earth in a crater")
+	assert_gt(Fireball.STONE_DUST_SPREAD, 2.0, "and over stone wide and thin, not popcorn")
 
 
 ## Regression (01/01): a few steps away, in a hall, the puffs drawn for the open were black paper
@@ -150,9 +151,9 @@ func test_the_smoke_under_a_vault_is_lit_by_its_lamps() -> void:
 	var spell: FireballSpell = FireballSpell.new()
 
 	assert_false(spell.is_indoors, "the open is the rule")
-	assert_null((await _burst_smoke(false)).material_override, "drawn in the open")
+	assert_null((await _burst(false))._smoke.material_override, "drawn in the open")
 	assert_string_contains(
-		((await _burst_smoke(true)).material_override as ShaderMaterial).shader.resource_path,
+		((await _burst(true))._smoke.material_override as ShaderMaterial).shader.resource_path,
 		"flipbook_smoke"
 	)
 	spell.free()
@@ -172,6 +173,34 @@ func test_a_ring_opened_on_a_wall_is_gone_before_it_reaches_the_camera() -> void
 	ball.free()
 
 
+## Regression (01/01, filmed in the hall of oaths): the ring on a wall of niches and pillars showed
+## through them as white panes. Under a vault it runs along the floor, whatever the ball hit.
+func test_in_a_hall_the_ring_runs_along_the_floor() -> void:
+	var on_floor: Transform3D = await _ring_of_a_ball_on_a_wall(true)
+	var on_wall: Transform3D = await _ring_of_a_ball_on_a_wall(false)
+
+	assert_almost_eq(on_floor.basis.y.normalized(), Vector3.UP, Vector3.ONE * 0.01)
+	assert_almost_eq(on_floor.origin.y, 0.05, 0.02, "on the floor and not at the height of the hit")
+	assert_almost_eq(on_wall.basis.y.normalized(), Vector3.RIGHT, Vector3.ONE * 0.01)
+	assert_almost_eq(on_wall.origin.y, 1.5, 0.02, "in the open it opens where it hit")
+
+
+## Regression (01/01, filmed in the hall of oaths): a full ball is whole until its fire goes out,
+## and the cooled shell stayed for half a second as a smooth wine-red bubble against the wall. Under
+## a vault it opens with the fire. The wider eye of the halls also burned the fire out to a flat
+## yellow: it is no brighter there than by day.
+func test_in_a_hall_the_shell_opens_where_its_fire_goes_out() -> void:
+	var inside: MeshInstance3D = (await _burst(true))._sphere
+	var outside: MeshInstance3D = (await _burst(false))._sphere
+	var fire: ShaderMaterial = inside.mesh.surface_get_material(0)
+	var share: float = fire.get_shader_parameter("hall_fire_share")
+
+	assert_eq(inside.get_instance_shader_parameter(&"indoors"), 1.0)
+	assert_eq(outside.get_instance_shader_parameter(&"indoors"), 0.0, "it cools into smoke")
+	assert_string_contains(fire.shader.code, "soft_cover *= mix(1.0, soot, indoors);")
+	assert_lt(share * KeepGloom.BRIGHTNESS, WorldLook.new().day_exposure)
+
+
 ## Regression (01/01): the smoke is born inside the light of the blast, sixteen times a lamp of the
 ## hall, and came out as flat yellow blots. No lamp gives it more than its share, and its own heat
 ## is an ember in it, not a flame.
@@ -188,7 +217,23 @@ func test_the_light_of_the_blast_does_not_paint_its_own_smoke() -> void:
 	ball.free()
 
 
-func _burst_smoke(is_indoors: bool) -> GPUParticles3D:
+## The shock ring of a ball that hit a wall a metre and a half above a stone floor.
+func _ring_of_a_ball_on_a_wall(is_indoors: bool) -> Transform3D:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var ground: StaticBody3D = _slab(GroundSurface.Kind.STONE)
+
+	add_child(ground)
+	add_child_autofree(ball)
+	await wait_physics_frames(2)
+	ball.is_indoors = is_indoors
+	ball.energy = FireballSpell.MIN_ENERGY
+	ball.explode(Vector3.UP * 1.5, Vector3.RIGHT, ground)
+	ground.free()
+
+	return ball._shock.global_transform
+
+
+func _burst(is_indoors: bool) -> Fireball:
 	var ball: Fireball = BALL_SCENE.instantiate()
 
 	add_child_autofree(ball)
@@ -197,12 +242,26 @@ func _burst_smoke(is_indoors: bool) -> GPUParticles3D:
 	await wait_physics_frames(1)
 	ball.explode(Vector3.ZERO, Vector3.UP, null)
 
-	return ball._smoke
+	return ball
 
 
 ## What the dust of a burst on such a floor is drawn with, besides its own material.
 func _dust_on(kind: GroundSurface.Kind) -> Material:
 	var ball: Fireball = BALL_SCENE.instantiate()
+	var ground: StaticBody3D = _slab(kind)
+
+	add_child(ground)
+	add_child_autofree(ball)
+	await wait_physics_frames(2)
+	ball.energy = FireballSpell.MIN_ENERGY
+	ball.explode(Vector3.ZERO, Vector3.UP, ground)
+	ground.free()
+
+	return ball._dust.material_override
+
+
+## Four metres of floor of this kind, its top at the origin.
+func _slab(kind: GroundSurface.Kind) -> StaticBody3D:
 	var ground: StaticBody3D = StaticBody3D.new()
 	var slab: CollisionShape3D = CollisionShape3D.new()
 
@@ -212,14 +271,8 @@ func _dust_on(kind: GroundSurface.Kind) -> Material:
 	ground.collision_layer = Destruction.WORLD_LAYER
 	ground.set_meta(GroundSurface.META_NAME, kind)
 	ground.add_child(slab)
-	add_child(ground)
-	add_child_autofree(ball)
-	await wait_physics_frames(2)
-	ball.energy = FireballSpell.MIN_ENERGY
-	ball.explode(Vector3.ZERO, Vector3.UP, ground)
-	ground.free()
 
-	return ball._dust.material_override
+	return ground
 
 
 ## Opacity of the full-charge smoke puffs this many seconds after the burst.
