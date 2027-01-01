@@ -22,7 +22,8 @@ extends Node3D
 ## a video card, and nothing is drawn between the takes.
 ## Prints "CUES take first_frame last_frame", "MARK what frame" for every blow that lands and "NEAR
 ## metres frame" for the closest the bones of the two came: less than two limbs is one in the other;
-## "MARK walks frame" when he walks again after the last blow.
+## "MARK walks frame" when he walks again after the last blow and "MARK rested frame" when his time
+## open after it is over.
 
 const OWNER_GRAPHICS: Dictionary = preload("res://tests/shots/action_bench.gd").OWNER_GRAPHICS
 const TIME_OF_DAY: float = 0.18
@@ -83,6 +84,7 @@ var _is_coming: bool = false
 var _nearest: float = CLOSE
 var _was_at: Vector3
 var _has_walked: bool = false
+var _has_rested: bool = false
 
 @onready var _player: PlayerController = $Player
 @onready var _aim: TargetLock = $Player/TargetLock
@@ -219,6 +221,7 @@ func _film(take: String, blows: PackedStringArray) -> void:
 	_boss.set_physics_process(true)
 	_is_coming = true
 	_has_walked = false
+	_has_rested = false
 	await _played()
 	print("CUES %s %d %d" % [name_of_it, first, Engine.get_process_frames()])
 	_nearest = CLOSE
@@ -366,6 +369,10 @@ func _watch_feet(delta: float) -> void:
 	if is_over and not _has_walked and speed > WALKS_AT:
 		_has_walked = true
 		print("MARK walks %d" % Engine.get_process_frames())
+
+	if is_over and not _has_rested and _boss.state() == Boss.State.CHASE:
+		_has_rested = true
+		print("MARK rested %d" % Engine.get_process_frames())
 
 
 func _joints(root: Node) -> PackedVector3Array:
