@@ -52,6 +52,7 @@ func after_all() -> void:
 
 
 func test_the_demo_has_them_ready_before_anyone_comes_in() -> void:
+	var before := Node.get_orphan_node_ids()
 	var here: Vector3 = _hero.global_position
 	var eye: Camera3D = get_viewport().get_camera_3d()
 
@@ -69,6 +70,11 @@ func test_the_demo_has_them_ready_before_anyone_comes_in() -> void:
 	assert_true(await wait_for_signal(_door.entered, 3.0), "sem espera")
 	assert_false(_door.titles.is_waiting())
 	assert_true(_is_shown(_door.halls.rooms[KeepHalls.FIRE_ROOM]))
+	var orphan_sounds := 0
+	for id in Node.get_orphan_node_ids():
+		if id not in before and instance_from_id(id) is AudioStreamPlayer3D:
+			orphan_sounds += 1
+	assert_eq(orphan_sounds, 0, "sons órfãos no ensaio")
 	Screenless.forgive(get_errors())
 
 
