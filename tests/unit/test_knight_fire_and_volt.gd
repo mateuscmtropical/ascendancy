@@ -176,12 +176,68 @@ func test_without_its_shader_the_fire_has_no_shape() -> void:
 			assert_eq(corner, Vector3.ZERO)
 
 
+## Wider than the steel looks, the fire started away from it, with a flat bar between both; and the
+## blade of a dagger is bent away from its handle.
+func test_the_fire_lies_along_the_steel() -> void:
+	for weapon: StringName in [KnightArms.SWORD, KnightArms.DAGGERS]:
+		var blaze: KnightBlaze = _blazes(weapon)[0]
+		var blade: MeshInstance3D = BladeEnergy.blade_of(blaze.get_parent())
+		var steel: Vector4 = KnightBlaze.STEEL[weapon]
+		var to_fire: Transform3D = (
+			blaze._sheet.global_transform.affine_inverse() * blade.global_transform
+		)
+		var left: float = _aside(BladeEnergy.edge_of(blade.mesh, -1.0), to_fire, steel)
+		var right: float = _aside(BladeEnergy.edge_of(blade.mesh, 1.0), to_fire, steel)
+		var middle: float = (left + right) * 0.5
+		var half_wide: float = absf(right - left) * 0.5
+
+		assert_almost_eq(middle, 0.0, 0.012, "%s: on its middle" % weapon)
+		assert_almost_eq(half_wide, steel.z, 0.008, "%s: as wide as it is" % weapon)
+
+
+## As the splinters of the lightning, white where they leave, they looked like snow.
+func test_the_embers_of_a_fire_are_never_white() -> void:
+	var embers: KnightShards = autofree(KnightShards.new(4, 1.0, KnightPower.FIRE))
+	var splinters: KnightShards = autofree(KnightShards.new(4, 1.0, KnightPower.BLUE))
+
+	for share: float in [0.0, 0.2, 0.5, 0.9]:
+		var tone: Color = embers.color_ramp.sample(share)
+
+		assert_lt(tone.b, tone.r * 0.5)
+		assert_lt(tone.g, tone.r)
+
+	assert_gt(splinters.color_ramp.sample(0.0).r, 0.6)
+	assert_lt(embers.mesh.get_aabb().size.y, splinters.mesh.get_aabb().size.y)
+
+
 func test_the_fire_goes_out_with_him() -> void:
 	_model.arm(KnightArms.SWORD)
 	_model._animation_player.play(&"Death")
 	_model._process(STEP)
 
 	assert_eq(_powers(KnightArms.SWORD), [Vector2.ZERO])
+
+
+func test_death_mid_swap_leaves_the_new_weapon_unlit(
+	clip: StringName = use_parameters([&"drawn_fangs", &"drawn_judgement"])
+) -> void:
+	var move: Dictionary = KnightMoves.MOVES[clip]
+
+	_model.arm(move["with"])
+	_model.kindle()
+	_model._animation_player.play(clip)
+	_model._animation_player.seek(0.35, true)
+	_model._process(STEP)
+	assert_eq(_model.arms().in_hand, &"", "between weapons")
+
+	_model._animation_player.play(&"Death")
+	_model._process(STEP)
+
+	assert_eq(_model.arms().in_hand, move["draws"])
+	for blaze: KnightBlaze in _blazes(KnightArms.SWORD) + _blazes(KnightArms.DAGGERS):
+		assert_false(blaze.is_lit())
+		blaze._process(KnightBlaze.DIES_IN + STEP)
+		assert_false(blaze._sheet.visible)
 
 
 func test_each_cut_sounds_of_the_power_of_the_blade() -> void:
@@ -233,6 +289,22 @@ func _cuts(weapon: StringName) -> Array:
 				look.get_shader_parameter(&"fire_share"), look.get_shader_parameter(&"volt_share")
 			)
 	)
+
+
+## How far from the line of the fire that edge is, in the middle of the blade.
+func _aside(edge: Array[Vector3], to_fire: Transform3D, steel: Vector4) -> float:
+	var sum: float = 0.0
+	var count: int = 0
+
+	for point in edge:
+		var at: Vector3 = to_fire * point
+		var share: float = inverse_lerp(steel.x, steel.y, at.y)
+
+		if share > 0.35 and share < 0.72:
+			sum += at.x
+			count += 1
+
+	return sum / count
 
 
 func _left(kind: String) -> Array:

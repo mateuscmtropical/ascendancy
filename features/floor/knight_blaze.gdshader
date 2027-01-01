@@ -10,8 +10,9 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 
 uniform sampler2DArray fire : repeat_enable, filter_linear;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
-// Where the steel begins and ends from the grip, half as wide as it is, and how high the fire burns off it.
-uniform vec4 steel = vec4(0.115, 1.415, 0.09, 0.5);
+// Where the steel begins and ends from the grip, half as wide as it is, and how high the fire burns off it; and half as thick.
+uniform vec4 steel = vec4(0.13, 1.4, 0.056, 0.62);
+uniform float thin = 0.009;
 // How far the sheet goes past it: below and above it, and to each side.
 uniform vec3 room = vec3(0.3, 0.7, 1.0);
 // How much of the blade is alight, from the guard up, and how strong it is (more in a cut).
@@ -27,6 +28,8 @@ varying vec2 spot;
 varying vec2 wind;
 varying vec2 ends;
 varying float size;
+// Half as wide as the steel looks from here: it is flat.
+varying float seen;
 
 
 void vertex() {
@@ -40,16 +43,26 @@ void vertex() {
 
 	side /= max(length(side), 0.0001);
 	ends = steel.xy * size;
+	seen = abs(dot(side, MODEL_MATRIX[0].xyz)) * steel.z + abs(dot(side, MODEL_MATRIX[2].xyz)) * thin;
 	spot = vec2((UV.x * 2.0 - 1.0) * room.z, mix(ends.x - room.x, ends.y + room.y, 1.0 - UV.y));
 	wind = vec2(dot(blown, side), dot(blown, axis) + 0.12);
 	VERTEX = grip + axis * spot.y + side * spot.x;
 }
 
 
+// Half as wide as the steel looks at that height: twice that over the guard, and nothing at the point.
+float half_at(float height) {
+	float share = (height - ends.x) / (ends.y - ends.x);
+
+	return seen * (1.0 + 1.1 * smoothstep(0.26, 0.0, share)) * (1.0 - smoothstep(0.72, 1.02, share));
+}
+
+
 // Fire off one side of the blade: it burns from the guard to `lit`, goes `go` (out of that side, and along the blade), `tall`
-// metres high where the blade is thick and lower and lower towards its point, in tongues as wide as `strip` lets them be.
+// metres high where the blade is thick and lower and lower towards its point, in tongues as wide as `strip` lets them be. It
+// starts at the edge: half of the steel, turned away from the eye, is behind this sheet, and nothing burns over it.
 float off_side(vec2 at, float side, vec2 go, float lit, float tall, float strip, float seed, float clock) {
-	float off = at.x * side - steel.z * size * 0.45;
+	float off = at.x * side - half_at(at.y) * 0.9;
 	float up = off / go.x;
 	float root = at.y - up * go.y;
 	float share = (root - ends.x) / (ends.y - ends.x);
@@ -59,17 +72,16 @@ float off_side(vec2 at, float side, vec2 go, float lit, float tall, float strip,
 	float burns_there = smoothstep(ends.x - 0.03, ends.x + 0.06, root) * (1.0 - smoothstep(lit - 0.03, lit + 0.04, root));
 	float thick = fire_at(fire, root * go.x / strip + seed, up_it * 0.95, clock) + smoothstep(0.5, 0.0, up_it) * 0.34;
 
-	return thick * burns_there * smoothstep(0.0, 0.004, off) - (1.0 - burns_there) * 0.5;
+	return thick * burns_there * smoothstep(0.0, 0.006, off) - (1.0 - burns_there) * 0.5;
 }
 
 
 vec4 fire_on_it() {
 	vec2 way = wind / max(length(wind), 0.001);
-	float half_wide = steel.z * size;
 	float lit = mix(ends.x, ends.y, burns);
 	float tall = steel.w * mix(0.85, 1.25, heat) * mix(0.5, 1.0, burns);
 	// The air is never even: the tongues bend.
-	float out_of_it = smoothstep(half_wide * 0.6, half_wide * 2.5, abs(spot.x));
+	float out_of_it = smoothstep(seen * 0.6, seen * 2.5 + 0.05, abs(spot.x));
 	vec2 air = vec2(
 		texture(noise, vec2(spot.y * 0.7 + 0.3, spot.x * 0.9 - TIME * 0.5)).r,
 		texture(noise, vec2(spot.y * 0.6 - 0.2, spot.x * 1.1 - TIME * 0.42 + 0.5)).r
@@ -81,11 +93,11 @@ vec4 fire_on_it() {
 	vec2 away = normalize(vec2(max(abs(way.x), 0.35), way.y));
 	vec2 along = normalize(vec2(0.42, way.y < 0.0 ? -1.0 : 1.0));
 	// Over the hand it burns low.
-	float low = (1.0 - smoothstep(ends.x - 0.02, ends.x + 0.18, spot.y)) * 0.5;
+	float low = (1.0 - smoothstep(ends.x - 0.02, ends.x + 0.16, spot.y)) * 0.9;
 	float great = -1.0;
 	float small = -1.0;
 	float licks = flames_round(
-		fire, bent, vec2(ends.x, lit - 0.08), half_wide * 1.1, normalize(vec2(way.x * 0.16, 1.0)), tall * 0.62, 0.24, 0.43, TIME * 1.15 + 0.3
+		fire, bent, vec2(ends.x, lit - 0.08), max(seen, 0.016) * 1.2, normalize(vec2(way.x * 0.16, 1.0)), tall * 0.62, 0.24, 0.43, TIME * 1.15 + 0.3
 	);
 
 	if (lies > 0.0) {
@@ -98,9 +110,12 @@ vec4 fire_on_it() {
 		small = max(small, off_side(bent, -1.0, along, lit, tall * 0.8, tall * 2.4, 0.77, TIME * 1.02 + 0.7) - lies * 0.8);
 	}
 
-	// The steel glows with it.
+	// Its light, round the steel and little over it.
+	float half_wide = half_at(spot.y);
 	float near = length(max(vec2(abs(spot.x) - half_wide, max(ends.x - spot.y, spot.y - lit)), vec2(0.0)));
-	float glow = (exp(-near / 0.05) * 0.34 + exp(-near / 0.17) * 0.16) * (0.6 + 0.6 * heat);
+	float over_it = smoothstep(half_wide * 1.1 + 0.004, half_wide * 0.8, abs(spot.x))
+		* smoothstep(ends.x - 0.06, ends.x, spot.y) * smoothstep(ends.y, ends.y - 0.06, spot.y);
+	float glow = (exp(-near / 0.05) * 0.34 + exp(-near / 0.17) * 0.16) * (0.6 + 0.6 * heat) * (1.0 - 0.75 * over_it);
 	vec4 burn = vec4(FIRE_ORANGE * glow, glow * 0.12);
 
 	burn = laid_over(burn, burning(great - low, brink.rgb));
@@ -112,7 +127,7 @@ vec4 fire_on_it() {
 
 vec3 volt_on_it() {
 	vec3 light = vec3(0.0);
-	float half_wide = steel.z * size;
+	float half_wide = steel.z * size * 1.4;
 	float long = ends.y - ends.x;
 
 	for (int arc = 0; arc < 4; arc++) {
@@ -143,7 +158,8 @@ void fragment() {
 	}
 
 	if (charge > 0.0) {
-		shed.rgb += volt_on_it() * charge;
+		// Over the fire it is a part of it, and not one more.
+		shed.rgb += volt_on_it() * charge * (1.0 - 0.3 * burns);
 	}
 
 	shed *= off_border(UV);

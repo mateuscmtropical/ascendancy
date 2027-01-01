@@ -13,10 +13,15 @@ const HEAT: StringName = &"heat"
 const CHARGE: StringName = &"charge"
 const BLOWN: StringName = &"blown"
 ## By weapon: where the steel begins and ends from the grip, half its width and how high the fire
-## burns off it (m); and how far the sheet goes past it: below, above and to each side.
+## burns off it (m); how it lies from the grip, for the dagger is bent away from its handle; and how
+## far the sheet goes past it: below, above and to each side.
 const STEEL: Dictionary[StringName, Vector4] = {
-	KnightArms.SWORD: Vector4(0.13, 1.4, 0.075, 0.62),
-	KnightArms.DAGGERS: Vector4(0.08, 0.54, 0.045, 0.34),
+	KnightArms.SWORD: Vector4(0.13, 1.4, 0.056, 0.62),
+	KnightArms.DAGGERS: Vector4(0.1, 0.59, 0.027, 0.34),
+}
+const LIES: Dictionary[StringName, Transform3D] = {
+	KnightArms.SWORD: Transform3D.IDENTITY,
+	KnightArms.DAGGERS: Transform3D(Basis(Vector3.BACK, -0.436), Vector3(-0.131, 0.0, 0.0)),
 }
 const ROOM: Dictionary[StringName, Vector3] = {
 	KnightArms.SWORD: Vector3(0.25, 0.85, 1.15),
@@ -55,8 +60,9 @@ func _init(weapon: StringName) -> void:
 	var steel: Vector4 = STEEL[weapon]
 
 	name = "KnightBlaze"
-	_middle = Vector3.UP * lerpf(steel.x, steel.y, 0.6)
+	_middle = LIES[weapon] * (Vector3.UP * lerpf(steel.x, steel.y, 0.6))
 	_sheet.mesh = _lay(weapon)
+	_sheet.transform = LIES[weapon]
 	_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the shader lays the sheet round the blade, whatever way the eye is
 	_sheet.custom_aabb = AABB(Vector3(-1.2, -0.5, -1.2), Vector3(2.4, 3.2, 2.4))
