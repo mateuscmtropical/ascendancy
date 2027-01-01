@@ -72,11 +72,12 @@ func tint(color: Color) -> void:
 	_thread.tint(color)
 
 
-## A drawn frame later: the clip he is in, where it was and where it is.
+## A drawn frame later: the clip he is in, where it was and where it is. delta is 0 in the stop of a
+## blow that landed.
 func follow(clip: StringName, before: float, now: float, delta: float) -> void:
 	var is_storm: bool = BITES.has(clip) and _tip.is_inside_tree()
 
-	if _tip.is_inside_tree():
+	if _tip.is_inside_tree() and delta > 0.0:
 		_thread.follow(_tip.global_position, is_storm and _sword.is_visible_in_tree(), delta)
 
 	_run_along_the_blade(is_storm)
