@@ -205,14 +205,15 @@ func test_every_gate_shuts_its_door_and_the_throne_shows_through_the_short_one()
 func test_each_hall_has_its_guards_and_the_gate_rises_when_they_fall() -> void:
 	var title: String = "Hall of oaths"
 	var band: HallGuards = _halls.guards[title]
+	var posted: int = HallsDressing.guards_of(title).size()
 
 	_halls.let_in()
 	await wait_process_frames(8)
-	assert_eq(band.left(), 3)
+	assert_eq(band.left(), posted)
 
 	_go_to(Vector2(30.0, 12.0))
 	await wait_process_frames(8)
-	assert_eq(band.band().size(), 3)
+	assert_eq(band.band().size(), posted)
 	assert_false(_halls.gates[title].is_open)
 
 	for guard: Creature in band.band().duplicate():
@@ -225,7 +226,7 @@ func test_each_hall_has_its_guards_and_the_gate_rises_when_they_fall() -> void:
 	_halls._physics_process(0.0)
 	_halls.let_in()
 	assert_eq(band.left(), 0)
-	assert_eq(_halls._combat().keep_fallen.size(), 3)
+	assert_eq(_halls._combat().keep_fallen.size(), posted)
 	assert_true(_halls.gates[title].is_open)
 	_halls._muster()
 	assert_eq(band.left(), 0)
@@ -233,7 +234,7 @@ func test_each_hall_has_its_guards_and_the_gate_rises_when_they_fall() -> void:
 	assert_false(_halls.gates["Crypt"].is_open)
 
 	_halls.restore()
-	assert_eq(band.left(), 3, "back at their posts")
+	assert_eq(band.left(), posted, "back at their posts")
 	assert_false(_halls.gates[title].is_open)
 
 

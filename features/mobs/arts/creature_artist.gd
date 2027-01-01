@@ -423,6 +423,10 @@ func _pick(names: Array, is_leaping: bool) -> StringName:
 		var reach: Vector2 = _moves[move]["range"]
 		var is_far: bool = reach.x >= ArtBook.FAR and not is_leaping
 
+		# O tiro comprido vai até onde o posto dela alcança.
+		if reach.y >= CreatureArcher.ARROW_RANGE:
+			reach.y = ArmorPost.reach_of(_creature, reach.y)
+
 		if distance < reach.x or distance > reach.y or is_far or not _can(_moves[move]):
 			continue
 

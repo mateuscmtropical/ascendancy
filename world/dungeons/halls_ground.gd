@@ -21,6 +21,11 @@ const DAIS_TREAD: float = 0.75
 const DAIS_RISE: float = 0.24
 const DAIS_STEPS: int = 6
 const DAIS_NARROWING: float = 0.55
+## Quem passa pela escada vai a mais que isto (m) do corrimão, e só se afasta dela depois de
+## STAIR_CLEAR além da ponta.
+const STAIR_ELBOW: float = 1.0
+const STAIR_CLEAR: float = 1.3
+const IN_LANE: float = 0.3
 
 
 ## NAN fora de todos os cômodos.
@@ -43,11 +48,51 @@ static func height_at(x: float, z: float) -> float:
 	return height + _on_dais(spot) if title == DAIS_ROOM else height
 
 
+## Para onde segue agora, em linha reta, quem está em from e quer chegar a to (x, z da planta): a
+## to, ou, com os dois em pisos diferentes, à boca da escada e por ela até o outro lado.
+static func step_toward(from: Vector2, to: Vector2) -> Vector2:
+	var title: String = HallsPlan.room_at(Vector3(from.x, 0.0, from.y))
+
+	for stair: Array in HallsPlan.STAIRS:
+		if stair[0] == title:
+			return _by_stair(stair, from, to)
+
+	return to
+
+
+static func _by_stair(stair: Array, from: Vector2, to: Vector2) -> Vector2:
+	var here: Vector2 = _seen_from(stair[1], stair[2], from)
+	var there: Vector2 = _seen_from(stair[1], stair[2], to)
+	var is_above: bool = here.y < STAIR_TOP
+	var goes_above: bool = there.y < STAIR_TOP
+	var lane: float = STAIR_HALF - STAIR_ELBOW
+	var step: Vector2 = Vector2(clampf(here.x, -lane, lane), STAIR_FOOT + STAIR_CLEAR)
+
+	if is_above == goes_above and not _is_on_stair(here) and not _is_on_stair(there):
+		return to
+
+	# Ainda não está de frente para ela: à boca do lado dele. Está: à outra ponta.
+	if _is_on_stair(here) or absf(here.x) <= lane + IN_LANE:
+		if _is_on_stair(there):
+			return to
+
+		is_above = goes_above
+
+	if is_above:
+		step.y = STAIR_TOP - STAIR_CLEAR
+
+	return Vector2(stair[1].x, stair[1].z) + step.rotated(-deg_to_rad(stair[2]))
+
+
+static func _is_on_stair(place: Vector2) -> bool:
+	return absf(place.x) <= STAIR_HALF and place.y >= STAIR_TOP and place.y <= STAIR_FOOT
+
+
 static func _on_stair(stair: Array, spot: Vector2, height: float) -> float:
 	var foot: Vector3 = stair[1]
 	var place: Vector2 = _seen_from(foot, stair[2], spot)
 
-	if absf(place.x) > STAIR_HALF or place.y < STAIR_TOP or place.y > STAIR_FOOT:
+	if not _is_on_stair(place):
 		return height
 
 	return foot.y + STAIR_RISE * inverse_lerp(STAIR_FOOT, STAIR_TOP, place.y)

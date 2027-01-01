@@ -21,6 +21,8 @@ var title: String = ""
 var prey: Node3D
 ## (x, z) do mundo -> altura do piso.
 var ground: Callable
+## (de onde, até onde) -> o próximo ponto do caminho (KeepHalls.way_at).
+var path: Callable
 
 var _band: Array[Creature] = []
 var _unborn: Array = []
@@ -80,10 +82,9 @@ func band() -> Array[Creature]:
 func _raise_one(listed: Array) -> void:
 	var guard: Creature = Creature.new()
 	var role: String = listed[1]
-	var post: Rect2 = HallsDressing.post_of(title, role)
+	var post: Rect2 = _in_world(HallsDressing.post_of(title, role))
 	var spot: Vector2 = listed[3]
 
-	post.position += Vector2(global_position.x, global_position.z)
 	guard.species = Creature.Species.LIVING_ARMOR
 	guard.prey = prey
 	guard.ground = ground
@@ -94,11 +95,22 @@ func _raise_one(listed: Array) -> void:
 	guard.tactics = ArmorTactics.of_role(role, listed[2])
 	guard.tactics.far_sight = listed[5]
 	guard.tactics.rank = ArmorRank.of(GRADE_BY_ROOM[title])
-	guard.tactics.storey = HallsDressing.STOREY_BY_ROOM.get(title, ArmorTactics.STOREY)
+
+	if HallsDressing.STOREY_BY_ROOM.has(title):
+		guard.tactics.storey = HallsDressing.STOREY_BY_ROOM[title]
+		guard.tactics.post = ArmorPost.of(path, post, _in_world(HallsDressing.post_of(title)))
+		guard.tactics.post.reach = HallsDressing.REACH_BY_ROLE.get(role, 0.0)
+
 	guard.group = _band
 	guard.died.connect(_on_died.bind(_post_key(listed)))
 	_band.append(guard)
 	add_child(guard, true)
+
+
+func _in_world(area: Rect2) -> Rect2:
+	area.position += Vector2(global_position.x, global_position.z)
+
+	return area
 
 
 static func _post_key(listed: Array) -> String:

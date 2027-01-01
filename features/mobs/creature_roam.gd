@@ -158,6 +158,7 @@ static func flee(delta: float, creature: Creature) -> void:
 
 static func go_home(delta: float, creature: Creature) -> void:
 	var to_home: Vector3 = creature._flat(creature.home - creature.global_position)
+	var post: ArmorPost = ArmorPost.held_by(creature)
 	var speeds: Vector2 = CreatureStats.SPEED_BY_SPECIES[creature.species]
 	var is_statue: bool = creature.species in CreatureStats.STATUES
 
@@ -169,6 +170,9 @@ static func go_home(delta: float, creature: Creature) -> void:
 		creature._wander_target = creature.home
 		creature.vitals.refill()
 
+		if post != null:
+			post.take_up(creature)
+
 		return
 
 	speeds.y *= _homing_share(creature)
@@ -177,7 +181,7 @@ static func go_home(delta: float, creature: Creature) -> void:
 	if creature.drive != null:
 		speeds.y = minf(speeds.y, ARRIVING.x + to_home.length() * ARRIVING.y)
 
-	creature._move_along(to_home, speeds.y, delta)
+	creature._move_along(ArmorPost.way_to(creature, creature.home), speeds.y, delta)
 
 	# Água ou parede no caminho: a casa passa a ser ali, senão parava de frente para ela para sempre
 	# (e, com a casa longe, desistia de toda briga e sarava a cada golpe).

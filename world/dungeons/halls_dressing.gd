@@ -242,11 +242,16 @@ const STATUES: Array[Array] = [
 	["Star chamber", "mage", "attention", Vector3(80.0, 3.7, -5.9), 180.0, 1.0],
 ]
 ## As armaduras vivas: [cômodo, classe, pose, lugar (x, z), giro, até onde vê o herói (0, a da
-## classe)]. Cada salão apresenta uma classe, e o seguinte já a mistura com a de antes.
+## classe)]. Cada salão apresenta uma classe, e o seguinte já a mistura com a de antes. No dos
+## juramentos são três pares: a guarda de honra do tapete, os que se confundem com as estátuas da
+## parede e os ajoelhados ao pé do colosso (eram três ao todo; o dono, 01/01: "poderia ter mais").
 const GUARDS: Array[Array] = [
+	["Hall of oaths", "warrior", "attention", Vector2(33.0, 7.2), 0.0, 8.5],
+	["Hall of oaths", "warrior", "attention", Vector2(33.0, 16.8), 180.0, 8.5],
 	["Hall of oaths", "warrior", "attention", Vector2(40.0, 2.2), 0.0, 11.5],
 	["Hall of oaths", "warrior", "attention", Vector2(40.0, 21.8), 180.0, 11.5],
-	["Hall of oaths", "warrior", "kneel", Vector2(54.4, 12.0), 90.0, 9.0],
+	["Hall of oaths", "warrior", "kneel", Vector2(53.2, 10.0), 90.0, 9.0],
+	["Hall of oaths", "warrior", "kneel", Vector2(53.2, 14.0), 90.0, 9.0],
 	["Crypt", "assassin", "crouch", Vector2(54.6, 56.4), 90.0, 10.0],
 	["Crypt", "assassin", "crouch", Vector2(65.4, 55.2), -90.0, 10.0],
 	["Crypt", "assassin", "kneel", Vector2(60.0, 71.2), 0.0, 13.0],
@@ -260,10 +265,12 @@ const GUARDS: Array[Array] = [
 	["Star chamber", "mage", "", Vector2(70.4, -27.4), 45.0, 26.0],
 	["Star chamber", "mage", "", Vector2(83.0, -29.6), 20.0, 26.0],
 ]
-## Até onde anda quem não anda pelo salão inteiro: os arqueiros não descem do patamar.
+## Até onde anda quem não anda pelo salão inteiro: os arqueiros ficam no patamar enquanto alcançam o
+## herói (ArmorPost), e dali o virote vai até REACH_BY_ROLE (m).
 const POST_BY_ROLE: Dictionary[String, Dictionary] = {
 	"Long gallery": {"archer": Rect2(80.9, 8.9, 22.2, 10.1)},
 }
+const REACH_BY_ROLE: Dictionary[String, float] = {"archer": 40.0}
 ## O pé das armaduras não chega à parede: ali há coluna, estátua e braseiro.
 const WALL_GAP: float = 1.6
 ## Quanto de desnível se vê, por cômodo: do patamar se atira em quem corre lá embaixo.
@@ -402,8 +409,8 @@ static func guards_of(title: String) -> Array:
 	return GUARDS.filter(_is_in.bind(title))
 
 
-## O chão (x, z) de onde este guarda não sai.
-static func post_of(title: String, role: String) -> Rect2:
+## O chão (x, z) de onde este guarda não sai; sem dizer a classe, o salão inteiro.
+static func post_of(title: String, role: String = "") -> Rect2:
 	var hall: Rect2 = (HallsPlan.ROOMS[title]["area"] as Rect2).grow(-WALL_GAP)
 
 	return POST_BY_ROLE.get(title, {}).get(role, hall)
