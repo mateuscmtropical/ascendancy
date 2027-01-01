@@ -33,17 +33,18 @@ const LEGS: Dictionary[StringName, Vector2] = {&"storm_verdict": Vector2(0.72, 1
 const LANCE: Dictionary[StringName, Vector2] = {&"storm_verdict": Vector2(1.5, 2.95)}
 const FEET: Array[StringName] = [&"foot_l", &"foot_r"]
 const CHEST_BONE: StringName = &"spine_03"
-const LEG_WIDTH: float = 0.16
+## Each leg is a bolt and a thinner one that winds round it.
+const LEG_WIDTHS: Array[float] = [0.09, 0.045]
 ## How far (m) from under his foot each leg stands, and the roots it has there.
 const LEG_ASIDE: float = 0.55
 const LEG_ROOTS: float = 1.2
-const TIE_WIDTH: float = 0.09
+const TIE_WIDTH: float = 0.07
 const TIE_SECONDS: float = 0.4
 const CRACKLE_WIDTH: float = 0.022
 ## Bolts that jump out of the floor where the blade bites: how many, how far (m), how wide.
 const SPITS: int = 3
 const SPIT: Vector2 = Vector2(0.7, 1.7)
-const SPIT_WIDTH: float = 0.05
+const SPIT_WIDTH: float = 0.035
 const SPIT_SECONDS: float = 0.24
 const GLARE: Vector2 = Vector2(6.0, 6.5)
 const LOUD: float = 40.0
@@ -101,7 +102,7 @@ func follow(clip: StringName, before: float, now: float, delta: float) -> void:
 
 	if KnightWake.passes(SKY.get(clip, INF), before, now):
 		KnightBolt.from_sky(self, _tip.global_position, _color)
-		KnightBolt.glare(self, _tip.global_position, _color, GLARE * 1.6)
+		KnightBolt.flash(self, _under(_tip.global_position), _color)
 		_sound(KnightStorm.THUNDER, _tip.global_position, SKY_LOUD)
 
 
@@ -166,7 +167,9 @@ func _place_of(bone: StringName) -> Vector3:
 func _stand_on_light(span: Vector2, before: float, now: float) -> void:
 	if span != Vector2.ZERO and KnightWake.passes(span.x, before, now):
 		for foot in FEET:
-			_legs.append(KnightBolt.hold(self, _leg.bind(foot), LEG_WIDTH, _color))
+			for width in LEG_WIDTHS:
+				_legs.append(KnightBolt.hold(self, _leg.bind(foot), width, _color))
+
 			KnightRoots.spread(self, _leg(foot)[1], LEG_ROOTS, _color)
 
 		_sound(KnightStorm.SNAP, _under(_chest()), LOUD)

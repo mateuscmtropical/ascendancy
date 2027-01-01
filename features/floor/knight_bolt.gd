@@ -8,26 +8,36 @@ const LOOK: Shader = preload("res://features/floor/knight_bolt.gdshader")
 const WIDTH: StringName = &"width"
 const STRENGTH: StringName = &"strength"
 const DRAWN: StringName = &"drawn"
-## Shapes to jump between, joints of each and how far one strays from the straight way, in lengths.
-const SHAPES: int = 7
-const JOINTS: int = 20
-const STRAYS: float = 0.02
-const BRANCHES: int = 5
-const BRANCH_JOINTS: int = 7
-const BRANCH_LENGTH: Vector2 = Vector2(0.1, 0.26)
-const BRANCH_WIDTH: float = 0.4
+## Shapes to jump between. The way from end to end is broken in two so many times; the first time
+## its middle strays this far (in lengths), and each time after it this share of the time before.
+const SHAPES: int = 8
+const BREAKS: int = 6
+const STRAYS: float = 0.04
+const ROUGHNESS: float = 0.62
+## Long and as thin as hairs.
+const BRANCHES: int = 7
+const BRANCH_BREAKS: int = 4
+const BRANCH_LENGTH: Vector2 = Vector2(0.1, 0.34)
+const BRANCH_WIDTH: float = 0.3
 ## It takes another shape every so many seconds.
 const JUMP_SECONDS: float = 0.055
 ## It comes out of its root in this long, and this is the share of its life in which it goes out.
 const DRAW_SECONDS: float = 0.05
 const DYING: float = 0.6
+## As it goes out it thins down to this share of its width.
+const THINS: float = 0.35
 ## Two ends closer than this (m) make no bolt.
 const LEAST: float = 0.05
-## Out of the sky: from how high (m), how wide and for how long.
+## Out of the sky: from how high (m), how wide and for how long; and the thinner ones that come down
+## with it, as shares of that width.
 const SKY_HEIGHT: float = 16.0
-const SKY_WIDTH: float = 0.3
-const SKY_SECONDS: float = 0.4
+const SKY_WIDTH: float = 0.13
+const SKY_SECONDS: float = 0.55
+const SKY_THREADS: Array[float] = [0.45, 0.3]
 const GLARE_SECONDS: float = 0.35
+## One of the sky lights the floor all around, white: its light, from how high (m) above the spot.
+const FLASH: Vector2 = Vector2(20.0, 20.0)
+const FLASH_HEIGHT: float = 5.0
 
 static var _shapes: Array[ArrayMesh] = []
 static var _look: ShaderMaterial
@@ -35,6 +45,7 @@ static var _look: ShaderMaterial
 ## Where it goes from and to, asked for at every frame: [from, to]. None: it stays where it is.
 var ends: Callable
 
+var _width: float = 0.05
 var _seconds: float = INF
 var _age: float = 0.0
 var _until_jump: float = 0.0
@@ -64,12 +75,18 @@ static func hold(world: Node, between: Callable, width: float, color: Color) -> 
 	return bolt
 
 
-## One out of the sky to there, and a thinner one beside it.
-static func from_sky(world: Node, to: Vector3, color: Color) -> void:
-	for width: float in [SKY_WIDTH, SKY_WIDTH * 0.35]:
-		var aside: Vector3 = Vector3(randf() - 0.5, 0.0, randf() - 0.5) * SKY_HEIGHT * 0.5
+## One out of the sky to there, `width` metres wide, and thinner ones beside it.
+static func from_sky(world: Node, to: Vector3, color: Color, width: float = SKY_WIDTH) -> void:
+	for share: float in [1.0] + SKY_THREADS:
+		var aside: Vector3 = Vector3(randf() - 0.5, 0.0, randf() - 0.5) * SKY_HEIGHT * 0.3
+		var from: Vector3 = to + Vector3.UP * SKY_HEIGHT + aside
 
-		strike(world, to + Vector3.UP * SKY_HEIGHT + aside, to, width, SKY_SECONDS, color)
+		strike(world, from, to, width * share, SKY_SECONDS * randf_range(0.7, 1.0), color)
+
+
+## All the place is lit for a blink, as by lightning.
+static func flash(world: Node, spot: Vector3, color: Color) -> void:
+	glare(world, spot + Vector3.UP * FLASH_HEIGHT, color.lerp(Color.WHITE, 0.5), FLASH)
 
 
 ## The light it throws on what is around, gone in a blink. glow: its energy and how far it goes (m).
@@ -104,9 +121,15 @@ static func _make(width: float, color: Color) -> KnightBolt:
 	bolt.extra_cull_margin = 0.5
 	bolt.set_instance_shader_parameter(&"power", color)
 	bolt.set_instance_shader_parameter(WIDTH, width)
+	bolt._width = width
 	bolt._jump()
 
 	return bolt
+
+
+## One that only stands there, for who draws it before its time (KnightStorm.warm).
+static func sample() -> MeshInstance3D:
+	return _make(0.1, Color.WHITE)
 
 
 ## A material of its own (KnightThread has another mesh).
@@ -150,8 +173,10 @@ func _process(delta: float) -> void:
 		_jump()
 
 	_follow()
-	# it gutters as it goes out
-	set_instance_shader_parameter(STRENGTH, minf(left, 1.0) * randf_range(0.7, 1.1))
+	# it gutters and thins as it goes out
+	left = minf(left, 1.0)
+	set_instance_shader_parameter(WIDTH, _width * lerpf(THINS, 1.0, left))
+	set_instance_shader_parameter(STRENGTH, left * randf_range(0.7, 1.1))
 	set_instance_shader_parameter(DRAWN, minf(_age / DRAW_SECONDS, 1.0))
 
 
@@ -174,47 +199,52 @@ static func _shape(variety: int) -> ArrayMesh:
 	var trunk: PackedVector3Array
 
 	random.seed = 97 + variety
-	trunk = broken(Vector3.ZERO, Vector3.BACK, JOINTS, STRAYS, random)
+	trunk = broken(Vector3.ZERO, Vector3.BACK, BREAKS, random)
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	add_ribbon(tool, trunk, 1.0, 0.0)
+	add_ribbon(tool, trunk, 1.0, 0.0, Vector2.ONE)
 
 	for branch in BRANCHES:
-		var from: Vector3 = trunk[random.randi_range(2, JOINTS - 4)]
+		var from: Vector3 = trunk[random.randi_range(trunk.size() / 12, trunk.size() * 4 / 5)]
 		var aside: Vector3 = Vector3.UP.rotated(Vector3.BACK, random.randf() * TAU)
-		var way: Vector3 = Vector3.BACK * random.randf_range(0.5, 1.0) + aside * 0.7
+		var way: Vector3 = Vector3.BACK * random.randf_range(0.7, 1.4) + aside * 0.7
 		var length: float = random.randf_range(BRANCH_LENGTH.x, BRANCH_LENGTH.y)
-		var bends: PackedVector3Array = broken(
-			from, way.normalized() * length, BRANCH_JOINTS, STRAYS * 0.6, random
-		)
 
-		add_ribbon(tool, bends, BRANCH_WIDTH, from.z)
+		add_ribbon(
+			tool,
+			broken(from, way.normalized() * length, BRANCH_BREAKS, random),
+			BRANCH_WIDTH,
+			from.z
+		)
 
 	return tool.commit()
 
 
-## A walk at random from `from` along `span`, held at both ends.
+## From `from` along `span`, broken in two again and again, each middle a little aside.
 static func broken(
-	from: Vector3, span: Vector3, joints: int, strays: float, random: RandomNumberGenerator
+	from: Vector3, span: Vector3, breaks: int, random: RandomNumberGenerator
 ) -> PackedVector3Array:
-	var points: PackedVector3Array = PackedVector3Array()
-	var drift: Vector3 = Vector3.ZERO
+	var points: PackedVector3Array = [from, from + span]
+	var strays: float = span.length() * STRAYS
 
-	for joint in joints:
-		points.append(from + span * joint / (joints - 1) + drift)
-		drift += (
-			Vector3(random.randf() - 0.5, random.randf() - 0.5, random.randf() - 0.5) * strays * 2.0
-		)
+	for time in breaks:
+		var finer: PackedVector3Array = [from]
 
-	drift = points[-1] - (from + span)
+		for joint in range(1, points.size()):
+			var aside: Vector3 = Vector3(random.randf(), random.randf(), random.randf())
 
-	for joint in joints:
-		points[joint] -= drift * joint / (joints - 1)
+			aside = (aside - Vector3.ONE * 0.5) * 2.0 * strays
+			finer.append((points[joint - 1] + points[joint]) * 0.5 + aside)
+			finer.append(points[joint])
+
+		points = finer
+		strays *= ROUGHNESS
 
 	return points
 
 
 ## A ribbon through these points for the shader to open: `share` of the width, how far along the
-## thing it starts (0 to 1), and how far from the root both its ends are (KnightRoots).
+## thing it starts (0 to 1), and how far from the root both its ends are (KnightRoots; here, 1 for
+## what comes to a point at its root).
 static func add_ribbon(
 	tool: SurfaceTool,
 	points: PackedVector3Array,

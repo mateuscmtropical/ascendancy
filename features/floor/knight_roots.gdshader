@@ -15,15 +15,19 @@ instance uniform float width = 0.05;
 instance uniform float grown = 1.0;
 instance uniform float age = 0.0;
 instance uniform float variety = 0.0;
+// a triangle they do not go past: how it is turned and how far its sides are from the middle (0: none)
+instance uniform vec2 fence = vec2(0.0);
 
 varying float bright;
 varying float is_thread;
+varying vec2 from_middle;
 
 void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 
 	is_thread = COLOR.r;
 	bright = 1.0;
+	from_middle = world.xz - MODEL_MATRIX[3].xz;
 
 	if (is_thread > 0.5) {
 		vec3 along = normalize(mat3(MODEL_MATRIX) * NORMAL);
@@ -38,10 +42,24 @@ void vertex() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }
 
+float inside_fence() {
+	float farthest = -1e6;
+
+	for (int side = 0; side < 3; side++) {
+		float turn = fence.x + float(side) * TAU / 3.0;
+
+		farthest = max(farthest, dot(from_middle, vec2(sin(turn), cos(turn))));
+	}
+
+	return fence.y > 0.0 ? 1.0 - smoothstep(fence.y - 0.12, fence.y, farthest) : 1.0;
+}
+
 void fragment() {
+	// the thin threads cool first, and the thick ones last
+	float cool = min(age * mix(2.4, 1.0, smoothstep(0.05, 0.8, UV2.x) * is_thread + 1.0 - is_thread), 1.0);
 	float left = 1.0 - age;
-	float hot = left * left * left;
-	vec3 tone = mix(power.rgb, ember, smoothstep(0.42, 0.8, age));
+	float hot = pow(1.0 - cool, 3.0);
+	vec3 tone = mix(power.rgb, ember, smoothstep(0.36, 0.78, cool));
 
 	if (is_thread > 0.5) {
 		float middle = max(1.0 - abs(UV.x * 2.0 - 1.0), 0.0);
@@ -55,11 +73,11 @@ void fragment() {
 
 		// it dies from its ends
 		is_out *= 1.0 - smoothstep(left * 1.7 - 0.25, left * 1.7, UV2.y);
-		ALBEDO = (mix(tone, vec3(1.0), white) * core + tone * around * (0.16 + 0.4 * hot)) * glow * bright * is_out * gutters * (0.3 + 0.7 * left);
+		ALBEDO = (mix(tone, vec3(1.0), white) * core + tone * around * (0.16 + 0.4 * hot)) * glow * bright * is_out * gutters * (0.3 + 0.7 * left) * inside_fence();
 	} else {
 		float far = length(UV * 2.0 - 1.0);
 		float light = pow(max(1.0 - far / max(grown, 0.05), 0.0), 2.0);
 
-		ALBEDO = power.rgb * light * hot * glow * 0.3;
+		ALBEDO = power.rgb * light * hot * glow * 0.3 * inside_fence();
 	}
 }

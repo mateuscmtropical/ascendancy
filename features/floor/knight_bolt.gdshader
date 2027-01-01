@@ -1,7 +1,8 @@
 shader_type spatial;
 // The lightning of the forsworn knight (KnightBolt between two places, KnightThread behind the point of his sword): broken
 // ribbons that open towards the camera, white in the middle and of his colour around it. NORMAL is the way of the ribbon at
-// that place, UV.x its side, UV.y how far along it goes (0 root, 1 end), UV2.x its share of the width, COLOR.a its strength.
+// that place, UV.x its side, UV.y how far along it goes (0 root, 1 end), UV2.x its share of the width, UV2.y whether it comes
+// to a point at its root too, COLOR.a its strength.
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled, skip_vertex_transform;
 
 uniform float glow = 3.6;
@@ -21,7 +22,8 @@ void vertex() {
 	vec3 world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 along = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	vec3 toward_camera = CAMERA_POSITION_WORLD - world;
-	float wide = width * UV2.x * (1.0 - 0.7 * UV.y);
+	float points = mix(1.0, smoothstep(0.0, 0.05, UV.y), UV2.y) * min((1.0 - UV.y) / 0.07, 1.0);
+	float wide = width * UV2.x * (1.0 - 0.5 * UV.y) * points;
 	float least = length(toward_camera) * thinnest;
 
 	// what is too thin to be seen is wider and fainter

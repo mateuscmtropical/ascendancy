@@ -234,6 +234,31 @@ func test_the_point_scores_the_floor_only_where_it_touches_it() -> void:
 	assert_eq(furrow._points.size(), 0, "it goes out")
 
 
+## Swung round on the floor it goes a metre from one frame to the next, and the furrow was a thick
+## line cut square at its ends and broken at each (seen in the film of 2026-12-31).
+func test_the_furrow_bends_as_the_point_does_and_comes_to_a_point_at_its_ends() -> void:
+	const RADIUS: float = 1.8
+	const TURN: float = 0.6
+	var furrow: KnightFurrow = KnightFurrow.new(Color.CYAN)
+	var furthest: float = 0.0
+
+	add_child_autofree(furrow)
+
+	for frame in 8:
+		furrow.follow(Vector3(sin(frame * TURN), 0.0, cos(frame * TURN)) * RADIUS, 0.0, 1.0 / 30.0)
+
+	var joints: PackedVector4Array = furrow._joints(1, 6)
+	var widths: PackedFloat32Array = furrow._widths(joints)
+
+	for joint: Vector4 in joints:
+		furthest = maxf(furthest, absf(Vector2(joint.x, joint.z).length() - RADIUS))
+
+	assert_lt(furthest, 0.05, "a straight way from one to the next is 0.08 off")
+	assert_eq(widths[0], 0.0)
+	assert_eq(widths[-1], 0.0)
+	assert_gt(widths[widths.size() / 2], KnightFurrow.WIDTH * 0.6)
+
+
 func _enrage() -> void:
 	_boss.phase = 3
 	_boss._boss_body()._model.kindle()

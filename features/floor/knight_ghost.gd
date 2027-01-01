@@ -18,10 +18,6 @@ var _age: float = 0.0
 static func leave(world: Node, body: Skeleton3D, sword: Node3D, color: Color) -> KnightGhost:
 	var ghost: KnightGhost = KnightGhost.new()
 
-	if _look == null:
-		_look = ShaderMaterial.new()
-		_look.shader = LOOK
-
 	ghost.top_level = true
 	ghost._copy(body)
 	world.add_child(ghost)
@@ -38,6 +34,24 @@ static func leave(world: Node, body: Skeleton3D, sword: Node3D, color: Color) ->
 				ghost._add_part(mesh, color)
 
 	return ghost
+
+
+## The look of it on a box, for who draws it before its time (KnightStorm.warm).
+static func sample() -> MeshInstance3D:
+	var box: MeshInstance3D = MeshInstance3D.new()
+
+	box.mesh = BoxMesh.new()
+	box.material_override = _web()
+
+	return box
+
+
+static func _web() -> ShaderMaterial:
+	if _look == null:
+		_look = ShaderMaterial.new()
+		_look.shader = LOOK
+
+	return _look
 
 
 func _process(delta: float) -> void:
@@ -68,7 +82,7 @@ func _add_part(mesh: MeshInstance3D, color: Color) -> void:
 
 	part.mesh = mesh.mesh
 	part.skin = mesh.skin
-	part.material_override = _look
+	part.material_override = _web()
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	part.set_instance_shader_parameter(&"power", color)
 	part.set_instance_shader_parameter(KnightRoots.AGE, 0.0)

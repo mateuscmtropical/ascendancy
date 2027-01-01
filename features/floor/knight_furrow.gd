@@ -4,13 +4,19 @@ extends MeshInstance3D
 ## the point, his colour behind it and out in a second, with sparks that jump out of it (owner,
 ## 2026-12-31, on the film he sent). Drawing only. Numbers of Claude, the owner chose none.
 
-## The point this near the floor (m) scores it, if it goes at least this far (m) in a frame's step.
+## The point this near the floor (m) scores it, if it goes at least this fast (m/s). Faster than the
+## other it is in another place, and so is the furrow.
 const NEAR: float = 0.2
-const LEAST_STEP: float = 0.04
-## A step longer than this (m) is another furrow.
-const MOST_STEP: float = 2.4
+const LEAST_SPEED: float = 2.4
+const MOST_SPEED: float = 170.0
 const SECONDS: float = 1.1
-const WIDTH: float = 0.09
+const WIDTH: float = 0.08
+## It comes to a point at both its ends, along this much of its way (m).
+const TAPER: float = 0.7
+## Its way from one frame to the next is a curve: a joint every so many metres of it, and not more
+## than so many.
+const STEP: float = 0.12
+const MOST_JOINTS: int = 12
 ## Above the folds of the carpet of his hall.
 const LIFT: float = 0.14
 const GLOW: float = 2.2
@@ -60,14 +66,14 @@ func follow(point: Vector3, ground: float, delta: float) -> void:
 
 	_cool(delta)
 
-	if is_near and step > LEAST_STEP:
+	if is_near and step > LEAST_SPEED * delta:
 		_points.append(on_floor)
 		_ages.append(0.0)
-		_starts.append(int(not _is_scoring or step > MOST_STEP))
+		_starts.append(int(not _is_scoring or step > MOST_SPEED * delta))
 
 	_is_scoring = is_near and not _points.is_empty() and _ages[-1] == 0.0
 	_sparks.global_position = on_floor
-	_sparks.emitting = _is_scoring and step < MOST_STEP
+	_sparks.emitting = _is_scoring and step < MOST_SPEED * delta
 	_draw()
 
 
@@ -102,25 +108,74 @@ func _draw() -> void:
 	for index in range(1, _points.size() + 1):
 		if index == _points.size() or _starts[index] == 1:
 			if index - first > 1:
-				_draw_line(first, index)
+				_draw_line(_joints(first, index - 1))
 
 			first = index
 
 
-func _draw_line(first: int, after: int) -> void:
+## The line between those two places, along a curve through all of them: where each joint is (x, y,
+## z) and how old (w).
+func _joints(first: int, last: int) -> PackedVector4Array:
+	var joints: PackedVector4Array = []
+
+	for index in range(first, last):
+		var way: float = _points[index].distance_to(_points[index + 1])
+		var pieces: int = clampi(ceili(way / STEP), 1, MOST_JOINTS)
+
+		for piece in pieces:
+			var share: float = float(piece) / pieces
+			var spot: Vector3 = _points[index].cubic_interpolate(
+				_points[index + 1],
+				_points[maxi(index - 1, first)],
+				_points[mini(index + 2, last)],
+				share
+			)
+
+			joints.append(_joint(spot, lerpf(_ages[index], _ages[index + 1], share)))
+
+	joints.append(_joint(_points[last], _ages[last]))
+
+	return joints
+
+
+func _joint(spot: Vector3, age: float) -> Vector4:
+	return Vector4(spot.x, spot.y, spot.z, age)
+
+
+func _draw_line(joints: PackedVector4Array) -> void:
+	var widths: PackedFloat32Array = _widths(joints)
+
 	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, _look)
 
-	for index in range(first, after):
-		var way: Vector3 = _points[mini(index + 1, after - 1)] - _points[maxi(index - 1, first)]
-		var fresh: float = 1.0 - _ages[index] / SECONDS
-		# it closes at its start
-		var open: float = minf((index - first) / 3.0, 1.0)
-		var side: Vector3 = way.normalized().cross(Vector3.UP) * WIDTH * 0.5 * fresh * open
-		var tone: Color = color.lerp(Color.WHITE, pow(fresh, 6.0))
+	for joint in joints.size():
+		var before: Vector4 = joints[maxi(joint - 1, 0)]
+		var way: Vector4 = joints[mini(joint + 1, joints.size() - 1)] - before
+		var across: Vector3 = Vector3(way.x, 0.0, way.z).normalized().cross(Vector3.UP)
+		var spot: Vector3 = Vector3(joints[joint].x, joints[joint].y, joints[joint].z)
+		var fresh: float = 1.0 - joints[joint].w / SECONDS
 
-		_strip.surface_set_color(Color(tone, pow(fresh, 2.0)))
-		_strip.surface_add_vertex(_points[index] - side)
-		_strip.surface_set_color(Color(tone, pow(fresh, 2.0)))
-		_strip.surface_add_vertex(_points[index] + side)
+		_strip.surface_set_color(Color(color.lerp(Color.WHITE, pow(fresh, 6.0)), pow(fresh, 2.0)))
+		_strip.surface_add_vertex(spot - across * widths[joint] * 0.5)
+		_strip.surface_add_vertex(spot + across * widths[joint] * 0.5)
 
 	_strip.surface_end()
+
+
+## How wide it is at each joint: nothing at both ends, and less and less as it goes out.
+func _widths(joints: PackedVector4Array) -> PackedFloat32Array:
+	var ways: PackedFloat32Array = [0.0]
+	var widths: PackedFloat32Array = []
+
+	for joint in range(1, joints.size()):
+		var step: Vector4 = joints[joint] - joints[joint - 1]
+
+		ways.append(ways[-1] + Vector3(step.x, step.y, step.z).length())
+
+	for joint in joints.size():
+		var to_end: float = minf(ways[joint], ways[-1] - ways[joint])
+
+		widths.append(
+			WIDTH * minf(to_end / TAPER, 1.0) * clampf(1.0 - joints[joint].w / SECONDS, 0.0, 1.0)
+		)
+
+	return widths
