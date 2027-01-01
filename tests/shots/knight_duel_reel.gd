@@ -3,10 +3,11 @@ extends Node3D
 ## RUN_FROM metres at a hero who stands still and gives the blow asked for, once for each camera.
 ## The same run in any version of him: what a change did to the blow is seen side by side.
 ## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss,
-## wide] (hero: over the shoulder of the hero, both in the picture, as with the aim locked on him;
-## wide: from the side of what is between the two, for what he throws),
+## wide,lock,far] (hero: over the shoulder of the hero, both in the picture, as with the aim locked
+## on him; wide: from the side of what is between the two, for what he throws; lock and far: for
+## who goes round the hero, over the shoulder and turning with him, and from afar with all of it),
 ## [--from=2.8: metres at which the blow starts, if not up close or in the middle of its reach],
-## [--phase=2: that phase, the sword in his hands].
+## [--phase=2: that phase, the sword in his hands; 3: and burning].
 ## [--press=1.2: once he strikes, the hero walks up to that far from him, as who fights close].
 ## --duel começa à distância de --from e repete a semente do ritmo a cada tomada.
 ## --vow mostra a passagem da fase inicial para a seguinte antes da sequência (uma tomada).
@@ -47,6 +48,8 @@ const EYE_EASE: float = 7.0
 ## boss the eye looks at.
 const SHOULDER: Vector4 = Vector4(3.6, 2.5, 1.5, 0.55)
 const SHOULDER_VIEW: float = 62.0
+## From afar: metres to the side of the hero and up, and the view.
+const AFAR: Vector3 = Vector3(11.0, 3.8, 60.0)
 
 ## The arguments of each round of takes, and of the one that is being filmed.
 var _rounds: Array[Dictionary] = [{}]
@@ -56,6 +59,9 @@ var _boss: Boss
 var _lens: Camera3D = Camera3D.new()
 var _take: String = ""
 var _way: Vector3
+## Where the eye is turned to, for the takes that turn with him.
+var _turned: Vector3
+var _seen: Vector3
 var _blow: StringName
 var _next: PackedStringArray = []
 var _vow_pending: bool
@@ -141,6 +147,11 @@ func _enter_phase(phase: int) -> void:
 	_boss._weapon = KnightArms.DAGGERS if phase == 1 else KnightArms.SWORD
 	_boss._boss_body().arm(_boss._weapon)
 
+	var knight: KnightModel = _boss._boss_body()._model
+
+	if phase == 3 and not knight.is_kindled():
+		knight.kindle()
+
 
 func _film(take: String, blows: PackedStringArray) -> void:
 	var name_of_it: String = take
@@ -172,6 +183,7 @@ func _film(take: String, blows: PackedStringArray) -> void:
 	_next = blows.slice(1)
 	_take = take
 	_boss.set_physics_process(false)
+	_turned = _way
 
 	_place_eye(1.0)
 	_lens.make_current()
@@ -270,7 +282,12 @@ func _process(delta: float) -> void:
 
 func _place_eye(share: float) -> void:
 	if _take == "hero":
-		_look_over_shoulder(share)
+		_look_over_shoulder(_way, share)
+
+		return
+
+	if _take in ["lock", "far"]:
+		_go_round_with_him(share)
 
 		return
 
@@ -317,13 +334,35 @@ func _mark(_strike: Vector4) -> void:
 	print("MARK lands %d" % Engine.get_process_frames())
 
 
-func _look_over_shoulder(share: float) -> void:
+func _look_over_shoulder(way: Vector3, share: float) -> void:
 	var hero: Vector3 = _player.global_position
 	var spot: Vector3 = (
-		hero - _way * SHOULDER.x + Vector3.UP * SHOULDER.y + _way.cross(Vector3.UP) * SHOULDER.z
+		hero - way * SHOULDER.x + Vector3.UP * SHOULDER.y + way.cross(Vector3.UP) * SHOULDER.z
 	)
-	var seen: Vector3 = hero.lerp(_boss.global_position, SHOULDER.w) + Vector3.UP * 1.1
 
 	_lens.fov = SHOULDER_VIEW
 	_lens.global_position = _lens.global_position.lerp(spot, share)
-	_lens.look_at(seen)
+	_lens.look_at(hero.lerp(_place_of_his(), SHOULDER.w) + Vector3.UP * 1.1)
+
+
+## He goes round the hero and over him: the eye turns after him, or stands off and looks at both.
+func _go_round_with_him(share: float) -> void:
+	var hero: Vector3 = _player.global_position
+	var offset: Vector3 = (_boss.global_position - hero) * Vector3(1.0, 0.0, 1.0)
+
+	_turned = _turned.slerp(offset.normalized(), share) if offset.length() > 0.5 else _turned
+
+	if _take == "lock":
+		_look_over_shoulder(_turned, share)
+
+		return
+
+	_seen = _seen.lerp(hero.lerp(_place_of_his(), 0.45) + Vector3.UP * 1.3, share)
+	_lens.fov = AFAR.z
+	_lens.global_position = hero + _way.cross(Vector3.UP) * AFAR.x + Vector3.UP * AFAR.y
+	_lens.look_at(_seen)
+
+
+## Where he is, with his leap.
+func _place_of_his() -> Vector3:
+	return _boss.global_position + Vector3.UP * (_boss._boss_body()._model as KnightModel).risen

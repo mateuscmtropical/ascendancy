@@ -18,6 +18,8 @@ extends RefCounted
 ## - then: fase -> golpes que podem emendar logo depois, sem abertura (BossChain sorteia); carry:
 ##   segundos do último acerto até a emenda; link: quanto do começo o golpe pula quando é emendado
 ##   (o aviso dele nunca fica abaixo de meio segundo);
+## - leads: o golpe que vem sempre depois dele, esteja o herói onde estiver; flight: a altura dele
+##   no ar, em pontos de segundo e metros (BossSteps);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
 ## clip: o clipe do golpe, se não tem o nome dele; breaks e chases: responde ao escudo erguido e a
 ## quem rola (BossChain).
@@ -38,9 +40,10 @@ extends RefCounted
 ## depois da primeira):
 ## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
 ## enquanto troca; arms, a arma de cada fase, e vows, como ele entra na fase (clip, seconds,
-## is_quiet: sem estouro); rage, o berserk (dano vezes damage até most, chance de seguir, espera, e
-## a abertura sem fôlego no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por
-## segundo e quanto antes do acerto para de virar (Boss); stance, quanto o corpo dos golpes vai
+## is_quiet: sem estouro), e opens, o golpe com que abre cada uma; rage, o berserk (dano vezes
+## damage até most, chance de seguir, espera, e a abertura sem fôlego no fim dela, com o clipe de
+## cada arma); turn e commit, quanto ele vira por segundo e quanto antes do acerto para de virar
+## (Boss; commit também num golpe só); stance, quanto o corpo dos golpes vai
 ## à frente dele, para não entrar no herói (BossSteps); voice, os sons próprios. No golpe, with é
 ## a arma que ele pede e draws a que fica nas mãos. level é o menor nível em que ele luta
 ## (HeroLevel.met_by).
@@ -113,6 +116,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"chain": {1: 3, 2: 4, 3: 5},
 		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
 		"vows": {2: {"clip": &"Draw_Sword", "seconds": 2.2, "is_quiet": true}},
+		"opens": {3: &"storm_onset"},
 		# Berserk (dono, 21/12: "ataca bastante e dá bastante dano"): cada corrente vai até o fim e
 		# troca de arma no meio; teto de 99, nenhum golpe mata de vida cheia.
 		"rage":

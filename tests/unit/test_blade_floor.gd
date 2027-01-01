@@ -21,7 +21,12 @@ const PLANTED_CLIPS: Array[StringName] = [
 	&"broken_vow",
 	&"falling_judgement",
 	&"drawn_judgement",
+	&"storm_onset",
+	&"storm_fall",
+	&"storm_step",
 ]
+## Onde ele a enterra: até quanto (m).
+const DRIVEN: Dictionary[StringName, float] = {&"storm_snare": -0.45, &"storm_verdict": -0.33}
 const KNIGHT_POSES: Array[StringName] = [
 	&"Waiting", &"Rise", &"Vow", &"Broken", &"Winded", &"Death", &"Idle", &"Walk", &"Run"
 ]
@@ -61,7 +66,11 @@ func test_the_knights_blade_stays_above_the_floor() -> void:
 		)
 
 	for clip: StringName in clips:
-		_assert_above(clip, _knight_lowest(model, clip), _is_planted(clip))
+		_assert_above(
+			clip,
+			_knight_lowest(model, clip),
+			DRIVEN.get(clip, PLANTED if _is_planted(clip) else SCRAPE)
+		)
 
 
 func test_the_heros_blade_stays_above_the_floor(
@@ -72,15 +81,11 @@ func test_the_heros_blade_stays_above_the_floor(
 	add_child_autofree(poser)
 
 	for clip: StringName in _hero_clips(hold):
-		_assert_above(clip, _hero_lowest(poser, clip), false)
+		_assert_above(clip, _hero_lowest(poser, clip), SCRAPE)
 
 
-func _assert_above(clip: StringName, lowest: Vector2, is_planted: bool) -> void:
-	assert_gt(
-		lowest.x,
-		PLANTED if is_planted else SCRAPE,
-		"FLOOR %s: tip at %.2f m, %.2f s" % [clip, lowest.x, lowest.y]
-	)
+func _assert_above(clip: StringName, lowest: Vector2, least: float) -> void:
+	assert_gt(lowest.x, least, "FLOOR %s: tip at %.2f m, %.2f s" % [clip, lowest.x, lowest.y])
 
 
 ## Ligado a um golpe que acaba com a ponta no chão, ele começa arrancando-a de lá.
@@ -124,6 +129,9 @@ func _knight_lowest(model: KnightModel, clip: StringName) -> Vector2:
 func _risen(clip: StringName, seconds: float) -> float:
 	var move: Dictionary = KnightMoves.MOVES.get(clip, {})
 	var steps: Array = move.get("steps", [])
+
+	if move.has("flight"):
+		return BossSteps.height_at(move["flight"], seconds) / BossCatalog.of(KNIGHT)["size"]
 
 	for index in steps.size():
 		var share: float = inverse_lerp(steps[index].x, steps[index].y, seconds)

@@ -24,10 +24,13 @@ const FANGS: AnimationLibrary = preload("res://art/animations/knight_fangs.glb")
 ## (tools_src/knight_greatsword.py): deep, tall and never two alike, as the knights the owner gave
 ## for models. The feet of its blows take their own steps.
 const GREAT_SWORD: AnimationLibrary = preload("res://art/animations/knight_greatsword.glb")
+## The string of blows of his berserk (tools_src/knight_storm.py; KnightStormMoves), made in the
+## same way.
+const STORM: AnimationLibrary = preload("res://art/animations/knight_storm.glb")
 ## Of two clips with the same name, the one that plays is of the first of these.
-const SOURCES: Array[AnimationLibrary] = [GREAT_SWORD, FANGS, RUSH, STRIDE, MOVES]
-## The one in which he goes all the way round on his feet.
-const TURNING_CLIP: StringName = &"wide_spin"
+const SOURCES: Array[AnimationLibrary] = [STORM, GREAT_SWORD, FANGS, RUSH, STRIDE, MOVES]
+## The ones in which he goes all the way round on his feet.
+const TURNING_CLIPS: Array[StringName] = [&"wide_spin", &"storm_onset"]
 ## What the Boss asks for while he waits and when he is woken.
 const WAITING: StringName = &"Waiting"
 const RISE: StringName = &"Rise"
@@ -104,6 +107,8 @@ var _arms: KnightArms
 var _wake: KnightWake
 var _flash: KnightFangFlash = KnightFangFlash.new(KnightArms.FANG_COLORS)
 var _flare: KnightSwordFlare
+var _storm: KnightStormWake
+var _sword: Node3D = SWORD.instantiate()
 var _is_cutting: bool = false
 ## He waits on a throne: his clip of rising is the one that leaves it.
 var _has_throne: bool = false
@@ -119,23 +124,24 @@ var _drawing: StringName = KnightArms.DAGGERS
 
 func _ready() -> void:
 	var skeleton: Skeleton3D = _body.get_node(CharacterModel.SKELETON_PATH)
-	var sword: Node3D = SWORD.instantiate()
 
 	_add_clips()
-	_arms = KnightArms.new(skeleton, self, sword, [DAGGER.instantiate(), DAGGER.instantiate()])
+	_arms = KnightArms.new(skeleton, self, _sword, [DAGGER.instantiate(), DAGGER.instantiate()])
 	arm(KnightArms.DAGGERS)
 	ApparelSway.attach(skeleton, skeleton, ApparelSway.KNIGHT_PADDING)
 	ApparelSway.attach(skeleton, skeleton, 0.0, ApparelSway.PLUME_PREFIX)
 	_eyes = _own_material(_body, EYES_MATERIAL)
 	_glow(_eyes, GLOW_COLOR, CALM_GLOW)
-	_add_sparks(sword)
+	_add_sparks(_sword)
 	add_child(_rage)
 	_wake = KnightWake.new(_animation_player)
-	_wake.falls_on = _under.bind(sword.find_child(WeaponHands.BLADE_TIP_MARKER, true, false))
+	_wake.falls_on = _under.bind(_sword.find_child(WeaponHands.BLADE_TIP_MARKER, true, false))
 	add_child(_wake)
 	add_child(_flash)
-	_flare = KnightSwordFlare.new(sword, KnightWake.MARK_COLOR)
+	_flare = KnightSwordFlare.new(_sword, KnightWake.MARK_COLOR)
 	add_child(_flare)
+	_storm = KnightStormWake.new(self, skeleton, _sword, KnightWake.MARK_COLOR)
+	add_child(_storm)
 	_animation_player.play(&"Idle")
 
 
@@ -144,11 +150,15 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var clip: StringName = _animation_player.current_animation
 	var seconds: float = _animation_player.current_animation_position if clip != &"" else 0.0
+	var before: float = _seconds if clip == _clip else 0.0
 	var spin: Vector2 = SPIN_SECONDS.get(clip, Vector2.ZERO)
 
 	_arms.stream(_wake.is_streaming())
 	_arms.cut(_is_cutting or _wake.is_wheeling())
-	_flash_blades(clip, seconds)
+	_flash_blades(clip, before, seconds)
+	_storm.follow(clip, before, seconds, delta)
+	_clip = clip
+	_seconds = seconds
 	_flare.follow(
 		_arms.in_hand == KnightArms.SWORD,
 		_is_cutting or _wake.is_wheeling(),
@@ -173,9 +183,8 @@ func _process(delta: float) -> void:
 
 ## The blades bite the air at each strike of the blow he is in; the great sword gleams over his
 ## head before it is let fall.
-func _flash_blades(clip: StringName, seconds: float) -> void:
+func _flash_blades(clip: StringName, before: float, seconds: float) -> void:
 	var fangs: PackedVector3Array = _arms.fangs()
-	var before: float = _seconds if clip == _clip else 0.0
 	var move: Dictionary = KnightMoves.MOVES.get(clip, {})
 
 	for strike: Vector4 in move.get("strikes", []):
@@ -192,8 +201,6 @@ func _flash_blades(clip: StringName, seconds: float) -> void:
 				_flare.gleam()
 
 	_flash.watch(fangs)
-	_clip = clip
-	_seconds = seconds
 
 
 ## The floor under the point of the great sword.
@@ -242,6 +249,16 @@ func wake() -> KnightWake:
 	return _wake
 
 
+func sword() -> Node3D:
+	return _sword
+
+
+## He is gone, and what burns on him with him; what he left in the air and on the floor stays.
+func vanish(is_gone: bool) -> void:
+	_body.visible = not is_gone
+	_rage.visible = not is_gone
+
+
 ## A lâmina risca o ar.
 func cut(is_cutting: bool) -> void:
 	_is_cutting = is_cutting
@@ -262,6 +279,7 @@ func kindle() -> void:
 	_flash.tint(KnightArms.FURY_COLORS)
 	_flare.tint(FURY_COLOR)
 	_wake.tint(FURY_COLOR)
+	_storm.tint(FURY_COLOR)
 
 	for energy: BladeEnergy in find_children("*", "BladeEnergy", true, false):
 		energy.enrage()
@@ -274,12 +292,14 @@ func keeps_feet(move: StringName) -> bool:
 
 ## The clip of now says where his feet step.
 func steps_by_clip() -> bool:
-	return GREAT_SWORD.has_animation(_animation_player.current_animation)
+	var clip: StringName = _animation_player.current_animation
+
+	return GREAT_SWORD.has_animation(clip) or STORM.has_animation(clip)
 
 
 ## Its feet turn on the ground under him.
 func turns_by_clip() -> bool:
-	return _animation_player.current_animation == TURNING_CLIP
+	return _animation_player.current_animation in TURNING_CLIPS
 
 
 func is_kindled() -> bool:
