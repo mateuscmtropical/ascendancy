@@ -75,6 +75,12 @@ static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: fl
 	return {"position": closest[0] + outward * size.x, "normal": outward, "collider": creature}
 
 
+## A que altura (m) do chão dele o bicho é acertado e mirado: só o chefe num voo sai do chão de
+## verdade (BossBody.aloft), nos outros saltos só o desenho sobe.
+static func aloft(body: CreatureBody) -> float:
+	return (body as BossBody).aloft if body is BossBody else 0.0
+
+
 ## As duas pontas do eixo da cápsula (deitada ao longo da frente nos de quatro patas).
 static func _axis(creature: Creature) -> PackedVector3Array:
 	var size: Vector2 = creature.body_size()
@@ -82,7 +88,7 @@ static func _axis(creature: Creature) -> PackedVector3Array:
 	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
 	var belly: float = CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size
 	var lift: float = maxf(belly, size.x) if is_lying else size.y * 0.5
-	var center: Vector3 = creature.global_position + Vector3.UP * lift
+	var center: Vector3 = creature.global_position + Vector3.UP * (lift + aloft(creature._body))
 	var half_axis: float = maxf(size.y * 0.5 - size.x, 0.0)
 
 	return PackedVector3Array([center - axis * half_axis, center + axis * half_axis])
@@ -97,7 +103,7 @@ static func point_toward_calls() -> int:
 static func is_within_impact_reach(creature: Creature, impact: Impact) -> bool:
 	var size: Vector2 = creature.body_size()
 	var belly: float = CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size
-	var body_reach: float = size.x + size.y + belly
+	var body_reach: float = size.x + size.y + belly + aloft(creature._body)
 	var reach: float = impact.length + impact.half_width + impact.radius + body_reach
 
 	return creature.global_position.distance_squared_to(impact.origin) <= reach * reach
