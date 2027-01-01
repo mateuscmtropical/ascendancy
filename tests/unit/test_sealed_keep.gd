@@ -134,6 +134,31 @@ func _piece(piece: String) -> MeshInstance3D:
 
 
 ## Na saída a câmera ficava entre as espadas, e via o mundo por trás dos elmos.
+## O sólido da torre estava girado em relação à pedra dela: a quina passava 43 cm dele, mais que a
+## esfera da câmera (camera_probe), e quem lutava junto do portão via a torre por dentro.
+func test_the_stone_of_the_gate_tower_stays_inside_its_solid() -> void:
+	var kit: DungeonKit = DungeonKit.of_all(SealedKeep.KITS)
+	var stone: Array = Array(kit.mesh_of("gate_tower").get_faces()).filter(
+		func(spot: Vector3) -> bool: return spot.y > 0.29 and spot.y < 4.0
+	)
+	var solid: Array = kit.shapes_of("gate_tower").reduce(
+		func(so_far: Array, listed: Array) -> Array:
+			return so_far + Array((listed[0] as ConvexPolygonShape3D).points),
+		[]
+	)
+
+	assert_gt(stone.size(), 100)
+
+	for index in 16:
+		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, TAU * index / 16.0)
+
+		assert_lte(_farthest(stone, way), _farthest(solid, way) + 0.05, str(way))
+
+
+func _farthest(spots: Array, way: Vector3) -> float:
+	return spots.map(func(spot: Vector3) -> float: return spot.dot(way)).max()
+
+
 func test_who_comes_out_has_the_swords_behind_the_camera() -> void:
 	assert_gt(SealedKeep.DOORSTEP - PlayerCamera.ARM_LENGTH, SWORDS)
 	assert_true(
