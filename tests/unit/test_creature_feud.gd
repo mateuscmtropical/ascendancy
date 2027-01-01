@@ -136,11 +136,17 @@ func test_a_hunt_that_leads_nowhere_ends() -> void:
 	var slime: Creature = _spawn(Creature.Species.SLIME_BRUTE, Vector3.ZERO)
 	var wolf: Creature = _spawn(Creature.Species.WOLF, Vector3(12.0, 0.0, 0.0))
 
+	# A primeira busca é sorteada antes de seed_random. Se começar tarde, o slime
+	# ainda está no raio de chegada e passa de GO_HOME a WANDER no mesmo passo.
+	slime._feud._look_left = 0.0
 	_run([slime, wolf], 2.0)
 	assert_true(slime._feud.is_on())
+	assert_gt(slime.global_position.distance_to(slime.home), CreatureRoam.HOME_REACHED)
+
 	slime._feud._since = CreatureFeud.PATIENCE
 	slime._physics_process(STEP)
 	assert_false(slime._feud.is_on())
+	assert_eq(slime.prey, _hero)
 	assert_eq(slime.mood(), Creature.Mood.GO_HOME)
 
 
