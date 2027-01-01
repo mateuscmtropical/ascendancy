@@ -240,7 +240,7 @@ def at_rest(sources: Sources) -> tuple:
     fist(sources, pose)
     held(pose, "r", grip + (0.0, 0.052, 0.0), np.array((-0.9, -0.5, -0.25)), turn_of((0.02, 1.0, 0.0), (0.97, 0.0, -0.22)))
     held(pose, "l", grip + (0.0, -0.052, 0.004), np.array((0.9, -0.5, -0.25)), turn_of((-0.02, 1.0, 0.0), (-0.97, 0.0, -0.22)))
-    _look_down(pose, 0.06)
+    _look_down(pose, 0.42)
 
     return pose, grip
 
@@ -345,6 +345,14 @@ def carve(piece, slot: str, points: np.ndarray, faces, hues: np.ndarray, smooth:
         for loop, index, spot in zip(face.loops, side, boxed(points, list(side), metres)):
             loop[piece.color] = (*(float(one) for one in hues[index]), 1.0)
             loop[piece.uv].uv = (float(spot[0]), float(spot[1]))
+
+
+def lowest(name: str, turn: np.ndarray, size: float = 1.0, cut=None) -> float:
+    """How high over its hand the lowest point of a weapon is, turned and cut like that."""
+    shapes = [(points, faces, np.zeros(len(points))) for _, points, faces, _, _ in Arms.of(name)]
+    placed = [moved(cut(shape) if cut else shape, turn, (0.0, 0.0, 0.0), size) for shape in shapes]
+
+    return min(points[np.unique(faces)][:, 2].min() for points, faces, _ in placed if len(faces))
 
 
 def hang(piece, name: str, turn: np.ndarray, place, size: float = 1.0, tint: float = 1.0, cut=None) -> None:
