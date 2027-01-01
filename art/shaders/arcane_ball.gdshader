@@ -8,7 +8,11 @@ render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shado
 // through the holes, so it is hollow light and not a painted ball.
 
 uniform sampler2D fire_ramp : source_color, repeat_disable;
-uniform float energy = 2.4;
+uniform float energy = 1.5;
+// How much brighter than that the first instant and the torn edges burn, and how much heat it loses
+// once it is open: hotter than this the blue never showed, and it was a white disc.
+uniform float flare = 1.0;
+uniform float cooling = 0.1;
 uniform float bands = 5.0;
 uniform float band_softness : hint_range(0.0, 0.25) = 0.16;
 // Cells of noise in a radius, how fast the fire climbs (radii per second) and how fast it boils.
@@ -113,7 +117,9 @@ void fragment() {
 	float pixel = max(fwidth(left), 0.004);
 	float body = smoothstep(-pixel, pixel, left);
 	float edge = (1.0 - smoothstep(0.0, edge_width, left)) * smoothstep(0.0, 0.12, tear);
-	float heat = thick * 0.6 + (noise - 0.5) * 1.35 + 0.16 - tear * 0.25 + heat_boost + edge * 0.75;
+	float heat = thick * 0.5 + (noise - 0.5) * 1.35 + 0.1 - tear * 0.25 + heat_boost + edge * 0.75
+			- cooling * smoothstep(0.05, 0.3, age);
+	float burning = energy * (1.0 + flare * (heat_boost + edge));
 	vec3 flame = texture(fire_ramp, vec2(clamp(banded(clamp(heat, 0.0, 1.0)), 0.3, 1.0), 0.5)).rgb;
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;
 	vec4 scene_point = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
@@ -124,6 +130,6 @@ void fragment() {
 			* smoothstep(near_fade.x, near_fade.y, -VERTEX.z)
 			* (1.0 - smoothstep(0.85, 1.0, age));
 
-	ALBEDO = flame * energy * shown * (FRONT_FACING ? 1.0 : far_side);
+	ALBEDO = flame * burning * shown * (FRONT_FACING ? 1.0 : far_side);
 	ALPHA = shown * mix(cover, 0.15, tear) * (FRONT_FACING ? 1.0 : 0.5);
 }
