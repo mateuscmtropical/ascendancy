@@ -80,7 +80,7 @@ func test_he_stands_on_the_ground_and_lands_each_blow_on_both_feet(
 			return
 
 	# he turns on one foot while the other comes round
-	if blow == KnightModel.TURNING_CLIP:
+	if blow in KnightModel.TURNING_CLIPS:
 		return
 
 	for strike: Vector4 in KnightMoves.MOVES[blow]["strikes"]:
@@ -170,13 +170,15 @@ func _assert_clear(clip: String, until: float) -> void:
 	pass_test("%s is clear" % clip)
 
 
-## The blows he cuts with the great sword, or that end with it in his hands.
+## The blows he cuts with the great sword, or that end with it in his hands. His storm has its own
+## test (test_knight_storm_clips.gd).
 func _with_the_sword() -> Array:
 	return KnightMoves.MOVES.keys().filter(
 		func(blow: StringName) -> bool:
 			var move: Dictionary = KnightMoves.MOVES[blow]
+			var is_of_the_storm: bool = KnightModel.STORM.has_animation(blow)
 
-			return KnightArms.SWORD in [move["with"], move.get("draws")]
+			return KnightArms.SWORD in [move["with"], move.get("draws")] and not is_of_the_storm
 	)
 
 

@@ -67,6 +67,10 @@ func test_every_blow_can_go_on_near_and_far() -> void:
 	for move: StringName in BossCatalog.moves_in_phase(&"boss_2", 3):
 		var info: Dictionary = KnightMoves.MOVES[move]
 
+		# his storm goes on by itself to its end (test_knight_storm.gd)
+		if KnightModel.STORM.has_animation(move):
+			continue
+
 		_boss._weapon = info.get("draws", info["with"])
 		# quem recua no golpe (parting_cut) acaba longe do herói
 		assert_gt(_ways_on(move, 2.5 + _retreat(info)).size(), 0, "%s, near" % move)

@@ -37,14 +37,14 @@ const MAX_WORST_DEGREES: float = 35.0
 const STRIKE_SAMPLES: int = 4
 ## A estocada não corta com o fio.
 const THRUST: FighterMoves.Move = FighterMoves.Move.DRIVING_THRUST
-const KNIGHT_THRUST: StringName = &"lunging_thrust"
+const KNIGHT_THRUSTS: Dictionary[StringName, float] = {&"lunging_thrust": 0.95, &"storm_step": 2.0}
 
 var _poser: MeleePoser
 
 
 func before_each() -> void:
 	_poser = MeleePoser.new()
-	_poser._player.add_animation_library(&"knight", KnightModel.GREAT_SWORD)
+	_poser.learn_from_the_knight()
 	add_child_autofree(_poser)
 
 
@@ -64,10 +64,14 @@ func test_the_edge_leads_the_cuts_of_the_knight() -> void:
 	for blow: StringName in KnightMoves.MOVES:
 		var clip: StringName = StringName("knight/" + blow)
 
-		if not _poser.has_clip(clip) or blow == KNIGHT_THRUST:
+		if not _poser.has_clip(clip):
 			continue
 
 		for strike: Vector4 in KnightMoves.MOVES[blow]["strikes"]:
+			# a thrust, or a strike that cuts nobody
+			if KNIGHT_THRUSTS.get(blow) == strike.x or strike.y == 0.0:
+				continue
+
 			var off: Array[float] = _edge_off_the_cut(
 				clip, roundi(strike.x / MeleePoser.SAMPLE_SECONDS)
 			)

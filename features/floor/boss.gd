@@ -360,7 +360,7 @@ func _perform(delta: float) -> void:
 
 	_steps.advance(self, _boss_body(), _move, _clock, _tempo.step, _distance_to_prey())
 	_boss_body().tread(delta, until_strike)
-	var commit: float = _info.get("commit", COMMIT_SECONDS)
+	var commit: float = _move.get("commit", _info.get("commit", COMMIT_SECONDS))
 	if _strikes_done > 0 and _strikes_done < strikes.size():
 		commit = minf(commit, (strikes[_strikes_done].x - strikes[_strikes_done - 1].x) * 0.5)
 	if until_strike > commit and until_strike < INF:
