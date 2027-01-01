@@ -5,7 +5,8 @@ extends Node3D
 ##   ela custa em desenhos e memória;
 ##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
-##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal e à queima-roupa (só se pedida);
+##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal e à queima-roupa (só se pedida),
+##   com o que o pior quadro dela custa à placa;
 ##   fall: cai na cripta e acorda no fogo da entrada;
 ##   throne: chega ao Aldric pelo caminho do rei e luta (BossPilot) por THRONE_SECONDS ou
 ##   [--throne=<segundos>], ou até ele cair.
@@ -337,12 +338,36 @@ func _film_bursts() -> void:
 			guard.process_mode = Node.PROCESS_MODE_DISABLED
 
 	for burst in BURSTS:
+		var calm: float
+
 		await _begin(burst[0], burst[1])
+		calm = await _worst_frame(0.4)
 		await get_tree().physics_frame
 		_burst(burst[0] + Vector3.UP * 1.4, burst[1], burst[2])
-		await get_tree().create_timer(BURST_SECONDS).timeout
+		print(
+			(
+				"PLACA %.1f ms antes, %.1f ms no pior quadro"
+				% [calm, await _worst_frame(BURST_SECONDS)]
+			)
+		)
 
 	_cut("bola", first)
+
+
+## O quadro mais caro da placa (ms) nestes segundos.
+func _worst_frame(seconds: float) -> float:
+	var screen: RID = get_viewport().get_viewport_rid()
+	var worst: float = 0.0
+	var gone: float = 0.0
+
+	RenderingServer.viewport_set_measure_render_time(screen, true)
+
+	while gone < seconds:
+		await get_tree().process_frame
+		gone += get_process_delta_time()
+		worst = maxf(worst, RenderingServer.viewport_get_measured_render_time_gpu(screen))
+
+	return worst
 
 
 ## Como a lançada pelo herói dali: estoura no que houver no caminho.
