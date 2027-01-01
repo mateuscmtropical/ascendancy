@@ -33,6 +33,10 @@ const ROSE_PANES: Texture2D = preload("res://art/dungeons/moon_rose.png")
 const WINDOW_PICTURE: Vector2 = Vector2(4.0, 8.0)
 const WINDOW_ABOVE: float = 0.5
 const ROSE_PICTURE: float = 2.96
+## O desenho no chão e o feixe se pintam antes de tudo que é transparente: pintados depois, o vitral
+## saía por cima da labareda do braseiro, e o luar a deixava rosa.
+const PANES_TURN: int = -4
+const BEAMS_TURN: int = -3
 ## Pinta do chão a esta altura (m) de quem passa, só no que olha para cima.
 const PANES_DEEP: float = 2.6
 const PANES_LIFT: float = 0.8
@@ -129,6 +133,7 @@ static func _beam() -> CylinderMesh:
 		var look: ShaderMaterial = ShaderMaterial.new()
 
 		look.shader = SHAFT
+		look.render_priority = BEAMS_TURN
 		look.set_shader_parameter(&"dust_noise", NOISE)
 		look.set_shader_parameter(&"shaft_color", COLOR)
 		look.set_shader_parameter(&"strength", STRENGTH)
@@ -183,6 +188,7 @@ static func _pane_box(picture: Texture2D) -> BoxMesh:
 		var look: ShaderMaterial = ShaderMaterial.new()
 
 		look.shader = PANES
+		look.render_priority = PANES_TURN
 		look.set_shader_parameter(&"panes", picture)
 		_pane_boxes[picture] = BoxMesh.new()
 		_pane_boxes[picture].material = look

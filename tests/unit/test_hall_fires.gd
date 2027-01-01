@@ -81,6 +81,14 @@ func test_the_flame_covers_the_wall_behind_it() -> void:
 	assert_string_contains(HallFlames.SHADER.code, "blend_premul_alpha")
 
 
+## O vitral que o luar desenha no chão saía pintado na labareda, e o feixe a deixava rosa.
+func test_the_moon_is_painted_before_the_fire() -> void:
+	var fire: Material = HallFlames._card_mesh().material
+
+	for under: Mesh in [HallMoon._beam(), HallMoon._pane_box(HallMoon.WINDOW_PANES)]:
+		assert_lt(under.surface_get_material(0).render_priority, fire.render_priority)
+
+
 func test_the_light_of_a_fire_trembles_but_never_goes_out() -> void:
 	var beats: Array = range(200).map(
 		func(index: int) -> float: return HallFlames.tremor(index * STEP)

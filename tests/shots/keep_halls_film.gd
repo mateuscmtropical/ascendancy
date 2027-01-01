@@ -38,7 +38,7 @@ const VIEWS: Array[Array] = [
 	["braseiro_dentro", Vector3(53.7, 3.0, 16.0), Vector3(54.6, 1.5, 17.4)],
 	["braseiro_longe", Vector3(45.0, 2.4, 13.4), Vector3(54.6, 2.2, 17.4)],
 	["tocha", Vector3(42.9, 3.7, 22.0), Vector3(44.0, 3.75, 23.6)],
-	["velas", Vector3(56.5, 1.0, 10.5), Vector3(57.6, 0.3, 9.2)],
+	["velas", Vector3(-4.5, 5.5, -25.0), Vector3(-6.7, 4.75, -23.6)],
 ]
 const PHOTO_FRAMES: int = 24
 ## O passeio: [de onde, para onde, olha para (de), olha para (até), segundos].

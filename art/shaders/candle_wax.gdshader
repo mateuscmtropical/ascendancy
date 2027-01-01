@@ -4,11 +4,11 @@ shader_type spatial;
 // por dentro. A cor do vértice não é cor: vermelho é esse brilho, verde o sombreado e azul a semente da vela, a mesma da
 // chama dela (candle_flame.gdshader), para as duas tremerem juntas. O pavio é cera quase preta.
 
-uniform vec3 wax_color : source_color = vec3(0.90, 0.82, 0.66);
+uniform vec3 wax_color : source_color = vec3(0.84, 0.74, 0.56);
 uniform vec3 glow_color : source_color = vec3(1.0, 0.60, 0.24);
-uniform float glow_energy = 0.9;
+uniform float glow_energy = 0.75;
 // A luz da vela fica colada nela e lavava a cera de branco; cada luz vale no máximo isto.
-uniform float most_light = 1.0;
+uniform float most_light = 0.55;
 
 
 void fragment() {
