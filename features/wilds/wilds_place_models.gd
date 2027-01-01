@@ -171,29 +171,29 @@ static func material_of(material_name: StringName) -> StandardMaterial3D:
 ## material]), projetada pelos três eixos do mundo: a caixa do muro não tem UV que sirva.
 static func _dress(material: StandardMaterial3D, source: Array) -> void:
 	var model: Node = (load(source[0]) as PackedScene).instantiate()
-	var found: BaseMaterial3D = null
+	var found: ShaderMaterial = null
 
 	for instance: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		found = _material_named(instance.mesh, source[1]) if found == null else found
 
 	model.free()
 
-	if found == null or found.albedo_texture == null:
+	if found == null:
 		return
 
-	material.albedo_color = found.albedo_color
-	material.albedo_texture = found.albedo_texture
+	material.albedo_color = found.get_shader_parameter(&"tint")
+	material.albedo_texture = found.get_shader_parameter(&"albedo_texture")
 	material.uv1_triplanar = true
 	material.uv1_world_triplanar = true
 	material.uv1_scale = Vector3.ONE * TEXTURE_SCALE
 
 
-static func _material_named(mesh: Mesh, wanted: String) -> BaseMaterial3D:
+static func _material_named(mesh: Mesh, wanted: String) -> ShaderMaterial:
 	for surface in mesh.get_surface_count():
 		var candidate: Material = mesh.surface_get_material(surface)
 
 		if candidate != null and candidate.resource_name == wanted:
-			return candidate as BaseMaterial3D
+			return candidate as ShaderMaterial
 
 	return null
 

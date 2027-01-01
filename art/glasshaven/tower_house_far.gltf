@@ -37,7 +37,9 @@
      "attributes": {
       "POSITION": 4,
       "NORMAL": 5,
-      "COLOR_0": 6
+      "COLOR_0": 6,
+      "TEXCOORD_0": 41,
+      "TEXCOORD_1": 41
      },
      "indices": 7,
      "material": 1
@@ -516,6 +518,12 @@
    "componentType": 5123,
    "count": 2400,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 41,
+   "componentType": 5126,
+   "count": 167,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -774,12 +782,23 @@
    "byteOffset": 582524,
    "byteLength": 4800,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 1336,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "tower_house_far.bin",
    "byteLength": 587324
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 1336,
+   "uri": "data:application/octet-stream;base64,mpl5QGZmRkCamXlA3shtQL2md0BhTnJAGhpyQK4jdkD3y2lAW7N4QAMAYECamXlADzRWQFuzeEDm5U1AriN2QENZSEBhTnJAZmZGQN7IbUBmZkZAZmZGQJqZOUBmZgZAmpk5QNzILUCypjdAYk4yQBEaMkCtIzZA5cspQFyzOEAAACBAmpk5QBs0FkBcszhA7+UNQK0jNkBOWQhAYk4yQGZmBkDcyC1AZmYGQGZmBkDNzNxAzcyMP83M3EC5kds/XtPbQMGc5D8MDdlAV0fsP/vl1EC1ZvE/AADQQDMz8z8FGstAtWbxP/TyxkBXR+w/oizEQMGc5D8zM8NAuZHbPzMzw0DNzIw/zcz8QDMzg0DNzPxAbuSWQF7T+0AwJ5lADA35QNYRm0D75fRArVmcQAAA8EDNzJxABRrrQK1ZnED08uZA1hGbQKIs5EAwJ5lAMzPjQG7klkAzM+NAMzODQM3M3EDNzIw/zczcQLmR2z9k09tAwZzkPwcN2UBaR+w/++XUQLVm8T/6/89AMzPzPwUay0C1ZvE/7vLGQFpH7D+cLMRAwZzkPzMzw0C5kds/MzPDQM3MjD/NzNxAZmYGQM3M3ECamTlAMzPDQJqZOUAzM8NAZmYGQM3M/EAzM+NAzcz8QM3M/EAzM+NAzcz8QDMz40AzM+NAzcycQM3MjD/NzJxAMzPzPzMzg0AzM/M/MzODQM3MjD/NzLxAMzOjQM3MvEDNzLxAMzOjQM3MvEAzM6NAMzOjQM3MnEAzM8NAzcycQM3M3EAzM4NAzczcQDMzg0AzM8NAzcy8QDMz40DNzLxAzcz8QDMzo0DNzPxAMzOjQDMz40CamTlAMzODQJqZOUDNzJxAZmYGQM3MnEBmZgZAMzODQJqZeUAzM6NAmpl5QM3MvEBmZkZAzcy8QGZmRkAzM6NAzcycQDMzw0DNzJxAzczcQDMzg0DNzNxAMzODQDMzw0DNzLxAMzPjQM3MvEDNzPxAMzOjQM3M/EAzM6NAMzPjQJqZOUBmZkZAmpk5QJqZeUBmZgZAmpl5QGZmBkBmZkZAmpl5QDMzg0CamXlAzcycQGZmRkDNzJxAZmZGQDMzg0CamTlAMzOjQJqZOUDNzLxAZmYGQM3MvEBmZgZAMzOjQJqZeUBmZgZAmpl5QJqZOUBmZkZAmpk5QGZmRkBmZgZAZmZmPzMzg0BmZmY/zcycQM3MzD3NzJxAzczMPTMzg0AzM/M/zczMPTMz8z9mZmY/zcyMP2ZmZj/NzIw/zczMPc3M/EBmZgZAzcz8QJqZOUAzM+NAmpk5QDMz40BmZgZAzcz8QDMzo0DNzPxAzcy8QDMz40DNzLxAMzPjQDMzo0DNzPxAzczMPc3M/EBmZmY/MzPjQGZmZj8zM+NAzczMPZqZOUDNzIw/mpk5QDMz8z9mZgZAMzPzP2ZmBkDNzIw/mpk5QDMzg0CamTlAzcycQGZmBkDNzJxAZmYGQDMzg0CamTlAMzPjQJqZOUDNzPxAZmYGQM3M/EBmZgZAMzPjQDMz8z8zM4NAMzPzP83MnEDNzIw/zcycQM3MjD8zM4NAMzPzPzMz40AzM/M/zcz8QM3MjD/NzPxAzcyMPzMz40AzM/M/ZmYGQDMz8z+amTlAzcyMP5qZOUDNzIw/ZmYGQM3MnEDNzIw/zcycQDMz8z8zM4NAMzPzPzMzg0DNzIw/zcycQDMzg0DNzJxAzcycQDMzg0DNzJxAMzODQDMzg0DNzJxAMzPjQM3MnEDNzPxAMzODQM3M/EAzM4NAMzPjQA=="
   }
  ]
 }

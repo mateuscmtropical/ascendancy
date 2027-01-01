@@ -65,7 +65,8 @@
       "POSITION": 0,
       "NORMAL": 1,
       "TEXCOORD_0": 2,
-      "COLOR_0": 3
+      "COLOR_0": 3,
+      "TEXCOORD_1": 15
      },
      "indices": 4,
      "material": 0
@@ -238,6 +239,12 @@
    "componentType": 5123,
    "count": 3456,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 15,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -330,6 +337,12 @@
    "byteLength": 6912,
    "byteOffset": 148252,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 192,
+   "target": 34962
   }
  ],
  "samplers": [
@@ -342,6 +355,11 @@
   {
    "byteLength": 155164,
    "uri": "dome_egg.bin"
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 192,
+   "uri": "data:application/octet-stream;base64,MzPDQM3MjD8AAAAAAAAAAGZmZj9mZkZAMzPDQDMz8z8AAAAAAAAAAGZmZj+amXlAmpk5QDMzg0AAAAAAAAAAAM3MzD1mZkZAmpk5QM3MnEAAAAAAAAAAAM3MzD2amXlAzczcQM3MjD8AAAAAAAAAADMz40AzM4NAzczcQDMz8z8AAAAAAAAAADMz40DNzJxAZmYGQDMzg0AAAAAAAAAAAM3M/EAzM4NAZmYGQM3MnEAAAAAAAAAAAM3M/EDNzJxA"
   }
  ]
 }
