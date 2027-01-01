@@ -9,10 +9,10 @@ extends Node3D
 ## off the clip he plays, as KnightWake. Drawing only. Numbers of Claude, the owner chose none.
 
 ## Of each clip of the storm, how far (m) the roots go of each strike of it (KnightStormMoves says
-## when).
+## when). 0: there the floor breaks, and the roots and the fire are those of KnightWake.
 const BITES: Dictionary[StringName, Array] = {
-	&"storm_onset": [1.4, 1.2, 1.2, 1.3, 2.1],
-	&"storm_fall": [1.3, 2.8],
+	&"storm_onset": [1.4, 1.2, 1.2, 1.3, 0.0],
+	&"storm_fall": [1.3, 0.0],
 	&"storm_step": [1.8, 1.8, 2.1],
 	&"storm_snare": [],
 	&"storm_verdict": [],
@@ -120,8 +120,10 @@ func _under(spot: Vector3) -> Vector3:
 func _bite(reach: float) -> void:
 	var spot: Vector3 = _under(_tip.global_position)
 
-	KnightRoots.spread(self, spot, reach, _color)
-	KnightPyre.burst(self, spot, _model.global_basis.z, reach * PYRE, true)
+	if reach > 0.0:
+		KnightRoots.spread(self, spot, reach, _color)
+		KnightPyre.burst(self, spot, _model.global_basis.z, reach * PYRE, true)
+
 	KnightBolt.glare(self, spot + Vector3.UP * 0.7, _color, GLARE)
 	KnightBolt.spit(self, spot, _color, SPITS)
 	_sound(KnightStorm.SNAP, spot, LOUD)

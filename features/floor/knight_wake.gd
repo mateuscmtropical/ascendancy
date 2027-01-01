@@ -61,9 +61,9 @@ const LEAPS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	},
 }
 ## The blows of the great sword that end in the floor, in the same way: "breaks", the second it
-## does and how wide (m) the mark is; "has_column": false where it is lightning that stands on the
-## mark; "wheels", between which seconds the blade goes round in the air with him and leaves its
-## light all the way.
+## does, as the blade lands, and how wide (m) the mark is; "has_column": false where it is lightning
+## that stands on the mark, "has_roots": false where it was there before him; "wheels", between
+## which seconds the blade goes round in the air with him and leaves its light all the way.
 const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	&"held_overhead": {"breaks": Vector2(1.35, 5.4)},
 	&"broken_vow": {"breaks": Vector2(2.6, 5.4)},
@@ -85,30 +85,31 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	&"storm_onset":
 	{
 		"has_column": false,
-		"breaks": Vector2(3.5, 5.4),
-		"puffs": {0.38: Vector2(1.7, -1.0), 0.87: Vector2(1.3, 1.0)},
-		"leaps": 0.38,
-		"wheels": Vector2(0.45, 1.05),
+		"breaks": Vector2(2.75, 5.4),
+		"puffs": {0.3: Vector2(1.7, -1.0), 0.72: Vector2(1.3, 1.0)},
+		"leaps": 0.3,
+		"wheels": Vector2(0.36, 0.87),
 	},
 	&"storm_fall":
 	{
 		"has_column": false,
-		"breaks": Vector2(1.9, 7.2),
-		"puffs": {0.52: Vector2(1.7, -1.0)},
-		"leaps": 0.52,
-		"wheels": Vector2(1.1, 1.45),
+		"breaks": Vector2(1.5, 7.2),
+		"puffs": {0.42: Vector2(1.7, -1.0)},
+		"leaps": 0.42,
+		"wheels": Vector2(0.83, 1.12),
 	},
 	&"storm_step":
 	{
-		"puffs": {0.98: Vector2(1.3, 1.0), 1.6: Vector2(1.8, -1.0), 2.63: Vector2(1.8, -1.0)},
-		"leaps": 0.66,
+		"puffs": {0.6: Vector2(1.3, 1.0), 1.12: Vector2(1.8, -1.0), 1.86: Vector2(1.8, -1.0)},
+		"leaps": 0.4,
 	},
 	&"storm_verdict":
 	{
 		"has_column": false,
-		"breaks": Vector2(2.95, 9.0),
-		"puffs": {0.65: Vector2(2.0, -1.0)},
-		"leaps": 0.65,
+		"has_roots": false,
+		"breaks": Vector2(2.1, 9.0),
+		"puffs": {0.45: Vector2(2.0, -1.0)},
+		"leaps": 0.45,
 	},
 }
 const FALL_PUFF: float = 2.2
@@ -261,7 +262,7 @@ func _leap(blow: Dictionary, before: float, now: float) -> void:
 		leapt.emit()
 
 	if blow.has("breaks") and passes(blow["breaks"].x, before, now):
-		_break_floor(blow["breaks"].y, blow.get("has_column", true))
+		_break_floor(blow["breaks"].y, blow.get("has_column", true), blow.get("has_roots", true))
 
 	for mark: String in ["slam", "ring", "cross", "lance"]:
 		for moment: float in blow.get(mark, []):
@@ -346,14 +347,14 @@ func _bolt(from: Vector3, to: Vector3) -> void:
 
 
 ## The great sword comes down: the floor breaks under its point, `size` metres wide, and burns.
-func _break_floor(size: float, has_column: bool) -> void:
+func _break_floor(size: float, has_column: bool, has_roots: bool) -> void:
 	var spot: Vector3 = falls_on.call()
 	var impact: KnightImpact = KnightImpact.strike(self, spot, _ahead(), size, KnightPower.FIRE)
 
 	impact.shaft.visible = has_column
 	KnightPyre.burst(self, spot, _ahead(), size * PYRE_SHARE, _has_both)
 
-	if _has_both:
+	if _has_both and has_roots:
 		KnightRoots.spread(self, spot, size * ROOTS_SHARE, _mark_color)
 
 	KnightDust.raise(self, spot, FALL_PUFF)
