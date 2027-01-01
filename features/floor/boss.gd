@@ -13,7 +13,7 @@ signal move_started(move: StringName)
 ## Um acerto dele chegou, pegue alguém ou não (BossCatalog: segundo, força, alcance, arco).
 signal landed(strike: Vector4)
 
-enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW }
+enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW, DEAD }
 
 const WAITING_CLIP: StringName = &"Waiting"
 const RISE_CLIP: StringName = &"Rise"
@@ -133,7 +133,7 @@ func _arts() -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
-	if HitFreeze.is_held(self):
+	if _state == State.DEAD or HitFreeze.is_held(self):
 		return
 	var act: Callable = _act_by_state[_state]
 	var walk: float = _info["speed"].x
@@ -266,25 +266,26 @@ func _stagger(_is_blocked: bool, _forced: float = 0.0, author: Node = null) -> v
 
 ## O herói se defendeu na hora: parte da postura cheia vai embora.
 func lose_poise(share: float) -> void:
-	_drain_poise(_full_poise() * share, prey)
+	_drain_poise(_full_poise() * share)
 
 
+## A carga que cai (FallingLoad) leva de uma vez toda a postura que resta.
+func break_posture() -> void:
+	_drain_poise(_poise)
+
+
+## author: quem bateu; sem ele (a defesa na hora, a carga que caiu), vale o herói que ele enfrenta.
+## Toda quebra passa por aqui: a Força pedida por um chefe se confere só neste ponto.
 func _drain_poise(amount: float, author: Node = null) -> void:
-	if not CreatureBlows.can_stun_boss(boss_id, author if author != null else prey):
+	if not is_fighting() or _state in [State.BROKEN, State.VOW, State.RISING]:
 		return
 
-	if vitals.is_dead() or _state in [State.BROKEN, State.VOW, State.RISING]:
+	if not CreatureBlows.can_stun_boss(boss_id, author if author != null else prey):
 		return
 
 	_poise -= amount
 
-	if _poise <= 0.0:
-		break_posture()
-
-
-## Fica aberto agora, seja qual for a postura (a pilha de pedras que caiu nele, FallingLoad).
-func break_posture() -> void:
-	if not is_fighting() or _state in [State.BROKEN, State.VOW, State.RISING]:
+	if _poise > 0.0:
 		return
 
 	_poise = _full_poise()
@@ -481,6 +482,9 @@ func _boss_body() -> BossBody:
 
 
 func _die() -> void:
+	# End the move for BossHazards and clear the queued clip before Death finishes.
+	_enter(State.DEAD)
+	_boss_body().settle()
 	_voice.cue(&"fall")
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)
