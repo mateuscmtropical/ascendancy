@@ -1,9 +1,9 @@
 class_name KnightThread
 extends MeshInstance3D
 ## The line of lightning the point of the great sword of the forsworn knight draws in the air in his
-## storm (owner, 2026-12-31, on the fight he gave as a model): a thread along the way of the point,
-## that trembles and goes out from its old end. Drawing only. Numbers of Claude, the owner chose
-## none.
+## storm (owner, 2026-12-31, on the fight he gave as a model), and a finer one behind each of his
+## daggers as he leaps (KnightArms): a thread along the way of the point, that trembles and goes out
+## from its old end. Drawing only. Numbers of Claude, the owner chose none.
 
 const SECONDS: float = 0.34
 const WIDTH: float = 0.045
@@ -21,6 +21,8 @@ const MOST_PLACES: int = 60
 
 static var _asides: PackedVector3Array = []
 
+## Of this one: how long (s) each place of it lasts.
+var _lasts: float = SECONDS
 ## Where the point was at each frame, how old that is, and the number of that frame.
 var _points: PackedVector3Array = []
 var _ages: PackedFloat32Array = []
@@ -31,13 +33,14 @@ var _strip: ImmediateMesh = ImmediateMesh.new()
 var _look: ShaderMaterial = KnightBolt.look()
 
 
-func _init(color: Color) -> void:
+func _init(color: Color, width: float = WIDTH, lasts: float = SECONDS) -> void:
+	_lasts = lasts
 	top_level = true
 	mesh = _strip
 	material_override = _look
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	extra_cull_margin = 0.5
-	set_instance_shader_parameter(KnightBolt.WIDTH, WIDTH)
+	set_instance_shader_parameter(KnightBolt.WIDTH, width)
 	tint(color)
 
 	if _asides.is_empty():
@@ -57,7 +60,7 @@ func follow(point: Vector3, is_on: bool, delta: float) -> void:
 	for index in _ages.size():
 		_ages[index] += delta
 
-	while not _ages.is_empty() and (_ages[0] >= SECONDS or _ages.size() > MOST_PLACES):
+	while not _ages.is_empty() and (_ages[0] >= _lasts or _ages.size() > MOST_PLACES):
 		_points.remove_at(0)
 		_ages.remove_at(0)
 		_numbers.remove_at(0)
@@ -92,10 +95,10 @@ func _draw() -> void:
 
 		for piece in pieces:
 			joints.append(_joint(index, piece, pieces))
-			ages.append(lerpf(_ages[index], _ages[index - 1], float(piece) / pieces) / SECONDS)
+			ages.append(lerpf(_ages[index], _ages[index - 1], float(piece) / pieces) / _lasts)
 
 	joints.append(_points[0])
-	ages.append(_ages[0] / SECONDS)
+	ages.append(_ages[0] / _lasts)
 	_strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 
 	for joint in joints.size():

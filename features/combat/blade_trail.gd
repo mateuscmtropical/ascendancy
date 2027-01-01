@@ -42,6 +42,9 @@ var overreach: float = 0.0
 ## Thin arcs beside the ribbon, each (from, to, strength): from its inner edge (0) to the point (1),
 ## or past it. They fade later than the ribbon, and what is left of a great cut is its lines.
 var echoes: Array[Vector3] = []
+## The blow that landed holds the arm (HitFreeze) and the ribbon with it: it takes no place and
+## grows no older.
+var waits: bool = false
 
 var _base: Node3D
 var _tip: Node3D
@@ -183,6 +186,9 @@ func sweep() -> PackedVector3Array:
 
 
 func _process(delta: float) -> void:
+	if waits:
+		return
+
 	global_transform = Transform3D.IDENTITY
 	_age_samples(delta)
 
