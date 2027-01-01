@@ -33,6 +33,25 @@ static func of_color(tint: Color, past_tip: float = PAST_TIP) -> SoulEdge:
 	return edge
 
 
+## Um pedaço dele, para desenhar antes da hora (KeepRehearsal).
+static func sliver() -> MeshInstance3D:
+	var bit: MeshInstance3D = MeshInstance3D.new()
+	var edge: SoulEdge = SoulEdge.of_color(Color.WHITE)
+
+	edge._strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, edge._look)
+
+	for corner: Vector2 in [Vector2.ZERO, Vector2.DOWN, Vector2.RIGHT, Vector2.ONE]:
+		edge._strip.surface_set_color(Color.WHITE)
+		edge._strip.surface_set_uv(corner)
+		edge._strip.surface_add_vertex(Vector3(corner.x, corner.y, 0.0))
+
+	edge._strip.surface_end()
+	bit.mesh = edge._strip
+	edge.free()
+
+	return bit
+
+
 static func look_of(tint: Color) -> ShaderMaterial:
 	if not _looks.has(tint):
 		var look: ShaderMaterial = ShaderMaterial.new()

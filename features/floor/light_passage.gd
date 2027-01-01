@@ -77,6 +77,11 @@ static func warm(host: Node3D) -> void:
 
 	sample = LightPassage.new()
 	EffectPrewarm.keep(sample, host)
+	# Solto do pai ele ficava na origem do mundo, longe da vista de quem carrega.
+	sample.top_level = false
+	sample.transform = Transform3D(
+		Basis.from_scale(Vector3.ONE * EffectPrewarm.SCALE), Vector3.DOWN * EffectPrewarm.DEPTH
+	)
 	sample.name = "PassageSample"
 	sample._show_place(true)
 	figure.mesh = SphereMesh.new()
