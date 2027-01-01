@@ -10,6 +10,8 @@ const RUN_FROM: Vector2 = Vector2(1.5, 5.0)
 const RUN_SPEED: float = 5.7
 ## Correndo mais que isto ele vira para onde vai.
 const FACES_WAY: float = 3.0
+## Sem fôlego, logo depois da cadeia, ele só recua devagar.
+const SPENT_SPEED: float = 0.9
 ## De que distância ele abre a cadeia, sorteada a cada investida: uma vez arrasta a espada de longe,
 ## outra chega até o corpo.
 const OPENS_FROM: Vector2 = Vector2(2.6, 7.4)
@@ -32,6 +34,11 @@ static func speed_to(gap: float, near: float) -> float:
 
 
 func _speed(gap: float) -> float:
+	var guard: ArmorGuard = ArmorGuard.held_by(_creature)
+
+	if guard != null and guard.is_open():
+		return SPENT_SPEED
+
 	return speed_to(gap, super._speed(gap))
 
 

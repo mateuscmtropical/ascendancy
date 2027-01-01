@@ -9,6 +9,14 @@ extends Node3D
 signal fell
 signal vacated(post: String)
 
+## Cada salão mais fundo guarda com armaduras mais fortes (pedido do dono, 01/01).
+const GRADE_BY_ROOM: Dictionary[String, ArmorRank.Grade] = {
+	"Hall of oaths": ArmorRank.Grade.SWORN,
+	"Crypt": ArmorRank.Grade.GRAVEBOUND,
+	"Long gallery": ArmorRank.Grade.GILDED,
+	"Star chamber": ArmorRank.Grade.STARBOUND,
+}
+
 var title: String = ""
 var prey: Node3D
 ## (x, z) do mundo -> altura do piso.
@@ -85,6 +93,7 @@ func _raise_one(listed: Array) -> void:
 	guard.is_archer = role == ArmorTactics.ARCHER
 	guard.tactics = ArmorTactics.of_role(role, listed[2])
 	guard.tactics.far_sight = listed[5]
+	guard.tactics.rank = ArmorRank.of(GRADE_BY_ROOM[title])
 	guard.tactics.storey = HallsDressing.STOREY_BY_ROOM.get(title, ArmorTactics.STOREY)
 	guard.group = _band
 	guard.died.connect(_on_died.bind(_post_key(listed)))

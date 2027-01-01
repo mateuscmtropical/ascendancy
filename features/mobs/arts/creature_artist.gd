@@ -34,11 +34,16 @@ const WAITS_LESS: float = 2.4
 
 ## Quantos golpes ele liga no máximo, seja qual for o livro (o guarda de um chefe liga menos).
 var longest: int = 99
-## A parte da força do livro que vale para ele (o guarda de um chefe bate mais leve).
+## A parte da força do livro que vale para ele (o guarda de um chefe bate mais leve; ArmorRank).
 var share: float = 1.0
+## Quanto da pausa entre duas cadeias ele cumpre (ArmorRank).
+var patience: float = 1.0
 ## De mais longe que isto (m) ele ainda não abre a cadeia: quem persegue sorteia a cada investida,
 ## senão abria sempre com o golpe de maior alcance. Afrouxa WAITS_LESS a cada segundo de espera.
 var opens_from: float = INF
+
+## Quando (segundos do bicho) saiu o último acerto dele, pegasse ou não.
+var struck_at: float = -INF
 
 var _creature: Creature
 var _book: Dictionary
@@ -49,6 +54,10 @@ var _name: StringName = &""
 var _lately: Array[StringName] = []
 var _clock: float = 0.0
 var _pace: float = 1.0
+## O ritmo em que o clipe deste golpe entrou no corpo.
+var _clip_pace: float = 1.0
+## A cadeia já acertou uma vez e apertou (rush, no livro).
+var _is_rushing: bool = false
 var _done: int = 0
 ## O corpo está parado na pose do último acerto: no próximo passo volta ao relógio.
 var _is_at_contact: bool = false
@@ -70,6 +79,10 @@ func _init(creature: Creature, book: Dictionary) -> void:
 	_ribbons = BlowRibbons.new(creature._body)
 	_book = book
 	_moves = _book.get("moves", {})
+
+	if ArmorRank.held_by(creature) != null:
+		share = creature.tactics.rank.blow
+		patience = creature.tactics.rank.rest
 
 	if not _moves.is_empty():
 		_leap_wait = creature._random.randf() * LEAP_PATIENCE
@@ -98,6 +111,18 @@ func holds_turn() -> bool:
 	return is_busy() and not _has_linked
 
 
+func knows(move: StringName) -> bool:
+	return _moves.has(move)
+
+
+## Abre com este golpe na hora, sem esperar a vez nem o descanso: a resposta a um golpe do herói.
+func answer(move: StringName) -> void:
+	_creature._is_closing = true
+	_chain = 0
+	_is_rushing = false
+	_begin(move)
+
+
 ## Falta acerto no golpe de agora.
 func is_striking() -> bool:
 	return is_busy() and _done < _strikes().size()
@@ -119,6 +144,7 @@ func opens(delta: float) -> bool:
 		return false
 
 	_chain = 0
+	_is_rushing = false
 	_begin(move)
 
 	return true
@@ -210,8 +236,11 @@ func _begin(move: StringName) -> void:
 	_chain += 1
 	_clock = _move.get("link" if is_linked else "from", _move.get("from", 0.0))
 	_pace = (
-		_move.get("pace", 1.0) * _creature._random.randf_range(1.0 - PACE_SPREAD, 1.0 + PACE_SPREAD)
+		_move.get("pace", 1.0)
+		* (_book.get("rush", 1.0) if _is_rushing else 1.0)
+		* _creature._random.randf_range(1.0 - PACE_SPREAD, 1.0 + PACE_SPREAD)
 	)
+	_clip_pace = _pace
 	_done = 0
 	_is_at_contact = false
 	_has_linked = false
@@ -238,12 +267,14 @@ func _begin(move: StringName) -> void:
 func _land(strike: Vector4) -> void:
 	_done += 1
 	_is_at_contact = true
+	struck_at = _creature._seconds
 	ArtBody.show_at(_creature._body, _name, _move, strike.x, true)
 	ArtStrike.land(_creature, _move, strike, _done, _book.get("power", 1.0) * share)
 
 	if not is_busy():
 		return
 
+	_rush(true)
 	ArtBody.struck(_creature._body, _move, _done, _clock, _pace)
 
 
@@ -256,6 +287,19 @@ func _draw_cut() -> void:
 	var is_cutting: bool = passing >= 0 and _clock >= strikes[passing].x - BlowRibbons.SPAN.x
 
 	_ribbons.cut(is_cutting, _name, iron_of(maxi(passing, 0)))
+
+
+## Do primeiro acerto ao último a cadeia corre mais (rush, no livro): o golpe seguinte chega antes
+## do que o herói consegue dar no meio dela. Acabada, a volta à guarda é no passo de sempre.
+func _rush(is_on: bool) -> void:
+	var rush: float = _book.get("rush", 1.0)
+
+	if rush == 1.0 or is_on == _is_rushing:
+		return
+
+	_is_rushing = is_on
+	_pace *= rush if is_on else 1.0 / rush
+	ArtBody.hurry(_creature._body, _pace / _clip_pace)
 
 
 ## O golpe ligado sai na hora, se a cadeia segue e algum alcança.
@@ -275,6 +319,7 @@ func _links() -> bool:
 
 	if next == &"":
 		_creature._is_closing = false
+		_rush(false)
 
 		return false
 
@@ -292,7 +337,9 @@ func _finish() -> void:
 	_creature._windup = 0.0
 	_creature._recover = 0.0
 	_creature._is_closing = false
-	_creature._cooldown = base * _creature._random.randf_range(1.0 - spread, 1.0 + spread)
+	_creature._cooldown = (
+		base * patience * _creature._random.randf_range(1.0 - spread, 1.0 + spread)
+	)
 	_ribbons.cut(false, _name)
 	_creature._strafe_side = -1.0 if _creature._random.randf() < 0.5 else 1.0
 	_leap_wait = _creature._random.randf() * LEAP_PATIENCE

@@ -162,6 +162,9 @@ func _ready() -> void:
 	add_child(vitals)
 	_body.build(species, is_archer)
 
+	if ArmorRank.held_by(self) != null:
+		tactics.rank.settle_on(self)
+
 	if is_archer and species == Species.GOBLIN:
 		GoblinBow.give(self)
 
@@ -294,6 +297,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var is_breaking: bool = CreatureBlows.is_breaking_boar(self)
 
 	_stagger(is_blocked, _blows.forced_stun(self, _seconds, is_breaking, is_blocked), author)
+	_blows.press_guard(self, impact, author, hit_point)
 
 	if is_breaking:
 		_mood = Mood.FLEE
@@ -320,6 +324,9 @@ func is_stunned() -> bool:
 func _stagger(is_blocked: bool, forced: float = 0.0, author: Node = null) -> void:
 	var stun: float = maxf(CreatureStats.STUN_BY_SPECIES[species], forced)
 	var is_guarded: bool = forced <= 0.0 and (_stun > 0.0 or _stun_guard > 0.0)
+
+	if forced > 0.0 and not is_blocked:
+		CreatureBlows.rattle(self, author)
 
 	if is_blocked or stun <= 0.0 or is_guarded or CreatureBlows.resists_stun(self, author):
 		return

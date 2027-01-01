@@ -147,6 +147,12 @@ static func struck(
 		_play_own(body, move, (strikes[count].x - clock) / pace)
 
 
+## O clipe do golpe a share do ritmo em que entrou.
+static func hurry(body: CreatureBody, share: float) -> void:
+	if body._animation_player != null:
+		body._animation_player.speed_scale = share
+
+
 ## A arma fica no alto (is_held) ou desce.
 static func hold(body: CreatureBody, is_held: bool) -> void:
 	if body._animation_player != null:

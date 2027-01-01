@@ -15,17 +15,27 @@ const METALS: Array[String] = ["M_ArmorPlate", "M_ArmorRim"]
 const DENTS: Texture2D = preload("res://art/town/textures/T_Plaster_Normal.png")
 const MOVES_1: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const MOVES_2: AnimationLibrary = preload("res://art/animations/ual2.glb")
-## Em que pose ela espera; sem nenhuma, em pé, na pose de estátua da classe (Stand).
+## Em que pose ela espera: [de onde, clipe, a partir de que instante dele (s)]; sem nenhuma, em pé,
+## na pose de estátua da classe (Stand).
 const REST_CLIPS: Dictionary[String, Array] = {
 	"sit": [MOVES_1, &"Sitting_Idle"],
-	"kneel": [MOVES_1, &"Fixing_Kneeling"],
+	# O clipe começa e acaba em pé.
+	"kneel": [MOVES_1, &"Fixing_Kneeling", 1.6],
 	"crouch": [MOVES_1, &"Crouch_Idle"],
 	"attention": [MOVES_1, &"Idle"],
 	"slump": [MOVES_2, &"Zombie_Idle"],
 	# Caída de vez: o fim do clipe.
-	"fallen": [MOVES_1, &"Death01", true],
+	"fallen": [MOVES_1, &"Death01"],
+	LAID: [MOVES_2, &"LayToIdle"],
 	"lean": [MOVES_2, &"Idle_Rail"],
 }
+## As de quem caiu de vez: "fallen", de costas, e do jeito da classe dela (armor_falls.py).
+const FELLED: String = "felled"
+const LYING: Array[String] = ["fallen", FELLED]
+## Deitada, mas não morta: acordando, ela se levanta do chão, devagar, e nesse tempo não faz mais
+## nada.
+const LAID: String = "laid"
+const GET_UP_PACE: float = 0.8
 const MEND_CLIP: StringName = &"Mend"
 const REST_CLIP: StringName = &"Rest"
 const ROUSE_CLIP: StringName = &"Rouse"
@@ -73,7 +83,7 @@ const OWN_CLIPS: Dictionary[StringName, String] = {
 }
 ## Os que só uma classe tem.
 const MORE_CLIPS: Dictionary[String, Dictionary] = {
-	ArmorTactics.WARRIOR: {&"Block": "Block"},
+	ArmorTactics.WARRIOR: {&"Block": "Block", CreatureFlinch.BROKEN_CLIP: "Guard_Break"},
 	ArmorTactics.ASSASSIN: {&"Prowl": "Prowl"},
 	ArmorTactics.MAGE: {MEND_CLIP: "Mend"},
 }
@@ -108,11 +118,16 @@ var is_statue: bool = false
 var rest_pose: String = ""
 ## A classe (ArmorTactics); a do bicho dela, se houver. Vazia, luta como o guerreiro.
 var role: String = ""
+## O grau dela, que manda no acabamento (ArmorFinish); o do bicho dela, se houver. Null, o do
+## arquivo.
+var rank: ArmorRank
 
 ## O que se vê dos golpes dela; vazio antes do primeiro despertar.
 var strikes: ArmorStrikes
 
 var _is_awake: bool = false
+## Quanto do brilho os olhos dela têm (ArmorFinish.EYES).
+var _eye_share: float = 1.0
 ## No escuro do véu.
 var _is_dim: bool = false
 var _eyes: StandardMaterial3D
@@ -135,6 +150,11 @@ func _ready() -> void:
 	_dress_for_role()
 	super._ready()
 	_body.find_children("*", "MeshInstance3D", true, false).filter(_is_shell).map(_weather)
+
+	if rank != null:
+		ArmorFinish.wear(_shell_of(_body), rank.grade)
+		_eye_share = ArmorFinish.EYES[rank.grade]
+
 	_eyes = _own_eyes()
 	_eyes.emission = EYES_COLOR
 	_eyes.emission_energy_multiplier = 0.0
@@ -154,6 +174,7 @@ func _arm_for_role() -> void:
 	if _creature != null and _creature.tactics != null:
 		role = _creature.tactics.role
 		rest_pose = _creature.tactics.rest_pose
+		rank = _creature.tactics.rank
 
 	main_weapon = MAIN_BY_ROLE.get(role, main_weapon)
 	off_weapon = OFF_BY_ROLE.get(_worn_role(), "")
@@ -252,7 +273,9 @@ func _process(_delta: float) -> void:
 		_shed_veil()
 		_rouse(is_called)
 	elif _is_awake and not _is_dim and not _glow.is_running():
-		_eyes.emission_energy_multiplier = lerpf(EYES_GLOW, EYES_FERVOR, _soul.fervor())
+		_eyes.emission_energy_multiplier = (
+			lerpf(EYES_GLOW, EYES_FERVOR, _soul.fervor()) * _eye_share
+		)
 
 	# Acordada por um golpe, ela não espera acabar de se levantar para ir: as pernas são do passo.
 	if (
@@ -263,7 +286,8 @@ func _process(_delta: float) -> void:
 
 
 func _rest_clip() -> Animation:
-	var clip: Array = REST_CLIPS.get(rest_pose, [LIBRARIES[&"armor"], _own_clip("Stand")])
+	var own: String = "Fall" if rest_pose == FELLED else "Stand"
+	var clip: Array = REST_CLIPS.get(rest_pose, [LIBRARIES[&"armor"], _own_clip(own)])
 
 	return (clip[0] as AnimationLibrary).get_animation(clip[1])
 
@@ -273,8 +297,10 @@ func _take_rest_pose(blend: float) -> void:
 	_animation_player.play(REST_CLIP, blend)
 
 	# Caída: o fim do clipe.
-	if REST_CLIPS.get(rest_pose, []).size() > 2:
+	if rest_pose in LYING:
 		_animation_player.seek(_animation_player.current_animation_length - 0.02, true)
+	elif REST_CLIPS.get(rest_pose, []).size() > 2:
+		_animation_player.seek(REST_CLIPS[rest_pose][2], true)
 
 	if _creature != null:
 		_creature._body._is_busy = true
@@ -297,7 +323,7 @@ func _rouse(is_up: bool) -> void:
 
 	_glow = create_tween()
 	_glow.tween_property(
-		_eyes, "emission_energy_multiplier", EYES_GLOW if is_up else 0.0, WAKE_SECONDS
+		_eyes, "emission_energy_multiplier", EYES_GLOW * _eye_share * float(is_up), WAKE_SECONDS
 	)
 
 	if not is_up:
@@ -318,11 +344,28 @@ func _shed_veil() -> void:
 func _rise() -> void:
 	_post = global_position if _creature == null else _creature.global_position
 
+	if rest_pose == LAID:
+		_get_up()
+
+		return
+
 	if CreatureFlinch.is_reacting(_animation_player):
 		return
 
 	_animation_player.speed_scale = 1.0
 	_animation_player.play(ROUSE_CLIP, 0.0 if rest_pose.is_empty() else WAKE_SECONDS)
+
+
+## Do chão, mesmo que um golpe a tenha acordado: até acabar de se levantar ela não anda nem ataca.
+func _get_up() -> void:
+	_animation_player.speed_scale = GET_UP_PACE
+	_animation_player.play(REST_CLIP)
+	_animation_player.seek(0.0, true)
+
+	if _creature != null:
+		_creature._stun = maxf(
+			_creature._stun, _animation_player.current_animation_length / GET_UP_PACE
+		)
 
 
 ## A luz e a névoa de dentro nascem no primeiro despertar: dormindo, a armadura não custa nada.
@@ -336,6 +379,7 @@ func _stir_soul(is_up: bool) -> void:
 		if _creature != null:
 			_soul.is_striking = _creature._artist.is_striking
 			strikes = ArmorStrikes.arm(_creature, self)
+			ArmorWard.give(_creature, self)
 			_creature.vitals.died.connect(_soul.leave)
 
 	if is_up:
@@ -352,7 +396,7 @@ func dim(is_dark: bool) -> void:
 	if _glow != null:
 		_glow.kill()
 
-	_eyes.emission_energy_multiplier = 0.0 if is_dark else EYES_FERVOR
+	_eyes.emission_energy_multiplier = 0.0 if is_dark else EYES_FERVOR * _eye_share
 	_is_dim = is_dark
 
 	if is_dark:

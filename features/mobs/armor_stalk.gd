@@ -36,6 +36,11 @@ const TURN_SECONDS: float = 1.0
 ## rasgar o véu antes de sumir de novo.
 const REVEAL_SECONDS: float = 0.22
 const VEIL_COOLDOWN: float = 1.2
+## O herói arma um golpe a menos disto (m), de frente para ela: às vezes (nerve, ArmorGuard) ela já
+## não está lá, e de onde o mortal acaba volta em bote. De quanto em quanto tempo, no máximo.
+const SLIP_FROM: float = 3.0
+const SLIP_EVERY: float = 2.6
+const SLIP: StringName = &"slip_away"
 
 var _pass_left: float = PASS_SECONDS.y
 var _leave_left: float = 0.0
@@ -48,6 +53,9 @@ var _reveal_left: float = 0.0
 var _veil_wait: float = 0.0
 var _was_covering: bool = false
 var _veil_health: float = 0.0
+## O golpe do herói que ela já viu armar (-1, nenhum), e desde quando pode se esquivar de novo.
+var _seen_blow: int = -1
+var _slips_from: float = 0.0
 
 
 ## Um passo da caça (ArmorTactics.hunt_of); entre um golpe e outro, nunca no meio deles.
@@ -68,8 +76,13 @@ func hunt(delta: float, creature: Creature) -> void:
 
 	_was_covering = veil.is_covering()
 
+	if _slips(creature, to_prey):
+		return
+
 	if _is_pouncing:
 		_is_pouncing = false
+		# Acabou a cadeia: é a vez do herói, e ela fica à vista.
+		_veil_wait = maxf(_veil_wait, VEIL_COOLDOWN)
 		_leave_left = _between(creature, LEAVE_SECONDS)
 		_start_pass(creature)
 
@@ -99,6 +112,38 @@ func hunt(delta: float, creature: Creature) -> void:
 		return
 
 	_prowl(delta, creature, to_prey, is_seen)
+
+
+## Um sorteio por golpe dele.
+func _slips(creature: Creature, to_prey: Vector3) -> bool:
+	var combat: PlayerCombat = creature.prey.get_node_or_null(^"PlayerCombat") as PlayerCombat
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
+	var blow: int = -1
+	var is_new: bool
+
+	if combat == null or guard == null:
+		return false
+
+	if combat.fighter.is_attacking():
+		blow = combat.fighter.current_move()
+
+	is_new = blow >= 0 and blow != _seen_blow
+	_seen_blow = blow
+
+	if (
+		not is_new
+		or creature._seconds < _slips_from
+		or to_prey.length() > SLIP_FROM
+		or ArmorTactics.front_of(creature.prey).dot(-to_prey.normalized()) < SEEN_COS
+		or creature._random.randf() >= guard.nerve
+	):
+		return false
+
+	_slips_from = creature._seconds + SLIP_EVERY
+	_is_pouncing = true
+	creature._artist.answer(SLIP)
+
+	return true
 
 
 ## Já descansou da cadeia de antes, e lhe vê as costas ou a volta acabou. Se ainda está no véu,

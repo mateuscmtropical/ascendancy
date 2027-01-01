@@ -5,7 +5,7 @@ ours: when each blow lands, how one runs into the next, the shield, the second d
 hands, and what no clip has (the thrust, the flip away, the shots).
 
 A move is a table (tools_src/armor_blade_moves.py, armor_long_moves.py, armor_shot_moves.py, armor_gaits.py, armor_rests.py,
-armor_falls.py), in frames, 30 a second:
+armor_shield_moves.py, armor_falls.py), in frames, 30 a second:
 - length; cuts: the frames its blows land on, the ones of the repertoire;
 - parts: the clips under it, one after the other: (library/clip, is it in the mirror, ((frame here, frame there), ...));
   between the end of one and the start of the next they run into each other. Without any, it is the guard of the class;
@@ -411,6 +411,7 @@ def main() -> None:
     import armor_gaits
     import armor_long_moves
     import armor_rests
+    import armor_shield_moves
     import armor_shot_moves
 
     only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else []
@@ -418,7 +419,7 @@ def main() -> None:
     sources, clips = Sources(), {}
 
     for name, table in (armor_blade_moves.CLASSES | armor_shot_moves.CLASSES).items():
-        moves = table["moves"] | armor_long_moves.of(name) | armor_gaits.of(name) | armor_rests.of(name) | armor_falls.of(name)
+        moves = table["moves"] | armor_long_moves.of(name) | armor_gaits.of(name) | armor_rests.of(name) | armor_shield_moves.of(name) | armor_falls.of(name)
         wanted = {move: told for move, told in moves.items() if not only or any(f"{name}_{move}".startswith(each) for each in only)}
 
         if not wanted:
