@@ -31,7 +31,7 @@ def _split(faces: list) -> tuple:
     return tuple(np.array([face for face in faces if len(face) == count], int).reshape(-1, count) for count in (3, 4))
 
 
-def _ways(points: np.ndarray, faces: list) -> tuple:
+def ways_of(points: np.ndarray, faces: list) -> tuple:
     """Normal of each point, and the middle and area of each face."""
     total, middles, areas = np.zeros_like(points), [], []
 
@@ -68,7 +68,7 @@ class Remains:
 
     def give(self, piece) -> None:
         """Shade it all together and hand it to a Piece (dungeon_masonry.py)."""
-        known = [_ways(points, faces) for _, points, faces, _, _, _ in self.parts]
+        known = [ways_of(points, faces) for _, points, faces, _, _, _ in self.parts]
         crowd = self._crowd(np.concatenate([one[1] for one in known]), np.concatenate([one[2] for one in known]))
 
         for (slot, points, faces, hollow, tint, sharp), (ways, _, _) in zip(self.parts, known):

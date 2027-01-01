@@ -20,6 +20,17 @@ const SHADED: Dictionary[String, Shader] = {
 	"candle_flame": preload("res://art/shaders/candle_flame.gdshader"),
 }
 const FIRE_NOISE: Texture2D = preload("res://art/materials/fire_noise.tres")
+## As armas e os escudos de verdade nas paredes e nos armeiros (build_dungeon_kit_sworn.py): o
+## material é o do modelo delas, e a cor do vértice diz o quanto o tempo já lhes tirou de brilho.
+const BORROWED: Dictionary[String, String] = {
+	"M_WeaponWood": "res://art/weapons/espada_longa.glb",
+	"M_TownMetal": "res://art/weapons/espada_longa.glb",
+	"M_TownPaint": "res://art/weapons/broquel.glb",
+	"M_ShieldFace": "res://art/weapons/escudo_do_juramento.glb",
+	"M_ArmorLeather": "res://art/weapons/escudo_do_juramento.glb",
+	"M_ArmorRim": "res://art/weapons/escudo_do_juramento.glb",
+	"M_ArmorPlate": "res://art/weapons/escudo_do_juramento.glb",
+}
 ## A folha das árvores é clara e ganha cor no vértice; a hera ganha aqui.
 const IVY: Color = Color(0.3, 0.46, 0.16)
 
@@ -57,6 +68,15 @@ const STONES: Dictionary[String, Dictionary] = {
 		"normal": "T_Plaster_Normal.png",
 		"tint": Color(0.84, 0.7, 0.5),
 		"moss_amount": 0.5,
+	},
+	# A pedra de escultura: mais clara e mais lisa, para a forma falar por si.
+	"statue":
+	{
+		"albedo": "T_FarmSoil_BaseColor.png",
+		"normal": "T_Plaster_Normal.png",
+		"tint": Color(0.95, 0.83, 0.64),
+		"moss_amount": 0.4,
+		"normal_strength": 0.45,
 	},
 	"flag":
 	{
@@ -131,6 +151,7 @@ const COLD_TINTS: Dictionary[String, Color] = {
 	"ashlar": Color(0.42, 0.43, 0.47),
 	"vault": Color(0.4, 0.42, 0.48),
 	"trim": Color(0.42, 0.42, 0.44),
+	"statue": Color(0.54, 0.54, 0.56),
 	"flag": Color(0.36, 0.35, 0.36),
 	"soil": Color(0.27, 0.25, 0.23),
 	"rock": Color(0.27, 0.27, 0.29),
@@ -209,6 +230,9 @@ static func _build(slot: String) -> Material:
 	if SHADED.has(slot):
 		return _shaded(SHADED[slot])
 
+	if BORROWED.has(slot):
+		return _borrowed(slot)
+
 	if WOOD.has(slot):
 		return _wood(WOOD[slot])
 
@@ -239,6 +263,24 @@ static func _shaded(shader: Shader) -> ShaderMaterial:
 
 	if shader == COALS_SHADER:
 		material.set_shader_parameter(&"noise_texture", FIRE_NOISE)
+
+	return material
+
+
+## O material com esse nome no modelo de onde ele vem.
+static func _borrowed(slot: String) -> BaseMaterial3D:
+	var model: Node = (load(BORROWED[slot]) as PackedScene).instantiate()
+	var material: BaseMaterial3D
+
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (node as MeshInstance3D).mesh
+
+		for surface in mesh.get_surface_count():
+			if mesh.surface_get_material(surface).resource_name == slot:
+				material = mesh.surface_get_material(surface).duplicate()
+
+	model.free()
+	material.vertex_color_use_as_albedo = true
 
 	return material
 

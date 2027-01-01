@@ -39,6 +39,18 @@ const VIEWS: Array[Array] = [
 	["braseiro_longe", Vector3(45.0, 2.4, 13.4), Vector3(54.6, 2.2, 17.4)],
 	["tocha", Vector3(42.9, 3.7, 22.0), Vector3(44.0, 3.75, 23.6)],
 	["velas", Vector3(-4.5, 5.5, -25.0), Vector3(-6.7, 4.75, -23.6)],
+	["colosso", Vector3(55.4, 2.6, 8.8), Vector3(60.2, 3.6, 12.0)],
+	["armeiro", Vector3(38.4, 1.7, 20.4), Vector3(36.6, 0.9, 22.7)],
+	["escudos", Vector3(36.6, 4.4, 20.3), Vector3(36.0, 5.0, 23.8)],
+	["tumulo", Vector3(53.6, -1.5, 49.8), Vector3(50.7, -2.7, 52.0)],
+	["parapeito", Vector3(84.0, -1.4, 24.4), Vector3(86.0, -2.4, 20.0)],
+	["mureta", Vector3(91.6, -1.7, 60.9), Vector3(89.0, -2.7, 58.5)],
+	["trono_peca", Vector3(-4.4, 6.5, -17.6), Vector3(-9.0, 6.4, -20.0)],
+	["bau", Vector3(61.7, -1.9, 76.4), Vector3(60.0, -2.9, 78.6)],
+	["astrolabio", Vector3(71.3, 5.8, -15.6), Vector3(76.0, 5.4, -20.0)],
+	["lustre", Vector3(32.8, 9.8, 8.6), Vector3(36.0, 11.6, 12.0)],
+	["estatua", Vector3(34.3, 1.9, 4.5), Vector3(32.0, 1.5, 1.9)],
+	["porta", Vector3(2.2, 5.1, 10.8), Vector3(0.0, 5.4, 16.6)],
 ]
 const PHOTO_FRAMES: int = 24
 ## O passeio: [de onde, para onde, olha para (de), olha para (até), segundos].
