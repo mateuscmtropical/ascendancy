@@ -169,7 +169,7 @@ func _process(delta: float) -> void:
 		_arms.in_hand == KnightArms.SWORD,
 		_is_cutting or _wake.is_wheeling(),
 		global_position.y - risen,
-		delta
+		drawn
 	)
 	_body.rotation.y = 0.0
 
