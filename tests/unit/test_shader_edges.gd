@@ -4,6 +4,8 @@ extends GutTest
 ## de prender em zero.
 
 const SHADERS: String = "res://art/shaders"
+const KNIGHT: String = "res://features/floor"
+const KNIGHT_FIRE: String = '#include "res://features/floor/knight_fire.gdshaderinc"'
 
 
 func test_the_distance_to_a_ribbon_edge_never_goes_below_zero() -> void:
@@ -41,3 +43,19 @@ func test_no_lamp_lights_past_its_own_range() -> void:
 				assert_true(
 					"LIGHT_IS_DIRECTIONAL ?" in line or "* from_sun, 1.0" in line, file + line
 				)
+
+
+## With the camera pressed into a corner of his hall one tongue of the fire of the forsworn knight
+## hid the whole fight (seen in the film of 2027-01-01): whatever burns with it thins out before the
+## eye.
+func test_no_fire_of_the_knight_fills_the_screen() -> void:
+	var burning: int = 0
+
+	for file: String in DirAccess.get_files_at(KNIGHT):
+		var code: String = FileAccess.get_file_as_string(KNIGHT.path_join(file))
+
+		if file.ends_with(".gdshader") and KNIGHT_FIRE in code:
+			burning += 1
+			assert_string_contains(code, "off_the_eye(VERTEX)")
+
+	assert_gt(burning, 3)
