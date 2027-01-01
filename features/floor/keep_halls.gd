@@ -162,6 +162,7 @@ func _physics_process(_delta: float) -> void:
 	_here = title
 	_show_from(title)
 	AREA_SPELLS.map(_roof_over.bind(title))
+	(hero.get_node(^"FireballSpell") as FireballSpell).is_indoors = not title.is_empty()
 
 	if not title.is_empty():
 		_arrive(title)

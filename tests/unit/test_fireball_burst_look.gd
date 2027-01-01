@@ -143,6 +143,33 @@ func test_the_dust_is_of_the_floor_it_bursts_on() -> void:
 	assert_eq(await _dust_on(GroundSurface.Kind.DIRT), null, "of earth in a crater")
 
 
+## Regression (01/01): a few steps away, in a hall, the puffs drawn for the open were black paper
+## cut-outs hanging in the air. Under a vault the smoke is the lit one, and so is that of the pieces
+## the ball throws round it; in the open nothing changes.
+func test_the_smoke_under_a_vault_is_lit_by_its_lamps() -> void:
+	var spell: FireballSpell = FireballSpell.new()
+
+	assert_false(spell.is_indoors, "the open is the rule")
+	assert_null((await _burst_smoke(false)).material_override, "drawn in the open")
+	assert_string_contains(
+		((await _burst_smoke(true)).material_override as ShaderMaterial).shader.resource_path,
+		"flipbook_smoke"
+	)
+	spell.free()
+
+
+func _burst_smoke(is_indoors: bool) -> GPUParticles3D:
+	var ball: Fireball = BALL_SCENE.instantiate()
+
+	add_child_autofree(ball)
+	ball.is_indoors = is_indoors
+	ball.energy = FireballSpell.MIN_ENERGY
+	await wait_physics_frames(1)
+	ball.explode(Vector3.ZERO, Vector3.UP, null)
+
+	return ball._smoke
+
+
 ## What the dust of a burst on such a floor is drawn with, besides its own material.
 func _dust_on(kind: GroundSurface.Kind) -> Material:
 	var ball: Fireball = BALL_SCENE.instantiate()
