@@ -259,6 +259,13 @@ func test_the_furrow_bends_as_the_point_does_and_comes_to_a_point_at_its_ends() 
 	assert_gt(widths[widths.size() / 2], KnightFurrow.WIDTH * 0.6)
 
 
+## The brown puffs of the fields do not belong on the stone of his hall.
+func test_every_slam_of_his_raises_his_own_dust() -> void:
+	for move: StringName in KnightMoves.MOVES:
+		if KnightMoves.MOVES[move].get("slams", false):
+			assert_true(KnightMoves.MOVES[move].get("own_dust", false), move)
+
+
 func _enrage() -> void:
 	_boss.phase = 3
 	_boss._boss_body()._model.kindle()
