@@ -380,13 +380,13 @@ func test_every_blade_leaves_a_wide_ribbon_of_his_power() -> void:
 	)
 
 	assert_eq(trails.size(), 3, "the sword and the two daggers")
-	assert_eq(all.size(), 6, "and the line each of them draws on the run")
+	assert_eq(all.size(), 4, "and the line the sword draws on the run; of the daggers it is a bolt")
 
 	for trail: BladeTrail in trails:
 		var blade: float = trail._base.global_position.distance_to(trail._tip.global_position)
 
 		assert_gt(blade * (1.0 - trail.inner_share), 0.3, "metres of blade in the ribbon")
-		assert_gt(trail.color.b, trail.color.r * 2.0, "blue")
+		assert_eq((trail._skin as ShaderMaterial).shader, KnightArms.CUT)
 
 
 func test_the_daggers_carry_the_power_of_the_sword() -> void:

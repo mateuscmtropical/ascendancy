@@ -2,11 +2,11 @@ class_name KnightStormWake
 extends Node3D
 ## The lightning that goes with the forsworn knight through his storm (owner, 2026-12-31, on the
 ## fight he gave as a model): it crackles along the great sword and trails behind its point, takes
-## root in the floor under each cut, falls out of the sky with him; where he springs from, his own
-## shape stays behind, tied to him by a bolt; he hangs in the air on two legs of it; and the sword
-## he holds up is lit by the sky and grows into a blade of light (KnightLance) that breaks where he
-## falls. Read off the clip he plays, as KnightWake. Drawing only. Numbers of Claude, the owner
-## chose none.
+## root in the floor under each cut and sets it on fire (owner, 2027-01-01: "na terceira fase
+## combinar os 2"), falls out of the sky with him; where he springs from, his own shape stays
+## behind, tied to him by a bolt; he hangs in the air on two legs of it; and the sword he holds up
+## is lit by the sky and grows into a blade of light (KnightLance) that breaks where he falls. Read
+## off the clip he plays, as KnightWake. Drawing only. Numbers of Claude, the owner chose none.
 
 ## Of each clip of the storm, how far (m) the roots go of each strike of it (KnightStormMoves says
 ## when).
@@ -36,11 +36,10 @@ const LEG_ROOTS: float = 1.2
 const TIE_WIDTH: float = 0.07
 const TIE_SECONDS: float = 0.4
 const CRACKLE_WIDTH: float = 0.022
-## Bolts that jump out of the floor where the blade bites: how many, how far (m), how wide.
+## Bolts that jump out of the floor where the blade bites, and how wide the fire there is for each
+## metre of the roots.
 const SPITS: int = 3
-const SPIT: Vector2 = Vector2(0.7, 1.7)
-const SPIT_WIDTH: float = 0.035
-const SPIT_SECONDS: float = 0.24
+const PYRE: float = 1.7
 const GLARE: Vector2 = Vector2(6.0, 6.5)
 const LOUD: float = 40.0
 const SKY_LOUD: float = 260.0
@@ -122,20 +121,10 @@ func _bite(reach: float) -> void:
 	var spot: Vector3 = _under(_tip.global_position)
 
 	KnightRoots.spread(self, spot, reach, _color)
+	KnightPyre.burst(self, spot, _model.global_basis.z, reach * PYRE, true)
 	KnightBolt.glare(self, spot + Vector3.UP * 0.7, _color, GLARE)
+	KnightBolt.spit(self, spot, _color, SPITS)
 	_sound(KnightStorm.SNAP, spot, LOUD)
-
-	for spit in SPITS:
-		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, randf() * TAU) + Vector3.UP * randf()
-
-		KnightBolt.strike(
-			self,
-			spot + Vector3.UP * KnightRoots.LIFT,
-			spot + way * randf_range(SPIT.x, SPIT.y),
-			SPIT_WIDTH,
-			SPIT_SECONDS,
-			_color
-		)
 
 
 ## His shape stays where he is now, and a bolt ties it to him as he goes.

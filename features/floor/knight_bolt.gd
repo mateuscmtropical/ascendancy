@@ -36,6 +36,16 @@ const SKY_SECONDS: float = 0.55
 const SKY_THREADS: Array[float] = [0.45, 0.3]
 const SKY_SPREADS: float = 0.9
 const GLARE_SECONDS: float = 0.35
+## The ones that jump out of the floor: how far (m), how wide and for how long.
+const SPIT: Vector2 = Vector2(0.7, 1.7)
+const SPIT_WIDTH: float = 0.035
+const SPIT_SECONDS: float = 0.24
+## The ones that leap off a blade as it cuts: how far (m), how far aside of the way of the cut, how
+## wide and for how long.
+const LEAP: Vector2 = Vector2(0.9, 2.1)
+const LEAP_ASIDE: float = 1.1
+const LEAP_WIDTH: float = 0.04
+const LEAP_SECONDS: float = 0.24
 ## One of the sky lights the floor all around, white: its light, from how high (m) above the spot.
 const FLASH: Vector2 = Vector2(20.0, 20.0)
 const FLASH_HEIGHT: float = 5.0
@@ -84,6 +94,32 @@ static func from_sky(world: Node, to: Vector3, color: Color, width: float = SKY_
 		var down: Vector3 = to if share == 1.0 else to + aside * SKY_SPREADS
 
 		strike(world, from, down, width * share, SKY_SECONDS * randf_range(0.7, 1.0), color)
+
+
+## So many jump out of the floor there, each its own way.
+static func spit(world: Node, spot: Vector3, color: Color, many: int) -> void:
+	for bolt in many:
+		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, randf() * TAU) + Vector3.UP * randf()
+
+		strike(
+			world,
+			spot + Vector3.UP * KnightRoots.LIFT,
+			spot + way * randf_range(SPIT.x, SPIT.y),
+			SPIT_WIDTH,
+			SPIT_SECONDS,
+			color
+		)
+
+
+## So many leap off there, more or less that way.
+static func leap(world: Node, from: Vector3, way: Vector3, color: Color, many: int) -> void:
+	for bolt in many:
+		var aside: Vector3 = Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5) * 2.0
+		var goes: Vector3 = (way.normalized() + aside * LEAP_ASIDE).normalized()
+
+		strike(
+			world, from, from + goes * randf_range(LEAP.x, LEAP.y), LEAP_WIDTH, LEAP_SECONDS, color
+		)
 
 
 ## All the place is lit for a blink, as by lightning.

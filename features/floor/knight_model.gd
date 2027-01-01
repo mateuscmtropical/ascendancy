@@ -5,8 +5,9 @@ extends Node3D
 ## (CapeDrape). Começa com duas adagas e, no clipe da troca (DRAW_CLIP), guarda as duas e puxa a
 ## espada grande das costas (dono, 21/12). Os golpes têm o nome do BossCatalog e são clipes só dele
 ## (tools_src/boss_knight_moves.py); guarda e passo mudam com a arma. Os olhos brilham azul e o
-## poder que corre nas fendas das placas e na lâmina vem nos .glb (PowerWisps); na última fase
-## (kindle) tudo acende na força da fúria, o azul vira roxo e o corpo solta fogo (KnightRage).
+## poder que corre nas fendas das placas e na lâmina vem nos .glb (PowerWisps); nas mãos dele as
+## adagas têm raio e a espada, fogo (KnightPower; dono, 01/01). Na última fase (kindle) tudo acende
+## na força da fúria, o azul vira roxo, o corpo solta fogo (KnightRage) e cada arma tem os dois.
 
 ## Uma arma chegou às mãos no meio de um golpe ou da troca de fase.
 signal drew(weapon: StringName)
@@ -138,7 +139,7 @@ func _ready() -> void:
 	_wake.falls_on = _under.bind(_sword.find_child(WeaponHands.BLADE_TIP_MARKER, true, false))
 	add_child(_wake)
 	add_child(_flash)
-	_flare = KnightSwordFlare.new(_sword, KnightWake.MARK_COLOR)
+	_flare = KnightSwordFlare.new(_sword)
 	add_child(_flare)
 	_storm = KnightStormWake.new(self, skeleton, _sword, KnightWake.MARK_COLOR)
 	add_child(_storm)
@@ -153,10 +154,14 @@ func _process(delta: float) -> void:
 	var before: float = _seconds if clip == _clip else 0.0
 	var spin: Vector2 = SPIN_SECONDS.get(clip, Vector2.ZERO)
 
-	_arms.stream(_wake.is_streaming())
+	_arms.stream(_wake.is_streaming(), delta)
 	_arms.cut(_is_cutting or _wake.is_wheeling())
 	_flash_blades(clip, before, seconds)
 	_storm.follow(clip, before, seconds, delta)
+
+	if clip != _clip and clip in CreatureBody.DEATH_CLIPS:
+		_arms.put_out()
+
 	_clip = clip
 	_seconds = seconds
 	_flare.follow(
@@ -194,7 +199,7 @@ func _flash_blades(clip: StringName, before: float, seconds: float) -> void:
 			if fangs.is_empty():
 				_flare.bite()
 			else:
-				_flash.strike(fangs)
+				_flash.strike(fangs, global_position.y - risen)
 
 		if is_last and move.get("slams", false) and _arms.in_hand == KnightArms.SWORD:
 			if KnightWake.passes(strike.x - GLEAM_AHEAD, before, seconds):
@@ -224,7 +229,7 @@ func arm(weapon: StringName) -> void:
 ## On his throne until he is woken.
 func sit() -> void:
 	_has_throne = true
-	_arms.take(KnightArms.SWORD)
+	_arms.take(KnightArms.SWORD, false)
 	_put_clip(WAITING, SEATED_CLIP)
 	_put_clip(RISE, LEAVING_CLIP)
 	_animation_player.play(WAITING)
@@ -275,14 +280,16 @@ func kindle() -> void:
 	_glow(_eyes, FURY_COLOR, KINDLED_GLOW)
 	PowerWisps.enrage(self)
 	PowerWisps.ignite(self, PowerWisps.FURY)
-	_arms.enrage()
-	_flash.tint(KnightArms.FURY_COLORS)
-	_flare.tint(FURY_COLOR)
-	_wake.tint(FURY_COLOR)
-	_storm.tint(FURY_COLOR)
 
 	for energy: BladeEnergy in find_children("*", "BladeEnergy", true, false):
 		energy.enrage()
+
+	# after the violet of all of him: the sword in his hands stays of fire
+	_arms.enrage()
+	_flash.rage(KnightArms.FURY_COLORS)
+	_flare.rage(FURY_COLOR)
+	_wake.rage(FURY_COLOR)
+	_storm.tint(FURY_COLOR)
 
 
 ## Os pés deste golpe são do clipe: no ar não há chão para o passo de Footwork.
@@ -335,7 +342,7 @@ func _change_arms(weapon: StringName, times: Vector2, seconds: float) -> void:
 		drew.emit(weapon)
 
 		if weapon == KnightArms.SWORD:
-			_flare.gleam()
+			_flare.catch_fire()
 	elif seconds >= times.x and _arms.in_hand != &"":
 		_arms.take(&"")
 

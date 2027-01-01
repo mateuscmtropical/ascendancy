@@ -12,8 +12,8 @@ const COLOR: Color = Color(0.86, 0.92, 1.0, 0.3)
 ## A fita começa nesta parte da lâmina (da guarda à ponta): da guarda, ela varria o peito no corte
 ## diagonal e parecia uma placa branca colada no corpo.
 const INNER_SHARE: float = 0.8
-## Room for a ribbon of 0.3 s at 144 frames per second.
-const MAX_SAMPLES: int = 44
+## Room for a ribbon of 0.5 s at 144 frames per second.
+const MAX_SAMPLES: int = 72
 ## Pedaços em curva entre um quadro e o outro: num golpe rápido a 30 quadros por segundo a arma anda
 ## um metro de um para o outro, e a fita reta parecia uma tábua dobrada.
 const CURVE_STEPS: int = 4
@@ -133,6 +133,25 @@ func shine(glow: float) -> void:
 func look(material: Material, narrows: bool = false) -> void:
 	_skin = material
 	_narrows = narrows
+
+
+## A bit of ribbon of that material that only stands there, for who draws it before its time.
+static func sample(material: Material) -> MeshInstance3D:
+	var bit: MeshInstance3D = MeshInstance3D.new()
+	var strip: ImmediateMesh = ImmediateMesh.new()
+
+	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, material)
+
+	for corner: Vector2 in [Vector2.ZERO, Vector2.DOWN, Vector2.RIGHT, Vector2.ONE]:
+		strip.surface_set_uv2(Vector2.ONE)
+		strip.surface_set_color(Color.WHITE)
+		strip.surface_set_uv(corner)
+		strip.surface_add_vertex(Vector3(corner.x, corner.y, 0.0))
+
+	strip.surface_end()
+	bit.mesh = strip
+
+	return bit
 
 
 func start_cut() -> void:

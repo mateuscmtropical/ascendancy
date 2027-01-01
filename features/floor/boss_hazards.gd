@@ -14,7 +14,7 @@ extends Node3D
 ## por baixo do herói (BogDive), [do segundo, ao segundo, metros por segundo]; "wave_tint", a
 ## cor da onda fora da água (poeira). Do cavaleiro renegado: "crescents", os cortes que saem da
 ## lâmina (KnightCrescent), [segundo, inclinação em radianos]; "rift", a fenda de onde sobem colunas
-## de luz até o herói (KnightRift), como "spikes"; a onda dele é de luz ("is_light"); e "storm", o
+## de fogo até o herói (KnightRift), como "spikes"; a onda dele é de fogo ("is_fire"); e "storm", o
 ## que ele faz na tempestade além de cortar (KnightStorm). Filho da luta, não do chefe: o que ele
 ## soltou segue mesmo se ele cair.
 
@@ -39,9 +39,9 @@ const KINDS: Array[String] = [
 	"rift",
 	"storm",
 ]
-## What each cut and each column of light of the knight takes. Number of Claude, the owner chose
+## What each cut and each column of fire of the knight takes. Number of Claude, the owner chose
 ## none.
-const LIGHT_ENERGY: float = 40.0
+const FIRE_ENERGY: float = 40.0
 ## De que altura do corpo o lodo sai, em parte dela, e o quanto os outros abrem em volta do herói.
 const MOUTH_SHARE: float = 0.75
 const MOUTH_AHEAD: float = 0.16
@@ -104,7 +104,7 @@ func _physics_process(_delta: float) -> void:
 
 	if _info.has("rift") and not _has_dropped and _boss.move_seconds() >= _info["rift"].x:
 		_has_dropped = true
-		KnightRift.open(self, _boss, _info["rift"], _light_energy(), _light_color())
+		KnightRift.open(self, _boss, _info["rift"], _fire_energy(), _is_raging())
 
 	if _info.has("spits"):
 		_spit(_info["spits"])
@@ -146,7 +146,7 @@ func _on_move_started(move: StringName) -> void:
 		_dive = BogDive.new(_boss, _info)
 
 	if _info.has("storm"):
-		_storm = KnightStorm.new(_boss, self, _info["storm"], _light_color())
+		_storm = KnightStorm.new(_boss, self, _info["storm"], KnightModel.FURY_COLOR)
 
 
 func _throw(when: Vector2) -> void:
@@ -216,28 +216,26 @@ func _raise_waves(beats: Array) -> void:
 
 		wave.tint(_info.get("wave_tint", Color.BLACK))
 
-		if _info.get("is_light", false):
-			wave.shine(_light_color())
+		if _info.get("is_fire", false):
+			wave.burn(_is_raging())
 
 
 ## The cuts that leave the blade, each at its own second.
 func _throw_cuts(cuts: Array) -> void:
 	if _spat < cuts.size() and _boss.move_seconds() >= cuts[_spat].x:
-		KnightCrescent.throw(self, _boss, cuts[_spat].y, _light_energy(), _light_color())
+		KnightCrescent.throw(self, _boss, cuts[_spat].y, _fire_energy(), _is_raging())
 		_spat += 1
 
 
-## In the berserk his light hurts more, as his blows do.
-func _light_energy() -> float:
-	var strike: Vector4 = Vector4(0.0, LIGHT_ENERGY, 0.0, 0.0)
+## In the berserk his fire hurts more, as his blows do.
+func _fire_energy() -> float:
+	var strike: Vector4 = Vector4(0.0, FIRE_ENERGY, 0.0, 0.0)
 
 	return BossStrike.angered(strike, BossCatalog.rage_of(_boss.boss_id, _boss.phase)).y
 
 
-func _light_color() -> Color:
-	var is_raging: bool = not BossCatalog.rage_of(_boss.boss_id, _boss.phase).is_empty()
-
-	return KnightModel.FURY_COLOR if is_raging else KnightWake.MARK_COLOR
+func _is_raging() -> bool:
+	return not BossCatalog.rage_of(_boss.boss_id, _boss.phase).is_empty()
 
 
 ## A água corre para ele e leva o herói junto, mais fraca longe dele; rolar ou correr vence.

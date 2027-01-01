@@ -36,7 +36,8 @@ void fragment() {
 	float core = exp(-side * side * 3.2);
 	float thread = hairs(across * 19.0 / (0.4 + up)) * 0.6 + hairs(across * 47.0 + up * 2.0) * 0.4;
 	float runs = hairs(up * 7.0 - TIME * 22.0 + across * 3.0);
-	float halo = exp(-abs(across) * 3.4) * 0.28 * left;
+	// it lets go before the sheet ends, or its straight side is seen in the dark
+	float halo = exp(-abs(across) * 3.4) * 0.28 * left * smoothstep(1.0, 0.35, abs(across));
 	float top = 1.0 - smoothstep(risen * 0.45, risen, up);
 	float light = (core * (0.55 + 0.75 * thread * runs) + halo) * top * smoothstep(0.0, 0.05, up + 0.02) * pow(left, 0.8);
 

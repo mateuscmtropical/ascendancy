@@ -46,6 +46,17 @@ static func strike(
 	return impact
 
 
+## The mark and the column, that only stand there, for who draws them before their time
+## (KnightStorm.warm).
+static func sample() -> Node3D:
+	var both: Node3D = Node3D.new()
+
+	both.add_child(_mark(1.0, Color.WHITE, 1.0))
+	both.add_child(column(Vector2.ONE, Color.WHITE))
+
+	return both
+
+
 ## The column alone, for whoever rises out of the ground (KnightRift).
 static func column(size: Vector2, color: Color) -> MeshInstance3D:
 	var quad: QuadMesh = QuadMesh.new()
@@ -61,6 +72,14 @@ static func column(size: Vector2, color: Color) -> MeshInstance3D:
 
 
 func _break_ground(size: float, color: Color, split: float) -> void:
+	var mark: MeshInstance3D = _mark(size, color, split)
+
+	mark.position.y = LIFT
+	add_child(mark)
+	burn(mark, SECONDS)
+
+
+static func _mark(size: float, color: Color, split: float) -> MeshInstance3D:
 	var plane: PlaneMesh = PlaneMesh.new()
 	var mark: MeshInstance3D
 
@@ -70,10 +89,9 @@ func _break_ground(size: float, color: Color, split: float) -> void:
 
 	plane.size = Vector2.ONE * size
 	mark = _sheet(plane, _ground, color)
-	mark.position.y = LIFT
 	mark.set_instance_shader_parameter(&"split", split)
-	add_child(mark)
-	burn(mark, SECONDS)
+
+	return mark
 
 
 func _shoot_up(size: float, color: Color) -> void:
