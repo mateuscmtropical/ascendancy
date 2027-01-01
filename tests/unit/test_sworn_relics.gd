@@ -26,6 +26,13 @@ const ARMS: Dictionary[String, Dictionary] = {
 	"sworn_shields": {"res://art/weapons/escudo_do_juramento.glb": "M_ShieldFace"},
 }
 const COLOSSUS_TALL: Vector2 = Vector2(5.5, 7.5)
+const TOMB_HALF: Vector2 = Vector2(0.62, 1.25)
+const AWAY: float = 3.0
+## Até onde a vista entra na parede de um túmulo antes de dar nela: os arcos são rasos.
+const WALL_DEEP: float = 0.16
+const SIDES: int = 4
+## Quanto para o lado e a que altura se olha cada parede.
+const GLANCES: Array[Vector2] = [Vector2(-0.34, 0.3), Vector2(0.06, 0.45), Vector2(0.4, 0.66)]
 
 
 func test_nothing_made_of_boxes_is_left_in_the_halls() -> void:
@@ -70,11 +77,40 @@ func test_what_stands_in_the_way_stops_who_walks() -> void:
 		assert_gt(kit.shapes_of(piece).size(), 0, piece)
 
 
+func test_from_outside_nobody_sees_through_the_walls_of_a_tomb() -> void:
+	var faces: PackedVector3Array = DungeonKit.of(KIT).mesh_of(TOMB).get_faces()
+	var depths: Array = range(SIDES * GLANCES.size()).map(
+		func(glance: int) -> float: return _depth_seen(faces, glance)
+	)
+
+	assert_lt(depths.max(), WALL_DEEP, "uma parede do avesso mostra o lado de dentro")
+
+
 func test_each_lid_lies_on_its_tomb() -> void:
 	var lids: Array = _placed().filter(func(prop: Array) -> bool: return prop[0] == LID)
 
 	assert_gt(lids.size(), 0)
 	assert_eq(lids.filter(_lies_on_nothing), [])
+
+
+## Quanto a vista entra no túmulo até a primeira face virada para quem olha.
+func _depth_seen(faces: PackedVector3Array, glance: int) -> float:
+	var turn: Basis = Basis(Vector3.UP, glance % SIDES * PI / 2.0)
+	var spot: Vector2 = GLANCES[glance / SIDES]
+	var from: Vector3 = turn * Vector3(AWAY + TOMB_HALF[glance % 2], spot.y, spot.x)
+	var way: Vector3 = turn * Vector3.LEFT
+	var nearest: float = INF
+
+	for first in range(0, faces.size(), 3):
+		var side: Plane = Plane(faces[first], faces[first + 1], faces[first + 2])
+		var hit: Variant = Geometry3D.ray_intersects_triangle(
+			from, way, faces[first], faces[first + 1], faces[first + 2]
+		)
+
+		if hit != null and side.normal.dot(way) < 0.0:
+			nearest = minf(nearest, from.distance_to(hit))
+
+	return nearest - AWAY
 
 
 func _lies_on_nothing(lid: Array) -> bool:

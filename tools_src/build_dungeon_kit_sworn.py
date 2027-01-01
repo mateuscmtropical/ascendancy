@@ -18,6 +18,7 @@ Usage: python tools_src/build_dungeon_kit_sworn.py   (bpy 5.2 wheel)
 
 import math
 import sys
+from functools import partial
 from pathlib import Path
 
 import bpy
@@ -29,12 +30,15 @@ from clip_poses import carried  # noqa: E402
 from dungeon_bones import tube, turned, unit, vec  # noqa: E402
 from dungeon_masonry import SINK, Piece, export_kit  # noqa: E402
 from dungeon_remains import noise, plate  # noqa: E402
-from stone_figures import CLOTH, LYING, STANDING, Armour, Carved, above, at_rest, broken, hang, joined, kneeling, moved, scar, severed, stone_sword, worn  # noqa: E402
+from stone_figures import CLOTH, LYING, STANDING, Armour, Carved, above, at_rest, broken, hang, joined, kneeling, lowest, moved, scar, severed, stone_sword, worn  # noqa: E402
 
 TOMB = (0.62, 1.25, 0.95)  # half width, half length, height: the ones of oath_tomb_box, which the halls were laid for
 COLOSSUS = 4.15
 STONE = "statue"
+RIM = "M_ArmorRim"
 POINT_DOWN = np.diag([-1.0, 1.0, -1.0]) @ STANDING  # a weapon whose blade ran along +Y, hanging from its hand
+SLAB = 0.76  # the stone of a lid, under a knight of a paler one
+DROP = 4.0  # degrees the blade of a knight who lies goes down from his hands to his shins
 ARMOUR = None
 
 
@@ -217,7 +221,7 @@ def _chest(figure: Carved) -> None:
     figure.put(STONE, _ring((half, long), foot, 26), sharp=True, tint=0.94)
     figure.put(STONE, _ring((half, long), head, 26), sharp=True, tint=1.0)
     figure.put(STONE, _ring((half, long), [(0.022, 0.87), (-0.13, 0.872), (-0.13, 0.20)], 4), sharp=True, tint=0.8)
-    figure.put("dark", moulded((half - 0.12, long - 0.12), [(0.0, 0.20), (0.0, 0.215)]), sharp=True, tint=1.0)
+    figure.put(STONE, moulded((half - 0.12, long - 0.12), [(0.0, 0.20), (0.0, 0.215)]), sharp=True, tint=0.30)
 
     for side, count, wide, out in ((0, 5, long * 2, half), (90, 2, half * 2, long), (180, 5, long * 2, half), (270, 2, half * 2, long)):
         turn = turned(0.0, 0.0, 90.0 + side)
@@ -237,7 +241,7 @@ def _arcade(wide: float, count: int, side: int) -> tuple:
     half = bay * 0.395
     x, z = np.meshgrid(np.linspace(-wide / 2, wide / 2, count * 14 + 1), np.linspace(0.185, 0.76, 15))
     within = inside_arch((x + wide / 2) % bay - bay / 2, z, half, top)
-    shapes = [plate(np.stack([x, np.where(within, 0.034, 0.0), z], -1), None, 0.0)]
+    shapes = [plate(np.stack([x, np.where(within, 0.034, 0.0), z], -1)[::-1], None, 0.0)]
 
     for index in range(count):
         middle = -wide / 2 + bay * (index + 0.5)
@@ -254,7 +258,7 @@ def _arcade(wide: float, count: int, side: int) -> tuple:
 
 def effigy(piece: Piece) -> None:
     figure = Carved(13)
-    figure.put(STONE, _slab(), tint=0.96, sharp=True)
+    figure.put(STONE, _slab(), tint=SLAB, sharp=True)
 
     for shape, tint, sharp in _asleep():
         figure.put(STONE, above(shape, 0.064), tint=tint, sharp=sharp)
@@ -270,18 +274,36 @@ def _slab() -> tuple:
 
 
 def _asleep() -> list:
-    """The knight on the lid, his head to +Y: [(shape, tint, sharp)]; the first ones are the shells of his armour."""
+    """The knight on the lid, his head to +Y on two pillows: [(shape, tint, sharp)]; the first ones are the shells of his
+    armour, and the next is his sword, which lies on him from his hands to his shins."""
     pose, grip = at_rest(armour().sources)
     parts = armour().shapes(pose, LYING)
-    parts[CLOTH] = _lies(parts[CLOTH])
+    parts[CLOTH], parts[RIM] = _lies(parts[CLOTH]), _medal(parts[RIM])
     place = vec(0.0, -0.90, 0.222)
-    sword = moved(stone_sword(1.9), turned(-5.5) @ np.diag([1.0, -1.0, -1.0]), grip, 0.90)
+    sword = moved(stone_sword(1.9), turned(DROP) @ np.diag([1.0, -1.0, -1.0]), grip, 0.90)
     found = [(moved(worn(shape), LYING, place), 1.0, False) for shape in parts.values()]
     found.append((moved(worn(sword, 0.002), LYING, place), 1.0, False))
-    found.append((moved(_cushion(), np.eye(3), place + (0.0, 1.72, -0.157)), 1.0, False))
+    found.append((moved(_cushion(), turned(4.0, 0.0, -2.0), place + (0.0, 1.74, -0.160), 1.16), 0.9, False))
+    found.append((moved(_cushion(), turned(15.0, 0.0, 5.0), place + (0.0, 1.75, -0.078)), 1.0, False))
     found.append((moved(rounded((0.20, 0.045), -0.16, 0.07, 0.018), np.eye(3), place + (0.0, -0.062, 0.0)), 0.95, False))
 
     return found
+
+
+def _fallen(points: np.ndarray) -> np.ndarray:
+    """What hangs before a man who stands, when he lies: down on his thighs."""
+    low = np.clip((1.02 - points[:, 1]) / 0.5, 0.0, 1.0)
+
+    return np.stack([points[:, 0], points[:, 1], 0.155 + (points[:, 2] - 0.155) * (1.0 - 0.75 * low)], 1)
+
+
+def _medal(shape: tuple) -> tuple:
+    """The gold on the tabard goes down with it."""
+    points = shape[0].copy()
+    on = (np.abs(points[:, 0]) < 0.13) & (points[:, 1] > 0.62) & (points[:, 1] < 0.80) & (points[:, 2] > 0.15)
+    points[on] = _fallen(points[on])
+
+    return points, *shape[1:]
 
 
 def _lies(shape: tuple) -> tuple:
@@ -290,7 +312,7 @@ def _lies(shape: tuple) -> tuple:
     masks = armour().cloth()
     tabard, cloak = masks["tabard"], masks["cloak"]
     low = np.clip((1.02 - points[:, 1]) / 0.5, 0.0, 1.0)
-    points[tabard, 2] = (0.155 + (points[:, 2] - 0.155) * (1.0 - 0.75 * low))[tabard]
+    points[tabard] = _fallen(points[tabard])
     folds = 0.008 * (1.0 + np.sin(points[:, 0] * 52.0) * 0.6 + np.sin(points[:, 0] * 83.0 + points[:, 1] * 9.0) * 0.4)
     points[cloak, 2] = (-0.150 + folds)[cloak]
     points[cloak, 0] *= (1.25 + 0.35 * low)[cloak]
@@ -307,8 +329,9 @@ def _cushion() -> tuple:
     pinch = 1.0 - 0.10 * (1.0 - np.abs(x) ** 3) * np.abs(y) ** 3 - 0.10 * (1.0 - np.abs(y) ** 3) * np.abs(x) ** 3
     swell = np.clip((1.0 - np.abs(x) ** 3.2) * (1.0 - np.abs(y) ** 3.2), 0.0, 1.0) ** 0.42
     dent = 0.030 * np.exp(-((x / 0.42) ** 2 + (y / 0.60) ** 2))
+    above_, under = (np.stack([x * 0.33 * pinch, y * 0.21 * pinch, high], -1) for high in (swell * 0.095 - dent, swell * -0.055))
 
-    return plate(np.stack([x * 0.33 * pinch, y * 0.21 * pinch, swell * 0.095 - dent], -1)[::-1], None, 0.0)
+    return joined([plate(above_[::-1], None, 0.0), plate(under, None, 0.0)])
 
 
 def tomb_empty(piece: Piece) -> None:
@@ -335,7 +358,7 @@ def _half_lid(figure: Carved, away: np.ndarray, turn: np.ndarray, place: np.ndar
     def lay(shape: tuple, tint: float, sharp: bool) -> None:
         figure.put(STONE, moved((shape[0] - pivot, *shape[1:]), turn, place), tint=tint, sharp=sharp)
 
-    lay(broken(_slab(), away, far, 0.045, 0.16), 0.96, True)
+    lay(broken(_slab(), away, far, 0.045, 0.16), SLAB, True)
     shells = len(armour().parts)
 
     for index, (shape, tint, sharp) in enumerate(_asleep()):
@@ -351,6 +374,7 @@ def _half_lid(figure: Carved, away: np.ndarray, turn: np.ndarray, place: np.ndar
 # ---------- arms ----------
 
 OATH = "escudo_do_juramento"
+LEDGES = (1.60, 0.42)  # how high the two rows of shields stand
 WORN = 0.72  # how much of the light of a new weapon these still give
 
 
@@ -395,18 +419,24 @@ def shields(piece: Piece) -> None:
     random = np.random.default_rng(14)
     stone = Carved(21)
 
-    for high in (0.42, 1.60):
+    for high in LEDGES:
         profile = [(-0.10, -0.16), (-0.06, -0.15), (-0.045, -0.11), (-0.02, -0.075), (0.0, -0.065), (0.0, 0.0)]
         stone.put(STONE, moved(moulded((2.02, 0.115), profile, (30, 2)), np.eye(3), (0.0, 0.03, high)), tint=1.0, sharp=True)
 
     stone.give(piece)
 
     for index in range(14):
-        place = vec(-1.68 + (index % 7) * 0.56, 0.055, (1.60 if index < 7 else 0.42) + 0.285)
+        place = vec(-1.68 + (index % 7) * 0.56, 0.055, LEDGES[index // 7])
         if index == 13:
-            hang(piece, OATH, turned(-5.0) @ STANDING, place, 1.12, 1.0)
-            continue
-        _split(piece, place, index, random)
+            _stand(piece, turned(-5.0) @ STANDING, place, 1.0)
+        else:
+            _split(piece, place, index, random)
+
+
+def _stand(piece: Piece, turn: np.ndarray, place: np.ndarray, tint: float, cut=None) -> None:
+    """A shield, or what is left of it, with its lowest point on the ledge."""
+    size = 1.12
+    hang(piece, OATH, turn, place - (0.0, 0.0, lowest(OATH, turn, size, cut)), size, tint, cut)
 
 
 def _split(piece: Piece, place: np.ndarray, index: int, random) -> None:
@@ -415,12 +445,13 @@ def _split(piece: Piece, place: np.ndarray, index: int, random) -> None:
     far = random.uniform(-0.035, 0.035)
 
     for side in (-1, 1):
-        if side < 0 and index in (2, 9):
+        if (index, side) in ((2, -1), (10, 1)):
             continue  # somebody took it with him
-        lean = side * random.uniform(3.0, 8.0) + (side * 26.0 if (index, side) in ((5, 1), (11, -1)) else 0.0)
-        drop = 0.09 if abs(lean) > 20.0 else random.uniform(0.0, 0.012)
+        slid = (index, side) in ((5, 1), (8, -1))
+        lean = side * (random.uniform(3.0, 8.0) + 26.0 * slid)
         turn = turned(-5.0 + random.uniform(-3.0, 3.0), lean, random.uniform(-5.0, 5.0)) @ STANDING
-        hang(piece, OATH, turn, place + (side * (0.022 + 0.05 * (drop > 0.05)), random.uniform(-0.01, 0.01), -drop), 1.12, WORN * random.uniform(0.85, 1.05), lambda shape, side=side: broken(shape, way * -side, far * -side, 0.016, 0.045, 4e-5))
+        cut = partial(broken, way=way * -side, far=far * -side, rough=0.016, grain=0.045, least=4e-5)
+        _stand(piece, turn, place + (side * (0.022 + 0.05 * slid), random.uniform(-0.01, 0.01), 0.0), WORN * random.uniform(0.85, 1.05), cut)
 
 
 def night(piece: Piece) -> None:
