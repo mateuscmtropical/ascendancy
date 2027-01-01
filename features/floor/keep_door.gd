@@ -12,6 +12,8 @@ const ENTER: String = "Enter the keep"
 ## De que distância se fala com ela, e a quantos metros da porta fica quem sai, de costas para ela.
 const REACH: float = 2.8
 const DOORSTEP: float = 2.6
+## O convite fica entre a porta e o degrau, e nunca longe dela: [parte do degrau, parte do alcance].
+const ASKED_AT: Vector2 = Vector2(0.45, 0.63)
 const PROMPT_HEIGHT: float = 2.4
 const PIECE: String = "halls_doors"
 ## Quanto abaixo da porta ficam os salões: mais que qualquer vista de lá de cima.
@@ -51,7 +53,7 @@ func leave() -> void:
 func _build(kit: DungeonKit, reach: float) -> void:
 	give = DungeonSwitch.make(ENTER, reach, PROMPT_HEIGHT)
 	give.name = "Enter"
-	give.position.z = _doorstep.z * 0.45
+	give.position.z = minf(_doorstep.z * ASKED_AT.x, reach * ASKED_AT.y)
 	give.used.connect(enter)
 	add_child(give)
 	add_child(titles)

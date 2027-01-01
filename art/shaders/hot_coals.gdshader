@@ -6,15 +6,15 @@ shader_type spatial;
 // tempo dele. O dono (31/12): "3D ruim de dentro da dungeon, tipo esqueletos e lava": a brasa antiga era laranja lisa.
 
 uniform sampler2D noise_texture : repeat_enable, filter_linear_mipmap;
-uniform vec3 char_color : source_color = vec3(0.13, 0.115, 0.11);
-uniform vec3 ash_color : source_color = vec3(0.48, 0.45, 0.43);
+uniform vec3 char_color : source_color = vec3(0.07, 0.062, 0.06);
+uniform vec3 ash_color : source_color = vec3(0.30, 0.28, 0.27);
 uniform vec3 dull_color : source_color = vec3(0.70, 0.06, 0.01);
 uniform vec3 hot_color : source_color = vec3(1.0, 0.42, 0.06);
-uniform float energy = 1.9;
+uniform float energy = 2.2;
 // Repetições do ruído por metro: as fendas largas e as finas.
 uniform vec2 crack_size = vec2(2.6, 6.5);
 // A luz do próprio fogo fica a meio metro daqui e estourava o carvão; cada luz vale no máximo isto.
-uniform float most_light = 1.1;
+uniform float most_light = 0.7;
 
 varying vec3 spot;
 varying vec3 side;

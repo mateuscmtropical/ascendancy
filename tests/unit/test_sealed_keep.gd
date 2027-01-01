@@ -8,6 +8,8 @@ const BOSS: StringName = &"boss_2"
 const WORLD: int = 1
 ## O tempo da tela escura, com folga (s).
 const CROSSING: float = 6.0
+## Até onde vão as espadas fincadas diante do portão (m).
+const SWORDS: float = 4.7
 
 var _castle: SealedKeep
 var _hero: PlayerController
@@ -60,14 +62,22 @@ func test_the_castle_is_shut_all_round() -> void:
 
 
 func test_the_choice_is_offered_only_before_the_gate() -> void:
-	await _put_hero(_front(12.0))
-	assert_false(_castle.door.give.is_in_reach())
 	await _put_hero(_front(SealedKeep.DOORSTEP))
+	assert_false(_castle.door.give.is_in_reach(), "who comes out is not asked in again")
+	await _put_hero(_front(SWORDS))
 	assert_true(_castle.door.give.is_in_reach())
 	assert_string_contains(_castle.door.give._prompt.text, KeepDoor.ENTER)
 	assert_true(
 		_hit(_front(KeepVisit.ARRIVAL) + Vector3.UP, _front(1.6) + Vector3.UP).is_empty(),
 		"a free way to the gate"
+	)
+
+
+## Na saída a câmera ficava entre as espadas, e via o mundo por trás dos elmos.
+func test_who_comes_out_has_the_swords_behind_the_camera() -> void:
+	assert_gt(SealedKeep.DOORSTEP - PlayerCamera.ARM_LENGTH, SWORDS)
+	assert_true(
+		_hit(_front(SealedKeep.DOORSTEP) + Vector3.UP, _front(SWORDS) + Vector3.UP).is_empty()
 	)
 
 

@@ -13,9 +13,10 @@ const GONE: Array[String] = ["Siege stair"]
 const GATE: Vector3 = Vector3(0.0, 12.8, 16.0)
 const GATE_TURN: float = -90.0
 ## As espadas fincadas vão até 4,7 m do portão: fala-se com ele do meio delas, e quem sai pisa
-## depois.
+## longe o bastante para a câmera atrás dele também passar: a 6,4 m ela via o mundo por entre os
+## elmos.
 const REACH: float = 4.6
-const DOORSTEP: float = 6.4
+const DOORSTEP: float = 10.4
 ## O que cerca o portão, no espaço dele (a frente é +z): [peça, lugar, giro, tamanho].
 const FRONT: Array[Array] = [
 	["gate_bridge", Vector3.ZERO, 0.0, 1.0],
