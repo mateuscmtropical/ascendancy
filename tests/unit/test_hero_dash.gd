@@ -130,6 +130,36 @@ func test_the_air_knows_where_he_is() -> void:
 	assert_gt(_player.global_position.distance_to(from), PlayerDodge.ROLL_DISTANCE * 0.9)
 
 
+## Scraping along a wall he goes aside from the way he threw himself: the threads were laid farther
+## and farther ahead of him, twice as many of them in each frame, until the game froze (2027-01-01).
+func test_scraping_along_a_wall_the_threads_of_air_stay_with_him() -> void:
+	var trail: DashTrail = _dodge._trail
+	var wall: StaticBody3D = StaticBody3D.new()
+	var face: CollisionShape3D = CollisionShape3D.new()
+	var apart: float = 0.0
+	var aside: float = 0.0
+
+	face.shape = WorldBoundaryShape3D.new()
+	wall.add_child(face)
+	wall.rotation.z = PI * 0.5
+	wall.position.x = 0.8
+	add_child_autofree(wall)
+	await wait_physics_frames(2)
+	_dodge.start(Vector3(1.0, 0.0, 0.8).normalized())
+
+	# no longer than that: it would be the freeze itself
+	while _dodge.is_rolling() and apart < 1.0:
+		await wait_physics_frames(1)
+
+		if trail._left > 0:
+			apart = maxf(apart, trail._last_at.distance_to(_player.global_position))
+			aside = _player.global_position.cross(trail._way).length()
+
+	_dodge.set_physics_process(false)
+	assert_gt(aside, 0.5, "the wall sent him aside")
+	assert_lt(apart, DashTrail.THREAD_EVERY + 0.01, "metres from him to the last thread")
+
+
 func test_the_camera_falls_behind_and_comes_back() -> void:
 	var camera: PlayerCamera = _player.get_node(^"CameraYaw")
 	var fov: float = camera.lens().fov
