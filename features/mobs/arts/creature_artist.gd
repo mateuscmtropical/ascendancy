@@ -31,6 +31,10 @@ const LATELY: int = 6
 ## Quem acabou uma cadeia espera até isto para voltar a fechar distância de longe com um golpe.
 const LEAP_PATIENCE: float = 1.8
 const WAITS_LESS: float = 2.4
+## Do último acerto da cadeia até ele se largar no descanso dela (ends, no livro), e de até onde (m)
+## o herói o aproveita: mais longe, nem para.
+const ENDS_AFTER: float = 0.3
+const ENDS_WITHIN: float = 6.5
 
 ## Quantos golpes ele liga no máximo, seja qual for o livro (o guarda de um chefe liga menos).
 var longest: int = 99
@@ -44,6 +48,8 @@ var opens_from: float = INF
 
 ## Quando (segundos do bicho) saiu o último acerto dele, pegasse ou não.
 var struck_at: float = -INF
+## A última cadeia acabou no descanso dela (ends, no livro).
+var is_rested: bool = false
 
 var _creature: Creature
 var _book: Dictionary
@@ -204,6 +210,9 @@ func act(delta: float) -> void:
 		if _links():
 			return
 
+		if _may_rest():
+			_rest()
+
 	_show_times()
 
 	if _clock >= _end():
@@ -234,6 +243,7 @@ func _begin(move: StringName) -> void:
 	_lately.push_front(move)
 	_lately.resize(mini(_lately.size(), LATELY))
 	_chain += 1
+	is_rested = false
 	_clock = _move.get("link" if is_linked else "from", _move.get("from", 0.0))
 	_pace = (
 		_move.get("pace", 1.0)
@@ -326,6 +336,23 @@ func _links() -> bool:
 	_begin(next)
 
 	return true
+
+
+## A cadeia acabou com o herói perto: a vez é dele, e quem tem um descanso no livro o mostra.
+func _may_rest() -> bool:
+	return (
+		_book.has("ends")
+		and _name != _book["ends"]
+		and _clock >= minf(_last_second() + ENDS_AFTER, _end())
+		and _creature._distance_to_prey() < ENDS_WITHIN
+	)
+
+
+func _rest() -> void:
+	_begin(_book["ends"])
+	_has_linked = true
+	is_rested = true
+	_lately.pop_front()
 
 
 func _finish() -> void:

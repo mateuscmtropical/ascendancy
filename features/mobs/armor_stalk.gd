@@ -2,10 +2,11 @@ class_name ArmorStalk
 extends RefCounted
 ## A caça da assassina (ArmorTactics): agachada ela nunca está à espera. Cada volta em redor do
 ## herói é curta e acaba em bote: pelas costas assim que as vê, ou de onde estiver quando a volta
-## acaba. Depois da cadeia sai em diagonal, sem tirar os olhos dele, e já entra na próxima volta;
-## se ele corre, ela corre mais. Antes, com o herói de frente, passava 6,2 s agachada entre um
-## ataque e outro (o dono, 31/12: "ele agacha mas não ataca muitas vezes"). Referências, para o
-## ritmo: a Lâmina Negra de Elden Ring e as lutas de Devil May Cry. Números do Claude.
+## acaba. Depois da cadeia recobra o fôlego diante dele, é a hora de bater nela, e já entra na
+## próxima volta; se ele corre, ela corre mais. Antes, com o herói de frente, passava 6,2 s
+## agachada entre um ataque e outro (o dono, 31/12: "ele agacha mas não ataca muitas vezes").
+## Referências, para o ritmo: a Lâmina Negra de Elden Ring e as lutas de Devil May Cry. Números do
+## Claude.
 
 ## O quanto as costas do herói contam como costas (cosseno).
 const BACK_COS: float = -0.35
@@ -81,9 +82,10 @@ func hunt(delta: float, creature: Creature) -> void:
 
 	if _is_pouncing:
 		_is_pouncing = false
-		# Acabou a cadeia: é a vez do herói, e ela fica à vista.
+		# Acabou a cadeia, e com ela a vez do herói (catch_breath): ela ainda fica à vista. Quem
+		# não parou para respirar sai em diagonal.
 		_veil_wait = maxf(_veil_wait, VEIL_COOLDOWN)
-		_leave_left = _between(creature, LEAVE_SECONDS)
+		_leave_left = 0.0 if creature._artist.is_rested else _between(creature, LEAVE_SECONDS)
 		_start_pass(creature)
 
 	if _leave_left > 0.0:

@@ -96,7 +96,7 @@ static func begin(
 	is_linked: bool
 ) -> void:
 	var strikes: Array = move.get("strikes", [])
-	var blend: float = LINK_BLEND_SECONDS if is_linked else BLEND_SECONDS
+	var blend: float = move.get("blend", LINK_BLEND_SECONDS if is_linked else BLEND_SECONDS)
 	var clip: StringName = _timed_clip(move_name, move)
 	var arms: ArmorArms = ArmorArms.of(body)
 
