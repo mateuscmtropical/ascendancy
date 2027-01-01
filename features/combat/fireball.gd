@@ -143,6 +143,9 @@ const TRAIL_CLEAR_SHARE: float = 1.3
 ## The dust over a stone floor: pale, thin and without an outline. The brown one of the earth hung
 ## over the floor of a hall like biscuits.
 @export var stone_dust: Material
+## The smoke of a burst under the vault of a hall, seen from a few steps away: soft, and lit by the
+## lamps there. The drawn puffs of the open (smoke_puff.gdshader) are black paper so close.
+@export var hall_smoke: Material
 
 var energy: float = 0.0
 ## Quem arremessou: fica fora do queimado.
@@ -150,6 +153,8 @@ var caster: Node3D
 ## Raio da tempestade (LightningStrikes): o estrago da bola, mas sem a bola de poder nem o estouro
 ## dela (pedido do dono); fica o clarão, as faíscas e a fumaça, e o trovão é da Storm.
 var is_bolt: bool = false
+## Burst inside a closed hall (FireballSpell.is_indoors).
+var is_indoors: bool = false
 
 ## Alvo travado: o voo curva de leve até ele (HOMING_DEGREES_PER_SECOND), sem virar um míssil.
 var homing_target: Node3D
@@ -555,6 +560,7 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	# From the ball's middle: the puffs fill the volume the ball leaves as it eats itself away.
 	_smoke.global_position = _burst.global_position
 	_smoke.speed_scale = 1.0 / pace
+	_smoke.material_override = hall_smoke if is_indoors else null
 	_dust.material_override = _dust_over(_floor_at(origin).get("collider"))
 	_dust.global_position = _burst_origin + normal * 0.3
 	_dust.speed_scale = 1.0 / pace

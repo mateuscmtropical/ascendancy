@@ -18,6 +18,7 @@ const GROUND_PROBE: float = 6.0
 
 var _ball_scene: PackedScene
 var _caster: Node3D
+var _is_indoors: bool = false
 var _landings: Array[Vector3] = []
 var _flights: PackedFloat32Array = []
 var _pieces: Array[MeshInstance3D] = []
@@ -35,6 +36,7 @@ static func scatter(ball: Fireball, point: Vector3, radius: float) -> FireballCi
 
 	cinders._ball_scene = load(ball.scene_file_path)
 	cinders._caster = ball.live_caster()
+	cinders._is_indoors = ball.is_indoors
 	cinders.position = point
 	ball.get_tree().root.add_child(cinders)
 	cinders._throw(
@@ -105,6 +107,7 @@ func _land(index: int) -> void:
 	get_tree().root.add_child(small)
 	small.global_position = spot
 	small.caster = _caster if is_instance_valid(_caster) else null
+	small.is_indoors = _is_indoors
 	small.energy = ENERGY
 	small._direction = Vector3(way.x, -0.4, way.z).normalized()
 	small.explode(spot + Vector3.UP * 0.1, Vector3.UP, null)

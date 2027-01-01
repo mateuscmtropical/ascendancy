@@ -79,6 +79,8 @@ const BALL_PATH: String = "res://features/combat/fireball.tscn"
 ## Quem lança: a inteligência dele diz o nível mais alto (sem ele, FireballLevels.CLASSIC).
 @export var combat: PlayerCombat
 
+## Num salão fechado (KeepHalls), onde o estouro se vê de perto (Fireball.hall_smoke).
+var is_indoors: bool = false
 var is_charging: bool = false
 var charge_seconds: float = 0.0
 var aim_target: Vector3 = Vector3.ZERO
@@ -245,6 +247,7 @@ func begin_charge() -> void:
 	has_cued_full = false
 	_cued_level = 0
 	_held_ball = _ball_scene.instantiate()
+	_held_ball.is_indoors = is_indoors
 	get_tree().root.add_child(_held_ball)
 	_held_ball.global_position = hand_point()
 	_charge_burn = FireballChargeBurn.new(_held_ball, self)

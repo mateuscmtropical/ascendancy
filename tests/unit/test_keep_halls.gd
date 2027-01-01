@@ -350,6 +350,7 @@ func test_the_hero_steps_in_with_his_weapon_in_hand() -> void:
 ## salão o alvo fica no piso dele e a vista, debaixo da abóbada, sem nada entre os dois.
 func test_the_explosion_and_its_aiming_view_fit_in_every_hall() -> void:
 	var spell: ExplosionSpell = _hero.get_node(^"ExplosionSpell")
+	var fireball: FireballSpell = _hero.get_node(^"FireballSpell")
 	var drone: AimDrone = _hero.get_node(^"AimDrone")
 
 	for title: String in KeepHalls.NAME_BY_ROOM.keys() + [KeepHalls.ARENA_ROOM]:
@@ -369,10 +370,12 @@ func test_the_explosion_and_its_aiming_view_fit_in_every_hall() -> void:
 		assert_true(spell.room.has_point(eye), "%s: the view stays in" % title)
 		assert_gt(eye.y - target.y, 6.0, "%s: and looks from above" % title)
 		assert_true(_sees(eye, target + Vector3.UP), "%s: and nothing hides the spot" % title)
+		assert_true(fireball.is_indoors, "%s: its smoke is that of a hall" % title)
 
 	_hero.global_position = Vector3.ZERO
 	await wait_physics_frames(2)
 	assert_false(spell.is_indoors(), "out of the keep the whole sky is back")
+	assert_false(fireball.is_indoors)
 
 
 func _sees(from: Vector3, to: Vector3) -> bool:

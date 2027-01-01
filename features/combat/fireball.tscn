@@ -14,6 +14,9 @@
 [ext_resource type="ArrayMesh" path="res://art/vfx/debris/rock_chunk.tres" id="13_rock"]
 [ext_resource type="Texture2D" path="res://art/wilds/T_Boulder.png" id="14_stone"]
 [ext_resource type="Script" path="res://features/combat/fireball_rings.gd" id="15_rings"]
+[ext_resource type="Shader" path="res://art/shaders/flipbook_smoke.gdshader" id="16_flipbook"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke.png" id="17_smoke"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke_margins.png" id="18_margins"]
 
 [sub_resource type="FastNoiseLite" id="flame_noise"]
 frequency = 0.02
@@ -226,6 +229,27 @@ fill_to = Vector2(0.5, 0)
 render_priority = 0
 shader = ExtResource("12_puff")
 
+[sub_resource type="ShaderMaterial" id="hall_smoke_material"]
+render_priority = 0
+shader = ExtResource("16_flipbook")
+shader_parameter/flipbook = ExtResource("17_smoke")
+shader_parameter/frame_margins = ExtResource("18_margins")
+shader_parameter/smoke_ramp = ExtResource("9_smoke_ramp")
+shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
+shader_parameter/is_looping = true
+shader_parameter/fire_energy = 1.6
+shader_parameter/cool_from = 0.02
+shader_parameter/cool_to = 0.2
+shader_parameter/dissolve_from = 0.35
+shader_parameter/dissolve_softness = 0.4
+shader_parameter/density = 0.85
+shader_parameter/light_gain = 1.6
+shader_parameter/relief_depth = 0.85
+shader_parameter/back_light = 0.5
+shader_parameter/sky_light_share = 0.6
+shader_parameter/depth_fade_distance = 1.2
+shader_parameter/near_fade_distance = 5.0
+
 [sub_resource type="QuadMesh" id="smoke_mesh"]
 material = SubResource("smoke_material")
 
@@ -342,6 +366,9 @@ scale_min = 1.0
 scale_max = 1.8
 scale_curve = SubResource("grow")
 color_ramp = SubResource("smoke_fade")
+anim_speed_min = 1.0
+anim_speed_max = 1.0
+anim_offset_max = 1.0
 
 [sub_resource type="Gradient" id="dust_fade_gradient"]
 offsets = PackedFloat32Array(0, 0.06, 0.2, 0.4, 1)
@@ -393,6 +420,7 @@ scale_max = 1.2
 [node name="Fireball" type="Node3D"]
 script = ExtResource("1_script")
 stone_dust = SubResource("stone_dust_material")
+hall_smoke = SubResource("hall_smoke_material")
 
 [node name="Orb" type="MeshInstance3D" parent="."]
 cast_shadow = 0
