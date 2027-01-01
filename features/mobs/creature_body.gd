@@ -327,6 +327,7 @@ func _raise_dust_at(seconds: float) -> void:
 
 func _raise_dust() -> void:
 	CreatureBodyTables.raise_dust(self, _top)
+	CreatureBodyTables.sound_the_fall(self, _model)
 
 
 func _lie_then_vanish(done: Callable, burned: bool = false) -> void:

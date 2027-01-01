@@ -109,6 +109,8 @@ const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
 }
 ## Quanto acima e abaixo do pé se olha o piso em que o corpo cai (m).
 const FLOOR_PROBE: float = 1.0
+## A força com que o baque do corpo toca (Destruction.loudness_of): perto de um golpe pesado.
+const FALL_ENERGY: float = 500.0
 const BAR_WIDTH: float = 1.0
 const BAR_HEIGHT: float = 0.12
 const BAR_ABOVE: float = 0.25
@@ -324,6 +326,12 @@ static func raise_dust(body: Node3D, top: float) -> void:
 		top * body.global_basis.get_scale().y,
 		_is_over_stone(body)
 	)
+
+
+## O barulho do corpo no chão, de quem tem um (fall_sound do modelo): a armadura vazia na pedra.
+static func sound_the_fall(body: Node3D, model: Node3D) -> void:
+	if body.is_inside_tree() and model != null and &"fall_sound" in model:
+		Destruction.play_sound_at(model.fall_sound, body.global_position, FALL_ENERGY, body)
 
 
 ## Uma olhada só para o chão, por queda.

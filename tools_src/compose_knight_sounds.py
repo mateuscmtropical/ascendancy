@@ -262,9 +262,9 @@ def likeness(sounds: list) -> tuple:
     return float(pairs.mean()), float(pairs.max())
 
 
-def write_randomizer(path: Path, names: list) -> None:
+def write_randomizer(path: Path, names: list, folder: str = "knight") -> None:
     """The set as one Godot stream: a variant at random, with a little jitter of pitch and volume."""
-    resources = [f'[ext_resource type="AudioStream" path="res://art/audio/knight/{name}.wav" id="{index}"]' for index, name in enumerate(names, 1)]
+    resources = [f'[ext_resource type="AudioStream" path="res://art/audio/{folder}/{name}.wav" id="{index}"]' for index, name in enumerate(names, 1)]
     streams = [f'stream_{index - 1}/stream = ExtResource("{index}")' for index in range(1, len(names) + 1)]
     header = [f'[gd_resource type="AudioStreamRandomizer" load_steps={len(names) + 1} format=3]', ""]
     body = ["", "[resource]", "random_pitch = 1.05", "random_volume_offset_db = 1.0", f"streams_count = {len(names)}"]

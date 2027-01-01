@@ -64,6 +64,28 @@ func test_each_armour_falls_in_its_own_way() -> void:
 		poses.append(pose)
 
 
+func test_an_empty_armour_is_heard_when_it_hits_the_floor() -> void:
+	var armour: CreatureBody = _armor(ArmorTactics.MAGE)
+	var player: AnimationPlayer = _player(armour)
+
+	armour.die(1, func() -> void: pass)
+	await wait_seconds(FallDust.thud_seconds(player.get_animation(&"Death_B")) - 0.2)
+	assert_eq(_crashes().size(), 0, "calada enquanto escorrega pelo cajado")
+	await wait_seconds(0.4)
+	assert_eq(_crashes().size(), 1, "e o aço no piso, com a poeira")
+
+	_bandit()._raise_dust()
+	assert_eq(_crashes().size(), 1, "gente não cai com esse barulho")
+	_crashes().map(func(crash: Node) -> void: crash.free())
+
+
+func _crashes() -> Array[Node]:
+	return get_tree().root.get_children().filter(
+		func(node: Node) -> bool:
+			return node is AudioStreamPlayer3D and node.stream.resource_path.contains("armor_fall")
+	)
+
+
 func _bodies() -> Dictionary[String, Callable]:
 	var made: Dictionary[String, Callable] = {}
 

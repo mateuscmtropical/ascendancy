@@ -100,6 +100,8 @@ static var _shell_by_role: Dictionary[String, Mesh] = {}
 ## O meio dos olhos de cada casca, na pose de descanso: de lá saem a luz e a névoa (ArmorSoul).
 static var _eyes_by_shell: Dictionary[Mesh, Vector3] = {}
 
+## O que se ouve quando o corpo bate no chão (CreatureBodyTables.sound_the_fall).
+var fall_sound: AudioStream = preload("res://art/audio/creatures/armor_fall.tres")
 ## Enfeite da masmorra: fica parada para sempre.
 var is_statue: bool = false
 ## Uma das REST_CLIPS; dada antes de entrar na árvore.
