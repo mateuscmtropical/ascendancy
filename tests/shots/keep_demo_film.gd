@@ -68,6 +68,10 @@ func _ready() -> void:
 	_player = _wilds.open_world().player
 	_combat = _player.get_node(^"PlayerCombat")
 	_door = KeepVisit.castle_of(_wilds.open_world()).door
+	# Gravando, o contador marca o ritmo da gravação, e não o do jogo.
+	for counter: CanvasLayer in _wilds.find_children("*", "FpsCounter", true, false):
+		counter.hide()
+
 	_lens.fov = 62.0
 	_lens.far = OpenWorld.CAMERA_FAR
 	add_child(_lens)
