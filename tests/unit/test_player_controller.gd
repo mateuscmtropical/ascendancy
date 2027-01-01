@@ -271,10 +271,15 @@ func _add_wall(center: Vector3, size: Vector3) -> void:
 ## (o corpo balançando como boneco na arrancada ou na freada volta a cabeça para trás).
 func _head_drawdown_over_a_start_and_stop() -> float:
 	var skeleton: Skeleton3D = _player.get_node("CharacterModel/Body/Armature/Skeleton3D")
+	var clips: AnimationPlayer = _player.find_children("*", "AnimationPlayer", true, false)[0]
 	var head: BoneAttachment3D = BoneAttachment3D.new()
 	var farthest: float = -INF
 	var drawdown: float = 0.0
 
+	# The pose goes step by step with the body: on a busy machine many steps go by in one frame, and
+	# the body got ahead of its own pose.
+	clips.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
 	head.bone_name = &"Head"
 	skeleton.add_child(head)
 	await wait_physics_frames(10)
