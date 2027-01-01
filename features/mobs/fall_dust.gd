@@ -8,6 +8,8 @@ extends Node3D
 ## time and the vanish do not change. All numbers here are Claude's, the owner chose none.
 ## The puffs take the light of the place and melt into the ground: unlit round spots glowed beige in
 ## the dark halls of the bosses and ended in a straight line on the floor (seen in photos, 24/12).
+## On a stone floor it is a low pale haze instead: among the lamps of a hall the brown cloud of the
+## earth hid the fallen (filmed, 01/01).
 
 ## Share of the clip used when no track moves enough to tell the hit (a clip of rotations only
 ## too small to read, or no clip at all).
@@ -20,6 +22,7 @@ const LEAST_TRAVEL: float = 0.02
 ## wide as the body lying down is long (one and a half times its height), or the body hides it.
 const RING_SHARE: float = 1.5
 const PUFF_SHARE: float = 0.5
+const PUFF_SIZES: Vector2 = Vector2(0.55, 1.15)
 const PUFFS: int = 34
 const GRIT: int = 18
 const PUFF_SECONDS: float = 0.9
@@ -33,6 +36,12 @@ const GLIMMER: float = 0.12
 ## The puff picture: its side in pixels and how deep the noise bites into its edge.
 const CLOUD_SIDE: int = 64
 const CLOUD_BITE: float = 0.75
+## Over stone: what the puffs are drawn with, how much wider they are, how long they last, and the
+## node with them.
+const STONE_HAZE: Material = preload("res://art/vfx/stone_dust.tres")
+const STONE_SPREAD: float = 2.8
+const STONE_SECONDS: float = 1.3
+const STONE_LIFE_SECONDS: float = 1.4
 const DUST_COLOR: Color = Color(0.62, 0.56, 0.46, 0.6)
 const GRIT_COLOR: Color = Color(0.42, 0.36, 0.28, 0.9)
 
@@ -44,8 +53,11 @@ static var _cloud: ImageTexture
 
 
 ## Bursts on the ground at point in world, for a body of this height (m).
-static func burst(world: Node, point: Vector3, height: float) -> FallDust:
-	var dust: FallDust = build(height)
+static func burst(
+	world: Node, point: Vector3, height: float, is_over_stone: bool = false
+) -> FallDust:
+	var dust: FallDust = build(height, is_over_stone)
+	var seconds: float = STONE_LIFE_SECONDS if is_over_stone else LIFE_SECONDS
 
 	# Placed before it enters the tree: the burst leaves the moment it does, and set afterwards it all
 	# came out at the origin of the world (seen in the recording of the cart, 20/12).
@@ -54,17 +66,17 @@ static func burst(world: Node, point: Vector3, height: float) -> FallDust:
 	world.add_child(dust)
 
 	if dust.is_inside_tree():
-		dust.get_tree().create_timer(LIFE_SECONDS).timeout.connect(dust.queue_free)
+		dust.get_tree().create_timer(seconds).timeout.connect(dust.queue_free)
 
 	return dust
 
 
 ## The burst node, emitting as soon as it enters the tree.
-static func build(height: float) -> FallDust:
+static func build(height: float, is_over_stone: bool = false) -> FallDust:
 	var dust: FallDust = FallDust.new()
 	var size: float = maxf(height, 0.3)
 
-	dust.add_child(_ring(size))
+	dust.add_child(_ring(size, is_over_stone))
 	dust.add_child(_grit(size))
 
 	return dust
@@ -155,11 +167,24 @@ static func _gap_to_end(animation: Animation, track: int, key: int) -> float:
 	return (value as Vector3).distance_to(last as Vector3)
 
 
-static func _ring(size: float) -> CPUParticles3D:
-	var emitter: CPUParticles3D = _emitter(PUFFS, PUFF_SECONDS, _dust_look())
+static func _ring(size: float, is_over_stone: bool) -> CPUParticles3D:
+	var emitter: CPUParticles3D = (
+		_emitter(PUFFS, STONE_SECONDS, STONE_HAZE)
+		if is_over_stone
+		else _emitter(PUFFS, PUFF_SECONDS, _dust_look())
+	)
 	var mesh: QuadMesh = QuadMesh.new()
+	var puff: float = size * PUFF_SHARE
 
-	mesh.size = Vector2.ONE * size * PUFF_SHARE
+	# The haze reads the size of a puff from the particle, not from the mesh.
+	if is_over_stone:
+		emitter.scale_amount_min = puff * STONE_SPREAD * PUFF_SIZES.x
+		emitter.scale_amount_max = puff * STONE_SPREAD * PUFF_SIZES.y
+	else:
+		mesh.size = Vector2.ONE * puff
+		emitter.scale_amount_min = PUFF_SIZES.x
+		emitter.scale_amount_max = PUFF_SIZES.y
+
 	emitter.mesh = mesh
 	emitter.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	emitter.emission_ring_axis = Vector3.UP
@@ -177,8 +202,6 @@ static func _ring(size: float) -> CPUParticles3D:
 	emitter.damping_max = size * 3.0
 	emitter.angle_min = -180.0
 	emitter.angle_max = 180.0
-	emitter.scale_amount_min = 0.55
-	emitter.scale_amount_max = 1.15
 	emitter.scale_amount_curve = _fading(0.5, 1.5)
 	emitter.color_ramp = _thinning()
 

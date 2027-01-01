@@ -138,10 +138,16 @@ func test_a_lamp_tints_only_the_smoke_it_reaches() -> void:
 
 ## Regression (01/01): over the stone floor of a hall the brown puffs of earth hung like biscuits.
 func test_the_dust_is_of_the_floor_it_bursts_on() -> void:
-	assert_ne(await _dust_on(GroundSurface.Kind.STONE), null, "pale over stone")
+	var fine: ShaderMaterial = await _dust_on(GroundSurface.Kind.STONE)
+
+	assert_ne(fine, null, "pale over stone")
+	# Any drawn or baked puff, seen low over a floor, is a cut-out with a ruled line for a foot.
+	assert_string_contains(fine.shader.resource_path, "stone_dust", "a haze with no outline")
+	assert_not_null(fine.get_shader_parameter("noise_texture"), "torn into wisps")
 	assert_eq(await _dust_on(GroundSurface.Kind.GRASS), null, "of earth in the open")
 	assert_eq(await _dust_on(GroundSurface.Kind.DIRT), null, "of earth in a crater")
 	assert_gt(Fireball.STONE_DUST_SPREAD, 2.0, "and over stone wide and thin, not popcorn")
+	assert_lt(Fireball.STONE_DUST_RISE, 0.3, "that keeps to the floor")
 
 
 ## Regression (01/01): a few steps away, in a hall, the puffs drawn for the open were black paper
@@ -204,6 +210,18 @@ func test_in_a_hall_the_shell_opens_where_its_fire_goes_out() -> void:
 		"and never on the hero"
 	)
 	assert_lt(share * KeepGloom.BRIGHTNESS, WorldLook.new().day_exposure)
+
+
+## Regression (01/01, film of the Hall of Oaths): cast point-blank, the camera ends inside the ball,
+## and its last fire paled all at once: a sheet of orange glass over the whole screen. In a hall it
+## shrinks into its hottest lumps and is never see-through, and no haze fills the far wall.
+func test_in_a_hall_the_last_fire_shrinks_and_never_pales() -> void:
+	var code: String = _sphere_shader_code()
+
+	assert_string_contains(code, "float cut = fire_cut + going_out * hall_last_heat * indoors;")
+	assert_string_contains(code, "float fire = burning * (1.0 - going_out * (1.0 - indoors));")
+	assert_string_contains(code, "smoothstep(0.25, 0.5, age)) * (1.0 - indoors);")
+	assert_eq(code.count("fire_cut"), 2, "all that follows the flame follows the cut")
 
 
 ## Regression (01/01): the smoke is born inside the light of the blast, sixteen times a lamp of the

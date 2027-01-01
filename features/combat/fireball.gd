@@ -103,9 +103,10 @@ const WHITE_HOT_LIGHT_BOOST: float = 1.5
 ## Dust thrown along the ground: ring it starts from and puff size, in sphere radii.
 const DUST_RING_SHARE: float = 0.4
 const DUST_SIZE_SHARE: float = 0.35
-## Over stone it is fine dust: as many puffs, this much wider and thin (stone_dust). Small and thick
-## they read as popcorn.
-const STONE_DUST_SPREAD: float = 2.4
+## Over stone it is fine dust (stone_dust): as many puffs, this much wider, and they keep to the
+## floor (m/s2 upwards). Small and thick they read as popcorn.
+const STONE_DUST_SPREAD: float = 4.0
+const STONE_DUST_RISE: float = 0.12
 ## How far above and below a hit on a creature the ground is looked for.
 const GROUND_PROBE_METERS: float = 4.0
 ## Off the surface that was hit, so the probe does not run down inside a wall.
@@ -147,8 +148,8 @@ const BOOM_BOOST_DB: float = 7.0
 ## O rastro dentro da cratera sai: a caixa do decalque cortada pela cratera aparecia como quadrado.
 const TRAIL_CLEAR_SHARE: float = 1.3
 
-## The dust over a stone floor: pale, thin and without an outline. The brown one of the earth hung
-## over the floor of a hall like biscuits.
+## The dust over a stone floor: a pale low haze with no outline (stone_dust.gdshader). The brown one
+## of the earth hung over the floor of a hall like biscuits.
 @export var stone_dust: Material
 ## The smoke of a burst under the vault of a hall, seen from a few steps away: soft, and lit by the
 ## lamps there. The drawn puffs of the open (smoke_puff.gdshader) are black paper so close.
@@ -579,6 +580,7 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 
 	if _dust.material_override != null:
 		dust_size *= STONE_DUST_SPREAD
+		dust_process.gravity = Vector3.UP * STONE_DUST_RISE
 
 	_dust.global_position = along * (Vector3.UP * 0.3)
 	_dust.speed_scale = 1.0 / pace

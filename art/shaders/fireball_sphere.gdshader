@@ -81,6 +81,10 @@ uniform float hall_soot_band : hint_range(0.01, 1.0) = 0.3;
 // How hard the eye's nearness eats the shell there: nothing of it is left where it would have to be
 // tinted glass (near under 0.25), which is where the hero stands.
 uniform float hall_near_bite = 3.4;
+// The heat the flames need there by the end of fire_out_age: the last fire shrinks into its hottest
+// lumps, always opaque. Paling all at once, as it does against the sky, it was a sheet of orange
+// glass across the whole screen for a camera caught inside the ball.
+uniform float hall_last_heat : hint_range(0.0, 1.0) = 0.45;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 // 0 = just burst, 1 = gone (Fireball drives it).
@@ -195,13 +199,15 @@ void fragment() {
 	float heat = thickness * 0.75 + (noise - 0.5) * 1.6 * (1.15 - thickness * 0.5) + heat_boost
 			- cooling;
 	float heat_pixel = max(fwidth(heat), 0.002);
-	float burning = smoothstep(fire_cut - heat_pixel, fire_cut + heat_pixel, heat);
 	// Past fire_out_age no patch of fire is left floating in the smoke.
-	float fire = burning * (1.0 - smoothstep(fire_out_age.x, fire_out_age.y, age));
+	float going_out = smoothstep(fire_out_age.x, fire_out_age.y, age);
+	float cut = fire_cut + going_out * hall_last_heat * indoors;
+	float burning = smoothstep(cut - heat_pixel, cut + heat_pixel, heat);
+	float fire = burning * (1.0 - going_out * (1.0 - indoors));
 	// The smoke right at the fire's edge still glows: cracks of embers in the dark shell. Only at the
 	// edge (fire that went out turns to smoke, not to a lump of cracks), and they die after the fire:
 	// the hottest lumps are also the last smoke left, and they kept glowing until the very end.
-	float crack = (1.0 - burning) * smoothstep(fire_cut - 0.2, fire_cut - 0.02, heat)
+	float crack = (1.0 - burning) * smoothstep(cut - 0.2, cut - 0.02, heat)
 			* (1.0 - smoothstep(ember_out_age.x, ember_out_age.y, age));
 	// The smoke eats itself away from the thin rim and the noise valleys inward.
 	float erosion = smoothstep(0.3, 0.8, age);
@@ -221,16 +227,17 @@ void fragment() {
 	float hard_cover = smoothstep(-cover_pixel, cover_pixel, cover_value);
 	float soft_cover = smoothstep(-0.2, 0.3, cover_value)
 			* mix(smoke_density * smoothstep(0.0, smoke_limb, facing), 1.0, solid);
-	float soot = smoothstep(fire_cut - hall_soot_band, fire_cut, heat)
+	float soot = smoothstep(cut - hall_soot_band, cut, heat)
 			* (1.0 - smoothstep(fire_out_age.x, ember_out_age.y, age));
 	soft_cover *= mix(1.0, soot, indoors);
 	// The far half (only drawn up close) shows fire alone: its smoke would be a grey sheet over all.
 	float cover = FRONT_FACING ? mix(soft_cover, hard_cover, fire) : hard_cover * fire;
 	float centre_distance = length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz);
 	// Camera inside the ball: the far wall glows with haze between the flames, so it reads as a
-	// volume of fire around the player, not an empty shell.
+	// volume of fire around the player, not an empty shell. Not in a hall, which has walls of its
+	// own behind the flames: there the haze was the same orange glass.
 	float haze = FRONT_FACING || centre_distance > length(MODEL_MATRIX[0].xyz) * 1.05
-			? 0.0 : inside_haze * (1.0 - smoothstep(0.25, 0.5, age));
+			? 0.0 : inside_haze * (1.0 - smoothstep(0.25, 0.5, age)) * (1.0 - indoors);
 	vec3 flame = texture(fire_ramp, vec2(clamp(banded(clamp(heat, 0.0, 1.0), fire_bands), 0.12, 1.0), 0.5)).rgb;
 	vec3 crack_glow = bluer(crack_color, blue_heat);
 	vec3 smoke = texture(smoke_ramp, vec2(age, 0.5)).rgb;

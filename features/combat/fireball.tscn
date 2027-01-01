@@ -17,6 +17,7 @@
 [ext_resource type="Shader" path="res://art/shaders/flipbook_smoke.gdshader" id="16_flipbook"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke.png" id="17_smoke"]
 [ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke_margins.png" id="18_margins"]
+[ext_resource type="Material" path="res://art/vfx/stone_dust.tres" id="19_dust"]
 
 [sub_resource type="FastNoiseLite" id="flame_noise"]
 frequency = 0.02
@@ -273,33 +274,6 @@ shader = ExtResource("12_puff")
 shader_parameter/tint = Color(0.6, 0.5, 0.4, 1)
 shader_parameter/outline_darkness = 0.6
 
-[sub_resource type="Gradient" id="stone_dust_gradient"]
-colors = PackedColorArray(0.44, 0.41, 0.41, 1, 0.5, 0.48, 0.5, 1)
-
-[sub_resource type="GradientTexture1D" id="stone_dust_ramp"]
-gradient = SubResource("stone_dust_gradient")
-
-[sub_resource type="ShaderMaterial" id="stone_dust_material"]
-render_priority = 0
-shader = ExtResource("16_flipbook")
-shader_parameter/flipbook = ExtResource("17_smoke")
-shader_parameter/frame_margins = ExtResource("18_margins")
-shader_parameter/smoke_ramp = SubResource("stone_dust_ramp")
-shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
-shader_parameter/is_looping = true
-shader_parameter/heat_gain = 0.0
-shader_parameter/light_bands = 0.0
-shader_parameter/most_lamp = 0.6
-shader_parameter/shadow_tint = Color(0.5, 0.44, 0.5, 1)
-shader_parameter/dissolve_from = 0.25
-shader_parameter/dissolve_softness = 0.4
-shader_parameter/density = 0.34
-shader_parameter/relief_depth = 0.7
-shader_parameter/back_light = 0.5
-shader_parameter/sky_light_share = 0.6
-shader_parameter/depth_fade_distance = 0.8
-shader_parameter/near_fade_distance = 4.0
-
 [sub_resource type="QuadMesh" id="dust_mesh"]
 material = SubResource("dust_material")
 
@@ -453,7 +427,7 @@ scale_max = 1.2
 
 [node name="Fireball" type="Node3D"]
 script = ExtResource("1_script")
-stone_dust = SubResource("stone_dust_material")
+stone_dust = ExtResource("19_dust")
 hall_smoke = SubResource("hall_smoke_material")
 
 [node name="Orb" type="MeshInstance3D" parent="."]
