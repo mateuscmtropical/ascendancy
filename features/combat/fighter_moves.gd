@@ -80,6 +80,14 @@ enum Move {
 	SNAP_UP,
 	ROUND_CUT,
 	FALLING_BACKHAND,
+	# the rest of the combos of two weapons (tools_src/twin_flow.py)
+	TWIN_WHEEL,
+	TWIN_FLAT,
+	TWIN_REEL,
+	TWIN_QUAKE,
+	TWIN_FELL,
+	TWIN_HEAVE,
+	TWIN_MILL,
 }
 ## What the weapon does with the cut button (ItemCatalog "moveset"): a sword cuts four ways, a spear
 ## thrusts three times, a mace and an axe come down from overhead and swing back across, a dagger
@@ -149,6 +157,13 @@ const SLASH_MOVES: Dictionary[Move, bool] = {
 	Move.SNAP_UP: true,
 	Move.ROUND_CUT: true,
 	Move.FALLING_BACKHAND: true,
+	Move.TWIN_WHEEL: true,
+	Move.TWIN_FLAT: true,
+	Move.TWIN_REEL: true,
+	Move.TWIN_QUAKE: true,
+	Move.TWIN_FELL: true,
+	Move.TWIN_HEAVE: true,
+	Move.TWIN_MILL: true,
 }
 ## The cuts of the cut button, by moveset: with one hand and with both on the hilt. A cut starts on
 ## the pose the one before it holds (tools_src/weapon_moves.py), so the order is the clips' order.
@@ -178,15 +193,18 @@ const GREAT_CHAIN_BY_MOVESET: Dictionary[Moveset, Array] = {
 	Moveset.CLUB:
 	[Move.GREAT_DIAGONAL, Move.GREAT_HORIZONTAL, Move.GREAT_CHOP, Move.GREAT_SMASH_SIDE],
 }
-## The cuts of both weapons at once, of a kind (Elden Ring's power stance): swords sweep across,
-## back and down crossing, spears thrust twice and lunge, daggers close, open and stab, the heavy
-## ones come down and swing both ways.
+## The cuts of both weapons at once, of a kind (Elden Ring's power stance), each going on from the
+## swing of the one before it (TwinFlow): swords come down crossing, open, come down across him and
+## go round over his head; spears go in from the hips, from above and below, and with the whole
+## body; axes and clubs are heaved over the head from one side, from the other and from behind him;
+## daggers cut twice out of a crouch, open flat and go round with him.
 const TWIN_CHAIN_BY_MOVESET: Dictionary[Moveset, Array] = {
-	Moveset.CUT: [Move.TWIN_SWEEP, Move.TWIN_RETURN, Move.TWIN_CROSS],
+	Moveset.CUT: [Move.TWIN_CROSS, Move.TWIN_RETURN, Move.TWIN_SWEEP, Move.TWIN_WHEEL],
 	Moveset.THRUST: [Move.TWIN_THRUST, Move.TWIN_JAB, Move.TWIN_LUNGE],
-	Moveset.SMASH: [Move.TWIN_SMASH, Move.TWIN_SMASH_SWEEP, Move.TWIN_SMASH_RETURN],
-	Moveset.STAB: [Move.TWIN_SCISSOR, Move.TWIN_OPEN, Move.TWIN_STAB],
-	Moveset.CLUB: [Move.TWIN_SMASH, Move.TWIN_SMASH_SWEEP, Move.TWIN_SMASH_RETURN],
+	Moveset.SMASH:
+	[Move.TWIN_SMASH, Move.TWIN_SMASH_SWEEP, Move.TWIN_SMASH_RETURN, Move.TWIN_QUAKE],
+	Moveset.STAB: [Move.TWIN_SCISSOR, Move.TWIN_OPEN, Move.TWIN_FLAT, Move.TWIN_REEL],
+	Moveset.CLUB: [Move.TWIN_FELL, Move.TWIN_HEAVE, Move.TWIN_MILL],
 }
 ## Metres a thrust or a running cut reaches past the weapon's own reach (the body stretches into
 ## it): the long thrust of the spear gets to 3 m.
@@ -216,6 +234,8 @@ const EXTRA_REACH_BY_MOVE: Dictionary[Move, float] = {
 	Move.TWIN_RUNNING_CUT: 0.3,
 	Move.TWIN_RUNNING_THRUST: 0.6,
 	Move.TWIN_ROLL_THRUST: 0.6,
+	Move.TWIN_FLAT: 0.3,
+	Move.TWIN_REEL: 0.3,
 	Move.DRIVING_THRUST: 0.6,
 }
 ## The cut out of a roll (UnarmedFighter.ROLL_CUT_SECONDS), with one hand and with two.
@@ -306,25 +326,27 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	# The running lunge is the long thrust with the body's speed behind it.
 	Move.THRUST_RUNNING: &"melee/Thrust_Long",
 	Move.GREAT_THRUST_RUNNING: &"melee/Great_Thrust_Long",
-	Move.TWIN_SWEEP: &"melee/Twin_Sweep",
-	Move.TWIN_RETURN: &"melee/Twin_Return",
-	Move.TWIN_CROSS: &"melee/Twin_Cross",
-	Move.TWIN_SCISSOR: &"melee/Twin_Scissor",
-	Move.TWIN_OPEN: &"melee/Twin_Open",
+	# What two weapons of each kind play in these, TwinFlow has: here are those of swords, of
+	# spears in the thrusts and of axes in the blows from above.
+	Move.TWIN_SWEEP: &"twin_flow/Scythe",
+	Move.TWIN_RETURN: &"twin_flow/Part",
+	Move.TWIN_CROSS: &"twin_flow/Fall",
+	Move.TWIN_SCISSOR: &"twin_flow/Lash",
+	Move.TWIN_OPEN: &"twin_flow/Rise",
 	Move.TWIN_STAB: &"melee/Twin_Stab",
-	Move.TWIN_THRUST: &"melee/Twin_Thrust",
-	Move.TWIN_JAB: &"melee/Twin_Jab",
-	Move.TWIN_LUNGE: &"melee/Twin_Lunge",
-	Move.TWIN_SMASH: &"melee/Twin_Smash",
-	Move.TWIN_SMASH_SWEEP: &"melee/Twin_Smash_Sweep",
-	Move.TWIN_SMASH_RETURN: &"melee/Twin_Smash_Return",
-	Move.TWIN_HEAVY_CUT: &"melee/Twin_Heavy_Cut",
-	Move.TWIN_HEAVY_THRUST: &"melee/Twin_Heavy_Thrust",
-	Move.TWIN_HEAVY_SMASH: &"melee/Twin_Heavy_Smash",
-	Move.TWIN_RUNNING_CUT: &"melee/Twin_Run_Cut",
-	Move.TWIN_RUNNING_THRUST: &"melee/Twin_Run_Thrust",
-	Move.TWIN_ROLL_CUT: &"melee/Twin_Roll_Cut",
-	Move.TWIN_ROLL_THRUST: &"melee/Twin_Run_Thrust",
+	Move.TWIN_THRUST: &"twin_flow/Spit",
+	Move.TWIN_JAB: &"twin_flow/Fangs",
+	Move.TWIN_LUNGE: &"twin_flow/Drive",
+	Move.TWIN_SMASH: &"twin_flow/Hew",
+	Move.TWIN_SMASH_SWEEP: &"twin_flow/Hack",
+	Move.TWIN_SMASH_RETURN: &"twin_flow/Drop",
+	Move.TWIN_HEAVY_CUT: &"twin_flow/Heavy_Cut",
+	Move.TWIN_HEAVY_THRUST: &"twin_flow/Heavy_Spear",
+	Move.TWIN_HEAVY_SMASH: &"twin_flow/Heavy_Axe",
+	Move.TWIN_RUNNING_CUT: &"twin_flow/Run_Cut",
+	Move.TWIN_RUNNING_THRUST: &"twin_flow/Run_Spear",
+	Move.TWIN_ROLL_CUT: &"twin_flow/Roll_Cut",
+	Move.TWIN_ROLL_THRUST: &"twin_flow/Roll_Spear",
 	Move.BACKHAND_FALL: &"links/Backhand_Fall",
 	Move.LOW_SWEEP: &"links/Low_Sweep",
 	Move.TURNING_CUT: &"links/Turning_Cut",
@@ -333,6 +355,13 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.SNAP_UP: &"links/Snap_Up",
 	Move.ROUND_CUT: &"links/Round_Cut",
 	Move.FALLING_BACKHAND: &"links/Falling_Backhand",
+	Move.TWIN_WHEEL: &"twin_flow/Wheel",
+	Move.TWIN_FLAT: &"twin_flow/Flat",
+	Move.TWIN_REEL: &"twin_flow/Reel",
+	Move.TWIN_QUAKE: &"twin_flow/Quake",
+	Move.TWIN_FELL: &"twin_flow/Fell",
+	Move.TWIN_HEAVE: &"twin_flow/Heave",
+	Move.TWIN_MILL: &"twin_flow/Mill",
 }
 ## The left hand's weapon alone does the one-handed blows on its own side, in the same times
 ## (tools_src/dual_moves.py, OFF_BLOWS).

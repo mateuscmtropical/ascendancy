@@ -8,19 +8,18 @@ extends Node
 ## roll, a jump, a spell or a step comes as early as before and takes the body.
 ## Asked by the owner (26/12, video of reference); poses and numbers of Claude.
 
-## By the clip of the last blow: when it holds its end (seconds of that clip) and what follows. A
-## blow that is not here has its own way back. The first keys of a clip are the held pose itself.
+## By the clip of the last blow: when it holds its end (seconds of that clip) and what follows;
+## those of the clips of FlowClips are there. A blow that is in neither has its own way back. The
+## first keys of a clip are the held pose itself.
 const HELD_ONE_HAND: float = 15.0 / 30.0
 const HELD_THRUST: float = 14.0 / 30.0
 const HELD_BACKHAND: float = 16.0 / 30.0
 const HELD_TWO_HANDS: float = 19.0 / 30.0
 const HELD_SPEAR: float = 13.0 / 30.0
 const HELD_SPEAR_TWO_HANDS: float = 16.0 / 30.0
-const HELD_SPEARS: float = 15.0 / 30.0
 const HELD_DAGGER: float = 12.0 / 30.0
 const HELD_CLUB: float = 17.0 / 30.0
 const HELD_CLUB_TWO_HANDS: float = 15.0 / 30.0
-const HELD_CLUBS: float = 18.0 / 30.0
 const FINISHES: Dictionary[StringName, Array] = {
 	&"melee/Chop_High": [HELD_ONE_HAND, &"finish/Finish_Chop"],
 	&"melee/Chop_High_Free": [HELD_ONE_HAND, &"finish/Finish_Chop_Free"],
@@ -34,20 +33,16 @@ const FINISHES: Dictionary[StringName, Array] = {
 	&"links/Falling_Backhand_Long": [HELD_BACKHAND, &"finish/Finish_Backhand"],
 	&"links/Falling_Backhand_Free_Long": [HELD_BACKHAND, &"finish/Finish_Backhand_Free"],
 	&"melee/Great_Chop_High": [HELD_TWO_HANDS, &"finish/Finish_Great_Chop"],
-	&"melee/Twin_Cross": [HELD_TWO_HANDS, &"finish/Finish_Twin_Cross"],
 	&"melee/Thrust_Long": [HELD_SPEAR, &"finish/Finish_Spear"],
 	&"melee/Thrust_Long_Free": [HELD_SPEAR, &"finish/Finish_Spear_Free"],
 	&"melee/Thrust_Long_Dual": [HELD_SPEAR, &"finish/Finish_Spear_Dual"],
 	&"melee/Great_Thrust_Long": [HELD_SPEAR_TWO_HANDS, &"finish/Finish_Great_Thrust"],
-	&"melee/Twin_Lunge": [HELD_SPEARS, &"finish/Finish_Twin_Spears"],
 	&"melee/Slash_Horizontal": [HELD_DAGGER, &"finish/Finish_Dagger"],
 	&"melee/Slash_Horizontal_Free": [HELD_DAGGER, &"finish/Finish_Dagger_Free"],
 	&"melee/Slash_Horizontal_Dual": [HELD_DAGGER, &"finish/Finish_Dagger_Dual"],
-	&"melee/Twin_Stab": [HELD_DAGGER, &"finish/Finish_Twin_Daggers"],
 	&"melee/Smash_Side": [HELD_CLUB, &"finish/Finish_Club"],
 	&"melee/Smash_Side_Free": [HELD_CLUB, &"finish/Finish_Club_Free"],
 	&"melee/Smash_Side_Dual": [HELD_CLUB, &"finish/Finish_Club_Dual"],
-	&"melee/Twin_Smash_Return": [HELD_CLUBS, &"finish/Finish_Twin_Clubs"],
 	&"melee/Heavy_Side_2H": [HELD_CLUB_TWO_HANDS, &"finish/Finish_Heavy_Side"],
 	&"melee/Heavy_Chop_High_2H": [HELD_TWO_HANDS, &"finish/Finish_Heavy_Chop"],
 }
@@ -100,7 +95,7 @@ func _start_at_the_held_end() -> void:
 		return
 
 	blow = _fighter.animation_of(_fighter.current_move())
-	finish = FINISHES.get(blow, SwordFlow.finish_of(blow))
+	finish = FINISHES.get(blow, FlowClips.finish_of(blow))
 
 	if finish.is_empty() or _model.current_animation() != blow or _model.is_held:
 		return

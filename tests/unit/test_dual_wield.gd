@@ -75,7 +75,7 @@ func test_the_shield_button_strikes_with_two_of_a_kind() -> void:
 	_press(WeaponHands.BLOCK_ACTION)
 
 	assert_eq(_fighter.current_attack(), Attack.TWIN)
-	assert_eq(await _clip_shown(), &"melee/Twin_Sweep")
+	assert_eq(await _clip_shown(), &"twin_flow/Fall")
 	assert_false(_fighter.is_blocking(), "nothing to guard with")
 	assert_false(_hands.is_two_handed())
 

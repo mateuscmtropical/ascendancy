@@ -39,7 +39,7 @@ const DRIVE_SPEED: float = 5.0
 const RECOVERY_SECONDS: float = 0.22
 const RECOVERY_HASTE: float = 1.6
 const RECOVERY_LIFT: float = 0.6
-## In the clips that make their own steps (SwordFlow), a foot this high (m) over the ground has left
+## In the clips that make their own steps (FlowClips), a foot this high (m) over the ground has left
 ## it, and goes with the clip this fast (per second), at STEPS_FASTEST (m/s) at most.
 const STEPS_OVER: float = 0.015
 const STEPS_FOLLOW: float = 26.0
@@ -126,7 +126,7 @@ func follow(
 
 	_last_stance = stance
 	_show_flourish(fighter, model)
-	feet.clip_steps.is_on = SwordFlow.has(model.current_animation())
+	feet.clip_steps.is_on = FlowClips.has(model.current_animation())
 	# the ground is as far under the skeleton as the body is held over it (SoleLevel), and that takes
 	# as long as the blend: by the level of the clip, the feet of the guard before it were in the air
 	feet.clip_steps.lifted = (
@@ -263,7 +263,7 @@ func _plan_lunge(
 	feet.lunge.seconds = (strike - fighter.move_seconds()) / pace
 	feet.lunge.whole = strike / pace
 	feet.lunge.ahead = forward * BlowStep.left(fighter)
-	feet.lunge.own = SwordFlow.steps_of(fighter.animation_of(move))
+	feet.lunge.own = FlowClips.steps_of(fighter.animation_of(move))
 	feet.lunge.is_on = (
 		feet.clip_steps.is_on
 		and fighter.is_attacking()
@@ -285,7 +285,7 @@ static func _is_skidding(fighter: UnarmedFighter, model: CharacterModel, velocit
 
 	return (
 		fighter.is_attacking()
-		and SwordFlow.has(model.current_animation())
+		and FlowClips.has(model.current_animation())
 		and velocity.length() > MIN_SPEED
 		and (is_out_of_a_run or FighterMoves.ROLL_MOVES.has(move))
 	)
@@ -297,7 +297,7 @@ static func _is_turning(fighter: UnarmedFighter) -> bool:
 
 	return (
 		fighter.is_attacking()
-		and SwordFlow.turns_by_itself(fighter.animation_of(move))
+		and FlowClips.turns_by_itself(fighter.animation_of(move))
 		and fighter.move_seconds() < UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
 	)
 
@@ -318,7 +318,7 @@ func _show_flourish(fighter: UnarmedFighter, model: CharacterModel) -> void:
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] / pace if is_shown else 0.0
 	var is_rightward: bool = BlowFlourish.is_rightward(fighter)
 
-	if SwordFlow.turns_by_itself(fighter.animation_of(move)):
+	if FlowClips.turns_by_itself(fighter.animation_of(move)):
 		model.flourish_yaw = 0.0
 
 		return
