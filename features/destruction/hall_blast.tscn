@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://features/destruction/hall_blast.gd" id="1_blast"]
+[ext_resource type="Shader" path="res://art/shaders/fireball_sphere.gdshader" id="2_sphere"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/fire_ramp.tres" id="3_fire"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke_ramp.tres" id="4_smoke"]
+[ext_resource type="Shader" path="res://art/shaders/blast_ring.gdshader" id="5_ring"]
+[ext_resource type="Shader" path="res://art/shaders/ember_spark.gdshader" id="6_spark"]
+
+[sub_resource type="ShaderMaterial" id="ball_material"]
+render_priority = 1
+shader = ExtResource("2_sphere")
+shader_parameter/fire_ramp = ExtResource("3_fire")
+shader_parameter/smoke_ramp = ExtResource("4_smoke")
+shader_parameter/depth_fade_distance = 1.4
+shader_parameter/smoke_darkness = 0.6
+shader_parameter/smoke_density = 0.5
+shader_parameter/near_fade = Vector2(3.5, 7)
+
+[sub_resource type="SphereMesh" id="ball_mesh"]
+material = SubResource("ball_material")
+radius = 1.0
+height = 2.0
+radial_segments = 64
+rings = 32
+
+[sub_resource type="FastNoiseLite" id="ring_noise"]
+frequency = 0.02
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="ring_noise_texture"]
+width = 128
+height = 128
+seamless = true
+noise = SubResource("ring_noise")
+
+[sub_resource type="ShaderMaterial" id="ring_material"]
+shader = ExtResource("5_ring")
+shader_parameter/noise_texture = SubResource("ring_noise_texture")
+shader_parameter/ring_color = Color(1, 0.8, 0.52, 1)
+shader_parameter/energy = 3.0
+shader_parameter/front_width = 0.07
+shader_parameter/trail_length = 0.5
+shader_parameter/trail_strength = 0.35
+shader_parameter/raggedness = 0.45
+shader_parameter/depth_fade_distance = 0.4
+shader_parameter/edge_on_fade = 1.0
+
+[sub_resource type="PlaneMesh" id="ring_mesh"]
+material = SubResource("ring_material")
+size = Vector2(2, 2)
+
+[sub_resource type="ShaderMaterial" id="ember_material"]
+shader = ExtResource("6_spark")
+shader_parameter/core_color = Color(1, 0.82, 0.45, 1)
+shader_parameter/energy = 2.6
+
+[sub_resource type="QuadMesh" id="ember_mesh"]
+material = SubResource("ember_material")
+size = Vector2(0.14, 0.14)
+
+[sub_resource type="Curve" id="ember_shrink_curve"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(0.6, 0.8), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="ember_shrink"]
+curve = SubResource("ember_shrink_curve")
+
+[sub_resource type="Gradient" id="ember_colors_gradient"]
+colors = PackedColorArray(1, 0.28, 0.05, 1, 1, 0.66, 0.2, 1)
+
+[sub_resource type="GradientTexture1D" id="ember_colors"]
+gradient = SubResource("ember_colors_gradient")
+
+[sub_resource type="ParticleProcessMaterial" id="ember_process"]
+emission_shape = 1
+emission_sphere_radius = 3.6
+direction = Vector3(0, 1, 0)
+spread = 65.0
+initial_velocity_min = 2.0
+initial_velocity_max = 9.0
+gravity = Vector3(0, 0.8, 0)
+damping_min = 1.2
+damping_max = 2.4
+turbulence_enabled = true
+turbulence_noise_strength = 1.4
+turbulence_noise_scale = 1.8
+turbulence_influence_min = 0.08
+turbulence_influence_max = 0.2
+scale_min = 0.5
+scale_max = 1.5
+scale_curve = SubResource("ember_shrink")
+color_initial_ramp = SubResource("ember_colors")
+
+[node name="HallBlast" type="Node3D"]
+script = ExtResource("1_blast")
+ball_mesh = SubResource("ball_mesh")
+
+[node name="Ring" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("ring_mesh")
+
+[node name="Embers" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+emitting = false
+amount = 130
+lifetime = 2.8
+one_shot = true
+explosiveness = 0.9
+visibility_aabb = AABB(-14, -4, -14, 28, 20, 28)
+process_material = SubResource("ember_process")
+draw_pass_1 = SubResource("ember_mesh")
+
+[node name="Light" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4, 0)
+visible = false
+light_color = Color(1, 0.55, 0.22, 1)
+light_energy = 0.0
+omni_range = 24.0

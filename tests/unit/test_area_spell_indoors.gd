@@ -90,21 +90,22 @@ func test_the_whole_blast_stays_in_the_hall() -> void:
 	assert_almost_eq(ground.height_at(impact.origin), 0.0, 0.01, "no hole in the world above")
 
 
-## O fogo de qualquer carga cabe debaixo da abóbada, e a nuvem, que nasceria acima do telhado, nem
-## aparece.
+## O cogumelo é feito de cartões para 200 m de distância: dentro do salão o fogo é o do HallBlast, e
+## nem a bola chapada nem os novelos do pé aparecem.
 func test_there_is_fire_but_no_cloud() -> void:
 	var effect: ExplosionEffect = EFFECT_SCENE.instantiate()
 	var cloud: MushroomCloud = effect.get_node(^"Mushroom")
+	var hall: HallBlast = effect.get_node(^"Hall")
 
 	add_child_autofree(effect)
 	effect.play_blast(ExplosionSpell.MAX_ENERGY, true)
-	await wait_seconds(MushroomCloud.CAP_APPEAR_DELAY + 0.3)
+	await wait_physics_frames(30)
 
-	assert_true(cloud._fireball.is_visible_in_tree())
-	assert_lt(cloud._radius * MushroomCloud.FIREBALL_END_SHARE, ROOF * 0.5)
+	for ball: MeshInstance3D in hall._balls:
+		assert_true(ball.is_visible_in_tree())
 
-	for part: Node3D in [cloud._body, cloud._cap_puffs, cloud._condensation, cloud._smoke_balls]:
-		assert_false(part.is_visible_in_tree(), part.name)
+	assert_false(cloud._look.visible)
+	assert_false(cloud._base_fire.emitting)
 
 
 ## Os círculos do dragão ficam a 100 m de altura: debaixo de um teto ele não vem, e a roda diz por

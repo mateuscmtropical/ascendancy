@@ -20,8 +20,6 @@ extends Node3D
 ## metade da largura da tela no primeiro segundo, com o chapéu saindo pelo topo.
 const WEAK_FIREBALL_RADIUS: float = 22.0
 const STRONG_FIREBALL_RADIUS: float = 150.0
-## Raio num salão fechado, onde não há nuvem: o da bola de fogo e o do fogo do pé.
-const INDOOR_RADII: Vector2 = Vector2(14.0, 5.0)
 ## A explosão fraca passa depressa; a cheia dura CLOUD_SECONDS.
 const WEAK_PACE: float = 0.45
 const STRONG_PACE: float = 1.0
@@ -142,7 +140,7 @@ func _ready() -> void:
 	add_child(_look)
 	_body = _add_billboard(BODY_MATERIAL)
 	_fireball = _add_billboard(FIREBALL_MATERIAL)
-	_pillar = _add_mesh(FlipbookPuffs.tube(pillar_material))
+	_pillar = _add_mesh(_tube(pillar_material))
 	_shock = _add_mesh(_ring(SHOCK_MATERIAL))
 	_condensation = _add_mesh(_ring(CONDENSATION_MATERIAL))
 	_look.add_child(_cap_anchor)
@@ -154,7 +152,7 @@ func _ready() -> void:
 	_base_fire = FlipbookPuffs.add_emitter(self, BASE_FIRE_MATERIAL, 0.4, BASE_FIRE_PUFFS)
 	_base_fire.one_shot = false
 	_base_fire.explosiveness = 0.0
-	_shader_keepers = [_base_fire_process(_radius)]
+	_shader_keepers = [_base_fire_process()]
 	_base_fire.process_material = _shader_keepers[0]
 	add_child(_debris)
 	_add_lights()
@@ -226,14 +224,13 @@ static func lifetime_for(strength: float) -> float:
 	return CLOUD_SECONDS * pace_for(strength)
 
 
-## Solta o cogumelo de uma explosão de força strength (0 = a mais fraca, 1 = a carga cheia); num
-## salão (is_indoors), só o fogo, o pilar até a abóbada e a onda no chão.
-func play(strength: float, is_indoors: bool = false) -> void:
+## Solta o cogumelo de uma explosão de força strength (0 = a mais fraca, 1 = a carga cheia).
+func play(strength: float) -> void:
 	var tween: Tween = create_tween().set_parallel(true)
 	var pace: float = pace_for(strength)
 	var crust: float = crust_strength_for(strength)
 
-	_radius = INDOOR_RADII.x if is_indoors else fireball_radius_for(strength)
+	_radius = fireball_radius_for(strength)
 	_growth = 0.0
 	_spread = 0.0
 	_elapsed = 0.0
@@ -246,25 +243,20 @@ func play(strength: float, is_indoors: bool = false) -> void:
 	_flash(tween, strength, pace)
 	_shoot_pillar(tween, pace)
 	_burst_fireball(tween, pace)
+	_raise_cloud(tween, pace)
 	_open_ring(tween, _shock, 0.0, SHOCK_REACH, SHOCK_SECONDS * pace, 0.0)
+	_open_ring(
+		tween,
+		_condensation,
+		CONDENSATION_HEIGHT,
+		CONDENSATION_REACH,
+		CONDENSATION_SECONDS * pace,
+		CAP_APPEAR_DELAY * pace
+	)
+	_roll_cap(tween, pace)
+	_smoke_balls.play(_radius, pace)
 	_debris.play(_radius, pace)
-	_light_base_fire(tween, pace, INDOOR_RADII.y if is_indoors else _radius)
-
-	if is_indoors:
-		[_body, _condensation, _cap_anchor].map(func(part: Node3D) -> void: part.hide())
-	else:
-		_raise_cloud(tween, pace)
-		_open_ring(
-			tween,
-			_condensation,
-			CONDENSATION_HEIGHT,
-			CONDENSATION_REACH,
-			CONDENSATION_SECONDS * pace,
-			CAP_APPEAR_DELAY * pace
-		)
-		_roll_cap(tween, pace)
-		_smoke_balls.play(_radius, pace)
-
+	_light_base_fire(tween, pace)
 	tween.chain().tween_callback(_finish)
 
 
@@ -409,10 +401,10 @@ func _roll_cap(tween: Tween, pace: float) -> void:
 	)
 
 
-func _light_base_fire(tween: Tween, pace: float, radius: float) -> void:
-	_base_fire.process_material = _base_fire_process(radius)
+func _light_base_fire(tween: Tween, pace: float) -> void:
+	_base_fire.process_material = _base_fire_process()
 	_base_fire.lifetime = BASE_FIRE_PUFF_SECONDS * pace
-	_base_fire.visibility_aabb = FlipbookPuffs.reach_box(radius * 3.0, radius * 5.0)
+	_base_fire.visibility_aabb = FlipbookPuffs.reach_box(_radius * 3.0, _radius * 5.0)
 	_base_fire.emitting = false
 	tween.tween_callback(_base_fire.restart).set_delay(BASE_FIRE_FROM_SECONDS * pace)
 	tween.tween_callback(_base_fire.set_emitting.bind(false)).set_delay(
@@ -420,17 +412,17 @@ func _light_base_fire(tween: Tween, pace: float, radius: float) -> void:
 	)
 
 
-func _base_fire_process(radius: float) -> ParticleProcessMaterial:
-	var process: ParticleProcessMaterial = FlipbookPuffs.grow_process(radius, BASE_FIRE_SIDE, 12.0)
+func _base_fire_process() -> ParticleProcessMaterial:
+	var process: ParticleProcessMaterial = FlipbookPuffs.grow_process(_radius, BASE_FIRE_SIDE, 12.0)
 
 	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	process.emission_ring_axis = Vector3.UP
-	process.emission_ring_radius = radius * BASE_FIRE_RING
+	process.emission_ring_radius = _radius * BASE_FIRE_RING
 	process.emission_ring_inner_radius = 0.0
 	process.emission_ring_height = 0.0
 	process.direction = Vector3.UP
-	process.initial_velocity_min = radius * BASE_FIRE_RISE.x
-	process.initial_velocity_max = radius * BASE_FIRE_RISE.y
+	process.initial_velocity_min = _radius * BASE_FIRE_RISE.x
+	process.initial_velocity_max = _radius * BASE_FIRE_RISE.y
 	process.anim_speed_min = 0.9
 	process.anim_speed_max = 1.0
 
@@ -479,6 +471,22 @@ func _ring(material: Material) -> PlaneMesh:
 	plane.material = material
 
 	return plane
+
+
+## Tubo de altura 1 e raio 1 (a escala do nó dá o tamanho), sem tampas.
+func _tube(material: Material) -> CylinderMesh:
+	var tube: CylinderMesh = CylinderMesh.new()
+
+	tube.bottom_radius = 1.0
+	tube.top_radius = 1.0
+	tube.height = 1.0
+	tube.radial_segments = 64
+	tube.rings = 1
+	tube.cap_top = false
+	tube.cap_bottom = false
+	tube.material = material
+
+	return tube
 
 
 func _reveal_part(tween: Tween, part: GeometryInstance3D, delay: float, seconds: float) -> void:

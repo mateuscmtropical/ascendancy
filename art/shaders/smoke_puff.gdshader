@@ -29,9 +29,17 @@ uniform float erosion : hint_range(0.0, 0.6) = 0.3;
 uniform float body_opacity : hint_range(0.0, 1.0) = 0.9;
 // Distância em que o cartão some macio contra o chão e o que estiver atrás dele.
 uniform float proximity_fade_distance = 0.8;
+// Perto da câmera o novelo é comido pelas beiradas como quando acaba: inteiro, um só cartão desses
+// cobria a tela de preto num lugar fechado. É a distância da câmera ao meio dele, em meios lados:
+// some de near_fade.x para dentro, inteiro de near_fade.y em diante.
+uniform vec2 near_fade = vec2(1.2, 2.6);
+// Abaixo disto de novelo o que sobrou do miolo apaga, em vez de ficar uma bolinha no ar.
+uniform float last_scrap : hint_range(0.0, 0.5) = 0.12;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 varying flat float seed;
+// Quanto do novelo a distância da câmera deixa (0 a 1).
+varying flat float near_share;
 varying vec3 view_right;
 varying vec3 view_up;
 
@@ -73,6 +81,8 @@ void vertex() {
 	MODELVIEW_MATRIX = VIEW_MATRIX * facing * spin * keep_scale;
 	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
 	seed = float(INSTANCE_ID % 97) * 0.61;
+	near_share = smoothstep(near_fade.x, near_fade.y,
+			length((VIEW_MATRIX * MODEL_MATRIX[3]).xyz) / (0.5 * length(MODEL_MATRIX[0].xyz)));
 	view_right = normalize(mat3(MODELVIEW_MATRIX) * vec3(1.0, 0.0, 0.0));
 	view_up = normalize(mat3(MODELVIEW_MATRIX) * vec3(0.0, 1.0, 0.0));
 }
@@ -81,7 +91,8 @@ void vertex() {
 void fragment() {
 	vec2 point = UV * 2.0 - 1.0;
 	float density = 1.0 - length(point) / lumpy_radius_at(atan(point.y, point.x));
-	float fading = 1.0 - COLOR.a;
+	float left = COLOR.a * near_share;
+	float fading = 1.0 - left;
 	float cut = fading - erosion * fading * erosion_at(point) * 0.5;
 	float pixel = max(fwidth(density), 0.002);
 	float coverage = smoothstep(cut - pixel, cut + pixel, density);
@@ -98,5 +109,5 @@ void fragment() {
 	float contact = clamp(behind / proximity_fade_distance, 0.0, 1.0);
 
 	ALBEDO = mix(lit, base * outline_darkness, outline);
-	ALPHA = coverage * body_opacity * contact;
+	ALPHA = coverage * body_opacity * contact * smoothstep(0.0, last_scrap, left);
 }

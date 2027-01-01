@@ -6,6 +6,7 @@
 [ext_resource type="Shader" path="res://art/shaders/ember_spark.gdshader" id="4_spark"]
 [ext_resource type="Shader" path="res://art/shaders/spark_streak.gdshader" id="7_streak"]
 [ext_resource type="Shader" path="res://art/shaders/lava_bolt.gdshader" id="8_bolt"]
+[ext_resource type="PackedScene" path="res://features/destruction/hall_blast.tscn" id="9_hall"]
 
 [sub_resource type="Shader" id="flash_shader"]
 code = "shader_type spatial;
@@ -215,3 +216,5 @@ shadow_enabled = false
 [node name="Mushroom" type="Node3D" parent="."]
 script = ExtResource("3_mushroom")
 noise_texture = SubResource("fire_noise_texture")
+
+[node name="Hall" parent="." instance=ExtResource("9_hall")]
