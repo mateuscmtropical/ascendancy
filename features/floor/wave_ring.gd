@@ -5,7 +5,7 @@ extends MeshInstance3D
 ## enfraquecendo até sumir. Números do Claude.
 
 const SHADER: Shader = preload("res://art/shaders/bog_wave.gdshader")
-const LIGHT: Shader = preload("res://features/floor/knight_wave.gdshader")
+const FLAMES: Shader = preload("res://features/floor/knight_wave.gdshader")
 const SPEED: float = 9.0
 const START_RADIUS: float = 1.6
 const REACH: float = 11.0
@@ -23,12 +23,12 @@ const PROFILE: Array[Vector2] = [
 	Vector2(1.02, 0.5),
 	Vector2(1.03, 0.0)
 ]
-## And of a wave of light: a wall.
+## And of a wave of fire: a wall.
 const WALL: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(1.02, 1.0)]
 
 static var _crest: ArrayMesh
 static var _wall: ArrayMesh
-static var _light: ShaderMaterial
+static var _flames: ShaderMaterial
 
 var author: Creature
 var prey: Node3D
@@ -70,16 +70,28 @@ func tint(color: Color) -> void:
 	set_instance_shader_parameter(&"dust", color)
 
 
-## No water nor dust: a wall of light of that colour (the forsworn knight).
-func shine(color: Color) -> void:
-	if _light == null:
-		_light = ShaderMaterial.new()
-		_light.shader = LIGHT
+## No water nor dust: a wall of the fire of the great sword of the forsworn knight.
+func burn(is_raging: bool) -> void:
+	_set_alight(self)
+	set_instance_shader_parameter(&"brink", KnightPower.brink_of(is_raging))
+
+
+## A wall of fire that only stands there, for who draws it before its time (KnightStorm.warm).
+static func sample() -> MeshInstance3D:
+	var ring: MeshInstance3D = MeshInstance3D.new()
+
+	_set_alight(ring)
+
+	return ring
+
+
+static func _set_alight(ring: MeshInstance3D) -> void:
+	if _flames == null:
+		_flames = KnightPower.painted(FLAMES)
 		_wall = _make_crest(WALL)
 
-	mesh = _wall
-	material_override = _light
-	set_instance_shader_parameter(&"power", color)
+	ring.mesh = _wall
+	ring.material_override = _flames
 
 
 func _physics_process(delta: float) -> void:

@@ -1,27 +1,50 @@
 shader_type spatial;
-// The round wave of light that runs out of the leap of the forsworn knight (WaveRing.shine): a low wall of threads that
-// stand on the floor, white at their foot. UV.y = 0 on the floor and 1 at the crest, UV.x goes round.
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
+// The round wave of fire that runs out of the leap of the forsworn knight (WaveRing.burn): a wall of flames that stand on the
+// floor and lean back from where it goes, cream at their foot. UV.y = 0 on the floor and 1 at the crest, UV.x goes round.
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
-uniform float glow = 2.0;
+#include "res://features/floor/knight_fire.gdshaderinc"
+
+uniform sampler2DArray fire : repeat_enable, filter_linear;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 instance uniform float fade : hint_range(0.0, 1.0) = 1.0;
-instance uniform vec4 power : source_color = vec4(0.2, 0.55, 1.0, 1.0);
+instance uniform vec4 brink : source_color = vec4(0.58, 0.11, 0.0, 1.0);
 
-// Of so many threads all round, the last runs into the first.
-float grain(float at, float all) {
-	return fract(sin(mod(floor(at), all) * 91.7) * 43758.5453);
+// How much wall there is to a strip of fire (m).
+const float STRIP = 2.1;
+
+varying float around;
+
+
+void vertex() {
+	around = TAU * length(MODEL_MATRIX[0].xyz);
+	// The flames are higher than the wave that hurts, and trail behind it.
+	VERTEX.xz *= 1.0 - UV.y * 0.06;
+	VERTEX.y *= 1.35;
 }
 
-float hairs(float at, float all) {
-	return mix(grain(at, all), grain(at + 1.0, all), smoothstep(0.0, 1.0, fract(at)));
+
+// The same flames all the way out: as the ring opens there are twice as many strips, little by little.
+float all_round(float share, float at, float up, float clock) {
+	float many = log2(max(around / STRIP, 1.0));
+	float few = exp2(floor(many));
+
+	return mix(
+		fire_at(fire, share * few + at, up, clock),
+		fire_at(fire, share * few * 2.0 + at, up, clock),
+		smoothstep(0.2, 0.8, fract(many))
+	);
 }
+
 
 void fragment() {
-	float threads = hairs(UV.x * 190.0 + TIME * 3.0, 190.0) * 0.6 + hairs(UV.x * 470.0 - TIME * 5.0, 470.0) * 0.4;
-	float height = 0.25 + 0.75 * threads;
-	float flame = 1.0 - smoothstep(height * 0.35, height, UV.y);
-	float foot = 1.0 - smoothstep(0.0, 0.1, UV.y);
+	float up = UV.y;
+	float foot = smoothstep(0.55, 0.0, up);
+	float torn = (1.0 - fade) * (0.4 + 0.8 * texture(noise, vec2(UV.x * 9.0, up * 0.6 - TIME * 0.4)).r);
+	float great = all_round(UV.x, 0.1, up * 0.95, TIME * 0.9) + foot * 0.6 - torn;
+	float small = all_round(UV.x, 0.63, up * 1.3, TIME * 1.2 + 0.4) * 0.9 + foot * 0.45 - torn;
+	vec4 burn = laid_over(burning(great, brink.rgb), burning(small, brink.rgb));
 
-	ALBEDO = mix(power.rgb, vec3(1.0), clamp(foot * 0.8 + flame * threads * 0.3, 0.0, 0.9)) * glow;
-	ALPHA = clamp(flame * (0.35 + 0.65 * threads) + foot * 0.7, 0.0, 1.0) * fade;
+	ALBEDO = burn.rgb;
+	ALPHA = clamp(burn.a, 0.0, 1.0);
 }

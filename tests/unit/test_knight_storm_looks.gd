@@ -100,7 +100,18 @@ func test_its_looks_are_drawn_once_under_the_hero_as_the_place_loads() -> void:
 	)
 
 	for look: Shader in [
-		KnightBolt.LOOK, KnightRoots.LOOK, KnightSnare.LOOK, KnightLance.LOOK, KnightGhost.LOOK
+		KnightBolt.LOOK,
+		KnightRoots.LOOK,
+		KnightSnare.LOOK,
+		KnightLance.LOOK,
+		KnightGhost.LOOK,
+		KnightPyre.LOOK,
+		KnightImpact.GROUND,
+		KnightImpact.COLUMN,
+		KnightCrescent.LOOK,
+		KnightArms.CUT,
+		KnightBlaze.LOOK,
+		WaveRing.FLAMES,
 	]:
 		assert_has(shaders, look)
 
@@ -148,6 +159,6 @@ func _shapes() -> Array:
 
 
 func _shader_of(part: MeshInstance3D) -> Shader:
-	var look: ShaderMaterial = part.material_override as ShaderMaterial
+	var look: ShaderMaterial = part.get_active_material(0) as ShaderMaterial
 
 	return null if look == null else look.shader

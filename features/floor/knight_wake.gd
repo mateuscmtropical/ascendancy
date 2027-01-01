@@ -4,9 +4,12 @@ extends Node3D
 ## effects that catch the eye): the dust of his soles while he runs, where he leaves the ground and
 ## where he comes down; in the slam of the rush the two cuts burn crossed on the floor, sparks of
 ## his power leap out of them and their light flares on what is around. The four blows of the
-## daggers that leave the ground have each their own mark (KnightMark), and the great sword breaks
-## the floor where it is let fall (KnightImpact; owner, 2026-12-31). Read off the clip he plays, so
-## a stop of the blow stops it too. Drawing only. Numbers of Claude, the owner chose none.
+## daggers that leave the ground have each their own mark (KnightMark), and lightning runs along it
+## (KnightBolt, KnightRoots); the great sword breaks the floor where it is let fall (KnightImpact;
+## owner, 2026-12-31) and fire bursts out of it (KnightPyre). In the last phase there is lightning
+## under that fire, and fire where the daggers slam (owner, 2027-01-01: "raio nas adagas e fogo na
+## espada grande, ai na terceira fase combinar os 2"). Read off the clip he plays, so a stop of the
+## blow stops it too. Drawing only. Numbers of Claude, the owner chose none.
 
 ## A foot came down on the run.
 signal trod
@@ -135,12 +138,30 @@ const LIGHT_SECONDS: float = 0.35
 const SHARDS: int = 46
 const SHARD_SECONDS: float = 0.6
 const SHAKE: float = 200.0
+## The fire for each metre the great sword breaks the floor, how wide (m) it is where the daggers
+## slam, and how far the lightning under the fire goes, as a share of the mark.
+const PYRE_SHARE: float = 0.85
+const FANG_PYRE: float = 3.2
+const ROOTS_SHARE: float = 0.42
+## The lightning of the daggers: how far its roots go (m) where they slam, under his lying turn and
+## where he comes out of the lunge; how thick the bolts on a mark are and for how long; and how many
+## jump out of the slam.
+const SLAM_ROOTS: float = 2.3
+const RING_ROOTS: float = 2.9
+const LANCE_ROOTS: float = 1.5
+const MARK_BOLT: float = 0.05
+const MARK_BOLT_SECONDS: float = 0.36
+const SPITS: int = 5
+## How loud the lightning is where it strikes the floor.
+const SNAP_LOUD: float = 90.0
 
 ## Where the great sword falls on the floor.
 var falls_on: Callable
 
 var _player: AnimationPlayer
 var _mark_color: Color = MARK_COLOR
+## The berserk: each weapon has the power of the other too.
+var _has_both: bool = false
 var _clip: StringName = &""
 var _seconds: float = 0.0
 var _light: OmniLight3D = OmniLight3D.new()
@@ -185,8 +206,9 @@ func _process(_delta: float) -> void:
 		_leap(FALLS_BY_BLOW[clip], before, seconds)
 
 
-## The berserk: all he leaves is of that colour.
-func tint(color: Color) -> void:
+## The berserk: the lightning is of that colour, and each weapon has the power of the other too.
+func rage(color: Color) -> void:
+	_has_both = true
 	_mark_color = color
 	_light.light_color = color
 	(_shards.mesh.surface_get_material(0) as StandardMaterial3D).albedo_color = _bright(color)
@@ -260,26 +282,27 @@ func _leave(mark: String) -> void:
 			var under: Vector3 = global_position + Vector3.UP * SCAR_HEIGHT
 
 			_mark(Transform3D(facing, under), Vector2.ONE * RING_SIZE, MARK_SECONDS, WAVE)
+			_take_root(global_position, RING_ROOTS, 0.9)
 			_flare(chest)
 		"cross":
 			var at: Vector3 = chest + ahead * SCAR_AHEAD
+			var cross: Vector3 = Vector3(1.0, 0.0, 0.8)
 
-			_mark(
-				Transform3D(upright, at),
-				Vector2.ONE * CROSS_SIZE,
-				SCAR_SECONDS,
-				Vector3(1.0, 0.0, 0.8)
-			)
+			_mark(Transform3D(upright, at), Vector2.ONE * CROSS_SIZE, SCAR_SECONDS, cross)
+			_cross_bolts(Transform3D(upright, at), CROSS_SIZE, cross.z)
 			_scatter(at)
 		"lance":
 			var through: Vector3 = chest + ahead * LANCE_AHEAD
+			var half: Vector3 = ahead * LANCE_SIZE.y * 0.5
 
 			for turn: float in [0.0, PI * 0.5]:
 				var laid: Basis = facing * Basis(Vector3.BACK, turn)
 
 				_mark(Transform3D(laid, through), LANCE_SIZE, MARK_SECONDS, THREAD)
+				_bolt(through - half, through + half)
 
 			_mark(Transform3D(upright, through), Vector2.ONE * CROSS_SIZE * 0.7, MARK_SECONDS, WAVE)
+			_take_root(global_position, LANCE_ROOTS, 0.9)
 			_scatter(through)
 
 
@@ -298,18 +321,49 @@ func _burn(spot: Vector3) -> void:
 	)
 
 	_mark(on_floor, Vector2.ONE * SCAR_SIZE, SCAR_SECONDS, SLAM_PARTS)
+	_cross_bolts(on_floor, SCAR_SIZE * 0.85, SLAM_PARTS.z)
+	_take_root(spot, SLAM_ROOTS)
+	KnightBolt.spit(self, spot, _mark_color, SPITS)
+
+	if _has_both:
+		KnightPyre.burst(self, spot, _ahead(), FANG_PYRE, true)
+
 	_scatter(spot + Vector3.UP * 0.15)
 	KnightDust.raise(self, spot, SLAM_PUFF)
 	Destruction.shake_cameras(spot, SHAKE, self)
 
 
-## The great sword comes down: the floor breaks under its point, `size` metres wide.
+## Lightning along the two cuts of a mark that lies there, that wide and that open.
+func _cross_bolts(place: Transform3D, size: float, half_angle: float) -> void:
+	for side: float in [-1.0, 1.0]:
+		var half: Vector3 = place.basis * Vector3(sin(half_angle) * side, 0.0, cos(half_angle))
+
+		_bolt(place.origin - half * size * 0.5, place.origin + half * size * 0.5)
+
+
+func _bolt(from: Vector3, to: Vector3) -> void:
+	KnightBolt.strike(self, from, to, MARK_BOLT, MARK_BOLT_SECONDS, _mark_color)
+
+
+## The great sword comes down: the floor breaks under its point, `size` metres wide, and burns.
 func _break_floor(size: float, has_column: bool) -> void:
 	var spot: Vector3 = falls_on.call()
+	var impact: KnightImpact = KnightImpact.strike(self, spot, _ahead(), size, KnightPower.FIRE)
 
-	KnightImpact.strike(self, spot, _ahead(), size, _mark_color).shaft.visible = has_column
+	impact.shaft.visible = has_column
+	KnightPyre.burst(self, spot, _ahead(), size * PYRE_SHARE, _has_both)
+
+	if _has_both:
+		KnightRoots.spread(self, spot, size * ROOTS_SHARE, _mark_color)
+
 	KnightDust.raise(self, spot, FALL_PUFF)
 	Destruction.shake_cameras(spot, SHAKE, self)
+
+
+## Lightning strikes the floor there and runs out of the spot, so far (m).
+func _take_root(spot: Vector3, reach: float, strength: float = 1.0) -> void:
+	KnightRoots.spread(self, spot, reach, _mark_color, strength)
+	Destruction.play_sound_at(KnightStorm.SNAP, spot, SNAP_LOUD, self)
 
 
 func _mark(place: Transform3D, size: Vector2, seconds: float, parts: Vector3) -> void:
