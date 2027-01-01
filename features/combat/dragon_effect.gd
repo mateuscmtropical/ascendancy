@@ -8,7 +8,9 @@ extends Node3D
 
 signal landed
 
-const EXPLOSION_SCENE: PackedScene = preload("res://features/destruction/explosion_effect.tscn")
+## Pelo caminho: a cena da explosão chega até aqui pelas classes que ela cita, e carregada no meio
+## dessa volta (preload) vinha vazia quando quem abria a roda era outra classe, como ArchesWater.
+const EXPLOSION_SCENE: String = "res://features/destruction/explosion_effect.tscn"
 ## Números do Claude, dono não escolheu ("o círculo tem que ser mais alto", 19/12). Tudo que voa
 ## é maior que o modelo este tanto, e o portal fica a 100 m do chão.
 const FLIGHT_SCALE: float = 1.25
@@ -143,7 +145,7 @@ func fizzle() -> void:
 func start() -> void:
 	_cast = 1.0
 	# Pronto antes do golpe: partícula que nasce no estouro espera a thread de desenho.
-	_explosion = EXPLOSION_SCENE.instantiate()
+	_explosion = (load(EXPLOSION_SCENE) as PackedScene).instantiate()
 	_explosion.tree_exited.connect(queue_free)
 	add_child(_explosion)
 	_explosion.tint_pillar(PILLAR_COLOR)
