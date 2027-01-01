@@ -64,8 +64,12 @@ func _init(tone: Color = KnightPower.FIRE) -> void:
 	add_child(_sparks)
 
 
-## A frame later: `point` is where the point of the blade is and `ground` how high the floor is.
+## A frame later: `point` is where the point of the blade is and `ground` how high the floor is. No
+## time at all (the stop of a blow that landed): it goes on from there when he does.
 func follow(point: Vector3, ground: float, delta: float) -> void:
+	if delta == 0.0:
+		return
+
 	var on_floor: Vector3 = Vector3(point.x, ground + LIFT, point.z)
 	var step: float = _points[-1].distance_to(on_floor) if not _points.is_empty() else INF
 	var is_near: bool = point.y - ground < NEAR
