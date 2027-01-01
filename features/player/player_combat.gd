@@ -94,6 +94,8 @@ const XP_PER_LEVEL: float = 100.0
 ## which the player puts on an attribute in the level panel (HeroAttributes). Claude's number,
 ## based on Elden Ring (one level, one point, one attribute); the owner did not pick it.
 const POINTS_PER_LEVEL: int = 1
+## Level 1 starts with no free points. Stop as soon as every attribute can reach its top.
+const MAX_LEVEL: int = 1 + ceili(float(HeroAttributes.POINTS_TO_MAX) / POINTS_PER_LEVEL)
 ## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
 ## (docs/review/economia_referencias.md). Entram no Inventory pelo grupo, como a caça.
 const COINS_PER_LEVEL: int = 20
@@ -319,20 +321,27 @@ func can_sprint() -> bool:
 
 
 func earn_xp(amount: float) -> void:
+	if level >= MAX_LEVEL:
+		return
+
 	xp += amount
 
-	while xp >= XP_PER_LEVEL * level:
-		xp -= XP_PER_LEVEL * level
+	while level < MAX_LEVEL and xp >= xp_needed():
+		xp -= xp_needed()
 		set_level(level + 1)
-		unspent_points += POINTS_PER_LEVEL
+		unspent_points = mini(unspent_points + POINTS_PER_LEVEL, attributes.points_left_to_max())
 		_refill_to_maximum()
 		leveled_up.emit(level)
 
 
 ## Sets the level; the bars' maximums follow (HeroLevel).
 func set_level(new_level: int) -> void:
+	new_level = clampi(new_level, 1, MAX_LEVEL)
 	HeroLevel.move_bars(vitals, level, new_level)
 	level = new_level
+
+	if level == MAX_LEVEL:
+		xp = 0.0
 
 
 ## Spends the planned points (attribute: how many) at once, as the level panel confirms them;
@@ -364,12 +373,12 @@ static func coins_for_level(new_level: int) -> int:
 
 ## Quanto do nível atual já foi (barra fina de XP).
 func xp_share() -> float:
-	return xp / xp_needed()
+	return 1.0 if level == MAX_LEVEL else xp / xp_needed()
 
 
 ## XP the current level asks for in all (the next level comes at this much).
 func xp_needed() -> float:
-	return XP_PER_LEVEL * level
+	return 0.0 if level == MAX_LEVEL else XP_PER_LEVEL * level
 
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:

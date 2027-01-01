@@ -221,11 +221,15 @@ func test_a_held_button_goes_on_by_itself_until_released() -> void:
 	assert_eq(_panel.value_of("Strength"), stopped_at)
 
 
-func test_a_number_can_be_typed_only_digits_and_up_to_100() -> void:
+func test_a_number_can_be_typed_only_digits_up_to_each_rows_limit() -> void:
 	_panel.set_open(true)
 
 	for row: String in ["Level", "Health"]:
-		for typed: Array in [["4a2", 42], ["250", 100], ["-7", 7], ["", 7], ["0", 1]]:
+		var top: int = 451 if row == "Level" else 100
+
+		for typed: Array in [
+			["4a2", 42], ["250", mini(top, 250)], ["999", top], ["-7", 7], ["", 7], ["0", 1]
+		]:
 			_type(row, typed[0])
 			assert_eq(_panel.value_of(row), typed[1], "%s: %s" % [row, typed[0]])
 
@@ -256,6 +260,7 @@ func test_a_hundred_levels_at_once_light_a_single_glow() -> void:
 	_panel.step("Level", 99)
 
 	assert_eq(_combat.level, 100)
+	assert_almost_eq(_panel._panel._bars["Level"].value, 100.0 / 451.0, 0.0001)
 	assert_eq(
 		(
 			_player
