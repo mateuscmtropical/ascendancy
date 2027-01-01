@@ -7,7 +7,7 @@ extends Dungeon
 ## armaduras e o baú; aqui fora não há posto nem luta.
 
 const GATEHOUSE: String = "res://art/dungeons/gatehouse_kit.glb"
-const KITS: Array[String] = DungeonKeep.KITS + [GATEHOUSE]
+const KITS: Array[String] = DungeonKeep.KITS + [GATEHOUSE, HallFlames.KIT]
 const GONE: Array[String] = ["Siege stair"]
 ## O portão (oath_gate) na planta do castelo, e para onde olha a frente dele.
 const GATE: Vector3 = Vector3(0.0, 12.8, 16.0)
@@ -22,8 +22,8 @@ const FRONT: Array[Array] = [
 	["gate_tower", Vector3(-8.5, 0.0, 3.4), 0.0, 1.0],
 	["gate_turret", Vector3(6.0, 0.0, 2.5), 0.0, 1.0],
 	["oath_banner_a", Vector3(-8.5, 13.0, 7.62), 0.0, 2.6],
-	["brazier", Vector3(-5.2, 0.0, 9.4), 0.0, 1.6],
-	["brazier", Vector3(5.6, 0.0, 9.4), 0.0, 1.6],
+	["hall_brazier", Vector3(-5.2, 0.0, 9.4), 0.0, 1.6],
+	["hall_brazier", Vector3(5.6, 0.0, 9.4), 0.0, 1.6],
 	["keep_standard", Vector3(-6.8, 0.0, 15.0), 12.0, 1.5],
 	["keep_standard", Vector3(6.8, 0.0, 15.0), -12.0, 1.5],
 	["keep_standard", Vector3(-7.2, 0.0, 25.0), 8.0, 1.5],
@@ -66,7 +66,7 @@ func _build() -> void:
 	_body.name = "Solid"
 	add_child(_body)
 	FRONT.map(_dress_front.bind(front))
-	add_child(DungeonFlames.make(FRONT.map(_burning.bind(front)), DungeonKeep.FIRES))
+	add_child(HallFlames.kindle(FRONT.map(_burning.bind(front))))
 
 
 ## Com a pedra fria do resto do castelo.
@@ -83,4 +83,4 @@ static func _front_place(listed: Array, front: Transform3D) -> Transform3D:
 
 
 static func _burning(listed: Array, front: Transform3D) -> Array:
-	return HallRoom.lit(listed[0], _front_place(listed, front), DungeonKeep.FIRES)
+	return [listed[0], _front_place(listed, front)]

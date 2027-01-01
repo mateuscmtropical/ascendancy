@@ -99,7 +99,7 @@ func test_every_piece_of_the_front_is_in_a_kit() -> void:
 ## O braseiro e o estandarte da direita nasceram dentro da torre redonda, que avança ali.
 func test_nothing_of_the_front_is_buried_in_a_wall() -> void:
 	var standing: Array = SealedKeep.FRONT.filter(
-		func(one: Array) -> bool: return one[0] in ["brazier", "keep_standard"]
+		func(one: Array) -> bool: return one[0] in ["hall_brazier", "keep_standard"]
 	)
 
 	assert_eq(standing.size(), 6)

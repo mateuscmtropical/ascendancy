@@ -74,7 +74,7 @@ class Remains:
         for (slot, points, faces, hollow, tint, sharp), (ways, _, _) in zip(self.parts, known):
             closed = crowd(points, ways)
             hues = self._bone(points, closed, hollow) if slot == "bone" else np.repeat(((1.0 - 0.7 * closed) * (0.72 + 0.4 * noise(points, 0.05)))[:, None], 3, 1)
-            _write(piece, slot, points, faces, np.clip(hues * tint, 0.0, 1.0), not sharp)
+            write(piece, slot, points, faces, np.clip(hues * tint, 0.0, 1.0), not sharp)
 
     def _bone(self, points: np.ndarray, closed: np.ndarray, hollow: np.ndarray) -> np.ndarray:
         depth = np.clip(1.25 * closed**1.2 + 0.9 * hollow, 0.0, 1.0)[:, None]
@@ -112,7 +112,7 @@ class Remains:
         return closed
 
 
-def _write(piece, slot: str, points: np.ndarray, faces: list, hues: np.ndarray, smooth: bool) -> None:
+def write(piece, slot: str, points: np.ndarray, faces: list, hues: np.ndarray, smooth: bool) -> None:
     """Like Piece.add, with a colour per point. Of these slots only the wood has a drawing, and takes a strip of it."""
     verts = [piece.mesh.verts.new(tuple(float(one) for one in point)) for point in points]
     material = piece.slot(slot)
