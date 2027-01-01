@@ -161,6 +161,7 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	var input_vector: Vector2 = _read_move_input()
 
+	_gait.tick_slow(delta)
 	_fighter.is_on_the_move = not input_vector.is_zero_approx()
 	_fighter.asked_flourish = BlowTravel.kind_toward(_asked_velocity(input_vector), lock_facing)
 	_fighter.advance(delta)
@@ -231,6 +232,11 @@ func freeze_upper_body(is_frozen: bool) -> void:
 		_model._upper_body.frozen = is_frozen
 
 
+## Reduz andar e correr para share da velocidade normal por seconds (item 14: orbe da maga).
+func slow(share: float = 0.6, seconds: float = 1.2) -> void:
+	_gait.apply_slow(share, seconds)
+
+
 func is_riding() -> bool:
 	return _rider.mount != null
 
@@ -282,7 +288,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var is_grounded: bool = is_on_floor()
 	var ground_speed: float = SPEED_BY_STANCE[travel_stance] * _hands.ground_speed_scale()
 	var speed: float = (ground_speed if is_grounded else _takeoff_speed) * move_speed_scale
-	speed *= _caster.pace()
+	speed *= _caster.pace() * _gait.slow_scale()
 	var target_velocity: Vector3 = move_direction.normalized() * speed
 	var gravity: float = _tuning.rise_gravity if velocity.y > 0.0 else _tuning.fall_gravity
 	var start_velocity: Vector3 = velocity
