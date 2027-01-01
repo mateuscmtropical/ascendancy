@@ -1,9 +1,10 @@
 shader_type spatial;
 // What the blades of the forsworn knight leave in the air (BladeTrail.look, KnightArms; owner, 2027-01-01: lightning on the
-// daggers, fire on the great sword, and both in the last phase). The fire is the one of the film he gave: a crescent of cream
-// that tears into tongues, more of them bursting out of its edge, until only its lines are left and they go out in pieces. The
-// lightning is a broken thread that runs along the edge over the combed glass of the cut, with others inside it, and throws
-// branches out. UV: how far behind the blade (m), and from the hand (0) out (1). UV2: how fresh (1 at the blade), how wide (m).
+// daggers, fire on the great sword, and both in the last phase). The fire is the one of the film he gave, in the colour of the
+// knight: a crescent nearly white that tears into tongues, more of them bursting out of its edge, until only its lines are left
+// and they go out in pieces. The lightning is a broken thread that runs along the edge over the combed glass of the cut, with
+// others inside it, and throws branches out. UV: how far behind the blade (m), and from the hand (0) out (1). UV2: how fresh
+// (1 at the blade), how wide (m).
 render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 #include "res://features/floor/knight_fire.gdshaderinc"
@@ -17,7 +18,8 @@ uniform float volt_share = 0.0;
 uniform float glass_share = 0.0;
 // The part of the sheet past the edge of the cut, for what bursts out of it.
 uniform float crown = 0.25;
-uniform vec3 brink : source_color = vec3(0.58, 0.11, 0.0);
+// The colour of the fire (knight_fire.gdshaderinc).
+uniform float fury : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 fresh : source_color = vec4(0.5, 0.9, 1.0, 1.0);
 uniform vec4 aged : source_color = vec4(0.06, 0.38, 0.95, 1.0);
 // How high (m) what is left of it has gone up when it goes out.
@@ -51,14 +53,14 @@ vec4 fire_of(vec2 at, float depth, float within, float beyond, float life) {
 	deep += air * 0.8 * smoothstep(0.1, 0.8, deep);
 
 	float swept = far + depth * 1.1 + air * 0.5;
-	// Whole cream it was a plate; with the lightning in it, it is darker still, or the lightning is lost.
+	// Whole white it was a plate; with the lightning in it, it is darker still, or the lightning is lost.
 	float full = (smoothstep(1.02, 0.6, deep) * young * 0.95 + smoothstep(0.9, 0.0, deep) * 0.5 * life) * mix(0.7, 0.3, volt_share);
 	float much = mix(0.95, 0.78, volt_share);
 	// Where the blade came to a stop the sheet does not end in a straight line.
 	float inside = step(0.0, depth) * step(deep, 1.0) * smoothstep(0.0, 0.02 + 0.6 * gone, far + (eaten - 0.5) * 0.8 * gone);
-	vec4 burn = burning((fire_at(fire, swept / 4.2, deep * 0.92, TIME * 0.55) * much + full - torn) * inside, brink);
+	vec4 burn = burning((fire_at(fire, swept / 4.2, deep * 0.92, TIME * 0.55) * much + full - torn) * inside, fury);
 
-	burn = laid_over(burn, burning((fire_at(fire, swept / 2.3 + 0.4, deep, TIME * 0.8 + 0.3) * (much - 0.15) + full * 0.6 - torn) * inside, brink));
+	burn = laid_over(burn, burning((fire_at(fire, swept / 2.3 + 0.4, deep, TIME * 0.8 + 0.3) * (much - 0.15) + full * 0.6 - torn) * inside, fury));
 
 	// Hot lines that run the way of the cut.
 	float one = abs(texture(noise, vec2(far * 0.11 - TIME * 0.12, at.y * 1.9 + air * 0.06)).r - 0.5);
@@ -66,7 +68,7 @@ vec4 fire_of(vec2 at, float depth, float within, float beyond, float life) {
 	float line = clamp(smoothstep(0.035, 0.008, one) + 0.7 * smoothstep(0.03, 0.006, two), 0.0, 1.0);
 
 	burn.rgb = mix(
-		burn.rgb, vec3(2.6, 2.08, 0.94),
+		burn.rgb, tone_of(EDGE, fury) * 0.9,
 		line * inside * (1.0 - young) * smoothstep(0.05, 0.35, life) * smoothstep(0.1, 0.35, burn.a) * 0.9
 	);
 
@@ -75,7 +77,7 @@ vec4 fire_of(vec2 at, float depth, float within, float beyond, float life) {
 	float rim = smoothstep(thick, thick * 0.3, abs(depth - 0.03 - thick * 0.5)) * smoothstep(0.0, 0.3, life)
 		* smoothstep(gone * 0.9 - 0.15, gone * 0.9 + 0.05, eaten);
 
-	burn = laid_over(burn, vec4(vec3(2.8, 2.4, 1.4) * rim, rim));
+	burn = laid_over(burn, vec4(tone_of(EDGE, fury) * rim, rim));
 
 	// And the tongues that burst out of it.
 	float out_of_it = max(-depth, 0.0);
@@ -85,7 +87,7 @@ vec4 fire_of(vec2 at, float depth, float within, float beyond, float life) {
 	float great = fire_at(fire, blown / 3.1 + 0.2, up, TIME * 0.7) + smoothstep(0.55, 0.0, up) * 0.45 * life - torn * 0.9;
 	float small = fire_at(fire, blown / 1.7 + 0.7, up * 1.35, TIME * 0.9 + 0.5) + smoothstep(0.45, 0.0, up) * 0.35 * life - torn * 0.9;
 
-	return laid_over(burn, laid_over(burning(great * lets_go, brink), burning(small * lets_go, brink)));
+	return laid_over(burn, laid_over(burning(great * lets_go, fury), burning(small * lets_go, fury)));
 }
 
 

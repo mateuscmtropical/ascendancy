@@ -73,7 +73,7 @@ func tint(color: Color) -> void:
 ## No water nor dust: a wall of the fire of the great sword of the forsworn knight.
 func burn(is_raging: bool) -> void:
 	_set_alight(self)
-	set_instance_shader_parameter(&"brink", KnightPower.brink_of(is_raging))
+	set_instance_shader_parameter(KnightPower.HUE, float(is_raging))
 
 
 ## A wall of fire that only stands there, for who draws it before its time (KnightStorm.warm).

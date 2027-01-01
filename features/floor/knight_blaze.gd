@@ -3,9 +3,9 @@ extends Node3D
 ## The power on a blade of the forsworn knight (owner, 2027-01-01: "fazer raio nas adagas e fogo na
 ## espada grande, ai na terceira fase combinar os 2"): the great sword burns from the guard to the
 ## point, lightning crackles along the daggers, and in the last phase both have both. It is lit as
-## the blade comes to his hand, runs up it, and goes out as he puts it away. The steel is the one he
-## had; what falls off it is of KnightSwordFlare. Drawing only. Numbers of Claude, the owner chose
-## none.
+## the blade comes to his hand, runs up it, and goes out as he puts it away; its fire is blue, and
+## turns purple with him. The steel is the one he had; what falls off it is of KnightSwordFlare.
+## Drawing only. Numbers of Claude, the owner chose none.
 
 const LOOK: Shader = preload("res://features/floor/knight_blaze.gdshader")
 const BURNS: StringName = &"burns"
@@ -50,6 +50,9 @@ var _asked: Vector2 = Vector2.ZERO
 var _burns: float = 0.0
 var _charge: float = 0.0
 var _heat: float = 0.0
+## The share of his fury in its colour: what is asked, and what there is.
+var _asked_fury: float = 0.0
+var _fury: float = 0.0
 var _is_hot: bool = false
 var _blown: Vector3 = Vector3.UP
 var _was_at: Vector3 = Vector3.INF
@@ -84,10 +87,11 @@ func stoke(is_hot: bool) -> void:
 	_is_hot = is_hot
 
 
-## Of these colours: its lightning, and the last of its fire.
-func tint(power: Color, brink: Color) -> void:
+## Its lightning is of this colour, and its fire blue or, little by little, purple.
+func tint(power: Color, is_raging: bool) -> void:
+	_asked_fury = float(is_raging)
 	_sheet.set_instance_shader_parameter(&"power", power)
-	_sheet.set_instance_shader_parameter(&"brink", brink)
+	set_process(true)
 
 
 func is_lit() -> bool:
@@ -112,16 +116,19 @@ func _process(delta: float) -> void:
 	_burns = _toward(_burns, _asked.x, delta)
 	_charge = _toward(_charge, _asked.y, delta)
 	_heat = move_toward(_heat, float(_is_hot), (HEATS if _is_hot else COOLS) * delta)
+	_fury = move_toward(_fury, _asked_fury, delta / KnightModel.KINDLE_SECONDS)
 	_sheet.visible = _burns > 0.0 or _charge > 0.0
 	_sheet.set_instance_shader_parameter(BURNS, _burns)
 	_sheet.set_instance_shader_parameter(CHARGE, _charge)
 	_sheet.set_instance_shader_parameter(HEAT, _heat)
 	_sheet.set_instance_shader_parameter(BLOWN, _blown)
+	_sheet.set_instance_shader_parameter(KnightPower.HUE, _fury)
 
 	if _light != null:
 		_burn_around()
 
 	if not _sheet.visible and not is_lit():
+		_fury = _asked_fury
 		_was_at = Vector3.INF
 		set_process(false)
 
@@ -135,12 +142,12 @@ func _burn_around() -> void:
 	var flicker: float = 0.85 + 0.1 * sin(_seconds * 23.0) + 0.08 * sin(_seconds * 41.0 + 1.3)
 
 	_light.visible = _burns > 0.0
+	_light.light_color = KnightPower.fire_of(_fury)
 	_light.light_energy = lerpf(LIGHT.x, LIGHT.y, _heat) * _burns * flicker
 
 
 func _add_light() -> void:
 	_light = OmniLight3D.new()
-	_light.light_color = KnightPower.FIRE
 	_light.light_energy = 0.0
 	_light.omni_range = LIGHT_RANGE
 	_light.shadow_enabled = false

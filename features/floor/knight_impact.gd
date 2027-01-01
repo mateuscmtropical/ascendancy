@@ -2,7 +2,7 @@ class_name KnightImpact
 extends Node3D
 ## Where a blow of the forsworn knight breaks on the floor (owner, 2026-12-31, on the film he sent):
 ## white for an instant, needles of light and thin rings on the ground, a column that shoots up,
-## splinters thrown out, and a crack ahead of him that is the last to go out. It hurts nobody and
+## embers thrown out, and a crack ahead of him that is the last to go out. It hurts nobody and
 ## frees itself. Drawing only. Numbers of Claude, the owner chose none.
 
 const GROUND: Shader = preload("res://features/floor/knight_impact.gdshader")
@@ -11,7 +11,7 @@ const SECONDS: float = 1.6
 const COLUMN_SECONDS: float = 0.55
 ## Above the folds of the carpet of his hall.
 const LIFT: float = 0.13
-## Width and height of the column, and the splinters, for each metre the mark is wide.
+## Width and height of the column, and the embers, for each metre the mark is wide.
 const COLUMN_SIZE: Vector2 = Vector2(0.34, 0.8)
 const SHARDS: float = 8.0
 const SHARD_SECONDS: float = 0.75
@@ -101,7 +101,7 @@ func _shoot_up(size: float, color: Color) -> void:
 
 
 func _throw_shards(size: float, color: Color) -> void:
-	var shards: KnightShards = KnightShards.new(roundi(size * SHARDS), SHARD_SECONDS, color)
+	var shards: KnightShards = KnightShards.embers(roundi(size * SHARDS), SHARD_SECONDS, color)
 
 	shards.along(Vector3.UP * 0.15, Vector3(0.1, 0.05, 0.1) * size).in_a_burst()
 	shards.top_level = false
