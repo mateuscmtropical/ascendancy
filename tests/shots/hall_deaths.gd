@@ -58,6 +58,24 @@ static func line_up(halls: KeepHalls) -> Array[Creature]:
 	return doomed
 
 
+## Cada uma cai da maneira da classe dela (Death_B), e não na que o dado der: quem morre sorteia
+## duas vezes, e a segunda é a da queda (Creature._die).
+static func load_dice(doomed: Array[Creature]) -> void:
+	var dice: RandomNumberGenerator = RandomNumberGenerator.new()
+	var chosen: int = 0
+
+	dice.seed = chosen
+	dice.randi()
+
+	while dice.randi() % 2 == 0:
+		chosen += 1
+		dice.seed = chosen
+		dice.randi()
+
+	for guard in doomed:
+		guard._random.seed = chosen
+
+
 ## Um golpe de ferro, de author.
 static func cut_down(guard: Creature, author: Node3D) -> void:
 	guard.take_world_impact(

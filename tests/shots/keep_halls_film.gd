@@ -364,6 +364,7 @@ func _film_ashes() -> void:
 		var doomed: Array[Creature] = HallDeaths.line_up(_halls)
 
 		await get_tree().create_timer(HallDeaths.WAKE_SECONDS).timeout
+		HallDeaths.load_dice(doomed)
 
 		if is_fire:
 			_burst(HallDeaths.MIDDLE + Vector3(-4.0, 1.4, 0.0), HallDeaths.MIDDLE, 1.1)
