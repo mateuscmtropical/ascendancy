@@ -38,6 +38,7 @@ var ambient_energy: float = AMBIENT_ENERGY
 var ambient_from_sky: float = AMBIENT_FROM_SKY
 var fog_color: Color = FOG_COLOR
 var fog_density: float = FOG_DENSITY
+var exposure: float = EXPOSURE
 
 ## O quanto a névoa pega a cor do céu e do sol lá fora (WorldLook); aqui dentro, nada.
 var _clear_aerial: float = 0.0
@@ -100,4 +101,4 @@ func _darken() -> void:
 	environment.fog_density = lerpf(environment.fog_density, fog_density, amount)
 	environment.fog_aerial_perspective = lerpf(_clear_aerial, 0.0, amount)
 	environment.fog_sun_scatter = lerpf(_clear_scatter, 0.0, amount)
-	environment.tonemap_exposure = lerpf(environment.tonemap_exposure, EXPOSURE, amount)
+	environment.tonemap_exposure = lerpf(environment.tonemap_exposure, exposure, amount)

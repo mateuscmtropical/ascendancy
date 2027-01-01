@@ -3,18 +3,19 @@ extends GloomZone
 ## A luz de dentro da masmorra fechada: nem sol nem lua (o que clareia é o fogo e o luar das
 ## janelas, HallMoon), um ambiente frio e uma névoa rala que separa os planos dos salões compridos.
 ## A câmera só enxerga até o fim do maior deles, então o mundo lá em cima nem entra na conta.
-## Cores e forças são do Claude.
+## Cores e forças são do Claude; o dono, 31/12: "a dungeon em si achei muito escura".
 
-const AMBIENT: Color = Color(0.44, 0.52, 0.72)
-const AMBIENT_FORCE: float = 0.52
-const HAZE: Color = Color(0.055, 0.07, 0.105)
-const HAZE_DENSITY: float = 0.011
+const AMBIENT: Color = Color(0.52, 0.57, 0.72)
+const AMBIENT_FORCE: float = 1.2
+const BRIGHTNESS: float = 1.34
+const HAZE: Color = Color(0.075, 0.09, 0.13)
+const HAZE_DENSITY: float = 0.009
 const CAMERA_FAR: float = 170.0
 ## Uma claridade fraca que anda com o herói: longe do fogo e das janelas, ele e quem ele enfrenta
 ## eram dois vultos.
 const COMPANY: Color = Color(0.82, 0.87, 1.0)
-const COMPANY_ENERGY: float = 0.55
-const COMPANY_REACH: float = 9.0
+const COMPANY_ENERGY: float = 0.8
+const COMPANY_REACH: float = 11.0
 const COMPANY_HEIGHT: float = 2.4
 ## Quem passou pela porta já está no escuro: a tela clareia com a luz de dentro posta.
 const CROSSING_SECONDS: float = 0.05
@@ -36,6 +37,7 @@ func _init() -> void:
 	ambient_from_sky = 0.0
 	fog_color = HAZE
 	fog_density = HAZE_DENSITY
+	exposure = BRIGHTNESS
 	company.light_color = COMPANY
 	company.light_energy = COMPANY_ENERGY
 	company.light_specular = 0.2
