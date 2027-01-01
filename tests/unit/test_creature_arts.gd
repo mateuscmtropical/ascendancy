@@ -96,6 +96,25 @@ func test_the_baked_clips_are_the_poses_of_today() -> void:
 			_check_same(baked.get_animation(clip), fresh.get_animation(clip), kind + " " + clip)
 
 
+## A guarda da besta vem de outro esqueleto. O primeiro quadro de cada tiro deve manter
+## a coluna da guarda que a arqueira usa no jogo, mesmo se o importador omitiu a trilha.
+func test_crossbow_shots_start_in_the_archers_guard() -> void:
+	var archer := _spawn(Creature.Species.LIVING_ARMOR, Vector3.ZERO, ArmorTactics.ARCHER)
+	var player: AnimationPlayer = archer._body._animation_player
+	var idle := player.get_animation(&"Idle")
+	var spine := NodePath("%s:spine_01" % idle.track_get_path(0).get_concatenated_names())
+	var idle_track := idle.find_track(spine, Animation.TYPE_ROTATION_3D)
+	var guard := idle.rotation_track_interpolate(idle_track, 0.0)
+	var shots: AnimationLibrary = load(ArtBody.BAKED % "crossbow")
+
+	for name in shots.get_animation_list():
+		var shot := shots.get_animation(name)
+		var track := shot.find_track(spine, Animation.TYPE_ROTATION_3D)
+		var first := shot.rotation_track_interpolate(track, 0.0)
+
+		assert_lt(rad_to_deg(first.angle_to(guard)), 0.1, name)
+
+
 func test_a_creature_strings_different_blows_together() -> void:
 	var goblin: Creature = _spawn(Creature.Species.GOBLIN, Vector3(1.6, 0.0, 0.0))
 	var seen: Dictionary[StringName, bool] = {}

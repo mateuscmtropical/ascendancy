@@ -15,14 +15,14 @@ const SOURCES: Dictionary[String, Array] = {
 const HERO_SOURCES: Dictionary[String, Dictionary] = {
 	"crossbow":
 	{
-		"guard": [preload("res://art/animations/ual1.glb"), &"Pistol_Idle"],
+		"guard": ["res://art/animations/ual1.glb", &"Pistol_Idle"],
 		"long": Vector3.RIGHT,
 		"top": Vector3.UP,
 		"clips": CrossbowClips.CLIPS,
 	},
 	"staff":
 	{
-		"guard": [preload("res://art/animations/melee.glb"), &"Idle_Armed_Free"],
+		"guard": ["res://art/animations/melee.glb", &"Idle_Armed_Free"],
 		"long": Vector3.LEFT,
 		"top": Vector3.UP,
 		"clips": StaffClips.CLIPS,
@@ -53,13 +53,18 @@ static func kinds() -> Array:
 
 static func _bake_hero(source: Dictionary) -> AnimationLibrary:
 	var model: Node = (load(ARMOR) as PackedScene).instantiate()
-	var guard: Animation = (source["guard"][0] as AnimationLibrary).get_animation(
-		source["guard"][1]
-	)
+	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
+	# A mesma guarda de BanditModel, sem depender de quem já completou os clipes no jogo
+	# nem alterar as animações compartilhadas por outros corpos.
+	var guards := ResourceLoader.load(
+		source["guard"][0], "AnimationLibrary", ResourceLoader.CACHE_MODE_IGNORE
+	) as AnimationLibrary
+	WholeClips.complete(guards, skeleton)
+
 	var library: AnimationLibrary = AnimationLibrary.new()
 	var maker: HeroPose = HeroPose.maker(
-		model.find_children("*", "Skeleton3D", true, false)[0],
-		guard,
+		skeleton,
+		guards.get_animation(source["guard"][1]),
 		IN_HAND,
 		source["long"],
 		source["top"]
