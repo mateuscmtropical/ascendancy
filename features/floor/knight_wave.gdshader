@@ -43,7 +43,7 @@ void fragment() {
 	float torn = (1.0 - fade) * (0.4 + 0.8 * texture(noise, vec2(UV.x * 9.0, up * 0.6 - TIME * 0.4)).r);
 	float great = all_round(UV.x, 0.1, up * 0.95, TIME * 0.9) + foot * 0.6 - torn;
 	float small = all_round(UV.x, 0.63, up * 1.3, TIME * 1.2 + 0.4) * 0.9 + foot * 0.45 - torn;
-	vec4 burn = laid_over(burning(great, brink.rgb), burning(small, brink.rgb));
+	vec4 burn = laid_over(burning(great, brink.rgb), burning(small, brink.rgb)) * off_the_eye(VERTEX);
 
 	ALBEDO = burn.rgb;
 	ALPHA = clamp(burn.a, 0.0, 1.0);

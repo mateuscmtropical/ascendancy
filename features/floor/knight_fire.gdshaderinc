@@ -10,6 +10,13 @@ const vec3 FIRE_YELLOW = vec3(1.9, 0.95, 0.15);
 const vec3 FIRE_CREAM = vec3(2.3, 1.79, 0.83);
 
 
+// How much of it is left at that place of the view: with the eye pressed into a corner behind the hero, one tongue hid the whole
+// fight (seen in the film of 2027-01-01).
+float off_the_eye(vec3 spot) {
+	return smoothstep(0.8, 2.6, length(spot));
+}
+
+
 // The colour of a fire that thick, premultiplied. brink: what it cools to.
 vec4 burning(float thick, vec3 brink) {
 	float seen = smoothstep(0.05, 0.11, thick);

@@ -162,7 +162,7 @@ void fragment() {
 		shed.rgb += volt_on_it() * charge * (1.0 - 0.3 * burns);
 	}
 
-	shed *= off_border(UV);
+	shed *= off_border(UV) * off_the_eye(VERTEX);
 	ALBEDO = shed.rgb;
 	ALPHA = clamp(shed.a, 0.0, 1.0);
 }
