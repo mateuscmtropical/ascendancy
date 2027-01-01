@@ -19,7 +19,7 @@ func _init() -> void:
 
 func begin(move: FighterMoves.Move) -> void:
 	_fighter = get_parent()
-	var lead: float = SwordFlow.lead_of(_fighter.animation_of(move))
+	var lead: float = FlowClips.lead_of(_fighter.animation_of(move))
 	var key: StringName = "%d_%d" % [move, roundi(lead * 1000.0)]
 	if not _library.has_animation(key):
 		var clip: Animation = Animation.new()

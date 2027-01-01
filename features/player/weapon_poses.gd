@@ -269,6 +269,7 @@ static func every_clip() -> Array[StringName]:
 	clips.append_array(WeaponStyles.available_clips())
 	clips.append_array(BackPoses.every_clip())
 	clips.append_array(SwordFlow.every_clip())
+	clips.append_array(TwinFlow.every_clip())
 	clips.append_array(TwinPoses.every_clip())
 
 	return clips

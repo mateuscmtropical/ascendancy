@@ -45,7 +45,7 @@ const END_BY_HOLD: Dictionary[WeaponPoses.Hold, String] = {
 ## The swords worn on the back are twice as long: the wrist keeps their point off the ground.
 const LONG_END: String = "_Long"
 ## The first cut of each combo starts in the guard; this is at the end of the name of the one that
-## goes on from the held end of the combo before it (UnarmedFighter.is_linked).
+## goes on from the held end of the combo before it (FlowClips.Entry).
 const LINK_END: String = "_On"
 const FIRST_CUTS: Array[FighterMoves.Move] = [
 	FighterMoves.Move.SLASH_DIAGONAL,
@@ -139,19 +139,15 @@ static func move_clips(
 	return clips
 
 
-## Of these clips by move, those of a combo that goes on from another.
-static func links_of(
-	clips: Dictionary[FighterMoves.Move, StringName]
-) -> Dictionary[FighterMoves.Move, StringName]:
-	var links: Dictionary[FighterMoves.Move, StringName] = {}
+## The clip of a first cut that goes on from the combo before it; of any other, itself.
+static func linked(clip: StringName) -> StringName:
+	var cut: String = _cut_of(clip)
 
 	for move in FIRST_CUTS:
-		var clip: String = clips.get(move, "")
+		if cut != "" and cut in [CLIP_BY_MOVE.get(move), GREAT_CLIP_BY_MOVE.get(move)]:
+			return StringName(String(clip).insert((PREFIX + cut).length(), LINK_END))
 
-		if has(clip):
-			links[move] = StringName(clip.insert((PREFIX + _cut_of(clip)).length(), LINK_END))
-
-	return links
+	return clip
 
 
 ## The name of each cut in that hold, by move, without the end that says hold and length.

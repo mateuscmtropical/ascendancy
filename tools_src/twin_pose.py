@@ -247,12 +247,20 @@ def between_lines(a: np.ndarray, b: np.ndarray, c: np.ndarray, d: np.ndarray) ->
     return float(np.sqrt(((one[:, None] - two[None]) ** 2).sum(-1)).min())
 
 
-def nearest(pose: Pose, side: str, length: float) -> dict:
+def nearest(pose: Pose, side: str, length: float, behind: float = 0.0) -> dict:
     """How far (m) that blade is from each part of the body but its own arm, from the other blade and, its point, from the
-    ground; below 0 it goes through."""
+    ground; below 0 it goes through. behind: how long the shaft is behind the hand (m)."""
     hilt, way = blade_of(pose, side)
     other = "l" if side == "r" else "r"
     found = {"floor": float((hilt + way * length)[1])}
+
+    if behind > 0.0:
+        butt = hilt - way * behind
+        found["butt floor"] = float(butt[1])
+
+        for part, (one, two, thick) in BODY.items():
+            if part not in ("arm_l", "upper_l"):
+                found[f"butt {part}"] = between_lines(hilt - way * 0.1, butt, point_of(pose, one), point_of(pose, two)) - thick
 
     for part, (one, two, thick) in BODY.items():
         if part not in ("arm_l", "upper_l"):
@@ -267,15 +275,15 @@ def nearest(pose: Pose, side: str, length: float) -> dict:
     return found
 
 
-def worst(poses: list, length: float, clear: dict | None = None) -> str:
+def worst(poses: list, length: float, behind: float = 0.0) -> str:
     """What the blades of that length touch in these poses, and how far each wrist bends."""
-    clear = {"floor": 0.04, "blade": -1.0} | (clear or {})
+    clear = {"floor": 0.04, "butt floor": 0.02, "blade": -1.0}
     told = []
 
     for side in SIDES:
         bent, rolls = [wrist(pose, side) for pose in poses], [rolled(pose, side) for pose in poses]
         told.append(f"{side} wrist {max(bent):3.0f} at {int(np.argmax(bent))}, roll {min(rolls):4.0f} to {max(rolls):4.0f}")
-        table = [nearest(pose, side, length) for pose in poses]
+        table = [nearest(pose, side, length, behind) for pose in poses]
 
         for part in table[0]:
             far = [row[part] for row in table]

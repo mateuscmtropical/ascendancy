@@ -11,6 +11,7 @@ const FINISH_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_fin
 const FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_flow.glb")
 const MOVES_LIBRARY: AnimationLibrary = preload("res://art/animations/hero_moves.glb")
 const TWIN_LIBRARY: AnimationLibrary = preload("res://art/animations/twin.glb")
+const TWIN_FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/twin_flow.glb")
 const UAL1_LIBRARY: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const SAMPLE_SECONDS: float = 1.0 / 60.0
@@ -49,6 +50,7 @@ func _init() -> void:
 	_player.add_animation_library(&"flow", FLOW_LIBRARY)
 	_player.add_animation_library(&"moves", MOVES_LIBRARY)
 	_player.add_animation_library(&"twin", TWIN_LIBRARY)
+	_player.add_animation_library(&"twin_flow", TWIN_FLOW_LIBRARY)
 	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 
@@ -66,9 +68,13 @@ func learn_from_the_knight() -> void:
 
 ## The clip out of its own library ("links/Low_Sweep"), for who reads its tracks.
 static func animation_of(clip: StringName) -> Animation:
-	var library: AnimationLibrary = LINKS_LIBRARY if clip.begins_with("links/") else MELEE_LIBRARY
+	var libraries: Dictionary[String, AnimationLibrary] = {
+		"links": LINKS_LIBRARY, "twin_flow": TWIN_FLOW_LIBRARY
+	}
 
-	return library.get_animation(clip.get_slice("/", 1))
+	return libraries.get(clip.get_slice("/", 0), MELEE_LIBRARY).get_animation(
+		clip.get_slice("/", 1)
+	)
 
 
 func has_clip(clip: StringName) -> bool:

@@ -36,12 +36,18 @@ func main_weapon() -> String:
 	return _model_in(ItemCatalog.Slot.MAIN_HAND)
 
 
-## The clips of its blows in that hold. How it strikes is the item's word, not the model's: the axe
-## of a boss has a model of its own.
+## The clips of its blows in that hold, and of those of both hands together. How it strikes is the
+## item's word, not the model's: the axe of a boss has a model of its own.
 func move_clips(hold: WeaponPoses.Hold) -> Dictionary[FighterMoves.Move, StringName]:
 	var moveset: FighterMoves.Moveset = ItemCatalog.moveset_of(_item_in(ItemCatalog.Slot.MAIN_HAND))
+	var clips: Dictionary[FighterMoves.Move, StringName] = WeaponPoses.move_clips(
+		hold, main_weapon(), moveset
+	)
 
-	return WeaponPoses.move_clips(hold, main_weapon(), moveset)
+	if hold == WeaponPoses.Hold.DUAL and is_pair():
+		clips.merge(TwinFlow.move_clips(moveset, _has_a_long_one()), true)
+
+	return clips
 
 
 ## The clip these weapons put in the place of `animation` (standing, a step, the air) in that hold.
@@ -87,6 +93,11 @@ func is_pair() -> bool:
 		and has_off_blade()
 		and ItemCatalog.moveset_of(right) == ItemCatalog.moveset_of(left)
 	)
+
+
+## One of the two weapons is one of those worn on the back.
+func _has_a_long_one() -> bool:
+	return [main_weapon(), off_weapon()].any(WeaponMounts.BACK_WEAPONS.has)
 
 
 ## What each button does in that hold, with the weapons out.

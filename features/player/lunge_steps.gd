@@ -3,7 +3,7 @@ extends RefCounted
 ## The steps of a blow struck from where he stands, whose body lunges at the enemy (BlowStep): the
 ## back foot gathers as the blow starts, then the front one goes out and lands with the blade, each
 ## of them where the body will be by then. One at a time, so nothing hops; the feet the clip lifts
-## by itself (SwordFlow) are the clip's, and one left out of reach drags on its toes (Footwork).
+## by itself (FlowClips) are the clip's, and one left out of reach drags on its toes (Footwork).
 ## Numbers of Claude, the owner did not choose them.
 
 ## The back foot gathers in this part of the way to the strike; the front one has the rest.

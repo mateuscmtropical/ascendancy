@@ -358,9 +358,7 @@ func _clip_of(move: FighterMoves.Move, ends: Array) -> StringName:
 
 ## The clip of that first cut when it goes on from the combo before.
 func _link_of(move: FighterMoves.Move, ends: Array) -> StringName:
-	var clips: Dictionary[FighterMoves.Move, StringName] = {move: _clip_of(move, ends)}
-
-	return SwordFlow.links_of(clips)[move]
+	return SwordFlow.linked(_clip_of(move, ends))
 
 
 func _routes(hold: WeaponPoses.Hold) -> Array:
