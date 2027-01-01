@@ -62,6 +62,11 @@ const BODY_CAPSULES: Array[Array] = [
 ## it through the flank to the belly (recording of 20/12). As in Elden Ring, a cape overshoots
 ## against the legs and settles. Number of Claude, the owner did not choose it.
 const FRONT_WALL: float = 0.02
+## The wall is asked this many times in a row. After each one the simulator stretches the link back
+## to its length, and one that points straight at the wall goes through it again, a little more
+## aside each time: with one wall, falling as he leans forward (moves/Fall), the edge of the cloth
+## stood out through his armpit, up to 14 cm ahead of the pelvis. After the third nothing changes.
+const WALL_PASSES: int = 6
 ## Quanto as placas do cavaleiro passam do corpo.
 const KNIGHT_PADDING: float = 0.05
 
@@ -135,7 +140,9 @@ func _hang(bones: Array) -> void:
 		_add_capsule(capsule[0], capsule[1], capsule[2], capsule[3])
 
 	if roots[0].begins_with(BONE_PREFIX):
-		_add_front_wall()
+		for each_pass in WALL_PASSES:
+			_add_front_wall()
+
 		add_child(SpringBoneCollisionPlane3D.new())
 
 

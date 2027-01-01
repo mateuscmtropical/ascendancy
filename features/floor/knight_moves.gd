@@ -2,8 +2,8 @@ class_name KnightMoves
 extends RefCounted
 ## Os golpes do Cavaleiro renegado (boss_2), no formato do BossCatalog: na primeira fase duas
 ## adagas, leves, rápidas e que emendam em quase tudo (a Rellana do Elden Ring: o mesmo começo com
-## fins diferentes); depois a espada grande, lenta e pesada, e os poderes que ele lança com ela.
-## Números do Claude, dono não escolheu.
+## fins diferentes); depois a espada grande, lenta e pesada, e os poderes que ele lança com ela; no
+## berserk, a tempestade (KnightStormMoves). Números do Claude, dono não escolheu.
 
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"twin_fangs":
@@ -462,6 +462,11 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"punishes": true,
 		"then": {3: [&"cross_cuts", &"wide_spin", &"low_reap", &"lunging_thrust"]},
 	},
+	&"storm_onset": KnightStormMoves.ONSET,
+	&"storm_fall": KnightStormMoves.FALL,
+	&"storm_step": KnightStormMoves.STEP,
+	&"storm_snare": KnightStormMoves.SNARE,
+	&"storm_verdict": KnightStormMoves.VERDICT,
 }
 
 

@@ -46,6 +46,17 @@ func _init() -> void:
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 
 
+## What the black knight does with the great sword, his storm too, as "knight/low_reap".
+func learn_from_the_knight() -> void:
+	var blows: AnimationLibrary = AnimationLibrary.new()
+
+	for source: AnimationLibrary in [KnightModel.GREAT_SWORD, KnightModel.STORM]:
+		for clip in source.get_animation_list():
+			blows.add_animation(clip, source.get_animation(clip))
+
+	_player.add_animation_library(&"knight", blows)
+
+
 ## The clip out of its own library ("links/Low_Sweep"), for who reads its tracks.
 static func animation_of(clip: StringName) -> Animation:
 	var library: AnimationLibrary = LINKS_LIBRARY if clip.begins_with("links/") else MELEE_LIBRARY

@@ -78,6 +78,31 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 		"wheels": Vector2(0.95, 1.2),
 	},
 	&"Vow": {"breaks": Vector2(1.5, 9.0)},
+	&"storm_onset":
+	{
+		"breaks": Vector2(3.5, 5.4),
+		"puffs": {0.38: Vector2(1.7, -1.0), 0.87: Vector2(1.3, 1.0)},
+		"leaps": 0.38,
+		"wheels": Vector2(0.45, 1.05),
+	},
+	&"storm_fall":
+	{
+		"breaks": Vector2(1.9, 7.2),
+		"puffs": {0.52: Vector2(1.7, -1.0)},
+		"leaps": 0.52,
+		"wheels": Vector2(1.1, 1.45),
+	},
+	&"storm_step":
+	{
+		"puffs": {0.98: Vector2(1.3, 1.0), 1.6: Vector2(1.8, -1.0), 2.63: Vector2(1.8, -1.0)},
+		"leaps": 0.66,
+	},
+	&"storm_verdict":
+	{
+		"breaks": Vector2(2.95, 9.0),
+		"puffs": {0.65: Vector2(2.0, -1.0)},
+		"leaps": 0.65,
+	},
 }
 const FALL_PUFF: float = 2.2
 const MARK_SECONDS: float = 0.5

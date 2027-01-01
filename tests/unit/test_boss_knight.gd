@@ -298,9 +298,14 @@ func _bone_place(skeleton: Skeleton3D, bone: String) -> Vector3:
 	return skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
 
 
-## Tudo que emenda num golpe, em qualquer fase, e o fôlego perdido no fim da corrente.
+## Tudo que emenda num golpe, em qualquer fase, e o fôlego perdido no fim da corrente. O que leva
+## sempre ao mesmo golpe já acaba na pose dele, sem ligação (test_knight_storm_clips.gd).
 func _followers_of(move: StringName) -> Array:
 	var info: Dictionary = KnightMoves.MOVES[move]
+
+	if info.has("leads"):
+		return []
+
 	var winded: Dictionary = BossCatalog.of(&"boss_2")["rage"]["winded"]
 	var followers: Array = [winded[info.get("draws", info["with"])]]
 

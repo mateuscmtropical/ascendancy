@@ -47,8 +47,12 @@ static func pick(
 
 
 ## O golpe que emenda no de agora (then, no BossCatalog), entre os que alcançam o herói; vazio, a
-## corrente acaba. O que emendou aqui da última vez só sai de novo se for o único.
+## corrente acaba. O que emendou aqui da última vez só sai de novo se for o único. Um golpe que
+## leva a outro (leads) leva sempre, esteja o herói onde estiver.
 static func next(boss: Boss) -> StringName:
+	if boss._move.has("leads"):
+		return boss._move["leads"]
+
 	var options: Array = boss._move.get("then", {}).get(boss.phase, [])
 	var rage: Dictionary = BossCatalog.rage_of(boss.boss_id, boss.phase)
 	var longest: int = boss._info.get("chain", {}).get(boss.phase, 1)
