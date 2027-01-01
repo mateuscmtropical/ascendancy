@@ -204,6 +204,24 @@ func test_asleep_it_is_no_target_for_the_lock() -> void:
 
 
 ## Achado da revisão: giro e tamanho sorteados punham a armadura do nicho de cara para a parede.
+## Asleep its animation is off: killed by a single blow (a full fireball), it stayed dead on its
+## feet, a statue for good.
+func test_killed_in_its_sleep_it_falls_and_vanishes_like_the_others() -> void:
+	var armor: Creature = _spawn(Vector3(30.0, 0.0, 0.0))
+	var player: AnimationPlayer = armor.find_child("AnimationPlayer", true, false)
+
+	await wait_physics_frames(2)
+	assert_false(player.active, "asleep")
+	armor.take_world_impact(_blow(armor, armor.global_basis.z, 100000.0), _prey)
+	assert_true(armor.vitals.is_dead())
+	assert_true(player.active and player.is_playing(), "it falls")
+
+	await wait_seconds(
+		player.current_animation_length + CreatureBody.CORPSE_SECONDS + CreatureVanish.HOLD_SECONDS
+	)
+	assert_eq(armor.find_children("*", "CreatureVanish", true, false).size(), 1, "and goes")
+
+
 func test_a_pen_sets_the_way_each_one_faces_and_they_are_all_one_size() -> void:
 	var rings: CreatureRings = CreatureRings.new()
 	var pen: CreaturePen = autofree(CreaturePen.new())

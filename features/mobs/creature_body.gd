@@ -303,12 +303,15 @@ func die(pick: int, done: Callable, burned: bool = false) -> void:
 	var clip: StringName = clips[pick % clips.size()]
 
 	_leave_fight()
+	CreatureBodyTables.take_in_weapons(_model, _meshes)
 
 	if burned:
 		# The fading mark of an earlier blow would take the silhouette off with it.
 		_blow_mark.clear(_lay_over)
 		CreatureVanish.show_in_fire(self, _meshes)
 
+	# A armadura que dorme tem a animação desligada: morta de um golpe só, ficava de pé para sempre.
+	_animation_player.active = true
 	_animation_player.speed_scale = 1.0
 	CreatureFlinch.fall(_animation_player, clip, BLEND_SECONDS)
 	_raise_dust_at(FallDust.thud_seconds(_animation_player.get_animation(clip)))
@@ -343,10 +346,13 @@ func death_clips() -> Array[StringName]:
 
 ## Some no efeito (sai dos alvos da trava e esconde a barra, se ainda não saiu) e chama done.
 func vanish(done: Callable, burned: bool = false) -> CreatureVanish:
-	var meshes: Array[GeometryInstance3D] = _meshes.duplicate()
+	var meshes: Array[GeometryInstance3D]
 
 	if _push_tween != null:
 		_push_tween.kill()
+
+	CreatureBodyTables.take_in_weapons(_model, _meshes)
+	meshes = _meshes.duplicate()
 
 	if _model == null:
 		meshes.append(_capsule)

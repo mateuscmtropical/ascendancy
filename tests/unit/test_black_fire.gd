@@ -66,7 +66,8 @@ func _check_cut(stroke: BlackFireHit.Stroke, roll: float) -> void:
 func test_a_burn_kill_does_not_inherit_a_previous_cut() -> void:
 	var hit: BlackFireHit = _cut(BlackFireHit.Stroke.SUNDER, PI * 0.5)
 	var mesh: MeshInstance3D = _victim._body._meshes[0]
-	var original: Material = mesh.get_active_material(0)
+	var original: BaseMaterial3D = mesh.get_active_material(0) as BaseMaterial3D
+	var coal: ShaderMaterial
 	var burn: BlackBurn
 
 	_victim.take_world_impact(hit, _source)
@@ -75,7 +76,10 @@ func test_a_burn_kill_does_not_inherit_a_previous_cut() -> void:
 	burn = BlackBurn.kindle(_victim, _source, hit.stroke)
 	burn._physics_process(BlackBurn.PERIOD)
 	assert_true(_victim.vitals.is_dead())
-	assert_same(mesh.get_active_material(0), original)
+	# He burns whole, in his own skin turned to coal (CreatureCinder), not in the two halves.
+	coal = mesh.get_active_material(0) as ShaderMaterial
+	assert_eq(coal.shader, CreatureCinder.SHADER)
+	assert_same(coal.get_shader_parameter(&"skin"), original.albedo_texture)
 	assert_true(_victim._was_burned)
 
 
