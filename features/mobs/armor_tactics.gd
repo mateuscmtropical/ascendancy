@@ -52,7 +52,9 @@ const STOREY_SECONDS: float = 1.0
 const ALARM_RANGE: float = 14.0
 
 ## A cura do mago: de que parte da vida para baixo, a que distância, quanto devolve (parte do
-## máximo), em quanto tempo de conjuração e de quanto em quanto tempo. Números do Claude.
+## máximo), em quanto tempo de conjuração e de quanto em quanto tempo. Cada companheira só é
+## remendada uma vez por luta (was_mended): com duas magas no mesmo salão a cura igualava o golpe do
+## herói, e a luta não acabava. Números do Claude.
 const MEND_BELOW: float = 0.65
 const MEND_RANGE: float = 14.0
 const MEND_SHARE: float = 0.25
@@ -88,6 +90,8 @@ var rank: ArmorRank
 var guard: ArmorGuard
 ## O posto dela num salão de dois pisos; null nos outros.
 var post: ArmorPost
+## Uma maga já a remendou nesta luta.
+var was_mended: bool = false
 
 ## Quanto da espera por quem ela não vê já correu (0 a 1).
 var _lost_share: float = 0.0
@@ -225,6 +229,7 @@ func has_lost(delta: float, creature: Creature) -> bool:
 		return false
 
 	_lost_share = 0.0
+	was_mended = false
 	stop_mending()
 
 	return true
@@ -352,6 +357,7 @@ func _go_on_mending(delta: float, creature: Creature) -> void:
 	_patient.vitals.restore(
 		Vitals.Pool.HEALTH, _patient.vitals.maximum(Vitals.Pool.HEALTH) * MEND_SHARE
 	)
+	_patient.tactics.was_mended = true
 	ArmorSpells.glow_on(_patient, 0.8)
 	stop_mending()
 
@@ -384,6 +390,8 @@ static func _is_in_need(member: Variant, mage: Creature) -> bool:
 	return (
 		is_instance_valid(member)
 		and member != mage
+		and member.tactics != null
+		and not member.tactics.was_mended
 		and not member.vitals.is_dead()
 		and member.vitals.share(Vitals.Pool.HEALTH) < MEND_BELOW
 		and member.global_position.distance_to(mage.global_position) <= MEND_RANGE

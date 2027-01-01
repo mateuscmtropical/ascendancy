@@ -107,6 +107,29 @@ func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
 	assert_almost_eq(scratched.vitals.share(Vitals.Pool.HEALTH), 0.8, 0.01, "not the scratched one")
 
 
+## Com duas magas no salão das estrelas a cura igualava o golpe do herói: 180 s de luta sem fim.
+func test_each_companion_is_mended_once_a_fight() -> void:
+	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 12.0))
+	var hurt: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(-4.0, 0.0, 12.0))
+	var other: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(4.0, 0.0, 12.0))
+	var most: float = hurt.vitals.maximum(Vitals.Pool.HEALTH)
+	var a_mending: float = ArmorTactics.MEND_EVERY + LAST_BLOW_SECONDS + ArmorTactics.MEND_SECONDS
+
+	mage.group.assign([mage, hurt, other])
+	hurt.vitals.take_damage(most * 0.7)
+	await wait_physics_frames(2)
+	mage.alert()
+	_run(mage, a_mending)
+	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.55, 0.01, "mended a quarter")
+
+	_run(mage, a_mending)
+	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.55, 0.01, "and never again")
+
+	other.vitals.take_damage(most * 0.5)
+	_run(mage, a_mending)
+	assert_almost_eq(other.vitals.share(Vitals.Pool.HEALTH), 0.75, 0.01, "but the other one is")
+
+
 func test_a_wall_or_another_floor_hides_the_hero() -> void:
 	var near: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 5.0))
 	var above: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(5.0, 3.2, 0.0), 3.2)
