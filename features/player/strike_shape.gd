@@ -40,6 +40,9 @@ const FROM_ABOVE: Array[Move] = [
 	Move.TWIN_HEAVY_SMASH,
 ]
 
+## Preparação e continuação do ataque sem arma, na direção definida por LimbArc.
+var unarmed_turn: Vector3
+
 ## x = down to the front, y = turn to the left, z = lean to the left (rad).
 var _wanted: Vector3 = Vector3.ZERO
 var _shown: Vector3 = Vector3.ZERO
@@ -78,6 +81,17 @@ func follow(fighter: UnarmedFighter) -> void:
 
 		if TidewakeMove.applies(fighter):
 			_wanted += TidewakeMove.coil(move, fighter.move_seconds() / strike)
+
+	elif (
+		fighter.is_attacking()
+		and fighter.current_attack() in [UnarmedFighter.Attack.PUNCH, UnarmedFighter.Attack.KICK]
+	):
+		if fighter.animation_of(move) == FighterMoves.ANIMATION_BY_MOVE[move]:
+			var after := (fighter.move_seconds() - strike) / pace
+			var coil := smoothstep(-0.21, -0.09, after)
+			var release := smoothstep(-0.095, 0.015, after)
+			var settle := 1.0 - smoothstep(0.045, 0.21, after)
+			_wanted = unarmed_turn * lerpf(-0.86, 1.0, release) * coil * settle
 
 	_last_seconds = fighter.move_seconds() if is_cut else INF
 	active = active or not _wanted.is_zero_approx()
