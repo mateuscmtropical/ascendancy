@@ -4,7 +4,8 @@ extends GutTest
 ##   perto, de qualquer lado;
 ## - item 8: sem cristal vermelho na cabeça enquanto dorme (igual à estátua), acende ao acordar;
 ## - item 13: armadura cavaleiro só atordoa com Força acima do corte (> 7 pontos sobre a base);
-## - item 14: mago foge correndo de quem chega perto e pede &"parting_orb" para atrasá-lo;
+## - item 14: mago foge correndo de quem chega perto e pede &"parting_orb" para atrasá-lo, até
+##   perder o fôlego: aí para, e é a vez do herói;
 ## - item 15: assassina some no véu ao rodear o herói e rasga o véu antes do bote;
 ## - item 24: Aldric só pode ser atordoado com Força >= 25, em qualquer fase.
 
@@ -247,6 +248,54 @@ func test_mage_requests_parting_orb_when_hero_is_near() -> void:
 	assert_false(
 		far_mage._artist.current() in partings, "far hero: mage uses normal ranged casting"
 	)
+
+
+## Preso e atrasado a cada orbe, o herói dava voltas no salão por mais de um minuto atrás dela.
+func test_a_mage_who_has_run_long_enough_hangs_on_her_staff_open_to_him() -> void:
+	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 5.0), PI)
+	var spot: Vector3
+
+	await wait_physics_frames(2)
+	mage.alert()
+	assert_between(_chase_until_winded(mage), 3.5, 8.0, "she cannot run for ever")
+
+	_run(mage, 0.5)
+	spot = mage.global_position
+	_run(mage, 1.0)
+	assert_eq(mage._artist.current(), ArmorTactics.WINDED, "panting")
+	assert_true(mage.is_recovering())
+	assert_lt(mage.global_position.distance_to(spot), 0.1, "where she stopped")
+
+	_run(mage, 1.0)
+	assert_ne(mage._artist.current(), ArmorTactics.WINDED)
+	assert_gt(_chase_until_winded(mage), 3.5, "and she runs again with all her breath")
+
+
+func test_a_blow_does_not_give_the_mage_her_breath_back() -> void:
+	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 5.0), PI)
+
+	await wait_physics_frames(2)
+	mage.alert()
+	_chase_until_winded(mage)
+	_run(mage, 0.5)
+	mage._stagger(false, Creature.BREAK_STUN_SECONDS)
+	assert_eq(mage._artist.current(), &"", "the blow that broke her cut it short")
+	_run(mage, mage._stun + 0.2)
+	assert_eq(mage._artist.current(), ArmorTactics.WINDED, "she still has to breathe")
+
+
+## Segundos até ela parar sem fôlego, com o herói sempre a quatro metros; 20 se não para.
+func _chase_until_winded(mage: Creature) -> float:
+	var seconds: float = 0.0
+
+	while seconds < 20.0 and mage._artist.current() != ArmorTactics.WINDED:
+		var back: Vector3 = mage._flat(_prey.global_position - mage.global_position)
+
+		_prey.global_position = mage.global_position + back.normalized() * 4.0
+		mage._physics_process(STEP)
+		seconds += STEP
+
+	return seconds
 
 
 func test_assassin_vanishes_while_circling_and_tears_veil_before_pouncing() -> void:

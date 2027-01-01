@@ -48,7 +48,7 @@ var opens_from: float = INF
 
 ## Quando (segundos do bicho) saiu o último acerto dele, pegasse ou não.
 var struck_at: float = -INF
-## A última cadeia acabou no descanso dela (ends, no livro).
+## A última coisa que ela fez foi um descanso, até o fim.
 var is_rested: bool = false
 
 var _creature: Creature
@@ -164,6 +164,9 @@ func drop() -> void:
 	_move = {}
 	_feet.release()
 	_creature._windup = 0.0
+	# De um descanso cortado não fica devendo o resto.
+	_creature._recover = 0.0 if is_rested else _creature._recover
+	is_rested = false
 	_ribbons.cut(false, _name)
 	ArtBody.settle(_creature._body)
 
@@ -211,7 +214,7 @@ func act(delta: float) -> void:
 			return
 
 		if _may_rest():
-			_rest()
+			rest(_book["ends"])
 
 	_show_times()
 
@@ -224,6 +227,14 @@ func iron_of(index: int) -> StringName:
 	var ways: Array = _move.get("with", [ArmorIron.MAIN])
 
 	return ways[mini(index, ways.size() - 1)]
+
+
+## Larga-se em move, um descanso do livro, que não liga a golpe nenhum.
+func rest(move: StringName) -> void:
+	_begin(move)
+	_has_linked = true
+	is_rested = true
+	_lately.pop_front()
 
 
 ## Quanto falta para o próximo acerto, em segundos de verdade; INF sem nenhum a caminho.
@@ -346,13 +357,6 @@ func _may_rest() -> bool:
 		and _clock >= minf(_last_second() + ENDS_AFTER, _end())
 		and _creature._distance_to_prey() < ENDS_WITHIN
 	)
-
-
-func _rest() -> void:
-	_begin(_book["ends"])
-	_has_linked = true
-	is_rested = true
-	_lately.pop_front()
 
 
 func _finish() -> void:

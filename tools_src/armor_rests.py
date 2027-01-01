@@ -1,6 +1,7 @@
 """The living armours before and between the blows (tools_src/armor_moves.py says what a table is): the statue each one is
 until the hero comes (Stand), how it wakes (Rouse: the head first, then the arms, and the feet into the guard), the jolt of
-a blow taken (Hit) and of one held on the shield (Block), and the breath the assassin takes at the end of a chain (Winded).
+a blow taken (Hit) and of one held on the shield (Block), and the breath that leaves her open (Winded): the assassin's at
+the end of a chain, the mage's when she has run from him as far as she can.
 """
 
 from armor_blade_moves import A_GUARD, W_FACE, W_GUARD, W_SHIELD, seen
@@ -112,7 +113,34 @@ def winded() -> dict:
     return {"length": P_ENDS, "guarded": True, "words": words}
 
 
-OWN = {"Warrior": {"Block": BLOCK}, "Assassin": {"Winded": winded()}}
+# she has run as far as she can: the staff goes into the ground before her, her weight carries her down on it, and she hangs
+# there by both hands, panting; the head is the last to come up (features/mobs/armor_skirmish.gd, is_spent)
+S_FEET = ((0.17, 0.0, 0.2, 0.3, 0.0), (-0.2, 0.0, -0.26, -0.45, 0.3))
+S_RISES, S_ENDS = 48, 60
+
+
+def spent() -> dict:
+    guard = {word: keys[0][1] for word, keys in M_GUARD["words"].items()}
+    # at each frame: how high and how far ahead the hips, how far the pelvis and the chest are leaned
+    hangs = (
+        (0, 0.86, -0.02, 0.04, 0.1), (3.5, 0.84, 0.03, 0.06, 0.12), (8, 0.62, 0.08, 0.3, 1.0), (13.5, 0.7, 0.0, 0.24, 0.62), (19, 0.66, 0.01, 0.27, 0.84), (25, 0.7, 0.0, 0.24, 0.62),
+        (31, 0.665, 0.01, 0.27, 0.83), (37, 0.705, 0.0, 0.24, 0.62), (42, 0.675, 0.01, 0.26, 0.8), (S_RISES, 0.72, 0.0, 0.2, 0.5),
+    )
+
+    def hung_at(high: float, ahead: float, tilt: float, lean: float) -> dict:
+        return {**guard, "hips": (0.0, high, ahead - 0.06), "turn": (-0.08, tilt), "chest": (-0.06, lean, 0.04), "feet_l": S_FEET[0], "feet_r": S_FEET[1]}
+
+    poses = [(frame, hung_at(*rest)) for frame, *rest in hangs] + [(S_ENDS, guard)]
+    words = {word: tuple((frame, pose[word]) for frame, pose in poses) for word in guard}
+    words["planted"] = ((0, (0.0,)), (4, (1.0,)), (S_RISES, (1.0,)), (S_ENDS - 3, (0.0,)))
+    words["look"] = ((0, (0.0,)), (S_RISES - 6, (0.0,)), (S_RISES + 3, (0.85,)), (S_ENDS, (0.85,)))
+    words["head"] = ((0, (0.0, 0.0, 0.0)), (4, (0.0, 0.0, 0.0)), (9, (0.0, 0.75, 0.06)), (14, (0.0, 0.5, 0.0)), (19, (0.04, 0.72, -0.05)), (25, (0.0, 0.5, 0.0)), (31, (-0.04, 0.72, 0.05)), (37, (0.0, 0.48, 0.0)), (43, (0.0, 0.3, 0.0)))
+    words["head_by"] = ((0, (0.3,)), (8, (0.9,)), (S_RISES - 8, (0.9,)), (S_RISES, (0.0,)))
+
+    return {"length": S_ENDS, "guarded": True, "words": words}
+
+
+OWN = {"Warrior": {"Block": BLOCK}, "Assassin": {"Winded": winded()}, "Mage": {"Winded": spent()}}
 
 
 def of(name: str) -> dict:
