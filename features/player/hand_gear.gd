@@ -3,6 +3,15 @@ extends RefCounted
 ## What the Inventory puts in each hand, as WeaponHands asks for it: the names of the models and
 ## what the left hand has (a shield, a weapon or nothing).
 
+## With the weapons out, what each button does in each hold (one in the left: dual_attacks).
+## The shield alone: the right hand punches. The shield in both hands: the blow is a bash with it.
+const ATTACKS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
+	WeaponPoses.Hold.SHIELD: {&"attack_punch": UnarmedFighter.Attack.SLASH},
+	WeaponPoses.Hold.FREE: {&"attack_punch": UnarmedFighter.Attack.SLASH},
+	WeaponPoses.Hold.TWO_HAND: {&"attack_punch": UnarmedFighter.Attack.SLASH},
+	WeaponPoses.Hold.SHIELD_ONLY: {&"attack_punch": UnarmedFighter.Attack.PUNCH},
+	WeaponPoses.Hold.SHIELD_TWO_HAND: {&"attack_punch": UnarmedFighter.Attack.BASH},
+}
 ## Sem Inventory irmão (corpo solto, em testes), as armas de sempre.
 const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
 	ItemCatalog.Slot.MAIN_HAND: WeaponHands.MAIN_WEAPON,
@@ -10,6 +19,8 @@ const DEFAULT_WEAPON_BY_SLOT: Dictionary[ItemCatalog.Slot, String] = {
 }
 
 var inventory: Inventory
+## Someone is locked (WeaponHands.face_foe).
+var faces_foe: bool = false
 
 
 func has_any() -> bool:
@@ -31,6 +42,25 @@ func move_clips(hold: WeaponPoses.Hold) -> Dictionary[FighterMoves.Move, StringN
 	var moveset: FighterMoves.Moveset = ItemCatalog.moveset_of(_item_in(ItemCatalog.Slot.MAIN_HAND))
 
 	return WeaponPoses.move_clips(hold, main_weapon(), moveset)
+
+
+## The clip these weapons put in the place of `animation` (standing, a step, the air) in that hold.
+func stance_clip(hold: WeaponPoses.Hold, animation: StringName) -> StringName:
+	if hold == WeaponPoses.Hold.DUAL:
+		return TwinPoses.stance_clip(animation, ending(hold), faces_foe)
+
+	return WeaponPoses.stance_clip(hold, animation, main_weapon())
+
+
+## What ends the names of the clips that change with the weapons in that hold.
+func ending(hold: WeaponPoses.Hold) -> String:
+	if hold != WeaponPoses.Hold.DUAL:
+		return ""
+
+	return TwinPoses.ending(
+		ItemCatalog.moveset_of(_item_in(ItemCatalog.Slot.MAIN_HAND)),
+		ItemCatalog.moveset_of(_item_in(ItemCatalog.Slot.OFF_HAND))
+	)
 
 
 ## O da esquerda: um escudo ou uma arma.
@@ -57,6 +87,11 @@ func is_pair() -> bool:
 		and has_off_blade()
 		and ItemCatalog.moveset_of(right) == ItemCatalog.moveset_of(left)
 	)
+
+
+## What each button does in that hold, with the weapons out.
+func attacks(hold: WeaponPoses.Hold) -> Dictionary:
+	return dual_attacks() if hold == WeaponPoses.Hold.DUAL else ATTACKS_BY_HOLD[hold]
 
 
 ## A weapon in the left hand: two of a kind strike together, of two kinds only the left strikes.

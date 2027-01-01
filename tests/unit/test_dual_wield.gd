@@ -179,7 +179,7 @@ func test_each_blade_leaves_its_ribbon() -> void:
 func test_the_hero_stands_in_the_guard_of_two_weapons() -> void:
 	await _armed_with(&"espada_curta", &"espada_longa")
 
-	assert_eq(await _clip_shown(), &"melee/Dual_Idle")
+	assert_eq(await _clip_shown(), &"twin/Rest")
 
 
 func test_a_pair_is_as_slow_and_as_short_as_its_worse_weapon() -> void:

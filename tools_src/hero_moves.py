@@ -21,6 +21,7 @@ from buckler_arm import over_the_knees
 from clip_poses import SIDES, Pose, Rig, about, carried, slerp, times, write
 from clip_sheet import ROOT, Glb
 from hero_strides import BUCKLER_ON_THE_ARM, SWORD_IN_ONE_HAND, clear_of_the_face, strides
+from twin_pose import over_the_floor
 
 CLIPS = ROOT / "art/animations"
 RATE = 60.0
@@ -35,6 +36,10 @@ HEAD_AHEAD = {RUN: 0.3, SPRINT: 0.45}
 SOLE = -0.01
 # how far (rad) the sword of one hand is turned out in a move
 BLADE_OUT = 0.35
+# with a weapon in each hand the arms hang and the body drops over them: blades and spears this long (m) stay off the
+# ground, and what a longer one has left PointGuard lifts
+TWIN_REACH = {"_Dual": 1.0, "_Dual_Spears": 1.28}
+IN_THE_AIR = ("Jump", "Bound", "Fall")
 # suffix: library, rest, run, how much each arm (left, right) may leave the grip
 GRIPS = {
     "": ("ual1", "Idle_Loop", "Jog_Fwd_Loop", (1.0, 1.0)),
@@ -42,6 +47,8 @@ GRIPS = {
     "_Armed_Free": ("melee", "Idle_Armed_Free_Loop", "Run_Armed_Free_Loop", (1.0, 0.45)),
     "_Armed_2H": ("melee", "Idle_Armed_2H_Loop", "Run_Armed_2H_Loop", (0.0, 0.0)),
     "_Shield_2H": ("melee", "Idle_Shield_2H_Loop", "Run_Shield_2H_Loop", (0.0, 0.0)),
+    "_Dual": ("twin", "Rest_Loop", "Run_Dual_Loop", (1.0, 1.0)),
+    "_Dual_Spears": ("twin", "Rest_Spears_Loop", "Run_Dual_Spears_Loop", (0.5, 0.5)),
 }
 # the frame of the run (30 a second) with the left arm furthest ahead, and the one with the right
 ARM_AHEAD = {"l": 13.0, "r": 27.0}
@@ -344,6 +351,7 @@ class Grip:
     def __init__(self, libraries: dict, rig: Rig, name: str) -> None:
         library, rest, run, self.free = GRIPS[name]
         self.has_sword, self.has_buckler = run in SWORD_IN_ONE_HAND, run in BUCKLER_ON_THE_ARM
+        self.reach = TWIN_REACH.get(name, 0.0)
         run, rest = (libraries[library].clip(clip)[0] for clip in (run, rest))
         self.rest = rig.pose(rest, 0.0)
         self.ahead = {side: rig.pose(run, ARM_AHEAD[side]) for side in SIDES}
@@ -422,6 +430,9 @@ def built(rig: Rig, grip: Grip, move: Move, is_mirrored: bool) -> list:
 
     poses = settled(rig, grip, move, keys, poses) if move.is_brake else poses
 
+    if grip.reach > 0.0 and not any(move is MOVES[name] for name in IN_THE_AIR):
+        return [over_the_floor(pose, grip.reach) for pose in poses]
+
     if not grip.has_buckler:
         return poses
 
@@ -454,7 +465,7 @@ def settled(rig: Rig, grip: Grip, move: Move, keys: tuple, poses: list) -> list:
 
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else CLIPS / "hero_moves.glb"
-    libraries = {name: Glb(CLIPS / f"{name}.glb") for name in ("ual1", "melee")}
+    libraries = {name: Glb(CLIPS / f"{name}.glb") for name in ("ual1", "melee", "twin")}
     # the same skeleton, in a file with nothing but it: ual1 brings a mesh along
     rig = Rig(Glb(CLIPS / "boss_knight.glb"))
     clips = {}
