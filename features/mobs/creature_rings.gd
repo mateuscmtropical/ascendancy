@@ -156,7 +156,7 @@ func _process(delta: float) -> void:
 	_seconds += delta
 	_seconds_to_check -= delta
 
-	if prey == null:
+	if prey == null or WildsStreamer.is_underworld(prey.global_position):
 		return
 
 	if _seconds_to_check <= 0.0:

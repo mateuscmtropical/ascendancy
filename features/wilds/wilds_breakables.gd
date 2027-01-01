@@ -109,6 +109,9 @@ func _on_setting_changed(setting: GameSettings.Setting) -> void:
 
 ## Um golpe ou magia chegou (Destruction.strike): cada planta no alcance reage.
 func take_world_impact(impact: Impact, context: Node3D) -> void:
+	if WildsStreamer.is_underworld(impact.origin):
+		return
+
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
 	var contents: Array[WildsChunkContent] = _contents_near(hit)
 	var sweep: WildsFloraSweep
@@ -151,6 +154,9 @@ func sweep_count() -> int:
 ## Um golpe assim deve vir daqui a pouco (Destruction.foresee): a conta dele já vai sendo feita e
 ## as peças que vão voar já entram em branco na cena, com os cascos de colisão montados.
 func foresee_world_impact(impact: Impact, context: Node3D) -> void:
+	if WildsStreamer.is_underworld(impact.origin):
+		return
+
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
 	var sweep: WildsFloraSweep = _foresight.foresee(
 		hit, _contents_near(hit), _id_of(context), _sweep

@@ -34,7 +34,7 @@ func _process(_delta: float) -> void:
 	if streamer == null or streamer.focus == null:
 		return
 
-	center = Vector2(streamer.focus.global_position.x, streamer.focus.global_position.z)
+	center = Vector2(streamer.heart().x, streamer.heart().z)
 
 	if (
 		not _has_pending

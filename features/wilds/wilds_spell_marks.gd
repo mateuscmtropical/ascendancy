@@ -28,6 +28,9 @@ func _ready() -> void:
 
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:
+	if WildsStreamer.is_underworld(impact.origin):
+		return
+
 	if impact.is_cut():
 		_cut_grass(impact)
 		_cut_slope(impact)
@@ -198,12 +201,7 @@ func _mark_fireball(impact: Impact, fireball: Fireball) -> void:
 
 
 func _scar_under(point: Vector3) -> WildsScar:
-	var spot: Vector2 = Vector2(point.x, point.z)
-	var under: Array[WildsScar] = scars.scars().filter(
-		func(scar: WildsScar) -> bool: return scar.rect.has_point(spot)
-	)
-
-	return under[-1] if not under.is_empty() else null
+	return WildsScarArea.newest_at(scars.scars(), point)
 
 
 func _dig_if_placed(

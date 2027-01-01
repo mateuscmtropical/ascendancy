@@ -63,6 +63,19 @@ static func slices_of(sample_count: float) -> Array[Vector2i]:
 	return slices
 
 
+## O chão mais novo de scars que tem o ponto (um chão juntado entra depois dos que ele vai
+## substituir); nenhum para quem está nos salões debaixo do mundo.
+static func newest_at(scars: Array[WildsScar], point: Vector3) -> WildsScar:
+	if WildsStreamer.is_underworld(point):
+		return null
+
+	for index in range(scars.size() - 1, -1, -1):
+		if scars[index].rect.has_point(Vector2(point.x, point.z)):
+			return scars[index]
+
+	return null
+
+
 ## Os chões de scars que area encosta.
 static func touching(scars: Array[WildsScar], area: Rect2) -> Array[WildsScar]:
 	var touched: Array[WildsScar] = []

@@ -61,7 +61,7 @@ func _process(_delta: float) -> void:
 	if streamer == null or streamer.focus == null:
 		return
 
-	focus = streamer.focus.global_position
+	focus = streamer.heart()
 	cell = Vector2i((Vector2(focus.x, focus.z) / CELL).round())
 	away = (cell - _center).abs()
 	_open_hole_at(focus)

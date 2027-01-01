@@ -64,7 +64,7 @@ func beast_pens(walked: Callable) -> Array[CreaturePen]:
 func _process(delta: float) -> void:
 	_left -= delta
 
-	if _left <= 0.0:
+	if _left <= 0.0 and not WildsStreamer.is_underworld(_listener.global_position):
 		_left = LOOK_SECONDS
 		look_around(Vector2(_listener.global_position.x, _listener.global_position.z))
 

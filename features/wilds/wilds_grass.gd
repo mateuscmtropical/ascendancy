@@ -81,7 +81,7 @@ func _process(_delta: float) -> void:
 		return
 
 	_plant_grown_tile()
-	center = Vector2(streamer.focus.global_position.x, streamer.focus.global_position.z)
+	center = Vector2(streamer.heart().x, streamer.heart().z)
 
 	if not _has_pending and center.distance_squared_to(_last_center) < REPLAN_DISTANCE_SQ:
 		return

@@ -159,7 +159,7 @@ func ignite(world_center: Vector3, radius: float, is_queued: bool = false) -> vo
 
 ## Há mundo gerado carregado embaixo do ponto (fora da pegada das cenas fixas)?
 func covers(world_point: Vector3) -> bool:
-	return streamer.chunk_at(world_point.x, world_point.z) != null and not _is_in_town(world_point)
+	return streamer.chunk_at(world_point.x, world_point.z) != null and not _is_apart(world_point)
 
 
 ## Um estouro pequeno em center abre (ou junta) um chão pequeno? Juntar o largo o refaria todo.
@@ -174,7 +174,7 @@ func opens_small(center: Vector3, fireball: float) -> bool:
 func height_at(world_point: Vector3) -> float:
 	var scar: WildsScar = _scar_at(world_point)
 
-	if scar != null and _is_placed(scar) and not _is_in_town(world_point):
+	if scar != null and _is_placed(scar) and not _is_apart(world_point):
 		return scar.ground.height_at(world_point)
 
 	return streamer.height_at(world_point.x, world_point.z)
@@ -420,21 +420,19 @@ func _is_placed(scar: WildsScar) -> bool:
 	return is_instance_valid(scar) and scar.get_parent() == self
 
 
-## O chão mais novo que tem o ponto (um chão juntado entra depois dos que ele vai substituir).
 func _scar_at(world_point: Vector3) -> WildsScar:
-	for index in range(_scars.size() - 1, -1, -1):
-		if _scars[index].rect.has_point(Vector2(world_point.x, world_point.z)):
-			return _scars[index]
-
-	return null
+	return WildsScarArea.newest_at(_scars, world_point)
 
 
-func _is_in_town(world_point: Vector3) -> bool:
-	return WildsTownEdge.contains(town(), Vector2(world_point.x, world_point.z))
+## Na pegada da vila ou nos salões debaixo do mundo: o chão gerado não é o deles.
+func _is_apart(world_point: Vector3) -> bool:
+	var spot: Vector2 = Vector2(world_point.x, world_point.z)
+
+	return WildsStreamer.is_underworld(world_point) or WildsTownEdge.contains(town(), spot)
 
 
 func _is_fixed_ground_at(world_point: Vector3) -> bool:
-	if _is_in_town(world_point):
+	if _is_apart(world_point):
 		return true
 
 	for ground in get_tree().get_nodes_in_group(&"blast_ground"):
