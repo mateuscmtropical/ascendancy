@@ -11,6 +11,8 @@ const CROSSING: float = 6.0
 ## Até onde vão as espadas fincadas diante do portão (m), e quantas são.
 const SWORDS: float = 5.6
 const THIRTEEN: int = 13
+## O braço da câmera atrás do herói (player.tscn).
+const CAMERA_ARM: float = 4.2
 ## Até onde a quina do muro do castelo avança entre as jambas do portão (m).
 const WALL_CORNER: float = 0.57
 
@@ -89,6 +91,15 @@ func test_the_choice_is_read_over_the_crystal_of_the_hero() -> void:
 		_castle.door.to_local(prompt.global_position).y - letters, PlayerCombat.CRYSTAL_HEIGHT + 0.5
 	)
 	assert_gt(letters, 0.2)
+
+
+## Na luta diante do portão a câmera passava entre ele e o herói, e a letra tomava a tela.
+func test_the_choice_is_read_from_behind_him_and_not_from_up_close() -> void:
+	var prompt: Label3D = _castle.door.give._prompt
+	var lens: Vector3 = _front(1.6 + CAMERA_ARM) + Vector3.UP * 2.0
+
+	assert_gt(prompt.visibility_range_begin, 2.0)
+	assert_lt(prompt.visibility_range_begin, prompt.global_position.distance_to(lens))
 
 
 ## O portão antigo era de caixas, com a quina do muro do castelo atravessada no meio das folhas. Só

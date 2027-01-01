@@ -7,6 +7,9 @@ signal used
 
 const PLAYER_LAYER: int = 2
 const PROMPT_PIXEL: float = 0.003
+## De mais perto que isto (m, vezes prompt_size) o aviso não se mostra: com a câmera entre ele e o
+## herói, na luta à porta do castelo, a letra tomava a tela.
+const PROMPT_NEAREST: float = 1.5
 
 var is_used: bool = false
 
@@ -23,6 +26,7 @@ static func make(
 
 	switch._set_up(what, reach, prompt_height)
 	switch._prompt.pixel_size = PROMPT_PIXEL * prompt_size
+	switch._prompt.visibility_range_begin = PROMPT_NEAREST * prompt_size
 
 	return switch
 
