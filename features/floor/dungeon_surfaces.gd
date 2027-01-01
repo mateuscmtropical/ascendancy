@@ -10,7 +10,16 @@ const TEXTURES: String = "res://art/town/textures/"
 const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/leaf_card_plain.tres")
 ## O vitral dos salões da masmorra fechada (HallsPlan).
 const GLASS_SHADER: Shader = preload("res://art/shaders/moon_glass.gdshader")
-const GLASS: String = "moonglass"
+const COALS_SHADER: Shader = preload("res://art/shaders/hot_coals.gdshader")
+## Superfícies que são um sombreador só, sem textura de pedra nem cor daqui: o vitral e, nos fogos
+## dos salões (tools_src/build_dungeon_kit_hearth.py), a brasa, a cera e a chama das velas.
+const SHADED: Dictionary[String, Shader] = {
+	"moonglass": GLASS_SHADER,
+	"coals": COALS_SHADER,
+	"wax": preload("res://art/shaders/candle_wax.gdshader"),
+	"candle_flame": preload("res://art/shaders/candle_flame.gdshader"),
+}
+const FIRE_NOISE: Texture2D = preload("res://art/materials/fire_noise.tres")
 ## A folha das árvores é clara e ganha cor no vértice; a hera ganha aqui.
 const IVY: Color = Color(0.3, 0.46, 0.16)
 
@@ -197,8 +206,8 @@ static func _build(slot: String) -> Material:
 	if slot == "leaf":
 		return _ivy()
 
-	if slot == GLASS:
-		return _glass()
+	if SHADED.has(slot):
+		return _shaded(SHADED[slot])
 
 	if WOOD.has(slot):
 		return _wood(WOOD[slot])
@@ -223,10 +232,13 @@ static func _stone(look: Dictionary) -> ShaderMaterial:
 	return material
 
 
-static func _glass() -> ShaderMaterial:
+static func _shaded(shader: Shader) -> ShaderMaterial:
 	var material: ShaderMaterial = ShaderMaterial.new()
 
-	material.shader = GLASS_SHADER
+	material.shader = shader
+
+	if shader == COALS_SHADER:
+		material.set_shader_parameter(&"noise_texture", FIRE_NOISE)
 
 	return material
 

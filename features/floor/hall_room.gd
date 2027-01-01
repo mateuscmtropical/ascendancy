@@ -8,12 +8,6 @@ extends Node3D
 const SLAB: float = 1.0
 ## As lajes passam isto umas por cima das outras: sem isso sobrava uma fresta no alto das escadas.
 const OVERLAP: float = 0.06
-## Fogos desta masmorra que as outras não têm: onde nasce a chama na peça, a altura dela e o
-## alcance da luz (DungeonFlames). A do lustre acende a abóbada; quem ilumina o chão é o HallMoon.
-const OWN_FIRES: Dictionary[String, Array] = {
-	"halls_corona": [Vector3(0.0, -4.6, 0.0), 0.0, 12.5],
-	"oath_fire": [Vector3(0.0, 1.72, 0.0), 1.5, 19.0],
-}
 ## Aqui a vela também acende o que está em volta dela, a esta distância (m) de outro fogo: são
 ## poucos cômodos por vez, e na cripta só elas mostravam os túmulos.
 const LIGHT_GAP: float = 5.5
@@ -22,7 +16,7 @@ const FIRE_FORCE: float = 1.4
 ## Peças que não fazem sombra: o chão, o que deita nele, o que fica acima de toda luz e o pano
 ## encostado na parede.
 const NO_SHADOW: Array[String] = [
-	"halls_vault", "keep_floor", "keep_carpet", "floor_rosette", "candles", "bones", "oath_banner"
+	"halls_vault", "keep_floor", "keep_carpet", "floor_rosette", "hall_candles", "oath_banner"
 ]
 const EYES: float = 1.7
 const STATUE_SIGHT: Vector2 = Vector2(0.45, 2.2)
@@ -73,7 +67,7 @@ func _build() -> void:
 		place(piece[0], piece[1])
 
 	_draw_pieces()
-	add_child(_flames())
+	add_child(HallFlames.kindle(_pieces, LIGHT_GAP, FIRE_FORCE))
 	add_child(HallMoon.over(title, _pieces))
 	HallsDressing.statues_of(title).map(_stand_statue)
 
@@ -132,26 +126,6 @@ func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	return shown
-
-
-func _flames() -> DungeonFlames:
-	var fires: Dictionary[String, Array] = DungeonKeep.FIRES.merged(OWN_FIRES)
-	var listed: Array = _pieces.map(
-		func(piece: Array) -> Array: return lit(piece[0], piece[1], fires)
-	)
-
-	return DungeonFlames.make(listed, fires, LIGHT_GAP, FIRE_FORCE)
-
-
-## A linha desta peça para o DungeonFlames, que não sabe do tamanho dela: num braseiro maior a chama
-## nascia abaixo da borda.
-static func lit(piece: String, where: Transform3D, fires: Dictionary[String, Array]) -> Array:
-	var mouth: Vector3 = fires[piece][0] if fires.has(piece) else Vector3.ZERO
-	var more: float = where.basis.get_scale().y - 1.0
-
-	return [
-		piece, where.origin + Vector3.UP * mouth.y * more, rad_to_deg(where.basis.get_euler().y)
-	]
 
 
 ## [classe, pose, lugar, tamanho]: do tamanho da que acorda, para uma não se distinguir da outra.

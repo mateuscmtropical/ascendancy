@@ -33,6 +33,12 @@ const VIEWS: Array[Array] = [
 	["morto_galeria", Vector3(95.1, -1.8, 51.9), Vector3(93.2, -3.15, 49.8)],
 	["morto_rei", Vector3(52.0, 4.5, -21.2), Vector3(53.9, 3.6, -23.5)],
 	["ossos", Vector3(64.8, -2.3, 48.6), Vector3(66.2, -3.1, 49.8)],
+	["fogueira", Vector3(-0.9, 5.7, 6.9), Vector3(-3.6, 5.3, 9.2)],
+	["braseiro", Vector3(51.9, 2.5, 14.9), Vector3(54.6, 1.7, 17.4)],
+	["braseiro_dentro", Vector3(53.7, 3.0, 16.0), Vector3(54.6, 1.5, 17.4)],
+	["braseiro_longe", Vector3(45.0, 2.4, 13.4), Vector3(54.6, 2.2, 17.4)],
+	["tocha", Vector3(42.9, 3.7, 22.0), Vector3(44.0, 3.75, 23.6)],
+	["velas", Vector3(56.5, 1.0, 10.5), Vector3(57.6, 0.3, 9.2)],
 ]
 const PHOTO_FRAMES: int = 24
 ## O passeio: [de onde, para onde, olha para (de), olha para (até), segundos].

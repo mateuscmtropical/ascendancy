@@ -173,7 +173,7 @@ const STAIRS: Array[Array] = [
 ]
 const STAIR_PIECE: String = "stairs_wide"
 ## A tocha das paredes lisas dos corredores: quanto acima do piso do cômodo.
-const TORCH: String = "torch"
+const TORCH: String = "hall_torch"
 const TORCH_RISE: float = 2.75
 const TORCH_WALLS: Array[String] = ["lit", "stair"]
 
