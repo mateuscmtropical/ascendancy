@@ -4,7 +4,9 @@ extends RefCounted
 ## estátuas, guardas, grades, pedras que se leem e baús. História: catorze cavaleiros juraram
 ## segurar o portão; treze foram enterrados e Aldric, o último, fechou-o por dentro e sentou-se no
 ## trono. Por isso treze estátuas e um pedestal vazio no salão dele, e um túmulo nunca usado na
-## cripta. O meio fica livre: é nele que se luta e se solta magia. Escolhas do Claude.
+## cripta. Os ossos (fallen_*) são de quem veio antes do herói: um sentou-se ao pé de um túmulo e
+## não se levantou, outro levou três virotes na galeria, e um chegou à porta do rei. O meio fica
+## livre: é nele que se luta e se solta magia. Escolhas do Claude.
 
 ## [peça, lugar, giro, tamanho], por cômodo.
 const PROPS: Dictionary[String, Array] = {
@@ -98,8 +100,9 @@ const PROPS: Dictionary[String, Array] = {
 		["candles", Vector3(67.3, -3.2, 59.1), 300.0, 1.2],
 		["candles", Vector3(58.7, -3.2, 72.3), 30.0, 1.4],
 		["candles", Vector3(61.4, -3.2, 72.2), 190.0, 1.4],
-		["bones", Vector3(54.4, -3.2, 61.6), 70.0, 1.0],
-		["bones", Vector3(65.6, -3.2, 50.2), 200.0, 1.0],
+		["fallen_seated", Vector3(52.1, -3.2, 44.15), 90.0, 1.0],
+		["fallen_heap", Vector3(53.7, -3.2, 62.0), 75.0, 1.0],
+		["fallen_heap", Vector3(66.2, -3.2, 49.8), 200.0, 1.0],
 	],
 	"Long gallery":
 	[
@@ -134,6 +137,7 @@ const PROPS: Dictionary[String, Array] = {
 		["weapon_rack", Vector3(81.2, -3.2, 38.0), 90.0, 1.0],
 		["weapon_rack", Vector3(81.2, -3.2, 54.0), 90.0, 1.0],
 		["weapon_rack", Vector3(102.8, -3.2, 46.0), -90.0, 1.0],
+		["fallen_lying", Vector3(93.4, -3.2, 49.8), 168.0, 1.0],
 	],
 	"Star chamber":
 	[
@@ -164,6 +168,10 @@ const PROPS: Dictionary[String, Array] = {
 		["candles", Vector3(73.8, 3.3, -25.3), 250.0, 1.3],
 		["candles", Vector3(78.4, 3.3, -25.2), 300.0, 1.3],
 		["candles", Vector3(81.4, 3.3, -22.1), 340.0, 1.3],
+	],
+	"King's way":
+	[
+		["fallen_seated", Vector3(54.0, 3.2, -23.84), 0.0, 1.0],
 	],
 	"Throne hall":
 	[
