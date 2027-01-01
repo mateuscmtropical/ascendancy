@@ -6,3 +6,4 @@
 shader = ExtResource("1_shader")
 shader_parameter/lit_share = 1.0
 shader_parameter/pane_cell = 60.0
+shader_parameter/bare_glow = 0.08

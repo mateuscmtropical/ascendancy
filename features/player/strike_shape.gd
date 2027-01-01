@@ -40,6 +40,9 @@ const FROM_ABOVE: Array[Move] = [
 	Move.TWIN_HEAVY_SMASH,
 ]
 
+## Preparação e continuação do ataque sem arma, na direção definida por LimbArc.
+var unarmed_turn: Vector3
+
 ## x = down to the front, y = turn to the left, z = lean to the left (rad).
 var _wanted: Vector3 = Vector3.ZERO
 var _shown: Vector3 = Vector3.ZERO
@@ -56,6 +59,7 @@ func follow(fighter: UnarmedFighter) -> void:
 	var move: Move = fighter.current_move()
 	var pace: float = fighter.animation_speed_of(move)
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
+	var clip: StringName = fighter.animation_of(move)
 	var is_cut: bool = (
 		fighter.is_attacking()
 		and FighterMoves.SLASH_MOVES.has(move)
@@ -76,8 +80,23 @@ func follow(fighter: UnarmedFighter) -> void:
 			BlowFlourish.is_rightward(fighter)
 		)
 
+		# The clip coils and folds by itself (SwordFlow): only the side it leans to is added.
+		if SwordFlow.has(clip):
+			_wanted = Vector3(0.0, 0.0, _wanted.z * SwordFlow.lean_of(clip))
+
 		if TidewakeMove.applies(fighter):
 			_wanted += TidewakeMove.coil(move, fighter.move_seconds() / strike)
+
+	elif (
+		fighter.is_attacking()
+		and fighter.current_attack() in [UnarmedFighter.Attack.PUNCH, UnarmedFighter.Attack.KICK]
+	):
+		if fighter.animation_of(move) == FighterMoves.ANIMATION_BY_MOVE[move]:
+			var after := (fighter.move_seconds() - strike) / pace
+			var coil := smoothstep(-0.21, -0.09, after)
+			var release := smoothstep(-0.095, 0.015, after)
+			var settle := 1.0 - smoothstep(0.045, 0.21, after)
+			_wanted = unarmed_turn * lerpf(-0.86, 1.0, release) * coil * settle
 
 	_last_seconds = fighter.move_seconds() if is_cut else INF
 	active = active or not _wanted.is_zero_approx()

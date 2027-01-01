@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 9,
       "NORMAL": 10,
-      "COLOR_0": 11
+      "COLOR_0": 11,
+      "TEXCOORD_0": 25,
+      "TEXCOORD_1": 25
      },
      "indices": 12,
      "material": 2
@@ -324,6 +326,12 @@
    "componentType": 5123,
    "count": 16812,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 25,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -482,12 +490,23 @@
    "byteOffset": 328352,
    "byteLength": 33624,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 192,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "shop_smith.bin",
    "byteLength": 361976
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 192,
+   "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   }
  ]
 }

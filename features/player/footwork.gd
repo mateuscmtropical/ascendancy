@@ -48,9 +48,6 @@ const STRIDE_SPEED: float = 2.0
 ## How high the foot goes over the ground: at least, and per metre of the step.
 const STEP_LIFT: float = 0.05
 const LIFT_PER_METRE: float = 0.09
-## Highest the ankle turns up over the toes (rad) when the leg is short.
-const MAX_HEEL: float = 1.0
-const HEEL_TRIES: int = 8
 const REACH_SHARE: float = 0.985
 ## The hips sink up to this much (m) when a standing foot is out of reach (the raised heel gives
 ## HEEL_REACH of it), this fast (per second): a long step is a deep one.
@@ -61,10 +58,6 @@ const FADE_SECONDS: float = 0.1
 ## An asked arrival takes at least this (s); a foot already this near (m) stays.
 const MIN_ARRIVAL: float = 0.05
 const NEAR_ERROR: float = 0.06
-## With follows_lifted: a foot the clip holds this high (m) over where it rests is not standing,
-## and goes to the clip's place this fast (per second).
-const LIFTED: float = 0.12
-const LIFTED_FOLLOW: float = 22.0
 ## Gone further than this in one frame (m, and m/s) he was put there: no step goes so far.
 const PUT: Vector2 = Vector2(0.6, 30.0)
 ## How fast (m/s, in the world or on ground) the body goes and whether it spins.
@@ -72,15 +65,28 @@ var velocity: Vector3 = Vector3.ZERO
 ## Moving surface the feet stand on (e.g. a platform or Old Barrow's hull); null for world space.
 var ground: Node3D = null
 var is_spinning: bool = false
-## A kick, a hop or a roll inside the clip takes its feet off the ground (the creatures' clips; the
-## hero's say it themselves, HeroFeet).
-var follows_lifted: bool = false
+## The feet the clip itself takes off the ground (the creatures' clips; the hero's, HeroFeet says),
+## and the ones that go out in a lunge.
+var clip_steps: ClipSteps = ClipSteps.new()
+var lunge: LungeSteps = LungeSteps.new()
+## The hips sink no more than this (m) for a foot out of reach, and are held this much higher.
+var deepest: float = MAX_SINK
+var ride: float = 0.0
+## The feet slide under the body until it stops, where the clip has them (HeroFeet): out of a run or
+## of a dodge he brakes in the lunge of the blow, and does not trot to its end.
+var skids: bool = false
 ## Seconds of a step and height of its arc against the hero's.
 var haste: float = 1.0
 var lift: float = 1.0
 ## Blows on the move keep the rhythm of a run (the hero's): the foot furthest behind goes first, and
 ## one out of reach waits until the other is OVERLAP_SHARE into its step, HURRY times as fast.
 var strides: bool = false
+## He leans over his feet and the ground does not (the hero's): they stay as high as the clip has
+## them, or the one ahead went 12 cm under it. A creature leans because the ground does.
+var leans_alone: bool = false
+## Then the ball of a foot is never lower than this (m, in the world): between two clips the pose is
+## a mix of both, and a toe dipped in the ground.
+var lowest: float = -INF
 ## Between two blows on the spot the feet keep their ground (HeroFeet).
 var rooted: RootedStance = RootedStance.new()
 ## Some clips already carry the hips over the front foot (e.g. the bandit's lunge).
@@ -91,36 +97,38 @@ var stride: StrideTurn
 var breath: BattleBreath
 var strike: StrikeShape
 var hit: HitBend
+var points: PointGuard
 
 var _is_held: bool = false
 var _weight: float = 0.0
 var _planted: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _from: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
-## _planted and _from stored in _ground's local space (world space when _ground == null).
+## The same two, on the surface they stand on.
 var _planted_local: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
 var _from_local: Array[Transform3D] = [Transform3D.IDENTITY, Transform3D.IDENTITY]
-var _ground: Node3D = null
-var _ground_transform: Transform3D = Transform3D.IDENTITY
+var _ground: FootGround = FootGround.new()
 ## Progress of each foot's step; 1 = on the ground.
 var _step: Array[float] = [1.0, 1.0]
 var _step_seconds: Array[float] = [SLOW_STEP_SECONDS, SLOW_STEP_SECONDS]
 var _legs: Array[Array] = LEGS
 var _hips: int = -1
-var _thigh_bones: PackedInt32Array = PackedInt32Array([-1, -1])
-var _knee_bones: PackedInt32Array = PackedInt32Array([-1, -1])
+## Thigh, knee, foot and toes of each leg, and the two feet.
+var _leg_bones: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
 var _foot_bones: PackedInt32Array = PackedInt32Array([-1, -1])
-var _toe_bones: PackedInt32Array = PackedInt32Array([-1, -1])
 var _leg_length: float = 0.0
 ## Seconds the feet have to reach the clip's stance (arrive); 0, nobody asked.
 var _arrival: float = 0.0
-## Feet on their way to an asked arrival.
+## Feet on their way to an asked arrival, and feet the clip holds in the air.
 var _arriving: Array[bool] = [false, false]
+var _is_up: Array[bool] = [false, false]
 var _arrives_on_one_foot: bool = false
 ## This leg against HERO_LEG, in the world and in the skeleton's own measure.
 var _size: float = 1.0
 var _own_size: float = 1.0
-## Up in the skeleton's space (some skeletons lie down inside their model).
+## Up in the skeleton's space (some skeletons lie down inside their model): in the world, and of the
+## body itself, which leans.
 var _up: Vector3 = Vector3.UP
+var _own_up: Vector3 = Vector3.UP
 var _sink: float = 0.0
 ## Where the body was, on the ground it stands on.
 var _was_at: Vector3 = Vector3.INF
@@ -128,6 +136,7 @@ var _was_at: Vector3 = Vector3.INF
 
 func _ready() -> void:
 	var skeleton: Skeleton3D = get_skeleton()
+	var leg: Array[StringName] = []
 
 	active = false
 
@@ -136,19 +145,20 @@ func _ready() -> void:
 
 	_legs = LEGS if skeleton.find_bone(LEGS[0][0]) >= 0 else SMALL_LEGS
 	_cache_bones(skeleton)
-	_leg_length = LegReach.length(skeleton, _leg(0))
+	leg.assign(_legs[0].slice(0, 3))
+	_leg_length = LegReach.length(skeleton, leg)
 	_own_size = _leg_length / HERO_LEG
 
 	for bone in HIPS:
 		_hips = maxi(_hips, skeleton.find_bone(bone))
 
+	_own_up = LegReach.rest_up(skeleton, _hips, _foot_bones[0])
+
 
 func _cache_bones(skeleton: Skeleton3D) -> void:
 	for side in 2:
-		_thigh_bones[side] = skeleton.find_bone(_legs[side][0])
-		_knee_bones[side] = skeleton.find_bone(_legs[side][1])
-		_foot_bones[side] = skeleton.find_bone(_legs[side][2])
-		_toe_bones[side] = skeleton.find_bone(_legs[side][3])
+		_leg_bones[side] = PackedInt32Array(_legs[side].map(skeleton.find_bone))
+		_foot_bones[side] = _leg_bones[side][2]
 
 
 ## Has the two legs these steps are for.
@@ -190,8 +200,7 @@ func stand_again() -> void:
 	active = false
 	_step = [1.0, 1.0]
 	_arriving = [false, false]
-	_ground = null
-	_ground_transform = Transform3D.IDENTITY
+	_ground = FootGround.new()
 
 
 func is_held() -> bool:
@@ -209,16 +218,19 @@ func is_stepping(side: int) -> bool:
 
 ## Where the foot of side (0 left, 1 right) stands in the world.
 func planted_at(side: int) -> Vector3:
-	return _ground_xform() * _planted_local[side].origin
+	return _ground.place() * _planted_local[side].origin
 
 
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var to_world: Transform3D = skeleton.global_transform
-	var wanted: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
+	var upright: Transform3D = LegReach.upright(to_world, _own_up)
+	var leaning: Array[Transform3D] = [_foot(skeleton, 0), _foot(skeleton, 1)]
+	var wanted: Array[Transform3D] = leaning.duplicate()
 	var is_skewed: bool = LegReach.is_skewed_bones(skeleton, _foot_bones)
 	var left_behind: Array[bool]
 	var away: Vector3 = Vector3.ZERO
+	var moved: Transform3D
 	var surface: Transform3D
 	var to_surface: Transform3D
 
@@ -236,41 +248,70 @@ func _process_modification_with_delta(delta: float) -> void:
 		_take_feet()
 		return
 
-	surface = _sync_ground()
+	moved = _ground.stand_on(ground)
+	surface = _ground.place()
 	to_surface = surface.affine_inverse()
+
+	for side in 2:
+		_planted_local[side] = (moved * _planted_local[side]).orthonormalized()
+		_from_local[side] = (moved * _from_local[side]).orthonormalized()
 
 	if _was_put(to_surface * to_world.origin, delta):
 		_take_feet()
 
 	for side in 2:
+		var was_up: bool = _is_up[side] and clip_steps.is_on
+
 		_planted[side] = (surface * _planted_local[side]).orthonormalized()
 		_from[side] = (surface * _from_local[side]).orthonormalized()
-		wanted[side] = (to_world * wanted[side]).orthonormalized()
+		leaning[side] = (to_world * leaning[side]).orthonormalized()
+		wanted[side] = (_standing(to_world, upright) * wanted[side]).orthonormalized()
 
-		if follows_lifted and _is_lifted(skeleton, side):
-			_planted[side] = _planted[side].interpolate_with(
-				wanted[side], 1.0 - exp(-LIFTED_FOLLOW * delta)
-			)
-			_planted_local[side] = (to_surface * _planted[side]).orthonormalized()
+		if leans_alone:
+			wanted[side].origin.y = maxf((upright * _foot(skeleton, side)).origin.y, lowest)
+			leaning[side].origin.y = maxf(leaning[side].origin.y, lowest)
+
+		_is_up[side] = _is_lifted(skeleton, side)
+
+		if _is_up[side] or skids:
+			_planted[side] = clip_steps.go(side, _planted[side], wanted[side], surface, delta)
 			_step[side] = 1.0
+			_keep(side)
+
+		if was_up and not _is_up[side]:
+			landed.emit(_planted[side].origin)
+
+		# In a pass of no time (the blow that lands asks for the pose again) no foot goes anywhere:
+		# what the body went until then is still ahead of it.
+		if delta > 0.0:
+			clip_steps.note(side, to_surface * wanted[side])
 
 	left_behind = [_is_left_behind(skeleton, 0), _is_left_behind(skeleton, 1)]
-	_choose_steps(wanted, left_behind)
+
+	if skids:
+		_arrival = 0.0
+	elif lunge.is_on:
+		_lunge(skeleton, wanted)
+	else:
+		_choose_steps(wanted, left_behind)
 
 	for side in 2:
-		var is_hurried: bool = strides and left_behind[1 - side] and not is_stepping(1 - side)
-		var seconds: float = delta * (HURRY if is_hurried else 1.0)
+		var is_alone: bool = left_behind[1 - side] and not is_stepping(1 - side)
+		var pace: float = HURRY if strides and is_alone and not lunge.is_on else 1.0
 
-		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), seconds, to_surface)
+		_move_foot(side, wanted[side], to_world * _hip(skeleton, side), delta, pace)
 
 	for side in 2:
-		if _planted[side].origin.distance_to(wanted[side].origin) > away.length():
-			away = _planted[side].origin - wanted[side].origin
+		var apart: Vector3 = _planted[side].origin - wanted[side].origin
+
+		# The hips keep over the feet that stand, not over one that is on its way.
+		if not _is_up[side] and apart.length() > away.length():
+			away = apart
 
 		wanted[side] = (
 			(
 				to_world.affine_inverse()
-				* wanted[side].interpolate_with(_shown(side, wanted[side]), _weight)
+				* leaning[side].interpolate_with(_shown(side, wanted[side]), _weight)
 			)
 			. orthonormalized()
 		)
@@ -281,7 +322,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	_sink_hips(skeleton, wanted, delta)
 
 	for side in 2:
-		_reach(skeleton, side, rooted.flatten(skeleton, _legs[side], wanted[side], _up))
+		LegReach.stand(
+			skeleton,
+			_leg_bones[side],
+			rooted.flatten(skeleton, _legs[side], wanted[side], _up),
+			_toes(skeleton, side),
+			_longest(skeleton, side),
+			_up
+		)
 
 
 ## The body is all at once somewhere else (it came back to life, it changed place): its feet are
@@ -301,18 +349,24 @@ func _measure() -> void:
 	_up = (to_world.inverse() * Vector3.UP).normalized()
 
 
-## The clip holds that foot in the air.
+## The body as its feet have it: a clip that steps by itself steps on the ground, that does not lean
+## with him. Under the others the feet lean with the body, or their lunges would throw the legs.
+func _standing(body: Transform3D, upright: Transform3D) -> Transform3D:
+	return upright if clip_steps.is_on else body
+
+
+## The clip holds that foot off the ground: it is this high over where it rests (ClipSteps).
 func _is_lifted(skeleton: Skeleton3D, side: int) -> bool:
 	var foot: int = _foot_bones[side]
 	var rest: Vector3 = skeleton.get_bone_global_rest(foot) * _toes(skeleton, side)
 
-	return (_foot(skeleton, side).origin - rest).dot(_up) > LIFTED * _own_size
+	return clip_steps.is_up(side, (_foot(skeleton, side).origin - rest).dot(_own_up), _own_size)
 
 
 ## Lowers the hips until the feet on the ground are within reach (feet: where they show, skeleton
 ## space).
 func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) -> void:
-	var deepest: float = 0.0
+	var asked: float = 0.0
 	var parent: int = skeleton.get_bone_parent(_hips)
 	var above: Basis = skeleton.get_bone_global_pose(parent).basis if parent >= 0 else Basis()
 
@@ -323,11 +377,10 @@ func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) ->
 		var highest: float = sqrt(maxf(reach * reach - away * away, 0.0))
 
 		if not is_stepping(side):
-			deepest = maxf(deepest, leg.dot(_up) - highest)
+			asked = maxf(asked, leg.dot(_up) - highest)
 
-	_sink = lerpf(
-		_sink, minf(deepest, MAX_SINK * _own_size) * _weight, 1.0 - exp(-SINK_FOLLOW * delta)
-	)
+	asked = minf(asked, deepest * _own_size) - ride * _own_size
+	_sink = lerpf(_sink, asked * _weight, 1.0 - exp(-SINK_FOLLOW * delta))
 	skeleton.set_bone_pose_position(
 		_hips, skeleton.get_bone_pose_position(_hips) - above.inverse() * (_up * _sink)
 	)
@@ -335,57 +388,24 @@ func _sink_hips(skeleton: Skeleton3D, feet: Array[Transform3D], delta: float) ->
 
 func _take_feet() -> void:
 	var skeleton: Skeleton3D = get_skeleton()
-	var live: Node3D = _live_ground()
-	var surface: Transform3D = live.global_transform if live != null else Transform3D.IDENTITY
-	var to_surface: Transform3D = surface.affine_inverse()
+	var body: Transform3D = skeleton.global_transform
+	var standing: Transform3D = _standing(body, LegReach.upright(body, _own_up))
 
-	_ground = live
-	_ground_transform = surface
+	_ground.stand_on(ground)
 
 	for side in 2:
-		_planted[side] = (skeleton.global_transform * _foot(skeleton, side)).orthonormalized()
+		_planted[side] = (standing * _foot(skeleton, side)).orthonormalized()
 		_from[side] = _planted[side]
-		_planted_local[side] = (to_surface * _planted[side]).orthonormalized()
+		_keep(side)
 		_from_local[side] = _planted_local[side]
 		_step[side] = 1.0
+		# one already in the air goes on with the clip from here, not from where it last saw it
+		clip_steps.note(side, _planted_local[side])
 
 
-func _live_ground() -> Node3D:
-	return ground if is_instance_valid(ground) and ground.is_inside_tree() else null
-
-
-func _ground_xform() -> Transform3D:
-	if is_instance_valid(_ground) and _ground.is_inside_tree():
-		return _ground.global_transform
-
-	return _ground_transform if _ground != null else Transform3D.IDENTITY
-
-
-func _sync_ground() -> Transform3D:
-	var live: Node3D = _live_ground()
-	var surface: Transform3D = live.global_transform if live != null else Transform3D.IDENTITY
-
-	if live != _ground:
-		var previous: Transform3D = _ground_xform()
-		var remap: Transform3D = surface.affine_inverse() * previous
-
-		for side in 2:
-			_planted_local[side] = (remap * _planted_local[side]).orthonormalized()
-			_from_local[side] = (remap * _from_local[side]).orthonormalized()
-
-		_ground = live
-
-	_ground_transform = surface
-
-	return surface
-
-
-func _leg(side: int) -> Array[StringName]:
-	var bones: Array[StringName] = []
-
-	bones.assign(_legs[side].slice(0, 3))
-
-	return bones
+## The place of that foot now is kept on the surface it stands on.
+func _keep(side: int) -> void:
+	_planted_local[side] = (_ground.place().affine_inverse() * _planted[side]).orthonormalized()
 
 
 ## The foot's turn at the root of its toes: the point that stands (the heel rolls over it).
@@ -396,13 +416,13 @@ func _foot(skeleton: Skeleton3D, side: int) -> Transform3D:
 
 
 func _hip(skeleton: Skeleton3D, side: int) -> Vector3:
-	return skeleton.get_bone_global_pose(_thigh_bones[side]).origin
+	return skeleton.get_bone_global_pose(_leg_bones[side][0]).origin
 
 
 ## From the ankle, in the foot's turn; a clip may swell the bones (the slime's).
 func _toes(skeleton: Skeleton3D, side: int) -> Vector3:
 	var foot: int = _foot_bones[side]
-	var toes: int = _toe_bones[side]
+	var toes: int = _leg_bones[side][3]
 	var swell: float = skeleton.get_bone_global_pose(foot).basis.get_scale().y
 
 	if toes < 0:
@@ -422,7 +442,7 @@ func _longest(skeleton: Skeleton3D, side: int) -> float:
 
 ## The straight leg as long as the clip shows it now.
 func _length(skeleton: Skeleton3D, side: int) -> float:
-	var knee: Vector3 = skeleton.get_bone_global_pose(_knee_bones[side]).origin
+	var knee: Vector3 = skeleton.get_bone_global_pose(_leg_bones[side][1]).origin
 	var ankle: Vector3 = skeleton.get_bone_global_pose(_foot_bones[side]).origin
 
 	return _hip(skeleton, side).distance_to(knee) + knee.distance_to(ankle)
@@ -480,6 +500,27 @@ func _choose_steps(wanted: Array[Transform3D], left_behind: Array[bool]) -> void
 			)
 
 
+## A foot at a time goes to where the strike needs it; one that stays drags when it is out of reach.
+func _lunge(skeleton: Skeleton3D, wanted: Array[Transform3D]) -> void:
+	var front: int = 0 if (wanted[0].origin - wanted[1].origin).dot(_ahead()) > 0.0 else 1
+
+	_arrival = 0.0
+
+	for side in 2:
+		var away: float = _error(side, wanted[side].translated(lunge.ahead))
+		var seconds: float = lunge.step_of(side, side == front, away)
+		var hip: Vector3 = skeleton.global_transform * _hip(skeleton, side)
+		var reach: float = (_length(skeleton, side) / _own_size * REACH_SHARE + HEEL_REACH) * _size
+
+		if seconds > 0.0 and not (is_stepping(0) or is_stepping(1) or _is_up[1 - side]):
+			_lift_foot(side, seconds)
+		elif not is_stepping(side) and not _is_up[side]:
+			_planted[side].origin = LegReach.dragged(
+				_planted[side].origin, hip + Vector3.DOWN * deepest * _size, reach
+			)
+			_keep(side)
+
+
 func _ahead() -> Vector3:
 	return get_skeleton().global_basis.z.normalized()
 
@@ -511,21 +552,15 @@ func _error(side: int, wanted: Transform3D) -> float:
 
 
 func _is_turned(side: int, wanted: Transform3D) -> bool:
-	var turn: float = absf(angle_difference(_yaw(_planted[side]), _yaw(wanted)))
+	var turn: float = absf(angle_difference(LegReach.yaw(_planted[side]), LegReach.yaw(wanted)))
 
 	return not is_spinning and turn > STEP_TURN
 
 
-## The bearing of a foot: its toes point along the bone's +Y.
-static func _yaw(foot: Transform3D) -> float:
-	return atan2(foot.basis.y.x, foot.basis.y.z)
-
-
-func _move_foot(
-	side: int, wanted: Transform3D, hip: Vector3, delta: float, to_surface: Transform3D
-) -> void:
+func _move_foot(side: int, wanted: Transform3D, hip: Vector3, delta: float, pace: float) -> void:
 	var landing: Transform3D = wanted.orthonormalized()
 	var lead: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	var before: float = _step[side]
 	var left: float
 	var ahead: float
 	var room: float
@@ -533,21 +568,48 @@ func _move_foot(
 	if not is_stepping(side):
 		return
 
-	_step[side] = minf(_step[side] + delta / _step_seconds[side], 1.0)
+	_step[side] = minf(before + delta * pace / _step_seconds[side], 1.0)
 	left = (1.0 - _step[side]) * _step_seconds[side]
 	ahead = (wanted.origin - hip).dot(lead.normalized())
 	room = clampf(HERO_LEG * _size * LANDING_SHARE - ahead, 0.0, MAX_LEAD * _size)
-	landing.origin += lead * left
+	landing.origin += lunge.ahead if lunge.is_on else lead * left
 
-	if not _arriving[side] or _arrives_on_one_foot:
+	if not lunge.is_on and (not _arriving[side] or _arrives_on_one_foot):
 		landing.origin += (lead * LEAD_SECONDS).limit_length(room)
 
-	_planted[side] = _from[side].interpolate_with(landing, smoothstep(0.0, 1.0, _step[side]))
-	_planted_local[side] = (to_surface * _planted[side]).orthonormalized()
+	if clip_steps.is_on:
+		_go_on(side, landing, before, clip_steps.fastest * delta)
+	else:
+		_planted[side] = _from[side].interpolate_with(landing, smoothstep(0.0, 1.0, _step[side]))
+
+	_keep(side)
 
 	if not is_stepping(side):
 		_arriving[side] = false
 		landed.emit(_planted[side].origin)
+
+
+## The step goes on from where the foot is, no further than most (m), later if it has to: a landing
+## that changes under it, as the clip moves it, does not throw the foot.
+func _go_on(side: int, landing: Transform3D, before: float, most: float) -> void:
+	var share: float = _share_of_what_is_left(before, _step[side])
+	var way: float = _planted[side].origin.distance_to(landing.origin) * share
+
+	if way > most:
+		_step[side] = lerpf(before, _step[side], most / way)
+		share = _share_of_what_is_left(before, _step[side])
+
+	_planted[side] = _planted[side].interpolate_with(landing, share)
+
+
+## The part of the way still ahead that a step goes between these two moments of it (0-1).
+static func _share_of_what_is_left(before: float, now: float) -> float:
+	var done: float = smoothstep(0.0, 1.0, before)
+
+	if now >= 1.0:
+		return 1.0
+
+	return (smoothstep(0.0, 1.0, now) - done) / maxf(1.0 - done, 0.0001)
 
 
 ## Where the foot shows: on its place, at the height the clip gives it (a step up or down under
@@ -559,7 +621,9 @@ func _shown(side: int, wanted: Transform3D) -> Transform3D:
 	var arc: float = (
 		sin(PI * _step[side]) * lift * (STEP_LIFT * _size + LIFT_PER_METRE * way.length())
 	)
-	var turn: float = 0.0 if is_spinning else angle_difference(_yaw(wanted), _yaw(shown))
+	var turn: float = (
+		0.0 if is_spinning else angle_difference(LegReach.yaw(wanted), LegReach.yaw(shown))
+	)
 
 	if rooted.is_on and way.dot(shown.origin - _planted[1 - side].origin) < 0.0:
 		arc *= RootedStance.LOW_ARC
@@ -568,32 +632,3 @@ func _shown(side: int, wanted: Transform3D) -> Transform3D:
 	shown.origin.y = wanted.origin.y + (arc if is_stepping(side) else 0.0)
 
 	return shown
-
-
-## Bends the leg so the toes stand at target (skeleton space); short of it,
-## the heel comes up over the toes.
-func _reach(skeleton: Skeleton3D, side: int, target: Transform3D) -> void:
-	var hip: Vector3 = _hip(skeleton, side)
-	var longest: float = _longest(skeleton, side)
-	var toes: Vector3 = target.origin
-	var ankle: Vector3 = target * -_toes(skeleton, side)
-	var axis: Vector3 = _up.cross((toes - ankle).slide(_up))
-	var raised: Transform3D = Transform3D(target.basis, ankle)
-	var angle: float = 0.0
-
-	axis = axis.normalized()
-
-	for attempt in HEEL_TRIES:
-		var reach: float = hip.distance_to(raised.origin)
-
-		if reach <= longest or axis.is_zero_approx():
-			break
-
-		angle = MAX_HEEL * (attempt + 1) / HEEL_TRIES
-		raised.basis = Basis(axis, angle) * target.basis
-		raised.origin = toes + Basis(axis, angle) * (ankle - toes)
-
-	LegReach.plant_bones(skeleton, _thigh_bones[side], _knee_bones[side], _foot_bones[side], raised)
-
-	if angle > 0.0 and _toe_bones[side] >= 0:
-		CastTension.turn_bone_in_body(skeleton, _toe_bones[side], axis, -angle)

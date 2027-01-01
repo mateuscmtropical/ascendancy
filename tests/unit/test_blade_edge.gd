@@ -4,6 +4,8 @@ extends GutTest
 ## deixava o giro em volta dela solto, e o corte horizontal de duas mãos batia de chapa (99 graus
 ## entre o fio e o caminho da lâmina), os de cima a 43-64 e só os diagonais perto de 25.
 ## O gerador (tools_src/sword_rig.py, edge_rolls) gira a mão em volta do cabo no trecho rápido.
+## Os cortes da espada nos clipes dela (SwordFlow, tools_src/sword_flow.py) não eram medidos, e o
+## diagonal, os que sobem e o que sai do rolamento batiam de chapa (média de 27 a 53 graus).
 
 const CUT_CLIPS: Array[StringName] = [
 	&"melee/Slash_Diagonal",
@@ -30,6 +32,11 @@ const FAST_SHARE: float = 0.5
 ## Graus entre o fio e o caminho da lâmina: 0 é o fio na frente, 90 a chapa, 180 as costas.
 const MAX_MEAN_DEGREES: float = 15.0
 const MAX_WORST_DEGREES: float = 35.0
+## Nos clipes da espada o corte é o trecho rápido em volta do golpe, a até estas amostras dele: nos
+## cortes curtos a lâmina vai tão depressa na armada quanto nele.
+const STRIKE_SAMPLES: int = 4
+## A estocada não corta com o fio.
+const THRUST: FighterMoves.Move = FighterMoves.Move.DRIVING_THRUST
 
 var _poser: MeleePoser
 
@@ -40,15 +47,42 @@ func before_each() -> void:
 
 
 func test_the_edge_leads_the_cut(clip: StringName = use_parameters(CUT_CLIPS)) -> void:
-	var off: Array[float] = _edge_off_the_cut(clip)
+	_assert_the_edge_leads(clip, _edge_off_the_cut(clip))
+
+
+func test_the_edge_leads_the_cuts_of_the_sword(cut: Array = use_parameters(_sword_cuts())) -> void:
+	var strike: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[cut[1]]
+
+	_assert_the_edge_leads(
+		cut[0], _edge_off_the_cut(cut[0], roundi(strike / MeleePoser.SAMPLE_SECONDS))
+	)
+
+
+func _assert_the_edge_leads(clip: StringName, off: Array[float]) -> void:
 	var total: float = off.reduce(func(sum: float, angle: float) -> float: return sum + angle, 0.0)
 
 	assert_lt(total / off.size(), MAX_MEAN_DEGREES, "%s: o fio não vai na frente do corte" % clip)
 	assert_lt(off.max(), MAX_WORST_DEGREES, "%s: a lâmina vira de chapa no meio do corte" % clip)
 
 
-## Em cada amostra do trecho rápido do clipe, os graus entre o fio e o caminho da lâmina.
-func _edge_off_the_cut(clip: StringName) -> Array[float]:
+## Cada corte da espada nos clipes dela: o clipe e o golpe.
+func _sword_cuts() -> Array:
+	var cuts: Array = []
+
+	for hold in SwordFlow.END_BY_HOLD:
+		for weapon: String in ["espada_curta", "espada_renegada"]:
+			var clips: Dictionary = SwordFlow.move_clips(hold, weapon, FighterMoves.Moveset.CUT)
+
+			for move: FighterMoves.Move in clips:
+				if move != THRUST:
+					cuts.append([clips[move], move])
+
+	return cuts
+
+
+## Em cada amostra do trecho rápido do clipe (em volta da amostra `strike`, quando ela é dada), os
+## graus entre o fio e o caminho da lâmina.
+func _edge_off_the_cut(clip: StringName, strike: int = -1) -> Array[float]:
 	var points: Array[Vector3] = []
 	var blades: Array[Vector3] = []
 	var edges: Array[Vector3] = []
@@ -69,7 +103,7 @@ func _edge_off_the_cut(clip: StringName) -> Array[float]:
 
 		ways.append(travel - blades[index] * travel.dot(blades[index]))
 
-	stretch = _fast_stretch(ways)
+	stretch = _fast_stretch(ways, strike)
 
 	for index in range(stretch.x, stretch.y + 1):
 		off.append(rad_to_deg(edges[index].angle_to(ways[index])))
@@ -77,11 +111,14 @@ func _edge_off_the_cut(clip: StringName) -> Array[float]:
 	return off
 
 
-## Primeira e última amostra do trecho rápido em volta da mais rápida.
-func _fast_stretch(ways: Array[Vector3]) -> Vector2i:
+## Primeira e última amostra do trecho rápido em volta da mais rápida (a mais rápida perto do golpe,
+## quando ele é dado).
+func _fast_stretch(ways: Array[Vector3], strike: int) -> Vector2i:
 	var speeds: Array = ways.map(func(way: Vector3) -> float: return way.length())
-	var fastest: float = speeds.max()
-	var stretch: Vector2i = Vector2i.ONE * speeds.find(fastest)
+	var first: int = maxi(strike - STRIKE_SAMPLES, 0) if strike >= 0 else 0
+	var near: Array = speeds.slice(first, strike + STRIKE_SAMPLES + 1) if strike >= 0 else speeds
+	var fastest: float = near.max()
+	var stretch: Vector2i = Vector2i.ONE * (first + near.find(fastest))
 
 	while stretch.x > 0 and speeds[stretch.x - 1] >= fastest * FAST_SHARE:
 		stretch.x -= 1

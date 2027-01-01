@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 9,
       "NORMAL": 10,
-      "COLOR_0": 11
+      "COLOR_0": 11,
+      "TEXCOORD_0": 37,
+      "TEXCOORD_1": 37
      },
      "indices": 12,
      "material": 2
@@ -468,6 +470,12 @@
    "componentType": 5123,
    "count": 102,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 37,
+   "componentType": 5126,
+   "count": 87,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -701,12 +709,23 @@
    "byteOffset": 64656,
    "byteLength": 204,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 696,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "wick_garden_far.bin",
    "byteLength": 64860
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 696,
+   "uri": "data:application/octet-stream;base64,MzPzP2ZmRkAzM/M/0IVqQHlN7z/jSnBAMTTkPxgvdUDol9M/ynN4QAAAwD+amXlAGGisP8pzeEDQy5s/GC91QIiykD/jSnBAzcyMP9CFakDNzIw/ZmZGQM3M/EAzM6NAzcz8QFh8tUBe0/tA50i4QAwN+UBfqLpA+uX0QEU+vEAAAPBAzcy8QAYa60BFPrxA9PLmQF+oukCiLORA50i4QDMz40BYfLVAMzPjQDMzo0CamTlAMzOjQJqZOUBYfLVAvqY3QOdIuEAZGjJAX6i6QPXLKUBFPrxAAQAgQM3MvEALNBZART68QOflDUBfqLpAQlkIQOdIuEBmZgZAWHy1QGZmBkAzM6NAzcy8QGZmRkDNzLxAsPhqQF7Tu0DOkXBADA25QL5QdUD65bRAiXx4QAAAsECamXlABhqrQIl8eED08qZAvlB1QKIspEDOkXBAMzOjQLD4akAzM6NAZmZGQGZmZj9mZkZAZmZmP7D4akDyml4/zpFwQGFoSD++UHVA0S8nP4l8eEABAAA/mpl5QGKgsT6JfHhAhl5ePr5QdUA2lAU+zpFwQM3MzD2w+GpAzczMPWZmRkDNzJxAzczMPc3MnEBmZmY/MzODQGZmZj8zM4NAzczMPZqZOUAzM4NAmpk5QM3MnEBmZgZAzcycQGZmBkAzM4NAzcycQDMzo0DNzJxAzcy8QDMzg0DNzLxAMzODQDMzo0DNzPxAMzODQM3M/EDNzJxAMzPjQM3MnEAzM+NAMzODQGZmZj/NzMw9ZmZmP2ZmZj/NzMw9ZmZmP83MzD3NzMw9zcz8QGZmBkDNzPxAmpk5QDMz40CamTlAMzPjQGZmBkDNzJxAMzODQM3MnEDNzJxAMzODQM3MnEAzM4NAMzODQM3M/EBmZkZAzcz8QJqZeUAzM+NAmpl5QDMz40BmZkZA"
   }
  ]
 }

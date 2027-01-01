@@ -3222,7 +3222,8 @@
       "POSITION": 389,
       "NORMAL": 390,
       "TEXCOORD_0": 391,
-      "COLOR_0": 392
+      "COLOR_0": 392,
+      "TEXCOORD_1": 398
      },
      "indices": 2,
      "material": 7
@@ -7527,6 +7528,12 @@
    "componentType": 5123,
    "count": 14796,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 398,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -9917,6 +9924,12 @@
    "byteLength": 29592,
    "byteOffset": 11548904,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 192,
+   "target": 34962
   }
  ],
  "samplers": [
@@ -9929,6 +9942,11 @@
   {
    "byteLength": 11578496,
    "uri": "shop_seminary_interior.bin"
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 192,
+   "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   }
  ]
 }
