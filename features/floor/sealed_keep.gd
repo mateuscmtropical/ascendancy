@@ -4,11 +4,10 @@ extends Dungeon
 ## escada de cerco que pulava o muro, e o portão das treze espadas (tools_src/gate_of_swords.py),
 ## diante do qual o herói escolhe se entra (KeepDoor), entre a torre e o torreão da casa de portão
 ## (tools_src/build_dungeon_kit_gatehouse.py). A masmorra de dentro é a KeepHalls, com o chefe, as
-## armaduras e o baú; aqui fora não há posto nem luta.
+## armaduras e o baú; aqui fora ficam as que caíram e as mais fracas (KeepYard).
 
 const GATEHOUSE: String = "res://art/dungeons/gatehouse_kit.glb"
 const KITS: Array[String] = DungeonKeep.KITS + [GATEHOUSE, HallFlames.KIT]
-const GONE: Array[String] = ["Siege stair"]
 ## O portão na planta do castelo, e para onde olha a frente dele. A planta ainda guarda ali o
 ## antigo (oath_gate), de que só ficou o sólido (KeepShell.OUTER).
 const GATE: Vector3 = Vector3(0.0, 12.8, 16.0)
@@ -36,6 +35,7 @@ const FRONT: Array[Array] = [
 
 var keep: KeepShell
 var door: KeepDoor
+var yard: KeepYard
 
 
 func arena_center() -> Vector3:
@@ -50,7 +50,7 @@ func station_boss(hero: Node3D) -> BossFight:
 
 
 func guard_pens() -> Array[CreaturePen]:
-	return []
+	return [yard.pen]
 
 
 func follow_sky(day_night: DayNightCycle) -> void:
@@ -62,7 +62,7 @@ func _build() -> void:
 
 	rotation.y = PI
 	_kit = DungeonKit.of_all(KITS)
-	keep = KeepShell.raise(GONE)
+	keep = KeepShell.raise(ArmorKeepPlan.GONE)
 	add_child(keep)
 	door = KeepDoor.make(null, REACH, DOORSTEP)
 	door.transform = front
@@ -71,6 +71,8 @@ func _build() -> void:
 	add_child(_body)
 	FRONT.map(_dress_front.bind(front))
 	add_child(HallFlames.kindle(FRONT.map(_burning.bind(front))))
+	yard = KeepYard.make(_kit, front, transform)
+	add_child(yard)
 
 
 ## Com a pedra fria do resto do castelo.

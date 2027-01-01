@@ -87,11 +87,15 @@ func blend_height(x: float, z: float, natural_height: float) -> float:
 
 
 ## Quanto o chão é terra batida de um lugar: 1 no miolo, 0 a EARTH_FADE metros dele. Onde há planta
-## desenhada, só em volta das casas.
+## desenhada, só em volta das casas; diante de um portão, onde se pisou.
 func earth_share(x: float, z: float) -> float:
 	var share: float = 0.0
 
 	for place: WildsPlace in near(x, z):
+		if place.yard != null and place.yard.reach.has_point(Vector2(x, z)):
+			share = maxf(share, place.yard.share_at(Vector2(x, z)))
+			continue
+
 		var away: float = place.distance_to_earth(x, z)
 
 		if away < place.earth_fade and place.layout != null:
@@ -100,6 +104,24 @@ func earth_share(x: float, z: float) -> float:
 			share = maxf(share, 1.0 - smoothstep(0.0, place.earth_fade, away))
 
 	return share
+
+
+## A cor da terra batida do ponto.
+func soil_at(x: float, z: float) -> Color:
+	for place: WildsPlace in near(x, z):
+		if place.yard != null and place.yard.reach.has_point(Vector2(x, z)):
+			return place.yard.soil_at(Vector2(x, z))
+
+	return WildsChunkBuilder.PACKED_EARTH
+
+
+## O pátio que manda na relva da área, só com o que a alcança (null onde não há um).
+func yard_near(area: Rect2) -> WornYard:
+	for place: WildsPlace in near(area.get_center().x, area.get_center().y):
+		if place.yard != null:
+			return place.yard.near(area)
+
+	return null
 
 
 ## O ponto está numa rua de cidade ou vila, ou a menos de `margin` metros dela.
@@ -136,14 +158,19 @@ func free_spot(point: Vector2, radius: float) -> Vector2:
 	return point
 
 
-## Fração da densidade normal de flora: 0 no chão limpo, 1 a FLORA_RING metros dele.
+## Fração da densidade normal de flora: 0 no chão limpo e no caminho gasto até um portão, 1 a
+## FLORA_RING metros do chão limpo.
 func flora_share(x: float, z: float) -> float:
 	var nearest: float = INF
+	var beside_path: float = 1.0
 
 	for place: WildsPlace in near(x, z):
 		nearest = minf(nearest, WildsPlace.distance_to_rect(place.bare(), x, z))
 
-	return smoothstep(0.0, FLORA_RING, nearest)
+		if place.yard != null and place.yard.reach.has_point(Vector2(x, z)):
+			beside_path = place.yard.flora_share(Vector2(x, z))
+
+	return smoothstep(0.0, FLORA_RING, nearest) * beside_path
 
 
 ## Lugares cuja grade cobre o ponto.

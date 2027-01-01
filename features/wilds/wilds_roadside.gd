@@ -44,6 +44,25 @@ static func lawn_near(clearing: WildsClearing, corner: Vector2) -> Rect2:
 	return Rect2() if clearing == null else clearing.pads.lawn_at(middle)
 
 
+## O pátio pisado de um portão que manda no ladrilho de relva com esse canto (null sem um).
+static func yard_near(clearing: WildsClearing, corner: Vector2) -> WornYard:
+	var tile: Rect2 = Rect2(corner, Vector2.ONE * WildsGrass.TILE_SIZE)
+
+	return null if clearing == null else clearing.pads.yard_near(tile)
+
+
+## A relva pode nascer em volta desse vértice do chão (alpha: quanto ele é terra, areia ou água).
+## Onde há um pátio pisado, a terra e as paredes dele são assunto de cada tufo.
+static func is_turf(clearing: WildsClearing, yard: WornYard, spot: Vector2, alpha: float) -> bool:
+	if yard != null:
+		return alpha < WildsGrass.SHORE_LIMIT or yard.is_own_soil(spot, alpha)
+
+	return (
+		alpha < WildsGrass.SHORE_LIMIT
+		and (clearing == null or not clearing.is_built(spot.x, spot.y))
+	)
+
+
 ## Quanto da altura o tufo tem (0 = não nasce). road_spot: WildsRoadMap.spot_at; draw: o sorteio
 ## dele.
 static func tuft_height(road_spot: Vector3, draw: float) -> float:
@@ -60,8 +79,13 @@ static func tuft_height(road_spot: Vector3, draw: float) -> float:
 
 ## A cor da relva que nasce num vértice do chão: sem a da terra batida e da areia, que vai no alfa
 ## dele. O ladrilho leva a cor de quatro cantos só: um canto numa trilha avermelhava 16 m de relva.
-static func tuft_tint(clearing: WildsClearing, spot: Vector2, ground: Color) -> Color:
+static func tuft_tint(
+	clearing: WildsClearing, spot: Vector2, ground: Color, yard: WornYard = null
+) -> Color:
 	var bare: float = smoothstep(BARE.x, BARE.y, ground.a)
+
+	if yard != null:
+		return yard.grass_at(spot, ground.lerp(WildsChunkBuilder.MEADOW_GRASS, bare))
 
 	if clearing != null and clearing.pads.earth_share(spot.x, spot.y) > 0.0:
 		return WildsChunkBuilder.MEADOW_GRASS

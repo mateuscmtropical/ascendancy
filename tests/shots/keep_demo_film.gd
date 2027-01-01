@@ -3,6 +3,8 @@ extends Node3D
 ## --fixed-fps 30). Rodar com --keep entre os argumentos do jogo, que é o que põe o herói diante do
 ## portão. Tomadas ([--takes=nome,...]; sem isso, todas):
 ##   fachada: a câmera chega ao castelo pela estrada;
+##   patio: o herói derruba as armaduras fracas que se levantam diante do portão (HallPilot, com
+##   [--seed=N]);
 ##   entrada: o herói anda até o portão, escolhe entrar e aparece ao pé do fogo (a primeira espera
 ##   os salões se erguerem, a não ser com --ready, que os ergue antes, como a tela de carregamento);
 ##   saida: sai pela mesma porta e volta ao degrau do portão;
@@ -28,8 +30,14 @@ const STILLS: Array[Array] = [
 	[Vector3(-16.0, 4.0, 52.0), Vector3(2.0, 11.0, 0.0)],
 	[Vector3(1.0, 1.9, 15.0), Vector3(0.0, 6.4, 0.0)],
 	[Vector3(34.0, 22.0, 60.0), Vector3(0.0, 8.0, 0.0)],
+	[Vector3(10.5, 1.5, 23.0), Vector3(-4.0, 1.4, 5.0)],
+	[Vector3(-11.0, 1.5, 24.0), Vector3(4.0, 1.0, 8.0)],
+	[Vector3(2.0, 9.0, 32.0), Vector3(0.0, 0.0, 13.0)],
 ]
 const STILL_FRAMES: int = 40
+## A luta do pátio: até quando, e até onde do portão vai a tropa dele.
+const YARD_SECONDS: float = 80.0
+const YARD_REACH: float = 40.0
 const WALK_LIMIT_SECONDS: float = 14.0
 const CHOICE_SECONDS: float = 1.4
 ## Depois de ele aparecer lá dentro: no filme, e quando a tomada é de outra coisa.
@@ -145,6 +153,44 @@ func _film_fachada() -> void:
 	_show_words(true)
 
 
+func _film_patio() -> void:
+	var pilot: HallPilot = HallPilot.new(_player, int(_arguments.get("--seed", "0")))
+	var band: Array = _wilds.find_children("*", "Creature", true, false).filter(_guards_the_yard)
+	var step: float = get_physics_process_delta_time()
+	var first: int = Engine.get_process_frames()
+
+	_player.make_camera_current()
+	(_player.get_node(^"WeaponHands") as WeaponHands).set_armed(true)
+	await _until(
+		func() -> bool:
+			pilot.play(band.filter(is_instance_valid), step)
+			_combat.vitals.restore(Vitals.Pool.STAMINA, 1.0)
+
+			return not band.any(_still_stands),
+		YARD_SECONDS
+	)
+	pilot.let_go()
+	print(
+		(
+			"DEMO pátio: %d armaduras, de pé %d, vida %.2f"
+			% [band.size(), band.filter(_still_stands).size(), _combat.vitals.share(HEALTH)]
+		)
+	)
+	await get_tree().create_timer(EXTRA_SECONDS).timeout
+	_cut("patio", first)
+
+
+func _guards_the_yard(one: Creature) -> bool:
+	return (
+		one.species == Creature.Species.LIVING_ARMOR
+		and one.global_position.distance_to(_door.global_position) < YARD_REACH
+	)
+
+
+static func _still_stands(one: Variant) -> bool:
+	return is_instance_valid(one) and not (one as Creature).vitals.is_dead()
+
+
 func _film_entrada() -> void:
 	var first: int
 	var gone: float = 0.0
@@ -156,6 +202,7 @@ func _film_entrada() -> void:
 
 	while _away() > KeepDoor.DOORSTEP * 1.6 and gone < WALK_LIMIT_SECONDS:
 		gone += get_physics_process_delta_time()
+		_turn_camera(_door.global_position, get_physics_process_delta_time())
 		await get_tree().physics_frame
 
 	Input.action_release(&"move_forward")
