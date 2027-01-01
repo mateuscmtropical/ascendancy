@@ -52,6 +52,17 @@ func test_backing_off_opens_distance_and_pressing_stops_short() -> void:
 	assert_eq(_footing.pace(Vector3(0.0, 0.0, 1.5), SPEED), Vector3.ZERO)
 
 
+func test_whoever_pressed_up_to_the_hero_goes_round_him() -> void:
+	var hero: Node3D = add_child_autofree(Node3D.new())
+	var boss: Boss = _boss(hero)
+
+	hero.position = Vector3(0.0, 0.0, 1.5)
+	boss._footing.way = BossFooting.Way.PRESS
+	boss._footing.shift(boss, STEP)
+	assert_eq(boss._footing.way, BossFooting.Way.CIRCLE)
+	assert_gt(boss.global_position.length(), 0.0)
+
+
 func test_a_waiting_boss_moves_and_keeps_his_eyes_on_the_hero() -> void:
 	var hero: Node3D = add_child_autofree(Node3D.new())
 	var boss: Boss = _boss(hero)

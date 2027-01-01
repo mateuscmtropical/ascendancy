@@ -93,7 +93,7 @@ func test_a_chained_blow_skips_its_start_and_still_warns() -> void:
 
 	assert_almost_eq(
 		_boss.seconds_to_strike(),
-		rake["strikes"][0].x - rake["link"],
+		(rake["strikes"][0].x - rake["link"]) / rake["pace"],
 		0.06,
 		"the pace of a blow changes a little each time (BossTempo)"
 	)

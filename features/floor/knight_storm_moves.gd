@@ -14,19 +14,19 @@ const NEVER_FIRST: Vector2 = Vector2(INF, INF)
 const ONSET: Dictionary = {
 	"strikes":
 	[
-		Vector4(0.9, 36.0, 3.3, 170.0),
-		Vector4(1.55, 32.0, 3.3, 150.0),
-		Vector4(2.2, 32.0, 3.3, 150.0),
-		Vector4(2.85, 36.0, 3.2, 90.0),
-		Vector4(3.5, 40.0, 3.4, 60.0),
+		Vector4(0.75, 36.0, 3.3, 170.0),
+		Vector4(1.25, 32.0, 3.3, 150.0),
+		Vector4(1.75, 32.0, 3.3, 150.0),
+		Vector4(2.25, 36.0, 3.2, 90.0),
+		Vector4(2.75, 40.0, 3.4, 60.0),
 	],
 	"steps":
 	[
-		Vector3(0.36, 0.86, 6.0),
-		Vector3(1.3, 1.55, 1.0),
-		Vector3(1.95, 2.2, 1.0),
-		Vector3(2.6, 2.85, 0.8),
-		Vector3(3.25, 3.5, 1.0),
+		Vector3(0.3, 0.717, 6.0),
+		Vector3(1.05, 1.25, 1.0),
+		Vector3(1.55, 1.75, 1.0),
+		Vector3(2.05, 2.25, 0.8),
+		Vector3(2.55, 2.75, 1.0),
 	],
 	"hops": [0.7, 0.0, 0.0, 0.0, 0.0],
 	"recover": 1.2,
@@ -34,7 +34,7 @@ const ONSET: Dictionary = {
 	"weight": 5.0,
 	"phases": [3],
 	"with": KnightArms.SWORD,
-	"carry": 0.2,
+	"carry": 0.15,
 	"link": 0.0,
 	"steady": true,
 	"slams": true,
@@ -43,25 +43,25 @@ const ONSET: Dictionary = {
 }
 ## Out of that crouch he rips the blade up and goes with it, hangs over the prey, and falls.
 const FALL: Dictionary = {
-	"strikes": [Vector4(0.6, 30.0, 3.2, 80.0), Vector4(1.9, 70.0, 3.6, 120.0)],
-	"steps": [Vector3(0.4, 0.6, 0.6), Vector3(1.15, 1.87, 5.0)],
+	"strikes": [Vector4(0.5, 30.0, 3.2, 80.0), Vector4(1.5, 70.0, 3.6, 120.0)],
+	"steps": [Vector3(0.33, 0.5, 0.6), Vector3(0.92, 1.47, 5.0)],
 	# where he is on the way up and down: second, metres
 	"flight":
 	[
-		Vector2(0.5, 0.0),
-		Vector2(0.6, 0.35),
-		Vector2(0.8, 1.6),
-		Vector2(1.0, 2.4),
-		Vector2(1.25, 2.8),
-		Vector2(1.5, 2.6),
-		Vector2(1.68, 1.9),
-		Vector2(1.87, 0.0),
+		Vector2(0.42, 0.0),
+		Vector2(0.5, 0.35),
+		Vector2(0.65, 1.6),
+		Vector2(0.8, 2.4),
+		Vector2(1.0, 2.8),
+		Vector2(1.18, 2.6),
+		Vector2(1.32, 1.9),
+		Vector2(1.47, 0.0),
 	],
 	"recover": 1.2,
 	"range": NEVER_FIRST,
 	"phases": [3],
 	"with": KnightArms.SWORD,
-	"carry": 0.2,
+	"carry": 0.133,
 	"link": 0.0,
 	"steady": true,
 	"slams": true,
@@ -72,44 +72,44 @@ const FALL: Dictionary = {
 const STEP: Dictionary = {
 	"strikes":
 	[
-		Vector4(1.0, 36.0, 3.3, 100.0),
-		Vector4(2.0, 36.0, 3.5, 50.0),
-		Vector4(3.05, 44.0, 3.3, 170.0),
+		Vector4(0.617, 36.0, 3.3, 100.0),
+		Vector4(1.367, 36.0, 3.5, 50.0),
+		Vector4(2.117, 44.0, 3.3, 170.0),
 	],
 	"steps":
 	[
-		Vector3(0.66, 0.98, 5.0),
-		Vector3(1.6, 1.97, 5.0),
-		Vector3(2.63, 3.03, 5.0),
+		Vector3(0.4, 0.6, 5.0),
+		Vector3(1.117, 1.35, 5.0),
+		Vector3(1.86, 2.1, 5.0),
 	],
 	"flight":
 	[
-		Vector2(0.2, 0.0),
-		Vector2(0.4, 1.6),
-		Vector2(0.7, 1.6),
-		Vector2(0.98, 0.0),
-		Vector2(1.6, 0.0),
-		Vector2(1.78, 0.25),
-		Vector2(1.97, 0.0),
-		Vector2(2.63, 0.0),
-		Vector2(2.83, 0.25),
-		Vector2(3.03, 0.0),
+		Vector2(0.1, 0.0),
+		Vector2(0.267, 1.6),
+		Vector2(0.42, 1.6),
+		Vector2(0.6, 0.0),
+		Vector2(1.117, 0.0),
+		Vector2(1.23, 0.25),
+		Vector2(1.35, 0.0),
+		Vector2(1.86, 0.0),
+		Vector2(1.98, 0.25),
+		Vector2(2.1, 0.0),
 	],
 	# when he is gone and when he is back, how far from the prey (m), how far round it (degrees)
 	"storm":
 	{
 		"blinks":
 		[
-			Vector4(0.2, 0.4, 5.2, 70.0),
-			Vector4(1.2, 1.467, 5.2, -95.0),
-			Vector4(2.2, 2.467, 5.2, 110.0),
+			Vector4(0.1, 0.267, 5.2, 70.0),
+			Vector4(0.75, 1.02, 5.2, -95.0),
+			Vector4(1.5, 1.76, 5.2, 110.0),
 		],
 	},
 	"recover": 1.2,
 	"range": NEVER_FIRST,
 	"phases": [3],
 	"with": KnightArms.SWORD,
-	"carry": 0.283,
+	"carry": 0.15,
 	"link": 0.0,
 	"steady": true,
 	"own_dust": true,
@@ -118,18 +118,18 @@ const STEP: Dictionary = {
 ## The blade planted at three places round the prey, and what is between them bursts.
 const SNARE: Dictionary = {
 	# nobody is cut: who is between the three is burnt
-	"strikes": [Vector4(2.0, 0.0, 0.0, 360.0)],
+	"strikes": [Vector4(1.55, 0.0, 0.0, 360.0)],
 	"flight":
 	[
-		Vector2(0.2, 0.0),
-		Vector2(0.3, 1.4),
-		Vector2(0.5, 0.0),
-		Vector2(0.63, 0.0),
-		Vector2(0.683, 1.2),
-		Vector2(0.833, 0.0),
-		Vector2(0.967, 0.0),
-		Vector2(1.017, 1.2),
-		Vector2(1.167, 0.0),
+		Vector2(0.1, 0.0),
+		Vector2(0.2, 1.4),
+		Vector2(0.36, 0.0),
+		Vector2(0.46, 0.0),
+		Vector2(0.51, 1.2),
+		Vector2(0.65, 0.0),
+		Vector2(0.75, 0.0),
+		Vector2(0.8, 1.2),
+		Vector2(0.94, 0.0),
 	],
 	# for each corner: when he is gone, when he is back over it and when the blade is in the floor
 	"storm":
@@ -138,12 +138,12 @@ const SNARE: Dictionary = {
 		{
 			"plants":
 			[
-				Vector3(0.2, 0.3, 0.5),
-				Vector3(0.63, 0.683, 0.833),
-				Vector3(0.967, 1.017, 1.167),
+				Vector3(0.1, 0.2, 0.36),
+				Vector3(0.46, 0.51, 0.65),
+				Vector3(0.75, 0.8, 0.94),
 			],
 			"reach": 4.0,
-			"bursts": 2.0,
+			"bursts": 1.55,
 			"energy": 60.0,
 		},
 	},
@@ -151,7 +151,7 @@ const SNARE: Dictionary = {
 	"range": NEVER_FIRST,
 	"phases": [3],
 	"with": KnightArms.SWORD,
-	"carry": 0.2,
+	"carry": 0.15,
 	"link": 0.0,
 	"steady": true,
 	"own_dust": true,
@@ -160,36 +160,36 @@ const SNARE: Dictionary = {
 ## Up on two legs of lightning, still, while the sky lends the sword its light; the floor is marked
 ## under the prey, and he falls on the mark behind the point.
 const VERDICT: Dictionary = {
-	"strikes": [Vector4(2.95, 0.0, 0.0, 360.0)],
+	"strikes": [Vector4(2.1, 0.0, 0.0, 360.0)],
 	"flight":
 	[
-		Vector2(0.62, 0.0),
-		Vector2(0.8, 1.3),
-		Vector2(1.1, 3.2),
-		Vector2(1.5, 4.3),
-		Vector2(2.0, 4.6),
-		Vector2(2.6, 4.6),
-		Vector2(2.7, 4.5),
-		Vector2(2.95, 0.0),
+		Vector2(0.4, 0.0),
+		Vector2(0.54, 1.3),
+		Vector2(0.76, 3.2),
+		Vector2(1.02, 4.3),
+		Vector2(1.36, 4.6),
+		Vector2(1.8, 4.6),
+		Vector2(1.88, 4.5),
+		Vector2(2.1, 0.0),
 	],
 	# the mark: when it shows, when it stays where it is, when he leaves the air and when he is down
 	"storm":
 	{
-		"blinks": [Vector4(0.0, 0.2, 6.6, 150.0)],
+		"blinks": [Vector4(0.0, 0.17, 6.6, 150.0)],
 		"mark":
 		{
-			"seconds": Vector4(1.55, 2.2, 2.7, 2.95),
+			"seconds": Vector4(1.0, 1.44, 1.88, 2.1),
 			"radius": 3.6,
 			"energy": 99.0,
 		},
 	},
 	# he turns no more once the mark stays
-	"commit": 0.75,
+	"commit": 0.66,
 	"recover": 1.2,
 	"range": NEVER_FIRST,
 	"phases": [3],
 	"with": KnightArms.SWORD,
-	"carry": 0.383,
+	"carry": 0.2,
 	"link": 0.0,
 	"steady": true,
 	"slams": true,

@@ -25,6 +25,10 @@ const NEAR: float = 2.2
 const FAR: float = 5.0
 ## O fim da abertura em que ele já anda, em parte dela: o golpe de volta do herói já coube antes.
 const REGAIN: float = 0.68
+## Out of the last blow of a chain, for who has the way back of each (returns in the BossCatalog):
+## what of its clip he is still in goes by this many times faster, and the way back at this pace.
+const STILL_PACE: float = 6.0
+const BACK_PACE: float = 1.35
 ## Golpes levados na mesma abertura que ele atura, e a chance de cada um a mais tirá-lo dela.
 const GREED: int = 2
 const TEMPER: float = 0.45
@@ -64,33 +68,60 @@ func steps() -> bool:
 	return has_stepped
 
 
-## Um passo do chefe sem dar as costas ao herói.
+## Um passo do chefe sem dar as costas ao herói. Quem avançou até perto dele passa a rodeá-lo:
+## parado ali ele parecia esperar a vez.
 func shift(boss: Boss, delta: float) -> void:
 	var to_prey: Vector3 = boss._flat(boss.prey.global_position - boss.global_position)
-	var step: Vector3 = pace(to_prey, boss._info.get("stalk", boss._info["speed"]))
+	var speed: Vector2 = boss._info.get("stalk", boss._info["speed"])
+	var step: Vector3 = pace(to_prey, speed)
+
+	if step.is_zero_approx():
+		way = Way.CIRCLE
+		step = pace(to_prey, speed)
 
 	boss._track(delta)
 	_is_stepping = true
-
-	if not step.is_zero_approx():
-		boss._move_along(step, step.length(), delta, false)
+	boss._move_along(step, step.length(), delta, false)
 
 
 ## A abertura dele acaba antes: cansou de apanhar e algum golpe alcança o herói (verdadeiro, já
-## começou), ou passou de REGAIN dela e os pés voltam a andar.
+## começou), ou passou de REGAIN dela e os pés voltam a andar; quem tem no BossCatalog de quando a
+## quando volta de cada golpe (returns) anda assim que está em guarda. No berserk a abertura é
+## inteira do herói: ele só anda em volta e o estuda.
 func leaves(boss: Boss, delta: float) -> bool:
-	var move: StringName = boss.pick_move(boss._distance_to_prey()) if _is_fed_up else &""
+	var is_raging: bool = not BossCatalog.rage_of(boss.boss_id, boss.phase).is_empty()
+	var move: StringName = &""
+
+	if _is_fed_up and not is_raging:
+		move = boss.pick_move(boss._distance_to_prey())
 
 	if move != &"":
 		boss._start_move(move)
 
 		return true
 
-	if boss._clock > boss._open_seconds * REGAIN:
-		boss._boss_body().settle()
+	if _is_on_guard(boss):
+		boss._boss_body().settle(boss._info.has("returns"))
 		shift(boss, delta)
 
 	return false
+
+
+func _is_on_guard(boss: Boss) -> bool:
+	var body: BossBody = boss._boss_body()
+	var back: Vector2 = boss._info.get("returns", {}).get(boss._clip, Vector2.INF)
+	var second: float
+
+	if back == Vector2.INF:
+		return boss._clock > boss._open_seconds * REGAIN
+
+	if not body._is_busy or body._animation_player == null:
+		return true
+
+	second = body._animation_player.current_animation_position
+	body.keep_pace(STILL_PACE if second < back.x else BACK_PACE)
+
+	return second >= back.y
 
 
 ## O passo deste instante, em metros por segundo, com o herói a to_prey dele. speed é o passo e a

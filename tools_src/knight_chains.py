@@ -19,7 +19,6 @@ FRAMES = {
     "parting_cut": (10, 33), "falling_scissors": (8, 36), "drawn_fangs": (7, 42),
     "cross_cuts": (14, 58.5), "held_overhead": (18, 49.5), "lunging_thrust": (19, 37.5), "wide_spin": (14, 36), "low_reap": (14, 34.5),
     "rising_cleave": (14, 34.5), "broken_vow": (14, 87), "falling_judgement": (10, 43.5), "drawn_judgement": (7, 45),
-    "Winded": (8, None), "Dagger_Winded": (8, None),
 }
 # frames of its start a blow skips when it is run into (link): the daggers are there at once, the sword takes its time
 LINKS = {
@@ -27,23 +26,23 @@ LINKS = {
     "cross_cuts": 4, "held_overhead": 6, "lunging_thrust": 7, "wide_spin": 4, "low_reap": 4, "rising_cleave": 4, "falling_judgement": 0,
 }
 FOLLOWS = {
-    "twin_fangs": ("low_rake", "whirling_fangs", "parting_cut", "drawn_judgement", "Dagger_Winded"),
-    "viper_lunge": ("twin_fangs", "low_rake", "drawn_judgement", "Dagger_Winded"),
-    "whirling_fangs": ("falling_scissors", "parting_cut", "drawn_judgement", "Dagger_Winded"),
-    "fang_flurry": ("parting_cut", "drawn_judgement", "Dagger_Winded"),
-    "low_rake": ("fang_flurry", "falling_scissors", "drawn_judgement", "Dagger_Winded"),
-    "parting_cut": ("viper_lunge", "drawn_judgement", "Dagger_Winded"),
-    "falling_scissors": ("twin_fangs", "drawn_judgement", "Dagger_Winded"),
-    "drawn_fangs": ("whirling_fangs", "fang_flurry", "parting_cut", "viper_lunge", "Dagger_Winded"),
-    "cross_cuts": ("held_overhead", "wide_spin", "rising_cleave", "lunging_thrust", "drawn_fangs", "Winded"),
-    "low_reap": ("rising_cleave", "wide_spin", "falling_judgement", "drawn_fangs", "Winded"),
-    "rising_cleave": ("held_overhead", "low_reap", "falling_judgement", "drawn_fangs", "Winded"),
-    "wide_spin": ("low_reap", "lunging_thrust", "drawn_fangs", "Winded"),
-    "lunging_thrust": ("rising_cleave", "low_reap", "falling_judgement", "drawn_fangs", "Winded"),
-    "held_overhead": ("rising_cleave", "low_reap", "lunging_thrust", "drawn_fangs", "Winded"),
-    "broken_vow": ("falling_judgement", "rising_cleave", "drawn_fangs", "Winded"),
-    "falling_judgement": ("wide_spin", "lunging_thrust", "drawn_fangs", "Winded"),
-    "drawn_judgement": ("cross_cuts", "wide_spin", "low_reap", "lunging_thrust", "Winded"),
+    "twin_fangs": ("low_rake", "whirling_fangs", "parting_cut", "drawn_judgement"),
+    "viper_lunge": ("twin_fangs", "low_rake", "drawn_judgement"),
+    "whirling_fangs": ("falling_scissors", "parting_cut", "drawn_judgement"),
+    "fang_flurry": ("parting_cut", "drawn_judgement"),
+    "low_rake": ("fang_flurry", "falling_scissors", "drawn_judgement"),
+    "parting_cut": ("viper_lunge", "drawn_judgement"),
+    "falling_scissors": ("twin_fangs", "drawn_judgement"),
+    "drawn_fangs": ("whirling_fangs", "fang_flurry", "parting_cut", "viper_lunge"),
+    "cross_cuts": ("held_overhead", "wide_spin", "rising_cleave", "lunging_thrust", "drawn_fangs"),
+    "low_reap": ("rising_cleave", "wide_spin", "falling_judgement", "drawn_fangs"),
+    "rising_cleave": ("held_overhead", "low_reap", "falling_judgement", "drawn_fangs"),
+    "wide_spin": ("low_reap", "lunging_thrust", "drawn_fangs"),
+    "lunging_thrust": ("rising_cleave", "low_reap", "falling_judgement", "drawn_fangs"),
+    "held_overhead": ("rising_cleave", "low_reap", "lunging_thrust", "drawn_fangs"),
+    "broken_vow": ("falling_judgement", "rising_cleave", "drawn_fangs"),
+    "falling_judgement": ("wide_spin", "lunging_thrust", "drawn_fangs"),
+    "drawn_judgement": ("cross_cuts", "wide_spin", "low_reap", "lunging_thrust"),
 }
 
 

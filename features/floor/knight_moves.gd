@@ -8,6 +8,7 @@ extends RefCounted
 const MOVES: Dictionary[StringName, Dictionary] = {
 	&"twin_fangs":
 	{
+		"pace": 1.1,
 		"strikes": [Vector4(0.75, 40.0, 2.7, 130.0), Vector4(1.05, 46.0, 2.7, 130.0)],
 		"steps": [Vector3(0.55, 0.75, 1.2), Vector3(0.9, 1.05, 0.7)],
 		"recover": 0.9,
@@ -27,6 +28,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# De longe, e em quem se cura.
 	&"viper_lunge":
 	{
+		"pace": 1.12,
 		"strikes": [Vector4(0.8, 70.0, 2.7, 50.0)],
 		"steps": [Vector3(0.55, 0.8, 5.0)],
 		"recover": 1.1,
@@ -49,6 +51,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# adagas, salta com elas no alto e desce em cruz. Depois fica no chão um instante: a abertura.
 	&"forsworn_rush":
 	{
+		"pace": 1.1,
 		"strikes": [Vector4(0.6, 36.0, 2.9, 170.0), Vector4(1.3667, 62.0, 2.8, 110.0)],
 		"steps": [Vector3(0.2, 0.5333, 5.0), Vector3(0.9833, 1.3667, 3.2)],
 		"hops": [0.12, 0.8],
@@ -70,6 +73,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"whirling_fangs":
 	{
+		"pace": 1.12,
 		"strikes": [Vector4(0.85, 43.0, 2.8, 360.0), Vector4(1.15, 49.0, 2.8, 360.0)],
 		"steps": [Vector3(0.65, 1.28, 1.9)],
 		"hop": 0.12,
@@ -90,6 +94,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# O quarto corte atrasa de propósito: quem conta três e revida leva. Depois dele, a abertura maior.
 	&"fang_flurry":
 	{
+		"pace": 1.1,
 		"strikes":
 		[
 			Vector4(0.8, 30.0, 2.7, 130.0),
@@ -113,6 +118,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"low_rake":
 	{
+		"pace": 1.06,
 		"strikes": [Vector4(0.7, 46.0, 2.8, 160.0)],
 		"steps": [Vector3(0.5, 0.7, 1.0)],
 		"recover": 0.9,
@@ -132,6 +138,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Corta e salta para trás: quem persegue encontra o bote.
 	&"parting_cut":
 	{
+		"pace": 1.06,
 		"strikes": [Vector4(0.7, 49.0, 2.6, 110.0)],
 		"steps": [Vector3(0.78, 1.1, -4.0)],
 		"hop": 0.6,
@@ -151,6 +158,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"falling_scissors":
 	{
+		"pace": 1.15,
 		"strikes": [Vector4(1.0, 84.0, 2.7, 100.0)],
 		"steps": [Vector3(0.5, 1.0, 4.5)],
 		"hop": 1.5,
@@ -172,7 +180,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# A espada grande: o corpo entra antes da lâmina e é arrastado depois dela.
 	&"cross_cuts":
 	{
-		"pace": 1.18,
+		"pace": 1.25,
 		"strikes": [Vector4(0.9, 67.0, 3.3, 150.0), Vector4(1.65, 76.0, 3.3, 150.0)],
 		"steps": [Vector3(0.65, 0.9, 1.0), Vector3(1.35, 1.65, 1.0)],
 		"recover": 1.0,
@@ -199,7 +207,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# O golpe que espera no alto (Margit): quem rola cedo leva.
 	&"held_overhead":
 	{
-		"pace": 1.04,
+		"pace": 1.2,
 		"strikes": [Vector4(1.35, 99.0, 3.4, 50.0)],
 		"steps": [Vector3(1.1, 1.35, 1.2)],
 		"recover": 1.3,
@@ -226,7 +234,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"lunging_thrust":
 	{
-		"pace": 1.12,
+		"pace": 1.28,
 		"strikes": [Vector4(0.95, 90.0, 3.2, 40.0)],
 		"steps": [Vector3(0.7, 0.95, 4.5)],
 		"recover": 1.0,
@@ -252,7 +260,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"wide_spin":
 	{
-		"pace": 1.10,
+		"pace": 1.25,
 		"strikes": [Vector4(0.9, 83.0, 3.4, 360.0)],
 		"steps": [Vector3(0.7, 0.9, 0.8)],
 		"recover": 1.0,
@@ -268,7 +276,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Ceifada baixa, da esquerda: acaba onde o corte de baixo para cima começa.
 	&"low_reap":
 	{
-		"pace": 1.21,
+		"pace": 1.35,
 		"strikes": [Vector4(0.85, 71.0, 3.4, 170.0)],
 		"steps": [Vector3(0.6, 0.85, 1.0)],
 		"recover": 1.0,
@@ -294,7 +302,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# De baixo para cima, o corpo levantando junto; a lâmina fica no alto, pronta para cair.
 	&"rising_cleave":
 	{
-		"pace": 1.14,
+		"pace": 1.3,
 		"strikes": [Vector4(0.85, 78.0, 3.4, 80.0)],
 		"steps": [Vector3(0.6, 0.85, 1.4)],
 		"recover": 1.0,
@@ -314,7 +322,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# isto, o segundo pegava 3 de cada 4 vezes quem rolou o primeiro (BossArena, 31/12).
 	&"broken_vow":
 	{
-		"pace": 1.0,
+		"pace": 1.04,
 		"strikes":
 		[
 			Vector4(0.9, 67.0, 3.3, 150.0),
@@ -339,7 +347,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	},
 	&"falling_judgement":
 	{
-		"pace": 1.06,
+		"pace": 1.2,
 		"strikes": [Vector4(1.15, 99.0, 3.2, 360.0)],
 		"steps": [Vector3(0.6, 1.15, 8.0)],
 		"recover": 1.2,
@@ -364,7 +372,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	&"flying_crescent":
 	{
 		"clip": &"rising_cleave",
-		"pace": 1.14,
+		"pace": 1.3,
 		"strikes": [Vector4(0.85, 40.0, 3.4, 80.0)],
 		"steps": [Vector3(0.6, 0.85, 0.8)],
 		"crescents": [Vector2(0.85, 1.2)],
@@ -392,7 +400,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	&"twin_crescents":
 	{
 		"clip": &"cross_cuts",
-		"pace": 1.18,
+		"pace": 1.25,
 		"strikes": [Vector4(0.9, 40.0, 3.3, 150.0), Vector4(1.65, 40.0, 3.3, 150.0)],
 		"steps": [Vector3(0.65, 0.9, 0.8), Vector3(1.35, 1.65, 0.8)],
 		"crescents": [Vector2(0.9, -0.5), Vector2(1.65, -0.2)],
@@ -409,7 +417,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	&"oath_rift":
 	{
 		"clip": &"held_overhead",
-		"pace": 1.04,
+		"pace": 1.2,
 		"strikes": [Vector4(1.35, 40.0, 3.4, 50.0)],
 		"steps": [Vector3(1.1, 1.35, 0.8)],
 		"rift": Vector4(1.35, 5.0, 0.45, 0.13),
@@ -431,6 +439,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Berserk, de perto: a espada vai para as costas e as adagas saem da cintura já cortando.
 	&"drawn_fangs":
 	{
+		"pace": 1.12,
 		"strikes": [Vector4(0.85, 54.0, 2.8, 130.0), Vector4(1.2, 68.0, 2.8, 100.0)],
 		"steps": [Vector3(0.65, 0.85, 1.6), Vector3(1.05, 1.2, 0.8)],
 		"recover": 1.1,
@@ -447,6 +456,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 	# Berserk, de longe: larga as adagas na cintura e cai do salto com a espada das costas.
 	&"drawn_judgement":
 	{
+		"pace": 1.15,
 		"strikes": [Vector4(1.2, 92.0, 3.4, 90.0)],
 		"steps": [Vector3(0.65, 1.2, 8.0)],
 		"recover": 1.2,

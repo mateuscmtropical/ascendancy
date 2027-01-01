@@ -4,9 +4,7 @@ extends GutTest
 ## das placas, mais forte na fase 2.
 
 const MODEL: PackedScene = preload("res://features/floor/knight_model.tscn")
-const BOSS_CLIPS: Array[StringName] = [
-	&"Waiting", &"Rise", &"Vow", &"Broken", &"Death", &"Winded", &"Dagger_Winded"
-]
+const BOSS_CLIPS: Array[StringName] = [&"Waiting", &"Rise", &"Vow", &"Broken", &"Death"]
 ## A ponta da lâmina chega ao menos a isto do meio do corpo em cada acerto (m, no tamanho do herói).
 ## O antebraço não vira mais que isto entre dois quadros (o corte que nasceu com o punho do avesso
 ## no ramo da rolada, P45), e o corpo não pula mais que SEAM entre um clipe e o que ele emenda.
@@ -298,16 +296,11 @@ func _bone_place(skeleton: Skeleton3D, bone: String) -> Vector3:
 	return skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
 
 
-## Tudo que emenda num golpe, em qualquer fase, e o fôlego perdido no fim da corrente. O que leva
-## sempre ao mesmo golpe já acaba na pose dele, sem ligação (test_knight_storm_clips.gd).
+## Tudo que emenda num golpe, em qualquer fase. O que leva sempre ao mesmo golpe já acaba na pose
+## dele, sem ligação (test_knight_storm_clips.gd).
 func _followers_of(move: StringName) -> Array:
 	var info: Dictionary = KnightMoves.MOVES[move]
-
-	if info.has("leads"):
-		return []
-
-	var winded: Dictionary = BossCatalog.of(&"boss_2")["rage"]["winded"]
-	var followers: Array = [winded[info.get("draws", info["with"])]]
+	var followers: Array = []
 
 	for options: Array in info.get("then", {}).values():
 		followers.append_array(options)
