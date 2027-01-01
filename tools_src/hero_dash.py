@@ -17,6 +17,7 @@ import numpy as np
 
 from clip_poses import RATE, SIDES, Pose, Rig, about, ease, slerp, times, write
 from clip_sheet import ROOT, Glb
+from twin_pose import blade_of, held, rested, through, way_of
 
 CLIPS = ROOT / "art/animations"
 SECONDS = 0.6
@@ -33,6 +34,8 @@ GRIPS = {
     "Dash_Armed_Free": ("melee", "Sprint_Armed_Free_Loop", (0.0, 0.0)),
     "Dash_Armed_2H": ("melee", "Sprint_Armed_2H_Loop", (1.0, 1.0)),
     "Dash_Shield_2H": ("melee", "Sprint_Shield_2H_Loop", (1.0, 1.0)),
+    "Dash_Dual": ("twin", "Sprint_Dual_Loop", (0.0, 0.0)),
+    "Dash_Dual_Spears": ("twin", "Sprint_Dual_Spears_Loop", (0.0, 0.0)),
 }
 
 # At each second: hips (up, ahead), how far the chest is thrown over, the hips with it, turn of the chest to the left,
@@ -49,6 +52,25 @@ KEYS = (
     (0.5, (0.74, -0.08), 0.22, 0.1, -0.05, (0.13, 0.09, 0.27), 0.0, (-0.14, 0.12, -0.26), 0.3, 0.1),
     (SECONDS, (0.86, -0.02), 0.08, 0.03, 0.0, (0.13, 0.09, 0.14), 0.0, (-0.13, 0.09, -0.12), 0.0, 0.0),
 )
+
+
+# With a weapon in each hand: both arms alike, the hand from its shoulder, where the elbow points and where the blade does,
+# each (out to its own side, up, ahead). Two swords stream behind him and come round his sides to where they rest (the
+# last of each, from twin.glb); two spears stay level beside him, the points ahead.
+OUT, ASIDE = (0.95, 0.0, 0.1), (0.6, 0.1, -0.8)
+TWIN_ARMS = {
+    "Dash_Dual": ("Rest_Loop", (
+        (0.0, ((0.19, -0.33, -0.2), OUT, (0.52, -0.16, -0.82))), (DOWN, ((0.23, -0.12, -0.38), OUT, (0.52, -0.06, -0.85))),
+        (STRETCHED, ((0.21, -0.16, -0.41), OUT, (0.42, -0.08, -0.9))), (HOLDS, ((0.21, -0.2, -0.39), OUT, (0.46, -0.12, -0.88))),
+        (LANDS, ((0.18, -0.33, -0.2), OUT, (0.53, -0.17, -0.82))), (0.44, ((0.34, -0.36, -0.02), OUT, (0.96, -0.24, -0.1))),
+        (0.51, ((0.28, -0.42, 0.08), ASIDE, (0.78, -0.4, 0.46))),
+    )),
+    "Dash_Dual_Spears": ("Rest_Spears_Loop", (
+        (0.0, ((0.2, -0.38, -0.1), ASIDE, (0.11, -0.04, 1.0))), (DOWN, ((0.23, -0.2, -0.24), ASIDE, (0.1, 0.03, 1.0))),
+        (STRETCHED, ((0.22, -0.28, -0.2), ASIDE, (0.1, 0.06, 1.0))), (HOLDS, ((0.22, -0.3, -0.16), ASIDE, (0.1, 0.04, 1.0))),
+        (LANDS, ((0.2, -0.39, -0.04), ASIDE, (0.11, -0.02, 1.0))), (0.47, ((0.2, -0.42, 0.06), ASIDE, (0.1, -0.1, 1.0))),
+    )),
+}
 
 
 def between_keys(t: float) -> list:
@@ -90,6 +112,21 @@ def flung(pose: Pose, side: str, far: float, share: float, has_sword: bool = Fal
     return pose.mixed(held, share, pose.rig.children(f"clavicle_{side}"))
 
 
+def streaming(pose: Pose, keys: tuple, t: float) -> Pose:
+    """Both arms as in TWIN_ARMS."""
+    for side in SIDES:
+        where, elbow, blade = through(keys, t) * (way_of(side), 1.0, 1.0)
+        rested(pose, side)
+        held(pose, side, pose.place(f"upperarm_{side}") + where, elbow, blade)
+
+    return pose
+
+
+def resting(rest: Pose) -> tuple:
+    """Where the hands rest, as TWIN_ARMS tells it."""
+    return rest.place("hand_l") - rest.place("upperarm_l"), (0.5, 0.0, -0.8), blade_of(rest, "l")[1]
+
+
 def posed(rig: Rig, stride: Pose, kept: tuple, t: float, has_sword: bool = False) -> Pose:
     up, ahead, over, tilt, turn, *left, left_tip, right_side, right_up, right_ahead, right_tip, far = between_keys(t)
     rest_places, rest = rig.rest_world
@@ -126,12 +163,18 @@ def built(libraries: dict, rig: Rig, name: str) -> list:
     for index in range(round(SECONDS * RATE) + 1):
         poses.append(posed(rig, stride, kept, index / RATE, name != "Dash"))
 
-    return poses
+    if name not in TWIN_ARMS:
+        return poses
+
+    rest, keys = TWIN_ARMS[name]
+    keys += ((SECONDS, resting(rig.pose(libraries[library].clip(rest)[0], 0.0))),)
+
+    return [streaming(pose, keys, index / RATE) for index, pose in enumerate(poses)]
 
 
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else CLIPS / "hero_dash.glb"
-    libraries = {name: Glb(CLIPS / f"{name}.glb") for name in ("ual1", "melee")}
+    libraries = {name: Glb(CLIPS / f"{name}.glb") for name in ("ual1", "melee", "twin")}
     # the same skeleton, in a file with nothing but it: ual1 brings a mesh along
     rig = Rig(Glb(CLIPS / "boss_knight.glb"))
     clips = {name: built(libraries, rig, name) for name in GRIPS}

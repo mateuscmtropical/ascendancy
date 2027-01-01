@@ -357,6 +357,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 			delta,
 			_turn_rate(is_flicking, not foe_way.is_zero_approx())
 		)
+	_hands.face_foe(not lock_facing.is_zero_approx())
 	_apply_stance(stance)
 	_finish.advance(input_vector.is_zero_approx())
 	if _fighter.is_plunging():

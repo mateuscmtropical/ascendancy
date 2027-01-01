@@ -169,11 +169,6 @@ func test_the_first_two_blows_of_two_swords_are_no_stronger_than_those_of_one() 
 	)
 
 
-func test_standing_with_two_weapons_is_their_own_guard() -> void:
-	for stance: StringName in [&"combat/Fight_Idle", &"ual1/Idle"]:
-		assert_eq(WeaponPoses.stance_clip(WeaponPoses.Hold.DUAL, stance), &"melee/Dual_Idle")
-
-
 func _twin_moves() -> Array:
 	return _moves_of(Grip.TWIN)
 

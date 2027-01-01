@@ -28,7 +28,8 @@ LIBRARY = {REGULAR: "ual2", HEAVY: "ual2", DASH: "ual2", SINGLE: "ual1"}
 TRUNK = ("spine_01", "spine_02", "spine_03")
 # the hold with both hands on the hilt has cuts of its own, so the names of its clips do not say it
 BOTH = "_2H"
-GUARDS = {"": "Sword_Idle_Loop", "_Free": "Sword_Idle_Free_Loop", "_Dual": "Dual_Idle_Loop", BOTH: "Sword_Idle_2H_Loop"}
+# (the guard with a second weapon is of tools_src/dual_steps.py)
+GUARDS = {"": "melee/Sword_Idle_Loop", "_Free": "melee/Sword_Idle_Free_Loop", "_Dual": "twin/Guard_Loop", BOTH: "melee/Sword_Idle_2H_Loop"}
 # metres from the grip to the point (the short sword, and the longest one that hangs on the back, features/player/back_poses.gd)
 # and how far (m) at least the point stays over the ground: he leans to a side in the game (StrikeShape)
 LENGTHS = {"": (0.7, 0.08), "_Long": (1.415, 0.2)}
@@ -286,8 +287,8 @@ class Sources:
         self.rig = Rig(Glb(CLIPS / "melee.glb"))
         self.theirs = {name: Rig(Glb(CLIPS / f"{name}.glb")) for name in ("ual1", "ual2")}
         self.tracks = {clip: self.theirs[library].source.clip(clip)[0] for clip, library in LIBRARY.items()}
-        melee = self.rig.source
-        self.guards = {hold: grounded(self.rig.pose(melee.clip(clip)[0], 0.0)) for hold, clip in GUARDS.items()}
+        guards = {"melee": self.rig.source, "twin": Glb(CLIPS / "twin.glb")}
+        self.guards = {hold: grounded(self.rig.pose(guards[clip.split("/")[0]].clip(clip.split("/")[1])[0], 0.0)) for hold, clip in GUARDS.items()}
         flicks = Glb(CLIPS / "sword_finish.glb")
         self.flick = {hold: flicks.clip("Finish_Great_Chop" if hold == BOTH else f"Finish_Chop{hold}")[0] for hold in GUARDS}
         rest, other = self.rig.rest_world[0], self.theirs["ual2"].rest_world[0]
@@ -825,7 +826,7 @@ def made_cut(sources: Sources, name: str, start: Pose, hold: str) -> list:
             home = ease(g, chain, length)
             pose = stepped(pose, sources.guards[hold], home)
 
-            if name == "Turning_Cut":
+            if name + hold in OVER_THE_LEG or name in OVER_THE_LEG:
                 raised(pose, home)
 
         poses.append(pose)
@@ -838,8 +839,9 @@ def made_cut(sources: Sources, name: str, start: Pose, hold: str) -> list:
     return two_hands.on_hilt(poses, sources.guards[hold], start if blend > 0.0 else None, sources.guards[hold])
 
 
-# how far (rad) the sword arm rises on the way over his left leg
+# how far (rad) the sword arm rises on the way home over his legs, and after which cuts (of one hold only, when it is told)
 OVER = 0.3
+OVER_THE_LEG = ("Turning_Cut", "Run_Slash_Dual")
 # the thrust has no clip of theirs: drawn back to the right hip and driven through with the right foot (when, hips (his
 # left, up, ahead) and their turn, turn and lean of the chest, sword hand, elbow, blade, stance, other hand)
 THRUST = (11, 25, 36, 3.5)
