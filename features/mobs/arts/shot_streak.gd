@@ -1,6 +1,6 @@
 class_name ShotStreak
 extends MeshInstance3D
-## O risco atrás do que voa (CreatureArrow, ArmorSpells): cresce com o caminho andado e segue a
+## O risco atrás do que voa (CreatureArrow, SoulBolt): cresce com o caminho andado e segue a
 ## direção dele. Uma malha só para todos; só desenho.
 
 const LENGTH: float = 2.2

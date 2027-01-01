@@ -26,7 +26,9 @@ const SIZES: Dictionary[String, float] = {
 const HEAVY: float = 1.45
 const ON_SHIELD: float = 0.7
 ## O estalo na boca da besta e no cajado.
-const MUZZLES: Dictionary[String, float] = {ArmorTactics.ARCHER: 0.42, ArmorTactics.MAGE: 0.55}
+const MUZZLES: Dictionary[String, float] = {ArmorTactics.ARCHER: 0.42, ArmorTactics.MAGE: 0.6}
+const THROW_SOUND: AudioStream = preload("res://art/audio/arcane_throw.tres")
+const THROW_BOOST_DB: float = 9.0
 const VEIL: Shader = preload("res://art/shaders/soul_veil.gdshader")
 const GASH: Shader = preload("res://art/shaders/soul_gash.gdshader")
 ## Segundos antes do acerto em que a arma começa a acender, e em quanto apaga depois.
@@ -111,6 +113,7 @@ static func warm(host: Node3D) -> void:
 		sample.add_child(sheet)
 
 	EffectPrewarm.keep(sample, host)
+	ArmorSpells.warm(host)
 
 
 func _ready() -> void:
@@ -189,6 +192,12 @@ func landed(move: Dictionary, count: int, combat: PlayerCombat) -> void:
 
 ## O tiro saiu de from para target.
 func loosed(from: Vector3, target: Vector3) -> void:
+	if role == ArmorTactics.MAGE:
+		Destruction.boost(
+			Destruction.play_sound_at(THROW_SOUND, from, CreatureArcher.ARROW_ENERGY, self),
+			THROW_BOOST_DB
+		)
+
 	(
 		ShotContact
 		. bloom(
@@ -198,7 +207,7 @@ func loosed(from: Vector3, target: Vector3) -> void:
 			tint_of(role),
 			MUZZLES.get(role, 0.42),
 			# A onda em volta da besta parecia uma água-viva: na boca dela, só o estalo e as brasas.
-			ShotBloom.Kind.MAGIC if role == ArmorTactics.MAGE else ShotBloom.Kind.WET
+			ShotBloom.Kind.ARCANE if role == ArmorTactics.MAGE else ShotBloom.Kind.WET
 		)
 	)
 

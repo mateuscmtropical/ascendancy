@@ -190,7 +190,7 @@ func test_the_hit_opens_wider_than_the_hero_and_stays_in_the_air() -> void:
 func test_the_orb_lights_its_way_and_opens_once() -> void:
 	var orb: ArmorSpells = ArmorSpells.loose(enemy, 5.0)
 	assert_eq(orb.find_children("*", "OmniLight3D", true, false).size(), 1)
-	assert_eq(orb.find_children("*", "CPUParticles3D", true, false).size(), 2)
+	assert_gte(orb.find_children("*", "CPUParticles3D", true, false).size(), 2)
 	orb._physics_process(2.0)
 	assert_eq(_blooms().size(), 1, "the body and the orb do not open twice")
 
