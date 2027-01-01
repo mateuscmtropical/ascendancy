@@ -79,9 +79,10 @@ func begin(way: Vector3, at: Vector3) -> void:
 	set_process(true)
 
 
-## Each step of the dash; seconds since it began.
+## Each step of the dash; seconds since it began. A wall can send him aside: only what he goes along
+## the way he threw himself is a length of threads, and they are laid where he is.
 func follow(seconds: float, at: Vector3) -> void:
-	var gone: float = Vector2(at.x - _last_at.x, at.z - _last_at.z).length()
+	var gone: float = minf((at - _last_at).dot(_way), THREAD_EVERY * THREADS)
 
 	_elapsed = seconds
 
@@ -93,9 +94,8 @@ func follow(seconds: float, at: Vector3) -> void:
 		_left += 1
 
 	while _left > 0 and gone >= THREAD_EVERY:
-		_last_at += _way * THREAD_EVERY
-		_last_at.y = at.y
 		gone -= THREAD_EVERY
+		_last_at = at - _way * gone
 		_draw_thread(_last_at)
 
 
