@@ -24,6 +24,10 @@ const CARRY: float = 0.14
 const ANSWER: float = 3.0
 ## O herói mais longe que isto (graus) da frente dele está nas costas.
 const BEHIND: float = 100.0
+## Um golpe cansa: cada vez que saiu entre os últimos LATELY, pesa isto a menos na escolha. Sem isso
+## a sorte abria seis das nove cadeias da assassina com o mesmo salto.
+const STALE: float = 0.3
+const LATELY: int = 6
 ## Quem acabou uma cadeia espera até isto para voltar a fechar distância de longe com um golpe.
 const LEAP_PATIENCE: float = 1.8
 const WAITS_LESS: float = 2.4
@@ -41,6 +45,8 @@ var _book: Dictionary
 var _moves: Dictionary
 var _move: Dictionary = {}
 var _name: StringName = &""
+## Os últimos golpes, do mais novo ao mais velho.
+var _lately: Array[StringName] = []
 var _clock: float = 0.0
 var _pace: float = 1.0
 var _done: int = 0
@@ -195,6 +201,8 @@ func _begin(move: StringName) -> void:
 
 	_move = _moves[move]
 	_name = move
+	_lately.push_front(move)
+	_lately.resize(mini(_lately.size(), LATELY))
 	_chain += 1
 	_clock = _move.get("link" if is_linked else "from", _move.get("from", 0.0))
 	_pace = (
@@ -373,7 +381,7 @@ func _can(move: Dictionary) -> bool:
 
 func _weight_of(move: StringName) -> float:
 	var info: Dictionary = _moves[move]
-	var weight: float = info.get("weight", 1.0)
+	var weight: float = info.get("weight", 1.0) * STALE ** _lately.count(move)
 	var way: Vector3 = _creature._flat(_creature.prey.global_position - _creature.global_position)
 	var is_behind: bool = _creature.global_basis.z.angle_to(way) > deg_to_rad(BEHIND)
 
