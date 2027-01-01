@@ -27,9 +27,9 @@ const SHORT: float = 1.5
 ## The roots that grow on the mark outlive it so many seconds once he is down.
 const MARK_COOLS: float = 2.4
 const MARK_CRATER: float = 1.45
-## Bolts that come down where he falls, and how far (m) from the point.
+## Bolts that come down round where he falls, and how far (m) from the point.
 const SKY_BOLTS: int = 2
-const SKY_ASIDE: float = 0.7
+const SKY_ASIDE: float = 1.3
 const GLARE: Vector2 = Vector2(7.0, 6.0)
 const SNAP: AudioStream = preload("res://art/audio/volt_snap.tres")
 const STRIKE: AudioStream = preload("res://art/audio/volt_strike.wav")
@@ -328,7 +328,7 @@ func _land() -> void:
 	for bolt in SKY_BOLTS:
 		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, TAU * (bolt + randf()) / SKY_BOLTS)
 
-		KnightBolt.from_sky(_world, _spot + way * SKY_ASIDE * bolt, _color)
+		KnightBolt.from_sky(_world, _spot + way * SKY_ASIDE, _color)
 
 	if offset.length() <= radius:
 		_hurt(_plan["mark"]["energy"], offset)

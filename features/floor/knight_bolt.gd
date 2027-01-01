@@ -29,11 +29,12 @@ const THINS: float = 0.35
 ## Two ends closer than this (m) make no bolt.
 const LEAST: float = 0.05
 ## Out of the sky: from how high (m), how wide and for how long; and the thinner ones that come down
-## with it, as shares of that width.
+## with it, as shares of that width, this far (m) from it at most.
 const SKY_HEIGHT: float = 16.0
-const SKY_WIDTH: float = 0.13
+const SKY_WIDTH: float = 0.08
 const SKY_SECONDS: float = 0.55
 const SKY_THREADS: Array[float] = [0.45, 0.3]
+const SKY_SPREADS: float = 0.9
 const GLARE_SECONDS: float = 0.35
 ## One of the sky lights the floor all around, white: its light, from how high (m) above the spot.
 const FLASH: Vector2 = Vector2(20.0, 20.0)
@@ -78,10 +79,11 @@ static func hold(world: Node, between: Callable, width: float, color: Color) -> 
 ## One out of the sky to there, `width` metres wide, and thinner ones beside it.
 static func from_sky(world: Node, to: Vector3, color: Color, width: float = SKY_WIDTH) -> void:
 	for share: float in [1.0] + SKY_THREADS:
-		var aside: Vector3 = Vector3(randf() - 0.5, 0.0, randf() - 0.5) * SKY_HEIGHT * 0.3
-		var from: Vector3 = to + Vector3.UP * SKY_HEIGHT + aside
+		var aside: Vector3 = Vector3(randf() - 0.5, 0.0, randf() - 0.5) * 2.0
+		var from: Vector3 = to + Vector3.UP * SKY_HEIGHT + aside * SKY_HEIGHT * 0.15
+		var down: Vector3 = to if share == 1.0 else to + aside * SKY_SPREADS
 
-		strike(world, from, to, width * share, SKY_SECONDS * randf_range(0.7, 1.0), color)
+		strike(world, from, down, width * share, SKY_SECONDS * randf_range(0.7, 1.0), color)
 
 
 ## All the place is lit for a blink, as by lightning.

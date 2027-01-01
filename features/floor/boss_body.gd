@@ -31,6 +31,9 @@ var outfit: Dictionary = {}
 var sheen: Dictionary = {}
 ## A cor do risco dos golpes dele (BlowRibbons).
 var ribbon: Color = Color.TRANSPARENT
+## A que altura (m) ele está num voo (fly): é lá que se mira nele e se acerta nele, e debaixo dele
+## não há ninguém.
+var aloft: float = 0.0
 
 var _trappings: Array[MeshInstance3D] = []
 ## O golpe que segue quando o clipe de ligação acaba, e em que segundo dele.
@@ -283,6 +286,7 @@ func settle() -> void:
 func hop(height: float) -> void:
 	var risen: float = height / scale.y - _lift.position.y
 
+	aloft = 0.0
 	_lift.position.y += risen
 	_bar.position.y += risen
 
@@ -291,6 +295,12 @@ func hop(height: float) -> void:
 
 	if _crystal != null:
 		_crystal.position.y += risen
+
+
+## O salto de quem fica no ar tempo de sobra para o herói chegar embaixo (BossSteps, "flight").
+func fly(height: float) -> void:
+	hop(height)
+	aloft = height
 
 
 ## O golpe risca o ar: com as armas do modelo que sabe, ou com o que o golpe usa (BlowRibbons).

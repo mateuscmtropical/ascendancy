@@ -34,9 +34,10 @@ const LANCE: Dictionary[StringName, Vector2] = {&"storm_verdict": Vector2(1.5, 2
 const FEET: Array[StringName] = [&"foot_l", &"foot_r"]
 const CHEST_BONE: StringName = &"spine_03"
 ## Each leg is a bolt and a thinner one that winds round it.
-const LEG_WIDTHS: Array[float] = [0.09, 0.045]
-## How far (m) from under his foot each leg stands, and the roots it has there.
-const LEG_ASIDE: float = 0.55
+const LEG_WIDTHS: Array[float] = [0.055, 0.03]
+## The two go down to one place under him, this far (m) from its middle, and the roots they have
+## there.
+const LEG_ASIDE: float = 0.16
 const LEG_ROOTS: float = 1.2
 const TIE_WIDTH: float = 0.07
 const TIE_SECONDS: float = 0.4
@@ -170,8 +171,7 @@ func _stand_on_light(span: Vector2, before: float, now: float) -> void:
 			for width in LEG_WIDTHS:
 				_legs.append(KnightBolt.hold(self, _leg.bind(foot), width, _color))
 
-			KnightRoots.spread(self, _leg(foot)[1], LEG_ROOTS, _color)
-
+		KnightRoots.spread(self, _leg(FEET[0])[1], LEG_ROOTS, _color)
 		_sound(KnightStorm.SNAP, _under(_chest()), LOUD)
 
 	if not _legs.is_empty() and (now >= span.y or now < span.x):
@@ -181,12 +181,13 @@ func _stand_on_light(span: Vector2, before: float, now: float) -> void:
 		_legs.clear()
 
 
-## From his foot to the floor out to that side.
+## From his foot to the floor under the middle of the two, a little to that side.
 func _leg(foot: StringName) -> PackedVector3Array:
-	var from: Vector3 = _place_of(foot)
+	var middle: Vector3 = (_place_of(FEET[0]) + _place_of(FEET[1])) * 0.5
 	var side: float = 1.0 if foot == FEET[0] else -1.0
+	var aside: Vector3 = _model.global_basis.x.normalized() * side * LEG_ASIDE
 
-	return [from, _under(from) + _model.global_basis.x.normalized() * side * LEG_ASIDE]
+	return [_place_of(foot), _under(middle) + aside]
 
 
 func _light_the_sword(span: Vector2, before: float, now: float) -> void:

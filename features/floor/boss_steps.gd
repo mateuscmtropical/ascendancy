@@ -53,7 +53,7 @@ func advance(
 			body.hop(sin(share * PI) * hop_of(move, index))
 
 	if body != null and move.has("flight"):
-		body.hop(height_at(move["flight"], clock))
+		body.fly(height_at(move["flight"], clock))
 
 
 ## Quanto o avanço index do golpe sobe: hops, um por avanço, ou o mesmo hop em todos.

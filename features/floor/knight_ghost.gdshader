@@ -3,9 +3,9 @@ shader_type spatial;
 // he had, with nothing between its threads, that is eaten away. age goes from 0 to 1.
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
-uniform float glow = 3.2;
+uniform float glow = 2.2;
 // Cells to the metre.
-uniform float cells = 8.5;
+uniform float cells = 7.5;
 instance uniform vec4 power : source_color = vec4(0.68, 0.26, 1.0, 1.0);
 instance uniform float age = 0.0;
 
@@ -50,7 +50,7 @@ void fragment() {
 	vec3 at = spot * cells + vec3(0.0, floor(TIME * 18.0) * 0.07, 0.0);
 	float thread = border(at);
 	float eaten = grain(floor(spot * 5.0)).x;
-	float width = mix(0.2, 0.04, age) * step(age * 1.15, eaten + 0.25);
+	float width = mix(0.13, 0.03, age) * step(age * 1.15, eaten + 0.25);
 
 	ALBEDO = mix(power.rgb, vec3(1.0), smoothstep(width, width * 0.35, thread) * (1.0 - age * 0.6)) * glow;
 	ALPHA = step(thread, width);
