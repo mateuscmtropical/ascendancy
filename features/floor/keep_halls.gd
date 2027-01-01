@@ -23,6 +23,7 @@ const KITS: Array[String] = [
 	SealedKeep.GATEHOUSE,
 	"res://art/dungeons/fallen_kit.glb",
 	"res://art/dungeons/sworn_kit.glb",
+	"res://art/dungeons/gallery_kit.glb",
 	HallFlames.KIT,
 ]
 const BOSS: StringName = &"boss_2"

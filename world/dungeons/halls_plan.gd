@@ -35,6 +35,8 @@ const ROSE_BY_SPAN: Dictionary[int, Vector2] = {
 const GLAZED_WALLS: Array[String] = ["window", "upper"]
 const GLAZED_ENDS: Array[String] = ["door", "arcade"]
 const FLOORS: Array[String] = ["keep_floor_a", "keep_floor_b", "keep_floor_c"]
+## O piso polido da galeria.
+const PAVING: String = "gallery_floor"
 ## O lado do cômodo -> para fora dele, em (x, z).
 const SIDES: Dictionary[String, Vector2] = {
 	"north": Vector2(0.0, -1.0),
@@ -48,7 +50,7 @@ const SIDES: Dictionary[String, Vector2] = {
 ## só: "door", "blind" (porta ao pé de uma escada, com a rosácea cega), "high" (porta um andar
 ## acima) ou "arcade". Corredor: walls, a parede de cada tramo, a mesma dos dois lados ("arch",
 ## "lit", e ao pé da escada "stair" e "deep"). floors: os pisos, quando não é um só na altura do
-## cômodo.
+## cômodo, e a laje de cada um, quando não é uma de FLOORS.
 const ROOMS: Dictionary[String, Dictionary] = {
 	"Threshold":
 	{
@@ -112,7 +114,11 @@ const ROOMS: Dictionary[String, Dictionary] = {
 		"south": "arcade",
 		"west": ["upper", "upper", "plain", "plain", "plain", "plain", "plain", "door"],
 		"east": ["upper", "upper", "window", "window", "window", "window", "window", "window"],
-		"floors": [[Rect2(80.0, 8.0, 24.0, 12.0), 0.0], [Rect2(80.0, 20.0, 24.0, 52.0), -3.2]],
+		"floors":
+		[
+			[Rect2(80.0, 8.0, 24.0, 12.0), 0.0],
+			[Rect2(80.0, 20.0, 24.0, 52.0), -3.2, PAVING],
+		],
 	},
 	"Star stair":
 	{
@@ -356,11 +362,10 @@ static func _floor_tiles(room: Dictionary) -> Array:
 			var spot: Vector2 = area.position + (Vector2(cell) + Vector2.ONE * 0.5) * TILE
 			# Três desenhos e quatro giros, sem fileira que se repita.
 			var draw: int = posmod(hash(Vector2i(spot)), 12)
+			var tile: String = slab[2] if slab.size() > 2 else FLOORS[draw % 3]
 
 			@warning_ignore("integer_division")
-			found.append(
-				[FLOORS[draw % 3], placed(Vector3(spot.x, slab[1], spot.y), draw / 3 * 90.0)]
-			)
+			found.append([tile, placed(Vector3(spot.x, slab[1], spot.y), draw / 3 * 90.0)])
 
 	return found
 
