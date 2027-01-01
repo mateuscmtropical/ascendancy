@@ -26,6 +26,11 @@ const PROPS: Dictionary[String, Array] = {
 		["candles", Vector3(-5.3, 3.2, 8.1), 40.0, 1.2],
 		["candles", Vector3(-4.9, 3.2, 10.3), 200.0, 1.0],
 	],
+	"Sworn stair":
+	[
+		["candles", Vector3(21.3, 0.0, 9.0), 20.0, 1.3],
+		["candles", Vector3(21.9, 0.0, 15.0), 160.0, 1.3],
+	],
 	"Hall of oaths":
 	[
 		["oath_colossus", Vector3(60.2, 0.0, 12.0), -90.0, 1.0],
@@ -55,6 +60,11 @@ const PROPS: Dictionary[String, Array] = {
 		["candles", Vector3(57.6, 0.0, 9.2), 0.0, 1.2],
 		["candles", Vector3(57.4, 0.0, 14.7), 120.0, 1.2],
 	],
+	"Crypt stair":
+	[
+		["candles", Vector3(57.0, -3.2, 37.9), 70.0, 1.3],
+		["candles", Vector3(63.0, -3.2, 37.3), 250.0, 1.3],
+	],
 	"Crypt":
 	[
 		["oath_tomb_box", Vector3(50.7, -3.2, 44.0), 90.0, 1.0],
@@ -72,6 +82,9 @@ const PROPS: Dictionary[String, Array] = {
 		["oath_tomb_box", Vector3(60.0, -3.2, 74.4), 180.0, 1.25],
 		["brazier", Vector3(56.2, -3.2, 76.8), 0.0, 1.1],
 		["brazier", Vector3(63.8, -3.2, 76.8), 0.0, 1.1],
+		["brazier", Vector3(50.2, -3.2, 56.1), 0.0, 1.15],
+		["brazier", Vector3(69.8, -3.2, 48.0), 0.0, 1.15],
+		["brazier", Vector3(69.8, -3.2, 64.2), 0.0, 1.15],
 		["torch", Vector3(48.05, 0.0, 48.9), 90.0, 1.0],
 		["torch", Vector3(71.95, 0.0, 56.9), -90.0, 1.0],
 		["torch", Vector3(48.05, 0.0, 64.9), 90.0, 1.0],

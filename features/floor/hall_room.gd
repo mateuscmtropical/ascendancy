@@ -17,6 +17,8 @@ const OWN_FIRES: Dictionary[String, Array] = {
 ## Aqui a vela também acende o que está em volta dela, a esta distância (m) de outro fogo: são
 ## poucos cômodos por vez, e na cripta só elas mostravam os túmulos.
 const LIGHT_GAP: float = 5.5
+## Salões de dezesseis metros de altura: o fogo daqui ilumina mais que o das outras masmorras.
+const FIRE_FORCE: float = 1.4
 ## Peças que não fazem sombra: o chão, o que deita nele, o que fica acima de toda luz e o pano
 ## encostado na parede.
 const NO_SHADOW: Array[String] = [
@@ -138,7 +140,7 @@ func _flames() -> DungeonFlames:
 		func(piece: Array) -> Array: return lit(piece[0], piece[1], fires)
 	)
 
-	return DungeonFlames.make(listed, fires, LIGHT_GAP)
+	return DungeonFlames.make(listed, fires, LIGHT_GAP, FIRE_FORCE)
 
 
 ## A linha desta peça para o DungeonFlames, que não sabe do tamanho dela: num braseiro maior a chama

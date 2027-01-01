@@ -24,7 +24,7 @@ const BEAM_SIDES: int = 20
 const SPREAD: float = 1.3
 ## A luz do feixe: fica isto atrás do vidro, e a força dela.
 const BEHIND: float = 6.0
-const POOL_ENERGY: float = 16.0
+const POOL_ENERGY: float = 19.0
 const POOL_REACH: float = 27.0
 ## O vitral desenhado no chão (tools_src/bake_moon_panes.py): os metros que o desenho da janela
 ## cobre e quanto o meio dele fica acima do meio do vidro; o da rosácea, em raios dela.
@@ -43,7 +43,7 @@ const LAMP_DROP: float = 5.9
 const LAMP_ANGLE: float = 67.0
 const LAMP_REACH: float = 21.0
 const LAMP_COLOR: Color = Color(1.0, 0.74, 0.46)
-const LAMP_ENERGY: float = 11.0
+const LAMP_ENERGY: float = 18.0
 const FADE: Vector2 = Vector2(58.0, 14.0)
 
 static var _beam_mesh: CylinderMesh

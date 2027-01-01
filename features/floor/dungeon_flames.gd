@@ -23,8 +23,9 @@ static var _own_mesh: QuadMesh
 
 ## fires: peça -> [onde nasce a chama na peça, altura da labareda, alcance da luz em m].
 ## light_gap: fogo a menos disto (m) de outro maior já aceso no mesmo andar fica sem luz própria.
+## force: o quanto estes iluminam a mais que o comum.
 static func make(
-	pieces: Array, fires: Dictionary[String, Array], light_gap: float = 0.0
+	pieces: Array, fires: Dictionary[String, Array], light_gap: float = 0.0, force: float = 1.0
 ) -> DungeonFlames:
 	var flames: DungeonFlames = DungeonFlames.new()
 	var alight: Array = pieces.filter(func(piece: Array) -> bool: return fires.has(piece[0]))
@@ -47,7 +48,7 @@ static func make(
 		flames._set_tongue(index, _spot_of(piece, fires[piece[0]][0]), fires[piece[0]][1])
 
 	for light: Array in lights_of(alight, fires, light_gap):
-		flames._add_light(light[0], light[1])
+		flames._add_light(light[0], light[1], force)
 
 	return flames
 
@@ -102,11 +103,11 @@ func _set_tongue(index: int, spot: Vector3, height: float) -> void:
 	multimesh.set_instance_custom_data(index, Color(draw * 10.0, 0.0, 0.0, 0.0))
 
 
-func _add_light(spot: Vector3, reach: float) -> void:
+func _add_light(spot: Vector3, reach: float, force: float) -> void:
 	var light: OmniLight3D = OmniLight3D.new()
 
 	light.light_color = LIGHT_COLOR
-	light.light_energy = ENERGY_PER_METER * reach
+	light.light_energy = ENERGY_PER_METER * reach * force
 	light.omni_range = reach
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = LIGHT_FADE_BEGIN
