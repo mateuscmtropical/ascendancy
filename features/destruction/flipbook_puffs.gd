@@ -2,8 +2,7 @@ class_name FlipbookPuffs
 extends RefCounted
 ## Monta os emissores de novelos de flipbook (art/shaders/flipbook_smoke.gdshader) das explosões:
 ## poucas partículas grandes soltas de uma vez, cada uma um quad de lado 1 que o processo põe no
-## tamanho. Quem usa (MushroomCloud) só diz onde nascem e para onde vão. Daqui sai também o tubo do
-## pilar de fogo dela.
+## tamanho. Quem usa (MushroomCloud) só diz onde nascem e para onde vão.
 
 
 ## Emissor parado, filho de holder, que solta amount novelos de uma vez no restart(). lift sobe o
@@ -61,19 +60,3 @@ static func ramp(from: float, to: float) -> CurveTexture:
 ## Caixa de visibilidade de um emissor cujos novelos chegam a reach metros para os lados.
 static func reach_box(reach: float, height: float) -> AABB:
 	return AABB(Vector3(-reach, -height * 0.2, -reach), Vector3(reach * 2.0, height, reach * 2.0))
-
-
-## Tubo de altura 1 e raio 1 (a escala do nó dá o tamanho), sem tampas.
-static func tube(material: Material) -> CylinderMesh:
-	var pipe: CylinderMesh = CylinderMesh.new()
-
-	pipe.bottom_radius = 1.0
-	pipe.top_radius = 1.0
-	pipe.height = 1.0
-	pipe.radial_segments = 64
-	pipe.rings = 1
-	pipe.cap_top = false
-	pipe.cap_bottom = false
-	pipe.material = material
-
-	return pipe

@@ -5,7 +5,8 @@ extends Node3D
 ## play_blast solta o clarão, as faíscas riscadas e o cogumelo (MushroomCloud: bola de fogo,
 ## chapéu, coluna, poeira, pedras em brasa, onda de choque e luz), tudo medido pela
 ## energia (escala logarítmica de WEAK_ENERGY a STRONG_ENERGY). O cogumelo é muito maior que o
-## estrago: blast_radius_of segue sendo a medida de jogo (cratera, fogo, fuligem). Só visual:
+## estrago: blast_radius_of segue sendo a medida de jogo (cratera, fogo, fuligem). Dentro de um
+## salão não há nuvem: o fogo é o do HallBlast, feito para ser visto de perto. Só visual:
 ## cratera, fogo, som e quebra são de quem chama. O nó se apaga sozinho em qualquer caminho:
 ## carga sem explosão, explosão sem carga, explosão no meio da carga.
 
@@ -14,6 +15,8 @@ const STRONG_ENERGY: float = 3000.0
 ## Raio de jogo da explosão (cratera, fogo e fuligem são frações dele), em metros.
 const WEAK_RADIUS: float = 12.0
 const STRONG_RADIUS: float = 136.0
+## O raio que mede as faíscas e o clarão dentro de um salão, seja qual for a energia.
+const HALL_RADIUS: float = 5.0
 ## Raio da explosão para o qual o tamanho das faíscas da cena foi feito.
 const EMBERS_RADIUS: float = 3.0
 ## As faíscas da explosão forte duram este tanto a mais.
@@ -75,6 +78,7 @@ var _grass_fire: GrassFireRing = GrassFireRing.new()
 @onready var _blast: Node3D = $Blast
 @onready var _flash: MeshInstance3D = $Blast/Flash
 @onready var _mushroom: MushroomCloud = $Mushroom
+@onready var _hall: HallBlast = $Hall
 @onready var _embers: GPUParticles3D = $Blast/Embers
 @onready var _strike: MeshInstance3D = $Strike
 @onready var _strike_light: OmniLight3D = $StrikeLight
@@ -162,12 +166,19 @@ func play_strike(energy: float, seconds: float, white_hot: bool = false) -> void
 
 
 ## Clarão, faíscas e o cogumelo; o nó some quando o cogumelo acaba de se desfazer. is_indoors: num
-## salão, de qualquer energia, o estouro é o que cabe debaixo da abóbada (MushroomCloud.play).
+## salão, de qualquer energia, o estouro é o que cabe debaixo da abóbada (HallBlast).
 func play_blast(energy: float, is_indoors: bool = false) -> void:
 	var strength: float = 0.0 if is_indoors else strength_of(energy)
-	var radius: float = lerpf(WEAK_RADIUS, STRONG_RADIUS, strength)
+	var radius: float = HALL_RADIUS if is_indoors else blast_radius_of(energy)
 	var pace: float = lerpf(WEAK_PACE, STRONG_PACE, strength)
-	var lifetime: float = maxf(BLAST_SECONDS * pace, MushroomCloud.lifetime_for(strength))
+	var ball_radius: float = (
+		HALL_RADIUS if is_indoors else MushroomCloud.fireball_radius_for(strength)
+	)
+	var lifetime: float = (
+		HallBlast.SECONDS
+		if is_indoors
+		else maxf(BLAST_SECONDS * pace, MushroomCloud.lifetime_for(strength))
+	)
 
 	if _has_blasted:
 		return
@@ -183,10 +194,15 @@ func play_blast(energy: float, is_indoors: bool = false) -> void:
 	_embers.speed_scale = 1.0 / pace
 	_embers.restart()
 
-	_flash_white(strength)
+	_flash_white(strength, ball_radius)
 	_fade_strike()
 	_fade_strike_ring()
-	_mushroom.play(strength, is_indoors)
+
+	if is_indoors:
+		_hall.play()
+	else:
+		_mushroom.play(strength)
+
 	add_child(
 		BlastWind.new(
 			global_position,
@@ -322,11 +338,11 @@ func _fade_strike_ring() -> void:
 	tween.tween_callback(_strike_ring.hide)
 
 
-func _flash_white(strength: float) -> void:
+func _flash_white(strength: float, ball_radius: float) -> void:
 	var tween: Tween = create_tween()
 	var seconds: float = lerpf(WEAK_FLASH_SECONDS, STRONG_FLASH_SECONDS, strength)
 	var peak: float = lerpf(WEAK_FLASH_STRENGTH, STRONG_FLASH_STRENGTH, strength)
-	var side: float = MushroomCloud.fireball_radius_for(strength) * FLASH_SPREAD
+	var side: float = ball_radius * FLASH_SPREAD
 
 	# O disco é filho de Blast (escala do raio de jogo): a escala global é que vale.
 	_flash.show()
