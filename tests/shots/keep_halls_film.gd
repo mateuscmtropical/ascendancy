@@ -1,63 +1,27 @@
 extends Node3D
 ## A masmorra fechada das armaduras vivas (KeepHalls) por dentro, sem o mundo em volta, para olhar e
 ## gravar (Movie Maker, --fixed-fps 30). Tomadas ([--takes=nome,...]; sem isso, as de TAKES):
-##   fotos: uma foto por vista de VIEWS (ou só as de --views=<nome,...>) em --out=<pasta>, com o que
-##   ela custa em desenhos e memória;
+##   fotos: uma foto por vista de HallViews (ou só as de --views=<nome,...>) em --out=<pasta>, com
+##   o que ela custa em desenhos e memória;
 ##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
-##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal e à queima-roupa (só se pedida),
-##   com o que o pior quadro dela custa à placa;
+##   [--seed=N]: outra luta, com outras esquivas;
+##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal, à queima-roupa e com o herói
+##   dentro dela (só se pedida), com o que o pior quadro dela custa à placa;
+##   cinza: uma armadura de cada classe, mortas no fogo e depois a ferro (só se pedida);
+##   espera: a primeira entrada, com o nome no escuro enquanto os salões se erguem (só se pedida);
 ##   throne: chega ao Aldric pelo caminho do rei e luta (BossPilot) por THRONE_SECONDS ou
 ##   [--throne=<segundos>], ou até ele cair.
 ## Cair aqui dentro e sair pela porta de luz pedem o mundo lá fora: são tomadas do KeepDemoFilm.
-## Cada tomada imprime "CUES nome primeiro_quadro último_quadro", para cortar o resto fora.
+## Cada tomada imprime "CUES nome primeiro_quadro último_quadro", para cortar o resto fora. Com
+## --watch, sem gravar, diz que efeito ainda faz a placa compilar no meio da luta (CompileWatch).
 
 const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "throne"]
 const LEDGER: String = "user://keep_halls_film_progress.cfg"
+const COMPILE_WATCH: GDScript = preload("res://tests/shots/compile_watch.gd")
 const READY_SECONDS: float = 1.5
-## [nome, de onde, para onde], em metros da planta.
-const VIEWS: Array[Array] = [
-	["entrada", Vector3(0.0, 5.3, 14.6), Vector3(0.0, 6.0, 0.0)],
-	["fogo", Vector3(5.4, 5.6, 3.4), Vector3(-3.6, 4.4, 10.0)],
-	["juramentos", Vector3(25.6, 2.6, 12.0), Vector3(60.0, 5.4, 12.0)],
-	["juramentos_volta", Vector3(58.6, 3.2, 19.8), Vector3(28.0, 5.4, 6.0)],
-	["cripta", Vector3(60.0, -0.6, 41.4), Vector3(60.0, 0.6, 78.0)],
-	["cripta_volta", Vector3(52.4, -0.4, 77.4), Vector3(66.0, 1.2, 46.0)],
-	["galeria", Vector3(92.0, -0.6, 70.6), Vector3(92.0, 2.4, 10.0)],
-	["galeria_alto", Vector3(92.0, 2.4, 10.4), Vector3(91.0, -1.0, 56.0)],
-	["patamar", Vector3(87.0, 1.7, 21.5), Vector3(92.4, 5.6, 8.0)],
-	["estrelas", Vector3(92.4, 5.8, -6.4), Vector3(70.0, 6.6, -28.0)],
-	["estrelas_volta", Vector3(57.4, 5.6, -20.0), Vector3(90.0, 7.0, -20.0)],
-	["trono", Vector3(42.6, 5.6, -20.0), Vector3(-9.0, 8.6, -20.0)],
-	["trono_perto", Vector3(12.0, 5.4, -10.0), Vector3(-9.0, 7.0, -20.6)],
-	["grade", Vector3(0.6, 5.2, 4.4), Vector3(-3.0, 5.6, -20.0)],
-	["morto_tumulo", Vector3(54.5, -2.1, 45.5), Vector3(52.6, -2.8, 44.1)],
-	["morto_galeria", Vector3(95.1, -1.8, 51.9), Vector3(93.2, -3.15, 49.8)],
-	["morto_rei", Vector3(52.0, 4.5, -21.2), Vector3(53.9, 3.6, -23.5)],
-	["ossos", Vector3(64.8, -2.3, 48.6), Vector3(66.2, -3.1, 49.8)],
-	["fogueira", Vector3(-0.9, 5.7, 6.9), Vector3(-3.6, 5.3, 9.2)],
-	["braseiro", Vector3(51.9, 2.5, 14.9), Vector3(54.6, 1.7, 17.4)],
-	["braseiro_dentro", Vector3(53.7, 3.0, 16.0), Vector3(54.6, 1.5, 17.4)],
-	["braseiro_longe", Vector3(45.0, 2.4, 13.4), Vector3(54.6, 2.2, 17.4)],
-	["tocha", Vector3(42.9, 3.7, 22.0), Vector3(44.0, 3.75, 23.6)],
-	["velas", Vector3(-4.5, 5.5, -25.0), Vector3(-6.7, 4.75, -23.6)],
-	["colosso", Vector3(55.4, 2.6, 8.8), Vector3(60.2, 3.6, 12.0)],
-	["colosso_frente", Vector3(49.8, 1.9, 12.6), Vector3(60.2, 3.5, 12.0)],
-	["armeiro", Vector3(38.4, 1.7, 20.4), Vector3(36.6, 0.9, 22.7)],
-	["escudos", Vector3(36.6, 4.4, 20.3), Vector3(36.0, 5.0, 23.8)],
-	["escudos_portao", Vector3(-5.0, 5.4, 9.5), Vector3(7.8, 8.2, 4.0)],
-	["tumulo", Vector3(53.6, -1.5, 49.8), Vector3(50.7, -2.7, 52.0)],
-	["figura", Vector3(52.3, -1.2, 50.9), Vector3(50.5, -2.1, 52.1)],
-	["tumulo_aberto", Vector3(55.6, -1.3, 57.3), Vector3(52.6, -2.7, 60.0)],
-	["parapeito", Vector3(84.0, -1.4, 24.4), Vector3(86.0, -2.4, 20.0)],
-	["mureta", Vector3(91.6, -1.7, 60.9), Vector3(89.0, -2.7, 58.5)],
-	["trono_peca", Vector3(-4.4, 6.5, -17.6), Vector3(-9.0, 6.4, -20.0)],
-	["bau", Vector3(61.7, -1.9, 76.4), Vector3(60.0, -2.9, 78.6)],
-	["astrolabio", Vector3(71.3, 5.8, -15.6), Vector3(76.0, 5.4, -20.0)],
-	["lustre", Vector3(32.8, 9.8, 8.6), Vector3(36.0, 11.6, 12.0)],
-	["estatua", Vector3(34.3, 1.9, 4.5), Vector3(32.0, 1.5, 1.9)],
-	["porta", Vector3(2.2, 5.1, 10.8), Vector3(0.0, 5.4, 16.6)],
-]
+## Depois de aparecer lá dentro, até o nome do lugar sair.
+const ARRIVAL_SECONDS: float = 6.0
 const PHOTO_FRAMES: int = 24
 ## O passeio: [de onde, para onde, olha para (de), olha para (até), segundos].
 const TOUR: Array[Array] = [
@@ -104,7 +68,7 @@ const TOUR: Array[Array] = [
 		6.0
 	],
 ]
-## A luta de cada salão: de onde o herói parte, para onde olha, por quantos segundos, as magias que
+## A luta de cada salão: de onde o herói parte, para onde olha, até quantos segundos, as magias que
 ## ele solta ([a partir de que segundo, índice na roda, segundos de carga]) e, onde há dois pisos, o
 ## pé e o alto da escada.
 const FIGHTS: Dictionary[String, Dictionary] = {
@@ -113,7 +77,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Hall of oaths",
 		"from": Vector3(27.0, 0.05, 12.0),
 		"look": Vector3(60.0, 3.0, 12.0),
-		"seconds": 22.0,
+		"seconds": 40.0,
 		"spells": [[9.0, 2, 1.1]],
 	},
 	"crypt":
@@ -121,7 +85,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Crypt",
 		"from": Vector3(60.0, -3.15, 45.0),
 		"look": Vector3(60.0, -1.0, 78.0),
-		"seconds": 22.0,
+		"seconds": 40.0,
 		"spells": [[12.0, 6, 0.8]],
 	},
 	"gallery":
@@ -129,7 +93,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Long gallery",
 		"from": Vector3(84.0, -3.15, 66.0),
 		"look": Vector3(92.0, 0.0, 12.0),
-		"seconds": 34.0,
+		"seconds": 55.0,
 		"spells": [[9.0, 2, 1.6]],
 		"stair": [Vector3(92.0, -3.15, 27.5), Vector3(92.0, 0.05, 17.0)],
 	},
@@ -138,7 +102,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Star chamber",
 		"from": Vector3(91.0, 3.25, -9.0),
 		"look": Vector3(70.0, 5.0, -26.0),
-		"seconds": 30.0,
+		"seconds": 45.0,
 		"spells": [[6.0, 0, 3.6], [18.0, 2, 1.0]],
 	},
 }
@@ -148,6 +112,7 @@ const BURSTS: Array[Array] = [
 	[Vector3(38.0, 0.05, 17.0), Vector3(38.0, 1.4, 26.0), 1.1],
 	[Vector3(82.0, 3.25, -17.0), Vector3(76.0, 4.0, -20.0), 1.1],
 	[Vector3(32.0, 0.05, 12.0), Vector3(35.0, 0.0, 12.0), 2.0],
+	[Vector3(32.0, 0.05, 12.0), Vector3(33.4, 0.0, 12.0), 2.0],
 ]
 const BURST_SECONDS: float = 3.4
 const THRONE_FROM: Vector3 = Vector3(50.0, 3.25, -20.0)
@@ -161,6 +126,7 @@ const SPARED_BELOW: float = 0.3
 
 var _arguments: Dictionary[String, String] = {}
 var _halls: KeepHalls
+var _step_ticks: int = 0
 var _pilot: HallPilot
 var _boss_pilot: BossPilot
 
@@ -176,26 +142,60 @@ func _ready() -> void:
 	BossLedger.path = LEDGER
 	DirAccess.remove_absolute(LEDGER)
 	KeepVisit.outfit(_combat, _player.get_node(^"Inventory") as Inventory)
-	_raise_halls()
+
+	if _arguments.has("--watch"):
+		add_child(COMPILE_WATCH.new())
+
 	_run.call_deferred()
 
 
-func _raise_halls() -> void:
-	var began: int = Time.get_ticks_msec()
+## Pela porta do jogo (KeepDoor). Como na demo, tudo pronto e ensaiado antes de entrar; is_waiting:
+## como no resto do jogo, atrás do nome do lugar.
+func _enter_halls(is_waiting: bool) -> void:
+	var door: KeepDoor = KeepDoor.make()
 
-	_halls = KeepHalls.raise()
-	print("HALLS montados em %d ms" % (Time.get_ticks_msec() - began))
-	add_child(_halls)
-	began = Time.get_ticks_msec()
-	_halls.take_in(_player, $DayNight)
-	_halls.let_in()
-	print("HALLS recebem o herói em %d ms" % (Time.get_ticks_msec() - began))
+	# Os salões ficam na origem, com as medidas da planta.
+	door.position.y = KeepDoor.DEPTH
+	door.hero = _player
+	door.day_night = $DayNight
+	add_child(door)
+	(_player.get_node(^"LootToast") as LootToast).prepare_icons()
+	_step_ticks = Time.get_ticks_msec()
+	# Ainda não há chão debaixo dele.
+	_player.set_physics_process(false)
+
+	if is_waiting:
+		door.enter()
+		await door.entered
+	else:
+		await door.make_ready(_tell_step)
+		door._go_in()
+
+	_player.set_physics_process(true)
+	_halls = door.halls
+
+
+## Quanto cada passo da obra segurou o quadro: a linha da espera fica parada esse tempo.
+func _tell_step(share: float) -> void:
+	var now: int = Time.get_ticks_msec()
+
+	print("OBRA %.2f %d ms" % [share, now - _step_ticks])
+	_step_ticks = now
 
 
 func _run() -> void:
 	var chosen: PackedStringArray = _arguments.get("--takes", ",".join(TAKES)).split(",", false)
+	var began: int = Time.get_ticks_msec()
+
+	await _enter_halls("espera" in chosen)
+	print("HALLS prontos em %d ms" % (Time.get_ticks_msec() - began))
+
+	if "espera" in chosen:
+		await get_tree().create_timer(ARRIVAL_SECONDS).timeout
+		_cut("espera", 1)
 
 	await get_tree().create_timer(READY_SECONDS).timeout
+	print("MARCA entrada %d" % Engine.get_process_frames())
 
 	if "fotos" in chosen:
 		await _take_photos()
@@ -205,6 +205,9 @@ func _run() -> void:
 
 	if "bola" in chosen:
 		await _film_bursts()
+
+	if "cinza" in chosen:
+		await _film_ashes()
 
 	for take in FIGHTS:
 		if take in chosen:
@@ -222,7 +225,7 @@ func _take_photos() -> void:
 	_show_words(false)
 	_lens.make_current()
 
-	for view in VIEWS.filter(
+	for view in HallViews.ALL.filter(
 		func(one: Array) -> bool: return wanted.is_empty() or one[0] in wanted
 	):
 		_player.global_position = view[1] + Vector3.DOWN * 1.6
@@ -299,7 +302,7 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 	var gone: float = 0.0
 
 	await _begin(fight["from"], fight["look"])
-	_pilot = HallPilot.new(_player, hash(take))
+	_pilot = HallPilot.new(_player, hash(take) + int(_arguments.get("--seed", "0")))
 	_pilot.stair.assign(fight.get("stair", []).map(_halls.to_global))
 	first = Engine.get_process_frames()
 
@@ -347,6 +350,31 @@ func _film_bursts() -> void:
 		)
 
 	_cut("bola", first)
+
+
+func _film_ashes() -> void:
+	var first: int = Engine.get_process_frames()
+
+	await _begin(HallDeaths.HERO, HallDeaths.MIDDLE)
+	_show_words(false)
+	_lens.make_current()
+	_lens.look_at_from_position(HallDeaths.SEEN_FROM, HallDeaths.MIDDLE + Vector3.UP * 0.7)
+
+	for is_fire: bool in [true, false]:
+		var doomed: Array[Creature] = HallDeaths.line_up(_halls)
+
+		await get_tree().create_timer(HallDeaths.WAKE_SECONDS).timeout
+
+		if is_fire:
+			_burst(HallDeaths.MIDDLE + Vector3(-4.0, 1.4, 0.0), HallDeaths.MIDDLE, 1.1)
+		else:
+			doomed.map(HallDeaths.cut_down.bind(_player))
+
+		await get_tree().create_timer(HallDeaths.SECONDS).timeout
+
+	_cut("cinza", first)
+	_show_words(true)
+	_player.make_camera_current()
 
 
 ## O quadro mais caro da placa (ms) nestes segundos.

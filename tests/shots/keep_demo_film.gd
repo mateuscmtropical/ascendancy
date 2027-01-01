@@ -3,7 +3,8 @@ extends Node3D
 ## --fixed-fps 30). Rodar com --keep entre os argumentos do jogo, que é o que põe o herói diante do
 ## portão. Tomadas ([--takes=nome,...]; sem isso, todas):
 ##   fachada: a câmera chega ao castelo pela estrada;
-##   entrada: o herói anda até o portão, escolhe entrar e aparece ao pé do fogo;
+##   entrada: o herói anda até o portão, escolhe entrar e aparece ao pé do fogo (a primeira espera
+##   os salões se erguerem, a não ser com --ready, que os ergue antes, como a tela de carregamento);
 ##   saida: sai pela mesma porta e volta ao degrau do portão;
 ##   queda: cai na cripta e acorda do lado de fora, no degrau do portão;
 ##   portal: o último golpe no Aldric, a porta de luz que se abre, e o herói que sai por ela;
@@ -31,7 +32,9 @@ const STILLS: Array[Array] = [
 const STILL_FRAMES: int = 40
 const WALK_LIMIT_SECONDS: float = 14.0
 const CHOICE_SECONDS: float = 1.4
-const INSIDE_SECONDS: float = 8.0
+## Depois de ele aparecer lá dentro: no filme, e quando a tomada é de outra coisa.
+const INSIDE_SECONDS: float = 7.5
+const SETTLE_SECONDS: float = 3.5
 const OUTSIDE_SECONDS: float = 4.5
 const HEALTH: Vitals.Pool = Vitals.Pool.HEALTH
 ## Onde ele cai, na planta dos salões, para onde olha, e o que se vê depois de acordar.
@@ -91,6 +94,10 @@ func _run() -> void:
 			break
 
 	print("DEMO mundo em %.1f s" % ((Time.get_ticks_msec() - began) / 1000.0))
+
+	if _arguments.has("--ready"):
+		await KeepVisit.prepare(_wilds.open_world())
+
 	await get_tree().create_timer(EXTRA_SECONDS).timeout
 
 	for take in chosen:
@@ -155,6 +162,7 @@ func _film_entrada() -> void:
 	print("DEMO chegou a %.1f m em %.1f s, avisa=%s" % [_away(), gone, _door.give.is_in_reach()])
 	await get_tree().create_timer(CHOICE_SECONDS).timeout
 	_door.give.use()
+	await _door.entered
 	await get_tree().create_timer(INSIDE_SECONDS).timeout
 	print("DEMO dentro: %s" % [_door.halls.here() if _door.halls != null else "não"])
 	_cut("entrada", first)
@@ -214,7 +222,8 @@ func _film_portal() -> void:
 func _stand_in(from: Vector3, look: Vector3) -> KeepHalls:
 	if _door.halls == null or not _door.halls.is_inside(_player.global_position):
 		_door.give.use()
-		await get_tree().create_timer(INSIDE_SECONDS * 0.5).timeout
+		await _door.entered
+		await get_tree().create_timer(SETTLE_SECONDS).timeout
 
 	_player.make_camera_current()
 	_player.velocity = Vector3.ZERO

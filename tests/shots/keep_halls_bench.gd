@@ -73,6 +73,8 @@ func _start_keep() -> void:
 		if Time.get_ticks_msec() - began > limit * MILLISECONDS_PER_SECOND:
 			break
 
+	# Como a demo, atrás da tela de carregamento dela.
+	await KeepVisit.prepare(_wilds.open_world())
 	(_player.get_node(^"PlayerCombat") as PlayerCombat).vitals.god_mode = true
 	_player.make_camera_current()
 	print(
@@ -133,6 +135,7 @@ func _measure_aldric() -> void:
 func _stand_in(from: Vector3, look: Vector3) -> void:
 	if _door.halls == null or not _door.halls.is_inside(_player.global_position):
 		_door.give.use()
+		await _door.entered
 		await get_tree().create_timer(SETTLE_SECONDS).timeout
 
 	_player.velocity = Vector3.ZERO

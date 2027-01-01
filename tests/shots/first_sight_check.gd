@@ -300,6 +300,7 @@ func _see_keep() -> void:
 
 	await _travel("masmorra", Vector2(gate.x, gate.z))
 	door.enter()
+	await door.entered
 	await _pause(5.0)
 	throne = door.halls.to_global(HallsDressing.THRONE + Vector3.UP * 2.0)
 	await _glide_along(KEEP_WAY.map(door.halls.to_global))
