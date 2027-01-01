@@ -1,6 +1,6 @@
 shader_type spatial;
 // Lightning that takes root in the floor where the blade of the forsworn knight falls, or under his prey (KnightRoots): threads
-// that fork and run out from one place, white as they come, then of his colour, and embers before they are gone; and the light
+// that fork and run out from one place, white as they come, then of his colour, and deeper before they are gone; and the light
 // they throw on the floor. NORMAL is the way of the thread, UV.x its side, UV.y how far along itself it is, UV2.x its share of
 // the width, UV2.y how far from the middle it is (0 to 1). COLOR.r is 0 for the light on the floor.
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, skip_vertex_transform;
@@ -8,7 +8,6 @@ render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabl
 uniform float glow = 3.4;
 uniform float halo = 6.0;
 uniform float thinnest = 0.0008;
-uniform vec3 ember : source_color = vec3(1.0, 0.3, 0.07);
 instance uniform vec4 power : source_color = vec4(0.68, 0.26, 1.0, 1.0);
 instance uniform float width = 0.05;
 // how far out it has got, and how old it is
@@ -59,7 +58,7 @@ void fragment() {
 	float cool = min(age * mix(2.4, 1.0, smoothstep(0.05, 0.8, UV2.x) * is_thread + 1.0 - is_thread), 1.0);
 	float left = 1.0 - age;
 	float hot = pow(1.0 - cool, 3.0);
-	vec3 tone = mix(power.rgb, ember, smoothstep(0.36, 0.78, cool));
+	vec3 tone = mix(power.rgb, power.rgb * power.rgb, smoothstep(0.36, 0.78, cool));
 
 	if (is_thread > 0.5) {
 		float middle = max(1.0 - abs(UV.x * 2.0 - 1.0), 0.0);

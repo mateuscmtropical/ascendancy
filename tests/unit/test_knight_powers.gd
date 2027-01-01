@@ -214,8 +214,6 @@ func test_in_the_berserk_there_is_lightning_in_the_fire_he_throws() -> void:
 	assert_eq(
 		sheets.map(func(sheet: MeshInstance3D) -> float: return _asked(sheet, &"volt")), [0.0, 1.0]
 	)
-	assert_eq(_asked(sheets[0], &"brink"), KnightPower.BRINK)
-	assert_eq(_asked(sheets[1], &"brink"), KnightPower.FURY_BRINK)
 
 
 ## The point of the blade near the floor scores it, and leaves two lines when it was lifted between.

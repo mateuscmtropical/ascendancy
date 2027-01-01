@@ -176,8 +176,9 @@ static func can_stun_knight(author: Node) -> bool:
 	)
 
 
-## Aldric (boss_2) só pode ser atordoado pelo herói com Força >= 25, em qualquer fase; outros
-## chefes ou causas fora do herói continuam atordoando normalmente.
+## Aldric (boss_2) só pode ser atordoado pelo herói com Força >= 25, em qualquer fase: golpe,
+## magia, defesa na hora e carga que cai (sem autor, Boss pergunta pelo herói que ele enfrenta).
+## Outros chefes e o que vem de quem não é o herói continuam atordoando normalmente.
 static func can_stun_boss(boss_id: StringName, author: Node) -> bool:
 	if boss_id != ALDRIC_ID or not (author is PlayerController):
 		return true

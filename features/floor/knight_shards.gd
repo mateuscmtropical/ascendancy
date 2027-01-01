@@ -11,11 +11,11 @@ const EMBER: Vector2 = Vector2(0.036, 0.08)
 const STREAK: Vector2 = Vector2(0.024, 0.34)
 ## How much brighter than its colour a splinter is.
 const GLOW: float = 2.8
-## Of that light an ember has this share, as it leaves, a little later and as it goes out: with more
-## of it the screen shows it white.
-const HOT: Color = Color(0.56, 0.2, 0.03)
-const WARM: Color = Color(0.4, 0.08, 0.008)
-const DYING: Color = Color(0.2, 0.022, 0.002, 0.0)
+## Of that light an ember has this share, as it leaves, a little later and as it goes out, and it is
+## deeper each time: with more of it the screen shows it white.
+const HOT: float = 0.56
+const WARM: float = 0.4
+const DYING: float = 0.2
 ## Nearer than this (m) to the eye they are gone, and from so far on they are whole: one that went
 ## by in front of it covered a tenth of the sight.
 const NEAR: Vector2 = Vector2(0.8, 3.0)
@@ -23,12 +23,17 @@ const TURNS_PER_SECOND: float = 1.6
 
 static var _meshes: Dictionary[Vector2, ArrayMesh] = {}
 
+var _is_ember: bool
+
 
 ## `count` of them, each for `seconds`; nothing leaves until it is told to emit.
-func _init(count: int, seconds: float, color: Color, is_streak: bool = false) -> void:
+func _init(
+	count: int, seconds: float, color: Color, is_streak: bool = false, is_ember: bool = false
+) -> void:
 	var shrinks: Curve = Curve.new()
 
-	mesh = _rhomb(STREAK if is_streak else EMBER if _is_of_fire(color) else RHOMB)
+	_is_ember = is_ember
+	mesh = _rhomb(STREAK if is_streak else EMBER if is_ember else RHOMB)
 	amount = count
 	lifetime = seconds
 	lifetime_randomness = 0.5
@@ -49,19 +54,24 @@ func _init(count: int, seconds: float, color: Color, is_streak: bool = false) ->
 	tint(color)
 
 
-## White as they leave, then his colour; of a fire, yellow, orange and then red.
+## Those of a fire of that colour.
+static func embers(
+	count: int, seconds: float, color: Color, is_streak: bool = false
+) -> KnightShards:
+	return KnightShards.new(count, seconds, color, is_streak, true)
+
+
+## White as they leave, then his colour; of a fire, of its colour and then deeper and deeper.
 func tint(color: Color) -> void:
 	var cools: Gradient = Gradient.new()
-	var is_ember: bool = _is_of_fire(color)
+	var hot: Color = color * HOT if _is_ember else color.lerp(Color.WHITE, 0.6)
+	var warm: Color = color * color * WARM if _is_ember else color
+	var dying: Color = color * color * color * DYING if _is_ember else color
 
-	cools.set_color(0, HOT if is_ember else color.lerp(Color.WHITE, 0.6))
-	cools.set_color(1, DYING if is_ember else Color(color, 0.0))
-	cools.add_point(0.35, WARM if is_ember else color)
+	cools.set_color(0, Color(hot, 1.0))
+	cools.set_color(1, Color(dying, 0.0))
+	cools.add_point(0.35, Color(warm, 1.0))
 	color_ramp = cools
-
-
-static func _is_of_fire(color: Color) -> bool:
-	return color.r > color.b
 
 
 ## They come from the whole length of a blade, `box` (m) about its middle.

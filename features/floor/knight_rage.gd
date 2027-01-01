@@ -10,6 +10,8 @@ const COLOR: Color = Color(0.5, 0.13, 1.0)
 const FLAME: ShaderMaterial = preload("res://art/vfx/knight_fury_flame.tres")
 const FLAMES: int = 90
 const PILLAR: int = 150
+## O anel soma a cor dele à do clarão no chão: com mais vermelho do que isso ele saía rosa.
+const RING_COLOR: Color = Color(0.62, 0.2, 1.3)
 const RING_METRES: float = 11.0
 const RING_SECONDS: float = 0.55
 ## Clarão no estouro, luz que fica e quanto demora de um ao outro.
@@ -175,7 +177,7 @@ func _look() -> StandardMaterial3D:
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.albedo_color = COLOR * 2.2
+	material.albedo_color = RING_COLOR
 
 	return material
 

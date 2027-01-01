@@ -14,7 +14,7 @@ const float GROWS = 0.09;
 uniform sampler2DArray fire : repeat_enable, filter_linear;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 instance uniform float progress : hint_range(0.0, 1.0) = 0.0;
-instance uniform vec4 brink : source_color = vec4(0.58, 0.11, 0.0, 1.0);
+instance uniform float fury : hint_range(0.0, 1.0) = 0.0;
 
 varying float seed;
 varying vec2 reach;
@@ -62,7 +62,7 @@ void fragment() {
 	float at = seed + bent * reach.x / max(reach.y, 0.01);
 	float great = fire_at(fire, at, up * 0.9, clock) + full - pow(side, 2.4) * 0.75 - torn;
 	float small = fire_at(fire, at * 1.9 + 0.37, up * 0.95, clock * 1.2 + 0.4) * 0.9 + full * 0.55 - pow(side, 2.2) * 0.8 - torn;
-	vec4 burn = laid_over(burning(great * shown, brink.rgb), burning(small * shown, brink.rgb)) * off_the_eye(VERTEX);
+	vec4 burn = laid_over(burning(great * shown, fury), burning(small * shown, fury)) * off_the_eye(VERTEX);
 
 	ALBEDO = burn.rgb;
 	ALPHA = clamp(burn.a, 0.0, 1.0);

@@ -75,23 +75,25 @@ static func sample() -> MeshInstance3D:
 
 
 func _dress(is_raging: bool) -> void:
+	var color: Color = KnightPower.fire_of(float(is_raging))
+
 	_blade = sample()
 	_blade.rotation.z = _tilt
 	_blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_blade.set_instance_shader_parameter(&"power", KnightArms.FURY_COLORS[0])
 	_blade.set_instance_shader_parameter(&"volt", float(is_raging))
-	_blade.set_instance_shader_parameter(&"brink", KnightPower.brink_of(is_raging))
+	_blade.set_instance_shader_parameter(KnightPower.HUE, float(is_raging))
 	add_child(_blade)
-	_light.light_color = KnightPower.FIRE
+	_light.light_color = color
 	_light.light_energy = LIGHT_ENERGY
 	_light.omni_range = 6.0
 	_light.shadow_enabled = false
 	add_child(_light)
-	_embers = KnightShards.new(EMBERS, 0.8, KnightPower.FIRE)
+	_embers = KnightShards.embers(EMBERS, 0.8, color)
 	_embers.along(Vector3.BACK * -DEPTH * 0.5, Vector3(RADIUS * 0.8, 0.05, 0.2))
 	_embers.thrown(Vector3.FORWARD, 40.0, Vector2(0.5, 3.0), -0.8, 1.4)
 	_blade.add_child(_embers)
-	_furrow = KnightFurrow.new()
+	_furrow = KnightFurrow.new(is_raging)
 	add_child(_furrow)
 
 
@@ -216,7 +218,8 @@ static func _build() -> ArrayMesh:
 ## The back and the edge of the crescent at that share of the way from one horn to the other.
 static func _rib(share: float, side: float) -> Array:
 	var angle: float = lerpf(-HORN, HORN, share)
-	var open: float = pow(cos(angle * PI * 0.5 / HORN), 0.8)
+	# At the very horns the cosine comes out a hair below zero, and a power of that is no number.
+	var open: float = pow(maxf(cos(angle * PI * 0.5 / HORN), 0.0), 0.8)
 	var edge: Vector3 = Vector3(sin(angle), 0.0, cos(angle) - 0.6) * RADIUS
 	var back: Vector3 = edge * Vector3(0.9, 1.0, 1.0) + Vector3(0.0, side * PARTED, -DEPTH) * open
 

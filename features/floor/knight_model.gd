@@ -6,8 +6,9 @@ extends Node3D
 ## espada grande das costas (dono, 21/12). Os golpes têm o nome do BossCatalog e são clipes só dele
 ## (tools_src/boss_knight_moves.py); guarda e passo mudam com a arma. Os olhos brilham azul e o
 ## poder que corre nas fendas das placas e na lâmina vem nos .glb (PowerWisps); nas mãos dele as
-## adagas têm raio e a espada, fogo (KnightPower; dono, 01/01). Na última fase (kindle) tudo acende
-## na força da fúria, o azul vira roxo, o corpo solta fogo (KnightRage) e cada arma tem os dois.
+## adagas têm raio e a espada, fogo azul (KnightPower; dono, 01/01). Na última fase (kindle) tudo
+## acende na força da fúria, o azul vira roxo, o do fogo também, o corpo solta fogo (KnightRage) e
+## cada arma tem os dois.
 
 ## Uma arma chegou às mãos no meio de um golpe ou da troca de fase.
 signal drew(weapon: StringName)
@@ -286,7 +287,6 @@ func kindle() -> void:
 	for energy: BladeEnergy in find_children("*", "BladeEnergy", true, false):
 		energy.enrage()
 
-	# after the violet of all of him: the sword in his hands stays of fire
 	_arms.enrage()
 	_flash.rage(KnightArms.FURY_COLORS)
 	_flare.rage(FURY_COLOR)

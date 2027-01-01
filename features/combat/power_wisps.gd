@@ -16,7 +16,6 @@ const CUTTING: float = 0.85
 const FURY: float = 1.0
 
 const MATERIAL: ShaderMaterial = preload("res://art/vfx/knight_wisps.tres")
-const POWER: ShaderMaterial = preload("res://art/vfx/knight_power.tres")
 ## O mesmo poder em fúria (dono, 23/12: "berserk deixe os efeitos azuis da armadura roxos").
 const FURY_MATERIAL: ShaderMaterial = preload("res://art/vfx/knight_fury_wisps.tres")
 const FURY_POWER: ShaderMaterial = preload("res://art/vfx/knight_fury_power.tres")
@@ -113,18 +112,13 @@ static func ignite(root: Node, strength: float) -> void:
 
 ## Tudo que é do cavaleiro sob este nó troca o azul pelo roxo da fúria, só neste corpo.
 static func enrage(root: Node) -> void:
-	dress(root, FURY_MATERIAL, FURY_POWER)
-
-
-## Tudo que é do cavaleiro sob este nó solta estas línguas e brilha com este poder, só neste corpo.
-static func dress(root: Node, tongues: ShaderMaterial, energy: ShaderMaterial) -> void:
 	for wisps: PowerWisps in root.find_children("*", "PowerWisps", true, false):
 		var surface: int = surface_of(wisps.lit.mesh) if wisps.lit != null else -1
 
-		wisps.material_override = tongues
+		wisps.material_override = FURY_MATERIAL
 
 		if surface >= 0:
-			wisps.lit.set_surface_override_material(surface, energy)
+			wisps.lit.set_surface_override_material(surface, FURY_POWER)
 
 
 ## A força que se vê agora: a pedida mais a do movimento.

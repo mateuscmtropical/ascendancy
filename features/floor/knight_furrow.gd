@@ -1,8 +1,8 @@
 class_name KnightFurrow
 extends MeshInstance3D
 ## The line the point of the great sword scores in the floor where it is dragged along it: white at
-## the point, of the colour of fire behind it and out in a second, with sparks that jump out of it
-## (owner, 2026-12-31, on the film he sent) and low flames that stay along it (owner, 2027-01-01:
+## the point, of the colour of his fire behind it and out in a second, with sparks that jump out of
+## it (owner, 2026-12-31, on the film he sent) and low flames that stay along it (owner, 2027-01-01:
 ## "fogo na espada grande"). Drawing only. Numbers of Claude, the owner chose none.
 
 ## The point this near the floor (m) scores it, if it goes at least this fast (m/s). Faster than the
@@ -47,8 +47,7 @@ var _flames: PackedVector4Array = []
 var _until_flame: float = 0.0
 
 
-func _init(tone: Color = KnightPower.FIRE) -> void:
-	color = tone
+func _init(is_raging: bool = false) -> void:
 	top_level = true
 	mesh = _strip
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -58,10 +57,18 @@ func _init(tone: Color = KnightPower.FIRE) -> void:
 	_look.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_look.vertex_color_use_as_albedo = true
 	_look.albedo_color = Color(GLOW, GLOW, GLOW)
-	_sparks = KnightShards.new(SPARKS, SPARK_SECONDS, tone, true)
+	_sparks = KnightShards.embers(SPARKS, SPARK_SECONDS, KnightPower.FIRE, true)
 	_sparks.thrown(Vector3.UP, 50.0, Vector2(1.5, 5.5), 11.0, 1.0)
 	_sparks.top_level = true
 	add_child(_sparks)
+	dye(is_raging)
+
+
+## Its line, its sparks and its flames are blue, or purple.
+func dye(is_raging: bool) -> void:
+	color = KnightPower.fire_of(float(is_raging))
+	_sparks.tint(color)
+	set_instance_shader_parameter(KnightPower.HUE, float(is_raging))
 
 
 ## A frame later: `point` is where the point of the blade is and `ground` how high the floor is. No
