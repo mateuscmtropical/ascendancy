@@ -182,8 +182,11 @@ func hand_over(place_again: Callable) -> void:
 
 func advance(delta: float, is_switching: bool) -> void:
 	var step: StringName = &"" if is_switching else _model.current_animation()
+	var is_held: bool = HitFreeze.is_held(_model.get_parent())
 	var is_rider_free: bool
 
+	# The blow that landed holds the arm: what its blades left in the air (the ribbons) waits too.
+	process_mode = PROCESS_MODE_DISABLED if is_held else PROCESS_MODE_INHERIT
 	_advance_settle(delta)
 	is_rider_free = is_switching or _settle_progress < 1.0
 	_main_swing.advance(_anchor, delta, is_rider_free)
