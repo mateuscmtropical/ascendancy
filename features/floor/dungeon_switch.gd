@@ -6,6 +6,7 @@ extends Area3D
 signal used
 
 const PLAYER_LAYER: int = 2
+const PROMPT_PIXEL: float = 0.003
 
 var is_used: bool = false
 
@@ -14,10 +15,14 @@ var _what: String = ""
 var _prompt: Label3D = Label3D.new()
 
 
-static func make(what: String, reach: float, prompt_height: float) -> DungeonSwitch:
+## prompt_size: quantas vezes maior que o comum é a letra do aviso.
+static func make(
+	what: String, reach: float, prompt_height: float, prompt_size: float = 1.0
+) -> DungeonSwitch:
 	var switch: DungeonSwitch = DungeonSwitch.new()
 
 	switch._set_up(what, reach, prompt_height)
+	switch._prompt.pixel_size = PROMPT_PIXEL * prompt_size
 
 	return switch
 
@@ -27,7 +32,6 @@ func _ready() -> void:
 	_prompt.no_depth_test = true
 	_prompt.font_size = 40
 	_prompt.outline_size = 10
-	_prompt.pixel_size = 0.003
 	_prompt.visible = false
 	_say_what()
 	add_child(_prompt)

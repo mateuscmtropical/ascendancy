@@ -140,6 +140,10 @@ const BOOM_BOOST_DB: float = 7.0
 ## O rastro dentro da cratera sai: a caixa do decalque cortada pela cratera aparecia como quadrado.
 const TRAIL_CLEAR_SHARE: float = 1.3
 
+## The dust over a stone floor: pale, thin and without an outline. The brown one of the earth hung
+## over the floor of a hall like biscuits.
+@export var stone_dust: Material
+
 var energy: float = 0.0
 ## Quem arremessou: fica fora do queimado.
 var caster: Node3D
@@ -446,14 +450,17 @@ static func _is_surface(collider: Object) -> bool:
 
 
 func _ground_below(point: Vector3) -> Vector3:
+	return _floor_at(point).get("position", point)
+
+
+func _floor_at(point: Vector3) -> Dictionary:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		point + Vector3.UP * GROUND_PROBE_METERS,
 		point + Vector3.DOWN * GROUND_PROBE_METERS,
 		Destruction.WORLD_LAYER
 	)
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 
-	return hit.position if not hit.is_empty() else point
+	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
 ## Cova chamuscada no chão de cratera, se foi nele que a bola bateu; noutra superfície, mancha de
@@ -548,6 +555,7 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	# From the ball's middle: the puffs fill the volume the ball leaves as it eats itself away.
 	_smoke.global_position = _burst.global_position
 	_smoke.speed_scale = 1.0 / pace
+	_dust.material_override = _dust_over(_floor_at(origin).get("collider"))
 	_dust.global_position = _burst_origin + normal * 0.3
 	_dust.speed_scale = 1.0 / pace
 	dust_process.emission_ring_radius = _sphere_radius * DUST_RING_SHARE
@@ -567,6 +575,10 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	tween.tween_callback(_shock.hide).set_delay(SHOCK_SECONDS * snap)
 	tween.tween_interval(maxf(LINGER_SECONDS, smoke_delay + _smoke.lifetime * pace))
 	tween.chain().tween_callback(queue_free)
+
+
+func _dust_over(ground: Object) -> Material:
+	return stone_dust if GroundSurface.of(ground) == GroundSurface.Kind.STONE else null
 
 
 ## The burst sphere at age (0 to 1 of its life): opens fast from the hit point, white-hot for an

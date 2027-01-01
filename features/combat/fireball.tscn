@@ -235,6 +235,16 @@ shader = ExtResource("12_puff")
 shader_parameter/tint = Color(0.6, 0.5, 0.4, 1)
 shader_parameter/outline_darkness = 0.6
 
+[sub_resource type="ShaderMaterial" id="stone_dust_material"]
+render_priority = 0
+shader = ExtResource("12_puff")
+shader_parameter/tint = Color(0.6, 0.58, 0.64, 1)
+shader_parameter/shadow_tint = Color(0.78, 0.74, 0.86, 1)
+shader_parameter/outline_width = 0.0
+shader_parameter/outline_darkness = 1.0
+shader_parameter/edge_softness = 0.35
+shader_parameter/body_opacity = 0.4
+
 [sub_resource type="QuadMesh" id="dust_mesh"]
 material = SubResource("dust_material")
 
@@ -382,6 +392,7 @@ scale_max = 1.2
 
 [node name="Fireball" type="Node3D"]
 script = ExtResource("1_script")
+stone_dust = SubResource("stone_dust_material")
 
 [node name="Orb" type="MeshInstance3D" parent="."]
 cast_shadow = 0

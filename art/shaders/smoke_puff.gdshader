@@ -25,6 +25,9 @@ uniform float lump_radius : hint_range(0.3, 1.0) = 0.62;
 uniform float lump_depth : hint_range(0.0, 0.4) = 0.16;
 // Quanto da beirada se desfaz em pedaços enquanto o novelo some.
 uniform float erosion : hint_range(0.0, 0.6) = 0.3;
+// Faixa de densidade em que a beirada se desmancha: 0 é o recorte duro do desenho; a poeira de um
+// piso de pedra não tem beirada nenhuma (fireball.tscn, stone_dust).
+uniform float edge_softness : hint_range(0.0, 1.0) = 0.0;
 // Opacidade do miolo (um quase nada de transparência para a fumaça não virar parede).
 uniform float body_opacity : hint_range(0.0, 1.0) = 0.9;
 // Distância em que o cartão some macio contra o chão e o que estiver atrás dele.
@@ -95,7 +98,7 @@ void fragment() {
 	float fading = 1.0 - left;
 	float cut = fading - erosion * fading * erosion_at(point) * 0.5;
 	float pixel = max(fwidth(density), 0.002);
-	float coverage = smoothstep(cut - pixel, cut + pixel, density);
+	float coverage = smoothstep(cut - pixel, cut + pixel + edge_softness, density);
 	float outline = 1.0 - smoothstep(cut + outline_width - pixel, cut + outline_width + pixel, density);
 	float bulge = sqrt(clamp(1.0 - dot(point, point) / (lump_radius * lump_radius), 0.0, 1.0));
 	vec3 normal_view = normalize(point.x * view_right - point.y * view_up + bulge * vec3(0.0, 0.0, 1.0));

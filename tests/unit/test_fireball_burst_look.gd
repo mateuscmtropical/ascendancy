@@ -124,6 +124,47 @@ func test_the_smoke_and_dust_puffs_have_a_hard_lumpy_edge() -> void:
 	ball.free()
 
 
+## Regression (01/01, the fireball in the halls of the keep): a lamp added the whole pink tint of
+## the shaded side to the smoke, however far from it, and a hall has dozens of windows, chandeliers
+## and braziers: the cooled ball was a flat pink dome. Only the sun tints what it does not reach.
+func test_a_lamp_tints_only_the_smoke_it_reaches() -> void:
+	var code: String = _sphere_shader_code()
+	var light: String = code.substr(code.find("void light()"))
+
+	assert_string_contains(light, "float reach = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;")
+	assert_string_contains(light, "shadow_tint * 0.35 * reach")
+	assert_eq(light.count("shadow_tint"), 1, "and nothing else adds the tint")
+
+
+## Regression (01/01): over the stone floor of a hall the brown puffs of earth hung like biscuits.
+func test_the_dust_is_of_the_floor_it_bursts_on() -> void:
+	assert_ne(await _dust_on(GroundSurface.Kind.STONE), null, "pale over stone")
+	assert_eq(await _dust_on(GroundSurface.Kind.GRASS), null, "of earth in the open")
+	assert_eq(await _dust_on(GroundSurface.Kind.DIRT), null, "of earth in a crater")
+
+
+## What the dust of a burst on such a floor is drawn with, besides its own material.
+func _dust_on(kind: GroundSurface.Kind) -> Material:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var ground: StaticBody3D = StaticBody3D.new()
+	var slab: CollisionShape3D = CollisionShape3D.new()
+
+	slab.shape = BoxShape3D.new()
+	slab.shape.size = Vector3(4.0, 1.0, 4.0)
+	ground.position = Vector3.DOWN * 0.5
+	ground.collision_layer = Destruction.WORLD_LAYER
+	ground.set_meta(GroundSurface.META_NAME, kind)
+	ground.add_child(slab)
+	add_child(ground)
+	add_child_autofree(ball)
+	await wait_physics_frames(2)
+	ball.energy = FireballSpell.MIN_ENERGY
+	ball.explode(Vector3.ZERO, Vector3.UP, ground)
+	ground.free()
+
+	return ball._dust.material_override
+
+
 ## Opacity of the full-charge smoke puffs this many seconds after the burst.
 func _smoke_alpha_after(ball: Fireball, seconds: float) -> float:
 	var smoke: GPUParticles3D = ball.get_node("Burst/Smoke")

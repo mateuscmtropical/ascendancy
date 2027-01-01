@@ -1,24 +1,27 @@
 class_name SealedKeep
 extends Dungeon
 ## O castelo das armaduras vivas no mundo (chefe boss_2), fechado: a casca dele (KeepShell), sem a
-## escada de cerco que pulava o muro, e o portão das treze espadas, diante do qual o herói escolhe
-## se entra (KeepDoor), entre a torre e o torreão da casa de portão
+## escada de cerco que pulava o muro, e o portão das treze espadas (tools_src/gate_of_swords.py),
+## diante do qual o herói escolhe se entra (KeepDoor), entre a torre e o torreão da casa de portão
 ## (tools_src/build_dungeon_kit_gatehouse.py). A masmorra de dentro é a KeepHalls, com o chefe, as
 ## armaduras e o baú; aqui fora não há posto nem luta.
 
 const GATEHOUSE: String = "res://art/dungeons/gatehouse_kit.glb"
 const KITS: Array[String] = DungeonKeep.KITS + [GATEHOUSE, HallFlames.KIT]
 const GONE: Array[String] = ["Siege stair"]
-## O portão (oath_gate) na planta do castelo, e para onde olha a frente dele.
+## O portão na planta do castelo, e para onde olha a frente dele. A planta ainda guarda ali o
+## antigo (oath_gate), de que só ficou o sólido (KeepShell.OUTER).
 const GATE: Vector3 = Vector3(0.0, 12.8, 16.0)
 const GATE_TURN: float = -90.0
-## As espadas fincadas vão até 4,7 m do portão: fala-se com ele do meio delas, e quem sai pisa
-## longe o bastante para a câmera atrás dele também passar: a 6,4 m ela via o mundo por entre os
-## elmos.
+## As espadas fincadas vão até 5,6 m do portão, em duas alas: fala-se com ele do corredor entre
+## elas, e quem sai pisa longe o bastante para a câmera atrás dele também passar: a 6,4 m ela via o
+## mundo por entre os elmos.
 const REACH: float = 4.6
 const DOORSTEP: float = 10.4
 ## O que cerca o portão, no espaço dele (a frente é +z): [peça, lugar, giro, tamanho].
 const FRONT: Array[Array] = [
+	["gate_doors", Vector3.ZERO, 0.0, 1.0],
+	["gate_vigil", Vector3.ZERO, 0.0, 1.0],
 	["gate_bridge", Vector3.ZERO, 0.0, 1.0],
 	["gate_tower", Vector3(-8.5, 0.0, 3.4), 0.0, 1.0],
 	["gate_turret", Vector3(6.0, 0.0, 2.5), 0.0, 1.0],

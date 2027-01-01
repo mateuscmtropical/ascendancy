@@ -51,6 +51,12 @@ uniform float twist_speed = 0.06;
 // Smoke: how much the sky light lifts it, and the warm shadow tint (never grey).
 uniform float sky_light_share : hint_range(0.0, 1.0) = 0.35;
 uniform vec3 shadow_tint : source_color = vec3(0.46, 0.27, 0.4);
+// The warmth the fire leaves on the shell it has just gone out of, from inside: the burst's own lamp
+// sits in the middle of the ball, so light() only ever sees the back of it. It dies with that lamp
+// (Fireball._shape_sphere).
+uniform vec3 own_glow = vec3(1.5, 0.12, 0.04);
+// The most one lamp adds: a brazier swallowed by the ball burned a white spot on the smoke.
+uniform float most_lamp = 2.0;
 // Smoke albedo scale (the shared smoke ramp is made for thin flipbook smoke) and how much it
 // covers; its limb is soft, so the cooled ball reads as smoke, not as a boulder.
 uniform float smoke_darkness : hint_range(0.0, 1.0) = 0.35;
@@ -227,7 +233,8 @@ void fragment() {
 
 	ALBEDO = smoke * smoke_darkness * (1.0 - fire);
 	EMISSION = bluer(flame, blue_heat) * fire * fire_energy + crack_glow * crack * crack_energy
-			+ crack_glow * haze * (1.0 - fire) * fire_energy;
+			+ crack_glow * haze * (1.0 - fire) * fire_energy
+			+ ALBEDO * own_glow * (1.0 - smoothstep(0.1, 0.7, age));
 	AO = sky_light_share;
 	ALPHA = alpha;
 }
@@ -235,7 +242,13 @@ void fragment() {
 
 void light() {
 	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION;
-
+	// The side away from the sun is tinted in its shade too; a lamp tints only what it reaches. Without
+	// this every window, chandelier and brazier of a hall added the whole tint, however far it was,
+	// and the cooled ball was a flat pink dome.
+	float reach = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
 	// Smooth, not banded: banded light on a lumpy ball reads as a rock.
-	DIFFUSE_LIGHT += LIGHT_COLOR * mix(shadow_tint * 0.35, vec3(1.0), facing) / PI;
+	vec3 lit = LIGHT_COLOR * mix(shadow_tint * 0.35 * reach, vec3(1.0), facing) / PI;
+	float brightest = max(max(lit.r, lit.g), max(lit.b, 0.001));
+
+	DIFFUSE_LIGHT += LIGHT_IS_DIRECTIONAL ? lit : lit * min(most_lamp / brightest, 1.0);
 }

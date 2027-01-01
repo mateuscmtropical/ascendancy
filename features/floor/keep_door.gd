@@ -14,7 +14,10 @@ const REACH: float = 2.8
 const DOORSTEP: float = 2.6
 ## O convite fica entre a porta e o degrau, e nunca longe dela: [parte do degrau, parte do alcance].
 const ASKED_AT: Vector2 = Vector2(0.45, 0.63)
-const PROMPT_HEIGHT: float = 2.4
+## Por cima do cristal do carma (PlayerCombat.CRYSTAL_HEIGHT) de quem está diante dela, e grande: é
+## aqui que se escolhe entrar ou não.
+const PROMPT_HEIGHT: float = 3.3
+const PROMPT_SIZE: float = 1.7
 const PIECE: String = "halls_doors"
 ## Quanto abaixo da porta ficam os salões: mais que qualquer vista de lá de cima.
 const DEPTH: float = 400.0
@@ -60,7 +63,7 @@ func leave() -> void:
 
 
 func _build(kit: DungeonKit, reach: float) -> void:
-	give = DungeonSwitch.make(ENTER, reach, PROMPT_HEIGHT)
+	give = DungeonSwitch.make(ENTER, reach, PROMPT_HEIGHT, PROMPT_SIZE)
 	give.name = "Enter"
 	give.position.z = minf(_doorstep.z * ASKED_AT.x, reach * ASKED_AT.y)
 	give.used.connect(enter)
