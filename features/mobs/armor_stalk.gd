@@ -104,10 +104,13 @@ func hunt(delta: float, creature: Creature) -> void:
 	_is_chasing = (
 		to_prey.length() > (CHASE_FROM.x if _is_chasing else CHASE_FROM.y)
 		or not ArmorTactics.sees(creature)
+		or ArmorPost.is_on_other_floor(creature)
 	)
 
 	if _is_chasing:
-		creature._move_along(to_prey, CHASE_SPEED, delta)
+		creature._move_along(
+			ArmorPost.way_to(creature, creature.prey.global_position), CHASE_SPEED, delta
+		)
 
 		return
 
@@ -152,7 +155,7 @@ func _may_pounce(creature: Creature, to_prey: Vector3) -> bool:
 	var is_behind: bool = ArmorTactics.front_of(creature.prey).dot(-to_prey.normalized()) < BACK_COS
 	var veil: ShadowVeil = ShadowVeil.of(creature)
 
-	if _reveal_left > 0.0:
+	if _reveal_left > 0.0 or ArmorPost.is_on_other_floor(creature):
 		return false
 
 	if creature._cooldown > 0.0 or not (is_behind or _pass_left <= 0.0):

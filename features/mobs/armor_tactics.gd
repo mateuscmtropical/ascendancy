@@ -86,6 +86,8 @@ var drive: ArmorDrive
 var rank: ArmorRank
 ## O aço dela contra o golpe do herói; null para quem luta de longe.
 var guard: ArmorGuard
+## O posto dela num salão de dois pisos; null nos outros.
+var post: ArmorPost
 
 ## Quanto da espera por quem ela não vê já correu (0 a 1).
 var _lost_share: float = 0.0
@@ -217,7 +219,7 @@ func has_lost(delta: float, creature: Creature) -> bool:
 
 		return false
 
-	_lost_share += delta / (STOREY_SECONDS if rise > STOREY else LOSE_SECONDS)
+	_lost_share += delta / (STOREY_SECONDS if rise > storey else LOSE_SECONDS)
 
 	if _lost_share < 1.0:
 		return false

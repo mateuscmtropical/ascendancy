@@ -265,10 +265,12 @@ const GUARDS: Array[Array] = [
 	["Star chamber", "mage", "", Vector2(70.4, -27.4), 45.0, 26.0],
 	["Star chamber", "mage", "", Vector2(83.0, -29.6), 20.0, 26.0],
 ]
-## Até onde anda quem não anda pelo salão inteiro: os arqueiros não descem do patamar.
+## Até onde anda quem não anda pelo salão inteiro: os arqueiros ficam no patamar enquanto alcançam o
+## herói (ArmorPost), e dali o virote vai até REACH_BY_ROLE (m).
 const POST_BY_ROLE: Dictionary[String, Dictionary] = {
 	"Long gallery": {"archer": Rect2(80.9, 8.9, 22.2, 10.1)},
 }
+const REACH_BY_ROLE: Dictionary[String, float] = {"archer": 40.0}
 ## O pé das armaduras não chega à parede: ali há coluna, estátua e braseiro.
 const WALL_GAP: float = 1.6
 ## Quanto de desnível se vê, por cômodo: do patamar se atira em quem corre lá embaixo.
@@ -407,8 +409,8 @@ static func guards_of(title: String) -> Array:
 	return GUARDS.filter(_is_in.bind(title))
 
 
-## O chão (x, z) de onde este guarda não sai.
-static func post_of(title: String, role: String) -> Rect2:
+## O chão (x, z) de onde este guarda não sai; sem dizer a classe, o salão inteiro.
+static func post_of(title: String, role: String = "") -> Rect2:
 	var hall: Rect2 = (HallsPlan.ROOMS[title]["area"] as Rect2).grow(-WALL_GAP)
 
 	return POST_BY_ROLE.get(title, {}).get(role, hall)

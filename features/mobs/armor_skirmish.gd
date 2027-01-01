@@ -64,16 +64,24 @@ func hunt(delta: float, creature: Creature) -> void:
 func move(delta: float, creature: Creature) -> void:
 	var to_prey: Vector3 = creature._flat(creature.prey.global_position - creature.global_position)
 	var distance: float = to_prey.length()
+	var is_out_of_reach: bool = (
+		distance > ArmorPost.reach_of(creature, REACH[_role]) or not ArmorTactics.sees(creature)
+	)
 
 	_flee_wait -= delta
+
+	if creature.tactics.post != null:
+		creature.tactics.post.wait(delta, creature, is_out_of_reach)
 
 	if _flee_left <= 0.0 and _flee_wait <= 0.0 and distance < FLEES_FROM.get(_role, 0.0):
 		flee(creature, creature._random.randf_range(FLEE_SECONDS.x, FLEE_SECONDS.y))
 
 	if _flee_left > 0.0:
 		_run_off(delta, creature, -to_prey)
-	elif distance > REACH[_role] or not ArmorTactics.sees(creature):
-		creature._move_along(to_prey, RUN_SPEED, delta)
+	elif is_out_of_reach:
+		creature._move_along(
+			ArmorPost.way_to(creature, creature.prey.global_position), RUN_SPEED, delta
+		)
 	else:
 		_strafe(delta, creature, to_prey)
 

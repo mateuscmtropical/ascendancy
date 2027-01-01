@@ -198,6 +198,15 @@ func ground_at(x: float, z: float) -> float:
 	return global_position.y + HallsGround.height_at(x - global_position.x, z - global_position.z)
 
 
+## Por onde vai, no mundo, quem está em from e quer chegar a to: pela escada, se o piso é outro.
+func way_at(from: Vector3, to: Vector3) -> Vector3:
+	var here: Vector3 = to_local(from)
+	var there: Vector3 = to_local(to)
+	var step: Vector2 = HallsGround.step_toward(Vector2(here.x, here.z), Vector2(there.x, there.z))
+
+	return to_global(Vector3(step.x, there.y, step.y))
+
+
 ## A sala da luta: do estrado à porta, com os dois vãos que a névoa fecha.
 func arena() -> BossRoom:
 	var found: BossRoom = BossRoom.new()
@@ -339,6 +348,7 @@ func _introduce(band: HallGuards) -> void:
 	band.vacated.connect(_vacated)
 	band.prey = hero
 	band.ground = ground_at
+	band.path = way_at
 
 
 func _station_boss() -> void:

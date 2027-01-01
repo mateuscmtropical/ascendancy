@@ -406,12 +406,15 @@ func _hunt(delta: float) -> void:
 ## Vai direto e abre com um golpe do repertório assim que um alcança.
 func _hunt_close(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
+	var gap: float = to_prey.length()
+	var is_apart: bool = ArmorPost.is_on_other_floor(self)
 
-	if _cooldown <= 0.0 and _artist.opens(delta):
+	if not is_apart and _cooldown <= 0.0 and _artist.opens(delta):
 		return
 
-	if to_prey.length() > CreatureStats.REACH_BY_SPECIES[species] * size:
-		_move_along(PackSpread.way_in(self, to_prey), _run_speed(to_prey.length()), delta)
+	if is_apart or gap > CreatureStats.REACH_BY_SPECIES[species] * size:
+		to_prey = ArmorPost.way_to(self, prey.global_position)
+		_move_along(PackSpread.way_in(self, to_prey), _run_speed(gap), delta)
 
 		return
 
