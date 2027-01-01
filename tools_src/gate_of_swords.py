@@ -163,9 +163,9 @@ def _rusted(points: np.ndarray, tint: float = WORN) -> np.ndarray:
 
 
 def _rag(piece: Piece, knot: np.ndarray, yaw: float, long: float, seed: int) -> None:
-    """A strip of cloak tied to the guard, torn at its end."""
+    """A strip of cloak tied to the guard, torn at its end: not so deep that a fold of it turns its back (test_halls_kit)."""
     down, across = np.linspace(0.0, 1.0, 10)[:, None], np.linspace(-0.5, 0.5, 6)[None, :]
-    torn = np.random.default_rng(seed).uniform(0.72, 1.12, 6)[None, :]
+    torn = np.random.default_rng(seed).uniform(0.82, 1.08, 6)[None, :]
     x = across * (0.10 + 0.07 * np.sqrt(down)) + 0.035 * np.sin(down * 4.2 + seed) * down
     y = -0.045 - 0.030 * np.sin(down * 5.0 + across * 7.0 + seed * 1.7) * (0.3 + down)
     z = -long * down * (1.0 - down**3 + down**3 * torn)
