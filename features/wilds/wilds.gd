@@ -84,6 +84,17 @@ func _ready() -> void:
 		KeepVisit.begin(_world)
 
 
+## O Boot espera por isto antes de tirar a tela de carregamento. Na demo, é aqui que a masmorra
+## fica pronta; até lá o herói não anda.
+func finish_opening(on_progress: Callable = Callable()) -> void:
+	if not KeepVisit.is_asked(OS.get_cmdline_user_args()):
+		return
+
+	_player.is_input_enabled = false
+	await KeepVisit.prepare(_world, on_progress)
+	_player.is_input_enabled = _is_playing and not _settings_menu.visible
+
+
 ## Campo aberto, plano e seco mais perto da origem: onde o jogador nasce.
 static func find_spawn(terrain: WildsTerrain) -> Vector3:
 	var spot: Vector2 = Vector2.ZERO

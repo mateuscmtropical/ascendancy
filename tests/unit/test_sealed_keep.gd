@@ -198,6 +198,7 @@ func test_the_hero_goes_in_falls_inside_and_comes_out_where_he_was() -> void:
 	assert_almost_eq(_hero.global_position, _front(SealedKeep.DOORSTEP), Vector3.ONE * 0.2)
 	assert_eq(combat.waking_place(), combat.home, "outside, home")
 	assert_true(door.give.is_used == false, "and he may go in again")
+	Screenless.forgive(get_errors())
 
 
 ## O dono, 01/01: pela porta de luz "parece que ele só deu spawn, e não que teve uma magia que levou
@@ -232,6 +233,7 @@ func test_the_door_of_light_takes_him_to_the_gate_by_magic() -> void:
 	_hero.set_physics_process(false)
 	door.halls.portal_open = false
 	door.halls.portal.close()
+	Screenless.forgive(get_errors())
 
 
 ## exits: a divisa e o quadrado do cômodo dela (KeepPlan.exits_of). Do outro lado não há cômodo, nem
@@ -305,3 +307,4 @@ func test_death_on_a_second_visit_resets_the_fallen_and_wakes_on_the_real_step()
 	door._go_in()
 	assert_eq(band.left(), count)
 	door._go_out()
+	Screenless.forgive(get_errors())

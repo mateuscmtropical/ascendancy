@@ -68,3 +68,31 @@ func test_the_demo_never_touches_the_progress_of_who_plays() -> void:
 	assert_false(BossLedger.is_defeated(KeepHalls.BOSS), "a demo recomeça com ele no trono")
 	BossLedger.path = _usual_ledger
 	assert_eq(BossLedger.is_defeated(KeepHalls.BOSS), was_beaten)
+
+
+## Atrás da tela de carregamento (Wilds.finish_opening) a masmorra já se ergue e se ensaia: quem
+## joga a demo entra pelo portão sem esperar, e a primeira armadura que cai não trava a luta
+## enquanto a placa aprende a desenhar o que ela deixa.
+func test_the_demo_opens_with_the_keep_ready() -> void:
+	var hero: PlayerController = PLAYER_SCENE.instantiate()
+	var castle: SealedKeep = autofree(SealedKeep.new())
+	var world: OpenWorld = autofree(OpenWorld.new())
+	var told: Array[float] = []
+
+	DungeonKit.of_all(KeepHalls.KITS)
+	add_child_autofree(hero)
+	hero.set_physics_process(false)
+	castle.door = KeepDoor.make()
+	castle.door.hero = hero
+	add_child_autofree(castle.door)
+	world.player = hero
+	world.dungeons.assign([castle])
+
+	await KeepVisit.prepare(world, func(share: float) -> void: told.append(share))
+	assert_not_null(castle.door.halls)
+	assert_almost_eq(told.back(), 1.0, 0.001, "a barra anda até o fim")
+
+	castle.door.enter()
+	assert_true(await wait_for_signal(castle.door.entered, 3.0), "sem espera")
+	assert_eq(castle.door.halls.here(), KeepHalls.FIRE_ROOM)
+	Screenless.forgive(get_errors())

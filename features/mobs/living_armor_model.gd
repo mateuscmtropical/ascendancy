@@ -191,9 +191,12 @@ func _dress_for_role() -> void:
 
 ## O nível que tem estas armaduras chama isto na montagem, antes de os guardas aparecerem.
 static func prepare_role_shells() -> void:
-	for variant: String in BODY_BY_ROLE:
-		SingleShadow.joined_mesh_of(_mesh_for_role(variant))
-		_eyes_of(_mesh_for_role(variant))
+	BODY_BY_ROLE.keys().map(prepare_role_shell)
+
+
+static func prepare_role_shell(variant: String) -> void:
+	SingleShadow.joined_mesh_of(_mesh_for_role(variant))
+	_eyes_of(_mesh_for_role(variant))
 
 
 static func _mesh_for_role(variant: String) -> Mesh:

@@ -2,8 +2,8 @@ class_name KeepDoor
 extends Node3D
 ## A porta de carvalho da masmorra fechada (KeepHalls), do lado de fora: quem chega perto escolhe
 ## se entra. Os salões ficam muito abaixo dela, longe da vista do mundo, e só são montados na
-## primeira vez que alguém entra, com a tela escura. Sair pela mesma porta traz de volta a este
-## degrau. A frente da porta é +z.
+## primeira vez que alguém entra, atrás do nome do lugar (KeepOpening), ou antes de o jogo começar,
+## na demo (make_ready). Sair pela mesma porta traz de volta a este degrau. A frente da porta é +z.
 
 signal entered
 signal left
@@ -22,6 +22,8 @@ const PIECE: String = "halls_doors"
 ## Quanto abaixo da porta ficam os salões: mais que qualquer vista de lá de cima.
 const DEPTH: float = 400.0
 const LOOK_AWAY: Vector3 = Vector3(0.0, 1.6, 12.0)
+## O que se lê enquanto os salões são montados.
+const LEGEND: String = "Thirteen lie buried here. The last one shut the gate from the inside."
 
 var hero: Node3D
 var day_night: DayNightCycle
@@ -48,7 +50,17 @@ static func make(
 
 
 func enter() -> void:
-	titles.pass_through(KeepHalls.TITLE, _go_in)
+	if halls != null:
+		titles.pass_through(KeepHalls.TITLE, _go_in)
+	else:
+		titles.pass_through_when_ready(KeepHalls.TITLE, LEGEND, _go_in_at_last)
+
+
+## Os salões montados e ensaiados, um passo por quadro, com o herói onde estiver: quem entra depois
+## não espera nada. on_progress ouve de 0 a 1 quanto já foi; espera-se por ele atrás de uma tela.
+func make_ready(on_progress: Callable = Callable()) -> void:
+	if halls == null:
+		await _open(_found_halls(), on_progress)
 
 
 ## Pela porta de carvalho a tela escurece; pela de luz, a magia o leva e a tela se enche dela.
@@ -95,13 +107,59 @@ func _go_in() -> void:
 	entered.emit()
 
 
+## A primeira visita. No escuro ele já espera lá embaixo, parado onde vai aparecer: ninguém do mundo
+## o alcança enquanto os salões se erguem em volta dele.
+func _go_in_at_last(on_progress: Callable) -> void:
+	var walker: PlayerController = hero as PlayerController
+	var below: KeepHalls = _found_halls()
+	var was_walking: bool = walker.is_physics_processing()
+	var was_listening: bool = walker.is_input_enabled
+
+	_combat().let_go_of_the_fight()
+	walker.is_input_enabled = false
+	walker.set_physics_process(false)
+	walker.global_position = below.to_global(HallsDressing.ENTRY)
+	await _open(below, on_progress)
+	walker.set_physics_process(was_walking)
+	walker.is_input_enabled = was_listening
+	_go_in()
+
+
 func _raise_halls() -> void:
 	halls = KeepHalls.raise()
-	halls.top_level = true
-	add_child(halls)
-	halls.global_position = global_position + Vector3.DOWN * DEPTH
-	halls.take_in(hero, day_night)
-	halls.wants_out.connect(leave)
+	_lay_below(halls)
+	_take_hero_in(halls)
+	halls.rehearse()
+
+
+## Só o lugar deles, ainda sem nada.
+func _found_halls() -> KeepHalls:
+	var below: KeepHalls = KeepHalls.new()
+
+	_lay_below(below)
+
+	return below
+
+
+func _lay_below(below: KeepHalls) -> void:
+	below.top_level = true
+	add_child(below)
+	below.global_position = global_position + Vector3.DOWN * DEPTH
+
+
+## Só são os salões desta porta quando estão prontos.
+func _open(below: KeepHalls, on_progress: Callable) -> void:
+	var opening: KeepOpening = KeepOpening.of(below, on_progress)
+
+	await opening.erect(day_night)
+	_take_hero_in(below)
+	await opening.rehearse(_combat())
+	halls = below
+
+
+func _take_hero_in(below: KeepHalls) -> void:
+	below.take_in(hero, day_night)
+	below.wants_out.connect(leave)
 	_combat().waking.connect(_on_waking)
 
 

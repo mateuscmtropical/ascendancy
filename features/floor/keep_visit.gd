@@ -58,6 +58,13 @@ static func begin(world: OpenWorld) -> void:
 	)
 
 
+## Atrás da tela de carregamento: os salões montados e ensaiados (KeepDoor.make_ready) e as figuras
+## do que as armaduras deixam. Quem joga a demo entra pelo portão sem esperar, e nada trava a luta.
+static func prepare(world: OpenWorld, on_progress: Callable = Callable()) -> void:
+	(world.player.get_node(^"LootToast") as LootToast).prepare_icons()
+	await castle_of(world).door.make_ready(on_progress)
+
+
 ## Os níveis vêm de uma vez, e não ganhos: subir cada um tocaria o som e abriria a faixa dele.
 static func outfit(combat: PlayerCombat, bag: Inventory) -> void:
 	combat.set_level(BossCatalog.of(KeepHalls.BOSS)["level"])

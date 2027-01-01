@@ -73,19 +73,55 @@ var _here: String = ""
 var _named: Array[String] = []
 
 
+## Tudo de uma vez. Com o jogo na tela, quem ergue os salões é o KeepOpening, aos poucos.
 static func raise() -> KeepHalls:
 	var halls: KeepHalls = KeepHalls.new()
 
-	halls.name = "KeepHalls"
-	halls._kit = DungeonKit.of_all(KITS)
-	LivingArmorModel.prepare_role_shells()
-	halls._build()
+	halls.gather()
+	HallsPlan.ROOMS.keys().map(halls.build_room)
+	halls.furnish()
 
 	return halls
 
 
+func _init() -> void:
+	name = "KeepHalls"
+
+
+## A obra tem três partes, nesta ordem. Primeiro as peças, as cascas das armaduras e a luz do lugar.
+func gather() -> void:
+	_kit = DungeonKit.of_all(KITS)
+	LivingArmorModel.prepare_role_shells()
+	gloom.box = HallsPlan.ROOMS.keys().map(HallsPlan.box_of).reduce(_joined)
+	add_child(gloom)
+
+
+## Depois os cômodos (HallsPlan.ROOMS), um por vez.
+func build_room(title: String) -> void:
+	rooms[title] = HallRoom.raise(title, _kit)
+	add_child(rooms[title])
+
+
+## Por fim as grades, os guardas, o portal, o que se lê, os baús e a porta de saída.
+func furnish() -> void:
+	for gate: Array in HallsDressing.GATES:
+		var band: HallGuards = HallGuards.of_room(gate[0])
+
+		gates[gate[0]] = _hang_gate(gate[0], gate[1], gate[2])
+		guards[gate[0]] = band
+		band.fell.connect(gates[gate[0]].open)
+		rooms[gate[0]].add_child(band)
+
+	short_cut = _hang_gate(FIRE_ROOM, HallsDressing.SHORT_CUT, 0.0)
+	add_child(portal)
+	add_child(titles)
+	HallsDressing.WORDS.map(_cut_words)
+	HallsDressing.CHESTS.map(_leave_chest)
+	_open_way_out()
+
+
 ## Quem anda aqui dentro e o céu do mundo lá fora (sem ele, a luz do lugar é a da cena). Chame com
-## este nó já na árvore, no lugar dele.
+## este nó já na árvore, no lugar dele; e depois, rehearse.
 func take_in(visitor: Node3D, day_night: DayNightCycle) -> void:
 	hero = visitor
 	portal.hero = visitor
@@ -95,7 +131,12 @@ func take_in(visitor: Node3D, day_night: DayNightCycle) -> void:
 	_combat().waking.connect(_waking)
 	guards.values().map(_introduce)
 	_station_boss()
-	_show_from("")
+	show_from("")
+
+
+## O que as lutas daqui desenham, visto uma vez diante de quem entra (KeepRehearsal).
+func rehearse() -> void:
+	KeepRehearsal.play(self, HallsDressing.ENTRY, _combat())
 
 
 ## Põe o herói na entrada, de costas para a porta e de arma na mão.
@@ -206,7 +247,7 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	_here = title
-	_show_from(title)
+	show_from(title)
 	AREA_SPELLS.map(_roof_over.bind(title))
 	(hero.get_node(^"FireballSpell") as FireballSpell).is_indoors = not title.is_empty()
 
@@ -237,7 +278,7 @@ func _roof_over(spell: NodePath, title: String) -> void:
 
 
 ## Só se desenha e só roda o que se vê de title; vazio, nada.
-func _show_from(title: String) -> void:
+func show_from(title: String) -> void:
 	var seen: Array = [] if title.is_empty() else HallsPlan.seen_from(title)
 
 	for one in rooms:
@@ -249,30 +290,8 @@ func _show_from(title: String) -> void:
 		fight.visible = ARENA_ROOM in seen
 
 
-func _build() -> void:
-	var box: AABB = HallsPlan.box_of(FIRE_ROOM)
-
-	for title in HallsPlan.ROOMS:
-		rooms[title] = HallRoom.raise(title, _kit)
-		add_child(rooms[title])
-		box = box.merge(HallsPlan.box_of(title))
-
-	for gate: Array in HallsDressing.GATES:
-		var band: HallGuards = HallGuards.of_room(gate[0])
-
-		gates[gate[0]] = _hang_gate(gate[0], gate[1], gate[2])
-		guards[gate[0]] = band
-		band.fell.connect(gates[gate[0]].open)
-		rooms[gate[0]].add_child(band)
-
-	short_cut = _hang_gate(FIRE_ROOM, HallsDressing.SHORT_CUT, 0.0)
-	gloom.box = box
-	add_child(gloom)
-	add_child(portal)
-	add_child(titles)
-	HallsDressing.WORDS.map(_cut_words)
-	HallsDressing.CHESTS.map(_leave_chest)
-	_open_way_out()
+static func _joined(box: AABB, other: AABB) -> AABB:
+	return box.merge(other)
 
 
 func _hang_gate(title: String, spot: Vector3, turn: float) -> HallGate:
@@ -333,11 +352,6 @@ func _station_boss() -> void:
 	fight.setup(BOSS, fight.room.middle, HallsDressing.ARENA.size.y * 0.5, hero)
 	if BossLedger.is_defeated(BOSS):
 		_open_portal()
-	ArmorSoul.warm(hero)
-	ArmorStrikes.warm(hero)
-	BossTriumph.warm(hero)
-	KeepPortal.warm(hero)
-	LightPassage.warm(hero)
 
 
 ## Quem está de saída vai pela porta de luz, e não pela de carvalho.
