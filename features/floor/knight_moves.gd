@@ -167,6 +167,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		},
 		"stop": 1.5,
 		"slams": true,
+		"own_dust": true,
 	},
 	# A espada grande: o corpo entra antes da lâmina e é arrastado depois dela.
 	&"cross_cuts":

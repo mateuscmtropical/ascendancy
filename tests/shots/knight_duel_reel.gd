@@ -3,10 +3,11 @@ extends Node3D
 ## RUN_FROM metres at a hero who stands still and gives the blow asked for, once for each camera.
 ## The same run in any version of him: what a change did to the blow is seen side by side.
 ## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss,
-## wide,lock,far,over] (hero: over the shoulder of the hero, both in the picture, as with the aim
-## locked on him; wide: from the side of what is between the two, for what he throws; lock, far and
-## over: for who goes round the hero, over the shoulder and turning with him, from afar with all of
-## it, and from above, where what runs on the floor is seen),
+## wide,eyes,lock,far,over] (hero: over the shoulder of the hero, both in the picture, as with the
+## aim locked on him; wide: from the side of what is between the two, for what he throws; for who
+## goes round the hero: eyes, the camera of the game itself with the aim locked on him, lock, over
+## the shoulder and turning with him, far, with all of it, and over, from above, where what runs on
+## the floor is seen),
 ## [--from=2.8: metres at which the blow starts, if not up close or in the middle of its reach],
 ## [--phase=2: that phase, the sword in his hands; 3: and burning].
 ## [--press=1.2: once he strikes, the hero walks up to that far from him, as who fights close].
@@ -56,7 +57,7 @@ const AFAR_BY_TAKE: Dictionary[String, Vector4] = {
 }
 const AFAR_GAPS: Vector2 = Vector2(2.5, 7.0)
 ## The takes seen with the eyes of the hero: in the others nobody sees the red of who is hit.
-const TAKES_OF_THE_HERO: Array[String] = ["hero", "lock"]
+const TAKES_OF_THE_HERO: Array[String] = ["hero", "lock", "eyes"]
 
 ## The arguments of each round of takes, and of the one that is being filmed.
 var _rounds: Array[Dictionary] = [{}]
@@ -76,6 +77,7 @@ var _is_coming: bool = false
 var _nearest: float = CLOSE
 
 @onready var _player: PlayerController = $Player
+@onready var _aim: TargetLock = $Player/TargetLock
 
 
 func _ready() -> void:
@@ -195,7 +197,12 @@ func _film(take: String, blows: PackedStringArray) -> void:
 	_turned = _way
 
 	_place_eye(1.0)
-	_lens.make_current()
+
+	if take == "eyes":
+		_player.make_camera_current()
+		_aim._lock_on(_boss._boss_body())
+	else:
+		_lens.make_current()
 
 	await get_tree().create_timer(1.2 - LIGHT_SETTLES_SECONDS).timeout
 	get_viewport().disable_3d = false
@@ -207,6 +214,7 @@ func _film(take: String, blows: PackedStringArray) -> void:
 	await _played()
 	print("CUES %s %d %d" % [name_of_it, first, Engine.get_process_frames()])
 	_nearest = CLOSE
+	_aim.release()
 	get_viewport().disable_3d = true
 
 
@@ -290,6 +298,9 @@ func _process(delta: float) -> void:
 
 
 func _place_eye(share: float) -> void:
+	if _take == "eyes":
+		return
+
 	if _take == "hero":
 		_look_over_shoulder(_way, share)
 

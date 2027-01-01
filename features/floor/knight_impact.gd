@@ -22,6 +22,9 @@ const LIGHT_SECONDS: float = 0.4
 static var _ground: ShaderMaterial
 static var _column: ShaderMaterial
 
+## The column of this one: who has another light to stand there hides it.
+var shaft: MeshInstance3D
+
 
 ## One at `spot` of the world, `size` metres wide, with the crack running along `ahead`. `split`:
 ## how strong that is (0: none).
@@ -74,10 +77,9 @@ func _break_ground(size: float, color: Color, split: float) -> void:
 
 
 func _shoot_up(size: float, color: Color) -> void:
-	var light: MeshInstance3D = column(COLUMN_SIZE * size, color)
-
-	add_child(light)
-	burn(light, COLUMN_SECONDS)
+	shaft = column(COLUMN_SIZE * size, color)
+	add_child(shaft)
+	burn(shaft, COLUMN_SECONDS)
 
 
 func _throw_shards(size: float, color: Color) -> void:

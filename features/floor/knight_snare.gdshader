@@ -1,8 +1,8 @@
 shader_type spatial;
 // The floor between the three places where the forsworn knight planted his blade (KnightSnare): bits of lightning that come and
-// go, more and more of them, and creep in from the corners; when it bursts all of it is white for a blink and then glows from
-// the middle, where the roots of KnightRoots grow. The mesh is the triangle itself; UV and what is left of it are how near each
-// corner a place is (1 at the corner).
+// go, more and more of them, and creep in from the corners; when it bursts all of them light up at once round a middle that is
+// white for a blink and then glows, where the roots of KnightRoots grow. The mesh is the triangle itself; UV and what is left
+// of it are how near each corner a place is (1 at the corner).
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform float glow = 3.0;
@@ -73,7 +73,7 @@ void fragment() {
 	float threads = (1.0 - smoothstep(0.012, 0.05, thick)) + 0.5 * (1.0 - smoothstep(0.015, 0.06, thin));
 	float around = exp(-thick * 7.0) * 0.35;
 	float middle = exp(-(corner - 0.333) * 5.5) * is_burst * left * left;
-	float white = is_burst * pow(left, 10.0);
+	float white = is_burst * pow(left, 8.0) * exp(-pow((corner - 0.333) / 0.13, 2.0));
 	float light = (threads + around) * reached + middle * 0.8 + white * 2.0;
 
 	ALBEDO = mix(power.rgb, vec3(1.0), clamp(threads * reached * 0.75 + white + middle * 0.25, 0.0, 0.92)) * light * glow;

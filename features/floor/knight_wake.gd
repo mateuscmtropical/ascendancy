@@ -58,8 +58,9 @@ const LEAPS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	},
 }
 ## The blows of the great sword that end in the floor, in the same way: "breaks", the second it
-## does and how wide (m) the mark is; "wheels", between which seconds the blade goes round in the
-## air with him and leaves its light all the way.
+## does and how wide (m) the mark is; "has_column": false where it is lightning that stands on the
+## mark; "wheels", between which seconds the blade goes round in the air with him and leaves its
+## light all the way.
 const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	&"held_overhead": {"breaks": Vector2(1.35, 5.4)},
 	&"broken_vow": {"breaks": Vector2(2.6, 5.4)},
@@ -80,6 +81,7 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	&"Vow": {"breaks": Vector2(1.5, 9.0)},
 	&"storm_onset":
 	{
+		"has_column": false,
 		"breaks": Vector2(3.5, 5.4),
 		"puffs": {0.38: Vector2(1.7, -1.0), 0.87: Vector2(1.3, 1.0)},
 		"leaps": 0.38,
@@ -87,6 +89,7 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	},
 	&"storm_fall":
 	{
+		"has_column": false,
 		"breaks": Vector2(1.9, 7.2),
 		"puffs": {0.52: Vector2(1.7, -1.0)},
 		"leaps": 0.52,
@@ -99,6 +102,7 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	},
 	&"storm_verdict":
 	{
+		"has_column": false,
 		"breaks": Vector2(2.95, 9.0),
 		"puffs": {0.65: Vector2(2.0, -1.0)},
 		"leaps": 0.65,
@@ -235,7 +239,7 @@ func _leap(blow: Dictionary, before: float, now: float) -> void:
 		leapt.emit()
 
 	if blow.has("breaks") and passes(blow["breaks"].x, before, now):
-		_break_floor(blow["breaks"].y)
+		_break_floor(blow["breaks"].y, blow.get("has_column", true))
 
 	for mark: String in ["slam", "ring", "cross", "lance"]:
 		for moment: float in blow.get(mark, []):
@@ -300,10 +304,10 @@ func _burn(spot: Vector3) -> void:
 
 
 ## The great sword comes down: the floor breaks under its point, `size` metres wide.
-func _break_floor(size: float) -> void:
+func _break_floor(size: float, has_column: bool) -> void:
 	var spot: Vector3 = falls_on.call()
 
-	KnightImpact.strike(self, spot, _ahead(), size, _mark_color)
+	KnightImpact.strike(self, spot, _ahead(), size, _mark_color).shaft.visible = has_column
 	KnightDust.raise(self, spot, FALL_PUFF)
 	Destruction.shake_cameras(spot, SHAKE, self)
 
