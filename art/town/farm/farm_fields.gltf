@@ -1944,7 +1944,8 @@
       "POSITION": 290,
       "NORMAL": 291,
       "TEXCOORD_0": 292,
-      "COLOR_0": 293
+      "COLOR_0": 293,
+      "TEXCOORD_1": 483
      },
      "indices": 294,
      "material": 9
@@ -7674,6 +7675,12 @@
    "componentType": 5126,
    "count": 24,
    "type": "VEC3"
+  },
+  {
+   "bufferView": 483,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -10574,6 +10581,12 @@
    "byteLength": 288,
    "byteOffset": 7124776,
    "target": 34962
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 384,
+   "target": 34962
   }
  ],
  "samplers": [
@@ -10586,6 +10599,11 @@
   {
    "byteLength": 7125064,
    "uri": "farm_fields.bin"
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 384,
+   "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMzPzPzMzo0AAAAAAAAAAAAAAAAAAAAAAzcyMPzMzo0AAAAAAAAAAAAAAAAAAAAAAzcyMP83MvEAAAAAAAAAAAAAAAAAAAAAAMzPzP83MvEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADMzo0DNzMw9AAAAAAAAAAAAAAAAAAAAAM3MvEDNzMw9AAAAAAAAAAAAAAAAAAAAAM3MvEBmZmY/AAAAAAAAAAAAAAAAAAAAADMzo0BmZmY/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   }
  ]
 }

@@ -8,8 +8,8 @@
 
 [node name="Light" type="OmniLight3D" parent="." groups=["night_lights"]]
 position = Vector3(0, 3.55, 0)
-light_color = Color(1, 0.78, 0.5, 1)
-light_energy = 1.0
+light_color = Color(1, 0.7, 0.38, 1)
+light_energy = 2.8
 omni_range = 8.5
 omni_attenuation = 0.85
 distance_fade_enabled = true

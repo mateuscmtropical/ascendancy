@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 9,
       "NORMAL": 10,
-      "COLOR_0": 11
+      "COLOR_0": 11,
+      "TEXCOORD_0": 33,
+      "TEXCOORD_1": 33
      },
      "indices": 12,
      "material": 2
@@ -420,6 +422,12 @@
    "componentType": 5123,
    "count": 576,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 33,
+   "componentType": 5126,
+   "count": 144,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -628,12 +636,23 @@
    "byteOffset": 131716,
    "byteLength": 1152,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 1152,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "wick_long_far.bin",
    "byteLength": 132868
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 1152,
+   "uri": "data:application/octet-stream;base64,zcz8QDMz40DNzPxA6EL1QF7T+0ByJfhADA35QIyX+kD65fRA5Tn8QAAA8EDNzPxABhrrQOU5/EDz8uZAjJf6QKIs5EByJfhAMzPjQOhC9UAzM+NAMzPjQJqZOUDNzMw9mpk5QD4XKj+9pjdAjStBPxgaMkBgvFQ/9MspQCrPYT8AACBAZmZmPww0FkAqz2E/5+UNQGC8VD9DWQhAjStBP2ZmBkA+Fyo/ZmYGQM3MzD3NzLxAMzOjQM3MvEDoQrVAXtO7QHIluEAMDblAjJe6QPrltEDlObxAAACwQM3MvEAGGqtA5Tm8QPTypkCMl7pAoiykQHIluEAzM6NA6EK1QDMzo0AzM6NAZmZmPzMzw0BmZmY/6ELVQPSaXj9yJdhAZmhIP4yX2kDRLyc/5TncQAAAAD/NzNxAXaCxPuU53EB1Xl4+jJfaQDGUBT5yJdhAzczMPehC1UDNzMw9MzPDQM3MnEDNzIw/zcycQGDx1T9f05tAmyPhPwwNmUB7oeo/+uWUQBL58D8AAJBAMzPzPwYai0AS+fA/9PKGQHuh6j+hLIRAmyPhPzMzg0Bg8dU/MzODQM3MjD/NzLxAZmYGQM3MvECw+CpAX9O7QM6RMEANDblAvlA1QPrltECJfDhA//+vQJqZOUAFGqtAiXw4QPPypkC+UDVAoSykQM6RMEAzM6NAsPgqQDMzo0BmZgZAZmZmP2ZmBkBmZmY/sPgqQO+aXj/OkTBAX2hIP75QNUDPLyc/iXw4QAAAAD+amTlAYaCxPol8OECFXl4+vlA1QEaUBT7OkTBAzczMPbD4KkDNzMw9ZmYGQDMz8z9mZkZAMzPzP7D4akB6Te8/zpFwQDE05D++UHVA6JfTP4l8eED//78/mpl5QBdorD+JfHhAz8ubP75QdUCFspA/zpFwQM3MjD+w+GpAzcyMP2ZmRkCamXlAzcyMP5qZeUAzM/M/ZmZGQDMz8z9mZkZAzcyMP5qZeUAzM4NAmpl5QM3MnEBmZkZAzcycQGZmRkAzM4NAmpl5QDMz40CamXlAzcz8QGZmRkDNzPxAZmZGQDMz40CamXlAZmYGQJqZeUCamTlAZmZGQJqZOUBmZkZAZmYGQJqZeUAzM6NAmpl5QM3MvEBmZkZAzcy8QGZmRkAzM6NAzcz8QDMz40DNzPxAzcz8QDMz40DNzPxAMzPjQDMz40BmZmY/zcyMP2ZmZj8zM/M/zczMPTMz8z/NzMw9zcyMP2ZmZj/NzMw9ZmZmP2ZmZj/NzMw9ZmZmP83MzD3NzMw9zcz8QM3MzD3NzPxAZmZmPzMz40BmZmY/MzPjQM3MzD3NzLxAzcyMP83MvEAzM/M/MzOjQDMz8z8zM6NAzcyMP83M3EBmZgZAzczcQJqZOUAzM8NAmpk5QDMzw0BmZgZAzcz8QDMzg0DNzPxAzcycQDMz40DNzJxAMzPjQDMzg0DNzJxAzcyMP83MnEAzM/M/MzODQDMz8z8zM4NAzcyMPzMz8z8zM8NAMzPzP83M3EDNzIw/zczcQM3MjD8zM8NA"
   }
  ]
 }

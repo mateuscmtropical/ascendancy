@@ -139,6 +139,30 @@ func test_real_melee_contact_deals_damage_and_starts_feedback_in_one_physics_tic
 		assert_eq(_frames.get(key, -1), _frames.get("contact", -2), key)
 
 
+# The frame of the strike showed two frames of the clip in one, where the blade is fastest: the arc
+# it leaves had a corner there.
+func test_the_pose_does_not_skip_a_frame_at_the_strike() -> void:
+	var tick: float = 1.0 / 60.0
+	var poses: AnimationPlayer = _player.pose_player()
+	var longest: float = 0.0
+	var strike: float
+
+	_hands.set_armed(true)
+	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	_player._apply_stance(PlayerController.Stance.ATTACK)
+	strike = MoveTimes.STRIKE_SECONDS_BY_MOVE[_fighter.current_move()]
+
+	while poses.current_animation_position < strike + tick:
+		var shown: float = poses.current_animation_position
+
+		_fighter.advance(tick)
+		poses.advance(tick)
+		longest = maxf(longest, poses.current_animation_position - shown)
+
+	assert_true(_fighter._has_struck)
+	assert_almost_eq(longest, tick, 0.001, "seconds of the clip that one frame went")
+
+
 func _press_action(action: StringName, held: bool = true) -> void:
 	var event := InputEventAction.new()
 	event.action = action

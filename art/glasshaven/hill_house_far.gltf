@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 9,
       "NORMAL": 10,
-      "COLOR_0": 11
+      "COLOR_0": 11,
+      "TEXCOORD_0": 33,
+      "TEXCOORD_1": 33
      },
      "indices": 12,
      "material": 2
@@ -420,6 +422,12 @@
    "componentType": 5123,
    "count": 606,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 33,
+   "componentType": 5126,
+   "count": 74,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -628,12 +636,23 @@
    "byteOffset": 183908,
    "byteLength": 1212,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 592,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "hill_house_far.bin",
    "byteLength": 185120
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 592,
+   "uri": "data:application/octet-stream;base64,zcycQDMzw0DNzJxAZ2bWQGLTm0Bk2dhADA2ZQO3s2kD25ZRAFlDcQPz/j0DNzNxAAxqLQBZQ3ED08oZA7ezaQJ4shEBk2dhAMzODQGdm1kAzM4NAMzPDQM3MvEAzM6NAzcy8QGdmtkBi07tAZNm4QAwNuUDt7LpA/eW0QBZQvEAEALBAzcy8QAoaq0AWULxA9PKmQO3sukCeLKRAZNm4QDMzo0BnZrZAMzOjQDMzo0DNzLxAMzOjQM3MvEDNzLxAMzOjQM3MvEAzM6NAMzOjQM3M/EAzM6NAzcz8QM3MvEAzM+NAzcy8QDMz40AzM6NAMzPzP2ZmRkAzM/M/mpl5QM3MjD+amXlAzcyMP2ZmRkCamXlAZmZGQJqZeUCamXlAZmZGQJqZeUBmZkZAZmZGQM3M/EAzM+NAzcz8QM3M/EAzM+NAzcz8QDMz40AzM+NAZmZmP2ZmBkBmZmY/mpk5QM3MzD2amTlAzczMPWZmBkAzM/M/MzODQDMz8z/NzJxAzcyMP83MnEDNzIw/MzODQM3MvEDNzMw9zcy8QGZmZj8zM6NAZmZmPzMzo0DNzMw9zczcQGZmRkDNzNxAmpl5QDMzw0CamXlAMzPDQGZmRkCamXlAzczMPZqZeUBmZmY/ZmZGQGZmZj9mZkZAzczMPTMz8z8zM6NAMzPzP83MvEDNzIw/zcy8QM3MjD8zM6NAmpl5QDMzo0CamXlAzcy8QGZmRkDNzLxAZmZGQDMzo0AzM/M/zcyMPzMz8z8zM/M/zcyMPzMz8z/NzIw/zcyMPw=="
   }
  ]
 }

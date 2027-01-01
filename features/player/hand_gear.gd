@@ -25,6 +25,14 @@ func main_weapon() -> String:
 	return _model_in(ItemCatalog.Slot.MAIN_HAND)
 
 
+## The clips of its blows in that hold. How it strikes is the item's word, not the model's: the axe
+## of a boss has a model of its own.
+func move_clips(hold: WeaponPoses.Hold) -> Dictionary[FighterMoves.Move, StringName]:
+	var moveset: FighterMoves.Moveset = ItemCatalog.moveset_of(_item_in(ItemCatalog.Slot.MAIN_HAND))
+
+	return WeaponPoses.move_clips(hold, main_weapon(), moveset)
+
+
 ## O da esquerda: um escudo ou uma arma.
 func off_weapon() -> String:
 	return _model_in(ItemCatalog.Slot.OFF_HAND)

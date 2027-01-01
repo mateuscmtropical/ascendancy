@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 9,
       "NORMAL": 10,
-      "COLOR_0": 11
+      "COLOR_0": 11,
+      "TEXCOORD_0": 21,
+      "TEXCOORD_1": 21
      },
      "indices": 12,
      "material": 2
@@ -276,6 +278,12 @@
    "componentType": 5123,
    "count": 26256,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 21,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -409,12 +417,23 @@
    "byteOffset": 371748,
    "byteLength": 52512,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 192,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "shop_fruit.bin",
    "byteLength": 424260
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 192,
+   "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   }
  ]
 }

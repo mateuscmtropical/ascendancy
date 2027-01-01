@@ -47,7 +47,9 @@
      "attributes": {
       "POSITION": 9,
       "NORMAL": 10,
-      "COLOR_0": 11
+      "COLOR_0": 11,
+      "TEXCOORD_0": 37,
+      "TEXCOORD_1": 37
      },
      "indices": 12,
      "material": 2
@@ -468,6 +470,12 @@
    "componentType": 5123,
    "count": 288,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 37,
+   "componentType": 5126,
+   "count": 119,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -701,12 +709,23 @@
    "byteOffset": 102416,
    "byteLength": 576,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 952,
+   "target": 34962
   }
  ],
  "buffers": [
   {
    "uri": "wick_tall_far.bin",
    "byteLength": 102992
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 952,
+   "uri": "data:application/octet-stream;base64,mpl5QDMzo0CamXlA6EK1QL2md0ByJbhAGBpyQIyXukD0y2lA5Tm8QAAAYEDNzLxADDRWQOU5vEDo5U1AjJe6QENZSEByJbhAZmZGQOhCtUBmZkZAMzOjQM3MvEAzM+NAzcy8QFh89UBe07tA50j4QAwNuUBfqPpA+uW0QEU+/EAAALBAzcz8QAYaq0BFPvxA9PKmQF+o+kCiLKRA50j4QDMzo0BYfPVAMzOjQDMz40DNzLxAzcyMP83MvEBg8dU/X9O7QJsj4T8NDblAe6HqP/vltEAS+fA/AQCwQDMz8z8GGqtAEvnwP/PypkB7oeo/oSykQJsj4T8zM6NAYPHVPzMzo0DNzIw/mpl5QDMzw0CamXlAWHzVQL6md0DnSNhAGRpyQF+o2kD1y2lART7cQP//X0DNzNxACzRWQEU+3EDn5U1AX6jaQEJZSEDnSNhAZmZGQFh81UBmZkZAMzPDQJqZeUDNzMw9mpl5QL/iKz+9pndANkdCPxgackD2QlU/9MtpQCTyYT8AAGBAZmZmPww0VkAk8mE/6OVNQPZCVT9DWUhANkdCP2ZmRkC/4is/ZmZGQM3MzD3NzJxAMzOjQM3MnEDNzLxAMzODQM3MvEAzM4NAMzOjQJqZeUDNzMw9mpl5QGZmZj9mZkZAZmZmP2ZmRkDNzMw9zcycQGZmBkDNzJxAmpk5QDMzg0CamTlAMzODQGZmBkDNzJxAMzODQM3MnEDNzJxAMzODQM3MnEAzM4NAMzODQJqZeUBmZkZAmpl5QJqZeUBmZkZAmpl5QGZmRkBmZkZAzczcQGZmBkDNzNxAmpk5QDMzw0CamTlAMzPDQGZmBkDNzJxAZmYGQM3MnECamTlAMzODQJqZOUAzM4NAZmYGQM3MnEAzM4NAzcycQM3MnEAzM4NAzcycQDMzg0AzM4NAzcy8QM3MjD/NzLxAMzPzPzMzo0AzM/M/MzOjQM3MjD/NzJxAMzODQM3MnEDNzJxAMzODQM3MnEAzM4NAMzODQGZmZj8zM6NAZmZmP83MvEDNzMw9zcy8QM3MzD0zM6NAZmZmPzMz40BmZmY/zcz8QM3MzD3NzPxAzczMPTMz40DNzJxAMzPjQM3MnEDNzPxAMzODQM3M/EAzM4NAMzPjQM3M/EAzM8NAzcz8QM3M3EAzM+NAzczcQDMz40AzM8NAZmZmPzMzo0BmZmY/zcy8QM3MzD3NzLxAzczMPTMzo0BmZmY/MzPjQGZmZj/NzPxAzczMPc3M/EDNzMw9MzPjQA=="
   }
  ]
 }
