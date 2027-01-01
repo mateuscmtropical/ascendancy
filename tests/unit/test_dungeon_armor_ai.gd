@@ -49,6 +49,18 @@ func test_armor_only_wakes_inside_its_forward_line_of_sight() -> void:
 	assert_ne(guard.mood(), Creature.Mood.WANDER, "in front and clear: wakes up")
 
 
+func test_blast_behind_wall_or_back_does_not_wake_sleeping_armor() -> void:
+	var guard: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 5.0), 0.0)
+	var blast: Fireball = autofree(Fireball.new())
+	var impact: Impact
+
+	await wait_physics_frames(2)
+	_prey.global_position = Vector3(0.0, 0.0, 1.0)
+	impact = Impact.new(Vector3(0.0, 0.5, 1.0), Vector3.BACK, 1.0, 40.0)
+	CreatureRoam.scare(guard, impact, blast)
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "missed blast behind its back does not wake it")
+
+
 func test_living_armor_without_tactics_also_needs_line_of_sight_to_wake() -> void:
 	var guard: Creature = _spawn("", Vector3(0.0, 0.0, 5.0), 0.0)
 

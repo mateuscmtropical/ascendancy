@@ -205,6 +205,10 @@ static func scare(creature: Creature, impact: Impact, context: Node3D) -> void:
 	if creature.mood() != Creature.Mood.WANDER:
 		return
 
+	# A armadura dormindo só desperta quando o herói passa na linha de visão dela (ou a acerta).
+	if creature.species == Creature.Species.LIVING_ARMOR and not ArmorTactics.in_sight(creature):
+		return
+
 	if flat.length_squared() > Creature.BLAST_SCARE_RANGE * Creature.BLAST_SCARE_RANGE:
 		return
 
