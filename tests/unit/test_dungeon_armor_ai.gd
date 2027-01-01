@@ -61,6 +61,33 @@ func test_blast_behind_wall_or_back_does_not_wake_sleeping_armor() -> void:
 	assert_eq(guard.mood(), Creature.Mood.WANDER, "missed blast behind its back does not wake it")
 
 
+## O golpe numa armadura avisa o grupo, e a vizinha de costas acordava sem o herói passar diante
+## dela (revisão de 01/01).
+func test_a_blow_on_its_neighbour_wakes_only_the_armor_that_sees_the_hero() -> void:
+	var hero: PlayerController = PLAYER_SCENE.instantiate()
+	var band: Array[Creature] = _trio()
+
+	add_child_autoqfree(hero)
+	hero.set_physics_process(false)
+	await wait_physics_frames(2)
+	_strike_times(band[0], hero, 1)
+	_assert_only_the_one_turned_away_sleeps(band)
+
+
+## Nem o susto de quem já viu o herói: cada uma acorda com os próprios olhos.
+func test_the_alarm_of_who_saw_the_hero_wakes_only_the_armor_that_sees_him_too() -> void:
+	var band: Array[Creature] = _trio()
+
+	await wait_physics_frames(2)
+	_run(band[0], Creature.NOTICE_SECONDS + 0.2)
+	_assert_only_the_one_turned_away_sleeps(band)
+
+	# Ela acorda quando é diante dela que ele passa.
+	_prey.global_position = Vector3(4.0, 0.0, 8.0)
+	_run(band[2], 0.2)
+	assert_ne(band[2].mood(), Creature.Mood.WANDER)
+
+
 func test_living_armor_without_tactics_also_needs_line_of_sight_to_wake() -> void:
 	var guard: Creature = _spawn("", Vector3(0.0, 0.0, 5.0), 0.0)
 
@@ -291,6 +318,27 @@ func _spawn(role: String, spot: Vector3, yaw: float) -> Creature:
 	creature.set_physics_process(false)
 
 	return creature
+
+
+## Três do mesmo grupo, perto umas das outras, com o herói na origem: as duas primeiras olham para
+## ele, a última está de costas.
+func _trio() -> Array[Creature]:
+	var band: Array[Creature] = [
+		_spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 2.5), PI),
+		_spawn(ArmorTactics.WARRIOR, Vector3(-4.0, 0.0, 3.0), atan2(4.0, -3.0)),
+		_spawn(ArmorTactics.WARRIOR, Vector3(4.0, 0.0, 3.0), 0.0),
+	]
+
+	for guard in band:
+		guard.group = band
+
+	return band
+
+
+func _assert_only_the_one_turned_away_sleeps(band: Array[Creature]) -> void:
+	assert_eq(band[0].mood(), Creature.Mood.HUNT)
+	assert_eq(band[1].mood(), Creature.Mood.HUNT, "it was looking at him")
+	assert_eq(band[2].mood(), Creature.Mood.WANDER, "its back is turned: still a statue")
 
 
 func _run(creature: Creature, seconds: float) -> void:

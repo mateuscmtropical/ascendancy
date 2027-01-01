@@ -109,15 +109,28 @@ static func gives_up(delta: float, creature: Creature) -> bool:
 	return creature.tactics != null and creature.tactics.has_lost(delta, creature)
 
 
-## Quem do bando acorda com o golpe em struck: todos; na masmorra o bando é da sala inteira, e só
-## os de perto (ArmorTactics.ALARM_RANGE). member pode já ter saído do jogo.
+## Quem do bando sai atrás do herói com o golpe em struck, ou quando é ela que o vê: todos; na
+## masmorra o bando é da sala inteira, e só os de perto (ArmorTactics.ALARM_RANGE). A armadura que
+## dorme nem assim acorda sem que ele passe na linha de visão dela (dono, 31/12). member pode já ter
+## saído do jogo.
 static func hears(member: Variant, struck: Creature) -> bool:
 	if not is_instance_valid(member) or member.vitals.is_dead():
+		return false
+
+	if _is_statue(member) and not ArmorTactics.in_sight(member):
 		return false
 
 	return (
 		struck.tactics == null
 		or (member.global_position.distance_to(struck.global_position) <= ArmorTactics.ALARM_RANGE)
+	)
+
+
+## A armadura viva no posto dela, antes de acordar.
+static func _is_statue(creature: Creature) -> bool:
+	return (
+		creature.species == Creature.Species.LIVING_ARMOR
+		and creature.mood() == Creature.Mood.WANDER
 	)
 
 

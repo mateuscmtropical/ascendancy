@@ -40,8 +40,8 @@ const CHEST_HEIGHT: float = 1.1
 const VIEW_COS: float = 0.5
 
 ## Sem ver o herói por LOSE_SECONDS (STOREY_SECONDS se ele mudou de andar), larga a caça e volta ao
-## posto, como em Dark Souls 3. Um golpe acorda quem do bando estiver a ALARM_RANGE. Números do
-## Claude, o dono não escolheu.
+## posto, como em Dark Souls 3. Um golpe acorda quem do bando estiver a ALARM_RANGE e o
+## vir (CreatureRoam.hears). Números do Claude, o dono não escolheu.
 const LOSE_SECONDS: float = 5.0
 const STOREY_SECONDS: float = 1.0
 const ALARM_RANGE: float = 14.0

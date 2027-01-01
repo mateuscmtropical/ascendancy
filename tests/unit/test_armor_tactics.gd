@@ -165,6 +165,10 @@ func test_a_blow_wakes_the_near_ones_of_the_room() -> void:
 	var near: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(8.0, 0.0, 30.0))
 	var far: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(30.0, 0.0, 30.0))
 
+	# As três olham para o herói: sem o ver, nenhuma acorda (test_dungeon_armor_ai).
+	for armor: Creature in [struck, near, far]:
+		armor.rotation.y = PI
+
 	struck.group.assign([struck, near, far])
 	struck._alert_group()
 	assert_eq(near.mood(), Creature.Mood.HUNT)
