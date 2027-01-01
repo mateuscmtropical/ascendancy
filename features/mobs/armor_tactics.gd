@@ -286,7 +286,7 @@ func _cast(delta: float, creature: Creature) -> void:
 
 		return
 
-	if creature._cooldown <= 0.0 and creature._artist.opens(delta):
+	if ArmorSkirmish.shoots(delta, creature):
 		return
 
 	_skirmish.move(delta, creature)
@@ -320,7 +320,7 @@ func _cast_parting(creature: Creature, distance: float) -> bool:
 
 	var reach: Vector2 = artist._moves[PARTING_ORB].get("range", Vector2(0.0, MAGE_KEEP))
 
-	if distance < reach.x or distance > reach.y:
+	if distance < reach.x or distance > reach.y or not ArmorBand.of(creature).lets_shoot(creature):
 		return false
 
 	# As costas para ele primeiro: a mão que solta é a do lado por onde ele fica.

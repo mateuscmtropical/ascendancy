@@ -69,8 +69,8 @@ const TABLE: Dictionary[Grade, Dictionary] = {
 	{
 		"title": "Starbound Armor",
 		"health": 2.8,
-		"blow": 1.35,
-		"rest": 0.8,
+		"blow": 1.2,
+		"rest": 0.9,
 		"guard": 4.0,
 		"open": 1.8,
 		"nerve": 0.6,
