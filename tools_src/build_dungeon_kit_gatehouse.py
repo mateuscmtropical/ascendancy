@@ -145,8 +145,9 @@ def tower(piece: Piece) -> None:
 
     battlement(piece, radius - 0.1, eaves, 12)
     spire(piece, radius - 0.35, eaves + 0.7, 10.6)
-    piece.ring_solid(5.0, FOOT, 1.8, SIDES)
-    piece.ring_solid(radius, 1.8, eaves + 1.6, SIDES)
+    # As wide as the dressed stones stand out, and turned with them: the camera stopped inside a corner.
+    piece.ring_solid(5.05, FOOT, 1.8, SIDES, FLAT)
+    piece.ring_solid(radius + 0.25, 1.8, eaves + 1.6, SIDES, FLAT)
 
 
 def turret(piece: Piece) -> None:
@@ -163,7 +164,7 @@ def turret(piece: Piece) -> None:
 
     battlement(piece, radius - 0.1, eaves, 7)
     spire(piece, radius - 0.2, eaves + 0.7, 7.0)
-    piece.ring_solid(radius, low, eaves + 1.6, SIDES)
+    piece.ring_solid(radius + 0.25, low, eaves + 1.6, SIDES, FLAT)
 
 
 def bridge(piece: Piece) -> None:

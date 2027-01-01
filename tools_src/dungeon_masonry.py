@@ -277,8 +277,8 @@ class Piece:
         bmesh.ops.delete(shape, geom=[v for v in shape.verts if not v.link_faces], context="VERTS")
         self.colliders.append((shape, COLLIDER_SUFFIX))
 
-    def ring_solid(self, radius: float, low: float, high: float, sides: int = 10) -> None:
-        self.hull([Vector((radius * math.cos(math.tau * i / sides), radius * math.sin(math.tau * i / sides), z)) for i in range(sides) for z in (low, high)])
+    def ring_solid(self, radius: float, low: float, high: float, sides: int = 10, turn: float = 0.0) -> None:
+        self.hull([Vector((radius * math.cos(math.tau * i / sides + turn), radius * math.sin(math.tau * i / sides + turn), z)) for i in range(sides) for z in (low, high)])
 
     def solid_mesh(self) -> None:
         """The drawn mesh is its own collision (caves)."""

@@ -37,7 +37,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Hall of oaths",
 		"from": Vector3(22.8, 0.05, 12.0),
 		"look": Vector3(60.0, 3.0, 12.0),
-		"seconds": 90.0,
+		"seconds": 150.0,
 		"spells": [[14.0, 2, 1.1], [34.0, 2, 1.1]],
 	},
 	"crypt":
@@ -45,7 +45,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Crypt",
 		"from": Vector3(60.0, -3.15, 45.0),
 		"look": Vector3(60.0, -1.0, 78.0),
-		"seconds": 40.0,
+		"seconds": 150.0,
 		"spells": [[12.0, 6, 0.8]],
 	},
 	"gallery":
@@ -53,7 +53,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Long gallery",
 		"from": Vector3(84.0, -3.15, 66.0),
 		"look": Vector3(92.0, 0.0, 12.0),
-		"seconds": 55.0,
+		"seconds": 180.0,
 		"spells": [[9.0, 2, 1.6]],
 		"stair": [Vector3(92.0, -3.15, 27.5), Vector3(92.0, 0.05, 17.0)],
 	},
@@ -62,7 +62,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"room": "Star chamber",
 		"from": Vector3(91.0, 3.25, -9.0),
 		"look": Vector3(70.0, 5.0, -26.0),
-		"seconds": 45.0,
+		"seconds": 180.0,
 		"spells": [[6.0, 0, 3.6], [18.0, 2, 1.0]],
 	},
 }

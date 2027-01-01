@@ -234,7 +234,13 @@ static func ground_color(terrain: WildsTerrain, x: float, z: float, height: floa
 
 	var bare: float = maxf(color.a, earth * PACKED_EARTH_ALPHA)
 
-	color = color.lerp(PACKED_EARTH, earth)
+	if earth > 0.0:
+		var soil: Color = (
+			PACKED_EARTH if terrain.clearing == null else terrain.clearing.pads.soil_at(x, z)
+		)
+
+		color = color.lerp(soil, earth)
+
 	color.a = bare
 
 	return color

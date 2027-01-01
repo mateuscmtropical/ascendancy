@@ -1,8 +1,10 @@
 class_name HallPilot
 extends RefCounted
-## Quem joga pelo herói contra um bando de armaduras (KeepHallsFilm): trava na mais perto, corre até
-## ela (pela escada, se ela está num piso mais alto), corta em sequência, rola de lado quando um
-## golpe vai chegar e solta as magias que lhe pedem, levando a mira das de área até o inimigo.
+## Quem joga pelo herói contra um bando de armaduras (KeepHallsFilm), como a guarda delas pede
+## (ArmorGuard): trava na mais perto e corre até ela (pela escada, se ela está num piso mais alto);
+## no meio da cadeia dela não bate, anda em volta e rola do golpe que vai chegar; acabada a cadeia,
+## corta em sequência. Atrás de quem foge, dispara. Solta as magias que lhe pedem, levando a mira
+## das de área até o inimigo.
 
 const SLASH: StringName = &"attack_punch"
 const SLASH_EVERY_SECONDS: float = 0.3
@@ -11,9 +13,15 @@ const LOCK_REACH: float = 15.0
 const SPRINT_FROM: float = 6.0
 const FACING_COSINE: float = 0.8
 ## Quanto antes do acerto ele rola, e de que distância o golpe ainda o alcança.
-const REACTION: Vector2 = Vector2(0.1, 0.28)
+const REACTION: Vector2 = Vector2(0.1, 0.26)
 const THREAT_REACH: float = 4.4
-const ROLL_EVERY_SECONDS: float = 1.1
+const ROLL_EVERY_SECONDS: float = 0.5
+## De que distância (m) ele espera, andando em volta, a cadeia dela acabar.
+const WAIT_REACH: float = 3.6
+## Uma aberta vale a corrida: é como se estivesse isto (m) mais perto. A que ele já enfrentava
+## também vale: trocando de alvo a cada passo, corria entre duas sem bater em nenhuma.
+const OPEN_WORTH: float = 3.5
+const KEEP_WORTH: float = 3.0
 const AIM_HEIGHT: float = 1.1
 const TURN_SPEED: float = 4.5
 const HELD: Array[StringName] = [&"move_forward", &"move_left", &"move_right", &"sprint", SLASH]
@@ -33,6 +41,7 @@ var stair: Array[Vector3] = []
 
 var _player: PlayerController
 var _model: Node3D
+var _foe: Creature
 var _dodge: PlayerDodge
 var _wheel: SpellWheel
 var _lock: TargetLock
@@ -72,7 +81,9 @@ func play(band: Array, delta: float) -> void:
 
 		return
 
+	_foe = _foe if is_instance_valid(_foe) else null
 	foe = alive.reduce(_nearer)
+	_foe = foe
 	_look_at(foe, delta)
 
 	if _charge_left >= 0.0:
@@ -82,6 +93,11 @@ func play(band: Array, delta: float) -> void:
 
 	if _roll_wait <= 0.0 and alive.any(_is_threat):
 		_roll_from(foe)
+
+		return
+
+	if _is_chaining(foe) and _away(foe) < WAIT_REACH:
+		_circle()
 
 		return
 
@@ -142,6 +158,22 @@ func _keep_charging(foe: Creature, delta: float) -> void:
 		_charge_left = -1.0
 
 
+## No meio da cadeia dela o golpe dele só bate no ferro.
+func _is_chaining(foe: Creature) -> bool:
+	return (
+		ArmorGuard.held_by(foe) != null
+		and not foe.is_stunned()
+		and (foe._artist.is_striking() or foe._artist.holds_turn())
+	)
+
+
+func _circle() -> void:
+	_hold(&"move_forward", false)
+	_hold(&"sprint", false)
+	_hold(&"move_left", _side < 0.0)
+	_hold(&"move_right", _side > 0.0)
+
+
 func _close_in(foe: Creature, delta: float) -> void:
 	var stop: Vector3 = _next_stop(foe)
 	var way: Vector3 = stop - _player.global_position
@@ -150,7 +182,7 @@ func _close_in(foe: Creature, delta: float) -> void:
 	var is_walking: bool = away > CUT_REACH * 0.8 or not is_facing or stop != foe.global_position
 
 	_hold(&"move_forward", is_walking)
-	_hold(&"sprint", away > SPRINT_FROM)
+	_hold(&"sprint", away > (CUT_REACH if ArmorGuard.held_by(foe) == null else SPRINT_FROM))
 	_go_around(is_walking, delta)
 
 	if away <= CUT_REACH and is_facing and not _is_upstairs(foe) and _slash_wait <= 0.0:
@@ -201,9 +233,9 @@ func _look_at(foe: Creature, delta: float) -> void:
 
 		return
 
-	if _lock.target() == null and is_near and _slash_wait <= 0.0:
-		_press(TargetLock.ACTION, true)
-		_press(TargetLock.ACTION, false)
+	if _lock.target() != foe._body and is_near:
+		_lock.release()
+		_lock._lock_on(foe._body)
 
 	if _lock.target() == null:
 		_camera.look_toward(
@@ -228,7 +260,14 @@ func _is_threat(foe: Creature) -> bool:
 
 
 func _nearer(one: Creature, other: Creature) -> Creature:
-	return one if _away(one) <= _away(other) else other
+	return one if _cost(one) <= _cost(other) else other
+
+
+func _cost(foe: Creature) -> float:
+	var guard: ArmorGuard = ArmorGuard.held_by(foe)
+	var is_open: bool = guard != null and (guard.is_open() or foe.is_stunned())
+
+	return _away(foe) - (OPEN_WORTH if is_open else 0.0) - (KEEP_WORTH if foe == _foe else 0.0)
 
 
 func _away(foe: Creature) -> float:

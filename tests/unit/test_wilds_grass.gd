@@ -87,8 +87,8 @@ func test_no_grass_on_town_ground_but_grass_in_the_blend_ring() -> void:
 	add_child_autofree(grass)
 
 	assert_true(grass._is_town_tile(city.get_center()), "ladrilho no meio da vila fica vazio")
-	assert_true(grass._is_town_ground(Vector2(city.end.x + 1.0, city.get_center().y)))
-	assert_false(grass._is_town_ground(Vector2(city.position.x - 20.0, city.get_center().y)))
+	assert_false(_is_turf(grass.clearing, Vector2(city.end.x + 1.0, city.get_center().y)))
+	assert_true(_is_turf(grass.clearing, Vector2(city.position.x - 20.0, city.get_center().y)))
 	assert_false(grass._is_town_tile(Vector2(city.position.x - 40.0, city.get_center().y)))
 	assert_false(
 		grass._is_town_tile(WildsClearing.HUB_RUINS_FIELD.get_center()), "as ruínas têm grama"
@@ -157,3 +157,8 @@ func test_the_grass_beside_a_path_is_not_the_colour_of_the_earth() -> void:
 		Color(WildsChunkBuilder.MEADOW_GRASS, 0.0)
 	)
 	assert_eq(WildsRoadside.tuft_tint(null, Vector2.ZERO, forest), forest)
+
+
+## A relva pode nascer neste ponto de chão sem terra.
+func _is_turf(clearing: WildsClearing, spot: Vector2) -> bool:
+	return WildsRoadside.is_turf(clearing, null, spot, 0.0)

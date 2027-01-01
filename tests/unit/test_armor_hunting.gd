@@ -9,6 +9,10 @@ const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const STEP: float = 1.0 / 60.0
 ## A corrida do herói (PlayerController.SPEED_BY_STANCE).
 const HERO_RUN: float = 5.2
+const BREATH: StringName = &"catch_breath"
+## O que o herói precisa (s) para chegar e dar dois golpes.
+const TWO_CUTS: float = 0.95
+const MOST: float = 0.7
 
 var _prey: Node3D
 var _seconds: float
@@ -27,6 +31,42 @@ func test_the_assassin_keeps_attacking_a_hero_who_never_shows_his_back() -> void
 
 	assert_gt(waits.size(), 6, "chains in half a minute: " + str(waits))
 	assert_lt(waits.max(), 2.2, "it never crouches for long")
+
+
+## Acabada a cadeia ela para, sem fôlego, diante de quem se esquivou, e o ferro dela já não desvia
+## golpe nenhum. Antes saía de lado na hora e não havia quando bater nela (item 38 do dono, 01/01).
+func test_the_assassin_ends_each_chain_out_of_breath_and_open() -> void:
+	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.5, 0.0, 6.0))
+	var rests: Array[float] = []
+	var chains: int = 0
+	var was_busy: bool = false
+
+	await wait_physics_frames(2)
+	assassin.alert()
+
+	while _seconds < 30.0:
+		var was_resting: bool = assassin._artist.current() == BREATH
+		var spot: Vector3 = assassin.global_position
+
+		_tick(assassin, _face_it)
+		chains += int(was_busy and not assassin._artist.is_busy())
+		was_busy = assassin._artist.is_busy()
+
+		if assassin._artist.current() != BREATH:
+			continue
+
+		if not was_resting:
+			rests.append(0.0)
+
+		rests[-1] += STEP
+		assert_false(assassin._artist.holds_turn())
+		assert_lt(assassin.global_position.distance_to(spot), 0.01)
+
+	assert_gt(chains, 5)
+	# A que acaba no mortal para trás já está longe dele.
+	assert_gt(float(rests.size()), chains * MOST, "most chains end so")
+	# O último pode estar no meio.
+	assert_gt(rests.slice(0, -1).min(), TWO_CUTS)
 
 
 ## Ele olha para o outro lado: ela corre para as costas dele antes de golpear.

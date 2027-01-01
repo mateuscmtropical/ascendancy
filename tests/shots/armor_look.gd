@@ -2,7 +2,8 @@ extends Node3D
 ## As quatro classes de armadura viva dentro da fortaleza do mundo de verdade, para julgar os corpos
 ## com a luz do jogo: de frente e de costas, de perto, na distância de luta e de longe, paradas,
 ## andando e atacando, de olhos acesos. Argumentos (depois de --): --out=<pasta>,
-## [--only=fila,perto,golpe,longe], [--places=praca,...], [--time-of-day=0.4]. Grava
+## [--only=fila,perto,golpe,longe], [--places=praca,...], [--time-of-day=0.4]; [--ranks=warrior]: no
+## lugar das quatro classes, a mesma em cada grau (ArmorRank), da mais fraca à mais forte. Grava
 ## <lugar>_<vista>.jpg. armor_look.tscn usa o mundo inteiro; armor_look_keep.tscn, só o trecho da
 ## praça com a penumbra de dentro (GloomZone), leve o bastante para a CPU. Sem placa de vídeo,
 ## com --fixed-fps 10: os segundos contam por quadro.
@@ -89,10 +90,11 @@ func _run() -> void:
 			if dungeon is KeepDungeon:
 				_keep = (dungeon as KeepDungeon).keep
 
-	for role in ROLES:
+	for listed: Array in _cast():
 		var model: LivingArmorModel = MODEL.instantiate()
 
-		model.role = role
+		model.role = listed[0]
+		model.rank = listed[1]
 		model.is_statue = true
 		_keep.add_child(model)
 		model._rouse(true)
@@ -104,6 +106,16 @@ func _run() -> void:
 			await _photograph(place)
 
 	get_tree().quit()
+
+
+## [classe, grau] de cada uma na fila; sem grau, o aço do arquivo.
+func _cast() -> Array:
+	if not _arguments.has("--ranks"):
+		return ROLES.map(func(role: String) -> Array: return [role, null])
+
+	return ArmorRank.Grade.values().map(
+		func(grade: ArmorRank.Grade) -> Array: return [_arguments["--ranks"], ArmorRank.of(grade)]
+	)
 
 
 ## --bare: só um piso cinza e duas luzes de tocha no lugar da praça, para julgar os corpos depressa.
@@ -157,7 +169,7 @@ func _photograph_each(place: String, side: String) -> void:
 	for model in _models:
 		if _wants("perto"):
 			_pose_all(["Idle", "Idle", 0.0])
-			await _shoot(place, "perto_%s_%s" % [model.role, side], model.position, NEAR)
+			await _shoot(place, "perto_%s_%s" % [_name_of(model), side], model.position, NEAR)
 
 	for index in POSES.size():
 		if _wants("golpe"):
@@ -165,8 +177,15 @@ func _photograph_each(place: String, side: String) -> void:
 
 			for model in _models:
 				await _shoot(
-					place, "golpe_%s_%d_%s" % [model.role, index, side], model.position, BLOW_FAR
+					place,
+					"golpe_%s_%d_%s" % [_name_of(model), index, side],
+					model.position,
+					BLOW_FAR
 				)
+
+
+static func _name_of(model: LivingArmorModel) -> String:
+	return model.role if model.rank == null else "%s%d" % [model.role, model.rank.grade]
 
 
 func _wants(what: String) -> bool:

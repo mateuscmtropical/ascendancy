@@ -1,7 +1,7 @@
 extends GutTest
 ## O castelo das armaduras vivas no mundo (SealedKeep): fechado em toda a volta, sem a escada de
-## cerco, sem posto e sem luta do lado de fora. O herói escolhe entrar pelo portão das treze espadas
-## (KeepDoor); os salões só nascem aí, e sair o devolve ao mesmo degrau.
+## cerco, e do lado de fora só o pátio (KeepYard). O herói escolhe entrar pelo portão das treze
+## espadas (KeepDoor); os salões só nascem aí, e sair o devolve ao mesmo degrau.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const BOSS: StringName = &"boss_2"
@@ -40,10 +40,14 @@ func after_all() -> void:
 	_hero.free()
 
 
-func test_nobody_stands_outside() -> void:
-	assert_eq(_castle.guard_pens(), [] as Array[CreaturePen])
+## Quem guarda os salões está lá dentro; aqui fora, só as do pátio (test_keep_yard.gd).
+func test_only_the_yard_is_guarded_outside() -> void:
+	var fallen: Array = _castle.find_children("*", "LivingArmorModel", true, false)
+
+	assert_eq(_castle.guard_pens(), [_castle.yard.pen] as Array[CreaturePen])
 	assert_eq(_castle.find_children("*", "Creature", true, false), [])
-	assert_eq(_castle.find_children("*", "LivingArmorModel", true, false), [])
+	assert_eq(fallen.size(), ArmorKeepPlan.FALLEN.size())
+	assert_true(fallen.all(func(one: LivingArmorModel) -> bool: return one.is_statue))
 	assert_null(_castle.door.halls, "and the halls are not there yet")
 
 
@@ -130,6 +134,31 @@ func _piece(piece: String) -> MeshInstance3D:
 
 
 ## Na saída a câmera ficava entre as espadas, e via o mundo por trás dos elmos.
+## O sólido da torre estava girado em relação à pedra dela: a quina passava 43 cm dele, mais que a
+## esfera da câmera (camera_probe), e quem lutava junto do portão via a torre por dentro.
+func test_the_stone_of_the_gate_tower_stays_inside_its_solid() -> void:
+	var kit: DungeonKit = DungeonKit.of_all(SealedKeep.KITS)
+	var stone: Array = Array(kit.mesh_of("gate_tower").get_faces()).filter(
+		func(spot: Vector3) -> bool: return spot.y > 0.29 and spot.y < 4.0
+	)
+	var solid: Array = kit.shapes_of("gate_tower").reduce(
+		func(so_far: Array, listed: Array) -> Array:
+			return so_far + Array((listed[0] as ConvexPolygonShape3D).points),
+		[]
+	)
+
+	assert_gt(stone.size(), 100)
+
+	for index in 16:
+		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, TAU * index / 16.0)
+
+		assert_lte(_farthest(stone, way), _farthest(solid, way) + 0.05, str(way))
+
+
+func _farthest(spots: Array, way: Vector3) -> float:
+	return spots.map(func(spot: Vector3) -> float: return spot.dot(way)).max()
+
+
 func test_who_comes_out_has_the_swords_behind_the_camera() -> void:
 	assert_gt(SealedKeep.DOORSTEP - PlayerCamera.ARM_LENGTH, SWORDS)
 	assert_true(

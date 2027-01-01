@@ -9,6 +9,8 @@ extends RefCounted
 ## O guerreiro abre caminho com o escudo, gira e bate com o peso todo; a assassina não para entre
 ## um golpe e outro e some num mortal. Números do Claude, dono não escolheu.
 
+## A distância de quem só sai a pedido, nunca por sorteio.
+const NEVER: Vector2 = Vector2(INF, INF)
 const WARRIOR: Dictionary = {
 	"name": "living_armor",
 	"power": 0.55,
@@ -176,6 +178,7 @@ const ASSASSIN: Dictionary = {
 	"go_on": 0.85,
 	"rush": 1.1,
 	"rest": 0.9,
+	"ends": &"catch_breath",
 	"moves":
 	{
 		&"twin_stab":
@@ -340,6 +343,16 @@ const ASSASSIN: Dictionary = {
 			"weight": 0.25,
 			"carry": 0.0,
 			"then": [&"dash_stab", &"heart_seeker"],
+		},
+		# O fim de toda cadeia: um punho no chão, a cabeça pendurada, o peito arfando. É a vez do herói
+		# (ends): sem isto ela saía de lado na hora, e não havia quando bater nela.
+		&"catch_breath":
+		{
+			"clip": &"armor/Assassin_Winded",
+			"strikes": [],
+			"recover": 1.05,
+			"blend": 0.2,
+			"range": NEVER,
 		},
 	},
 }

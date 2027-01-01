@@ -196,8 +196,12 @@ func test_core_ground_is_packed_earth_where_no_grass_grows() -> void:
 				return one if one.get_area() > best.get_area() else best
 		)
 		var center: Vector2 = widest.get_center()
-		# Na masmorra o piso de pedra cobre o chão: terra pisada é a estrada dela.
+		# Na masmorra o piso de pedra cobre o chão: terra pisada é a estrada dela, ou o caminho.
 		var earth: Vector2 = center if place.trodden.is_empty() else place.trodden[0].get_center()
+
+		if place.yard != null:
+			earth = place.yard.gate + Vector2(6.0, 0.0)
+
 		var color: Color = WildsChunkBuilder.ground_color(
 			_terrain, earth.x, earth.y, _terrain.height_at(earth.x, earth.y)
 		)
