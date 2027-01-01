@@ -1,6 +1,7 @@
 extends GutTest
 ## IA das armaduras da masmorra (itens 7, 8, 13, 14, 15 e 24):
-## - item 7: só acorda quando o herói passa na linha de visão à frente dela;
+## - itens 7, 34, 36 e 37: só acorda quando o herói passa na linha de visão à frente dela ou chega
+##   perto, de qualquer lado;
 ## - item 8: sem cristal vermelho na cabeça enquanto dorme (igual à estátua), acende ao acordar;
 ## - item 13: armadura cavaleiro só atordoa com Força acima do corte (> 7 pontos sobre a base);
 ## - item 14: mago foge correndo de quem chega perto e pede &"parting_orb" para atrasá-lo;
@@ -10,6 +11,8 @@ extends GutTest
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const STEP: float = 1.0 / 60.0
+## A visão (m) de quem guarda um salão: mais longe que a presença que ela sente.
+const FAR_SIGHT: float = 14.0
 
 var _prey: Node3D
 
@@ -19,21 +22,22 @@ func before_each() -> void:
 	add_child_autofree(_prey)
 
 
-func test_armor_only_wakes_inside_its_forward_line_of_sight() -> void:
+func test_armor_only_wakes_for_a_hero_it_sees_ahead_or_feels_near() -> void:
 	var guard: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 5.0), 0.0)
 	var wall: StaticBody3D
 
+	guard.tactics.far_sight = FAR_SIGHT
 	await wait_physics_frames(2)
 
-	# Herói atrás da armadura (ela olha para +Z; herói está em -Z).
-	_prey.global_position = Vector3(0.0, 0.0, 1.0)
+	# Herói longe atrás da armadura (ela olha para +Z; herói está em -Z).
+	_prey.global_position = Vector3(0.0, 0.0, 5.0 - ArmorTactics.PRESENCE - 1.0)
 	_run(guard, 0.4)
-	assert_eq(guard.mood(), Creature.Mood.WANDER, "behind its back: stays asleep")
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "far behind its back: stays asleep")
 
-	# Herói muito de lado (90 graus do olhar).
-	_prey.global_position = Vector3(4.0, 0.0, 5.0)
+	# Herói longe e muito de lado (90 graus do olhar).
+	_prey.global_position = Vector3(ArmorTactics.PRESENCE + 1.0, 0.0, 5.0)
 	_run(guard, 0.4)
-	assert_eq(guard.mood(), Creature.Mood.WANDER, "off to the side: stays asleep")
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "far off to the side: stays asleep")
 
 	# Herói na frente, mas com parede no meio.
 	_prey.global_position = Vector3(0.0, 0.0, 10.0)
@@ -44,18 +48,48 @@ func test_armor_only_wakes_inside_its_forward_line_of_sight() -> void:
 
 	# Sem parede, cruzando a linha de visão à frente.
 	wall.free()
+	_prey.global_position = Vector3(0.0, 0.0, 5.0 + ArmorTactics.PRESENCE + 1.0)
 	await wait_physics_frames(2)
 	_run(guard, 0.2)
 	assert_ne(guard.mood(), Creature.Mood.WANDER, "in front and clear: wakes up")
 
 
-func test_blast_behind_wall_or_back_does_not_wake_sleeping_armor() -> void:
+## Quem vai por trás dela não dá mais o primeiro golpe (itens 34, 36 e 37 do dono).
+func test_a_hero_who_comes_near_wakes_it_from_any_side() -> void:
+	for side in 8:
+		var guard: Creature = _spawn(ArmorTactics.WARRIOR, Vector3.ZERO, TAU * side / 8.0)
+
+		_prey.global_position = Vector3(0.0, 0.0, ArmorTactics.PRESENCE - 0.5)
+		await wait_physics_frames(1)
+		_run(guard, 0.4)
+		assert_ne(guard.mood(), Creature.Mood.WANDER, "turned %d degrees" % (45 * side))
+		assert_gt(guard.global_basis.z.z, 0.9, "and it turns to him")
+		guard.free()
+
+
+## A coluna ou o túmulo entre os dois esconde o herói, não os passos dele; já a parede do salão sim.
+func test_furniture_of_its_hall_does_not_hide_his_steps_but_the_walls_do() -> void:
+	var guard: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 5.0), 0.0)
+
+	_wall(Vector3(0.0, 1.5, 2.5))
+	_prey.global_position = Vector3.ZERO
+	guard.pen = Rect2(-10.0, 3.0, 20.0, 20.0)
+	await wait_physics_frames(2)
+	_run(guard, 0.4)
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "he walks outside of its hall")
+
+	guard.pen = Rect2(-10.0, -10.0, 20.0, 30.0)
+	_run(guard, 0.4)
+	assert_ne(guard.mood(), Creature.Mood.WANDER, "he walks behind something in its hall")
+
+
+func test_blast_behind_its_back_does_not_wake_sleeping_armor() -> void:
 	var guard: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 5.0), 0.0)
 	var blast: Fireball = autofree(Fireball.new())
 	var impact: Impact
 
 	await wait_physics_frames(2)
-	_prey.global_position = Vector3(0.0, 0.0, 1.0)
+	_prey.global_position = Vector3(0.0, 0.0, 5.0 - ArmorTactics.PRESENCE - 1.0)
 	impact = Impact.new(Vector3(0.0, 0.5, 1.0), Vector3.BACK, 1.0, 40.0)
 	CreatureRoam.scare(guard, impact, blast)
 	assert_eq(guard.mood(), Creature.Mood.WANDER, "missed blast behind its back does not wake it")
@@ -83,7 +117,7 @@ func test_the_alarm_of_who_saw_the_hero_wakes_only_the_armor_that_sees_him_too()
 	_assert_only_the_one_turned_away_sleeps(band)
 
 	# Ela acorda quando é diante dela que ele passa.
-	_prey.global_position = Vector3(4.0, 0.0, 8.0)
+	_prey.global_position = Vector3(4.0, 0.0, 14.0)
 	_run(band[2], 0.2)
 	assert_ne(band[2].mood(), Creature.Mood.WANDER)
 
@@ -92,10 +126,11 @@ func test_living_armor_without_tactics_also_needs_line_of_sight_to_wake() -> voi
 	var guard: Creature = _spawn("", Vector3(0.0, 0.0, 5.0), 0.0)
 
 	guard.tactics = null
+	_wall(Vector3(0.0, 1.5, 3.0))
 	await wait_physics_frames(2)
 	_prey.global_position = Vector3(0.0, 0.0, 1.0)
 	_run(guard, 0.4)
-	assert_eq(guard.mood(), Creature.Mood.WANDER, "behind it without tactics: stays asleep")
+	assert_eq(guard.mood(), Creature.Mood.WANDER, "behind a wall without tactics: stays asleep")
 
 	_prey.global_position = Vector3(0.0, 0.0, 9.0)
 	_run(guard, 0.2)
@@ -321,12 +356,12 @@ func _spawn(role: String, spot: Vector3, yaw: float) -> Creature:
 
 
 ## Três do mesmo grupo, perto umas das outras, com o herói na origem: as duas primeiras olham para
-## ele, a última está de costas.
+## ele, a última está de costas e longe demais para ouvi-lo.
 func _trio() -> Array[Creature]:
 	var band: Array[Creature] = [
 		_spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 2.5), PI),
 		_spawn(ArmorTactics.WARRIOR, Vector3(-4.0, 0.0, 3.0), atan2(4.0, -3.0)),
-		_spawn(ArmorTactics.WARRIOR, Vector3(4.0, 0.0, 3.0), 0.0),
+		_spawn(ArmorTactics.WARRIOR, Vector3(4.0, 0.0, ArmorTactics.PRESENCE), 0.0),
 	]
 
 	for guard in band:

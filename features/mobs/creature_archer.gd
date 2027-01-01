@@ -32,6 +32,16 @@ static func aim_at(creature: Creature) -> Vector3:
 	return chest + step * LEAD * creature.global_position.distance_to(chest) / CreatureArrow.SPEED
 
 
+## Põe shot no ar em from (do mundo), ao lado de quem atira. O bando pode estar num nó longe da
+## origem: o dos salões do castelo fica lá embaixo com eles (KeepDoor.DEPTH), e com from no lugar da
+## posição dentro dele o tiro nascia fora da masmorra (o dono, 01/01: "o projétil não sai").
+static func let_fly(shot: Node3D, shooter: Node3D, from: Vector3) -> void:
+	var beside: Node3D = shooter.get_parent() as Node3D
+
+	shot.position = from if beside == null else beside.to_local(from)
+	shooter.get_parent().add_child(shot)
+
+
 static func hunt(creature: Creature, delta: float) -> void:
 	var to_prey: Vector3 = creature.prey.global_position - creature.global_position
 	var distance: float = Vector2(to_prey.x, to_prey.z).length()

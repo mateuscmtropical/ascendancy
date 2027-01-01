@@ -14,60 +14,20 @@ extends Node3D
 ##   [--throne=<segundos>], ou até ele cair.
 ## Cair aqui dentro e sair pela porta de luz pedem o mundo lá fora: são tomadas do KeepDemoFilm.
 ## Cada tomada imprime "CUES nome primeiro_quadro último_quadro", para cortar o resto fora. Com
-## --watch, sem gravar, diz que efeito ainda faz a placa compilar no meio da luta (CompileWatch).
+## --watch, sem gravar, diz que efeito ainda faz a placa compilar no meio da luta (CompileWatch);
+## com --strays, qual nasce fora dos salões (StrayWatch).
 
 const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "throne"]
 const LEDGER: String = "user://keep_halls_film_progress.cfg"
 const COMPILE_WATCH: GDScript = preload("res://tests/shots/compile_watch.gd")
+const STRAY_WATCH: GDScript = preload("res://tests/shots/stray_watch.gd")
+## A porta onde o jogo a põe (ArmorKeepPlan), com os salões KeepDoor.DEPTH abaixo: filmados na
+## origem do mundo, escondiam o tiro que nascia no lugar errado.
+const DOOR: Vector3 = Vector3(-3898.0, 29.6, 4315.5)
 const READY_SECONDS: float = 1.5
 ## Depois de aparecer lá dentro, até o nome do lugar sair.
 const ARRIVAL_SECONDS: float = 6.0
 const PHOTO_FRAMES: int = 24
-## O passeio: [de onde, para onde, olha para (de), olha para (até), segundos].
-const TOUR: Array[Array] = [
-	[
-		Vector3(0.0, 5.0, 14.4),
-		Vector3(0.0, 5.4, 4.0),
-		Vector3(0.0, 6.4, -4.0),
-		Vector3(-4.0, 6.4, -20.0),
-		4.5
-	],
-	[
-		Vector3(27.0, 1.9, 13.5),
-		Vector3(44.0, 2.6, 15.0),
-		Vector3(60.0, 5.0, 12.0),
-		Vector3(60.0, 6.0, 11.0),
-		5.0
-	],
-	[
-		Vector3(60.0, -0.8, 42.6),
-		Vector3(60.0, -1.2, 62.0),
-		Vector3(60.0, 0.4, 78.0),
-		Vector3(60.0, -1.8, 74.4),
-		5.0
-	],
-	[
-		Vector3(89.0, -1.2, 69.0),
-		Vector3(94.0, 0.4, 40.0),
-		Vector3(92.0, 2.0, 12.0),
-		Vector3(92.0, 1.6, 10.0),
-		5.5
-	],
-	[
-		Vector3(91.0, 5.4, -7.0),
-		Vector3(66.0, 6.6, -10.0),
-		Vector3(76.0, 6.6, -20.0),
-		Vector3(76.0, 6.4, -21.0),
-		5.0
-	],
-	[
-		Vector3(43.0, 5.2, -21.5),
-		Vector3(12.0, 5.8, -20.0),
-		Vector3(-9.0, 8.4, -20.0),
-		Vector3(-9.0, 6.6, -20.0),
-		6.0
-	],
-]
 ## A luta de cada salão: de onde o herói parte, para onde olha, até quantos segundos, as magias que
 ## ele solta ([a partir de que segundo, índice na roda, segundos de carga]) e, onde há dois pisos, o
 ## pé e o alto da escada.
@@ -154,8 +114,7 @@ func _ready() -> void:
 func _enter_halls(is_waiting: bool) -> void:
 	var door: KeepDoor = KeepDoor.make()
 
-	# Os salões ficam na origem, com as medidas da planta.
-	door.position.y = KeepDoor.DEPTH
+	door.position = DOOR
 	door.hero = _player
 	door.day_night = $DayNight
 	add_child(door)
@@ -173,6 +132,12 @@ func _enter_halls(is_waiting: bool) -> void:
 
 	_player.set_physics_process(true)
 	_halls = door.halls
+
+	if _arguments.has("--strays"):
+		var watch: Node = STRAY_WATCH.new()
+
+		watch.hero = _player
+		add_child(watch)
 
 
 ## Quanto cada passo da obra segurou o quadro: a linha da espera fica parada esse tempo.
@@ -228,10 +193,10 @@ func _take_photos() -> void:
 	for view in HallViews.ALL.filter(
 		func(one: Array) -> bool: return wanted.is_empty() or one[0] in wanted
 	):
-		_player.global_position = view[1] + Vector3.DOWN * 1.6
+		_player.global_position = _halls.to_global(view[1] + Vector3.DOWN * 1.6)
 		_player.hide()
 		_player.set_physics_process(false)
-		_lens.look_at_from_position(view[1], view[2])
+		_look(view[1], view[2])
 
 		for _frame in PHOTO_FRAMES:
 			await get_tree().process_frame
@@ -269,11 +234,11 @@ func _film_tour() -> void:
 	_player.is_input_enabled = false
 	_player.hide()
 	_player.set_physics_process(false)
-	_aim_tour(TOUR[0], 0.0)
+	_aim_tour(HallViews.TOUR[0], 0.0)
 	await get_tree().create_timer(READY_SECONDS).timeout
 	first = Engine.get_process_frames()
 
-	for leg in TOUR:
+	for leg in HallViews.TOUR:
 		var gone: float = 0.0
 
 		while gone < leg[4]:
@@ -290,9 +255,14 @@ func _film_tour() -> void:
 func _aim_tour(leg: Array, share: float) -> void:
 	var eased: float = smoothstep(0.0, 1.0, share) * 0.4 + share * 0.6
 
-	_lens.look_at_from_position(leg[0].lerp(leg[1], eased), leg[2].lerp(leg[3], eased))
+	_look(leg[0].lerp(leg[1], eased), leg[2].lerp(leg[3], eased))
 	# Os guardas dormem: o herói acompanha a câmera só para os salões aparecerem.
 	_player.global_position = _lens.global_position + Vector3.UP * 3.0
+
+
+## De onde e para onde a câmera olha, em metros da planta.
+func _look(from: Vector3, at: Vector3) -> void:
+	_lens.look_at_from_position(_halls.to_global(from), _halls.to_global(at))
 
 
 func _film_fight(take: String, fight: Dictionary) -> void:
@@ -312,7 +282,12 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 		gone += delta
 		_spare_hero()
 
-		if not spells.is_empty() and gone >= spells[0][0] and _pilot.sees(band.band()):
+		if (
+			not spells.is_empty()
+			and gone >= spells[0][0]
+			and not _pilot.is_casting()
+			and _pilot.sees(band.band())
+		):
 			var spell: Array = spells.pop_front()
 
 			print("MAGIA %d aos %.1f s, com %d de pé" % [spell[1], gone, band.left()])
@@ -358,7 +333,7 @@ func _film_ashes() -> void:
 	await _begin(HallDeaths.HERO, HallDeaths.MIDDLE)
 	_show_words(false)
 	_lens.make_current()
-	_lens.look_at_from_position(HallDeaths.SEEN_FROM, HallDeaths.MIDDLE + Vector3.UP * 0.7)
+	_look(HallDeaths.SEEN_FROM, HallDeaths.MIDDLE + Vector3.UP * 0.7)
 
 	for is_fire: bool in [true, false]:
 		var doomed: Array[Creature] = HallDeaths.line_up(_halls)
