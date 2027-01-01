@@ -290,7 +290,7 @@ func test_chained_rolls_while_moving_restart_the_roll_clip_from_the_start() -> v
 		"a segunda rolagem reiniciou do começo do clipe, sem ficar presa perto do fim"
 	)
 
-	await wait_seconds(0.45)
+	await wait_seconds(PlayerDodge.ROLL_SECONDS * PlayerDodge.RELEASE_SHARE * 0.4)
 
 	assert_true(_dodge.is_rolling(), "ainda no meio da segunda esquiva")
 	assert_true(anim.is_playing(), "clipe da rolagem continua tocando sem congelar")

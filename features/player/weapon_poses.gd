@@ -136,13 +136,14 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		FighterMoves.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Dual",
 	},
 }
+## The dash with the hands on what they hold (tools_src/hero_dash.py).
 const ROLL_BY_HOLD: Dictionary[Hold, StringName] = {
-	Hold.SHIELD: &"melee/Roll_Armed",
-	Hold.FREE: &"melee/Roll_Armed_Free",
-	Hold.TWO_HAND: &"melee/Roll_Armed_2H",
-	Hold.SHIELD_ONLY: &"melee/Roll_Armed",
-	Hold.SHIELD_TWO_HAND: &"melee/Roll_Armed",
-	Hold.DUAL: &"melee/Roll_Armed",
+	Hold.SHIELD: &"dash/Dash_Armed",
+	Hold.FREE: &"dash/Dash_Armed_Free",
+	Hold.TWO_HAND: &"dash/Dash_Armed_2H",
+	Hold.SHIELD_ONLY: &"dash/Dash_Armed",
+	Hold.SHIELD_TWO_HAND: &"dash/Dash_Shield_2H",
+	Hold.DUAL: &"dash/Dash_Armed",
 }
 ## O tranco de quem leva um golpe (só no tronco).
 const HIT_BY_HOLD: Dictionary[Hold, StringName] = {

@@ -74,7 +74,7 @@ func test_every_move_clip_is_in_the_library(
 func test_the_shield_hold_keeps_its_clips() -> void:
 	assert_eq(WeaponPoses.STANCE_CLIPS_BY_HOLD[WeaponPoses.Hold.SHIELD], SHIELD_CLIPS)
 	assert_eq(WeaponPoses.MOVE_CLIPS_BY_HOLD[WeaponPoses.Hold.SHIELD], {})
-	assert_eq(WeaponPoses.ROLL_BY_HOLD[WeaponPoses.Hold.SHIELD], &"melee/Roll_Armed")
+	assert_eq(WeaponPoses.ROLL_BY_HOLD[WeaponPoses.Hold.SHIELD], &"dash/Dash_Armed")
 	assert_eq(WeaponPoses.HIT_BY_HOLD[WeaponPoses.Hold.SHIELD], &"melee/Hit")
 	assert_eq(WeaponPoses.DRAW_BY_HOLD[WeaponPoses.Hold.SHIELD], &"melee/Draw")
 	assert_eq(WeaponPoses.SHEATHE_BY_HOLD[WeaponPoses.Hold.SHIELD], &"melee/Sheathe")
@@ -251,15 +251,15 @@ func test_the_roll_follows_the_hold() -> void:
 	var dodge: PlayerDodge = player.find_children("*", "PlayerDodge", true, false)[0]
 	var inventory: Inventory = player.get_node("Inventory")
 
-	assert_eq(dodge._roll_animation(), &"melee/Roll_Armed_Free")
+	assert_eq(dodge._roll_animation(), &"dash/Dash_Armed_Free")
 
 	hands.take_input(_press(WeaponHands.BLOCK_ACTION), true)
 
-	assert_eq(dodge._roll_animation(), &"melee/Roll_Armed_2H")
+	assert_eq(dodge._roll_animation(), &"dash/Dash_Armed_2H")
 
 	inventory.equip(&"broquel")
 
-	assert_eq(dodge._roll_animation(), &"melee/Roll_Armed")
+	assert_eq(dodge._roll_animation(), &"dash/Dash_Armed")
 
 	hands.set_armed(false)
 

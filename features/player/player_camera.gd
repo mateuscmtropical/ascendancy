@@ -81,11 +81,13 @@ var hunter_focus: Vector3 = Vector3.INF
 var shot_frame: Vector3 = Vector3.ZERO
 ## The throw of a landed blow (impulse.strike).
 var impulse: CameraImpulse = CameraImpulse.new()
+## The hero dashes ahead of the lens (rush.start).
+var rush: CameraRush = CameraRush.new()
 ## O pivô ainda atrás do corpo que venceu um degrau (StepGlide), nos eixos do mundo.
 var glide: Vector3 = Vector3.ZERO:
 	set(value):
 		glide = value
-		_pitch.position = global_basis.inverse() * value
+		_place_pivot()
 
 var _fight: float = 0.0
 var _shot: Vector3 = Vector3.ZERO
@@ -135,6 +137,11 @@ func _process(delta: float) -> void:
 		_shot = _shot.move_toward(shot_frame, delta * 0.2)
 		_camera.fov = _rest_fov() + KICK_FOV_DEGREES * _kick * _kick
 		_follow_pitch()
+
+	if rush.is_running():
+		rush.advance(delta, global_position)
+		_place_pivot()
+		_camera.fov = _rest_fov() + KICK_FOV_DEGREES * _kick * _kick
 
 	_stay_on_this_side()
 	_send_sight()
@@ -198,8 +205,12 @@ func kick(strength: float) -> void:
 	shake(strength * KICK_SHAKE)
 
 
+func _place_pivot() -> void:
+	_pitch.position = global_basis.inverse() * (glide + rush.lag)
+
+
 func _rest_fov() -> float:
-	return _base_fov - _shot.z
+	return _base_fov - _shot.z + rush.fov()
 
 
 ## Altura do pivô acima dos pés: sobe até a cabeça conforme o olhar vai para cima.

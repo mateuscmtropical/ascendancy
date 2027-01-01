@@ -8,12 +8,17 @@ const MELEE_LIBRARY: AnimationLibrary = preload("res://art/animations/melee.glb"
 ## Até 0,3 s do clipe o quadril (altura = Z no esqueleto) não passa de 0,51 m para baixo em 19/12;
 ## com o defeito afundava a 0,31 m.
 const HIPS_FLOOR: float = 0.45
+## Os clipes seguem na biblioteca (a prova da armadura do cavaleiro); o herói agora dá o dash
+## (test_hero_dash.gd).
+const ROLLS: Array[StringName] = [
+	&"melee/Roll_Armed", &"melee/Roll_Armed_Free", &"melee/Roll_Armed_2H"
+]
 const EARLY_SECONDS: float = 0.3
 const SAMPLE_SECONDS: float = 0.05
 
 
 func test_the_armed_rolls_dive_with_the_hips_up() -> void:
-	for clip: StringName in WeaponPoses.ROLL_BY_HOLD.values():
+	for clip: StringName in ROLLS:
 		assert_gt(_lowest_hips(_roll(clip)), HIPS_FLOOR, "%s: quadril alto no começo" % clip)
 
 

@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://features/player/character_model.gd" id="1_script"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/ual1.glb" id="2_ual1"]
@@ -13,6 +13,7 @@
 [ext_resource type="AnimationLibrary" path="res://art/animations/quick_cast.glb" id="10_quick"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/volt_snap.glb" id="11_volt"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/bow.glb" id="12_bow"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/hero_dash.glb" id="13_dash"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/sword_flow.glb" id="13_flow"]
 
 [node name="CharacterModel" type="Node3D"]
@@ -23,6 +24,7 @@ root_node = NodePath("../Body")
 libraries = {
 &"bow": ExtResource("12_bow"),
 &"combat": ExtResource("5_combat"),
+&"dash": ExtResource("13_dash"),
 &"finish": ExtResource("9_finish"),
 &"flow": ExtResource("13_flow"),
 &"great": ExtResource("7_great"),

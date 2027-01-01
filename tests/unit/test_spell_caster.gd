@@ -1,5 +1,6 @@
 extends GutTest
 
+const FLIGHT_SECONDS: float = 0.4
 const MODEL_SCENE: PackedScene = preload("res://features/player/character_model.tscn")
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const MULA_SCENE: PackedScene = preload("res://features/mobs/mula_sem_cabeca.tscn")
@@ -113,6 +114,8 @@ func test_a_roll_or_a_shove_ends_the_release_but_not_the_spell(
 	assert_eq(model.current_animation(), clip)
 	await wait_seconds(PlayerDodge.ROLL_SECONDS + 0.1)
 	assert_eq(model.current_animation(), resting, "back on its feet, not in the gesture")
+	# the dash is shorter than the flight of the spell (the roll was not)
+	await wait_seconds(FLIGHT_SECONDS)
 	assert_signal_emitted(spell, "blasted")
 	HitStop.release()
 
@@ -144,6 +147,7 @@ func test_a_roll_while_charging_keeps_the_body_and_lets_the_spell_out() -> void:
 	assert_eq(model.current_animation(), PlayerDodge.ROLL_ANIMATION)
 	await wait_seconds(PlayerDodge.ROLL_SECONDS)
 	assert_eq(model.current_animation(), resting)
+	await wait_seconds(FLIGHT_SECONDS)
 	assert_signal_emitted(spell, "blasted")
 
 

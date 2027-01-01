@@ -1,35 +1,39 @@
 class_name PlayerDodge
 extends Node
-## Esquiva (Alt): uma cambalhota pelo ombro para onde o jogador aperta (para a frente do corpo se
-## nada), como a rolagem de Dark Souls 3 e Elden Ring (estudadas quadro a quadro: impulso inclinado,
-## mergulho no ombro de ponta-cabeça, por cima das costas, sai agachado; ~0,8-1 s; aqui 1 s, 5 m).
-## O corpo vira para o lado da rolagem e toca a rolagem da biblioteca (armado, a mesma com espada e
-## broquel colados ao corpo). Intocável nos primeiros INVULNERABLE_SECONDS e pagando a estamina.
-## Roda antes do PlayerController (prioridade de física menor) e, rolando, segura o passo dele e
-## move o corpo sozinho; no fim devolve.
+## Dash (Alt) to where the player asks (ahead of the body with nothing asked), as in Genshin Impact
+## and Devil May Cry, studied frame by frame: he drops, kicks off and is ELSEWHERE, in one long
+## stride that he holds low over the floor (tools_src/hero_dash.py); out of it he is already
+## sprinting, or nails the front foot and slides to a stop. DashTrail draws what stays in the air
+## and CameraRush lets him get ahead of the lens. Nothing touches him in the first
+## INVULNERABLE_SECONDS; it costs stamina. Runs before PlayerController (lower physics priority)
+## and, dashing, holds its step and moves the body by itself; it gives it back at the end.
 
 signal rolled
 
 const ACTION: StringName = &"dodge"
-## 5 m: a 3 m a velocidade média (4,3 m/s) ficava abaixo do trote (5,2) e a rolagem parecia curta e
-## presa (pedido do dono). Sai num arranco e freia até parar (ROLL_DISTANCE * _covered_at): começa
-## a 2 * 5 / 1,0 = 10 m/s, acima da corrida, e assenta no fim do clipe. 1,0 s: o clipe da
-## biblioteca tem 1,47 s e em 0,7 s tocava 2,1 vezes mais rápido, ligeiro demais (o dono: "a esquiva
-## está com animação muito rápida"); a 1,47x ainda é ágil, perto do rolar médio de Elden Ring.
-const ROLL_DISTANCE: float = 5.0
-const ROLL_SECONDS: float = 1.0
-## Os 14 quadros (a 30 por segundo) da rolagem média de Elden Ring: com 0,4 s, metade das rolagens
-## contra dois lobos levava mordida (relatório de 2026-12-09, F17).
-const INVULNERABLE_SECONDS: float = 0.47
+## Owner, 30/12: "tipo dmc ou genshin", and nothing of a roll. He covers 5.2 m in the 0.36 s of the
+## stride (the roll: 5 m in 1 s) and the rest sliding to a stop when nothing is asked.
+const ROLL_DISTANCE: float = 5.8
+const ROLL_SECONDS: float = 0.6
+## Gathering himself he barely moves (Genshin: a tenth of a second); then he bursts at 25 m/s
+## and slows down until STILL_SHARE, where the slide is over and he stands up.
+const GATHER_SHARE: float = 0.14
+const GATHER_WAY: float = 0.03
+const STILL_SHARE: float = 0.84
+## The whole stride: until he is out of it nothing touches him.
+const INVULNERABLE_SECONDS: float = 0.36
 const STAMINA_COST: float = 20.0
-## Com o direcional apertado a rolagem nunca fica abaixo do passo pedido (corrida, disparada) e
-## entrega essa velocidade no fim; passada esta parte dela, o direcional já devolve o corpo
-## (pedido do dono: sair da esquiva correndo, sem o tempo lento depois).
-const RELEASE_SHARE: float = 0.7
-## Sem direcional, o corpo assenta com esta parte da velocidade.
+## From here on the dash is over for who asked for something: he runs on (at the speed asked, never
+## slower), strikes or dashes again. Same second as RELEASES in tools_src/hero_dash.py.
+const RELEASE_SHARE: float = 0.6
+## With nothing asked, the body settles with this much of its speed.
 const SETTLE_SPEED_SHARE: float = 0.3
+## The front foot comes down to stop him.
+const BRAKE_SHARE: float = 0.64
 const FALL_GRAVITY: float = 20.0
-const ROLL_ANIMATION: StringName = &"ual1/Roll"
+const ROLL_ANIMATION: StringName = &"dash/Dash"
+const SOUND: AudioStream = preload("res://art/audio/hero_dash.tres")
+const SOUND_DB: float = -4.0
 ## The ground this near below (m) at the end of a roll is a slope or a step, not an edge.
 const EDGE_DROP: float = 0.6
 
@@ -46,10 +50,20 @@ var _jump_left: float = 0.0
 ## O relógio do pulo acompanha a física mesmo enquanto a esquiva toma o corpo do jogador.
 var _seconds_since_ground: float = INF
 var _queued_direction: Vector3 = Vector3.ZERO
+var _trail: DashTrail
+var _sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+var _has_braked: bool = false
 
 
 func _ready() -> void:
 	process_physics_priority = player.process_physics_priority - 1
+	_trail = DashTrail.new(model as CharacterModel)
+	add_child(_trail)
+	_sound.stream = SOUND
+	_sound.volume_db = SOUND_DB
+	_sound.bus = &"Effects"
+	_sound.max_polyphony = 2
+	model.add_child(_sound)
 
 
 func _physics_process(delta: float) -> void:
@@ -118,12 +132,12 @@ func is_rolling() -> bool:
 	return _seconds_left > 0.0
 
 
-## Nos primeiros instantes da rolagem nada pega.
+## Nothing touches him in the stride.
 func is_invulnerable() -> bool:
 	return _seconds_left > ROLL_SECONDS - INVULNERABLE_SECONDS
 
 
-## Rola para direction (no chão, no mundo), se a estamina pagar.
+## Dashes to direction (on the floor, in the world), if the stamina pays for it.
 func start(direction: Vector3) -> void:
 	var flat: Vector3 = Vector3(direction.x, 0.0, direction.z).normalized()
 
@@ -133,17 +147,21 @@ func start(direction: Vector3) -> void:
 		_queue(flat)
 		return
 
-	# Fora de combate rolar é de graça (Vitals.stamina_is_free).
+	# Out of a fight it is free (Vitals.stamina_is_free).
 	if not vitals.spend(Vitals.Pool.STAMINA, STAMINA_COST):
 		return
 
 	_dash_left = 0.0
 	_direction = flat
 	_seconds_left = ROLL_SECONDS
+	_has_braked = false
 	fighter.cancel()
 	fighter.is_rolling = true
 	player.set_physics_process(false)
 	_play_roll_animation()
+	_trail.begin(flat, player.global_position)
+	_sound.play()
+	(camera_yaw as PlayerCamera).rush.start(camera_yaw.global_position)
 	rolled.emit()
 
 
@@ -234,8 +252,14 @@ func _roll(delta: float) -> void:
 		player.climb_step(player.velocity * delta)
 
 	player.move_and_slide()
+	_trail.follow(ROLL_SECONDS - _seconds_left, player.global_position)
 
-	var is_released: bool = carry > 0.0 and _seconds_left <= ROLL_SECONDS * (1.0 - RELEASE_SHARE)
+	var share: float = 1.0 - _seconds_left / ROLL_SECONDS
+	var is_released: bool = share >= RELEASE_SHARE and (carry > 0.0 or _has_more_to_do())
+
+	if not _has_braked and not is_released and share >= BRAKE_SHARE:
+		_has_braked = true
+		_trail.brake(player.global_position)
 
 	if _seconds_left <= 0.0 or is_released:
 		_seconds_left = 0.0
@@ -255,6 +279,11 @@ func _roll(delta: float) -> void:
 		fighter.is_rolling = false
 
 
+## A blow or another dash asked in the stride comes out as soon as it is over.
+func _has_more_to_do() -> bool:
+	return _dash_left > 0.0 or fighter.windows.has_attack_waiting(fighter)
+
+
 ## Velocidade do passo que o direcional pede agora (zero solto).
 func _carry_speed() -> float:
 	var input_vector: Vector2 = Input.get_vector(
@@ -264,11 +293,13 @@ func _carry_speed() -> float:
 	return PlayerController.SPEED_BY_STANCE[GroundGait.asked_by(input_vector)]
 
 
-## Parte do caminho feita na parte share do tempo: arranco que freia (1 - (1 - share)²).
+## How much of the way is behind him at share of the time: gathers, bursts, slows down, stands.
 static func _covered_at(share: float) -> float:
-	var left: float = 1.0 - clampf(share, 0.0, 1.0)
+	var burst: float = clampf(inverse_lerp(GATHER_SHARE, STILL_SHARE, share), 0.0, 1.0)
 
-	return 1.0 - left * left
+	return lerpf(
+		GATHER_WAY * minf(share / GATHER_SHARE, 1.0), 1.0, 1.0 - (1.0 - burst) * (1.0 - burst)
+	)
 
 
 func _asked_direction() -> Vector3:
@@ -289,6 +320,6 @@ func _roll_animation() -> StringName:
 	return WeaponPoses.ROLL_BY_HOLD[hands.hold()]
 
 
-## O clipe inteiro cabe no tempo da rolagem.
+## The whole clip in the time of the dash.
 func _roll_pace() -> float:
 	return (model as CharacterModel).animation_length(_roll_animation()) / ROLL_SECONDS

@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/shots/dash_reel.gd" id="1_reel"]
+[ext_resource type="PackedScene" path="res://features/player/player.tscn" id="2_player"]
+[ext_resource type="Material" path="res://art/materials/sky.tres" id="3_ext"]
+[ext_resource type="Script" path="res://features/sky/day_night_cycle.gd" id="4_ext"]
+
+[sub_resource type="Sky" id="sky"]
+sky_material = ExtResource("3_ext")
+process_mode = 2
+radiance_size = 2
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.663, 0.784, 0.941, 1)
+ambient_light_sky_contribution = 0.75
+tonemap_mode = 2
+tonemap_exposure = 0.95
+tonemap_white = 1.8
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 2.0
+ssao_light_affect = 0.15
+ssil_enabled = false
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.05
+glow_blend_mode = 1
+glow_hdr_threshold = 1.0
+fog_enabled = true
+fog_light_color = Color(0.48, 0.64, 0.86, 1)
+fog_density = 0.0004
+fog_sun_scatter = 0.25
+fog_aerial_perspective = 0.3
+fog_sky_affect = 0.25
+adjustment_enabled = true
+adjustment_contrast = 1.12
+adjustment_saturation = 1.15
+
+[node name="DashReel" type="Node3D"]
+script = ExtResource("1_reel")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.780, 1.248, 0.000)
+light_color = Color(1, 0.902, 0.769, 1)
+light_energy = 1.35
+shadow_enabled = true
+shadow_blur = 0.8
+directional_shadow_mode = 1
+directional_shadow_split_1 = 0.25
+directional_shadow_max_distance = 60.0
+directional_shadow_fade_start = 0.85
+
+[node name="DayNight" type="Node" parent="." node_paths=PackedStringArray("sun", "world_environment")]
+script = ExtResource("4_ext")
+sun = NodePath("../Sun")
+world_environment = NodePath("../WorldEnvironment")
+cycle_minutes = 24.0
+start_time_of_day = 0.18
+world_seed = 1
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
