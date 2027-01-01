@@ -47,14 +47,18 @@ void fragment() {
 	float air = texture(noise, vec2(up * reach.y * 0.35 + seed, across * reach.x * 0.5 + seed * 3.1 - clock * 0.6)).r - 0.5;
 	float bent = across + air * 1.3 * up;
 	float eaten = texture(noise, vec2(bent * reach.x * 0.6 + seed * 1.7, up * reach.y * 0.45 + seed - clock * 0.3)).r;
-	float wide = mix(0.66, 0.09, pow(up, 1.1)) * (1.0 - 0.35 * gone) * mix(1.0 - 0.7 * thrown, 1.0, smoothstep(0.0, 0.2, up));
+	float stays = 1.0 - thrown;
+	float wide = mix(0.66, 0.09, pow(up, 1.1)) * (1.0 - 0.35 * gone) * mix(0.3 + 0.44 * stays, 1.0, smoothstep(0.0, 0.2, up));
 	float side = abs(bent) / wide;
 	float young = 1.0 - smoothstep(0.0, 0.45, gone);
 	float torn = gone * gone * (0.3 + 0.8 * eaten);
+	// What stays stands on a round foot, not on a straight line, and is less hot there.
+	float foot = up + (eaten - 0.5) * 0.06 - stays * 0.085 * pow(min(abs(bent) / 0.5, 1.4), 2.0);
 	// A thrown one lets go of the floor first.
 	float left = mix(1.0, smoothstep(gone * 1.15 - 0.5, gone * 1.15 + 0.02, up + (eaten - 0.5) * 0.7), thrown);
-	float shown = left * smoothstep(1.0, 0.86, abs(across)) * smoothstep(0.0, 0.05, up + (eaten - 0.5) * 0.06) * step(gone, 0.999);
-	float full = smoothstep(0.95, 0.0, up) * young * 0.95 + smoothstep(0.5, 0.0, up) * 0.4 * (1.0 - gone);
+	float shown = left * smoothstep(1.0, 0.86, abs(across)) * smoothstep(0.0, 0.06, foot) * step(gone, 0.999);
+	float full = smoothstep(0.95, 0.0, up) * young * 0.95 + smoothstep(0.5, 0.0, up) * 0.4 * (1.0 - gone)
+		- stays * smoothstep(0.16, 0.0, foot) * 0.3;
 	float at = seed + bent * reach.x / max(reach.y, 0.01);
 	float great = fire_at(fire, at, up * 0.9, clock) + full - pow(side, 2.4) * 0.75 - torn;
 	float small = fire_at(fire, at * 1.9 + 0.37, up * 0.95, clock * 1.2 + 0.4) * 0.9 + full * 0.55 - pow(side, 2.2) * 0.8 - torn;

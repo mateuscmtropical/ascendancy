@@ -51,12 +51,14 @@ vec4 fire_of(vec2 at, float depth, float within, float beyond, float life) {
 	deep += air * 0.8 * smoothstep(0.1, 0.8, deep);
 
 	float swept = far + depth * 1.1 + air * 0.5;
-	float full = smoothstep(1.02, 0.6, deep) * young * 0.95 + smoothstep(0.9, 0.0, deep) * 0.5 * life;
+	// Whole cream it was a plate; with the lightning in it, it is darker still, or the lightning is lost.
+	float full = (smoothstep(1.02, 0.6, deep) * young * 0.95 + smoothstep(0.9, 0.0, deep) * 0.5 * life) * mix(0.7, 0.3, volt_share);
+	float much = mix(0.95, 0.78, volt_share);
 	// Where the blade came to a stop the sheet does not end in a straight line.
 	float inside = step(0.0, depth) * step(deep, 1.0) * smoothstep(0.0, 0.02 + 0.6 * gone, far + (eaten - 0.5) * 0.8 * gone);
-	vec4 burn = burning((fire_at(fire, swept / 4.2, deep * 0.92, TIME * 0.55) * 0.95 + full - torn) * inside, brink);
+	vec4 burn = burning((fire_at(fire, swept / 4.2, deep * 0.92, TIME * 0.55) * much + full - torn) * inside, brink);
 
-	burn = laid_over(burn, burning((fire_at(fire, swept / 2.3 + 0.4, deep, TIME * 0.8 + 0.3) * 0.8 + full * 0.6 - torn) * inside, brink));
+	burn = laid_over(burn, burning((fire_at(fire, swept / 2.3 + 0.4, deep, TIME * 0.8 + 0.3) * (much - 0.15) + full * 0.6 - torn) * inside, brink));
 
 	// Hot lines that run the way of the cut.
 	float one = abs(texture(noise, vec2(far * 0.11 - TIME * 0.12, at.y * 1.9 + air * 0.06)).r - 0.5);
@@ -122,7 +124,7 @@ void fragment() {
 		float sheet = step(0.0, depth) * smoothstep(0.0, 0.75, across) * (0.1 + 1.05 * combed * combed)
 			* smoothstep(0.0, 0.7, life - (1.0 - combed) * 0.45) * smoothstep(0.0, 0.5, UV.x + combed * 0.2) * glass_share;
 
-		cut = vec4(mix(aged.rgb, fresh.rgb, life * life) * sheet * 1.5, sheet * 0.5);
+		cut = vec4(mix(aged.rgb, fresh.rgb, life * life) * sheet * 1.5, sheet * 0.5) * (1.0 - 0.6 * fire_share);
 	}
 
 	if (fire_share > 0.0) {
@@ -130,7 +132,8 @@ void fragment() {
 	}
 
 	if (volt_share > 0.0) {
-		cut.rgb += volt_of(UV, depth, within, beyond, life) * volt_share;
+		// Its light does not whiten the fire under it.
+		cut.rgb += volt_of(UV, depth, within, beyond, life) * volt_share * (1.0 - 0.45 * fire_share);
 	}
 
 	cut *= kept;
