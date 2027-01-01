@@ -41,6 +41,22 @@ func test_the_hero_is_ready_for_the_keep() -> void:
 	)
 
 
+## Os níveis dele são de antes de a demo começar: nada a comemorar na cara do portão. A faixa de
+## "LEVEL UP" cobria o nome do primeiro salão e o "!" ficava a demo inteira no canto.
+func test_no_level_is_cheered_at_the_gate() -> void:
+	var hero: PlayerController = PLAYER_SCENE.instantiate()
+	var combat: PlayerCombat = hero.get_node(^"PlayerCombat")
+	var notice: LevelUpNotice = hero.get_node(^"LevelUpNotice")
+
+	add_child_autofree(hero)
+	hero.set_physics_process(false)
+	watch_signals(combat)
+	KeepVisit.outfit(combat, hero.get_node(^"Inventory") as Inventory)
+	assert_signal_not_emitted(combat, "leveled_up")
+	assert_eq(notice.pending_levels, 0)
+	assert_false(notice._badge.visible, "nada a escolher")
+
+
 ## Vencido na demo, ele volta na próxima, e continua por vencer no jogo de quem a abriu.
 func test_the_demo_never_touches_the_progress_of_who_plays() -> void:
 	var was_beaten: bool = BossLedger.is_defeated(KeepHalls.BOSS)
