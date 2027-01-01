@@ -324,6 +324,75 @@ func test_cut_short_he_is_seen_and_nothing_goes_off() -> void:
 	assert_eq(_boss._boss_body()._lift.position.y, 0.0)
 
 
+func test_death_during_a_blink_brings_him_back_for_the_fall() -> void:
+	var model: KnightModel = _boss._boss_body()._model
+
+	_perform(STRING[2], KnightMoves.MOVES[STRING[2]]["storm"]["blinks"][0].x + 0.05)
+	assert_false(model._body.visible)
+	_kill_in_last_phase()
+	assert_true(model._body.visible)
+	assert_eq(_boss.current_move(), &"")
+	assert_eq(_boss.seconds_to_strike(), INF)
+
+
+func test_death_during_the_mark_releases_its_persistent_roots() -> void:
+	_perform(STRING[4], KnightMoves.MOVES[STRING[4]]["storm"]["mark"]["seconds"].y + 0.1)
+	var roots: KnightRoots = _hazards._storm._roots
+	var ring: WarnRing = _hazards._storm._ring
+
+	assert_true(is_instance_valid(roots))
+	_kill_in_last_phase()
+	assert_null(_hazards._storm)
+	assert_true(ring.is_queued_for_deletion())
+	await wait_seconds(0.6)
+	assert_false(is_instance_valid(roots), "the infinite mark must expire")
+	assert_false(is_instance_valid(ring))
+	assert_eq(_target.blows.size(), 0)
+
+
+func test_death_during_a_link_does_not_resume_the_combo_when_death_finishes() -> void:
+	var body: BossBody = _boss._boss_body()
+	var player: AnimationPlayer = body._animation_player
+
+	_boss._start_move(&"cross_cuts")
+	_boss._start_move(&"wide_spin", true)
+	assert_eq(player.current_animation, "wide_spin_from_cross_cuts")
+	_kill_in_last_phase()
+	assert_true(StringName(player.current_animation) in CreatureBody.DEATH_CLIPS)
+	player.advance(player.current_animation_length + 0.05)
+	assert_ne(player.current_animation, "wide_spin")
+	assert_true(StringName(player.assigned_animation) in CreatureBody.DEATH_CLIPS)
+
+
+func test_killed_between_weapons_he_finishes_the_swap_without_another_strike(
+	clip: StringName = use_parameters([&"drawn_fangs", &"drawn_judgement"])
+) -> void:
+	var model: KnightModel = _boss._boss_body()._model
+	var move: Dictionary = KnightMoves.MOVES[clip]
+
+	_boss._weapon = move["with"]
+	_boss._boss_body().arm(_boss._weapon)
+	_boss._start_move(clip)
+	model._animation_player.seek(0.35, true)
+	model._process(STEP)
+	assert_eq(model.arms().in_hand, &"")
+	_kill_in_last_phase()
+	model._process(STEP)
+	assert_eq(model.arms().in_hand, move["draws"])
+	assert_true(StringName(model._animation_player.current_animation) in CreatureBody.DEATH_CLIPS)
+	assert_eq(_boss.current_move(), &"")
+
+
+func _kill_in_last_phase() -> void:
+	(_boss.vitals as BossVitals).hold(_boss.boss_id, _boss.phase)
+	for hit in 10:
+		if not _boss.vitals.is_dead():
+			_boss.vitals.take_damage(99999.0)
+	assert_true(_boss.vitals.is_dead())
+	assert_eq(_boss.state(), Boss.State.DEAD)
+	_hazards._physics_process(STEP)
+
+
 func _perform(move: StringName, seconds: float) -> void:
 	_boss._start_move(move)
 	_step(seconds)

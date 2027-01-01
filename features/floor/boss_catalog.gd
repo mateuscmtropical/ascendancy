@@ -105,6 +105,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"phases": 3,
 		# Quebra uma vez por fase (cada uma tem 30% da vida ou mais, e a troca devolve a postura).
 		"poise_share": 0.25,
+		"stun_strength": 25,
 		"pause": Vector2(0.1, 0.4),
 		# Dono, 22/12: "muito fácil no nível 20" e "atacando ao contrário do lado que eu estava".
 		"turn": 8.0,

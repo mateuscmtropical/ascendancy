@@ -246,6 +246,8 @@ func _on_boss_died(_boss: Creature) -> void:
 	if is_first_time:
 		given = BossLedger.pay(boss_id, inventory)
 		given.append_array(_leave_spoils(inventory))
+		# BossLedger already records the win. Persist the prize and XP before announcing it.
+		get_tree().call_group(HeroKeeper.GROUP, &"keep", true)
 
 	_bar.announce_defeat(given)
 	_celebrate(given, inventory)
