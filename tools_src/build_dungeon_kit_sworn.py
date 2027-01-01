@@ -5,7 +5,7 @@
   sworn_effigy      its lid, the knight asleep on it with his sword
   sworn_tomb_empty  one opened from inside: the lid went over the foot and broke, nobody within
   sworn_rack        a rack of the arms they still keep
-  sworn_shields     fourteen shields on two ledges: thirteen were split the day they broke the oath, the last is whole
+  sworn_shields     five shields on a ledge: four were split the day they broke the oath, the last is whole
   sworn_night       the dark behind the boards of the way out, which let the sky through their joints
 
 The owner (31/12): "algumas coisas ainda tem o 3D ruim de dentro da dungeon". What these replace (oath_kit, weapon_rack)
@@ -374,7 +374,8 @@ def _half_lid(figure: Carved, away: np.ndarray, turn: np.ndarray, place: np.ndar
 # ---------- arms ----------
 
 OATH = "escudo_do_juramento"
-LEDGES = (1.60, 0.42)  # how high the two rows of shields stand
+LEDGE = 0.42  # how high the shields on the wall stand
+SHIELDS, APART, SHIELD_SIZE = 5, 1.18, 1.95  # big and few, to be told for shields from the door of the hall
 WORN = 0.72  # how much of the light of a new weapon these still give
 
 
@@ -415,19 +416,17 @@ def _peg(at: tuple):
 
 
 def shields(piece: Piece) -> None:
-    """Two rows on ledges of stone. Hangs on +Y."""
+    """Five of them on a ledge of stone. Hangs on +Y."""
     random = np.random.default_rng(14)
     stone = Carved(21)
+    profile = [(-0.15, -0.24), (-0.09, -0.225), (-0.07, -0.165), (-0.03, -0.112), (0.0, -0.098), (0.0, 0.0)]
 
-    for high in LEDGES:
-        profile = [(-0.10, -0.16), (-0.06, -0.15), (-0.045, -0.11), (-0.02, -0.075), (0.0, -0.065), (0.0, 0.0)]
-        stone.put(STONE, moved(moulded((2.02, 0.115), profile, (30, 2)), np.eye(3), (0.0, 0.03, high)), tint=1.0, sharp=True)
-
+    stone.put(STONE, moved(moulded((2.98, 0.17), profile, (42, 2)), np.eye(3), (0.0, 0.03, LEDGE)), tint=1.0, sharp=True)
     stone.give(piece)
 
-    for index in range(14):
-        place = vec(-1.68 + (index % 7) * 0.56, 0.055, LEDGES[index // 7])
-        if index == 13:
+    for index in range(SHIELDS):
+        place = vec((index - (SHIELDS - 1) / 2) * APART, 0.02, LEDGE)
+        if index == SHIELDS - 1:
             _stand(piece, turned(-5.0) @ STANDING, place, 1.0)
         else:
             _split(piece, place, index, random)
@@ -435,8 +434,7 @@ def shields(piece: Piece) -> None:
 
 def _stand(piece: Piece, turn: np.ndarray, place: np.ndarray, tint: float, cut=None) -> None:
     """A shield, or what is left of it, with its lowest point on the ledge."""
-    size = 1.12
-    hang(piece, OATH, turn, place - (0.0, 0.0, lowest(OATH, turn, size, cut)), size, tint, cut)
+    hang(piece, OATH, turn, place - (0.0, 0.0, lowest(OATH, turn, SHIELD_SIZE, cut)), SHIELD_SIZE, tint, cut)
 
 
 def _split(piece: Piece, place: np.ndarray, index: int, random) -> None:
@@ -445,13 +443,13 @@ def _split(piece: Piece, place: np.ndarray, index: int, random) -> None:
     far = random.uniform(-0.035, 0.035)
 
     for side in (-1, 1):
-        if (index, side) in ((2, -1), (10, 1)):
+        if (index, side) == (1, -1):
             continue  # somebody took it with him
-        slid = (index, side) in ((5, 1), (8, -1))
-        lean = side * (random.uniform(3.0, 8.0) + 26.0 * slid)
-        turn = turned(-5.0 + random.uniform(-3.0, 3.0), lean, random.uniform(-5.0, 5.0)) @ STANDING
+        slid = (index, side) == (3, 1)
+        lean = side * (random.uniform(3.0, 7.0) + 7.0 * slid)
+        turn = turned(-5.0 + random.uniform(-2.0, 2.0), lean, random.uniform(-5.0, 5.0)) @ STANDING
         cut = partial(broken, way=way * -side, far=far * -side, rough=0.016, grain=0.045, least=4e-5)
-        _stand(piece, turn, place + (side * (0.022 + 0.05 * slid), random.uniform(-0.01, 0.01), 0.0), WORN * random.uniform(0.85, 1.05), cut)
+        _stand(piece, turn, place + (side * (0.04 + 0.06 * slid), random.uniform(-0.015, 0.015), 0.0), WORN * random.uniform(0.9, 1.05), cut)
 
 
 def night(piece: Piece) -> None:
