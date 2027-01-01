@@ -7,9 +7,10 @@ extends Node3D
 ## (the camera is behind him), a breath of coloured light, and embers that stay in the air when all
 ## the rest is over. The orb adds threads of lightning. Drawing only; numbers by Claude.
 
-## HARD: an arrow or ice, its embers fall. MAGIC: the orb, they rise and lightning leaps out. WET:
-## slime, no wave in the air, the drops and the stain are GlobSplash's and SlimeSplat's.
-enum Kind { HARD, MAGIC, WET }
+## HARD: an arrow or ice, its embers fall. MAGIC: they rise and lightning leaps out. WET: slime, no
+## wave in the air, the drops and the stain are GlobSplash's and SlimeSplat's. ARCANE: the orb, as
+## MAGIC but with no flat waves, that ArcaneBurst opens its own.
+enum Kind { HARD, MAGIC, WET, ARCANE }
 
 const LIFE_SECONDS: float = 1.7
 ## Widths (m) at size 1 and how long each layer lasts (s).
@@ -140,13 +141,20 @@ func _ready() -> void:
 	if is_wet:
 		return
 
-	_wave(WAVE_METRES * size, 0.0)
+	if kind != Kind.ARCANE:
+		_wave(WAVE_METRES * size, 0.0)
 
 	if kind == Kind.MAGIC:
 		_wave(WAVE_METRES * size * SECOND_WAVE_SHARE, SECOND_WAVE_AFTER)
 
+	if _is_light():
 		for index in ARCS:
 			_arc(index)
+
+
+## Made of light: lightning leaps out of it and its embers rise.
+func _is_light() -> bool:
+	return kind in [Kind.MAGIC, Kind.ARCANE]
 
 
 func _wave(metres: float, after: float) -> void:
@@ -237,7 +245,7 @@ func _embers() -> CPUParticles3D:
 	embers.spread = 180.0
 	embers.initial_velocity_min = EMBER_SPEED.x
 	embers.initial_velocity_max = EMBER_SPEED.y * size
-	embers.gravity = Vector3.UP * 0.9 if kind == Kind.MAGIC else Vector3.DOWN * 2.6
+	embers.gravity = Vector3.UP * 0.9 if _is_light() else Vector3.DOWN * 2.6
 	embers.damping_min = 1.6
 	embers.damping_max = 4.0
 	embers.lifetime_randomness = 0.6

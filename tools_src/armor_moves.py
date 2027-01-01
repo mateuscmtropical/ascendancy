@@ -25,7 +25,7 @@ A move is a table (tools_src/armor_blade_moves.py, armor_long_moves.py, armor_sh
     roll, flip, about    the whole body turned about its own length, then rolled ahead about its hips, then turned to its left
     pole     the body lying in the air, hung by both hands on its weapon planted there: how much, where its feet are round it
     planted  how much both hands stay on the weapon planted there, whatever the body does
-    look     how much the eyes stay on the prey
+    look     how much the eyes stay on the prey     prey   where it is, when it is not ahead: how far to its left
 
 Usage: python tools_src/armor_moves.py [out.glb] [--only name,name] (default art/animations/armor_moves.glb)
 Prints what each one measures: when the weapon is fastest, how low it goes, what it goes through.
@@ -163,7 +163,7 @@ def worded(sources: Sources, pose: Bent, words: dict, t: float) -> Bent:
         pose = on_them if much["feet"] >= 1.0 else pose.mixed(on_them, much["feet"], ["pelvis", *LEGS])
 
     armed(pose, said)
-    watching(pose, float(said["look"][0]) if "look" in said else 0.85)
+    watching(pose, float(said["look"][0]) if "look" in said else 0.85, prey=float(said["prey"][0]) if "prey" in said else 0.0)
 
     if "roll" in said:
         pose.bend("pelvis", (0, 1, 0), float(said["roll"][0]))
