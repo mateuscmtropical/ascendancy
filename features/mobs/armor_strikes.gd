@@ -156,6 +156,11 @@ func _process(delta: float) -> void:
 	_show(is_near and left > 0.06, _cuts(artist))
 
 
+## O que ela leva na mão esquerda.
+func shield() -> ArmorIron:
+	return _irons[1]
+
+
 ## Um acerto de corpo a corpo saiu: answer é o que o herói fez dele (PlayerCombat).
 func landed(move: Dictionary, count: int, combat: PlayerCombat) -> void:
 	var is_heavy: bool = move.get("heavy", false)

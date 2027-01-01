@@ -82,6 +82,10 @@ var is_silent: bool = false
 var rest_pose: String = ""
 ## O peso dela no passo; quem não é armadura arranca e para na hora.
 var drive: ArmorDrive
+## Quão forte ela é, conforme o lugar que guarda; null, o da espécie.
+var rank: ArmorRank
+## O aço dela contra o golpe do herói; null para quem luta de longe.
+var guard: ArmorGuard
 
 ## Quanto da espera por quem ela não vê já correu (0 a 1).
 var _lost_share: float = 0.0
@@ -114,10 +118,12 @@ static func of_role(asked: String, pose: String = "") -> ArmorTactics:
 func hunt_of(creature: Creature, usual: Callable) -> Callable:
 	match role:
 		WARRIOR:
+			guard = ArmorGuard.of(creature, true)
 			creature._pack = ArmorPress.new(creature)
 
 			return creature._pack.hunt
 		ASSASSIN:
+			guard = ArmorGuard.of(creature, false)
 			_stalk = ArmorStalk.new()
 
 			return _stalk.hunt.bind(creature)
@@ -311,7 +317,7 @@ func roam(delta: float, creature: Creature) -> void:
 
 
 func _cast_flee_orb(creature: Creature) -> void:
-	var energy: float = CreatureArcher.ARROW_ENERGY * FLEE_ORB_SHARE
+	var energy: float = CreatureArcher.ARROW_ENERGY * FLEE_ORB_SHARE * creature._artist.share
 	var chest: Vector3 = CreatureArcher.aim_at(creature)
 	var flat_aim: Vector3 = creature._flat(chest - creature.global_position).normalized()
 	var from: Vector3 = (

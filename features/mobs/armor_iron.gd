@@ -25,6 +25,8 @@ const STAFF_FROM: float = 0.55
 
 var parts: Array[MeshInstance3D] = []
 var heat: float = 0.0
+## O fogo que fica nela fora dos golpes: o do escudo erguido (ArmorWard).
+var ward: float = 0.0
 var width: float = THIN
 ## Tem fio (ou face): solta línguas e fagulhas.
 var has_edge: bool = false
@@ -65,11 +67,14 @@ func _init(skeleton: Skeleton3D, bone: StringName) -> void:
 
 ## O calor dela: sobe até rising (0 a 1) e, sem subir, apaga fading por vez.
 func burn(rising: float, fading: float, veil: ShaderMaterial) -> void:
+	var shown: float
+
 	heat = maxf(heat, rising) if rising > 0.0 else move_toward(heat, 0.0, fading)
+	shown = maxf(heat, ward)
 
 	for part in parts:
-		part.material_overlay = veil if heat > 0.01 else null
-		part.set_instance_shader_parameter(&"heat", heat)
+		part.material_overlay = veil if shown > 0.01 else null
+		part.set_instance_shader_parameter(&"heat", shown)
 
 
 ## A base e a ponta no mundo, neste quadro: o suporte do osso só anda no fim dele.

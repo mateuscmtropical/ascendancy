@@ -14,7 +14,8 @@ const WARRIOR: Dictionary = {
 	"power": 0.55,
 	"chain": 4,
 	"go_on": 0.75,
-	"rest": 1.0,
+	"rush": 1.12,
+	"rest": 1.35,
 	"moves":
 	{
 		# Afunda com a lâmina atrás e varre de baixo.
@@ -173,6 +174,7 @@ const ASSASSIN: Dictionary = {
 	"power": 0.5,
 	"chain": 5,
 	"go_on": 0.85,
+	"rush": 1.1,
 	"rest": 0.9,
 	"moves":
 	{

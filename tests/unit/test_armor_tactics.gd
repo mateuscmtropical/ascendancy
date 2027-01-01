@@ -42,6 +42,9 @@ func test_only_the_warrior_stops_a_blow() -> void:
 			armor.global_position + Vector3.UP * 0.9, -armor.global_basis.z, 1.0, 40.0
 		)
 
+		assert_false(CreatureBlows.is_guarded(armor, blow), role + ": asleep it holds nothing")
+		armor.alert()
+		blow = Impact.new(blow.origin, blow.direction, 1.0, 40.0)
 		assert_eq(CreatureBlows.is_guarded(armor, blow), role == ArmorTactics.WARRIOR, role)
 
 

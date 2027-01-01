@@ -68,6 +68,9 @@ const HIT_AGAIN_CLIP: StringName = &"Hit_Again"
 ## The mark on the player of who lies on the ground, and from where in his death he already lies.
 const DOWN: StringName = &"down"
 const LYING_SHARE: float = 0.85
+## The guard of a living armor gave way (ArmorGuard): down on one knee.
+const BROKEN_CLIP: StringName = &"Guard_Break"
+const KNEEL_BLEND_SECONDS: float = 0.06
 ## O tombo chega junto com a parada do golpe (CombatFeel.STOP_DELAY_SECONDS): o quadro parado
 ## mostra o bicho já torto.
 const OUT_SECONDS: float = 0.03
@@ -189,7 +192,7 @@ static func react(player: AnimationPlayer, is_blocked: bool = false) -> bool:
 	if player == null or not player.has_animation(clip):
 		return false
 
-	if is_down(player):
+	if is_down(player) or _goes_on(player, is_blocked):
 		return true
 
 	if is_reacting(player) and not is_blocked:
@@ -203,6 +206,28 @@ static func react(player: AnimationPlayer, is_blocked: bool = false) -> bool:
 	player.play(clip, CreatureBody.TUNING.flinch_blend_seconds)
 
 	return true
+
+
+## What no blow takes the whole body out of: the knee of the broken guard (ArmorWard shakes the
+## trunk) and, when it was turned aside, the blow he is in the middle of.
+static func _goes_on(player: AnimationPlayer, is_blocked: bool) -> bool:
+	return (
+		player.current_animation == String(BROKEN_CLIP)
+		or (is_blocked and player.current_animation.begins_with(ArtBody.LIBRARY))
+	)
+
+
+## His guard is broken: the whole way down to the knee, whatever he was doing.
+static func kneel(body: CreatureBody) -> void:
+	var player: AnimationPlayer = body._animation_player
+
+	if player == null or not player.has_animation(BROKEN_CLIP):
+		return
+
+	body._is_busy = true
+	player.speed_scale = 1.0
+	player.play(BROKEN_CLIP, KNEEL_BLEND_SECONDS)
+	player.seek(0.0)
 
 
 ## Thrown on his back by a blow (HeavyFall): no other one stands him up.

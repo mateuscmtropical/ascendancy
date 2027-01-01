@@ -59,11 +59,12 @@ static func credit_kill(
 ) -> void:
 	var tree: SceneTree = creature.get_tree()
 	var xp: float = CreatureStats.XP_BY_SPECIES[creature.species]
+	var rank: ArmorRank = ArmorRank.held_by(creature)
 
 	if not (striker is PlayerController):
 		return
 
-	tree.call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
+	tree.call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp if rank == null else xp * rank.worth)
 	var role := creature.tactics.role if creature.tactics is ArmorTactics else ""
 	tree.call_group(Inventory.GROUP, &"pick_up_loot", creature.species, loot_seed, was_burned, role)
 	tree.call_group(QuestLog.GROUP, &"count_kill", creature.species, creature)
@@ -114,10 +115,15 @@ static func hero_scale(author: Node, stat: HeroAttributes.Stat) -> float:
 
 
 ## O broquel de creature está de frente para o golpe e erguido (fora do aviso e da abertura). Um
-## golpe leve de herói forte (damage, já com nível e força) também passa por cima dele.
+## golpe leve de herói forte (damage, já com nível e força) também passa por cima dele. Na armadura
+## viva quem diz é a guarda dela.
 static func is_guarded(creature: Creature, impact: Impact, damage: float = 0.0) -> bool:
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
 	var is_busy: bool = creature.is_winding_up() or creature.is_recovering()
 	var toward_front: float = -impact.direction.dot(creature.global_basis.z)
+
+	if guard != null:
+		return guard.hold_of(impact) != ArmorGuard.Hold.NONE
 
 	if not GUARD_SHARE_BY_SPECIES.has(creature.species) or is_busy:
 		return false
@@ -135,7 +141,11 @@ static func is_guarded(creature: Creature, impact: Impact, damage: float = 0.0) 
 func damage_through(creature: Creature, impact: Impact, damage: float, is_blocked: bool) -> float:
 	var blow: Impact = impact.whole if impact.whole != null else impact
 	var taken: float = _blow_damage if blow == _blow else 0.0
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
 	var share: float = GUARD_SHARE_BY_SPECIES.get(creature.species, 1.0) if is_blocked else 1.0
+
+	if guard != null and is_blocked:
+		share = guard.share_of(impact)
 
 	_is_new_blow = blow != _blow
 	_blow = blow
@@ -184,6 +194,23 @@ static func can_stun_boss(boss_id: StringName, author: Node) -> bool:
 ## Morto ou armadura cavaleiro diante de herói sem Força suficiente não atordoa.
 static func resists_stun(creature: Creature, author: Node = null) -> bool:
 	return creature.vitals.is_dead() or (is_knight_armor(creature) and not can_stun_knight(author))
+
+
+## O herói defendeu na hora o golpe do cavaleiro e a Força dele não basta para atordoá-lo: quem
+## sente é a guarda.
+static func rattle(creature: Creature, author: Node) -> void:
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
+
+	if guard != null and not creature.vitals.is_dead() and resists_stun(creature, author):
+		guard.rattle()
+
+
+## A guarda da armadura viva sente o golpe de mão, uma vez por golpe.
+func press_guard(creature: Creature, impact: Impact, author: Node, point: Vector3) -> void:
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
+
+	if guard != null and _is_new_blow and not impact.is_spell and not creature.vitals.is_dead():
+		guard.take(impact, author, point)
 
 
 ## O atordoamento que passa por cima da imunidade, para o golpe que acabou de passar por
