@@ -67,6 +67,8 @@ const OWN_CLIPS: Dictionary[StringName, String] = {
 	&"Side_R": "Side_R",
 	&"Back": "Back",
 	&"Hit": "Hit",
+	# Cada classe cai do seu jeito (tools_src/armor_falls.py), além do tombo de costas de todos.
+	&"Death_B": "Fall",
 	ROUSE_CLIP: "Rouse",
 }
 ## Os que só uma classe tem.

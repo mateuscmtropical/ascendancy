@@ -22,7 +22,8 @@ const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 	# O golpe aparado no broquel, de uma vez só (a guarda de escudo, Blocking, é um laço).
 	&"Block": &"melee/Shield_Hit",
 	&"Death": &"ual1/Death01",
-	&"Death_B": &"melee/Death",
+	# A outra queda da biblioteca do jogador (melee/Death) acaba com o corpo no ar.
+	&"Death_B": &"armor/Warrior_Fall",
 }
 const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 	&"ual1": preload("res://art/animations/ual1.glb"),

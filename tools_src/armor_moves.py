@@ -4,8 +4,8 @@ and ual2.glb) wherever one of them has it: the hips go first, he sinks into a lu
 ours: when each blow lands, how one runs into the next, the shield, the second dagger, the crossbow and the staff in both
 hands, and what no clip has (the thrust, the flip away, the shots).
 
-A move is a table (tools_src/armor_blade_moves.py, armor_long_moves.py, armor_shot_moves.py, armor_gaits.py), in frames,
-30 a second:
+A move is a table (tools_src/armor_blade_moves.py, armor_long_moves.py, armor_shot_moves.py, armor_gaits.py, armor_rests.py,
+armor_falls.py), in frames, 30 a second:
 - length; cuts: the frames its blows land on, the ones of the repertoire;
 - parts: the clips under it, one after the other: (library/clip, is it in the mirror, ((frame here, frame there), ...));
   between the end of one and the start of the next they run into each other. Without any, it is the guard of the class;
@@ -26,6 +26,8 @@ A move is a table (tools_src/armor_blade_moves.py, armor_long_moves.py, armor_sh
     pole     the body lying in the air, hung by both hands on its weapon planted there: how much, where its feet are round it
     planted  how much both hands stay on the weapon planted there, whatever the body does
     look     how much the eyes stay on the prey     prey   where it is, when it is not ahead: how far to its left
+    head     how it hangs from the chest once nothing holds it: to its left, ahead, to its left shoulder; head_by, how much
+    tip      the whole body tipped to its left about its hips     lying    how much the trunk goes on from the hips, as in one who lies
 
 Usage: python tools_src/armor_moves.py [out.glb] [--only name,name] (default art/animations/armor_moves.glb)
 Prints what each one measures: when the weapon is fastest, how low it goes, what it goes through.
@@ -153,7 +155,7 @@ def worded(sources: Sources, pose: Bent, words: dict, t: float) -> Bent:
         pose.sink(tuple(said["sway"]))
 
     if "chest" in said:
-        faced(pose, *said["chest"], share=much["chest"])
+        faced(pose, *said["chest"], share=much["chest"], lying=float(said["lying"][0]) if "lying" in said else 0.0, hips_lean=float(said["turn"][1]) if "turn" in said else 0.0)
 
     if "coil" in said:
         turned(pose, *said["coil"])
@@ -165,11 +167,17 @@ def worded(sources: Sources, pose: Bent, words: dict, t: float) -> Bent:
     armed(pose, said)
     watching(pose, float(said["look"][0]) if "look" in said else 0.85, prey=float(said["prey"][0]) if "prey" in said else 0.0)
 
+    if "head" in said:
+        hanging(pose, *said["head"], share=float(said["head_by"][0]) if "head_by" in said else 1.0)
+
     if "roll" in said:
         pose.bend("pelvis", (0, 1, 0), float(said["roll"][0]))
 
     if "flip" in said:
         pose.bend("pelvis", (1, 0, 0), float(said["flip"][0]))
+
+    if "tip" in said:
+        pose.bend("pelvis", (0, 0, 1), -float(said["tip"][0]))
 
     if "about" in said:
         yaw, hips = about((0, 1, 0), float(said["about"][0])), pose.place("pelvis")
@@ -184,6 +192,17 @@ def worded(sources: Sources, pose: Bent, words: dict, t: float) -> Bent:
         on_it = gripping(pose.copy(), unit(front), -unit(side), -0.5)
         arms = pose.rig.children("clavicle_r") + pose.rig.children("clavicle_l")
         pose = pose.mixed(on_it, float(said["planted"][0]), arms)
+
+    return pose
+
+
+def hanging(pose: Bent, yaw: float, nod: float, side: float, share: float = 1.0) -> Bent:
+    """The head let go: half of the way at the neck, the rest at the skull."""
+    chest, rest = chest_of(pose), pose.rig.rest_world[1]
+
+    for bone, part in (("neck_01", 0.5), ("Head", 1.0)):
+        turn = times(about((0, 1, 0), yaw * part), times(about((1, 0, 0), nod * part), about((0, 0, 1), -side * part)))
+        pose.lay(bone, slerp(pose.turn(bone), times(chest, times(turn, rest[pose.rig.at[bone]])), share))
 
     return pose
 
@@ -388,6 +407,7 @@ def measured(name: str, one: Class, move: dict, poses: list) -> None:
 
 def main() -> None:
     import armor_blade_moves
+    import armor_falls
     import armor_gaits
     import armor_long_moves
     import armor_rests
@@ -398,7 +418,7 @@ def main() -> None:
     sources, clips = Sources(), {}
 
     for name, table in (armor_blade_moves.CLASSES | armor_shot_moves.CLASSES).items():
-        moves = table["moves"] | armor_long_moves.of(name) | armor_gaits.of(name) | armor_rests.of(name)
+        moves = table["moves"] | armor_long_moves.of(name) | armor_gaits.of(name) | armor_rests.of(name) | armor_falls.of(name)
         wanted = {move: told for move, told in moves.items() if not only or any(f"{name}_{move}".startswith(each) for each in only)}
 
         if not wanted:

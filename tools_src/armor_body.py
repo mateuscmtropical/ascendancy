@@ -305,16 +305,18 @@ def turned(pose: Pose, yaw: float = 0.0, lean: float = 0.0, side: float = 0.0) -
     return pose
 
 
-def faced(pose: Pose, yaw: float, lean: float, side: float = 0.0, share: float = 1.0) -> Pose:
-    """The trunk laid by hand: the chest looks so far to its left and leans so far ahead, whatever the clip had."""
+def faced(pose: Pose, yaw: float, lean: float, side: float = 0.0, share: float = 1.0, lying: float = 0.0, hips_lean: float = 0.0) -> Pose:
+    """The trunk laid by hand: the chest looks so far to its left and leans so far ahead, whatever the clip had. Standing, it
+    rises from the hips and leans as it goes up; lying, it goes on from them."""
     rest = pose.rig.rest_world[1]
+    low = lean * 0.25 * (1.0 - lying) + hips_lean * lying
     hips = heading(pose, "pelvis")[0]
     part = 0.0
 
     for bone, more in TRUNK:
         part += more
         way = hips + (yaw - hips) * part
-        turn = times(about((0, 1, 0), way), times(about((1, 0, 0), lean * (0.25 + 0.75 * part)), times(about((0, 0, 1), -side * part), rest[pose.rig.at[bone]])))
+        turn = times(about((0, 1, 0), way), times(about((1, 0, 0), low + (lean - low) * part), times(about((0, 0, 1), -side * part), rest[pose.rig.at[bone]])))
         pose.lay(bone, slerp(pose.turn(bone), turn, share))
 
     return pose

@@ -23,7 +23,7 @@ const STRAW_CLIPS: Dictionary[StringName, StringName] = {
 	&"Attack_Heavy": &"melee/Heavy_Smash_Free",
 	&"Hit": &"melee/Hit_Free",
 	&"Death": &"ual1/Death01",
-	&"Death_B": &"melee/Death",
+	&"Death_B": &"armor/Warrior_Fall",
 }
 
 static var _lit_eyes: StandardMaterial3D
