@@ -43,6 +43,7 @@ const VIEWS: Array[Array] = [
 	["colosso_frente", Vector3(49.8, 1.9, 12.6), Vector3(60.2, 3.5, 12.0)],
 	["armeiro", Vector3(38.4, 1.7, 20.4), Vector3(36.6, 0.9, 22.7)],
 	["escudos", Vector3(36.6, 4.4, 20.3), Vector3(36.0, 5.0, 23.8)],
+	["escudos_portao", Vector3(-5.0, 5.4, 9.5), Vector3(7.8, 8.2, 4.0)],
 	["tumulo", Vector3(53.6, -1.5, 49.8), Vector3(50.7, -2.7, 52.0)],
 	["figura", Vector3(52.3, -1.2, 50.9), Vector3(50.5, -2.1, 52.1)],
 	["tumulo_aberto", Vector3(55.6, -1.3, 57.3), Vector3(52.6, -2.7, 60.0)],
