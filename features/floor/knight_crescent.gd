@@ -218,7 +218,8 @@ static func _build() -> ArrayMesh:
 ## The back and the edge of the crescent at that share of the way from one horn to the other.
 static func _rib(share: float, side: float) -> Array:
 	var angle: float = lerpf(-HORN, HORN, share)
-	var open: float = pow(cos(angle * PI * 0.5 / HORN), 0.8)
+	# At the very horns the cosine comes out a hair below zero, and a power of that is no number.
+	var open: float = pow(maxf(cos(angle * PI * 0.5 / HORN), 0.0), 0.8)
 	var edge: Vector3 = Vector3(sin(angle), 0.0, cos(angle) - 0.6) * RADIUS
 	var back: Vector3 = edge * Vector3(0.9, 1.0, 1.0) + Vector3(0.0, side * PARTED, -DEPTH) * open
 

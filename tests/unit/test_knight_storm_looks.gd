@@ -135,6 +135,18 @@ func test_the_line_has_a_joint_at_each_end_from_its_second_frame() -> void:
 	assert_eq(thread.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size(), 4)
 
 
+## Six corners of the crescent were no number, and so was the box of the whole of it: whether it was
+## in sight could not be told (2027-01-01).
+func test_every_corner_of_his_powers_is_somewhere() -> void:
+	var hero: Node3D = Node3D.new()
+
+	add_child_autofree(hero)
+	KnightStorm.warm(hero)
+
+	for part: VisualInstance3D in hero.find_children("*", "VisualInstance3D", true, false):
+		assert_true(part.get_aabb().is_finite(), "%s: %s" % [part, part.get_aabb()])
+
+
 ## The first bolt of the fight would stop the game while the card learns its look.
 func test_its_looks_are_drawn_once_under_the_hero_as_the_place_loads() -> void:
 	var hero: Node3D = Node3D.new()
