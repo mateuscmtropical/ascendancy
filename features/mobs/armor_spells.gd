@@ -419,10 +419,7 @@ func _bind() -> void:
 	if walker == null:
 		return
 
-	# PlayerController.slow vem do ramo bot/dungeon-revisao; sem ele, só o laço aparece.
-	if walker.has_method(&"slow"):
-		walker.call(&"slow", BOUND_SHARE, binds)
-
+	walker.slow(BOUND_SHARE, binds)
 	ArcaneSnare.bind(walker, binds)
 
 

@@ -146,9 +146,11 @@ func test_it_holds_the_feet_of_whoever_it_hurts() -> void:
 
 	_throw(mage, 0.0)
 	assert_null(hero.get_node_or_null(NodePath(ArcaneSnare.NODE)), "a common orb binds nobody")
+	assert_eq(hero._gait.slow_scale(), 1.0)
 	_throw(mage, 1.0)
 	snare = hero.get_node_or_null(NodePath(ArcaneSnare.NODE)) as ArcaneSnare
 	assert_not_null(snare)
+	assert_eq(hero._gait.slow_scale(), ArmorSpells.BOUND_SHARE, "what is seen is what is felt")
 
 	# Outro em cima: o mesmo laço, por mais tempo.
 	snare._process(0.6)
@@ -174,6 +176,7 @@ func test_nobody_dodging_it_is_bound() -> void:
 	(hero.get_node(^"PlayerCombat") as PlayerCombat).dodge.start(Vector3.RIGHT)
 	_throw(mage, 1.0)
 	assert_null(hero.get_node_or_null(NodePath(ArcaneSnare.NODE)))
+	assert_eq(hero._gait.slow_scale(), 1.0)
 
 
 ## Um orbe da fuga que já chegou nele.
