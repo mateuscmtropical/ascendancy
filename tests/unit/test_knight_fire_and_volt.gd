@@ -184,6 +184,28 @@ func test_the_fire_goes_out_with_him() -> void:
 	assert_eq(_powers(KnightArms.SWORD), [Vector2.ZERO])
 
 
+func test_death_mid_swap_leaves_the_new_weapon_unlit(
+	clip: StringName = use_parameters([&"drawn_fangs", &"drawn_judgement"])
+) -> void:
+	var move: Dictionary = KnightMoves.MOVES[clip]
+
+	_model.arm(move["with"])
+	_model.kindle()
+	_model._animation_player.play(clip)
+	_model._animation_player.seek(0.35, true)
+	_model._process(STEP)
+	assert_eq(_model.arms().in_hand, &"", "between weapons")
+
+	_model._animation_player.play(&"Death")
+	_model._process(STEP)
+
+	assert_eq(_model.arms().in_hand, move["draws"])
+	for blaze: KnightBlaze in _blazes(KnightArms.SWORD) + _blazes(KnightArms.DAGGERS):
+		assert_false(blaze.is_lit())
+		blaze._process(KnightBlaze.DIES_IN + STEP)
+		assert_false(blaze._sheet.visible)
+
+
 func test_each_cut_sounds_of_the_power_of_the_blade() -> void:
 	await wait_process_frames(2)
 

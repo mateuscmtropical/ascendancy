@@ -218,7 +218,8 @@ func arm(weapon: StringName) -> void:
 	if _arms.in_hand == weapon:
 		return
 
-	_arms.take(weapon)
+	# Se a morte interrompeu a troca, ele cai com a arma na mão e o poder apagado.
+	_arms.take(weapon, _animation_player.current_animation not in CreatureBody.DEATH_CLIPS)
 
 	for clip: StringName in CLIPS_BY_WEAPON[weapon]:
 		# the daggers come out before he is done with leaving the throne
