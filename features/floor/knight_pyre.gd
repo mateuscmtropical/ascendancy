@@ -70,17 +70,18 @@ static func burst(
 	world: Node, spot: Vector3, ahead: Vector3, size: float, is_raging: bool = false
 ) -> KnightPyre:
 	var pyre: KnightPyre = KnightPyre.new()
+	var color: Color = KnightPower.fire_of(float(is_raging))
 
 	pyre.top_level = true
 	pyre.position = spot + Vector3.UP * LIFT
 	pyre.rotation.y = atan2(ahead.x, ahead.z)
 	pyre._fire = sample()
 	pyre._fire.scale = Vector3.ONE * size
-	pyre._fire.set_instance_shader_parameter(&"brink", KnightPower.brink_of(is_raging))
+	pyre._fire.set_instance_shader_parameter(KnightPower.HUE, float(is_raging))
 	pyre.add_child(pyre._fire)
-	pyre._light_up(size)
+	pyre._light_up(size, color)
 	world.add_child(pyre)
-	pyre._throw_embers(size)
+	pyre._throw_embers(size, color)
 	Destruction.play_sound_at(SOUND, pyre.position, size * LOUD, pyre)
 
 	return pyre
@@ -124,10 +125,8 @@ func _process(delta: float) -> void:
 		queue_free()
 
 
-func _throw_embers(size: float) -> void:
-	var embers: KnightShards = KnightShards.new(
-		roundi(size * EMBERS), EMBER_SECONDS, KnightPower.FIRE
-	)
+func _throw_embers(size: float, color: Color) -> void:
+	var embers: KnightShards = KnightShards.embers(roundi(size * EMBERS), EMBER_SECONDS, color)
 
 	embers.along(Vector3.UP * 0.2, Vector3(0.14, 0.05, 0.14) * size)
 	embers.thrown(Vector3.UP, 62.0, EMBER_SPEED * size, -0.9, 2.6)
@@ -137,8 +136,8 @@ func _throw_embers(size: float) -> void:
 	embers.emitting = true
 
 
-func _light_up(size: float) -> void:
-	_light.light_color = KnightPower.FIRE
+func _light_up(size: float, color: Color) -> void:
+	_light.light_color = color
 	_light.light_energy = LIGHT_ENERGY
 	_light.omni_range = maxf(size * LIGHT_RANGE, 4.0)
 	_light.shadow_enabled = false

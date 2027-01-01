@@ -20,7 +20,8 @@ instance uniform float burns : hint_range(0.0, 1.0) = 0.0;
 instance uniform float heat : hint_range(0.0, 1.0) = 0.0;
 instance uniform float charge : hint_range(0.0, 1.0) = 0.0;
 instance uniform vec4 power : source_color = vec4(0.25, 0.62, 1.0, 1.0);
-instance uniform vec4 brink : source_color = vec4(0.58, 0.11, 0.0, 1.0);
+// The colour of the fire (knight_fire.gdshaderinc).
+instance uniform float fury : hint_range(0.0, 1.0) = 0.0;
 // Which way the fire is blown, in the world: up, and back from where the blade goes.
 instance uniform vec3 blown = vec3(0.0, 1.0, 0.0);
 
@@ -116,12 +117,12 @@ vec4 fire_on_it() {
 	float over_it = smoothstep(half_wide * 1.1 + 0.004, half_wide * 0.8, abs(spot.x))
 		* smoothstep(ends.x - 0.06, ends.x, spot.y) * smoothstep(ends.y, ends.y - 0.06, spot.y);
 	float glow = (exp(-near / 0.05) * 0.34 + exp(-near / 0.17) * 0.16) * (0.6 + 0.6 * heat) * (1.0 - 0.75 * over_it);
-	vec4 burn = vec4(FIRE_ORANGE * glow, glow * 0.12);
+	vec4 burn = vec4(tone_of(FULL, fury) * glow, glow * 0.12);
 
-	burn = laid_over(burn, burning(great - low, brink.rgb));
-	burn = laid_over(burn, burning(licks - low, brink.rgb));
+	burn = laid_over(burn, burning(great - low, fury));
+	burn = laid_over(burn, burning(licks - low, fury));
 
-	return laid_over(burn, burning(small - low, brink.rgb));
+	return laid_over(burn, burning(small - low, fury));
 }
 
 

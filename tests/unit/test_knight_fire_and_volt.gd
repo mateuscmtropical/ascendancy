@@ -77,16 +77,13 @@ func test_the_fire_runs_up_the_blade_and_goes_out_as_he_puts_it_away() -> void:
 	assert_false(blaze.is_processing(), "nothing left to draw")
 
 
-## The blue of the armour was in the steel of the sword under its fire.
-func test_the_steel_of_the_sword_is_of_fire_only_while_it_burns() -> void:
+## Under its fire, which is of the same colour.
+func test_the_steel_of_the_sword_has_the_power_of_his_armour() -> void:
 	var wisps: PowerWisps = _model.sword().find_children("*", "PowerWisps", true, false)[0]
 
-	assert_eq(wisps.material_override, PowerWisps.MATERIAL)
 	_model.arm(KnightArms.SWORD)
-	assert_eq(wisps.material_override, KnightPower.FLAMES)
+	assert_eq(wisps.material_override, PowerWisps.MATERIAL)
 	_model.kindle()
-	assert_eq(wisps.material_override, KnightPower.FLAMES, "not of the violet of his armour")
-	_model.arm(KnightArms.DAGGERS)
 	assert_eq(wisps.material_override, PowerWisps.FURY_MATERIAL)
 
 
@@ -196,17 +193,18 @@ func test_the_fire_lies_along_the_steel() -> void:
 
 
 ## As the splinters of the lightning, white where they leave, they looked like snow.
-func test_the_embers_of_a_fire_are_never_white() -> void:
-	var embers: KnightShards = autofree(KnightShards.new(4, 1.0, KnightPower.FIRE))
-	var splinters: KnightShards = autofree(KnightShards.new(4, 1.0, KnightPower.BLUE))
+func test_the_embers_of_a_fire_are_never_white(fury: float = use_parameters([0.0, 1.0])) -> void:
+	var fire: Color = KnightPower.fire_of(fury)
+	var embers: KnightShards = autofree(KnightShards.embers(4, 1.0, fire))
+	var splinters: KnightShards = autofree(KnightShards.new(4, 1.0, fire))
 
 	for share: float in [0.0, 0.2, 0.5, 0.9]:
 		var tone: Color = embers.color_ramp.sample(share)
 
-		assert_lt(tone.b, tone.r * 0.5)
-		assert_lt(tone.g, tone.r)
+		assert_lt(minf(tone.r, tone.g), tone.b * 0.5)
+		assert_lt(tone.b, 0.6)
 
-	assert_gt(splinters.color_ramp.sample(0.0).r, 0.6)
+	assert_gt(splinters.color_ramp.sample(0.0).g, 0.6)
 	assert_lt(embers.mesh.get_aabb().size.y, splinters.mesh.get_aabb().size.y)
 
 

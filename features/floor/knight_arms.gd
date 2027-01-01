@@ -114,8 +114,7 @@ func take(weapon: StringName, is_drawn: bool = true) -> void:
 		_charge(kind, kind == weapon and is_drawn)
 
 
-## The berserk: fire and lightning on both, and what they leave in the air is of the colour of his
-## fury.
+## The berserk: fire and lightning on both, and all of it is of the colour of his fury.
 func enrage() -> void:
 	_is_raging = true
 
@@ -126,10 +125,12 @@ func enrage() -> void:
 			var piece: Dictionary = _pieces[kind][hand]
 
 			_dye(piece["look"], kind, hand)
-			piece["blaze"].tint(FURY_COLORS[hand], KnightPower.brink_of(true))
+			piece["blaze"].tint(FURY_COLORS[hand], true)
 
 			if piece["stream"] is KnightThread:
 				piece["stream"].tint(FURY_COLORS[hand])
+			else:
+				piece["stream"].color = Color(KnightPower.fire_of(1.0), STREAM_ALPHA)
 
 
 ## A lâmina que está nas mãos risca o ar.
@@ -205,9 +206,6 @@ func _charge(kind: StringName, is_lit: bool) -> void:
 	for piece: Dictionary in _pieces[kind]:
 		piece["blaze"].light_up(power.x, power.y)
 
-		if kind == SWORD:
-			KnightPower.dress(piece["node"], is_lit, _is_raging)
-
 
 func _run_trail(trail: BladeTrail, is_on: bool) -> void:
 	if is_on:
@@ -243,7 +241,7 @@ func _add(
 	trail.overreach = TRAIL_OVERREACH[kind]
 	trail.taper = TRAIL_TAPER
 	trail.look(look)
-	blaze.tint(KnightPower.BLUE, KnightPower.brink_of(false))
+	blaze.tint(KnightPower.BLUE, false)
 	node.add_child(blaze)
 	piece.merge({"trail": trail, "look": look, "blaze": blaze})
 	piece["stream"] = _line_of(node, trails_in) if kind == SWORD else _thread_of(node, order)
@@ -258,7 +256,7 @@ func _dye(look: ShaderMaterial, kind: StringName, hand: int) -> void:
 	look.set_shader_parameter(&"volt_share", power.y)
 	look.set_shader_parameter(&"fresh", FURY_COLORS[hand] if _is_raging else FANG_COLORS[hand])
 	look.set_shader_parameter(&"aged", FURY_AGED[hand] if _is_raging else FANG_AGED[hand])
-	look.set_shader_parameter(&"brink", KnightPower.brink_of(_is_raging))
+	look.set_shader_parameter(KnightPower.HUE, float(_is_raging))
 
 
 func _line_of(node: Node3D, trails_in: Node3D) -> BladeTrail:

@@ -76,7 +76,7 @@ func _lay_out(rift: Vector4) -> void:
 
 
 func _ready() -> void:
-	_furrow = KnightFurrow.new()
+	_furrow = KnightFurrow.new(_is_raging)
 	add_child(_furrow)
 
 	for index in range(1, _spots.size()):
@@ -112,10 +112,11 @@ func _where_it_runs() -> Vector3:
 func _break_out(index: int) -> void:
 	var spot: Vector3 = _spots[index]
 	var ahead: Vector3 = spot - _spots[index - 1]
-	var column: MeshInstance3D = KnightImpact.column(COLUMN, KnightPower.FIRE)
+	var color: Color = KnightPower.fire_of(float(_is_raging))
+	var column: MeshInstance3D = KnightImpact.column(COLUMN, color)
 	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
-	KnightImpact.strike(self, spot, ahead, MARK, KnightPower.FIRE)
+	KnightImpact.strike(self, spot, ahead, MARK, color)
 	KnightPyre.burst(self, spot, ahead, PYRE, _is_raging)
 
 	if _is_raging:

@@ -2,7 +2,7 @@ class_name KnightRoots
 extends MeshInstance3D
 ## Lightning that takes root in the floor (owner, 2026-12-31, on the fight he gave as a model for
 ## the forsworn knight: "o chão rachando em raios"): threads that fork and run out from one place,
-## white, then of his colour, then embers. Drawing only. Numbers of Claude, the owner chose none.
+## white, then of his colour, then deeper. Drawing only. Numbers of Claude, the owner chose none.
 
 const LOOK: Shader = preload("res://features/floor/knight_roots.gdshader")
 const GROWN: StringName = &"grown"

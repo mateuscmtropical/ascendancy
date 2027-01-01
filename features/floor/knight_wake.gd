@@ -62,8 +62,9 @@ const LEAPS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 }
 ## The blows of the great sword that end in the floor, in the same way: "breaks", the second it
 ## does, as the blade lands, and how wide (m) the mark is; "has_column": false where it is lightning
-## that stands on the mark, "has_roots": false where it was there before him; "wheels", between
-## which seconds the blade goes round in the air with him and leaves its light all the way.
+## that stands on the mark, "has_roots": false where it was there before him; "swears": that one is
+## the first of his fury, which takes him in the same instant; "wheels", between which seconds the
+## blade goes round in the air with him and leaves its light all the way.
 const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	&"held_overhead": {"breaks": Vector2(1.35, 5.4)},
 	&"broken_vow": {"breaks": Vector2(2.6, 5.4)},
@@ -81,7 +82,7 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 		"leaps": 0.65,
 		"wheels": Vector2(0.95, 1.2),
 	},
-	&"Vow": {"breaks": Vector2(1.5, 9.0)},
+	&"Vow": {"breaks": Vector2(1.5, 9.0), "swears": true},
 	&"storm_onset":
 	{
 		"has_column": false,
@@ -262,7 +263,7 @@ func _leap(blow: Dictionary, before: float, now: float) -> void:
 		leapt.emit()
 
 	if blow.has("breaks") and passes(blow["breaks"].x, before, now):
-		_break_floor(blow["breaks"].y, blow.get("has_column", true), blow.get("has_roots", true))
+		_break_floor(blow)
 
 	for mark: String in ["slam", "ring", "cross", "lance"]:
 		for moment: float in blow.get(mark, []):
@@ -346,16 +347,19 @@ func _bolt(from: Vector3, to: Vector3) -> void:
 	KnightBolt.strike(self, from, to, MARK_BOLT, MARK_BOLT_SECONDS, _mark_color)
 
 
-## The great sword comes down: the floor breaks under its point, `size` metres wide, and burns.
-func _break_floor(size: float, has_column: bool, has_roots: bool) -> void:
+## The great sword comes down: the floor breaks under its point and burns.
+func _break_floor(blow: Dictionary) -> void:
+	var size: float = blow["breaks"].y
+	var is_raging: bool = _has_both or blow.get("swears", false)
 	var spot: Vector3 = falls_on.call()
-	var impact: KnightImpact = KnightImpact.strike(self, spot, _ahead(), size, KnightPower.FIRE)
+	var color: Color = KnightPower.fire_of(float(is_raging))
+	var impact: KnightImpact = KnightImpact.strike(self, spot, _ahead(), size, color)
 
-	impact.shaft.visible = has_column
-	KnightPyre.burst(self, spot, _ahead(), size * PYRE_SHARE, _has_both)
+	impact.shaft.visible = blow.get("has_column", true)
+	KnightPyre.burst(self, spot, _ahead(), size * PYRE_SHARE, is_raging)
 
-	if _has_both and has_roots:
-		KnightRoots.spread(self, spot, size * ROOTS_SHARE, _mark_color)
+	if is_raging and blow.get("has_roots", true):
+		KnightRoots.spread(self, spot, size * ROOTS_SHARE, KnightModel.FURY_COLOR)
 
 	KnightDust.raise(self, spot, FALL_PUFF)
 	Destruction.shake_cameras(spot, SHAKE, self)

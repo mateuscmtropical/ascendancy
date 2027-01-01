@@ -68,9 +68,10 @@ func rage(tints: Array[Color]) -> void:
 	colors = tints
 
 	for hand in _splinters.size():
-		var embers: KnightShards = KnightShards.new(EMBERS, 0.9, KnightPower.FIRE).in_a_burst()
+		var embers: KnightShards = KnightShards.embers(EMBERS, 0.9, KnightPower.fire_of(1.0))
 
 		_splinters[hand].color_ramp = _cooling(tints[hand])
+		embers.in_a_burst()
 		embers.thrown(Vector3.UP, 40.0, Vector2(1.0, 5.0), -0.6, 5.0)
 		_embers.append(embers)
 		add_child(embers)

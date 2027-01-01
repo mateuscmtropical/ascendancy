@@ -5,8 +5,8 @@ extends Node3D
 ## espada grande"): embers that rise off the blade while it is in his hands and pour out of it in a
 ## cut, sparks that go on along the way of the cut where it bites, a star where he draws it and
 ## where he holds it up before he lets it fall, and the furrow its point scores in the floor. In the
-## last phase lightning leaps off it at each cut. Drawing only. Numbers of Claude, the owner chose
-## none.
+## last phase all of it is purple and lightning leaps off it at each cut. Drawing only. Numbers of
+## Claude, the owner chose none.
 
 const RISING: int = 26
 const RISING_SECONDS: float = 1.3
@@ -20,7 +20,8 @@ const LIGHT_SECONDS: float = 0.3
 const LIGHT_RANGE: float = 6.5
 const STAR_SIZE: float = 1.5
 const STAR_SECONDS: float = 0.3
-const STAR_LIGHT: Color = Color(3.6, 2.7, 1.5)
+const STAR_LIGHT: Color = Color(1.5, 2.6, 3.8)
+const FURY_STAR: Color = Color(2.8, 1.9, 3.9)
 ## For so long (s) they pour out of it as it catches fire.
 const CATCHES: float = 0.55
 ## Bolts off its point at each cut of the last phase.
@@ -51,13 +52,13 @@ func _init(sword: Node3D) -> void:
 	var middle: Vector3 = _tip.position * 0.56
 	var box: Vector3 = Vector3(BLADE_THICKNESS.x, _tip.position.y * BLADE_SHARE, BLADE_THICKNESS.y)
 
-	_rising = KnightShards.new(RISING, RISING_SECONDS, KnightPower.FIRE).along(middle, box)
+	_rising = KnightShards.embers(RISING, RISING_SECONDS, KnightPower.FIRE).along(middle, box)
 	_rising.thrown(Vector3.UP, 50.0, Vector2(0.1, 0.8), -0.9, 0.5)
-	_pouring = KnightShards.new(POURING, POURING_SECONDS, KnightPower.FIRE).along(middle, box)
+	_pouring = KnightShards.embers(POURING, POURING_SECONDS, KnightPower.FIRE).along(middle, box)
 	_pouring.thrown(Vector3.UP, 180.0, Vector2(0.3, 2.4), -0.7, 2.0)
 	sword.add_child(_rising)
 	sword.add_child(_pouring)
-	_sparks = KnightShards.new(SPARKS, SPARK_SECONDS, KnightPower.FIRE, true).in_a_burst()
+	_sparks = KnightShards.embers(SPARKS, SPARK_SECONDS, KnightPower.FIRE, true).in_a_burst()
 	_sparks.thrown(Vector3.UP, 20.0, SPARK_SPEED, 7.0, 13.0)
 	furrow = KnightFurrow.new()
 
@@ -77,9 +78,15 @@ func _ready() -> void:
 		add_child(part)
 
 
-## The berserk: lightning of that colour leaps off it from now on.
+## The berserk: from now on its fire is purple, and lightning of that colour leaps off it.
 func rage(color: Color) -> void:
 	_volt = color
+	_light.light_color = KnightPower.fire_of(1.0)
+	_star.mesh = KnightFangFlash.star_mesh(FURY_STAR)
+	furrow.dye(true)
+
+	for embers: KnightShards in [_rising, _pouring, _sparks]:
+		embers.tint(KnightPower.fire_of(1.0))
 
 
 ## A frame of the sword: whether it is in his hands, whether it cuts, and how high the floor is. In
