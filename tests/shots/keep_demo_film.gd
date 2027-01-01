@@ -5,6 +5,8 @@ extends Node3D
 ##   fachada: a câmera chega ao castelo pela estrada;
 ##   entrada: o herói anda até o portão, escolhe entrar e aparece ao pé do fogo;
 ##   saida: sai pela mesma porta e volta ao degrau do portão;
+##   queda: cai na cripta e acorda do lado de fora, no degrau do portão;
+##   portal: o último golpe no Aldric, a porta de luz que se abre, e o herói que sai por ela;
 ##   foto: uma foto da fachada em --out=<pasta>, de cada ponto de STILLS.
 ## Cada tomada imprime "CUES nome primeiro_quadro último_quadro".
 
@@ -31,10 +33,29 @@ const WALK_LIMIT_SECONDS: float = 14.0
 const CHOICE_SECONDS: float = 1.4
 const INSIDE_SECONDS: float = 8.0
 const OUTSIDE_SECONDS: float = 4.5
+const HEALTH: Vitals.Pool = Vitals.Pool.HEALTH
+## Onde ele cai, na planta dos salões, para onde olha, e o que se vê depois de acordar.
+const FALL_FROM: Vector3 = Vector3(58.0, -3.15, 50.0)
+const FALL_LOOK: Vector3 = Vector3(60.0, -2.0, 78.0)
+const FALL_LIMIT_SECONDS: float = 14.0
+## Do meio do salão do trono: onde a luta começa, e de onde ele vê a porta de luz se abrir.
+const FIGHT_FROM: Vector3 = Vector3(5.0, 0.05, 1.0)
+const WATCH_FROM: Vector3 = Vector3(7.2, 0.05, 2.4)
+## O que resta do Aldric quando a tomada começa, e de quanto em quanto se tira o que ele tinha.
+const NEARLY_FALLEN: float = 0.05
+const CHIP: float = 0.01
+const FIGHT_LIMIT_SECONDS: float = 20.0
+const PORTAL_LIMIT_SECONDS: float = 12.0
+## A porta aberta diante dele, antes de ele ir.
+const ADMIRE_SECONDS: float = 1.6
+const NEAR_METRES: float = 0.7
+const TURN_SPEED: float = 3.2
+const EYES: Vector3 = Vector3(0.0, 1.5, 0.0)
 
 var _arguments: Dictionary[String, String] = {}
 var _lens: Camera3D = Camera3D.new()
 var _player: PlayerController
+var _combat: PlayerCombat
 var _door: KeepDoor
 
 @onready var _wilds: Wilds = $Wilds
@@ -45,6 +66,7 @@ func _ready() -> void:
 		_arguments[argument.get_slice("=", 0)] = argument.substr(argument.find("=") + 1)
 
 	_player = _wilds.open_world().player
+	_combat = _player.get_node(^"PlayerCombat")
 	_door = KeepVisit.castle_of(_wilds.open_world()).door
 	_lens.fov = 62.0
 	_lens.far = OpenWorld.CAMERA_FAR
@@ -144,6 +166,127 @@ func _film_saida() -> void:
 	await get_tree().create_timer(OUTSIDE_SECONDS).timeout
 	print("DEMO fora, a %.1f m do portão" % _away())
 	_cut("saida", first)
+
+
+func _film_queda() -> void:
+	var halls: KeepHalls = await _stand_in(FALL_FROM, FALL_LOOK)
+	var first: int
+
+	_combat.vitals.god_mode = false
+	_combat.vitals.take_damage(_combat.vitals.value(HEALTH) - 1.0)
+	first = Engine.get_process_frames()
+	await _until(
+		func() -> bool: return not halls.is_inside(_player.global_position), FALL_LIMIT_SECONDS
+	)
+	print("DEMO acordou a %.1f m do portão" % _away())
+	await get_tree().create_timer(OUTSIDE_SECONDS).timeout
+	_cut("queda", first)
+
+
+func _film_portal() -> void:
+	var middle: Vector3 = HallsDressing.ARENA_CENTER
+	var halls: KeepHalls = await _stand_in(middle + FIGHT_FROM, middle)
+	var boss: Boss = halls.fight.boss
+	var first: int
+
+	_combat.vitals.god_mode = true
+	await _until(func() -> bool: return boss.state() == Boss.State.CHASE, FIGHT_LIMIT_SECONDS)
+	_wear_out(boss)
+	first = Engine.get_process_frames()
+	await _strike_down(boss)
+	await _walk_to(halls.to_global(middle + WATCH_FROM), halls)
+	await _until(
+		func() -> bool: return _watch(halls) and halls.portal.is_open, PORTAL_LIMIT_SECONDS
+	)
+	print("DEMO a porta de luz abriu: %s" % halls.portal.is_open)
+	await get_tree().create_timer(ADMIRE_SECONDS).timeout
+	await _walk_to(halls.portal_position(), halls)
+	await get_tree().create_timer(OUTSIDE_SECONDS).timeout
+	print("DEMO saiu por ela, a %.1f m do portão" % _away())
+	_cut("portal", first)
+
+
+## O herói lá dentro, em from, olhando para look (na planta dos salões).
+func _stand_in(from: Vector3, look: Vector3) -> KeepHalls:
+	if _door.halls == null or not _door.halls.is_inside(_player.global_position):
+		_door.give.use()
+		await get_tree().create_timer(INSIDE_SECONDS * 0.5).timeout
+
+	_player.make_camera_current()
+	_player.velocity = Vector3.ZERO
+	_player.global_position = _door.halls.to_global(from)
+	_player.reset_physics_interpolation()
+	_combat.vitals.refill()
+	_combat.camera.look_toward(_door.halls.to_global(look), -0.1, -0.3)
+	_combat.model.global_rotation.y = atan2(look.x - from.x, look.z - from.z)
+	await get_tree().create_timer(0.6).timeout
+
+	return _door.halls
+
+
+## Aldric já na última fase e por um fio: o filme é só do último golpe.
+func _wear_out(boss: Boss) -> void:
+	while boss.phase < BossCatalog.of(boss.boss_id)["phases"]:
+		boss.vitals.take_damage(boss.vitals.maximum(HEALTH) * CHIP)
+
+		if boss.state() == Boss.State.VOW:
+			BossVow.finish(boss)
+
+	while boss.vitals.share(HEALTH) > NEARLY_FALLEN:
+		boss.vitals.take_damage(boss.vitals.maximum(HEALTH) * CHIP)
+
+
+func _strike_down(boss: Boss) -> void:
+	var pilot: BossPilot = BossPilot.new(_player, BossArena.Tactic.ROLL, 5)
+	var step: float = get_physics_process_delta_time()
+
+	await _until(
+		func() -> bool:
+			if not boss.vitals.is_dead():
+				pilot.play(boss, step)
+
+			return boss.vitals.is_dead(),
+		FIGHT_LIMIT_SECONDS
+	)
+	pilot.let_go()
+	print("DEMO Aldric caiu: %s" % boss.vitals.is_dead())
+
+
+## Anda até spot, com a câmera virando para lá como a de quem joga, ou até sair dos salões.
+func _walk_to(spot: Vector3, halls: KeepHalls) -> void:
+	var step: float = get_physics_process_delta_time()
+
+	Input.action_press(&"move_forward")
+	await _until(
+		func() -> bool:
+			_turn_camera(spot, step)
+
+			return (
+				_player.global_position.distance_to(spot) < NEAR_METRES
+				or not halls.is_inside(_player.global_position)
+			),
+		WALK_LIMIT_SECONDS
+	)
+	Input.action_release(&"move_forward")
+
+
+## Vira a câmera para o lugar da porta de luz; sempre verdade, para caber numa espera.
+func _watch(halls: KeepHalls) -> bool:
+	_turn_camera(halls.portal_position(), get_physics_process_delta_time())
+
+	return true
+
+
+func _turn_camera(spot: Vector3, step: float) -> void:
+	_combat.camera.look_toward(spot + EYES, 0.0, -0.25, TURN_SPEED * step)
+
+
+func _until(is_time: Callable, limit_seconds: float) -> void:
+	var gone: float = 0.0
+
+	while not is_time.call() and gone < limit_seconds:
+		gone += get_physics_process_delta_time()
+		await get_tree().physics_frame
 
 
 func _aim(from: Vector3, to: Vector3) -> void:

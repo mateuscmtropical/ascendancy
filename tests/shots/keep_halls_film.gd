@@ -5,12 +5,12 @@ extends Node3D
 ##   ela custa em desenhos e memória;
 ##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
-##   fall: cai na cripta e acorda no fogo da entrada;
 ##   throne: chega ao Aldric pelo caminho do rei e luta (BossPilot) por THRONE_SECONDS ou
 ##   [--throne=<segundos>], ou até ele cair.
+## Cair aqui dentro e sair pela porta de luz pedem o mundo lá fora: são tomadas do KeepDemoFilm.
 ## Cada tomada imprime "CUES nome primeiro_quadro último_quadro", para cortar o resto fora.
 
-const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "fall", "throne"]
+const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "throne"]
 const LEDGER: String = "user://keep_halls_film_progress.cfg"
 const READY_SECONDS: float = 1.5
 ## [nome, de onde, para onde], em metros da planta.
@@ -123,8 +123,6 @@ const THRONE_LOOK: Vector3 = Vector3(-9.0, 5.4, -20.0)
 const THRONE_SECONDS: float = 40.0
 ## Vencido, o quanto ainda se vê dele e do prêmio.
 const TRIUMPH_SECONDS: float = 6.0
-const FALL_FROM: Vector3 = Vector3(58.0, -3.15, 50.0)
-const FALL_SECONDS: float = 13.0
 const HEALTH: Vitals.Pool = Vitals.Pool.HEALTH
 ## Daqui para baixo ele não morre: o filme é da luta inteira.
 const SPARED_BELOW: float = 0.3
@@ -176,9 +174,6 @@ func _run() -> void:
 	for take in FIGHTS:
 		if take in chosen:
 			await _film_fight(take, FIGHTS[take])
-
-	if "fall" in chosen:
-		await _film_fall()
 
 	if "throne" in chosen:
 		await _film_throne()
@@ -292,20 +287,6 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 	print("LUTA %s %.1f s, sobraram %d, vida %.2f" % [take, gone, band.left(), _health()])
 	await get_tree().create_timer(3.4 if band.left() == 0 else 0.4).timeout
 	_cut(take, first)
-
-
-func _film_fall() -> void:
-	var first: int
-
-	_halls.restore()
-	await _begin(FALL_FROM, HallsDressing.WAKING + Vector3(60.0, -6.0, 70.0))
-	_combat.vitals.god_mode = false
-	_combat.vitals.take_damage(_combat.vitals.value(HEALTH) - 1.0)
-	_halls.guards["Crypt"].band().map(func(guard: Creature) -> void: guard.alert())
-	first = Engine.get_process_frames()
-	await get_tree().create_timer(FALL_SECONDS).timeout
-	print("QUEDA acordou em %s (%s)" % [_halls.to_local(_player.global_position), _halls.here()])
-	_cut("fall", first)
 
 
 func _film_throne() -> void:
