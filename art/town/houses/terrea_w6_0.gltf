@@ -183,7 +183,8 @@
       "POSITION": 9,
       "NORMAL": 10,
       "TEXCOORD_0": 11,
-      "COLOR_0": 12
+      "COLOR_0": 12,
+      "TEXCOORD_1": 48
      },
      "indices": 13,
      "material": 0
@@ -761,6 +762,12 @@
    "componentType": 5123,
    "count": 120,
    "type": "SCALAR"
+  },
+  {
+   "bufferView": 48,
+   "componentType": 5126,
+   "count": 48,
+   "type": "VEC2"
   }
  ],
  "bufferViews": [
@@ -1051,6 +1058,12 @@
    "byteLength": 240,
    "byteOffset": 54656,
    "target": 34963
+  },
+  {
+   "buffer": 1,
+   "byteOffset": 0,
+   "byteLength": 384,
+   "target": 34962
   }
  ],
  "samplers": [
@@ -1063,6 +1076,11 @@
   {
    "byteLength": 54896,
    "uri": "terrea_w6_0.bin"
+  },
+  {
+   "name": "window_panes",
+   "byteLength": 384,
+   "uri": "data:application/octet-stream;base64,MzOjQGZmRkAAAAAAAAAAAAAAAAAAAAAAzcy8QGZmRkAAAAAAAAAAAAAAAAAAAAAAzcy8QJqZeUAAAAAAAAAAAAAAAAAAAAAAMzOjQJqZeUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMzODQDMzg0AAAAAAAAAAAAAAAAAAAAAAzcycQDMzg0AAAAAAAAAAAAAAAAAAAAAAzcycQM3MnEAAAAAAAAAAAAAAAAAAAAAAMzODQM3MnEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
   }
  ]
 }

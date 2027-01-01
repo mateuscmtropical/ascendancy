@@ -3,6 +3,8 @@
 // - normal misturada com domo suave para a copa ler como volume pintado, sem facetas duras;
 // - iluminação wrap voltada para o sol + translucidez/brilho quente nas bordas iluminadas;
 // - balanço suave no vento na mesma direção do grass_blades.gdshader;
+// - cada tufo da copa com a crista ao sol e a barriga na sombra azulada (a normal do cartão é a do
+//   tufo), por vértice: a copa lê como nuvens de folha, não como uma bola só;
 // - recorte alfa preservado para cartões de folhas (sem loops).
 
 // Incluído por foliage_canopy.gdshader (de pé), foliage_canopy_solid.gdshader (miolo sem recorte),
@@ -56,6 +58,10 @@ uniform bool use_fixed_seed = false;
 uniform vec2 fixed_seed_xz = vec2(0.0);
 // Folhas perto da lente somem em pontilhado (0 = desligado; usado na copa da Old Barrow).
 uniform float camera_fade_distance = 0.0;
+// Crista e barriga de cada tufo da copa.
+uniform float lobe_depth : hint_range(0.0, 1.0) = 1.0;
+uniform vec3 lobe_belly_tint = vec3(0.56, 0.72, 0.86);
+uniform vec3 lobe_crest_tint = vec3(1.16, 1.1, 0.96);
 uniform float translucency_strength : hint_range(0.0, 1.5) = 0.75;
 // Vento (mesma direção de art/shaders/grass_blades.gdshader).
 uniform vec2 wind_direction = vec2(0.8, 0.6);
@@ -70,6 +76,7 @@ varying float crown_edge_share;
 varying flat float tree_variation;
 varying flat vec4 autumn;
 varying flat vec3 under_cloud;
+varying vec3 lobe_tint;
 #ifndef SOLID_LEAVES
 varying float camera_keep;
 #endif
@@ -88,6 +95,12 @@ void vertex() {
 	vec3 from_center = VERTEX - canopy_center;
 	vec3 dome_normal = normalize(from_center + vec3(0.0, 0.001, 0.0));
 	vec3 root_world = placed[3].xyz;
+	float belly = 1.0 - smoothstep(-0.75, 0.2, NORMAL.y);
+	float crest = smoothstep(0.35, 0.95, NORMAL.y);
+
+	lobe_tint = mix(vec3(1.0), lobe_belly_tint, belly * lobe_depth);
+	lobe_tint *= mix(vec3(1.0), lobe_crest_tint, crest * lobe_depth);
+
 	vec2 seed_xz = use_fixed_seed ? (fixed_seed_xz + INSTANCE_CUSTOM.xy) : root_world.xz;
 	vec3 vertex_world = (placed * vec4(VERTEX, 1.0)).xyz;
 	vec2 wind_axis = normalize(wind_direction);
@@ -171,7 +184,7 @@ void fragment() {
 
 	tree_shift *= mix(vec3(1.0), golden_green(), greenness);
 
-	ALBEDO = in_gloom(autumn_leaves(working_albedo * gradient * tree_shift * outer_lift, autumn) * under_cloud);
+	ALBEDO = in_gloom(autumn_leaves(working_albedo * gradient * tree_shift * lobe_tint * outer_lift, autumn) * under_cloud);
 #ifndef SOLID_LEAVES
 	// De longe a média do mip afina as folhas: o alfa sobe com o nível e a copa segue fechada.
 	float coverage = 1.0 + max(textureQueryLod(albedo_texture, UV).x, 0.0) * 0.3;

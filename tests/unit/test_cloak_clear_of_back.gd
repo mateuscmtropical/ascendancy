@@ -15,6 +15,9 @@ const RUN_FRAMES: int = 40
 const SETTLE_FRAMES: int = 45
 ## The springs throw the cloth farther the fewer the frames: this is the pace of a struggling PC.
 const SLOW_FPS: int = 30
+const FALL_SPEED: float = 8.0
+## Moments of the clip of the fall each run of the last test starts from.
+const FALL_STARTS: int = 24
 
 var _player: PlayerController
 var _skeleton: Skeleton3D
@@ -60,12 +63,38 @@ func test_the_cloth_never_swings_round_to_the_front() -> void:
 	_skeleton.skeleton_updated.connect(func() -> void: ahead[0] = maxf(ahead[0], _cloth_ahead()))
 	await _move(Vector3.BACK * PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN])
 	await wait_process_frames(SETTLE_FRAMES)
-	await _move(Vector3.DOWN * 8.0)
+	await _move(Vector3.DOWN * FALL_SPEED)
 	await wait_process_frames(SETTLE_FRAMES)
 	Engine.max_fps = 0
 
 	gut.p("cloth farthest to the front of the pelvis: %.1f cm" % (ahead[0] * 100.0))
 	assert_lt(ahead[0], 0.1, "the cloth stays at the back of the hips")
+
+
+## The same with every frame given by hand, so that it is the same on any machine, and from any
+## moment of the clip of the fall: with a wall that let a link through, some went to 10 cm.
+func test_no_moment_of_the_fall_throws_the_cloth_to_the_front() -> void:
+	var run: Vector3 = Vector3.BACK * PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN]
+	var clip: AnimationPlayer = _player.find_children("*", "AnimationPlayer", true, false)[0]
+	var ahead: Array[float] = [-INF]
+
+	_skeleton.skeleton_updated.connect(func() -> void: ahead[0] = maxf(ahead[0], _cloth_ahead()))
+	_skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_MANUAL
+	clip.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+
+	for start in FALL_STARTS:
+		clip.seek(clip.current_animation_length * start / FALL_STARTS, true)
+
+		for velocity: Vector3 in [Vector3.ZERO, run, Vector3.ZERO, Vector3.DOWN * FALL_SPEED]:
+			for frame in SETTLE_FRAMES if velocity == Vector3.ZERO else SLOW_FPS:
+				_player.global_position += velocity / SLOW_FPS
+				clip.advance(1.0 / SLOW_FPS)
+				_skeleton.advance(1.0 / SLOW_FPS)
+				_skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+
+	gut.p("cloth farthest to the front of the pelvis, by hand: %.1f cm" % (ahead[0] * 100.0))
+	assert_gt(ahead[0], -INF, "the cloth was measured")
+	assert_lt(ahead[0], 0.06, "the cloth stays at the back of the hips from any moment of the fall")
 
 
 func _move(velocity: Vector3) -> void:
