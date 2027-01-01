@@ -471,12 +471,20 @@ func test_return_portal_waits_for_victory_then_for_a_new_crossing() -> void:
 	assert_signal_emitted_with_parameters(_halls, "portal_opened", [at])
 	_halls._physics_process(0.0)
 	assert_signal_not_emitted(_halls, "wants_out")
-	_hero.global_position += Vector3.RIGHT * 3.0
-	_halls._physics_process(0.0)
-	_hero.global_position = at
-	_halls._physics_process(0.0)
+	_cross_the_portal(at)
+	assert_signal_not_emitted(_halls, "wants_out", "a porta ainda não se abriu: é a festa")
+	_halls.portal.open(at, false)
+	_cross_the_portal(at)
 	_halls._physics_process(0.0)
 	assert_signal_emit_count(_halls, "wants_out", 1)
 	assert_true(_halls._reset_on_entry)
 	_halls.let_in()
 	assert_false(_halls._reset_on_entry)
+
+
+## Sai de cima dele e volta.
+func _cross_the_portal(at: Vector3) -> void:
+	_hero.global_position = at + Vector3.RIGHT * 3.0
+	_halls._physics_process(0.0)
+	_hero.global_position = at
+	_halls._physics_process(0.0)

@@ -139,6 +139,10 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 
 `tools_src/compose_knight_sounds.py` layers CC0 recordings already listed above into the boss's own sounds in `art/audio/knight/` (steps, the feet of his run, the rush, effort, the cut of the daggers and of the sword, each weapon drawn, a blow turned away by the steel, the slam, the war cry, the lost breath, the fall): `air_slash`, `bandit_grunt_haeldb_2`, `bandit_yell_haeldb_1`, `bandit_yell_haeldb_2`, `boom_low_long`, `boom_low_short`, `cannon_blast`, `distant_explosion`, `fireball_whoosh`, `punch_heavy_1`, `punch_heavy_2`, `punch_heavy_3`, `rock_breaking`, `rock_falling`, `rpg_chain_01`, `rpg_chain_02`, `rpg_chain_03`, `rpg_item_misc_03`, `rpg_metal_02`, `rpg_metal_03`, `spell_wind_1`, `spell_wind_5`, `swish_5`, `wham_shatter`, `whoosh_punch`. Synthesised there: the gusts of air, the ringing steel, the reverb, the ring of the helmet, and the breaths (noise shaped by the spectrum of the `bandit_yell_haeldb` vowels).
 
+### The door of light of the keep
+
+`tools_src/compose_keep_portal.py` layers CC0 recordings already listed above under synthesised bells and voices into the door the beaten knight leaves (`art/audio/portal_open.wav`, `portal_hum.wav`, `portal_cross.wav`): `air_suck`, `boom_low_short`, `crystal_air`, `fire_whoosh_deep`, `magic_whoosh`, `thunder_whip`, `wind_whirl_loop`. No new recording was added.
+
 ### Economy sounds and NPC voices
 
 `tools_src/compose_shop_sounds.py` mixes the coin recordings `rpg_item_coins_01.wav`–`rpg_item_coins_04.wav` and `rpg_item_misc_03.wav` (from "80 CC0 RPG SFX" by rubberduck, CC0 1.0, https://opengameart.org/content/80-cc0-rpg-sfx, checked 2026-12-07) into `art/audio/coin.wav`, `shop_buy.wav`, `shop_sell.wav` and `loot_pickup.wav`; the shop door bell (`shop_open.wav`, `shop_close.wav`) and `level_up.wav` are synthesised there (original work, MIT).

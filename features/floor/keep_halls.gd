@@ -55,6 +55,8 @@ var chests: Array[DungeonChest] = []
 var way_out: DungeonSwitch
 var titles: PlaceTitle = PlaceTitle.new()
 var gloom: KeepGloom = KeepGloom.new()
+## A porta de luz que se abre no meio do salão dele quando ele cai; a travessia é daqui.
+var portal: KeepPortal = KeepPortal.new()
 var hero: Node3D
 var doorstep := Vector3.INF
 var portal_open := false
@@ -83,6 +85,7 @@ static func raise() -> KeepHalls:
 ## este nó já na árvore, no lugar dele.
 func take_in(visitor: Node3D, day_night: DayNightCycle) -> void:
 	hero = visitor
+	portal.hero = visitor
 	gloom.hero = visitor
 	gloom.day_night = day_night
 	_combat().refuge = refuge
@@ -187,8 +190,10 @@ func _physics_process(_delta: float) -> void:
 			title == ARENA_ROOM
 			and hero.global_position.distance_to(portal_position()) <= PORTAL_RADIUS
 		)
-		if inside and not _in_portal and not PlayerCombat.is_fallen(hero):
+		# Antes de a porta se abrir, passar por ali não leva ninguém: cortaria a festa do prêmio.
+		if inside and not _in_portal and portal.is_open and not PlayerCombat.is_fallen(hero):
 			_in_portal = true
+			portal.swallow()
 			wants_out.emit()
 			return
 		_in_portal = inside
@@ -234,6 +239,8 @@ func _show_from(title: String) -> void:
 	for one in rooms:
 		rooms[one].show_while(one in seen)
 
+	portal.show_while(ARENA_ROOM in seen)
+
 	if fight != null:
 		fight.visible = ARENA_ROOM in seen
 
@@ -257,6 +264,7 @@ func _build() -> void:
 	short_cut = _hang_gate(FIRE_ROOM, HallsDressing.SHORT_CUT, 0.0)
 	gloom.box = box
 	add_child(gloom)
+	add_child(portal)
 	add_child(titles)
 	HallsDressing.WORDS.map(_cut_words)
 	HallsDressing.CHESTS.map(_leave_chest)
@@ -324,6 +332,7 @@ func _station_boss() -> void:
 	ArmorSoul.warm(hero)
 	ArmorStrikes.warm(hero)
 	BossTriumph.warm(hero)
+	KeepPortal.warm(hero)
 
 
 func portal_position() -> Vector3:
@@ -340,6 +349,7 @@ func _open_portal() -> void:
 	portal_open = true
 	# A vitória em cima do portal não deve pular a celebração.
 	_in_portal = hero.global_position.distance_to(portal_position()) <= PORTAL_RADIUS
+	portal.open(portal_position(), _here == ARENA_ROOM)
 	portal_opened.emit(portal_position())
 
 
@@ -347,6 +357,7 @@ func _open_portal() -> void:
 func _seat(boss: Boss) -> void:
 	if portal_open:
 		portal_open = false
+		portal.close()
 		portal_closed.emit()
 	KeepDungeon.seat(
 		boss, global_transform * HallsPlan.placed(HallsDressing.THRONE, HallsDressing.THRONE_TURN)
