@@ -82,7 +82,8 @@ func rage(color: Color) -> void:
 	_volt = color
 
 
-## A frame of the sword: whether it is in his hands, whether it cuts, and how high the floor is.
+## A frame of the sword: whether it is in his hands, whether it cuts, and how high the floor is. In
+## the stop of a blow that landed (delta 0) the furrow waits with him.
 func follow(is_held: bool, is_cutting: bool, ground: float, delta: float) -> void:
 	_catching = maxf(_catching - delta, 0.0)
 	_rising.emitting = is_held
@@ -93,6 +94,9 @@ func follow(is_held: bool, is_cutting: bool, ground: float, delta: float) -> voi
 
 		if delta > 0.0:
 			_before = _tip.global_position
+	else:
+		# unled, the last flames of it burned on until he drew the sword again (film of 2027-01-01)
+		furrow.leave(delta)
 
 
 ## The blade bites now: what it threw off goes on along its way.

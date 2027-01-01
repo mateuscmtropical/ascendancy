@@ -1,6 +1,6 @@
 extends GutTest
 ## What the blades of the forsworn knight draw in the air behind them (BladeTrail and KnightThread,
-## held by KnightArms).
+## held by KnightArms) and on the floor (KnightFurrow, held by KnightSwordFlare).
 
 const STEP: float = 1.0 / 60.0
 const WHIRL: StringName = &"whirling_fangs"
@@ -60,6 +60,49 @@ func test_they_wait_with_him_as_a_blow_of_his_lands(
 	HitFreeze._release(weakref(_boss), weakref(_boss.pose_player()))
 	_go_on()
 	assert_ne(_in_the_air(weapon), left, "and go on with him")
+
+
+## With the sword put back in the middle of a furrow, the last flames of it burned on the floor
+## until he drew it again, seven seconds later (seen in the film of 2027-01-01).
+func test_a_furrow_goes_out_with_the_sword_on_his_back_too() -> void:
+	var furrow: KnightFurrow = _score()
+
+	assert_gt(furrow._flames.size(), 5)
+	_model.arm(KnightArms.DAGGERS)
+
+	for tick in ceili(KnightFurrow.SECONDS / STEP) + 1:
+		_model._process(STEP)
+
+	assert_eq(furrow._flames.size(), 0)
+	assert_eq(furrow._points.size(), 0)
+
+
+## The stop of a blow that lands was a second line, with a gap before it, where the hero stood.
+func test_a_furrow_goes_on_from_where_a_blow_of_his_held_it() -> void:
+	var furrow: KnightFurrow = _score()
+	var ages: PackedFloat32Array = furrow._ages.duplicate()
+	var end: Vector3 = furrow._points[-1]
+
+	HitFreeze.hold(_boss, _boss.pose_player(), 400)
+
+	for tick in 8:
+		_model._process(STEP)
+
+	assert_eq(furrow._ages, ages)
+	furrow.follow(end + Vector3(0.2, -KnightFurrow.LIFT, 0.0), 0.0, STEP)
+	assert_eq(furrow._starts.count(1), 1, "one line")
+
+
+## The furrow of his great sword, three metres of it just scored.
+func _score() -> KnightFurrow:
+	var furrow: KnightFurrow = _model._flare.furrow
+
+	_model.arm(KnightArms.SWORD)
+
+	for tick in 16:
+		furrow.follow(Vector3(tick * 0.2, 0.0, 0.0), 0.0, STEP)
+
+	return furrow
 
 
 func _pieces(weapon: StringName) -> Array:
