@@ -122,6 +122,8 @@ func _add_ball() -> MeshInstance3D:
 
 	ball.mesh = ball_mesh
 	ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Fora do que a mancha do piso pinta: a caixa dela é alta e cortava o fogo numa linha reta.
+	ball.layers = CharacterModel.BODY_LAYER
 	ball.extra_cull_margin = 2.0
 	ball.hide()
 	add_child(ball)

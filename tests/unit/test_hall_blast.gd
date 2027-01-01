@@ -65,6 +65,15 @@ func test_the_smoke_is_short_and_nothing_is_left() -> void:
 		assert_false(part.visible, part.name)
 
 
+## A mancha do piso é um decalque de caixa alta: pintava de carvão, com um corte reto, o fogo que
+## passa por dentro dela.
+func test_the_scorch_on_the_floor_never_paints_the_fire() -> void:
+	var scorch: ScorchMark = autofree(ScorchMark.new())
+
+	for ball: MeshInstance3D in _blast._balls:
+		assert_eq(ball.layers & scorch.cull_mask, 0)
+
+
 ## Um novelo inteiro com a câmera dentro cobria a tela de preto por quase um segundo. Dentro dele
 ## não sobra nada; a 20 m, a distância de uma luta a céu aberto, o da bola de nível III está
 ## inteiro.

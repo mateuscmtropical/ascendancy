@@ -479,6 +479,7 @@ draw_pass_1 = SubResource("wind_mesh")
 
 [node name="Sphere" type="MeshInstance3D" parent="Burst"]
 visible = false
+layers = 2
 cast_shadow = 0
 extra_cull_margin = 2.0
 mesh = SubResource("sphere_mesh")
@@ -529,6 +530,7 @@ process_material = SubResource("burst_ember_process")
 draw_pass_1 = SubResource("spark_mesh")
 
 [node name="Smoke" type="GPUParticles3D" parent="Burst"]
+layers = 2
 emitting = false
 amount = 30
 lifetime = 4.0
@@ -539,6 +541,7 @@ process_material = SubResource("smoke_process")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Dust" type="GPUParticles3D" parent="Burst"]
+layers = 2
 emitting = false
 amount = 20
 lifetime = 3.2

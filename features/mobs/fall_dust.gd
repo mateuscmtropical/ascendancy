@@ -36,10 +36,11 @@ const GLIMMER: float = 0.12
 ## The puff picture: its side in pixels and how deep the noise bites into its edge.
 const CLOUD_SIDE: int = 64
 const CLOUD_BITE: float = 0.75
-## Over stone: what the puffs are drawn with, how much wider they are, how long they last, and the
-## node with them.
+## Over stone: what the puffs are drawn with, how much wider they are, how much of them is seen (one
+## body hid itself and its neighbours, filmed 01/01), how long they last, and the node with them.
 const STONE_HAZE: Material = preload("res://art/vfx/stone_dust.tres")
-const STONE_SPREAD: float = 2.8
+const STONE_SPREAD: float = 2.3
+const STONE_COVER: float = 0.7
 const STONE_SECONDS: float = 1.3
 const STONE_LIFE_SECONDS: float = 1.4
 const DUST_COLOR: Color = Color(0.62, 0.56, 0.46, 0.6)
@@ -203,7 +204,7 @@ static func _ring(size: float, is_over_stone: bool) -> CPUParticles3D:
 	emitter.angle_min = -180.0
 	emitter.angle_max = 180.0
 	emitter.scale_amount_curve = _fading(0.5, 1.5)
-	emitter.color_ramp = _thinning()
+	emitter.color_ramp = _thinning(STONE_COVER if is_over_stone else 1.0)
 
 	return emitter
 
@@ -235,6 +236,8 @@ static func _emitter(amount: int, seconds: float, look: Material) -> CPUParticle
 	emitter.explosiveness = 1.0
 	emitter.local_coords = false
 	emitter.material_override = look
+	# A scorch on the ground paints all that is lit inside its tall box: not the dust over it.
+	emitter.layers = CharacterModel.BODY_LAYER
 	emitter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	emitter.emitting = true
 
@@ -251,10 +254,10 @@ static func _fading(start: float, end: float) -> Curve:
 	return curve
 
 
-static func _thinning() -> Gradient:
+static func _thinning(cover: float) -> Gradient:
 	var gradient: Gradient = Gradient.new()
 
-	gradient.set_color(0, Color.WHITE)
+	gradient.set_color(0, Color(1.0, 1.0, 1.0, cover))
 	gradient.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
 
 	return gradient

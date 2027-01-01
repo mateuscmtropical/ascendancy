@@ -67,6 +67,15 @@ func test_over_stone_it_is_a_low_pale_haze() -> void:
 		stone.scale_amount_max, (earth.mesh as QuadMesh).size.x * earth.scale_amount_max * 2.0
 	)
 	assert_gt(FallDust.STONE_LIFE_SECONDS, stone.lifetime)
+	assert_lt(stone.color_ramp.sample(0.0).a, earth.color_ramp.sample(0.0).a, "the fallen show")
+
+
+## A scorch under a body is a decal with a tall box: it painted the dust above it.
+func test_no_mark_on_the_ground_paints_the_dust() -> void:
+	var scorch: ScorchMark = autofree(ScorchMark.new())
+
+	for puffs: VisualInstance3D in (autofree(FallDust.build(1.8, true)) as Node).get_children():
+		assert_eq(puffs.layers & scorch.cull_mask, 0)
 
 
 func test_the_fallen_raise_the_dust_of_the_floor_they_fall_on() -> void:

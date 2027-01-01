@@ -120,7 +120,7 @@ func _process(delta: float) -> void:
 	_show_at(seconds)
 
 	if was_above and seconds >= DragonClock.TOUCH_AT:
-		_raise_dust()
+		FallDust.burst(self, global_position, TOUCH_DUST)
 
 	if was_flying and has_landed():
 		_land()
@@ -186,14 +186,6 @@ func _land() -> void:
 	_shadow.visible = false
 	_explosion.play_blast(VISUAL_ENERGY)
 	landed.emit()
-
-
-func _raise_dust() -> void:
-	var dust: FallDust = FallDust.burst(self, global_position, TOUCH_DUST)
-
-	# Fora do que o círculo do chão pinta.
-	for puff: VisualInstance3D in dust.get_children():
-		puff.layers = CharacterModel.BODY_LAYER
 
 
 ## A cena inteira no segundo now do voo (0 na conjuração).

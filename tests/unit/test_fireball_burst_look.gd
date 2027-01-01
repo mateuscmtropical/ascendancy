@@ -165,6 +165,19 @@ func test_the_smoke_under_a_vault_is_lit_by_its_lamps() -> void:
 	spell.free()
 
 
+## Regression (01/01, filmed in the hall of oaths): a decal paints all that is lit inside its box.
+## That of the scorch is as tall as the burst is wide: the smoke above it was cut by a ruled line,
+## pale over it and coal under it.
+func test_the_scorch_on_the_floor_never_paints_the_burst_above_it() -> void:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var scorch: ScorchMark = autofree(ScorchMark.new())
+
+	add_child_autofree(ball)
+
+	for part: VisualInstance3D in [ball._sphere, ball._smoke, ball._dust]:
+		assert_eq(part.layers & scorch.cull_mask, 0, part.name)
+
+
 ## Regression (01/01, filmed in the star chamber): the ball that hit the pedestal opened its shock
 ## ring upright, and the ring, growing, went through the camera as a white curtain over a third of
 ## the screen. What is nearer than the hero the camera follows is gone.
