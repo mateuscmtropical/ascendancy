@@ -1,11 +1,11 @@
 class_name KnightVoice
 extends CreatureVoice
 ## O som do Cavaleiro renegado (Boss): a armadura a cada passo, o corte de cada arma, o saque, o
-## aço quando o golpe do herói não entra, o baque no chão, o brado do berserk, o fôlego perdido e a
-## queda. Gravações CC0 do repo, misturadas em tools_src/compose_knight_sounds.py. No lugar do
-## grito de bandido a cada golpe (dono, 21/12: "efeito sonoro é estranho e pouco"), só o fôlego
-## do começo do golpe. Correndo, cada pé soa quando toca o chão (KnightWake). Dono, 28/12: os sons
-## dele seguem os da luta que ele mandou. Volumes e passada são números do Claude.
+## aço quando o golpe do herói não entra, o baque no chão, o brado do berserk e a queda. Gravações
+## CC0 do repo, misturadas em tools_src/compose_knight_sounds.py. No lugar do grito de bandido a
+## cada golpe (dono, 21/12: "efeito sonoro é estranho e pouco"), só o fôlego do começo do golpe.
+## Correndo, cada pé soa quando toca o chão (KnightWake). Dono, 28/12: os sons dele seguem os da
+## luta que ele mandou. Volumes e passada são números do Claude.
 
 const SET_PATH: String = "res://art/audio/knight/knight_%s.tres"
 ## Metros andados entre um passo e outro, no tamanho dele, e o quadro que anda mais que JUMP não é
@@ -25,7 +25,6 @@ const VOLUMES: Dictionary[StringName, float] = {
 	&"ward": 0.0,
 	&"slam": 2.0,
 	&"roar": 6.0,
-	&"winded": -3.0,
 	&"fall": 3.0,
 }
 ## O grito e a queda são da arena inteira.

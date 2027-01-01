@@ -8,29 +8,23 @@ extends Node3D
 ## falls. Read off the clip he plays, as KnightWake. Drawing only. Numbers of Claude, the owner
 ## chose none.
 
-## Of each clip of the storm, when the blade bites and how far (m) its roots go.
+## Of each clip of the storm, how far (m) the roots go of each strike of it (KnightStormMoves says
+## when).
 const BITES: Dictionary[StringName, Array] = {
-	&"storm_onset":
-	[
-		Vector2(0.9, 1.4),
-		Vector2(1.55, 1.2),
-		Vector2(2.2, 1.2),
-		Vector2(2.85, 1.3),
-		Vector2(3.5, 2.1),
-	],
-	&"storm_fall": [Vector2(0.6, 1.3), Vector2(1.9, 2.8)],
-	&"storm_step": [Vector2(1.0, 1.8), Vector2(2.0, 1.8), Vector2(3.05, 2.1)],
+	&"storm_onset": [1.4, 1.2, 1.2, 1.3, 2.1],
+	&"storm_fall": [1.3, 2.8],
+	&"storm_step": [1.8, 1.8, 2.1],
 	&"storm_snare": [],
 	&"storm_verdict": [],
 }
-## When he springs and leaves his shape there.
-const ECHOES: Dictionary[StringName, Array] = {&"storm_step": [0.64, 1.58, 2.62]}
+## The ones in which he leaves his shape where he springs from, at the start of each step.
+const ECHOES: Array[StringName] = [&"storm_step"]
 ## When lightning falls on the point of the sword.
-const SKY: Dictionary[StringName, float] = {&"storm_fall": 1.87, &"storm_verdict": 1.5}
+const SKY: Dictionary[StringName, float] = {&"storm_fall": 1.47, &"storm_verdict": 1.02}
 ## Between these seconds he stands in the air on two legs of lightning.
-const LEGS: Dictionary[StringName, Vector2] = {&"storm_verdict": Vector2(0.72, 1.95)}
+const LEGS: Dictionary[StringName, Vector2] = {&"storm_verdict": Vector2(0.5, 1.22)}
 ## From here to there the sword is a blade of light.
-const LANCE: Dictionary[StringName, Vector2] = {&"storm_verdict": Vector2(1.5, 2.95)}
+const LANCE: Dictionary[StringName, Vector2] = {&"storm_verdict": Vector2(1.02, 2.1)}
 const FEET: Array[StringName] = [&"foot_l", &"foot_r"]
 const CHEST_BONE: StringName = &"spine_03"
 ## Each leg is a bolt and a thinner one that winds round it.
@@ -93,12 +87,12 @@ func follow(clip: StringName, before: float, now: float, delta: float) -> void:
 	if not is_storm:
 		return
 
-	for bite: Vector2 in BITES[clip]:
-		if KnightWake.passes(bite.x, before, now):
-			_bite(bite.y)
+	for index: int in BITES[clip].size():
+		if KnightWake.passes(KnightMoves.MOVES[clip]["strikes"][index].x, before, now):
+			_bite(BITES[clip][index])
 
-	for moment: float in ECHOES.get(clip, []):
-		if KnightWake.passes(moment, before, now):
+	for step: Vector3 in KnightMoves.MOVES[clip]["steps"] if clip in ECHOES else []:
+		if KnightWake.passes(step.x, before, now):
 			_leave_shape()
 
 	if KnightWake.passes(SKY.get(clip, INF), before, now):

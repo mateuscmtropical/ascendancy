@@ -15,6 +15,7 @@ extends Node3D
 ## --vow mostra a passagem da fase inicial para a seguinte antes da sequência (uma tomada).
 ## --phrases=cross_cuts,low_reap+wide_spin: several in one go instead of --blow and --then, each one
 ## for every camera and for as long as it takes ("CUES low_reap+wide_spin-side ...").
+## [--after=2.5: how long he is still watched once the last blow of a phrase is over].
 ## --also: what comes after it is filmed next, in the same run, with arguments of its own; --name=x
 ## goes before the name of each of its takes ("CUES x_low_reap+wide_spin-side ...").
 ## Only his keep is raised, under the sky and the graphics of the game: it fits in a machine without
@@ -227,7 +228,7 @@ func _played() -> void:
 	while _blow != &"" or not _next.is_empty() or _boss.state() != Boss.State.CHASE:
 		await get_tree().physics_frame
 
-	await get_tree().create_timer(AFTER_SECONDS).timeout
+	await get_tree().create_timer(_asked("--after", str(AFTER_SECONDS)).to_float()).timeout
 
 
 func _physics_process(delta: float) -> void:

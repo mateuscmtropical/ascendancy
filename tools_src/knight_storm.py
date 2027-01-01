@@ -23,7 +23,7 @@ from sword_flow import CLIPS, FPS, HEAVY, REGULAR, Sources, measured, smooth
 
 # Where the rush is cut in two: the leap starts from the crouch the last cut of the first part leaves him in. The first part goes
 # on for so many frames more, under the start of the other one.
-LEAPS, OVERLAPS = 111, 6
+LEAPS, OVERLAPS = 111, 8
 # The turn of the first leap, to his right, and between which frames the feet are off the ground in it and go round with him.
 SPIN = ((0, 0.0), (9.5, 0.0), (13, -0.5), (17, -1.55), (21, -2.8), (24, -3.95), (27, -5.3), (29.5, -TURN))
 ALOFT = (11, 25.5)
@@ -212,27 +212,54 @@ STORM = {
         ((0, (0.32, 0, -0.76, 0.8, 0.9)), (6, (0.32, 0, -0.76, 0.8, 0.9)), (9, HANGS_LEFT), (12, HANGS_LEFT), (14.8, KNEELS_LEFT), (18.5, KNEELS_LEFT), (20.5, HANGS_LEFT), (22.5, HANGS_LEFT), (24.8, KNEELS_LEFT), (28.5, KNEELS_LEFT), (30.5, HANGS_LEFT), (32.5, HANGS_LEFT), (34.8, KNEELS_LEFT), (84, KNEELS_LEFT)),
         ((0, (-0.2, 0, 0.72, 0.1, 0)), (6, (-0.2, 0, 0.72, 0.1, 0)), (9, HANGS_RIGHT), (12, HANGS_RIGHT), (14.8, KNEELS_RIGHT), (18.5, KNEELS_RIGHT), (20.5, HANGS_RIGHT), (22.5, HANGS_RIGHT), (24.8, KNEELS_RIGHT), (28.5, KNEELS_RIGHT), (30.5, HANGS_RIGHT), (32.5, HANGS_RIGHT), (34.8, KNEELS_RIGHT),
          (53, KNEELS_RIGHT), (58, (-0.2, 0.03, -0.42, -0.6, 0.6)), (62, (-0.2, 0, -0.38, -0.8, 0)), (84, (-0.2, 0, -0.38, -0.8, 0))),
-        both=((0, (0,)), (6, (0,)), (8, (1,)), (51, (1,)), (56, (0,)), (84, (0,))),
+        both=((0, (0,)), (6, (0,)), (8, (1,)), (50, (1,)), (54, (0,)), (84, (0,))),
         clear=((0, (CLEAR,)), (9, (0.02,)), (13, (-0.1,)), (15, (-0.42,)), (18.5, (-0.42,)), (20.5, (0.02,)), (23, (-0.1,)), (25, (-0.42,)), (28.5, (-0.42,)), (30.5, (0.02,)), (33, (-0.1,)), (35, (-0.42,)), (51, (-0.42,)), (56, (0.0,)), (62, (CLEAR,)), (84, (CLEAR,))),
         looks=((0, (1,)), (35, (1,)), (39, (0.3,)), (50, (0.3,)), (55, (1,)), (84, (1,))),
         comes=(), goes=("sword", 14.0),
     ),
-    # Far from it, down to the ground and up; still, over its head, while the sky lends him its light; and down on it (2.95 s).
+    # Far from it, down to the ground and up; still, over its head, while the sky lends him its light; and down on it. Then the blade
+    # wrung out of the floor, and his guard. It goes in behind the point: there is no edge to turn.
     "storm_verdict": Blow(
-        120, (88.5,), 100, 12, 0,
-        (("verdict", ((0, 0), (17, 0), (21, 1), (28, 2), (62, 2.1), (76, 3), (81, 3), (85, 4), (88.5, 5), (92, 5), (106, 6), (120, 5.4))),),
-        ((0, (0.0, 0.7, -0.05), -0.4), (7, (0.0, 0.62, -0.06), -0.45), (15, (0.0, 0.42, -0.08), -0.5), (19, (0.0, 0.7, 0.0), -0.4), (23, (0.0, 0.92, 0.04), -0.3), (30, (0.0, 0.92, 0.0), -0.3), (76, (0.0, 0.92, -0.04), -0.4), (81, (0.0, 0.92, -0.04), -0.4), (85, (0.0, 0.86, 0.02), 0.0), (88.5, (0.02, 0.42, 0.02), 0.25), (91, (0.02, 0.36, 0.02), 0.26), (120, (0.02, 0.42, 0.01), 0.22)),
-        ((0, GUARD_LEFT), (16, (*GUARD_LEFT[:4], 0.3)), (20.5, (0.17, 0.04, 0.2, 0.2, 1.0)), (27, HANGS_LEFT), (46, (0.17, 0.36, 0.14, 0.15, 0.8)), (62, (0.15, 0.42, 0.24, 0.15, 0.6)), (80, (0.17, 0.38, 0.1, 0.15, 0.9)), (84.5, (0.2, 0.2, -0.34, 0.4, 1.1)), (88.2, (0.24, 0, -0.5, 0.6, 0.9)), (120, (0.24, 0, -0.5, 0.6, 0.9))),
-        ((0, GUARD_RIGHT), (15, (*GUARD_RIGHT[:4], 0.4)), (19.5, (-0.19, 0.03, -0.3, -0.5, 1.0)), (27, HANGS_RIGHT), (46, (-0.15, 0.2, -0.24, -0.15, 1.1)), (62, (-0.14, 0.13, -0.34, -0.15, 1.3)), (80, (-0.15, 0.2, -0.3, -0.15, 1.2)), (84.5, (-0.2, 0.2, 0.2, -0.1, 0.2)), (87.8, (-0.22, 0, 0.5, -0.1, 0)), (120, (-0.22, 0, 0.5, -0.1, 0))),
-        both=((0, (0,)), (21, (0,)), (28, (1,)), (120, (1,))),
-        clear=((0, (CLEAR,)), (82, (CLEAR,)), (88.5, (-0.3,)), (120, (-0.3,))),
-        flip=((0, (0,)), (30, (0,)), (46, (0.1,)), (62, (0,)), (78, (-0.12,)), (81.5, (0,)), (85, (0.62,)), (88.5, (0,)), (120, (0,))),
-        comes=(), goes=(),
+        124, (), 98, 12, 0,
+        (("verdict", ((0, 0), (17, 0), (21, 1), (28, 2), (62, 2.1), (76, 3), (81, 3), (85, 4), (88.5, 5), (92, 5), (100, 5.4))), ("stake", ((105, 3), (111, 4), (117, 5), (124, 5)))),
+        ((0, (0.0, 0.7, -0.05), -0.4), (7, (0.0, 0.62, -0.06), -0.45), (15, (0.0, 0.42, -0.08), -0.5), (19, (0.0, 0.7, 0.0), -0.4), (23, (0.0, 0.92, 0.04), -0.3), (30, (0.0, 0.92, 0.0), -0.3), (76, (0.0, 0.92, -0.04), -0.4), (81, (0.0, 0.92, -0.04), -0.4), (85, (0.0, 0.86, 0.02), 0.0), (88.5, (0.02, 0.42, 0.02), 0.25), (91, (0.02, 0.36, 0.02), 0.26), (100, (0.02, 0.4, 0.01), 0.22), (105, (0.0, 0.62, -0.02), -0.2), (111, (-0.02, 0.86, -0.04), -0.4), (124, *GUARD_HIPS)),
+        ((0, GUARD_LEFT), (16, (*GUARD_LEFT[:4], 0.3)), (20.5, (0.17, 0.04, 0.2, 0.2, 1.0)), (27, HANGS_LEFT), (46, (0.17, 0.36, 0.14, 0.15, 0.8)), (62, (0.15, 0.42, 0.24, 0.15, 0.6)), (80, (0.17, 0.38, 0.1, 0.15, 0.9)), (84.5, (0.2, 0.2, -0.34, 0.4, 1.1)), (88.2, (0.24, 0, -0.5, 0.6, 0.9)), (100, (0.24, 0, -0.5, 0.6, 0.9)), (104.5, (0.21, 0.1, -0.1, 0.4, 0.4)), (109, GUARD_LEFT), (124, GUARD_LEFT)),
+        ((0, GUARD_RIGHT), (15, (*GUARD_RIGHT[:4], 0.4)), (19.5, (-0.19, 0.03, -0.3, -0.5, 1.0)), (27, HANGS_RIGHT), (46, (-0.15, 0.2, -0.24, -0.15, 1.1)), (62, (-0.14, 0.13, -0.34, -0.15, 1.3)), (80, (-0.15, 0.2, -0.3, -0.15, 1.2)), (84.5, (-0.2, 0.2, 0.2, -0.1, 0.2)), (87.8, (-0.22, 0, 0.5, -0.1, 0)), (109, (-0.22, 0, 0.5, -0.1, 0)), (114, (-0.21, 0.09, 0.1, -0.5, 0.3)), (119, GUARD_RIGHT), (124, GUARD_RIGHT)),
+        both=((0, (0,)), (21, (0,)), (28, (1,)), (100, (1,)), (106, (0,)), (124, (0,))),
+        clear=((0, (CLEAR,)), (82, (CLEAR,)), (88.5, (-0.3,)), (100, (-0.3,)), (106, (0.0,)), (112, (CLEAR,)), (124, (CLEAR,))),
+        flip=((0, (0,)), (30, (0,)), (46, (0.1,)), (62, (0,)), (78, (-0.12,)), (81.5, (0,)), (85, (0.62,)), (88.5, (0,)), (124, (0,))),
+        comes=(), goes=("sword", 10.0),
     ),
 }
 STORM["storm_rush"] = RUSH
+# The beat of it. The keys above are on the frames of the film, where he waits before each cut and stops dead after it; played, "o
+# ataque sai lento e ele fica muito tempo parado depois de ter dado o ataque" (owner, 2027-01-01). So each pose stays what it is and
+# comes at another moment: on the left the frame it is drawn on, on the right the one it is at in the clip, and in proportion between.
+BEAT = {
+    "storm_rush": ((0, 0), (9.5, 7.5), (WHIRLED, 22.5), (32.5, 27), (37, 28.5), (40.5, 31.5), (MOWN, 37.5), (51.5, 41.7), (55.5, 43), (60.5, 47), (REAPED, 52.5), (71, 56.7), (75, 58), (79.5, 61.5), (RIPPED, 67.5),
+                   (88.6, 70.2), (97, 75), (LET_FALL, 82.5), (107.5, 84.8), (LEAPS, 87), (116, 89.5), (120, 93), (126.5, 99.5), (SOARED, 102), (133.5, 106), (137, 108.5), (143, 111), (146, 113.5), (157, 122.5), (161, 125), (FALLEN, 132), (170.5, 134.3), (174, 136), (190, 145.5)),
+    "storm_step": ((0, 0), (6, 3), (9, 5.5), (12, 8), (22, 12.5), (27, 16.2), (30, 18.5), (34, 21.5), (36, 22.5), (44, 30.6), (48, 33.5), (60, 41), (64, 44), (66, 45), (74, 52.8), (79, 55.8), (91.5, 63.5), (96.5, 68.2), (100, 68.8), (112, 73)),
+    "storm_snare": ((0, 0), (6, 3), (9, 6), (15, 10.8), (18.9, 13.8), (20.5, 15.3), (25, 19.5), (29, 22.5), (30.5, 24), (35, 28.2), (38, 30.5), (50, 36), (60, 46.5), (66, 51), (84, 66)),
+    "storm_verdict": ((0, 0), (6, 5.1), (17, 11.5), (21, 14.5), (28, 20), (45, 30.6), (62, 38), (76, 50), (81, 56.4), (88.5, 63), (91, 65), (98, 67), (100, 69), (105, 73.5), (111, 79), (117, 85), (124, 92)),
+}
+
+
+def paced(blow: Blow, beat: tuple) -> Blow:
+    """That blow with every key of it at the moment the beat says."""
+    drawn, played = zip(*beat)
+    at_beat = lambda frame: float(np.interp(frame, drawn, played))
+    keys = lambda row: tuple((at_beat(frame), *what) for frame, *what in row)
+    rows = ("hips", "left", "right", "chest", "hilt", "both", "clear", "spin", "looks", "flip")
+
+    return blow._replace(
+        frames=at_beat(blow.frames), strikes=tuple(at_beat(strike) for strike in blow.strikes), stops=at_beat(blow.stops), wound=at_beat(blow.wound),
+        parts=tuple((clip, keys(way)) for clip, way in blow.parts), **{row: keys(getattr(blow, row)) for row in rows})
+
+
+STORM = {name: paced(blow, BEAT[name]) for name, blow in STORM.items()}
 # The rush, once made, is cut in these.
-PARTS = {"storm_onset": (0, LEAPS + OVERLAPS), "storm_fall": (LEAPS, RUSH.frames)}
+START, STOP = (float(np.interp(frame, *zip(*BEAT["storm_rush"]))) for frame in (LEAPS, LEAPS + OVERLAPS))
+PARTS = {"storm_onset": (0, STOP), "storm_fall": (START, STORM["storm_rush"].frames)}
 OWN |= SHAPES
 BLOWS |= STORM
 
@@ -244,19 +271,11 @@ def main() -> None:
     key = lambda frame: round(frame * RATE / FPS)
 
     with Pool(2) as pool:
-        clips = {name: [Pose(sources.rig, *pose) for pose in poses] for name, poses in pool.map(great.built, [*names, "Winded"], 1)}
+        clips = {name: [Pose(sources.rig, *pose) for pose in poses] for name, poses in pool.map(great.built, names, 1)}
 
     for name in names:
         for index, strike in enumerate(STORM[name].strikes or (STORM[name].wound,)):
             measured(f"{name} {index + 1}", clips[name], strike, STORM[name].stops, BLADE)
-
-    if "storm_verdict" in names:
-        ends = {("storm_verdict", True): "storm_verdict", ("Winded", False): "Winded"}
-        given = {(name, is_start): great.kept([clips[name][key(BLOWS[name].stops if is_start else BLOWS[name].wound)]])[0] for name, is_start in ends}
-        link, _, poses = great.run_into(("Winded", "storm_verdict", given))
-        clips[link] = [Pose(sources.rig, *pose) for pose in poses]
-
-    del clips["Winded"]
 
     if "storm_rush" in clips:
         rush = clips.pop("storm_rush")

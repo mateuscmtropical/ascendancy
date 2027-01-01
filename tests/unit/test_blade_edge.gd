@@ -37,7 +37,7 @@ const MAX_WORST_DEGREES: float = 35.0
 const STRIKE_SAMPLES: int = 4
 ## A estocada não corta com o fio.
 const THRUST: FighterMoves.Move = FighterMoves.Move.DRIVING_THRUST
-const KNIGHT_THRUSTS: Dictionary[StringName, float] = {&"lunging_thrust": 0.95, &"storm_step": 2.0}
+const KNIGHT_THRUSTS: Dictionary[StringName, int] = {&"lunging_thrust": 0, &"storm_step": 1}
 
 var _poser: MeleePoser
 
@@ -67,9 +67,11 @@ func test_the_edge_leads_the_cuts_of_the_knight() -> void:
 		if not _poser.has_clip(clip):
 			continue
 
-		for strike: Vector4 in KnightMoves.MOVES[blow]["strikes"]:
+		for index: int in KnightMoves.MOVES[blow]["strikes"].size():
+			var strike: Vector4 = KnightMoves.MOVES[blow]["strikes"][index]
+
 			# a thrust, or a strike that cuts nobody
-			if KNIGHT_THRUSTS.get(blow) == strike.x or strike.y == 0.0:
+			if KNIGHT_THRUSTS.get(blow) == index or strike.y == 0.0:
 				continue
 
 			var off: Array[float] = _edge_off_the_cut(

@@ -1,6 +1,6 @@
 """Sounds of the forsworn knight (features/floor/knight_voice.gd): his steps and his run, the rush at the prey, the cut of
 the daggers and of the great sword, each weapon drawn, a blow turned away by the steel, the slam, his effort, the war cry
-of the last phase, the lost breath and the fall. The balance follows the fight the owner sent (28/12), only measured and
+of the last phase and the fall. The balance follows the fight the owner sent (28/12), only measured and
 never sampled: blades are air with a body (100 to 700 Hz) that swells for a sixth of a second, armour is soft and low, the
 weight comes after the blade as a push under 120 Hz, and he hardly uses his voice. Writes the wavs and an AudioStreamRandomizer .tres per set into art/audio/knight.
 
@@ -109,11 +109,6 @@ SETS = {
         (1.7, [("spell_wind_1", 0.3, 1.2, 0.9, 0.8, 0.0, 40, 900), ("bandit_yell_haeldb_1", 0, 0, 0.92, 1.0, 0.12, 80, 5000), ("boom_low_short", 0.06, 0, 0.8, 0.7, 0.12, 28, 260), ("steel", 15, 0.9, 0.5, 0.12, 0.14, 250, 6000)]),
         (1.6, [("fireball_whoosh", 0.2, 1.4, 1.1, 0.7, 0.0, 40, 1100), ("bandit_yell_haeldb_2", 0.25, 0, 0.92, 1.0, 0.16, 80, 5000), ("cannon_blast", 0, 0.7, 0.9, 0.6, 0.16, 30, 400)]),
         (2.0, [("breath_in", 0, 0.34, 1.0, 0.45, 0.0, 250, 5000), ("bandit_yell_haeldb_2", 0.27, 0.22, 0.94, 0.6, 0.36, 80, 4500), ("bandit_yell_haeldb_1", 0.05, 0, 0.92, 1.0, 0.7, 80, 5000), ("spell_wind_5", 0.1, 1.2, 0.9, 0.8, 0.6, 40, 800)]),
-    ]),
-    "winded": (0.42, 1.1, [
-        (1.7, [("breath_out", 0, 0.42, 1.0, 1.0, 0.0, 160, 4500), ("breath_in", 0, 0.34, 1.0, 0.6, 0.5, 250, 5000), ("breath_out", 1, 0.5, 1.0, 0.9, 0.92, 160, 4500), ("gust", 81, 0.4, 1.0, 0.2, 0.05, 150, 1200)]),
-        (1.45, [("bandit_grunt_haeldb_2", 0.38, 0, 0.92, 0.6, 0.0, 80, 3500), ("breath_in", 1, 0.3, 1.0, 0.7, 0.38, 250, 5000), ("breath_out", 2, 0.6, 1.0, 1.0, 0.74, 160, 4500), ("punch_heavy_3", 0, 0, 0.7, 0.5, 0.04, 40, 400)]),
-        (1.8, [("breath_in", 2, 0.45, 1.0, 0.7, 0.0, 250, 5000), ("breath_out", 3, 0.28, 1.0, 1.0, 0.5, 160, 4500), ("breath_in", 3, 0.24, 1.0, 0.6, 0.86, 250, 5000), ("breath_out", 4, 0.5, 1.0, 0.9, 1.16, 160, 4500)]),
     ]),
     # the last breath, then the weight of him: knees first, all at once, or the sword before him
     "fall": (0.8, 1.4, [

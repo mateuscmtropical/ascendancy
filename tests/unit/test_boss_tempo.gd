@@ -47,3 +47,18 @@ func test_a_held_blow_waits_and_then_falls() -> void:
 
 	assert_gte(_boss._clock, 1.0, "it does fall")
 	assert_between(held, BossTempo.HOLD_SECONDS.x - 0.02, BossTempo.HOLD_SECONDS.y + 0.02)
+
+
+## Owner, 2027-01-01: once he has struck he stays there too long.
+func test_what_is_left_of_a_blow_that_landed_hurries() -> void:
+	var move: Dictionary = MOVE.merged({"steps": [Vector3(0.5, 1.3, 2.0)]})
+
+	_tempo.start({"hurry": 2.0, "hold_chance": 0.0}, 1, move, _random)
+	assert_eq(_tempo._hold_left, 0.0)
+	_boss._clock = 1.05
+	assert_almost_eq(_tempo.advance(_boss, STEP), STEP * _tempo.pace, 0.0001, "he still goes on")
+	_boss._clock = 1.31
+	assert_almost_eq(_tempo.advance(_boss, STEP), STEP * _tempo.pace * 2.0, 0.0001)
+
+	_tempo.start({"hurry": 2.0}, 1, move.merged({"steady": true}), _random)
+	assert_eq(_tempo.advance(_boss, STEP), STEP, "what flies on its own time does not")

@@ -218,11 +218,6 @@ FOLLOWS = {
 UNDER = {"l": ((0.15, 0.1), 0.0), "r": ((-0.15, -0.1), 0.0)}
 # His own poses, in the order they are gone through.
 OWN = {
-    # out of breath: hung over the front knee, the other hand on it and the point on the ground; and the back heaves
-    "winded": (
-        Shape((-0.02, 0.6, 0.0), 0.3, (0.05, 0.98, 0.0), (-0.42, 0.62, 0.28), (-0.8, 0.2, -0.6), (-0.42, -0.42, 0.8), (-0.06, 0.6, 0.4), (1.0, 0.3, 0.1), (-1.0, 0.0, 0.2)),
-        Shape((-0.02, 0.635, -0.01), 0.27, (0.02, 0.78, 0.0), (-0.44, 0.66, 0.26), (-0.8, 0.2, -0.6), (-0.42, -0.44, 0.8), (-0.06, 0.61, 0.4), (1.0, 0.35, 0.1), (-1.0, 0.0, 0.2)),
-    ),
     # the blade upright before the bowed face, and up at the sky
     "oath": (
         Shape((0.0, 0.91, -0.04), -0.1, (-0.1, 0.1, 0.0), (-0.05, 1.2, 0.3), (-0.8, -0.5, 0.0), (0.02, 1.0, 0.04), (0.05, 1.12, 0.3)),
@@ -318,15 +313,6 @@ BLOWS |= {
         ((0, (CLEAR,)), *at(36, SLAM_CLEAR), (50, (-0.05,)), (60, (0.03,)), (78, (CLEAR,))),
         comes=("daggers", 7.0),
     ),
-    # the end of a chain of the last phase: he sags where he stands
-    "Winded": Blow(
-        57, (), 57, 12, 0,
-        (("winded", ((0, 0), (12, 0), (20, 1), (29, 0), (38, 1), (57, 1))),),
-        ((0, *GUARD_HIPS), (12, (-0.02, 0.6, 0.0), 0.3), (20, (-0.02, 0.635, -0.01), 0.27), (29, (-0.02, 0.6, 0.0), 0.3), (38, (-0.02, 0.645, -0.02), 0.25), (57, *GUARD_HIPS)),
-        ((0, GUARD_LEFT), (2, GUARD_LEFT), (5.5, (0.22, 0.07, -0.05, 0.4, 0.2)), (9, (0.24, 0, -0.42, 0.6, 0.3)), (40, (0.24, 0, -0.42, 0.6, 0.3)), (44.5, (0.22, 0.1, 0.0, 0.4, 0.3)), (49, GUARD_LEFT), (57, GUARD_LEFT)),
-        ((0, GUARD_RIGHT), (5, GUARD_RIGHT), (8.5, (-0.2, 0.07, 0.05, -0.4, 0.2)), (12, (-0.2, 0, 0.42, -0.15, 0)), (48, (-0.2, 0, 0.42, -0.15, 0)), (52.5, (-0.2, 0.09, 0.05, -0.5, 0.3)), (56.5, GUARD_RIGHT), (57, GUARD_RIGHT)),
-        looks=((0, (1,)), (10, (0.1,)), (40, (0.1,)), (50, (1,)), (57, (1,))),
-    ),
     # the oath of the last phase, sworn on the blade and broken on the ground (the burst: 1.5 s)
     "Vow": Blow(
         78, (45,), 54, 12, 0,
@@ -378,9 +364,9 @@ BLOWS |= {
         comes=("sword", 4.0), goes=(),
     ),
 }
-# Whatever his chain ends with he may be out of breath after it, and out of any blow of the sword the daggers come.
-FOLLOWS = {before: (*after, "drawn_fangs", "Winded") for before, after in FOLLOWS.items()}
-FOLLOWS["drawn_judgement"] = ("cross_cuts", "wide_spin", "low_reap", "lunging_thrust", "Winded")
-FOLLOWS["drawn_fangs"] = ("whirling_fangs", "fang_flurry", "parting_cut", "viper_lunge", "Dagger_Winded")
+# Out of any blow of the sword the daggers come.
+FOLLOWS = {before: (*after, "drawn_fangs") for before, after in FOLLOWS.items()}
+FOLLOWS["drawn_judgement"] = ("cross_cuts", "wide_spin", "low_reap", "lunging_thrust")
+FOLLOWS["drawn_fangs"] = ("whirling_fangs", "fang_flurry", "parting_cut", "viper_lunge")
 # (out of the daggers into the sword: CHAINS and FOLLOWS in knight_fangs.py and knight_rush.py)
 FOLLOWS["forsworn_rush"] = ("drawn_judgement",)

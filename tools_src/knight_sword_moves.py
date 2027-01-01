@@ -73,12 +73,6 @@ BOTH_KNEES = pose(
 )
 FOLDED = pose(BOTH_KNEES, hips=T(0, 22), chest=T(4, 56, 4), head=T(0, 46), sword=P(0.05, 0.36, -0.28))
 
-# out of breath after a chain of the last phase: hung over the blade, the point on the ground, the back heaving
-WINDED = pose(
-    GUARD_2H, pelvis=P(0.0, 0.04, -0.34), hips=T(-14, 14), chest=T(-10, 44), head=T(0, 24),
-    sword=P(0.05, 0.42, -0.22), blade=P(0.02, 0.95, 0.05), foot_l=P(-0.12, 0.42, 0.0), sole_r=T(-35, 20), **ELBOWS_DOWN,
-)
-WINDED_BREATH = pose(WINDED, pelvis=P(0.0, 0.03, -0.31), chest=T(-10, 33), head=T(0, 12))
 
 # ---------------------------------------------------------------------------------------------------------------
 # The blows: back, drive, hit, sink
@@ -241,9 +235,6 @@ CLIPS = {
         (0, GUARD_HEAVY), (8, REEL), (18, SALUTE), (30, SALUTE), (39, SALUTE_HIGH), (43, SALUTE_HIGH), (45, CHARGED_HIT),
         (48, CHARGED_THROUGH), (60, STUCK), (67, CHARGED_HOLD_END), (71, GREAT_HEAVY_RECOVER), (74, RAISE_TO_SHOULDER), (76, FEET_HOME), (78, GUARD_HEAVY),
     ],
-    "Winded": [
-        (0, GUARD_HEAVY), (8, WINDED), (17, WINDED_BREATH), (27, WINDED), (36, WINDED_BREATH), (44, WINDED), (51, RAISE_TO_SHOULDER), (57, GUARD_HEAVY),
-    ],
     "Broken": [
         (0, GUARD_HEAVY), (4, REEL), (9, REEL), (17, SLUMP), (30, SLUMP_BREATH), (42, SLUMP), (52, KNEEL_LOOK), (60, PUSH_UP),
         (66, SWEEP_LOW), (72, GUARD_HEAVY),
@@ -281,7 +272,7 @@ SCRAPING = ((0, -0.01),)
 PLANTED = ((0, -0.06),)
 # a link out of a blow that ends with the point in the ground pulls it out at once
 PULLED_OUT = ((0, -0.01), (1, 0.08), (4, 0.05), (7, -0.01))
-PLANTED_CLIPS = {"Waiting_Loop", "Rise", "Vow", "Winded", "Broken", "Death", "held_overhead", "falling_judgement", "drawn_judgement"}
+PLANTED_CLIPS = {"Waiting_Loop", "Rise", "Vow", "Broken", "Death", "held_overhead", "falling_judgement", "drawn_judgement"}
 # its first two cuts sweep, the last one is driven into the ground
 FLOOR_KEYS = {"broken_vow": ((74, -0.01), (79, -0.06))}
 

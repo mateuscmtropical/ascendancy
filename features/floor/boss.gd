@@ -400,19 +400,10 @@ func _follow_up() -> void:
 
 		return
 
-	if not rage.is_empty():
-		_lose_breath(rage)
-
-		return
-
-	_open_for(State.OPEN, _move["recover"] * _recover_share() - _move.get("carry", CUT_SPAN.y))
-
-
-## O fim da corrente no berserk: ele perde o fôlego e fica aberto.
-func _lose_breath(rage: Dictionary) -> void:
-	_open_for(State.OPEN, rage["opening"])
-	_boss_body().perform(rage["winded"][_weapon], rage["opening"], 0.0, _clip)
-	_voice.cue(&"winded")
+	_open_for(
+		State.OPEN,
+		rage.get("opening", _move["recover"] * _recover_share() - _move.get("carry", CUT_SPAN.y))
+	)
 
 
 ## Corpo sem o clipe do golpe: cada acerto seguinte tem o ataque da espécie de novo como aviso.
@@ -436,7 +427,7 @@ func _stay_open(delta: float) -> void:
 	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
 	var pause: Vector2 = rage.get("pause", _info.get("pause", PAUSE_SECONDS))
 
-	if _state == State.OPEN and rage.is_empty() and _footing.leaves(self, delta):
+	if _state == State.OPEN and _footing.leaves(self, delta):
 		return
 
 	if _clock < _open_seconds:

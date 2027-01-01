@@ -17,11 +17,11 @@ const JOINT_METRES: float = 0.03
 const SPINE_DEGREES: float = 3.0
 const SUNK: float = -0.03
 const GROUNDED: float = 0.06
-## The cuts he gives with both feet down, by clip.
+## The cuts he gives with both feet down, by clip and in the order they come.
 const ON_THE_GROUND: Dictionary[StringName, Array] = {
-	&"storm_onset": [1.55, 2.2, 3.5],
-	&"storm_fall": [1.9],
-	&"storm_step": [1.0, 2.0, 3.05],
+	&"storm_onset": [1, 2, 4],
+	&"storm_fall": [1],
+	&"storm_step": [0, 1, 2],
 }
 const BOOTS: Array[StringName] = [&"ball_l", &"ball_r"]
 ## The blade passes this near (m) the middle of a part of him at worst, for an instant, as he folds
@@ -43,8 +43,6 @@ func test_every_blow_has_its_clip_to_the_end() -> void:
 
 		assert_true(KnightModel.STORM.has_animation(blow), blow)
 		assert_gte(_poser.length_of(CLIPS + blow), move["strikes"][-1].x + move["carry"], blow)
-
-	assert_true(KnightModel.STORM.has_animation(&"Winded_from_storm_verdict"), "out of breath")
 
 
 func test_each_blow_starts_as_the_one_before_is_left() -> void:
@@ -104,7 +102,9 @@ func test_his_soles_do_not_sink_and_he_cuts_from_the_ground(
 
 			return
 
-	for moment: float in ON_THE_GROUND.get(blow, []):
+	for index: int in ON_THE_GROUND.get(blow, []):
+		var moment: float = KnightMoves.MOVES[blow]["strikes"][index].x
+
 		_poser.pose(CLIPS + blow, moment)
 		assert_lt(_boots().max(), GROUNDED, "%s at %.2f s" % [blow, moment])
 

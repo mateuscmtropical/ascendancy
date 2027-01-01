@@ -31,7 +31,7 @@ COILED, STOPS = 6.0, 47.0
 # from tools_src/knight_chains.py (which only Blender can read): the frame parting_cut stops at, and of each blow the rush
 # runs into, the frame of its wound-up pose and how many of its frames are skipped
 BEFORE = {"parting_cut": 33.0}
-FOLLOWS = {"low_rake": (10, 5), "whirling_fangs": (11, 6), "drawn_judgement": (7, 0), "Dagger_Winded": (8, 0)}
+FOLLOWS = {"low_rake": (10, 5), "whirling_fangs": (11, 6), "drawn_judgement": (7, 0)}
 # how many frames each part of the body comes after the hips
 LATE = {"pelvis": -1.0, "spine_01": -0.6, "spine_02": -0.3, "spine_03": 0.0, "clavicle": 0.2, "upperarm": 0.5, "lowerarm": 0.8, "hand": 1.1}
 TRUNK = ["spine_01", "spine_02", "spine_03", "neck_01", "Head"]

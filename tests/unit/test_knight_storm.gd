@@ -7,8 +7,8 @@ const STEP: float = 1.0 / 60.0
 const STRING: Array[StringName] = [
 	&"storm_onset", &"storm_fall", &"storm_step", &"storm_snare", &"storm_verdict"
 ]
-## A roll takes this long, and no blow comes faster than one after the other (31/12, BossArena).
-const LEAST_BETWEEN: float = 0.6
+## A roll takes this long: who rolls a blow may roll again so much later (31/12, BossArena).
+const ROLL: float = 0.6
 const AFAR: Vector3 = Vector3(0.0, 0.0, 6.0)
 const HALL: float = 12.0
 
@@ -83,18 +83,44 @@ func test_he_opens_the_berserk_with_it_when_the_hero_is_in_reach() -> void:
 	assert_eq(_boss.state(), Boss.State.CHASE, "he goes to him first")
 
 
-func test_who_rolls_a_blow_has_time_to_roll_the_next() -> void:
+## The cuts come as fast as in the fight the owner gave as a model, one each half a second and less
+## (2027-01-01: "o ataque sai lento"): a roll is not over when the next one is there, but it has
+## taken him out of its reach.
+func test_who_rolls_a_blow_is_out_of_reach_of_the_next_or_may_roll_again() -> void:
 	var before: float = -INF
 	var start: float = 0.0
 
 	for blow in STRING:
 		var move: Dictionary = KnightMoves.MOVES[blow]
 
-		for strike: Vector4 in move["strikes"]:
-			assert_gte(start + strike.x - before, LEAST_BETWEEN, "%s at %.2f" % [blow, strike.x])
+		for index: int in move["strikes"].size():
+			var strike: Vector4 = move["strikes"][index]
+			var away: float = BossSteps.STOP_SHORT + PlayerDodge.ROLL_DISTANCE
+
+			if start + strike.x - before < ROLL:
+				assert_lt(
+					move["steps"][index].z + strike.z, away, "%s at %.2f s" % [blow, strike.x]
+				)
+
 			before = start + strike.x
 
 		start += move["strikes"][-1].x + move["carry"]
+
+
+## Owner, 2027-01-01: "na hora que ele se teleporta, o ataque sai lento e ele fica muito tempo
+## parado depois de ter dado o ataque".
+func test_out_of_the_lightning_he_strikes_at_once_and_is_gone_again() -> void:
+	var move: Dictionary = KnightMoves.MOVES[STRING[2]]
+	var blinks: Array = move["storm"]["blinks"]
+
+	for index in blinks.size():
+		var strike: float = move["strikes"][index].x
+		var leaves: float = (
+			blinks[index + 1].x if index + 1 < blinks.size() else strike + move["carry"]
+		)
+
+		assert_between(strike - blinks[index].y, 0.3, 0.4, "seen before the cut %d" % index)
+		assert_lt(leaves - strike, 0.2, "and after it")
 
 
 func test_the_flight_goes_through_its_points_and_ends_on_the_floor() -> void:
@@ -183,7 +209,7 @@ func test_the_snare_closes_round_the_hero_and_burns_who_stays() -> void:
 ## From the middle to the sides of the snare, and no farther: outside it nobody is burnt.
 func test_what_bursts_in_the_snare_stays_between_the_three_blades() -> void:
 	_target.position = Vector3(0.0, 0.0, 2.0)
-	_perform(STRING[3], 1.95)
+	_perform(STRING[3], KnightMoves.MOVES[STRING[3]]["storm"]["snare"]["bursts"] - 0.05)
 
 	var snare: KnightSnare = _thrown("KnightSnare")[0]
 	var middle: Vector3 = snare.middle()
@@ -262,7 +288,7 @@ func test_who_leaves_the_mark_is_not_hurt() -> void:
 func test_cut_short_he_is_seen_and_nothing_goes_off() -> void:
 	var model: KnightModel = _boss._boss_body()._model
 
-	_perform(STRING[2], 0.3)
+	_perform(STRING[2], KnightMoves.MOVES[STRING[2]]["storm"]["blinks"][0].x + 0.05)
 	assert_false(model._body.visible)
 	_boss.break_posture()
 	_step(0.1)
@@ -275,7 +301,7 @@ func test_cut_short_he_is_seen_and_nothing_goes_off() -> void:
 	_step(1.5)
 	assert_eq(_target.blows.size(), 0, "the snare goes out")
 
-	_perform(STRING[4], 2.3)
+	_perform(STRING[4], KnightMoves.MOVES[STRING[4]]["storm"]["mark"]["seconds"].y + 0.1)
 	_boss.stand_down()
 	_step(1.5)
 	assert_eq(_target.blows.size(), 0, "and so does the mark")
