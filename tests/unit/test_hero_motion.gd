@@ -12,6 +12,8 @@ const LAYERS: Array[NodePath] = [
 const RAMP: float = deg_to_rad(20.0)
 ## From the ball of the foot to the ground, standing: what the clip leaves on flat ground (m).
 const SOLE_GAP: float = 0.03
+## The most the head turns in one frame (degrees).
+const FLICK: float = 8.0
 
 var _player: PlayerController
 var _model: CharacterModel
@@ -201,6 +203,37 @@ func test_the_head_looks_at_the_locked_enemy_and_lets_one_behind_go() -> void:
 	assert_false(head.active)
 
 
+## The neck flicked up to 45 degrees in one frame as the enemy he is locked on went by behind him,
+## on his way round it or in a roll past it (2026-12-31): he looked for it over his back.
+func test_the_head_does_not_flick_as_the_enemy_passes_behind_him() -> void:
+	var fighter: UnarmedFighter
+	var was: float
+	var flick: float = 0.0
+	var seen: Vector2 = Vector2.ZERO
+
+	await _spawn(0.0)
+	fighter = _player.get_node("UnarmedFighter")
+
+	for pace: float in [12.0, 40.0]:
+		for side: float in [1.0, -1.0]:
+			fighter.aim_point = _enemy_at(0.9 * side)
+			await wait_physics_frames(60)
+			was = _head_yaw()
+
+			# from one side of him to the other, behind him
+			for step in ceili((TAU - 1.8) / pace / STEP_SECONDS) + 30:
+				var turned: float = minf(step * STEP_SECONDS * pace, TAU - 1.8)
+
+				fighter.aim_point = _enemy_at((0.9 + turned) * side)
+				await wait_physics_frames(1)
+				flick = maxf(flick, absf(angle_difference(was, _head_yaw())))
+				was = _head_yaw()
+				seen = Vector2(minf(seen.x, was), maxf(seen.y, was))
+
+	assert_lt(rad_to_deg(flick), FLICK, "degrees in one frame")
+	assert_gt(rad_to_deg(seen.y - seen.x), 40.0, "he looked at it on both sides")
+
+
 func test_both_feet_stand_on_a_ramp() -> void:
 	await _spawn(RAMP)
 	await wait_physics_frames(40)
@@ -284,6 +317,13 @@ func _head_yaw() -> float:
 	var ahead: Vector3 = _model.global_basis.inverse() * _probes[&"Head"].global_basis.z
 
 	return atan2(ahead.x, ahead.z)
+
+
+## A point to be locked on, that far (rad) to the left of where he faces.
+func _enemy_at(side: float) -> Vector3:
+	var way: Vector3 = _model.global_basis.z.rotated(Vector3.UP, side)
+
+	return _player.global_position + way * 4.0 + Vector3.UP
 
 
 func _height_over_ramp(bone: StringName) -> float:

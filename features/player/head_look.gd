@@ -2,8 +2,8 @@ class_name HeadLook
 extends LookAtModifier3D
 ## The head turns a little into the curve he runs, standing to where the camera looks, and to the
 ## enemy the aim is locked on. Never past the limits of a neck: what falls behind him is let go, and
-## the head comes back to the front. BodyAccents adds the head that leads a curve on top. Numbers in
-## MotionTuning.
+## the head comes back to the front, or goes over it to the other side; never round his back.
+## BodyAccents adds the head that leads a curve on top. Numbers in MotionTuning.
 
 const HEAD_BONE: StringName = &"Head"
 const AIM_NODE: StringName = &"Aim"
@@ -11,6 +11,9 @@ const AIM_NODE: StringName = &"Aim"
 const AIM_DISTANCE: float = 4.0
 ## From the front of the body: it starts to let go, and does not look any more (rad).
 const FADE_ANGLES: Vector2 = Vector2(1.3, 2.0)
+## The furthest to a side (rad) he is turned to. Half a turn away from his chest the neck would flip
+## from one of its limits to the other.
+const WIDEST_LOOK: float = PI * 0.5
 ## At this speed (m/s) he looks where he goes, not where the camera looks: ahead of the body by
 ## what it turns in this long (s), no further than this (rad).
 const TRAVEL_SPEED: float = 1.6
@@ -26,7 +29,10 @@ const REST: float = 0.001
 var _aim: Node3D = Node3D.new()
 ## From the head, in the world.
 var _wanted_way: Vector3 = Vector3.BACK
-var _way: Vector3 = Vector3.ZERO
+## Where he looks: how far to the left of the front of his body and how far up (rad).
+var _look: Vector2 = Vector2.ZERO
+## The front of his body in the last frame; zero when he looked at nothing.
+var _front: Vector3 = Vector3.ZERO
 var _wanted_influence: float = 0.0
 var _untold_seconds: float = 0.0
 
@@ -70,10 +76,9 @@ func follow(
 
 func _process(delta: float) -> void:
 	var follow_share: float = 1.0 - exp(-delta / tuning.head_seconds)
-	var is_new: bool = _way.is_zero_approx()
 
 	if not active:
-		_way = Vector3.ZERO
+		_front = Vector3.ZERO
 
 		return
 
@@ -82,8 +87,8 @@ func _process(delta: float) -> void:
 	if _untold_seconds > LOOSE_SECONDS:
 		_wanted_influence = 0.0
 
-	_way = _wanted_way.normalized() if is_new else _way.lerp(_wanted_way.normalized(), follow_share)
-	_aim.global_position = _head_point() + _way * AIM_DISTANCE
+	_turn_to_wanted(follow_share)
+	_aim.global_position = _head_point() + _looked_way() * AIM_DISTANCE
 	primary_limit_angle = deg_to_rad(tuning.head_side_limit * 2.0)
 	secondary_limit_angle = deg_to_rad(tuning.head_height_limit * 2.0)
 	influence = lerpf(influence, _wanted_influence, follow_share)
@@ -91,6 +96,35 @@ func _process(delta: float) -> void:
 	if influence < REST and _wanted_influence < REST:
 		influence = 0.0
 		active = false
+
+
+## The eyes stay on their spot of the world as the body turns under them, as far as the neck lets
+## them, and go to what he wants to see that share of the way.
+func _turn_to_wanted(share: float) -> void:
+	var front: Vector3 = get_skeleton().global_basis.z.slide(Vector3.UP).normalized()
+	var wanted: Vector2 = _seen_from(front, _wanted_way.normalized())
+
+	if _front.is_zero_approx():
+		_look = wanted
+	else:
+		_look.x += front.signed_angle_to(_front, Vector3.UP)
+		_look.x = clampf(_look.x, -WIDEST_LOOK, WIDEST_LOOK)
+
+		# what is behind him is not looked for over the other shoulder
+		if absf(wanted.x) > FADE_ANGLES.y:
+			wanted.x = signf(_look.x) * WIDEST_LOOK
+
+		_look = _look.lerp(wanted, share)
+
+	_front = front
+
+
+static func _seen_from(front: Vector3, way: Vector3) -> Vector2:
+	return Vector2(front.signed_angle_to(way.slide(Vector3.UP), Vector3.UP), asin(way.y))
+
+
+func _looked_way() -> Vector3:
+	return _front.rotated(Vector3.UP, _look.x) * cos(_look.y) + Vector3.UP * sin(_look.y)
 
 
 ## Standing, where the camera looks; on the move, where he goes.
