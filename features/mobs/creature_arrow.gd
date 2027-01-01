@@ -59,8 +59,7 @@ static func loose(
 	arrow.energy = blow_energy
 	arrow.shape = mesh
 	arrow.target = to
-	arrow.position = from
-	from_shooter.get_parent().add_child(arrow)
+	CreatureArcher.let_fly(arrow, from_shooter, from)
 
 	return arrow
 

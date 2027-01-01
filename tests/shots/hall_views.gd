@@ -1,8 +1,9 @@
 class_name HallViews
 extends RefCounted
-## As vistas dos salões da masmorra fechada que se fotografam (keep_halls_film --takes=fotos).
+## As vistas dos salões da masmorra fechada que se fotografam e o passeio da câmera por eles
+## (keep_halls_film --takes=fotos,passeio), em metros da planta.
 
-## [nome, de onde, para onde], em metros da planta.
+## [nome, de onde, para onde].
 const ALL: Array[Array] = [
 	["entrada", Vector3(0.0, 5.3, 14.6), Vector3(0.0, 6.0, 0.0)],
 	["fogo", Vector3(5.4, 5.6, 3.4), Vector3(-3.6, 4.4, 10.0)],
@@ -44,4 +45,49 @@ const ALL: Array[Array] = [
 	["lustre", Vector3(32.8, 9.8, 8.6), Vector3(36.0, 11.6, 12.0)],
 	["estatua", Vector3(34.3, 1.9, 4.5), Vector3(32.0, 1.5, 1.9)],
 	["porta", Vector3(2.2, 5.1, 10.8), Vector3(0.0, 5.4, 16.6)],
+]
+## O passeio: [de onde, para onde, olha para (de), olha para (até), segundos].
+const TOUR: Array[Array] = [
+	[
+		Vector3(0.0, 5.0, 14.4),
+		Vector3(0.0, 5.4, 4.0),
+		Vector3(0.0, 6.4, -4.0),
+		Vector3(-4.0, 6.4, -20.0),
+		4.5
+	],
+	[
+		Vector3(27.0, 1.9, 13.5),
+		Vector3(44.0, 2.6, 15.0),
+		Vector3(60.0, 5.0, 12.0),
+		Vector3(60.0, 6.0, 11.0),
+		5.0
+	],
+	[
+		Vector3(60.0, -0.8, 42.6),
+		Vector3(60.0, -1.2, 62.0),
+		Vector3(60.0, 0.4, 78.0),
+		Vector3(60.0, -1.8, 74.4),
+		5.0
+	],
+	[
+		Vector3(89.0, -1.2, 69.0),
+		Vector3(94.0, 0.4, 40.0),
+		Vector3(92.0, 2.0, 12.0),
+		Vector3(92.0, 1.6, 10.0),
+		5.5
+	],
+	[
+		Vector3(91.0, 5.4, -7.0),
+		Vector3(66.0, 6.6, -10.0),
+		Vector3(76.0, 6.6, -20.0),
+		Vector3(76.0, 6.4, -21.0),
+		5.0
+	],
+	[
+		Vector3(43.0, 5.2, -21.5),
+		Vector3(12.0, 5.8, -20.0),
+		Vector3(-9.0, 8.4, -20.0),
+		Vector3(-9.0, 6.6, -20.0),
+		6.0
+	],
 ]

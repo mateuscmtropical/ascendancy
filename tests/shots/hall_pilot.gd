@@ -105,6 +105,11 @@ func sees(band: Array) -> bool:
 	return _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
+## Uma magia de cada vez: pedir outra com esta na mão a deixava presa na mira.
+func is_casting() -> bool:
+	return _charge_left >= 0.0
+
+
 ## Carrega a magia index por seconds e a solta em quem está na mira.
 func cast(index: int, seconds: float) -> void:
 	var slice: Vector2 = Vector2.UP.rotated(TAU * index / _wheel.spells.size())

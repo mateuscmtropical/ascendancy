@@ -104,16 +104,19 @@ static func loose(
 	thrown.target = (
 		at if at.is_finite() else from_caster.prey.global_position + Vector3.UP * CHEST_HEIGHT
 	)
-	thrown.position = (
-		from
-		if from.is_finite()
-		else (
-			from_caster.global_position
-			+ Vector3.UP * HAND_HEIGHT
-			+ from_caster.global_basis.z * 0.7
+	CreatureArcher.let_fly(
+		thrown,
+		from_caster,
+		(
+			from
+			if from.is_finite()
+			else (
+				from_caster.global_position
+				+ Vector3.UP * HAND_HEIGHT
+				+ from_caster.global_basis.z * 0.7
+			)
 		)
 	)
-	from_caster.get_parent().add_child(thrown)
 
 	return thrown
 
