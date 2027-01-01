@@ -31,6 +31,8 @@ const MARK_CRATER: float = 1.45
 const SKY_BOLTS: int = 2
 const SKY_ASIDE: float = 1.3
 const GLARE: Vector2 = Vector2(7.0, 6.0)
+## How wide (m) the fire is that bursts out of the middle of the snare.
+const SNARE_PYRE: float = 5.6
 const SNAP: AudioStream = preload("res://art/audio/volt_snap.tres")
 const STRIKE: AudioStream = preload("res://art/audio/volt_strike.wav")
 const THUNDER: AudioStream = preload("res://art/audio/volt_thunder.wav")
@@ -69,8 +71,8 @@ func _init(boss: Boss, world: Node3D, plan: Dictionary, color: Color) -> void:
 	_mark = plan.get("mark", {}).get("seconds", Vector4.INF)
 
 
-## Each look of it drawn once under the hero as the place loads: the first bolt of the fight would
-## stop the game while the card learns it (EffectPrewarm).
+## Each look of it, and of the fire of his sword, drawn once under the hero as the place loads: the
+## first bolt of the fight would stop the game while the card learns it (EffectPrewarm).
 static func warm(hero: Node3D) -> void:
 	var sample: Node3D = Node3D.new()
 
@@ -88,6 +90,12 @@ static func warm(hero: Node3D) -> void:
 		KnightLance.sample(),
 		KnightCrater.sample(),
 		KnightGhost.sample(),
+		KnightPyre.sample(),
+		KnightImpact.sample(),
+		KnightCrescent.sample(),
+		KnightArms.sample(),
+		KnightBlaze.sample(),
+		WaveRing.sample(),
 	]:
 		part.top_level = false
 		sample.add_child(part)
@@ -275,6 +283,7 @@ func _burst() -> void:
 
 	_snare.burst()
 	_snare = null
+	KnightPyre.burst(_world, middle, _boss.global_basis.z, SNARE_PYRE, true)
 	KnightBolt.flash(_world, middle, _color)
 	_shake(middle)
 	Destruction.play_sound_at(STRIKE, middle, BURST_LOUD, _boss)

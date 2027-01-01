@@ -362,7 +362,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"own_dust": true,
 		"waves": [1.15],
 		"waves_anywhere": true,
-		"is_light": true,
+		"is_fire": true,
 		"punishes": true,
 		"then": {3: [&"wide_spin", &"lunging_thrust", &"drawn_fangs"]},
 	},

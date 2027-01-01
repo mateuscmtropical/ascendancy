@@ -1,6 +1,6 @@
 extends GutTest
-## What the forsworn knight throws from afar (KnightCrescent, KnightRift and the wave of light of
-## his leap) and the light of his great sword (KnightSwordFlare, KnightImpact); owner, 2026-12-31:
+## What the forsworn knight throws from afar (KnightCrescent, KnightRift and the wave of fire of
+## his leap) and what his great sword gives off (KnightSwordFlare, KnightImpact); owner, 2026-12-31:
 ## "falta o cavaleiro lançar poder e ter mais efeito nas armas dele".
 
 const STEP: float = 1.0 / 60.0
@@ -77,7 +77,7 @@ func test_the_cut_leaves_the_blade_and_hurts_once_who_stands_in_its_way() -> voi
 	_step(1.0)
 
 	assert_eq(_target.blows.size(), 1)
-	assert_almost_eq(_target.blows[0].energy, BossHazards.LIGHT_ENERGY, 0.01)
+	assert_almost_eq(_target.blows[0].energy, BossHazards.FIRE_ENERGY, 0.01)
 	assert_gt(_target.blows[0].direction.z, 0.9, "from where he threw it")
 
 
@@ -90,7 +90,7 @@ func test_one_step_aside_lets_the_upright_cut_go_by() -> void:
 
 
 func test_a_lying_cut_is_wide_and_does_not_take_who_is_over_it() -> void:
-	var cut: KnightCrescent = KnightCrescent.throw(_hazards, _boss, -0.2, 40.0, Color.CYAN)
+	var cut: KnightCrescent = KnightCrescent.throw(_hazards, _boss, -0.2, 40.0)
 
 	cut.set_physics_process(false)
 	_target.global_position = cut.global_position + Vector3(1.6, -KnightCrescent.HEIGHT, 0.0)
@@ -102,7 +102,7 @@ func test_a_lying_cut_is_wide_and_does_not_take_who_is_over_it() -> void:
 
 
 func test_the_cut_dies_at_the_end_of_its_way() -> void:
-	var cut: KnightCrescent = KnightCrescent.throw(_hazards, _boss, PI / 2.0, 40.0, Color.CYAN)
+	var cut: KnightCrescent = KnightCrescent.throw(_hazards, _boss, PI / 2.0, 40.0)
 	var from: Vector3 = _boss.global_position
 
 	cut.set_physics_process(false)
@@ -127,7 +127,7 @@ func test_the_berserk_throws_two_and_they_hurt_more() -> void:
 	_perform(&"twin_crescents", 2.4)
 
 	assert_eq(_target.blows.size(), 2, "one for each cut")
-	assert_almost_eq(_target.blows[0].energy, BossHazards.LIGHT_ENERGY * 1.25, 0.01)
+	assert_almost_eq(_target.blows[0].energy, BossHazards.FIRE_ENERGY * 1.25, 0.01)
 
 
 func test_the_rift_warns_before_each_column_and_runs_past_the_hero() -> void:
@@ -146,7 +146,7 @@ func test_the_rift_warns_before_each_column_and_runs_past_the_hero() -> void:
 	_step(1.6)
 
 	assert_between(_target.blows.size(), 1, 2, "standing still he is taken")
-	assert_almost_eq(_target.blows[0].energy, BossHazards.LIGHT_ENERGY, 0.01)
+	assert_almost_eq(_target.blows[0].energy, BossHazards.FIRE_ENERGY, 0.01)
 
 
 func test_out_of_the_line_the_rift_takes_nobody() -> void:
@@ -158,14 +158,14 @@ func test_out_of_the_line_the_rift_takes_nobody() -> void:
 	assert_eq(_target.blows.size(), 0)
 
 
-func test_his_leap_sends_a_wave_of_light() -> void:
+func test_his_leap_sends_a_wave_of_fire() -> void:
 	var waves: Array
 
 	_perform(&"falling_judgement", 1.3)
 	waves = _thrown("WaveRing")
 
 	assert_eq(waves.size(), 1)
-	assert_eq((waves[0].material_override as ShaderMaterial).shader, WaveRing.LIGHT)
+	assert_eq((waves[0].material_override as ShaderMaterial).shader, WaveRing.FLAMES)
 
 
 func test_a_slam_of_the_great_sword_breaks_the_floor_once() -> void:
@@ -185,36 +185,42 @@ func test_a_slam_of_the_great_sword_breaks_the_floor_once() -> void:
 	assert_gt(impacts[0].global_position.z, 1.5, "where the blade fell, not under him")
 
 
-func test_the_great_sword_sheds_light_only_in_his_hands() -> void:
+func test_the_great_sword_sheds_embers_only_in_his_hands() -> void:
 	var model: KnightModel = _boss._boss_body()._model
 
 	model._process(STEP)
-	assert_true(model._flare._falling.emitting)
+	assert_true(model._flare._rising.emitting)
 	assert_false(model._flare._pouring.emitting, "it does not cut")
 	model.cut(true)
 	model._process(STEP)
 	assert_true(model._flare._pouring.emitting)
 	model.arm(KnightArms.DAGGERS)
 	model._process(STEP)
-	assert_false(model._flare._falling.emitting)
+	assert_false(model._flare._rising.emitting)
 	assert_false(model._flare._pouring.emitting)
 
 
-func test_in_the_berserk_all_his_light_is_purple() -> void:
-	var model: KnightModel = _boss._boss_body()._model
+## The same crescent, and lightning on its edge (owner, 2027-01-01: "na terceira fase combinar os
+## 2").
+func test_in_the_berserk_there_is_lightning_in_the_fire_he_throws() -> void:
+	var sheets: Array = [false, true].map(
+		func(is_raging: bool) -> MeshInstance3D:
+			return KnightCrescent.throw(_hazards, _boss, 0.0, 40.0, is_raging)._blade
+	)
 
-	assert_eq(_hazards._light_color(), KnightWake.MARK_COLOR)
+	assert_false(_hazards._is_raging())
 	_enrage()
-
-	assert_eq(_hazards._light_color(), KnightModel.FURY_COLOR)
-	assert_eq(model.wake()._mark_color, KnightModel.FURY_COLOR)
-	assert_eq(model._flare._color, KnightModel.FURY_COLOR)
-	assert_eq(model._flare.furrow.color, KnightModel.FURY_COLOR)
+	assert_true(_hazards._is_raging())
+	assert_eq(
+		sheets.map(func(sheet: MeshInstance3D) -> float: return _asked(sheet, &"volt")), [0.0, 1.0]
+	)
+	assert_eq(_asked(sheets[0], &"brink"), KnightPower.BRINK)
+	assert_eq(_asked(sheets[1], &"brink"), KnightPower.FURY_BRINK)
 
 
 ## The point of the blade near the floor scores it, and leaves two lines when it was lifted between.
 func test_the_point_scores_the_floor_only_where_it_touches_it() -> void:
-	var furrow: KnightFurrow = KnightFurrow.new(Color.CYAN)
+	var furrow: KnightFurrow = KnightFurrow.new()
 
 	add_child_autofree(furrow)
 
@@ -239,7 +245,7 @@ func test_the_point_scores_the_floor_only_where_it_touches_it() -> void:
 func test_the_furrow_bends_as_the_point_does_and_comes_to_a_point_at_its_ends() -> void:
 	const RADIUS: float = 1.8
 	const TURN: float = 0.6
-	var furrow: KnightFurrow = KnightFurrow.new(Color.CYAN)
+	var furrow: KnightFurrow = KnightFurrow.new()
 	var furthest: float = 0.0
 
 	add_child_autofree(furrow)
@@ -264,6 +270,10 @@ func test_every_slam_of_his_raises_his_own_dust() -> void:
 	for move: StringName in KnightMoves.MOVES:
 		if KnightMoves.MOVES[move].get("slams", false):
 			assert_true(KnightMoves.MOVES[move].get("own_dust", false), move)
+
+
+func _asked(sheet: MeshInstance3D, what: StringName) -> Variant:
+	return sheet.get_instance_shader_parameter(what)
 
 
 func _enrage() -> void:

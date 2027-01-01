@@ -24,6 +24,9 @@ var power: float:
 	get:
 		return _tongues.power
 
+var _usual_sparks: ParticleProcessMaterial
+var _own_sparks: ParticleProcessMaterial
+
 @onready var _tongues: PowerWisps = $Tongues
 @onready var _sparks: GPUParticles3D = $Sparks
 
@@ -59,10 +62,17 @@ func _process(_delta: float) -> void:
 
 ## As fagulhas da lâmina também ficam roxas, só nesta espada.
 func enrage() -> void:
-	var sparks: ParticleProcessMaterial = _sparks.process_material.duplicate()
+	spark(FURY_SPARKS)
 
-	sparks.color_ramp = FURY_SPARKS
-	_sparks.process_material = sparks
+
+## As fagulhas desta espada mudam de cor; null, as do azul de sempre.
+func spark(ramp: GradientTexture1D) -> void:
+	if _usual_sparks == null:
+		_usual_sparks = _sparks.process_material
+		_own_sparks = _usual_sparks.duplicate()
+
+	_own_sparks.color_ramp = ramp if ramp != null else _usual_sparks.color_ramp
+	_sparks.process_material = _own_sparks
 
 
 ## A malha da arma que tem a superfície de poder.

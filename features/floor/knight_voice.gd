@@ -12,6 +12,11 @@ const SET_PATH: String = "res://art/audio/knight/knight_%s.tres"
 ## passo (ele foi posto noutro lugar).
 const STRIDE: float = 1.3
 const JUMP: float = 1.0
+## The fire of the blade in his hands, heard by who is near him: how loud (dB) where it burns whole
+## and how far (m) that is (owner, 01/01: fire on the great sword).
+const BURNING: AudioStream = preload("res://art/audio/fire_loop.wav")
+const BURNING_DB: float = -14.0
+const BURNING_SIZE: float = 2.5
 ## Som -> volume (dB) sobre o das vozes.
 const VOLUMES: Dictionary[StringName, float] = {
 	&"step": -8.0,
@@ -20,6 +25,8 @@ const VOLUMES: Dictionary[StringName, float] = {
 	&"effort": -7.0,
 	&"cut_daggers": 0.0,
 	&"cut_sword": 1.0,
+	&"crackle": -2.0,
+	&"blaze": 1.0,
 	&"draw_daggers": -2.0,
 	&"draw_sword": 1.0,
 	&"ward": 0.0,
@@ -33,12 +40,18 @@ const FAR_UNIT_SIZE: float = 14.0
 
 var _cue_players: Dictionary[StringName, AudioStreamPlayer3D] = {}
 var _model: KnightModel
+var _burning: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 var _walked: float = 0.0
 var _last_place: Vector3 = Vector3.INF
 
 
 func _ready() -> void:
 	super()
+	_burning.stream = BURNING
+	_burning.bus = BUS
+	_burning.unit_size = BURNING_SIZE
+	_burning.max_distance = HEARING_DISTANCE
+	add_child(_burning)
 	_find_model.call_deferred()
 
 
@@ -49,6 +62,7 @@ func _process(_delta: float) -> void:
 
 	_last_place = global_position
 	_walked += moved if moved < JUMP else 0.0
+	_burn(0.0 if _model == null else _model.arms().burning())
 
 	if _model != null and _model.wake().is_streaming():
 		_walked = 0.0
@@ -65,15 +79,37 @@ func sound(phase: Phase) -> void:
 		cue(&"effort")
 
 
-## Um som de VOLUMES; &"cut" é o corte da arma que está nas mãos.
+## Um som de VOLUMES; &"cut" é o corte da arma que está nas mãos, com o poder que ela tem.
 func cue(what: StringName) -> void:
 	var named: StringName = what
 
 	if what == &"cut":
 		named = &"cut_sword" if _model == null else StringName("cut_%s" % _model.arms().in_hand)
+		_cue_power()
 
 	if VOLUMES.has(named) and is_inside_tree():
 		_player_of(named).play()
+
+
+## The fire and the lightning there are on the weapon in his hands.
+func _cue_power() -> void:
+	var power: Vector2 = Vector2.ZERO
+
+	if _model != null:
+		power = KnightPower.of(_model.arms().in_hand, _model.is_kindled())
+
+	if power.x > 0.0:
+		cue(&"blaze")
+
+	if power.y > 0.0:
+		cue(&"crackle")
+
+
+func _burn(share: float) -> void:
+	_burning.volume_db = BURNING_DB + linear_to_db(maxf(share, 0.001))
+
+	if _burning.playing != (share > 0.0):
+		_burning.playing = share > 0.0
 
 
 func _player_of(what: StringName) -> AudioStreamPlayer3D:
@@ -97,6 +133,12 @@ func _find_model() -> void:
 
 	if not found.is_empty():
 		_model = found[0]
-		_model.drew.connect(func(weapon: StringName) -> void: cue(StringName("draw_%s" % weapon)))
+		_model.drew.connect(_cue_draw)
 		_model.wake().trod.connect(cue.bind(&"stride"))
 		_model.wake().leapt.connect(cue.bind(&"rush"))
+
+
+## The weapon that came to his hands, and its power as it takes.
+func _cue_draw(weapon: StringName) -> void:
+	cue(StringName("draw_%s" % weapon))
+	_cue_power()

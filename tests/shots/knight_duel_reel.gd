@@ -21,7 +21,8 @@ extends Node3D
 ## Only his keep is raised, under the sky and the graphics of the game: it fits in a machine without
 ## a video card, and nothing is drawn between the takes.
 ## Prints "CUES take first_frame last_frame", "MARK what frame" for every blow that lands and "NEAR
-## metres frame" for the closest the bones of the two came: less than two limbs is one in the other.
+## metres frame" for the closest the bones of the two came: less than two limbs is one in the other;
+## "MARK walks frame" when he walks again after the last blow.
 
 const OWNER_GRAPHICS: Dictionary = preload("res://tests/shots/action_bench.gd").OWNER_GRAPHICS
 const TIME_OF_DAY: float = 0.18
@@ -32,12 +33,16 @@ const AFTER_SECONDS: float = 0.7
 ## Seconds of standing before he comes, and the pause that keeps him from choosing a blow himself.
 const STILL_SECONDS: float = 0.4
 const LIGHT_SETTLES_SECONDS: float = 0.5
+## A phrase that takes longer than this got stuck, and would be filmed for ever.
+const LONGEST_SECONDS: float = 45.0
 const NEVER: int = 1000
 const CLOSE_BY: float = 2.8
 const MISSES_BY: float = 6.0
 const PRESS_SPEED: float = 3.0
 ## Farther than this (m) from bone to bone they do not touch.
 const CLOSE: float = 0.6
+## Faster than this (m/s) he is walking.
+const WALKS_AT: float = 0.5
 const HERO_SPOT: Vector3 = Vector3(156, 0, 298)
 ## The eye beside the way of the run: metres to the side and up, and how fast it goes after him.
 const EYES_BY_TAKE: Dictionary[String, Vector3] = {
@@ -76,6 +81,8 @@ var _next: PackedStringArray = []
 var _vow_pending: bool
 var _is_coming: bool = false
 var _nearest: float = CLOSE
+var _was_at: Vector3
+var _has_walked: bool = false
 
 @onready var _player: PlayerController = $Player
 @onready var _aim: TargetLock = $Player/TargetLock
@@ -211,6 +218,7 @@ func _film(take: String, blows: PackedStringArray) -> void:
 	await get_tree().create_timer(STILL_SECONDS).timeout
 	_boss.set_physics_process(true)
 	_is_coming = true
+	_has_walked = false
 	await _played()
 	print("CUES %s %d %d" % [name_of_it, first, Engine.get_process_frames()])
 	_nearest = CLOSE
@@ -225,8 +233,16 @@ func _played() -> void:
 
 		return
 
+	var ticks_left: int = roundi(LONGEST_SECONDS * Engine.physics_ticks_per_second)
+
 	while _blow != &"" or not _next.is_empty() or _boss.state() != Boss.State.CHASE:
 		await get_tree().physics_frame
+		ticks_left -= 1
+
+		if ticks_left == 0:
+			print("MARK stuck %d" % Engine.get_process_frames())
+
+			return
 
 	await get_tree().create_timer(_asked("--after", str(AFTER_SECONDS)).to_float()).timeout
 
@@ -236,6 +252,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_measure()
+	_watch_feet(delta)
 
 	if _boss.state() == Boss.State.MOVE and _arguments.has("--press"):
 		var short: float = maxf(_gap() - _asked("--press", "0").to_float(), 0.0)
@@ -265,6 +282,8 @@ func _physics_process(delta: float) -> void:
 
 	if _boss.state() == Boss.State.MOVE and _boss._strikes_done >= _boss._move["strikes"].size():
 		_go_on()
+	elif _boss.state() == Boss.State.OPEN and not _next.is_empty():
+		_chain_next()
 
 
 ## How far from the hero (m) he gives that blow: up close, or in the middle of the reach of one that
@@ -279,17 +298,20 @@ func _starts_from(blow: StringName) -> float:
 ## Out of the blow into the next one asked for, when its own time comes; with none, he stops.
 func _go_on() -> void:
 	var stop: float = _boss._move["strikes"][-1].x + _boss._move.get("carry", Boss.CUT_SPAN.y)
+	# his clock runs faster than the one of the game, and more so once the blow has landed
+	var a_frame: float = maxf(_boss._tempo.step, 1.0 / Engine.physics_ticks_per_second)
 
 	# no chain of his own choosing
 	_boss._chain = NEVER
 
-	if (
-		not _next.is_empty()
-		and _boss.move_seconds() >= stop - 1.5 / Engine.physics_ticks_per_second
-	):
-		print("MARK %s chained %d" % [_next[0], Engine.get_process_frames()])
-		_boss._start_move(StringName(_next[0]), true)
-		_next.remove_at(0)
+	if not _next.is_empty() and _boss.move_seconds() >= stop - 1.5 * a_frame:
+		_chain_next()
+
+
+func _chain_next() -> void:
+	print("MARK %s chained %d" % [_next[0], Engine.get_process_frames()])
+	_boss._start_move(StringName(_next[0]), true)
+	_next.remove_at(0)
 
 
 func _process(delta: float) -> void:
@@ -332,6 +354,18 @@ func _measure() -> void:
 			if one.distance_to(other) < _nearest:
 				_nearest = one.distance_to(other)
 				print("NEAR %.2f %d" % [_nearest, Engine.get_process_frames()])
+
+
+## When he walks again, once the last blow asked for is over.
+func _watch_feet(delta: float) -> void:
+	var is_over: bool = _blow == &"" and _next.is_empty() and _boss.state() != Boss.State.MOVE
+	var speed: float = _boss.global_position.distance_to(_was_at) / delta
+
+	_was_at = _boss.global_position
+
+	if is_over and not _has_walked and speed > WALKS_AT:
+		_has_walked = true
+		print("MARK walks %d" % Engine.get_process_frames())
 
 
 func _joints(root: Node) -> PackedVector3Array:

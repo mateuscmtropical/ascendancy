@@ -1,9 +1,10 @@
 class_name KnightCrescent
 extends Node3D
 ## A cut of the forsworn knight that leaves the blade (owner, 2026-12-31: "falta o cavaleiro lançar
-## poder"): a crescent of light that flies ahead of him, tilted as the cut was, and hurts once
-## whoever it goes through. One rolls through it or gets out of its way: an upright one is narrow, a
-## lying one passes under who is high up. Numbers of Claude, the owner chose none.
+## poder"): a crescent of the fire of his great sword that flies ahead of him, tilted as the cut
+## was, and hurts once whoever it goes through; in the last phase lightning runs along its edge. One
+## rolls through it or gets out of its way: an upright one is narrow, a lying one passes under who
+## is high up. Numbers of Claude, the owner chose none.
 
 const LOOK: Shader = preload("res://features/floor/knight_crescent.gdshader")
 const SOUND: AudioStream = preload("res://art/audio/cleave_slash.tres")
@@ -12,9 +13,9 @@ const FARTHEST: float = 13.0
 ## It is let go this far (m) ahead of him: nearer than that it is the blade that hurts.
 const AHEAD: float = 2.4
 const HEIGHT: float = 1.15
-## From the middle to a horn, and how far back the glass goes behind the edge (m).
+## From the middle to a horn, and how far back the fire goes behind the edge (m).
 const RADIUS: float = 1.75
-const DEPTH: float = 1.0
+const DEPTH: float = 1.55
 ## The two sheets part this much at the back: seen from ahead it is no line.
 const PARTED: float = 0.24
 const HORN: float = 1.32
@@ -24,8 +25,8 @@ const BITE: float = 0.75
 const BODY: float = 0.35
 const THICKNESS: float = 0.35
 const FADE_SECONDS: float = 0.2
-const LIGHT_ENERGY: float = 4.5
-const SHARDS: int = 46
+const LIGHT_ENERGY: float = 6.0
+const EMBERS: int = 64
 
 static var _shape: ArrayMesh
 
@@ -36,15 +37,15 @@ var _tilt: float = 0.0
 var _flown: float = 0.0
 var _has_hit: bool = false
 var _is_over: bool = false
-var _blade: MeshInstance3D = MeshInstance3D.new()
+var _blade: MeshInstance3D
 var _light: OmniLight3D = OmniLight3D.new()
-var _shards: KnightShards
+var _embers: KnightShards
 var _furrow: KnightFurrow
 
 
 ## Lets one go where `boss` looks, `tilt` radians from lying (PI / 2: upright), with this strength.
 static func throw(
-	world: Node, boss: Boss, tilt: float, strength: float, color: Color
+	world: Node, boss: Boss, tilt: float, strength: float, is_raging: bool = false
 ) -> KnightCrescent:
 	var crescent: KnightCrescent = KnightCrescent.new()
 	var ahead: Vector3 = boss.global_basis.z.normalized()
@@ -55,31 +56,42 @@ static func throw(
 	crescent.top_level = true
 	crescent.position = boss.global_position + ahead * AHEAD + Vector3.UP * HEIGHT
 	crescent.rotation.y = atan2(ahead.x, ahead.z)
-	crescent._dress(color)
+	crescent._dress(is_raging)
 	world.add_child(crescent)
 
 	return crescent
 
 
-func _dress(color: Color) -> void:
+## The fire alone, for who draws it before its time (KnightStorm.warm).
+static func sample() -> MeshInstance3D:
+	var sheet: MeshInstance3D = MeshInstance3D.new()
+
 	if _shape == null:
 		_shape = _build()
 
-	_blade.mesh = _shape
+	sheet.mesh = _shape
+
+	return sheet
+
+
+func _dress(is_raging: bool) -> void:
+	_blade = sample()
 	_blade.rotation.z = _tilt
 	_blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_blade.set_instance_shader_parameter(&"power", color)
+	_blade.set_instance_shader_parameter(&"power", KnightArms.FURY_COLORS[0])
+	_blade.set_instance_shader_parameter(&"volt", float(is_raging))
+	_blade.set_instance_shader_parameter(&"brink", KnightPower.brink_of(is_raging))
 	add_child(_blade)
-	_light.light_color = color
+	_light.light_color = KnightPower.FIRE
 	_light.light_energy = LIGHT_ENERGY
-	_light.omni_range = 5.0
+	_light.omni_range = 6.0
 	_light.shadow_enabled = false
 	add_child(_light)
-	_shards = KnightShards.new(SHARDS, 0.55, color)
-	_shards.along(Vector3.BACK * -DEPTH * 0.5, Vector3(RADIUS * 0.8, 0.05, 0.1))
-	_shards.thrown(Vector3.FORWARD, 40.0, Vector2(0.5, 3.0), 2.5, 1.0)
-	_blade.add_child(_shards)
-	_furrow = KnightFurrow.new(color)
+	_embers = KnightShards.new(EMBERS, 0.8, KnightPower.FIRE)
+	_embers.along(Vector3.BACK * -DEPTH * 0.5, Vector3(RADIUS * 0.8, 0.05, 0.2))
+	_embers.thrown(Vector3.FORWARD, 40.0, Vector2(0.5, 3.0), -0.8, 1.4)
+	_blade.add_child(_embers)
+	_furrow = KnightFurrow.new()
 	add_child(_furrow)
 
 
@@ -92,7 +104,7 @@ func _ready() -> void:
 	sound.pitch_scale = 0.8
 	add_child(sound)
 	sound.play()
-	_shards.emitting = true
+	_embers.emitting = true
 
 
 func _physics_process(delta: float) -> void:
@@ -167,7 +179,7 @@ func _go_out() -> void:
 	var fading: Tween = create_tween()
 
 	_is_over = true
-	_shards.emitting = false
+	_embers.emitting = false
 	fading.tween_method(
 		func(fade: float) -> void: _blade.set_instance_shader_parameter(&"fade", fade),
 		1.0,
@@ -182,9 +194,10 @@ func _go_out() -> void:
 ## Two sheets that part from the edge back, wide in the middle and closed at the horns.
 static func _build() -> ArrayMesh:
 	var tool: SurfaceTool = SurfaceTool.new()
-	var look: ShaderMaterial = ShaderMaterial.new()
+	var look: ShaderMaterial = KnightPower.painted(LOOK)
 
-	look.shader = LOOK
+	look.set_shader_parameter(&"arc", RADIUS * HORN * 2.0)
+	look.set_shader_parameter(&"deep", DEPTH)
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_material(look)
 

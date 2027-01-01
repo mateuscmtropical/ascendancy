@@ -1,16 +1,17 @@
 class_name KnightSwordFlare
 extends Node3D
 ## What the great sword of the forsworn knight gives off (owner, 2026-12-31, on the film he sent:
-## "não remodelar a espada, mas adicionar mais efeitos, poder, particulas"): splinters of light that
-## fall off the blade while it is in his hands and pour out of it in a cut, sparks that go on along
-## the way of the cut where it bites, a star where he draws it and where he holds it up before he
-## lets it fall, and the furrow its point scores in the floor. Drawing only. Numbers of Claude, the
-## owner chose none.
+## "não remodelar a espada, mas adicionar mais efeitos, poder, particulas", and 2027-01-01: "fogo na
+## espada grande"): embers that rise off the blade while it is in his hands and pour out of it in a
+## cut, sparks that go on along the way of the cut where it bites, a star where he draws it and
+## where he holds it up before he lets it fall, and the furrow its point scores in the floor. In the
+## last phase lightning leaps off it at each cut. Drawing only. Numbers of Claude, the owner chose
+## none.
 
-const FALLING: int = 16
-const FALLING_SECONDS: float = 1.1
-const POURING: int = 84
-const POURING_SECONDS: float = 0.6
+const RISING: int = 26
+const RISING_SECONDS: float = 1.3
+const POURING: int = 96
+const POURING_SECONDS: float = 0.8
 const SPARKS: int = 30
 const SPARK_SECONDS: float = 0.42
 const SPARK_SPEED: Vector2 = Vector2(4.0, 17.0)
@@ -19,48 +20,55 @@ const LIGHT_SECONDS: float = 0.3
 const LIGHT_RANGE: float = 6.5
 const STAR_SIZE: float = 1.5
 const STAR_SECONDS: float = 0.3
-## The part of the blade the splinters come from, about its middle, and its thickness (m).
+const STAR_LIGHT: Color = Color(3.6, 2.7, 1.5)
+## For so long (s) they pour out of it as it catches fire.
+const CATCHES: float = 0.55
+## Bolts off its point at each cut of the last phase.
+const BOLTS: int = 3
+## The part of the blade the embers come from, about its middle, and its thickness (m).
 const BLADE_SHARE: float = 0.44
 const BLADE_THICKNESS: Vector2 = Vector2(0.09, 0.02)
 
 var furrow: KnightFurrow
 
 var _tip: Node3D
-var _falling: KnightShards
+var _rising: KnightShards
 var _pouring: KnightShards
 var _sparks: KnightShards
 var _light: OmniLight3D = OmniLight3D.new()
 var _star: MeshInstance3D = MeshInstance3D.new()
-var _color: Color
+## Of its lightning; none before the last phase.
+var _volt: Color = Color.BLACK
+var _catching: float = 0.0
 var _before: Vector3
 var _fading: Tween
 
 
-func _init(sword: Node3D, color: Color) -> void:
+func _init(sword: Node3D) -> void:
 	name = "KnightSwordFlare"
-	_color = color
 	_tip = sword.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
 
 	var middle: Vector3 = _tip.position * 0.56
 	var box: Vector3 = Vector3(BLADE_THICKNESS.x, _tip.position.y * BLADE_SHARE, BLADE_THICKNESS.y)
 
-	_falling = KnightShards.new(FALLING, FALLING_SECONDS, color).along(middle, box)
-	_falling.thrown(Vector3.DOWN, 60.0, Vector2(0.05, 0.35), 0.9, 0.2)
-	_pouring = KnightShards.new(POURING, POURING_SECONDS, color).along(middle, box)
-	_pouring.thrown(Vector3.UP, 180.0, Vector2(0.3, 2.4), 2.2, 2.0)
-	sword.add_child(_falling)
+	_rising = KnightShards.new(RISING, RISING_SECONDS, KnightPower.FIRE).along(middle, box)
+	_rising.thrown(Vector3.UP, 50.0, Vector2(0.1, 0.8), -0.9, 0.5)
+	_pouring = KnightShards.new(POURING, POURING_SECONDS, KnightPower.FIRE).along(middle, box)
+	_pouring.thrown(Vector3.UP, 180.0, Vector2(0.3, 2.4), -0.7, 2.0)
+	sword.add_child(_rising)
 	sword.add_child(_pouring)
-	_sparks = KnightShards.new(SPARKS, SPARK_SECONDS, color, true).in_a_burst()
+	_sparks = KnightShards.new(SPARKS, SPARK_SECONDS, KnightPower.FIRE, true).in_a_burst()
 	_sparks.thrown(Vector3.UP, 20.0, SPARK_SPEED, 7.0, 13.0)
-	furrow = KnightFurrow.new(color)
+	furrow = KnightFurrow.new()
 
 
 func _ready() -> void:
+	_light.light_color = KnightPower.FIRE
 	_light.omni_range = LIGHT_RANGE
 	_light.shadow_enabled = false
 	_light.top_level = true
 	_light.visible = false
-	_star.mesh = KnightFangFlash.star_mesh()
+	_star.mesh = KnightFangFlash.star_mesh(STAR_LIGHT)
 	_star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_star.top_level = true
 	_star.visible = false
@@ -69,19 +77,16 @@ func _ready() -> void:
 		add_child(part)
 
 
-## His power changed colour (the berserk).
-func tint(color: Color) -> void:
-	_color = color
-	furrow.tint(color)
-
-	for shards: KnightShards in [_falling, _pouring, _sparks]:
-		shards.tint(color)
+## The berserk: lightning of that colour leaps off it from now on.
+func rage(color: Color) -> void:
+	_volt = color
 
 
 ## A frame of the sword: whether it is in his hands, whether it cuts, and how high the floor is.
 func follow(is_held: bool, is_cutting: bool, ground: float, delta: float) -> void:
-	_falling.emitting = is_held
-	_pouring.emitting = is_held and is_cutting
+	_catching = maxf(_catching - delta, 0.0)
+	_rising.emitting = is_held
+	_pouring.emitting = is_held and (is_cutting or _catching > 0.0)
 
 	if is_held and _tip.is_inside_tree():
 		furrow.follow(_tip.global_position, ground, delta)
@@ -102,6 +107,15 @@ func bite() -> void:
 	_sparks.restart()
 	_shine(_tip.global_position)
 
+	if _volt != Color.BLACK:
+		KnightBolt.leap(self, _tip.global_position, way, _volt, BOLTS)
+
+
+## The fire runs up it, out of his hand.
+func catch_fire() -> void:
+	_catching = CATCHES
+	gleam()
+
 
 ## A star on the blade.
 func gleam() -> void:
@@ -120,7 +134,6 @@ func gleam() -> void:
 
 func _shine(at: Vector3) -> void:
 	_light.global_position = at
-	_light.light_color = _color
 	_light.light_energy = LIGHT_ENERGY
 	_light.visible = true
 

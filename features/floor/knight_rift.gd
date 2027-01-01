@@ -1,14 +1,17 @@
 class_name KnightRift
 extends Node3D
 ## The floor splits from where the great sword of the forsworn knight fell (owner, 2026-12-31:
-## "falta o cavaleiro lançar poder"): the crack runs at the hero, and out of it stand columns of
-## light, one after the other, each warned by its ring (WarnRing). Numbers of Claude, the owner
-## chose none.
+## "falta o cavaleiro lançar poder"): the crack runs at the hero burning, and out of it burst
+## columns of fire, one after the other, each warned by its ring (WarnRing); in the last phase
+## lightning takes root under each. Numbers of Claude, the owner chose none.
 
 const RADIUS: float = 1.2
 const COLUMN: Vector2 = Vector2(1.9, 5.2)
 const COLUMN_SECONDS: float = 0.6
 const MARK: float = 3.0
+## How wide (m) the fire that bursts out with each column is, and how far the roots go.
+const PYRE: float = 4.4
+const ROOTS: float = 1.9
 ## Where the blade fell and where the first column stands (m ahead of him), how far past the hero
 ## the last one is, and how far it goes at least.
 const FELL: float = 2.3
@@ -24,7 +27,7 @@ const SOUND: AudioStream = preload("res://art/audio/break_stone.tres")
 var author: Boss
 var energy: float = 40.0
 
-var _color: Color
+var _is_raging: bool = false
 ## The way of the crack: where the blade fell and then each column, and when it is there.
 var _spots: PackedVector3Array = []
 var _seconds: PackedFloat32Array = []
@@ -35,12 +38,14 @@ var _furrow: KnightFurrow
 
 ## From `boss` to his prey. rift: how many columns in y, the first in z seconds and the others w
 ## seconds apart, as the spikes of BossHazards.
-static func open(world: Node, boss: Boss, rift: Vector4, strength: float, color: Color) -> void:
+static func open(
+	world: Node, boss: Boss, rift: Vector4, strength: float, is_raging: bool = false
+) -> void:
 	var crack: KnightRift = KnightRift.new()
 
 	crack.author = boss
 	crack.energy = strength
-	crack._color = color
+	crack._is_raging = is_raging
 	crack._lay_out(rift)
 	crack.top_level = true
 	world.add_child(crack)
@@ -71,7 +76,7 @@ func _lay_out(rift: Vector4) -> void:
 
 
 func _ready() -> void:
-	_furrow = KnightFurrow.new(_color)
+	_furrow = KnightFurrow.new()
 	add_child(_furrow)
 
 	for index in range(1, _spots.size()):
@@ -106,10 +111,16 @@ func _where_it_runs() -> Vector3:
 
 func _break_out(index: int) -> void:
 	var spot: Vector3 = _spots[index]
-	var column: MeshInstance3D = KnightImpact.column(COLUMN, _color)
+	var ahead: Vector3 = spot - _spots[index - 1]
+	var column: MeshInstance3D = KnightImpact.column(COLUMN, KnightPower.FIRE)
 	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
-	KnightImpact.strike(self, spot, spot - _spots[index - 1], MARK, _color)
+	KnightImpact.strike(self, spot, ahead, MARK, KnightPower.FIRE)
+	KnightPyre.burst(self, spot, ahead, PYRE, _is_raging)
+
+	if _is_raging:
+		KnightRoots.spread(self, spot, ROOTS, KnightModel.FURY_COLOR)
+
 	column.top_level = true
 	column.position = spot
 	add_child(column)
