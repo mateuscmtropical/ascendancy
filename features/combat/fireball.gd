@@ -105,8 +105,10 @@ const DUST_RING_SHARE: float = 0.4
 const DUST_SIZE_SHARE: float = 0.35
 ## How far above and below a hit on a creature the ground is looked for.
 const GROUND_PROBE_METERS: float = 4.0
-## The smoke puffs start rising when the fire starts to break (share of the sphere's life).
+## The smoke puffs start rising when the fire starts to break (share of the sphere's life); in a
+## hall, where they come up soft, a little before, so the fire never leaves an empty room behind.
 const SMOKE_FROM_SHARE: float = 0.32
+const HALL_SMOKE_FROM_SHARE: float = 0.2
 ## The lightning bolt's hit (is_bolt) keeps its old sizes, in damage radii: lift of its centre
 ## (BURST_SIZE_SHARE * BURST_LIFT_SHARE) and flash quad side. The flash lasts FLASH_SECONDS in both.
 const BURST_SIZE_SHARE: float = 3.0
@@ -530,7 +532,7 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	_sphere_seconds = SPHERE_SECONDS * pace
 	_burst_origin = origin
 	_burst_normal = normal
-	smoke_delay = _sphere_seconds * SMOKE_FROM_SHARE
+	smoke_delay = _sphere_seconds * (HALL_SMOKE_FROM_SHARE if is_indoors else SMOKE_FROM_SHARE)
 	_orb.visible = false
 	_glow.visible = false
 	_swirl.stop()

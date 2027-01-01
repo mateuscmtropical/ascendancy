@@ -107,6 +107,7 @@ shader_parameter/trail_strength = 0.4
 shader_parameter/raggedness = 0.45
 shader_parameter/depth_fade_distance = 1.0
 shader_parameter/edge_on_fade = 1.0
+shader_parameter/near_fade_distance = 7.0
 
 [sub_resource type="PlaneMesh" id="shock_mesh"]
 size = Vector2(2, 2)
@@ -229,15 +230,26 @@ fill_to = Vector2(0.5, 0)
 render_priority = 0
 shader = ExtResource("12_puff")
 
+[sub_resource type="Gradient" id="hall_smoke_gradient"]
+offsets = PackedFloat32Array(0, 0.22, 0.6, 1)
+colors = PackedColorArray(0.2, 0.13, 0.1, 1, 0.16, 0.14, 0.145, 1, 0.23, 0.215, 0.235, 1, 0.34, 0.325, 0.35, 1)
+
+[sub_resource type="GradientTexture1D" id="hall_smoke_ramp"]
+gradient = SubResource("hall_smoke_gradient")
+
 [sub_resource type="ShaderMaterial" id="hall_smoke_material"]
 render_priority = 0
 shader = ExtResource("16_flipbook")
 shader_parameter/flipbook = ExtResource("17_smoke")
 shader_parameter/frame_margins = ExtResource("18_margins")
-shader_parameter/smoke_ramp = ExtResource("9_smoke_ramp")
+shader_parameter/smoke_ramp = SubResource("hall_smoke_ramp")
 shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
 shader_parameter/is_looping = true
 shader_parameter/fire_energy = 1.6
+shader_parameter/heat_gain = 0.55
+shader_parameter/fire_bands = 0.0
+shader_parameter/most_lamp = 0.6
+shader_parameter/shadow_tint = Color(0.5, 0.44, 0.5, 1)
 shader_parameter/cool_from = 0.02
 shader_parameter/cool_to = 0.2
 shader_parameter/dissolve_from = 0.35
@@ -259,15 +271,31 @@ shader = ExtResource("12_puff")
 shader_parameter/tint = Color(0.6, 0.5, 0.4, 1)
 shader_parameter/outline_darkness = 0.6
 
+[sub_resource type="Gradient" id="stone_dust_gradient"]
+colors = PackedColorArray(0.44, 0.41, 0.41, 1, 0.5, 0.48, 0.5, 1)
+
+[sub_resource type="GradientTexture1D" id="stone_dust_ramp"]
+gradient = SubResource("stone_dust_gradient")
+
 [sub_resource type="ShaderMaterial" id="stone_dust_material"]
 render_priority = 0
-shader = ExtResource("12_puff")
-shader_parameter/tint = Color(0.6, 0.58, 0.64, 1)
-shader_parameter/shadow_tint = Color(0.78, 0.74, 0.86, 1)
-shader_parameter/outline_width = 0.0
-shader_parameter/outline_darkness = 1.0
-shader_parameter/edge_softness = 0.35
-shader_parameter/body_opacity = 0.4
+shader = ExtResource("16_flipbook")
+shader_parameter/flipbook = ExtResource("17_smoke")
+shader_parameter/frame_margins = ExtResource("18_margins")
+shader_parameter/smoke_ramp = SubResource("stone_dust_ramp")
+shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
+shader_parameter/is_looping = true
+shader_parameter/heat_gain = 0.0
+shader_parameter/most_lamp = 0.6
+shader_parameter/shadow_tint = Color(0.5, 0.44, 0.5, 1)
+shader_parameter/dissolve_from = 0.25
+shader_parameter/dissolve_softness = 0.4
+shader_parameter/density = 0.7
+shader_parameter/relief_depth = 0.7
+shader_parameter/back_light = 0.5
+shader_parameter/sky_light_share = 0.6
+shader_parameter/depth_fade_distance = 0.8
+shader_parameter/near_fade_distance = 4.0
 
 [sub_resource type="QuadMesh" id="dust_mesh"]
 material = SubResource("dust_material")
@@ -400,6 +428,9 @@ scale_min = 1.0
 scale_max = 1.8
 scale_curve = SubResource("grow")
 color_ramp = SubResource("dust_fade")
+anim_speed_min = 1.0
+anim_speed_max = 1.0
+anim_offset_max = 1.0
 
 [sub_resource type="ShaderMaterial" id="wind_material"]
 render_priority = 1

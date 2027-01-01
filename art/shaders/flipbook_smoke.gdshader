@@ -89,6 +89,9 @@ uniform float sky_light_share : hint_range(0.0, 1.0) = 1.0;
 // Quanto as luzes pontuais (a luz da bola de fogo, logo ali dentro) clareiam a fumaça: inteira, a
 // luz de dentro lavava o chapéu de creme; o sol segue inteiro.
 uniform float point_light_share : hint_range(0.0, 1.0) = 1.0;
+// Teto de cada luz pontual (o canal mais forte dela): a do próprio estouro nasce dentro da fumaça e
+// pintava os novelos de amarelo chapado. O padrão não corta nada.
+uniform float most_lamp = 1000.0;
 // Largura da borda de cada faixa de luz e de fogo (0,1 = macia; perto de 0 = degrau de desenho).
 uniform float band_softness : hint_range(0.0, 0.25) = 0.1;
 // Recorte duro: 0 = nuvem translúcida de antes, 1 = forma chapada recortada em cut_level da
@@ -418,9 +421,16 @@ void light() {
 	float relief = mix(baked_light.x, baked_light.y, from_baked_side * 0.8);
 	float through = (1.0 - baked_light.z) * clamp(-LIGHT.z, 0.0, 1.0) * back_light;
 	float share = LIGHT_IS_DIRECTIONAL ? 1.0 : point_light_share;
+	vec3 reaching = LIGHT_COLOR * ATTENUATION / PI;
+
+	if (!LIGHT_IS_DIRECTIONAL) {
+		float brightest = max(max(reaching.r, reaching.g), max(reaching.b, 0.001));
+
+		reaching *= min(most_lamp / brightest, 1.0);
+	}
 
 	relief = mix(relief, other_side, from_other_side * 0.8);
 	relief = banded(mix(0.7, relief, relief_depth), light_bands);
-	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * mix(shadow_tint * 0.35, vec3(1.0), relief + through)
-			* light_gain * share / PI;
+	DIFFUSE_LIGHT += reaching * mix(shadow_tint * 0.35, vec3(1.0), relief + through)
+			* light_gain * share;
 }

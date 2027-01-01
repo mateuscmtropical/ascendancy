@@ -158,6 +158,36 @@ func test_the_smoke_under_a_vault_is_lit_by_its_lamps() -> void:
 	spell.free()
 
 
+## Regression (01/01, filmed in the star chamber): the ball that hit the pedestal opened its shock
+## ring upright, and the ring, growing, went through the camera as a white curtain over a third of
+## the screen. What is nearer than the hero the camera follows is gone.
+func test_a_ring_opened_on_a_wall_is_gone_before_it_reaches_the_camera() -> void:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var shock: MeshInstance3D = ball.get_node("Burst/Shock")
+	var ring: ShaderMaterial = shock.material_override
+	var arm: float = 4.2
+
+	assert_gt(ring.get_shader_parameter("near_fade_distance"), arm, "thin already at the hero")
+	assert_string_contains(ring.shader.code, "* near_fade\n", "and the alpha goes with it")
+	ball.free()
+
+
+## Regression (01/01): the smoke is born inside the light of the blast, sixteen times a lamp of the
+## hall, and came out as flat yellow blots. No lamp gives it more than its share, and its own heat
+## is an ember in it, not a flame.
+func test_the_light_of_the_blast_does_not_paint_its_own_smoke() -> void:
+	var ball: Fireball = BALL_SCENE.instantiate()
+	var smoke: ShaderMaterial = ball.hall_smoke
+	var light: String = smoke.shader.code.substr(smoke.shader.code.find("void light()"))
+
+	assert_string_contains(light, "reaching *= min(most_lamp / brightest, 1.0);")
+	assert_eq(light.count("LIGHT_COLOR"), 1, "nothing else adds it whole")
+	assert_lt(smoke.get_shader_parameter("most_lamp"), Fireball.SPHERE_LIGHT_ENERGY * 0.1)
+	assert_lt(smoke.get_shader_parameter("heat_gain"), 1.0)
+	assert_lt((ball.stone_dust as ShaderMaterial).get_shader_parameter("most_lamp"), 1.0)
+	ball.free()
+
+
 func _burst_smoke(is_indoors: bool) -> GPUParticles3D:
 	var ball: Fireball = BALL_SCENE.instantiate()
 

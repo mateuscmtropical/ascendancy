@@ -5,6 +5,7 @@ extends Node3D
 ##   ela custa em desenhos e memória;
 ##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
+##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal e à queima-roupa (só se pedida);
 ##   fall: cai na cripta e acorda no fogo da entrada;
 ##   throne: chega ao Aldric pelo caminho do rei e luta (BossPilot) por THRONE_SECONDS ou
 ##   [--throne=<segundos>], ou até ele cair.
@@ -140,6 +141,14 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"spells": [[6.0, 0, 3.6], [18.0, 2, 1.0]],
 	},
 }
+## A bola de fogo sozinha: [pés do herói, para onde ela vai até bater, segundos de carga].
+const BURSTS: Array[Array] = [
+	[Vector3(32.0, 0.05, 12.0), Vector3(43.0, 0.0, 12.0), 1.1],
+	[Vector3(38.0, 0.05, 17.0), Vector3(38.0, 1.4, 26.0), 1.1],
+	[Vector3(82.0, 3.25, -17.0), Vector3(76.0, 4.0, -20.0), 1.1],
+	[Vector3(32.0, 0.05, 12.0), Vector3(35.0, 0.0, 12.0), 2.0],
+]
+const BURST_SECONDS: float = 3.4
 const THRONE_FROM: Vector3 = Vector3(50.0, 3.25, -20.0)
 const THRONE_LOOK: Vector3 = Vector3(-9.0, 5.4, -20.0)
 const THRONE_SECONDS: float = 40.0
@@ -194,6 +203,9 @@ func _run() -> void:
 
 	if "passeio" in chosen:
 		await _film_tour()
+
+	if "bola" in chosen:
+		await _film_bursts()
 
 	for take in FIGHTS:
 		if take in chosen:
@@ -314,6 +326,41 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 	print("LUTA %s %.1f s, sobraram %d, vida %.2f" % [take, gone, band.left(), _health()])
 	await get_tree().create_timer(3.4 if band.left() == 0 else 0.4).timeout
 	_cut(take, first)
+
+
+func _film_bursts() -> void:
+	var first: int = Engine.get_process_frames()
+
+	# Só a bola: os guardas não acordam com ela.
+	for band: HallGuards in _halls.guards.values():
+		for guard in band.band():
+			guard.process_mode = Node.PROCESS_MODE_DISABLED
+
+	for burst in BURSTS:
+		await _begin(burst[0], burst[1])
+		await get_tree().physics_frame
+		_burst(burst[0] + Vector3.UP * 1.4, burst[1], burst[2])
+		await get_tree().create_timer(BURST_SECONDS).timeout
+
+	_cut("bola", first)
+
+
+## Como a lançada pelo herói dali: estoura no que houver no caminho.
+func _burst(from: Vector3, toward: Vector3, seconds: float) -> void:
+	var start: Vector3 = _halls.to_global(from)
+	var end: Vector3 = _halls.to_global(from + (toward - from) * 2.0)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(start, end, Destruction.WORLD_LAYER)
+	)
+	var ball: Fireball = (load(FireballSpell.BALL_PATH) as PackedScene).instantiate()
+
+	ball.is_indoors = true
+	ball.caster = _player
+	ball.energy = FireballSpell.energy_for(seconds)
+	add_child(ball)
+	ball.global_position = hit["position"]
+	ball.explode(hit["position"], hit["normal"], hit["collider"])
+	print("BOLA a %.1f m, virada para %s" % [start.distance_to(hit["position"]), hit["normal"]])
 
 
 func _film_fall() -> void:
