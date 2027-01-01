@@ -149,7 +149,7 @@ func _draw_flames() -> void:
 
 	for flame in _flames:
 		var root: Vector3 = Vector3(flame.x, flame.y, flame.z)
-		var chance: float = fposmod(flame.x * 13.7 + flame.z * 7.9, 1.0)
+		var chance: float = _chance_at(root)
 		var high: float = lerpf(FLAME_HEIGHTS.x, FLAME_HEIGHTS.y, chance)
 		var lean: Vector3 = Vector3(sin(chance * 91.0), 0.0, cos(chance * 57.0)) * FLAME_LEANS
 
@@ -161,6 +161,12 @@ func _draw_flames() -> void:
 			_strip.surface_add_vertex(root)
 
 	_strip.surface_end()
+
+
+## Of the place alone (0 to 1), and far from that of the next one: when it went up with the way, the
+## flames along a straight line were the teeth of a saw (film of 2027-01-01).
+static func _chance_at(root: Vector3) -> float:
+	return fposmod(sin(root.x * 127.1 + root.z * 311.7) * 43758.5453, 1.0)
 
 
 ## The line between those two places, along a curve through all of them: where each joint is (x, y,

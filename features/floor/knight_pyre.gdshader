@@ -62,7 +62,7 @@ void fragment() {
 	float at = seed + bent * reach.x / max(reach.y, 0.01);
 	float great = fire_at(fire, at, up * 0.9, clock) + full - pow(side, 2.4) * 0.75 - torn;
 	float small = fire_at(fire, at * 1.9 + 0.37, up * 0.95, clock * 1.2 + 0.4) * 0.9 + full * 0.55 - pow(side, 2.2) * 0.8 - torn;
-	vec4 burn = laid_over(burning(great * shown, brink.rgb), burning(small * shown, brink.rgb));
+	vec4 burn = laid_over(burning(great * shown, brink.rgb), burning(small * shown, brink.rgb)) * off_the_eye(VERTEX);
 
 	ALBEDO = burn.rgb;
 	ALPHA = clamp(burn.a, 0.0, 1.0);

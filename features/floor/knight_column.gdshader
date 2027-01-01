@@ -41,6 +41,9 @@ void fragment() {
 	float top = 1.0 - smoothstep(risen * 0.45, risen, up);
 	float light = (core * (0.55 + 0.75 * thread * runs) + halo) * top * smoothstep(0.0, 0.05, up + 0.02) * pow(left, 0.8);
 
+	// Close to the eye it was a white wall (knight_fire.gdshaderinc).
+	light *= smoothstep(0.8, 2.6, length(VERTEX));
+
 	ALBEDO = mix(power.rgb, vec3(1.0), clamp(core * (1.0 - up * 0.8) * left * 1.2 - 0.2, 0.0, 0.9)) * glow;
 	ALPHA = clamp(light, 0.0, 1.0);
 }

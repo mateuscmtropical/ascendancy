@@ -145,7 +145,7 @@ void fragment() {
 		cut.rgb += volt_of(UV, depth, within, beyond, life, faces) * volt_share * (1.0 - 0.45 * fire_share);
 	}
 
-	cut *= kept;
+	cut *= kept * off_the_eye(VERTEX);
 	ALBEDO = cut.rgb;
 	ALPHA = clamp(cut.a, 0.0, 1.0);
 }

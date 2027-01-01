@@ -45,6 +45,7 @@ void fragment() {
 			+ volt_light(second.x, 0.011, power.rgb) * 0.8) * ends;
 	}
 
+	cut *= off_the_eye(VERTEX);
 	ALBEDO = cut.rgb;
 	ALPHA = clamp(cut.a, 0.0, 1.0);
 }
