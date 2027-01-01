@@ -3,9 +3,10 @@ extends Node3D
 ## RUN_FROM metres at a hero who stands still and gives the blow asked for, once for each camera.
 ## The same run in any version of him: what a change did to the blow is seen side by side.
 ## Arguments: --blow=<move> [--then=<move>,...: what runs into it], [--takes=side,close,hero,miss,
-## wide,lock,far] (hero: over the shoulder of the hero, both in the picture, as with the aim locked
-## on him; wide: from the side of what is between the two, for what he throws; lock and far: for
-## who goes round the hero, over the shoulder and turning with him, and from afar with all of it),
+## wide,lock,far,over] (hero: over the shoulder of the hero, both in the picture, as with the aim
+## locked on him; wide: from the side of what is between the two, for what he throws; lock, far and
+## over: for who goes round the hero, over the shoulder and turning with him, from afar with all of
+## it, and from above, where what runs on the floor is seen),
 ## [--from=2.8: metres at which the blow starts, if not up close or in the middle of its reach],
 ## [--phase=2: that phase, the sword in his hands; 3: and burning].
 ## [--press=1.2: once he strikes, the hero walks up to that far from him, as who fights close].
@@ -48,8 +49,14 @@ const EYE_EASE: float = 7.0
 ## boss the eye looks at.
 const SHOULDER: Vector4 = Vector4(3.6, 2.5, 1.5, 0.55)
 const SHOULDER_VIEW: float = 62.0
-## From afar: metres to the side of the hero and up, and the view.
-const AFAR: Vector3 = Vector3(11.0, 3.8, 60.0)
+## From afar: metres to the side of the hero and up, and the view with the two this near each other
+## and this far apart (AFAR_GAPS).
+const AFAR_BY_TAKE: Dictionary[String, Vector4] = {
+	"far": Vector4(11.0, 3.8, 60.0, 60.0), "over": Vector4(8.5, 8.0, 34.0, 50.0)
+}
+const AFAR_GAPS: Vector2 = Vector2(2.5, 7.0)
+## The takes seen with the eyes of the hero: in the others nobody sees the red of who is hit.
+const TAKES_OF_THE_HERO: Array[String] = ["hero", "lock"]
 
 ## The arguments of each round of takes, and of the one that is being filmed.
 var _rounds: Array[Dictionary] = [{}]
@@ -182,6 +189,7 @@ func _film(take: String, blows: PackedStringArray) -> void:
 	_blow = StringName(blows[0])
 	_next = blows.slice(1)
 	_take = take
+	(_player.get_node(^"HurtFlash") as HurtFlash)._edge.visible = take in TAKES_OF_THE_HERO
 	_boss.set_physics_process(false)
 	_turned = _way
 
@@ -286,7 +294,7 @@ func _place_eye(share: float) -> void:
 
 		return
 
-	if _take in ["lock", "far"]:
+	if _take == "lock" or AFAR_BY_TAKE.has(_take):
 		_go_round_with_him(share)
 
 		return
@@ -357,9 +365,12 @@ func _go_round_with_him(share: float) -> void:
 
 		return
 
+	var afar: Vector4 = AFAR_BY_TAKE[_take]
+	var apart: float = inverse_lerp(AFAR_GAPS.x, AFAR_GAPS.y, hero.distance_to(_place_of_his()))
+
 	_seen = _seen.lerp(hero.lerp(_place_of_his(), 0.45) + Vector3.UP * 1.3, share)
-	_lens.fov = AFAR.z
-	_lens.global_position = hero + _way.cross(Vector3.UP) * AFAR.x + Vector3.UP * AFAR.y
+	_lens.fov = lerpf(_lens.fov, lerpf(afar.z, afar.w, clampf(apart, 0.0, 1.0)), pow(share, 1.5))
+	_lens.global_position = hero + _way.cross(Vector3.UP) * afar.x + Vector3.UP * afar.y
 	_lens.look_at(_seen)
 
 

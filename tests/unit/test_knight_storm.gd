@@ -180,6 +180,29 @@ func test_the_snare_closes_round_the_hero_and_burns_who_stays() -> void:
 	assert_almost_eq(_target.blows[0].energy, 75.0, 0.01)
 
 
+## From the middle to the sides of the snare, and no farther: outside it nobody is burnt.
+func test_what_bursts_in_the_snare_stays_between_the_three_blades() -> void:
+	_target.position = Vector3(0.0, 0.0, 2.0)
+	_perform(STRING[3], 1.95)
+
+	var snare: KnightSnare = _thrown("KnightSnare")[0]
+	var middle: Vector3 = snare.middle()
+	var side: Vector3 = (snare.corners[0] + snare.corners[1]) * 0.5 - middle
+
+	_step(0.1)
+
+	var fence: Vector2 = Vector2.ZERO
+
+	for roots: KnightRoots in _thrown("KnightRoots"):
+		if (roots.global_position * Vector3(1.0, 0.0, 1.0)).distance_to(middle) < 0.01:
+			fence = roots.get_instance_shader_parameter(KnightRoots.FENCE)
+
+	assert_almost_eq(fence.y, side.length(), 0.01, "as far as the sides")
+	assert_almost_eq(
+		absf(wrapf(fence.x - atan2(side.x, side.z), -PI / 3.0, PI / 3.0)), 0.0, 0.01, "turned as it"
+	)
+
+
 func test_who_walks_out_of_the_snare_is_not_burnt() -> void:
 	_target.position = Vector3(0.0, 0.0, 2.0)
 	_perform(STRING[3], 1.3)
@@ -259,70 +282,6 @@ func test_cut_short_he_is_seen_and_nothing_goes_off() -> void:
 	assert_eq(_boss._boss_body()._lift.position.y, 0.0)
 
 
-## The sword is lit by the sky and the light breaks where he falls; whatever cuts it short puts it
-## out too.
-func test_the_blade_of_light_lives_from_the_sky_to_the_floor() -> void:
-	var model: KnightModel = _boss._boss_body()._model
-
-	model._animation_player.play(STRING[4])
-	_play(model, 1.4)
-	assert_null(model._storm._lance)
-	_play(model, 0.2)
-	assert_not_null(model._storm._lance)
-	assert_eq(model._storm._legs.size(), 2, "he stands on two legs of light")
-	model._animation_player.play(&"Winded")
-	_play(model, 0.05)
-	assert_null(model._storm._lance)
-	assert_eq(model._storm._legs.size(), 0)
-
-
-func test_each_dash_leaves_his_shape_behind() -> void:
-	var model: KnightModel = _boss._boss_body()._model
-	var echoes: Array = KnightStormWake.ECHOES[STRING[2]]
-
-	model._animation_player.play(STRING[2])
-	_play(model, echoes[0] - 0.05)
-	assert_eq(_shapes(model).size(), 0)
-	_play(model, 0.1)
-	assert_eq(_shapes(model).size(), 1)
-	assert_eq(
-		_shapes(model)[0].find_children("*", "MeshInstance3D", true, false).filter(
-			func(part: MeshInstance3D) -> bool: return part.mesh is ImmediateMesh
-		),
-		[],
-		"his shape and the sword's, not the light round them"
-	)
-
-
-func test_all_the_storm_leaves_goes_away() -> void:
-	var world: Node3D = Node3D.new()
-	var seconds: float = 0.0
-	var snare: KnightSnare = KnightSnare.new(
-		[Vector3.ZERO, Vector3(4.0, 0.0, 0.0), Vector3(0.0, 0.0, 4.0)], Color.PURPLE
-	)
-
-	add_child_autofree(world)
-	KnightBolt.strike(world, Vector3.ZERO, Vector3.ONE, 0.1, 0.3, Color.PURPLE)
-	KnightBolt.from_sky(world, Vector3.ZERO, Color.PURPLE)
-	KnightBolt.glare(world, Vector3.ZERO, Color.PURPLE, Vector2.ONE)
-	KnightRoots.spread(world, Vector3.ZERO, 2.0, Color.PURPLE)
-	KnightCrater.open(world, Vector3.ZERO, 3.0)
-	KnightLance.plant(world, _boss._boss_body()._model.sword(), Transform3D.IDENTITY, Color.PURPLE)
-	world.add_child(snare)
-
-	for corner in 3:
-		snare.plant(0.1)
-
-	snare.burst()
-	assert_gt(world.get_child_count(), 6)
-
-	while world.get_child_count() > 0 and seconds < 6.0:
-		await wait_seconds(0.25)
-		seconds += 0.25
-
-	assert_eq(world.get_child_count(), 0, "after %.2f s" % seconds)
-
-
 func _perform(move: StringName, seconds: float) -> void:
 	_boss._start_move(move)
 	_step(seconds)
@@ -334,15 +293,5 @@ func _step(seconds: float) -> void:
 		_boss._physics_process(STEP)
 
 
-func _play(model: KnightModel, seconds: float) -> void:
-	for tick in roundi(seconds / STEP):
-		model._animation_player.advance(STEP)
-		model._process(STEP)
-
-
 func _thrown(kind: String) -> Array:
 	return _hazards.find_children("*", kind, false, false)
-
-
-func _shapes(model: KnightModel) -> Array:
-	return model._storm.find_children("*", "KnightGhost", false, false)

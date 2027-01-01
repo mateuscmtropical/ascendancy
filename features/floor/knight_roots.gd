@@ -7,8 +7,11 @@ extends MeshInstance3D
 const LOOK: Shader = preload("res://features/floor/knight_roots.gdshader")
 const GROWN: StringName = &"grown"
 const AGE: StringName = &"age"
+## The fence they do not go past (KnightSnare): a triangle round the middle, turned so much (rad),
+## with its sides so far from it (m; 0: none).
+const FENCE: StringName = &"fence"
 const SHAPES: int = 4
-const ARMS: int = 8
+const ARMS: int = 9
 ## Of the way a thread goes, in radii: each joint, how much it turns there (rad), and how strongly
 ## it comes back to the straight way out.
 const STEP: float = 0.075
@@ -20,13 +23,13 @@ const REACH: Vector2 = Vector2(0.62, 1.0)
 const FORK_CHANCE: float = 0.5
 const FORK_TURN: Vector2 = Vector2(0.45, 1.05)
 const FORK_LENGTH: float = 0.62
-const FORK_WIDTH: float = 0.55
-const FORKS: int = 2
+const FORK_WIDTH: float = 0.52
+const FORKS: int = 3
 ## Above the folds of the carpet of his hall.
 const LIFT: float = 0.135
 ## Width of the thickest thread for each metre the root is wide, and at least (m).
-const WIDTH: float = 0.013
-const LEAST_WIDTH: float = 0.026
+const WIDTH: float = 0.011
+const LEAST_WIDTH: float = 0.024
 const SECONDS: float = 1.5
 const GROW_SECONDS: float = 0.12
 
@@ -48,20 +51,10 @@ static func spread(
 	seconds: float = SECONDS,
 	grows: float = GROW_SECONDS
 ) -> KnightRoots:
-	var roots: KnightRoots = KnightRoots.new()
-
-	if _look == null:
-		_look = ShaderMaterial.new()
-		_look.shader = LOOK
-
-		for shape in SHAPES:
-			_shapes.append(_shape(shape))
+	var roots: KnightRoots = sample()
 
 	roots._seconds = seconds
 	roots._grows = grows
-	roots.mesh = _shapes.pick_random()
-	roots.material_override = _look
-	roots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	roots.top_level = true
 	roots.extra_cull_margin = 0.5
 	roots.position = spot + Vector3.UP * LIFT
@@ -72,6 +65,25 @@ static func spread(
 	roots.set_instance_shader_parameter(&"variety", randf())
 	roots.set_instance_shader_parameter(GROWN, 0.0)
 	world.add_child(roots)
+
+	return roots
+
+
+## One that only stands there, for who draws it before its time (KnightStorm.warm).
+static func sample() -> KnightRoots:
+	var roots: KnightRoots = KnightRoots.new()
+
+	if _look == null:
+		_look = ShaderMaterial.new()
+		_look.shader = LOOK
+
+		for shape in SHAPES:
+			_shapes.append(_shape(shape))
+
+	roots._seconds = INF
+	roots.mesh = _shapes.pick_random()
+	roots.material_override = _look
+	roots.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	return roots
 

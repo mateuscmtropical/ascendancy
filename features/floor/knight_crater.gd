@@ -1,24 +1,26 @@
 class_name KnightCrater
 extends Node3D
-## The floor where the forsworn knight falls with all he has (owner, 2026-12-31, on the fight he
-## gave as a model: the slabs that stand up round the blow): slabs that jump up round the place,
-## leaning out of it, with stones thrown about; after a while they go back into the ground. Drawing
-## only. Numbers of Claude, the owner chose none.
+## The floor where the blade of the forsworn knight goes in with all he has (owner, 2026-12-31, on
+## the fight he gave as a model: the slabs that stand up round the blow): a few slabs, none like
+## another, that jump up round the place as the sides of a bowl, with stones thrown about; after a
+## while they go back into the ground. Drawing only. Numbers of Claude, the owner chose none.
 
 const STONE: Texture2D = preload("res://art/wilds/T_Boulder.png")
 const CHIP: Mesh = preload("res://art/vfx/debris/rock_chunk.tres")
 const COLOR: Color = Color(0.3, 0.3, 0.36)
-const SLABS: int = 7
+const SLABS: int = 6
+## How much of the ring each takes, against the others.
+const SHARES: Vector2 = Vector2(0.55, 1.6)
 ## Of the radius: where a slab starts and where it ends; and how thick (m) it is.
-const INNER: Vector2 = Vector2(0.16, 0.26)
-const OUTER: Vector2 = Vector2(0.72, 1.05)
-const THICKNESS: float = 0.26
+const INNER: Vector2 = Vector2(0.12, 0.36)
+const OUTER: Vector2 = Vector2(0.66, 1.14)
+const THICKNESS: float = 0.2
 ## Between two slabs, as a share of one; how far (degrees) each one leans and how high (m) it is.
-const GAP: float = 0.06
-const LEANS: Vector2 = Vector2(9.0, 21.0)
-const RISES: float = 0.08
+const GAP: float = 0.07
+const LEANS: Vector2 = Vector2(7.0, 22.0)
+const RISES: float = 0.05
 const UP_SECONDS: float = 0.11
-const STAYS_SECONDS: float = 3.2
+const STAYS_SECONDS: float = 2.6
 const DOWN_SECONDS: float = 1.1
 const CHIPS: int = 22
 
@@ -30,21 +32,11 @@ var _random: RandomNumberGenerator = RandomNumberGenerator.new()
 static func open(world: Node, spot: Vector3, radius: float) -> KnightCrater:
 	var crater: KnightCrater = KnightCrater.new()
 
-	if _look == null:
-		_look = StandardMaterial3D.new()
-		_look.albedo_color = COLOR
-		_look.albedo_texture = STONE
-		_look.roughness = 0.95
-		_look.uv1_triplanar = true
-		_look.uv1_scale = Vector3.ONE * 0.55
-
+	_dress()
 	crater.top_level = true
 	crater.position = spot
 	world.add_child(crater)
-
-	for slab in SLABS:
-		crater._raise(slab, radius)
-
+	crater._break_up(radius)
 	crater._throw_chips(radius)
 	crater.create_tween().tween_callback(crater.queue_free).set_delay(
 		UP_SECONDS + STAYS_SECONDS + DOWN_SECONDS
@@ -53,18 +45,56 @@ static func open(world: Node, spot: Vector3, radius: float) -> KnightCrater:
 	return crater
 
 
-func _raise(index: int, radius: float) -> void:
+## A slab that only lies there, for who draws it before its time (KnightStorm.warm).
+static func sample() -> MeshInstance3D:
 	var slab: MeshInstance3D = MeshInstance3D.new()
-	var turn: float = TAU * (index + _random.randf_range(-0.12, 0.12)) / SLABS
+
+	_dress()
+	slab.mesh = KnightCrater._slab(0.5, 1.0, RandomNumberGenerator.new())
+	slab.material_override = _look
+
+	return slab
+
+
+static func _dress() -> void:
+	if _look != null:
+		return
+
+	_look = StandardMaterial3D.new()
+	_look.albedo_color = COLOR
+	_look.albedo_texture = STONE
+	_look.roughness = 0.95
+	_look.uv1_triplanar = true
+	_look.uv1_scale = Vector3.ONE * 0.55
+
+
+## All the way round, one slab after the other.
+func _break_up(radius: float) -> void:
+	var shares: Array = range(SLABS).map(
+		func(_slab: int) -> float: return _random.randf_range(SHARES.x, SHARES.y)
+	)
+	var whole: float = shares.reduce(func(sum: float, share: float) -> float: return sum + share)
+	var turn: float = _random.randf() * TAU
+
+	for share: float in shares:
+		var half: float = PI * share / whole
+
+		_raise(turn + half, half * (1.0 - GAP), radius)
+		turn += half * 2.0
+
+
+## A slab that way (rad), so wide to each side (rad).
+func _raise(turn: float, half: float, radius: float) -> void:
+	var slab: MeshInstance3D = MeshInstance3D.new()
 	var lean: float = deg_to_rad(_random.randf_range(LEANS.x, LEANS.y))
 	var out: Basis = Basis(Vector3.UP, turn)
 	var stands: Transform3D = Transform3D(
-		out * Basis(Vector3.RIGHT, -lean), Vector3.UP * RISES * _random.randf_range(0.5, 1.5)
+		out * Basis(Vector3.RIGHT, -lean), Vector3.UP * RISES * _random.randf_range(0.0, 2.0)
 	)
 	var buried: Transform3D = Transform3D(out, Vector3.DOWN * THICKNESS * 1.6)
 	var moving: Tween = create_tween()
 
-	slab.mesh = _slab(radius)
+	slab.mesh = _slab(half, radius, _random)
 	slab.material_override = _look
 	slab.transform = buried
 	add_child(slab)
@@ -79,16 +109,17 @@ func _raise(index: int, radius: float) -> void:
 
 
 ## A slice of a broken ring, ahead (+Z) of the middle.
-func _slab(radius: float) -> ArrayMesh:
+static func _slab(half: float, radius: float, random: RandomNumberGenerator) -> ArrayMesh:
 	var tool: SurfaceTool = SurfaceTool.new()
-	var half: float = PI / SLABS * (1.0 - GAP)
 	var rim: PackedVector3Array = []
 
-	for share: float in [-1.0, -0.2 + _random.randf() * 0.4, 1.0]:
-		rim.append(_at(half * share, radius * _random.randf_range(OUTER.x, OUTER.y)))
+	for share: float in [-1.0, -0.35, 0.3, 1.0]:
+		var turn: float = half * (share + random.randf_range(0.0, 0.25) * signf(-share))
 
-	rim.append(_at(half, radius * _random.randf_range(INNER.x, INNER.y)))
-	rim.append(_at(-half, radius * _random.randf_range(INNER.x, INNER.y)))
+		rim.append(_at(turn, radius * random.randf_range(OUTER.x, OUTER.y)))
+
+	rim.append(_at(half, radius * random.randf_range(INNER.x, INNER.y)))
+	rim.append(_at(-half, radius * random.randf_range(INNER.x, INNER.y)))
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_smooth_group(-1)
 

@@ -12,20 +12,25 @@ const CHEST: float = 1.15
 const ROOM: float = 1.0
 const TURNS: Array[float] = [0.0, 35.0, -35.0, 70.0, -70.0, 110.0, -110.0, 145.0, -145.0, 180.0]
 ## The bolt he goes in, and the roots he leaves and comes back on: metres and seconds.
-const BOLT_WIDTH: float = 0.12
+const BOLT_WIDTH: float = 0.085
 const BOLT_SECONDS: float = 0.42
 const ROOTS_LEFT: Vector2 = Vector2(1.1, 0.8)
 const ROOTS_BACK: Vector2 = Vector2(1.9, 1.4)
-## Behind a corner of the snare, looking into it (m), and the roots of the blade there.
+## Behind a corner of the snare, looking into it (m); the roots of the blade there, how wide the
+## floor breaks round it, and the bolt that falls on it.
 const BEHIND: float = 0.6
-const CORNER_ROOTS: float = 1.5
+const CORNER_ROOTS: float = 1.7
+const CORNER_CRATER: float = 0.75
+const CORNER_BOLT: float = 0.085
 ## He stops this far (m) short of the middle of the mark: the point of the blade is on it.
 const SHORT: float = 1.5
 ## The roots that grow on the mark outlive it so many seconds once he is down.
-const MARK_COOLS: float = 2.2
-const SKY_BOLTS: int = 5
+const MARK_COOLS: float = 2.4
+const MARK_CRATER: float = 1.45
+## Bolts that come down where he falls, and how far (m) from the point.
+const SKY_BOLTS: int = 2
+const SKY_ASIDE: float = 0.7
 const GLARE: Vector2 = Vector2(7.0, 6.0)
-const BURST_GLARE: Vector2 = Vector2(16.0, 15.0)
 const SNAP: AudioStream = preload("res://art/audio/volt_snap.tres")
 const STRIKE: AudioStream = preload("res://art/audio/volt_strike.wav")
 const THUNDER: AudioStream = preload("res://art/audio/volt_thunder.wav")
@@ -62,6 +67,32 @@ func _init(boss: Boss, world: Node3D, plan: Dictionary, color: Color) -> void:
 	_blinks = plan.get("blinks", [])
 	_plants = plan.get("snare", {}).get("plants", [])
 	_mark = plan.get("mark", {}).get("seconds", Vector4.INF)
+
+
+## Each look of it drawn once under the hero as the place loads: the first bolt of the fight would
+## stop the game while the card learns it (EffectPrewarm).
+static func warm(hero: Node3D) -> void:
+	var sample: Node3D = Node3D.new()
+
+	if hero.has_node(^"KnightStormSample"):
+		sample.free()
+
+		return
+
+	sample.name = "KnightStormSample"
+
+	for part: Node3D in [
+		KnightBolt.sample(),
+		KnightRoots.sample(),
+		KnightSnare.sample(),
+		KnightLance.sample(),
+		KnightCrater.sample(),
+		KnightGhost.sample(),
+	]:
+		part.top_level = false
+		sample.add_child(part)
+
+	EffectPrewarm.keep(sample, hero)
 
 
 ## A frame of the blow, with so many seconds of it gone.
@@ -228,6 +259,8 @@ func _plant(until_burst: float) -> void:
 	_snare.plant(until_burst)
 	KnightLance.plant(_world, sword, sword.global_transform, _color)
 	KnightRoots.spread(_world, corner, CORNER_ROOTS, _color)
+	KnightCrater.open(_world, corner, CORNER_CRATER)
+	KnightBolt.from_sky(_world, corner, _color, CORNER_BOLT)
 	KnightBolt.glare(_world, corner + Vector3.UP, _color, GLARE)
 	Destruction.play_sound_at(SNAP, corner, SNAP_LOUD, _boss)
 
@@ -242,6 +275,7 @@ func _burst() -> void:
 
 	_snare.burst()
 	_snare = null
+	KnightBolt.flash(_world, middle, _color)
 	_shake(middle)
 	Destruction.play_sound_at(STRIKE, middle, BURST_LOUD, _boss)
 
@@ -288,14 +322,13 @@ func _land() -> void:
 
 	_is_over = true
 	_roots.flare(MARK_COOLS)
-	KnightCrater.open(_world, _spot, radius)
-	KnightBolt.glare(_world, _spot + Vector3.UP * 2.0, _color, BURST_GLARE)
+	KnightCrater.open(_world, _spot, MARK_CRATER)
+	KnightBolt.flash(_world, _spot, _color)
 
 	for bolt in SKY_BOLTS:
 		var way: Vector3 = Vector3.BACK.rotated(Vector3.UP, TAU * (bolt + randf()) / SKY_BOLTS)
-		var foot: Vector3 = _spot + way * radius * randf_range(0.3, 1.0)
 
-		KnightBolt.from_sky(_world, foot, _color)
+		KnightBolt.from_sky(_world, _spot + way * SKY_ASIDE * bolt, _color)
 
 	if offset.length() <= radius:
 		_hurt(_plan["mark"]["energy"], offset)
