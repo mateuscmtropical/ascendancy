@@ -19,6 +19,7 @@ const KITS: Array[String] = [
 	"res://art/dungeons/keep_kit.glb",
 	KeepWorks.KIT,
 	SealedKeep.GATEHOUSE,
+	"res://art/dungeons/fallen_kit.glb",
 ]
 const BOSS: StringName = &"boss_2"
 const TITLE: String = "The Forsworn Keep"

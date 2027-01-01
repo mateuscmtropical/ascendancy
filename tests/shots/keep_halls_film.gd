@@ -1,7 +1,8 @@
 extends Node3D
 ## A masmorra fechada das armaduras vivas (KeepHalls) por dentro, sem o mundo em volta, para olhar e
 ## gravar (Movie Maker, --fixed-fps 30). Tomadas ([--takes=nome,...]; sem isso, as de TAKES):
-##   fotos: uma foto por vista de VIEWS em --out=<pasta>, com o que ela custa em desenhos e memória;
+##   fotos: uma foto por vista de VIEWS (ou só as de --views=<nome,...>) em --out=<pasta>, com o que
+##   ela custa em desenhos e memória;
 ##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
 ##   fall: cai na cripta e acorda no fogo da entrada;
@@ -28,6 +29,10 @@ const VIEWS: Array[Array] = [
 	["trono", Vector3(42.6, 5.6, -20.0), Vector3(-9.0, 8.6, -20.0)],
 	["trono_perto", Vector3(12.0, 5.4, -10.0), Vector3(-9.0, 7.0, -20.6)],
 	["grade", Vector3(0.6, 5.2, 4.4), Vector3(-3.0, 5.6, -20.0)],
+	["morto_tumulo", Vector3(54.5, -2.1, 45.5), Vector3(52.6, -2.8, 44.1)],
+	["morto_galeria", Vector3(95.1, -1.8, 51.9), Vector3(93.2, -3.15, 49.8)],
+	["morto_rei", Vector3(52.0, 4.5, -21.2), Vector3(53.9, 3.6, -23.5)],
+	["ossos", Vector3(64.8, -2.3, 48.6), Vector3(66.2, -3.1, 49.8)],
 ]
 const PHOTO_FRAMES: int = 24
 ## O passeio: [de onde, para onde, olha para (de), olha para (até), segundos].
@@ -182,10 +187,14 @@ func _run() -> void:
 
 
 func _take_photos() -> void:
+	var wanted: PackedStringArray = _arguments.get("--views", "").split(",", false)
+
 	_show_words(false)
 	_lens.make_current()
 
-	for view in VIEWS:
+	for view in VIEWS.filter(
+		func(one: Array) -> bool: return wanted.is_empty() or one[0] in wanted
+	):
 		_player.global_position = view[1] + Vector3.DOWN * 1.6
 		_player.hide()
 		_player.set_physics_process(false)
