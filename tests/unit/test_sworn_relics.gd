@@ -26,6 +26,9 @@ const ARMS: Dictionary[String, Dictionary] = {
 	"sworn_shields": {"res://art/weapons/escudo_do_juramento.glb": "M_ShieldFace"},
 }
 const COLOSSUS_TALL: Vector2 = Vector2(5.5, 7.5)
+## Um escudo da parede tem ao menos isto de altura; espaço maior que ROW_GAP separa as fileiras.
+const SHIELD_TALL: float = 1.0
+const ROW_GAP: float = 0.05
 const TOMB_HALF: Vector2 = Vector2(0.62, 1.25)
 const AWAY: float = 3.0
 ## Até onde a vista entra na parede de um túmulo antes de dar nela: os arcos são rasos.
@@ -68,6 +71,21 @@ func test_the_arms_on_the_walls_look_like_the_ones_of_the_game() -> void:
 			assert_eq(ours.albedo_texture, theirs.albedo_texture, piece)
 			assert_eq(ours.metallic, theirs.metallic, piece)
 			assert_true(ours.vertex_color_use_as_albedo, "o tempo escurece a arma")
+
+
+## Da porta do salão, a 20 m, duas fileiras de escudos pequenos liam como rabiscos vermelhos.
+func test_the_shields_on_the_wall_are_told_from_the_door() -> void:
+	var heights: PackedFloat32Array = _heights_of("sworn_shields", "M_ShieldFace")
+	var foot: float = heights[0]
+	var tallest: float = 0.0
+
+	for index in range(1, heights.size()):
+		if heights[index] - heights[index - 1] > ROW_GAP:
+			foot = heights[index]
+
+		tallest = maxf(tallest, heights[index] - foot)
+
+	assert_gt(tallest, SHIELD_TALL)
 
 
 func test_what_stands_in_the_way_stops_who_walks() -> void:
@@ -139,6 +157,24 @@ func _mesh_of(model: String) -> Mesh:
 	var scene: Node = autofree((load(model) as PackedScene).instantiate())
 
 	return (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+
+
+## A que altura está cada ponto desse material na peça, de baixo para cima.
+func _heights_of(piece: String, slot: String) -> PackedFloat32Array:
+	var mesh: Mesh = DungeonKit.of(KIT).mesh_of(piece)
+	var heights: PackedFloat32Array = []
+
+	for surface in mesh.get_surface_count():
+		if mesh.surface_get_material(surface).resource_name == slot:
+			var spots: PackedVector3Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+
+			heights.append_array(
+				Array(spots).map(func(spot: Vector3) -> float: return spot.y) as Array
+			)
+
+	heights.sort()
+
+	return heights
 
 
 func _material(mesh: Mesh, slot: String) -> BaseMaterial3D:
