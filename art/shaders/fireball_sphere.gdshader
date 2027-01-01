@@ -78,6 +78,9 @@ uniform float back_holes = 0.9;
 // keeps smoke only this far (in heat) from the flames.
 uniform float hall_fire_share : hint_range(0.0, 1.0) = 0.62;
 uniform float hall_soot_band : hint_range(0.01, 1.0) = 0.3;
+// How hard the eye's nearness eats the shell there: nothing of it is left where it would have to be
+// tinted glass (near under 0.25), which is where the hero stands.
+uniform float hall_near_bite = 3.4;
 uniform sampler2D depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
 
 // 0 = just burst, 1 = gone (Fireball drives it).
@@ -210,7 +213,7 @@ void fragment() {
 	float tongues = (1.0 - smoothstep(0.0, tongue_limb, facing)) * (1.0 - noise) * tongue_bite;
 	float near = smoothstep(near_fade.x, near_fade.y, -VERTEX.z);
 	float cover_value = (noise - 0.5) * 1.6 + thickness * 0.4 + 0.3 + solid - erosion * 1.4
-			- bottom - tongues - (1.0 - near) * 2.4
+			- bottom - tongues - (1.0 - near) * mix(2.4, hall_near_bite, indoors)
 			// The far half (drawn only up close) is holed more, so what burns inside shows through.
 			- (FRONT_FACING ? 0.0 : back_holes);
 	float cover_pixel = max(fwidth(cover_value), 0.002);

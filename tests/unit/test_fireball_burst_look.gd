@@ -198,6 +198,11 @@ func test_in_a_hall_the_shell_opens_where_its_fire_goes_out() -> void:
 	assert_eq(inside.get_instance_shader_parameter(&"indoors"), 1.0)
 	assert_eq(outside.get_instance_shader_parameter(&"indoors"), 0.0, "it cools into smoke")
 	assert_string_contains(fire.shader.code, "soft_cover *= mix(1.0, soot, indoors);")
+	assert_string_contains(
+		fire.shader.code,
+		"(1.0 - near) * mix(2.4, hall_near_bite, indoors)",
+		"and never on the hero"
+	)
 	assert_lt(share * KeepGloom.BRIGHTNESS, WorldLook.new().day_exposure)
 
 
