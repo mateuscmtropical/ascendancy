@@ -111,6 +111,27 @@ func test_the_stop_gives_the_time_back_by_itself() -> void:
 	assert_false(HitFreeze.is_held(_player))
 
 
+## The ribbon grew old while the arm was held: it was gone by the end of the stop, and the rest of
+## the cut began another one (seen in the film of 2027-01-01).
+func test_what_the_blade_left_in_the_air_waits_with_the_arm() -> void:
+	var ribbon: BladeTrail = _hands._carried.main_trail
+	var left: PackedFloat32Array
+
+	_fighter.freeze.attacker_freeze_ms[HitFreeze.Tier.SWORD] = 60000
+	_spawn_boar(CREATURE_AHEAD).set_physics_process(false)
+	_hands.set_armed(true)
+	_fighter.request_attack(UnarmedFighter.Attack.SLASH)
+	await wait_for_signal((_player.get_node("BlowFeel") as BlowFeel).blow_felt, 5.0)
+	left = ribbon._ages.duplicate()
+	assert_gt(left.size(), 0)
+	await wait_seconds(ribbon.life_seconds)
+	assert_eq(ribbon._ages, left)
+
+	(_player.get_meta(HitFreeze.HOLD) as SceneTreeTimer).time_left = 0.0
+	await wait_process_frames(3)
+	assert_ne(ribbon._ages, left, "and goes on with it")
+
+
 func test_two_hands_on_the_hilt_pause_the_attacker_longer() -> void:
 	_spawn_boar(CREATURE_AHEAD)
 	_hands.set_armed(true)
