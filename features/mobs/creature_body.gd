@@ -253,7 +253,7 @@ func follow(
 	_bar.visible = _bar_seconds > 0.0 or _is_marked
 	_show_fill(health_share)
 	_stride_way = _feet.walk(delta, ground_speed) if _feet != null else 1.0
-	CreatureStride.show_step(self, ground_speed, walk_speed, is_wary)
+	_pace(ground_speed, walk_speed, is_wary)
 	_hold_over_head()
 
 	if is_shaking or _capsule.position.z != 0.0:
@@ -377,6 +377,11 @@ func _leave_fight() -> void:
 
 	if _crystal != null:
 		_crystal.visible = false
+
+
+## O clipe do passo de agora. O corpo de um chefe o troca para sair do golpe andando.
+func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
+	CreatureStride.show_step(self, ground_speed, walk_speed, is_wary)
 
 
 func _play_once(clip: StringName, speed: float = 1.0) -> void:
