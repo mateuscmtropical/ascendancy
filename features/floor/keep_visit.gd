@@ -58,12 +58,10 @@ static func begin(world: OpenWorld) -> void:
 	)
 
 
+## Os níveis vêm de uma vez, e não ganhos: subir cada um tocaria o som e abriria a faixa dele.
 static func outfit(combat: PlayerCombat, bag: Inventory) -> void:
-	var level: int = BossCatalog.of(KeepHalls.BOSS)["level"]
-
-	for past in range(1, level):
-		combat.earn_xp(PlayerCombat.XP_PER_LEVEL * past)
-
+	combat.set_level(BossCatalog.of(KeepHalls.BOSS)["level"])
+	combat.unspent_points = PlayerCombat.POINTS_PER_LEVEL * (combat.level - 1)
 	combat.spend_points(SPENT)
 	BAG.keys().map(func(item: StringName) -> void: bag.add_item(item, BAG[item]))
 	bag.equip(WEAPON)
