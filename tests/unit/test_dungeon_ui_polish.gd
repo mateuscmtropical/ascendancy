@@ -77,6 +77,7 @@ func test_modal_input_guard_blocks_inventory_and_level_up() -> void:
 	_press(InventoryScreen.TOGGLE_ACTION)
 	assert_true(bag.visible, "E opens normally once modal closes")
 	bag.set_open(false)
+	await wait_process_frames(2)  # Let the menu free the replaced footer.
 
 
 func test_boss_bar_layer_and_narrow_width_clamp() -> void:
@@ -201,6 +202,7 @@ func test_level_up_notice_footer_fits_panel_and_badge_tooltip_updates() -> void:
 	combat.unspent_points = 2
 	notice.forget_levels()
 	assert_eq(notice._badge.tooltip_text, "2 unspent points")
+	await wait_process_frames(2)  # Flush queue_free on the old point controls.
 
 
 func test_inventory_detail_five_stat_compare_clears_equip_button() -> void:
