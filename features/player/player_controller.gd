@@ -164,6 +164,7 @@ func _physics_process(delta: float) -> void:
 	_gait.tick_slow(delta)
 	_fighter.is_on_the_move = not input_vector.is_zero_approx()
 	_fighter.asked_flourish = BlowTravel.kind_toward(_asked_velocity(input_vector), lock_facing)
+	_hands.watch_cut_button(delta, is_input_enabled)
 	_fighter.advance(delta)
 	if _combat.dodge.take_dash():
 		return  # The roll owns the body from this first legal tick.
