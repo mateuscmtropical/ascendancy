@@ -286,7 +286,7 @@ def main() -> None:
 
         for name, poses in built(rig, grip, kind, blade).items():
             clips[name + end] = poses
-            print(f"{name + end:16s} {worst(poses[::4], blade[0], BEHIND.get(kind, 0.0))}")
+            print(f"{name + end:16s} {worst(poses[::2], blade[0], BEHIND.get(kind, 0.0))}")
 
     every = round(RATE / FILE_RATE)
     write(out, rig, {name: poses[::every] for name, poses in clips.items()}, FILE_RATE)
