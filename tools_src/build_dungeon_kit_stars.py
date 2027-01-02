@@ -32,7 +32,7 @@ from dungeon_masonry import Piece, export_kit  # noqa: E402
 from gallery_frames import bracket, lay_on  # noqa: E402
 from hall_arts import CRIMSON, IVORY, NIGHT, ball, banner, clipped, medal, niche_half, painted_vault, panel, paver, pinnacle, polar, rod, roundel, sector, shine, timber, wooden  # noqa: E402
 
-LAPIS = NIGHT * 1.9
+LAPIS = vec(0.038, 0.050, 0.098)
 HOURS = ("XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI")
 BOOKS = (vec(0.55, 0.12, 0.10), vec(0.12, 0.20, 0.42), vec(0.14, 0.32, 0.20), vec(0.42, 0.26, 0.12), vec(0.30, 0.12, 0.30), vec(0.70, 0.58, 0.36), vec(0.16, 0.14, 0.15))
 

@@ -4,7 +4,7 @@ render_mode cull_back;
 // O pano pintado das abóbadas dos salões nobres da masmorra (tools_src/hall_arts.py): cor de afresco com estrelas ou
 // losangos de ouro em folha, desenhados pela posição em metros que a peça traz no UV. Sem textura.
 
-uniform vec3 ground : source_color = vec3(0.05, 0.11, 0.42);
+uniform vec3 ground : source_color = vec3(0.038, 0.085, 0.3);
 uniform vec3 leaf : source_color = vec3(0.95, 0.72, 0.3);
 uniform float cell = 1.15;
 uniform float size = 0.3;
