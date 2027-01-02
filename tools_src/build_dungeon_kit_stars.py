@@ -57,29 +57,29 @@ def night_paving(piece: Piece) -> None:
 
 def dial(piece: Piece) -> None:
     top, over = 0.022, 0.027
-    medal(piece, 13.05, 0.78, high=0.016, lip=0.14)
+    medal(piece, 13.05, 0.58, high=0.016, lip=0.14)
 
     for index in range(144):
-        paver(piece, sector(12.62, 12.98, 2.5 * index + 0.12, 2.5 * index + 2.38, 2), IVORY if index % 2 else NIGHT * 1.2, "marble", top, 0.012, 0.004)
+        paver(piece, sector(12.62, 12.98, 2.5 * index + 0.12, 2.5 * index + 2.38, 2), IVORY * 0.6 if index % 2 else NIGHT * 1.2, "pavement", top, 0.012, 0.004)
     for index in range(12):
         turn = 90.0 - 30.0 * index
         for part in range(2):
             start = turn - 15.0 + 15.0 * part
-            paver(piece, sector(11.25, 12.54, start + 0.06, start + 14.94, 6), LAPIS * piece.random.uniform(0.85, 1.1), "marble", top, 0.012, 0.005)
-            paver(piece, sector(10.98, 11.17, start + 0.06, start + 14.94, 6), CRIMSON * 1.3, "marble", top, 0.012, 0.005)
-            paver(piece, sector(6.98, 10.90, start + 0.08, start + 14.92, 6), NIGHT * piece.random.uniform(1.0, 1.35), "marble", top, 0.012, 0.005)
+            paver(piece, sector(11.25, 12.54, start + 0.06, start + 14.94, 6), LAPIS * piece.random.uniform(0.85, 1.1), "pavement", top, 0.012, 0.005)
+            paver(piece, sector(10.98, 11.17, start + 0.06, start + 14.94, 6), CRIMSON * 0.8, "pavement", top, 0.012, 0.005)
+            paver(piece, sector(6.98, 10.90, start + 0.08, start + 14.92, 6), NIGHT * piece.random.uniform(1.0, 1.35), "pavement", top, 0.012, 0.005)
         _hour(piece, HOURS[index], turn, 11.90, over)
         x, y = polar(8.95, turn)
         roundel(piece, f"sign_{BEASTS[index]}", (x, y, over), 1.50, 0.42, turned(0.0, 0.0, turn - 90.0) @ turned(-90.0), 0.05)
     for index in range(72):
-        paver(piece, sector(6.52, 6.90, 5.0 * index + 0.15, 5.0 * index + 4.85, 2), (IVORY, CRIMSON * 1.2)[index % 2], "marble", top, 0.012, 0.005)
+        paver(piece, sector(6.52, 6.90, 5.0 * index + 0.15, 5.0 * index + 4.85, 2), (IVORY * 0.6, CRIMSON * 0.75)[index % 2], "pavement", top, 0.012, 0.005)
     for index in range(24):
         turn, half, long = 15.0 * index, 7.5, (6.30, 5.0)[index % 2]
         near = 2.2
-        paver(piece, [polar(near, turn - half * 0.9), polar(near, turn), polar(long, turn)], (IVORY * 1.05, CRIMSON * 1.3)[index % 2], "marble", top, 0.012, 0.004)
-        paver(piece, [polar(near, turn), polar(near, turn + half * 0.9), polar(long, turn)], (IVORY * 0.55, CRIMSON * 0.7)[index % 2], "marble", top, 0.012, 0.004)
+        paver(piece, [polar(near, turn - half * 0.9), polar(near, turn), polar(long, turn)], (IVORY * 0.66, CRIMSON * 0.8)[index % 2], "pavement", top, 0.012, 0.004)
+        paver(piece, [polar(near, turn), polar(near, turn + half * 0.9), polar(long, turn)], (IVORY * 0.34, CRIMSON * 0.45)[index % 2], "pavement", top, 0.012, 0.004)
         rim = [polar(6.44, turn + half * share * 2.0) for share in (0.04, 0.5, 0.96)]
-        paver(piece, [polar(near + 0.2, turn + half)] + rim, NIGHT * 1.15, "marble", top - 0.002, 0.010, 0.004)
+        paver(piece, [polar(near + 0.2, turn + half)] + rim, NIGHT * 1.15, "pavement", top - 0.002, 0.010, 0.004)
     _hand(piece, 96.0, 10.7, 0.15, over + 0.010)  # a little before twelve
     _hand(piece, 121.0, 6.6, 0.24, over + 0.006)
 

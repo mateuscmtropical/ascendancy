@@ -312,7 +312,7 @@ const WORDS: Array[Array] = [
 	],
 	[
 		"Hall of oaths",
-		Vector3(55.4, 0.0, 15.0),
+		Vector3(55.1, 0.0, 15.0),
 		"THE BOOK OF OATHS\nThe gate, until the last of us.\nFourteen hands. One is scored out.",
 		2.6,
 		"Read the book"

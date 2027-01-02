@@ -47,18 +47,18 @@ def ledgers(piece: Piece, marks: tuple) -> None:
     for side in (-1, 1):
         for index in range(4):
             low = -2.0 + index
-            paver(piece, [(side * 2.0 - side * joint / 2, low + joint), (side * 2.0 - side * joint / 2, low + 1.0 - joint), (side * 1.78, low + 1.0 - joint), (side * 1.78, low + joint)], SLATE * random.uniform(0.75, 1.2))
-            paver(piece, [(-1.76 + 0.88 * index + joint, side * 2.0 - side * joint / 2), (-1.76 + 0.88 * (index + 1) - joint, side * 2.0 - side * joint / 2), (-1.76 + 0.88 * (index + 1) - joint, side * 1.72), (-1.76 + 0.88 * index + joint, side * 1.72)], SLATE * random.uniform(0.75, 1.2))
+            paver(piece, [(side * 2.0 - side * joint / 2, low + joint), (side * 2.0 - side * joint / 2, low + 1.0 - joint), (side * 1.78, low + 1.0 - joint), (side * 1.78, low + joint)], SLATE * random.uniform(0.6, 1.0))
+            paver(piece, [(-1.76 + 0.88 * index + joint, side * 2.0 - side * joint / 2), (-1.76 + 0.88 * (index + 1) - joint, side * 2.0 - side * joint / 2), (-1.76 + 0.88 * (index + 1) - joint, side * 1.72), (-1.76 + 0.88 * index + joint, side * 1.72)], SLATE * random.uniform(0.6, 1.0))
     for side, mark in zip((-1, 1), marks):
-        x, hue = side * 0.88, STONE * random.uniform(0.8, 1.15)
-        paver(piece, [(x - 0.86, -1.70), (x + 0.86, -1.70), (x + 0.86, 1.70), (x - 0.86, 1.70)], hue, "marble", 0.0, 0.016, 0.03)
+        x, hue = side * 0.88, STONE * 0.52 * random.uniform(0.8, 1.2)
+        paver(piece, [(x - 0.86, -1.70), (x + 0.86, -1.70), (x + 0.86, 1.70), (x - 0.86, 1.70)], hue, "pavement", 0.0, 0.016, 0.03)
         _rule(piece, x, 0.74, 1.58, 0.022)
         _rule(piece, x, 0.69, 1.53, 0.008)
         mark(piece, x)
     piece.solid((-2.0, -2.0, -0.45), (2.0, 2.0, 0.0))
 
 
-def _strip(piece: Piece, one: tuple, two: tuple, thick: float, hue: float = 0.72) -> None:
+def _strip(piece: Piece, one: tuple, two: tuple, thick: float, hue: float = 0.42) -> None:
     start, end = np.array(one, float), np.array(two, float)
     side = np.array((-(end - start)[1], (end - start)[0]))
     side = side / np.linalg.norm(side) * thick
@@ -79,7 +79,7 @@ def cross(piece: Piece, x: float) -> None:
         for index in range(3):
             turn = math.degrees(math.atan2(b - 0.55, a)) - 55.0 + 55.0 * index
             dx, dy = polar(0.17, turn)
-            paver(piece, [(x + a, b), (x + a + dx * 0.6 - dy * 0.28, b + dy * 0.6 + dx * 0.28), (x + a + dx, b + dy), (x + a + dx * 0.6 + dy * 0.28, b + dy * 0.6 - dx * 0.28)], 0.8, "gilt", 0.003, 0.006, 0.002)
+            paver(piece, [(x + a, b), (x + a + dx * 0.6 - dy * 0.28, b + dy * 0.6 + dx * 0.28), (x + a + dx, b + dy), (x + a + dx * 0.6 + dy * 0.28, b + dy * 0.6 - dx * 0.28)], 0.46, "gilt", 0.003, 0.006, 0.002)
     for row, half in enumerate((0.40, 0.28, 0.16)):
         _strip(piece, (x - half, -1.25 + 0.13 * row), (x + half, -1.25 + 0.13 * row), 0.052)
     _strip(piece, (x + 0.34, 0.30), (x + 0.34, -0.85), 0.026)
@@ -89,12 +89,12 @@ def cross(piece: Piece, x: float) -> None:
 
 def arms(name: str):
     def put(piece: Piece, x: float) -> None:
-        shield(piece, name, (x, 0.42, -0.062), 0.98, turned(-90.0), 0.22)
+        shield(piece, name, (x, 0.42, -0.062), 0.98, turned(-90.0), 0.0, False, "arms_worn")
         for row in range(5):
             half = (0.52, 0.46, 0.50, 0.38, 0.44)[row]
-            _strip(piece, (x - half, -0.42 - 0.20 * row), (x + half, -0.42 - 0.20 * row), 0.018, 0.55)
+            _strip(piece, (x - half, -0.42 - 0.20 * row), (x + half, -0.42 - 0.20 * row), 0.018, 0.34)
         for a in (-0.5, 0.5):
-            paver(piece, [(x + a, 1.18), (x + a + 0.10, 1.28), (x + a, 1.38), (x + a - 0.10, 1.28)], 0.8, "gilt", 0.003, 0.006, 0.002)
+            paver(piece, [(x + a, 1.18), (x + a + 0.10, 1.28), (x + a, 1.38), (x + a - 0.10, 1.28)], 0.46, "gilt", 0.003, 0.006, 0.002)
     return put
 
 
@@ -106,14 +106,14 @@ def death(piece: Piece, x: float) -> None:
     for side in (-1, 1):
         _strip(piece, (x - side * 0.48, 0.02), (x + side * 0.48, 0.52), 0.045)
         for a, b in ((-side * 0.50, 0.0), (side * 0.50, 0.54)):
-            patch([polar(0.085, one * 45.0) + np.array((a, b)) for one in range(8)], 0.75)
-    patch([(0.0, 1.16), (-0.24, 1.08), (-0.36, 0.88), (-0.35, 0.66), (-0.22, 0.54), (-0.17, 0.34), (0.17, 0.34), (0.22, 0.54), (0.35, 0.66), (0.36, 0.88), (0.24, 1.08)], 0.85)
+            patch([polar(0.085, one * 45.0) + np.array((a, b)) for one in range(8)], 0.46)
+    patch([(0.0, 1.16), (-0.24, 1.08), (-0.36, 0.88), (-0.35, 0.66), (-0.22, 0.54), (-0.17, 0.34), (0.17, 0.34), (0.22, 0.54), (0.35, 0.66), (0.36, 0.88), (0.24, 1.08)], 0.52)
     for side in (-1, 1):
-        patch([(side * 0.15 + a, 0.74 + b) for a, b in ((0.09, 0.0), (0.05, 0.08), (-0.05, 0.08), (-0.09, 0.0), (-0.04, -0.08), (0.05, -0.07))], JET * 0.6, "marble")
-        patch([(side * 0.05 - 0.008, 0.36), (side * 0.05 + 0.008, 0.36), (side * 0.05 + 0.008, 0.48), (side * 0.05 - 0.008, 0.48)], JET * 0.6, "marble")
-    patch([(0.0, 0.66), (-0.045, 0.55), (0.045, 0.55)], JET * 0.6, "marble")
+        patch([(side * 0.15 + a, 0.74 + b) for a, b in ((0.09, 0.0), (0.05, 0.08), (-0.05, 0.08), (-0.09, 0.0), (-0.04, -0.08), (0.05, -0.07))], JET * 0.6, "pavement")
+        patch([(side * 0.05 - 0.008, 0.36), (side * 0.05 + 0.008, 0.36), (side * 0.05 + 0.008, 0.48), (side * 0.05 - 0.008, 0.48)], JET * 0.6, "pavement")
+    patch([(0.0, 0.66), (-0.045, 0.55), (0.045, 0.55)], JET * 0.6, "pavement")
     for a, b in ((-1, 1), (1, -1)):
-        patch([(-0.20, -0.75 + 0.34 * a), (0.20, -0.75 + 0.34 * a), (0.0, -0.75)], 0.8)
+        patch([(-0.20, -0.75 + 0.34 * a), (0.20, -0.75 + 0.34 * a), (0.0, -0.75)], 0.46)
         _strip(piece, (x - 0.26, -0.75 + 0.37 * a), (x + 0.26, -0.75 + 0.37 * a), 0.03)
 
 
@@ -126,7 +126,7 @@ def skull() -> tuple:
     if SKULL is None:
         points, faces, hollow = skin(_skull, (-0.11, -0.13, -0.12), (0.11, 0.13, 0.13), 0.0125)
         faces = np.array([tri for face in faces for tri in ((face[0], face[1], face[2]), (face[0], face[2], face[3]))])
-        points, faces, hollow = coarser((points * SKULL_SIZE, faces, hollow), 0.037)
+        points, faces, hollow = coarser((points * SKULL_SIZE, faces, hollow), 0.030)
         # the back of it is against the wall
         SKULL = points, faces[points[faces][:, :, 1].mean(1) < 0.035], hollow
     return SKULL
@@ -145,14 +145,14 @@ def bones(piece: Piece, x: float, random) -> None:
             z += 0.20
             row += 1
             continue
-        count = int(2.0 * half / 0.205) + 1
+        count = int(2.0 * half / 0.245) + 1
         for index in range(count):
             at = (index - (count - 1) / 2.0) * (2.0 * half / max(count - 1, 1)) if count > 1 else 0.0
             way = turned(random.uniform(-9, 9), random.uniform(-8, 8), random.uniform(-24, 24))
-            size = random.uniform(0.95, 1.12)
-            hue = np.clip((1.0 - 0.80 * hollow) * random.uniform(0.62, 1.0), 0.0, 1.0)[:, None] * vec(0.92, 0.84, 0.70)
-            lay_on(piece, "bone", points * size @ way.T + (x + at, deep + random.uniform(-0.03, 0.03), z + 0.125), faces, hue, None, True)
-        z += 0.235
+            size = random.uniform(1.42, 1.62)
+            hue = np.clip((1.0 - 0.80 * hollow) * random.uniform(0.50, 0.92), 0.0, 1.0)[:, None] * vec(0.92, 0.84, 0.70)
+            lay_on(piece, "bone", points * size @ way.T + (x + at, deep + random.uniform(-0.03, 0.03), z + 0.15), faces, hue, None, True)
+        z += 0.285
         row += 1
 
 
@@ -172,13 +172,13 @@ def _ends(piece: Piece, x: float, deep: float, z: float, half: float, random) ->
 # ---------- who mourns them ----------
 
 
-def mourner(piece: Piece, place: tuple, name: str, size: float = 1.0, turn: float = 0.0, slot: str = "marble", hue: np.ndarray = None, light: float = 0.3) -> None:
+def mourner(piece: Piece, place: tuple, name: str, size: float = 1.0, turn: float = 0.0, slot: str = "statue", hue: np.ndarray = None, light: float = 0.3) -> None:
     """A man in a cloak to the ground, his hood over his face, a shield before him. His front is -Y."""
-    hue = BLACK * 1.5 if hue is None else hue
+    hue = vec(0.34, 0.34, 0.38) if hue is None else hue
     #       height, half width, half depth, how far forward, how deep its folds
     rows = (
         (0.00, 0.43, 0.40, -0.02, 0.060), (0.04, 0.415, 0.385, -0.02, 0.060), (0.22, 0.375, 0.335, -0.02, 0.052), (0.50, 0.335, 0.285, -0.02, 0.042), (0.80, 0.310, 0.250, -0.02, 0.032), (1.05, 0.305, 0.235, -0.02, 0.022), (1.25, 0.315, 0.225, -0.01, 0.014),
-        (1.38, 0.285, 0.205, 0.00, 0.010), (1.46, 0.215, 0.180, -0.01, 0.008), (1.52, 0.165, 0.175, -0.03, 0.006), (1.60, 0.158, 0.190, -0.05, 0.005), (1.70, 0.155, 0.200, -0.065, 0.005), (1.79, 0.135, 0.180, -0.060, 0.004), (1.86, 0.090, 0.125, -0.040, 0.002), (1.895, 0.030, 0.045, -0.015, 0.0),
+        (1.38, 0.285, 0.205, 0.00, 0.010), (1.46, 0.215, 0.180, -0.01, 0.008), (1.52, 0.165, 0.175, -0.03, 0.006), (1.60, 0.158, 0.190, -0.05, 0.005), (1.70, 0.155, 0.200, -0.065, 0.005), (1.79, 0.135, 0.180, -0.060, 0.004), (1.86, 0.095, 0.145, -0.075, 0.002), (1.895, 0.030, 0.045, -0.015, 0.0),
     )
     sides = 44
     around = math.tau * np.arange(sides) / sides
@@ -187,12 +187,12 @@ def mourner(piece: Piece, place: tuple, name: str, size: float = 1.0, turn: floa
         wave = np.sin(around * 11.0 + high * 1.3) * 0.6 + np.sin(around * 7.0 + 1.0 + high * 0.8) * 0.4
         grow = 1.0 + fold / wide * wave
         x, y = np.sin(around) * wide * grow, -np.cos(around) * long * grow + out
-        front = np.exp(-((np.minimum(around, math.tau - around) / 0.62) ** 2))
-        if 1.50 < high < 1.84:  # the opening of the hood: its edge comes forward, its dark goes back
-            y = y + front * 0.16 - np.exp(-(((np.minimum(around, math.tau - around) - 0.78) / 0.20) ** 2)) * 0.055
+        aside, is_open = np.minimum(around, math.tau - around), 1.50 < high < 1.84
+        hollow = is_open * (aside < 0.90)  # the opening of the hood: its edge comes forward, its dark goes back
+        y = y + hollow * 0.17 - is_open * (aside >= 0.90) * (aside < 1.25) * 0.065
         points.append(np.stack([x, y, np.full(sides, high)], 1))
         shade = 0.72 + 0.34 * wave * min(fold / 0.03, 1.0)
-        shades.append(np.where((high > 1.50) & (high < 1.84), shade * (1.0 - 0.93 * front), shade))
+        shades.append(np.where(hollow, 0.03, shade))
     points = np.concatenate(points + [np.array([(0.0, 0.01, 1.905)])])
     shades = np.clip(np.concatenate(shades + [np.array([0.9])]), 0.03, 1.3)
     faces = [(r * sides + i, r * sides + (i + 1) % sides, (r + 1) * sides + (i + 1) % sides, (r + 1) * sides + i) for r in range(len(rows) - 1) for i in range(sides)]
@@ -202,7 +202,7 @@ def mourner(piece: Piece, place: tuple, name: str, size: float = 1.0, turn: floa
     shield(piece, name, tuple(way @ (vec(0.0, -0.335, 0.94) * size) + vec(*place)), 0.62 * size, way @ turned(4.0), light, name == SWORN[-1])
     for side_of in (-1, 1):  # his hands on the edge of it
         hand = np.array([(0.0, 0.0, 0.055), (0.040, -0.020, 0.0), (0.0, -0.045, 0.0), (-0.040, -0.020, 0.0), (0.0, 0.0, -0.075)])
-        lay_on(piece, slot, (hand + (side_of * 0.235, -0.335, 1.13)) * size @ way.T + vec(*place), [(0, 3, 2), (0, 2, 1), (4, 2, 3), (4, 1, 2)], np.tile(hue * 1.6, (5, 1)), None, True)
+        lay_on(piece, slot, (hand + (side_of * 0.235, -0.335, 1.13)) * size @ way.T + vec(*place), [(0, 3, 2), (0, 2, 1), (4, 2, 3), (4, 1, 2)], np.tile(hue * 1.25, (5, 1)), None, True)
 
 
 def bearer(piece: Piece) -> None:
@@ -214,7 +214,7 @@ def bearer(piece: Piece) -> None:
 def standing(piece: Piece, x: float, name: str, random) -> None:
     """In his niche, two candles at his feet."""
     block_of(piece, "marble", (0.62, 0.34), [(0.04, 0.0), (0.04, 0.06), (0.0, 0.10), (0.0, 0.36), (0.04, 0.40), (0.04, 0.46)], (x, 0.04, 0.0), 0.17)
-    mourner(piece, (x, 0.05, 0.46), name, 1.30, 0.0, "marble", STONE * 1.1, 0.75)
+    mourner(piece, (x, 0.05, 0.46), name, 1.30, 0.0, "statue", vec(0.95, 0.93, 0.90), 0.75)
     for side in (-1, 1):
         for index in range(3):
             at = vec(x + side * (0.80 + 0.17 * (index % 2)), 0.20 - 0.15 * index, 0.46)

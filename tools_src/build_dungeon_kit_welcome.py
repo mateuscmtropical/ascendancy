@@ -29,7 +29,7 @@ from dungeon_bones import turned, vec  # noqa: E402
 from dungeon_masonry import Piece, export_kit  # noqa: E402
 from gallery_frames import bracket, lay_on, moulding, SMALL  # noqa: E402
 from gallery_sculpture import CREATURES, cast  # noqa: E402
-from hall_arts import CRIMSON, IVORY, ball, banner, block_of, lozenges, panel, rod, shine, timber, wooden  # noqa: E402
+from hall_arts import CRIMSON, IVORY, JET, ball, banner, block_of, lozenges, panel, rod, shine, timber, wooden  # noqa: E402
 from stone_figures import STANDING, hang, severed  # noqa: E402
 
 
@@ -147,7 +147,7 @@ def book_of_arms(piece: Piece, x: float) -> None:
 
 
 PIECES = {
-    "welcome_floor": lambda p: lozenges(p, IVORY * 1.0, CRIMSON * 0.95, "marble"), "welcome_north": north, "welcome_west": west, "welcome_east": east,
+    "welcome_floor": lambda p: lozenges(p, vec(0.205, 0.175, 0.140), vec(0.100, 0.028, 0.025), JET * 1.3), "welcome_north": north, "welcome_west": west, "welcome_east": east,
     "welcome_boar": lambda p: trophy(p, "boar"), "welcome_wolf": lambda p: trophy(p, "wolf"),
 }
 

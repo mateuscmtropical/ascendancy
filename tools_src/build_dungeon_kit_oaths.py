@@ -42,22 +42,22 @@ LAST = SWORN[-1]
 def star(piece: Piece) -> None:
     """Fourteen points, each half of it in the light and half in the dark, as on a chart of the winds."""
     top, gap, far, near, step = 0.021, 0.022, 4.15, 1.95, 360.0 / 14.0
-    medal(piece, 5.45, 0.80)
+    medal(piece, 5.45, 0.58)
 
     for index in range(28):
         start = index * step / 2.0
-        paver(piece, _shrunk(sector(5.0, 5.36, start, start + step / 2.0, 3), gap * 0.6), CRIMSON * 1.1 if index % 2 else IVORY * 0.9, "marble", top, 0.012, 0.006)
+        paver(piece, _shrunk(sector(5.0, 5.36, start, start + step / 2.0, 3), gap * 0.6), CRIMSON * 0.66 if index % 2 else IVORY * 0.56, "pavement", top, 0.012, 0.006)
 
     for index in range(14):
         turn, black = index * step, index == 0
         tip, valleys, heart = polar(4.82, turn), (polar(near, turn + step / 2.0), polar(near, turn - step / 2.0)), (0.0, 0.0)
         for side, valley in enumerate(valleys):
-            hue = JET * 0.8 if black else (IVORY * 1.12 if side else CRIMSON)
-            paver(piece, _shrunk([polar(0.92, turn), tip, valley, polar(0.92, turn + (0.5 - side) * step)], gap * 0.45), hue, "marble", top, 0.012, 0.006)
+            hue = JET * 0.8 if black else (IVORY * 0.66 if side else CRIMSON * 0.62)
+            paver(piece, _shrunk([polar(0.92, turn), tip, valley, polar(0.92, turn + (0.5 - side) * step)], gap * 0.45), hue, "pavement", top, 0.012, 0.006)
         rim = [polar(4.90, turn + step * share) for share in (0.08, 0.3, 0.5, 0.7, 0.92)]
-        paver(piece, _shrunk([polar(near + 0.02, turn + step / 2.0), *rim], gap), NIGHT, "marble", top, 0.012, 0.006)
+        paver(piece, _shrunk([polar(near + 0.02, turn + step / 2.0), *rim], gap), NIGHT * 0.8, "pavement", top, 0.012, 0.006)
 
-    paver(piece, [polar(0.80, 20.0 * i) for i in range(18)], NIGHT, "marble", top, 0.012, 0.01)
+    paver(piece, [polar(0.80, 20.0 * i) for i in range(18)], NIGHT * 0.8, "pavement", top, 0.012, 0.01)
     for index in range(8):
         turn = 45.0 * index
         reach = 0.66 if index % 2 == 0 else 0.40
@@ -236,7 +236,7 @@ def lectern(piece: Piece) -> None:
 
 
 PIECES = {
-    "oaths_floor": lambda p: lozenges(p, IVORY * 0.94, SLATE * 1.25), "oaths_star": star,
+    "oaths_floor": lambda p: lozenges(p, IVORY * 0.54, SLATE * 0.95), "oaths_star": star,
     "oaths_north": lambda p: stalls(p, NORTH, (*SWORN[:7], LAST), 51), "oaths_south": lambda p: stalls(p, SOUTH, SWORN[7:13], 53),
     "oaths_altar": altar, "oaths_lectern": lectern,
 }

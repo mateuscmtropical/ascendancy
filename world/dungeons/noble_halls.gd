@@ -78,7 +78,7 @@ const PROPS: Dictionary[String, Array] = {
 		["oaths_south", Vector3(44.0, 0.0, 24.0), 180.0, 1.0],
 		["oaths_altar", Vector3(64.0, 0.0, 12.0), -90.0, 1.0],
 		["oaths_star", Vector3(47.2, 0.0, 12.0), 0.0, 1.0],
-		["oaths_lectern", Vector3(55.8, 0.0, 15.0), 90.0, 1.0],
+		["oaths_lectern", Vector3(55.8, 0.0, 15.0), -90.0, 1.0],
 	],
 	"Crypt":
 	[

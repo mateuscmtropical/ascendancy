@@ -14,9 +14,10 @@ const COALS_SHADER: Shader = preload("res://art/shaders/hot_coals.gdshader")
 const CANVAS_SHADER: Shader = preload("res://art/shaders/oil_canvas.gdshader")
 const CLOTH_SHADER: Shader = preload("res://art/shaders/hall_cloth.gdshader")
 const VAULT_SHADER: Shader = preload("res://art/shaders/painted_vault.gdshader")
-## As duas abóbadas pintadas: o céu do observatório é o padrão do sombreador; a da corte, um vinho
-## quase preto com losangos de ouro em fileira.
+## O que muda do padrão do sombreador. Das duas abóbadas pintadas, o céu do observatório é o
+## padrão; a da corte, um vinho quase preto com losangos de ouro em fileira.
 const PAINTED: Dictionary[String, Dictionary] = {
+	"arms_worn": {"worn": 0.58},
 	"court_vault":
 	{
 		"ground": Color(0.3, 0.03, 0.06),
@@ -38,6 +39,7 @@ const SHADED: Dictionary[String, Shader] = {
 	"oil": CANVAS_SHADER,
 	"candle_glow": preload("res://art/shaders/candle_glow.gdshader"),
 	"arms": CANVAS_SHADER,
+	"arms_worn": CANVAS_SHADER,
 	"arms_cloth": CLOTH_SHADER,
 	"night_vault": VAULT_SHADER,
 	"court_vault": VAULT_SHADER,
@@ -170,6 +172,8 @@ const PLAIN: Dictionary[String, Array] = {
 	"gilt": [Color(0.88, 0.62, 0.26), 0.36, 0.7],
 	"bronze": [Color(0.42, 0.28, 0.15), 0.42, 0.75],
 	"marble": [Color.WHITE, 0.34, 0.0],
+	# O piso de mármore dos salões: gasto de tanto pé, não devolve o fogo como um espelho.
+	"pavement": [Color.WHITE, 0.66, 0.0],
 	"glaze": [Color.WHITE, 0.16, 0.0],
 	"case_glass": [Color(0.8, 0.9, 1.0, 0.1), 0.04, 0.0],
 }
@@ -305,7 +309,7 @@ static func _shaded(slot: String) -> ShaderMaterial:
 		material.set_shader_parameter(&"noise_texture", FIRE_NOISE)
 
 	if shader == CANVAS_SHADER:
-		material.set_shader_parameter(&"paintings", ARMS if slot == "arms" else PAINTINGS)
+		material.set_shader_parameter(&"paintings", PAINTINGS if slot == "oil" else ARMS)
 
 	for parameter: String in PAINTED.get(slot, {}):
 		material.set_shader_parameter(parameter, PAINTED[slot][parameter])
@@ -363,7 +367,7 @@ static func _plain(slot: String) -> StandardMaterial3D:
 		SurfaceGrain.put_on(material, slot)
 
 	# Pela posição no mundo: as lajes do piso são a mesma peça e cada uma tem de ser outra pedra.
-	if slot == "marble":
+	if slot in ["marble", "pavement"]:
 		material.albedo_texture = MARBLE
 		material.uv1_triplanar = true
 		material.uv1_world_triplanar = true

@@ -16,7 +16,7 @@ from dungeon_bones import tube, turned, vec
 from dungeon_masonry import UV_SIZES, Piece
 from gallery_frames import glow, grain, grid, lay_on, leaves
 
-UV_SIZES |= {"vault": 2.0, "marble": 1.3, "gilt": 1.0, "arms": None, "arms_cloth": None, "candle_glow": 1.0, "night_vault": None, "court_vault": None, "glaze": 1.0, "bronze": 1.0, "mahogany": UV_SIZES["wood"]}
+UV_SIZES |= {"vault": 2.0, "marble": 1.3, "pavement": 1.3, "gilt": 1.0, "arms": None, "arms_worn": None, "arms_cloth": None, "candle_glow": 1.0, "night_vault": None, "court_vault": None, "glaze": 1.0, "bronze": 1.0, "mahogany": UV_SIZES["wood"]}
 
 IVORY, SLATE = vec(0.385, 0.365, 0.335), vec(0.088, 0.098, 0.125)
 CRIMSON, NIGHT, JET = vec(0.235, 0.036, 0.036), vec(0.030, 0.050, 0.145), vec(0.034, 0.033, 0.038)
@@ -104,7 +104,7 @@ def roundel(piece: Piece, name: str, middle: tuple, radius: float, light: float 
     lay_on(piece, "gilt", rows @ turn.T + vec(*middle), faces, hues, None, True)
 
 
-def shield(piece: Piece, name: str, middle: tuple, size: float, turn: np.ndarray = None, light: float = 0.6, scored: bool = False) -> None:
+def shield(piece: Piece, name: str, middle: tuple, size: float, turn: np.ndarray = None, light: float = 0.6, scored: bool = False, slot: str = "arms") -> None:
     """A knight's painted shield, bellied, with a rim of gilt; the upper two thirds of his banner are on it. scored: three
     strokes of a blade across it."""
     turn, middle = (np.eye(3) if turn is None else turn), vec(*middle)
@@ -116,7 +116,7 @@ def shield(piece: Piece, name: str, middle: tuple, size: float, turn: np.ndarray
             spots.append(arms_sheet.uv(name, 0.5 + 0.47 * x * half, 0.97 - 0.66 * down))
             hues.append((light, 0.0, 0.0))
     faces = [face[::-1] for face in grid(len(SHIELD), 9)]
-    lay_on(piece, "arms", np.array(points) * size @ turn.T + middle, faces, np.array(hues), np.array(spots), True)
+    lay_on(piece, slot, np.array(points) * size @ turn.T + middle, faces, np.array(hues), np.array(spots), True)
     edge = [points[i * 9 + 8] for i in range(len(SHIELD))] + [points[i * 9] for i in range(len(SHIELD) - 1, -1, -1)]
     edge = np.array(edge + [edge[0]]) * size + (0.0, 0.005, 0.0)
     rim, faces, _ = tube(edge, np.full(len(edge), 0.022 * size + 0.006), 6, (0, 1, 0))
@@ -166,7 +166,7 @@ def wooden(piece: Piece, profile: list, at, sides: int = 12, slot: str = "mahoga
 # ---------- floors ----------
 
 
-def paver(piece: Piece, outline, hue, slot: str = "marble", top: float = 0.0, deep: float = 0.014, edge: float = 0.014) -> None:
+def paver(piece: Piece, outline, hue, slot: str = "pavement", top: float = 0.0, deep: float = 0.014, edge: float = 0.014) -> None:
     """One stone of a floor, its edge taken off. outline: its corners in (x, y), as seen from above, to the left."""
     ring = np.array(outline, float)
     area = np.sum(ring[:, 0] * np.roll(ring[:, 1], -1) - np.roll(ring[:, 0], -1) * ring[:, 1])
@@ -197,22 +197,22 @@ def clipped(outline: list, half: float = 2.0) -> list:
     return outline
 
 
-def lozenges(piece: Piece, pale: np.ndarray, dark: np.ndarray, stud: str = "") -> None:
+def lozenges(piece: Piece, pale: np.ndarray, dark: np.ndarray, stud: np.ndarray = None) -> None:
     """Paving of squares on their corners, pale and dark in turns; the same whichever way the plan turns it. stud: a small
     square of that where four of them meet."""
     joint = 0.011
     piece.prism("dark", [(-2, -2), (2, -2), (2, 2), (-2, 2)], -0.30, -0.014, "Z", 1.0)
-    small = 0.13 if stud else 0.0
+    small = 0.13 if stud is not None else 0.0
 
     for a in range(-2, 3):
         for b in range(-2, 3):
             if (a + b) % 2:
-                if stud:
+                if small:
                     outline = clipped([(a + x * small, b + y * small) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-                    paver(piece, outline, 0.9, stud, 0.0, 0.014, 0.006)
+                    paver(piece, outline, stud, edge=0.006)
                 continue
-            far = 1.0 - joint
-            outline = [(far, small), (small, far), (-small, far), (-far, small), (-far, -small), (-small, -far), (small, -far), (far, -small)] if small else [(far, 0), (0, far), (-far, 0), (0, -far)]
+            far, near = 1.0 - joint, 1.0 - joint - small
+            outline = [(near, small), (small, near), (-small, near), (-near, small), (-near, -small), (-small, -near), (small, -near), (near, -small)] if small else [(far, 0), (0, far), (-far, 0), (0, -far)]
             hue = (pale if a % 2 == 0 else dark) * piece.random.uniform(0.86, 1.10) * (1.0, piece.random.uniform(0.985, 1.01), piece.random.uniform(0.96, 1.03))
             paver(piece, clipped([(a + x * 0.999, b + y * 0.999) for x, y in outline]), hue)
 
@@ -255,7 +255,7 @@ def framed_squares(piece: Piece, field: np.ndarray, border: np.ndarray, corner: 
                 c, s = ((1, 0), (0, 1), (-1, 0), (0, -1))[turn]
                 spin = lambda a, b: (x + a * c - b * s, y + a * s + b * c)  # noqa: E731
                 paver(piece, [spin(-line, line - 0.030), spin(line - 0.030, line - 0.030), spin(line, line), spin(-line, line)], 0.95, "gilt", 0.001, 0.012, 0.002)
-                paver(piece, [spin(-line - 0.012, line + 0.012), spin(line + 0.012, line + 0.012), spin(outer - small, outer), spin(-outer + small, outer)], border * piece.random.uniform(0.85, 1.15), "marble", 0.0, 0.014, 0.008)
+                paver(piece, [spin(-line - 0.012, line + 0.012), spin(line + 0.012, line + 0.012), spin(outer - small, outer), spin(-outer + small, outer)], border * piece.random.uniform(0.85, 1.15), "pavement", 0.0, 0.014, 0.008)
 
     for a in (-2, 0, 2):
         for b in (-2, 0, 2):

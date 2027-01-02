@@ -118,7 +118,7 @@ def east(piece: Piece) -> None:
 NORTH = (-26.0, -22.0, -18.0, -14.0, -10.0, -6.0, -2.0, 2.0, 6.0, 10.0, 14.0, 18.0, 22.0, 26.0)
 SOUTH = (26.0, 22.0, 10.0, 6.0, 2.0, -2.0, -6.0, -10.0, -14.0, -18.0, -22.0, -26.0)
 PIECES = {
-    "court_floor": lambda p: framed_squares(p, JET, vec(0.085, 0.030, 0.034), IVORY * 1.05),
+    "court_floor": lambda p: framed_squares(p, JET, vec(0.085, 0.030, 0.034), IVORY * 0.6),
     "court_vault": lambda p: painted_vault(p, lambda q: vault(q, 32, 9.6, 8.0, 8.0), "court_vault", 0.7),
     "court_north": lambda p: side(p, round_of(SWORN, NORTH), (-20.0, -12.0, -4.0, 4.0, 12.0, 20.0), 3),
     "court_south": lambda p: side(p, round_of(SWORN[3:] + SWORN[:3], SOUTH), (20.0, 12.0, 4.0, -4.0, -12.0, -20.0), 5),
