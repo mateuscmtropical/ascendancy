@@ -293,6 +293,10 @@ func _drain_poise(amount: float, author: Node = null) -> void:
 	_boss_body().hop(0.0)
 	_boss_body().arm(_weapon)
 	_boss_body().perform(BROKEN_CLIP, BROKEN_SECONDS)
+	if get_parent() != null:
+		BlowSounds.play(
+			get_parent(), BlowSounds.GUARD_BROKEN, global_position + Vector3.UP * 1.3, 3.0
+		)
 
 
 func _rise(delta: float) -> void:

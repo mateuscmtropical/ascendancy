@@ -24,6 +24,9 @@ const DEPTH: float = 400.0
 const LOOK_AWAY: Vector3 = Vector3(0.0, 1.6, 12.0)
 ## O que se lê enquanto os salões são montados.
 const LEGEND: String = "Thirteen lie buried here. The last one shut the gate from the inside."
+const DOOR_WOOD: AudioStream = preload("res://art/audio/hit_wood.tres")
+const DOOR_STONE: AudioStream = preload("res://art/audio/break_stone.tres")
+const DOOR_LOUDNESS: float = 180.0
 
 var hero: Node3D
 var day_night: DayNightCycle
@@ -50,6 +53,7 @@ static func make(
 
 
 func enter() -> void:
+	_sound_door(global_position)
 	if halls != null:
 		titles.pass_through(KeepHalls.TITLE, _go_in)
 	else:
@@ -66,6 +70,7 @@ func make_ready(on_progress: Callable = Callable()) -> void:
 ## Pela porta de carvalho a tela escurece; pela de luz, a magia o leva e a tela se enche dela.
 func leave() -> void:
 	if not halls.is_crossing_the_light():
+		_sound_door(hero.global_position if hero != null else global_position)
 		titles.pass_through("", _go_out)
 
 		return
@@ -190,6 +195,14 @@ func _go_out() -> void:
 func _go_out_by_light() -> void:
 	_go_out()
 	passage.arrive(to_global(_doorstep))
+
+
+func _sound_door(spot: Vector3) -> void:
+	if not is_inside_tree():
+		return
+
+	Destruction.play_sound_at(DOOR_WOOD, spot, DOOR_LOUDNESS, self).pitch_scale = 0.68
+	Destruction.play_sound_at(DOOR_STONE, spot, DOOR_LOUDNESS * 0.5, self).pitch_scale = 0.55
 
 
 func _combat() -> PlayerCombat:

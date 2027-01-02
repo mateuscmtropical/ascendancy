@@ -33,6 +33,7 @@ func _ready() -> void:
 	layer = 5
 	_icons = ItemIcons.shared_in(self)
 	_sound.stream = PICKUP_SOUND
+	_sound.bus = &"Effects"
 	add_child(_sound)
 	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stack.add_theme_constant_override(&"separation", int(ROW_GAP))
