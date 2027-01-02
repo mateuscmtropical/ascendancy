@@ -5,6 +5,7 @@ extends Node3D
 ## mesmo jeito). O DayNightCycle escreve a luz do dia a cada quadro; este nó vem depois dele e a
 ## leva até a penumbra, então fora daqui nada muda. Cores e forças são do Claude.
 
+const GROUP: StringName = &"gloom_zones"
 const FADE_SECONDS: float = 3.0
 ## Depois do DayNightCycle e da tempestade no mesmo quadro.
 const PRIORITY: int = 50
@@ -45,6 +46,10 @@ var _clear_aerial: float = 0.0
 var _clear_scatter: float = 0.0
 
 
+func _enter_tree() -> void:
+	add_to_group(GROUP)
+
+
 func _ready() -> void:
 	process_priority = PRIORITY
 
@@ -64,6 +69,10 @@ func _process(delta: float) -> void:
 
 	if amount > 0.0 or was_dark:
 		_darken()
+
+
+func holds_camera() -> bool:
+	return _is_camera_inside()
 
 
 func _is_camera_inside() -> bool:

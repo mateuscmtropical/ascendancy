@@ -164,6 +164,11 @@ func _judge(impact: Impact) -> Hold:
 	if impact.is_spell or _creature.is_stunned():
 		return Hold.NONE
 
+	# A que espera a vez (HallGuards) não se deixa surpreender: o golpe dado antes da hora bate no
+	# aço, de qualquer lado, e a acorda.
+	if _creature.tactics.is_waiting:
+		return Hold.STEEL
+
 	if _creature._artist.holds_turn() and (has_shield or _creature._artist.is_engaged()):
 		hold = Hold.STEEL
 	elif is_raised():

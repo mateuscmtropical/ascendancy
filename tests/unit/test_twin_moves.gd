@@ -150,8 +150,8 @@ func test_two_weapons_give_a_second_what_one_gives(
 		assert_almost_eq(both / one, 1.0, ENERGY_TOLERANCE, str(blows[Grip.TWIN][moveset]))
 
 
-## A boar breaks at the second blow if the two add up to 96: two swords did it and one did not, and
-## two boars took 5% of the health instead of 34%.
+## What one of the two puts in them: that both hurt more than one weapon, in one hand or in two, is
+## WieldedWeapon.TWIN_POWER alone (test_twin_strength.gd).
 func test_the_first_two_blows_of_two_swords_are_no_stronger_than_those_of_one() -> void:
 	var first_two: Callable = func(chain: Array) -> float:
 		return FighterMoves.ENERGY_BY_MOVE[chain[0]] + FighterMoves.ENERGY_BY_MOVE[chain[1]]

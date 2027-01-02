@@ -5,10 +5,11 @@ extends Node3D
 ##   o que ela custa em desenhos, memória e tempo da placa (o quadro do meio dos últimos);
 ##   passeio, museu: a câmera anda pelos salões ou só pelo museu, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
-##   [--seed=N]: outra luta; [--care=0.8]: só se esquiva desta parte dos golpes, e leva o resto;
+##   [--seed=N]: outra luta; [--care=0.8]: só se esquiva desta parte dos golpes; [--seconds=N];
 ##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal, à queima-roupa e com o herói
 ##   dentro dela (só se pedida), com o que o pior quadro dela custa à placa;
 ##   cinza: uma armadura de cada classe, mortas no fogo e depois a ferro (só se pedida);
+##   grade: a grade que se fecha atrás do herói e sobe com o salão limpo (só se pedida);
 ##   espera: a primeira entrada, com o nome no escuro enquanto os salões se erguem (só se pedida);
 ##   throne: chega ao Aldric pelo caminho do rei e luta (BossPilot) por THRONE_SECONDS ou
 ##   [--throne=<segundos>], ou até ele cair.
@@ -18,6 +19,9 @@ extends Node3D
 ## com --strays, qual nasce fora dos salões (StrayWatch).
 
 const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "throne"]
+const LONE: Dictionary[String, StringName] = {
+	"bola": &"_film_bursts", "cinza": &"_film_ashes", "grade": &"_film_gate"
+}
 const LEDGER: String = "user://keep_halls_film_progress.cfg"
 const COMPILE_WATCH: GDScript = preload("res://tests/shots/compile_watch.gd")
 const STRAY_WATCH: GDScript = preload("res://tests/shots/stray_watch.gd")
@@ -69,15 +73,6 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 		"spells": [[6.0, 0, 3.6], [18.0, 2, 1.0]],
 	},
 }
-## A bola de fogo sozinha: [pés do herói, para onde ela vai até bater, segundos de carga].
-const BURSTS: Array[Array] = [
-	[Vector3(32.0, 0.05, 12.0), Vector3(43.0, 0.0, 12.0), 1.1],
-	[Vector3(38.0, 0.05, 17.0), Vector3(38.0, 1.4, 26.0), 1.1],
-	[Vector3(82.0, 3.25, -17.0), Vector3(76.0, 4.0, -20.0), 1.1],
-	[Vector3(32.0, 0.05, 12.0), Vector3(35.0, 0.0, 12.0), 2.0],
-	[Vector3(32.0, 0.05, 12.0), Vector3(33.4, 0.0, 12.0), 2.0],
-]
-const BURST_SECONDS: float = 3.4
 const THRONE_FROM: Vector3 = Vector3(50.0, 3.25, -20.0)
 const THRONE_LOOK: Vector3 = Vector3(-9.0, 5.4, -20.0)
 const THRONE_SECONDS: float = 40.0
@@ -189,11 +184,9 @@ func _run() -> void:
 		if tour in chosen:
 			await _film_tour(tour)
 
-	if "bola" in chosen:
-		await _film_bursts()
-
-	if "cinza" in chosen:
-		await _film_ashes()
+	for take in LONE:
+		if take in chosen:
+			await call(LONE[take])
 
 	for take in FIGHTS:
 		if take in chosen:
@@ -313,7 +306,7 @@ func _film_fight(take: String, fight: Dictionary) -> void:
 	_combat.hurt.connect(_on_hero_hurt)
 	first = Engine.get_process_frames()
 
-	while gone < fight["seconds"] and band.left() > 0:
+	while gone < float(_arguments.get("--seconds", fight["seconds"])) and band.left() > 0:
 		var delta: float = get_physics_process_delta_time()
 
 		gone += delta
@@ -347,7 +340,7 @@ func _film_bursts() -> void:
 	# Só a bola: os guardas não acordam com ela.
 	await _hold_guards(true)
 
-	for burst in BURSTS:
+	for burst in HallViews.BURSTS:
 		var calm: float
 
 		await _begin(burst[0], burst[1])
@@ -357,11 +350,16 @@ func _film_bursts() -> void:
 		print(
 			(
 				"PLACA %.1f ms antes, %.1f ms no pior quadro"
-				% [calm, (await _card_times(BURST_SECONDS)).max()]
+				% [calm, (await _card_times(HallViews.BURST_SECONDS)).max()]
 			)
 		)
 
 	_cut("bola", first)
+
+
+func _film_gate() -> void:
+	await _begin(HallGateTake.FROM, HallGateTake.INSIDE)
+	_cut("grade", await HallGateTake.play(_halls, _player, _lens))
 
 
 func _film_ashes() -> void:

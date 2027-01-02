@@ -39,6 +39,9 @@ var is_critical: bool = false
 ## Estouro de magia de área: raio da bola de fogo, que abre os anéis (BlastZones) nas plantas e o
 ## chão de cratera; 0 = não é um estouro (GroundBlast.impact_at).
 var blast_radius: float = 0.0
+## Quanto mais que um golpe comum este fere antes do teto do dano (Vitals.damage_from_energy): duas
+## armas batendo juntas têm mais que uma.
+var damage_room: float = 1.0
 
 
 func _init(

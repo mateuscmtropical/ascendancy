@@ -61,14 +61,12 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	# Quicker than the running cut and 0.3 m longer: less in each, the same per second.
 	Move.THRUST_RUNNING: 60.0,
 	Move.GREAT_THRUST_RUNNING: 75.0,
-	# Two weapons in one blow (Elden Ring's power stance): more in each than one alone and longer to
-	# wait for the next, so a combo gives what a one-handed one gives per second. The held ones have
-	# the timing and the energy of the one-handed held ones. Claude's numbers, the owner chose none.
-	# The first two no stronger than those of one sword: at 60 and 58 they broke a boar a blow sooner
-	# (two boars, twelve fights: 5% of the health lost instead of 34%).
+	# Two weapons in one blow (Elden Ring's power stance): what one of the two puts in it;
+	# WieldedWeapon.TWIN_POWER makes it the blow of both, stronger than the same one of a weapon in
+	# two hands. Claude's numbers.
 	Move.TWIN_SWEEP: 72.0,
-	Move.TWIN_RETURN: 53.0,
-	Move.TWIN_CROSS: 52.0,
+	Move.TWIN_RETURN: 55.0,
+	Move.TWIN_CROSS: 50.0,
 	Move.TWIN_SCISSOR: 45.0,
 	Move.TWIN_OPEN: 45.0,
 	Move.TWIN_STAB: 60.0,
@@ -83,7 +81,7 @@ const ENERGY_BY_MOVE: Dictionary[Move, float] = {
 	Move.TWIN_HEAVY_SMASH: 68.0 * FighterMoves.HEAVY_POWER,
 	Move.TWIN_RUNNING_CUT: 70.0,
 	Move.TWIN_RUNNING_THRUST: 69.0,
-	Move.TWIN_ROLL_CUT: 60.0,
+	Move.TWIN_ROLL_CUT: 64.0,
 	Move.TWIN_ROLL_THRUST: 69.0,
 	# A combo of each route gives per second what the plain one gives (Claude's).
 	Move.BACKHAND_FALL: 50.0,
