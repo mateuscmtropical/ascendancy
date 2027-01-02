@@ -147,7 +147,7 @@ def book_of_arms(piece: Piece, x: float) -> None:
 
 
 PIECES = {
-    "welcome_floor": lambda p: lozenges(p, vec(0.205, 0.175, 0.140), vec(0.100, 0.028, 0.025), JET * 1.3), "welcome_north": north, "welcome_west": west, "welcome_east": east,
+    "welcome_floor": lambda p: lozenges(p, vec(0.118, 0.100, 0.082), vec(0.060, 0.019, 0.018), JET), "welcome_north": north, "welcome_west": west, "welcome_east": east,
     "welcome_boar": lambda p: trophy(p, "boar"), "welcome_wolf": lambda p: trophy(p, "wolf"),
 }
 

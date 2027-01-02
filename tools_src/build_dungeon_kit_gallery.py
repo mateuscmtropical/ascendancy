@@ -40,7 +40,7 @@ from gallery_frames import SMALL, boss, bracket, canvas, grain, hung, lay_on, le
 from gallery_sculpture import ARMOR_MOVES, CREATURES, STAFF_HOLD, bust, cast, pedestal, standing_on  # noqa: E402
 from stone_figures import STANDING, Carved, hang, moved  # noqa: E402
 
-UV_SIZES |= {"marble": 1.3, "bronze": 1.0, "gilt": 1.0, "glaze": 1.0, "case_glass": 1.0, "candle_glow": 1.0, "oil": None, "mahogany": UV_SIZES["wood"]}
+UV_SIZES |= {"marble": 1.3, "pavement": 1.3, "bronze": 1.0, "gilt": 1.0, "glaze": 1.0, "case_glass": 1.0, "candle_glow": 1.0, "oil": None, "mahogany": UV_SIZES["wood"]}
 
 GREAT, GREAT_HIGH, LEAN = (4.8, 2.7), 6.42, 4.0
 UPRIGHT, UPRIGHT_HIGH = (1.2, 1.68), 2.28
@@ -90,7 +90,7 @@ def _slab(piece: Piece, outline: list, place: tuple, edge: float, deep: float, h
     count = len(ring)
     points = np.array([(x, y, -deep) for x, y in ring] + [(x, y, 0.0) for x, y in inner]) + (*place, 0.0)
     faces = [tuple(range(count, count * 2))] + [(i, (i + 1) % count, (i + 1) % count + count, i + count) for i in range(count)]
-    lay_on(piece, "marble", points, faces, np.concatenate([np.tile(hue * 0.45, (count, 1)), np.tile(hue, (count, 1))]))
+    lay_on(piece, "pavement", points, faces, np.concatenate([np.tile(hue * 0.45, (count, 1)), np.tile(hue, (count, 1))]))
 
 
 # ---------- what stands in a niche ----------
