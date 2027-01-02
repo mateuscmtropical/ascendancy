@@ -74,6 +74,7 @@ const WOKE_OUTSIDE: String = "You wake where your journey began"
 const WOKE_AT_GATE: String = "You wake at the edge of the last town you reached"
 const WOKE_AT_KEEP: String = "You wake outside the keep gates"
 const COINS_LEFT_LINE: String = "Your %d coins lie where you fell"
+const ONE_COIN_LEFT_LINE: String = "Your 1 coin lies where you fell"
 ## Rules of the fall, as in Elden Ring (the owner's 13/12 decision: follow the references): the
 ## coins stay where the hero fell (CoinStain) and come back if he walks there before falling
 ## again; he wakes in the last safe town he walked into (Elden Ring: the last Site of Grace), and
@@ -160,6 +161,7 @@ var _last_striker: Node
 ## serve de chave nem para ser apagado de um dicionário tipado (erro de script).
 var _hunters: Dictionary[int, float] = {}
 var _defeat: DefeatScreen = DefeatScreen.new()
+var _flinch_token: int = 0
 
 
 func _ready() -> void:
@@ -538,10 +540,14 @@ func woke_line() -> String:
 	if waking_place() != home:
 		place = WOKE_AT_KEEP
 
-	if dropped_coins() <= 0:
+	var coins: int = dropped_coins()
+
+	if coins <= 0:
 		return place
 
-	return "%s\n%s" % [place, COINS_LEFT_LINE % dropped_coins()]
+	var coins_line: String = ONE_COIN_LEFT_LINE if coins == 1 else COINS_LEFT_LINE % coins
+
+	return "%s\n%s" % [place, coins_line]
 
 
 ## The coins lying where the hero last fell (0 if none).
@@ -585,6 +591,13 @@ func let_go_of_the_fight() -> void:
 	var wheel: SpellWheel = player.get_node_or_null(^"SpellWheel") as SpellWheel
 	var lock: TargetLock = player.get_node_or_null(^"TargetLock") as TargetLock
 
+	_flinch_token += 1
+	if dodge != null:
+		dodge.cut_short()
+
+	if stagger != null:
+		stagger.cut_short()
+
 	fighter.cancel()
 	fighter.set_blocking(false)
 	fighter.is_slash_held = false
@@ -615,12 +628,26 @@ func _flinch() -> void:
 	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
 	var is_two_handed: bool = hands != null and hands.hold() == WeaponPoses.Hold.SHIELD_TWO_HAND
 
+	_flinch_token += 1
+	var token: int = _flinch_token
+
 	model.play_upper_body(
 		ShieldPoses.HIT_BY_TWO_HAND[is_two_handed], 1.0, model.hit_blend, GUARD_HIT_FROM_SECONDS
 	)
 	if HitFreeze.is_held(player):
 		await (player.get_meta(HitFreeze.HOLD) as SceneTreeTimer).timeout
+		if not is_inside_tree() or token != _flinch_token:
+			return
 	await get_tree().create_timer(GUARD_HIT_SECONDS).timeout
+	if not is_inside_tree() or token != _flinch_token:
+		return
 
-	if not fighter.is_attacking():
+	if fighter.is_blocking():
+		var still_two_handed: bool = (
+			hands != null and hands.hold() == WeaponPoses.Hold.SHIELD_TWO_HAND
+		)
+		model.play_upper_body(
+			ShieldPoses.BLOCK_BY_TWO_HAND[still_two_handed], 1.0, WeaponHands.BLOCK_BLEND_SECONDS
+		)
+	elif not fighter.is_attacking():
 		model.stop_upper_body()
