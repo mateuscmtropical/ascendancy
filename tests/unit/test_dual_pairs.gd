@@ -192,7 +192,7 @@ func _assert_one_blow(lost: float, full: float, label: String) -> void:
 func _full_damage() -> float:
 	var impact: Impact = _fighter.impact_of(_fighter.current_move(), Vector3.ZERO, Vector3.FORWARD)
 
-	return Vitals.damage_from_energy(impact.energy)
+	return Vitals.damage_from_energy(impact.energy, impact.damage_room)
 
 
 func _lost(foe: Creature) -> float:
@@ -226,7 +226,7 @@ func _power_behind(pair: Array, is_of_a_kind: bool) -> float:
 	var right: float = WieldedWeapon.of(pair[0]).power
 	var left: float = WieldedWeapon.of(pair[1]).power
 
-	return (right + left) * 0.5 if is_of_a_kind else left
+	return (right + left) * 0.5 * WieldedWeapon.TWIN_POWER if is_of_a_kind else left
 
 
 ## Two copies of the weapon that goes in both hands.

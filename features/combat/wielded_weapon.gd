@@ -6,6 +6,14 @@ extends RefCounted
 ## Weapons without an edge: they thud where a blade cuts (BlowSounds).
 const BLUNT_ITEMS: Array[StringName] = [&"clava", &"maca", &"tuskbreaker", &"foremans_maul"]
 
+## Two weapons in one blow against the mean of their power, and how much further than one they go
+## before the ceiling of the damage (Vitals.FULL_DAMAGE_ENERGY). Each blow of both has to hurt more
+## than the same one of a single weapon in two hands (WeaponPoses.TWO_HAND_POWER). The owner,
+## 2027-01-02: "são 2 espadas batendo, não 1 apenas, deveria ser mais forte que 1 espada em duas
+## mãos". The numbers are Claude's.
+const TWIN_POWER: float = 1.7
+const TWIN_ROOM: float = 1.5
+
 ## Multiplies the energy of the cut.
 var power: float = 1.0
 ## Metres ahead; negative also shrinks the radius, so a dagger never hits behind the body.
@@ -18,6 +26,8 @@ var weight: float = 3.0
 var moveset: FighterMoves.Moveset = FighterMoves.Moveset.CUT
 var is_blunt: bool = false
 var is_tidewake: bool = false
+## Of its blows (Impact.damage_room).
+var damage_room: float = 1.0
 
 
 static func of(item: StringName) -> WieldedWeapon:
@@ -35,13 +45,13 @@ static func of(item: StringName) -> WieldedWeapon:
 	return weapon
 
 
-## Two weapons in one blow: the mean of their power (a blow of both already counts both blades in
-## its energy), no further than the shorter one and no faster than the slower, as heavy as the
-## heavier.
+## Two weapons in one blow: TWIN_POWER times the mean of their power, no further than the shorter
+## one and no faster than the slower, as heavy as the heavier.
 static func pair(right: WieldedWeapon, left: WieldedWeapon) -> WieldedWeapon:
 	var both: WieldedWeapon = WieldedWeapon.new()
 
-	both.power = (right.power + left.power) * 0.5
+	both.power = (right.power + left.power) * 0.5 * TWIN_POWER
+	both.damage_room = TWIN_ROOM
 	both.reach = minf(right.reach, left.reach)
 	both.speed = minf(right.speed, left.speed)
 	both.weight = maxf(right.weight, left.weight)
