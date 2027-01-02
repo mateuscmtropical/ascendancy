@@ -28,6 +28,9 @@ const COMPILATIONS: Array[Performance.Monitor] = [
 	Performance.PIPELINE_COMPILATIONS_DRAW,
 ]
 
+## Cena pedida por um atalho em jogo (ex.: saltar para a demo do castelo); lida uma vez e limpa.
+static var next_world_scene: String = ""
+
 ## A cena que abre; dá para trocar antes de entrar na árvore (testes).
 var world_scene: String = world_path(OS.get_cmdline_user_args())
 
@@ -35,6 +38,10 @@ var _screen: LoadingScreen = LoadingScreen.new()
 
 
 func _ready() -> void:
+	if not next_world_scene.is_empty():
+		world_scene = next_world_scene
+		next_world_scene = ""
+
 	add_child(_screen)
 	# GameSettings aplica as opções salvas antes de o RenderPrimer ler MSAA/TAA.
 	_open.call_deferred(world_scene)

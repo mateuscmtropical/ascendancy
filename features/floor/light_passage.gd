@@ -12,6 +12,9 @@ extends Node3D
 ## Referências: os fios de luz da graça de Elden Ring, o facho e a runa queimada no chão da Bifrost,
 ## o corpo que se junta em luz dos teleportes de Genshin. Números do Claude.
 
+## Emitido ao fim da chegada no degrau, depois do clarão, do pouso e de a luz se apagar.
+signal arrived
+
 enum Step { NONE, LEAVING, AWAY, COMING, FALLING }
 
 const BEAM: Shader = preload("res://art/shaders/boss_beam.gdshader")
@@ -270,7 +273,12 @@ func _land() -> void:
 	fade.tween_method(_set_beam.bind(&"strength"), 1.0, 0.0, FADE_SECONDS)
 	fade.tween_method(KeepPortal.draw_seal.bind(_seal), 1.0, 0.0, FADE_SECONDS).set_delay(0.5)
 	fade.tween_property(_light, "light_energy", 0.0, FADE_SECONDS)
-	fade.chain().tween_callback(_let_go)
+	fade.chain().tween_callback(_finish_arrival)
+
+
+func _finish_arrival() -> void:
+	_let_go()
+	arrived.emit()
 
 
 func _let_go() -> void:
