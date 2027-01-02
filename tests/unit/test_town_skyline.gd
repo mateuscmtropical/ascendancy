@@ -2,7 +2,7 @@ extends GutTest
 ## The towns seen from outside the loaded chunks: every house of the city stands in the skyline, in
 ## its place and at its height; a loaded chunk hides its masses near by; the masses stay cheap.
 
-const SETTLE_SECONDS: float = 120.0
+const SETTLE_MS: int = 120_000
 const HOUSE: int = WildsPlaceParts.Part.HOUSE_SOBRADO_8
 const TALLEST_ROOF: float = 60.0
 
@@ -22,10 +22,17 @@ func before_all() -> void:
 	_skyline = TownSkyline.new()
 	_skyline.streamer = _streamer
 	add_child(_skyline)
-	await wait_until(_skyline.is_settled, SETTLE_SECONDS)
+	# OwnThreads runs in real time even when --fixed-fps advances 120 simulated
+	# seconds in a few seconds of wall time.
+	var deadline: int = Time.get_ticks_msec() + SETTLE_MS
+	while not _skyline.is_settled() and Time.get_ticks_msec() < deadline:
+		await get_tree().process_frame
 
 
 func after_all() -> void:
+	# On timeout let both _exit_tree methods join their workers before free().
+	remove_child(_skyline)
+	remove_child(_streamer)
 	_skyline.free()
 	_streamer.free()
 
@@ -141,7 +148,9 @@ func test_the_masses_stand_on_the_ground_of_the_city() -> void:
 		if place.kind != WildsPlace.Kind.CITY_BIG:
 			continue
 
-		for shown: MeshInstance3D in _chunks_near(place):
+		var nearby: Array = _chunks_near(place)
+		assert_false(nearby.is_empty(), "the big city has ground samples")
+		for shown: MeshInstance3D in nearby:
 			var box: AABB = shown.global_transform * shown.get_aabb()
 			var middle: Vector3 = box.get_center()
 
@@ -153,6 +162,10 @@ func test_the_masses_stand_on_the_ground_of_the_city() -> void:
 
 
 func test_a_loaded_chunk_shows_its_masses_only_far_away() -> void:
+	if _skyline._chunks.is_empty():
+		fail_test("no city chunks were built")
+		return
+
 	var coords: Vector2i = _skyline._chunks.keys()[0]
 	var group: Vector2i = TownSkyline.group_of(coords)
 
