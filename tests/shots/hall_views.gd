@@ -3,6 +3,15 @@ extends RefCounted
 ## As vistas dos salões da masmorra fechada que se fotografam e os passeios da câmera por eles
 ## (keep_halls_film --takes=fotos,passeio,museu), em metros da planta.
 
+## A bola de fogo sozinha: [pés do herói, para onde ela vai até bater, segundos de carga].
+const BURSTS: Array[Array] = [
+	[Vector3(32.0, 0.05, 12.0), Vector3(43.0, 0.0, 12.0), 1.1],
+	[Vector3(38.0, 0.05, 17.0), Vector3(38.0, 1.4, 26.0), 1.1],
+	[Vector3(82.0, 3.25, -17.0), Vector3(76.0, 4.0, -20.0), 1.1],
+	[Vector3(32.0, 0.05, 12.0), Vector3(35.0, 0.0, 12.0), 2.0],
+	[Vector3(32.0, 0.05, 12.0), Vector3(33.4, 0.0, 12.0), 2.0],
+]
+const BURST_SECONDS: float = 3.4
 ## [nome, de onde, para onde].
 const ALL: Array[Array] = [
 	["entrada", Vector3(0.0, 5.3, 14.6), Vector3(0.0, 6.0, 0.0)],
