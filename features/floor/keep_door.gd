@@ -7,6 +7,8 @@ extends Node3D
 
 signal entered
 signal left
+## Emitido depois de o portal de luz pousar o herói no degrau e a luz se apagar.
+signal exited_by_light
 
 const ENTER: String = "Enter the keep"
 ## De que distância se fala com ela, e a quantos metros da porta fica quem sai, de costas para ela.
@@ -82,6 +84,7 @@ func _build(kit: DungeonKit, reach: float) -> void:
 	add_child(give)
 	add_child(titles)
 	add_child(passage)
+	passage.arrived.connect(exited_by_light.emit)
 
 	if kit == null:
 		return

@@ -1,13 +1,18 @@
 class_name SettingsMenu
 extends CanvasLayer
-## Menu do Esc: abas de tela, gráficos e áudio montadas a partir do GameSettings,
-## voltar ao jogo e sair.
+## Menu do Esc: abas de tela, gráficos, áudio e controles montadas a partir do GameSettings,
+## atalho para a demo do Forsworn Keep, voltar ao jogo e sair.
 ## Esc abre e fecha; quem joga escuta visibility_changed para travar e soltar o personagem.
+
+signal keep_shortcut_pressed
 
 const ROW_FONT_SIZE: int = 20
 const OPTION_MIN_WIDTH: float = 300.0
 const SLIDER_VALUE_WIDTH: float = 64.0
 const PERCENT_FORMAT: String = "%d%%"
+const JUMP_KEEP_TEXT: String = "Jump to Forsworn Keep"
+const RESTART_KEEP_TEXT: String = "Restart Forsworn Keep"
+const BOOT_SCENE_PATH: String = "res://features/boot/boot.tscn"
 const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
 const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
 const CLICK_SOUND: AudioStream = preload("res://art/audio/ui_click.wav")
@@ -18,6 +23,8 @@ var _sliders_by_setting: Dictionary[GameSettings.Setting, HSlider] = {}
 @onready var _display_rows: GridContainer = %DisplayRows
 @onready var _graphics_rows: GridContainer = %GraphicsRows
 @onready var _audio_rows: GridContainer = %AudioRows
+@onready var _controls_rows: GridContainer = %ControlsRows
+@onready var _keep_button: Button = %KeepButton
 @onready var _resume_button: Button = %ResumeButton
 @onready var _restore_world_button: Button = %RestoreWorldButton
 @onready var _admin_button: Button = %AdminButton
@@ -30,10 +37,12 @@ func _ready() -> void:
 		GameSettings.Section.DISPLAY: _display_rows,
 		GameSettings.Section.GRAPHICS: _graphics_rows,
 		GameSettings.Section.AUDIO: _audio_rows,
+		GameSettings.Section.CONTROLS: _controls_rows,
 	}
 
 	hide()
 	visibility_changed.connect(_on_visibility_changed)
+	_keep_button.pressed.connect(_on_keep_pressed)
 	_resume_button.pressed.connect(hide)
 	_restore_world_button.pressed.connect(_on_restore_world_pressed)
 	_admin_button.pressed.connect(_on_admin_pressed)
@@ -42,6 +51,8 @@ func _ready() -> void:
 
 	for section in rows_by_section:
 		_add_rows(rows_by_section[section], GameSettings.settings_in(section))
+
+	_refresh_keep_button()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -71,6 +82,12 @@ func _show_chosen_options() -> void:
 
 		slider.set_value_no_signal(GameSettings.chosen_option(setting))
 		_show_slider_value(slider)
+
+	_refresh_keep_button()
+
+
+func _refresh_keep_button() -> void:
+	_keep_button.text = RESTART_KEEP_TEXT if KeepVisit.is_demo_mode else JUMP_KEEP_TEXT
 
 
 func _add_rows(rows: GridContainer, settings: Array[GameSettings.Setting]) -> void:
@@ -158,6 +175,28 @@ func _on_restore_world_pressed() -> void:
 	_play_interface_sound(CLICK_SOUND)
 	Destruction.restore_world(get_tree())
 	hide()
+
+
+func _on_keep_pressed() -> void:
+	var current_scene: Node = get_tree().current_scene
+
+	_play_interface_sound(CLICK_SOUND)
+	keep_shortcut_pressed.emit()
+	hide()
+
+	if current_scene != null and KeepVisit.is_demo_mode:
+		if current_scene.has_method(&"restart_keep_demo"):
+			current_scene.call(&"restart_keep_demo")
+			return
+
+	if current_scene != null and current_scene.has_method(&"jump_to_keep_demo"):
+		current_scene.call(&"jump_to_keep_demo")
+		return
+
+	if current_scene != null and current_scene.get_node_or_null(^"OpenWorld") != null:
+		KeepVisit.request_demo()
+		Boot.next_world_scene = Boot.WILDS
+		get_tree().change_scene_to_file(BOOT_SCENE_PATH)
 
 
 ## O menu fecha antes: ao fechar ele prende o mouse, e o painel o solta de novo.
