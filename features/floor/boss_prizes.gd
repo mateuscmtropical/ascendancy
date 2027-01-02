@@ -56,7 +56,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 			ItemCatalog.Stat.SPEED: 0.85,
 			ItemCatalog.Stat.WEIGHT: 7.0,
 		},
-		"text": "Aldric swore on this blade, and it still remembers every word.",
+		"text":
+		"Aldric swore the First Oath upon this blade. The steel still remembers every word.",
 	},
 	&"mireglass":
 	{
@@ -180,7 +181,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 210,
 		"model": "res://art/apparel/elmo_cavaleiro_male.glb",
 		"stats": {ItemCatalog.Stat.DEFENSE: 19.0, ItemCatalog.Stat.WEIGHT: 5.0},
-		"text": "A red crest still burns above it, the one fire Aldric never let go out.",
+		"text":
+		"A crimson crest still burns above the visor, the one fire Aldric never let go out.",
 	},
 	&"peitoral_cavaleiro":
 	{
@@ -198,7 +200,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 			ItemCatalog.Stat.HEALTH: 40.0,
 			ItemCatalog.Stat.WEIGHT: 12.0,
 		},
-		"text": "Blue light beats in the steel like a second heart. Nobody dares mend the cape.",
+		"text":
+		"Blue fire beats within the steel like a second heart. None dare mend the tattered cape.",
 	},
 	&"manoplas_cavaleiro":
 	{
@@ -210,7 +213,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 180,
 		"model": "res://art/apparel/manoplas_cavaleiro_male.glb",
 		"stats": {ItemCatalog.Stat.DEFENSE: 17.0, ItemCatalog.Stat.WEIGHT: 3.0},
-		"text": "The fingers close on their own around any hilt, out of old habit.",
+		"text":
+		"The gauntleted fingers close around any hilt on their own, bound to an oath long broken.",
 	},
 	&"grevas_cavaleiro":
 	{
@@ -227,7 +231,8 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 			ItemCatalog.Stat.STAMINA: 10.0,
 			ItemCatalog.Stat.WEIGHT: 5.0,
 		},
-		"text": "Spiked at the knee. They walked away from an oath and never slowed down.",
+		"text":
+		"Spiked at the knee. They bore the Fourteenth behind a shut gate and never turned back.",
 	},
 	&"floor_key_1":
 	{

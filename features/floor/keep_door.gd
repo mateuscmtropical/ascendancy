@@ -25,7 +25,7 @@ const PIECE: String = "halls_doors"
 const DEPTH: float = 400.0
 const LOOK_AWAY: Vector3 = Vector3(0.0, 1.6, 12.0)
 ## O que se lê enquanto os salões são montados.
-const LEGEND: String = "Thirteen lie buried here. The last one shut the gate from the inside."
+const LEGEND: String = "Thirteen lie buried here. The fourteenth shut the gate from the inside."
 const DOOR_WOOD: AudioStream = preload("res://art/audio/hit_wood.tres")
 const DOOR_STONE: AudioStream = preload("res://art/audio/break_stone.tres")
 const DOOR_LOUDNESS: float = 180.0

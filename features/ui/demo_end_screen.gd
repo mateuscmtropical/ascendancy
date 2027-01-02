@@ -17,7 +17,8 @@ const CARD_WIDTH: float = 760.0
 const FADE_SECONDS: float = 0.45
 const TITLE_TEXT: String = "CHAPTER ZERO COMPLETE"
 const SUBTITLE_TEXT: String = (
-	"Aldric, the Forsworn Knight, has fallen. Beyond these gates lies the rest of the first floor."
+	"Aldric, the Forsworn Knight, has fallen, and the sealed keep stands open at last. "
+	+ "Beyond these gates lies the rest of the first floor."
 )
 const DEFAULT_BOSS_NAME: String = "Aldric, the Forsworn Knight"
 const KEEP_EXPLORING_TEXT: String = "Keep Exploring"

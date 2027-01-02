@@ -325,44 +325,51 @@ const WORDS: Array[Array] = [
 	[
 		"Threshold",
 		Vector3(3.0, 3.2, 1.9),
-		"FOURTEEN SWORE TO HOLD THIS GATE.\nOne of them shut it, and sat down behind it.",
+		"FOURTEEN SWORE TO HOLD THIS GATE.\nOne of them shut it and sat down behind it.",
 		2.5,
-		"Read the stone"
+		"Read the inscription"
 	],
 	[
 		"Hall of oaths",
 		Vector3(55.4, 0.0, 14.6),
 		"THE FIRST OATH\nThe gate, until the last of us.",
 		2.6,
-		"Read the stone"
+		"Read the oath stone"
 	],
 	[
 		"Crypt",
 		Vector3(60.0, -3.2, 72.2),
-		"ALDRIC\nCut on the same day as the others.\nHe never came to it.",
+		"ALDRIC\nCarved on the same day as the others.\nHe never came to it.",
 		2.4,
-		"Read the tomb"
+		"Read the epitaph"
 	],
 	[
 		"Long gallery",
 		Vector3(92.0, -3.2, 60.2),
-		"ALL THAT LIES BEYOND THE WALLS\nHe never went to see it. He paid others to bring it to him.",
+		(
+			"ALL THAT LIES BEYOND THE WALLS\n"
+			+ "The keep's lord never left to see it.\n"
+			+ "He paid others to bring the world to him."
+		),
 		2.3,
-		"Read the plate"
+		"Read the plaque"
 	],
 	[
 		"Long gallery",
 		Vector3(99.6, -3.2, 69.7),
-		"The last portrait he asked for.\nThe knight was called to the gate before it was done.",
+		(
+			"The last portrait the lord commissioned.\n"
+			+ "The knight was called to the gate before it was finished."
+		),
 		2.6,
-		"Look closer"
+		"Inspect the painting"
 	],
 	[
 		"Star chamber",
 		Vector3(76.0, 3.2, -16.4),
-		"It stopped the night he shut the gate.",
+		"The spheres stopped the night he shut the gate.",
 		2.8,
-		"Look closer"
+		"Inspect the armillary"
 	],
 	[
 		"Throne hall",

@@ -31,7 +31,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 240,
 		"model": "res://art/items/colar_lua.glb",
 		"stats": {ItemCatalog.Stat.STAMINA: 25.0},
-		"text": "A drop from the cistern under the keep. It never dries, and neither do you.",
+		"text":
+		(
+			"A drop from the cistern beneath the Forsworn Keep. "
+			+ "It never runs dry, and neither does your breath."
+		),
 	},
 	&"colar_lago":
 	{
@@ -67,7 +71,11 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 240,
 		"model": "res://art/items/anel_vigia.glb",
 		"stats": {ItemCatalog.Stat.DEFENSE: 12.0},
-		"text": "He sealed every order with it, up in the tower nobody remembers.",
+		"text":
+		(
+			"He sealed every watch order of the keep with it, "
+			+ "until the night the gate was shut from within."
+		),
 	},
 	&"anel_rei":
 	{
