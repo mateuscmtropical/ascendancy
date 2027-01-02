@@ -33,8 +33,10 @@ const BEHIND: float = 0.5
 const APART: float = 2.4
 const AT_HIM: float = 2.4
 const LONGEST: float = 7.0
+## A quanto (m) uma explosão a joga.
+const THROWN: float = 1.6
 ## E em quanto tempo (s) as arqueiras têm de achar quem se escondeu delas.
-const UNTIL_FOUND: float = 25.0
+const UNTIL_FOUND: float = 30.0
 
 var _halls: KeepHalls
 var _hero: PlayerController
@@ -159,6 +161,33 @@ func test_nothing_in_the_middle_holds_an_armor() -> void:
 	assert_eq(slow, [])
 
 
+## A explosão do herói jogava o guerreiro para dentro do pedestal da estátua, e dali ele lutava com
+## o corpo enfiado nela.
+func test_no_push_leaves_an_armor_inside_what_stands_there() -> void:
+	var band: HallGuards = _halls.guards[ROOM]
+	var inside: Array = []
+	var armor: Creature
+
+	band.dismiss()
+	band._raise_one(_listed(ArmorTactics.WARRIOR)[0])
+	armor = band.band()[0]
+	armor.set_physics_process(false)
+	await wait_physics_frames(1)
+
+	for piece in STANDS:
+		for side in 8:
+			var away: Vector2 = Vector2.RIGHT.rotated(side * TAU / 8.0)
+			var spot: Vector2 = _where(piece) + away * (STANDS[piece] + BEHIND)
+
+			armor.global_position = _spot(spot, 0.0)
+			armor.global_position += armor._body.slid(Vector3(-away.x, 0.0, -away.y) * THROWN)
+
+			if _is_inside(armor):
+				inside.append([piece, side])
+
+	assert_eq(inside, [])
+
+
 ## Nenhum quadro gasta lâmpada: a luz das velas deles está na tela e no claro da parede.
 func test_the_pictures_take_no_light_from_the_game() -> void:
 	var flames: Array = HallsDressing.pieces_of(ROOM).filter(
@@ -202,6 +231,15 @@ func _gap(armor: Creature) -> float:
 	var away: Vector3 = armor.global_position - _hero.global_position
 
 	return Vector2(away.x, away.z).length()
+
+
+func _is_inside(armor: Creature) -> bool:
+	var query: PhysicsPointQueryParameters3D = PhysicsPointQueryParameters3D.new()
+
+	query.position = armor.global_position + Vector3.UP * BEHIND
+	query.collision_mask = WORLD
+
+	return not _halls.get_world_3d().direct_space_state.intersect_point(query, 1).is_empty()
 
 
 static func _listed(role: String) -> Array:

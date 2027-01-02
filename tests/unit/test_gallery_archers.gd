@@ -22,8 +22,9 @@ const CORNERS: Array[Vector2] = [
 	Vector2(82.4, 24.0),
 	Vector2(101.6, 24.0),
 ]
-## Quanto a primeira seta pode demorar, com elas já acordadas.
-const FIRST_HURT: float = 15.0
+## Quanto a primeira seta pode demorar, com elas já acordadas: da porta ao patamar são 57 m, com a
+## ave do museu no meio do caminho.
+const FIRST_HURT: float = 25.0
 ## Onde o piso do patamar acaba, e os lados da escada.
 const EDGE: float = 20.0
 const STAIR: Vector2 = Vector2(88.0, 96.0)
