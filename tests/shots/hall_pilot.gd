@@ -3,8 +3,8 @@ extends RefCounted
 ## Quem joga pelo herói contra um bando de armaduras (KeepHallsFilm), como a guarda delas pede
 ## (ArmorGuard): trava na mais perto, de preferência uma que nada protege, e corre até ela (pela
 ## escada, se ela está num piso mais alto); no meio da cadeia dela não bate, anda em volta e rola do
-## golpe que vai chegar; acabada a cadeia, corta em sequência. Atrás de quem foge, dispara. Solta as
-## magias que lhe pedem, levando a mira das de área até o inimigo.
+## golpe que vai chegar, e do virote ou do orbe também; acabada a cadeia, corta em sequência. Atrás
+## de quem foge, dispara. Solta as magias que lhe pedem, levando a mira das de área até o inimigo.
 
 const SLASH: StringName = &"attack_punch"
 const SLASH_EVERY_SECONDS: float = 0.3
@@ -15,6 +15,8 @@ const FACING_COSINE: float = 0.8
 ## Quanto antes do acerto ele rola, e de que distância o golpe ainda o alcança.
 const REACTION: Vector2 = Vector2(0.1, 0.26)
 const THREAT_REACH: float = 4.4
+## A quanto (m) do peito dele passa o tiro que pega.
+const SHOT_WIDTH: float = 0.7
 const ROLL_EVERY_SECONDS: float = 0.5
 const ROLL_REACH: Vector2 = Vector2(2.6, 8.0)
 ## De que distância (m) ele espera, andando em volta, a cadeia dela acabar.
@@ -34,6 +36,12 @@ const FOOT_REACH: float = 1.8
 const STUCK_SPEED: float = 0.8
 const STUCK_SECONDS: float = 0.3
 const DETOUR_SECONDS: float = 0.7
+## Rolando ele entra no vão de uma porta, e ela não o segue: sem ver ninguém por isto (s), volta ao
+## lugar de onde a viu por último.
+const LOST_SECONDS: float = 1.5
+const BACK_THERE: float = 0.8
+## Rolou para fora da escada: está no piso de baixo (a menos disto, m) e longe do pé dela.
+const OFF_STAIR: Vector2 = Vector2(0.3, 3.3)
 ## Quanto por segundo (m) a mira de uma magia de área anda até o inimigo.
 const AIM_SPEED: float = 14.0
 
@@ -56,6 +64,8 @@ var _reaction: float = 0.2
 var _side: float = 1.0
 var _is_climbing: bool = false
 var _still_seconds: float = 0.0
+var _seen_from: Vector3 = Vector3.ZERO
+var _lost_seconds: float = 0.0
 var _detour_left: float = 0.0
 var _detour_side: StringName = &"move_left"
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -87,6 +97,7 @@ func play(band: Array, delta: float) -> void:
 	_foe = _foe if is_instance_valid(_foe) else null
 	foe = alive.reduce(_nearer)
 	_foe = foe
+	_keep_sight(foe, delta)
 	_look_at(foe, delta)
 
 	if _charge_left >= 0.0:
@@ -94,7 +105,7 @@ func play(band: Array, delta: float) -> void:
 
 		return
 
-	if _roll_wait <= 0.0 and alive.any(_is_threat) and not _is_caught():
+	if _roll_wait <= 0.0 and (alive.any(_is_threat) or _is_shot_at(foe)) and not _is_caught():
 		_roll_from(foe, alive)
 
 		return
@@ -138,7 +149,8 @@ func cast(index: int, seconds: float) -> void:
 	_wheel.advance(SpellWheel.OPEN_HOLD_SECONDS)
 	_wheel.point(slice * SpellWheel.AIM_REACH)
 	_wheel.press_cast()
-	_charge_left = seconds if _wheel.charging_spell != null else -1.0
+	# No meio de um golpe ela espera a vez (SpellWheel): esquecê-la deixava-o plantado, a carregar.
+	_charge_left = seconds if _wheel.is_busy() else -1.0
 
 
 ## Nada fica apertado depois (o Input é global).
@@ -156,9 +168,13 @@ func _keep_charging(foe: Creature, delta: float) -> void:
 
 		spell.move_aim(Vector2(way.x, way.z).limit_length(AIM_SPEED * delta))
 
-	if _charge_left <= 0.0:
+	if _charge_left > 0.0 and _wheel.is_busy():
+		return
+
+	_charge_left = -1.0
+
+	if _wheel.is_busy():
 		_wheel.release_cast()
-		_charge_left = -1.0
 
 
 ## No meio da cadeia dela o golpe dele só bate no ferro.
@@ -194,17 +210,32 @@ func _close_in(foe: Creature, delta: float) -> void:
 		_press(SLASH, false)
 
 
-## Para onde ele corre: até foe ou, com foe no piso de cima, ao pé da escada e por ela.
+## Para onde ele corre: até foe ou, com foe no piso de cima, ao pé da escada e por ela; sem a ver,
+## até onde a viu por último.
 func _next_stop(foe: Creature) -> Vector3:
 	if not _is_upstairs(foe):
 		_is_climbing = false
 
-		return foe.global_position
+		return _seen_from if _lost_seconds > LOST_SECONDS else foe.global_position
 
 	if _flat_away(stair[0]) < FOOT_REACH:
 		_is_climbing = true
+	elif (
+		_player.global_position.y - stair[0].y < OFF_STAIR.x and _flat_away(stair[0]) > OFF_STAIR.y
+	):
+		_is_climbing = false
 
 	return stair[1] if _is_climbing else stair[0]
+
+
+func _keep_sight(foe: Creature, delta: float) -> void:
+	_lost_seconds += delta
+
+	if sees([foe]):
+		_seen_from = _player.global_position
+		_lost_seconds = 0.0
+	elif _flat_away(_seen_from) < BACK_THERE:
+		_lost_seconds = 0.0
 
 
 func _is_upstairs(foe: Creature) -> bool:
@@ -230,7 +261,7 @@ func _look_at(foe: Creature, delta: float) -> void:
 	var is_near: bool = _away(foe) < LOCK_REACH
 	var stop: Vector3 = _next_stop(foe)
 
-	if _is_upstairs(foe) and _charge_left < 0.0:
+	if stop != foe.global_position and _charge_left < 0.0:
 		_lock.release()
 		_camera.look_toward(stop + Vector3.UP * AIM_HEIGHT, -0.12, -0.35, TURN_SPEED * delta)
 
@@ -285,6 +316,35 @@ func _is_threat(foe: Creature) -> bool:
 	var left: float = artist.seconds_to_strike() if artist.is_striking() else INF
 
 	return left > 0.0 and left <= _reaction and _away(foe) < THREAT_REACH
+
+
+## Os tiros do bando voam ao lado dele na cena (CreatureArcher.let_fly).
+func _is_shot_at(foe: Creature) -> bool:
+	return foe.get_parent().get_children().any(_is_coming)
+
+
+func _is_coming(shot: Node) -> bool:
+	var chest: Vector3 = _player.global_position + Vector3.UP * AIM_HEIGHT
+	var flight: Vector3 = Vector3.ZERO
+	var left: float
+
+	if shot is CreatureArrow and not (shot as CreatureArrow)._is_spent:
+		flight = (shot as CreatureArrow)._velocity
+	elif shot is ArmorSpells:
+		var orb: ArmorSpells = shot
+
+		flight = orb.global_position.direction_to(orb.target) * ArmorSpells.SPEED
+
+	if flight.is_zero_approx():
+		return false
+
+	left = (chest - (shot as Node3D).global_position).dot(flight) / flight.length_squared()
+
+	return (
+		left > 0.0
+		and left <= _reaction
+		and ((shot as Node3D).global_position + flight * left).distance_to(chest) < SHOT_WIDTH
+	)
 
 
 func _nearer(one: Creature, other: Creature) -> Creature:

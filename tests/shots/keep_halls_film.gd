@@ -2,11 +2,10 @@ extends Node3D
 ## A masmorra fechada das armaduras vivas (KeepHalls) por dentro, sem o mundo em volta, para olhar e
 ## gravar (Movie Maker, --fixed-fps 30). Tomadas ([--takes=nome,...]; sem isso, as de TAKES):
 ##   fotos: uma foto por vista de HallViews (ou só as de --views=<nome,...>) em --out=<pasta>, com
-##   o que ela custa em desenhos e memória;
-##   passeio: a câmera anda pelos salões, com as armaduras dormindo;
+##   o que ela custa em desenhos, memória e tempo da placa (o quadro do meio dos últimos);
+##   passeio, museu: a câmera anda pelos salões ou só pelo museu, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
-##   [--seed=N]: outra luta, com outras esquivas; [--care=0.8]: só se esquiva desta parte dos
-##   golpes, e leva o resto;
+##   [--seed=N]: outra luta; [--care=0.8]: só se esquiva desta parte dos golpes, e leva o resto;
 ##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal, à queima-roupa e com o herói
 ##   dentro dela (só se pedida), com o que o pior quadro dela custa à placa;
 ##   cinza: uma armadura de cada classe, mortas no fogo e depois a ferro (só se pedida);
@@ -22,13 +21,16 @@ const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "
 const LEDGER: String = "user://keep_halls_film_progress.cfg"
 const COMPILE_WATCH: GDScript = preload("res://tests/shots/compile_watch.gd")
 const STRAY_WATCH: GDScript = preload("res://tests/shots/stray_watch.gd")
+const SOUNDS: PackedScene = preload("res://features/audio/world_audio.tscn")
 ## A porta onde o jogo a põe (ArmorKeepPlan), com os salões KeepDoor.DEPTH abaixo: filmados na
 ## origem do mundo, escondiam o tiro que nascia no lugar errado.
 const DOOR: Vector3 = Vector3(-3898.0, 29.6, 4315.5)
 const READY_SECONDS: float = 1.5
 ## Depois de aparecer lá dentro, até o nome do lugar sair.
 const ARRIVAL_SECONDS: float = 6.0
-const PHOTO_FRAMES: int = 24
+## Parada em cada vista, para a placa acabar de compilar o que ela mostra.
+const PHOTO_SECONDS: float = 2.0
+const RAISE_FRAMES: int = 30
 ## A luta de cada salão: de onde o herói parte, para onde olha, até quantos segundos, as magias que
 ## ele solta ([a partir de que segundo, índice na roda, segundos de carga]) e, onde há dois pisos, o
 ## pé e o alto da escada.
@@ -52,7 +54,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 	"gallery":
 	{
 		"room": "Long gallery",
-		"from": Vector3(84.0, -3.15, 66.0),
+		"from": Vector3(86.2, -3.15, 66.0),
 		"look": Vector3(92.0, 0.0, 12.0),
 		"seconds": 180.0,
 		"spells": [[9.0, 2, 1.6]],
@@ -107,11 +109,24 @@ func _ready() -> void:
 	BossLedger.path = LEDGER
 	DirAccess.remove_absolute(LEDGER)
 	KeepVisit.outfit(_combat, _player.get_node(^"Inventory") as Inventory)
+	_open_audio()
 
 	if _arguments.has("--watch"):
 		add_child(COMPILE_WATCH.new())
 
 	_run.call_deferred()
+
+
+## A música e o vento que o jogo toca lá dentro (OpenWorld.open_audio): sem eles o passeio era mudo.
+func _open_audio() -> void:
+	var sounds: Node = SOUNDS.instantiate()
+	var soundscape: Soundscape = sounds.get_node(^"Soundscape")
+
+	add_child(sounds)
+	soundscape.listener = _player
+	soundscape.day_night = $DayNight
+	soundscape.combat = _combat
+	soundscape.listen_to_spells(_player.get_node(^"SpellCaster") as SpellCaster)
 
 
 ## Pela porta do jogo (KeepDoor). Como na demo, tudo pronto e ensaiado antes de entrar; is_waiting:
@@ -170,8 +185,9 @@ func _run() -> void:
 	if "fotos" in chosen:
 		await _take_photos()
 
-	if "passeio" in chosen:
-		await _film_tour()
+	for tour in HallViews.TOURS:
+		if tour in chosen:
+			await _film_tour(tour)
 
 	if "bola" in chosen:
 		await _film_bursts()
@@ -194,6 +210,7 @@ func _take_photos() -> void:
 
 	_show_words(false)
 	_lens.make_current()
+	await _hold_guards(true)
 
 	for view in HallViews.ALL.filter(
 		func(one: Array) -> bool: return wanted.is_empty() or one[0] in wanted
@@ -203,35 +220,43 @@ func _take_photos() -> void:
 		_player.set_physics_process(false)
 		_look(view[1], view[2])
 
-		for _frame in PHOTO_FRAMES:
-			await get_tree().process_frame
+		var costs: Array[float] = await _card_times(PHOTO_SECONDS)
+
+		# Os primeiros quadros são os da placa compilando.
+		costs = costs.slice(costs.size() >> 1)
+		costs.sort()
 
 		get_viewport().get_texture().get_image().save_jpg(
 			"%s/%s.jpg" % [_arguments["--out"], view[0]], 0.92
 		)
-		print("FOTO %s %s" % [view[0], _cost()])
+		print("FOTO %s %s placa=%.2f ms" % [view[0], HallViews.cost(), costs[costs.size() >> 1]])
 
+	await _hold_guards(false)
 	_player.show()
 	_player.set_physics_process(true)
 	_show_words(true)
 
 
-static func _cost() -> String:
-	return (
-		"desenhos=%d triangulos=%d video=%d MB"
-		% [
-			RenderingServer.get_rendering_info(
-				RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME
-			),
-			RenderingServer.get_rendering_info(
-				RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME
-			),
-			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20,
-		]
-	)
+## Os de todos os salões, parados na pose em que esperam: acordados, matavam o herói e a magia deles
+## entrava na conta. Os de longe só nascem com ele perto, e por isso correm um instante antes.
+func _hold_guards(is_held: bool) -> void:
+	var bands: Array = _halls.guards.values()
+
+	for band: HallGuards in bands:
+		band.process_mode = PROCESS_MODE_ALWAYS if is_held else PROCESS_MODE_INHERIT
+
+	for _frame in RAISE_FRAMES if is_held else 0:
+		await get_tree().process_frame
+
+	for band: HallGuards in bands:
+		band.process_mode = PROCESS_MODE_INHERIT
+
+		for guard in band.band():
+			guard.process_mode = PROCESS_MODE_DISABLED if is_held else PROCESS_MODE_INHERIT
 
 
-func _film_tour() -> void:
+func _film_tour(take: String) -> void:
+	var tour: Array = HallViews.TOURS[take]
 	var first: int
 
 	_show_words(false)
@@ -239,11 +264,12 @@ func _film_tour() -> void:
 	_player.is_input_enabled = false
 	_player.hide()
 	_player.set_physics_process(false)
-	_aim_tour(HallViews.TOUR[0], 0.0)
+	_aim_tour(tour[0], 0.0)
+	await _hold_guards(true)
 	await get_tree().create_timer(READY_SECONDS).timeout
 	first = Engine.get_process_frames()
 
-	for leg in HallViews.TOUR:
+	for leg: Array in tour:
 		var gone: float = 0.0
 
 		while gone < leg[4]:
@@ -251,7 +277,8 @@ func _film_tour() -> void:
 			await get_tree().process_frame
 			gone += get_process_delta_time()
 
-	_cut("passeio", first)
+	_cut(take, first)
+	await _hold_guards(false)
 	_player.show()
 	_player.set_physics_process(true)
 	_show_words(true)
@@ -318,21 +345,19 @@ func _film_bursts() -> void:
 	var first: int = Engine.get_process_frames()
 
 	# Só a bola: os guardas não acordam com ela.
-	for band: HallGuards in _halls.guards.values():
-		for guard in band.band():
-			guard.process_mode = Node.PROCESS_MODE_DISABLED
+	await _hold_guards(true)
 
 	for burst in BURSTS:
 		var calm: float
 
 		await _begin(burst[0], burst[1])
-		calm = await _worst_frame(0.4)
+		calm = (await _card_times(0.4)).max()
 		await get_tree().physics_frame
 		_burst(burst[0] + Vector3.UP * 1.4, burst[1], burst[2])
 		print(
 			(
 				"PLACA %.1f ms antes, %.1f ms no pior quadro"
-				% [calm, await _worst_frame(BURST_SECONDS)]
+				% [calm, (await _card_times(BURST_SECONDS)).max()]
 			)
 		)
 
@@ -365,10 +390,10 @@ func _film_ashes() -> void:
 	_player.make_camera_current()
 
 
-## O quadro mais caro da placa (ms) nestes segundos.
-func _worst_frame(seconds: float) -> float:
+## O tempo da placa (ms) em cada quadro destes segundos.
+func _card_times(seconds: float) -> Array[float]:
 	var screen: RID = get_viewport().get_viewport_rid()
-	var worst: float = 0.0
+	var costs: Array[float] = []
 	var gone: float = 0.0
 
 	RenderingServer.viewport_set_measure_render_time(screen, true)
@@ -376,9 +401,9 @@ func _worst_frame(seconds: float) -> float:
 	while gone < seconds:
 		await get_tree().process_frame
 		gone += get_process_delta_time()
-		worst = maxf(worst, RenderingServer.viewport_get_measured_render_time_gpu(screen))
+		costs.append(RenderingServer.viewport_get_measured_render_time_gpu(screen))
 
-	return worst
+	return costs
 
 
 ## Como a lançada pelo herói dali: estoura no que houver no caminho.

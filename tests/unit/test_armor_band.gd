@@ -2,15 +2,19 @@ extends GutTest
 ## As armaduras de lâmina juntas (ArmorBand; itens 45 e 46 do dono, 01/01): "as armaduras de ataque
 ## estão fugindo, elas deveriam atacar juntas: se tem 3, juntar o grupo pra atacar"; e os assassinos
 ## "não dão folga: 1 ataca, recua, na mesma hora que recuou o outro ataca". Antes uma só atacava por
-## vez e as outras andavam para trás, a 5 ou 6 m, sempre que o herói avançava. Lutas inteiras
-## simuladas aqui mesmo, com o herói parado, andando para longe ou indo para cima delas; a prova de
-## que dá para esquivar das três é a do duelo (test_armor_duel).
+## vez e as outras andavam para trás, a 5 ou 6 m, sempre que o herói avançava. As que atiram também
+## se revezam: cada uma atirando quando queria, três arqueiras cobriam o herói de virotes enquanto
+## as lâminas batiam nele. Lutas inteiras simuladas aqui mesmo, com o herói parado, andando para
+## longe ou indo para cima delas; a prova de que dá para esquivar das três é a do duelo
+## (test_armor_duel).
 
 enum Hero { STANDS, WALKS_AWAY, ADVANCES }
 
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const WARRIOR: String = ArmorTactics.WARRIOR
 const ASSASSIN: String = ArmorTactics.ASSASSIN
+const ARCHER: String = ArmorTactics.ARCHER
+const MAGE: String = ArmorTactics.MAGE
 const STEP: float = 1.0 / 60.0
 const SECONDS: float = 30.0
 ## Até aqui (s) elas ainda estão chegando.
@@ -115,6 +119,37 @@ func test_a_lone_assassin_goes_in_with_the_warriors() -> void:
 	assert_false(_moves.has(ArmorStalk.AWAY))
 	assert_gt(_counts().min(), 6, str(_counts()))
 	assert_eq(_inside.max(), 3)
+
+
+## Uma atira e, só depois da folga, a outra: nenhuma fica sem a vez dela, e o herói tem sempre um
+## tiro de cada vez para ver chegar.
+func test_who_shoots_takes_turns_too() -> void:
+	for role: String in [ARCHER, MAGE]:
+		for hero: Hero in [Hero.STANDS, Hero.WALKS_AWAY]:
+			_fight([role, role, role], hero)
+			assert_eq(_inside.max(), 1, "%s, one at a time" % role)
+			assert_gt(_gaps().min(), ArmorBand.SHOTS_APART, "%s: %s" % [role, _gaps()])
+			assert_gt(_counts().min(), 2, "%s, each in her turn: %s" % [role, _counts()])
+			assert_gt(_blows.size(), 12, "%s, and no truce: %s" % [role, _counts()])
+
+
+## Com um guerreiro em cima dele o tiro vem de longe em longe, e um só.
+func test_who_shoots_holds_back_while_a_blade_is_on_him() -> void:
+	for role: String in [ARCHER, MAGE]:
+		var shots: Array
+
+		_fight([WARRIOR, role, role], Hero.STANDS)
+		shots = _blows.filter(func(blow: Vector2) -> bool: return blow.x > ARRIVES and blow.y > 0.0)
+		assert_gt(shots.size(), 5, "%s still shoots" % role)
+		assert_gt(
+			(
+				range(1, shots.size())
+				. map(func(index: int) -> float: return shots[index].x - shots[index - 1].x)
+				. min()
+			),
+			ArmorBand.COVER_APART,
+			"%s, one shot at a time" % role
+		)
 
 
 func _counts() -> Array:

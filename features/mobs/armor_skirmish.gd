@@ -66,10 +66,19 @@ static func of_role(role: String) -> ArmorSkirmish:
 
 ## A caça da arqueira: atira assim que pode, e no resto do tempo não para.
 func hunt(delta: float, creature: Creature) -> void:
-	if _flee_left <= 0.0 and creature._cooldown <= 0.0 and creature._artist.opens(delta):
+	if _flee_left <= 0.0 and shoots(delta, creature):
 		return
 
 	move(delta, creature)
+
+
+## Abre um tiro, se está pronta e é a vez dela no grupo (ArmorBand).
+static func shoots(delta: float, creature: Creature) -> bool:
+	return (
+		creature._cooldown <= 0.0
+		and ArmorBand.of(creature).lets_shoot(creature)
+		and creature._artist.opens(delta)
+	)
 
 
 ## O passo deste instante, sem atirar.

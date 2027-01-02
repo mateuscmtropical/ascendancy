@@ -13,10 +13,21 @@ const OVERLAP: float = 0.06
 const LIGHT_GAP: float = 5.5
 ## Salões de dezesseis metros de altura: o fogo daqui ilumina mais que o das outras masmorras.
 const FIRE_FORCE: float = 1.4
-## Peças que não fazem sombra: o chão, o que deita nele, o que fica acima de toda luz e o pano
-## encostado na parede.
+## Peças que não fazem sombra: o chão, o que deita nele, o que fica acima de toda luz e o que está
+## encostado na parede (o pano, os quadros).
 const NO_SHADOW: Array[String] = [
-	"halls_vault", "keep_floor", "keep_carpet", "floor_rosette", "hall_candles", "oath_banner"
+	"halls_vault",
+	"keep_floor",
+	"keep_carpet",
+	"floor_rosette",
+	"hall_candles",
+	"oath_banner",
+	"gallery_floor",
+	"gallery_west",
+	"gallery_east",
+	"gallery_south",
+	"gallery_lake",
+	"gallery_river",
 ]
 const EYES: float = 1.7
 const STATUE_SIGHT: Vector2 = Vector2(0.45, 2.2)

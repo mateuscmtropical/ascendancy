@@ -49,6 +49,20 @@ func test_the_big_slime_wobbles_like_jelly_without_being_thrown() -> void:
 	assert_almost_eq(body._model.transform.basis.y.length(), rest_height, 0.001, "settled")
 
 
+func test_a_push_that_just_ended_is_not_played_again() -> void:
+	var body: Node3D = add_child_autofree(Node3D.new())
+	var push: Tween = CreatureFlinch.throw(body, null, Vector3.BACK, true)
+
+	# Acabou, mas até o quadro seguinte ainda vale: é aí que a pausa do golpe solta o corpo.
+	push.custom_step(CreatureFlinch.TUNING.push_seconds)
+	assert_true(push.is_valid(), "ended and still at hand")
+
+	CreatureFlinch.hold_throw(push, false)
+
+	assert_false(push.is_running(), "stays ended (playing it again is an engine error)")
+	assert_almost_eq(body.position, Vector3.ZERO, Vector3.ONE * 0.001, "where the push left it")
+
+
 func test_the_tough_goblin_is_drawn_bigger_over_the_same_hit_capsule() -> void:
 	var goblin: Creature = _creature(Creature.Species.GOBLIN)
 	var ragged: Creature = _creature(Creature.Species.GOBLIN_RAGGED)

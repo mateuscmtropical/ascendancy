@@ -297,7 +297,8 @@ static func hold_throw(tween: Tween, is_held: bool) -> void:
 
 	if is_held:
 		tween.pause()
-	else:
+	# The one that just ended is still at hand for a frame, and playing it again is an error.
+	elif tween.get_total_elapsed_time() < TUNING.push_seconds:
 		tween.play()
 
 

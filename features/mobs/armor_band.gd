@@ -6,6 +6,9 @@ extends RefCounted
 ##   investida, estudam-no de perto. A assassina que está sozinha entra com eles.
 ## - Duas assassinas ou mais se revezam ("não dar folga: 1 ataca, recua, na mesma hora que recuou o
 ##   outro ataca"): entra a que espera há mais tempo, no instante em que a outra sai.
+## - Arqueiras e magas atiram uma por vez, e menos enquanto uma lâmina está em cima dele. Cada uma
+##   atirando quando queria, três arqueiras cobriam o herói de virotes: na galeria, mais da metade
+##   do dano da luta vinha deles (medido com o piloto dos filmes, 01/01).
 ## Ninguém foge: antes uma só atacava por vez, e as outras rodeavam a 5 ou 6 m, andando para trás
 ## quando ele avançava. Números do Claude, o dono não escolheu.
 
@@ -33,6 +36,15 @@ const TIGHT: float = 1.5
 const GIVES: float = 0.2
 ## Com as outras todas do mesmo lado, aperta o passo para o lado vazio até esta velocidade (m/s).
 const SPREADS_AT: float = 3.4
+## Do último tiro do grupo ao começo do próximo (s); com uma lâmina a menos de GATHERED dele a folga
+## é maior, e sai um golpe só por vez, sem cadeia.
+const SHOTS_APART: float = 1.0
+const COVER_APART: float = 2.4
+const WHOLE_CHAIN: int = 99
+## Cada outra que espera há mais tempo passa na frente dela por isto (s).
+const YIELDS: float = 0.25
+## De quem chega a menos disto (m) ela se defende sem esperar a vez.
+const DEFENDS: float = 4.0
 
 ## As assassinas do grupo estão se revezando.
 var is_relaying: bool = false
@@ -125,6 +137,31 @@ func take_turn(creature: Creature) -> void:
 	_step_in(creature, _entries)
 
 
+## creature, que luta de longe, pode atirar agora?
+func lets_shoot(creature: Creature) -> bool:
+	var is_covering: bool = creature.group.any(_is_on_him)
+	var apart: float = COVER_APART if is_covering else SHOTS_APART
+	var mine: float = _silence(creature)
+	var least: float = mine
+
+	creature._artist.longest = 1 if is_covering else WHOLE_CHAIN
+
+	if away(creature) < DEFENDS:
+		return true
+
+	for member in creature.group:
+		if member == creature or not _is_shooter(member):
+			continue
+
+		if member._artist.is_busy():
+			return false
+
+		least = minf(least, _silence(member))
+		apart += YIELDS if _silence(member) > mine else 0.0
+
+	return least >= apart
+
+
 ## Entrou e não alcançou o herói: a vez passa.
 static func has_missed_turn(creature: Creature) -> bool:
 	return creature._seconds - creature.tactics.entered_at > TAKES
@@ -195,6 +232,24 @@ static func is_blade(member: Variant) -> bool:
 		and member.mood() == Creature.Mood.HUNT
 		and not member.vitals.is_dead()
 	)
+
+
+## Há quanto tempo (s) saiu o último tiro dela.
+static func _silence(member: Creature) -> float:
+	return member._seconds - member._artist.struck_at
+
+
+static func _is_shooter(member: Variant) -> bool:
+	return (
+		_is_armor(member)
+		and ArmorSkirmish.KEEP.has(member.tactics.role)
+		and member.mood() == Creature.Mood.HUNT
+		and not member.vitals.is_dead()
+	)
+
+
+static func _is_on_him(member: Variant) -> bool:
+	return is_blade(member) and not member.is_stunned() and away(member) <= GATHERED
 
 
 func _step_in(creature: Creature, turn: int) -> void:

@@ -21,11 +21,11 @@ const DAIS_TREAD: float = 0.75
 const DAIS_RISE: float = 0.24
 const DAIS_STEPS: int = 6
 const DAIS_NARROWING: float = 0.55
-## Quem passa pela escada vai a mais que isto (m) do corrimão, e só se afasta dela depois de
-## STAIR_CLEAR além da ponta.
-const STAIR_ELBOW: float = 1.0
+## Quem passa pela escada vai a mais que isto (m) da beira dela (1,0 m é o corrimão, e o resto é o
+## corpo de quem passa), e só se afasta dela depois de STAIR_CLEAR além da ponta.
+const STAIR_ELBOW: float = 1.6
 const STAIR_CLEAR: float = 1.3
-const IN_LANE: float = 0.3
+const IN_LANE: float = 0.2
 
 
 ## NAN fora de todos os cômodos.

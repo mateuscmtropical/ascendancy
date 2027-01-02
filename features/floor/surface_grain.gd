@@ -9,6 +9,8 @@ const SIZE: int = 256
 const LOOKS: Dictionary[String, Array] = {
 	"iron": [FastNoiseLite.TYPE_CELLULAR, 0.05, 3.0, 0.6, 0.7, 0.6],
 	"gold": [FastNoiseLite.TYPE_CELLULAR, 0.03, 1.5, 0.5, 0.8, 0.55],
+	"gilt": [FastNoiseLite.TYPE_CELLULAR, 0.03, 0.9, 0.5, 0.84, 0.6],
+	"bronze": [FastNoiseLite.TYPE_SIMPLEX, 0.045, 1.4, 0.7, 0.66, 0.6],
 	"cloth": [FastNoiseLite.TYPE_SIMPLEX, 0.18, 4.0, 0.35, 0.72, 0.9],
 	"canvas": [FastNoiseLite.TYPE_SIMPLEX, 0.14, 4.0, 0.45, 0.75, 0.9],
 	"bone": [FastNoiseLite.TYPE_SIMPLEX, 0.05, 2.5, 0.3, 0.7, 0.75],

@@ -63,16 +63,37 @@ func test_a_hunter_goes_round_the_rock_it_meets_dead_on() -> void:
 		_rock_at(spot + Vector3.BACK * 4.0, 1.6)
 		await wait_physics_frames(2)
 		hunter.alert()
-		_step(hunter, 6.0)
+
+		var took: float = _seconds_to_reach(hunter, 4.5)
 
 		assert_lt(
-			hunter.global_position.distance_to(_prey.position),
-			4.5,
+			took,
+			6.0,
 			(
 				"%s passou da pedra (o lobo rodeia antes de morder)"
 				% Creature.Species.find_key(species)
 			)
 		)
+
+
+## As três arqueiras chegavam lado a lado à estátua, cada uma tentava o lado onde estava a vizinha,
+## e de lá não saíam mais. Quem andou, não: segue o lado que escolheu.
+func test_the_one_held_in_its_place_tries_the_other_side() -> void:
+	var spot: Vector3 = Vector3(20.0, 0.0, 200.0)
+	var armor: Creature = _spawn(Creature.Species.LIVING_ARMOR, spot)
+	var ahead: Vector3 = Vector3(0.003, 0.0, 0.06)
+	var sides: Array = []
+
+	_rock_at(spot + Vector3.BACK * 1.9, 1.6)
+	await wait_physics_frames(2)
+	armor.alert()
+
+	for moves in [0.0, 0.0, 0.0, CreatureShape.STUCK * 1.2, 0.0]:
+		armor.global_position.x = spot.x + moves
+		sides.append(signf(CreatureShape.slide_past_walls(armor, ahead).x))
+		armor._seconds += CreatureShape.ROUND_SECONDS * 1.1
+
+	assert_eq(sides, [1.0, -1.0, 1.0, 1.0, 1.0], "held twice, then it walked, then walked back")
 
 
 func test_a_creature_slides_along_a_wall_it_meets_at_an_angle() -> void:
@@ -152,6 +173,17 @@ func _rock_at(spot: Vector3, radius: float) -> void:
 func _step(creature: Creature, seconds: float) -> void:
 	for tick in ceili(seconds * STEPS_PER_SECOND):
 		creature._physics_process(1.0 / STEPS_PER_SECOND)
+
+
+## Quanto (s) ele leva até chegar a near (m) da presa: lá, ele anda em volta dela.
+func _seconds_to_reach(creature: Creature, near: float) -> float:
+	for tick in STEPS_PER_SECOND * 10:
+		if creature.global_position.distance_to(_prey.position) < near:
+			return float(tick) / STEPS_PER_SECOND
+
+		creature._physics_process(1.0 / STEPS_PER_SECOND)
+
+	return INF
 
 
 func _step_until_recovering(creature: Creature) -> void:

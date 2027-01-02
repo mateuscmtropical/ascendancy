@@ -4,9 +4,12 @@ extends RefCounted
 ## estátuas, guardas, grades, pedras que se leem e baús. História: catorze cavaleiros juraram
 ## segurar o portão; treze foram enterrados e Aldric, o último, fechou-o por dentro e sentou-se no
 ## trono. Por isso treze estátuas e um pedestal vazio no salão dele, e um túmulo nunca usado na
-## cripta. Os ossos (fallen_*) são de quem veio antes do herói: um sentou-se ao pé de um túmulo e
-## não se levantou, outro levou três virotes na galeria, e um chegou à porta do rei. O meio fica
-## livre: é nele que se luta e se solta magia. Escolhas do Claude.
+## cripta. A galeria é a coleção do senhor do castelo, que nunca saiu dele e pagava quem lhe
+## trouxesse o mundo em quadro; o último retrato que encomendou, o de Aldric, ficou por acabar. Os
+## ossos (fallen_*) são de quem veio antes do herói: um sentou-se ao pé de um túmulo e não se
+## levantou, outro levou três virotes na galeria, e um chegou à porta do rei. O meio fica livre: é
+## nele que se luta e se solta magia; na galeria, o que está nele é redondo ou estreito, para as
+## armaduras darem a volta. Escolhas do Claude; a galeria de arte é pedido do dono (01/01).
 
 ## [peça, lugar, giro, tamanho], por cômodo.
 const PROPS: Dictionary[String, Array] = {
@@ -111,15 +114,22 @@ const PROPS: Dictionary[String, Array] = {
 		["terrace_parapet", Vector3(86.0, -3.2, 20.0), 0.0, 1.0],
 		["terrace_parapet", Vector3(98.2, -3.2, 20.0), 0.0, 1.0],
 		["terrace_parapet", Vector3(102.0, -3.2, 20.0), 0.0, 1.0],
-		["halls_breastwork", Vector3(89.0, -3.2, 58.5), 6.0, 1.0],
-		["halls_breastwork", Vector3(97.0, -3.2, 52.0), -8.0, 1.0],
-		["halls_breastwork", Vector3(86.6, -3.2, 45.0), 4.0, 1.0],
-		["halls_breastwork", Vector3(95.4, -3.2, 38.5), -5.0, 1.0],
-		["halls_breastwork", Vector3(87.6, -3.2, 32.0), 9.0, 1.0],
-		["trap_bolt", Vector3(88.2, -2.4, 58.0), 176.0, 1.0],
-		["trap_bolt", Vector3(97.7, -2.5, 51.5), 171.0, 1.0],
-		["trap_bolt", Vector3(96.4, -2.3, 51.4), 186.0, 1.0],
-		["trap_bolt", Vector3(94.7, -2.4, 38.0), 178.0, 1.0],
+		["gallery_west", Vector3(80.0, -3.2, 44.0), 90.0, 1.0],
+		["gallery_east", Vector3(104.0, -3.2, 48.0), -90.0, 1.0],
+		["gallery_south", Vector3(92.0, -3.2, 72.0), 180.0, 1.0],
+		["gallery_lake", Vector3(82.1, -3.2, 20.6), 0.0, 1.0],
+		["gallery_river", Vector3(102.1, -3.2, 20.6), 0.0, 1.0],
+		["gallery_roc", Vector3(92.0, -3.2, 57.0), 0.0, 1.0],
+		["gallery_knight", Vector3(86.8, -3.2, 46.5), 20.0, 1.0],
+		["gallery_mage", Vector3(97.2, -3.2, 46.5), -20.0, 1.0],
+		["gallery_case_blades", Vector3(86.8, -3.2, 35.5), 90.0, 1.0],
+		["gallery_wolf", Vector3(97.2, -3.2, 35.5), -20.0, 1.0],
+		["gallery_case_crown", Vector3(98.6, -3.2, 64.4), 0.0, 1.0],
+		["gallery_bench", Vector3(84.4, -3.2, 52.0), 90.0, 1.0],
+		["gallery_bench", Vector3(84.4, -3.2, 38.4), 90.0, 1.0],
+		["gallery_bench", Vector3(99.6, -3.2, 52.0), 90.0, 1.0],
+		["gallery_bench", Vector3(99.6, -3.2, 41.0), 90.0, 1.0],
+		["gallery_easel", Vector3(100.0, -3.2, 71.15), -150.0, 1.0],
 		["halls_corona", Vector3(92.0, 12.8, 28.0), 10.0, 1.0],
 		["halls_corona", Vector3(92.0, 12.8, 44.0), 25.0, 1.0],
 		["halls_corona", Vector3(92.0, 12.8, 60.0), 0.0, 1.0],
@@ -130,15 +140,12 @@ const PROPS: Dictionary[String, Array] = {
 		["hall_torch", Vector3(80.05, 0.0, 32.9), 90.0, 1.0],
 		["hall_torch", Vector3(80.05, 0.0, 48.9), 90.0, 1.0],
 		["hall_torch", Vector3(80.05, -0.5, 64.6), 90.0, 1.0],
-		["hall_torch", Vector3(98.0, 0.0, 71.95), 180.0, 1.0],
+		["hall_torch", Vector3(96.0, 0.0, 71.95), 180.0, 1.0],
 		["oath_banner_a", Vector3(85.0, 7.7, 8.12), 0.0, 1.4],
 		["oath_banner_b", Vector3(99.0, 7.7, 8.12), 0.0, 1.4],
 		["halls_plinth", Vector3(87.2, 0.0, 9.7), 0.0, 1.0],
 		["halls_plinth", Vector3(96.8, 0.0, 9.7), 0.0, 1.0],
-		["sworn_rack", Vector3(81.2, -3.2, 38.0), 90.0, 1.0],
-		["sworn_rack", Vector3(81.2, -3.2, 54.0), 90.0, 1.0],
-		["sworn_rack", Vector3(102.8, -3.2, 46.0), -90.0, 1.0],
-		["fallen_lying", Vector3(93.4, -3.2, 49.8), 168.0, 1.0],
+		["fallen_lying", Vector3(95.3, -3.2, 52.2), 168.0, 1.0],
 	],
 	"Star chamber":
 	[
@@ -201,6 +208,8 @@ const PROPS: Dictionary[String, Array] = {
 ## Os tapetes, tramos de 4 m em fila: [cômodo, primeiro, passo, quantos, giro].
 const CARPETS: Array[Array] = [
 	["Hall of oaths", Vector3(26.0, 0.0, 12.0), Vector3(4.0, 0.0, 0.0), 8, 90.0],
+	["Long gallery", Vector3(82.0, -3.2, 68.0), Vector3(4.0, 0.0, 0.0), 3, 90.0],
+	["Long gallery", Vector3(92.0, -3.2, 28.0), Vector3(0.0, 0.0, 4.0), 10, 0.0],
 	["Throne hall", Vector3(2.0, 3.2, -20.0), Vector3(4.0, 0.0, 0.0), 11, 90.0],
 ]
 const CARPET: String = "keep_carpet"
@@ -333,6 +342,20 @@ const WORDS: Array[Array] = [
 		"ALDRIC\nCut on the same day as the others.\nHe never came to it.",
 		2.4,
 		"Read the tomb"
+	],
+	[
+		"Long gallery",
+		Vector3(92.0, -3.2, 60.2),
+		"ALL THAT LIES BEYOND THE WALLS\nHe never went to see it. He paid others to bring it to him.",
+		2.3,
+		"Read the plate"
+	],
+	[
+		"Long gallery",
+		Vector3(99.6, -3.2, 69.7),
+		"The last portrait he asked for.\nThe knight was called to the gate before it was done.",
+		2.6,
+		"Look closer"
 	],
 	[
 		"Star chamber",

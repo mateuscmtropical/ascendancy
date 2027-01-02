@@ -12,8 +12,9 @@ const KNEELING_HEAD: float = 1.45
 ## Folga (m) entre o piso do pátio e o chão do mundo.
 const LEVEL: float = 0.12
 const SIDES: int = 8
-## Até onde os pés do pátio vão (m): acordado, o que está deitado não sai do lugar.
+## Até onde os pés dela vão (m) enquanto se levanta, e em quanto tempo (s) ela já tem de ir.
 const STILL: float = 0.25
+const UP_BY: float = 5.0
 
 var _castle: SealedKeep
 var _hero: PlayerController
@@ -107,21 +108,25 @@ func test_none_of_them_lets_the_hero_come_round_behind_it() -> void:
 			)
 
 
-## A que dormia deitada entre as caídas se levanta do chão antes de ir atrás de alguém.
+## A que dormia deitada entre as caídas se levanta do chão antes de ir atrás de alguém. A altura é a
+## do instante em que ela sai do lugar: pouco depois ela já se abaixa para golpear.
 func test_the_one_lying_gets_up_before_it_walks() -> void:
 	var guard: Creature = _guard_resting(LivingArmorModel.LAID)
 	var start: Vector3 = guard.global_position
 	var model: LivingArmorModel = guard._body._model as LivingArmorModel
+	var ticks: int = 0
 
 	assert_lt(_head_over_the_ground(model), LYING_HEAD, "it lies like the dead ones")
 	guard.alert()
 	_hero.global_position = start + guard.global_basis.z * 5.0
-	await wait_seconds(0.6)
+
+	while guard.global_position.distance_to(start) < STILL and ticks < UP_BY * 60.0:
+		await get_tree().physics_frame
+		ticks += 1
+
 	assert_true(model.is_awake())
-	assert_lt(guard.global_position.distance_to(start), STILL, "still getting up")
-	await wait_seconds(2.4)
-	assert_gt(_head_over_the_ground(model), 1.2, "on its feet")
-	assert_gt(guard.global_position.distance_to(start), STILL, "and after him")
+	assert_gt(guard.global_position.distance_to(start), STILL * 0.99, "after him")
+	assert_gt(_head_over_the_ground(model), KNEELING_HEAD, "already on its feet")
 
 
 func test_the_dead_lie_on_the_ground_and_never_wake() -> void:

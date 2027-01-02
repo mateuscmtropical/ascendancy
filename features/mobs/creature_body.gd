@@ -275,17 +275,19 @@ func _find_head() -> void:
 
 
 ## O bicho recuou push (m, no mundo): o corpo desliza até lá freando, tombando para longe do golpe
-## (CreatureFlinch). Devolve push, para quem empurra somar à posição do bicho. Segurado no broquel
-## (is_held), só cede um pouco por trás dele, sem sair do lugar.
+## (CreatureFlinch). Devolve o que coube até a parede, para quem empurra somar à posição do bicho.
+## Segurado no broquel (is_held), só cede um pouco por trás dele, sem sair do lugar.
 func slid(push: Vector3, is_held: bool = false) -> Vector3:
-	var local_push: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
+	var creature: Creature = get_parent() as Creature
+	var own: Basis = (get_parent() as Node3D).global_basis.inverse()
+
+	_flinch(own * push, HELD_SHARE if is_held else 1.0)
 
 	if is_held:
-		_flinch(local_push, HELD_SHARE)
 		return Vector3.ZERO
 
-	_push_tween = CreatureFlinch.throw(self, _push_tween, local_push, CreatureFeet.can_step(_feet))
-	_flinch(local_push)
+	push = push if creature == null else CreatureShape.short_of_walls(creature, push)
+	_push_tween = CreatureFlinch.throw(self, _push_tween, own * push, CreatureFeet.can_step(_feet))
 
 	return push
 

@@ -11,15 +11,24 @@ const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/leaf_card_plain.t
 ## O vitral dos salões da masmorra fechada (HallsPlan).
 const GLASS_SHADER: Shader = preload("res://art/shaders/moon_glass.gdshader")
 const COALS_SHADER: Shader = preload("res://art/shaders/hot_coals.gdshader")
+const CANVAS_SHADER: Shader = preload("res://art/shaders/oil_canvas.gdshader")
 ## Superfícies que são um sombreador só, sem textura de pedra nem cor daqui: o vitral e, nos fogos
-## dos salões (tools_src/build_dungeon_kit_hearth.py), a brasa, a cera e a chama das velas.
+## dos salões (tools_src/build_dungeon_kit_hearth.py), a brasa, a cera e a chama das velas; na
+## galeria (build_dungeon_kit_gallery.py), as telas e o claro das velas em volta delas.
 const SHADED: Dictionary[String, Shader] = {
 	"moonglass": GLASS_SHADER,
 	"coals": COALS_SHADER,
 	"wax": preload("res://art/shaders/candle_wax.gdshader"),
 	"candle_flame": preload("res://art/shaders/candle_flame.gdshader"),
+	"oil": CANVAS_SHADER,
+	"candle_glow": preload("res://art/shaders/candle_glow.gdshader"),
 }
 const FIRE_NOISE: Texture2D = preload("res://art/materials/fire_noise.tres")
+## Os quadros da galeria, todos numa folha (tools_src/paint_gallery.py).
+const PAINTINGS: Texture2D = preload("res://art/dungeons/paintings.jpg")
+## O desenho da pedra polida (tools_src/paint_marble.py) e quantos metros ele cobre.
+const MARBLE: Texture2D = preload("res://art/dungeons/marble.png")
+const MARBLE_METRES: float = 2.3
 ## As armas e os escudos de verdade nas paredes e nos armeiros (build_dungeon_kit_sworn.py): o
 ## material é o do modelo delas, e a cor do vértice diz o quanto o tempo já lhes tirou de brilho.
 const BORROWED: Dictionary[String, String] = {
@@ -134,10 +143,18 @@ const PLAIN: Dictionary[String, Array] = {
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
 	"grass": [Color(0.4, 0.56, 0.16), 0.95, 0.0],
 	"sewage": [Color(0.07, 0.16, 0.05, 0.84), 0.12, 0.0],
+	# A galeria do senhor do castelo: o ouro das molduras, o bronze, o mármore (das estátuas e do
+	# piso, claro ou escuro pelo vértice), a louça pintada e o vidro das vitrines.
+	"gilt": [Color(0.88, 0.62, 0.26), 0.36, 0.7],
+	"bronze": [Color(0.42, 0.28, 0.15), 0.42, 0.75],
+	"marble": [Color.WHITE, 0.34, 0.0],
+	"glaze": [Color.WHITE, 0.16, 0.0],
+	"case_glass": [Color(0.8, 0.9, 1.0, 0.1), 0.04, 0.0],
 }
 const WOOD: Dictionary[String, Color] = {
 	"wood": Color(0.72, 0.66, 0.6),
 	"plank": Color(0.7, 0.62, 0.5),
+	"mahogany": Color(0.44, 0.22, 0.16),
 }
 ## A masmorra das armaduras: a mesma pedra, fria, escura e quase sem musgo.
 const COLD: Dictionary = {
@@ -264,6 +281,9 @@ static func _shaded(shader: Shader) -> ShaderMaterial:
 	if shader == COALS_SHADER:
 		material.set_shader_parameter(&"noise_texture", FIRE_NOISE)
 
+	if shader == CANVAS_SHADER:
+		material.set_shader_parameter(&"paintings", PAINTINGS)
+
 	return material
 
 
@@ -312,6 +332,13 @@ static func _plain(slot: String) -> StandardMaterial3D:
 
 	if SurfaceGrain.LOOKS.has(slot):
 		SurfaceGrain.put_on(material, slot)
+
+	# Pela posição no mundo: as lajes do piso são a mesma peça e cada uma tem de ser outra pedra.
+	if slot == "marble":
+		material.albedo_texture = MARBLE
+		material.uv1_triplanar = true
+		material.uv1_world_triplanar = true
+		material.uv1_scale = Vector3.ONE / MARBLE_METRES
 
 	if slot in TWO_SIDED:
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
