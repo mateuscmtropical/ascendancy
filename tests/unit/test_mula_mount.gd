@@ -8,6 +8,29 @@ var _mula: MulaSemCabeca
 var _mount: MulaMount
 
 
+## Só no preparo da desmontagem: o teste envia toques em ticks de física, mas o jogo
+## compara tempo de relógio. Represente o tempo desses ticks sem forçar voo nem substituir
+## a decisão de MountRider; os testes próprios de toque usam o relógio normal do jogo.
+class PhysicsTapRider extends MountRider:
+	var _tap_ticks: Dictionary[StringName, int] = {}
+
+	func _is_double_tap(action: StringName) -> bool:
+		var tick: int = Engine.get_physics_frames()
+
+		if _tap_ticks.has(action):
+			var elapsed: float = float(tick - _tap_ticks[action]) / Engine.physics_ticks_per_second
+			_last_tap_seconds[action] = Time.get_ticks_msec() / 1000.0 - elapsed
+
+		var accepted: bool = super._is_double_tap(action)
+
+		if accepted:
+			_tap_ticks.erase(action)
+		else:
+			_tap_ticks[action] = tick
+
+		return accepted
+
+
 func before_each() -> void:
 	var floor_body: StaticBody3D = StaticBody3D.new()
 	var floor_shape: CollisionShape3D = CollisionShape3D.new()
@@ -139,7 +162,13 @@ func test_hovering_mula_keeps_galloping_in_the_air() -> void:
 func test_mula_left_in_the_air_gallops_down_to_the_ground() -> void:
 	var gait: AnimationPlayer = _mula.find_child("AnimationPlayer", true, false)
 
+	var original: MountRider = _player._rider
+	_player._rider = PhysicsTapRider.new(
+		original._body, original._model, original._camera, original._obstacle
+	)
 	await _fly_up()
+	assert_true(_player._rider.is_flying, "the input activated flight before dismounting")
+	assert_true(_mula.is_airborne, "the mounted Mula is airborne")
 	_mount.toggle_ride(_player)
 	await wait_physics_frames(2)
 

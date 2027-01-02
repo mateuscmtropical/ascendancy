@@ -9,6 +9,10 @@ const LINKS_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_link
 const DASH_LIBRARY: AnimationLibrary = preload("res://art/animations/hero_dash.glb")
 const FINISH_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_finish.glb")
 const FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_flow.glb")
+const MOVES_LIBRARY: AnimationLibrary = preload("res://art/animations/hero_moves.glb")
+const TWIN_LIBRARY: AnimationLibrary = preload("res://art/animations/twin.glb")
+const TWIN_FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/twin_flow.glb")
+const TWIN_SOLO_LIBRARY: AnimationLibrary = preload("res://art/animations/twin_solo.glb")
 const UAL1_LIBRARY: AnimationLibrary = preload("res://art/animations/ual1.glb")
 const CHARACTER_SCENE: PackedScene = preload("res://art/characters/adventurer_male.gltf")
 const SAMPLE_SECONDS: float = 1.0 / 60.0
@@ -24,6 +28,9 @@ const PARTS: Array[Array] = [
 	[&"lowerarm_l", &"hand_l", 0.045],
 ]
 const BLADE_POINTS: int = 14
+
+## The fist whose blade is measured.
+var hand: StringName = WeaponHands.MAIN_BONE
 
 var _skeleton: Skeleton3D
 var _player: AnimationPlayer = AnimationPlayer.new()
@@ -42,6 +49,10 @@ func _init() -> void:
 	_player.add_animation_library(&"dash", DASH_LIBRARY)
 	_player.add_animation_library(&"finish", FINISH_LIBRARY)
 	_player.add_animation_library(&"flow", FLOW_LIBRARY)
+	_player.add_animation_library(&"moves", MOVES_LIBRARY)
+	_player.add_animation_library(&"twin", TWIN_LIBRARY)
+	_player.add_animation_library(&"twin_flow", TWIN_FLOW_LIBRARY)
+	_player.add_animation_library(&"twin_solo", TWIN_SOLO_LIBRARY)
 	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]
 
@@ -59,9 +70,13 @@ func learn_from_the_knight() -> void:
 
 ## The clip out of its own library ("links/Low_Sweep"), for who reads its tracks.
 static func animation_of(clip: StringName) -> Animation:
-	var library: AnimationLibrary = LINKS_LIBRARY if clip.begins_with("links/") else MELEE_LIBRARY
+	var libraries: Dictionary[String, AnimationLibrary] = {
+		"links": LINKS_LIBRARY, "twin_flow": TWIN_FLOW_LIBRARY, "twin_solo": TWIN_SOLO_LIBRARY
+	}
 
-	return library.get_animation(clip.get_slice("/", 1))
+	return libraries.get(clip.get_slice("/", 0), MELEE_LIBRARY).get_animation(
+		clip.get_slice("/", 1)
+	)
 
 
 func has_clip(clip: StringName) -> bool:
@@ -98,25 +113,21 @@ func bone_basis(bone: StringName) -> Basis:
 
 ## Para onde a lâmina aponta: sai do osso da mão pela pegada (WeaponHands.MAIN_GRIP_BASIS).
 func blade_direction() -> Vector3:
-	var hand: Basis = bone_basis(WeaponHands.MAIN_BONE)
-
-	return (hand * WeaponHands.MAIN_GRIP_BASIS * Vector3.UP).normalized()
+	return (bone_basis(hand) * WeaponHands.MAIN_GRIP_BASIS * Vector3.UP).normalized()
 
 
 ## Para onde o fio da arma aponta: o lado dos nós dos dedos, onde fica a cabeça do machado (+X
 ## do modelo da arma).
 func edge_direction() -> Vector3:
-	var hand: Basis = bone_basis(WeaponHands.MAIN_BONE)
-
-	return (hand * WeaponHands.MAIN_GRIP_BASIS * Vector3.RIGHT).normalized()
+	return (bone_basis(hand) * WeaponHands.MAIN_GRIP_BASIS * Vector3.RIGHT).normalized()
 
 
 ## Um ponto da lâmina, a `distance` metros da pegada.
 func blade_point(distance: float) -> Vector3:
-	var hand: Basis = bone_basis(WeaponHands.MAIN_BONE)
-	var grip: Vector3 = bone_origin(WeaponHands.MAIN_BONE) + hand * WeaponHands.MAIN_GRIP_OFFSET
+	var is_main: bool = hand == WeaponHands.MAIN_BONE
+	var offset: Vector3 = WeaponHands.MAIN_GRIP_OFFSET if is_main else WeaponHands.OFF_GRIP_OFFSET
 
-	return grip + blade_direction() * distance
+	return bone_origin(hand) + bone_basis(hand) * offset + blade_direction() * distance
 
 
 ## Quanto a lâmina vai ao longo do antebraço: 1 seguindo o braço para fora, -1 dobrada de volta

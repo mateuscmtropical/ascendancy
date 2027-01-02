@@ -1,0 +1,200 @@
+[
+  {
+    "lugar": "mini_island",
+    "vista": "entrada",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "0c5a183f19ab60e02ba768b4a5564e6402427fe647935307363b6be5296d3b0c",
+    "sha_candidato": "0c5a183f19ab60e02ba768b4a5564e6402427fe647935307363b6be5296d3b0c",
+    "eye": [
+      0,
+      3,
+      -20
+    ],
+    "aim": [
+      0,
+      1,
+      5
+    ],
+    "fov_y": 65,
+    "triangles_sent": 259138,
+    "covered_pixels": 272071,
+    "skipped_transparency_draws": 2
+  },
+  {
+    "lugar": "mini_island",
+    "vista": "colunas",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "d25b94f5196e99421c9479244d6d5f899016302c4e1a52e7c0de8321fd4eb37f",
+    "sha_candidato": "d25b94f5196e99421c9479244d6d5f899016302c4e1a52e7c0de8321fd4eb37f",
+    "eye": [
+      1.0,
+      -6.5,
+      28.0
+    ],
+    "aim": [
+      1,
+      -8,
+      48
+    ],
+    "fov_y": 65,
+    "triangles_sent": 202990,
+    "covered_pixels": 518400,
+    "skipped_transparency_draws": 2
+  },
+  {
+    "lugar": "mini_island",
+    "vista": "santuario",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "eca09c082871a89dc2d9a082450445d645eeff30f9a2b48d91d89db106388e18",
+    "sha_candidato": "eca09c082871a89dc2d9a082450445d645eeff30f9a2b48d91d89db106388e18",
+    "eye": [
+      2,
+      -18,
+      99
+    ],
+    "aim": [
+      0,
+      -17.5,
+      119
+    ],
+    "fov_y": 65,
+    "triangles_sent": 78750,
+    "covered_pixels": 518400,
+    "skipped_transparency_draws": 2
+  },
+  {
+    "lugar": "floor_boss",
+    "vista": "muralha",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "659a7e776164d4ef7e717fcb56e5db5663ac90e3f01c92f96caf9d4e9e2fe3ed",
+    "sha_candidato": "659a7e776164d4ef7e717fcb56e5db5663ac90e3f01c92f96caf9d4e9e2fe3ed",
+    "eye": [
+      4,
+      3,
+      -26
+    ],
+    "aim": [
+      -1,
+      1,
+      10
+    ],
+    "fov_y": 65,
+    "triangles_sent": 328150,
+    "covered_pixels": 194846,
+    "skipped_transparency_draws": 2
+  },
+  {
+    "lugar": "floor_boss",
+    "vista": "forja",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "7406eb8075dacd71d72bb4269ed6095e09559f60f5dea0c9e99aecb6f1fde451",
+    "sha_candidato": "7406eb8075dacd71d72bb4269ed6095e09559f60f5dea0c9e99aecb6f1fde451",
+    "eye": [
+      -15,
+      -5,
+      49
+    ],
+    "aim": [
+      5,
+      -5,
+      64
+    ],
+    "fov_y": 65,
+    "triangles_sent": 212922,
+    "covered_pixels": 518400,
+    "skipped_transparency_draws": 2
+  },
+  {
+    "lugar": "floor_boss",
+    "vista": "trono",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "0a5564df67aa20d8338d0d4d8e0fefcfb55940c0d06d73b25b28ab8b3177f117",
+    "sha_candidato": "0a5564df67aa20d8338d0d4d8e0fefcfb55940c0d06d73b25b28ab8b3177f117",
+    "eye": [
+      14,
+      0,
+      88
+    ],
+    "aim": [
+      19,
+      0,
+      110
+    ],
+    "fov_y": 65,
+    "triangles_sent": 87440,
+    "covered_pixels": 518399,
+    "skipped_transparency_draws": 2
+  },
+  {
+    "lugar": "boss_2",
+    "vista": "entrada",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "9627a0c6791261a84d2cce51930a07d90845befb8b0d722af108105e9aa403f8",
+    "sha_candidato": "9627a0c6791261a84d2cce51930a07d90845befb8b0d722af108105e9aa403f8",
+    "eye": [
+      30.0,
+      24.2,
+      28.0
+    ],
+    "aim": [
+      -2,
+      23,
+      30
+    ],
+    "fov_y": 65,
+    "triangles_sent": 111266,
+    "covered_pixels": 293514,
+    "skipped_transparency_draws": 5
+  },
+  {
+    "lugar": "boss_2",
+    "vista": "viaduto",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "1ee9cb4382044bf75feabf7628799c94ad51ea25685f283eb9fc1d325c69cbb3",
+    "sha_candidato": "1ee9cb4382044bf75feabf7628799c94ad51ea25685f283eb9fc1d325c69cbb3",
+    "eye": [
+      123,
+      15,
+      185
+    ],
+    "aim": [
+      165,
+      15,
+      188
+    ],
+    "fov_y": 65,
+    "triangles_sent": 313920,
+    "covered_pixels": 327663,
+    "skipped_transparency_draws": 5
+  },
+  {
+    "lugar": "boss_2",
+    "vista": "sala",
+    "resolucao": "960x540",
+    "pixels_diferentes": 0,
+    "sha_base": "582a6af10235027869550f64e8146660b52a5b4a8299ecc7ccadd97ea3381124",
+    "sha_candidato": "582a6af10235027869550f64e8146660b52a5b4a8299ecc7ccadd97ea3381124",
+    "eye": [
+      156,
+      3,
+      302
+    ],
+    "aim": [
+      156,
+      2,
+      325
+    ],
+    "fov_y": 65,
+    "triangles_sent": 64244,
+    "covered_pixels": 416721,
+    "skipped_transparency_draws": 5
+  }
+]

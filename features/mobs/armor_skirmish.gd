@@ -94,7 +94,13 @@ func move(delta: float, creature: Creature) -> void:
 	if creature.tactics.post != null:
 		creature.tactics.post.wait(delta, creature, is_out_of_reach)
 
-	if _flee_left <= 0.0 and _flee_wait <= 0.0 and distance < FLEES_FROM.get(_role, 0.0):
+	# Com uma estátua entre os dois, recuar aqui a fazia ir e voltar sem nunca a contornar.
+	if (
+		not is_out_of_reach
+		and _flee_left <= 0.0
+		and _flee_wait <= 0.0
+		and distance < FLEES_FROM.get(_role, 0.0)
+	):
 		flee(creature, creature._random.randf_range(FLEE_SECONDS.x, FLEE_SECONDS.y))
 
 	if _flee_left > 0.0:

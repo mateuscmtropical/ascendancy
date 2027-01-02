@@ -1,0 +1,25 @@
+lado	fonte	cadencia	atraso_injetado_ms	status	toque2_desde_registro1_ms	em_voo_antes_de_desmontar	altura_antes_de_desmontar_m
+main	original	real	0	PASS			
+final	original	real	0	PASS			
+main	probe	real	0	PASS	76	True	7.727539539337
+final	probe	real	0	PASS	82	True	7.727539539337
+main	probe	real	350	FAIL	432	False	0.000600703061
+final	probe	real	350	FAIL	446	False	0.000600703061
+main	probe	12	0	PASS	6	True	7.727539539337
+final	probe	12	0	PASS	5	True	7.727539539337
+main	probe	9	0	PASS	5	True	7.727539539337
+final	probe	9	0	PASS	5	True	7.727539539337
+main	probe	15	0	PASS	6	True	7.727539539337
+final	probe	15	0	PASS	5	True	7.727539539337
+main	probe	30	0	PASS	8	True	7.727539539337
+final	probe	30	0	PASS	7	True	7.727539539337
+main	probe	60	0	PASS	10	True	7.727539539337
+final	probe	60	0	PASS	9	True	7.727539539337
+main	probe	20	0	PASS	6	True	7.727539539337
+final	probe	20	0	PASS	5	True	7.727539539337
+main	original	12	0	PASS			
+final	original	12	0	PASS			
+main	original	9	0	PASS			
+final	original	9	0	PASS			
+main	probe	real	100	TIMEOUT			
+final	probe	real	100	TIMEOUT			

@@ -204,3 +204,17 @@ func _charge_for(seconds: float) -> void:
 
 func _level_player() -> AudioStreamPlayer3D:
 	return _spell._voice._level_player
+
+
+func test_level_counts_keep_every_matching_entry_even_if_an_export_is_unordered() -> void:
+	var levels := FireballLevels.new()
+	levels.intelligence = PackedInt32Array([13, 7, 10, 10, 20])
+	levels.seconds = PackedFloat32Array([1.5, 0.25, 0.75, 0.75, 2.25])
+
+	assert_eq(levels.unlocked_by(6), 0)
+	assert_eq(levels.unlocked_by(10), 3)
+	assert_eq(levels.unlocked_by(20), 5)
+	assert_eq(levels.reached_after(0.749 - 0.00001), 1)
+	assert_eq(levels.reached_after(0.749 + 0.00001), 3)
+	assert_eq(levels.reached_after(3.0), 5)
+

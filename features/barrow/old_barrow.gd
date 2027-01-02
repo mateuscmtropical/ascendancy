@@ -98,9 +98,11 @@ func _physics_process(delta: float) -> void:
 	moment = timetable.moment_at(clock.call())
 	_groan_wait = maxf(_groan_wait - delta, 0.0)
 	_unposed += delta
-	_show(_away() < SIGHT)
+	var away: float = _away()
 
-	if _is_shown and (_away() < CLOSE or _unposed >= FAR_GAP):
+	_show(away < SIGHT)
+
+	if _is_shown and (away < CLOSE or _unposed >= FAR_GAP):
 		_move(_unposed)
 		_unposed = 0.0
 
@@ -141,10 +143,11 @@ func _move(delta: float) -> void:
 	var pace: float = moment.speed / timetable.walk_speed
 	var here: Vector3 = listener.global_position if listener != null else Vector3.INF
 	var foot: Vector3
+	var night: bool = _is_night()
 
 	body.pose(_stand_at(moment.travelled), moment, pace, _sole_at)
-	body.live(delta, moment, here, _is_night())
-	door.is_asleep = moment.halt >= 0 and moment.sit >= 1.0 and _is_night()
+	body.live(delta, moment, here, night)
+	door.is_asleep = moment.halt >= 0 and moment.sit >= 1.0 and night
 	foot = body.hull.global_transform * BarrowBasket.TOP
 	basket.follow(
 		delta,
@@ -157,11 +160,14 @@ func _move(delta: float) -> void:
 	if delta > 0.0:
 		_make_room(delta)
 		_feel_steps(pace)
-		fair.follow(delta, _away(), moment)
-		ticks.follow(moment, _away())
-		stowaway.follow(_is_night(), int(clock.call() / timetable.day_seconds))
+		# _make_room pode ter deslocado o cavaleiro. Consulte de novo após o passo.
+		var away: float = _away()
+
+		fair.follow(delta, away, moment)
+		ticks.follow(moment, away)
+		stowaway.follow(night, int(clock.call() / timetable.day_seconds))
 		stowaway.visible = fair.visible
-		raid.follow(delta, moment, pace, _is_night(), listener != null and is_aboard(here))
+		raid.follow(delta, moment, pace, night, listener != null and is_aboard(here))
 
 
 ## Tira o herói de baixo da barriga que desce e do caminho das patas no ar.
@@ -287,12 +293,13 @@ func answer(is_kin: bool = false) -> void:
 
 
 func _away() -> float:
-	var here: Vector2 = road.point_at(moment.travelled)
-
 	if listener == null:
 		return 0.0
 
-	return here.distance_to(Vector2(listener.global_position.x, listener.global_position.z))
+	var here: Vector2 = road.point_at(moment.travelled)
+	var hero: Vector3 = listener.global_position
+
+	return here.distance_to(Vector2(hero.x, hero.z))
 
 
 func _is_night() -> bool:

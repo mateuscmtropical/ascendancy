@@ -2,8 +2,8 @@ class_name KnightRift
 extends Node3D
 ## The floor splits from where the great sword of the forsworn knight fell (owner, 2026-12-31:
 ## "falta o cavaleiro lançar poder"): the crack runs at the hero burning, and out of it burst
-## columns of fire, one after the other, each warned by its ring (WarnRing); in the last phase
-## lightning takes root under each. Numbers of Claude, the owner chose none.
+## columns of fire, one after the other. In the last phase lightning takes root under each.
+## Numbers of Claude, the owner chose none.
 
 const RADIUS: float = 1.2
 const COLUMN: Vector2 = Vector2(1.9, 5.2)
@@ -78,9 +78,6 @@ func _lay_out(rift: Vector4) -> void:
 func _ready() -> void:
 	_furrow = KnightFurrow.new(_is_raging)
 	add_child(_furrow)
-
-	for index in range(1, _spots.size()):
-		WarnRing.lay(get_parent(), _spots[index], RADIUS, _seconds[index])
 
 
 func _physics_process(delta: float) -> void:

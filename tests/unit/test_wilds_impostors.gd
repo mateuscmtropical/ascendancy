@@ -11,6 +11,20 @@ var _terrain: WildsTerrain
 var _survey_coords: Array[Vector2i] = []
 
 
+class CountedTerrain:
+	extends WildsTerrain
+	var samples: int = 0
+	var corners: Dictionary[Vector2, bool] = {}
+
+	func _init(seed_of_world: int) -> void:
+		super(seed_of_world)
+
+	func raw_height(x: float, z: float) -> float:
+		corners[Vector2(x, z)] = true
+		samples += 1
+		return super(x, z)
+
+
 func before_all() -> void:
 	_terrain = WildsTerrain.new(SEED)
 
@@ -19,6 +33,34 @@ func before_all() -> void:
 		var coords: Vector2i = Vector2i(index % SURVEY_SIDE, index / SURVEY_SIDE) * 3
 
 		_survey_coords.append(coords)
+
+
+## O worker que monta os impostores só mede cada canto uma vez por pedaço: plantas
+## vizinhas compartilham o horizonte, mas continuam na altura do triângulo delas.
+func test_nearby_impostors_share_only_their_horizon_corner_samples() -> void:
+	var terrain: CountedTerrain = CountedTerrain.new(SEED)
+	var repeats: int = 0
+	var held: int = 0
+	var wrong_height: int = 0
+
+	for coords: Vector2i in [Vector2i(-20, -12), Vector2i(-19, -12), Vector2i(-18, -12)]:
+		terrain.corners.clear()
+		terrain.samples = 0
+
+		var trees: Array[Dictionary] = WildsImpostors.trees_in_chunk(terrain, coords)
+
+		repeats += terrain.samples - terrain.corners.size()
+		held += trees.size()
+		for tree in trees:
+			var point: Vector2 = tree["world"]
+			var separate: float = WildsImpostors.horizon_surface_height(terrain, point.x, point.y)
+
+			if tree["horizon_y"] != separate:
+				wrong_height += 1
+
+	assert_gt(held, 3)
+	assert_eq(repeats, 0, "no repeated raw_height calls in one chunk")
+	assert_eq(wrong_height, 0, "each tree still sits at exactly its own interpolated height")
 
 
 func test_every_impostor_species_fits_in_atlas_and_has_model() -> void:

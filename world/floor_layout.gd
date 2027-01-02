@@ -44,15 +44,23 @@ func is_settled_at(point: Vector2) -> bool:
 		not lake.is_empty() and point.distance_to(spot_of(lake)) <= lake.get("radius", 0.0)
 	)
 
-	return in_lake or towns.any(_covers.bind(point)) or posts.any(_covers.bind(point))
+	if in_lake:
+		return true
+	for town: Dictionary in towns:
+		if _covers(town, point):
+			return true
+	for post: Dictionary in posts:
+		if _covers(post, point):
+			return true
+	return false
 
 
 ## O ponto cai num foco de bandidos (só bandido nasce ali).
 func is_in_camp(point: Vector2) -> bool:
-	return bandit_camps.any(
-		func(camp: Dictionary) -> bool:
-			return point.distance_to(spot_of(camp)) <= camp.get("radius", 0.0)
-	)
+	for camp: Dictionary in bandit_camps:
+		if point.distance_to(spot_of(camp)) <= camp.get("radius", 0.0):
+			return true
+	return false
 
 
 static func _covers(entry: Dictionary, point: Vector2) -> bool:

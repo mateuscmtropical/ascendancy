@@ -1,0 +1,124 @@
+extends Node
+
+class Ops:
+	static func create_a(host: Node) -> ItemIcons:
+		var owner: Node = ItemIcons._shared_owner(host)
+
+		if owner.has_meta(ItemIcons.SHARED_META):
+			var existing: ItemIcons = owner.get_meta(ItemIcons.SHARED_META) as ItemIcons
+
+			if is_instance_valid(existing):
+				return existing
+
+		var icons: ItemIcons = ItemIcons.new()
+
+		icons.name = &"SharedItemIcons"
+		owner.set_meta(ItemIcons.SHARED_META, icons)
+
+		if owner == host or owner.is_node_ready():
+			owner.add_child(icons)
+		else:
+			owner.add_child.call_deferred(icons)
+			owner.tree_exiting.connect(
+				func() -> void:
+					if is_instance_valid(icons) and not icons.is_inside_tree():
+						icons.free(),
+				CONNECT_ONE_SHOT
+			)
+
+		return icons
+
+	static func create_b(host: Node) -> ItemIcons:
+		var owner: Node = ItemIcons._shared_owner(host)
+
+		if owner.has_meta(ItemIcons.SHARED_META):
+			var existing: ItemIcons = owner.get_meta(ItemIcons.SHARED_META) as ItemIcons
+
+			if is_instance_valid(existing):
+				return existing
+
+		var icons: ItemIcons = ItemIcons.new()
+
+		icons.name = &"SharedItemIcons"
+		owner.set_meta(ItemIcons.SHARED_META, icons)
+
+		if owner == host or owner.is_node_ready():
+			owner.add_child(icons)
+		else:
+			owner.add_child.call_deferred(icons)
+			owner.tree_exiting.connect(
+				func() -> void:
+					if is_instance_valid(icons) and not icons.is_inside_tree():
+						# The deferred child can still be executing its loader on an OwnThreads worker.
+						# PREDELETE cannot join that job if Object.free() rejects a locked object.
+						icons._finish_load()
+						icons.free(),
+				CONNECT_ONE_SHOT
+			)
+
+		return icons
+
+	static func create_c(host: Node) -> ItemIcons:
+		var owner: Node = ItemIcons._shared_owner(host)
+
+		if owner.has_meta(ItemIcons.SHARED_META):
+			var existing: ItemIcons = owner.get_meta(ItemIcons.SHARED_META) as ItemIcons
+
+			if is_instance_valid(existing):
+				return existing
+
+		var icons: ItemIcons = ItemIcons.new()
+
+		icons.name = &"SharedItemIcons"
+		owner.set_meta(ItemIcons.SHARED_META, icons)
+
+		if owner == host or owner.is_node_ready():
+			owner.add_child(icons)
+		else:
+			owner.add_child.call_deferred(icons)
+			owner.tree_exiting.connect(
+				func() -> void:
+					if is_instance_valid(icons) and not icons.is_inside_tree():
+						# The deferred child can still be executing its loader on an OwnThreads worker.
+						# PREDELETE cannot join that job if Object.free() rejects a locked object.
+						if icons._task != 0:
+							icons._finish_load()
+						icons.free(),
+				CONNECT_ONE_SHOT
+			)
+
+		return icons
+class Screen extends Node:
+	var icons:ItemIcons
+	var action:Callable
+	func _ready():
+		icons=action.call(self)
+const ORDER=[0,1,2,3,3,2,1,0,2,0,3,1,1,3,0,2]
+func _ready():
+	call_deferred("_run")
+func _run():
+	var callbacks=[Ops.create_a,Ops.create_b,Ops.create_c,Ops.create_a]
+	for v in ORDER:
+		var completed:=0
+		var spent:=0
+		for batch in 50:
+			var hosts:Array[Node3D]=[]
+			var objs:Array[ItemIcons]=[]
+			for j in 100:
+				var host:=Node3D.new()
+				var screen:=Screen.new()
+				screen.action=callbacks[v]
+				host.add_child(screen)
+				add_child(host)
+				hosts.append(host)
+				objs.append(screen.icons)
+			var t:=Time.get_ticks_usec()
+			for host in hosts:
+				host.free()
+			spent+=Time.get_ticks_usec()-t
+			for icon in objs:
+				completed+=int(not is_instance_valid(icon))
+		print("ICONPAIR ",JSON.stringify([v,spent,completed]))
+		await get_tree().process_frame
+		await get_tree().process_frame
+	get_tree().quit()

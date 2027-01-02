@@ -35,6 +35,8 @@ const TRAIL_SPIN: float = 17.0
 const WAKE: Vector2 = Vector2(7.0, 0.42)
 const WAKE_METRES: float = 0.62
 const BURST_SOUND: AudioStream = preload("res://art/audio/arcane_burst.tres")
+const MEND_SOUND: AudioStream = preload("res://art/audio/arcane_bind.wav")
+const MEND_PITCH: float = 1.35
 ## O som do estouro, acima do de um golpe com essa força: a -16 dB ele quase não se ouvia.
 const BURST_BOOST_DB: float = 12.0
 ## As faíscas onde ele bate.
@@ -136,6 +138,10 @@ static func glow_on(creature: Creature, seconds: float) -> void:
 	fade.tween_property(light, "light_energy", 0.0, seconds * 0.3)
 	fade.tween_callback(light.queue_free)
 	_raise_motes(creature, seconds)
+
+	if creature.is_inside_tree():
+		var spot: Vector3 = creature.global_position + Vector3.UP * HAND_HEIGHT
+		Destruction.play_sound_at(MEND_SOUND, spot, 30.0, creature).pitch_scale = MEND_PITCH
 
 
 static func _raise_motes(creature: Creature, seconds: float) -> void:

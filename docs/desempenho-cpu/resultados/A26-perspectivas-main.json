@@ -1,0 +1,47 @@
+{
+  "boss_2-entrada.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "9627a0c6791261a84d2cce51930a07d90845befb8b0d722af108105e9aa403f8",
+    "sha256_rgb_depois": "9627a0c6791261a84d2cce51930a07d90845befb8b0d722af108105e9aa403f8"
+  },
+  "boss_2-sala.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "582a6af10235027869550f64e8146660b52a5b4a8299ecc7ccadd97ea3381124",
+    "sha256_rgb_depois": "582a6af10235027869550f64e8146660b52a5b4a8299ecc7ccadd97ea3381124"
+  },
+  "boss_2-viaduto.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "1ee9cb4382044bf75feabf7628799c94ad51ea25685f283eb9fc1d325c69cbb3",
+    "sha256_rgb_depois": "1ee9cb4382044bf75feabf7628799c94ad51ea25685f283eb9fc1d325c69cbb3"
+  },
+  "floor_boss-forja.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "7406eb8075dacd71d72bb4269ed6095e09559f60f5dea0c9e99aecb6f1fde451",
+    "sha256_rgb_depois": "7406eb8075dacd71d72bb4269ed6095e09559f60f5dea0c9e99aecb6f1fde451"
+  },
+  "floor_boss-muralha.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "659a7e776164d4ef7e717fcb56e5db5663ac90e3f01c92f96caf9d4e9e2fe3ed",
+    "sha256_rgb_depois": "659a7e776164d4ef7e717fcb56e5db5663ac90e3f01c92f96caf9d4e9e2fe3ed"
+  },
+  "floor_boss-trono.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "0a5564df67aa20d8338d0d4d8e0fefcfb55940c0d06d73b25b28ab8b3177f117",
+    "sha256_rgb_depois": "0a5564df67aa20d8338d0d4d8e0fefcfb55940c0d06d73b25b28ab8b3177f117"
+  },
+  "mini_island-colunas.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "d25b94f5196e99421c9479244d6d5f899016302c4e1a52e7c0de8321fd4eb37f",
+    "sha256_rgb_depois": "d25b94f5196e99421c9479244d6d5f899016302c4e1a52e7c0de8321fd4eb37f"
+  },
+  "mini_island-entrada.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "0c5a183f19ab60e02ba768b4a5564e6402427fe647935307363b6be5296d3b0c",
+    "sha256_rgb_depois": "0c5a183f19ab60e02ba768b4a5564e6402427fe647935307363b6be5296d3b0c"
+  },
+  "mini_island-santuario.png": {
+    "pixels_diferentes": 0,
+    "sha256_rgb_antes": "eca09c082871a89dc2d9a082450445d645eeff30f9a2b48d91d89db106388e18",
+    "sha256_rgb_depois": "eca09c082871a89dc2d9a082450445d645eeff30f9a2b48d91d89db106388e18"
+  }
+}

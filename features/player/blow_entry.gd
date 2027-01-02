@@ -1,6 +1,6 @@
 class_name BlowEntry
 extends RefCounted
-## How long (s) the body takes from the pose it has into the clip of a blow (SwordFlow). Each cut of
+## How long (s) the body takes from the pose it has into the clip of a blow (FlowClips). Each cut of
 ## a combo starts where the one before it is held, low in its lunge: asked later, when he is already
 ## on his way to the guard, or as the last blow at once after a pause, the usual blend sank the hips
 ## 30 cm in four frames. They take what hips need, and no longer than the blow lets them.
@@ -15,7 +15,7 @@ const POSES: NodePath = ^"AnimationPlayer"
 const TRACK: String = "%s:%s"
 
 
-## The blend into the clip of the blow of now, `usual` for one that is not of a sword.
+## The blend into the clip of the blow of now, `usual` for one that is none of these.
 static func blend_into(model: CharacterModel, fighter: UnarmedFighter, usual: float) -> float:
 	var move: UnarmedFighter.Move = fighter.current_move()
 	var clip: StringName = fighter.animation_of(move)
@@ -23,7 +23,7 @@ static func blend_into(model: CharacterModel, fighter: UnarmedFighter, usual: fl
 	var left: float = (UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move] - fighter.move_seconds()) / pace
 	var player: AnimationPlayer = model.get_node(POSES)
 
-	if not SwordFlow.has(clip):
+	if not FlowClips.has(clip):
 		return usual
 
 	return maxf(

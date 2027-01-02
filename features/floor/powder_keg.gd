@@ -1,7 +1,7 @@
 class_name PowderKeg
 extends Node3D
-## Um barril de pólvora dos goblins. Parado, acende quando apanha; aceso, chia até estourar, com o
-## anel do estrago no chão (WarnRing). O estouro fere quem estiver perto, seja herói, goblin ou
+## Um barril de pólvora dos goblins. Parado, acende quando apanha. Aceso, chia até estourar.
+## Só o barril do lugar mostra o anel. O estouro fere quem estiver perto, seja herói, goblin ou
 ## chefe. Golpe do herói num barril aceso o manda de volta no rumo do golpe: é o contra-ataque do
 ## capataz (Boss, mini_south), que os joga. Números do Claude.
 
@@ -37,7 +37,7 @@ var is_thrown: bool = false
 var _look: MeshInstance3D = MeshInstance3D.new()
 var _spark: OmniLight3D = OmniLight3D.new()
 var _hiss: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-var _solid: StaticBody3D = StaticBody3D.new()
+var _solid: StaticBody3D
 var _ring: WarnRing
 var _clock: float = 0.0
 var _fuse: float = FUSE_SECONDS
@@ -56,6 +56,7 @@ static func make(kit: DungeonKit, thrown: bool = false) -> PowderKeg:
 	keg.add_child(keg._look)
 
 	if not thrown:
+		keg._solid = StaticBody3D.new()
 		DungeonGate.add_solids(keg._solid, kit.shapes_of("keg"))
 		keg.add_child(keg._solid)
 		keg.add_to_group(Destruction.RESTORABLE_GROUP)
@@ -238,6 +239,9 @@ func _fly() -> void:
 func _warn(seconds: float, spot: Vector3 = Vector3.INF) -> void:
 	var where: Vector3 = global_position if spot == Vector3.INF else spot
 
+	if is_thrown:
+		return
+
 	if is_instance_valid(_ring) and spot == Vector3.INF:
 		_ring.queue_free()
 
@@ -252,6 +256,9 @@ func _ground_at(spot: Vector3) -> float:
 
 
 func _set_solid(is_solid: bool) -> void:
+	if _solid == null:
+		return
+
 	for shape: Node in _solid.get_children():
 		if shape is CollisionShape3D:
 			(shape as CollisionShape3D).set_deferred(&"disabled", not is_solid)

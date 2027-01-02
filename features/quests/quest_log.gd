@@ -72,7 +72,10 @@ func progress_of(quest: QuestCatalog.Quest) -> int:
 func running() -> Array[QuestCatalog.Quest]:
 	var quests: Array[QuestCatalog.Quest] = []
 
-	quests.assign(QuestCatalog.QUESTS.keys().filter(_is_running))
+	for quest: QuestCatalog.Quest in QuestCatalog.QUESTS:
+		var state := state_of(quest)
+		if state == State.ACTIVE or state == State.READY:
+			quests.append(quest)
 
 	return quests
 
@@ -194,7 +197,3 @@ func _keep() -> void:
 		book[quest] = QuestLedger.Entry.new(_state[quest], progress_of(quest))
 
 	QuestLedger.save(book)
-
-
-func _is_running(quest: QuestCatalog.Quest) -> bool:
-	return state_of(quest) in [State.ACTIVE, State.READY]

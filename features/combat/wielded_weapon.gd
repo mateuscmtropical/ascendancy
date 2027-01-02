@@ -29,7 +29,7 @@ static func of(item: StringName) -> WieldedWeapon:
 	weapon.speed = stats.get(ItemCatalog.Stat.SPEED, weapon.speed)
 	weapon.weight = stats.get(ItemCatalog.Stat.WEIGHT, weapon.weight)
 	weapon.moveset = ItemCatalog.moveset_of(item)
-	weapon.is_blunt = BLUNT_ITEMS.has(item)
+	weapon.is_blunt = BLUNT_ITEMS.has(GearRoll.kind_of(item))
 	weapon.is_tidewake = GearRoll.kind_of(item) == &"tidewake"
 
 	return weapon
@@ -46,6 +46,6 @@ static func pair(right: WieldedWeapon, left: WieldedWeapon) -> WieldedWeapon:
 	both.speed = minf(right.speed, left.speed)
 	both.weight = maxf(right.weight, left.weight)
 	both.moveset = right.moveset
-	both.is_blunt = right.is_blunt
+	both.is_blunt = right.is_blunt and left.is_blunt
 
 	return both

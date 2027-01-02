@@ -164,6 +164,7 @@ func _physics_process(delta: float) -> void:
 	_gait.tick_slow(delta)
 	_fighter.is_on_the_move = not input_vector.is_zero_approx()
 	_fighter.asked_flourish = BlowTravel.kind_toward(_asked_velocity(input_vector), lock_facing)
+	_hands.watch_cut_button(delta, is_input_enabled)
 	_fighter.advance(delta)
 	if _combat.dodge.take_dash():
 		return  # The roll owns the body from this first legal tick.
@@ -357,6 +358,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 			delta,
 			_turn_rate(is_flicking, not foe_way.is_zero_approx())
 		)
+	_hands.face_foe(not lock_facing.is_zero_approx())
 	_apply_stance(stance)
 	_finish.advance(input_vector.is_zero_approx())
 	if _fighter.is_plunging():
@@ -492,6 +494,9 @@ func _circles_target(input_vector: Vector2) -> bool:
 
 ## A velocidade no chão que as teclas pedem agora.
 func _asked_velocity(input_vector: Vector2) -> Vector3:
+	if input_vector == Vector2.ZERO:
+		return Vector3.ZERO
+
 	var stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var direction: Vector3 = _camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
 
@@ -510,13 +515,7 @@ func _on_move_started(_move: UnarmedFighter.Move) -> void:
 
 
 func _on_swing_started(_attack: UnarmedFighter.Attack) -> void:
-	var sound: AudioStream = BlowSounds.swing_of(_fighter)
-
-	# Trocar o stream corta o som que está tocando: só troca quando muda.
-	if _swings.stream != sound:
-		_swings.stream = sound
-
-	_swings.play()
+	BlowSounds.play_swing(get_parent(), _fighter, _swings, global_position + Vector3.UP)
 
 
 ## Por onde a lâmina passou no golpe de agora (WeaponHands.blade_sweep): quem apanha desenha a

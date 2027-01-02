@@ -1,0 +1,98 @@
+extends "res://tests/shots/forest_control.gd"
+## Somente QA. No mesmo mundo da mata deste checkout, substitui o sorteio da população por 45 atores
+## com poses, espécies, escala, grupo e semente fixos. Não é uma medição do jogo livre.
+const COUNTS := [16, 5, 1, 9, 0, 6, 3, 3, 2]
+const TICKS := 480
+var _roster: Array[Creature] = []
+var _packs: Dictionary = {}
+var _anchor := Vector3.ZERO
+var _pin := false
+var _travel_squared := 0.0
+
+func _hold_player() -> void:
+	if _pin:
+		_travel_squared = maxf(_travel_squared, _player.global_position.distance_squared_to(_anchor))
+		_player.global_position = _anchor
+		_player.velocity = Vector3.ZERO
+
+func _packed_state() -> Dictionary:
+	var stat := _state()
+	var actors := []
+	for i in _roster.size():
+		var c := _roster[i]
+		var pos := c.global_position
+		var contact := 0
+		for other in _roster:
+			if c != other and c.global_position.distance_squared_to(other.global_position) <= 15.0 * 15.0:
+				contact += 1
+		actors.append([int(c.species),c.size,c.is_archer,pos.x,pos.y,pos.z,c.rotation.y,int(c.mood()),c.vitals.value(Vitals.Pool.HEALTH),contact])
+	stat["actors"] = actors
+	stat["max_pin_adjust_m"] = sqrt(_travel_squared)
+	return stat
+
+func _install_roster() -> void:
+	var rings: CreatureRings = _hub.get_node("OpenWorld/Creatures")
+	var n := 0
+	seed(7987701)
+	for sp in COUNTS.size():
+		var pack: Array[Creature] = []
+		_packs[sp] = pack
+		for j in int(COUNTS[sp]):
+			var c := Creature.new()
+			c.species = sp as Creature.Species
+			# Mesmo censo da referência (inclusive gado), sem empilhar atores nem apoiar no vazio.
+			var length := 23.0 + 10.0 * float(n % 6)
+			var a := float(n) * 2.399963229728653
+			var xy := CONTROL_SPOT + Vector2(cos(a),sin(a)) * length
+			var h: float = rings.ground.call(xy.x,xy.y)
+			c.size = 1.0
+			c.is_archer = sp == Creature.Species.GOBLIN and j < 2
+			c.position = Vector3(xy.x, h, xy.y)
+			c.rotation.y = a
+			c.prey = _player
+			c.ground = rings.ground
+			c.is_water = rings.is_water
+			c.group = pack
+			c.seed_random(281023+n)
+			c.vitals.god_mode = true # Mantém a população fixa; IA, modelos, colisão e animação rodam.
+			pack.append(c)
+			_roster.append(c)
+			rings.add_child(c)
+			n += 1
+
+func _clear_roster() -> void:
+	for c in _roster:
+		c.queue_free()
+	_roster.clear()
+	_packs.clear()
+	for i in 3:
+		await get_tree().physics_frame
+
+func _run_route() -> void:
+	_life = _player.find_children("*","Vitals",true,false)[0] as Vitals
+	_life.god_mode = true
+	var rings: CreatureRings = _hub.get_node("OpenWorld/Creatures")
+	var closed: Array[CreatureRings.Site] = []
+	# Este é o mesmo ponto de injeção que os testes de bandos usam: não altera o código do spawner.
+	rings.use_sites(closed)
+	get_tree().physics_frame.connect(_watch_jump)
+	get_tree().physics_frame.connect(_hold_player)
+	await _settle_forest()
+	if invalid: return
+	_place_player(CONTROL_SPOT)
+	_anchor = _player.global_position
+	_pin = true
+	for pass_i in 2:
+		_hub.set_time_of_day(TIME_OF_DAY)
+		_player.global_position = _anchor
+		_player.velocity = Vector3.ZERO
+		_travel_squared = 0
+		_install_roster()
+		var label := "mata_45_fixos_" + str(pass_i+1)
+		var s := _packed_state()
+		print("CONTROL census ",JSON.stringify({"step":label,"phase":"before","state":s}))
+		_before(label)
+		await _record(label, float(TICKS)/60)
+		_after(label)
+		print("CONTROL census ",JSON.stringify({"step":label,"phase":"after","state":_packed_state()}))
+		await _clear_roster()

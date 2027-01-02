@@ -1,0 +1,14 @@
+{
+  "inicio_utc": "2026-12-31T06:50:32+00:00",
+  "checado_utc": "2026-12-31T06:51:01.048104+00:00",
+  "scripts": 2,
+  "passaram": 20,
+  "total": 20,
+  "falhas": [],
+  "erro_script": 0,
+  "atual": "test_admin_panel_fits.gd",
+  "rc": null,
+  "resultado": null,
+  "candidato_com_testes": "31a5d9846d456e3dab624cf61de3ec0f60ea1ecf",
+  "runtime": "3413e50d80ee2d6f9c710bc082151f10a624989c"
+}

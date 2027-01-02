@@ -296,10 +296,14 @@ func test_the_last_calls_the_rain_where_it_ends_or_first_hits() -> void:
 	var first: Creature = _spawn(9.0, 0.0, Creature.Species.BANDIT)
 
 	_vitals.refill()
-	await _shoot(4, null, 30)
+	# Only the middle arrow calls the rain. From the off-centre bow, a shot aimed 40 m
+	# ahead of the hero can miss this bandit at 9 m while a side arrow still hits him.
+	await _shoot(4, first, 30)
 	rains = get_tree().root.get_children().filter(is_instance_of.bind(ArrowRain))
+	assert_true(_is_hurt(first))
 	assert_eq(rains.size(), 1, "once, over the first body")
-	assert_lt((rains[0] as ArrowRain).position.distance_to(first.position), 3.4)
+	if rains.size() == 1:
+		assert_lt((rains[0] as ArrowRain).position.distance_to(first.position), 3.4)
 
 
 func test_the_camera_comes_closer_and_goes_back() -> void:

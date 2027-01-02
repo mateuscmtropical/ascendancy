@@ -13,6 +13,7 @@ var half: float
 var length: float = 0.0
 
 var _curve: Curve2D = Curve2D.new()
+var _bounds: Rect2
 
 
 func _init(road: Dictionary) -> void:
@@ -22,6 +23,11 @@ func _init(road: Dictionary) -> void:
 	_curve.bake_interval = BAKE_STEP
 
 	for point: Vector2 in road["points"]:
+		if _curve.point_count == 0:
+			_bounds = Rect2(point, Vector2.ZERO)
+		else:
+			_bounds = _bounds.expand(point)
+
 		_curve.add_point(point)
 
 	length = _curve.get_baked_length()
@@ -49,6 +55,12 @@ func heading_at(travelled: float) -> Vector2:
 ## O ponto a `aside` metros do meio da pista, para a direita de quem segue a linha.
 func beside(travelled: float, aside: float) -> Vector2:
 	return point_at(travelled) - heading_at(travelled).orthogonal() * aside
+
+
+## Os trechos são retos entre os pontos do plano (sem alças); fora desta caixa não há estrada.
+## Uma célula de folga cobre também o arredondamento da curva cozida.
+func could_reach(spot: Vector2, reach: float) -> bool:
+	return _bounds.grow(reach + BAKE_STEP).has_point(spot)
 
 
 ## Metros do começo ao ponto da linha mais perto de spot.

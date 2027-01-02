@@ -1,0 +1,1061 @@
+{
+  "score_ms": 9.953285909500826,
+  "groups_ms": {
+    "mundo": 8.875,
+    "cidade": 8.42079207920792,
+    "masmorra": 12.564065649294559
+  },
+  "stages": {
+    "vila": {
+      "after": {
+        "census": {
+          "0": 5,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "7": 4,
+          "8": 2,
+          "9": 5
+        },
+        "chunks": 165,
+        "far": true,
+        "horizon": true,
+        "nodes": 65958,
+        "player": "(0.0, 0.000035, -13.0)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 5,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "7": 4,
+          "8": 2,
+          "9": 5
+        },
+        "chunks": 165,
+        "far": true,
+        "horizon": true,
+        "nodes": 65958,
+        "player": "(0.0, 0.000035, -13.0)",
+        "stream": true
+      },
+      "cpu_ms": 1640,
+      "elapsed_ms": 50675,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "vila",
+      "valid_clock": true,
+      "wall_max": 10.715,
+      "wall_ms": 1306.881,
+      "wall_p95": 5.16,
+      "wall_p99": 7.142
+    },
+    "mata": {
+      "after": {
+        "census": {
+          "0": 15,
+          "1": 6,
+          "2": 1,
+          "3": 9,
+          "5": 6,
+          "6": 3,
+          "7": 4,
+          "8": 2,
+          "15": 2
+        },
+        "chunks": 180,
+        "far": true,
+        "horizon": true,
+        "nodes": 74401,
+        "player": "(-1280.986, 26.057, -770.0289)",
+        "stream": false
+      },
+      "before": {
+        "census": {
+          "0": 15,
+          "1": 6,
+          "2": 1,
+          "3": 9,
+          "5": 6,
+          "6": 3,
+          "7": 4,
+          "8": 2,
+          "15": 2
+        },
+        "chunks": 169,
+        "far": true,
+        "horizon": true,
+        "nodes": 72329,
+        "player": "(-1280.0, 25.84677, -768.0)",
+        "stream": true
+      },
+      "cpu_ms": 3870,
+      "elapsed_ms": 81926,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "mata",
+      "valid_clock": true,
+      "wall_max": 18.718,
+      "wall_ms": 1913.965,
+      "wall_p95": 8.834,
+      "wall_p99": 13.711
+    },
+    "acampamento": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 2,
+          "6": 15,
+          "8": 2,
+          "14": 1
+        },
+        "chunks": 169,
+        "far": true,
+        "horizon": true,
+        "nodes": 64570,
+        "player": "(1795.64, 8.406761, 488.1254)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "4": 2,
+          "5": 2,
+          "6": 15,
+          "8": 2,
+          "14": 1
+        },
+        "chunks": 169,
+        "far": true,
+        "horizon": true,
+        "nodes": 64575,
+        "player": "(1794.811, 7.988573, 486.6899)",
+        "stream": true
+      },
+      "cpu_ms": 3580,
+      "elapsed_ms": 120948,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "acampamento",
+      "valid_clock": true,
+      "wall_max": 23.288,
+      "wall_ms": 3159.128,
+      "wall_p95": 14.445,
+      "wall_p99": 18.951
+    },
+    "forte": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 43,
+          "8": 2,
+          "14": 1
+        },
+        "chunks": 169,
+        "far": true,
+        "horizon": true,
+        "nodes": 60949,
+        "player": "(4257.062, -1.685817, 707.4752)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 43,
+          "8": 2,
+          "14": 1
+        },
+        "chunks": 169,
+        "far": true,
+        "horizon": true,
+        "nodes": 60947,
+        "player": "(4258.213, -1.685817, 707.5416)",
+        "stream": true
+      },
+      "cpu_ms": 3690,
+      "elapsed_ms": 151422,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "forte",
+      "valid_clock": true,
+      "wall_max": 25.558,
+      "wall_ms": 3118.498,
+      "wall_p95": 13.259,
+      "wall_p99": 17.942
+    },
+    "rua_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": false,
+        "horizon": true,
+        "nodes": 53358,
+        "player": "(3656.291, 26.69914, -3366.161)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 169,
+        "far": false,
+        "horizon": true,
+        "nodes": 52202,
+        "player": "(3650.0, 13.1188, -3296.0)",
+        "stream": true
+      },
+      "cpu_ms": 9320,
+      "elapsed_ms": 178473,
+      "frames": 1051,
+      "over_33ms": 0,
+      "stage": "rua_andando",
+      "valid_clock": true,
+      "wall_max": 19.967,
+      "wall_ms": 5376.235,
+      "wall_p95": 8.265,
+      "wall_p99": 11.252
+    },
+    "rua_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53358,
+        "player": "(3656.291, 26.69914, -3366.161)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": false,
+        "horizon": true,
+        "nodes": 53358,
+        "player": "(3656.291, 26.69914, -3366.161)",
+        "stream": true
+      },
+      "cpu_ms": 2060,
+      "elapsed_ms": 179991,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "rua_parado",
+      "valid_clock": true,
+      "wall_max": 10.66,
+      "wall_ms": 1517.129,
+      "wall_p95": 5.445,
+      "wall_p99": 6.748
+    },
+    "avenida_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 56405,
+        "player": "(3650.0, 13.1188, -3593.9)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 55622,
+        "player": "(3650.0, 13.1188, -3494.0)",
+        "stream": true
+      },
+      "cpu_ms": 12230,
+      "elapsed_ms": 190594,
+      "frames": 1000,
+      "over_33ms": 0,
+      "stage": "avenida_andando",
+      "valid_clock": true,
+      "wall_max": 27.781,
+      "wall_ms": 7085.879,
+      "wall_p95": 13.784,
+      "wall_p99": 22.45
+    },
+    "avenida_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 56407,
+        "player": "(3650.0, 13.1188, -3593.9)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 56405,
+        "player": "(3650.0, 13.1188, -3593.9)",
+        "stream": true
+      },
+      "cpu_ms": 2260,
+      "elapsed_ms": 192400,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "avenida_parado",
+      "valid_clock": true,
+      "wall_max": 13.714,
+      "wall_ms": 1805.628,
+      "wall_p95": 6.709,
+      "wall_p99": 10.078
+    },
+    "largo_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53946,
+        "player": "(3649.142, 27.1188, -3375.909)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53942,
+        "player": "(3651.8, 27.1188, -3370.2)",
+        "stream": true
+      },
+      "cpu_ms": 500,
+      "elapsed_ms": 197327,
+      "frames": 64,
+      "over_33ms": 0,
+      "stage": "largo_andando",
+      "valid_clock": true,
+      "wall_max": 11.692,
+      "wall_ms": 317.9,
+      "wall_p95": 9.199,
+      "wall_p99": 11.692
+    },
+    "largo_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53946,
+        "player": "(3649.142, 27.1188, -3375.909)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53946,
+        "player": "(3649.142, 27.1188, -3375.909)",
+        "stream": true
+      },
+      "cpu_ms": 1740,
+      "elapsed_ms": 198736,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "largo_parado",
+      "valid_clock": true,
+      "wall_max": 9.689,
+      "wall_ms": 1407.542,
+      "wall_p95": 5.28,
+      "wall_p99": 6.374
+    },
+    "canal_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53896,
+        "player": "(3659.137, 32.6188, -3383.107)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53834,
+        "player": "(3677.1, 32.6188, -3338.2)",
+        "stream": true
+      },
+      "cpu_ms": 4100,
+      "elapsed_ms": 203238,
+      "frames": 485,
+      "over_33ms": 0,
+      "stage": "canal_andando",
+      "valid_clock": true,
+      "wall_max": 16.96,
+      "wall_ms": 2475.204,
+      "wall_p95": 8.653,
+      "wall_p99": 14.416
+    },
+    "canal_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53896,
+        "player": "(3659.137, 32.6188, -3383.107)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2
+        },
+        "chunks": 182,
+        "far": true,
+        "horizon": true,
+        "nodes": 53896,
+        "player": "(3659.137, 32.6188, -3383.107)",
+        "stream": true
+      },
+      "cpu_ms": 1810,
+      "elapsed_ms": 204651,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "canal_parado",
+      "valid_clock": true,
+      "wall_max": 9.025,
+      "wall_ms": 1411.694,
+      "wall_p95": 6.26,
+      "wall_p99": 7.524
+    },
+    "entrada_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 26
+        },
+        "chunks": 195,
+        "far": true,
+        "horizon": true,
+        "nodes": 68503,
+        "player": "(-3915.977, 29.62908, 4311.403)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 26
+        },
+        "chunks": 169,
+        "far": true,
+        "horizon": true,
+        "nodes": 64969,
+        "player": "(-3928.0, 39.22908, 4303.5)",
+        "stream": true
+      },
+      "cpu_ms": 14730,
+      "elapsed_ms": 252815,
+      "frames": 1337,
+      "over_33ms": 0,
+      "stage": "entrada_andando",
+      "valid_clock": true,
+      "wall_max": 28.115,
+      "wall_ms": 8443.508,
+      "wall_p95": 15.065,
+      "wall_p99": 19.429
+    },
+    "entrada_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 26
+        },
+        "chunks": 195,
+        "far": true,
+        "horizon": true,
+        "nodes": 68503,
+        "player": "(-3915.977, 29.62908, 4311.403)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 26
+        },
+        "chunks": 195,
+        "far": true,
+        "horizon": true,
+        "nodes": 68503,
+        "player": "(-3915.977, 29.62908, 4311.403)",
+        "stream": true
+      },
+      "cpu_ms": 1970,
+      "elapsed_ms": 254448,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "entrada_parado",
+      "valid_clock": true,
+      "wall_max": 12.17,
+      "wall_ms": 1632.041,
+      "wall_p95": 6.032,
+      "wall_p99": 10.168
+    },
+    "praca_das_armas_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 38
+        },
+        "chunks": 190,
+        "far": true,
+        "horizon": true,
+        "nodes": 68968,
+        "player": "(-4053.917, 42.42908, 4271.555)",
+        "stream": false
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 32
+        },
+        "chunks": 195,
+        "far": true,
+        "horizon": true,
+        "nodes": 69070,
+        "player": "(-3983.625, 42.42908, 4299.969)",
+        "stream": true
+      },
+      "cpu_ms": 15310,
+      "elapsed_ms": 269234,
+      "frames": 1029,
+      "over_33ms": 4,
+      "stage": "praca_das_armas_andando",
+      "valid_clock": true,
+      "wall_max": 172.708,
+      "wall_ms": 10175.02,
+      "wall_p95": 18.494,
+      "wall_p99": 25.799
+    },
+    "praca_das_armas_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 38
+        },
+        "chunks": 195,
+        "far": true,
+        "horizon": true,
+        "nodes": 69646,
+        "player": "(-4053.917, 42.42908, 4271.555)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 38
+        },
+        "chunks": 190,
+        "far": true,
+        "horizon": true,
+        "nodes": 68968,
+        "player": "(-4053.917, 42.42908, 4271.555)",
+        "stream": false
+      },
+      "cpu_ms": 4580,
+      "elapsed_ms": 272053,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "praca_das_armas_parado",
+      "valid_clock": true,
+      "wall_max": 27.678,
+      "wall_ms": 2817.74,
+      "wall_p95": 10.694,
+      "wall_p99": 12.924
+    },
+    "estrada_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 23
+        },
+        "chunks": 188,
+        "far": false,
+        "horizon": true,
+        "nodes": 70228,
+        "player": "(-4102.0, 20.02908, 4067.6)",
+        "stream": false
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 38
+        },
+        "chunks": 193,
+        "far": true,
+        "horizon": true,
+        "nodes": 71014,
+        "player": "(-4101.517, 20.02908, 4157.144)",
+        "stream": true
+      },
+      "cpu_ms": 13670,
+      "elapsed_ms": 292713,
+      "frames": 900,
+      "over_33ms": 0,
+      "stage": "estrada_andando",
+      "valid_clock": true,
+      "wall_max": 33.254,
+      "wall_ms": 7924.285,
+      "wall_p95": 17.604,
+      "wall_p99": 25.978
+    },
+    "estrada_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 22
+        },
+        "chunks": 193,
+        "far": true,
+        "horizon": true,
+        "nodes": 70885,
+        "player": "(-4102.716, 20.02908, 4066.738)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 23
+        },
+        "chunks": 188,
+        "far": false,
+        "horizon": true,
+        "nodes": 70228,
+        "player": "(-4102.0, 20.02908, 4067.6)",
+        "stream": false
+      },
+      "cpu_ms": 6070,
+      "elapsed_ms": 296750,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "estrada_parado",
+      "valid_clock": true,
+      "wall_max": 25.256,
+      "wall_ms": 4036.264,
+      "wall_p95": 15.931,
+      "wall_p99": 18.901
+    },
+    "viaduto_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 41
+        },
+        "chunks": 194,
+        "far": true,
+        "horizon": true,
+        "nodes": 71056,
+        "player": "(-4060.0, 29.62908, 4109.6)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 46
+        },
+        "chunks": 194,
+        "far": true,
+        "horizon": true,
+        "nodes": 71191,
+        "player": "(-4020.0, 29.62908, 4145.5)",
+        "stream": true
+      },
+      "cpu_ms": 8890,
+      "elapsed_ms": 308885,
+      "frames": 760,
+      "over_33ms": 0,
+      "stage": "viaduto_andando",
+      "valid_clock": true,
+      "wall_max": 25.238,
+      "wall_ms": 7011.107,
+      "wall_p95": 16.698,
+      "wall_p99": 22.05
+    },
+    "viaduto_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 41
+        },
+        "chunks": 194,
+        "far": true,
+        "horizon": true,
+        "nodes": 71056,
+        "player": "(-4060.0, 29.62908, 4109.6)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 41
+        },
+        "chunks": 194,
+        "far": true,
+        "horizon": true,
+        "nodes": 71056,
+        "player": "(-4060.0, 29.62908, 4109.6)",
+        "stream": true
+      },
+      "cpu_ms": 3520,
+      "elapsed_ms": 311794,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "viaduto_parado",
+      "valid_clock": true,
+      "wall_max": 17.123,
+      "wall_ms": 2907.32,
+      "wall_p95": 11.466,
+      "wall_p99": 14.717
+    },
+    "sala_do_trono_andando": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 23
+        },
+        "chunks": 183,
+        "far": true,
+        "horizon": true,
+        "nodes": 68982,
+        "player": "(-4054.0, 16.82908, 4023.6)",
+        "stream": false
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 26
+        },
+        "chunks": 195,
+        "far": true,
+        "horizon": true,
+        "nodes": 70665,
+        "player": "(-4054.0, 16.82908, 4045.5)",
+        "stream": true
+      },
+      "cpu_ms": 3950,
+      "elapsed_ms": 316678,
+      "frames": 220,
+      "over_33ms": 1,
+      "stage": "sala_do_trono_andando",
+      "valid_clock": true,
+      "wall_max": 46.238,
+      "wall_ms": 1982.053,
+      "wall_p95": 21.716,
+      "wall_p99": 28.716
+    },
+    "sala_do_trono_parado": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 23
+        },
+        "chunks": 192,
+        "far": true,
+        "horizon": true,
+        "nodes": 70115,
+        "player": "(-4054.0, 16.82908, 4025.85)",
+        "stream": false
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 23
+        },
+        "chunks": 183,
+        "far": true,
+        "horizon": true,
+        "nodes": 68982,
+        "player": "(-4054.0, 16.82908, 4023.6)",
+        "stream": false
+      },
+      "cpu_ms": 6510,
+      "elapsed_ms": 319710,
+      "frames": 360,
+      "over_33ms": 0,
+      "stage": "sala_do_trono_parado",
+      "valid_clock": true,
+      "wall_max": 20.436,
+      "wall_ms": 3030.467,
+      "wall_p95": 11.719,
+      "wall_p99": 15.94
+    },
+    "luta_do_trono": {
+      "after": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 23
+        },
+        "chunks": 194,
+        "far": true,
+        "horizon": true,
+        "nodes": 70486,
+        "player": "(-4059.784, 16.82908, 4011.157)",
+        "stream": true
+      },
+      "before": {
+        "census": {
+          "0": 1,
+          "2": 1,
+          "3": 1,
+          "5": 2,
+          "6": 3,
+          "8": 2,
+          "11": 23
+        },
+        "chunks": 194,
+        "far": true,
+        "horizon": true,
+        "nodes": 70474,
+        "player": "(-4054.76, 16.82908, 4013.833)",
+        "stream": true
+      },
+      "cpu_ms": 8070,
+      "elapsed_ms": 329247,
+      "frames": 900,
+      "over_33ms": 0,
+      "stage": "luta_do_trono",
+      "valid_clock": true,
+      "wall_max": 31.005,
+      "wall_ms": 6981.256,
+      "wall_p95": 11.415,
+      "wall_p99": 15.309
+    }
+  },
+  "not_settled": 0
+}

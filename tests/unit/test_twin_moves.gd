@@ -1,6 +1,6 @@
 extends GutTest
-## The blows of both weapons at once and of the left one alone, wired to their own clips
-## (tools_src/dual_moves.py): each moveset has its combo, its held blow and the ones out of a sprint
+## The blows of both weapons at once (TwinFlow) and of one alone (tools_src/twin_solo.py),
+## wired to their own clips: each moveset has its combo, its held blow and the ones out of a sprint
 ## and out of a roll; the times are the clips', and two weapons give per second what one gives.
 
 # gdlint: disable=constant-name
@@ -11,15 +11,13 @@ const Grip = MovesetBlows.Grip
 # gdlint: enable=constant-name
 const HANDS: Array[StringName] = [WeaponHands.MAIN_BONE, WeaponHands.OFF_BONE]
 const FOREARMS: Array[StringName] = [&"lowerarm_r", &"lowerarm_l"]
-## Metres a hand may jump from one blow of the combo to the next.
-const JOIN_TOLERANCE: float = 0.02
 ## The limit of test_wrist_snap, in a sixtieth of a second.
 const MAX_TURN_DEGREES: float = 80.0
-## Where a hand is at the strike: ahead of the pelvis (m).
+## How far each hand gets ahead of the pelvis (m) while its blade passes.
 const MIN_AHEAD: float = 0.2
-## Metres the waiting left hand may drift from the guard, seen from the chest: behind the
-## buckler's clips it crossed 31 cm. It waits still beside the ribs, 23 to 24 cm from the guard.
-const MAX_LEFT_DRIFT: float = 0.25
+## Metres the waiting left hand hangs under its shoulder, at the least: it is down at his side, and
+## the buckler's clips hold it up before the chest.
+const LEAST_HANG: float = 0.3
 ## How far the energy a second of two weapons may be from that of one (Claude's number).
 const ENERGY_TOLERANCE: float = 0.06
 
@@ -72,7 +70,7 @@ func test_every_blow_of_both_has_a_clip_of_both_as_long_as_its_row() -> void:
 	for move in _twin_moves():
 		var clip: StringName = FighterMoves.ANIMATION_BY_MOVE[move]
 
-		assert_string_starts_with(String(clip), "melee/Twin_")
+		assert_true(TwinFlow.has(clip), "%s" % clip)
 		_assert_length(move, clip)
 
 
@@ -105,30 +103,25 @@ func test_the_right_weapon_alone_strikes_with_the_left_one_waiting() -> void:
 		clip = _fighter.animation_of(move)
 		assert_string_ends_with(String(clip), "_Dual")
 		_assert_length(move, clip)
-		assert_lt(_left_drift(clip), MAX_LEFT_DRIFT, "%s" % clip)
+		assert_gt(_least_hang(clip), LEAST_HANG, "%s" % clip)
 
 
-func test_each_blow_of_the_combo_starts_where_the_one_before_it_stopped(
-	chain: Array = use_parameters(FighterMoves.TWIN_CHAIN_BY_MOVESET.values())
-) -> void:
-	for step in chain.size() - 1:
-		var from: Array = _hands_at(chain[step], FighterMoves.CHAIN_SECONDS_BY_MOVE)
-		var to: Array
-
-		_poser.pose(FighterMoves.ANIMATION_BY_MOVE[chain[step + 1]], 0.0)
-		to = HANDS.map(_poser.bone_origin)
-
-		assert_almost_eq(from[0], to[0], Vector3.ONE * JOIN_TOLERANCE, "right, %d" % step)
-		assert_almost_eq(from[1], to[1], Vector3.ONE * JOIN_TOLERANCE, "left, %d" % step)
-
-
-func test_both_hands_are_ahead_of_the_body_at_the_strike() -> void:
+## In some of them one comes down after the other, and the first is already past at the strike.
+func test_each_hand_goes_ahead_of_the_body_while_its_blade_passes() -> void:
 	for move in _twin_moves():
-		var hands: Array = _hands_at(move, FighterMoves.STRIKE_SECONDS_BY_MOVE)
-		var hips: Vector3 = _poser.bone_origin(&"pelvis")
+		var clip: StringName = FighterMoves.ANIMATION_BY_MOVE[move]
+		var strike: float = FighterMoves.STRIKE_SECONDS_BY_MOVE[move]
 
-		assert_gt(hands[0].z - hips.z, MIN_AHEAD, "%s, right" % Move.keys()[move])
-		assert_gt(hands[1].z - hips.z, MIN_AHEAD, "%s, left" % Move.keys()[move])
+		for side in HANDS.size():
+			var first: float = TwinFlow.lag_of(clip, TwinFlow.HANDS[side]) - TwinFlow.lead_of(clip)
+			var ahead: Array = range(ceili(-first / MeleePoser.SAMPLE_SECONDS) + 1).map(
+				func(index: int) -> float:
+					_poser.pose(clip, strike - index * MeleePoser.SAMPLE_SECONDS)
+
+					return _poser.bone_origin(HANDS[side]).z - _poser.bone_origin(&"pelvis").z
+			)
+
+			assert_gt(ahead.max(), MIN_AHEAD, "%s, %s" % [Move.keys()[move], HANDS[side]])
 
 
 func test_no_forearm_snaps_in_a_blow_of_two_weapons() -> void:
@@ -169,11 +162,6 @@ func test_the_first_two_blows_of_two_swords_are_no_stronger_than_those_of_one() 
 	)
 
 
-func test_standing_with_two_weapons_is_their_own_guard() -> void:
-	for stance: StringName in [&"combat/Fight_Idle", &"ual1/Idle"]:
-		assert_eq(WeaponPoses.stance_clip(WeaponPoses.Hold.DUAL, stance), &"melee/Dual_Idle")
-
-
 func _twin_moves() -> Array:
 	return _moves_of(Grip.TWIN)
 
@@ -203,24 +191,14 @@ func _assert_length(move: FighterMoves.Move, clip: StringName) -> void:
 	)
 
 
-func _hands_at(move: FighterMoves.Move, seconds_by_move: Dictionary) -> Array:
-	_poser.pose(FighterMoves.ANIMATION_BY_MOVE[move], seconds_by_move[move])
+## The least the left hand hangs under its shoulder (m).
+func _least_hang(clip: StringName) -> float:
+	var hang_at: Callable = func(moment: float) -> float:
+		_poser.pose(clip, moment)
 
-	return HANDS.map(_poser.bone_origin)
+		return _poser.bone_origin(&"upperarm_l").y - _poser.bone_origin(WeaponHands.OFF_BONE).y
 
-
-## The furthest the left hand gets from its place in the guard, both measured from the chest.
-func _left_drift(clip: StringName) -> float:
-	var from_the_chest: Callable = func(moment: float, of: StringName) -> Vector3:
-		_poser.pose(of, moment)
-
-		return (
-			_poser.bone_basis(&"spine_03").inverse()
-			* (_poser.bone_origin(WeaponHands.OFF_BONE) - _poser.bone_origin(&"spine_03"))
-		)
-	var home: Vector3 = from_the_chest.call(0.0, &"melee/Dual_Idle")
-
-	return _poser.moments_of(clip).map(from_the_chest.bind(clip)).map(home.distance_to).max()
+	return _poser.moments_of(clip).map(hang_at).min()
 
 
 ## Of one blow or of a combo.

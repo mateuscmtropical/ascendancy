@@ -21,6 +21,8 @@ const SWORD: String = "espada_curta"
 const GUARD: StringName = &"combat/Fight_Idle"
 ## Metres from the grip to the point of each length of blade.
 const BLADES: Dictionary[String, float] = {SWORD: 0.7, "espada_renegada": 1.415}
+## And of the longest that goes by the clips of the short one (the long sword, the captain's).
+const ON_THE_BELT: float = 0.97
 const SAMPLE_SECONDS: float = 1.0 / 30.0
 const SHOULDER_SWEEP_DEGREES: float = 70.0
 const JOINT_METRES: float = 0.03
@@ -180,6 +182,22 @@ func test_the_point_stays_over_the_ground(cut: Array = use_parameters(_cuts())) 
 		lowest = minf(lowest, _point_height(cut[2]))
 
 	assert_gt(lowest, LEAST_POINT_HEIGHT, "%s: metres of the point" % cut[0])
+
+
+# At the end of the third combo it went 6 cm into the ground, and 15 as he gathered it back.
+func test_the_longest_of_the_belt_stays_over_the_ground_too() -> void:
+	for clip in SwordFlow.every_clip():
+		if clip.ends_with(SwordFlow.LONG_END):
+			continue
+
+		var heights: Array = _moments(_poser.length_of(clip)).map(
+			func(seconds: float) -> float:
+				_poser.pose(clip, seconds)
+
+				return _point_height(ON_THE_BELT)
+		)
+
+		assert_gt(heights.min(), 0.0, "%s: metres of the point" % clip)
 
 
 # The ribbon of six of them starts with their sound, and of two keys at the same moment the track of
@@ -358,9 +376,7 @@ func _clip_of(move: FighterMoves.Move, ends: Array) -> StringName:
 
 ## The clip of that first cut when it goes on from the combo before.
 func _link_of(move: FighterMoves.Move, ends: Array) -> StringName:
-	var clips: Dictionary[FighterMoves.Move, StringName] = {move: _clip_of(move, ends)}
-
-	return SwordFlow.links_of(clips)[move]
+	return SwordFlow.linked(_clip_of(move, ends))
 
 
 func _routes(hold: WeaponPoses.Hold) -> Array:

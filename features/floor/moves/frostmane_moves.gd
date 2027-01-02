@@ -3,8 +3,8 @@ extends RefCounted
 ## Os golpes da Frostmane, a alfa (BossCatalog mini_north, os campos são os de lá; as poses em
 ## FrostmaneClips). A ideia dela: ler um corpo sem arma. A mordida dupla se rola para o lado de que
 ## a cabeça vem; a segunda patada espera; o salto termina pesado, e ao pé de um pilar de gelo ela o
-## derruba em cima de si. Na segunda fase uiva, vêm dois lobos, o chão congela em linha (o anel
-## avisa onde o gelo sobe) e ela some na névoa: só os olhos e o rosnado dizem de onde vem o salto.
+## derruba em cima de si. Na segunda fase uiva, vêm dois lobos, o chão congela em linha
+## e ela some na névoa: só os olhos e o rosnado dizem de onde vem o salto.
 ## Números do Claude.
 
 const MOVES: Dictionary[StringName, Dictionary] = {

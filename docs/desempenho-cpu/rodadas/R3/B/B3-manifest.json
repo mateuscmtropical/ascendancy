@@ -1,0 +1,37 @@
+[
+  {
+    "file": "features/combat/fireball.gd",
+    "r2": "e2399e48c319e417238ff426b04b3bd6c5c4a2d6f8edebff952b401461e9e53c",
+    "r3": "8aa89a4d5299d74487f31d889032a53732dce990fa257010813182939064b6b2"
+  },
+  {
+    "file": "features/combat/fireball_charge_burn.gd",
+    "r2": "f6c5a34ceeb456dcc7d568ca602465c2710e336df8d410a9785c44aa9e69c015",
+    "r3": "7f88929df012d59b463b9c252c64c2e7135ff390924e26ed6e4a6860691106d9"
+  },
+  {
+    "file": "features/combat/fireball_levels.gd",
+    "r2": "436e0aeeb9a3706ea0ec2d3f14a558d1f9aae526b1427404ec93bc7970430841",
+    "r3": "32f39af95a1d977c532fe4f1276f2dcdf748de4240b00e37b7b20d23556efebe"
+  },
+  {
+    "file": "features/combat/fireball_trail.gd",
+    "r2": "19d1ba92a6c6e6e506fe72e5c0ed2e54dfad4ac4644a2c6a599b364d7838c1ee",
+    "r3": "c213f720c52effbd148b9fa0aa98bb3b9484cbe163f8127b6be9aac657cc9a5c"
+  },
+  {
+    "file": "tests/unit/test_fireball_charge_look.gd",
+    "r2": "62a7c1d5d372641bd85d8f10daa9b85bac052ffbf433b73a4baf24fde0471eed",
+    "r3": "1575680028ae1cc966853735f4cf8373554083376944593496fdc623eac9b863"
+  },
+  {
+    "file": "tests/unit/test_fireball_levels.gd",
+    "r2": "bed599e404cbce36f02c512713b3d4106d797cd703445cec1dbd78bcf5feaad5",
+    "r3": "667429597cc3c2a6f168e3a5677ab5816973dd85bc7527462ba3ea783af9129c"
+  },
+  {
+    "file": "tests/unit/test_fireball_trail.gd",
+    "r2": "605e72a58f120368ff1813116fa66bc5d3e0acce4aba528f5b1bcecb07304e21",
+    "r3": "c366bb2f7041b6e03a53f8bae625953608be5608973ca0cf8a80d046e6fba64f"
+  }
+]

@@ -14,7 +14,6 @@ const QUICK_MOVES: Array[FighterMoves.Move] = [
 	FighterMoves.Move.SLICE,
 	FighterMoves.Move.SNAP_DOWN,
 	FighterMoves.Move.SNAP_UP,
-	FighterMoves.Move.TWIN_JAB,
 ]
 ## The attacks with no weapon in them.
 const PUNCHED: Array[UnarmedFighter.Attack] = [

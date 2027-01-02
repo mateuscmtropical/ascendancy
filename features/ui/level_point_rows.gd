@@ -36,12 +36,15 @@ var _levels: Dictionary[HeroAttributes.Stat, Label] = {}
 var _details: Dictionary[HeroAttributes.Stat, Label] = {}
 var _minus: Dictionary[HeroAttributes.Stat, Button] = {}
 var _plus: Dictionary[HeroAttributes.Stat, Button] = {}
+var _sounds: InventorySounds = InventorySounds.new()
 
 
 func setup(player_combat: PlayerCombat, player_vitals: Vitals) -> void:
 	combat = player_combat
 	vitals = player_vitals
 	add_theme_constant_override(&"separation", 0)
+	if _sounds.get_parent() == null:
+		add_child(_sounds)
 
 	for stat: HeroAttributes.Stat in HeroAttributes.NAME_BY_STAT:
 		_plan[stat] = 0
@@ -56,6 +59,7 @@ func add(stat: HeroAttributes.Stat) -> bool:
 		return false
 
 	_plan[stat] += 1
+	_play_sound(InventorySounds.Kind.SELECT)
 	_changed()
 
 	return true
@@ -67,6 +71,7 @@ func remove(stat: HeroAttributes.Stat) -> bool:
 		return false
 
 	_plan[stat] -= 1
+	_play_sound(InventorySounds.Kind.UNEQUIP)
 	_changed()
 
 	return true
@@ -74,10 +79,11 @@ func remove(stat: HeroAttributes.Stat) -> bool:
 
 ## Every planned point back.
 func undo() -> void:
-	for stat in _plan:
-		_plan[stat] = 0
+	var had_plan: bool = planned_total() > 0
 
-	_changed()
+	_clear_plan()
+	if had_plan:
+		_play_sound(InventorySounds.Kind.CLOSE)
 
 
 ## Spends the plan (PlayerCombat.spend_points); false when nothing is planned.
@@ -91,9 +97,22 @@ func confirm() -> bool:
 	if plan.is_empty() or not combat.spend_points(plan):
 		return false
 
-	undo()
+	_play_sound(InventorySounds.Kind.EQUIP)
+	_clear_plan()
 
 	return true
+
+
+func _clear_plan() -> void:
+	for stat in _plan:
+		_plan[stat] = 0
+
+	_changed()
+
+
+func _play_sound(kind: InventorySounds.Kind) -> void:
+	if _sounds.is_inside_tree():
+		_sounds.play(kind)
 
 
 func planned(stat: HeroAttributes.Stat) -> int:

@@ -1,0 +1,29 @@
+{
+  "R2": {
+    "features/destruction/blast_ground.gd": "7c9d656fb53e46e3df5ddae2e174d553a7595b6d1699a0ae7ed243e14f3396bf",
+    "features/wilds/wilds_scars.gd": "6dee3888afb86c5d495f770c81e68377976a055f3eab4d551391f71f86abec98",
+    "features/wilds/frame_jobs.gd": "3e32b85aea09d5fac7f6bdd609dad17dbf32ca13e3f2dded502fe8bbbe19c089",
+    "features/wilds/own_threads.gd": "060cd5bbfd0399ef100cd4f3e8a8e5f89c57aed622ca4a5cb02eff312527d10b",
+    "features/wilds/wilds_scar.gd": "d6b2f93a61caac8145b2ab0d197f41ac2f9eed2446fe670044675f4acc4c3bcd",
+    "features/wilds/wilds_scar_ground.gd": "7cfd9e9e1d4e4e357c697f6be9d570add746536147731c7992e43a6d5bdbcd3a",
+    "features/wilds/wilds_scar_plants.gd": "84bdeb55dbbaaf1299ac1e867fbdedf372cb7c0143ebec6b338647139f87d711",
+    "features/wilds/wilds_scar_flora.gd": "9797be1d03488dc97c972b97dad71ce1d73b47b38314fc93a3c72e8542a69539"
+  },
+  "R3": {
+    "features/destruction/blast_ground.gd": "7c9d656fb53e46e3df5ddae2e174d553a7595b6d1699a0ae7ed243e14f3396bf",
+    "features/wilds/wilds_scars.gd": "6dee3888afb86c5d495f770c81e68377976a055f3eab4d551391f71f86abec98",
+    "features/wilds/frame_jobs.gd": "3e32b85aea09d5fac7f6bdd609dad17dbf32ca13e3f2dded502fe8bbbe19c089",
+    "features/wilds/own_threads.gd": "060cd5bbfd0399ef100cd4f3e8a8e5f89c57aed622ca4a5cb02eff312527d10b",
+    "features/wilds/wilds_scar.gd": "d6b2f93a61caac8145b2ab0d197f41ac2f9eed2446fe670044675f4acc4c3bcd",
+    "features/wilds/wilds_scar_ground.gd": "7cfd9e9e1d4e4e357c697f6be9d570add746536147731c7992e43a6d5bdbcd3a",
+    "features/wilds/wilds_scar_plants.gd": "84bdeb55dbbaaf1299ac1e867fbdedf372cb7c0143ebec6b338647139f87d711",
+    "features/wilds/wilds_scar_flora.gd": "9797be1d03488dc97c972b97dad71ce1d73b47b38314fc93a3c72e8542a69539"
+  },
+  "fixtures": {
+    "old-control.gd.txt": "9e2870cdf588560200140b4590a2699d8f9faaa1a2d6236f8f4344fe71b0fc48",
+    "negative-control.gd.txt": "a7d7a2bc01ed633aad69e99d88b6c048436bec9cea5e4becdb330a656b45c256",
+    "original.gd.txt": "8ccf02e2895ecbc742b319df228effd0a269e4cacc55d16907e3e3db7a29f123",
+    "corrected.gd.txt": "7a7542bc2c2e9b347761c999fed815f9fdd9c460a8222e7abff5fdfd17858a03"
+  },
+  "patch_sha256": "3eaf74c5a2aca56d168bb9e78a68584bb0edd9db6f5402071ce357b8c85e7154"
+}

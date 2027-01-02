@@ -28,15 +28,6 @@ const ATTACK_BY_ACTION: Dictionary[StringName, UnarmedFighter.Attack] = {
 	&"attack_punch": UnarmedFighter.Attack.PUNCH,
 	&"attack_kick": UnarmedFighter.Attack.KICK,
 }
-## With the weapons out, what each button does in each hold (one in the left: dual_attacks).
-## The shield alone: the right hand punches. The shield in both hands: the blow is a bash with it.
-const ARMED_ATTACKS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
-	WeaponPoses.Hold.SHIELD: {&"attack_punch": UnarmedFighter.Attack.SLASH},
-	WeaponPoses.Hold.FREE: {&"attack_punch": UnarmedFighter.Attack.SLASH},
-	WeaponPoses.Hold.TWO_HAND: {&"attack_punch": UnarmedFighter.Attack.SLASH},
-	WeaponPoses.Hold.SHIELD_ONLY: {&"attack_punch": UnarmedFighter.Attack.PUNCH},
-	WeaponPoses.Hold.SHIELD_TWO_HAND: {&"attack_punch": UnarmedFighter.Attack.BASH},
-}
 ## Os clipes de cada pegada ficam em WeaponPoses; estes nomes seguem aqui para quem já os usa.
 const BLOCK_ANIMATION: StringName = WeaponPoses.BLOCK_ANIMATION
 ## Trocar de pegada (1M <-> 2M): postura nova entra devagar no mesmo ponto do passo.
@@ -70,7 +61,7 @@ var _shown_animation: StringName = &""
 var _is_two_handed: bool = false
 var _is_shield_two_handed: bool = false
 var _is_guard_shown: bool = false
-var _slash_from_input: bool = false
+var _cut_button: CutButton = CutButton.new()
 ## A pegada que vale a partir do instante da troca: [espada nas duas mãos, escudo nas duas mãos].
 var _grip_after_switch: Array[bool] = [false, false]
 var _carried: CarriedWeapons = CarriedWeapons.new()
@@ -183,7 +174,19 @@ func clip_for(animation: StringName) -> StringName:
 	if _fighter.is_blocking() and steps.has(animation):
 		return steps[animation]
 
-	return WeaponPoses.stance_clip(hold(), animation, _gear.main_weapon())
+	return _gear.stance_clip(hold(), animation)
+
+
+## What ends the names of the clips that change with the weapons held (HandGear.ending).
+func clip_ending() -> String:
+	return _gear.ending(hold())
+
+
+## Whether someone is locked: round him two weapons stay pointed at him (TwinPoses).
+func face_foe(has_foe: bool) -> void:
+	if has_foe != _gear.faces_foe:
+		_gear.faces_foe = has_foe
+		_swap_step()
 
 
 ## A pegada de agora: espada e escudo, uma das duas sozinha, uma delas nas duas mãos ou duas armas.
@@ -218,8 +221,8 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		event.is_action(&"attack_punch")
 		or (event.is_action(BLOCK_ACTION) and _gear.has_off_blade())
 	):
-		_slash_from_input = event.is_pressed()
-		_fighter.is_slash_held = _slash_from_input
+		_cut_button.take(event)
+		_fighter.is_slash_held = _cut_button.is_held
 
 	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
 		return
@@ -278,18 +281,19 @@ func _process(delta: float) -> void:
 	if _gear.has_any() and _carried.are_missing():
 		_place_weapons()
 
-	if _slash_from_input:
-		var ctrl: PlayerController = _body as PlayerController
-		var down: bool = (
-			Input.is_action_pressed(&"attack_punch")
-			or (_gear.has_off_blade() and Input.is_action_pressed(BLOCK_ACTION))
-		)
-
-		if not down or (ctrl != null and not ctrl.is_input_enabled):
-			_slash_from_input = false
-			_fighter.is_slash_held = false
-
+	_cut_button.end_frame()
 	_show_guard()
+
+
+## Before each tick of the fighter (PlayerController): only a button held charges the blow.
+func watch_cut_button(delta: float, is_listening: bool) -> void:
+	var is_down: bool = (
+		Input.is_action_pressed(&"attack_punch")
+		or (_gear.has_off_blade() and Input.is_action_pressed(BLOCK_ACTION))
+	)
+
+	if _cut_button.advance(delta, is_down and is_listening, _fighter):
+		_fighter.is_slash_held = _cut_button.is_held
 
 
 ## O rastro sai da lâmina que bate: a da direita, a da esquerda ou as duas.
@@ -316,7 +320,7 @@ func _keep_attack_for_the_draw(event: InputEvent) -> void:
 	if not _switching_to_armed or Input.is_action_pressed(GRIP_KEY_ACTION):
 		return
 
-	for action: StringName in _armed_attacks():
+	for action: StringName in _gear.attacks(hold()):
 		if event.is_action_pressed(action):
 			_attack_after_draw = action
 
@@ -329,8 +333,8 @@ func _attack_after_draw_if_asked() -> void:
 
 	_switch.stop()
 
-	if _armed_attacks().has(_attack_after_draw):
-		_fighter.request_attack(_armed_attacks()[_attack_after_draw])
+	if _gear.attacks(hold()).has(_attack_after_draw):
+		_fighter.request_attack(_gear.attacks(hold())[_attack_after_draw])
 
 	_attack_after_draw = &""
 
@@ -347,7 +351,7 @@ func _show_guard() -> void:
 		return
 
 	_is_guard_shown = _fighter.is_blocking()
-	_swap_step_under_shield()
+	_swap_step()
 
 	if _is_guard_shown:
 		_model.play_upper_body(
@@ -357,15 +361,16 @@ func _show_guard() -> void:
 		_model.stop_upper_body()
 
 
-## O escudo subiu ou desceu no meio do passo: a postura não mudou, então ninguém pediria as pernas
-## novas. Só troca se o corpo ainda mostra o passo que estas mãos deram por último.
-func _swap_step_under_shield() -> void:
+## O escudo subiu ou desceu, ou a mira travou, no meio do passo: a postura não mudou, então ninguém
+## pediria o passo novo. Só troca se o corpo ainda mostra o passo que estas mãos deram por último.
+func _swap_step() -> void:
 	var is_in_step: bool = WeaponPoses.BLOCK_CLIP_BY_ANIMATION.has(_asked_animation)
 
 	if not is_in_step or _model.current_animation() != _shown_animation:
 		return
 
-	_model.play_animation(animation_for(_asked_animation), 1.0, _model.stance_blend)
+	if clip_for(_asked_animation) != _shown_animation:
+		_go_on_in(_asked_animation, _model.stance_blend)
 
 
 func _place_weapons(blend_seconds: float = HOLD_BLEND_SECONDS) -> void:
@@ -438,13 +443,7 @@ func _take_grip_combo(event: InputEvent) -> bool:
 
 ## Os golpes de cada botão na pegada de agora.
 func _attacks() -> Dictionary:
-	return _armed_attacks() if _is_armed else ATTACK_BY_ACTION
-
-
-func _armed_attacks() -> Dictionary:
-	return (
-		_gear.dual_attacks() if hold() == WeaponPoses.Hold.DUAL else ARMED_ATTACKS_BY_HOLD[hold()]
-	)
+	return _gear.attacks(hold()) if _is_armed else ATTACK_BY_ACTION
 
 
 func _swaps_grip_with_the_shield_button() -> bool:
@@ -472,17 +471,19 @@ func _refresh_hold(blend_seconds: float) -> void:
 	var asked: StringName = _asked_animation if _asked_animation != &"" else shown
 	var is_showing_stance: bool = shown != &"" and [_shown_animation, asked].has(shown)
 	var held_now: WeaponPoses.Hold = hold()
-	var from_seconds: float
 
 	_fighter.is_two_handed = _is_armed and held_now == WeaponPoses.Hold.TWO_HAND
 	_fighter.grip_power = WeaponPoses.TWO_HAND_POWER if _fighter.is_two_handed else 1.0
 	_fighter.clip_by_move.assign(_gear.move_clips(held_now) if _is_armed else {})
-	_fighter.clip_by_link.assign(SwordFlow.links_of(_fighter.clip_by_move))
 
-	if not is_showing_stance or clip_for(asked) == shown:
-		return
+	if is_showing_stance and clip_for(asked) != shown:
+		_go_on_in(asked, blend_seconds)
 
-	from_seconds = _model.animation_phase() * _model.animation_length(clip_for(asked))
+
+## O clipe que as mãos dão agora para a postura, do mesmo ponto do passo em que o corpo está.
+func _go_on_in(asked: StringName, blend_seconds: float) -> void:
+	var from_seconds: float = _model.animation_phase() * _model.animation_length(clip_for(asked))
+
 	_model.play_animation(animation_for(asked), 1.0, blend_seconds, from_seconds)
 
 

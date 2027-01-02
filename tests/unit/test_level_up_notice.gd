@@ -194,6 +194,13 @@ func test_the_panel_shows_the_xp_still_needed_for_the_next_level() -> void:
 
 	assert_string_contains(_notice.next_level_text(), "30 / 200 XP")
 
+	_notice.set_open(false)
+	_combat.set_level(450)
+	_combat.earn_xp(45000.0)
+	_notice.set_open(true)
+
+	assert_eq(_notice.next_level_text(), "Max level")
+
 
 func test_the_panel_says_the_level_once_and_counts_several_at_once() -> void:
 	_level_up()

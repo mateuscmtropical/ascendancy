@@ -63,15 +63,13 @@ func test_death_during_the_mark_releases_its_persistent_roots() -> void:
 		&"storm_verdict", KnightMoves.MOVES[&"storm_verdict"]["storm"]["mark"]["seconds"].y + 0.1
 	)
 	var roots: KnightRoots = _hazards._storm._roots
-	var ring: WarnRing = _hazards._storm._ring
 
 	assert_true(is_instance_valid(roots))
 	_kill_in_last_phase()
 	assert_null(_hazards._storm)
-	assert_true(ring.is_queued_for_deletion())
+	assert_eq(_hazards.find_children("*", "WarnRing", true, false).size(), 0)
 	await wait_seconds(0.6)
 	assert_false(is_instance_valid(roots), "the infinite mark must expire")
-	assert_false(is_instance_valid(ring))
 	assert_eq(_target.blows.size(), 0)
 
 

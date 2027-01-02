@@ -57,7 +57,9 @@ func test_a_run_is_raised_span_by_span_with_its_front_to_the_road() -> void:
 		)
 		var run: RoadsidePlan.Run = of_kind[0]
 		var raised: RoadsideRun = RoadsideRun.new(run, _terrain.height_at, Roadsides.RUN_SEEN)
-		var span: Transform3D = raised._span(run.feet[0], run.feet[1])
+		var span: Transform3D = raised._span(
+			raised._foot(run.feet[0]), raised._foot(run.feet[1])
+		)
 		var before: Vector3 = raised.position + span.origin + span.basis.z
 		var behind: Vector3 = raised.position + span.origin - span.basis.z
 		var trails: WildsTrails = _terrain.clearing.trails
@@ -66,6 +68,18 @@ func test_a_run_is_raised_span_by_span_with_its_front_to_the_road() -> void:
 		assert_lt(trails.edge_at(before.x, before.z), trails.edge_at(behind.x, behind.z), kind)
 		assert_gt(raised.find_children("*", "CollisionShape3D", true, false).size(), 2, kind)
 		assert_eq(_near_spans(raised), run.feet.size(), "the spans and the last post")
+
+
+func test_shared_endpoints_of_roadside_spans_sample_the_terrain_once() -> void:
+	var run: RoadsidePlan.Run = RoadsidePlan.runs()[0]
+	var sampled := PackedVector2Array()
+	var ground := func(x: float, z: float) -> float:
+		sampled.append(Vector2(x, z))
+		return _terrain.height_at(x, z)
+	var raised: RoadsideRun = autofree(RoadsideRun.new(run, ground, Roadsides.RUN_SEEN))
+
+	assert_eq(sampled, run.feet, "same path order, each shared endpoint once")
+	assert_eq(_near_spans(raised), run.feet.size(), "every span plus the last post")
 
 
 func test_the_lone_pieces_are_raised_near_the_hero_and_gone_far_from_him() -> void:

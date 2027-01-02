@@ -1,0 +1,70 @@
+extends SceneTree
+static func base(one: PackedByteArray, other: PackedByteArray) -> PackedByteArray:
+	for index in one.size():
+		one[index] = maxi(one[index], other[index])
+
+	return one
+
+
+static func optimized(one: PackedByteArray, other: PackedByteArray) -> PackedByteArray:
+	# Áreas nunca vistas são sequências de zeros; áreas já abertas costumam coincidir.
+	# Processe oito células de uma vez só quando o máximo byte a byte já é conhecido.
+	var end: int = one.size() - one.size() % 8
+	for offset in range(0, end, 8):
+		var a: int = one.decode_s64(offset)
+		var b: int = other.decode_s64(offset)
+		if a == b or b == 0 or a == -1:
+			continue
+		if a == 0 or b == -1:
+			one.encode_s64(offset, b)
+			continue
+		# Em cada byte, o oitavo bit evita empréstimo entre vizinhos na subtração dos 7 menores.
+		# O oitavo decide primeiro; se empatar, o carry dos 7 menores escolhe o maior.
+		const LOW: int = 0x7f7f7f7f7f7f7f7f
+		const FIRST: int = 0x0101010101010101
+		var differ: int = a ^ b
+		var carry: int = ((a & LOW) | ~LOW) - (b & LOW)
+		var choose_a: int = (((differ & a) | (~differ & carry)) >> 7) & FIRST
+		var mask: int = choose_a * 255
+		one.encode_s64(offset, (a & mask) | (b & ~mask))
+	for index in range(end, one.size()):
+		one[index] = maxi(one[index], other[index])
+
+	return one
+
+
+
+func _initialize():
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var errors := 0
+	for set_id in 5:
+		var n := 250005
+		var a := PackedByteArray()
+		var b := PackedByteArray()
+		a.resize(n); b.resize(n)
+		for i in n:
+			match set_id:
+				0: b[i]=255 if i%5000 < 480 else 0
+				1:
+					a[i]=255 if i%5000 < 480 else 0
+					b[i]=255 if i%5001 < 480 else 0
+				2:
+					a[i]=rng.randi()%256
+					b[i]=rng.randi()%256
+				3:
+					a[i]=255; b[i]=rng.randi()%256
+				4:
+					a[i] = int(i / 256) % 256
+					b[i] = i % 256
+		var expected := base(a.duplicate(),b)
+		var got := optimized(a.duplicate(),b)
+		errors += int(got != expected)
+		for variant in ["a","b","b","a","b","a","a","b"]:
+			var one := a.duplicate()
+			var t := Time.get_ticks_usec()
+			var result := base(one,b) if variant == "a" else optimized(one,b)
+			var dt := Time.get_ticks_usec()-t
+			errors += int(result != expected or one != expected)
+			print("MAP ",set_id," ",variant," ",dt," ",errors)
+	quit(errors)

@@ -10,7 +10,7 @@ extends RefCounted
 ## Cada golpe:
 ## - strikes: um Vector4 por acerto (segundos desde o começo, dano, alcance em metros, arco
 ##   em graus); o primeiro acerto é o fim do aviso;
-## - recover: segundos parado depois do último acerto, a abertura para revidar;
+## - recover: segundos sem atacar depois do último acerto, a abertura para revidar;
 ## - range: a que distância do herói ele o escolhe (mínima, máxima);
 ## - steps: avanços (do segundo, ao segundo, até tantos metros), sempre parando no herói;
 ## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate;
@@ -41,8 +41,8 @@ extends RefCounted
 ## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
 ## enquanto troca; arms, a arma de cada fase, e vows, como ele entra na fase (clip, seconds,
 ## is_quiet: sem estouro), e opens, o golpe com que abre cada uma; rage, o berserk (dano vezes
-## damage até most, chance de seguir, espera, e a abertura sem fôlego no fim dela, com o clipe de
-## cada arma); turn e commit, quanto ele vira por segundo e quanto antes do acerto para de virar
+## damage até most, chance de seguir, espera e a abertura em que ele rodeia o herói).
+## turn e commit, quanto ele vira por segundo e quanto antes do acerto para de virar
 ## (Boss; commit também num golpe só); stance, quanto o corpo dos golpes vai
 ## à frente dele, para não entrar no herói (BossSteps); voice, os sons próprios. No golpe, with é
 ## a arma que ele pede e draws a que fica nas mãos. level é o menor nível em que ele luta
@@ -134,6 +134,14 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"hurry": 1.7,
 		"returns": KnightReturns.BY_CLIP,
 		"voice": "res://features/floor/knight_voice.gd",
+		"music":
+		{
+			"main": "res://art/audio/music/temas/aldric_theme.ogg",
+			"climax": "res://art/audio/music/temas/aldric_climax.ogg",
+			"climax_phase": 3,
+			"climax_offset": 42.785,
+			"coda": "res://art/audio/music/temas/aldric_coda.ogg",
+		},
 		"prize": &"oathbreaker",
 		"set": BossPrizes.KNIGHT_SET,
 		"moves": KnightMoves.MOVES,

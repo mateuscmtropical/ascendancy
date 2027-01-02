@@ -10,6 +10,8 @@ const PREFIX: String = "great/"
 ## (cm, o número no fim do nome) a que a capa e o escudo afastam a espada das costas: a mão chega
 ## no cabo em todas.
 const GESTURES: Dictionary[StringName, String] = {
+	&"twin/Draw": "great/Draw_Free_%d",
+	&"twin/Sheathe": "great/Sheathe_Free_%d",
 	&"melee/Draw": "great/Draw_%d",
 	&"melee/Sheathe": "great/Sheathe_%d",
 	&"melee/Draw_Free": "great/Draw_Free_%d",
@@ -26,6 +28,8 @@ const ROOMS_WITHOUT_SHIELD_CM: Array[int] = [0, 6]
 const DRAW_GRAB_SECONDS: float = 11.0 / 30.0
 const SHEATHE_GRAB_SECONDS: float = 20.0 / 30.0
 const GRAB_SECONDS: Dictionary[StringName, float] = {
+	&"twin/Draw": DRAW_GRAB_SECONDS,
+	&"twin/Sheathe": SHEATHE_GRAB_SECONDS,
 	&"melee/Draw": DRAW_GRAB_SECONDS,
 	&"melee/Draw_Free": DRAW_GRAB_SECONDS,
 	&"melee/Sword_Out": DRAW_GRAB_SECONDS,

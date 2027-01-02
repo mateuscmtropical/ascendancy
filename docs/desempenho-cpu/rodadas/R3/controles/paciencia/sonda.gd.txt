@@ -1,0 +1,36 @@
+extends Node
+## Réplica observacional do preparo de test_armor_tactics, sem alterar a IA nem o teste.
+const STEP: float = 1.0/60.0
+func _ready() -> void: call_deferred("_run")
+func _run() -> void:
+	for which in 160:
+		var stage := Node3D.new()
+		var prey := Node3D.new()
+		add_child(stage); stage.add_child(prey)
+		var m := Creature.new()
+		m.species=Creature.Species.LIVING_ARMOR; m.tactics=ArmorTactics.of_role(ArmorTactics.ASSASSIN)
+		m.prey=prey; m.ground=func(_x:float,_z:float)->float:return 0.0
+		m.position=Vector3(0.0,0.0,6.0);m.group=[m];m.seed_random(which)
+		stage.add_child(m);m.set_physics_process(false)
+		await get_tree().physics_frame;await get_tree().physics_frame
+		m.alert()
+		var out:={"seed":which,"dash":-1,"patience_tick":-1,"first_action":-1,"action":"","first_windup":-1,"path":[],"back_before_dash":false}
+		var last: StringName = &""
+		for i in range(1,721):
+			prey.look_at(m.global_position,Vector3.UP,true)
+			var dir:=Vector3(m.global_position.x,0.0,m.global_position.z).normalized()
+			if m.tactics._is_dashing==false and ArmorTactics.front_of(prey).dot(dir)<ArmorTactics.BACK_COS:
+				out.back_before_dash=true
+			m._physics_process(STEP)
+			var current:=m._artist.current()
+			if m.tactics._patience<=0.0 and out.patience_tick<0: out.patience_tick=i
+			if m.tactics._is_dashing and out.dash<0: out.dash=i
+			if m._artist.is_busy() and out.first_action<0:
+				out.first_action=i;out.action=str(current)
+			if current!=last:
+				out.path.append([i,str(current)]);last=current
+			if m.is_winding_up():
+				out.first_windup=i;break
+		print("PATIENCE ",JSON.stringify(out))
+		stage.free()
+	get_tree().quit()

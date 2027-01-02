@@ -2,7 +2,7 @@ class_name MireClips
 extends RefCounted
 ## Os golpes do Mire (boss_3) em poses (PoseClips), com os tempos do BossCatalog. É lodo, não osso:
 ## antes de cada golpe ele muda de forma, encolhe antes de saltar, incha antes de cuspir, estica o
-## braço antes de chicotear; depois do baque fica esparramado. Tempos e poses do Claude.
+## braço antes de chicotear; depois do baque retoma a forma. Tempos e poses do Claude.
 
 const RIG: Dictionary = PoseClips.SLIME
 const BULK: Dictionary[String, float] = {}
@@ -22,7 +22,7 @@ const READY: Dictionary = {
 const STRIKES: Dictionary[StringName, Dictionary] = {
 	&"body_flop":
 	{
-		"seconds": 3.7,
+		"seconds": 1.69,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -84,28 +84,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"foot.R": Vector3(-0.05, 0, -0.12)
 				}
 			],
-			# Esparramado: a abertura.
 			[1.4, "out", {"swell": Vector3(1.64, 0.34, 1.52)}],
-			[1.7, "ease", {"swell": Vector3(1.5, 0.42, 1.4)}],
-			[2.0, "ease", {"swell": Vector3(1.6, 0.37, 1.48)}],
-			[2.5, "ease", {"swell": Vector3(1.5, 0.42, 1.4)}],
-			[2.85, "ease", {"swell": Vector3(1.5, 0.42, 1.4)}],
-			[
-				3.15,
-				"out",
-				{
-					"swell": Vector3(0.88, 1.2, 0.88),
-					"hips": Vector3(4, 0, 0),
-					"hips_at": Vector3(0, 0, 0),
-					"chest": Vector3(0, 0, 0),
-					"head": Vector3(0, 0, 0),
-					"hand.L": Vector3(0.36, 0.6, 0.1),
-					"hand.R": Vector3(-0.36, 0.6, 0.1),
-					"foot.L": Vector3(0.03, 0, 0.03),
-					"foot.R": Vector3(-0.03, 0, -0.02)
-				}
-			],
-			[3.7, "ease", READY],
+			[1.69, "ease", READY],
 		],
 	},
 	&"tendril_lash":
@@ -225,7 +205,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 	},
 	&"bog_hammer":
 	{
-		"seconds": 3.6,
+		"seconds": 1.74,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -282,58 +262,12 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[1.4, "out", {"swell": Vector3(1.2, 0.76, 1.24), "hips_at": Vector3(0, -0.13, 0.12)}],
-			# Puxa os punhos do lodo.
-			[
-				1.95,
-				"ease",
-				{
-					"swell": Vector3(1.1, 0.86, 1.12),
-					"hips": Vector3(12, 0, 0),
-					"hips_at": Vector3(0, -0.09, 0),
-					"chest": Vector3(18, 6, 0)
-				}
-			],
-			[
-				2.3,
-				"ease",
-				{
-					"swell": Vector3(1.18, 0.78, 1.2),
-					"hips": Vector3(18, 0, 0),
-					"hips_at": Vector3(0, -0.12, 0.1),
-					"chest": Vector3(22, -6, 0)
-				}
-			],
-			[
-				2.7,
-				"ease",
-				{
-					"swell": Vector3(1.08, 0.88, 1.1),
-					"hips": Vector3(10, 0, 0),
-					"hips_at": Vector3(0, -0.08, -0.04),
-					"chest": Vector3(14, 0, 0)
-				}
-			],
-			[
-				2.95,
-				"in",
-				{
-					"swell": Vector3(0.94, 1.1, 0.94),
-					"hips": Vector3(-6, 0, 0),
-					"hips_at": Vector3(0, 0, -0.08),
-					"chest": Vector3(-8, 0, 0),
-					"head": Vector3(-8, 0, 0),
-					"hand.L": Vector3(0.36, 0.66, 0.2),
-					"hand.R": Vector3(-0.36, 0.66, 0.2),
-					"foot.L": Vector3(0.03, 0, 0.03),
-					"foot.R": Vector3(-0.03, 0, -0.02)
-				}
-			],
-			[3.6, "ease", READY],
+			[1.74, "ease", READY],
 		],
 	},
 	&"undertow":
 	{
-		"seconds": 4.6,
+		"seconds": 3.24,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -420,9 +354,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[3.0, "out", {"swell": Vector3(1.5, 0.46, 1.5), "hips_at": Vector3(0, -0.18, 0.04)}],
-			[3.5, "ease", {"swell": Vector3(1.4, 0.52, 1.4)}],
-			[4.0, "ease", {"swell": Vector3(1.44, 0.5, 1.44)}],
-			[4.6, "ease", READY],
+			[3.24, "ease", READY],
 		],
 	},
 }

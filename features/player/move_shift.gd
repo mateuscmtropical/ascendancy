@@ -15,7 +15,7 @@ const SUFFIX_BY_HOLD: Dictionary[WeaponPoses.Hold, String] = {
 	WeaponPoses.Hold.TWO_HAND: "_Armed_2H",
 	WeaponPoses.Hold.SHIELD_ONLY: "_Armed",
 	WeaponPoses.Hold.SHIELD_TWO_HAND: "_Shield_2H",
-	WeaponPoses.Hold.DUAL: "_Armed",
+	WeaponPoses.Hold.DUAL: "_Dual",
 }
 ## Slower than this (m/s) he just settles, or just turns; faster than FAST_SPEED he skids.
 const MOVING_SPEED: float = 3.6
@@ -320,4 +320,4 @@ static func is_passing(model: CharacterModel, clip: StringName) -> bool:
 
 ## The ending of the clips of what these hands hold.
 static func _suffix(hands: WeaponHands) -> String:
-	return SUFFIX_BY_HOLD[hands.hold()] if hands.is_armed() else ""
+	return SUFFIX_BY_HOLD[hands.hold()] + hands.clip_ending() if hands.is_armed() else ""

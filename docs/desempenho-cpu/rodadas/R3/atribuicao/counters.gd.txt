@@ -1,0 +1,29 @@
+extends RefCounted
+## QA-only execution census, not a timer or a runtime patch.
+const KEYS = [
+	"fire_burn_calls","fire_burn_neighbor_math","fire_burn_spread","fire_burn_no_spread",
+	"fire_light_calls","fire_light_sample_math","fire_light_guard_reject","fire_light_after_guard",
+	"ball_set_charge","ball_set_charge_positive","ball_blue_evals_in_charge","ball_glow_evals_in_charge",
+	"levels_unlock_calls","levels_unlock_entries","levels_reached_calls","levels_reached_entries",
+	"trail_ctor","trail_impact_passes","trail_impact_members","trail_grass_passes","trail_grass_members",
+	"charge_burn_ctor","charge_burn_impact_passes","charge_burn_impact_members",
+	"charge_burn_grass_passes","charge_burn_grass_members","charge_burn_expect_fire"
+]
+static var _mutex := Mutex.new()
+static var _counts: Dictionary = {}
+static func hit(key: String, amount: int = 1) -> void:
+	_mutex.lock()
+	_counts[key] = int(_counts.get(key, 0)) + amount
+	_mutex.unlock()
+static func snapshot() -> Dictionary:
+	_mutex.lock()
+	var copy: Dictionary = {}
+	for key in KEYS:
+		copy[key] = int(_counts.get(key, 0))
+	_mutex.unlock()
+	return copy
+static func delta(before: Dictionary, after: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for key in KEYS:
+		result[key] = int(after.get(key, 0)) - int(before.get(key, 0))
+	return result

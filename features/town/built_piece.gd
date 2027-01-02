@@ -39,10 +39,10 @@ static func raise(
 	pair_lods(near_mesh, far_mesh, reach)
 
 	if casts_shadow:
-		var shade: MeshInstance3D = _far_mesh(models, piece)
+		var shade: MeshInstance3D = MeshInstance3D.new()
 
 		shade.name = "Shade"
-		shade.mesh = SingleShadow.joined_mesh_of(shade.mesh)
+		shade.mesh = SingleShadow.joined_mesh_of(far_mesh.mesh)
 		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		shade.visibility_range_end = SHADOW_REACH + reach
 		near.add_child(shade)

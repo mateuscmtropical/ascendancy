@@ -45,10 +45,13 @@ var echoes: Array[Vector3] = []
 ## The blow that landed holds the arm (HitFreeze) and the ribbon with it: it takes no place and
 ## grows no older.
 var waits: bool = false
+## How long after start_cut this blade is on its way, when another one strikes before it (s).
+var lag_seconds: float = 0.0
 
 var _base: Node3D
 var _tip: Node3D
 var _is_cutting: bool = false
+var _seconds_to_start: float = 0.0
 ## Cada amostra: base, ponta e idade em segundos.
 var _bases: PackedVector3Array = []
 var _tips: PackedVector3Array = []
@@ -73,7 +76,7 @@ static func is_cutting(fighter: UnarmedFighter) -> bool:
 		fighter.is_attacking() and UnarmedFighter.BLADES_BY_ATTACK.has(fighter.current_attack())
 	)
 
-	var lead: float = SwordFlow.lead_of(fighter.animation_of(fighter.current_move()))
+	var lead: float = FlowClips.lead_of(fighter.animation_of(fighter.current_move()))
 
 	return is_slashing and from_strike >= -lead and from_strike <= TAIL_SECONDS
 
@@ -105,6 +108,7 @@ func _catch_up() -> void:
 
 	if (
 		not _is_cutting
+		or _seconds_to_start > 0.0
 		or last < 0
 		or not is_instance_valid(_base)
 		or not is_instance_valid(_tip)
@@ -159,6 +163,7 @@ static func sample(material: Material) -> MeshInstance3D:
 
 func start_cut() -> void:
 	_is_cutting = true
+	_seconds_to_start = lag_seconds
 	set_process(true)
 
 
@@ -191,8 +196,9 @@ func _process(delta: float) -> void:
 
 	global_transform = Transform3D.IDENTITY
 	_age_samples(delta)
+	_seconds_to_start -= delta
 
-	if _is_cutting:
+	if _is_cutting and _seconds_to_start <= 0.0:
 		if (
 			is_instance_valid(_base)
 			and is_instance_valid(_tip)
@@ -210,7 +216,7 @@ func _process(delta: float) -> void:
 	_drop_old_samples()
 
 	# Cutting, _catch_up draws it just before the frame, with the blade where it is by then.
-	if not _is_cutting:
+	if not _is_cutting or _seconds_to_start > 0.0:
 		_draw_strip()
 
 	# Parada e já apagada: não gasta nada até o próximo corte.

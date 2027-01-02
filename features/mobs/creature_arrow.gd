@@ -27,6 +27,7 @@ const BOUNCE_SPIN: float = 15.0
 const SMASH_SIZE: float = 0.7
 const DUST_SIZE: float = 0.75
 const ICE: Color = Color(0.62, 0.86, 1.0)
+const ICE_BREAK_SOUND: AudioStream = preload("res://art/audio/frost_break.tres")
 ## Flechas fincadas no herói ao mesmo tempo; na seguinte cai a mais velha.
 const MOST_IN_BODY: int = 4
 const IN_BODY_GROUP: StringName = &"arrows_in_body"
@@ -279,6 +280,9 @@ func _smash(at: Vector3, way: Vector3) -> void:
 	# On the body the blow has already opened (ShotContact.strike).
 	if _hero == null or _hero.answer != PlayerCombat.Answer.HURT or not _is_spent:
 		ShotContact.bloom(get_parent(), at, way, ICE, SMASH_SIZE, ShotBloom.Kind.HARD)
+
+	if is_inside_tree():
+		Destruction.play_sound_at(ICE_BREAK_SOUND, at, energy, self)
 
 	queue_free()
 

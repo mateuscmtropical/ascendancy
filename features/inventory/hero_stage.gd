@@ -41,6 +41,8 @@ var _held: Array[Node3D] = []
 ## The weapon models in the right and in the left hand ("" = none).
 var _held_names: Array[String] = ["", ""]
 var _hold_shown: WeaponPoses.Hold = WeaponPoses.Hold.FREE
+## What the bag puts in each hand, asked for how he stands with it.
+var _gear: HandGear = HandGear.new()
 
 
 func _ready() -> void:
@@ -79,6 +81,7 @@ func mirror(inventory: Inventory, hero: CharacterModel, hands: WeaponHands = nul
 	var off: String = _model_name(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
 	var is_off_blade: bool = _is_blade(inventory.equipped_in(ItemCatalog.Slot.OFF_HAND))
 
+	_gear.inventory = inventory
 	_take_body_of(hero)
 	PlayerOutfit.dress(_figure, inventory, _worn)
 	_hold(
@@ -156,7 +159,7 @@ func _hold(main: String, off: String, is_off_blade: bool, hold: WeaponPoses.Hold
 		_held.append(WeaponMounts.scabbard(_figure, off, true))
 
 	_figure.play_animation(
-		REST if main + off == "" else WeaponPoses.stance_clip(hold, REST, main),
+		REST if main + off == "" else _gear.stance_clip(hold, REST),
 		1.0,
 		WeaponHands.HOLD_BLEND_SECONDS
 	)

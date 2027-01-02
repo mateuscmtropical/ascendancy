@@ -413,7 +413,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"link": 0.1333,
 		"then": {3: [&"lunging_thrust", &"oath_rift", &"drawn_fangs"]},
 	},
-	# A espada cai e o chão racha até o herói; da fenda sobem colunas de luz, cada uma com seu aviso.
+	# A espada cai e o chão racha até o herói; da fenda sobem cinco colunas de fogo.
 	&"oath_rift":
 	{
 		"clip": &"held_overhead",

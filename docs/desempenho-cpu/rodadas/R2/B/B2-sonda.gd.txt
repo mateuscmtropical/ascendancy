@@ -1,0 +1,142 @@
+extends Node
+
+var durations: Dictionary = {}
+var checks: Dictionary = {}
+
+func _ready() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	await get_tree().physics_frame
+	var creatures: Array[Creature] = []
+	var prey := Node3D.new()
+	add_child(prey)
+	prey.position = Vector3(100,0,100)
+	for i in 45:
+		var c := Creature.new()
+		c.prey = prey
+		c.ground = func(_x:float,_z:float)->float:return 0.0
+		c.group.assign([c])
+		c.seed_random(117+i)
+		c.process_mode=PROCESS_MODE_DISABLED
+		c.is_varied=false
+		c.species = [Creature.Species.GOBLIN, Creature.Species.SLIME, Creature.Species.BOAR, Creature.Species.WOLF, Creature.Species.SLIME_BRUTE][i%5]
+		c.name = str("C",i)
+		add_child(c)
+		c.rotation.y = i * 0.46
+		c.scale = Vector3(1,1,0.9 + 0.37 * (i%7))
+		creatures.append(c)
+	var space := get_tree().root.world_3d.direct_space_state
+	for group in ["empty", "spread", "close"]:
+		for i in 45:
+			var c := creatures[i]
+			if group == "empty":
+				c.remove_from_group(Destruction.WORLD_IMPACT_GROUP)
+			elif group == "spread":
+				c.add_to_group(Destruction.WORLD_IMPACT_GROUP)
+			c.position = Vector3((i%9-4) * (26 if group == "spread" else 1.5), 0, (floori(i/9.0)-2) * (45 if group == "spread" else 1.5))
+		var found := 0
+		var checksum := 0
+		var t := Time.get_ticks_usec()
+		for i in 3000:
+			var start := Vector3(-6, 0.45 + 0.35*(i%3), ((i%29)-14)*0.25)
+			var hit := FireballPath.first_hit(space,get_tree(),start,start+Vector3(12,0,0.13),0.35+0.03*(i%12),creatures[i%45])
+			if not hit.is_empty():
+				found += 1
+				checksum += hit.collider.get_index()
+		durations["projectiles_"+group]=Time.get_ticks_usec()-t
+		checks["projectiles_"+group]=[found,checksum]
+	var rng := RandomNumberGenerator.new()
+	rng.seed=71241
+	var hit_records := PackedByteArray()
+	var hits := 0
+	for i in 12000:
+		var c := creatures[i%creatures.size()]
+		c.rotation = Vector3(rng.randf_range(-3.0,3.0),rng.randf_range(-3.0,3.0),rng.randf_range(-3.0,3.0))
+		c.scale = Vector3.ONE * rng.randf_range(0.125,5.5)
+		var span := rng.randf_range(0.0,13.0)
+		var f := c.position+Vector3(rng.randf_range(-span,span),rng.randf_range(-span,span),rng.randf_range(-span,span))
+		var n := f if i%6==0 else f+Vector3(1.4,-0.12,0.35)*span
+		var h := CreatureShape.swept_hit(c,f,n,rng.randf_range(0.0,3.0))
+		if not h.is_empty():
+			hits+=1
+			hit_records.append_array(var_to_bytes([i,h.position,h.normal,h.collider.get_index()]))
+	checks["capsules"]=[hits,_sha(hit_records)]
+	for c in creatures:
+		c.free()
+	prey.free()
+	var forecast := BlastForecast.new()
+	var imp := GroundBlast.impact_at(Vector3(2,0,3),72,3000)
+	var nxt := GroundBlast.impact_at(Vector3(3,0,4),80,3200)
+	var seq := []
+	var tf := Time.get_ticks_usec()
+	for i in 75000:
+		if i%48==0:
+			imp=GroundBlast.impact_at(Vector3(i%23,0,3),72,3000)
+		var list := forecast.watch(imp,nxt,20,1.0/60.0)
+		if not list.is_empty():
+			seq.append([i,list[0].origin,list[1].origin])
+	durations["forecast"]=Time.get_ticks_usec()-tf
+	checks["forecast"]=[seq.size(),_sha(var_to_bytes(seq))]
+	var rib := SpellRibbon.new()
+	add_child(rib)
+	for count in [4,22,48]:
+		rib.length=count
+		var tr := Time.get_ticks_usec()
+		for i in 1800:
+			rib.width=0.4+i%4*0.09
+			rib.follow(Vector3(i%16,(i%5)*0.2,sin(i*0.21)))
+		durations["ribbon"+str(count)] = Time.get_ticks_usec()-tr
+		# The Dummy backend may not expose ImmediateMesh vertex data; independent stream-level control below.
+		checks["ribbon"+str(count)]=[str(rib.tail(Vector3.INF)),rib.mesh.get_surface_count()]
+	var recorded = preload("res://tests/qa_cpu_series/b-r2-stream.gd").new()
+	var rec := PackedByteArray()
+	for width in [0.0,0.1,0.4431,2.75]:
+		for length in [0,1,2,4,9,22,48]:
+			for shape in 3:
+				var points:=PackedVector3Array()
+				for j in length:
+					var v:=Vector3(1+cos(j*0.1)*j,0.5*j,sin(j*0.2)) if shape!=0 else Vector3.ZERO
+					if shape==2:v*=0.000001
+					points.append(v)
+				recorded.width=width
+				recorded._trace=points
+				recorded._draw()
+				rec.append_array(var_to_bytes(recorded.mesh_test.events))
+	checks["vertex_stream"] = _sha(rec)
+	rib.free()
+	var quests := QuestLog.new()
+	var tracker := QuestTracker.new(quests)
+	add_child(quests)
+	add_child(tracker)
+	var state := []
+	for count in [0,1,5,13]:
+		for q in QuestCatalog.QUESTS:
+			quests._state[q] = QuestLog.State.ACTIVE if int(q)<count else QuestLog.State.OPEN
+		var tq := Time.get_ticks_usec()
+		for i in 210:
+			if count>0:
+				var key: QuestCatalog.Quest = i % count as QuestCatalog.Quest
+				quests._progress[key] = i%5
+				quests._state[key] = QuestLog.State.READY if i%7==0 else QuestLog.State.ACTIVE
+			tracker.refresh()
+		durations["tracker"+str(count)] = Time.get_ticks_usec()-tq
+		for label:Label in tracker._list.get_children():
+			state.append([label.text,label.get_theme_color(&"font_color"),label.get_theme_color(&"font_outline_color"),label.get_theme_constant(&"outline_size"),label.get_theme_font_size(&"font_size")])
+		state.append([tracker._list.visible,tracker._list.position])
+	for q in QuestCatalog.QUESTS:
+		quests._state[q] = QuestLog.State.DONE
+		tracker.refresh()
+		state.append(tracker.lines())
+	checks["tracker"]=_sha(var_to_bytes(state))
+	tracker.free()
+	quests.free()
+	print("B_R2_DUR ",JSON.stringify(durations))
+	print("B_R2_SIG ",JSON.stringify(checks))
+	get_tree().quit()
+
+func _sha(b:PackedByteArray)->String:
+	var ctx:=HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	ctx.update(b)
+	return ctx.finish().hex_encode()

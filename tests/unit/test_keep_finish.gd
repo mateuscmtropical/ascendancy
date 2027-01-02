@@ -14,6 +14,23 @@ func after_all() -> void:
 	_keep.free()
 
 
+func test_the_keep_has_all_its_statues_even_if_the_armor_loaded_first() -> void:
+	var expected: int = 0
+	var found: int = 0
+
+	for listed: Array in _keep.plan.data["statues"]:
+		if _keep.regions.has(listed[0]):
+			expected += 1
+
+	for region: Node3D in _keep.regions.values():
+		for child: Node in region.get_children():
+			if child is LivingArmorModel and child.is_statue:
+				found += 1
+
+	assert_gt(expected, 0)
+	assert_eq(found, expected)
+
+
 func test_every_piece_has_relief_and_roughness_maps() -> void:
 	var flat: Dictionary[String, bool] = {}
 
@@ -39,6 +56,37 @@ func _is_finished(material: Material) -> bool:
 		and plain.normal_texture != null
 		and plain.roughness_texture != null
 	)
+
+
+## A mesma peça nos vários trechos conserva um único buffer de geometria fria,
+## mas mantém um lote por região para o frustum, alcance e sombras não mudarem.
+func test_regions_share_only_the_geometry_of_repeated_pieces() -> void:
+	var meshes: Dictionary[String, Mesh] = {}
+	var draws: Dictionary[MultiMesh, bool] = {}
+	var unshared: Array[String] = []
+	var reuses: int = 0
+
+	for region: Node3D in _keep.regions.values():
+		for child: Node in region.get_children():
+			var drawing: MultiMeshInstance3D = child as MultiMeshInstance3D
+
+			if drawing == null or drawing is DungeonFlames:
+				continue
+
+			var batch: MultiMesh = drawing.multimesh
+			var piece: String = String(drawing.name)
+			if meshes.has(piece):
+				reuses += 1
+				if meshes[piece] != batch.mesh:
+					unshared.append("%s/%s" % [region.name, piece])
+			else:
+				meshes[piece] = batch.mesh
+
+			assert_false(draws.has(batch), "cada trecho conserva o lote da peça")
+			draws[batch] = true
+
+	assert_gt(reuses, 0, "o castelo usa as mesmas peças em vários trechos")
+	assert_eq(unshared, [], "uma malha fria por peça, não uma por trecho")
 
 
 func test_the_closed_halls_reflect_themselves() -> void:

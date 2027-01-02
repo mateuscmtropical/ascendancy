@@ -1,0 +1,37 @@
+extends TownSkyline
+var uploads:=PackedInt64Array()
+var packed_bytes:=0
+var api_count:=0
+var calculated_count:=0
+var vertices:=0
+var corners:=0
+var geom_digest:=HashingContext.new()
+func _ready()->void:
+	geom_digest.start(HashingContext.HASH_SHA256)
+	super._ready()
+func _show(mass:TownMass,corner:Vector2i,kind:String)->MeshInstance3D:
+	var shown:=MeshInstance3D.new()
+	var t:=Time.get_ticks_usec()
+	shown.mesh=mass.commit()
+	uploads.append(Time.get_ticks_usec()-t)
+	vertices+=mass.points.size()
+	corners+=mass.triangle_count()*3
+	var idx_stride:=2 if mass.points.size()<=65536 else 4
+	# Astride the original renderer format: same standard 32 bytes/vertex (12B position, 4B normal, 8B tangent, 4B color and 4B UV) as packed by the engine; verify against server surface metadata when available.
+	var total:=0
+	if RenderingServer.has_method("mesh_get_surface"):
+		var desc:Dictionary=RenderingServer.mesh_get_surface(shown.mesh.get_rid(),0)
+		for key in ["vertex_data","attribute_data","skin_data","index_data"]:
+			total+=desc.get(key,PackedByteArray()).size()
+	if total>0: api_count+=1
+	else: calculated_count+=1
+	packed_bytes+=total if total>0 else 32*mass.points.size()+idx_stride*mass.indices.size()
+	for arr:Variant in [mass.points,mass.normals,mass.colors,mass.uvs,mass.indices]:
+		geom_digest.update(arr.to_byte_array())
+	shown.material_override=_material
+	shown.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shown.name="%s_%d_%d" % [kind,corner.x,corner.y]
+	shown.position=Vector3(corner.x,0,corner.y)*WildsChunk.SIZE
+	shown.visible=false
+	add_child(shown)
+	return shown

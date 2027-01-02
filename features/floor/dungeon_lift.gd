@@ -92,6 +92,10 @@ func go_to(stop: int) -> void:
 		. set_ease(Tween.EASE_IN_OUT)
 	)
 	_motion.finished.connect(_arrive)
+	if is_inside_tree():
+		Destruction.play_sound_at(
+			HallGate.CHAIN, _platform.global_position, 140.0, self
+		).pitch_scale = 0.75
 
 
 func restore() -> void:
@@ -126,6 +130,10 @@ func _ride_on() -> void:
 
 func _arrive() -> void:
 	_rearm()
+	if is_inside_tree():
+		Destruction.play_sound_at(
+			Destruction.KNOCK_WOOD, _platform.global_position, 120.0, self
+		).pitch_scale = 0.7
 	arrived.emit(at_stop)
 
 

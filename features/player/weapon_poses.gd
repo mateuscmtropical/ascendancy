@@ -47,17 +47,8 @@ const STANCE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	# The two holds of the buckler without a sword have their tables in ShieldPoses.
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_STANCE_CLIPS,
 	Hold.SHIELD_TWO_HAND: ShieldPoses.TWO_HAND_STANCE_CLIPS,
-	# Standing, both weapons are out at once, in a fight or not (Elden Ring's power stance): the
-	# blows of both and of the left one start and end there. The steps, the roll and the flinch are
-	# the buckler's: the left fist closed at the chest, its blade up.
-	Hold.DUAL:
-	{
-		&"combat/Fight_Idle": &"melee/Dual_Idle",
-		&"ual1/Idle": &"melee/Dual_Idle",
-		&"ual1/Walk": &"melee/Walk_Armed",
-		&"ual1/Jog_Fwd": &"melee/Run_Armed",
-		&"ual1/Sprint": &"melee/Sprint_Armed",
-	},
+	# What changes with the weapons and with a locked enemy, HandGear.stance_clip asks there.
+	Hold.DUAL: TwinPoses.STANCE_CLIPS,
 }
 ## De escudo erguido as pernas andam e correm como sempre (o passo agachado parecia esgueirar);
 ## só o tronco segura a guarda.
@@ -106,26 +97,26 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 	},
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_MOVE_CLIPS,
 	Hold.SHIELD_TWO_HAND: {},
-	# the right hand striking alone: the left weapon waits by the ribs (tools_src/dual_moves.py)
+	# the right hand striking alone: the left weapon waits low at his side (tools_src/twin_solo.py)
 	Hold.DUAL:
 	{
-		FighterMoves.Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal_Dual",
-		FighterMoves.Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal_Dual",
-		FighterMoves.Move.SLASH_CHOP: &"melee/Chop_Dual",
-		FighterMoves.Move.SLASH_HEAVY: &"melee/Heavy_Slash_Dual",
-		FighterMoves.Move.SLASH_SMASH: &"melee/Smash_Dual",
-		FighterMoves.Move.THRUST: &"melee/Thrust_Dual",
-		FighterMoves.Move.THRUST_LONG: &"melee/Thrust_Long_Dual",
-		FighterMoves.Move.SLASH_RUNNING: &"melee/Run_Slash_Dual",
-		FighterMoves.Move.SLASH_RISING: &"melee/Slash_Rising_Dual",
-		FighterMoves.Move.SLASH_CHOP_HIGH: &"melee/Chop_High_Dual",
-		FighterMoves.Move.STAB_QUICK: &"melee/Stab_Quick_Dual",
-		FighterMoves.Move.SLICE: &"melee/Slice_Dual",
-		FighterMoves.Move.SMASH_SIDE: &"melee/Smash_Side_Dual",
-		FighterMoves.Move.THRUST_HEAVY: &"melee/Heavy_Thrust_Dual",
-		FighterMoves.Move.SMASH_HEAVY: &"melee/Heavy_Smash_Dual",
-		FighterMoves.Move.SLASH_ROLL: &"melee/Roll_Slash_Dual",
-		FighterMoves.Move.THRUST_RUNNING: &"melee/Thrust_Long_Dual",
+		FighterMoves.Move.SLASH_DIAGONAL: &"twin_solo/Slash_Diagonal_Dual",
+		FighterMoves.Move.SLASH_HORIZONTAL: &"twin_solo/Slash_Horizontal_Dual",
+		FighterMoves.Move.SLASH_CHOP: &"twin_solo/Chop_Dual",
+		FighterMoves.Move.SLASH_HEAVY: &"twin_solo/Heavy_Slash_Dual",
+		FighterMoves.Move.SLASH_SMASH: &"twin_solo/Smash_Dual",
+		FighterMoves.Move.THRUST: &"twin_solo/Thrust_Dual",
+		FighterMoves.Move.THRUST_LONG: &"twin_solo/Thrust_Long_Dual",
+		FighterMoves.Move.SLASH_RUNNING: &"twin_solo/Run_Slash_Dual",
+		FighterMoves.Move.SLASH_RISING: &"twin_solo/Slash_Rising_Dual",
+		FighterMoves.Move.SLASH_CHOP_HIGH: &"twin_solo/Chop_High_Dual",
+		FighterMoves.Move.STAB_QUICK: &"twin_solo/Stab_Quick_Dual",
+		FighterMoves.Move.SLICE: &"twin_solo/Slice_Dual",
+		FighterMoves.Move.SMASH_SIDE: &"twin_solo/Smash_Side_Dual",
+		FighterMoves.Move.THRUST_HEAVY: &"twin_solo/Heavy_Thrust_Dual",
+		FighterMoves.Move.SMASH_HEAVY: &"twin_solo/Heavy_Smash_Dual",
+		FighterMoves.Move.SLASH_ROLL: &"twin_solo/Roll_Slash_Dual",
+		FighterMoves.Move.THRUST_RUNNING: &"twin_solo/Thrust_Long_Dual",
 		FighterMoves.Move.BACKHAND_FALL: &"links/Backhand_Fall_Dual",
 		FighterMoves.Move.LOW_SWEEP: &"links/Low_Sweep_Dual",
 		FighterMoves.Move.TURNING_CUT: &"links/Turning_Cut_Dual",
@@ -143,7 +134,7 @@ const ROLL_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.TWO_HAND: &"dash/Dash_Armed_2H",
 	Hold.SHIELD_ONLY: &"dash/Dash_Armed",
 	Hold.SHIELD_TWO_HAND: &"dash/Dash_Shield_2H",
-	Hold.DUAL: &"dash/Dash_Armed",
+	Hold.DUAL: TwinPoses.DASH,
 }
 ## O tranco de quem leva um golpe (só no tronco).
 const HIT_BY_HOLD: Dictionary[Hold, StringName] = {
@@ -152,7 +143,7 @@ const HIT_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.TWO_HAND: &"melee/Hit_2H",
 	Hold.SHIELD_ONLY: &"melee/Hit",
 	Hold.SHIELD_TWO_HAND: &"melee/Hit",
-	Hold.DUAL: &"melee/Hit",
+	Hold.DUAL: TwinPoses.HIT,
 }
 ## Sacar e guardar: sem escudo a mão esquerda começa e acaba solta ao lado do corpo. Quem guarda
 ## com as duas mãos no cabo solta a esquerda no começo do mesmo clipe de mão livre.
@@ -162,7 +153,7 @@ const DRAW_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.TWO_HAND: &"melee/Draw_Free",
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_DRAW,
 	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_DRAW,
-	Hold.DUAL: &"melee/Draw",
+	Hold.DUAL: TwinPoses.DRAW,
 }
 const SHEATHE_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.SHIELD: &"melee/Sheathe",
@@ -170,7 +161,7 @@ const SHEATHE_BY_HOLD: Dictionary[Hold, StringName] = {
 	Hold.TWO_HAND: &"melee/Sheathe_Free",
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_SHEATHE,
 	Hold.SHIELD_TWO_HAND: ShieldPoses.ONLY_SHEATHE,
-	Hold.DUAL: &"melee/Sheathe",
+	Hold.DUAL: TwinPoses.SHEATHE,
 }
 ## Ritmo do clipe do pouso (WeaponHands.land_on) e onde ele entra (s): no ritmo da biblioteca o
 ## boneco ficava agachado quase sentado por uns 0,4 s depois de um pulo parado, mais pesado que o
@@ -278,6 +269,8 @@ static func every_clip() -> Array[StringName]:
 	clips.append_array(WeaponStyles.available_clips())
 	clips.append_array(BackPoses.every_clip())
 	clips.append_array(SwordFlow.every_clip())
+	clips.append_array(TwinFlow.every_clip())
+	clips.append_array(TwinPoses.every_clip())
 
 	return clips
 

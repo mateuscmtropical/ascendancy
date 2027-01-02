@@ -45,7 +45,7 @@ var ground: Callable
 var _stage: Stage = Stage.EMPTY
 var _bar: BossBar = BossBar.new()
 var _fog: BossFog
-var _usual_music: AudioStream
+var _owns_music: bool = false
 var _guards: BossGuards = BossGuards.new()
 var _hazards: BossHazards = BossHazards.new()
 ## Segundos desde a última punição de cura.
@@ -160,7 +160,7 @@ func _referee(offset: Vector3) -> void:
 	if PlayerCombat.is_fallen(prey) or is_gone:
 		_stage = Stage.LOST
 		boss.stand_down()
-		_close_arena()
+		_close_arena(null, PlayerCombat.is_fallen(prey))
 
 		return
 
@@ -238,7 +238,7 @@ func _on_boss_died(_boss: Creature) -> void:
 
 	_stage = Stage.OVER
 	_bar.show_share(0.0)
-	_close_arena()
+	_close_arena(_boss_music_part("coda"))
 
 	if inventory == null:
 		push_error("No hero bag to pay the prize of %s" % boss_id)
@@ -297,37 +297,57 @@ func _show_rewards(inventory: Inventory, given: Array[StringName]) -> void:
 
 func _on_phase_changed(phase: int) -> void:
 	_guards.call_in(boss_id, phase, room, prey, boss.ground)
+	_shift_music(phase)
 
 
-func _close_arena() -> void:
+func _close_arena(coda: AudioStream = null, is_fall: bool = false) -> void:
 	_guards.dismiss()
 	_fog.lift()
 	_bar.close()
-	_give_music_back()
+	_give_music_back(coda, is_fall)
 
 
 ## A música do chefe no lugar da de combate, pelo tempo da luta.
 func _take_music() -> void:
 	var soundscape: Soundscape = get_tree().get_first_node_in_group(Soundscape.GROUP) as Soundscape
+	var theme: AudioStream = _boss_music_part("main")
 
 	if soundscape == null:
 		return
 
-	_usual_music = soundscape.music_by_mood.get(Soundscape.Mood.BATTLE)
-	soundscape.music_by_mood[Soundscape.Mood.BATTLE] = MUSIC
-	# Já em combate (um guarda na porta), a paisagem só troca a música se o clima mudar.
-	soundscape.mood = Soundscape.Mood.WILDS
+	_owns_music = true
+	soundscape.start_boss_music(theme if theme != null else MUSIC)
 
 
-func _give_music_back() -> void:
+func _shift_music(phase: int) -> void:
+	var info: Dictionary = BossCatalog.of(boss_id).get("music", {})
 	var soundscape: Soundscape
+	var climax: AudioStream
 
-	if _usual_music == null:
+	if not _owns_music or phase != info.get("climax_phase", 0):
 		return
 
 	soundscape = get_tree().get_first_node_in_group(Soundscape.GROUP) as Soundscape
+	climax = _boss_music_part("climax")
+
+	if soundscape != null and climax != null:
+		soundscape.shift_boss_music(climax, info.get("climax_offset", 0.0))
+
+
+func _give_music_back(coda: AudioStream = null, is_fall: bool = false) -> void:
+	var soundscape: Soundscape
+
+	if not _owns_music:
+		return
+
+	_owns_music = false
+	soundscape = get_tree().get_first_node_in_group(Soundscape.GROUP) as Soundscape
 
 	if soundscape != null:
-		soundscape.music_by_mood[Soundscape.Mood.BATTLE] = _usual_music
+		soundscape.stop_boss_music(coda, is_fall)
 
-	_usual_music = null
+
+func _boss_music_part(key: String) -> AudioStream:
+	var path: String = BossCatalog.of(boss_id).get("music", {}).get(key, "")
+
+	return load(path) as AudioStream if not path.is_empty() else null

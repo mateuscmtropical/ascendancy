@@ -114,6 +114,31 @@ func test_the_tracker_lists_running_quests_with_their_score() -> void:
 	assert_string_contains(tracker.lines()[1], "Return to")
 
 
+func test_tracker_slots_keep_order_and_reset_ready_color_after_a_hand_in() -> void:
+	var tracker := QuestTracker.new(_log)
+	add_child_autofree(tracker)
+	_log.accept(BOARS)
+	_log.accept(QuestCatalog.Quest.SLIMES)
+	var first_goal := tracker._list.get_child(1) as Label
+	var first: QuestCatalog.Quest = _log.running()[0]
+	var next: QuestCatalog.Quest = _log.running()[1]
+
+	_finish(first)
+	assert_eq(first_goal.get_theme_color(&"font_color"), QuestTracker.READY_GREEN)
+	_log.turn_in(first)
+	assert_eq(tracker.lines().size(), 2)
+	assert_eq(tracker.lines()[0], QuestCatalog.QUESTS[next]["title"])
+	assert_eq(tracker._list.get_child(1), first_goal, "a linha existente pode trocar de missão")
+	assert_eq(first_goal.get_theme_color(&"font_color"), InventoryStyle.BEIGE)
+	assert_eq(first_goal.get_theme_constant(&"outline_size"), 6)
+	_finish(next)
+	_log.turn_in(next)
+	assert_true(tracker.lines().is_empty())
+	assert_false(tracker._list.visible)
+	await wait_process_frames(2)
+	assert_false(is_instance_valid(first_goal), "as linhas removidas foram liberadas")
+
+
 func test_a_boar_killed_by_the_player_counts_for_the_farmer() -> void:
 	var boar: Creature = Creature.new()
 

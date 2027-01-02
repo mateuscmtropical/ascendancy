@@ -1,7 +1,8 @@
 extends GutTest
 ## The clips of a weapon in each hand (P50, tools_src/dual_moves.py) as they are in melee.glb: all
 ## of them there, each as long as its frames, moving the body and coming home to the guard of two
-## weapons.
+## weapons. The creatures strike with those of both (BladeArts); the hero's blows of one weapon are
+## made out of the others (tools_src/twin_solo.py), and it is his left dagger that is looked at.
 
 ## Last frame of each clip in tools_src/dual_moves.py, at 30 a second.
 const LAST_FRAME_BY_CLIP: Dictionary[StringName, float] = {
@@ -67,8 +68,8 @@ const MIN_TRAVEL: float = 0.25
 ## shoulder, from the cock to the end of the cut (first and last frame; metres to the left of the
 ## chest).
 const DAGGER_CLIPS: Dictionary[StringName, Vector2] = {
-	&"Stab_Quick_Off": Vector2(2.0, 13.0),
-	&"Slice_Off": Vector2(0.0, 15.0),
+	&"twin_solo/Stab_Quick_Off": Vector2(2.0, 13.0),
+	&"twin_solo/Slice_Off": Vector2(0.0, 15.0),
 }
 const MIN_OUT_OF_THE_CHEST: float = 0.2
 
@@ -106,10 +107,10 @@ func test_every_blow_swings_and_comes_home_to_the_guard() -> void:
 func test_the_left_dagger_stays_out_of_the_heros_back() -> void:
 	for clip in DAGGER_CLIPS:
 		var span: Vector2 = DAGGER_CLIPS[clip] / FRAMES_PER_SECOND
-		var moments: Array[float] = _poser.moments_of("melee/%s" % clip)
+		var moments: Array[float] = _poser.moments_of(clip)
 
 		for moment in moments.filter(_is_within.bind(span)):
-			_poser.pose("melee/%s" % clip, moment)
+			_poser.pose(clip, moment)
 			assert_gt(_left_of_the_chest(), MIN_OUT_OF_THE_CHEST, "%s at %.2f s" % [clip, moment])
 
 

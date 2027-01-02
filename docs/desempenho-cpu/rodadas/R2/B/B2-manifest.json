@@ -1,0 +1,37 @@
+[
+  {
+    "file": "features/combat/blast_forecast.gd",
+    "r1": "a488401cdb1e93c0724abe464ce687d6eb315cb47bf2fc673c45651ac5c4be54",
+    "r2": "503b137aefce58d350b52bd524a368bf791ce26ba47a7f71fe1b1f43f79774cc"
+  },
+  {
+    "file": "features/combat/fireball_path.gd",
+    "r1": "2e8046103260e3ee738b1eb170556f361c23a39439674b461a757ede1d323255",
+    "r2": "0893751be023c39687044df6c21504216551acee5c3283d2d823f8b5f93900a0"
+  },
+  {
+    "file": "features/magic/spell_ribbon.gd",
+    "r1": "5eeb474e131d94dcf3fe2814aa67d563633988dad3aca00db1857125224cebf5",
+    "r2": "1fb51821febba7b1ad6dda5708a791595e52757a3791863836753614d448dd48"
+  },
+  {
+    "file": "features/mobs/creature_shape.gd",
+    "r1": "c3e29b1ccb2fc825bf5bcd4afdd6d9e9d90f7e62ca7af692aa85b7ddf015676d",
+    "r2": "4700995ad2922ed2da2fb846b01a8d795e8f760537412b17e5bb6e7bbe752844"
+  },
+  {
+    "file": "features/quests/quest_tracker.gd",
+    "r1": "234668be7f9ce6bbaedcfeb6c095f372f3320f8b20c31c967c1cf16c9a8b27b7",
+    "r2": "6d793529e8fc27bd95ae6181d899866ec2d42a9c9455eba39d172c27db30e25d"
+  },
+  {
+    "file": "tests/unit/test_fireball_path.gd",
+    "r1": "500992a36676efbfff09ab54e48ab7fdd537f3f28ea185d9547ccbcc01c81f96",
+    "r2": "bb4a45ba7791d76988d0f1dfba86d289b1a996662cec722d63463b9a481d4e04"
+  },
+  {
+    "file": "tests/unit/test_quests.gd",
+    "r1": "bcfce8d399e01f24c34cda260f13d1b0659ef27ee907143139d16406a92a07bb",
+    "r2": "3aa09b65ce42fdd6b5d171ceb31efc3286b282824719e978ba951bdab7537444"
+  }
+]
