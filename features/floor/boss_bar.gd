@@ -16,6 +16,7 @@ const NAME_OUTLINE: int = 8
 const NAME_COLOR: Color = Color(0.95, 0.91, 0.82)
 const OUTLINE_COLOR: Color = Color(0.06, 0.05, 0.08, 0.9)
 const WIDTH: float = 980.0
+const MAX_WIDTH_SHARE: float = 0.62
 const HEIGHT: float = 13.0
 ## Da borda de baixo da tela até a barra.
 const BOTTOM_MARGIN: float = 116.0
@@ -63,6 +64,7 @@ var _tween: Tween
 
 
 func _ready() -> void:
+	layer = 6
 	_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar.modulate.a = 0.0
@@ -164,6 +166,13 @@ static func fill_of(row: Vector2, share: float) -> float:
 	return clampf(inverse_lerp(row.x, row.y, share), 0.0, 1.0)
 
 
+## Largura da barra na tela dada, encolhendo em telas estreitas ou 4:3.
+static func bar_width_for(screen: Vector2) -> float:
+	var scale_by: float = screen.y / REFERENCE_HEIGHT
+
+	return minf(WIDTH * scale_by, screen.x * MAX_WIDTH_SHARE)
+
+
 func is_shown() -> bool:
 	return _bar.modulate.a > 0.0
 
@@ -179,13 +188,19 @@ func _fade_to(alpha: float) -> void:
 func _draw_bar() -> void:
 	var screen: Vector2 = _bar.size
 	var scale_by: float = screen.y / REFERENCE_HEIGHT
-	var size: Vector2 = Vector2(WIDTH, HEIGHT) * scale_by
+	var size: Vector2 = Vector2(bar_width_for(screen), HEIGHT * scale_by)
 	var corner: Vector2 = Vector2(
 		(screen.x - size.x) * 0.5, screen.y - BOTTOM_MARGIN * scale_by - size.y
 	)
 	var text_size: int = roundi(NAME_SIZE * scale_by)
 	var step: float = size.y + ROW_GAP * scale_by
 	var text_at: Vector2 = corner - Vector2(0.0, NAME_LIFT * scale_by + step * (_rows.size() - 1))
+
+	while (
+		text_size > 12
+		and FONT.get_string_size(shown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > size.x
+	):
+		text_size -= 1
 
 	for row in _rows.size():
 		var lift: float = step * (_rows.size() - 1 - row)
@@ -200,13 +215,13 @@ func _draw_bar() -> void:
 		text_at,
 		shown_text,
 		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
+		size.x,
 		text_size,
 		roundi(NAME_OUTLINE * scale_by),
 		OUTLINE_COLOR
 	)
 	_bar.draw_string(
-		FONT, text_at, shown_text, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, NAME_COLOR
+		FONT, text_at, shown_text, HORIZONTAL_ALIGNMENT_LEFT, size.x, text_size, NAME_COLOR
 	)
 
 

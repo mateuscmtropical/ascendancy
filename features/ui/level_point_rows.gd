@@ -11,7 +11,7 @@ signal plan_changed
 
 const ROW_HEIGHT: float = 50.0
 const NAME_WIDTH: float = 170.0
-const BAR_SIZE: Vector2 = Vector2(194.0, 16.0)
+const BAR_SIZE: Vector2 = Vector2(250.0, 16.0)
 ## Fits "99 → 100".
 const LEVEL_WIDTH: float = 112.0
 const DETAIL_WIDTH: float = 150.0

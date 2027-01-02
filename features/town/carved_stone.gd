@@ -29,6 +29,7 @@ func _init(what: String, height: float, prompt: String = READ_IT, reach: float =
 	words.outline_size = 12
 	words.pixel_size = PIXEL
 	words.modulate = COLOR
+	words.no_depth_test = true
 	words.position.y = height
 	words.visible = false
 	add_child(words)

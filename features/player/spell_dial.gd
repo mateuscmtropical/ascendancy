@@ -304,13 +304,18 @@ func _write_state(spell: Node3D) -> void:
 		if parts.size() > 1:
 			_write("%s Intelligence" % parts[1], Vector2.DOWN * 28.0, 16, Color(PAPER, 0.7), _soft)
 	else:
-		_write(
-			"Black flame sword" if spell is EclipseSpell else "Hold to charge",
-			Vector2.DOWN * 8.0,
-			21,
-			PAPER,
-			_soft
-		)
+		_write(cast_hint(spell), Vector2.DOWN * 8.0, 21, PAPER, _soft)
+
+
+## Short action prompt shown in the wheel heart for single-level spells.
+static func cast_hint(spell: Node3D) -> String:
+	if spell is EclipseSpell:
+		return "Black flame sword"
+
+	if spell.has_method(&"draw_stroke"):
+		return "Click to draw"
+
+	return "Hold to charge"
 
 
 ## His mana, and at its end what the spell takes of it, or in red what is missing for it.
@@ -336,7 +341,7 @@ func _draw_mana(cost: float, is_paid: bool) -> void:
 			_bold
 		)
 
-	_write("you have %d" % _shown_mana, Vector2.DOWN * 98.0, 16, Color(PAPER, 0.62), _soft)
+	_write("You have %d" % _shown_mana, Vector2.DOWN * 98.0, 16, Color(PAPER, 0.62), _soft)
 
 
 func _draw_bar(from: float, to: float, color: Color) -> void:
