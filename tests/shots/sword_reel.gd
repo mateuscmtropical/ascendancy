@@ -172,6 +172,8 @@ const VIEWS: Dictionary[String, Array] = {
 ## kinds) or `button`; `rounds`, the combo so many times over; `behind`, he starts so many metres
 ## back: the clearing ends 12 m ahead of him.
 const PAIR_TAKES: Dictionary[String, Dictionary] = {
+	"stand": {"seconds": 4.0},
+	"locked": {"seconds": 4.0, "away": 4.0},
 	"combo": {"seconds": 4.2, "rounds": 1},
 	"right": {"seconds": 5.4, "rounds": 1, "button": &"attack_punch"},
 	"loop": {"seconds": 6.6, "rounds": 2},

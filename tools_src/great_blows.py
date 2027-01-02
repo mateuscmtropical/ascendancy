@@ -62,6 +62,8 @@ COMBO = {
         ),
         steps=(("l", 0.6, 5.2, (-0.06, 0.34), 2.7, 0.08), ("l", 5.6, 8.2, (0.24, -0.3), TURN + 0.6, 0.03), ("r", 3.6, 9.6, (-0.2, 0.56), TURN + 0.1, 0.1)),
         rounds=1,
+        # out of the guard he turns under the blade, which stays where it lay until he has his back to it, and goes round with him from there
+        gathered={"r": ((1.3, (0.03, 0.3, 0.2), (0.9, 0.0, 0.2), (-0.06, 0.22, -0.97)), (2.5, (-0.04, 0.34, 0.22), (0.9, 0.2, 0.2), (-0.86, 0.36, -0.36)))},
     ),
     # the blade drops to the ground behind his left side, drags there, and he rips it up with his legs, over to his right shoulder
     "Great_Rising": Blow(

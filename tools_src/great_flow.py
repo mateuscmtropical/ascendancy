@@ -25,6 +25,8 @@ from twin_pose import through as passing
 CLIPS = ROOT / "art/animations"
 # so heavy a blade neither starts nor stops in less than this, and nor does what the arm takes it off its way (s)
 WEIGHT, DRIFT = 0.7 / 30.0, 1.6 / 30.0
+# in how many keys the left hand comes to the hilt, or leaves it
+LOOSE = 26
 STILL = np.array((0.0, 0.0, 0.0, 1.0))
 
 
@@ -54,8 +56,52 @@ def poses_of(rig: Rig, grip: Pose, fingers: Pose, guard: Pose, blow: Played, fir
         met(poses, first, 0)
 
     met(poses, guard, -1)
+    gripped = on_the_hilt(guard, fingers)
+    held = two_hands.on_hilt(poses, fingers, gripped if first is guard else first, gripped)
 
-    return two_hands.on_hilt(poses, fingers, first, guard)
+    if first is guard:
+        let_go(held, guard, 0)
+
+    return let_go(held, guard, -1)
+
+
+def on_the_hilt(guard: Pose, fingers: Pose) -> Pose:
+    """The guard as it would be with the left hand on the hilt too."""
+    both = two_hands.with_arms([guard.copy() for _ in range(3)], np.zeros((3, 3)), fingers, None, None)[1]
+    pose = guard.copy()
+
+    for bone in left_arm(guard.rig):
+        pose.turns[bone] = both.turns[bone]
+
+    pose.touch()
+
+    return pose
+
+
+def left_arm(rig: Rig) -> list:
+    return [rig.at[name] for name in rig.children("clavicle_l")]
+
+
+def let_go(poses: list, guard: Pose, at: int) -> list:
+    """The left arm, loose in the guard, comes to the hilt where the blow starts (at 0) or leaves it where it ends (at -1)."""
+    bones = (*left_arm(guard.rig), guard.rig.at["clavicle_r"])
+
+    for key, own in enumerate(poses if at == 0 else list(reversed(poses))):
+        share = 1.0 - ease(key, 0.0, LOOSE)
+
+        if share <= 0.0:
+            break
+
+        hand, turn, elbow = own.place("hand_r"), own.turn("hand_r"), own.place("lowerarm_r") - own.place("upperarm_r")
+
+        for bone in bones:
+            own.turns[bone] = slerp(own.turns[bone], guard.turns[bone], share)
+
+        own.touch()
+        own.reach(("upperarm_r", "lowerarm_r", "hand_r"), hand, elbow)
+        own.lay("hand_r", turn)
+
+    return poses
 
 
 def met(poses: list, pose: Pose, at: int) -> None:

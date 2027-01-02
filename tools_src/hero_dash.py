@@ -17,7 +17,7 @@ import numpy as np
 
 from clip_poses import RATE, SIDES, Pose, Rig, about, ease, slerp, times, write
 from clip_sheet import ROOT, Glb
-from great_steps import over_the_sword
+from great_steps import laid_over, over_the_sword
 from twin_pose import blade_of, held, rested, through, way_of
 
 CLIPS = ROOT / "art/animations"
@@ -175,9 +175,10 @@ def built(libraries: dict, rig: Rig, name: str) -> list:
         poses.append(posed(rig, stride, kept, index / RATE, name != "Dash"))
 
     if name == GREAT:
-        keys = (*GREAT_ARM, (SECONDS, resting(rig.pose(libraries[library].clip("Rest_Loop")[0], 0.0), "r", (0.5, -0.8, 0.1))))
+        keys = (*GREAT_ARM, (SECONDS, resting(rig.pose(libraries[library].clip("Rest_Loop")[0], 0.0), "r", (0.5, -0.8, 0.2))))
+        ends = keys[-2][0]
 
-        return [over_the_sword(streaming(pose, keys, index / RATE, ("r",))) for index, pose in enumerate(poses)]
+        return [laid_over(over_the_sword(streaming(pose, keys, index / RATE, ("r",))), ease(index / RATE, ends, SECONDS)) for index, pose in enumerate(poses)]
 
     if name not in TWIN_ARMS:
         return poses

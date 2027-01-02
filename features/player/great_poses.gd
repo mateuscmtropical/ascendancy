@@ -2,11 +2,13 @@ class_name GreatPoses
 extends RefCounted
 ## The body with a great sword (WeaponMounts.BACK_WEAPONS) and no shield, after the warrior of the
 ## video the owner sent (2027-01-02: "exemplo de movimentação e combo com a espada grande"), the way
-## of moving only: its weight is always behind him. On guard it stands up behind his right shoulder,
-## both fists at his ribs; at ease and walking it lies on that shoulder; running it trails behind
-## him in one hand. Before, he carried it ahead of his chest as a short sword. The clips are those
-## of great_steps.glb (tools_src/great_steps.py), and the `_Great` ones of hero_moves.glb and
-## hero_dash.glb; HandGear asks here.
+## of moving only: its weight is always behind him. Standing, walking and round an enemy it lies on
+## his right shoulder, one hand on the hilt and the other arm loose, on guard too ("deveria ficar
+## apoiada no ombro dele quando parada"); the left hand comes to the hilt as a blow starts, and
+## leaves it as the blade goes home. Running it trails behind him in one hand. Before, he carried it
+## ahead of his chest as a short sword. The clips are those of great_steps.glb
+## (tools_src/great_steps.py), and the `_Great` ones of hero_moves.glb and hero_dash.glb; HandGear
+## asks here.
 
 const LIBRARY: String = "great_steps/"
 ## The ground (m) his feet cover in a cycle of the walk (WALK in tools_src/great_steps.py).
@@ -20,7 +22,7 @@ const STANCE_CLIPS: Dictionary[StringName, StringName] = {
 	&"ual1/Sprint": &"great_steps/Sprint",
 	&"combat/Jump_Air": &"moves/Fall_Great",
 }
-## Both hands on the hilt: on guard, and round a locked enemy.
+## On guard, and round a locked enemy.
 const GUARD_CLIPS: Dictionary[StringName, StringName] = {&"combat/Fight_Idle": &"great_steps/Guard"}
 const FACING_CLIPS: Dictionary[StringName, StringName] = {
 	&"ual1/Walk": &"great_steps/Walk_Facing",

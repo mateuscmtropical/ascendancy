@@ -32,6 +32,8 @@ const JOLT: float = 12.0
 const HILT: float = 0.33
 const GROUND: float = 0.015
 const ACTIONS: Array[StringName] = [&"move_forward", &"walk", &"sprint", &"attack_kick"]
+## Seconds the left hand takes to the hilt from the guard, and back home from it.
+const LOOSE: float = 0.22
 ## How far up the blade may point (height of its direction) in the turn all the way round.
 const LEVEL: float = 0.6
 
@@ -133,8 +135,13 @@ func test_the_turn_all_the_way_round_is_level() -> void:
 
 
 func test_both_hands_stay_on_the_hilt() -> void:
-	for clip: StringName in _in_two_hands():
-		for seconds in _moments(_poser.length_of(clip)):
+	for clip: StringName in GreatFlow.every_clip():
+		var comes: float = LOOSE if _starts_in_the_guard(clip) else 0.0
+
+		for seconds in _moments(_poser.length_of(clip) - LOOSE):
+			if seconds < comes:
+				continue
+
 			_poser.pose(clip, seconds)
 
 			if _poser.bone_origin(FISTS[0]).distance_to(_poser.bone_origin(FISTS[1])) > HILT:
@@ -146,7 +153,7 @@ func test_both_hands_stay_on_the_hilt() -> void:
 
 
 func test_the_blade_touches_neither_him_nor_the_ground() -> void:
-	var clips: Array = _in_two_hands() + GreatPoses.STANCE_CLIPS.values() + [GreatPoses.DASH]
+	var clips: Array = GreatFlow.every_clip() + GreatPoses.every_clip()
 
 	for clip: StringName in clips:
 		var nearest: float = INF
@@ -315,13 +322,10 @@ func _blows() -> Array:
 	return blows
 
 
-func _in_two_hands() -> Array:
-	return (
-		GreatFlow.every_clip()
-		+ GreatPoses.GUARD_CLIPS.values()
-		+ GreatPoses.FACING_CLIPS.values()
-		+ [GreatPoses.HIT]
-	)
+func _starts_in_the_guard(clip: StringName) -> bool:
+	_poser.pose(clip, 0.0)
+
+	return _poser.bone_origin(FISTS[0]).distance_to(_poser.bone_origin(FISTS[1])) > HILT
 
 
 ## The pose of one clip at that second is the one the other starts in.

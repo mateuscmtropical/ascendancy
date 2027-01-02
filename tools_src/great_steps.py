@@ -3,9 +3,11 @@ running and sprinting, his own way or round an enemy. Studied on the warrior of 
 "exemplo de movimentação e combo com a espada grande"); the way of moving only. Such a blade is never held up before the
 face, as a short one is: its weight is always behind him.
 
-On guard he stands very wide and low, his left side to the enemy, both fists at his right ribs and the blade up behind
-his shoulder. At ease and walking it lies on his right shoulder, held by one hand. Running, one hand lets it trail behind him,
-the point just over the ground, his trunk thrown ahead against its weight; round an enemy he keeps the guard.
+Standing, it lies on his right shoulder, a little lower behind him than before, one hand on the hilt at the height of his
+chin and the other arm loose, as the warrior stands at 8.8 and at 13.2 s ("deveria ficar apoiada no ombro dele quando
+parada, igual no vídeo"): at ease, walking, and on guard too, where he is very wide and low with his left side to the enemy,
+and round that enemy. Running, one hand lets it trail behind him, the point just over the ground, his trunk thrown ahead
+against its weight.
 
 The legs, the time and the phase of each step are those of tools_src/dual_steps.py and tools_src/hero_strides.py, so the clock of
 the game goes on with them.
@@ -19,35 +21,37 @@ from pathlib import Path
 
 import numpy as np
 
-import two_hands
-from clip_poses import Pose, Rig, write
+from clip_poses import Pose, Rig, about, back, carried, times, unit, write
 from clip_sheet import ROOT, Glb
 from dual_gait import Arm, Carriage, Walk, running, wave
 from dual_steps import RATE, WALK, WALK_PHASE, WALK_SECONDS, breathing, flinch
 from hero_strides import RUN, SPRINT
 from hero_strides import posed as run_legs
-from twin_pose import Body, held, over_the_floor, worst
+from twin_pose import Body, blade_of, held, over_the_floor, worst
 
 CLIPS = ROOT / "art/animations"
 # metres from the grip to the point, and how far over the ground the point stays
 BLADE, CLEAR = 1.415, 0.07
-# the same of a clip that comes round: so many cycles are solved for the one in the middle to have no seam
-CYCLES = 3
 
-# Ready: very wide, the weight on the back leg, the left side ahead, the blade up behind the right shoulder.
+# Ready: very wide, the weight on the back leg, the left side ahead. (The sword arms here are where on_the_shoulder leaves them.)
 GUARD = Body(
-    hips=(-0.04, 0.72, -0.08), square=(-0.62, 0.1, 0.0), chest=(-0.8, 0.16, -0.04),
-    right=((-0.3, 1.1, 0.02), (-0.75, -0.5, -0.45), (-0.3, 0.86, -0.42)),
-    left=((-0.26, 1.02, 0.06), (0.3, -0.8, 0.5), (-0.3, 0.86, -0.42)),
-    feet={"l": (0.16, 0.0, 0.4, 0.05, 0.0), "r": (-0.2, 0.0, -0.44, -1.1, 0.0)}, look=(0.0, 0.0),
+    hips=(-0.03, 0.74, -0.06), square=(-0.62, 0.06, 0.0), chest=(-0.8, 0.1, -0.06),
+    right=((-0.157, 1.331, 0.205), (-0.5, -0.8, 0.2), (-0.25, -0.1, -0.96)),
+    left=((0.3, 0.8, 0.2), (0.7, 0.0, -0.6), (0.3, -0.4, 0.85)),
+    feet={"l": (0.18, 0.0, 0.42, 0.05, 0.0), "r": (-0.22, 0.0, -0.44, -1.1, 0.0)}, look=(0.0, 0.0),
 )
-# At ease: upright, the blade on the right shoulder, the left arm down.
+# At ease: upright, the left arm down.
 REST = Body(
-    hips=(0.0, 0.89, -0.01), square=(-0.16, 0.02, 0.0), chest=(-0.2, 0.0, -0.03),
-    right=((-0.25, 1.3, 0.24), (-0.5, -0.8, 0.1), (-0.14, 0.5, -0.86)),
-    left=((0.33, 0.93, 0.02), (0.357, -0.927, -0.119), (-0.3, -0.4, 0.85)),
-    feet={"l": (0.18, 0.0, 0.1, 0.2, 0.0), "r": (-0.17, 0.0, -0.08, -0.5, 0.0)},
+    hips=(0.0, 0.89, -0.01), square=(-0.3, 0.0, 0.0), chest=(-0.42, -0.02, -0.05),
+    right=((-0.174, 1.487, 0.287), (-0.5, -0.8, 0.2), (-0.12, -0.1, -0.98)),
+    left=((0.33, 0.93, -0.04), (0.357, -0.5, -0.6), (-0.3, -0.4, 0.85)),
+    feet={"l": (0.2, 0.0, 0.16, 0.15, 0.0), "r": (-0.19, 0.0, -0.1, -0.7, 0.0)},
 )
+# The blade on the shoulder: where the middle of it is over it, from the joint of the arm, in the axes of the chest; how far (m)
+# from there the hilt is; how far (rad) the blade lies over from standing on its edge; and where the elbow points.
+TOUCH, FROM_THERE, LIES, ELBOW = (-0.005, 0.145, 0.05), 0.36, -0.35, (-0.5, -0.8, 0.2)
+# which way it lies in each
+LYING = {"Guard": (-0.25, -0.1, -0.96), "Rest": (-0.12, -0.1, -0.98), "Walk": (-0.16, -0.08, -0.98), "Walk_Facing": (-0.2, -0.08, -0.97), "Run_Facing": (-0.2, -0.06, -0.97)}
 
 LEGS = {
     "Walk": WALK,
@@ -58,6 +62,9 @@ FREE_ARM = {
     "Run": Arm(swing=(0, 34, 0.02), ahead=(-4, 0, 0), out=(24, 3, 0), inward=(24, 0, 0), bend=(74, -12, 0), under=(20, 4, 0)),
     "Sprint": Arm(swing=(0, 44, 0.02), ahead=(-6, 0, 0), out=(24, 3, 0), inward=(24, 0, 0), bend=(82, -14, 0), under=(20, 4, 0)),
 }
+# (the left side goes first here, and the arm keeps clear of its thigh)
+FREE_ARM["Walk_Facing"] = Arm(swing=(4, 8, 0.03), ahead=(4, 0, 0), out=(38, 2, 0), inward=(18, 0, 0), bend=(42, 5, 0.08), under=(14, 3, 0.1))
+FREE_ARM["Run_Facing"] = Arm(swing=(-6, 14, 0.02), ahead=(4, 0, 0), out=(44, 3, 0), inward=(20, 0, 0), bend=(62, -8, 0), under=(18, 4, 0))
 TRUNKS = {
     "Walk": dict(lean=5, square=-8, tilt=-3, turn=6, side=3, nod=1, shrug=4),
     "Run": dict(lean=27, square=-20, tilt=0, turn=8, side=4, nod=2, shrug=7),
@@ -68,15 +75,42 @@ TRUNKS = {
 # The sword hand from its shoulder, where its elbow points and where the blade does, along the stride, all as the ground lies:
 # (at rest, how far it goes with the step, how far with each foot that comes down)
 CARRIED = {
-    "Walk": ((-0.06, -0.11, 0.24), (-0.5, -0.8, 0.1), (-0.14, 0.5, -0.86)),
     "Run": ((-0.22, -0.42, -0.06), (-0.6, 0.2, -0.8), (-0.26, -0.56, -0.8)),
     "Sprint": ((-0.22, -0.4, -0.1), (-0.6, 0.2, -0.8), (-0.24, -0.52, -0.82)),
-    "Walk_Facing": ((-0.06, -0.1, 0.22), (-0.7, -0.8, -0.2), (-0.22, 0.86, -0.46)),
-    "Run_Facing": ((-0.06, -0.1, 0.2), (-0.7, -0.8, -0.2), (-0.22, 0.8, -0.55)),
 }
 # how far the hand and the blade go with the weight (m, and of a length of 1), up and down and to the sides
-SWAYS = {"Walk": (0.012, 0.03), "Run": (0.02, 0.05), "Sprint": (0.02, 0.05), "Walk_Facing": (0.008, 0.03), "Run_Facing": (0.016, 0.05)}
-BOTH_HANDS = ("Guard", "Walk_Facing", "Run_Facing")
+SWAYS = {"Run": (0.02, 0.05), "Sprint": (0.02, 0.05)}
+# for how long (s) a blow taken has it off the shoulder
+JOLTED = 0.3
+# how far (of a length of 1) a blade on the shoulder swings about it at each step
+RIDES = 0.025
+
+
+def on_the_shoulder(pose: Pose, way: tuple, over: float = 0.0) -> Pose:
+    """The blade laid on his right shoulder, that way, wherever that shoulder is: it takes the weight and the hand only keeps
+    the hilt from tipping. over: how far (m) it is off it."""
+    rest = pose.rig.rest_world
+    chest = times(pose.turn("spine_03"), back(rest[1][pose.rig.at["spine_03"]]))
+    way = unit(np.array(way, float))
+    lower = np.array((0.0, -0.08, 0.0))
+
+    for _ in range(12):
+        hilt = pose.place("upperarm_r") + carried(chest, np.array(TOUCH) + (-over, over, 0.0)) - way * FROM_THERE
+        held(pose, "r", hilt + lower, ELBOW, way)
+        laid_over(pose)
+        lower = lower + hilt - blade_of(pose, "r")[0]
+
+    return pose
+
+
+def laid_over(pose: Pose, share: float = 1.0) -> Pose:
+    """That share of how far the blade lies over, once held() has it."""
+    return pose.lay("hand_r", times(about(blade_of(pose, "r")[1], LIES * share), pose.turn("hand_r")))
+
+
+def riding(name: str, stride: float) -> np.ndarray:
+    """The way of a blade on the shoulder at that moment of a stride: what is heavy comes late."""
+    return np.array(LYING[name]) + (RIDES * wave(stride, 0.15), RIDES * wave(2.0 * stride, 0.3), 0.0)
 
 
 def with_sword(pose: Pose, name: str, stride: float) -> Pose:
@@ -114,18 +148,10 @@ def relaxed(poses: list, open_hand: Pose) -> list:
     return poses
 
 
-def gripped(poses: list, fingers: Pose) -> list:
-    """A loop with both hands on the hilt."""
-    once = poses[:-1]
-    solved = two_hands.on_hilt(once * CYCLES + once[:1], fingers, None, None)[len(once):2 * len(once)]
-
-    return solved + solved[:1]
-
-
 def stepped(rig: Rig, tracks: dict, grip: Pose, name: str) -> list:
     """One step of the table, a whole cycle and its first pose again."""
     gait = {"Run": RUN, "Sprint": SPRINT}.get(name.split("_")[0])
-    arm = FREE_ARM.get(name, FREE_ARM["Walk"])
+    arm = FREE_ARM[name]
     way = Carriage(arms={"l": arm, "r": arm}, **TRUNKS[name])
     frames = round((gait.seconds if gait else WALK_SECONDS) * RATE)
     poses = []
@@ -138,7 +164,7 @@ def stepped(rig: Rig, tracks: dict, grip: Pose, name: str) -> list:
             stride = index / frames - WALK_PHASE
             pose = LEGS[name].posed(rig, grip, stride, way)
 
-        poses.append(with_sword(pose, name, stride))
+        poses.append(on_the_shoulder(pose, riding(name, stride)) if name in LYING else with_sword(pose, name, stride))
 
     return poses + poses[:1]
 
@@ -146,15 +172,16 @@ def stepped(rig: Rig, tracks: dict, grip: Pose, name: str) -> list:
 def steps(melee: Glb, rig: Rig) -> dict:
     """{name: poses} of every clip of this file."""
     grip = rig.pose(melee.clip("Dual_Idle_Loop")[0], 0.0)
-    fingers, open_hand = (rig.pose(melee.clip(clip)[0], 0.0) for clip in ("Sword_Idle_2H_Loop", "Idle_Armed_Free_Loop"))
+    open_hand = rig.pose(melee.clip("Idle_Armed_Free_Loop")[0], 0.0)
     tracks = {name: melee.clip(f"{name}_Armed_Free_Loop")[0] for name in ("Run", "Sprint")}
-    clips = {"Guard": breathing(rig, grip, GUARD), "Rest": breathing(rig, grip, REST)}
+    clips = {name: [on_the_shoulder(pose, LYING[name]) for pose in breathing(rig, grip, body)] for name, body in (("Guard", GUARD), ("Rest", REST))}
     clips.update({name: stepped(rig, tracks, grip, name) for name in TRUNKS})
-
-    clips = {f"{name}_Loop": gripped(poses, fingers) if name in BOTH_HANDS else relaxed(poses, open_hand) for name, poses in clips.items()}
+    clips = {f"{name}_Loop": relaxed(poses, open_hand) for name, poses in clips.items()}
     hit, length = melee.clip("Hit_Free")
-    guard = clips["Guard_Loop"][0]
-    clips["Hit"] = two_hands.on_hilt(flinch(rig, hit, guard, length * 30.0), fingers, guard, guard)
+    struck = flinch(rig, hit, clips["Guard_Loop"][0], length * 30.0)
+    # a blow taken jolts it off the shoulder and it falls back there
+    jolts = [0.07 * np.sin(np.pi * np.sqrt(min(index / RATE / JOLTED, 1.0))) for index in range(len(struck))]
+    clips["Hit"] = relaxed([on_the_shoulder(pose, LYING["Guard"], jolt) for pose, jolt in zip(struck, jolts)], open_hand)
 
     return clips
 

@@ -20,7 +20,7 @@ import clip_poses
 from buckler_arm import over_the_knees
 from clip_poses import SIDES, Pose, Rig, about, carried, slerp, times, write
 from clip_sheet import ROOT, Glb
-from great_steps import over_the_sword
+from great_steps import laid_over, over_the_sword
 from hero_strides import BUCKLER_ON_THE_ARM, SWORD_IN_ONE_HAND, clear_of_the_face, strides
 from twin_pose import blade_of, held, over_the_floor, through as along_keys
 
@@ -437,9 +437,10 @@ def lifted(rig: Rig, grip: Grip, keys: tuple, pose: Pose, t: float) -> Pose:
     values = through(keys, t)
     values[23] = 0.0
     arms = ((0.0, arm_of(posed(rig, grip, values, 0.0, 0.0))), (0.5, LIFTED), (1.0, arm_of(grip.rest)))
-    where, elbow, blade = along_keys(arms, smooth((t - keys[-1].at) / LIFT_SECONDS + 1.0))
+    share = smooth((t - keys[-1].at) / LIFT_SECONDS + 1.0)
+    where, elbow, blade = along_keys(arms, share)
 
-    return held(pose, "r", pose.place("upperarm_r") + where, elbow, blade)
+    return laid_over(held(pose, "r", pose.place("upperarm_r") + where, elbow, blade), smooth(2.0 * share - 1.0))
 
 
 def arm_of(pose: Pose) -> tuple:
