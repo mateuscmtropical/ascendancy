@@ -3,6 +3,7 @@ extends GutTest
 const WINDUP := CreatureVoice.Phase.WINDUP
 const STRIKE := CreatureVoice.Phase.STRIKE
 const RELEASE := CreatureVoice.Phase.BOWSTRING
+const LOOPS := ["bolt", "orb", "burning"]
 
 
 func before_each() -> void:
@@ -48,6 +49,54 @@ func test_each_class_and_the_yard_have_their_own_gait_and_blows() -> void:
 			assert_eq(KeepSounds.voice(guard, STRIKE), KeepSounds.bank("bash"))
 
 
+func test_each_contact_follows_the_weapon_or_foot_that_made_it() -> void:
+	var target: Node3D = add_child_autofree(Node3D.new())
+	target.position = Vector3.BACK * 25.0
+	for action: Array in [
+		["warrior", &"iron_rush", ["bash", "warrior_attack"]],
+		["warrior", &"long_thrust", ["thrust"]],
+		[
+			"assassin",
+			&"flurry",
+			["assassin_attack", "left_knife", "assassin_attack", "twin_knives"]
+		],
+		["assassin", &"heel_wheel", ["twin_knives", "kick"]],
+		["archer", &"stock_kick", ["kick"]],
+		["mage", &"staff_vault", ["staff", "kick", "kick"]],
+	]:
+		var guard := _guard(action[0], ArmorRank.of(ArmorRank.Grade.SWORN))
+		guard.prey = target
+		var artist := guard._artist
+		artist._begin(action[1])
+		assert_eq(artist._strikes().size(), action[2].size(), action[1])
+		for i in artist._strikes().size():
+			VoiceBudget.clear()
+			artist._land(artist._strikes()[i])
+			var heard := guard._voice._players[STRIKE].stream
+			assert_eq(heard, KeepSounds.bank(action[2][i]), "%s hit %d" % [action[1], i + 1])
+
+
+func test_fans_and_retreats_have_their_own_sounds() -> void:
+	var rank := ArmorRank.of(ArmorRank.Grade.STARBOUND)
+	var archer := _guard("archer", rank)
+	var mage := _guard("mage", rank)
+	archer._artist._begin(&"three_bolts")
+	mage._artist._begin(&"orb_fan")
+	assert_eq(KeepSounds.voice(archer, RELEASE), KeepSounds.bank("volley"))
+	assert_eq(KeepSounds.voice(mage, STRIKE), KeepSounds.bank("orb_fan"))
+	for row: Array in [["assassin", &"slip_away", "slip"], ["mage", &"blink_back", "blink"]]:
+		var guard := _guard(row[0], rank)
+		guard._artist._begin(row[1])
+		assert_true(_heard(guard._body, row[2]), row[0])
+
+
+func _heard(body: CreatureBody, cue: String) -> bool:
+	for child in body.get_children():
+		if child is AudioStreamPlayer3D and child.stream == KeepSounds.bank(cue):
+			return child.bus == CreatureVoice.BUS
+	return false
+
+
 func test_unranked_suits_still_have_their_original_sounds() -> void:
 	var guard := _guard("warrior", null)
 	var gait := guard._body._gait
@@ -74,10 +123,14 @@ func test_the_chest_only_changes_in_the_keep() -> void:
 		var heard := chest._voice._players[STRIKE].stream
 		if place == yard:
 			assert_eq(heard, KeepSounds.bank("jaw_attack"))
+			chest._artist._begin(&"hop_back")
+			assert_true(_heard(chest._body, "jaw_hop"))
 			chest._artist._begin(&"tongue_round")
 			assert_eq(KeepSounds.voice(chest, STRIKE), KeepSounds.bank("jaw_lash"))
 		else:
 			assert_eq(heard, CreatureVoice.stream_for(chest.species, STRIKE))
+			chest._artist._begin(&"hop_back")
+			assert_false(_heard(chest._body, "jaw_hop"))
 		chest.free()
 
 
@@ -89,12 +142,19 @@ func test_the_orb_and_bolt_carry_the_sound_of_their_shooter() -> void:
 	var arrow := CreatureArrow.loose(archer, Vector3.UP, end, 100.0)
 	var bolt := SoulBolt.dress(arrow, Color.BLUE)
 	var orb := ArmorSpells.loose(mage, 100.0, end, Vector3.UP)
-	assert_eq(bolt._flight.stream, preload("res://art/audio/keep/bolt.wav"))
-	assert_eq(orb._flight.stream, preload("res://art/audio/keep/orb.wav"))
+	assert_eq(bolt._flight.stream, KeepSounds.bank("bolt"))
+	assert_eq(orb._flight.stream, KeepSounds.bank("orb"))
 	assert_true(KeepSounds.serves(arrow))
-	for loop: AudioStreamWAV in [bolt._flight.stream, orb._flight.stream, KnightVoice.BURNING]:
-		assert_eq(loop.loop_mode, AudioStreamWAV.LOOP_FORWARD)
-		assert_gt(loop.get_length(), 0.15)
+	assert_eq(KnightVoice.BURNING, KeepSounds.bank("burning"))
+	for bank: AudioStreamRandomizer in [
+		bolt._flight.stream, orb._flight.stream, KnightVoice.BURNING
+	]:
+		for i in bank.streams_count:
+			var loop := bank.get_stream(i) as AudioStreamWAV
+			assert_eq(loop.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+			assert_gt(loop.get_length(), 0.15)
+	bolt._stop()
+	assert_null(bolt._flight)
 	orb._stop_flight()
 	assert_null(orb._flight)
 	arrow.free()
@@ -141,11 +201,17 @@ func test_every_layered_set_imports_with_distinct_nonempty_takes() -> void:
 		var bank := KeepSounds.bank(file.get_basename()) as AudioStreamRandomizer
 		var seen := {}
 		assert_gte(bank.streams_count, 3, file)
+		assert_eq(bank.playback_mode, AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS, file)
+		var continuous := file.get_basename() in LOOPS
 		for i in bank.streams_count:
 			var take := bank.get_stream(i) as AudioStreamWAV
 			assert_gt(take.get_length(), 0.1, file)
-			assert_eq(take.loop_mode, AudioStreamWAV.LOOP_DISABLED, file)
+			assert_eq(
+				take.loop_mode,
+				AudioStreamWAV.LOOP_FORWARD if continuous else AudioStreamWAV.LOOP_DISABLED,
+				file
+			)
 			var fingerprint := take.data.hex_encode().sha256_text()
 			assert_false(seen.has(fingerprint), file)
 			seen[fingerprint] = true
-	assert_gte(count, 78)
+	assert_gte(count, 92)

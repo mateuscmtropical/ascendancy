@@ -53,6 +53,8 @@ CUES = {
     "warrior_step": (.34, .96, "heel", ("rings", -8, 52)),
     "warrior_ready": (.46, .87, "rings", ("blade", -4, 0, -.96), ("stride", -5, 13)),
     "warrior_attack": (.58, .94, "blade", ("rings", -8, 50)),
+    "thrust": (.46, 1.10, "flight", ("blade", -3, 0), ("rings", -9, 94)),
+    "kick": (.39, .93, "stride", ("flight", -3, 0), ("rings", -7, 26)),
     "bash": (.4, .8, "stride", ("counter", -2, 0)),
     "yard_step": (.39, .86, "heel", ("chain", -5, 38)),
     "yard_ready": (.44, .77, "hinge", ("mail", -4, 0)),
@@ -60,17 +62,24 @@ CUES = {
     "assassin_step": (.27, 1.22, "stride", ("mail", -9, 13)),
     "assassin_ready": (.32, 1.2, "rings", ("flight", -4, 0, -1.4)),
     "assassin_attack": (.38, 1.05, "knife_l", ("flight", -6, 9)),
+    "left_knife": (.34, 1.13, "knife_r", ("rings", -7, 13)),
+    "twin_knives": (.46, 1.06, "knife_l", ("knife_r", -1, 63), ("mail", -8, 9)),
+    "slip": (.53, 1.14, "flight", ("stride", -4, 0), ("mail", -6, 201)),
     "vanish": (.68, .98, "flight", ("cast", -5, 15, -.87)),
     "reveal": (.56, 1.19, "burst", ("knife_r", -3, 16)),
     "archer_step": (.33, 1.09, "heel", ("trigger", -11, 18)),
     "archer_ready": (.44, 1.17, "hinge", ("rings", -7, 20)),
     "archer_attack": (.43, .95, "counter", ("hinge", -5, 10)),
     "release": (.47, 1, "trigger", ("flight", -9, 38)),
+    "volley": (.55, .96, "trigger", ("rings", -6, 4), ("flight", -4, 39), ("trigger", -7, 57, 1.18)),
     "stick": (.42, 1.08, "pierce", ("hinge", -4, 18)),
     "shatter": (.76, 1.14, "ice", ("burst", -6, 7)),
     "mage_step": (.37, 1.12, "stride", ("orb", -13, 26)),
     "mage_ready": (.64, 1, "cast", ("rings", -8, 0)),
     "mage_attack": (.52, 1.11, "counter", ("orb", -5, 20)),
+    "staff": (.49, .87, "counter", ("hinge", -5, 7), ("orb", -9, 0)),
+    "blink": (.58, 1.12, "orb", ("cast", -3, 48, -1.43), ("stride", -6, 0)),
+    "orb_fan": (.79, .88, "cast", ("orb", -4, 56), ("flight", -3, 12, 1.25)),
     "throw": (.72, .96, "cast", ("flight", -4, 0)),
     "burst_magic": (.95, .93, "burst", ("ice", -7, 13)),
     "bind": (.93, .82, "chain", ("cast", -3, 12), ("ice", -9, 88)),
@@ -83,6 +92,8 @@ CUES = {
     "jaw_rise": (.94, .79, "hinge", ("growl", -2, 50), ("rings", -6, 107)),
     "jaw_hit": (.43, .97, "flesh", ("hinge", -3, 5)),
     "jaw_hurt": (.52, .83, "snarl", ("mail", -7, 32)),
+    "jaw_hop": (.53, .85, "stride", ("hinge", -4, 12), ("flight", -6, 49)),
+    "jaw_shut": (.41, .94, "hinge", ("jaw", -2, 31), ("mail", -8, 63)),
     "jaw_fall": (1.12, .72, "jaw", ("rubble", -4, 32), ("hinge", -6, 206)),
     "flesh": (.42, 1, "flesh", ("slice", -8, 9)),
     "heavy": (.55, .91, "slice", ("flesh", -1, 12), ("heel", -5, 20)),
@@ -194,15 +205,38 @@ def write(name, x, db=-12):
     sf.write(OUT / (name + ".wav"), x * min(1, .83 / peak), RATE, subtype="PCM_16")
 
 
-def bank(cue, size):
+def bank(cue, size, loop=False):
     lines = [f'[gd_resource type="AudioStreamRandomizer" load_steps={size+1} format=3]', '']
     for i in range(1, size + 1):
-        path = f"res://art/audio/keep/{cue}_{i}.wav"
+        # The original first loops are also used in the approved audition.
+        take = cue if loop and i == 1 else f"{cue}_{i}"
+        path = f"res://art/audio/keep/{take}.wav"
         lines.append(f'[ext_resource type="AudioStream" path="{path}" id="{i}"]')
     lines += ['', '[resource]', 'random_pitch = 1.04', 'random_volume_offset_db = 0.7',
               f'streams_count = {size}']
     lines += [f'stream_{i}/stream = ExtResource("{i+1}")' for i in range(size)]
     (OUT / (cue + ".tres")).write_text("\n".join(lines) + "\n")
+
+
+def beds(takes):
+    # Keep the first audition take verbatim. Use different sections and layers
+    # for the next draw of the sword and the next projectile.
+    for cue, source, accents in (
+        ("burning", "embers", (("flame", -9), ("sparks", -13))),
+        ("bolt", "flight", (("knife_l", -8), ("counter", -10))),
+        ("orb", "orb", (("cast", -7), ("flight", -6))),
+    ):
+        wave = takes[source]
+        yield cue, wave
+        for i, (accent, db) in enumerate(accents):
+            body = signal.resample_poly(wave, 100, (87, 113)[i])
+            tail = level(takes[accent]) * gain(db)
+            start = len(body) // (5 if i else 3)
+            mix = level(body)
+            for at in range(start, len(body), len(tail)):
+                count = min(len(tail), len(body) - at)
+                mix[at:at + count] += tail[:count]
+            yield f"{cue}_{i+2}", fade(mix)
 
 
 def main():
@@ -220,12 +254,20 @@ def main():
             write(f"{cue}_{i+1}", voice(takes, cue, i))
         bank(cue, count)
     # Forward loops. Overlap the ends across a 90 ms equal-power crossfade.
-    for cue, source in (("burning", "embers"), ("bolt", "flight"), ("orb", "orb")):
-        wave = takes[source]
+    for cue, wave in beds(takes):
         n = min(len(wave) // 4, frame(.09))
         t = np.linspace(0, np.pi / 2, n)
         overlap = wave[-n:] * np.cos(t) + wave[:n] * np.sin(t)
-        write(cue, np.r_[overlap, wave[n:-n]], -16)
+        cycle = np.r_[overlap, wave[n:-n]]
+        if cue.endswith(("_2", "_3")):
+            # Start the new beds at a quiet point in the crossfade so that
+            # starting and stopping playback also lands near zero.
+            near = cycle[:frame(.015)]
+            cut = np.argmin(np.abs(near[1:]) + np.abs(near[:-1])) + 1
+            cycle = np.roll(cycle, -cut)
+        write(cue, cycle, -16)
+    for cue in ("burning", "bolt", "orb"):
+        bank(cue, 3, loop=True)
 
 
 if __name__ == "__main__":

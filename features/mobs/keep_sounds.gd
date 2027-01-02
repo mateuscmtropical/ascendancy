@@ -4,6 +4,21 @@ extends RefCounted
 ## keep their own voices. Projectiles remember the choice when they leave.
 
 const PATH: String = "res://art/audio/keep/%s.tres"
+const RETREATS: Dictionary[StringName, String] = {
+	&"slip_away": "slip", &"blink_back": "blink", &"hop_back": "jaw_hop"
+}
+const BLOWS: Dictionary[StringName, String] = {
+	&"long_thrust": "thrust",
+	&"dash_stab": "thrust",
+	&"staff_sweep": "staff",
+	&"staff_vault": "staff",
+	&"orb_fan": "orb_fan",
+	&"tongue_lash": "jaw_lash",
+	&"tongue_twice": "jaw_lash",
+	&"tongue_round": "jaw_lash",
+	&"clam": "jaw_lash",
+	&"box_drop": "jaw_drop",
+}
 static var _banks: Dictionary[String, AudioStream] = {}
 
 
@@ -46,22 +61,40 @@ static func role(creature: Creature) -> String:
 
 
 static func voice(creature: Creature, phase: CreatureVoice.Phase) -> AudioStream:
+	var artist := creature._artist
+	var move := artist.current() if artist != null else &""
 	if phase == CreatureVoice.Phase.BOWSTRING:
-		return bank("release")
+		return bank("volley" if move == &"three_bolts" else "release")
 
 	var name := role(creature)
 	if phase == CreatureVoice.Phase.WINDUP:
-		return bank(name + "_ready")
+		return bank("jaw_shut" if move == &"clam" else name + "_ready")
 
-	if creature._artist != null:
-		match creature._artist.current():
-			&"rim_punch", &"stock_kick":
-				return bank("bash")
-			&"tongue_lash", &"tongue_twice", &"tongue_round":
-				return bank("jaw_lash")
-			&"box_drop":
-				return bank("jaw_drop")
-	return bank(name + "_attack")
+	return bank(_contact(artist, name, move))
+
+
+static func _contact(artist: CreatureArtist, name: String, move: StringName) -> String:
+	# CreatureArtist counts the landed blow before calling ArtStrike. Follow
+	# the same hand, shield or foot as the trail, even mid-combo.
+	if artist != null and artist.is_busy():
+		match artist.iron_of(maxi(0, artist._done - 1)):
+			ArmorIron.FACE:
+				return "bash"
+			ArmorIron.FOOT:
+				return "kick"
+			ArmorIron.OFF:
+				if name == ArmorTactics.ASSASSIN:
+					return "left_knife"
+			ArmorIron.BOTH:
+				if name == ArmorTactics.ASSASSIN:
+					return "twin_knives"
+	return BLOWS.get(move, name + "_attack")
+
+
+## These moves have no strikes, so they never call the voice's combat phases.
+static func retreat(body: CreatureBody, move: StringName) -> void:
+	if RETREATS.has(move) and body.is_inside_tree() and serves(body.get_parent()):
+		BlowSounds.play(body, bank(RETREATS[move]), body.global_position, -3.0)
 
 
 static func hurt(creature: Creature) -> void:

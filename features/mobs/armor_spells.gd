@@ -238,7 +238,7 @@ func _start_flight() -> void:
 
 	_flight = AudioStreamPlayer3D.new()
 	_flight.name = &"FlightSound"
-	_flight.stream = preload("res://art/audio/keep/orb.wav") if _from_keep else FLIGHT_SOUND
+	_flight.stream = preload("res://art/audio/keep/orb.tres") if _from_keep else FLIGHT_SOUND
 	_flight.bus = Destruction.SOUND_BUS
 	_flight.volume_db = FLIGHT_DB
 	_flight.unit_size = FLIGHT_UNIT_SIZE

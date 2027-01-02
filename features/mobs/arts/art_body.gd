@@ -100,6 +100,8 @@ static func begin(
 	var clip: StringName = _timed_clip(move_name, move)
 	var arms: ArmorArms = ArmorArms.of(body)
 
+	if strikes.is_empty():
+		KeepSounds.retreat(body, move_name)
 	if is_linked:
 		_level(body)
 

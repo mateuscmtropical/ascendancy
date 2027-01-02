@@ -14,7 +14,7 @@ const STRIDE: float = 1.3
 const JUMP: float = 1.0
 ## The fire of the blade in his hands, heard by who is near him: how loud (dB) where it burns whole
 ## and how far (m) that is (owner, 01/01: fire on the great sword).
-const BURNING: AudioStream = preload("res://art/audio/keep/burning.wav")
+const BURNING: AudioStream = preload("res://art/audio/keep/burning.tres")
 const BURNING_DB: float = -14.0
 const BURNING_RAGE_DB: float = 3.0
 const BURNING_RAGE_PITCH: float = 0.82

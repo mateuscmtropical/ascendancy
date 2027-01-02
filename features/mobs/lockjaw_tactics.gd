@@ -90,7 +90,7 @@ func _shut_up() -> void:
 
 	if not is_asleep and _in_keep:
 		BlowSounds.play(
-			creature.get_parent(), KeepSounds.bank("jaw_attack"), creature.global_position
+			creature.get_parent(), KeepSounds.bank("jaw_shut"), creature.global_position
 		)
 	is_asleep = true
 	creature.set_physics_process(false)

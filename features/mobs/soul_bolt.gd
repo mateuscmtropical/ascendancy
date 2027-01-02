@@ -88,7 +88,7 @@ func _start_flight() -> void:
 	_flight = AudioStreamPlayer3D.new()
 	_flight.name = &"FlightSound"
 	_flight.stream = (
-		preload("res://art/audio/keep/bolt.wav")
+		preload("res://art/audio/keep/bolt.tres")
 		if _arrow != null and _arrow.from_keep
 		else FLIGHT_SOUND
 	)
