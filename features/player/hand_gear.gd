@@ -116,7 +116,11 @@ func dual_attacks() -> Dictionary:
 
 ## Duas mãos só numa arma de verdade e que tenha cabo para a segunda mão (a adaga não tem).
 func allows_two_hands() -> bool:
-	return has_main() and ItemCatalog.allows_two_hands(StringName(main_weapon()))
+	var item: StringName = (
+		_item_in(ItemCatalog.Slot.MAIN_HAND) if inventory != null else StringName(main_weapon())
+	)
+
+	return has_main() and ItemCatalog.allows_two_hands(item)
 
 
 func _item_in(slot: ItemCatalog.Slot) -> StringName:

@@ -155,6 +155,9 @@ func start(direction: Vector3) -> void:
 	_direction = flat
 	_seconds_left = ROLL_SECONDS
 	_has_braked = false
+	var stagger: PlayerStagger = player.get_node_or_null(^"PlayerStagger") as PlayerStagger
+	if stagger != null:
+		stagger.cut_short()
 	fighter.cancel()
 	fighter.is_rolling = true
 	player.set_physics_process(false)
@@ -176,6 +179,7 @@ func cut_short() -> void:
 
 	_seconds_left = 0.0
 	fighter.is_rolling = false
+	player.velocity = Vector3(0.0, player.velocity.y, 0.0)
 	player.set_physics_process(true)
 
 

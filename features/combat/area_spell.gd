@@ -118,11 +118,18 @@ func _ground_at_aim(nearest: float) -> Vector3:
 
 ## offset (x, z a partir de quem conjura) sem passar das paredes do salão.
 func _between_walls(offset: Vector2) -> Vector2:
-	var here: Vector2 = _flat(global_position)
-	var corner: Vector2 = _flat(room.position) + Vector2.ONE * ROOM_MARGIN
-	var far_corner: Vector2 = _flat(room.end) - Vector2.ONE * ROOM_MARGIN
+	if not is_indoors():
+		return offset
 
-	return (here + offset).clamp(corner, far_corner) - here if is_indoors() else offset
+	var here: Vector2 = _flat(global_position)
+	var center: Vector2 = _flat(room.get_center())
+	var half_size: Vector2 = _flat(room.size) * 0.5
+	var inset: Vector2 = Vector2(minf(ROOM_MARGIN, half_size.x), minf(ROOM_MARGIN, half_size.y))
+	var span: Vector2 = (half_size - inset).maxf(0.0)
+	var corner: Vector2 = center - span
+	var far_corner: Vector2 = center + span
+
+	return (here + offset).clamp(corner, far_corner) - here
 
 
 func _to_the_middle() -> Vector2:

@@ -97,6 +97,9 @@ func _build(kit: DungeonKit, reach: float) -> void:
 
 
 func _go_in() -> void:
+	if PlayerCombat.is_fallen(hero):
+		return
+
 	if halls == null:
 		_raise_halls()
 
@@ -110,12 +113,16 @@ func _go_in() -> void:
 ## A primeira visita. No escuro ele já espera lá embaixo, parado onde vai aparecer: ninguém do mundo
 ## o alcança enquanto os salões se erguem em volta dele.
 func _go_in_at_last(on_progress: Callable) -> void:
+	if PlayerCombat.is_fallen(hero):
+		return
+
 	var walker: PlayerController = hero as PlayerController
 	var below: KeepHalls = _found_halls()
+
+	_combat().let_go_of_the_fight()
 	var was_walking: bool = walker.is_physics_processing()
 	var was_listening: bool = walker.is_input_enabled
 
-	_combat().let_go_of_the_fight()
 	walker.is_input_enabled = false
 	walker.set_physics_process(false)
 	# Já se pode salvar durante a obra. Até take_in instalar o refúgio dos salões,
