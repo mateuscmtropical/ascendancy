@@ -31,7 +31,9 @@ const JOLT: float = 12.0
 ## Metres between the two fists on the hilt.
 const HILT: float = 0.33
 const GROUND: float = 0.015
-const ACTIONS: Array[StringName] = [&"move_forward", &"walk", &"attack_kick"]
+const ACTIONS: Array[StringName] = [&"move_forward", &"walk", &"sprint", &"attack_kick"]
+## How far up the blade may point (height of its direction) in the turn all the way round.
+const LEVEL: float = 0.6
 
 var _poser: MeleePoser
 var _player: PlayerController
@@ -116,6 +118,18 @@ func test_nothing_stops_the_blade_in_the_middle_of_a_swing() -> void:
 			before = blade
 
 		assert_lt(worst, JOLT, "%s: degrees from a frame to the next" % blow[0])
+
+
+## Coming from the rising cut it was thrown straight up before it went round.
+func test_the_turn_all_the_way_round_is_level() -> void:
+	var spin: StringName = &"great_flow/Great_Horizontal"
+	var highest: float = 0.0
+
+	for seconds in _moments(MoveTimes.STRIKE_SECONDS_BY_MOVE[Move.GREAT_HORIZONTAL]):
+		_poser.pose(spin, seconds)
+		highest = maxf(highest, _poser.blade_direction().y)
+
+	assert_lt(highest, LEVEL)
 
 
 func test_both_hands_stay_on_the_hilt() -> void:
@@ -255,6 +269,31 @@ func test_the_game_paces_his_walk_by_its_own_steps() -> void:
 		speed,
 		0.05
 	)
+
+
+## The body shown is that of the clip: the sprint was the one with empty hands, the sword swinging
+## up ahead of him with the arm.
+func test_he_sprints_with_it_behind_him() -> void:
+	var skeleton: Skeleton3D
+	var furthest: float = -INF
+
+	await _armed_with(ITEM)
+	Input.action_press(&"sprint")
+	Input.action_press(&"move_forward")
+	await wait_physics_frames(50)
+	skeleton = _model.skeleton()
+	assert_eq(_model.current_animation(), &"great_steps/Sprint")
+
+	for frame in 40:
+		var hand: Basis
+
+		await wait_physics_frames(1)
+		hand = skeleton.get_bone_global_pose(skeleton.find_bone(WeaponHands.MAIN_BONE)).basis
+		furthest = maxf(
+			furthest, (hand.orthonormalized() * WeaponHands.MAIN_GRIP_BASIS * Vector3.UP).z
+		)
+
+	assert_lt(furthest, 0.0, "the blade points behind him all the way")
 
 
 func _clips() -> Dictionary[FighterMoves.Move, StringName]:

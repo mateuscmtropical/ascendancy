@@ -225,7 +225,12 @@ func _start(clip: StringName, point: Point, hands: WeaponHands, fade_seconds: fl
 	active = true
 
 
+## The steps with a great sword are all its own, though its sprint has the name of the one with
+## empty hands.
 func _shown(clip: StringName) -> StringName:
+	if clip.begins_with(GreatPoses.LIBRARY):
+		return clip
+
 	var own: StringName = StringName(OWN + clip.get_file())
 
 	return own if _player.has_animation(own) else clip

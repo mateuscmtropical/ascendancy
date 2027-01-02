@@ -14,12 +14,12 @@ import numpy as np
 
 import two_hands
 from arm_paths import along, softened, steadied
-from clip_poses import RATE, Pose, Rig, back, ease, slerp, times, write
+from clip_poses import RATE, Pose, Rig, about, back, between, ease, slerp, times, write
 from clip_sheet import ROOT, Glb
 from great_blows import AGAIN, ALONE, COMBO, FINISHES
 from great_steps import BLADE, GUARD
 from twin_flow import ANEW, FILE_RATE, FPS, FINISH, HELD, ON, Played, Stance, frames_of, standing_in
-from twin_pose import at_least, worst
+from twin_pose import at_least, blade_of, worst
 from twin_pose import through as passing
 
 CLIPS = ROOT / "art/animations"
@@ -60,9 +60,13 @@ def poses_of(rig: Rig, grip: Pose, fingers: Pose, guard: Pose, blow: Played, fir
 
 def met(poses: list, pose: Pose, at: int) -> None:
     """The sword hand comes from that pose, or goes to it, where the blow starts (at 0) or ends (at -1): where both arms hold the
-    hilt there, and with the same edge."""
+    hilt there, and with the same edge. What is missing is turned about the blade itself, that keeps its way."""
     off = pose.place("hand_r") - poses[at].place("hand_r")
-    turned = times(pose.turn("hand_r"), back(poses[at].turn("hand_r")))
+    was, way = blade_of(poses[at], "r")[1], blade_of(pose, "r")[1]
+    swing = between(was, way)
+    left = times(pose.turn("hand_r"), back(times(swing, poses[at].turn("hand_r"))))
+    roll = 2.0 * float(np.arctan2(left[:3] @ way, left[3]))
+    roll -= 2.0 * np.pi * round(roll / (2.0 * np.pi))
 
     for key, own in enumerate(poses if at == 0 else reversed(poses)):
         share = 1.0 - ease(key, 0.0, two_hands.JOINED)
@@ -71,9 +75,9 @@ def met(poses: list, pose: Pose, at: int) -> None:
             break
 
         hand, elbow = own.place("hand_r"), own.place("lowerarm_r") - own.place("upperarm_r")
-        turn = times(slerp(STILL, turned, share), own.turn("hand_r"))
+        turn = times(about(blade_of(own, "r")[1], roll * share), own.turn("hand_r"))
         own.reach(("upperarm_r", "lowerarm_r", "hand_r"), hand + off * share, elbow)
-        own.lay("hand_r", turn)
+        own.lay("hand_r", times(slerp(STILL, swing, share), turn))
 
 
 def built(rig: Rig, melee: Glb) -> dict:
