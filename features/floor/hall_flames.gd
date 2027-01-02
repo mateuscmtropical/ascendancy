@@ -44,6 +44,9 @@ const TREMOR: float = 0.11
 
 static var _card: QuadMesh
 
+## O estalo deles.
+var voices: FireVoices
+
 var _lights: Array[OmniLight3D] = []
 var _forces: Array[float] = []
 var _seconds: float = 0.0
@@ -67,6 +70,9 @@ static func kindle(pieces: Array, light_gap: float = 0.0, force: float = 1.0) ->
 	for light: Array in apart(alight.map(_light_of), light_gap):
 		flames._lights.append(flames._add_light(light[0], light[1], force))
 		flames._forces.append(flames._lights[-1].light_energy)
+
+	flames.voices = FireVoices.new(burning.map(_hearth_of))
+	flames.add_child(flames.voices)
 
 	return flames
 
@@ -106,6 +112,13 @@ func _process(delta: float) -> void:
 
 static func _light_of(piece: Array) -> Array:
 	return [(piece[1] as Transform3D) * (FIRES[piece[0]][0] as Vector3), FIRES[piece[0]][2]]
+
+
+## Onde a chama deste fogo nasce e a altura dela, para a voz dele.
+static func _hearth_of(piece: Array) -> Array:
+	var where: Transform3D = piece[1]
+
+	return [_light_of(piece)[0], FIRES[piece[0]][1] * where.basis.get_scale().y]
 
 
 ## O que o sombreador precisa saber do cartão: semente, lado do fogo em que nasce, e se é fagulha.
