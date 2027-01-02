@@ -90,11 +90,7 @@ static func swept_hit(creature: Creature, from: Vector3, to: Vector3, radius: fl
 	):
 		return {}
 
-	var belly: float = (
-		CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size if lying else 0.0
-	)
-	var lift: float = maxf(belly, size.x) if lying else size.y * 0.5
-	var center: Vector3 = here + Vector3.UP * lift
+	var center: Vector3 = _capsule_center(creature, here, size, lying)
 	var closest: PackedVector3Array = Geometry3D.get_closest_points_between_segments(
 		center - offset, center + offset, from, to
 	)
@@ -118,12 +114,22 @@ static func aloft(body: CreatureBody) -> float:
 static func _axis(creature: Creature, size: Vector2) -> PackedVector3Array:
 	var is_lying: bool = creature.species in LYING_SPECIES
 	var axis: Vector3 = creature.global_basis.z if is_lying else Vector3.UP
-	var belly: float = CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size
-	var lift: float = maxf(belly, size.x) if is_lying else size.y * 0.5
-	var center: Vector3 = creature.global_position + Vector3.UP * (lift + aloft(creature._body))
+	var center: Vector3 = _capsule_center(creature, creature.global_position, size, is_lying)
 	var half_axis: float = maxf(size.y * 0.5 - size.x, 0.0)
 
 	return PackedVector3Array([center - axis * half_axis, center + axis * half_axis])
+
+
+## O projétil e o golpe de perto encontram a mesma cápsula, inclusive no voo de Aldric.
+static func _capsule_center(
+	creature: Creature, here: Vector3, size: Vector2, lying: bool
+) -> Vector3:
+	var lift: float = size.y * 0.5
+	if lying:
+		var belly: float = CreatureStats.BELLY_BY_SPECIES.get(creature.species, 0.0) * creature.size
+		lift = maxf(belly, size.x)
+
+	return here + Vector3.UP * (lift + aloft(creature._body))
 
 
 ## Quantas vezes point_toward mediu a cápsula de um bicho (testes).
