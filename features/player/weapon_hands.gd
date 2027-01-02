@@ -61,7 +61,7 @@ var _shown_animation: StringName = &""
 var _is_two_handed: bool = false
 var _is_shield_two_handed: bool = false
 var _is_guard_shown: bool = false
-var _slash_from_input: bool = false
+var _cut_button: CutButton = CutButton.new()
 ## A pegada que vale a partir do instante da troca: [espada nas duas mãos, escudo nas duas mãos].
 var _grip_after_switch: Array[bool] = [false, false]
 var _carried: CarriedWeapons = CarriedWeapons.new()
@@ -221,8 +221,8 @@ func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -
 		event.is_action(&"attack_punch")
 		or (event.is_action(BLOCK_ACTION) and _gear.has_off_blade())
 	):
-		_slash_from_input = event.is_pressed()
-		_fighter.is_slash_held = _slash_from_input
+		_cut_button.take(event)
+		_fighter.is_slash_held = _cut_button.is_held
 
 	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
 		return
@@ -281,18 +281,19 @@ func _process(delta: float) -> void:
 	if _gear.has_any() and _carried.are_missing():
 		_place_weapons()
 
-	if _slash_from_input:
-		var ctrl: PlayerController = _body as PlayerController
-		var down: bool = (
-			Input.is_action_pressed(&"attack_punch")
-			or (_gear.has_off_blade() and Input.is_action_pressed(BLOCK_ACTION))
-		)
-
-		if not down or (ctrl != null and not ctrl.is_input_enabled):
-			_slash_from_input = false
-			_fighter.is_slash_held = false
-
+	_cut_button.end_frame()
 	_show_guard()
+
+
+## Before each tick of the fighter (PlayerController): only a button held charges the blow.
+func watch_cut_button(delta: float, is_listening: bool) -> void:
+	var is_down: bool = (
+		Input.is_action_pressed(&"attack_punch")
+		or (_gear.has_off_blade() and Input.is_action_pressed(BLOCK_ACTION))
+	)
+
+	if _cut_button.advance(delta, is_down and is_listening, _fighter):
+		_fighter.is_slash_held = _cut_button.is_held
 
 
 ## O rastro sai da lâmina que bate: a da direita, a da esquerda ou as duas.
