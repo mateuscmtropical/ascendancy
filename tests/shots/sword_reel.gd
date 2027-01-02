@@ -3,9 +3,10 @@ extends Node3D
 ## both on the run, out of a dodge and held, filmed by the keys the player has, on the bare clearing
 ## of the creatures' fights, to be seen side by side with another version of the game: every take
 ## starts from the same spot with the same presses. Record with --write-movie and --fixed-fps 60;
-## prints "CUES take first_frame last_frame", and of each blow "MOVE name frame", "HIT name frame".
-## Argument: --takes=<name,name>. Two weapons of a kind (`PAIRS`) have takes of their own
-## (`PAIR_TAKES`), asked as `swords_combo`, or `swords_combo_back` for another view (`VIEWS`).
+## prints "CUES take first_frame last_frame", of each blow "MOVE name frame" and "HIT name frame",
+## and "STRIDE clip frame" when the clip of a step starts over.
+## Argument: --takes=<name,name>. Two weapons (`PAIRS`) have takes of their own (`PAIR_TAKES`),
+## asked as `swords_combo`, or `swords_combo_back` for another view (`VIEWS`).
 
 const GROVE_GROUND: Color = Color(0.3, 0.4, 0.2)
 const SWORD: StringName = &"espada_curta"
@@ -145,25 +146,33 @@ const TAKES: Dictionary[String, Dictionary] = {
 	},
 }
 
-const PAIRS: Dictionary[String, StringName] = {
-	"swords": &"espada_curta",
-	"daggers": &"adaga",
-	"spears": &"lanca",
-	"axes": &"machado",
-	"maces": &"maca",
-	"clubs": &"clava",
-	"greats": &"oathbreaker",
+## The weapon of the right hand and that of the left one.
+const PAIRS: Dictionary[String, Array] = {
+	"swords": [&"espada_curta", &"espada_curta"],
+	"daggers": [&"adaga", &"adaga"],
+	"spears": [&"lanca", &"lanca"],
+	"axes": [&"machado", &"machado"],
+	"maces": [&"maca", &"maca"],
+	"clubs": [&"clava", &"clava"],
+	"greats": [&"oathbreaker", &"oathbreaker"],
+	"mixed": [&"machado", &"adaga"],
 }
-## Where the camera stands from him, by the last word of a take of two weapons, and how far ahead of
-## him it looks.
+## Where the camera stands from him, by the last word of a take of two weapons, how far ahead of him
+## it looks and how closely it follows: the last three, right before him, beside him and behind him,
+## as if tied to him, to be seen beside a film of a man taken from there.
 const VIEWS: Dictionary[String, Array] = {
-	"front": [Vector3(-2.2, 1.4, 4.7), 0.35],
-	"back": [Vector3(-1.9, 1.9, -4.8), 0.5],
+	"front": [Vector3(-2.2, 1.4, 4.7), 0.35, CAMERA_FOLLOW],
+	"back": [Vector3(-1.9, 1.9, -4.8), 0.5, CAMERA_FOLLOW],
+	"face": [Vector3(0.0, 1.35, 4.4), 0.0, INF],
+	"side": [Vector3(-4.4, 1.2, 0.15), 0.15, INF],
+	"behind": [Vector3(0.0, 1.6, -4.4), 0.0, INF],
 }
-## As in `TAKES`, with the button that strikes with both; `rounds`, the combo so many times over;
-## `behind`, he starts so many metres back: the clearing ends 12 m ahead of him.
+## As in `TAKES`, with the button that strikes with both (with the left one, if they are of two
+## kinds) or `button`; `rounds`, the combo so many times over; `behind`, he starts so many metres
+## back: the clearing ends 12 m ahead of him.
 const PAIR_TAKES: Dictionary[String, Dictionary] = {
 	"combo": {"seconds": 4.2, "rounds": 1},
+	"right": {"seconds": 5.4, "rounds": 1, "button": &"attack_punch"},
 	"loop": {"seconds": 6.6, "rounds": 2},
 	"held":
 	{
@@ -209,20 +218,22 @@ const PAIR_TAKES: Dictionary[String, Dictionary] = {
 	},
 	"round":
 	{
-		"seconds": 8.6,
-		"away": 3.2,
+		"seconds": 10.2,
+		"away": 7.5,
 		"keys":
 		[
-			[0.4, &"walk", true],
-			[0.4, &"move_left", true],
-			[2.2, &"move_left", false],
-			[2.2, &"move_right", true],
-			[4.0, &"walk", false],
-			[5.4, &"move_right", false],
-			[5.4, &"move_left", true],
-			[6.6, &"move_left", false],
-			[6.6, &"move_back", true],
-			[7.8, &"move_back", false],
+			[1.4, &"walk", true],
+			[1.4, &"move_left", true],
+			[3.2, &"move_left", false],
+			[3.2, &"move_right", true],
+			[5.0, &"walk", false],
+			[6.2, &"move_right", false],
+			[6.2, &"move_left", true],
+			[7.4, &"move_left", false],
+			[7.4, &"walk", true],
+			[7.4, &"move_back", true],
+			[8.8, &"move_back", false],
+			[8.8, &"walk", false],
 		],
 	},
 }
@@ -237,6 +248,9 @@ var _target: Creature
 var _lens: Camera3D = Camera3D.new()
 var _home: Vector3
 var _player: PlayerController
+var _model: CharacterModel
+## How far the clip of his was at the last frame.
+var _phase: float = 0.0
 
 
 func _ready() -> void:
@@ -260,6 +274,7 @@ func _run() -> void:
 	add_child(_lens)
 	_lens.fov = VIEW
 	_player = stage.get_node(^"Player")
+	_model = _player.get_node(^"CharacterModel")
 	_home = _player.global_position
 	(_player.find_children("*", "Vitals", true, false)[0] as Vitals).god_mode = true
 	_listen_to(_player.find_children("*", "UnarmedFighter", true, false)[0] as UnarmedFighter)
@@ -293,19 +308,30 @@ func _asked(take: String) -> Dictionary:
 	var asked: Dictionary = PAIR_TAKES[words[1]].duplicate()
 	var view: String = words[2] if words.size() > 2 else "front"
 
-	asked["right"] = PAIRS[words[0]]
-	asked["left"] = PAIRS[words[0]]
-	asked["blows"] = asked.get("rounds", 0) * _chain_of(PAIRS[words[0]])
+	asked["right"] = PAIRS[words[0]][0]
+	asked["left"] = PAIRS[words[0]][1]
+	asked["blows"] = asked.get("rounds", 0) * _blows_of(asked)
 
 	if view != "game":
 		asked["camera"] = VIEWS[view][0]
 		asked["ahead"] = VIEWS[view][1]
+		asked["follow"] = VIEWS[view][2]
 
 	return asked
 
 
-func _chain_of(item: StringName) -> int:
-	return FighterMoves.TWIN_CHAIN_BY_MOVESET[ItemCatalog.moveset_of(item)].size()
+## How many blows the combo of its button has: of both weapons, or of the one it strikes with.
+func _blows_of(take: Dictionary) -> int:
+	var right: FighterMoves.Moveset = ItemCatalog.moveset_of(take["right"])
+	var left: FighterMoves.Moveset = ItemCatalog.moveset_of(take["left"])
+
+	if take.has("button"):
+		return FighterMoves.CHAIN_BY_MOVESET[right].size()
+
+	if right == left:
+		return FighterMoves.TWIN_CHAIN_BY_MOVESET[right].size()
+
+	return FighterMoves.CHAIN_BY_MOVESET[left].size()
 
 
 func _film(take: String) -> void:
@@ -342,7 +368,7 @@ func _stand_ready(take: Dictionary) -> void:
 
 	_player.velocity = Vector3.ZERO
 	_player.global_position = _home + Vector3.FORWARD * take.get("behind", 0.0)
-	(_player.get_node(^"CharacterModel") as Node3D).rotation.y = 0.0
+	_model.rotation.y = 0.0
 	(_player.get_node(^"CameraYaw") as Node3D).rotation.y = PI
 	hands.set_armed(false)
 
@@ -388,8 +414,16 @@ func _stand_a_target(away: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _take.is_empty() and _take.has("camera"):
-		_place_camera(_take, 1.0 - exp(-CAMERA_FOLLOW * delta))
+	if _take.is_empty():
+		return
+
+	if _take.has("camera"):
+		_place_camera(_take, 1.0 - exp(-_take.get("follow", CAMERA_FOLLOW) * delta))
+
+	if _model.animation_phase() < _phase - 0.5:
+		print("STRIDE %s %d" % [_model.current_animation(), Engine.get_process_frames()])
+
+	_phase = _model.animation_phase()
 
 
 func _physics_process(delta: float) -> void:
@@ -420,7 +454,7 @@ func _mash() -> void:
 	_next_press += PAIR_PRESS_SECONDS if is_a_pair else PRESS_SECONDS
 
 	if not is_over:
-		_tap(WeaponHands.BLOCK_ACTION if is_a_pair else &"attack_punch")
+		_tap(_take.get("button", WeaponHands.BLOCK_ACTION if is_a_pair else &"attack_punch"))
 		return
 
 	_next_press = INF

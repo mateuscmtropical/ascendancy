@@ -47,7 +47,8 @@ GRIPS = {
     "_Armed_Free": ("melee", "Idle_Armed_Free_Loop", "Run_Armed_Free_Loop", (1.0, 0.45)),
     "_Armed_2H": ("melee", "Idle_Armed_2H_Loop", "Run_Armed_2H_Loop", (0.0, 0.0)),
     "_Shield_2H": ("melee", "Idle_Shield_2H_Loop", "Run_Shield_2H_Loop", (0.0, 0.0)),
-    "_Dual": ("twin", "Rest_Loop", "Run_Dual_Loop", (1.0, 1.0)),
+    # they already hang open in the run
+    "_Dual": ("twin", "Rest_Loop", "Run_Dual_Loop", (0.4, 0.4)),
     "_Dual_Spears": ("twin", "Rest_Spears_Loop", "Run_Dual_Spears_Loop", (0.5, 0.5)),
 }
 # the frame of the run (30 a second) with the left arm furthest ahead, and the one with the right

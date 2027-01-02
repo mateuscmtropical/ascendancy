@@ -32,8 +32,9 @@ const SPEEDS: Array[float] = [0.0, 1.6, 5.2, 8.2]
 ## (tools_src/hero_strides.py): as long as the old ones and in the same step, so the player goes on
 ## with those and only the legs shown are these.
 const OWN: String = "moves/"
-## Cycle (s) of each clip and the ground (m) its feet cover in it, the same in every grip: at his
-## speeds a stride takes 0.7 s in the run and 0.58 s in the sprint.
+## Cycle (s) of each clip and the ground (m) its feet cover in it, the same in every grip but for
+## the walk with two weapons (ground_of): at his speeds a stride takes 0.7 s in the run and 0.58 s
+## in the sprint.
 const CYCLES: Array[float] = [0.0, 4.0 / 3.0, 14.0 / 15.0, 2.0 / 3.0]
 const GROUNDS: Array[float] = [0.0, 1.373, 3.64, 4.76]
 ## Where in its cycle each clip has the left foot furthest ahead.
@@ -151,16 +152,16 @@ func stop() -> void:
 
 
 ## The pace of the clip of stance (against its own time) at which the feet do not slide with the
-## body at speed (m/s); 0 = a stance without steps.
-static func pace_at(stance: PlayerController.Stance, speed: float) -> float:
+## body at speed (m/s); 0 = a stance without steps. clip: the one the player has, for its weapons.
+static func pace_at(stance: PlayerController.Stance, speed: float, clip: StringName = &"") -> float:
 	if not POINT_BY_STANCE.has(stance):
 		return 0.0
 
-	return CYCLES[POINT_BY_STANCE[stance]] / cycle_at(speed)
+	return CYCLES[POINT_BY_STANCE[stance]] / cycle_at(speed, clip)
 
 
 ## Seconds of a whole cycle (two steps) of the blended step at speed (m/s).
-static func cycle_at(speed: float) -> float:
+static func cycle_at(speed: float, clip: StringName = &"") -> float:
 	var next: int = 1
 
 	speed = maxf(speed, SLOWEST)
@@ -169,9 +170,18 @@ static func cycle_at(speed: float) -> float:
 		next += 1
 
 	var share: float = clampf(inverse_lerp(SPEEDS[next - 1], SPEEDS[next], speed), 0.0, 1.0)
-	var ground: float = lerpf(GROUNDS[next - 1], GROUNDS[next], share)
+	var slower: float = ground_of(next - 1 as Point, clip)
 
-	return ground / speed
+	return lerpf(slower, ground_of(next as Point, clip), share) / speed
+
+
+## The ground (m) a cycle of point covers for who has this clip: with two weapons he walks in longer
+## steps.
+static func ground_of(point: Point, clip: StringName) -> float:
+	if point == Point.WALK and clip.begins_with(TwinPoses.LIBRARY):
+		return TwinPoses.WALK_GROUND
+
+	return GROUNDS[point]
 
 
 ## Where (s) the clip of stance starts so the feet go on from the step of previous; 0 from anything

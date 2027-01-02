@@ -17,6 +17,7 @@
 [ext_resource type="AnimationLibrary" path="res://art/animations/sword_flow.glb" id="13_flow"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/twin.glb" id="15_twin"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/twin_flow.glb" id="16_twin_flow"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/twin_solo.glb" id="17_twin_solo"]
 
 [node name="CharacterModel" type="Node3D"]
 script = ExtResource("1_script")
@@ -36,6 +37,7 @@ libraries = {
 &"quick": ExtResource("10_quick"),
 &"twin": ExtResource("15_twin"),
 &"twin_flow": ExtResource("16_twin_flow"),
+&"twin_solo": ExtResource("17_twin_solo"),
 &"volt": ExtResource("11_volt"),
 &"ual1": ExtResource("2_ual1"),
 &"ual2": ExtResource("3_ual2")

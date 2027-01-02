@@ -177,7 +177,7 @@ func pace_stride(
 	footsteps: FootstepPlayer
 ) -> void:
 	var speed: float = Vector2(velocity.x, velocity.z).length()
-	var pace: float = GroundGait.stride_pace(stance, speed)
+	var pace: float = GroundGait.stride_pace(stance, speed, model.current_animation())
 	var is_backward: bool = _feet_of(model).stride.is_backward
 
 	if pace == 0.0 or not MoveShift.is_passing(model, model.current_animation()):

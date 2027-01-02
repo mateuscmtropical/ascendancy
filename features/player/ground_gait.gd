@@ -46,9 +46,12 @@ static func travelled_velocity(body: CharacterBody3D) -> Vector3:
 	return Vector3(travel.x, 0.0, travel.z)
 
 
-## Ritmo do ciclo de stance para o pé não patinar com o corpo a ground_speed; 0 = postura sem ciclo.
-static func stride_pace(stance: PlayerController.Stance, ground_speed: float) -> float:
-	return StrideTree.pace_at(stance, ground_speed)
+## Ritmo do ciclo de stance (no clipe clip) para o pé não patinar com o corpo a ground_speed; 0 =
+## postura sem ciclo.
+static func stride_pace(
+	stance: PlayerController.Stance, ground_speed: float, clip: StringName = &""
+) -> float:
+	return StrideTree.pace_at(stance, ground_speed, clip)
 
 
 ## Velocidade deitada um passo de física mais perto de target (as duas sem Y).
