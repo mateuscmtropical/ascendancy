@@ -65,7 +65,7 @@ func _init() -> void:
 func learn_from_the_knight() -> void:
 	var blows: AnimationLibrary = AnimationLibrary.new()
 
-	for source: AnimationLibrary in [KnightModel.GREAT_SWORD, KnightModel.STORM]:
+	for source: AnimationLibrary in [KnightModel.GREAT_SWORD, KnightModel.STORM, KnightModel.WALTZ]:
 		for clip in source.get_animation_list():
 			blows.add_animation(clip, source.get_animation(clip))
 

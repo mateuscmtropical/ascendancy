@@ -68,8 +68,9 @@ func test_every_blow_can_go_on_near_and_far() -> void:
 	for move: StringName in BossCatalog.moves_in_phase(&"boss_2", 3):
 		var info: Dictionary = KnightMoves.MOVES[move]
 
-		# his storm goes on by itself to its end (test_knight_storm.gd)
-		if KnightModel.STORM.has_animation(move):
+		# his strings of blows go on by themselves to their end (test_knight_storm.gd,
+		# test_knight_waltz.gd)
+		if KnightModel.STORM.has_animation(move) or KnightModel.WALTZ.has_animation(move):
 			continue
 
 		_boss._weapon = info.get("draws", info["with"])

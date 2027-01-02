@@ -123,7 +123,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
 		# The one of CALL (tools_src/knight_throne.py): he calls the sword and it flies to his hand.
 		"vows": {2: {"clip": &"Call_Sword", "seconds": 3.8, "is_quiet": true}},
-		"opens": {3: &"storm_onset"},
+		"opens": {2: &"waltz_reel", 3: &"storm_onset"},
 		# Berserk (dono, 21/12: "ataca bastante e dá bastante dano"): cada corrente vai até o fim e
 		# troca de arma no meio; teto de 99, nenhum golpe mata de vida cheia.
 		"rage":

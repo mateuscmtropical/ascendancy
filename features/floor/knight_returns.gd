@@ -25,4 +25,5 @@ const BY_CLIP: Dictionary[StringName, Vector2] = {
 	&"falling_judgement": Vector2(1.8, 2.36),
 	&"drawn_judgement": Vector2(1.87, 2.46),
 	&"storm_verdict": Vector2(2.3, 3.0),
+	&"waltz_fall": Vector2(2.2, 2.75),
 }

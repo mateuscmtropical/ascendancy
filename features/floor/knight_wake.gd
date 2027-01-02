@@ -64,7 +64,8 @@ const LEAPS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 ## does, as the blade lands, and how wide (m) the mark is; "has_column": false where it is lightning
 ## that stands on the mark, "has_roots": false where it was there before him; "swears": that one is
 ## the first of his fury, which takes him in the same instant; "wheels", between which seconds the
-## blade goes round in the air with him and leaves its light all the way.
+## blade goes round in the air with him and leaves its light all the way; "burns", where it only
+## grazes the floor, how wide (m) the fire is there.
 const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 	&"held_overhead": {"breaks": Vector2(1.35, 5.4)},
 	&"broken_vow": {"breaks": Vector2(2.6, 5.4)},
@@ -111,6 +112,34 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 		"breaks": Vector2(2.1, 9.0),
 		"puffs": {0.45: Vector2(2.0, -1.0)},
 		"leaps": 0.45,
+	},
+	&"waltz_reel":
+	{
+		"puffs": {0.47: Vector2(1.2, -1.0), 1.13: Vector2(1.3, 1.0)},
+		"wheels": Vector2(0.1, 0.72),
+		"burns": {0.7: 1.9, 1.17: 2.1},
+	},
+	&"waltz_leap":
+	{
+		"puffs":
+		{
+			0.6: Vector2(1.2, 1.0),
+			1.03: Vector2(1.6, -1.0),
+			1.48: Vector2(1.5, 1.0),
+			1.9: Vector2(1.6, -1.0),
+			2.28: Vector2(1.5, 1.0),
+		},
+		"leaps": 1.03,
+		"wheels": Vector2(1.03, 2.34),
+		"burns": {0.63: 2.1, 1.43: 2.4, 2.33: 2.4},
+	},
+	&"waltz_fall":
+	{
+		"breaks": Vector2(1.933, 7.2),
+		"puffs": {0.5: Vector2(1.3, 1.0), 1.4: Vector2(1.9, -1.0)},
+		"leaps": 1.4,
+		"wheels": Vector2(0.05, 0.62),
+		"burns": {0.53: 2.3},
 	},
 }
 const FALL_PUFF: float = 2.2
@@ -271,6 +300,10 @@ func _leap(blow: Dictionary, before: float, now: float) -> void:
 
 	if passes(blow.get("leaps", INF), before, now):
 		leapt.emit()
+
+	for moment: float in blow.get("burns", {}):
+		if passes(moment, before, now):
+			KnightPyre.burst(self, falls_on.call(), _ahead(), blow["burns"][moment], _has_both)
 
 	if blow.has("breaks") and passes(blow["breaks"].x, before, now):
 		_break_floor(blow)

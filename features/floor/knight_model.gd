@@ -32,10 +32,16 @@ const GREAT_SWORD: AnimationLibrary = preload("res://art/animations/knight_great
 ## The string of blows of his berserk (tools_src/knight_storm.py; KnightStormMoves), made in the
 ## same way.
 const STORM: AnimationLibrary = preload("res://art/animations/knight_storm.glb")
+## One more, of his last two bars (tools_src/knight_waltz.py; KnightWaltzMoves), in the same way.
+const WALTZ: AnimationLibrary = preload("res://art/animations/knight_waltz.glb")
 ## Of two clips with the same name, the one that plays is of the first of these.
-const SOURCES: Array[AnimationLibrary] = [STORM, GREAT_SWORD, FANGS, RUSH, STRIDE, MOVES]
+const SOURCES: Array[AnimationLibrary] = [WALTZ, STORM, GREAT_SWORD, FANGS, RUSH, STRIDE, MOVES]
+## All his feet do is in the clips of these.
+const ON_THEIR_FEET: Array[AnimationLibrary] = [WALTZ, GREAT_SWORD, STORM]
 ## The ones in which he goes all the way round on his feet.
-const TURNING_CLIPS: Array[StringName] = [&"wide_spin", &"storm_onset"]
+const TURNING_CLIPS: Array[StringName] = [
+	&"wide_spin", &"storm_onset", &"waltz_reel", &"waltz_leap", &"waltz_fall"
+]
 ## What the Boss asks for while he waits and when he is woken.
 const WAITING: StringName = &"Waiting"
 const RISE: StringName = &"Rise"
@@ -99,6 +105,8 @@ const KINDLE_SECONDS: float = 0.6
 const LIGHT_ENERGY: float = 1.6
 ## He holds the great sword up for this long before it is let fall, and there it gleams.
 const GLEAM_AHEAD: float = 0.42
+## The great sword on his shoulder catches fire at these seconds, before he leaps with it.
+const KINDLES: Dictionary[StringName, Array] = {&"waltz_fall": [0.93, 1.2]}
 
 ## How high the leap of now has him (m).
 var risen: float = 0.0
@@ -218,6 +226,10 @@ func _flash_blades(clip: StringName, before: float, seconds: float) -> void:
 			if KnightWake.passes(strike.x - GLEAM_AHEAD, before, seconds):
 				_flare.gleam()
 
+	for moment: float in KINDLES.get(clip, []):
+		if KnightWake.passes(moment, before, seconds):
+			_flare.catch_fire()
+
 	_flash.watch(fangs)
 
 
@@ -317,7 +329,9 @@ func keeps_feet(move: StringName) -> bool:
 func steps_by_clip() -> bool:
 	var clip: StringName = _animation_player.current_animation
 
-	return GREAT_SWORD.has_animation(clip) or STORM.has_animation(clip)
+	return ON_THEIR_FEET.any(
+		func(library: AnimationLibrary) -> bool: return library.has_animation(clip)
+	)
 
 
 ## Its feet turn on the ground under him.

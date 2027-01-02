@@ -170,15 +170,17 @@ func _assert_clear(clip: String, until: float) -> void:
 	pass_test("%s is clear" % clip)
 
 
-## The blows he cuts with the great sword, or that end with it in his hands. His storm has its own
-## test (test_knight_storm_clips.gd).
+## The blows he cuts with the great sword, or that end with it in his hands. His strings of blows
+## have their own tests (test_knight_storm_clips.gd, test_knight_waltz.gd).
 func _with_the_sword() -> Array:
 	return KnightMoves.MOVES.keys().filter(
 		func(blow: StringName) -> bool:
 			var move: Dictionary = KnightMoves.MOVES[blow]
-			var is_of_the_storm: bool = KnightModel.STORM.has_animation(blow)
+			var is_of_a_string: bool = (
+				KnightModel.STORM.has_animation(blow) or KnightModel.WALTZ.has_animation(blow)
+			)
 
-			return KnightArms.SWORD in [move["with"], move.get("draws")] and not is_of_the_storm
+			return KnightArms.SWORD in [move["with"], move.get("draws")] and not is_of_a_string
 	)
 
 
