@@ -65,8 +65,10 @@ const FRONT_WALL: float = 0.02
 ## The wall is asked this many times in a row. After each one the simulator stretches the link back
 ## to its length, and one that points straight at the wall goes through it again, a little more
 ## aside each time: with one wall, falling as he leans forward (moves/Fall), the edge of the cloth
-## stood out through his armpit, up to 14 cm ahead of the pelvis. After the third nothing changes.
-const WALL_PASSES: int = 6
+## stood out through his armpit, up to 14 cm ahead of the pelvis. The straighter a link points, the
+## more times it takes: with six, one fall in fifteen still threw the middle of the cloth through
+## his chest (13 cm) on a screen faster than the physics. From twelve on, none of 900 did.
+const WALL_PASSES: int = 24
 ## Quanto as placas do cavaleiro passam do corpo.
 const KNIGHT_PADDING: float = 0.05
 

@@ -74,6 +74,17 @@ func test_the_cloth_never_swings_round_to_the_front() -> void:
 ## The same with every frame given by hand, so that it is the same on any machine, and from any
 ## moment of the clip of the fall: with a wall that let a link through, some went to 10 cm.
 func test_no_moment_of_the_fall_throws_the_cloth_to_the_front() -> void:
+	_assert_no_fall_throws_the_cloth(1)
+
+
+## The same where he is drawn twice for each step he takes, which is how a screen faster than the
+## physics shows him and how the waits of GUT move him in the test that runs in real time: there a
+## link that points straight at the wall went through his chest, 12 cm ahead of the pelvis.
+func test_nor_on_a_screen_faster_than_the_physics() -> void:
+	_assert_no_fall_throws_the_cloth(2)
+
+
+func _assert_no_fall_throws_the_cloth(frames_a_step: int) -> void:
 	var run: Vector3 = Vector3.BACK * PlayerController.SPEED_BY_STANCE[PlayerController.Stance.RUN]
 	var clip: AnimationPlayer = _player.find_children("*", "AnimationPlayer", true, false)[0]
 	var ahead: Array[float] = [-INF]
@@ -86,8 +97,10 @@ func test_no_moment_of_the_fall_throws_the_cloth_to_the_front() -> void:
 		clip.seek(clip.current_animation_length * start / FALL_STARTS, true)
 
 		for velocity: Vector3 in [Vector3.ZERO, run, Vector3.ZERO, Vector3.DOWN * FALL_SPEED]:
-			for frame in SETTLE_FRAMES if velocity == Vector3.ZERO else SLOW_FPS:
-				_player.global_position += velocity / SLOW_FPS
+			for frame in SETTLE_FRAMES if velocity == Vector3.ZERO else SLOW_FPS * frames_a_step:
+				if frame % frames_a_step == 0:
+					_player.global_position += velocity / SLOW_FPS
+
 				clip.advance(1.0 / SLOW_FPS)
 				_skeleton.advance(1.0 / SLOW_FPS)
 				_skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
