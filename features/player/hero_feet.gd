@@ -56,6 +56,21 @@ const DOWN_SECONDS: Vector2 = Vector2(0.03, 0.17)
 ## The foot that ends a run comes down this long (s) before the blow lands, and slides from then on.
 const SKID_SECONDS: float = 0.05
 
+## Round a locked enemy his whole body goes with the legs (StrideTurn): of their turn the hips take
+## this and the feet the rest, and the chest keeps this much of that of the hips. Aiming a spell, or
+## an arrow, the chest stays on the aim.
+const HIP_SHARE: float = 0.62
+const CHEST_KEPT: float = 0.5
+## With a great sword his right side is already behind: going to that side the legs turn under him
+## and the chest stays, or he would show the enemy his back; to the other, the chest comes round.
+const TURNED_HIP_SHARE: float = 0.35
+const GREAT_CHEST_KEPT: float = 0.9
+const TURNED_CHEST_KEPT: float = -0.4
+## How much (rad) the chest comes up from the lean of the clip when he walks or runs backward.
+const UPRIGHT: Dictionary[PlayerController.Stance, float] = {
+	PlayerController.Stance.WALK: 0.08, PlayerController.Stance.RUN: 0.24
+}
+
 ## The moves between two steps, that nail and drag the feet themselves.
 var shift: MoveShift = MoveShift.new()
 
@@ -158,14 +173,36 @@ func follow(
 		feet.release()
 
 
-## The hips go where the body goes while the chest keeps the locked enemy in front (StrideTurn).
+## The body goes where the legs go while the eyes keep the locked enemy in front (StrideTurn).
+## is_aiming: the chest holds a spell on it.
 func turn_stride(
-	stance: PlayerController.Stance, model: CharacterModel, velocity: Vector3, is_locked: bool
+	stance: PlayerController.Stance,
+	model: CharacterModel,
+	velocity: Vector3,
+	is_locked: bool,
+	is_aiming: bool = false
 ) -> void:
-	var is_circling: bool = stance in WALKING and is_locked and velocity.length() > MIN_SPEED
+	var is_circling: bool = (
+		stance in WALKING and (is_locked or is_aiming) and velocity.length() > MIN_SPEED
+	)
 	var way: float = StrideTurn.angle_from(model.global_basis.z, velocity) if is_circling else 0.0
+	var stride: StrideTurn = _feet_of(model).stride
+	var side: float = way if absf(way) < StrideTurn.BACKWARD_ANGLE else wrapf(way + PI, -PI, PI)
+	var is_great: bool = String(model.current_animation()).begins_with(GreatPoses.LIBRARY)
 
-	_feet_of(model).stride.travel(way)
+	stride.hip_share = HIP_SHARE
+	stride.chest_kept = GREAT_CHEST_KEPT if is_great else CHEST_KEPT
+
+	if is_great and side < 0.0:
+		stride.hip_share = TURNED_HIP_SHARE
+		stride.chest_kept = TURNED_CHEST_KEPT
+
+	stride.upright = UPRIGHT.get(stance, 0.0) if is_circling else 0.0
+
+	if is_aiming:
+		stride.chest_kept = 0.0
+
+	stride.travel(way)
 
 
 ## A passada do ciclo de andar segue a velocidade do corpo (sem pé patinando na arrancada) e

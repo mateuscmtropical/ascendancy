@@ -36,22 +36,22 @@ BLADE, CLEAR = 1.415, 0.07
 # Ready: very wide, the weight on the back leg, the left side ahead. (The sword arms here are where on_the_shoulder leaves them.)
 GUARD = Body(
     hips=(-0.03, 0.74, -0.06), square=(-0.62, 0.06, 0.0), chest=(-0.8, 0.1, -0.06),
-    right=((-0.157, 1.331, 0.205), (-0.5, -0.8, 0.2), (-0.25, -0.1, -0.96)),
+    right=((-0.176, 1.039, 0.136), (-0.5, -0.8, 0.2), (-0.2, 0.62, -0.76)),
     left=((0.3, 0.8, 0.2), (0.7, 0.0, -0.6), (0.3, -0.4, 0.85)),
     feet={"l": (0.18, 0.0, 0.42, 0.05, 0.0), "r": (-0.22, 0.0, -0.44, -1.1, 0.0)}, look=(0.0, 0.0),
 )
 # At ease: upright, the left arm down.
 REST = Body(
     hips=(0.0, 0.89, -0.01), square=(-0.3, 0.0, 0.0), chest=(-0.42, -0.02, -0.05),
-    right=((-0.174, 1.487, 0.287), (-0.5, -0.8, 0.2), (-0.12, -0.1, -0.98)),
+    right=((-0.17, 1.195, 0.216), (-0.5, -0.8, 0.2), (-0.14, 0.62, -0.77)),
     left=((0.33, 0.93, -0.04), (0.357, -0.5, -0.6), (-0.3, -0.4, 0.85)),
     feet={"l": (0.2, 0.0, 0.16, 0.15, 0.0), "r": (-0.19, 0.0, -0.1, -0.7, 0.0)},
 )
 # The blade on the shoulder: where the middle of it is over it, from the joint of the arm, in the axes of the chest; how far (m)
 # from there the hilt is; how far (rad) the blade lies over from standing on its edge; and where the elbow points.
-TOUCH, FROM_THERE, LIES, ELBOW = (-0.005, 0.145, 0.05), 0.36, -0.35, (-0.5, -0.8, 0.2)
+TOUCH, FROM_THERE, LIES, ELBOW = (-0.005, 0.145, 0.05), 0.44, -0.35, (-0.5, -0.8, 0.2)
 # which way it lies in each
-LYING = {"Guard": (-0.25, -0.1, -0.96), "Rest": (-0.12, -0.1, -0.98), "Walk": (-0.16, -0.08, -0.98), "Walk_Facing": (-0.2, -0.08, -0.97), "Run_Facing": (-0.2, -0.06, -0.97)}
+LYING = {"Guard": (-0.2, 0.62, -0.76), "Rest": (-0.14, 0.62, -0.77), "Walk": (-0.15, 0.6, -0.78), "Walk_Facing": (-0.18, 0.6, -0.78), "Run_Facing": (-0.18, 0.55, -0.82)}
 
 LEGS = {
     "Walk": WALK,
@@ -86,11 +86,15 @@ JOLTED = 0.3
 RIDES = 0.025
 
 
+def chest_of(pose: Pose) -> np.ndarray:
+    """How the chest is turned from standing straight."""
+    return times(pose.turn("spine_03"), back(pose.rig.rest_world[1][pose.rig.at["spine_03"]]))
+
+
 def on_the_shoulder(pose: Pose, way: tuple, over: float = 0.0) -> Pose:
     """The blade laid on his right shoulder, that way, wherever that shoulder is: it takes the weight and the hand only keeps
     the hilt from tipping. over: how far (m) it is off it."""
-    rest = pose.rig.rest_world
-    chest = times(pose.turn("spine_03"), back(rest[1][pose.rig.at["spine_03"]]))
+    chest = chest_of(pose)
     way = unit(np.array(way, float))
     lower = np.array((0.0, -0.08, 0.0))
 
@@ -181,7 +185,10 @@ def steps(melee: Glb, rig: Rig) -> dict:
     struck = flinch(rig, hit, clips["Guard_Loop"][0], length * 30.0)
     # a blow taken jolts it off the shoulder and it falls back there
     jolts = [0.07 * np.sin(np.pi * np.sqrt(min(index / RATE / JOLTED, 1.0))) for index in range(len(struck))]
-    clips["Hit"] = relaxed([on_the_shoulder(pose, LYING["Guard"], jolt) for pose, jolt in zip(struck, jolts)], open_hand)
+    # and as the chest is thrown back the blade goes with it, or it would cut into it
+    still = back(chest_of(clips["Guard_Loop"][0]))
+    ways = [carried(times(chest_of(pose), still), np.array(LYING["Guard"])) for pose in struck]
+    clips["Hit"] = relaxed([on_the_shoulder(pose, way, jolt) for pose, way, jolt in zip(struck, ways, jolts)], open_hand)
 
     return clips
 

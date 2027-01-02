@@ -36,7 +36,7 @@ const OWN: String = "moves/"
 ## the walk with two weapons (ground_of): at his speeds a stride takes 0.7 s in the run and 0.58 s
 ## in the sprint.
 const CYCLES: Array[float] = [0.0, 4.0 / 3.0, 14.0 / 15.0, 2.0 / 3.0]
-const GROUNDS: Array[float] = [0.0, 1.373, 3.64, 4.76]
+const GROUNDS: Array[float] = [0.0, 1.6, 3.64, 4.76]
 ## Where in its cycle each clip has the left foot furthest ahead.
 const PHASES: Array[float] = [0.0, 0.053, 0.89, 0.913]
 ## Against a wall the body stands with the keys down: the cycle is that of the slowest step.

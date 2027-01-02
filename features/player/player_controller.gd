@@ -56,6 +56,8 @@ const DOUBLE_TAP_SECONDS: float = 0.3
 const HIDE_MODEL_DISTANCE: float = 0.7
 ## O mergulho da espada desce depressa: o golpe é para baixo, não um pulo comprido.
 const PLUNGE_FALL_SPEED: float = 12.0
+## Round a locked enemy the whole body turns this much of the way to where he goes.
+const LOCKED_BODY_SHARE: float = 0.28
 ## Fora do chão menos que isso (degrau, meio-fio) ainda é chão: o golpe segue e a pose não cai.
 const OFF_FLOOR_GRACE_SECONDS: float = 0.12
 
@@ -274,7 +276,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	# Travado, o corpo rodeia o alvo de frente para ele (as pernas vão no rumo do passo); na
 	# disparada ele corre de frente para onde vai.
 	elif _circles_target(input_vector) and not is_flicking:
-		facing = StrideTurn.facing(lock_facing, move_direction)
+		facing = StrideTurn.facing(lock_facing, move_direction, LOCKED_BODY_SHARE)
 	# Escudo erguido sem trava e parado: vira para onde a câmera olha se isso sai do arco do escudo
 	# (o lobo que rodeava mordia por fora: 9 mordidas e 0 defesas, 13/12). Andando, vira para o
 	# passo.
@@ -364,7 +366,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if _fighter.is_plunging():
 		PlungeLegs.hold(self, _model, _fighter)
 	_feet.follow(stance, _fighter, _model, _sway, velocity, delta, _floor_body)
-	_feet.turn_stride(stance, _model, velocity, is_flicking or not lock_facing.is_zero_approx())
+	_feet.turn_stride(stance, _model, velocity, not lock_facing.is_zero_approx(), is_flicking)
 	_feet.pace_stride(stance, _model, GroundGait.travelled_velocity(self), _footsteps)
 	_dust.scrape(_shift)
 	# Nas passagens o clipe já inclina o corpo.

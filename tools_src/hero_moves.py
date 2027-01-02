@@ -2,10 +2,10 @@
 Posed whole after motion capture seen frame by frame (Unreal's motion matching sample; the way of moving only). The feet
 are written on the ground of the world and the body goes over them at the speed the game gives it (GroundGait, the numbers
 of motion_tuning), so a foot that stands really stands, and one that skids skids on purpose. The arms are those of the
-rest and of the run of each grip (Quaternius, CC0).
+rest (Quaternius, CC0) and of the run (hero_gait.py) of each grip.
 
 Every move has two clips, the left foot in front (_L) and its mirror (_R), in each grip. The moments the game asks for
-are the constants of features/player/move_shift.gd. The run and the sprint themselves are in hero_strides.py.
+are the constants of features/player/move_shift.gd. The walk, the run and the sprint themselves are in hero_gait.py.
 
 Usage: python tools_src/hero_moves.py [out.glb]   (default art/animations/hero_moves.glb)
 """
@@ -21,7 +21,7 @@ from buckler_arm import over_the_knees
 from clip_poses import SIDES, Pose, Rig, about, carried, slerp, times, write
 from clip_sheet import ROOT, Glb
 from great_steps import laid_over, over_the_sword
-from hero_strides import BUCKLER_ON_THE_ARM, SWORD_IN_ONE_HAND, clear_of_the_face, strides
+from hero_gait import steps
 from twin_pose import blade_of, held, over_the_floor, through as along_keys
 
 CLIPS = ROOT / "art/animations"
@@ -358,16 +358,17 @@ ONE_SIDED = ("Start", "Start_Sprint", "Jump", "Fall", "Land")
 class Grip:
     """The arms of a way of holding: at rest, and each one ahead and back in the run."""
 
-    def __init__(self, libraries: dict, rig: Rig, name: str) -> None:
+    def __init__(self, libraries: dict, rig: Rig, name: str, runs: dict) -> None:
+        """runs: the steps made here (hero_gait.py); two weapons and a great sword have theirs in their own library."""
         library, rest, run, self.free = GRIPS[name]
-        self.has_sword, self.has_buckler = run in SWORD_IN_ONE_HAND, run in BUCKLER_ON_THE_ARM
+        self.has_sword, self.has_buckler = name in ("_Armed", "_Armed_Free"), name == "_Armed"
         self.reach, self.trails = TWIN_REACH.get(name, 0.0), name in TRAILING
-        run, rest = (libraries[library].clip(clip)[0] for clip in (run, rest))
-        self.rest = rig.pose(rest, 0.0)
-        self.ahead = {side: rig.pose(run, ARM_AHEAD[side]) for side in SIDES}
+        self.rest = rig.pose(libraries[library].clip(rest)[0], 0.0)
 
-        if self.has_sword:
-            self.ahead = {side: clear_of_the_face(pose) for side, pose in self.ahead.items()}
+        if run in runs:
+            self.ahead = {side: runs[run][round(ARM_AHEAD[side] / 30.0 * RATE)] for side in SIDES}
+        else:
+            self.ahead = {side: rig.pose(libraries[library].clip(run)[0], ARM_AHEAD[side]) for side in SIDES}
 
 
 def armed(pose: Pose, grip: Grip, swing: dict, wide: dict) -> None:
@@ -505,10 +506,11 @@ def main() -> None:
     libraries = {name: Glb(CLIPS / f"{name}.glb") for name in ("ual1", "melee", "twin", "great_steps")}
     # the same skeleton, in a file with nothing but it: ual1 brings a mesh along
     rig = Rig(Glb(CLIPS / "boss_knight.glb"))
+    runs = steps(libraries, rig)
     clips = {}
 
     for suffix in GRIPS:
-        grip = Grip(libraries, rig, suffix)
+        grip = Grip(libraries, rig, suffix, runs)
 
         for name, move in MOVES.items():
             for foot in ("L",) if name in ONE_SIDED else ("L", "R"):
@@ -516,7 +518,7 @@ def main() -> None:
                 name_of = f"{name}{side}{suffix}{'_Loop' if name == 'Fall' else ''}"
                 clips[name_of] = built(rig, grip, move, foot == "R")
 
-    clips |= strides(libraries, rig)
+    clips |= runs
     write(out, rig, clips, RATE)
     print(out, len(clips), "clips", f"{out.stat().st_size / 1e6:.2f} MB")
 

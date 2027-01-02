@@ -19,7 +19,7 @@ from clip_sheet import ROOT, Glb
 from great_blows import AGAIN, ALONE, COMBO, FINISHES
 from great_steps import BLADE, GUARD
 from twin_flow import ANEW, FILE_RATE, FPS, FINISH, HELD, ON, Played, Stance, frames_of, standing_in
-from twin_pose import at_least, blade_of, worst
+from twin_pose import at_least, blade_of, nearest, worst
 from twin_pose import through as passing
 
 CLIPS = ROOT / "art/animations"
@@ -28,6 +28,10 @@ WEIGHT, DRIFT = 0.7 / 30.0, 1.6 / 30.0
 # in how many keys the left hand comes to the hilt, or leaves it
 LOOSE = 26
 STILL = np.array((0.0, 0.0, 0.0, 1.0))
+# out of the guard the blade leaves the shoulder it lies on: for so many keys the hand goes up and out as far as keeps it this
+# clear (m) of the neck, the head and the back, and is on its way this many keys before
+LEAVES, AIR, AHEAD_OF_IT = 48, 0.015, 9
+OUT = np.array((-0.55, 0.83, 0.0))
 
 
 def over_the_ground(hands: np.ndarray, blades: np.ndarray, floor: np.ndarray) -> None:
@@ -56,6 +60,10 @@ def poses_of(rig: Rig, grip: Pose, fingers: Pose, guard: Pose, blow: Played, fir
         met(poses, first, 0)
 
     met(poses, guard, -1)
+
+    if first is guard:
+        off_the_shoulder(poses)
+
     gripped = on_the_hilt(guard, fingers)
     held = two_hands.on_hilt(poses, fingers, gripped if first is guard else first, gripped)
 
@@ -63,6 +71,25 @@ def poses_of(rig: Rig, grip: Pose, fingers: Pose, guard: Pose, blow: Played, fir
         let_go(held, guard, 0)
 
     return let_go(held, guard, -1)
+
+
+def off_the_shoulder(poses: list) -> None:
+    inside = np.zeros(LEAVES + AHEAD_OF_IT * 2)
+
+    for key, pose in enumerate(poses[1:LEAVES], 1):
+        near = nearest(pose, "r", BLADE)
+        inside[key + AHEAD_OF_IT] = max(AIR - min(near["trunk"], near["head"]), 0.0)
+
+    window = np.hanning(AHEAD_OF_IT * 2 + 3)[1:-1]
+    widest = np.array([inside[max(at - AHEAD_OF_IT, 0) : at + AHEAD_OF_IT + 1].max() for at in range(len(inside))])
+    far = np.convolve(widest, window / window.sum(), "same")[AHEAD_OF_IT:]
+
+    for key, pose in enumerate(poses[:LEAVES]):
+        # it starts where the guard has it
+        away = OUT * far[key] * ease(key, 0.0, 4.0)
+        hand, turn, elbow = pose.place("hand_r"), pose.turn("hand_r"), pose.place("lowerarm_r") - pose.place("upperarm_r")
+        pose.reach(("upperarm_r", "lowerarm_r", "hand_r"), hand + away, elbow)
+        pose.lay("hand_r", turn)
 
 
 def on_the_hilt(guard: Pose, fingers: Pose) -> Pose:
