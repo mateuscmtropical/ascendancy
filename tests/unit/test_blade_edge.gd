@@ -102,6 +102,19 @@ func test_an_edge_leads_the_cuts_of_a_great_sword() -> void:
 		_assert_the_edge_leads(clips[move], off)
 
 
+## The blow out of a jump, with everything he can hold; an axe has one edge only.
+func test_an_edge_leads_the_blow_out_of_a_jump(
+	clip: StringName = use_parameters(LeapChop.every_clip())
+) -> void:
+	var strike: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[FighterMoves.Move.SLASH_PLUNGE]
+	var off: Array[float] = _edge_off_the_cut(clip, roundi(strike / MeleePoser.SAMPLE_SECONDS))
+
+	if clip != LeapChop.HEAVY:
+		off.assign(off.map(func(angle: float) -> float: return minf(angle, 180.0 - angle)))
+
+	_assert_the_edge_leads(clip, off)
+
+
 func test_the_edge_leads_the_cuts_of_the_knight() -> void:
 	for blow: StringName in KnightMoves.MOVES:
 		var clip: StringName = StringName("knight/" + blow)

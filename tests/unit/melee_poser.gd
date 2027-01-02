@@ -11,6 +11,7 @@ const LINKS_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_link
 const DASH_LIBRARY: AnimationLibrary = preload("res://art/animations/hero_dash.glb")
 const FINISH_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_finish.glb")
 const FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_flow.glb")
+const LEAP_LIBRARY: AnimationLibrary = preload("res://art/animations/leap_chop.glb")
 const MOVES_LIBRARY: AnimationLibrary = preload("res://art/animations/hero_moves.glb")
 const TWIN_LIBRARY: AnimationLibrary = preload("res://art/animations/twin.glb")
 const TWIN_FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/twin_flow.glb")
@@ -53,6 +54,7 @@ func _init() -> void:
 	_player.add_animation_library(&"dash", DASH_LIBRARY)
 	_player.add_animation_library(&"finish", FINISH_LIBRARY)
 	_player.add_animation_library(&"flow", FLOW_LIBRARY)
+	_player.add_animation_library(&"leap_chop", LEAP_LIBRARY)
 	_player.add_animation_library(&"moves", MOVES_LIBRARY)
 	_player.add_animation_library(&"twin", TWIN_LIBRARY)
 	_player.add_animation_library(&"twin_flow", TWIN_FLOW_LIBRARY)
@@ -75,7 +77,10 @@ func learn_from_the_knight() -> void:
 ## The clip out of its own library ("links/Low_Sweep"), for who reads its tracks.
 static func animation_of(clip: StringName) -> Animation:
 	var libraries: Dictionary[String, AnimationLibrary] = {
-		"links": LINKS_LIBRARY, "twin_flow": TWIN_FLOW_LIBRARY, "twin_solo": TWIN_SOLO_LIBRARY
+		"leap_chop": LEAP_LIBRARY,
+		"links": LINKS_LIBRARY,
+		"twin_flow": TWIN_FLOW_LIBRARY,
+		"twin_solo": TWIN_SOLO_LIBRARY,
 	}
 
 	return libraries.get(clip.get_slice("/", 0), MELEE_LIBRARY).get_animation(

@@ -15,6 +15,10 @@ const HandToHand = preload("res://features/player/hand_to_hand.gd")
 ## How much of the way the camera is thrown comes from where the blade went, and not only from where
 ## the blow points.
 const SWING_SHARE: float = 0.6
+## Where the blade that comes out of a jump meets the ground ahead of him (m), and the dust it
+## raises there (FallDust: the height in metres of a body that falls).
+const PLUNGE_DUST_AHEAD: float = 1.1
+const PLUNGE_DUST: float = 0.55
 
 @export var fighter: UnarmedFighter
 @export var model: CharacterModel
@@ -60,6 +64,11 @@ func _on_strike_reached(move: UnarmedFighter.Move) -> void:
 
 	if move == UnarmedFighter.Move.SLASH_PLUNGE:
 		_feel(CombatFeel.Weight.HEAVY, Vector3.DOWN)
+		FallDust.burst(
+			body.get_parent(),
+			body.global_position + model.global_basis.z.normalized() * PLUNGE_DUST_AHEAD,
+			PLUNGE_DUST
+		)
 
 		return
 

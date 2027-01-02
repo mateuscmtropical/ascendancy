@@ -44,9 +44,8 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = FighterMoves.CHAIN_SECOND
 const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = FighterMoves.LENGTH_SECONDS_BY_MOVE
 const ENERGY_BY_MOVE: Dictionary[Move, float] = FighterMoves.ENERGY_BY_MOVE
 const STAMINA_BY_MOVE: Dictionary[Move, float] = FighterMoves.STAMINA_BY_MOVE
-## O mergulho entra no clipe com a espada já erguida no alto (o pulo do clipe é o do corpo), fica
-## parado ali até o pouso e acerta o chão à frente dos pés, para baixo.
-const PLUNGE_HOLD_SECONDS: float = 0.62
+## Where the clip of the blow out of a jump lands (LeapChop); until then PlungeLegs tells it.
+const PLUNGE_HOLD_SECONDS: float = 0.66
 ## O som do golpe começa este tempo de clipe antes do acerto (compose_sounds.py, SWING_BY_ATTACK).
 const SWING_LEAD_SECONDS: float = 0.09
 ## Holding the cut button this long turns the light cut on its way into the heavy one
@@ -109,6 +108,8 @@ var is_casting: bool = false:
 	set = _set_casting
 ## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD); a esquerda tem os dela.
 var clip_by_move: Dictionary[Move, StringName] = {}
+## The blow out of a jump, while it is in the air.
+var leap: PlungeLegs = PlungeLegs.new()
 ## Where the blow of now found the body: some have a clip for each place (FlowClips).
 var entry: FlowClips.Entry = FlowClips.Entry.GUARD
 
@@ -209,7 +210,6 @@ func current_attack() -> Attack:
 	return _attack
 
 
-## Pedido de ataque com a espada no ar: o mergulho.
 func request_plunge() -> void:
 	if _is_blocking or _is_attacking:
 		return
@@ -220,6 +220,7 @@ func request_plunge() -> void:
 		return
 
 	_move_seconds = PLUNGE_HOLD_SECONDS
+	leap = PlungeLegs.new()
 	_is_waiting_for_ground = true
 
 
@@ -317,8 +318,8 @@ func advance(delta: float, input_only: bool = false) -> void:
 
 		return
 
-	# O mergulho começa no alto, parado no quadro de espera.
 	if _is_waiting_for_ground:
+		leap.seconds += delta
 		return
 	_move_seconds += delta * animation_speed_of(_move)
 	_track.advance(maxf(0.0, _move_seconds - _track.current_animation_position))

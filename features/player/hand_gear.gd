@@ -47,6 +47,9 @@ func move_clips(hold: WeaponPoses.Hold) -> Dictionary[FighterMoves.Move, StringN
 	if hold == WeaponPoses.Hold.DUAL and is_pair():
 		clips.merge(TwinFlow.move_clips(moveset, _has_a_long_one()), true)
 
+		if _has_a_long_one():
+			clips.merge(LeapChop.move_clips(hold, WeaponMounts.BACK_WEAPONS[0]), true)
+
 	return clips
 
 

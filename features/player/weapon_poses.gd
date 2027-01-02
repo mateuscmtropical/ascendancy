@@ -67,7 +67,6 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		FighterMoves.Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal_Free",
 		FighterMoves.Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal_Free",
 		FighterMoves.Move.SLASH_CHOP: &"melee/Chop_Free",
-		FighterMoves.Move.SLASH_PLUNGE: &"melee/Jump_Chop_Free",
 		FighterMoves.Move.SLASH_HEAVY: &"melee/Heavy_Slash_Free",
 		FighterMoves.Move.SLASH_SMASH: &"melee/Smash_Free",
 		FighterMoves.Move.THRUST: &"melee/Thrust_Free",
@@ -91,10 +90,7 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[Hold, Dictionary] = {
 		FighterMoves.Move.ROUND_CUT: &"links/Round_Cut_Free",
 		FighterMoves.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Free",
 	},
-	Hold.TWO_HAND:
-	{
-		FighterMoves.Move.SLASH_PLUNGE: &"melee/Jump_Chop_2H",
-	},
+	Hold.TWO_HAND: {},
 	Hold.SHIELD_ONLY: ShieldPoses.ONLY_MOVE_CLIPS,
 	Hold.SHIELD_TWO_HAND: {},
 	# the right hand striking alone: the left weapon waits low at his side (tools_src/twin_solo.py)
@@ -244,6 +240,7 @@ static func move_clips(
 	clips.merge(BackPoses.move_clips(hold, weapon_name), true)
 	clips.merge(SwordFlow.move_clips(hold, weapon_name, moveset), true)
 	clips.merge(GreatFlow.move_clips(hold, weapon_name), true)
+	clips.merge(LeapChop.move_clips(hold, weapon_name), true)
 
 	return clips
 

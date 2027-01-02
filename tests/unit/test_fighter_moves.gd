@@ -16,7 +16,7 @@ const ONE_HAND_ROWS: Dictionary[UnarmedFighter.Move, Array] = {
 	UnarmedFighter.Move.SLASH_DIAGONAL: [&"melee/Slash_Diagonal", 0.27, 0.6, 0.9, 50.0, 8.0],
 	UnarmedFighter.Move.SLASH_HORIZONTAL: [&"melee/Slash_Horizontal", 0.23, 0.57, 0.87, 55.0, 9.0],
 	UnarmedFighter.Move.SLASH_CHOP: [&"melee/Chop", 0.4, 0.9, 1.27, 75.0, 12.0],
-	UnarmedFighter.Move.SLASH_PLUNGE: [&"melee/Jump_Chop", 0.73, 0.95, 1.33, 100.0, 16.0],
+	UnarmedFighter.Move.SLASH_PLUNGE: [&"melee/Jump_Chop", 0.73, 1.0, 1.5, 100.0, 16.0],
 }
 const GREAT_BY_ONE_HAND: Dictionary[UnarmedFighter.Move, UnarmedFighter.Move] = {
 	UnarmedFighter.Move.SLASH_DIAGONAL: UnarmedFighter.Move.GREAT_DIAGONAL,

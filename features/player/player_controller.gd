@@ -54,8 +54,6 @@ const JUMP_VELOCITY: float = 7.0
 const DOUBLE_TAP_SECONDS: float = 0.3
 ## Câmera mais perto que isso do pivô esconde o corpo.
 const HIDE_MODEL_DISTANCE: float = 0.7
-## O mergulho da espada desce depressa: o golpe é para baixo, não um pulo comprido.
-const PLUNGE_FALL_SPEED: float = 12.0
 ## Round a locked enemy the whole body turns this much of the way to where he goes.
 const LOCKED_BODY_SHARE: float = 0.28
 ## Fora do chão menos que isso (degrau, meio-fio) ainda é chão: o golpe segue e a pose não cai.
@@ -316,6 +314,9 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 
 	velocity = Vector3(ground_velocity.x, velocity.y - gravity * delta, ground_velocity.z)
 
+	if _fighter.is_plunging():
+		velocity.y = PlungeLegs.fall(_fighter, start_velocity.y, velocity.y, delta)
+
 	if stance == travel_stance:
 		stance = _gait.choose(travel_stance, ground_velocity.length())
 
@@ -344,7 +345,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	if is_grounded and velocity.y <= 0.0:
 		_glide.step_down(self)
 
-	if is_on_floor() and _fighter.is_plunging():
+	if _fighter.is_plunging() and PlungeLegs.has_landed(self, _fighter):
 		_fighter.land()
 		_play_blow_on_body(true)
 
@@ -364,7 +365,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	_apply_stance(stance)
 	_finish.advance(input_vector.is_zero_approx())
 	if _fighter.is_plunging():
-		PlungeLegs.hold(self, _model, _fighter)
+		PlungeLegs.hold(self, _model, _fighter, delta)
 	_feet.follow(stance, _fighter, _model, _sway, velocity, delta, _floor_body)
 	_feet.turn_stride(stance, _model, velocity, not lock_facing.is_zero_approx(), is_flicking)
 	_feet.pace_stride(stance, _model, GroundGait.travelled_velocity(self), _footsteps)
@@ -511,9 +512,6 @@ func _on_move_started(_move: UnarmedFighter.Move) -> void:
 	_travel.begin(_fighter, _asked_velocity(_read_move_input()), self)
 	_soft_aim.begin(_fighter, self, lock_facing, _asked_velocity(_read_move_input()), _model)
 	_model.stop_upper_body()
-
-	if _fighter.is_plunging():
-		velocity.y = minf(velocity.y, -PLUNGE_FALL_SPEED)
 
 
 func _on_swing_started(_attack: UnarmedFighter.Attack) -> void:

@@ -119,7 +119,7 @@ const CHAIN_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_DIAGONAL: 0.6,
 	Move.SLASH_HORIZONTAL: 0.57,
 	Move.SLASH_CHOP: 0.9,
-	Move.SLASH_PLUNGE: 0.95,
+	Move.SLASH_PLUNGE: 1.0,
 	# GREAT_CHAIN_FRAMES de tools_src/sword_holds.py.
 	Move.GREAT_DIAGONAL: 23.0 / 30.0,
 	Move.GREAT_HORIZONTAL: 21.0 / 30.0,
@@ -205,7 +205,7 @@ const LENGTH_SECONDS_BY_MOVE: Dictionary[Move, float] = {
 	Move.SLASH_DIAGONAL: 0.9,
 	Move.SLASH_HORIZONTAL: 0.87,
 	Move.SLASH_CHOP: 1.27,
-	Move.SLASH_PLUNGE: 1.33,
+	Move.SLASH_PLUNGE: 1.5,
 	Move.GREAT_DIAGONAL: 34.0 / 30.0,
 	Move.GREAT_HORIZONTAL: 30.0 / 30.0,
 	Move.GREAT_CHOP: 44.0 / 30.0,

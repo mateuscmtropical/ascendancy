@@ -25,7 +25,7 @@ const FREE_CUTS: Dictionary[UnarmedFighter.Move, StringName] = {
 	UnarmedFighter.Move.SLASH_DIAGONAL: &"flow/Slash_Diagonal_Free",
 	UnarmedFighter.Move.SLASH_HORIZONTAL: &"flow/Slash_Horizontal_Free",
 	UnarmedFighter.Move.SLASH_CHOP: &"melee/Chop_Free",
-	UnarmedFighter.Move.SLASH_PLUNGE: &"melee/Jump_Chop_Free",
+	UnarmedFighter.Move.SLASH_PLUNGE: &"leap_chop/Leap_Free",
 	UnarmedFighter.Move.SLASH_HEAVY: &"flow/Heavy_Slash_Free",
 	UnarmedFighter.Move.SLASH_SMASH: &"melee/Smash_Free",
 	UnarmedFighter.Move.THRUST: &"melee/Thrust_Free",
@@ -137,7 +137,7 @@ func test_two_hands_hold_the_hilt_standing_stepping_and_in_the_air() -> void:
 	assert_eq(hands.clip_for(&"combat/Jump_Air"), &"melee/Jump_Air_2H")
 	assert_eq(hands.clip_for(&"ual1/Jump_Land"), &"melee/Jump_Land_2H")
 	assert_true(fighter.is_two_handed)
-	assert_eq(fighter.animation_of(UnarmedFighter.Move.SLASH_PLUNGE), &"melee/Jump_Chop_2H")
+	assert_eq(fighter.animation_of(UnarmedFighter.Move.SLASH_PLUNGE), &"leap_chop/Leap_2H")
 
 
 func test_two_hands_strike_with_the_great_cuts() -> void:
@@ -311,7 +311,13 @@ func _armed_player(has_shield: bool) -> PlayerController:
 
 ## With the buckler only the three combos of the sword change clips.
 func _shield_cuts() -> Dictionary:
-	return SwordFlow.move_clips(WeaponPoses.Hold.SHIELD, "espada_curta", FighterMoves.Moveset.CUT)
+	var cuts: Dictionary = SwordFlow.move_clips(
+		WeaponPoses.Hold.SHIELD, "espada_curta", FighterMoves.Moveset.CUT
+	)
+
+	cuts.merge(LeapChop.move_clips(WeaponPoses.Hold.SHIELD, "espada_curta"))
+
+	return cuts
 
 
 func _press(action: StringName) -> InputEventAction:
