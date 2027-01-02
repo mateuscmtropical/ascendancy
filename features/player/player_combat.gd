@@ -501,6 +501,7 @@ func _fall() -> void:
 		FALLEN_LOOK_CLOSER
 	)
 	await get_tree().create_timer(DARKEN_SECONDS, true, true).timeout
+	GearSounds.play_hero_fall(player)
 	_defeat.darken()
 	await get_tree().create_timer(RESPAWN_SECONDS - DARKEN_SECONDS, true, true).timeout
 	var message := woke_line()
