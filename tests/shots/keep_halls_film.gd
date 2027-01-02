@@ -5,8 +5,7 @@ extends Node3D
 ##   o que ela custa em desenhos, memória e tempo da placa (o quadro do meio dos últimos);
 ##   passeio, museu: a câmera anda pelos salões ou só pelo museu, com as armaduras dormindo;
 ##   oaths, crypt, gallery, stars: o herói luta em cada salão (HallPilot), com a câmera do jogo;
-##   [--seed=N]: outra luta, com outras esquivas; [--care=0.8]: só se esquiva desta parte dos
-##   golpes, e leva o resto;
+##   [--seed=N]: outra luta; [--care=0.8]: só se esquiva desta parte dos golpes, e leva o resto;
 ##   bola: a bola de fogo sozinha, no chão, na parede, no pedestal, à queima-roupa e com o herói
 ##   dentro dela (só se pedida), com o que o pior quadro dela custa à placa;
 ##   cinza: uma armadura de cada classe, mortas no fogo e depois a ferro (só se pedida);
@@ -22,6 +21,7 @@ const TAKES: Array[String] = ["passeio", "oaths", "crypt", "gallery", "stars", "
 const LEDGER: String = "user://keep_halls_film_progress.cfg"
 const COMPILE_WATCH: GDScript = preload("res://tests/shots/compile_watch.gd")
 const STRAY_WATCH: GDScript = preload("res://tests/shots/stray_watch.gd")
+const SOUNDS: PackedScene = preload("res://features/audio/world_audio.tscn")
 ## A porta onde o jogo a põe (ArmorKeepPlan), com os salões KeepDoor.DEPTH abaixo: filmados na
 ## origem do mundo, escondiam o tiro que nascia no lugar errado.
 const DOOR: Vector3 = Vector3(-3898.0, 29.6, 4315.5)
@@ -54,7 +54,7 @@ const FIGHTS: Dictionary[String, Dictionary] = {
 	"gallery":
 	{
 		"room": "Long gallery",
-		"from": Vector3(84.0, -3.15, 66.0),
+		"from": Vector3(86.2, -3.15, 66.0),
 		"look": Vector3(92.0, 0.0, 12.0),
 		"seconds": 180.0,
 		"spells": [[9.0, 2, 1.6]],
@@ -109,11 +109,24 @@ func _ready() -> void:
 	BossLedger.path = LEDGER
 	DirAccess.remove_absolute(LEDGER)
 	KeepVisit.outfit(_combat, _player.get_node(^"Inventory") as Inventory)
+	_open_audio()
 
 	if _arguments.has("--watch"):
 		add_child(COMPILE_WATCH.new())
 
 	_run.call_deferred()
+
+
+## A música e o vento que o jogo toca lá dentro (OpenWorld.open_audio): sem eles o passeio era mudo.
+func _open_audio() -> void:
+	var sounds: Node = SOUNDS.instantiate()
+	var soundscape: Soundscape = sounds.get_node(^"Soundscape")
+
+	add_child(sounds)
+	soundscape.listener = _player
+	soundscape.day_night = $DayNight
+	soundscape.combat = _combat
+	soundscape.listen_to_spells(_player.get_node(^"SpellCaster") as SpellCaster)
 
 
 ## Pela porta do jogo (KeepDoor). Como na demo, tudo pronto e ensaiado antes de entrar; is_waiting:
