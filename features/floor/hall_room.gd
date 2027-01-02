@@ -141,7 +141,7 @@ func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
 
 ## [classe, pose, lugar, tamanho]: do tamanho da que acorda, para uma não se distinguir da outra.
 func _stand_statue(listed: Array) -> void:
-	var statue: LivingArmorModel = DungeonKeep.STATUE_SCENE.instantiate()
+	var statue: LivingArmorModel = DungeonKeep.new_statue()
 	var meshes: Array[GeometryInstance3D] = []
 	var block: BoxShape3D = BoxShape3D.new()
 

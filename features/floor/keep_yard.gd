@@ -6,7 +6,6 @@ extends Node3D
 ## (ArmorRank.RUSTED): quem chega não sabe qual vai se levantar. Pedido do dono (01/01). Lá dentro
 ## elas ficam mais fortes a cada salão (HallGuards). Números e lugares do Claude.
 
-const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const WEAPON: String = "res://art/weapons/%s.glb"
 const BAND: String = "Gate of swords"
 const KNEELING: String = "kneel"
@@ -140,7 +139,7 @@ func _pen_in(world: Transform3D) -> CreaturePen:
 
 ## Uma das que caíram: a mesma armadura das que se levantam, do mesmo aço enferrujado.
 func _lay_down(listed: Array) -> void:
-	var fallen: LivingArmorModel = STATUE_SCENE.instantiate()
+	var fallen: LivingArmorModel = DungeonKeep.new_statue()
 	var meshes: Array[GeometryInstance3D] = []
 
 	meshes.assign(fallen.find_children("*", "GeometryInstance3D", true, false))

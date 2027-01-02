@@ -81,6 +81,33 @@ func test_the_light_comes_from_the_face_of_every_shell() -> void:
 		assert_almost_eq(eyes.x, 0.0, 0.03, role)
 
 
+## A suíte de 02/01 pegou os salões sem estátua e o pátio sem as caídas quando a armadura era
+## carregada antes da masmorra: o preload da cena, no meio da roda, ficava vazio.
+func test_no_dungeon_keeps_its_scene_in_a_preload() -> void:
+	var folders: Array[String] = ["res://features", "res://world"]
+	var keepers: Array[String] = []
+
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+
+		for inner: String in DirAccess.get_directories_at(folder):
+			folders.append(folder.path_join(inner))
+
+		for file: String in DirAccess.get_files_at(folder):
+			var path: String = folder.path_join(file)
+
+			if (
+				path.ends_with(".gd")
+				and FileAccess.get_file_as_string(path).contains(
+					'preload("%s")' % SCENE.resource_path
+				)
+			):
+				keepers.append(path)
+
+	assert_eq(keepers, [] as Array[String], "DungeonKeep.new_statue() asks for it in time")
+	assert_not_null(autofree(DungeonKeep.new_statue()))
+
+
 func _triangles(mesh: Mesh) -> int:
 	@warning_ignore("integer_division")
 	return mesh.get_faces().size() / 3
