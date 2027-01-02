@@ -216,47 +216,32 @@ func land_on(clip: StringName, rest: StringName, blend: float) -> void:
 ## can_plunge se pode mergulhar (no ar, a pé).
 func take_input(event: InputEvent, can_attack: bool, can_plunge: bool = false) -> void:
 	var attacks: Dictionary = _attacks()
-
-	if (
-		event.is_action(&"attack_punch")
-		or (event.is_action(BLOCK_ACTION) and _gear.has_off_blade())
-	):
-		_cut_button.take(event)
-		_fighter.is_slash_held = _cut_button.is_held
-
+	var cut_action: StringName = _cut_action_of(event)
+	if cut_action != &"":
+		_cut_button.take(event, cut_action)
+		_sync_slash_held()
 	if event.is_echo() or PlayerCombat.is_at_peace(get_parent()):
 		return
-
 	if conjured != null:
 		conjured.take_input(event)
-
 		return
-
 	if event.is_action_pressed(TOGGLE_ACTION):
 		toggle_drawn()
-
 	if is_switching():
 		if can_attack:
 			_keep_attack_for_the_draw(event)
-
 		return
-
 	if event.is_action_released(BLOCK_ACTION):
 		_block(false)
-
 	if _is_sword_in_hand() and can_plunge and event.is_action_pressed(&"attack_punch"):
 		_fighter.request_plunge()
-
 	if not can_attack or _take_grip_combo(event):
 		return
-
 	if _is_armed and _is_shield_in_hand() and event.is_action_pressed(BLOCK_ACTION):
 		_block(true)
-
 	# Sem nada na esquerda o botão do escudo troca a pegada: uma mão ou as duas no cabo.
 	if _swaps_grip_with_the_shield_button() and event.is_action_pressed(BLOCK_ACTION):
 		_set_grip(not _is_two_handed, false)
-
 	for action: StringName in attacks:
 		if event.is_action_pressed(action):
 			_fighter.request_attack(attacks[action])
@@ -269,31 +254,46 @@ func _process(delta: float) -> void:
 			_switch.advance(delta, _ground_speed())
 	else:
 		_model.gesture_dip = 0.0
-
 	_carried.advance(delta, is_switching())
-
 	# Entrando nos muros da vila (lojas incluídas) a espada volta à bainha.
 	if _is_armed and not is_switching() and PlayerCombat.is_at_peace(get_parent()):
 		toggle_drawn()
-
 	# No começo e depois de trocar de corpo (o esqueleto vai embora com as armas) elas voltam ao
 	# lugar do estado atual: nas mãos ou guardadas.
 	if _gear.has_any() and _carried.are_missing():
 		_place_weapons()
-
+	if _fighter.is_rolling or _fighter.is_staggered:
+		_cut_button.advance(0.0, _is_cut_down(), _fighter)
+		_sync_slash_held()
 	_cut_button.end_frame()
 	_show_guard()
 
 
 ## Before each tick of the fighter (PlayerController): only a button held charges the blow.
 func watch_cut_button(delta: float, is_listening: bool) -> void:
-	var is_down: bool = (
-		Input.is_action_pressed(&"attack_punch")
-		or (_gear.has_off_blade() and Input.is_action_pressed(BLOCK_ACTION))
-	)
+	_cut_button.advance(delta, _is_cut_down() and is_listening, _fighter)
+	_sync_slash_held()
 
-	if _cut_button.advance(delta, is_down and is_listening, _fighter):
-		_fighter.is_slash_held = _cut_button.is_held
+
+func _cut_action_of(event: InputEvent) -> StringName:
+	if event.is_action(&"attack_punch"):
+		return &"attack_punch"
+	if _gear.has_off_blade() and event.is_action(BLOCK_ACTION):
+		return BLOCK_ACTION
+	return &""
+
+
+func _is_cut_down() -> bool:
+	var action: StringName = _cut_button.owner_action()
+	if action == BLOCK_ACTION and not _gear.has_off_blade():
+		return false
+	return action != &"" and Input.is_action_pressed(action)
+
+
+func _sync_slash_held() -> void:
+	_fighter.is_slash_held = (
+		_cut_button.is_held and not _fighter.is_rolling and not _fighter.is_staggered
+	)
 
 
 ## O rastro sai da lâmina que bate: a da direita, a da esquerda ou as duas.

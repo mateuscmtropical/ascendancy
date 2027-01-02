@@ -67,7 +67,18 @@ static func muzzle_of(creature: Creature, move: Dictionary, otherwise: Vector3) 
 		):
 			return otherwise
 
-	return spot if spot.distance_to(otherwise) < STRAY * creature.body_size().y else otherwise
+	if spot.distance_to(otherwise) >= STRAY * creature.body_size().y:
+		return otherwise
+
+	if spot.distance_squared_to(otherwise) > 0.0001 and creature.is_inside_tree():
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			otherwise, spot, Destruction.WORLD_LAYER
+		)
+
+		if not creature.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+			return otherwise
+
+	return spot
 
 
 ## O ponto preso ao osso, contado dele ou do modelo em repouso.
