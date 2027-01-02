@@ -22,6 +22,8 @@ const MOTE_COLOR: Color = Color(1.0, 0.84, 0.5)
 const MOTES: int = 34
 const MOTE_SECONDS: float = 2.6
 const MOTE_METRES: float = 0.09
+const WHOOSH_SOUND: AudioStream = preload("res://art/audio/gust.tres")
+const WHOOSH_LOUDNESS: float = 120.0
 
 static var _wisps: NoiseTexture2D
 
@@ -50,6 +52,10 @@ func _init(room: BossRoom = null) -> void:
 func close_in() -> void:
 	visible = true
 	_fade(0.0, 1.0)
+	if is_inside_tree():
+		Destruction.play_sound_at(WHOOSH_SOUND, global_position, WHOOSH_LOUDNESS, self).pitch_scale = (
+			0.65
+		)
 
 
 func lift() -> void:
@@ -57,6 +63,10 @@ func lift() -> void:
 		return
 
 	_fade(1.0, 0.0)
+	if is_inside_tree():
+		Destruction.play_sound_at(WHOOSH_SOUND, global_position, WHOOSH_LOUDNESS, self).pitch_scale = (
+			0.95
+		)
 	_tween.tween_callback(hide)
 
 

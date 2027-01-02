@@ -25,6 +25,8 @@ const PROFILE: Array[Vector2] = [
 ]
 ## And of a wave of fire: a wall.
 const WALL: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(1.02, 1.0)]
+const FIRE_LOUD: float = 280.0
+const FIRE_PITCH: Vector2 = Vector2(0.88, 0.74)
 
 static var _crest: ArrayMesh
 static var _wall: ArrayMesh
@@ -74,6 +76,11 @@ func tint(color: Color) -> void:
 func burn(is_raging: bool) -> void:
 	_set_alight(self)
 	set_instance_shader_parameter(KnightPower.HUE, float(is_raging))
+
+	if is_inside_tree():
+		Destruction.play_sound_at(KnightPyre.SOUND, global_position, FIRE_LOUD, self).pitch_scale = (
+			FIRE_PITCH.y if is_raging else FIRE_PITCH.x
+		)
 
 
 ## A wall of fire that only stands there, for who draws it before its time (KnightStorm.warm).

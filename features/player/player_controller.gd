@@ -515,13 +515,7 @@ func _on_move_started(_move: UnarmedFighter.Move) -> void:
 
 
 func _on_swing_started(_attack: UnarmedFighter.Attack) -> void:
-	var sound: AudioStream = BlowSounds.swing_of(_fighter)
-
-	# Trocar o stream corta o som que está tocando: só troca quando muda.
-	if _swings.stream != sound:
-		_swings.stream = sound
-
-	_swings.play()
+	BlowSounds.play_swing(get_parent(), _fighter, _swings, global_position + Vector3.UP)
 
 
 ## Por onde a lâmina passou no golpe de agora (WeaponHands.blade_sweep): quem apanha desenha a

@@ -204,6 +204,8 @@ func _come_back() -> void:
 	_back = INF
 	_model.vanish(false)
 	KnightBolt.glare(_world, _boss.global_position + Vector3.UP * CHEST, _color, GLARE)
+	if _boss.is_inside_tree():
+		Destruction.play_sound_at(SNAP, _boss.global_position, SNAP_LOUD, _boss).pitch_scale = 1.2
 
 
 func _face(spot: Vector3) -> void:

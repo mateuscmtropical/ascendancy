@@ -98,6 +98,7 @@ func _ready() -> void:
 	add_child(_root)
 	add_to_group(AdminPanel.MOUSE_GROUP)
 	_sound.stream = LEVEL_UP_SOUND
+	_sound.bus = &"Effects"
 	add_child(_sound)
 	_fanfare.stream = FANFARE
 	_fanfare.bus = &"Music"

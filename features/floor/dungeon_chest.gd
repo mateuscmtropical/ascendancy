@@ -17,6 +17,9 @@ const OPEN_SECONDS: float = 0.9
 ## How long it stays open before it shuts on what did not fit. Number of Claude.
 const REFUSED_SECONDS: float = 0.6
 const COINS: String = "coins"
+const OPEN_SOUND: AudioStream = preload("res://art/audio/hit_wood.tres")
+const OPEN_LOUDNESS: float = 60.0
+const OPEN_PITCH: float = 0.85
 const LOOT: Dictionary[StringName, int] = {&"health_potion": 3, &"stamina_potion": 2}
 
 var switch: DungeonSwitch
@@ -108,6 +111,10 @@ func restore() -> void:
 func _open() -> void:
 	_motion = create_tween()
 	_turn_lid(LID_ANGLE)
+	if is_inside_tree():
+		Destruction.play_sound_at(OPEN_SOUND, global_position, OPEN_LOUDNESS, self).pitch_scale = (
+			OPEN_PITCH
+		)
 	opened.emit()
 
 	for hero in switch.get_overlapping_bodies():
