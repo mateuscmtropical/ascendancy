@@ -96,12 +96,10 @@ func is_armed() -> bool:
 func set_armed(should_arm: bool) -> void:
 	if should_arm == _is_armed or (should_arm and not _gear.has_any()):
 		return
-
 	_is_armed = should_arm
 	_fighter.cancel()
 	_fighter.set_blocking(false)
 	_model.stop_upper_body()
-
 	_place_weapons(_model.draw_blend)
 
 
@@ -127,6 +125,7 @@ func _start_switch(clip: StringName, should_arm: bool, grab_seconds: float) -> v
 	_fighter.set_blocking(false)
 	_attack_after_draw = &""
 	_switching_to_armed = should_arm
+	GearSounds.play_switch(self, should_arm)
 	grab_seconds = BackPoses.grab_seconds(clip, _gear, grab_seconds)
 	_switch.start(_model, BackPoses.gesture(clip, _gear, _model.skeleton()), grab_seconds)
 
@@ -168,12 +167,9 @@ func animation_for(animation: StringName) -> StringName:
 func clip_for(animation: StringName) -> StringName:
 	if not _is_armed:
 		return animation
-
 	var steps: Dictionary = ShieldPoses.BLOCK_STEPS_BY_TWO_HAND[_is_shield_two_handed]
-
 	if _fighter.is_blocking() and steps.has(animation):
 		return steps[animation]
-
 	return _gear.stance_clip(hold(), animation)
 
 
@@ -340,6 +336,8 @@ func _attack_after_draw_if_asked() -> void:
 
 
 func _block(should_block: bool) -> void:
+	if should_block and not _fighter.is_blocking():
+		GearSounds.play_shield_raise(self)
 	_fighter.set_blocking(should_block)
 	_show_guard()
 
@@ -405,12 +403,14 @@ func _set_grip(wants_two_hands: bool, is_shield_two_handed: bool) -> void:
 		is_two_handed
 	)
 
+	var next: Array[bool] = [is_two_handed, is_shield_two_handed]
+	var prev: Array[bool] = [_is_two_handed, _is_shield_two_handed]
 	_block(false)
-	_grip_after_switch = [is_two_handed, is_shield_two_handed]
-
+	_grip_after_switch = next
 	if _is_armed and clip != &"":
 		_start_switch(clip, true, WeaponPoses.GRAB_SECONDS_BY_GRIP_CLIP[clip])
 	else:
+		GearSounds.play_grip_if(self, _is_armed and next != prev)
 		_take_grip()
 
 

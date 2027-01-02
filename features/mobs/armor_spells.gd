@@ -35,6 +35,12 @@ const TRAIL_SPIN: float = 17.0
 const WAKE: Vector2 = Vector2(7.0, 0.42)
 const WAKE_METRES: float = 0.62
 const BURST_SOUND: AudioStream = preload("res://art/audio/arcane_burst.tres")
+const FLIGHT_SOUND: AudioStream = preload("res://art/audio/arcane_flight.wav")
+const FLIGHT_CHANNEL: StringName = &"arcane_flight"
+const FLIGHT_BUDGET_GAP: float = 0.08
+const FLIGHT_DB: float = -8.0
+const FLIGHT_UNIT_SIZE: float = 4.0
+const FLIGHT_MAX_DISTANCE: float = 28.0
 ## O som do estouro, acima do de um golpe com essa força: a -16 dB ele quase não se ouvia.
 const BURST_BOOST_DB: float = 12.0
 ## As faíscas onde ele bate.
@@ -82,6 +88,7 @@ var _winder: Node3D = Node3D.new()
 var _has_opened: bool = false
 var _seconds: float = 0.0
 var _flown: float = 0.0
+var _flight: AudioStreamPlayer3D
 
 
 ## at: para onde; vazio, o peito do herói.
@@ -212,7 +219,30 @@ func _ready() -> void:
 	_nose.add_child(_wake())
 	_nose.add_child(_winder)
 	_stretch(0.0)
+	_start_flight()
 	_hero = ShotContact.hero_in(get_tree())
+
+
+func _start_flight() -> void:
+	if not VoiceBudget.claim(FLIGHT_CHANNEL, FLIGHT_BUDGET_GAP):
+		return
+
+	_flight = AudioStreamPlayer3D.new()
+	_flight.name = &"FlightSound"
+	_flight.stream = FLIGHT_SOUND
+	_flight.bus = Destruction.SOUND_BUS
+	_flight.volume_db = FLIGHT_DB
+	_flight.unit_size = FLIGHT_UNIT_SIZE
+	_flight.max_distance = FLIGHT_MAX_DISTANCE
+	_flight.autoplay = true
+	add_child(_flight)
+
+
+func _stop_flight() -> void:
+	if is_instance_valid(_flight):
+		_flight.stop()
+		_flight.queue_free()
+		_flight = null
 
 
 func _process(delta: float) -> void:
@@ -438,4 +468,5 @@ func _burst(at: Vector3, way: Vector3, stone: Vector3 = Vector3.ZERO) -> void:
 	Destruction.boost(
 		Destruction.play_sound_at(BURST_SOUND, at, energy, self), BURST_BOOST_DB * size
 	)
+	_stop_flight()
 	queue_free()
