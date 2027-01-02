@@ -14,6 +14,23 @@ func after_all() -> void:
 	_keep.free()
 
 
+func test_the_keep_has_all_its_statues_even_if_the_armor_loaded_first() -> void:
+	var expected: int = 0
+	var found: int = 0
+
+	for listed: Array in _keep.plan.data["statues"]:
+		if _keep.regions.has(listed[0]):
+			expected += 1
+
+	for region: Node3D in _keep.regions.values():
+		for child: Node in region.get_children():
+			if child is LivingArmorModel and child.is_statue:
+				found += 1
+
+	assert_gt(expected, 0)
+	assert_eq(found, expected)
+
+
 func test_every_piece_has_relief_and_roughness_maps() -> void:
 	var flat: Dictionary[String, bool] = {}
 

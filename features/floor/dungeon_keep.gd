@@ -12,7 +12,6 @@ const KITS: Array[String] = [
 	"res://art/dungeons/cave_kit.glb",
 	KeepWorks.KIT,
 ]
-const STATUE_SCENE: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const GATE_RISE: float = 3.0
 const LEVER_ASIDE: float = 1.3
 const LEVER_BACK: float = 1.6
@@ -85,6 +84,8 @@ const FIRES: Dictionary[String, Array] = {
 ## Toda tocha queima, mas só acende o chão quem está a isto do fogo aceso mais perto (m).
 const LIGHT_GAP: float = 13.0
 
+static var _statue_scene: PackedScene
+
 var plan: KeepPlan
 var regions: Dictionary[String, Node3D] = {}
 var chests: Array[DungeonChest] = []
@@ -94,6 +95,15 @@ var works: KeepWorks
 
 var _kit: DungeonKit
 var _pieces_by_region: Dictionary[String, Array] = {}
+
+
+## A cena da armadura também carrega os scripts do castelo. Um preload durante essa
+## leitura circular guardava uma PackedScene vazia, sem estátuas nem seus sólidos.
+static func new_statue() -> LivingArmorModel:
+	if _statue_scene == null:
+		_statue_scene = load(CreatureBody.model_path_for(Creature.Species.LIVING_ARMOR))
+
+	return _statue_scene.instantiate()
 
 
 ## letters: os trechos a montar ("ABH"); vazio, todos.
@@ -290,7 +300,7 @@ func _add_statue(listed: Array) -> void:
 	if not regions.has(listed[0]):
 		return
 
-	var statue: LivingArmorModel = STATUE_SCENE.instantiate()
+	var statue: LivingArmorModel = new_statue()
 
 	statue.is_statue = true
 	statue.rest_pose = listed[1]
