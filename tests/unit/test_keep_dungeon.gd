@@ -196,7 +196,7 @@ func test_the_boss_sits_on_the_throne_until_the_hero_comes() -> void:
 	# O levantar começa sentado, e não ajoelhado, e acaba de pé.
 	await wait_seconds(0.1)
 	assert_lt(_in_front_of(throne, knight, "pelvis").distance_to(seated), 0.1)
-	await wait_seconds(1.9)
+	await wait_seconds(BossEntrance.seconds_of(fight.boss) - 0.3)
 	assert_gt(_in_front_of(throne, knight, "pelvis").z, SLAB_FRONT, "down from the throne")
 	assert_gt(_in_front_of(throne, knight, "pelvis").y, seated.y)
 	assert_eq(knight.arms().in_hand, KnightArms.DAGGERS, "the first phase is of the daggers")

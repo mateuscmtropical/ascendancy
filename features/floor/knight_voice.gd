@@ -4,8 +4,8 @@ extends CreatureVoice
 ## aço quando o golpe do herói não entra, o baque no chão, o brado do berserk e a queda. Gravações
 ## CC0 do repo, misturadas em tools_src/compose_knight_sounds.py. No lugar do grito de bandido a
 ## cada golpe (dono, 21/12: "efeito sonoro é estranho e pouco"), só o fôlego do começo do golpe.
-## Correndo, cada pé soa quando toca o chão (KnightWake). Dono, 28/12: os sons dele seguem os da
-## luta que ele mandou. Volumes e passada são números do Claude.
+## Correndo ou vindo do trono, cada pé soa quando toca o chão (KnightWake). Dono, 28/12: os sons
+## dele seguem os da luta que ele mandou. Volumes e passada são números do Claude.
 
 const SET_PATH: String = "res://art/audio/knight/knight_%s.tres"
 ## Metros andados entre um passo e outro, no tamanho dele, e o quadro que anda mais que JUMP não é
@@ -21,6 +21,7 @@ const BURNING_SIZE: float = 2.5
 const VOLUMES: Dictionary[StringName, float] = {
 	&"step": -8.0,
 	&"stride": -6.0,
+	&"march": -1.0,
 	&"rush": -1.0,
 	&"effort": -7.0,
 	&"cut_daggers": 0.0,
@@ -29,13 +30,19 @@ const VOLUMES: Dictionary[StringName, float] = {
 	&"blaze": 1.0,
 	&"draw_daggers": -2.0,
 	&"draw_sword": 1.0,
+	&"plant": 6.0,
+	&"call": 2.0,
+	&"rip": 4.0,
+	&"catch": 5.0,
 	&"ward": 0.0,
 	&"slam": 2.0,
 	&"roar": 6.0,
 	&"fall": 3.0,
 }
 ## O grito e a queda são da arena inteira.
-const FAR_SOUNDS: Array[StringName] = [&"roar", &"fall", &"slam"]
+const FAR_SOUNDS: Array[StringName] = [
+	&"roar", &"fall", &"slam", &"plant", &"call", &"rip", &"catch", &"march"
+]
 const FAR_UNIT_SIZE: float = 14.0
 
 var _cue_players: Dictionary[StringName, AudioStreamPlayer3D] = {}
@@ -64,7 +71,7 @@ func _process(_delta: float) -> void:
 	_walked += moved if moved < JUMP else 0.0
 	_burn(0.0 if _model == null else _model.arms().burning())
 
-	if _model != null and _model.wake().is_streaming():
+	if _model != null and _model.wake().is_heard_treading():
 		_walked = 0.0
 	elif _walked >= STRIDE:
 		_walked = 0.0
@@ -134,8 +141,13 @@ func _find_model() -> void:
 	if not found.is_empty():
 		_model = found[0]
 		_model.drew.connect(_cue_draw)
-		_model.wake().trod.connect(cue.bind(&"stride"))
+		_model.cued.connect(cue)
+		_model.wake().trod.connect(_cue_tread)
 		_model.wake().leapt.connect(cue.bind(&"rush"))
+
+
+func _cue_tread() -> void:
+	cue(&"march" if _model.wake().is_marching() else &"stride")
 
 
 ## The weapon that came to his hands, and its power as it takes.

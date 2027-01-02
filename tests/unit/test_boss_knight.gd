@@ -108,22 +108,22 @@ func test_he_starts_with_two_daggers_and_the_sword_on_his_back() -> void:
 	assert_eq(_player.get_animation(&"Idle"), KnightModel.STRIDE.get_animation(&"Dagger_Idle"))
 
 
-func test_he_puts_the_daggers_away_and_draws_the_sword() -> void:
-	var clip: Animation = _player.get_animation(KnightModel.DRAW_CLIP)
+func test_he_puts_the_daggers_away_and_calls_the_sword() -> void:
+	var clip: Animation = _player.get_animation(KnightModel.CALL_CLIP)
 
 	assert_almost_eq(
 		clip.length, BossCatalog.of(&"boss_2")["vows"][2]["seconds"], 0.1, "as long as the change"
 	)
-	_player.play(KnightModel.DRAW_CLIP)
+	_player.play(KnightModel.CALL_CLIP)
 	_player.seek(1.0, true)
 	_model._process(0.0)
 	assert_eq(_model.arms().in_hand, &"", "between the two")
-	_player.seek(1.5, true)
+	_player.seek(KnightSwordPost.CAUGHT + 0.05, true)
 	_model._process(0.0)
 
 	assert_eq(_model.arms().in_hand, KnightArms.SWORD)
 	assert_eq(_model.arms().tips().size(), 1)
-	assert_eq(_player.current_animation, String(KnightModel.DRAW_CLIP), "the gesture goes on")
+	assert_eq(_player.current_animation, String(KnightModel.CALL_CLIP), "the gesture goes on")
 	assert_eq(_player.get_animation(&"Idle"), KnightModel.GREAT_SWORD.get_animation(&"Sword_Idle"))
 
 

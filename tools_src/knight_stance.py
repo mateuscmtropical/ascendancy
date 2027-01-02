@@ -1,11 +1,11 @@
 """How the forsworn knight stands and walks with the great sword in his hands: low and still on guard, and then tall, slow and heavy,
-with the blade trailing behind him. Made into clips by knight_greatsword.py.
+with the blade trailing behind him; and how he comes down the hall from his throne, a dagger in each hand. Made into clips by knight_greatsword.py.
 """
 
 import numpy as np
 
 from clip_poses import RATE, SIDES, Pose, about, ease, times
-from knight_blows import BLADE, GUARD_HIPS, GUARD_LEFT, GUARD_RIGHT, TURN
+from knight_blows import BLADE, GUARD_HIPS, GUARD_LEFT, GUARD_RIGHT, TURN, UNDER, Shape
 from sword_flow import Sources, off_the_floor, posed, stepping, watching
 
 # How long a breath and a pair of steps take (s) and how far he walks in a second of the clip (m, CreatureStride).
@@ -16,6 +16,9 @@ SUPPORT, LANDS, ASIDE = 7.0 / 12.0, 0.45, 0.15
 SOLE = 0.2
 # How near the ground (m) the blade trails.
 TRAILS = 0.05
+# The way from the throne to the hero, with a dagger in each hand: how long a pair of steps takes (s), how far he walks in a
+# second of the clip (m, CreatureStride) and where a foot lands: ahead and to its side (m).
+MARCH, MARCH_SPEED, MARCH_LANDS, MARCH_ASIDE = 1.3, 1.4, 0.5, 0.13
 
 
 def on_guard(sources: Sources, phase: float = 0.0) -> Pose:
@@ -33,7 +36,7 @@ def on_guard(sources: Sources, phase: float = 0.0) -> Pose:
     )
 
 
-def foot_of(side: str, phase: float) -> tuple:
+def foot_of(side: str, phase: float, pace: float = WALK_SPEED * PACES, lands: float = LANDS, aside: float = ASIDE) -> tuple:
     """(to his left, over the ground, ahead; turn to his left, heel) of a foot, from when it lands. On the ground it goes back as fast
     as he goes ahead."""
     swing = float(np.clip((phase - SUPPORT) / (1.0 - SUPPORT), 0.0, 1.0))
@@ -42,7 +45,7 @@ def foot_of(side: str, phase: float) -> tuple:
     arc = np.sin(np.pi * swing) ** 2
     out = 1.0 if side == "l" else -1.0
 
-    return (out * (ASIDE + 0.025 * arc), 0.075 * arc * (1.4 - swing) + SOLE * np.sin(toes), LANDS + WALK_SPEED * PACES * (ease(swing) - phase), out * 0.12, heel - toes)
+    return (out * (aside + 0.025 * arc), 0.075 * arc * (1.4 - swing) + SOLE * np.sin(toes), lands + pace * (ease(swing) - phase), out * 0.12, heel - toes)
 
 
 def on_the_way(sources: Sources, phase: float) -> Pose:
@@ -64,6 +67,37 @@ def on_the_way(sources: Sources, phase: float) -> Pose:
     return watching(pose)
 
 
+def shaped(sources: Sources, shape: Shape) -> Pose:
+    pose = posed(sources, "_Free", *shape[:6], UNDER, shape.free).hand("l", shape.free, shape.out, shape.edge)
+
+    if shape.is_fist:
+        for name in pose.rig.children("hand_l")[1:]:
+            pose.turns[pose.rig.at[name]] = sources.guards["_Dual"].turns[pose.rig.at[name]]
+
+        pose.touch()
+
+    return pose
+
+
+def marching(sources: Sources, phase: float) -> Pose:
+    """At that part of a pair of steps of the march, from when the left foot lands: tall and in no hurry, the chest open and the head
+    bowed at the prey, the arms hanging wide with the points of the daggers down. All of his weight comes down with each step, and
+    what hangs from the shoulders comes after it."""
+    angle = TURN * phase
+    lands = np.cos(2.0 * (angle - 0.55))
+    swing, late = np.cos(angle - 0.25), np.cos(angle - 0.75)
+    hips, turn = (0.05 * np.sin(angle - 0.1), 0.895 - 0.022 * lands, -0.03), -0.13 * np.cos(angle)
+    pose = shaped(sources, Shape(
+        hips, turn, (0.1 * swing, 0.03 + 0.02 * lands, 0.035 * np.sin(angle - 0.25)),
+        (-0.47, 0.8 - 0.012 * lands, 0.03 - 0.13 * late), (-0.6, 0.0, -0.8), (-0.32, -0.8, 0.5 - 0.12 * late),
+        (0.47, 0.8 - 0.012 * lands, 0.03 + 0.13 * late), (0.6, 0.0, -0.8), (0.32, -0.8, 0.5 + 0.12 * late), True,
+    ))
+    tilt = times(about((0, 1, 0), turn), about((0, 0, 1), 0.045 * np.sin(angle)))
+    feet = {side: foot_of(side, (phase + late) % 1.0, MARCH_SPEED * MARCH, MARCH_LANDS, MARCH_ASIDE) for side, late in (("l", 0.0), ("r", 0.5))}
+
+    return watching(stepping(pose, np.array(hips), times(tilt, sources.rig.rest_world[1][sources.rig.at["pelvis"]]), feet))
+
+
 def stood(sources: Sources) -> dict:
     """The clips, by name, one pose for each key."""
     looped = lambda seconds: np.arange(round(seconds * RATE) + 1) / round(seconds * RATE)
@@ -71,4 +105,5 @@ def stood(sources: Sources) -> dict:
     return {
         "Sword_Idle_Loop": [on_guard(sources, phase) for phase in looped(BREATH)],
         "Sword_Walk_Loop": off_the_floor([on_the_way(sources, phase) for phase in looped(PACES)], BLADE, TRAILS),
+        "March_Loop": [marching(sources, phase) for phase in looped(MARCH)],
     }

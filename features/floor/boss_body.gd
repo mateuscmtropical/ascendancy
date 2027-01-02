@@ -19,6 +19,7 @@ const MOST_BEHIND: float = 0.05
 ## Out of a blow he takes this long (s) to slip into his step (PoseFade). The blend of the
 ## AnimationPlayer goes round by the pose at rest: it flicked the blade ahead of him and back.
 const WALK_OFF_SECONDS: float = 0.3
+const MARCH_CLIP: StringName = &"March"
 
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
@@ -37,6 +38,8 @@ var ribbon: Color = Color.TRANSPARENT
 ## A que altura (m) ele está num voo (fly): é lá que se mira nele e se acerta nele, e debaixo dele
 ## não há ninguém.
 var aloft: float = 0.0
+## He comes to the fight walking (BossEntrance), with a step of his own.
+var is_marching: bool = false
 
 var _trappings: Array[MeshInstance3D] = []
 ## O golpe que segue quando o clipe de ligação acaba, e em que segundo dele.
@@ -299,7 +302,22 @@ func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
 		_animation_player.play(gait, 0.0)
 
 	_walks_off = false
+
+	if is_marching and not _is_busy and _animation_player.has_animation(MARCH_CLIP):
+		_march(ground_speed)
+
+		return
+
 	super(ground_speed, walk_speed, is_wary)
+
+
+func _march(ground_speed: float) -> void:
+	_animation_player.speed_scale = CreatureStride.playback_speed(
+		_model_name, MARCH_CLIP, ground_speed, _model_scale * scale.x
+	)
+
+	if _animation_player.current_animation != MARCH_CLIP:
+		_animation_player.play(MARCH_CLIP, BLEND_SECONDS)
 
 
 ## The first of the layers over his clips, for who has the bones of a man.

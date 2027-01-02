@@ -2,8 +2,9 @@ class_name KnightModel
 extends Node3D
 ## Corpo do Cavaleiro renegado (boss_2): a armadura de art/bosses/forsworn_knight.glb sobre o
 ## esqueleto do herói, com as armas dele (KnightArms) e a capa de pregas
-## (CapeDrape). Começa com duas adagas e, no clipe da troca (DRAW_CLIP), guarda as duas e puxa a
-## espada grande das costas (dono, 21/12). Os golpes têm o nome do BossCatalog e são clipes só dele
+## (CapeDrape). Crava a espada grande no chão ao levantar do trono, luta com duas adagas e, no clipe
+## da troca (CALL_CLIP), guarda as duas e a chama: ela voa até a mão dele (KnightSwordPost; dono,
+## 01/01). Os golpes têm o nome do BossCatalog e são clipes só dele
 ## (tools_src/boss_knight_moves.py); guarda e passo mudam com a arma. Os olhos brilham azul e o
 ## poder que corre nas fendas das placas e na lâmina vem nos .glb (PowerWisps); nas mãos dele as
 ## adagas têm raio e a espada, fogo azul (KnightPower; dono, 01/01). Na última fase (kindle) tudo
@@ -12,6 +13,8 @@ extends Node3D
 
 ## Uma arma chegou às mãos no meio de um golpe ou da troca de fase.
 signal drew(weapon: StringName)
+## Something of his is heard, by the names of KnightVoice.
+signal cued(what: StringName)
 
 ## Guard and walk with the daggers (tools_src/bake_knight_stride.gd).
 const STRIDE: AnimationLibrary = preload("res://art/animations/knight_stride.res")
@@ -67,22 +70,22 @@ const SPIN_SECONDS: Dictionary[StringName, Vector2] = {
 }
 ## Lying in the air he goes round twice, a turn for each cut.
 const TURNS: Dictionary[StringName, float] = {&"whirling_fangs": 2.0}
-const DRAW_CLIP: StringName = &"Draw_Sword"
+const CALL_CLIP: StringName = &"Call_Sword"
 ## Seated on his throne with the great sword across his knees, and how he leaves it: the sword goes
-## to his back and the daggers come out (tools_src/knight_throne.py).
+## into the floor and the daggers come out (tools_src/knight_throne.py).
 const SEATED_CLIP: StringName = &"Throne"
 const LEAVING_CLIP: StringName = &"Throne_Rise"
 ## Clipes em que ele troca de arma: a que entra, e quando uma sai das mãos e a outra entra (os
 ## quadros em tools_src/knight_dagger_moves.py e knight_sword_moves.py).
 const SWAP_WEAPONS: Dictionary[StringName, StringName] = {
-	DRAW_CLIP: KnightArms.SWORD,
+	CALL_CLIP: KnightArms.SWORD,
 	LEAVING_CLIP: KnightArms.DAGGERS,
 	&"drawn_judgement": KnightArms.SWORD,
 	&"drawn_fangs": KnightArms.DAGGERS,
 }
 const SWAP_SECONDS: Dictionary[StringName, Vector2] = {
-	DRAW_CLIP: Vector2(0.9, 1.4),
-	LEAVING_CLIP: Vector2(37.0 / 30.0, 49.0 / 30.0),
+	CALL_CLIP: Vector2(14.0 / 30.0, KnightSwordPost.CAUGHT),
+	LEAVING_CLIP: Vector2(68.5 / 30.0, 107.0 / 30.0),
 	&"drawn_judgement": Vector2(8.0 / 30.0, 0.5),
 	&"drawn_fangs": Vector2(8.0 / 30.0, 0.5),
 }
@@ -109,6 +112,8 @@ var _wake: KnightWake
 var _flash: KnightFangFlash = KnightFangFlash.new(KnightArms.FANG_COLORS)
 var _flare: KnightSwordFlare
 var _storm: KnightStormWake
+## Where the great sword stands while he fights with the daggers.
+var _post: KnightSwordPost
 var _sword: Node3D = SWORD.instantiate()
 var _is_cutting: bool = false
 ## He waits on a throne: his clip of rising is the one that leaves it.
@@ -143,6 +148,9 @@ func _ready() -> void:
 	add_child(_flare)
 	_storm = KnightStormWake.new(self, skeleton, _sword, KnightWake.MARK_COLOR)
 	add_child(_storm)
+	_post = KnightSwordPost.new(self, _arms, _sword)
+	_post.cued.connect(cued.emit)
+	add_child(_post)
 	_animation_player.play(&"Idle")
 
 
@@ -156,6 +164,9 @@ func _process(delta: float) -> void:
 	# the stop of a blow (HitFreeze) is a stop for what his blades draw too
 	var drawn: float = delta if _animation_player.active else 0.0
 
+	if clip == CALL_CLIP and _arms.in_hand != KnightArms.SWORD:
+		_post.answer(before, seconds)
+
 	_arms.stream(_wake.is_streaming(), drawn)
 	_arms.cut(_is_cutting or _wake.is_wheeling())
 	_flash_blades(clip, before, seconds)
@@ -167,8 +178,8 @@ func _process(delta: float) -> void:
 	_clip = clip
 	_seconds = seconds
 	_flare.follow(
-		_arms.in_hand == KnightArms.SWORD,
-		_is_cutting or _wake.is_wheeling(),
+		_arms.in_hand == KnightArms.SWORD or _arms.is_sword_left(),
+		_is_cutting or _wake.is_wheeling() or _arms.is_loose,
 		global_position.y - risen,
 		drawn
 	)
@@ -219,6 +230,9 @@ func _under(tip: Node3D) -> Vector3:
 func arm(weapon: StringName) -> void:
 	if _arms.in_hand == weapon:
 		return
+
+	if weapon == KnightArms.SWORD:
+		_post.rest(_animation_player.current_animation == CALL_CLIP)
 
 	# Se a morte interrompeu a troca, ele cai com a arma na mão e o poder apagado.
 	_arms.take(weapon, _animation_player.current_animation not in CreatureBody.DEATH_CLIPS)
@@ -346,7 +360,10 @@ func _change_arms(weapon: StringName, times: Vector2, seconds: float) -> void:
 		if weapon == KnightArms.SWORD:
 			_flare.catch_fire()
 	elif seconds >= times.x and _arms.in_hand != &"":
-		_arms.take(&"")
+		if times == SWAP_SECONDS[LEAVING_CLIP]:
+			_post.drive_in()
+		else:
+			_arms.take(&"")
 
 
 ## Uma cópia só deste cavaleiro do material de nome material_name, já posta na malha.

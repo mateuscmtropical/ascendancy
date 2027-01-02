@@ -108,25 +108,25 @@ func test_each_link_starts_where_the_blow_before_is_held() -> void:
 		_assert_as(held, link)
 
 
-## From the throne, with the great sword that lies across his knees, to the floor before it, with
-## the daggers he fights with first.
+## From the throne, with the great sword that lies across his knees, to the floor before it, where
+## he leaves it, and into the first step of his march with the daggers.
 func test_he_rises_from_where_he_sits_into_his_guard() -> void:
 	var seat: String = CLIPS + KnightModel.SEATED_CLIP
 	var rise: String = CLIPS + KnightModel.LEAVING_CLIP
+	var lasts: float = BossCatalog.BOSSES[&"boss_2"]["rise_seconds"]
 	var held: Array
 
-	_poser._player.add_animation_library("stride", KnightModel.STRIDE)
-	assert_almost_eq(_poser.length_of(rise), Boss.RISE_SECONDS, SAMPLE_SECONDS)
+	assert_almost_eq(_poser.length_of(rise), lasts, SAMPLE_SECONDS)
 	_poser.pose(seat, 0.0)
 	held = _marks()
 	_poser.pose(rise, 0.0)
 	_assert_as(held, "seated")
-	_poser.pose("stride/Dagger_Idle", 0.0)
+	_poser.pose(CLIPS + "March", 0.0)
 	held = _marks()
-	_poser.pose(rise, Boss.RISE_SECONDS)
-	_assert_as(held, "on guard", GUARD_METRES)
+	_poser.pose(rise, lasts)
+	_assert_as(held, "setting out", GUARD_METRES)
 	_assert_clear(KnightModel.SEATED_CLIP, _poser.length_of(seat))
-	# the last of it is the blade going down behind his shoulder
+	# the last of it is the blade going into the floor
 	_assert_clear(
 		KnightModel.LEAVING_CLIP, KnightModel.SWAP_SECONDS[KnightModel.LEAVING_CLIP].x - 0.1
 	)
