@@ -53,6 +53,9 @@ func _process(delta: float) -> void:
 		return
 
 	_seconds -= TICK
+	if burning.is_empty():
+		return
+
 	# Sem tipo em beast: o bicho que saiu da cena em chamas já não é Creature, e o tipo daria erro.
 	burning = burning.filter(
 		func(beast: Variant) -> bool: return is_instance_valid(beast) and not beast.vitals.is_dead()

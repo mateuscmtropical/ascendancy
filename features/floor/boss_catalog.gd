@@ -141,6 +141,14 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"hurry": 1.7,
 		"returns": KnightReturns.BY_CLIP,
 		"voice": "res://features/floor/knight_voice.gd",
+		"music":
+		{
+			"main": "res://art/audio/music/temas/aldric_theme.ogg",
+			"climax": "res://art/audio/music/temas/aldric_climax.ogg",
+			"climax_phase": 3,
+			"climax_offset": 42.785,
+			"coda": "res://art/audio/music/temas/aldric_coda.ogg",
+		},
 		"prize": &"oathbreaker",
 		"set": BossPrizes.KNIGHT_SET,
 		"moves": KnightMoves.MOVES,

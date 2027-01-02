@@ -96,11 +96,12 @@ static func origin_of(boss_id: StringName, spot: Vector2) -> Vector2:
 
 
 static func is_near_one(layout: FloorLayout, point: Vector2) -> bool:
-	var found: Dictionary[StringName, Vector2] = spots(layout)
+	for index in mini(layout.bosses.size(), BOSS_IDS.size()):
+		var boss: StringName = BOSS_IDS[index]
 
-	return found.keys().any(
-		func(boss: StringName) -> bool:
-			var away: Vector2 = (point - found[boss]).abs()
-
-			return maxf(away.x, away.y) < BY_BOSS[boss].get("keep_out", KEEP_OUT)
-	)
+		if not BY_BOSS.has(boss):
+			continue
+		var away: Vector2 = (point - FloorLayout.spot_of(layout.bosses[index])).abs()
+		if maxf(away.x, away.y) < BY_BOSS[boss].get("keep_out", KEEP_OUT):
+			return true
+	return false

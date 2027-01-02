@@ -16,6 +16,8 @@ const JUMP: float = 1.0
 ## and how far (m) that is (owner, 01/01: fire on the great sword).
 const BURNING: AudioStream = preload("res://art/audio/fire_loop.wav")
 const BURNING_DB: float = -14.0
+const BURNING_RAGE_DB: float = 3.0
+const BURNING_RAGE_PITCH: float = 0.82
 const BURNING_SIZE: float = 2.5
 ## Som -> volume (dB) sobre o das vozes.
 const VOLUMES: Dictionary[StringName, float] = {
@@ -93,6 +95,9 @@ func cue(what: StringName) -> void:
 	if what == &"cut":
 		named = &"cut_sword" if _model == null else StringName("cut_%s" % _model.arms().in_hand)
 		_cue_power()
+	elif what == &"roar" and _model != null and _model.is_kindled():
+		cue(&"blaze")
+		cue(&"crackle")
 
 	if VOLUMES.has(named) and is_inside_tree():
 		_player_of(named).play()
@@ -113,7 +118,11 @@ func _cue_power() -> void:
 
 
 func _burn(share: float) -> void:
-	_burning.volume_db = BURNING_DB + linear_to_db(maxf(share, 0.001))
+	var is_raging: bool = _model != null and _model.is_kindled()
+	var base_db: float = BURNING_DB + (BURNING_RAGE_DB if is_raging else 0.0)
+
+	_burning.pitch_scale = BURNING_RAGE_PITCH if is_raging else 1.0
+	_burning.volume_db = base_db + linear_to_db(maxf(share, 0.001))
 
 	if _burning.playing != (share > 0.0):
 		_burning.playing = share > 0.0

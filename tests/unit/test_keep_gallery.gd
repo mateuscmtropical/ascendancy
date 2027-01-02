@@ -118,6 +118,82 @@ func test_behind_each_of_them_no_archer_sees_him() -> void:
 			assert_false(_hit(eye, chest).is_empty(), "%s from %s" % [piece, listed[3]])
 
 
+## A menos de 5,5 m, mas com a ave no meio, ela ainda precisa contornar a peça para atirar.
+func test_gallery_archer_does_not_flee_from_a_hidden_hero() -> void:
+	var band: HallGuards = _halls.guards[ROOM]
+	var middle: Vector2 = _where("gallery_roc")
+	var archer: Creature
+
+	band.dismiss()
+	band._raise_one(_listed(ArmorTactics.ARCHER)[0])
+	archer = band.band()[0]
+	archer.set_physics_process(false)
+	await wait_physics_frames(1)
+	archer.tactics.post.wait(ArmorPost.WAITS_SECONDS + STEP, archer, true)
+	archer.global_position = _spot(middle + Vector2.UP * 2.65, 0.0)
+	_hero.global_position = _spot(middle + Vector2.DOWN * (STANDS["gallery_roc"] + BEHIND), 0.05)
+	assert_lt(_gap(archer), ArmorSkirmish.FLEES_FROM[ArmorTactics.ARCHER])
+	assert_false(ArmorTactics.sees(archer))
+	archer.tactics._skirmish.move(STEP, archer)
+	assert_false(archer.tactics._skirmish.is_fleeing())
+
+	_hero.global_position = _spot(middle + Vector2.UP * 6.0, 0.05)
+	assert_true(ArmorTactics.sees(archer))
+	archer.tactics._skirmish.move(STEP, archer)
+	assert_true(archer.tactics._skirmish.is_fleeing())
+
+
+func test_gallery_archer_pacing_the_same_ground_still_gives_up() -> void:
+	var band: HallGuards = _halls.guards[ROOM]
+	var middle: Vector2 = _where("gallery_roc")
+	var archer: Creature
+	var half: float = ArmorTactics.LOSE_SECONDS / 2.0
+
+	band.dismiss()
+	band._raise_one(_listed(ArmorTactics.ARCHER)[0])
+	archer = band.band()[0]
+	archer.set_physics_process(false)
+	await wait_physics_frames(1)
+	_hero.global_position = _spot(middle + Vector2.DOWN * (STANDS["gallery_roc"] + BEHIND), 0.05)
+	archer.global_position = _spot(middle + Vector2.UP * 6.0, 0.0)
+	assert_false(archer.tactics.has_lost(half, archer))
+	archer.global_position.z += 2.0
+	assert_false(archer.tactics.has_lost(STEP, archer))
+	archer.global_position.z -= 2.0
+	assert_false(archer.tactics.has_lost(half, archer))
+	archer.global_position.z += 2.0
+	assert_true(archer.tactics.has_lost(half, archer))
+
+
+## Com o relógio da caça correndo de verdade, ela não pode desistir no meio da descida.
+func test_gallery_archers_reach_cover_before_giving_up() -> void:
+	# Recuos longos que antes deixavam o herói ileso por 30 s mesmo com a caça renovada.
+	const SEEDS := [24589, 59813, 64208]
+	var band: HallGuards = _halls.guards[ROOM]
+	var middle: Vector2 = _where("gallery_roc")
+
+	band.dismiss()
+	_listed(ArmorTactics.ARCHER).map(band._raise_one)
+	await wait_physics_frames(2)
+	_hero.global_position = _spot(middle + Vector2.DOWN * (STANDS["gallery_roc"] + BEHIND), 0.05)
+	_combat.vitals.refill()
+
+	for i in band.band().size():
+		var archer: Creature = band.band()[i]
+
+		archer.seed_random(SEEDS[i])
+		archer.alert()
+
+	for frame in roundi(UNTIL_FOUND / STEP):
+		await get_tree().physics_frame
+
+		if _combat.vitals.value(HEALTH) < _combat.vitals.maximum(HEALTH):
+			gut.p("first hit in %.1f s" % ((frame + 1) * STEP))
+			break
+
+	assert_lt(_combat.vitals.value(HEALTH), _combat.vitals.maximum(HEALTH))
+
+
 ## Escondido, mas não a salvo: quem o perde de vista desce do patamar e dá a volta até vê-lo.
 func test_behind_the_great_bird_the_archers_come_for_him() -> void:
 	var band: HallGuards = _halls.guards[ROOM]

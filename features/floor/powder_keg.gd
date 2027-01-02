@@ -37,7 +37,7 @@ var is_thrown: bool = false
 var _look: MeshInstance3D = MeshInstance3D.new()
 var _spark: OmniLight3D = OmniLight3D.new()
 var _hiss: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
-var _solid: StaticBody3D = StaticBody3D.new()
+var _solid: StaticBody3D
 var _ring: WarnRing
 var _clock: float = 0.0
 var _fuse: float = FUSE_SECONDS
@@ -56,6 +56,7 @@ static func make(kit: DungeonKit, thrown: bool = false) -> PowderKeg:
 	keg.add_child(keg._look)
 
 	if not thrown:
+		keg._solid = StaticBody3D.new()
 		DungeonGate.add_solids(keg._solid, kit.shapes_of("keg"))
 		keg.add_child(keg._solid)
 		keg.add_to_group(Destruction.RESTORABLE_GROUP)
@@ -255,6 +256,9 @@ func _ground_at(spot: Vector3) -> float:
 
 
 func _set_solid(is_solid: bool) -> void:
+	if _solid == null:
+		return
+
 	for shape: Node in _solid.get_children():
 		if shape is CollisionShape3D:
 			(shape as CollisionShape3D).set_deferred(&"disabled", not is_solid)

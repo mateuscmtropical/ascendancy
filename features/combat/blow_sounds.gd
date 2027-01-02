@@ -48,17 +48,44 @@ const SWING_BY_ATTACK: Dictionary[UnarmedFighter.Attack, AudioStream] = {
 const KILL_VOLUME_DB: float = -1.0
 const GUARD_VOLUME_DB: float = 1.0
 const HERO_HURT_VOLUME_DB: float = -1.0
+const GRAZE_VOLUME_DB: float = -5.0
+const TWIN_SECOND_VOLUME_DB: float = -4.0
+const TWIN_SECOND_PITCH: float = 1.14
 
 
 ## The air the blow of now cuts.
 static func swing_of(fighter: UnarmedFighter) -> AudioStream:
 	var is_heavy: bool = (
 		fighter.is_two_handed
+		or fighter.current_attack() == UnarmedFighter.Attack.TWIN
 		or fighter.wields_heavy_weapon()
 		or FighterMoves.HEAVY_MOVES.has(fighter.current_move())
 	)
 
 	return SWING_BY_ATTACK.get(fighter.current_attack(), SWING_HEAVY if is_heavy else SWING_LIGHT)
+
+
+## Plays the swing on `player`, plus a second lighter blade layer for power stance (`Attack.TWIN`).
+static func play_swing(
+	world: Node, fighter: UnarmedFighter, player: AudioStreamPlayer3D, point: Vector3
+) -> AudioStreamPlayer3D:
+	var sound: AudioStream = swing_of(fighter)
+
+	# Trocar o stream corta o som que está tocando: só troca quando muda.
+	if player.stream != sound:
+		player.stream = sound
+
+	player.play()
+
+	if fighter.current_attack() != UnarmedFighter.Attack.TWIN or world == null:
+		return null
+
+	var second: AudioStreamPlayer3D = play(world, SWING_LIGHT, point, TWIN_SECOND_VOLUME_DB)
+
+	if second != null:
+		second.pitch_scale = TWIN_SECOND_PITCH
+
+	return second
 
 
 ## The blow of `fighter` meets a creature of that matter.
@@ -73,10 +100,10 @@ static func contact_of(
 	if matter != Matter.FLESH:
 		return SOUND_BY_MATTER[matter]
 
-	if weight >= CombatFeel.Weight.FINISHER:
-		return CUT_HEAVY
+	if not is_edged:
+		return BLUNT_FLESH
 
-	return CUT_FLESH if is_edged else BLUNT_FLESH
+	return CUT_HEAVY if weight >= CombatFeel.Weight.FINISHER else CUT_FLESH
 
 
 static func matter_of(creature: Creature, is_blocked: bool) -> Matter:

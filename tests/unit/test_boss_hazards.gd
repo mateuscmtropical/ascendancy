@@ -23,8 +23,6 @@ func test_the_blow_releases_its_hazards_without_drawing_the_target(
 			[&"mini_east", &"powder_throw", 1.1, "PowderKeg", 1],
 			[&"mini_south", &"cave_in", 1.3, "RockFall", 6],
 			[&"mini_north", &"rime_breath", 1.1, "IceSpike", 7],
-			# Sample the first glob before the move can chain into another.
-			[&"boss_3", &"bog_spit", 1.1, "BogGlob", 1],
 		]
 	)
 ) -> void:
@@ -40,16 +38,55 @@ func test_the_blow_releases_its_hazards_without_drawing_the_target(
 	if attack[3] == "PowderKeg":
 		var keg: PowderKeg = thrown[0]
 
-		# The thrown keg leaves its unused collision body outside the scene tree.
-		if keg._solid.get_parent() == null:
-			autofree(keg._solid)
-
+		assert_null(keg._solid, "a thrown keg needs no detached collision body")
 		assert_eq(keg.state, PowderKeg.State.FLYING)
 		assert_true(keg._spark.visible)
 		keg._physics_process(PowderKeg.FLIGHT_SECONDS + STEP)
 		assert_eq(keg.state, PowderKeg.State.LIT)
 		keg.light(PowderKeg.CHAIN_FUSE_SECONDS)
 		assert_eq(_rings(), 0)
+
+
+func test_mire_spits_once_per_heave_before_he_can_chain(
+	phase: int = use_parameters([1, 2])
+) -> void:
+	var heaves: Array[float] = [1.05, 1.21, 1.37]
+	var fired: int = 0
+
+	_prepare(&"boss_3")
+	_boss.phase = phase
+	_boss.seed_random(7)
+	_boss._start_move(&"bog_spit")
+	assert_eq(_boss._boss_body()._performed, &"bog_spit")
+	assert_gt(_boss.seconds_to_strike(), 0.0)
+	for tick in 120:
+		_boss._physics_process(STEP)
+		_hazards._physics_process(STEP)
+		if _boss.current_move() != &"bog_spit":
+			break
+		var count: int = _hazards.find_children("*", "BogGlob", false, false).size()
+
+		if count > fired:
+			assert_eq(count, fired + 1)
+			if fired < heaves.size():
+				var at: float = heaves[fired]
+
+				assert_between(_boss.move_seconds(), at, at + _boss._tempo.step)
+			fired = count
+
+	assert_ne(_boss.current_move(), &"bog_spit")
+	assert_eq(_rings(), 0)
+	assert_eq(fired, heaves.size())
+
+
+func test_stopping_mire_after_the_first_glob_cancels_the_rest() -> void:
+	_prepare(&"boss_3")
+	_boss._start_move(&"bog_spit")
+	_advance(1.1)
+	_boss.stand_down()
+	_advance(0.6)
+	assert_eq(_hazards.find_children("*", "BogGlob", false, false).size(), 1)
+	assert_eq(_rings(), 0)
 
 
 func test_mire_stays_submerged_until_the_bite() -> void:
@@ -87,6 +124,8 @@ func test_ordinary_creatures_and_standing_kegs_keep_their_warnings() -> void:
 	_arena.add_child(mob)
 	mob.prey = _arena
 	_arena.add_child(keg)
+	assert_eq(keg._solid.get_parent(), keg)
+	assert_gt(keg._solid.get_shape_owners().size(), 0)
 	keg.light()
 	assert_eq(_rings(), 1)
 	BogGlob.fling(mob, Vector3.UP, Vector3.ZERO, Vector2(1.0, 20.0))

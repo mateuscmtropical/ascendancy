@@ -1,0 +1,59 @@
+extends Node
+
+@onready var root: Window = get_tree().root
+
+func quit() -> void:
+	get_tree().quit()
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var log_book := QuestLog.new()
+	root.add_child(log_book)
+	var dialog := QuestDialog.new()
+	dialog.quest_log = log_book
+	root.add_child(dialog)
+	var hero: PlayerController = load("res://features/player/player.tscn").instantiate()
+	root.add_child(hero)
+	hero.is_input_enabled = false
+	var givers: Array[QuestGiver] = []
+	for quest: QuestCatalog.Quest in QuestCatalog.QUESTS:
+		var giver := QuestGiver.new(quest, log_book, dialog)
+		root.add_child(giver)
+		givers.append(giver)
+	var act := InputEventAction.new()
+	act.action = &"interact"
+	act.pressed = true
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(200,200)
+	motion.relative = Vector2(1,0)
+	var out: Dictionary = {}
+	var sequence: Array = []
+	for sequence_id in 4:
+		# Test both tree order and order of proximity, one hero in both areas, then leaving.
+		for i in givers.size():
+			if sequence_id == 1 and i < 2:
+				givers[i]._on_body_entered(hero)
+			elif sequence_id == 2 and i == 1:
+				givers[i]._on_body_exited(hero)
+			elif sequence_id == 3 and i < 2:
+				givers[1-i]._on_body_entered(hero)
+		root.push_input(act,true)
+		sequence.append([dialog.visible,dialog.quest, givers[0].is_prompt_shown(),givers[1].is_prompt_shown()])
+		if dialog.visible:
+			dialog.close()
+		var start := Time.get_ticks_usec()
+		for i in 5000:
+			root.push_input(motion,true)
+		out["events_us_%d" % sequence_id] = Time.get_ticks_usec() - start
+	out["sequence"] = sequence
+	out["n"] = givers.size()
+	print("QUESTS_R1 ", JSON.stringify(out))
+	for giver in givers:
+		giver.free()
+	hero.free()
+	dialog.free()
+	log_book.free()
+	quit()

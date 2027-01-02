@@ -81,6 +81,7 @@ var mood: Mood = Mood.TOWN
 var _spell_theme: AudioStream
 ## The last one there was: it is still loud while it dies away.
 var _last_theme: AudioStream
+var _boss: BossScore = BossScore.new()
 var _music_players: Array[AudioStreamPlayer] = [AudioStreamPlayer.new(), AudioStreamPlayer.new()]
 var _playing_index: int = 0
 var _music_tween: Tween
@@ -108,10 +109,13 @@ var _fall_tween: Tween
 func _ready() -> void:
 	add_to_group(GROUP)
 	# A música segue tocando com o jogo pausado (inventário aberto), como no Genshin.
-	for player in _music_players:
+	for index in _music_players.size():
+		var player: AudioStreamPlayer = _music_players[index]
+
 		player.process_mode = Node.PROCESS_MODE_ALWAYS
 		player.bus = &"Music"
 		player.volume_db = SILENT_DB
+		player.finished.connect(_on_music_finished.bind(index))
 		add_child(player)
 
 	for layer: Layer in ambience_by_layer:
@@ -142,7 +146,7 @@ func _process(delta: float) -> void:
 	if wanted != mood:
 		mood = wanted
 
-		if _spell_theme == null:
+		if _spell_theme == null and not _boss.is_active():
 			_play_music(music_by_mood.get(mood))
 
 	_fill_layer_targets(is_in_town, day_amount)
@@ -200,7 +204,22 @@ func spell_theme(theme: AudioStream, is_sudden: bool = false) -> void:
 	if is_sudden and theme != null:
 		_break_in(theme)
 	else:
-		_play_music(theme if theme != null else music_by_mood.get(mood))
+		_play_music(theme if theme != null else _boss.desired(music_by_mood.get(mood)))
+
+
+## Starts a boss theme from 0 s (opening), replacing world music without overlap.
+func start_boss_music(stream: AudioStream) -> void:
+	_boss.start(self, stream)
+
+
+## Escalates an active boss theme (phase 3 climax), keeping sync when already past sync_from.
+func shift_boss_music(stream: AudioStream, sync_from: float = 0.0) -> void:
+	_boss.shift(self, stream, sync_from)
+
+
+## Ends the boss theme: plays a one-shot victory coda, silences on fall until wake, or restores.
+func stop_boss_music(coda: AudioStream = null, is_fall: bool = false) -> void:
+	_boss.stop(self, coda, is_fall)
 
 
 ## Segura a música do mundo parada no ponto (a loja toca a dela) e a solta de onde parou.
@@ -223,6 +242,9 @@ func duck_for_fall(is_down: bool) -> void:
 		FALL_DUCK_DB if is_down else 0.0,
 		FALL_DUCK_SECONDS if is_down else FALL_RETURN_SECONDS
 	)
+
+	if not is_down:
+		_boss.wake(self)
 
 
 ## How far the fall has lowered the music now (dB).
@@ -290,10 +312,18 @@ func _is_in_town() -> bool:
 
 ## Apaga a que toca e só então entra stream no tocador livre, de onde ela tinha parado; sem
 ## música para o clima, só apaga. Os dois tocadores nunca soam juntos.
-func _play_music(stream: AudioStream) -> void:
+func _play_music(
+	stream: AudioStream,
+	fade_out_seconds: float = -1.0,
+	fade_in_seconds: float = MUSIC_FADE_IN_SECONDS
+) -> void:
 	var leaving_index: int = _playing_index
 	var entering: AudioStreamPlayer = _music_players[1 - leaving_index]
-	var seconds: float = THEME_OUT_SECONDS if _is_theme(leaving_index) else MUSIC_FADE_OUT_SECONDS
+	var base_out: float = (
+		fade_out_seconds
+		if fade_out_seconds >= 0.0
+		else (THEME_OUT_SECONDS if _is_theme(leaving_index) else MUSIC_FADE_OUT_SECONDS)
+	)
 
 	if _music_tween != null:
 		_music_tween.kill()
@@ -305,7 +335,7 @@ func _play_music(stream: AudioStream) -> void:
 		_set_music_fade.bind(leaving_index),
 		_music_fade_db[leaving_index],
 		SILENT_DB,
-		seconds * inverse_lerp(SILENT_DB, MUSIC_DB, _music_fade_db[leaving_index])
+		base_out * inverse_lerp(SILENT_DB, MUSIC_DB, _music_fade_db[leaving_index])
 	)
 	_music_tween.tween_callback(_silence.bind(leaving_index))
 
@@ -315,7 +345,7 @@ func _play_music(stream: AudioStream) -> void:
 	_playing_index = 1 - leaving_index
 	_music_tween.tween_callback(_enter_music.bind(entering, stream))
 	_music_tween.tween_method(
-		_set_music_fade.bind(_playing_index), SILENT_DB, MUSIC_DB, MUSIC_FADE_IN_SECONDS
+		_set_music_fade.bind(_playing_index), SILENT_DB, MUSIC_DB, fade_in_seconds
 	)
 
 
@@ -342,7 +372,7 @@ func _break_in(stream: AudioStream) -> void:
 
 func _enter_music(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.stream = stream
-	player.play(_resume_by_stream.get(stream, 0.0))
+	player.play(_boss.entry_position(stream, _resume_by_stream.get(stream, 0.0)))
 	player.stream_paused = is_music_held
 
 
@@ -361,8 +391,16 @@ func _is_theme(index: int) -> bool:
 	return _last_theme != null and _music_players[index].stream == _last_theme
 
 
+func _on_music_finished(index: int) -> void:
+	_boss.on_finished(self, index)
+
+
 func _music_offset(index: int) -> float:
-	var own_db: float = combat_music_db if mood == Mood.BATTLE else 0.0
+	var own_db: float = (
+		BossScore.MUSIC_OFFSET_DB
+		if _boss.track != null
+		else (combat_music_db if mood == Mood.BATTLE else 0.0)
+	)
 
 	if _is_theme(index):
 		own_db = THEME_DB

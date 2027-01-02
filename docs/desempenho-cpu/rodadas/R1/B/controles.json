@@ -1,0 +1,62 @@
+{
+  "MISC_R1": {
+    "r0": [
+      "895a806d498d1a8f8be7061ab19509221c6f7e9d99ab1c9cf33772bc1c36f54d",
+      "895a806d498d1a8f8be7061ab19509221c6f7e9d99ab1c9cf33772bc1c36f54d"
+    ],
+    "r1": [
+      "895a806d498d1a8f8be7061ab19509221c6f7e9d99ab1c9cf33772bc1c36f54d",
+      "895a806d498d1a8f8be7061ab19509221c6f7e9d99ab1c9cf33772bc1c36f54d"
+    ]
+  },
+  "INVENTORY_R1": {
+    "r0": [
+      "6991eed0714368bb105e14016127ddf6d209ad5abb5c6d85776c1a8f03ce3560",
+      "6991eed0714368bb105e14016127ddf6d209ad5abb5c6d85776c1a8f03ce3560"
+    ],
+    "r1": [
+      "6991eed0714368bb105e14016127ddf6d209ad5abb5c6d85776c1a8f03ce3560",
+      "6991eed0714368bb105e14016127ddf6d209ad5abb5c6d85776c1a8f03ce3560"
+    ]
+  },
+  "HUD_R1": {
+    "r0": [
+      "35f913cb7c27e892a059a3d51946e68e3c56d79d9f0ba2a12d2162ceae627199",
+      "35f913cb7c27e892a059a3d51946e68e3c56d79d9f0ba2a12d2162ceae627199"
+    ],
+    "r1": [
+      "35f913cb7c27e892a059a3d51946e68e3c56d79d9f0ba2a12d2162ceae627199",
+      "35f913cb7c27e892a059a3d51946e68e3c56d79d9f0ba2a12d2162ceae627199"
+    ]
+  },
+  "QUESTS_R1": {
+    "r0": [
+      "0c25e178d30931b9d1af7e8dc08c0f08ff7b0e5e95d7f2a756babd92daaa0e2c",
+      "0c25e178d30931b9d1af7e8dc08c0f08ff7b0e5e95d7f2a756babd92daaa0e2c"
+    ],
+    "r1": [
+      "0c25e178d30931b9d1af7e8dc08c0f08ff7b0e5e95d7f2a756babd92daaa0e2c",
+      "0c25e178d30931b9d1af7e8dc08c0f08ff7b0e5e95d7f2a756babd92daaa0e2c"
+    ]
+  },
+  "SIM_R1": {
+    "r0": [
+      "6b993244a560919df64b72fbd2ba868a0c1dbf77e3d1e118dd7a128ddcd624e1",
+      "6b993244a560919df64b72fbd2ba868a0c1dbf77e3d1e118dd7a128ddcd624e1"
+    ],
+    "r1": [
+      "6b993244a560919df64b72fbd2ba868a0c1dbf77e3d1e118dd7a128ddcd624e1",
+      "6b993244a560919df64b72fbd2ba868a0c1dbf77e3d1e118dd7a128ddcd624e1"
+    ]
+  },
+  "RINGS_R1": {
+    "r0": [
+      "6389cc27eec2c39e156faab7c1f9b47146ac0e79407dd31bcabfafc46246496f",
+      "6389cc27eec2c39e156faab7c1f9b47146ac0e79407dd31bcabfafc46246496f"
+    ],
+    "r1": [
+      "6389cc27eec2c39e156faab7c1f9b47146ac0e79407dd31bcabfafc46246496f",
+      "6389cc27eec2c39e156faab7c1f9b47146ac0e79407dd31bcabfafc46246496f"
+    ]
+  }
+}

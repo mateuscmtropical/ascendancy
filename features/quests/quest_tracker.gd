@@ -39,44 +39,41 @@ func lines() -> PackedStringArray:
 
 
 func refresh() -> void:
-	for label in _list.get_children():
-		_list.remove_child(label)
-		label.queue_free()
-
+	var slot: int = 0
 	for quest in quest_log.running():
-		_list.add_child(_title_of(quest))
-		_list.add_child(_goal_of(quest))
+		var data: Dictionary = QuestCatalog.QUESTS[quest]
+		var ready_to_return: bool = quest_log.state_of(quest) == QuestLog.State.READY
+		var goal: String = (
+			"Return to %s" % data["giver"]
+			if ready_to_return
+			else "%s  %d/%d" % [data["goal"], quest_log.progress_of(quest), int(data["count"])]
+		)
+		var color: Color = READY_GREEN if ready_to_return else InventoryStyle.BEIGE
+		if slot == _list.get_child_count():
+			_list.add_child(_line(data["title"], 26, TITLE_GOLD, 900, 8))
+			_list.add_child(_line(goal, 22, color, 600, 6))
+		else:
+			var title_label := _list.get_child(slot) as Label
+			var goal_label := _list.get_child(slot + 1) as Label
+			title_label.text = data["title"]
+			goal_label.text = goal
+			if goal_label.get_theme_color(&"font_color") != color:
+				goal_label.add_theme_color_override(&"font_color", color)
+		slot += 2
 
-	_list.visible = _list.get_child_count() > 0
+	while _list.get_child_count() > slot:
+		var extra: Node = _list.get_child(-1)
+		_list.remove_child(extra)
+		extra.queue_free()
+
+	_list.visible = slot > 0
 	_fit()
 
 
-func _title_of(quest: QuestCatalog.Quest) -> Label:
-	var label: Label = InventoryStyle.label(
-		QuestCatalog.QUESTS[quest]["title"], 26, TITLE_GOLD, 900
-	)
-
-	label.add_theme_constant_override(&"outline_size", 8)
+func _line(text: String, size_px: int, color: Color, weight: int, outline: int) -> Label:
+	var label: Label = InventoryStyle.label(text, size_px, color, weight)
+	label.add_theme_constant_override(&"outline_size", outline)
 	label.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
-
-	return label
-
-
-func _goal_of(quest: QuestCatalog.Quest) -> Label:
-	var data: Dictionary = QuestCatalog.QUESTS[quest]
-	var is_ready: bool = quest_log.state_of(quest) == QuestLog.State.READY
-	var text: String = (
-		"Return to %s" % data["giver"]
-		if is_ready
-		else "%s  %d/%d" % [data["goal"], quest_log.progress_of(quest), int(data["count"])]
-	)
-	var label: Label = InventoryStyle.label(
-		text, 22, READY_GREEN if is_ready else InventoryStyle.BEIGE, 600
-	)
-
-	label.add_theme_constant_override(&"outline_size", 6)
-	label.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
-
 	return label
 
 

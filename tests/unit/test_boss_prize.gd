@@ -204,17 +204,24 @@ func test_a_second_key_is_neither_given_nor_announced() -> void:
 
 func test_restoring_in_the_middle_of_the_fight_puts_everything_back() -> void:
 	var sound: Soundscape = Soundscape.new()
-	var usual: AudioStream = AudioStreamWAV.new()
+	var usual: AudioStream = AudioStreamGenerator.new()
 	var first: Boss
 
+	# Keep the hero in ordinary combat even after the arena opens again.
+	sound.mood = Soundscape.Mood.BATTLE
 	sound.music_by_mood[Soundscape.Mood.BATTLE] = usual
 	add_child_autofree(sound)
+	sound.set_process(false)
+	await wait_seconds(Soundscape.MUSIC_FADE_IN_SECONDS + 0.1)
+	assert_same(_playing_music(sound), usual)
 	_fight = _new_fight(&"floor_boss")
 	first = _fight.boss
 	_enter_arena()
 	assert_true(_fight.is_fighting())
 	assert_eq(_fight._guards.members().size(), 1)
-	assert_eq(sound.music_by_mood[Soundscape.Mood.BATTLE], BossFight.MUSIC)
+	await wait_seconds(BossScore.FADE_OUT_SECONDS + BossScore.FADE_IN_SECONDS + 0.1)
+	assert_same(_playing_music(sound), BossFight.MUSIC)
+	assert_same(sound.music_by_mood[Soundscape.Mood.BATTLE], usual)
 	_fight.restore()
 	await wait_seconds(BossFog.FADE_SECONDS + 0.2)
 
@@ -224,7 +231,19 @@ func test_restoring_in_the_middle_of_the_fight_puts_everything_back() -> void:
 	assert_eq(_fight._guards.members().size(), 0, "the guards go")
 	assert_false(_fight._fog.visible, "the fog lifts")
 	assert_false(_fight._bar.is_shown(), "the bar closes")
-	assert_eq(sound.music_by_mood[Soundscape.Mood.BATTLE], usual, "the usual music is back")
+	assert_false(sound._boss.is_active())
+	assert_same(sound.music_by_mood[Soundscape.Mood.BATTLE], usual)
+	await wait_seconds(Soundscape.MUSIC_FADE_IN_SECONDS + 0.2)
+	assert_same(_playing_music(sound), usual, "the usual music is back")
+
+
+func _playing_music(sound: Soundscape) -> AudioStream:
+	var active: AudioStreamPlayer = sound._music_players[sound._playing_index]
+
+	assert_true(active.playing)
+	assert_false(sound._music_players[1 - sound._playing_index].playing)
+
+	return active.stream
 
 
 func test_aldric_requires_strength_25_for_blows_and_timely_defence_in_each_phase() -> void:

@@ -1,0 +1,24 @@
+res://tests/unit/test_world_map.gd
+11/11 passed.
+res://tests/unit/test_vitals_hud.gd
+11/11 passed.
+res://tests/unit/test_vitals.gd
+7/7 passed.
+res://tests/unit/test_quests.gd
+15/15 passed.
+res://tests/unit/test_inventory.gd
+15/15 passed.
+res://tests/unit/test_creature_map.gd
+8/8 passed.
+res://tests/unit/test_game_settings.gd
+12/12 passed.
+res://tests/unit/test_charge_circles.gd
+11/11 passed.
+Warnings              1
+Scripts               8
+Tests                90
+Passing Tests        90
+Asserts            1009
+Time              9.451s
+WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 1 resources still in use at exit (run with --verbose for details).

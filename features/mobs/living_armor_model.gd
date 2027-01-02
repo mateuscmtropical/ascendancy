@@ -315,6 +315,8 @@ func _rouse(is_up: bool) -> void:
 
 	if is_up:
 		_rise()
+		if is_inside_tree():
+			Destruction.play_sound_at(fall_sound, global_position, 45.0, self).pitch_scale = 0.78
 	else:
 		_take_rest_pose(WAKE_SECONDS)
 

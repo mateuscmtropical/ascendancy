@@ -259,25 +259,22 @@ func _send_sky_state(sun_direction: Vector3, moon_direction: Vector3, amounts: V
 
 ## Cobertura do eclipse solar (x) e lunar (y) agora: sorteado por dia, ou forçado por argumento.
 func _eclipse_coverage() -> Vector2:
-	var day: int = SkyClock.day_index(game_seconds, cycle_seconds(), start_time_of_day)
-	var seconds_into_day: float = (
-		(start_time_of_day + game_seconds / cycle_seconds() - day) * cycle_seconds()
-	)
-	var eclipse: SkyEclipse
-	var coverage: float
-
 	if FORCED_ECLIPSE.has(forced_event):
 		return FORCED_ECLIPSE[forced_event]
 
-	if not _eclipses_by_day.has(day):
-		_eclipses_by_day[day] = SkyEvents.eclipse_of_day(world_seed, day, cycle_seconds())
+	var cycle: float = cycle_seconds()
+	var day: int = SkyClock.day_index(game_seconds, cycle, start_time_of_day)
 
-	eclipse = _eclipses_by_day[day]
+	if not _eclipses_by_day.has(day):
+		_eclipses_by_day[day] = SkyEvents.eclipse_of_day(world_seed, day, cycle)
+
+	var eclipse: SkyEclipse = _eclipses_by_day[day]
 
 	if eclipse == null:
 		return Vector2.ZERO
 
-	coverage = eclipse.coverage_at(seconds_into_day)
+	var seconds_into_day: float = (start_time_of_day + game_seconds / cycle - day) * cycle
+	var coverage: float = eclipse.coverage_at(seconds_into_day)
 
 	return (
 		Vector2(coverage, 0.0) if eclipse.kind == SkyEclipse.Kind.SOLAR else Vector2(0.0, coverage)

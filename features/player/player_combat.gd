@@ -454,6 +454,13 @@ func _through_shield(damage: float, toward_attacker: Vector3, level_scale: float
 		return damage
 
 	if not vitals.spend(Vitals.Pool.STAMINA, held / level_scale * SHIELD_STAMINA_SHARE):
+		if player != null and player.get_parent() != null and model != null:
+			BlowSounds.play(
+				player.get_parent(),
+				BlowSounds.GUARD_BROKEN,
+				model.global_transform * PlayerStagger.GUARD_SPARK_SPOT,
+				BlowSounds.GUARD_VOLUME_DB
+			)
 		return damage
 
 	blocked.emit(held)

@@ -5,6 +5,11 @@ extends GutTest
 const FLAT_GROUND: float = 0.0
 const STEPS_PER_SECOND: int = 60
 const CLOSE: Vector3 = Vector3(1.0, 0.0, 0.0)
+## Entre o alcance máximo da esquiva da Hoarskull (2 m) e o mínimo da salva (3,6 m).
+## Assim o teste de voz de golpe observa um ataque de contato ou de espinhos, não a corda da salva.
+const HOAR_STRIKE_DISTANCE: Vector3 = Vector3(2.4, 0.0, 0.0)
+## Esta semente começa perto, recua e usa a salva verdadeira dentro dos 4 s da prova.
+const HOAR_RETREAT_SEED: int = 1371
 ## Dá para ele se chegar, escolher e abrir o golpe, qualquer que seja o sorteio.
 const WATCH_SECONDS: float = 4.0
 
@@ -40,7 +45,8 @@ func test_the_species_do_not_all_sound_the_same() -> void:
 
 func test_a_close_creature_warns_and_then_strikes() -> void:
 	for species in _fighters():
-		var creature: Creature = _spawn(species, CLOSE, false)
+		var place: Vector3 = HOAR_STRIKE_DISTANCE if species == Creature.Species.HOARSKULL else CLOSE
+		var creature: Creature = _spawn(species, place, false)
 
 		_heard.clear()
 		creature.alert()
@@ -53,6 +59,21 @@ func test_a_close_creature_warns_and_then_strikes() -> void:
 			_heard.find(CreatureVoice.Phase.STRIKE),
 			"o aviso vem antes do golpe de %s" % species
 		)
+
+
+func test_hoarskull_warns_before_its_retreating_ice_volley() -> void:
+	var creature: Creature = _spawn(Creature.Species.HOARSKULL, CLOSE, false, HOAR_RETREAT_SEED)
+
+	creature.alert()
+	for tick in ceili(WATCH_SECONDS * STEPS_PER_SECOND):
+		creature._physics_process(1.0 / STEPS_PER_SECOND)
+		if _heard.has(CreatureVoice.Phase.BOWSTRING):
+			break
+
+	assert_eq(creature._artist.current(), &"volley", "o som pertence à salva real de gelo")
+	assert_true(_heard.has(CreatureVoice.Phase.WINDUP), "aviso da salva")
+	assert_true(_heard.has(CreatureVoice.Phase.BOWSTRING), "som da soltura")
+	assert_lt(_heard.find(CreatureVoice.Phase.WINDUP), _heard.find(CreatureVoice.Phase.BOWSTRING))
 
 
 func test_the_archer_plays_the_bowstring() -> void:
@@ -78,7 +99,9 @@ func _assert_phase_set(species: Creature.Species, phase: CreatureVoice.Phase) ->
 	assert_eq(sounds.streams_count, 3)
 
 
-func _spawn(species: Creature.Species, spot: Vector3, is_archer: bool) -> Creature:
+func _spawn(
+	species: Creature.Species, spot: Vector3, is_archer: bool, fixed_seed: int = -1
+) -> Creature:
 	var creature: Creature = Creature.new()
 
 	creature.species = species
@@ -87,6 +110,8 @@ func _spawn(species: Creature.Species, spot: Vector3, is_archer: bool) -> Creatu
 	creature.ground = func(_x: float, _z: float) -> float: return FLAT_GROUND
 	creature.position = spot
 	creature.group = [creature]
+	if fixed_seed >= 0:
+		creature.seed_random(fixed_seed)
 	add_child_autofree(creature)
 	(creature.get("_voice") as CreatureVoice).sounded.connect(_heard.append)
 

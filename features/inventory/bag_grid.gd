@@ -17,6 +17,7 @@ const WIDTH: float = COLUMNS * ItemCard.CARD_SIZE.x + (COLUMNS - 1) * GAP
 var _icons: ItemIcons
 var _grid: GridContainer = GridContainer.new()
 var _cards: Dictionary[StringName, ItemCard] = {}
+var _chosen: ItemCard
 var _spare: Control = Control.new()
 
 
@@ -46,6 +47,7 @@ func _ready() -> void:
 func fill(shown: Array[StringName], inventory: Inventory) -> void:
 	var active: Array[Node] = _grid.get_children()
 
+	_chosen = null
 	_cards.clear()
 
 	for index in shown.size():
@@ -102,11 +104,16 @@ func _acquire_card(
 
 ## Lights the item's card, which is no longer new, and puts out the others.
 func light(item: StringName) -> void:
-	if _cards.has(item):
-		_cards[item].clear_new()
+	var next: ItemCard = _cards.get(item)
 
-	for card_item in _cards:
-		_cards[card_item].set_chosen(card_item == item)
+	if _chosen != next and _chosen != null:
+		_chosen.set_chosen(false)
+
+	_chosen = next
+
+	if next != null:
+		next.clear_new()
+		next.set_chosen(true)
 
 
 ## Gives the item's card the keyboard, if it is here.

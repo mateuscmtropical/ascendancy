@@ -1,0 +1,42 @@
+extends Node
+
+@onready var root: Window = get_tree().root
+
+func quit() -> void:
+	get_tree().quit()
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var inventory: Inventory = Inventory.new()
+	root.add_child(inventory)
+	var out: Dictionary = {}
+	for item in ItemCatalog.ITEMS:
+		inventory.add_item(item,1)
+	for item in GatheredItems.ITEMS:
+		inventory.add_item(item,1)
+	for item in BossPrizes.ITEMS:
+		inventory.add_item(item,1)
+	for item in Jewels.ITEMS:
+		inventory.add_item(item,1)
+	for item in GearRoll.wearable_kinds():
+		for r in 3:
+			inventory.add_item(GearRoll.rolled(item, 2 + r, 0.51), 2)
+	var sorts: Array = []
+	for tab: ItemCatalog.Tab in ItemCatalog.Tab.values():
+		for order: Inventory.Order in Inventory.Order.values():
+			sorts.append(inventory.items_in(tab, order))
+	out["tables"] = sorts
+	var sum: int = 0
+	var start: int = Time.get_ticks_usec()
+	for i in 50:
+		for tab: ItemCatalog.Tab in ItemCatalog.Tab.values():
+			for order: Inventory.Order in Inventory.Order.values():
+				sum += inventory.items_in(tab, order).size()
+	out["sorts_us"] = Time.get_ticks_usec() - start
+	out["count"] = sum
+	print("INVENTORY_R1 ", JSON.stringify(out))
+	inventory.free()
+	quit()

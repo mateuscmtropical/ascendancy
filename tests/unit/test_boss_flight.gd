@@ -47,6 +47,20 @@ func test_under_him_there_is_nobody_to_strike_and_up_there_he_is() -> void:
 	assert_lt(_life(), life, "what flies that high finds him")
 
 
+func test_a_fireball_crosses_the_empty_floor_and_hits_the_flying_knight() -> void:
+	_boss._start_move(VERDICT)
+	_step(HANGS)
+	assert_gt(_body.aloft, 4.0)
+
+	var low: Vector3 = _boss.global_position + Vector3.UP * CHEST
+	var high: Vector3 = low + Vector3.UP * _body.aloft
+	var side: Vector3 = Vector3.RIGHT * 3.0
+
+	assert_true(CreatureShape.swept_hit(_boss, low - side, low + side, 0.25).is_empty())
+	var hit: Dictionary = CreatureShape.swept_hit(_boss, high - side, high + side, 0.25)
+	assert_eq(hit.get("collider"), _boss)
+
+
 func test_back_on_the_floor_he_is_struck_there() -> void:
 	_boss._start_move(VERDICT)
 	_step(3.1)

@@ -1,0 +1,50 @@
+{
+  "start_utc": "2026-12-30T03:03:41.986648+00:00",
+  "end_utc": "2026-12-30T04:03:35.102603+00:00",
+  "elapsed_seconds": 3593.1159440420015,
+  "max_rss_kib": 4090160,
+  "user_s": 2283.571712,
+  "system_s": 316.607576,
+  "candidate": "d60aaa32f9f80c2b118c66dcc2e394372fe646ee8e4b887be89b7dbc86891949",
+  "base": "88ebe2fe28b1f1f4fc85153c85dffa993a10cea8",
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "exit_code": 1,
+  "completed_scripts": 473,
+  "passing": 3484,
+  "tests": 3487,
+  "audio_fixture": "54 SHA-verified original nonmusic SFX/voiced files; 6 metadata duration-matched silent tracks (5 WAV file lengths + 1 Ogg from generator sample-count formula; no original music). Other unavailable audio uses silent fixtures. No musical content QA.",
+  "summary": {
+    "Warnings": "53",
+    "Deprecated": "58",
+    "Orphans": "2402",
+    "Asserts": "207654/207658",
+    "Time": "3578.009"
+  },
+  "script_errors": 0,
+  "failed_assertions": [
+    {
+      "file": "res://tests/unit/test_hero_motion.gd",
+      "test": "test_the_whole_body_no_longer_tilts_like_a_board",
+      "assertion": "[Failed]:  [1.66949257337734] expected to be < than [0.5]:  the spine takes the lean"
+    },
+    {
+      "file": "res://tests/unit/test_mula_mount.gd",
+      "test": "test_mula_left_in_the_air_gallops_down_to_the_ground",
+      "assertion": "[Failed]:  [0.00060070306063] expected to be > than [1.0]:  still up there"
+    },
+    {
+      "file": "res://tests/unit/test_mula_mount.gd",
+      "test": "test_mula_left_in_the_air_gallops_down_to_the_ground",
+      "assertion": "[Failed]:  [STRING_NAME(Idle)] expected to equal [\"Run\"]:  not frozen in the air"
+    },
+    {
+      "file": "res://tests/unit/test_stride_ground_travel.gd",
+      "test": "test_the_swing_foot_keeps_its_ground_probe_on_an_unbroken_descent",
+      "assertion": "[Failed]:  [2] expected to equal [0]:  the ground below either animated foot was never lost"
+    }
+  ],
+  "renderer_null_materials": 198,
+  "source_files_sha_verified": 1382,
+  "command": "godot --headless --render-thread safe --audio-driver Dummy --path CHECKOUT -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit",
+  "affinity": "4-8"
+}

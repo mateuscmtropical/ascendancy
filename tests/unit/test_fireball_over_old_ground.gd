@@ -205,8 +205,52 @@ func test_restoring_midway_through_a_join_gives_the_plants_back() -> void:
 		moved += range(flora.plant_count()).filter(_is_moved.bind(flora)).size()
 
 	assert_gt(moved, 0, "a cratera mexeu nas plantas")
+	var old: WildsScar = _scars.scars()[0]
 	_scars.prepare_blast(start + Vector3.RIGHT * 20.0, 6.0)
-	_scars._place_scar(_scars.scars()[-1], [_scars.scars()[0]] as Array[WildsScar])
+	assert_eq(_scars.scars().size(), 2, "o chão novo começa fora da cena")
+	if _scars.scars().size() != 2:
+		_scars.restore()
+		return
+
+	var joined: WildsScar = _scars.scars()[-1]
+	var jobs: FrameJobs = _scars._jobs
+	var next_before: int = jobs._next
+	assert_same(old.get_parent(), _scars)
+	assert_false(joined.is_inside_tree())
+	assert_false(jobs._held_for.is_empty(), "a fila guarda o preparo da thread")
+	assert_gt(jobs._jobs.size() - next_before, 1, "há colocação e trabalho posterior")
+	if jobs.is_empty():
+		_scars.restore()
+		return
+
+	assert_eq(jobs._jobs[next_before].get_method(), &"_place_scar")
+	# A fila de produção espera o preparo; um orçamento zero faz só a colocação,
+	# sem ceder um quadro que também poderia entregar as plantas e a colisão.
+	var deadline: int = Time.get_ticks_msec() + 15000
+	while jobs.is_held() and Time.get_ticks_msec() < deadline:
+		OS.delay_msec(1)
+
+	assert_false(jobs.is_held(), "o preparo acabou antes da colocação")
+	if jobs.is_held():
+		_scars.restore()
+		return
+
+	jobs.run(0)
+	assert_same(joined.get_parent(), _scars, "a colocação correu pela fila real")
+	assert_false(old.is_inside_tree(), "o chão antigo já saiu")
+	assert_eq(_scars.scars().size(), 1, "os dois chãos já juntaram")
+	assert_eq(jobs._next, next_before + 1, "só a colocação correu")
+	assert_false(jobs.is_empty(), "ainda faltam plantas e colisão")
+	assert_true(jobs._held_for.is_empty(), "o preparo foi esperado e liberado")
+	if joined.get_parent() != _scars:
+		_scars.restore()
+		return
+
+	var inherited_moved: int = 0
+	for flora: WildsScarFlora in floras:
+		inherited_moved += range(flora.plant_count()).filter(_is_moved.bind(flora)).size()
+	assert_gt(inherited_moved, 0, "restaurar ainda precisa devolver as plantas herdadas")
+
 	_scars.restore()
 	moved = 0
 

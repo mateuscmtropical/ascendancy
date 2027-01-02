@@ -1,0 +1,9 @@
+# Como reproduzir no Linux
+
+Use o Godot oficial 4.7.2 e dois projetos já importados com os mesmos recursos. Estes instrumentos são só de QA; não alteram o jogo nem desligam grupos de cena.
+
+- Em cada checkout descartável, crie `tests/qa_cpu_series/`, copie os arquivos `*.gd.txt` como `*.gd` e copie `tests/shots/place_bench.tscn` trocando **só** o caminho do script para `res://tests/qa_cpu_series/painel.gd`. Salve como `tests/qa_cpu_series/painel.tscn`. Faça o mesmo para os instrumentos que estendem Node (rio e campos); os que estendem SceneTree são executáveis com `--script`.
+- Para cada processo use um diretório novo para `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME` e `XDG_CACHE_HOME`. Ligue `ASC_CLK_TCK=$(getconf CLK_TCK)`; em `campos`, `ASC_FIELD_DIR` deve apontar a uma pasta existente em que as duas imagens PNG serão escritas. Afinidade e configurações devem ser idênticas. Os diagnósticos de CPU podem gerar pequenas diferenças naturais entre processos; não encobrir censo/roteiro diferentes.
+- Execute `taskset -c 4-8 godot --headless --render-thread safe --audio-driver Dummy --fixed-fps 60 --path . res://tests/qa_cpu_series/painel.tscn > run.log 2>&1`. Os 14 percursos viram 23 etapas (viagem+parada onde aplicável). Crie quatro logs A-B-B-A; nunca misture renders ou testes simultâneos.
+- Rode `python painel.py a1.log b1.log b2.log a2.log`. O programa recusa quadro, relógio, etapa ou conteúdo não equivalentes. Valor numérico bruto não é ganho comprovado. `repeat-block` pede mais um A-B-B-A. Conferir ainda a carga por rota e os degraus lentos; não inferir FPS em placa pelo modo headless.
+- Testes de regressão da cabeça integrada: `godot --headless --render-thread safe --audio-driver Dummy --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests/unit -gexit`. Verificar código de saída, contagem completa e erros de script. As amostras gráficas de campos são mapas técnicos dos dados do jogo, não capturas da GPU.

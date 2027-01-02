@@ -1,0 +1,43 @@
+extends Node
+class AdoptedCells:
+	extends FireCells
+	var order: PackedVector2Array = PackedVector2Array()
+	func light_cell(cell:Vector2i,_vigor:float)->bool:
+		order.append(Vector2(cell))
+		return false
+func _ready()->void: run.call_deferred()
+func run()->void:
+	var rec: Dictionary = {}
+	var digest: HashingContext = HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	var sky: DayNightCycle = DayNightCycle.new()
+	var stream: WildsStreamer = WildsStreamer.new()
+	for rep in 5:
+		var t: int=Time.get_ticks_usec()
+		var seq: PackedInt32Array = PackedInt32Array()
+		for index in 3:
+			stream._focus_coords=Vector2i(10*index,-index*3)
+			stream._plan_around(stream._focus_coords)
+			while not stream._pending.is_empty():
+				for _i in 15: seq.append(stream.complete_rings())
+				stream._pending.pop_back()
+		rec.get_or_add("rings",[]).append((Time.get_ticks_usec()-t)/1000.0)
+		digest.update(seq.to_byte_array())
+		var fs: AdoptedCells = AdoptedCells.new(64.0,1.0,1.0)
+		for n in 2000: fs.adopted[Vector2i(n%31,floori(n/31.0))]=Vector2(0.8,4.0)
+		t=Time.get_ticks_usec()
+		while not fs.adopted.is_empty(): fs._kindle_adopted()
+		rec.get_or_add("adopt_2000",[]).append((Time.get_ticks_usec()-t)/1000.0)
+		digest.update(fs.order.to_byte_array())
+		var out: PackedVector2Array=PackedVector2Array()
+		t=Time.get_ticks_usec()
+		for j in 36000:
+			sky.game_seconds=j*1.03
+			out.append(sky._eclipse_coverage())
+		rec.get_or_add("eclipse",[]).append((Time.get_ticks_usec()-t)/1000.0)
+		digest.update(out.to_byte_array())
+	sky.free(); stream.free()
+	rec["digest"]=digest.finish().hex_encode()
+	var f: FileAccess = FileAccess.open(OS.get_environment("CPU_A_OUT")+"/"+OS.get_environment("CPU_A_LABEL")+".json",FileAccess.WRITE)
+	f.store_string(JSON.stringify(rec)); print("CPU_A ",JSON.stringify(rec))
+	get_tree().quit()

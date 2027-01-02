@@ -111,9 +111,14 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 
 func _is_under(body: Node3D) -> bool:
-	var rise: float = body.global_position.y - (global_position.y - _drop)
+	var point: Vector3 = body.global_position
+	var here: Vector3 = global_position
+	var rise: float = point.y - (here.y - _drop)
 
-	return _distance_to(body) <= TRIP and rise > -1.5 and rise < 3.0
+	if rise <= -1.5 or rise >= 3.0:
+		return false
+
+	return Vector2(point.x - here.x, point.z - here.z).length() <= TRIP
 
 
 func _distance_to(body: Node3D) -> float:

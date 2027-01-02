@@ -1,0 +1,61 @@
+{
+  "controle": "88ebe2fe28b1f1f4fc85153c85dffa993a10cea8",
+  "candidato": "7deb5a7f53beef3b6cb68f35aeeb5342af936023",
+  "classes_sobrepostas": true,
+  "grupos": {
+    "art/ (todos, incluindo importações e áudio)": {
+      "identicos": 5073,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    },
+    "modelos/meshes e buffers de geometria": {
+      "identicos": 1783,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    },
+    "opções de importação Godot": {
+      "identicos": 1700,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    },
+    "dados JSON de runtime": {
+      "identicos": 102,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    },
+    "arquivos de imagem, texturas e ambiente": {
+      "identicos": 192,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    },
+    "recursos .tres de runtime": {
+      "identicos": 254,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    },
+    "shaders e includes": {
+      "identicos": 182,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    },
+    "cenas .tscn de runtime": {
+      "identicos": 42,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    },
+    "configuração do projeto, input e renderer": {
+      "identicos": 1,
+      "alterados": [],
+      "adicionados": [],
+      "removidos": []
+    }
+  }
+}

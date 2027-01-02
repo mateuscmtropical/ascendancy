@@ -102,6 +102,14 @@ func graze(blow_direction: Vector3) -> void:
 	camera.impulse.strike(blow_direction, TUNING.throw_graze, 0.0)
 	flash.flash(false, HurtFlash.GRAZE_SHARE)
 
+	if player != null and player.get_parent() != null:
+		BlowSounds.play(
+			player.get_parent(),
+			BlowSounds.BLUNT_FLESH,
+			player.global_position + Vector3.UP,
+			BlowSounds.GRAZE_VOLUME_DB
+		)
+
 	if not (dodge.is_rolling() or player.is_riding() or player.is_flying):
 		_bend(blow_direction, GRAZE_BEND)
 

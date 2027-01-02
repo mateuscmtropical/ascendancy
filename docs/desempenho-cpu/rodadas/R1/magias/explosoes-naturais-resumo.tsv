@@ -1,0 +1,6 @@
+fase	igual_nos_4	antes_parede_ms	depois_parede_ms	antes_cpu_ms	depois_cpu_ms	antes_chamar_ms	depois_chamar_ms
+primeiro_impacto_borda	True	68.887	70.596	80.0	75.0	8.373	9.342
+bola_de_fogo_sobre_dano	True	4.427	4.708	5.0	5.0	0.257	0.244
+explosao_sobreposta	True	83.529	95.944	100.0	130.0	0.83	0.772
+fronteira_dois_eixos	False	6.064	6.0	5.0	10.0	0.265	0.252
+explosao_larga_frente	False	423.422	428.299	730.0	745.0	6.797	9.642

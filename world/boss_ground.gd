@@ -49,11 +49,17 @@ const LEDGES_CLEAR: Vector2 = Vector2(2.0, 9.0)
 ## Folga em volta do terreiro em que não nasce árvore.
 const TREES: float = 3.0
 
+## Cada amostra de chão, colisão e planta consulta o catálogo. A grade só elimina os
+## lugares distantes: site.has ainda decide a borda e a ordem é a do catálogo.
+const CELL_SIZE: float = 128.0
+const NO_SITES: Array = []
+
 static var _sites: Array[Site] = []
+static var _cells: Dictionary[Vector2i, Array] = {}
 
 
 static func shaped(x: float, z: float, ground: float) -> float:
-	for site in sites():
+	for site: Site in _candidates(x, z):
 		var spot: Vector2 = Vector2(x, z) - site.origin
 
 		if site.has(spot):
@@ -64,7 +70,7 @@ static func shaped(x: float, z: float, ground: float) -> float:
 
 ## Terra batida: a estrada que chega e os terreiros.
 static func path_share(x: float, z: float) -> float:
-	for site in sites():
+	for site: Site in _candidates(x, z):
 		var spot: Vector2 = Vector2(x, z) - site.origin
 
 		if not site.has(spot):
@@ -92,7 +98,7 @@ static func path_share(x: float, z: float) -> float:
 
 ## No terreiro, na estrada ou na boca (+ folga): ali não nasce árvore nem moita.
 static func is_kept(x: float, z: float, margin: float) -> bool:
-	for site in sites():
+	for site: Site in _candidates(x, z):
 		var spot: Vector2 = Vector2(x, z) - site.origin
 
 		if not site.has(spot):
@@ -115,7 +121,7 @@ static func is_kept(x: float, z: float, margin: float) -> bool:
 
 ## Onde o terreno não tem chão: a boca de uma caverna.
 static func is_open(x: float, z: float) -> bool:
-	for site in sites():
+	for site: Site in _candidates(x, z):
 		var spot: Vector2 = Vector2(x, z) - site.origin
 
 		if site.has(spot):
@@ -128,6 +134,19 @@ static func is_open(x: float, z: float) -> bool:
 						and spot.y < hole.end.y
 					)
 			)
+
+	return false
+
+
+## Teste conservador uma vez por pedaço. A regra exata de abertura e a ordem dos
+## lugares continuam em is_open; inclusive nas quatro bordas de colisão do pedaço.
+static func may_have_open_ground(area: Rect2) -> bool:
+	for site: Site in sites():
+		for hole: Rect2 in site.list("holes"):
+			var rect: Rect2 = Rect2(hole.position + site.origin, hole.size)
+
+			if area.intersects(rect, true):
+				return true
 
 	return false
 
@@ -147,8 +166,31 @@ static func dry_in(area: Rect2) -> Rect2:
 
 ## Lê as plantas. O relevo chama ao nascer, antes de as threads dos pedaços do mundo perguntarem.
 static func settle() -> void:
-	if _sites.is_empty():
-		_sites = _read()
+	if not _sites.is_empty():
+		return
+
+	var found: Array[Site] = _read()
+	var cells: Dictionary[Vector2i, Array] = {}
+
+	for site in found:
+		var radius: Vector2 = Vector2.ONE * site.reach
+		var first: Vector2i = Vector2i(((site.origin - radius) / CELL_SIZE).floor())
+		var last: Vector2i = Vector2i(((site.origin + radius) / CELL_SIZE).floor())
+
+		for row in range(first.y, last.y + 1):
+			for col in range(first.x, last.x + 1):
+				var cell: Vector2i = Vector2i(col, row)
+
+				cells.get_or_add(cell, []).append(site)
+
+	_cells = cells
+	_sites = found
+
+
+static func _candidates(x: float, z: float) -> Array:
+	settle()
+
+	return _cells.get(Vector2i((Vector2(x, z) / CELL_SIZE).floor()), NO_SITES)
 
 
 ## Lidas na primeira pergunta, não ao carregar o script: conforme quem carregava primeiro, as

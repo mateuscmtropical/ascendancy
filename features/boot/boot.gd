@@ -139,11 +139,11 @@ func _warm_up(limit_seconds: float = WARMING_LIMIT) -> void:
 
 
 static func _compiled_so_far() -> int:
-	return COMPILATIONS.reduce(
-		func(sum: int, monitor: Performance.Monitor) -> int:
-			return sum + int(Performance.get_monitor(monitor)),
-		0
-	)
+	var compiled: int = 0
+	for monitor: Performance.Monitor in COMPILATIONS:
+		compiled += int(Performance.get_monitor(monitor))
+
+	return compiled
 
 
 static func _seconds_since(began_msec: int) -> float:

@@ -122,3 +122,18 @@ func _held_ball() -> Fireball:
 	ball.global_position = Vector3(0.0, 1.5, 0.0)
 
 	return ball
+
+
+func test_every_charge_tint_matches_the_light_particles_and_active_rings() -> void:
+	var ball: Fireball = _held_ball()
+	ball.show_level(5)
+	for charge: float in [0.0, 0.3, 0.75, 1.0, 1.1, 1.35, 1.6]:
+		ball.set_charge(charge)
+		var color: Color = Fireball.glow_color_for(charge)
+		assert_eq(ball._glow.light_color, color)
+		for part: GeometryInstance3D in [ball._orb, ball._flames, ball._swirl, ball._sphere]:
+			assert_eq(part.get_instance_shader_parameter(&"blue_heat"), Fireball.blue_heat_for(charge))
+		for ring: MeshInstance3D in ball._rings._rings:
+			if ring.visible:
+				assert_eq(ring.get_instance_shader_parameter(&"ring_color"), color)
+

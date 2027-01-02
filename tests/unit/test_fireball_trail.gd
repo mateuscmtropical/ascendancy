@@ -301,3 +301,34 @@ class SpotBurner:
 
 	func burn_at(world_point: Vector3, _fire_cell: float = 1.0) -> void:
 		spots.append(world_point)
+
+
+class MarkProbe extends WildsSpellMarks:
+	var trace: Array
+	var marker: int
+
+	func expect_fire(point: Vector3) -> void:
+		trace.append([marker, point])
+
+
+func test_trails_and_charging_find_the_last_mark_and_warm_all_marks_in_group_order() -> void:
+	var trace: Array = []
+	var first := MarkProbe.new()
+	var second := MarkProbe.new()
+	first.trace = trace
+	second.trace = trace
+	first.marker = 1
+	second.marker = 2
+	add_child_autofree(first)
+	add_child_autofree(second)
+	var emitter := Node3D.new()
+	add_child_autofree(emitter)
+	emitter.position = Vector3(2.5, 1.0, -3.2)
+
+	var trail := FireballTrail.new(emitter, 0.5, null)
+	assert_same(trail._marks, second)
+	assert_true(trace.is_empty(), "a flight does not warm the marks before invoking its charge")
+	var charging := FireballChargeBurn.new(emitter)
+	assert_same(charging._marks, second)
+	assert_eq(trace, [[1, emitter.global_position], [2, emitter.global_position]])
+

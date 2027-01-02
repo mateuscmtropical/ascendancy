@@ -234,12 +234,21 @@ func has_lost(delta: float, creature: Creature) -> bool:
 	if sees(creature):
 		_lost_share = 0.0
 
+		if post != null:
+			post.end_search()
+
 		return false
+
+	if role == ARCHER and post != null and rise <= storey and post.advances(creature):
+		_lost_share = 0.0
 
 	_lost_share += delta / (STOREY_SECONDS if rise > storey else LOSE_SECONDS)
 
 	if _lost_share < 1.0:
 		return false
+
+	if post != null:
+		post.end_search()
 
 	_lost_share = 0.0
 	was_mended = false

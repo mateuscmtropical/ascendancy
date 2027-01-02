@@ -35,6 +35,7 @@ static func raise(without: Array[String]) -> KeepShell:
 
 func _build() -> void:
 	var rooms: KeepRooms = KeepRooms.new(plan)
+	var cold_pieces: Dictionary[String, Mesh] = {}
 
 	plan.rooms.map(_raise_room.bind(rooms))
 	plan.data["dressing"].map(_dress)
@@ -43,4 +44,4 @@ func _build() -> void:
 		_pieces_by_region[letter] = _pieces_by_region[letter].filter(
 			func(piece: Array) -> bool: return _is_among(piece[0], OUTER)
 		)
-		_show_region(letter)
+		_show_region(letter, cold_pieces)
