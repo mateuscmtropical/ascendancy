@@ -12,10 +12,8 @@ const HALLS: Array[String] = ["Hall of oaths", "Crypt", "Long gallery", "Star ch
 const EXPECTED_ROLES: Dictionary[String, Dictionary] = {
 	"Hall of oaths": {ArmorTactics.WARRIOR: 6},
 	"Crypt": {ArmorTactics.ASSASSIN: 3},
-	"Long gallery":
-	{ArmorTactics.WARRIOR: 1, ArmorTactics.ASSASSIN: 1, ArmorTactics.ARCHER: 3},
-	"Star chamber":
-	{ArmorTactics.WARRIOR: 1, ArmorTactics.ASSASSIN: 1, ArmorTactics.MAGE: 2},
+	"Long gallery": {ArmorTactics.WARRIOR: 1, ArmorTactics.ASSASSIN: 1, ArmorTactics.ARCHER: 3},
+	"Star chamber": {ArmorTactics.WARRIOR: 1, ArmorTactics.ASSASSIN: 1, ArmorTactics.MAGE: 2},
 }
 const ENTRY_SPOT: Dictionary[String, Vector2] = {
 	"Hall of oaths": Vector2(25.0, 12.0),
@@ -119,7 +117,6 @@ func test_01_entry_arms_hero_activates_gloom_threshold_and_closes_shortcut() -> 
 	assert_almost_eq(_halls.gloom.amount, 1.0, 0.01, "KeepGloom active")
 	assert_true(_halls.gloom.company.visible, "KeepGloom company light active")
 	assert_false(_sun.visible, "outside sun hidden inside keep")
-	Screenless.forgive(get_errors())
 
 
 func test_02_walk_all_halls_wake_every_armor_loot_crypt_and_persist_fallen() -> void:
@@ -135,7 +132,6 @@ func test_02_walk_all_halls_wake_every_armor_loot_crypt_and_persist_fallen() -> 
 	await _clear_hall("Long gallery", false)
 	await _clear_hall("Star chamber", false)
 	assert_eq(_combat.keep_fallen.size(), 18, "all 18 guards recorded in keep_fallen")
-	Screenless.forgive(get_errors())
 
 
 func test_03_death_mid_dungeon_respawns_outside_and_resets_keep() -> void:
@@ -171,7 +167,6 @@ func test_03_death_mid_dungeon_respawns_outside_and_resets_keep() -> void:
 		assert_eq(_halls.guards[title].left(), expected, "%s respawned all guards" % title)
 		assert_false(_halls.gates[title].is_open, "%s gate closed again" % title)
 	assert_false(_halls.short_cut.is_open, "shortcut closed again")
-	Screenless.forgive(get_errors())
 
 
 func test_04_aldric_three_phases_death_retry_victory_and_portal_exit() -> void:
@@ -187,7 +182,6 @@ func test_04_aldric_three_phases_death_retry_victory_and_portal_exit() -> void:
 	await _verify_aldric_death_retry(fight)
 	await _verify_aldric_three_phase_victory(fight)
 	await _verify_portal_exit()
-	Screenless.forgive(get_errors())
 
 
 func _clear_hall(title: String, check_lock: bool) -> void:
@@ -445,10 +439,12 @@ func _verify_portal_exit() -> void:
 	assert_true(_halls.is_crossing_the_light())
 	assert_true(await wait_for_signal(_door.left, 5.0), "KeepDoor.left emitted via portal")
 	assert_false(_halls.is_inside(_hero.global_position), "hero exited outside keep")
-	var flat_gap: float = Vector2(
-		_hero.global_position.x - _halls.doorstep.x,
-		_hero.global_position.z - _halls.doorstep.z
-	).length()
+	var flat_gap: float = (
+		Vector2(
+			_hero.global_position.x - _halls.doorstep.x, _hero.global_position.z - _halls.doorstep.z
+		)
+		. length()
+	)
 	assert_lt(flat_gap, 0.15, "hero returned to doorstep")
 	await wait_until(func() -> bool: return not _door.passage.is_running(), 5.0)
 	Engine.time_scale = 1.0

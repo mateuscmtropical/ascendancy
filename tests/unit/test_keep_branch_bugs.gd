@@ -75,6 +75,8 @@ func test_let_go_of_the_fight_and_keep_door_do_not_deadlock_or_slide_corpse() ->
 	assert_true(dodge.is_rolling(), "ainda na cauda do dash")
 
 	vitals.take_damage(9999.0)
+	if combat.stain != null:
+		autofree(combat.stain)
 	assert_false(dodge.is_rolling(), "let_go_of_the_fight encerrou o dash")
 	assert_false(fighter.is_rolling, "fighter.is_rolling limpo")
 
@@ -128,7 +130,6 @@ func test_let_go_of_the_fight_and_keep_door_do_not_deadlock_or_slide_corpse() ->
 	assert_true(live.is_physics_processing(), "sem deadlock de movimento após 1ª entrada")
 	assert_true(live.is_input_enabled, "input ativo após 1ª entrada")
 	assert_false(stagger.is_staggered())
-	Screenless.forgive(get_errors())
 
 
 func test_restore_world_resets_keep_halls_guards_and_gates() -> void:
@@ -318,3 +319,39 @@ func _release_freeze(player: PlayerController) -> void:
 	if HitFreeze.is_held(player):
 		(player.get_meta(HitFreeze.HOLD) as SceneTreeTimer).timeout.emit()
 	HitStop.release()
+
+
+func test_unloading_the_rehearsal_releases_the_armor_materials_cleanly() -> void:
+	var stage: Node3D = Node3D.new()
+
+	add_child(stage)
+	KeepRehearsal._show_armor(ArmorTactics.WARRIOR, stage)
+	await wait_seconds(CreatureCinder.CHAR_SECONDS + 0.2)
+	assert_false(stage.find_children("*", "MeshInstance3D", true, false).is_empty())
+	stage.free()
+	assert_eq(get_errors(), [], "unloading the warm armor must not lose a material")
+
+
+func test_unloading_the_rehearsal_of_a_world_creature_keeps_its_materials() -> void:
+	var stage: Node3D = Node3D.new()
+
+	add_child(stage)
+	CreatureVanish._warm_species(Creature.Species.BANDIT, stage)
+	await wait_seconds(CreatureCinder.CHAR_SECONDS + 0.2)
+	assert_false(stage.find_children("*", "MeshInstance3D", true, false).is_empty())
+	stage.free()
+	assert_eq(get_errors(), [], "the world can be closed while the body still has its overlay")
+
+
+func test_unloading_a_fading_guard_with_a_lit_shield_keeps_its_materials() -> void:
+	var body: CreatureBody = CreatureBody.new()
+
+	body.build(Creature.Species.LIVING_ARMOR, false)
+	(body._model as LivingArmorModel).role = ArmorTactics.WARRIOR
+	add_child(body)
+	var shield: ArmorIron = ArmorIron.all_of(body._model as LivingArmorModel)[1]
+	assert_false(shield.parts.is_empty())
+	body.vanish(body.queue_free)
+	shield.burn(1.0, 0.0, ArmorStrikes._veil_look(ArmorStrikes.tint_of(ArmorTactics.WARRIOR)))
+	body.free()
+	assert_eq(get_errors(), [], "a fading shield must release its overlay before its materials")

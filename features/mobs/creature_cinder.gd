@@ -37,6 +37,9 @@ static func char_over(
 ) -> void:
 	var coals: Array[ShaderMaterial] = coals_of(meshes, is_black)
 
+	# Keep the surface materials alive until the child meshes have released their RIDs.
+	# The charring tween ends before the fire overlay, even during prewarming.
+	body.set_meta(&"cinder_materials", coals)
 	body.create_tween().tween_method(_char.bind(coals), 0.0, 1.0, CHAR_SECONDS)
 
 

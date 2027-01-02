@@ -122,6 +122,11 @@ func play(
 		if not is_burned:
 			_take_materials(mesh)
 
+	# The effect is a later child of the body and is freed before its model.
+	# Keep overrides alive until the last mesh (including a lit shield) is gone.
+	if not is_burned:
+		body.set_meta(&"vanish_materials", _materials)
+
 	if player != null:
 		create_tween().tween_property(player, "speed_scale", 0.0, FREEZE_SECONDS)
 
