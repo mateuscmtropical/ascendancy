@@ -208,8 +208,8 @@ func spell_theme(theme: AudioStream, is_sudden: bool = false) -> void:
 
 
 ## Starts a boss theme from 0 s (opening), replacing world music without overlap.
-func start_boss_music(stream: AudioStream) -> void:
-	_boss.start(self, stream)
+func start_boss_music(stream: AudioStream, gain: float = 1.0) -> void:
+	_boss.start(self, stream, gain)
 
 
 ## Escalates an active boss theme (phase 3 climax), keeping sync when already past sync_from.
@@ -404,6 +404,8 @@ func _music_offset(index: int) -> float:
 
 	if _is_theme(index):
 		own_db = THEME_DB
+	elif _boss.track != null and _music_players[index].stream == _boss.track:
+		own_db += _boss.gain_db
 
 	return _hearing.music_duck_db() + interior_duck_db + street_duck_db + _fall_duck_db + own_db
 

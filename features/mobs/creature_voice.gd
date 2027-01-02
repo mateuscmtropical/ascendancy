@@ -15,6 +15,12 @@ const BUS: StringName = &"Effects"
 const HEARING_DISTANCE: float = 45.0
 const UNIT_SIZE: float = 6.0
 const VOLUME_DB: float = -3.0
+## Os ataques ficam à frente dos outros efeitos, sobretudo a corda ouvida de longe.
+const BOOST_DB: Dictionary[Phase, float] = {
+	Phase.WINDUP: 4.0,
+	Phase.STRIKE: 5.0,
+	Phase.BOWSTRING: 6.0,
+}
 ## Espera mínima entre dois sons da mesma fase de qualquer bicho (VoiceBudget): o bando grita um
 ## de cada vez; o acerto pode vir mais junto.
 const GAP_BY_PHASE: Dictionary[Phase, float] = {
@@ -60,7 +66,7 @@ func _ready() -> void:
 		var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
 		player.bus = BUS
-		player.volume_db = VOLUME_DB
+		player.volume_db = VOLUME_DB + BOOST_DB[phase]
 		player.max_distance = HEARING_DISTANCE
 		player.unit_size = UNIT_SIZE
 		add_child(player)

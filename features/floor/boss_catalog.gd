@@ -144,6 +144,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"music":
 		{
 			"main": "res://art/audio/music/temas/aldric_theme.ogg",
+			"gain": 1.2,
 			"climax": "res://art/audio/music/temas/aldric_climax.ogg",
 			"climax_phase": 3,
 			"climax_offset": 42.785,
