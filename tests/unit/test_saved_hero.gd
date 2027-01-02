@@ -78,6 +78,7 @@ func test_he_goes_on_from_where_he_was_with_all_he_had() -> void:
 	assert_true(bag.marks.is_locked(SWORD))
 	assert_almost_eq(hub._day_night.time_of_day(), ledger_time, 0.02)
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 func test_what_he_has_reaches_the_disk_by_itself() -> void:
@@ -90,6 +91,7 @@ func test_what_he_has_reaches_the_disk_by_itself() -> void:
 	assert_eq(HeroLedger.read()[HeroLedger.BAG]["coins"], bag.coins)
 	assert_false(FileAccess.file_exists(HeroLedger.file_path() + ".new"))
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 func test_a_progress_from_before_begins_as_it_did() -> void:
@@ -109,6 +111,7 @@ func test_a_progress_from_before_begins_as_it_did() -> void:
 	assert_eq(bag.count_of(&"captains_warrant"), 0, "sold is sold")
 	assert_eq(bag.coins, bag.starting_coins + 160)
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 func test_a_torn_file_is_set_aside_and_the_game_opens() -> void:
@@ -167,6 +170,7 @@ func test_in_a_fight_he_comes_back_to_where_it_was_calm() -> void:
 		(HeroLedger.read()[HeroLedger.HERO]["place"] as Vector3).distance_to(calm), NEAR, "calm"
 	)
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 func test_up_in_the_air_he_comes_back_on_the_ground_below() -> void:
@@ -183,6 +187,7 @@ func test_up_in_the_air_he_comes_back_on_the_ground_below() -> void:
 	assert_true(hero.is_on_floor())
 	assert_lt(Vector2(hero.global_position.x, hero.global_position.z).distance_to(FAR), 40.0)
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 ## Debaixo da terra, e não no morro em cima da caverna.
@@ -211,6 +216,7 @@ func test_inside_a_cave_he_comes_back_inside_it() -> void:
 	assert_lt(hero.global_position.distance_to(place), NEAR)
 	assert_true(hero.is_on_floor())
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 func test_the_coins_of_a_fall_wait_for_him() -> void:
@@ -227,6 +233,7 @@ func test_the_coins_of_a_fall_wait_for_him() -> void:
 	assert_eq(combat.dropped_coins(), 345)
 	assert_lt(combat.stain.global_position.distance_to(spot), NEAR)
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 ## Com as moedas guardadas, um baú que enchesse a cada sessão seria dinheiro sem fim.
@@ -254,6 +261,7 @@ func test_an_emptied_chest_stays_empty_until_the_world_is_restored() -> void:
 	hub = await _open_game(false)
 	assert_false(hub._world.glasshaven.chest.is_open(), "restored, it is full again")
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 func test_no_two_chests_of_the_floor_share_a_name() -> void:
@@ -267,6 +275,7 @@ func test_no_two_chests_of_the_floor_share_a_name() -> void:
 	gut.p("%d chests" % seen.size())
 	assert_gt(seen.size(), 10)
 	hub.free()
+	Screenless.forgive(get_errors())
 
 
 func test_a_town_opened_by_a_tool_keeps_nothing() -> void:
@@ -277,6 +286,7 @@ func test_a_town_opened_by_a_tool_keeps_nothing() -> void:
 	await wait_physics_frames(3)
 	hub.free()
 	assert_false(FileAccess.file_exists(HeroLedger.file_path()))
+	Screenless.forgive(get_errors())
 
 
 ## is_new: escolhe o corpo, como quem abre o jogo pela primeira vez.

@@ -194,7 +194,7 @@ static func pieces_of(title: String) -> Array:
 	for stair in STAIRS.filter(func(one: Array) -> bool: return one[0] == title):
 		found.append([STAIR_PIECE, placed(stair[1], stair[2])])
 
-	return found
+	return found.map(NobleHalls.dressed.bind(title))
 
 
 ## O cômodo, os vizinhos dele e os vizinhos deles: até onde se vê pelas portas.

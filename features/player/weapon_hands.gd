@@ -1,8 +1,7 @@
 class_name WeaponHands
 extends Node
-## As armas do jogador nas mãos (art/weapons): saca/guarda, cortes, escudo, mergulho no ar e
-## pegadas de uma mão, duas mãos (E + clique) ou duas armas (power stance). Só o equipado no
-## Inventory irmão aparece e se saca.
+## As armas do jogador nas mãos: saca/guarda, cortes, escudo, mergulho no ar e pegadas de uma mão,
+## duas (E + clique) ou duas armas. Só o equipado no Inventory irmão aparece e se saca.
 
 const WEAPON_PATH: String = "res://art/weapons/%s.glb"
 const MAIN_WEAPON: String = "espada_curta"
@@ -97,6 +96,7 @@ func set_armed(should_arm: bool) -> void:
 	if should_arm == _is_armed or (should_arm and not _gear.has_any()):
 		return
 	_is_armed = should_arm
+	_is_two_handed = _is_two_handed or _gear.prefers_two_hands()
 	_fighter.cancel()
 	_fighter.set_blocking(false)
 	_model.stop_upper_body()
@@ -107,15 +107,12 @@ func set_armed(should_arm: bool) -> void:
 ## quadro em que a mão pega o cabo; o resto do clipe leva a arma à guarda (ou o braço ao lado).
 func toggle_drawn() -> void:
 	var should_arm: bool = not _is_armed
-	var clips: Dictionary[WeaponPoses.Hold, StringName] = (
-		WeaponPoses.DRAW_BY_HOLD if should_arm else WeaponPoses.SHEATHE_BY_HOLD
-	)
-	var clip: StringName = clips[hold()]
+	var clip: StringName = WeaponPoses.switch_clip(hold(), should_arm)
 
 	if is_switching() or (should_arm and not _gear.has_any()):
 		return
 
-	_grip_after_switch = [_is_two_handed, _is_shield_two_handed]
+	_grip_after_switch = [_is_two_handed or _gear.prefers_two_hands(), _is_shield_two_handed]
 	_start_switch(clip, should_arm, WeaponPoses.GRAB_SECONDS_BY_ARMING[should_arm])
 
 
@@ -173,9 +170,13 @@ func clip_for(animation: StringName) -> StringName:
 	return _gear.stance_clip(hold(), animation)
 
 
-## What ends the names of the clips that change with the weapons held (HandGear.ending).
-func clip_ending() -> String:
-	return _gear.ending(hold())
+## The name in that table for what these hands hold (HandGear.name_in).
+func name_in(by_hold: Dictionary, great: StringName) -> StringName:
+	return _gear.name_in(by_hold, hold(), great)
+
+
+func hit_clip() -> StringName:
+	return _gear.hit_clip(hold())
 
 
 ## Whether someone is locked: round him two weapons stay pointed at him (TwinPoses).
@@ -489,8 +490,8 @@ func _go_on_in(asked: StringName, blend_seconds: float) -> void:
 
 ## Equipou ou tirou uma arma: sem arma nenhuma, o herói guarda a mão; senão as peças vão ao lugar.
 func _on_equipment_changed() -> void:
-	# Como no Elden Ring, trocar o equipamento volta à pegada de uma mão.
-	_grip_after_switch = [false, false]
+	# Como no Elden Ring, trocar o equipamento volta à pegada de uma mão; a espada grande, às duas.
+	_grip_after_switch = [_gear.prefers_two_hands(), false]
 	if not _gear.has_shield():
 		_block(false)
 

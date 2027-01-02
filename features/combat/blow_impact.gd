@@ -94,6 +94,7 @@ static func of(
 	)
 	# Só a lâmina derruba árvore aos poucos (WildsChopping); a marca tinha se perdido numa junção.
 	strike.is_edged = is_slash
+	strike.damage_room = blade.damage_room if is_slash else 1.0
 
 	# Mesmo golpe, mesmo custo e uma só aplicação por alvo, inclusive no centro do leque.
 	if TidewakeMove.applies(fighter):

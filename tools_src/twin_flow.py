@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from arm_paths import along
+from arm_paths import along, steadied
 from clip_poses import RATE, SIDES, Pose, Rig, about, carried, ease, times, write
 from clip_sheet import ROOT, Glb
 from dual_steps import GUARD, SPEARS, standing
@@ -27,6 +27,8 @@ from twin_pose import through as passing
 
 CLIPS = ROOT / "art/animations"
 FPS, FILE_RATE = 30.0, 60.0
+# what an arm takes its blade off the way it was told changes no sooner than this (s)
+DRIFT = 0.8 / 30.0
 # a blow already asked takes the place of this one so many frames after it lands (AttackWindows.combo_recovery_seconds)
 LINK = 1.2
 # the button held down so many frames turns the first light blow, on its way, into the heavy one (UnarmedFighter.HEAVY_HOLD_SECONDS)
@@ -233,6 +235,10 @@ def poses_of(rig: Rig, grip: Pose, blow: Played, blade: tuple, kind: str) -> lis
             way[:] = np.array((way[0], 0.0, way[2])) / max(np.hypot(way[0], way[2]), 1e-6) * np.sqrt(max(1.0 - high * high, 0.0)) + np.array((0.0, high, 0.0))
 
         along(poses, side, hands, elbows, blades, RATE, edges=edges, lands=lands, single=kind in ONE_EDGE)
+
+        # a dagger is so quick to turn that the same would take its edge off the cut
+        if kind != "Stab":
+            steadied(poses, side, blades, DRIFT * RATE)
 
     return poses
 

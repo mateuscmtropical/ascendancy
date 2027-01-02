@@ -131,6 +131,7 @@ func _await_hero(offset: Vector3) -> void:
 	_bar.open(BossCatalog.of(boss_id)["name"], _turns())
 	_take_music()
 	boss.rouse()
+	BossShot.roll(self, boss, prey)
 	_guards.call_in(boss_id, 1, room, prey, boss.ground)
 	started.emit()
 
@@ -311,12 +312,13 @@ func _close_arena(coda: AudioStream = null, is_fall: bool = false) -> void:
 func _take_music() -> void:
 	var soundscape: Soundscape = get_tree().get_first_node_in_group(Soundscape.GROUP) as Soundscape
 	var theme: AudioStream = _boss_music_part("main")
+	var gain: float = BossCatalog.of(boss_id).get("music", {}).get("gain", 1.0)
 
 	if soundscape == null:
 		return
 
 	_owns_music = true
-	soundscape.start_boss_music(theme if theme != null else MUSIC)
+	soundscape.start_boss_music(theme if theme != null else MUSIC, gain)
 
 
 func _shift_music(phase: int) -> void:

@@ -243,6 +243,7 @@ static func move_clips(
 
 	clips.merge(BackPoses.move_clips(hold, weapon_name), true)
 	clips.merge(SwordFlow.move_clips(hold, weapon_name, moveset), true)
+	clips.merge(GreatFlow.move_clips(hold, weapon_name), true)
 
 	return clips
 
@@ -271,8 +272,15 @@ static func every_clip() -> Array[StringName]:
 	clips.append_array(SwordFlow.every_clip())
 	clips.append_array(TwinFlow.every_clip())
 	clips.append_array(TwinPoses.every_clip())
+	clips.append_array(GreatFlow.every_clip())
+	clips.append_array(GreatPoses.every_clip())
 
 	return clips
+
+
+## The gesture that takes the weapons (true) or puts them away.
+static func switch_clip(hold: Hold, should_arm: bool) -> StringName:
+	return DRAW_BY_HOLD[hold] if should_arm else SHEATHE_BY_HOLD[hold]
 
 
 ## O clipe da troca de pegada, ou vazio se nenhuma arma muda de lugar. Mudando as duas, o gesto é

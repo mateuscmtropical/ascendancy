@@ -30,10 +30,12 @@ static func shown_value(
 	return real_by_stat[stat].call() if real_by_stat.has(stat) else raw
 
 
-static func _damage_of(move: FighterMoves.Move, power: float, hero: Node) -> float:
+static func _damage_of(
+	move: FighterMoves.Move, power: float, hero: Node, room: float = 1.0
+) -> float:
 	return roundf(
 		(
-			Vitals.damage_from_energy(FighterMoves.ENERGY_BY_MOVE[move] * power)
+			Vitals.damage_from_energy(FighterMoves.ENERGY_BY_MOVE[move] * power, room)
 			* CreatureBlows.hero_scale(hero, HeroAttributes.Stat.STRENGTH)
 		)
 	)
@@ -51,8 +53,9 @@ static func right_hand_damage(inventory: Inventory) -> float:
 	return shown_value_of(weapon, ItemCatalog.Stat.POWER, hero)
 
 
-## The damage of the first blow of a weapon in his left hand: always one-handed. 0 with a shield or
-## nothing there, and while both hands are on the right one, which puts the left weapon away.
+## The damage of the first blow of a weapon in his left hand: always one-handed, and of both at
+## once when they are of a kind (HandGear.is_pair). 0 with a shield or nothing there, and while both
+## hands are on the right one, which puts the left weapon away.
 static func left_hand_damage(inventory: Inventory) -> float:
 	var weapon: StringName = inventory.equipped_in(ItemCatalog.Slot.OFF_HAND)
 	var power: float = ItemCatalog.stats_of(weapon).get(ItemCatalog.Stat.POWER, 0.0)
@@ -62,6 +65,18 @@ static func left_hand_damage(inventory: Inventory) -> float:
 
 	if power == 0.0 or is_put_away:
 		return 0.0
+
+	var right: StringName = inventory.equipped_in(ItemCatalog.Slot.MAIN_HAND)
+	var moveset: FighterMoves.Moveset = ItemCatalog.moveset_of(weapon)
+
+	if right != &"" and ItemCatalog.moveset_of(right) == moveset:
+		var both: WieldedWeapon = WieldedWeapon.pair(
+			WieldedWeapon.of(right), WieldedWeapon.of(weapon)
+		)
+
+		return _damage_of(
+			FighterMoves.TWIN_CHAIN_BY_MOVESET[moveset][0], both.power, hero, both.damage_room
+		)
 
 	return _damage_of(FirstBlow.new(weapon, null).move, power, hero)
 

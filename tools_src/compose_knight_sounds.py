@@ -1,6 +1,7 @@
 """Sounds of the forsworn knight (features/floor/knight_voice.gd): his steps and his run, the rush at the prey, the cut of
 the daggers and of the great sword, the lightning and the fire on them, the floor that bursts in flames, each weapon
-drawn, a blow turned away by the steel, the slam, his effort, the war cry of the last phase and the fall. The balance
+drawn, the great sword driven into the floor, called, torn out of it, through the air and into his hand, a blow turned
+away by the steel, the slam, his effort, the war cry of the last phase and the fall. The balance
 follows the fight the owner sent (28/12), only measured and never sampled: blades are air with a body (100 to 700 Hz)
 that swells for a sixth of a second, armour is soft and low, the weight comes after the blade as a push under 120 Hz, and
 he hardly uses his voice. Writes the wavs and an AudioStreamRandomizer .tres per set into art/audio/knight.
@@ -40,6 +41,42 @@ SETS = {
         (0.42, [("gust", 22, 0.3, 1.0, 0.7, 0.0, 600, 3600), ("punch_heavy_1", 0, 0, 0.72, 0.8, 0.08, 40, 500)]),
         (0.26, [("cannon_blast", 0, 0.1, 1.7, 0.6, 0.0, 45, 420), ("rock_breaking", 0, 0.07, 0.6, 0.6, 0.0, 120, 2600), ("rpg_item_misc_03", 0, 0, 0.6, 0.25, 0.03, 400, 6000)]),
         (0.5, [("punch_heavy_3", 0, 0, 0.68, 0.8, 0.0, 40, 420), ("rpg_metal_02", 0.05, 0.24, 0.6, 0.3, 0.1, 250, 5000), ("gust", 23, 0.2, 1.0, 0.35, 0.18, 200, 1500)]),
+    ]),
+    # down from his throne (owner, 01/01): each step is all of his weight on the stone, then the plates and the daggers answer
+    "march": (0.55, 1.3, [
+        (0.55, [("cannon_blast", 0, 0.16, 1.2, 0.8, 0.0, 35, 420), ("punch_heavy_3", 0, 0, 0.7, 0.8, 0.0, 40, 600), ("rpg_metal_02", 0.05, 0.3, 0.6, 0.3, 0.07, 250, 5200), ("gust", 91, 0.24, 1.0, 0.2, 0.16, 250, 1600)]),
+        (0.6, [("punch_heavy_1", 0, 0, 0.66, 0.9, 0.0, 35, 520), ("rock_breaking", 0, 0.08, 0.55, 0.5, 0.0, 90, 2200), ("rpg_chain_02", 0, 0.24, 0.6, 0.26, 0.09, 400, 6000), ("steel", 31, 0.3, 1.3, 0.05, 0.12, 900, 9000)]),
+        (0.5, [("boom_low_short", 0.06, 0.3, 1.2, 0.8, 0.0, 34, 260), ("punch_heavy_2", 0, 0, 0.9, 0.6, 0.0, 60, 1000), ("rpg_metal_03", 0.08, 0.2, 0.5, 0.24, 0.08, 250, 5000)]),
+        (0.62, [("punch_heavy_3", 0, 0, 0.62, 0.9, 0.0, 38, 460), ("cannon_blast", 0, 0.1, 1.5, 0.6, 0.0, 45, 500), ("rpg_chain_01", 0, 0.28, 0.55, 0.3, 0.1, 350, 5200), ("rpg_item_misc_03", 0, 0, 0.5, 0.16, 0.2, 300, 4500)]),
+    ]),
+    # the great sword goes into the floor before the throne: the stone gives, and the blade goes on ringing in it for the hall
+    "plant": (0.9, 1.7, [
+        (2.4, [("cannon_blast", 0, 0, 0.8, 1.0, 0.0, 28, 1300), ("boom_low_long", 0.08, 1.5, 0.9, 0.9, 0.0, 26, 240), ("rock_breaking", 0, 0, 0.7, 0.8, 0.0, 90, 7000), ("rock_falling", 0.15, 0, 0.8, 0.4, 0.12, 120, 6000), ("steel", 32, 2.2, 0.42, 0.5, 0.005, 180, 9000)]),
+        (2.2, [("distant_explosion", 0, 1.2, 1.1, 0.8, 0.0, 28, 600), ("punch_heavy_1", 0, 0, 0.6, 1.0, 0.0, 35, 900), ("wham_shatter", 0, 0.5, 0.6, 0.5, 0.0, 150, 7000), ("rock_breaking", 0.1, 0.4, 0.5, 0.6, 0.02, 90, 5000), ("steel", 33, 2.0, 0.5, 0.55, 0.005, 220, 10000)]),
+        (2.3, [("synthetic_explosion", 0, 1.3, 1.0, 0.8, 0.0, 26, 420), ("punch_heavy_3", 0, 0, 0.5, 1.0, 0.0, 40, 1100), ("rock_falling", 0, 0.5, 0.6, 0.8, 0.0, 100, 5200), ("rpg_metal_03", 0.08, 0, 0.42, 0.5, 0.0, 160, 7000), ("steel", 39, 2.1, 0.46, 0.5, 0.01, 200, 8000)]),
+    ]),
+    # he calls it, and it shakes in the stone: grit, the blade against its bed, and air drawn toward his hand
+    "call": (0.7, 1.4, [
+        (0.7, [("air_suck", 0.1, 0.6, 1.0, 0.9, 0.0, 120, 3600), ("rock_falling", 0.1, 0.6, 1.1, 0.6, 0.02, 200, 7000), ("rpg_metal_02", 0, 0.5, -0.5, 0.5, 0.1, 250, 7000), ("boom_low_short", 0.06, 0, 0.7, 0.5, 0.05, 30, 220)]),
+        (0.75, [("spell_wind_5", 0.18, 0.9, -1.3, 0.9, 0.0, 80, 2400), ("rock_falling", 0.4, 0.6, 1.3, 0.6, 0.0, 250, 8000), ("rpg_chain_03", 0.05, 0.5, 0.6, 0.35, 0.08, 400, 6000), ("steel", 34, 0.5, 0.8, 0.12, 0.2, 500, 8000)]),
+        (0.72, [("fire_whoosh_deep", 2.2, 0.7, -1.2, 0.8, 0.0, 90, 2600), ("rock_breaking", 0.1, 0.5, 1.5, 0.45, 0.05, 220, 6500), ("rpg_metal_03", 0.08, 0.5, -0.6, 0.45, 0.16, 300, 7000), ("cannon_blast", 0, 0.3, 0.7, 0.5, 0.1, 30, 200)]),
+    ]),
+    # out of the floor at once, with the fire after it
+    "rip": (0.9, 1.7, [
+        (1.5, [("rock_breaking", 0, 0, 0.85, 1.0, 0.0, 90, 8000), ("cannon_blast", 0, 0, 1.0, 0.8, 0.0, 32, 900), ("steel", 35, 1.2, 0.75, 0.6, 0.01, 350, 11000), ("fire_burst_flash", 0, 0, 0.8, 0.8, 0.03, 90, 8000), ("rock_falling", 0.15, 0, 0.9, 0.4, 0.2, 200, 7000)]),
+        (1.4, [("wham_shatter", 0, 0.5, 0.75, 0.9, 0.0, 120, 8000), ("punch_heavy_1", 0, 0, 0.7, 0.9, 0.0, 35, 900), ("rpg_metal_03", 0.08, 0, 0.6, 0.6, 0.0, 300, 9000), ("steel", 36, 1.0, 0.9, 0.5, 0.02, 400, 12000), ("fire_whoosh_deep", 2.2, 0.9, 1.3, 0.5, 0.02, 120, 2400)]),
+        (1.45, [("rock_falling", 0, 0.7, 1.2, 1.0, 0.0, 120, 8000), ("distant_explosion", 0, 0.8, 1.5, 0.8, 0.0, 34, 700), ("rpg_metal_02", 0.05, 0.4, 0.7, 0.7, 0.0, 300, 10000), ("steel", 40, 1.1, 0.65, 0.55, 0.01, 300, 10000), ("fireball_whoosh", 0.2, 1.0, 1.2, 0.7, 0.03, 90, 5000)]),
+    ]),
+    # end over end through the hall: the long blade beats the air once in each turn, lower and nearer, and its fire tears
+    "flight": (0.85, 1.5, [
+        (1.55, [("gust", 92, 0.3, 1.0, 0.50, 0.14, 70, 900), ("whoosh_punch", 0.05, 0.22, 1.00, 0.25, 0.16, 120, 6000), ("gust", 93, 0.3, 1.0, 0.62, 0.38, 90, 1160), ("whoosh_punch", 0.05, 0.22, 1.08, 0.35, 0.40, 120, 6000), ("gust", 94, 0.3, 1.0, 0.74, 0.62, 110, 1420), ("whoosh_punch", 0.05, 0.22, 1.16, 0.45, 0.64, 120, 6000), ("gust", 95, 0.3, 1.0, 0.86, 0.86, 130, 1680), ("whoosh_punch", 0.05, 0.22, 1.24, 0.55, 0.88, 120, 6000), ("gust", 96, 0.3, 1.0, 0.98, 1.10, 150, 1940), ("whoosh_punch", 0.05, 0.22, 1.32, 0.65, 1.12, 120, 6000), ("flamethrower_roar", 1.9, 1.3, 1.1, 0.35, 0.05, 300, 7000)]),
+        (1.55, [("gust", 97, 0.3, 1.0, 0.50, 0.14, 90, 900), ("whoosh_punch", 0.05, 0.22, 1.00, 0.25, 0.16, 120, 6000), ("gust", 98, 0.3, 1.0, 0.62, 0.38, 110, 1160), ("whoosh_punch", 0.05, 0.22, 1.08, 0.35, 0.40, 120, 6000), ("gust", 99, 0.3, 1.0, 0.74, 0.62, 130, 1420), ("whoosh_punch", 0.05, 0.22, 1.16, 0.45, 0.64, 120, 6000), ("gust", 100, 0.3, 1.0, 0.86, 0.86, 150, 1680), ("whoosh_punch", 0.05, 0.22, 1.24, 0.55, 0.88, 120, 6000), ("gust", 101, 0.3, 1.0, 0.98, 1.10, 170, 1940), ("whoosh_punch", 0.05, 0.22, 1.32, 0.65, 1.12, 120, 6000), ("fireball_whoosh", 0.2, 1.4, 1.0, 0.5, 0.0, 60, 1800)]),
+    ]),
+    # the hilt slams into his hand: steel on steel, the weight of it through all of him, and the blade rings
+    "catch": (0.95, 1.8, [
+        (1.7, [("rpg_metal_03", 0.08, 0, 0.55, 0.9, 0.0, 250, 9000), ("punch_heavy_2", 0, 0, 0.8, 1.0, 0.0, 45, 1500), ("cannon_blast", 0, 0, 1.0, 0.9, 0.0, 30, 900), ("steel", 37, 1.5, 0.62, 0.65, 0.004, 300, 11000), ("fire_burst_flash", 0, 0, 0.9, 0.6, 0.03, 110, 7000)]),
+        (1.6, [("rpg_metal_02", 0.05, 0.4, 0.5, 0.9, 0.0, 220, 8000), ("punch_heavy_1", 0, 0, 0.75, 1.0, 0.0, 40, 1200), ("boom_low_short", 0.06, 0, 0.9, 0.9, 0.0, 28, 300), ("steel", 38, 1.4, 0.55, 0.7, 0.006, 260, 10000), ("rpg_spell_fire_07", 0, 0, 0.7, 0.5, 0.02, 120, 4000)]),
+        (1.65, [("rpg_chain_01", 0, 0.3, 0.45, 0.6, 0.0, 200, 7000), ("punch_heavy_3", 0, 0, 0.6, 1.0, 0.0, 40, 1400), ("wham_shatter", 0, 0.3, 1.0, 0.45, 0.0, 300, 9000), ("steel", 41, 1.5, 0.7, 0.75, 0.003, 340, 12000), ("fireball_whoosh", 0.3, 0.8, 1.1, 0.5, 0.02, 110, 5000)]),
     ]),
     # at the run the feet are quick and low, and the torn cape beats behind
     "stride": (0.38, 1.1, [

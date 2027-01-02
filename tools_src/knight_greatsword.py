@@ -17,12 +17,12 @@ from pathlib import Path
 import numpy as np
 
 import two_hands
-from clip_poses import RATE, SIDES, Pose, about, carried, ease, times, write
+from clip_poses import RATE, SIDES, Pose, about, carried, ease, slerp, times, write
 from clip_sheet import Glb
-from knight_blows import BLADE, BLOWS, DAGGER, FOLLOWS, OWN, TURN, UNDER, Blow, Shape
+from knight_blows import BLADE, BLOWS, DAGGER, FOLLOWS, OWN, TURN, Blow
 from knight_fangs import CHAINS, STOP, WOUND
 from knight_links import Held, link, standing
-from knight_stance import on_guard, stood
+from knight_stance import marching, on_guard, shaped, stood
 from knight_throne import ON_THE_THRONE, SEATED
 from sword_flow import CLIPS, FPS, LIBRARY, TRUNK, Sources, edged, for_two_hands, frames_of, held_chest, measured, off_the_floor, posed, rehilted, rolled, smooth, stepping, turned, watching
 
@@ -45,7 +45,7 @@ class Ways:
         self.hips = keyed(tuple((frame, (*place, turn)) for frame, place, turn in blow.hips))
         self.feet = {"l": keyed(blow.left), "r": keyed(blow.right)}
         self.chest, self.hilt, self.both, self.clear = keyed(blow.chest), keyed(blow.hilt), keyed(blow.both), keyed(blow.clear)
-        self.spin, self.looks, self.flip = keyed(blow.spin), keyed(blow.looks), keyed(blow.flip)
+        self.spin, self.looks, self.flip, self.opens = keyed(blow.spin), keyed(blow.looks), keyed(blow.flip), keyed(blow.opens)
 
     def seen(self, sources: Sources, t: float) -> Pose:
         """The clips at frame t."""
@@ -185,15 +185,15 @@ def made(sources: Sources, blow: Blow) -> list:
             poses[index] = poses[index].mixed(pose, ways.both(frames[index])[0])
 
     # half way between two poses with the point on the ground it is under it
-    return [pose.bend("pelvis", (1, 0, 0), ways.flip(t)[0]) for pose, t in zip(grounded(poses, ways, frames), frames)]
+    return [opened(pose.bend("pelvis", (1, 0, 0), ways.flip(t)[0]), ways.opens(t)[0]) for pose, t in zip(grounded(poses, ways, frames), frames)]
 
 
-def shaped(sources: Sources, shape: Shape) -> Pose:
-    pose = posed(sources, "_Free", *shape[:6], UNDER, shape.free).hand("l", shape.free, shape.out, shape.edge)
-
-    if shape.is_fist:
-        for name in pose.rig.children("hand_l")[1:]:
-            pose.turns[pose.rig.at[name]] = sources.guards["_Dual"].turns[pose.rig.at[name]]
+def opened(pose: Pose, share: float) -> Pose:
+    """The fingers of the sword hand so far from the hilt: open, they are as the body rests, a little bent."""
+    if share > 0.0:
+        for name in pose.rig.children("hand_r")[1:]:
+            index = pose.rig.at[name]
+            pose.turns[index] = slerp(pose.turns[index], pose.rig.turns[index], 0.85 * min(share, 1.0))
 
         pose.touch()
 
@@ -204,7 +204,7 @@ def with_own(sources: Sources) -> Sources:
     """The clips, and what is only his: the poses of OWN, the clips he has already and how he stands with each weapon."""
     sources.own = {clip: [shaped(sources, shape) for shape in shapes] for clip, shapes in OWN.items()}
     sources.his = [Glb(CLIPS / f"{name}.glb") for name in HIS]
-    sources.stances = {"sword": on_guard(sources), "daggers": his_at(sources, "Dagger_Idle_Loop", 0.0)}
+    sources.stances = {"sword": on_guard(sources), "daggers": his_at(sources, "Dagger_Idle_Loop", 0.0), "march": marching(sources, 0.0)}
 
     return sources
 

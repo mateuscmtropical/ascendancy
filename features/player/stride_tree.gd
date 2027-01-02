@@ -175,11 +175,14 @@ static func cycle_at(speed: float, clip: StringName = &"") -> float:
 	return lerpf(slower, ground_of(next as Point, clip), share) / speed
 
 
-## The ground (m) a cycle of point covers for who has this clip: with two weapons he walks in longer
-## steps.
+## The ground (m) a cycle of point covers for who has this clip: with two weapons, or a great sword,
+## he walks in longer steps.
 static func ground_of(point: Point, clip: StringName) -> float:
 	if point == Point.WALK and clip.begins_with(TwinPoses.LIBRARY):
 		return TwinPoses.WALK_GROUND
+
+	if point == Point.WALK and clip.begins_with(GreatPoses.LIBRARY):
+		return GreatPoses.WALK_GROUND
 
 	return GROUNDS[point]
 
@@ -222,7 +225,12 @@ func _start(clip: StringName, point: Point, hands: WeaponHands, fade_seconds: fl
 	active = true
 
 
+## The steps with a great sword are all its own, though its sprint has the name of the one with
+## empty hands.
 func _shown(clip: StringName) -> StringName:
+	if clip.begins_with(GreatPoses.LIBRARY):
+		return clip
+
 	var own: StringName = StringName(OWN + clip.get_file())
 
 	return own if _player.has_animation(own) else clip

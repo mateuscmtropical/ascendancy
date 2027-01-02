@@ -114,12 +114,13 @@ func test_bare_hands_show_the_punch() -> void:
 		)
 
 
-## With a weapon in the left hand the board has both, right then left (Elden Ring's R and L).
+## With a weapon in the left hand the board has both buttons, right then left (Elden Ring's R and
+## L); two swords strike together with the left one.
 func test_a_weapon_in_the_left_hand_has_its_damage_beside_the_right_one() -> void:
 	_inventory.add_item(&"espada_longa", 1)
 	_inventory.equip(&"espada_longa", ItemCatalog.Slot.OFF_HAND)
 
-	assert_eq(HeroTotals.totals_of(_inventory)[1].slice(0, 2), ["Damage R / L", "50 / 60"])
+	assert_eq(HeroTotals.totals_of(_inventory)[1].slice(0, 2), ["Damage R / L", "50 / 94"])
 
 	_inventory.unequip(&"espada_curta")
 
@@ -142,7 +143,7 @@ func test_the_two_handed_grip_shows_only_the_right_hand() -> void:
 	_inventory.equip(&"espada_longa", ItemCatalog.Slot.OFF_HAND)
 	hands.set_armed(true)
 
-	assert_eq(HeroTotals.totals_of(_inventory)[1][1], "50 / 60")
+	assert_eq(HeroTotals.totals_of(_inventory)[1][1], "50 / 94")
 
 	hands.set(&"_is_two_handed", true)
 	hands.call(&"_place_weapons")
@@ -153,7 +154,7 @@ func test_the_two_handed_grip_shows_only_the_right_hand() -> void:
 	hands.set(&"_is_two_handed", false)
 	hands.call(&"_place_weapons")
 
-	assert_eq(HeroTotals.totals_of(_inventory)[1][1], "50 / 60", "and back in his hand")
+	assert_eq(HeroTotals.totals_of(_inventory)[1][1], "50 / 94", "and back in his hand")
 
 
 func test_the_card_and_the_comparison_follow_the_level() -> void:

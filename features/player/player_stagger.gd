@@ -225,4 +225,4 @@ func _clip() -> StringName:
 	var hands: WeaponHands = player.get_node_or_null(^"WeaponHands") as WeaponHands
 	var is_armed: bool = hands != null and hands.is_armed()
 
-	return WeaponPoses.HIT_BY_HOLD[hands.hold()] if is_armed else UNARMED_CLIP
+	return hands.hit_clip() if is_armed else UNARMED_CLIP

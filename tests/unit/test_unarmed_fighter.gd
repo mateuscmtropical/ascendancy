@@ -135,7 +135,7 @@ func test_only_the_last_press_in_the_window_wins() -> void:
 		_started_moves,
 		[
 			UnarmedFighter.Move.JAB,
-			UnarmedFighter.Move.ROUNDHOUSE_KICK,
+			UnarmedFighter.Move.FRONT_KICK,
 		]
 	)
 	assert_false(_fighter.is_attacking())
@@ -162,7 +162,7 @@ func test_combo_restarts_after_a_pause() -> void:
 		_started_moves,
 		[
 			UnarmedFighter.Move.JAB,
-			UnarmedFighter.Move.ROUNDHOUSE_KICK,
+			UnarmedFighter.Move.FRONT_KICK,
 			UnarmedFighter.Move.FRONT_KICK,
 		]
 	)

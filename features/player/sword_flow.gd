@@ -42,7 +42,8 @@ const END_BY_HOLD: Dictionary[WeaponPoses.Hold, String] = {
 	WeaponPoses.Hold.DUAL: "_Dual",
 	WeaponPoses.Hold.TWO_HAND: "",
 }
-## The swords worn on the back are twice as long: the wrist keeps their point off the ground.
+## The swords worn on the back are twice as long: the wrist keeps their point off the ground. In
+## both hands they have a way of their own (GreatFlow).
 const LONG_END: String = "_Long"
 ## The first cut of each combo starts in the guard; this is at the end of the name of the one that
 ## goes on from the held end of the combo before it (FlowClips.Entry).
@@ -127,7 +128,7 @@ static func move_clips(
 	var is_sword: bool = weapon_name != "" and moveset == FighterMoves.Moveset.CUT
 	var end: String
 
-	if not is_sword or not END_BY_HOLD.has(hold):
+	if not is_sword or not END_BY_HOLD.has(hold) or GreatFlow.takes(hold, weapon_name):
 		return clips
 
 	end = END_BY_HOLD[hold]
@@ -207,7 +208,7 @@ static func every_clip() -> Array[StringName]:
 	var clips: Array[StringName] = []
 
 	for hold in END_BY_HOLD:
-		for length: String in ["", LONG_END]:
+		for length: String in [""] if hold == WeaponPoses.Hold.TWO_HAND else ["", LONG_END]:
 			for move in cuts_of(hold):
 				var cut: String = PREFIX + cuts_of(hold)[move]
 				var end: String = END_BY_HOLD[hold] + length

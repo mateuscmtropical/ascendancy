@@ -27,20 +27,27 @@ const CHIPS: int = 22
 static var _look: StandardMaterial3D
 
 var _random: RandomNumberGenerator = RandomNumberGenerator.new()
+var _stays: float = STAYS_SECONDS
 
 
-static func open(world: Node, spot: Vector3, radius: float) -> KnightCrater:
+## Where the blade stays in the floor the slabs stand for as long as it does: `stays` INF.
+static func open(
+	world: Node, spot: Vector3, radius: float, stays: float = STAYS_SECONDS
+) -> KnightCrater:
 	var crater: KnightCrater = KnightCrater.new()
 
 	_dress()
 	crater.top_level = true
 	crater.position = spot
 	world.add_child(crater)
+	crater._stays = stays
 	crater._break_up(radius)
 	crater._throw_chips(radius)
-	crater.create_tween().tween_callback(crater.queue_free).set_delay(
-		UP_SECONDS + STAYS_SECONDS + DOWN_SECONDS
-	)
+
+	if stays < INF:
+		crater.create_tween().tween_callback(crater.queue_free).set_delay(
+			UP_SECONDS + stays + DOWN_SECONDS
+		)
 
 	return crater
 
@@ -104,7 +111,11 @@ func _raise(turn: float, half: float, radius: float) -> void:
 		. set_trans(Tween.TRANS_BACK)
 		. set_ease(Tween.EASE_OUT)
 	)
-	moving.tween_interval(STAYS_SECONDS)
+
+	if _stays == INF:
+		return
+
+	moving.tween_interval(_stays)
 	moving.tween_property(slab, ^"transform", buried, DOWN_SECONDS).set_ease(Tween.EASE_IN)
 
 

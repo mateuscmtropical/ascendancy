@@ -196,7 +196,7 @@ func _process(_delta: float) -> void:
 	_clip = clip
 	_seconds = seconds
 
-	if clip == RUN:
+	if clip == RUN or clip == BossBody.MARCH_CLIP:
 		_tread(
 			before / _player.current_animation_length, seconds / _player.current_animation_length
 		)
@@ -231,6 +231,16 @@ func is_streaming() -> bool:
 		line = Vector2(LEAVES * 0.7, LANDS)
 
 	return _clip == RUN or (_seconds > line.x and _seconds < line.y)
+
+
+## He comes down the hall from his throne.
+func is_marching() -> bool:
+	return _clip == BossBody.MARCH_CLIP
+
+
+## Each foot of his is heard as it comes down.
+func is_heard_treading() -> bool:
+	return is_marching() or is_streaming()
 
 
 func _tread(before: float, now: float) -> void:

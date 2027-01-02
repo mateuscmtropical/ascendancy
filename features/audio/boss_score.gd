@@ -12,6 +12,7 @@ const CODA_IN_SECONDS: float = 0.08
 const MUSIC_OFFSET_DB: float = -3.0
 
 var track: AudioStream
+var gain_db: float = 0.0
 var coda: AudioStream
 var is_silent_until_wake: bool = false
 var _opening: AudioStream
@@ -42,8 +43,9 @@ func entry_position(stream: AudioStream, saved: float) -> float:
 	return 0.0
 
 
-func start(host: Soundscape, stream: AudioStream) -> void:
+func start(host: Soundscape, stream: AudioStream, gain: float = 1.0) -> void:
 	track = stream
+	gain_db = linear_to_db(gain)
 	coda = null
 	is_silent_until_wake = false
 	_opening = stream
@@ -85,6 +87,7 @@ func stop(host: Soundscape, victory_coda: AudioStream, is_fall: bool) -> void:
 		return
 
 	track = null
+	gain_db = 0.0
 	coda = victory_coda
 	_opening = victory_coda
 	is_silent_until_wake = victory_coda == null and is_fall

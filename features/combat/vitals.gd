@@ -89,10 +89,11 @@ func _process(delta: float) -> void:
 	_refresh_process()
 
 
-static func damage_from_energy(energy: float) -> float:
-	var above: float = maxf(energy - FULL_DAMAGE_ENERGY, 0.0)
+## room: quantas vezes FULL_DAMAGE_ENERGY o golpe ainda vale inteiro (Impact.damage_room).
+static func damage_from_energy(energy: float, room: float = 1.0) -> float:
+	var full: float = FULL_DAMAGE_ENERGY * room
 
-	return minf(energy, FULL_DAMAGE_ENERGY) + above * ABOVE_SHARE
+	return minf(energy, full) + maxf(energy - full, 0.0) * ABOVE_SHARE
 
 
 ## O dano que passa pela defesa.

@@ -31,7 +31,9 @@ extends RefCounted
 ## guard_species, e clumsy, se o golpe dele pega neles também; outfit, a roupa e os clipes de quem
 ## tem corpo de bandido (BossOutfit);
 ## magic_share, quanto da magia passa; faces, para onde olha à espera (radianos), e rise_turns, em
-## que segundo do levantar ele começa a virar para o herói (quem salta do trono); set, a roupa que
+## que segundo do levantar ele começa a virar para o herói (quem salta do trono), rise_seconds,
+## quanto ele leva para levantar, e march, a passada e a que distância do herói ela acaba
+## (BossEntrance); set, a roupa que
 ## deixa além da arma; jewel, o colar ou anel (Jewels); spoils, material e quanto dele; news,
 ## o que a tela diz depois; sheen, a luz da borda do corpo (BossSheen); fora do
 ## comum de Boss, poise_share (vida que quebra a postura), pause (espera entre golpes), chain (fase
@@ -109,13 +111,18 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Dono, 22/12: "muito fácil no nível 20" e "atacando ao contrário do lado que eu estava".
 		"turn": 8.0,
 		"commit": 0.18,
-		# He comes down from his throne before he turns: until then his body is behind him.
-		"rise_turns": 1.6,
+		# He drives the great sword into the floor before his throne and leaves it there (owner,
+		# 2027-01-01), and turns to the hero only after it: where it stands is beside him.
+		"rise_seconds": 4.2,
+		"rise_turns": 3.3,
+		"march": Vector2(1.8, 7.5),
+		"shot": BossShot.FROM_THE_THRONE,
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
 		"chain": {1: 3, 2: 4, 3: 5},
 		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
-		"vows": {2: {"clip": &"Draw_Sword", "seconds": 2.2, "is_quiet": true}},
+		# The one of CALL (tools_src/knight_throne.py): he calls the sword and it flies to his hand.
+		"vows": {2: {"clip": &"Call_Sword", "seconds": 3.8, "is_quiet": true}},
 		"opens": {3: &"storm_onset"},
 		# Berserk (dono, 21/12: "ataca bastante e dá bastante dano"): cada corrente vai até o fim e
 		# troca de arma no meio; teto de 99, nenhum golpe mata de vida cheia.
@@ -137,6 +144,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"music":
 		{
 			"main": "res://art/audio/music/temas/aldric_theme.ogg",
+			"gain": 1.2,
 			"climax": "res://art/audio/music/temas/aldric_climax.ogg",
 			"climax_phase": 3,
 			"climax_offset": 42.785,

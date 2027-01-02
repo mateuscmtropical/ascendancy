@@ -88,6 +88,20 @@ func test_an_edge_leads_each_blade_of_two_weapons(
 		_assert_the_edge_leads(cut[0], off)
 
 
+## A great sword in both hands has two edges: either of them may go ahead.
+func test_an_edge_leads_the_cuts_of_a_great_sword() -> void:
+	var clips: Dictionary = GreatFlow.move_clips(WeaponPoses.Hold.TWO_HAND, "espada_renegada")
+
+	for move: FighterMoves.Move in clips:
+		var strike: float = MoveTimes.STRIKE_SECONDS_BY_MOVE[move]
+		var off: Array[float] = _edge_off_the_cut(
+			clips[move], roundi(strike / MeleePoser.SAMPLE_SECONDS)
+		)
+
+		off.assign(off.map(func(angle: float) -> float: return minf(angle, 180.0 - angle)))
+		_assert_the_edge_leads(clips[move], off)
+
+
 func test_the_edge_leads_the_cuts_of_the_knight() -> void:
 	for blow: StringName in KnightMoves.MOVES:
 		var clip: StringName = StringName("knight/" + blow)

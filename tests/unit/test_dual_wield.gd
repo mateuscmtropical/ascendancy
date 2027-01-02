@@ -187,7 +187,7 @@ func test_a_pair_is_as_slow_and_as_short_as_its_worse_weapon() -> void:
 		WieldedWeapon.of(&"espada_curta"), WieldedWeapon.of(&"espada_longa")
 	)
 
-	assert_almost_eq(pair.power, 1.1, 0.001)
+	assert_almost_eq(pair.power, 1.1 * WieldedWeapon.TWIN_POWER, 0.001)
 	assert_almost_eq(pair.reach, 0.0, 0.001)
 	assert_almost_eq(pair.speed, 0.9, 0.001)
 	assert_almost_eq(pair.weight, 5.0, 0.001)

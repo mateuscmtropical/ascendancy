@@ -18,8 +18,6 @@ const PROPS: Dictionary[String, Array] = {
 		["halls_doors", Vector3(0.0, 3.2, 16.6), 0.0, 1.0],
 		["sworn_night", Vector3(0.0, 3.2, 16.6), 0.0, 1.0],
 		["halls_corona", Vector3(0.0, 17.6, 4.0), 0.0, 1.0],
-		["oath_banner_a", Vector3(-5.5, 11.0, 0.12), 0.0, 1.0],
-		["oath_banner_b", Vector3(5.5, 11.0, 0.12), 0.0, 1.0],
 		["halls_plinth", Vector3(-5.5, 3.2, 1.9), 0.0, 1.0],
 		["halls_plinth", Vector3(5.5, 3.2, 1.9), 0.0, 1.0],
 		["hall_torch", Vector3(-3.2, 5.9, 0.05), 0.0, 1.0],
@@ -49,20 +47,15 @@ const PROPS: Dictionary[String, Array] = {
 		["hall_torch", Vector3(44.0, 3.2, 23.95), 180.0, 1.0],
 		["hall_torch", Vector3(56.6, 2.9, 23.95), 180.0, 1.0],
 		["hall_torch", Vector3(44.0, 3.2, 0.05), 0.0, 1.0],
-		["oath_banner_a", Vector3(24.12, 7.7, 5.2), 90.0, 1.2],
-		["oath_banner_b", Vector3(24.12, 7.7, 18.8), 90.0, 1.2],
-		["oath_banner_a", Vector3(63.85, 9.4, 4.0), -90.0, 1.5],
-		["oath_banner_b", Vector3(63.85, 9.4, 20.0), -90.0, 1.5],
-		["sworn_shields", Vector3(36.0, 4.6, 23.85), 180.0, 1.0],
-		["sworn_shields", Vector3(44.0, 4.6, 23.85), 180.0, 1.0],
-		["sworn_shields", Vector3(52.0, 4.6, 23.85), 180.0, 1.0],
+		["oath_banner_a", Vector3(24.12, 8.6, 5.2), 90.0, 1.2],
+		["oath_banner_b", Vector3(24.12, 8.6, 18.8), 90.0, 1.2],
 		["halls_plinth", Vector3(32.0, 0.0, 1.9), 0.0, 1.0],
 		["halls_plinth", Vector3(48.0, 0.0, 1.9), 0.0, 1.0],
 		["halls_plinth", Vector3(56.0, 0.0, 1.9), 0.0, 1.0],
 		["halls_plinth", Vector3(32.0, 0.0, 22.1), 180.0, 1.0],
 		["halls_plinth", Vector3(48.0, 0.0, 22.1), 180.0, 1.0],
-		["sworn_rack", Vector3(36.6, 0.0, 22.7), 180.0, 1.0],
-		["sworn_rack", Vector3(44.6, 0.0, 1.3), 0.0, 1.0],
+		["sworn_rack", Vector3(36.0, 0.0, 22.7), 180.0, 1.0],
+		["sworn_rack", Vector3(44.0, 0.0, 1.3), 0.0, 1.0],
 		["hall_candles", Vector3(57.6, 0.0, 9.2), 0.0, 1.2],
 		["hall_candles", Vector3(57.4, 0.0, 14.7), 120.0, 1.2],
 	],
@@ -95,8 +88,6 @@ const PROPS: Dictionary[String, Array] = {
 		["hall_torch", Vector3(71.95, 0.0, 56.9), -90.0, 1.0],
 		["hall_torch", Vector3(48.05, 0.0, 64.9), 90.0, 1.0],
 		["hall_torch", Vector3(71.95, 0.0, 71.1), -90.0, 1.0],
-		["oath_banner_a", Vector3(54.5, 5.6, 79.85), 180.0, 1.3],
-		["oath_banner_b", Vector3(65.5, 5.6, 79.85), 180.0, 1.3],
 		["hall_candles", Vector3(52.7, -3.2, 43.1), 0.0, 1.2],
 		["hall_candles", Vector3(52.6, -3.2, 52.9), 80.0, 1.2],
 		["hall_candles", Vector3(52.6, -3.2, 67.0), 150.0, 1.2],
@@ -141,16 +132,14 @@ const PROPS: Dictionary[String, Array] = {
 		["hall_torch", Vector3(80.05, 0.0, 48.9), 90.0, 1.0],
 		["hall_torch", Vector3(80.05, -0.5, 64.6), 90.0, 1.0],
 		["hall_torch", Vector3(96.0, 0.0, 71.95), 180.0, 1.0],
-		["oath_banner_a", Vector3(85.0, 7.7, 8.12), 0.0, 1.4],
-		["oath_banner_b", Vector3(99.0, 7.7, 8.12), 0.0, 1.4],
+		["oath_banner_a", Vector3(85.0, 8.6, 8.12), 0.0, 1.2],
+		["oath_banner_b", Vector3(99.0, 8.6, 8.12), 0.0, 1.2],
 		["halls_plinth", Vector3(87.2, 0.0, 9.7), 0.0, 1.0],
 		["halls_plinth", Vector3(96.8, 0.0, 9.7), 0.0, 1.0],
 		["fallen_lying", Vector3(95.3, -3.2, 52.2), 168.0, 1.0],
 	],
 	"Star chamber":
 	[
-		["floor_rosette", Vector3(76.0, 3.2, -20.0), 0.0, 1.0],
-		["halls_armillary", Vector3(76.0, 3.28, -20.0), 20.0, 1.25],
 		["halls_corona", Vector3(60.0, 20.8, -20.0), 0.0, 1.1],
 		["halls_corona", Vector3(92.0, 20.8, -20.0), 30.0, 1.1],
 		["hall_brazier", Vector3(59.0, 3.2, -8.0), 0.0, 1.2],
@@ -160,22 +149,18 @@ const PROPS: Dictionary[String, Array] = {
 		["hall_torch", Vector3(95.3, 6.1, -4.05), 180.0, 1.0],
 		["hall_torch", Vector3(56.05, 6.1, -16.7), 90.0, 1.0],
 		["hall_torch", Vector3(56.05, 6.1, -23.3), 90.0, 1.0],
-		["oath_banner_a", Vector3(56.12, 12.2, -10.5), 90.0, 1.5],
-		["oath_banner_b", Vector3(56.12, 12.2, -29.5), 90.0, 1.5],
-		["oath_banner_a", Vector3(95.85, 12.6, -10.5), -90.0, 1.5],
-		["oath_banner_b", Vector3(95.85, 12.6, -29.5), -90.0, 1.5],
 		["halls_plinth", Vector3(64.0, 3.2, -34.1), 0.0, 1.0],
 		["halls_plinth", Vector3(88.0, 3.2, -34.1), 0.0, 1.0],
 		["halls_plinth", Vector3(64.0, 3.2, -5.9), 180.0, 1.0],
 		["halls_plinth", Vector3(80.0, 3.2, -5.9), 180.0, 1.0],
-		["hall_candles", Vector3(81.3, 3.3, -18.0), 0.0, 1.3],
-		["hall_candles", Vector3(78.2, 3.3, -14.8), 60.0, 1.3],
-		["hall_candles", Vector3(73.6, 3.3, -14.8), 100.0, 1.3],
-		["hall_candles", Vector3(70.7, 3.3, -17.8), 170.0, 1.3],
-		["hall_candles", Vector3(70.7, 3.3, -22.3), 200.0, 1.3],
-		["hall_candles", Vector3(73.8, 3.3, -25.3), 250.0, 1.3],
-		["hall_candles", Vector3(78.4, 3.3, -25.2), 300.0, 1.3],
-		["hall_candles", Vector3(81.4, 3.3, -22.1), 340.0, 1.3],
+		["hall_candles", Vector3(81.3, 3.22, -18.0), 0.0, 1.3],
+		["hall_candles", Vector3(78.2, 3.22, -14.8), 60.0, 1.3],
+		["hall_candles", Vector3(73.6, 3.22, -14.8), 100.0, 1.3],
+		["hall_candles", Vector3(70.7, 3.22, -17.8), 170.0, 1.3],
+		["hall_candles", Vector3(70.7, 3.22, -22.3), 200.0, 1.3],
+		["hall_candles", Vector3(73.8, 3.22, -25.3), 250.0, 1.3],
+		["hall_candles", Vector3(78.4, 3.22, -25.2), 300.0, 1.3],
+		["hall_candles", Vector3(81.4, 3.22, -22.1), 340.0, 1.3],
 	],
 	"King's way":
 	[
@@ -195,10 +180,6 @@ const PROPS: Dictionary[String, Array] = {
 		["hall_brazier", Vector3(32.0, 3.2, -5.8), 0.0, 1.3],
 		["hall_torch", Vector3(43.95, 6.1, -16.7), -90.0, 1.0],
 		["hall_torch", Vector3(43.95, 6.1, -23.3), -90.0, 1.0],
-		["oath_banner_a", Vector3(-11.85, 13.8, -9.0), 90.0, 1.9],
-		["oath_banner_b", Vector3(-11.85, 13.8, -31.0), 90.0, 1.9],
-		["oath_banner_a", Vector3(43.85, 12.2, -8.6), -90.0, 1.6],
-		["oath_banner_b", Vector3(43.85, 12.2, -31.4), -90.0, 1.6],
 		["hall_candles", Vector3(-7.2, 4.64, -24.4), 0.0, 1.3],
 		["hall_candles", Vector3(-7.2, 4.64, -15.6), 90.0, 1.3],
 		["hall_candles", Vector3(-6.0, 4.64, -23.0), 40.0, 1.3],
@@ -207,7 +188,7 @@ const PROPS: Dictionary[String, Array] = {
 }
 ## Os tapetes, tramos de 4 m em fila: [cômodo, primeiro, passo, quantos, giro].
 const CARPETS: Array[Array] = [
-	["Hall of oaths", Vector3(26.0, 0.0, 12.0), Vector3(4.0, 0.0, 0.0), 8, 90.0],
+	["Hall of oaths", Vector3(26.0, 0.0, 12.0), Vector3(4.0, 0.0, 0.0), 4, 90.0],
 	["Long gallery", Vector3(82.0, -3.2, 68.0), Vector3(4.0, 0.0, 0.0), 3, 90.0],
 	["Long gallery", Vector3(92.0, -3.2, 28.0), Vector3(0.0, 0.0, 4.0), 10, 0.0],
 	["Throne hall", Vector3(2.0, 3.2, -20.0), Vector3(4.0, 0.0, 0.0), 11, 90.0],
@@ -291,6 +272,14 @@ const GATES: Array[Array] = [
 	["Long gallery", Vector3(92.0, 0.0, 7.4), 0.0],
 	["Star chamber", Vector3(55.4, 3.2, -20.0), 90.0],
 ]
+## A que cai atrás do herói quando ele entra num salão com armaduras (HallSeals), no vão por onde
+## ele veio: [cômodo, lugar, giro].
+const SEALS: Array[Array] = [
+	["Hall of oaths", Vector3(23.4, 0.0, 12.0), 90.0],
+	["Crypt", Vector3(60.0, -3.2, 39.4), 0.0],
+	["Long gallery", Vector3(79.4, -3.2, 68.0), 90.0],
+	["Star chamber", Vector3(92.0, 3.2, -3.4), 0.0],
+]
 ## A grade da entrada, por onde se vê o trono: abre quando o herói chega a ele pelo outro lado.
 const SHORT_CUT: Vector3 = Vector3(0.0, 3.2, -0.6)
 const SHORT_CUT_OPENS_IN: String = "Throne hall"
@@ -331,10 +320,10 @@ const WORDS: Array[Array] = [
 	],
 	[
 		"Hall of oaths",
-		Vector3(55.4, 0.0, 14.6),
-		"THE FIRST OATH\nThe gate, until the last of us.",
+		Vector3(55.1, 0.0, 15.0),
+		"THE BOOK OF OATHS\nThe gate, until the last of us.\nFourteen hands. One is scored out.",
 		2.6,
-		"Read the stone"
+		"Read the book"
 	],
 	[
 		"Crypt",
@@ -405,7 +394,7 @@ static func fixtures_of(title: String) -> Array:
 ## Tudo que enfeita um cômodo, com os tapetes, os pedestais dos treze e as tochas dos corredores:
 ## [peça, lugar dela].
 static func pieces_of(title: String) -> Array:
-	var found: Array = PROPS.get(title, []).map(_as_piece)
+	var found: Array = (PROPS.get(title, []) + NobleHalls.props_of(title)).map(_as_piece)
 
 	for carpet in CARPETS:
 		if carpet[0] == title:

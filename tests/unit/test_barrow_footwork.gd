@@ -157,6 +157,7 @@ func test_footsteps_do_not_shake_camera_while_aboard_but_do_beside_her() -> void
 		0.001,
 		"step shake stays active when standing on the ground beside her"
 	)
+	Screenless.forgive(get_errors())
 
 
 func test_barrow_foliage_uses_fixed_local_seed_without_affecting_world_meshes() -> void:

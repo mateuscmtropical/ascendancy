@@ -87,7 +87,7 @@ static func damage_of(impact: Impact, energy: float, context: Node) -> float:
 	var is_hand_blow: bool = context is PlayerController
 	var floor_energy: float = impact.energy * HAND_BLOW_FLOOR_SHARE if is_hand_blow else 0.0
 	var damage: float = Vitals.damage_from_energy(
-		maxf(energy, floor_energy) if energy > 0.0 else 0.0
+		maxf(energy, floor_energy) if energy > 0.0 else 0.0, impact.damage_room
 	)
 
 	return (

@@ -325,10 +325,10 @@ func _verify_aldric_death_retry(fight: BossFight) -> void:
 	assert_signal_emitted(fight, "started")
 	assert_true(fight.is_fighting())
 	var first_boss: Boss = fight.boss
-	_step_boss_and_model(first_boss, Boss.RISE_SECONDS + 0.1)
+	_step_boss_and_model(first_boss, BossEntrance.seconds_of(first_boss) + 0.1)
 	_damage_boss_to_share(first_boss, 0.7)
 	assert_eq(first_boss.phase, 2)
-	_step_boss_and_model(first_boss, 2.3)
+	_step_boss_and_model(first_boss, _vow_seconds(first_boss) + 0.1)
 	_damage_boss_to_share(first_boss, 0.55)
 	assert_lt(first_boss.vitals.share(Vitals.Pool.HEALTH), 0.6)
 	_vitals.take_damage(99999.0)
@@ -359,7 +359,7 @@ func _verify_aldric_three_phase_victory(fight: BossFight) -> void:
 	var boss: Boss = fight.boss
 	var model: KnightModel = boss._boss_body()._model as KnightModel
 	watch_signals(boss)
-	_step_boss_and_model(boss, Boss.RISE_SECONDS + 0.1)
+	_step_boss_and_model(boss, BossEntrance.seconds_of(boss) + 0.1)
 	await wait_process_frames(2)
 	# Fase 1: 100% -> 70%, adagas, brilho azul.
 	assert_eq(boss.phase, 1)
@@ -373,7 +373,7 @@ func _verify_aldric_three_phase_victory(fight: BossFight) -> void:
 	assert_signal_emitted_with_parameters(boss, "phase_changed", [2])
 	assert_true((boss.vitals as BossVitals).is_warded, "warded during Phase 2 vow")
 	# Fase 2: 70% -> 40%, espada + fogo azul apos vow.
-	_step_boss_and_model(boss, 2.3)
+	_step_boss_and_model(boss, _vow_seconds(boss) + 0.1)
 	assert_ne(boss.state(), Boss.State.VOW)
 	assert_eq(boss._weapon, KnightArms.SWORD)
 	assert_eq(model.arms().in_hand, KnightArms.SWORD)
@@ -386,7 +386,7 @@ func _verify_aldric_three_phase_victory(fight: BossFight) -> void:
 	assert_signal_emitted_with_parameters(boss, "phase_changed", [3])
 	# Fase 3: 40% -> 0%, furia + fogo roxo + storm_onset (fora do raio de 4.5m do blast do vow).
 	_hero.global_position = boss.global_position + boss.global_basis.z * 5.5
-	_step_boss_and_model(boss, Boss.VOW_SECONDS + 0.1)
+	_step_boss_and_model(boss, _vow_seconds(boss) + 0.1)
 	assert_true(model.is_kindled(), "Phase 3 kindled")
 	assert_true(model._rage.is_burning(), "Phase 3 rage fire burning")
 	assert_gt(model._eyes.emission.r, model._eyes.emission.g, "Phase 3 purple eyes")
@@ -459,6 +459,11 @@ func _go_to(at: Vector2) -> void:
 	var height: float = HallsGround.height_at(at.x, at.y)
 	_hero.global_position = _halls.to_global(Vector3(at.x, height + 0.05, at.y))
 	_halls._physics_process(0.0)
+
+
+## Quanto dura a troca para a fase de agora: a dela no BossCatalog, se tiver.
+func _vow_seconds(boss: Boss) -> float:
+	return boss._vow.get("seconds", Boss.VOW_SECONDS)
 
 
 func _step_boss_and_model(boss: Boss, seconds: float) -> void:
