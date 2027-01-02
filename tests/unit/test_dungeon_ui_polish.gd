@@ -91,17 +91,13 @@ func test_boss_bar_layer_and_narrow_width_clamp() -> void:
 
 func test_level_up_banner_defers_while_boss_banner_is_visible() -> void:
 	var boss_banner: BossBanner = BossBanner.new()
-	var combat: PlayerCombat = PlayerCombat.new()
-	var vitals: Vitals = Vitals.new()
-	var notice: LevelUpNotice = LevelUpNotice.new()
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+	var combat: PlayerCombat = player.get_node(^"PlayerCombat")
+	var notice: LevelUpNotice = player.get_node(^"LevelUpNotice")
 
-	vitals.max_by_pool = PlayerCombat.MAX_BY_POOL.duplicate()
-	combat.vitals = vitals
-	notice.combat = combat
-	notice.vitals = vitals
 	add_child_autofree(boss_banner)
-	add_child_autofree(vitals)
-	add_child_autofree(notice)
+	add_child_autofree(player)
+	player.set_physics_process(false)
 
 	assert_true(boss_banner.is_in_group(BossBanner.GROUP))
 	boss_banner.open()
@@ -128,7 +124,6 @@ func test_level_up_banner_defers_while_boss_banner_is_visible() -> void:
 	await wait_process_frames(2)
 
 	assert_true(notice.is_banner_shown(), "LEVEL UP resumes after VANQUISHED hides")
-	combat.free()
 
 
 func test_radial_dial_scales_and_bounds_slices_within_ring() -> void:
@@ -174,16 +169,12 @@ func test_radial_dial_scales_and_bounds_slices_within_ring() -> void:
 
 
 func test_level_up_notice_footer_fits_panel_and_badge_tooltip_updates() -> void:
-	var combat: PlayerCombat = PlayerCombat.new()
-	var vitals: Vitals = Vitals.new()
-	var notice: LevelUpNotice = LevelUpNotice.new()
+	var player: PlayerController = PLAYER_SCENE.instantiate()
+	var combat: PlayerCombat = player.get_node(^"PlayerCombat")
+	var notice: LevelUpNotice = player.get_node(^"LevelUpNotice")
 
-	vitals.max_by_pool = PlayerCombat.MAX_BY_POOL.duplicate()
-	combat.vitals = vitals
-	notice.combat = combat
-	notice.vitals = vitals
-	add_child_autofree(vitals)
-	add_child_autofree(notice)
+	add_child_autofree(player)
+	player.set_physics_process(false)
 
 	combat.unspent_points = 1
 	combat.level = 2
@@ -210,7 +201,6 @@ func test_level_up_notice_footer_fits_panel_and_badge_tooltip_updates() -> void:
 	combat.unspent_points = 2
 	notice.forget_levels()
 	assert_eq(notice._badge.tooltip_text, "2 unspent points")
-	combat.free()
 
 
 func test_inventory_detail_five_stat_compare_clears_equip_button() -> void:

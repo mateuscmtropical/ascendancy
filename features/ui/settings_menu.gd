@@ -99,6 +99,13 @@ func _show_chosen_options() -> void:
 
 
 func _refresh_keep_button() -> void:
+	var scene: Node = get_tree().current_scene
+
+	_keep_button.disabled = (
+		scene != null
+		and scene.has_method(&"can_restart_keep_demo")
+		and not scene.call(&"can_restart_keep_demo")
+	)
 	_keep_button.text = RESTART_KEEP_TEXT if KeepVisit.is_demo_mode else JUMP_KEEP_TEXT
 
 

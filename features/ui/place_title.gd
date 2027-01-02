@@ -146,6 +146,10 @@ func show_progress(share: float) -> void:
 	_progress = clampf(share, _progress, 1.0)
 
 
+func is_crossing() -> bool:
+	return _is_waiting or (_fade != null and _fade.is_running())
+
+
 func is_waiting() -> bool:
 	return _is_waiting
 

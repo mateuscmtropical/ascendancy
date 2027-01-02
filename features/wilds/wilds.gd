@@ -121,23 +121,25 @@ func finish_opening(on_progress: Callable = Callable()) -> void:
 
 ## Entra no modo demo do Forsworn Keep a partir de --wilds sem recarregar a cena.
 func jump_to_keep_demo() -> void:
-	_is_keep_visit = true
-	KeepVisit.is_demo_mode = true
-	_setup_demo_ui()
 	restart_keep_demo()
+
+
+func can_restart_keep_demo() -> bool:
+	return KeepVisit.can_restart(_world)
 
 
 ## Reinicia a demo do Forsworn Keep no portão, zerando tempo, quedas e progresso da demo.
 func restart_keep_demo() -> void:
+	if not KeepVisit.restart(_world, SPAWN_LIFT):
+		return
+
 	_is_keep_visit = true
-	KeepVisit.is_demo_mode = true
 	_setup_demo_ui()
 	_demo_started_msec = Time.get_ticks_msec()
 	_demo_falls = 0
 	_demo_end_shown = false
 	if _demo_end_screen != null:
 		_demo_end_screen.call(&"close", false)
-	KeepVisit.restart(_world, SPAWN_LIFT)
 	_is_playing = true
 	_player.is_input_enabled = not _settings_menu.visible
 	if not _settings_menu.visible:

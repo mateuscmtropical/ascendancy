@@ -154,6 +154,7 @@ func test_weapon_draw_sheath_and_grip_sounds_wire_through_weapon_hands() -> void
 
 
 func test_arcane_orb_and_soul_bolt_attach_looping_flight_sounds_and_stop_cleanly() -> void:
+	var stage: Node3D = add_child_autofree(Node3D.new())
 	var orb: ArmorSpells = ArmorSpells.new()
 	var orb_two: ArmorSpells = ArmorSpells.new()
 	var orb_sound: AudioStreamPlayer3D
@@ -163,7 +164,7 @@ func test_arcane_orb_and_soul_bolt_attach_looping_flight_sounds_and_stop_cleanly
 
 	orb.target = Vector3(0.0, 1.0, 10.0)
 	orb.energy = 100.0
-	add_child_autofree(orb)
+	stage.add_child(orb)
 	orb_sound = orb.get_node_or_null("FlightSound") as AudioStreamPlayer3D
 	assert_not_null(orb_sound, "arcane orb starts with FlightSound")
 	assert_eq(orb_sound.stream, ArmorSpells.FLIGHT_SOUND)
@@ -171,7 +172,7 @@ func test_arcane_orb_and_soul_bolt_attach_looping_flight_sounds_and_stop_cleanly
 
 	orb_two.target = Vector3(0.0, 1.0, 10.0)
 	orb_two.energy = 100.0
-	add_child_autofree(orb_two)
+	stage.add_child(orb_two)
 	assert_null(orb_two.get_node_or_null("FlightSound"), "second orb respects VoiceBudget")
 
 	orb._stop_flight()
@@ -180,7 +181,7 @@ func test_arcane_orb_and_soul_bolt_attach_looping_flight_sounds_and_stop_cleanly
 	VoiceBudget.clear()
 	arrow.target = Vector3(0.0, 1.0, 10.0)
 	arrow.energy = 100.0
-	add_child_autofree(arrow)
+	stage.add_child(arrow)
 	bolt = SoulBolt.dress(arrow, Color(0.4, 0.7, 1.0))
 	bolt_sound = bolt.get_node_or_null("FlightSound") as AudioStreamPlayer3D
 	assert_not_null(bolt_sound, "soul bolt starts with FlightSound")
@@ -192,7 +193,7 @@ func test_arcane_orb_and_soul_bolt_attach_looping_flight_sounds_and_stop_cleanly
 
 	arrow_two.target = Vector3(0.0, 1.0, 10.0)
 	arrow_two.energy = 100.0
-	add_child_autofree(arrow_two)
+	stage.add_child(arrow_two)
 	bolt_two = SoulBolt.dress(arrow_two, Color(0.4, 0.7, 1.0))
 	assert_null(bolt_two.get_node_or_null("FlightSound"), "second bolt respects VoiceBudget")
 

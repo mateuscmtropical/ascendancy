@@ -16,9 +16,18 @@ const DEMO_LEDGER: String = "user://test_demo_flow_progress.cfg"
 
 var _usual_ledger: String
 var _usual_demo_mode: bool
+var _options: Dictionary[GameSettings.Setting, int]
+var _was_saving: bool
+var _was_dirty: bool
+var _mouse_mode: Input.MouseMode
 
 
 func before_each() -> void:
+	_options = GameSettings._chosen_options.duplicate()
+	_was_saving = GameSettings._is_saving_enabled
+	_was_dirty = GameSettings._has_unsaved_changes
+	_mouse_mode = Input.mouse_mode
+	GameSettings._is_saving_enabled = false
 	_usual_ledger = BossLedger.path
 	_usual_demo_mode = KeepVisit.is_demo_mode
 	KeepVisit.is_demo_mode = false
@@ -27,12 +36,13 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	for setting: GameSettings.Setting in VOLUME_BUS_BY_SETTING:
-		GameSettings.choose(setting, GameSettings.DEFAULT_OPTION[setting])
-	GameSettings.choose(
-		GameSettings.Setting.MOUSE_SENSITIVITY,
-		GameSettings.DEFAULT_OPTION[GameSettings.Setting.MOUSE_SENSITIVITY]
-	)
+	GameSettings._is_saving_enabled = false
+	for setting: GameSettings.Setting in _options:
+		if GameSettings.chosen_option(setting) != _options[setting]:
+			GameSettings.choose(setting, _options[setting])
+	GameSettings._is_saving_enabled = _was_saving
+	GameSettings._has_unsaved_changes = _was_dirty
+	Input.mouse_mode = _mouse_mode
 	KeepVisit.is_demo_mode = _usual_demo_mode
 	KeepVisit.clear_request()
 	Boot.next_world_scene = ""
@@ -44,9 +54,7 @@ func after_each() -> void:
 func test_audio_volumes_and_mouse_sensitivity_apply_live_and_persist() -> void:
 	var had_file: bool = FileAccess.file_exists(GameSettings.SETTINGS_PATH)
 	var saved_bytes: PackedByteArray = (
-		FileAccess.get_file_as_bytes(GameSettings.SETTINGS_PATH)
-		if had_file
-		else PackedByteArray()
+		FileAccess.get_file_as_bytes(GameSettings.SETTINGS_PATH) if had_file else PackedByteArray()
 	)
 	var was_saving: bool = GameSettings._is_saving_enabled
 	var player: PlayerController = PLAYER_SCENE.instantiate()
@@ -200,11 +208,15 @@ func test_keep_shortcut_request_and_restart_reset_state_cleanly() -> void:
 	assert_false(KeepVisit.is_requested(["--wilds"]))
 
 	var hero: PlayerController = PLAYER_SCENE.instantiate()
+	# These fixtures never enter the tree. Adopt their constructor-created nodes
+	# before assigning external references, as their normal setup would do.
 	var castle: SealedKeep = autofree(SealedKeep.new())
 	var world: OpenWorld = autofree(OpenWorld.new())
 	var combat: PlayerCombat
 	var bag: Inventory
 
+	_own_parts(castle)
+	_own_parts(world)
 	add_child_autofree(hero)
 	hero.set_physics_process(false)
 	combat = hero.get_node(^"PlayerCombat") as PlayerCombat
@@ -231,7 +243,9 @@ func test_keep_shortcut_request_and_restart_reset_state_cleanly() -> void:
 		combat.vitals.value(Vitals.Pool.HEALTH), combat.vitals.maximum(Vitals.Pool.HEALTH), 0.1
 	)
 	assert_lt(
-		hero.global_position.distance_to(castle.door.to_global(Vector3(0.0, 0.3, KeepVisit.ARRIVAL))),
+		hero.global_position.distance_to(
+			castle.door.to_global(Vector3(0.0, 0.3, KeepVisit.ARRIVAL))
+		),
 		0.5,
 		"hero returned to Keep entrance"
 	)
@@ -239,6 +253,28 @@ func test_keep_shortcut_request_and_restart_reset_state_cleanly() -> void:
 	# Restarting twice does not duplicate bag items.
 	KeepVisit.restart(world, 0.3)
 	assert_eq(bag.count_of(&"health_potion"), KeepVisit.BAG[&"health_potion"])
+
+	# Pending door and respawn callbacks would move the hero again after a restart.
+	BossLedger.record(KeepHalls.BOSS)
+	var before: Vector3 = Vector3(30.0, 1.0, 0.0)
+	hero.global_position = before
+	castle.door.titles.pass_through("", func() -> void: pass)
+	assert_false(KeepVisit.restart(world))
+	assert_true(BossLedger.is_defeated(KeepHalls.BOSS), "no reset during the crossing")
+	assert_eq(hero.global_position, before)
+	await castle.door.titles._fade.finished
+	assert_true(KeepVisit.can_restart(world))
+	castle.door.passage.step = LightPassage.Step.LEAVING
+	assert_false(KeepVisit.restart(world))
+	castle.door.passage.step = LightPassage.Step.NONE
+
+	combat.vitals.take_damage(9999.0)
+	assert_true(PlayerCombat.is_fallen(hero))
+	if combat.stain != null:
+		autofree(combat.stain)
+	assert_false(KeepVisit.restart(world))
+	assert_true(BossLedger.is_defeated(KeepHalls.BOSS), "no reset while dead")
+	assert_true(combat.vitals.is_dead())
 
 
 func test_demo_end_screen_stats_input_blocking_and_portal_exit_flow() -> void:
@@ -304,3 +340,13 @@ func test_demo_end_screen_stats_input_blocking_and_portal_exit_flow() -> void:
 	assert_signal_emitted(screen, "replay_requested")
 	assert_false(screen.call(&"is_open"))
 	assert_true(hero.is_input_enabled)
+
+
+func _own_parts(host: Node) -> void:
+	for prop: Dictionary in host.get_property_list():
+		if prop.type != TYPE_OBJECT or not (prop.usage & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var part: Node = host.get(prop.name) as Node
+		if part != null and part.get_parent() == null and part != host:
+			host.add_child(part)
+			_own_parts(part)

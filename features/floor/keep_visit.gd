@@ -51,7 +51,11 @@ static func start_over() -> void:
 
 ## O castelo fechado deste mundo.
 static func castle_of(world: OpenWorld) -> SealedKeep:
-	return world.dungeons.filter(func(one: Dungeon) -> bool: return one is SealedKeep).front()
+	for dungeon in world.dungeons:
+		if dungeon is SealedKeep:
+			return dungeon
+
+	return null
 
 
 ## Onde ele nasce, no chão do mundo: o do relevo, que os pedaços de lá ainda não carregaram.
@@ -91,14 +95,27 @@ static func outfit(combat: PlayerCombat, bag: Inventory) -> void:
 	combat.vitals.refill()
 
 
-## Reinicia a demo do castelo no portão: zera o registro da demo, restaura salões e chefe,
-## recompõe o equipamento e coloca o herói diante do portão olhando para ele.
-static func restart(world: OpenWorld, spawn_lift: float = 0.3) -> void:
+## A travessia e a queda ainda vão mover o herói. Só a seguir se pode reiniciar.
+static func can_restart(world: OpenWorld) -> bool:
 	var castle: SealedKeep = castle_of(world)
 
-	if castle == null or world.player == null:
-		return
+	if castle == null or castle.door == null or world.player == null:
+		return false
 
+	return (
+		not PlayerCombat.is_fallen(world.player)
+		and not castle.door.titles.is_crossing()
+		and not castle.door.passage.is_running()
+	)
+
+
+## Reinicia a demo do castelo no portão: zera o registro da demo, restaura salões e chefe,
+## recompõe o equipamento e coloca o herói diante do portão olhando para ele.
+static func restart(world: OpenWorld, spawn_lift: float = 0.3) -> bool:
+	if not can_restart(world):
+		return false
+
+	var castle: SealedKeep = castle_of(world)
 	var door: KeepDoor = castle.door
 	var combat: PlayerCombat = world.player.get_node(^"PlayerCombat") as PlayerCombat
 	var bag: Inventory = world.player.get_node(^"Inventory") as Inventory
@@ -124,6 +141,8 @@ static func restart(world: OpenWorld, spawn_lift: float = 0.3) -> void:
 	door.give.reset()
 	if door.halls != null:
 		door.halls._physics_process(0.0)
+
+	return true
 
 
 static func _arrival_spot(world: OpenWorld, castle: SealedKeep) -> Vector3:
