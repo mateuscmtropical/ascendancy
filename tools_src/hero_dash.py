@@ -17,6 +17,7 @@ import numpy as np
 
 from clip_poses import RATE, SIDES, Pose, Rig, about, ease, slerp, times, write
 from clip_sheet import ROOT, Glb
+from great_steps import over_the_sword
 from twin_pose import blade_of, held, rested, through, way_of
 
 CLIPS = ROOT / "art/animations"
@@ -36,6 +37,7 @@ GRIPS = {
     "Dash_Shield_2H": ("melee", "Sprint_Shield_2H_Loop", (1.0, 1.0)),
     "Dash_Dual": ("twin", "Sprint_Dual_Loop", (0.0, 0.0)),
     "Dash_Dual_Spears": ("twin", "Sprint_Dual_Spears_Loop", (0.0, 0.0)),
+    "Dash_Great": ("great_steps", "Sprint_Loop", (1.0, 0.0)),
 }
 
 # At each second: hips (up, ahead), how far the chest is thrown over, the hips with it, turn of the chest to the left,
@@ -71,6 +73,13 @@ TWIN_ARMS = {
         (LANDS, ((0.2, -0.39, -0.04), ASIDE, (0.11, -0.02, 1.0))), (0.47, ((0.2, -0.42, 0.06), ASIDE, (0.1, -0.1, 1.0))),
     )),
 }
+# The great sword, in the right hand alone: it streams behind him, drags as he lands and goes up to his shoulder.
+GREAT = "Dash_Great"
+GREAT_ARM = (
+    (0.0, ((0.22, -0.38, -0.12), OUT, (0.3, -0.36, -0.88))), (DOWN, ((0.24, -0.14, -0.36), OUT, (0.34, -0.1, -0.93))),
+    (STRETCHED, ((0.22, -0.16, -0.4), OUT, (0.3, -0.08, -0.95))), (HOLDS, ((0.22, -0.22, -0.36), OUT, (0.32, -0.14, -0.93))),
+    (LANDS, ((0.24, -0.36, -0.16), OUT, (0.46, -0.3, -0.83))), (0.47, ((0.26, -0.24, 0.12), ASIDE, (0.7, 0.4, -0.55))),
+)
 
 
 def between_keys(t: float) -> list:
@@ -112,9 +121,9 @@ def flung(pose: Pose, side: str, far: float, share: float, has_sword: bool = Fal
     return pose.mixed(held, share, pose.rig.children(f"clavicle_{side}"))
 
 
-def streaming(pose: Pose, keys: tuple, t: float) -> Pose:
-    """Both arms as in TWIN_ARMS."""
-    for side in SIDES:
+def streaming(pose: Pose, keys: tuple, t: float, sides: tuple = SIDES) -> Pose:
+    """Both arms, or one of them, as in TWIN_ARMS."""
+    for side in sides:
         where, elbow, blade = through(keys, t) * (way_of(side), 1.0, 1.0)
         rested(pose, side)
         held(pose, side, pose.place(f"upperarm_{side}") + where, elbow, blade)
@@ -122,9 +131,11 @@ def streaming(pose: Pose, keys: tuple, t: float) -> Pose:
     return pose
 
 
-def resting(rest: Pose) -> tuple:
+def resting(rest: Pose, side: str = "l", elbow: tuple = (0.5, 0.0, -0.8)) -> tuple:
     """Where the hands rest, as TWIN_ARMS tells it."""
-    return rest.place("hand_l") - rest.place("upperarm_l"), (0.5, 0.0, -0.8), blade_of(rest, "l")[1]
+    out = (way_of(side), 1.0, 1.0)
+
+    return (rest.place(f"hand_{side}") - rest.place(f"upperarm_{side}")) * out, elbow, blade_of(rest, side)[1] * out
 
 
 def posed(rig: Rig, stride: Pose, kept: tuple, t: float, has_sword: bool = False) -> Pose:
@@ -163,6 +174,11 @@ def built(libraries: dict, rig: Rig, name: str) -> list:
     for index in range(round(SECONDS * RATE) + 1):
         poses.append(posed(rig, stride, kept, index / RATE, name != "Dash"))
 
+    if name == GREAT:
+        keys = (*GREAT_ARM, (SECONDS, resting(rig.pose(libraries[library].clip("Rest_Loop")[0], 0.0), "r", (0.5, -0.8, 0.1))))
+
+        return [over_the_sword(streaming(pose, keys, index / RATE, ("r",))) for index, pose in enumerate(poses)]
+
     if name not in TWIN_ARMS:
         return poses
 
@@ -174,7 +190,7 @@ def built(libraries: dict, rig: Rig, name: str) -> list:
 
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else CLIPS / "hero_dash.glb"
-    libraries = {name: Glb(CLIPS / f"{name}.glb") for name in ("ual1", "melee", "twin")}
+    libraries = {name: Glb(CLIPS / f"{name}.glb") for name in ("ual1", "melee", "twin", "great_steps")}
     # the same skeleton, in a file with nothing but it: ual1 brings a mesh along
     rig = Rig(Glb(CLIPS / "boss_knight.glb"))
     clips = {name: built(libraries, rig, name) for name in GRIPS}

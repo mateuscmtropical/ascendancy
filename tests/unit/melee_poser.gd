@@ -5,6 +5,8 @@ extends Node3D
 
 const MELEE_LIBRARY: AnimationLibrary = preload("res://art/animations/melee.glb")
 const GREAT_LIBRARY: AnimationLibrary = preload("res://art/animations/greatsword.glb")
+const GREAT_FLOW_LIBRARY: AnimationLibrary = preload("res://art/animations/great_flow.glb")
+const GREAT_STEPS_LIBRARY: AnimationLibrary = preload("res://art/animations/great_steps.glb")
 const LINKS_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_links.glb")
 const DASH_LIBRARY: AnimationLibrary = preload("res://art/animations/hero_dash.glb")
 const FINISH_LIBRARY: AnimationLibrary = preload("res://art/animations/sword_finish.glb")
@@ -45,6 +47,8 @@ func _init() -> void:
 	_player.root_node = NodePath("../Body")
 	_player.add_animation_library(&"melee", MELEE_LIBRARY)
 	_player.add_animation_library(&"great", GREAT_LIBRARY)
+	_player.add_animation_library(&"great_flow", GREAT_FLOW_LIBRARY)
+	_player.add_animation_library(&"great_steps", GREAT_STEPS_LIBRARY)
 	_player.add_animation_library(&"links", LINKS_LIBRARY)
 	_player.add_animation_library(&"dash", DASH_LIBRARY)
 	_player.add_animation_library(&"finish", FINISH_LIBRARY)

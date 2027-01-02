@@ -175,11 +175,14 @@ static func cycle_at(speed: float, clip: StringName = &"") -> float:
 	return lerpf(slower, ground_of(next as Point, clip), share) / speed
 
 
-## The ground (m) a cycle of point covers for who has this clip: with two weapons he walks in longer
-## steps.
+## The ground (m) a cycle of point covers for who has this clip: with two weapons, or a great sword,
+## he walks in longer steps.
 static func ground_of(point: Point, clip: StringName) -> float:
 	if point == Point.WALK and clip.begins_with(TwinPoses.LIBRARY):
 		return TwinPoses.WALK_GROUND
+
+	if point == Point.WALK and clip.begins_with(GreatPoses.LIBRARY):
+		return GreatPoses.WALK_GROUND
 
 	return GROUNDS[point]
 

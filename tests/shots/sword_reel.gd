@@ -146,7 +146,7 @@ const TAKES: Dictionary[String, Dictionary] = {
 	},
 }
 
-## The weapon of the right hand and that of the left one.
+## The weapon of the right hand and that of the left one; none, both hands are on the first one.
 const PAIRS: Dictionary[String, Array] = {
 	"swords": [&"espada_curta", &"espada_curta"],
 	"daggers": [&"adaga", &"adaga"],
@@ -156,6 +156,7 @@ const PAIRS: Dictionary[String, Array] = {
 	"clubs": [&"clava", &"clava"],
 	"greats": [&"oathbreaker", &"oathbreaker"],
 	"mixed": [&"machado", &"adaga"],
+	"great": [&"oathbreaker", &""],
 }
 ## Where the camera stands from him, by the last word of a take of two weapons, how far ahead of him
 ## it looks and how closely it follows: the last three, right before him, beside him and behind him,
@@ -310,6 +311,10 @@ func _asked(take: String) -> Dictionary:
 
 	asked["right"] = PAIRS[words[0]][0]
 	asked["left"] = PAIRS[words[0]][1]
+
+	if asked["left"] == &"":
+		asked["button"] = &"attack_punch"
+
 	asked["blows"] = asked.get("rounds", 0) * _blows_of(asked)
 
 	if view != "game":
@@ -324,6 +329,9 @@ func _asked(take: String) -> Dictionary:
 func _blows_of(take: Dictionary) -> int:
 	var right: FighterMoves.Moveset = ItemCatalog.moveset_of(take["right"])
 	var left: FighterMoves.Moveset = ItemCatalog.moveset_of(take["left"])
+
+	if take["left"] == &"":
+		return FighterMoves.GREAT_CHAIN_BY_MOVESET[right].size()
 
 	if take.has("button"):
 		return FighterMoves.CHAIN_BY_MOVESET[right].size()
@@ -437,10 +445,15 @@ func _physics_process(delta: float) -> void:
 
 	for key: Array in _take.get("keys", []):
 		if key[0] <= _seconds and key[0] > _seconds - delta:
+			var button: StringName = key[1]
+
+			if button == WeaponHands.BLOCK_ACTION:
+				button = _take.get("button", button)
+
 			if key.size() > 2:
-				_press(key[1], key[2])
+				_press(button, key[2])
 			else:
-				_tap(key[1])
+				_tap(button)
 
 	if _seconds >= _next_press:
 		_mash()

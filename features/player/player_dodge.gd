@@ -331,7 +331,7 @@ func _roll_animation() -> StringName:
 	if hands == null or not hands.is_armed():
 		return ROLL_ANIMATION
 
-	return StringName(WeaponPoses.ROLL_BY_HOLD[hands.hold()] + hands.clip_ending())
+	return hands.name_in(WeaponPoses.ROLL_BY_HOLD, GreatPoses.DASH)
 
 
 ## The whole clip in the time of the dash.

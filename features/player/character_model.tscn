@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://features/player/character_model.gd" id="1_script"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/ual1.glb" id="2_ual1"]
@@ -18,6 +18,8 @@
 [ext_resource type="AnimationLibrary" path="res://art/animations/twin.glb" id="15_twin"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/twin_flow.glb" id="16_twin_flow"]
 [ext_resource type="AnimationLibrary" path="res://art/animations/twin_solo.glb" id="17_twin_solo"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/great_steps.glb" id="18_great_steps"]
+[ext_resource type="AnimationLibrary" path="res://art/animations/great_flow.glb" id="19_great_flow"]
 
 [node name="CharacterModel" type="Node3D"]
 script = ExtResource("1_script")
@@ -31,6 +33,8 @@ libraries = {
 &"finish": ExtResource("9_finish"),
 &"flow": ExtResource("13_flow"),
 &"great": ExtResource("7_great"),
+&"great_flow": ExtResource("19_great_flow"),
+&"great_steps": ExtResource("18_great_steps"),
 &"links": ExtResource("8_links"),
 &"melee": ExtResource("6_melee"),
 &"moves": ExtResource("14_moves"),

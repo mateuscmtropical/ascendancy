@@ -320,4 +320,4 @@ static func is_passing(model: CharacterModel, clip: StringName) -> bool:
 
 ## The ending of the clips of what these hands hold.
 static func _suffix(hands: WeaponHands) -> String:
-	return SUFFIX_BY_HOLD[hands.hold()] + hands.clip_ending() if hands.is_armed() else ""
+	return hands.name_in(SUFFIX_BY_HOLD, GreatPoses.ENDING) if hands.is_armed() else &""
