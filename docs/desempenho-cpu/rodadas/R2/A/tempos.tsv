@@ -1,0 +1,16 @@
+área/carga	unidade	R1	R2/experimento	variação tempo (%)	estados iguais nas quatro
+A06 60 frentes	ms/lote	45.26	15.564	-65.61	True
+A06 primeiro_impacto_borda	ms/parede	192.701	112.924	-41.4	True
+A06 primeiro_impacto_borda	ms de CPU total	205.0	115.0	-43.9	True
+A06 bola_de_fogo_sobre_dano	ms/parede	8.835	8.499	-3.8	True
+A06 bola_de_fogo_sobre_dano	ms de CPU total	10.0	10.0	0.0	True
+A06 explosao_sobreposta	ms/parede	130.195	124.689	-4.23	True
+A06 explosao_sobreposta	ms de CPU total	170.0	150.0	-11.76	True
+A06 fronteira_dois_eixos	ms/parede	10.213	10.668	4.45	True
+A06 fronteira_dois_eixos	ms de CPU total	10.0	10.0	0.0	True
+A06 explosao_larga_frente	ms/parede	704.803	669.875	-4.96	True
+A06 explosao_larga_frente	ms de CPU total	1070.0	930.0	-13.08	True
+A24 horizonte (rejeitado) padrão 0	ms/50 mil chamadas	25.485	25.145	-1.33	True
+A24 horizonte (rejeitado) padrão 1	ms/50 mil chamadas	27.461	33.361	21.49	True
+A24 horizonte (rejeitado) padrão 2	ms/50 mil chamadas	31.017	34.871	12.42	True
+A17 avaliação de acostamentos	ms/2900 rotas	57.197	49.79	-12.95	True

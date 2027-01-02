@@ -1,0 +1,32 @@
+extends Node
+func _ready():
+	call_deferred("_run")
+func _run():
+	var ball:Fireball=load("res://features/combat/fireball.tscn").instantiate()
+	add_child(ball)
+	ball.process_mode=Node.PROCESS_MODE_DISABLED
+	ball.show_level(5)
+	var output:Array=[]
+	for charge:float in [0.08,0.52,1.0,1.3,1.6]:
+		ball.set_charge(charge)
+		var rings:Array=[]
+		for n:MeshInstance3D in ball._rings._rings:
+			var col:Color=n.get_instance_shader_parameter(&"ring_color")
+			rings.append([n.visible,n.scale.x,[col.r,col.g,col.b,col.a]])
+		var light:Color=ball._glow.light_color
+		output.append({
+			"charge":charge,"orb_scale":ball._orb.scale.x,"radius":ball._ball_radius,
+			"light":[light.r,light.g,light.b,light.a],
+			"light_energy":ball._glow.light_energy,"light_range":ball._glow.omni_range,
+			"heat":ball._orb.get_instance_shader_parameter(&"heat_shift"),
+			"blue":ball._orb.get_instance_shader_parameter(&"blue_heat"),
+			"swirl_scale":ball._swirl.scale.x,
+			"rings":rings,
+			"flame_emission_sphere_radius":ball._flames.process_material.emission_sphere_radius,
+			"flame_min":ball._flames.process_material.scale_min,"flame_max":ball._flames.process_material.scale_max
+		})
+	var f:=FileAccess.open(OS.get_environment("B3_CAPTURE"),FileAccess.WRITE)
+	f.store_string(JSON.stringify(output,"",true,true))
+	f=null
+	ball.free()
+	get_tree().quit()

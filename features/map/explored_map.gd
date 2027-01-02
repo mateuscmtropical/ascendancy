@@ -32,6 +32,10 @@ static func uv_of(point: Vector2) -> Vector2:
 ## Abre o mapa em volta de point. Só trabalha quando ele muda de casa; devolve se trabalhou.
 func reveal_around(point: Vector2, radius: float = REVEAL_RADIUS) -> bool:
 	var cell: Vector2i = Vector2i(uv_of(point) * SIDE)
+
+	if cell == _last_cell:
+		return false
+
 	var reach: int = ceili(radius / CELL)
 	var min_x: int = maxi(cell.x - reach, 0)
 	var max_x: int = mini(cell.x + reach, SIDE - 1)
@@ -42,9 +46,6 @@ func reveal_around(point: Vector2, radius: float = REVEAL_RADIUS) -> bool:
 	var edge_start: float = 1.0 - EDGE_SHARE
 	var inv_radius: float = 1.0 / radius
 	var changed: bool = false
-
-	if cell == _last_cell:
-		return false
 
 	_last_cell = cell
 
@@ -62,13 +63,18 @@ func reveal_around(point: Vector2, radius: float = REVEAL_RADIUS) -> bool:
 			if dist_sq >= radius_sq:
 				continue
 
-			var light: float = 1.0 - smoothstep(edge_start, 1.0, sqrt(dist_sq) * inv_radius)
 			var before: float = image.get_pixel(x, y).r
+
+			# Casas já brancas não podem ficar mais claras (rota percorrida outra vez).
+			if before >= 1.0:
+				continue
+
+			var light: float = 1.0 - smoothstep(edge_start, 1.0, sqrt(dist_sq) * inv_radius)
 
 			if light > before:
 				image.set_pixel(x, y, Color(light, light, light))
 
-				if image.get_pixel(x, y).r > before:
+				if light == 1.0 or image.get_pixel(x, y).r > before:
 					changed = true
 
 	if changed:
@@ -141,7 +147,27 @@ func share_at(point: Vector2) -> float:
 
 
 static func _brightest(one: PackedByteArray, other: PackedByteArray) -> PackedByteArray:
-	for index in one.size():
+	# Áreas nunca vistas são sequências de zeros; áreas já abertas costumam coincidir.
+	# Processe oito células de uma vez só quando o máximo byte a byte já é conhecido.
+	var end: int = one.size() - one.size() % 8
+	for offset in range(0, end, 8):
+		var a: int = one.decode_s64(offset)
+		var b: int = other.decode_s64(offset)
+		if a == b or b == 0 or a == -1:
+			continue
+		if a == 0 or b == -1:
+			one.encode_s64(offset, b)
+			continue
+		# Em cada byte, o oitavo bit evita empréstimo entre vizinhos na subtração dos 7 menores.
+		# O oitavo decide primeiro; se empatar, o carry dos 7 menores escolhe o maior.
+		const LOW: int = 0x7f7f7f7f7f7f7f7f
+		const FIRST: int = 0x0101010101010101
+		var differ: int = a ^ b
+		var carry: int = ((a & LOW) | ~LOW) - (b & LOW)
+		var choose_a: int = (((differ & a) | (~differ & carry)) >> 7) & FIRST
+		var mask: int = choose_a * 255
+		one.encode_s64(offset, (a & mask) | (b & ~mask))
+	for index in range(end, one.size()):
 		one[index] = maxi(one[index], other[index])
 
 	return one

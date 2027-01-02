@@ -41,6 +41,37 @@ func _is_finished(material: Material) -> bool:
 	)
 
 
+## A mesma peça nos vários trechos conserva um único buffer de geometria fria,
+## mas mantém um lote por região para o frustum, alcance e sombras não mudarem.
+func test_regions_share_only_the_geometry_of_repeated_pieces() -> void:
+	var meshes: Dictionary[String, Mesh] = {}
+	var draws: Dictionary[MultiMesh, bool] = {}
+	var unshared: Array[String] = []
+	var reuses: int = 0
+
+	for region: Node3D in _keep.regions.values():
+		for child: Node in region.get_children():
+			var drawing: MultiMeshInstance3D = child as MultiMeshInstance3D
+
+			if drawing == null or drawing is DungeonFlames:
+				continue
+
+			var batch: MultiMesh = drawing.multimesh
+			var piece: String = String(drawing.name)
+			if meshes.has(piece):
+				reuses += 1
+				if meshes[piece] != batch.mesh:
+					unshared.append("%s/%s" % [region.name, piece])
+			else:
+				meshes[piece] = batch.mesh
+
+			assert_false(draws.has(batch), "cada trecho conserva o lote da peça")
+			draws[batch] = true
+
+	assert_gt(reuses, 0, "o castelo usa as mesmas peças em vários trechos")
+	assert_eq(unshared, [], "uma malha fria por peça, não uma por trecho")
+
+
 func test_the_closed_halls_reflect_themselves() -> void:
 	var probes: Array = _keep.find_children("*", "ReflectionProbe", true, false)
 	var arena: Vector3 = KeepPlan.spot_of(_keep.plan.room_named("Arena")["cells"][0]) + Vector3.UP

@@ -60,6 +60,72 @@ func test_a_landmark_with_a_far_model_is_seen_from_afar_in_its_own_colours() -> 
 		assert_gt(brightest, 0.4, "%s is not a dark block" % WildsPlaceParts.name_of(part))
 
 
+func test_indexed_mass_preserves_every_corner_in_order_including_window_seams() -> void:
+	var mass: TownMass = TownMass.of(HOUSE, 500)
+	var joined: TownMass = TownMass.new()
+
+	# Include an overlapping copy with identical positions/normals but different window UVs.
+	joined.add(mass, Transform3D.IDENTITY, 0)
+	joined.add(mass, Transform3D.IDENTITY, 3)
+
+	var points: PackedVector3Array = joined.points
+	var normals: PackedVector3Array = joined.normals
+	var colors: PackedColorArray = joined.colors
+	var uvs: PackedVector2Array = joined.uvs
+
+	joined.index_for_render()
+	assert_gt(joined.indices.size(), 0, "indexed, not just the same triangle soup")
+	assert_lt(joined.points.size(), points.size())
+	assert_eq(joined.indices.size(), points.size())
+	assert_eq(joined.triangle_count(), mass.triangle_count() * 2)
+
+	for corner in joined.indices.size():
+		var vertex: int = joined.indices[corner]
+
+		assert_eq(joined.points[vertex], points[corner])
+		assert_eq(joined.normals[vertex], normals[corner])
+		assert_eq(joined.colors[vertex], colors[corner])
+		assert_eq(joined.uvs[vertex], uvs[corner])
+
+
+func test_indexed_and_unindexed_copies_keep_their_offsets_in_the_joined_mesh() -> void:
+	var house: TownMass = TownMass.of(HOUSE, 500)
+	var single: TownMass = TownMass.new()
+	var joined: TownMass = TownMass.new()
+	var reference: TownMass = TownMass.new()
+
+	single._add_face([Vector3.RIGHT, Vector3.UP, Vector3.BACK], Color.BLACK)
+
+	for item: TownMass in [single, house, single, house]:
+		reference.add(item, Transform3D.IDENTITY, 0)
+
+	house.index_for_render()
+
+	for item: TownMass in [single, house, single, house]:
+		joined.add(item, Transform3D.IDENTITY, 0)
+
+	assert_eq(joined.indices.size(), reference.points.size())
+
+	for corner in joined.indices.size():
+		var vertex: int = joined.indices[corner]
+
+		assert_eq(joined.points[vertex], reference.points[corner])
+		assert_eq(joined.normals[vertex], reference.normals[corner])
+		assert_eq(joined.colors[vertex], reference.colors[corner])
+		assert_eq(joined.uvs[vertex], reference.uvs[corner])
+
+
+func test_render_index_does_not_inflate_disjoint_triangles() -> void:
+	var mass: TownMass = TownMass.new()
+
+	mass._add_face([Vector3.ZERO, Vector3.RIGHT, Vector3.UP], Color.WHITE)
+	mass._add_face([Vector3.ZERO, Vector3.RIGHT, Vector3.UP], Color.BLACK)
+	mass.index_for_render()
+
+	assert_true(mass.indices.is_empty())
+	assert_eq(mass.triangle_count(), 2)
+
+
 func test_every_town_stands_in_the_skyline() -> void:
 	assert_true(_skyline.is_settled(), "ready in time")
 
@@ -113,6 +179,16 @@ func test_the_skyline_of_the_whole_floor_is_cheap() -> void:
 	gut.p("%d triangles, %d groups" % [triangles, _skyline._groups.size()])
 	assert_lt(triangles, 220000)
 
+	for layer: Dictionary in [_skyline._chunks, _skyline._groups]:
+		var stored: int = 0
+		var corners: int = 0
+
+		for mesh_node: MeshInstance3D in layer.values():
+			stored += mesh_node.mesh.surface_get_array_len(0)
+			corners += 3 * _count(mesh_node)
+
+		assert_lt(stored, corners, "the real layer reuses vertices, not just the test fixture")
+
 
 func _triangles_near(place: WildsPlace) -> int:
 	var sum: int = 0
@@ -135,4 +211,6 @@ func _chunks_near(place: WildsPlace) -> Array[MeshInstance3D]:
 
 static func _count(shown: MeshInstance3D) -> int:
 	@warning_ignore("integer_division")
-	return shown.mesh.surface_get_array_len(0) / 3
+	return (
+		maxi(shown.mesh.surface_get_array_index_len(0), shown.mesh.surface_get_array_len(0)) / 3
+	)

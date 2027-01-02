@@ -1,0 +1,32 @@
+extends Node
+func _ready() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var streamer := WildsStreamer.new()
+	var horizon := WildsHorizon.new()
+	add_child(horizon)
+	horizon.streamer = streamer
+	for mode in 3:
+		var us := []
+		var validation := HashingContext.new()
+		validation.start(HashingContext.HASH_SHA256)
+		var count := 50000
+		for pass_index in 5:
+			var t := Time.get_ticks_usec()
+			for idx in count:
+				var focus := Vector3(100, 30, -94)
+				if mode != 0:
+					focus.x += float(idx % 101) * 0.000008
+				if mode == 2:
+					streamer.view_radius = 4 + idx % 4
+				horizon._open_hole_at(focus)
+				if idx % 149 == 0:
+					var pos: Vector3 = horizon._material.get_shader_parameter(&"hole_center")
+					var radius: float = horizon._material.get_shader_parameter(&"hole_radius")
+					validation.update(PackedFloat32Array([pos.x,pos.y,pos.z,radius]).to_byte_array())
+			us.append(Time.get_ticks_usec()-t)
+		print("HORIZON ",JSON.stringify({"modo":mode,"chamadas":count,"us":us,"uniformes":validation.finish().hex_encode()}))
+	horizon.streamer = null
+	streamer.free()
+	get_tree().quit()

@@ -1,0 +1,221 @@
+extends Node
+var dur := {}
+var sig := {}
+
+class Burner extends WildsBreakables:
+	func _ready():
+		add_to_group(Destruction.WORLD_IMPACT_GROUP)
+		add_child(_debris)
+		add_child(_falls)
+		add_child(_hulls)
+		set_process(false)
+
+class Grass extends WildsGrass:
+	func _ready():
+		add_to_group(GROUP)
+		set_process(false)
+
+class Marks extends WildsSpellMarks:
+	var log:Array
+	var code:int
+	func expect_fire(point:Vector3):
+		log.append([code,point])
+
+func _ready():
+	call_deferred("_run")
+
+func _run():
+	_levels()
+	await _ball()
+	await _constructors()
+	await _targets()
+	print("B3_DUR ",JSON.stringify(dur))
+	print("B3_SIG ",JSON.stringify(sig))
+	get_tree().quit()
+
+func _sha(v)->String:
+	var h:=HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	h.update(var_to_bytes(v))
+	return h.finish().hex_encode()
+
+func _levels():
+	var normal:=FireballLevels.table()
+	var custom:=FireballLevels.new()
+	custom.intelligence=PackedInt32Array([19,3,21,3,-2,77])
+	custom.seconds=PackedFloat32Array([1.4,0.08,1.4,5.9,0.5,2.8])
+	var check:Array=[]
+	for n in [normal,custom]:
+		var label:String="normal" if n==normal else "custom"
+		var sum:=0
+		var t:=Time.get_ticks_usec()
+		for i in 100000:
+			sum+=n.unlocked_by(i%90-8)
+		dur["unlock_"+label]=Time.get_ticks_usec()-t
+		check.append(sum)
+		sum=0
+		t=Time.get_ticks_usec()
+		for i in 100000:
+			sum+=n.reached_after((i%513)*0.009-0.3)
+		dur["reached_"+label]=Time.get_ticks_usec()-t
+		check.append(sum)
+		for i in range(-20,100):
+			var seconds:float=i*0.041
+			check.append([i,n.unlocked_by(i),n.reached_after(seconds)])
+			if n==normal:
+				check.append([n.burst_radius_after(seconds),n.burst_seconds_after(seconds),n.next_text(i)])
+		for top in n.seconds:
+			for off in [-0.001001,-0.001,-0.000999,-0.00001,0.0,0.00001]:
+				check.append(n.reached_after(top+off))
+	sig["levels"]=_sha(check)
+
+func _record_charge(b:Fireball)->Array:
+	var info=[
+		b._ball_radius,b._orb.scale,b._glow.light_energy,b._glow.omni_range,b._glow.light_color,
+		b._flames.process_material.emission_sphere_radius,b._flames.process_material.scale_min,
+		b._flames.process_material.scale_max,b._wind.process_material.scale_min,
+		b._wind.process_material.scale_max,b._swirl.scale,b._rings._ball_radius
+	]
+	for part:GeometryInstance3D in [b._orb,b._flames,b._swirl,b._sphere]:
+		info.append([part.get_instance_shader_parameter(&"blue_heat")])
+	for part:GeometryInstance3D in [b._orb,b._flames,b._swirl]:
+		info.append([part.get_instance_shader_parameter(&"heat_shift")])
+	for ring:MeshInstance3D in b._rings._rings:
+		info.append([ring.visible,ring.get_instance_shader_parameter(&"ring_color"),ring.scale])
+	return info
+
+func _ball():
+	var b:Fireball=load("res://features/combat/fireball.tscn").instantiate()
+	add_child(b)
+	b.process_mode=Node.PROCESS_MODE_DISABLED
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var checks:Array=[]
+	for stage in [1,3,5]:
+		b._rings.stop()
+		b.show_level(stage)
+		var t:=Time.get_ticks_usec()
+		for i in 5000:
+			b.set_charge((i%401)*0.004)
+		dur["charge"+str(stage)]=Time.get_ticks_usec()-t
+		for k in 420:
+			b._flare=0.2 if k%3==0 else 0.0
+			b.set_charge(k*0.004)
+			checks.append(_record_charge(b))
+	sig["charge"]=_sha(checks)
+	b.free()
+	await get_tree().process_frame
+
+func _constructors():
+	var node:=Node3D.new()
+	add_child(node)
+	node.position=Vector3(20,3,40)
+	for count in [0,20,300]:
+		var objects:Array[Node]=[]
+		var events:Array=[]
+		for i in count:
+			var n:=Node.new()
+			add_child(n)
+			objects.append(n)
+			n.add_to_group(Destruction.WORLD_IMPACT_GROUP)
+		if count>0:
+			for i in 2:
+				var b:=Burner.new()
+				add_child(b)
+				objects.append(b)
+				var m:=Marks.new()
+				m.log=events
+				m.code=i
+				add_child(m)
+				objects.append(m)
+				var g:=Grass.new()
+				add_child(g)
+				objects.append(g)
+		var total:=0
+		var t:=Time.get_ticks_usec()
+		for j in 3000:
+			var trail:=FireballTrail.new(node,0.7,null)
+			total+=trail._burners.size()+trail._grasses.size()
+		dur["trail_init"+str(count)]=Time.get_ticks_usec()-t
+		t=Time.get_ticks_usec()
+		for j in 3000:
+			var initial:=FireballChargeBurn.new(node)
+			total+=initial._burners.size()+initial._grasses.size()
+		dur["charge_init"+str(count)]=Time.get_ticks_usec()-t
+		var trail:=FireballTrail.new(node,0.7,null)
+		var burn:=FireballChargeBurn.new(node)
+		sig["init"+str(count)]=[total,_indexes(trail._burners,objects),_indexes(trail._grasses,objects),objects.find(trail._marks),_indexes(burn._burners,objects),_indexes(burn._grasses,objects),objects.find(burn._marks),_sha(events),events.size()]
+		for n in objects:
+			n.free()
+		await get_tree().process_frame
+	node.free()
+
+func _indexes(nodes:Array, order:Array)->Array:
+	var result:Array=[]
+	for n in nodes:
+		result.append(order.find(n))
+	return result
+
+func _targets():
+	var prey:=Node3D.new()
+	add_child(prey)
+	var mobs:Array[Creature]=[]
+	for i in 45:
+		var c:=Creature.new()
+		c.name="Mob"+str(i)
+		c.species=[Creature.Species.SLIME_BRUTE,Creature.Species.BOAR,Creature.Species.WOLF,Creature.Species.GOBLIN,Creature.Species.SLIME][i%5]
+		c.prey=prey
+		c.group.assign([c])
+		c.ground=func(_x:float,_z:float):return 0.0
+		c.seed_random(232+i)
+		c.is_varied=false
+		c.process_mode=Node.PROCESS_MODE_DISABLED
+		c.position=Vector3(i*3.0,0,0)
+		add_child(c)
+		c._mood=Creature.Mood.WANDER
+		mobs.append(c)
+	var hunter:=mobs[0]
+	var hero:=prey
+	for population in [0,5,45]:
+		for c in mobs:
+			if c.is_in_group(Destruction.WORLD_IMPACT_GROUP):c.remove_from_group(Destruction.WORLD_IMPACT_GROUP)
+			if c._body.is_in_group(TargetLock.GROUP):c._body.remove_from_group(TargetLock.GROUP)
+		for i in population:
+			var c:=mobs[i]
+			c.add_to_group(Destruction.WORLD_IMPACT_GROUP)
+			c._body.add_to_group(TargetLock.GROUP)
+			c.position=Vector3((i%9-4)*6.0,0,(i/9.0-2)*3.4)
+			c._mood=Creature.Mood.WANDER if i%7!=0 else Creature.Mood.HUNT
+		var sum:=0
+		var t:=Time.get_ticks_usec()
+		for i in 5000:
+			hunter.position=Vector3((i%23)-11,0,(i%13)-6)
+			var found:=hunter._feud._nearest()
+			sum+=found.get_index() if found!=null else -1
+		dur["feud"+str(population)]=Time.get_ticks_usec()-t
+		var chosen:Array=[]
+		for i in 100:
+			hunter.position=Vector3((i%23)-11,0,(i%13)-6)
+			var f:=hunter._feud._nearest()
+			chosen.append(str(f.name) if f!=null else "")
+		sig["feud"+str(population)]=[sum,_sha(chosen)]
+		t=Time.get_ticks_usec()
+		sum=0
+		for i in 5000:
+			hero.position=Vector3((i%23)-11,0,(i%13)-6)
+			var found:=SoftAim.nearest(hero,Vector3(cos(i%18*0.349),0,sin(i%18*0.349)),12.0)
+			sum+=found.get_parent().get_index() if found!=null else -1
+		dur["aim"+str(population)]=Time.get_ticks_usec()-t
+		chosen.clear()
+		for i in 100:
+			hero.position=Vector3((i%23)-11,0,(i%13)-6)
+			var f:=SoftAim.nearest(hero,Vector3(cos(i%18*0.349),0,sin(i%18*0.349)),12.0)
+			chosen.append(str(f.get_parent().name) if f!=null else "")
+		sig["aim"+str(population)]=[sum,_sha(chosen)]
+	# Tie and zero vector path: same return when a group is present but no direction/owner is detached.
+	var detached:=Node3D.new()
+	sig["aim_early"]=[SoftAim.nearest(hero,Vector3.ZERO)==null,SoftAim.nearest(detached,Vector3.RIGHT)==null]
+	detached.free()
+	for c in mobs:c.free()
+	hero.free()
+	await get_tree().process_frame

@@ -35,7 +35,7 @@ func drop_spot() -> Vector3:
 func has_on_top(who: Node3D) -> bool:
 	var away: Vector3 = who.global_position - nest()
 
-	return Vector2(away.x, away.z).length() < TOP_RADIUS and absf(away.y) < 4.0
+	return absf(away.y) < 4.0 and Vector2(away.x, away.z).length() < TOP_RADIUS
 
 
 func _add(piece: StringName, at: Transform3D) -> MeshInstance3D:

@@ -1,0 +1,97 @@
+extends Node3D
+## QA: no changes to shipping scenes, settings, scheduling budgets or magic.
+const SEED := 4242
+var stream := WildsStreamer.new()
+var scars := WildsScars.new()
+var origin := Vector3.ZERO
+var clocks_per_second := float(OS.get_environment("ASC_CLK_TCK"))
+
+func _ready() -> void:
+	call_deferred("_run")
+
+func _ticks() -> int:
+	var f := FileAccess.open("/proc/self/stat", FileAccess.READ)
+	var raw := f.get_line()
+	var fields := raw.substr(raw.rfind(") ") + 2).split(" ", false)
+	return fields[11].to_int() + fields[12].to_int()
+
+func _hash_bytes(bytes: PackedByteArray) -> String:
+	var hash_ctx := HashingContext.new()
+	hash_ctx.start(HashingContext.HASH_SHA256)
+	hash_ctx.update(bytes)
+	return hash_ctx.finish().hex_encode()
+
+func _state() -> Array:
+	var result: Array = []
+	for sc in scars.scars():
+		var grids := []
+		for fire in sc.fires.all():
+			var cells: FireCells = fire._cells
+			grids.append([cells.columns,cells.burning.size(),_hash_bytes(cells.states),_hash_bytes(cells.seconds_left.to_byte_array())])
+		var veg := []
+		var coords := sc._flora_by_chunk.keys()
+		coords.sort()
+		for key in coords:
+			var fl: WildsScarFlora = sc.flora_of(key)
+			veg.append([str(key),fl.plant_count(),_hash_bytes(fl._hidden),_hash_bytes(fl._shifts.to_byte_array())])
+		var heights := sc.ground._heights
+		var mask := sc.ground.mask()
+		var coll := sc.ground._body.shape.map_data
+		result.append([str(sc.rect),heights.size(),_hash_bytes(heights.to_byte_array()),mask.size(),_hash_bytes(mask),coll.size(),_hash_bytes(coll.to_byte_array()),grids,veg])
+	return result
+
+func _blast(at: Vector3, radius: float) -> void:
+	scars.prepare_blast(at,radius)
+	scars.dig_crater(at,radius*ExplosionSpell.CRATER_SHARE,radius*ExplosionSpell.CRATER_DEPTH_SHARE)
+	scars.scorch(at,radius,1.0)
+	scars.ignite(at,radius)
+
+func _trail(at: Vector3, delta: Vector3) -> void:
+	var marks: WildsSpellMarks = scars._marks
+	marks.open_groove(at,at+delta,1.2)
+	for i in 32:
+		var u := at + delta * (float(i)/32.0)
+		var v := at + delta * (float(i+1)/32.0)
+		marks.dig_groove(u,v,1.2,0.4)
+		marks.ignite(v,1.2,null)
+	marks.settle_groove()
+
+func _stage(key: String, action: Callable) -> void:
+	var t0 := _ticks()
+	var u0 := Time.get_ticks_usec()
+	action.call()
+	var submitted := Time.get_ticks_usec()
+	scars.flush_jobs()
+	var settled := Time.get_ticks_usec()
+	for sc in scars.scars():
+		for fire in sc.fires.all():
+			fire.advance(1.0)
+	var t1 := Time.get_ticks_usec()
+	var c1 := _ticks()
+	var state := _state()
+	if state.is_empty():
+		push_error("No crater resident after "+key)
+		get_tree().quit(2)
+		return
+	print("SPELL_REPLAY ",JSON.stringify({"stage":key,"submit_us":submitted-u0,"work_settle_us":settled-submitted,"fire_phase_us":t1-settled,"elapsed_us":t1-u0,"cpu_ms":(c1-t0)*1000.0/clocks_per_second,"burning":scars.burning_cell_count(),"chunks":stream.loaded_chunk_count(),"state":state}))
+
+func _run() -> void:
+	seed(SEED)
+	add_child(stream)
+	stream.open_world(SEED,0,null)
+	scars.streamer = stream
+	add_child(scars)
+	stream.solid_radius = 3
+	var spawn := Wilds.find_spawn(stream.terrain)
+	stream.load_around(spawn)
+	origin = Vector3(floorf(spawn.x/WildsChunk.SIZE)*WildsChunk.SIZE,0.0,floorf(spawn.z/WildsChunk.SIZE)*WildsChunk.SIZE)
+	origin.y = stream.height_at(origin.x,origin.z)
+	print("SPELL_REPLAY_SETUP ",str(origin)," size=",WildsChunk.SIZE," loaded=",stream.loaded_chunk_count())
+	_stage("primeiro_impacto_borda",_blast.bind(origin,28.0))
+	_stage("bola_de_fogo_sobre_dano",_trail.bind(origin-Vector3.RIGHT*8.0,Vector3.RIGHT*32.0))
+	_stage("explosao_sobreposta",_blast.bind(origin+Vector3.RIGHT*16.0,28.0))
+	_stage("fronteira_dois_eixos",_trail.bind(origin-Vector3(4,0,6),Vector3(32,0,36)))
+	_stage("explosao_larga_frente",_blast.bind(origin,ExplosionEffect.STRONG_RADIUS))
+	scars.restore()
+	scars.flush_jobs()
+	get_tree().quit()

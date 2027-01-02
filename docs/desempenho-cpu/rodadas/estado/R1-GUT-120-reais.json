@@ -1,0 +1,12 @@
+{
+  "inicio_utc": "2026-12-31T02:02:26+00:00",
+  "checado_utc": "2026-12-31T03:01:06.949204+00:00",
+  "scripts": 474,
+  "passaram": 3492,
+  "total": 3492,
+  "falhas": [],
+  "erro_script": 0,
+  "atual": "test_town_gates.gd",
+  "rc": 0,
+  "resultado": "Totals\n------\nWarnings             53\nDeprecated           58\n\nScripts             474\nTests              3492\nPassing Tests      3492\nAsserts           207715\nOrphans            2357\nTime              3476.511s\n\n\n---- All tests passed! ----\n\nWARNING: 44 RIDs of type \"Canvas\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nWARNING: 680 RIDs of type \"CanvasItem\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneD"
+}

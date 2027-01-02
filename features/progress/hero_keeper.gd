@@ -148,10 +148,12 @@ func tell_chest(chest: DungeonChest) -> void:
 
 ## O baú deu algo, ou voltou a ficar cheio ("Restaurar mundo").
 func note_chest(chest: DungeonChest) -> void:
-	if chest.taken().is_empty():
+	var taken: Array = chest.taken()
+
+	if taken.is_empty():
 		_chests.erase(chest.key)
 	else:
-		_chests[chest.key] = chest.taken()
+		_chests[chest.key] = taken
 
 	_chests_dirty = true
 

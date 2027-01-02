@@ -239,3 +239,29 @@ func test_every_name_fits_its_card_whole_with_the_largest_count() -> void:
 		assert_lt(widths.max(), footer.size.x, "%s: no word is cut" % footer.text)
 		assert_lte(footer.get_line_count(), 2, footer.text)
 		assert_lte(footer.get_minimum_size().y, ItemCard.FOOTER_HEIGHT, footer.text)
+
+
+func test_grid_shows_exactly_one_outline_across_selection_and_pool_reuse() -> void:
+	var grid: BagGrid = _screen._grid
+	var swords: Array[StringName] = [&"espada_longa", &"clava", &"espada_curta"]
+	var subset: Array[StringName] = [&"clava"]
+	var reordered: Array[StringName] = [&"espada_curta", &"espada_longa", &"clava"]
+
+	grid.fill(swords, _inventory)
+	for selected: StringName in [&"clava", &"espada_longa", &"espada_longa", &"missing"]:
+		grid.light(selected)
+		for item in swords:
+			assert_eq(grid.card_of(item).is_chosen(), item == selected)
+
+	grid.light(&"clava")
+	grid.fill(subset, _inventory)
+	assert_false(grid.card_of(&"clava").is_chosen())
+	grid.light(&"clava")
+	grid.fill(reordered, _inventory)
+
+	for item in reordered:
+		assert_false(grid.card_of(item).is_chosen(), "reused and spare cards start without selection")
+
+	grid.light(&"espada_longa")
+	for item in reordered:
+		assert_eq(grid.card_of(item).is_chosen(), item == &"espada_longa")

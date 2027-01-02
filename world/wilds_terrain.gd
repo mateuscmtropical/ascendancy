@@ -129,10 +129,13 @@ func _init(
 func height_at(x: float, z: float) -> float:
 	var point: Vector2 = Vector2(x, z)
 	var dry_share: float = rivers.detail_share(point)
-	var base: float = _raw_smooth_height(x, z) + detail_height(x, z) * dry_share
 	var mountain: float = mountain_share(x, z)
+	var open: float = _swell.share_at(x, z)
+	var base: float = _smooth_with_mountain(x, z, mountain) + _detail_with_shares(
+		x, z, open, mountain
+	) * dry_share
 	var cliffs: float = _crags.shaped(x, z, base, mountain * dry_share, _trails())
-	var open_share: float = _swell.share_at(x, z) * dry_share
+	var open_share: float = open * dry_share
 
 	var ledge: float = _ledges.lift(x, z, base, open_share, mountain, _trails())
 
@@ -149,7 +152,9 @@ func height_at(x: float, z: float) -> float:
 		natural = rivers.carve(point, natural)
 
 	# Aplainada até a beira, a estrada punha a margem abaixo da água: no vale do rio ela passa a vau.
-	var ground: float = _apply_clearing(x, z, natural, maxf(dry_share, _banked_share(point)))
+	# _banked_share está entre 0 e 1; no terreno seco a estrada já tem peso inteiro.
+	var road_weight: float = maxf(dry_share, _banked_share(point)) if dry_share < 1.0 else dry_share
+	var ground: float = _apply_clearing(x, z, natural, road_weight)
 
 	if not _house_levels.is_empty():
 		ground = clearing.outskirts.levelled(x, z, ground, _house_levels)
@@ -209,8 +214,11 @@ func smooth_height(x: float, z: float) -> float:
 
 
 func detail_height(x: float, z: float) -> float:
+	return _detail_with_shares(x, z, _swell.share_at(x, z), mountain_share(x, z))
+
+
+func _detail_with_shares(x: float, z: float, open_share: float, mountain: float) -> float:
 	var hilliness: float = _hilliness.get_noise_2d(x, z) * 0.5 + 0.5
-	var open_share: float = _swell.share_at(x, z)
 	var flat_share: float = lerpf(FLAT_HILL_SHARE.x, FLAT_HILL_SHARE.y, open_share)
 	var hills: float = (
 		lerpf(HILL_HEIGHT.x, HILL_HEIGHT.y, open_share) * lerpf(flat_share, 1.0, hilliness)
@@ -219,7 +227,7 @@ func detail_height(x: float, z: float) -> float:
 	var ridge: float = 1.0 - sqrt(fold * fold + RIDGE_ROUNDING)
 	var peaks: float = (ridge * ridge - RIDGE_VALLEY_SHARE) * MOUNTAIN_RIDGE_HEIGHT
 
-	return _hills.get_noise_2d(x, z) * hills + peaks * mountain_share(x, z)
+	return _hills.get_noise_2d(x, z) * hills + peaks * mountain
 
 
 ## 0 na planície, 1 no meio das montanhas (e na cordilheira da borda do mundo).
@@ -413,15 +421,23 @@ static func _own_clearing(shared: WildsClearing) -> WildsClearing:
 
 
 func _raw_smooth_height(x: float, z: float) -> float:
+	return _smooth_with_mountain(x, z, mountain_share(x, z))
+
+
+func _smooth_with_mountain(x: float, z: float, mountain: float) -> float:
 	var continent: float = _continent.get_noise_2d(x, z) * CONTINENT_HEIGHT + CONTINENT_LIFT
 
 	var edge: float = edge_share(x, z)
 
-	return continent + mountain_share(x, z) * MOUNTAIN_BASE_HEIGHT + edge * edge * EDGE_LIFT
+	return continent + mountain * MOUNTAIN_BASE_HEIGHT + edge * edge * EDGE_LIFT
 
 
 func _ground_without_lake(x: float, z: float) -> float:
-	return _raw_smooth_height(x, z) + detail_height(x, z)
+	var mountain: float = mountain_share(x, z)
+
+	return _smooth_with_mountain(x, z, mountain) + _detail_with_shares(
+		x, z, _swell.share_at(x, z), mountain
+	)
 
 
 func _carve_lake(point: Vector2, ground: float) -> float:

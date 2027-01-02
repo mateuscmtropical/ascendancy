@@ -111,7 +111,7 @@ static func scale_boost_for_ring(ring: int) -> float:
 
 
 ## Altura exata da superficie triangular do WildsHorizon em (x, z), ja descontando SINK.
-## Usa a mesma grade global de 96 m, o mesmo raw_height nos 4 cantos e a mesma diagonal
+## Usa a mesma grade global do horizonte, o mesmo raw_height nos cantos e a mesma diagonal
 ## ((0,0)-(1,0)-(0,1) para u + v <= 1; (1,0)-(1,1)-(0,1) para u + v > 1).
 static func horizon_surface_height(
 	terrain: WildsTerrain,
@@ -120,28 +120,49 @@ static func horizon_surface_height(
 	cell: float = HORIZON_CELL,
 	sink: float = HORIZON_SINK
 ) -> float:
+	return _surface_at(terrain, x, z, cell, sink, {})
+
+
+static func _surface_at(
+	terrain: WildsTerrain,
+	x: float,
+	z: float,
+	cell: float,
+	sink: float,
+	corners: Dictionary[Vector2i, float]
+) -> float:
 	var grid_x: float = x / cell
 	var grid_z: float = z / cell
 	var cell_x: int = floori(grid_x)
 	var cell_z: int = floori(grid_z)
 	var u: float = grid_x - float(cell_x)
 	var v: float = grid_z - float(cell_z)
-	var x0: float = float(cell_x) * cell
-	var x1: float = float(cell_x + 1) * cell
-	var z0: float = float(cell_z) * cell
-	var z1: float = float(cell_z + 1) * cell
-	var h00: float = terrain.raw_height(x0, z0)
-	var h10: float = terrain.raw_height(x1, z0)
-	var h01: float = terrain.raw_height(x0, z1)
-	var h11: float = terrain.raw_height(x1, z1)
+	var corner: Vector2i = Vector2i(cell_x, cell_z)
+	var h10: float = _corner_height(terrain, corner + Vector2i.RIGHT, cell, corners)
+	var h01: float = _corner_height(terrain, corner + Vector2i.DOWN, cell, corners)
 	var surface: float
 
 	if u + v <= 1.0:
+		var h00: float = _corner_height(terrain, corner, cell, corners)
+
 		surface = h00 + (h10 - h00) * u + (h01 - h00) * v
 	else:
+		var h11: float = _corner_height(terrain, corner + Vector2i.ONE, cell, corners)
+
 		surface = h11 + (h01 - h11) * (1.0 - u) + (h10 - h11) * (1.0 - v)
 
 	return surface - sink
+
+
+## O horizonte de um pedaço tem poucos cantos, embora possa haver dezenas de árvores.
+## O dicionário pertence só a essa chamada (um relevo, uma grade e uma thread).
+static func _corner_height(
+	terrain: WildsTerrain, corner: Vector2i, cell: float, stored: Dictionary[Vector2i, float]
+) -> float:
+	if not stored.has(corner):
+		stored[corner] = terrain.raw_height(float(corner.x) * cell, float(corner.y) * cell)
+
+	return stored[corner]
 
 
 ## Altura do chao visivel sob o impostor: terreno exato dentro do furo dos pedacos carregados,
@@ -171,6 +192,7 @@ static func trees_in_chunk(
 	var corner: Vector2 = Vector2(coords) * WildsChunk.SIZE
 	var chunk_area: Rect2 = Rect2(corner, Vector2.ONE * WildsChunk.SIZE)
 	var flora_rules: Dictionary[WildsFlora.Kind, WildsFloraRule]
+	var corners: Dictionary[Vector2i, float] = {}
 
 	if terrain.clearing != null and terrain.clearing.is_area_without_flora(chunk_area):
 		return trees
@@ -183,7 +205,10 @@ static func trees_in_chunk(
 		_sample_kind_into_list(terrain, coords, kind, rule, stride, trees)
 
 	for tree: Dictionary in WildsPondTrees.in_chunk(terrain, coords):
-		trees.append(_seated(terrain, tree))
+		trees.append(tree)
+
+	for tree in trees:
+		_seat(terrain, tree, corners)
 
 	return trees
 
@@ -242,18 +267,20 @@ static func _sample_kind_into_list(
 
 		candidate["ground_y"] = ground_y
 		candidate["kind"] = kind
-		trees.append(_seated(terrain, candidate))
+		trees.append(candidate)
 
 
 ## Completa a árvore com o que a placa pede: a altura do horizonte ali, a célula e o afundamento.
-static func _seated(terrain: WildsTerrain, tree: Dictionary) -> Dictionary:
+static func _seat(
+	terrain: WildsTerrain, tree: Dictionary, corners: Dictionary[Vector2i, float]
+) -> void:
 	var kind: WildsFlora.Kind = tree["kind"]
 
-	tree["horizon_y"] = horizon_surface_height(terrain, tree["world"].x, tree["world"].y)
+	tree["horizon_y"] = _surface_at(
+		terrain, tree["world"].x, tree["world"].y, HORIZON_CELL, HORIZON_SINK, corners
+	)
 	tree["slot"] = SLOT_BY_KIND[kind]
 	tree["sink"] = WildsFlora.rules()[kind].sink
-
-	return tree
 
 
 ## Consome exatamente a mesma sequência de aleatórios de WildsFlora._try_plant + _plant.

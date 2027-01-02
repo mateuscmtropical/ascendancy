@@ -185,3 +185,21 @@ func test_xp_bar_at_the_last_level() -> void:
 	_hud.combat.earn_xp(1.0)
 	assert_eq(_hud.xp_text(), "Max level")
 	assert_eq(_hud.combat.xp_share(), 1.0)
+
+
+func test_capsule_points_match_the_reference_at_all_aspect_ratios() -> void:
+	for width: float in [0.0, 0.5, 16.0, 79.25, 140.0, 500.0]:
+		for height: float in [1.0, 12.0, 32.75]:
+			var rect := Rect2(-7.5, 89.4, width, height)
+			var radius := minf(width * 0.49, height * 0.5)
+			var reference := PackedVector2Array()
+
+			for is_left in [false, true]:
+				var x: float = rect.position.x + radius if is_left else rect.end.x - radius
+				var center := Vector2(x, rect.get_center().y)
+				var start: float = PI * 0.5 if is_left else -PI * 0.5
+				for index in VitalsHud.CAP_POINTS + 1:
+					var angle := start + PI * index / VitalsHud.CAP_POINTS
+					reference.append(center + Vector2(cos(angle), sin(angle)) * radius)
+
+			assert_eq(_hud._capsule_outline(rect).to_byte_array(), reference.to_byte_array())

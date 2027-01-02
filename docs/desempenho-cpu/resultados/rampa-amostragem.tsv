@@ -1,0 +1,9 @@
+execucao	amostras	falhas	grounded_nas_falhas	raio_confirma	watchdog_excedido	folga_m
+1-main-probe-real	360	0	0	0	0	0.234184265136719
+2-final-probe-real	360	0	0	0	0	0.237129211425781
+3-final-probe-real	360	0	0	0	0	0.235176086425781
+4-main-probe-real	360	0	0	0	0	0.23459529876709
+final-probe-60	360	0	0	0	0	0.23679256439209
+final-probe-9	360	54	54	54	54	-0.076873779296875
+main-probe-60	360	0	0	0	0	0.23679256439209
+main-probe-9	360	54	54	54	54	-0.076873779296875

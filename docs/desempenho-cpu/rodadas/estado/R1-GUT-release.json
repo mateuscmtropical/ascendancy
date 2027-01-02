@@ -1,0 +1,16 @@
+{
+  "inicio_UTC": "2026-12-30T12:10:43Z",
+  "completos": 3,
+  "passaram": 24,
+  "total": 24,
+  "falhas": [],
+  "SCRIPT_ERROR": 0,
+  "atual": "test_aim_drone.gd",
+  "rc": 130,
+  "ultimo": "test_admin_panel_fits.gd",
+  "por_arquivo": [
+    "test_admin_panel.gd\t18\t18",
+    "test_admin_panel_all.gd\t2\t2",
+    "test_admin_panel_fits.gd\t4\t4"
+  ]
+}

@@ -1,0 +1,959 @@
+{
+  "A1": {
+    "us": {
+      "fire_phys-12.0": 150735,
+      "fire_phys12.0": 218874,
+      "fire_phys35.0": 160070,
+      "icon_attach_18_build_wait": 515307,
+      "icon_attached_close6": 6078,
+      "icon_cache_90k": 59757,
+      "icon_detached_close": 2006,
+      "icon_detached_create": 9070,
+      "icon_shared_90k": 72710,
+      "quest_cross_40000": 18075,
+      "quest_cycle_and_events_400": 98839,
+      "rings_birth_40000": 73916,
+      "rings_full_16000": 136951
+    },
+    "signature": {
+      "fire_phys-12.0": [
+        7847,
+        "c85e01b7667677e5af187869699644bb10ca0e688d6ecd53f94ab89eeca4eaa6"
+      ],
+      "fire_phys12.0": [
+        7847,
+        "07b4502b1662639be3ec89a45f59e2d3d4e930d2045cf2883900df8e5b4d83fb"
+      ],
+      "fire_phys35.0": [
+        9000,
+        "ed84287a58266516926b6f831dbfc15037032db7343d16949d043f6b71f11390"
+      ],
+      "icon_attached": [
+        180000,
+        18,
+        true,
+        "[[(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true]]"
+      ],
+      "icon_detached": [
+        1000,
+        1000
+      ],
+      "quest_cross": [
+        0,
+        false
+      ],
+      "quest_cycle": [
+        0,
+        false,
+        false
+      ],
+      "rings_birth": [
+        259984,
+        48,
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "rings_full": [
+        0,
+        48,
+        12
+      ]
+    },
+    "locked": {
+      "alive_after": true,
+      "completed": false,
+      "gate_delay_us": 10000,
+      "pending_after": true,
+      "returned_us": 223,
+      "safety_cleanup_us": 10508
+    },
+    "script_errors": 0,
+    "locked_script_errors": 1
+  },
+  "B1": {
+    "us": {
+      "fire_phys-12.0": 144064,
+      "fire_phys12.0": 227956,
+      "fire_phys35.0": 153293,
+      "icon_attach_18_build_wait": 385873,
+      "icon_attached_close6": 5282,
+      "icon_cache_90k": 80841,
+      "icon_detached_close": 2240,
+      "icon_detached_create": 8242,
+      "icon_shared_90k": 80677,
+      "quest_cross_40000": 40675,
+      "quest_cycle_and_events_400": 61126,
+      "rings_birth_40000": 30096,
+      "rings_full_16000": 126767
+    },
+    "signature": {
+      "fire_phys-12.0": [
+        7847,
+        "c85e01b7667677e5af187869699644bb10ca0e688d6ecd53f94ab89eeca4eaa6"
+      ],
+      "fire_phys12.0": [
+        7847,
+        "07b4502b1662639be3ec89a45f59e2d3d4e930d2045cf2883900df8e5b4d83fb"
+      ],
+      "fire_phys35.0": [
+        9000,
+        "ed84287a58266516926b6f831dbfc15037032db7343d16949d043f6b71f11390"
+      ],
+      "icon_attached": [
+        180000,
+        18,
+        true,
+        "[[(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true]]"
+      ],
+      "icon_detached": [
+        1000,
+        1000
+      ],
+      "quest_cross": [
+        0,
+        false
+      ],
+      "quest_cycle": [
+        0,
+        false,
+        false
+      ],
+      "rings_birth": [
+        259984,
+        48,
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "rings_full": [
+        0,
+        48,
+        12
+      ]
+    },
+    "locked": {
+      "alive_after": false,
+      "completed": true,
+      "gate_delay_us": 10000,
+      "pending_after": false,
+      "returned_us": 10805,
+      "safety_cleanup_us": 10816
+    },
+    "script_errors": 0,
+    "locked_script_errors": 0
+  },
+  "B2": {
+    "us": {
+      "fire_phys-12.0": 129365,
+      "fire_phys12.0": 203845,
+      "fire_phys35.0": 140452,
+      "icon_attach_18_build_wait": 213192,
+      "icon_attached_close6": 3942,
+      "icon_cache_90k": 68039,
+      "icon_detached_close": 2221,
+      "icon_detached_create": 8389,
+      "icon_shared_90k": 78103,
+      "quest_cross_40000": 41123,
+      "quest_cycle_and_events_400": 60483,
+      "rings_birth_40000": 33183,
+      "rings_full_16000": 178600
+    },
+    "signature": {
+      "fire_phys-12.0": [
+        7847,
+        "c85e01b7667677e5af187869699644bb10ca0e688d6ecd53f94ab89eeca4eaa6"
+      ],
+      "fire_phys12.0": [
+        7847,
+        "07b4502b1662639be3ec89a45f59e2d3d4e930d2045cf2883900df8e5b4d83fb"
+      ],
+      "fire_phys35.0": [
+        9000,
+        "ed84287a58266516926b6f831dbfc15037032db7343d16949d043f6b71f11390"
+      ],
+      "icon_attached": [
+        180000,
+        18,
+        true,
+        "[[(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true]]"
+      ],
+      "icon_detached": [
+        1000,
+        1000
+      ],
+      "quest_cross": [
+        0,
+        false
+      ],
+      "quest_cycle": [
+        0,
+        false,
+        false
+      ],
+      "rings_birth": [
+        259984,
+        48,
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "rings_full": [
+        0,
+        48,
+        12
+      ]
+    },
+    "locked": {
+      "alive_after": false,
+      "completed": true,
+      "gate_delay_us": 10000,
+      "pending_after": false,
+      "returned_us": 11227,
+      "safety_cleanup_us": 11236
+    },
+    "script_errors": 0,
+    "locked_script_errors": 0
+  },
+  "A2": {
+    "us": {
+      "fire_phys-12.0": 158390,
+      "fire_phys12.0": 275104,
+      "fire_phys35.0": 174461,
+      "icon_attach_18_build_wait": 402743,
+      "icon_attached_close6": 4279,
+      "icon_cache_90k": 66046,
+      "icon_detached_close": 2028,
+      "icon_detached_create": 7004,
+      "icon_shared_90k": 79527,
+      "quest_cross_40000": 19169,
+      "quest_cycle_and_events_400": 110567,
+      "rings_birth_40000": 47741,
+      "rings_full_16000": 126676
+    },
+    "signature": {
+      "fire_phys-12.0": [
+        7847,
+        "c85e01b7667677e5af187869699644bb10ca0e688d6ecd53f94ab89eeca4eaa6"
+      ],
+      "fire_phys12.0": [
+        7847,
+        "07b4502b1662639be3ec89a45f59e2d3d4e930d2045cf2883900df8e5b4d83fb"
+      ],
+      "fire_phys35.0": [
+        9000,
+        "ed84287a58266516926b6f831dbfc15037032db7343d16949d043f6b71f11390"
+      ],
+      "icon_attached": [
+        180000,
+        18,
+        true,
+        "[[(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true], [(256, 256), 2, true, true]]"
+      ],
+      "icon_detached": [
+        1000,
+        1000
+      ],
+      "quest_cross": [
+        0,
+        false
+      ],
+      "quest_cycle": [
+        0,
+        false,
+        false
+      ],
+      "rings_birth": [
+        259984,
+        48,
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "rings_full": [
+        0,
+        48,
+        12
+      ]
+    },
+    "locked": {
+      "alive_after": true,
+      "completed": false,
+      "gate_delay_us": 10000,
+      "pending_after": true,
+      "returned_us": 350,
+      "safety_cleanup_us": 10387
+    },
+    "script_errors": 0,
+    "locked_script_errors": 1
+  },
+  "capacity_same_process": [
+    [
+      "false_full",
+      0,
+      202332,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      1,
+      196943,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      2,
+      204326,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      3,
+      192078,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      3,
+      212086,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      2,
+      201861,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      1,
+      253637,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      0,
+      193550,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      2,
+      199845,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      0,
+      194748,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      3,
+      199789,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      1,
+      204916,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      1,
+      235834,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      3,
+      196775,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      0,
+      200067,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_full",
+      2,
+      191340,
+      0,
+      48,
+      12
+    ],
+    [
+      "false_free",
+      0,
+      311550,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      1,
+      8214,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      2,
+      9149,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      3,
+      195768,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      3,
+      193690,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      2,
+      8939,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      1,
+      8269,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      0,
+      194118,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      2,
+      9483,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      0,
+      216007,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      3,
+      188740,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      1,
+      7990,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      1,
+      8151,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      3,
+      189251,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      0,
+      198002,
+      25000,
+      0,
+      12
+    ],
+    [
+      "false_free",
+      2,
+      8885,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_full",
+      0,
+      222438,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      1,
+      320283,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      2,
+      222308,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      3,
+      220412,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      3,
+      224582,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      2,
+      211640,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      1,
+      245270,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      0,
+      213995,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      2,
+      210476,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      0,
+      208793,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      3,
+      212622,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      1,
+      305535,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      1,
+      247277,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      3,
+      235035,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      0,
+      220493,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_full",
+      2,
+      214449,
+      0,
+      48,
+      12
+    ],
+    [
+      "true_free",
+      0,
+      218027,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      1,
+      26613,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      2,
+      26163,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      3,
+      231357,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      3,
+      259734,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      2,
+      26743,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      1,
+      26445,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      0,
+      315388,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      2,
+      26275,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      0,
+      231268,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      3,
+      233398,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      1,
+      28399,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      1,
+      28670,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      3,
+      226887,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      0,
+      244530,
+      25000,
+      0,
+      12
+    ],
+    [
+      "true_free",
+      2,
+      29122,
+      25000,
+      0,
+      12
+    ]
+  ],
+  "icons_same_process": [
+    [
+      0,
+      14048,
+      5000
+    ],
+    [
+      1,
+      14154,
+      5000
+    ],
+    [
+      2,
+      13994,
+      5000
+    ],
+    [
+      3,
+      14146,
+      5000
+    ],
+    [
+      3,
+      13795,
+      5000
+    ],
+    [
+      2,
+      14200,
+      5000
+    ],
+    [
+      1,
+      14332,
+      5000
+    ],
+    [
+      0,
+      14290,
+      5000
+    ],
+    [
+      2,
+      14423,
+      5000
+    ],
+    [
+      0,
+      16201,
+      5000
+    ],
+    [
+      3,
+      14613,
+      5000
+    ],
+    [
+      1,
+      17274,
+      5000
+    ],
+    [
+      1,
+      16151,
+      5000
+    ],
+    [
+      3,
+      14595,
+      5000
+    ],
+    [
+      0,
+      14242,
+      5000
+    ],
+    [
+      2,
+      13610,
+      5000
+    ]
+  ],
+  "final_sources": {
+    "features/mobs/creature_rings.gd": "e44ba77be1e041947f9ffffcd2dcef6bc3d81afc21475cbde52c1d2614d2821b",
+    "features/quests/quest_giver.gd": "1646210ee7846eea5ca7bd338edf03129c3788b660052a9b84168750831d3e98",
+    "features/inventory/item_icons.gd": "0d3eaa66c7f5d7c9799d6b935dd88630d2fb4dc872f52af0594ab4c9b54d058a"
+  },
+  "locked_C": {
+    "alive_after": false,
+    "completed": true,
+    "gate_delay_us": 10000,
+    "pending_after": false,
+    "returned_us": 10374,
+    "safety_cleanup_us": 10380
+  },
+  "focal_final": {
+    "tests": 45,
+    "passing": 45,
+    "asserts": 586,
+    "seconds": 16.502,
+    "orphans": 1,
+    "script_errors": 0
+  },
+  "quest_revert_tests": {
+    "tests": 17,
+    "passing": 17,
+    "asserts": 276,
+    "seconds": 41.4,
+    "orphans": 35,
+    "script_errors": 0
+  }
+}

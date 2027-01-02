@@ -493,6 +493,9 @@ func _circles_target(input_vector: Vector2) -> bool:
 
 ## A velocidade no chão que as teclas pedem agora.
 func _asked_velocity(input_vector: Vector2) -> Vector3:
+	if input_vector == Vector2.ZERO:
+		return Vector3.ZERO
+
 	var stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var direction: Vector3 = _camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
 

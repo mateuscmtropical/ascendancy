@@ -1,0 +1,27 @@
+extends Node
+
+@onready var root: Window = get_tree().root
+
+func quit() -> void:
+	get_tree().quit()
+
+func _ready() -> void:
+	call_deferred("_run")
+func _run() -> void:
+	var out := OS.get_cmdline_user_args()[0]
+	BossLedger.path = out + ".cfg"
+	var saved := ExploredMap.new()
+	# Scratch fixture: it is written from scratch for each invocation.
+	var route: Array[Vector2] = [Vector2(0,0),Vector2(3650,-3650),Vector2(1020,2840),Vector2(-4900,4800)]
+	for i in range(1, route.size()):
+		for step in 100:
+			saved.reveal_around(route[i-1].lerp(route[i], step/99.0))
+	if saved.image.save_png(ExploredMap.file_path()) != OK: quit(); return
+	var current := ExploredMap.new()
+	for i in 270:
+		current.reveal_around(Vector2(-5000.0+38*i,1700*sin(i*0.06)))
+	var t := Time.get_ticks_usec()
+	current.open_book()
+	print("MAP_RELOAD ",Time.get_ticks_usec()-t," size=", current.image.get_size())
+	current.image.save_png(out)
+	quit()

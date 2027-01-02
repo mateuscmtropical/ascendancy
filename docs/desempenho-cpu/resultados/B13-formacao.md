@@ -1,0 +1,4 @@
+# Formação dos bandos e replays complementares
+A rotina de separação reutiliza escala e deslocamento já medidos e só calcula a direção de desempate se os corpos estiverem no mesmo ponto. Mesmas distâncias, alcance e vetor de empurrão nos controles. Em 12 mil cálculos (6 repetições por versão): bando denso 97,985 → 85,359 ms; afastado 42,847 → 39,064 ms. GUT 40/40, 1.109 asserções. Não é FPS, não foi alterado o número de membros do bando.
+
+Validação suplementar de outros itens: no controlador de passos, 1.200 ticks de caminhada, passada animada, salto, queda e pouso geraram os mesmos 64 sinais, streams, fases e temporizadores. Na bolsa, 350 sequências de preenchimento/reutilização: 836 células com os mesmos estados de seleção, etiquetas e texto. Bolsa/HUD: geometria e rasterização técnica idênticas nas quatro combinações de resolução (720p/1080p) e seleção (duas). Render técnico de geometria 2D, não captura de jogo com GPU.

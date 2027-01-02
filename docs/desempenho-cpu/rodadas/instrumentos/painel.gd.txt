@@ -1,0 +1,49 @@
+extends "res://tests/shots/place_bench.gd"
+## Copy as a test scene script in each imported checkout. Linux only.
+## Metric brackets measured frames, not code that generates signatures or formats results.
+var cpu_tick_ms := float(OS.get_environment("ASC_CLK_TCK"))
+var launch := Time.get_ticks_msec()
+
+func _cpu_ticks() -> int:
+	var proc := FileAccess.open("/proc/self/stat", FileAccess.READ)
+	if proc == null: return -1
+	var raw := proc.get_line()
+	var fields := raw.substr(raw.rfind(") ") + 2).split(" ", false)
+	if fields.size() < 13: return -1
+	# /proc/self/stat fields 14/15, for the process (includes native worker threads).
+	return fields[11].to_int() + fields[12].to_int()
+
+func _state() -> Dictionary:
+	var census := {}
+	for node in get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+		if node is Creature:
+			var key := str(node.species)
+			census[key] = int(census.get(key, 0)) + 1
+	return {"census": census, "nodes": get_tree().get_node_count(),
+		"chunks": _hub._streamer.loaded_chunk_count(), "stream": _hub._streamer.is_settled(),
+		"horizon": _hub._horizon.is_settled(),"far":_hub._world.far_trees.is_settled(),
+		"player":str(_player.global_position)}
+
+func _record(step: String, seconds: float, turn: Callable = Callable()) -> void:
+	var before := _state()
+	var count := maxi(1,roundi(seconds*60.0))
+	var wall := PackedFloat64Array()
+	wall.resize(count)
+	var t := _cpu_ticks()
+	var started := Time.get_ticks_usec()
+	var last := started
+	for i in count:
+		if turn.is_valid(): turn.call(float(i)/count)
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		wall[i] = (now-last)/1000.0
+		last = now
+	var delta := _cpu_ticks()-t
+	var after := _state()
+	wall.sort()
+	var valid := t >= 0 and delta > 0 and cpu_tick_ms > 0.0
+	print("PANEL ", JSON.stringify({"stage":step,"frames":count,"cpu_ms":delta*1000.0/cpu_tick_ms if valid else -1,
+		"wall_ms":(last-started)/1000.0,"wall_p95":wall[ceili(count*0.95)-1],
+		"wall_p99":wall[ceili(count*0.99)-1],"wall_max":wall[-1],
+		"over_33ms":count-wall.bsearch(33.333333),"before":before,"after":after,
+		"elapsed_ms":Time.get_ticks_msec()-launch,"valid_clock":valid}))

@@ -1,0 +1,203 @@
+{
+  "base": "88ebe2fe28b1f1f4fc85153c85dffa993a10cea8",
+  "candidate": "7deb5a7f53beef3b6cb68f35aeeb5342af936023",
+  "capturas": {
+    "benchmark-base-glasshaven": {
+      "portao": {
+        "eye": [
+          1,
+          4,
+          14
+        ],
+        "aim": [
+          0,
+          4,
+          -11
+        ],
+        "fov_y": 65,
+        "resolution": [
+          960,
+          540
+        ],
+        "meshes_drawn": 161,
+        "triangles_sent": 1644228,
+        "covered_pixels": 442911,
+        "skipped_transparency_draws": 0,
+        "rgb_sha256": "b1a5fa0300c73038ae959801d268f09786b97a5a8777d0bcbb8e0df080d6baf0"
+      },
+      "ladeiras": {
+        "eye": [
+          8,
+          11,
+          -33
+        ],
+        "aim": [
+          4,
+          15,
+          -61
+        ],
+        "fov_y": 65,
+        "resolution": [
+          960,
+          540
+        ],
+        "meshes_drawn": 99,
+        "triangles_sent": 1163103,
+        "covered_pixels": 457762,
+        "skipped_transparency_draws": 0,
+        "rgb_sha256": "6e3fc76a8533348fcffb949fa005e3950ca9d416f927333365407d684c54699d"
+      },
+      "largo": {
+        "eye": [
+          1.77,
+          15.6,
+          -66.23
+        ],
+        "aim": [
+          -5,
+          15,
+          -76
+        ],
+        "fov_y": 65,
+        "resolution": [
+          960,
+          540
+        ],
+        "meshes_drawn": 43,
+        "triangles_sent": 644595,
+        "covered_pixels": 466359,
+        "skipped_transparency_draws": 0,
+        "rgb_sha256": "e20c6f9e843a0b5d07c10bc13d08edb41dce565895514a063cfac50768eae807"
+      }
+    },
+    "qa-final-glasshaven": {
+      "portao": {
+        "eye": [
+          1,
+          4,
+          14
+        ],
+        "aim": [
+          0,
+          4,
+          -11
+        ],
+        "fov_y": 65,
+        "resolution": [
+          960,
+          540
+        ],
+        "meshes_drawn": 161,
+        "triangles_sent": 1644228,
+        "covered_pixels": 442911,
+        "skipped_transparency_draws": 0,
+        "rgb_sha256": "b1a5fa0300c73038ae959801d268f09786b97a5a8777d0bcbb8e0df080d6baf0"
+      },
+      "ladeiras": {
+        "eye": [
+          8,
+          11,
+          -33
+        ],
+        "aim": [
+          4,
+          15,
+          -61
+        ],
+        "fov_y": 65,
+        "resolution": [
+          960,
+          540
+        ],
+        "meshes_drawn": 99,
+        "triangles_sent": 1163103,
+        "covered_pixels": 457762,
+        "skipped_transparency_draws": 0,
+        "rgb_sha256": "6e3fc76a8533348fcffb949fa005e3950ca9d416f927333365407d684c54699d"
+      },
+      "largo": {
+        "eye": [
+          1.77,
+          15.6,
+          -66.23
+        ],
+        "aim": [
+          -5,
+          15,
+          -76
+        ],
+        "fov_y": 65,
+        "resolution": [
+          960,
+          540
+        ],
+        "meshes_drawn": 43,
+        "triangles_sent": 644595,
+        "covered_pixels": 466359,
+        "skipped_transparency_draws": 0,
+        "rgb_sha256": "e20c6f9e843a0b5d07c10bc13d08edb41dce565895514a063cfac50768eae807"
+      }
+    }
+  },
+  "A/B": {
+    "portao": {
+      "differences": 0,
+      "rgb_sha256": [
+        "b1a5fa0300c73038ae959801d268f09786b97a5a8777d0bcbb8e0df080d6baf0",
+        "b1a5fa0300c73038ae959801d268f09786b97a5a8777d0bcbb8e0df080d6baf0"
+      ]
+    },
+    "ladeiras": {
+      "differences": 0,
+      "rgb_sha256": [
+        "6e3fc76a8533348fcffb949fa005e3950ca9d416f927333365407d684c54699d",
+        "6e3fc76a8533348fcffb949fa005e3950ca9d416f927333365407d684c54699d"
+      ]
+    },
+    "largo": {
+      "differences": 0,
+      "rgb_sha256": [
+        "e20c6f9e843a0b5d07c10bc13d08edb41dce565895514a063cfac50768eae807",
+        "e20c6f9e843a0b5d07c10bc13d08edb41dce565895514a063cfac50768eae807"
+      ]
+    }
+  },
+  "pecas": [
+    "pavement",
+    "terraces",
+    "city_wall",
+    "aqueduct",
+    "cistern",
+    "workshop",
+    "fountain",
+    "bakery",
+    "bend_house",
+    "tower_house",
+    "arch_house",
+    "dressing",
+    "gate_inn",
+    "well_house",
+    "clock_house",
+    "weaver_house",
+    "cottage",
+    "hill_house",
+    "inn",
+    "chandler",
+    "glass_shop",
+    "corner_house"
+  ],
+  "omissoes": {
+    "distant_or_shadow_only_mesh": 43
+  },
+  "mesh_resources": 22,
+  "surfaces": 161,
+  "static_instances": 22,
+  "buffer_sha256": {
+    "benchmark-base": "5db8f10739159ef7a73b0c16594ed257fa1c5742ea10d7ed7ede00b3bf872614",
+    "qa-final": "5db8f10739159ef7a73b0c16594ed257fa1c5742ea10d7ed7ede00b3bf872614"
+  },
+  "metadados_sha256": {
+    "benchmark-base": "17f687904cb0d40eab3dbb56c2fe8b7f6da1134166b97d4c3e2a31adb4ff77b4",
+    "qa-final": "17f687904cb0d40eab3dbb56c2fe8b7f6da1134166b97d4c3e2a31adb4ff77b4"
+  }
+}

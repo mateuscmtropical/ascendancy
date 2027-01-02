@@ -1,0 +1,21 @@
+rotina	R2 A (ms)	R3 protótipo B (ms)	R2 placebo Z (ms)	Ganho R2→R3 (%)	Placebo (%)	escopo_da_medicao
+propagar_1000000.0	30.9785	20.2400	32.2095	34.664	-3.974	candidato
+propagar_0.75	91.5920	73.7885	95.4825	19.438	-4.248	candidato
+propagar_0.001	138.1230	135.7850	147.3490	1.693	-6.680	candidato
+ignicao_fora	34.6230	32.8420	34.6430	5.144	-0.058	candidato
+ignicao_sem_vigor	37.0165	35.5395	37.5200	3.990	-1.360	candidato
+ignicao_valida	40.8345	41.0085	41.8910	-0.426	-2.587	candidato
+agua_cratera_rio_lago_seco	215.2160	210.0355	214.5915	2.407	0.290	somente protótipo fora do PR
+coordenadas_nove_sondas	0.0000	0.0000	0.0000	0.000	0.000	somente protótipo fora do PR
+consultas_cratera_sem_discos	28.4595	18.6025	29.2990	34.635	-2.950	somente protótipo fora do PR
+consultas_cratera_com_disco	14.4620	16.0365	14.3055	-10.887	1.082	somente protótipo fora do PR
+arvores_primeira_preparacao	80.2425	0.2805	79.6255	99.650	0.769	somente protótipo fora do PR
+arvores_prontas_foco_parado	78.0325	0.5725	79.6910	99.266	-2.125	somente protótipo fora do PR
+arvores_prontas_foco_movendo	78.6980	77.9280	81.4270	0.978	-3.468	somente protótipo fora do PR
+arvores_anel_faltando	78.1685	79.6080	80.3210	-1.842	-2.754	somente protótipo fora do PR
+luzes_masmorra_vazia	4.4760	3.5745	4.8500	20.141	-8.356	somente protótipo fora do PR
+luzes_masmorra_uma	11.5245	7.3850	11.7285	35.919	-1.770	somente protótipo fora do PR
+luzes_masmorra_cidadela_sem_folga	66.5870	11.3045	65.0465	83.023	2.314	somente protótipo fora do PR
+luzes_masmorra_cidadela_folga	43.6710	37.4080	43.4800	14.341	0.437	somente protótipo fora do PR
+luzes_masmorra_densas_sem_folga	134.8765	19.4735	133.6710	85.562	0.894	somente protótipo fora do PR
+luzes_masmorra_densas_folga	33.4180	26.9325	33.4495	19.407	-0.094	somente protótipo fora do PR

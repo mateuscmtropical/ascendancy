@@ -11,6 +11,7 @@ var _lamps: Array[OmniLight3D]
 var _day_night: DayNightCycle
 var _energy: Array[float] = []
 var _shown: float = -1.0
+var _starts: PackedFloat64Array = PackedFloat64Array()
 
 
 func _init(lamps: Array[OmniLight3D], day_night: DayNightCycle) -> void:
@@ -19,6 +20,7 @@ func _init(lamps: Array[OmniLight3D], day_night: DayNightCycle) -> void:
 	_day_night = day_night
 
 	for lamp in lamps:
+		_starts.append(LAST_START * _energy.size() / maxi(lamps.size() - 1, 1))
 		_energy.append(lamp.light_energy)
 		add_child(lamp)
 
@@ -26,8 +28,12 @@ func _init(lamps: Array[OmniLight3D], day_night: DayNightCycle) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _day_night != null and not is_equal_approx(_day_night.lamp_amount(), _shown):
-		light_up(_day_night.lamp_amount())
+	if _day_night == null:
+		return
+	var amount: float = _day_night.lamp_amount()
+
+	if not is_equal_approx(amount, _shown):
+		light_up(amount)
 
 
 ## amount: 0 de dia, 1 na noite fechada.
@@ -35,10 +41,15 @@ func light_up(amount: float) -> void:
 	_shown = amount
 
 	for index in _lamps.size():
-		var share: float = share_of(index, _lamps.size(), amount)
+		var lamp: OmniLight3D = _lamps[index]
+		var share: float = smoothstep(_starts[index], _starts[index] + RISE, amount)
+		var energy: float = _energy[index] * share
+		var lit: bool = share > 0.01
 
-		_lamps[index].light_energy = _energy[index] * share
-		_lamps[index].visible = share > 0.01
+		if lamp.light_energy != energy:
+			lamp.light_energy = energy
+		if lamp.visible != lit:
+			lamp.visible = lit
 
 
 ## Quanto a luz index de count já acendeu.
