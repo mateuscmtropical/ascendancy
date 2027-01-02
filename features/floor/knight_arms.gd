@@ -2,7 +2,8 @@ class_name KnightArms
 extends RefCounted
 ## As armas do Cavaleiro renegado (KnightModel): as duas adagas da primeira fase e a espada grande
 ## das outras. Todas ficam sempre no corpo: a que ele usa, nas mãos, e a outra guardada à vista (a
-## espada nas costas, as adagas na cintura). Cada arma tem o rastro dela.
+## espada nas costas, as adagas na cintura). Cada arma tem o rastro dela. A espada pode ficar longe
+## dele, cravada no chão (KnightSwordPost).
 
 const DAGGERS: StringName = &"daggers"
 const SWORD: StringName = &"sword"
@@ -61,7 +62,14 @@ const WING_TONGUE: Vector3 = Vector3(0.075, 0.035, 0.0)
 const TIP_TONGUE: Vector3 = Vector3(0.03, 0.065, 0.0)
 
 var in_hand: StringName = &""
+## How much of its fire the great sword burns with while it is away from him (KnightSwordPost), and
+## whether it is on its way through the air, leaving what a cut of it leaves.
+var smoulder: float = 0.0:
+	set = _smoulder_at
+var is_loose: bool = false
 
+## Where the great sword stands when it is not on him.
+var _post: Node3D
 var _skeleton: Skeleton3D
 var _is_raging: bool = false
 ## Por arma, cada peça: o nó, onde fica na mão, onde fica guardada, o rastro do corte, o da corrida
@@ -109,9 +117,49 @@ func _init(skeleton: Skeleton3D, trails_in: Node3D, sword: Node3D, daggers: Arra
 func take(weapon: StringName, is_drawn: bool = true) -> void:
 	in_hand = weapon
 
+	if weapon == SWORD:
+		_post = null
+
 	for kind in _pieces:
 		_carry(kind, kind == weapon)
 		_charge(kind, kind == weapon and is_drawn)
+
+
+## The great sword stays at `post`, as it is in the world now, until he takes it again.
+func leave_sword(post: Node3D) -> void:
+	var sword: Node3D = _pieces[SWORD][0]["node"]
+
+	post.global_transform = sword.global_transform
+	_post = post
+
+	if in_hand == SWORD:
+		in_hand = &""
+
+	_carry(SWORD, false)
+	_charge(SWORD, false)
+
+
+func is_sword_left() -> bool:
+	return _post != null
+
+
+## Where the great sword is, in the world, when it is in his hand.
+func place_in_hand() -> Transform3D:
+	var hand: Dictionary = _pieces[SWORD][0]["hand"]
+
+	return (hand["bone"] as Node3D).global_transform * (hand["at"] as Transform3D)
+
+
+func _smoulder_at(share: float) -> void:
+	smoulder = share
+
+	if _post != null:
+		_charge(SWORD, false)
+
+
+## A blade he cuts with, or that goes through the air on its own.
+func _is_live(kind: StringName) -> bool:
+	return kind == in_hand or (kind == SWORD and is_loose)
 
 
 ## The berserk: fire and lightning on both, and all of it is of the colour of his fury.
@@ -137,8 +185,10 @@ func enrage() -> void:
 func cut(is_cutting: bool) -> void:
 	for kind in _pieces:
 		for piece: Dictionary in _pieces[kind]:
-			_run_trail(piece["trail"], is_cutting and kind == in_hand)
-			piece["blaze"].stoke(is_cutting and kind == in_hand)
+			var is_on: bool = _is_live(kind) and (is_cutting or is_loose)
+
+			_run_trail(piece["trail"], is_on)
+			piece["blaze"].stoke(is_on)
 
 
 ## A frame in which the points of the blades in his hands draw a line behind him, or not. In the
@@ -147,7 +197,7 @@ func cut(is_cutting: bool) -> void:
 func stream(is_fast: bool, delta: float) -> void:
 	for kind in _pieces:
 		for piece: Dictionary in _pieces[kind]:
-			var is_on: bool = is_fast and kind == in_hand
+			var is_on: bool = _is_live(kind) and (is_fast or is_loose)
 
 			piece["trail"].waits = delta == 0.0
 
@@ -195,6 +245,12 @@ func _carry(kind: StringName, is_held: bool) -> void:
 		if node.get_parent() != null:
 			node.get_parent().remove_child(node)
 
+		if kind == SWORD and _post != null:
+			_post.add_child(node)
+			node.transform = Transform3D.IDENTITY
+
+			continue
+
 		place["bone"].add_child(node)
 		node.transform = place["at"]
 
@@ -202,6 +258,9 @@ func _carry(kind: StringName, is_held: bool) -> void:
 ## The power of that weapon is lit, or goes out.
 func _charge(kind: StringName, is_lit: bool) -> void:
 	var power: Vector2 = KnightPower.of(kind, _is_raging) if is_lit else Vector2.ZERO
+
+	if kind == SWORD and _post != null:
+		power = Vector2(smoulder, 0.0)
 
 	for piece: Dictionary in _pieces[kind]:
 		piece["blaze"].light_up(power.x, power.y)

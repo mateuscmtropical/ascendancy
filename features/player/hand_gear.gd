@@ -55,7 +55,12 @@ func stance_clip(hold: WeaponPoses.Hold, animation: StringName) -> StringName:
 	if hold == WeaponPoses.Hold.DUAL:
 		return TwinPoses.stance_clip(animation, ending(hold), faces_foe)
 
-	return WeaponPoses.stance_clip(hold, animation, main_weapon())
+	var usual: StringName = WeaponPoses.stance_clip(hold, animation, main_weapon())
+
+	if GreatPoses.has(hold, main_weapon()):
+		return GreatPoses.stance_clip(hold, animation, usual, faces_foe)
+
+	return usual
 
 
 ## What ends the names of the clips that change with the weapons in that hold.
@@ -67,6 +72,21 @@ func ending(hold: WeaponPoses.Hold) -> String:
 		ItemCatalog.moveset_of(_item_in(ItemCatalog.Slot.MAIN_HAND)),
 		ItemCatalog.moveset_of(_item_in(ItemCatalog.Slot.OFF_HAND))
 	)
+
+
+## The name in that table for these weapons in that hold; `great`, with a great sword.
+func name_in(by_hold: Dictionary, hold: WeaponPoses.Hold, great: StringName) -> StringName:
+	return (
+		great if GreatPoses.has(hold, main_weapon()) else StringName(by_hold[hold] + ending(hold))
+	)
+
+
+## The flinch of who takes a blow: a great sword in both hands stays up behind his shoulder.
+func hit_clip(hold: WeaponPoses.Hold) -> StringName:
+	if hold == WeaponPoses.Hold.TWO_HAND and GreatPoses.has(hold, main_weapon()):
+		return GreatPoses.HIT
+
+	return WeaponPoses.HIT_BY_HOLD[hold]
 
 
 ## O da esquerda: um escudo ou uma arma.
@@ -121,6 +141,11 @@ func allows_two_hands() -> bool:
 	)
 
 	return has_main() and ItemCatalog.allows_two_hands(item)
+
+
+## A great sword goes to both hands by itself when the left one is empty.
+func prefers_two_hands() -> bool:
+	return WeaponMounts.BACK_WEAPONS.has(main_weapon()) and off_weapon() == ""
 
 
 func _item_in(slot: ItemCatalog.Slot) -> StringName:

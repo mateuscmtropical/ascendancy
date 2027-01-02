@@ -47,7 +47,7 @@ func test_the_second_phase_comes_at_its_share_of_the_health_with_new_moves() -> 
 	assert_eq(_boss.phase, 2)
 	assert_eq(_boss.state(), Boss.State.VOW)
 	assert_signal_emit_count(_boss, "phase_changed", 1)
-	_step(Boss.VOW_SECONDS + 0.1)
+	_step(_vow_seconds() + 0.1)
 	assert_true(_picks(5.0).has(&"falling_judgement"))
 
 
@@ -119,7 +119,7 @@ func test_each_phase_fights_with_its_own_weapon() -> void:
 	assert_false(_picks(3.2).has(&"cross_cuts"))
 	BossVow.start(_boss)
 	assert_eq(_boss.seconds_to_strike(), INF, "changing weapons he hurts nobody")
-	_step(2.3)
+	_step(_vow_seconds() + 0.1)
 	assert_eq(model.arms().in_hand, KnightArms.SWORD)
 	assert_true(_picks(3.2).has(&"cross_cuts"))
 	assert_false(_picks(3.2).has(&"twin_fangs"))
@@ -136,14 +136,14 @@ func test_no_blow_skips_a_phase_and_nothing_enters_while_he_changes() -> void:
 	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.7, 0.001)
 	_hit(60.0)
 	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.7, 0.001, "only the spark")
-	_step(Boss.VOW_SECONDS + 0.1)
+	_step(_vow_seconds() + 0.1)
 
 	for blow in 60:
 		_boss.vitals.take_damage(9999.0)
 
 	assert_eq(_boss.phase, 3)
 	assert_almost_eq(_boss.vitals.share(Vitals.Pool.HEALTH), 0.4, 0.001)
-	_step(Boss.VOW_SECONDS + 0.1)
+	_step(_vow_seconds() + 0.1)
 	_hit(60.0)
 	assert_lt(_boss.vitals.share(Vitals.Pool.HEALTH), 0.4)
 	assert_signal_emit_count(_boss, "phase_changed", 2)
@@ -190,8 +190,13 @@ func test_the_bar_on_top_empties_first() -> void:
 
 func _wake() -> void:
 	_boss.rouse()
-	_step(Boss.RISE_SECONDS + 0.05)
+	_step(BossEntrance.seconds_of(_boss) + 0.05)
 	_boss._enter(Boss.State.CHASE)
+
+
+## How long he takes to enter this phase: the vow of its own, if it has one (BossCatalog).
+func _vow_seconds() -> float:
+	return _boss._vow.get("seconds", Boss.VOW_SECONDS)
 
 
 func _step(seconds: float) -> void:

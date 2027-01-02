@@ -9,7 +9,7 @@ Rows are poses; turns are (x, y, z, w). See tools_src/clip_poses.py for the axes
 import numpy as np
 
 from clip_poses import Pose, about, times
-from twin_pose import IN_THE_FOREARM, standing_on
+from twin_pose import IN_THE_FOREARM, blade_of, standing_on
 
 # the elbow is looked for this far (rad) to either side of where it was told
 SWIVELS = np.radians(np.arange(-120.0, 120.1, 6.0))
@@ -24,6 +24,7 @@ TWISTS, AT_EASE = np.linspace(-1.7, 2.2, 21), (-1.2, 1.7)
 # what it costs: the elbow off its place and for a move of one rad in a 60th of a second, the blade off its way (and as much
 # again as it lands), its edge off the cut, and the forearm for a turn of one rad in a 60th of a second, and for more than QUICK
 OFF, HURRY, GIVEN, LANDING, EDGED, TURNED, WRUNG, QUICK = 0.12, 14.0, 3.0, 12.0, 8.0, 1.0, 10.0, 0.3
+
 
 
 def units(rows: np.ndarray) -> np.ndarray:
@@ -193,3 +194,26 @@ def laid(pose: Pose, side: str, ways: tuple, twist: float) -> Pose:
     pose.lay(f"lowerarm_{side}", times(about(forearm, twist * IN_THE_FOREARM), standing_on(hinge, forearm)))
 
     return pose.lay(f"hand_{side}", standing_on(np.cross(knuckles, blade), knuckles))
+
+
+def softened(rows: np.ndarray, spread: float) -> np.ndarray:
+    """The rows with no jolt shorter than so many poses; the first and the last stay where they are."""
+    reach = min(round(3.0 * spread), len(rows) - 1)
+    weights = np.exp(-0.5 * (np.arange(-reach, reach + 1) / spread) ** 2)
+    before, after = 2.0 * rows[0] - rows[reach:0:-1], 2.0 * rows[-1] - rows[-2:-reach - 2:-1]
+    longer = np.concatenate((before, rows, after))
+
+    return np.stack([np.convolve(column, weights / weights.sum(), "valid") for column in longer.T], axis=1)
+
+
+def steadied(poses: list, side: str, blades: np.ndarray, spread: float) -> None:
+    """What the arm took the blade off the way it was told, with no jolt: an arm that turns its elbow in the middle of a swing
+    stopped the blade for a frame. The wrist gives the difference. spread: of softened()."""
+    got = np.array([blade_of(pose, side)[1] for pose in poses])
+
+    for pose, was, way in zip(poses, got, units(blades + softened(got - blades, spread))):
+        axis = np.cross(was, way)
+        size = float(np.linalg.norm(axis))
+
+        if size > 1e-6:
+            pose.bend(f"hand_{side}", axis / size, float(np.arctan2(size, was @ way)))

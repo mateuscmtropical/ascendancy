@@ -2,8 +2,9 @@ class_name BackPoses
 extends RefCounted
 ## O que muda no corpo com uma espada grande demais para a cintura (WeaponMounts.BACK_WEAPONS):
 ## sacar e guardar por cima do ombro direito, como as espadas colossais do Elden Ring, e os golpes
-## cuja ponta entrava no chão com uma lâmina deste tamanho. Os clipes são os de greatsword.glb,
-## escritos por tools_src/greatsword_moves.py; WeaponPoses e WeaponHands perguntam aqui.
+## cuja ponta entrava no chão com uma lâmina deste tamanho (os das duas mãos são de GreatFlow). Os
+## clipes são os de greatsword.glb, escritos por tools_src/greatsword_moves.py; WeaponPoses e
+## WeaponHands perguntam aqui.
 
 const PREFIX: String = "great/"
 ## O gesto da cintura e o que fica no lugar dele. Cada um foi assado uma vez para cada distância
@@ -58,13 +59,6 @@ const MOVE_CLIPS_BY_HOLD: Dictionary[WeaponPoses.Hold, Dictionary] = {
 		FighterMoves.Move.BACKHAND_FALL: &"links/Backhand_Fall_Free_Long",
 		FighterMoves.Move.LOW_SWEEP: &"links/Low_Sweep_Free_Long",
 		FighterMoves.Move.FALLING_BACKHAND: &"links/Falling_Backhand_Free_Long",
-	},
-	WeaponPoses.Hold.TWO_HAND:
-	{
-		FighterMoves.Move.GREAT_DIAGONAL: &"great/Great_Diagonal",
-		FighterMoves.Move.GREAT_HEAVY: &"great/Great_Heavy",
-		FighterMoves.Move.GREAT_RUNNING: &"great/Great_Run_Slash",
-		FighterMoves.Move.GREAT_ROLL: &"great/Great_Roll_Slash",
 	},
 }
 

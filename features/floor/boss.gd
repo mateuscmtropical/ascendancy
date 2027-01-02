@@ -2,7 +2,8 @@ class_name Boss
 extends Creature
 ## Um chefe do andar (BossCatalog diz quem e com que números). É um Creature com outra cabeça: a
 ## mira, a música, as magias e a marca do golpe valem para ele. Espera sentado, levanta quando a
-## luta começa (rouse), anda até o herói e escolhe um golpe pela distância, sem repetir o último.
+## luta começa (rouse, BossEntrance), vai até o herói e escolhe um golpe pela distância, sem
+## repetir o último.
 ## Cada golpe acompanha o herói até pouco antes de sair (COMMIT_SECONDS) e aí não vira mais: a
 ## rolada para o lado funciona. Depois vem a abertura. Apanhar muito quebra a postura; na fase nova
 ## ele jura de novo (VOW) e ganha golpes. Porquês: docs/review/chefes_e_masmorras.md.
@@ -13,7 +14,7 @@ signal move_started(move: StringName)
 ## Um acerto dele chegou, pegue alguém ou não (BossCatalog: segundo, força, alcance, arco).
 signal landed(strike: Vector4)
 
-enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW, DEAD }
+enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW, DEAD, MARCH }
 
 const WAITING_CLIP: StringName = &"Waiting"
 const RISE_CLIP: StringName = &"Rise"
@@ -68,6 +69,7 @@ var _pause: float = 0.0
 var _steps: BossSteps = BossSteps.new()
 var _tempo: BossTempo = BossTempo.new()
 var _footing: BossFooting = BossFooting.new()
+var _entrance: BossEntrance = BossEntrance.new()
 ## Acertos deste golpe cuja lâmina já soou.
 var _cuts_heard: int = 0
 ## A arma nas mãos (arms no BossCatalog, draws no golpe); vazia em quem só tem uma.
@@ -89,7 +91,8 @@ var _glints_shown: int = 0
 var _is_taking_blow: bool = false
 var _act_by_state: Dictionary[State, Callable] = {
 	State.WAITING: func(_delta: float) -> void: pass,
-	State.RISING: _rise,
+	State.RISING: _entrance.rise.bind(self),
+	State.MARCH: _entrance.march.bind(self),
 	State.CHASE: _chase,
 	State.MOVE: _perform,
 	State.OPEN: _stay_open,
@@ -163,7 +166,7 @@ func rouse() -> void:
 
 	level = HeroLevel.met_by(prey, _info["level"])
 	_enter(State.RISING)
-	_boss_body().perform(RISE_CLIP, RISE_SECONDS)
+	_boss_body().perform(RISE_CLIP, BossEntrance.seconds_of(self))
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 
 
@@ -297,13 +300,6 @@ func _drain_poise(amount: float, author: Node = null) -> void:
 		BlowSounds.play(
 			get_parent(), BlowSounds.GUARD_BROKEN, global_position + Vector3.UP * 1.3, 3.0
 		)
-
-
-func _rise(delta: float) -> void:
-	_track(delta if _clock >= _info.get("rise_turns", 0.0) else 0.0)
-
-	if _clock >= RISE_SECONDS:
-		_enter(State.CHASE)
 
 
 func _chase(delta: float) -> void:
@@ -460,6 +456,7 @@ func _open_for(open_state: State, seconds: float) -> void:
 
 
 func _enter(next: State) -> void:
+	_boss_body().is_marching = _boss_body().is_marching and next == State.MARCH
 	_state = next
 	_clock = 0.0
 
