@@ -5,6 +5,7 @@ extends Control
 ## nome dele e o que ele deu continuam embaixo (BossBar). Medidas para uma tela de 1080 de altura;
 ## números do Claude, dono não escolheu.
 
+const GROUP: StringName = &"boss_banner"
 const TEXT: String = "VANQUISHED"
 const TEXT_SIZE: float = 92.0
 ## O meio da faixa, em parte da altura da tela: acima do prêmio, que fica no meio dela.
@@ -23,6 +24,7 @@ var _age: float = INF
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()

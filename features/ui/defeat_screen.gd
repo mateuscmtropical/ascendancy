@@ -35,6 +35,7 @@ const WOKE_FONT_SIZE: int = 46
 const WOKE_LETTER_GAP: int = 3
 ## The wake line sits this far above the bottom edge.
 const WOKE_BOTTOM_MARGIN: float = 150.0
+const WOKE_SIDE_MARGIN_SHARE: float = 0.07
 ## Step 2 and 3 timing, in seconds from darken(): dim, words in, hold, words out with the black.
 const DIM_ALPHA: float = 0.6
 const DIM_SECONDS: float = 0.3
@@ -209,6 +210,7 @@ func _build_woke() -> void:
 
 	_woke.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_woke.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_woke.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	font.base_font = WOKE_FONT
 	font.spacing_glyph = WOKE_LETTER_GAP
 	_woke.add_theme_font_override(&"font", font)
@@ -269,6 +271,9 @@ func _fit() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var scale: float = screen.y / REFERENCE_HEIGHT
 	var band_height: float = BAND_HEIGHT * scale
+	var words_font: FontVariation = _words.get_theme_font(&"font") as FontVariation
+	var woke_font: FontVariation = _woke.get_theme_font(&"font") as FontVariation
+	var side_margin: float = screen.x * WOKE_SIDE_MARGIN_SHARE
 
 	_shade.position = Vector2.ZERO
 	_shade.size = screen
@@ -277,9 +282,13 @@ func _fit() -> void:
 	_words.position = _band.position
 	_words.size = _band.size
 	_words.pivot_offset = _words.size * 0.5
+	if words_font != null:
+		words_font.spacing_glyph = roundi(LETTER_GAP * scale)
 	_words.add_theme_font_size_override(&"font_size", roundi(FONT_SIZE * scale))
 	_words.add_theme_constant_override(&"shadow_outline_size", roundi(HALO_SIZE * scale))
-	_woke.position = Vector2(0.0, screen.y - WOKE_BOTTOM_MARGIN * scale)
-	_woke.size = Vector2(screen.x, WOKE_FONT_SIZE * 2.0 * scale)
+	if woke_font != null:
+		woke_font.spacing_glyph = roundi(WOKE_LETTER_GAP * scale)
+	_woke.position = Vector2(side_margin, screen.y - WOKE_BOTTOM_MARGIN * scale)
+	_woke.size = Vector2(screen.x - side_margin * 2.0, WOKE_FONT_SIZE * 3.0 * scale)
 	_woke.add_theme_font_size_override(&"font_size", roundi(WOKE_FONT_SIZE * scale))
 	_woke.add_theme_constant_override(&"outline_size", roundi(8.0 * scale))

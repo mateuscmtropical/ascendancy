@@ -1,13 +1,21 @@
 class_name SettingsMenu
 extends CanvasLayer
-## Menu do Esc: abas de tela, gráficos e áudio montadas a partir do GameSettings,
-## voltar ao jogo e sair.
+## Menu do Esc: abas de tela, gráficos, áudio e controles montadas a partir do GameSettings,
+## atalho para a demo do Forsworn Keep, voltar ao jogo e sair.
 ## Esc abre e fecha; quem joga escuta visibility_changed para travar e soltar o personagem.
+
+signal keep_shortcut_pressed
 
 const ROW_FONT_SIZE: int = 20
 const OPTION_MIN_WIDTH: float = 300.0
 const SLIDER_VALUE_WIDTH: float = 64.0
+const PANEL_MAX_HEIGHT_SHARE: float = 0.86
+const PANEL_MAX_WIDTH_SHARE: float = 0.92
+const PANEL_PREFERRED_SIZE: Vector2 = Vector2(720.0, 680.0)
 const PERCENT_FORMAT: String = "%d%%"
+const JUMP_KEEP_TEXT: String = "Jump to Forsworn Keep"
+const RESTART_KEEP_TEXT: String = "Restart Forsworn Keep"
+const BOOT_SCENE_PATH: String = "res://features/boot/boot.tscn"
 const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
 const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
 const CLICK_SOUND: AudioStream = preload("res://art/audio/ui_click.wav")
@@ -15,9 +23,12 @@ const CLICK_SOUND: AudioStream = preload("res://art/audio/ui_click.wav")
 var _options_by_setting: Dictionary[GameSettings.Setting, OptionButton] = {}
 var _sliders_by_setting: Dictionary[GameSettings.Setting, HSlider] = {}
 
+@onready var _panel: PanelContainer = $Panel
 @onready var _display_rows: GridContainer = %DisplayRows
 @onready var _graphics_rows: GridContainer = %GraphicsRows
 @onready var _audio_rows: GridContainer = %AudioRows
+@onready var _controls_rows: GridContainer = %ControlsRows
+@onready var _keep_button: Button = %KeepButton
 @onready var _resume_button: Button = %ResumeButton
 @onready var _restore_world_button: Button = %RestoreWorldButton
 @onready var _admin_button: Button = %AdminButton
@@ -30,10 +41,13 @@ func _ready() -> void:
 		GameSettings.Section.DISPLAY: _display_rows,
 		GameSettings.Section.GRAPHICS: _graphics_rows,
 		GameSettings.Section.AUDIO: _audio_rows,
+		GameSettings.Section.CONTROLS: _controls_rows,
 	}
 
 	hide()
+	add_to_group(AdminPanel.MOUSE_GROUP)
 	visibility_changed.connect(_on_visibility_changed)
+	_keep_button.pressed.connect(_on_keep_pressed)
 	_resume_button.pressed.connect(_on_resume_pressed)
 	_restore_world_button.pressed.connect(_on_restore_world_pressed)
 	_admin_button.pressed.connect(_on_admin_pressed)
@@ -42,6 +56,14 @@ func _ready() -> void:
 
 	for section in rows_by_section:
 		_add_rows(rows_by_section[section], GameSettings.settings_in(section))
+
+	_refresh_keep_button()
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func is_open() -> bool:
+	return visible
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -56,6 +78,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_fit()
 	_show_chosen_options()
 
 
@@ -72,6 +95,19 @@ func _show_chosen_options() -> void:
 		slider.set_value_no_signal(GameSettings.chosen_option(setting))
 		_show_slider_value(slider)
 
+	_refresh_keep_button()
+
+
+func _refresh_keep_button() -> void:
+	var scene: Node = get_tree().current_scene
+
+	_keep_button.disabled = (
+		scene != null
+		and scene.has_method(&"can_restart_keep_demo")
+		and not scene.call(&"can_restart_keep_demo")
+	)
+	_keep_button.text = RESTART_KEEP_TEXT if KeepVisit.is_demo_mode else JUMP_KEEP_TEXT
+
 
 func _add_rows(rows: GridContainer, settings: Array[GameSettings.Setting]) -> void:
 	for setting in settings:
@@ -83,6 +119,7 @@ func _add_rows(rows: GridContainer, settings: Array[GameSettings.Setting]) -> vo
 		rows.add_child(label)
 		rows.add_child(control)
 		label.text = GameSettings.LABEL_BY_SETTING[setting]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.add_theme_font_size_override(&"font_size", ROW_FONT_SIZE)
 		control.custom_minimum_size.x = OPTION_MIN_WIDTH
 
@@ -145,8 +182,26 @@ func _show_slider_value(slider: HSlider) -> void:
 
 
 func _on_visibility_changed() -> void:
-	if not visible:
-		GameSettings.flush_save()
+	if visible:
+		_fit()
+		return
+
+	GameSettings.flush_save()
+
+
+func _fit() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var min_width: float = _panel.get_combined_minimum_size().x
+	var width: float = minf(
+		maxf(PANEL_PREFERRED_SIZE.x, min_width), screen.x * PANEL_MAX_WIDTH_SHARE
+	)
+	var height: float = minf(PANEL_PREFERRED_SIZE.y, screen.y * PANEL_MAX_HEIGHT_SHARE)
+	var half: Vector2 = Vector2(width, height) * 0.5
+
+	_panel.offset_left = -half.x
+	_panel.offset_right = half.x
+	_panel.offset_top = -half.y
+	_panel.offset_bottom = half.y
 
 
 func _play_interface_sound(sound: AudioStream) -> void:
@@ -163,6 +218,28 @@ func _on_restore_world_pressed() -> void:
 	_play_interface_sound(CLICK_SOUND)
 	Destruction.restore_world(get_tree())
 	hide()
+
+
+func _on_keep_pressed() -> void:
+	var current_scene: Node = get_tree().current_scene
+
+	_play_interface_sound(CLICK_SOUND)
+	keep_shortcut_pressed.emit()
+	hide()
+
+	if current_scene != null and KeepVisit.is_demo_mode:
+		if current_scene.has_method(&"restart_keep_demo"):
+			current_scene.call(&"restart_keep_demo")
+			return
+
+	if current_scene != null and current_scene.has_method(&"jump_to_keep_demo"):
+		current_scene.call(&"jump_to_keep_demo")
+		return
+
+	if current_scene != null and current_scene.get_node_or_null(^"OpenWorld") != null:
+		KeepVisit.request_demo()
+		Boot.next_world_scene = Boot.WILDS
+		get_tree().change_scene_to_file(BOOT_SCENE_PATH)
 
 
 ## O menu fecha antes: ao fechar ele prende o mouse, e o painel o solta de novo.

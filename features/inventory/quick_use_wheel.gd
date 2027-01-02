@@ -42,6 +42,7 @@ const CROWDED_FROM: int = 6
 const CROWDED_ICON_SCALE: float = 0.7
 const CROWDED_LABEL_SIZE: int = 15
 const EMPTY_TEXT_SIZE: int = 26
+const EMPTY_OUTLINE_SIZE: int = 6
 const EMPTY_TEXT_COLOR: Color = Color(1.0, 0.97, 0.9, 0.9)
 ## A cor da fatia é a da barra que o item enche, como no HUD.
 const COLOR_BY_POOL: Dictionary[Vitals.Pool, Color] = {
@@ -49,6 +50,9 @@ const COLOR_BY_POOL: Dictionary[Vitals.Pool, Color] = {
 	Vitals.Pool.STAMINA: Color(0.35, 0.85, 0.4),
 	Vitals.Pool.MANA: Color(0.3, 0.55, 1.0),
 }
+const CONSUME_DRINK_SOUND: AudioStream = preload("res://art/audio/ui/consume_drink.wav")
+const CONSUME_EAT_SOUND: AudioStream = preload("res://art/audio/ui/consume_eat.wav")
+const CONSUME_VOLUME_DB: float = -3.0
 
 static var _mote_process: ParticleProcessMaterial
 static var _mote_mesh: QuadMesh
@@ -73,6 +77,7 @@ var _used_this_open: bool = false
 var _dial: RadialDial = RadialDial.new()
 var _icons: ItemIcons
 var _sounds: InventorySounds = InventorySounds.new()
+var _consume_player: AudioStreamPlayer = AudioStreamPlayer.new()
 var _empty: Label = InventoryStyle.label(
 	InventoryScreen.EMPTY_TEXT_BY_TAB[ItemCatalog.Tab.CONSUMABLES],
 	EMPTY_TEXT_SIZE,
@@ -89,12 +94,18 @@ func _ready() -> void:
 	_icons = ItemIcons.shared_in(self)
 	_icons.picture_taken.connect(_dial.queue_redraw)
 	add_child(_sounds)
+	_consume_player.bus = InventorySounds.BUS
+	_consume_player.volume_db = CONSUME_VOLUME_DB
+	add_child(_consume_player)
 	_empty.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_empty.add_theme_color_override(&"font_outline_color", RadialDial.OUTLINE_COLOR)
 	_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_empty.visible = false
 	add_child(_empty)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	inventory.changed.connect(_on_inventory_changed)
 
 	if spell_wheel != null:
@@ -219,9 +230,20 @@ func use_selected() -> void:
 
 	inventory.use_item(item, USE_SECONDS)
 	_used_this_open = true
-	_sounds.play(InventorySounds.Kind.EQUIP)
+	_consume_player.stream = consume_sound_for(item)
+	_consume_player.play()
 	_show_use(item)
 	item_used.emit(item)
+
+
+## Returns true for liquid consumables (potions/drinks) and false for solid food/bandages.
+static func is_drink(item: StringName) -> bool:
+	return ItemCatalog.info(item).get("type", "") == "Potion" or String(item).contains("potion")
+
+
+## Returns the consume sound stream appropriate for item.
+static func consume_sound_for(item: StringName) -> AudioStream:
+	return CONSUME_DRINK_SOUND if is_drink(item) else CONSUME_EAT_SOUND
 
 
 ## O gesto de comer ou beber só no tronco (as pernas seguem andando), o item na mão, os pontos de
@@ -391,3 +413,12 @@ func _color_of(item: StringName) -> Color:
 	var pools: Array = ItemCatalog.restores_of(item).keys()
 
 	return COLOR_BY_POOL.get(pools[0], Color.WHITE) if not pools.is_empty() else Color.WHITE
+
+
+func _fit() -> void:
+	var scale_by: float = get_viewport().get_visible_rect().size.y / RadialDial.REFERENCE_HEIGHT
+
+	_empty.add_theme_font_size_override(&"font_size", maxi(roundi(EMPTY_TEXT_SIZE * scale_by), 1))
+	_empty.add_theme_constant_override(
+		&"outline_size", maxi(roundi(EMPTY_OUTLINE_SIZE * scale_by), 1)
+	)

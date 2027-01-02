@@ -7,6 +7,8 @@ extends Node3D
 
 signal entered
 signal left
+## Emitido depois de o portal de luz pousar o herói no degrau e a luz se apagar.
+signal exited_by_light
 
 const ENTER: String = "Enter the keep"
 ## De que distância se fala com ela, e a quantos metros da porta fica quem sai, de costas para ela.
@@ -87,6 +89,7 @@ func _build(kit: DungeonKit, reach: float) -> void:
 	add_child(give)
 	add_child(titles)
 	add_child(passage)
+	passage.arrived.connect(exited_by_light.emit)
 
 	if kit == null:
 		return
@@ -102,6 +105,9 @@ func _build(kit: DungeonKit, reach: float) -> void:
 
 
 func _go_in() -> void:
+	if PlayerCombat.is_fallen(hero):
+		return
+
 	if halls == null:
 		_raise_halls()
 
@@ -115,12 +121,16 @@ func _go_in() -> void:
 ## A primeira visita. No escuro ele já espera lá embaixo, parado onde vai aparecer: ninguém do mundo
 ## o alcança enquanto os salões se erguem em volta dele.
 func _go_in_at_last(on_progress: Callable) -> void:
+	if PlayerCombat.is_fallen(hero):
+		return
+
 	var walker: PlayerController = hero as PlayerController
 	var below: KeepHalls = _found_halls()
+
+	_combat().let_go_of_the_fight()
 	var was_walking: bool = walker.is_physics_processing()
 	var was_listening: bool = walker.is_input_enabled
 
-	_combat().let_go_of_the_fight()
 	walker.is_input_enabled = false
 	walker.set_physics_process(false)
 	# Já se pode salvar durante a obra. Até take_in instalar o refúgio dos salões,

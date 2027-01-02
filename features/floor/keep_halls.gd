@@ -87,6 +87,7 @@ static func raise() -> KeepHalls:
 
 func _init() -> void:
 	name = "KeepHalls"
+	add_to_group(Destruction.RESTORABLE_GROUP)
 
 
 ## A obra tem três partes, nesta ordem. Primeiro as peças, as cascas das armaduras e a luz do lugar.
@@ -152,6 +153,9 @@ func let_in() -> void:
 
 ## As armaduras voltam aos postos e as grades descem; Aldric se cuida sozinho (BossFight).
 func restore() -> void:
+	if hero == null:
+		return
+
 	_combat().keep_fallen.clear()
 	_muster()
 

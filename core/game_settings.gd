@@ -1,14 +1,10 @@
 extends Node
-## Configurações de tela, gráficos e áudio do jogador: guarda em user://settings.cfg
-## e aplica no motor.
-## Gráficos salvos com uma versão de padrões mais velha voltam ao padrão atual (o padrão mudou por
-## desempenho: MSAA 4x e luz indireta custavam metade do quadro).
-## Só a cena principal usa o que o jogador salvou. Cenas de teste e de vídeo rodam com o padrão
-## do projeto, para que prints e medições não dependam do que o jogador escolheu.
+## Configurações de tela, gráficos, áudio e controles: guarda em user://settings.cfg e aplica.
+## Gráficos salvos com versão anterior voltam ao padrão atual; só a cena principal carrega o save.
 
 signal setting_changed(setting: Setting)
 
-enum Section { DISPLAY, GRAPHICS, AUDIO }
+enum Section { DISPLAY, GRAPHICS, AUDIO, CONTROLS }
 ## Ordem de aplicação: monitor antes do modo de janela, modo antes da resolução.
 enum Setting {
 	MONITOR,
@@ -33,6 +29,7 @@ enum Setting {
 	AMBIENT_VOLUME,
 	EFFECTS_VOLUME,
 	MUSIC_VOLUME,
+	MOUSE_SENSITIVITY,
 }
 
 ## Por caminho: na primeira importação a classe nova ainda não está no cache de class_name.
@@ -67,6 +64,7 @@ const SECTION_BY_SETTING: Dictionary[Setting, Section] = {
 	Setting.AMBIENT_VOLUME: Section.AUDIO,
 	Setting.EFFECTS_VOLUME: Section.AUDIO,
 	Setting.MUSIC_VOLUME: Section.AUDIO,
+	Setting.MOUSE_SENSITIVITY: Section.CONTROLS,
 }
 const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.MONITOR: "Monitor",
@@ -77,7 +75,7 @@ const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.RENDER_SCALE: "Render scale",
 	Setting.REDUCE_FLASHES: "Reduce flashes",
 	Setting.MSAA: "Anti-aliasing (MSAA)",
-	Setting.SCREEN_SPACE_AA: "Smooth edges",
+	Setting.SCREEN_SPACE_AA: "Anti-aliasing (FXAA/SMAA)",
 	Setting.TAA: "Temporal anti-aliasing (TAA)",
 	Setting.SHADOWS: "Shadow quality",
 	Setting.CONTACT_SHADOWS: "Contact shadows",
@@ -91,6 +89,7 @@ const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.AMBIENT_VOLUME: "Ambience",
 	Setting.EFFECTS_VOLUME: "Effects",
 	Setting.MUSIC_VOLUME: "Music",
+	Setting.MOUSE_SENSITIVITY: "Mouse sensitivity",
 }
 ## Cada lista tem constante tipada própria: lista solta dentro do dicionário constante
 ## fica sem tipo e chega vazia ao OptionButton.
@@ -113,6 +112,7 @@ const SLIDER_RANGE: Dictionary[Setting, Vector2i] = {
 	Setting.AMBIENT_VOLUME: Vector2i(0, 100),
 	Setting.EFFECTS_VOLUME: Vector2i(0, 100),
 	Setting.MUSIC_VOLUME: Vector2i(0, 100),
+	Setting.MOUSE_SENSITIVITY: Vector2i(25, 250),
 }
 ## Sliders gravam com outra chave: a versão em passos guardava o índice da opção.
 const SLIDER_KEY_SUFFIX: String = "_PERCENT"
@@ -159,6 +159,7 @@ const DEFAULT_OPTION: Dictionary[Setting, int] = {
 	Setting.AMBIENT_VOLUME: 100,
 	Setting.EFFECTS_VOLUME: 100,
 	Setting.MUSIC_VOLUME: 60,
+	Setting.MOUSE_SENSITIVITY: 100,
 }
 const WINDOW_MODES: Array[DisplayServer.WindowMode] = [
 	DisplayServer.WINDOW_MODE_WINDOWED,
@@ -166,30 +167,20 @@ const WINDOW_MODES: Array[DisplayServer.WindowMode] = [
 	DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN,
 ]
 const RESOLUTIONS: Array[Vector2i] = [
-	Vector2i(1280, 720),
-	Vector2i(1600, 900),
-	Vector2i(1920, 1080),
-	Vector2i(2560, 1440),
-	Vector2i(3840, 2160),
+	Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080),
+	Vector2i(2560, 1440), Vector2i(3840, 2160),
 ]
 const VSYNC_MODES: Array[DisplayServer.VSyncMode] = [
-	DisplayServer.VSYNC_DISABLED,
-	DisplayServer.VSYNC_ENABLED,
-	DisplayServer.VSYNC_ADAPTIVE,
-	DisplayServer.VSYNC_MAILBOX,
+	DisplayServer.VSYNC_DISABLED, DisplayServer.VSYNC_ENABLED,
+	DisplayServer.VSYNC_ADAPTIVE, DisplayServer.VSYNC_MAILBOX,
 ]
 const PERCENT: float = 0.01
 const MAX_FPS_VALUES: Array[int] = [0, 30, 60, 120, 144, 165, 240]
 const SCREEN_SPACE_AA_MODES: Array[Viewport.ScreenSpaceAA] = [
-	Viewport.SCREEN_SPACE_AA_DISABLED,
-	Viewport.SCREEN_SPACE_AA_FXAA,
-	Viewport.SCREEN_SPACE_AA_SMAA,
+	Viewport.SCREEN_SPACE_AA_DISABLED, Viewport.SCREEN_SPACE_AA_FXAA, Viewport.SCREEN_SPACE_AA_SMAA,
 ]
 const MSAA_MODES: Array[Viewport.MSAA] = [
-	Viewport.MSAA_DISABLED,
-	Viewport.MSAA_2X,
-	Viewport.MSAA_4X,
-	Viewport.MSAA_8X,
+	Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X, Viewport.MSAA_8X,
 ]
 ## O MSAA com que o motor prepara as pipelines antes de desenhar (_apply_msaa).
 const PROJECT_MSAA: String = "rendering/anti_aliasing/quality/msaa_3d"
@@ -229,6 +220,7 @@ var _appliers: Dictionary[Setting, Callable] = {
 	Setting.AMBIENT_VOLUME: _apply_volume.bind(&"Ambient"),
 	Setting.EFFECTS_VOLUME: _apply_volume.bind(&"Effects"),
 	Setting.MUSIC_VOLUME: _apply_volume.bind(&"Music"),
+	Setting.MOUSE_SENSITIVITY: _keep_choice,
 }
 
 
@@ -284,6 +276,10 @@ func chosen_option(setting: Setting) -> int:
 	return _chosen_options[setting]
 
 
+func mouse_sensitivity_scale() -> float:
+	return _chosen_options[Setting.MOUSE_SENSITIVITY] * PERCENT
+
+
 ## Aplica a opção na hora e grava (na cena principal). Com save_now falso (arrasto de slider),
 ## adia o disco até flush_save.
 func choose(setting: Setting, option: int, save_now: bool = true) -> void:
@@ -316,7 +312,11 @@ func _use_saved_settings_in_main_scene() -> void:
 	var main_scene_path: String = ProjectSettings.get_setting("application/run/main_scene")
 	var current_scene: Node = get_tree().current_scene
 
-	if _is_saving_enabled or current_scene == null or current_scene.scene_file_path != main_scene_path:
+	if (
+		_is_saving_enabled
+		or current_scene == null
+		or current_scene.scene_file_path != main_scene_path
+	):
 		return
 
 	use_saved()
@@ -380,24 +380,18 @@ func _saved_settings_in(config: ConfigFile) -> Array[Setting]:
 
 func _key_of(setting: Setting) -> String:
 	var key: String = Setting.find_key(setting)
-
 	return key + SLIDER_KEY_SUFFIX if is_slider(setting) else key
 
 
 func _apply_all() -> void:
 	for setting in _chosen_options:
-		var applier: Callable = _appliers[setting]
-
-		applier.call(_chosen_options[setting])
+		_appliers[setting].call(_chosen_options[setting])
 
 
 func _monitor_labels() -> PackedStringArray:
 	var labels: PackedStringArray = []
-	var screen_count: int = maxi(DisplayServer.get_screen_count(), 1)
-
-	for screen in screen_count:
+	for screen in maxi(DisplayServer.get_screen_count(), 1):
 		labels.append("Monitor %d" % (screen + 1))
-
 	return labels
 
 
@@ -493,7 +487,9 @@ func _apply_environment_flag(option: int, property: StringName) -> void:
 ## Volume em porcentagem; zero silencia o canal de vez.
 func _apply_volume(option: int, bus_name: StringName) -> void:
 	var bus_index: int = AudioServer.get_bus_index(bus_name)
-	var volume: float = option * PERCENT
+
+	if bus_index < 0:
+		return
 
 	AudioServer.set_bus_mute(bus_index, option == 0)
-	AudioServer.set_bus_volume_db(bus_index, linear_to_db(volume))
+	AudioServer.set_bus_volume_db(bus_index, linear_to_db(option * PERCENT))

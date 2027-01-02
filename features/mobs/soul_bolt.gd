@@ -20,6 +20,12 @@ const RING: float = 0.13
 const SPIN: float = 26.0
 const WALL_SIZE: float = 0.55
 const FADE_SECONDS: float = 0.18
+const FLIGHT_SOUND: AudioStream = preload("res://art/audio/bolt_flight.wav")
+const FLIGHT_CHANNEL: StringName = &"bolt_flight"
+const FLIGHT_BUDGET_GAP: float = 0.08
+const FLIGHT_DB: float = -9.0
+const FLIGHT_UNIT_SIZE: float = 3.5
+const FLIGHT_MAX_DISTANCE: float = 26.0
 
 var tint: Color
 
@@ -29,6 +35,7 @@ var _nose: Node3D = Node3D.new()
 var _light: OmniLight3D = OmniLight3D.new()
 var _winder: Node3D = Node3D.new()
 var _seconds: float = 0.0
+var _flight: AudioStreamPlayer3D
 
 
 static func dress(arrow: CreatureArrow, color: Color) -> SoulBolt:
@@ -71,6 +78,23 @@ func _ready() -> void:
 		trail.gravity = Vector3.UP * 0.4
 		_winder.add_child(trail)
 
+	_start_flight()
+
+
+func _start_flight() -> void:
+	if not VoiceBudget.claim(FLIGHT_CHANNEL, FLIGHT_BUDGET_GAP):
+		return
+
+	_flight = AudioStreamPlayer3D.new()
+	_flight.name = &"FlightSound"
+	_flight.stream = FLIGHT_SOUND
+	_flight.bus = Destruction.SOUND_BUS
+	_flight.volume_db = FLIGHT_DB
+	_flight.unit_size = FLIGHT_UNIT_SIZE
+	_flight.max_distance = FLIGHT_MAX_DISTANCE
+	_flight.autoplay = true
+	add_child(_flight)
+
 
 func _process(delta: float) -> void:
 	_seconds += delta
@@ -88,6 +112,11 @@ func _stop() -> void:
 
 	set_process(false)
 	_nose.queue_free()
+
+	if is_instance_valid(_flight):
+		_flight.stop()
+		_flight.queue_free()
+		_flight = null
 
 	for trail: CPUParticles3D in _winder.get_children():
 		trail.emitting = false

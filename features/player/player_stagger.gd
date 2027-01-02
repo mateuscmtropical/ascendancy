@@ -152,6 +152,21 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	model.play_animation(_clip(), 1.0, model.hit_blend)
 
 
+## Something else takes the body during a stagger or guard slide (dash, door, fall): it ends here
+## without keeping physics ownership or re-enabling PlayerController under the new owner.
+func cut_short() -> void:
+	if _seconds_left <= 0.0 and not is_physics_processing() and not fighter.is_staggered:
+		return
+
+	_seconds_left = 0.0
+	_is_guard_slide = false
+	set_physics_process(false)
+	fighter.is_staggered = false
+	player.velocity = Vector3(0.0, player.velocity.y, 0.0)
+	if not dodge.is_rolling():
+		player.set_physics_process(true)
+
+
 func _bend(way: Vector3, strength: float) -> void:
 	HeroFeet.of(model).hit.take(way, strength, model.global_basis.orthonormalized())
 
@@ -198,10 +213,11 @@ func _release() -> void:
 	set_physics_process(false)
 	fighter.is_staggered = false
 	player.velocity = Vector3(0.0, player.velocity.y, 0.0)
-	player.set_physics_process(true)
+	if not dodge.is_rolling():
+		player.set_physics_process(true)
 
 	# A second blow killed in the meantime: the fall keeps the body. The guard never left its pose.
-	if not vitals.is_dead() and not was_guard_slide:
+	if not vitals.is_dead() and not was_guard_slide and not dodge.is_rolling():
 		player.replay_stance()
 
 

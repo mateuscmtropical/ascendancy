@@ -91,6 +91,12 @@ const RATE: Vector2 = Vector2(0.55, 1.7)
 const STILL: Vector2 = Vector2(0.12, 0.3)
 const BLEND_SECONDS: float = 0.18
 const STOP_SECONDS: float = 0.24
+const STEP_SOUND: AudioStream = preload("res://art/audio/creatures/armor_step.tres")
+const STEP_CHANNEL: StringName = &"armor_step"
+const STEP_BUDGET_GAP: float = 0.14
+const STEP_VOLUME_DB: float = -7.0
+const STEP_UNIT_SIZE: float = 4.5
+const STEP_MAX_DISTANCE: float = 24.0
 
 var _body: CreatureBody
 var _steps: Dictionary
@@ -99,6 +105,8 @@ var _role: String
 var _way: Way = Way.AHEAD
 var _gear: int = 0
 var _is_moving: bool = false
+var _step_player: AudioStreamPlayer3D
+var _step_phase: float = 1.0
 
 
 static func of_role(role: String, body: CreatureBody) -> ArmorGait:
@@ -134,6 +142,49 @@ func pace(speed: float) -> void:
 		_change(player, clip)
 
 	player.speed_scale = rate
+	_track_step(player, clip)
+
+
+## Plays one metallic armor footstep if the global armor_step voice budget allows it.
+func play_step() -> bool:
+	if _body == null or not _body.is_inside_tree():
+		return false
+
+	if not VoiceBudget.claim(STEP_CHANNEL, STEP_BUDGET_GAP):
+		return false
+
+	if _step_player == null:
+		_step_player = AudioStreamPlayer3D.new()
+		_step_player.stream = STEP_SOUND
+		_step_player.bus = Destruction.SOUND_BUS
+		_step_player.volume_db = STEP_VOLUME_DB
+		_step_player.unit_size = STEP_UNIT_SIZE
+		_step_player.max_distance = STEP_MAX_DISTANCE
+		_body.add_child(_step_player)
+
+	_step_player.play()
+
+	return true
+
+
+func _track_step(player: AnimationPlayer, clip: StringName) -> void:
+	if (
+		not _is_moving
+		or not player.is_playing()
+		or not (clip in _steps)
+		or player.current_animation_length <= 0.0
+	):
+		_step_phase = 1.0
+		return
+
+	var phase: float = fposmod(
+		player.current_animation_position / player.current_animation_length * 2.0, 1.0
+	)
+
+	if phase < _step_phase:
+		play_step()
+
+	_step_phase = phase
 
 
 ## O rumo de agora (Way), para quem toca só o tronco por cima das pernas.
@@ -203,6 +254,10 @@ func _change(player: AnimationPlayer, clip: StringName) -> void:
 
 	player.play(clip, BLEND_SECONDS)
 	player.seek(_nearest(clip, feet) * player.current_animation_length)
+	if player.current_animation_length > 0.0:
+		_step_phase = fposmod(
+			player.current_animation_position / player.current_animation_length * 2.0, 1.0
+		)
 
 
 ## O instante de clip (parte da volta) com os pés mais perto de feet.

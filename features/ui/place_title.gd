@@ -28,6 +28,8 @@ const NAME_HOLD_SECONDS: float = 1.9
 const NAME_OUT_SECONDS: float = 1.1
 ## As palavras debaixo da linha, só na espera.
 const WORDS_SIZE: int = 30
+const WORDS_OUTLINE: int = 8
+const WORDS_WIDTH_SHARE: float = 0.86
 const WORDS_DROP: float = 104.0
 const WORDS_STRENGTH: float = 0.72
 ## A linha corre atrás do que já ficou pronto, sem saltos, e nunca nasce do nada.
@@ -144,6 +146,10 @@ func show_progress(share: float) -> void:
 	_progress = clampf(share, _progress, 1.0)
 
 
+func is_crossing() -> bool:
+	return _is_waiting or (_fade != null and _fade.is_running())
+
+
 func is_waiting() -> bool:
 	return _is_waiting
 
@@ -225,6 +231,7 @@ func _fit() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var scale_by: float = screen.y / REFERENCE_HEIGHT
 	var letters: FontVariation = FontVariation.new()
+	var words_width: float = screen.x * WORDS_WIDTH_SHARE
 
 	letters.base_font = FONT
 	letters.spacing_glyph = roundi(LETTER_GAP * scale_by)
@@ -235,8 +242,14 @@ func _fit() -> void:
 	_name.position = Vector2(0.0, screen.y * HEIGHT_SHARE - _name.size.y * 0.5)
 	_waiting_words.add_theme_font_override(&"font", FONT)
 	_waiting_words.add_theme_font_size_override(&"font_size", roundi(WORDS_SIZE * scale_by))
-	_waiting_words.size = Vector2(screen.x, WORDS_SIZE * scale_by * 1.4)
-	_waiting_words.position = Vector2(0.0, screen.y * HEIGHT_SHARE + WORDS_DROP * scale_by)
+	_waiting_words.add_theme_constant_override(
+		&"outline_size", maxi(roundi(WORDS_OUTLINE * scale_by), 1)
+	)
+	_waiting_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_waiting_words.size = Vector2(words_width, WORDS_SIZE * scale_by * 3.0)
+	_waiting_words.position = Vector2(
+		(screen.x - words_width) * 0.5, screen.y * HEIGHT_SHARE + WORDS_DROP * scale_by
+	)
 	_line.size = Vector2(LINE_HALF * 2.0 * scale_by, maxf(2.0 * scale_by, 1.0))
 	_line.pivot_offset = _line.size * 0.5
 	_line.position = Vector2(

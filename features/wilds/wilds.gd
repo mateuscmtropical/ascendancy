@@ -26,12 +26,21 @@ const SPAWN_MIN_FLATNESS: float = 0.96
 const SPAWN_LIFT: float = 0.3
 ## Música, ambiente (vento, campo, grilos, cantos) e voz da água: a mesma trilha da vila.
 const WORLD_AUDIO: PackedScene = preload("res://features/audio/world_audio.tscn")
+## Por caminho: classes novas podem ainda não estar no cache de class_name sem --import.
+const DEMO_GUIDE_SCRIPT: GDScript = preload("res://features/ui/demo_guide.gd")
+const DEMO_END_SCRIPT: GDScript = preload("res://features/ui/demo_end_screen.gd")
 
 var world_seed: int = DEFAULT_SEED
 
 var _is_playing: bool = false
+var _is_keep_visit: bool = false
 var _world: OpenWorld = OpenWorld.new()
 var _lair: BoitataLair = BoitataLair.new()
+var _demo_guide: CanvasLayer
+var _demo_end_screen: CanvasLayer
+var _demo_started_msec: int = 0
+var _demo_falls: int = 0
+var _demo_end_shown: bool = false
 
 @onready var streamer: WildsStreamer = $Streamer
 @onready var _horizon: WildsHorizon = $Horizon
@@ -45,8 +54,12 @@ func _ready() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var character: String = _read_argument(arguments, CHARACTER_ARGUMENT, DEFAULT_CHARACTER)
 	var seed_text: String = _read_argument(arguments, SEED_ARGUMENT, str(DEFAULT_SEED))
-	var is_keep_visit: bool = KeepVisit.is_asked(arguments)
+	var is_keep_visit: bool = KeepVisit.is_requested(arguments)
 	var spawn: Vector3
+
+	KeepVisit.clear_request()
+	_is_keep_visit = is_keep_visit
+	KeepVisit.is_demo_mode = is_keep_visit
 
 	add_child(WorldCompositor.new($WorldEnvironment, _day_night.sun))
 
@@ -82,17 +95,57 @@ func _ready() -> void:
 
 	if is_keep_visit:
 		KeepVisit.begin(_world)
+		_setup_demo_ui()
+		_demo_started_msec = Time.get_ticks_msec()
+		_demo_guide.call(&"show_briefly")
+
+
+func _exit_tree() -> void:
+	if _is_keep_visit:
+		KeepVisit.is_demo_mode = false
 
 
 ## O Boot espera por isto antes de tirar a tela de carregamento. Na demo, é aqui que a masmorra
 ## fica pronta; até lá o herói não anda.
 func finish_opening(on_progress: Callable = Callable()) -> void:
-	if not KeepVisit.is_asked(OS.get_cmdline_user_args()):
+	if not _is_keep_visit:
 		return
 
 	_player.is_input_enabled = false
 	await KeepVisit.prepare(_world, on_progress)
 	_player.is_input_enabled = _is_playing and not _settings_menu.visible
+	_demo_started_msec = Time.get_ticks_msec()
+	if _demo_guide != null:
+		_demo_guide.call(&"show_briefly")
+
+
+## Entra no modo demo do Forsworn Keep a partir de --wilds sem recarregar a cena.
+func jump_to_keep_demo() -> void:
+	restart_keep_demo()
+
+
+func can_restart_keep_demo() -> bool:
+	return KeepVisit.can_restart(_world)
+
+
+## Reinicia a demo do Forsworn Keep no portão, zerando tempo, quedas e progresso da demo.
+func restart_keep_demo() -> void:
+	if not KeepVisit.restart(_world, SPAWN_LIFT):
+		return
+
+	_is_keep_visit = true
+	_setup_demo_ui()
+	_demo_started_msec = Time.get_ticks_msec()
+	_demo_falls = 0
+	_demo_end_shown = false
+	if _demo_end_screen != null:
+		_demo_end_screen.call(&"close", false)
+	_is_playing = true
+	_player.is_input_enabled = not _settings_menu.visible
+	if not _settings_menu.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if _demo_guide != null:
+		_demo_guide.call(&"show_briefly")
 
 
 ## Campo aberto, plano e seco mais perto da origem: onde o jogador nasce.
@@ -166,10 +219,60 @@ func _read_argument(arguments: PackedStringArray, prefix: String, fallback: Stri
 
 func _follow_settings_menu() -> void:
 	var is_menu_open: bool = _settings_menu.visible
+	var is_end_open: bool = _demo_end_screen != null and bool(_demo_end_screen.call(&"is_open"))
 
-	_player.is_input_enabled = _is_playing and not is_menu_open
+	_player.is_input_enabled = _is_playing and not is_menu_open and not is_end_open
 
-	if is_menu_open or not _is_playing:
+	if is_menu_open or is_end_open or not _is_playing:
 		return
 
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _setup_demo_ui() -> void:
+	if _demo_guide == null:
+		_demo_guide = DEMO_GUIDE_SCRIPT.new()
+		add_child(_demo_guide)
+
+	if _demo_end_screen == null:
+		_demo_end_screen = DEMO_END_SCRIPT.new()
+		_demo_end_screen.set(&"player", _player)
+		_demo_end_screen.connect(&"keep_exploring", _on_demo_keep_exploring)
+		_demo_end_screen.connect(&"replay_requested", restart_keep_demo)
+		add_child(_demo_end_screen)
+
+		var vitals: Vitals = _player.get_node_or_null(^"Vitals") as Vitals
+		if vitals != null and not vitals.died.is_connected(_on_demo_player_fell):
+			vitals.died.connect(_on_demo_player_fell)
+
+		var castle: SealedKeep = KeepVisit.castle_of(_world)
+		if castle != null and castle.door != null:
+			if not castle.door.exited_by_light.is_connected(_on_keep_exited_by_light):
+				castle.door.exited_by_light.connect(_on_keep_exited_by_light)
+
+
+func _on_demo_player_fell() -> void:
+	if KeepVisit.is_demo_mode:
+		_demo_falls += 1
+
+
+func _on_keep_exited_by_light() -> void:
+	if not KeepVisit.is_demo_mode or _demo_end_shown or _demo_end_screen == null:
+		return
+
+	if not BossLedger.is_defeated(KeepHalls.BOSS):
+		return
+
+	var clear_seconds: float = (Time.get_ticks_msec() - _demo_started_msec) / 1000.0
+	var boss_name: String = BossCatalog.of(KeepHalls.BOSS)["name"]
+
+	_demo_end_shown = true
+	if _demo_guide != null:
+		_demo_guide.call(&"hide_guide", true)
+	_demo_end_screen.call(&"open", clear_seconds, _demo_falls, boss_name)
+
+
+func _on_demo_keep_exploring() -> void:
+	_player.is_input_enabled = _is_playing and not _settings_menu.visible
+	if _is_playing and not _settings_menu.visible:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

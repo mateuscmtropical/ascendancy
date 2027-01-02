@@ -23,8 +23,10 @@ const BUTTON_HEIGHT: float = 64.0
 const EQUIP_TEXT_BY_STATE: Dictionary[bool, String] = {false: "Equip", true: "Unequip"}
 const USE_TEXT: String = "Use"
 const HAND_TEXT: String = "%s %s"
-const HAND_FONT_SIZE: int = 23
+const HAND_FONT_SIZE: int = 21
 const HAND_GAP: float = 14.0
+const NAME_FONT_SIZE: int = 38
+const NAME_MIN_FONT_SIZE: int = 24
 ## The left hand's button on the left, the right hand's on the right.
 const HANDS: Array[ItemCatalog.Slot] = [ItemCatalog.Slot.OFF_HAND, ItemCatalog.Slot.MAIN_HAND]
 const BETTER_INK: Color = Color("2f8a3f")
@@ -32,7 +34,12 @@ const WORSE_INK: Color = Color("b0362a")
 const INK_BY_SIGN: Dictionary[int, Color] = {
 	1: BETTER_INK, -1: WORSE_INK, 0: InventoryStyle.CREAM_TEXT
 }
+const COMPARE_MAX_HEIGHT: float = 172.0
 const COMPARE_LINE_HEIGHT: float = 34.0
+const COMPARE_TIGHT_LINE_HEIGHT: float = 28.0
+const COMPARE_HEADING_SIZE: int = 20
+const COMPARE_LINE_SIZE: int = 24
+const COMPARE_TIGHT_LINE_SIZE: int = 21
 const COMPARE_HEADING: String = "Against %s"
 
 static var _header_by_rarity: Dictionary[int, StyleBoxFlat] = {}
@@ -74,13 +81,14 @@ func _ready() -> void:
 	art.add_child(_shade)
 	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_picture.position = Vector2(size.x - 330.0, -10.0)
-	_picture.size = Vector2(320.0, 320.0)
+	_picture.position = Vector2(size.x - 304.0, 4.0)
+	_picture.size = Vector2(292.0, 292.0)
 	art.add_child(_picture)
 	_type.position = Vector2(30.0, 22.0)
 	art.add_child(_type)
 	_stats.position = Vector2(30.0, 74.0)
-	_stats.size = Vector2(size.x - 360.0, ART_HEIGHT - 140.0)
+	_stats.size = Vector2(size.x - 356.0, ART_HEIGHT - 140.0)
+	_stats.clip_text = true
 	_stats.add_theme_color_override(&"font_outline_color", Color(0.0, 0.0, 0.0, 0.35))
 	_stats.add_theme_constant_override(&"outline_size", 6)
 	art.add_child(_stats)
@@ -91,17 +99,20 @@ func _ready() -> void:
 	_header.position = Vector2.ZERO
 	_header.size = Vector2(size.x, HEADER_HEIGHT)
 	add_child(_header)
-	_name.position = Vector2(30.0, 10.0)
+	_name.position = Vector2(30.0, 0.0)
+	_name.size = Vector2(size.x - 60.0, HEADER_HEIGHT)
+	_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_name.clip_text = true
 	_header.add_child(_name)
 
 	_amount.position = Vector2(30.0, HEADER_HEIGHT + ART_HEIGHT + 28.0)
 	add_child(_amount)
 	_text.position = Vector2(30.0, HEADER_HEIGHT + ART_HEIGHT + 76.0)
-	_text.size = Vector2(size.x - 60.0, 170.0)
+	_text.size = Vector2(size.x - 60.0, COMPARE_MAX_HEIGHT)
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_text)
 	_compare.position = _text.position
-	_compare.size = Vector2(size.x - 60.0, 170.0)
+	_compare.size = Vector2(size.x - 60.0, COMPARE_MAX_HEIGHT)
 	_compare.add_theme_constant_override(&"separation", 0)
 	_compare.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_compare)
@@ -127,7 +138,7 @@ func show_item(
 		return
 
 	_header.add_theme_stylebox_override(&"panel", _header_style(info["rarity"]))
-	_name.text = info["name"]
+	_fit_name(info["name"])
 	_shade.texture = InventoryStyle.gradient(info["rarity"])
 	_type.text = info["type"]
 	_stats.text = "\n".join(ItemCatalog.stat_lines(item, hero))
@@ -202,6 +213,21 @@ func compare_text() -> String:
 	return "\n".join(lines)
 
 
+func _fit_name(title: String) -> void:
+	var font: Font = _name.get_theme_font(&"font")
+	var font_size: int = NAME_FONT_SIZE
+
+	_name.text = title
+
+	while (
+		font_size > NAME_MIN_FONT_SIZE
+		and font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > _name.size.x
+	):
+		font_size -= 1
+
+	_name.add_theme_font_size_override(&"font_size", font_size)
+
+
 func _show_compare(lines: Array[Array], worn_name: String) -> void:
 	for row in _compare.get_children():
 		_compare.remove_child(row)
@@ -210,16 +236,27 @@ func _show_compare(lines: Array[Array], worn_name: String) -> void:
 	if lines.is_empty():
 		return
 
-	_add_compare_row(COMPARE_HEADING % worn_name, 20, Color(InventoryStyle.CREAM_TEXT, 0.75))
+	var is_tight: bool = lines.size() >= 5
+	var base_height: float = COMPARE_TIGHT_LINE_HEIGHT if is_tight else COMPARE_LINE_HEIGHT
+	var row_height: float = minf(base_height, COMPARE_MAX_HEIGHT / float(lines.size() + 1))
+	var heading_size: int = 18 if is_tight else COMPARE_HEADING_SIZE
+	var line_size: int = COMPARE_TIGHT_LINE_SIZE if is_tight else COMPARE_LINE_SIZE
+
+	_add_compare_row(
+		COMPARE_HEADING % worn_name,
+		heading_size,
+		Color(InventoryStyle.CREAM_TEXT, 0.75),
+		row_height
+	)
 
 	for line in lines:
-		_add_compare_row(line[0], 24, INK_BY_SIGN[line[1]])
+		_add_compare_row(line[0], line_size, INK_BY_SIGN[line[1]], row_height)
 
 
-func _add_compare_row(text: String, font_size: int, ink: Color) -> void:
+func _add_compare_row(text: String, font_size: int, ink: Color, height: float) -> void:
 	var row: Label = InventoryStyle.label(text, font_size, ink, 800)
 
-	row.custom_minimum_size.y = COMPARE_LINE_HEIGHT
+	row.custom_minimum_size.y = height
 	row.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_compare.add_child(row)
 

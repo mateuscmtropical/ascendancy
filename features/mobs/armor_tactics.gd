@@ -43,6 +43,8 @@ const VIEW_COS: float = 0.5
 ## dava para contorná-la e dar o primeiro golpe (dono, 01/01). Com ele em disparada (8,2 m/s) sobra
 ## tempo de ela se virar antes de a espada alcançar.
 const PRESENCE: float = 8.0
+## Presence radius (m) for dungeon guards kneeling toward a statue or tomb (cone faces dead end).
+const KNEEL_PRESENCE: float = 13.5
 
 ## Sem ver o herói por LOSE_SECONDS (STOREY_SECONDS se ele mudou de andar), larga a caça e volta ao
 ## posto, como em Dark Souls 3. Um golpe acorda quem do bando estiver a ALARM_RANGE e o
@@ -78,6 +80,8 @@ var role: String = WARRIOR
 var storey: float = STOREY
 ## De quão longe ela vê o herói; 0, a distância da classe ou da espécie (sight).
 var far_sight: float = 0.0
+## De quão perto ela sente o herói chegar por qualquer lado.
+var presence: float = PRESENCE
 ## Vem sem o "!" de quem viu o herói.
 var is_silent: bool = false
 ## Em que pose ela espera (LivingArmorModel.REST_CLIPS).
@@ -199,13 +203,14 @@ static func sees(creature: Creature) -> bool:
 ## cone de visão à frente; nunca com parede ou outro andar no meio.
 static func in_sight(creature: Creature) -> bool:
 	var to_prey: Vector3
+	var reach: float = PRESENCE if creature.tactics == null else creature.tactics.presence
 
 	if not sees(creature):
 		return _hears_steps(creature)
 
 	to_prey = creature._flat(creature.prey.global_position - creature.global_position)
 
-	if to_prey.length() <= PRESENCE:
+	if to_prey.length() <= reach:
 		return true
 
 	return creature.global_basis.z.dot(to_prey.normalized()) >= VIEW_COS
@@ -213,17 +218,18 @@ static func in_sight(creature: Creature) -> bool:
 
 ## Atrás de uma coluna ou de um móvel ela não o vê, mas ouve os passos dele no salão que guarda.
 static func _hears_steps(creature: Creature) -> bool:
-	if creature.prey == null or not creature.is_inside_tree():
+	if creature.prey == null or not creature.is_inside_tree() or not creature.pen.has_area():
 		return false
 
 	var spot: Vector3 = creature.prey.global_position
 	var apart: Vector3 = spot - creature.global_position
 	var limit: float = STOREY if creature.tactics == null else creature.tactics.storey
+	var reach: float = PRESENCE if creature.tactics == null else creature.tactics.presence
 
 	return (
-		creature.pen.has_point(Vector2(spot.x, spot.z))
+		creature.pen.grow(HallsDressing.WALL_GAP).has_point(Vector2(spot.x, spot.z))
 		and absf(apart.y) <= limit
-		and creature._flat(apart).length() <= PRESENCE
+		and creature._flat(apart).length() <= reach
 	)
 
 

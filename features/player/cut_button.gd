@@ -22,29 +22,51 @@ var _is_down: bool = false
 var _has_just_come: bool = false
 var _is_in_a_row: bool = false
 var _since_press: float = INF
+var _action: StringName = &""
 
 
-func take(event: InputEvent) -> void:
+func owner_action() -> StringName:
+	return _action
+
+
+func take(event: InputEvent, action: StringName = &"") -> void:
 	if event.is_echo():
 		return
 
-	_is_down = event.is_pressed()
-	is_held = _is_down
-
-	if _is_down:
+	if event.is_pressed():
+		_action = action
+		_is_down = true
+		is_held = true
 		_is_in_a_row = _since_press < ROW_SECONDS
 		_has_just_come = true
 		_since_press = 0.0
+	elif action == &"" or action == _action:
+		_is_down = false
+		is_held = false
+		_action = &""
 
 
 ## One tick more, with what the system says of the button now. Returns whether is_held changed.
 func advance(delta: float, is_really_down: bool, fighter: UnarmedFighter) -> bool:
 	var was_held: bool = is_held
 
-	if not _has_just_come:
+	if fighter.is_rolling or fighter.is_staggered:
+		_is_down = _is_down and is_really_down
+		is_held = false
+
+		if not _is_down:
+			_action = &""
+
+		return is_held != was_held
+
+	if not _has_just_come and not HitFreeze.is_held(fighter.runner):
 		_since_press += delta
 
 	_is_down = _is_down and is_really_down
+
+	if not _is_down:
+		_action = &""
+
 	is_held = (
 		_is_down and not _has_just_come and (not _is_in_a_row or _since_press > _row_hold(fighter))
 	)
@@ -58,8 +80,9 @@ func _row_hold(fighter: UnarmedFighter) -> float:
 	var move: UnarmedFighter.Move = fighter.current_move()
 	var strike: float = UnarmedFighter.STRIKE_SECONDS_BY_MOVE[move]
 	var hold: float = UnarmedFighter.HEAVY_HOLD_SECONDS + UnarmedFighter.HEAVY_HOLD_MARGIN
+	var speed: float = maxf(fighter.animation_speed_of(move), 0.001)
 
-	return clampf(strike / fighter.animation_speed_of(move) - hold, 0.0, ROW_HOLD_SECONDS)
+	return clampf(strike / speed - hold, 0.0, ROW_HOLD_SECONDS)
 
 
 ## The frame is over: the ticks of the next one tell of the time after the press.

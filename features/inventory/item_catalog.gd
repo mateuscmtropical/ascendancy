@@ -127,7 +127,7 @@ const ITEMS: Dictionary[StringName, Dictionary] = {
 		"value": 180,
 		"model": "res://art/weapons/espada_longa.glb",
 		"stats": {Stat.POWER: 1.2, Stat.REACH: 0.3, Stat.SPEED: 0.9, Stat.WEIGHT: 5.0},
-		"text": "A long, straight blade with a cross guard. Reaches further than the shortsword.",
+		"text": "A long, straight blade with a crossguard. Reaches further than the shortsword.",
 	},
 	&"elmo_ferro":
 	{

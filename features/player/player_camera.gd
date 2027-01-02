@@ -232,9 +232,10 @@ static func arm_length_for(pitch: float, longest: float = ARM_LENGTH) -> float:
 
 
 func rotate_by_mouse(mouse_delta: Vector2) -> void:
-	var pitch: float = _pitch.rotation.x - mouse_delta.y * MOUSE_SENSITIVITY
+	var sensitivity: float = MOUSE_SENSITIVITY * GameSettings.mouse_sensitivity_scale()
+	var pitch: float = _pitch.rotation.x - mouse_delta.y * sensitivity
 
-	rotation.y -= mouse_delta.x * MOUSE_SENSITIVITY
+	rotation.y -= mouse_delta.x * sensitivity
 	_pitch.rotation.x = clampf(pitch, PITCH_MIN, PITCH_MAX)
 	_follow_pitch()
 

@@ -111,6 +111,8 @@ const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
 const FLOOR_PROBE: float = 1.0
 ## A força com que o baque do corpo toca (Destruction.loudness_of): perto de um golpe pesado.
 const FALL_ENERGY: float = 500.0
+const BODY_FALL_SOUND: AudioStream = preload("res://art/audio/creatures/body_fall.tres")
+const BODY_FALL_ENERGY: float = 280.0
 const BAR_WIDTH: float = 1.0
 const BAR_HEIGHT: float = 0.12
 const BAR_ABOVE: float = 0.25
@@ -328,10 +330,19 @@ static func raise_dust(body: Node3D, top: float) -> void:
 	)
 
 
-## O barulho do corpo no chão, de quem tem um (fall_sound do modelo): a armadura vazia na pedra.
-static func sound_the_fall(body: Node3D, model: Node3D) -> void:
-	if body.is_inside_tree() and model != null and &"fall_sound" in model:
-		Destruction.play_sound_at(model.fall_sound, body.global_position, FALL_ENERGY, body)
+## O barulho do corpo no chão: o fall_sound do modelo (armadura na pedra) ou o baque padrão.
+static func sound_the_fall(body: Node3D, model: Node3D) -> AudioStreamPlayer3D:
+	if not body.is_inside_tree():
+		return null
+
+	if model != null and &"fall_sound" in model and model.fall_sound != null:
+		return Destruction.play_sound_at(
+			model.fall_sound, body.global_position, FALL_ENERGY, body
+		)
+
+	return Destruction.play_sound_at(
+		BODY_FALL_SOUND, body.global_position, BODY_FALL_ENERGY, body
+	)
 
 
 ## Uma olhada só para o chão, por queda.
