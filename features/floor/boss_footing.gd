@@ -1,11 +1,7 @@
 class_name BossFooting
 extends RefCounted
-## Os pés do chefe (Boss) entre um golpe e outro: em vez de esperar parado, ele rodeia o herói,
-## recua de frente para ele ou avança devagar, e no fim da abertura já se reposiciona. E quem se
-## empolga batendo na abertura dele leva troco: a partir de GREED golpes seguidos ele pode cortá-la
-## com um golpe que alcança, com o aviso inteiro. Medido antes: ele passava de 40 a 50% da luta
-## parado sem golpe nenhum a caminho. Referências: a Margit e o Morgott rodeando, Nightmare e
-## Vergil saindo do meio da surra, Andrius. Números do Claude.
+## Entre golpes o chefe rodeia o herói, recua de frente ou avança devagar. Depois de uma
+## sequência de golpes do herói, pode responder assim que a abertura termina, com o aviso inteiro.
 
 enum Way { CIRCLE, BACK, PRESS }
 
@@ -23,13 +19,13 @@ const PULL: float = 0.5
 ## Mais perto que isto não avança; mais longe que isto não recua (m).
 const NEAR: float = 2.2
 const FAR: float = 5.0
-## O fim da abertura em que ele já anda, em parte dela: o golpe de volta do herói já coube antes.
-const REGAIN: float = 0.68
+## Tempo para terminar o impacto ou a freada antes do passo, no máximo um quarto da abertura.
+const FOLLOW_THROUGH: float = 0.22
 ## Out of the last blow of a chain, for who has the way back of each (returns in the BossCatalog):
 ## what of its clip he is still in goes by this many times faster, and the way back at this pace.
 const STILL_PACE: float = 6.0
 const BACK_PACE: float = 1.35
-## Golpes levados na mesma abertura que ele atura, e a chance de cada um a mais tirá-lo dela.
+## Golpes levados na mesma abertura que ele atura, e a chance de cada um a mais provocar o troco.
 const GREED: int = 2
 const TEMPER: float = 0.45
 
@@ -73,6 +69,10 @@ func steps() -> bool:
 func shift(boss: Boss, delta: float) -> void:
 	var to_prey: Vector3 = boss._flat(boss.prey.global_position - boss.global_position)
 	var speed: Vector2 = boss._info.get("stalk", boss._info["speed"])
+
+	if boss.state() == Boss.State.OPEN and not boss._info.has("stalk"):
+		speed.y = speed.x
+
 	var step: Vector3 = pace(to_prey, speed)
 
 	if step.is_zero_approx():
@@ -84,15 +84,13 @@ func shift(boss: Boss, delta: float) -> void:
 	boss._move_along(step, step.length(), delta, false)
 
 
-## A abertura dele acaba antes: cansou de apanhar e algum golpe alcança o herói (verdadeiro, já
-## começou), ou passou de REGAIN dela e os pés voltam a andar; quem tem no BossCatalog de quando a
-## quando volta de cada golpe (returns) anda assim que está em guarda. No berserk a abertura é
-## inteira do herói: ele só anda em volta e o estuda.
+## A abertura inteira é do herói. No fim, quem apanhou muito pode responder sem esperar
+## outra pausa, salvo no berserk. Quem tem retorno próprio (returns) anda ao concluir o clipe.
 func leaves(boss: Boss, delta: float) -> bool:
 	var is_raging: bool = not BossCatalog.rage_of(boss.boss_id, boss.phase).is_empty()
 	var move: StringName = &""
 
-	if _is_fed_up and not is_raging:
+	if _is_fed_up and not is_raging and boss._clock >= boss._open_seconds:
 		move = boss.pick_move(boss._distance_to_prey())
 
 	if move != &"":
@@ -113,7 +111,7 @@ func _is_on_guard(boss: Boss) -> bool:
 	var second: float
 
 	if back == Vector2.INF:
-		return boss._clock > boss._open_seconds * REGAIN
+		return boss._clock >= minf(FOLLOW_THROUGH, boss._open_seconds * 0.25)
 
 	if not body._is_busy or body._animation_player == null:
 		return true

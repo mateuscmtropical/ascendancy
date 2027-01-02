@@ -90,7 +90,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 	},
 	&"bog_spit":
 	{
-		"seconds": 2.7,
+		"seconds": 1.55,
 		"keys":
 		[
 			[0.0, "ease", MireClips.READY],
@@ -139,22 +139,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 			[1.21, "in", HEAVE],
 			[1.3, "out", GASP],
 			[1.37, "in", HEAVE],
-			# Vazio, murcha e fica pingando.
-			[
-				1.7,
-				"out",
-				{
-					"swell": Vector3(1.1, 0.8, 1.12),
-					"hips": Vector3(16, 0, 0),
-					"hips_at": Vector3(0, -0.12, 0.04),
-					"chest": Vector3(20, 0, 0),
-					"head": Vector3(22, 0, 0),
-					"hand.L": Vector3(0.4, 0.3, 0.2),
-					"hand.R": Vector3(-0.4, 0.3, 0.2)
-				}
-			],
-			[2.05, "ease", {"swell": Vector3(1.02, 0.9, 1.04), "chest": Vector3(16, 0, 0)}],
-			[2.7, "ease", MireClips.READY],
+			[1.55, "ease", MireClips.READY],
 		],
 	},
 }

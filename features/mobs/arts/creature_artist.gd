@@ -20,6 +20,8 @@ const HOLD_SECONDS: Vector2 = Vector2(0.14, 0.3)
 const HOLD_AHEAD: float = 0.2
 ## Do último acerto até o golpe ligado, no tempo do golpe (carry troca).
 const CARRY: float = 0.14
+## Depois do impacto, volta ao passo sem adiantar o fim da abertura.
+const FOLLOW_THROUGH: float = 0.44
 ## Quem acabou uma cadeia espera até isto para voltar a fechar distância de longe com um golpe.
 const LEAP_PATIENCE: float = 1.8
 const WAITS_LESS: float = 2.4
@@ -62,6 +64,7 @@ var _done: int = 0
 var _is_at_contact: bool = false
 var _chain: int = 0
 var _has_linked: bool = false
+var _is_circling: bool = false
 var _hold_left: float = 0.0
 var _hold_at: float = INF
 ## Para que lado (o esquerdo dele, 1) sai o golpe que sai de lado.
@@ -182,14 +185,19 @@ func act(delta: float) -> void:
 		_is_at_contact = false
 		ArtBody.show_at(_creature._body, _name, _move, _clock)
 
-	if _move.has("roams"):
+	if _is_circling:
+		_creature._strafe(
+			_creature._flat(_creature.prey.global_position - _creature.global_position), delta
+		)
+	elif _move.has("roams"):
 		_roam(delta)
 	else:
 		_track(delta)
 		_walk(step)
 		_feet.follow(delta, seconds_to_strike())
 
-	ArtBody.shape(_creature._body, _move, _clock, _side)
+	if not _is_circling:
+		ArtBody.shape(_creature._body, _move, _clock, _side)
 	_draw_cut()
 
 	while _done < _strikes().size() and _clock >= _strikes()[_done].x:
@@ -205,6 +213,10 @@ func act(delta: float) -> void:
 
 		if _may_leave():
 			_leave()
+		elif not _is_circling and _can_circle():
+			_is_circling = true
+			_feet.release()
+			ArtBody.settle(_creature._body)
 
 	_show_times()
 
@@ -275,6 +287,7 @@ func _begin(move: StringName) -> void:
 	_done = 0
 	_is_at_contact = false
 	_has_linked = false
+	_is_circling = false
 	_steps.restart()
 
 	if _move.has("aside"):
@@ -382,6 +395,14 @@ func is_yet_to_leave() -> bool:
 		and _has_linked
 		and _creature._distance_to_prey() < ENDS_NEAR
 	)
+
+
+## As armaduras já têm a saída de guarda própria. Respeita também o fim do salto ou avanço.
+func _can_circle() -> bool:
+	if _done == 0 or _creature.species == Creature.Species.LIVING_ARMOR:
+		return false
+	var steps: Array = _move.get("steps", [])
+	return _clock >= _last_second() + FOLLOW_THROUGH and (steps.is_empty() or _clock >= steps[-1].y)
 
 
 func _may_leave() -> bool:

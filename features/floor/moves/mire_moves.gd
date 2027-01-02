@@ -64,7 +64,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"punishes": true,
 		"then": {1: [&"clap"], 2: [&"tendril_lash", &"clap"]},
 	},
-	# Suga tudo para a boca e morde na frente; engasgado, fica com o miolo à mostra.
+	# Suga tudo para a boca e morde na frente.
 	&"deep_gulp":
 	{
 		"strikes": [Vector4(1.75, 66.0, 3.4, 110.0)],
