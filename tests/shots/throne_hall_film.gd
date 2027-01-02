@@ -166,7 +166,11 @@ func _film_call(take: String) -> void:
 ## He sits, and the hero is far from the door of his hall.
 func _await_him(take: String) -> void:
 	# The shot of the game only in the take that is seen as the hero sees it.
-	BossShot.seen = {} if take == "enter" else {&"boss_2": true}
+	BossShot.seen.clear()
+
+	if take != "enter":
+		BossShot.seen[&"boss_2"] = true
+
 	_halls.fight.restore()
 	_combat.let_go_of_the_fight()
 	_show_words(false)

@@ -11,6 +11,8 @@ const STEP: float = 1.0 / 60.0
 const DRIVES: float = 2.4
 ## How near (m) the camera is then, and how far it moves at most in a frame.
 const NEAR: float = 6.5
+## Where the name of the boss starts, over the bar of his health (share of the screen, from above).
+const NAME_AT: float = 0.79
 const LEAP: float = 1.4
 
 var _fight: BossFight
@@ -50,11 +52,11 @@ func test_it_shows_him_near_and_gives_the_hero_back() -> void:
 	while shot._seconds < DRIVES:
 		furthest = maxf(furthest, _step(shot))
 
-	for height: float in [0.0, 1.2, 2.4]:
-		assert_true(
-			shot.is_position_in_frustum(shot._boss.global_position + Vector3.UP * height),
-			"all of him, and the floor: %.1f" % height
-		)
+	for height: float in [0.0, 2.6]:
+		var spot: Vector3 = shot._seat * Vector3(0.0, height, 1.0)
+		var high: float = shot.unproject_position(spot).y / get_viewport().get_visible_rect().size.y
+
+		assert_between(high, BossShot.BARS, NAME_AT, "his feet and his crest: %.1f" % height)
 
 	assert_lt(shot.global_position.distance_to(shot._boss.global_position), NEAR)
 

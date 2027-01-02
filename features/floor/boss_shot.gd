@@ -9,26 +9,26 @@ extends Camera3D
 
 ## Of the throne: when (s), then the eye and what it looks at in the place where the boss sits (m;
 ## x to his left, z ahead of him), and the angle of the lens (degrees). He drives the sword in at
-## 2.4 s and sets out at 4.2 s.
+## 2.4 s and sets out at 4.2 s; his feet and the floor it breaks stay over the bar of his health.
 const FROM_THE_THRONE: Dictionary[String, Array] = {
 	"times": [0.0, 1.1, 2.5, 3.7, 5.3],
 	"eyes":
 	[
 		Vector3(-1.6, 1.7, 9.0),
-		Vector3(-2.7, 0.9, 5.4),
-		Vector3(-2.3, 0.5, 4.5),
-		Vector3(-2.6, 0.75, 5.4),
-		Vector3(-2.9, 1.3, 7.6),
+		Vector3(-2.7, 1.0, 5.6),
+		Vector3(-2.3, 0.75, 5.0),
+		Vector3(-2.6, 0.95, 5.9),
+		Vector3(-2.9, 1.4, 7.8),
 	],
 	"looks":
 	[
 		Vector3(0.0, 1.5, 0.0),
-		Vector3(0.0, 1.5, 0.5),
-		Vector3(0.0, 1.25, 1.0),
-		Vector3(0.0, 1.45, 1.4),
-		Vector3(0.0, 1.45, 2.6),
+		Vector3(0.0, 1.15, 0.5),
+		Vector3(0.0, 0.95, 1.0),
+		Vector3(0.0, 1.1, 1.4),
+		Vector3(0.0, 1.2, 2.6),
 	],
-	"lens": [50.0, 46.0, 44.0, 46.0, 50.0],
+	"lens": [50.0, 52.0, 54.0, 52.0, 52.0],
 }
 ## How long it takes to go to him and to come back.
 const GOES: float = 1.1
