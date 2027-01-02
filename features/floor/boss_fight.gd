@@ -131,6 +131,7 @@ func _await_hero(offset: Vector3) -> void:
 	_bar.open(BossCatalog.of(boss_id)["name"], _turns())
 	_take_music()
 	boss.rouse()
+	BossShot.roll(self, boss, prey)
 	_guards.call_in(boss_id, 1, room, prey, boss.ground)
 	started.emit()
 

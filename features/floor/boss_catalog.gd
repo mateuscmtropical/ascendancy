@@ -116,6 +116,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"rise_seconds": 4.2,
 		"rise_turns": 3.3,
 		"march": Vector2(1.8, 7.5),
+		"shot": BossShot.FROM_THE_THRONE,
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
 		"chain": {1: 3, 2: 4, 3: 5},

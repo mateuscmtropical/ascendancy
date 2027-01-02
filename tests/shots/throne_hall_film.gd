@@ -3,7 +3,8 @@ extends "res://tests/shots/keep_halls_film.gd"
 ## the hall of the game with its light. Runs on the version before it too. --takes=name,...:
 ##   rise_front, rise_side: he leaves the throne, from near;
 ##   march_front, march_side: he comes down the hall, the camera going with him;
-##   enter: the same as the hero sees it, walking in from the door;
+##   enter: the same as the hero sees it, walking in from the door, with the shot of the game;
+##   again: that one without the shot, as whoever fell and comes again;
 ##   call_front, call_side, call_far: the change to the second phase, in the middle of the hall,
 ##   from before him, from his side, and with the throne and him in one picture;
 ##   call: the same as the hero sees it; call_near: with him by the throne.
@@ -30,7 +31,7 @@ const SITS: float = 1.0
 const RISES: float = 7.0
 const MARCHES_FROM: float = 3.4
 const MARCHES: float = 9.5
-const ENTERS: float = 12.5
+const ENTERS: float = 17.0
 const CALLS: float = 5.4
 
 
@@ -43,8 +44,8 @@ func _run() -> void:
 			await _film_rise(take)
 		elif take in MARCH_EYES:
 			await _film_march(take)
-		elif take == "enter":
-			await _film_entrance()
+		elif take in ["enter", "again"]:
+			await _film_entrance(take)
 		else:
 			await _film_call(take)
 
@@ -95,16 +96,16 @@ func _go_with_him(eye: Vector3, seconds: float) -> void:
 		await get_tree().process_frame
 
 
-func _film_entrance() -> void:
+func _film_entrance(take: String) -> void:
 	var first: int
 
-	await _await_him("enter")
+	await _await_him(take)
 	_show_words(true)
 	await _begin(DOORWAY + Vector3(3.0, 0.0, 0.0), SEATED)
 	first = Engine.get_process_frames()
 	Input.action_press(&"move_forward")
 	await _watch_him(ENTERS, 3.0)
-	_cut("enter", first)
+	_cut(take, first)
 
 
 ## The camera of the game on him, for so long; the hero walks on until he is this near (m).
@@ -163,7 +164,9 @@ func _film_call(take: String) -> void:
 
 
 ## He sits, and the hero is far from the door of his hall.
-func _await_him(_take: String) -> void:
+func _await_him(take: String) -> void:
+	# The shot of the game only in the take that is seen as the hero sees it.
+	BossShot.seen = {} if take == "enter" else {&"boss_2": true}
 	_halls.fight.restore()
 	_combat.let_go_of_the_fight()
 	_show_words(false)
