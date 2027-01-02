@@ -345,7 +345,7 @@ func _append_dungeon_steps(steps: Array[Callable]) -> void:
 		var plan: GDScript = DungeonCatalog.BY_BOSS[place.boss_id]["plan"]
 
 		if plan == ArmorKeepPlan:
-			for kit_path: String in DungeonKeep.KITS:
+			for kit_path: String in SealedKeep.KITS + KeepHalls.KITS:
 				steps.append(DungeonKit.of.bind(kit_path))
 		else:
 			var constants: Dictionary = plan.get_script_constant_map()

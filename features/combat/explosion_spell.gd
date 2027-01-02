@@ -21,6 +21,11 @@ const CAST_DISTANCE: float = 30.0
 const FULL_CAST_DISTANCE: float = 110.0
 ## Mais longe que isto o estrago da carga cheia passaria dos pedaços carregados do mundo.
 const MAX_CAST_DISTANCE: float = 200.0
+## Num salão (room) o alvo começa e chega perto assim, a pilha de círculos vai do chão à abóbada e o
+## estouro, com a energia toda da carga, só alcança as paredes: a céu aberto a cheia tem 136 m.
+const ROOM_CAST_DISTANCE: float = 14.0
+const ROOM_NEAREST: float = 9.0
+const ROOM_HEADROOM: float = 1.6
 ## O instante entre soltar e o estrondo: 0,2 s da magia partindo e 0,5 s de silêncio
 ## (ExplosionHearing.HUSH_START_SECONDS), para o estouro cair no nada. O raio de lava cai do céu no
 ## alvo (ExplosionEffect.play_strike; o som é escrito com essa queda em compose_sounds.py).
@@ -163,11 +168,17 @@ func begin_charge() -> void:
 	charge_seconds = 0.0
 	_closed_circles = 0
 	locked_target = Vector3.INF
-	aim_offset = _ahead() * FULL_CAST_DISTANCE
+	aim_offset = _between_walls(
+		_ahead() * (ROOM_CAST_DISTANCE if is_indoors() else FULL_CAST_DISTANCE)
+	)
 	_forecast = BlastForecast.new()
 	_effect = EFFECT_SCENE.instantiate()
 	get_tree().root.add_child(_effect)
 	_effect.global_position = aim_point()
+
+	if is_indoors():
+		_effect.charge_radius = _room_circles(_effect.global_position.y)
+
 	_effect.play_charge(FULL_CHARGE_SECONDS)
 	_charge_player.volume_db = CHARGE_QUIET_DB
 	_charge_player.play()
@@ -198,7 +209,11 @@ func release() -> void:
 	effect.global_position = target
 	effect.play_strike(energy, HUSH_SECONDS, energy >= MAX_BOOM_ENERGY)
 	Destruction.play_sound_at(strike_sound_for(energy), target, energy, self)
-	ground_blast.prepare(target, ExplosionEffect.blast_radius_of(energy))
+
+	# O chão que abre e queima é o do mundo, e o salão está debaixo dele.
+	if not is_indoors():
+		ground_blast.prepare(target, ExplosionEffect.blast_radius_of(energy))
+
 	await get_tree().create_timer(HUSH_SECONDS, false).timeout
 	_is_in_flight = false
 	_blast(target, energy, effect)
@@ -293,7 +308,7 @@ static func nearest_for(ratio: float) -> float:
 
 ## Ponto no chão onde a magia cai com essa força (0 a 1): a mira, sem chegar perto demais.
 func aim_point(strength: float = ChargeCircles.reach_after(charge_seconds)) -> Vector3:
-	return _ground_at_aim(nearest_for(strength))
+	return _ground_at_aim(ROOM_NEAREST if is_indoors() else nearest_for(strength))
 
 
 ## Onde a explosão cai agora: no lugar travado ou, antes, na mira.
@@ -309,8 +324,31 @@ func _target_after(seconds: float) -> Vector3:
 	return aim_point(ChargeCircles.reach_after(seconds))
 
 
-static func _impact_at(target: Vector3, energy: float) -> Impact:
-	return GroundBlast.impact_at(target, ExplosionEffect.blast_radius_of(energy), energy)
+## O raio do estouro dessa energia onde ela está: num salão, no máximo até as paredes mais perto.
+func blast_radius_here(energy: float) -> float:
+	var open_air: float = ExplosionEffect.blast_radius_of(energy)
+	var half_room: float = minf(room.size.x, room.size.z) * 0.5
+
+	if not is_indoors():
+		return open_air
+
+	return minf(open_air, maxf(half_room, ExplosionEffect.WEAK_RADIUS))
+
+
+## Escala da pilha de círculos num salão: a coroa encosta na abóbada e o do céu, o maior, nas
+## paredes.
+func _room_circles(ground: float) -> float:
+	var layout: PackedVector3Array = MagicCircleStack.LAYOUT
+	var by_roof: float = (room.end.y - ROOM_HEADROOM - ground) / layout[-1].x
+	var by_walls: float = (
+		minf(room.size.x, room.size.z) * 0.5 / layout[MagicCircleStack.SKY_CIRCLE].y
+	)
+
+	return minf(by_roof, by_walls)
+
+
+func _impact_at(target: Vector3, energy: float) -> Impact:
+	return GroundBlast.impact_at(target, blast_radius_here(energy), energy)
 
 
 func _foresee(delta: float) -> void:
@@ -335,11 +373,14 @@ func _blast(target: Vector3, energy: float, effect: ExplosionEffect) -> void:
 	var impact: Impact = _impact_at(target, energy)
 
 	effect.global_position = target
-	effect.play_blast(energy)
+	effect.play_blast(energy, is_indoors())
 	_play_boom(target, energy)
 	Destruction.shake_cameras(target, energy, self)
 	Destruction.strike(impact, self)
 	blasted.emit(impact)
+
+	if is_indoors():
+		return
 
 	# O resto do estrago espera o próximo quadro: junto com o cenário quebrando, travava o do
 	# estrondo (a física que vem logo depois ainda é dele).

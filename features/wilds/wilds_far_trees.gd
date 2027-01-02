@@ -191,7 +191,7 @@ func _sync_horizon_hole() -> void:
 	if streamer == null or streamer.focus == null:
 		return
 
-	focus = streamer.focus.global_position
+	focus = streamer.heart()
 	radius = _current_hole_radius()
 
 	if (
@@ -218,7 +218,7 @@ func _current_hole_radius() -> float:
 
 
 func _focus_center() -> Vector2:
-	var focus_pos: Vector3 = streamer.focus.global_position
+	var focus_pos: Vector3 = streamer.heart()
 
 	return Vector2(focus_pos.x, focus_pos.z)
 

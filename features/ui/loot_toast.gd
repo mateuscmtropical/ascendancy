@@ -33,6 +33,7 @@ func _ready() -> void:
 	layer = 5
 	_icons = ItemIcons.shared_in(self)
 	_sound.stream = PICKUP_SOUND
+	_sound.bus = &"Effects"
 	add_child(_sound)
 	_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stack.add_theme_constant_override(&"separation", int(ROW_GAP))
@@ -66,6 +67,7 @@ static func _stack_size() -> Vector2:
 func prepare_icons() -> void:
 	var kinds: Array = CreatureLoot.every_material() + GearRoll.wearable_kinds()
 
+	kinds.append_array(GearRoll.KeepSets.items.keys())
 	(kinds + WildsHarvest.ITEM_BY_SORT.values()).map(_icons.icon_for)
 
 

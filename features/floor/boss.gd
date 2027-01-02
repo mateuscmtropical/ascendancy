@@ -13,7 +13,7 @@ signal move_started(move: StringName)
 ## Um acerto dele chegou, pegue alguém ou não (BossCatalog: segundo, força, alcance, arco).
 signal landed(strike: Vector4)
 
-enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW }
+enum State { WAITING, RISING, CHASE, MOVE, OPEN, BROKEN, VOW, DEAD }
 
 const WAITING_CLIP: StringName = &"Waiting"
 const RISE_CLIP: StringName = &"Rise"
@@ -49,8 +49,7 @@ var phase: int = 1
 var level: int = 1
 ## A sala onde ele luta e de onde não sai (nenhuma, sem limite).
 var room: BossRoom
-## O acerto de agora sai da mão dele e se apara com o escudo na hora (TimelyDefence); o que pega em
-## volta inteira, não.
+## O acerto de agora se apara com o escudo na hora (TimelyDefence); o que pega em volta toda, não.
 var is_deflectable: bool = false
 ## Correndo por baixo do herói (BogDive): os corpos não se empurram.
 var is_sunk: bool = false
@@ -61,6 +60,8 @@ var _state: State = State.WAITING
 var _clock: float = 0.0
 var _move: Dictionary = {}
 var _last_move: StringName = &""
+## O clipe do golpe de agora: o do nome dele, ou o de outro que ele usa ("clip").
+var _clip: StringName = &""
 var _strikes_done: int = 0
 var _open_seconds: float = 0.0
 var _pause: float = 0.0
@@ -132,13 +133,13 @@ func _arts() -> Dictionary:
 
 
 func _physics_process(delta: float) -> void:
-	if HitFreeze.is_held(self):
+	if _state == State.DEAD or HitFreeze.is_held(self):
 		return
 	var act: Callable = _act_by_state[_state]
 	var walk: float = _info["speed"].x
 
 	_seconds += delta
-	_clock += _beat(delta) if _state == State.MOVE else delta
+	_clock += _tempo.advance(self, delta) if _state == State.MOVE else delta
 	_pause = maxf(_pause - delta, 0.0)
 
 	if is_fighting() and prey != null:
@@ -258,8 +259,8 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 
 ## O golpe tira da postura o que tirou da vida; quebrada, ele fica aberto.
-func _stagger(_is_blocked: bool, _forced: float = 0.0) -> void:
-	_drain_poise(_health_before - vitals.value(Vitals.Pool.HEALTH))
+func _stagger(_is_blocked: bool, _forced: float = 0.0, author: Node = null) -> void:
+	_drain_poise(_health_before - vitals.value(Vitals.Pool.HEALTH), author)
 	_footing.take_blow(self)
 
 
@@ -268,19 +269,23 @@ func lose_poise(share: float) -> void:
 	_drain_poise(_full_poise() * share)
 
 
-func _drain_poise(amount: float) -> void:
-	if vitals.is_dead() or _state in [State.BROKEN, State.VOW, State.RISING]:
+## A carga que cai (FallingLoad) leva de uma vez toda a postura que resta.
+func break_posture() -> void:
+	_drain_poise(_poise)
+
+
+## author: quem bateu; sem ele (a defesa na hora, a carga que caiu), vale o herói que ele enfrenta.
+## Toda quebra passa por aqui: a Força pedida por um chefe se confere só neste ponto.
+func _drain_poise(amount: float, author: Node = null) -> void:
+	if not is_fighting() or _state in [State.BROKEN, State.VOW, State.RISING]:
+		return
+
+	if not CreatureBlows.can_stun_boss(boss_id, author if author != null else prey):
 		return
 
 	_poise -= amount
 
-	if _poise <= 0.0:
-		break_posture()
-
-
-## Fica aberto agora, seja qual for a postura (a pilha de pedras que caiu nele, FallingLoad).
-func break_posture() -> void:
-	if not is_fighting() or _state in [State.BROKEN, State.VOW, State.RISING]:
+	if _poise > 0.0:
 		return
 
 	_poise = _full_poise()
@@ -288,6 +293,10 @@ func break_posture() -> void:
 	_boss_body().hop(0.0)
 	_boss_body().arm(_weapon)
 	_boss_body().perform(BROKEN_CLIP, BROKEN_SECONDS)
+	if get_parent() != null:
+		BlowSounds.play(
+			get_parent(), BlowSounds.GUARD_BROKEN, global_position + Vector3.UP * 1.3, 3.0
+		)
 
 
 func _rise(delta: float) -> void:
@@ -321,7 +330,9 @@ func _chase(delta: float) -> void:
 
 ## Um golpe da fase que alcança a esta distância, sorteado pelo peso; o último só se for o único.
 func pick_move(distance: float) -> StringName:
-	return BossChain.pick(_in_reach(distance), _info["moves"], _last_move, _random, prey)
+	var last: StringName = BossChain.opener(_last_move, _info["moves"])
+
+	return BossChain.pick(_in_reach(distance), _info["moves"], last, _random, prey)
 
 
 func _in_reach(distance: float) -> Array:
@@ -331,9 +342,10 @@ func _in_reach(distance: float) -> Array:
 
 
 func _start_move(move: StringName, is_chained: bool = false) -> void:
-	var before: StringName = _last_move if is_chained else &""
+	var before: StringName = _clip if is_chained else &""
 
 	_move = _info["moves"][move]
+	_clip = _move.get("clip", move)
 	_last_move = move
 	_weapon = _move.get("draws", _weapon)
 	_chain = _chain + 1 if is_chained else 1
@@ -345,7 +357,7 @@ func _start_move(move: StringName, is_chained: bool = false) -> void:
 	_enter(State.MOVE)
 	_clock = _move.get("link", 0.0) if is_chained else 0.0
 	_tempo.start(_info, phase, _move, _random)
-	_boss_body().perform(_move.get("clip", move), _next_strike().x - _clock, _clock, before)
+	_boss_body().perform(_clip, _next_strike().x - _clock, _clock, before)
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 	move_started.emit(move)
 
@@ -358,7 +370,7 @@ func _perform(delta: float) -> void:
 
 	_steps.advance(self, _boss_body(), _move, _clock, _tempo.step, _distance_to_prey())
 	_boss_body().tread(delta, until_strike)
-	var commit: float = _info.get("commit", COMMIT_SECONDS)
+	var commit: float = _move.get("commit", _info.get("commit", COMMIT_SECONDS))
 	if _strikes_done > 0 and _strikes_done < strikes.size():
 		commit = minf(commit, (strikes[_strikes_done].x - strikes[_strikes_done - 1].x) * 0.5)
 	if until_strike > commit and until_strike < INF:
@@ -387,11 +399,6 @@ func _perform(delta: float) -> void:
 		_follow_up()
 
 
-## Quanto o relógio do golpe anda em delta.
-func _beat(delta: float) -> float:
-	return _tempo.advance(delta, seconds_to_strike() if _strikes_done == 0 else INF, _boss_body())
-
-
 ## Depois do último acerto: o golpe emendado (then) sai na hora; sem ele, a abertura.
 func _follow_up() -> void:
 	var next: StringName = BossChain.next(self)
@@ -403,19 +410,10 @@ func _follow_up() -> void:
 
 		return
 
-	if not rage.is_empty():
-		_lose_breath(rage)
-
-		return
-
-	_open_for(State.OPEN, _move["recover"] * _recover_share() - _move.get("carry", CUT_SPAN.y))
-
-
-## O fim da corrente no berserk: ele perde o fôlego e fica aberto.
-func _lose_breath(rage: Dictionary) -> void:
-	_open_for(State.OPEN, rage["opening"])
-	_boss_body().perform(rage["winded"][_weapon], rage["opening"], 0.0, _last_move)
-	_voice.cue(&"winded")
+	_open_for(
+		State.OPEN,
+		rage.get("opening", _move["recover"] * _recover_share() - _move.get("carry", CUT_SPAN.y))
+	)
 
 
 ## Corpo sem o clipe do golpe: cada acerto seguinte tem o ataque da espécie de novo como aviso.
@@ -439,7 +437,7 @@ func _stay_open(delta: float) -> void:
 	var rage: Dictionary = BossCatalog.rage_of(boss_id, phase)
 	var pause: Vector2 = rage.get("pause", _info.get("pause", PAUSE_SECONDS))
 
-	if _state == State.OPEN and rage.is_empty() and _footing.leaves(self, delta):
+	if _state == State.OPEN and _footing.leaves(self, delta):
 		return
 
 	if _clock < _open_seconds:
@@ -488,6 +486,9 @@ func _boss_body() -> BossBody:
 
 
 func _die() -> void:
+	# End the move for BossHazards and clear the queued clip before Death finishes.
+	_enter(State.DEAD)
+	_boss_body().settle()
 	_voice.cue(&"fall")
 	_boss_body().cut(false)
 	_boss_body().hop(0.0)

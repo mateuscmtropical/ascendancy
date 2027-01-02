@@ -10,7 +10,7 @@ extends RefCounted
 ## Cada golpe:
 ## - strikes: um Vector4 por acerto (segundos desde o começo, dano, alcance em metros, arco
 ##   em graus); o primeiro acerto é o fim do aviso;
-## - recover: segundos parado depois do último acerto, a abertura para revidar;
+## - recover: segundos sem atacar depois do último acerto, a abertura para revidar;
 ## - range: a que distância do herói ele o escolhe (mínima, máxima);
 ## - steps: avanços (do segundo, ao segundo, até tantos metros), sempre parando no herói;
 ## - phase: a partir de que fase; hop: altura do salto; slams: levanta poeira onde bate;
@@ -18,6 +18,8 @@ extends RefCounted
 ## - then: fase -> golpes que podem emendar logo depois, sem abertura (BossChain sorteia); carry:
 ##   segundos do último acerto até a emenda; link: quanto do começo o golpe pula quando é emendado
 ##   (o aviso dele nunca fica abaixo de meio segundo);
+## - leads: o golpe que vem sempre depois dele, esteja o herói onde estiver; flight: a altura dele
+##   no ar, em pontos de segundo e metros (BossSteps);
 ## - punishes: fecha distância; é o que ele escolhe quando o herói se cura no meio da luta.
 ## clip: o clipe do golpe, se não tem o nome dele; breaks e chases: responde ao escudo erguido e a
 ## quem rola (BossChain).
@@ -38,9 +40,10 @@ extends RefCounted
 ## depois da primeira):
 ## quem a tem mostra a vida em cima da cabeça, uma linha por fase, não pula fase e não apanha
 ## enquanto troca; arms, a arma de cada fase, e vows, como ele entra na fase (clip, seconds,
-## is_quiet: sem estouro); rage, o berserk (dano vezes damage até most, chance de seguir, espera, e
-## a abertura sem fôlego no fim dela, com o clipe de cada arma); turn e commit, quanto ele vira por
-## segundo e quanto antes do acerto para de virar (Boss); stance, quanto o corpo dos golpes vai
+## is_quiet: sem estouro), e opens, o golpe com que abre cada uma; rage, o berserk (dano vezes
+## damage até most, chance de seguir, espera e a abertura em que ele rodeia o herói).
+## turn e commit, quanto ele vira por segundo e quanto antes do acerto para de virar
+## (Boss; commit também num golpe só); stance, quanto o corpo dos golpes vai
 ## à frente dele, para não entrar no herói (BossSteps); voice, os sons próprios. No golpe, with é
 ## a arma que ele pede e draws a que fica nas mãos. level é o menor nível em que ele luta
 ## (HeroLevel.met_by).
@@ -94,6 +97,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"size": 1.35,
 		# Dono, 28/12: a corrida como a da luta que ele mandou, baixa e veloz.
 		"speed": Vector2(1.8, 7.4),
+		"stalk": Vector2(1.8, 3.0),
 		# His lunges go this far ahead of him: nearer than that he was inside the hero.
 		"stance": 0.7,
 		# O Cavaleiro do Crisol segura 40% da magia.
@@ -105,11 +109,14 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		# Dono, 22/12: "muito fácil no nível 20" e "atacando ao contrário do lado que eu estava".
 		"turn": 8.0,
 		"commit": 0.18,
+		# He comes down from his throne before he turns: until then his body is behind him.
+		"rise_turns": 1.6,
 		# Dono, 21/12: troca de arma em 70% e berserk em 40%.
 		"phase_shares": [0.7, 0.4],
 		"chain": {1: 3, 2: 4, 3: 5},
 		"arms": {1: KnightArms.DAGGERS, 2: KnightArms.SWORD, 3: KnightArms.SWORD},
 		"vows": {2: {"clip": &"Draw_Sword", "seconds": 2.2, "is_quiet": true}},
+		"opens": {3: &"storm_onset"},
 		# Berserk (dono, 21/12: "ataca bastante e dá bastante dano"): cada corrente vai até o fim e
 		# troca de arma no meio; teto de 99, nenhum golpe mata de vida cheia.
 		"rage":
@@ -119,10 +126,22 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 			"most": 99.0,
 			"go_on": 1.0,
 			"pause": Vector2(0.0, 0.1),
+			# Dono, 01/01: no fim da corrente ele não cansa, anda em volta e estuda o herói.
 			"opening": 1.9,
-			"winded": {KnightArms.DAGGERS: &"Dagger_Winded", KnightArms.SWORD: &"Winded"},
 		},
+		# Dono, 01/01: o golpe "sai lento" e ele "fica muito tempo parado depois".
+		"hold_chance": 0.0,
+		"hurry": 1.7,
+		"returns": KnightReturns.BY_CLIP,
 		"voice": "res://features/floor/knight_voice.gd",
+		"music":
+		{
+			"main": "res://art/audio/music/temas/aldric_theme.ogg",
+			"climax": "res://art/audio/music/temas/aldric_climax.ogg",
+			"climax_phase": 3,
+			"climax_offset": 42.785,
+			"coda": "res://art/audio/music/temas/aldric_coda.ogg",
+		},
 		"prize": &"oathbreaker",
 		"set": BossPrizes.KNIGHT_SET,
 		"moves": KnightMoves.MOVES,

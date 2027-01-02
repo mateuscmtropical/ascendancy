@@ -50,6 +50,8 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 1.4,
 		"range": Vector2(6.0, 20.0),
 		"spits": Vector4(1.05, 3.0, 1.0, 0.16),
+		# MireArms: termina a terceira golfada (1,37 s) e volta à guarda em 1,55 s.
+		"carry": 0.5,
 		"weight": 1.2,
 		"then": {1: [&"body_flop"], 2: [&"body_flop", &"sink"]},
 	},
@@ -64,7 +66,7 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"punishes": true,
 		"then": {1: [&"clap"], 2: [&"tendril_lash", &"clap"]},
 	},
-	# Suga tudo para a boca e morde na frente; engasgado, fica com o miolo à mostra.
+	# Suga tudo para a boca e morde na frente.
 	&"deep_gulp":
 	{
 		"strikes": [Vector4(1.75, 66.0, 3.4, 110.0)],

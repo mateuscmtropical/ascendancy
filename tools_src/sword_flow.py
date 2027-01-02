@@ -28,12 +28,13 @@ LIBRARY = {REGULAR: "ual2", HEAVY: "ual2", DASH: "ual2", SINGLE: "ual1"}
 TRUNK = ("spine_01", "spine_02", "spine_03")
 # the hold with both hands on the hilt has cuts of its own, so the names of its clips do not say it
 BOTH = "_2H"
-GUARDS = {"": "Sword_Idle_Loop", "_Free": "Sword_Idle_Free_Loop", "_Dual": "Dual_Idle_Loop", BOTH: "Sword_Idle_2H_Loop"}
+# (the guard with a second weapon is of tools_src/dual_steps.py)
+GUARDS = {"": "melee/Sword_Idle_Loop", "_Free": "melee/Sword_Idle_Free_Loop", "_Dual": "twin/Guard_Loop", BOTH: "melee/Sword_Idle_2H_Loop"}
 # metres from the grip to the point (the short sword, and the longest one that hangs on the back, features/player/back_poses.gd)
 # and how far (m) at least the point stays over the ground: he leans to a side in the game (StrikeShape)
 LENGTHS = {"": (0.7, 0.08), "_Long": (1.415, 0.2)}
-# the same for the longest of the left hand (a second sword)
-SECOND = LENGTHS[""]
+# the same for the longest sword that hangs on the belt: it goes by the clips of the short one
+ON_THE_BELT = (0.97, 0.03)
 # keys in a second of the file: the engine reads it at the same 60
 FILE_RATE = 60.0
 # the game holds every body this much (m) higher, for the clips of the pack (CharacterModel.SOLE_LIFT): here he comes down by it
@@ -198,6 +199,7 @@ SHIFTS = {
 # With both hands on the hilt the chest turns to his right and to his left and leans ahead no further than about this (rad):
 # with a blade swung with one theirs goes round past the enemy and down flat, and here the hips are the ones that go low. A cut
 # straight down ends with the chest nearly square to the enemy.
+OPEN = (1.25, 1.25)
 SQUARE, UPRIGHT, SIDEWAYS = {"Great_Chop_High": (1.25, 0.55), "Great_Heavy": (1.25, 0.55)}, 0.7, 0.65
 # Cuts wound up further than their clip: at these frames, how far (rad) more the chest is turned to his left.
 COILS = {"Great_Horizontal": ((0, (0.6,)), (5.5, (0.6,)), (8, (0.35,)), (10, (0.0,)), (30, (0.0,)))}
@@ -227,14 +229,23 @@ PLANES = {"Backhand_Fall": (0.0, 3.0, 0.42, 0.0), "Low_Sweep": (4.0, 9.0, 0.0, -
 # Cuts drawn back over his left shoulder or coming up by his left side: the arm there gets out of their way, turned about the
 # shoulder. By hold: about which way, how far (rad), and between which frames it goes and comes home.
 ASIDE = {
-    "Slash_Horizontal": {"": (((0, 1, 0), 0.6, (0.8, 3.3), (4.7, 7.0)),), "_Free": (((1, 0, 0), -0.5, (0.8, 3.3), (4.7, 7.0)),), "_Dual": (((0, 1, 0), 0.9, (0.8, 3.3), (4.7, 7.0)),)},
-    "Backhand_Fall": {"": (((1, 0, 0), -0.3, (1.6, 4.0), (5.6, 7.6)),), "_Dual": (((1, 0, 0), -0.8, (1.2, 4.0), (6.0, 8.4)),)},
-    "Heavy_Slash": {"": (((1, 0, 0), -0.3, (3.0, 10.0), (26.0, 29.5)),), "_Dual": (((1, 0, 0), -0.8, (3.0, 10.0), (27.0, 31.0)),)},
+    "Slash_Horizontal": {"": (((0, 1, 0), 0.6, (0.8, 3.3), (4.7, 7.0)),), "_Free": (((1, 0, 0), -0.5, (0.8, 3.3), (4.7, 7.0)),)},
+    "Backhand_Fall": {"": (((1, 0, 0), -0.3, (1.6, 4.0), (5.6, 7.6)),)},
+    "Heavy_Slash": {"": (((1, 0, 0), -0.3, (3.0, 10.0), (26.0, 29.5)),)},
     "Snap_Up": {
         "": (((0, 0, 1), -0.3, (0.4, 2.6), (3.6, 6.0)), ((0, 1, 0), 0.3, (0.4, 2.6), (3.6, 6.0))),
         "_Free": (((1, 0, 0), 0.95, (0.0, 2.8), (3.8, 6.6)), ((0, 1, 0), 0.9, (0.0, 2.2), (2.8, 5.4))),
-        "_Dual": (((1, 0, 0), 0.95, (0.0, 2.8), (3.8, 6.6)), ((0, 1, 0), 0.9, (0.0, 2.2), (2.8, 5.4))),
     },
+}
+# With a weapon in the left hand too that arm waits as in the other blows of one weapon (tools_src/twin_wait.py), and in these
+# goes further out of the way: how much it gives (GIVES_WAY there), and where it goes aside (waiting() there says how).
+SECOND = {
+    "Slash_Horizontal": ((0.55, 0.3), (((0.0, 3.0), (5.0, 7.5), (-0.08, -0.02, -0.04), 0.9),)),
+    "Slash_Rising": ((0.85, 0.2), (((8.0, 12.0), (14.0, 18.0), (0.0, 0.05, -0.12), 0.0),)),
+    "Backhand_Fall": ((0.9, 0.25), (((0.0, 2.5), (5.0, 8.0), (0.06, -0.05, 0.08), 0.0),)),
+    "Turning_Cut": ((0.9, 0.23), (((2.0, 4.5), (7.0, 10.0), (0.05, 0.0, 0.0), 0.0),)),
+    "Snap_Up": ((0.67, 0.03), (((0.0, 1.6), (3.6, 6.0), (0.19, 0.2, 0.12), 0.0),)),
+    "Heavy_Slash": ((0.6, 0.16), (((1.0, 3.0), (28.0, 31.0), (-0.05, 0.02, -0.03), 0.4),)),
 }
 ROUTES = (
     ("Slash_Diagonal", "Slash_Horizontal", "Slash_Rising", "Chop_High"),
@@ -249,7 +260,7 @@ GREAT_ALONE = {"Great_Run_Slash": RIGHT_AHEAD, "Great_Roll_Slash": SLID, "Great_
 # of the combo before it (features/player/sword_flow.gd): the same cut in all that the tables do not say of it.
 ON = "_On"
 
-for table in (CUTS, STEPS, HIPS, SHIFTS, PLANES, ASIDE):
+for table in (CUTS, STEPS, HIPS, SHIFTS, PLANES, ASIDE, SECOND):
     for name in (route[0] for route in ROUTES + GREAT_ROUTES):
         if name in table:
             table.setdefault(name + ON, table[name])
@@ -285,10 +296,11 @@ class Sources:
         self.rig = Rig(Glb(CLIPS / "melee.glb"))
         self.theirs = {name: Rig(Glb(CLIPS / f"{name}.glb")) for name in ("ual1", "ual2")}
         self.tracks = {clip: self.theirs[library].source.clip(clip)[0] for clip, library in LIBRARY.items()}
-        melee = self.rig.source
-        self.guards = {hold: grounded(self.rig.pose(melee.clip(clip)[0], 0.0)) for hold, clip in GUARDS.items()}
-        flicks = Glb(CLIPS / "sword_finish.glb")
-        self.flick = {hold: flicks.clip("Finish_Great_Chop" if hold == BOTH else f"Finish_Chop{hold}")[0] for hold in GUARDS}
+        guards = {"melee": self.rig.source, "twin": Glb(CLIPS / "twin.glb")}
+        self.guards = {hold: grounded(self.rig.pose(guards[clip.split("/")[0]].clip(clip.split("/")[1])[0], 0.0)) for hold, clip in GUARDS.items()}
+        # (the one with a second weapon goes home to the guard that tools_src/twin_solo.py gave it)
+        flicks = {hold: Glb(CLIPS / ("twin_solo.glb" if hold == "_Dual" else "sword_finish.glb")) for hold in GUARDS}
+        self.flick = {hold: library.clip("Finish_Great_Chop" if hold == BOTH else f"Finish_Chop{hold}")[0] for hold, library in flicks.items()}
         rest, other = self.rig.rest_world[0], self.theirs["ual2"].rest_world[0]
         self.size = (rest[self.rig.at["thigh_l"]][1] - rest[self.rig.at["foot_l"]][1]) / (other[self.theirs["ual2"].at["thigh_l"]][1] - other[self.theirs["ual2"].at["foot_l"]][1])
         self.known = {}
@@ -373,14 +385,15 @@ def held_chest(pose: Pose, free: float = 1.6, limit: float = 2.2) -> Pose:
     return turned(pose, np.sign(yaw) * kept - yaw)
 
 
-def for_two_hands(pose: Pose, name: str) -> Pose:
-    """The chest as both arms let it: it turns and leans less far than with a sword in one hand. Turned to his right the
-    sword comes with it; turned to his left the sword is where it was, and the chest is the one that is behind it."""
+def for_two_hands(pose: Pose, square: tuple) -> Pose:
+    """The chest as both arms let it: it turns (to his right and to his left, square) and leans less far than with a sword
+    in one hand. Turned to his right the sword comes with it; turned to his left the sword is where it was, and the chest
+    is the one that is behind it."""
     yaw, hips = heading(pose, "spine_03")[0], heading(pose, "pelvis")[0]
     yaw += 2 * np.pi * np.round((hips - yaw) / (2 * np.pi))
     shoulder, elbow, hand = (pose.place(bone) for bone in ("upperarm_r", "lowerarm_r", "hand_r"))
     blade = carried(pose.turn("hand_r"), np.array((0.0, 0.0, 1.0)))
-    most = SQUARE.get(name, (1.25, 1.25))[int(yaw > 0.0)]
+    most = square[int(yaw > 0.0)]
     less = most * np.tanh(yaw / most) - yaw
     turned(pose, less)
 
@@ -612,20 +625,18 @@ def stepped(start: Pose, end: Pose, share: float, lift: float = 0.1) -> Pose:
     return pose
 
 
-def raised(pose: Pose, share: float) -> Pose:
-    """The sword hand goes over his left leg, and not through it, on the way from one pose to another."""
-    return pose.bend("upperarm_r", (1, 0, 0), -OVER * np.sin(np.pi * share))
+def raised(pose: Pose, share: float, high: float = 0.3) -> Pose:
+    """The sword hand goes over his leg, and not through it, on the way from one pose to another: the arm up by so much (rad)."""
+    return pose.bend("upperarm_r", (1, 0, 0), -high * np.sin(np.pi * share))
 
 
 def with_left_arm(sources: Sources, pose: Pose, hold: str, name: str, g: float) -> Pose:
-    """The buckler stays at the chest and the second weapon at the ribs, and only give a little to the swing; an empty
-    hand is flung out against the blade, as in the clip."""
-    share = {"": 0.86, "_Dual": 0.9, "_Free": 0.0, BOTH: 0.0}[hold]
-
-    if share > 0.0:
+    """The buckler stays at the chest and only gives a little to the swing; an empty hand is flung out against the blade, as
+    in the clip."""
+    if hold == "":
         for bone in pose.rig.children("clavicle_l"):
             index = pose.rig.at[bone]
-            pose.turns[index] = slerp(pose.turns[index], sources.guards[hold].turns[index], share if "hand" not in bone and "_0" not in bone else 1.0)
+            pose.turns[index] = slerp(pose.turns[index], sources.guards[hold].turns[index], 0.86 if "hand" not in bone and "_0" not in bone else 1.0)
 
         pose.touch()
 
@@ -675,16 +686,19 @@ def turning(pose: Pose, g: float, start: dict) -> Pose:
 
 
 def walked(pose: Pose, name: str, g: float) -> Pose:
-    """The hips of this cut and the ways of its feet (FEET) under the trunk of the clip, whose chest goes on looking where
-    it did."""
+    """The hips of this cut and the ways of its feet (FEET) under the trunk of the clip."""
+    return stepping(pose, *hips_at(pose.rig, name, g), {side: between_keys(FEET[name][side], g) for side in SIDES})
+
+
+def stepping(pose: Pose, hips: np.ndarray, turn: np.ndarray, feet: dict) -> Pose:
+    """The hips there and so turned and each foot where it is told (as in FEET), under the trunk of the clip, whose chest
+    goes on looking where it did."""
     rig, rest = pose.rig, pose.rig.rest_world
     chest = pose.turn("spine_03").copy()
-    hips, turn = hips_at(rig, name, g)
     pose.lay("pelvis", turn)
     pose.shift(tuple(hips - pose.place("pelvis")))
 
-    for side in SIDES:
-        left, high, ahead, yaw, heel = between_keys(FEET[name][side], g)
+    for side, (left, high, ahead, yaw, heel) in feet.items():
         place = np.array((left, rest[0][rig.at[f"ball_{side}"]][1] + high, ahead))
         longest, thigh = leg_of(rig, side), pose.place(f"thigh_{side}")
         needed = heel_for(lambda up: np.linalg.norm(thigh - sole(rig, side, place, yaw, up)[1]) - longest)
@@ -725,7 +739,7 @@ def cut_at(sources: Sources, name: str, g: float, start: dict) -> Pose:
         turned(pose, between_keys(COILS[name], g)[0])
 
     if name.startswith("Great"):
-        for_two_hands(pose, name)
+        for_two_hands(pose, SQUARE.get(name, OPEN))
     else:
         held_chest(pose)
 
@@ -748,8 +762,9 @@ def cut_at(sources: Sources, name: str, g: float, start: dict) -> Pose:
     return watching(pose)
 
 
-def edge_rolls(poses: list, strike: float) -> np.ndarray:
-    """How far (rad) the sword hand of each pose has to be rolled about the blade for an edge to go ahead in the cut."""
+def edge_rolls(poses: list, strike: float, let: float) -> np.ndarray:
+    """How far (rad) the sword hand of each pose has to be rolled about the blade for an edge to go ahead in the cut; at the
+    ends of it, let be this far off."""
     hands = [(pose.place("hand_r"), pose.turn("hand_r")) for pose in poses]
     blades = np.array([carried(turn, np.array((0.0, 0.0, 1.0))) for _, turn in hands])
     knuckles = np.array([carried(turn, np.array((0.0, 1.0, 0.0))) for _, turn in hands])
@@ -769,7 +784,7 @@ def edge_rolls(poses: list, strike: float) -> np.ndarray:
     rolls = np.unwrap(rolls)
     # the edge behind the knuckles, when that is the one that is nearer
     rolls -= np.pi * np.round(rolls.mean() / np.pi)
-    late = LATE * np.array([1.0 - ease(key, first, max(at, first + 1)) + ease(key, at, max(last, at + 1)) for key in range(first, last + 1)])
+    late = let * np.array([1.0 - ease(key, first, max(at, first + 1)) + ease(key, at, max(last, at + 1)) for key in range(first, last + 1)])
     rolls -= np.clip(rolls, -late, late)
     keys, per = np.arange(len(poses)), RATE / FPS
     share = np.array([ease(key, max(first - ROLLED * per, 0.0), first) * (1.0 - ease(key, last, last + LET_GO * per)) for key in keys])
@@ -777,22 +792,24 @@ def edge_rolls(poses: list, strike: float) -> np.ndarray:
     return np.interp(keys, np.arange(first, last + 1), rolls) * share
 
 
-def edged(poses: list, strike: float) -> list:
-    """The poses with an edge of the blade ahead of it in the cut. The blade stays where it is and the hand goes round the
-    hilt; the forearm turns with it by half."""
-    for pose, roll in zip(poses, edge_rolls(poses, strike)):
-        if abs(roll) < 1e-4:
-            continue
+def rolled(pose: Pose, roll: float) -> Pose:
+    """The blade stays where it is and the hand goes round the hilt; the forearm turns with it by half."""
+    if abs(roll) < 1e-4:
+        return pose
 
-        shoulder, elbow, hand, turn = pose.place("upperarm_r"), pose.place("lowerarm_r"), pose.place("hand_r"), pose.turn("hand_r")
-        grip = np.array((0.0, 0.08, 0.0))
-        goal = times(about(carried(turn, np.array((0.0, 0.0, 1.0))), roll), turn)
-        pose.reach(("upperarm_r", "lowerarm_r", "hand_r"), hand + carried(turn, grip) - carried(goal, grip), elbow - (shoulder + hand) * 0.5)
-        way = unit(pose.place("hand_r") - pose.place("lowerarm_r"))
-        pose.bend("lowerarm_r", way, two_hands.rolled(goal, pose.turn("hand_r"), way) * 0.5)
-        pose.lay("hand_r", goal)
+    shoulder, elbow, hand, turn = pose.place("upperarm_r"), pose.place("lowerarm_r"), pose.place("hand_r"), pose.turn("hand_r")
+    grip = np.array((0.0, 0.08, 0.0))
+    goal = times(about(carried(turn, np.array((0.0, 0.0, 1.0))), roll), turn)
+    pose.reach(("upperarm_r", "lowerarm_r", "hand_r"), hand + carried(turn, grip) - carried(goal, grip), elbow - (shoulder + hand) * 0.5)
+    way = unit(pose.place("hand_r") - pose.place("lowerarm_r"))
+    pose.bend("lowerarm_r", way, two_hands.rolled(goal, pose.turn("hand_r"), way) * 0.5)
 
-    return poses
+    return pose.lay("hand_r", goal)
+
+
+def edged(poses: list, strike: float, let: float = LATE) -> list:
+    """The poses with an edge of the blade ahead of it in the cut."""
+    return [rolled(pose, roll) for pose, roll in zip(poses, edge_rolls(poses, strike, let))]
 
 
 WAYS = {name: smooth(cut[5]) for name, cut in CUTS.items()}
@@ -817,8 +834,10 @@ def made_cut(sources: Sources, name: str, start: Pose, hold: str) -> list:
             home = ease(g, chain, length)
             pose = stepped(pose, sources.guards[hold], home)
 
-            if name == "Turning_Cut":
-                raised(pose, home)
+            high = OVER_THE_LEG.get(name + hold, OVER_THE_LEG.get(name))
+
+            if high:
+                raised(pose, home, high)
 
         poses.append(pose)
 
@@ -830,8 +849,8 @@ def made_cut(sources: Sources, name: str, start: Pose, hold: str) -> list:
     return two_hands.on_hilt(poses, sources.guards[hold], start if blend > 0.0 else None, sources.guards[hold])
 
 
-# how far (rad) the sword arm rises on the way over his left leg
-OVER = 0.3
+# how far (rad) the sword arm rises on the way home over his legs, by the cut it comes from (of one hold only, when it is told)
+OVER_THE_LEG = {"Turning_Cut": 0.3, "Run_Slash_Dual": 0.6}
 # the thrust has no clip of theirs: drawn back to the right hip and driven through with the right foot (when, hips (his
 # left, up, ahead) and their turn, turn and lean of the chest, sword hand, elbow, blade, stance, other hand)
 THRUST = (11, 25, 36, 3.5)
@@ -903,21 +922,31 @@ def finish(sources: Sources, name: str, blow: list, hold: str) -> list:
         else:
             poses.append(sources.rig.pose(theirs, g))
 
-    return poses
+    return second_waits(sources, "", poses, poses[0].copy()) if hold == "_Dual" else poses
 
 
-def off_the_floor(poses: list, length: float, clear: float, hand: str = "hand_r") -> list:
-    """No point goes nearer than clear to the floor: the wrist lifts the blade as much as it takes."""
+def second_waits(sources: Sources, name: str, poses: list, start: Pose) -> list:
+    """The cut with a second weapon waiting in the left hand."""
+    # not at the top: it takes from this module, and each would wait for the other
+    import twin_wait
+
+    gives, aside = SECOND.get(name, (twin_wait.GIVES_WAY, ()))
+
+    return twin_wait.waiting(poses, "l", twin_wait.Stance(sources.guards["_Dual"]), RATE, gives, aside, start)
+
+
+def off_the_floor(poses: list, length: float, clear: float) -> list:
+    """The point goes no nearer than clear to the floor: the wrist lifts the blade as much as it takes."""
     made = [pose.copy() for pose in poses]
 
     for pose in made:
-        place, turn = pose.place(hand), pose.turn(hand)
+        place, turn = pose.place("hand_r"), pose.turn("hand_r")
         grip, way = place + carried(turn, np.array((0.0, 0.08, 0.0))), carried(turn, np.array((0.0, 0.0, 1.0)))
         least = (clear - grip[1]) / length
 
         if way[1] < least < 1.0:
             level = unit(way * (1.0, 0.0, 1.0)) * np.sqrt(1.0 - least * least)
-            pose.lay(hand, times(between(way, level + np.array((0.0, least, 0.0))), turn))
+            pose.lay("hand_r", times(between(way, level + np.array((0.0, least, 0.0))), turn))
 
     return made
 
@@ -930,7 +959,7 @@ def built(sources: Sources, hold: str) -> dict:
 
     def made(name: str, start: Pose) -> list:
         poses = thrust(sources, start, hold) if name == "Driving_Thrust" else made_cut(sources, name, start, hold)
-        clips[name + end] = off_the_floor(poses, *SECOND, "hand_l") if hold == "_Dual" else poses
+        clips[name + end] = second_waits(sources, name, poses, None if name in alone else start) if hold == "_Dual" else poses
 
         return clips[name + end]
 
@@ -954,6 +983,7 @@ def built(sources: Sources, hold: str) -> dict:
         made(name, on_feet(guard.copy(), guard.place("pelvis"), guard.turn("pelvis"), feet_at(sources.rig, feet, feet, {}, 0.0)))
 
     lengths = {name + long: off_the_floor(poses, *blade) for long, blade in LENGTHS.items() for name, poses in clips.items()}
+    lengths.update({name: off_the_floor(lengths[name], *ON_THE_BELT) for name in clips})
 
     # the wrist that lifts the point takes the hilt out of the other hand
     return {name: two_hands.again(poses, guard) for name, poses in lengths.items()} if hold == BOTH else lengths

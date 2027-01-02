@@ -8,7 +8,7 @@ const READY: Dictionary = MireClips.READY
 const CLIPS: Dictionary[StringName, Dictionary] = {
 	&"sink":
 	{
-		"seconds": 4.95,
+		"seconds": 2.89,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -66,46 +66,12 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[2.7, "ease", {"swell": Vector3(1, 1.3, 1)}],
-			# Caiu de volta, esparramado: a abertura.
-			[
-				2.95,
-				"in",
-				{
-					"swell": Vector3(1.52, 0.42, 1.44),
-					"hips": Vector3(30, 0, 0),
-					"hips_at": Vector3(0, -0.15, 0.02),
-					"chest": Vector3(22, 0, 0),
-					"head": Vector3(16, 0, 0),
-					"hand.L": Vector3(0.6, 0.4, 0.24),
-					"hand.R": Vector3(-0.6, 0.4, 0.24),
-					"foot.L": Vector3(0.06, 0, 0),
-					"foot.R": Vector3(-0.06, 0, 0)
-				}
-			],
-			[3.4, "ease", {"swell": Vector3(1.42, 0.48, 1.36)}],
-			[3.85, "ease", {"swell": Vector3(1.5, 0.43, 1.42)}],
-			[4.3, "ease", {"swell": Vector3(1.42, 0.48, 1.36)}],
-			[
-				4.6,
-				"out",
-				{
-					"swell": Vector3(0.9, 1.16, 0.9),
-					"hips": Vector3(4, 0, 0),
-					"hips_at": Vector3(0, 0, 0),
-					"chest": Vector3(0, 0, 0),
-					"head": Vector3(0, 0, 0),
-					"hand.L": Vector3(0.36, 0.6, 0.1),
-					"hand.R": Vector3(-0.36, 0.6, 0.1),
-					"foot.L": Vector3(0.03, 0, 0.03),
-					"foot.R": Vector3(-0.03, 0, 0.03)
-				}
-			],
-			[4.95, "ease", READY],
+			[2.89, "ease", READY],
 		],
 	},
 	&"deep_gulp":
 	{
-		"seconds": 4.75,
+		"seconds": 2.19,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -162,54 +128,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"hips_at": Vector3(0, -0.1, 0.16)
 				}
 			],
-			# Engasgou: o miolo à mostra.
-			[
-				2.3,
-				"ease",
-				{
-					"swell": Vector3(1.16, 0.94, 1.16),
-					"hips": Vector3(16, 0, -6),
-					"hips_at": Vector3(0, -0.05, 0.05),
-					"chest": Vector3(24, 8, 0),
-					"head": Vector3(24, 10, 0),
-					"hand.L": Vector3(0.32, 0.66, 0.34),
-					"hand.R": Vector3(-0.32, 0.66, 0.34)
-				}
-			],
-			[
-				2.55,
-				"line",
-				{
-					"swell": Vector3(1.3, 0.78, 1.28),
-					"chest": Vector3(30, -6, 0),
-					"head": Vector3(30, -10, 0)
-				}
-			],
-			[
-				2.8,
-				"line",
-				{
-					"swell": Vector3(1.14, 0.96, 1.14),
-					"chest": Vector3(20, 4, 0),
-					"head": Vector3(20, 8, 0)
-				}
-			],
-			[
-				3.05,
-				"in",
-				{
-					"swell": Vector3(1.42, 0.54, 1.38),
-					"hips": Vector3(26, 0, 0),
-					"hips_at": Vector3(0, -0.13, 0.04),
-					"chest": Vector3(26, 0, 0),
-					"head": Vector3(22, 0, 0),
-					"hand.L": Vector3(0.56, 0.4, 0.3),
-					"hand.R": Vector3(-0.56, 0.4, 0.3)
-				}
-			],
-			[3.6, "ease", {"swell": Vector3(1.48, 0.48, 1.42)}],
-			[4.1, "ease", {"swell": Vector3(1.4, 0.54, 1.36)}],
-			[4.75, "ease", READY],
+			[2.19, "ease", READY],
 		],
 	},
 }

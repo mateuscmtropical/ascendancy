@@ -1,0 +1,36 @@
+extends "res://tests/qa_cpu_series/painel.gd"
+## Controle diagnóstico: congelar o tempo de simulação SOMENTE ao preparar o terreno;
+## durante os quadros medidos toda a árvore original roda, sem trocar escolhas nem espécies.
+var setup_count: int = 0
+
+func _start_game() -> void:
+	seed(RANDOM_SEED)
+	super._start_game()
+
+func _wait_until_settled() -> void:
+	var start_us := Time.get_ticks_usec()
+	var iters := 0
+	var stable := 0
+	var stream := _hub._streamer
+	var horizon := _hub._horizon
+	var far := _hub._world.far_trees
+	while stable < 3 and Time.get_ticks_usec() - start_us < WORLD_LIMIT_MSEC * 1000:
+		# Chamar o mesmo carregador (trabalhadores reais e dados reais); não avançar
+		# quadros de física, IA, simulação de clima ou combate enquanto eles carregam.
+		stream._process(0.0)
+		horizon._process(0.0)
+		far._process(0.0)
+		var quiet: bool = _hub.is_settled() and stream._crown_jobs.is_empty() and stream._ground_jobs.is_empty() and stream._drop_jobs.is_empty()
+		stable = stable + 1 if quiet else 0
+		iters += 1
+		OS.delay_usec(1000)
+	setup_count += 1
+	print("PREFLIGHT prepare=",setup_count," stable=",stable," subcycles=",iters," ms=",(Time.get_ticks_usec()-start_us)/1000.0)
+	print("BENCH mundo pronto=%s em_ms=%d" % [stable >= 3, int((Time.get_ticks_usec()-start_us)/1000.0)])
+	if stable < 3:
+		get_tree().quit(71)
+		return
+	# Mesmo número de pulsos físicos para o servidor registrar as colisões já montadas.
+	for i in 6:
+		await get_tree().physics_frame
+	seed(RANDOM_SEED * 100 + setup_count)

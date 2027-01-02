@@ -102,11 +102,11 @@ func test_grass_and_clutter_stay_out_of_the_cores_only() -> void:
 	var outside: Vector2 = _camp.center + Vector2(_camp.core_half + 20.0, 0.0)
 
 	grass.clearing = clearing
-	assert_true(grass._is_town_ground(wall_foot), "no grass through the wall of a post")
+	assert_false(_is_turf(wall_foot), "no grass through the wall of a post")
 	assert_false(grass._is_town_tile(inside), "but its yard is green")
-	assert_true(grass._is_town_ground(_camp.center), "nor on the worn ground by the fire")
+	assert_false(_is_turf(_camp.center), "nor on the worn ground by the fire")
 	assert_false(grass._is_town_tile(outside), "grass on the cleared ground around")
-	assert_false(grass._is_town_ground(outside))
+	assert_true(_is_turf(outside))
 	assert_true(WildsClutter._is_excluded_by_clearing(_camp.center, clearing))
 	assert_false(WildsClutter._is_excluded_by_clearing(Vector2(300.0, 250.0), clearing))
 
@@ -198,3 +198,7 @@ func _streamer_at(spot: Vector2) -> WildsStreamer:
 	streamer.load_around(ground)
 
 	return streamer
+
+
+func _is_turf(spot: Vector2) -> bool:
+	return WildsRoadside.is_turf(_terrain.clearing, null, spot, 0.0)

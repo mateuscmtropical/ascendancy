@@ -12,8 +12,8 @@ const COLOR: Color = Color(0.86, 0.92, 1.0, 0.3)
 ## A fita começa nesta parte da lâmina (da guarda à ponta): da guarda, ela varria o peito no corte
 ## diagonal e parecia uma placa branca colada no corpo.
 const INNER_SHARE: float = 0.8
-## Room for a ribbon of 0.3 s at 144 frames per second.
-const MAX_SAMPLES: int = 44
+## Room for a ribbon of 0.5 s at 144 frames per second.
+const MAX_SAMPLES: int = 72
 ## Pedaços em curva entre um quadro e o outro: num golpe rápido a 30 quadros por segundo a arma anda
 ## um metro de um para o outro, e a fita reta parecia uma tábua dobrada.
 const CURVE_STEPS: int = 4
@@ -42,10 +42,16 @@ var overreach: float = 0.0
 ## Thin arcs beside the ribbon, each (from, to, strength): from its inner edge (0) to the point (1),
 ## or past it. They fade later than the ribbon, and what is left of a great cut is its lines.
 var echoes: Array[Vector3] = []
+## The blow that landed holds the arm (HitFreeze) and the ribbon with it: it takes no place and
+## grows no older.
+var waits: bool = false
+## How long after start_cut this blade is on its way, when another one strikes before it (s).
+var lag_seconds: float = 0.0
 
 var _base: Node3D
 var _tip: Node3D
 var _is_cutting: bool = false
+var _seconds_to_start: float = 0.0
 ## Cada amostra: base, ponta e idade em segundos.
 var _bases: PackedVector3Array = []
 var _tips: PackedVector3Array = []
@@ -70,7 +76,7 @@ static func is_cutting(fighter: UnarmedFighter) -> bool:
 		fighter.is_attacking() and UnarmedFighter.BLADES_BY_ATTACK.has(fighter.current_attack())
 	)
 
-	var lead: float = SwordFlow.lead_of(fighter.animation_of(fighter.current_move()))
+	var lead: float = FlowClips.lead_of(fighter.animation_of(fighter.current_move()))
 
 	return is_slashing and from_strike >= -lead and from_strike <= TAIL_SECONDS
 
@@ -102,6 +108,7 @@ func _catch_up() -> void:
 
 	if (
 		not _is_cutting
+		or _seconds_to_start > 0.0
 		or last < 0
 		or not is_instance_valid(_base)
 		or not is_instance_valid(_tip)
@@ -135,8 +142,28 @@ func look(material: Material, narrows: bool = false) -> void:
 	_narrows = narrows
 
 
+## A bit of ribbon of that material that only stands there, for who draws it before its time.
+static func sample(material: Material) -> MeshInstance3D:
+	var bit: MeshInstance3D = MeshInstance3D.new()
+	var strip: ImmediateMesh = ImmediateMesh.new()
+
+	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, material)
+
+	for corner: Vector2 in [Vector2.ZERO, Vector2.DOWN, Vector2.RIGHT, Vector2.ONE]:
+		strip.surface_set_uv2(Vector2.ONE)
+		strip.surface_set_color(Color.WHITE)
+		strip.surface_set_uv(corner)
+		strip.surface_add_vertex(Vector3(corner.x, corner.y, 0.0))
+
+	strip.surface_end()
+	bit.mesh = strip
+
+	return bit
+
+
 func start_cut() -> void:
 	_is_cutting = true
+	_seconds_to_start = lag_seconds
 	set_process(true)
 
 
@@ -164,10 +191,14 @@ func sweep() -> PackedVector3Array:
 
 
 func _process(delta: float) -> void:
+	if waits:
+		return
+
 	global_transform = Transform3D.IDENTITY
 	_age_samples(delta)
+	_seconds_to_start -= delta
 
-	if _is_cutting:
+	if _is_cutting and _seconds_to_start <= 0.0:
 		if (
 			is_instance_valid(_base)
 			and is_instance_valid(_tip)
@@ -185,7 +216,7 @@ func _process(delta: float) -> void:
 	_drop_old_samples()
 
 	# Cutting, _catch_up draws it just before the frame, with the blade where it is by then.
-	if not _is_cutting:
+	if not _is_cutting or _seconds_to_start > 0.0:
 		_draw_strip()
 
 	# Parada e já apagada: não gasta nada até o próximo corte.

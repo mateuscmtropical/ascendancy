@@ -44,7 +44,7 @@ static func land(
 	if move.has("clouds"):
 		SporeCloud.lay(creature, creature.global_position)
 
-	if move.get("slams", false) and count == (move["strikes"] as Array).size():
+	if hits_ground(move, count):
 		FallDust.burst(
 			creature.get_parent(),
 			creature.global_position + creature.global_basis.z * reach * move.get("dust_at", 0.5),
@@ -53,6 +53,13 @@ static func land(
 
 	_strike_body(creature, move, Vector4(strike.x, energy, reach, strike.w), count)
 	creature._feud.bite(Vector4(strike.x, energy, reach, strike.w))
+
+
+## O acerto de número count (de 1) bate no chão: o último (slams), ou o que slams diz.
+static func hits_ground(move: Dictionary, count: int) -> bool:
+	var which: Variant = move.get("slams", false)
+
+	return count == (which if which is int else (move["strikes"] as Array).size() if which else 0)
 
 
 ## A armadura viva mostra o golpe dela (ArmorStrikes) pelo que o herói fez dele.
@@ -116,10 +123,14 @@ static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
 	var arrow: CreatureArrow
 	var energy: float = CreatureArcher.ARROW_ENERGY * share
 	var chest: Vector3 = CreatureArcher.aim_at(creature)
+	var ahead: Vector3 = creature.global_basis.z
+
+	# Quem atira correndo pode estar de costas para ele.
+	if move.has("roams"):
+		ahead = creature._flat(chest - creature.global_position).normalized()
+
 	var from: Vector3 = (
-		creature.global_position
-		+ Vector3.UP * CreatureArcher.ARROW_HEIGHT
-		+ creature.global_basis.z * 0.5
+		creature.global_position + Vector3.UP * CreatureArcher.ARROW_HEIGHT + ahead * 0.5
 	)
 
 	from = ShotCharge.muzzle_of(creature, move, from)
@@ -132,7 +143,7 @@ static func _shoot(creature: Creature, move: Dictionary, share: float) -> void:
 		var target: Vector3 = from + (chest - from).rotated(Vector3.UP, angle)
 
 		if creature.tactics != null and creature.tactics.role == ArmorTactics.MAGE:
-			ArmorSpells.loose(creature, energy, target, from)
+			ArmorSpells.loose(creature, energy, target, from).binds = move.get("binds", 0.0)
 		else:
 			arrow = CreatureArrow.loose(creature, from, target, energy, _missile_of(creature))
 

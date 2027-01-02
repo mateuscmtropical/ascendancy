@@ -103,10 +103,18 @@ const WHITE_HOT_LIGHT_BOOST: float = 1.5
 ## Dust thrown along the ground: ring it starts from and puff size, in sphere radii.
 const DUST_RING_SHARE: float = 0.4
 const DUST_SIZE_SHARE: float = 0.35
+## Over stone it is fine dust (stone_dust): as many puffs, this much wider, and they keep to the
+## floor (m/s2 upwards). Small and thick they read as popcorn.
+const STONE_DUST_SPREAD: float = 4.0
+const STONE_DUST_RISE: float = 0.12
 ## How far above and below a hit on a creature the ground is looked for.
 const GROUND_PROBE_METERS: float = 4.0
-## The smoke puffs start rising when the fire starts to break (share of the sphere's life).
+## Off the surface that was hit, so the probe does not run down inside a wall.
+const GROUND_PROBE_LIFT: float = 0.3
+## The smoke puffs start rising when the fire starts to break (share of the sphere's life); in a
+## hall, where they come up soft, a little before, so the fire never leaves an empty room behind.
 const SMOKE_FROM_SHARE: float = 0.32
+const HALL_SMOKE_FROM_SHARE: float = 0.2
 ## The lightning bolt's hit (is_bolt) keeps its old sizes, in damage radii: lift of its centre
 ## (BURST_SIZE_SHARE * BURST_LIFT_SHARE) and flash quad side. The flash lasts FLASH_SECONDS in both.
 const BURST_SIZE_SHARE: float = 3.0
@@ -140,12 +148,21 @@ const BOOM_BOOST_DB: float = 7.0
 ## O rastro dentro da cratera sai: a caixa do decalque cortada pela cratera aparecia como quadrado.
 const TRAIL_CLEAR_SHARE: float = 1.3
 
+## The dust over a stone floor: a pale low haze with no outline (stone_dust.gdshader). The brown one
+## of the earth hung over the floor of a hall like biscuits.
+@export var stone_dust: Material
+## The smoke of a burst under the vault of a hall, seen from a few steps away: soft, and lit by the
+## lamps there. The drawn puffs of the open (smoke_puff.gdshader) are black paper so close.
+@export var hall_smoke: Material
+
 var energy: float = 0.0
 ## Quem arremessou: fica fora do queimado.
 var caster: Node3D
 ## Raio da tempestade (LightningStrikes): o estrago da bola, mas sem a bola de poder nem o estouro
 ## dela (pedido do dono); fica o clarão, as faíscas e a fumaça, e o trovão é da Storm.
 var is_bolt: bool = false
+## Burst inside a closed hall (FireballSpell.is_indoors).
+var is_indoors: bool = false
 
 ## Alvo travado: o voo curva de leve até ele (HOMING_DEGREES_PER_SECOND), sem virar um míssil.
 var homing_target: Node3D
@@ -298,18 +315,22 @@ static func glow_color_for(charge_ratio: float) -> Color:
 func set_charge(charge_ratio: float) -> void:
 	var radius: float = ball_radius_for(charge_ratio)
 	var heat_shift: float = heat_shift_for(charge_ratio)
+	var blue: float = blue_heat_for(charge_ratio)
+	var glow: Color = FAINT_GLOW_COLOR.lerp(
+		FULL_GLOW_COLOR, clampf(charge_ratio, 0.0, 1.0)
+	).lerp(OVER_GLOW_COLOR, blue)
 
 	_set_ball_radius(radius)
 	_orb.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_flames.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_swirl.set_charge(charge_ratio, radius, heat_shift)
-	_set_blue_heat(blue_heat_for(charge_ratio))
-	_rings.follow(radius, glow_color_for(charge_ratio))
+	_set_blue_heat(blue)
+	_rings.follow(radius, glow)
 	_glow.light_energy = (
 		lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio) + _flare * FLARE_ENERGY
 	)
 	_glow.omni_range = lerpf(MIN_GLOW_RANGE, MAX_GLOW_RANGE, charge_ratio)
-	_glow.light_color = glow_color_for(charge_ratio)
+	_glow.light_color = glow
 
 
 ## A carga chegou a este nível (FireballLevels): os anéis dele em volta da bola.
@@ -446,14 +467,17 @@ static func _is_surface(collider: Object) -> bool:
 
 
 func _ground_below(point: Vector3) -> Vector3:
+	return _floor_at(point).get("position", point)
+
+
+func _floor_at(point: Vector3) -> Dictionary:
 	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
 		point + Vector3.UP * GROUND_PROBE_METERS,
 		point + Vector3.DOWN * GROUND_PROBE_METERS,
 		Destruction.WORLD_LAYER
 	)
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
 
-	return hit.position if not hit.is_empty() else point
+	return get_world_3d().direct_space_state.intersect_ray(query)
 
 
 ## Cova chamuscada no chão de cratera, se foi nele que a bola bateu; noutra superfície, mancha de
@@ -512,13 +536,21 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	var tween: Tween = create_tween().set_parallel(true)
 	var pace: float = burst_seconds_for(energy) / SPHERE_SECONDS
 	var snap: float = minf(pace, SLOWEST_OPENING)
+	var below: Dictionary = _floor_at(origin + normal * GROUND_PROBE_LIFT)
+	var along: Transform3D = Transform3D(Basis(Quaternion(Vector3.UP, normal)), origin)
+	var dust_size: float = radius * DUST_SIZE_SHARE
 	var smoke_delay: float
+
+	# In a hall the ring and the dust run along its floor, whatever the ball hit: upright, on a wall
+	# of niches and pillars, the ring showed as white panes.
+	if is_indoors:
+		along = Transform3D(Basis.IDENTITY, below.get("position", origin))
 
 	_sphere_radius = radius
 	_sphere_seconds = SPHERE_SECONDS * pace
 	_burst_origin = origin
 	_burst_normal = normal
-	smoke_delay = _sphere_seconds * SMOKE_FROM_SHARE
+	smoke_delay = _sphere_seconds * (HALL_SMOKE_FROM_SHARE if is_indoors else SMOKE_FROM_SHARE)
 	_orb.visible = false
 	_glow.visible = false
 	_swirl.stop()
@@ -528,15 +560,14 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	# Burst particles are already visible with nothing lit: a particle that becomes visible asks the
 	# render thread whether it is idle and waits for it (GPUParticles3D, 4.7).
 	_sphere.visible = true
-	_shock.visible = true
+	_shock.visible = not is_indoors or not below.is_empty()
 	_flash.visible = true
 	_light.visible = true
 	_burst.global_position = _burst_origin + normal * _sphere_radius * SPHERE_LIFT_SHARE
-	_shock.global_transform = Transform3D(
-		Basis(Quaternion(Vector3.UP, normal)), _burst_origin + normal * 0.05
-	)
+	_shock.global_transform = along.translated_local(Vector3.UP * 0.05)
 	_flash.scale = Vector3.ONE * _sphere_radius * SPHERE_FLASH_SHARE
 	_light.omni_range = _sphere_radius * SPHERE_LIGHT_RANGE_SHARE
+	_sphere.set_instance_shader_parameter(&"indoors", float(is_indoors))
 	# Before the first shape: it lights the burst with the charge's light share.
 	_set_charge_amounts(FireballSpell.charge_for(energy))
 	_shape_sphere(0.0)
@@ -548,11 +579,18 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	# From the ball's middle: the puffs fill the volume the ball leaves as it eats itself away.
 	_smoke.global_position = _burst.global_position
 	_smoke.speed_scale = 1.0 / pace
-	_dust.global_position = _burst_origin + normal * 0.3
+	_smoke.material_override = hall_smoke if is_indoors else null
+	_dust.material_override = _dust_over(below.get("collider"))
+
+	if _dust.material_override != null:
+		dust_size *= STONE_DUST_SPREAD
+		dust_process.gravity = Vector3.UP * STONE_DUST_RISE
+
+	_dust.global_position = along * (Vector3.UP * 0.3)
 	_dust.speed_scale = 1.0 / pace
 	dust_process.emission_ring_radius = _sphere_radius * DUST_RING_SHARE
-	dust_process.scale_min = _sphere_radius * DUST_SIZE_SHARE
-	dust_process.scale_max = _sphere_radius * DUST_SIZE_SHARE * 1.8
+	dust_process.scale_min = dust_size
+	dust_process.scale_max = dust_size * 1.8
 	_sparks.restart()
 	_burst_embers.restart()
 	_debris.global_position = _burst_origin + normal * 0.3
@@ -567,6 +605,10 @@ func _play_burst(radius: float, origin: Vector3, normal: Vector3) -> void:
 	tween.tween_callback(_shock.hide).set_delay(SHOCK_SECONDS * snap)
 	tween.tween_interval(maxf(LINGER_SECONDS, smoke_delay + _smoke.lifetime * pace))
 	tween.chain().tween_callback(queue_free)
+
+
+func _dust_over(ground: Object) -> Material:
+	return stone_dust if GroundSurface.of(ground) == GroundSurface.Kind.STONE else null
 
 
 ## The burst sphere at age (0 to 1 of its life): opens fast from the hit point, white-hot for an

@@ -1,0 +1,266 @@
+{
+  "base_runtime": "91d8a35e",
+  "order": [
+    "A3",
+    "B3",
+    "B4",
+    "A4"
+  ],
+  "durations_us": {
+    "A3": {
+      "forecast": 154498,
+      "projectiles_close": 322980,
+      "projectiles_empty": 14958,
+      "projectiles_spread": 256501,
+      "ribbon22": 23421,
+      "ribbon4": 5903,
+      "ribbon48": 49581,
+      "tracker0": 706,
+      "tracker1": 47487,
+      "tracker13": 454888,
+      "tracker5": 157406
+    },
+    "B3": {
+      "forecast": 195102,
+      "projectiles_close": 335111,
+      "projectiles_empty": 12169,
+      "projectiles_spread": 196478,
+      "ribbon22": 14956,
+      "ribbon4": 4115,
+      "ribbon48": 46238,
+      "tracker0": 1005,
+      "tracker1": 14705,
+      "tracker13": 27726,
+      "tracker5": 15069
+    },
+    "B4": {
+      "forecast": 137498,
+      "projectiles_close": 299447,
+      "projectiles_empty": 14668,
+      "projectiles_spread": 232734,
+      "ribbon22": 13766,
+      "ribbon4": 5115,
+      "ribbon48": 27465,
+      "tracker0": 698,
+      "tracker1": 9560,
+      "tracker13": 18411,
+      "tracker5": 8903
+    },
+    "A4": {
+      "forecast": 171567,
+      "projectiles_close": 368757,
+      "projectiles_empty": 16002,
+      "projectiles_spread": 271611,
+      "ribbon22": 25241,
+      "ribbon4": 6210,
+      "ribbon48": 54444,
+      "tracker0": 738,
+      "tracker1": 47345,
+      "tracker13": 973827,
+      "tracker5": 153283
+    }
+  },
+  "signatures": {
+    "A3": {
+      "capsules": [
+        2694,
+        "7b0836dc81272f60b2e3a050a028700f16d636d2ed89ba67782de8b059193d16"
+      ],
+      "forecast": [
+        1563,
+        "f83098a95faefb62e9f867b54b4697154d274ed9759ddc39a2103e5d1865a96b"
+      ],
+      "projectiles_close": [
+        3000,
+        55818
+      ],
+      "projectiles_empty": [
+        0,
+        0
+      ],
+      "projectiles_spread": [
+        861,
+        19803
+      ],
+      "ribbon22": [
+        "(2.0, 0.6, 0.452463)",
+        1
+      ],
+      "ribbon4": [
+        "(4.0, 0.2, 0.16808)",
+        1
+      ],
+      "ribbon48": [
+        "(8.0, 0.4, -0.346333)",
+        1
+      ],
+      "tracker": "49dfb8660509251fec89d483985dfd46f5cda0a12937570c9cfd769ff19ea0b8",
+      "vertex_stream": "60d13788d7b7ba7536ae738797c8c9af420a07a26211d7e3e8be93ace8301d00"
+    },
+    "B3": {
+      "capsules": [
+        2694,
+        "7b0836dc81272f60b2e3a050a028700f16d636d2ed89ba67782de8b059193d16"
+      ],
+      "forecast": [
+        1563,
+        "f83098a95faefb62e9f867b54b4697154d274ed9759ddc39a2103e5d1865a96b"
+      ],
+      "projectiles_close": [
+        3000,
+        55818
+      ],
+      "projectiles_empty": [
+        0,
+        0
+      ],
+      "projectiles_spread": [
+        861,
+        19803
+      ],
+      "ribbon22": [
+        "(2.0, 0.6, 0.452463)",
+        1
+      ],
+      "ribbon4": [
+        "(4.0, 0.2, 0.16808)",
+        1
+      ],
+      "ribbon48": [
+        "(8.0, 0.4, -0.346333)",
+        1
+      ],
+      "tracker": "49dfb8660509251fec89d483985dfd46f5cda0a12937570c9cfd769ff19ea0b8",
+      "vertex_stream": "60d13788d7b7ba7536ae738797c8c9af420a07a26211d7e3e8be93ace8301d00"
+    },
+    "B4": {
+      "capsules": [
+        2694,
+        "7b0836dc81272f60b2e3a050a028700f16d636d2ed89ba67782de8b059193d16"
+      ],
+      "forecast": [
+        1563,
+        "f83098a95faefb62e9f867b54b4697154d274ed9759ddc39a2103e5d1865a96b"
+      ],
+      "projectiles_close": [
+        3000,
+        55818
+      ],
+      "projectiles_empty": [
+        0,
+        0
+      ],
+      "projectiles_spread": [
+        861,
+        19803
+      ],
+      "ribbon22": [
+        "(2.0, 0.6, 0.452463)",
+        1
+      ],
+      "ribbon4": [
+        "(4.0, 0.2, 0.16808)",
+        1
+      ],
+      "ribbon48": [
+        "(8.0, 0.4, -0.346333)",
+        1
+      ],
+      "tracker": "49dfb8660509251fec89d483985dfd46f5cda0a12937570c9cfd769ff19ea0b8",
+      "vertex_stream": "60d13788d7b7ba7536ae738797c8c9af420a07a26211d7e3e8be93ace8301d00"
+    },
+    "A4": {
+      "capsules": [
+        2694,
+        "7b0836dc81272f60b2e3a050a028700f16d636d2ed89ba67782de8b059193d16"
+      ],
+      "forecast": [
+        1563,
+        "f83098a95faefb62e9f867b54b4697154d274ed9759ddc39a2103e5d1865a96b"
+      ],
+      "projectiles_close": [
+        3000,
+        55818
+      ],
+      "projectiles_empty": [
+        0,
+        0
+      ],
+      "projectiles_spread": [
+        861,
+        19803
+      ],
+      "ribbon22": [
+        "(2.0, 0.6, 0.452463)",
+        1
+      ],
+      "ribbon4": [
+        "(4.0, 0.2, 0.16808)",
+        1
+      ],
+      "ribbon48": [
+        "(8.0, 0.4, -0.346333)",
+        1
+      ],
+      "tracker": "49dfb8660509251fec89d483985dfd46f5cda0a12937570c9cfd769ff19ea0b8",
+      "vertex_stream": "60d13788d7b7ba7536ae738797c8c9af420a07a26211d7e3e8be93ace8301d00"
+    }
+  },
+  "samples_per_version": 2,
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "render": "headless Dummy, safe single render thread",
+  "taskset": "4-8",
+  "note": "Single thread GDScript wall-time per microprobe, not the global CPU gate or GPU FPS.",
+  "forecast_settle_same_process_us": [
+    [
+      "a",
+      240811,
+      50000
+    ],
+    [
+      "b",
+      175845,
+      50000
+    ],
+    [
+      "b",
+      172694,
+      50000
+    ],
+    [
+      "a",
+      239333,
+      50000
+    ],
+    [
+      "b",
+      171358,
+      50000
+    ],
+    [
+      "a",
+      241776,
+      50000
+    ],
+    [
+      "a",
+      245140,
+      50000
+    ],
+    [
+      "b",
+      169986,
+      50000
+    ]
+  ],
+  "software_raster": {
+    "canvas_per_revision": [
+      640,
+      492
+    ],
+    "samples": 3,
+    "different_pixels": 0,
+    "rgb_sha256": "e2294b3cebe0aad7d654bb3d5cfec31f2d62753eaac0a13ec5948e754ec650bf",
+    "method": "Orthographic CPU projection of captured Godot GDScript per-vertex data; not Forward+."
+  }
+}

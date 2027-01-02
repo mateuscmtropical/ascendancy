@@ -36,7 +36,6 @@ const BAR_SECONDS: float = 6.0
 const HELD_SHARE: float = 0.45
 ## Folga de 2 m: o cristal já aparece no lugar.
 const CRYSTAL_FOLLOW_DISTANCE: float = KarmaCrystal.SHOWN_UP_TO + 2.0
-const NOTICE_REAR: float = -0.3
 const SHAKE_DEPTH: float = 0.15
 const SHAKE_RATE: float = 40.0
 ## Seguram os modelos abertos: sem isto o próximo bando lia do disco de novo (bandido, mais de 1 s).
@@ -94,6 +93,8 @@ var _flinch_tween: Tween
 ## Carrega o modelo: o bote com salto (CreatureLeap) o levanta do chão.
 var _lift: Node3D = Node3D.new()
 var _feet: CreatureFeet
+## Os clipes de passo por rumo, de quem os tem (armadura viva).
+var _gait: ArmorGait
 ## O passo de agora corre para trás (-1) ou para a frente (1).
 var _stride_way: float = 1.0
 var _leap_tween: Tween
@@ -213,16 +214,16 @@ func wind_up(seconds: float, speed: float = 1.0, is_heavy: bool = speed < 1.0) -
 
 ## Viu o jogador: o "!" por seconds e o corpo empina e volta.
 func notice(seconds: float) -> void:
-	var rear: Tween = create_tween().set_trans(Tween.TRANS_QUAD)
-
 	if _notice_mark == null:
 		_notice_mark = CreatureBodyTables.make_notice_mark(_top)
 		add_child(_notice_mark)
 
 	_notice_seconds = seconds
 	_notice_mark.visible = true
-	rear.tween_property(self, "rotation:x", NOTICE_REAR, seconds * 0.25).set_ease(Tween.EASE_OUT)
-	rear.tween_property(self, "rotation:x", 0.0, seconds * 0.5).set_ease(Tween.EASE_IN_OUT)
+
+	# A armadura viva já desperta com o corpo inteiro.
+	if not _model is LivingArmorModel:
+		CreatureFlinch.rear_up(self, seconds)
 
 
 func is_notice_shown() -> bool:
@@ -274,17 +275,19 @@ func _find_head() -> void:
 
 
 ## O bicho recuou push (m, no mundo): o corpo desliza até lá freando, tombando para longe do golpe
-## (CreatureFlinch). Devolve push, para quem empurra somar à posição do bicho. Segurado no broquel
-## (is_held), só cede um pouco por trás dele, sem sair do lugar.
+## (CreatureFlinch). Devolve o que coube até a parede, para quem empurra somar à posição do bicho.
+## Segurado no broquel (is_held), só cede um pouco por trás dele, sem sair do lugar.
 func slid(push: Vector3, is_held: bool = false) -> Vector3:
-	var local_push: Vector3 = (get_parent() as Node3D).global_basis.inverse() * push
+	var creature: Creature = get_parent() as Creature
+	var own: Basis = (get_parent() as Node3D).global_basis.inverse()
+
+	_flinch(own * push, HELD_SHARE if is_held else 1.0)
 
 	if is_held:
-		_flinch(local_push, HELD_SHARE)
 		return Vector3.ZERO
 
-	_push_tween = CreatureFlinch.throw(self, _push_tween, local_push, CreatureFeet.can_step(_feet))
-	_flinch(local_push)
+	push = push if creature == null else CreatureShape.short_of_walls(creature, push)
+	_push_tween = CreatureFlinch.throw(self, _push_tween, own * push, CreatureFeet.can_step(_feet))
 
 	return push
 
@@ -302,12 +305,15 @@ func die(pick: int, done: Callable, burned: bool = false) -> void:
 	var clip: StringName = clips[pick % clips.size()]
 
 	_leave_fight()
+	CreatureBodyTables.take_in_weapons(_model, _meshes)
 
 	if burned:
 		# The fading mark of an earlier blow would take the silhouette off with it.
 		_blow_mark.clear(_lay_over)
 		CreatureVanish.show_in_fire(self, _meshes)
 
+	# A armadura que dorme tem a animação desligada: morta de um golpe só, ficava de pé para sempre.
+	_animation_player.active = true
 	_animation_player.speed_scale = 1.0
 	CreatureFlinch.fall(_animation_player, clip, BLEND_SECONDS)
 	_raise_dust_at(FallDust.thud_seconds(_animation_player.get_animation(clip)))
@@ -323,6 +329,7 @@ func _raise_dust_at(seconds: float) -> void:
 
 func _raise_dust() -> void:
 	CreatureBodyTables.raise_dust(self, _top)
+	CreatureBodyTables.sound_the_fall(self, _model)
 
 
 func _lie_then_vanish(done: Callable, burned: bool = false) -> void:
@@ -342,10 +349,13 @@ func death_clips() -> Array[StringName]:
 
 ## Some no efeito (sai dos alvos da trava e esconde a barra, se ainda não saiu) e chama done.
 func vanish(done: Callable, burned: bool = false) -> CreatureVanish:
-	var meshes: Array[GeometryInstance3D] = _meshes.duplicate()
+	var meshes: Array[GeometryInstance3D]
 
 	if _push_tween != null:
 		_push_tween.kill()
+
+	CreatureBodyTables.take_in_weapons(_model, _meshes)
+	meshes = _meshes.duplicate()
 
 	if _model == null:
 		meshes.append(_capsule)
@@ -378,28 +388,9 @@ func _leave_fight() -> void:
 		_crystal.visible = false
 
 
+## O clipe do passo de agora. O corpo de um chefe o troca para sair do golpe andando.
 func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
-	var clip: StringName
-
-	if _animation_player == null:
-		return
-
-	if _is_busy and not CreatureFlinch.gives_way(_animation_player, ground_speed):
-		return
-
-	_is_busy = false
-
-	if _species == Creature.Species.WOLF:
-		clip = CreatureStride.wolf_gait(ground_speed, _model_scale * scale.x)
-	else:
-		clip = CreatureBodyTables.gait_clip(_animation_player, ground_speed, walk_speed, is_wary)
-	_animation_player.speed_scale = (
-		_stride_way
-		* CreatureStride.playback_speed(_model_name, clip, ground_speed, _model_scale * scale.x)
-	)
-
-	if _animation_player.current_animation != clip and _animation_player.has_animation(clip):
-		_animation_player.play(clip, BLEND_SECONDS)
+	CreatureStride.show_step(self, ground_speed, walk_speed, is_wary)
 
 
 func _play_once(clip: StringName, speed: float = 1.0) -> void:

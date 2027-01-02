@@ -60,7 +60,7 @@ static func every_material() -> Array[StringName]:
 
 
 static func drops_of(
-	species: Creature.Species, rng: RandomNumberGenerator, burned: bool
+	species: Creature.Species, rng: RandomNumberGenerator, burned: bool, role: String = ""
 ) -> Array[StringName]:
 	var material: StringName = LOOT_BY_SPECIES[species]
 	var extra: Dictionary = EXTRA_BY_SPECIES.get(species, {})
@@ -70,7 +70,10 @@ static func drops_of(
 	if not extra.is_empty() and rng.randf() < extra["chance"]:
 		drops.append(extra["item"])
 
-	gear = GearRoll.drop_for(species, rng)
+	if species == Creature.Species.LIVING_ARMOR:
+		gear = GearRoll.KeepSets.drop(role if role != "" else "warrior", rng)
+	else:
+		gear = GearRoll.drop_for(species, rng)
 
 	if not gear.is_empty():
 		drops.append(gear)

@@ -1,0 +1,361 @@
+dominio	arquivo	sha256	funcoes	callbacks	sort	group	collections	xform	alloc	texture	math	io	timing
+core	core/game_exit.gd	1d480ff94967e8857d3cdd380c508b52b92185cb8a028eb59867abe38876b617	4	_ready,_notification	0	0	0	0	0	0	0	0	0
+core	core/game_settings.gd	a984e0784b72267f49f8361a981825ee4976d60ec726bd9b6b5c50e2426280af	34	_ready	0	0	2	0	2	0	0	3	0
+core	core/input_hints.gd	9fdd7b6a33c80de041a28e3dffe75cae0f71191f27f62b71e2a8b454fb2589ca	2		0	0	0	0	0	0	0	0	0
+audio	features/audio/ambient_calls.gd	9fc3f6348d624c0e360276097be64edaff5681efcb6c703591313297e981b71d	3	_ready	0	0	0	2	2	0	0	0	0
+audio	features/audio/animal_sounds.gd	468e20de55fd35eb74c704c7833edfc245848cf1962548d53400088d7bd8d305	8	_ready,_physics_process	0	0	0	4	2	0	1	0	0
+audio	features/audio/cleave_hearing.gd	92d5c008d6e0446b08b3256544c0024ba39af2b908768f9d3f1f72883905c455	12	_ready,_process	0	0	0	0	2	0	0	0	0
+audio	features/audio/explosion_hearing.gd	0c759f2893043b554bff028688dcf13e1b252d0ea2d896a37b47548cf0854891	42	_ready,_process	0	0	0	0	3	0	0	0	0
+audio	features/audio/fireball_hearing.gd	a83c813c366752c72e37519c6aec72259047074bb3d74e99c30bd8fb76f9fa04	7	_ready,_process	0	0	0	0	1	0	0	0	0
+audio	features/audio/footstep_player.gd	0a1425cbe2342d3d730c75e5c77a9e61218655cb2fc2894ed06642cafbc0a700	4	_ready,_physics_process	0	0	0	0	0	0	1	0	0
+audio	features/audio/ground_surface.gd	afb6f4cc2c78869ccb626f03c89e80772c28cda8c157698010c86354421ddd98	1		0	0	0	0	0	0	0	0	0
+audio	features/audio/soundscape.gd	f8142e73455a900b2bf00dd7c4b9ae3d61b82b01aeb775a919af6d256fc51428	28	_ready,_process	0	0	0	2	9	0	1	0	0
+audio	features/audio/tag_ground_surfaces.gd	f8d83cc7fad979c4b8459bebfe4f391e9cd38a70f63a35c29f02634375463ccc	2		0	0	0	0	0	0	0	0	0
+audio	features/audio/voice_budget.gd	e4803be931c443cdde7c76e8711676ed3a4beca2ac5cb9322a88280af8b97604	2		0	0	0	0	0	0	0	0	1
+audio	features/audio/water_voices.gd	13bdd7db07011d07d7dcab6d2bd6bc03e91ce3bdd57e2c3593ad46bd1e5b1725	7	_ready,_process	0	0	0	2	2	0	0	0	0
+boot	features/boot/boot.gd	b789c38b2182f4dc45f609ee9f7a83051c7432f41b5d46132d4326c0fb4fe6a5	10	_ready	0	0	0	0	3	0	0	0	15
+boot	features/boot/loading_screen.gd	2174d8853a189c86c84cb0eb1191fe3608dd12c531fe795edc4822dc7f39a9bf	11	_ready,_process	0	0	0	0	10	0	0	0	1
+boot	features/boot/render_primer.gd	bb77126be26ad7bbaca67a7b3b2272c4793935c13796c04c3f3c0a0e38d5c308	5	_ready	0	0	0	0	10	0	0	0	0
+combat	features/combat/area_spell.gd	b09569550111675a01375d81646f646babc27cdc390e8cf5cbdb2380d264cb0c	14	_ready	0	0	0	5	1	0	5	0	0
+combat	features/combat/attack_windows.gd	c628895252afa68831e9d0f4b3bcb268de1c341a0a7fc78ed3a71d8a1700d484	6		0	0	0	0	0	0	0	0	0
+combat	features/combat/blade_energy.gd	6147003fb67ea77a58731e4b305fcbd1edeb61e05355be89d83c845abbdc026e	9	_ready,_process	1	0	2	0	1	0	1	0	0
+combat	features/combat/blade_trail.gd	eab040402ca3b3deb1e81b15c9d1fbf520ddf79c60b157bc4a04b0535d0ec25c	24	_process	0	0	0	7	2	0	3	0	0
+combat	features/combat/blast_forecast.gd	a488401cdb1e93c0724abe464ce687d6eb315cb47bf2fc673c45651ac5c4be54	2		0	0	0	0	0	0	0	0	0
+combat	features/combat/blow_author.gd	1e7b708bdadfea2420982ebdcdee1ef19ee6b106023227244d780ddffd635ecb	1		0	0	0	0	0	0	0	0	0
+combat	features/combat/blow_contact.gd	7cb8b0712533c9799c9ba7c4ebe501cdba12e3b79733427e97415e41b7d74632	4		0	0	0	2	0	0	1	0	0
+combat	features/combat/blow_flourish.gd	bf499b509103c1bcf76731a160295021479be7795df7519805125223bade4904	2		0	0	0	0	0	0	0	0	0
+combat	features/combat/blow_impact.gd	3f187096d621f167dd4edf598fb9528634fc0c68f1e5690f7f6bb3f014b5f399	1		0	0	0	0	0	0	5	0	0
+combat	features/combat/blow_sounds.gd	b735a29ff40231afb8abf74b3e76599e8e490f2d4848b1c838cdd4c14ab02908	4		0	0	0	0	1	0	0	0	0
+combat	features/combat/blow_step.gd	6b981fb8fbe21c68bd0eb3d06f4c4d48e343f37bcb6f256929111b57504cff94	4		0	0	0	0	0	0	1	0	0
+combat	features/combat/blow_track.gd	68cfdc1bd163fbf79d371dae11599bab0e454cd12b5078dc31bc88bb689afe40	7		0	0	0	0	2	0	0	0	0
+combat	features/combat/blow_travel.gd	08b12c03ff87b2f3f07dd67e068da7a0b0085e592d74970cfa830acd126bcddc	8		0	1	0	4	0	0	10	0	0
+combat	features/combat/charge_circles.gd	9ff048ac4844cd0acb932368afbf27024124665a06450bbf72f22be06837bfa3	5		0	0	0	0	0	0	0	0	0
+combat	features/combat/cleave_drawing.gd	bb8f376653c429265ca37fc8500b6fadf20b4237954b238e414256cb4504f3bc	13	_ready,_process	0	0	0	0	9	0	0	0	0
+combat	features/combat/cleave_frame.gd	cbb2e20d55e82c20b554b1098c3137471add7ee76ee18f602e13ab96b836decb	5	_ready	0	0	0	0	0	0	0	0	0
+combat	features/combat/cleave_sight.gd	a16203f6f9636a6900e8979d23237b794233bc0ae3e77853e036c4c5c2057c59	5		0	0	0	0	0	0	4	0	0
+combat	features/combat/cleave_spell.gd	575973e325705483e3b0c6b71a83187c0a98855c4af00b7513413af80718cbe4	25	_ready,_physics_process	0	0	1	6	5	0	7	0	2
+combat	features/combat/cleave_stroke.gd	86f5a24af98ce3d086c22844080324f4c330acb26234ef956a65c8a93b6aae00	11		0	0	2	0	0	0	3	0	0
+combat	features/combat/combat_feel.gd	c905cd191082b161a7bef63dc2e4e839474cf04cb8a48dccf59dc588b96a99b8	3		0	0	0	0	0	0	0	0	0
+combat	features/combat/combo_rhythm.gd	f80901b5688e0066e31e8bc12e4810da12ed994d9f16c98b796088bbb6de0f56	7		0	0	0	0	0	0	0	0	0
+combat	features/combat/dragon_body.gd	bb4a9f747aee935e241554b7b6726b51f68ffb2a17d70f5e824c6a696b639d17	8		0	0	1	0	4	0	0	0	0
+combat	features/combat/dragon_clock.gd	badb81d2ad706292c95a26fff536497635219458445460a231c58247852847fd	3		0	0	0	0	0	0	0	0	0
+combat	features/combat/dragon_effect.gd	214b4203644a0fdaf5ba10310eb77e5f05310f370b90d0c7b8fe8f9dbb829fe7	22	_ready,_process	0	0	1	1	16	0	0	0	0
+combat	features/combat/dragon_path.gd	e198ec3b390ed685a93e074e0baf81641b6af7ff410ed77a7139064daec38697	15		0	0	1	0	0	0	4	0	0
+combat	features/combat/dragon_spell.gd	13ac0ba522f5e27985c47698ef06afa61d1d0ada0e438633d8ff98d1a57a3c78	22	_ready,_physics_process	0	0	0	4	4	0	0	0	5
+combat	features/combat/explosion_spell.gd	ff2db90aa1e5fe12643fdc2ed6d9ab0bed99ae0429b04fbfb2e81ffab754cc96	28	_ready,_physics_process	0	0	0	10	3	0	2	0	3
+combat	features/combat/fighter_moves.gd	e9945cffa321ca104359d573a40929c4b63d093b8527b014ae927346064932ba	0		0	0	0	0	0	0	0	0	0
+combat	features/combat/fireball.gd	e2399e48c319e417238ff426b04b3bd6c5c4a2d6f8edebff952b401461e9e53c	32	_ready,_physics_process	0	0	0	14	2	0	2	0	0
+combat	features/combat/fireball_charge_burn.gd	f6c5a34ceeb456dcc7d568ca602465c2710e336df8d410a9785c44aa9e69c015	7		0	3	0	2	0	0	0	0	0
+combat	features/combat/fireball_cinders.gd	daf2a0c6e4880822e2caef29eb02a3f69eb75ad0acd9d4cc220ce7db8846fca2	5	_physics_process	0	0	0	5	3	0	1	0	0
+combat	features/combat/fireball_levels.gd	436e0aeeb9a3706ea0ec2d3f14a558d1f9aae526b1427404ec93bc7970430841	10		0	0	1	0	0	0	0	0	0
+combat	features/combat/fireball_path.gd	2e8046103260e3ee738b1eb170556f361c23a39439674b461a757ede1d323255	7		1	1	0	1	2	0	1	0	0
+combat	features/combat/fireball_power_voice.gd	729b5fe1dd9431c72e04f8cecc99124e34a18845d428dda95d99b8ab86f3d956	7	_ready	0	0	0	2	2	0	1	0	0
+combat	features/combat/fireball_rings.gd	2803709be651bccdc9e5d98c959045328ab3e68ed1da3db37b4603ac53e00514	8	_ready,_process	0	0	0	0	3	0	0	0	0
+combat	features/combat/fireball_sounds.gd	75c8f7823ebdcf6250749cf0397ce3f1fe3ef9e286d58841015791726e51ce3b	4		0	0	0	0	0	0	0	0	0
+combat	features/combat/fireball_spell.gd	3d8d4e37f7c10d35c20a8bab36877c70c2653cb60d87d107baf02a564f09186e	27	_ready,_process,_physics_process	0	0	0	5	6	1	4	0	1
+combat	features/combat/fireball_swirl.gd	4e29d8d3295bee838cd10baf21c55aa72f4f0deae9c027ea925a54ab86c92d12	11	_ready,_process	0	0	0	0	2	0	1	0	0
+combat	features/combat/fireball_trail.gd	19d1ba92a6c6e6e506fe72e5c0ed2e54dfad4ac4644a2c6a599b364d7838c1ee	13		0	3	0	3	0	0	4	0	0
+combat	features/combat/ground_blast.gd	46efad0bdd07ace5f256f38d16b419f9ce8c5d9f4e39bb6fd4ffb08d61471218	11		0	3	0	1	3	0	1	0	4
+combat	features/combat/hit_freeze.gd	779b53d239dd81a9a93e0d8ba7552583d728c098a91a7621351fa7fc1e27b6bb	9		0	0	0	0	0	0	0	0	0
+combat	features/combat/hit_sparks.gd	164489e7fa7b1f0bbd72ccd8a63b51fb055a296681e96e703e675c414d6ece08	20		0	0	0	0	11	0	2	0	0
+combat	features/combat/hit_stop.gd	f52cddb11238be3f4e9b9243d48239fe72acf4d3b8bbf48f0df2331f13dec3d3	4		0	0	0	0	0	0	0	0	2
+combat	features/combat/impact_frame.gd	813136452f11ca37b9223666d7c9ded667f3ea79e42f101cce06fe3fef661668	21	_ready	0	0	1	0	2	0	0	0	0
+combat	features/combat/impact_tuning.gd	68fcf1b3b4cc2d6ff6443cac00b370cb8072aa76e55354ee7f9ee3f6cdf1e3fa	1		0	0	0	0	0	0	0	0	0
+combat	features/combat/karma_crystal.gd	af89e88d63e57767a8892faf62856746e9cb293a751bfac01c567e5e9a3c0600	10	_ready	0	0	0	0	4	0	0	0	0
+combat	features/combat/knight_power_import.gd	d0d1e1ab8bfd86a2a1d727f7bfd34596a4d94f7729e2af574cbaa038422041a7	4		0	0	0	0	2	0	0	0	0
+combat	features/combat/move_costs.gd	3777e3708a3e4294c5d6405031f0de99c7369c03f8633bd7d0d1a2ed3f1ed384	0		0	0	0	0	0	0	0	0	0
+combat	features/combat/move_times.gd	45a99074d7b6bc1d8b5e8f2e2e8f6d1929ba3f6350de5ccc5bb3a8a799f011ff	0		0	0	0	0	0	0	0	0	0
+combat	features/combat/moveset_blows.gd	a1aac01901b3d4b96a2c5c203a16d2aefb94c525d24287b2f17afcb08d916e63	1		0	0	0	0	0	0	0	0	0
+combat	features/combat/power_wisps.gd	41258a64314aecb39c65ffe7dc65f31abc596e418bbd37ed1f45ba321439e668	12	_ready,_process	0	0	0	5	2	0	4	0	0
+combat	features/combat/shot_bloom.gd	9b2bb663238aa8e9318ca64b169736c0c4dafcd8630b09eed424406084436914	18	_ready	0	0	0	0	10	0	4	0	0
+combat	features/combat/shot_contact.gd	df4d7835043367fc62a9c4df1a6b2468cbbbd6c48fb9d8c3d01b3edc5e168303	13		0	1	1	2	2	0	3	0	0
+combat	features/combat/soft_aim.gd	e6d256ffe993fb285f6ea34db2f45182f6b69ad5b5f7d6bd8249332e06b393bc	6		0	1	0	7	0	0	6	0	0
+combat	features/combat/spell_grade.gd	a16e275b5ad0fa41ac296ed198fda3d8a662a5c893333661c6000e9c6de6c4d6	17	_ready,_process	0	0	0	0	2	0	0	0	0
+combat	features/combat/strike_glint.gd	ba1aac78213df704a409c79ec0a0d08c80262f4dfb86e333722b20b2d5d21a79	3		0	0	0	0	3	0	0	0	0
+combat	features/combat/tidewake_move.gd	387a1803e6d84e7d353108834c9c4be9e93293c169a3f07632781501d159b767	4		0	0	0	0	0	0	0	0	0
+combat	features/combat/unarmed_fighter.gd	264a61e30a198fbf3f747f0ee567e9aba9eb51433a6c408b9dc66bb1bc4e9277	38		0	0	0	0	5	0	1	0	0
+combat	features/combat/vitals.gd	803346c11330ddda7d48d210c45235aff7db2bafe39b4d58456f64cbd071efc2	23	_ready,_process	0	0	0	0	0	0	0	0	0
+combat	features/combat/wielded_weapon.gd	8878998b58eae8853a3b9f0e5ac72a0e2556374a525f2a41118d51d8d8a602d4	2		0	0	0	0	2	0	0	0	0
+inventory	features/inventory/bag_grid.gd	b7f8586a07dec94a851b0b37450abff8fa89a37d8eb4d9bd215783b10fd0def6	8	_ready	0	0	1	0	4	0	0	0	0
+inventory	features/inventory/bag_rail.gd	f3fdc99be8d5e505cebe3c0748cad6bd0702ac51875708596c0cb1720cf003d0	4	_ready	0	0	1	0	1	0	0	0	0
+inventory	features/inventory/creature_loot.gd	15f8268bd6126eb5b6acdfa886ab8fbdf2d21d96cad9c79757bf0a1b54c87578	3		0	0	5	0	0	0	0	0	0
+inventory	features/inventory/first_blow.gd	795b782971ec37a4c7343d77d1f9ecf372d2a1c60562998d8e15a9541060d151	1		0	0	0	0	0	0	0	0	0
+inventory	features/inventory/gathered_items.gd	47a64c7f7e0763fd29eb8fbcf4f0f089a80dc0fee7a1c8956b541cfa27142d29	0		0	0	0	0	0	0	0	0	0
+inventory	features/inventory/gear_roll.gd	c637e53750f0bc07341e28b632411720e9e9675d96669512ff52660805dddd65	7		0	0	3	0	0	0	0	0	0
+inventory	features/inventory/hero_doll.gd	8df728242388323b4c5e293fbaeb7774564257ffefe7be044ddad38d047b511d	14	_ready	0	0	0	0	13	0	0	0	0
+inventory	features/inventory/hero_stage.gd	9ce8beef641b42086558e02264260e77398a6cb650037e1da616b102be187ef3	16	_ready	0	0	1	1	11	0	0	0	0
+inventory	features/inventory/hero_totals.gd	8c8ce0195464feeef20b846cee264f134fc3b943947d42d943b1a780a29d8bdf	7	_ready	0	0	0	0	1	0	0	0	0
+inventory	features/inventory/inventory.gd	9e638b2eaad711c6a627bcf5421c5397d4848d9ab213b62a3736d33fc878e4d8	25	_ready	2	0	7	0	4	0	0	0	0
+inventory	features/inventory/inventory_detail.gd	fe496f76317927f9eb189bf669a2afef9656936bd2f3a0b0be2db516d9f97fcb	19	_ready	0	0	2	0	9	0	0	0	0
+inventory	features/inventory/inventory_screen.gd	3edb73e9b001c34134b9d2b3f7ac52b6fe6a2574ef5a9a5a5471b8778d2833d4	34	_ready,_unhandled_input,_input	0	0	2	0	8	0	0	0	0
+inventory	features/inventory/inventory_sounds.gd	150662b728042427dd5d8c44252bf9b7bf01140a02809ff56063235fd31967ab	2	_ready	0	0	0	0	1	0	0	0	0
+inventory	features/inventory/inventory_style.gd	396c6966798444b3d73b9635166dcabeae8429e8332f89eb59ce557737daa6dd	13		0	0	0	0	14	0	0	0	0
+inventory	features/inventory/item_card.gd	0d838c93c66359bc8908c83e51101008733a8731efa4754521a1c552f322753a	18		0	0	0	0	9	0	1	0	0
+inventory	features/inventory/item_catalog.gd	e5b318b8d513275568bffcf58aa34fcfcaaca966db159d7c68b85a195b133bd6	10		0	0	0	0	0	0	0	0	0
+inventory	features/inventory/item_icons.gd	d6ad7501663967ebf7863e29f1c026dd1700b1bde2a97c8c6a59449a79cbfcd0	14	_ready,_process,_notification	0	0	0	1	8	0	0	0	0
+inventory	features/inventory/item_labels.gd	8d9ab24d9205ce62d4c8a380e510938fa7596e8855d6f7e0ed1146e3cf007d5f	0		0	0	0	0	0	0	0	0	0
+inventory	features/inventory/item_marks.gd	f17d5f86bc3c3dfed9923d1a2d0a12add5ea7a88f122f9c7f515c1304bde7860	7		0	0	0	0	0	0	0	0	0
+inventory	features/inventory/item_stats.gd	8b0d8abc0a3a7b45eb1a59d8ea6dd5c8463edd3e755fcf679a419d86fa7f0ff4	8		0	0	0	0	2	0	0	0	0
+inventory	features/inventory/jewels.gd	2b86518f7e81a4c2441c08dc63dabc1d4bfb0eee2174b69b4ebedb01fb15e0cd	0		0	0	0	0	0	0	0	0	0
+inventory	features/inventory/quick_use_wheel.gd	4c3182bccda88509c55f559aeacb55469bb39a8551cc61b20708f29ab5394aee	22	_ready,_process,_unhandled_input,_input	0	0	2	1	10	0	0	0	1
+inventory	features/inventory/star_row.gd	9ae770072d461d410bc950fd95b9a42ea6da5ef219fd345a0356b3048933c9bc	5	_draw	0	0	0	0	0	0	0	0	0
+inventory	features/inventory/tab_symbol.gd	89fa02cbc99f615e45b4a98c18870df0311aea1752677a6bfa35bfca4bb882cd	6	_draw	0	0	0	0	0	0	2	0	0
+inventory	features/inventory/temper.gd	387ad0525ad336b31793ac1396df98b3bf40472cec8956ed6b93420f8ec73684	9		0	0	1	0	2	0	1	3	0
+inventory	features/inventory/worn_gear.gd	ac83dc354fba84e7308e532ed599c568cdf9b6d056721f8cd5f51d3f185dd406	6		0	0	2	0	0	0	0	0	0
+magic	features/magic/aimed_hand.gd	f300a4652a6f1ec114477090e6a20d69bef678eb5ddfb20a63ef2f173b853b25	6		0	0	0	2	0	0	5	0	0
+magic	features/magic/arrow_rain.gd	a21919c7b786e96ce21e219302034bf2d64dda3e045b915255d13597d2dbb02c	5	_ready,_physics_process	0	0	0	4	5	0	1	0	0
+magic	features/magic/black_burn.gd	26eaa7616a72c2da9f057ef76a499f1ad95115d2a4710c206b8cac4fe3fbed09	7	_process,_physics_process	0	0	0	3	4	0	0	0	0
+magic	features/magic/black_fire.gd	0774767268e65cdd4b11dffd1dd342df6596dc3dcd64e56a96b2493b90857fca	14		0	0	2	3	8	0	1	0	0
+magic	features/magic/black_fire_hit.gd	501e5a926ffb7b38b61881b27c0d45935fde343bcbab2a1e5e8acd3ed8ca59b5	2		0	0	0	3	2	0	1	0	0
+magic	features/magic/black_mantle.gd	c2e3d5a7bd25525012121865c98526e39c2b34fa198952701366c827314be154	5	_process	0	0	0	6	3	0	2	0	0
+magic	features/magic/black_skin.gd	a389a6bc05117acbf30f2e3f583a5d7f15d06eb40f559ef7d16408c872b54037	10	_process	0	0	0	0	1	0	0	0	0
+magic	features/magic/bow_dance.gd	b1b5b84d86e578941269ce6c04868cd7354847a10e3db3676f728828d4c255a9	8		0	0	0	0	2	0	0	0	0
+magic	features/magic/bow_flash.gd	43fb1bc88e059fa47e6fb77185c178e7861635fe0e2fea675c3d09c37aeae402	11		0	0	0	0	10	0	5	0	0
+magic	features/magic/bow_pose.gd	61097e52bc707fa43069d08b957345e949187a4af95a1cf8e03a24d1dd0c7fcf	16		0	0	0	5	0	0	15	0	0
+magic	features/magic/bow_shape.gd	fb2e0c647bfecb8c52fb2bc636275b814272317c8abfb6b3a5c1dcf17afa1ebb	14		0	0	0	0	3	0	4	0	0
+magic	features/magic/bow_sparks.gd	0c5ba19f85e7cb488c058ccfea9ee1bd09c0d4665850d1f9f35e574cf3256365	5		0	0	0	2	3	0	2	0	0
+magic	features/magic/bow_spell.gd	2899e00cf7dbe1a3043fb7cc9b2ccd31e6c28d4b36ad64c3fec518b311d81777	34	_ready	0	0	0	12	5	0	3	0	0
+magic	features/magic/charge_look.gd	acc3819e1b006f547b311c5d64febfb9572171ea0a82e45e6a6e72b5b6980fd5	1		0	0	0	0	0	0	0	0	0
+magic	features/magic/charge_signs.gd	3eba1ba95c37d6ffdd2937e24473aa42a6fa10d8238de9e22cad29613f8830bc	14	_ready	0	0	0	9	9	0	1	0	0
+magic	features/magic/chill.gd	77ba010c7717ce57bc1c3742b56cfadd3143b5558fd04efca2e81cdfb2d1ce65	8	_physics_process	0	0	0	0	2	0	0	0	0
+magic	features/magic/conjured_weapon.gd	739345048f3d45de898c7aa7e5b14e8dc3d7518ff3a4fc0f2072d211761f8336	30	_ready,_process	0	0	0	0	0	0	0	0	0
+magic	features/magic/eclipse_bearing.gd	5a9800674ced24053b171f844ba19de364519edc6d24b6948f0e5776d79795a8	14		0	0	4	9	0	0	9	0	0
+magic	features/magic/eclipse_blade.gd	2d938fced42b111ae69845d55edde3c24ec84a10d2feb20653708d71b5ff8924	4	_process	0	0	0	0	4	0	0	0	0
+magic	features/magic/eclipse_blows.gd	e515c1c55d3816b8bbf35895c6a79281a1d377ef3616995922ca01a450010aab	10		0	0	0	0	2	0	3	0	0
+magic	features/magic/eclipse_charges.gd	a747c53fa8b1f55d911a8c5a633cd89c6955dbd80d93fb734ae57b190470a265	6		0	0	0	0	3	0	1	0	0
+magic	features/magic/eclipse_crush.gd	038e551a53d4204af63e8668a9004dc5ac99dc41490376998bed3b1793961100	3	_process	0	0	0	1	5	0	1	0	0
+magic	features/magic/eclipse_fists.gd	9b6b918edaef5bde778ebec082679e7b3fc1f1bae9f1a9ba523f4c830d43c2a5	1		0	0	0	0	0	0	3	0	0
+magic	features/magic/eclipse_halo.gd	3114d4dad8b082937d33936fb2ce8e933f233211a79a8222f1fa0f1f212758c9	2		0	0	0	0	2	0	0	0	0
+magic	features/magic/eclipse_motion.gd	e05fc0bb61e77749195c2aa8d4b81e5303ee096ece93ae71a9b56684984246ae	24	_process	0	0	0	19	11	0	1	0	0
+magic	features/magic/eclipse_pose.gd	9571f5919329f1b1ba8c52a0144aff9547587becc7eff38e535803147ba6fb30	25		0	0	0	5	2	0	14	0	0
+magic	features/magic/eclipse_slash.gd	59ab9bb77d6c59d9f7773782c27f4a2949d8422db88adfc40c07ded5caff6eff	4		0	0	0	2	2	0	3	0	0
+magic	features/magic/eclipse_spell.gd	25dd7f53e6b65316e020960dea1e3131c61906759469a2ba860913d4cc1eb527	21		0	0	0	6	7	0	0	0	0
+magic	features/magic/eclipse_swing.gd	1bce8713245fe8511f92125fbbb3eb5b36bef795e5a16a3037feb8f7fa3c0101	9		0	0	0	0	0	0	1	0	0
+magic	features/magic/eclipse_taps.gd	c83765611e501ce91c24a294dc2a48c74d915d1f081c49987a89bff53256876a	6		0	0	0	0	4	0	3	0	0
+magic	features/magic/eclipse_wave.gd	8a974afe2858dab2f014a644e819f8829321edd0ace10510b1564cdb3fa1810e	6	_process	0	1	2	2	8	0	0	0	0
+magic	features/magic/frost_spell.gd	a664c10cab3ef60f1027ad762525ff9d7397bde36fb565fef3388ffb0b5d73cf	7		0	0	0	3	2	0	1	0	0
+magic	features/magic/frost_spike.gd	d2caee8a96e5604a794534eb034ff796a52f0d41d80599ec4a0e2355b9968596	22		0	0	0	8	14	0	4	0	0
+magic	features/magic/gust_spell.gd	868bd9ea56dc865cbddf28408c41dfb4f5ecb081959e0d89637acda6f7da89de	10		0	0	1	6	4	0	5	0	1
+magic	features/magic/gust_wave.gd	514f8bb5302af0f91390fb43fa0b39fa52cd5b9a4ac613348ed75b44a047fce0	7		0	0	0	0	4	0	0	0	0
+magic	features/magic/gust_whirl.gd	9bd30b1d861aa85f8c665d84b01aa3d25f5bb6dfa29e1ebf65e6898c8500f64d	10	_physics_process	0	0	0	11	4	0	5	0	0
+magic	features/magic/heavy_buckle.gd	b6dcd195583318ce445eb3f6c59295046f8d9badf00c2641ab5af0c9cc22b343	6		0	0	0	1	2	0	1	0	0
+magic	features/magic/heavy_fall.gd	bd83df9fee2d4659329f08cb5f5d090e3a4f2cf3390d8e0ae963c2636d6aefcd	6	_process	0	0	0	1	1	0	0	0	0
+magic	features/magic/magic_arrow.gd	4b5294f6a8a1e5e5aacc819f07ecf015cca52b578e0d1282524868eebb28e011	15	_physics_process	0	0	0	5	9	0	3	0	0
+magic	features/magic/quick_cast.gd	a17f609c88cccd6594126a03ce79b93ec8ea6d1c1cc4164a7ab2ddd1dd81f569	38	_ready,_input,_unhandled_input,_process,_physics_process	0	0	0	8	2	0	4	0	0
+magic	features/magic/quick_contact.gd	0f5052b22121c3a7b0480787232bca3c0957a4bff7b52e08b2b18dc1094dc62b	3		0	0	0	2	0	0	1	0	0
+magic	features/magic/quick_gesture.gd	43930b9d60dfc328f737e3b628d4cce70b8cc784c5794b8e3e2384d8790cdb94	2		0	0	0	0	0	0	0	0	0
+magic	features/magic/quick_spell.gd	a118631cac2f336d5c0715636cfd6d318e87421536b5cd4ef18646cf5ba9114e	25	_ready	0	0	0	0	3	0	0	0	0
+magic	features/magic/quick_spell_numbers.gd	7eb246f32f78d6a3e815ae8de3088b8b53504a3bed3436e47cecc185a93560e6	7		0	0	0	0	0	0	0	0	0
+magic	features/magic/spell_burst.gd	30c6f82bfaf174bde3eda820c7c28d3a7639b7c79fa1ac802d7b7b0a35559c9e	12		0	0	0	0	7	0	1	0	0
+magic	features/magic/spell_dust.gd	cd19d1929ea5d827a668e6dea9d8b4e40edb6fa9b24d17c29e9481820ee97066	12	_ready,_process	0	0	0	3	11	0	2	0	0
+magic	features/magic/spell_ribbon.gd	5eeb474e131d94dcf3fe2814aa67d563633988dad3aca00db1857125224cebf5	7	_ready,_draw	0	0	0	1	2	0	1	0	0
+magic	features/magic/spell_touch.gd	27d990a68d21c2f27749b72b7f4f3f7f6e351b06d840240c0dcf3062c095b9d9	6		0	2	0	4	1	0	2	0	0
+magic	features/magic/spirit_bow.gd	8fcad5168a4ec95008289e2c0652cbdfd4e76695c00056a4b6db716a92190e18	19		0	0	0	1	18	0	3	0	0
+magic	features/magic/star_dart.gd	fea3ef06364a8a106d42db18a491bf98ad55779be2643e182f7d816ae20d9564	19	_ready,_physics_process	0	0	0	17	8	0	6	0	0
+magic	features/magic/star_dart_spell.gd	55b568cf04e3059eae71fefd6d0459c96cf02c7ce6a6b103b164360472c1f8bd	4		0	0	0	1	1	0	4	0	0
+magic	features/magic/volt_arc.gd	d1ca0f0346cde8770bb16fa3b6bc2424552ba9602792e110292fa96353ca333c	14	_process	0	0	0	3	9	0	7	0	0
+magic	features/magic/volt_field.gd	99cc77c3dbc9f01ea7388ef7022ab781b9697278b560b83c3b978edcee86e02e	7	_ready,_process	0	0	0	4	11	0	0	0	0
+magic	features/magic/volt_snap_spell.gd	4e4ff2af679aec8ada81d207a2afa277b016869874fbb7f21f04096fb82e9a63	12		0	0	1	4	2	0	1	0	0
+magic	features/magic/volt_storm.gd	9c1e24bc3ebcda3da3e2afc8bb2faacad4edc70c85931ae4b8d22d102a10c47f	5	_process	0	0	0	3	1	0	1	0	0
+map	features/map/explored_map.gd	a4193f06ff51a9ea11c6f893c53f8958dd43c6ef74e324c9fbc983b1220ebdbc	10		0	0	1	0	1	6	1	2	3
+map	features/map/travel_landing.gd	1508c5fb767dac9a584dd87f626a1d8295a4bc213bfc45c79eedda3da47a8e42	3		0	0	0	0	0	0	1	0	1
+map	features/map/world_map_screen.gd	2e31c4c7a534956bc6bccec4e761e77837982adfd2c4c0ec1e000809412cf2ea	26	_ready,_process,_input,_unhandled_input	0	0	2	4	4	0	0	0	0
+mobs	features/mobs/archery_kit.gd	0d1310b72e54e1581517ad07146db29b8303bb23f5ed8634ece0711ceb11e29a	19		0	0	2	0	4	0	4	0	0
+mobs	features/mobs/armor_soul.gd	4a66a51ac4044a799c0f7138ae66c69d0317471178b9552986085a6b2189ac71	20	_ready,_process	0	0	0	2	15	0	1	0	0
+mobs	features/mobs/armor_spells.gd	897b066db888105a6a01b5d7d796019e1111364b6fee3189dec4a345cd16fc59	10	_ready,_process,_physics_process	0	0	0	11	13	0	4	0	0
+mobs	features/mobs/armor_strikes.gd	a7040592bfcf9db5e181bd36dff68844a5de0b4c311817f6c4f7654900b6073d	22	_ready,_process	0	0	0	18	12	0	5	0	0
+mobs	features/mobs/armor_tactics.gd	e0701f6d4dc112cdcb12359b679214c79c90f562806fa286031694630ada43ea	16		0	0	0	19	1	0	6	0	0
+mobs	features/mobs/art_model.gd	2178960205cd929b212cdc645249105ec434d866375799552a10ae2d206942d9	21	_process	0	0	1	5	4	0	4	0	0
+mobs	features/mobs/arts/archer_clips.gd	4dfdad0000b90948b4edc2f21b51c30ab840f513d7479313ed8bcafb5e00d2e0	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/armor_arts.gd	84fcc17e4d0b69491aa027d4dbce95934fdf8bff88df2ca679c3b46df6179883	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/art_body.gd	a0e8a152fa23e6a1b1060e8257a04ab2fadd3146ca02194cd80726bf525a37bb	13		0	0	2	0	1	0	3	0	0
+mobs	features/mobs/arts/art_book.gd	c612fc0325900ab8d354507cb69d6521d1df9451962765e6004adb164dd4581d	2		0	0	3	0	0	0	0	0	0
+mobs	features/mobs/arts/art_strike.gd	9e47706782c9a2975becf1ce4cb41e082f1cd42511340df7f96975549f291fc3	6		0	0	0	8	0	0	0	0	0
+mobs	features/mobs/arts/beast_arts.gd	6553270009eec9fa92ec1e263fffa2d894adf24bf4c40124a6ee247cc943e0c2	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/bell_arts.gd	2df5e70a6f62f9dca1274ffa15ee861656760f1329dd04081186751ff213d2dd	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/blade_arts.gd	a03cb13d22b23f3b8f031e0d57f255c149396f8f2307fc408659d2c82f042c9d	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/cap_arts.gd	0c2cab794ad58d7593724232cf771f7ffe033f10328ed4a6b3551354f005f711	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/creature_artist.gd	b225ebe5e7e85a4ab8007fbab7f7e8e17ef09896850574ae42974af3a30a6e02	24		0	0	1	8	3	0	0	0	0
+mobs	features/mobs/arts/creature_feet.gd	7763f9f4ac753938b63a5fb3d584fc7efbe8dcb8c7ef453160558fd980acae1b	9		0	0	0	7	3	0	5	0	0
+mobs	features/mobs/arts/crossbow_clips.gd	77bfabb443dbfefb395ffd0f130754a95d26c54c29c9b07a3c0ff9037098e13f	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/goblin_arts.gd	3f5ad2e7371043bd09416f318bf44ed198fc6c182855e6837b471c5172391945	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/hero_pose.gd	e843d5c38b15f59c07ffb7d55a34235044bf9eec4d65c4a9ad9f6913e3aaeb58	7		0	0	3	0	1	0	2	0	0
+mobs	features/mobs/arts/hoar_arts.gd	52510d3bd3d6041aa2824eae5e869e82c321f5b99e940ea185f26731bc768804	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/hop_lean.gd	f68128a5e85787da83408508cb1a7b3046681375ec1008190bc009ed0731dded	4		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/jaw_arts.gd	970ded864af71f88ef37bcd6403b4648478ed40d53a1614b3a03fad8704e189d	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/melee_cadence.gd	4f0bec50e59cd40e379fa4689cd6278d76055739ab6492131e2d4b86af49e946	4		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/pack_hunt.gd	2a3fd23b5c78a1548221796aadc79da42f9e5122f3674cbf21f542ca3d66e7fb	5		0	0	0	3	0	0	1	0	0
+mobs	features/mobs/arts/planted_legs.gd	263957c6e7f64eacb86240186ac8f484a6c7c2efdba6ae725b4a3011a89ec9b9	12		0	0	0	0	0	0	8	0	0
+mobs	features/mobs/arts/shell_arts.gd	bee68dc8a9ddac086971aca6bbe10a17f431c95c45ac80ee01b5ea6851ba6adb	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/shot_charge.gd	09a7b8accb27b2a3e97b712e3d8e32b240324113b03dae5459a6f9265b4dbd27	7	_ready,_process	0	0	1	5	2	0	3	0	0
+mobs	features/mobs/arts/shot_streak.gd	b13d1d159e60c4331c6c5cc08e7b475ce6a3040f775e3398c296eb361404ff50	3	_ready,_process	0	0	0	3	2	0	3	0	0
+mobs	features/mobs/arts/slime_arts.gd	a83bff4c8d213a563f12f9e5f748b5639e1e5f3d49b26364c6f8b90f8ec73bff	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/slime_clips.gd	f3dd2db82ea6f16f3d285348d47f868f47bec14fac6cb6a67226a809ccb386e0	8		0	0	1	0	0	0	0	0	0
+mobs	features/mobs/arts/small_clips.gd	0f501b3f376b23f160e952b273025e1f6a202580aea16d95e5f51200b92c7796	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/staff_clips.gd	1ce12a1318d65c72da543a318a53b410e0ad01b6a7a8c7e8bc785542cd98246b	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/strike_sequence.gd	743a69b53926e084503d122bd0dfe6b5ca8cc8e4137670839aae1e0698d73ddc	3		0	0	0	0	1	0	0	0	0
+mobs	features/mobs/arts/wing_arts.gd	ddde02df89371a17ef8e4f6871541d625350dc056f32219b16172754e75e10fb	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/arts/wolf_rhythm.gd	eab5289361d45d40ea360ab1ee261b8e2c542b00b5532eb1444fc532dede8672	1		0	0	3	0	0	0	0	0	0
+mobs	features/mobs/arts/worm_arts.gd	e6832cdc535be4d19f4bd342043687322950e37cd559d669d4a7b7a3594b39ed	0		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/bandit_chief_model.gd	c8552b26cb1043b96e18da4d89bfac3564fe1ffd984b24a0aa6b95bd969e98de	2	_ready	0	0	0	0	0	0	0	0	0
+mobs	features/mobs/bandit_model.gd	154793a5f87b8bfdd0d9b8792aaab19cb604d1bbee65cd20dfe5fa489169cf35	7	_ready	0	0	2	0	3	0	0	0	0
+mobs	features/mobs/blow_mark.gd	27ca5d1ed3d34b310476f55ac59e4ce9d66a718b6af2e9743c7017e388b48a17	8		0	0	0	2	2	0	5	0	0
+mobs	features/mobs/blow_ribbons.gd	7e259e8f8b3c55732a1ca0ed8a85496550a9d406153fd9bfae4acbc571b59c5a	9		0	0	2	0	3	0	0	0	0
+mobs	features/mobs/boitata.gd	849c10b72262d34b5f01a56687b1b8bb8cf4636bb48ebd9e9f649b41d73d635b	31	_ready,_process,_physics_process	0	0	0	9	8	0	7	0	0
+mobs	features/mobs/boitata_body.gd	85628a58d78d954acd3054ab6ca7f45544e56d7282b2e67c6d1bd00cf315f0a5	13		0	0	0	0	0	0	11	0	0
+mobs	features/mobs/boitata_brain.gd	cd2f4dccb5576af99a97199ed6697c566317624ce88282edda9f6b1753572dfd	14		0	0	0	0	1	0	2	0	0
+mobs	features/mobs/boitata_fire.gd	9d584a28a813d90f6925d286c4b1e25256d0070675335329d00120fe9204cdbb	10	_ready	0	0	0	3	0	0	2	0	0
+mobs	features/mobs/boitata_gait.gd	b75d1721f3e4e9d697d47b94451a8daa9775068140167f10004d3821b87572fb	7		0	0	0	0	0	0	7	0	0
+mobs	features/mobs/boitata_hide.gd	be9bfd1d25f9ce55fff157fe3134d5e290c45c780ede56bdd35e51d18d0fccc9	6	_ready	0	0	0	1	2	0	2	0	0
+mobs	features/mobs/boitata_lair.gd	503986859af3da4db63f78a87ce6738116f5a17c1f342b5eb998259ad72d418f	10	_ready,_physics_process	0	0	0	1	3	0	1	0	0
+mobs	features/mobs/boitata_sounds.gd	eecb07989a98f06aab39796fa606adb13d9260e2808eaa604b6659b668c58508	7	_ready	0	0	0	2	0	0	2	0	0
+mobs	features/mobs/boitata_trail.gd	311cd8255a3f53d56a48546fc86f60f4bf07c802f14ef1cc4f2fa790aa6d3263	7		0	0	0	0	0	0	3	0	0
+mobs	features/mobs/bone_chain.gd	48a8c61c4ba8d05408385861c8fe9fbb771cd3fd044c5fb222e08e85811401a7	5		0	0	0	1	2	0	7	0	0
+mobs	features/mobs/brinebell_model.gd	6ff363273ba4accad2c4b8f107594082146922e82988f92323f083064696f8b8	16	_ready	0	0	0	6	4	0	1	0	0
+mobs	features/mobs/camp_bands.gd	4a8afc94315de9cd61606f52467936b68a77dcf248c816d53bb78009144630c8	5		0	0	2	0	1	0	0	0	0
+mobs	features/mobs/cap_tactics.gd	fddc36f2eb2d3a72756c184027df6873056b80a38669394ff0328a50717362c4	5		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/carter_goblin.gd	8130eb85d347c233e1bd15f049fbb8be55c79b14fb312280cdeed665b540c239	4	_physics_process	0	0	0	7	1	0	1	0	0
+mobs	features/mobs/creature.gd	2758b66b43d15215f3b4f2791d66dcb0e89e469249c42742ce607e7e6fb2b4fa	30	_ready,_physics_process	0	0	0	21	9	0	5	0	0
+mobs	features/mobs/creature_archer.gd	5ccd59559499d32897f2c1dd29f177e3914eae23115d4295586b79db74034b84	2		0	0	0	4	0	0	2	0	0
+mobs	features/mobs/creature_arrow.gd	b03142da42e94f65adb60f412de4b4471ba2b3520e4623a61f912d8899ad037f	16	_ready,_physics_process	0	1	0	15	6	0	7	0	0
+mobs	features/mobs/creature_blows.gd	6162ac7b57432fa93942e8c3dc1ddc536d5b4074ea9a6aec2396cddbc64eaf49	10		0	0	0	2	0	0	1	0	0
+mobs	features/mobs/creature_body.gd	e59f4d1b94d1925c0c274244acaa6963281d9ce8c39e21b3f7560ae1aa2c3d4e	38		0	0	2	1	7	0	0	0	1
+mobs	features/mobs/creature_body_tables.gd	f0f55357bd99760cf4329d8c97a13485b1166ce4228bb58f09f8a4d8611b815e	13		0	0	1	4	7	0	0	0	0
+mobs	features/mobs/creature_coat.gd	8217a85a6cf3550f8a1e7d4bbfe1439ca27c67c0fa8d9dab5af5b133b0a1fdd6	4		0	0	1	0	0	0	0	0	0
+mobs	features/mobs/creature_ease.gd	da940ec5b18c463fc7e4356c8c269cc34a1ef86fbf7043f2dada98929cb273f0	12		0	0	0	13	0	0	3	0	0
+mobs	features/mobs/creature_feud.gd	38676e7112c8b7b6b712381159dd36208b4bca7d39d07b097fea8449a9b6b666	14		0	1	0	6	0	0	3	0	0
+mobs	features/mobs/creature_flinch.gd	d270c67683b9166666caf0564ab6a49e1a90d951528e8fe0a04104a7c3f67614	15		0	0	0	0	2	0	2	0	0
+mobs	features/mobs/creature_herd.gd	6d8fb08f90722f8b6c0adef48e47e88ad79608aa7c3a07ccc469cffafbe9d088	6		0	0	0	2	1	0	2	0	0
+mobs	features/mobs/creature_import.gd	0b69afccd5f429363c48d81b6ff287165980c900ef6de3d75f7f7a9f06ed91db	1		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/creature_leap.gd	8a67abecc17a924c122e7a864a08d1f9ec8fcf46946d7d0378a0067c7e161a96	2		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/creature_pen.gd	f47c4afc46f7ee4b61c60112d1e83c569f64c2b2c4c3dd5fddd8d1b57c13350e	2		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/creature_ring_sites.gd	8f40562216d250ca4bb1ed60a9c6332d79123ccc5537a7d26b12db1a24c3266f	6		0	0	0	0	1	0	0	0	0
+mobs	features/mobs/creature_rings.gd	7adf8c4d921e39c21ebd4c1fa85c8f60421348d642754dbc6aaa973138e4890a	30	_ready,_process	2	0	11	5	4	0	2	0	0
+mobs	features/mobs/creature_roam.gd	e2442272e58383374db852cac84e1a03ea5cd21ddf74340190fae5740468ea7b	12		0	0	0	13	0	0	4	0	0
+mobs	features/mobs/creature_shape.gd	c3e29b1ccb2fc825bf5bcd4afdd6d9e9d90f7e62ca7af692aa85b7ddf015676d	19		0	0	0	9	1	0	11	0	0
+mobs	features/mobs/creature_stats.gd	6b798917dc927c740279580ea64d04f775b6a594666b1fba5e9876e2d270ae08	1		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/creature_stride.gd	dea3801e3bc4562a62d2c1d4edc6c0c678560d1409f1dd1a928c7808926e6456	4		0	0	0	1	0	0	1	0	0
+mobs	features/mobs/creature_vanish.gd	3dfd15f243c90a5e23ffb954ea3ff1361fa79eaa02c31e3c8e4324f244552234	15		0	0	5	2	11	0	0	0	0
+mobs	features/mobs/creature_voice.gd	095653ca66dafac4e5526360213419fa2d6712b5e7361c0be4846e572c5b1b95	6	_ready	0	0	1	0	1	0	0	0	0
+mobs	features/mobs/creature_wild_sites.gd	c5e2db2a9f825ce4e0420a409018c38cde68ade648fa62ff48dd51f1bff8840b	11		0	0	5	0	2	0	3	0	0
+mobs	features/mobs/delve_tactics.gd	3fbbe99401b3c4439995363a5c33282fc0daac8179ce26203c45189c09d3e71f	5		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/delvemaw_model.gd	40dc955dbd76d001162b346b1783589bc320a5fc81888592e3f541a539a49678	18	_ready	0	0	0	11	5	0	3	0	0
+mobs	features/mobs/ember_split.gd	d8163e38ca4ba6cd8ae1765e1459e3fc405f50522db2c72f30c9477b0ca1f27b	11		0	0	1	3	3	0	7	0	0
+mobs	features/mobs/fall_dust.gd	984e9fc12e4825cf1c1021e2f6f0330d63661aae6a253458b0a805a275694e3f	18		0	0	0	0	8	0	2	0	0
+mobs	features/mobs/gloamwing_model.gd	287bda31e507b30ea79fc81ba2616e51f5e2c68999e8be5aeff3db1dcb99f889	11	_ready	0	0	0	3	9	0	1	0	0
+mobs	features/mobs/goblin_bow.gd	99ce52f1bd32548b6da6680cb0361c35d159b159f13789709d91944e3976e08f	12	_process	0	0	0	11	2	0	7	0	0
+mobs	features/mobs/goblin_hands.gd	cb4b2b16821e84253285ae8e7928446d8510de9e44fa508d99c6b5028269d189	10		0	0	0	0	3	0	4	0	0
+mobs	features/mobs/golden_dragon.gd	bf5e074e573fd749a7aaebc00e48a664c0e9274223851b210a39df68df71d043	3	_ready,_process	0	0	0	0	2	0	0	0	0
+mobs	features/mobs/hoar_tactics.gd	5e73d25639e5018fd5cb66d2613a4d631f301f51c0a2004111f334875d5320b2	5		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/hoarskull_model.gd	8d158fcc5ece485df203f25df3ef6890cee222799bfbfdd522cd51cc2b012c0a	28	_ready	0	0	2	5	5	0	10	0	0
+mobs	features/mobs/import_living_armor.gd	18a01abe7fb216fa20ab006c3410ac76a57a525805a90e25bef64f3e78f187eb	3		0	0	0	0	1	1	0	0	0
+mobs	features/mobs/lava_mark_pool.gd	4d3a4b5bffda2fdd129af4a2d8ff57d970f7a087707c82bb602ad8120bce44bb	5		0	0	0	0	0	0	0	0	0
+mobs	features/mobs/lava_marks.gd	c9f7e8aab1c9520a1d76a2251b5a32ac563c4b40436132757acf4db82f95298d	5	_ready,_process	0	0	0	1	2	0	0	0	0
+mobs	features/mobs/living_armor_model.gd	bfc126000aab0a39fd1c697e470cfa6929bafef01d983ce394f51f092cc7a1a2	20	_ready,_process	0	0	6	0	2	0	0	0	0
+mobs	features/mobs/lockjaw_model.gd	62c40105c8848abf6221b53809ca6051658344859ffa4c7822d791a4a8ef1e74	14	_ready	0	0	0	3	10	0	2	0	0
+mobs	features/mobs/lockjaw_tactics.gd	aaa688fa6e2fe6731c65e61a2543890474b54d4aea8eecdde754ac9a642ec374	10		0	0	0	1	1	0	0	0	0
+mobs	features/mobs/mula_mount.gd	7b65aee71c4b1de999f5e5169f5aeb29cd11fdf66b8f50d86f715469e312dd25	16	_ready,_unhandled_input,_physics_process	0	0	0	9	0	0	3	0	0
+mobs	features/mobs/mula_sem_cabeca.gd	be5a77c4b0b5c353eef74b8687218a85bb2a2c5d23a1dce5884c6fb61d79a7c8	27	_ready,_process	0	0	1	10	3	0	1	0	0
+mobs	features/mobs/mula_sounds.gd	820add0b6a4c7024bddc1f6ff9f6970f12f7749649da380c551a09f3e9189a04	7	_ready,_physics_process	0	0	0	0	1	0	0	0	0
+mobs	features/mobs/murkcap_model.gd	4dc80f194179bb7264b98574db697f0881b16c3e1337d2bfc231a8b80e66ce4f	13	_ready	0	0	0	5	6	0	1	0	0
+mobs	features/mobs/pack_spread.gd	e31f84829062cc368a094fb9bd1a458d8a6e08ec65c96be8c981c7a18ff91136	4		0	0	0	4	0	0	3	0	0
+mobs	features/mobs/shelltick_model.gd	df9f260b5c142ba671031571dffec4c06a11c898dff7dfe941e140713990925b	15	_ready	0	0	1	3	9	0	2	0	0
+mobs	features/mobs/shelltick_tactics.gd	0232d76eddaec2311b62f4c9266e889cd6720f420caa1ce6b7863543bd652bfe	20		0	1	0	18	0	0	4	0	0
+mobs	features/mobs/soul_bolt.gd	a27e2b58bc67de70a9b55148d5ff2938cc974b03492a74839589a2c45e9a3000	4	_ready,_process	0	0	0	2	6	0	0	0	0
+mobs	features/mobs/soul_edge.gd	b303762386718ad7954d15991d302d4ddf316526ff4a49fc99eb0449211c7815	6		0	0	0	0	2	0	2	0	0
+mobs	features/mobs/spark_fan.gd	664e0bff19bc60ea80826a17fef0b55733a5983c61592db0770cced956803d19	5	_process,_draw	0	0	0	0	3	0	0	0	0
+mobs	features/mobs/spore_cloud.gd	234c62c1d91598a2d0201425c052ecc2334c805f5cfc4970f61b41105a41a3e5	10	_ready,_physics_process	0	0	1	5	7	0	2	0	0
+mobs	features/mobs/tick_riders.gd	5827a46728c0b636a1f6af3712a7a3db1b5e97de7cce0e73be139140feaee6cf	8	_physics_process	0	0	1	8	2	0	1	0	0
+mobs	features/mobs/wolf_import.gd	055a4c3e01dc5e1d8abdf151ca5e89568ee9bb430ddadbdfe3a021c5a0f86db7	3		0	0	0	0	0	0	0	0	0
+player	features/player/aim_drone.gd	e645903477a84a1cc92f5a9d31f62c87ef2aa3f795f8a6ee323434ff6dea228f	23	_ready,_process	0	0	0	9	6	0	0	0	2
+player	features/player/apparel_sway.gd	b12f343543efeaf63528c56358d79695548fae90c5c374f138a0007eb8fe8b6a	7		1	0	4	0	5	0	3	0	0
+player	features/player/back_poses.gd	df78f3966ea571e60fe91859c77115f90b04681270e97a13665c4231ff6d2aa1	7		0	0	4	0	0	0	0	0	0
+player	features/player/battle_breath.gd	f2b6cfdd9d19b03c576c00f1dc5b6654178ed0f0c301ca1a27857882327ca4ee	7	_ready	0	0	0	1	0	0	2	0	0
+player	features/player/blow_feel.gd	81f391acc380e285cb4c235c2fca83811afffd3c95ce0ca3f473fcd36445d159	7	_ready	0	0	0	3	0	0	3	0	0
+player	features/player/body_accents.gd	bf7eb8ee9ddda6fb07513d8c8fbff2833454cbf2f1cce6993a3d1ec08bfa5072	12	_ready	0	0	0	0	1	0	2	0	0
+player	features/player/body_sway.gd	99c133dbfa05b0b491541a00cc4fd18ff252845c34f1195ebaf35bb821895a8f	7		0	0	0	2	0	0	1	0	0
+player	features/player/camera_impulse.gd	aad20472c1fbd295d7ad6321e147ff8e3c384eeb905df71d3423a14daca3dd30	8		0	0	0	1	0	0	1	0	0
+player	features/player/cape_drape.gd	c48491b1c03c2ed0738ebf893fc4b7a6c29bb99819a73d0e6ad5839e1b7fe2e0	7		0	0	0	3	3	0	4	0	0
+player	features/player/carried_weapons.gd	f4952e45a3986f27153062e7c7fe16e92bdca0f02c63eb355283680cb6e39b39	20		0	0	5	2	5	0	0	0	0
+player	features/player/cast_tension.gd	856c8b8f7923fdaba444b9d58120d394433fb3ad80c76f4aa87f3dfeac98eca3	6	_ready	0	0	0	0	0	0	2	0	0
+player	features/player/character_model.gd	9bef30c904ad90c81e25243dbe980833c1db68ecd6f544125076b0c1709ffc41	34	_ready,_process	0	0	1	5	6	0	2	0	0
+player	features/player/coin_stain.gd	2aba5bb3716f07a737c264553dda2611c2f219cbec766912f43f69d5b7eaae31	4	_ready,_physics_process	0	0	0	4	5	0	1	0	0
+player	features/player/combo_finish.gd	7fe6211fd044c7cbdd0215450b02331b8d8ee29851f348f60684a45ae36b117e	6		0	0	0	0	0	0	0	0	0
+player	features/player/face_animator.gd	04bc192d93cab62c4a397e031ab66266d99c4ddfd457c5246b210e106e23d002	17	_ready,_process	0	0	0	0	1	0	0	0	0
+player	features/player/fall_rescue.gd	7d212d99f76d7db0a8de2eecdf346ca3dc266f05f55f7f01fce19255b9554e38	2	_physics_process	0	0	0	2	0	0	0	0	0
+player	features/player/footwork.gd	5d447f042f1ce57e8e446a9839ed7badea68a4ef59f09f971186a1a34316b219	37	_ready	0	0	1	8	1	0	20	0	0
+player	features/player/grass_pusher.gd	56fe089a189fc4b3ce154cd1c2ce3143d755250ea376573fe442cc1106fd1f2a	2	_process	0	0	0	1	0	0	0	0	0
+player	features/player/ground_gait.gd	1f54290c842d6ff624961490512484af2d692c4a0e2f0f8d08fc8af9814d2fa3	6		0	0	0	0	0	0	0	0	0
+player	features/player/hand_charge.gd	13767eb91877089b2f18b88dd31b08ce13bffc0453300e497e875cdebfcccbd8	11	_ready,_process	0	0	0	6	1	0	0	0	1
+player	features/player/hand_gear.gd	e6f5c5ef0e638ae131fee2c975c928db0f98b737a6f267b89b710cece01ff2e6	11		0	0	0	0	0	0	0	0	0
+player	features/player/hand_glow.gd	8ae726acd2452a67ce1f5b35e9fc043fd693831f179c24acb45f2ea244ba66d5	11	_ready,_process	0	0	0	0	0	0	0	0	0
+player	features/player/head_look.gd	40f0baa4b115af924774fefa73fe815b80120cf2cc5e1420999e8b4495482496	5	_process	0	0	0	3	1	0	2	0	0
+player	features/player/hero_attributes.gd	605bb4be8007607d455ed62d3ea6e18502ac8daa4f20b0a5da09d688b23e776f	11		0	0	0	0	0	0	0	0	0
+player	features/player/hero_feet.gd	145fb1392796f92b3f6a1dee751bc6dcf677451d2a7485f35e395c4d9d42a535	10		0	0	0	2	5	0	8	0	0
+player	features/player/hero_level.gd	9681b4e35a12d580b76e476b80ad748dffca2d8df6e9e761a5e21620c846e904	7		0	0	0	0	0	0	0	0	0
+player	features/player/hero_motion.gd	8e2b04c3e1238fc0c500a50e99c272f8041fc64b17ab12d45d33ed237cce8caa	2		0	0	0	1	5	0	2	0	0
+player	features/player/hit_bend.gd	f47793234dcbacf957919b26cee9145dee5e26699dd7d3d9a48962d13e09665d	4	_ready	0	0	0	0	0	0	1	0	0
+player	features/player/hurt_flash.gd	015bda3afcbafa1c0392e9eed623230bbd46572c7fe11a7c2f8d8360dd93e5bd	4	_ready	0	0	0	0	3	0	0	0	0
+player	features/player/idle_gestures.gd	a4d17dd5f6963b099b256c5bd03b5b7940dc1bf5e602891ebc8c2355b6010b5c	9		0	0	0	0	1	0	0	0	0
+player	features/player/iron_surge.gd	17d8a8be1dd094ad8b28c41eed8912e8082a5a4697adf597b65f63d4d450912e	9	_process,_draw	0	0	0	2	3	0	0	0	0
+player	features/player/left_arm_grip.gd	db708d3f747c294d027a1d3fccfe85306f45915526176ac5468e74f8016c58d7	12		0	0	0	4	0	0	12	0	0
+player	features/player/leg_reach.gd	fbf1cb96fd50aa7612c16b127e9153bb584ddaa62d2c32e97a80fdd0bd0a1154	6		0	0	0	0	0	0	10	0	0
+player	features/player/lock_dot.gd	b00122db490ab90af75c719f9448b3f4d07486640b92016b8cddd2e65b51f256	2		0	0	0	2	2	0	0	0	0
+player	features/player/motion_tuning.gd	fff5baa94d3d9143f7b3b468abcf91b14b95b8cf434f007147f2b818e49b6b34	0		0	0	0	0	0	0	0	0	0
+player	features/player/mount_rider.gd	da0739362730b5d95fd25afa2dc2243381cac1181580f11ff1b58a236950177d	13		0	0	0	10	0	0	1	0	1
+player	features/player/player_camera.gd	f3d6fe906960bd54731bdb6a539121dc6ce6fde92838f389db6035f4677dfaa5	28	_ready,_process	0	0	0	18	4	0	2	0	0
+player	features/player/player_combat.gd	4188d5a3cd3bc3540a22220b0d42eba301dbbb403f4f7ed3e2c437ba4c07fb38	34	_ready,_physics_process	0	0	3	13	3	0	1	0	5
+player	features/player/player_controller.gd	2d94650df4ed3e06ea9b69567f442071da6a07945796be16dd00b75a8ffc0394	38	_ready,_unhandled_input,_process,_physics_process	0	0	0	15	11	0	6	0	1
+player	features/player/player_dodge.gd	0eae0b0b3853b98556272eb809fb6c267c97a380b2990e51b2e1f184656d6037	16	_ready,_physics_process	0	0	0	5	0	0	1	0	0
+player	features/player/player_outfit.gd	4146bab911b0f4eaca3b2634095fb01d20f67ca9808f39194deffc34eb8c3dab	17	_ready	0	0	11	0	1	0	0	0	0
+player	features/player/player_stagger.gd	af4beab1fe9c18097ead1b43fd221117637e8ec1328572dd8743ee8628ec600f	12	_ready,_physics_process	0	0	0	4	0	0	2	0	0
+player	features/player/plunge_legs.gd	7f5a171593d75eaf9334c0e577aa1fe09e9db6104e81da5b49cd304812729f26	4		0	0	0	1	1	0	1	0	0
+player	features/player/pose_fade.gd	4233732da798848f5022dbc3a96060e51db44339687edb98f95c656a06a3fd54	4		0	0	0	0	0	0	0	0	0
+player	features/player/radial_dial.gd	d767a3cf8badbad71da45020b05beb4128e83025f34bfdc85798c0b764688404	9	_ready,_draw	0	0	0	0	0	0	3	0	0
+player	features/player/ride_tuning.gd	bb85df08b139870d60619685752618cac983d33900c9bb0cd0ec03524433ff9f	0		0	0	0	0	0	0	0	0	0
+player	features/player/rooted_stance.gd	4779634022e0a03d17e775c796e7d58f3678dd836eeb5f50374729bd34f80f8c	4		0	0	0	1	0	0	4	0	0
+player	features/player/run_lean.gd	f20bba6c23c6a75cdc413b7cf73a37b439d77d1de903def67a9bffe0ebf334e1	14		0	0	5	0	0	0	6	0	0
+player	features/player/sheath_swing.gd	a50f71df2d8cf5738a8aa4ad8e782efdf69870a960d628a20ed44fe0db656cc4	6		0	0	0	5	0	0	4	0	0
+player	features/player/shield_poses.gd	284c7fca1e23bd8006abc81ac7db9a50087d1c40e99407a37e8c14a928ed4fdb	1		0	0	2	0	0	0	0	0	0
+player	features/player/sight_clearer.gd	f3a7f3639f0b2fc0ffca33abbc420fb5583819cb483be6eef43616ab9f778388	8		0	1	3	2	0	0	2	0	0
+player	features/player/slope_feet.gd	0fd8d9f3c510176525bd5cb0c27c86eeb0fa5cef904035ec2c84cc9a154fa3f4	13		0	0	1	13	7	0	10	0	0
+player	features/player/sole_tilt.gd	3cf394d975546919f9a5551e11cffd5aa804197d6549d9af2a44dd5f0673d838	3		0	0	1	0	0	0	0	0	0
+player	features/player/spell_caster.gd	64df39ad3037631ed7b9ca75a7e7ac3e92bf73344c988c1b07298fd01db87dbb	36	_ready,_physics_process	0	0	0	1	0	0	1	0	0
+player	features/player/spell_crosshair.gd	b99ca94ab60bb761aeab32f5f614c42ff3e9746a6918aaf620d13ff728343abd	8	_ready,_process,_draw	0	0	0	0	0	0	0	0	0
+player	features/player/spell_wheel.gd	71ae39579dee58d406aaa46052c62d258544ff95cca091b63d9c41106a5b50af	38	_ready,_process,_unhandled_input,_input,_physics_process	0	0	0	0	2	0	0	0	0
+player	features/player/step_climber.gd	261e331fb8a83bdbf598e3068554b25f55d525a181cff32ea23e2828fd49fc89	4		0	0	0	4	3	0	7	0	0
+player	features/player/step_dust.gd	5bd0f1c8b8d630a4a21b54d27b2bb26c8053f07f73b8e22ada56d5097dee3f87	4	_ready	0	0	0	3	4	0	3	0	0
+player	features/player/step_glide.gd	5f2afefd250b3781c1f509b4ea63f7f3cf3bbd5a2327987211c160f33011373f	4		0	0	0	2	0	0	1	0	0
+player	features/player/stride_tree.gd	d9f6a1c0b27c0a69600e13b102695c473bc72b5908e44253880ed1338a4ca02a	11	_process	0	0	0	0	6	0	0	0	0
+player	features/player/stride_turn.gd	cac58249bcb2feffdfec7f74c9bc5b2688ea238320015482e4d088c20ed8d41b	7	_ready	0	0	0	1	0	0	1	0	0
+player	features/player/strike_shape.gd	7082ea818e661c3aa163e2918dd891c88fb49df684a2d7e73e57eda54179f1be	6	_ready	0	0	0	0	0	0	2	0	0
+player	features/player/switch_gesture.gd	1de7eb74aed231ad18e16504f9de8d1a4d670479ca6b2e12540c3aedc64790e9	6		0	0	0	0	0	0	0	0	0
+player	features/player/target_lock.gd	6da00f06f9a1dc5711b61ca47e9e6456a766dd25cd21b68d2e5b1b37462c7ca9	19	_ready,_unhandled_input,_process	0	2	0	11	2	0	6	0	0
+player	features/player/tidewake_spray.gd	38c37903cf56ee7ceb64498ec9c868fa7dcac038237e5e7c767eded89504beb7	9	_ready,_process	0	0	0	3	5	0	1	0	0
+player	features/player/timely_defence.gd	de0f48850660595571da24cb5dc2938bece960e98e28cfe47e47301c94a34954	8	_physics_process	0	0	0	4	0	0	3	0	0
+player	features/player/two_hand_grip.gd	db9a9e996fe51c844aad7f128da2cfb0fb722360bba82a7fc98ff9dc418aceb5	9	_process	0	0	1	0	1	0	1	0	0
+player	features/player/upper_body_overlay.gd	2b85f45cd7b4014bc99dd06c7f5cd0976f27e214b3bc758ff5d7cb9d969189c4	12	_ready	0	0	0	0	0	0	0	0	0
+player	features/player/weapon_hands.gd	3d554aef42e02306d2bad12f6fd26f7d924bc1958ec263fe533425de8c697697	37	_process	0	0	0	0	3	0	1	0	0
+player	features/player/weapon_mounts.gd	aa5e2a3de8814f22b535613c1bcbd13c7fa833f0bd56228304e2ab4eb1dc1675	16		0	0	1	4	5	0	5	0	0
+player	features/player/weapon_poses.gd	372aff3ebd0d57814d357497c1963d28b2ee5fbe0b6ea6c6d1d66e83e3aa0f54	5		0	0	3	0	0	0	0	0	0
+player	features/player/weapon_styles.gd	323a9058b593be7128eb443f8e5658e44e8dbd4a784217c835f58b0e7c134424	5		0	0	2	0	0	0	0	0	0
+progress	features/progress/hero_keeper.gd	c4c00104d573f25f7aabd5288d5c7e35d6b2d5d7226484cb7f76b0fe943b49c6	16	_ready,_process	0	0	1	2	0	0	0	0	3
+progress	features/progress/hero_ledger.gd	4fed1cd0d4e8339835df32fa37586e82854bbfe9bef44ea2cc364e06295daa2a	6		0	0	0	0	2	0	0	5	0
+progress	features/progress/kept_bag.gd	a554595daa64d8990764803fff4c068eb7d7dcdbc833d0b4229dfbf33b1cf601	2		0	0	4	0	1	0	0	0	0
+quests	features/quests/quest_catalog.gd	841b5f4485940b26ad1bf4b37fcc4e239cedee6f5314721e7424fefc37a9ff23	2		0	0	0	0	0	0	0	0	0
+quests	features/quests/quest_dialog.gd	f7b92e244fc3aa85340b71b33104605d6f5846c7db8c404bbe04849e954dc743	17	_ready,_input	0	0	0	0	7	0	0	0	0
+quests	features/quests/quest_giver.gd	1646210ee7846eea5ca7bd338edf03129c3788b660052a9b84168750831d3e98	10	_ready,_unhandled_input	0	0	0	0	4	0	0	0	0
+quests	features/quests/quest_ledger.gd	a826317b2c465cb8cbc05b52e54334461284eb8482c27eeaf66283fe90a809a7	5		0	0	0	0	4	0	0	3	0
+quests	features/quests/quest_log.gd	5c68a0a4da950d475ac99113bed19ce5e16e27d06fe8029bd8bd0f1ae4855124	16	_ready	0	0	0	0	1	0	0	1	0
+quests	features/quests/quest_tracker.gd	234668be7f9ce6bbaedcfeb6c095f372f3320f8b20c31c967c1cf16c9a8b27b7	8	_ready	0	0	0	0	1	0	0	0	0
+ui	features/ui/admin_panel.gd	7e12a6742172f725ea4290463f70b907ce0458669a6c7c03002af131ff5e6ce2	22	_ready,_input	0	1	5	0	5	0	0	0	0
+ui	features/ui/admin_sheet.gd	182de53d63da5804db4ec0b423ddd721413368f0b0e165a395e0eefc2cc12dd4	27	_ready	0	0	1	0	30	0	0	0	0
+ui	features/ui/defeat_screen.gd	59938bab1970dd2289b5c389b7ffc2306f7fc3299783ad52249feef251908d6d	16	_ready	0	0	0	0	11	0	0	0	0
+ui	features/ui/level_point_rows.gd	203c41ff92ead33dbf704efc75a5cf8527a228a12f8fa744d57bd5f9a21fb830	19		0	0	0	0	6	0	0	0	0
+ui	features/ui/level_up_banner.gd	beb28c211df6a4ace63ea434a03e7abf9791bd93188c082539a99e05a8875b08	6	_ready	0	0	1	0	6	0	0	0	0
+ui	features/ui/level_up_glow.gd	3787088673d861759599182551516a294b6dd874e2caf7e1bcc13c933849e9e9	8	_ready	0	0	0	0	13	0	0	0	0
+ui	features/ui/level_up_notice.gd	0d00b51fe776b20833dec12aac8d452d22a6a3d8dcfcf89a89cc122a644de97d	29	_ready,_unhandled_input,_input	0	0	0	0	16	0	0	0	0
+ui	features/ui/loot_toast.gd	fab688f18a357b9335eb26cbb21cbc6e1442733fa28dc2cb07e65c1fd6b1209e	12	_ready	0	0	2	0	5	0	0	0	0
+ui	features/ui/number_field.gd	433f46ab1bb3079ec809273ed1601e0922ac4644bec218319347c789585bc7d7	6	_input	0	0	0	0	0	0	1	0	0
+ui	features/ui/settings_menu.gd	ad36035ded5ea3df5ce3fe8e8d79b02ade938352dff191ae1cdcac2651307480	11	_ready,_unhandled_input	0	0	0	0	5	0	0	0	0
+ui	features/ui/vitals_hud.gd	f66672c90d403250fcbd46767b093483146b6f87b765f33c639befb179742348	28	_ready,_process	0	0	0	0	3	0	1	0	0

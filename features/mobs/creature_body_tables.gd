@@ -107,6 +107,10 @@ const GUARD_CLIP_BY_GAIT: Dictionary[StringName, StringName] = {
 	&"Walk": &"Guard_Walk",
 	&"Run": &"Guard_Run",
 }
+## Quanto acima e abaixo do pé se olha o piso em que o corpo cai (m).
+const FLOOR_PROBE: float = 1.0
+## A força com que o baque do corpo toca (Destruction.loudness_of): perto de um golpe pesado.
+const FALL_ENERGY: float = 500.0
 const BAR_WIDTH: float = 1.0
 const BAR_HEIGHT: float = 0.12
 const BAR_ABOVE: float = 0.25
@@ -308,7 +312,7 @@ static func gait_clip(
 	return clip
 
 
-## Solta a poeira da queda no chão embaixo de body (FallDust).
+## Solta a poeira da queda no chão embaixo de body (FallDust), a do piso em que ele cai.
 static func raise_dust(body: Node3D, top: float) -> void:
 	var world: Node
 
@@ -319,8 +323,39 @@ static func raise_dust(body: Node3D, top: float) -> void:
 	FallDust.burst(
 		world if world != null else body.get_tree().root,
 		body.global_position,
-		top * body.global_basis.get_scale().y
+		top * body.global_basis.get_scale().y,
+		_is_over_stone(body)
 	)
+
+
+## O barulho do corpo no chão, de quem tem um (fall_sound do modelo): a armadura vazia na pedra.
+static func sound_the_fall(body: Node3D, model: Node3D) -> void:
+	if body.is_inside_tree() and model != null and &"fall_sound" in model:
+		Destruction.play_sound_at(model.fall_sound, body.global_position, FALL_ENERGY, body)
+
+
+## Uma olhada só para o chão, por queda.
+static func _is_over_stone(body: Node3D) -> bool:
+	var from: Vector3 = body.global_position + Vector3.UP * FLOOR_PROBE
+	var hit: Dictionary = body.get_world_3d().direct_space_state.intersect_ray(
+		PhysicsRayQueryParameters3D.create(
+			from, body.global_position + Vector3.DOWN * FLOOR_PROBE, Destruction.WORLD_LAYER
+		)
+	)
+
+	return not hit.is_empty() and GroundSurface.of(hit["collider"]) == GroundSurface.Kind.STONE
+
+
+## Põe entre as malhas do corpo as armas que model segura: elas entram na mão quando ele entra na
+## árvore (BanditModel._ready), depois de o corpo anotar as dele. Sem isto o dono se desfazia e o
+## cajado ficava inteiro no chão, até sumir de uma vez.
+static func take_in_weapons(model: Node3D, meshes: Array[GeometryInstance3D]) -> void:
+	if model == null:
+		return
+
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mesh not in meshes and CreatureCinder.is_solid(mesh):
+			meshes.append(mesh)
 
 
 ## Inicia o efeito de sumiço (CreatureVanish) sobre body e devolve o nó dele.

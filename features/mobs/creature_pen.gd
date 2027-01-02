@@ -26,6 +26,11 @@ const BLADE: String = "blade"
 ## Em que pose cada um espera (LivingArmorModel.REST_CLIPS), na ordem de spots; vazio, a da guarda.
 @export var poses: PackedStringArray = PackedStringArray()
 
+## Quão fortes são as armaduras vivas daqui; null, o da espécie.
+var rank: ArmorRank
+## De quão longe elas veem o herói; 0, a distância da classe.
+var sight: float = 0.0
+
 
 ## O chão dos bichos daqui (o Creature.ground deles).
 func floor_at(_x: float, _z: float) -> float:
@@ -48,3 +53,5 @@ func dress(creature: Creature, index: int) -> void:
 
 	if species != Creature.Species.GOBLIN:
 		creature.tactics = ArmorTactics.of_role(roles[index], poses[index] if poses else "")
+		creature.tactics.rank = rank
+		creature.tactics.far_sight = sight

@@ -3,6 +3,7 @@ extends Node3D
 ## lugar do jogo: "sala", a luta vai até a parede da sala do chefe; "degraus", tudo o que fica
 ## abaixo do joelho se passa andando; "vitoria", a queda do chefe. O herói anda pelas teclas e não
 ## morre. "luta": o cavaleiro luta como no jogo, e o herói leva a luta aos cantos do salão dele.
+## "trono" e "trono_lado": o cavaleiro sentado, o herói chega e ele se levanta, visto de perto.
 ## Roda também na versão antiga, para o antes. [--cave=chefe] [--takes=nome,...]
 ## [--boss-asleep] o chefe não luta em "sala". Imprime "CUES nome primeiro_quadro último_quadro".
 
@@ -25,6 +26,14 @@ const STAND_SECONDS: float = 6.5
 const HERO_REACH: float = 2.3
 const HERO_COMBO: int = 3
 const HERO_RESTS: float = 1.3
+## "trono": de onde se vê o trono, a partir do meio dele no piso (à esquerda dele, acima, à
+## frente), quanto ele fica sentado e quanto se vê depois de ele se levantar.
+const THRONE_EYES: Dictionary[String, Vector3] = {
+	"front": Vector3(-2.1, 1.7, 7.4), "side": Vector3(-5.6, 1.6, 2.6)
+}
+const THRONE_LOOK: Vector3 = Vector3(0.0, 1.45, 1.4)
+const SITS_SECONDS: float = 2.6
+const AFTER_SECONDS: float = 0.9
 
 var _arguments: Dictionary[String, String] = {}
 var _boss_id: StringName = &"boss_2"
@@ -62,7 +71,8 @@ func _raise_place() -> void:
 	var day: DayNightCycle = DayNightCycle.new()
 
 	_place = Dungeon.make(
-		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == _boss_id)]
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == _boss_id)],
+		DungeonCatalog.BY_BOSS[_boss_id]["plan"]
 	)
 
 	if _place is CaveDungeon:
@@ -143,6 +153,36 @@ func _film_luta() -> void:
 	_release()
 	await _seconds(0.6)
 	fight.free()
+
+
+func _film_trono() -> void:
+	await _watch_him_rise(THRONE_EYES["front"])
+
+
+func _film_trono_lado() -> void:
+	await _watch_him_rise(THRONE_EYES["side"])
+
+
+func _watch_him_rise(from: Vector3) -> void:
+	var fight: BossFight = _station()
+	var throne: Node3D = (_place as KeepDungeon).keep.regions["H"].get_node(^"Throne")
+	var at: Transform3D = throne.global_transform.orthonormalized()
+	var eye: Camera3D = Camera3D.new()
+
+	add_child(eye)
+	eye.fov = 40.0
+	eye.look_at_from_position(at * from, at * THRONE_LOOK)
+	eye.make_current()
+	_player.set_physics_process(false)
+	_player.global_position = at * Vector3(0.0, 1.0, 60.0)
+	await _seconds(SITS_SECONDS)
+	_player.set_physics_process(true)
+	_put(FIGHT_WAY[0], FIGHT_WAY[0] + Vector2(0.0, 8.0))
+	await _seconds(Boss.RISE_SECONDS + AFTER_SECONDS)
+	eye.queue_free()
+	_player.make_camera_current()
+	fight.free()
+	await _seconds(0.3)
 
 
 ## O herói encara o chefe com a mira presa nele: chega, dá uma sequência, sai de lado e espera.

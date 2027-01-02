@@ -98,6 +98,7 @@ func _ready() -> void:
 	add_child(_root)
 	add_to_group(AdminPanel.MOUSE_GROUP)
 	_sound.stream = LEVEL_UP_SOUND
+	_sound.bus = &"Effects"
 	add_child(_sound)
 	_fanfare.stream = FANFARE
 	_fanfare.bus = &"Music"
@@ -396,7 +397,7 @@ func _fill_table() -> void:
 	_reached.text = "Level %d" % combat.level
 	# The big line already says the level; this one only speaks up for several at once.
 	_climb.text = climb_text()
-	_next.text = "Next level  %d / %d XP" % [floori(combat.xp), roundi(combat.xp_needed())]
+	_next.text = VitalsHud.xp_line(combat, "Next level  ")
 	_rows.refresh()
 	_add_row("Coins", "", "+%d" % _coins_since_seen, COINS_ON_CREAM)
 	_fill_footer()

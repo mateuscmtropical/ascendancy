@@ -6,6 +6,8 @@ extends Node3D
 const LOOK_SECONDS: float = 0.12
 const WAKE_ROOM: float = 30.0
 const SLEEP_ROOM: float = 90.0
+## A lista curta cobre também os próximos 128 m de caminhada, em qualquer direção.
+const LOOK_AHEAD: float = 128.0
 const RUN_SEEN: float = 250.0
 ## Meio lado do chão em que as vacas de um pasto andam.
 const GRAZED: float = 15.0
@@ -31,6 +33,9 @@ var _listener: Node3D
 var _runs: Dictionary[int, RoadsideRun] = {}
 var _singles: Dictionary[int, Node3D] = {}
 var _left: float = 0.0
+var _last_search: Vector2 = Vector2.INF
+var _near_runs: Array[RoadsidePlan.Run] = []
+var _near_singles: Array[RoadsidePlan.Single] = []
 
 
 func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -> void:
@@ -64,7 +69,7 @@ func beast_pens(walked: Callable) -> Array[CreaturePen]:
 func _process(delta: float) -> void:
 	_left -= delta
 
-	if _left <= 0.0:
+	if _left <= 0.0 and not WildsStreamer.is_underworld(_listener.global_position):
 		_left = LOOK_SECONDS
 		look_around(Vector2(_listener.global_position.x, _listener.global_position.z))
 
@@ -75,7 +80,10 @@ func look_around(here: Vector2) -> void:
 	var next_single: RoadsidePlan.Single = null
 	var least: float = INF
 
-	for run in runs:
+	if here.distance_squared_to(_last_search) >= LOOK_AHEAD * LOOK_AHEAD:
+		_gather_near(here)
+
+	for run in _near_runs:
 		var away: float = run.middle.distance_to(here) - run.reach - RUN_SEEN
 
 		if _runs.has(run.number):
@@ -88,15 +96,16 @@ func look_around(here: Vector2) -> void:
 
 	least = INF
 
-	for single in RoadsidePlan.singles():
-		var away: float = single.at.distance_to(here) - SEEN[single.kind]
+	for single in _near_singles:
+		var distance: float = single.at.distance_to(here)
+		var away: float = distance - SEEN[single.kind]
 
 		if _singles.has(single.number):
 			if away > SLEEP_ROOM:
 				_singles[single.number].queue_free()
 				_singles.erase(single.number)
-		elif away < WAKE_ROOM and single.at.distance_to(here) < least:
-			least = single.at.distance_to(here)
+		elif away < WAKE_ROOM and distance < least:
+			least = distance
 			next_single = single
 
 	if next_run != null:
@@ -106,6 +115,26 @@ func look_around(here: Vector2) -> void:
 	if next_single != null:
 		_singles[next_single.number] = _raise(next_single)
 		add_child(_singles[next_single.number])
+
+
+## Mesmo critério e ordem do plano. Quem estava na cena continua na lista mesmo depois de um
+## teletransporte: look_around o solta no próprio passo. A margem só afeta esta busca larga.
+func _gather_near(here: Vector2) -> void:
+	_last_search = here
+	_near_runs.clear()
+	_near_singles.clear()
+
+	for run in runs:
+		var reach: float = run.reach + RUN_SEEN + WAKE_ROOM + LOOK_AHEAD + 1.0
+
+		if _runs.has(run.number) or run.middle.distance_squared_to(here) <= reach * reach:
+			_near_runs.append(run)
+
+	for single in RoadsidePlan.singles():
+		var reach: float = SEEN[single.kind] + WAKE_ROOM + LOOK_AHEAD + 1.0
+
+		if _singles.has(single.number) or single.at.distance_squared_to(here) <= reach * reach:
+			_near_singles.append(single)
 
 
 func _raise(single: RoadsidePlan.Single) -> Node3D:

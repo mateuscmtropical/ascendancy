@@ -121,6 +121,122 @@ func test_a_potion_fills_the_same_part_of_a_bigger_bar() -> void:
 	assert_almost_eq(shares[1], shares[0], 0.01)
 
 
+func test_the_last_xp_pays_exactly_for_all_five_attributes() -> void:
+	var bag: Inventory = _player.get_node("Inventory")
+	var coins: int = bag.coins
+	var plan: Dictionary[HeroAttributes.Stat, int] = {}
+
+	assert_eq(_combat.level, 1)
+	assert_eq(_combat.unspent_points, 0)
+	for stat: HeroAttributes.Stat in HeroAttributes.Stat.values():
+		assert_eq(_combat.attributes.level_of(stat), 10)
+		plan[stat] = 90
+
+	_combat.earn_xp(10147499.0)
+	assert_eq(_combat.level, 450)
+	assert_eq(_combat.xp, 44999.0)
+	assert_eq(_combat.xp_needed(), 45000.0)
+	assert_eq(_combat.unspent_points, 449)
+	assert_false(_combat.spend_points(plan))
+
+	watch_signals(_combat)
+	_combat.earn_xp(100000.0)
+	assert_eq(_combat.level, 451)
+	assert_eq(_combat.unspent_points, 450)
+	assert_eq(_combat.xp, 0.0)
+	assert_eq(_combat.xp_needed(), 0.0)
+	assert_eq(_combat.xp_share(), 1.0)
+	assert_true(_combat.spend_points(plan))
+	for stat: HeroAttributes.Stat in plan:
+		assert_eq(_combat.attributes.level_of(stat), 100)
+	for spell: StringName in HeroAttributes.INTELLIGENCE_BY_SPELL:
+		assert_true(_combat.attributes.knows(spell))
+
+	var intelligence: int = _combat.attributes.level_of(HeroAttributes.Stat.INTELLIGENCE)
+	assert_eq(FireballLevels.table().unlocked_by(intelligence), FireballLevels.table().count())
+	_combat.earn_xp(100000.0)
+	assert_eq(_combat.unspent_points, 0)
+	assert_eq(_combat.xp, 0.0)
+	assert_signal_emit_count(_combat, "leveled_up", 1)
+	assert_eq(bag.coins - coins, 2038500)
+	assert_eq(_vitals.maximum(HEALTH), 10000.0)
+	assert_eq(_vitals.maximum(MANA), 1920.0)
+	assert_eq(_vitals.maximum(Vitals.Pool.STAMINA), 670.0)
+
+
+func test_level_100_save_keeps_progress_and_can_keep_growing() -> void:
+	var keeper: HeroKeeper = autofree(HeroKeeper.new(_player, autofree(DayNightCycle.new())))
+	var bag: Inventory = _player.get_node("Inventory")
+	var coins: int = bag.coins
+
+	keeper._restore_strength(
+		{"level": 100, "xp": 9999.0, "points": 9, "attributes": {"STRENGTH": 100}}
+	)
+	assert_eq(_combat.level, 100)
+	assert_eq(_combat.attributes.level_of(HeroAttributes.Stat.STRENGTH), 100)
+	assert_eq(_combat.unspent_points, 9)
+	assert_eq(_combat.xp, 9999.0)
+	assert_eq(bag.coins, coins)
+	_combat.earn_xp(1.0)
+	assert_eq(_combat.level, 101)
+	assert_eq(_combat.unspent_points, 10)
+	assert_eq(bag.coins, coins + 2020)
+
+
+func test_save_past_the_new_cap_keeps_only_spendable_points_and_no_extra_levels() -> void:
+	var keeper: HeroKeeper = autofree(HeroKeeper.new(_player, autofree(DayNightCycle.new())))
+
+	watch_signals(_combat)
+	keeper._restore_strength(
+		{"level": 500, "xp": 2000.0, "points": 409, "attributes": {"HEALTH": 100}}
+	)
+	assert_eq(_combat.level, 451)
+	assert_eq(_combat.xp, 0.0)
+	assert_eq(_combat.attributes.level_of(HeroAttributes.Stat.HEALTH), 100)
+	assert_eq(_vitals.maximum(HEALTH), 10000.0)
+	assert_eq(_combat.unspent_points, 360)
+	var file: ConfigFile = ConfigFile.new()
+	var saved: Dictionary = {}
+
+	assert_eq(file.parse(HeroLedger.text_of(keeper._sections())), OK)
+	for key in file.get_section_keys(HeroLedger.HERO):
+		saved[key] = file.get_value(HeroLedger.HERO, key)
+	_combat.set_level(1)
+	_combat.unspent_points = 0
+	keeper._restore_strength(saved)
+	assert_eq(_combat.level, 451)
+	assert_eq(_combat.xp, 0.0)
+	assert_eq(_combat.unspent_points, 360)
+	assert_eq(_vitals.maximum(HEALTH), 10000.0)
+	assert_signal_not_emitted(_combat, "leveled_up")
+
+
+func test_boss_meets_the_hero_at_the_new_cap() -> void:
+	var boss: Boss = Boss.new(&"boss_2")
+
+	boss.prey = _player
+	boss.ground = func(_x: float, _z: float) -> float: return 0.0
+	add_child_autofree(boss)
+	boss.set_physics_process(false)
+	_combat.set_level(451)
+	boss.rouse()
+	assert_eq(boss.level, 451)
+	assert_almost_eq(HeroLevel.boss_share(boss.level) * HeroLevel.damage_scale(451), 1.0, 0.0001)
+	assert_almost_eq(HeroLevel.blow_scale(boss), 32.5, 0.0001)
+
+
+func test_an_old_admin_max_save_earns_no_unusable_points() -> void:
+	var keeper: HeroKeeper = autofree(HeroKeeper.new(_player, autofree(DayNightCycle.new())))
+	var attributes: Dictionary = {}
+
+	for stat: String in HeroAttributes.Stat:
+		attributes[stat] = 100
+	keeper._restore_strength({"level": 100, "points": 0, "attributes": attributes})
+	_combat.earn_xp(10000.0)
+	assert_eq(_combat.level, 101)
+	assert_eq(_combat.unspent_points, 0)
+
+
 ## A vida do herói com metade dos pontos nela, com ou sem o que o nível dá sozinho.
 func _health_with_half_the_points(level: int, with_level: bool) -> float:
 	var points: float = HeroAttributes.gained(

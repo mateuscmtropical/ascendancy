@@ -151,7 +151,9 @@ func test_a_chained_blow_never_warns_for_less_than_half_a_second() -> void:
 	for move: StringName in KnightMoves.MOVES:
 		var info: Dictionary = KnightMoves.MOVES[move]
 
-		assert_gte(info["strikes"][0].x - info.get("link", 0.0), 0.499, move)
+		var warning: float = info["strikes"][0].x - info.get("link", 0.0)
+
+		assert_gte(warning / info.get("pace", 1.0), 0.499, move)
 
 
 func test_the_knight_has_six_blows_or_more_with_each_weapon() -> void:

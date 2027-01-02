@@ -2,7 +2,8 @@ class_name ArtBody
 extends RefCounted
 ## O corpo do bicho no golpe do repertório (CreatureArtist). Três jeitos de mostrar um golpe:
 ## - clip: um clipe de poses (PoseClips) do esqueleto dele, já assado em art/creatures/arts/
-##   (tools_src/bake_creature_arts.gd), com todos os acertos dentro;
+##   (tools_src/bake_creature_arts.gd), ou biblioteca/clipe de ArtBook.LIBRARIES (os das armaduras
+##   vivas, tools_src/armor_moves.py), com todos os acertos dentro;
 ## - clips: um clipe do herói por acerto, [nome, segundo em que acerta], para quem tem o esqueleto
 ##   dele. StrikeSequence costura todos no relógio do golpe, uma vez por repertório.
 ## - nada: o Attack da espécie (CreatureBody.wind_up), com heavy o Attack_Heavy; com still, nem
@@ -26,6 +27,8 @@ const SPRING_SECONDS: float = 0.3
 ## Quem empina desce a frente isto além do chão no acerto (parte do que subiu) e se endireita.
 const DIP: float = 0.45
 const DIP_SECONDS: float = 0.1
+## Metade do tempo que quem sai de lado (aside) leva para virar o corpo e para desvirar.
+const ASIDE_SECONDS: float = 0.08
 
 static var _worn: Dictionary[String, AnimationLibrary] = {}
 
@@ -37,6 +40,8 @@ static func learn(body: CreatureBody, book: Dictionary) -> void:
 
 	if player != null and library != null and not player.has_animation_library(LIBRARY):
 		player.add_animation_library(LIBRARY, library)
+
+	ArmorArms.give(body, book["moves"])
 
 
 ## Os clipes de book numa biblioteca só; null sem nenhum.
@@ -62,16 +67,24 @@ static func library_of(book: Dictionary) -> AnimationLibrary:
 			library.add_animation(move_name, MOTION.build(move, move["clips"], ArtBook.LIBRARIES))
 
 		for clip: Array in move.get("clips", []):
-			var parts: PackedStringArray = String(clip[0]).split("/")
+			_lend(library, clip[0])
 
-			if not library.has_animation(parts[1]):
-				library.add_animation(
-					parts[1], ArtBook.LIBRARIES[StringName(parts[0])].get_animation(parts[1])
-				)
+		if String(move.get("clip", "")).contains("/"):
+			_lend(library, move["clip"])
 
 	_worn[key] = library if not library.get_animation_list().is_empty() else null
 
 	return _worn[key]
+
+
+## Põe na biblioteca do repertório um clipe das do herói (biblioteca/clipe).
+static func _lend(library: AnimationLibrary, path: String) -> void:
+	var clip: StringName = path.get_file()
+
+	if not library.has_animation(clip):
+		library.add_animation(
+			clip, ArtBook.LIBRARIES[StringName(path.get_base_dir())].get_animation(clip)
+		)
 
 
 static func begin(
@@ -83,15 +96,20 @@ static func begin(
 	is_linked: bool
 ) -> void:
 	var strikes: Array = move.get("strikes", [])
-	var blend: float = LINK_BLEND_SECONDS if is_linked else BLEND_SECONDS
+	var blend: float = move.get("blend", LINK_BLEND_SECONDS if is_linked else BLEND_SECONDS)
+	var clip: StringName = _timed_clip(move_name, move)
+	var arms: ArmorArms = ArmorArms.of(body)
 
 	if is_linked:
 		_level(body)
 
-	if move.has("clip"):
-		_play(body, move["clip"], blend, pace, clock)
-	elif move.has("clips") and not strikes.is_empty():
-		_play(body, move_name, blend, pace, clock)
+	if arms != null and not move.has("roams"):
+		arms.stop(blend)
+
+	if arms != null and move.has("roams"):
+		_play_above(body, arms, clip, Vector2(clock, pace), is_linked)
+	elif clip != &"":
+		_play(body, clip, blend, pace, clock)
 	elif move.has("clips"):
 		# O recuo só tem um clipe e não tem contato.
 		var dodge: Array = move["clips"][0]
@@ -101,6 +119,19 @@ static func begin(
 
 	# O tranco de um golpe leve não corta o clipe.
 	body._windup_seconds = (strikes[-1].x - clock) / pace if not strikes.is_empty() else 0.0
+
+
+## O clipe do golpe neste segundo dele; is_now, já neste quadro: a pose do contato, que a pausa do
+## acerto (HitFreeze) segura.
+static func show_at(
+	body: CreatureBody, move_name: StringName, move: Dictionary, second: float, is_now: bool = false
+) -> void:
+	var player: AnimationPlayer = body._animation_player
+	var clip: StringName = _timed_clip(move_name, move)
+
+	# Num tranco ou no ataque da espécie, o relógio do golpe não é o do clipe.
+	if player != null and clip != &"" and player.current_animation == _path_of(player, clip):
+		player.seek(second, is_now)
 
 
 ## Só reinicia o ataque padrão da espécie. As sequências já incluem a volta.
@@ -116,23 +147,32 @@ static func struck(
 		_play_own(body, move, (strikes[count].x - clock) / pace)
 
 
+## O clipe do golpe a share do ritmo em que entrou.
+static func hurry(body: CreatureBody, share: float) -> void:
+	if body._animation_player != null:
+		body._animation_player.speed_scale = share
+
+
 ## A arma fica no alto (is_held) ou desce.
 static func hold(body: CreatureBody, is_held: bool) -> void:
 	if body._animation_player != null:
 		body._animation_player.speed_scale = HOLD_SPEED if is_held else 1.0
 
 
-## O salto, o giro e o achatar deste instante do golpe.
-static func shape(body: CreatureBody, move: Dictionary, clock: float) -> void:
+## O salto, o giro e o achatar deste instante do golpe; side, o lado para onde ele sai (aside).
+static func shape(body: CreatureBody, move: Dictionary, clock: float, side: float = 1.0) -> void:
 	var lift: Node3D = body._lift
 
-	if move.has("hop") or move.has("rear"):
+	if move.has("hop") or move.has("hops") or move.has("rear"):
 		lift.position.y = _hop_height(move, clock) / body.scale.y
 
 	if move.has("spin"):
 		var turn: Vector3 = move["spin"]
 
 		lift.rotation.y = deg_to_rad(turn.z) * smoothstep(turn.x, turn.y, clock)
+
+	if move.has("aside"):
+		lift.rotation.y = side * PI * 0.5 * _turned_aside(move["aside"], clock)
 
 	if move.has("rear"):
 		lift.rotation.x = -move["rear"] * _reared(move["strikes"], clock)
@@ -156,9 +196,13 @@ static func shape(body: CreatureBody, move: Dictionary, clock: float) -> void:
 ## O golpe acabou ou foi largado: o corpo volta ao passo e ao chão.
 static func settle(body: CreatureBody) -> void:
 	var player: AnimationPlayer = body._animation_player
+	var arms: ArmorArms = ArmorArms.of(body)
 
 	body._windup_seconds = 0.0
 	body._leap_tween = CreatureLeap.drop(body._lift, body._leap_tween)
+
+	if arms != null:
+		arms.stop(ArmorArms.OUT_SECONDS)
 
 	if player != null:
 		player.speed_scale = 1.0
@@ -185,11 +229,23 @@ static func _level(body: CreatureBody) -> void:
 
 
 static func _hop_height(move: Dictionary, clock: float) -> float:
-	for step: Vector3 in move.get("steps", []):
+	var steps: Array = move.get("steps", [])
+
+	for index in steps.size():
+		var step: Vector3 = steps[index]
+
 		if clock >= step.x and clock < step.y:
-			return sin(inverse_lerp(step.x, step.y, clock) * PI) * move.get("hop", 0.0)
+			return sin(inverse_lerp(step.x, step.y, clock) * PI) * BossSteps.hop_of(move, index)
 
 	return 0.0
+
+
+## Vira para o lado quando sai e volta a frente para o herói quando chega.
+static func _turned_aside(way: Vector3, clock: float) -> float:
+	return (
+		smoothstep(way.x - ASIDE_SECONDS, way.x + ASIDE_SECONDS, clock)
+		- smoothstep(way.y - ASIDE_SECONDS, way.y + ASIDE_SECONDS, clock)
+	)
 
 
 ## Quanto ele está empinado (1) ou de frente baixa (negativo) entre um acerto e outro.
@@ -234,18 +290,47 @@ static func _play_own(body: CreatureBody, move: Dictionary, left: float) -> void
 	body.wind_up(left, usual / left, move.get("heavy", false))
 
 
+## O clipe que traz o golpe inteiro, no relógio dele; vazio, nenhum.
+static func _timed_clip(move_name: StringName, move: Dictionary) -> StringName:
+	if move.has("clip"):
+		return StringName(String(move["clip"]).get_file())
+
+	return move_name if move.has("clips") and not move.get("strikes", []).is_empty() else &""
+
+
+## Onde o clipe está: no repertório dele ou, senão, no próprio modelo (o tiro do goblin).
+static func _path_of(player: AnimationPlayer, clip: StringName) -> StringName:
+	var path: StringName = StringName("%s/%s" % [LIBRARY, clip])
+
+	return path if player.has_animation(path) else clip
+
+
+## O golpe que sai andando: só da cintura para cima, e as pernas continuam no passo. when: de que
+## segundo do clipe, e em que ritmo.
+static func _play_above(
+	body: CreatureBody, arms: ArmorArms, clip: StringName, when: Vector2, is_linked: bool
+) -> void:
+	var player: AnimationPlayer = body._animation_player
+
+	body._is_busy = false
+	arms.play(
+		player.get_animation(_path_of(player, clip)),
+		when.y,
+		ArmorArms.LINK_SECONDS if is_linked else ArmorArms.IN_SECONDS,
+		when.x
+	)
+
+
 static func _play(
 	body: CreatureBody, clip: StringName, blend: float, speed: float, from: float
 ) -> void:
 	var player: AnimationPlayer = body._animation_player
-	var path: String = "%s/%s" % [LIBRARY, clip]
+	var path: StringName
 
 	if player == null:
 		return
 
-	# Clipe do próprio modelo (o tiro do goblin).
-	if not player.has_animation(path):
-		path = clip
+	path = _path_of(player, clip)
 
 	if not player.has_animation(path):
 		return

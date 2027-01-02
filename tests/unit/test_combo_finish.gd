@@ -46,6 +46,8 @@ func test_each_clip_joins_its_blow_and_ends_in_a_guard() -> void:
 		&"melee/Sword_Idle_Free",
 		&"melee/Sword_Idle_2H",
 		&"melee/Dual_Idle",
+		&"twin/Guard",
+		&"twin/Guard_Spears",
 		&"melee/Guard_Heavy_2H",
 	]:
 		poser.pose(guard, 0.0)

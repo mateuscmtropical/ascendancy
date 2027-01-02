@@ -1,0 +1,42 @@
+extends Node
+func _ready() -> void: call_deferred("_run")
+
+var trace := PackedFloat32Array()
+var count_calls := 0
+var keep_trace := true
+func height(x:float,z:float)->float:
+	if keep_trace: trace.append_array(PackedFloat32Array([1,x,z]))
+	count_calls += 1
+	return sin(x / 64.0) * 1.5 + cos(z / 72.0)
+func water(x:float,z:float)->bool:
+	if keep_trace: trace.append_array(PackedFloat32Array([2,x,z]))
+	count_calls += 1
+	return int(x+1815.0)%113==17
+func obstacle(x:float,z:float,r:float)->Array:
+	if keep_trace: trace.append_array(PackedFloat32Array([3,x,z,r]))
+	count_calls += 1
+	return [0] if int(x+z+2815)%7==2 else []
+func _run() -> void:
+	var g:=RoadGround.new()
+	g.height=height; g.is_water=water; g.obstacles=obstacle
+	for idx in 35:
+		var place := WildsPlace.new()
+		place.center=Vector2((idx*27)%571-231,(idx*153)%331-111)
+		place.core_half=4.5+idx%13
+		g.places.append(place)
+	for rep in 8:
+		keep_trace=rep==0
+		count_calls=0
+		var outputs:=PackedFloat32Array()
+		var t:=Time.get_ticks_usec()
+		for i in 2900:
+			var spot:=Vector2((i*73)%1361-650,(i*17)%997-511)
+			outputs.append(1.0 if g.is_good(spot,4.5) else 0.0)
+			var at:=g.clear_spot(spot,2.5)
+			outputs.append(at.x);outputs.append(at.y)
+		var usec:=Time.get_ticks_usec()-t
+		var h:=HashingContext.new(); h.start(HashingContext.HASH_SHA256)
+		h.update(outputs.to_byte_array())
+		if rep==0: h.update(trace.to_byte_array())
+		print("ROAD ",JSON.stringify({"rep":rep,"us":usec,"callbacks":count_calls,"sha":h.finish().hex_encode(),"trace_floats":trace.size() if rep==0 else 0}))
+	get_tree().quit()

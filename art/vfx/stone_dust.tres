@@ -1,0 +1,20 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/stone_dust.gdshader" id="1_dust"]
+
+[sub_resource type="FastNoiseLite" id="noise"]
+frequency = 0.02
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="noise_texture"]
+width = 128
+height = 128
+seamless = true
+noise = SubResource("noise")
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_dust")
+shader_parameter/noise_texture = SubResource("noise_texture")
+shader_parameter/density = 0.6
+shader_parameter/most_lamp = 0.6

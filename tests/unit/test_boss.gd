@@ -47,16 +47,25 @@ func test_every_move_warns_for_its_time_before_it_lands() -> void:
 	for move: StringName in BossCatalog.of(&"boss_2")["moves"]:
 		var info: Dictionary = BossCatalog.of(&"boss_2")["moves"][move]
 		var first: Vector4 = info["strikes"][0]
+		# from afar it is what he throws that hurts (test_knight_powers.gd): near him, the blade
+		var is_thrown: bool = info.has("crescents") or info.has("rift")
+		var reach: Vector2 = info["range"]
+		# what only follows another blow is in nobody's reach; and one that cuts nobody hurts
+		# in its own way (test_knight_storm.gd)
+		var usual: float = clampf(2.5, reach.x, reach.y) if is_finite(reach.x) else 2.5
+		var cuts: Array = info["strikes"].filter(
+			func(strike: Vector4) -> bool: return strike.y > 0.0
+		)
 
 		_boss.position = Vector3.ZERO
-		_target.position = Vector3(0.0, 0.0, clampf(2.5, info["range"].x, info["range"].y))
+		_target.position = Vector3(0.0, 0.0, 2.5 if is_thrown else usual)
 		_target.blows.clear()
 		_boss._start_move(move)
 		_boss._tempo.rest()
 		_step(first.x - 0.05)
 		assert_eq(_target.blows.size(), 0, "%s gives its warning" % move)
 		_step(info["strikes"][-1].x - first.x + 0.1)
-		assert_eq(_target.blows.size(), info["strikes"].size(), "%s lands on who stays" % move)
+		assert_eq(_target.blows.size(), cuts.size(), "%s lands on who stays" % move)
 
 
 func test_who_leaves_the_line_after_he_commits_is_not_hit() -> void:

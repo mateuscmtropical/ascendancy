@@ -10,11 +10,15 @@ extends RefCounted
 
 const MOVE_START_SPEED: float = 0.2
 const STOP_SPEED_SHARE: float = 0.95
+## Fração mínima de velocidade sob lentidão (nunca trava o herói parado).
+const MIN_SLOW_SHARE: float = 0.1
 
 ## O passo que as pernas mostram (IDLE, WALK, RUN ou SPRINT).
 var gait: PlayerController.Stance = PlayerController.Stance.IDLE
 
 var _acceleration: Vector3 = Vector3.ZERO
+var _slow_share: float = 1.0
+var _slow_left: float = 0.0
 
 
 ## O passo que as teclas pedem, sem olhar para golpe nem para o chão.
@@ -42,9 +46,12 @@ static func travelled_velocity(body: CharacterBody3D) -> Vector3:
 	return Vector3(travel.x, 0.0, travel.z)
 
 
-## Ritmo do ciclo de stance para o pé não patinar com o corpo a ground_speed; 0 = postura sem ciclo.
-static func stride_pace(stance: PlayerController.Stance, ground_speed: float) -> float:
-	return StrideTree.pace_at(stance, ground_speed)
+## Ritmo do ciclo de stance (no clipe clip) para o pé não patinar com o corpo a ground_speed; 0 =
+## postura sem ciclo.
+static func stride_pace(
+	stance: PlayerController.Stance, ground_speed: float, clip: StringName = &""
+) -> float:
+	return StrideTree.pace_at(stance, ground_speed, clip)
 
 
 ## Velocidade deitada um passo de física mais perto de target (as duas sem Y).
@@ -79,3 +86,29 @@ func choose(travel_stance: PlayerController.Stance, ground_speed: float) -> Play
 		gait = PlayerController.Stance.IDLE
 
 	return gait
+
+
+## Reduz andar e correr para share da velocidade normal durante seconds; se já estiver lento,
+## mantém a menor fração e o maior tempo restante.
+func apply_slow(share: float, seconds: float) -> void:
+	var clamped: float = clampf(share, MIN_SLOW_SHARE, 1.0)
+
+	if seconds <= 0.0 or clamped >= 1.0:
+		return
+
+	_slow_share = minf(_slow_share, clamped) if _slow_left > 0.0 else clamped
+	_slow_left = maxf(_slow_left, seconds)
+
+
+func tick_slow(delta: float) -> void:
+	if _slow_left <= 0.0:
+		return
+
+	_slow_left = maxf(_slow_left - delta, 0.0)
+
+	if _slow_left <= 0.0:
+		_slow_share = 1.0
+
+
+func slow_scale() -> float:
+	return _slow_share if _slow_left > 0.0 else 1.0

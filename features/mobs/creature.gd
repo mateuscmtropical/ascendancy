@@ -68,6 +68,8 @@ const SLIME_HOPS_PER_SECOND: float = 2.5
 @export var is_archer: bool = false
 ## O jeito de lutar da classe dele (a armadura viva); null, o da espécie.
 var tactics: ArmorTactics
+## O peso dele no passo (a armadura viva); null, arranca e para na hora.
+var drive: ArmorDrive
 ## Tamanho deste bicho sobre o da espécie (corpo, cápsula de acerto e alcance do golpe); quem
 ## põe os bichos no mundo sorteia (CreatureRings.SIZE_SPREAD).
 var size: float = 1.0
@@ -153,11 +155,15 @@ func _ready() -> void:
 
 	if tactics != null:
 		_hunting = tactics.hunt_of(self, _hunting)
+		drive = tactics.drive
 
 	vitals.max_by_pool = {Vitals.Pool.HEALTH: CreatureStats.HEALTH_BY_SPECIES[species]}
 	vitals.died.connect(_die)
 	add_child(vitals)
 	_body.build(species, is_archer)
+
+	if ArmorRank.held_by(self) != null:
+		tactics.rank.settle_on(self)
 
 	if is_archer and species == Species.GOBLIN:
 		GoblinBow.give(self)
@@ -206,6 +212,9 @@ func _physics_process(delta: float) -> void:
 
 	if _stun <= 0.0:
 		act.call(delta)
+
+	if drive != null:
+		drive.coast(self, delta)
 
 	_keep_apart()
 	_body.follow(
@@ -287,7 +296,8 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 	var is_breaking: bool = CreatureBlows.is_breaking_boar(self)
 
-	_stagger(is_blocked, _blows.forced_stun(species, _seconds, is_breaking, is_blocked))
+	_stagger(is_blocked, _blows.forced_stun(self, _seconds, is_breaking, is_blocked), author)
+	_blows.press_guard(self, impact, author, hit_point)
 
 	if is_breaking:
 		_mood = Mood.FLEE
@@ -311,11 +321,14 @@ func is_stunned() -> bool:
 
 
 ## forced: atordoa por isto mesmo dentro da imunidade (o golpe que quebra o javali).
-func _stagger(is_blocked: bool, forced: float = 0.0) -> void:
+func _stagger(is_blocked: bool, forced: float = 0.0, author: Node = null) -> void:
 	var stun: float = maxf(CreatureStats.STUN_BY_SPECIES[species], forced)
 	var is_guarded: bool = forced <= 0.0 and (_stun > 0.0 or _stun_guard > 0.0)
 
-	if is_blocked or stun <= 0.0 or is_guarded or vitals.is_dead():
+	if forced > 0.0 and not is_blocked:
+		CreatureBlows.rattle(self, author)
+
+	if is_blocked or stun <= 0.0 or is_guarded or CreatureBlows.resists_stun(self, author):
 		return
 
 	_stun = stun
@@ -382,7 +395,7 @@ func _hunt(delta: float) -> void:
 
 		return
 
-	if is_archer:
+	if is_archer and tactics == null:
 		CreatureArcher.hunt(self, delta)
 
 		return
@@ -393,14 +406,15 @@ func _hunt(delta: float) -> void:
 ## Vai direto e abre com um golpe do repertório assim que um alcança.
 func _hunt_close(delta: float) -> void:
 	var to_prey: Vector3 = _flat(prey.global_position - global_position)
+	var gap: float = to_prey.length()
+	var is_apart: bool = ArmorPost.is_on_other_floor(self)
 
-	if _cooldown <= 0.0 and _artist.opens(delta):
+	if not is_apart and _cooldown <= 0.0 and _artist.opens(delta):
 		return
 
-	if to_prey.length() > CreatureStats.REACH_BY_SPECIES[species] * size:
-		_move_along(
-			PackSpread.way_in(self, to_prey), CreatureStats.SPEED_BY_SPECIES[species].y, delta
-		)
+	if is_apart or gap > CreatureStats.REACH_BY_SPECIES[species] * size:
+		to_prey = ArmorPost.way_to(self, prey.global_position)
+		_move_along(PackSpread.way_in(self, to_prey), _run_speed(gap), delta)
 
 		return
 
@@ -408,6 +422,12 @@ func _hunt_close(delta: float) -> void:
 		_strafe(to_prey, delta)
 	else:
 		_face(to_prey, delta)
+
+
+func _run_speed(distance: float) -> float:
+	var run: float = CreatureStats.SPEED_BY_SPECIES[species].y
+
+	return run if drive == null else ArmorPress.speed_to(distance, run)
 
 
 ## Esperando o próximo golpe: passos de lado em volta do jogador, de frente para ele.
@@ -419,33 +439,8 @@ func _strafe(to_prey: Vector3, delta: float) -> void:
 	_face(StrideTurn.facing(to_prey, side), delta)
 
 
-## is_facing: vira para onde anda e só ganha velocidade já virado (de lado em volta do jogador,
-## não: aí o quadril vira, StrideTurn).
 func _move_along(direction: Vector3, speed: float, delta: float, is_facing: bool = true) -> void:
-	var step: Vector3 = direction.normalized() * speed * delta
-	var ahead: Vector3 = global_position + direction.normalized() * 1.0
-
-	if is_water.is_valid() and is_water.call(ahead.x, ahead.z):
-		_wander_target = global_position
-
-		return
-
-	step = CreatureShape.slide_past_walls(self, step)
-	step = CreatureHerd.keep_in_pen(global_position + step, pen) - global_position
-
-	if is_facing:
-		_face(direction if step.is_zero_approx() else step, delta)
-		step *= CreatureStride.turned_share(global_basis.z, step)
-	else:
-		step *= CreatureFeet.settled_share(_artist._feet)
-
-	if step.is_zero_approx():
-		_wander_target = global_position
-
-		return
-
-	global_position += step
-	_ground_speed = step.length() / delta
+	CreatureStride.move(self, direction, speed, delta, is_facing)
 
 
 func _face(direction: Vector3, delta: float) -> void:

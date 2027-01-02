@@ -1,0 +1,44 @@
+extends Node
+
+# Ensaio R3, não faz parte do jogo. Sem GPU; cronômetro não engloba aquecimento, hashes ou coleta.
+const CELLS := 48
+var rep := 0
+func _ready() -> void: call_deferred("_run")
+func _sha(data: PackedByteArray)->String:
+	var h:=HashingContext.new();h.start(HashingContext.HASH_SHA256);h.update(data);return h.finish().hex_encode()
+func _report(label:String,n:int,dt:int,data:Variant)->void:
+	print("R3A ",JSON.stringify({"op":label,"n":n,"rep":rep,"us":dt,"sig":_sha(var_to_bytes(data))}))
+func _cells()->FireCells:
+	var f:=FireCells.new(float(CELLS),1.0,1.0)
+	var h:=PackedFloat32Array();h.resize((CELLS+1)*(CELLS+1))
+	var m:=PackedByteArray();m.resize(h.size()*BlastGround.MASK_CHANNELS)
+	f.see(h,m,GroundRelief.new(h,1.0,CELLS+1),Transform3D.IDENTITY,Vector3.ZERO)
+	f.burn_seconds=4.75;f.spread_seconds=0.8;f.spread_fade=0.55;f.random.seed=123407
+	return f
+func _cell_state(f:FireCells)->Array:
+	return [f.states,f.seconds_left,f.burning.keys(),f.lit_cells,f.burnt_out,f.light,f.random.state,f._vigor,f._is_tinder,f._centers,f.mask]
+func _burn()->void:
+	for pace:float in [1000000.0,0.75,0.001]:
+		var f:=_cells()
+		f.burn_seconds=300.0;f.spread_seconds=pace
+		for q in CELLS*CELLS:
+			if q%2==1: f.light_cell(Vector2i(q%CELLS,q/CELLS),.89)
+		var start:=Time.get_ticks_usec()
+		for tick in 55: f.advance(FireGrid.TICK_SECONDS)
+		var dt:=Time.get_ticks_usec()-start
+		_report("propagar_"+str(pace),55,dt,_cell_state(f))
+	for mode in 3:
+		var f:=_cells()
+		var n:=CELLS*CELLS if mode==2 else 80000
+		var cells:Array[Vector2i]=[]
+		for q in n:
+			cells.append(Vector2i(-2 if mode==0 else q%CELLS,(q/CELLS)%CELLS))
+		var start:=Time.get_ticks_usec();var lit:=0
+		for q in n:
+			lit+=int(f.light_cell(cells[q],0.01 if mode==1 else 0.9))
+		var dt:=Time.get_ticks_usec()-start
+		_report(["ignicao_fora","ignicao_sem_vigor","ignicao_valida"][mode],n,dt,[_cell_state(f),lit])
+func _run()->void:
+	for r in 5:
+		rep=r;_burn()
+	get_tree().quit()

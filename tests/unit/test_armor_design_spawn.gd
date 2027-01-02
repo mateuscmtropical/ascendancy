@@ -107,7 +107,6 @@ func _wake_and_freeze(cases: Dictionary[String, Creature]) -> void:
 		creature._mood = Creature.Mood.WANDER
 		model._process(0.0)
 		assert_false(model.is_awake())
-		assert_false(model._animation_player.active)
 		assert_false(creature._body.is_in_group(TargetLock.GROUP))
 
 	await wait_seconds(LivingArmorModel.WAKE_SECONDS + 0.15)
@@ -115,6 +114,9 @@ func _wake_and_freeze(cases: Dictionary[String, Creature]) -> void:
 	for creature: Creature in cases.values():
 		var model: LivingArmorModel = creature._body._model as LivingArmorModel
 		assert_almost_eq(model._eyes.emission_energy_multiplier, 0.0, 0.01, model.role)
+		# Ela torna à pose dela e só então congela.
+		assert_eq(model._animation_player.assigned_animation, "Rest", model.role)
+		assert_false(model._animation_player.active, model.role)
 
 
 func _check_one(

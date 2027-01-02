@@ -1,7 +1,7 @@
 """Sounds of a blow that meets something (features/combat/blow_sounds.gd): the blade in flesh, in the jelly of a slime
 and on steel, the heavy blow, the fist, the killing blow, the air cut by a light and by a heavy blade, the shield that
-holds, the perfect guard, the roll out of the last instant and the glint of a heavy blow about to come. Writes the wavs
-and an AudioStreamRandomizer .tres per set into art/audio/blows.
+holds, the one that gives way, the perfect guard, the roll out of the last instant and the glint of a heavy blow about to
+come. Writes the wavs and an AudioStreamRandomizer .tres per set into art/audio/blows.
 
 A contact is four things at the same instant: the snick of the edge (a click of high noise), the matter it goes into (a
 CC0 recording already in art/audio/src, credited in CREDITS.md), the weight behind it (a low sine that drops) and, on
@@ -83,6 +83,12 @@ SETS = {
         (0.34, [("weight", 0.50, 0.0, 105, 0.060), ("rec", 0.9, 0.0, "tree_fall", 0.04, 0.12, 1.3, 120, 3500), ("rec", 0.55, 0.0, "rpg_metal_02", 0.3, 0.15, 0.65, 600, 7000), ("snick", 0.5, 0.0, 1200, 6000, 0.008)]),
         (0.36, [("weight", 0.50, 0.0, 94, 0.065), ("rec", 0.8, 0.0, "rock_breaking", 0, 0.08, 0.6, 120, 3000), ("rec", 0.5, 0.004, "rpg_metal_03", 0.12, 0.15, 0.7, 600, 7500), ("snick", 0.5, 0.0, 1000, 5500, 0.010)]),
         (0.33, [("weight", 0.50, 0.0, 116, 0.055), ("rec", 0.85, 0.0, "rock_falling", 0.2, 0.08, 0.65, 130, 3200), ("rec", 0.55, 0.0, "rpg_item_misc_03", 0, 0.16, 0.6, 700, 8000), ("snick", 0.5, 0.0, 1300, 6500, 0.008)]),
+    ]),
+    # the shield that has held too much is thrown wide (features/mobs/armor_ward.gd): a big plate struck, the cold fire on it
+    # in pieces, and the harness shaken after it
+    "guard_broken": (0.9, 1.8, 0.16, [
+        (1.25, [("snick", 1.0, 0.0, 1800, 11000, 0.014), ("ring", 0.65, 0.0, 392, 0.34), ("ring", 0.3, 0.004, 587, 0.26), ("weight", 0.55, 0.0, 44, 0.170), ("rec", 0.8, 0.0, "tree_fall", 0.04, 0.2, 0.9, 90, 5000), ("rec", 1.1, 0.008, "ice_impact_break", 0, 0.7, 1.15, 1200, 14000), ("rec", 0.6, 0.0, "rpg_metal_03", 0.12, 0.25, 0.6, 400, 9000), ("rec", 0.35, 0.2, "rpg_chain_03", 0.02, 0.5, 0.75, 600, 9000)]),
+        (1.3, [("snick", 1.0, 0.0, 1600, 10000, 0.016), ("ring", 0.65, 0.0, 349, 0.36), ("ring", 0.3, 0.004, 523, 0.28), ("weight", 0.55, 0.0, 41, 0.180), ("rec", 0.8, 0.0, "rock_breaking", 0, 0.16, 0.7, 90, 5000), ("rec", 1.0, 0.008, "ice_break_1", 0, 0.7, 1.1, 1200, 14000), ("rec", 0.6, 0.0, "rpg_metal_02", 0.3, 0.25, 0.55, 400, 9000), ("rec", 0.35, 0.22, "rpg_chain_01", 0.02, 0.5, 0.8, 600, 9000)]),
     ]),
     # the blow turned away at the right instant: steel that sings
     "perfect_guard": (0.85, 1.4, 0.16, [

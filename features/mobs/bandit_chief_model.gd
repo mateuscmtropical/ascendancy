@@ -10,7 +10,11 @@ const PIECES: Array[StringName] = [
 ]
 const AXE: String = "machado"
 const BLACK_CLOTH: Color = Color(0.2, 0.13, 0.13)
-const FREE_GUARD: Dictionary[StringName, StringName] = {
+const FREE_CLIPS: Dictionary[StringName, StringName] = {
+	&"Idle": &"melee/Sword_Idle_Free",
+	&"Walk": &"melee/Walk_Armed_Free",
+	&"Run": &"melee/Run_Armed_Free",
+	&"Hit": &"melee/Hit_Free",
 	&"Guard_Walk": &"melee/Walk_Armed_Free",
 	&"Guard_Run": &"melee/Run_Armed_Free",
 }
@@ -20,8 +24,7 @@ func _init() -> void:
 	main_weapon = AXE
 	off_weapon = ""
 	cloth_tint = BLACK_CLOTH
-	clip_sources.merge(LivingArmorModel.FREE_CLIPS, true)
-	clip_sources.merge(FREE_GUARD, true)
+	clip_sources.merge(FREE_CLIPS, true)
 
 
 func _ready() -> void:

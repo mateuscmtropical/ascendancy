@@ -24,10 +24,19 @@ const CAMP: Vector2 = Vector2(1797.0, 487.0)
 const FORT: Vector2 = Vector2(4258.0, 708.0)
 const APPROACH: float = 110.0
 const AVENUE: Array[Vector3] = [Vector3(0, 0, 8), Vector3(0, 0, -190), Vector3(0, 0, -290)]
+## Pelos salões da masmorra fechada (HallsPlan), da entrada à porta do Aldric, e onde se luta.
 const KEEP_WAY: Array[Vector3] = [
-	Vector3(30, 22.4, 28), Vector3(-2, 22.4, 30), Vector3(-2, 22.4, 36), Vector3(-2, 16, 56)
+	Vector3(0.0, 3.3, 12.0),
+	Vector3(26.0, 0.1, 12.0),
+	Vector3(56.0, 0.1, 18.0),
+	Vector3(60.0, -3.1, 60.0),
+	Vector3(84.0, -3.1, 67.0),
+	Vector3(92.0, 0.1, 12.0),
+	Vector3(90.0, 3.3, -10.0),
+	Vector3(50.0, 3.3, -20.0),
 ]
-const THRONE: Vector3 = Vector3(156, 0, 316)
+const AT_THE_GATE: Vector3 = Vector3(0.0, 0.0, 6.0)
+const THRONE_FLOOR: Vector3 = Vector3(6.0, 3.3, -20.0)
 const COUNTERS: Dictionary[String, Performance.Monitor] = {
 	"tela": Performance.PIPELINE_COMPILATIONS_CANVAS,
 	"malha": Performance.PIPELINE_COMPILATIONS_MESH,
@@ -285,17 +294,22 @@ func _see_glasshaven() -> void:
 
 
 func _see_keep() -> void:
-	var keep: Node3D = _keep()
-	var way: Array = KEEP_WAY.map(keep.to_global)
+	var door: KeepDoor = KeepVisit.castle_of(_hub.get_node(^"OpenWorld") as OpenWorld).door
+	var gate: Vector3 = door.to_global(AT_THE_GATE)
+	var throne: Vector3
 
-	await _travel("masmorra", Vector2(way[0].x, way[0].z))
-	await _glide_along(way)
+	await _travel("masmorra", Vector2(gate.x, gate.z))
+	door.enter()
+	await door.entered
+	await _pause(5.0)
+	throne = door.halls.to_global(HallsDressing.THRONE + Vector3.UP * 2.0)
+	await _glide_along(KEEP_WAY.map(door.halls.to_global))
 	_enter("chefe")
-	_player.global_position = keep.to_global(THRONE)
-	_camera().look_toward(keep.to_global(THRONE + Vector3(0, 2, 16)))
+	_player.global_position = door.halls.to_global(THRONE_FLOOR)
+	_camera().look_toward(throne)
 	await _strike_for(7.0)
 	_enter("berserk")
-	_enrage((keep.get_node(^"BossFight") as BossFight).boss)
+	_enrage(door.halls.fight.boss)
 	await _strike_for(10.0)
 
 
@@ -322,14 +336,6 @@ func _see_storm() -> void:
 	_hub.set_time_of_day(DAY)
 	storm.gather()
 	await _watch(8.0)
-
-
-func _keep() -> Node3D:
-	for dungeon: Node3D in _hub.get_node(^"OpenWorld").get("dungeons"):
-		if dungeon is KeepDungeon:
-			return dungeon
-
-	return null
 
 
 func _travel(step: String, spot: Vector2) -> void:

@@ -81,7 +81,7 @@ func _process(_delta: float) -> void:
 		return
 
 	_plant_grown_tile()
-	center = Vector2(streamer.focus.global_position.x, streamer.focus.global_position.z)
+	center = Vector2(streamer.heart().x, streamer.heart().z)
 
 	if not _has_pending and center.distance_squared_to(_last_center) < REPLAN_DISTANCE_SQ:
 		return
@@ -351,16 +351,13 @@ func _is_town_tile(corner: Vector2) -> bool:
 	return clearing != null and clearing.is_area_built(area)
 
 
-func _is_town_ground(point: Vector2) -> bool:
-	return clearing != null and clearing.is_built(point.x, point.y)
-
-
 ## Os vértices do pedaço que caem no ladrilho: altura, se aceita grama e a cor do bioma.
 func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 	var heights: PackedFloat32Array = PackedFloat32Array()
 	var accepts: PackedByteArray = PackedByteArray()
 	var colors: PackedColorArray = PackedColorArray()
 	var floor_index: int = 0 if streamer == null else streamer.terrain.floor_index
+	var yard: WornYard = WildsRoadside.yard_near(clearing, corner)
 	var first: Vector2i = Vector2i(
 		((corner - Vector2(chunk.coords) * WildsChunk.SIZE) / WildsChunk.CELL).round()
 	)
@@ -370,11 +367,11 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 		var vertex: int = sample.y * WildsChunk.SAMPLES_PER_SIDE + sample.x
 		var color: Color = chunk.colors[vertex]
 		var world: Vector2 = corner + Vector2(sample - first) * WildsChunk.CELL
-		var is_grassland: bool = color.a < SHORE_LIMIT and chunk.normals[vertex].y > FLATNESS_LIMIT
+		var is_grassland: bool = WildsRoadside.is_turf(clearing, yard, world, color.a)
 
 		heights.append(chunk.heights[vertex])
-		colors.append(WildsRoadside.tuft_tint(clearing, world, color))
-		accepts.append(int(is_grassland and not _is_town_ground(world)))
+		colors.append(WildsRoadside.tuft_tint(clearing, world, color, yard))
+		accepts.append(int(is_grassland and chunk.normals[vertex].y > FLATNESS_LIMIT))
 
 	return {
 		"heights": heights,
@@ -382,6 +379,7 @@ func _tile_samples(chunk: WildsChunk, corner: Vector2) -> Dictionary:
 		"colors": colors,
 		"trodden": treads.on_tile(tile_of(corner.x, corner.y)),
 		"wheat": WheatTufts.samples_in(corner, clearing, floor_index),
+		"yard": yard,
 	}
 
 
@@ -434,6 +432,7 @@ func _tuft_buffer(
 	var road_map: WildsRoadMap = WildsRoadside.map_near(clearing, corner)
 	var lawn: Rect2 = WildsRoadside.lawn_near(clearing, corner)
 	var trodden: PackedVector3Array = samples["trodden"]
+	var yard: WornYard = samples["yard"]
 	var written: int = 0
 
 	buffer.resize(per_side * per_side * stride)
@@ -465,6 +464,7 @@ func _tuft_buffer(
 
 		height *= WildsRoadside.LAWN_HEIGHT if lawn.has_point(corner + spot) else 1.0
 		height *= WildsGrassTreads.height_at(trodden, corner + spot, draw)
+		height *= 1.0 if yard == null else yard.tuft_height(corner + spot, draw)
 
 		var wheat: Vector2 = WheatTufts.at(samples["wheat"], grid, height / tuft_scale)
 

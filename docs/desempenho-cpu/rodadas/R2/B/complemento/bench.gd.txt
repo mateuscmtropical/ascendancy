@@ -1,0 +1,221 @@
+extends Node
+## Complemento focal: apenas os ramos de rotinas alteradas que não tinham tempo.
+var dur := {}
+var signatures := {}
+
+class Screen extends Node:
+	var icons: ItemIcons
+	func _ready():
+		icons = ItemIcons.shared_in(self)
+
+class RingProbe extends CreatureRings:
+	var hatch_sum:int
+	var retired_sum:int
+	func _hatch_one(site:Site):
+		hatch_sum+=site.headcount+1
+		site.unborn-=1
+	func _send_away(site:Site):
+		retired_sum+=site.headcount+1
+		_alive-=site.unborn+site.members.size()
+		site.unborn=0
+		_awake.erase(site)
+
+func _ready() -> void:
+	await get_tree().physics_frame
+	await _icons()
+	await _rings()
+	await _quest()
+	await _physical()
+	print("COV_DUR ",JSON.stringify(dur))
+	print("COV_SIG ",JSON.stringify(signatures))
+	get_tree().quit()
+
+func _icons():
+	var count:=0
+	var found:=0
+	var creation:=0
+	var close:=0
+	for batch in 10:
+		for i in 100:
+			var t:=Time.get_ticks_usec()
+			var host:=Node3D.new()
+			var requester:=Screen.new()
+			host.add_child(requester)
+			add_child(host)
+			var icon:=requester.icons
+			creation+=Time.get_ticks_usec()-t
+			count+=int(icon!=null and not icon.is_inside_tree())
+			t=Time.get_ticks_usec()
+			host.free()
+			close+=Time.get_ticks_usec()-t
+			found+=int(not is_instance_valid(icon))
+		await get_tree().process_frame
+	dur["icon_detached_create"]=creation
+	dur["icon_detached_close"]=close
+	signatures["icon_detached"]=[count,found]
+	var sum_hit:=0
+	var camera_count:=0
+	var visual_invariants=[]
+	var build:=0
+	var hot:=0
+	var shared:=0
+	var teardown:=0
+	var all_done:=true
+	for run in 6:
+		var host := Node3D.new()
+		var screen := Node.new()
+		host.add_child(screen)
+		add_child(host)
+		var icons:=ItemIcons.shared_in(screen)
+		var t=Time.get_ticks_usec()
+		var textures:Array[Texture2D]=[]
+		for item in [&"wood",&"stone",&"hide"]:
+			textures.append(icons.icon_for(item))
+		for frames in 300:
+			if not icons.is_busy():
+				break
+			await get_tree().process_frame
+		build+=Time.get_ticks_usec()-t
+		all_done=all_done and not icons.is_busy()
+		camera_count+=icons.find_children("*","Camera3D",true,false).size()
+		for vp:SubViewport in icons.find_children("*","SubViewport",true,false):
+			visual_invariants.append([vp.size,vp.msaa_3d,vp.transparent_bg,vp.own_world_3d])
+		t=Time.get_ticks_usec()
+		for i in 15000:
+			sum_hit+=int(icons.icon_for([&"wood",&"stone",&"hide"][i%3])==textures[i%3])
+		hot+=Time.get_ticks_usec()-t
+		t=Time.get_ticks_usec()
+		for i in 15000:
+			sum_hit+=int(ItemIcons.shared_in(screen)==icons)
+		shared+=Time.get_ticks_usec()-t
+		t=Time.get_ticks_usec()
+		host.free()
+		teardown+=Time.get_ticks_usec()-t
+		all_done=all_done and not is_instance_valid(icons)
+		await get_tree().process_frame
+	dur["icon_attach_18_build_wait"]=build
+	dur["icon_cache_90k"]=hot
+	dur["icon_shared_90k"]=shared
+	dur["icon_attached_close6"]=teardown
+	signatures["icon_attached"]=[sum_hit,camera_count,all_done,str(visual_invariants)]
+
+func _rings():
+	var rings:=RingProbe.new()
+	var prey:=Node3D.new()
+	add_child(rings)
+	add_child(prey)
+	rings.prey=prey
+	rings.set_process(false)
+	var sites:Array[CreatureRings.Site]=[]
+	for i in 12:
+		var spot:=Vector3((i%4-2)*5,0,(i/4.0-1)*5)
+		var site:=CreatureRings.Site.new(Creature.Species.SLIME,spot)
+		site.headcount=i
+		rings._awake.append(site)
+		sites.append(site)
+	rings._alive=48
+	var sum:=0
+	var t:=Time.get_ticks_usec()
+	# All 12 sites are close: full capacity, cannot evict safely.
+	for i in 16000:
+		sum+=int(rings._make_room(5,70.0))
+	dur["rings_full_16000"]=Time.get_ticks_usec()-t
+	signatures["rings_full"]=[sum,rings._alive,rings._awake.size()]
+	t=Time.get_ticks_usec()
+	for i in 40000:
+		# One waiting member in a different position each request. Time selection only,
+		# not the unchanged mesh/model creation: production _hatch_next still dispatches _hatch_one.
+		sites[i%12].unborn=1
+		rings._hatch_next()
+	dur["rings_birth_40000"]=Time.get_ticks_usec()-t
+	signatures["rings_birth"]=[rings.hatch_sum,rings._alive,sites.map(func(a):return a.unborn)]
+	rings.free()
+	prey.free()
+	await get_tree().process_frame
+
+func _quest():
+	var log:=QuestLog.new()
+	var dialog:=QuestDialog.new()
+	dialog.quest_log=log
+	var hero:PlayerController=load("res://features/player/player.tscn").instantiate()
+	var giver:=QuestGiver.new(QuestCatalog.Quest.BOARS,log,dialog)
+	add_child(log)
+	add_child(dialog)
+	hero.position = Vector3(100,0,100)
+	add_child(hero)
+	hero.is_input_enabled=false
+	hero.process_mode=Node.PROCESS_MODE_DISABLED
+	add_child(giver)
+	await get_tree().process_frame
+	var t:=Time.get_ticks_usec()
+	for i in 40000:
+		giver._on_body_entered(hero)
+		giver._on_body_exited(hero)
+	dur["quest_cross_40000"]=Time.get_ticks_usec()-t
+	signatures["quest_cross"]=[giver._players_near,giver.is_prompt_shown()]
+	var others:Array[QuestGiver]=[]
+	for q:QuestCatalog.Quest in QuestCatalog.QUESTS:
+		if q!=QuestCatalog.Quest.BOARS:
+			var npc:=QuestGiver.new(q,log,dialog)
+			others.append(npc)
+			add_child(npc)
+	var motion:=InputEventMouseMotion.new()
+	motion.position=Vector2(200,200)
+	motion.relative=Vector2(1,0)
+	t=Time.get_ticks_usec()
+	for i in 400:
+		giver._on_body_entered(hero)
+		for event in 32:
+			get_tree().root.push_input(motion,true)
+		giver._on_body_exited(hero)
+		for event in 32:
+			get_tree().root.push_input(motion,true)
+	dur["quest_cycle_and_events_400"]=Time.get_ticks_usec()-t
+	signatures["quest_cycle"]=[giver._players_near,giver.is_prompt_shown(),dialog.visible]
+	for npc in others:
+		npc.free()
+	giver.free()
+	dialog.free()
+	log.free()
+	hero.free()
+	await get_tree().process_frame
+
+func _body(at:Vector3,sz:Vector3,mask:int,what:String):
+	var b:=StaticBody3D.new()
+	b.name=what
+	b.collision_layer=mask
+	b.collision_mask=0
+	b.position=at
+	var c:=CollisionShape3D.new()
+	var shape:=BoxShape3D.new()
+	shape.size=sz
+	c.shape=shape
+	b.add_child(c)
+	add_child(b)
+	return b
+
+func _physical():
+	var walls=[]
+	walls.append(_body(Vector3(0,0,-12),Vector3(0.4,4,8),Destruction.WORLD_LAYER,"Wall"))
+	walls.append(_body(Vector3(0,0,12),Vector3(0.4,4,8),Destruction.BREAKABLE_LAYER,"Breakable"))
+	walls.append(_body(Vector3(0,-0.3,35),Vector3(10,0.4,8),Destruction.WORLD_LAYER,"Ground"))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var space=get_viewport().world_3d.direct_space_state
+	for z in [-12.0,12.0,35.0]:
+		var sig=[]
+		var t:=Time.get_ticks_usec()
+		for i in 9000:
+			var p:=Vector3(-5,0.5+0.08*(i%8),z+(i%13)*0.07)
+			var end:=p+Vector3(10.0,0.0 if z!=35.0 else -1.3,0.0)
+			# 1/3 pass beside the box and can strike with thickness but not central ray.
+			if i%3==1 and z!=35.0:
+				p.z+=4.1
+				end.z+=4.1
+			var hit:=FireballPath.first_hit(space,get_tree(),p,end,0.65,null)
+			if not hit.is_empty():
+				sig.append([i,str(hit.collider.name),hit.position,hit.normal])
+		dur["fire_phys"+str(z)]=Time.get_ticks_usec()-t
+		signatures["fire_phys"+str(z)]=[sig.size(),var_to_bytes(sig).hex_encode().sha256_text()]
+	for b in walls:
+		b.free()

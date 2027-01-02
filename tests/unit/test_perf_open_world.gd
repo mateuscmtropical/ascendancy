@@ -339,3 +339,24 @@ func _flat_grass_chunk() -> WildsChunk:
 
 func _without_comments(code: String) -> String:
 	return RegEx.create_from_string("//.*").sub(code, "", true)
+
+
+## A fila é ordenada pela distância euclidiana, não pela de Chebyshev. Depois de
+## cada retirada e teleporte, o buraco do horizonte deve ser exatamente o mesmo
+## que na varredura escalar de todos os pedidos restantes (inclusive os empates).
+func test_horizon_hole_matches_full_pending_queue_at_every_pop() -> void:
+	var streamer: WildsStreamer = WildsStreamer.new()
+
+	for center: Vector2i in [Vector2i(-8, 3), Vector2i(72, -51), Vector2i.ZERO]:
+		streamer._focus_coords = center
+		streamer._plan_around(center)
+		while not streamer._pending.is_empty():
+			var reference: int = streamer.view_radius
+			for coords: Vector2i in streamer._pending:
+				var offset: Vector2i = (coords - center).abs()
+				reference = mini(reference, maxi(offset.x, offset.y) - 1)
+			assert_eq(streamer.complete_rings(), maxi(reference, 0))
+			streamer._pending.pop_back()
+		assert_eq(streamer.complete_rings(), streamer.view_radius)
+
+	streamer.free()

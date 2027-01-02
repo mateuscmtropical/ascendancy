@@ -41,11 +41,13 @@ static func nearest_to_line(
 			continue
 
 		var to_body: Vector3 = body.global_position + Vector3.UP * AIM_HEIGHT - from
-		var angle: float = way.angle_to(to_body)
 
-		if to_body.length() <= reach and angle < best_angle:
-			best = body
-			best_angle = angle
+		if to_body.length() <= reach:
+			var angle: float = way.angle_to(to_body)
+
+			if angle < best_angle:
+				best = body
+				best_angle = angle
 
 	return best
 
@@ -72,7 +74,8 @@ static func daze(creature: Creature, seconds: float) -> void:
 	if creature is Boss or seconds <= 0.0 or creature.vitals.is_dead():
 		return
 
-	creature._stagger(false, seconds)
+	if not ArmorGuard.keeps_turn(creature):
+		creature._stagger(false, seconds)
 
 
 static func play(

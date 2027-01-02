@@ -16,6 +16,13 @@ const SECONDS: float = 0.5
 ## Quadros antes de o tempo contar: o primeiro depois de carregar traz os segundos da carga inteira,
 ## e o efeito se apagava antes de ser desenhado uma única vez.
 const FRAMES: int = 3
+## Tanto tempo sem a placa aprender nada novo: o que entrou na cena já se desenha sem travar.
+const QUIET_SECONDS: float = 0.4
+const COMPILATIONS: Array[Performance.Monitor] = [
+	Performance.PIPELINE_COMPILATIONS_MESH,
+	Performance.PIPELINE_COMPILATIONS_SURFACE,
+	Performance.PIPELINE_COMPILATIONS_DRAW,
+]
 
 
 ## Instancia scene como filha de host, enterrada sob ele, e a esconde logo depois. Devolve
@@ -67,6 +74,34 @@ static func after_drawing(tree: SceneTree) -> void:
 		await tree.process_frame
 
 	await tree.create_timer(SECONDS).timeout
+
+
+## Espera a placa parar de aprender (QUIET_SECONDS), e no máximo limit_seconds.
+static func until_quiet(tree: SceneTree, limit_seconds: float) -> void:
+	var began: int = Time.get_ticks_msec()
+	var quiet_since: int = began
+	var learnt: int = -1
+
+	while _seconds_since(quiet_since) < QUIET_SECONDS and _seconds_since(began) < limit_seconds:
+		var now: int = _learnt_so_far()
+
+		if now != learnt:
+			learnt = now
+			quiet_since = Time.get_ticks_msec()
+
+		await tree.process_frame
+
+
+static func _learnt_so_far() -> int:
+	return COMPILATIONS.reduce(
+		func(sum: int, monitor: Performance.Monitor) -> int:
+			return sum + int(Performance.get_monitor(monitor)),
+		0
+	)
+
+
+static func _seconds_since(began_msec: int) -> float:
+	return (Time.get_ticks_msec() - began_msec) / 1000.0
 
 
 ## Filho do efeito guardado: sai junto com ele, e a ligação com as opções também.

@@ -111,6 +111,7 @@ func _ready() -> void:
 	_shift.setup(_model, _hands, _motion.ease_pose)
 	_feet.shift = _shift
 	_motion.shift = _shift
+	_fighter.sprint_requested = wants_sprint
 	_fighter.move_started.connect(_on_move_started)
 	_fighter.strike_reached.connect(_on_strike_reached)
 	_fighter.swing_started.connect(_on_swing_started)
@@ -160,8 +161,10 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	var input_vector: Vector2 = _read_move_input()
 
+	_gait.tick_slow(delta)
 	_fighter.is_on_the_move = not input_vector.is_zero_approx()
 	_fighter.asked_flourish = BlowTravel.kind_toward(_asked_velocity(input_vector), lock_facing)
+	_hands.watch_cut_button(delta, is_input_enabled)
 	_fighter.advance(delta)
 	if _combat.dodge.take_dash():
 		return  # The roll owns the body from this first legal tick.
@@ -230,6 +233,11 @@ func freeze_upper_body(is_frozen: bool) -> void:
 		_model._upper_body.frozen = is_frozen
 
 
+## Reduz andar e correr para share da velocidade normal por seconds (item 14: orbe da maga).
+func slow(share: float = 0.6, seconds: float = 1.2) -> void:
+	_gait.apply_slow(share, seconds)
+
+
 func is_riding() -> bool:
 	return _rider.mount != null
 
@@ -281,7 +289,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 	var is_grounded: bool = is_on_floor()
 	var ground_speed: float = SPEED_BY_STANCE[travel_stance] * _hands.ground_speed_scale()
 	var speed: float = (ground_speed if is_grounded else _takeoff_speed) * move_speed_scale
-	speed *= _caster.pace()
+	speed *= _caster.pace() * _gait.slow_scale()
 	var target_velocity: Vector3 = move_direction.normalized() * speed
 	var gravity: float = _tuning.rise_gravity if velocity.y > 0.0 else _tuning.fall_gravity
 	var start_velocity: Vector3 = velocity
@@ -350,6 +358,7 @@ func _walk(input_vector: Vector2, delta: float) -> void:
 			delta,
 			_turn_rate(is_flicking, not foe_way.is_zero_approx())
 		)
+	_hands.face_foe(not lock_facing.is_zero_approx())
 	_apply_stance(stance)
 	_finish.advance(input_vector.is_zero_approx())
 	if _fighter.is_plunging():
@@ -445,6 +454,13 @@ func _fly(input_vector: Vector2, delta: float) -> void:
 	_apply_stance(stance)
 
 
+## Entre dois passos da física a velocidade ainda é a do anterior. Um clique já vê a soltura.
+func wants_sprint() -> bool:
+	var allowed: bool = _combat.can_sprint() and not _caster.is_flicking()
+
+	return GroundGait.asked_by(_read_move_input(), allowed) == Stance.SPRINT
+
+
 func _read_move_input() -> Vector2:
 	if not is_input_enabled or _caster.plants_feet():
 		return Vector2.ZERO
@@ -478,6 +494,9 @@ func _circles_target(input_vector: Vector2) -> bool:
 
 ## A velocidade no chão que as teclas pedem agora.
 func _asked_velocity(input_vector: Vector2) -> Vector3:
+	if input_vector == Vector2.ZERO:
+		return Vector3.ZERO
+
 	var stance: Stance = GroundGait.asked_by(input_vector, _combat.can_sprint())
 	var direction: Vector3 = _camera_yaw.global_basis * Vector3(input_vector.x, 0.0, input_vector.y)
 
@@ -496,13 +515,7 @@ func _on_move_started(_move: UnarmedFighter.Move) -> void:
 
 
 func _on_swing_started(_attack: UnarmedFighter.Attack) -> void:
-	var sound: AudioStream = BlowSounds.swing_of(_fighter)
-
-	# Trocar o stream corta o som que está tocando: só troca quando muda.
-	if _swings.stream != sound:
-		_swings.stream = sound
-
-	_swings.play()
+	BlowSounds.play_swing(get_parent(), _fighter, _swings, global_position + Vector3.UP)
 
 
 ## Por onde a lâmina passou no golpe de agora (WeaponHands.blade_sweep): quem apanha desenha a

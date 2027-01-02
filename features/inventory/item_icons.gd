@@ -64,6 +64,10 @@ static func shared_in(host: Node) -> ItemIcons:
 		owner.tree_exiting.connect(
 			func() -> void:
 				if is_instance_valid(icons) and not icons.is_inside_tree():
+					# The deferred child can still be executing its loader on an OwnThreads worker.
+					# PREDELETE cannot join that job if Object.free() rejects a locked object.
+					if icons._task != 0:
+						icons._finish_load()
 					icons.free(),
 			CONNECT_ONE_SHOT
 		)
@@ -116,10 +120,15 @@ func _finish_load() -> void:
 
 ## Um ícone por tipo: a peça sorteada usa o do tipo dela (as estrelas vêm na cor do cartão).
 func icon_for(rolled_item: StringName) -> Texture2D:
-	var item: StringName = GearRoll.kind_of(rolled_item)
+	var item := GearRoll.kind_of(rolled_item)
 	var icon: AtlasTexture
 
 	if _textures.has(item):
+		return _textures[item]
+
+	# O conjunto usa a foto do modelo já vestido, sem pedir outra carga.
+	if GearRoll.KeepSets.items.has(item):
+		_textures[item] = icon_for(GearRoll.KeepSets.items[item]["worn"])
 		return _textures[item]
 
 	# Vazio até ter a imagem: montar o SubViewport já aqui esperava a thread de desenho.

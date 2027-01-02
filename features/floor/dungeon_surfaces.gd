@@ -8,6 +8,38 @@ extends RefCounted
 const STONE_SHADER: Shader = preload("res://art/shaders/ruin_stone.gdshader")
 const TEXTURES: String = "res://art/town/textures/"
 const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/leaf_card_plain.tres")
+## O vitral dos salões da masmorra fechada (HallsPlan).
+const GLASS_SHADER: Shader = preload("res://art/shaders/moon_glass.gdshader")
+const COALS_SHADER: Shader = preload("res://art/shaders/hot_coals.gdshader")
+const CANVAS_SHADER: Shader = preload("res://art/shaders/oil_canvas.gdshader")
+## Superfícies que são um sombreador só, sem textura de pedra nem cor daqui: o vitral e, nos fogos
+## dos salões (tools_src/build_dungeon_kit_hearth.py), a brasa, a cera e a chama das velas; na
+## galeria (build_dungeon_kit_gallery.py), as telas e o claro das velas em volta delas.
+const SHADED: Dictionary[String, Shader] = {
+	"moonglass": GLASS_SHADER,
+	"coals": COALS_SHADER,
+	"wax": preload("res://art/shaders/candle_wax.gdshader"),
+	"candle_flame": preload("res://art/shaders/candle_flame.gdshader"),
+	"oil": CANVAS_SHADER,
+	"candle_glow": preload("res://art/shaders/candle_glow.gdshader"),
+}
+const FIRE_NOISE: Texture2D = preload("res://art/materials/fire_noise.tres")
+## Os quadros da galeria, todos numa folha (tools_src/paint_gallery.py).
+const PAINTINGS: Texture2D = preload("res://art/dungeons/paintings.jpg")
+## O desenho da pedra polida (tools_src/paint_marble.py) e quantos metros ele cobre.
+const MARBLE: Texture2D = preload("res://art/dungeons/marble.png")
+const MARBLE_METRES: float = 2.3
+## As armas e os escudos de verdade nas paredes e nos armeiros (build_dungeon_kit_sworn.py): o
+## material é o do modelo delas, e a cor do vértice diz o quanto o tempo já lhes tirou de brilho.
+const BORROWED: Dictionary[String, String] = {
+	"M_WeaponWood": "res://art/weapons/espada_longa.glb",
+	"M_TownMetal": "res://art/weapons/espada_longa.glb",
+	"M_TownPaint": "res://art/weapons/broquel.glb",
+	"M_ShieldFace": "res://art/weapons/escudo_do_juramento.glb",
+	"M_ArmorLeather": "res://art/weapons/escudo_do_juramento.glb",
+	"M_ArmorRim": "res://art/weapons/escudo_do_juramento.glb",
+	"M_ArmorPlate": "res://art/weapons/escudo_do_juramento.glb",
+}
 ## A folha das árvores é clara e ganha cor no vértice; a hera ganha aqui.
 const IVY: Color = Color(0.3, 0.46, 0.16)
 
@@ -28,12 +60,32 @@ const STONES: Dictionary[String, Dictionary] = {
 		"tint": Color(0.85, 0.56, 0.4),
 		"moss_amount": 0.5,
 	},
+	# O pano da abóbada: a mesma pedra lavrada, seca e lisa.
+	"vault":
+	{
+		"albedo": "T_TownBrick_BaseColor.png",
+		"normal": "T_Brick_Normal.png",
+		"rough": "T_Brick_Roughness.png",
+		"tint": Color(0.85, 0.62, 0.48),
+		"moss_amount": 0.0,
+		"damp_amount": 0.0,
+		"normal_strength": 0.5,
+	},
 	"trim":
 	{
 		"albedo": "T_FarmSoil_BaseColor.png",
 		"normal": "T_Plaster_Normal.png",
 		"tint": Color(0.84, 0.7, 0.5),
 		"moss_amount": 0.5,
+	},
+	# A pedra de escultura: mais clara e mais lisa, para a forma falar por si.
+	"statue":
+	{
+		"albedo": "T_FarmSoil_BaseColor.png",
+		"normal": "T_Plaster_Normal.png",
+		"tint": Color(0.95, 0.83, 0.64),
+		"moss_amount": 0.4,
+		"normal_strength": 0.45,
 	},
 	"flag":
 	{
@@ -91,10 +143,18 @@ const PLAIN: Dictionary[String, Array] = {
 	"dark": [Color(0.025, 0.025, 0.03), 1.0, 0.0],
 	"grass": [Color(0.4, 0.56, 0.16), 0.95, 0.0],
 	"sewage": [Color(0.07, 0.16, 0.05, 0.84), 0.12, 0.0],
+	# A galeria do senhor do castelo: o ouro das molduras, o bronze, o mármore (das estátuas e do
+	# piso, claro ou escuro pelo vértice), a louça pintada e o vidro das vitrines.
+	"gilt": [Color(0.88, 0.62, 0.26), 0.36, 0.7],
+	"bronze": [Color(0.42, 0.28, 0.15), 0.42, 0.75],
+	"marble": [Color.WHITE, 0.34, 0.0],
+	"glaze": [Color.WHITE, 0.16, 0.0],
+	"case_glass": [Color(0.8, 0.9, 1.0, 0.1), 0.04, 0.0],
 }
 const WOOD: Dictionary[String, Color] = {
 	"wood": Color(0.72, 0.66, 0.6),
 	"plank": Color(0.7, 0.62, 0.5),
+	"mahogany": Color(0.44, 0.22, 0.16),
 }
 ## A masmorra das armaduras: a mesma pedra, fria, escura e quase sem musgo.
 const COLD: Dictionary = {
@@ -106,7 +166,9 @@ const COLD: Dictionary = {
 const COLD_TINTS: Dictionary[String, Color] = {
 	"rubble": Color(0.42, 0.42, 0.44),
 	"ashlar": Color(0.42, 0.43, 0.47),
+	"vault": Color(0.4, 0.42, 0.48),
 	"trim": Color(0.42, 0.42, 0.44),
+	"statue": Color(0.54, 0.54, 0.56),
 	"flag": Color(0.36, 0.35, 0.36),
 	"soil": Color(0.27, 0.25, 0.23),
 	"rock": Color(0.27, 0.27, 0.29),
@@ -182,6 +244,12 @@ static func _build(slot: String) -> Material:
 	if slot == "leaf":
 		return _ivy()
 
+	if SHADED.has(slot):
+		return _shaded(SHADED[slot])
+
+	if BORROWED.has(slot):
+		return _borrowed(slot)
+
 	if WOOD.has(slot):
 		return _wood(WOOD[slot])
 
@@ -201,6 +269,38 @@ static func _stone(look: Dictionary) -> ShaderMaterial:
 	for parameter: String in look:
 		if parameter not in ["albedo", "normal", "rough"]:
 			material.set_shader_parameter(parameter, look[parameter])
+
+	return material
+
+
+static func _shaded(shader: Shader) -> ShaderMaterial:
+	var material: ShaderMaterial = ShaderMaterial.new()
+
+	material.shader = shader
+
+	if shader == COALS_SHADER:
+		material.set_shader_parameter(&"noise_texture", FIRE_NOISE)
+
+	if shader == CANVAS_SHADER:
+		material.set_shader_parameter(&"paintings", PAINTINGS)
+
+	return material
+
+
+## O material com esse nome no modelo de onde ele vem.
+static func _borrowed(slot: String) -> BaseMaterial3D:
+	var model: Node = (load(BORROWED[slot]) as PackedScene).instantiate()
+	var material: BaseMaterial3D
+
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (node as MeshInstance3D).mesh
+
+		for surface in mesh.get_surface_count():
+			if mesh.surface_get_material(surface).resource_name == slot:
+				material = mesh.surface_get_material(surface).duplicate()
+
+	model.free()
+	material.vertex_color_use_as_albedo = true
 
 	return material
 
@@ -232,6 +332,13 @@ static func _plain(slot: String) -> StandardMaterial3D:
 
 	if SurfaceGrain.LOOKS.has(slot):
 		SurfaceGrain.put_on(material, slot)
+
+	# Pela posição no mundo: as lajes do piso são a mesma peça e cada uma tem de ser outra pedra.
+	if slot == "marble":
+		material.albedo_texture = MARBLE
+		material.uv1_triplanar = true
+		material.uv1_world_triplanar = true
+		material.uv1_scale = Vector3.ONE / MARBLE_METRES
 
 	if slot in TWO_SIDED:
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED

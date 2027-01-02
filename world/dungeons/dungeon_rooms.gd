@@ -84,9 +84,15 @@ func _claim(cells: Array, room: int) -> void:
 func _all_pieces() -> Array:
 	var found: Array = []
 
-	for cell: Vector3i in _room_by_cell.keys().filter(_has_floor):
-		found.append(_floor_piece(cell, _rooms[_room_by_cell[cell]]["floor"], _origin))
-		found.append_array(SIDES.reduce(_with_edge.bind(cell), []))
+	for cell: Vector3i in _room_by_cell:
+		var room: Dictionary = _rooms[_room_by_cell[cell]]
+
+		if not room.has("floor"):
+			continue
+
+		found.append(_floor_piece(cell, room["floor"], _origin))
+		for side in SIDES:
+			found.append_array(_edge(cell, side))
 
 	return found
 
@@ -118,10 +124,6 @@ static func _floor_piece(cell: Vector3i, names: Array, origin: Vector2) -> Array
 		Vector3(origin.x + cell.x * TILE, cell.y * LEVEL, origin.y + cell.z * TILE),
 		90.0 * quarter_turns,
 	]
-
-
-func _with_edge(found: Array, side: Vector2i, cell: Vector3i) -> Array:
-	return found + _edge(cell, side)
 
 
 func _edge(cell: Vector3i, side: Vector2i) -> Array:

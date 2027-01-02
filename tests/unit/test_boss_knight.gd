@@ -4,9 +4,7 @@ extends GutTest
 ## das placas, mais forte na fase 2.
 
 const MODEL: PackedScene = preload("res://features/floor/knight_model.tscn")
-const BOSS_CLIPS: Array[StringName] = [
-	&"Waiting", &"Rise", &"Vow", &"Broken", &"Death", &"Winded", &"Dagger_Winded"
-]
+const BOSS_CLIPS: Array[StringName] = [&"Waiting", &"Rise", &"Vow", &"Broken", &"Death"]
 ## A ponta da lâmina chega ao menos a isto do meio do corpo em cada acerto (m, no tamanho do herói).
 ## O antebraço não vira mais que isto entre dois quadros (o corte que nasceu com o punho do avesso
 ## no ramo da rolada, P45), e o corpo não pula mais que SEAM entre um clipe e o que ele emenda.
@@ -48,11 +46,12 @@ func test_every_move_has_its_own_clip_as_long_as_the_move() -> void:
 
 	for move: StringName in moves:
 		var last_strike: float = moves[move]["strikes"][-1].x
+		var clip: StringName = KnightMoves.clip_of(move)
 
-		assert_true(_player.has_animation(move), move)
-		assert_gt(_player.get_animation(move).length, last_strike + 0.3, "%s lands inside" % move)
+		assert_true(_player.has_animation(clip), move)
+		assert_gt(_player.get_animation(clip).length, last_strike + 0.3, "%s lands inside" % move)
 		assert_lte(
-			_player.get_animation(move).length,
+			_player.get_animation(clip).length,
 			last_strike + moves[move]["recover"] + 0.5,
 			"%s is back in guard when the opening ends" % move
 		)
@@ -74,7 +73,7 @@ func test_the_blade_reaches_out_when_each_blow_lands() -> void:
 		var weapon: StringName = moves[move].get("draws", moves[move]["with"])
 
 		_model.arm(weapon)
-		_player.play(move)
+		_player.play(KnightMoves.clip_of(move))
 
 		for strike: Vector4 in moves[move]["strikes"]:
 			_player.seek(strike.x, true)
@@ -125,7 +124,7 @@ func test_he_puts_the_daggers_away_and_draws_the_sword() -> void:
 	assert_eq(_model.arms().in_hand, KnightArms.SWORD)
 	assert_eq(_model.arms().tips().size(), 1)
 	assert_eq(_player.current_animation, String(KnightModel.DRAW_CLIP), "the gesture goes on")
-	assert_eq(_player.get_animation(&"Idle"), KnightModel.STRIDE.get_animation(&"Sword_Idle"))
+	assert_eq(_player.get_animation(&"Idle"), KnightModel.GREAT_SWORD.get_animation(&"Sword_Idle"))
 
 
 func test_every_chain_starts_in_the_pose_the_blow_before_stopped_in() -> void:
@@ -297,11 +296,11 @@ func _bone_place(skeleton: Skeleton3D, bone: String) -> Vector3:
 	return skeleton.get_bone_global_pose(skeleton.find_bone(bone)).origin
 
 
-## Tudo que emenda num golpe, em qualquer fase, e o fôlego perdido no fim da corrente.
+## Tudo que emenda num golpe, em qualquer fase. O que leva sempre ao mesmo golpe já acaba na pose
+## dele, sem ligação (test_knight_storm_clips.gd).
 func _followers_of(move: StringName) -> Array:
 	var info: Dictionary = KnightMoves.MOVES[move]
-	var winded: Dictionary = BossCatalog.of(&"boss_2")["rage"]["winded"]
-	var followers: Array = [winded[info.get("draws", info["with"])]]
+	var followers: Array = []
 
 	for options: Array in info.get("then", {}).values():
 		followers.append_array(options)
@@ -312,7 +311,9 @@ func _followers_of(move: StringName) -> Array:
 ## O clipe de ligação sai de onde before parou e chega aonde next segue.
 func _assert_joined(before: StringName, next: StringName) -> void:
 	var library: AnimationLibrary = _library()
-	var link: StringName = StringName("%s_from_%s" % [next, before])
+	var into: StringName = KnightMoves.clip_of(next)
+	var out_of: StringName = KnightMoves.clip_of(before)
+	var link: StringName = StringName("%s_from_%s" % [into, out_of])
 	var info: Dictionary = KnightMoves.MOVES[before]
 	var skipped: float = KnightMoves.MOVES.get(next, {}).get("link", 0.0)
 
@@ -324,8 +325,8 @@ func _assert_joined(before: StringName, next: StringName) -> void:
 	var length: float = library.get_animation(link).length
 	var stop: float = info["strikes"][-1].x + info["carry"]
 
-	assert_lt(_apart([before, stop], [link, 0.0]), SEAM_DEGREES, "%s starts" % link)
-	assert_lt(_apart([link, length], [next, skipped + length]), SEAM_DEGREES, "%s ends" % link)
+	assert_lt(_apart([out_of, stop], [link, 0.0]), SEAM_DEGREES, "%s starts" % link)
+	assert_lt(_apart([link, length], [into, skipped + length]), SEAM_DEGREES, "%s ends" % link)
 
 
 ## O maior ângulo entre os ossos dos braços e do tronco em dois instantes ([clipe, segundos]).
@@ -379,13 +380,13 @@ func test_every_blade_leaves_a_wide_ribbon_of_his_power() -> void:
 	)
 
 	assert_eq(trails.size(), 3, "the sword and the two daggers")
-	assert_eq(all.size(), 6, "and the line each of them draws on the run")
+	assert_eq(all.size(), 4, "and the line the sword draws on the run; of the daggers it is a bolt")
 
 	for trail: BladeTrail in trails:
 		var blade: float = trail._base.global_position.distance_to(trail._tip.global_position)
 
 		assert_gt(blade * (1.0 - trail.inner_share), 0.3, "metres of blade in the ribbon")
-		assert_gt(trail.color.b, trail.color.r * 2.0, "blue")
+		assert_eq((trail._skin as ShaderMaterial).shader, KnightArms.CUT)
 
 
 func test_the_daggers_carry_the_power_of_the_sword() -> void:

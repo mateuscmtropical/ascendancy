@@ -1,0 +1,109 @@
+route	stage	phase	side	frame_median	worst5_mean_approx	frame_worst	process_peak_RSS_MiB	frame_mean	frame_p99	worst_second	physics_phase_mean	frames	nodes_start	nodes_end	orphans
+places	rua_andando	1	base	2.3419	6.2893	19.0	2714.2								
+places	rua_parado	1	base	2.3256	4.7393	22.0	2714.2								
+places	avenida_andando	1	base	3.003	10.3093	115.0	2714.2								
+places	avenida_parado	1	base	3.0675	6.4103	21.0	2714.2								
+places	largo_andando	1	base	2.451	4.9751	7.0	2714.2								
+places	largo_parado	1	base	2.3529	4.7847	16.0	2714.2								
+places	canal_andando	1	base	2.3923	6.135	24.0	2714.2								
+places	canal_parado	1	base	2.439	6.8027	117.0	2714.2								
+places	entrada_andando	1	base	2.9412	10.8696	86.0	2714.2								
+places	entrada_parado	1	base	3.2468	9.1743	115.0	2714.2								
+places	praca_das_armas_andando	1	base	4.4643	13.8889	27.0	2714.2								
+places	praca_das_armas_parado	1	base	3.9841	14.4928	153.0	2714.2								
+places	viaduto_andando	1	base	3.2258	12.1951	187.0	2714.2								
+places	viaduto_parado	1	base	3.2573	9.8039	116.0	2714.2								
+places	sala_do_trono_andando	1	base	3.6101	14.9254	30.0	2714.2								
+places	sala_do_trono_parado	1	base	3.6765	9.7087	24.0	2714.2								
+places	luta_do_trono	1	base	3.4602	9.5238	93.0	2714.2								
+places	rua_andando	2	candidate	2.3923	6.3291	27.0	2709.2								
+places	rua_parado	2	candidate	2.381	5.814	24.0	2709.2								
+places	avenida_andando	2	candidate	2.9674	8.6957	18.0	2709.2								
+places	avenida_parado	2	candidate	3.003	5.848	13.0	2709.2								
+places	largo_andando	2	candidate	2.457	5.2632	12.0	2709.2								
+places	largo_parado	2	candidate	2.4691	8.547	102.0	2709.2								
+places	canal_andando	2	candidate	2.3923	5.4645	17.0	2709.2								
+places	canal_parado	2	candidate	2.2272	4.4248	18.0	2709.2								
+places	entrada_andando	2	candidate	2.7473	9.5238	24.0	2709.2								
+places	entrada_parado	2	candidate	2.8902	5.6818	20.0	2709.2								
+places	praca_das_armas_andando	2	candidate	4.5455	13.8889	29.0	2709.2								
+places	praca_das_armas_parado	2	candidate	3.2895	5.5866	19.0	2709.2								
+places	viaduto_andando	2	candidate	3.0769	9.3458	56.0	2709.2								
+places	viaduto_parado	2	candidate	3.2573	6.2112	10.0	2709.2								
+places	sala_do_trono_andando	2	candidate	3.3445	15.1515	51.0	2709.2								
+places	sala_do_trono_parado	2	candidate	3.4364	9.901	20.0	2709.2								
+places	luta_do_trono	2	candidate	3.3784	8.7719	20.0	2709.2								
+places	rua_andando	3	candidate	2.2989	6.3291	196.0	2695.0								
+places	rua_parado	3	candidate	2.3202	5.3763	21.0	2695.0								
+places	avenida_andando	3	candidate	3.012	9.3458	101.0	2695.0								
+places	avenida_parado	3	candidate	2.924	5.4945	21.0	2695.0								
+places	largo_andando	3	candidate	2.3697	4.5045	8.0	2695.0								
+places	largo_parado	3	candidate	2.2124	4.2918	19.0	2695.0								
+places	canal_andando	3	candidate	2.3364	6.6225	126.0	2695.0								
+places	canal_parado	3	candidate	2.3419	5.0761	15.0	2695.0								
+places	entrada_andando	3	candidate	2.7855	9.8039	151.0	2695.0								
+places	entrada_parado	3	candidate	2.9851	6.0976	15.0	2695.0								
+places	praca_das_armas_andando	3	candidate	4.2735	14.7059	117.0	2695.0								
+places	praca_das_armas_parado	3	candidate	3.2787	5.9524	12.0	2695.0								
+places	viaduto_andando	3	candidate	3.0211	9.3458	22.0	2695.0								
+places	viaduto_parado	3	candidate	3.125	7.4074	156.0	2695.0								
+places	sala_do_trono_andando	3	candidate	3.3223	13.1579	30.0	2695.0								
+places	sala_do_trono_parado	3	candidate	3.4965	12.5	173.0	2695.0								
+places	luta_do_trono	3	candidate	3.1447	8.4746	29.0	2695.0								
+places	rua_andando	4	base	2.4096	7.0922	127.0	2703.6								
+places	rua_parado	4	base	2.4272	5.5556	17.0	2703.6								
+places	avenida_andando	4	base	2.9674	9.009	21.0	2703.6								
+places	avenida_parado	4	base	2.994	6.5359	18.0	2703.6								
+places	largo_andando	4	base	2.7624	6.4935	10.0	2703.6								
+places	largo_parado	4	base	2.4331	6.9444	54.0	2703.6								
+places	canal_andando	4	base	2.5126	7.0423	29.0	2703.6								
+places	canal_parado	4	base	2.4213	5.4645	18.0	2703.6								
+places	entrada_andando	4	base	2.7933	9.6154	26.0	2703.6								
+places	entrada_parado	4	base	2.8818	5.848	19.0	2703.6								
+places	praca_das_armas_andando	4	base	4.4643	15.3846	170.0	2703.6								
+places	praca_das_armas_parado	4	base	3.3113	6.0976	13.0	2703.6								
+places	viaduto_andando	4	base	3.096	9.2593	22.0	2703.6								
+places	viaduto_parado	4	base	3.1646	7.6923	17.0	2703.6								
+places	sala_do_trono_andando	4	base	3.2154	12.6582	22.0	2703.6								
+places	sala_do_trono_parado	4	base	3.4014	9.3458	22.0	2703.6								
+places	luta_do_trono	4	base	3.367	9.1743	31.0	2703.6								
+world	vila	1	base	3.332		13.236	2684.2	3.683	9.39	4.631	1.661	480	62987.0	63860.0	52.0
+world	morro	1	base	3.217		21.862	2684.2	3.602	12.597	4.558	2.057	480	66727.0	67096.0	52.0
+world	mata_parado	1	base	4.096		17.682	2684.2	4.5	12.238	4.952	2.271	300	70271.0	71792.0	52.0
+world	mata_correndo	1	base	5.363		21.262	2684.2	5.971	16.286	8.122	3.111	900	71792.0	73095.0	52.0
+world	soco_e_chute	1	base	4.176		13.077	2684.2	4.677	12.02	5.149	2.579	300	75969.0	76586.0	52.0
+world	corte	1	base	4.313		666.944	2684.2	6.498	15.654	16.611	4.154	420	76586.0	67417.0	53.0
+world	bola_de_fogo	1	base	5.514		18.739	2684.2	6.014	14.713	6.577	3.076	540	67318.0	45129.0	53.0
+world	explosao_carga	1	base	5.918		104.572	2684.2	6.855	18.639	8.941	3.372	1320	45250.0	50737.0	64.0
+world	explosao_estouro	1	base	6.91		59.709	2684.2	8.611	22.27	15.662	4.295	600	50737.0	53828.0	67.0
+world	explosao_depois	1	base	4.818		19.05	2684.2	5.373	14.863	7.308	2.323	900	53828.0	56234.0	71.0
+world	vila	2	candidate	2.901		13.329	2755.9	3.087	7.028	3.437	1.753	480	65939.0	65939.0	52.0
+world	morro	2	candidate	3.044		10.606	2755.9	3.207	8.499	3.49	1.944	480	67229.0	67236.0	52.0
+world	mata_parado	2	candidate	3.443		19.559	2755.9	3.747	13.416	4.165	2.27	300	72241.0	72242.0	52.0
+world	mata_correndo	2	candidate	5.147		24.639	2755.9	5.714	13.154	6.829	2.965	900	72242.0	74592.0	52.0
+world	soco_e_chute	2	candidate	4.294		12.869	2755.9	4.685	10.577	5.341	2.635	300	76500.0	77235.0	52.0
+world	corte	2	candidate	4.074		20.065	2755.9	4.578	11.996	5.393	2.668	420	77236.0	77448.0	53.0
+world	bola_de_fogo	2	candidate	4.588		554.022	2755.9	6.888	17.751	18.47	3.758	540	77470.0	44977.0	53.0
+world	explosao_carga	2	candidate	5.685		50.478	2755.9	7.17	21.09	10.333	3.243	1320	45098.0	51134.0	64.0
+world	explosao_estouro	2	candidate	6.726		69.009	2755.9	8.805	25.742	17.43	4.634	600	51134.0	55892.0	67.0
+world	explosao_depois	2	candidate	4.402		23.308	2755.9	5.155	15.906	6.513	2.363	900	55892.0	59033.0	71.0
+world	vila	3	candidate	2.481		10.317	2719.1	2.65	8.053	2.879	1.439	480	65965.0	65958.0	52.0
+world	morro	3	candidate	2.955		15.86	2719.1	3.14	6.904	3.366	1.855	480	67206.0	67206.0	52.0
+world	mata_parado	3	candidate	3.797		15.295	2719.1	4.313	11.347	4.516	2.314	300	72471.0	74243.0	52.0
+world	mata_correndo	3	candidate	4.772		18.81	2719.1	5.449	14.833	6.284	2.852	900	74264.0	75163.0	52.0
+world	soco_e_chute	3	candidate	3.342		18.557	2719.1	3.728	8.254	4.073	2.091	300	76943.0	77119.0	52.0
+world	corte	3	candidate	3.73		553.592	2719.1	5.637	13.609	13.213	3.59	420	77120.0	52593.0	53.0
+world	bola_de_fogo	3	candidate	4.714		16.979	2719.1	5.188	12.108	5.94	3.049	540	52487.0	45222.0	53.0
+world	explosao_carga	3	candidate	5.021		28.822	2719.1	6.027	18.129	6.968	3.302	1320	45343.0	51011.0	64.0
+world	explosao_estouro	3	candidate	5.884		29.668	2719.1	7.876	24.53	16.062	4.116	600	51011.0	55050.0	67.0
+world	explosao_depois	3	candidate	4.318		29.318	2719.1	5.093	14.729	6.688	2.293	900	55050.0	58649.0	71.0
+world	vila	4	base	3.145		8.421	2657.9	3.395	6.546	3.837	1.515	480	62567.0	63151.0	52.0
+world	morro	4	base	3.048		13.349	2657.9	3.279	7.493	3.709	1.876	480	66760.0	66922.0	52.0
+world	mata_parado	4	base	4.376		129.397	2657.9	5.38	16.771	6.758	2.499	300	69606.0	71268.0	52.0
+world	mata_correndo	4	base	4.967		18.279	2657.9	5.468	12.221	6.288	2.663	900	71268.0	72489.0	52.0
+world	soco_e_chute	4	base	4.394		22.526	2657.9	4.706	10.287	4.95	2.594	300	75937.0	76568.0	52.0
+world	corte	4	base	4.385		15.109	2657.9	5.026	13.789	6.857	2.804	420	76569.0	77374.0	53.0
+world	bola_de_fogo	4	base	4.273		638.502	2657.9	6.29	18.129	15.262	3.671	540	77396.0	53786.0	53.0
+world	explosao_carga	4	base	7.314		47.913	2657.9	8.886	23.808	11.536	3.591	1320	53764.0	49477.0	57.0
+world	explosao_estouro	4	base	6.095		41.056	2657.9	8.175	28.57	20.152	4.343	600	49477.0	51441.0	59.0
+world	explosao_depois	4	base	4.706		19.555	2657.9	5.231	13.103	5.83	2.224	900	51441.0	53921.0	61.0

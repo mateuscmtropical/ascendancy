@@ -25,8 +25,10 @@ const RIGHTWARD: Array[Move] = [
 	Move.GREAT_SMASH_SIDE,
 	Move.SMASH_SIDE,
 	Move.TWIN_RETURN,
-	Move.TWIN_OPEN,
-	Move.TWIN_SMASH_RETURN,
+	Move.TWIN_SWEEP,
+	Move.TWIN_SMASH_SWEEP,
+	Move.TWIN_QUAKE,
+	Move.TWIN_HEAVE,
 	Move.CROSS,
 	Move.BACKHAND_FALL,
 	Move.SNAP_UP,
@@ -34,7 +36,7 @@ const RIGHTWARD: Array[Move] = [
 ]
 
 ## The cuts that are a turn by themselves: the clip winds and opens the arm, the body goes round.
-const TURNING: Array[Move] = [Move.TURNING_CUT]
+const TURNING: Array[Move] = [Move.TURNING_CUT, Move.TWIN_WHEEL, Move.TWIN_REEL]
 
 
 ## Turn (rad) of the body over its facing, `seconds` into a blow that strikes at `strike` (both in

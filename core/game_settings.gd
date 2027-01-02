@@ -252,11 +252,9 @@ func _exit_tree() -> void:
 func settings_in(section: Section) -> Array[Setting]:
 	var settings: Array[Setting] = []
 
-	settings.assign(
-		SECTION_BY_SETTING.keys().filter(
-			func(setting: Setting) -> bool: return SECTION_BY_SETTING[setting] == section
-		)
-	)
+	for setting: Setting in SECTION_BY_SETTING:
+		if SECTION_BY_SETTING[setting] == section:
+			settings.append(setting)
 
 	return settings
 

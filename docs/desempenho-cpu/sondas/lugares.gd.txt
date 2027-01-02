@@ -1,0 +1,83 @@
+extends Node
+var results: Dictionary = {}
+var digest: HashingContext = HashingContext.new()
+func _ready() -> void: run.call_deferred()
+func record(key: String, start: int, value: Variant) -> void:
+	results.get_or_add(key,[]).append((Time.get_ticks_usec()-start)/1000.0)
+	digest.update(var_to_bytes(value))
+func run() -> void:
+	digest.start(HashingContext.HASH_SHA256)
+	var crowns: TreeCrowns = TreeCrowns.new()
+	var chunk: WildsChunk = WildsChunk.new(Vector2i.ZERO)
+	var plants: PackedFloat32Array = PackedFloat32Array()
+	for x in 10:
+		for z in 10: WildsFlora.append_transform(plants,Vector3(x*4,0,z*4),0.4,Vector3.ONE)
+	chunk.flora[WildsFlora.Kind.OLD_TREE_WIDE]=plants
+	crowns.add_chunk(chunk)
+	var layout: FloorLayout = FloorLayout.of_floor(1)
+	var who: Node3D = Node3D.new()
+	add_child(who)
+	var ice: HangingIce = HangingIce.new()
+	ice.ground=func(_x:float,_z:float)->float: return 0.0
+	add_child(ice)
+	var roc: RocTower = RocTower.new(false)
+	add_child(roc)
+	var farm: WheatFire = WheatFire.new(who,who)
+	add_child(farm)
+	var side: Waysides = Waysides.new(func(_x:float,_z:float)->float: return 0.0,null,who)
+	add_child(side)
+	var lamps: Array[OmniLight3D]=[]
+	for k in 50: lamps.append(OmniLight3D.new())
+	var row: LampRow = LampRow.new(lamps,null)
+	add_child(row)
+	for rep in 4:
+		var t: int = Time.get_ticks_usec()
+		var count: int = 0
+		for i in 1800:
+			count+=crowns.nearest(Vector3(20,0,20),6,30)
+			count+=int(crowns.found_crown(0).x)
+		record("crowns_idle",t,count)
+		t=Time.get_ticks_usec();count=0
+		for i in 1800:
+			count+=crowns.nearest(Vector3(20+(i%61)*0.12,0,20+(i%29)*0.11),6,30)
+			count+=int(crowns.found_crown(0).x)
+		record("crowns_moving",t,count)
+		t=Time.get_ticks_usec();count=0
+		for i in 30000:
+			var p:Vector2=Vector2((i*73)%6200-3100,(i*47)%6000-3000)
+			count+=int(layout.is_settled_at(p))+int(layout.is_in_camp(p))
+		record("settlements",t,count)
+		t=Time.get_ticks_usec();count=0
+		for i in 30000:
+			var p:Vector2=Vector2((i*73)%6200-3100,(i*47)%6000-3000)
+			count+=int(DungeonCatalog.is_near_one(layout,p))
+		record("dungeon_keepout",t,count)
+		t=Time.get_ticks_usec()
+		var kit: Array = []
+		for i in 50: kit=DungeonRooms.pieces(ArmorVaultPlan.ROOMS,ArmorVaultPlan.OPENINGS,ArmorVaultPlan.NICHES,ArmorVaultPlan.CRATER)
+		record("dungeon_rooms",t,kit)
+		t=Time.get_ticks_usec()
+		for i in 10000: farm._process(0.5)
+		record("wheat_idle",t,farm.burning.size())
+		who.global_position=Vector3(19999,1,19999)
+		t=Time.get_ticks_usec()
+		for i in 2000: side._process(0.25)
+		record("waysides_idle",t,side.raised().size())
+		t=Time.get_ticks_usec();count=0
+		for i in 40000:
+			who.position=Vector3((i%50)*0.1,(i%70)*0.1,(i%17)*0.1)
+			count+=int(ice._is_under(who))+int(roc.has_on_top(who))
+		record("traps",t,count)
+		t=Time.get_ticks_usec()
+		var stamp: PackedFloat32Array = PackedFloat32Array()
+		for i in 1000:
+			row.light_up(float(i)/999)
+			for lamp in lamps:
+				stamp.append(lamp.light_energy)
+				stamp.append(float(lamp.visible))
+		record("lamps_dusk",t,stamp)
+	results["digest"]=digest.finish().hex_encode()
+	var f: FileAccess = FileAccess.open(OS.get_environment("CPU_A_OUT")+"/"+OS.get_environment("CPU_A_LABEL")+".json",FileAccess.WRITE)
+	f.store_string(JSON.stringify(results))
+	print("CPU_A ",JSON.stringify(results))
+	get_tree().quit()

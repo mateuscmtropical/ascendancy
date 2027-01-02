@@ -14,6 +14,9 @@ uniform float marked_spin_speed = 4.0;
 uniform float marked_scale = 1.4;
 uniform float bob_height = 0.03;
 uniform float bob_speed = 2.0;
+// De perto da câmera (m) encolhe até sumir: com o herói encostado na parede ele tomava a tela.
+uniform float gone_at = 0.9;
+uniform float whole_at = 2.4;
 uniform vec4 marked_rim_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 
 void vertex() {
@@ -24,6 +27,7 @@ void vertex() {
 
 	VERTEX = spin * VERTEX * mix(1.0, marked_scale, marked);
 	VERTEX.y += bob_height * sin(TIME * bob_speed + phase);
+	VERTEX *= smoothstep(gone_at, whole_at, length((MODELVIEW_MATRIX * vec4(vec3(0.0), 1.0)).xyz));
 	NORMAL = spin * NORMAL;
 }
 

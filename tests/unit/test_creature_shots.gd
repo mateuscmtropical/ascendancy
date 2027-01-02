@@ -6,7 +6,7 @@ const STEP: float = 1.0 / 60.0
 const AWAY: float = 8.0
 
 var _prey: Node3D
-## A boca do tiro no instante de cada passo, antes de o corpo seguir.
+## A boca do tiro depois de cada passo do golpe, antes de o corpo seguir.
 var _muzzle: Vector3
 
 
@@ -78,8 +78,8 @@ func test_the_armors_shoot_with_the_whole_body() -> void:
 
 			var hand: AABB = AABB()
 			var hips: AABB = AABB()
-			var bone: String = "hand_l" if move == &"palm_orb" else "hand_r"
-			var clip: String = "arts/" + armor._artist._moves[move]["clip"]
+			var bone: String = armor._artist._moves[move]["leaves"][0]
+			var clip: String = "arts/" + String(armor._artist._moves[move]["clip"]).get_file()
 
 			player.active = true
 			player.play(clip)
@@ -94,13 +94,16 @@ func test_the_armors_shoot_with_the_whole_body() -> void:
 				hips = AABB(low, Vector3.ZERO) if frame == 0 else hips.expand(low)
 
 			assert_gt(hand.size.length(), 0.35, "%s %s: the hand" % [role, move])
-			assert_gt(hips.size.length(), 0.1, "%s %s: the hips" % [role, move])
+
+			# O quadril de quem atira correndo é o do passo.
+			if not armor._artist._moves[move].has("roams"):
+				assert_gt(hips.size.length(), 0.1, "%s %s: the hips" % [role, move])
 
 
 func _throwers() -> Array:
 	return [
 		[_spawn(Creature.Species.GOBLIN, "", true), &"shot", "goblin archer"],
-		[_spawn(Creature.Species.LIVING_ARMOR, ArmorTactics.ARCHER), &"bolt", "armor archer"],
+		[_spawn(Creature.Species.LIVING_ARMOR, ArmorTactics.ARCHER, true), &"bolt", "armor archer"],
 		[_spawn(Creature.Species.LIVING_ARMOR, ArmorTactics.MAGE), &"orb", "armor mage"],
 		[_spawn(Creature.Species.LIVING_ARMOR, ArmorTactics.MAGE), &"palm_orb", "armor palm"],
 		[_spawn(Creature.Species.HOARSKULL), &"volley", "hoarskull"],
@@ -146,8 +149,8 @@ func _run(creature: Creature, second: float) -> void:
 	while creature._artist.is_busy() and creature._artist._clock < second:
 		# Os ossos chegam às peças presas neles; e quem acabou de sair ainda não voou.
 		await get_tree().process_frame
-		_muzzle = ShotCharge.muzzle_of(creature, creature._artist._move, _chest_of(creature))
 		creature._artist.act(STEP)
+		_muzzle = ShotCharge.muzzle_of(creature, creature._artist._move, _chest_of(creature))
 
 		if player != null:
 			player.advance(STEP)

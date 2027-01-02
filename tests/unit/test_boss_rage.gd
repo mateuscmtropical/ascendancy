@@ -1,6 +1,7 @@
 extends GutTest
 ## O berserk do cavaleiro (rage no BossCatalog): bate mais forte sem matar de vida cheia, não larga
-## a corrente, troca de arma pela distância e perde o fôlego no fim; e os sons dele (KnightVoice).
+## a corrente, troca de arma pela distância e no fim dela anda em volta do herói sem atacar; e os
+## sons dele (KnightVoice).
 
 const STEP: float = 1.0 / 60.0
 
@@ -67,20 +68,56 @@ func test_every_blow_can_go_on_near_and_far() -> void:
 	for move: StringName in BossCatalog.moves_in_phase(&"boss_2", 3):
 		var info: Dictionary = KnightMoves.MOVES[move]
 
+		# his storm goes on by itself to its end (test_knight_storm.gd)
+		if KnightModel.STORM.has_animation(move):
+			continue
+
 		_boss._weapon = info.get("draws", info["with"])
 		# quem recua no golpe (parting_cut) acaba longe do herói
 		assert_gt(_ways_on(move, 2.5 + _retreat(info)).size(), 0, "%s, near" % move)
 		assert_gt(_ways_on(move, 5.0).size(), 0, "%s, far" % move)
 
 
-func test_the_chain_ends_in_a_long_opening_out_of_breath() -> void:
-	_boss._start_move(&"cross_cuts")
-	_boss._chain = BossCatalog.of(&"boss_2")["chain"][3]
-	_boss._follow_up()
+## Dono, 01/01: "só fazer ele sem atacar nesse período é melhor, tipo andando analisando o
+## oponente"; "no Elden Ring e DMC é assim, o boss para e se movimenta, não fica cansado".
+func test_after_the_chain_he_walks_round_the_hero_and_does_not_strike(
+	blow: StringName = use_parameters([&"cross_cuts", &"storm_verdict", &"drawn_fangs"])
+) -> void:
+	var player: AnimationPlayer = _boss._boss_body()._animation_player
+	var walked: float = 0.0
+	var place: Vector3
+
+	_target.position = Vector3(0.0, 0.0, 3.0)
+	_boss._weapon = KnightMoves.MOVES[blow]["with"]
+	_boss._start_move(blow)
+	_boss._clock = KnightMoves.MOVES[blow]["strikes"][-1].x
+	player.play(blow)
+	player.seek(_boss._clock, true)
+	_boss._strikes_done = KnightMoves.MOVES[blow]["strikes"].size()
+	_boss._chain = 99
+
+	for tick in roundi(1.0 / STEP):
+		_move_on(player)
 
 	assert_true(_boss.is_recovering())
-	_step(1.6)
-	assert_true(_boss.is_recovering(), "at least 1.6 s")
+	assert_eq(String(player.current_animation), "Walk", "a second later he is walking")
+
+	# the hero goes on hitting him: in the other phases he would have answered
+	for hit in 40:
+		_boss._footing.take_blow(_boss)
+
+	for tick in roundi(0.8 / STEP):
+		place = _boss.global_position
+		_move_on(player)
+		walked += _boss.global_position.distance_to(place)
+
+	assert_true(_boss.is_recovering(), "he does not strike for 1.9 s")
+	assert_gt(walked, 1.0)
+	assert_lt(
+		_boss.global_basis.z.angle_to(_target.global_position - _boss.global_position),
+		0.3,
+		"his eyes on the hero"
+	)
 	_step(0.4)
 	assert_false(_boss.is_recovering())
 
@@ -98,14 +135,16 @@ func test_broken_in_the_middle_of_a_change_he_keeps_the_new_weapon() -> void:
 func test_the_link_runs_on_into_the_blow() -> void:
 	var body: BossBody = _boss._boss_body()
 	var player: AnimationPlayer = body._animation_player
+	var goes_in: float = KnightMoves.MOVES[&"wide_spin"]["link"]
 
 	_boss._start_move(&"cross_cuts")
 	_boss._start_move(&"wide_spin", true)
 	assert_eq(player.current_animation, "wide_spin_from_cross_cuts")
+	goes_in += player.current_animation_length
 	player.advance(player.current_animation_length + 0.01)
 
 	assert_eq(player.current_animation, "wide_spin")
-	assert_almost_eq(player.current_animation_position, 14.0 / 30.0, 0.05)
+	assert_almost_eq(player.current_animation_position, goes_in, 0.05)
 	assert_true(body._is_busy)
 
 
@@ -163,3 +202,8 @@ func _ways_on(move: StringName, distance: float) -> Array:
 func _step(seconds: float) -> void:
 	for tick in ceili(seconds / STEP):
 		_boss._physics_process(STEP)
+
+
+func _move_on(player: AnimationPlayer) -> void:
+	_boss._physics_process(STEP)
+	player.advance(STEP)

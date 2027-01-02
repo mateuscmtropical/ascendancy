@@ -62,6 +62,8 @@ var _jaw: Node3D
 var _lids: Array[Node3D] = []
 var _tail: Array[Node3D] = []
 var _tail_planks: Array[Node3D] = []
+var _tail_rest_sit: float = NAN
+var _tail_rest_turn: float = NAN
 var _look: float = 0.0
 var _seconds: float = 0.0
 var _startle: float = 0.0
@@ -96,8 +98,15 @@ func pose(
 	var sway: Basis = Basis(Vector3.BACK, ROLL * pace * sin(turn))
 	var lift: float = BOB * pace * cos(turn * 2.0) - drop
 
-	hull.global_transform = Transform3D(stand.basis * sway, stand.origin + Vector3.UP * lift)
-	_ramp.disabled = moment.sit < 0.98
+	var placed: Transform3D = Transform3D(stand.basis * sway, stand.origin + Vector3.UP * lift)
+
+	# Reassentar o casco imóvel também sujaria a transformação de toda a feira.
+	# Igualdade exata: se o chão ceder enquanto ela repousa, o convés desce com ele.
+	if pace != 0.0 or hull.global_transform != placed:
+		hull.global_transform = placed
+	var ramp_closed: bool = moment.sit < 0.98
+	if _ramp.disabled != ramp_closed:
+		_ramp.disabled = ramp_closed
 
 	for leg: BarrowGait.Leg in BarrowGait.HIPS:
 		_pose_leg(leg, moment.travelled, pace, foot_of)
@@ -175,6 +184,16 @@ func _pose_leg(leg: BarrowGait.Leg, travelled: float, pace: float, foot_of: Call
 
 ## De pé a cauda pende e balança com o passo; deitada, os anéis fazem uma linha só até o chão.
 func _pose_tail(sit: float, pace: float, turn: float) -> void:
+	# Anéis e piso da rampa são locais ao casco. Mesmo que o chão ceda, o
+	# movimento do pai já os leva; só mudam de pose se algum parâmetro mudar.
+	if pace == 0.0:
+		if _tail_rest_sit == sit and _tail_rest_turn == turn:
+			return
+		_tail_rest_sit = sit
+		_tail_rest_turn = turn
+	else:
+		_tail_rest_sit = NAN
+
 	var at: Transform3D = Transform3D(Basis.IDENTITY, TAIL_JOINT)
 
 	for index in _tail.size():

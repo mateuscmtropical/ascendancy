@@ -2,7 +2,8 @@ class_name Wilds
 extends Node3D
 ## Mundo gerado fora da cidade: relevo, rios, biomas, plantas e bichos saídos de uma semente e
 ## carregados aos pedaços em volta do jogador (WildsStreamer), com as serras ao longe
-## (WildsHorizon). `jogar.bat --wilds [--seed=N] [--character=male|female]`.
+## (WildsHorizon). `jogar.bat --wilds [--seed=N] [--character=male|female]`; com --keep no lugar de
+## --wilds, o herói nasce diante do portão da masmorra fechada, pronto para ela (KeepVisit).
 ## A mesma semente dá sempre o mesmo mundo; sem --seed vale DEFAULT_SEED.
 
 const SEED_ARGUMENT: String = "--seed="
@@ -44,6 +45,7 @@ func _ready() -> void:
 	var arguments: PackedStringArray = OS.get_cmdline_user_args()
 	var character: String = _read_argument(arguments, CHARACTER_ARGUMENT, DEFAULT_CHARACTER)
 	var seed_text: String = _read_argument(arguments, SEED_ARGUMENT, str(DEFAULT_SEED))
+	var is_keep_visit: bool = KeepVisit.is_asked(arguments)
 	var spawn: Vector3
 
 	add_child(WorldCompositor.new($WorldEnvironment, _day_night.sun))
@@ -59,16 +61,38 @@ func _ready() -> void:
 	_world.player = _player
 	_world.day_night = _day_night
 	add_child(_world)
+
+	if is_keep_visit:
+		KeepVisit.start_over()
+
 	_world.open(world_seed)
 	_lair.settle(streamer.terrain)
 	_world.add_lair(_lair, "BoitataLair")
-	spawn = find_spawn(streamer.terrain)
+	spawn = (
+		KeepVisit.arrival(KeepVisit.castle_of(_world), streamer.terrain)
+		if is_keep_visit
+		else find_spawn(streamer.terrain)
+	)
 	_world.start_at(spawn)
 	_player.global_position = spawn + Vector3.UP * SPAWN_LIFT
 	_player.set_appearance(BODY_BY_NAME[character], HAIR_BY_NAME[character])
 	_settings_menu.visibility_changed.connect(_follow_settings_menu)
 	_open_audio()
 	start_playing()
+
+	if is_keep_visit:
+		KeepVisit.begin(_world)
+
+
+## O Boot espera por isto antes de tirar a tela de carregamento. Na demo, é aqui que a masmorra
+## fica pronta; até lá o herói não anda.
+func finish_opening(on_progress: Callable = Callable()) -> void:
+	if not KeepVisit.is_asked(OS.get_cmdline_user_args()):
+		return
+
+	_player.is_input_enabled = false
+	await KeepVisit.prepare(_world, on_progress)
+	_player.is_input_enabled = _is_playing and not _settings_menu.visible
 
 
 ## Campo aberto, plano e seco mais perto da origem: onde o jogador nasce.

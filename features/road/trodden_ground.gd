@@ -12,6 +12,8 @@ const DEPTH: float = 3.0
 const SEEN_FROM: float = 110.0
 
 var radius: float
+## A relva e as miudezas do mundo ficam: o lugar já abriu o dele (WornYard).
+var spares_grass: bool = false
 
 ## O que ele tirou das miudezas, para devolver igual.
 var _area: Rect2
@@ -39,6 +41,9 @@ func _init(spot: Vector3, clear_radius: float) -> void:
 func _enter_tree() -> void:
 	var middle: Vector2 = Vector2(global_position.x, global_position.z)
 
+	if spares_grass:
+		return
+
 	_area = Rect2(middle - Vector2.ONE * radius, Vector2.ONE * radius * 2.0)
 	for grass: WildsGrass in get_tree().get_nodes_in_group(WildsGrass.GROUP):
 		grass.treads.add(get_instance_id(), global_position, radius)
@@ -47,6 +52,9 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if spares_grass:
+		return
+
 	for grass: WildsGrass in get_tree().get_nodes_in_group(WildsGrass.GROUP):
 		grass.treads.remove(get_instance_id())
 

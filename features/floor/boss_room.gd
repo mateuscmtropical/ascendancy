@@ -48,6 +48,9 @@ var doors: Array[Doorway] = []
 var ceiling: float = 9.0
 ## Sem paredes: a beira inteira prende o herói.
 var is_open: bool = false
+## A cor por cima da névoa dos vãos: ela não recebe luz e, branca, parecia o dia lá fora numa sala
+## escura.
+var mist: Color = Color.WHITE
 
 ## O contorno encolhido, por quanto se encolheu.
 var _shrunk: Dictionary[float, PackedVector2Array] = {}

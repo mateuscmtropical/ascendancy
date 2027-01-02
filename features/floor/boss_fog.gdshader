@@ -7,6 +7,8 @@ render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_dis
 uniform vec3 deep_color : source_color = vec3(0.62, 0.66, 0.74);
 uniform vec3 bright_color : source_color = vec3(1.0, 0.93, 0.74);
 uniform vec3 ember_color : source_color = vec3(1.0, 0.72, 0.34);
+// A névoa não recebe luz: numa sala escura, quem a põe escurece ela aqui (BossRoom.mist).
+uniform vec3 tint : source_color = vec3(1.0);
 uniform sampler2D wisps : repeat_enable, filter_linear_mipmap;
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 uniform float strength : hint_range(0.0, 1.0) = 1.0;
@@ -40,6 +42,6 @@ void fragment() {
 	float door_alpha = clamp(0.3 + body * 0.75 + foot * 0.3, 0.0, 0.94);
 
 	door_alpha *= smoothstep(0.0, 0.3, UV.y) * touch;
-	ALBEDO = mix(ring_color, door_color, door);
+	ALBEDO = mix(ring_color, door_color, door) * tint;
 	ALPHA = clamp(mix(ring_alpha, door_alpha, door), 0.0, 1.0) * close * strength;
 }

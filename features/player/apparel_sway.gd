@@ -3,10 +3,8 @@ extends SpringBoneSimulator3D
 ## O balanço do pano de uma peça de roupa (a capa de viagem). A peça traz correntes de ossos soltos
 ## sway_<corrente>_<elo> (tools_src/build_apparel.py) que o esqueleto do herói não tem: attach os
 ## põe nele, no lugar em que a peça os tem, e este simulador de molas do Godot os balança com o
-## corpo. O pano pende pela gravidade, atrasa no passo, abre para trás na corrida (o ângulo sai de
-## velocidade x DRAG / (STIFFNESS + GRAVITY): na barra uns 12 graus andando, 35 correndo; no alto
-## TOP_DRAG_SHARE disso) e assenta ao parar. Cápsulas no tronco e nas pernas não o deixam entrar
-## no corpo.
+## corpo. O pano pende pela gravidade, atrasa no passo, abre para trás na corrida e assenta ao
+## parar. Cápsulas no tronco e nas pernas não o deixam entrar no corpo.
 ## Custa uma dúzia de ossos por quadro, só no herói e só com a peça vestida. Quem veste solta este
 ## nó junto com a malha da peça; os ossos ficam no esqueleto, parados (o Godot não tira osso).
 # ponytail: roda no passo do desenho, e o corpo anda no da física (60 por segundo, sem
@@ -23,11 +21,14 @@ const ROOT_SUFFIX: String = "_0"
 ## Quanto o pano volta ao lugar de descanso, quanto pesa e quanto o ar o freia.
 const STIFFNESS: float = 0.3
 const GRAVITY: float = 1.2
-const DRAG: float = 0.2
+const DRAG: float = 0.6
 ## Quanto do freio do ar o primeiro elo leva (o último leva todo): o alto do pano fica junto das
 ## costas e a barra abre para trás. Com o mesmo freio em todos os elos o pano saía reto do ombro,
 ## como uma tábua afastada das costas.
-const TOP_DRAG_SHARE: float = 0.3
+## Mantém o freio de 0,06 no ombro. Aumentar só a ponta compensa a perda de movimento da
+## barra quando se reduziu o freio nos elos mais próximos das costas.
+const TOP_DRAG_SHARE: float = 0.06 / DRAG
+const PLUME_TOP_DRAG_SHARE: float = 0.3
 ## Meia espessura do pano contra as cápsulas do corpo.
 const CLOTH_RADIUS: float = 0.03
 ## Cápsulas do corpo: do osso até o filho dele, com este raio, a esta distância para o lado.
@@ -64,8 +65,10 @@ const FRONT_WALL: float = 0.02
 ## The wall is asked this many times in a row. After each one the simulator stretches the link back
 ## to its length, and one that points straight at the wall goes through it again, a little more
 ## aside each time: with one wall, falling as he leans forward (moves/Fall), the edge of the cloth
-## stood out through his armpit, up to 14 cm ahead of the pelvis. After the third nothing changes.
-const WALL_PASSES: int = 6
+## stood out through his armpit, up to 14 cm ahead of the pelvis. The straighter a link points, the
+## more times it takes: with six, one fall in fifteen still threw the middle of the cloth through
+## his chest (13 cm) on a screen faster than the physics. From twelve on, none of 900 did.
+const WALL_PASSES: int = 24
 ## Quanto as placas do cavaleiro passam do corpo.
 const KNIGHT_PADDING: float = 0.05
 
@@ -153,8 +156,10 @@ func _hang_chain(index: int, root: String, bones: Array) -> void:
 	var skeleton: Skeleton3D = get_skeleton()
 	var last_rest: Transform3D = skeleton.get_bone_rest(skeleton.find_bone(links.back()))
 	var drag_down_the_cloth: Curve = Curve.new()
+	var is_plume: bool = root.begins_with(PLUME_PREFIX)
+	var top_share: float = PLUME_TOP_DRAG_SHARE if is_plume else TOP_DRAG_SHARE
 
-	drag_down_the_cloth.add_point(Vector2(0.0, TOP_DRAG_SHARE))
+	drag_down_the_cloth.add_point(Vector2(0.0, top_share))
 	drag_down_the_cloth.add_point(Vector2.ONE)
 
 	set_root_bone_name(index, root)
@@ -169,7 +174,7 @@ func _hang_chain(index: int, root: String, bones: Array) -> void:
 	set_drag_damping_curve(index, drag_down_the_cloth)
 	set_gravity(index, GRAVITY)
 
-	if root.begins_with(PLUME_PREFIX):
+	if is_plume:
 		set_drag(index, PLUME_DRAG)
 		set_gravity(index, PLUME_GRAVITY)
 

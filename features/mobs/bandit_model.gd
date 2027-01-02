@@ -22,12 +22,14 @@ const CLIP_SOURCES: Dictionary[StringName, StringName] = {
 	# O golpe aparado no broquel, de uma vez só (a guarda de escudo, Blocking, é um laço).
 	&"Block": &"melee/Shield_Hit",
 	&"Death": &"ual1/Death01",
-	&"Death_B": &"melee/Death",
+	# A outra queda da biblioteca do jogador (melee/Death) acaba com o corpo no ar.
+	&"Death_B": &"armor/Warrior_Fall",
 }
 const LIBRARIES: Dictionary[StringName, AnimationLibrary] = {
 	&"ual1": preload("res://art/animations/ual1.glb"),
 	&"ual2": preload("res://art/animations/ual2.glb"),
 	&"melee": preload("res://art/animations/melee.glb"),
+	&"armor": preload("res://art/animations/armor_moves.glb"),
 }
 ## A roupa de camponês escurecida para vermelho-terra: de longe o bando não se confunde com os
 ## moradores da vila.
@@ -45,6 +47,9 @@ static var _cloth_by_tint: Dictionary[Color, StandardMaterial3D] = {}
 var main_weapon: String = WeaponHands.MAIN_WEAPON
 ## O que a esquerda segura; vazio, nada.
 var off_weapon: String = WeaponHands.OFF_WEAPON
+## Os eixos da arma da direita na mão, e quantas vezes o tamanho do arquivo as armas têm.
+var main_grip: Basis = WeaponHands.MAIN_GRIP_BASIS
+var weapon_size: float = 1.0
 var cloth_tint: Color = CLOTH_TINT
 ## Os clipes deste corpo: os do bandido, com os que quem estende trocar.
 var clip_sources: Dictionary[StringName, StringName] = CLIP_SOURCES.duplicate()
@@ -61,12 +66,7 @@ func _ready() -> void:
 	_dye_cloth()
 
 	if not main_weapon.is_empty():
-		_hold(
-			main_weapon,
-			WeaponHands.MAIN_BONE,
-			WeaponHands.MAIN_GRIP_BASIS,
-			WeaponHands.MAIN_GRIP_OFFSET
-		)
+		_hold(main_weapon, WeaponHands.MAIN_BONE, main_grip, WeaponHands.MAIN_GRIP_OFFSET)
 
 	if not off_weapon.is_empty():
 		_hold(
@@ -144,6 +144,6 @@ func _hold(weapon_name: String, bone: StringName, grip_basis: Basis, offset: Vec
 
 	attachment.bone_name = bone
 	skeleton.add_child(attachment)
-	weapon.basis = grip_basis
+	weapon.basis = grip_basis.scaled(Vector3.ONE * weapon_size)
 	weapon.position = offset - weapon.basis * grip.position
 	attachment.add_child(weapon)

@@ -3,12 +3,16 @@ extends RefCounted
 ## The small slimes come at the hero from all round: near him each one bears away from the friends
 ## that come by the same side, and between blows it steps to the side with room. All in one heap in
 ## front of him, a single raised shield held every blow of the pack while each cut went through all
-## five of them. Wolves and bandits have PackHunt. Numbers of Claude.
+## five of them. The living armours close their ring round him the same way (ArmorBand). Wolves and
+## bandits have PackHunt. Numbers of Claude.
 
-const SPECIES: Array[Creature.Species] = [Creature.Species.SLIME]
-## From how far to the prey (m) they open out, and how far round it one keeps from the next (rad).
+## Who opens out, and how far round the prey each keeps from the next (rad).
+const ROOM: Dictionary[Creature.Species, float] = {
+	Creature.Species.SLIME: TAU / 5.0,
+	Creature.Species.LIVING_ARMOR: TAU / 3.4,
+}
+## From how far to the prey (m) they do it.
 const NEAR: float = 8.0
-const ROOM: float = TAU / 5.0
 ## How much of the way goes round instead of straight in, at most.
 const ROUND: float = 1.4
 ## Less crowded than this, it keeps the side it had.
@@ -38,7 +42,7 @@ static func crowding(creature: Creature) -> float:
 	var press: float = 0.0
 	var prey_at: Vector3 = creature.prey.global_position
 
-	if not creature.species in SPECIES:
+	if not ROOM.has(creature.species):
 		return press
 
 	for member in creature.group:
@@ -52,7 +56,7 @@ static func crowding(creature: Creature) -> float:
 			_bearing(member.global_position - prey_at), _bearing(creature.global_position - prey_at)
 		)
 
-		press += signf(apart) * maxf(1.0 - absf(apart) / ROOM, 0.0)
+		press += signf(apart) * maxf(1.0 - absf(apart) / ROOM[creature.species], 0.0)
 
 	return press
 

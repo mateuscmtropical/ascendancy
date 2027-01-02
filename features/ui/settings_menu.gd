@@ -34,7 +34,7 @@ func _ready() -> void:
 
 	hide()
 	visibility_changed.connect(_on_visibility_changed)
-	_resume_button.pressed.connect(hide)
+	_resume_button.pressed.connect(_on_resume_pressed)
 	_restore_world_button.pressed.connect(_on_restore_world_pressed)
 	_admin_button.pressed.connect(_on_admin_pressed)
 	_admin_button.visible = OS.is_debug_build()
@@ -152,6 +152,11 @@ func _on_visibility_changed() -> void:
 func _play_interface_sound(sound: AudioStream) -> void:
 	_interface_sound.stream = sound
 	_interface_sound.play()
+
+
+func _on_resume_pressed() -> void:
+	_play_interface_sound(CLOSE_SOUND)
+	hide()
 
 
 func _on_restore_world_pressed() -> void:

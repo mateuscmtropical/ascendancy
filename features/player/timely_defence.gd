@@ -149,4 +149,4 @@ func _unbalance(striker: Node, share: float) -> void:
 	if creature is Boss:
 		(creature as Boss).lose_poise(share)
 	elif creature.global_position.distance_to(combat.player.global_position) < NEAR:
-		creature._stagger(false, Creature.BREAK_STUN_SECONDS)
+		creature._stagger(false, Creature.BREAK_STUN_SECONDS, combat.player)

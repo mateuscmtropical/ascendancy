@@ -5,6 +5,7 @@ extends MeshInstance3D
 ## enfraquecendo até sumir. Números do Claude.
 
 const SHADER: Shader = preload("res://art/shaders/bog_wave.gdshader")
+const FLAMES: Shader = preload("res://features/floor/knight_wave.gdshader")
 const SPEED: float = 9.0
 const START_RADIUS: float = 1.6
 const REACH: float = 11.0
@@ -22,8 +23,14 @@ const PROFILE: Array[Vector2] = [
 	Vector2(1.02, 0.5),
 	Vector2(1.03, 0.0)
 ]
+## And of a wave of fire: a wall.
+const WALL: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(1.02, 1.0)]
+const FIRE_LOUD: float = 280.0
+const FIRE_PITCH: Vector2 = Vector2(0.88, 0.74)
 
 static var _crest: ArrayMesh
+static var _wall: ArrayMesh
+static var _flames: ShaderMaterial
 
 var author: Creature
 var prey: Node3D
@@ -37,7 +44,7 @@ static func spread(world: Node, spot: Vector3, boss: Creature, hero: Node3D) -> 
 	var wave: WaveRing = WaveRing.new()
 
 	if _crest == null:
-		_crest = _make_crest()
+		_crest = _make_crest(PROFILE)
 
 	wave.mesh = _crest
 	wave.author = boss
@@ -63,6 +70,35 @@ static func draw_in(world: Node, spot: Vector3) -> void:
 ## A cor dela fora da água: a poeira que um baque levanta. Preto, a da água.
 func tint(color: Color) -> void:
 	set_instance_shader_parameter(&"dust", color)
+
+
+## No water nor dust: a wall of the fire of the great sword of the forsworn knight.
+func burn(is_raging: bool) -> void:
+	_set_alight(self)
+	set_instance_shader_parameter(KnightPower.HUE, float(is_raging))
+
+	if is_inside_tree():
+		Destruction.play_sound_at(KnightPyre.SOUND, global_position, FIRE_LOUD, self).pitch_scale = (
+			FIRE_PITCH.y if is_raging else FIRE_PITCH.x
+		)
+
+
+## A wall of fire that only stands there, for who draws it before its time (KnightStorm.warm).
+static func sample() -> MeshInstance3D:
+	var ring: MeshInstance3D = MeshInstance3D.new()
+
+	_set_alight(ring)
+
+	return ring
+
+
+static func _set_alight(ring: MeshInstance3D) -> void:
+	if _flames == null:
+		_flames = KnightPower.painted(FLAMES)
+		_wall = _make_crest(WALL)
+
+	ring.mesh = _wall
+	ring.material_override = _flames
 
 
 func _physics_process(delta: float) -> void:
@@ -109,7 +145,7 @@ func _try_hit() -> void:
 	)
 
 
-static func _make_crest() -> ArrayMesh:
+static func _make_crest(profile: Array[Vector2]) -> ArrayMesh:
 	var tool: SurfaceTool = SurfaceTool.new()
 	var look: ShaderMaterial = ShaderMaterial.new()
 
@@ -120,15 +156,15 @@ static func _make_crest() -> ArrayMesh:
 	for side in SIDES + 1:
 		var angle: float = TAU * side / SIDES
 
-		for point in PROFILE:
+		for point in profile:
 			tool.set_uv(Vector2(side / float(SIDES), point.y))
 			tool.add_vertex(Vector3(cos(angle) * point.x, point.y, sin(angle) * point.x))
 
 	for side in SIDES:
-		for row in PROFILE.size() - 1:
-			var corner: int = side * PROFILE.size() + row
+		for row in profile.size() - 1:
+			var corner: int = side * profile.size() + row
 
-			for step: int in [0, PROFILE.size(), 1, 1, PROFILE.size(), PROFILE.size() + 1]:
+			for step: int in [0, profile.size(), 1, 1, profile.size(), profile.size() + 1]:
 				tool.add_index(corner + step)
 
 	tool.generate_normals()

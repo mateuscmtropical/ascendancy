@@ -111,3 +111,30 @@ func test_a_nonlethal_last_sword_move_uses_both_heavy_clocks() -> void:
 	assert_almost_eq(_remaining(_player), 0.110, 0.0001)
 	assert_almost_eq(_remaining(target), 0.140, 0.0001)
 	assert_eq(Engine.time_scale, 1.0)
+
+
+## The stop holds the pose for one frame more than the blow: with every cut landing, the last of
+## three was seen two frames after it had hurt.
+func test_a_boss_whose_every_cut_lands_is_seen_on_the_clock_of_his_blow() -> void:
+	var boss := Boss.new(&"boss_2")
+	var leads: Array[float] = []
+	boss.prey = _player
+	boss.ground = func(_x: float, _z: float) -> float: return 0.0
+	boss.position.z = 9.0
+	_arena.add_child(boss)
+	var poser: AnimationPlayer = boss.pose_player()
+	poser.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	boss.landed.connect(
+		func(_strike: Vector4) -> void:
+			leads.append(poser.current_animation_position - boss._clock)
+			HitFreeze.hold(boss, poser, 65)
+	)
+	boss._boss_body().arm(KnightArms.SWORD)
+	boss._start_move(&"broken_vow")
+	for frame in 400:
+		if leads.size() == 3:
+			break
+		await get_tree().physics_frame
+	assert_eq(leads.size(), 3)
+	assert_almost_eq(leads[1], leads[0], 0.004)
+	assert_almost_eq(leads[2], leads[0], 0.004)

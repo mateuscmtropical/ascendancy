@@ -26,9 +26,6 @@ static func start(boss: Boss) -> void:
 	body.perform(boss._vow.get("clip", Boss.VOW_CLIP), Boss.VOW_BLAST.x)
 	boss._voice.sound(CreatureVoice.Phase.WINDUP)
 
-	if not boss._has_blasted:
-		WarnRing.lay(boss.get_parent(), boss.global_position, Boss.VOW_BLAST.z, Boss.VOW_BLAST.x)
-
 	boss.phase_changed.emit(boss.phase)
 
 
@@ -43,10 +40,17 @@ static func swear(_delta: float, boss: Boss) -> void:
 		finish(boss)
 
 
+## Jurado, ele volta a lutar, e pelo golpe com que abre esta fase (opens no BossCatalog), se ele
+## alcança o herói.
 static func finish(boss: Boss) -> void:
+	var first: StringName = boss._info.get("opens", {}).get(boss.phase, &"")
+
 	(boss.vitals as BossVitals).is_warded = false
 	(boss.vitals as BossVitals).hold(boss.boss_id, boss.phase)
 	boss._weapon = boss._info.get("arms", {}).get(boss.phase, &"")
 	boss._boss_body().arm(boss._weapon)
 	boss._boss_body().settle()
 	boss._enter(Boss.State.CHASE)
+
+	if boss._in_reach(boss._distance_to_prey()).has(first):
+		boss._start_move(first)

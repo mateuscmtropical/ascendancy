@@ -94,4 +94,8 @@ func _open() -> void:
 	_motion.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	_motion.tween_property(_arm, "rotation_degrees:x", LEVER_LEAN, LEVER_SWING)
 	_motion.tween_property(_bars, "position:y", _rise, RISE_SECONDS).set_trans(Tween.TRANS_QUAD)
+	if is_inside_tree():
+		var at: Vector3 = global_position
+		Destruction.play_sound_at(HallGate.CHAIN, at, HallGate.LOUDNESS, self).pitch_scale = 0.8
+		Destruction.play_sound_at(HallGate.GRIND, at, HallGate.LOUDNESS, self).pitch_scale = 0.55
 	opened.emit()

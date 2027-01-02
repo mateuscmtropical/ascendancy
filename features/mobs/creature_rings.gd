@@ -156,7 +156,7 @@ func _process(delta: float) -> void:
 	_seconds += delta
 	_seconds_to_check -= delta
 
-	if prey == null:
+	if prey == null or WildsStreamer.is_underworld(prey.global_position):
 		return
 
 	if _seconds_to_check <= 0.0:
@@ -339,6 +339,11 @@ func _wake_site(site: Site) -> void:
 ## da vista de perto (NIGHT_MIN_DISTANCE). false se nem assim cabem, e aí ninguém sai (senão o bando
 ## nascia e sumia a cada conferida).
 func _make_room(size: int, distance: float) -> bool:
+	# Se o grupo já cabe, ninguém será recolhido nem precisa ter a distância medida.
+	var capacity: int = max_alive()
+	if _alive + size <= capacity:
+		return true
+
 	var farther: Array[Site] = _awake.filter(
 		func(site: Site) -> bool:
 			return _distance_to_group(site) > maxf(distance, NIGHT_MIN_DISTANCE)
@@ -348,7 +353,7 @@ func _make_room(size: int, distance: float) -> bool:
 		func(sum: int, site: Site) -> int: return sum + site.members.size() + site.unborn, 0
 	)
 
-	if _alive - spare + size > max_alive():
+	if _alive - spare + size > capacity:
 		return false
 
 	farther.sort_custom(
@@ -401,10 +406,11 @@ func _spawn_group(site: Site, distance: float) -> void:
 
 ## Um bicho por quadro: montar o corpo custa 5 a 13 ms e o bando inteiro de uma vez engasgava.
 func _hatch_next() -> void:
-	var waiting: int = _awake.find_custom(func(site: Site) -> bool: return site.unborn > 0)
+	for site in _awake:
+		if site.unborn > 0:
+			_hatch_one(site)
 
-	if waiting >= 0:
-		_hatch_one(_awake[waiting])
+			return
 
 
 func _hatch_one(site: Site) -> void:

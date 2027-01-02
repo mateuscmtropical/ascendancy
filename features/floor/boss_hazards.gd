@@ -12,8 +12,11 @@ extends Node3D
 ## segundo, metros por segundo]; "lashes", os puxões da corrente (ChainLash), [segundo do primeiro
 ## aviso, quantos, espera entre eles, segundos de cada aviso]; "dives", o chefe de lodo que corre
 ## por baixo do herói (BogDive), [do segundo, ao segundo, metros por segundo]; "wave_tint", a
-## cor da onda fora da água (poeira). Filho da luta, não do chefe: o que ele soltou segue mesmo se
-## ele cair.
+## cor da onda fora da água (poeira). Do cavaleiro renegado: "crescents", os cortes que saem da
+## lâmina (KnightCrescent), [segundo, inclinação em radianos]; "rift", a fenda de onde sobem colunas
+## de fogo até o herói (KnightRift), como "spikes"; a onda dele é de fogo ("is_fire"); e "storm", o
+## que ele faz na tempestade além de cortar (KnightStorm). Filho da luta, não do chefe: o que ele
+## soltou segue mesmo se ele cair.
 
 const KIT: String = "res://art/dungeons/mine_kit.glb"
 const ROCK: String = "falling_rock"
@@ -32,7 +35,13 @@ const KINDS: Array[String] = [
 	"pulls",
 	"lashes",
 	"dives",
+	"crescents",
+	"rift",
+	"storm",
 ]
+## What each cut and each column of fire of the knight takes. Number of Claude, the owner chose
+## none.
+const FIRE_ENERGY: float = 40.0
 ## De que altura do corpo o lodo sai, em parte dela, e o quanto os outros abrem em volta do herói.
 const MOUTH_SHARE: float = 0.75
 const MOUTH_AHEAD: float = 0.16
@@ -53,6 +62,7 @@ var _info: Dictionary = {}
 var _keg: PowderKeg
 var _veil: BossVeil
 var _dive: BogDive
+var _storm: KnightStorm
 var _has_thrown: bool = false
 var _has_dropped: bool = false
 var _waves_done: int = 0
@@ -90,6 +100,11 @@ func _physics_process(_delta: float) -> void:
 		_freeze_ground(_info["spikes"])
 
 	_raise_waves(_info.get("waves", []))
+	_throw_cuts(_info.get("crescents", []))
+
+	if _info.has("rift") and not _has_dropped and _boss.move_seconds() >= _info["rift"].x:
+		_has_dropped = true
+		KnightRift.open(self, _boss, _info["rift"], _fire_energy(), _is_raging())
 
 	if _info.has("spits"):
 		_spit(_info["spits"])
@@ -110,6 +125,9 @@ func _physics_process(_delta: float) -> void:
 	if _veil != null:
 		_veil.advance(_boss.move_seconds())
 
+	if _storm != null:
+		_storm.advance(_boss.move_seconds())
+
 
 func _on_move_started(move: StringName) -> void:
 	_drop_keg()
@@ -126,6 +144,9 @@ func _on_move_started(move: StringName) -> void:
 
 	if _info.has("dives"):
 		_dive = BogDive.new(_boss, _info)
+
+	if _info.has("storm"):
+		_storm = KnightStorm.new(_boss, self, _info["storm"], KnightModel.FURY_COLOR)
 
 
 func _throw(when: Vector2) -> void:
@@ -191,7 +212,30 @@ func _raise_waves(beats: Array) -> void:
 	_waves_done += 1
 
 	if _info.get("waves_anywhere", false) or is_in_pool(spot):
-		WaveRing.spread(self, spot, _boss, _boss.prey).tint(_info.get("wave_tint", Color.BLACK))
+		var wave: WaveRing = WaveRing.spread(self, spot, _boss, _boss.prey)
+
+		wave.tint(_info.get("wave_tint", Color.BLACK))
+
+		if _info.get("is_fire", false):
+			wave.burn(_is_raging())
+
+
+## The cuts that leave the blade, each at its own second.
+func _throw_cuts(cuts: Array) -> void:
+	if _spat < cuts.size() and _boss.move_seconds() >= cuts[_spat].x:
+		KnightCrescent.throw(self, _boss, cuts[_spat].y, _fire_energy(), _is_raging())
+		_spat += 1
+
+
+## In the berserk his fire hurts more, as his blows do.
+func _fire_energy() -> float:
+	var strike: Vector4 = Vector4(0.0, FIRE_ENERGY, 0.0, 0.0)
+
+	return BossStrike.angered(strike, BossCatalog.rage_of(_boss.boss_id, _boss.phase)).y
+
+
+func _is_raging() -> bool:
+	return not BossCatalog.rage_of(_boss.boss_id, _boss.phase).is_empty()
 
 
 ## A água corre para ele e leva o herói junto, mais fraca longe dele; rolar ou correr vence.
@@ -282,8 +326,12 @@ func _lift_veil() -> void:
 	if _dive != null and is_instance_valid(_boss):
 		_dive.surface()
 
+	if _storm != null and is_instance_valid(_boss):
+		_storm.lift()
+
 	_veil = null
 	_dive = null
+	_storm = null
 
 
 ## O golpe foi cortado com o barril na mão: ele cai ali, aceso.

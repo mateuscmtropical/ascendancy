@@ -18,6 +18,7 @@ enum Stat { HEALTH, MANA, STAMINA, STRENGTH, INTELLIGENCE }
 
 const START_LEVEL: int = 10
 const MAX_LEVEL: int = 100
+const POINTS_TO_MAX: int = len(Stat) * (MAX_LEVEL - START_LEVEL)
 const FIRST_SOFT_CAP: int = 40
 const SECOND_SOFT_CAP: int = 60
 ## What a point adds up to the first soft cap, up to the second and up to the top: health, mana and
@@ -56,6 +57,7 @@ const NAME_BY_STAT: Dictionary[Stat, String] = {
 	Stat.INTELLIGENCE: "Intelligence",
 }
 
+var worn_intelligence := 0
 var _levels: Dictionary[Stat, int] = {}
 
 
@@ -65,7 +67,22 @@ func _init() -> void:
 
 
 func level_of(stat: Stat) -> int:
+	return base_level(stat) + (worn_intelligence if stat == Stat.INTELLIGENCE else 0)
+
+
+## Só os pontos comprados vão para o save e para os ajustes permanentes.
+func base_level(stat: Stat) -> int:
 	return _levels[stat]
+
+
+## How many more points the hero can spend, including on an old save.
+func points_left_to_max() -> int:
+	var left: int = 0
+
+	for stat: Stat in _levels:
+		left += MAX_LEVEL - _levels[stat]
+
+	return left
 
 
 ## Room for by more levels on stat.

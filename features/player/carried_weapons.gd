@@ -64,6 +64,9 @@ const THRUSTS: Array[FighterMoves.Move] = [
 
 var main_trail: BladeTrail = BladeTrail.new()
 var off_trail: BladeTrail = BladeTrail.new()
+var _trails: Dictionary[ItemCatalog.Slot, BladeTrail] = {
+	ItemCatalog.Slot.MAIN_HAND: main_trail, ItemCatalog.Slot.OFF_HAND: off_trail
+}
 
 var _model: CharacterModel
 var _held: Array[Node3D] = []
@@ -182,8 +185,11 @@ func hand_over(place_again: Callable) -> void:
 
 func advance(delta: float, is_switching: bool) -> void:
 	var step: StringName = &"" if is_switching else _model.current_animation()
+	var is_held: bool = HitFreeze.is_held(_model.get_parent())
 	var is_rider_free: bool
 
+	# The blow that landed holds the arm: what its blades left in the air (the ribbons) waits too.
+	process_mode = PROCESS_MODE_DISABLED if is_held else PROCESS_MODE_INHERIT
 	_advance_settle(delta)
 	is_rider_free = is_switching or _settle_progress < 1.0
 	_main_swing.advance(_anchor, delta, is_rider_free)
@@ -204,12 +210,24 @@ func cut(fighter: UnarmedFighter, is_cutting: bool) -> void:
 		main_trail.life_seconds = 0.18
 		main_trail.shine(1.75)
 
-	_run_ribbon(main_trail, is_cutting and blades.has(ItemCatalog.Slot.MAIN_HAND))
-	_run_ribbon(off_trail, is_cutting and blades.has(ItemCatalog.Slot.OFF_HAND))
+	for hand in _trails:
+		if is_cutting and blades.has(hand):
+			_trails[hand].lag_seconds = _lag_of(fighter, hand)
+			_trails[hand].start_cut()
+		else:
+			_trails[hand].stop_cut()
 
 	for entry in _energies:
 		if is_instance_valid(entry[0]):
 			entry[0].power = BladeEnergy.power_of(entry[2], entry[1].is_cutting_now())
+
+
+## How long (s) after the first blade of this blow that of `hand` is on its way.
+static func _lag_of(fighter: UnarmedFighter, hand: ItemCatalog.Slot) -> float:
+	var move: FighterMoves.Move = fighter.current_move()
+	var pace: float = maxf(fighter.animation_speed_of(move), 0.01)
+
+	return FlowClips.lag_of(fighter.animation_of(move), hand) / pace
 
 
 ## How the ribbon of the blow of now looks.
@@ -282,13 +300,6 @@ func _hang(swing: SheathSwing, weapon: String, sheathed: Node3D, is_right_hip: b
 
 	if sheathed != null:
 		swing.carry(sheathed)
-
-
-func _run_ribbon(trail: BladeTrail, is_cutting: bool) -> void:
-	if is_cutting:
-		trail.start_cut()
-	else:
-		trail.stop_cut()
 
 
 func _draw_ribbon_of(trail: BladeTrail, weapon: Node3D) -> void:

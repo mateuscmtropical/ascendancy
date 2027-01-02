@@ -96,6 +96,7 @@ var is_slash_held: bool = false:
 			_held_seconds = 0.0
 ## The body whose speed turns a cut into the running cut (PlayerCombat); null: never.
 var runner: CharacterBody3D
+var sprint_requested: Callable
 ## The blow of now is the last one of its combo.
 var is_combo_end: bool = false
 ## Taking a blow (PlayerStagger): no strike starts until the body recovers.
@@ -108,9 +109,8 @@ var is_casting: bool = false:
 	set = _set_casting
 ## Clipes trocados pela pegada de agora (WeaponPoses.MOVE_CLIPS_BY_HOLD); a esquerda tem os dela.
 var clip_by_move: Dictionary[Move, StringName] = {}
-## Those of a first blow that goes on from the held end of another combo (SwordFlow), as is_linked.
-var clip_by_link: Dictionary[Move, StringName] = {}
-var is_linked: bool = false
+## Where the blow of now found the body: some have a clip for each place (FlowClips).
+var entry: FlowClips.Entry = FlowClips.Entry.GUARD
 
 var _is_attacking: bool = false
 var _attack: Attack = Attack.PUNCH
@@ -240,9 +240,9 @@ func impact_of(move: Move, body_position: Vector3, forward: Vector3) -> Impact:
 func animation_of(move: Move) -> StringName:
 	var is_left: bool = _attack == Attack.OFF_SLASH
 	var clips: Dictionary = FighterMoves.OFF_ANIMATION_BY_MOVE if is_left else clip_by_move
-	var links: Dictionary = clip_by_link if is_linked and move == _move and not is_left else {}
+	var clip: StringName = clips.get(move, ANIMATION_BY_MOVE[move])
 
-	return links.get(move, clips.get(move, ANIMATION_BY_MOVE[move]))
+	return FlowClips.at(clip, entry) if move == _move else clip
 
 
 func animation_speed_of(move: Move) -> float:
@@ -403,7 +403,7 @@ func _start_move(
 	if vitals != null and not vitals.spend(Vitals.Pool.STAMINA, stamina_cost):
 		return false
 
-	is_linked = _is_attacking and is_combo_end and not _is_chain_open()
+	entry = FlowClips.entry_after(self)
 	_attack = attack
 	_chain = _chain_of(attack)
 	_move = resolved_move
@@ -465,6 +465,7 @@ func _is_running() -> bool:
 		runner != null
 		and runner.is_on_floor()
 		and Vector2(runner.velocity.x, runner.velocity.z).length() >= RUNNING_CUT_SPEED
+		and (not sprint_requested.is_valid() or sprint_requested.call())
 	)
 
 

@@ -2,6 +2,9 @@ extends GutTest
 ## O cristal do carma: verde de paz, vermelho com RED_KILLS mortes, preto com muitas; quem mata o
 ## jogador ganha a morte; todo bicho tem um, os bandidos já nascem vermelhos.
 
+## O braço da câmera atrás do herói (player.tscn).
+const CAMERA_ARM: float = 4.2
+
 
 func test_the_colour_goes_from_green_to_red_to_black() -> void:
 	var peaceful: Color = KarmaCrystal.color_for(0)
@@ -78,3 +81,20 @@ func _body(species: Creature.Species) -> CreatureBody:
 	add_child_autofree(body)
 
 	return body
+
+
+## Na luta dos juramentos, com o herói encostado na parede, ele era um triângulo verde na tela.
+func test_up_close_it_shrinks_away_and_at_the_arm_of_the_camera_it_is_whole() -> void:
+	for shader: Shader in [KarmaCrystal.SHADER, KarmaCrystal.OUTLINE_SHADER]:
+		var gone_at: float = _default_of(shader, "gone_at")
+		var whole_at: float = _default_of(shader, "whole_at")
+
+		assert_gt(gone_at, KarmaCrystal.BOTTOM_TIP * 4.0, shader.resource_path)
+		assert_between(whole_at, gone_at + 0.5, CAMERA_ARM - 1.0, shader.resource_path)
+		assert_string_contains(shader.code, "VERTEX *= smoothstep(gone_at, whole_at,")
+
+
+func _default_of(shader: Shader, parameter: String) -> float:
+	var found: RegEx = RegEx.create_from_string("uniform float %s = ([0-9.]+);" % parameter)
+
+	return found.search(shader.code).get_string(1).to_float()

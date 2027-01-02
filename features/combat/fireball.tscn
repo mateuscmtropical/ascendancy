@@ -14,6 +14,10 @@
 [ext_resource type="ArrayMesh" path="res://art/vfx/debris/rock_chunk.tres" id="13_rock"]
 [ext_resource type="Texture2D" path="res://art/wilds/T_Boulder.png" id="14_stone"]
 [ext_resource type="Script" path="res://features/combat/fireball_rings.gd" id="15_rings"]
+[ext_resource type="Shader" path="res://art/shaders/flipbook_smoke.gdshader" id="16_flipbook"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke.png" id="17_smoke"]
+[ext_resource type="Texture2D" path="res://art/vfx/flipbooks/smoke_margins.png" id="18_margins"]
+[ext_resource type="Material" path="res://art/vfx/stone_dust.tres" id="19_dust"]
 
 [sub_resource type="FastNoiseLite" id="flame_noise"]
 frequency = 0.02
@@ -84,6 +88,7 @@ shader = ExtResource("5_sphere")
 shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
 shader_parameter/smoke_ramp = ExtResource("9_smoke_ramp")
 shader_parameter/depth_fade_distance = 1.4
+shader_parameter/hall_fire_share = 0.62
 
 [sub_resource type="SphereMesh" id="sphere_mesh"]
 material = SubResource("sphere_material")
@@ -104,6 +109,7 @@ shader_parameter/trail_strength = 0.4
 shader_parameter/raggedness = 0.45
 shader_parameter/depth_fade_distance = 1.0
 shader_parameter/edge_on_fade = 1.0
+shader_parameter/near_fade_distance = 7.0
 
 [sub_resource type="PlaneMesh" id="shock_mesh"]
 size = Vector2(2, 2)
@@ -226,6 +232,39 @@ fill_to = Vector2(0.5, 0)
 render_priority = 0
 shader = ExtResource("12_puff")
 
+[sub_resource type="Gradient" id="hall_smoke_gradient"]
+offsets = PackedFloat32Array(0, 0.22, 0.6, 1)
+colors = PackedColorArray(0.24, 0.18, 0.155, 1, 0.27, 0.24, 0.24, 1, 0.36, 0.345, 0.36, 1, 0.46, 0.44, 0.46, 1)
+
+[sub_resource type="GradientTexture1D" id="hall_smoke_ramp"]
+gradient = SubResource("hall_smoke_gradient")
+
+[sub_resource type="ShaderMaterial" id="hall_smoke_material"]
+render_priority = 0
+shader = ExtResource("16_flipbook")
+shader_parameter/flipbook = ExtResource("17_smoke")
+shader_parameter/frame_margins = ExtResource("18_margins")
+shader_parameter/smoke_ramp = SubResource("hall_smoke_ramp")
+shader_parameter/fire_ramp = ExtResource("3_fire_ramp")
+shader_parameter/is_looping = true
+shader_parameter/fire_energy = 1.6
+shader_parameter/heat_gain = 0.15
+shader_parameter/fire_bands = 0.0
+shader_parameter/light_bands = 0.0
+shader_parameter/most_lamp = 0.8
+shader_parameter/shadow_tint = Color(0.5, 0.44, 0.5, 1)
+shader_parameter/cool_from = 0.02
+shader_parameter/cool_to = 0.2
+shader_parameter/dissolve_from = 0.35
+shader_parameter/dissolve_softness = 0.4
+shader_parameter/density = 0.78
+shader_parameter/light_gain = 1.6
+shader_parameter/relief_depth = 1.0
+shader_parameter/back_light = 0.5
+shader_parameter/sky_light_share = 0.6
+shader_parameter/depth_fade_distance = 1.2
+shader_parameter/near_fade_distance = 5.0
+
 [sub_resource type="QuadMesh" id="smoke_mesh"]
 material = SubResource("smoke_material")
 
@@ -332,6 +371,9 @@ scale_min = 1.0
 scale_max = 1.8
 scale_curve = SubResource("grow")
 color_ramp = SubResource("smoke_fade")
+anim_speed_min = 1.0
+anim_speed_max = 1.0
+anim_offset_max = 1.0
 
 [sub_resource type="Gradient" id="dust_fade_gradient"]
 offsets = PackedFloat32Array(0, 0.06, 0.2, 0.4, 1)
@@ -363,6 +405,9 @@ scale_min = 1.0
 scale_max = 1.8
 scale_curve = SubResource("grow")
 color_ramp = SubResource("dust_fade")
+anim_speed_min = 1.0
+anim_speed_max = 1.0
+anim_offset_max = 1.0
 
 [sub_resource type="ShaderMaterial" id="wind_material"]
 render_priority = 1
@@ -382,6 +427,8 @@ scale_max = 1.2
 
 [node name="Fireball" type="Node3D"]
 script = ExtResource("1_script")
+stone_dust = ExtResource("19_dust")
+hall_smoke = SubResource("hall_smoke_material")
 
 [node name="Orb" type="MeshInstance3D" parent="."]
 cast_shadow = 0
@@ -432,6 +479,7 @@ draw_pass_1 = SubResource("wind_mesh")
 
 [node name="Sphere" type="MeshInstance3D" parent="Burst"]
 visible = false
+layers = 2
 cast_shadow = 0
 extra_cull_margin = 2.0
 mesh = SubResource("sphere_mesh")
@@ -482,6 +530,7 @@ process_material = SubResource("burst_ember_process")
 draw_pass_1 = SubResource("spark_mesh")
 
 [node name="Smoke" type="GPUParticles3D" parent="Burst"]
+layers = 2
 emitting = false
 amount = 30
 lifetime = 4.0
@@ -492,6 +541,7 @@ process_material = SubResource("smoke_process")
 draw_pass_1 = SubResource("smoke_mesh")
 
 [node name="Dust" type="GPUParticles3D" parent="Burst"]
+layers = 2
 emitting = false
 amount = 20
 lifetime = 3.2

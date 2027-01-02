@@ -81,12 +81,14 @@ func pick_up(item: StringName, count: int) -> void:
 ## O que o bicho da espécie deixa ao cair (CreatureLoot): o material, às vezes o extra raro e uma
 ## roupa sorteada. Os sorteios saem da semente que o bicho tira do gerador dele (a mesma semente,
 ## o mesmo saque); burned diz que o golpe final foi de fogo (a carne já sai assada).
-func pick_up_loot(species: Creature.Species, seed: int, burned: bool = false) -> void:
+func pick_up_loot(
+	species: Creature.Species, seed: int, burned: bool = false, role: String = ""
+) -> void:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 	rng.seed = seed
 
-	for item in CreatureLoot.drops_of(species, rng, burned):
+	for item in CreatureLoot.drops_of(species, rng, burned, role):
 		pick_up(item, 1)
 
 
@@ -277,12 +279,15 @@ func equipped_in(slot: ItemCatalog.Slot) -> StringName:
 func items_in(tab: ItemCatalog.Tab, order: Order = Order.RAREST_FIRST) -> Array[StringName]:
 	var items: Array[StringName] = []
 	var catalog_order: Dictionary[StringName, int] = _order_table()
+	var by_item: Dictionary[StringName, Dictionary] = {}
 
 	for item in _counts:
-		if ItemCatalog.info(item)["tab"] == tab:
+		var info: Dictionary = ItemCatalog.info(item)
+		if info["tab"] == tab:
 			items.append(item)
+			by_item[item] = info
 
-	items.sort_custom(_comes_first.bind(order != Order.COMMONEST_FIRST, catalog_order))
+	items.sort_custom(_comes_first.bind(order != Order.COMMONEST_FIRST, catalog_order, by_item))
 
 	if order in [Order.BY_TYPE, Order.BY_NAME]:
 		var rank_by_item: Dictionary[StringName, int] = {}
@@ -291,7 +296,7 @@ func items_in(tab: ItemCatalog.Tab, order: Order = Order.RAREST_FIRST) -> Array[
 		for index in items.size():
 			rank_by_item[items[index]] = index
 
-		items.sort_custom(_comes_first_by.bind(key, rank_by_item))
+		items.sort_custom(_comes_first_by.bind(key, rank_by_item, by_item))
 
 	return items
 
@@ -303,6 +308,7 @@ static func _order_table() -> Dictionary[StringName, int]:
 	for item: StringName in (
 		ItemCatalog.ITEMS.keys()
 		+ GatheredItems.ITEMS.keys()
+		+ GearRoll.KeepSets.items.keys()
 		+ BossPrizes.ITEMS.keys()
 		+ Jewels.ITEMS.keys()
 	):
@@ -317,9 +323,10 @@ func _comes_first_by(
 	second: StringName,
 	key: StringName,
 	rank_by_item: Dictionary[StringName, int],
+	by_item: Dictionary[StringName, Dictionary],
 ) -> bool:
-	var first_words: String = ItemCatalog.info(first)[key]
-	var second_words: String = ItemCatalog.info(second)[key]
+	var first_words: String = by_item[first][key]
+	var second_words: String = by_item[second][key]
 
 	if first_words == second_words:
 		return rank_by_item[first] < rank_by_item[second]
@@ -332,9 +339,10 @@ func _comes_first(
 	second: StringName,
 	rarest_first: bool,
 	catalog_order: Dictionary[StringName, int],
+	by_item: Dictionary[StringName, Dictionary],
 ) -> bool:
-	var first_rarity: int = ItemCatalog.info(first)["rarity"]
-	var second_rarity: int = ItemCatalog.info(second)["rarity"]
+	var first_rarity: int = by_item[first]["rarity"]
+	var second_rarity: int = by_item[second]["rarity"]
 
 	if first_rarity == second_rarity:
 		return catalog_order[GearRoll.kind_of(first)] < catalog_order[GearRoll.kind_of(second)]

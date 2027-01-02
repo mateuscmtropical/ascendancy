@@ -31,7 +31,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 	# Dois giros largos: o segundo volta do outro lado meio segundo depois.
 	&"pick_swing":
 	{
-		"seconds": 3.0,
+		"seconds": 1.94,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -122,22 +122,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 					"blade": Vector3(-0.96, -0.1, 0.15),
 				}
 			],
-			# Sem fôlego, apoiado no cabo.
-			[
-				2.15,
-				"ease",
-				{
-					"hips": Vector3(16, -10, 0),
-					"chest": Vector3(26, -8, 0),
-					"@head": Vector3(26, 0, 4),
-					"hips_at": Vector3(0, -0.11, 0),
-					"hand": Vector3(-0.28, 0.56, 0.34),
-					"blade": Vector3(-0.54, 0.54, 0.74),
-					"plane": OVER,
-				}
-			],
-			[2.45, "ease", {"chest": Vector3(20, -8, 0), "hips_at": Vector3(0, -0.09, 0)}],
-			[3.0, "ease", READY],
+			[1.94, "ease", READY],
 		],
 	},
 	# Espera no alto, crava e fica preso.

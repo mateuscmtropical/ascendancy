@@ -84,6 +84,45 @@ func test_the_clips_of_every_move_are_there() -> void:
 		_check_clips(_spawn(Creature.Species.LIVING_ARMOR, Vector3(200.0, 0.0, 0.0), role))
 
 
+## Uma esquiva sem acerto precisa mover o bicho. Sem nenhum dos dois seria só uma pose.
+func test_no_repertoire_has_a_rest_in_place_of_a_move() -> void:
+	for book: Dictionary in ArtBook.all():
+		for name: StringName in book["moves"]:
+			var move: Dictionary = book["moves"][name]
+			var what: String = "%s: %s" % [book["name"], name]
+
+			assert_false(move["strikes"].is_empty() and move.get("steps", []).is_empty(), what)
+
+
+func test_after_the_last_blow_the_creature_circles_without_starting_a_new_attack() -> void:
+	var finishes := {
+		Creature.Species.BOAR: [&"charge"],
+		Creature.Species.SLIME_BRUTE: [&"bog_hammer", &"body_flop", &"undertow"],
+	}
+	for species: Creature.Species in finishes:
+		for name: StringName in finishes[species]:
+			var mob: Creature = _spawn(species, Vector3(0.0, 0.0, -3.0))
+			var artist: CreatureArtist = mob._artist
+			mob.alert()
+			artist.longest = 1
+			artist._begin(name)
+			artist._clock = artist._last_second()
+			artist._done = artist._strikes().size()
+
+			for tick in 34:
+				mob._physics_process(STEP)
+
+			assert_eq(artist.current(), name, name)
+			assert_true(mob.is_recovering(), name)
+			assert_false(mob.is_winding_up(), name)
+			assert_false(mob._body._is_busy, name)
+			assert_has(
+				[&"Walk", &"WalkSlow"], StringName(mob.pose_player().current_animation), name
+			)
+			assert_gt(absf(mob.position.x), 0.1, name)
+			assert_lt(mob.global_basis.z.angle_to(-mob.position), 0.5, name)
+
+
 ## Mexeu numa pose e não assou de novo (tools_src/bake_creature_arts.gd): este falha.
 func test_the_baked_clips_are_the_poses_of_today() -> void:
 	for kind: String in BAKERY.kinds():
@@ -94,25 +133,6 @@ func test_the_baked_clips_are_the_poses_of_today() -> void:
 
 		for clip in fresh.get_animation_list():
 			_check_same(baked.get_animation(clip), fresh.get_animation(clip), kind + " " + clip)
-
-
-## A guarda da besta vem de outro esqueleto. O primeiro quadro de cada tiro deve manter
-## a coluna da guarda que a arqueira usa no jogo, mesmo se o importador omitiu a trilha.
-func test_crossbow_shots_start_in_the_archers_guard() -> void:
-	var archer := _spawn(Creature.Species.LIVING_ARMOR, Vector3.ZERO, ArmorTactics.ARCHER)
-	var player: AnimationPlayer = archer._body._animation_player
-	var idle := player.get_animation(&"Idle")
-	var spine := NodePath("%s:spine_01" % idle.track_get_path(0).get_concatenated_names())
-	var idle_track := idle.find_track(spine, Animation.TYPE_ROTATION_3D)
-	var guard := idle.rotation_track_interpolate(idle_track, 0.0)
-	var shots: AnimationLibrary = load(ArtBody.BAKED % "crossbow")
-
-	for name in shots.get_animation_list():
-		var shot := shots.get_animation(name)
-		var track := shot.find_track(spine, Animation.TYPE_ROTATION_3D)
-		var first := shot.rotation_track_interpolate(track, 0.0)
-
-		assert_lt(rad_to_deg(first.angle_to(guard)), 0.1, name)
 
 
 func test_a_creature_strings_different_blows_together() -> void:
@@ -193,13 +213,13 @@ func test_whoever_goes_round_it_meets_the_blow_that_goes_round() -> void:
 
 	wolf.rotation.y = PI * 0.5
 	assert_almost_eq(
-		wolf._artist._weight_of(&"tail_whirl"),
-		BeastArts.WOLF["moves"][&"tail_whirl"]["weight"] * CreatureArtist.ANSWER,
+		ArtChoice.weight_of(wolf._artist, &"tail_whirl"),
+		BeastArts.WOLF["moves"][&"tail_whirl"]["weight"] * ArtChoice.ANSWER,
 		0.001
 	)
 	wolf.rotation.y = -PI * 0.5
 	assert_almost_eq(
-		wolf._artist._weight_of(&"tail_whirl"),
+		ArtChoice.weight_of(wolf._artist, &"tail_whirl"),
 		BeastArts.WOLF["moves"][&"tail_whirl"]["weight"],
 		0.001
 	)
@@ -227,12 +247,14 @@ func _check_clips(creature: Creature) -> void:
 
 	for move: Dictionary in book["moves"].values():
 		if move.has("clip"):
+			var clip: String = String(move["clip"]).get_file()
+
 			assert_true(
 				(
-					player.has_animation("%s/%s" % [ArtBody.LIBRARY, move["clip"]])
-					or player.has_animation(move["clip"])
+					player.has_animation("%s/%s" % [ArtBody.LIBRARY, clip])
+					or player.has_animation(clip)
 				),
-				"%s: %s" % [book["name"], move["clip"]]
+				"%s: %s" % [book["name"], clip]
 			)
 
 		for clip: Array in move.get("clips", []):

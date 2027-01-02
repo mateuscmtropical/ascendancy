@@ -1,8 +1,9 @@
 """Sounds of the forsworn knight (features/floor/knight_voice.gd): his steps and his run, the rush at the prey, the cut of
-the daggers and of the great sword, each weapon drawn, a blow turned away by the steel, the slam, his effort, the war cry
-of the last phase, the lost breath and the fall. The balance follows the fight the owner sent (28/12), only measured and
-never sampled: blades are air with a body (100 to 700 Hz) that swells for a sixth of a second, armour is soft and low, the
-weight comes after the blade as a push under 120 Hz, and he hardly uses his voice. Writes the wavs and an AudioStreamRandomizer .tres per set into art/audio/knight.
+the daggers and of the great sword, the lightning and the fire on them, the floor that bursts in flames, each weapon
+drawn, a blow turned away by the steel, the slam, his effort, the war cry of the last phase and the fall. The balance
+follows the fight the owner sent (28/12), only measured and never sampled: blades are air with a body (100 to 700 Hz)
+that swells for a sixth of a second, armour is soft and low, the weight comes after the blade as a push under 120 Hz, and
+he hardly uses his voice. Writes the wavs and an AudioStreamRandomizer .tres per set into art/audio/knight.
 
 Every layer is a CC0 recording already in art/audio/src (credited in CREDITS.md). Two variants of a set never start from
 the same stretch of the same recording: played at another pace, one recording is still heard as one sound (owner, 21/12).
@@ -29,7 +30,8 @@ MOUTHS = {"breath_out": ("bandit_yell_haeldb_1", 0.2, 0.3), "breath_in": ("bandi
 # the steel box round the head: its notes (Hz), how long each rings (s) and how loud against the voice
 HELMET = ((410.0, 0.030, 0.10), (980.0, 0.022, 0.12), (1730.0, 0.016, 0.08), (2650.0, 0.010, 0.05))
 # set: (peak, drive, variants); a variant: (seconds, layers)
-# a layer: (recording, start s, seconds taken (0: to the end), pace (negative: backwards), gain, delay s, lowest and highest Hz)
+# a layer: (recording, start s, seconds taken (0: to the end), pace (negative: backwards), gain, delay s, lowest and highest Hz,
+# and the seconds in which it dies away to a third, if it goes faster than it was recorded)
 SETS = {
     # a heavy man in plate who treads softly: the sole has the weight under it, cloth and one plate answer
     "step": (0.42, 1.1, [
@@ -78,6 +80,28 @@ SETS = {
         (0.85, [("gust", 14, 0.3, 1.0, 0.7, 0.0, 60, 300), ("gust", 17, 0.44, 1.0, 1.0, 0.16, 70, 420), ("air_slash", 0, 0, 0.4, 0.6, 0.2, 100, 3600)]),
         (0.5, [("whoosh_punch", 0.08, 0.24, 0.8, 0.9, 0.04, 100, 7000), ("cannon_blast", 0, 0.2, 1.3, 0.7, 0.15, 35, 300)]),
     ]),
+    # the lightning of the daggers and the fire of the great sword, over the air of each cut and as the blade comes to his
+    # hand (owner, 01/01): recordings alone, nothing synthesised. An arc snaps and fizzes, snaps twice, gathers and lets go,
+    # hums low and spits, or only spits; flames burst, swell, tear past, or breathe low and leave embers
+    "crackle": (0.55, 1.4, [
+        (0.45, [("spell_lightning_1", 0.5, 0.36, 1.5, 0.9, 0.02, 250, 7000, 0.07), ("electric_arcs", 8.1, 0.4, 1.1, 0.6, 0.02, 1200, 13000, 0.14)]),
+        (0.5, [("spell_lightning_2", 0.46, 0.2, 1.7, 0.7, 0.0, 300, 6000, 0.03), ("spell_lightning_2", 0.5, 0.3, 1.3, 1.0, 0.17, 250, 8000, 0.06), ("welding_sparks", 1.6, 0.3, 1.2, 0.5, 0.2, 1500, 13000, 0.1)]),
+        (0.5, [("spell_lightning_4", 0.82, 0.3, -1.7, 0.6, 0.0, 400, 9000), ("thunder_whip", 0.1, 0.3, 1.6, 1.0, 0.2, 400, 9000, 0.05), ("electric_arcs", 4.75, 0.2, 1.0, 0.5, 0.22, 1200, 13000, 0.08)]),
+        (0.6, [("spell_lightning_3", 0.62, 0.5, 1.1, 1.0, 0.0, 120, 2200, 0.2), ("welding_sparks", 0.74, 0.3, 1.0, 0.35, 0.28, 2500, 13000, 0.06)]),
+        (0.4, [("welding_sparks", 1.06, 0.12, 1.4, 0.8, 0.0, 1800, 14000, 0.03), ("welding_sparks", 2.01, 0.12, 1.2, 0.5, 0.11, 2200, 14000, 0.03), ("electric_arcs", 6.97, 0.16, 1.4, 0.9, 0.19, 900, 14000, 0.05)]),
+    ]),
+    "blaze": (0.6, 1.4, [
+        (0.95, [("fire_burst_flash", 0, 0, 0.9, 0.9, 0.03, 110, 7000), ("flamethrower_blast", 0.12, 0.9, 1.35, 0.6, 0.0, 180, 3600, 0.2), ("rpg_spell_fire_03", 0.08, 0.9, 1.1, 0.75, 0.02, 900, 13000, 0.3)]),
+        (1.0, [("rpg_spell_fire_07", 0, 0, 0.62, 1.0, 0.0, 120, 3000), ("air_suck", 0.45, 0.5, 1.0, 0.6, 0.0, 200, 4000), ("flamethrower_roar", 1.9, 0.6, 1.2, 0.5, 0.3, 400, 9000, 0.12)]),
+        (0.7, [("fireball_whoosh", 0.42, 0.6, 2.1, 0.8, 0.0, 200, 4000, 0.16), ("rpg_spell_fire_05", 0.14, 0.6, 1.7, 0.9, 0.0, 900, 14000, 0.12)]),
+        (1.1, [("fire_whoosh_deep", 2.2, 0.8, 1.4, 0.35, 0.0, 160, 1600, 0.25), ("rpg_spell_fire_04", 0.12, 0.7, 0.8, 0.5, 0.05, 300, 5000, 0.3), ("fire_crackle", 0.45, 1.0, 1.0, 0.7, 0.08, 1500, 13000, 0.5)]),
+    ]),
+    # the floor bursts in flames under the great sword (KnightPyre): a breath of fire that opens at once, roars and dies in embers
+    "pyre": (0.8, 1.6, [
+        (2.0, [("fire_burst_flash", 0, 0, 0.7, 1.0, 0.0, 60, 9000), ("flamethrower_blast", 0.1, 1.7, 0.95, 0.5, 0.02, 90, 3200, 0.5), ("rpg_spell_fire_04", 0.06, 0, 0.85, 0.7, 0.0, 900, 13000, 0.4), ("fire_crackle", 0.45, 1.6, 1.0, 0.45, 0.3, 900, 12000, 0.7)]),
+        (1.8, [("fire_whoosh_deep", 0.15, 1.6, 1.1, 0.4, 0.0, 70, 1600, 0.45), ("rpg_spell_fire_03", 0.05, 0, 0.85, 0.8, 0.0, 700, 13000, 0.45), ("rpg_spell_fire_07", 0, 0, 0.6, 0.9, 0.03, 90, 4000)]),
+        (2.1, [("synthetic_explosion", 0, 0.7, 0.9, 0.8, 0.0, 60, 5000, 0.1), ("fireball_whoosh", 0.3, 1.5, 0.95, 0.8, 0.1, 70, 2000, 0.5), ("flamethrower_roar", 4.8, 1.8, 0.9, 0.9, 0.16, 300, 9000, 0.35), ("fire_crackle", 1.45, 1.6, 0.9, 0.4, 0.4, 900, 12000, 0.7)]),
+    ]),
     # both at once out of the belt, one after the other, dragged out long: steel along leather, then a short clear ring
     "draw_daggers": (0.5, 1.2, [
         (0.5, [("gust", 61, 0.22, 1.0, 0.5, 0.0, 700, 5000), ("rpg_metal_02", 0.1, 0.24, 0.8, 0.6, 0.02, 400, 9000), ("steel", 3, 0.36, 1.35, 0.4, 0.12, 900, 12000)]),
@@ -109,11 +133,6 @@ SETS = {
         (1.7, [("spell_wind_1", 0.3, 1.2, 0.9, 0.8, 0.0, 40, 900), ("bandit_yell_haeldb_1", 0, 0, 0.92, 1.0, 0.12, 80, 5000), ("boom_low_short", 0.06, 0, 0.8, 0.7, 0.12, 28, 260), ("steel", 15, 0.9, 0.5, 0.12, 0.14, 250, 6000)]),
         (1.6, [("fireball_whoosh", 0.2, 1.4, 1.1, 0.7, 0.0, 40, 1100), ("bandit_yell_haeldb_2", 0.25, 0, 0.92, 1.0, 0.16, 80, 5000), ("cannon_blast", 0, 0.7, 0.9, 0.6, 0.16, 30, 400)]),
         (2.0, [("breath_in", 0, 0.34, 1.0, 0.45, 0.0, 250, 5000), ("bandit_yell_haeldb_2", 0.27, 0.22, 0.94, 0.6, 0.36, 80, 4500), ("bandit_yell_haeldb_1", 0.05, 0, 0.92, 1.0, 0.7, 80, 5000), ("spell_wind_5", 0.1, 1.2, 0.9, 0.8, 0.6, 40, 800)]),
-    ]),
-    "winded": (0.42, 1.1, [
-        (1.7, [("breath_out", 0, 0.42, 1.0, 1.0, 0.0, 160, 4500), ("breath_in", 0, 0.34, 1.0, 0.6, 0.5, 250, 5000), ("breath_out", 1, 0.5, 1.0, 0.9, 0.92, 160, 4500), ("gust", 81, 0.4, 1.0, 0.2, 0.05, 150, 1200)]),
-        (1.45, [("bandit_grunt_haeldb_2", 0.38, 0, 0.92, 0.6, 0.0, 80, 3500), ("breath_in", 1, 0.3, 1.0, 0.7, 0.38, 250, 5000), ("breath_out", 2, 0.6, 1.0, 1.0, 0.74, 160, 4500), ("punch_heavy_3", 0, 0, 0.7, 0.5, 0.04, 40, 400)]),
-        (1.8, [("breath_in", 2, 0.45, 1.0, 0.7, 0.0, 250, 5000), ("breath_out", 3, 0.28, 1.0, 1.0, 0.5, 160, 4500), ("breath_in", 3, 0.24, 1.0, 0.6, 0.86, 250, 5000), ("breath_out", 4, 0.5, 1.0, 0.9, 1.16, 160, 4500)]),
     ]),
     # the last breath, then the weight of him: knees first, all at once, or the sword before him
     "fall": (0.8, 1.4, [
@@ -209,8 +228,12 @@ def sound(name: str, variant: int) -> np.ndarray:
     length = int(seconds * RATE)
     mix = np.zeros(length)
 
-    for source, start, taken, pace, gain, delay, low, high in layers:
+    for source, start, taken, pace, gain, delay, low, high, *dies in layers:
         layer = layered(source, start, taken, pace, low, high)
+
+        if dies:
+            layer = layer * np.exp(-np.arange(len(layer)) / RATE / dies[0])
+
         mix += placed(layer / (np.abs(layer).max() + 1e-9), length, int(delay * RATE)) * gain
 
     generator = np.random.default_rng(7000 + variant)
@@ -239,9 +262,9 @@ def likeness(sounds: list) -> tuple:
     return float(pairs.mean()), float(pairs.max())
 
 
-def write_randomizer(path: Path, names: list) -> None:
+def write_randomizer(path: Path, names: list, folder: str = "knight") -> None:
     """The set as one Godot stream: a variant at random, with a little jitter of pitch and volume."""
-    resources = [f'[ext_resource type="AudioStream" path="res://art/audio/knight/{name}.wav" id="{index}"]' for index, name in enumerate(names, 1)]
+    resources = [f'[ext_resource type="AudioStream" path="res://art/audio/{folder}/{name}.wav" id="{index}"]' for index, name in enumerate(names, 1)]
     streams = [f'stream_{index - 1}/stream = ExtResource("{index}")' for index in range(1, len(names) + 1)]
     header = [f'[gd_resource type="AudioStreamRandomizer" load_steps={len(names) + 1} format=3]', ""]
     body = ["", "[resource]", "random_pitch = 1.05", "random_volume_offset_db = 1.0", f"streams_count = {len(names)}"]

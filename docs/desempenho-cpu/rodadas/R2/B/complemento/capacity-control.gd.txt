@@ -1,0 +1,126 @@
+extends Node
+class RingA extends CreatureRings:
+	func _make_room(size: int, distance: float) -> bool:
+		var farther: Array[Site] = _awake.filter(
+			func(site: Site) -> bool:
+				return _distance_to_group(site) > maxf(distance, NIGHT_MIN_DISTANCE)
+		)
+
+		var spare: int = farther.reduce(
+			func(sum: int, site: Site) -> int: return sum + site.members.size() + site.unborn, 0
+		)
+
+		if _alive - spare + size > max_alive():
+			return false
+
+		farther.sort_custom(
+			func(one: Site, other: Site) -> bool:
+				return _distance_to_group(one) > _distance_to_group(other)
+		)
+
+		for site in farther:
+			if _alive + size <= max_alive():
+				break
+
+			_send_away(site)
+
+		return true
+
+class RingB extends CreatureRings:
+	func _make_room(size: int, distance: float) -> bool:
+		# Se o grupo já cabe, ninguém será recolhido nem precisa ter a distância medida.
+		if _alive + size <= max_alive():
+			return true
+
+		var farther: Array[Site] = _awake.filter(
+			func(site: Site) -> bool:
+				return _distance_to_group(site) > maxf(distance, NIGHT_MIN_DISTANCE)
+		)
+
+		var spare: int = farther.reduce(
+			func(sum: int, site: Site) -> int: return sum + site.members.size() + site.unborn, 0
+		)
+
+		if _alive - spare + size > max_alive():
+			return false
+
+		farther.sort_custom(
+			func(one: Site, other: Site) -> bool:
+				return _distance_to_group(one) > _distance_to_group(other)
+		)
+
+		for site in farther:
+			if _alive + size <= max_alive():
+				break
+
+			_send_away(site)
+
+		return true
+
+class RingC extends CreatureRings:
+	func _make_room(size: int, distance: float) -> bool:
+		# Se o grupo já cabe, ninguém será recolhido nem precisa ter a distância medida.
+		var capacity: int = max_alive()
+		if _alive + size <= capacity:
+			return true
+
+		var farther: Array[Site] = _awake.filter(
+			func(site: Site) -> bool:
+				return _distance_to_group(site) > maxf(distance, NIGHT_MIN_DISTANCE)
+		)
+
+		var spare: int = farther.reduce(
+			func(sum: int, site: Site) -> int: return sum + site.members.size() + site.unborn, 0
+		)
+
+		if _alive - spare + size > capacity:
+			return false
+
+		farther.sort_custom(
+			func(one: Site, other: Site) -> bool:
+				return _distance_to_group(one) > _distance_to_group(other)
+		)
+
+		for site in farther:
+			if _alive + size <= max_alive():
+				break
+
+			_send_away(site)
+
+		return true
+
+const SCRIPTS = [RingA,RingB,RingC,RingA]
+const ORDER=[0,1,2,3,3,2,1,0,2,0,3,1,1,3,0,2]
+func _ready():
+	call_deferred("_run")
+func _run():
+	var prey:=Node3D.new()
+	add_child(prey)
+	var day:=DayNightCycle.new()
+	var rings=[]
+	for s in SCRIPTS:
+		var r=s.new()
+		add_child(r)
+		r.prey=prey
+		r.set_process(false)
+		for i in 12:
+			var site=CreatureRings.Site.new(Creature.Species.SLIME,Vector3((i%4-2)*5,0,(i/4.0-1)*5))
+			site.headcount=i
+			r._awake.append(site)
+		rings.append(r)
+	for has_clock in [false,true]:
+		for space in ["full","free"]:
+			for r in rings:
+				r.day_night=day if has_clock else null
+				r._alive=r.max_alive() if space=="full" else 0
+			for ver in ORDER:
+				var r=rings[ver]
+				var t:=Time.get_ticks_usec()
+				var sum:=0
+				for i in 25000:
+					sum+=int(r._make_room(5,70.0))
+				print("CAP ",JSON.stringify([str(has_clock)+"_"+space,ver,Time.get_ticks_usec()-t,sum,r._alive,r._awake.size()]))
+	for r in rings:r.free()
+	day.free()
+	prey.free()
+	get_tree().quit()

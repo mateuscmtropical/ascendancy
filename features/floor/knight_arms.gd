@@ -20,45 +20,52 @@ const HIP_GRIP: Vector3 = Vector3(0.19, 0.06, 0.02)
 const HIP_BLADE: Vector3 = Vector3(0.12, -0.85, -0.5)
 const HIP_FACE: Vector3 = Vector3(1.0, 0.0, 0.0)
 
-## O corte dele deixa o poder azul no ar: a lâmina quase toda e por mais tempo que o aço do herói.
-## Com o rastro de todos, o da adaga tinha 5 cm e ninguém via o golpe (dono, 22/12). Do Claude.
-const TRAIL_COLOR: Color = Color(0.2, 0.55, 1.0, 0.75)
+## What a cut of his leaves in the air (knight_cut.gdshader): lightning over the glass of the cut
+## from the daggers, fire from the great sword, and in the berserk both from both (KnightPower;
+## owner, 2027-01-01). The blade nearly whole and for longer than the steel of the hero: with the
+## trail of everybody the one of a dagger was 5 cm wide and nobody saw the blow (owner,
+## 2026-12-22). Numbers of Claude.
+const CUT: Shader = preload("res://features/floor/knight_cut.gdshader")
 const TRAIL_INNER_SHARE: float = 0.15
-const TRAIL_SECONDS: float = 0.27
-const TRAIL_GLOW: float = 2.4
-## The cut goes past the point of the blade and starts from a hair: a crescent, wide where it is
-## new, with thin arcs that outlive it (owner, 2026-12-28, after the knight's fight he sent). The
-## colour it ages to, and each arc as from, to and strength across the blade.
-const TRAIL_AGED: Color = Color(0.07, 0.16, 0.85, 1.0)
-const TRAIL_OVERREACH: Dictionary[StringName, float] = {SWORD: 0.2, DAGGERS: 1.35}
+const TRAIL_SECONDS: Dictionary[StringName, float] = {SWORD: 0.46, DAGGERS: 0.34}
+## The cut goes past the point of the blade and starts from a hair: a crescent, wide where it is new
+## (owner, 2026-12-28, after the knight's fight he sent). The last part of it, this share of its
+## width, is for what bursts out of its edge.
+const TRAIL_OVERREACH: Dictionary[StringName, float] = {SWORD: 0.6, DAGGERS: 2.0}
+const TRAIL_CROWN: Dictionary[StringName, float] = {SWORD: 0.25, DAGGERS: 0.22}
 const TRAIL_TAPER: float = 0.55
-const TRAIL_ECHOES: Array[Vector3] = [Vector3(0.55, 0.575, 0.3)]
-## See-through and combed: as a plain ribbon of light the cut was a white plate (seen in the film).
-const CUT_GLASS: Shader = preload("res://features/combat/cut_glass.gdshader")
+const GLASS: Dictionary[StringName, float] = {SWORD: 0.0, DAGGERS: 0.55}
 ## Each dagger cuts in its own colour, fresh and aged, so two crescents that cross are told apart
 ## (Rellana, Elden Ring; owner, 2026-12-29: a blow without effect will not do): ice in the right
 ## hand, deep blue in the left.
 const FANG_COLORS: Array[Color] = [Color(0.5, 0.9, 1.0), Color(0.42, 0.5, 1.0)]
 const FANG_AGED: Array[Color] = [Color(0.06, 0.38, 0.95), Color(0.2, 0.12, 0.85)]
-const FANG_THICKNESS: float = 0.62
-const FANG_LINE: float = 5.2
-## The line the point draws in the air while he runs or flies at the prey.
-const STREAM_COLOR: Color = Color(0.25, 0.6, 1.0, 0.5)
+## The same in the berserk (owner, 2026-12-23: the blue turns purple): the great sword or the dagger
+## of the right hand, and the one of the left.
+const FURY_COLORS: Array[Color] = [Color(0.8, 0.5, 1.0), Color(0.62, 0.3, 1.0)]
+const FURY_AGED: Array[Color] = [Color(0.4, 0.05, 0.95), Color(0.28, 0.04, 0.75)]
+## The line of light the point of the great sword draws in the air while he runs or flies at the
+## prey; the points of the daggers draw one of lightning (KnightThread).
+const STREAM_ALPHA: float = 0.5
 const STREAM_INNER_SHARE: float = 0.88
 const STREAM_SECONDS: float = 0.34
+const STREAM_GLOW: float = 2.4
+## Finer than the one of his storm, and gone before he has turned once: as he whirls lying in the
+## air each was a turn and a half long, and the two of them one white plate (film of 2027-01-01).
+const THREAD_WIDTH: float = 0.022
+const THREAD_SECONDS: float = 0.2
 ## As línguas de poder de cada fio da adaga, e o tamanho e a inclinação delas: nas asas abrem para
 ## fora, na ponta correm com a lâmina.
 const TONGUES_PER_EDGE: int = 9
 const WING_TONGUE: Vector3 = Vector3(0.075, 0.035, 0.0)
 const TIP_TONGUE: Vector3 = Vector3(0.03, 0.065, 0.0)
 
-static var _cut_look: ShaderMaterial
-
 var in_hand: StringName = &""
 
 var _skeleton: Skeleton3D
-## Por arma, cada peça: o nó, onde fica na mão, onde fica guardada, o rastro do corte e o da
-## corrida.
+var _is_raging: bool = false
+## Por arma, cada peça: o nó, onde fica na mão, onde fica guardada, o rastro do corte, o da corrida
+## (numa adaga, o raio) e o poder na lâmina.
 var _pieces: Dictionary[StringName, Array] = {SWORD: [], DAGGERS: []}
 
 
@@ -97,33 +104,87 @@ func _init(skeleton: Skeleton3D, trails_in: Node3D, sword: Node3D, daggers: Arra
 	)
 
 
-## Põe a arma nas mãos e guarda a outra; vazio, guarda as duas.
-func take(weapon: StringName) -> void:
+## Põe a arma nas mãos e guarda a outra; vazio, guarda as duas. O poder acende na que ele empunha,
+## menos na que só descansa no colo dele (is_drawn falso).
+func take(weapon: StringName, is_drawn: bool = true) -> void:
 	in_hand = weapon
 
 	for kind in _pieces:
 		_carry(kind, kind == weapon)
+		_charge(kind, kind == weapon and is_drawn)
+
+
+## The berserk: fire and lightning on both, and all of it is of the colour of his fury.
+func enrage() -> void:
+	_is_raging = true
+
+	for kind in _pieces:
+		_charge(kind, kind == in_hand)
+
+		for hand in _pieces[kind].size():
+			var piece: Dictionary = _pieces[kind][hand]
+
+			_dye(piece["look"], kind, hand)
+			piece["blaze"].tint(FURY_COLORS[hand], true)
+
+			if piece["stream"] is KnightThread:
+				piece["stream"].tint(FURY_COLORS[hand])
+			else:
+				piece["stream"].color = Color(KnightPower.fire_of(1.0), STREAM_ALPHA)
 
 
 ## A lâmina que está nas mãos risca o ar.
 func cut(is_cutting: bool) -> void:
 	for kind in _pieces:
-		_cut_with(kind, is_cutting and kind == in_hand)
+		for piece: Dictionary in _pieces[kind]:
+			_run_trail(piece["trail"], is_cutting and kind == in_hand)
+			piece["blaze"].stoke(is_cutting and kind == in_hand)
 
 
-## The points of the blades in his hands draw a line behind him.
-func stream(is_fast: bool) -> void:
+## A frame in which the points of the blades in his hands draw a line behind him, or not. In the
+## stop of a blow that landed (delta 0) all he left in the air waits with him: it went on growing
+## old, and a straight line cut the fire in two where the blade had stopped (film of 2027-01-01).
+func stream(is_fast: bool, delta: float) -> void:
 	for kind in _pieces:
 		for piece: Dictionary in _pieces[kind]:
-			_run_trail(piece["stream"], is_fast and kind == in_hand)
+			var is_on: bool = is_fast and kind == in_hand
+
+			piece["trail"].waits = delta == 0.0
+
+			if piece["stream"] is BladeTrail:
+				piece["stream"].waits = delta == 0.0
+				_run_trail(piece["stream"], is_on)
+			elif delta > 0.0:
+				piece["stream"].follow(_tip_of(piece["node"]).global_position, is_on, delta)
+
+
+## How much of what is in his hands is on fire now (0 to 1).
+func burning() -> float:
+	var held: Array = _pieces.get(in_hand, [])
+
+	return 0.0 if held.is_empty() else held[0]["blaze"].burning()
+
+
+## He falls: the power of his weapons goes out with him.
+func put_out() -> void:
+	for kind in _pieces:
+		_charge(kind, false)
 
 
 ## As pontas das lâminas que estão nas mãos.
 func tips() -> Array:
 	return _pieces.get(in_hand, []).map(
-		func(piece: Dictionary) -> Node3D:
-			return piece["node"].find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
+		func(piece: Dictionary) -> Node3D: return _tip_of(piece["node"])
 	)
+
+
+## A bit of a cut of his, for who draws it before its time (KnightStorm.warm).
+static func sample() -> MeshInstance3D:
+	return BladeTrail.sample(KnightPower.painted(CUT))
+
+
+static func _tip_of(weapon: Node3D) -> Node3D:
+	return weapon.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
 
 
 func _carry(kind: StringName, is_held: bool) -> void:
@@ -138,9 +199,12 @@ func _carry(kind: StringName, is_held: bool) -> void:
 		node.transform = place["at"]
 
 
-func _cut_with(kind: StringName, is_cutting: bool) -> void:
+## The power of that weapon is lit, or goes out.
+func _charge(kind: StringName, is_lit: bool) -> void:
+	var power: Vector2 = KnightPower.of(kind, _is_raging) if is_lit else Vector2.ZERO
+
 	for piece: Dictionary in _pieces[kind]:
-		_run_trail(piece["trail"], is_cutting)
+		piece["blaze"].light_up(power.x, power.y)
 
 
 func _run_trail(trail: BladeTrail, is_on: bool) -> void:
@@ -164,51 +228,62 @@ func fangs() -> PackedVector3Array:
 func _add(
 	kind: StringName, node: Node3D, hand: Dictionary, stow: Dictionary, trails_in: Node3D
 ) -> void:
-	var trail: BladeTrail = _trail_of(node, trails_in, TRAIL_COLOR, TRAIL_INNER_SHARE)
-	var line: BladeTrail = _trail_of(node, trails_in, STREAM_COLOR, STREAM_INNER_SHARE)
+	var order: int = _pieces[kind].size()
+	var trail: BladeTrail = _trail_of(node, trails_in, TRAIL_INNER_SHARE)
+	var look: ShaderMaterial = KnightPower.painted(CUT)
+	var blaze: KnightBlaze = KnightBlaze.new(kind)
+	var piece: Dictionary = {"node": node, "hand": hand, "stow": stow}
 
-	trail.life_seconds = TRAIL_SECONDS
-	trail.aged_color = TRAIL_AGED
+	look.set_shader_parameter(&"crown", TRAIL_CROWN[kind])
+	look.set_shader_parameter(&"glass_share", GLASS[kind])
+	_dye(look, kind, order)
+	trail.life_seconds = TRAIL_SECONDS[kind]
 	trail.overreach = TRAIL_OVERREACH[kind]
 	trail.taper = TRAIL_TAPER
-	trail.echoes = TRAIL_ECHOES
-	trail.look(_glass() if kind == SWORD else _fang_glass(_pieces[kind].size()), true)
+	trail.look(look)
+	blaze.tint(KnightPower.BLUE, false)
+	node.add_child(blaze)
+	piece.merge({"trail": trail, "look": look, "blaze": blaze})
+	piece["stream"] = _line_of(node, trails_in) if kind == SWORD else _thread_of(node, order)
+	_pieces[kind].append(piece)
+
+
+## The colours of its cut, and how much fire and lightning there is in it.
+func _dye(look: ShaderMaterial, kind: StringName, hand: int) -> void:
+	var power: Vector2 = KnightPower.of(kind, _is_raging)
+
+	look.set_shader_parameter(&"fire_share", power.x)
+	look.set_shader_parameter(&"volt_share", power.y)
+	look.set_shader_parameter(&"fresh", FURY_COLORS[hand] if _is_raging else FANG_COLORS[hand])
+	look.set_shader_parameter(&"aged", FURY_AGED[hand] if _is_raging else FANG_AGED[hand])
+	look.set_shader_parameter(KnightPower.HUE, float(_is_raging))
+
+
+func _line_of(node: Node3D, trails_in: Node3D) -> BladeTrail:
+	var line: BladeTrail = _trail_of(node, trails_in, STREAM_INNER_SHARE)
+
+	line.color = Color(KnightPower.FIRE, STREAM_ALPHA)
 	line.life_seconds = STREAM_SECONDS
-	_pieces[kind].append({"node": node, "hand": hand, "stow": stow, "trail": trail, "stream": line})
+	line.is_soft_inside = true
+	line.shine(STREAM_GLOW)
+
+	return line
 
 
-static func _glass() -> ShaderMaterial:
-	if _cut_look == null:
-		_cut_look = ShaderMaterial.new()
-		_cut_look.shader = CUT_GLASS
+func _thread_of(node: Node3D, hand: int) -> KnightThread:
+	var thread: KnightThread = KnightThread.new(FANG_COLORS[hand], THREAD_WIDTH, THREAD_SECONDS)
 
-	return _cut_look
+	node.add_child(thread)
 
-
-static func _fang_glass(hand: int) -> ShaderMaterial:
-	var look: ShaderMaterial = ShaderMaterial.new()
-
-	look.shader = CUT_GLASS
-	look.set_shader_parameter(&"fresh", FANG_COLORS[hand])
-	look.set_shader_parameter(&"aged", FANG_AGED[hand])
-	look.set_shader_parameter(&"thickness", FANG_THICKNESS)
-	look.set_shader_parameter(&"line_glow", FANG_LINE)
-
-	return look
+	return thread
 
 
-func _trail_of(node: Node3D, trails_in: Node3D, color: Color, inner_share: float) -> BladeTrail:
+func _trail_of(node: Node3D, trails_in: Node3D, inner_share: float) -> BladeTrail:
 	var trail: BladeTrail = BladeTrail.new()
 
-	trail.color = color
 	trail.inner_share = inner_share
-	trail.is_soft_inside = true
-	trail.shine(TRAIL_GLOW)
 	trails_in.add_child(trail)
-	trail.follow(
-		node.find_child(WeaponHands.BLADE_BASE_MARKER, true, false),
-		node.find_child(WeaponHands.BLADE_TIP_MARKER, true, false)
-	)
+	trail.follow(node.find_child(WeaponHands.BLADE_BASE_MARKER, true, false), _tip_of(node))
 
 	return trail
 

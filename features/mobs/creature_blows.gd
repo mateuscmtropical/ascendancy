@@ -35,6 +35,13 @@ const HITS_TO_BREAK: Dictionary[Creature.Species, int] = {
 }
 const POISE_CHAIN_SECONDS: float = 2.5
 const POISE_BREAK_SECONDS: float = 0.4
+## Força necessária do herói (estritamente acima disto -> 18+, ou seja, mais de 7 pontos acima da
+## base HeroAttributes.START_LEVEL = 10) para atordoar a armadura cavaleiro (dono, 31/12).
+const KNIGHT_STUN_STRENGTH: int = HeroAttributes.START_LEVEL + 7
+## Força mínima do herói (>= 25) para atordoar o chefe Aldric (boss_2) em qualquer fase (dono,
+## 31/12: "Entao o Aldic so pode ser atordoado com nível 25 de força pra cima").
+const ALDRIC_ID: StringName = &"boss_2"
+const ALDRIC_STUN_STRENGTH: int = 25
 
 ## O último golpe que acertou (o corte inteiro, para os trechos dele) e o dano que ele já deu.
 ## The held blow that is taking the last of him: it opens him, any other only kills him.
@@ -52,12 +59,14 @@ static func credit_kill(
 ) -> void:
 	var tree: SceneTree = creature.get_tree()
 	var xp: float = CreatureStats.XP_BY_SPECIES[creature.species]
+	var rank: ArmorRank = ArmorRank.held_by(creature)
 
 	if not (striker is PlayerController):
 		return
 
-	tree.call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp)
-	tree.call_group(Inventory.GROUP, &"pick_up_loot", creature.species, loot_seed, was_burned)
+	tree.call_group(PlayerCombat.XP_GROUP, &"earn_xp", xp if rank == null else xp * rank.worth)
+	var role := creature.tactics.role if creature.tactics is ArmorTactics else ""
+	tree.call_group(Inventory.GROUP, &"pick_up_loot", creature.species, loot_seed, was_burned, role)
 	tree.call_group(QuestLog.GROUP, &"count_kill", creature.species, creature)
 
 
@@ -106,10 +115,15 @@ static func hero_scale(author: Node, stat: HeroAttributes.Stat) -> float:
 
 
 ## O broquel de creature está de frente para o golpe e erguido (fora do aviso e da abertura). Um
-## golpe leve de herói forte (damage, já com nível e força) também passa por cima dele.
+## golpe leve de herói forte (damage, já com nível e força) também passa por cima dele. Na armadura
+## viva quem diz é a guarda dela.
 static func is_guarded(creature: Creature, impact: Impact, damage: float = 0.0) -> bool:
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
 	var is_busy: bool = creature.is_winding_up() or creature.is_recovering()
 	var toward_front: float = -impact.direction.dot(creature.global_basis.z)
+
+	if guard != null:
+		return guard.hold_of(impact) != ArmorGuard.Hold.NONE
 
 	if not GUARD_SHARE_BY_SPECIES.has(creature.species) or is_busy:
 		return false
@@ -127,7 +141,11 @@ static func is_guarded(creature: Creature, impact: Impact, damage: float = 0.0) 
 func damage_through(creature: Creature, impact: Impact, damage: float, is_blocked: bool) -> float:
 	var blow: Impact = impact.whole if impact.whole != null else impact
 	var taken: float = _blow_damage if blow == _blow else 0.0
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
 	var share: float = GUARD_SHARE_BY_SPECIES.get(creature.species, 1.0) if is_blocked else 1.0
+
+	if guard != null and is_blocked:
+		share = guard.share_of(impact)
 
 	_is_new_blow = blow != _blow
 	_blow = blow
@@ -136,18 +154,78 @@ func damage_through(creature: Creature, impact: Impact, damage: float, is_blocke
 	return (damage - taken) * share
 
 
+## Armadura cavaleiro: guerreiro de espada e escudo (sem tática também conta como guerreiro).
+static func is_knight_armor(creature: Creature) -> bool:
+	return (
+		creature.species == Creature.Species.LIVING_ARMOR
+		and (creature.tactics == null or creature.tactics.role == ArmorTactics.WARRIOR)
+	)
+
+
+## O herói só atordoa a armadura cavaleiro com Força acima de KNIGHT_STUN_STRENGTH; causas fora do
+## herói (ex.: sino da caverna) continuam atordoando.
+static func can_stun_knight(author: Node) -> bool:
+	if not (author is PlayerController):
+		return true
+
+	var combat: PlayerCombat = author.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return (
+		combat == null
+		or combat.attributes.level_of(HeroAttributes.Stat.STRENGTH) > KNIGHT_STUN_STRENGTH
+	)
+
+
+## Aldric (boss_2) só pode ser atordoado pelo herói com Força >= 25, em qualquer fase: golpe,
+## magia, defesa na hora e carga que cai (sem autor, Boss pergunta pelo herói que ele enfrenta).
+## Outros chefes e o que vem de quem não é o herói continuam atordoando normalmente.
+static func can_stun_boss(boss_id: StringName, author: Node) -> bool:
+	if boss_id != ALDRIC_ID or not (author is PlayerController):
+		return true
+
+	var combat: PlayerCombat = author.get_node_or_null(^"PlayerCombat") as PlayerCombat
+
+	return (
+		combat == null
+		or combat.attributes.level_of(HeroAttributes.Stat.STRENGTH) >= ALDRIC_STUN_STRENGTH
+	)
+
+
+## Morto ou armadura cavaleiro diante de herói sem Força suficiente não atordoa.
+static func resists_stun(creature: Creature, author: Node = null) -> bool:
+	return creature.vitals.is_dead() or (is_knight_armor(creature) and not can_stun_knight(author))
+
+
+## O herói defendeu na hora o golpe do cavaleiro e a Força dele não basta para atordoá-lo: quem
+## sente é a guarda.
+static func rattle(creature: Creature, author: Node) -> void:
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
+
+	if guard != null and not creature.vitals.is_dead() and resists_stun(creature, author):
+		guard.rattle()
+
+
+## A guarda da armadura viva sente o golpe de mão, uma vez por golpe.
+func press_guard(creature: Creature, impact: Impact, author: Node, point: Vector3) -> void:
+	var guard: ArmorGuard = ArmorGuard.held_by(creature)
+
+	if guard != null and _is_new_blow and not impact.is_spell and not creature.vitals.is_dead():
+		guard.take(impact, author, point)
+
+
 ## O atordoamento que passa por cima da imunidade, para o golpe que acabou de passar por
 ## damage_through em seconds (o relógio do bicho): o do javali quebrado (is_breaking) ou o da
 ## postura quebrada; 0 se nenhum.
-func forced_stun(
-	species: Creature.Species, seconds: float, is_breaking: bool, is_blocked: bool
-) -> float:
-	var needed: int = HITS_TO_BREAK.get(species, 0)
+func forced_stun(creature: Creature, seconds: float, is_breaking: bool, is_blocked: bool) -> float:
+	var needed: int = HITS_TO_BREAK.get(creature.species, 0)
 
 	if is_breaking:
 		return Creature.BREAK_STUN_SECONDS
 
-	if needed <= 0 or is_blocked or not _is_new_blow:
+	if needed <= 0 or is_blocked or not _is_new_blow or ArmorGuard.keeps_turn(creature):
+		return 0.0
+
+	if is_knight_armor(creature) and not can_stun_knight(creature._last_striker):
 		return 0.0
 
 	_poise_hits = _poise_hits + 1 if seconds - _last_poise_hit <= POISE_CHAIN_SECONDS else 1

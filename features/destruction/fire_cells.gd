@@ -238,16 +238,17 @@ func _end_tick() -> void:
 
 ## Um passo de uma célula acesa; devolve o centro dela (para a luz ficar no meio do fogo).
 func _burn_cell(cell_index: int) -> Vector3:
-	var cell: Vector2i = _cell_from_index(cell_index)
 	var is_tinder: bool = _is_tinder[cell_index] == 1
 	var pace: float = minf(TINDER_SECONDS, spread_seconds) if is_tinder else spread_seconds
 	var spread_chance: float = FireGrid.TICK_SECONDS / pace * _vigor[cell_index]
-	var passed: float = TINDER_LEAVES if is_tinder else _vigor[cell_index] * spread_fade
-	var neighbor: Vector2i = cell + NEIGHBOR_OFFSETS[random.randi() % NEIGHBOR_OFFSETS.size()]
+	# Sorteia na mesma ordem mesmo quando o fogo não se espalha.
+	var direction: int = random.randi() % NEIGHBOR_OFFSETS.size()
 
 	seconds_left[cell_index] -= FireGrid.TICK_SECONDS
 
 	if random.randf() < spread_chance:
+		var neighbor: Vector2i = _cell_from_index(cell_index) + NEIGHBOR_OFFSETS[direction]
+		var passed: float = TINDER_LEAVES if is_tinder else _vigor[cell_index] * spread_fade
 		light_cell(neighbor, passed)
 
 	if seconds_left[cell_index] <= 0.0:
@@ -262,7 +263,12 @@ func _kindle_next() -> bool:
 
 ## Acende a próxima célula herdada; devolve se pegou.
 func _kindle_adopted() -> bool:
-	var cell: Vector2i = adopted.keys()[0]
+	# Uma transferência pode carregar milhares de células. A iteração do
+	# dicionário tem a mesma ordem de inserção de keys(), sem copiar o resto.
+	var cell: Vector2i
+	for first: Vector2i in adopted:
+		cell = first
+		break
 	var left: Vector2 = adopted[cell]
 	var is_lit: bool
 
@@ -318,12 +324,15 @@ func _kindle_front() -> bool:
 ## de células do meio já queimado), e recusar só olha o chão de cima: a altura fica para a que pega.
 func light_cell(cell: Vector2i, vigor: float) -> bool:
 	var cell_index: int = _cell_index(cell)
-	var flat: Vector2 = (Vector2(cell) + Vector2(0.5, 0.5)) * _cell_size
-	var sample: Vector2 = flat * _samples_per_meter
+	var flat: Vector2
+	var sample: Vector2
 	var center: Vector3
 
 	if not _has_cell(cell) or states[cell_index] != CellState.FRESH or vigor < DEAD_VIGOR:
 		return false
+
+	flat = (Vector2(cell) + Vector2(0.5, 0.5)) * _cell_size
+	sample = flat * _samples_per_meter
 
 	if _burn_at(sample) > FireGrid.FUEL_BURN_LIMIT:
 		return false

@@ -43,6 +43,24 @@ func test_it_glows_in_its_own_colour_while_dissolving() -> void:
 		assert_eq(material.emission_texture, material.albedo_texture, "and its own coat")
 
 
+## Regression (filmed 01/01, among the lamps of the halls): the body was gone and its shadow lay on
+## the floor for another second. One mesh casts it for the whole body (SingleShadow), and nobody put
+## it out.
+func test_the_shadow_goes_before_the_body_does() -> void:
+	for is_by_fire: bool in [false, true]:
+		var dying: CreatureBody = _body(Vector3.ZERO, Creature.Species.LIVING_ARMOR)
+		var shades: Array = dying.find_children("*", "MeshInstance3D", true, false).filter(
+			CreatureVanish._is_only_shadow
+		)
+		var effect: CreatureVanish = dying.vanish(func() -> void: pass, is_by_fire)
+
+		assert_gt(shades.size(), 0)
+		effect._fade(CreatureVanish.SHADOW_OFF_SHARE - 0.1)
+		assert_true(shades.all(_is_shown), "still there, still dark under it")
+		effect._fade(CreatureVanish.SHADOW_OFF_SHARE)
+		assert_false(shades.any(_is_shown))
+
+
 func test_the_warm_up_covers_every_species() -> void:
 	var host: Node3D = add_child_autofree(Node3D.new())
 
@@ -52,14 +70,18 @@ func test_the_warm_up_covers_every_species() -> void:
 	assert_eq(get_tree().get_nodes_in_group(TargetLock.GROUP).size(), 0, "none is a lock target")
 
 
-func _body(spot: Vector3) -> CreatureBody:
+func _body(spot: Vector3, species: Creature.Species = Creature.Species.WOLF) -> CreatureBody:
 	var body: CreatureBody = CreatureBody.new()
 
-	body.build(Creature.Species.WOLF, false)
+	body.build(species, false)
 	add_child_autofree(body)
 	body.position = spot
 
 	return body
+
+
+func _is_shown(mesh: MeshInstance3D) -> bool:
+	return mesh.visible
 
 
 func _lowest_alpha(body: CreatureBody) -> float:

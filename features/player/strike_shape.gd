@@ -80,9 +80,9 @@ func follow(fighter: UnarmedFighter) -> void:
 			BlowFlourish.is_rightward(fighter)
 		)
 
-		# The clip coils and folds by itself (SwordFlow): only the side it leans to is added.
-		if SwordFlow.has(clip):
-			_wanted = Vector3(0.0, 0.0, _wanted.z * SwordFlow.lean_of(clip))
+		# The clip coils and folds by itself (FlowClips): only the side it leans to is added.
+		if FlowClips.has(clip):
+			_wanted = Vector3(0.0, 0.0, _wanted.z * FlowClips.lean_of(clip))
 
 		if TidewakeMove.applies(fighter):
 			_wanted += TidewakeMove.coil(move, fighter.move_seconds() / strike)

@@ -106,6 +106,8 @@ func _bite() -> void:
 
 func _wake(creature: Creature) -> void:
 	is_asleep = false
+	# A casca só sai da árvore no fim do quadro: até lá ela seguraria o próprio bicho.
+	_shell.collision_layer = 0
 	_shell.queue_free()
 	_switch.queue_free()
 	creature._body.add_to_group(TargetLock.GROUP)

@@ -1,12 +1,15 @@
 extends GutTest
-## As classes da armadura viva (ArmorTactics): cada uma com a arma dela; o assassino só golpeia
-## pelas costas, ou quando cansa de esperar por elas; o arqueiro e o mago lutam de longe e só atiram
-## em quem veem; o mago cura a mais ferida e o golpe corta a cura; parede e andar escondem o herói.
+## As classes da armadura viva (ArmorTactics): cada uma com a arma dela; o arqueiro e o mago lutam
+## de longe e só atiram em quem veem; o mago cura a mais ferida e o golpe corta a cura; parede e
+## andar escondem o herói. Como cada uma anda e ataca está em test_armor_hunting.
 ## Vida, dano e ritmo são os da espécie em todas: a dificuldade é do dono.
 
 const ARMOR: Creature.Species = Creature.Species.LIVING_ARMOR
 const MODEL: PackedScene = preload("res://features/mobs/living_armor_model.tscn")
 const STEP: float = 1.0 / 60.0
+## A cura espera acabar o golpe que ela já começou, e o golpe é sorteado: sem esta folga a conta
+## falhava uma vez em cada quinze.
+const LAST_BLOW_SECONDS: float = 3.0
 
 var _prey: Node3D
 
@@ -39,46 +42,27 @@ func test_only_the_warrior_stops_a_blow() -> void:
 			armor.global_position + Vector3.UP * 0.9, -armor.global_basis.z, 1.0, 40.0
 		)
 
+		assert_false(CreatureBlows.is_guarded(armor, blow), role + ": asleep it holds nothing")
+		armor.alert()
+		blow = Impact.new(blow.origin, blow.direction, 1.0, 40.0)
 		assert_eq(CreatureBlows.is_guarded(armor, blow), role == ArmorTactics.WARRIOR, role)
 
 
-## O herói olha para +z e nunca se vira: ela sai da frente dele e o golpe vem das costas.
-func test_the_assassin_walks_round_to_the_back_before_it_strikes() -> void:
-	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.5, 0.0, 6.0))
-	var steps: int = 0
-	var farthest: float = 0.0
-
+func test_the_relay_dodge_is_a_retreat_without_a_strike_or_a_windup() -> void:
+	var assassin := _spawn(ArmorTactics.ASSASSIN, Vector3(0, 0, -2), 0.0, 64)
 	await wait_physics_frames(2)
 	assassin.alert()
+	assassin._artist._begin(ArmorStalk.AWAY)
 
-	while not assassin.is_winding_up() and steps < 600:
+	for tick in ceili(1.0 / STEP):
+		assert_false(assassin.is_winding_up())
+		assert_false(assassin._artist.is_striking())
 		assassin._physics_process(STEP)
-		steps += 1
+		if not assassin._artist.is_busy():
+			break
 
-	assert_lt(steps, 600, "it does strike")
-	assert_lt(assassin.global_position.z, 0.0, "from behind")
-
-	# A cadeia inteira, e depois ela some de volta para longe.
-	for step in 480:
-		assassin._physics_process(STEP)
-		farthest = maxf(farthest, assassin.global_position.length())
-
-	assert_gt(farthest, 3.0, "and slips away again")
-
-
-func test_the_assassin_tires_of_waiting_for_a_back_it_never_sees() -> void:
-	var assassin: Creature = _spawn(ArmorTactics.ASSASSIN, Vector3(0.0, 0.0, 6.0))
-	var seconds: float = 0.0
-
-	await wait_physics_frames(2)
-	assassin.alert()
-
-	while not assassin.is_winding_up() and seconds < 12.0:
-		_prey.look_at(assassin.global_position, Vector3.UP, true)
-		assassin._physics_process(STEP)
-		seconds += STEP
-
-	assert_between(seconds, ArmorTactics.PATIENCE_SECONDS, ArmorTactics.PATIENCE_SECONDS + 3.0)
+	assert_false(assassin._artist.is_busy())
+	assert_gt(assassin._distance_to_prey(), 3.0)
 
 
 func test_the_archer_and_the_mage_shoot_from_afar_and_never_at_a_wall() -> void:
@@ -125,6 +109,9 @@ func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
 	hurt.vitals.take_damage(most * 0.6)
 	await wait_physics_frames(2)
 	mage.alert()
+	# This test isolates healing: no ordinary attack can be in flight at the retry deadline.
+	# Do not change the heal's own cooldown, its channel time or the checks below.
+	mage._cooldown = ArmorTactics.MEND_EVERY + 2.0 * ArmorTactics.MEND_SECONDS + 1.0
 	_run(mage, 0.3)
 	assert_true(mage.tactics.is_mending())
 	assert_eq(
@@ -135,9 +122,98 @@ func test_the_mage_mends_the_most_hurt_and_a_blow_breaks_the_mending() -> void:
 	_run(mage, ArmorTactics.MEND_SECONDS)
 	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.4, 0.01, "the blow broke it")
 
-	_run(mage, ArmorTactics.MEND_EVERY + ArmorTactics.MEND_SECONDS)
+	_run(mage, ArmorTactics.MEND_EVERY + LAST_BLOW_SECONDS + ArmorTactics.MEND_SECONDS)
 	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.65, 0.01, "mended a quarter")
 	assert_almost_eq(scratched.vitals.share(Vitals.Pool.HEALTH), 0.8, 0.01, "not the scratched one")
+
+
+## Com duas magas no salão das estrelas a cura igualava o golpe do herói: 180 s de luta sem fim.
+func test_each_companion_is_mended_once_a_fight() -> void:
+	var mage: Creature = _spawn(ArmorTactics.MAGE, Vector3(0.0, 0.0, 12.0))
+	var hurt: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(-4.0, 0.0, 12.0))
+	var other: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(4.0, 0.0, 12.0))
+	var most: float = hurt.vitals.maximum(Vitals.Pool.HEALTH)
+	var a_mending: float = ArmorTactics.MEND_EVERY + LAST_BLOW_SECONDS + ArmorTactics.MEND_SECONDS
+
+	mage.group.assign([mage, hurt, other])
+	hurt.vitals.take_damage(most * 0.7)
+	await wait_physics_frames(2)
+	mage.alert()
+	_run(mage, a_mending)
+	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.55, 0.01, "mended a quarter")
+
+	_run(mage, a_mending)
+	assert_almost_eq(hurt.vitals.share(Vitals.Pool.HEALTH), 0.55, 0.01, "and never again")
+
+	other.vitals.take_damage(most * 0.5)
+	_run(mage, a_mending)
+	assert_almost_eq(other.vitals.share(Vitals.Pool.HEALTH), 0.75, 0.01, "but the other one is")
+
+
+func test_the_mage_finishes_her_orb_then_mends_on_time_seed_11() -> void:
+	await _orb_then_mend(11)
+
+
+func test_the_mage_finishes_her_orb_then_mends_on_time_seed_29() -> void:
+	await _orb_then_mend(29)
+
+
+func _orb_then_mend(trial_seed: int) -> void:
+	var mage := _spawn(ArmorTactics.MAGE, Vector3(0, 0, 12), 0, trial_seed)
+	var scratched := _spawn(ArmorTactics.WARRIOR, Vector3(4, 0, 12), 0, trial_seed + 100)
+	var hurt := _spawn(ArmorTactics.WARRIOR, Vector3(-4, 0, 12), 0, trial_seed + 200)
+	var health := Vitals.Pool.HEALTH
+	var maximum := hurt.vitals.maximum(health)
+
+	mage.group.assign([mage, scratched, hurt])
+	scratched.vitals.take_damage(maximum * 0.2)
+	hurt.vitals.take_damage(maximum * 0.6)
+	await wait_physics_frames(2)
+	mage.alert()
+	_run(mage, 0.3)
+	assert_true(mage.tactics.is_mending())
+	mage.vitals.take_damage(5.0)
+	mage._physics_process(STEP)
+	assert_false(mage.tactics.is_mending(), "a hit interrupts this first channel")
+
+	# Cross the retry deadline with a real orb, independently of move selection.
+	mage._cooldown = ArmorTactics.MEND_EVERY
+	var waited_for_orb := false
+	var orb_done := -1
+	var began := -1
+	var ready_tick := ceili(ArmorTactics.MEND_EVERY / STEP)
+	for tick in range(1, ready_tick + ceili(3.0 / STEP)):
+		if tick == ready_tick - 12:
+			assert_false(mage._artist.is_busy())
+			mage._artist._begin(&"orb_fan")
+		var orb_before := mage._artist.current() == &"orb_fan"
+		var pending := (
+			orb_before and mage._artist._clock + STEP * mage._artist._pace < mage._artist._end()
+		)
+		mage._physics_process(STEP)
+		if tick < ready_tick:
+			assert_false(mage.tactics.is_mending(), "no early restart during cooldown")
+		elif orb_before:
+			waited_for_orb = true
+			assert_false(mage.tactics.is_mending(), "a cast in progress owns this tick")
+			if pending:
+				assert_eq(mage._artist.current(), &"orb_fan", "the heal did not cancel the orb")
+			if not mage._artist.is_busy():
+				orb_done = tick
+		if mage.tactics.is_mending():
+			began = tick
+			break
+
+	assert_true(waited_for_orb, "exercise the contention, not merely a free caster")
+	assert_gt(orb_done, ready_tick, "orb occupied the mage past the heal deadline")
+	assert_eq(began, orb_done + 1, "heal starts on the first available tick")
+	assert_almost_eq(hurt.vitals.share(health), 0.4, 0.01)
+	# At 60 Hz 1.6s is 96 steps. No early heal; grant at most one floating-point tick.
+	_run(mage, ArmorTactics.MEND_SECONDS - STEP)
+	assert_almost_eq(hurt.vitals.share(health), 0.4, 0.01)
+	_run(mage, 2.0 * STEP)
+	assert_almost_eq(hurt.vitals.share(health), 0.65, 0.01, "same channel duration and heal")
+	assert_almost_eq(scratched.vitals.share(health), 0.8, 0.01)
 
 
 func test_a_wall_or_another_floor_hides_the_hero() -> void:
@@ -145,6 +221,8 @@ func test_a_wall_or_another_floor_hides_the_hero() -> void:
 	var above: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(5.0, 3.2, 0.0), 3.2)
 	var wall: StaticBody3D = _wall(Vector3(0.0, 1.5, 2.5))
 
+	near.rotation.y = PI
+	above.rotation.y = -PI * 0.5
 	await wait_physics_frames(2)
 	_run(near, 0.2)
 	_run(above, 0.2)
@@ -180,9 +258,15 @@ func test_out_of_sight_the_hunt_ends_and_the_armor_goes_back_to_its_post() -> vo
 
 func test_a_hero_on_another_floor_is_soon_let_go_but_only_by_armors() -> void:
 	var hunter: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(0.0, 0.0, 4.0))
-	var wolf: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(3.0, 0.0, 4.0))
+	var wolf: Creature = Creature.new()
 
-	wolf.tactics = null
+	wolf.species = Creature.Species.WOLF
+	wolf.prey = _prey
+	wolf.ground = func(_x: float, _z: float) -> float: return 0.0
+	wolf.position = Vector3(3.0, 0.0, 4.0)
+	wolf.group = [wolf]
+	add_child_autofree(wolf)
+	wolf.set_physics_process(false)
 	await wait_physics_frames(2)
 	hunter.alert()
 	wolf.alert()
@@ -199,13 +283,19 @@ func test_a_blow_wakes_the_near_ones_of_the_room() -> void:
 	var near: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(8.0, 0.0, 30.0))
 	var far: Creature = _spawn(ArmorTactics.WARRIOR, Vector3(30.0, 0.0, 30.0))
 
+	# As três olham para o herói: sem o ver, nenhuma acorda (test_dungeon_armor_ai).
+	for armor: Creature in [struck, near, far]:
+		armor.rotation.y = PI
+
 	struck.group.assign([struck, near, far])
 	struck._alert_group()
 	assert_eq(near.mood(), Creature.Mood.HUNT)
 	assert_eq(far.mood(), Creature.Mood.WANDER)
 
 
-func _spawn(role: String, spot: Vector3, floor_height: float = 0.0) -> Creature:
+func _spawn(
+	role: String, spot: Vector3, floor_height: float = 0.0, trial_seed: int = -1
+) -> Creature:
 	var creature: Creature = Creature.new()
 
 	creature.species = ARMOR
@@ -215,6 +305,8 @@ func _spawn(role: String, spot: Vector3, floor_height: float = 0.0) -> Creature:
 	creature.ground = func(_x: float, _z: float) -> float: return floor_height
 	creature.position = spot
 	creature.group = [creature]
+	if trial_seed >= 0:
+		creature._random.seed = trial_seed
 	add_child_autofree(creature)
 	creature.set_physics_process(false)
 

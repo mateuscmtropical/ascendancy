@@ -22,9 +22,12 @@ const MOTE_COLOR: Color = Color(1.0, 0.84, 0.5)
 const MOTES: int = 34
 const MOTE_SECONDS: float = 2.6
 const MOTE_METRES: float = 0.09
+const WHOOSH_SOUND: AudioStream = preload("res://art/audio/gust.tres")
+const WHOOSH_LOUDNESS: float = 120.0
 
 static var _wisps: NoiseTexture2D
 
+var _tint: Color = Color.WHITE
 var _materials: Array[ShaderMaterial] = []
 var _motes: Array[CPUParticles3D] = []
 var _tween: Tween
@@ -37,6 +40,8 @@ func _init(room: BossRoom = null) -> void:
 	if room == null:
 		return
 
+	_tint = room.mist
+
 	if room.is_open:
 		_add_ring(room.middle, room.reach(Vector2.RIGHT))
 
@@ -47,6 +52,10 @@ func _init(room: BossRoom = null) -> void:
 func close_in() -> void:
 	visible = true
 	_fade(0.0, 1.0)
+	if is_inside_tree():
+		Destruction.play_sound_at(WHOOSH_SOUND, global_position, WHOOSH_LOUDNESS, self).pitch_scale = (
+			0.65
+		)
 
 
 func lift() -> void:
@@ -54,6 +63,10 @@ func lift() -> void:
 		return
 
 	_fade(1.0, 0.0)
+	if is_inside_tree():
+		Destruction.play_sound_at(WHOOSH_SOUND, global_position, WHOOSH_LOUDNESS, self).pitch_scale = (
+			0.95
+		)
 	_tween.tween_callback(hide)
 
 
@@ -132,6 +145,7 @@ func _hang(cloth: Mesh, where: Vector3, around: float, near: Vector2, is_door: f
 	material.set_shader_parameter(&"around", around)
 	material.set_shader_parameter(&"near", near)
 	material.set_shader_parameter(&"door", is_door)
+	material.set_shader_parameter(&"tint", _tint)
 	material.set_shader_parameter(&"strength", 0.0)
 	_materials.append(material)
 	sheet.mesh = cloth

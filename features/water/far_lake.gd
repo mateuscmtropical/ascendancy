@@ -34,7 +34,7 @@ func _process(_delta: float) -> void:
 	if horizon == null or horizon.streamer == null or horizon.streamer.focus == null:
 		return
 
-	var focus: Vector3 = horizon.streamer.focus.global_position
+	var focus: Vector3 = horizon.streamer.heart()
 	var hole: Vector3 = Vector3(focus.x, focus.z, horizon.hole_radius() if horizon.mesh else 0.0)
 
 	if hole != _hole:

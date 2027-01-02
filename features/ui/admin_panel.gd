@@ -30,8 +30,10 @@ const ABOUT: String = "Tools to test the game with. Not in the released one."
 const LEVEL_ROW: String = "Level"
 const POINTS_ROW: String = "Points"
 const COINS_ROW: String = "Coins"
-## The most that can be typed; the levels stop at HeroAttributes.MAX_LEVEL.
-const TOP_BY_ROW: Dictionary[String, int] = {POINTS_ROW: 999, COINS_ROW: 999999}
+## Other rows are attributes and stop at HeroAttributes.MAX_LEVEL.
+const TOP_BY_ROW: Dictionary[String, int] = {
+	LEVEL_ROW: PlayerCombat.MAX_LEVEL, POINTS_ROW: 999, COINS_ROW: 999999
+}
 const INK_BY_STAT: Dictionary[HeroAttributes.Stat, Color] = {
 	HeroAttributes.Stat.HEALTH: Color("e0584f"),
 	HeroAttributes.Stat.MANA: Color("4f9be8"),
@@ -155,11 +157,13 @@ func unlock_all() -> void:
 ## owner, 21/12: the button moved only the attributes). No points are left to put: at the top there
 ## is nowhere to put them.
 func set_everything(is_max: bool) -> void:
-	var level: int = HeroAttributes.MAX_LEVEL if is_max else 1
 	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
 
-	for row: String in [LEVEL_ROW] + HeroAttributes.NAME_BY_STAT.values():
-		step(row, level - value_of(row))
+	# This preset replaces the rewards too. Avoid playing hundreds of level-ups.
+	combat.set_level(PlayerCombat.MAX_LEVEL if is_max else 1)
+	combat.xp = 0.0
+	for row: String in HeroAttributes.NAME_BY_STAT.values():
+		step(row, (HeroAttributes.MAX_LEVEL if is_max else 1) - value_of(row))
 
 	step(POINTS_ROW, -value_of(POINTS_ROW))
 	step(COINS_ROW, (TOP_BY_ROW[COINS_ROW] if is_max else 0) - value_of(COINS_ROW))
@@ -176,7 +180,7 @@ func value_of(row: String) -> int:
 func refresh() -> void:
 	for row in _values:
 		_values[row].show_amount(value_of(row))
-		_panel.show_share(row, float(value_of(row)) / HeroAttributes.MAX_LEVEL)
+		_panel.show_share(row, float(value_of(row)) / TOP_BY_ROW.get(row, HeroAttributes.MAX_LEVEL))
 
 
 ## Esc closes the open panel before the options menu sees it: opened over the panel, the menu took
@@ -196,7 +200,7 @@ func _input(event: InputEvent) -> void:
 ## Up: real level-ups (XP), so the badge, the point and the coins come as in play. Down: the number
 ## and what the level gave (HeroLevel) go back; points and coins stay.
 func _step_level(n: int) -> void:
-	for _level in clampi(n, 0, maxi(0, HeroAttributes.MAX_LEVEL - combat.level)):
+	for _level in clampi(n, 0, maxi(0, PlayerCombat.MAX_LEVEL - combat.level)):
 		combat.earn_xp(combat.xp_needed() - combat.xp)
 
 	combat.set_level(maxi(1, combat.level + mini(n, 0)))
@@ -223,7 +227,7 @@ func _step_coins(n: int) -> void:
 func _step_attribute(n: int, stat: HeroAttributes.Stat) -> void:
 	var notice: LevelUpNotice = get_parent().get_node_or_null(^"LevelUpNotice")
 
-	combat.attributes.set_level(stat, combat.attributes.level_of(stat) + n, vitals)
+	combat.attributes.set_level(stat, combat.attributes.base_level(stat) + n, vitals)
 
 	# A plan that now passes the top would leave the level panel's Confirm dead.
 	if notice != null and not combat.attributes.can_raise(stat, notice.point_rows().planned(stat)):

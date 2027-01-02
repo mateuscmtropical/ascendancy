@@ -1,0 +1,58 @@
+extends Node
+const QA_COUNT = preload("res://tests/qa_cpu_series/count_probe.gd")
+class Receiver extends Node:
+	func take_world_impact(_impact:Impact,_from:Node3D):
+		pass
+func _ready():
+	call_deferred("_run")
+func _run():
+	var start:=QA_COUNT.snapshot()
+	var ground:=BlastGround.new()
+	ground.size=48.0
+	ground.vertices_per_meter=2.0
+	ground.has_grass=false
+	add_child(ground)
+	var receiver:=Receiver.new()
+	add_child(receiver)
+	receiver.add_to_group(Destruction.WORLD_IMPACT_GROUP)
+	var hero:PlayerController=load("res://features/player/player.tscn").instantiate()
+	hero.position=Vector3(0,0.1,0)
+	add_child(hero)
+	hero.set_physics_process(false)
+	var vitals:Vitals=hero.get_node("Vitals")
+	var combat:PlayerCombat=hero.get_node("PlayerCombat")
+	combat.attributes.set_level(HeroAttributes.Stat.INTELLIGENCE,FireballLevels.table().intelligence[-1],vitals)
+	vitals.refill()
+	vitals.god_mode=true
+	var spell:FireballSpell=hero.get_node("FireballSpell")
+	spell.set_physics_process(false)
+	spell.aim_at(Vector3(0.0,0.1,-12.0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var charge_before:=QA_COUNT.snapshot()
+	spell.begin_charge()
+	for tick in 190:
+		spell._physics_process(1.0/60.0)
+	spell.release()
+	for tick in 120:
+		await get_tree().physics_frame
+	var charge_after:=QA_COUNT.snapshot()
+	print("POSITIVE_CAST ",JSON.stringify({"delta":QA_COUNT.delta(charge_before,charge_after)}))
+	# Same real cell/grid methods used to ignite the ground after a spell. Keep this explicit
+	# because this focused flat-ground fixture has no WildsScars to supply the grid itself.
+	var fire:=FireGrid.new()
+	fire.ground=ground
+	fire.random_seed=7
+	add_child(fire)
+	fire.set_process(false)
+	fire.ignite(Vector3(12,0,12),6.0)
+	while not fire._cells.kindling.is_empty():
+		fire._kindle()
+	for k in 5:
+		fire.advance(FireGrid.TICK_SECONDS)
+	# An out-of-bounds request is a real rejected path.
+	fire._cells.light_cell(Vector2i(-1,-1),1.0)
+	var ended:=QA_COUNT.snapshot()
+	print("POSITIVE_GRID ",JSON.stringify({"delta":QA_COUNT.delta(charge_after,ended),"burning":fire.burning_cell_count()}))
+	print("POSITIVE_TOTAL ",JSON.stringify(QA_COUNT.delta(start,ended)))
+	get_tree().quit()

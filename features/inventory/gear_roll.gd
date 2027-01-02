@@ -1,16 +1,12 @@
 class_name GearRoll
-## A roupa que cai de bicho vem com a raridade sorteada, e a proteção sai da raridade, não do tipo
-## da peça (pedido do dono: tudo se veste; chapéu ou sobretudo podem proteger como placa).
-## Como no Diablo e no Path of Exile, cada fonte tem a tabela dela: bicho comum quase sempre deixa
-## peça comum, ladrão tem chance melhor e chefe garante as estrelas altas. Dentro das estrelas, a
-## defesa é sorteada numa faixa (DEFENSE_BY_TIER), como a defesa base das armaduras do Diablo II.
-## A peça sorteada é um id "<tipo>~<estrelas>~<sorteio 0-100>": o inventário a guarda e empilha como
-## qualquer item, e info_of monta o cartão dela a partir do tipo (ItemCatalog.ITEMS). Os números e
-## as fontes estão em docs/review/equipamento_referencias.md.
+## Cada roupa tem a raridade do catálogo. A origem pesa a escolha entre tipos
+## disponíveis, e o último campo do id guarda a defesa dentro da faixa.
+## O formato tipo~estrelas~sorteio continua legível para partidas antigas.
 
 ## De onde a peça cai: bicho comum, ladrão (goblin, bandido) ou chefe.
 enum Source { MOB, THIEF, BOSS }
 
+const KeepSets = preload("res://features/inventory/keep_sets.gd")
 const SEPARATOR: String = "~"
 ## Faixa da defesa sorteada para cada número de estrelas, igual em qualquer lugar do corpo.
 const DEFENSE_BY_TIER: Dictionary[int, Vector2] = {
@@ -20,8 +16,6 @@ const DEFENSE_BY_TIER: Dictionary[int, Vector2] = {
 	4: Vector2(20.0, 30.0),
 	5: Vector2(30.0, 42.0),
 }
-## Vida e estamina a mais da peça crescem com as estrelas (relativo às estrelas do tipo na loja).
-const BONUS_SCALE_BY_TIER: Dictionary[int, float] = {1: 1.0, 2: 1.5, 3: 2.0, 4: 3.0, 5: 4.0}
 ## Valor em moedas da peça sorteada (a loja paga a metade).
 const VALUE_BY_TIER: Dictionary[int, int] = {1: 40, 2: 100, 3: 220, 4: 400, 5: 650}
 const SOURCE_BY_SPECIES: Dictionary[Creature.Species, Source] = {
@@ -48,16 +42,13 @@ const SOURCE_BY_SPECIES: Dictionary[Creature.Species, Source] = {
 	Creature.Species.MURKCAP: Source.MOB,
 	Creature.Species.BANDIT_CHIEF: Source.THIEF,
 }
-## Chance de cair uma peça a cada morte e o peso de cada número de estrelas (1 a 5). Sem "kinds",
-## cai qualquer roupa do catálogo; o chefe deixa a peça própria dele (ainda não há chefe no andar 1:
-## a entrada fica pronta para ele).
+## Chance de roupa e pesos por faixa (só entram faixas com peças).
 const DROPS: Dictionary[Source, Dictionary] = {
 	Source.MOB: {"chance": 0.08, "tiers": [60.0, 30.0, 9.0, 1.0, 0.0]},
 	Source.THIEF: {"chance": 0.2, "tiers": [25.0, 35.0, 27.0, 10.0, 3.0]},
 	Source.BOSS:
 	{"chance": 1.0, "tiers": [0.0, 0.0, 0.0, 60.0, 40.0], "kinds": [&"sobretudo_preto"]},
 }
-const ROLLED_STATS: Array[ItemCatalog.Stat] = [ItemCatalog.Stat.HEALTH, ItemCatalog.Stat.STAMINA]
 
 static var _info_by_item: Dictionary[StringName, Dictionary] = {}
 static var _kind_by_item: Dictionary[StringName, StringName] = {}
@@ -70,22 +61,47 @@ static func drop_for(species: Creature.Species, rng: RandomNumberGenerator) -> S
 
 static func drop_from(source: Source, rng: RandomNumberGenerator) -> StringName:
 	var table: Dictionary = DROPS[source]
-	var kinds: Array = table.get("kinds", wearable_kinds())
-
 	if rng.randf() >= table["chance"]:
 		return &""
 
-	var kind: StringName = kinds[rng.randi_range(0, kinds.size() - 1)]
-	var tier: int = 1 + rng.rand_weighted(PackedFloat32Array(table["tiers"]))
+	var kinds: Array = table.get("kinds", wearable_kinds())
+	var weights := PackedFloat32Array(table["tiers"])
+	var by_tier := {}
+	for kind: StringName in kinds:
+		var tier: int = ItemCatalog.ITEMS[kind]["rarity"]
+		if not by_tier.has(tier):
+			by_tier[tier] = []
+		by_tier[tier].append(kind)
+	for i in weights.size():
+		if not by_tier.has(i + 1):
+			weights[i] = 0
+	var tier := 1 + rng.rand_weighted(weights)
+	var pool: Array = by_tier[tier]
+	return rolled(pool[rng.randi_range(0, pool.size() - 1)], tier, rng.randf())
 
-	return rolled(kind, tier, rng.randf())
 
-
-## O id da peça do tipo com tantas estrelas e o sorteio (0 a 1) dentro da faixa de defesa.
-static func rolled(kind: StringName, tier: int, roll: float) -> StringName:
+## O segundo argumento continua aceito pelos baús antigos. Não muda o tipo.
+static func rolled(kind: StringName, _tier: int, roll: float) -> StringName:
+	if not ItemCatalog.ITEMS.has(kind) or ItemCatalog.ITEMS[kind]["tab"] != ItemCatalog.Tab.APPAREL:
+		return kind
+	var tier: int = ItemCatalog.ITEMS[kind]["rarity"]
 	return StringName(
 		SEPARATOR.join([kind, str(tier), str(roundi(clampf(roll, 0.0, 1.0) * 100.0))])
 	)
+
+
+## Preserva o percentil da defesa. A mesma peça nunca ocupa duas pilhas
+## por causa de uma raridade antiga.
+static func canonical(item: StringName) -> StringName:
+	if not String(item).contains(SEPARATOR):
+		return item
+	var parts := String(item).split(SEPARATOR)
+	if parts.size() != 3 or not parts[2].is_valid_int():
+		return item
+	var kind := StringName(parts[0])
+	if ItemCatalog.ITEMS.get(kind, {}).get("tab") != ItemCatalog.Tab.APPAREL:
+		return item
+	return rolled(kind, 0, parts[2].to_int() / 100.0)
 
 
 ## Todas as roupas do catálogo.
@@ -123,6 +139,9 @@ static func info_of(item: StringName) -> Dictionary:
 	if Jewels.ITEMS.has(item):
 		return Jewels.ITEMS[item]
 
+	if KeepSets.items.has(item):
+		return KeepSets.items[item]
+
 	if BossPrizes.ITEMS.has(item):
 		return BossPrizes.ITEMS[item]
 
@@ -137,23 +156,14 @@ static func info_of(item: StringName) -> Dictionary:
 static func _rolled_info(item: StringName) -> Dictionary:
 	var parts: PackedStringArray = String(item).split(SEPARATOR)
 	var base: Dictionary = ItemCatalog.ITEMS.get(StringName(parts[0]), {})
-	var tier: int = parts[1].to_int() if parts.size() == 3 else 0
-	var info: Dictionary = base.duplicate(true)
-
-	if base.is_empty() or not DEFENSE_BY_TIER.has(tier):
+	if parts.size() != 3 or base.get("tab") != ItemCatalog.Tab.APPAREL:
 		return {}
-
+	if not DEFENSE_BY_TIER.has(parts[1].to_int()) or not parts[2].is_valid_int():
+		return {}
+	var info := base.duplicate(true)
+	var tier: int = base["rarity"]
 	var reach: Vector2 = DEFENSE_BY_TIER[tier]
-	var scale: float = BONUS_SCALE_BY_TIER[tier] / BONUS_SCALE_BY_TIER[base["rarity"]]
-	var stats: Dictionary = info["stats"]
-
-	stats[ItemCatalog.Stat.DEFENSE] = roundf(lerpf(reach.x, reach.y, parts[2].to_float() / 100.0))
-
-	for stat in ROLLED_STATS:
-		if stats.has(stat):
-			stats[stat] = roundf(stats[stat] * scale)
-
-	info["rarity"] = tier
+	var roll := clampf(parts[2].to_float() / 100.0, 0.0, 1.0)
+	info["stats"][ItemCatalog.Stat.DEFENSE] = roundf(lerpf(reach.x, reach.y, roll))
 	info["value"] = VALUE_BY_TIER[tier]
-
 	return info

@@ -1,0 +1,5 @@
+# R1: continuação da validação no computador interno
+
+A execução iniciada em 30/12/2026 às 12:25:03 UTC não tem resultado final confirmado. Seu [último checkpoint](../estado/R1-GUT-corrigida.json) registra 159 arquivos concluídos, 1.158/1.159 testes, uma falha em `test_boss_prize.gd`, zero erros de script e nenhum código de saída. Não somar a qualquer outra execução. A primeira [integral](GUT-1.md) havia passado nas asserções mas acusado erro de script na liberação do cache, [corrigido e testado isoladamente](diagnostico-icones.md).
+
+Às 22:22 UTC, o motor oficial 4.7.2 (SHA-256 do zip Linux `cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4`) e o runtime do PR em `39039375` foram restabelecidos. Todos os 1.383 scripts em `core`, `features`, `world` e `tests/unit` conferiram byte a byte com o Git. Apenas CPU. Checkout sem aquisição de trilhas ou filmes; a importação usa efeitos não musicais, falas e fixtures silenciosas. O teste de prêmio é o primeiro na fila após importação; verificação integral independente e painel A–B–B–A ainda **não estão aprovados**. R2 e R3 não iniciadas. Sem merge nem mudanças de jogo neste registro.

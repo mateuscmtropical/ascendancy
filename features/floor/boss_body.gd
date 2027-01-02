@@ -16,6 +16,9 @@ const KING_RECOIL: float = 0.065
 ## Drawn frames between the clock of a blow and the pose on screen (measured), and at most this (s).
 const FRAMES_BEHIND: float = 2.0
 const MOST_BEHIND: float = 0.05
+## Out of a blow he takes this long (s) to slip into his step (PoseFade). The blend of the
+## AnimationPlayer goes round by the pose at rest: it flicked the blade ahead of him and back.
+const WALK_OFF_SECONDS: float = 0.3
 
 ## Cena do corpo próprio, dada antes de build; vazia, o da espécie.
 var scene_path: String = ""
@@ -31,12 +34,23 @@ var outfit: Dictionary = {}
 var sheen: Dictionary = {}
 ## A cor do risco dos golpes dele (BlowRibbons).
 var ribbon: Color = Color.TRANSPARENT
+## A que altura (m) ele está num voo (fly): é lá que se mira nele e se acerta nele, e debaixo dele
+## não há ninguém.
+var aloft: float = 0.0
 
 var _trappings: Array[MeshInstance3D] = []
 ## O golpe que segue quando o clipe de ligação acaba, e em que segundo dele.
 var _next_clip: StringName = &""
+## He has just let go of a blow, and what eases him out of it.
+var _walks_off: bool = false
+var _fade: PoseFade
 var _next_seconds: float = 0.0
 var _performed: StringName = &""
+## The clip that was playing when the clock of the blow was last seen, how far ahead of it (s) and
+## on which physics frame.
+var _timed_clip: StringName = &""
+var _lead: float = 0.0
+var _timed_frame: int = 0
 var _ribbons: BlowRibbons
 ## Golpeou neste quadro: os pés são dele, não do clipe.
 var _has_trodden: bool = false
@@ -142,6 +156,7 @@ func perform(clip: StringName, windup: float, from: float = 0.0, before: StringN
 
 	_next_clip = &""
 	_performed = clip
+	_timed_clip = &""
 
 	if BossOutfit.strike(self, _animation_player, clip, 0, windup):
 		return
@@ -241,27 +256,86 @@ func _weapon_spot() -> Vector3:
 	return to_global(Vector3(0.0, height() * CROWN_SHARE, 0.3))
 
 
+## The stop of a hit (HitFreeze) holds the pose for one drawn frame more than the blow: after it
+## the clip goes back to where the clock says, or each cut of a blow that lands is seen later than
+## the one before.
+func keep_time(clock: float) -> void:
+	var clip: StringName = &""
+	var frame: int = Engine.get_physics_frames()
+
+	if _animation_player != null:
+		clip = _animation_player.current_animation
+
+	if clip != &"":
+		if clip == _timed_clip and frame > _timed_frame + 1:
+			_animation_player.seek(clock + _lead)
+
+		_lead = _animation_player.current_animation_position - clock
+
+	_timed_clip = clip
+	_timed_frame = frame
+
+
 ## O clipe corre nesta parte do ritmo escrito (BossTempo).
 func keep_pace(pace: float) -> void:
 	if _animation_player != null:
 		_animation_player.speed_scale = pace
 
 
-## Larga o clipe de uma vez que estiver tocando: volta ao passo.
-func settle() -> void:
+## Larga o clipe de uma vez que estiver tocando: volta ao passo, aos poucos quando pedido.
+func settle(is_eased: bool = false) -> void:
+	_walks_off = is_eased and (_walks_off or _is_busy)
 	_next_clip = &""
 	_is_busy = false
+
+
+func _pace(ground_speed: float, walk_speed: float, is_wary: bool) -> void:
+	if _walks_off and not _is_busy and _can_ease():
+		var gait: StringName = CreatureBodyTables.gait_clip(
+			_animation_player, ground_speed, walk_speed, is_wary
+		)
+
+		_fade.start(WALK_OFF_SECONDS)
+		_animation_player.play(gait, 0.0)
+
+	_walks_off = false
+	super(ground_speed, walk_speed, is_wary)
+
+
+## The first of the layers over his clips, for who has the bones of a man.
+func _can_ease() -> bool:
+	if _fade == null and _head_skeleton != null:
+		if _head_skeleton.find_bone(Footwork.HIPS[0]) >= 0:
+			_fade = PoseFade.new()
+			_head_skeleton.add_child(_fade)
+
+	if _fade == null:
+		return false
+
+	_head_skeleton.move_child(_fade, 0)
+
+	return true
 
 
 ## Altura do salto agora, em metros do mundo; a vida e o cristal em cima dele sobem junto.
 func hop(height: float) -> void:
 	var risen: float = height / scale.y - _lift.position.y
 
+	aloft = 0.0
 	_lift.position.y += risen
 	_bar.position.y += risen
 
+	if _model is KnightModel:
+		(_model as KnightModel).risen = height
+
 	if _crystal != null:
 		_crystal.position.y += risen
+
+
+## O salto de quem fica no ar tempo de sobra para o herói chegar embaixo (BossSteps, "flight").
+func fly(height: float) -> void:
+	hop(height)
+	aloft = height
 
 
 ## O golpe risca o ar: com as armas do modelo que sabe, ou com o que o golpe usa (BlowRibbons).

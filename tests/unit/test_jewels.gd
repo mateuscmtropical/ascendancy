@@ -130,7 +130,7 @@ func test_what_does_not_fit_waits_in_the_chest_and_is_given_once() -> void:
 func test_every_jewel_can_be_found() -> void:
 	var found: Array = ShopCatalog.stock_of(ShopCatalog.Shop.MAGIC)
 
-	found.append_array(DungeonKeep.JEWEL_BY_ROOM.values())
+	HallsDressing.CHESTS.map(func(one: Array) -> void: found.append_array(one[4].keys()))
 	BossCatalog.BOSSES.keys().map(
 		func(id: StringName) -> void: found.append_array(BossCatalog.rewards_of(id))
 	)

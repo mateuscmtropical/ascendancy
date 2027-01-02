@@ -72,6 +72,7 @@ const KILL_SLOW_SCALE: float = 0.3
 const WOKE_IN_TOWN: String = "You wake in the town square"
 const WOKE_OUTSIDE: String = "You wake where your journey began"
 const WOKE_AT_GATE: String = "You wake at the edge of the last town you reached"
+const WOKE_AT_KEEP: String = "You wake outside the keep gates"
 const COINS_LEFT_LINE: String = "Your %d coins lie where you fell"
 ## Rules of the fall, as in Elden Ring (the owner's 13/12 decision: follow the references): the
 ## coins stay where the hero fell (CoinStain) and come back if he walks there before falling
@@ -93,6 +94,8 @@ const XP_PER_LEVEL: float = 100.0
 ## which the player puts on an attribute in the level panel (HeroAttributes). Claude's number,
 ## based on Elden Ring (one level, one point, one attribute); the owner did not pick it.
 const POINTS_PER_LEVEL: int = 1
+## Level 1 starts with no free points. Stop as soon as every attribute can reach its top.
+const MAX_LEVEL: int = 1 + ceili(float(HeroAttributes.POINTS_TO_MAX) / POINTS_PER_LEVEL)
 ## Moedas de cada nível novo: COINS_PER_LEVEL × o nível, como a Mora do rank do Genshin
 ## (docs/review/economia_referencias.md). Entram no Inventory pelo grupo, como a caça.
 const COINS_PER_LEVEL: int = 20
@@ -131,12 +134,18 @@ var level: int = 1
 var unspent_points: int = 0
 ## The attribute levels the points went to (strength for blows, intelligence for spells).
 var attributes: HeroAttributes = HeroAttributes.new()
+var poise := 0.0
 var xp: float = 0.0
 
 ## O escudo e a rolada na hora certa.
 var timely: TimelyDefence = TimelyDefence.new()
 ## Where the hero wakes after a fall: the last safe town walked into (HeroKeeper keeps it).
 var home: Transform3D
+## A place that keeps those who fall inside it (the closed keep, KeepHalls.refuge): called without
+## arguments, the Transform3D to wake at while the hero is in there, else null. home stays as it is.
+var refuge: Callable
+## Postos vencidos nesta tentativa, inclusive se sair e carregar a partida.
+var keep_fallen: Dictionary = {}
 ## The coins left where the hero last fell (Elden Ring's runes); null once taken back or lost.
 var stain: CoinStain
 var answer: Answer = Answer.NONE
@@ -312,20 +321,27 @@ func can_sprint() -> bool:
 
 
 func earn_xp(amount: float) -> void:
+	if level >= MAX_LEVEL:
+		return
+
 	xp += amount
 
-	while xp >= XP_PER_LEVEL * level:
-		xp -= XP_PER_LEVEL * level
+	while level < MAX_LEVEL and xp >= xp_needed():
+		xp -= xp_needed()
 		set_level(level + 1)
-		unspent_points += POINTS_PER_LEVEL
+		unspent_points = mini(unspent_points + POINTS_PER_LEVEL, attributes.points_left_to_max())
 		_refill_to_maximum()
 		leveled_up.emit(level)
 
 
 ## Sets the level; the bars' maximums follow (HeroLevel).
 func set_level(new_level: int) -> void:
+	new_level = clampi(new_level, 1, MAX_LEVEL)
 	HeroLevel.move_bars(vitals, level, new_level)
 	level = new_level
+
+	if level == MAX_LEVEL:
+		xp = 0.0
 
 
 ## Spends the planned points (attribute: how many) at once, as the level panel confirms them;
@@ -357,12 +373,12 @@ static func coins_for_level(new_level: int) -> int:
 
 ## Quanto do nível atual já foi (barra fina de XP).
 func xp_share() -> float:
-	return xp / xp_needed()
+	return 1.0 if level == MAX_LEVEL else xp / xp_needed()
 
 
 ## XP the current level asks for in all (the next level comes at this much).
 func xp_needed() -> float:
-	return XP_PER_LEVEL * level
+	return 0.0 if level == MAX_LEVEL else XP_PER_LEVEL * level
 
 
 func take_world_impact(impact: Impact, context: Node3D) -> void:
@@ -409,7 +425,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		or damage >= vitals.maximum(Vitals.Pool.HEALTH) * PlayerStagger.HEAVY_HEALTH_SHARE
 	):
 		tier = HitFreeze.Tier.HEAVY
-	elif damage < HIT_FLINCH_DAMAGE:
+	elif damage < HIT_FLINCH_DAMAGE + poise:
 		tier = HitFreeze.Tier.LIGHT
 	fighter.freeze.incoming(player, context, tier)
 	vitals.take_damage(damage)
@@ -421,7 +437,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	if is_held:
 		stagger.hold(impact.direction)
 		_flinch()
-	elif damage >= HIT_FLINCH_DAMAGE:
+	elif damage >= HIT_FLINCH_DAMAGE + poise:
 		stagger.start(damage, impact.direction)
 	else:
 		stagger.graze(impact.direction)
@@ -438,6 +454,13 @@ func _through_shield(damage: float, toward_attacker: Vector3, level_scale: float
 		return damage
 
 	if not vitals.spend(Vitals.Pool.STAMINA, held / level_scale * SHIELD_STAMINA_SHARE):
+		if player != null and player.get_parent() != null and model != null:
+			BlowSounds.play(
+				player.get_parent(),
+				BlowSounds.GUARD_BROKEN,
+				model.global_transform * PlayerStagger.GUARD_SPARK_SPOT,
+				BlowSounds.GUARD_VOLUME_DB
+			)
 		return damage
 
 	blocked.emit(held)
@@ -457,6 +480,8 @@ func _wear_crystal() -> void:
 func _fall() -> void:
 	var pitch_before: float = minf(camera.pitch(), 0.0)
 	var yaw_before: float = camera.rotation.y
+	var rest: Transform3D = waking_place()
+	keep_fallen.clear()
 
 	KarmaCrystal.credit_kill(_last_striker if is_instance_valid(_last_striker) else null)
 	stain = CoinStain.drop_at_fall(player, stain)
@@ -476,8 +501,10 @@ func _fall() -> void:
 	await get_tree().create_timer(DARKEN_SECONDS, true, true).timeout
 	_defeat.darken()
 	await get_tree().create_timer(RESPAWN_SECONDS - DARKEN_SECONDS, true, true).timeout
-	waking.emit(home.origin)
-	player.global_transform = home
+	var message := woke_line()
+	waking.emit(rest.origin)
+	player.global_transform = rest
+	player.reset_physics_interpolation()
 	player.velocity = Vector3.ZERO
 	vitals.refill()
 	_hunters.clear()
@@ -485,12 +512,19 @@ func _fall() -> void:
 	camera.swing_to(pitch_before, 0.0, 0.0, yaw_before, 0.0)
 	_hold_body_in(RISE_ANIMATION, 1.0, 0.0)
 	_mark_the_fall(false)
-	_defeat.clear(woke_line())
+	_defeat.clear(message)
 	await get_tree().create_timer(model.animation_length(RISE_ANIMATION), true, true).timeout
 	model.is_held = false
 	player.is_input_enabled = true
 	player.replay_stance()
 	_is_out = false
+
+
+## Where a hero who falls now wakes: the outer doorstep of the closed keep, else home.
+func waking_place() -> Transform3D:
+	var inside: Variant = refuge.call() if refuge.is_valid() else null
+
+	return inside if inside is Transform3D else home
 
 
 ## Where the player wakes after a fall, in one line.
@@ -500,6 +534,9 @@ func woke_line() -> String:
 
 	if not home.origin.is_equal_approx(_start.origin):
 		place = WOKE_AT_GATE
+
+	if waking_place() != home:
+		place = WOKE_AT_KEEP
 
 	if dropped_coins() <= 0:
 		return place

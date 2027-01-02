@@ -1,0 +1,7 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://tests/shots/armor_wake_film.tscn" id="1_film"]
+[ext_resource type="Script" path="res://tests/shots/armor_reel.gd" id="2_reel"]
+
+[node name="ArmorReel" instance=ExtResource("1_film")]
+script = ExtResource("2_reel")

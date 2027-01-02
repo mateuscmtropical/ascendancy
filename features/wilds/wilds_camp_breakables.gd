@@ -122,7 +122,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 	var hit: WildsFloraHit = WildsFloraHit.of_spell(impact, context)
 	var blow: Blow = Blow.new()
 
-	if BlowAuthor.of(context) is Creature:
+	if BlowAuthor.of(context) is Creature or WildsStreamer.is_underworld(impact.origin):
 		return
 
 	blow.hit = hit

@@ -20,7 +20,7 @@ const WALLOWING: Dictionary = {
 const CLIPS: Dictionary[StringName, Dictionary] = {
 	&"stampede":
 	{
-		"seconds": 6.2,
+		"seconds": 4.94,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -170,26 +170,8 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[4.5, "in", IronhideClips.HIT],
-			# Sem fôlego nenhum.
-			[4.75, "out", IronhideClips.SKID],
-			[
-				5.1,
-				"ease",
-				{
-					"hips": Vector3(3, 0, 0),
-					"chest": Vector3(6, 0, 0),
-					"neck": Vector3(11, 8, 0),
-					"head": Vector3(6, 0, 10),
-					"hips_at": Vector3(0, -0.11, 0),
-					"forefoot.L": Vector3(0.07, 0, 0.14),
-					"forefoot.R": Vector3(-0.07, 0, 0.1),
-					"hindfoot.L": Vector3(0.05, 0, 0.05),
-					"hindfoot.R": Vector3(-0.05, 0, 0.08)
-				}
-			],
-			[5.5, "ease", {"neck": Vector3(7, -8, 0), "hips_at": Vector3(0, -0.1116, 0)}],
-			[5.8, "ease", {"neck": Vector3(11, 6, 0), "hips_at": Vector3(0, -0.104, 0)}],
-			[6.2, "ease", READY],
+			[4.7, "out", IronhideClips.SKID],
+			[4.94, "ease", READY],
 		],
 	},
 	&"Waiting":

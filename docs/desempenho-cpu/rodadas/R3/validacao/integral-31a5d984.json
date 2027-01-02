@@ -1,0 +1,43 @@
+{
+  "engine": "4.7.2.stable.official.ed1daf0bf",
+  "runtime_R2": "9372723c",
+  "runtime_R3": "3413e50d",
+  "com_testes": "31a5d984",
+  "inicio": "2026-12-31T06:58:31+00:00",
+  "fim": "2026-12-31T07:57:10+00:00",
+  "arquivos": 475,
+  "testes_aprovados": 3500,
+  "testes_totais": 3501,
+  "asserts_aprovados": 207876,
+  "asserts_totais": 207877,
+  "saida": 1,
+  "erros_script": 0,
+  "avisos_gut": 54,
+  "obsoletos_gut": 58,
+  "orfaos": 2403,
+  "segundos_gut": 3498.709,
+  "focal": {
+    "arquivos": 12,
+    "testes": 111,
+    "aprovados": 111,
+    "asserts": 1265,
+    "saida": 0
+  },
+  "python": {
+    "geracao": [
+      9,
+      9
+    ],
+    "estrutura": [
+      10,
+      10
+    ]
+  },
+  "unica_falha": "test_armor_tactics.gd::test_the_assassin_tires_of_waiting_for_a_back_it_never_sees",
+  "log_sha256": {
+    "gut.log": "6d947df149c958f4c48bc4e74dd756791511063504b115d055cb08af925e5ef5",
+    "foco-integrado.log": "15c236642aa94732d68c805a09186f89f97f928a26735e735529161f443ac0cc",
+    "python9.log": "335e6b0a793610c36f48d0d3e1409576ab99b4dacfad6f099ab29a1edd6aea5a",
+    "python10.log": "34bad599248556a8d2b61486b028beac47d39e5c0fd0da9aabc6d8ba77e94e92"
+  }
+}

@@ -25,6 +25,16 @@ static func against(names: Array, moves: Dictionary, boss: Node3D, prey: Node3D)
 	return around if is_behind and not around.is_empty() else names
 
 
+## O golpe que abriu a corrente em que last saiu, quando um leva sempre ao outro (leads): é esse
+## que não sai de novo logo depois dela.
+static func opener(last: StringName, moves: Dictionary) -> StringName:
+	for move: StringName in moves:
+		if last != &"" and moves[move].get("leads", &"") == last:
+			return opener(move, moves)
+
+	return last
+
+
 ## Um golpe de names (nomes em moves), sorteado pelo peso; last só se for o único.
 static func pick(
 	names: Array,
@@ -47,8 +57,12 @@ static func pick(
 
 
 ## O golpe que emenda no de agora (then, no BossCatalog), entre os que alcançam o herói; vazio, a
-## corrente acaba. O que emendou aqui da última vez só sai de novo se for o único.
+## corrente acaba. O que emendou aqui da última vez só sai de novo se for o único. Um golpe que
+## leva a outro (leads) leva sempre, esteja o herói onde estiver.
 static func next(boss: Boss) -> StringName:
+	if boss._move.has("leads"):
+		return boss._move["leads"]
+
 	var options: Array = boss._move.get("then", {}).get(boss.phase, [])
 	var rage: Dictionary = BossCatalog.rage_of(boss.boss_id, boss.phase)
 	var longest: int = boss._info.get("chain", {}).get(boss.phase, 1)

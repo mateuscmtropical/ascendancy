@@ -239,11 +239,10 @@ func _needs_process() -> bool:
 		return true
 
 	for pool in max_by_pool:
-		var regen: float = regen_by_pool.get(pool, 0.0) * regen_scale_by_pool.get(pool, 1.0)
-
 		if _drain_by_pool.get(pool, 0.0) > 0.0:
 			return true
 
+		var regen: float = regen_by_pool.get(pool, 0.0) * regen_scale_by_pool.get(pool, 1.0)
 		if regen > 0.0 and value(pool) < maximum(pool):
 			return true
 
@@ -252,19 +251,20 @@ func _needs_process() -> bool:
 
 func _regenerate(pool: Pool, delta: float) -> bool:
 	var rest_seconds: float = _rest_seconds_by_pool.get(pool, 0.0) + delta
-	var is_full: bool = value(pool) >= maximum(pool)
-	var regen: float = regen_by_pool.get(pool, 0.0) * regen_scale_by_pool.get(pool, 1.0)
-
+	var current: float = value(pool)
+	var drain: float = _drain_by_pool.get(pool, 0.0)
 	_rest_seconds_by_pool[pool] = rest_seconds
 
-	if _drain_by_pool.get(pool, 0.0) > 0.0 and not god_mode:
-		_value_by_pool[pool] = maxf(value(pool) - _drain_by_pool[pool] * delta, 0.0)
+	if drain > 0.0 and not god_mode:
+		_value_by_pool[pool] = maxf(current - drain * delta, 0.0)
 
 		return true
 
-	if is_full or rest_seconds < regen_delay_by_pool.get(pool, 0.0):
+	var top: float = maximum(pool)
+	if current >= top or rest_seconds < regen_delay_by_pool.get(pool, 0.0):
 		return false
 
-	_value_by_pool[pool] = minf(value(pool) + regen * delta, maximum(pool))
+	var regen: float = regen_by_pool.get(pool, 0.0) * regen_scale_by_pool.get(pool, 1.0)
+	_value_by_pool[pool] = minf(current + regen * delta, top)
 
 	return true

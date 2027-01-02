@@ -1,8 +1,7 @@
 class_name RockFall
 extends Node3D
-## Uma pedra que solta do teto: poeira escorre, o anel no chão cresce (WarnRing) e ela cai e se
-## parte. O chefe que bate no chão até o teto ceder solta várias, em volta de onde o herói está e
-## para onde ele vai. Números do Claude.
+## Uma pedra que se solta do teto, cai e se parte. O chefe que bate no chão até o teto ceder
+## solta várias em volta de onde o herói está. Números do Claude.
 
 const RADIUS: float = 1.7
 const ENERGY: float = 40.0
@@ -38,7 +37,6 @@ static func drop(
 func _start(seconds: float) -> void:
 	var motion: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 
-	WarnRing.lay(get_parent(), global_position, RADIUS, seconds)
 	motion.tween_interval(maxf(seconds - DROP_SECONDS, 0.0))
 	motion.tween_callback(_rock.set_visible.bind(true))
 	(

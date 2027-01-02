@@ -68,6 +68,9 @@ const HIT_AGAIN_CLIP: StringName = &"Hit_Again"
 ## The mark on the player of who lies on the ground, and from where in his death he already lies.
 const DOWN: StringName = &"down"
 const LYING_SHARE: float = 0.85
+## The guard of a living armor gave way (ArmorGuard): down on one knee.
+const BROKEN_CLIP: StringName = &"Guard_Break"
+const KNEEL_BLEND_SECONDS: float = 0.06
 ## O tombo chega junto com a parada do golpe (CombatFeel.STOP_DELAY_SECONDS): o quadro parado
 ## mostra o bicho já torto.
 const OUT_SECONDS: float = 0.03
@@ -76,6 +79,8 @@ const BACK_SECONDS: float = 0.4
 ## along the ground on planted paws.
 const HOP: float = 0.22
 const KEPT_SECONDS: float = 0.25
+## Quanto (rad) o corpo empina ao ver o jogador.
+const NOTICE_REAR: float = -0.3
 const TUNING: ImpactTuning = preload("res://features/combat/impact_tuning.tres")
 const FLASH_SHADER: Shader = preload("res://features/mobs/creature_flash.gdshader")
 
@@ -117,6 +122,14 @@ static func pose_at(
 		tilt = Basis(axis.normalized(), lean * amount)
 
 	model.transform = Transform3D(tilt * flat, Vector3.ZERO) * rest
+
+
+## Viu o jogador: o corpo empina e volta, em seconds.
+static func rear_up(body: Node3D, seconds: float) -> void:
+	var tween: Tween = body.create_tween().set_trans(Tween.TRANS_QUAD)
+
+	tween.tween_property(body, "rotation:x", NOTICE_REAR, seconds * 0.25).set_ease(Tween.EASE_OUT)
+	tween.tween_property(body, "rotation:x", 0.0, seconds * 0.5).set_ease(Tween.EASE_IN_OUT)
 
 
 ## What the body is covered with for the moment of the blow.
@@ -179,7 +192,7 @@ static func react(player: AnimationPlayer, is_blocked: bool = false) -> bool:
 	if player == null or not player.has_animation(clip):
 		return false
 
-	if is_down(player):
+	if is_down(player) or _goes_on(player, is_blocked):
 		return true
 
 	if is_reacting(player) and not is_blocked:
@@ -193,6 +206,28 @@ static func react(player: AnimationPlayer, is_blocked: bool = false) -> bool:
 	player.play(clip, CreatureBody.TUNING.flinch_blend_seconds)
 
 	return true
+
+
+## What no blow takes the whole body out of: the knee of the broken guard (ArmorWard shakes the
+## trunk) and, when it was turned aside, the blow he is in the middle of.
+static func _goes_on(player: AnimationPlayer, is_blocked: bool) -> bool:
+	return (
+		player.current_animation == String(BROKEN_CLIP)
+		or (is_blocked and player.current_animation.begins_with(ArtBody.LIBRARY))
+	)
+
+
+## His guard is broken: the whole way down to the knee, whatever he was doing.
+static func kneel(body: CreatureBody) -> void:
+	var player: AnimationPlayer = body._animation_player
+
+	if player == null or not player.has_animation(BROKEN_CLIP):
+		return
+
+	body._is_busy = true
+	player.speed_scale = 1.0
+	player.play(BROKEN_CLIP, KNEEL_BLEND_SECONDS)
+	player.seek(0.0)
 
 
 ## Thrown on his back by a blow (HeavyFall): no other one stands him up.
@@ -262,7 +297,8 @@ static func hold_throw(tween: Tween, is_held: bool) -> void:
 
 	if is_held:
 		tween.pause()
-	else:
+	# The one that just ended is still at hand for a frame, and playing it again is an error.
+	elif tween.get_total_elapsed_time() < TUNING.push_seconds:
 		tween.play()
 
 

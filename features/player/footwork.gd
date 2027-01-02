@@ -63,7 +63,11 @@ const PUT: Vector2 = Vector2(0.6, 30.0)
 ## How fast (m/s, in the world or on ground) the body goes and whether it spins.
 var velocity: Vector3 = Vector3.ZERO
 ## Moving surface the feet stand on (e.g. a platform or Old Barrow's hull); null for world space.
-var ground: Node3D = null
+## A step can disappear between the physics tick and the skeleton update. A freed object
+## cannot cross the typed boundary of FootGround.stand_on, even to be checked there.
+var ground: Node3D = null:
+	get:
+		return ground if is_instance_valid(ground) else null
 var is_spinning: bool = false
 ## The feet the clip itself takes off the ground (the creatures' clips; the hero's, HeroFeet says),
 ## and the ones that go out in a lunge.
@@ -272,6 +276,11 @@ func _process_modification_with_delta(delta: float) -> void:
 			leaning[side].origin.y = maxf(leaning[side].origin.y, lowest)
 
 		_is_up[side] = _is_lifted(skeleton, side)
+
+		# it turns on the ground with the body, and is so turned when that one stops
+		if is_spinning:
+			_planted[side].basis = wanted[side].basis
+			_keep(side)
 
 		if _is_up[side] or skids:
 			_planted[side] = clip_steps.go(side, _planted[side], wanted[side], surface, delta)

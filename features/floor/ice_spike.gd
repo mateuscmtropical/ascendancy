@@ -1,6 +1,6 @@
 class_name IceSpike
 extends Node3D
-## Um dente de gelo que sobe do chão: o anel (WarnRing) enche, ele rompe, fere quem está em cima,
+## Um dente de gelo que rompe o chão, fere quem está em cima,
 ## fica um pouco e afunda. O sopro da Frostmane puxa uma fila deles até o herói. Números do Claude.
 
 const RADIUS: float = 1.25
@@ -60,7 +60,9 @@ static func _rise(
 func _start(seconds: float) -> void:
 	var motion: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 
-	WarnRing.lay(get_parent(), global_position, RADIUS, seconds)
+	if not author is Boss:
+		WarnRing.lay(get_parent(), global_position, RADIUS, seconds)
+
 	motion.tween_interval(seconds - RISE_SECONDS * 0.5)
 	motion.tween_callback(_ice.set_visible.bind(true))
 	motion.tween_property(_ice, "position:y", 0.0, RISE_SECONDS).set_ease(Tween.EASE_OUT)

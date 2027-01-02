@@ -46,17 +46,21 @@ func count() -> int:
 
 ## The highest level that much Intelligence opens (0 = not even the first).
 func unlocked_by(points: int) -> int:
-	return Array(intelligence).filter(func(asks: int) -> bool: return points >= asks).size()
+	var opened: int = 0
+	for asks: int in intelligence:
+		if points >= asks:
+			opened += 1
+	return opened
 
 
 ## The level a charge of that many seconds has reached (0 = below the first).
 func reached_after(charged_seconds: float) -> int:
 	# A hair of slack: a charge held at the top of its level is on it.
-	return (
-		Array(seconds)
-		. filter(func(top: float) -> bool: return charged_seconds >= top - 0.001)
-		. size()
-	)
+	var reached: int = 0
+	for top: float in seconds:
+		if charged_seconds >= top - 0.001:
+			reached += 1
+	return reached
 
 
 ## The charge (seconds) at the top of level.

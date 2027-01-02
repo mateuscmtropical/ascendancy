@@ -37,12 +37,19 @@ const MAX_WORST_DEGREES: float = 35.0
 const STRIKE_SAMPLES: int = 4
 ## A estocada não corta com o fio.
 const THRUST: FighterMoves.Move = FighterMoves.Move.DRIVING_THRUST
+const THRUSTS_OF_TWO: Array[FighterMoves.Move] = [
+	FighterMoves.Move.TWIN_HEAVY_THRUST, FighterMoves.Move.TWIN_ROLL_THRUST
+]
+## A blade is on its way this long before it passes (TwinFlow.LEADS).
+const LEAD_SECONDS: float = 0.06
+const KNIGHT_THRUSTS: Dictionary[StringName, int] = {&"lunging_thrust": 0, &"storm_step": 1}
 
 var _poser: MeleePoser
 
 
 func before_each() -> void:
 	_poser = MeleePoser.new()
+	_poser.learn_from_the_knight()
 	add_child_autofree(_poser)
 
 
@@ -56,6 +63,52 @@ func test_the_edge_leads_the_cuts_of_the_sword(cut: Array = use_parameters(_swor
 	_assert_the_edge_leads(
 		cut[0], _edge_off_the_cut(cut[0], roundi(strike / MeleePoser.SAMPLE_SECONDS))
 	)
+
+
+## Each blade of two weapons struck together (TwinFlow), round the moment it passes itself: in some
+## of their blows one comes down after the other. A club has no edge.
+func test_an_edge_leads_each_blade_of_two_weapons(
+	cut: Array = use_parameters(_cuts_of_two_weapons())
+) -> void:
+	for slot in TwinFlow.HANDS:
+		var is_main: bool = slot == ItemCatalog.Slot.MAIN_HAND
+		var strike: float = (
+			MoveTimes.STRIKE_SECONDS_BY_MOVE[cut[1]]
+			- maxf(TwinFlow.lead_of(cut[0]) - TwinFlow.lag_of(cut[0], slot) - LEAD_SECONDS, 0.0)
+		)
+		var off: Array[float]
+
+		_poser.hand = WeaponHands.MAIN_BONE if is_main else WeaponHands.OFF_BONE
+		off = _edge_off_the_cut(cut[0], roundi(strike / MeleePoser.SAMPLE_SECONDS))
+
+		# an axe has only the edge by the knuckles, and a sword or a dagger two
+		if cut[2] != FighterMoves.Moveset.SMASH:
+			off.assign(off.map(func(angle: float) -> float: return minf(angle, 180.0 - angle)))
+
+		_assert_the_edge_leads(cut[0], off)
+
+
+func test_the_edge_leads_the_cuts_of_the_knight() -> void:
+	for blow: StringName in KnightMoves.MOVES:
+		var clip: StringName = StringName("knight/" + blow)
+
+		if not _poser.has_clip(clip):
+			continue
+
+		for index: int in KnightMoves.MOVES[blow]["strikes"].size():
+			var strike: Vector4 = KnightMoves.MOVES[blow]["strikes"][index]
+
+			# a thrust, or a strike that cuts nobody
+			if KNIGHT_THRUSTS.get(blow) == index or strike.y == 0.0:
+				continue
+
+			var off: Array[float] = _edge_off_the_cut(
+				clip, roundi(strike.x / MeleePoser.SAMPLE_SECONDS)
+			)
+
+			# his great sword has two edges: either of them may go ahead
+			off.assign(off.map(func(angle: float) -> float: return minf(angle, 180.0 - angle)))
+			_assert_the_edge_leads(clip, off)
 
 
 func _assert_the_edge_leads(clip: StringName, off: Array[float]) -> void:
@@ -76,6 +129,24 @@ func _sword_cuts() -> Array:
 			for move: FighterMoves.Move in clips:
 				if move != THRUST:
 					cuts.append([clips[move], move])
+
+	return cuts
+
+
+## Every cut of two weapons of a kind: its clip, its move and its moveset.
+func _cuts_of_two_weapons() -> Array:
+	var cuts: Array = []
+
+	for kind: FighterMoves.Moveset in [
+		FighterMoves.Moveset.CUT, FighterMoves.Moveset.SMASH, FighterMoves.Moveset.STAB
+	]:
+		for is_long: bool in [false, true] if kind == FighterMoves.Moveset.CUT else [false]:
+			var clips: Dictionary = TwinFlow.move_clips(kind, is_long)
+
+			for move: FighterMoves.Move in clips:
+				if not THRUSTS_OF_TWO.has(move):
+					for clip in TwinFlow.ways_into(clips[move]):
+						cuts.append([clip, move, kind])
 
 	return cuts
 

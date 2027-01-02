@@ -1,11 +1,19 @@
 extends GutTest
-## A masmorra das armaduras vivas no mundo (KeepDungeon, no DungeonCatalog): girada meia volta no
-## terreno em dois patamares, com as 60 armaduras nos postos, cada uma na classe dela e sem sair do
-## piso, o chefe sentado no trono até o herói chegar, e a penumbra só lá dentro.
+## O castelo das armaduras vivas aberto (KeepDungeon; no mundo ele vai fechado, SealedKeep): girado
+## meia volta no terreno em dois patamares, com as 60 armaduras nos postos, cada uma na classe dela
+## e sem sair do piso, o chefe sentado no trono até o herói chegar, e a penumbra só lá dentro.
 
 const PLAYER_SCENE: PackedScene = preload("res://features/player/player.tscn")
 const BOSS: StringName = &"boss_2"
 const LEDGER: String = "user://test_keep_dungeon_progress.cfg"
+## Of the throne (keep_throne), from its middle: the top of the seat and where the seat and the slab
+## for the feet end; the hips of who sits are this much over it.
+const SEAT_TOP: float = 0.824
+const SEAT_FRONT: float = 1.11
+const SLAB_FRONT: float = 1.66
+const HIPS_OVER_SEAT: float = 0.16
+## Near enough for the fight to be awake and too far to start it.
+const FAR_ENOUGH: float = 60.0
 
 var _dungeon: KeepDungeon
 var _hero: PlayerController
@@ -15,7 +23,8 @@ func before_all() -> void:
 	var places: Array[WildsPlace] = WildsPlace.all_of(FloorLayout.of_floor(1))
 
 	_dungeon = Dungeon.make(
-		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == BOSS)]
+		places[places.find_custom(func(one: WildsPlace) -> bool: return one.boss_id == BOSS)],
+		ArmorKeepPlan
 	)
 	add_child(_dungeon)
 	await wait_physics_frames(2)
@@ -161,18 +170,24 @@ func test_the_boss_sits_on_the_throne_until_the_hero_comes() -> void:
 	BossLedger.path = LEDGER
 	DirAccess.remove_absolute(LEDGER)
 	fight = _dungeon.station_boss(_hero)
+	_hero.global_position = fight.boss.global_position + throne.global_basis.z * FAR_ENOUGH
 	await wait_physics_frames(10)
 
 	var seat: Vector3 = fight.boss.global_position
+	var knight: KnightModel = fight.boss.find_children("*", "KnightModel", true, false)[0]
+	var seated: Vector3 = _in_front_of(throne, knight, "pelvis")
 
-	assert_lt(seat.distance_to(throne.global_position), 1.5, "on the throne")
+	assert_almost_eq(seated.y, SEAT_TOP + HIPS_OVER_SEAT, 0.05, "neither in the seat nor over it")
+	assert_between(seated.z, 0.4, SEAT_FRONT, "on the seat")
+	assert_almost_eq(seated.x, 0.0, 0.1)
+
+	for foot: String in ["foot_l", "foot_r"]:
+		assert_between(_in_front_of(throne, knight, foot).z, SEAT_FRONT, SLAB_FRONT, foot)
+
+	assert_eq(knight.arms().in_hand, KnightArms.SWORD, "across his knees")
 	assert_gt(fight.boss.global_basis.z.dot(throne.global_basis.z.normalized()), 0.99)
 	assert_false(fight.is_fighting())
 	assert_lt(seat.distance_to(_dungeon.arena_center()), _dungeon.arena_radius, "near the middle")
-
-	var skeleton: Skeleton3D = fight.boss.find_child("*Skeleton*", true, false)
-	var hips: int = skeleton.find_bone("pelvis")
-	var seated: float = skeleton.get_bone_global_pose(hips).origin.y
 
 	_hero.global_position = _dungeon.arena_center() + Vector3.UP * 0.1
 	await wait_physics_frames(3)
@@ -180,9 +195,11 @@ func test_the_boss_sits_on_the_throne_until_the_hero_comes() -> void:
 
 	# O levantar começa sentado, e não ajoelhado, e acaba de pé.
 	await wait_seconds(0.1)
-	assert_almost_eq(skeleton.get_bone_global_pose(hips).origin.y, seated, 0.12)
-	await wait_seconds(1.6)
-	assert_gt(skeleton.get_bone_global_pose(hips).origin.y, seated + 0.25)
+	assert_lt(_in_front_of(throne, knight, "pelvis").distance_to(seated), 0.1)
+	await wait_seconds(1.9)
+	assert_gt(_in_front_of(throne, knight, "pelvis").z, SLAB_FRONT, "down from the throne")
+	assert_gt(_in_front_of(throne, knight, "pelvis").y, seated.y)
+	assert_eq(knight.arms().in_hand, KnightArms.DAGGERS, "the first phase is of the daggers")
 
 	fight.restore()
 	await wait_physics_frames(3)
@@ -191,6 +208,18 @@ func test_the_boss_sits_on_the_throne_until_the_hero_comes() -> void:
 	fight.free()
 	DirAccess.remove_absolute(LEDGER)
 	BossLedger.path = usual_ledger
+
+
+## A bone of his in metres of the world, from the middle of the throne on its floor: to its left,
+## up and ahead.
+func _in_front_of(throne: Node3D, knight: KnightModel, bone: String) -> Vector3:
+	var skeleton: Skeleton3D = knight.find_child("*Skeleton*", true, false)
+	var pose: Transform3D = skeleton.get_bone_global_pose(skeleton.find_bone(bone))
+
+	return (
+		throne.global_transform.orthonormalized().affine_inverse()
+		* (skeleton.global_transform * pose.origin)
+	)
 
 
 func test_the_steps_of_the_throne_carry_the_boss() -> void:

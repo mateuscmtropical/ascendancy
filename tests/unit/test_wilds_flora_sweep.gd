@@ -272,7 +272,7 @@ func test_letting_go_on_the_bell_of_a_circle_uses_a_blast_already_foreseen() -> 
 		_charge_to(ChargeCircles.closes_at(closed))
 		_spell._effect.global_position = _spell.aim_point()
 
-		var impact: Impact = ExplosionSpell._impact_at(
+		var impact: Impact = _spell._impact_at(
 			_spell._effect.global_position, ExplosionSpell.energy_for(_spell.charge_seconds)
 		)
 

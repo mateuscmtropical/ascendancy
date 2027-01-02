@@ -27,6 +27,10 @@ const LOWEST_PITCH: float = -0.35
 ## mudava muito o ângulo e a câmera balançava para cima e para baixo (revisão de 13/12). Número do
 ## Claude, dono não escolheu.
 const PITCH_FLOOR_DISTANCE: float = 5.0
+## O voo do alvo (CreatureShape.aloft) até esta altura (m) não mexe no olhar; o que passa dela o
+## levanta: o chefe que fica no ar antes de cair no jogador saía pelo alto da tela. Número do
+## Claude, dono não escolheu.
+const FLIGHT_UNSEEN: float = 0.5
 ## Alvo a menos de NEAR_RANGE do jogador: a câmera gira atrás dele cada vez mais devagar (colado,
 ## para). Sem isso, rolar por cima do bicho dava meia-volta num quadro e o bicho tapava a tela.
 const NEAR_RANGE: float = 2.5
@@ -99,7 +103,7 @@ func _process(delta: float) -> void:
 	var weight: float = 1.0 - exp(-TURN_RATE * delta)
 	var to_target: Vector3 = _flat(_target.global_position - player.global_position)
 
-	_look_point = _look_point.lerp(_aim_of(_target), weight)
+	_look_point = _look_point.lerp(_seen_of(_target), weight)
 	camera.look_toward(
 		_steady_pitch_point(_look_point),
 		HIGHEST_PITCH,
@@ -232,6 +236,8 @@ func _nearest_toward(direction: Vector2) -> CreatureBody:
 
 	for candidate in get_tree().get_nodes_in_group(GROUP):
 		var body: CreatureBody = candidate as CreatureBody
+		var aim: Vector3
+		var distance: float
 		var offset: Vector2
 		var along: float
 		var score: float
@@ -239,14 +245,20 @@ func _nearest_toward(direction: Vector2) -> CreatureBody:
 		if body == null or body == _target or not _is_lockable(body, LOCK_RANGE):
 			continue
 
-		if lens.is_position_behind(_aim_of(body)):
+		aim = _aim_of(body)
+
+		if lens.is_position_behind(aim):
 			continue
 
-		offset = lens.unproject_position(_aim_of(body)) - from
+		offset = lens.unproject_position(aim) - from
 		along = offset.dot(direction)
-		score = offset.length() * (2.0 - along / maxf(offset.length(), 1.0))
+		if along <= 0.0:
+			continue
 
-		if along > 0.0 and score < best_score:
+		distance = offset.length()
+		score = distance * (2.0 - along / maxf(distance, 1.0))
+
+		if score < best_score:
 			best = body
 			best_score = score
 
@@ -261,7 +273,14 @@ func _is_lockable(body: CreatureBody, reach: float) -> bool:
 
 
 func _aim_of(body: CreatureBody) -> Vector3:
-	return body.global_position + Vector3.UP * AIM_HEIGHT
+	return body.global_position + Vector3.UP * (AIM_HEIGHT + CreatureShape.aloft(body))
+
+
+## Para onde a câmera olha: o mesmo ponto, mas sem subir nos primeiros metros de um voo.
+func _seen_of(body: CreatureBody) -> Vector3:
+	var flight: float = CreatureShape.aloft(body)
+
+	return _aim_of(body) + Vector3.DOWN * minf(flight, FLIGHT_UNSEEN)
 
 
 ## point empurrado no chão para longe da câmera até PITCH_FLOOR_DISTANCE, na mesma altura e direção.

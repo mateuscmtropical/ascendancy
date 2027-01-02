@@ -18,6 +18,9 @@ const GROUND_RINGS: int = 2
 const GROUND_BUDGET_USEC: int = 500
 ## O mesmo tempo para montar, fora da cena, o pedaço que acabou de ser calculado.
 const RAISE_BUDGET_USEC: int = 1000
+## Nenhum chão gerado desce até aqui (m), e os salões da masmorra fechada (KeepDoor.DEPTH) ficam
+## todos abaixo.
+const UNDERWORLD: float = -150.0
 
 ## Pedaços carregados para cada lado do foco, e quantos deles têm colisão.
 @export var view_radius: int = 6
@@ -45,6 +48,9 @@ var far_groves: WildsFarGroves = WildsFarGroves.new()
 
 var _views: Dictionary[Vector2i, WildsChunkView] = {}
 var _pending: Array[Vector2i] = []
+## Mínimo do anel em cada prefixo da fila. Os pedidos saem apenas pelo fim.
+var _pending_rings: PackedInt32Array = PackedInt32Array()
+var _pending_rings_focus: Vector2i = Vector2i.MAX
 var _crown_jobs: FrameJobs = FrameJobs.new()
 var _ground_jobs: FrameJobs = FrameJobs.new()
 ## Pedaços que saíram do alcance: são uma fileira inteira de uma vez, com dezenas de nós cada um.
@@ -53,6 +59,7 @@ var _drop_jobs: FrameJobs = FrameJobs.new()
 ## lugar deles na hora (dois pedaços na mesma coordenada se sobrepunham).
 var _dropping: Dictionary[Vector2i, WildsChunkView] = {}
 var _focus_coords: Vector2i = Vector2i.MAX
+var _heart: Vector3
 ## Pedaço da câmera, que pode estar longe do foco (a mira de cima, as cenas).
 var _eye_coords: Vector2i
 var _building_coords: Vector2i
@@ -75,12 +82,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var coords: Vector2i
-
 	if terrain == null or focus == null:
 		return
 
-	coords = WildsChunk.coords_of(focus.global_position.x, focus.global_position.z)
+	var coords: Vector2i = WildsChunk.coords_of(heart().x, heart().z)
 
 	if coords != _focus_coords:
 		_focus_coords = coords
@@ -119,6 +124,7 @@ func load_around(spawn: Vector3) -> void:
 	var side: int = solid_radius * 2 + 1
 
 	_drop_running_build()
+	_heart = spawn
 	_focus_coords = center
 	_eye_coords = center
 
@@ -143,6 +149,21 @@ func load_around(spawn: Vector3) -> void:
 	_plan_around(center)
 
 
+## O ponto está nos salões debaixo do mundo? As contas das magias no chão só olham x e z: sem
+## isto, a explosão de dentro da masmorra abria cratera e derrubava árvore na mata de cima.
+static func is_underworld(point: Vector3) -> bool:
+	return point.y < UNDERWORLD
+
+
+## Em volta de onde o mundo se monta: o foco ou, com ele nos salões, o lugar por onde desceu, para
+## onde ele volta.
+func heart() -> Vector3:
+	if not is_underworld(focus.global_position):
+		_heart = focus.global_position
+
+	return _heart
+
+
 ## Tudo o que cabe no alcance já está na cena (prints e medidas esperam por isto).
 func is_settled() -> bool:
 	return _pending.is_empty() and _task < 0 and _raising == null
@@ -153,8 +174,12 @@ func is_settled() -> bool:
 func complete_rings() -> int:
 	var rings: int = view_radius
 
-	for coords in _pending:
-		rings = mini(rings, _rings_from_focus(coords) - 1)
+	if not _pending.is_empty():
+		if _pending_rings_focus == _focus_coords and _pending.size() <= _pending_rings.size():
+			rings = mini(rings, _pending_rings[_pending.size() - 1] - 1)
+		else:
+			for coords in _pending:
+				rings = mini(rings, _rings_from_focus(coords) - 1)
 
 	if _task >= 0:
 		rings = mini(rings, _rings_from_focus(_building_coords) - 1)
@@ -264,6 +289,12 @@ func _plan_around(center: Vector2i) -> void:
 			_pending.append(coords)
 
 	_pending.sort_custom(_is_nearer_focus)
+	_pending_rings_focus = center
+	_pending_rings.resize(_pending.size())
+	var nearest: int = 2147483647
+	for index in _pending.size():
+		nearest = mini(nearest, _rings_between(_pending[index], center))
+		_pending_rings[index] = nearest
 
 	for coords: Vector2i in _views.keys():
 		_keep_or_drop(coords, center)
@@ -322,7 +353,7 @@ func _follow_eye() -> void:
 	var coords: Vector2i = WildsChunk.coords_of(eye.x, eye.z)
 	var is_cut: bool = _rings_between(coords, _eye_coords) > 1
 
-	if coords == _eye_coords:
+	if coords == _eye_coords or is_underworld(eye):
 		return
 
 	_eye_coords = coords

@@ -69,6 +69,7 @@ var selected_index: int:
 
 var _is_held: bool = false
 var _held_seconds: float = 0.0
+var _used_this_open: bool = false
 var _dial: RadialDial = RadialDial.new()
 var _icons: ItemIcons
 var _sounds: InventorySounds = InventorySounds.new()
@@ -175,6 +176,7 @@ func release_key() -> void:
 
 func open() -> void:
 	is_open = true
+	_used_this_open = false
 	_refresh()
 	_dial.reset()
 	_dial.visible = true
@@ -190,13 +192,20 @@ func close() -> void:
 	is_open = false
 	_dial.visible = false
 	_empty.visible = false
+	if not _used_this_open and _sounds.is_inside_tree():
+		_sounds.play(InventorySounds.Kind.CLOSE)
 	HitStop.set_base_scale(1.0)
 	closed.emit()
 
 
 ## Movimento do mouse com a roda aberta: acende a fatia daquele lado.
 func point(relative: Vector2) -> void:
+	var before: int = selected_index
+
 	_dial.point(relative)
+
+	if selected_index != before and selected_index >= 0 and _sounds.is_inside_tree():
+		_sounds.play(InventorySounds.Kind.HOVER)
 
 
 ## Come ou bebe o item aceso. A roda continua aberta; quem chama fecha.
@@ -209,6 +218,7 @@ func use_selected() -> void:
 	var item: StringName = items[index]
 
 	inventory.use_item(item, USE_SECONDS)
+	_used_this_open = true
 	_sounds.play(InventorySounds.Kind.EQUIP)
 	_show_use(item)
 	item_used.emit(item)

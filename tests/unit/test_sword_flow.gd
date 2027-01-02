@@ -21,6 +21,8 @@ const SWORD: String = "espada_curta"
 const GUARD: StringName = &"combat/Fight_Idle"
 ## Metres from the grip to the point of each length of blade.
 const BLADES: Dictionary[String, float] = {SWORD: 0.7, "espada_renegada": 1.415}
+## And of the longest that goes by the clips of the short one (the long sword, the captain's).
+const ON_THE_BELT: float = 0.97
 const SAMPLE_SECONDS: float = 1.0 / 30.0
 const SHOULDER_SWEEP_DEGREES: float = 70.0
 const JOINT_METRES: float = 0.03
@@ -33,17 +35,6 @@ const LEAST_POINT_HEIGHT: float = 0.05
 ## (m/s).
 const DEEP: float = 0.15
 const HIPS_SPEED: float = 4.0
-## Body of the hero for the blade: from bone to bone, and how thick (m).
-const PARTS: Array[Array] = [
-	[&"Head", &"Head", 0.1],
-	[&"spine_01", &"neck_01", 0.14],
-	[&"thigh_l", &"calf_l", 0.075],
-	[&"thigh_r", &"calf_r", 0.075],
-	[&"calf_l", &"foot_l", 0.055],
-	[&"calf_r", &"foot_r", 0.055],
-	[&"lowerarm_l", &"hand_l", 0.045],
-]
-const BLADE_POINTS: int = 14
 ## The buckler never leaves the chest further than this (m).
 const BUCKLER_REACH: float = 0.45
 ## With both hands on it: the left palm is this far down the hilt from the right one, and may be
@@ -193,6 +184,22 @@ func test_the_point_stays_over_the_ground(cut: Array = use_parameters(_cuts())) 
 	assert_gt(lowest, LEAST_POINT_HEIGHT, "%s: metres of the point" % cut[0])
 
 
+# At the end of the third combo it went 6 cm into the ground, and 15 as he gathered it back.
+func test_the_longest_of_the_belt_stays_over_the_ground_too() -> void:
+	for clip in SwordFlow.every_clip():
+		if clip.ends_with(SwordFlow.LONG_END):
+			continue
+
+		var heights: Array = _moments(_poser.length_of(clip)).map(
+			func(seconds: float) -> float:
+				_poser.pose(clip, seconds)
+
+				return _point_height(ON_THE_BELT)
+		)
+
+		assert_gt(heights.min(), 0.0, "%s: metres of the point" % clip)
+
+
 # The ribbon of six of them starts with their sound, and of two keys at the same moment the track of
 # the blow kept the last one: those cuts went through the air without it.
 func test_every_cut_leaves_its_ribbon() -> void:
@@ -236,8 +243,8 @@ func test_the_blade_goes_through_no_part_of_him(cut: Array = use_parameters(_cut
 	for seconds in _moments(_poser.length_of(cut[0])):
 		_poser.pose(cut[0], seconds)
 
-		for part in PARTS:
-			var away: float = _blade_from(part, cut[2])
+		for part in MeleePoser.PARTS:
+			var away: float = _poser.blade_from(part, cut[2])
 
 			if away < 0.0:
 				fail_test("%s: %.3f m into %s at %.2f s" % [cut[0], away, part[0], seconds])
@@ -327,27 +334,6 @@ func test_both_hands_hold_and_strike(cut: Array = use_parameters(_cuts(BOTH_HAND
 	assert_lt(rad_to_deg(fastest), MAX_ARM_TURN_DEGREES, "%s: an arm in a frame" % cut[0])
 
 
-## How far (m) the blade is from the outside of that part of the body; below 0, inside.
-func _blade_from(part: Array, length: float) -> float:
-	var one: Vector3 = _poser.bone_origin(part[0])
-	var two: Vector3 = _poser.bone_origin(part[1])
-	var nearest: float = INF
-
-	if part[0] == part[1]:
-		two = one + _poser.bone_basis(part[0]) * Vector3(0.0, 0.17, 0.02)
-		one += _poser.bone_basis(part[0]) * Vector3(0.0, 0.03, 0.03)
-
-	for index in BLADE_POINTS:
-		var at: Vector3 = _poser.blade_point(
-			length * lerpf(0.12, 1.0, index / (BLADE_POINTS - 1.0))
-		)
-		var on: Vector3 = Geometry3D.get_closest_point_to_segment(at, one, two)
-
-		nearest = minf(nearest, at.distance_to(on))
-
-	return nearest - part[2]
-
-
 ## In the game, where the body is held higher than in its clips.
 func _point_height(length: float) -> float:
 	return _poser.blade_point(length).y + CharacterModel.SOLE_LIFT
@@ -390,9 +376,7 @@ func _clip_of(move: FighterMoves.Move, ends: Array) -> StringName:
 
 ## The clip of that first cut when it goes on from the combo before.
 func _link_of(move: FighterMoves.Move, ends: Array) -> StringName:
-	var clips: Dictionary[FighterMoves.Move, StringName] = {move: _clip_of(move, ends)}
-
-	return SwordFlow.links_of(clips)[move]
+	return SwordFlow.linked(_clip_of(move, ends))
 
 
 func _routes(hold: WeaponPoses.Hold) -> Array:

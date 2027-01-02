@@ -11,6 +11,9 @@ const HOME_REACHED: float = 2.0
 ## A estátua volta ao ponto exato e só congela virada como nasceu (radianos de folga).
 const STATUE_REACHED: float = 0.1
 const STATUE_TURNED: float = 0.02
+## A armadura chega ao posto freando: a velocidade (m/s) no lugar, e quanta a mais por metro que
+## falta.
+const ARRIVING: Vector2 = Vector2(0.5, 2.5)
 const WANDER_RADIUS: float = 8.0
 const WANDER_PAUSE: Vector2 = Vector2(2.0, 6.0)
 
@@ -68,12 +71,17 @@ static func _sight_of(creature: Creature) -> float:
 	return CreatureStats.AGGRO_BY_SPECIES[creature.species]
 
 
-## A armadura da masmorra só percebe quem vê: há paredes e andares entre ela e o herói.
+## A armadura viva só acorda com o herói à vista na frente dela ou perto, de qualquer lado
+## (ArmorTactics.in_sight); os outros bichos com tática (Westfold, etc.) continuam precisando só de
+## visão livre de paredes.
 static func _notices(creature: Creature, aggro: float) -> bool:
-	return (
-		creature._distance_to_prey() <= aggro
-		and (creature.tactics == null or ArmorTactics.sees(creature))
-	)
+	if creature._distance_to_prey() > aggro:
+		return false
+
+	if creature.species == Creature.Species.LIVING_ARMOR:
+		return ArmorTactics.in_sight(creature)
+
+	return creature.tactics == null or ArmorTactics.sees(creature)
 
 
 ## O susto de quem percebeu o jogador (viu, ou ouviu um estrondo): o "!" e o tempo de encarar.
@@ -102,15 +110,28 @@ static func gives_up(delta: float, creature: Creature) -> bool:
 	return creature.tactics != null and creature.tactics.has_lost(delta, creature)
 
 
-## Quem do bando acorda com o golpe em struck: todos; na masmorra o bando é da sala inteira, e só
-## os de perto (ArmorTactics.ALARM_RANGE). member pode já ter saído do jogo.
+## Quem do bando sai atrás do herói com o golpe em struck, ou quando é ela que o vê: todos; na
+## masmorra o bando é da sala inteira, e só os de perto (ArmorTactics.ALARM_RANGE). A armadura que
+## dorme nem assim acorda sem ela mesma perceber o herói (dono, 31/12). member pode já ter saído do
+## jogo.
 static func hears(member: Variant, struck: Creature) -> bool:
 	if not is_instance_valid(member) or member.vitals.is_dead():
+		return false
+
+	if _is_statue(member) and not ArmorTactics.in_sight(member):
 		return false
 
 	return (
 		struck.tactics == null
 		or (member.global_position.distance_to(struck.global_position) <= ArmorTactics.ALARM_RANGE)
+	)
+
+
+## A armadura viva no posto dela, antes de acordar.
+static func _is_statue(creature: Creature) -> bool:
+	return (
+		creature.species == Creature.Species.LIVING_ARMOR
+		and creature.mood() == Creature.Mood.WANDER
 	)
 
 
@@ -137,6 +158,7 @@ static func flee(delta: float, creature: Creature) -> void:
 
 static func go_home(delta: float, creature: Creature) -> void:
 	var to_home: Vector3 = creature._flat(creature.home - creature.global_position)
+	var post: ArmorPost = ArmorPost.held_by(creature)
 	var speeds: Vector2 = CreatureStats.SPEED_BY_SPECIES[creature.species]
 	var is_statue: bool = creature.species in CreatureStats.STATUES
 
@@ -148,9 +170,18 @@ static func go_home(delta: float, creature: Creature) -> void:
 		creature._wander_target = creature.home
 		creature.vitals.refill()
 
+		if post != null:
+			post.take_up(creature)
+
 		return
 
-	creature._move_along(to_home, speeds.y * _homing_share(creature), delta)
+	speeds.y *= _homing_share(creature)
+
+	# Quem tem peso chega freando.
+	if creature.drive != null:
+		speeds.y = minf(speeds.y, ARRIVING.x + to_home.length() * ARRIVING.y)
+
+	creature._move_along(ArmorPost.way_to(creature, creature.home), speeds.y, delta)
 
 	# Água ou parede no caminho: a casa passa a ser ali, senão parava de frente para ela para sempre
 	# (e, com a casa longe, desistia de toda briga e sarava a cada golpe).
@@ -164,6 +195,10 @@ static func _is_back_in_place(delta: float, creature: Creature) -> bool:
 
 	creature.global_position.x = creature.home.x
 	creature.global_position.z = creature.home.z
+
+	if creature.drive != null:
+		creature.drive.velocity = Vector3.ZERO
+
 	creature._face(Vector3(sin(yaw), 0.0, cos(yaw)), delta)
 
 	if absf(angle_difference(creature.rotation.y, yaw)) > STATUE_TURNED:
@@ -186,6 +221,10 @@ static func scare(creature: Creature, impact: Impact, context: Node3D) -> void:
 	var is_blast: bool
 
 	if creature.mood() != Creature.Mood.WANDER:
+		return
+
+	# A armadura dormindo só desperta quando ela mesma percebe o herói (ou ele a acerta).
+	if creature.species == Creature.Species.LIVING_ARMOR and not ArmorTactics.in_sight(creature):
 		return
 
 	if flat.length_squared() > Creature.BLAST_SCARE_RANGE * Creature.BLAST_SCARE_RANGE:

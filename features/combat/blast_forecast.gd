@@ -36,8 +36,10 @@ func watch(now: Impact, next: Impact, distance: float, delta: float) -> Array[Im
 
 ## O estouro já previsto que é igual a impact a menos do tremido da mira, ou ele mesmo.
 func settle(impact: Impact, distance: float) -> Impact:
-	for foreseen: Impact in [_now, _next]:
-		if foreseen != null and impact.is_like(foreseen, distance * SLACK_SHARE):
-			return foreseen
+	var slack: float = distance * SLACK_SHARE
+	if _now != null and impact.is_like(_now, slack):
+		return _now
+	if _next != null and impact.is_like(_next, slack):
+		return _next
 
 	return impact

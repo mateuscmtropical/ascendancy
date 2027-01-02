@@ -1,0 +1,76 @@
+extends Node
+
+@onready var root: Window = get_tree().root
+
+func quit() -> void:
+	get_tree().quit()
+
+
+var changes: int = 0
+
+func _ready() -> void:
+	call_deferred("_run")
+
+func _on_change() -> void:
+	changes += 1
+
+func _run() -> void:
+	var out: Dictionary = {}
+	var gait := GroundGait.new()
+	var vel := Vector3.ZERO
+	for mode in 3:
+		var start := Time.get_ticks_usec()
+		for i in 120000:
+			var target: Vector3
+			if mode == 1:
+				target = Vector3(2.5,0,-4.0) if i % 240 < 180 else Vector3.ZERO
+			elif mode == 2:
+				target = Vector3(sin(i * 0.03) * 2.5, 0, cos(i * 0.04) * 4.0)
+			vel = gait.smooth_velocity(vel, target, 1.0 / 60.0)
+		out["gait_us_%d" % mode] = Time.get_ticks_usec() - start
+	var vp := Vitals.new()
+	vp.max_by_pool = {Vitals.Pool.HEALTH: 100.0, Vitals.Pool.MANA: 50.0, Vitals.Pool.STAMINA: 100.0}
+	vp.regen_by_pool = {Vitals.Pool.HEALTH: 0.0, Vitals.Pool.MANA: 9.0, Vitals.Pool.STAMINA: 12.0}
+	vp.regen_delay_by_pool = {Vitals.Pool.MANA: 0.2, Vitals.Pool.STAMINA: 0.1}
+	root.add_child(vp)
+	vp.changed.connect(_on_change)
+	var test_hash := HashingContext.new()
+	test_hash.start(HashingContext.HASH_SHA256)
+	gait = GroundGait.new()
+	vel = Vector3.ZERO
+	for i in 3000:
+		var phase := i % 311
+		var step: float = [1.0/30.0, 1.0/59.0, 1.0/120.0][i%3]
+		var target: Vector3 = Vector3.ZERO if phase<=100 else Vector3(6.25,0,-5.0) if phase<260 else Vector3(-3.1,0,2.4)
+		if phase == 265:
+			gait.leave_ground()
+		vel = gait.smooth_velocity(vel, target, step)
+		if phase == 7:
+			vp.spend(Vitals.Pool.STAMINA, 120)
+			vp.set_drain(Vitals.Pool.MANA, 4.0)
+		elif phase == 70:
+			vp.god_mode = true
+		elif phase == 90:
+			vp.god_mode = false
+			vp.set_drain(Vitals.Pool.MANA, 0.0)
+		elif phase == 211:
+			vp.set_bonus(Vitals.Pool.STAMINA, 10.0)
+			vp.take_damage(3.0)
+		elif phase == 265:
+			vp.restore(Vitals.Pool.HEALTH, 3.0)
+		vp._process(step)
+		test_hash.update(var_to_bytes([vel, gait._acceleration, vp._value_by_pool, vp._rest_seconds_by_pool, vp.is_tired(), vp.is_dead(), vp.is_processing(), changes]))
+	out["state_sha"] = test_hash.finish().hex_encode()
+	for mode in 3:
+		vp.refill()
+		vp.set_drain(Vitals.Pool.MANA, 0.0 if mode == 0 else 4.0)
+		var start := Time.get_ticks_usec()
+		for i in 40000:
+			if mode == 2 and i % 120 == 60:
+				vp.spend(Vitals.Pool.STAMINA, 15.0)
+				vp.restore(Vitals.Pool.MANA,10.0)
+			vp._process(1.0 / 60.0)
+		out["vitals_us_%d" % mode] = Time.get_ticks_usec() - start
+	print("SIM_R1 ",JSON.stringify(out))
+	vp.free()
+	quit()

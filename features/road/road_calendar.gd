@@ -84,10 +84,20 @@ static func kind_of(stretch: int, shift: int) -> Kind:
 ## Os trechos que passam a menos de `reach` de spot.
 func stretches_near(spot: Vector2, reach: float) -> Array[int]:
 	var found: Array[int] = []
+	var previous: RoadLine
+	var along: float = INF
 
 	for index in _stretches.size():
 		var line: RoadLine = _stretches[index][0]
-		var along: float = line.nearest(spot)
+		# _init põe os trechos de cada estrada juntos. A projeção pertence à linha inteira,
+		# não ao trecho: não medir a mesma curva de novo, nem a estrada toda fora do alcance.
+		if line != previous:
+			along = line.nearest(spot) if line.could_reach(spot, reach) else INF
+			previous = line
+
+		if along == INF:
+			continue
+
 		var start: float = _stretches[index][1]
 		var closest: float = clampf(along, start, start + _stretches[index][2])
 

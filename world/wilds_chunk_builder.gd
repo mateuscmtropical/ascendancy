@@ -64,9 +64,20 @@ static func build(terrain: WildsTerrain, coords: Vector2i) -> WildsChunk:
 	var chunk_area: Rect2 = chunk.area()
 	var water_strips: PackedFloat32Array = terrain.rivers.water_strips_in(chunk_area)
 
+	var clearing: WildsClearing = terrain.clearing
+	var near_cut: bool = false
+
+	if clearing != null:
+		for cut: Rect2 in clearing.cutout_rects:
+			if chunk_area.intersects(cut, true):
+				near_cut = true
+				break
+
+	var near_mouth: bool = terrain.has_arches and BossGround.may_have_open_ground(chunk_area)
+
 	_fill_ground(chunk, terrain, padded)
-	_fill_triangles(chunk, terrain)
-	_fill_collision(chunk, terrain)
+	_fill_triangles(chunk, clearing if near_cut else null, near_mouth and clearing != null)
+	_fill_collision(chunk, clearing if near_cut else null, near_mouth)
 	_fill_water(chunk, water_strips)
 	_fill_great_lake(chunk, terrain.great_lake)
 	WildsFlora.scatter(chunk, terrain)
@@ -234,7 +245,13 @@ static func ground_color(terrain: WildsTerrain, x: float, z: float, height: floa
 
 	var bare: float = maxf(color.a, earth * PACKED_EARTH_ALPHA)
 
-	color = color.lerp(PACKED_EARTH, earth)
+	if earth > 0.0:
+		var soil: Color = (
+			PACKED_EARTH if terrain.clearing == null else terrain.clearing.pads.soil_at(x, z)
+		)
+
+		color = color.lerp(soil, earth)
+
 	color.a = bare
 
 	return color
@@ -242,11 +259,12 @@ static func ground_color(terrain: WildsTerrain, x: float, z: float, height: floa
 
 ## Cor da relva no ponto pelo bioma e pelo clima (não olha os rios: serve ao relevo distante).
 static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
-	var lowland: Color = MEADOW_GRASS.lerp(FOREST_GRASS, terrain.forest_share(x, z))
+	var forest: float = terrain.forest_share(x, z)
+	var lowland: Color = MEADOW_GRASS.lerp(FOREST_GRASS, forest)
 	var grass: Color = lowland.lerp(HIGHLAND_GRASS, terrain.highland_share(x, z))
 	var temperature: float = terrain.temperature_at(x, z)
 	var tint: Color = WARM_TINT if temperature > 0.0 else COLD_TINT
-	var worn: float = WornGround.share(x, z) * (1.0 - terrain.forest_share(x, z))
+	var worn: float = WornGround.share(x, z) * (1.0 - forest)
 	var natural: Color = (grass * Color.WHITE.lerp(tint, absf(temperature))).lerp(
 		WornGround.EARTH, worn
 	)
@@ -266,80 +284,80 @@ static func grass_color(terrain: WildsTerrain, x: float, z: float) -> Color:
 
 ## Alturas da colisão, de metro em metro, tiradas da própria malha (o pé pisa no que se vê).
 ## No interior estrito de um recorte a colisão afunda para não disputar com o chão fixo.
-static func _fill_collision(chunk: WildsChunk, terrain: WildsTerrain) -> void:
+static func _fill_collision(chunk: WildsChunk, clearing: WildsClearing, has_mouths: bool) -> void:
 	var corner: Vector3 = chunk.origin()
-	var clearing: WildsClearing = terrain.clearing
-	var has_mouths: bool = terrain.has_arches
+	var samples: int = WildsChunk.COLLISION_SAMPLES
+	var mesh_side: int = WildsChunk.SAMPLES_PER_SIDE
 
-	chunk.collision_heights.resize(WildsChunk.COLLISION_SAMPLES * WildsChunk.COLLISION_SAMPLES)
+	chunk.collision_heights.resize(samples * samples)
 
-	for sample in chunk.collision_heights.size():
-		@warning_ignore("integer_division")
-		var cell: Vector2i = Vector2i(
-			sample % WildsChunk.COLLISION_SAMPLES, sample / WildsChunk.COLLISION_SAMPLES
-		)
-		var world_x: float = corner.x + cell.x
-		var world_z: float = corner.z + cell.y
-		var height: float = chunk.height_at(world_x, world_z)
+	# A grade de colisão tem espaçamento de 1 m. Derive a célula da malha a partir
+	# do índice local, sem converter o mesmo ponto para mundo e de volta 4.225 vezes.
+	for z in samples:
+		var world_z: float = corner.z + z
+		var local_z: float = z / WildsChunk.CELL
+		var row: int = mini(floori(local_z), mesh_side - 2)
+		var blend_z: float = local_z - row
 
-		if clearing != null and clearing.is_strictly_in_cutout(world_x, world_z):
-			height -= CUTOUT_COLLISION_DROP
-		elif has_mouths and BossGround.is_open(world_x, world_z):
-			height = NAN
+		for x in samples:
+			var world_x: float = corner.x + x
+			var local_x: float = x / WildsChunk.CELL
+			var col: int = mini(floori(local_x), mesh_side - 2)
+			var index: int = row * mesh_side + col
+			var blend_x: float = local_x - col
+			var top: float = lerpf(chunk.heights[index], chunk.heights[index + 1], blend_x)
+			var below: int = index + mesh_side
+			var bottom: float = lerpf(chunk.heights[below], chunk.heights[below + 1], blend_x)
+			var height: float = lerpf(top, bottom, blend_z)
 
-		chunk.collision_heights[sample] = height
+			if clearing != null and clearing.is_strictly_in_cutout(world_x, world_z):
+				height -= CUTOUT_COLLISION_DROP
+			elif has_mouths and BossGround.is_open(world_x, world_z):
+				height = NAN
+
+			chunk.collision_heights[z * samples + x] = height
 
 
-static func _fill_triangles(chunk: WildsChunk, terrain: WildsTerrain) -> void:
+static func _fill_triangles(chunk: WildsChunk, clearing: WildsClearing, has_mouths: bool) -> void:
 	var cells: int = WildsChunk.CELLS_PER_SIDE
 	var samples: int = WildsChunk.SAMPLES_PER_SIDE
-	var clearing: WildsClearing = terrain.clearing
-	var corner: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
-	var has_mouths: bool = terrain.has_arches
+	var origin: Vector2 = Vector2(chunk.coords) * WildsChunk.SIZE
+	var used: int = 0
+	var indices: PackedInt32Array = PackedInt32Array()
 
-	if clearing == null:
-		_fill_full_triangles(chunk, cells, samples)
+	indices.resize(cells * cells * 6)
 
-		return
+	for row in cells:
+		for col in cells:
+			if clearing != null or has_mouths:
+				var center: Vector2 = origin + Vector2(col + 0.5, row + 0.5) * WildsChunk.CELL
 
-	for cell in cells * cells:
-		@warning_ignore("integer_division")
-		var column: int = cell % cells
-		@warning_ignore("integer_division")
-		var row: int = cell / cells
-		var cell_offset: Vector2 = (Vector2(column, row) + Vector2(0.5, 0.5)) * WildsChunk.CELL
-		var cell_center: Vector2 = corner + cell_offset
-		var vertex_corner: int = row * samples + column
+				if clearing != null and clearing.is_in_cutout(center.x, center.y):
+					continue
+				if has_mouths and BossGround.is_open(center.x, center.y):
+					continue
 
-		if clearing.is_in_cutout(cell_center.x, cell_center.y):
-			continue
+			var corner: int = row * samples + col
+			var right: int = corner + 1
+			var below: int = corner + samples
+			var far: int = below + 1
+			var usual: float = absf(chunk.heights[right] - chunk.heights[below])
 
-		if has_mouths and BossGround.is_open(cell_center.x, cell_center.y):
-			continue
+			# Mesmo critério de diagonal e mesma ordem dos seis índices do recorte.
+			indices[used] = corner
+			indices[used + 1] = right
+			if absf(chunk.heights[corner] - chunk.heights[far]) + SAME_HEIGHT < usual:
+				indices[used + 2] = far
+				indices[used + 3] = corner
+			else:
+				indices[used + 2] = below
+				indices[used + 3] = right
+			indices[used + 4] = far
+			indices[used + 5] = below
+			used += 6
 
-		chunk.indices.append_array(_cell_corners(chunk.heights, vertex_corner))
-
-
-static func _fill_full_triangles(chunk: WildsChunk, cells: int, samples: int) -> void:
-	for cell in cells * cells:
-		@warning_ignore("integer_division")
-		var corner: int = (cell / cells) * samples + cell % cells
-
-		chunk.indices.append_array(_cell_corners(chunk.heights, corner))
-
-
-## Os dois triângulos de uma célula. A diagonal liga os cantos de altura mais parecida: numa beira
-## de falésia que corta a grade de viés, a outra fazia uma fileira de dentes de serra.
-static func _cell_corners(heights: PackedFloat32Array, corner: int) -> PackedInt32Array:
-	var right: int = corner + 1
-	var below: int = corner + WildsChunk.SAMPLES_PER_SIDE
-	var far: int = below + 1
-	var usual: float = absf(heights[right] - heights[below])
-
-	if absf(heights[corner] - heights[far]) + SAME_HEIGHT < usual:
-		return [corner, right, far, corner, far, below]
-
-	return [corner, right, below, right, far, below]
+	indices.resize(used)
+	chunk.indices = indices
 
 
 ## Fita de água de cada trecho de rio e disco de cada lago, mais largos que o espelho d'água: o

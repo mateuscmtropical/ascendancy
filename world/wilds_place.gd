@@ -75,8 +75,10 @@ var boss_id: StringName
 var earth_fade: float = EARTH_FADE
 ## Só a masmorra em dois patamares: quanto a metade sul do miolo fica acima da norte (m).
 var step: float = 0.0
-## Onde o chão da masmorra é terra pisada (pé dos muros, estrada); nos outros lugares, o miolo.
+## Onde o chão da masmorra é terra pisada (pé dos muros); nos outros lugares, o miolo.
 var trodden: Array[Rect2] = []
+## Só a masmorra que tem um caminho gasto até a porta: a terra e a relva diante dela (null sem um).
+var yard: WornYard
 
 
 ## Todos os lugares do plano, na ordem: cidades e vilas, postos, focos de bandido, masmorras.
@@ -213,6 +215,9 @@ static func _make_dungeon(index: int, boss: StringName, spot: Vector2) -> WildsP
 
 	place.floors.assign(plan.PAVED.map(_moved.bind(DungeonCatalog.origin_of(boss, spot))))
 	place.trodden.assign(plan.TRODDEN.map(_moved.bind(DungeonCatalog.origin_of(boss, spot))))
+
+	if plan == ArmorKeepPlan:
+		place.yard = ArmorKeepPlan.yard(DungeonCatalog.origin_of(boss, spot))
 
 	if place.shapes_own_ground():
 		place.levels = [plan.GROUND["level"]]

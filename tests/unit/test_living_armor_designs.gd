@@ -7,10 +7,11 @@ const WARRIOR_BODY: String = "res://art/creatures/living_armor/living_armor_warr
 const MOST_TRIANGLES: int = 32000
 const MOST_SHIELD_TRIANGLES: int = 2500
 const ROLES: Array[String] = [ArmorTactics.ASSASSIN, ArmorTactics.ARCHER, ArmorTactics.MAGE]
-const WEAPON: Dictionary[String, String] = {
-	ArmorTactics.ASSASSIN: "adaga",
-	ArmorTactics.ARCHER: "besta",
-	ArmorTactics.MAGE: "cajado",
+## O que cada uma leva nas mãos.
+const HELD: Dictionary[String, Array] = {
+	ArmorTactics.ASSASSIN: ["adaga.glb", "adaga.glb"],
+	ArmorTactics.ARCHER: ["besta.glb"],
+	ArmorTactics.MAGE: ["cajado.glb"],
 }
 
 const MAP_KIND: Dictionary[StringName, StringName] = {
@@ -80,6 +81,33 @@ func test_the_light_comes_from_the_face_of_every_shell() -> void:
 		assert_almost_eq(eyes.x, 0.0, 0.03, role)
 
 
+## A suíte de 02/01 pegou os salões sem estátua e o pátio sem as caídas quando a armadura era
+## carregada antes da masmorra: o preload da cena, no meio da roda, ficava vazio.
+func test_no_dungeon_keeps_its_scene_in_a_preload() -> void:
+	var folders: Array[String] = ["res://features", "res://world"]
+	var keepers: Array[String] = []
+
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+
+		for inner: String in DirAccess.get_directories_at(folder):
+			folders.append(folder.path_join(inner))
+
+		for file: String in DirAccess.get_files_at(folder):
+			var path: String = folder.path_join(file)
+
+			if (
+				path.ends_with(".gd")
+				and FileAccess.get_file_as_string(path).contains(
+					'preload("%s")' % SCENE.resource_path
+				)
+			):
+				keepers.append(path)
+
+	assert_eq(keepers, [] as Array[String], "DungeonKeep.new_statue() asks for it in time")
+	assert_not_null(autofree(DungeonKeep.new_statue()))
+
+
 func _triangles(mesh: Mesh) -> int:
 	@warning_ignore("integer_division")
 	return mesh.get_faces().size() / 3
@@ -125,7 +153,7 @@ func test_each_specialist_uses_its_own_body_with_the_same_slot_rig_and_weapon() 
 			model._animation_player.get_node(model._animation_player.root_node), model._body
 		)
 		assert_eq(_rig(model), _rig(warrior), "mesmos nomes, pais e repousos: " + role)
-		assert_eq(attach_paths, [WEAPON[role] + ".glb"], "arma original na mão: " + role)
+		assert_eq(attach_paths, HELD[role], "arma original na mão: " + role)
 		assert_eq(model._eyes.resource_name, "M_ArmorEyes")
 		assert_eq(model._eyes.emission_energy_multiplier, 0.0)
 		assert_false(model._animation_player.active)

@@ -37,7 +37,7 @@ POINTS = disc()
 
 def depth(pose: Pose) -> float:
     """How far (m) the buckler is inside the legs; negative: the air between them."""
-    points = pose.place("hand_l") + carried(pose.turn("hand_l"), POINTS)
+    points = pose.place("hand_l") + carried(pose.turn("hand_l"), POINTS.T).T
     deepest = -np.inf
 
     for side in SIDES:

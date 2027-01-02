@@ -39,14 +39,20 @@ static func give(creature: Creature, moves: Dictionary) -> void:
 static func muzzle_of(creature: Creature, move: Dictionary, otherwise: Vector3) -> Vector3:
 	var model: Node = creature._body._model
 	var leaves: Array = move.get("leaves", [])
+	var arms: ArmorArms = ArmorArms.of(creature._body) if move.has("roams") else null
 	var skeleton: Skeleton3D
 	var spot: Vector3 = otherwise
+	# A armadura da besta também é arqueira (is_archer), e não tem arco: o dela sai pelo leaves.
+	var bows: Array = (
+		creature.find_children("*", "GoblinBow", true, false) if creature.is_archer else []
+	)
 
-	if creature.is_archer and model != null:
-		for bow: GoblinBow in creature.find_children("*", "GoblinBow", true, false):
-			spot = bow.tip()
+	if not bows.is_empty():
+		spot = (bows[0] as GoblinBow).tip()
 	elif model != null and model.has_method(&"muzzle"):
 		spot = model.call(&"muzzle")
+	elif arms != null:
+		spot = arms.spot_of(StringName(leaves[0]), leaves[1])
 	elif model != null and not leaves.is_empty():
 		skeleton = model.find_children("*", "Skeleton3D", true, false)[0]
 		spot = _on_bone(skeleton, skeleton.find_bone(leaves[0]), leaves[1], leaves.size() > 2)

@@ -44,7 +44,7 @@ static func take(
 	is_thrown: bool,
 	blow: EclipseBlows.Blow = EclipseBlows.Blow.CLEAVE
 ) -> void:
-	if creature is Boss or creature.vitals.is_dead():
+	if creature is Boss or creature.vitals.is_dead() or ArmorGuard.keeps_turn(creature):
 		return
 
 	var body: CreatureBody = creature._body

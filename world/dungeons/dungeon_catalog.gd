@@ -18,7 +18,8 @@ const BOSS_IDS: Array[StringName] = [
 ## plan: a planta; shift: do ponto do dono ao zero da planta (o meio do lugar cai no ponto dele);
 ## core_half: metade do lado do chão achatado (0 em quem molda o próprio chão, GROUND na planta,
 ## BossGround); step: quanto a metade sul dele fica acima da norte (a masmorra em dois patamares);
-## keep_out: até onde não mora bicho solto, quando não é KEEP_OUT.
+## keep_out: até onde não mora bicho solto, quando não é KEEP_OUT; closed: só a casca fica no mundo,
+## e a masmorra é outra, atrás da porta dela (SealedKeep).
 const BY_BOSS: Dictionary[StringName, Dictionary] = {
 	&"floor_boss":
 	{
@@ -35,6 +36,7 @@ const BY_BOSS: Dictionary[StringName, Dictionary] = {
 		"core_half": 212.0,
 		"step": 12.8,
 		"keep_out": 290.0,
+		"closed": true,
 	},
 	&"boss_3":
 	{
@@ -94,11 +96,12 @@ static func origin_of(boss_id: StringName, spot: Vector2) -> Vector2:
 
 
 static func is_near_one(layout: FloorLayout, point: Vector2) -> bool:
-	var found: Dictionary[StringName, Vector2] = spots(layout)
+	for index in mini(layout.bosses.size(), BOSS_IDS.size()):
+		var boss: StringName = BOSS_IDS[index]
 
-	return found.keys().any(
-		func(boss: StringName) -> bool:
-			var away: Vector2 = (point - found[boss]).abs()
-
-			return maxf(away.x, away.y) < BY_BOSS[boss].get("keep_out", KEEP_OUT)
-	)
+		if not BY_BOSS.has(boss):
+			continue
+		var away: Vector2 = (point - FloorLayout.spot_of(layout.bosses[index])).abs()
+		if maxf(away.x, away.y) < BY_BOSS[boss].get("keep_out", KEEP_OUT):
+			return true
+	return false

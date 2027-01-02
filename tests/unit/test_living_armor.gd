@@ -30,14 +30,18 @@ func test_far_from_the_hero_it_stands_like_a_statue() -> void:
 
 
 func test_it_wakes_only_when_the_hero_comes_close() -> void:
-	var near: Creature = _spawn(Vector3(CreatureStats.AGGRO_BY_SPECIES[ARMOR] - 1.0, 0.0, 0.0))
-	var far: Creature = _spawn(Vector3(0.0, 0.0, CreatureStats.AGGRO_BY_SPECIES[ARMOR] + 2.0))
+	var close: float = CreatureStats.AGGRO_BY_SPECIES[ARMOR] - 1.0
+	var near: Creature = _spawn(Vector3(close, 0.0, 0.0), -PI * 0.5)
+	var behind: Creature = _spawn(Vector3(-close, 0.0, 0.0), -PI * 0.5)
+	var far: Creature = _spawn(Vector3(0.0, 0.0, CreatureStats.AGGRO_BY_SPECIES[ARMOR] + 2.0), PI)
 
 	await wait_physics_frames(2)
 	_step(near, 0.1)
+	_step(behind, 0.1)
 	_step(far, 1.0)
 
 	assert_eq(near.mood(), Creature.Mood.NOTICE)
+	assert_eq(behind.mood(), Creature.Mood.NOTICE, "it feels him behind its back too")
 	assert_eq(far.mood(), Creature.Mood.WANDER)
 
 
@@ -90,7 +94,7 @@ func test_the_statue_stands_frozen_with_its_eyes_out_until_it_wakes() -> void:
 	assert_false(model._animation_player.active, "frozen in its guard")
 	assert_eq(model._eyes.emission_energy_multiplier, 0.0, "eyes out")
 
-	_prey.global_position = armor.global_position + Vector3(2.0, 0.0, 0.0)
+	_prey.global_position = armor.global_position + Vector3(0.0, 0.0, 2.0)
 	_step(armor, 0.1)
 	await wait_process_frames(2)
 	assert_true(model.is_awake(), "it wakes with the creature")
@@ -134,20 +138,21 @@ func test_the_common_cut_plays_at_the_pace_of_its_warning() -> void:
 ## Achado da revisão: com passeio 0, qualquer passo virava corrida, e rodeando os pés patinavam.
 func test_its_steps_match_the_ground_circling_and_hunting() -> void:
 	var armor: Creature = _spawn(Vector3(30.0, 0.0, 0.0))
-	var walk: float = CreatureStats.SPEED_BY_SPECIES[ARMOR].x
 	var circling: float = CreatureStats.circle_speed(ARMOR)
 	var hunting: float = CreatureStats.SPEED_BY_SPECIES[ARMOR].y
 
 	await wait_physics_frames(2)
-	assert_eq(_gait(armor, circling, walk, true), &"Guard_Walk")
-	assert_eq(_gait(armor, hunting, walk, false), &"Run")
-	assert_true(_is_planted(armor, &"Guard_Walk", circling), "circling")
-	assert_true(_is_planted(armor, &"Run", hunting), "hunting")
+	armor.set_physics_process(false)
+	armor._body._is_busy = false
+	assert_eq(_gait(armor, Vector3.RIGHT * circling), &"Side_L")
+	assert_true(_is_planted(armor), "circling")
+	assert_eq(_gait(armor, Vector3.BACK * hunting), &"Run")
+	assert_true(_is_planted(armor), "hunting")
 
 
 ## Achado da revisão: quem desistia da caça parava a até 2 m do lugar, virado errado e aceso.
 func test_giving_up_it_goes_back_to_its_very_spot_and_freezes_again() -> void:
-	var armor: Creature = _spawn(Vector3(5.0, 0.0, 0.0), 1.2)
+	var armor: Creature = _spawn(Vector3(-5.0, 0.0, 0.0), 1.2)
 	var home: Vector3 = armor.global_position
 	var model: LivingArmorModel
 
@@ -196,6 +201,24 @@ func test_asleep_it_is_no_target_for_the_lock() -> void:
 
 
 ## Achado da revisão: giro e tamanho sorteados punham a armadura do nicho de cara para a parede.
+## Asleep its animation is off: killed by a single blow (a full fireball), it stayed dead on its
+## feet, a statue for good.
+func test_killed_in_its_sleep_it_falls_and_vanishes_like_the_others() -> void:
+	var armor: Creature = _spawn(Vector3(30.0, 0.0, 0.0))
+	var player: AnimationPlayer = armor.find_child("AnimationPlayer", true, false)
+
+	await wait_physics_frames(2)
+	assert_false(player.active, "asleep")
+	armor.take_world_impact(_blow(armor, armor.global_basis.z, 100000.0), _prey)
+	assert_true(armor.vitals.is_dead())
+	assert_true(player.active and player.is_playing(), "it falls")
+
+	await wait_seconds(
+		player.current_animation_length + CreatureBody.CORPSE_SECONDS + CreatureVanish.HOLD_SECONDS
+	)
+	assert_eq(armor.find_children("*", "CreatureVanish", true, false).size(), 1, "and goes")
+
+
 func test_a_pen_sets_the_way_each_one_faces_and_they_are_all_one_size() -> void:
 	var rings: CreatureRings = CreatureRings.new()
 	var pen: CreaturePen = autofree(CreaturePen.new())
@@ -262,17 +285,20 @@ func test_a_wild_pack_of_them_has_a_size() -> void:
 	assert_true(CreatureRings.GROUP_BY_SPECIES.has(ARMOR))
 
 
-func _gait(armor: Creature, speed: float, walk: float, is_wary: bool) -> StringName:
-	return CreatureBodyTables.gait_clip(armor._body._animation_player, speed, walk, is_wary)
+## O clipe do passo de quem anda a velocity (m/s, nos eixos do corpo) há meio segundo.
+func _gait(armor: Creature, velocity: Vector3) -> StringName:
+	for tick in 30:
+		armor.global_position += armor.global_basis * velocity / 60.0
+		armor._body.follow(1.0 / 60.0, 1.0, velocity.length(), 0.0, true)
+
+	return armor._body._animation_player.current_animation
 
 
 ## O clipe toca na razão exata entre o chão e o passo dele, sem bater nos limites (patinar).
-func _is_planted(armor: Creature, clip: StringName, speed: float) -> bool:
-	var pace: float = CreatureStride.playback_speed(
-		armor._body._model_name, clip, speed, armor._body._model_scale
-	)
+func _is_planted(armor: Creature) -> bool:
+	var pace: float = armor._body._animation_player.speed_scale
 
-	return pace > CreatureStride.SCALE_RANGE.x and pace < CreatureStride.SCALE_RANGE.y
+	return pace > ArmorGait.RATE.x and pace < ArmorGait.RATE.y
 
 
 func _spawn(spot: Vector3, yaw: float = 0.0) -> Creature:

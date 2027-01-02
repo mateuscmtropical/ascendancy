@@ -1,8 +1,7 @@
 class_name BogGlob
 extends Node3D
 ## Uma bola de lodo que o Mire cospe, ou o naco que o slime grande arranca da barriga e joga
-## (fling): voa em arco, com o anel (WarnRing) já no chão onde vai cair, e se espalha. Números do
-## Claude.
+## (fling). Voa em arco e se espalha. Só os bichos comuns avisam onde vai cair. Números do Claude.
 
 const RADIUS: float = 1.9
 const ENERGY: float = 28.0
@@ -144,4 +143,6 @@ func _fly(
 	top_level = true
 	position = from
 	world.add_child(self)
-	WarnRing.lay(world, to, radius, seconds)
+
+	if not thrower is Boss:
+		WarnRing.lay(world, to, radius, seconds)

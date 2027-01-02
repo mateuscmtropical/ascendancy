@@ -1,0 +1,112 @@
+{
+  "scores_ms": [
+    9.133307168897137,
+    7.923345612826951,
+    11.939063418771093,
+    11.645376095820543
+  ],
+  "groups": [
+    {
+      "mundo": 8.666666666666666,
+      "cidade": 8.861386138613861,
+      "masmorra": 9.871868701410884
+    },
+    {
+      "mundo": 7.965277777777778,
+      "cidade": 5.908415841584159,
+      "masmorra": 9.896343219118917
+    },
+    {
+      "mundo": 10.11111111111111,
+      "cidade": 11.133663366336634,
+      "masmorra": 14.572415778865533
+    },
+    {
+      "mundo": 14.11111111111111,
+      "cidade": 11.225247524752476,
+      "masmorra": 9.599769651598042
+    }
+  ],
+  "raw_gain_pct": 4.409683816084109,
+  "pair_gain_pct": [
+    13.247792214748099,
+    -2.5219221821092708
+  ],
+  "mismatches": [
+    [
+      "streaming timed out in one or both runs",
+      "vila:before:census",
+      "vila:after:census",
+      "mata:before:census",
+      "mata:before:chunks",
+      "mata:before:player",
+      "mata:after:census",
+      "mata:after:chunks",
+      "mata:after:player",
+      "acampamento:before:census",
+      "acampamento:before:chunks",
+      "acampamento:before:stream",
+      "acampamento:before:player",
+      "acampamento:after:census",
+      "acampamento:after:chunks",
+      "acampamento:after:player",
+      "forte:before:player",
+      "forte:after:player",
+      "rua_andando:before:far",
+      "avenida_andando:after:chunks",
+      "avenida_andando:after:stream",
+      "avenida_parado:before:chunks",
+      "avenida_parado:before:stream",
+      "avenida_parado:after:far",
+      "entrada_andando:after:player",
+      "entrada_parado:before:player",
+      "entrada_parado:after:player",
+      "praca_das_armas_andando:before:player",
+      "estrada_andando:before:chunks",
+      "estrada_andando:before:player",
+      "estrada_parado:after:player",
+      "luta_do_trono:before:player",
+      "luta_do_trono:after:player"
+    ],
+    [
+      "mata:before:census",
+      "mata:before:chunks",
+      "mata:before:stream",
+      "mata:before:player",
+      "mata:after:census",
+      "mata:after:chunks",
+      "mata:after:stream",
+      "mata:after:player",
+      "acampamento:before:player",
+      "acampamento:after:player",
+      "forte:before:player",
+      "forte:after:player",
+      "avenida_andando:after:chunks",
+      "avenida_andando:after:stream",
+      "avenida_andando:after:far",
+      "avenida_parado:before:chunks",
+      "avenida_parado:before:stream",
+      "avenida_parado:before:far",
+      "avenida_parado:after:far",
+      "entrada_andando:after:player",
+      "entrada_parado:before:player",
+      "entrada_parado:after:player",
+      "praca_das_armas_andando:before:player",
+      "praca_das_armas_andando:after:chunks",
+      "praca_das_armas_parado:before:chunks",
+      "estrada_andando:before:census",
+      "estrada_andando:before:player",
+      "estrada_andando:after:chunks",
+      "estrada_andando:after:far",
+      "estrada_parado:before:chunks",
+      "estrada_parado:before:far",
+      "estrada_parado:after:player",
+      "sala_do_trono_andando:after:chunks",
+      "sala_do_trono_parado:before:chunks",
+      "sala_do_trono_parado:after:chunks",
+      "luta_do_trono:before:player",
+      "luta_do_trono:after:player"
+    ]
+  ],
+  "status": "non-comparable"
+}

@@ -145,3 +145,13 @@ func test_the_way_to_the_fountain_is_clear() -> void:
 
 				if (piece[1] as Vector2).distance_to(middle) > 0.5:
 					assert_gt(near.distance_to(piece[1]), 0.7, "%s" % [piece])
+
+
+## Este arquivo é o que carrega os Arcos antes de tudo, e nessa ordem a cena da explosão chegava
+## vazia ao dragão: o golpe dele quebrava em qualquer teste que viesse depois.
+func test_the_dragon_has_its_blast_even_when_the_arches_load_first() -> void:
+	var dragon: DragonEffect = DragonEffect.new(DragonPath.new())
+
+	add_child_autofree(dragon)
+	dragon.start()
+	assert_not_null(dragon._explosion)

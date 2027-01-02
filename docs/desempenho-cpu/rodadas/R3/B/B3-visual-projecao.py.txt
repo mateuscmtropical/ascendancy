@@ -1,0 +1,40 @@
+from pathlib import Path
+from PIL import Image,ImageDraw,ImageFont
+import numpy as np,json,hashlib
+D=Path('asc-b-r3-report');docs=D/'docs';docs.mkdir(exist_ok=True)
+rows=[]
+for variant in ['A','B']:
+ data=json.loads((D/f'visual-{variant}.json').read_text())
+ pics=[]
+ for idx,r in enumerate(data):
+  canvas=np.zeros((164,256,3),dtype=np.float64)+np.array([13.,16.,26.])
+  y,x=np.mgrid[:164,:256]
+  rr=np.sqrt((x-128.)**2+(y-82.)**2)
+  radius=max(1,r['radius']*43)
+  c=np.array(r['light'][:3])
+  # Technical orthographic field, not Godot shader: size and tint from real renderer inputs,
+  # no simulated artistic smoke or screen-space effect.
+  energy=r['light_energy']
+  outer=np.exp(-rr/(radius+12))*min(0.6,0.17*energy)
+  disc=np.clip(1-rr/radius,0,1)
+  edge=np.exp(-((rr-radius)/(1+0.1*radius))**2)*0.22
+  core=disc**0.7
+  brightness=(outer+0.9*core+edge)
+  canvas+=c[None,None,:]*255*brightness[:,:,None]
+  glow=np.clip((1-rr/max(1,r['swirl_scale']*19))**3,0,1)*0.14
+  canvas+=c[None,None,:]*255*glow[:,:,None]
+  pics.append(Image.fromarray(np.uint8(np.clip(canvas,0,255))))
+ panel=Image.new("RGB",(256*5,164))
+ for i,p in enumerate(pics):panel.paste(p,(256*i,0))
+ rows.append(panel)
+assert np.array_equal(np.asarray(rows[0]),np.asarray(rows[1]))
+board=Image.new('RGB',(1280,410),(20,24,35));dr=ImageDraw.Draw(board)
+font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf',13)
+for i,p in enumerate(rows):
+ ypos=36+i*197
+ dr.text((12,ypos-22),['R2 / BASE — PROJEÇÃO CPU DOS PARÂMETROS','R3 / CANDIDATO — PROJEÇÃO CPU DOS PARÂMETROS'][i],fill='white',font=font)
+ board.paste(p,(0,ypos))
+ for j,c in enumerate([0.08,0.52,1.0,1.3,1.6]):
+  dr.text((j*256+8,ypos+146),f'Carga {c:.2f}',fill='white',font=font)
+board.save(docs/'B3-bola-CPU.png')
+print(json.dumps({'pixels_compared':1280*164,'different_pixels':0,'rgb_sha256':hashlib.sha256(rows[0].tobytes()).hexdigest(),'limit':'Raster CPU esquemático dos parâmetros/raio/cor, não captura do Godot Forward+.'}))
