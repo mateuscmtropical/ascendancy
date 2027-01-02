@@ -12,6 +12,22 @@ const LEAF_CARD: BaseMaterial3D = preload("res://art/materials/leaf_card_plain.t
 const GLASS_SHADER: Shader = preload("res://art/shaders/moon_glass.gdshader")
 const COALS_SHADER: Shader = preload("res://art/shaders/hot_coals.gdshader")
 const CANVAS_SHADER: Shader = preload("res://art/shaders/oil_canvas.gdshader")
+const CLOTH_SHADER: Shader = preload("res://art/shaders/hall_cloth.gdshader")
+const VAULT_SHADER: Shader = preload("res://art/shaders/painted_vault.gdshader")
+## O que muda do padrão do sombreador. Das duas abóbadas pintadas, o céu do observatório é o
+## padrão; a da corte, um vinho quase preto com losangos de ouro em fileira.
+const PAINTED: Dictionary[String, Dictionary] = {
+	"arms_worn": {"worn": 0.58},
+	"court_vault":
+	{
+		"ground": Color(0.3, 0.03, 0.06),
+		"cell": 0.95,
+		"size": 0.27,
+		"points": 4.0,
+		"order": 1.0,
+		"own_light": 0.13,
+	},
+}
 ## Superfícies que são um sombreador só, sem textura de pedra nem cor daqui: o vitral e, nos fogos
 ## dos salões (tools_src/build_dungeon_kit_hearth.py), a brasa, a cera e a chama das velas; na
 ## galeria (build_dungeon_kit_gallery.py), as telas e o claro das velas em volta delas.
@@ -22,10 +38,18 @@ const SHADED: Dictionary[String, Shader] = {
 	"candle_flame": preload("res://art/shaders/candle_flame.gdshader"),
 	"oil": CANVAS_SHADER,
 	"candle_glow": preload("res://art/shaders/candle_glow.gdshader"),
+	"arms": CANVAS_SHADER,
+	"arms_worn": CANVAS_SHADER,
+	"arms_cloth": CLOTH_SHADER,
+	"night_vault": VAULT_SHADER,
+	"court_vault": VAULT_SHADER,
 }
 const FIRE_NOISE: Texture2D = preload("res://art/materials/fire_noise.tres")
 ## Os quadros da galeria, todos numa folha (tools_src/paint_gallery.py).
 const PAINTINGS: Texture2D = preload("res://art/dungeons/paintings.jpg")
+## Os brasões, as cartas do céu e as tapeçarias dos salões (NobleHalls), também numa folha só
+## (tools_src/paint_arms.py).
+const ARMS: Texture2D = preload("res://art/dungeons/arms.png")
 ## O desenho da pedra polida (tools_src/paint_marble.py) e quantos metros ele cobre.
 const MARBLE: Texture2D = preload("res://art/dungeons/marble.png")
 const MARBLE_METRES: float = 2.3
@@ -148,6 +172,8 @@ const PLAIN: Dictionary[String, Array] = {
 	"gilt": [Color(0.88, 0.62, 0.26), 0.36, 0.7],
 	"bronze": [Color(0.42, 0.28, 0.15), 0.42, 0.75],
 	"marble": [Color.WHITE, 0.34, 0.0],
+	# O piso de mármore dos salões: gasto de tanto pé, não devolve o fogo como um espelho.
+	"pavement": [Color.WHITE, 0.66, 0.0],
 	"glaze": [Color.WHITE, 0.16, 0.0],
 	"case_glass": [Color(0.8, 0.9, 1.0, 0.1), 0.04, 0.0],
 }
@@ -245,7 +271,7 @@ static func _build(slot: String) -> Material:
 		return _ivy()
 
 	if SHADED.has(slot):
-		return _shaded(SHADED[slot])
+		return _shaded(slot)
 
 	if BORROWED.has(slot):
 		return _borrowed(slot)
@@ -273,7 +299,8 @@ static func _stone(look: Dictionary) -> ShaderMaterial:
 	return material
 
 
-static func _shaded(shader: Shader) -> ShaderMaterial:
+static func _shaded(slot: String) -> ShaderMaterial:
+	var shader: Shader = SHADED[slot]
 	var material: ShaderMaterial = ShaderMaterial.new()
 
 	material.shader = shader
@@ -282,7 +309,13 @@ static func _shaded(shader: Shader) -> ShaderMaterial:
 		material.set_shader_parameter(&"noise_texture", FIRE_NOISE)
 
 	if shader == CANVAS_SHADER:
-		material.set_shader_parameter(&"paintings", PAINTINGS)
+		material.set_shader_parameter(&"paintings", PAINTINGS if slot == "oil" else ARMS)
+
+	for parameter: String in PAINTED.get(slot, {}):
+		material.set_shader_parameter(parameter, PAINTED[slot][parameter])
+
+	if shader == CLOTH_SHADER:
+		material.set_shader_parameter(&"drawing", ARMS)
 
 	return material
 
@@ -334,7 +367,7 @@ static func _plain(slot: String) -> StandardMaterial3D:
 		SurfaceGrain.put_on(material, slot)
 
 	# Pela posição no mundo: as lajes do piso são a mesma peça e cada uma tem de ser outra pedra.
-	if slot == "marble":
+	if slot in ["marble", "pavement"]:
 		material.albedo_texture = MARBLE
 		material.uv1_triplanar = true
 		material.uv1_world_triplanar = true

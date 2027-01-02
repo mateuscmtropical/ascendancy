@@ -426,7 +426,7 @@ static func _inside_wall(door: Vector2, side: String, level: float) -> Vector3:
 
 
 static func _is_tile(piece: Array) -> bool:
-	return piece[0] in HallsPlan.FLOORS
+	return "_floor" in piece[0]
 
 
 static func _covers(tile: Array, at: Vector3) -> bool:

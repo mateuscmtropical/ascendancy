@@ -133,7 +133,7 @@ func _drawing(piece: String, places: Array) -> MultiMeshInstance3D:
 	for index in places.size():
 		shown.multimesh.set_instance_transform(index, places[index])
 
-	if NO_SHADOW.any(piece.begins_with):
+	if (NO_SHADOW + NobleHalls.NO_SHADOW).any(piece.begins_with):
 		shown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	return shown
