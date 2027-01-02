@@ -22,7 +22,7 @@ const LEAST: float = 9.0
 const SWAY: float = 0.4
 ## How far (m) the crack wanders off the line between two columns.
 const WANDERS: float = 0.17
-const SOUND: AudioStream = preload("res://art/audio/break_stone.tres")
+const SOUND: AudioStream = preload("res://art/audio/keep/knight_rift.tres")
 
 var author: Boss
 var energy: float = 40.0

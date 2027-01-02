@@ -33,6 +33,7 @@ const MOST_IN_BODY: int = 4
 const IN_BODY_GROUP: StringName = &"arrows_in_body"
 
 var shooter: Node3D
+var from_keep: bool = false
 var energy: float = 0.0
 var target: Vector3
 ## O que voa; sem nada, a flecha.
@@ -57,6 +58,7 @@ static func loose(
 	var arrow: CreatureArrow = CreatureArrow.new()
 
 	arrow.shooter = from_shooter
+	arrow.from_keep = KeepSounds.serves(from_shooter)
 	arrow.energy = blow_energy
 	arrow.shape = mesh
 	arrow.target = to
@@ -258,7 +260,9 @@ func _land(at: Vector3, normal: Vector3, way: Vector3) -> void:
 		return
 
 	global_position = at + way * (SUNK - HALF)
-	Destruction.play_sound_at(Destruction.KNOCK_WOOD, at, energy, self)
+	Destruction.play_sound_at(
+		KeepSounds.bank("stick") if from_keep else Destruction.KNOCK_WOOD, at, energy, self
+	)
 	FallDust.burst(get_parent(), at, DUST_SIZE)
 	_rest()
 	_fade_after(TUNING.shot_in_ground_seconds)
@@ -276,7 +280,9 @@ func _lie_on(at: Vector3, normal: Vector3) -> void:
 	if absf(along.normalized().dot(Vector3.UP)) < 0.99:
 		look_at(global_position + along, Vector3.UP, true)
 
-	Destruction.play_sound_at(Destruction.KNOCK_WOOD, at, energy * 0.5, self)
+	Destruction.play_sound_at(
+		KeepSounds.bank("stick") if from_keep else Destruction.KNOCK_WOOD, at, energy * 0.5, self
+	)
 	_rest()
 	_fade_after(TUNING.shot_in_ground_seconds)
 
@@ -289,7 +295,9 @@ func _smash(at: Vector3, way: Vector3) -> void:
 		ShotContact.bloom(get_parent(), at, way, ICE, SMASH_SIZE, ShotBloom.Kind.HARD)
 
 	if is_inside_tree():
-		Destruction.play_sound_at(ICE_BREAK_SOUND, at, energy, self)
+		Destruction.play_sound_at(
+			KeepSounds.bank("shatter") if from_keep else ICE_BREAK_SOUND, at, energy, self
+		)
 
 	queue_free()
 

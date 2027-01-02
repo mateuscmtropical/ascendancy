@@ -2,7 +2,7 @@
 
 Run python -I tools_src/preview_keep_sfx.py INPUT OUTPUT with numpy, scipy,
 soundfile and ffmpeg. INPUT holds Freesound HQ MP3 previews named <id>.mp3,
-listed in CREDITS.md. The matching hashes are in keep_sfx_sources.sha256.
+listed in CREDITS.md. Use --installed to audition the finished WAVs. The matching hashes are in keep_sfx_sources.sha256.
 The left/right positions and the room reflections are identical in A and B.
 """
 import argparse
@@ -263,11 +263,32 @@ def stack(layers):
     return result
 
 
-def scene(folder, out):
+# Same cue order as SCENE. The hero's counter-swing is unchanged.
+INSTALLED = [
+    "armor_rise_1", "yard_step_1", "yard_step_2", "warrior_attack_1",
+    "armor_guard_1", None, "armor_hit_1", "assassin_attack_1", "flesh_2",
+    "assassin_attack_2", "heavy_1", "release_1", "bolt", "pierce_1",
+    "throw_1", "orb", "burst_magic_1", "jaw_ready_1", "jaw_attack_1",
+    "knight_cut_daggers_2", "perfect_1", "knight_effort_1", "knight_cut_sword_1",
+    "knight_slam_1",
+]
+OVERLAYS = {
+    "lightning": ("knight_crackle_1", -6),
+    "greatsword": ("knight_blaze_1", -2),
+    "cast": ("mage_attack_1", -6),
+}
+
+
+def scene(folder, out, installed=False):
     track = np.zeros((frame(LENGTH), 2))
-    for when, pan, db, name, old in SCENE:
-        if folder is None:
+    for (when, pan, db, name, old), take in zip(SCENE, INSTALLED, strict=True):
+        if folder is None or (installed and take is None):
             layers = [original(*settings) for settings in old]
+        elif installed:
+            layers = [original("keep/" + take, 0)]
+            if name in OVERLAYS:
+                extra, offset = OVERLAYS[name]
+                layers.append(original("keep/" + extra, offset))
         else:
             layers = [layer(folder, *settings) for settings in TAKES[name]]
         clip = stack(layers)
@@ -300,18 +321,19 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("recordings", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--installed", action="store_true")
     args = parser.parse_args()
     folder = args.recordings.resolve()
     out = args.output.resolve()
     if out == folder or folder in out.parents:
         parser.error("Keep recordings and output separate")
     out.mkdir(exist_ok=True, parents=True)
-    tracks = [scene(source, out) for source in (None, folder)]
+    tracks = [scene(None, out), scene(folder, out, args.installed)]
     measured = [measure(t) for t in tracks]
     target = min(-18, *(lufs - peak - 2.5 for lufs, peak in measured))
     before, after = [t * gain(target - m[0]) for t, m in zip(tracks, measured)]
     mix = np.vstack([before, np.zeros((frame(GAP), 2)), after])
-    path = out / "aldric-sfx-antes-depois.mp3"
+    path = out / ("aldric-sfx-bancos-finais.mp3" if args.installed else "aldric-sfx-antes-depois.mp3")
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "2",
                     "-i", "pipe:0", "-codec:a", "libmp3lame", "-b:a", "320k", str(path)],
                    input=mix.astype("<f4").tobytes(), check=True)

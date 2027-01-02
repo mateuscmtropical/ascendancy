@@ -236,7 +236,8 @@ func _wake_soul(is_up: bool) -> void:
 
 func _blow(stream: AudioStream, pitch: float) -> void:
 	_puff.restart()
-	_sound.stream = stream
+	var cue := "vanish" if stream == VANISH_SOUND else "reveal"
+	_sound.stream = KeepSounds.pick(_creature, cue, stream)
 	_sound.pitch_scale = pitch
 	_sound.volume_db = VOLUME_DB
 	_sound.play()

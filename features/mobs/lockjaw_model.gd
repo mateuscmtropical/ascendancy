@@ -6,7 +6,6 @@ extends ArtModel
 ## guiados pelo relógio do golpe (CreatureArtist), com as pernas presas ao chão (PlantedLegs).
 
 const MODEL: PackedScene = preload("res://art/creatures/lockjaw/lockjaw.glb")
-## Do chão ao fundo da caixa, em pé.
 const STAND: float = 0.5
 const TOP: float = 1.25
 const RISE_SECONDS: float = 0.28
@@ -127,7 +126,6 @@ func top() -> float:
 	return TOP
 
 
-## O corpo deste instante, delta segundos depois do último.
 func pose(delta: float) -> void:
 	var moved: Vector3 = global_position - _last_spot
 	var is_asleep: bool = _tactics != null and _tactics.is_asleep
@@ -140,6 +138,8 @@ func pose(delta: float) -> void:
 	if _creature != null and _creature.vitals.is_dead():
 		_dead = move_toward(_dead, 1.0, delta * 3.0)
 
+	if _tactics != null and not is_asleep and not is_shut and _dead == 0.0:
+		_tactics.tread(moved)
 	_track_move(delta)
 	_risen = move_toward(_risen, 0.0 if is_asleep or is_shut else 1.0, delta / RISE_SECONDS)
 	_pose_torso(is_asleep, is_shut, delta)

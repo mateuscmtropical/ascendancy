@@ -166,6 +166,8 @@ func rouse() -> void:
 
 	level = HeroLevel.met_by(prey, _info["level"])
 	_enter(State.RISING)
+	if _voice is KnightVoice:
+		_voice.cue(&"rise")
 	_boss_body().perform(RISE_CLIP, BossEntrance.seconds_of(self))
 	_voice.sound(CreatureVoice.Phase.WINDUP)
 
@@ -297,9 +299,8 @@ func _drain_poise(amount: float, author: Node = null) -> void:
 	_boss_body().arm(_weapon)
 	_boss_body().perform(BROKEN_CLIP, BROKEN_SECONDS)
 	if get_parent() != null:
-		BlowSounds.play(
-			get_parent(), BlowSounds.GUARD_BROKEN, global_position + Vector3.UP * 1.3, 3.0
-		)
+		var broken := KeepSounds.pick(self, "armor_break", BlowSounds.GUARD_BROKEN)
+		BlowSounds.play(get_parent(), broken, global_position + Vector3.UP * 1.3, 3.0)
 
 
 func _chase(delta: float) -> void:

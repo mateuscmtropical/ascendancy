@@ -262,6 +262,8 @@ func wound(
 	creature.global_position += body.slid(push * CreatureBody.TUNING.push_of(damage), is_blocked)
 	creature.vitals.take_damage(damage)
 	_fatal_blade = null
+	if damage > 0.0 and not is_blocked and not creature.vitals.is_dead():
+		KeepSounds.hurt(creature)
 
 
 ## The black fire on it hurts without reapplying stagger, knockback or the hit pause.

@@ -7,7 +7,7 @@ extends Node3D
 ## Drawing only. Numbers of Claude, the owner chose none.
 
 const LOOK: Shader = preload("res://features/floor/knight_pyre.gdshader")
-const SOUND: AudioStream = preload("res://art/audio/knight/knight_pyre.tres")
+const SOUND: AudioStream = preload("res://art/audio/keep/knight_pyre.tres")
 ## How loud it is for each metre it is wide (the energy of Destruction.loudness_of).
 const LOUD: float = 55.0
 const SECONDS: float = 1.5

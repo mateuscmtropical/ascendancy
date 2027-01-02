@@ -169,6 +169,8 @@ func landed(move: Dictionary, count: int, combat: PlayerCombat) -> void:
 	if role == ArmorTactics.WARRIOR and not move.has("slams"):
 		FallDust.burst(_creature.get_parent(), ground, DUST_HEIGHT)
 	elif ArtStrike.hits_ground(move, count):
+		if KeepSounds.serves(_creature):
+			BlowSounds.play(_creature.get_parent(), KeepSounds.bank("ground"), ground)
 		# A pancada no chão abre a onda deitada e joga as brasas para cima.
 		ShotContact.bloom(
 			_creature.get_parent(),
@@ -199,7 +201,12 @@ func landed(move: Dictionary, count: int, combat: PlayerCombat) -> void:
 func loosed(from: Vector3, target: Vector3) -> void:
 	if role == ArmorTactics.MAGE:
 		Destruction.boost(
-			Destruction.play_sound_at(THROW_SOUND, from, CreatureArcher.ARROW_ENERGY, self),
+			Destruction.play_sound_at(
+				KeepSounds.pick(_creature, "throw", THROW_SOUND),
+				from,
+				CreatureArcher.ARROW_ENERGY,
+				self
+			),
 			THROW_BOOST_DB
 		)
 

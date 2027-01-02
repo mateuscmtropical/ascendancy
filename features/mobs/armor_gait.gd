@@ -155,7 +155,12 @@ func play_step() -> bool:
 
 	if _step_player == null:
 		_step_player = AudioStreamPlayer3D.new()
-		_step_player.stream = STEP_SOUND
+		var wearer := _body.get_parent() as Creature
+		_step_player.stream = (
+			KeepSounds.bank(KeepSounds.role(wearer) + "_step")
+			if KeepSounds.serves(wearer)
+			else STEP_SOUND
+		)
 		_step_player.bus = Destruction.SOUND_BUS
 		_step_player.volume_db = STEP_VOLUME_DB
 		_step_player.unit_size = STEP_UNIT_SIZE

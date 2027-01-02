@@ -139,7 +139,10 @@ func _on_met(hold: ArmorGuard.Hold, point: Vector3) -> void:
 ## O escudo segurou: vai até o peito e volta, e o fogo dele abre onde o golpe bateu.
 func _hold_up(point: Vector3) -> void:
 	var clang: AudioStreamPlayer3D = BlowSounds.play(
-		_creature.get_parent(), BlowSounds.GUARD, point, BlowSounds.GUARD_VOLUME_DB
+		_creature.get_parent(),
+		KeepSounds.pick(_creature, "armor_guard", BlowSounds.GUARD),
+		point,
+		BlowSounds.GUARD_VOLUME_DB
 	)
 
 	_flash = 1.0
@@ -193,7 +196,12 @@ func _on_broke() -> void:
 		world, at, -ahead, ArmorStrikes.tint_of(_model.role), BROKEN_BLOOM, ShotBloom.Kind.HARD
 	)
 	HitSparks.burst(world, at, -ahead, true, BROKEN_SPARKS)
-	BlowSounds.play(world, BlowSounds.GUARD_BROKEN, at, BROKEN_VOLUME_DB)
+	BlowSounds.play(
+		world,
+		KeepSounds.pick(_creature, "armor_break", BlowSounds.GUARD_BROKEN),
+		at,
+		BROKEN_VOLUME_DB
+	)
 	get_tree().create_timer(KNEE_AT, false).timeout.connect(_kneel)
 
 
@@ -205,7 +213,9 @@ func _kneel() -> void:
 	var knee: Vector3 = _creature.global_position - _creature.global_basis.z * KNEE_BACK
 
 	FallDust.burst(_creature.get_parent(), knee, KNEE_DUST)
-	Destruction.play_sound_at(_model.fall_sound, knee, KNEE_ENERGY, self)
+	Destruction.play_sound_at(
+		KeepSounds.pick(_creature, "armor_knee", _model.fall_sound), knee, KNEE_ENERGY, self
+	)
 
 
 static func _clip_of(clip: StringName) -> Animation:

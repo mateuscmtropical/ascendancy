@@ -33,9 +33,9 @@ const SKY_ASIDE: float = 1.3
 const GLARE: Vector2 = Vector2(7.0, 6.0)
 ## How wide (m) the fire is that bursts out of the middle of the snare.
 const SNARE_PYRE: float = 5.6
-const SNAP: AudioStream = preload("res://art/audio/volt_snap.tres")
-const STRIKE: AudioStream = preload("res://art/audio/volt_strike.wav")
-const THUNDER: AudioStream = preload("res://art/audio/volt_thunder.wav")
+const SNAP: AudioStream = preload("res://art/audio/keep/knight_snap.tres")
+const STRIKE: AudioStream = preload("res://art/audio/keep/knight_strike.tres")
+const THUNDER: AudioStream = preload("res://art/audio/keep/knight_thunder.tres")
 const SNAP_LOUD: float = 40.0
 const BURST_LOUD: float = 400.0
 

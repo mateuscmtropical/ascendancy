@@ -80,6 +80,7 @@ var size: float = 1.0
 ## Pegando no herói, prende os pés dele por isto (s): o orbe de quem foge dele (ArmorShotArts).
 var binds: float = 0.0
 
+var _from_keep: bool = false
 var _hero: PlayerCombat
 var _flare: MeshInstance3D = ShotBloom.flare(COLOR, FLARE_METRES, FLARE_RAYS)
 ## Virado para onde ele vai: a gota, os anéis e os fios saem daqui.
@@ -104,6 +105,7 @@ static func loose(
 	var thrown: ArmorSpells = ArmorSpells.new()
 
 	thrown.caster = from_caster
+	thrown._from_keep = KeepSounds.serves(from_caster)
 	thrown.energy = blow_energy
 	thrown.size = clampf(
 		remap(blow_energy / CreatureArcher.ARROW_ENERGY, SHARES.x, SHARES.y, SIZES.x, SIZES.y),
@@ -148,7 +150,8 @@ static func glow_on(creature: Creature, seconds: float) -> void:
 
 	if creature.is_inside_tree():
 		var spot: Vector3 = creature.global_position + Vector3.UP * HAND_HEIGHT
-		Destruction.play_sound_at(MEND_SOUND, spot, 30.0, creature).pitch_scale = MEND_PITCH
+		var sound := KeepSounds.pick(creature, "mend", MEND_SOUND)
+		Destruction.play_sound_at(sound, spot, 30.0, creature).pitch_scale = MEND_PITCH
 
 
 static func _raise_motes(creature: Creature, seconds: float) -> void:
@@ -235,7 +238,7 @@ func _start_flight() -> void:
 
 	_flight = AudioStreamPlayer3D.new()
 	_flight.name = &"FlightSound"
-	_flight.stream = FLIGHT_SOUND
+	_flight.stream = preload("res://art/audio/keep/orb.wav") if _from_keep else FLIGHT_SOUND
 	_flight.bus = Destruction.SOUND_BUS
 	_flight.volume_db = FLIGHT_DB
 	_flight.unit_size = FLIGHT_UNIT_SIZE
@@ -459,7 +462,7 @@ func _bind() -> void:
 		return
 
 	walker.slow(BOUND_SHARE, binds)
-	ArcaneSnare.bind(walker, binds)
+	ArcaneSnare.bind(walker, binds, KeepSounds.bank("bind") if _from_keep else ArcaneSnare.SOUND)
 
 
 ## Estoura em at; stone, para fora da pedra em que bateu, ou nada: um corpo, ou o ar.
@@ -472,7 +475,10 @@ func _burst(at: Vector3, way: Vector3, stone: Vector3 = Vector3.ZERO) -> void:
 
 	ArcaneBurst.open(get_parent(), at, way, stone, size)
 	Destruction.boost(
-		Destruction.play_sound_at(BURST_SOUND, at, energy, self), BURST_BOOST_DB * size
+		Destruction.play_sound_at(
+			KeepSounds.bank("burst_magic") if _from_keep else BURST_SOUND, at, energy, self
+		),
+		BURST_BOOST_DB * size
 	)
 	_stop_flight()
 	queue_free()

@@ -16,7 +16,7 @@ static func met(
 	if is_blocked and feel != null:
 		feel.fighter.was_blocked = true
 	var weight: CombatFeel.Weight = _effect(
-		creature.get_parent(),
+		creature,
 		context,
 		impact,
 		point,
@@ -81,26 +81,33 @@ static func touch(
 
 
 static func _effect(
-	world: Node,
+	host: Node,
 	context: Node3D,
 	impact: Impact,
 	point: Vector3,
 	matter: BlowSounds.Matter,
 	is_kill: bool
 ) -> CombatFeel.Weight:
+	var target := host as Creature
+	var world := host.get_parent() if target != null else host
 	var feel := BlowFeel.of(context)
 	var is_steel: bool = matter == BlowSounds.Matter.STEEL
 	var weight: CombatFeel.Weight = CombatFeel.Weight.LIGHT
 	var sound: AudioStream
+	var is_chest := target != null and target.species == Creature.Species.LOCKJAW
 
 	# A spell has its own feel and sound (SpellCaster, Fireball): here only the burst.
 	if feel != null:
 		weight = CombatFeel.weight_of(feel.fighter, is_kill, impact.is_critical)
 		sound = BlowSounds.contact_of(feel.fighter, matter, weight)
+		sound = KeepSounds.pick(target, "jaw_hit" if is_chest else "armor_hit", sound)
 		BlowSounds.play(world, sound, point, CombatFeel.VOLUME_BY_WEIGHT[weight])
 
 	if feel != null and is_kill:
-		BlowSounds.play(world, BlowSounds.KILL, point, BlowSounds.KILL_VOLUME_DB)
+		var kill := KeepSounds.pick(
+			target, "jaw_drop" if is_chest else "armor_kill", BlowSounds.KILL
+		)
+		BlowSounds.play(world, kill, point, BlowSounds.KILL_VOLUME_DB)
 
 	# The starter spells burst in their own colour (land_on).
 	if feel != null or not context.has_method(&"land_on"):

@@ -135,6 +135,14 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `wind_vortex.wav` | Whoosh Swirl Spinning (from the site's HQ preview) | Qvantor (Freesound) | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/877983/ |
 | `wind_whirl_loop.wav` | wind whoosh loop (wind woosh loop.ogg) | SketchMan3 | CC0 1.0 | https://opengameart.org/content/wind-whoosh-loop |
 
+### Keep combat effects
+
+`tools_src/compose_keep_foley.py` builds the sounds in `art/audio/keep/` from the recordings below and the following CC0 1.0 recordings already credited with their source links in this file. The edits include trimming, resampling, reversing, filtering, layering, crossfading and level matching.
+
+- Armour, tools and stone use `rpg_chain_01–03`, `rock_breaking` and `ice_block_hit`.
+- Fire and lightning use `fire_crackle`, `fire_whoosh_deep`, `thunder_crash_close` and `welding_sparks`.
+- Effort, pain and Lockjaw use `bandit_grunt_haeldb_1–2`, `bandit_yell_haeldb_1–2` and `creature80_grunt_02/04`.
+
 ### Keep combat audio audition
 
 `tools_src/preview_keep_sfx.py` edits and layers excerpts from these Freesound HQ previews for the proposed effects. The recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The original comparison uses the existing effects credited in this file. No audio from reference games is included.

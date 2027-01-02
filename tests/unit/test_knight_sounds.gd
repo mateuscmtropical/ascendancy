@@ -3,7 +3,7 @@ extends GutTest
 ## cada som parecem o mesmo som, sem variação nenhuma." Compara o que se ouve: quão alto cada faixa
 ## (grave, média, aguda) está a cada trecho de 20 ms. 1 = o mesmo som.
 
-const WAV_PATH: String = "res://art/audio/knight/knight_%s_%d.wav"
+const WAV_PATH: String = "res://art/audio/keep/knight_%s_%d.wav"
 const SLICE_SECONDS: float = 0.02
 ## O primeiro segundo é o que se compara; daí em diante é cauda.
 const SLICES: int = 50

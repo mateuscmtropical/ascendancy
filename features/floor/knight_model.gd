@@ -102,6 +102,7 @@ const GLEAM_AHEAD: float = 0.42
 
 ## How high the leap of now has him (m).
 var risen: float = 0.0
+var fall_sound: AudioStream = preload("res://art/audio/keep/armor_fall.tres")
 
 var _eyes: StandardMaterial3D
 var _light: OmniLight3D = OmniLight3D.new()

@@ -12,7 +12,7 @@ extends Node3D
 ## Something to be heard of it, by the names of KnightVoice.
 signal cued(what: StringName)
 
-const FLIGHT: AudioStream = preload("res://art/audio/knight/knight_flight.tres")
+const FLIGHT: AudioStream = preload("res://art/audio/keep/knight_flight.tres")
 ## Of the clip of the call (tools_src/knight_throne.py), in seconds: from when it shakes, when it is
 ## out of the floor and when it is in his hand.
 const SHAKES: float = 0.75

@@ -75,14 +75,19 @@ func is_staggered() -> bool:
 
 
 ## The raised shield held a blow that travels along blow_direction.
-func hold(blow_direction: Vector3) -> void:
+func hold(blow_direction: Vector3, author: Node = null) -> void:
 	var spot: Vector3 = model.global_transform * GUARD_SPARK_SPOT
 	var flat: Vector3 = Vector3(blow_direction.x, 0.0, blow_direction.z).normalized()
 	var has_other_owner: bool = dodge.is_rolling() or player.is_riding() or player.is_flying
 
 	camera.impulse.strike(blow_direction, TUNING.throw_guard, GUARD_HIT_STOP_SECONDS)
 	HitSparks.burst(player.get_parent(), spot, blow_direction, true)
-	BlowSounds.play(player.get_parent(), BlowSounds.GUARD, spot, BlowSounds.GUARD_VOLUME_DB)
+	BlowSounds.play(
+		player.get_parent(),
+		KeepSounds.pick(author, "guard", BlowSounds.GUARD),
+		spot,
+		BlowSounds.GUARD_VOLUME_DB
+	)
 
 	if has_other_owner or _seconds_left > 0.0 or flat.is_zero_approx():
 		return
@@ -98,14 +103,14 @@ func hold(blow_direction: Vector3) -> void:
 
 
 ## A scratch got through: seen and felt, but the body keeps doing what it was doing.
-func graze(blow_direction: Vector3) -> void:
+func graze(blow_direction: Vector3, author: Node = null) -> void:
 	camera.impulse.strike(blow_direction, TUNING.throw_graze, 0.0)
 	flash.flash(false, HurtFlash.GRAZE_SHARE)
 
 	if player != null and player.get_parent() != null:
 		BlowSounds.play(
 			player.get_parent(),
-			BlowSounds.BLUNT_FLESH,
+			KeepSounds.pick(author, "flesh", BlowSounds.BLUNT_FLESH),
 			player.global_position + Vector3.UP,
 			BlowSounds.GRAZE_VOLUME_DB
 		)
@@ -115,7 +120,7 @@ func graze(blow_direction: Vector3) -> void:
 
 
 ## A blow of damage that travels along blow_direction got through.
-func start(damage: float, blow_direction: Vector3) -> void:
+func start(damage: float, blow_direction: Vector3, author: Node = null) -> void:
 	var is_heavy: bool = damage >= vitals.maximum(Vitals.Pool.HEALTH) * HEAVY_HEALTH_SHARE
 	var flat: Vector3 = Vector3(blow_direction.x, 0.0, blow_direction.z).normalized()
 	var has_other_owner: bool = dodge.is_rolling() or player.is_riding() or player.is_flying
@@ -128,7 +133,11 @@ func start(damage: float, blow_direction: Vector3) -> void:
 	flash.flash(is_heavy)
 	BlowSounds.play(
 		player.get_parent(),
-		BlowSounds.CUT_HEAVY if is_heavy else BlowSounds.BLUNT_FLESH,
+		KeepSounds.pick(
+			author,
+			"heavy" if is_heavy else "flesh",
+			BlowSounds.CUT_HEAVY if is_heavy else BlowSounds.BLUNT_FLESH
+		),
 		player.global_position + Vector3.UP,
 		BlowSounds.HERO_HURT_VOLUME_DB
 	)

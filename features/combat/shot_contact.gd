@@ -88,6 +88,8 @@ static func strike(
 		before - combat.vitals.value(Vitals.Pool.HEALTH)
 		>= combat.vitals.maximum(Vitals.Pool.HEALTH) * PlayerStagger.HEAVY_HEALTH_SHARE
 	)
+	var sound := KeepSounds.pick(shooter, "pierce", BlowSounds.CUT_FLESH)
+	BlowSounds.play(combat.player.get_parent(), sound, at, BlowSounds.HERO_HURT_VOLUME_DB)
 	show_wound(combat, at, impact.direction, tint, is_heavy, kind)
 
 	return combat.answer
@@ -121,7 +123,6 @@ static func show_wound(
 	if is_magic:
 		burst.tint(tint)
 
-	BlowSounds.play(world, BlowSounds.CUT_FLESH, at, BlowSounds.HERO_HURT_VOLUME_DB)
 	bloom(world, at + way * SKIN, way, tint, bloom_size(TUNING.shot_bloom, is_heavy), kind)
 	whiten(combat, tint)
 

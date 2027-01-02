@@ -108,7 +108,7 @@ func deflects(striker: Node, impact: Impact) -> bool:
 	)
 	BlowSounds.play(
 		combat.player.get_parent(),
-		BlowSounds.PERFECT_GUARD,
+		KeepSounds.pick(striker, "perfect", BlowSounds.PERFECT_GUARD),
 		combat.model.to_global(SPARK_AT),
 		LOUD_DB
 	)
@@ -129,7 +129,7 @@ func slip(striker: Node) -> void:
 	HitStop.stop(get_tree(), SLIP_SLOW.x, 0.0, SLIP_SLOW.y)
 	BlowSounds.play(
 		combat.player.get_parent(),
-		BlowSounds.PERFECT_DODGE,
+		KeepSounds.pick(striker, "dodge", BlowSounds.PERFECT_DODGE),
 		combat.player.global_position + Vector3.UP
 	)
 

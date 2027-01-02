@@ -38,14 +38,14 @@ var _grains: CPUParticles3D
 
 
 ## Fecha o laço nos pés de hero por seconds; já preso, só dura mais.
-static func bind(hero: Node3D, seconds: float) -> ArcaneSnare:
+static func bind(hero: Node3D, seconds: float, sound: AudioStream = SOUND) -> ArcaneSnare:
 	var snare: ArcaneSnare = hero.get_node_or_null(NodePath(NODE)) as ArcaneSnare
 
 	if snare == null or snare._is_broken:
 		snare = ArcaneSnare.new()
 		snare.name = NODE
 		hero.add_child(snare)
-		Destruction.play_sound_at(SOUND, hero.global_position, LOUDNESS, hero)
+		Destruction.play_sound_at(sound, hero.global_position, LOUDNESS, hero)
 
 	snare._left = maxf(snare._left, seconds)
 

@@ -80,7 +80,12 @@ func sound(phase: Phase) -> void:
 	if not VoiceBudget.claim(&"creature_%d" % phase, GAP_BY_PHASE.get(phase, 0.0)):
 		return
 
-	_players[phase].stream = stream_for(species, phase)
+	var creature := get_parent() as Creature
+	_players[phase].stream = (
+		KeepSounds.voice(creature, phase)
+		if KeepSounds.serves(creature)
+		else stream_for(species, phase)
+	)
 	_players[phase].play()
 
 

@@ -2,30 +2,32 @@ class_name KnightVoice
 extends CreatureVoice
 ## O som do Cavaleiro renegado (Boss): a armadura a cada passo, o corte de cada arma, o saque, o
 ## aço quando o golpe do herói não entra, o baque no chão, o brado do berserk e a queda. Gravações
-## CC0 do repo, misturadas em tools_src/compose_knight_sounds.py. No lugar do grito de bandido a
+## CC0 do repo, misturadas em tools_src/compose_keep_foley.py. No lugar do grito de bandido a
 ## cada golpe (dono, 21/12: "efeito sonoro é estranho e pouco"), só o fôlego do começo do golpe.
 ## Correndo ou vindo do trono, cada pé soa quando toca o chão (KnightWake). Dono, 28/12: os sons
 ## dele seguem os da luta que ele mandou. Volumes e passada são números do Claude.
 
-const SET_PATH: String = "res://art/audio/knight/knight_%s.tres"
+const SET_PATH: String = "res://art/audio/keep/knight_%s.tres"
 ## Metros andados entre um passo e outro, no tamanho dele, e o quadro que anda mais que JUMP não é
 ## passo (ele foi posto noutro lugar).
 const STRIDE: float = 1.3
 const JUMP: float = 1.0
 ## The fire of the blade in his hands, heard by who is near him: how loud (dB) where it burns whole
 ## and how far (m) that is (owner, 01/01: fire on the great sword).
-const BURNING: AudioStream = preload("res://art/audio/fire_loop.wav")
+const BURNING: AudioStream = preload("res://art/audio/keep/burning.wav")
 const BURNING_DB: float = -14.0
 const BURNING_RAGE_DB: float = 3.0
 const BURNING_RAGE_PITCH: float = 0.82
 const BURNING_SIZE: float = 2.5
 ## Som -> volume (dB) sobre o das vozes.
 const VOLUMES: Dictionary[StringName, float] = {
+	&"rise": 1.0,
 	&"step": -8.0,
 	&"stride": -6.0,
 	&"march": -1.0,
 	&"rush": -1.0,
 	&"effort": -4.0,
+	&"hurt": -3.0,
 	&"cut_daggers": 4.0,
 	&"cut_sword": 3.0,
 	&"crackle": -2.0,
@@ -43,7 +45,7 @@ const VOLUMES: Dictionary[StringName, float] = {
 }
 ## O grito e a queda são da arena inteira.
 const FAR_SOUNDS: Array[StringName] = [
-	&"roar", &"fall", &"slam", &"plant", &"call", &"rip", &"catch", &"march"
+	&"rise", &"roar", &"fall", &"slam", &"plant", &"call", &"rip", &"catch", &"march"
 ]
 const FAR_UNIT_SIZE: float = 14.0
 

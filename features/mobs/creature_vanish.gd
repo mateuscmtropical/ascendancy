@@ -83,6 +83,7 @@ var is_black: bool = false
 ## A cor em que acende o corpo pintado por vértice.
 var painted_glow: Color = Color.WHITE
 
+var _fade_sound: AudioStream = SOUND
 var _materials: Array[BaseMaterial3D] = []
 ## O corpo que o fogo come, em vez do que esmaece.
 var _coals: Array[ShaderMaterial] = []
@@ -108,6 +109,7 @@ func play(
 	var start_scale: Vector3 = body.scale
 	var seconds: float = BURN_SECONDS if is_burned else FADE_SECONDS
 
+	_fade_sound = KeepSounds.pick(body.get_parent(), "fade", SOUND)
 	_meshes = meshes
 	is_black = body.has_meta(BLACK_FIRE)
 	_wisps = body.find_children("*", "PowerWisps", true, false)
@@ -311,7 +313,7 @@ func _play_sound() -> void:
 
 	var sound: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 
-	sound.stream = SOUND
+	sound.stream = _fade_sound
 	sound.volume_db = SOUND_VOLUME_DB
 	sound.bus = SOUND_BUS
 	add_child(sound)

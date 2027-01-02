@@ -412,7 +412,7 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 		return
 
-	var through_shield: float = _through_shield(damage, -impact.direction, level_scale)
+	var through_shield: float = _through_shield(damage, -impact.direction, level_scale, author)
 	var is_held: bool = through_shield < damage
 
 	answer = Answer.HELD if is_held else Answer.HURT
@@ -437,19 +437,21 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 		return
 
 	if is_held:
-		stagger.hold(impact.direction)
+		stagger.hold(impact.direction, author)
 		_flinch()
 	elif damage >= HIT_FLINCH_DAMAGE + poise:
-		stagger.start(damage, impact.direction)
+		stagger.start(damage, impact.direction, author)
 	else:
-		stagger.graze(impact.direction)
+		stagger.graze(impact.direction, author)
 
 
 ## O escudo erguido e virado para o golpe segura SHIELD_CUT do dano, se a estamina pagar. De onde o
 ## golpe vem é o contrário do rumo dele, não a origem: a mordida de um bicho colado passa do peito
 ## e a origem cai atrás das costas. A stamina paga o golpe sem level_scale: a barra dela quase não
 ## cresce com o nível, e o chefe cansaria o escudo em dois golpes.
-func _through_shield(damage: float, toward_attacker: Vector3, level_scale: float) -> float:
+func _through_shield(
+	damage: float, toward_attacker: Vector3, level_scale: float, author: Node = null
+) -> float:
 	var held: float = damage * SHIELD_CUT
 
 	if not timely.faces(toward_attacker):
@@ -459,7 +461,7 @@ func _through_shield(damage: float, toward_attacker: Vector3, level_scale: float
 		if player != null and player.get_parent() != null and model != null:
 			BlowSounds.play(
 				player.get_parent(),
-				BlowSounds.GUARD_BROKEN,
+				KeepSounds.pick(author, "armor_break", BlowSounds.GUARD_BROKEN),
 				model.global_transform * PlayerStagger.GUARD_SPARK_SPOT,
 				BlowSounds.GUARD_VOLUME_DB
 			)

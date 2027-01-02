@@ -20,6 +20,8 @@ var is_asleep: bool = true
 var _switch: DungeonSwitch
 var _shell: StaticBody3D
 var _creature: WeakRef
+var _in_keep: bool = false
+var _walked: float = 0.0
 
 
 func _init() -> void:
@@ -29,10 +31,30 @@ func _init() -> void:
 
 func hunt_of(creature: Creature, usual: Callable) -> Callable:
 	_creature = weakref(creature)
+	_in_keep = KeepSounds.serves(creature)
+	if _in_keep:
+		creature.died.connect(_fall, CONNECT_ONE_SHOT)
 	creature.ready.connect(_shut_up, CONNECT_ONE_SHOT)
 	creature.vitals.changed.connect(_feel)
 
 	return usual
+
+
+func tread(moved: Vector3) -> void:
+	if not _in_keep:
+		return
+	var travel := Vector2(moved.x, moved.z).length()
+	_walked += travel if travel < LockjawModel.RESET_STEP_GAP else 0.0
+	if _walked >= 0.64:
+		_walked = 0.0
+		var creature: Creature = _creature.get_ref()
+		BlowSounds.play(
+			creature.get_parent(), KeepSounds.bank("jaw_step"), creature.global_position, -8.0
+		)
+
+
+func _fall(creature: Creature) -> void:
+	BlowSounds.play(creature.get_parent(), KeepSounds.bank("jaw_fall"), creature.global_position)
 
 
 func sight(_species: Creature.Species) -> float:
@@ -66,6 +88,10 @@ func is_shut() -> bool:
 func _shut_up() -> void:
 	var creature: Creature = _creature.get_ref()
 
+	if not is_asleep and _in_keep:
+		BlowSounds.play(
+			creature.get_parent(), KeepSounds.bank("jaw_attack"), creature.global_position
+		)
 	is_asleep = true
 	creature.set_physics_process(false)
 	creature._body.remove_from_group(TargetLock.GROUP)
@@ -105,6 +131,10 @@ func _bite() -> void:
 
 
 func _wake(creature: Creature) -> void:
+	if _in_keep:
+		BlowSounds.play(
+			creature.get_parent(), KeepSounds.bank("jaw_rise"), creature.global_position
+		)
 	is_asleep = false
 	# A casca só sai da árvore no fim do quadro: até lá ela seguraria o próprio bicho.
 	_shell.collision_layer = 0

@@ -175,6 +175,8 @@ func _arm_for_role() -> void:
 		role = _creature.tactics.role
 		rest_pose = _creature.tactics.rest_pose
 		rank = _creature.tactics.rank
+		if rank != null:
+			fall_sound = KeepSounds.bank("armor_fall")
 
 	main_weapon = MAIN_BY_ROLE.get(role, main_weapon)
 	off_weapon = OFF_BY_ROLE.get(_worn_role(), "")
@@ -316,7 +318,10 @@ func _rouse(is_up: bool) -> void:
 	if is_up:
 		_rise()
 		if is_inside_tree():
-			Destruction.play_sound_at(fall_sound, global_position, 45.0, self).pitch_scale = 0.78
+			var sound := KeepSounds.pick(_creature, "armor_rise", fall_sound)
+			Destruction.play_sound_at(sound, global_position, 45.0, self).pitch_scale = (
+				0.78 if sound == fall_sound else 1.0
+			)
 	else:
 		_take_rest_pose(WAKE_SECONDS)
 

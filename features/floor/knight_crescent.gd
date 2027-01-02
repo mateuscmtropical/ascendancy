@@ -7,7 +7,7 @@ extends Node3D
 ## is high up. Numbers of Claude, the owner chose none.
 
 const LOOK: Shader = preload("res://features/floor/knight_crescent.gdshader")
-const SOUND: AudioStream = preload("res://art/audio/cleave_slash.tres")
+const SOUND: AudioStream = preload("res://art/audio/keep/knight_crescent.tres")
 const SPEED: float = 16.0
 const FARTHEST: float = 13.0
 ## It is let go this far (m) ahead of him: nearer than that it is the blade that hurts.
