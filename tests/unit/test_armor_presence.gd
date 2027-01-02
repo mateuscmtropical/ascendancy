@@ -24,7 +24,7 @@ const RISER: float = 0.3
 const FEWEST_WAYS: int = 5
 const FIRST_HALL: String = "Hall of oaths"
 ## [até onde ele veio pelo tapete (x da planta), quantas estão acordadas].
-const AWAKE_BY_STEP: Array[Array] = [[24.4, 0], [28.0, 2], [36.0, 4], [46.5, 6]]
+const AWAKE_BY_STEP: Array[Array] = [[24.4, 0], [28.0, 2], [36.0, 2], [46.5, 2]]
 ## Passos que bastam para a que o vê dar por ele.
 const NOTICING: int = 4
 
@@ -60,9 +60,10 @@ func test_no_armor_of_the_halls_lets_the_hero_strike_first() -> void:
 		await _run_at_it_from_every_side(listed)
 
 
-## Item 33 (o dono: "só 3 armaduras no começo, poderia ter mais"): são seis, e chegam aos pares,
-## conforme ele avança pelo tapete; quem está na porta ainda escolhe se entra.
-func test_the_first_hall_wakes_its_six_pair_by_pair() -> void:
+## Item 33 (o dono: "só 3 armaduras no começo, poderia ter mais"): são seis; quem está na porta
+## ainda escolhe se entra. Em 02/01 ele achou demais: por mais que avance pelo tapete, acorda só o
+## primeiro par, e cada um dos outros quando o de antes cai (test_hall_seals.gd).
+func test_the_first_hall_wakes_only_its_first_pair_however_far_he_walks() -> void:
 	var band: HallGuards = _halls.guards[FIRST_HALL]
 
 	_hero.global_position = _halls.global_position + Vector3(0.0, 90.0, 0.0)

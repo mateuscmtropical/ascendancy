@@ -82,6 +82,9 @@ var far_sight: float = 0.0
 var is_silent: bool = false
 ## Em que pose ela espera (LivingArmorModel.REST_CLIPS).
 var rest_pose: String = ""
+## Espera a vez dela (HallGuards): nem a vista, nem os passos, nem o chamado das outras a acordam.
+## Só o golpe do herói.
+var is_waiting: bool = false
 ## O peso dela no passo; quem não é armadura arranca e para na hora.
 var drive: ArmorDrive
 ## Quão forte ela é, conforme o lugar que guarda; null, o da espécie.
@@ -199,6 +202,9 @@ static func sees(creature: Creature) -> bool:
 ## cone de visão à frente; nunca com parede ou outro andar no meio.
 static func in_sight(creature: Creature) -> bool:
 	var to_prey: Vector3
+
+	if creature.tactics != null and creature.tactics.is_waiting:
+		return false
 
 	if not sees(creature):
 		return _hears_steps(creature)

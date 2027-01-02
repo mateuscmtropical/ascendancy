@@ -272,6 +272,14 @@ const GATES: Array[Array] = [
 	["Long gallery", Vector3(92.0, 0.0, 7.4), 0.0],
 	["Star chamber", Vector3(55.4, 3.2, -20.0), 90.0],
 ]
+## A que cai atrás do herói quando ele entra num salão com armaduras (HallSeals), no vão por onde
+## ele veio: [cômodo, lugar, giro].
+const SEALS: Array[Array] = [
+	["Hall of oaths", Vector3(23.4, 0.0, 12.0), 90.0],
+	["Crypt", Vector3(60.0, -3.2, 39.4), 0.0],
+	["Long gallery", Vector3(79.4, -3.2, 68.0), 90.0],
+	["Star chamber", Vector3(92.0, 3.2, -3.4), 0.0],
+]
 ## A grade da entrada, por onde se vê o trono: abre quando o herói chega a ele pelo outro lado.
 const SHORT_CUT: Vector3 = Vector3(0.0, 3.2, -0.6)
 const SHORT_CUT_OPENS_IN: String = "Throne hall"

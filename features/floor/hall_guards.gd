@@ -3,7 +3,7 @@ extends Node3D
 ## As armaduras vivas de um salão da masmorra fechada (HallsDressing.GUARDS): nascem uma por quadro
 ## quando o herói entra na masmorra, esperam na pose delas, acordam ao vê-lo e, caídas, não voltam
 ## até a morte do herói ou a vitória. Um bando só por
-## salão: o golpe numa chama as de perto.
+## salão: o golpe numa chama as de perto. No primeiro salão acordam de duas em duas (AT_ONCE).
 
 ## Todas caíram.
 signal fell
@@ -17,6 +17,13 @@ const GRADE_BY_ROOM: Dictionary[String, ArmorRank.Grade] = {
 	"Star chamber": ArmorRank.Grade.STARBOUND,
 }
 
+## Quantas acordam de cada vez: as outras esperam estas caírem. Dono (02/01): "No primeiro nível
+## acho que da pra ser essa quantidade, mas irem sendo ativadas de 2 em duas". Nos outros salões,
+## todas.
+const AT_ONCE: Dictionary[String, int] = {"Hall of oaths": 2}
+## O respiro entre a queda das últimas e o despertar das seguintes.
+const BREATH_SECONDS: float = 1.4
+
 var title: String = ""
 var prey: Node3D
 ## (x, z) do mundo -> altura do piso.
@@ -27,6 +34,8 @@ var path: Callable
 var _band: Array[Creature] = []
 var _unborn: Array = []
 var _left: int = 0
+var _born: int = 0
+var _breath: float = 0.0
 
 
 static func of_room(room_title: String) -> HallGuards:
@@ -39,14 +48,14 @@ static func of_room(room_title: String) -> HallGuards:
 	return guards
 
 
-## Um corpo por quadro: montar um custa de 5 a 13 ms.
-func _process(_delta: float) -> void:
-	if _unborn.is_empty():
+## Um corpo por quadro: montar um custa de 5 a 13 ms. Depois, a vez de cada uma.
+func _process(delta: float) -> void:
+	if not _unborn.is_empty():
+		_raise_one(_unborn.pop_front())
+	elif _band.any(_is_waiting):
+		_keep_turns(delta)
+	else:
 		set_process(false)
-
-		return
-
-	_raise_one(_unborn.pop_front())
 
 
 ## Todas de volta aos postos, as mortas também.
@@ -66,6 +75,8 @@ func dismiss() -> void:
 	_band.clear()
 	_unborn = []
 	_left = 0
+	_born = 0
+	_breath = BREATH_SECONDS
 	set_process(false)
 
 
@@ -76,6 +87,45 @@ func left() -> int:
 
 func band() -> Array[Creature]:
 	return _band
+
+
+## Quem saiu do jogo sem cair (um corpo apagado por fora) não pode deixar o salão trancado.
+func settle() -> void:
+	if _left > 0 and _unborn.is_empty() and not _band.any(is_instance_valid):
+		_band.clear()
+		_left = 0
+		fell.emit()
+
+
+## Acordadas ou prontas para acordar há alguma? As que esperam ficam; senão, o respiro e as
+## seguintes, que vêm por si.
+func _keep_turns(delta: float) -> void:
+	# A que o herói golpeou antes da hora não espera mais.
+	for guard in _band.filter(_is_waiting):
+		if guard.mood() != Creature.Mood.WANDER:
+			guard.tactics.is_waiting = false
+
+	if PlayerCombat.is_fallen(prey) or _band.any(_is_up):
+		_breath = BREATH_SECONDS
+
+		return
+
+	_breath -= delta
+
+	if _breath > 0.0:
+		return
+
+	for guard: Creature in _band.filter(_is_waiting).slice(0, AT_ONCE[title]):
+		guard.tactics.is_waiting = false
+		CreatureRoam.notice(guard)
+
+
+static func _is_waiting(guard: Variant) -> bool:
+	return is_instance_valid(guard) and guard.tactics.is_waiting
+
+
+static func _is_up(guard: Variant) -> bool:
+	return is_instance_valid(guard) and not guard.tactics.is_waiting
 
 
 ## listed: uma linha de HallsDressing.GUARDS.
@@ -95,6 +145,8 @@ func _raise_one(listed: Array) -> void:
 	guard.tactics = ArmorTactics.of_role(role, listed[2])
 	guard.tactics.far_sight = listed[5]
 	guard.tactics.rank = ArmorRank.of(GRADE_BY_ROOM[title])
+	guard.tactics.is_waiting = _born >= AT_ONCE.get(title, _born + 1)
+	_born += 1
 
 	if HallsDressing.STOREY_BY_ROOM.has(title):
 		guard.tactics.storey = HallsDressing.STOREY_BY_ROOM[title]

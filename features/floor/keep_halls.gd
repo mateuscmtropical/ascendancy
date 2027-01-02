@@ -64,6 +64,8 @@ var titles: PlaceTitle = PlaceTitle.new()
 var gloom: KeepGloom = KeepGloom.new()
 ## A porta de luz que se abre no meio do salão dele quando ele cai; a travessia é daqui.
 var portal: KeepPortal = KeepPortal.new()
+## As grades que se fecham atrás dele.
+var seals: HallSeals = HallSeals.new()
 var hero: Node3D
 var doorstep := Vector3.INF
 var portal_open := false
@@ -116,6 +118,12 @@ func furnish() -> void:
 		band.fell.connect(gates[gate[0]].open)
 		rooms[gate[0]].add_child(band)
 
+	for gate: Array in HallsDressing.SEALS:
+		seals.gates[gate[0]] = _hang_gate(gate[0], gate[1], gate[2])
+		seals.gates[gate[0]].lift()
+
+	seals.halls = self
+	add_child(seals)
 	short_cut = _hang_gate(FIRE_ROOM, HallsDressing.SHORT_CUT, 0.0)
 	add_child(portal)
 	add_child(titles)
