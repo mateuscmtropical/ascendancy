@@ -86,7 +86,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 	},
 	&"chain_haul":
 	{
-		"seconds": 5.45,
+		"seconds": 3.49,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -192,33 +192,7 @@ const CLIPS: Dictionary[StringName, Dictionary] = {
 					"foot.L": Vector3(0.07, 0, 0.22)
 				}
 			],
-			# O último o deixa sentado no próprio peso, sem fôlego.
-			[
-				3.4,
-				"out",
-				{
-					"hips": Vector3(-14, 6, 0),
-					"chest": Vector3(-22, 20, 8),
-					"@head": Vector3(-24, 10, 10),
-					"hips_at": Vector3(0.03, -0.1, -0.28),
-					"left": Vector3(0.54, 0.7, -0.1),
-					"foot.R": Vector3(-0.09, 0, -0.3)
-				}
-			],
-			[
-				3.85,
-				"in",
-				{
-					"hips": Vector3(10, 0, 0),
-					"chest": Vector3(32, 0, 0),
-					"@head": Vector3(30, 0, -10),
-					"hips_at": Vector3(0, -0.26, -0.04),
-					"left": Vector3(0.34, 0.42, 0.4),
-					"foot.R": Vector3(-0.07, 0, -0.16)
-				}
-			],
-			[4.5, "ease", {"chest": Vector3(26, 6, 0), "@head": Vector3(24, 8, 8)}],
-			[5.45, "ease", READY],
+			[3.49, "ease", READY],
 		],
 	},
 }

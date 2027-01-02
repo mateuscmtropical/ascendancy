@@ -227,7 +227,7 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 	},
 	&"long_charge":
 	{
-		"seconds": 3.7,
+		"seconds": 2.04,
 		"keys":
 		[
 			[0.0, "ease", READY],
@@ -295,33 +295,8 @@ const STRIKES: Dictionary[StringName, Dictionary] = {
 				}
 			],
 			[1.6, "in", HIT],
-			# Freia nas quatro patas, ofegante: a abertura.
-			[1.85, "out", SKID],
-			[
-				2.3,
-				"ease",
-				{
-					"hips": Vector3(6, 0, 0),
-					"neck": Vector3(12.4, 8, 0),
-					"head": Vector3(7.44, 0, 8),
-					"hips_at": Vector3(0, -0.0744, 0),
-					"forefoot.L": Vector3(0.05, 0, 0.1),
-					"forefoot.R": Vector3(-0.05, 0, 0.06),
-					"hindfoot.L": Vector3(0.04, 0, 0.02),
-					"hindfoot.R": Vector3(-0.04, 0, 0.04)
-				}
-			],
-			[
-				2.7,
-				"ease",
-				{
-					"neck": Vector3(14.88, -8, 0),
-					"head": Vector3(8.68, 0, -8),
-					"hips_at": Vector3(0, -0.0558, 0)
-				}
-			],
-			[3.1, "ease", {"neck": Vector3(12.4, 6, 0), "hips_at": Vector3(0, -0.0682, 0)}],
-			[3.7, "ease", READY],
+			[1.8, "out", SKID],
+			[2.04, "ease", READY],
 		],
 	},
 	&"trample":
