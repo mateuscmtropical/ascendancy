@@ -106,7 +106,9 @@ const LIGHT_ENERGY: float = 1.6
 ## He holds the great sword up for this long before it is let fall, and there it gleams.
 const GLEAM_AHEAD: float = 0.42
 ## The great sword on his shoulder catches fire at these seconds, before he leaps with it.
-const KINDLES: Dictionary[StringName, Array] = {&"waltz_fall": [0.93, 1.2]}
+const KINDLES: Dictionary[StringName, Array] = {
+	&"waltz_fall": [0.93, 1.2], CALL_CLIP: [KnightSwordPost.CAUGHT + 0.05, 2.95]
+}
 
 ## How high the leap of now has him (m).
 var risen: float = 0.0

@@ -18,6 +18,8 @@ const FLIGHT: AudioStream = preload("res://art/audio/knight/knight_flight.tres")
 const SHAKES: float = 0.75
 const RIPS: float = 34.0 / 30.0
 const CAUGHT: float = 76.0 / 30.0
+## He takes it up over his head and brings it down: the point is on the floor then.
+const FALLS: float = 103.0 / 30.0
 ## How much of its fire burns on it while it waits, and how long it takes to come down to it.
 const SMOULDER: float = 0.45
 const COOLS: float = 2.2

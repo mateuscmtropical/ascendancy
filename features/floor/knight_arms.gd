@@ -289,12 +289,10 @@ func _add(
 ) -> void:
 	var order: int = _pieces[kind].size()
 	var trail: BladeTrail = _trail_of(node, trails_in, TRAIL_INNER_SHARE)
-	var look: ShaderMaterial = KnightPower.painted(CUT)
+	var look: ShaderMaterial = cut_of(kind)
 	var blaze: KnightBlaze = KnightBlaze.new(kind)
 	var piece: Dictionary = {"node": node, "hand": hand, "stow": stow}
 
-	look.set_shader_parameter(&"crown", TRAIL_CROWN[kind])
-	look.set_shader_parameter(&"glass_share", GLASS[kind])
 	_dye(look, kind, order)
 	trail.life_seconds = TRAIL_SECONDS[kind]
 	trail.overreach = TRAIL_OVERREACH[kind]
@@ -305,6 +303,22 @@ func _add(
 	piece.merge({"trail": trail, "look": look, "blaze": blaze})
 	piece["stream"] = _line_of(node, trails_in) if kind == SWORD else _thread_of(node, order)
 	_pieces[kind].append(piece)
+
+
+## What a cut of that weapon leaves in the air, before the berserk (SwordFire too).
+static func cut_of(kind: StringName) -> ShaderMaterial:
+	var look: ShaderMaterial = KnightPower.painted(CUT)
+	var power: Vector2 = KnightPower.of(kind, false)
+
+	look.set_shader_parameter(&"crown", TRAIL_CROWN[kind])
+	look.set_shader_parameter(&"glass_share", GLASS[kind])
+	look.set_shader_parameter(&"fire_share", power.x)
+	look.set_shader_parameter(&"volt_share", power.y)
+	look.set_shader_parameter(&"fresh", FANG_COLORS[0])
+	look.set_shader_parameter(&"aged", FANG_AGED[0])
+	look.set_shader_parameter(KnightPower.HUE, 0.0)
+
+	return look
 
 
 ## The colours of its cut, and how much fire and lightning there is in it.

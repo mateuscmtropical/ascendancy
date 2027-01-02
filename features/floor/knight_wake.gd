@@ -113,6 +113,12 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 		"puffs": {0.45: Vector2(2.0, -1.0)},
 		"leaps": 0.45,
 	},
+	# the sword comes to his hand, goes up over his head and comes down burning (owner, 2027-01-02)
+	KnightModel.CALL_CLIP:
+	{
+		"breaks": Vector2(KnightSwordPost.FALLS, 7.2),
+		"wheels": Vector2(KnightSwordPost.CAUGHT + 0.1, KnightSwordPost.FALLS),
+	},
 	&"waltz_reel":
 	{
 		"puffs": {0.47: Vector2(1.2, -1.0), 1.13: Vector2(1.3, 1.0)},
@@ -142,7 +148,6 @@ const FALLS_BY_BLOW: Dictionary[StringName, Dictionary] = {
 		"burns": {0.53: 2.3},
 	},
 }
-const FALL_PUFF: float = 2.2
 const MARK_SECONDS: float = 0.5
 ## Cuts, wave and how open the cross is, of each mark (KnightMark).
 const SLAM_PARTS: Vector3 = Vector3(1.0, 1.0, 0.62)
@@ -169,9 +174,8 @@ const LIGHT_SECONDS: float = 0.35
 const SHARDS: int = 46
 const SHARD_SECONDS: float = 0.6
 const SHAKE: float = 200.0
-## The fire for each metre the great sword breaks the floor, how wide (m) it is where the daggers
-## slam, and how far the lightning under the fire goes, as a share of the mark.
-const PYRE_SHARE: float = 0.85
+## How wide (m) the fire is where the daggers slam, and how far the lightning under the fire goes,
+## as a share of the mark.
 const FANG_PYRE: float = 3.2
 const ROOTS_SHARE: float = 0.42
 ## The lightning of the daggers: how far its roots go (m) where they slam, under his lying turn and
@@ -395,17 +399,12 @@ func _break_floor(blow: Dictionary) -> void:
 	var size: float = blow["breaks"].y
 	var is_raging: bool = _has_both or blow.get("swears", false)
 	var spot: Vector3 = falls_on.call()
-	var color: Color = KnightPower.fire_of(float(is_raging))
-	var impact: KnightImpact = KnightImpact.strike(self, spot, _ahead(), size, color)
+	var impact: KnightImpact = SwordFire.slam(self, spot, _ahead(), size, is_raging)
 
 	impact.shaft.visible = blow.get("has_column", true)
-	KnightPyre.burst(self, spot, _ahead(), size * PYRE_SHARE, is_raging)
 
 	if is_raging and blow.get("has_roots", true):
 		KnightRoots.spread(self, spot, size * ROOTS_SHARE, KnightModel.FURY_COLOR)
-
-	KnightDust.raise(self, spot, FALL_PUFF)
-	Destruction.shake_cameras(spot, SHAKE, self)
 
 
 ## Lightning strikes the floor there and runs out of the spot, so far (m).

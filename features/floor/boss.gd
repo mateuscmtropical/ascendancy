@@ -252,7 +252,9 @@ func take_world_impact(impact: Impact, context: Node3D) -> void:
 
 		return
 
-	boss_vitals.passing = 1.0 if context is PlayerController else _info["magic_share"]
+	var is_of_a_blade: bool = context is PlayerController or context is KnightCrescent
+
+	boss_vitals.passing = 1.0 if is_of_a_blade else _info["magic_share"]
 	boss_vitals.passing *= HeroLevel.boss_share(level)
 	boss_vitals.passing *= BROKEN_SCALE if _state == State.BROKEN else 1.0
 	_health_before = vitals.value(Vitals.Pool.HEALTH)

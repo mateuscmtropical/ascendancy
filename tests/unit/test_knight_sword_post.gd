@@ -99,6 +99,27 @@ func test_called_the_sword_goes_round_him_and_into_his_hand() -> void:
 	assert_eq(_model.arms().in_hand, KnightArms.SWORD)
 
 
+## Owner, 2027-01-02: "ele meio que desce como se fosse um golpe, faltou um efeito de fogo nessa
+## hora".
+func test_he_brings_it_down_in_fire() -> void:
+	_rise()
+	_go_on(0.1)
+	BossVow.start(_boss)
+	_go_on(KnightSwordPost.CAUGHT + 0.3)
+
+	assert_eq(_model.arms().in_hand, KnightArms.SWORD)
+	assert_true(_model.wake().is_wheeling(), "its fire stays in the air as it goes")
+
+	var before: int = _model.wake().find_children("*", "KnightPyre", true, false).size()
+
+	_go_on(KnightSwordPost.FALLS - KnightSwordPost.CAUGHT - 0.2)
+
+	var burst: Array = _model.wake().find_children("*", "KnightPyre", true, false)
+
+	assert_eq(burst.size(), before + 1, "and bursts out of the floor")
+	assert_lt(_point().y - _model.global_position.y, 0.35, "where the point is then")
+
+
 func test_stopped_in_the_middle_of_the_call_he_has_the_sword() -> void:
 	_rise()
 	BossVow.start(_boss)

@@ -84,7 +84,8 @@ static func is_breaking_boar(creature: Creature) -> bool:
 ## The player's hand blows grow with strength and the spells with intelligence
 ## (HeroAttributes.damage_scale), and both with the level (HeroLevel).
 static func damage_of(impact: Impact, energy: float, context: Node) -> float:
-	var is_hand_blow: bool = context is PlayerController
+	# the fire that a blade throws is a blow of it, not a spell
+	var is_hand_blow: bool = context is PlayerController or context is KnightCrescent
 	var floor_energy: float = impact.energy * HAND_BLOW_FLOOR_SHARE if is_hand_blow else 0.0
 	var damage: float = Vitals.damage_from_energy(
 		maxf(energy, floor_energy) if energy > 0.0 else 0.0
@@ -92,7 +93,7 @@ static func damage_of(impact: Impact, energy: float, context: Node) -> float:
 
 	return (
 		damage
-		* (TimelyDefence.scale_of(context) if is_hand_blow else 1.0)
+		* (TimelyDefence.scale_of(BlowAuthor.of(context)) if is_hand_blow else 1.0)
 		* hero_scale(
 			BlowAuthor.of(context),
 			HeroAttributes.Stat.STRENGTH if is_hand_blow else HeroAttributes.Stat.INTELLIGENCE

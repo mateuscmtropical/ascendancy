@@ -81,6 +81,21 @@ func test_the_cut_leaves_the_blade_and_hurts_once_who_stands_in_its_way() -> voi
 	assert_gt(_target.blows[0].direction.z, 0.9, "from where he threw it")
 
 
+## Owner, 2027-01-02: "o projétil está muito lento e deveria ir mais longe".
+func test_it_is_fast_and_hurts_as_much_at_the_end_of_its_way() -> void:
+	var far: Vector3 = Vector3(0.0, 0.0, 26.0)
+
+	assert_gte(KnightCrescent.SPEED, 28.0)
+	assert_true(BossCatalog.moves_in_reach(&"boss_2", 2, 20.0, false).has(&"flying_crescent"))
+	_target.position = far
+	_boss.look_at(far, Vector3.UP, true)
+	KnightCrescent.throw(_hazards, _boss, 1.2, BossHazards.FIRE_ENERGY)
+	_step(0.9)
+
+	assert_eq(_target.blows.size(), 1)
+	assert_almost_eq(_target.blows[0].energy, BossHazards.FIRE_ENERGY, 0.01)
+
+
 func test_one_step_aside_lets_the_upright_cut_go_by() -> void:
 	_perform(&"flying_crescent", 0.9)
 	_target.position.x = 1.6

@@ -78,6 +78,8 @@ var _off_swing: SheathSwing = SheathSwing.new(SheathSwing.RIGHT_LEG)
 ## Weapons sliding into their new place: [weapon, local transform it started from, grip transform].
 var _settling: Array[Array] = []
 var _settle_progress: float = 1.0
+## The hands with a sword that burns (SwordFire).
+var _burning: Array[ItemCatalog.Slot] = []
 ## One empty attachment per bone a weapon can hang from: where that bone was after the modifiers
 ## (the overlay of draw and sheathe) in the last frame; the skeleton's own pose comes before them.
 var _anchors: Dictionary[StringName, BoneAttachment3D] = {}
@@ -153,6 +155,9 @@ func place(
 	if has_tide and main != null:
 		TidewakeSpray.mount(main, _model)
 
+	_light_up(main_trail, main_weapon, main if is_main_in_hand else null)
+	_light_up(off_trail, off_weapon, off if is_off_in_hand else null)
+
 	_draw_ribbon_of(main_trail, main if is_main_in_hand else null)
 	_draw_ribbon_of(off_trail, off if is_off_in_hand and not is_off_a_shield else null)
 	(
@@ -164,6 +169,18 @@ func place(
 			]
 		)
 	)
+
+
+## The sword that burns does it in his hand too, and its cut is of fire (SwordFire).
+func _light_up(trail: BladeTrail, weapon_name: String, weapon: Node3D) -> void:
+	var hand: ItemCatalog.Slot = _trails.find_key(trail)
+	var is_burning: bool = weapon != null and SwordFire.is_on(weapon_name)
+
+	_burning.erase(hand)
+	SwordFire.wrap_ribbon(trail, is_burning)
+
+	if is_burning and SwordFire.mount(weapon, _model, hand) != null:
+		_burning.append(hand)
 
 
 ## The weapons change place: `place_again` puts them there and each one slides in from where it was.
@@ -209,6 +226,9 @@ func cut(fighter: UnarmedFighter, is_cutting: bool) -> void:
 		main_trail.inner_share = 0.21
 		main_trail.life_seconds = 0.18
 		main_trail.shine(1.75)
+
+	for hand in _burning:
+		SwordFire.shape_ribbon(_trails[hand])
 
 	for hand in _trails:
 		if is_cutting and blades.has(hand):
