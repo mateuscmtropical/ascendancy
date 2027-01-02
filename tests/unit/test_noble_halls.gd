@@ -9,6 +9,7 @@ const CAMERA_TOP: float = 3.6
 ## Os panos pendurados nas paredes: nome -> quanto descem abaixo do lugar deles, em tamanho 1.
 const HANGING: Dictionary[String, float] = {"oath_banner_a": 3.78, "oath_banner_b": 3.78}
 const GUARD_ROOM: float = 0.45
+const TILE_AREA: float = 16.0
 
 var _kit: DungeonKit
 var _halls: KeepHalls
@@ -59,6 +60,22 @@ func test_cloth_and_shields_have_their_drawing() -> void:
 			assert_true(spots.all(func(at: Vector2) -> bool: return within.has_point(at)), piece)
 
 	assert_gt(drawn, 0)
+
+
+## As lajes da entrada passavam 13 cm por cima das vizinhas, na mesma altura: a borda serrilhava.
+func test_no_paving_stone_lies_over_another() -> void:
+	for piece: String in _kit._meshes:
+		if "_floor" not in piece:
+			continue
+
+		var mesh: Mesh = _kit.mesh_of(piece)
+		var paved: float = 0.0
+
+		for surface in mesh.get_surface_count():
+			if mesh.surface_get_material(surface) == DungeonSurfaces.of("pavement"):
+				paved += _top_area(mesh.surface_get_arrays(surface))
+
+		assert_between(paved, TILE_AREA * 0.8, TILE_AREA, piece)
 
 
 ## O estandarte da galeria descia a 2,4 m do piso: lutando encostado na parede, tapava a câmera.
@@ -113,3 +130,19 @@ func test_they_take_no_lamp_from_the_game() -> void:
 
 static func _drawn_shaders() -> Array:
 	return [DungeonSurfaces.CLOTH_SHADER, DungeonSurfaces.CANVAS_SHADER]
+
+
+## Quanto das faces deitadas desta superfície se vê de cima (m²).
+static func _top_area(arrays: Array) -> float:
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var area: float = 0.0
+
+	for first in range(0, order.size(), 3):
+		var a: Vector3 = at[order[first]]
+		var b: Vector3 = at[order[first + 1]]
+		var c: Vector3 = at[order[first + 2]]
+
+		area += absf((b - a).cross(c - a).y) * 0.5
+
+	return area
