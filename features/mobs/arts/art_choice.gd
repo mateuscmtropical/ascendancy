@@ -24,7 +24,7 @@ static func of(artist: CreatureArtist, names: Array, is_leaping: bool) -> String
 	for move: StringName in names:
 		var info: Dictionary = artist._moves[move]
 		var reach: Vector2 = info["range"]
-		var is_far: bool = reach.x >= ArtBook.FAR and not is_leaping
+		var is_far: bool = not info.has("shoots") and reach.x >= ArtBook.FAR and not is_leaping
 
 		# O tiro comprido vai até onde o posto dela alcança.
 		if reach.y >= CreatureArcher.ARROW_RANGE:

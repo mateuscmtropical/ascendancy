@@ -60,6 +60,8 @@ const RUNNING_CUT_SPEED: float = 7.0
 const ROLL_CUT_SECONDS: float = 0.25
 ## Depois do último golpe o lutador fica este tempo em guarda antes de relaxar.
 const GUARD_HOLD_SECONDS: float = 3.0
+## Attack-only recovery lock after bouncing off steel or shield (dodge stays open).
+const BOUNCE_LOCK_SECONDS: float = 0.22
 
 @export var windows: AttackWindows = AttackWindows.new()
 @export var freeze: HitFreeze = HitFreeze.new()
@@ -100,7 +102,11 @@ var sprint_requested: Callable
 ## The blow of now is the last one of its combo.
 var is_combo_end: bool = false
 ## Taking a blow (PlayerStagger): no strike starts until the body recovers.
-var is_staggered: bool = false
+var is_staggered: bool = false:
+	set(value):
+		is_staggered = value
+		if value:
+			is_slash_held = false
 ## Rolling (PlayerDodge): an attack asked now waits for the end of the roll.
 var is_rolling: bool = false:
 	set = _set_rolling
@@ -133,6 +139,7 @@ var _is_guard_held: bool = false
 var _rhythm: ComboRhythm = ComboRhythm.new()
 var _is_waiting_for_ground: bool = false
 var _held_seconds: float = 0.0
+var _bounce_lock_left: float = 0.0
 
 
 func _init() -> void:
@@ -156,13 +163,10 @@ func is_blocking() -> bool:
 ## Ergue ou baixa o escudo. Erguer corta o golpe em andamento; baixar deixa a guarda armada.
 func set_blocking(should_block: bool) -> void:
 	_is_guard_held = should_block
-
 	if should_block == _is_blocking:
 		return
-
 	if should_block:
 		cancel()
-
 	_is_blocking = should_block
 	_guard_seconds_left = GUARD_HOLD_SECONDS
 
@@ -258,16 +262,14 @@ func animation_speed_of(move: Move) -> float:
 ## Pede um ataque. Parado, começa já; no meio de um golpe fica guardado e entra assim que der.
 func request_attack(attack: Attack) -> void:
 	_held_seconds = 0.0
-	if _is_attacking or _is_body_taken():
+	if _is_attacking or _bounce_lock_left > 0.0 or _is_body_taken():
 		_next_attack = attack
 		_attack_left = windows.buffer_seconds()
 		_rhythm.press_late()
 		return
-
 	if _rhythm.is_over() or _chain_of(attack) != _chain:
 		_chain_step = 0
 		_route += 1
-
 		_start_move(attack, _opening_move(attack))
 	elif _roll_cut_seconds_left > 0.0:
 		_start_move(attack, _opening_move(attack))
@@ -282,10 +284,8 @@ func _is_body_taken() -> bool:
 ## Interrompe o golpe (pulo, queda, dano) sem passar pelos sinais de acerto.
 func cancel() -> void:
 	_attack_left = 0.0
-
 	if not _is_attacking:
 		return
-
 	_is_attacking = false
 	_is_waiting_for_ground = false
 	_rhythm.open()
@@ -295,36 +295,33 @@ func cancel() -> void:
 func advance(delta: float, input_only: bool = false) -> void:
 	if not is_casting:
 		_attack_left = maxf(0.0, _attack_left - AttackWindows.elapsed(delta))
+	if not HitFreeze.is_held(runner):
+		_bounce_lock_left = maxf(_bounce_lock_left - delta, 0.0)
 	if input_only or _is_body_taken():
 		return
 	if was_blocked and _is_attacking:
 		# O broquel devolve a espada à guarda sem atravessar o defensor.
+		was_blocked = false
 		_is_attacking = false
+		_bounce_lock_left = BOUNCE_LOCK_SECONDS
 		_guard_seconds_left = GUARD_HOLD_SECONDS
 		move_finished.emit()
-
 	_roll_cut_seconds_left = maxf(_roll_cut_seconds_left - delta, 0.0)
 	_held_seconds = _held_seconds + delta if is_slash_held else 0.0
-
 	if _is_light_cut_on_its_way() and _held_seconds >= _heavy_hold_seconds():
 		_start_move(_attack, _heavy_move())
-
 	_rhythm.advance(delta, _can_go_on(), is_staggered)
-
 	if not _is_attacking:
 		_take_next()
 		_guard_seconds_left = maxf(_guard_seconds_left - delta, 0.0)
-
 		return
-
 	# O mergulho começa no alto, parado no quadro de espera.
 	if _is_waiting_for_ground:
 		return
 	_move_seconds += delta * animation_speed_of(_move)
 	_track.advance(maxf(0.0, _move_seconds - _track.current_animation_position))
-	if HitFreeze.is_held(runner) or _take_next():
+	if HitFreeze.is_held(runner) or was_blocked or _take_next():
 		return
-
 	if _move_seconds >= LENGTH_SECONDS_BY_MOVE[_move] or _lets_go():
 		_is_attacking = false
 		_is_blocking = _is_guard_held
@@ -334,17 +331,12 @@ func advance(delta: float, input_only: bool = false) -> void:
 ## The next blow of the combo; late (is_late), its last one at once, and the combo starts over.
 func _go_on(attack: Attack, is_late: bool) -> bool:
 	var chain: Array = _chain_of(attack)
-
 	_chain_step += 1
-
 	if _chain_step % chain.size() == 0:
 		_route += 1
-
 	if is_late and attack != Attack.KICK and _chain_step % chain.size() != 0:
 		_chain_step = chain.size() - 1
-
 		return _start_move(attack, chain[-1], BlowFlourish.Kind.SPIN)
-
 	return _start_move(attack, _next_in_chain(attack))
 
 
@@ -365,6 +357,8 @@ func _can_go_on() -> bool:
 ## The end of a roll lets out what was asked during it.
 func _set_rolling(rolling: bool) -> void:
 	is_rolling = rolling
+	if rolling:
+		is_slash_held = false
 	_roll_cut_seconds_left = 0.0 if rolling else ROLL_CUT_SECONDS
 	if not rolling:
 		_take_next()
@@ -376,7 +370,7 @@ func _set_casting(casting: bool) -> void:
 
 
 func _take_next() -> bool:
-	if _attack_left <= 0.0 or _is_body_taken():
+	if _attack_left <= 0.0 or _bounce_lock_left > 0.0 or was_blocked or _is_body_taken():
 		return false
 	if not _is_attacking:
 		_attack_left = 0.0
@@ -385,7 +379,13 @@ func _take_next() -> bool:
 	if not windows.can_cancel_into_combo(self):
 		return false
 	var early: bool = not _is_chain_open()
-	if not _go_on(_next_attack, _rhythm.is_press_late):
+	var started: bool
+	if _chain_of(_next_attack) != _chain:
+		_chain_step = 0
+		started = _start_move(_next_attack, _next_in_chain(_next_attack))
+	else:
+		started = _go_on(_next_attack, _rhythm.is_press_late)
+	if not started:
 		return false
 	linked_force = ComboRhythm.LINKED_FORCE if early else 1.0
 	return true

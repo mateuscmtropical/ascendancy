@@ -94,6 +94,8 @@ func _raise_one(listed: Array) -> void:
 	guard.is_archer = role == ArmorTactics.ARCHER
 	guard.tactics = ArmorTactics.of_role(role, listed[2])
 	guard.tactics.far_sight = listed[5]
+	if listed[2] == "kneel":
+		guard.tactics.presence = ArmorTactics.KNEEL_PRESENCE
 	guard.tactics.rank = ArmorRank.of(GRADE_BY_ROOM[title])
 
 	if HallsDressing.STOREY_BY_ROOM.has(title):

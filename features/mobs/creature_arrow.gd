@@ -73,6 +73,7 @@ func streak_with(streak: ShotStreak) -> void:
 
 func _ready() -> void:
 	var shaft: MeshInstance3D = MeshInstance3D.new()
+	var way: Vector3 = target - global_position
 
 	if shape == null:
 		shaft.mesh = ArcheryKit.arrow()
@@ -85,8 +86,14 @@ func _ready() -> void:
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(shaft)
 	add_child(_streak)
-	look_at(target, Vector3.UP, true)
-	_velocity = global_position.direction_to(target) * SPEED
+
+	if way.length() > 0.1 and absf(way.normalized().y) < 0.99:
+		look_at(target, Vector3.UP, true)
+
+	_velocity = (
+		(global_position.direction_to(target) if way.length_squared() > 0.0001 else global_basis.z)
+		* SPEED
+	)
 	_hero = ShotContact.hero_in(get_tree())
 
 
