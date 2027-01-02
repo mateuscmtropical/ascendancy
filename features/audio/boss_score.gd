@@ -14,6 +14,7 @@ const MUSIC_OFFSET_DB: float = -3.0
 var track: AudioStream
 var coda: AudioStream
 var is_silent_until_wake: bool = false
+var _opening: AudioStream
 
 
 func is_active() -> bool:
@@ -30,11 +31,22 @@ func desired(world_music: AudioStream) -> AudioStream:
 	return null if is_silent_until_wake else world_music
 
 
+## The previous fight can still save its position while fading out. Ignore it on the
+## first actual playback only. A spell within this fight must still resume the theme.
+func entry_position(stream: AudioStream, saved: float) -> float:
+	if stream != _opening:
+		return saved
+
+	_opening = null
+
+	return 0.0
+
+
 func start(host: Soundscape, stream: AudioStream) -> void:
 	track = stream
 	coda = null
 	is_silent_until_wake = false
-	host._resume_by_stream.erase(stream)
+	_opening = stream
 
 	if host._spell_theme == null:
 		host._play_music(stream, FADE_OUT_SECONDS, FADE_IN_SECONDS)
@@ -46,7 +58,7 @@ func shift(host: Soundscape, stream: AudioStream, sync_from: float) -> void:
 		return
 
 	track = stream
-	host._resume_by_stream.erase(stream)
+	_opening = stream
 
 	if host._spell_theme != null:
 		return
@@ -57,6 +69,7 @@ func shift(host: Soundscape, stream: AudioStream, sync_from: float) -> void:
 		var at: float = current.get_playback_position() - sync_from
 
 		if at < stream.get_length() - 0.1:
+			_opening = null
 			current.stream = stream
 			current.play(at)
 			current.stream_paused = host.is_music_held
@@ -73,13 +86,13 @@ func stop(host: Soundscape, victory_coda: AudioStream, is_fall: bool) -> void:
 
 	track = null
 	coda = victory_coda
+	_opening = victory_coda
 	is_silent_until_wake = victory_coda == null and is_fall
 
 	if host._spell_theme != null:
 		return
 
 	if victory_coda != null:
-		host._resume_by_stream.erase(victory_coda)
 		host._play_music(victory_coda, CODA_OUT_SECONDS, CODA_IN_SECONDS)
 	elif is_silent_until_wake:
 		host._play_music(null, FADE_OUT_SECONDS)

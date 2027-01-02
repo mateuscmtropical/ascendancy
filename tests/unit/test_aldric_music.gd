@@ -73,9 +73,48 @@ func test_fight_start_plays_aldric_opening_from_zero_with_single_player() -> voi
 	assert_true(active.playing)
 	assert_lt(active.get_playback_position(), 2.0, "always starts at the opening, never mid-loop")
 	assert_lte(_playing_count(), 1)
-	assert_almost_eq(
-		active.volume_db, Soundscape.MUSIC_DB + BossScore.MUSIC_OFFSET_DB, 0.15
-	)
+	assert_almost_eq(active.volume_db, Soundscape.MUSIC_DB + BossScore.MUSIC_OFFSET_DB, 0.15)
+
+
+func test_reentering_before_the_fade_ends_restarts_the_opening() -> void:
+	var theme: AudioStream = _fight._boss_music_part("main")
+
+	_enter_arena()
+	await wait_seconds(BossScore.FADE_OUT_SECONDS + BossScore.FADE_IN_SECONDS + 0.15)
+	var first: AudioStreamPlayer = _soundscape._music_players[_soundscape._playing_index]
+
+	first.seek(30.0)
+	assert_gt(first.get_playback_position(), 29.0)
+	_player.position = Vector3(0.0, 0.0, RADIUS + BossFight.TAKEN_AWAY + 2.0)
+	_fight._physics_process(0.016)
+	assert_false(_fight.is_fighting())
+	_fight._physics_process(0.016)
+	_fight.boss.set_physics_process(false)
+	_enter_arena()
+	assert_true(_fight.is_fighting())
+	await wait_seconds(BossScore.FADE_OUT_SECONDS + BossScore.FADE_IN_SECONDS + 0.15)
+
+	var active: AudioStreamPlayer = _soundscape._music_players[_soundscape._playing_index]
+
+	assert_same(active.stream, theme)
+	assert_eq(_playing_count(), 1)
+	assert_lt(active.get_playback_position(), 2.0, "a new fight starts at the opening")
+
+
+func test_a_spell_during_the_same_fight_resumes_the_theme() -> void:
+	_enter_arena()
+	await wait_seconds(BossScore.FADE_OUT_SECONDS + BossScore.FADE_IN_SECONDS + 0.15)
+	_soundscape._music_players[_soundscape._playing_index].seek(30.0)
+	_soundscape.spell_theme(AudioStreamGenerator.new(), true)
+	await wait_seconds(Soundscape.SUDDEN_FADE_SECONDS + 0.1)
+	_soundscape.spell_theme(null)
+	await wait_seconds(Soundscape.THEME_OUT_SECONDS + 0.2)
+
+	var active: AudioStreamPlayer = _soundscape._music_players[_soundscape._playing_index]
+
+	assert_same(active.stream, _fight._boss_music_part("main"))
+	assert_eq(_playing_count(), 1)
+	assert_gte(active.get_playback_position(), 29.0, "the spell did not start another fight")
 
 
 func test_phase_three_escalates_to_choral_climax_without_overlap() -> void:
@@ -154,6 +193,9 @@ func _enter_arena() -> void:
 
 
 func _playing_count() -> int:
-	return _soundscape._music_players.filter(
-		func(player: AudioStreamPlayer) -> bool: return player.playing
-	).size()
+	return (
+		_soundscape
+		. _music_players
+		. filter(func(player: AudioStreamPlayer) -> bool: return player.playing)
+		. size()
+	)

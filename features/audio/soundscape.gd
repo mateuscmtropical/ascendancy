@@ -372,7 +372,7 @@ func _break_in(stream: AudioStream) -> void:
 
 func _enter_music(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	player.stream = stream
-	player.play(_resume_by_stream.get(stream, 0.0))
+	player.play(_boss.entry_position(stream, _resume_by_stream.get(stream, 0.0)))
 	player.stream_paused = is_music_held
 
 
