@@ -50,6 +50,8 @@ const MOVES: Dictionary[StringName, Dictionary] = {
 		"recover": 1.4,
 		"range": Vector2(6.0, 20.0),
 		"spits": Vector4(1.05, 3.0, 1.0, 0.16),
+		# MireArms: termina a terceira golfada (1,37 s) e volta à guarda em 1,55 s.
+		"carry": 0.5,
 		"weight": 1.2,
 		"then": {1: [&"body_flop"], 2: [&"body_flop", &"sink"]},
 	},
