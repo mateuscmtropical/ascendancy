@@ -3,7 +3,8 @@ extends Node3D
 ## O ar em volta da câmera: de dia, pólen e sementes de dente-de-leão boiando devagar com o
 ## vento; de noite, vaga-lumes piscando rente ao chão. Uma caixa de partículas segue a câmera
 ## ativa e as partículas ficam no mundo (passam por ela, não andam junto). A luz do dia
-## (DayNightCycle) decide quanto de cada um aparece; no temporal a chuva leva os dois.
+## (DayNightCycle) decide quanto de cada um aparece; no temporal a chuva leva os dois. Debaixo de
+## teto não há nenhum (Shelter). Dono (02/01), na fortaleza: "por que tem vagalumes na dungeon?"
 
 ## Caixa em volta da câmera onde nascem, em metros (meia largura, meia altura, meia largura).
 const POLLEN_BOX: Vector3 = Vector3(22.0, 6.0, 22.0)
@@ -27,11 +28,18 @@ const FIREFLY_LIFT: float = 1.2
 const STORM_LIMIT: float = 0.3
 ## Menos que isto é nenhum: o emissor some, com o que ainda estava no ar.
 const NONE: float = 0.01
+## De quanto em quanto tempo procura um teto, e em quanto tempo eles se apagam debaixo dele.
+const ROOF_CHECK_SECONDS: float = 0.2
+const ROOF_FADE_SECONDS: float = 0.6
 
 @export var day_night: DayNightCycle
 
 var _pollen: GPUParticles3D = GPUParticles3D.new()
 var _fireflies: GPUParticles3D = GPUParticles3D.new()
+var _roof_wait: float = 0.0
+var _is_under_roof: bool = false
+## 1 a céu aberto, 0 dentro de casa.
+var _openness: float = 1.0
 
 
 func _ready() -> void:
@@ -49,12 +57,14 @@ func _ready() -> void:
 	_process(0.0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var day_amount: float = 1.0
+	var was_indoors: bool = _openness <= 0.0
 	var camera: Camera3D = get_viewport().get_camera_3d()
 
 	if camera != null:
 		global_position = camera.global_position
+		_shelter(camera, delta)
 
 	if day_night != null:
 		day_amount = DayNightCycle.day_amount_for(SkyClock.sun_direction(day_night.time_of_day()).y)
@@ -62,8 +72,33 @@ func _process(_delta: float) -> void:
 
 	_pollen.amount_ratio = day_amount
 	_fireflies.amount_ratio = 1.0 - day_amount
-	_pollen.visible = day_amount > NONE
-	_fireflies.visible = 1.0 - day_amount > NONE
+	_pollen.visible = day_amount > NONE and _openness > 0.0
+	_fireflies.visible = 1.0 - day_amount > NONE and _openness > 0.0
+
+	for emitter: GPUParticles3D in [_pollen, _fireflies]:
+		emitter.transparency = 1.0 - _openness
+
+		# Os de antes ficaram onde ele entrou; lá fora o ar já tem os seus.
+		if was_indoors and emitter.visible:
+			emitter.restart()
+
+
+## Quem atravessa para um lugar fechado (fortaleza, cripta) já não vê nenhum; sob um teto comum,
+## onde a porta ainda mostra o lado de fora, eles se apagam aos poucos.
+func _shelter(camera: Camera3D, delta: float) -> void:
+	_roof_wait -= delta
+
+	if Shelter.is_enclosed(camera):
+		_openness = 0.0
+		_roof_wait = 0.0
+
+		return
+
+	if _roof_wait <= 0.0:
+		_roof_wait = ROOF_CHECK_SECONDS
+		_is_under_roof = Shelter.has_roof_over(camera)
+
+	_openness = move_toward(_openness, float(not _is_under_roof), delta / ROOF_FADE_SECONDS)
 
 
 func _setup(

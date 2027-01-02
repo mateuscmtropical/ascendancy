@@ -36,7 +36,6 @@ const FAR_THUNDER_DB: float = -5.0
 const THUNDER_HUSH_DB: float = -9.0
 const THUNDER_HUSH_SECONDS: float = 5.0
 const ROOF_CHECK_SECONDS: float = 0.25
-const ROOF_HEIGHT: float = 60.0
 const ROOF_FADE_PER_SECOND: float = 4.0
 const SILENT_DB: float = -60.0
 const RAIN_DB: float = -8.0
@@ -233,17 +232,9 @@ func _shelter(camera: Camera3D, delta: float) -> void:
 
 	if _roof_wait <= 0.0:
 		_roof_wait = ROOF_CHECK_SECONDS
-		_is_under_roof = _has_roof_over(camera.global_position)
+		_is_under_roof = Shelter.has_roof_over(camera)
 
 	_openness = move_toward(_openness, float(not _is_under_roof), delta * ROOF_FADE_PER_SECOND)
-
-
-func _has_roof_over(spot: Vector3) -> bool:
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		spot, spot + Vector3.UP * ROOF_HEIGHT, Destruction.WORLD_LAYER
-	)
-
-	return not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _count_down_bolt(camera: Camera3D, delta: float) -> void:
