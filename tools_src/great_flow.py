@@ -13,18 +13,18 @@ from pathlib import Path
 import numpy as np
 
 import two_hands
-from arm_paths import along
+from arm_paths import along, softened, steadied
 from clip_poses import RATE, Pose, Rig, back, ease, slerp, times, write
 from clip_sheet import ROOT, Glb
 from great_blows import AGAIN, ALONE, COMBO, FINISHES
 from great_steps import BLADE, GUARD
 from twin_flow import ANEW, FILE_RATE, FPS, FINISH, HELD, ON, Played, Stance, frames_of, standing_in
-from twin_pose import at_least, blade_of, worst
+from twin_pose import at_least, worst
 from twin_pose import through as passing
 
 CLIPS = ROOT / "art/animations"
-# so heavy a blade neither starts nor stops in less than this, and nor does what the arm takes it off its way (frames)
-WEIGHT, DRIFT = 0.7, 1.6
+# so heavy a blade neither starts nor stops in less than this, and nor does what the arm takes it off its way (s)
+WEIGHT, DRIFT = 0.7 / 30.0, 1.6 / 30.0
 STILL = np.array((0.0, 0.0, 0.0, 1.0))
 
 
@@ -35,30 +35,6 @@ def over_the_ground(hands: np.ndarray, blades: np.ndarray, floor: np.ndarray) ->
         way[:] = np.array((way[0], 0.0, way[2])) / max(np.hypot(way[0], way[2]), 1e-6) * np.sqrt(max(1.0 - high * high, 0.0)) + np.array((0.0, high, 0.0))
 
 
-def softened(rows: np.ndarray, spread: float) -> np.ndarray:
-    """The rows with no jolt shorter than so many frames (30 a second); the first and the last stay where they are."""
-    reach = min(round(3.0 * spread * RATE / 30.0), len(rows) - 1)
-    weights = np.exp(-0.5 * (np.arange(-reach, reach + 1) / (spread * RATE / 30.0)) ** 2)
-    before, after = 2.0 * rows[0] - rows[reach:0:-1], 2.0 * rows[-1] - rows[-2:-reach - 2:-1]
-    longer = np.concatenate((before, rows, after))
-
-    return np.stack([np.convolve(column, weights / weights.sum(), "valid") for column in longer.T], axis=1)
-
-
-def steadied(poses: list, blades: np.ndarray) -> None:
-    """What the arm took the blade off its way, with no jolt: an arm that turns its elbow in the middle of a swing stopped
-    the blade for a frame. The wrist gives the difference."""
-    got = np.array([blade_of(pose, "r")[1] for pose in poses])
-
-    for pose, was, way in zip(poses, got, blades + softened(got - blades, DRIFT)):
-        way = way / np.linalg.norm(way)
-        axis = np.cross(was, way)
-        size = np.linalg.norm(axis)
-
-        if size > 1e-6:
-            pose.bend("hand_r", axis / size, float(np.arctan2(size, was @ way)))
-
-
 def poses_of(rig: Rig, grip: Pose, fingers: Pose, guard: Pose, blow: Played, first: Pose | None) -> list:
     """The blow out of the pose first (none: out of a run or of a dodge) and back to the guard."""
     frames = frames_of(blow.blow.length)
@@ -66,13 +42,13 @@ def poses_of(rig: Rig, grip: Pose, fingers: Pose, guard: Pose, blow: Played, fir
     poses, strike = [pose for pose, _ in told], blow.blow.strike
     hands, elbows, blades = (np.array([ways["r"][at] for _, ways in told]) for at in range(3))
     blades /= np.linalg.norm(blades, axis=1, keepdims=True)
-    blades = softened(blades, WEIGHT)
+    blades = softened(blades, WEIGHT * RATE)
     blades /= np.linalg.norm(blades, axis=1, keepdims=True)
     floor = np.array([float(passing((*blow.blow.floor, (999.0, blow.blow.floor[-1][1])), g)) for g in frames])
     over_the_ground(hands, blades, floor)
     lands = np.array([1.0 - ease(abs(g - strike), 0.6, 3.0) for g in frames]) * (strike > 0)
     along(poses, "r", hands, elbows, blades, RATE, edges=np.ones(len(frames)) * (strike > 0), lands=lands, single=False)
-    steadied(poses, blades)
+    steadied(poses, "r", blades, DRIFT * RATE)
 
     if first:
         met(poses, first, 0)
