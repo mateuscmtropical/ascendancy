@@ -128,6 +128,7 @@ func before_each() -> void:
 	_player.add_animation_library(&"melee", MELEE_LIBRARY)
 	_player.add_animation_library(&"links", MeleePoser.LINKS_LIBRARY)
 	_player.add_animation_library(&"twin_flow", MeleePoser.TWIN_FLOW_LIBRARY)
+	_player.add_animation_library(&"twin_solo", MeleePoser.TWIN_SOLO_LIBRARY)
 	_player.add_animation_library(&"combat", COMBAT_LIBRARY)
 	_player.add_animation_library(&"ual1", UAL1_LIBRARY)
 	_skeleton = body.find_children("*", "Skeleton3D", true, false)[0]

@@ -91,7 +91,7 @@ func test_the_shield_button_strikes_with_the_left_one_of_two_kinds() -> void:
 	assert_has(FighterMoves.CHAIN_BY_MOVESET[FighterMoves.Moveset.STAB], _fighter.current_move())
 	assert_almost_eq(stab.energy, _energy_with(&"adaga"), 0.01, "the dagger's blow, not the axe's")
 	assert_false(_fighter.wields_heavy_weapon(), "the axe does not root the feet here")
-	assert_eq(await _clip_shown(), &"melee/Thrust_Off", "the left arm strikes")
+	assert_eq(await _clip_shown(), &"twin_solo/Thrust_Off", "the left arm strikes")
 
 
 func test_the_cut_button_still_strikes_with_the_right_one() -> void:

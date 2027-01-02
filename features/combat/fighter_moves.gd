@@ -364,25 +364,25 @@ const ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
 	Move.TWIN_MILL: &"twin_flow/Mill",
 }
 ## The left hand's weapon alone does the one-handed blows on its own side, in the same times
-## (tools_src/dual_moves.py, OFF_BLOWS).
+## (tools_src/twin_solo.py).
 const OFF_ANIMATION_BY_MOVE: Dictionary[Move, StringName] = {
-	Move.SLASH_DIAGONAL: &"melee/Slash_Diagonal_Off",
-	Move.SLASH_HORIZONTAL: &"melee/Slash_Horizontal_Off",
-	Move.SLASH_RISING: &"melee/Slash_Rising_Off",
-	Move.SLASH_CHOP: &"melee/Chop_Off",
-	Move.SLASH_CHOP_HIGH: &"melee/Chop_High_Off",
-	Move.SLASH_SMASH: &"melee/Smash_Off",
-	Move.SMASH_SIDE: &"melee/Smash_Side_Off",
-	Move.THRUST: &"melee/Thrust_Off",
-	Move.STAB_QUICK: &"melee/Stab_Quick_Off",
-	Move.THRUST_LONG: &"melee/Thrust_Long_Off",
-	Move.THRUST_RUNNING: &"melee/Thrust_Long_Off",
-	Move.SLICE: &"melee/Slice_Off",
-	Move.SLASH_HEAVY: &"melee/Heavy_Slash_Off",
-	Move.THRUST_HEAVY: &"melee/Heavy_Thrust_Off",
-	Move.SMASH_HEAVY: &"melee/Heavy_Smash_Off",
-	Move.SLASH_RUNNING: &"melee/Run_Slash_Off",
-	Move.SLASH_ROLL: &"melee/Roll_Slash_Off",
+	Move.SLASH_DIAGONAL: &"twin_solo/Slash_Diagonal_Off",
+	Move.SLASH_HORIZONTAL: &"twin_solo/Slash_Horizontal_Off",
+	Move.SLASH_RISING: &"twin_solo/Slash_Rising_Off",
+	Move.SLASH_CHOP: &"twin_solo/Chop_Off",
+	Move.SLASH_CHOP_HIGH: &"twin_solo/Chop_High_Off",
+	Move.SLASH_SMASH: &"twin_solo/Smash_Off",
+	Move.SMASH_SIDE: &"twin_solo/Smash_Side_Off",
+	Move.THRUST: &"twin_solo/Thrust_Off",
+	Move.STAB_QUICK: &"twin_solo/Stab_Quick_Off",
+	Move.THRUST_LONG: &"twin_solo/Thrust_Long_Off",
+	Move.THRUST_RUNNING: &"twin_solo/Thrust_Long_Off",
+	Move.SLICE: &"twin_solo/Slice_Off",
+	Move.SLASH_HEAVY: &"twin_solo/Heavy_Slash_Off",
+	Move.THRUST_HEAVY: &"twin_solo/Heavy_Thrust_Off",
+	Move.SMASH_HEAVY: &"twin_solo/Heavy_Smash_Off",
+	Move.SLASH_RUNNING: &"twin_solo/Run_Slash_Off",
+	Move.SLASH_ROLL: &"twin_solo/Roll_Slash_Off",
 }
 ## Os socos da biblioteca são lentos para um combo; os clipes próprios já saem no tempo certo.
 const ANIMATION_SPEED_BY_MOVE: Dictionary[Move, float] = {

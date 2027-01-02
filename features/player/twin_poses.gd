@@ -1,13 +1,17 @@
 class_name TwinPoses
 extends RefCounted
-## The body with a weapon in each hand (Hold.DUAL), after the power stance of Elden Ring (the way of
-## moving only): both arms low and a little open, standing; trailing behind him, running. The steps
-## he had were the buckler's, the left fist at the chest and both blades up beside his face (the
-## owner, 2027-01-01: "olha esse jeito de andar com 2 espadas que ridículo"). The clips are those of
+## The body with a weapon in each hand (Hold.DUAL), after a man with a blade in each (Cal Kestis, in
+## Star Wars Jedi: Survivor) and the knight of Elden Ring in its power stance, the way of moving
+## only: the arms hang open and both blades go ahead and down, standing or on the move. The steps he
+## had were the buckler's, the left fist at the chest and both blades up beside his face (the owner,
+## 2027-01-01: "olha esse jeito de andar com 2 espadas que ridículo"). The clips are those of
 ## twin.glb (tools_src/dual_steps.py); WeaponPoses, MoveShift and PlayerDodge ask here.
 
-## The ending of the clips for who has a spear in a hand: it does not trail, it goes level at his
-## side with the point ahead.
+const LIBRARY: String = "twin/"
+## The ground (m) his feet cover in a cycle of the walk (WALK.metres in tools_src/dual_steps.py):
+## longer steps than with one weapon.
+const WALK_GROUND: float = 1.6
+## The ending of the clips for who has a spear in a hand: it goes level at his side.
 const SPEARS: String = "_Spears"
 const STANCE_CLIPS: Dictionary[StringName, StringName] = {
 	&"combat/Fight_Idle": &"twin/Guard",

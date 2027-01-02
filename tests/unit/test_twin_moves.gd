@@ -1,5 +1,5 @@
 extends GutTest
-## The blows of both weapons at once (TwinFlow) and of the left one alone (tools_src/dual_moves.py),
+## The blows of both weapons at once (TwinFlow) and of one alone (tools_src/twin_solo.py),
 ## wired to their own clips: each moveset has its combo, its held blow and the ones out of a sprint
 ## and out of a roll; the times are the clips', and two weapons give per second what one gives.
 
@@ -15,9 +15,9 @@ const FOREARMS: Array[StringName] = [&"lowerarm_r", &"lowerarm_l"]
 const MAX_TURN_DEGREES: float = 80.0
 ## How far each hand gets ahead of the pelvis (m) while its blade passes.
 const MIN_AHEAD: float = 0.2
-## Metres the waiting left hand may drift from the guard, seen from the chest: behind the
-## buckler's clips it crossed 31 cm. It waits still beside the ribs, 23 to 24 cm from the guard.
-const MAX_LEFT_DRIFT: float = 0.25
+## Metres the waiting left hand hangs under its shoulder, at the least: it is down at his side, and
+## the buckler's clips hold it up before the chest.
+const LEAST_HANG: float = 0.3
 ## How far the energy a second of two weapons may be from that of one (Claude's number).
 const ENERGY_TOLERANCE: float = 0.06
 
@@ -103,7 +103,7 @@ func test_the_right_weapon_alone_strikes_with_the_left_one_waiting() -> void:
 		clip = _fighter.animation_of(move)
 		assert_string_ends_with(String(clip), "_Dual")
 		_assert_length(move, clip)
-		assert_lt(_left_drift(clip), MAX_LEFT_DRIFT, "%s" % clip)
+		assert_gt(_least_hang(clip), LEAST_HANG, "%s" % clip)
 
 
 ## In some of them one comes down after the other, and the first is already past at the strike.
@@ -191,18 +191,14 @@ func _assert_length(move: FighterMoves.Move, clip: StringName) -> void:
 	)
 
 
-## The furthest the left hand gets from its place in the guard, both measured from the chest.
-func _left_drift(clip: StringName) -> float:
-	var from_the_chest: Callable = func(moment: float, of: StringName) -> Vector3:
-		_poser.pose(of, moment)
+## The least the left hand hangs under its shoulder (m).
+func _least_hang(clip: StringName) -> float:
+	var hang_at: Callable = func(moment: float) -> float:
+		_poser.pose(clip, moment)
 
-		return (
-			_poser.bone_basis(&"spine_03").inverse()
-			* (_poser.bone_origin(WeaponHands.OFF_BONE) - _poser.bone_origin(&"spine_03"))
-		)
-	var home: Vector3 = from_the_chest.call(0.0, &"melee/Dual_Idle")
+		return _poser.bone_origin(&"upperarm_l").y - _poser.bone_origin(WeaponHands.OFF_BONE).y
 
-	return _poser.moments_of(clip).map(from_the_chest.bind(clip)).map(home.distance_to).max()
+	return _poser.moments_of(clip).map(hang_at).min()
 
 
 ## Of one blow or of a combo.
