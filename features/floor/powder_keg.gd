@@ -1,7 +1,7 @@
 class_name PowderKeg
 extends Node3D
-## Um barril de pólvora dos goblins. Parado, acende quando apanha; aceso, chia até estourar, com o
-## anel do estrago no chão (WarnRing). O estouro fere quem estiver perto, seja herói, goblin ou
+## Um barril de pólvora dos goblins. Parado, acende quando apanha. Aceso, chia até estourar.
+## Só o barril do lugar mostra o anel. O estouro fere quem estiver perto, seja herói, goblin ou
 ## chefe. Golpe do herói num barril aceso o manda de volta no rumo do golpe: é o contra-ataque do
 ## capataz (Boss, mini_south), que os joga. Números do Claude.
 
@@ -237,6 +237,9 @@ func _fly() -> void:
 
 func _warn(seconds: float, spot: Vector3 = Vector3.INF) -> void:
 	var where: Vector3 = global_position if spot == Vector3.INF else spot
+
+	if is_thrown:
+		return
 
 	if is_instance_valid(_ring) and spot == Vector3.INF:
 		_ring.queue_free()

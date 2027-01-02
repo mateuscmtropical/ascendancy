@@ -54,7 +54,6 @@ var _back: float = INF
 var _snare: KnightSnare
 var _planted: int = 0
 var _roots: KnightRoots
-var _ring: WarnRing
 var _spot: Vector3
 var _from: Vector3 = Vector3.INF
 var _is_over: bool = false
@@ -131,9 +130,6 @@ func lift() -> void:
 
 	if not _is_over and is_instance_valid(_roots):
 		_roots.flare(0.3)
-
-	if not _is_over and is_instance_valid(_ring):
-		_ring.queue_free()
 
 
 ## A free place so many metres from `hub`, so many degrees round it from where he is, or the first
@@ -299,11 +295,9 @@ func _condemn(clock: float) -> void:
 	if _roots == null:
 		_spot = _floor_of(_boss.prey)
 		_roots = KnightRoots.spread(_world, _spot, radius, _color, INF, _mark.w - clock)
-		_ring = WarnRing.lay(_world, _spot, radius, _mark.w - clock)
 	elif clock < _mark.y:
 		_spot = _floor_of(_boss.prey)
 		_roots.move_to(_spot)
-		_ring.global_position = _spot + Vector3.UP * WarnRing.LIFT
 
 	if clock >= _mark.z:
 		_fall(inverse_lerp(_mark.z, _mark.w, clock))

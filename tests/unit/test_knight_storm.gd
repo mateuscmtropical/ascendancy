@@ -269,9 +269,10 @@ func test_the_mark_follows_the_hero_then_stays_and_he_falls_on_it() -> void:
 	_target.position += Vector3(2.0, 0.0, 0.0)
 	_step(0.1)
 
-	var ring: WarnRing = _thrown("WarnRing")[0]
+	var roots: KnightRoots = _hazards._storm._roots
 
-	assert_almost_eq(ring.global_position.x, _target.global_position.x, 0.01, "it goes with him")
+	assert_eq(_thrown("WarnRing").size(), 0)
+	assert_almost_eq(roots.global_position.x, _target.global_position.x, 0.01, "it goes with him")
 	_step(seconds.y - _boss.move_seconds() + 0.05)
 
 	var marked: Vector3 = _target.global_position

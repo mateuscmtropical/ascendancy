@@ -26,9 +26,6 @@ static func start(boss: Boss) -> void:
 	body.perform(boss._vow.get("clip", Boss.VOW_CLIP), Boss.VOW_BLAST.x)
 	boss._voice.sound(CreatureVoice.Phase.WINDUP)
 
-	if not boss._has_blasted:
-		WarnRing.lay(boss.get_parent(), boss.global_position, Boss.VOW_BLAST.z, Boss.VOW_BLAST.x)
-
 	boss.phase_changed.emit(boss.phase)
 
 

@@ -130,21 +130,23 @@ func test_the_berserk_throws_two_and_they_hurt_more() -> void:
 	assert_almost_eq(_target.blows[0].energy, BossHazards.FIRE_ENERGY * 1.25, 0.01)
 
 
-func test_the_rift_warns_before_each_column_and_runs_past_the_hero() -> void:
-	var rings: Array
-	var last: float
+func test_the_rift_runs_past_the_hero_without_warning_rings() -> void:
+	var count: int = int(KnightMoves.MOVES[&"oath_rift"]["rift"].y)
 
 	_perform(&"oath_rift", 1.4)
-	rings = _thrown("WarnRing")
-	last = rings.map(func(ring: Node3D) -> float: return ring.global_position.z).max()
-
+	assert_eq(_boss._boss_body()._performed, &"held_overhead")
+	assert_eq(_thrown("WarnRing").size(), 0)
 	assert_eq(_thrown("KnightRift").size(), 1)
-	assert_eq(rings.size(), int(KnightMoves.MOVES[&"oath_rift"]["rift"].y))
-	assert_eq(_target.blows.size(), 0, "the ring comes first")
-	assert_gt(last, _target.global_position.z, "to run back in a line is no way out")
+
+	var rift: KnightRift = _thrown("KnightRift")[0]
+
+	assert_eq(rift._spots.size(), count + 1, "the blade and every column")
+	assert_gt(rift._spots[-1].z, _target.global_position.z, "running straight back is no way out")
+	assert_eq(_target.blows.size(), 0, "the crack runs ahead of the fire")
 	_boss.stand_down()
 	_step(1.6)
 
+	assert_eq(rift.find_children("*", "KnightImpact", false, false).size(), count)
 	assert_between(_target.blows.size(), 1, 2, "standing still he is taken")
 	assert_almost_eq(_target.blows[0].energy, BossHazards.FIRE_ENERGY, 0.01)
 

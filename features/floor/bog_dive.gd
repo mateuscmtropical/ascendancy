@@ -1,7 +1,7 @@
 class_name BogDive
 extends RefCounted
 ## O mergulho do Mire (BossHazards, "dives"): ele vira poça, corre rente ao chão para debaixo do
-## herói com as espadas de fora, como barbatana, para, e o anel do tamanho do bote aparece. Dali
+## herói com as espadas de fora, como barbatana, e para de avançar. Dali
 ## até o bote é o tempo de sair. Referência: o Digger de Monster Hunter, a barbatana na areia que
 ## diz onde ele está. Números do Claude.
 
@@ -15,7 +15,6 @@ var _boss: Boss
 var _span: Vector3
 var _strike: Vector4
 var _ripples: int = 0
-var _has_locked: bool = false
 
 
 func _init(boss: Boss, info: Dictionary) -> void:
@@ -32,11 +31,6 @@ func advance(clock: float, delta: float) -> void:
 
 	if clock < _span.y:
 		_glide(clock, delta)
-	elif not _has_locked:
-		_has_locked = true
-		WarnRing.lay(
-			_boss.get_parent(), _boss.global_position, _strike.z, maxf(_strike.x - clock, 0.1)
-		)
 
 
 ## O golpe acabou ou foi cortado.
