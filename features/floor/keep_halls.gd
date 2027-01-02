@@ -15,17 +15,20 @@ signal portal_closed
 ## Pisou um cômodo (HallsPlan.ROOMS).
 signal arrived(title: String)
 
-const KITS: Array[String] = [
-	HallsPlan.KIT,
-	DungeonKit.CASTLE,
-	"res://art/dungeons/keep_kit.glb",
-	KeepWorks.KIT,
-	SealedKeep.GATEHOUSE,
-	"res://art/dungeons/fallen_kit.glb",
-	"res://art/dungeons/sworn_kit.glb",
-	"res://art/dungeons/gallery_kit.glb",
-	HallFlames.KIT,
-]
+const KITS: Array[String] = (
+	[
+		HallsPlan.KIT,
+		DungeonKit.CASTLE,
+		"res://art/dungeons/keep_kit.glb",
+		KeepWorks.KIT,
+		SealedKeep.GATEHOUSE,
+		"res://art/dungeons/fallen_kit.glb",
+		"res://art/dungeons/sworn_kit.glb",
+		"res://art/dungeons/gallery_kit.glb",
+		HallFlames.KIT,
+	]
+	+ NobleHalls.KITS
+)
 const BOSS: StringName = &"boss_2"
 const TITLE: String = "The Forsworn Keep"
 ## O nome que aparece ao pisar cada salão pela primeira vez.
