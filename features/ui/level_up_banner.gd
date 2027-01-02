@@ -22,11 +22,17 @@ const OUTLINE: Color = Color(0.1, 0.07, 0.03, 0.85)
 
 var _level: Label = InventoryStyle.label("", LEVEL_SIZE, InventoryStyle.CREAM, 900)
 var _fade: Tween
+var _active_level: int = 0
+var _deferred_level: int = 0
 
 
 ## The big line ("Level 2").
 func level_text() -> String:
 	return _level.text
+
+
+func is_deferred() -> bool:
+	return _deferred_level > 0
 
 
 ## The banner at the top of the screen: "LEVEL UP" in gold over the new level, between two gold
@@ -62,6 +68,27 @@ func _ready() -> void:
 
 	for side: float in [-1.0, 1.0]:
 		_add_rule(side)
+
+	set_process(false)
+
+
+func _process(_delta: float) -> void:
+	if _deferred_level > 0:
+		if not _is_boss_banner_visible():
+			var level: int = _deferred_level
+			_deferred_level = 0
+			show_level(level)
+
+		return
+
+	if visible and _is_boss_banner_visible():
+		_deferred_level = _active_level
+		_stop_fade()
+		hide()
+		return
+
+	if not visible:
+		set_process(false)
 
 
 func _add_line(line: Label, top: float, height: float) -> void:
@@ -112,12 +139,22 @@ static func _shade_texture() -> GradientTexture2D:
 
 
 ## The banner pops in, holds and goes by itself; a second level while it shows restarts it.
+## Defers while a BossBanner ("VANQUISHED") is visible so the two never overlap.
 func show_level(new_level: int) -> void:
-	if _fade != null:
-		_fade.kill()
+	_active_level = new_level
 
+	if _is_boss_banner_visible():
+		_deferred_level = new_level
+		_stop_fade()
+		hide()
+		set_process(true)
+		return
+
+	_deferred_level = 0
+	_stop_fade()
 	_level.text = "Level %d" % new_level
 	visible = true
+	set_process(true)
 	modulate.a = 0.0
 	scale = Vector2.ONE * START_SCALE
 	_fade = create_tween()
@@ -131,4 +168,31 @@ func show_level(new_level: int) -> void:
 	)
 	_fade.tween_interval(HOLD_SECONDS)
 	_fade.tween_property(self, "modulate:a", 0.0, OUT_SECONDS)
-	_fade.tween_callback(hide)
+	_fade.tween_callback(_finish)
+
+
+## Hides the banner and clears any deferred level-up display.
+func cancel() -> void:
+	_deferred_level = 0
+	_active_level = 0
+	_stop_fade()
+	hide()
+	set_process(false)
+
+
+func _finish() -> void:
+	_active_level = 0
+	hide()
+	set_process(false)
+
+
+func _stop_fade() -> void:
+	if _fade != null:
+		_fade.kill()
+		_fade = null
+
+
+func _is_boss_banner_visible() -> bool:
+	return get_tree().get_nodes_in_group(BossBanner.GROUP).any(
+		func(node: Node) -> bool: return node is CanvasItem and (node as CanvasItem).visible
+	)

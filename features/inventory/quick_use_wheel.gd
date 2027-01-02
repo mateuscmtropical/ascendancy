@@ -42,6 +42,7 @@ const CROWDED_FROM: int = 6
 const CROWDED_ICON_SCALE: float = 0.7
 const CROWDED_LABEL_SIZE: int = 15
 const EMPTY_TEXT_SIZE: int = 26
+const EMPTY_OUTLINE_SIZE: int = 6
 const EMPTY_TEXT_COLOR: Color = Color(1.0, 0.97, 0.9, 0.9)
 ## A cor da fatia é a da barra que o item enche, como no HUD.
 const COLOR_BY_POOL: Dictionary[Vitals.Pool, Color] = {
@@ -91,9 +92,12 @@ func _ready() -> void:
 	_empty.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_empty.add_theme_color_override(&"font_outline_color", RadialDial.OUTLINE_COLOR)
 	_empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_empty.visible = false
 	add_child(_empty)
+	get_viewport().size_changed.connect(_fit)
+	_fit()
 	inventory.changed.connect(_on_inventory_changed)
 
 	if spell_wheel != null:
@@ -381,3 +385,12 @@ func _color_of(item: StringName) -> Color:
 	var pools: Array = ItemCatalog.restores_of(item).keys()
 
 	return COLOR_BY_POOL.get(pools[0], Color.WHITE) if not pools.is_empty() else Color.WHITE
+
+
+func _fit() -> void:
+	var scale_by: float = get_viewport().get_visible_rect().size.y / RadialDial.REFERENCE_HEIGHT
+
+	_empty.add_theme_font_size_override(&"font_size", maxi(roundi(EMPTY_TEXT_SIZE * scale_by), 1))
+	_empty.add_theme_constant_override(
+		&"outline_size", maxi(roundi(EMPTY_OUTLINE_SIZE * scale_by), 1)
+	)

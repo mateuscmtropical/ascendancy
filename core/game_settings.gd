@@ -77,7 +77,7 @@ const LABEL_BY_SETTING: Dictionary[Setting, String] = {
 	Setting.RENDER_SCALE: "Render scale",
 	Setting.REDUCE_FLASHES: "Reduce flashes",
 	Setting.MSAA: "Anti-aliasing (MSAA)",
-	Setting.SCREEN_SPACE_AA: "Smooth edges",
+	Setting.SCREEN_SPACE_AA: "Anti-aliasing (FXAA/SMAA)",
 	Setting.TAA: "Temporal anti-aliasing (TAA)",
 	Setting.SHADOWS: "Shadow quality",
 	Setting.CONTACT_SHADOWS: "Contact shadows",
@@ -251,13 +251,11 @@ func _exit_tree() -> void:
 ## What the menu shows of a section.
 func settings_in(section: Section) -> Array[Setting]:
 	var settings: Array[Setting] = []
-
 	settings.assign(
 		SECTION_BY_SETTING.keys().filter(
 			func(setting: Setting) -> bool: return SECTION_BY_SETTING[setting] == section
 		)
 	)
-
 	return settings
 
 
@@ -318,7 +316,11 @@ func _use_saved_settings_in_main_scene() -> void:
 	var main_scene_path: String = ProjectSettings.get_setting("application/run/main_scene")
 	var current_scene: Node = get_tree().current_scene
 
-	if _is_saving_enabled or current_scene == null or current_scene.scene_file_path != main_scene_path:
+	if (
+		_is_saving_enabled
+		or current_scene == null
+		or current_scene.scene_file_path != main_scene_path
+	):
 		return
 
 	use_saved()
@@ -382,24 +384,18 @@ func _saved_settings_in(config: ConfigFile) -> Array[Setting]:
 
 func _key_of(setting: Setting) -> String:
 	var key: String = Setting.find_key(setting)
-
 	return key + SLIDER_KEY_SUFFIX if is_slider(setting) else key
 
 
 func _apply_all() -> void:
 	for setting in _chosen_options:
-		var applier: Callable = _appliers[setting]
-
-		applier.call(_chosen_options[setting])
+		_appliers[setting].call(_chosen_options[setting])
 
 
 func _monitor_labels() -> PackedStringArray:
 	var labels: PackedStringArray = []
-	var screen_count: int = maxi(DisplayServer.get_screen_count(), 1)
-
-	for screen in screen_count:
+	for screen in maxi(DisplayServer.get_screen_count(), 1):
 		labels.append("Monitor %d" % (screen + 1))
-
 	return labels
 
 
@@ -495,7 +491,5 @@ func _apply_environment_flag(option: int, property: StringName) -> void:
 ## Volume em porcentagem; zero silencia o canal de vez.
 func _apply_volume(option: int, bus_name: StringName) -> void:
 	var bus_index: int = AudioServer.get_bus_index(bus_name)
-	var volume: float = option * PERCENT
-
 	AudioServer.set_bus_mute(bus_index, option == 0)
-	AudioServer.set_bus_volume_db(bus_index, linear_to_db(volume))
+	AudioServer.set_bus_volume_db(bus_index, linear_to_db(option * PERCENT))

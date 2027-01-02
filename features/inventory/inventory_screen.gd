@@ -89,6 +89,7 @@ func _ready() -> void:
 	layer = 20
 	visible = false
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(AdminPanel.MOUSE_GROUP)
 	_icons = ItemIcons.shared_in(self)
 	_grid = BagGrid.new(_icons)
 	_doll = HeroDoll.new(_icons)
@@ -122,16 +123,33 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
-
 	# Abre quando o E sobe: E + clique troca a pegada da arma (WeaponHands), como no Elden Ring.
 	if event.is_action_pressed(TOGGLE_ACTION):
+		if not visible and not _can_open():
+			return
 		get_viewport().set_input_as_handled()
 		WeaponHands.grip_combo_used = visible
 		set_open(false)
 	elif event.is_action_released(TOGGLE_ACTION):
+		if WeaponHands.grip_combo_used:
+			WeaponHands.grip_combo_used = false
+			get_viewport().set_input_as_handled()
+			return
+		if not _can_open():
+			return
 		get_viewport().set_input_as_handled()
-		set_open(not WeaponHands.grip_combo_used)
-		WeaponHands.grip_combo_used = false
+		set_open(true)
+
+
+func is_open() -> bool:
+	return visible
+
+
+func _can_open() -> bool:
+	var player: PlayerController = get_parent() as PlayerController
+	if get_tree().paused or AdminPanel.others_hold_mouse(self):
+		return false
+	return player == null or player.is_input_enabled
 
 
 ## Esc fecha antes do menu de opções ver a tecla.
@@ -273,7 +291,6 @@ func toggle_equip(item: StringName, hand: ItemCatalog.Slot = ItemCatalog.Slot.NO
 static func count_text(shown_tab: ItemCatalog.Tab, count: int) -> String:
 	var places: int = Inventory.BAG_PLACES_BY_TAB.get(shown_tab, 0)
 	var name: String = ItemCatalog.TAB_NAMES[shown_tab]
-
 	return PLACES_TEXT % [name, count, places] if places > 0 else "%s %d" % [name, count]
 
 
@@ -281,15 +298,11 @@ static func count_text(shown_tab: ItemCatalog.Tab, count: int) -> String:
 ## and then the panel says why.
 func drop_chosen() -> void:
 	var owned: int = inventory.count_of(chosen_item)
-
 	if inventory.marks.is_locked(chosen_item) or owned <= 0:
 		return
-
 	if inventory.sellable_count(chosen_item) <= 0:
 		_detail.set_amount_text(WORN_TEXT % owned)
-
 		return
-
 	inventory.remove_item(chosen_item, 1)
 	_sounds.play(InventorySounds.Kind.UNEQUIP)
 
@@ -338,7 +351,6 @@ func choose(item: StringName) -> void:
 ## Whether the item's card in the grid shows the gold "New" tag.
 func shows_new(item: StringName) -> bool:
 	var card: ItemCard = _grid.card_of(item)
-
 	return card != null and card.is_new_shown()
 
 
@@ -473,7 +485,6 @@ func _show_coins(coins: int) -> void:
 func _fit() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var scale: float = screen.y / REFERENCE_SIZE.y
-
 	_root.scale = Vector2(scale, scale)
 	_root.position = Vector2((screen.x - REFERENCE_SIZE.x * scale) * 0.5, 0.0)
 
@@ -483,5 +494,4 @@ func _fit() -> void:
 func _on_card_chosen(item: StringName) -> void:
 	if item != chosen_item:
 		_sounds.play(InventorySounds.Kind.SELECT)
-
 	choose(item)

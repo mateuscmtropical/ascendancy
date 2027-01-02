@@ -7,6 +7,9 @@ extends CanvasLayer
 const ROW_FONT_SIZE: int = 20
 const OPTION_MIN_WIDTH: float = 300.0
 const SLIDER_VALUE_WIDTH: float = 64.0
+const PANEL_MAX_HEIGHT_SHARE: float = 0.86
+const PANEL_MAX_WIDTH_SHARE: float = 0.92
+const PANEL_PREFERRED_SIZE: Vector2 = Vector2(720.0, 680.0)
 const PERCENT_FORMAT: String = "%d%%"
 const OPEN_SOUND: AudioStream = preload("res://art/audio/ui_open.wav")
 const CLOSE_SOUND: AudioStream = preload("res://art/audio/ui_close.wav")
@@ -15,6 +18,7 @@ const CLICK_SOUND: AudioStream = preload("res://art/audio/ui_click.wav")
 var _options_by_setting: Dictionary[GameSettings.Setting, OptionButton] = {}
 var _sliders_by_setting: Dictionary[GameSettings.Setting, HSlider] = {}
 
+@onready var _panel: PanelContainer = $Panel
 @onready var _display_rows: GridContainer = %DisplayRows
 @onready var _graphics_rows: GridContainer = %GraphicsRows
 @onready var _audio_rows: GridContainer = %AudioRows
@@ -33,6 +37,7 @@ func _ready() -> void:
 	}
 
 	hide()
+	add_to_group(AdminPanel.MOUSE_GROUP)
 	visibility_changed.connect(_on_visibility_changed)
 	_resume_button.pressed.connect(hide)
 	_restore_world_button.pressed.connect(_on_restore_world_pressed)
@@ -42,6 +47,13 @@ func _ready() -> void:
 
 	for section in rows_by_section:
 		_add_rows(rows_by_section[section], GameSettings.settings_in(section))
+
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+func is_open() -> bool:
+	return visible
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -56,6 +68,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_fit()
 	_show_chosen_options()
 
 
@@ -83,6 +96,7 @@ func _add_rows(rows: GridContainer, settings: Array[GameSettings.Setting]) -> vo
 		rows.add_child(label)
 		rows.add_child(control)
 		label.text = GameSettings.LABEL_BY_SETTING[setting]
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label.add_theme_font_size_override(&"font_size", ROW_FONT_SIZE)
 		control.custom_minimum_size.x = OPTION_MIN_WIDTH
 
@@ -145,8 +159,26 @@ func _show_slider_value(slider: HSlider) -> void:
 
 
 func _on_visibility_changed() -> void:
-	if not visible:
-		GameSettings.flush_save()
+	if visible:
+		_fit()
+		return
+
+	GameSettings.flush_save()
+
+
+func _fit() -> void:
+	var screen: Vector2 = get_viewport().get_visible_rect().size
+	var min_width: float = _panel.get_combined_minimum_size().x
+	var width: float = minf(
+		maxf(PANEL_PREFERRED_SIZE.x, min_width), screen.x * PANEL_MAX_WIDTH_SHARE
+	)
+	var height: float = minf(PANEL_PREFERRED_SIZE.y, screen.y * PANEL_MAX_HEIGHT_SHARE)
+	var half: Vector2 = Vector2(width, height) * 0.5
+
+	_panel.offset_left = -half.x
+	_panel.offset_right = half.x
+	_panel.offset_top = -half.y
+	_panel.offset_bottom = half.y
 
 
 func _play_interface_sound(sound: AudioStream) -> void:

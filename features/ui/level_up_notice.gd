@@ -27,12 +27,12 @@ const BADGE_INK: Color = Color("4a2f0c")
 const POP_SECONDS: float = 0.22
 const BADGE_GOLD: Color = Color("e8b64c")
 const BADGE_PULSE_SECONDS: float = 0.9
-const PANEL_SIZE: Vector2 = Vector2(820.0, 640.0)
+const PANEL_SIZE: Vector2 = Vector2(920.0, 640.0)
 ## The panel's parts, top to bottom, like the inventory's item panel (InventoryDetail).
 const PANEL_HEADER_HEIGHT: float = 72.0
 const PANEL_ART_HEIGHT: float = 150.0
 const PANEL_FOOTER_HEIGHT: float = 64.0
-const PANEL_SIDE: float = 40.0
+const PANEL_SIDE: float = 60.0
 const PANEL_RARITY: int = 5
 const ROW_HEIGHT: float = 56.0
 const CHANGE_COLUMN_WIDTH: float = 240.0
@@ -118,9 +118,16 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo() or not event.is_action_pressed(TOGGLE_ACTION):
 		return
-
+	if not is_open() and not _can_open():
+		return
 	get_viewport().set_input_as_handled()
 	set_open(not is_open())
+
+
+func _can_open() -> bool:
+	if get_tree().paused or AdminPanel.others_hold_mouse(self):
+		return false
+	return combat == null or combat.player == null or combat.player.is_input_enabled
 
 
 ## Esc fecha o quadro antes do menu de opções ver a tecla.
@@ -197,7 +204,7 @@ func set_open(should_open: bool) -> void:
 	_dim.visible = should_open
 	_blocker.visible = should_open
 	_hold_world_music(should_open)
-	_banner.visible = false
+	_banner.cancel()
 
 	if not should_open:
 		_fanfare.stop()
@@ -252,8 +259,11 @@ func forget_levels() -> void:
 	_seen_level = combat.level
 	_coins_since_seen = 0
 	pending_levels = 0
-	_banner.visible = false
+	_banner.cancel()
 	_badge.visible = combat.unspent_points > 0
+	if combat.unspent_points > 0:
+		var unit: String = "point" if combat.unspent_points == 1 else "points"
+		_badge.tooltip_text = "%d unspent %s" % [combat.unspent_points, unit]
 
 
 func _build_badge() -> void:
@@ -312,8 +322,6 @@ func _build_panel() -> void:
 	var style: StyleBoxFlat = InventoryStyle.box(InventoryStyle.CREAM, 6)
 	var header: Panel = Panel.new()
 	var art: TextureRect = TextureRect.new()
-	var footer: Panel = Panel.new()
-	var footer_style: StyleBoxFlat = InventoryStyle.box(PANEL_FOOTER, 0)
 	var title: Label = InventoryStyle.label("Level Up!", 38, Color.WHITE, 800)
 	var frame: Panel = Panel.new()
 	var frame_style: StyleBoxFlat = InventoryStyle.box(Color.TRANSPARENT, 10)
@@ -321,7 +329,6 @@ func _build_panel() -> void:
 
 	_dim.color = Color(0.0, 0.0, 0.0, PANEL_DIM_ALPHA)
 	_dim.size = REFERENCE_SIZE
-	# Only the shade: _blocker takes the clicks beside the panel.
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.visible = false
 	_root.add_child(_dim)
@@ -331,11 +338,9 @@ func _build_panel() -> void:
 	_panel.position = (REFERENCE_SIZE - PANEL_SIZE) * 0.5
 	_panel.size = PANEL_SIZE
 	_panel.pivot_offset = PANEL_SIZE * 0.5
-	# The open panel keeps its clicks: a click on it must not capture the mouse for the camera.
 	_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	_panel.visible = false
 	_root.add_child(_panel)
-	# A gold line just outside the panel's edge, the frame of the badge's gold.
 	frame_style.border_color = BADGE_GOLD
 	frame_style.set_border_width_all(PANEL_FRAME_WIDTH)
 	frame.add_theme_stylebox_override(&"panel", frame_style)
@@ -377,15 +382,14 @@ func _build_panel() -> void:
 		PANEL_SIDE, body_top + 10.0 + LevelPointRows.ROW_HEIGHT * HeroAttributes.Stat.size()
 	)
 	_table.size = Vector2(PANEL_SIZE.x - PANEL_SIDE * 2.0, ROW_HEIGHT)
-	# No gaps between cells: the line under each row runs the whole width.
 	_table.add_theme_constant_override(&"h_separation", 0)
 	_table.add_theme_constant_override(&"v_separation", 0)
 	_panel.add_child(_table)
-	footer.add_theme_stylebox_override(&"panel", footer_style)
-	footer.position = Vector2(0.0, PANEL_SIZE.y - PANEL_FOOTER_HEIGHT)
-	footer.size = Vector2(PANEL_SIZE.x, PANEL_FOOTER_HEIGHT)
-	_panel.add_child(footer)
-	_footer = footer
+	_footer = Panel.new()
+	_footer.add_theme_stylebox_override(&"panel", InventoryStyle.box(PANEL_FOOTER, 0))
+	_footer.position = Vector2(0.0, PANEL_SIZE.y - PANEL_FOOTER_HEIGHT)
+	_footer.size = Vector2(PANEL_SIZE.x, PANEL_FOOTER_HEIGHT)
+	_panel.add_child(_footer)
 
 
 ## The panel's body: the attribute rows (LevelPointRows) and, under them, the coins in gold.
@@ -407,7 +411,7 @@ func _fill_table() -> void:
 func _fill_footer() -> void:
 	var row: HBoxContainer = HBoxContainer.new()
 	var close: HBoxContainer = InventoryStyle.key_hint(
-		[InputHints.key_of(TOGGLE_ACTION), "Esc"], "close", 18, FOOTER_INK
+		[InputHints.key_of(TOGGLE_ACTION), "Esc"], "Close", 18, FOOTER_INK
 	)
 
 	for old in _footer.get_children():
@@ -423,8 +427,8 @@ func _fill_footer() -> void:
 		row.add_child(
 			InventoryStyle.label(POINTS_TEXT % _rows.points_left(), 20, COINS_ON_CREAM, 900)
 		)
-		row.add_child(InventoryStyle.key_hint(["1-5"], "add", 18, FOOTER_INK))
-		row.add_child(InventoryStyle.key_hint(["Shift"], "remove", 18, FOOTER_INK))
+		row.add_child(InventoryStyle.key_hint(["1-5"], "Add", 18, FOOTER_INK))
+		row.add_child(InventoryStyle.key_hint(["Shift"], "Remove", 18, FOOTER_INK))
 		for button: Button in [
 			LevelPointRows.plan_button("Undo", _rows.undo),
 			LevelPointRows.plan_button("Confirm (Enter)", _rows.confirm),
@@ -438,10 +442,8 @@ func _fill_footer() -> void:
 ## The text of the footer, for the tests ("1 to spend: 1 Health 2 Mana 3 Stamina ...").
 func footer_text() -> String:
 	var words: PackedStringArray = []
-
 	for label: Label in _footer.find_children("*", "Label", true, false):
 		words.append(label.text)
-
 	return " ".join(words)
 
 
@@ -449,19 +451,18 @@ func _on_points_changed() -> void:
 	if is_open():
 		_fill_table()
 
+
 func _add_row(name_text: String, change: String, gain: String, gain_color: Color) -> void:
 	var cells: Array[Label] = [
 		InventoryStyle.label(name_text, 28, InventoryStyle.CREAM_TEXT, 700),
 		InventoryStyle.label(change, 28, InventoryStyle.CREAM_TEXT, 800),
 		InventoryStyle.label(gain, 28, gain_color, 900),
 	]
-
 	cells[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cells[1].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	cells[2].horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	cells[1].custom_minimum_size.x = CHANGE_COLUMN_WIDTH
 	cells[2].custom_minimum_size.x = GAIN_COLUMN_WIDTH
-
 	for cell in cells:
 		cell.custom_minimum_size.y = ROW_HEIGHT
 		cell.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -472,7 +473,6 @@ func _add_row(name_text: String, change: String, gain: String, gain_color: Color
 ## The thin line under each row of the table.
 static func _row_line() -> StyleBoxFlat:
 	var line: StyleBoxFlat = StyleBoxFlat.new()
-
 	line.bg_color = Color.TRANSPARENT
 	line.border_color = ROW_LINE
 	line.border_width_bottom = 2
@@ -482,7 +482,6 @@ static func _row_line() -> StyleBoxFlat:
 ## O quadro entra crescendo de leve e acendendo.
 func _pop_in() -> void:
 	var pop: Tween = _panel.create_tween().set_parallel().set_trans(Tween.TRANS_BACK)
-
 	_panel.scale = Vector2(0.85, 0.85)
 	_panel.modulate.a = 0.0
 	pop.tween_property(_panel, "scale", Vector2.ONE, POP_SECONDS).set_ease(Tween.EASE_OUT)
@@ -492,7 +491,6 @@ func _pop_in() -> void:
 func _fit() -> void:
 	var screen: Vector2 = get_viewport().get_visible_rect().size
 	var scale: float = screen.y / REFERENCE_SIZE.y
-
 	_root.scale = Vector2(scale, scale)
 	_root.position = Vector2((screen.x - REFERENCE_SIZE.x * scale) * 0.5, 0.0)
 	_badge.scale = Vector2(scale, scale)
