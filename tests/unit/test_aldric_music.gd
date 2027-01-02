@@ -73,7 +73,7 @@ func test_fight_start_plays_aldric_opening_from_zero_with_single_player() -> voi
 	assert_true(active.playing)
 	assert_lt(active.get_playback_position(), 2.0, "always starts at the opening, never mid-loop")
 	assert_lte(_playing_count(), 1)
-	assert_almost_eq(active.volume_db, Soundscape.MUSIC_DB + BossScore.MUSIC_OFFSET_DB, 0.15)
+	_assert_fight_volume(active)
 
 
 func test_reentering_before_the_fade_ends_restarts_the_opening() -> void:
@@ -115,6 +115,8 @@ func test_a_spell_during_the_same_fight_resumes_the_theme() -> void:
 	assert_same(active.stream, _fight._boss_music_part("main"))
 	assert_eq(_playing_count(), 1)
 	assert_gte(active.get_playback_position(), 29.0, "the spell did not start another fight")
+	await wait_seconds(Soundscape.MUSIC_FADE_IN_SECONDS)
+	_assert_fight_volume(active)
 
 
 func test_phase_three_escalates_to_choral_climax_without_overlap() -> void:
@@ -128,6 +130,7 @@ func test_phase_three_escalates_to_choral_climax_without_overlap() -> void:
 	var active: AudioStreamPlayer = _soundscape._music_players[_soundscape._playing_index]
 
 	assert_same(active.stream, climax)
+	_assert_fight_volume(active)
 	assert_true(active.playing)
 	assert_lte(_playing_count(), 1)
 
@@ -142,6 +145,7 @@ func test_hero_death_stops_boss_music_without_coda_and_waking_restores_world() -
 	await wait_seconds(BossScore.FADE_OUT_SECONDS + 0.15)
 
 	assert_null(_soundscape._boss.track)
+	assert_eq(_soundscape._boss.gain_db, 0.0)
 	assert_null(_soundscape._boss.coda)
 	assert_true(_soundscape._boss.is_silent_until_wake)
 	assert_eq(_playing_count(), 0, "boss music stops completely on hero death")
@@ -168,6 +172,7 @@ func test_victory_plays_coda_once_then_returns_to_world_music() -> void:
 	var active: AudioStreamPlayer = _soundscape._music_players[_soundscape._playing_index]
 
 	assert_same(active.stream, coda)
+	assert_eq(_soundscape._boss.gain_db, 0.0)
 	assert_same(_soundscape._boss.coda, coda)
 	assert_lte(_playing_count(), 1)
 
@@ -185,6 +190,21 @@ func test_victory_plays_coda_once_then_returns_to_world_music() -> void:
 		_soundscape.music_by_mood[Soundscape.Mood.NIGHT]
 	)
 	assert_lte(_playing_count(), 1)
+
+
+func test_a_different_boss_keeps_the_original_music_level() -> void:
+	_soundscape.start_boss_music(BossFight.MUSIC)
+	await wait_seconds(BossScore.FADE_OUT_SECONDS + BossScore.FADE_IN_SECONDS + 0.15)
+
+	var active: AudioStreamPlayer = _soundscape._music_players[_soundscape._playing_index]
+
+	assert_almost_eq(active.volume_db, Soundscape.MUSIC_DB + BossScore.MUSIC_OFFSET_DB, 0.15)
+
+
+func _assert_fight_volume(active: AudioStreamPlayer) -> void:
+	var usual: float = Soundscape.MUSIC_DB + BossScore.MUSIC_OFFSET_DB
+
+	assert_almost_eq(db_to_linear(active.volume_db - usual), 1.2, 0.01)
 
 
 func _enter_arena() -> void:

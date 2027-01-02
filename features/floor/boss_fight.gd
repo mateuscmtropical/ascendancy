@@ -311,12 +311,13 @@ func _close_arena(coda: AudioStream = null, is_fall: bool = false) -> void:
 func _take_music() -> void:
 	var soundscape: Soundscape = get_tree().get_first_node_in_group(Soundscape.GROUP) as Soundscape
 	var theme: AudioStream = _boss_music_part("main")
+	var gain: float = BossCatalog.of(boss_id).get("music", {}).get("gain", 1.0)
 
 	if soundscape == null:
 		return
 
 	_owns_music = true
-	soundscape.start_boss_music(theme if theme != null else MUSIC)
+	soundscape.start_boss_music(theme if theme != null else MUSIC, gain)
 
 
 func _shift_music(phase: int) -> void:

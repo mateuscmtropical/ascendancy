@@ -45,7 +45,9 @@ func test_the_species_do_not_all_sound_the_same() -> void:
 
 func test_a_close_creature_warns_and_then_strikes() -> void:
 	for species in _fighters():
-		var place: Vector3 = HOAR_STRIKE_DISTANCE if species == Creature.Species.HOARSKULL else CLOSE
+		var place: Vector3 = (
+			HOAR_STRIKE_DISTANCE if species == Creature.Species.HOARSKULL else CLOSE
+		)
 		var creature: Creature = _spawn(species, place, false)
 
 		_heard.clear()
@@ -90,6 +92,23 @@ func test_the_voices_play_on_the_effects_bus() -> void:
 
 	for player in voice.get_children():
 		assert_eq((player as AudioStreamPlayer3D).bus, CreatureVoice.BUS)
+
+
+func test_monster_attacks_stand_out_without_raising_the_master_ceiling() -> void:
+	var voice: CreatureVoice = CreatureVoice.new()
+	var effects: int = AudioServer.get_bus_index(&"Effects")
+	var limiter := AudioServer.get_bus_effect(effects, 0) as AudioEffectHardLimiter
+	var master := AudioServer.get_bus_effect(0, 0) as AudioEffectHardLimiter
+
+	add_child_autofree(voice)
+	assert_true(AudioServer.is_bus_effect_enabled(effects, 0))
+	assert_true(AudioServer.is_bus_effect_enabled(0, 0))
+	assert_eq(master.ceiling_db, -1.0)
+	assert_lte(limiter.ceiling_db, -3.0)
+	assert_eq(limiter.pre_gain_db, 3.0)
+	assert_eq(voice._players[CreatureVoice.Phase.WINDUP].volume_db, 1.0)
+	assert_eq(voice._players[CreatureVoice.Phase.STRIKE].volume_db, 2.0)
+	assert_eq(voice._players[CreatureVoice.Phase.BOWSTRING].volume_db, 3.0)
 
 
 func _assert_phase_set(species: Creature.Species, phase: CreatureVoice.Phase) -> void:
