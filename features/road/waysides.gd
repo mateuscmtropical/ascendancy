@@ -33,6 +33,7 @@ var _day_night: DayNightCycle
 var _listener: Node3D
 var _raised: Dictionary[int, Wayside] = {}
 var _left: float = 0.0
+var _settled_at: Vector2 = Vector2.INF
 
 
 func _init(world_ground: Callable, day_night: DayNightCycle, listener: Node3D) -> void:
@@ -50,12 +51,17 @@ func _process(delta: float) -> void:
 
 	if _left <= 0.0:
 		_left = LOOK_SECONDS
-		look_around(Vector2(_listener.global_position.x, _listener.global_position.z))
+		var focus: Vector3 = _listener.global_position
+		var flat: Vector2 = Vector2(focus.x, focus.z)
+
+		if flat != _settled_at:
+			look_around(flat)
 
 
 ## Desfaz os de longe e monta um: o mais perto dos que faltam.
 func look_around(here: Vector2) -> void:
 	var nearest: WaysidePlan.Spot = null
+	var nearest_distance: float = INF
 
 	for place in WaysidePlan.spots():
 		var away: float = place.at.distance_to(here)
@@ -66,12 +72,16 @@ func look_around(here: Vector2) -> void:
 				_raised[place.number].queue_free()
 				_raised.erase(place.number)
 		elif away < reach + WAKE_ROOM:
-			if nearest == null or away < nearest.at.distance_to(here):
+			if away < nearest_distance:
 				nearest = place
+				nearest_distance = away
 
 	if nearest != null:
 		_raised[nearest.number] = Wayside.new(nearest, ground, _day_night, _listener)
 		add_child(_raised[nearest.number])
+		_settled_at = Vector2.INF  # Ainda pode faltar outro lugar na próxima batida.
+	else:
+		_settled_at = here
 
 
 ## Falta montar algum que daqui já se veria?

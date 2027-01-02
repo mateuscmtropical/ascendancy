@@ -1,0 +1,129 @@
+extends Node
+
+const FA = preload("res://tests/qa_cpu_series/r2reg-fire-a.gd")
+const FB = preload("res://tests/qa_cpu_series/r2reg-fire-b.gd")
+const FC = preload("res://tests/qa_cpu_series/r2reg-fire-c.gd")
+const SA = preload("res://tests/qa_cpu_series/r2reg-shape-a.gd")
+const SB = preload("res://tests/qa_cpu_series/r2reg-shape-b.gd")
+const SC = preload("res://tests/qa_cpu_series/r2reg-shape-c.gd")
+const TA = preload("res://tests/qa_cpu_series/r2reg-tracker-a.gd")
+const TB = preload("res://tests/qa_cpu_series/r2reg-tracker-b.gd")
+const TC = preload("res://tests/qa_cpu_series/r2reg-tracker-c.gd")
+const WA = preload("res://tests/qa_cpu_series/r2reg-forecast-a.gd")
+const WB = preload("res://tests/qa_cpu_series/r2reg-forecast-b.gd")
+const ORDER = [0,1,2,2,1,0,2,0,1,1,0,2]
+const TWOS = [0,1,1,0,1,0,0,1]
+
+func _ready():
+	await get_tree().physics_frame
+	await _tracker()
+	await get_tree().physics_frame
+	_forecast()
+	await get_tree().physics_frame
+	_combat()
+	get_tree().quit()
+
+func _sig(v)->String:
+	return var_to_bytes(v).hex_encode().sha256_text()
+
+func _tracker() -> void:
+	var quest := QuestLog.new()
+	add_child(quest)
+	var trackers = [TA.new(quest),TB.new(quest),TC.new(quest)]
+	for obj in trackers:
+		add_child(obj)
+	# Controls are both empty continuously and accepting/giving up active slots.
+	for population in [0,1,5,13]:
+		for n in QuestCatalog.QUESTS:
+			quest._state[n]=QuestLog.State.ACTIVE if int(n)<population else QuestLog.State.OPEN
+		for ver in ORDER:
+			var t=trackers[ver]
+			var loops:int = 50000 if population==0 else 100
+			var before=Time.get_ticks_usec()
+			for i in loops:
+				if population>0:
+					var id = int(i%population) as QuestCatalog.Quest
+					quest._state[id]=QuestLog.State.READY if i%7==0 else QuestLog.State.ACTIVE
+					quest._progress[id]=i%5
+				t.refresh()
+			var elapsed=Time.get_ticks_usec()-before
+			var records=[]
+			for line:Label in t._list.get_children():
+				records.append([line.text,line.get_theme_color(&"font_color"),line.get_theme_font_size(&"font_size")])
+			records.append([t._list.visible,t._list.position])
+			print("REG ",JSON.stringify(["tracker"+str(population),ver,elapsed,_sig(records)]))
+			# Clear deferred deletions and do not count draw-loop/cleanup time in next sample.
+			await get_tree().process_frame
+			await get_tree().process_frame
+	for t in trackers:
+		t.free()
+	quest.free()
+
+func _forecast() -> void:
+	var forecast = [WA,WB]
+	var imps:Array[Impact]=[]
+	var next=GroundBlast.impact_at(Vector3(3,0,4),80,3200)
+	for j in 23:
+		imps.append(GroundBlast.impact_at(Vector3(j,0,3),72,3000))
+	for ver in TWOS:
+		var f=forecast[ver].new()
+		var seq:Array=[]
+		var imp=imps[0]
+		var before=Time.get_ticks_usec()
+		for i in 150000:
+			if i%48==0:
+				imp=imps[i%23]
+			var result=f.watch(imp,next,20.0,1.0/60.0)
+			if not result.is_empty():
+				seq.append([i,result[0].origin,result[1].origin])
+		print("REG ",JSON.stringify(["watch",ver,Time.get_ticks_usec()-before,_sig(seq)]))
+
+func _combat() -> void:
+	var prey=Node3D.new()
+	add_child(prey)
+	prey.position=Vector3(100,0,100)
+	var creatures:Array[Creature]=[]
+	for i in 45:
+		var c:=Creature.new()
+		c.prey=prey
+		c.ground=func(_x:float,_z:float)->float:return 0.0
+		c.group.assign([c])
+		c.seed_random(110+i)
+		c.process_mode=PROCESS_MODE_DISABLED
+		c.is_varied=false
+		c.species=[Creature.Species.GOBLIN,Creature.Species.SLIME,Creature.Species.BOAR,Creature.Species.WOLF,Creature.Species.SLIME_BRUTE][i%5]
+		add_child(c)
+		c.rotation.y=i*0.46
+		c.scale=Vector3(1,1,0.9+0.37*(i%7))
+		creatures.append(c)
+	var choices=[FA,FB,FC]
+	var space=get_viewport().world_3d.direct_space_state
+	for group in ["empty","spread","close"]:
+		for i in 45:
+			var c=creatures[i]
+			if group=="empty":c.remove_from_group(Destruction.WORLD_IMPACT_GROUP)
+			elif group=="spread":c.add_to_group(Destruction.WORLD_IMPACT_GROUP)
+			c.position=Vector3((i%9-4)*(26 if group=="spread" else 1.5),0,(floori(i/9.0)-2)*(45 if group=="spread" else 1.5))
+		for ver in ORDER:
+			var fn=choices[ver]
+			var found=[]
+			var before=Time.get_ticks_usec()
+			for i in 4000:
+				var start=Vector3(-6,0.45+0.35*(i%3),((i%29)-14)*0.25)
+				var hit=fn.first_hit(space,get_tree(),start,start+Vector3(12,0,0.13),0.35+0.03*(i%12),creatures[i%45])
+				if not hit.is_empty():
+					found.append([i,hit.collider.get_index(),hit.position,hit.normal])
+			print("REG ",JSON.stringify(["projectiles_"+group,ver,Time.get_ticks_usec()-before,_sig(found)]))
+	# Check the call into unchanged _axis from melee and impact code in addition to swept hits.
+	var shapes=[SA,SB,SC]
+	var impact=GroundBlast.impact_at(Vector3(2,0,3),72,3000)
+	for ver in ORDER:
+		var shape=shapes[ver]
+		var q:=Vector3.ZERO
+		var before=Time.get_ticks_usec()
+		for i in 40000:
+			q+=shape.point_toward(creatures[i%45],impact)
+		print("REG ",JSON.stringify(["melee_axis",ver,Time.get_ticks_usec()-before,_sig(q)]))
+	for c in creatures:
+		c.free()
+	prey.free()

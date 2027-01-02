@@ -1,0 +1,904 @@
+dono	subsistema	arquivo	blob_controle	funcoes	callbacks	chamadas_amostradas	maior_ms_inclusivo_por_quadro	indicadores_estaticos	natureza_da_evidencia
+B	core	core/game_exit.gd	34d057b9da2a0e4eabff45cca66662422ba5ec20	4	_ready,_notification	0	0.0		estático; custo individual não medido
+B	core	core/game_settings.gd	cc84917a47950e28bfe0cfcad4bc8387a8fc8051	34	_init,_ready,_exit_tree	0	0.0	listas:4;recursos:1	estático; custo individual não medido
+B	core	core/input_hints.gd	97223f4c9f86c76b544ba92a2f0b90aca957c4cc	2		0	0.0		estático; custo individual não medido
+B	features/audio	features/audio/ambient_calls.gd	2f614510844c67d22987725e2ea54843267777e9	3	_ready	0	0.0		estático; custo individual não medido
+B	features/audio	features/audio/animal_sounds.gd	cb5055afb943051acab9b69c834feadff8604316	8	_ready,_physics_process	63015	0.038	distancia:2	callback observado
+B	features/audio	features/audio/cleave_hearing.gd	213f55a918b80ffbaeeeee44081305cbe4493f47	12	_ready,_process,_exit_tree	226	0.004		callback observado
+B	features/audio	features/audio/explosion_hearing.gd	aaa538b55158067c16c887b752e11dd10a4f1bb6	42	_ready,_process,_exit_tree	1843	0.031		callback observado
+B	features/audio	features/audio/fireball_hearing.gd	80e9a5a8943d61bec2bcd146d251b557bee71c1c	7	_ready,_process,_exit_tree	0	0.0		estático; custo individual não medido
+B	features/audio	features/audio/footstep_player.gd	2777d22183fa94e05fabd47f192643b3fb80944d	4	_ready,_physics_process	93600	0.046	distancia:1	callback observado
+B	features/audio	features/audio/ground_surface.gd	304249647fefb4dcaaab9993596d0be1aef17b0e	1		0	0.0		estático; custo individual não medido
+B	features/audio	features/audio/soundscape.gd	e74f0b80433c464d7d2bbb83e206a1164f73a0cd	28	_ready,_process	0	0.0		reservado/leitura
+B	features/audio	features/audio/tag_ground_surfaces.gd	cedbd7b4adf30261c7d6bab3bd4a381e4eb6a84d	2		0	0.0	arvore:1	estático; custo individual não medido
+B	features/audio	features/audio/voice_budget.gd	65260d9e4245c6c0bb9d4eb7665a1acfb18744c9	2		0	0.0		estático; custo individual não medido
+B	features/audio	features/audio/water_voices.gd	f060078a1a27e0851d453b0f0befb206bfaa1a28	7	_ready,_process	6236	0.013	distancia:1	callback observado
+A	features/barrow	features/barrow/barrow_basket.gd	d17a69dcdee247e8cb2708c1f3cd25a3279519ab	6	_init	0	0.0	recursos:2;distancia:2	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_body.gd	90f1eddd62fb031c5c9958f7f1e0f097ed6a6bdb	14	_init	0	0.0	arvore:2;listas:1;recursos:2;distancia:1	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_door.gd	5eb756530ec37cd44ef304191696614aa3fd7b3b	4	_init	0	0.0		estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_fair.gd	82e5a83154373c9f1e0894794c331d518f2802b5	13	_init,_ready	0	0.0	recursos:5	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_gait.gd	c8ee687d70542ad4468da6d36a3f45b89473f530	6		0	0.0	distancia:2	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_greens.gd	29b199a10b2619d00fe3f484d7a7aecb05884f5a	4	_init	0	0.0	listas:1;envio_visual:1	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_halts.gd	0d0f4a3f66f12c63bc02b7a422200c90c64b73a0	7	_init,_ready,_process	6236	0.003	recursos:2;distancia:1	callback observado
+A	features/barrow	features/barrow/barrow_hide.gd	c651432f257343d2bed74ae378396e7b94711543	2	_enter_tree	0	0.0		estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_hull.gd	f4c143cff27d3bc33b65d43624d1dd4e9dc5fe5f	11		0	0.0	arvore:2;recursos:4;distancia:2	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_raid.gd	ba1368e348c4b1f40682b8ccf267edd723c0eee7	5		0	0.0	listas:1;distancia:1	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_rhyme.gd	7422abf001e0019e72faf71b5ba802356c8c1a42	6	_init	0	0.0	recursos:2	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_road.gd	7305b0fa8d6c3f3654212bdaf2ada2f04b24ab69	4	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_room.gd	43a3f1df56bf95d7c4284375e6cc02d419c53552	3		0	0.0	distancia:1	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_stowaway.gd	226bcc3ce2fd9eaa12436c693259349747de15dd	20	_init,_enter_tree,_process	6236	0.005	arvore:3;recursos:5	callback observado
+A	features/barrow	features/barrow/barrow_ticks.gd	122fe88bd8330c4cf1434cbcd4118b57b658604c	4	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/barrow	features/barrow/barrow_timetable.gd	edc7dd7c392c87838687127d8416f3494da85d06	7	_init	0	0.0		estático; custo individual não medido
+A	features/barrow	features/barrow/old_barrow.gd	8050241f1e6bc1051ebd7b7c3857e9abf191b2ba	18	_init,_ready,_physics_process	6240	0.382	distancia:1	callback observado
+B	features/boot	features/boot/boot.gd	b6251259a77a6568aa3c9d01dd325dd3297a6784	10	_ready	0	0.0	listas:1;recursos:2	estático; custo individual não medido
+B	features/boot	features/boot/loading_screen.gd	2ab4bd33ef90d6870bf9c79f2388b486c0a15831	11	_ready,_process	0	0.0		estático; custo individual não medido
+B	features/boot	features/boot/render_primer.gd	8a9c123fe0e56d6835583183b50d1a7b5f96668c	5	_init,_ready	0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/area_spell.gd	f1e74b670ae83290fb752352b19feb1a839842ff	14	_ready	0	0.0	distancia:3	estático; custo individual não medido
+B	features/combat	features/combat/attack_windows.gd	7b56dc514b27409756645c5a7295b7593acf45c6	6		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/blade_energy.gd	e59953e25ca64ca58ff4ad9292f8c3fe75feb0a2	9	_ready,_process	0	0.0	arvore:2;listas:2	reservado/leitura
+B	features/combat	features/combat/blade_trail.gd	7a5877c1b0cd00ee4301c4f6fba84da38fa13af5	24	_init,_enter_tree,_exit_tree,_process	912	0.015	distancia:3	reservado/leitura
+B	features/combat	features/combat/blast_forecast.gd	249c21380b4f1c395bb3eb8d4988aafe8e495868	2		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/blow_author.gd	e7c39da5ad6d470192afd2a168b8267dd7b39efc	1		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/blow_contact.gd	8d752106bd15f337bb1eee13a47aee761b18ac65	4		0	0.0	distancia:1	estático; custo individual não medido
+B	features/combat	features/combat/blow_flourish.gd	92ded23404630502fb6e83c1f8275dafbe586feb	2		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/blow_impact.gd	765e7d6e9f083b6679fe699dba26ab0516e7c221	1		0	0.0	distancia:2	estático; custo individual não medido
+B	features/combat	features/combat/blow_sounds.gd	d0da5f926e6e535f6c7b7016dbfa811467bf9d20	4		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/blow_step.gd	22a8a25fa92d076f306e97b1fcea46c549ab7f74	4		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/blow_track.gd	666db369bf23be9f6ebd94092a0653d241828011	7	_init	0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/blow_travel.gd	83af9169db0b9f4a0c5e2c75056562f1f74a98a7	8		0	0.0	arvore:1;distancia:4	estático; custo individual não medido
+B	features/combat	features/combat/charge_circles.gd	e39bc1128fad80ed70e9162b0a4fcc5272f3b074	5		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/cleave_drawing.gd	ef25f91dac8ec3c58f221df581130026d1cb9e9d	13	_ready,_process	114	0.004	envio_visual:1	callback observado
+B	features/combat	features/combat/cleave_frame.gd	305504ab3b6d8593281279df95a6b8dc032f5fc8	5	_ready	0	0.0	envio_visual:1	estático; custo individual não medido
+B	features/combat	features/combat/cleave_sight.gd	6ba9a7db7e22a5c8fdae3ddca8ba9d263d5cbf5f	5	_init	0	0.0	distancia:1	estático; custo individual não medido
+B	features/combat	features/combat/cleave_spell.gd	a705e261761ec7822c65865df9e739c88c2b89e8	25	_ready,_physics_process	6240	0.003	listas:1;distancia:2	callback observado
+B	features/combat	features/combat/cleave_stroke.gd	a468f76577611302b56c6c51d17490e5feb10438	11		0	0.0	distancia:3	estático; custo individual não medido
+B	features/combat	features/combat/combat_feel.gd	eb199445444d8bd685fcca59349b40698b65537c	3		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/combo_rhythm.gd	539fb88bebc0963c355001c8453ceff0a11d93ec	7		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/dragon_body.gd	4d6409c10b6e338f573636da41de44214b3a9044	8		0	0.0	listas:1;recursos:1;envio_visual:4	estático; custo individual não medido
+B	features/combat	features/combat/dragon_clock.gd	ea68a18f4b55370e9829f9213c2a9228103ceab4	3		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/dragon_effect.gd	06dec6a04b5521e98bf328fac3f6371c889f1c8c	22	_init,_ready,_process	0	0.0	listas:1;recursos:1;envio_visual:2	estático; custo individual não medido
+B	features/combat	features/combat/dragon_path.gd	2cc837b7bedecf3dd50e8c09c54281a1861d8ef3	15	_init	0	0.0	listas:1;distancia:2	estático; custo individual não medido
+B	features/combat	features/combat/dragon_spell.gd	9a4a63fbcdde2f2a18b26f4ee167053af2a9a605	22	_ready,_physics_process,_exit_tree	6240	0.004		callback observado
+B	features/combat	features/combat/explosion_spell.gd	e9426d5859148937db30f07b50467edbd9864d4c	28	_ready,_physics_process	6240	0.086	recursos:1;distancia:2	callback observado
+B	features/combat	features/combat/fighter_moves.gd	910e7ba4be2ac242f06d5ecc44e9b5fa80f72470	0		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/fireball.gd	a71478807714edbdf41004f5034461db61d0b81b	32	_ready,_physics_process	180	0.086	fisica:1	callback observado
+B	features/combat	features/combat/fireball_charge_burn.gd	a40661c9c09f1dbd58f6672b6c4a99d1401740eb	7	_init	0	0.0	arvore:3;fisica:1	estático; custo individual não medido
+B	features/combat	features/combat/fireball_cinders.gd	32e686eb8bbd066257df1cd4cac6ee8f47170e3d	5	_physics_process	0	0.0	recursos:2	estático; custo individual não medido
+B	features/combat	features/combat/fireball_levels.gd	204327053b41f559ed135821ab714775a9f4eba1	10		0	0.0	listas:1;recursos:1	estático; custo individual não medido
+B	features/combat	features/combat/fireball_path.gd	0053cad9379bb76da11eb283c9f22e9bf8729d74	9		0	0.0	arvore:1;listas:3;fisica:3;distancia:3	estático; custo individual não medido
+B	features/combat	features/combat/fireball_power_voice.gd	f237985da93a90fa645a0d6ee65539f9cfb975ef	7	_ready	0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/fireball_rings.gd	02ee76b74fcc59ed33a06325c3b650b9744d4090	8	_ready,_process	0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/fireball_sounds.gd	333741350274593005e6cb6608d4cf57af1611a3	4		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/fireball_spell.gd	f83e4d0688fecf88945b97d5dfbf0e9f00d94224	27	_ready,_process,_exit_tree,_physics_process	6240	0.024	recursos:2;distancia:1	callback observado
+B	features/combat	features/combat/fireball_swirl.gd	9eb8ff69090873bd78bd52473979acb20f404c5e	11	_ready,_process	130	0.001		callback observado
+B	features/combat	features/combat/fireball_trail.gd	7d3eef747f4d7d24d583992282d54169ce896605	13	_init	0	0.0	arvore:3;fisica:2;distancia:3	estático; custo individual não medido
+B	features/combat	features/combat/ground_blast.gd	2d25c5aa9915a93da70761d923754b9b737bdfa0	11	_init	0	0.0	arvore:3;distancia:1	estático; custo individual não medido
+B	features/combat	features/combat/hit_freeze.gd	d463655708b2165a0031a273ac6ffa8c027dd698	9		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/hit_sparks.gd	c12edbef0b210e539209bd3debacb099af1c7af3	20		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/hit_stop.gd	0763fd99bc0da58f8807f8dfb60f1b0b92d38681	4		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/impact_frame.gd	4aff5f10106c68afbff0aee8892df3935c770789	21	_ready	0	0.0	listas:1;envio_visual:10	estático; custo individual não medido
+B	features/combat	features/combat/impact_tuning.gd	0fac700fef70e89f05e8e24fa803da27c9709b1f	1		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/karma_crystal.gd	d63aadb602b93efa6cd9963406bfa38e51aa8aed	10	_ready	0	0.0	arvore:1	estático; custo individual não medido
+B	features/combat	features/combat/knight_power_import.gd	3a535f0278a1fe3804bb387ecad262437a31b807	4		0	0.0	arvore:2;recursos:1	reservado/leitura
+B	features/combat	features/combat/move_costs.gd	5b2cdbf032253a23d6620f5817bd46e17ccb7f76	0		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/move_times.gd	ff8409bfca16c4a5477f8877b6fe25a252c02e50	0		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/moveset_blows.gd	2dde7cd9a3319b779db7f241dc39cce87eb14398	1		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/power_wisps.gd	9314e29eb1fbb6ecdbb5756b947ba4e8392dc5c2	12	_ready,_enter_tree,_process	0	0.0	arvore:2;distancia:3	estático; custo individual não medido
+B	features/combat	features/combat/shot_bloom.gd	4a75908dda4ff9c910649e2e05be800aa10939e6	18	_ready	0	0.0	envio_visual:1	estático; custo individual não medido
+B	features/combat	features/combat/shot_contact.gd	a586666e55f93059b8d7810d77f98de45bd874a7	13		0	0.0	arvore:2;listas:1;envio_visual:4;distancia:2	estático; custo individual não medido
+B	features/combat	features/combat/soft_aim.gd	05ad7f8a93483a88879b5ab8fb06dcb5c21f1ec3	6		0	0.0	arvore:1;distancia:4	estático; custo individual não medido
+B	features/combat	features/combat/spell_grade.gd	0d9591f59c2907fe4f0de33c25265b40b91433aa	17	_ready,_process	6236	0.014	envio_visual:11	callback observado
+B	features/combat	features/combat/strike_glint.gd	bf848353db3260ef7793a4065324ef5c92f2d3b0	3		0	0.0	envio_visual:1	estático; custo individual não medido
+B	features/combat	features/combat/tidewake_move.gd	ce40529d97c3d5a730078ede1f783f1af685e35b	4		0	0.0		estático; custo individual não medido
+B	features/combat	features/combat/unarmed_fighter.gd	2a478fcd84bd38c9049797ec0d3aa9a86017c1ed	38	_init	0	0.0	distancia:1	estático; custo individual não medido
+B	features/combat	features/combat/vitals.gd	cff14952ed0cd30748400b9c44e8ce9a947ddcf3	23	_ready,_process	1746	0.016		callback observado
+B	features/combat	features/combat/wielded_weapon.gd	9f67295c409c25b929f71dabfb9faa4ebfd87bdc	2		0	0.0		reservado/leitura
+A	features/destruction	features/destruction/blast_debris.gd	907ef71c9a38654bfe9119192cf0918cde727c87	8	_ready	0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/blast_ground.gd	0d4566d253d02cc27a17af806b50c6217b58b25e	41	_ready,_process	5380	0.009	listas:4;envio_visual:8;distancia:2	callback observado
+A	features/destruction	features/destruction/blast_ground_body.gd	a2f034e6c5a68efb5ff490e379374c16ba2880a9	9	_init	0	0.0	arvore:1;listas:1	estático; custo individual não medido
+A	features/destruction	features/destruction/blast_ground_bounds.gd	8d07f1cfd40e96547971a9de0fa0ad3d6169b8a0	4		0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/blast_wind.gd	8fbbf869f8acfa30528cb2d5dfa28256de15af94	6	_init,_process,_exit_tree	632	0.008	distancia:1	callback observado
+A	features/destruction	features/destruction/blast_zones.gd	80c6b03c1fdee352e3da11edae281f449e509bcc	2		0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/block_ruin.gd	fc6a225c9d929213795ffc1ec8ff429bfc40f6cf	18		0	0.0	distancia:2	estático; custo individual não medido
+A	features/destruction	features/destruction/breakable_piece.gd	fb9ce2071ea38e1e4bdd8d9ea358ccfa851e4bb6	30	_ready,_exit_tree	0	0.0	listas:1;fisica:2;envio_visual:6;distancia:2	estático; custo individual não medido
+A	features/destruction	features/destruction/cap_puff_layout.gd	2ebf5db9c74898ca3cf0ad5cc44908b7dafa3dc4	6		0	0.0	envio_visual:1	estático; custo individual não medido
+A	features/destruction	features/destruction/cleave_effect.gd	b9b72d0de6f9c6f6dccbc529bc77a3d5a00cdf7a	14	_ready,_physics_process	0	0.0	listas:2;fisica:2;distancia:1	estático; custo individual não medido
+A	features/destruction	features/destruction/cleave_effect_stock.gd	f9097010d610e0c5b8e8b71cf4ce7e788fa1f710	6	_physics_process	1	0.0	recursos:1	callback observado
+A	features/destruction	features/destruction/cleave_ribbon.gd	82556f4e55d90411a81ccc372251e2a38d7665a1	4		0	0.0	envio_visual:3	estático; custo individual não medido
+A	features/destruction	features/destruction/crater_profile.gd	dc5eb1f1a14905a7aa370062f17428aa2f4c75c8	4		0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/cut_trench.gd	59001e6e2e99d2df0ff9035f7334c085fd9b5cbb	18		0	0.0	distancia:5	estático; custo individual não medido
+A	features/destruction	features/destruction/destruction.gd	06cb93848bc175e25deacaf1f983d4bb3f5e8415	26		0	0.0	arvore:3;listas:2;fisica:2;distancia:2	estático; custo individual não medido
+A	features/destruction	features/destruction/effect_prewarm.gd	494edea13821d82b723cb89e03b064331540563c	7	_ready	0	0.0	arvore:2;recursos:1	estático; custo individual não medido
+A	features/destruction	features/destruction/explosion_effect.gd	322ca97efac60edb8f0c8ee73dbaff99cb8985c6	21	_notification	0	0.0	listas:1;envio_visual:2	estático; custo individual não medido
+A	features/destruction	features/destruction/fire_cells.gd	035151e757892d82ec38a1d034907ed4bae03369	32	_init	0	0.0	listas:2;distancia:2	estático; custo individual não medido
+A	features/destruction	features/destruction/fire_emitters.gd	acd7f409177568dd4f26f1b521162432600ebce9	12	_init,_ready,_process	16	0.003	listas:1	callback observado
+A	features/destruction	features/destruction/fire_front_plan.gd	e55f1d21b6d598cb5408fe09bd8630b6ae98b886	10		0	0.0	listas:1;distancia:1	estático; custo individual não medido
+A	features/destruction	features/destruction/fire_grid.gd	2176d8b761b96e0888d78c8246910e2076b2842f	23	_ready,_exit_tree,_process	4387	0.363		callback observado
+A	features/destruction	features/destruction/fire_look.gd	9925f115ec914c237d6c1196ed3e6fe66964de4f	5		0	0.0	envio_visual:10	estático; custo individual não medido
+A	features/destruction	features/destruction/flipbook_puffs.gd	f6159379dff4c8b572f378e1c040c1e5b9c6da5f	4		0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/fractured_building.gd	a51a43d3a552782f1649868ab79ec77669ad68b2	4		0	0.0	recursos:1	estático; custo individual não medido
+A	features/destruction	features/destruction/grass_cover.gd	4892707131ef6f11a3975bac8af114c96a4973f4	7		0	0.0	envio_visual:4	estático; custo individual não medido
+A	features/destruction	features/destruction/grass_fire_ring.gd	e80f47678dfc93603f227d6ddc6f7ebf011a2b79	8	_init,_process	810	0.004	envio_visual:2;distancia:1	callback observado
+A	features/destruction	features/destruction/grassy_hill.gd	c9622793e35bd55d6da569c9a39538148e9316f6	11		0	0.0	arvore:2;envio_visual:5;distancia:1	estático; custo individual não medido
+A	features/destruction	features/destruction/ground_relief.gd	d833a5af2a87294196eb457b12f7a71b8940cb88	6	_init	0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/impact.gd	51fbe3c17291083880f915deca22811a5c5c9806	13	_init	0	0.0	distancia:5	estático; custo individual não medido
+A	features/destruction	features/destruction/magic_circle_stack.gd	d3088e2f92dd5cdb95cc926b9b66c5b1b21857c4	13	_ready	0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/magic_circles.gd	3d581d707dd37291ae1f2682546211a4e4b7bce5	1		0	0.0	listas:1;envio_visual:4	estático; custo individual não medido
+A	features/destruction	features/destruction/mask_brush.gd	c524a1ff0fb79b7fbe7b873c0a12dd7133c6cdc2	9	_init	0	0.0	distancia:5	estático; custo individual não medido
+A	features/destruction	features/destruction/mesh_surfaces.gd	6dcd34112c2e202e584c473f3715804ebc9295db	6		0	0.0	listas:1	estático; custo individual não medido
+A	features/destruction	features/destruction/mushroom_cloud.gd	071554e4272cb85bb04eb583545f4f4e95418b3a	28	_ready,_process	1458	0.086	envio_visual:1	callback observado
+A	features/destruction	features/destruction/plane_slicer.gd	135f1470c5d29b5a9ef672301f8af488db28f6dd	20		0	0.0	distancia:4	estático; custo individual não medido
+A	features/destruction	features/destruction/restorable_structure.gd	c72d0cede4173f615906e7c94135250005c0c667	26	_ready,_physics_process	0	0.0	arvore:5;fisica:1	estático; custo individual não medido
+A	features/destruction	features/destruction/scorch_mark.gd	19ee69f72db63c5a28d43c1d58eb55243ed65a44	18	_init	0	0.0	arvore:1;distancia:1	estático; custo individual não medido
+A	features/destruction	features/destruction/scorch_trail.gd	cf277564f85e49896787f47cec82f8e00f50d537	24	_init	0	0.0	arvore:2;distancia:5	estático; custo individual não medido
+A	features/destruction	features/destruction/smoke_balls.gd	442551468b925b9bda634c93bae7ce85ff0416fc	17	_init	0	0.0	envio_visual:1;distancia:2	estático; custo individual não medido
+A	features/destruction	features/destruction/sooty_materials.gd	810c13bb170d81419c76e3876c7e1d79c91fbe52	15	_init	0	0.0	envio_visual:10	estático; custo individual não medido
+A	features/destruction	features/destruction/steady_thread.gd	480e11cca36d4c469508b8a48636a79cc8117ad6	5		0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/trench_blade.gd	26c4ed902578d4692a43b624ca150b71deaf018d	1	_init	0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/wooden_crate.gd	281102e10d7aa2039aa27a26b89c42056148728d	2		0	0.0		estático; custo individual não medido
+A	features/destruction	features/destruction/wooden_fence.gd	86d33313c0641e66155b92f57d41cd0dd26013f4	2		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/apple_bait.gd	5917994f88a1cf60379736ac9b2dbce58b4770cb	9	_ready,_physics_process,_exit_tree	0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/apple_tree.gd	18e4646cb73938c8a082b358e54db2d692b1c3c8	6	_ready,_physics_process	18720	0.004	distancia:1	callback observado
+A	features/floor	features/floor/barrel_chute.gd	b9271c6b4d2555aa9bf5c99478477a0258570018	11	_ready	0	0.0	arvore:1;distancia:4	estático; custo individual não medido
+A	features/floor	features/floor/beast_voice.gd	7e38e3ca79ca6035bf37e6b2a45bf4f911f094cd	2	_ready	0	0.0	recursos:1	estático; custo individual não medido
+A	features/floor	features/floor/bog_dive.gd	5ee7d0114ebd0f1ac8e59e7407f25d953254a1c8	4	_init	0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/bog_glob.gd	7456dc4f12f74a2b771d2b746c5a0d8723edd975	9	_physics_process	0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/bolt_trap.gd	881d92b31252f986d181ff1d519086f2806ac49e	8	_physics_process	12480	0.008	arvore:1;listas:2;fisica:1;distancia:1	callback observado
+A	features/floor	features/floor/boss.gd	0ddf3f4927c8a182a21f5d16ead2045c86bcdadf	42	_init,_ready,_physics_process	0	0.0	recursos:1;distancia:1	estático; custo individual não medido
+A	features/floor	features/floor/boss_banner.gd	ca91f05f3b011234d30b92024855dabf89e2cf61	7	_ready,_process,_draw	0	0.0	distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/boss_bar.gd	4cc569904340f79fe7c1a5fa175ac0e2e84a278d	16	_ready,_process	0	0.0	envio_visual:1	estático; custo individual não medido
+A	features/floor	features/floor/boss_body.gd	5eefe617c365b283b261741d4aad58153adf40fb	29		0	0.0	arvore:2;listas:1;recursos:4;envio_visual:1	estático; custo individual não medido
+A	features/floor	features/floor/boss_catalog.gd	1c90cec0101e4cf4c07340620da12ec723858bac	8		0	0.0	listas:4	estático; custo individual não medido
+A	features/floor	features/floor/boss_chain.gd	3efc14275b30b35f627decd71a3271bcfe3a622d	4		0	0.0	listas:3;distancia:1	estático; custo individual não medido
+A	features/floor	features/floor/boss_fight.gd	02ab093bc73ed8c4f60b5899302173c558eea3e3	25	_ready,_exit_tree,_physics_process	49920	0.034	listas:1;distancia:1	callback observado
+A	features/floor	features/floor/boss_fog.gd	e1f435a291fcb9eb45d4b6de90de244fbe3888b1	10	_init	0	0.0	envio_visual:6;distancia:1	estático; custo individual não medido
+A	features/floor	features/floor/boss_footing.gd	e28ea30e2f88e2d4b71cf2be9fc20c5ef3e62ad5	6		0	0.0	listas:2;distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/boss_guards.gd	ffcfa782e1a87696dba309e0b52e7dda85d0eb1d	9	_ready,_physics_process	0	0.0	listas:2;distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/boss_hazards.gd	5e58781eee5bddc81e98beb68fa9a28047da847b	15	_physics_process	0	0.0	arvore:1;distancia:3	estático; custo individual não medido
+A	features/floor	features/floor/boss_ledger.gd	826ddaf37c900112f47e200e6250e9543da0752d	12		0	0.0	listas:1;recursos:3	estático; custo individual não medido
+A	features/floor	features/floor/boss_outfit.gd	36c7986b1a0f4c87f9fb1538e9cbfa00d74ebe3a	12		0	0.0	arvore:4;listas:5;envio_visual:1	reservado/leitura
+A	features/floor	features/floor/boss_prizes.gd	640225f152ee4ed4181fd0fe9e71a2de74f80502	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/boss_recoil.gd	435ba70209ebe74f2abfef12f60227a90dd9f83b	5	_process_modification_with_delta	0	0.0	arvore:1;listas:1;distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/boss_room.gd	ce7cd621b0dbc581071be9d5b22163efefe2eeec	22		0	0.0	distancia:5	estático; custo individual não medido
+A	features/floor	features/floor/boss_sheen.gd	246ebd30541b9e9124e6c520d6f9f7d9f8bf884e	7		0	0.0	listas:1;envio_visual:8	estático; custo individual não medido
+A	features/floor	features/floor/boss_steps.gd	7135a0046aef36b609b9939d0ff0080479a77744	5		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/boss_strike.gd	73e7a8ad314ef7ed23e46472b98c206076063a4a	5		0	0.0	distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/boss_tempo.gd	7114313e863308448a479c626fc75d16d3491ab2	3		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/boss_trappings.gd	24c0fe795660563b09fb9d89490a661dffbc9370	10		0	0.0	arvore:3;listas:1;recursos:1;distancia:2	reservado/leitura
+A	features/floor	features/floor/boss_triumph.gd	07f545c9ce5a51cbdb049d23ac3a62651d6bc5ef	26	_ready,_process	0	0.0	arvore:3;listas:1;recursos:2;envio_visual:10	estático; custo individual não medido
+A	features/floor	features/floor/boss_veil.gd	6062b56a6af986167f23ed758cb81655d919a19c	11	_init	0	0.0	arvore:2;listas:2;distancia:3	estático; custo individual não medido
+A	features/floor	features/floor/boss_vitals.gd	b44468437750737bbc51c4f0dc276f908b7f7bb0	3		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/boss_vow.gd	a7986e45908d671ea8adf5db9fce35607e83062a	4		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/cave_dungeon.gd	a4f1c0fdd96dbb7c286e5affd823585b0e519562	9		0	0.0	recursos:1	estático; custo individual não medido
+A	features/floor	features/floor/cave_floor.gd	bf3011007881e4d658213481eac670933b854be8	2		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/cave_pen.gd	a1ab1a9c6bedad638764a913e52b59e596b30ed8	1		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/chain_lash.gd	f867403b4225f1a1651211d4fe0967f3abd0df3e	9	_ready,_physics_process	0	0.0	envio_visual:2;distancia:1	estático; custo individual não medido
+A	features/floor	features/floor/dungeon.gd	cc14a8907614cd523ece840dcdf0ca439791a2b7	16		0	0.0	listas:1;recursos:2	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_cave.gd	5c2ec121aee380bdf3471250480add968a24d951	9	_process,_init	0	0.0	arvore:1;recursos:2;envio_visual:10	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_chest.gd	ad17516b68a599eccefa0781ca139d03c529c612	11	_ready	0	0.0	listas:6	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_extras.gd	db730637f1e22eaf5571f08c18d1ddc66df19212	3		0	0.0	arvore:1;recursos:1	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_flames.gd	a2d2a2c0dca13f69c0891d69fe14b49df7912c5e	7		0	0.0	listas:7;envio_visual:3;distancia:1	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_gate.gd	6aaba465221ec9e70db41884fbbd1d64d624e527	8		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/dungeon_keep.gd	7a163e0a0829bb0bbf9606e3e9f0047996e0ec5b	28		0	0.0	arvore:4;listas:20;recursos:3;envio_visual:1;distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_kit.gd	647c7e55828bff73c7c3556a163055023fce8b92	7	_init	0	0.0	arvore:2;listas:1;recursos:2	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_lava.gd	e25f72cdcc7d4e92a21b04ff1b9681c721e3bd24	5	_physics_process	0	0.0	distancia:1	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_lift.gd	94394b82ddb4d53c6bac567926c4d8c7888774f0	12	_physics_process	6240	0.004	listas:2;fisica:1	callback observado
+A	features/floor	features/floor/dungeon_surfaces.gd	770aaa715ca2a0af5129c204011b1cbbeeda570d	9		0	0.0	listas:6;recursos:5;envio_visual:4	estático; custo individual não medido
+A	features/floor	features/floor/dungeon_switch.gd	2618cab44ca3b1a33e98489fe50658822d67d1e7	12	_ready,_unhandled_input	0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/errand_post.gd	8528431d00e3c6ec8d0a771b04d07f1cb122114c	13	_ready,_physics_process	18720	0.007	arvore:1;distancia:3	callback observado
+A	features/floor	features/floor/falling_load.gd	9df0a11630bfba804c85f73cb7ae4319ec55d791	11	_ready	0	0.0	arvore:1;distancia:3	estático; custo individual não medido
+A	features/floor	features/floor/foreman_dig.gd	b91159565bf50af11c1df9f9277ee8a473bf4b1a	15	_init,_ready	0	0.0	listas:1;recursos:2	estático; custo individual não medido
+A	features/floor	features/floor/glob_splash.gd	f6b8c5e6d90289fa4c2be74b54df63aa89c32fd1	3	_init	0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/goo_vent.gd	fe0a629bc98020c6d92a9dfed1ee024088e21905	8	_ready,_physics_process	49920	0.02	distancia:2	callback observado
+A	features/floor	features/floor/great_bell.gd	3d964f862bfea1b2f093885b8e69f05c42130c35	8	_ready,_physics_process	0	0.0	arvore:1;distancia:3	estático; custo individual não medido
+A	features/floor	features/floor/hanging_ice.gd	3af45e274e5e2b6edd8cb0bf1ebea06b22b649b6	12	_ready,_physics_process	37440	0.022	distancia:2	callback observado
+A	features/floor	features/floor/hurled_blade.gd	2011cd1298ac9e3fd890f9c76f71f3226a53522e	7	_ready,_exit_tree,_physics_process	0	0.0	arvore:1;distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/ice_spike.gd	5ce23626781356b1fd1526b885315f148b6b4372	4		0	0.0	distancia:1	estático; custo individual não medido
+A	features/floor	features/floor/keep_dungeon.gd	f2d67b9f01ac7cc64896cc535f7b2f2087fe7a91	14		0	0.0	arvore:1;listas:6	estático; custo individual não medido
+A	features/floor	features/floor/keep_probes.gd	32633c34a2c8e71c6701fd9c036f33265579c3ec	2		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/keep_works.gd	333db9476205d964e56c4c2bb16f89fcadb9dd1b	5		0	0.0	listas:3	estático; custo individual não medido
+A	features/floor	features/floor/king_anchor.gd	38e8d8fb08f787eb4474c268d76a900aaac8d3e3	12	_ready	0	0.0	envio_visual:1	estático; custo individual não medido
+A	features/floor	features/floor/knight_arms.gd	fb93d11c293e24c0fbc1df1446b3273426d4ec66	16	_init	0	0.0	arvore:6;listas:1	reservado/leitura
+A	features/floor	features/floor/knight_dust.gd	07929bb1e0cb1bee765053fdba472d400a991ee2	3		0	0.0		reservado/leitura
+A	features/floor	features/floor/knight_model.gd	5965050d521dd7cb03545a92e12e0c548ee92da5	16	_ready,_process	0	0.0	arvore:4;listas:1;recursos:3	reservado/leitura
+A	features/floor	features/floor/knight_moves.gd	4718638aa7dafa31d689245ef1f7f1fa1c40e177	0		0	0.0		reservado/leitura
+A	features/floor	features/floor/knight_rage.gd	6fdd4787b55a09add1cc380b7f0b0161fb7d2eb9	9	_ready	0	0.0		reservado/leitura
+A	features/floor	features/floor/knight_voice.gd	caa242779da756179ba75004b125c3e256c3dc82	6	_ready,_process	0	0.0	arvore:1;recursos:1;distancia:1	reservado/leitura
+A	features/floor	features/floor/knight_wake.gd	f393eaefc1e3c1dfea9015513b574cce555be7f0	12	_init,_ready,_process	0	0.0		reservado/leitura
+A	features/floor	features/floor/moves/foreman_clips.gd	416c99f5ccbe80ece5220a572012e091ea2b5e13	1		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/foreman_moves.gd	e1c94d882cea261b1a10a524ce48035799475475	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/foreman_states.gd	44c2670fbe278c66214b00a5c183f649fc35dd11	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/frostmane_clips.gd	1db9d28f99c593c59b262829bcf1d541093d34eb	1		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/frostmane_moves.gd	0ece0b59d0beb4373affb1db73c55597caa6caed	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/frostmane_states.gd	69a27da715df5df50c773f7b44b891f44ae6ad0a	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/goblin_grip.gd	f03e0bc96ccff5105ddba27198f29889fb8a7f97	2		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/goblin_jaws.gd	49d6a8a981c601cd048f13d008878be42754ba34	2		0	0.0	listas:1	estático; custo individual não medido
+A	features/floor	features/floor/moves/guardian_moves.gd	bd27b6d801a30829006a74ab363098f2d5d74de5	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/ironhide_clips.gd	fb21bcf2c31450d4907dc02c0a8c5ca127636782	1		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/ironhide_moves.gd	8327e88565f924f66b57e6d31c8947526d14572c	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/ironhide_states.gd	c59343b892adacd7ca37659d58d4b10fb7d45b0d	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/king_chain.gd	079e769cfaa62a9bfc4b757ab99e217c87238529	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/king_clips.gd	c2dea7847bfd2beaccd974218f4a04316750cb01	1		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/king_feats.gd	fb0d5b88431b8e80ce8998c7ff64e7c02c7f169b	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/king_moves.gd	421ab190858b96db19bb217ed2f86183cbcc71fc	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/king_states.gd	95665e3c9fb14e889ccc6d215ba16ee2e3a8139e	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/mire_arms.gd	0235413dca54bd9c09658535e3dc95b5e8a95e28	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/mire_clips.gd	b2a892edb1b579a890675bae73fa8e70233d9462	1		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/mire_feats.gd	bf460d45060dfc56696fea2da22c8e52051368dd	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/mire_moves.gd	0d568f236f3b8fa99e11fa2d141a57a8cdc7aeb3	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/mire_states.gd	85e85003cc1890351ad60e2317d5c8f269e08a08	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/spear_grip.gd	e0eab89652d654b1177e90eb28857e93d0c5332d	3	_process_modification_with_delta	0	0.0	distancia:3	estático; custo individual não medido
+A	features/floor	features/floor/moves/varric_moves.gd	78902b932c90c6fcf46d008a04f528882377a089	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/moves/wolf_pounce.gd	7405b8d371d6d284c6e5c953d59fe978a2d15381	2		0	0.0	listas:1	estático; custo individual não medido
+A	features/floor	features/floor/oath_vow.gd	5663cb43fffd401dccec8df6d2b1256224421899	10	_ready	0	0.0	listas:1	estático; custo individual não medido
+A	features/floor	features/floor/pose_clips.gd	e2df30bb239897ba843c9ba51e3c7e74bbb11776	25		0	0.0	listas:3;distancia:5	estático; custo individual não medido
+A	features/floor	features/floor/pose_rigs.gd	b2bc25dfdfabec95a7c2375a9a425c77b28abf19	0		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/powder_keg.gd	aafebd824cd68c9225a97a7476f97861e1a3c4da	16	_ready,_physics_process	56160	0.012	arvore:1;recursos:1;distancia:3	callback observado
+A	features/floor	features/floor/rock_fall.gd	2b21d788b78b33538e817b492874acdfae329321	3		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/rolling_barrel.gd	3be2d232b5d42f6540bbf0a4b1e6f7c2bdf978f0	10	_ready,_physics_process	0	0.0	distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/slime_splat.gd	8938ca30f251ef3265e07ac6cf040528af8b69e8	4	_init,_ready	0	0.0	fisica:1;envio_visual:1	estático; custo individual não medido
+A	features/floor	features/floor/spike_bed.gd	95d562ffdcc7de797350c15c7ef99764b556c722	4	_physics_process	12480	0.01	listas:1	callback observado
+A	features/floor	features/floor/stave_burst.gd	3fb0be3e7a13e23113d84c27f46dde3aeb87efd8	4	_process	0	0.0	envio_visual:2	estático; custo individual não medido
+A	features/floor	features/floor/surface_grain.gd	9438cc149f681100cfbe3002669ae93271bff867	5		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/swinging_blade.gd	3b8efbc35ac2cc5547b86322f093e49b92cfacc3	5	_physics_process	12480	0.009		callback observado
+A	features/floor	features/floor/toll_ring.gd	b5a18952b95e3abcfcb24e8df5da3c87c218f492	3		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/war_drum.gd	1d2ce8642e3e6ffe235f3136e194ce280ed5602d	14	_ready,_physics_process	0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	features/floor	features/floor/warn_ring.gd	62c23d6f5614bfe8cc6e0fab37a2399def5570ab	2		0	0.0		estático; custo individual não medido
+A	features/floor	features/floor/wave_ring.gd	78451a23a724270b692551d92a78db4f7db66087	7	_physics_process	0	0.0	distancia:1	estático; custo individual não medido
+A	features/hub	features/hub/anisotropic_textures.gd	406a35dd14556081ede39057ff5a18ba614ada56	2		0	0.0	arvore:1	estático; custo individual não medido
+A	features/hub	features/hub/bandstand_bard.gd	3fdb2bf768bcefc435fff3a5c3406981fe835001	6	_ready,_process	6236	0.01	distancia:1	callback observado
+A	features/hub	features/hub/carriage.gd	fdf59c199bdde8bea8e5efd2d87c9af9bec8b946	18	_ready,_physics_process	12480	0.041	arvore:3;listas:1;recursos:2;distancia:4	callback observado
+A	features/hub	features/hub/cart_horse.gd	2e92326977045e7461645c5c1391af3e9a6f5ebc	5	_init,_physics_process	11021	0.045		callback observado
+A	features/hub	features/hub/character_select.gd	cbb9a0ea53478b78dac526e545df31d2f4bbc560	2	_ready	0	0.0		estático; custo individual não medido
+A	features/hub	features/hub/church_bell.gd	78c2560c8e41bcd8cb1d1af6c20665457110f8c9	2	_ready	0	0.0		estático; custo individual não medido
+A	features/hub	features/hub/cinematic_tour.gd	87d14290e9f28693b1582089db524a00de1bbc9b	2		0	0.0		estático; custo individual não medido
+A	features/hub	features/hub/distance_fade.gd	dbca12e113e2dec24fdfaaffc5c539f61e22536b	4	_ready	0	0.0	arvore:1	estático; custo individual não medido
+A	features/hub	features/hub/flat_finish.gd	176a2a6e55fc6d1ad4f5a8879c9b0687809ddbd5	4		0	0.0	arvore:1	estático; custo individual não medido
+A	features/hub	features/hub/fps_counter.gd	872e362985a933868292c6e71733c4575f7ae576	1	_process	6236	0.004		callback observado
+A	features/hub	features/hub/hub.gd	df96d2f69dbe8014e99f665798dc66bdc9bc1547	30	_ready,_process	6236	0.015	arvore:2;recursos:2	callback observado
+A	features/hub	features/hub/mesh_lods.gd	249f341a2c0c30cbb164b59ee9b0f66b99f055f8	3		0	0.0	listas:1	estático; custo individual não medido
+A	features/hub	features/hub/monjolo.gd	f4c1d40680129ad3dfa26f5493e7585fd2f92fc3	3	_process	6236	0.007		callback observado
+A	features/hub	features/hub/quantity_picker.gd	471c7a165a158280f767cd8213ba63a3ea236bcd	4	_ready	0	0.0		estático; custo individual não medido
+A	features/hub	features/hub/secret_passage.gd	82ed5ee47e490357018f8dc072ae6e6a40eaf2e7	12	_ready,_unhandled_input	0	0.0		estático; custo individual não medido
+A	features/hub	features/hub/shadowless_group.gd	d677de28bce46524c5eb585cc538c6430922f083	2	_ready	0	0.0	arvore:1	estático; custo individual não medido
+A	features/hub	features/hub/shop_catalog.gd	3ccf079a088df8dee1ffe41096c99ae4bb21ee26	3		0	0.0	recursos:1	estático; custo individual não medido
+A	features/hub	features/hub/shop_counter.gd	6e542b68031a38b8874d79da2cdf93b05d679375	6	_init,_ready,_unhandled_input	0	0.0		estático; custo individual não medido
+A	features/hub	features/hub/shop_interior.gd	b8503a56229d0fe9e0840b4cb5d6adb076d30ee3	2	_ready	0	0.0	arvore:1	estático; custo individual não medido
+A	features/hub	features/hub/shop_screen.gd	c033f423194580c797c8cbf1be23a42d89deabfe	33	_ready,_input	0	0.0	listas:2	estático; custo individual não medido
+A	features/hub	features/hub/single_shadow.gd	a275e9139ead85d967c1de8fb2a55083711e1541	13		0	0.0	arvore:2;listas:3;recursos:1	estático; custo individual não medido
+A	features/hub	features/hub/tavern_crowd.gd	f1346b06ae6bda48851ac92a955f3ed6914ed7f5	32	_ready,_process	6236	0.102	listas:2;distancia:1	callback observado
+A	features/hub	features/hub/tavern_guest.gd	55455829f6e185ac6f805e2af8afb97847ad945a	17	_ready	0	0.0	recursos:1;distancia:1	estático; custo individual não medido
+A	features/hub	features/hub/tavern_lute.gd	0cfb31bc4f72d6f5142242eb2a6c3e9c58988b96	14	_ready,_process	0	0.0	arvore:1;listas:2;recursos:1	estático; custo individual não medido
+A	features/hub	features/hub/tavern_schedule.gd	3ed0a3fa1b7d3da633cdd9b59e159f72b13845fd	6		0	0.0		estático; custo individual não medido
+A	features/hub	features/hub/tavern_seats.gd	aff77f7ae95a33957bd542495d15a930437c67b3	15		0	0.0	listas:2	estático; custo individual não medido
+A	features/hub	features/hub/tavern_voices.gd	40c7e96109ac740cb7570026fe8251b30463ff28	7		0	0.0	listas:5;recursos:1	estático; custo individual não medido
+A	features/hub	features/hub/temper_panel.gd	4da22a60317e8eb10d8650bbcf3a33e62e78a713	2		0	0.0	listas:1	estático; custo individual não medido
+A	features/hub	features/hub/walking_npc.gd	47a40110fdb64afd3d467be98e522dd621d1fef2	18	_ready,_process,_physics_process	99832	0.048	arvore:1;recursos:1;distancia:5	callback observado
+A	features/hub	features/hub/water_wheel.gd	15b1b31d02c115f51feddbb92af14ddb7ed05542	2	_process	6236	0.006		callback observado
+B	features/inventory	features/inventory/bag_grid.gd	255f611758629f5718b6ffe296596a125f4c7229	8	_init,_ready	0	0.0	listas:1	estático; custo individual não medido
+B	features/inventory	features/inventory/bag_rail.gd	4e8c6c283c1d285c76693b0a8aba418ae1f2f44f	4	_ready	0	0.0	listas:1	estático; custo individual não medido
+B	features/inventory	features/inventory/creature_loot.gd	538e27a84be25a4ff432f42c8b0bde48968cd1e2	3		0	0.0	listas:5	estático; custo individual não medido
+B	features/inventory	features/inventory/first_blow.gd	920a777c19357e5d76a2cafe7f00a5a1ce93f027	1	_init	0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/gathered_items.gd	b15e270e554aee2c796da77995e23544531a3bf8	0		0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/gear_roll.gd	541b06ac7a6977b652975f813128a7c8573bb2c0	7		0	0.0	listas:3	estático; custo individual não medido
+B	features/inventory	features/inventory/hero_doll.gd	3c07b5ea8a1fc08825fdb644daff8c4ff5fbb614	14	_init,_ready	0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/hero_stage.gd	f6a9f613094587bac8e9a8ff6c9ab8a0a59b01b5	16	_ready,_gui_input	0	0.0	listas:1;recursos:1	estático; custo individual não medido
+B	features/inventory	features/inventory/hero_totals.gd	f95dda47d106710dc727b9e9f3584de3d25866c7	7	_ready	0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/inventory.gd	650a26b3c57f3da0f76d484f7cd772f41ea16bcf	25	_ready	0	0.0	listas:9	estático; custo individual não medido
+B	features/inventory	features/inventory/inventory_detail.gd	ac2e1ad7fdff03f1d14ee0ab0b4bcc20e6360eea	19	_ready	0	0.0	listas:1	estático; custo individual não medido
+B	features/inventory	features/inventory/inventory_screen.gd	c81b10b44a0203f101be7833024423260975f10e	34	_ready,_unhandled_input,_input	0	0.0	listas:2	estático; custo individual não medido
+B	features/inventory	features/inventory/inventory_sounds.gd	4973106b047571ba4aff68f6cff52d48546e840d	2	_ready	0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/inventory_style.gd	b630619bf42cbf033bb12403b5746caacbff2717	13		0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/item_card.gd	ee2f318fff035b856b900f24b1b7d0b4a40b66c9	18	_init,_gui_input	0	0.0	distancia:1	estático; custo individual não medido
+B	features/inventory	features/inventory/item_catalog.gd	597ab788506bf7a6fe00db1279da5f79fb634903	10		0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/item_icons.gd	4ae02879ad6ef95850617ed459b5e8863798ebf9	14	_ready,_process,_exit_tree,_notification	0	0.0	arvore:1;recursos:2	estático; custo individual não medido
+B	features/inventory	features/inventory/item_labels.gd	6432a8a8a202b3a62bf38eab8de647f22b2b19eb	0		0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/item_marks.gd	a8138db71d422a6396cd3567d0e1b9c294746115	7		0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/item_stats.gd	6e1c068a7730de8d5fb15ef139876de10a9b6e0c	8		0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/jewels.gd	16a7eecdf974c6294e57a689b9e512560a75ef36	0		0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/quick_use_wheel.gd	ac7c15dd2924e680ce14b677b5dcf5e9582bc102	22	_ready,_exit_tree,_process,_unhandled_input,_input	6236	0.004	listas:1;envio_visual:1	callback observado
+B	features/inventory	features/inventory/star_row.gd	e1a8bdfd208249ecd02d67aaf386f2da0cd263d5	5	_init,_draw	0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/tab_symbol.gd	de8105b910089d580679cf710ae5967df8e7997d	6	_draw	0	0.0		estático; custo individual não medido
+B	features/inventory	features/inventory/temper.gd	b635f634cb27dac70f64c39fa0d39ce702e63325	9		0	0.0	listas:1;recursos:2;distancia:1	estático; custo individual não medido
+B	features/inventory	features/inventory/worn_gear.gd	1324e40ee9f500b9beb077de19c130793cb1ea36	6		0	0.0	listas:2	estático; custo individual não medido
+A	features/life	features/life/beat_walker.gd	2137479734a0c3628c9f4253d1cde5c78ba100f3	13	_ready,_physics_process	0	0.0	recursos:1;distancia:2	estático; custo individual não medido
+A	features/life	features/life/bird_flock.gd	50439f3ca7580d567c6ae83e21fdd84170157ac5	9	_ready,_process	12472	0.007	envio_visual:1	callback observado
+A	features/life	features/life/butterfly_swarm.gd	f52429857a9d58ca3eef970739124b7ad4d2e5f2	11	_ready,_process	6236	0.006	fisica:1;envio_visual:3;distancia:1	callback observado
+A	features/life	features/life/chimney_smoke.gd	24b4e2b1dc5ea51d2f5a78f8a9c2554adc5acac1	7	_ready,_process	6236	0.007	arvore:1;envio_visual:5	callback observado
+A	features/life	features/life/heron_guide.gd	1d96be67a2d89c4a438e11d870aa93205c348b71	17	_init,_process	18708	0.011	recursos:2;distancia:3	callback observado
+A	features/life	features/life/heron_trails.gd	e0c97c41efc498a5ad475f3cd38c372bac9f88ff	1	_init	0	0.0		estático; custo individual não medido
+A	features/life	features/life/leaf_fall.gd	a11943e46819a8e504c258fa15c35fbbaba153dc	9	_ready,_process	6236	0.012	envio_visual:2	callback observado
+A	features/life	features/life/place_crew.gd	39d15db0733cd366df97a933e2b48b185212b05f	10	_ready,_process	0	0.0	arvore:1;listas:1	estático; custo individual não medido
+A	features/life	features/life/post_garrison.gd	f54ab12ebc1b68455cb3d90deee704b24c48f6cc	12	_ready	0	0.0	distancia:1	estático; custo individual não medido
+A	features/life	features/life/post_soldier.gd	b82cb40209a3f3117d667c0641e27309ec2feb51	12	_ready	0	0.0	arvore:3;listas:2;recursos:4	estático; custo individual não medido
+A	features/life	features/life/soldier_drill.gd	de117f289c2b1d09664f6655650da8356b3c5d80	4	_process	0	0.0		estático; custo individual não medido
+A	features/life	features/life/tree_crowns.gd	4f48163f0c93df7f2122631a8d7b9b0d0a3150cb	15		0	0.0		estático; custo individual não medido
+A	features/life	features/life/village_folk.gd	14f3722ad19803beb36060d83ca5d92dae5ebe2f	11		0	0.0	arvore:1;listas:3	estático; custo individual não medido
+A	features/life	features/life/world_life.gd	14b78652199082e1b958aef0069c5ea88d3181fb	6	_ready,_process	6236	0.004		callback observado
+B	features/magic	features/magic/aimed_hand.gd	5ca5f0e53ea6348f049332538e754241550ff0d5	6		0	0.0	distancia:2	estático; custo individual não medido
+B	features/magic	features/magic/arrow_rain.gd	08818ef260ec15baa6b1f3162b17c939fa3f5cae	5	_ready,_physics_process	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/black_burn.gd	ebe971dfc9c130cfa35c393543065409cf8b62af	7	_process,_physics_process	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/black_fire.gd	2248458fc82a9fe2f79db064d5e6e5526750a392	14	_init	0	0.0	listas:2;envio_visual:1	reservado/leitura
+B	features/magic	features/magic/black_fire_hit.gd	aab2c5432b5aeb658e999464edeff190df1798c0	2		0	0.0	distancia:1	reservado/leitura
+B	features/magic	features/magic/black_mantle.gd	b189077142c04cb9fc9efe460ec0ed30be159a11	5	_init,_process	0	0.0	envio_visual:3	estático; custo individual não medido
+B	features/magic	features/magic/black_skin.gd	d2fe65330d55adb9fda09d84f602928ec888fd86	10	_process,_exit_tree	0	0.0	arvore:1;envio_visual:5	estático; custo individual não medido
+B	features/magic	features/magic/bow_dance.gd	099476f4185879f0514d3c8b35fe895c5af12254	8		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/bow_flash.gd	76778b76403a5a82388d7cea7765bb1a2da13b6d	11		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/bow_pose.gd	98ecf90f997657eb7361efa4a020de106baa09af	16	_process_modification_with_delta	0	0.0	distancia:3	estático; custo individual não medido
+B	features/magic	features/magic/bow_shape.gd	ac4e38b6a814de8942dcf3038f76a4bdfea722fd	14		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/bow_sparks.gd	dd3bb72730d293747c809c8627d07a7f9b696e57	5	_init	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/bow_spell.gd	9018300587cf37dabf9a0c82007adddb82caea72	34	_ready,_exit_tree	0	0.0	distancia:1	estático; custo individual não medido
+B	features/magic	features/magic/charge_look.gd	40508c621425e36a2cff87e9c220684eed9b8621	1		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/charge_signs.gd	8ec28a4b1be81cd3df965852812d8336c12bda52	14	_ready	0	0.0	envio_visual:2	estático; custo individual não medido
+B	features/magic	features/magic/chill.gd	0b941f4780db61523a0497673f230c79bc077009	8	_physics_process	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/conjured_weapon.gd	5aa225a73cc79cc07dc3eab5f1d95a0fb60a6097	30	_init,_ready,_process,_exit_tree	0	0.0		reservado/leitura
+B	features/magic	features/magic/eclipse_bearing.gd	b65ccb36e38f3acb1b98bb9c0fc66f0ba4c08ece	14		0	0.0	listas:4;distancia:6	estático; custo individual não medido
+B	features/magic	features/magic/eclipse_blade.gd	ca40d537423277cacf8f1430a58a9cef1434c300	4	_init,_process	0	0.0	envio_visual:3	estático; custo individual não medido
+B	features/magic	features/magic/eclipse_blows.gd	91e459f2df549759ed2873625f00da3921bda821	10		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/eclipse_charges.gd	4734beecf6549a726956a99aff3a42a27f010d73	6		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/eclipse_crush.gd	ecc3fe9413a637c6cc166fc2e8d41f10a99273cc	3	_init,_process	0	0.0	envio_visual:2;distancia:1	estático; custo individual não medido
+B	features/magic	features/magic/eclipse_fists.gd	df0e3a3a9cc666e5c4db83db233b5c0704be55ab	1		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/eclipse_halo.gd	1320df458e20e3252f15dd08c428b645a78229a1	2	_init	0	0.0	envio_visual:1	estático; custo individual não medido
+B	features/magic	features/magic/eclipse_motion.gd	660a2bb18ae6def5d9180238514b186829638f2f	24	_process,_exit_tree	0	0.0	envio_visual:2;distancia:1	estático; custo individual não medido
+B	features/magic	features/magic/eclipse_pose.gd	8ce5988863b148c337bd1f2c065f841dccd142d8	25	_process_modification_with_delta	0	0.0	distancia:3	estático; custo individual não medido
+B	features/magic	features/magic/eclipse_slash.gd	7e5c2b85c8c807fae30e1afbefa4ea6222483d12	4	_init	0	0.0	envio_visual:2;distancia:2	estático; custo individual não medido
+B	features/magic	features/magic/eclipse_spell.gd	d0aa27aeb1992f794667a2cd9e86b5236032941f	21	_init,_exit_tree	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/eclipse_swing.gd	f3937ac4f166526e0cffdf3088121917d5206322	9	_init	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/eclipse_taps.gd	32032341d2d1c96c01b0d9f7006564757047fce4	6		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/eclipse_wave.gd	69b1c1e97df1c7a72074d8f00aedbc335515f4ec	6	_init,_process	0	0.0	arvore:1;listas:2;envio_visual:6	estático; custo individual não medido
+B	features/magic	features/magic/frost_spell.gd	5e39be17603696086276960475a9d753185470b8	7	_init	0	0.0	fisica:1;distancia:1	estático; custo individual não medido
+B	features/magic	features/magic/frost_spike.gd	206cf575acf48ab19beb9d77d5baca66009652d4	22		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/gust_spell.gd	60843ccca8d1631ff80b7895eb9611ac1cef7478	10	_init	0	0.0	listas:1;distancia:3	estático; custo individual não medido
+B	features/magic	features/magic/gust_wave.gd	f3f0cc67ba45d5e00d3ffde7cb9bc21e76e252ae	7		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/gust_whirl.gd	5c3ae04cc35bf0e4f793a58654cd1483bd3256c9	10	_physics_process	0	0.0	distancia:2	estático; custo individual não medido
+B	features/magic	features/magic/heavy_buckle.gd	877b71d9e1abd78c42a586d1a2b5b9602b2fa456	6	_process_modification_with_delta	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/heavy_fall.gd	6bd5d89226e69319b934904d8006d259cc7b8e31	6	_process	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/magic_arrow.gd	0f47b42c03ae2245c7fe024144589d85f703edb6	15	_physics_process	0	0.0	envio_visual:1;distancia:2	estático; custo individual não medido
+B	features/magic	features/magic/quick_cast.gd	1f050fda4d797ccef4f824da869a754bbc0dc582	38	_ready,_input,_unhandled_input,_process,_physics_process	12476	0.006	recursos:1;distancia:2	callback observado
+B	features/magic	features/magic/quick_contact.gd	4ae00e71609dd7f34d8b2e3e0f6dbf25cc10b434	3		0	0.0	distancia:1	estático; custo individual não medido
+B	features/magic	features/magic/quick_gesture.gd	bc5388f3b39f07434d3339fcb4e2b1c108bb7b30	2	_init	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/quick_spell.gd	2d0f6b5aaa25e91285f54614803c90272ee66338	25	_ready	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/quick_spell_numbers.gd	75bca53f31274485bd7bf06e36e1d3545109390b	7		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/spell_burst.gd	0e6bd4336741c1d914825369d6889fd5d52a67b6	12		0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/spell_dust.gd	37126a7393b84176d910c7cb5bcf004c0f0c424c	12	_init,_ready,_process	0	0.0	fisica:1;envio_visual:1	estático; custo individual não medido
+B	features/magic	features/magic/spell_ribbon.gd	37655a649998dc4ebf6c8a0bd19c39a23c726aa8	7	_init,_ready,_draw	0	0.0		estático; custo individual não medido
+B	features/magic	features/magic/spell_touch.gd	1cd52af113304017b94549b6bde0de88521f03ae	6		0	0.0	arvore:2;distancia:3	estático; custo individual não medido
+B	features/magic	features/magic/spirit_bow.gd	ff7aeb8701122e67d5746d5e23b0987373d1e285	19	_init	0	0.0	envio_visual:2;distancia:1	reservado/leitura
+B	features/magic	features/magic/star_dart.gd	f0d2d8993c94e66f26ed5962980bcf46e4e2556a	19	_ready,_physics_process	0	0.0	distancia:4	estático; custo individual não medido
+B	features/magic	features/magic/star_dart_spell.gd	2030bff44f8226e576877b5bcf1cead33ed226e1	4		0	0.0	distancia:1	estático; custo individual não medido
+B	features/magic	features/magic/volt_arc.gd	1ed66193e2070b01216b993bcb01d0d7d1f7639c	14	_process	0	0.0	distancia:1	estático; custo individual não medido
+B	features/magic	features/magic/volt_field.gd	60a0e4922f0cfbb1d0bb9e77168da4d653e0c0df	7	_ready,_process	0	0.0	fisica:1;envio_visual:1	estático; custo individual não medido
+B	features/magic	features/magic/volt_snap_spell.gd	58b1d0dbac7804c6f50445d7698df35ec8783b43	12		0	0.0	listas:1	estático; custo individual não medido
+B	features/magic	features/magic/volt_storm.gd	54eca63312bdb0104e1f5d3cdc78d1561877f4e7	5	_process	0	0.0		estático; custo individual não medido
+B	features/map	features/map/explored_map.gd	59a7defbb7b1bfb4e5cf9c87a1d1f5313f3e65f8	10		0	0.0	listas:1;envio_visual:1	estático; custo individual não medido
+B	features/map	features/map/travel_landing.gd	5ffe79f49722f6a183f769f94eff2e457152aebc	3		0	0.0	fisica:2	estático; custo individual não medido
+B	features/map	features/map/world_map_screen.gd	8dc884fa0c739de9d082496dcd1f6f3b0c90e441	26	_ready,_process,_exit_tree,_input,_unhandled_input	6236	0.004	listas:2;envio_visual:5;distancia:1	callback observado
+B	features/mobs	features/mobs/archery_kit.gd	fb32cd9bee78a866f7d3198246dd0df077225c29	19		0	0.0	listas:2;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/armor_soul.gd	6e70fd1f8398a1250969c76b6298c1d995fe060c	20	_ready,_process	0	0.0	distancia:1	reservado/leitura
+B	features/mobs	features/mobs/armor_spells.gd	de084860c08ee22697843cdc00a257daf8360670	10	_ready,_process,_physics_process	0	0.0	fisica:1;distancia:2	reservado/leitura
+B	features/mobs	features/mobs/armor_strikes.gd	d82c78c9c4d44926bf7506206bed331932649201	22	_ready,_process	0	0.0	arvore:4;envio_visual:2;distancia:4	reservado/leitura
+B	features/mobs	features/mobs/armor_tactics.gd	7870479fb49ccd56df6b2bee37f77abba5499596	16		0	0.0	fisica:1;recursos:1;distancia:5	reservado/leitura
+B	features/mobs	features/mobs/art_model.gd	983b835a4aa912a85d39c23afc9fe491ac0469af	21	_process	2004	0.081	arvore:1;listas:1;distancia:3	callback observado
+B	features/mobs	features/mobs/arts/archer_clips.gd	99974dff2cb2dde4518634b9be2f1d071a2b2ea5	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/armor_arts.gd	2a7d25f3186b358d792d830e777090c6d9b2d17e	0		0	0.0		reservado/leitura
+B	features/mobs	features/mobs/arts/art_body.gd	def615511947b1eeaa1600cb49b0e266d426f7f3	13		0	0.0	listas:2;recursos:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/art_book.gd	ee1c5492c7f29a14c6fa793ae8abd84154e4a0c1	2		0	0.0	listas:3	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/art_strike.gd	5b80ac87dbecde47ac03ed961bd7bfa718fb18c7	6		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/beast_arts.gd	04c693a65ff9a03a2c6746eb1253581d1513186a	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/bell_arts.gd	7126b83e3daf5505584080b6365c00be302c3a9d	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/blade_arts.gd	d933ef002e2ed67235378015a27b9ad41db17810	0		0	0.0		reservado/leitura
+B	features/mobs	features/mobs/arts/cap_arts.gd	2c0931180638974c10607a36c13c5a591f353e18	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/creature_artist.gd	82d5d99ea870b8cee961783bd6f8c5cf7f4abdf0	24	_init	0	0.0	listas:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/creature_feet.gd	2d9be50cd321cedfaa1fefd5fd899f2a7a0d715f	9	_init	0	0.0	arvore:1;distancia:4	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/crossbow_clips.gd	4d17916ef698b12d3af49ec5b1eedf119368c71e	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/goblin_arts.gd	9e2981aa3afa4f55ba0fce8ea629da769ff353a9	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/hero_pose.gd	e933266b60eed2478a407bd5c23cebd7dbdde49d	7		0	0.0	listas:3	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/hoar_arts.gd	1c243bbe71f8917a8d30f1fd2d424dd740bff698	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/hop_lean.gd	98bb36332aa9287e51df8f7632b6409726c917c5	4		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/jaw_arts.gd	d9be6faf4b3017f2fd7961d0f01368efb215da21	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/melee_cadence.gd	db13623ab2674357b2d9c8e15e5e141a63bf7124	4		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/pack_hunt.gd	38f20a2843dd881c24e3eb3545d67a8a53cbb47d	5	_init	0	0.0	distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/planted_legs.gd	179dd1bcc19012bff93afec56e02e1073efc204d	12	_init	0	0.0	distancia:4	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/shell_arts.gd	2de510c1f499f06c883eb9834c5e60144dbb9742	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/shot_charge.gd	86395717ed46d7ebebfa09f93a4204cc72c40fb5	7	_ready,_process	0	0.0	arvore:2;listas:1;distancia:3	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/shot_streak.gd	ffdff943f18abe7e710fb2abfdcf433b20770b32	3	_init,_ready,_process	0	0.0	envio_visual:1;distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/slime_arts.gd	d287ac2a4b9b3a0f2a8abc42d176ae2c7b65af18	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/slime_clips.gd	ad3d9af29870ecc9f574b65d0d4dacd095084600	8		0	0.0	listas:1	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/small_clips.gd	f5841325422541abf0e3c47d7df90440b4a2fd61	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/staff_clips.gd	0c26ae07eb386aff694aec8ad0a9a3866c91ea11	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/strike_sequence.gd	54f1f394f51e2f108956e9a2abe7c09d55020178	3		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/wing_arts.gd	e081258c1fc443a6ca46cef94deeb7313bec5329	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/arts/wolf_rhythm.gd	31fc09ebc376a95cd69faf048e2e6c9f989b4873	1		0	0.0	listas:3	estático; custo individual não medido
+B	features/mobs	features/mobs/arts/worm_arts.gd	edb8a8000bf8ba2a8f021ba0141732f20c18bd85	0		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/bandit_chief_model.gd	fb9c3ef10f06ff7aed9249455c728b9ca06eaa0d	2	_init,_ready	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/bandit_model.gd	abf6003624355b2e99b7fcd8b908a0a5b27f255c	7	_ready	0	0.0	arvore:2;listas:2;recursos:2	estático; custo individual não medido
+B	features/mobs	features/mobs/blow_mark.gd	89aa8d176c8e1e3bba111a6daa5a126e55348523	8		0	0.0	envio_visual:5;distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/blow_ribbons.gd	82d0f9e1e7e808cc4f9bb8f0a0b094c0ebe70a6c	9	_init	0	0.0	arvore:3;listas:2	estático; custo individual não medido
+B	features/mobs	features/mobs/boitata.gd	060f8bfe42e5ae7c93ee0ee40fe60c7d7f868476	31	_ready,_process,_physics_process	5463	0.055	arvore:2;distancia:4	callback observado
+B	features/mobs	features/mobs/boitata_body.gd	22e4935d90f44668a090fa570aa21f220088cf9f	13	_init	0	0.0	distancia:6	estático; custo individual não medido
+B	features/mobs	features/mobs/boitata_brain.gd	e0a47dfd4f4f5c4e6e5c34574dffb6fb2f7dde84	14	_init	0	0.0	distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/boitata_fire.gd	c0cce30172bfbd4dd4d21e25840b945b67de9047	10	_ready	0	0.0	distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/boitata_gait.gd	7eed0165b4980bb7d9d969888113d1c3db509918	7	_init	0	0.0	distancia:5	estático; custo individual não medido
+B	features/mobs	features/mobs/boitata_hide.gd	5b1d11a570bec5cb55015c59ea528360f50e03e8	6	_ready	0	0.0	distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/boitata_lair.gd	7824a6280f6f48fb476e5e600bdcfab534f02387	10	_ready,_physics_process	6240	0.005	recursos:1;distancia:1	callback observado
+B	features/mobs	features/mobs/boitata_sounds.gd	18a3b43441d32089b44d5586c7ba8de3db9ec390	7	_init,_ready	0	0.0	distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/boitata_trail.gd	61760eb94aa3e07df6f5f731fac0c66c64d880ba	7	_init	0	0.0	distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/bone_chain.gd	bc8e48274212b585de5be577934e2f6107886413	5	_init	0	0.0	distancia:3	estático; custo individual não medido
+B	features/mobs	features/mobs/brinebell_model.gd	ddc22af8a678c2f19026d79509559c7c6164a9c8	16	_init,_ready	0	0.0	arvore:1;recursos:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/camp_bands.gd	0fe6f5b4523258a557457297dea910c894414279	5		0	0.0	listas:2	estático; custo individual não medido
+B	features/mobs	features/mobs/cap_tactics.gd	3487896a7f4029a62a93b10d9370d9ec185de999	5	_init	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/carter_goblin.gd	d73afdc405cc3968b41ad9a0915c38e98b3f4107	4	_init,_physics_process	0	0.0	distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/creature.gd	55b7ca7b43af9385316470fa30fd3ca655a8e673	30	_init,_ready,_physics_process	135347	0.955	distancia:3	callback observado
+B	features/mobs	features/mobs/creature_archer.gd	9ed6ebcd2614fe02aea25e99384685f4c58af96f	2		0	0.0	distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_arrow.gd	1b5472422cbeafbd1206e31982568c18aa785cc9	16	_ready,_physics_process	0	0.0	arvore:1;fisica:1;distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_blows.gd	9aeb65bdadebbc7a47bb8b216e4df1e7d42b112d	10		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/creature_body.gd	5ff2632059ee6ba6a3180d0f179d57cb9dd188ce	38		0	0.0	arvore:2;listas:2;recursos:2	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_body_tables.gd	9b450676ae14121bacd81160c39d52961e5430e4	13		0	0.0	arvore:1;listas:1;recursos:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_coat.gd	693a88e1e35f1f213e6e5fe53389eb2069924694	4		0	0.0	listas:1	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_ease.gd	35fd164ed71fd854edb3e5d7d55ecfc870e9336e	12	_init	0	0.0	distancia:4	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_feud.gd	e476cfa512c1ad7b2143037fb2f6aebf756995e5	14	_init	0	0.0	arvore:1;distancia:4	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_flinch.gd	9c266f1da22eabe0196a007157d5667879176c0b	15		0	0.0	envio_visual:6;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_herd.gd	1c715d787c76292e2ae631c71309a078f94bd052	6		0	0.0	distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_import.gd	0968a3f3b4e2a7925d62ef8f7c5006db4efdefac	1		0	0.0	arvore:1	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_leap.gd	b163d491adb6b3fe2c40da1f892c7f529e843c95	2		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/creature_pen.gd	063dbb4a27ea39858b28a9c8c4265f6c58726ba5	2		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/creature_ring_sites.gd	e8b5af3693e2d4841d35efa562f84f588053ec72	6	_init	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/creature_rings.gd	608b6e65d3784669d366ea2b99f7407e9eb7bdda	30	_init,_ready,_process	6236	0.048	listas:11;distancia:2	callback observado
+B	features/mobs	features/mobs/creature_roam.gd	2c9cc35a3a4dd401cad824782fd148ea69aabd15	12		0	0.0	distancia:5	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_shape.gd	14b7a34dbea07409d70742495a293c274ae17ebc	18		0	0.0	fisica:1;distancia:9	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_stats.gd	ac7bc7592ad695f0a11ec56e6ef51100b6463d5b	1		0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/creature_stride.gd	1c00cf50ec1282c19502c1ef3890bca4eabaf67f	4		0	0.0	distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_vanish.gd	7691c81c049f1cab8ec0dc909d7ff293661a2ada	15		0	0.0	arvore:1;listas:5;envio_visual:2	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_voice.gd	a99ef67b39bcaaf08a71a8d43c879486aa5639c0	6	_ready	0	0.0	listas:1;recursos:1	estático; custo individual não medido
+B	features/mobs	features/mobs/creature_wild_sites.gd	bc2db802fb9e99ec835be8e50c8b1fb509e12564	11		0	0.0	listas:5;distancia:3	estático; custo individual não medido
+B	features/mobs	features/mobs/delve_tactics.gd	26d74893d573778d2470cb8c7fe0313662558e14	5	_init	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/delvemaw_model.gd	4d9864b632bf81056363ee18b635cb02257d775b	18	_init,_ready	0	0.0	arvore:3;recursos:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/ember_split.gd	0709e7b522729e68cf5bcd83bf919754acb7b315	11		0	0.0	arvore:1;listas:1;envio_visual:4;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/fall_dust.gd	63a48a81339fdddfc1d0e99e842da5946cc6713d	18		0	0.0	envio_visual:1;distancia:3	estático; custo individual não medido
+B	features/mobs	features/mobs/gloamwing_model.gd	cb28233a0cf280753fd3f26600742d2c4b612dfe	11	_init,_ready	0	0.0	arvore:1;recursos:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/goblin_bow.gd	8de1d071dd3fb480edfa105496dfeac3682020cf	12	_init,_process	4008	0.021	arvore:3;distancia:3	callback observado
+B	features/mobs	features/mobs/goblin_hands.gd	475591832deed463f70c7200361247ef80612c97	10		0	0.0	arvore:1	estático; custo individual não medido
+B	features/mobs	features/mobs/golden_dragon.gd	51fa175e274fc18d32cb3962bd9d80285646b89b	3	_ready,_process	2731	0.013		callback observado
+B	features/mobs	features/mobs/hoar_tactics.gd	efb6da53347564d89f0752c24a298d44ead5ffec	5	_init	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/hoarskull_model.gd	156217bac3fec5e73576dc86ff9da16c0fcac818	28	_init,_ready	0	0.0	arvore:1;listas:2;recursos:1;distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/import_living_armor.gd	952e2ba84a71f220489906c8c10332de7baae7cf	3		0	0.0	arvore:1	reservado/leitura
+B	features/mobs	features/mobs/lava_mark_pool.gd	14fc2669be673c2bb04007ea85c8047ef0743966	5	_init	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/lava_marks.gd	b2235959f610c977939acc535dca0be15dc84892	5	_ready,_process	8967	0.007	envio_visual:6	callback observado
+B	features/mobs	features/mobs/living_armor_model.gd	388b750e5e2d19f0badf36933ba2e8f841702326	20	_init,_ready,_process	0	0.0	arvore:3;listas:5;recursos:1	reservado/leitura
+B	features/mobs	features/mobs/lockjaw_model.gd	1341ac7e372ecef28835b162530b9d888a054ded	14	_init,_ready	0	0.0	arvore:1;recursos:1	estático; custo individual não medido
+B	features/mobs	features/mobs/lockjaw_tactics.gd	953d05f6963ad5bfafc7b97e87b1ee09f1bfda7c	10	_init	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/mula_mount.gd	9a94dd7a4ce861992a004bcba6bcf2b3c5abd14b	16	_enter_tree,_ready,_unhandled_input,_physics_process	0	0.0	fisica:1;distancia:3	estático; custo individual não medido
+B	features/mobs	features/mobs/mula_sem_cabeca.gd	9fc6e634482b7ba7dc18be8ead21e312a93a1e70	27	_ready,_process	6236	0.027	arvore:9;listas:1;distancia:1	callback observado
+B	features/mobs	features/mobs/mula_sounds.gd	c3221fe71c3675134cd68b2b5609117d40a65f11	7	_init,_ready,_physics_process	0	0.0	fisica:1	estático; custo individual não medido
+B	features/mobs	features/mobs/murkcap_model.gd	72efb9123737528e670776e0d785da64b923ee41	13	_init,_ready	0	0.0	arvore:1;recursos:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/pack_spread.gd	8f7e4232577461b95f00cb455429d03d9931b672	4		0	0.0	distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/shelltick_model.gd	f056b9d78ebb6948c133b2ae9da98f4d76096162	15	_init,_ready	0	0.0	arvore:1;listas:1;recursos:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/shelltick_tactics.gd	1f8a8b9a0e4f9b28ca878a41dcd6adcce5c0f09f	20	_init	0	0.0	arvore:1;fisica:1;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/soul_bolt.gd	3a39845caec094c6a8c32e360b80f2feb69422c9	4	_ready,_process	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/soul_edge.gd	4a8039dc13c080b654a73833b5b31250f6d0435c	6		0	0.0	envio_visual:3;distancia:1	estático; custo individual não medido
+B	features/mobs	features/mobs/spark_fan.gd	036906d33adbc5871a95309805c4ccc9cec9e5f2	5	_process,_draw	0	0.0		estático; custo individual não medido
+B	features/mobs	features/mobs/spore_cloud.gd	42128d5ca071329f1d1896c0872e85b51209b735	10	_ready,_physics_process	0	0.0	listas:1;distancia:2	estático; custo individual não medido
+B	features/mobs	features/mobs/tick_riders.gd	d2ef46e7f1f7d28b0a5580a083067bb687b46d26	8	_physics_process	2006	0.023	listas:1;distancia:1	callback observado
+B	features/mobs	features/mobs/wolf_import.gd	de007eb1c9ea3ab5f2bd99adf2261ce1e8edf624	3		0	0.0	arvore:2	estático; custo individual não medido
+B	features/player	features/player/aim_drone.gd	d34e0c639b184634f7791977eae18921a6945b5c	23	_ready,_process	662	0.025	envio_visual:1	callback observado
+B	features/player	features/player/apparel_sway.gd	93274d4a910cb1518fcda2930edcefa963c2c004	7		0	0.0	listas:4;distancia:2	estático; custo individual não medido
+B	features/player	features/player/back_poses.gd	41ce46f593e25b221d89b56484da07c005f516f5	7		0	0.0	listas:4	estático; custo individual não medido
+B	features/player	features/player/battle_breath.gd	c7bc64fcba4ed9e69011b7ad8810743d175fb38b	7	_ready,_process_modification_with_delta	0	0.0		estático; custo individual não medido
+B	features/player	features/player/blow_feel.gd	3966bc74b6517364ae1facc00f59d35a883ebe86	7	_ready	0	0.0		estático; custo individual não medido
+B	features/player	features/player/body_accents.gd	22456066c4c9d4c4c24ac1fd83094572054cb734	12	_ready,_process_modification_with_delta	0	0.0	distancia:2	estático; custo individual não medido
+B	features/player	features/player/body_sway.gd	e0cd9e0e57c20f14bb233e401a097593408157d4	7		0	0.0	distancia:1	estático; custo individual não medido
+B	features/player	features/player/camera_impulse.gd	4f0b86cbcfdd7bf954858edfe64e1770621b92d5	8		0	0.0		estático; custo individual não medido
+B	features/player	features/player/cape_drape.gd	2cb10bbc0ddd13b35e920f0745060a17519fdef7	7	_process_modification_with_delta	0	0.0	distancia:1	reservado/leitura
+B	features/player	features/player/carried_weapons.gd	4d9e7605693800cbca9bfe4d858a43ecf1aff20b	20		0	0.0	arvore:4;listas:5;distancia:2	reservado/leitura
+B	features/player	features/player/cast_tension.gd	98eb17b855a78e710d7e39629bb1744ed4eca7e9	6	_ready,_process_modification_with_delta	0	0.0		estático; custo individual não medido
+B	features/player	features/player/character_model.gd	d017ef96a341c0536866c46657f8bccf3be638a6	34	_ready,_process	12472	0.027	arvore:2;listas:1;recursos:1;distancia:1	callback observado
+B	features/player	features/player/coin_stain.gd	a3ca91eeb705d604bebacaf3e896524463f10ef5	4	_ready,_physics_process	3490	0.007	distancia:1	callback observado
+B	features/player	features/player/combo_finish.gd	011440afbfed8b5ff0a25ba7dcadaf9caf5a6500	6		0	0.0		estático; custo individual não medido
+B	features/player	features/player/face_animator.gd	9eea62e6179817d9d6ac75affc0c9369420c71a6	17	_ready,_process	6236	0.02		callback observado
+B	features/player	features/player/fall_rescue.gd	20123bdbf975dbb57a14cf2a09b70779d2d46e86	2	_physics_process	6240	0.005		callback observado
+B	features/player	features/player/footwork.gd	9bd42b32685b5e5a963eafde16c2a6a193f04773	37	_ready,_process_modification_with_delta	0	0.0	distancia:15	estático; custo individual não medido
+B	features/player	features/player/grass_pusher.gd	0f6f9294eb03c6c020f63e7c5de63dcd70738c61	2	_process	6236	0.007		callback observado
+B	features/player	features/player/ground_gait.gd	49460c081be6aa94dffadd2f41761050679b206a	6		0	0.0	distancia:2	estático; custo individual não medido
+B	features/player	features/player/hand_charge.gd	ff10152d168fc0b956a12fd2805f0650a2fb82f4	11	_ready,_process	1595	0.013	recursos:1;envio_visual:4	callback observado
+B	features/player	features/player/hand_gear.gd	8ac61e58443d51b28d08beefedd07b64dafd98b4	11		0	0.0		estático; custo individual não medido
+B	features/player	features/player/hand_glow.gd	e615dbc501c7c429a8f56b4068c0b3d2a0e5632c	11	_ready,_process	3120	0.006	envio_visual:3	callback observado
+B	features/player	features/player/head_look.gd	6cab75f3bda3f894f854e6ff219ae8a38bc46b71	5	_init,_process	6236	0.012	distancia:2	callback observado
+B	features/player	features/player/hero_attributes.gd	0ea7facc426074ca35221bd7c4ab0deb3f327dd2	11	_init	0	0.0		estático; custo individual não medido
+B	features/player	features/player/hero_feet.gd	1c2a8e7d186588b7788d65bb75d576cc5774ae6e	10		0	0.0	distancia:5	estático; custo individual não medido
+B	features/player	features/player/hero_level.gd	ba5b2816ebd00624904837964dc2c6be76917728	7		0	0.0		estático; custo individual não medido
+B	features/player	features/player/hero_motion.gd	dfcdfb737114cac33e1c80f5c3a61b76ca363fa6	2		0	0.0	distancia:2	estático; custo individual não medido
+B	features/player	features/player/hit_bend.gd	ab759714d762b3a251dd84f1d3255440afff8212	4	_ready,_process_modification_with_delta	0	0.0		estático; custo individual não medido
+B	features/player	features/player/hurt_flash.gd	4535b7a59c415a240d4ed8bf7ee4c4715bcfea37	4	_ready	0	0.0		estático; custo individual não medido
+B	features/player	features/player/idle_gestures.gd	98a6c1540d80fc4045ff6a346735e7fb12f61cde	9	_init	0	0.0		estático; custo individual não medido
+B	features/player	features/player/iron_surge.gd	67e8124868a3a05a5d8857d858cc18989769c4b4	9	_init,_process,_draw	0	0.0		estático; custo individual não medido
+B	features/player	features/player/left_arm_grip.gd	3c06a4d8cdd90e740b40b2a78a948158c79c6f39	12	_init,_process_modification_with_delta	0	0.0	distancia:11	estático; custo individual não medido
+B	features/player	features/player/leg_reach.gd	58b8f69257a3d2cf14ad7e4f74b8d9fda96d254c	6		0	0.0	distancia:7	estático; custo individual não medido
+B	features/player	features/player/lock_dot.gd	e50265f52b8810ffb418b1e23066b151ced056bc	2	_init	0	0.0		estático; custo individual não medido
+B	features/player	features/player/motion_tuning.gd	74f77ff013df869d0bcf8e08e4426f21979851b3	0		0	0.0		estático; custo individual não medido
+B	features/player	features/player/mount_rider.gd	40aea2f0997052a9202664419b76b89262d9d2af	13	_init	0	0.0	fisica:2;distancia:1	estático; custo individual não medido
+B	features/player	features/player/player_camera.gd	fded0489358ab85835d021195742bfc337981f93	28	_ready,_process	6236	0.034	fisica:2;distancia:2	callback observado
+B	features/player	features/player/player_combat.gd	54e309b0f5b18a4da1d6506ff0b9114b95b40d16	34	_ready,_physics_process	6240	0.035	listas:3;distancia:2	callback observado
+B	features/player	features/player/player_controller.gd	2d84115ac63d635715c35949c99f78314a15c59f	38	_ready,_unhandled_input,_process,_physics_process	11999	0.336	distancia:5	callback observado
+B	features/player	features/player/player_dodge.gd	38f39b429cf70ade7f1a5a005a0fd3a14c9cdc5f	16	_ready,_physics_process	6240	0.014	fisica:1	callback observado
+B	features/player	features/player/player_outfit.gd	3ffbbce21ca2f226e38a91f2c0ae6e824ddce835	17	_init,_ready	0	0.0	arvore:1;listas:11;recursos:2	reservado/leitura
+B	features/player	features/player/player_stagger.gd	83de7f4e13d13a39a94570b5ace820005869dbbb	12	_ready,_physics_process	477	0.047	fisica:1	callback observado
+B	features/player	features/player/plunge_legs.gd	a0b97473a1dd02baef26bf9fe0b79059cbd7548c	4		0	0.0	distancia:1	estático; custo individual não medido
+B	features/player	features/player/pose_fade.gd	3b8eb54fb6c9a1294b85cac070f00ed9f9982412	4	_init,_process_modification_with_delta	0	0.0		estático; custo individual não medido
+B	features/player	features/player/radial_dial.gd	13f65e8b8370c1cf25e8fefbb1c463e44e98ee56	9	_ready,_draw	0	0.0	distancia:2	estático; custo individual não medido
+B	features/player	features/player/ride_tuning.gd	10e40aa14c91edcb9e0f3e756a5a78bec8b4c54d	0		0	0.0		estático; custo individual não medido
+B	features/player	features/player/rooted_stance.gd	06b4e5f9a519cda6d44aac9b17c1faffae922830	4		0	0.0		estático; custo individual não medido
+B	features/player	features/player/run_lean.gd	7f58169e6b0f3df9da7326c4b72a3eebf354aa08	14	_init,_process_modification_with_delta	0	0.0	listas:5;distancia:5	estático; custo individual não medido
+B	features/player	features/player/sheath_swing.gd	ce122eb7ad07ee094e43689b59664b17c74c0639	6	_init	0	0.0	arvore:2;distancia:4	estático; custo individual não medido
+B	features/player	features/player/shield_poses.gd	32f036fa361a0a59cf87587465a36433fbd7616e	1		0	0.0	listas:2	estático; custo individual não medido
+B	features/player	features/player/sight_clearer.gd	f4a44f94bf75919eab88b53149c2b90ec2f0b551	8		0	0.0	arvore:2;listas:3;distancia:3	estático; custo individual não medido
+B	features/player	features/player/slope_feet.gd	48eb754fbef12646133883c23233858fcaf1d486	13	_init,_process_modification_with_delta	0	0.0	listas:1;fisica:1;distancia:7	estático; custo individual não medido
+B	features/player	features/player/sole_tilt.gd	286b0895dd8b62048340161c931084614109c005	3	_init,_process_modification_with_delta	0	0.0	listas:1	estático; custo individual não medido
+B	features/player	features/player/spell_caster.gd	5246e014deff6344783eb89777ec4c231eddf57a	36	_ready,_physics_process,_exit_tree	1678	0.019	distancia:1	callback observado
+B	features/player	features/player/spell_crosshair.gd	bb47bc7749f2f9bc26abe156c7cadf328daf7cb5	8	_ready,_process,_draw	6236	0.004		callback observado
+B	features/player	features/player/spell_wheel.gd	32a554919d4635d1774b16e66b97d12bbf836435	38	_ready,_process,_unhandled_input,_input,_physics_process	0	0.0		reservado/leitura
+B	features/player	features/player/step_climber.gd	703e46f64c33032719ea270ab545ad0b92e56c34	4		0	0.0	distancia:4	estático; custo individual não medido
+B	features/player	features/player/step_dust.gd	6479cfd8fe085f1c82cc22a31468d0995bc79086	4	_ready	0	0.0	distancia:1	estático; custo individual não medido
+B	features/player	features/player/step_glide.gd	4cbada45c8e259572a1182f225a53e1845809d9d	4		0	0.0	distancia:1	estático; custo individual não medido
+B	features/player	features/player/stride_tree.gd	92c16bac9431c211c662d36eb00a55a23a5075ca	11	_init,_process	6236	0.063		callback observado
+B	features/player	features/player/stride_turn.gd	3ff9aa97ec4e613cf04f73d7745ee005690892ff	7	_ready,_process_modification_with_delta	0	0.0		estático; custo individual não medido
+B	features/player	features/player/strike_shape.gd	64dedb3b00ae89301229b59ed6be13e703d7737a	6	_ready,_process_modification_with_delta	0	0.0	distancia:2	estático; custo individual não medido
+B	features/player	features/player/switch_gesture.gd	1021f142322e855a504d663853b86b292e9b2b31	6		0	0.0		estático; custo individual não medido
+B	features/player	features/player/target_lock.gd	bd9ac8eee927751add40a0756fde3af437d715b4	19	_ready,_unhandled_input,_process	6236	0.003	arvore:2;distancia:7	callback observado
+B	features/player	features/player/tidewake_spray.gd	8cbb95be315a8ae880a4d1be81220ec8356b3fae	9	_ready,_process	0	0.0	arvore:2	estático; custo individual não medido
+B	features/player	features/player/timely_defence.gd	a6ef757a724e336c4bf90249a3e800262c45ddb6	8	_physics_process	6240	0.005	distancia:1	callback observado
+B	features/player	features/player/two_hand_grip.gd	9aedb22fb8762778e40c64e9d186d039e9443bea	9	_process	6236	0.007	arvore:3;listas:1;distancia:1	callback observado
+B	features/player	features/player/upper_body_overlay.gd	d9647d0dcba5a3dd12a6b26b7ee6dd722a7263ae	12	_ready,_process_modification_with_delta	0	0.0		estático; custo individual não medido
+B	features/player	features/player/weapon_hands.gd	1e91ecca31f21da7402cc8131304afff56025675	37	_init,_process	0	0.0	distancia:1	reservado/leitura
+B	features/player	features/player/weapon_mounts.gd	036f6565660aa6b3c1084afa9b3e247228c1f955	16		0	0.0	arvore:7;listas:1;recursos:2;distancia:1	reservado/leitura
+B	features/player	features/player/weapon_poses.gd	17df1d5c0d240f8d3f2e79b25d32d293a9da3f37	5		0	0.0	listas:3	reservado/leitura
+B	features/player	features/player/weapon_styles.gd	663c6ce076c9a5e5998dd0ef0007e085a7e83ec3	5		0	0.0	listas:2	reservado/leitura
+B	features/progress	features/progress/hero_keeper.gd	a8464b4da07810936b8e16dc144e0ac8f1d66bda	16	_init,_ready,_exit_tree,_process	0	0.0	listas:1	estático; custo individual não medido
+B	features/progress	features/progress/hero_ledger.gd	69999534aa37754fcd8fd814fb24168c54233bd5	6		0	0.0	recursos:1	estático; custo individual não medido
+B	features/progress	features/progress/kept_bag.gd	496769a07f89aaf92a4c087fcd7cae24ab51e535	2		0	0.0	listas:4	estático; custo individual não medido
+B	features/quests	features/quests/quest_catalog.gd	bbdcc9d0d5176a0e3120c295b3db00eef21c9b6b	2		0	0.0	recursos:1	estático; custo individual não medido
+B	features/quests	features/quests/quest_dialog.gd	d9f442ca68555e8803431f20b499f325db9e8ad8	17	_ready,_input	0	0.0		estático; custo individual não medido
+B	features/quests	features/quests/quest_giver.gd	8adedaee6cda83119d0ed816c6b74ca19a45081c	10	_init,_ready,_unhandled_input	0	0.0		estático; custo individual não medido
+B	features/quests	features/quests/quest_ledger.gd	e37092fd540fd766f5f20177fde0e880056dcb4c	5	_init	0	0.0	recursos:2	estático; custo individual não medido
+B	features/quests	features/quests/quest_log.gd	6acbba3cf97836391ce7af3cd83c3b147d2f8d9e	17	_ready	0	0.0	listas:2	estático; custo individual não medido
+B	features/quests	features/quests/quest_tracker.gd	bc37512a45d9d3294f1db81f6cd86bfa7de3b08f	8	_init,_ready	0	0.0		estático; custo individual não medido
+A	features/road	features/road/barrow_welcome.gd	70ea8ca7ca4200b369babbeaa27b6bd58f402b28	12	_init,_process	6236	0.004	distancia:2	callback observado
+A	features/road	features/road/farm_bees.gd	f2383e9228145b73274baa542395a6ed05f86405	11	_init,_physics_process	0	0.0	envio_visual:2;distancia:4	estático; custo individual não medido
+A	features/road	features/road/farm_words.gd	1ca75520c183f17a69286feda6f6b8727bc7c087	2		0	0.0		estático; custo individual não medido
+A	features/road	features/road/field_cache.gd	be96c1c5498f67f63cd254d2812bae5a5c29ba75	8	_init,_process	0	0.0		estático; custo individual não medido
+A	features/road	features/road/road_ambush.gd	6bc03d41566dd899ac306b3f64e91c6973d129b1	6	_physics_process,_process	0	0.0		estático; custo individual não medido
+A	features/road	features/road/road_beast.gd	0eea8cacd3330cd7337d3b24d2310b32243899d2	7	_init,_ready	0	0.0	arvore:2;recursos:1;distancia:1	estático; custo individual não medido
+A	features/road	features/road/road_calendar.gd	8bbc7e578cd3496475486cbeabf191c2f7418da1	13	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	features/road	features/road/road_company.gd	0bf6b1efedba268f494a45a1cc4e8f41e04b593e	34	_init	0	0.0	recursos:2;distancia:2	estático; custo individual não medido
+A	features/road	features/road/road_getaway.gd	57bbf0b4b91ae526d23581c46d5e4408587cf48e	22	_physics_process	0	0.0		estático; custo individual não medido
+A	features/road	features/road/road_goods.gd	73227d30461df933111d2179fc415adfd7ba23cf	2		0	0.0	recursos:2	estático; custo individual não medido
+A	features/road	features/road/road_ground.gd	ae866eb8d4981a3ac7a14e792ff6eff1c2195236	7		0	0.0		estático; custo individual não medido
+A	features/road	features/road/road_ledger.gd	a9913f9ee3a98a2537e2e9d3e64ed2d05b41515b	2		0	0.0	recursos:2	estático; custo individual não medido
+A	features/road	features/road/road_life.gd	85ced630e2d19908c3cea3411c1480fed48bd9b0	18	_init,_ready,_exit_tree,_process	6236	0.025	listas:6;distancia:6	callback observado
+A	features/road	features/road/road_line.gd	bd045046d793d6435fe8950fccce05b7b4276a1e	7	_init	0	0.0		estático; custo individual não medido
+A	features/road	features/road/road_meeting.gd	8aae3af4846bd56e72c991a4d8bfc38b6f4bdae1	15	_ready	0	0.0	distancia:1	estático; custo individual não medido
+A	features/road	features/road/road_mule.gd	143cfef252eb4a8ec8e80e13b2e0a4865d2100e4	2	_init,_ready	0	0.0	recursos:2	estático; custo individual não medido
+A	features/road	features/road/road_party.gd	97939fd75cec06d9b8c35e02c348275736353bfb	5		0	0.0		estático; custo individual não medido
+A	features/road	features/road/road_splinter.gd	8548f3f1a601fa85b385895992ae50c4113c0a04	8	_physics_process	0	0.0	envio_visual:2	estático; custo individual não medido
+A	features/road	features/road/road_stand.gd	47114832a86516ebdeaa13b6ba305c749be52d21	9	_init,_process	6236	0.003	listas:2;distancia:3	callback observado
+A	features/road	features/road/road_talk.gd	b5f6f3624fbdd8dcdfcb1467cc4f5f7ccb8eabe2	8	_init,_process	0	0.0	listas:2;distancia:4	estático; custo individual não medido
+A	features/road	features/road/road_toll.gd	01b0a954e13aae3c57bc5cb6265d5e30ea049e48	7	_physics_process	0	0.0	distancia:1	estático; custo individual não medido
+A	features/road	features/road/road_wagon.gd	2c2525459efa3d2f5cf144ec50853c586847c963	8	_init	0	0.0	arvore:1;recursos:1;distancia:2	estático; custo individual não medido
+A	features/road	features/road/road_walk.gd	39c0dfa8388089550f74ac567d54b2634c49d34c	9	_init	0	0.0		estático; custo individual não medido
+A	features/road	features/road/road_walker.gd	2e6aec49b4bdd1f2d52ad33b5eb159d02f9cb9f7	5		0	0.0	recursos:2;distancia:2	estático; custo individual não medido
+A	features/road	features/road/roadside_run.gd	c2981e3f2316bbe99b9708776028d19b1dd40033	9	_init	0	0.0	arvore:1;recursos:2;envio_visual:1;distancia:1	estático; custo individual não medido
+A	features/road	features/road/roadsides.gd	ddc055a43f988df89b28526ba28bc7f6ea651ef3	6	_init,_process	6236	0.018	distancia:5	callback observado
+A	features/road	features/road/trodden_ground.gd	71e32e55815c273d26d3ca541ea6b5a0c142e6e3	3	_init,_enter_tree,_exit_tree	0	0.0	arvore:2	estático; custo individual não medido
+A	features/road	features/road/wagon_wheel.gd	63f509162e59228e01b6c8c1e1d65208c4f47226	5	_ready	0	0.0		estático; custo individual não medido
+A	features/road	features/road/wayside.gd	1ebfb56113e443bcab029f890a5edcedf51c043c	12	_init	0	0.0	arvore:1;recursos:2	estático; custo individual não medido
+A	features/road	features/road/wayside_folk.gd	c5e0a6cc54a376735d723bd5b67ee40a2b89362b	2		0	0.0	distancia:1	estático; custo individual não medido
+A	features/road	features/road/wayside_recipes.gd	d03c5169103f2efa5a16637fb9258cbd91848831	2		0	0.0	listas:2;distancia:3	estático; custo individual não medido
+A	features/road	features/road/wayside_words.gd	4718f40c88537c838fc8cf50aee177ea4ce20643	0		0	0.0		estático; custo individual não medido
+A	features/road	features/road/waysides.gd	b30064a0c370febf8711287e5aa4eaa05b2e6101	8	_init,_process	6236	0.042	listas:1;distancia:3	callback observado
+A	features/roc	features/roc/roc_country.gd	d3255c545b9ccc3770cd1005e14df258d3b3e73b	7	_init,_physics_process	6240	0.009		callback observado
+A	features/roc	features/roc/roc_quarrel.gd	aa5fbe593c07123c336c7148c078484168e7c15b	18	_init	0	0.0	fisica:1;distancia:2	estático; custo individual não medido
+A	features/roc	features/roc/roc_route.gd	7a9e325a29aef8ee4f52d1e9c6d8c4725c7d9491	9	_init	0	0.0	distancia:2	estático; custo individual não medido
+A	features/roc	features/roc/roc_tower.gd	3d9993e92360ca73895b0889b359be4acd07ed42	5	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	features/roc	features/roc/roc_trust.gd	41959a43473341cf8e399914fd9b80c42fb63854	9		0	0.0	recursos:2	estático; custo individual não medido
+A	features/roc	features/roc/tower_roc.gd	890f7e3fe6ed1b65188c624bc2aea118e653c356	31	_init,_ready,_physics_process	6240	0.061	arvore:2;recursos:3;distancia:7	callback observado
+A	features/sky	features/sky/contact_shadow.gd	ca569d334aec359ae15b230f98549b69f7e88e47	7	_init	0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/day_night_cycle.gd	f06f42d23ce39de63f5ce883237c1be515925b6c	29	_ready,_physics_process,_process	12476	0.12	arvore:3;listas:1;envio_visual:9;distancia:1	callback observado
+A	features/sky	features/sky/gloom_zone.gd	b0b5e7e87c12495190496149e0db602033367af8	4	_ready,_process	49888	0.028		callback observado
+A	features/sky	features/sky/ground_mist.gd	83bfac95f33795eec5c9044248232b3dd95d2505	4	_init,_process	12472	0.01	envio_visual:5	callback observado
+A	features/sky	features/sky/hail_fall.gd	11859ed7874f8667e2c21614bf8ede4bedc5453d	5	_ready,_physics_process	1220	0.006	fisica:1;envio_visual:2	callback observado
+A	features/sky	features/sky/motion_blur.gd	2cc2fd0d40b971c179219d17259084a4507b09f4	7	_init	0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/rain_fall.gd	ca325f7e6655d54ad6be1e14626c25e67e4f747b	5	_init,_ready	0	0.0	envio_visual:2	estático; custo individual não medido
+A	features/sky	features/sky/screen_effect.gd	0edefee61a882289e06a3b7e71681222428f0a80	4	_notification	0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/sky_clock.gd	74aa44c5f16142dc0e41d07c78604361ffa5ab09	7		0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/sky_eclipse.gd	5f966c591c8b4ba2d9f9a056c58d7c74579ca051	2	_init	0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/sky_events.gd	a250aab6ad3ba915bf63dcf0a0d2a33306793ba0	13		0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/sky_meteor.gd	42a34209bd7f55b9a1b982093ebeac222e654a28	6	_init	0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/sky_palette.gd	05f5dd5db406bed58cff972f3f80b603f41b7c10	7		0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/storm.gd	dba5a819170719547a528c4655bd7889b6cba9d4	32	_ready,_process,_exit_tree	2820	0.045	listas:1;fisica:1;distancia:1	callback observado
+A	features/sky	features/sky/storm_bolts.gd	89c51b4bb667e94044162ac17292d3ad0e3bc1a4	9	_ready	0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/sun_shafts.gd	2ceb43ec8c170826e33b5a387fa30f8d8e716683	7	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	features/sky	features/sky/sun_through_glass.gd	a08af81efb1951a2d5f7d70ef439fd74e9f28937	4	_ready,_process	74832	0.051	distancia:1	callback observado
+A	features/sky	features/sky/sunless_zone.gd	9eaf0d441874a5ef764a0f2bc4a7664003d154a3	2	_enter_tree	0	0.0		estático; custo individual não medido
+A	features/sky	features/sky/window_glass.gd	6c4aa6737ff5ce65916b3d30bdc39016067decac	2		0	0.0	arvore:1	estático; custo individual não medido
+A	features/sky	features/sky/world_compositor.gd	97f778c765eae89d94fde24418c3fc0354a90d29	6	_init,_process,_exit_tree	6236	0.015		callback observado
+A	features/sky	features/sky/world_look.gd	c6988a97385f9b065830469a873f5ebdcfca3d08	3		0	0.0		estático; custo individual não medido
+A	features/town	features/town/anchor_bells.gd	ec486acbda585a514df0b91a26405943d592031b	7	_init	0	0.0	recursos:2	estático; custo individual não medido
+A	features/town	features/town/anchor_dressing.gd	6021e1adf985420aff29706523632ac807a675b0	4	_init	0	0.0	arvore:1;recursos:2	estático; custo individual não medido
+A	features/town	features/town/anchor_folk.gd	4c3890a90c64819a4a6e47bb15e8f701f29ed267	1	_init	0	0.0		estático; custo individual não medido
+A	features/town	features/town/anchor_guard.gd	faf57444d03b77efaae2b50f267ff3dac5057987	11	_init,_ready,_process	0	0.0	listas:2;distancia:1	estático; custo individual não medido
+A	features/town	features/town/anchor_rocks.gd	2867e594ff96e06bc641d970f8d44140c344e486	7		0	0.0		estático; custo individual não medido
+A	features/town	features/town/anchorfoot.gd	0d9dd7ae3d7425b059d0e6810f3cc341c934b049	16	_init	0	0.0	arvore:1;listas:1	estático; custo individual não medido
+A	features/town	features/town/arches_bridge.gd	5be8a22d78a5339836c9f870754f3ad820dd0029	2	_init	0	0.0	distancia:4	estático; custo individual não medido
+A	features/town	features/town/arches_finds.gd	e81d18520c8a4251e09c62f58a110a7cb1804b33	6	_init,_init	0	0.0		estático; custo individual não medido
+A	features/town	features/town/arches_section.gd	3c51ad98502b6905c7461389f8ff81efe1d03d4c	28	_init	0	0.0	arvore:1;recursos:2;envio_visual:1;distancia:6	estático; custo individual não medido
+A	features/town	features/town/arches_sluice.gd	26f528b662f1afa8d50a126df0a0a99a9b7d5d2f	7	_init,_ready	0	0.0	recursos:2	estático; custo individual não medido
+A	features/town	features/town/arches_view.gd	498a631138481f4378fbc73b43077b43ec7f43a3	14	_init,_process	6236	0.012	recursos:1;distancia:4	callback observado
+A	features/town	features/town/arches_water.gd	b566585d6697152c8078c368b90ffa526cb10ae0	27	_init,_process	6236	0.009	envio_visual:5;distancia:4	callback observado
+A	features/town	features/town/beacon_glow.gd	03d33c23e12a447b040c589c1903d3635794b7f8	3	_init,_process	6236	0.005		callback observado
+A	features/town	features/town/built_piece.gd	87162ff80be794a43d2a306cb9b7ee4945b66df0	6		0	0.0	arvore:3;recursos:4;distancia:1	estático; custo individual não medido
+A	features/town	features/town/carved_stone.gd	e3555054b2865fa366bdd847bbe83c23e66b7e02	3	_init,_process	4	0.0		callback observado
+A	features/town	features/town/chain_groan.gd	8b3741277584ebfa4c23a8def4f0a51fabb59ea3	5	_init,_process	12472	0.005	arvore:1;distancia:2	callback observado
+A	features/town	features/town/drowned_link.gd	e98c0706d5a7f2834b49cd3685ca876457a6cef8	23	_init	0	0.0	arvore:2;distancia:1	estático; custo individual não medido
+A	features/town	features/town/eastwater_well.gd	e664411bd6028d90567ea1cb6ed8996af3ac8264	6	_init	0	0.0	arvore:2;recursos:3	estático; custo individual não medido
+A	features/town	features/town/fort_postern.gd	73c83bc7c61296e90155508a54c2b7e9ff3c3e4a	3	_init	0	0.0		estático; custo individual não medido
+A	features/town	features/town/fort_water.gd	90b40b40935744ca33ea52941d3bad5e830d0320	9	_init,_process	6236	0.003	envio_visual:1;distancia:2	callback observado
+A	features/town	features/town/glasshaven.gd	da8db1a85be23f0c3070a7810d158d1c1675e4fd	11	_init	0	0.0	listas:2;envio_visual:2	estático; custo individual não medido
+A	features/town	features/town/glasshaven_folk.gd	8ccb7978d679909ce0d971e7053d0047113abba4	11	_init,_ready	0	0.0	fisica:1;recursos:1	estático; custo individual não medido
+A	features/town	features/town/glasshaven_kite.gd	178fb18aa1038db53074d93e872b1a8b54a17452	11	_init,_process	6236	0.004	recursos:2;distancia:1	callback observado
+A	features/town	features/town/glasshaven_props.gd	1768c016ec450affd485669177aa05fdfcb9cdfa	6	_init	0	0.0	arvore:1;recursos:2	estático; custo individual não medido
+A	features/town	features/town/glasshouse_folk.gd	55a0ec1a87d907688b022734ae8f6aafee3419fb	10	_init	0	0.0	listas:1;distancia:1	estático; custo individual não medido
+A	features/town	features/town/glassworks.gd	9c1fff2aed99fdfc352b2f3090ac83f51e13f619	6	_init	0	0.0		estático; custo individual não medido
+A	features/town	features/town/glassworks_folk.gd	f1a421d06fb0cee25e8c47e3e49e9547ec1c7eb2	8	_init	0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	features/town	features/town/gorge_rocks.gd	eb51bcf33f33b96c69786ab7be92078cd792f04b	9	_init,_init	0	0.0	arvore:1;recursos:2;distancia:1	estático; custo individual não medido
+A	features/town	features/town/great_clock.gd	fb8215da426a75b2a7571cd3db4e58f8c5b584d9	7	_init,_process	6236	0.021		callback observado
+A	features/town	features/town/great_glasshouse.gd	d99ab078bc6cc4e5d2af2a53c508b351a6131b38	5	_init	0	0.0	arvore:1;recursos:2	estático; custo individual não medido
+A	features/town	features/town/gutter_cats.gd	18c45c605361467778322034d03a67fa489f5043	3	_init,_process	6236	0.002	distancia:1	callback observado
+A	features/town	features/town/haven_alley_lights.gd	7ed7e124f419ee6e0f0d6b76af51ca817cf70b15	12	_init,_process	18708	0.01	listas:2;distancia:1	callback observado
+A	features/town	features/town/haven_back_folk.gd	2f7c167afe28d90e74254b5ba5f582e88914d216	17	_init	0	0.0	recursos:1	estático; custo individual não medido
+A	features/town	features/town/haven_crowd.gd	c80285a68919e4fb11f4a57fbbeb7e9159b5a06b	17	_init,_ready	0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	features/town	features/town/haven_hens.gd	dcc6b25eeab9c8e1d38531e67a509f585b1984fb	22	_init,_process	6236	0.004	envio_visual:1;distancia:6	callback observado
+A	features/town	features/town/haven_lamps.gd	72864de33aff898bf070b79f1310e1611c995755	1		0	0.0		estático; custo individual não medido
+A	features/town	features/town/haven_siege.gd	ddab4d2d9430068e4124891354f190678305cf3b	16	_init,_ready	0	0.0	recursos:2;distancia:2	estático; custo individual não medido
+A	features/town	features/town/haven_square_folk.gd	f5391f13354a94cdd1bdc9b211eea81183d9d1eb	7	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/town	features/town/haven_worker.gd	04aa3539672119308fd4abbf258d80129d49c4ca	4	_ready,_physics_process	0	0.0		estático; custo individual não medido
+A	features/town	features/town/haven_yard_work.gd	f40f0b038cbdd5882d0d99809059cd6804f19de6	6		0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	features/town	features/town/holdfast.gd	e9533ab14e65af81c3b5f2e3b67c58304cc7c199	14	_init	0	0.0		estático; custo individual não medido
+A	features/town	features/town/holdfast_boats.gd	a298768d98ba65626f592a08a429a4840147230a	3	_init,_physics_process	6240	0.005	distancia:1	callback observado
+A	features/town	features/town/holdfast_dressing.gd	fd163ffc52bc8b2fd2e42dd15a67a5b782a4f320	0		0	0.0		estático; custo individual não medido
+A	features/town	features/town/holdfast_folk.gd	e819231bb698fcd08af7eaae71779a368126e9a1	3	_init	0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	features/town	features/town/holdfast_tree.gd	cfbd721a923fd0dfd0c8d73d92a192056775abdb	5	_init	0	0.0	arvore:1;recursos:2;envio_visual:1	estático; custo individual não medido
+A	features/town	features/town/holdfast_water.gd	06fb213634e707ca34b25c6204edc6c622334f76	1	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	features/town	features/town/lake_ferry.gd	fbfcefcd5d63f6a9ea8dc913be1474a30a675e43	9	_init,_physics_process	12480	0.022	distancia:1	callback observado
+A	features/town	features/town/lake_sleeper.gd	255973540c6a8df1072fcdba0626ddca93bad47d	20	_init,_process	6236	0.004	arvore:1;recursos:4;distancia:2	callback observado
+A	features/town	features/town/lamp_row.gd	597c0c42cc69b4ecf3a799bfad8cac9d922d4a2e	4	_init,_process	117704	0.11		callback observado
+A	features/town	features/town/lantern_heron.gd	b7eec125593c338380ac8bbfad51d5a4bc2af5f6	5	_init,_process	43652	0.033	distancia:1	callback observado
+A	features/town	features/town/link_basket.gd	2841f845768de9a6c7706126dfed426f08412aff	7	_init	0	0.0	recursos:3;distancia:1	estático; custo individual não medido
+A	features/town	features/town/link_climb.gd	d0e102d7fb7055fc5e208a654e3e315ffc97f574	7	_init	0	0.0		estático; custo individual não medido
+A	features/town	features/town/oath_row.gd	ba55f904a3f52657d6d118f87e7ce54efdaab76f	4	_init	0	0.0		estático; custo individual não medido
+A	features/town	features/town/place_talk.gd	f45c63b10818694ba55bf5b030dcfb3f9a254f9a	4	_init,_process	0	0.0		estático; custo individual não medido
+A	features/town	features/town/post_beacon.gd	4b86cabfb27d6055ee0f23aec58414ac92f9e8c4	7	_init,_ready	0	0.0	recursos:2	estático; custo individual não medido
+A	features/town	features/town/rain_gutters.gd	0159c7f1703fbfd7f6a6c383e3b90807ec146688	3	_init,_process	6236	0.008	envio_visual:2;distancia:1	callback observado
+A	features/town	features/town/spire_flame.gd	ac6451c78c84d36da8a5e42d26b6530c766ba046	10	_init,_process	6236	0.003	recursos:2;distancia:2	callback observado
+A	features/town	features/town/spire_folk.gd	27eba11afc0bdfb0688138830dbd790599f662e2	10	_init	0	0.0	listas:1;distancia:3	estático; custo individual não medido
+A	features/town	features/town/spire_lights.gd	a31d6fed720590268fb06132340fa64d842aace9	6	_init,_process	6236	0.009	envio_visual:2	callback observado
+A	features/town	features/town/spire_vespers.gd	b8f4f14049b3d579e4c0b7a7bc491fb419019c86	6	_init,_process	6236	0.006	distancia:1	callback observado
+A	features/town	features/town/spirewick.gd	5e00dea7486cf121bc7f92441b61dc095c8443de	14	_init,_ready	0	0.0		estático; custo individual não medido
+A	features/town	features/town/square_doves.gd	c609c26d4ce25071a8df53f44bca54c20a0c56b5	11	_init,_process	6236	0.005	envio_visual:1;distancia:3	callback observado
+A	features/town	features/town/street_cat.gd	bf795c607a00f6cc4a0d4a950a57af1583ab31ea	13	_init,_process	11766	0.006	arvore:1;recursos:1;envio_visual:3;distancia:5	callback observado
+A	features/town	features/town/stuck_carter.gd	e515471412d67ba867f06082b4f5f7aa09f36c46	2	_init	0	0.0	recursos:2	estático; custo individual não medido
+A	features/town	features/town/watch_post.gd	48613a1d86255e2cba8b6497d28da0013b18369c	10	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/town	features/town/water_mist.gd	10aea177eee5a801f877f034125e8d9e57311306	3	_init	0	0.0		estático; custo individual não medido
+A	features/town	features/town/water_ribbon.gd	e9b508701a8b206aa271c1da65b971da581759e4	10		0	0.0		estático; custo individual não medido
+B	features/ui	features/ui/admin_panel.gd	5bbf25e9b8b83a4b0fce98c2c564926c70f0ab88	22	_ready,_input	0	0.0	arvore:1;listas:5	estático; custo individual não medido
+B	features/ui	features/ui/admin_sheet.gd	058e6eb82f814eac96e0eec81c688b36165319ca	27	_init,_ready	0	0.0	listas:1	estático; custo individual não medido
+B	features/ui	features/ui/defeat_screen.gd	33caacfea846179d33e34da4328f1e9e245e56b5	16	_ready	0	0.0	envio_visual:1	estático; custo individual não medido
+B	features/ui	features/ui/level_point_rows.gd	8afbe150d66c0eee9c283b39ff1366e9fb6da4b2	19		0	0.0		estático; custo individual não medido
+B	features/ui	features/ui/level_up_banner.gd	94a528a9e8a824fa784f875535319597bd3a4cdd	6	_ready	0	0.0	listas:1	estático; custo individual não medido
+B	features/ui	features/ui/level_up_glow.gd	b825658735bef15ebe69ffead024d0ba86bbc4bf	8	_ready	0	0.0		estático; custo individual não medido
+B	features/ui	features/ui/level_up_notice.gd	f66e49fa917c9ae9fc7dde45015b2f6fdaead3c1	29	_ready,_unhandled_input,_input	0	0.0	arvore:1	estático; custo individual não medido
+B	features/ui	features/ui/loot_toast.gd	71e87638b6c229a1e7d4433178c686cc7ddbcfd8	12	_ready	0	0.0	listas:2	estático; custo individual não medido
+B	features/ui	features/ui/number_field.gd	b8b0ebacd1780805b111781a7b7e09eaf96dbe11	6	_init,_input	0	0.0	distancia:1	estático; custo individual não medido
+B	features/ui	features/ui/settings_menu.gd	917fb88a72898297020671afa97950322ce51dfc	11	_ready,_unhandled_input	0	0.0		estático; custo individual não medido
+B	features/ui	features/ui/vitals_hud.gd	b0593edb90138ceddc8ab588dfc9f5946c45d8e3	27	_ready,_process	6236	0.019	envio_visual:3	callback observado
+A	features/water	features/water/far_lake.gd	eea61d64be16df5f00b3ec7473290d3191d7394b	3	_init,_process	6236	0.092	envio_visual:1	callback observado
+A	features/water	features/water/water_buoyancy.gd	7f31306e666b7119d8bfecfb24c733c2df0ba659	3		0	0.0		estático; custo individual não medido
+A	features/water	features/water/water_crater_refill.gd	8da9761c1a4f37846c410f1786bfb532e9998f37	7	_process	6236	0.007	listas:1	callback observado
+A	features/water	features/water/water_crossing.gd	76ca78c4aafed4103e707719f730abf6aaeefc7c	4		0	0.0	listas:1	estático; custo individual não medido
+A	features/water	features/water/water_floaters.gd	639bb649692c899a8fb3e0fc9017f67f22fe21c5	6	_physics_process	6240	0.029	distancia:1	callback observado
+A	features/water	features/water/water_hits.gd	1f6beabffdabc9e6b136efbb46f5346985f67e18	7		0	0.0	listas:1	estático; custo individual não medido
+A	features/water	features/water/water_pool.gd	c5f061bf72eb04d094f37a18e4a62f0f6a98b510	5	_enter_tree,_exit_tree	0	0.0	distancia:2	estático; custo individual não medido
+A	features/water	features/water/water_splashes.gd	c929dfc2a9096d976f486d78a6ec50073d5ccb16	9	_ready	0	0.0		estático; custo individual não medido
+A	features/water	features/water/water_style.gd	37b6700e5cda653dcf4e09311c88d8b7ba25a47b	1		0	0.0	envio_visual:2	estático; custo individual não medido
+A	features/water	features/water/water_styles.gd	52b6887417013541e8eb01c3c0e1845294d16611	1		0	0.0		estático; custo individual não medido
+A	features/water	features/water/water_wading.gd	18b14c7f37e294e3e125e61b6d359bcab08f197a	3	_physics_process	6240	0.068	distancia:1	callback observado
+A	features/water	features/water/water_world.gd	cb62ae5ab46e2fc56f7618f12f50a2723730623d	12	_init,_process,_exit_tree	6236	0.041	envio_visual:4;distancia:3	callback observado
+A	features/westfold	features/westfold/linkmite_den.gd	e0c783c133ecd3bc712be2ccec1938f7ec5682ad	2	_init	0	0.0		estático; custo individual não medido
+A	features/westfold	features/westfold/linkmite_model.gd	7f991fc54921789ad3fe1b83b3f4d794f2116a22	11	_init,_ready	0	0.0	arvore:1;recursos:2;distancia:1	estático; custo individual não medido
+A	features/westfold	features/westfold/linkmite_tactics.gd	d1f2e83758d06561570e4e1e7d35f09228b0de00	11	_init	0	0.0		estático; custo individual não medido
+A	features/westfold	features/westfold/mill_sails.gd	cb9aab64e620327752c37ff3aae828b2d02d0ade	6	_init,_physics_process	6240	0.012		callback observado
+A	features/westfold	features/westfold/stray_scarecrow.gd	b67339dc20e3b3c795965b9ae568381bc34705c0	11	_init	0	0.0	recursos:3	estático; custo individual não medido
+A	features/westfold	features/westfold/thresher_field.gd	a93a3b2df50f51de6a4c40505866dd9b9b902ebf	6	_init	0	0.0		estático; custo individual não medido
+A	features/westfold	features/westfold/thresher_model.gd	6b24c181254f0119272771be0bcb42def5b07ca5	14	_init,_ready,_process	6236	0.003	arvore:2;listas:2	callback observado
+A	features/westfold	features/westfold/thresher_tactics.gd	b26c4cc2c5551095725431f210cab7fd97448afe	9	_init	0	0.0		estático; custo individual não medido
+A	features/westfold	features/westfold/westfold.gd	f8d8bd470a0309c0936b6edda3df4743b086b5f7	12	_init	0	0.0	listas:1;distancia:1	estático; custo individual não medido
+A	features/westfold	features/westfold/westfold_folk.gd	3b50139b9f74839fed0055d04e19c2cc02d2b203	8	_init	0	0.0	listas:1;distancia:1	estático; custo individual não medido
+A	features/westfold	features/westfold/wheat_fire.gd	de37f9bd1e8a02ec14c224ecb96ba968b185a7e2	9	_init,_ready,_process	6236	0.003	arvore:1;listas:3;distancia:1	callback observado
+A	features/wilds	features/wilds/air_motes.gd	60b3c4795b64ad93f5c5cf2316ab96e5c2afaa75	7	_ready,_process	6236	0.012		callback observado
+A	features/wilds	features/wilds/almostead.gd	8d99e79b0e305d5204be5228a756ce63cf4921e8	7	_init	0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/almosteads.gd	ec8c55603da9bd2749be51d81cd3838dced870fd	6	_init,_process	6236	0.003	listas:1;distancia:1	callback observado
+A	features/wilds	features/wilds/camp_fire.gd	0d20a31e12acc7b483f5cd0644ae83dde9b20df0	3	_ready,_process	81068	0.021		callback observado
+A	features/wilds	features/wilds/camp_house.gd	d2579464eeb404345383bea365e5773fdd280fe6	13	_ready	0	0.0	arvore:1;listas:1;recursos:1;distancia:1	estático; custo individual não medido
+A	features/wilds	features/wilds/camp_loot.gd	f7d9982fad20a9378692c886c792865af4578626	5	_ready	0	0.0	listas:2	estático; custo individual não medido
+A	features/wilds	features/wilds/frame_jobs.gd	0a4e9e270a40ff29c4e93902a9b3b8dfb9240389	10		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/lightning_strikes.gd	f5ddb6af7ff407bde13e621afd620c5a4f71ed84	9	_ready,_exit_tree	0	0.0	recursos:2;distancia:1	estático; custo individual não medido
+A	features/wilds	features/wilds/open_world.gd	010aa305908dcba9cb126261f98527686db0105f	47		0	0.0	arvore:1;listas:3	estático; custo individual não medido
+A	features/wilds	features/wilds/own_threads.gd	ce5aa4b95042ed1f5f55e65baf96d2a587e175ef	9		0	0.0	listas:2	estático; custo individual não medido
+A	features/wilds	features/wilds/town_mass.gd	c9a7008b3ad1b23ce66b8ac627f50ee72d2f27d8	17		0	0.0	listas:2;distancia:2	estático; custo individual não medido
+A	features/wilds	features/wilds/town_skyline.gd	56480ea573c4189587b734bebfdd5fce128485a5	22	_ready,_process,_exit_tree	0	0.0	arvore:3;listas:2;recursos:1	estático; custo individual não medido
+A	features/wilds	features/wilds/town_zone.gd	2faaf1c96ec6d4d28d200379b83a2712ab4fbb10	2	_init	0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wheat_tufts.gd	99cbf5c985aebd8efc1517a5bab4d988df05d658	8		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds.gd	c4c9c4704b041c5c3b4a2445b666a9abad3f5de0	12	_ready	0	0.0	recursos:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_breakables.gd	2ffc20955035ea0bab474ef139bbfdab36cb8b64	35	_ready,_exit_tree,_process	477	0.371	listas:6	callback observado
+A	features/wilds	features/wilds/wilds_burnt_plants.gd	a9181ef8ab81786546f715e608e7e9416a1f264f	7	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_camp_breakables.gd	62b5762372453e3ad32f0287bc16de463dc33f40	23	_ready,_exit_tree,_process	5	0.0	listas:1	callback observado
+A	features/wilds	features/wilds/wilds_camp_wreck.gd	a8f1d08f47d87601ed76765ffc91f5eadc1e733e	20	_init	0	0.0	listas:5;distancia:3	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_chopping.gd	78391e78970b1241851de79f32126928a2294c6f	8	_init	0	0.0	listas:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_chunk_content.gd	b249acea112e562eb1fb9410e84ec5b00d5afe32	33		0	0.0	listas:5;recursos:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_chunk_view.gd	efab690c9356a2e16b53ab64406dc37f1b0c5932	23		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_crater_water.gd	be0356762ac83f20d40db36ea6e8be5b6ef8e9a3	5		0	0.0	listas:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_cut_strips.gd	68cf645374864d51416829a9bc11d78bc7dfcb10	7		0	0.0	listas:1;distancia:5	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_debris_ground.gd	ab78746f358cb1ffe54d7282ba361f110fbda973	4	_physics_process	6240	0.091		callback observado
+A	features/wilds	features/wilds/wilds_falling_group.gd	41717232b3f3ab3f57a6043d38b4fdc934a136a9	13	_init	0	0.0	listas:1;envio_visual:10;distancia:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_falling_pieces.gd	d6fd33b85db069ef17d7302524438e56090c5e74	10		0	0.0	listas:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_far_grass.gd	c6f5ab82a4e04f6a7096b8067bfe45438449768a	18	_ready	0	0.0	arvore:1;envio_visual:15	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_far_grove.gd	3888ecc900aab7d10a911dd10a253dfe8894a109	8	_draw	0	0.0	listas:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_far_groves.gd	30c7ac0197f4ed22088ffaaaf0fe51f0c97ed08f	11	_process	6236	0.046	listas:1	callback observado
+A	features/wilds	features/wilds/wilds_far_trees.gd	2284de0e01e3849aba3bab2e6a3078d5f576d6cb	24	_ready,_process,_exit_tree	6236	0.104	listas:2;recursos:1;envio_visual:11;distancia:3	callback observado
+A	features/wilds	features/wilds/wilds_flora_breaker.gd	c764de7cc468f28c16afcacb78c340c734716185	22		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_flora_damage.gd	e3763f603507ef208328dda84055e08e22db2773	10		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_flora_debris.gd	b39c881598b6f00618ec0d4065baeb07008874bd	18	_ready,_process	63	0.015		callback observado
+A	features/wilds	features/wilds/wilds_flora_fire.gd	3e08956c1195df8c235d0ac64af4093726abdcec	4	_init	0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_flora_hit.gd	1b94609c1ad14ce0532adcbf2094c1934c8db76d	26	_init	0	0.0	listas:1;distancia:6	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_flora_index.gd	cd77870392a9ace7c4d7dbd9829dd28e44fbf63e	17	_init	0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_flora_sweep.gd	39f0686d51c14ea762a96f6c58490a505a5739d0	9	_init	0	0.0	listas:4	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_flower_fields.gd	8301702586283d2635ef87a47f2eb29574dfe565	6	_init	0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_flower_picker.gd	19f0d81f29886181b85ebd6c2d4f9689bfe48dd7	9	_ready,_physics_process,_unhandled_input	6240	0.013	listas:1;distancia:1	callback observado
+A	features/wilds	features/wilds/wilds_foliage.gd	38d54b248cc190672c016dad95049e4f1dd75259	12		0	0.0	arvore:2;listas:2;envio_visual:19	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_foreseen_ground.gd	b5085af1d44045ce075da4644305545e6172c412	8	_init	0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_foresight.gd	0338953289a45c6f95afdc4b5e79e84c13d9ebbd	6		0	0.0	listas:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_grass.gd	b5d98fa53567c8e0fb0501945c64514d7b1fb86a	31	_ready,_process,_exit_tree	6236	0.227	listas:6;envio_visual:10;distancia:2	callback observado
+A	features/wilds	features/wilds/wilds_grass_cuts.gd	711c41376693a64c3d40e5c8ea48a2b0a1615758	13		0	0.0	envio_visual:4;distancia:7	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_grass_mesh.gd	eca55c39d414e142ad347624b2cfef4fc245a3a2	14		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_grass_treads.gd	bb63d6b83cf89e2686206d98c8e972c31c785922	5		0	0.0	listas:2;distancia:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_ground_cutouts.gd	18c70d21104640434e6bb0282c680925cd59b918	7	_init	0	0.0	envio_visual:5	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_harvest.gd	45ae360aba95fe3694e960fd8368068d7f98cb8e	7		0	0.0	listas:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_haven_mass.gd	6ebd10132d99801a5e2c7a61a3209545237720e8	11		0	0.0	listas:1;distancia:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_horizon.gd	02e4bf4dac99de9bb77829b14a564a92ddeab17e	11	_ready,_process,_exit_tree	6236	0.101	listas:1;envio_visual:3	callback observado
+A	features/wilds	features/wilds/wilds_hull_forge.gd	e8de1b1f3516cc560dc96565ed887c1aa685f47f	14	_ready,_process	546	0.091	listas:4	callback observado
+A	features/wilds	features/wilds/wilds_leaf_outlines.gd	3e2a5ad9240fbc3d3ea77c4aa6308dd67fffb96e	0		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_loose_piece.gd	b402bb6ffdf28b1f0662e272a5fb184a0606addf	1		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_near_clutter.gd	e201ae52f6bd305ec47d03d76516fb4fe7c55392	14	_ready,_process	6236	0.092	listas:5;distancia:1	callback observado
+A	features/wilds	features/wilds/wilds_obstacles.gd	1286a59ff21ead370e874b227c41d2537b1e859f	3		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_painted_mesh.gd	98e9c2bf1ab867c4fdf34b6ad22eaaf3eaa76bd3	8		0	0.0	envio_visual:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_place_forms.gd	0f979c7145ad5b1272b8072d81442e7ce0356126	0		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_place_models.gd	bbfc03eea304f144c08ff83a461df43607685bb6	21		0	0.0	arvore:2;listas:1;recursos:7	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_place_shapes.gd	4696c0bb09eb15f6262fafb1e5ec4684bc45ede8	10		0	0.0	arvore:1;recursos:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_place_view.gd	d6292c200378601d87647b4aed9e82a55777777d	27		0	0.0	arvore:3;listas:4;recursos:1;envio_visual:1;distancia:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_plant_fade.gd	e4ae5467105391645a03c6c6432ba193696b4243	7		0	0.0	listas:2;envio_visual:2;distancia:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_remnants.gd	a2a87dadda7cbe7f5aa9f667c6bc39f5f9c834cf	7		0	0.0	listas:3	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_roadside.gd	e211988ba27bdf2d62a0574fa1177d09dc90727a	4		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scar.gd	7c9bcf5f6e0f9434c6ead2d577909f8f5988e08e	38	_ready,_exit_tree,_process	318	0.004	listas:5;envio_visual:4	callback observado
+A	features/wilds	features/wilds/wilds_scar_area.gd	86550143a9190878e2dbe311fa98fa0da921cb6d	9		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scar_collision.gd	84cefc0c2149447f502697c220815e8b848597ec	3		0	0.0	listas:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scar_draft.gd	7a5c7c4205eb055ad906108dae2e5feee472f0b3	7	_init	0	0.0	listas:2;distancia:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scar_drafts.gd	489bed56a9d04e62564852fe47626c638622b1f7	12	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scar_fires.gd	3125983ecb139beb6e455d447d37b19aa866c4ed	9	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scar_flora.gd	1a517359bcb9d802e9e356efa6b64d9266e8eb5b	36	_init	0	0.0	listas:5	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scar_ground.gd	063ab2dddfee9cfa4314904881307d075e095f70	28		0	0.0	listas:4;distancia:3	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scar_plants.gd	d51b4cb978187cb63db8a88ce8f3734dec0bfeeb	9	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_scars.gd	45a65a033da91d779d824714f7500d973d2c730a	44	_ready,_process,_exit_tree	29	0.036	arvore:1;listas:5	callback observado
+A	features/wilds	features/wilds/wilds_solid_chunks.gd	a6e9c50ec0f5f3efe4e0e1f075a90cbd0ba668ea	6		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_spell_marks.gd	ca946a9bd735c9b88f603945d3d240e0115308de	15	_ready	0	0.0	listas:2;distancia:2	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_streamer.gd	fabc2de09251be1887cc90cee5f655bc8d12992b	39	_ready,_process,_exit_tree	6236	0.225	listas:2;distancia:3	callback observado
+A	features/wilds	features/wilds/wilds_swept_group.gd	5f2f63e0216c98e6b18a3e2baf4f1e401e4b5fa1	21	_init	0	0.0	listas:5	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_thin_crown.gd	05d42be0b74388a65bb7b1b03f5890269a575e95	26		0	0.0	listas:4;envio_visual:3;distancia:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_thrown_plant.gd	1ef528e39578b825489529684d443ff6197b3b57	3	_init	0	0.0	listas:1	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_tile_cut_masks.gd	21d7943617d61c1f882eaf9e7fee5d7c56c41764	4		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_town_edge.gd	872a3a1165f9b16c648a4fda3e16ba9bd938b4be	8		0	0.0		estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_tree_cut.gd	2fec2574aafe14d33945740201745d7edc099af4	18	_init	0	0.0	listas:5;distancia:5	estático; custo individual não medido
+A	features/wilds	features/wilds/wilds_tree_falls.gd	0925b051ab100e3bfde1ceb494db6bc897fe6a72	19	_ready,_process	166	0.014	listas:4;envio_visual:1;distancia:1	callback observado
+A	features/wilds	features/wilds/wilds_tree_fire.gd	9abdcc05a5313399ae7675c6e2872f952a4308d5	4		0	0.0		estático; custo individual não medido
+A	world	world/almostead_ground.gd	127decc7edb62defdad9eb42d252401e3df0a257	11	_init	0	0.0	distancia:10	estático; custo individual não medido
+A	world	world/anchor_ground.gd	4c89c563a3aec3c7a67b69c1adbd8a79a3e55bd5	14		0	0.0		estático; custo individual não medido
+A	world	world/arches_ground.gd	789747e2070ee6b627838b10d23b5934731b6472	21		0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/boss_ground.gd	e967d59ff0bfd77da7331ef6f9bb60d18be90bbc	16	_init	0	0.0	distancia:2	estático; custo individual não medido
+A	world/dungeons	world/dungeons/armor_keep_plan.gd	04cba9a0ac02d737a73c491a7e3ad972628a42af	4		0	0.0	listas:2	reservado/leitura
+A	world/dungeons	world/dungeons/armor_vault_dwellers.gd	bbf0536da59ff4f8cb6e0050f71b2a56984d74de	0		0	0.0		reservado/leitura
+A	world/dungeons	world/dungeons/armor_vault_plan.gd	6cd9e72f81522dfdc15d50ed0ad997f1da1c4518	5		0	0.0	listas:4;distancia:1	reservado/leitura
+A	world/dungeons	world/dungeons/burrow_plan.gd	d078f1ad09f8511b8a401c27463399da2fd2259f	5		0	0.0	listas:3;distancia:1	estático; custo individual não medido
+A	world/dungeons	world/dungeons/castle_ruins_plan.gd	e88ef9bb8d155956121b0f3c42dcf233668caed2	4		0	0.0	listas:3	estático; custo individual não medido
+A	world/dungeons	world/dungeons/citadel_plan.gd	4839b06bea3ab34216d2e36f7c1281db729e0f32	2		0	0.0	listas:1	estático; custo individual não medido
+A	world/dungeons	world/dungeons/dungeon_catalog.gd	42a9bae94454a4edfd44f0936a15ef4e76c390fe	3		0	0.0	listas:1	estático; custo individual não medido
+A	world/dungeons	world/dungeons/dungeon_rooms.gd	9dd9ee486278ac3b715a76b585fadb5f226320ea	21	_init	0	0.0	listas:8	estático; custo individual não medido
+A	world/dungeons	world/dungeons/keep_plan.gd	1dd2f9fa2b6e571e13b6049f354356850a905bfa	27		0	0.0	listas:17	estático; custo individual não medido
+A	world/dungeons	world/dungeons/keep_roofs.gd	5e5b3071dcb18ab979e8dad69a2dc293669333d5	3		0	0.0	listas:3	estático; custo individual não medido
+A	world/dungeons	world/dungeons/keep_rooms.gd	400e1bba0435fde4d405808f569a8c3aa9618aa5	31	_init	0	0.0	listas:9;distancia:2	estático; custo individual não medido
+A	world/dungeons	world/dungeons/mine_plan.gd	562d8aace5e99c72e144f38829c4acfd80c0dfe7	2		0	0.0	listas:1	estático; custo individual não medido
+A	world/dungeons	world/dungeons/mire_plan.gd	92be5298b2b1c751fbdb3b78d1a8e4259ca9dfdf	2		0	0.0	listas:1	estático; custo individual não medido
+A	world/dungeons	world/dungeons/ravine_plan.gd	23a9bff7b73d19d2c3887b16c24bf648e9a438a9	2		0	0.0	listas:1	estático; custo individual não medido
+A	world/dungeons	world/dungeons/temple_plan.gd	9d88c1505e5b4884de410a14f72bcbfd12a36628	2		0	0.0	listas:1	estático; custo individual não medido
+A	world/dungeons	world/dungeons/tower_plan.gd	c9ac71a180bb49c5366c5e381ab2756aac08ee60	2		0	0.0	listas:1	estático; custo individual não medido
+A	world	world/farm_belts.gd	f7b1966747582e7298bab1026a3430ef88c4bcc0	28	_draw	0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/farm_pastures.gd	790b6b15cfdce32ad9eb6919db3ad91fa7e404d8	3		0	0.0	listas:1;distancia:3	estático; custo individual não medido
+A	world	world/floor_layout.gd	4c7e2a4585d88ba11130fb34fd2aadea78bae0c1	5		0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/foreman_spot.gd	9aade52bcfc81e9fd00ff3582f0afa0147bdf72f	1		0	0.0		estático; custo individual não medido
+A	world	world/glasshaven_site.gd	d28f1f527cc25d982ba570770d26bd26612180fd	8		0	0.0	listas:3	estático; custo individual não medido
+A	world	world/glasshouse_site.gd	d8a2b736d7030477f7ca5ba69227a1761257df45	4		0	0.0		estático; custo individual não medido
+A	world	world/glassworks_site.gd	99d9baa528bbb860489e6b954d3f8c2161e1c8b7	4		0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/holdfast_ground.gd	0af2fd50656447146283e9d4659885acb39aabd3	20		0	0.0	distancia:13	estático; custo individual não medido
+A	world	world/link_towers.gd	1e6d04742e6eb7c96838d3fda9a0c8c59353d9ef	1		0	0.0		estático; custo individual não medido
+A	world	world/long_arches.gd	2915e23168fa6be14480707b4ed2acef69114441	4		0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/road_bridges.gd	92677b74c44f8c3560a4d215ff2ae8672de021fc	14		0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/roadside_plan.gd	3555b2a355ed28f24d2e0171f58e497279dfe1dd	7		0	0.0	distancia:3	estático; custo individual não medido
+A	world	world/town_outskirts.gd	3d9f876923705325281ed27201fc9f06db43772d	14	_init	0	0.0	listas:2;distancia:3	estático; custo individual não medido
+A	world	world/wayside_plan.gd	abab98c58995a5448aab99e703e5aff11329a11a	10		0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	world	world/westfold_site.gd	d702f2aa8c71cbc73de41da41aafe3030640c3a3	15		0	0.0	listas:1;distancia:12	estático; custo individual não medido
+A	world	world/wilds_alley_parts.gd	a8074f577ed1adbc9d40af94fd527f8c1613dd8f	5		0	0.0		estático; custo individual não medido
+A	world	world/wilds_camp_layout.gd	1700bc57568fc3bb03daf41f84259259f0491de2	25	_draw	0	0.0	listas:4;distancia:5	estático; custo individual não medido
+A	world	world/wilds_chunk.gd	10eca77d386302124dfbc453bac6a2bbc6798d6b	10	_init	0	0.0		estático; custo individual não medido
+A	world	world/wilds_chunk_builder.gd	60e3b98b913e71c6a271520526da1be27c1e8911	18		0	0.0	distancia:4	estático; custo individual não medido
+A	world	world/wilds_clearing.gd	2d2da20786986ac4be81ddb7894c251ea90f259e	30	_init	0	0.0	listas:2;distancia:1	estático; custo individual não medido
+A	world	world/wilds_clutter.gd	85f9db362f7b6c19b7909f490a83848f72d625d5	20		0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/wilds_crags.gd	355b7ee413c1aab3a2313a08976cc54d69743e43	8	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	world	world/wilds_flora.gd	caba5a000ab28db3d29f3a25d0ac59fe7bc902a2	17	_init	0	0.0		estático; custo individual não medido
+A	world	world/wilds_flora_rule.gd	ac123d77633226acabeb85ae81f4118ec304fdde	9	_init	0	0.0		estático; custo individual não medido
+A	world	world/wilds_fort_layout.gd	e6e635fe4c5514c989e19d791cfd29153b5e53f0	26	_draw	0	0.0	listas:1;distancia:9	estático; custo individual não medido
+A	world	world/wilds_great_lake.gd	6efda20ca0c94d7e7d03ae30cc0a932561e3eb6c	8	_init	0	0.0	distancia:5	estático; custo individual não medido
+A	world	world/wilds_haven_alleys.gd	3272830ff66b468bef3809dd2174c8a5c369b7ea	21	_init	0	0.0	distancia:3	estático; custo individual não medido
+A	world	world/wilds_haven_layout.gd	bb11ba1470e297a4c87ab6e0a5cc3b30a12aa05b	7	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	world	world/wilds_haven_parts.gd	cafcae45eae8d17ad6a34cdc9fc4c542ffa79368	4		0	0.0	listas:1	estático; custo individual não medido
+A	world	world/wilds_haven_plan.gd	d37e82f3815137b0bd220b7479bf07e337998503	20	_draw	0	0.0	listas:1;distancia:8	estático; custo individual não medido
+A	world	world/wilds_haven_square.gd	50d049a9e5c5f5b07620f1b7b3e7d52f1a348fbd	6	_init	0	0.0		estático; custo individual não medido
+A	world	world/wilds_haven_streets.gd	e3fa9562a401c2b00ab4c86aa27a2e48f0717883	17	_init,_init	0	0.0	listas:5;distancia:4	estático; custo individual não medido
+A	world	world/wilds_haven_yards.gd	5639fe40e000e9fbee61985ed9a29da39a992b76	19	_init	0	0.0	listas:3;distancia:8	estático; custo individual não medido
+A	world	world/wilds_impostors.gd	f948ff4be894b435b92ff4ab02f19c41ececc317	16		0	0.0	listas:3	estático; custo individual não medido
+A	world	world/wilds_lair.gd	ca6e2ee1062e1cf70d989165a4617583c5f99ef5	5		0	0.0		estático; custo individual não medido
+A	world	world/wilds_ledge_rocks.gd	de2a36f33d1e26a20ce056d2da1f3f6f6bddb064	5		0	0.0	distancia:1	estático; custo individual não medido
+A	world	world/wilds_ledges.gd	6febb87d9643b49464d765ff3d376e906e2ceeb5	3	_init	0	0.0		estático; custo individual não medido
+A	world	world/wilds_outlaw_layout.gd	3e7eee36520b1adcca463a1737e85df0522b3922	17		0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	world	world/wilds_outlaw_parts.gd	4114d14970be89927edab74e4f098632db8bc561	0		0	0.0		estático; custo individual não medido
+A	world	world/wilds_pads.gd	cb0c807f20f59af76661bc44d99f5db1f1319c4d	25		0	0.0	listas:5	estático; custo individual não medido
+A	world	world/wilds_place.gd	dc716682e85eb1a325f5efcad130b88a833f496a	17		0	0.0	listas:2	estático; custo individual não medido
+A	world	world/wilds_place_camp.gd	0e7c413ea23b75c0fda8fe1e69f5a8fef93b38a3	1		0	0.0	listas:2	estático; custo individual não medido
+A	world	world/wilds_place_kit.gd	02972ebf3c77604d582893355b26ea0df1a9b6ed	4		0	0.0		estático; custo individual não medido
+A	world	world/wilds_place_layout.gd	79d0f409738451661871bbbee89d3140b0712a78	20	_init	0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/wilds_place_lot.gd	1efb893e8b7738a542f5f72154561b66fa7ac173	7	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	world	world/wilds_place_parts.gd	3a68a0fed62aa4bc38389ce0a8d456a6f9306427	12		0	0.0		estático; custo individual não medido
+A	world	world/wilds_place_plan.gd	5ab0265040fbd7d932b182d1d9cc8e9cb6bc3a52	10		0	0.0	listas:1;recursos:1	estático; custo individual não medido
+A	world	world/wilds_place_post.gd	70d20cf4ef1d0aefebbc6bda97b7e90ec99079a9	3		0	0.0		estático; custo individual não medido
+A	world	world/wilds_place_sidewalk.gd	97ae52e6f0c4cc7974f4e46f130421e3654b9ce6	5		0	0.0	distancia:3	estático; custo individual não medido
+A	world	world/wilds_place_sink.gd	c3f068dc4216c5a1b6bc8deccf56b7df5b78a5c9	12	_init	0	0.0		estático; custo individual não medido
+A	world	world/wilds_place_streets.gd	9b8470c82a0c2d643c14fb02d72387475f4b5e2a	5		0	0.0		estático; custo individual não medido
+A	world	world/wilds_place_town.gd	95fb82610d59ef9ce1b88796698d02ea602d96a0	14		0	0.0	listas:1	estático; custo individual não medido
+A	world	world/wilds_place_village.gd	0b13447f3d2d3e65625234be1cc9ac98ac5fdcfa	1		0	0.0	listas:2	estático; custo individual não medido
+A	world	world/wilds_place_wall.gd	7b968102413e9e833988ca0bf9cb5b4b8a7bbf00	16		0	0.0	distancia:1	estático; custo individual não medido
+A	world	world/wilds_pond_trees.gd	7d1167c25d59bcd87ba3abafe9e213693056537d	4		0	0.0		estático; custo individual não medido
+A	world	world/wilds_post_layout.gd	92131a5d496d213e84659ee5f3e0a8135cbb486c	12	_draw	0	0.0	listas:1;distancia:2	estático; custo individual não medido
+A	world	world/wilds_river_flow.gd	e66028f1c4e299b9d7595cf74b9fefe38d4fa994	4		0	0.0		estático; custo individual não medido
+A	world	world/wilds_river_levels.gd	4f79240f3ab060c547165b39f5f8cb642d8ef48e	9		0	0.0	listas:1;distancia:3	estático; custo individual não medido
+A	world	world/wilds_rivers.gd	0d047729bdf80242204c1ce8092135dbbd1c3b9f	27	_init	0	0.0	distancia:4	estático; custo individual não medido
+A	world	world/wilds_road_map.gd	465aa0f93dc7eee29716b64306149f7ef17e9181	7		0	0.0		estático; custo individual não medido
+A	world	world/wilds_roads.gd	78a1daa7bd025c8789f13b1d63703d43cbe5cf78	19		0	0.0	distancia:4	estático; custo individual não medido
+A	world	world/wilds_seed.gd	408e5c5807060147810ff4840e9b8ccacfa06743	2		0	0.0		estático; custo individual não medido
+A	world	world/wilds_spire_dressing.gd	0cfa07df333accadc60640493b5d1694b6f2115d	17		0	0.0	distancia:3	estático; custo individual não medido
+A	world	world/wilds_spire_layout.gd	1de867f25f546176f71ab74028fb9246bef832dc	7		0	0.0	listas:2;distancia:3	estático; custo individual não medido
+A	world	world/wilds_spire_parts.gd	add87589fa7a80c5719c058db13b363c44e2ea5d	5		0	0.0	listas:2	estático; custo individual não medido
+A	world	world/wilds_spire_plan.gd	8c41f561e958355be2cbf2c674042b543d72cedc	10	_draw	0	0.0		estático; custo individual não medido
+A	world	world/wilds_swell.gd	6c229946dde50683f968d8e8f671efa6e6422536	3	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	world	world/wilds_terrain.gd	33de4516dd93fd012aa38923c13850bc2935acc1	35	_init	0	0.0	distancia:1	estático; custo individual não medido
+A	world	world/wilds_trails.gd	780b3e22db2476d9d004e263fe99bfa90b49aa4e	17		0	0.0	listas:1;recursos:2	estático; custo individual não medido
+A	world	world/wilds_village_dressing.gd	086e9b58d8aac986e4e55171aeb645fb8988230e	18		0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/wilds_village_plan.gd	e1c5853b4cbc36ea76f2010bac23a3aa0eb5efd6	13	_draw	0	0.0	listas:1;distancia:1	estático; custo individual não medido
+A	world	world/wilds_village_theme.gd	eeb0e4dd5b6d0dd41a4d4804e3c37e055f7bf2af	1		0	0.0		estático; custo individual não medido
+A	world	world/wilds_village_yards.gd	c1c49230b7a4eb0ebeccba5332856091f3f9dece	14		0	0.0	distancia:2	estático; custo individual não medido
+A	world	world/wilds_water_parts.gd	b401323f1757b9c5dce3b4c63cf1659d7a085c21	2		0	0.0	listas:1	estático; custo individual não medido
+A	world	world/worn_ground.gd	647e206e71a71bd5ec5ec57bdea4186af2af17a9	2		0	0.0		estático; custo individual não medido

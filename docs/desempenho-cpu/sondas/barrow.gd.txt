@@ -1,0 +1,29 @@
+extends Node
+var clock: float = 259.2
+func _ready()->void: run.call_deferred()
+func run()->void:
+	var target: Node3D = Node3D.new();add_child(target)
+	var animal: OldBarrow = OldBarrow.new(WildsTrails.of_floor(1,Wilds.DEFAULT_SEED),1440.0)
+	animal.clock=func()->float:return clock
+	animal.ground=func(_x:float,_z:float)->float:return 0.0
+	animal.listener=target; add_child(animal)
+	var rec: Dictionary={}
+	var dg:HashingContext=HashingContext.new();dg.start(HashingContext.HASH_SHA256)
+	for rep in 4:
+		for moving in [false,true]:
+			clock=259.2 if moving else 309.2
+			var t:int=Time.get_ticks_usec()
+			for frame in 900:
+				if moving:clock+=1.0/60.0
+				var point:Vector2=animal.road.point_at(animal.timetable.moment_at(clock).travelled)
+				target.position=Vector3(point.x+3.0,0.0,point.y+2.0)
+				animal._physics_process(1.0/60.0)
+				if frame%30==0:
+					var state:Array=[animal.body.hull.global_transform,animal.body.soles,animal.basket.global_transform]
+					for node in animal.body._tail: state.append(node.global_transform)
+					for node in animal.body._tail_planks: state.append(node.global_transform)
+					dg.update(var_to_bytes(state))
+			rec.get_or_add("moving" if moving else "rest",[]).append((Time.get_ticks_usec()-t)/1000.0)
+	rec["digest"]=dg.finish().hex_encode()
+	var f:FileAccess=FileAccess.open(OS.get_environment("CPU_A_OUT")+"/"+OS.get_environment("CPU_A_LABEL")+".json",FileAccess.WRITE)
+	f.store_string(JSON.stringify(rec));print("CPU_A ",JSON.stringify(rec));get_tree().quit()

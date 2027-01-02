@@ -1,0 +1,5 @@
+arvore	pausa_parede_injetada_ms	ticks_extras	intervalo_ticks	intervalo_ms	aceite	rc_esperado	rc_obtido	erros_de_script
+main	350	0	6	100.0	True	0	0	0
+final	350	0	6	100.0	True	0	0	0
+main	0	22	29	483.333	False	1	1	0
+final	0	22	29	483.333	False	1	1	0

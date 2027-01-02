@@ -1,0 +1,44 @@
+extends Node
+## CPU data views, not Godot screenshots: a gameplay fire mask plus a terrain/water cross-section.
+const SIDE := 192
+func _ready() -> void: call_deferred("_sample")
+
+func _sample() -> void:
+	var dst:=OS.get_environment("ASC_FIELD_DIR")
+	if dst.is_empty():
+		get_tree().quit(3)
+		return
+	var terrain:=WildsTerrain.new(7,0)
+	var ground:=Image.create(SIDE,SIDE,false,Image.FORMAT_RGB8)
+	var fire:=Image.create(SIDE,SIDE,false,Image.FORMAT_RGB8)
+	var rawh:=HashingContext.new()
+	rawh.start(HashingContext.HASH_SHA256)
+	for y in SIDE:
+		var row:=PackedFloat64Array()
+		for x in SIDE:
+			var p:=Vector2(-768+8*x,-240+6*y)
+			var h:=terrain.height_at(p.x,p.y)
+			var water:=terrain.rivers.water_level(p)
+			var flow:=terrain.rivers.flow_at(p)
+			row.append(h);row.append(water);row.append(flow.x);row.append(flow.y)
+			var shade:=clampf(0.48+h/220.0,0.05,0.95)
+			ground.set_pixel(x,y,Color(0.06,0.37,0.66) if is_finite(water) and water>=h else Color(shade*0.80,shade,shade*0.57))
+		rawh.update(row.to_byte_array())
+	var mask:=PackedByteArray()
+	mask.resize(SIDE*SIDE*BlastGround.MASK_CHANNELS)
+	for i in SIDE*SIDE:
+		mask[i*BlastGround.MASK_CHANNELS+BlastGround.BURN_CHANNEL]=(i*47+35)%256
+	for at: Vector2 in [Vector2(20.5,9.25),Vector2(89.25,61.5),Vector2(119.75,119.25),Vector2(167.5,161.5)]:
+		var plan:=FireFrontPlan.new()
+		plan.front=Vector3(at.x,at.y,29.5)
+		plan._columns=SIDE;plan._samples_per_side=SIDE;plan._samples_per_cell=2.0;plan._mask=mask
+		plan._list()
+		rawh.update(plan.orders.to_byte_array())
+		for n in plan.orders.size()-1:
+			var id:=plan.orders[n]
+			var xy:=FireFrontPlan.cell_at(at,id)
+			fire.set_pixelv(xy,Color(0.95,0.92-0.65*id/float(plan.orders[-1]),0.12))
+	var e1:=ground.save_png(dst+"/terreno.png")
+	var e2:=fire.save_png(dst+"/frentes.png")
+	print("CAMPOS ",JSON.stringify({"raw_sha256":rawh.finish().hex_encode(),"width":SIDE,"height":SIDE,"errors":[e1,e2]}))
+	get_tree().quit(int(e1!=OK or e2!=OK))

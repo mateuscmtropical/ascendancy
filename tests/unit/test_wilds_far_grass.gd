@@ -166,8 +166,16 @@ func test_every_chunk_has_all_that_the_shared_material_has() -> void:
 		var value: Variant = WildsFarGrass.MATERIAL.get_shader_parameter(uniform.name)
 
 		if value != null:
+			var expected: Variant = value
+			if uniform.name == &"built_rect_count":
+				var area: Rect2 = _chunk.area().grow(WildsFarGrass.PATCH_EDGE_MARGIN)
+				if not WildsFarGrass._built_rects.any(
+					func(rect: Rect2) -> bool: return rect.intersects(area, true)
+				):
+					expected = 0
+
 			shared += 1
-			assert_eq(material.get_shader_parameter(uniform.name), value, uniform.name)
+			assert_eq(material.get_shader_parameter(uniform.name), expected, uniform.name)
 
 	assert_eq(material.shader, WildsFarGrass.MATERIAL.shader)
 	assert_gt(shared, 0)
@@ -197,3 +205,85 @@ func test_no_far_grass_on_the_village_ground() -> void:
 	)
 	WildsFarGrass.open_world(SEED, null)
 	assert_eq(WildsFarGrass.MATERIAL.get_shader_parameter(&"built_rect_count"), 0)
+
+
+## Em solo inteiramente nu o shader já colapsa cada triângulo em um único ponto:
+## não precisamos enviar nenhuma lâmina ou textura à placa para esse pedaço.
+func test_totally_bare_chunk_has_no_far_grass_draw() -> void:
+	var chunk: WildsChunk = _bare_test_chunk()
+	var view: WildsFarGrass = autofree(WildsFarGrass.build(chunk))
+
+	assert_eq(view.get_child_count(), 0)
+	assert_null(view._material.get_shader_parameter(&"chunk_relief"))
+
+
+## Uma única amostra viva na divisa serve aos quatro canteiros. Os que ficam guardam
+## exatamente o giro e o lugar que tinham, não os do novo índice compactado.
+func test_one_green_texel_keeps_adjacent_grass_patches_with_the_same_transforms() -> void:
+	var chunk: WildsChunk = _bare_test_chunk()
+	var cells: int = int(WildsFarGrass.PATCH_SIZE / WildsChunk.CELL)
+	var edge: int = cells * 2
+
+	chunk.colors[edge * WildsChunk.SAMPLES_PER_SIDE + edge] = Color(0.2, 0.5, 0.1, 0.0)
+
+	var grass: WildsFarGrass = autofree(WildsFarGrass.build(chunk))
+	var kept: PackedInt32Array = [5, 6, 9, 10]
+	var turns: int = hash(chunk.coords)
+
+	assert_eq(grass.get_child_count(), 2)
+	assert_eq(chunk.grass_patches, kept)
+	for band: MultiMeshInstance3D in grass.get_children():
+		assert_eq(band.multimesh.instance_count, kept.size())
+		# O servidor de desenho falso sempre devolve a identidade.
+		if DisplayServer.get_name() == "headless":
+			continue
+
+		for entry in mini(kept.size(), band.multimesh.instance_count):
+			var index: int = kept[entry]
+			@warning_ignore("integer_division")
+			var patch: Vector3 = Vector3(index % 4, 0.0, index / 4)
+			var middle: Vector3 = (patch + Vector3(0.5, 0.0, 0.5)) * WildsFarGrass.PATCH_SIZE
+			var turn: float = float((turns >> (2 * index)) & 3) * PI / 2.0
+
+			assert_true(
+				band.multimesh.get_instance_transform(entry).is_equal_approx(
+					Transform3D(Basis(Vector3.UP, turn), middle)
+				)
+			)
+
+
+## Só o canteiro inteiramente sob o retângulo desaparece. Na borda o shader mantém o
+## seu recorte por lâmina; longe dele o laço de retângulos não executa.
+func test_far_grass_omits_only_whole_town_patches_and_keeps_partial_edges() -> void:
+	var clearing: WildsClearing = WildsClearing.new([Rect2(-2.0, -2.0, 32.0, 19.0)], 0.0)
+	var chunk: WildsChunk = _bare_test_chunk()
+
+	WildsFarGrass.open_world(SEED, clearing)
+	chunk.coords = Vector2i.ZERO
+	chunk.colors.fill(Color(0.2, 0.5, 0.1, 0.0))
+	var touching: WildsFarGrass = autofree(WildsFarGrass.build(chunk))
+	for band: MultiMeshInstance3D in touching.get_children():
+		assert_eq(band.multimesh.instance_count, 15)
+
+	assert_eq(touching.get_child_count(), 2)
+	assert_eq(touching._material.get_shader_parameter(&"built_rect_count"), 1)
+
+	chunk.coords = Vector2i(-10, -10)
+	var far: WildsFarGrass = autofree(WildsFarGrass.build(chunk))
+	for band: MultiMeshInstance3D in far.get_children():
+		assert_eq(band.multimesh.instance_count, 16)
+
+	assert_eq(far._material.get_shader_parameter(&"built_rect_count"), 0)
+	WildsFarGrass.open_world(SEED, null)
+
+
+func _bare_test_chunk() -> WildsChunk:
+	var chunk: WildsChunk = WildsChunk.new(Vector2i(-3, 5))
+	var size_in_points: int = WildsChunk.SAMPLES_PER_SIDE * WildsChunk.SAMPLES_PER_SIDE
+
+	chunk.colors.resize(size_in_points)
+	chunk.colors.fill(Color(0.72, 0.64, 0.46, 1.0))
+	chunk.heights.resize(size_in_points)
+	chunk.normals.resize(size_in_points)
+	chunk.normals.fill(Vector3.UP)
+	return chunk

@@ -315,18 +315,22 @@ static func glow_color_for(charge_ratio: float) -> Color:
 func set_charge(charge_ratio: float) -> void:
 	var radius: float = ball_radius_for(charge_ratio)
 	var heat_shift: float = heat_shift_for(charge_ratio)
+	var blue: float = blue_heat_for(charge_ratio)
+	var glow: Color = FAINT_GLOW_COLOR.lerp(
+		FULL_GLOW_COLOR, clampf(charge_ratio, 0.0, 1.0)
+	).lerp(OVER_GLOW_COLOR, blue)
 
 	_set_ball_radius(radius)
 	_orb.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_flames.set_instance_shader_parameter(&"heat_shift", heat_shift)
 	_swirl.set_charge(charge_ratio, radius, heat_shift)
-	_set_blue_heat(blue_heat_for(charge_ratio))
-	_rings.follow(radius, glow_color_for(charge_ratio))
+	_set_blue_heat(blue)
+	_rings.follow(radius, glow)
 	_glow.light_energy = (
 		lerpf(MIN_GLOW_ENERGY, MAX_GLOW_ENERGY, charge_ratio) + _flare * FLARE_ENERGY
 	)
 	_glow.omni_range = lerpf(MIN_GLOW_RANGE, MAX_GLOW_RANGE, charge_ratio)
-	_glow.light_color = glow_color_for(charge_ratio)
+	_glow.light_color = glow
 
 
 ## A carga chegou a este nível (FireballLevels): os anéis dele em volta da bola.

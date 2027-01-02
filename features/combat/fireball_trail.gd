@@ -52,16 +52,15 @@ func _init(ball: Node3D, start_radius: float, caster: Node3D) -> void:
 	ball_radius = start_radius
 	_caster = caster
 
-	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+	var tree: SceneTree = ball.get_tree()
+	for node in tree.get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
 		if node is WildsBreakables:
 			_burners.append(node)
-
-	for node in ball.get_tree().get_nodes_in_group(WildsGrass.GROUP):
-		_grasses.append(node)
-
-	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
 		if node is WildsSpellMarks:
 			_marks = node
+
+	for node in tree.get_nodes_in_group(WildsGrass.GROUP):
+		_grasses.append(node)
 
 
 ## Se a bola lançada com essa carga (0..1) queima o chão por onde passa.

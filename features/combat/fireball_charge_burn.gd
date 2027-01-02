@@ -32,17 +32,21 @@ func _init(ball: Node3D, caster: Node3D = null) -> void:
 	_ball = ball
 	_caster = caster
 
-	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
+	var tree: SceneTree = ball.get_tree()
+	var marks: Array[WildsSpellMarks] = []
+	for node in tree.get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
 		if node is WildsBreakables:
 			_burners.append(node)
+		if node is WildsSpellMarks:
+			marks.append(node)
 
-	for node in ball.get_tree().get_nodes_in_group(WildsGrass.GROUP):
+	for node in tree.get_nodes_in_group(WildsGrass.GROUP):
 		_grasses.append(node)
 
-	for node in ball.get_tree().get_nodes_in_group(Destruction.WORLD_IMPACT_GROUP):
-		if node is WildsSpellMarks:
-			_marks = node
-			_marks.expect_fire(ball.global_position)
+	# Keep expectation calls after gathering the grass, in the original group order.
+	for mark in marks:
+		_marks = mark
+		_marks.expect_fire(ball.global_position)
 
 
 ## Raio (m) do chão queimado embaixo da bola nessa carga.

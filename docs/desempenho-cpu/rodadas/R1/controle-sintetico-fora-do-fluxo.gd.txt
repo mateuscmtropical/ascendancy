@@ -1,0 +1,23 @@
+## During a screen's _ready, its common cache has not yet been added to the world by call_deferred.
+## If the world closes from an emitted cache signal, Object.free() refuses the still locked cache.
+## Cleanup must happen after the signal unwinds, even though the deferred parent no longer exists.
+func test_closing_owner_while_deferred_cache_is_locked_releases_it() -> void:
+	var world := Node3D.new()
+	var screen := PendingIconScreen.new()
+	world.add_child(screen)
+	add_child(world)
+	var icons: ItemIcons = screen.icons
+	assert_false(icons.is_inside_tree(), "the add_child is still deferred")
+	icons.picture_taken.connect(world.free, CONNECT_ONE_SHOT)
+
+	icons.picture_taken.emit()
+	await wait_process_frames(2)
+
+	assert_false(is_instance_valid(world), "the world was closed")
+	assert_false(is_instance_valid(icons), "the detached cache must also be released")
+	assert_engine_error_count(0)
+	# In a failing control, do not leave the orphan behind for subsequent tests.
+	if is_instance_valid(icons):
+		icons.free()
+
+

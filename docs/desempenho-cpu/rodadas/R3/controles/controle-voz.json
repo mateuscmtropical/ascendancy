@@ -1,0 +1,115 @@
+{
+  "primeiras96": {
+    "total": 96,
+    "r2_igual_r3": true,
+    "sem_STRIKE": {},
+    "hash_ambos": "3ac2f7a42733b8a6934c6a69e25df2fdf2e7f1841a58f8e5d4f5dfa6930001ee"
+  },
+  "recuos": {
+    "total": 145,
+    "r2_igual_r3": true,
+    "sem_STRIKE": {
+      "291": [
+        [
+          35,
+          0,
+          "volley"
+        ],
+        [
+          82,
+          2,
+          "volley"
+        ],
+        [
+          96,
+          2,
+          "volley"
+        ],
+        [
+          111,
+          2,
+          "volley"
+        ],
+        [
+          218,
+          0,
+          "thorns"
+        ]
+      ],
+      "869": [
+        [
+          33,
+          0,
+          "volley"
+        ],
+        [
+          76,
+          2,
+          "volley"
+        ],
+        [
+          89,
+          2,
+          "volley"
+        ],
+        [
+          102,
+          2,
+          "volley"
+        ],
+        [
+          191,
+          0,
+          "shatter"
+        ]
+      ],
+      "1371": [
+        [
+          33,
+          0,
+          "volley"
+        ],
+        [
+          77,
+          2,
+          "volley"
+        ],
+        [
+          90,
+          2,
+          "volley"
+        ],
+        [
+          103,
+          2,
+          "volley"
+        ]
+      ]
+    },
+    "hash_ambos": "15d8ef4b1b7b5072f2f1447b1af1732999a9d11601f7484889158db379e9b91e"
+  },
+  "config_golpe_99": {
+    "total": 99,
+    "r2_igual_r3": true,
+    "sem_STRIKE": {},
+    "hash_ambos": "63b1bd73993cef6692b77fd646262f46c4fe5a25fa31c37a701b59368565d19d"
+  },
+  "GUT": {
+    "base": {
+      "passaram": 6,
+      "total": 6,
+      "asserts": 136
+    },
+    "candidato": {
+      "passaram": 6,
+      "total": 6,
+      "asserts": 136
+    },
+    "observador_sem_soltar": {
+      "passaram": 4,
+      "total": 6,
+      "asserts_ok": 131,
+      "asserts_total": 136
+    }
+  }
+}

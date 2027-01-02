@@ -1,0 +1,86 @@
+extends Node
+
+@onready var root: Window = get_tree().root
+
+func quit() -> void:
+	get_tree().quit()
+
+## Replays CreatureRings' spawn scheduling without rendering or loading creature art.
+## Run this same file on each revision with Godot 4.7.2 --headless --path PROJECT --script PATH.
+## Measurements are workload totals, not frame rate. The full game is measured separately.
+
+class RingProbe extends CreatureRings:
+	var hatch_order: Array[int] = []
+	var retired: Array[int] = []
+	var checks: int = 0
+
+	func _hatch_one(site: Site) -> void:
+		hatch_order.append(site.headcount)
+		site.unborn -= 1
+
+	func _send_away(site: Site) -> void:
+		retired.append(site.headcount)
+		_alive -= site.unborn + site.members.size()
+		_awake.erase(site)
+		site.unborn = 0
+
+func _ready() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var rings := RingProbe.new()
+	var prey := Node3D.new()
+	root.add_child(rings)
+	root.add_child(prey)
+	rings.prey = prey
+	rings.set_process(false)
+	var places: Array[CreatureRings.Site] = []
+	for i in 64:
+		# Exact ties, close unequal values and far sites in eight surrounding cells.
+		var spot := Vector3((i % 8 - 4) * 21.0, i % 3 - 1, (i / 8 - 4) * 20.0)
+		var s := CreatureRings.Site.new(Creature.Species.SLIME, spot)
+		s.headcount = i
+		places.append(s)
+	rings.use_sites(places)
+	var n_awake := 12
+	for i in n_awake:
+		rings._awake.append(places[i])
+	var out := {}
+	var ordered: Array[int] = []
+	var sum := 0
+	var start := Time.get_ticks_usec()
+	for i in 2500:
+		var found := rings._sites_near_prey()
+		sum += found[i % found.size()].headcount
+	out["sort_us"] = Time.get_ticks_usec() - start
+	out["sort_check"] = sum
+	for off in [Vector3.ZERO, Vector3(12, -10, 4), Vector3(3, 10, -2)]:
+		prey.position = off
+		for site in rings._sites_near_prey():
+			ordered.append(site.headcount)
+	out["ordered"] = ordered
+	start = Time.get_ticks_usec()
+	for i in 40000:
+		rings._hatch_next()
+	out["idle_hatch_us"] = Time.get_ticks_usec() - start
+	sum = 0
+	start = Time.get_ticks_usec()
+	for i in 16000:
+		sum += int(rings._make_room(5, 72.0))
+	out["capacity_free_us"] = Time.get_ticks_usec() - start
+	out["capacity_free_check"] = sum
+	for salt in 9:
+		for i in n_awake:
+			places[i].unborn = int((i + salt) % 4 == 0)
+		for i in n_awake:
+			rings._hatch_next()
+	out["hatch_order"] = rings.hatch_order
+	rings._alive = 47
+	for i in n_awake:
+		places[i].unborn = 2
+	out["displace"] = rings._make_room(5, 70.0)
+	out["retired"] = rings.retired
+	print("RINGS_R1 ", JSON.stringify(out))
+	rings.free()
+	prey.free()
+	quit()

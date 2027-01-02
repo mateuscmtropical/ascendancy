@@ -1,0 +1,35 @@
+extends SceneTree
+func _initialize() -> void: call_deferred("_sample")
+
+func _sample() -> void:
+	var sides := [32, 96, 192]
+	var centers := [Vector2(0,0),Vector2(-5.25,7.75),Vector2(19.5,21.25),Vector2(47.5,47.5),Vector2(250.25,220.5)]
+	var radii := [1.0,5.25,14.0,42.25]
+	var out := HashingContext.new()
+	out.start(HashingContext.HASH_SHA256)
+	var us := []
+	var kept := 0
+	var cases := 0
+	for rep in 6:
+		var t:=Time.get_ticks_usec()
+		for side: int in sides:
+			var mask:=PackedByteArray()
+			mask.resize(side*side*BlastGround.MASK_CHANNELS)
+			for i in side*side:
+				mask[i*BlastGround.MASK_CHANNELS] = (i*37+13)%256
+			for at: Vector2 in centers:
+				for r: float in radii:
+					var plan:=FireFrontPlan.new()
+					plan.front=Vector3(at.x,at.y,r)
+					plan._columns=side
+					plan._samples_per_side=side
+					plan._samples_per_cell=2.0
+					plan._mask=mask
+					plan._list()
+					if rep==0:
+						out.update(plan.orders.to_byte_array())
+						kept+=plan.orders.size()
+						cases+=1
+		us.append(Time.get_ticks_usec()-t)
+	print("FIRE ",JSON.stringify({"dur_us":us,"hash":out.finish().hex_encode(),"cases":cases,"orders":kept}))
+	quit()

@@ -1,0 +1,81 @@
+extends Node
+## Negative control of the defect. Old runtime fails instead of completing teardown; its
+## instantaneous return is recorded for transparency but is not valid completion time.
+class Screen extends Node:
+	var icons: ItemIcons
+	func _ready():
+		icons=ItemIcons.shared_in(self)
+
+class GateLoader extends ResourceFormatLoader:
+	const PATH: String = "res://locked_cache.coverageicon"
+	var entered:=Semaphore.new()
+	var release:=Semaphore.new()
+	func _get_recognized_extensions() -> PackedStringArray:
+		return PackedStringArray(["coverageicon"])
+	func _handles_type(_type:StringName) -> bool:
+		return true
+	func _get_resource_type(path:String) -> String:
+		return "PackedScene" if path==PATH else ""
+	func _exists(path:String) -> bool:
+		return path==PATH
+	func _load(_path:String,_original_path:String,_use_sub_threads:bool,_cache_mode:int)->Variant:
+		entered.post()
+		release.wait()
+		return PackedScene.new()
+
+func _ready():
+	# As in the already verified regression test, create before deferred attachment, and gate
+	# the real OwnThreads load so the worker is demonstrably inside the method when the owner exits.
+	call_deferred("_run")
+
+func _run():
+	var loader:=GateLoader.new()
+	ResourceLoader.add_resource_format_loader(loader,true)
+	var host:=Node3D.new()
+	var screen:=Screen.new()
+	var exiting:=Semaphore.new()
+	host.tree_exiting.connect(exiting.post,CONNECT_ONE_SHOT)
+	host.add_child(screen)
+	add_child(host)
+	var icons:=screen.icons
+	if icons.is_inside_tree():
+		push_error("fixture attached early")
+		get_tree().quit(4)
+		return
+	var task:=OwnThreads.start(icons._load.bind(GateLoader.PATH))
+	icons._task=task
+	var start:=Time.get_ticks_usec()
+	var ready:=false
+	while not ready and Time.get_ticks_usec()-start<3000000:
+		ready=loader.entered.try_wait()
+		if not ready:
+			OS.delay_msec(1)
+	if not ready:
+		loader.release.post()
+		OwnThreads.wait_for(task)
+		host.free()
+		ResourceLoader.remove_resource_format_loader(loader)
+		get_tree().quit(3)
+		return
+	var release:=Thread.new()
+	release.start(func():
+		exiting.wait()
+		OS.delay_msec(10)
+		loader.release.post()
+	)
+	var t:=Time.get_ticks_usec()
+	host.free()
+	var returned:=Time.get_ticks_usec()-t
+	var complete := not is_instance_valid(icons) and not OwnThreads._tasks.has(task)
+	var alive_after:=is_instance_valid(icons)
+	var pending_after:=OwnThreads._tasks.has(task)
+	release.wait_to_finish()
+	# Always clean the negative control's dangling cache and task for the benchmark, not production.
+	OwnThreads.wait_for(task)
+	if is_instance_valid(icons):
+		icons.free()
+	var cleaned:=Time.get_ticks_usec()-t
+	print("LOCKED ",JSON.stringify({"gate_delay_us":10000,"returned_us":returned,"completed":complete,"alive_after":alive_after,"pending_after":pending_after,"safety_cleanup_us":cleaned}))
+	ResourceLoader.remove_resource_format_loader(loader)
+	await get_tree().process_frame
+	get_tree().quit()

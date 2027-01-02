@@ -26,12 +26,18 @@ const SHOWN_FROM_TO: Dictionary[Band, Vector4] = {
 ## Do meio do pedaço ao canto dele: folga do corte por distância do nó inteiro.
 const CHUNK_REACH: float = WildsChunk.SIZE * 0.75
 const CULL_MARGIN: float = 2.0
+## growth_at já zera a vegetação a partir de alfa 0,30. A folga mantém conservadora
+## a decisão da CPU mesmo com arredondamento na interpolação do sampler.
+const CERTAINLY_BARE_ALPHA: float = 0.31
+## Bem maior que o erro das transformações no limite de 5 km do mundo.
+const PATCH_EDGE_MARGIN: float = 0.05
 const SEED: int = 9043
 
 ## Amostras de flor por lado do pedaço (uma a cada 4 m).
 const FIELD_SAMPLES: int = 17
 
 static var _fields: WildsFlowerFields = WildsFlowerFields.new(0)
+static var _built_rects: Array[Rect2] = []
 static var _patch_by_band: Dictionary[Band, ArrayMesh] = {}
 ## As faixas que a grama perdeu agora (WildsGrass): o pedaço que carrega depois também as recebe.
 static var _cut_lines: PackedVector4Array = PackedVector4Array()
@@ -84,6 +90,11 @@ static func build(chunk: WildsChunk) -> WildsFarGrass:
 	bounds = AABB(Vector3(0.0, low, 0.0), Vector3(WildsChunk.SIZE, high - low, WildsChunk.SIZE))
 	grass.name = "FarGrass"
 	grass._area = chunk.area()
+	var kept: PackedInt32Array = grass._outside_town(chunk.grass_patches)
+
+	if kept.is_empty():
+		return grass
+
 	grass._material.set_shader_parameter(
 		&"chunk_relief", ImageTexture.create_from_image(chunk.grass_relief)
 	)
@@ -99,9 +110,37 @@ static func build(chunk: WildsChunk) -> WildsFarGrass:
 	)
 
 	for band: Band in SHOWN_FROM_TO:
-		grass.add_child(grass._band_node(band, bounds, hash(chunk.coords)))
+		grass.add_child(grass._band_node(band, bounds, hash(chunk.coords), kept))
 
 	return grass
+
+
+## Mesmos retângulos e mesmos pés que o shader testa em coordenadas do mundo.
+## Na divisa fica com o desenho antigo; só omite o canteiro inteiro estritamente dentro.
+func _outside_town(soil: PackedInt32Array) -> PackedInt32Array:
+	var touching: Array[Rect2] = []
+
+	for rect in _built_rects:
+		if rect.intersects(_area.grow(PATCH_EDGE_MARGIN), true):
+			touching.append(rect)
+
+	if touching.is_empty():
+		if not _built_rects.is_empty():
+			_material.set_shader_parameter(&"built_rect_count", 0)
+
+		return soil
+
+	var kept: PackedInt32Array = PackedInt32Array()
+	for index in soil:
+		@warning_ignore("integer_division")
+		var offset: Vector2 = Vector2(index % PATCHES_PER_SIDE, index / PATCHES_PER_SIDE)
+		var patch := Rect2(_area.position + offset * PATCH_SIZE, Vector2.ONE * PATCH_SIZE)
+		var guarded: Rect2 = patch.grow(PATCH_EDGE_MARGIN)
+
+		if not touching.any(func(rect: Rect2) -> bool: return rect.encloses(guarded)):
+			kept.append(index)
+
+	return kept
 
 
 ## As contas do capim de chunk, uma vez só. Pode rodar na thread que monta o pedaço.
@@ -115,6 +154,36 @@ static func prepare(chunk: WildsChunk) -> void:
 	chunk.height_range = Vector2(heights.min(), heights.max())
 	chunk.grass_flowers = _field_image(chunk.area())
 	chunk.grass_relief = _relief_image(chunk)
+	chunk.grass_patches = _drawable_patches(chunk.colors)
+
+
+## As lâminas de um canteiro nunca saem do quadrado, qualquer que seja o quarto de
+## volta. Só retiramos o canteiro se até o anel de texels vizinhos é todo nu. Logo
+## a bilinear de relief.a dá crescimento zero em TODOS os pés: os três vértices
+## coincidem já antes de vento, flores, crateras e cortes no shader.
+static func _drawable_patches(colors: PackedColorArray) -> PackedInt32Array:
+	var kept: PackedInt32Array = PackedInt32Array()
+	var cells: int = int(PATCH_SIZE / WildsChunk.CELL)
+	var last: int = WildsChunk.CELLS_PER_SIDE
+
+	for row in PATCHES_PER_SIDE:
+		for col in PATCHES_PER_SIDE:
+			var first: Vector2i = (Vector2i(col, row) * cells - Vector2i.ONE).max(Vector2i.ZERO)
+			var end: Vector2i = (Vector2i(col + 1, row + 1) * cells + Vector2i.ONE).mini(last)
+
+			if _can_grow(colors, first, end):
+				kept.append(row * PATCHES_PER_SIDE + col)
+
+	return kept
+
+
+static func _can_grow(colors: PackedColorArray, first: Vector2i, last: Vector2i) -> bool:
+	for z in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			if not (colors[z * WildsChunk.SAMPLES_PER_SIDE + x].a >= CERTAINLY_BARE_ALPHA):
+				return true
+
+	return false
 
 
 ## Os pedaços montados daqui em diante têm as flores desta semente e nenhum capim no chão da vila.
@@ -130,6 +199,7 @@ static func open_world(world_seed: int, clearing: WildsClearing) -> void:
 	for rect in rects:
 		corners.append(Vector4(rect.position.x, rect.position.y, rect.end.x, rect.end.y))
 
+	_built_rects = rects.slice(0, WildsTownEdge.SHADER_RECTS)
 	corners.resize(WildsTownEdge.SHADER_RECTS)
 	MATERIAL.set_shader_parameter(&"built_rects", corners)
 	MATERIAL.set_shader_parameter(&"built_rect_count", rects.size())
@@ -254,22 +324,25 @@ func _chunk_coords() -> Vector2i:
 	return Vector2i((_area.position / WildsChunk.SIZE).round())
 
 
-func _band_node(band: Band, bounds: AABB, turns: int) -> MultiMeshInstance3D:
+func _band_node(
+	band: Band, bounds: AABB, turns: int, kept: PackedInt32Array
+) -> MultiMeshInstance3D:
 	var node: MultiMeshInstance3D = MultiMeshInstance3D.new()
 	var patches: MultiMesh = MultiMesh.new()
 	var shown: Vector4 = SHOWN_FROM_TO[band]
 
 	patches.transform_format = MultiMesh.TRANSFORM_3D
 	patches.mesh = _patch_mesh(band)
-	patches.instance_count = PATCHES_PER_SIDE * PATCHES_PER_SIDE
+	patches.instance_count = kept.size()
 
-	for index in patches.instance_count:
+	for entry in kept.size():
+		var index: int = kept[entry]
 		@warning_ignore("integer_division")
 		var cell: Vector3 = Vector3(index % PATCHES_PER_SIDE, 0.0, index / PATCHES_PER_SIDE)
 		var quarter: float = float((turns >> (index * 2)) & 3) * PI / 2.0
 		var middle: Vector3 = (cell + Vector3(0.5, 0.0, 0.5)) * PATCH_SIZE
 
-		patches.set_instance_transform(index, Transform3D(Basis(Vector3.UP, quarter), middle))
+		patches.set_instance_transform(entry, Transform3D(Basis(Vector3.UP, quarter), middle))
 
 	node.name = Band.find_key(band)
 	node.multimesh = patches

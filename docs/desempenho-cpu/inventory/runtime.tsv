@@ -1,0 +1,904 @@
+area	arquivo	classe	funcoes	callbacks	reserva_por_nome
+B	core/game_exit.gd		4	_ready,_notification	
+B	core/game_settings.gd		34	_init,_ready,_exit_tree	
+B	core/input_hints.gd	InputHints	2		
+B	features/audio/ambient_calls.gd	AmbientCalls	3	_ready	
+B	features/audio/animal_sounds.gd	AnimalSounds	8	_ready,_physics_process	
+B	features/audio/cleave_hearing.gd	CleaveHearing	12	_ready,_process,_exit_tree	
+B	features/audio/explosion_hearing.gd	ExplosionHearing	42	_ready,_process,_exit_tree	
+B	features/audio/fireball_hearing.gd	FireballHearing	7	_ready,_process,_exit_tree	
+B	features/audio/footstep_player.gd	FootstepPlayer	4	_ready,_physics_process	
+B	features/audio/ground_surface.gd	GroundSurface	1		
+B	features/audio/soundscape.gd	Soundscape	28	_ready,_process	revisar reserva
+B	features/audio/tag_ground_surfaces.gd		2		
+B	features/audio/voice_budget.gd	VoiceBudget	2		
+B	features/audio/water_voices.gd	WaterVoices	7	_ready,_process	
+A	features/barrow/barrow_basket.gd	BarrowBasket	6	_init	
+A	features/barrow/barrow_body.gd	BarrowBody	14	_init	
+A	features/barrow/barrow_door.gd	BarrowDoor	4	_init	
+A	features/barrow/barrow_fair.gd	BarrowFair	13	_init,_ready	
+A	features/barrow/barrow_gait.gd	BarrowGait	6		
+A	features/barrow/barrow_greens.gd	BarrowGreens	4	_init	
+A	features/barrow/barrow_halts.gd	BarrowHalts	7	_init,_ready,_process	
+A	features/barrow/barrow_hide.gd	BarrowHide	2	_enter_tree	
+A	features/barrow/barrow_hull.gd	BarrowHull	11		
+A	features/barrow/barrow_raid.gd	BarrowRaid	5		
+A	features/barrow/barrow_rhyme.gd	BarrowRhyme	6	_init	
+A	features/barrow/barrow_road.gd	BarrowRoad	4	_init	
+A	features/barrow/barrow_room.gd	BarrowRoom	3		
+A	features/barrow/barrow_stowaway.gd	BarrowStowaway	20	_init,_enter_tree,_process	
+A	features/barrow/barrow_ticks.gd	BarrowTicks	4	_init	
+A	features/barrow/barrow_timetable.gd	BarrowTimetable	7	_init	
+A	features/barrow/old_barrow.gd	OldBarrow	18	_init,_ready,_physics_process	
+B	features/boot/boot.gd	Boot	10	_ready	
+B	features/boot/loading_screen.gd	LoadingScreen	11	_ready,_process	
+B	features/boot/render_primer.gd	RenderPrimer	5	_init,_ready	
+B	features/combat/area_spell.gd	AreaSpell	14	_ready	
+B	features/combat/attack_windows.gd		6		
+B	features/combat/blade_energy.gd	BladeEnergy	9	_ready,_process	revisar reserva
+B	features/combat/blade_trail.gd	BladeTrail	24	_init,_enter_tree,_exit_tree,_process	revisar reserva
+B	features/combat/blast_forecast.gd	BlastForecast	2		
+B	features/combat/blow_author.gd	BlowAuthor	1		
+B	features/combat/blow_contact.gd	BlowContact	4		
+B	features/combat/blow_flourish.gd	BlowFlourish	2		
+B	features/combat/blow_impact.gd	BlowImpact	1		
+B	features/combat/blow_sounds.gd	BlowSounds	4		
+B	features/combat/blow_step.gd	BlowStep	4		
+B	features/combat/blow_track.gd		7	_init	
+B	features/combat/blow_travel.gd	BlowTravel	8		
+B	features/combat/charge_circles.gd	ChargeCircles	5		
+B	features/combat/cleave_drawing.gd	CleaveDrawing	13	_ready,_process	
+B	features/combat/cleave_frame.gd	CleaveFrame	5	_ready	
+B	features/combat/cleave_sight.gd	CleaveSight	5	_init	
+B	features/combat/cleave_spell.gd	CleaveSpell	25	_ready,_physics_process	
+B	features/combat/cleave_stroke.gd	CleaveStroke	11		
+B	features/combat/combat_feel.gd	CombatFeel	3		
+B	features/combat/combo_rhythm.gd	ComboRhythm	7		
+B	features/combat/dragon_body.gd	DragonBody	8		
+B	features/combat/dragon_clock.gd	DragonClock	3		
+B	features/combat/dragon_effect.gd	DragonEffect	22	_init,_ready,_process	
+B	features/combat/dragon_path.gd	DragonPath	15	_init	
+B	features/combat/dragon_spell.gd	DragonSpell	22	_ready,_physics_process,_exit_tree	
+B	features/combat/explosion_spell.gd	ExplosionSpell	28	_ready,_physics_process	
+B	features/combat/fighter_moves.gd	FighterMoves	0		
+B	features/combat/fireball.gd	Fireball	32	_ready,_physics_process	
+B	features/combat/fireball_charge_burn.gd	FireballChargeBurn	7	_init	
+B	features/combat/fireball_cinders.gd	FireballCinders	5	_physics_process	
+B	features/combat/fireball_levels.gd	FireballLevels	10		
+B	features/combat/fireball_path.gd	FireballPath	9		
+B	features/combat/fireball_power_voice.gd	FireballPowerVoice	7	_ready	
+B	features/combat/fireball_rings.gd	FireballRings	8	_ready,_process	
+B	features/combat/fireball_sounds.gd	FireballSounds	4		
+B	features/combat/fireball_spell.gd	FireballSpell	27	_ready,_process,_exit_tree,_physics_process	
+B	features/combat/fireball_swirl.gd	FireballSwirl	11	_ready,_process	
+B	features/combat/fireball_trail.gd	FireballTrail	13	_init	
+B	features/combat/ground_blast.gd	GroundBlast	11	_init	
+B	features/combat/hit_freeze.gd	HitFreeze	9		
+B	features/combat/hit_sparks.gd	HitSparks	20		
+B	features/combat/hit_stop.gd	HitStop	4		
+B	features/combat/impact_frame.gd	ImpactFrame	21	_ready	
+B	features/combat/impact_tuning.gd	ImpactTuning	1		
+B	features/combat/karma_crystal.gd	KarmaCrystal	10	_ready	
+B	features/combat/knight_power_import.gd		4		revisar reserva
+B	features/combat/move_costs.gd	MoveCosts	0		
+B	features/combat/move_times.gd	MoveTimes	0		
+B	features/combat/moveset_blows.gd	MovesetBlows	1		
+B	features/combat/power_wisps.gd	PowerWisps	12	_ready,_enter_tree,_process	
+B	features/combat/shot_bloom.gd	ShotBloom	18	_ready	
+B	features/combat/shot_contact.gd	ShotContact	13		
+B	features/combat/soft_aim.gd	SoftAim	6		
+B	features/combat/spell_grade.gd	SpellGrade	17	_ready,_process	
+B	features/combat/strike_glint.gd	StrikeGlint	3		
+B	features/combat/tidewake_move.gd	TidewakeMove	4		
+B	features/combat/unarmed_fighter.gd	UnarmedFighter	38	_init	
+B	features/combat/vitals.gd	Vitals	23	_ready,_process	
+B	features/combat/wielded_weapon.gd	WieldedWeapon	2		revisar reserva
+A	features/destruction/blast_debris.gd	BlastDebris	8	_ready	
+A	features/destruction/blast_ground.gd	BlastGround	41	_ready,_process	
+A	features/destruction/blast_ground_body.gd	BlastGroundBody	9	_init	
+A	features/destruction/blast_ground_bounds.gd	BlastGroundBounds	4		
+A	features/destruction/blast_wind.gd	BlastWind	6	_init,_process,_exit_tree	
+A	features/destruction/blast_zones.gd	BlastZones	2		
+A	features/destruction/block_ruin.gd	BlockRuin	18		
+A	features/destruction/breakable_piece.gd	BreakablePiece	30	_ready,_exit_tree	
+A	features/destruction/cap_puff_layout.gd	CapPuffLayout	6		
+A	features/destruction/cleave_effect.gd	CleaveEffect	14	_ready,_physics_process	
+A	features/destruction/cleave_effect_stock.gd	CleaveEffectStock	6	_physics_process	
+A	features/destruction/cleave_ribbon.gd	CleaveRibbon	4		
+A	features/destruction/crater_profile.gd	CraterProfile	4		
+A	features/destruction/cut_trench.gd	CutTrench	18		
+A	features/destruction/destruction.gd	Destruction	26		
+A	features/destruction/effect_prewarm.gd	EffectPrewarm	7	_ready	
+A	features/destruction/explosion_effect.gd	ExplosionEffect	21	_notification	
+A	features/destruction/fire_cells.gd	FireCells	32	_init	
+A	features/destruction/fire_emitters.gd	FireEmitters	12	_init,_ready,_process	
+A	features/destruction/fire_front_plan.gd	FireFrontPlan	10		
+A	features/destruction/fire_grid.gd	FireGrid	23	_ready,_exit_tree,_process	
+A	features/destruction/fire_look.gd	FireLook	5		
+A	features/destruction/flipbook_puffs.gd	FlipbookPuffs	4		
+A	features/destruction/fractured_building.gd	FracturedBuilding	4		
+A	features/destruction/grass_cover.gd	GrassCover	7		
+A	features/destruction/grass_fire_ring.gd	GrassFireRing	8	_init,_process	
+A	features/destruction/grassy_hill.gd	GrassyHill	11		
+A	features/destruction/ground_relief.gd	GroundRelief	6	_init	
+A	features/destruction/impact.gd	Impact	13	_init	
+A	features/destruction/magic_circle_stack.gd	MagicCircleStack	13	_ready	
+A	features/destruction/magic_circles.gd	MagicCircles	1		
+A	features/destruction/mask_brush.gd	MaskBrush	9	_init	
+A	features/destruction/mesh_surfaces.gd	MeshSurfaces	6		
+A	features/destruction/mushroom_cloud.gd	MushroomCloud	28	_ready,_process	
+A	features/destruction/plane_slicer.gd	PlaneSlicer	20		
+A	features/destruction/restorable_structure.gd	RestorableStructure	26	_ready,_physics_process	
+A	features/destruction/scorch_mark.gd	ScorchMark	18	_init	
+A	features/destruction/scorch_trail.gd	ScorchTrail	24	_init	
+A	features/destruction/smoke_balls.gd	SmokeBalls	17	_init	
+A	features/destruction/sooty_materials.gd	SootyMaterials	15	_init	
+A	features/destruction/steady_thread.gd	SteadyThread	5		
+A	features/destruction/trench_blade.gd	TrenchBlade	1	_init	
+A	features/destruction/wooden_crate.gd	WoodenCrate	2		
+A	features/destruction/wooden_fence.gd	WoodenFence	2		
+A	features/floor/apple_bait.gd	AppleBait	9	_ready,_physics_process,_exit_tree	
+A	features/floor/apple_tree.gd	AppleTree	6	_ready,_physics_process	
+A	features/floor/barrel_chute.gd	BarrelChute	11	_ready	
+A	features/floor/beast_voice.gd	BeastVoice	2	_ready	
+A	features/floor/bog_dive.gd	BogDive	4	_init	
+A	features/floor/bog_glob.gd	BogGlob	9	_physics_process	
+A	features/floor/bolt_trap.gd	BoltTrap	8	_physics_process	
+A	features/floor/boss.gd	Boss	42	_init,_ready,_physics_process	
+A	features/floor/boss_banner.gd	BossBanner	7	_ready,_process,_draw	
+A	features/floor/boss_bar.gd	BossBar	16	_ready,_process	
+A	features/floor/boss_body.gd	BossBody	29		
+A	features/floor/boss_catalog.gd	BossCatalog	8		
+A	features/floor/boss_chain.gd	BossChain	4		
+A	features/floor/boss_fight.gd	BossFight	25	_ready,_exit_tree,_physics_process	
+A	features/floor/boss_fog.gd	BossFog	10	_init	
+A	features/floor/boss_footing.gd	BossFooting	6		
+A	features/floor/boss_guards.gd	BossGuards	9	_ready,_physics_process	
+A	features/floor/boss_hazards.gd	BossHazards	15	_physics_process	
+A	features/floor/boss_ledger.gd	BossLedger	12		
+A	features/floor/boss_outfit.gd	BossOutfit	12		revisar reserva
+A	features/floor/boss_prizes.gd	BossPrizes	0		
+A	features/floor/boss_recoil.gd	BossRecoil	5	_process_modification_with_delta	
+A	features/floor/boss_room.gd	BossRoom	22		
+A	features/floor/boss_sheen.gd	BossSheen	7		
+A	features/floor/boss_steps.gd	BossSteps	5		
+A	features/floor/boss_strike.gd	BossStrike	5		
+A	features/floor/boss_tempo.gd	BossTempo	3		
+A	features/floor/boss_trappings.gd	BossTrappings	10		revisar reserva
+A	features/floor/boss_triumph.gd	BossTriumph	26	_ready,_process	
+A	features/floor/boss_veil.gd	BossVeil	11	_init	
+A	features/floor/boss_vitals.gd	BossVitals	3		
+A	features/floor/boss_vow.gd	BossVow	4		
+A	features/floor/cave_dungeon.gd	CaveDungeon	9		
+A	features/floor/cave_floor.gd	CaveFloor	2		
+A	features/floor/cave_pen.gd	CavePen	1		
+A	features/floor/chain_lash.gd	ChainLash	9	_ready,_physics_process	
+A	features/floor/dungeon.gd	Dungeon	16		
+A	features/floor/dungeon_cave.gd	DungeonCave	9	_process,_init	
+A	features/floor/dungeon_chest.gd	DungeonChest	11	_ready	
+A	features/floor/dungeon_extras.gd	DungeonExtras	3		
+A	features/floor/dungeon_flames.gd	DungeonFlames	7		
+A	features/floor/dungeon_gate.gd	DungeonGate	8		
+A	features/floor/dungeon_keep.gd	DungeonKeep	28		
+A	features/floor/dungeon_kit.gd	DungeonKit	7	_init	
+A	features/floor/dungeon_lava.gd	DungeonLava	5	_physics_process	
+A	features/floor/dungeon_lift.gd	DungeonLift	12	_physics_process	
+A	features/floor/dungeon_surfaces.gd	DungeonSurfaces	9		
+A	features/floor/dungeon_switch.gd	DungeonSwitch	12	_ready,_unhandled_input	
+A	features/floor/errand_post.gd	ErrandPost	13	_ready,_physics_process	
+A	features/floor/falling_load.gd	FallingLoad	11	_ready	
+A	features/floor/foreman_dig.gd	ForemanDig	15	_init,_ready	
+A	features/floor/glob_splash.gd	GlobSplash	3	_init	
+A	features/floor/goo_vent.gd	GooVent	8	_ready,_physics_process	
+A	features/floor/great_bell.gd	GreatBell	8	_ready,_physics_process	
+A	features/floor/hanging_ice.gd	HangingIce	12	_ready,_physics_process	
+A	features/floor/hurled_blade.gd	HurledBlade	7	_ready,_exit_tree,_physics_process	
+A	features/floor/ice_spike.gd	IceSpike	4		
+A	features/floor/keep_dungeon.gd	KeepDungeon	14		
+A	features/floor/keep_probes.gd	KeepProbes	2		
+A	features/floor/keep_works.gd	KeepWorks	5		
+A	features/floor/king_anchor.gd	KingAnchor	12	_ready	
+A	features/floor/knight_arms.gd	KnightArms	16	_init	revisar reserva
+A	features/floor/knight_dust.gd	KnightDust	3		revisar reserva
+A	features/floor/knight_model.gd	KnightModel	16	_ready,_process	revisar reserva
+A	features/floor/knight_moves.gd	KnightMoves	0		revisar reserva
+A	features/floor/knight_rage.gd	KnightRage	9	_ready	revisar reserva
+A	features/floor/knight_voice.gd	KnightVoice	6	_ready,_process	revisar reserva
+A	features/floor/knight_wake.gd	KnightWake	12	_init,_ready,_process	revisar reserva
+A	features/floor/moves/foreman_clips.gd	ForemanClips	1		
+A	features/floor/moves/foreman_moves.gd	ForemanMoves	0		
+A	features/floor/moves/foreman_states.gd	ForemanStates	0		
+A	features/floor/moves/frostmane_clips.gd	FrostmaneClips	1		
+A	features/floor/moves/frostmane_moves.gd	FrostmaneMoves	0		
+A	features/floor/moves/frostmane_states.gd	FrostmaneStates	0		
+A	features/floor/moves/goblin_grip.gd	GoblinGrip	2		
+A	features/floor/moves/goblin_jaws.gd	GoblinJaws	2		
+A	features/floor/moves/guardian_moves.gd	GuardianMoves	0		
+A	features/floor/moves/ironhide_clips.gd	IronhideClips	1		
+A	features/floor/moves/ironhide_moves.gd	IronhideMoves	0		
+A	features/floor/moves/ironhide_states.gd	IronhideStates	0		
+A	features/floor/moves/king_chain.gd	KingChain	0		
+A	features/floor/moves/king_clips.gd	KingClips	1		
+A	features/floor/moves/king_feats.gd	KingFeats	0		
+A	features/floor/moves/king_moves.gd	KingMoves	0		
+A	features/floor/moves/king_states.gd	KingStates	0		
+A	features/floor/moves/mire_arms.gd	MireArms	0		
+A	features/floor/moves/mire_clips.gd	MireClips	1		
+A	features/floor/moves/mire_feats.gd	MireFeats	0		
+A	features/floor/moves/mire_moves.gd	MireMoves	0		
+A	features/floor/moves/mire_states.gd	MireStates	0		
+A	features/floor/moves/spear_grip.gd	SpearGrip	3	_process_modification_with_delta	
+A	features/floor/moves/varric_moves.gd	VarricMoves	0		
+A	features/floor/moves/wolf_pounce.gd		2		
+A	features/floor/oath_vow.gd	OathVow	10	_ready	
+A	features/floor/pose_clips.gd	PoseClips	25		
+A	features/floor/pose_rigs.gd	PoseRigs	0		
+A	features/floor/powder_keg.gd	PowderKeg	16	_ready,_physics_process	
+A	features/floor/rock_fall.gd	RockFall	3		
+A	features/floor/rolling_barrel.gd	RollingBarrel	10	_ready,_physics_process	
+A	features/floor/slime_splat.gd	SlimeSplat	4	_init,_ready	
+A	features/floor/spike_bed.gd	SpikeBed	4	_physics_process	
+A	features/floor/stave_burst.gd	StaveBurst	4	_process	
+A	features/floor/surface_grain.gd	SurfaceGrain	5		
+A	features/floor/swinging_blade.gd	SwingingBlade	5	_physics_process	
+A	features/floor/toll_ring.gd	TollRing	3		
+A	features/floor/war_drum.gd	WarDrum	14	_ready,_physics_process	
+A	features/floor/warn_ring.gd	WarnRing	2		
+A	features/floor/wave_ring.gd	WaveRing	7	_physics_process	
+A	features/hub/anisotropic_textures.gd	AnisotropicTextures	2		
+A	features/hub/bandstand_bard.gd	BandstandBard	6	_ready,_process	
+A	features/hub/carriage.gd	Carriage	18	_ready,_physics_process	
+A	features/hub/cart_horse.gd	CartHorse	5	_init,_physics_process	
+A	features/hub/character_select.gd	CharacterSelect	2	_ready	
+A	features/hub/church_bell.gd	ChurchBell	2	_ready	
+A	features/hub/cinematic_tour.gd	CinematicTour	2		
+A	features/hub/distance_fade.gd	DistanceFade	4	_ready	
+A	features/hub/flat_finish.gd	FlatFinish	4		
+A	features/hub/fps_counter.gd	FpsCounter	1	_process	
+A	features/hub/hub.gd	Hub	30	_ready,_process	
+A	features/hub/mesh_lods.gd	MeshLods	3		
+A	features/hub/monjolo.gd	Monjolo	3	_process	
+A	features/hub/quantity_picker.gd	QuantityPicker	4	_ready	
+A	features/hub/secret_passage.gd	SecretPassage	12	_ready,_unhandled_input	
+A	features/hub/shadowless_group.gd	ShadowlessGroup	2	_ready	
+A	features/hub/shop_catalog.gd	ShopCatalog	3		
+A	features/hub/shop_counter.gd	ShopCounter	6	_init,_ready,_unhandled_input	
+A	features/hub/shop_interior.gd	ShopInterior	2	_ready	
+A	features/hub/shop_screen.gd	ShopScreen	33	_ready,_input	
+A	features/hub/single_shadow.gd	SingleShadow	13		
+A	features/hub/tavern_crowd.gd	TavernCrowd	32	_ready,_process	
+A	features/hub/tavern_guest.gd	TavernGuest	17	_ready	
+A	features/hub/tavern_lute.gd	TavernLute	14	_ready,_process	
+A	features/hub/tavern_schedule.gd	TavernSchedule	6		
+A	features/hub/tavern_seats.gd	TavernSeats	15		
+A	features/hub/tavern_voices.gd	TavernVoices	7		
+A	features/hub/temper_panel.gd	TemperPanel	2		
+A	features/hub/walking_npc.gd	WalkingNpc	18	_ready,_process,_physics_process	
+A	features/hub/water_wheel.gd	WaterWheel	2	_process	
+B	features/inventory/bag_grid.gd	BagGrid	8	_init,_ready	
+B	features/inventory/bag_rail.gd	BagRail	4	_ready	
+B	features/inventory/creature_loot.gd	CreatureLoot	3		
+B	features/inventory/first_blow.gd	FirstBlow	1	_init	
+B	features/inventory/gathered_items.gd	GatheredItems	0		
+B	features/inventory/gear_roll.gd	GearRoll	7		
+B	features/inventory/hero_doll.gd	HeroDoll	14	_init,_ready	
+B	features/inventory/hero_stage.gd	HeroStage	16	_ready,_gui_input	
+B	features/inventory/hero_totals.gd	HeroTotals	7	_ready	
+B	features/inventory/inventory.gd	Inventory	25	_ready	
+B	features/inventory/inventory_detail.gd	InventoryDetail	19	_ready	
+B	features/inventory/inventory_screen.gd	InventoryScreen	34	_ready,_unhandled_input,_input	
+B	features/inventory/inventory_sounds.gd	InventorySounds	2	_ready	
+B	features/inventory/inventory_style.gd	InventoryStyle	13		
+B	features/inventory/item_card.gd	ItemCard	18	_init,_gui_input	
+B	features/inventory/item_catalog.gd	ItemCatalog	10		
+B	features/inventory/item_icons.gd	ItemIcons	14	_ready,_process,_exit_tree,_notification	
+B	features/inventory/item_labels.gd		0		
+B	features/inventory/item_marks.gd	ItemMarks	7		
+B	features/inventory/item_stats.gd	ItemStats	8		
+B	features/inventory/jewels.gd	Jewels	0		
+B	features/inventory/quick_use_wheel.gd	QuickUseWheel	22	_ready,_exit_tree,_process,_unhandled_input,_input	
+B	features/inventory/star_row.gd	StarRow	5	_init,_draw	
+B	features/inventory/tab_symbol.gd	TabSymbol	6	_draw	
+B	features/inventory/temper.gd	Temper	9		
+B	features/inventory/worn_gear.gd	WornGear	6		
+A	features/life/beat_walker.gd	BeatWalker	13	_ready,_physics_process	
+A	features/life/bird_flock.gd	BirdFlock	9	_ready,_process	
+A	features/life/butterfly_swarm.gd	ButterflySwarm	11	_ready,_process	
+A	features/life/chimney_smoke.gd	ChimneySmoke	7	_ready,_process	
+A	features/life/heron_guide.gd	HeronGuide	17	_init,_process	
+A	features/life/heron_trails.gd	HeronTrails	1	_init	
+A	features/life/leaf_fall.gd	LeafFall	9	_ready,_process	
+A	features/life/place_crew.gd	PlaceCrew	10	_ready,_process	
+A	features/life/post_garrison.gd	PostGarrison	12	_ready	
+A	features/life/post_soldier.gd	PostSoldier	12	_ready	
+A	features/life/soldier_drill.gd	SoldierDrill	4	_process	
+A	features/life/tree_crowns.gd	TreeCrowns	15		
+A	features/life/village_folk.gd	VillageFolk	11		
+A	features/life/world_life.gd	WorldLife	6	_ready,_process	
+B	features/magic/aimed_hand.gd	AimedHand	6		
+B	features/magic/arrow_rain.gd	ArrowRain	5	_ready,_physics_process	
+B	features/magic/black_burn.gd	BlackBurn	7	_process,_physics_process	
+B	features/magic/black_fire.gd	BlackFire	14	_init	revisar reserva
+B	features/magic/black_fire_hit.gd	BlackFireHit	2		revisar reserva
+B	features/magic/black_mantle.gd	BlackMantle	5	_init,_process	
+B	features/magic/black_skin.gd	BlackSkin	10	_process,_exit_tree	
+B	features/magic/bow_dance.gd	BowDance	8		
+B	features/magic/bow_flash.gd	BowFlash	11		
+B	features/magic/bow_pose.gd	BowPose	16	_process_modification_with_delta	
+B	features/magic/bow_shape.gd	BowShape	14		
+B	features/magic/bow_sparks.gd	BowSparks	5	_init	
+B	features/magic/bow_spell.gd	BowSpell	34	_ready,_exit_tree	
+B	features/magic/charge_look.gd	ChargeLook	1		
+B	features/magic/charge_signs.gd	ChargeSigns	14	_ready	
+B	features/magic/chill.gd	Chill	8	_physics_process	
+B	features/magic/conjured_weapon.gd	ConjuredWeapon	30	_init,_ready,_process,_exit_tree	revisar reserva
+B	features/magic/eclipse_bearing.gd	EclipseBearing	14		
+B	features/magic/eclipse_blade.gd	EclipseBlade	4	_init,_process	
+B	features/magic/eclipse_blows.gd	EclipseBlows	10		
+B	features/magic/eclipse_charges.gd	EclipseCharges	6		
+B	features/magic/eclipse_crush.gd	EclipseCrush	3	_init,_process	
+B	features/magic/eclipse_fists.gd	EclipseFists	1		
+B	features/magic/eclipse_halo.gd	EclipseHalo	2	_init	
+B	features/magic/eclipse_motion.gd	EclipseMotion	24	_process,_exit_tree	
+B	features/magic/eclipse_pose.gd	EclipsePose	25	_process_modification_with_delta	
+B	features/magic/eclipse_slash.gd	EclipseSlash	4	_init	
+B	features/magic/eclipse_spell.gd	EclipseSpell	21	_init,_exit_tree	
+B	features/magic/eclipse_swing.gd		9	_init	
+B	features/magic/eclipse_taps.gd	EclipseTaps	6		
+B	features/magic/eclipse_wave.gd	EclipseWave	6	_init,_process	
+B	features/magic/frost_spell.gd	FrostSpell	7	_init	
+B	features/magic/frost_spike.gd	FrostSpike	22		
+B	features/magic/gust_spell.gd	GustSpell	10	_init	
+B	features/magic/gust_wave.gd	GustWave	7		
+B	features/magic/gust_whirl.gd	GustWhirl	10	_physics_process	
+B	features/magic/heavy_buckle.gd	HeavyBuckle	6	_process_modification_with_delta	
+B	features/magic/heavy_fall.gd	HeavyFall	6	_process	
+B	features/magic/magic_arrow.gd	MagicArrow	15	_physics_process	
+B	features/magic/quick_cast.gd	QuickCast	38	_ready,_input,_unhandled_input,_process,_physics_process	
+B	features/magic/quick_contact.gd	QuickContact	3		
+B	features/magic/quick_gesture.gd	QuickGesture	2	_init	
+B	features/magic/quick_spell.gd	QuickSpell	25	_ready	
+B	features/magic/quick_spell_numbers.gd	QuickSpellNumbers	7		
+B	features/magic/spell_burst.gd	SpellBurst	12		
+B	features/magic/spell_dust.gd	SpellDust	12	_init,_ready,_process	
+B	features/magic/spell_ribbon.gd	SpellRibbon	7	_init,_ready,_draw	
+B	features/magic/spell_touch.gd	SpellTouch	6		
+B	features/magic/spirit_bow.gd	SpiritBow	19	_init	revisar reserva
+B	features/magic/star_dart.gd	StarDart	19	_ready,_physics_process	
+B	features/magic/star_dart_spell.gd	StarDartSpell	4		
+B	features/magic/volt_arc.gd	VoltArc	14	_process	
+B	features/magic/volt_field.gd	VoltField	7	_ready,_process	
+B	features/magic/volt_snap_spell.gd	VoltSnapSpell	12		
+B	features/magic/volt_storm.gd	VoltStorm	5	_process	
+B	features/map/explored_map.gd	ExploredMap	10		
+B	features/map/travel_landing.gd	TravelLanding	3		
+B	features/map/world_map_screen.gd	WorldMapScreen	26	_ready,_process,_exit_tree,_input,_unhandled_input	
+B	features/mobs/archery_kit.gd	ArcheryKit	19		
+B	features/mobs/armor_soul.gd	ArmorSoul	20	_ready,_process	revisar reserva
+B	features/mobs/armor_spells.gd	ArmorSpells	10	_ready,_process,_physics_process	revisar reserva
+B	features/mobs/armor_strikes.gd	ArmorStrikes	22	_ready,_process	revisar reserva
+B	features/mobs/armor_tactics.gd	ArmorTactics	16		revisar reserva
+B	features/mobs/art_model.gd	ArtModel	21	_process	
+B	features/mobs/arts/archer_clips.gd	ArcherClips	0		
+B	features/mobs/arts/armor_arts.gd	ArmorArts	0		revisar reserva
+B	features/mobs/arts/art_body.gd	ArtBody	13		
+B	features/mobs/arts/art_book.gd	ArtBook	2		
+B	features/mobs/arts/art_strike.gd	ArtStrike	6		
+B	features/mobs/arts/beast_arts.gd	BeastArts	0		
+B	features/mobs/arts/bell_arts.gd	BellArts	0		
+B	features/mobs/arts/blade_arts.gd	BladeArts	0		revisar reserva
+B	features/mobs/arts/cap_arts.gd	CapArts	0		
+B	features/mobs/arts/creature_artist.gd	CreatureArtist	24	_init	
+B	features/mobs/arts/creature_feet.gd	CreatureFeet	9	_init	
+B	features/mobs/arts/crossbow_clips.gd	CrossbowClips	0		
+B	features/mobs/arts/goblin_arts.gd	GoblinArts	0		
+B	features/mobs/arts/hero_pose.gd	HeroPose	7		
+B	features/mobs/arts/hoar_arts.gd	HoarArts	0		
+B	features/mobs/arts/hop_lean.gd	HopLean	4		
+B	features/mobs/arts/jaw_arts.gd	JawArts	0		
+B	features/mobs/arts/melee_cadence.gd	MeleeCadence	4		
+B	features/mobs/arts/pack_hunt.gd	PackHunt	5	_init	
+B	features/mobs/arts/planted_legs.gd	PlantedLegs	12	_init	
+B	features/mobs/arts/shell_arts.gd	ShellArts	0		
+B	features/mobs/arts/shot_charge.gd	ShotCharge	7	_ready,_process	
+B	features/mobs/arts/shot_streak.gd	ShotStreak	3	_init,_ready,_process	
+B	features/mobs/arts/slime_arts.gd	SlimeArts	0		
+B	features/mobs/arts/slime_clips.gd	SlimeClips	8		
+B	features/mobs/arts/small_clips.gd	SmallClips	0		
+B	features/mobs/arts/staff_clips.gd	StaffClips	0		
+B	features/mobs/arts/strike_sequence.gd	StrikeSequence	3		
+B	features/mobs/arts/wing_arts.gd	WingArts	0		
+B	features/mobs/arts/wolf_rhythm.gd	WolfRhythm	1		
+B	features/mobs/arts/worm_arts.gd	WormArts	0		
+B	features/mobs/bandit_chief_model.gd	BanditChiefModel	2	_init,_ready	
+B	features/mobs/bandit_model.gd	BanditModel	7	_ready	
+B	features/mobs/blow_mark.gd	BlowMark	8		
+B	features/mobs/blow_ribbons.gd	BlowRibbons	9	_init	
+B	features/mobs/boitata.gd	Boitata	31	_ready,_process,_physics_process	
+B	features/mobs/boitata_body.gd	BoitataBody	13	_init	
+B	features/mobs/boitata_brain.gd	BoitataBrain	14	_init	
+B	features/mobs/boitata_fire.gd	BoitataFire	10	_ready	
+B	features/mobs/boitata_gait.gd	BoitataGait	7	_init	
+B	features/mobs/boitata_hide.gd	BoitataHide	6	_ready	
+B	features/mobs/boitata_lair.gd	BoitataLair	10	_ready,_physics_process	
+B	features/mobs/boitata_sounds.gd	BoitataSounds	7	_init,_ready	
+B	features/mobs/boitata_trail.gd	BoitataTrail	7	_init	
+B	features/mobs/bone_chain.gd	BoneChain	5	_init	
+B	features/mobs/brinebell_model.gd	BrinebellModel	16	_init,_ready	
+B	features/mobs/camp_bands.gd	CampBands	5		
+B	features/mobs/cap_tactics.gd	CapTactics	5	_init	
+B	features/mobs/carter_goblin.gd	CarterGoblin	4	_init,_physics_process	
+B	features/mobs/creature.gd	Creature	30	_init,_ready,_physics_process	
+B	features/mobs/creature_archer.gd	CreatureArcher	2		
+B	features/mobs/creature_arrow.gd	CreatureArrow	16	_ready,_physics_process	
+B	features/mobs/creature_blows.gd	CreatureBlows	10		
+B	features/mobs/creature_body.gd	CreatureBody	38		
+B	features/mobs/creature_body_tables.gd	CreatureBodyTables	13		
+B	features/mobs/creature_coat.gd	CreatureCoat	4		
+B	features/mobs/creature_ease.gd	CreatureEase	12	_init	
+B	features/mobs/creature_feud.gd	CreatureFeud	14	_init	
+B	features/mobs/creature_flinch.gd	CreatureFlinch	15		
+B	features/mobs/creature_herd.gd	CreatureHerd	6		
+B	features/mobs/creature_import.gd		1		
+B	features/mobs/creature_leap.gd	CreatureLeap	2		
+B	features/mobs/creature_pen.gd	CreaturePen	2		
+B	features/mobs/creature_ring_sites.gd	CreatureRingSites	6	_init	
+B	features/mobs/creature_rings.gd	CreatureRings	30	_init,_ready,_process	
+B	features/mobs/creature_roam.gd	CreatureRoam	12		
+B	features/mobs/creature_shape.gd	CreatureShape	18		
+B	features/mobs/creature_stats.gd	CreatureStats	1		
+B	features/mobs/creature_stride.gd	CreatureStride	4		
+B	features/mobs/creature_vanish.gd	CreatureVanish	15		
+B	features/mobs/creature_voice.gd	CreatureVoice	6	_ready	
+B	features/mobs/creature_wild_sites.gd	CreatureWildSites	11		
+B	features/mobs/delve_tactics.gd	DelveTactics	5	_init	
+B	features/mobs/delvemaw_model.gd	DelvemawModel	18	_init,_ready	
+B	features/mobs/ember_split.gd	EmberSplit	11		
+B	features/mobs/fall_dust.gd	FallDust	18		
+B	features/mobs/gloamwing_model.gd	GloamwingModel	11	_init,_ready	
+B	features/mobs/goblin_bow.gd	GoblinBow	12	_init,_process	
+B	features/mobs/goblin_hands.gd	GoblinHands	10		
+B	features/mobs/golden_dragon.gd	GoldenDragon	3	_ready,_process	
+B	features/mobs/hoar_tactics.gd	HoarTactics	5	_init	
+B	features/mobs/hoarskull_model.gd	HoarskullModel	28	_init,_ready	
+B	features/mobs/import_living_armor.gd		3		revisar reserva
+B	features/mobs/lava_mark_pool.gd	LavaMarkPool	5	_init	
+B	features/mobs/lava_marks.gd	LavaMarks	5	_ready,_process	
+B	features/mobs/living_armor_model.gd	LivingArmorModel	20	_init,_ready,_process	revisar reserva
+B	features/mobs/lockjaw_model.gd	LockjawModel	14	_init,_ready	
+B	features/mobs/lockjaw_tactics.gd	LockjawTactics	10	_init	
+B	features/mobs/mula_mount.gd	MulaMount	16	_enter_tree,_ready,_unhandled_input,_physics_process	
+B	features/mobs/mula_sem_cabeca.gd	MulaSemCabeca	27	_ready,_process	
+B	features/mobs/mula_sounds.gd	MulaSounds	7	_init,_ready,_physics_process	
+B	features/mobs/murkcap_model.gd	MurkcapModel	13	_init,_ready	
+B	features/mobs/pack_spread.gd	PackSpread	4		
+B	features/mobs/shelltick_model.gd	ShelltickModel	15	_init,_ready	
+B	features/mobs/shelltick_tactics.gd	ShelltickTactics	20	_init	
+B	features/mobs/soul_bolt.gd	SoulBolt	4	_ready,_process	
+B	features/mobs/soul_edge.gd	SoulEdge	6		
+B	features/mobs/spark_fan.gd	SparkFan	5	_process,_draw	
+B	features/mobs/spore_cloud.gd	SporeCloud	10	_ready,_physics_process	
+B	features/mobs/tick_riders.gd	TickRiders	8	_physics_process	
+B	features/mobs/wolf_import.gd		3		
+B	features/player/aim_drone.gd	AimDrone	23	_ready,_process	
+B	features/player/apparel_sway.gd	ApparelSway	7		
+B	features/player/back_poses.gd	BackPoses	7		
+B	features/player/battle_breath.gd	BattleBreath	7	_ready,_process_modification_with_delta	
+B	features/player/blow_feel.gd	BlowFeel	7	_ready	
+B	features/player/body_accents.gd	BodyAccents	12	_ready,_process_modification_with_delta	
+B	features/player/body_sway.gd	BodySway	7		
+B	features/player/camera_impulse.gd	CameraImpulse	8		
+B	features/player/cape_drape.gd	CapeDrape	7	_process_modification_with_delta	revisar reserva
+B	features/player/carried_weapons.gd	CarriedWeapons	20		revisar reserva
+B	features/player/cast_tension.gd	CastTension	6	_ready,_process_modification_with_delta	
+B	features/player/character_model.gd	CharacterModel	34	_ready,_process	
+B	features/player/coin_stain.gd	CoinStain	4	_ready,_physics_process	
+B	features/player/combo_finish.gd	ComboFinish	6		
+B	features/player/face_animator.gd	FaceAnimator	17	_ready,_process	
+B	features/player/fall_rescue.gd	FallRescue	2	_physics_process	
+B	features/player/footwork.gd	Footwork	37	_ready,_process_modification_with_delta	
+B	features/player/grass_pusher.gd	GrassPusher	2	_process	
+B	features/player/ground_gait.gd	GroundGait	6		
+B	features/player/hand_charge.gd	HandCharge	11	_ready,_process	
+B	features/player/hand_gear.gd	HandGear	11		
+B	features/player/hand_glow.gd	HandGlow	11	_ready,_process	
+B	features/player/head_look.gd	HeadLook	5	_init,_process	
+B	features/player/hero_attributes.gd	HeroAttributes	11	_init	
+B	features/player/hero_feet.gd	HeroFeet	10		
+B	features/player/hero_level.gd	HeroLevel	7		
+B	features/player/hero_motion.gd	HeroMotion	2		
+B	features/player/hit_bend.gd	HitBend	4	_ready,_process_modification_with_delta	
+B	features/player/hurt_flash.gd	HurtFlash	4	_ready	
+B	features/player/idle_gestures.gd	IdleGestures	9	_init	
+B	features/player/iron_surge.gd	IronSurge	9	_init,_process,_draw	
+B	features/player/left_arm_grip.gd	LeftArmGrip	12	_init,_process_modification_with_delta	
+B	features/player/leg_reach.gd	LegReach	6		
+B	features/player/lock_dot.gd	LockDot	2	_init	
+B	features/player/motion_tuning.gd	MotionTuning	0		
+B	features/player/mount_rider.gd	MountRider	13	_init	
+B	features/player/player_camera.gd	PlayerCamera	28	_ready,_process	
+B	features/player/player_combat.gd	PlayerCombat	34	_ready,_physics_process	
+B	features/player/player_controller.gd	PlayerController	38	_ready,_unhandled_input,_process,_physics_process	
+B	features/player/player_dodge.gd	PlayerDodge	16	_ready,_physics_process	
+B	features/player/player_outfit.gd	PlayerOutfit	17	_init,_ready	revisar reserva
+B	features/player/player_stagger.gd	PlayerStagger	12	_ready,_physics_process	
+B	features/player/plunge_legs.gd	PlungeLegs	4		
+B	features/player/pose_fade.gd	PoseFade	4	_init,_process_modification_with_delta	
+B	features/player/radial_dial.gd	RadialDial	9	_ready,_draw	
+B	features/player/ride_tuning.gd	RideTuning	0		
+B	features/player/rooted_stance.gd	RootedStance	4		
+B	features/player/run_lean.gd	RunLean	14	_init,_process_modification_with_delta	
+B	features/player/sheath_swing.gd	SheathSwing	6	_init	
+B	features/player/shield_poses.gd	ShieldPoses	1		
+B	features/player/sight_clearer.gd	SightClearer	8		
+B	features/player/slope_feet.gd	SlopeFeet	13	_init,_process_modification_with_delta	
+B	features/player/sole_tilt.gd	SoleTilt	3	_init,_process_modification_with_delta	
+B	features/player/spell_caster.gd	SpellCaster	36	_ready,_physics_process,_exit_tree	
+B	features/player/spell_crosshair.gd	SpellCrosshair	8	_ready,_process,_draw	
+B	features/player/spell_wheel.gd	SpellWheel	38	_ready,_process,_unhandled_input,_input,_physics_process	revisar reserva
+B	features/player/step_climber.gd	StepClimber	4		
+B	features/player/step_dust.gd	StepDust	4	_ready	
+B	features/player/step_glide.gd	StepGlide	4		
+B	features/player/stride_tree.gd	StrideTree	11	_init,_process	
+B	features/player/stride_turn.gd	StrideTurn	7	_ready,_process_modification_with_delta	
+B	features/player/strike_shape.gd	StrikeShape	6	_ready,_process_modification_with_delta	
+B	features/player/switch_gesture.gd	SwitchGesture	6		
+B	features/player/target_lock.gd	TargetLock	19	_ready,_unhandled_input,_process	
+B	features/player/tidewake_spray.gd	TidewakeSpray	9	_ready,_process	
+B	features/player/timely_defence.gd	TimelyDefence	8	_physics_process	
+B	features/player/two_hand_grip.gd	TwoHandGrip	9	_process	
+B	features/player/upper_body_overlay.gd	UpperBodyOverlay	12	_ready,_process_modification_with_delta	
+B	features/player/weapon_hands.gd	WeaponHands	37	_init,_process	revisar reserva
+B	features/player/weapon_mounts.gd	WeaponMounts	16		revisar reserva
+B	features/player/weapon_poses.gd	WeaponPoses	5		revisar reserva
+B	features/player/weapon_styles.gd	WeaponStyles	5		revisar reserva
+B	features/progress/hero_keeper.gd	HeroKeeper	16	_init,_ready,_exit_tree,_process	
+B	features/progress/hero_ledger.gd	HeroLedger	6		
+B	features/progress/kept_bag.gd	KeptBag	2		
+B	features/quests/quest_catalog.gd	QuestCatalog	2		
+B	features/quests/quest_dialog.gd	QuestDialog	17	_ready,_input	
+B	features/quests/quest_giver.gd	QuestGiver	10	_init,_ready,_unhandled_input	
+B	features/quests/quest_ledger.gd	QuestLedger	5	_init	
+B	features/quests/quest_log.gd	QuestLog	17	_ready	
+B	features/quests/quest_tracker.gd	QuestTracker	8	_init,_ready	
+A	features/road/barrow_welcome.gd	BarrowWelcome	12	_init,_process	
+A	features/road/farm_bees.gd	FarmBees	11	_init,_physics_process	
+A	features/road/farm_words.gd	FarmWords	2		
+A	features/road/field_cache.gd	FieldCache	8	_init,_process	
+A	features/road/road_ambush.gd	RoadAmbush	6	_physics_process,_process	
+A	features/road/road_beast.gd	RoadBeast	7	_init,_ready	
+A	features/road/road_calendar.gd	RoadCalendar	13	_init	
+A	features/road/road_company.gd	RoadCompany	34	_init	
+A	features/road/road_getaway.gd	RoadGetaway	22	_physics_process	
+A	features/road/road_goods.gd	RoadGoods	2		
+A	features/road/road_ground.gd	RoadGround	7		
+A	features/road/road_ledger.gd	RoadLedger	2		
+A	features/road/road_life.gd	RoadLife	18	_init,_ready,_exit_tree,_process	
+A	features/road/road_line.gd	RoadLine	7	_init	
+A	features/road/road_meeting.gd	RoadMeeting	15	_ready	
+A	features/road/road_mule.gd	RoadMule	2	_init,_ready	
+A	features/road/road_party.gd	RoadParty	5		
+A	features/road/road_splinter.gd	RoadSplinter	8	_physics_process	
+A	features/road/road_stand.gd	RoadStand	9	_init,_process	
+A	features/road/road_talk.gd	RoadTalk	8	_init,_process	
+A	features/road/road_toll.gd	RoadToll	7	_physics_process	
+A	features/road/road_wagon.gd	RoadWagon	8	_init	
+A	features/road/road_walk.gd	RoadWalk	9	_init	
+A	features/road/road_walker.gd	RoadWalker	5		
+A	features/road/roadside_run.gd	RoadsideRun	9	_init	
+A	features/road/roadsides.gd	Roadsides	6	_init,_process	
+A	features/road/trodden_ground.gd	TroddenGround	3	_init,_enter_tree,_exit_tree	
+A	features/road/wagon_wheel.gd	WagonWheel	5	_ready	
+A	features/road/wayside.gd	Wayside	12	_init	
+A	features/road/wayside_folk.gd	WaysideFolk	2		
+A	features/road/wayside_recipes.gd	WaysideRecipes	2		
+A	features/road/wayside_words.gd	WaysideWords	0		
+A	features/road/waysides.gd	Waysides	8	_init,_process	
+A	features/roc/roc_country.gd	RocCountry	7	_init,_physics_process	
+A	features/roc/roc_quarrel.gd	RocQuarrel	18	_init	
+A	features/roc/roc_route.gd	RocRoute	9	_init	
+A	features/roc/roc_tower.gd	RocTower	5	_init	
+A	features/roc/roc_trust.gd	RocTrust	9		
+A	features/roc/tower_roc.gd	TowerRoc	31	_init,_ready,_physics_process	
+A	features/sky/contact_shadow.gd	ContactShadow	7	_init	
+A	features/sky/day_night_cycle.gd	DayNightCycle	29	_ready,_physics_process,_process	
+A	features/sky/gloom_zone.gd	GloomZone	4	_ready,_process	
+A	features/sky/ground_mist.gd	GroundMist	4	_init,_process	
+A	features/sky/hail_fall.gd	HailFall	5	_ready,_physics_process	
+A	features/sky/motion_blur.gd	MotionBlur	7	_init	
+A	features/sky/rain_fall.gd	RainFall	5	_init,_ready	
+A	features/sky/screen_effect.gd		4	_notification	
+A	features/sky/sky_clock.gd	SkyClock	7		
+A	features/sky/sky_eclipse.gd	SkyEclipse	2	_init	
+A	features/sky/sky_events.gd	SkyEvents	13		
+A	features/sky/sky_meteor.gd	SkyMeteor	6	_init	
+A	features/sky/sky_palette.gd	SkyPalette	7		
+A	features/sky/storm.gd	Storm	32	_ready,_process,_exit_tree	
+A	features/sky/storm_bolts.gd	StormBolts	9	_ready	
+A	features/sky/sun_shafts.gd	SunShafts	7	_init	
+A	features/sky/sun_through_glass.gd	SunThroughGlass	4	_ready,_process	
+A	features/sky/sunless_zone.gd	SunlessZone	2	_enter_tree	
+A	features/sky/window_glass.gd	WindowGlass	2		
+A	features/sky/world_compositor.gd	WorldCompositor	6	_init,_process,_exit_tree	
+A	features/sky/world_look.gd	WorldLook	3		
+A	features/town/anchor_bells.gd	AnchorBells	7	_init	
+A	features/town/anchor_dressing.gd	AnchorDressing	4	_init	
+A	features/town/anchor_folk.gd	AnchorFolk	1	_init	
+A	features/town/anchor_guard.gd	AnchorGuard	11	_init,_ready,_process	
+A	features/town/anchor_rocks.gd	AnchorRocks	7		
+A	features/town/anchorfoot.gd	Anchorfoot	16	_init	
+A	features/town/arches_bridge.gd	ArchesBridge	2	_init	
+A	features/town/arches_finds.gd	ArchesFinds	6	_init,_init	
+A	features/town/arches_section.gd	ArchesSection	28	_init	
+A	features/town/arches_sluice.gd	ArchesSluice	7	_init,_ready	
+A	features/town/arches_view.gd	ArchesView	14	_init,_process	
+A	features/town/arches_water.gd	ArchesWater	27	_init,_process	
+A	features/town/beacon_glow.gd	BeaconGlow	3	_init,_process	
+A	features/town/built_piece.gd	BuiltPiece	6		
+A	features/town/carved_stone.gd	CarvedStone	3	_init,_process	
+A	features/town/chain_groan.gd	ChainGroan	5	_init,_process	
+A	features/town/drowned_link.gd	DrownedLink	23	_init	
+A	features/town/eastwater_well.gd	EastwaterWell	6	_init	
+A	features/town/fort_postern.gd	FortPostern	3	_init	
+A	features/town/fort_water.gd	FortWater	9	_init,_process	
+A	features/town/glasshaven.gd	Glasshaven	11	_init	
+A	features/town/glasshaven_folk.gd	GlasshavenFolk	11	_init,_ready	
+A	features/town/glasshaven_kite.gd	GlasshavenKite	11	_init,_process	
+A	features/town/glasshaven_props.gd	GlasshavenProps	6	_init	
+A	features/town/glasshouse_folk.gd	GlasshouseFolk	10	_init	
+A	features/town/glassworks.gd	Glassworks	6	_init	
+A	features/town/glassworks_folk.gd	GlassworksFolk	8	_init	
+A	features/town/gorge_rocks.gd	GorgeRocks	9	_init,_init	
+A	features/town/great_clock.gd	GreatClock	7	_init,_process	
+A	features/town/great_glasshouse.gd	GreatGlasshouse	5	_init	
+A	features/town/gutter_cats.gd	GutterCats	3	_init,_process	
+A	features/town/haven_alley_lights.gd	HavenAlleyLights	12	_init,_process	
+A	features/town/haven_back_folk.gd	HavenBackFolk	17	_init	
+A	features/town/haven_crowd.gd	HavenCrowd	17	_init,_ready	
+A	features/town/haven_hens.gd	HavenHens	22	_init,_process	
+A	features/town/haven_lamps.gd	HavenLamps	1		
+A	features/town/haven_siege.gd	HavenSiege	16	_init,_ready	
+A	features/town/haven_square_folk.gd	HavenSquareFolk	7	_init	
+A	features/town/haven_worker.gd	HavenWorker	4	_ready,_physics_process	
+A	features/town/haven_yard_work.gd	HavenYardWork	6		
+A	features/town/holdfast.gd	Holdfast	14	_init	
+A	features/town/holdfast_boats.gd	HoldfastBoats	3	_init,_physics_process	
+A	features/town/holdfast_dressing.gd	HoldfastDressing	0		
+A	features/town/holdfast_folk.gd	HoldfastFolk	3	_init	
+A	features/town/holdfast_tree.gd	HoldfastTree	5	_init	
+A	features/town/holdfast_water.gd	HoldfastWater	1	_init	
+A	features/town/lake_ferry.gd	LakeFerry	9	_init,_physics_process	
+A	features/town/lake_sleeper.gd	LakeSleeper	20	_init,_process	
+A	features/town/lamp_row.gd	LampRow	4	_init,_process	
+A	features/town/lantern_heron.gd	LanternHeron	5	_init,_process	
+A	features/town/link_basket.gd	LinkBasket	7	_init	
+A	features/town/link_climb.gd	LinkClimb	7	_init	
+A	features/town/oath_row.gd	OathRow	4	_init	
+A	features/town/place_talk.gd	PlaceTalk	4	_init,_process	
+A	features/town/post_beacon.gd	PostBeacon	7	_init,_ready	
+A	features/town/rain_gutters.gd	RainGutters	3	_init,_process	
+A	features/town/spire_flame.gd	SpireFlame	10	_init,_process	
+A	features/town/spire_folk.gd	SpireFolk	10	_init	
+A	features/town/spire_lights.gd	SpireLights	6	_init,_process	
+A	features/town/spire_vespers.gd	SpireVespers	6	_init,_process	
+A	features/town/spirewick.gd	Spirewick	14	_init,_ready	
+A	features/town/square_doves.gd	SquareDoves	11	_init,_process	
+A	features/town/street_cat.gd	StreetCat	13	_init,_process	
+A	features/town/stuck_carter.gd	StuckCarter	2	_init	
+A	features/town/watch_post.gd	WatchPost	10	_init	
+A	features/town/water_mist.gd	WaterMist	3	_init	
+A	features/town/water_ribbon.gd	WaterRibbon	10		
+B	features/ui/admin_panel.gd	AdminPanel	22	_ready,_input	
+B	features/ui/admin_sheet.gd	AdminSheet	27	_init,_ready	
+B	features/ui/defeat_screen.gd	DefeatScreen	16	_ready	
+B	features/ui/level_point_rows.gd	LevelPointRows	19		
+B	features/ui/level_up_banner.gd	LevelUpBanner	6	_ready	
+B	features/ui/level_up_glow.gd	LevelUpGlow	8	_ready	
+B	features/ui/level_up_notice.gd	LevelUpNotice	29	_ready,_unhandled_input,_input	
+B	features/ui/loot_toast.gd	LootToast	12	_ready	
+B	features/ui/number_field.gd	NumberField	6	_init,_input	
+B	features/ui/settings_menu.gd	SettingsMenu	11	_ready,_unhandled_input	
+B	features/ui/vitals_hud.gd	VitalsHud	27	_ready,_process	
+A	features/water/far_lake.gd	FarLake	3	_init,_process	
+A	features/water/water_buoyancy.gd	WaterBuoyancy	3		
+A	features/water/water_crater_refill.gd	WaterCraterRefill	7	_process	
+A	features/water/water_crossing.gd	WaterCrossing	4		
+A	features/water/water_floaters.gd	WaterFloaters	6	_physics_process	
+A	features/water/water_hits.gd	WaterHits	7		
+A	features/water/water_pool.gd	WaterPool	5	_enter_tree,_exit_tree	
+A	features/water/water_splashes.gd	WaterSplashes	9	_ready	
+A	features/water/water_style.gd	WaterStyle	1		
+A	features/water/water_styles.gd	WaterStyles	1		
+A	features/water/water_wading.gd	WaterWading	3	_physics_process	
+A	features/water/water_world.gd	WaterWorld	12	_init,_process,_exit_tree	
+A	features/westfold/linkmite_den.gd	LinkmiteDen	2	_init	
+A	features/westfold/linkmite_model.gd	LinkmiteModel	11	_init,_ready	
+A	features/westfold/linkmite_tactics.gd	LinkmiteTactics	11	_init	
+A	features/westfold/mill_sails.gd	MillSails	6	_init,_physics_process	
+A	features/westfold/stray_scarecrow.gd	StrayScarecrow	11	_init	
+A	features/westfold/thresher_field.gd	ThresherField	6	_init	
+A	features/westfold/thresher_model.gd	ThresherModel	14	_init,_ready,_process	
+A	features/westfold/thresher_tactics.gd	ThresherTactics	9	_init	
+A	features/westfold/westfold.gd	Westfold	12	_init	
+A	features/westfold/westfold_folk.gd	WestfoldFolk	8	_init	
+A	features/westfold/wheat_fire.gd	WheatFire	9	_init,_ready,_process	
+A	features/wilds/air_motes.gd	AirMotes	7	_ready,_process	
+A	features/wilds/almostead.gd	Almostead	7	_init	
+A	features/wilds/almosteads.gd	Almosteads	6	_init,_process	
+A	features/wilds/camp_fire.gd	WildsCampFire	3	_ready,_process	
+A	features/wilds/camp_house.gd	CampHouse	13	_ready	
+A	features/wilds/camp_loot.gd	CampLoot	5	_ready	
+A	features/wilds/frame_jobs.gd	FrameJobs	10		
+A	features/wilds/lightning_strikes.gd	LightningStrikes	9	_ready,_exit_tree	
+A	features/wilds/open_world.gd	OpenWorld	47		
+A	features/wilds/own_threads.gd	OwnThreads	9		
+A	features/wilds/town_mass.gd	TownMass	17		
+A	features/wilds/town_skyline.gd	TownSkyline	22	_ready,_process,_exit_tree	
+A	features/wilds/town_zone.gd	TownZone	2	_init	
+A	features/wilds/wheat_tufts.gd	WheatTufts	8		
+A	features/wilds/wilds.gd	Wilds	12	_ready	
+A	features/wilds/wilds_breakables.gd	WildsBreakables	35	_ready,_exit_tree,_process	
+A	features/wilds/wilds_burnt_plants.gd	WildsBurntPlants	7	_init	
+A	features/wilds/wilds_camp_breakables.gd	WildsCampBreakables	23	_ready,_exit_tree,_process	
+A	features/wilds/wilds_camp_wreck.gd	WildsCampWreck	20	_init	
+A	features/wilds/wilds_chopping.gd	WildsChopping	8	_init	
+A	features/wilds/wilds_chunk_content.gd	WildsChunkContent	33		
+A	features/wilds/wilds_chunk_view.gd	WildsChunkView	23		
+A	features/wilds/wilds_crater_water.gd	WildsCraterWater	5		
+A	features/wilds/wilds_cut_strips.gd	WildsCutStrips	7		
+A	features/wilds/wilds_debris_ground.gd	WildsDebrisGround	4	_physics_process	
+A	features/wilds/wilds_falling_group.gd	WildsFallingGroup	13	_init	
+A	features/wilds/wilds_falling_pieces.gd	WildsFallingPieces	10		
+A	features/wilds/wilds_far_grass.gd	WildsFarGrass	18	_ready	
+A	features/wilds/wilds_far_grove.gd	WildsFarGrove	8	_draw	
+A	features/wilds/wilds_far_groves.gd	WildsFarGroves	11	_process	
+A	features/wilds/wilds_far_trees.gd	WildsFarTrees	24	_ready,_process,_exit_tree	
+A	features/wilds/wilds_flora_breaker.gd	WildsFloraBreaker	22		
+A	features/wilds/wilds_flora_damage.gd	WildsFloraDamage	10		
+A	features/wilds/wilds_flora_debris.gd	WildsFloraDebris	18	_ready,_process	
+A	features/wilds/wilds_flora_fire.gd	WildsFloraFire	4	_init	
+A	features/wilds/wilds_flora_hit.gd	WildsFloraHit	26	_init	
+A	features/wilds/wilds_flora_index.gd	WildsFloraIndex	17	_init	
+A	features/wilds/wilds_flora_sweep.gd	WildsFloraSweep	9	_init	
+A	features/wilds/wilds_flower_fields.gd	WildsFlowerFields	6	_init	
+A	features/wilds/wilds_flower_picker.gd	WildsFlowerPicker	9	_ready,_physics_process,_unhandled_input	
+A	features/wilds/wilds_foliage.gd	WildsFoliage	12		
+A	features/wilds/wilds_foreseen_ground.gd	WildsForeseenGround	8	_init	
+A	features/wilds/wilds_foresight.gd	WildsForesight	6		
+A	features/wilds/wilds_grass.gd	WildsGrass	31	_ready,_process,_exit_tree	
+A	features/wilds/wilds_grass_cuts.gd	WildsGrassCuts	13		
+A	features/wilds/wilds_grass_mesh.gd	WildsGrassMesh	14		
+A	features/wilds/wilds_grass_treads.gd	WildsGrassTreads	5		
+A	features/wilds/wilds_ground_cutouts.gd	WildsGroundCutouts	7	_init	
+A	features/wilds/wilds_harvest.gd	WildsHarvest	7		
+A	features/wilds/wilds_haven_mass.gd	WildsHavenMass	11		
+A	features/wilds/wilds_horizon.gd	WildsHorizon	11	_ready,_process,_exit_tree	
+A	features/wilds/wilds_hull_forge.gd	WildsHullForge	14	_ready,_process	
+A	features/wilds/wilds_leaf_outlines.gd	WildsLeafOutlines	0		
+A	features/wilds/wilds_loose_piece.gd	WildsLoosePiece	1		
+A	features/wilds/wilds_near_clutter.gd	WildsNearClutter	14	_ready,_process	
+A	features/wilds/wilds_obstacles.gd	WildsObstacles	3		
+A	features/wilds/wilds_painted_mesh.gd	WildsPaintedMesh	8		
+A	features/wilds/wilds_place_forms.gd	WildsPlaceForms	0		
+A	features/wilds/wilds_place_models.gd	WildsPlaceModels	21		
+A	features/wilds/wilds_place_shapes.gd	WildsPlaceShapes	10		
+A	features/wilds/wilds_place_view.gd	WildsPlaceView	27		
+A	features/wilds/wilds_plant_fade.gd	WildsPlantFade	7		
+A	features/wilds/wilds_remnants.gd	WildsRemnants	7		
+A	features/wilds/wilds_roadside.gd	WildsRoadside	4		
+A	features/wilds/wilds_scar.gd	WildsScar	38	_ready,_exit_tree,_process	
+A	features/wilds/wilds_scar_area.gd	WildsScarArea	9		
+A	features/wilds/wilds_scar_collision.gd	WildsScarCollision	3		
+A	features/wilds/wilds_scar_draft.gd	WildsScarDraft	7	_init	
+A	features/wilds/wilds_scar_drafts.gd	WildsScarDrafts	12	_init	
+A	features/wilds/wilds_scar_fires.gd	WildsScarFires	9	_init	
+A	features/wilds/wilds_scar_flora.gd	WildsScarFlora	36	_init	
+A	features/wilds/wilds_scar_ground.gd	WildsScarGround	28		
+A	features/wilds/wilds_scar_plants.gd	WildsScarPlants	9	_init	
+A	features/wilds/wilds_scars.gd	WildsScars	44	_ready,_process,_exit_tree	
+A	features/wilds/wilds_solid_chunks.gd	WildsSolidChunks	6		
+A	features/wilds/wilds_spell_marks.gd	WildsSpellMarks	15	_ready	
+A	features/wilds/wilds_streamer.gd	WildsStreamer	39	_ready,_process,_exit_tree	
+A	features/wilds/wilds_swept_group.gd	WildsSweptGroup	21	_init	
+A	features/wilds/wilds_thin_crown.gd	WildsThinCrown	26		
+A	features/wilds/wilds_thrown_plant.gd	WildsThrownPlant	3	_init	
+A	features/wilds/wilds_tile_cut_masks.gd	WildsTileCutMasks	4		
+A	features/wilds/wilds_town_edge.gd	WildsTownEdge	8		
+A	features/wilds/wilds_tree_cut.gd	WildsTreeCut	18	_init	
+A	features/wilds/wilds_tree_falls.gd	WildsTreeFalls	19	_ready,_process	
+A	features/wilds/wilds_tree_fire.gd	WildsTreeFire	4		
+A	world/almostead_ground.gd	AlmosteadGround	11	_init	
+A	world/anchor_ground.gd	AnchorGround	14		
+A	world/arches_ground.gd	ArchesGround	21		
+A	world/boss_ground.gd	BossGround	16	_init	
+A	world/dungeons/armor_keep_plan.gd	ArmorKeepPlan	4		revisar reserva
+A	world/dungeons/armor_vault_dwellers.gd	ArmorVaultDwellers	0		revisar reserva
+A	world/dungeons/armor_vault_plan.gd	ArmorVaultPlan	5		revisar reserva
+A	world/dungeons/burrow_plan.gd	BurrowPlan	5		
+A	world/dungeons/castle_ruins_plan.gd	CastleRuinsPlan	4		
+A	world/dungeons/citadel_plan.gd	CitadelPlan	2		
+A	world/dungeons/dungeon_catalog.gd	DungeonCatalog	3		
+A	world/dungeons/dungeon_rooms.gd	DungeonRooms	21	_init	
+A	world/dungeons/keep_plan.gd	KeepPlan	27		
+A	world/dungeons/keep_roofs.gd	KeepRoofs	3		
+A	world/dungeons/keep_rooms.gd	KeepRooms	31	_init	
+A	world/dungeons/mine_plan.gd	MinePlan	2		
+A	world/dungeons/mire_plan.gd	MirePlan	2		
+A	world/dungeons/ravine_plan.gd	RavinePlan	2		
+A	world/dungeons/temple_plan.gd	TemplePlan	2		
+A	world/dungeons/tower_plan.gd	TowerPlan	2		
+A	world/farm_belts.gd	FarmBelts	28	_draw	
+A	world/farm_pastures.gd	FarmPastures	3		
+A	world/floor_layout.gd	FloorLayout	5		
+A	world/foreman_spot.gd	ForemanSpot	1		
+A	world/glasshaven_site.gd	GlasshavenSite	8		
+A	world/glasshouse_site.gd	GlasshouseSite	4		
+A	world/glassworks_site.gd	GlassworksSite	4		
+A	world/holdfast_ground.gd	HoldfastGround	20		
+A	world/link_towers.gd	LinkTowers	1		
+A	world/long_arches.gd	LongArches	4		
+A	world/road_bridges.gd	RoadBridges	14		
+A	world/roadside_plan.gd	RoadsidePlan	7		
+A	world/town_outskirts.gd	TownOutskirts	14	_init	
+A	world/wayside_plan.gd	WaysidePlan	10		
+A	world/westfold_site.gd	WestfoldSite	15		
+A	world/wilds_alley_parts.gd	WildsAlleyParts	5		
+A	world/wilds_camp_layout.gd	WildsCampLayout	25	_draw	
+A	world/wilds_chunk.gd	WildsChunk	10	_init	
+A	world/wilds_chunk_builder.gd	WildsChunkBuilder	18		
+A	world/wilds_clearing.gd	WildsClearing	30	_init	
+A	world/wilds_clutter.gd	WildsClutter	20		
+A	world/wilds_crags.gd	WildsCrags	8	_init	
+A	world/wilds_flora.gd	WildsFlora	17	_init	
+A	world/wilds_flora_rule.gd	WildsFloraRule	9	_init	
+A	world/wilds_fort_layout.gd	WildsFortLayout	26	_draw	
+A	world/wilds_great_lake.gd	WildsGreatLake	8	_init	
+A	world/wilds_haven_alleys.gd	WildsHavenAlleys	21	_init	
+A	world/wilds_haven_layout.gd	WildsHavenLayout	7	_init	
+A	world/wilds_haven_parts.gd	WildsHavenParts	4		
+A	world/wilds_haven_plan.gd	WildsHavenPlan	20	_draw	
+A	world/wilds_haven_square.gd	WildsHavenSquare	6	_init	
+A	world/wilds_haven_streets.gd	WildsHavenStreets	17	_init,_init	
+A	world/wilds_haven_yards.gd	WildsHavenYards	19	_init	
+A	world/wilds_impostors.gd	WildsImpostors	16		
+A	world/wilds_lair.gd	WildsLair	5		
+A	world/wilds_ledge_rocks.gd	WildsLedgeRocks	5		
+A	world/wilds_ledges.gd	WildsLedges	3	_init	
+A	world/wilds_outlaw_layout.gd	WildsOutlawLayout	17		
+A	world/wilds_outlaw_parts.gd	WildsOutlawParts	0		
+A	world/wilds_pads.gd	WildsPads	25		
+A	world/wilds_place.gd	WildsPlace	17		
+A	world/wilds_place_camp.gd	WildsPlaceCamp	1		
+A	world/wilds_place_kit.gd	WildsPlaceKit	4		
+A	world/wilds_place_layout.gd	WildsPlaceLayout	20	_init	
+A	world/wilds_place_lot.gd	WildsPlaceLot	7	_init	
+A	world/wilds_place_parts.gd	WildsPlaceParts	12		
+A	world/wilds_place_plan.gd	WildsPlacePlan	10		
+A	world/wilds_place_post.gd	WildsPlacePost	3		
+A	world/wilds_place_sidewalk.gd	WildsPlaceSidewalk	5		
+A	world/wilds_place_sink.gd	WildsPlaceSink	12	_init	
+A	world/wilds_place_streets.gd	WildsPlaceStreets	5		
+A	world/wilds_place_town.gd	WildsPlaceTown	14		
+A	world/wilds_place_village.gd	WildsPlaceVillage	1		
+A	world/wilds_place_wall.gd	WildsPlaceWall	16		
+A	world/wilds_pond_trees.gd	WildsPondTrees	4		
+A	world/wilds_post_layout.gd	WildsPostLayout	12	_draw	
+A	world/wilds_river_flow.gd	WildsRiverFlow	4		
+A	world/wilds_river_levels.gd	WildsRiverLevels	9		
+A	world/wilds_rivers.gd	WildsRivers	27	_init	
+A	world/wilds_road_map.gd	WildsRoadMap	7		
+A	world/wilds_roads.gd	WildsRoads	19		
+A	world/wilds_seed.gd	WildsSeed	2		
+A	world/wilds_spire_dressing.gd	WildsSpireDressing	17		
+A	world/wilds_spire_layout.gd	WildsSpireLayout	7		
+A	world/wilds_spire_parts.gd	WildsSpireParts	5		
+A	world/wilds_spire_plan.gd	WildsSpirePlan	10	_draw	
+A	world/wilds_swell.gd	WildsSwell	3	_init	
+A	world/wilds_terrain.gd	WildsTerrain	35	_init	
+A	world/wilds_trails.gd	WildsTrails	17		
+A	world/wilds_village_dressing.gd	WildsVillageDressing	18		
+A	world/wilds_village_plan.gd	WildsVillagePlan	13	_draw	
+A	world/wilds_village_theme.gd	WildsVillageTheme	1		
+A	world/wilds_village_yards.gd	WildsVillageYards	14		
+A	world/wilds_water_parts.gd	WildsWaterParts	2		
+A	world/worn_ground.gd	WornGround	2		

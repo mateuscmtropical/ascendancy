@@ -67,15 +67,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var horizontal_speed: float = Vector2(_body.velocity.x, _body.velocity.z).length()
 	var is_grounded: bool = is_always_grounded or _body.is_on_floor()
 	var has_landed: bool = is_grounded and not _was_grounded
 	var has_jumped: bool = _was_grounded and not is_grounded and _body.velocity.y > 0.0
-	var steps_per_second: float = clampf(
-		BASE_STEPS_PER_SECOND + STEPS_PER_SECOND_PER_SPEED * horizontal_speed,
-		MIN_STEPS_PER_SECOND,
-		MAX_STEPS_PER_SECOND
-	)
 
 	_was_grounded = is_grounded
 	_seconds_since_step += delta
@@ -96,10 +90,16 @@ func _physics_process(delta: float) -> void:
 		_step_with_stride()
 		return
 
+	var horizontal_speed: float = Vector2(_body.velocity.x, _body.velocity.z).length()
 	if horizontal_speed < MIN_STEP_SPEED:
 		_step_progress = FIRST_STEP_PROGRESS
 		return
 
+	var steps_per_second: float = clampf(
+		BASE_STEPS_PER_SECOND + STEPS_PER_SECOND_PER_SPEED * horizontal_speed,
+		MIN_STEPS_PER_SECOND,
+		MAX_STEPS_PER_SECOND
+	)
 	_step_progress += steps_per_second * delta
 
 	if _step_progress >= 1.0:

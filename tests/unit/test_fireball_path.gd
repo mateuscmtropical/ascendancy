@@ -41,6 +41,19 @@ func test_the_flight_step_finds_the_goblin_and_not_the_thrower() -> void:
 	)
 
 
+func test_a_long_rotated_quadruped_is_hit_at_its_distant_tip() -> void:
+	var boar: Creature = _spawn(Creature.Species.BOAR)
+	boar.scale = Vector3(1.0, 1.0, 12.0)
+	boar.rotation.y = PI / 3.0
+	var axis := CreatureShape._axis(boar, boar.body_size())
+	var side := boar.global_basis.x.normalized()
+	var hit := CreatureShape.swept_hit(boar, axis[1] - side, axis[1] + side, SMALL_BALL)
+	assert_eq(hit.get("collider"), boar)
+	assert_true((hit.normal as Vector3).is_normalized())
+	var far := boar.global_position + Vector3(200.0, 0.0, 300.0)
+	assert_true(CreatureShape.swept_hit(boar, far, far + side, SMALL_BALL).is_empty())
+
+
 func _spawn(species: Creature.Species) -> Creature:
 	var creature: Creature = Creature.new()
 	var prey: Node3D = Node3D.new()

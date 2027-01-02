@@ -12,15 +12,17 @@ static func of(bag: Inventory) -> Dictionary:
 		items[String(item)] = bag._counts[item]
 
 	for slot: String in ItemCatalog.Slot:
-		if bag.equipped_in(ItemCatalog.Slot[slot]) != &"":
-			worn[slot] = String(bag.equipped_in(ItemCatalog.Slot[slot]))
+		var item: StringName = bag.equipped_in(ItemCatalog.Slot[slot])
+		if item != &"":
+			worn[slot] = String(item)
 
+	var ids: Array = items.keys()
 	return {
 		"coins": bag.coins,
 		"items": items,
 		"worn": worn,
-		"new": items.keys().filter(bag.marks.is_new),
-		"locked": items.keys().filter(bag.marks.is_locked),
+		"new": ids.filter(bag.marks.is_new),
+		"locked": ids.filter(bag.marks.is_locked),
 	}
 
 

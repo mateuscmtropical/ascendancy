@@ -129,19 +129,18 @@ func phase(time_of_day: float, real_seconds_per_day: float) -> TavernSchedule.Ph
 func update(
 	time_of_day: float, real_seconds_per_day: float, is_invited: bool, distance: float
 ) -> void:
-	var current: TavernSchedule.Phase = phase(time_of_day, real_seconds_per_day)
-	var is_shown: bool = (
-		is_invited
-		and current != TavernSchedule.Phase.AWAY
-		and distance <= shown_distance_for(current)
-	)
-	var walked: float = TavernSchedule.along(
-		time_of_day, seated_at, leaves_at, walk_span(real_seconds_per_day)
-	)
-
-	if not is_shown:
+	if not is_invited:
 		_leave_scene()
+		return
 
+	var progress: float = TavernSchedule.night_progress(time_of_day)
+	var walked: float = TavernSchedule.along_at_progress(
+		progress, seated_at, leaves_at, walk_span(real_seconds_per_day)
+	)
+	var current: TavernSchedule.Phase = TavernSchedule.phase_of(walked, progress > leaves_at)
+
+	if current == TavernSchedule.Phase.AWAY or distance > shown_distance_for(current):
+		_leave_scene()
 		return
 
 	if _is_seated and current == TavernSchedule.Phase.INSIDE:

@@ -70,14 +70,16 @@ func _draw() -> void:
 
 	strip.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 
-	for index in (last + 1) * 2:
-		@warning_ignore("integer_division")
-		var spot: int = index / 2
+	strip.surface_set_uv2(Vector2(width, 0.0))
+	for spot in last + 1:
+		var point: Vector3 = _trace[spot]
 		var way: Vector3 = _trace[mini(spot + 1, last)] - _trace[maxi(spot - 1, 0)]
+		var along: float = float(spot) / last
 
 		strip.surface_set_normal(way.normalized())
-		strip.surface_set_uv(Vector2(index % 2, float(spot) / last))
-		strip.surface_set_uv2(Vector2(width, 0.0))
-		strip.surface_add_vertex(_trace[spot])
+		strip.surface_set_uv(Vector2(0.0, along))
+		strip.surface_add_vertex(point)
+		strip.surface_set_uv(Vector2(1.0, along))
+		strip.surface_add_vertex(point)
 
 	strip.surface_end()

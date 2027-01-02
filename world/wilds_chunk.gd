@@ -51,6 +51,8 @@ var low_obstacles: Dictionary[Vector2, float] = {}
 ## (WildsFarGrass.prepare): relevo e flores por amostra, e a menor e a maior altura.
 var grass_relief: Image
 var grass_flowers: Image
+## Canteiros cujo relevo ainda permite alguma lâmina (WildsFarGrass).
+var grass_patches: PackedInt32Array = PackedInt32Array()
 var height_range: Vector2
 
 

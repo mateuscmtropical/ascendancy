@@ -1,0 +1,18 @@
+{
+  "inicio_utc": "2026-12-30T22:30:13+00:00",
+  "checado_utc": "2026-12-30T23:29:49.735664+00:00",
+  "scripts": 474,
+  "passaram": 3491,
+  "total": 3492,
+  "falhas": [
+    [
+      "test_explosion_hearing.gd",
+      19,
+      20
+    ]
+  ],
+  "erro_script": 0,
+  "atual": "test_explosion_hearing.gd",
+  "rc": 1,
+  "resultado": "Totals\n------\nWarnings             54\nDeprecated           58\n\nScripts             474\nTests              3492\nPassing Tests      3491\nFailing Tests         1\nAsserts           207710/207711\nOrphans            2402\nTime              3528.065s\n\n\n---- 1 failing tests ----\n\nWARNING: 44 RIDs of type \"Canvas\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nWARNING: 680 RIDs of type \"CanvasItem\" were leaked.\n   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)\nERROR: Pages in use exist at exit in PagedA"
+}
