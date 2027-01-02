@@ -19,6 +19,8 @@ var _path: Callable
 var _ground: Rect2
 var _beyond: Rect2
 var _waited: float = 0.0
+var _hidden_at: Vector3
+var _nearest: float = INF
 
 
 static func of(path: Callable, ground: Rect2, beyond: Rect2) -> ArmorPost:
@@ -66,6 +68,34 @@ func wait(delta: float, creature: Creature, is_out_of_reach: bool) -> void:
 		creature.pen = _beyond
 
 
+## A descida até a cobertura pode demorar mais que a memória da arqueira. Ela ganha tempo
+## só a cada metro novo vencido até onde o perdeu, nunca indo e voltando no mesmo lugar.
+func advances(creature: Creature) -> bool:
+	var spot := creature.prey.global_position
+
+	if not _beyond.has_point(Vector2(spot.x, spot.z)):
+		return false
+
+	if _nearest == INF:
+		_hidden_at = spot
+		_nearest = creature._flat(_hidden_at - creature.global_position).length()
+		return false
+
+	var distance := creature._flat(_hidden_at - creature.global_position).length()
+
+	if distance > _nearest - 1.0:
+		return false
+
+	_nearest = distance
+
+	return true
+
+
+func end_search() -> void:
+	_nearest = INF
+
+
 func take_up(creature: Creature) -> void:
+	end_search()
 	_waited = 0.0
 	creature.pen = _ground
