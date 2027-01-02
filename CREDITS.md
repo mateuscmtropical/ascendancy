@@ -135,6 +135,31 @@ The spells and the fire layer trimmed CC0 recordings (kept in `art/audio/src`, i
 | `wind_vortex.wav` | Whoosh Swirl Spinning (from the site's HQ preview) | Qvantor (Freesound) | CC0 1.0 | https://freesound.org/people/Qvantor/sounds/877983/ |
 | `wind_whirl_loop.wav` | wind whoosh loop (wind woosh loop.ogg) | SketchMan3 | CC0 1.0 | https://opengameart.org/content/wind-whoosh-loop |
 
+### Keep combat audio audition
+
+`tools_src/preview_keep_sfx.py` edits and layers excerpts from these Freesound HQ previews for the proposed effects. The recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The original comparison uses the existing effects credited in this file. No audio from reference games is included.
+
+| Recording | Creator | License | Freesound source |
+|---|---|---|---|
+| Metal bowl, long decay | `alienistcog` | CC0 1.0 | [#124403](https://freesound.org/people/alienistcog/sounds/124403/) |
+| Spray fire bursts 1 | `Nic3_one` | CC0 1.0 | [#166553](https://freesound.org/people/Nic3_one/sounds/166553/) |
+| Kitana vs big crobar | `Hanbaal` | CC0 1.0 | [#181938](https://freesound.org/people/Hanbaal/sounds/181938/) |
+| Sword Swings | `SamsterBirdies` | CC0 1.0 | [#353708](https://freesound.org/people/SamsterBirdies/sounds/353708/) |
+| Lid of chest hitting | `northern87` | CC0 1.0 | [#369988](https://freesound.org/people/northern87/sounds/369988/) |
+| Arrow Flying 2 | `Ali_6868` | CC0 1.0 | [#384910](https://freesound.org/people/Ali_6868/sounds/384910/) |
+| Crossbow Firing and Hitting Target | `Ali_6868` | CC0 1.0 | [#384919](https://freesound.org/people/Ali_6868/sounds/384919/) |
+| Heavy metal door closing | `kyles` | CC0 1.0 | [#406197](https://freesound.org/people/kyles/sounds/406197/) |
+| Sword clash 1 | `spycrah` | CC0 1.0 | [#471095](https://freesound.org/people/spycrah/sounds/471095/) |
+| Knife/sword swing | `spycrah` | CC0 1.0 | [#471097](https://freesound.org/people/spycrah/sounds/471097/) |
+| Clean fast Swoosh | `Danjocross` | CC0 1.0 | [#507466](https://freesound.org/people/Danjocross/sounds/507466/) |
+| Mountain boots on rock | `Nox_Sound` | CC0 1.0 | [#558477](https://freesound.org/people/Nox_Sound/sounds/558477/) |
+| Axe hitting wood | `CorneRoose` | CC0 1.0 | [#654177](https://freesound.org/people/CorneRoose/sounds/654177/) |
+| Wet Crunch 6 | `HenKonen` | CC0 1.0 | [#682173](https://freesound.org/people/HenKonen/sounds/682173/) |
+| Chainmail on metal | `itinerantmonk108` | CC0 1.0 | [#740037](https://freesound.org/people/itinerantmonk108/sounds/740037/) |
+| Sword Blades Grinding | `Hano_van_Dalen` | CC0 1.0 | [#767323](https://freesound.org/people/Hano_van_Dalen/sounds/767323/) |
+| VO Grunt 3 | `_MokeyMokey` | CC0 1.0 | [#788783](https://freesound.org/people/_MokeyMokey/sounds/788783/) |
+| Punch on a heavy bag 2 edit | `Luisa_Sanchez` | CC0 1.0 | [#816825](https://freesound.org/people/Luisa_Sanchez/sounds/816825/) |
+
 ### The forsworn knight
 
 `tools_src/compose_knight_sounds.py` layers CC0 recordings already listed above into the boss's own sounds in `art/audio/knight/` (steps, the feet of his run, the rush, effort, the cut of the daggers and of the sword, the lightning and the fire on them, the floor that bursts in flames, each weapon drawn, a blow turned away by the steel, the slam, the war cry, the fall): `air_slash`, `bandit_grunt_haeldb_2`, `bandit_yell_haeldb_1`, `bandit_yell_haeldb_2`, `boom_low_long`, `boom_low_short`, `cannon_blast`, `distant_explosion`, `electric_arcs`, `fire_burst_flash`, `fire_crackle`, `fire_whoosh_deep`, `fireball_whoosh`, `flamethrower_blast`, `flamethrower_roar`, `punch_heavy_1`, `punch_heavy_2`, `punch_heavy_3`, `rock_breaking`, `rock_falling`, `rpg_chain_01`, `rpg_chain_02`, `rpg_chain_03`, `rpg_item_misc_03`, `rpg_metal_02`, `rpg_metal_03`, `rpg_spell_fire_03`, `rpg_spell_fire_04`, `rpg_spell_fire_05`, `rpg_spell_fire_07`, `spell_lightning_1`, `spell_lightning_2`, `spell_lightning_3`, `spell_lightning_4`, `spell_wind_1`, `spell_wind_5`, `swish_5`, `synthetic_explosion`, `thunder_whip`, `welding_sparks`, `wham_shatter`, `whoosh_punch`. Synthesised there: the gusts of air, the ringing steel, the reverb, the ring of the helmet, and the breaths (noise shaped by the spectrum of the `bandit_yell_haeldb` vowels).
